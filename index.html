@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>261207</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: sans-serif; background: #0b1030; -webkit-tap-highlight-color: transparent; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); grid-auto-rows: minmax(240px, 1fr); gap: 18px; padding: 18px; min-height: 100dvh; }
+  a.card { display: flex; flex-direction: column; background: #fff; border-radius: 24px; box-shadow: 0 4px 14px rgba(0,0,0,.35); padding: 16px; text-decoration: none; overflow: hidden; }
+  a.card:active { transform: scale(.98); }
+  a.card img { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: contain; pointer-events: none; }
+  a.card .label { flex: 0 0 auto; margin-top: 10px; text-align: center; font-size: 13px; color: #777; }
+</style>
+</head>
+<body>
+<div class="grid">
+  <a class="card" href="constellation/">
+    <img src="constellation-thumb.svg" alt="星座型はめゲーム">
+    <span class="label">ほしぞら パズル（星座型はめ）</span>
+  </a>
+</div>
+</body>
+</html>
