@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ほしぞら パズル</title>
+  <style>
+    :root {
+      --bg-deep: #060a1c;
+      --glass-bg: rgba(12, 20, 48, 0.56);
+      --glass-border: rgba(190, 220, 255, 0.24);
+      --gold: #ffe08a;
+      --gold-strong: #ffd24c;
+      --cyan: #9ce4ff;
+      --text-main: #f7fbff;
+      --text-sub: rgba(230, 240, 255, 0.84);
+      --tray-height: clamp(128px, 21vh, 178px);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: "Hiragino Maru Gothic ProN", "Yu Maru Gothic", "BIZ UDGothic", "Rounded Mplus 1c", system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+
+    #sky-canvas,
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #sky-canvas {
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #game-canvas {
+      z-index: 2;
+      touch-action: none;
+    }
+
+    /* Minimal Top HUD */
+    #hud {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: calc(14px + var(--safe-left));
+      right: calc(14px + var(--safe-right));
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      color: var(--text-main);
+    }
+
+    #season-pill {
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    #season-pill:active {
+      transform: scale(0.97);
+    }
+
+    #season-icon {
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    #season-label {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    #stage-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 224, 138, 0.16);
+      border: 1px solid rgba(255, 224, 138, 0.36);
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    #progress-stars {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 2px;
+    }
+
+    .prog-star {
+      width: 15px;
+      height: 15px;
+      display: inline-block;
+      transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.3s ease;
+    }
+
+    .prog-star svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .prog-star.done {
+      transform: scale(1.15);
+    }
+
+    /* Long-press Easy Mode Button */
+    #easy-btn {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      padding: 8px 16px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.15s ease;
+    }
+
+    #easy-btn.active {
+      border-color: rgba(255, 218, 102, 0.78);
+      box-shadow: 0 0 18px rgba(255, 210, 80, 0.36), 0 6px 20px rgba(0, 0, 0, 0.3);
+      background: rgba(48, 36, 12, 0.68);
+    }
+
+    #easy-btn.holding {
+      transform: scale(0.96);
+    }
+
+    #easy-hold-bar {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(255, 215, 90, 0.32), rgba(255, 232, 145, 0.56));
+      pointer-events: none;
+      transition: none;
+    }
+
+    .easy-content {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #easy-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    /* Big Hiragana Name Banner */
+    #name-banner {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px) scale(0.92);
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.32s ease, transform 0.38s cubic-bezier(0.18, 1.25, 0.36, 1);
+      text-align: center;
+      padding: 14px 32px 16px;
+      border-radius: 28px;
+      background: radial-gradient(ellipse at top, rgba(24, 38, 86, 0.88), rgba(10, 16, 40, 0.84));
+      border: 1.5px solid rgba(255, 226, 140, 0.52);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), 0 0 28px rgba(255, 224, 130, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      max-width: min(88vw, 720px);
+    }
+
+    #name-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    #name-hiragana {
+      font-size: clamp(36px, 5.4vw, 66px);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: 0.08em;
+      color: #fff8dc;
+      text-shadow: 0 0 18px rgba(255, 220, 110, 0.72), 0 3px 8px rgba(0, 0, 0, 0.65);
+    }
+
+    #name-fact {
+      margin-top: 6px;
+      font-size: clamp(14px, 1.8vw, 20px);
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text-sub);
+    }
+
+    /* Bottom Piece Tray */
+    #tray {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(var(--tray-height) + var(--safe-bottom));
+      padding: 12px calc(18px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(18px + var(--safe-left));
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 1.6vw, 20px);
+      background: linear-gradient(180deg, rgba(10, 16, 42, 0.38) 0%, rgba(7, 11, 30, 0.84) 38%, rgba(5, 8, 22, 0.94) 100%);
+      border-top: 1px solid rgba(180, 212, 255, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: transform 0.35s ease, opacity 0.35s ease;
+      touch-action: none;
+    }
+
+    #tray.hidden {
+      transform: translateY(100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .tray-piece {
+      position: relative;
+      flex: 0 1 168px;
+      min-width: 102px;
+      height: calc(var(--tray-height) - 26px);
+      border-radius: 22px;
+      background: radial-gradient(circle at 50% 42%, rgba(34, 52, 108, 0.62), rgba(14, 22, 54, 0.78));
+      border: 2px solid rgba(176, 212, 255, 0.26);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.2s cubic-bezier(0.2, 1.3, 0.4, 1), border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.2s ease;
+    }
+
+    .tray-piece:active {
+      cursor: grabbing;
+    }
+
+    .tray-piece.selected {
+      border-color: rgba(255, 226, 128, 0.85);
+      box-shadow: 0 0 22px rgba(255, 218, 100, 0.42), 0 8px 20px rgba(0, 0, 0, 0.38);
+      transform: translateY(-5px) scale(1.03);
+    }
+
+    .tray-piece.auto-hint {
+      border-color: rgba(145, 232, 255, 0.92);
+      animation: trayHintPulse 1.4s ease-in-out infinite;
+    }
+
+    .tray-piece.dragging {
+      opacity: 0.2;
+      transform: scale(0.92);
+    }
+
+    .tray-piece canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    @keyframes trayHintPulse {
+      0%, 100% {
+        transform: translateY(0) scale(1);
+        box-shadow: 0 0 14px rgba(130, 228, 255, 0.38), 0 6px 18px rgba(0, 0, 0, 0.35);
+      }
+      50% {
+        transform: translateY(-7px) scale(1.05);
+        box-shadow: 0 0 30px rgba(255, 230, 128, 0.72), 0 10px 24px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    /* Stage Complete Bottom Bar (keeps sky unobstructed for Sky.shower) */
+    #clear-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(20px);
+      z-index: 16;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 24px;
+      border-radius: 999px;
+      background: rgba(12, 20, 52, 0.82);
+      border: 2px solid rgba(255, 224, 130, 0.62);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 32px rgba(255, 220, 110, 0.28);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.2, 1.25, 0.4, 1);
+    }
+
+    #clear-bar.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    #clear-message {
+      font-size: clamp(22px, 2.8vw, 32px);
+      font-weight: 800;
+      color: #fff6cf;
+      text-shadow: 0 0 14px rgba(255, 214, 96, 0.68);
+      white-space: nowrap;
+    }
+
+    .action-btn {
+      font: inherit;
+      font-weight: 800;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.95);
+    }
+
+    #next-stage-btn {
+      padding: 14px 28px;
+      font-size: clamp(20px, 2.4vw, 26px);
+      color: #1c1300;
+      background: linear-gradient(135deg, #fff1a8 0%, #ffd25a 55%, #ffb838 100%);
+      box-shadow: 0 0 24px rgba(255, 214, 92, 0.58), 0 6px 16px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    #replay-stage-btn {
+      padding: 12px 18px;
+      font-size: 18px;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      white-space: nowrap;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      right: calc(16px + var(--safe-right));
+      z-index: 20;
+      pointer-events: none;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(16, 26, 62, 0.88);
+      border: 1px solid rgba(255, 224, 138, 0.5);
+      color: #fff6d6;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Subtle Stage Picker Popover (toggled via top-left season pill) */
+    #stage-popover {
+      position: fixed;
+      top: calc(58px + var(--safe-top));
+      left: calc(14px + var(--safe-left));
+      z-index: 25;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(76px, 1fr));
+      gap: 8px;
+      padding: 12px;
+      border-radius: 20px;
+      background: rgba(10, 18, 46, 0.92);
+      border: 1px solid rgba(190, 220, 255, 0.3);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    #stage-popover[hidden] {
+      display: none;
+    }
+
+    .stage-pick-btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(200, 225, 255, 0.2);
+      border-radius: 14px;
+      padding: 8px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .stage-pick-btn.current {
+      background: rgba(255, 220, 110, 0.22);
+      border-color: rgba(255, 220, 110, 0.8);
+      color: #fff6cf;
+    }
+
+    .stage-pick-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .stage-pick-sub {
+      font-size: 11px;
+      opacity: 0.78;
+    }
+
+    @media (max-height: 540px) {
+      :root {
+        --tray-height: 112px;
+      }
+      #name-banner {
+        padding: 10px 22px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky-canvas" aria-hidden="true"></canvas>
+  <canvas id="game-canvas" aria-label="ほしぞら パズル ボード"></canvas>
+
+  <header id="hud">
+    <button id="season-pill" class="hud-pill" type="button" aria-label="きせつと すすみぐあい">
+      <span id="season-icon" aria-hidden="true">🌸</span>
+      <span id="season-label">はるの そら</span>
+      <span id="stage-badge">L1</span>
+      <span id="progress-stars" aria-hidden="true"></span>
+    </button>
+
+    <button id="easy-btn" class="hud-pill" type="button" aria-label="やさしいモード ながおしできりかえ" aria-pressed="false">
+      <span id="easy-hold-bar" aria-hidden="true"></span>
+      <span class="easy-content">
+        <span id="easy-icon" aria-hidden="true">⭐</span>
+        <span id="easy-label">ふつう</span>
+      </span>
+    </button>
+  </header>
+
+  <div id="stage-popover" hidden role="dialog" aria-label="ステージをえらぶ"></div>
+
+  <div id="name-banner" aria-live="polite" aria-atomic="true">
+    <div id="name-hiragana"></div>
+    <div id="name-fact"></div>
+  </div>
+
+  <section id="tray" aria-label="せいざの ピース"></section>
+
+  <div id="clear-bar" aria-live="polite">
+    <span id="clear-message">✨ ぜんぶ できたね！ ✨</span>
+    <button id="next-stage-btn" class="action-btn" type="button">
+      <span id="next-season-icon" aria-hidden="true">🌻</span>
+      <span>つぎの そらへ ▶</span>
+    </button>
+    <button id="replay-stage-btn" class="action-btn" type="button" aria-label="もういちど">↺</button>
+  </div>
+
+  <div id="toast" aria-live="polite"></div>
+
+  <!-- Parallel lanes: data.js (window.CONSTELLATIONS) and sky.js (window.Sky). Guarded in game.js if absent. -->
+  <script src="data.js"></script>
+  <script src="sky.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
