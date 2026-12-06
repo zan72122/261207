@@ -1,0 +1,299 @@
+{
+  "version": "1.0.0",
+  "language": "ja-JP",
+  "targetAudience": "5歳児向け（星座名＋星の事実1文・神話なし・ひらがな主体の短い読み上げ）",
+  "note": "lanes/data.js 未配置のため SPEC.md の有名20星座（春夏秋冬 5/5/4/6 構成）を想定して作成。id/name/hiragana/season/fact/factVoice は SPEC.md のフィールド契約に準拠。",
+  "speechSettings": {
+    "lang": "ja-JP",
+    "rate": 0.92,
+    "pitch": 1.08,
+    "trigger": "onSnapOnly"
+  },
+  "snapAudio": {
+    "primary": "snap.mp3",
+    "fallbacks": ["snap.wav", "snap.ogg"],
+    "source": "Wikimedia Commons File:Windglockenspiel.Koshi.ogg (CC0 1.0)"
+  },
+  "constellations": [
+    {
+      "id": "ursa_major",
+      "iau": "UMa",
+      "name": "おおぐま座",
+      "hiragana": "おおぐまざ",
+      "season": "spring",
+      "brightestStar": {
+        "name": "アリオト",
+        "magnitude": 1.77,
+        "color": "しろ"
+      },
+      "fact": "ひしゃくの形に明るい星が7つ並ぶ「北斗七星」があります。",
+      "factVoice": "おおぐまざ。ひしゃくのかたちに、あかるいほしが、ななつならぶ、ほくとしちせいが、あるよ。"
+    },
+    {
+      "id": "ursa_minor",
+      "iau": "UMi",
+      "name": "こぐま座",
+      "hiragana": "こぐまざ",
+      "season": "spring",
+      "brightestStar": {
+        "name": "ポラリス（北極星）",
+        "magnitude": 1.98,
+        "color": "きしろ"
+      },
+      "fact": "しっぽの先に、夜空でほとんど動かない星「北極星」があります。",
+      "factVoice": "こぐまざ。しっぽのさきに、うごかないほし、ほっきょくせいが、あるよ。"
+    },
+    {
+      "id": "leo",
+      "iau": "Leo",
+      "name": "しし座",
+      "hiragana": "ししざ",
+      "season": "spring",
+      "brightestStar": {
+        "name": "レグルス",
+        "magnitude": 1.35,
+        "color": "あおしろ"
+      },
+      "fact": "青白く光る一等星レグルスがあり、胸のあたりが「？」を裏返した形に並びます。",
+      "factVoice": "ししざ。あおしろく、ひかる、いっとうせいの、レグルスが、あるよ。"
+    },
+    {
+      "id": "bootes",
+      "iau": "Boo",
+      "name": "うしかい座",
+      "hiragana": "うしかいざ",
+      "season": "spring",
+      "brightestStar": {
+        "name": "アルクトゥールス",
+        "magnitude": -0.05,
+        "color": "オレンジ"
+      },
+      "fact": "春の空で一番明るく、オレンジ色に光る大きな星アルクトゥールスがあります。",
+      "factVoice": "うしかいざ。オレンジいろに、あかるくひかる、アルクトゥールスが、あるよ。"
+    },
+    {
+      "id": "virgo",
+      "iau": "Vir",
+      "name": "おとめ座",
+      "hiragana": "おとめざ",
+      "season": "spring",
+      "brightestStar": {
+        "name": "スピカ",
+        "magnitude": 0.97,
+        "color": "あおしろ"
+      },
+      "fact": "青白く輝く一等星スピカがあり、夜空で2番目に大きな星座です。",
+      "factVoice": "おとめざ。あおしろく、かがやく、いっとうせいの、スピカが、あるよ。"
+    },
+    {
+      "id": "cygnus",
+      "iau": "Cyg",
+      "name": "はくちょう座",
+      "hiragana": "はくちょうざ",
+      "season": "summer",
+      "brightestStar": {
+        "name": "デネブ",
+        "magnitude": 1.25,
+        "color": "しろ"
+      },
+      "fact": "天の川の上で大きな十字に並び、一等星デネブが白く光ります。",
+      "factVoice": "はくちょうざ。あまのがわのうえで、おおきなじゅうじと、デネブが、ひかるよ。"
+    },
+    {
+      "id": "lyra",
+      "iau": "Lyr",
+      "name": "こと座",
+      "hiragana": "ことざ",
+      "season": "summer",
+      "brightestStar": {
+        "name": "ベガ",
+        "magnitude": 0.03,
+        "color": "あおしろ"
+      },
+      "fact": "夏の空で一番明るく、青白く輝く一等星ベガがあります。",
+      "factVoice": "ことざ。なつのそらで、いちばんあかるい、あおしろいほし、ベガが、あるよ。"
+    },
+    {
+      "id": "aquila",
+      "iau": "Aql",
+      "name": "わし座",
+      "hiragana": "わしざ",
+      "season": "summer",
+      "brightestStar": {
+        "name": "アルタイル",
+        "magnitude": 0.77,
+        "color": "しろ"
+      },
+      "fact": "白く光る一等星アルタイルがあり、とても速くくるくる回っている星です。",
+      "factVoice": "わしざ。しろくひかる、いっとうせい、アルタイルは、とてもはやく、まわっているよ。"
+    },
+    {
+      "id": "scorpius",
+      "iau": "Sco",
+      "name": "さそり座",
+      "hiragana": "さそりざ",
+      "season": "summer",
+      "brightestStar": {
+        "name": "アンタレス",
+        "magnitude": 0.96,
+        "color": "あか"
+      },
+      "fact": "赤く光るとても大きな一等星アンタレスがあり、しっぽがくるんと曲がっています。",
+      "factVoice": "さそりざ。あかくひかる、おおきなほし、アンタレスが、あるよ。"
+    },
+    {
+      "id": "sagittarius",
+      "iau": "Sgr",
+      "name": "いて座",
+      "hiragana": "いてざ",
+      "season": "summer",
+      "brightestStar": {
+        "name": "カウス・アウストラリス",
+        "magnitude": 1.85,
+        "color": "あおしろ"
+      },
+      "fact": "たくさんの星が集まる天の川のまんなかの方向にある星座です。",
+      "factVoice": "いてざ。ほしがぎゅっとあつまる、あまのがわの、まんなかに、あるよ。"
+    },
+    {
+      "id": "cassiopeia",
+      "iau": "Cas",
+      "name": "カシオペヤ座",
+      "hiragana": "かしおぺやざ",
+      "season": "autumn",
+      "brightestStar": {
+        "name": "シェダル",
+        "magnitude": 2.24,
+        "color": "オレンジ"
+      },
+      "fact": "北の空で5つの明るい星が「W」の形に並んでいます。",
+      "factVoice": "かしおぺやざ。いつつのほしが、ダブリューのかたちに、ならんでいるよ。"
+    },
+    {
+      "id": "pegasus",
+      "iau": "Peg",
+      "name": "ペガスス座",
+      "hiragana": "ぺがすすざ",
+      "season": "autumn",
+      "brightestStar": {
+        "name": "エニフ",
+        "magnitude": 2.39,
+        "color": "オレンジ"
+      },
+      "fact": "秋の空に大きな四角い形「秋の四辺形」をつくる星座です。",
+      "factVoice": "ぺがすすざ。あきのそらに、おおきなしかくの、かたちを、つくるよ。"
+    },
+    {
+      "id": "andromeda",
+      "iau": "And",
+      "name": "アンドロメダ座",
+      "hiragana": "あんどろめだざ",
+      "season": "autumn",
+      "brightestStar": {
+        "name": "アルフェラッツ",
+        "magnitude": 2.06,
+        "color": "あおしろ"
+      },
+      "fact": "星がたくさん集まった大きな銀河「アンドロメダ銀河」があります。",
+      "factVoice": "あんどろめだざ。ほしがたくさんあつまった、あんどろめだぎんがが、あるよ。"
+    },
+    {
+      "id": "piscis_austrinus",
+      "iau": "PsA",
+      "name": "みなみのうお座",
+      "hiragana": "みなみのうおざ",
+      "season": "autumn",
+      "brightestStar": {
+        "name": "フォーマルハウト",
+        "magnitude": 1.16,
+        "color": "しろ"
+      },
+      "fact": "秋の空でたったひとつの一等星フォーマルハウトが白く光ります。",
+      "factVoice": "みなみのうおざ。あきのそらで、いちばんあかるい、フォーマルハウトが、ひかるよ。"
+    },
+    {
+      "id": "orion",
+      "iau": "Ori",
+      "name": "オリオン座",
+      "hiragana": "おりおんざ",
+      "season": "winter",
+      "brightestStar": {
+        "name": "リゲル",
+        "magnitude": 0.13,
+        "color": "あおしろ"
+      },
+      "fact": "真ん中に3つの星が並び、赤いベテルギウスと青いリゲルが光ります。",
+      "factVoice": "おりおんざ。あかいベテルギウスと、あおいリゲル、まんなかにみっつのほしが、あるよ。"
+    },
+    {
+      "id": "canis_major",
+      "iau": "CMa",
+      "name": "おおいぬ座",
+      "hiragana": "おおいぬざ",
+      "season": "winter",
+      "brightestStar": {
+        "name": "シリウス",
+        "magnitude": -1.46,
+        "color": "しろ"
+      },
+      "fact": "夜空で一番明るく輝く一等星シリウスがあります。",
+      "factVoice": "おおいぬざ。よぞらで、いちばんあかるくひかる、シリウスが、あるよ。"
+    },
+    {
+      "id": "canis_minor",
+      "iau": "CMi",
+      "name": "こいぬ座",
+      "hiragana": "こいぬざ",
+      "season": "winter",
+      "brightestStar": {
+        "name": "プロキオン",
+        "magnitude": 0.34,
+        "color": "きしろ"
+      },
+      "fact": "白く明るく光る一等星プロキオンがあり、星が2つ並んでいます。",
+      "factVoice": "こいぬざ。しろくあかるい、いっとうせい、プロキオンが、ひかっているよ。"
+    },
+    {
+      "id": "taurus",
+      "iau": "Tau",
+      "name": "おうし座",
+      "hiragana": "おうしざ",
+      "season": "winter",
+      "brightestStar": {
+        "name": "アルデバラン",
+        "magnitude": 0.86,
+        "color": "オレンジ"
+      },
+      "fact": "オレンジ色の星アルデバランと、星がぎゅっと集まった「すばる」があります。",
+      "factVoice": "おうしざ。オレンジのアルデバランと、ほしがぎゅっとあつまった、すばるが、あるよ。"
+    },
+    {
+      "id": "gemini",
+      "iau": "Gem",
+      "name": "ふたご座",
+      "hiragana": "ふたござ",
+      "season": "winter",
+      "brightestStar": {
+        "name": "ポルックス",
+        "magnitude": 1.14,
+        "color": "オレンジ"
+      },
+      "fact": "明るい星のカストルとポルックスが仲よく並んで光ります。",
+      "factVoice": "ふたござ。あかるいほしの、カストルと、ポルックスが、ならんでひかるよ。"
+    },
+    {
+      "id": "auriga",
+      "iau": "Aur",
+      "name": "ぎょしゃ座",
+      "hiragana": "ぎょしゃざ",
+      "season": "winter",
+      "brightestStar": {
+        "name": "カペラ",
+        "magnitude": 0.08,
+        "color": "きいろ"
+      },
+      "fact": "五角形の形に並び、黄色く明るく光る一等星カペラがあります。",
+      "factVoice": "ぎょしゃざ。ごかっけいのかたちで、きいろくひかる、カペラが、あるよ。"
+    }
+  ]
+}
