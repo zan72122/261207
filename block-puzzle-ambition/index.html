@@ -1,0 +1,4688 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Block Merge Puzzle</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #080f1f;
+    touch-action: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Rounded Mplus 1c", "Hiragino Maru Gothic ProN", sans-serif;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    touch-action: none;
+  }
+  /* Fixed HUD: strictly 2 large icon buttons (no text) + subtle numeric stage pip */
+  .hud {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    left: max(16px, env(safe-area-inset-left));
+    right: max(16px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+  }
+  .hud-btn {
+    pointer-events: auto;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.24);
+    background: rgba(14, 24, 50, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s, border-color 0.15s;
+    outline: none;
+  }
+  .hud-btn:active {
+    transform: scale(0.88);
+    background: rgba(30, 50, 96, 0.92);
+    border-color: rgba(255, 255, 255, 0.55);
+  }
+  .hud-btn svg {
+    width: 30px;
+    height: 30px;
+    stroke: #f0f6ff;
+    fill: none;
+    stroke-width: 2.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .stage-badge {
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(14, 24, 50, 0.65);
+    border: 2px solid rgba(255, 255, 255, 0.15);
+    color: rgba(240, 247, 255, 0.9);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+  }
+  .stage-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    box-shadow: 0 0 10px currentColor;
+  }
+  /* Visual Level Select Overlay (Zero prose, large tappable tiles) */
+  #levelOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 12, 28, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  #levelOverlay.open {
+    display: flex;
+    opacity: 1;
+  }
+  .overlay-card {
+    width: min(980px, 95vw);
+    max-height: 88vh;
+    background: rgba(15, 26, 54, 0.94);
+    border: 3px solid rgba(255, 255, 255, 0.16);
+    border-radius: 28px;
+    padding: 20px 24px 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow: hidden;
+  }
+  .overlay-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .chapter-tabs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .chapter-pill {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    border: 2.5px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.14s, border-color 0.15s, background 0.15s;
+  }
+  .chapter-pill.active {
+    transform: scale(1.08);
+    border-color: #fff;
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .chapter-pill svg {
+    width: 26px;
+    height: 26px;
+  }
+  .close-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .close-btn:active { transform: scale(0.9); }
+  .close-btn svg {
+    width: 26px;
+    height: 26px;
+    stroke: #fff;
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 10px;
+    overflow-y: auto;
+    padding: 6px 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  @media (max-width: 820px) {
+    .level-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  .lvl-tile {
+    aspect-ratio: 1;
+    border-radius: 18px;
+    border: 3px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #eef5ff;
+    font-size: 22px;
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.15s, box-shadow 0.15s;
+  }
+  .lvl-tile:active { transform: scale(0.9); }
+  .lvl-tile.current {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28), 0 6px 18px rgba(0, 0, 0, 0.45);
+    transform: scale(1.04);
+  }
+  .lvl-tile.cleared {
+    border-color: rgba(81, 207, 102, 0.72);
+    background: rgba(81, 207, 102, 0.16);
+  }
+  .lvl-star {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    width: 15px;
+    height: 15px;
+    fill: #ffd43b;
+    filter: drop-shadow(0 0 4px rgba(255, 212, 59, 0.8));
+  }
+  .lvl-dot {
+    width: 10px;
+    height: 4px;
+    border-radius: 3px;
+    margin-top: 3px;
+    opacity: 0.9;
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- Strictly 2 large icon buttons (no text) -->
+<div class="hud">
+  <div class="hud-group">
+    <button id="btnRestart" class="hud-btn" aria-label="Restart">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+        <path d="M3 3v5h5"/>
+      </svg>
+    </button>
+    <div class="stage-badge" id="stageBadge">
+      <span class="stage-dot" id="stageDot"></span>
+      <span id="stageNum">1</span>
+    </div>
+  </div>
+  <div class="hud-group">
+    <button id="btnLevels" class="hud-btn" aria-label="Levels">
+      <svg viewBox="0 0 24 24">
+        <rect x="3.5" y="3.5" width="4.5" height="4.5" rx="1.2" fill="#f0f6ff" stroke="none"/>
+        <rect x="9.75" y="3.5" width="4.5" height="4.5" rx="1.2" fill="#f0f6ff" stroke="none"/>
+        <rect x="16" y="3.5" width="4.5" height="4.5" rx="1.2" fill="#f0f6ff" stroke="none"/>
+        <rect x="3.5" y="9.75" width="4.5" height="4.5" rx="1.2" fill="#f0f6ff" stroke="none"/>
+        <rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1.2" fill="#f0f6ff" stroke="none"/>
+        <rect x="16" y="9.75" width="4.5" height="4.5" rx="1.2" fill="#f0f6ff" stroke="none"/>
+        <rect x="3.5" y="16" width="4.5" height="4.5" rx="1.2" fill="#f0f6ff" stroke="none"/>
+        <rect x="9.75" y="16" width="4.5" height="4.5" rx="1.2" fill="#f0f6ff" stroke="none"/>
+        <rect x="16" y="16" width="4.5" height="4.5" rx="1.2" fill="#f0f6ff" stroke="none"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- Visual Level Select Overlay -->
+<div id="levelOverlay">
+  <div class="overlay-card">
+    <div class="overlay-top">
+      <div class="chapter-tabs" id="chapterTabs"></div>
+      <button id="btnCloseOverlay" class="close-btn" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="level-grid" id="levelGrid"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. CONSTANTS, PALETTE & CHAPTER METADATA
+  // =========================================================================
+  const COLS = 22;
+  const ROWS = 14;
+  const DT = 1 / 60;
+
+  // Kindness-tuned platformer physics (5-year-old friendly!)
+  const GRAVITY = 20.5;        // gentle floaty gravity
+  const MAX_FALL = 10.5;       // slow max fall speed
+  const JUMP_VY = -10.25;      // ~2.56 tiles jump height (clears 2-tile grooves/steps, stops below 3-tile walls)
+  const MOVE_SPEED = 5.4;      // comfortable horizontal speed
+  const ACCEL_GROUND = 42.0;
+  const ACCEL_AIR = 30.0;
+  const COYOTE_TIME = 0.19;    // generous ledge forgiveness
+  const JUMP_BUFFER = 0.19;    // generous pre-landing jump buffer
+  const REMERGE_CD = 1.25;     // ~1.25s post-detach cooldown
+  const CELL_PAD_X = 0.045;    // slight horizontal inset so 1-wide fits 1-wide gaps like butter
+  const CELL_PAD_Y = 0.02;     // slight vertical inset so 1-high fits 1-high tunnels effortlessly
+  const CURTAIN_HALF_W = 0.15; // thin shimmering vertical veil
+
+  const COLORS = {
+    yellow: {
+      main: '#FFD43B', light: '#FFF0A8', dark: '#C9950B',
+      glow: 'rgba(255, 212, 59, 0.9)', edge: '#FFD43B',
+      veil: 'rgba(255, 212, 59, 0.34)', veilStroke: '#FFE066',
+      paint: '#FFCC29'
+    },
+    blue: {
+      main: '#4DABF7', light: '#B8E0FF', dark: '#1B6EC2',
+      glow: 'rgba(77, 171, 247, 0.9)', edge: '#4DABF7',
+      veil: 'rgba(77, 171, 247, 0.34)', veilStroke: '#74C0FC',
+      paint: '#339AF0'
+    },
+    red: {
+      main: '#FF5A6E', light: '#FFB3BE', dark: '#B8253A',
+      glow: 'rgba(255, 90, 110, 0.9)', edge: '#FF5A6E',
+      veil: 'rgba(255, 90, 110, 0.36)', veilStroke: '#FF8796',
+      paint: '#FA465C'
+    },
+    green: {
+      main: '#40E07A', light: '#B7FFD0', dark: '#168F44',
+      glow: 'rgba(64, 224, 122, 0.95)', edge: '#40E07A',
+      veil: 'rgba(64, 224, 122, 0.34)', veilStroke: '#69F09A',
+      paint: '#37D67A'
+    }
+  };
+
+  // Chapter visual styling for level select & stage dot
+  const CHAPTERS = [
+    { id: 0, range: [1, 6],   color: '#FFD43B', icon: 'merge' },
+    { id: 1, range: [7, 10],  color: '#4DABF7', icon: 'transfer' },
+    { id: 2, range: [11, 13], color: '#FFA94D', icon: 'shape' },
+    { id: 3, range: [14, 18], color: '#A9E34B', icon: 'weight' },
+    { id: 4, range: [19, 34], color: '#FF5A6E', icon: 'paint' },
+    { id: 5, range: [35, 50], color: '#CC5DE8', icon: 'curtain' }
+  ];
+
+  function chapterForLevel(num) {
+    for (const c of CHAPTERS) {
+      if (num >= c.range[0] && num <= c.range[1]) return c;
+    }
+    return CHAPTERS[0];
+  }
+
+  // =========================================================================
+  // 2. PROCEDURAL WEB AUDIO SYNTHESIZER (Zero external assets, iPad safe!)
+  // =========================================================================
+  const SoundFX = (() => {
+    let ctx = null;
+    function ensure() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      return ctx;
+    }
+    function tone(freq, type, dur, vol, delay = 0, slideTo = null) {
+      const c = ensure();
+      if (!c) return;
+      const t = c.currentTime + delay;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+    return {
+      unlock() { ensure(); },
+      jump(weight = 1) {
+        const base = Math.max(220, 410 - (weight - 1) * 28);
+        tone(base, 'sine', 0.16, 0.14, 0, base * 1.65);
+        tone(base * 1.5, 'triangle', 0.10, 0.06, 0.02, base * 2.1);
+      },
+      land(weight = 1) {
+        const base = Math.max(72, 220 - (weight - 1) * 26);
+        const vol = Math.min(0.24, 0.09 + weight * 0.025);
+        tone(base, 'sine', 0.12 + weight * 0.02, vol, 0, base * 0.55);
+        if (weight >= 3) {
+          tone(base * 0.5, 'triangle', 0.18, vol * 0.7, 0, 42);
+        }
+      },
+      merge(size = 2) {
+        const root = 440 * Math.pow(1.06, Math.min(size, 9));
+        tone(root, 'triangle', 0.18, 0.15, 0);
+        tone(root * 1.25, 'sine', 0.22, 0.14, 0.05);
+        tone(root * 1.5, 'sine', 0.26, 0.12, 0.10);
+      },
+      detach() {
+        tone(520, 'triangle', 0.12, 0.13, 0, 310);
+        tone(340, 'sine', 0.14, 0.10, 0.04, 240);
+      },
+      transfer() {
+        tone(392, 'sine', 0.14, 0.12, 0, 587);
+        tone(587, 'triangle', 0.20, 0.13, 0.05, 880);
+        tone(784, 'sine', 0.22, 0.08, 0.10);
+      },
+      nope() {
+        tone(210, 'sine', 0.11, 0.08, 0, 175);
+      },
+      bounce() {
+        tone(260, 'sine', 0.14, 0.13, 0, 165);
+        tone(320, 'triangle', 0.10, 0.07, 0.03, 210);
+      },
+      shapeReady() {
+        tone(659.25, 'sine', 0.20, 0.10, 0);
+        tone(987.77, 'sine', 0.26, 0.09, 0.06);
+      },
+      shatter() {
+        tone(523, 'triangle', 0.16, 0.15, 0, 880);
+        tone(659, 'sine', 0.20, 0.14, 0.04, 1175);
+        tone(784, 'triangle', 0.22, 0.13, 0.08, 1568);
+        tone(1046, 'sine', 0.30, 0.12, 0.12);
+        tone(180, 'sawtooth', 0.10, 0.06, 0, 80);
+      },
+      splash() {
+        tone(320, 'sine', 0.14, 0.13, 0, 620);
+        tone(480, 'sine', 0.16, 0.11, 0.04, 760);
+        tone(680, 'triangle', 0.18, 0.09, 0.08, 920);
+      },
+      curtainPass() {
+        tone(620, 'sine', 0.18, 0.08, 0, 860);
+        tone(930, 'sine', 0.22, 0.05, 0.05, 1120);
+      },
+      switchOn() {
+        tone(330, 'triangle', 0.14, 0.12, 0);
+        tone(495, 'sine', 0.22, 0.12, 0.06);
+      },
+      switchOff() {
+        tone(440, 'triangle', 0.12, 0.08, 0, 300);
+      },
+      respawn() {
+        tone(340, 'sine', 0.18, 0.10, 0, 520);
+      },
+      clear(isFinal = false) {
+        const notes = isFinal
+          ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093]
+          : [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => {
+          tone(n, 'triangle', 0.38, 0.15, i * 0.085);
+          tone(n * 1.5, 'sine', 0.32, 0.06, i * 0.085 + 0.02);
+        });
+      }
+    };
+  })();
+
+  // =========================================================================
+  // 3. SHAPE & POLYOMINO UTILITIES
+  // =========================================================================
+  function normalizeCells(cells) {
+    let minX = Infinity, minY = Infinity;
+    for (const c of cells) {
+      if (c.dx < minX) minX = c.dx;
+      if (c.dy < minY) minY = c.dy;
+    }
+    return cells
+      .map(c => ({ dx: c.dx - minX, dy: c.dy - minY }))
+      .sort((a, b) => (a.dy - b.dy) || (a.dx - b.dx));
+  }
+
+  function parseShape(arr) {
+    return normalizeCells(arr.map(([dx, dy]) => ({ dx, dy })));
+  }
+
+  function shapesEqual(cellsA, cellsB) {
+    if (cellsA.length !== cellsB.length) return false;
+    const a = normalizeCells(cellsA);
+    const b = normalizeCells(cellsB);
+    for (let i = 0; i < a.length; i++) {
+      if (a[i].dx !== b[i].dx || a[i].dy !== b[i].dy) return false;
+    }
+    return true;
+  }
+
+  function bestShapeOverlap(playerCells, targetNorm) {
+    const pNorm = normalizeCells(playerCells);
+    const targetKeys = new Set(targetNorm.map(c => c.dx + ',' + c.dy));
+    let bestScore = -1e9;
+    let bestMatched = new Set();
+    let bestExtra = 0;
+
+    for (const pc of pNorm) {
+      for (const tc of targetNorm) {
+        const ox = tc.dx - pc.dx;
+        const oy = tc.dy - pc.dy;
+        let matched = new Set();
+        let extra = 0;
+        for (const c of pNorm) {
+          const k = (c.dx + ox) + ',' + (c.dy + oy);
+          if (targetKeys.has(k)) matched.add(k);
+          else extra++;
+        }
+        const score = matched.size * 10 - extra * 3;
+        if (score > bestScore) {
+          bestScore = score;
+          bestMatched = matched;
+          bestExtra = extra;
+        }
+      }
+    }
+    const isExact = bestMatched.size === targetNorm.length && bestExtra === 0 && pNorm.length === targetNorm.length;
+    return {
+      matchedSet: bestMatched,
+      matchedCount: bestMatched.size,
+      totalTarget: targetNorm.length,
+      extraCount: bestExtra,
+      isExact
+    };
+  }
+
+  function bodyBounds(body) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const c of body.cells) {
+      const cx = body.x + c.dx;
+      const cy = body.y + c.dy;
+      if (cx < minX) minX = cx;
+      if (cy < minY) minY = cy;
+      if (cx + 1 > maxX) maxX = cx + 1;
+      if (cy + 1 > maxY) maxY = cy + 1;
+    }
+    return { minX, minY, maxX, maxY, cx: (minX + maxX) * 0.5, cy: (minY + maxY) * 0.5 };
+  }
+
+  // =========================================================================
+  // 4. GAME STATE & WORLD MODEL
+  // =========================================================================
+  const STORAGE_KEY = 'block_merge_puzzle_v1_cleared';
+  let clearedLevels = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (Array.isArray(saved)) saved.forEach(n => clearedLevels.add(n));
+  } catch (_) {}
+
+  function saveCleared() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...clearedLevels]));
+    } catch (_) {}
+  }
+
+  let currentLevelIdx = 0; // 0..49
+  let world = null;
+  let nextBodyId = 1;
+  let globalTime = 0;
+  let hasEverInteracted = false;
+
+  // Ambient background dust motes
+  const bgMotes = Array.from({ length: 36 }, (_, i) => ({
+    x: ((i * 73.1) % 100) / 100,
+    y: ((i * 41.7) % 100) / 100,
+    r: 1.2 + (i % 4) * 0.7,
+    speed: 0.006 + (i % 5) * 0.0025,
+    phase: i * 1.13
+  }));
+
+  function createBody(spec, isPlayer = false) {
+    const rawCells = spec.shape ? spec.shape.map(([dx, dy]) => ({ dx, dy })) : [{ dx: 0, dy: 0 }];
+    // Optional pre-split parts (default: single part unless spec.parts given)
+    const parts = spec.parts
+      ? spec.parts.map(p => ({ cells: p.map(([dx, dy]) => ({ dx, dy })) }))
+      : [{ cells: rawCells.map(c => ({ dx: c.dx, dy: c.dy })) }];
+    const body = {
+      id: nextBodyId++,
+      color: spec.color || 'yellow',
+      x: spec.x,
+      y: spec.y,
+      origX: spec.x,
+      origY: spec.y,
+      vx: 0,
+      vy: 0,
+      parts,
+      cells: [],
+      weight: 1,
+      isPlayer,
+      onGround: false,
+      coyoteTimer: 0,
+      remergeCooldown: 0,
+      bounceCooldown: 0,
+      scaleX: 1,
+      scaleY: 1,
+      lookX: 1,
+      lookY: 0,
+      blinkTimer: 2 + Math.random() * 2.5,
+      blinking: 0,
+      happyTimer: 0,
+      surpriseTimer: 0,
+      whiteFlash: 0,
+      wobbleTimer: 0,
+      inWind: false,
+      onSeesaw: null,
+      standingOn: null
+    };
+    rebuildBodyCells(body);
+    return body;
+  }
+
+  function rebuildBodyCells(body) {
+    const cells = [];
+    for (const p of body.parts) {
+      for (const c of p.cells) {
+        cells.push({ dx: c.dx, dy: c.dy });
+      }
+    }
+    body.cells = cells;
+    body.weight = cells.length;
+  }
+
+  function loadLevel(idx, keepInteraction = true) {
+    currentLevelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+    const def = LEVELS[currentLevelIdx];
+    nextBodyId = 1;
+
+    // Parse 22x14 grid
+    const grid = [];
+    for (let r = 0; r < ROWS; r++) {
+      const rowStr = def.map[r] || '#'.repeat(COLS);
+      const row = [];
+      for (let c = 0; c < COLS; c++) {
+        row.push(rowStr[c] === '#' ? 1 : 0);
+      }
+      grid.push(row);
+    }
+
+    const bodies = [];
+    const player = createBody({
+      x: def.spawn.x,
+      y: def.spawn.y,
+      color: def.spawn.color || 'yellow',
+      shape: def.spawn.shape || [[0, 0]],
+      parts: def.spawn.parts
+    }, true);
+    bodies.push(player);
+
+    for (const b of (def.blocks || [])) {
+      bodies.push(createBody(b, false));
+    }
+
+    const panels = (def.panels || []).map((p, i) => ({
+      id: i,
+      x: p.x, y: p.y, w: p.w || 1, h: p.h || 2,
+      shape: parseShape(p.shape),
+      silX: p.silX, silY: p.silY,
+      broken: false,
+      shakeTimer: 0,
+      wasExact: false
+    }));
+
+    const seesaws = (def.seesaws || []).map((s, i) => ({
+      id: i,
+      px: s.px, py: s.py,
+      halfLen: s.halfLen || 3.2,
+      maxAngle: s.maxAngle || 0.31,
+      angle: s.initAngle || 0,
+      angVel: 0
+    }));
+
+    const switches = (def.switches || []).map((sw, i) => ({
+      id: i,
+      x: sw.x, y: sw.y, w: sw.w || 2,
+      req: sw.req || 2,
+      currentWeight: 0,
+      pressAmt: 0,
+      active: false,
+      targets: (sw.targets || []).map(t => ({
+        type: t.type, // 'door' or 'bridge'
+        x: t.x, y: t.y, w: t.w || 1, h: t.h || 2,
+        openAmt: 0
+      }))
+    }));
+
+    const winds = (def.winds || []).map((w, i) => ({
+      id: i,
+      x: w.x, y: w.y, w: w.w, h: w.h,
+      dirX: w.dirX || 0,
+      dirY: w.dirY || 0,
+      minWeight: w.minWeight || 2,
+      leaves: Array.from({ length: Math.max(6, Math.round(w.w * w.h * 0.7)) }, (_, k) => ({
+        u: (k * 0.37) % 1,
+        v: (k * 0.61) % 1,
+        phase: k * 1.7,
+        size: 3 + (k % 3) * 1.5
+      }))
+    }));
+
+    const fountains = (def.fountains || []).map((f, i) => ({
+      id: i,
+      x: f.x, y: f.y, w: f.w || 2,
+      color: f.color,
+      ripple: 0
+    }));
+
+    const curtains = (def.curtains || []).map((c, i) => ({
+      id: i,
+      x: c.x, // center X (e.g. col + 0.5)
+      y1: c.y1,
+      y2: c.y2,
+      color: c.color,
+      ripple: 0,
+      rippleY: (c.y1 + c.y2) * 0.5,
+      wobble: 0,
+      passedBy: new Set()
+    }));
+
+    const goal = {
+      x: def.goal.x,
+      y: def.goal.y,
+      reqSize: def.goal.reqSize || null,
+      reqColor: def.goal.reqColor || null,
+      reqShape: def.goal.reqShape ? parseShape(def.goal.reqShape) : null,
+      pulse: 0,
+      rejectTimer: 0
+    };
+
+    world = {
+      levelNum: currentLevelIdx + 1,
+      grid,
+      spawn: { x: def.spawn.x, y: def.spawn.y },
+      bodies,
+      player,
+      panels,
+      seesaws,
+      switches,
+      winds,
+      fountains,
+      curtains,
+      goal,
+      particles: [],
+      edgeFlash: { color: null, alpha: 0 },
+      shake: 0,
+      clearState: null, // { timer, isFinal }
+      jumpBuffer: 0,
+      levelTime: 0,
+      transitionAlpha: 1.0
+    };
+
+    updateHudBadge();
+    if (!keepInteraction) hasEverInteracted = false;
+  }
+
+  // =========================================================================
+  // 5. PARTICLES & VISUAL FEEDBACK HELPERS
+  // =========================================================================
+  function triggerEdgeFlash(colorKey, strength = 0.78) {
+    if (!world) return;
+    const c = COLORS[colorKey] ? COLORS[colorKey].edge : colorKey;
+    world.edgeFlash.color = c;
+    world.edgeFlash.alpha = Math.max(world.edgeFlash.alpha, strength);
+  }
+
+  function spawnParticles(x, y, count, colorHex, opts = {}) {
+    if (!world) return;
+    const speed = opts.speed || 4.5;
+    const gravity = opts.gravity !== undefined ? opts.gravity : 9.0;
+    const life = opts.life || 0.65;
+    const size = opts.size || 0.14;
+    const square = !!opts.square;
+    const spread = opts.spread !== undefined ? opts.spread : Math.PI * 2;
+    const baseAngle = opts.baseAngle !== undefined ? opts.baseAngle : 0;
+
+    for (let i = 0; i < count; i++) {
+      const ang = baseAngle + (Math.random() - 0.5) * spread;
+      const spd = speed * (0.45 + Math.random() * 0.85);
+      world.particles.push({
+        x: x + (Math.random() - 0.5) * (opts.jitter || 0.3),
+        y: y + (Math.random() - 0.5) * (opts.jitter || 0.3),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd + (opts.vyBias || 0),
+        life: life * (0.7 + Math.random() * 0.5),
+        maxLife: life,
+        color: colorHex,
+        size: size * (0.7 + Math.random() * 0.6),
+        gravity,
+        square,
+        rot: Math.random() * Math.PI * 2,
+        rotSpd: (Math.random() - 0.5) * 10
+      });
+    }
+  }
+
+  function spawnRing(x, y, colorHex, maxR = 1.4) {
+    if (!world) return;
+    world.particles.push({
+      ring: true,
+      x, y,
+      r: 0.2,
+      maxR,
+      life: 0.42,
+      maxLife: 0.42,
+      color: colorHex
+    });
+  }
+
+  // =========================================================================
+  // 6. COLLISION ENGINE
+  // =========================================================================
+  function rectOverlap(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2) {
+    return ax1 < bx2 && ax2 > bx1 && ay1 < by2 && ay2 > by1;
+  }
+
+  // Gather all static solid boxes for a body of a given color
+  function getStaticObstacles(color, excludePanelId = -1) {
+    const obs = [];
+    // Doors (solid when not active) and Bridges (solid when active)
+    for (const sw of world.switches) {
+      for (const t of sw.targets) {
+        if (t.type === 'door' && !sw.active) {
+          obs.push({ kind: 'door', x1: t.x, y1: t.y, x2: t.x + t.w, y2: t.y + t.h, ref: t });
+        } else if (t.type === 'bridge' && sw.active) {
+          obs.push({ kind: 'bridge', x1: t.x, y1: t.y, x2: t.x + t.w, y2: t.y + t.h, ref: t });
+        }
+      }
+    }
+    // Unbroken shape panels
+    for (const p of world.panels) {
+      if (!p.broken && p.id !== excludePanelId) {
+        obs.push({ kind: 'panel', x1: p.x, y1: p.y, x2: p.x + p.w, y2: p.y + p.h, ref: p });
+      }
+    }
+    // Different-colored curtains are solid vertical walls/tops!
+    for (const c of world.curtains) {
+      if (c.color !== color) {
+        obs.push({
+          kind: 'curtain',
+          x1: c.x - CURTAIN_HALF_W,
+          y1: c.y1,
+          x2: c.x + CURTAIN_HALF_W,
+          y2: c.y2,
+          ref: c
+        });
+      }
+    }
+    return obs;
+  }
+
+  // Check if a set of cells placed at (px, py) collides with static grid/obstacles
+  // Returns first hit info or null
+  function testStaticCells(cells, px, py, color, excludePanelId = -1) {
+    const obs = getStaticObstacles(color, excludePanelId);
+    for (const c of cells) {
+      const x1 = px + c.dx + CELL_PAD_X;
+      const y1 = py + c.dy + CELL_PAD_Y;
+      const x2 = px + c.dx + 1 - CELL_PAD_X;
+      const y2 = py + c.dy + 1 - CELL_PAD_Y;
+
+      // World side boundaries
+      if (x1 < 0) return { kind: 'wall', x1: -1, y1: 0, x2: 0, y2: ROWS };
+      if (x2 > COLS) return { kind: 'wall', x1: COLS, y1: 0, x2: COLS + 1, y2: ROWS };
+      if (y1 < 0) return { kind: 'wall', x1: 0, y1: -1, x2: COLS, y2: 0 };
+
+      const gx1 = Math.max(0, Math.floor(x1));
+      const gx2 = Math.min(COLS - 1, Math.floor(x2 - 1e-6));
+      const gy1 = Math.max(0, Math.floor(y1));
+      const gy2 = Math.min(ROWS - 1, Math.floor(y2 - 1e-6));
+
+      for (let gy = gy1; gy <= gy2; gy++) {
+        for (let gx = gx1; gx <= gx2; gx++) {
+          if (world.grid[gy][gx]) {
+            return { kind: 'wall', x1: gx, y1: gy, x2: gx + 1, y2: gy + 1 };
+          }
+        }
+      }
+
+      for (const o of obs) {
+        if (rectOverlap(x1, y1, x2, y2, o.x1, o.y1, o.x2, o.y2)) {
+          return o;
+        }
+      }
+    }
+    return null;
+  }
+
+  function bodiesOverlapAt(cellsA, ax, ay, bodyB) {
+    for (const ca of cellsA) {
+      const ax1 = ax + ca.dx + CELL_PAD_X;
+      const ay1 = ay + ca.dy + CELL_PAD_Y;
+      const ax2 = ax + ca.dx + 1 - CELL_PAD_X;
+      const ay2 = ay + ca.dy + 1 - CELL_PAD_Y;
+      for (const cb of bodyB.cells) {
+        const bx1 = bodyB.x + cb.dx + CELL_PAD_X;
+        const by1 = bodyB.y + cb.dy + CELL_PAD_Y;
+        const bx2 = bodyB.x + cb.dx + 1 - CELL_PAD_X;
+        const by2 = bodyB.y + cb.dy + 1 - CELL_PAD_Y;
+        if (rectOverlap(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2)) return true;
+      }
+    }
+    return false;
+  }
+
+  function testCellsAgainstBodies(cells, px, py, ignoreIds) {
+    for (const b of world.bodies) {
+      if (ignoreIds.has(b.id)) continue;
+      if (bodiesOverlapAt(cells, px, py, b)) return b;
+    }
+    return null;
+  }
+
+  // =========================================================================
+  // 7. MERGE, DETACH, MIND TRANSFER, PANEL BREAK
+  // =========================================================================
+  function canMergeWith(player, other) {
+    if (!other || other.id === player.id) return false;
+    if (other.color !== player.color) return false;
+    if (other.remergeCooldown > 0 || player.remergeCooldown > 0) return false;
+    return true;
+  }
+
+  function areBodiesTouchingForMerge(a, b, tol = 0.14) {
+    for (const ca of a.cells) {
+      const ax1 = a.x + ca.dx, ay1 = a.y + ca.dy, ax2 = ax1 + 1, ay2 = ay1 + 1;
+      for (const cb of b.cells) {
+        const bx1 = b.x + cb.dx, by1 = b.y + cb.dy, bx2 = bx1 + 1, by2 = by1 + 1;
+        // Horizontally adjacent with solid vertical overlap
+        const vOverlap = Math.min(ay2, by2) - Math.max(ay1, by1);
+        const hGap = Math.max(bx1 - ax2, ax1 - bx2);
+        if (hGap <= tol && hGap >= -0.65 && vOverlap >= 0.35) return true;
+        // Vertically adjacent with solid horizontal overlap
+        const hOverlap = Math.min(ax2, bx2) - Math.max(ax1, bx1);
+        const vGap = Math.max(by1 - ay2, ay1 - by2);
+        if (vGap <= tol && vGap >= -0.65 && hOverlap >= 0.35) return true;
+      }
+    }
+    return false;
+  }
+
+  function tryMerge(player, other) {
+    if (!canMergeWith(player, other)) return false;
+
+    const rx = other.x - player.x;
+    const ry = other.y - player.y;
+
+    const candSet = new Set();
+    const cands = [];
+    const baseX = Math.round(rx);
+    const baseY = Math.round(ry);
+    for (let ox = baseX - 1; ox <= baseX + 1; ox++) {
+      for (let oy = baseY - 1; oy <= baseY + 1; oy++) {
+        const dist = Math.hypot(ox - rx, oy - ry);
+        if (dist <= 1.35) {
+          const key = ox + ',' + oy;
+          if (!candSet.has(key)) {
+            candSet.add(key);
+            cands.push({ ox, oy, dist });
+          }
+        }
+      }
+    }
+    cands.sort((a, b) => a.dist - b.dist);
+
+    const pKeySet = new Set(player.cells.map(c => c.dx + ',' + c.dy));
+    const ignoreIds = new Set([player.id, other.id]);
+
+    for (const cand of cands) {
+      const shifted = other.cells.map(c => ({ dx: c.dx + cand.ox, dy: c.dy + cand.oy }));
+      // No overlap with player cells
+      let overlap = false;
+      let adjacent = false;
+      for (const sc of shifted) {
+        if (pKeySet.has(sc.dx + ',' + sc.dy)) { overlap = true; break; }
+        if (
+          pKeySet.has((sc.dx + 1) + ',' + sc.dy) ||
+          pKeySet.has((sc.dx - 1) + ',' + sc.dy) ||
+          pKeySet.has(sc.dx + ',' + (sc.dy + 1)) ||
+          pKeySet.has(sc.dx + ',' + (sc.dy - 1))
+        ) {
+          adjacent = true;
+        }
+      }
+      if (overlap || !adjacent) continue;
+
+      const mergedCells = [...player.cells, ...shifted];
+
+      // Try clean anchor positions: align to other's exact slot (great for grooves!), current player pos, and small nudges
+      const ax = other.x - cand.ox;
+      const ay = other.y - cand.oy;
+      const posCands = [
+        { x: ax, y: player.y },
+        { x: player.x, y: player.y },
+        { x: ax, y: ay },
+        { x: player.x, y: ay },
+        { x: Math.round(player.x), y: player.y },
+        { x: ax, y: player.y - 0.15 },
+        { x: player.x, y: player.y - 0.25 },
+        { x: player.x - 0.25, y: player.y },
+        { x: player.x + 0.25, y: player.y },
+        { x: ax, y: player.y - 0.4 }
+      ];
+
+      for (const pos of posCands) {
+        if (Math.hypot(pos.x - player.x, pos.y - player.y) > 0.65) continue;
+        if (!testStaticCells(mergedCells, pos.x, pos.y, player.color) &&
+            !testCellsAgainstBodies(mergedCells, pos.x, pos.y, ignoreIds)) {
+          // Commit merge!
+          for (const part of other.parts) {
+            player.parts.push({
+              cells: part.cells.map(c => ({ dx: c.dx + cand.ox, dy: c.dy + cand.oy }))
+            });
+          }
+          rebuildBodyCells(player);
+          player.x = pos.x;
+          player.y = pos.y;
+          player.scaleX = 1.18;
+          player.scaleY = 0.85;
+          player.happyTimer = 0.55;
+
+          // Remove other body
+          const idx = world.bodies.indexOf(other);
+          if (idx >= 0) world.bodies.splice(idx, 1);
+
+          // Juice!
+          const bnd = bodyBounds(other);
+          const col = COLORS[player.color];
+          triggerEdgeFlash(player.color, 0.72);
+          spawnParticles(bnd.cx, bnd.cy, 16, col.light, { speed: 5.2, gravity: 5, size: 0.14 });
+          spawnRing(bnd.cx, bnd.cy, col.main, 1.8);
+          SoundFX.merge(player.weight);
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function tryDetachPlayer() {
+    if (!world || world.clearState) return false;
+    const p = world.player;
+    if (p.parts.length <= 1) {
+      p.wobbleTimer = 0.22;
+      SoundFX.nope();
+      return false;
+    }
+
+    const popped = p.parts.pop();
+    rebuildBodyCells(p);
+
+    let minDx = Infinity, minDy = Infinity;
+    for (const c of popped.cells) {
+      if (c.dx < minDx) minDx = c.dx;
+      if (c.dy < minDy) minDy = c.dy;
+    }
+    const normCells = popped.cells.map(c => ({ dx: c.dx - minDx, dy: c.dy - minDy }));
+
+    const detached = createBody({
+      x: p.x + minDx,
+      y: p.y + minDy,
+      color: p.color,
+      shape: normCells.map(c => [c.dx, c.dy])
+    }, false);
+    detached.remergeCooldown = REMERGE_CD;
+    detached.vy = 0.4;
+    detached.scaleX = 0.86;
+    detached.scaleY = 1.16;
+    world.bodies.push(detached);
+
+    p.scaleX = 0.9;
+    p.scaleY = 1.12;
+    const bnd = bodyBounds(detached);
+    spawnParticles(bnd.cx, bnd.cy, 10, COLORS[p.color].light, { speed: 3.5, gravity: 6, size: 0.11 });
+    spawnRing(bnd.cx, bnd.cy, COLORS[p.color].main, 1.2);
+    SoundFX.detach();
+    return true;
+  }
+
+  // Check if a different-colored body is adjacent to the player (including across a thin curtain!)
+  function isTransferableTarget(player, other) {
+    if (!other || other.id === player.id) return false;
+    if (other.color === player.color) return false;
+
+    const MAX_GAP = 0.44; // allows touching AND across a 0.30-wide thin curtain!
+    for (const ca of player.cells) {
+      const ax1 = player.x + ca.dx, ay1 = player.y + ca.dy, ax2 = ax1 + 1, ay2 = ay1 + 1;
+      for (const cb of other.cells) {
+        const bx1 = other.x + cb.dx, by1 = other.y + cb.dy, bx2 = bx1 + 1, by2 = by1 + 1;
+
+        const vOverlap = Math.min(ay2, by2) - Math.max(ay1, by1);
+        const hGap = Math.max(bx1 - ax2, ax1 - bx2);
+        if (hGap <= MAX_GAP && vOverlap >= 0.2) {
+          // Make sure no solid stone wall is directly blocking between centers
+          if (!stoneWallBetween(ax1 + 0.5, ay1 + 0.5, bx1 + 0.5, by1 + 0.5)) return true;
+        }
+        const hOverlap = Math.min(ax2, bx2) - Math.max(ax1, bx1);
+        const vGap = Math.max(by1 - ay2, ay1 - by2);
+        if (vGap <= MAX_GAP && hOverlap >= 0.2) {
+          if (!stoneWallBetween(ax1 + 0.5, ay1 + 0.5, bx1 + 0.5, by1 + 0.5)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function stoneWallBetween(x1, y1, x2, y2) {
+    const mx = (x1 + x2) * 0.5;
+    const my = (y1 + y2) * 0.5;
+    const gx = Math.floor(mx);
+    const gy = Math.floor(my);
+    if (gx >= 0 && gx < COLS && gy >= 0 && gy < ROWS && world.grid[gy][gx]) return true;
+    return false;
+  }
+
+  function performMindTransfer(target) {
+    const oldP = world.player;
+    oldP.isPlayer = false;
+    oldP.vx = 0;
+
+    target.isPlayer = true;
+    target.happyTimer = 0.5;
+    target.scaleX = 1.18;
+    target.scaleY = 0.86;
+    target.remergeCooldown = 0;
+    world.player = target;
+
+    const ob = bodyBounds(oldP);
+    const tb = bodyBounds(target);
+    const col = COLORS[target.color];
+
+    // Sparkling transfer trail between old and new body
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      spawnParticles(
+        ob.cx + (tb.cx - ob.cx) * t,
+        ob.cy + (tb.cy - ob.cy) * t,
+        2, col.light, { speed: 2.2, gravity: 1, life: 0.45, size: 0.1 }
+      );
+    }
+    spawnRing(tb.cx, tb.cy, col.main, 1.9);
+    triggerEdgeFlash(target.color, 0.78);
+    SoundFX.transfer();
+  }
+
+  function tryBreakPanel(panel, player, hitDirX) {
+    if (panel.broken) return false;
+    if (shapesEqual(player.cells, panel.shape)) {
+      panel.broken = true;
+      player.whiteFlash = 0.35;
+      player.happyTimer = 0.55;
+      triggerEdgeFlash(player.color, 0.85);
+      world.shake = Math.max(world.shake, 5.5);
+
+      // Shatter into clean square shards!
+      for (let py = panel.y; py < panel.y + panel.h; py += 0.5) {
+        for (let px = panel.x; px < panel.x + panel.w; px += 0.5) {
+          spawnParticles(px + 0.25, py + 0.25, 3, '#D8E6FF', {
+            speed: 6.5, gravity: 13, life: 0.62, size: 0.18, square: true, vyBias: -2.0
+          });
+        }
+      }
+      spawnRing(panel.x + panel.w * 0.5, panel.y + panel.h * 0.5, COLORS[player.color].main, 2.5);
+      SoundFX.shatter();
+      return true;
+    } else {
+      // Gentle controlled bounce-back (~0.45 tiles, never chaotic)
+      if (player.bounceCooldown <= 0) {
+        const dir = hitDirX !== 0 ? -Math.sign(hitDirX) : (bodyBounds(player).cx < panel.x + panel.w * 0.5 ? -1 : 1);
+        player.vx = dir * 4.4;
+        if (player.onGround) player.vy = -2.2;
+        player.bounceCooldown = 0.38;
+        player.surpriseTimer = 0.35;
+        panel.shakeTimer = 0.35;
+        SoundFX.bounce();
+      }
+      return false;
+    }
+  }
+
+  // =========================================================================
+  // 8. PUSHING & MOVEMENT SOLVER
+  // =========================================================================
+  // Attempt to move a body (and any chain of different-color bodies in front of it) horizontally by dx
+  function pushBodyHorizontal(body, dx, visited = new Set(), isPlayerMove = false) {
+    if (Math.abs(dx) < 1e-6 || visited.has(body.id)) return 0;
+    visited.add(body.id);
+
+    const steps = Math.max(1, Math.ceil(Math.abs(dx) / 0.08));
+    const stepDx = dx / steps;
+    let totalMoved = 0;
+
+    for (let s = 0; s < steps; s++) {
+      const nextX = body.x + stepDx;
+
+      // 1. Check static obstacles (using THIS body's own color for curtains!)
+      const staticHit = testStaticCells(body.cells, nextX, body.y, body.color);
+      if (staticHit) {
+        // Panel interaction if player
+        if (isPlayerMove && staticHit.kind === 'panel') {
+          if (tryBreakPanel(staticHit.ref, body, Math.sign(dx))) {
+            // Panel shattered! Continue moving right through!
+            body.x = nextX;
+            totalMoved += stepDx;
+            continue;
+          }
+          break;
+        }
+        // Wrong-color curtain gentle bounce if player
+        if (isPlayerMove && staticHit.kind === 'curtain') {
+          staticHit.ref.wobble = 1.0;
+          if (body.bounceCooldown <= 0) {
+            body.vx = -Math.sign(dx) * 3.8;
+            body.bounceCooldown = 0.32;
+            body.surpriseTimer = 0.25;
+            SoundFX.bounce();
+          }
+          break;
+        }
+        // Ledge step-up corner correction (for player climbing onto a slight lip <= 0.34 tiles)
+        if (isPlayerMove && (staticHit.kind === 'wall' || staticHit.kind === 'bridge' || staticHit.kind === 'door')) {
+          let stepped = false;
+          for (const lift of [0.12, 0.24, 0.35]) {
+            if (!testStaticCells(body.cells, nextX, body.y - lift, body.color) &&
+                !testCellsAgainstBodies(body.cells, nextX, body.y - lift, visited)) {
+              body.x = nextX;
+              body.y -= lift;
+              totalMoved += stepDx;
+              stepped = true;
+              break;
+            }
+          }
+          if (stepped) continue;
+        }
+        break;
+      }
+
+      // 2. Check other bodies
+      let blocked = false;
+      const touching = [];
+      for (const other of world.bodies) {
+        if (visited.has(other.id)) continue;
+        if (bodiesOverlapAt(body.cells, nextX, body.y, other)) {
+          if (isPlayerMove && canMergeWith(body, other)) {
+            if (tryMerge(body, other)) {
+              return totalMoved; // merged cleanly!
+            }
+          }
+          touching.push(other);
+        }
+      }
+
+      if (touching.length > 0) {
+        // Push all touching bodies forward recursively!
+        let minPushed = Math.abs(stepDx);
+        for (const other of touching) {
+          const moved = pushBodyHorizontal(other, stepDx, new Set(visited), false);
+          // Give gentle glide when pushed into a same-color curtain so it clears smoothly!
+          if (Math.abs(moved) > 0.001) {
+            other.vx = Math.sign(dx) * Math.max(Math.abs(other.vx), 1.8);
+          }
+          minPushed = Math.min(minPushed, Math.abs(moved));
+        }
+        if (minPushed > 1e-5) {
+          const actualStep = Math.sign(stepDx) * minPushed;
+          body.x += actualStep;
+          totalMoved += actualStep;
+        } else {
+          // Try ledge step-up over another body if player
+          if (isPlayerMove) {
+            let stepped = false;
+            for (const lift of [0.14, 0.28, 0.36]) {
+              if (!testStaticCells(body.cells, nextX, body.y - lift, body.color) &&
+                  !testCellsAgainstBodies(body.cells, nextX, body.y - lift, visited)) {
+                body.x = nextX;
+                body.y -= lift;
+                totalMoved += stepDx;
+                stepped = true;
+                break;
+              }
+            }
+            if (stepped) continue;
+          }
+          blocked = true;
+        }
+      } else {
+        body.x = nextX;
+        totalMoved += stepDx;
+      }
+
+      if (blocked) break;
+    }
+
+    // Carry any loose riders resting directly on top of this body
+    if (Math.abs(totalMoved) > 1e-5) {
+      for (const rider of world.bodies) {
+        if (visited.has(rider.id)) continue;
+        if (rider.standingOn === body) {
+          pushBodyHorizontal(rider, totalMoved, visited, false);
+        }
+      }
+    }
+    return totalMoved;
+  }
+
+  function moveBodyVertical(body, dy, isPlayerMove) {
+    if (Math.abs(dy) < 1e-6) return;
+    const steps = Math.max(1, Math.ceil(Math.abs(dy) / 0.09));
+    const stepDy = dy / steps;
+    const ignoreSelf = new Set([body.id]);
+
+    for (let s = 0; s < steps; s++) {
+      const nextY = body.y + stepDy;
+      const staticHit = testStaticCells(body.cells, body.x, nextY, body.color);
+      if (staticHit) {
+        if (isPlayerMove && staticHit.kind === 'panel') {
+          if (tryBreakPanel(staticHit.ref, body, 0)) {
+            body.y = nextY;
+            continue;
+          }
+        }
+        // Ceiling corner correction when jumping UP!
+        if (isPlayerMove && stepDy < 0 && (staticHit.kind === 'wall' || staticHit.kind === 'door' || staticHit.kind === 'bridge')) {
+          let nudged = false;
+          for (const d of [0.12, -0.12, 0.24, -0.24, 0.35, -0.35]) {
+            if (!testStaticCells(body.cells, body.x + d, nextY, body.color) &&
+                !testCellsAgainstBodies(body.cells, body.x + d, nextY, ignoreSelf)) {
+              body.x += d;
+              body.y = nextY;
+              nudged = true;
+              break;
+            }
+          }
+          if (nudged) continue;
+        }
+        if (stepDy > 0) {
+          // Landed on static floor!
+          if (!body.onGround && body.vy > 3.2) {
+            onBodyLanded(body);
+          }
+          // Snap cleanly to integer surface when hitting grid/bridge/door
+          const snapY = Math.round(body.y);
+          if (Math.abs(snapY - body.y) < 0.08 && !testStaticCells(body.cells, body.x, snapY, body.color)) {
+            body.y = snapY;
+          }
+          body.vy = 0;
+          body.onGround = true;
+        } else {
+          body.vy = 0;
+        }
+        break;
+      }
+
+      // Check other bodies vertically
+      const hitBody = testCellsAgainstBodies(body.cells, body.x, nextY, ignoreSelf);
+      if (hitBody) {
+        if (isPlayerMove && canMergeWith(body, hitBody)) {
+          if (tryMerge(body, hitBody)) return;
+        }
+        if (stepDy > 0) {
+          if (!body.onGround && body.vy > 3.2) {
+            onBodyLanded(body);
+          }
+          body.vy = 0;
+          body.onGround = true;
+          body.standingOn = hitBody;
+        } else {
+          body.vy = 0;
+        }
+        break;
+      }
+
+      body.y = nextY;
+    }
+  }
+
+  function onBodyLanded(body) {
+    body.scaleX = 1 + Math.min(0.22, 0.08 + body.weight * 0.02);
+    body.scaleY = 1 - Math.min(0.20, 0.08 + body.weight * 0.02);
+    if (body.isPlayer || body.weight >= 2) {
+      SoundFX.land(body.weight);
+      if (body.weight >= 2) {
+        world.shake = Math.max(world.shake, Math.min(5.0, (body.weight - 1) * 1.15));
+      }
+      const bnd = bodyBounds(body);
+      spawnParticles(bnd.cx, bnd.maxY, Math.min(10, 3 + body.weight * 2), 'rgba(200,220,255,0.65)', {
+        speed: 2.2 + body.weight * 0.3, gravity: 4, life: 0.35, size: 0.08, spread: Math.PI, baseAngle: -Math.PI * 0.5
+      });
+    }
+  }
+
+  // =========================================================================
+  // 9. SEESAWS, SWITCHES, WINDS, FOUNTAINS, CURTAINS, GOAL
+  // =========================================================================
+  function plankYAt(seesaw, x) {
+    return seesaw.py + (x - seesaw.px) * Math.tan(seesaw.angle);
+  }
+
+  function updateSeesaws() {
+    for (const s of world.seesaws) {
+      let torque = 0;
+      const riders = [];
+
+      for (const b of world.bodies) {
+        const bnd = bodyBounds(b);
+        if (bnd.maxX < s.px - s.halfLen + 0.05 || bnd.minX > s.px + s.halfLen - 0.05) continue;
+
+        // Sample supporting plank height under body's lowest cells
+        let lowestSupportDelta = Infinity;
+        let targetBodyY = b.y;
+        let hitPlank = false;
+
+        for (const c of b.cells) {
+          const cx = b.x + c.dx + 0.5;
+          if (cx < s.px - s.halfLen - 0.35 || cx > s.px + s.halfLen + 0.35) continue;
+          const clampedX = Math.max(s.px - s.halfLen, Math.min(s.px + s.halfLen, cx));
+          const py = plankYAt(s, clampedX);
+          const cellBottom = b.y + c.dy + 1;
+          const diff = cellBottom - py;
+          if (diff >= -0.25 && diff <= 0.52 && b.vy >= -0.6) {
+            const candidateY = py - (c.dy + 1);
+            if (candidateY < targetBodyY || !hitPlank) {
+              targetBodyY = candidateY;
+              lowestSupportDelta = diff;
+              hitPlank = true;
+            }
+          }
+        }
+
+        if (hitPlank) {
+          if (!testStaticCells(b.cells, b.x, targetBodyY, b.color)) {
+            if (!b.onGround && b.vy > 3.2) onBodyLanded(b);
+            b.y = targetBodyY;
+            b.vy = 0;
+            b.onGround = true;
+            b.onSeesaw = s;
+            riders.push(b);
+            const arm = Math.max(-s.halfLen, Math.min(s.halfLen, bnd.cx - s.px));
+            torque += b.weight * arm;
+          }
+        }
+      }
+
+      // Smooth damped tilt ("傾きは急に反転せず、ゆっくり傾く")
+      const springReturn = -s.angle * 0.6;
+      const accel = torque * 0.55 + springReturn;
+      s.angVel += accel * DT;
+      s.angVel *= 0.86;
+      s.angVel = Math.max(-1.15, Math.min(1.15, s.angVel));
+      const prevAngle = s.angle;
+      s.angle += s.angVel * DT;
+      if (s.angle > s.maxAngle) { s.angle = s.maxAngle; s.angVel = Math.min(0, s.angVel); }
+      if (s.angle < -s.maxAngle) { s.angle = -s.maxAngle; s.angVel = Math.max(0, s.angVel); }
+
+      // Keep riders glued smoothly to the tilting plank (and boost if flung rapidly upward!)
+      const dAngle = s.angle - prevAngle;
+      if (Math.abs(dAngle) > 1e-6) {
+        for (const b of riders) {
+          const bnd = bodyBounds(b);
+          const arm = Math.max(-s.halfLen, Math.min(s.halfLen, bnd.cx - s.px));
+          const deltaY = arm * (Math.tan(s.angle) - Math.tan(prevAngle));
+          if (!testStaticCells(b.cells, b.x, b.y + deltaY, b.color)) {
+            b.y += deltaY;
+          }
+        }
+      }
+    }
+  }
+
+  function updateSwitches() {
+    for (const sw of world.switches) {
+      // Find all bodies resting directly on the switch plate
+      const direct = new Set();
+      for (const b of world.bodies) {
+        for (const c of b.cells) {
+          const x1 = b.x + c.dx + 0.1;
+          const x2 = b.x + c.dx + 0.9;
+          const bottom = b.y + c.dy + 1;
+          if (x2 > sw.x && x1 < sw.x + sw.w && Math.abs(bottom - sw.y) <= 0.22 && b.onGround) {
+            direct.add(b);
+            break;
+          }
+        }
+      }
+      // Include stacked bodies standing on top of bodies on the switch!
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const b of world.bodies) {
+          if (!direct.has(b) && b.standingOn && direct.has(b.standingOn)) {
+            direct.add(b);
+            changed = true;
+          }
+        }
+      }
+
+      let totalW = 0;
+      for (const b of direct) totalW += b.weight;
+      sw.currentWeight = totalW;
+
+      const targetPress = Math.min(1, totalW / sw.req);
+      sw.pressAmt += (targetPress - sw.pressAmt) * 0.22;
+
+      const wasActive = sw.active;
+      sw.active = totalW >= sw.req;
+      if (sw.active && !wasActive) SoundFX.switchOn();
+      if (!sw.active && wasActive) SoundFX.switchOff();
+
+      for (const t of sw.targets) {
+        const goalAmt = sw.active ? 1 : 0;
+        t.openAmt += (goalAmt - t.openAmt) * 0.18;
+      }
+    }
+  }
+
+  function updateWinds() {
+    for (const b of world.bodies) b.inWind = false;
+    for (const w of world.winds) {
+      // Animate wind leaves
+      for (const lf of w.leaves) {
+        if (w.dirX !== 0) {
+          lf.u = (lf.u + w.dirX * DT * 0.65 + 1) % 1;
+          lf.v = (lf.v + Math.sin(globalTime * 4 + lf.phase) * DT * 0.08 + 1) % 1;
+        } else if (w.dirY !== 0) {
+          lf.v = (lf.v + w.dirY * DT * 0.62 + 1) % 1;
+          lf.u = (lf.u + Math.sin(globalTime * 3.5 + lf.phase) * DT * 0.07 + 1) % 1;
+        }
+      }
+
+      for (const b of world.bodies) {
+        let overlaps = false;
+        for (const c of b.cells) {
+          const cx = b.x + c.dx + 0.5;
+          const cy = b.y + c.dy + 0.5;
+          if (cx >= w.x && cx <= w.x + w.w && cy >= w.y && cy <= w.y + w.h) {
+            overlaps = true;
+            break;
+          }
+        }
+        if (!overlaps) continue;
+
+        // Only light bodies (weight < minWeight) are blown/lifted by the wind!
+        if (b.weight < w.minWeight) {
+          b.inWind = true;
+          if (w.dirY < 0) {
+            // Smooth updraft float!
+            const targetVy = -4.6;
+            b.vy += (targetVy - b.vy) * Math.min(1, DT * 7.5);
+            b.onGround = false;
+          }
+          if (w.dirX !== 0) {
+            // Readable horizontal wind push (stronger than player walking against it, gentle to feel!)
+            const windSpeed = w.dirX * 5.8;
+            if (b.isPlayer) {
+              b.vx += (windSpeed - b.vx) * Math.min(1, DT * 6.5);
+            } else {
+              b.vx += (windSpeed * 0.85 - b.vx) * Math.min(1, DT * 5.0);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function updateFountains() {
+    for (const f of world.fountains) {
+      if (f.ripple > 0) f.ripple = Math.max(0, f.ripple - DT * 2.4);
+      for (const b of world.bodies) {
+        if (b.color === f.color) continue;
+        let touched = false;
+        for (const c of b.cells) {
+          const x1 = b.x + c.dx + 0.15;
+          const x2 = b.x + c.dx + 0.85;
+          const bottom = b.y + c.dy + 1;
+          if (x2 > f.x + 0.1 && x1 < f.x + f.w - 0.1 && bottom >= f.y - 0.28 && bottom <= f.y + 0.35) {
+            touched = true;
+            break;
+          }
+        }
+        if (touched) {
+          // Recolor ENTIRE connected body!
+          b.color = f.color;
+          b.scaleX = 1.16;
+          b.scaleY = 0.86;
+          f.ripple = 1.0;
+          const bnd = bodyBounds(b);
+          const col = COLORS[f.color];
+          spawnParticles(bnd.cx, f.y - 0.15, 18, col.main, {
+            speed: 5.5, gravity: 12, life: 0.6, size: 0.14, spread: Math.PI * 0.85, baseAngle: -Math.PI * 0.5
+          });
+          spawnParticles(bnd.cx, f.y - 0.15, 8, col.light, {
+            speed: 4.0, gravity: 9, life: 0.5, size: 0.10, spread: Math.PI, baseAngle: -Math.PI * 0.5
+          });
+          if (b.isPlayer) {
+            b.happyTimer = 0.45;
+            triggerEdgeFlash(f.color, 0.72);
+          }
+          SoundFX.splash();
+        }
+      }
+    }
+  }
+
+  function updateCurtains() {
+    for (const c of world.curtains) {
+      if (c.ripple > 0) c.ripple = Math.max(0, c.ripple - DT * 1.9);
+      if (c.wobble > 0) c.wobble = Math.max(0, c.wobble - DT * 3.5);
+
+      const activeNow = new Set();
+      for (const b of world.bodies) {
+        if (b.color !== c.color) continue; // different colors collide, never pass through
+        for (const cell of b.cells) {
+          const x1 = b.x + cell.dx, x2 = x1 + 1;
+          const y1 = b.y + cell.dy, y2 = y1 + 1;
+          if (x2 > c.x - 0.25 && x1 < c.x + 0.25 && y2 > c.y1 && y1 < c.y2) {
+            activeNow.add(b.id);
+            if (!c.passedBy.has(b.id)) {
+              c.ripple = 1.0;
+              c.rippleY = (y1 + y2) * 0.5;
+              spawnParticles(c.x, c.rippleY, 8, COLORS[c.color].light, {
+                speed: 2.8, gravity: 1.5, life: 0.45, size: 0.09
+              });
+              if (b.isPlayer) SoundFX.curtainPass();
+            }
+            break;
+          }
+        }
+      }
+      c.passedBy = activeNow;
+    }
+  }
+
+  function updatePanelMatchHints() {
+    const p = world.player;
+    for (const panel of world.panels) {
+      if (panel.broken) continue;
+      if (panel.shakeTimer > 0) panel.shakeTimer = Math.max(0, panel.shakeTimer - DT);
+      const exact = shapesEqual(p.cells, panel.shape);
+      if (exact && !panel.wasExact) {
+        SoundFX.shapeReady();
+        spawnRing(panel.silX + 1, panel.silY + 1, '#FFF3BF', 1.4);
+      }
+      panel.wasExact = exact;
+    }
+  }
+
+  function checkGoal() {
+    if (world.clearState) return;
+    const p = world.player;
+    const g = world.goal;
+    if (g.rejectTimer > 0) g.rejectTimer = Math.max(0, g.rejectTimer - DT);
+
+    let touching = false;
+    for (const c of p.cells) {
+      const x1 = p.x + c.dx, y1 = p.y + c.dy, x2 = x1 + 1, y2 = y1 + 1;
+      if (rectOverlap(x1, y1, x2, y2, g.x + 0.08, g.y + 0.08, g.x + 0.92, g.y + 0.92)) {
+        touching = true;
+        break;
+      }
+    }
+    if (!touching) return;
+
+    // Evaluate all goal requirements
+    const okSize = !g.reqSize || p.weight === g.reqSize;
+    const okColor = !g.reqColor || p.color === g.reqColor;
+    const okShape = !g.reqShape || shapesEqual(p.cells, g.reqShape);
+
+    if (okSize && okColor && okShape) {
+      // CLEAR!!
+      const isFinal = world.levelNum === LEVELS.length;
+      world.clearState = { timer: 0, isFinal };
+      p.vx = 0;
+      p.vy = 0;
+      p.happyTimer = 3.0;
+      clearedLevels.add(world.levelNum);
+      saveCleared();
+      triggerEdgeFlash('green', 0.95);
+      SoundFX.clear(isFinal);
+      spawnParticles(g.x + 0.5, g.y + 0.5, isFinal ? 55 : 28, COLORS.green.light, {
+        speed: 7.5, gravity: 6, life: 1.1, size: 0.16
+      });
+      spawnParticles(g.x + 0.5, g.y + 0.5, isFinal ? 40 : 16, COLORS.yellow.main, {
+        speed: 6.5, gravity: 5, life: 1.0, size: 0.14
+      });
+      if (isFinal) {
+        spawnParticles(g.x + 0.5, g.y + 0.5, 35, COLORS.blue.main, { speed: 8, gravity: 5, life: 1.3, size: 0.16 });
+        spawnParticles(g.x + 0.5, g.y + 0.5, 35, COLORS.red.main, { speed: 8, gravity: 5, life: 1.3, size: 0.16 });
+      }
+      spawnRing(g.x + 0.5, g.y + 0.5, COLORS.green.main, 3.5);
+    } else if (p.bounceCooldown <= 0) {
+      // Gently bounce back and highlight unmet goal criteria!
+      const bnd = bodyBounds(p);
+      const dir = bnd.cx < g.x + 0.5 ? -1 : 1;
+      p.vx = dir * 4.2;
+      if (p.onGround) p.vy = -2.2;
+      p.bounceCooldown = 0.45;
+      p.surpriseTimer = 0.4;
+      g.rejectTimer = 0.6;
+      SoundFX.bounce();
+    }
+  }
+
+  function handlePitRespawn() {
+    for (const b of world.bodies) {
+      const bnd = bodyBounds(b);
+      if (bnd.minY > ROWS + 0.6) {
+        if (b.isPlayer) {
+          // Gently return player to level entrance (never dies, never loses broken panels!)
+          b.vx = 0;
+          b.vy = 0;
+          const minDy = Math.min(...b.cells.map(c => c.dy));
+          const maxDy = Math.max(...b.cells.map(c => c.dy));
+          let rx = world.spawn.x;
+          let ry = world.spawn.y - maxDy;
+          // Ensure valid placement near spawn
+          for (let tryY = ry; tryY >= 1; tryY -= 0.5) {
+            if (!testStaticCells(b.cells, rx, tryY, b.color)) {
+              ry = tryY;
+              break;
+            }
+          }
+          b.x = rx;
+          b.y = ry;
+          b.surpriseTimer = 0.3;
+          spawnRing(rx + 0.5, ry + 0.5, COLORS[b.color].light, 1.5);
+          SoundFX.respawn();
+        } else {
+          // Kindly return lost loose blocks to their starting position!
+          b.vx = 0;
+          b.vy = 0;
+          b.x = b.origX;
+          b.y = b.origY;
+          spawnRing(b.x + 0.5, b.y + 0.5, COLORS[b.color].light, 1.1);
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // 10. INPUT SYSTEM (One-Finger iPad Touch + Keyboard/Mouse Support)
+  // =========================================================================
+  const input = {
+    moveDir: 0, // -1, 0, +1
+    keyLeft: false,
+    keyRight: false,
+    touchActive: false,
+    touchId: null,
+    startX: 0,
+    startY: 0,
+    anchorX: 0,
+    anchorY: 0,
+    currX: 0,
+    currY: 0,
+    movedDist: 0,
+    flickTriggered: false,
+    startTime: 0,
+    lastTapTime: 0,
+    lastTapX: 0,
+    lastTapY: 0,
+    touchDir: 0,
+    visualRingAlpha: 0
+  };
+
+  function requestJump() {
+    if (!world || world.clearState) return;
+    world.jumpBuffer = JUMP_BUFFER;
+    hasEverInteracted = true;
+  }
+
+  // Screen CSS coordinates -> world tile coordinates
+  let viewMetrics = { scale: 48, offsetX: 0, offsetY: 0, width: 1024, height: 768 };
+
+  function screenToWorld(clientX, clientY) {
+    return {
+      x: (clientX - viewMetrics.offsetX) / viewMetrics.scale,
+      y: (clientY - viewMetrics.offsetY) / viewMetrics.scale
+    };
+  }
+
+  // Generous hit detection for tapping a body (BRIEF2: "タップ判定は大きめに")
+  function findTappedBody(wx, wy, pad = 0.52) {
+    if (!world) return null;
+    let best = null;
+    let bestDist = Infinity;
+    for (const b of world.bodies) {
+      if (b.isPlayer) continue;
+      for (const c of b.cells) {
+        const cx = b.x + c.dx + 0.5;
+        const cy = b.y + c.dy + 0.5;
+        const dx = Math.max(0, Math.abs(wx - cx) - 0.5);
+        const dy = Math.max(0, Math.abs(wy - cy) - 0.5);
+        const dist = Math.hypot(dx, dy);
+        if (dist <= pad && dist < bestDist) {
+          bestDist = dist;
+          best = b;
+        }
+      }
+    }
+    return best;
+  }
+
+  function handleTapAction(clientX, clientY) {
+    if (!world || world.clearState) return;
+    hasEverInteracted = true;
+    const pt = screenToWorld(clientX, clientY);
+    const tapped = findTappedBody(pt.x, pt.y, 0.55);
+
+    // 1. Tapping an adjacent different-colored block -> IMMEDIATE Mind Transfer!
+    if (tapped && tapped.color !== world.player.color) {
+      if (isTransferableTarget(world.player, tapped)) {
+        performMindTransfer(tapped);
+        input.lastTapTime = 0; // don't accidentally count as double-tap
+        return;
+      } else {
+        // Non-adjacent different-colored block -> gentle weak feedback
+        tapped.wobbleTimer = 0.3;
+        SoundFX.nope();
+        spawnRing(pt.x, pt.y, 'rgba(255,255,255,0.45)', 0.8);
+        return;
+      }
+    }
+
+    // 2. Otherwise check Double-Tap -> Detach last block!
+    const now = performance.now();
+    const dtTap = now - input.lastTapTime;
+    const dTap = Math.hypot(clientX - input.lastTapX, clientY - input.lastTapY);
+    if (dtTap <= 420 && dTap <= 115) {
+      input.lastTapTime = 0;
+      tryDetachPlayer();
+    } else {
+      input.lastTapTime = now;
+      input.lastTapX = clientX;
+      input.lastTapY = clientY;
+      spawnRing(pt.x, pt.y, 'rgba(255,255,255,0.35)', 0.6);
+    }
+  }
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Unified Pointer Events for silky one-finger iPad touch + mouse testing
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button && e.button !== 0) return;
+    if (input.touchActive) return; // strictly one-finger!
+    SoundFX.unlock();
+    hasEverInteracted = true;
+    canvas.setPointerCapture(e.pointerId);
+    input.touchActive = true;
+    input.touchId = e.pointerId;
+    input.startX = e.clientX;
+    input.startY = e.clientY;
+    input.anchorX = e.clientX;
+    input.anchorY = e.clientY;
+    input.currX = e.clientX;
+    input.currY = e.clientY;
+    input.movedDist = 0;
+    input.flickTriggered = false;
+    input.startTime = performance.now();
+    input.touchDir = 0;
+    input.visualRingAlpha = 1;
+  }, { passive: true });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!input.touchActive || e.pointerId !== input.touchId) return;
+    const prevX = input.currX;
+    const prevY = input.currY;
+    input.currX = e.clientX;
+    input.currY = e.clientY;
+    input.movedDist += Math.hypot(e.clientX - prevX, e.clientY - prevY);
+
+    const dx = e.clientX - input.anchorX;
+    const dy = e.clientY - input.anchorY;
+
+    // Horizontal drag with responsive sliding anchor so direction reversals feel instant!
+    const DRAG_DEADZONE = 16;
+    const MAX_ANCHOR_LEAD = 58;
+    if (dx > DRAG_DEADZONE) {
+      input.touchDir = 1;
+      if (dx > MAX_ANCHOR_LEAD) input.anchorX = e.clientX - MAX_ANCHOR_LEAD;
+    } else if (dx < -DRAG_DEADZONE) {
+      input.touchDir = -1;
+      if (dx < -MAX_ANCHOR_LEAD) input.anchorX = e.clientX + MAX_ANCHOR_LEAD;
+    } else if (Math.abs(dx) < 8) {
+      input.touchDir = 0;
+    }
+
+    // Upward flick detection (works both from rest AND smoothly mid-drag!)
+    if (!input.flickTriggered && dy < -32) {
+      input.flickTriggered = true;
+      requestJump();
+      input.anchorY = e.clientY;
+    } else if (dy > 16) {
+      // Moving finger back down resets flick readiness for a new jump in one continuous hold!
+      input.flickTriggered = false;
+      input.anchorY = e.clientY;
+    }
+  }, { passive: true });
+
+  function finishPointer(e) {
+    if (!input.touchActive || e.pointerId !== input.touchId) return;
+    const elapsed = performance.now() - input.startTime;
+    const totalDx = e.clientX - input.startX;
+    const totalDy = e.clientY - input.startY;
+    const totalDist = Math.hypot(totalDx, totalDy);
+
+    // Quick upward flick right on release
+    if (!input.flickTriggered && totalDy < -26 && Math.abs(totalDy) > Math.abs(totalDx) * 0.85 && elapsed < 360) {
+      requestJump();
+    } else if (totalDist < 24 && elapsed < 380 && !input.flickTriggered) {
+      // Clean Tap!
+      handleTapAction(e.clientX, e.clientY);
+    }
+
+    input.touchActive = false;
+    input.touchId = null;
+    input.touchDir = 0;
+  }
+
+  canvas.addEventListener('pointerup', finishPointer, { passive: true });
+  canvas.addEventListener('pointercancel', finishPointer, { passive: true });
+
+  // Keyboard backup for PC verification
+  window.addEventListener('keydown', (e) => {
+    SoundFX.unlock();
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') { input.keyLeft = true; hasEverInteracted = true; }
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') { input.keyRight = true; hasEverInteracted = true; }
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+      if (!e.repeat) requestJump();
+    }
+    if (e.code === 'KeyX' || e.code === 'Backspace' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      if (!e.repeat) tryDetachPlayer();
+    }
+    if (e.code === 'KeyE' || e.code === 'Tab') {
+      e.preventDefault();
+      if (!world || world.clearState) return;
+      const targets = world.bodies.filter(b => isTransferableTarget(world.player, b));
+      if (targets.length > 0) performMindTransfer(targets[0]);
+    }
+    if (e.code === 'KeyR') {
+      if (!e.repeat) loadLevel(currentLevelIdx);
+    }
+    if (e.code === 'Escape' || e.code === 'KeyM') {
+      toggleOverlay();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.keyLeft = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') input.keyRight = false;
+  });
+
+  // =========================================================================
+  // 11. FIXED-TIMESTEP SIMULATION TICK
+  // =========================================================================
+  function stepSimulation() {
+    if (!world) return;
+    world.levelTime += DT;
+    if (world.transitionAlpha > 0) world.transitionAlpha = Math.max(0, world.transitionAlpha - DT * 2.8);
+    if (world.edgeFlash.alpha > 0) world.edgeFlash.alpha = Math.max(0, world.edgeFlash.alpha - DT * 1.85);
+    if (world.shake > 0) world.shake = Math.max(0, world.shake - DT * 22);
+    if (!input.touchActive && input.visualRingAlpha > 0) {
+      input.visualRingAlpha = Math.max(0, input.visualRingAlpha - DT * 4.5);
+    }
+
+    // Update particles
+    for (let i = world.particles.length - 1; i >= 0; i--) {
+      const pt = world.particles[i];
+      pt.life -= DT;
+      if (pt.life <= 0) {
+        world.particles.splice(i, 1);
+        continue;
+      }
+      if (pt.ring) {
+        const p = 1 - pt.life / pt.maxLife;
+        pt.r = 0.15 + (pt.maxR - 0.15) * (1 - Math.pow(1 - p, 2.5));
+      } else {
+        pt.vy += pt.gravity * DT;
+        pt.x += pt.vx * DT;
+        pt.y += pt.vy * DT;
+        pt.rot += pt.rotSpd * DT;
+      }
+    }
+
+    // Level Clear celebration sequence
+    if (world.clearState) {
+      world.clearState.timer += DT;
+      // Extra celebration sparkles on final level!
+      if (world.clearState.isFinal && Math.random() < 0.25) {
+        const cols = [COLORS.yellow.main, COLORS.blue.main, COLORS.red.main, COLORS.green.main];
+        spawnParticles(
+          3 + Math.random() * (COLS - 6),
+          2 + Math.random() * 6,
+          10,
+          cols[Math.floor(Math.random() * cols.length)],
+          { speed: 5.5, gravity: 4.5, life: 1.0, size: 0.15 }
+        );
+      }
+      const waitDur = world.clearState.isFinal ? 3.2 : 1.35;
+      if (world.clearState.timer >= waitDur) {
+        if (world.clearState.isFinal) {
+          openOverlay();
+          world.clearState.timer = 0; // keep cheering until user picks a level
+          world.clearState = null;
+          loadLevel(currentLevelIdx);
+        } else {
+          loadLevel(currentLevelIdx + 1);
+        }
+      }
+      return;
+    }
+
+    const p = world.player;
+
+    // Combine touch + keyboard horizontal direction
+    let dir = 0;
+    if (input.keyLeft) dir -= 1;
+    if (input.keyRight) dir += 1;
+    if (input.touchActive && input.touchDir !== 0) dir = input.touchDir;
+    input.moveDir = dir;
+
+    // Update timers on all bodies
+    for (const b of world.bodies) {
+      if (b.remergeCooldown > 0) b.remergeCooldown = Math.max(0, b.remergeCooldown - DT);
+      if (b.bounceCooldown > 0) b.bounceCooldown = Math.max(0, b.bounceCooldown - DT);
+      if (b.happyTimer > 0) b.happyTimer = Math.max(0, b.happyTimer - DT);
+      if (b.surpriseTimer > 0) b.surpriseTimer = Math.max(0, b.surpriseTimer - DT);
+      if (b.whiteFlash > 0) b.whiteFlash = Math.max(0, b.whiteFlash - DT);
+      if (b.wobbleTimer > 0) b.wobbleTimer = Math.max(0, b.wobbleTimer - DT);
+
+      // Spring back squash & stretch
+      b.scaleX += (1 - b.scaleX) * 0.2;
+      b.scaleY += (1 - b.scaleY) * 0.2;
+
+      // Eye blinking & gaze
+      if (b.isPlayer) {
+        b.blinkTimer -= DT;
+        if (b.blinkTimer <= 0) {
+          b.blinking = 0.13;
+          b.blinkTimer = 2.4 + Math.random() * 2.8;
+        }
+        if (b.blinking > 0) b.blinking = Math.max(0, b.blinking - DT);
+        if (dir !== 0) b.lookX += (dir - b.lookX) * 0.22;
+        const targetLookY = b.vy < -2 ? -0.6 : b.vy > 3 ? 0.5 : 0;
+        b.lookY += (targetLookY - b.lookY) * 0.18;
+      }
+
+      b.onSeesaw = null;
+      b.standingOn = null;
+    }
+
+    // Coyote time & Jump buffer
+    if (p.onGround) {
+      p.coyoteTimer = COYOTE_TIME;
+    } else {
+      p.coyoteTimer = Math.max(0, p.coyoteTimer - DT);
+    }
+    if (world.jumpBuffer > 0) world.jumpBuffer = Math.max(0, world.jumpBuffer - DT);
+
+    // Player horizontal velocity (skip overriding during brief panel/curtain bounce!)
+    if (p.bounceCooldown <= 0.16) {
+      const accel = p.onGround ? ACCEL_GROUND : ACCEL_AIR;
+      const targetVx = dir * MOVE_SPEED;
+      if (p.vx < targetVx) p.vx = Math.min(targetVx, p.vx + accel * DT);
+      else if (p.vx > targetVx) p.vx = Math.max(targetVx, p.vx - accel * DT);
+    }
+
+    // Execute buffered jump with coyote forgiveness!
+    if (world.jumpBuffer > 0 && p.coyoteTimer > 0) {
+      p.vy = JUMP_VY;
+      // Extra gentle spring boost if jumping off a rising seesaw!
+      if (p.onSeesaw) {
+        const bnd = bodyBounds(p);
+        const plankVy = (bnd.cx - p.onSeesaw.px) * p.onSeesaw.angVel;
+        if (plankVy < -0.2) p.vy += Math.max(-2.2, plankVy * 1.4);
+      }
+      p.onGround = false;
+      p.coyoteTimer = 0;
+      world.jumpBuffer = 0;
+      p.scaleX = 0.84;
+      p.scaleY = 1.2;
+      SoundFX.jump(p.weight);
+    }
+
+    // Apply winds BEFORE integrating motion
+    updateWinds();
+
+    // Integrate all bodies (player first, then non-player blocks sorted bottom-to-top so stacks settle cleanly)
+    const sortedBodies = [...world.bodies].sort((a, b) => {
+      if (a.isPlayer) return -1;
+      if (b.isPlayer) return 1;
+      return bodyBounds(b).maxY - bodyBounds(a).maxY;
+    });
+
+    for (const b of sortedBodies) {
+      if (!world.bodies.includes(b)) continue; // may have merged!
+
+      // Non-player friction
+      if (!b.isPlayer) {
+        b.vx *= b.onGround ? 0.72 : 0.92;
+        if (Math.abs(b.vx) < 0.05) b.vx = 0;
+      }
+
+      // Gravity
+      b.vy = Math.min(MAX_FALL, b.vy + GRAVITY * DT);
+
+      // Horizontal move
+      if (Math.abs(b.vx) > 1e-4) {
+        const moved = pushBodyHorizontal(b, b.vx * DT, new Set(), b.isPlayer);
+        if (!world.bodies.includes(b)) continue;
+        if (Math.abs(moved) < Math.abs(b.vx * DT) * 0.25 && b.bounceCooldown <= 0) {
+          b.vx *= 0.2;
+        }
+      }
+
+      // Vertical move
+      const wasGround = b.onGround;
+      b.onGround = false;
+      moveBodyVertical(b, b.vy * DT, b.isPlayer);
+      if (!world.bodies.includes(b)) continue;
+
+      // Also check passive merge when player is resting right beside/on top of a same-color block (e.g. Level 1 grooves!)
+      if (b.isPlayer) {
+        for (const other of [...world.bodies]) {
+          if (canMergeWith(b, other) && areBodiesTouchingForMerge(b, other, 0.14)) {
+            if (tryMerge(b, other)) break;
+          }
+        }
+      }
+    }
+
+    // Update interactive world systems
+    updateSeesaws();
+    updateSwitches();
+    updateFountains();
+    updateCurtains();
+    updatePanelMatchHints();
+    checkGoal();
+    handlePitRespawn();
+  }
+
+  // =========================================================================
+  // 12. RENDERER (High-DPI Cavern Aesthetic + Crisp Zero-Text Visual Cues)
+  // =========================================================================
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const scale = Math.min(w / COLS, h / ROWS);
+    viewMetrics = {
+      scale,
+      offsetX: (w - COLS * scale) * 0.5,
+      offsetY: (h - ROWS * scale) * 0.5,
+      width: w,
+      height: h
+    };
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function roundRectPath(c, x, y, w, h, r) {
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  function drawStar(c, cx, cy, outerR, innerR, points = 5, rot = -Math.PI * 0.5) {
+    c.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = rot + (i * Math.PI) / points;
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r;
+      if (i === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    c.closePath();
+  }
+
+  function render() {
+    const { scale: S, offsetX: OX, offsetY: OY, width: W, height: H } = viewMetrics;
+
+    // 1. Deep Dark-Blue Cavern Backdrop
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#070e1f');
+    bgGrad.addColorStop(0.5, '#0c1733');
+    bgGrad.addColorStop(1, '#101f40');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle cavern depth arches
+    ctx.fillStyle = 'rgba(20, 38, 76, 0.25)';
+    for (let i = 0; i < 5; i++) {
+      const ax = W * (0.12 + i * 0.21);
+      const ay = H * 0.85;
+      ctx.beginPath();
+      ctx.ellipse(ax, ay, W * 0.14, H * 0.42, 0, Math.PI, 0);
+      ctx.fill();
+    }
+
+    // Floating cavern firefly motes
+    for (const m of bgMotes) {
+      const mx = ((m.x + globalTime * m.speed) % 1) * W;
+      const my = (m.y + Math.sin(globalTime * 0.9 + m.phase) * 0.025) * H;
+      const alpha = 0.14 + 0.12 * Math.sin(globalTime * 1.8 + m.phase);
+      ctx.fillStyle = `rgba(140, 195, 255, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (!world) return;
+
+    // Apply subtle landing/shatter camera micro-shake
+    const sx = world.shake > 0 ? (Math.random() - 0.5) * world.shake * 2 : 0;
+    const sy = world.shake > 0 ? (Math.random() - 0.5) * world.shake * 2 : 0;
+
+    ctx.save();
+    ctx.translate(OX + sx, OY + sy);
+
+    // Soft ambient light halo around player
+    const pb = bodyBounds(world.player);
+    const pCol = COLORS[world.player.color];
+    const halo = ctx.createRadialGradient(
+      pb.cx * S, pb.cy * S, S * 0.3,
+      pb.cx * S, pb.cy * S, S * 5.2
+    );
+    halo.addColorStop(0, pCol.veil);
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, COLS * S, ROWS * S);
+
+    // 2. Wind Zones (behind tiles/bodies for atmospheric ribbons)
+    drawWinds(S);
+
+    // 3. Switch Energy Wires (subtle dotted paths from switch -> door/bridge)
+    drawSwitchWires(S);
+
+    // 4. Static Dark Tiled Cavern Walls & Floors
+    drawTileMap(S);
+
+    // 5. Paint Fountains (recessed glowing liquid pools in floor)
+    drawFountains(S);
+
+    // 6. Doors, Bridges, Weight Switches & Seesaws
+    drawSwitchesAndTargets(S);
+    drawSeesaws(S);
+
+    // 7. Shape Silhouettes & Breakable Panels
+    drawPanels(S);
+
+    // 8. Radiant Star Goal (+ non-verbal size/color/shape indicators)
+    drawGoal(S);
+
+    // 9. Bodies (Non-player first, then Player on top!)
+    for (const b of world.bodies) {
+      if (!b.isPlayer) drawBody(b, S);
+    }
+    drawBody(world.player, S);
+
+    // 10. Shimmering Vertical Color Curtains (drawn slightly over bodies for veil feel)
+    drawCurtains(S);
+
+    // 11. Particles & Rings
+    drawParticles(S);
+
+    // 12. Gentle Level-1 Zero-Text Gesture Cue (disappears permanently after first touch)
+    if (world.levelNum === 1 && !hasEverInteracted && world.levelTime > 1.0) {
+      drawGentleGestureCue(S);
+    }
+
+    ctx.restore();
+
+    // 13. Touch Finger Ring Feedback
+    if (input.visualRingAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = input.visualRingAlpha * 0.45;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(input.currX, input.currY, 26, 0, Math.PI * 2);
+      ctx.stroke();
+      if (input.touchDir !== 0) {
+        const ax = input.currX + input.touchDir * 40;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(ax + input.touchDir * 10, input.currY);
+        ctx.lineTo(ax - input.touchDir * 4, input.currY - 8);
+        ctx.lineTo(ax - input.touchDir * 4, input.currY + 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 14. Screen-Edge Colored Flash Vignette (milestone celebration!)
+    if (world.edgeFlash.alpha > 0.01 && world.edgeFlash.color) {
+      const a = world.edgeFlash.alpha;
+      const border = Math.min(W, H) * 0.14;
+      ctx.save();
+      ctx.globalAlpha = a * 0.82;
+
+      const drawEdge = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, world.edgeFlash.color);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(rx, ry, rw, rh);
+      };
+      drawEdge(0, 0, 0, border, 0, 0, W, border);
+      drawEdge(0, H, 0, H - border, 0, H - border, W, border);
+      drawEdge(0, 0, border, 0, 0, 0, border, H);
+      drawEdge(W, 0, W - border, 0, W - border, 0, border, H);
+
+      // Crisp inner neon edge rim
+      ctx.strokeStyle = world.edgeFlash.color;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, W - 6, H - 6);
+      ctx.restore();
+    }
+
+    // 15. Smooth level fade-in veil
+    if (world.transitionAlpha > 0.01) {
+      ctx.fillStyle = `rgba(7, 14, 31, ${world.transitionAlpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function drawTileMap(S) {
+    const g = world.grid;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!g[r][c]) continue;
+        const x = c * S;
+        const y = r * S;
+
+        // Dark cavern stone tile with subtle variation
+        const shade = ((r * 7 + c * 13) % 3) * 4;
+        ctx.fillStyle = `rgb(${23 + shade}, ${37 + shade}, ${66 + shade})`;
+        ctx.fillRect(x, y, S + 0.5, S + 0.5);
+
+        // Inner tile bevel/brick seam
+        ctx.strokeStyle = 'rgba(9, 16, 33, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(x + 1, y + 1, S - 2, S - 2);
+
+        // Bright top highlight on exposed floors/ledges so jump surfaces pop clearly!
+        if (r > 0 && !g[r - 1][c]) {
+          ctx.fillStyle = '#3c5a94';
+          ctx.fillRect(x, y, S + 0.5, Math.max(3, S * 0.11));
+          ctx.fillStyle = 'rgba(180, 215, 255, 0.25)';
+          ctx.fillRect(x, y, S + 0.5, Math.max(1.5, S * 0.04));
+        }
+        // Subtle side rim on exposed vertical edges
+        if (c > 0 && !g[r][c - 1]) {
+          ctx.fillStyle = 'rgba(120, 165, 230, 0.12)';
+          ctx.fillRect(x, y, Math.max(2, S * 0.05), S);
+        }
+        if (c < COLS - 1 && !g[r][c + 1]) {
+          ctx.fillStyle = 'rgba(120, 165, 230, 0.12)';
+          ctx.fillRect(x + S - Math.max(2, S * 0.05), y, Math.max(2, S * 0.05), S);
+        }
+      }
+    }
+  }
+
+  function drawFountains(S) {
+    for (const f of world.fountains) {
+      const col = COLORS[f.color];
+      const fx = f.x * S;
+      const fy = f.y * S;
+      const fw = f.w * S;
+      const depth = S * 0.44;
+
+      // Soft colored glow upward from the paint pool
+      const glow = ctx.createLinearGradient(0, fy - S * 1.1, 0, fy + depth * 0.5);
+      glow.addColorStop(0, 'rgba(0,0,0,0)');
+      glow.addColorStop(1, col.veil);
+      ctx.fillStyle = glow;
+      ctx.fillRect(fx, fy - S * 1.1, fw, S * 1.1);
+
+      // Stone basin rim
+      roundRectPath(ctx, fx + 2, fy - 2, fw - 4, depth + 5, 8);
+      ctx.fillStyle = '#121d36';
+      ctx.fill();
+
+      // Liquid paint pool with animated surface wave
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(fx + 5, fy + depth);
+      ctx.lineTo(fx + 5, fy + 2);
+      const segs = 12;
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const wx = fx + 5 + (fw - 10) * t;
+        const amp = 2.2 + f.ripple * 5.0;
+        const wy = fy + 2 + Math.sin(globalTime * 4.5 + t * Math.PI * 3 + f.id) * amp;
+        ctx.lineTo(wx, wy);
+      }
+      ctx.lineTo(fx + fw - 5, fy + depth);
+      ctx.closePath();
+      ctx.fillStyle = col.paint;
+      ctx.fill();
+
+      // Glossy specular shimmer on surface
+      ctx.strokeStyle = col.light;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(fx + 10, fy + 5);
+      ctx.lineTo(fx + fw - 10, fy + 5);
+      ctx.stroke();
+
+      // Rising paint bubbles
+      for (let b = 0; b < 3; b++) {
+        const bt = (globalTime * 0.55 + b * 0.33 + f.id * 0.2) % 1;
+        const bx = fx + fw * (0.22 + b * 0.28) + Math.sin(globalTime * 3 + b) * 3;
+        const by = fy - bt * S * 0.65;
+        ctx.globalAlpha = (1 - bt) * 0.85;
+        ctx.fillStyle = col.light;
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.5 + (1 - bt) * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawCurtains(S) {
+    for (const c of world.curtains) {
+      const col = COLORS[c.color];
+      const cx = c.x * S;
+      const y1 = c.y1 * S;
+      const y2 = c.y2 * S;
+      const h = y2 - y1;
+      const halfW = CURTAIN_HALF_W * S;
+      const isPassable = world.player.color === c.color;
+
+      ctx.save();
+      // Shimmering wavy translucent ribbon veil
+      const segs = 16;
+      ctx.beginPath();
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const py = y1 + h * t;
+        const sway = Math.sin(globalTime * 3.2 + t * 5 + c.id) * (isPassable ? 3.5 : 1.8)
+                   + Math.sin(t * Math.PI * 3) * c.wobble * 6;
+        const bulge = c.ripple * 9 * Math.exp(-Math.pow((py - c.rippleY * S) / (S * 0.8), 2));
+        const px = cx - halfW + sway - bulge;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      for (let i = segs; i >= 0; i--) {
+        const t = i / segs;
+        const py = y1 + h * t;
+        const sway = Math.sin(globalTime * 3.2 + t * 5 + c.id) * (isPassable ? 3.5 : 1.8)
+                   + Math.sin(t * Math.PI * 3) * c.wobble * 6;
+        const bulge = c.ripple * 9 * Math.exp(-Math.pow((py - c.rippleY * S) / (S * 0.8), 2));
+        const px = cx + halfW + sway + bulge;
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+
+      const grad = ctx.createLinearGradient(cx - halfW, y1, cx + halfW, y1);
+      grad.addColorStop(0, col.veil);
+      grad.addColorStop(0.5, isPassable ? col.veil : col.main);
+      grad.addColorStop(1, col.veil);
+      ctx.globalAlpha = isPassable ? 0.55 : 0.86;
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Inner silk vertical sheen lines
+      ctx.globalAlpha = isPassable ? 0.65 : 0.95;
+      ctx.strokeStyle = col.light;
+      ctx.lineWidth = isPassable ? 1.8 : 2.6;
+      ctx.stroke();
+
+      // Top & bottom mounting caps
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = col.dark;
+      roundRectPath(ctx, cx - halfW - 3, y1 - 3, (halfW + 3) * 2, 8, 4);
+      ctx.fill();
+      ctx.fillStyle = col.main;
+      roundRectPath(ctx, cx - halfW - 1, y1 - 1, (halfW + 1) * 2, 4, 2);
+      ctx.fill();
+
+      // Ripple ring when same-color body glides through
+      if (c.ripple > 0.05) {
+        ctx.strokeStyle = col.light;
+        ctx.globalAlpha = c.ripple * 0.8;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, c.rippleY * S, (1 - c.ripple) * S * 0.65 + 4, (1 - c.ripple) * S * 1.1 + 8, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawWinds(S) {
+    for (const w of world.winds) {
+      const wx = w.x * S, wy = w.y * S, ww = w.w * S, wh = w.h * S;
+      const isUp = w.dirY < 0;
+      const playerBlown = world.player.weight < w.minWeight;
+
+      ctx.save();
+      // Subtle translucent wind corridor tint
+      const grad = isUp
+        ? ctx.createLinearGradient(wx, wy + wh, wx, wy)
+        : ctx.createLinearGradient(w.dirX > 0 ? wx : wx + ww, wy, w.dirX > 0 ? wx + ww : wx, wy);
+      grad.addColorStop(0, 'rgba(130, 225, 255, 0.19)');
+      grad.addColorStop(0.65, 'rgba(130, 225, 255, 0.09)');
+      grad.addColorStop(1, 'rgba(130, 225, 255, 0.02)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(wx, wy, ww, wh);
+
+      // Flowing wind stream ribbons
+      ctx.strokeStyle = 'rgba(195, 240, 255, 0.42)';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      const streamCount = isUp ? Math.max(3, Math.round(w.w * 1.6)) : Math.max(3, Math.round(w.h * 1.5));
+      for (let i = 0; i < streamCount; i++) {
+        const frac = (i + 0.5) / streamCount;
+        const phase = (globalTime * 0.9 + i * 0.31) % 1;
+        ctx.beginPath();
+        if (isUp) {
+          const sx = wx + ww * frac;
+          const sy = wy + wh * (1 - phase);
+          const len = Math.min(S * 1.3, wh * 0.35);
+          ctx.moveTo(sx + Math.sin(globalTime * 6 + i) * 3, sy);
+          ctx.quadraticCurveTo(sx - 5, sy - len * 0.5, sx + Math.sin(globalTime * 6 + i + 1) * 3, Math.max(wy, sy - len));
+        } else {
+          const sy = wy + wh * frac;
+          const sx = w.dirX > 0 ? wx + ww * phase : wx + ww * (1 - phase);
+          const len = Math.min(S * 1.5, ww * 0.32);
+          ctx.moveTo(sx, sy + Math.sin(globalTime * 6 + i) * 3);
+          ctx.quadraticCurveTo(sx + w.dirX * len * 0.5, sy - 4, sx + w.dirX * len, sy + Math.sin(globalTime * 6 + i + 1) * 3);
+        }
+        ctx.stroke();
+      }
+
+      // Drifting glowing leaves/petals
+      for (const lf of w.leaves) {
+        const lx = wx + lf.u * ww;
+        const ly = wy + lf.v * wh;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(globalTime * 3 + lf.phase);
+        ctx.fillStyle = 'rgba(180, 245, 220, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, lf.size * 1.3, lf.size * 0.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Fluttering little cloth pennant at wind origin
+      const flagX = isUp ? wx + ww * 0.5 : (w.dirX > 0 ? wx + 4 : wx + ww - 4);
+      const flagY = isUp ? wy + wh - 4 : wy + 10;
+      ctx.strokeStyle = 'rgba(220, 245, 255, 0.75)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(flagX, flagY);
+      if (isUp) {
+        ctx.quadraticCurveTo(flagX + Math.sin(globalTime * 11) * 8, flagY - 14, flagX + Math.sin(globalTime * 11 + 1.5) * 10, flagY - 26);
+      } else {
+        ctx.quadraticCurveTo(flagX + w.dirX * 14, flagY + Math.sin(globalTime * 11) * 7, flagX + w.dirX * 28, flagY + Math.sin(globalTime * 11 + 1.5) * 9);
+      }
+      ctx.stroke();
+
+      // Non-verbal weight threshold indicator (ghost squares showing resistance weight!)
+      const pipSize = Math.max(8, S * 0.22);
+      const gap = 3;
+      const totalPipW = w.minWeight * (pipSize + gap) - gap;
+      const badgeX = wx + ww * 0.5 - totalPipW * 0.5;
+      const badgeY = isUp ? wy + wh - pipSize - 8 : wy + 8;
+
+      roundRectPath(ctx, badgeX - 6, badgeY - 5, totalPipW + 12, pipSize + 10, 7);
+      ctx.fillStyle = 'rgba(10, 20, 44, 0.72)';
+      ctx.fill();
+      ctx.strokeStyle = playerBlown ? 'rgba(130, 225, 255, 0.7)' : 'rgba(255, 212, 59, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      for (let k = 0; k < w.minWeight; k++) {
+        const px = badgeX + k * (pipSize + gap);
+        const filled = world.player.weight > k;
+        roundRectPath(ctx, px, badgeY, pipSize, pipSize, 3);
+        ctx.fillStyle = filled ? (playerBlown ? '#74C0FC' : '#FFD43B') : 'rgba(255,255,255,0.16)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawSwitchWires(S) {
+    for (const sw of world.switches) {
+      const sx = (sw.x + sw.w * 0.5) * S;
+      const sy = sw.y * S + 4;
+      for (const t of sw.targets) {
+        const tx = (t.x + t.w * 0.5) * S;
+        const ty = (t.y + t.h * 0.5) * S;
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.lineDashOffset = sw.active ? -globalTime * 28 : 0;
+        ctx.strokeStyle = sw.active ? 'rgba(81, 207, 102, 0.7)' : 'rgba(140, 175, 230, 0.25)';
+        ctx.lineWidth = sw.active ? 3 : 2;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx, Math.max(sy, ty));
+        ctx.lineTo(tx, Math.max(sy, ty));
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawSwitchesAndTargets(S) {
+    for (const sw of world.switches) {
+      const sx = sw.x * S;
+      const sy = sw.y * S;
+      const swW = sw.w * S;
+
+      // Pedestal base
+      ctx.fillStyle = '#2b3e66';
+      roundRectPath(ctx, sx + 2, sy - 4, swW - 4, 10, 4);
+      ctx.fill();
+
+      // Sinking top pressure plate (sinks visibly with weight!)
+      const maxRise = S * 0.24;
+      const plateY = sy - maxRise * (1 - sw.pressAmt * 0.85);
+      roundRectPath(ctx, sx + 5, plateY, swW - 10, maxRise * (1 - sw.pressAmt * 0.7) + 4, 5);
+      ctx.fillStyle = sw.active ? '#51CF66' : '#FF922B';
+      ctx.fill();
+      ctx.strokeStyle = sw.active ? '#B2F2BB' : '#FFD8A8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Non-verbal required-weight ghost squares directly below/beside switch!
+      const pip = Math.max(9, S * 0.25);
+      const gap = 3;
+      const totW = sw.req * (pip + gap) - gap;
+      const bx = sx + swW * 0.5 - totW * 0.5;
+      const by = sy + S * 0.22;
+
+      roundRectPath(ctx, bx - 5, by - 4, totW + 10, pip + 8, 6);
+      ctx.fillStyle = 'rgba(8, 15, 32, 0.8)';
+      ctx.fill();
+      for (let k = 0; k < sw.req; k++) {
+        const px = bx + k * (pip + gap);
+        const lit = sw.currentWeight > k;
+        roundRectPath(ctx, px, by, pip, pip, 3);
+        ctx.fillStyle = lit ? (sw.active ? '#51CF66' : '#FFD43B') : 'rgba(255,255,255,0.12)';
+        ctx.fill();
+        ctx.strokeStyle = lit ? '#ffffff' : 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      // Draw linked Doors and Bridges
+      for (const t of sw.targets) {
+        const tx = t.x * S, ty = t.y * S, tw = t.w * S, th = t.h * S;
+        if (t.type === 'door') {
+          const visH = th * (1 - t.openAmt);
+          if (visH > 2) {
+            ctx.save();
+            roundRectPath(ctx, tx + 2, ty, tw - 4, visH, 6);
+            ctx.fillStyle = '#495e8a';
+            ctx.fill();
+            ctx.strokeStyle = '#91a7d4';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            // Striped gate bars
+            ctx.strokeStyle = 'rgba(255, 169, 77, 0.75)';
+            ctx.lineWidth = 2.5;
+            for (let by2 = ty + 8; by2 < ty + visH - 4; by2 += 12) {
+              ctx.beginPath();
+              ctx.moveTo(tx + 6, by2);
+              ctx.lineTo(tx + tw - 6, by2);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        } else if (t.type === 'bridge') {
+          ctx.save();
+          if (sw.active) {
+            roundRectPath(ctx, tx, ty, tw, th, 6);
+            ctx.fillStyle = '#38b263';
+            ctx.fill();
+            ctx.strokeStyle = '#b2f2bb';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          } else {
+            ctx.setLineDash([7, 6]);
+            roundRectPath(ctx, tx + 2, ty + 2, tw - 4, th - 4, 6);
+            ctx.strokeStyle = 'rgba(130, 225, 165, 0.42)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  function drawSeesaws(S) {
+    for (const s of world.seesaws) {
+      const px = s.px * S;
+      const py = s.py * S;
+      const len = s.halfLen * S;
+
+      // Support fulcrum triangle
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(px, py + 4);
+      ctx.lineTo(px - S * 0.48, py + S * 1.15);
+      ctx.lineTo(px + S * 0.48, py + S * 1.15);
+      ctx.closePath();
+      ctx.fillStyle = '#364d7a';
+      ctx.fill();
+      ctx.strokeStyle = '#7494d4';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Tilted plank
+      ctx.translate(px, py);
+      ctx.rotate(s.angle);
+      roundRectPath(ctx, -len, -S * 0.14, len * 2, S * 0.28, 7);
+      const pGrad = ctx.createLinearGradient(0, -S * 0.14, 0, S * 0.14);
+      pGrad.addColorStop(0, '#f0b86e');
+      pGrad.addColorStop(1, '#b5762c');
+      ctx.fillStyle = pGrad;
+      ctx.fill();
+      ctx.strokeStyle = '#ffe0b2';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // End caps & center bolt
+      ctx.fillStyle = '#ffe8cc';
+      ctx.beginPath();
+      ctx.arc(0, 0, S * 0.11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d98a36';
+      ctx.beginPath();
+      ctx.arc(-len + 8, 0, 4, 0, Math.PI * 2);
+      ctx.arc(len - 8, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawPanels(S) {
+    for (const p of world.panels) {
+      if (p.broken) continue;
+      const overlap = bestShapeOverlap(world.player.cells, p.shape);
+      const shakeX = p.shakeTimer > 0 ? Math.sin(p.shakeTimer * 48) * 5 : 0;
+
+      // 1. Breakable Panel Barrier
+      const px = p.x * S + shakeX;
+      const py = p.y * S;
+      const pw = p.w * S;
+      const ph = p.h * S;
+
+      ctx.save();
+      roundRectPath(ctx, px + 2, py + 2, pw - 4, ph - 4, 8);
+      const grad = ctx.createLinearGradient(px, py, px + pw, py + ph);
+      grad.addColorStop(0, overlap.isExact ? '#99c4ff' : '#536c9e');
+      grad.addColorStop(1, overlap.isExact ? '#5a8ce0' : '#31446e');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = overlap.isExact ? '#ffffff' : '#96b4e8';
+      ctx.lineWidth = overlap.isExact ? 3.2 : 2.2;
+      ctx.stroke();
+
+      // Cracked crystal lines across the panel
+      ctx.strokeStyle = overlap.isExact ? 'rgba(255,255,255,0.85)' : 'rgba(200,225,255,0.45)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(px + pw * 0.25, py + ph * 0.15);
+      ctx.lineTo(px + pw * 0.62, py + ph * 0.42);
+      ctx.lineTo(px + pw * 0.35, py + ph * 0.68);
+      ctx.lineTo(px + pw * 0.72, py + ph * 0.88);
+      ctx.stroke();
+
+      // 2. Always-Visible Striped Silhouette Guide beside Panel!
+      const silScale = S * 0.68;
+      const sx0 = p.silX * S + shakeX;
+      const sy0 = p.silY * S;
+
+      // Subtle glowing halo when exact match is achieved!
+      if (overlap.isExact) {
+        const pulse = 0.55 + 0.45 * Math.sin(globalTime * 7);
+        ctx.shadowColor = '#FFE066';
+        ctx.shadowBlur = 14 * pulse;
+      }
+
+      for (const sc of p.shape) {
+        const cx = sx0 + sc.dx * silScale;
+        const cy = sy0 + sc.dy * silScale;
+        const key = sc.dx + ',' + sc.dy;
+        const matched = overlap.matchedSet.has(key);
+
+        roundRectPath(ctx, cx + 2, cy + 2, silScale - 4, silScale - 4, 6);
+        if (overlap.isExact) {
+          ctx.fillStyle = 'rgba(255, 240, 150, 0.55)';
+          ctx.fill();
+        } else if (matched) {
+          ctx.fillStyle = overlap.extraCount > 0 ? 'rgba(255, 169, 77, 0.34)' : 'rgba(130, 210, 255, 0.44)';
+          ctx.fill();
+        } else {
+          ctx.fillStyle = 'rgba(15, 28, 56, 0.42)';
+          ctx.fill();
+          // Diagonal hatch stripes for hollow/missing cells
+          ctx.save();
+          ctx.clip();
+          ctx.strokeStyle = 'rgba(190, 218, 255, 0.26)';
+          ctx.lineWidth = 2;
+          for (let d = -silScale; d < silScale * 2; d += 7) {
+            ctx.beginPath();
+            ctx.moveTo(cx + d, cy);
+            ctx.lineTo(cx + d - silScale, cy + silScale);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Dashed distinct outline
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = overlap.isExact
+          ? '#FFF3BF'
+          : matched ? '#A5D8FF' : 'rgba(200, 224, 255, 0.72)';
+        ctx.lineWidth = overlap.isExact ? 2.8 : 2.1;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawGoal(S) {
+    const g = world.goal;
+    const gx = g.x * S;
+    const gy = g.y * S;
+    const cx = gx + S * 0.5;
+    const cy = gy + S * 0.5;
+    const pulse = 0.5 + 0.5 * Math.sin(globalTime * 4.2);
+    const rejShake = g.rejectTimer > 0 ? Math.sin(g.rejectTimer * 45) * 4 : 0;
+
+    ctx.save();
+    ctx.translate(rejShake, 0);
+
+    // Emerald glow
+    const rad = ctx.createRadialGradient(cx, cy, S * 0.15, cx, cy, S * (1.25 + pulse * 0.25));
+    rad.addColorStop(0, 'rgba(64, 224, 122, 0.52)');
+    rad.addColorStop(1, 'rgba(64, 224, 122, 0)');
+    ctx.fillStyle = rad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, S * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Optional Required Color Halo Ring!
+    if (g.reqColor) {
+      const rc = COLORS[g.reqColor];
+      const matchCol = world.player.color === g.reqColor;
+      ctx.strokeStyle = rc.main;
+      ctx.lineWidth = matchCol ? 5 : 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, S * (0.68 + (matchCol ? pulse * 0.06 : 0)), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Green Goal Block
+    const pad = S * 0.06;
+    roundRectPath(ctx, gx + pad, gy + pad, S - pad * 2, S - pad * 2, S * 0.2);
+    const bGrad = ctx.createLinearGradient(gx, gy, gx, gy + S);
+    bGrad.addColorStop(0, '#69F09A');
+    bGrad.addColorStop(1, '#20B358');
+    ctx.fillStyle = bGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#D3FFE2';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Radiant Star inside Goal Block (always distinguishes Goal from any body!)
+    drawStar(ctx, cx, cy, S * (0.30 + pulse * 0.04), S * 0.14, 5, -Math.PI * 0.5 + Math.sin(globalTime * 1.5) * 0.12);
+    ctx.fillStyle = '#FFFCE0';
+    ctx.fill();
+
+    // Optional Required Size Pips (above goal, zero text!)
+    if (g.reqSize && !g.reqShape) {
+      const pip = Math.max(9, S * 0.24);
+      const gap = 3;
+      const totW = g.reqSize * (pip + gap) - gap;
+      const bx = cx - totW * 0.5;
+      const by = gy - pip - 12;
+      const exactSize = world.player.weight === g.reqSize;
+
+      roundRectPath(ctx, bx - 6, by - 5, totW + 12, pip + 10, 7);
+      ctx.fillStyle = 'rgba(8, 16, 36, 0.82)';
+      ctx.fill();
+      ctx.strokeStyle = exactSize ? '#69F09A' : (g.rejectTimer > 0 ? '#FF8787' : 'rgba(255,255,255,0.4)');
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      for (let k = 0; k < g.reqSize; k++) {
+        const px = bx + k * (pip + gap);
+        const lit = world.player.weight > k;
+        roundRectPath(ctx, px, by, pip, pip, 3);
+        ctx.fillStyle = exactSize ? '#69F09A' : (lit ? (world.player.weight > g.reqSize ? '#FFA94D' : '#FFD43B') : 'rgba(255,255,255,0.14)');
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+    }
+
+    // Optional Required Shape Silhouette (above/beside goal, zero text!)
+    if (g.reqShape) {
+      const overlap = bestShapeOverlap(world.player.cells, g.reqShape);
+      const cellS = S * 0.36;
+      let maxDx = 0, maxDy = 0;
+      for (const sc of g.reqShape) {
+        if (sc.dx > maxDx) maxDx = sc.dx;
+        if (sc.dy > maxDy) maxDy = sc.dy;
+      }
+      const boxW = (maxDx + 1) * cellS;
+      const boxH = (maxDy + 1) * cellS;
+      const sx0 = cx - boxW * 0.5;
+      const sy0 = gy - boxH - 14;
+
+      roundRectPath(ctx, sx0 - 7, sy0 - 7, boxW + 14, boxH + 14, 9);
+      ctx.fillStyle = 'rgba(8, 16, 36, 0.84)';
+      ctx.fill();
+      ctx.strokeStyle = overlap.isExact ? '#69F09A' : (g.reqColor ? COLORS[g.reqColor].main : 'rgba(255,255,255,0.45)');
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      for (const sc of g.reqShape) {
+        const scx = sx0 + sc.dx * cellS;
+        const scy = sy0 + sc.dy * cellS;
+        const matched = overlap.matchedSet.has(sc.dx + ',' + sc.dy);
+        roundRectPath(ctx, scx + 1.5, scy + 1.5, cellS - 3, cellS - 3, 4);
+        ctx.fillStyle = overlap.isExact
+          ? '#69F09A'
+          : matched ? (g.reqColor ? COLORS[g.reqColor].light : '#A5D8FF') : 'rgba(255,255,255,0.14)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawBody(b, S) {
+    const col = COLORS[b.color] || COLORS.yellow;
+    const bnd = bodyBounds(b);
+    const pivotX = bnd.cx * S;
+    const pivotY = bnd.maxY * S;
+    const wobbleX = b.wobbleTimer > 0 ? Math.sin(b.wobbleTimer * 52) * 4.5 : 0;
+    const transferable = !b.isPlayer && isTransferableTarget(world.player, b);
+
+    ctx.save();
+    ctx.translate(pivotX + wobbleX, pivotY);
+    ctx.scale(b.scaleX, b.scaleY);
+    ctx.translate(-pivotX, -pivotY);
+
+    const cellSet = new Set(b.cells.map(c => c.dx + ',' + c.dy));
+
+    // Gentle pulsing inviting aura on adjacent transferable blocks (BRIEF2 zero-text hint!)
+    if (transferable) {
+      const pulse = 0.5 + 0.5 * Math.sin(globalTime * 6.0);
+      ctx.save();
+      ctx.shadowColor = col.light;
+      ctx.shadowBlur = 16 + pulse * 10;
+      ctx.strokeStyle = col.light;
+      ctx.lineWidth = 3.5;
+      ctx.globalAlpha = 0.55 + pulse * 0.45;
+      for (const c of b.cells) {
+        roundRectPath(ctx, (b.x + c.dx) * S - 2, (b.y + c.dy) * S - 2, S + 4, S + 4, S * 0.22);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Wind shimmer ring when body is light enough to be carried by wind
+    if (b.inWind) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(180, 240, 255, 0.65)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 5]);
+      ctx.lineDashOffset = -globalTime * 24;
+      roundRectPath(ctx, bnd.minX * S - 4, bnd.minY * S - 4, (bnd.maxX - bnd.minX) * S + 8, (bnd.maxY - bnd.minY) * S + 8, 12);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Soft drop shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.26)';
+    for (const c of b.cells) {
+      roundRectPath(ctx, (b.x + c.dx) * S + 2, (b.y + c.dy) * S + 5, S - 4, S - 4, S * 0.18);
+      ctx.fill();
+    }
+
+    // Main fused block fill (seamless joins between neighboring cells!)
+    for (const c of b.cells) {
+      const cx = (b.x + c.dx) * S;
+      const cy = (b.y + c.dy) * S;
+      const hasL = cellSet.has((c.dx - 1) + ',' + c.dy);
+      const hasR = cellSet.has((c.dx + 1) + ',' + c.dy);
+      const hasU = cellSet.has(c.dx + ',' + (c.dy - 1));
+      const hasD = cellSet.has(c.dx + ',' + (c.dy + 1));
+
+      const padL = hasL ? -1 : S * 0.04;
+      const padR = hasR ? -1 : S * 0.04;
+      const padU = hasU ? -1 : S * 0.04;
+      const padD = hasD ? -1 : S * 0.04;
+
+      const x = cx + padL;
+      const y = cy + padU;
+      const w = S - padL - padR;
+      const h = S - padU - padD;
+      const r = (!hasL && !hasR && !hasU && !hasD) ? S * 0.2 : S * 0.14;
+
+      roundRectPath(ctx, x, y, w, h, r);
+      const grad = ctx.createLinearGradient(cx, cy, cx, cy + S);
+      grad.addColorStop(0, b.whiteFlash > 0 ? '#FFFFFF' : col.light);
+      grad.addColorStop(0.24, b.whiteFlash > 0 ? '#FFFFFF' : col.main);
+      grad.addColorStop(1, b.whiteFlash > 0 ? '#E8F2FF' : col.dark);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Glossy top specular shine on exposed top faces
+      if (!hasU) {
+        roundRectPath(ctx, cx + S * 0.14, cy + S * 0.10, S * 0.72, S * 0.16, S * 0.08);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+        ctx.fill();
+      }
+    }
+
+    // Subtle cell grid seams so weight & shape count are effortlessly visible!
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.lineWidth = 1.4;
+    for (const c of b.cells) {
+      const cx = (b.x + c.dx) * S;
+      const cy = (b.y + c.dy) * S;
+      if (cellSet.has((c.dx + 1) + ',' + c.dy)) {
+        ctx.beginPath();
+        ctx.moveTo(cx + S, cy + S * 0.18);
+        ctx.lineTo(cx + S, cy + S * 0.82);
+        ctx.stroke();
+      }
+      if (cellSet.has(c.dx + ',' + (c.dy + 1))) {
+        ctx.beginPath();
+        ctx.moveTo(cx + S * 0.18, cy + S);
+        ctx.lineTo(cx + S * 0.82, cy + S);
+        ctx.stroke();
+      }
+    }
+
+    // Crisp outer edge glow for possessed player; soft dashed shimmer when cooling down from detach
+    if (b.remergeCooldown > 0) {
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 2;
+      for (const c of b.cells) {
+        roundRectPath(ctx, (b.x + c.dx) * S + 2, (b.y + c.dy) * S + 2, S - 4, S - 4, S * 0.16);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Expressive Kawaii Eyes on the Possessed Player Body!
+    if (b.isPlayer) {
+      // Anchor eyes on core part's highest cell (keeps identity steady & adorable!)
+      let eyeCell = b.parts[0].cells[0];
+      for (const c of b.parts[0].cells) {
+        if (c.dy < eyeCell.dy) eyeCell = c;
+      }
+      const ex = (b.x + eyeCell.dx + 0.5) * S;
+      const ey = (b.y + eyeCell.dy + 0.48) * S;
+      const eyeSpread = S * 0.17;
+      const eyeR = S * 0.125;
+
+      // Subtle rosy cheeks
+      ctx.fillStyle = 'rgba(255, 110, 140, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(ex - eyeSpread * 1.45, ey + S * 0.12, S * 0.08, S * 0.048, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex + eyeSpread * 1.45, ey + S * 0.12, S * 0.08, S * 0.048, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (b.happyTimer > 0) {
+        // Joyful smiling arc eyes (^ ^)
+        ctx.strokeStyle = '#182238';
+        ctx.lineWidth = Math.max(2.6, S * 0.07);
+        ctx.lineCap = 'round';
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.arc(ex + side * eyeSpread, ey + S * 0.02, eyeR * 0.9, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.stroke();
+        }
+      } else if (b.blinking > 0) {
+        // Cute blink lines
+        ctx.strokeStyle = '#182238';
+        ctx.lineWidth = Math.max(2.4, S * 0.065);
+        ctx.lineCap = 'round';
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(ex + side * eyeSpread - eyeR * 0.85, ey);
+          ctx.lineTo(ex + side * eyeSpread + eyeR * 0.85, ey);
+          ctx.stroke();
+        }
+      } else {
+        // Expressive sparkling eyes with pupils following gaze
+        const rMul = b.surpriseTimer > 0 ? 1.22 : 1.0;
+        for (const side of [-1, 1]) {
+          const cx = ex + side * eyeSpread;
+          // White sclera
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(cx, ey, eyeR * rMul, 0, Math.PI * 2);
+          ctx.fill();
+          // Dark pupil
+          const px = cx + b.lookX * eyeR * 0.28;
+          const py = ey + b.lookY * eyeR * 0.25;
+          ctx.fillStyle = '#141c30';
+          ctx.beginPath();
+          ctx.arc(px, py, eyeR * (b.surpriseTimer > 0 ? 0.52 : 0.62), 0, Math.PI * 2);
+          ctx.fill();
+          // Catchlight sparkle
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(px - eyeR * 0.22, py - eyeR * 0.24, eyeR * 0.24, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (transferable) {
+      // Tiny faint friendly eye-glint invitation dot on transferable neighbor
+      const c0 = b.cells[0];
+      const tx = (b.x + c0.dx + 0.5) * S;
+      const ty = (b.y + c0.dy + 0.5) * S;
+      const pulse = 0.4 + 0.6 * Math.sin(globalTime * 6.5);
+      ctx.fillStyle = `rgba(255, 255, 255, ${(0.5 * pulse).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(tx - S * 0.13, ty, S * 0.06, 0, Math.PI * 2);
+      ctx.arc(tx + S * 0.13, ty, S * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawParticles(S) {
+    for (const pt of world.particles) {
+      const alpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (pt.ring) {
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = 3.5 * alpha;
+        ctx.beginPath();
+        ctx.arc(pt.x * S, pt.y * S, pt.r * S, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (pt.square) {
+        ctx.translate(pt.x * S, pt.y * S);
+        ctx.rotate(pt.rot);
+        ctx.fillStyle = pt.color;
+        const sz = pt.size * S;
+        ctx.fillRect(-sz * 0.5, -sz * 0.5, sz, sz);
+      } else {
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x * S, pt.y * S, pt.size * S, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Soft animated gesture cue on Level 1 before first touch (zero text!)
+  function drawGentleGestureCue(S) {
+    const t = (world.levelTime * 0.75) % 1;
+    const gx = (3.2 + t * 2.8) * S;
+    const gy = 8.4 * S;
+    const alpha = Math.sin(t * Math.PI) * 0.65;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = '#FFF0A8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(gx, gy, S * 0.36, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 240, 168, 0.35)';
+    ctx.fill();
+
+    // Soft chevron arrow pointing right
+    ctx.beginPath();
+    ctx.moveTo(gx + S * 0.52, gy - S * 0.22);
+    ctx.lineTo(gx + S * 0.76, gy);
+    ctx.lineTo(gx + S * 0.52, gy + S * 0.22);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 13. HUD & VISUAL LEVEL SELECT OVERLAY (ZERO TEXT)
+  // =========================================================================
+  const btnRestart = document.getElementById('btnRestart');
+  const btnLevels = document.getElementById('btnLevels');
+  const btnCloseOverlay = document.getElementById('btnCloseOverlay');
+  const levelOverlay = document.getElementById('levelOverlay');
+  const levelGrid = document.getElementById('levelGrid');
+  const chapterTabs = document.getElementById('chapterTabs');
+  const stageNumEl = document.getElementById('stageNum');
+  const stageDotEl = document.getElementById('stageDot');
+
+  let activeChapterFilter = -1; // -1 = all 50
+
+  function updateHudBadge() {
+    if (!world) return;
+    const ch = chapterForLevel(world.levelNum);
+    stageNumEl.textContent = String(world.levelNum);
+    stageDotEl.style.background = ch.color;
+    stageDotEl.style.color = ch.color;
+  }
+
+  function chapterIconSvg(icon, color) {
+    switch (icon) {
+      case 'merge':
+        return `<svg viewBox="0 0 24 24"><rect x="3" y="10" width="8" height="8" rx="2" fill="${color}"/><rect x="13" y="6" width="8" height="12" rx="2" fill="${color}" opacity="0.8"/></svg>`;
+      case 'transfer':
+        return `<svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="7.5" height="7.5" rx="2" fill="#FFD43B"/><rect x="14" y="8" width="7.5" height="7.5" rx="2" fill="#4DABF7"/><path d="M8 6q4-3 8 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+      case 'shape':
+        return `<svg viewBox="0 0 24 24"><path d="M5 5h6v8h8v6H5z" fill="none" stroke="${color}" stroke-width="2.4" stroke-dasharray="3 2" stroke-linejoin="round"/></svg>`;
+      case 'weight':
+        return `<svg viewBox="0 0 24 24"><line x1="3" y1="15" x2="21" y2="9" stroke="${color}" stroke-width="3" stroke-linecap="round"/><polygon points="12,12 8,20 16,20" fill="${color}"/></svg>`;
+      case 'paint':
+        return `<svg viewBox="0 0 24 24"><path d="M12 3c4 6 6.5 9 6.5 12.5a6.5 6.5 0 1 1-13 0C5.5 12 8 9 12 3z" fill="${color}"/></svg>`;
+      case 'curtain':
+        return `<svg viewBox="0 0 24 24"><rect x="5" y="3" width="4" height="18" rx="2" fill="#FFD43B"/><rect x="10.5" y="3" width="4" height="18" rx="2" fill="#4DABF7"/><rect x="16" y="3" width="4" height="18" rx="2" fill="#FF5A6E"/></svg>`;
+      default:
+        return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#fff"/></svg>`;
+    }
+  }
+
+  function renderOverlay() {
+    // Chapter icon filter tabs (all + 6 chapters)
+    chapterTabs.innerHTML = '';
+    const allBtn = document.createElement('button');
+    allBtn.className = 'chapter-pill' + (activeChapterFilter === -1 ? ' active' : '');
+    allBtn.innerHTML = `<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2" fill="#FFD43B"/><rect x="14" y="3" width="7" height="7" rx="2" fill="#4DABF7"/><rect x="3" y="14" width="7" height="7" rx="2" fill="#FF5A6E"/><rect x="14" y="14" width="7" height="7" rx="2" fill="#51CF66"/></svg>`;
+    allBtn.onclick = () => { activeChapterFilter = -1; renderOverlay(); };
+    chapterTabs.appendChild(allBtn);
+
+    for (const ch of CHAPTERS) {
+      const btn = document.createElement('button');
+      btn.className = 'chapter-pill' + (activeChapterFilter === ch.id ? ' active' : '');
+      btn.innerHTML = chapterIconSvg(ch.icon, ch.color);
+      btn.onclick = () => { activeChapterFilter = ch.id; renderOverlay(); };
+      chapterTabs.appendChild(btn);
+    }
+
+    levelGrid.innerHTML = '';
+    for (let i = 0; i < LEVELS.length; i++) {
+      const num = i + 1;
+      const ch = chapterForLevel(num);
+      if (activeChapterFilter !== -1 && ch.id !== activeChapterFilter) continue;
+
+      const tile = document.createElement('button');
+      tile.className = 'lvl-tile' +
+        (i === currentLevelIdx ? ' current' : '') +
+        (clearedLevels.has(num) ? ' cleared' : '');
+
+      const numSpan = document.createElement('span');
+      numSpan.textContent = String(num);
+      tile.appendChild(numSpan);
+
+      const dot = document.createElement('span');
+      dot.className = 'lvl-dot';
+      dot.style.background = ch.color;
+      tile.appendChild(dot);
+
+      if (clearedLevels.has(num)) {
+        const star = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        star.setAttribute('viewBox', '0 0 24 24');
+        star.setAttribute('class', 'lvl-star');
+        star.innerHTML = '<polygon points="12,2 15,9 22,9.5 16.5,14 18.2,21 12,17.2 5.8,21 7.5,14 2,9.5 9,9"/>';
+        tile.appendChild(star);
+      }
+
+      tile.onclick = () => {
+        SoundFX.unlock();
+        closeOverlay();
+        loadLevel(i);
+      };
+      levelGrid.appendChild(tile);
+    }
+  }
+
+  function openOverlay() {
+    renderOverlay();
+    levelOverlay.classList.add('open');
+  }
+  function closeOverlay() {
+    levelOverlay.classList.remove('open');
+  }
+  function toggleOverlay() {
+    if (levelOverlay.classList.contains('open')) closeOverlay();
+    else openOverlay();
+  }
+
+  btnRestart.addEventListener('click', () => {
+    SoundFX.unlock();
+    loadLevel(currentLevelIdx);
+    SoundFX.respawn();
+  });
+  btnLevels.addEventListener('click', () => {
+    SoundFX.unlock();
+    openOverlay();
+  });
+  btnCloseOverlay.addEventListener('click', closeOverlay);
+  levelOverlay.addEventListener('click', (e) => {
+    if (e.target === levelOverlay) closeOverlay();
+  });
+
+  // =========================================================================
+  // 14. ALL 50 HANDCRAFTED PUZZLE LEVELS
+  // =========================================================================
+  // Compact helper to build 22x14 cavern grids cleanly without boilerplate
+  function makeMap(mutator) {
+    const g = Array.from({ length: ROWS }, (_, r) =>
+      Array.from({ length: COLS }, (_, c) =>
+        (r === 0 || c === 0 || c === COLS - 1 || r >= 11) ? '#' : '.'
+      )
+    );
+    if (mutator) mutator(g);
+    return g.map(row => row.join(''));
+  }
+  function fillRect(g, x1, y1, x2, y2, ch) {
+    for (let y = y1; y <= y2; y++) {
+      for (let x = x1; x <= x2; x++) {
+        if (y >= 0 && y < ROWS && x >= 0 && x < COLS) g[y][x] = ch;
+      }
+    }
+  }
+
+  // Common polyomino shapes
+  const S1x1 = [[0, 0]];
+  const S1x2 = [[0, 0], [0, 1]];
+  const S2x1 = [[0, 0], [1, 0]];
+  const S2x2 = [[0, 0], [1, 0], [0, 1], [1, 1]];
+  const S1x3 = [[0, 0], [0, 1], [0, 2]];
+  const SL_L = [[0, 0], [1, 0], [0, -1]];          // L-shape (tall on left)
+  const SL_R = [[0, 0], [1, 0], [1, -1]];          // Mirrored L-shape (tall on right)
+  const ST_4 = [[0, 0], [1, 0], [2, 0], [1, -1]];  // 4-cell T-shape
+  const SZ_4 = [[0, 0], [1, 0], [1, -1], [2, -1]]; // 4-cell Stair/Z-shape
+
+  const LEVELS = [
+    // =========================================================================
+    // CHAPTER 1 (Lv 1-6): MERGE & DETACH (BRIEF1)
+    // =========================================================================
+
+    // Lv 1 (参照面): Four 1x2 yellow bars in floor grooves -> grow 1x9 tall -> reach upper-right green goal!
+    {
+      map: makeMap(g => {
+        // 4 floor grooves (2 deep: y=11,12 open, y=13 solid)
+        for (const gx of [5, 8, 11, 14]) { g[11][gx] = '.'; g[12][gx] = '.'; }
+        // High right wall up to y=3; upper passage at y=1..2
+        fillRect(g, 17, 3, 20, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        { x: 5, y: 11, color: 'yellow', shape: S1x2 },
+        { x: 8, y: 11, color: 'yellow', shape: S1x2 },
+        { x: 11, y: 11, color: 'yellow', shape: S1x2 },
+        { x: 14, y: 11, color: 'yellow', shape: S1x2 }
+      ],
+      goal: { x: 19, y: 2 }
+    },
+
+    // Lv 2 (横に長くなって橋になる): Grow horizontally to bridge a 3-wide pit under a low ceiling!
+    {
+      map: makeMap(g => {
+        // Low ceiling over middle pit so 1x1 cannot jump across; 4x1 glides right over!
+        fillRect(g, 9, 1, 15, 9, '#');
+        fillRect(g, 10, 11, 12, 13, '.'); // 3-tile pit
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        { x: 4, y: 10, color: 'yellow' },
+        { x: 6, y: 10, color: 'yellow' },
+        { x: 8, y: 10, color: 'yellow' }
+      ],
+      goal: { x: 18, y: 10 }
+    },
+
+    // Lv 3 (初めての分離 — Merge to climb high, then double-tap to detach & enter low tunnel!)
+    {
+      map: makeMap(g => {
+        // 4-tile cliff at x=10..20, floor at y=7
+        fillRect(g, 10, 7, 20, 10, '#');
+        // Low 1-high tunnel at y=6 (ceiling y=1..5 at x=14..18)
+        fillRect(g, 14, 1, 18, 5, '#');
+        // 2 grooves on left for vertical growth (1x1 -> 1x3 -> 1x5)
+        g[11][5] = '.'; g[12][5] = '.';
+        g[11][8] = '.'; g[12][8] = '.';
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        { x: 5, y: 11, color: 'yellow', shape: S1x2 },
+        { x: 8, y: 11, color: 'yellow', shape: S1x2 }
+      ],
+      goal: { x: 19, y: 6 }
+    },
+
+    // Lv 4 (狭い縦穴を高さで越える): Collect vertical bars to tower over a tall central wall!
+    {
+      map: makeMap(g => {
+        // Tall central wall x=11..12 from y=5..10 (6 tiles tall!)
+        fillRect(g, 11, 5, 12, 10, '#');
+        // Three 2-deep grooves on left
+        for (const gx of [4, 7, 9]) { g[11][gx] = '.'; g[12][gx] = '.'; }
+        // Right side upper goal balcony at y=6
+        fillRect(g, 16, 6, 20, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        { x: 4, y: 11, color: 'yellow', shape: S1x2 },
+        { x: 7, y: 11, color: 'yellow', shape: S1x2 },
+        { x: 9, y: 11, color: 'yellow', shape: S1x2 }
+      ],
+      goal: { x: 19, y: 5 }
+    },
+
+    // Lv 5 (合体→分離→再合体): Grow to climb mid balcony, shrink under arch, grow again for high goal!
+    {
+      map: makeMap(g => {
+        // Mid balcony at x=8..14, floor y=8
+        fillRect(g, 8, 8, 14, 10, '#');
+        // 1-high arch over mid balcony at x=11..12 (ceiling y=1..6, open y=7)
+        fillRect(g, 11, 1, 12, 6, '#');
+        // High right goal ledge at x=18..20, floor y=4
+        fillRect(g, 18, 4, 20, 10, '#');
+        // Left groove (1x2)
+        g[11][5] = '.'; g[12][5] = '.';
+        // Right groove (1x2) after balcony
+        g[11][16] = '.'; g[12][16] = '.';
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        { x: 5, y: 11, color: 'yellow', shape: S1x2 },
+        { x: 13, y: 7, color: 'yellow' },
+        { x: 16, y: 11, color: 'yellow', shape: S1x2 }
+      ],
+      goal: { x: 19, y: 3 }
+    },
+
+    // Lv 6 (合体応用＋細い通路): Tempting blocks before a 1-high tunnel! Stay 1x1 to slip through, THEN grow!
+    {
+      map: makeMap(g => {
+        // Narrow 1-high tunnel x=8..10 (ceiling y=1..9, open y=10)
+        fillRect(g, 8, 1, 10, 9, '#');
+        // Right grooves to grow tall AFTER passing the tunnel
+        g[11][13] = '.'; g[12][13] = '.';
+        g[11][15] = '.'; g[12][15] = '.';
+        // High goal wall on far right (floor y=5)
+        fillRect(g, 18, 5, 20, 10, '#');
+        // Small bait shelf on left at y=9 (easy to jump over/skip or detach if merged!)
+        g[9][4] = '#'; g[9][5] = '#';
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        // Bait yellow blocks on left (greed trap before narrow tunnel!)
+        { x: 4, y: 8, color: 'yellow' },
+        { x: 5, y: 8, color: 'yellow' },
+        // Real growth blocks on right
+        { x: 13, y: 11, color: 'yellow', shape: S1x2 },
+        { x: 15, y: 11, color: 'yellow', shape: S1x2 }
+      ],
+      goal: { x: 19, y: 4 }
+    },
+
+    // =========================================================================
+    // CHAPTER 2 (Lv 7-10): MIND TRANSFER, SAME-COLOR MERGE & PUSHING (BRIEF2)
+    // =========================================================================
+
+    // Lv 7 (乗り移り導入 ＋ 順序の依存・軽い形): Grow Yellow to reach elevated Blue block -> tap transfer -> enter 1-high tunnel!
+    {
+      map: makeMap(g => {
+        // Groove on left to grow Yellow to 1x3
+        g[11][5] = '.'; g[12][5] = '.';
+        // Elevated platform at x=9..20, floor y=7 (4 tiles high -> need 1x3 yellow to reach!)
+        fillRect(g, 9, 7, 20, 10, '#');
+        // 1-high tunnel at x=12..16 (ceiling y=1..5, open y=6) -> 1x3 Yellow cannot fit, 1x1 Blue strolls right through!
+        fillRect(g, 12, 1, 16, 5, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        { x: 5, y: 11, color: 'yellow', shape: S1x2 },
+        { x: 10, y: 6, color: 'blue' }
+      ],
+      goal: { x: 19, y: 6 }
+    },
+
+    // Lv 8 (同色合体 ＋ 貪欲の罠): Skip/detach bait yellow before tunnel -> transfer to Blue -> merge Blue blocks to climb!
+    {
+      map: makeMap(g => {
+        // 1-high tunnel at x=7..9 (ceiling y=1..9, open y=10)
+        fillRect(g, 7, 1, 9, 9, '#');
+        // Grooves for Blue blocks on the right
+        g[11][13] = '.'; g[12][13] = '.';
+        g[11][15] = '.'; g[12][15] = '.';
+        // High goal ledge at x=18..20, floor y=5
+        fillRect(g, 18, 5, 20, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        // Bait yellow block right on the floor (merges vertically/horizontally if careless -> must detach or jump over!)
+        { x: 4, y: 10, color: 'yellow', shape: S1x2 },
+        // Blue starter on far side of tunnel
+        { x: 11, y: 10, color: 'blue' },
+        // Blue growth bars in grooves
+        { x: 13, y: 11, color: 'blue', shape: S1x2 },
+        { x: 15, y: 11, color: 'blue', shape: S1x2 }
+      ],
+      goal: { x: 19, y: 4 }
+    },
+
+    // Lv 9 (押して足場 ＋ 順序の依存): Push Blue 1x2 against 4-tile cliff -> climb on top -> transfer to upper Blue -> goal!
+    {
+      map: makeMap(g => {
+        // 4-tile cliff at x=12..20, floor y=7
+        fillRect(g, 12, 7, 20, 10, '#');
+        // Second 3-tile step at x=17..20, floor y=4
+        fillRect(g, 17, 4, 20, 6, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        // Push this Blue 1x2 right against x=12 cliff (stands y=9..10 -> top at y=9 -> jump 2.56 reaches y=7!)
+        { x: 6, y: 9, color: 'blue', shape: S1x2 },
+        // On the y=7 ledge sits another Blue block -> push it against x=17 step OR transfer & use it!
+        { x: 14, y: 6, color: 'blue' }
+      ],
+      goal: { x: 19, y: 3 }
+    },
+
+    // Lv 10 (乗り移り応用 ＋ 資源ぴったり): Exact yellow + blue resources! Push/step, transfer, merge exact blue height!
+    {
+      map: makeMap(g => {
+        // Pit at x=7..9 under low overhang? No, stepped platforms!
+        // Step 1 at x=9..13, floor y=8 (3 tiles up -> need 1 stepping stone!)
+        fillRect(g, 9, 8, 13, 10, '#');
+        // Groove on right floor at x=15 (2-deep)
+        g[11][15] = '.'; g[12][15] = '.';
+        // High goal wall at x=18..20, floor y=5 (6 tiles above floor -> needs 1x4 blue!)
+        fillRect(g, 18, 5, 20, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        // Push this Blue 1x1 to x=8 to climb onto y=8 step (3-tile wall)
+        { x: 5, y: 10, color: 'blue' },
+        // Blue 1x1 on y=8 step -> transfer here, jump down right to merge with Blue 1x2 + push/merge!
+        { x: 11, y: 7, color: 'blue' },
+        { x: 15, y: 11, color: 'blue', shape: S1x2 },
+        { x: 17, y: 10, color: 'blue' }
+      ],
+      goal: { x: 19, y: 4 }
+    },
+
+    // =========================================================================
+    // CHAPTER 3 (Lv 11-13): SHAPE MATCHING & PANEL BREAKING (BRIEF3)
+    // =========================================================================
+
+    // Lv 11 (型合わせ導入 ＋ 形の複雑化・軽い形): Build 3-cell L-shape -> shatter panel!
+    {
+      map: makeMap(g => {
+        // Wall above panel at x=14 (y=1..7 solid, y=8..10 panel)
+        fillRect(g, 14, 1, 14, 7, '#');
+        // Helpful 1-tile step at x=8 to easily attach top piece of L-shape!
+        g[10][8] = '#';
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        { x: 5, y: 10, color: 'yellow' }, // walk right -> 2x1
+        { x: 8, y: 9, color: 'yellow' }   // touch from left/below -> L-shape!
+      ],
+      panels: [
+        { x: 14, y: 8, w: 1, h: 3, shape: SL_L, silX: 11.2, silY: 4.8 }
+      ],
+      goal: { x: 19, y: 10 }
+    },
+
+    // Lv 12 (型合わせ ＋ 乗り移り ＋ 資源ぴったり): Transfer to Blue, build exact mirrored L-shape with zero spare blocks!
+    {
+      map: makeMap(g => {
+        // Left step to climb up to Blue platform (y=8 at x=7..20)
+        fillRect(g, 7, 8, 20, 10, '#');
+        // Wall above panel at x=16 (y=1..4 solid, y=5..7 panel)
+        fillRect(g, 16, 1, 16, 4, '#');
+        // Small helper pedestal for building mirrored L-shape
+        g[7][12] = '#';
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        // Push Blue 1x1? Or merge 1 yellow to climb onto y=8 ledge!
+        { x: 4, y: 10, color: 'yellow' },
+        // Exact 3 Blue cells on y=8 platform:
+        { x: 8, y: 7, color: 'blue' },
+        { x: 10, y: 7, color: 'blue' },
+        { x: 12, y: 6, color: 'blue' }
+      ],
+      panels: [
+        { x: 16, y: 5, w: 1, h: 3, shape: SL_R, silX: 13.5, silY: 2.5 }
+      ],
+      goal: { x: 19, y: 7 }
+    },
+
+    // Lv 13 (型合わせ応用 ＋ 形の複雑化＋順序の依存): Two panels! Break 2x1 first, then build 4-cell T-shape for second!
+    {
+      map: makeMap(g => {
+        // Panel 1 wall at x=9 (y=1..7 solid, y=8..10 panel)
+        fillRect(g, 9, 1, 9, 7, '#');
+        // Panel 2 wall at x=17 (y=1..7 solid, y=8..10 panel)
+        fillRect(g, 17, 1, 17, 7, '#');
+        // Helper step for T-shape crown piece
+        g[10][14] = '#';
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        { x: 5, y: 10, color: 'yellow' },  // makes 2x1 -> shatter Panel 1!
+        { x: 11, y: 10, color: 'yellow' }, // makes 3x1
+        { x: 14, y: 9, color: 'yellow' }   // attach middle-top -> 4-cell T-shape -> shatter Panel 2!
+      ],
+      panels: [
+        { x: 9, y: 8, w: 1, h: 3, shape: S2x1, silX: 6.5, silY: 5.5 },
+        { x: 17, y: 8, w: 1, h: 3, shape: ST_4, silX: 13.5, silY: 4.5 }
+      ],
+      goal: { x: 19, y: 10 }
+    },
+
+    // =========================================================================
+    // CHAPTER 4 (Lv 14-18): WEIGHT — SEESAW, SWITCH, WIND (BRIEF4)
+    // =========================================================================
+
+    // Lv 14 (シーソー導入 ＋ ちょうど判定・軽い形): Push Blue weight-3 onto left of seesaw -> ride lifted right end to y=7 -> exact size 2 goal!
+    {
+      map: makeMap(g => {
+        // Shallow seesaw pit at x=7..13 (y=11 open, y=12 solid)
+        fillRect(g, 7, 11, 13, 11, '.');
+        // High right ledge at x=14..20, floor y=7 (unreachable from floor; reachable from lifted seesaw!)
+        fillRect(g, 14, 7, 20, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        // Heavy Blue counterweight (weight 3) -> push onto left end of seesaw!
+        { x: 5, y: 8, color: 'blue', shape: S1x3 },
+        // Yellow blocks on high ledge (2 blocks -> take only 1 to reach exact size 2, or detach if greedy!)
+        { x: 15, y: 6, color: 'yellow' },
+        { x: 17, y: 6, color: 'yellow' }
+      ],
+      seesaws: [
+        { px: 10, py: 10.1, halfLen: 3.0, maxAngle: 0.33 }
+      ],
+      goal: { x: 19, y: 6, reqSize: 2 }
+    },
+
+    // Lv 15 (重さスイッチ ＋ 順序の依存＋資源ぴったり): Push Blue(2) + detach Yellow(1) onto weight-3 switch -> Door opens -> walk to goal!
+    {
+      map: makeMap(g => {
+        // Wall above door at x=15 (y=1..7 solid, door y=8..10)
+        fillRect(g, 15, 1, 15, 7, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        { x: 4, y: 10, color: 'yellow' },             // merge, carry onto switch, detach to leave weight 1!
+        { x: 7, y: 9, color: 'blue', shape: S1x2 }    // push onto switch (weight 2) -> total 3!
+      ],
+      switches: [
+        {
+          x: 10, y: 11, w: 3, req: 3,
+          targets: [{ type: 'door', x: 15, y: 8, w: 1, h: 3 }]
+        }
+      ],
+      goal: { x: 19, y: 10 }
+    },
+
+    // Lv 16 (風 ＋ 貪欲の罠): Updraft wind lifts weight < 3! Greedily grabbing both yellow blocks makes you too heavy to float!
+    {
+      map: makeMap(g => {
+        // High goal platform on right at x=14..20, floor y=5 (6 tiles high -> only reachable via updraft!)
+        fillRect(g, 14, 5, 20, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        // Tempting greed-trap yellow blocks in front of the wind!
+        { x: 5, y: 10, color: 'yellow' },
+        { x: 7, y: 10, color: 'yellow' }
+      ],
+      winds: [
+        { x: 10, y: 2, w: 3, h: 9, dirX: 0, dirY: -1, minWeight: 3 }
+      ],
+      goal: { x: 19, y: 4 }
+    },
+
+    // Lv 17 (応用 ＋ 順序の依存＋ちょうど判定): Leave Yellow(2) on switch -> bridge materializes -> transfer to Blue -> merge Blue to exact size 2!
+    {
+      map: makeMap(g => {
+        // Wide chasm x=10..14 (bridge fills y=11 when switch pressed!)
+        fillRect(g, 10, 11, 14, 13, '.');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        { x: 4, y: 10, color: 'yellow' }, // merge -> weight 2 -> park on switch!
+        { x: 9, y: 10, color: 'blue' },   // stand adjacent -> transfer to Blue!
+        { x: 16, y: 10, color: 'blue' }   // merge on far side -> exact size 2!
+      ],
+      switches: [
+        {
+          x: 6, y: 11, w: 3, req: 2,
+          targets: [{ type: 'bridge', x: 10, y: 11, w: 5, h: 1 }]
+        }
+      ],
+      goal: { x: 19, y: 10, reqSize: 2 }
+    },
+
+    // Lv 18 (総合：シーソー＋重さスイッチ＋風 ＋ 複合ゴール（大きさ×形）＋貪欲の罠)
+    {
+      map: makeMap(g => {
+        // Left seesaw recess
+        fillRect(g, 5, 11, 10, 11, '.');
+        // Upper mid bridge at y=7 (x=11..20)
+        fillRect(g, 11, 7, 20, 7, '#');
+        // Wall above door on upper deck at x=16 (y=1..3 solid, door y=4..6)
+        fillRect(g, 16, 1, 16, 3, '#');
+        // Lower right pit under upper deck sealed
+        fillRect(g, 11, 8, 20, 10, '#');
+        // Step on upper deck for forming L-shape easily
+        g[6][17] = '#';
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      blocks: [
+        // Heavy Blue weight-3 counterweight for seesaw
+        { x: 4, y: 8, color: 'blue', shape: S1x3 },
+        // Greed trap yellow on floor (if you take it, too heavy to stay light on seesaw? Wait: 2 < 3 so still lifts, and helps on headwind!)
+        { x: 3, y: 10, color: 'yellow' },
+        // Blocks on upper deck: 1 Blue weight-2 to push onto switch (past headwind!), 2 Yellow blocks (only need 1+1=3 L-shape, extra is trap!)
+        { x: 11, y: 5, color: 'blue', shape: S1x2 },
+        { x: 17, y: 5, color: 'yellow' },
+        { x: 18, y: 6, color: 'yellow' }
+      ],
+      seesaws: [
+        { px: 7.5, py: 10.1, halfLen: 2.6, maxAngle: 0.34 }
+      ],
+      winds: [
+        // Headwind on upper deck: weight >= 2 resists!
+        { x: 12, y: 3, w: 3, h: 4, dirX: -1, dirY: 0, minWeight: 2 }
+      ],
+      switches: [
+        {
+          x: 13, y: 7, w: 2, req: 2,
+          targets: [{ type: 'door', x: 16, y: 4, w: 1, h: 3 }]
+        }
+      ],
+      goal: { x: 19, y: 6, reqSize: 3, reqShape: SL_L }
+    },
+
+    // =========================================================================
+    // CHAPTER 5 (Lv 19-34): PAINT FOUNTAINS — COLOR REPAINTING (BRIEF5)
+    // Rule: Every level 19-34 includes fountains for ALL non-green colors present!
+    // =========================================================================
+
+    // Lv 19 (初めての泉): Dip Yellow in Blue fountain -> merge with Blue 1x2 bars -> reach high goal!
+    {
+      map: makeMap(g => {
+        g[11][11] = '.'; g[12][11] = '.';
+        g[11][14] = '.'; g[12][14] = '.';
+        fillRect(g, 17, 5, 20, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 3, y: 11, w: 2, color: 'yellow' },
+        { x: 7, y: 11, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        { x: 11, y: 11, color: 'blue', shape: S1x2 },
+        { x: 14, y: 11, color: 'blue', shape: S1x2 }
+      ],
+      goal: { x: 19, y: 4 }
+    },
+
+    // Lv 20 (塗り戻し): Paint Blue to merge Blue bar -> dip back in Yellow fountain -> merge Yellow bar -> climb!
+    {
+      map: makeMap(g => {
+        g[11][10] = '.'; g[12][10] = '.';
+        g[11][14] = '.'; g[12][14] = '.';
+        fillRect(g, 17, 5, 20, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 3, y: 11, w: 2, color: 'yellow' },
+        { x: 6, y: 11, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        { x: 10, y: 11, color: 'blue', shape: S1x2 },
+        { x: 14, y: 11, color: 'yellow', shape: S1x2 }
+      ],
+      goal: { x: 19, y: 4 }
+    },
+
+    // Lv 21 (赤の登場！): Coral-Red fountain & Red blocks debut!
+    {
+      map: makeMap(g => {
+        g[11][11] = '.'; g[12][11] = '.';
+        g[11][14] = '.'; g[12][14] = '.';
+        fillRect(g, 17, 5, 20, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 3, y: 11, w: 2, color: 'yellow' },
+        { x: 7, y: 11, w: 2, color: 'red' }
+      ],
+      blocks: [
+        { x: 11, y: 11, color: 'red', shape: S1x2 },
+        { x: 14, y: 11, color: 'red', shape: S1x2 }
+      ],
+      goal: { x: 19, y: 4 }
+    },
+
+    // Lv 22 (分離＋色): Merge 2 yellow, detach 1, repaint one Blue so you can push/stand on different color to climb!
+    {
+      map: makeMap(g => {
+        // 3-tile cliff at x=14..20, floor y=8
+        fillRect(g, 14, 8, 20, 10, '#');
+        // 1-high tunnel on top of cliff at x=16..18 (open y=7, ceiling y=1..6) -> 1x2 cannot fit! Must use 1x1 stepping stone!
+        fillRect(g, 16, 1, 18, 6, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 6, y: 11, w: 2, color: 'yellow' },
+        { x: 10, y: 11, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        { x: 4, y: 10, color: 'yellow' }
+      ],
+      goal: { x: 19, y: 7 }
+    },
+
+    // Lv 23 (乗り移り＋色): Two bodies; repaint Yellow -> Blue to borrow Blue bar, climb up, repaint Yellow to transfer to Blue on ledge!
+    {
+      map: makeMap(g => {
+        // Elevated platform at x=12..20, floor y=7 (4 tiles high)
+        fillRect(g, 12, 7, 20, 10, '#');
+        // 1-high tunnel at x=15..17 (open y=6, ceiling y=1..5)
+        fillRect(g, 15, 1, 17, 5, '#');
+        g[11][9] = '.'; g[12][9] = '.';
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 3, y: 11, w: 2, color: 'yellow' },
+        { x: 6, y: 11, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        { x: 9, y: 11, color: 'blue', shape: S1x2 },
+        // Blue 1x1 waiting at edge of y=7 platform: repaint yourself Yellow so you don't merge and CAN transfer!
+        { x: 13, y: 6, color: 'blue' }
+      ],
+      goal: { x: 19, y: 6 }
+    },
+
+    // Lv 24 (型＋色 1): Borrow a Blue block via Blue fountain to complete the 3-cell L-shape for the panel!
+    {
+      map: makeMap(g => {
+        fillRect(g, 16, 1, 16, 7, '#');
+        g[10][12] = '#'; // step for top of L-shape
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 3, y: 11, w: 2, color: 'yellow' },
+        { x: 7, y: 11, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        { x: 5, y: 10, color: 'yellow' },
+        { x: 12, y: 9, color: 'blue' }
+      ],
+      panels: [
+        { x: 16, y: 8, w: 1, h: 3, shape: SL_L, silX: 13.5, silY: 4.5 }
+      ],
+      goal: { x: 19, y: 10 }
+    },
+
+    // Lv 25 (型＋色 2): 3 colors (Yellow, Blue, Red)! Repaint across all 3 to build the 4-cell T-shape!
+    {
+      map: makeMap(g => {
+        fillRect(g, 17, 1, 17, 7, '#');
+        g[10][13] = '#'; // helper pedestal for top-center of T-shape
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 3, y: 11, w: 2, color: 'yellow' },
+        { x: 6, y: 11, w: 2, color: 'blue' },
+        { x: 9, y: 11, w: 2, color: 'red' }
+      ],
+      blocks: [
+        { x: 5, y: 10, color: 'yellow' },
+        { x: 11, y: 10, color: 'blue' },
+        { x: 13, y: 9, color: 'red' }
+      ],
+      panels: [
+        { x: 17, y: 8, w: 1, h: 3, shape: ST_4, silX: 14.0, silY: 4.2 }
+      ],
+      goal: { x: 19, y: 10 }
+    },
+    // Lv 26 (重さ＋色 1): Merge across Yellow/Blue/Red to build weight >= 3 and march through strong headwind!
+    {
+      map: makeMap(g => {
+        // Gentle pit before wind? No, clear runway with howling headwind!
+        fillRect(g, 13, 1, 17, 5, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 3, y: 11, w: 2, color: 'yellow' },
+        { x: 6, y: 11, w: 2, color: 'blue' },
+        { x: 9, y: 11, w: 2, color: 'red' }
+      ],
+      blocks: [
+        { x: 8, y: 10, color: 'blue' },
+        { x: 11, y: 10, color: 'red' }
+      ],
+      winds: [
+        { x: 13, y: 6, w: 5, h: 5, dirX: -1, dirY: 0, minWeight: 3 }
+      ],
+      goal: { x: 19, y: 10 }
+    },
+
+    // Lv 27 (重さ＋色 2): Repaint & merge across colors to solve Seesaw + Weight Switch!
+    {
+      map: makeMap(g => {
+        fillRect(g, 7, 11, 13, 11, '.'); // seesaw recess
+        fillRect(g, 14, 7, 20, 10, '#'); // upper right platform
+        fillRect(g, 17, 1, 17, 3, '#');  // wall above door on upper platform (door y=4..6)
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 4, y: 11, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        // Heavy Blue counterweight (weight 3) for seesaw!
+        { x: 6, y: 8, color: 'blue', shape: S1x3 },
+        // On upper right platform: 1 yellow + 1 blue -> paint & merge or push onto weight-2 switch!
+        { x: 14, y: 6, color: 'yellow' },
+        { x: 15, y: 6, color: 'blue' }
+      ],
+      seesaws: [
+        { px: 10, py: 10.1, halfLen: 3.0, maxAngle: 0.33 }
+      ],
+      switches: [
+        {
+          x: 15, y: 7, w: 2, req: 2,
+          targets: [{ type: 'door', x: 17, y: 4, w: 1, h: 3 }]
+        }
+      ],
+      goal: { x: 19, y: 6 }
+    },
+
+    // Lv 28 (風＋色): Stay weight 1 to ride updraft up -> repaint & merge across Blue+Red on upper deck -> reach weight 3 -> cross headwind!
+    {
+      map: makeMap(g => {
+        // Upper deck at x=7..20, floor y=6
+        fillRect(g, 7, 6, 20, 6, '#');
+        // Seal space under right side
+        fillRect(g, 14, 7, 20, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 7, y: 6, w: 2, color: 'yellow' },
+        { x: 10, y: 6, w: 2, color: 'blue' },
+        { x: 13, y: 6, w: 2, color: 'red' }
+      ],
+      blocks: [
+        // Tempting floor block (if you grab it, weight 2 won't ride updraft!)
+        { x: 3, y: 10, color: 'yellow' },
+        // Upper deck blocks of different colors -> repaint & merge to weight 3!
+        { x: 9, y: 5, color: 'blue' },
+        { x: 12, y: 5, color: 'red' }
+      ],
+      winds: [
+        // Updraft: only weight < 2 floats up!
+        { x: 4, y: 2, w: 3, h: 9, dirX: 0, dirY: -1, minWeight: 2 },
+        // Upper headwind: need weight >= 3 to break through!
+        { x: 15, y: 1, w: 3, h: 5, dirX: -1, dirY: 0, minWeight: 3 }
+      ],
+      goal: { x: 19, y: 5 }
+    },
+
+    // Lv 29 (押す＋色): Push Blue 1x2 block INTO the Yellow fountain -> splash! It turns Yellow -> merge into 1x3 & climb!
+    {
+      map: makeMap(g => {
+        // 4-tile cliff at x=16..20, floor y=7 (need 1x3 height to climb!)
+        fillRect(g, 16, 7, 20, 10, '#');
+        // Extra 2-deep groove at x=13 to allow vertical stack cleanly
+        g[11][13] = '.'; g[12][13] = '.';
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 9, y: 11, w: 2, color: 'yellow' },
+        { x: 1, y: 11, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        // Push this Blue 1x2 rightward into the Yellow fountain at x=9 -> it turns Yellow -> merges with you!
+        { x: 5, y: 9, color: 'blue', shape: S1x2 },
+        { x: 13, y: 11, color: 'yellow', shape: S1x2 }
+      ],
+      goal: { x: 19, y: 6 }
+    },
+
+    // Lv 30 (2色同時運用): Keep 2 bodies of different colors! Repaint lower Yellow->Red to merge Red block & press weight-2 switch -> transfer to untouched Blue!
+    {
+      map: makeMap(g => {
+        // Upper balcony for Blue at x=12..20, floor y=8
+        fillRect(g, 12, 8, 20, 10, '#');
+        // Wall above door on balcony at x=16 (y=1..4 solid, door y=5..7)
+        fillRect(g, 16, 1, 16, 4, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 4, y: 11, w: 2, color: 'red' },
+        { x: 13, y: 8, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        // Merge Red (after dipping in Red fountain) to get weight 2 -> park on switch -> jump/stand beside Blue -> transfer!
+        { x: 7, y: 10, color: 'red' },
+        { x: 12, y: 7, color: 'blue' }
+      ],
+      switches: [
+        {
+          x: 9, y: 11, w: 3, req: 2,
+          targets: [{ type: 'door', x: 16, y: 5, w: 1, h: 3 }]
+        }
+      ],
+      goal: { x: 19, y: 7 }
+    },
+
+    // Lv 31 (色を運ぶ): Repaint & detach a Blue block, repaint yourself Yellow, push the Blue block across as a stepping stone!
+    {
+      map: makeMap(g => {
+        // Step 1 cliff at x=13..20, floor y=8 (3 tiles up -> need pushed block against x=13!)
+        fillRect(g, 13, 8, 20, 10, '#');
+        // 1-high tunnel at x=16..18 (ceiling y=1..6, open y=7) -> only 1x1 fits!
+        fillRect(g, 16, 1, 18, 6, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 3, y: 11, w: 2, color: 'yellow' },
+        { x: 7, y: 11, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        { x: 5, y: 10, color: 'yellow' }
+      ],
+      goal: { x: 19, y: 7 }
+    },
+
+    // Lv 32 (総合1：色＋型＋重さ): Repaint & merge across colors to press weight-2 switch + build exact 3-cell L-shape for panel!
+    {
+      map: makeMap(g => {
+        // Door wall at x=10 (y=1..7 solid, door y=8..10)
+        fillRect(g, 10, 1, 10, 7, '#');
+        // Shape panel wall at x=17 (y=1..7 solid, panel y=8..10)
+        fillRect(g, 17, 1, 17, 7, '#');
+        // Helper step for building L-shape cleanly
+        g[10][14] = '#';
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 4, y: 11, w: 2, color: 'blue' },
+        { x: 11, y: 11, w: 2, color: 'red' }
+      ],
+      blocks: [
+        // Push Blue 1x2 onto weight-2 switch -> Door at x=10 stays open!
+        { x: 6, y: 9, color: 'blue', shape: S1x2 },
+        // Beyond door: 1 Yellow + 1 Red -> merge & shape into 3-cell L-shape -> shatter panel!
+        { x: 13, y: 10, color: 'yellow' },
+        { x: 14, y: 9, color: 'red' }
+      ],
+      switches: [
+        {
+          x: 7, y: 11, w: 3, req: 2,
+          targets: [{ type: 'door', x: 10, y: 8, w: 1, h: 3 }]
+        }
+      ],
+      panels: [
+        { x: 17, y: 8, w: 1, h: 3, shape: SL_L, silX: 14.2, silY: 4.4 }
+      ],
+      goal: { x: 19, y: 10 }
+    },
+
+    // Lv 33 (総合2：色＋乗り移り＋風＋シーソー)
+    {
+      map: makeMap(g => {
+        fillRect(g, 5, 11, 10, 11, '.'); // seesaw recess
+        fillRect(g, 11, 7, 20, 7, '#');  // upper walkway
+        fillRect(g, 11, 8, 20, 10, '#'); // solid base under upper walkway
+        fillRect(g, 16, 4, 20, 4, '#');  // high goal balcony at y=4
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 11, y: 7, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        // Heavy Blue counterweight (weight 3) for seesaw
+        { x: 4, y: 8, color: 'blue', shape: S1x3 },
+        // Upper walkway: Yellow block (if you stay light weight 1, ride updraft at x=13..15 up to y=4 balcony!)
+        { x: 12, y: 6, color: 'blue' }
+      ],
+      seesaws: [
+        { px: 7.5, py: 10.1, halfLen: 2.6, maxAngle: 0.34 }
+      ],
+      winds: [
+        // Updraft from upper walkway to y=4 balcony (weight < 2 floats up!)
+        { x: 13, y: 1, w: 3, h: 6, dirX: 0, dirY: -1, minWeight: 2 }
+      ],
+      goal: { x: 19, y: 3 }
+    },
+
+    // Lv 34 (総合3：全5仕組み統合 — 合体・分離／乗り移り／型／重さ／色)
+    {
+      map: makeMap(g => {
+        // Shape panel at x=10 (y=1..7 solid, panel y=8..10)
+        fillRect(g, 10, 1, 10, 7, '#');
+        // Helper step for L-shape
+        g[10][7] = '#';
+        // Chasm x=14..16 (bridge fills y=11 when switch pressed)
+        fillRect(g, 14, 11, 16, 13, '.');
+        // High final goal shelf at x=18..20, y=5 (reached via updraft!)
+        fillRect(g, 18, 5, 20, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 4, y: 11, w: 2, color: 'blue' },
+        { x: 8, y: 11, w: 2, color: 'red' }
+      ],
+      blocks: [
+        // Build 3-cell L-shape using Yellow + Blue + Red -> shatter panel at x=10!
+        { x: 6, y: 10, color: 'blue' },
+        { x: 7, y: 9, color: 'red' },
+        // After breaking panel: park heavy body on weight-2 switch at x=11..13 -> bridge opens -> transfer to light 1x1 Blue (or detach to weight 1) -> ride updraft at x=16..17 to goal!
+        { x: 13, y: 10, color: 'blue' }
+      ],
+      panels: [
+        { x: 10, y: 8, w: 1, h: 3, shape: SL_L, silX: 7.5, silY: 4.5 }
+      ],
+      switches: [
+        {
+          x: 11, y: 11, w: 3, req: 2,
+          targets: [{ type: 'bridge', x: 14, y: 11, w: 3, h: 1 }]
+        }
+      ],
+      winds: [
+        { x: 16, y: 2, w: 2, h: 9, dirX: 0, dirY: -1, minWeight: 2 }
+      ],
+      goal: { x: 19, y: 4 }
+    },
+
+    // =========================================================================
+    // CHAPTER 6 (Lv 35-50): COLOR CURTAINS (BRIEF6)
+    // Rules: Vertical curtains ONLY; Yellow/Blue/Red; no curtain overlapping fountain;
+    // Lv 35 has NO fountains; Lv 36-50 have fountains for ALL active colors!
+    // =========================================================================
+
+    // Lv 35 (初めてのカーテン — 泉なし!): Yellow passes Yellow curtain, blocked by Blue curtain -> take upper Yellow curtain path!
+    {
+      map: makeMap(g => {
+        // Middle horizontal divider at y=7 (x=7..16) creating two corridors:
+        // Lower corridor blocked by BLUE curtain (solid for Yellow!)
+        // Upper corridor has YELLOW curtain (passes straight through!)
+        fillRect(g, 7, 7, 16, 7, '#');
+        // Easy stepping stones to climb to upper corridor
+        fillRect(g, 5, 9, 6, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [], // Explicitly NO fountains per BRIEF6 Lv 35!
+      curtains: [
+        { x: 11.5, y1: 8, y2: 11, color: 'blue' },   // blocks Yellow below!
+        { x: 11.5, y1: 1, y2: 7, color: 'yellow' }   // Yellow glides right through above!
+      ],
+      goal: { x: 19, y: 10 }
+    },
+
+    // Lv 36 (泉で変えて通る): Blue fountain -> Blue curtain -> Yellow fountain -> Yellow curtain -> Goal!
+    {
+      map: makeMap(g => {
+        // Ceiling arches hanging down to curtains for clean visual framing
+        fillRect(g, 9, 1, 9, 6, '#');
+        fillRect(g, 15, 1, 15, 6, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 2, y: 11, w: 2, color: 'yellow' },
+        { x: 5, y: 11, w: 2, color: 'blue' },
+        { x: 11, y: 11, w: 2, color: 'yellow' }
+      ],
+      curtains: [
+        { x: 9.5, y1: 7, y2: 11, color: 'blue' },
+        { x: 15.5, y1: 7, y2: 11, color: 'yellow' }
+      ],
+      goal: { x: 19, y: 10 }
+    },
+
+    // Lv 37 (3色のカーテン): Red curtain debut! Yellow -> Blue -> Red in sequence!
+    {
+      map: makeMap(g => {
+        fillRect(g, 6, 1, 6, 6, '#');
+        fillRect(g, 11, 1, 11, 6, '#');
+        fillRect(g, 16, 1, 16, 6, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 2, y: 11, w: 2, color: 'yellow' },
+        { x: 8, y: 11, w: 2, color: 'blue' },
+        { x: 13, y: 11, w: 2, color: 'red' }
+      ],
+      curtains: [
+        { x: 6.5, y1: 7, y2: 11, color: 'yellow' },
+        { x: 11.5, y1: 7, y2: 11, color: 'blue' },
+        { x: 16.5, y1: 7, y2: 11, color: 'red' }
+      ],
+      goal: { x: 19, y: 10 }
+    },
+
+    // Lv 38 (カーテン＋分離 — 順序の依存): Merge 2 yellow -> cross Yellow curtain -> detach 1 on switch -> paint Blue -> cross Blue curtain!
+    {
+      map: makeMap(g => {
+        fillRect(g, 8, 1, 8, 6, '#');
+        fillRect(g, 15, 1, 15, 6, '#');
+        fillRect(g, 17, 1, 17, 7, '#'); // door wall y=1..7, door y=8..10
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 2, y: 11, w: 2, color: 'yellow' },
+        { x: 12, y: 11, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        { x: 5, y: 10, color: 'yellow' }
+      ],
+      curtains: [
+        { x: 8.5, y1: 7, y2: 11, color: 'yellow' },
+        { x: 15.5, y1: 7, y2: 11, color: 'blue' }
+      ],
+      switches: [
+        {
+          x: 9, y: 11, w: 2, req: 1,
+          targets: [{ type: 'door', x: 17, y: 8, w: 1, h: 3 }]
+        }
+      ],
+      goal: { x: 19, y: 10 }
+    },
+
+    // Lv 39 (カーテン＋乗り移り — 順序の依存): Mind-transfer ACROSS a Blue curtain to the Blue body on the far side!
+    {
+      map: makeMap(g => {
+        // Full-height wall above Blue curtain at x=9 (y=1..6 solid, curtain y=7..11)
+        fillRect(g, 9, 1, 9, 6, '#');
+        // High goal ledge on right (y=6, x=17..20)
+        fillRect(g, 17, 6, 20, 10, '#');
+        // Blue groove on right for growing tall
+        g[11][14] = '.'; g[12][14] = '.';
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 3, y: 11, w: 2, color: 'yellow' },
+        { x: 11, y: 11, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        // Blue body standing right on the other side of the Blue curtain! Tap it through the veil to transfer!
+        { x: 10, y: 10, color: 'blue' },
+        { x: 14, y: 11, color: 'blue', shape: S1x2 }
+      ],
+      curtains: [
+        { x: 9.5, y1: 7, y2: 11, color: 'blue' }
+      ],
+      goal: { x: 19, y: 5 }
+    },
+
+    // Lv 40 (カーテン＋型 — 資源ぴったり): Build exact 3-cell L-shape from exact 3 cells -> paint Blue -> pass Blue curtain -> shatter Panel!
+    {
+      map: makeMap(g => {
+        fillRect(g, 13, 1, 13, 6, '#'); // above Blue curtain
+        fillRect(g, 17, 1, 17, 7, '#'); // above Shape Panel
+        g[10][9] = '#'; // helper step for L-shape
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 2, y: 11, w: 2, color: 'yellow' },
+        { x: 10, y: 11, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        { x: 6, y: 10, color: 'yellow' },
+        { x: 9, y: 9, color: 'blue' }
+      ],
+      curtains: [
+        { x: 13.5, y1: 7, y2: 11, color: 'blue' }
+      ],
+      panels: [
+        { x: 17, y: 8, w: 1, h: 3, shape: SL_L, silX: 14.4, silY: 4.2 }
+      ],
+      goal: { x: 19, y: 10 }
+    },
+
+    // Lv 41 (カーテン＋重さ・シーソー — 貪欲の罠): Seesaw beside a Blue curtain! Stay light (skip bait yellow!) & paint Blue to cross curtain at top!
+    {
+      map: makeMap(g => {
+        fillRect(g, 7, 11, 13, 11, '.'); // seesaw recess
+        fillRect(g, 14, 7, 20, 10, '#'); // high right ledge
+        fillRect(g, 15, 1, 15, 3, '#');  // ceiling above Blue curtain on high ledge
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 4, y: 11, w: 2, color: 'blue' }
+      ],
+      blocks: [
+        // Bait yellow block (if you greedily merge too much, too heavy vs counterweight!)
+        { x: 3, y: 10, color: 'yellow' },
+        // Heavy Blue weight-3 counterweight for seesaw
+        { x: 6, y: 8, color: 'blue', shape: S1x3 }
+      ],
+      seesaws: [
+        { px: 10, py: 10.1, halfLen: 3.0, maxAngle: 0.33 }
+      ],
+      curtains: [
+        { x: 15.5, y1: 4, y2: 7, color: 'blue' }
+      ],
+      goal: { x: 19, y: 6 }
+    },
+
+    // Lv 42 (カーテン＋風 — 細い通路の変形): Ride tailwind / updraft while matching curtain colors to glide straight through!
+    {
+      map: makeMap(g => {
+        // Upper wind channel floor at y=6 (x=6..20), narrow 2-high tunnel (ceiling y=1..3, open y=4..5)
+        fillRect(g, 6, 6, 20, 6, '#');
+        fillRect(g, 6, 1, 20, 3, '#');
+        // Solid lower right block
+        fillRect(g, 10, 7, 20, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 6, y: 11, w: 2, color: 'blue' },
+        { x: 11, y: 6, w: 2, color: 'red' }
+      ],
+      curtains: [
+        { x: 9.5, y1: 4, y2: 6, color: 'blue' },
+        { x: 15.5, y1: 4, y2: 6, color: 'red' }
+      ],
+      winds: [
+        // Updraft at x=3..5 lifts player up to y=4..5 upper wind channel
+        { x: 3, y: 4, w: 3, h: 7, dirX: 0, dirY: -1, minWeight: 2 },
+        // Tailwind blowing right along the upper corridor through the curtains!
+        { x: 6, y: 4, w: 12, h: 2, dirX: 1, dirY: 0, minWeight: 2 }
+      ],
+      goal: { x: 19, y: 5 }
+    },
+
+    // Lv 43 (カーテン＋押す — 順序の依存): Color-sorting gate! Push Blue block THROUGH Blue curtain onto switch; Yellow/Red block stops!
+    {
+      map: makeMap(g => {
+        // Wall above Blue curtain at x=12 (curtain y=7..11)
+        fillRect(g, 12, 1, 12, 6, '#');
+        // Upper goal walkway at y=7 (x=13..20) behind a Door that opens when switch behind curtain is pressed!
+        fillRect(g, 13, 7, 20, 7, '#');
+        fillRect(g, 16, 1, 16, 3, '#'); // door above at y=4..6
+        // Stepping ledge on left to reach upper walkway once door opens!
+        fillRect(g, 9, 9, 10, 10, '#');
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 4, y: 11, w: 2, color: 'blue' },
+        { x: 17, y: 11, w: 2, color: 'red' }
+      ],
+      blocks: [
+        // Push this Blue block straight through the Blue curtain at x=12.5 onto the switch at x=13..15!
+        { x: 7, y: 10, color: 'blue' },
+        // Red block nearby (cannot pass Blue curtain — teaches color sorting!)
+        { x: 11, y: 10, color: 'red' }
+      ],
+      curtains: [
+        { x: 12.5, y1: 7, y2: 11, color: 'blue' },
+        { x: 12.5, y1: 1, y2: 7, color: 'yellow' } // Yellow climbs up and walks through upper Yellow curtain!
+      ],
+      switches: [
+        {
+          x: 13, y: 11, w: 3, req: 1,
+          targets: [{ type: 'door', x: 16, y: 4, w: 1, h: 3 }]
+        }
+      ],
+      goal: { x: 19, y: 6 }
+    },
+
+    // Lv 44 (カーテン＋ちょうど判定): Cross headwind (weight 3), detach down to exact size 2, paint Red, pass Red curtain -> exact size 2 goal!
+    {
+      map: makeMap(g => {
+        fillRect(g, 15, 1, 15, 6, '#'); // wall above Red curtain
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 4, y: 11, w: 2, color: 'blue' },
+        { x: 12, y: 11, w: 2, color: 'red' }
+      ],
+      blocks: [
+        { x: 3, y: 10, color: 'yellow' },
+        { x: 6, y: 10, color: 'blue' }
+      ],
+      winds: [
+        // Headwind needs weight >= 3 to cross!
+        { x: 8, y: 5, w: 3, h: 6, dirX: -1, dirY: 0, minWeight: 3 }
+      ],
+      curtains: [
+        { x: 15.5, y1: 7, y2: 11, color: 'red' }
+      ],
+      goal: { x: 19, y: 10, reqSize: 2 }
+    },
+
+    // Lv 45 (2枚のカーテン — 資源ぴったり): Blue curtain alcove (switch) + Red curtain alcove (door -> goal) with exact 2 cells!
+    {
+      map: makeMap(g => {
+        // Central platform divides lower Blue alcove & upper Red alcove
+        fillRect(g, 10, 7, 20, 7, '#');
+        fillRect(g, 15, 1, 15, 3, '#'); // door wall on upper Red corridor (door y=4..6)
+        fillRect(g, 7, 9, 8, 10, '#');  // easy step up to upper corridor
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 4, y: 11, w: 2, color: 'blue' },
+        { x: 7, y: 9, w: 2, color: 'red' }
+      ],
+      blocks: [
+        // Exact 1 loose block! Merge -> paint Blue -> pass lower Blue curtain -> detach 1 on switch -> walk back -> paint Red -> pass upper Red curtain -> open door -> goal!
+        { x: 3, y: 10, color: 'yellow' }
+      ],
+      curtains: [
+        { x: 11.5, y1: 8, y2: 11, color: 'blue' },
+        { x: 11.5, y1: 1, y2: 7, color: 'red' }
+      ],
+      switches: [
+        {
+          x: 13, y: 11, w: 3, req: 1,
+          targets: [{ type: 'door', x: 15, y: 4, w: 1, h: 3 }]
+        }
+      ],
+      goal: { x: 19, y: 6 }
+    },
+
+    // Lv 46 (カーテン＋泉の往復 — 貪欲の罠): Reflexively dipping into Red fountain blocks both Yellow & Blue curtains; plan the round-trip!
+    {
+      map: makeMap(g => {
+        fillRect(g, 6, 1, 6, 6, '#');
+        fillRect(g, 12, 1, 12, 6, '#');
+        fillRect(g, 17, 1, 17, 6, '#');
+        // High goal ledge at x=19..20, y=8 (need 2 cells to climb comfortably or push block!)
+        fillRect(g, 19, 8, 20, 10, '#');
+      }),
+      spawn: { x: 8, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 2, y: 11, w: 2, color: 'yellow' },
+        { x: 7, y: 11, w: 2, color: 'blue' },
+        { x: 9, y: 11, w: 2, color: 'red' }, // Tempting Red fountain right before Blue curtain!
+        { x: 14, y: 11, w: 2, color: 'red' }
+      ],
+      blocks: [
+        // Left room behind Yellow curtain holds the needed extra block! Go left first while Yellow!
+        { x: 4, y: 10, color: 'yellow' }
+      ],
+      curtains: [
+        { x: 6.5, y1: 7, y2: 11, color: 'yellow' },
+        { x: 12.5, y1: 7, y2: 11, color: 'blue' },
+        { x: 17.5, y1: 7, y2: 11, color: 'red' }
+      ],
+      goal: { x: 20, y: 7 }
+    },
+
+    // Lv 47 (カーテン＋型＋重さ — 形の複雑化): Build 4-cell T-shape, open door with switch, paint Red to pass Red curtain & shatter Panel!
+    {
+      map: makeMap(g => {
+        fillRect(g, 14, 1, 14, 6, '#'); // wall above Red curtain
+        fillRect(g, 18, 1, 18, 7, '#'); // wall above Shape Panel
+        g[10][10] = '#'; // helper pedestal for T-shape crown
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 4, y: 11, w: 2, color: 'blue' },
+        { x: 11, y: 11, w: 2, color: 'red' }
+      ],
+      blocks: [
+        { x: 6, y: 10, color: 'yellow' },
+        { x: 8, y: 10, color: 'blue' },
+        { x: 10, y: 9, color: 'red' }
+      ],
+      curtains: [
+        { x: 14.5, y1: 7, y2: 11, color: 'red' }
+      ],
+      panels: [
+        { x: 18, y: 8, w: 1, h: 3, shape: ST_4, silX: 15.0, silY: 4.0 }
+      ],
+      goal: { x: 20, y: 10 }
+    },
+
+    // Lv 48 (総合1：カーテン＋色＋型 ＋ 複合ゴール：色×形)
+    {
+      map: makeMap(g => {
+        fillRect(g, 8, 1, 8, 6, '#');   // wall above Blue curtain
+        fillRect(g, 11, 1, 11, 7, '#'); // wall above Panel 1 (2x1)
+        fillRect(g, 16, 1, 16, 6, '#'); // wall above Red curtain
+        g[10][13] = '#';                // step for 3rd cell of L-shape!
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 5, y: 11, w: 2, color: 'blue' },
+        { x: 14, y: 11, w: 2, color: 'red' }
+      ],
+      blocks: [
+        { x: 3, y: 10, color: 'yellow' }, // makes 2x1 -> paint Blue -> pass Blue curtain -> shatter Panel 1!
+        { x: 13, y: 9, color: 'red' }     // paint Red -> merge into L-shape -> pass Red curtain -> Red L-shape Goal!
+      ],
+      curtains: [
+        { x: 8.5, y1: 7, y2: 11, color: 'blue' },
+        { x: 16.5, y1: 7, y2: 11, color: 'red' }
+      ],
+      panels: [
+        { x: 11, y: 8, w: 1, h: 3, shape: S2x1, silX: 9.0, silY: 4.5 }
+      ],
+      goal: { x: 19, y: 10, reqColor: 'red', reqShape: SL_L }
+    },
+
+    // Lv 49 (総合2：カーテン＋乗り移り＋風＋重さ ＋ 複合ゴール：色×大きさ)
+    {
+      map: makeMap(g => {
+        fillRect(g, 9, 1, 9, 6, '#');   // wall above Red curtain
+        fillRect(g, 13, 6, 20, 6, '#'); // upper goal floor at y=6
+        fillRect(g, 17, 1, 17, 2, '#'); // ceiling above final Blue curtain (y=3..6)
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 14, y: 6, w: 2, color: 'blue' },
+        { x: 4, y: 11, w: 2, color: 'red' }
+      ],
+      blocks: [
+        // Merge Yellow + park weight-2 on switch (opens upper door? or bridge!) -> transfer across Red curtain to nimble 1x1 Red!
+        { x: 3, y: 10, color: 'yellow' },
+        // Red 1x1 on far side of Red curtain -> tap to transfer -> ride updraft wind up to y=6!
+        { x: 10, y: 10, color: 'red' },
+        // Blue 1x1 on upper deck -> paint Blue -> merge to exact size 2 -> pass Blue curtain -> Blue size-2 Goal!
+        { x: 13, y: 5, color: 'blue' }
+      ],
+      curtains: [
+        { x: 9.5, y1: 7, y2: 11, color: 'red' },
+        { x: 17.5, y1: 3, y2: 6, color: 'blue' }
+      ],
+      switches: [
+        {
+          x: 6, y: 11, w: 3, req: 2,
+          targets: [{ type: 'door', x: 18, y: 3, w: 1, h: 3 }]
+        }
+      ],
+      winds: [
+        // Updraft at x=10..12 lifts light weight-1 Red up to y=6 deck!
+        { x: 10, y: 2, w: 3, h: 9, dirX: 0, dirY: -1, minWeight: 2 }
+      ],
+      goal: { x: 19, y: 5, reqColor: 'blue', reqSize: 2 }
+    },
+
+    // Lv 50 (総合3・最終面：全6仕組み統合 ＋ 3軸複合ゴール：色×大きさ×形！)
+    // Uses: Merge/Detach + Mind Transfer + Shape Panel + Weight (Switch & Wind) + Paint Fountains + Color Curtains!
+    // Grand Finale: Return full circle to GOLDEN YELLOW as an exact 3-cell L-shape!
+    {
+      map: makeMap(g => {
+        // Left chamber -> Blue curtain at x=7.5 -> middle switch & updraft -> upper deck y=6!
+        fillRect(g, 7, 1, 7, 6, '#');   // above Blue curtain
+        // Upper deck at y=6 (x=12..20)
+        fillRect(g, 12, 6, 20, 6, '#');
+        // Wall above Red curtain on upper deck at x=16 (curtain y=3..6)
+        fillRect(g, 16, 1, 16, 2, '#');
+        // Wall above Final Shape Panel on upper deck? No, place Shape Panel at x=14 (y=1..2 wall, panel y=3..5)!
+        fillRect(g, 14, 1, 14, 2, '#');
+        // Seal lower right below upper deck
+        fillRect(g, 13, 7, 20, 10, '#');
+        // Helper step on lower middle for L-shape? Even better: step at x=12, y=5 on upper deck? No, keep upper deck spacious!
+        // Put helper step at x=9, y=10? Wait: switch is at x=8..10! Put helper pedestal at x=5, y=10?
+        g[5][12] = '#'; // step on upper deck? Wait: x=12 is where you exit updraft! Put step at x=13, y=5? No, keep x=12 open!
+        g[10][5] = '#'; // step on left floor for effortless L-shape building!
+      }),
+      spawn: { x: 2, y: 10, color: 'yellow' },
+      fountains: [
+        { x: 1, y: 11, w: 2, color: 'yellow' },
+        { x: 3, y: 11, w: 2, color: 'blue' },
+        { x: 12, y: 6, w: 2, color: 'red' },
+        { x: 17, y: 6, w: 2, color: 'yellow' } // Golden Yellow finale fountain right before the Star Goal!
+      ],
+      blocks: [
+        // Step 1: Merge 1 yellow + paint Blue + pass Blue curtain -> leave weight-2 Blue on switch at x=8..10 (opens bridge/door)!
+        { x: 5, y: 9, color: 'yellow' },
+        // Step 2: Mind-transfer to light 1x1 Red waiting at x=10, y=10 -> ride updraft wind (weight < 2) up to y=6!
+        { x: 10, y: 10, color: 'red' },
+        // Step 3: On upper deck y=6: collect 1 Red + 1 Yellow (via fountains) -> build 3-cell L-shape -> shatter L-shape Panel at x=14 -> paint Red to pass Red curtain at x=16.5 -> dip in final Golden Yellow fountain at x=17 -> enter Yellow 3-cell L-shape Star Goal!
+        { x: 12, y: 5, color: 'red' },
+        { x: 13, y: 4, color: 'yellow' }
+      ],
+      curtains: [
+        { x: 7.5, y1: 7, y2: 11, color: 'blue' },
+        { x: 16.5, y1: 3, y2: 6, color: 'red' }
+      ],
+      switches: [
+        {
+          x: 8, y: 11, w: 2, req: 2,
+          targets: [{ type: 'door', x: 15, y: 3, w: 1, h: 3 }]
+        }
+      ],
+      winds: [
+        // Updraft lifts light 1x1 body from x=10..12 up onto y=6 upper deck!
+        { x: 10, y: 2, w: 2, h: 9, dirX: 0, dirY: -1, minWeight: 2 }
+      ],
+      panels: [
+        { x: 14, y: 3, w: 1, h: 3, shape: SL_L, silX: 11.2, silY: 0.9 }
+      ],
+      goal: { x: 19, y: 5, reqColor: 'yellow', reqSize: 3, reqShape: SL_L }
+    }
+  ];
+
+  // =========================================================================
+  // 15. MAIN LOOP & INITIALIZATION
+  // =========================================================================
+  resizeCanvas();
+  loadLevel(0, false);
+
+  let lastTime = performance.now();
+  let accumulator = 0;
+
+  function frame(now) {
+    const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    globalTime += rawDt;
+    accumulator += rawDt;
+
+    while (accumulator >= DT) {
+      stepSimulation();
+      accumulator -= DT;
+    }
+
+    render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
