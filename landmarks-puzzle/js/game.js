@@ -676,6 +676,7 @@
     drawNight(n);
     if (n > 0) drawLights();
     drawFireworks();
+    if (LM.beforeTray) LM.beforeTray(ctx);
     for (var j = 0; j < pieces.length; j++) {
       var p = pieces[j];
       if (p.state === 'tray' || p.state === 'back') drawPiece(p);
@@ -683,6 +684,7 @@
     drawFx();
     if (LM.beforeDrag) LM.beforeDrag(ctx);
     if (state.drag) drawPiece(state.drag.p, { shadow: true });
+    if (LM.afterDrag) LM.afterDrag(ctx);
     drawReplay();
     for (var u = 0; u < LM.overlays.length; u++) LM.overlays[u](ctx);
   }
