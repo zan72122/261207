@@ -869,7 +869,23 @@
   ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart'].forEach(function (n) {
     document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
   });
-  document.addEventListener('touchend', function () { gestureEnd(); }, { passive: true });
+  // touchend は iPad Safari で確実に「操作の中」と見なされるので、ここでも音と声の解錠を一度行う（無音の発話）
+  var touchUnlocked = false;
+  document.addEventListener('touchend', function () {
+    gestureEnd();
+    if (!touchUnlocked && window.speechSynthesis && window.SpeechSynthesisUtterance) {
+      touchUnlocked = true;
+      try {
+        var ss = window.speechSynthesis;
+        if (!ss.speaking && !ss.pending) {
+          var u = new SpeechSynthesisUtterance(' ');
+          u.volume = 0;
+          u.lang = 'ja-JP';
+          ss.speak(u);
+        }
+      } catch (e) { /* */ }
+    }
+  }, { passive: true });
 
   // ============================================================
   // ヒント（自動）
@@ -1046,6 +1062,19 @@
     var fade = clamp(t / 0.35, 0, 1);
     var pulse = 0.55 + 0.45 * Math.sin(t * Math.PI * 2 / 1.1);
     var spr = glowSprite(p.ch);
+    // やわらかい光の輪（穴のうしろ）
+    ctx.save();
+    ctx.globalAlpha = fade * (0.55 + 0.35 * pulse);
+    var hr = L.cell * (0.62 + 0.06 * pulse);
+    var rg = ctx.createRadialGradient(T.x, T.y, 0, T.x, T.y, hr);
+    rg.addColorStop(0, 'rgba(255,250,190,0.95)');
+    rg.addColorStop(0.55, 'rgba(255,226,90,0.55)');
+    rg.addColorStop(1, 'rgba(255,214,60,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(T.x, T.y, hr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
     ctx.save();
     ctx.globalAlpha = fade * (0.6 + 0.4 * pulse);
     ctx.shadowColor = COL.glowShadow;

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cfeeff"/>
+      <stop offset="1" stop-color="#fff3e0"/>
+    </linearGradient>
+    <linearGradient id="pk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffa9c1"/>
+      <stop offset="1" stop-color="#ff6b93"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#sky)"/>
+  <rect x="40" y="96" width="320" height="188" rx="22" fill="#f7e2bb" stroke="#d8b077" stroke-width="5"/>
+  <g font-family="Hiragino Maru Gothic ProN, Hiragino Sans, Hiragino Kaku Gothic ProN, Yu Gothic, Meiryo, Noto Sans CJK JP, sans-serif" font-size="64" text-anchor="middle" stroke-linejoin="round">
+    <g fill="#5e3a17" stroke="#5e3a17" stroke-width="5" opacity="0.55">
+      <text x="303" y="170">カ</text><text x="200" y="170">サ</text><text x="97" y="170">タ</text>
+      <text x="303" y="254">キ</text><text x="200" y="254">シ</text><text x="97" y="254">チ</text>
+    </g>
+    <g fill="#c79a60" stroke="#c79a60" stroke-width="5">
+      <text x="306" y="173">カ</text><text x="203" y="173">サ</text><text x="100" y="173">タ</text>
+      <text x="306" y="257">キ</text><text x="203" y="257">シ</text><text x="100" y="257">チ</text>
+    </g>
+    <g transform="translate(14 -6) rotate(-8 303 60)">
+      <text x="305" y="94" fill="#cf4873" stroke="#cf4873" stroke-width="5" opacity="0.35">ア</text>
+      <text x="303" y="88" fill="#cf4873" stroke="#cf4873" stroke-width="5">ア</text>
+      <text x="303" y="84" fill="url(#pk)" stroke="url(#pk)" stroke-width="5">ア</text>
+    </g>
+  </g>
+  <g fill="#ffd23f">
+    <path d="M58 40 l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1z"/>
+    <path d="M180 22 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#8fd3ff"/>
+  </g>
+</svg>
