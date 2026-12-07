@@ -1618,7 +1618,8 @@
     POP: 320,          // 出てくる動きの長さ（ms）
     TRAY_STEP: 1500,   // トレイ巡回の1ピースの長さ（ms）
     TRAY_ICON: 0.5,    // トレイ巡回のアイコンの大きさ
-    TRAY_READY: 320    // トレイに出てきてから、これだけたったピースだけ巡回に入れる（出てくる動きの後）
+    TRAY_READY: 320,   // トレイに出てきてから、これだけたったピースだけ巡回に入れる（出てくる動きの後）
+    SETTLE: 400        // 既存の15秒ヒントが消えてから、巡回を続ける／始めるまでの間（ms）
   };
   function ahBandKey(n) { n = n || level; return n <= 2 ? 'early' : n <= 4 ? 'mid' : 'late'; }
   function ahEncAllowed(b, round) { return b.encOnly ? round === b.encOnly : (b.encFrom > 0 && round >= b.encFrom); }
@@ -1637,7 +1638,7 @@
   var ahHold = null;     // 保持中の周囲アイコン { piece, t0, band, started, round, enc, plan }
   var ahTray = null;     // トレイ巡回 { cycle, tray, piece, t0, n, region, paused }
   var ahTrayEnd = -1e9;  // 前の巡回が終わった（止まった）時刻
-  var ahIdleSeen = -1e9; // 既存の15秒ヒントが最後に出ていた時刻
+  var ahIdleSeen = -1e9; // 既存の15秒ヒントが最後に出ていた時刻（消えてから SETTLE の間は巡回を出さない）
   var ahTrayCycles = 0;
   var lastAct = 0;       // 最後に画面にさわった（指を置いた・はなした）時刻
   var ahIconCache = {};
@@ -1747,6 +1748,7 @@
         return;
       }
       if (ahTray.paused) {
+        if (now - ahIdleSeen < AH.SETTLE) return;
         ahTray.paused = false;
         ahTray.t0 = now;
         log('ah-tray', { ev: 'resume', cycle: ahTray.cycle, n: ahTray.n, ch: pieces[ahTray.piece].ch });
@@ -1759,7 +1761,7 @@
       return;
     }
     if (off || hint.kind === 'idle') return;
-    if (now - lastAct < b.trayIdle || now - Math.max(ahTrayEnd, ahIdleSeen) < b.trayGap) return;
+    if (now - lastAct < b.trayIdle || now - ahTrayEnd < b.trayGap || now - ahIdleSeen < AH.SETTLE) return;
     var first = ahTrayNext(0);
     if (first < 0) return;
     ahTrayCycles++;
@@ -1791,30 +1793,43 @@
     ahIconCache[key] = c;
     return c;
   }
-  // 白い丸の上にアイコン。ring=囲みの印（金色のふち）
-  function ahBadge(ch, x, y, sc, alpha, ring) {
-    var cell = L.cell, r = AH.BADGE * cell, isz = AH.ICON * cell;
+  // 白い丸の上にアイコン（影・ふちごと1枚の絵にしておく。毎コマ影を描くと iPad で重いため）。ring=囲みの印（金色のふち）
+  function ahBadgeSprite(ch, ring) {
+    var cell = L.cell, r = AH.BADGE * cell, isz = AH.ICON * cell, half = r + 0.2 * cell;
+    var px = Math.max(8, Math.ceil(2 * half * DPR)), key = ch + (ring ? '#ring@' : '#@') + px;
+    if (ahIconCache[key]) return ahIconCache[key];
     var spr = ahIconSprite(ch, isz);
-    if (!spr || sc <= 0.01 || alpha <= 0) return;
+    if (!spr) return null;
+    var c = newCanvas(px, px), g = c.getContext('2d'), k = px / (2 * half);
+    g.scale(k, k);
+    g.translate(half, half);
+    g.save();
+    g.shadowColor = 'rgba(90,60,30,0.32)';
+    g.shadowBlur = 0.08 * cell * DPR;
+    g.shadowOffsetY = 0.03 * cell * DPR;
+    g.beginPath();
+    g.arc(0, 0, r, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(255,255,255,0.93)';
+    g.fill();
+    g.restore();
+    g.lineWidth = ring ? 0.045 * cell : 0.025 * cell;
+    g.strokeStyle = ring ? 'rgba(255,190,40,0.95)' : 'rgba(200,160,110,0.55)';
+    g.beginPath();
+    g.arc(0, 0, r, 0, Math.PI * 2);
+    g.stroke();
+    g.drawImage(spr, -isz / 2, -isz / 2, isz, isz);
+    c.half = half;
+    ahIconCache[key] = c;
+    return c;
+  }
+  function ahBadge(ch, x, y, sc, alpha, ring) {
+    if (sc <= 0.01 || alpha <= 0) return;
+    var b = ahBadgeSprite(ch, ring);
+    if (!b) return;
+    var h = b.half * sc;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.translate(x, y);
-    ctx.scale(sc, sc);
-    ctx.save();
-    ctx.shadowColor = 'rgba(90,60,30,0.32)';
-    ctx.shadowBlur = 0.08 * cell * DPR;
-    ctx.shadowOffsetY = 0.03 * cell * DPR;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.93)';
-    ctx.fill();
-    ctx.restore();
-    ctx.lineWidth = ring ? 0.045 * cell : 0.025 * cell;
-    ctx.strokeStyle = ring ? 'rgba(255,190,40,0.95)' : 'rgba(200,160,110,0.55)';
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.drawImage(spr, -isz / 2, -isz / 2, isz, isz);
+    ctx.drawImage(b, x - h, y - h, 2 * h, 2 * h);
     ctx.restore();
   }
   // アイコンの位置（盤の上）。囲みは、ななめ隣のマスの中で答えの角へ寄せる
