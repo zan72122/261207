@@ -115,9 +115,17 @@
   // 隣の建物の光：近くの建物（本当の場所が近い順）を何個・どのくらい光らせるか
   var GLOW = [[3, 1], [3, 0.7], [2, 1], [2, 0.65], [1, 1], [1, 0.6], [1, 0.32], [0, 0]];
   LM.neighborGlow = function () { return GLOW[ax.E]; };
+  // 本当の場所どうしの近さ（地図は太平洋で左右がつながっているので、回りこんだ近さも考える）
+  function realDist(a, b) {
+    var dx = Math.abs(a.pc.real[0] - b.pc.real[0]);
+    dx = Math.min(dx, D.map.W - dx);
+    return Math.hypot(dx, a.pc.real[1] - b.pc.real[1]);
+  }
+  LM.realDist = realDist;
+  var NEAR = 900; // これより遠い建物は「隣」として光らせない（地図の画素。地図の横幅は 2400）
   LM.neighbors = function (p, n) {
-    return LM.pieces.filter(function (q) { return q !== p; }).sort(function (a, b) {
-      return Math.hypot(a.pc.real[0] - p.pc.real[0], a.pc.real[1] - p.pc.real[1]) - Math.hypot(b.pc.real[0] - p.pc.real[0], b.pc.real[1] - p.pc.real[1]);
+    return LM.pieces.filter(function (q) { return q !== p && realDist(p, q) < NEAR; }).sort(function (a, b) {
+      return realDist(a, p) - realDist(b, p);
     }).slice(0, n);
   };
   LM.getLevel = function () { return level; };
