@@ -11,6 +11,7 @@
  *   ※ BRIEF5／5R は常時オンのヒント（HINT）。BRIEF3 のレベル軸「隣の臓器の光」（cfg.glow）とは別の仕組み
  * - BRIEF6：ひらがな表示（持ったとき・はめたとき、画面上の帯に臓器名。次のピースを持つまで残る。大人がON/OFF）
  * - BRIEF7：吸着の手ざわり（近づくと吸い寄せられる・はまる瞬間のスナップ音と小さなフラッシュ・臓器ごとの喜ぶ動き）
+ * - BRIEF8：やさしいモード（レベル表示の長押しで切り替え。ピンクの表示・近づくと対象が黄色く光る・吸着範囲2.75倍）
  */
 (function (DP) {
   'use strict';
@@ -29,7 +30,7 @@
   var ui = {
     left: 0, right: W, top: 0,
     sound: { x: W - 38, y: 38, r: 22, pressAt: -9 },
-    level: { x: W - 92, y: 38, r: 22, popAt: -9 },
+    level: { x: W - 92, y: 38, r: 22, popAt: -9, easyAt: -9 },
     // レベルボタンをタップしたときだけ出る、大人用の小さなパネル（固定UIではない）
     panel: { open: false, changed: false, credits: [], x: 0, y: 0, w: 300, h: 196, minus: { x: 0, y: 0, r: 27 }, plus: { x: 0, y: 0, r: 27 } },
     press: null
@@ -46,6 +47,28 @@
     level = clamp(n || 1, 1, DP.LEVEL_MAX);
     cfg = DP.levelAxes(level);
   })();
+  // ------------------------------------------------------------
+  // BRIEF8：やさしいモード（2歳向け）。レベル表示を長押しで切り替え、もう一度長押しで戻る
+  // ------------------------------------------------------------
+  var easy = false;
+  try { easy = localStorage.getItem('dp.easy') === '1'; } catch (eE) { /* 保存できなくても動く */ }
+  var EASY_MUL = 2.75; // 吸い付きの範囲を通常の約2.75倍に
+  var LONG_MS = 800;   // 長押しとみなす時間（実時間）
+  function snapMul() { return easy ? EASY_MUL : 1; }
+  function setEasy(on) {
+    easy = !!on;
+    try { localStorage.setItem('dp.easy', easy ? '1' : '0'); } catch (e) { /* 無視 */ }
+    ui.level.easyAt = state.t;
+    ui.level.popAt = state.t;
+    log('easy', { on: easy });
+  }
+  /** いま離したら（または持ったままで）吸着する近さか。吸着の判定はここ1か所 */
+  function snapReach(d, p, base, margin) {
+    var tg = figToWorld(p.cx, p.cy), mul = snapMul();
+    var rx = d.rx == null ? p.x : d.rx, ry = d.ry == null ? p.y : d.ry;
+    return Math.hypot(rx - tg.x, ry - tg.y) < base * mul || Math.hypot(d.px - tg.x, d.py - tg.y) < (base - margin) * mul;
+  }
+
   // ------------------------------------------------------------
   // BRIEF6：ひらがな表示（初期はON。大人がパネルでON/OFF）
   // ------------------------------------------------------------
@@ -324,6 +347,16 @@
       gl.globalCompositeOperation = 'source-over';
       gl.drawImage(sp.wellLine, sp.ox, sp.oy, sp.w, sp.h);
     });
+    // 色の層と線の層を、レベルごとの濃さで1枚にまとめておく（毎フレーム描くのは1枚だけ＝MVPと同じ軽さ）
+    gf.setTransform(1, 0, 0, 1, 0, 0);
+    gf.globalCompositeOperation = 'destination-in';
+    gf.globalAlpha = WELL.fillAlpha[cfg.color];
+    gf.fillStyle = '#000';
+    gf.fillRect(0, 0, layers.wells.width, layers.wells.height);
+    gf.globalCompositeOperation = 'source-over';
+    gf.globalAlpha = WELL.lineAlpha[cfg.outline];
+    gf.drawImage(layers.wellLines, 0, 0);
+    gf.globalAlpha = 1;
   }
 
   function buildBackground() {
@@ -417,6 +450,11 @@
   /** 押しっぱなしで ＋／− を連続で動かす（実時間で数える） */
   function uiTick(now) {
     var pr = ui.press;
+    if (pr && pr.what === 'level' && !pr.long && now - pr.t0 >= LONG_MS) {
+      // レベル表示の長押し：やさしいモードの切り替え（BRIEF8）
+      pr.long = true;
+      setEasy(!easy);
+    }
     if (pr && (pr.what === 'minus' || pr.what === 'plus') && now >= pr.next) {
       pr.repeating = true;
       pr.next = now + 90;
@@ -455,7 +493,7 @@
     // 完成してからの「もう一回」は、次のレベルへ（BRIEF3）
     if (state.levelUpPending) {
       state.levelUpPending = false;
-      setLevel(level + 1);
+      if (!easy) setLevel(level + 1); // やさしいモードの間は、レベルを進めない（BRIEF8）
     }
     // BRIEF3 軸1：トレイの並び（流れ順 → ランダム）
     state.queue = cfg.tray === 0 ? DP.FLOW_ORDER.slice() : DP.shuffle(pieceList.map(function (p) { return p.id; }));
@@ -1088,7 +1126,7 @@
     var pr = ui.press;
     if (pr && pr.pid === e.pointerId) {
       ui.press = null;
-      if (pr.what === 'level' && e.type !== 'pointercancel') openPanel();
+      if (pr.what === 'level' && !pr.long && e.type !== 'pointercancel') openPanel();
       return;
     }
     var d = state.drag;
@@ -1108,9 +1146,7 @@
       DP.Hook.play(p.id);
       return;
     }
-    var tg = figToWorld(p.cx, p.cy);
-    var rx = d.rx == null ? p.x : d.rx, ry = d.ry == null ? p.y : d.ry;
-    var near = Math.hypot(rx - tg.x, ry - tg.y) < SNAP_RELEASE || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_RELEASE - 12;
+    var near = snapReach(d, p, SNAP_RELEASE, 12);
     if (near) { snapTo(p); return; }
     // 自分の台の上で離しただけなら「置きなおし」。それ以外の場所で離したら「間違えた」
     var pad = PADS[p.pad];
@@ -1198,15 +1234,16 @@
       var dist = Math.hypot(d.rx - tg.x, d.ry - tg.y);
       // BRIEF7：近づくほど、見た目が的へ吸い寄せられる
       var want = 0;
-      if (dist < MAGNET_R) {
-        var m = 1 - dist / MAGNET_R;
+      var magR = MAGNET_R * snapMul();
+      if (dist < magR) {
+        var m = 1 - dist / magR;
         want = MAGNET_MAX * m * m * (3 - 2 * m);
       }
       d.pull = (d.pull || 0) + (want - (d.pull || 0)) * Math.min(1, dt * 16);
       p.x = lerp(d.rx, tg.x, d.pull);
       p.y = lerp(d.ry, tg.y, d.pull);
       p.scale = lerp(lerp(d.s0, p.dragScale, k), 1, d.pull);
-      if (dist < SNAP_AUTO || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_AUTO - 6) {
+      if (snapReach(d, p, SNAP_AUTO, 6)) {
         try { canvas.releasePointerCapture(d.pid); } catch (err) { /* 無視 */ }
         state.drag = null;
         snapTo(p);
@@ -1657,6 +1694,22 @@
     g.restore();
   }
 
+  /** BRIEF8：やさしいモードで、いま対象を黄色く光らせる強さ（0＝光らない）。「離せばはまる近さ」に入ると光る */
+  function easyGlowNow() {
+    var d = state.drag;
+    if (!easy || !d) return 0;
+    var p = pieces[d.id];
+    if (!snapReach(d, p, SNAP_RELEASE, 12)) return 0;
+    var tg = figToWorld(p.cx, p.cy);
+    var rx = d.rx == null ? p.x : d.rx, ry = d.ry == null ? p.y : d.ry;
+    var k = clamp(1 - Math.hypot(rx - tg.x, ry - tg.y) / (SNAP_RELEASE * EASY_MUL), 0, 1);
+    return (0.6 + 0.4 * k) * (0.86 + 0.14 * Math.sin(state.t * 9));
+  }
+  function drawEasyTargetGlow(g) {
+    var a = easyGlowNow();
+    if (a > 0) drawGlow(g, pieces[state.drag.id], 'glowY', a);
+  }
+
   /**
    * BRIEF6：ひらがなの帯。画面の上（左上）に、臓器名だけを大きく出す。
    * まんなか上は子どもの頭なので、頭にかからない左上に置いている
@@ -1699,12 +1752,38 @@
     var s = 1 + 0.24 * Math.sin(pu * Math.PI);
     g.save();
     g.translate(b.x, b.y);
+    if (easy) {
+      // BRIEF8：やさしいモードの状態表示（ピンクの「やさしい」）
+      var eu = ease.outBack(clamp((state.t - b.easyAt) / 0.35, 0, 1));
+      g.save();
+      g.translate(-b.r - 8, 0);
+      g.scale(eu, eu);
+      g.fillStyle = '#ff8fb1';
+      g.fill(DP.roundRectPath(-88, -15, 88, 30, 15));
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 15px ' + FONT;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('やさしい', -44, 1);
+      g.restore();
+    }
     g.scale(s, s);
-    g.fillStyle = 'rgba(255,255,255,0.78)';
-    g.strokeStyle = 'rgba(95,150,165,0.6)';
-    g.lineWidth = 2.5;
+    g.fillStyle = easy ? 'rgba(255,224,234,0.95)' : 'rgba(255,255,255,0.78)';
+    g.strokeStyle = easy ? '#ff8fb1' : 'rgba(95,150,165,0.6)';
+    g.lineWidth = easy ? 3.5 : 2.5;
     g.beginPath(); g.arc(0, 0, b.r, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = '#5b8b99';
+    // 長押しの進みぐあい（輪がのびる）
+    var pr = ui.press;
+    if (pr && pr.what === 'level' && !pr.long) {
+      var lu = clamp((performance.now() - pr.t0) / LONG_MS, 0, 1);
+      if (lu > 0.25) {
+        g.strokeStyle = '#ff8fb1';
+        g.lineWidth = 4;
+        g.lineCap = 'round';
+        g.beginPath(); g.arc(0, 0, b.r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (lu - 0.25) / 0.75); g.stroke();
+      }
+    }
+    g.fillStyle = easy ? '#e0527f' : '#5b8b99';
     g.font = 'bold ' + (level >= 10 ? 20 : 22) + 'px ' + FONT;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -1883,14 +1962,10 @@
     applyFig(g);
     g.drawImage(layers.child, CREG.x, CREG.y, CREG.w, CREG.h);
     DP.drawEyes(g, state.look, state.blinkU > 0 ? Math.sin(state.blinkU * Math.PI) : 0, t < state.happyUntil ? 1 : 0);
-    g.save();
-    g.globalAlpha = WELL.fillAlpha[cfg.color];
-    g.drawImage(layers.wells, CREG.x, CREG.y, CREG.w, CREG.h);
-    g.globalAlpha = WELL.lineAlpha[cfg.outline];
-    g.drawImage(layers.wellLines, CREG.x, CREG.y, CREG.w, CREG.h);
-    g.restore();
+    g.drawImage(layers.wells, CREG.x, CREG.y, CREG.w, CREG.h); // 色と線は buildWells で1枚にまとめてある
     drawLevelNeighborGlow(g);
     drawAutoHintSlot(g);
+    drawEasyTargetGlow(g);
     byZ.forEach(function (p) { if (p.state === 'placed') drawPlaced(g, p); });
     drawSnapFlash(g);
     drawFlowArrows(g);
@@ -2035,6 +2110,7 @@
     level: function () { return level; }, cfg: function () { return cfg; }, setLevel: setLevel,
     HINT: HINT, hintShownOnLap: hintShownOnLap, hintNow: hintNow,
     kana: function () { return kanaOn; }, KANA_ROW: KANA_ROW,
+    easy: function () { return easy; }, easyGlowNow: easyGlowNow, snapMul: snapMul,
     figToWorld: figToWorld,
     worldToClient: function (x, y) { return { x: x * view.s + view.ox, y: y * view.s + view.oy }; }
   };
