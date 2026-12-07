@@ -31,12 +31,13 @@
 
   // 呼吸のしかた（amp＝深さ。tin 吸う／hold とめる／tout 吐く／rest ひとやすみ。秒）
   var BREATH = {
-    idle: { amp: 0.26, tin: 1.5, hold: 0.12, tout: 1.7, rest: 0.45, per: 1 },
+    idle: { amp: 0.36, tin: 1.5, hold: 0.12, tout: 1.7, rest: 0.45, per: 1 },
     deep: { amp: 0.8, tin: 1.6, hold: 0.3, tout: 1.75, rest: 0.25, per: 3 },
     finale: { amp: 1, tin: 1.9, hold: 0.3, tout: 1.9, rest: 0.2, per: 4 },
     last: { amp: 1, tin: 2.1, hold: 0.45, tout: 2.5, rest: 0.3, per: 4 }
   };
   var SIDES = ['lungR', 'lungL'];
+  var CHEST_X = 0.042, CHEST_Y = 0.028; // 深く吸ったとき、胸が横にふくらむ・肩が上がる割合
 
   // ------------------------------------------------------------
   // 状態
@@ -144,6 +145,9 @@
           n++;
         }
       }
+      // 万一ひとつも拾えなかったら、まんなかを使う
+      if (!lungPts[id].length) lungPts[id].push([pieces[id].cx, pieces[id].cy], [pieces[id].cx, pieces[id].cy + 40], [pieces[id].cx, pieces[id].cy - 30], [pieces[id].cx, pieces[id].cy + 70]);
+      while (lungPts[id].length < 4) lungPts[id].push(lungPts[id][0]);
     });
     free(c);
   }
@@ -368,7 +372,7 @@
     opt = opt || {};
     var c = BREATH[kind];
     var amp = c.amp;
-    if (kind === 'idle' && state.phase === 'complete') amp = 0.42;
+    if (kind === 'idle' && state.phase === 'complete') amp = 0.46;
     // 横隔膜がはまると、呼吸が力づよくなる
     if (!isPlaced('dia')) amp *= kind === 'idle' ? 0.8 : 0.72;
     fadePuffs();
@@ -638,11 +642,12 @@
     state.ringPuff = 1;
     if (b.kind === 'last') return; // さいごの息は、ぜんぶ大きなしゃぼん玉へ
     if (state.bubbles.length > 34) return;
+    if (b.kind === 'idle' && state.phase !== 'complete' && Math.random() < 0.5) return; // ふだんの息は、ひかえめに
     var w = frameToWorld('torso', RING.x, RING.y);
     var big = b.kind !== 'idle';
     state.bubbles.push({
-      x: w.x + rand(-4, 6), y: w.y + rand(-6, 4), r: 0, r1: big ? rand(12, 21) : rand(8, 13),
-      vx: rand(14, 46), vy: rand(-58, -30), age: 0, life: rand(3.6, 6), ph: rand(0, 6.28)
+      x: w.x + rand(-4, 8), y: w.y + rand(-8, 4), r: 0, r1: big ? rand(11, 22) : rand(8, 13),
+      vx: rand(-6, 78), vy: rand(-74, -18), age: 0, life: rand(3.2, 6.4), ph: rand(0, 6.28), sw: rand(8, 26)
     });
     log('bubble', { kind: b.kind });
   }
@@ -741,18 +746,20 @@
     if (state.drag) return;
     var p = state.phase === 'play' ? pickPiece(w.x, w.y) : null;
     if (!p) {
+      var canPlay = state.phase === 'play' || state.phase === 'complete';
+      var rw = frameToWorld('torso', RING.x, RING.y), hw = frameToWorld('torso', HAND.x, HAND.y);
+      if (canPlay && (Math.hypot(w.x - rw.x, w.y - rw.y) < 48 || Math.hypot(w.x - hw.x, w.y - hw.y) < 40)) {
+        // しゃぼん玉の輪をタップ：ふーっと深呼吸（口までつながっていれば、しゃぼん玉が出る）
+        state.wandHopAt = state.t;
+        if (state.breath.kind === 'idle') startBreath('deep');
+        return;
+      }
       // 小さなしゃぼん玉はタップでわれる
       for (var i = state.bubbles.length - 1; i >= 0; i--) {
         var q = state.bubbles[i];
         if (Math.hypot(w.x - q.x, w.y - q.y) < q.r + 20) { popBubble(i); return; }
       }
-      if (state.phase !== 'play' && state.phase !== 'complete') return;
-      var rw = frameToWorld('torso', RING.x, RING.y), hw = frameToWorld('torso', HAND.x, HAND.y);
-      if (Math.hypot(w.x - rw.x, w.y - rw.y) < 48 || Math.hypot(w.x - hw.x, w.y - hw.y) < 40) {
-        // しゃぼん玉の輪をタップ：ふーっと深呼吸（口までつながっていれば、しゃぼん玉が出る）
-        state.wandHopAt = state.t;
-        if (state.breath.kind === 'idle') startBreath('deep');
-      } else if (w.x > 440 && w.x < 760 && w.y > 20 && w.y < 790) {
+      if (canPlay && w.x > 440 && w.x < 760 && w.y > 20 && w.y < 790) {
         // 子どもをタップ：にっこりして小さくジャンプ
         state.happyUntil = Math.max(state.happyUntil, state.t + 0.9);
         if (!state.hops.length) hop(10, 0.34);
@@ -849,9 +856,9 @@
     updateBreath();
     var b = state.breath;
     var vc = state.volChest, fr = state.fr;
-    fr.tsx = 1 + 0.034 * vc;
-    fr.tsy = 1 + 0.022 * vc;
-    fr.hdy = -(WAIST.y - 252) * 0.022 * vc;
+    fr.tsx = 1 + CHEST_X * vc;
+    fr.tsy = 1 + CHEST_Y * vc;
+    fr.hdy = -(WAIST.y - 252) * CHEST_Y * vc;
 
     // 体：ほんの少しゆれる・ジャンプ
     var f = state.fig;
@@ -998,8 +1005,8 @@
       }
       o.r = o.r1 * ease.outBack(clamp(o.age / 0.35, 0, 1));
       o.vx *= 1 - 0.5 * dt;
-      o.vy += (-26 - o.vy) * Math.min(1, dt * 0.8);
-      o.x += (o.vx + Math.sin(o.ph + o.age * 1.7) * 12) * dt;
+      o.vy += (-24 - o.vy) * Math.min(1, dt * 0.7);
+      o.x += (o.vx + Math.sin(o.ph + o.age * 1.7) * o.sw) * dt;
       o.y += o.vy * dt;
     }
 
@@ -1049,7 +1056,7 @@
 
   function drawPlaced(g, p) {
     var t = state.t;
-    var sx = 1, sy = 1, rot = 0, ax = 0, ay = 0;
+    var sx = 1, sy = 1, ax = 0, ay = 0;
     var w = Math.sin(t * 1.9 + p.ph) * 0.007; // いつも小さく動いている
     if (p.id === 'lungR' || p.id === 'lungL') {
       // 肺：息の量でふくらむ・しぼむ（気管支が入るところが支点）
@@ -1093,7 +1100,7 @@
       g.restore();
       return;
     }
-    drawSprite(g, p, p.sprite.img, p.cx, p.cy, sx, sy, rot, ax, ay);
+    drawSprite(g, p, p.sprite.img, p.cx, p.cy, sx, sy, 0, ax, ay);
   }
 
   function drawLoose(g, p, lifted) {

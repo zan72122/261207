@@ -12,7 +12,7 @@
   var fillShape = RP.fillShape;
 
   var C = {
-    nose: '#ffc4a8', noseLine: '#ee9a7c', noseHole: '#d58a72',
+    nose: '#ffc4a8', noseLine: '#ee9a7c', noseHole: '#e09a82',
     mouthLip: '#f47c93', mouthIn: '#b93a57', tongue: '#ff9db0',
     trachea: '#a5dcf5', tracheaLine: '#5fb3d9', tracheaRing: '#6dbfe3', tracheaHi: '#e2f5fd',
     bronchi: '#86d9c9', bronchiLine: '#4fb3a0', bronchiHi: '#c9f2ea',
@@ -48,9 +48,10 @@
   // 形
   // ------------------------------------------------------------
   var noseShape = new Path2D(
-    'M 600 140 C 611 140 615 150 617 158 C 628 162 630 178 618 181 ' +
-    'C 610 183 606 180 600 180 C 594 180 590 183 582 181 ' +
-    'C 570 178 572 162 583 158 C 585 150 589 140 600 140 Z');
+    'M 600 141 C 608 141 612 149 615 158 C 619 166 626 170 626 176 ' +
+    'C 626 183 617 184 610 182 C 606 181 603 181 600 181 ' +
+    'C 597 181 594 181 590 182 C 583 184 574 183 574 176 ' +
+    'C 574 170 581 166 585 158 C 588 149 592 141 600 141 Z');
 
   var mouthShape = new Path2D('M 558 194 Q 600 205 642 194 C 647 242 553 242 558 194 Z');
 
@@ -91,9 +92,9 @@
   function drawNose(g) {
     fillShape(g, noseShape, C.nose, C.noseLine, 3);
     g.fillStyle = C.noseHole;
-    g.beginPath(); g.ellipse(590.5, 173.5, 4.6, 3.4, -0.25, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(609.5, 173.5, 4.6, 3.4, 0.25, 0, Math.PI * 2); g.fill();
-    gloss(g, 594, 153, 3.6, 7, 0.25, 0.6);
+    g.beginPath(); g.ellipse(591, 174.5, 3.8, 2.7, -0.2, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(609, 174.5, 3.8, 2.7, 0.2, 0, Math.PI * 2); g.fill();
+    gloss(g, 595, 154, 3.2, 6.5, 0.2, 0.6);
   }
 
   function drawMouth(g) {
