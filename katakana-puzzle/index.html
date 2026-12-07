@@ -737,6 +737,7 @@
         master.gain.value = 0.9;
         master.connect(ac.destination);
       } catch (e) { ac = null; return; }
+      sfxDecodeAll();   // BRIEF4：先に読んでおいた物の効果音のファイルを、ここでデコードする
     }
     if (ac.state !== 'running' && ac.resume) { try { ac.resume(); } catch (e) { /* */ } }
     if (!audioPrimed) {
@@ -870,6 +871,7 @@
     soundOn = !soundOn;
     try { localStorage.setItem('katakana-puzzle-sound', soundOn ? 'on' : 'off'); } catch (e) { /* */ }
     if (!soundOn) {
+      objStop();            // BRIEF4：鳴っている物の効果音も止める
       voiceStop('muted');   // BRIEF3：実音声も止める
       vnext = null;
       vpending = null;
@@ -1230,27 +1232,235 @@
   }
 
   // 物の効果音（L1〜L3）。前の音は短くフェードして止める
+  // BRIEF4：その文字の実録ファイル（audio/sfx/NN.mp3）が読めていればそれを、無ければ今の合成音を鳴らす
   function playObj(ch) {
     if (!soundOn) { log('objsfx-muted', { ch: ch }); return; }
     if (!ac || !master) { log('objsfx-noaudio', { ch: ch }); return; }
     if (ac.state !== 'running') { log('objsfx-suspended', { ch: ch }); return; }   // まだ解錠前：あとで遅れて鳴らないように鳴らさない
     var fn = OBJ_SFX[ch];
-    if (!fn) { log('objsfx-missing', { ch: ch }); return; }
+    var rec = sstore[ch] || null;
+    var useFile = !!(rec && rec.state === 'ready' && rec.buf);
+    if (!useFile && !fn) { log('objsfx-missing', { ch: ch }); return; }
     try {
       var t = ac.currentTime + 0.005;
-      if (objVoice && objVoice.end > t) {
-        objVoice.gain.gain.cancelScheduledValues(t);
-        objVoice.gain.gain.setValueAtTime(objVoice.gain.gain.value, t);
-        objVoice.gain.gain.linearRampToValueAtTime(0, t + 0.04);
-      }
+      objStop(t);
       var gn = ac.createGain();
-      gn.gain.value = 1;
       gn.connect(master);
-      var dur = fn(ac, gn, t) || 1;
-      objVoice = { gain: gn, end: t + dur };
+      var dur = 0, src = null, why = '';
+      if (useFile) {
+        try {
+          src = ac.createBufferSource();
+          src.buffer = rec.buf;
+          gn.gain.value = rec.gain;
+          src.connect(gn);
+          src.start(t, rec.offset);
+          dur = rec.dur - rec.offset;
+        } catch (e2) {
+          // 鳴らせなかったファイル：次からは合成音。今回も合成音で鳴らす
+          try { if (src) src.disconnect(); } catch (e3) { /* */ }
+          src = null;
+          useFile = false;
+          sfxSet(rec, 'missing', 'play');
+          if (!fn) { log('objsfx-missing', { ch: ch }); return; }
+        }
+      }
+      if (!useFile) {
+        why = !rec ? 'none' : rec.state === 'missing' ? 'missing:' + rec.why : rec.state;
+        gn.gain.value = 1;
+        dur = fn(ac, gn, t) || 1;
+      }
+      objVoice = { gain: gn, end: t + dur, src: src, ch: ch };
       setTimeout(function () { try { gn.disconnect(); } catch (e) { /* */ } }, (dur + 0.6) * 1000);
-      log('objsfx', { ch: ch, dur: Math.round(dur * 100) / 100 });
+      sfxNote(ch, useFile ? 'file' : 'synth', why, rec, dur);
+      log('objsfx', { ch: ch, dur: Math.round(dur * 100) / 100, via: useFile ? 'file' : 'synth' });
+      if (!useFile && rec) sfxRetry(rec);
     } catch (e) { log('objsfx-error', { ch: ch, msg: String(e) }); }
+  }
+  // 鳴っている物の効果音を短くフェードして止める（次のピースを持った時・音 OFF の時）
+  function objStop(t) {
+    if (!ac || !objVoice) return;
+    if (t === undefined) t = ac.currentTime + 0.005;
+    if (objVoice.end <= t) return;
+    try {
+      var g = objVoice.gain.gain;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(0, t + 0.04);
+      if (objVoice.src) objVoice.src.stop(t + 0.05);
+    } catch (e) { /* */ }
+    objVoice.end = t + 0.05;
+  }
+
+  // ============================================================
+  // BRIEF4：物の効果音の実録化（katakana-puzzle/audio/sfx/01.mp3〜46.mp3）
+  //   連番は BRIEF3 の name/phrase と同じ五十音順（01=ア … 46=ン）。対応表・出所・ライセンスは audio/sfx/SOURCES.md。
+  //   ピースを持った時（効果音が有効な L1〜L3 だけ。今と同じ）に、その文字のファイルがあればそれを、無ければ今の合成音を鳴らす。
+  //   鳴らし方は今の合成音と同じ Web Audio（master へつなぐ）。起動後に先読みし、最初のタッチで AudioContext が
+  //   できたらデコードしておく（AudioBuffer）。持った時に、まだ読めていない（読み込み中・無い・壊れている・通信できない）
+  //   文字は、その時は合成音にする（後から遅れてファイルの音を鳴らすことはしない）。
+  //   音量は鳴らす側でそろえる：K 特性をかけた短い区間（0.1秒）の大きさの最大値を、今の合成音46種の中央値にそろえる。
+  //   頭の無音は飛ばして、持った瞬間に鳴り始めるようにする。重なり方・音 OFF・解錠前は今の効果音と同じ。
+  // ============================================================
+  var SFX_DIR = 'audio/sfx/';
+  var SFX_WIN = 0.1;        // 大きさを測る区間の長さ（秒）
+  var SFX_TARGET = -19;     // そろえる大きさ（dB、LUFS と同じ目盛り）。今の合成音46種を同じ測り方で測った中央値
+  var SFX_PEAK = 0.8;       // そろえた後のピークの上限（master の前。合成音のピークは 0.16〜0.45）
+  var SFX_HEAD_DB = -40;    // 頭の無音とみなす大きさ（そのファイルのピークから dB）
+  var SFX_PREROLL = 0.008;  // 音の頭の手前に残す時間（秒）
+  var SFX_CONC = 4;         // 先読みの同時通信数
+  var SFX_TRIES = 2;        // 通信できなかった時に読み直す回数の上限（合計）
+  var SFX_FILES = {};       // マニフェスト：kana → ファイル
+  (function () {
+    for (var i = 0; i < VOICE_KANA.length; i++) SFX_FILES[VOICE_KANA.charAt(i)] = SFX_DIR + pad2(i + 1) + '.mp3';
+  })();
+  // ch -> { url, state: 'wait'|'loading'|'fetched'|'decoding'|'ready'|'missing'|'failed', why, data, buf, dur, gain, offset, lufs, peak, tries }
+  var sstore = {};
+  var squeue = [];
+  var SLOG = [];            // 物の効果音の記録（確認用）
+
+  function sfxRec(ch) {
+    return sstore[ch] || (sstore[ch] = { ch: ch, url: SFX_FILES[ch], state: 'wait', why: '', data: null, buf: null,
+      dur: 0, gain: 1, offset: 0, lufs: -Infinity, peak: 0, tries: 0, bytes: 0 });
+  }
+  function sfxSet(rec, state, why) {
+    rec.state = state;
+    rec.why = why || '';
+    rec.data = null;
+    if (state !== 'ready') rec.buf = null;
+  }
+  function sfxNote(ch, via, why, rec, dur) {
+    var e = { t: Math.round(performance.now()), ch: ch, via: via, why: why, level: level, dur: Math.round(dur * 1000) / 1000 };
+    if (via === 'file') { e.url = rec.url; e.gain = Math.round(rec.gain * 1000) / 1000; e.offset = Math.round(rec.offset * 1000) / 1000; }
+    SLOG.push(e);
+    if (SLOG.length > 600) SLOG.shift();
+  }
+
+  // 先読み：起動後すぐ、最初に使う順（トレイ → 配る順）に46ファイルを読む
+  function sfxPreloadAll() {
+    var order = [], seen = {};
+    function add(ch) { if (ch && !seen[ch]) { seen[ch] = 1; order.push(ch); } }
+    tray.forEach(function (idx) { if (idx >= 0) add(pieces[idx].ch); });
+    queue.forEach(function (idx) { add(pieces[idx].ch); });
+    for (var i = 0; i < VOICE_KANA.length; i++) add(VOICE_KANA.charAt(i));
+    order.forEach(sfxRec);
+    if (!window.fetch || location.protocol === 'file:') {
+      // 読みに行けない（file:// で開いた時など）：全部いまの合成音のまま
+      order.forEach(function (ch) { sfxSet(sstore[ch], 'failed', window.fetch ? 'file' : 'nofetch'); sstore[ch].tries = SFX_TRIES; });
+      return;
+    }
+    squeue = order.slice();
+    for (var k = 0; k < SFX_CONC; k++) sfxPump();
+  }
+  function sfxPump() {
+    var ch = null;
+    while (squeue.length && !ch) { var c = squeue.shift(); if (sstore[c] && sstore[c].state === 'wait') ch = c; }
+    if (!ch) return;
+    var rec = sstore[ch];
+    rec.state = 'loading';
+    rec.tries++;
+    fetch(rec.url).then(function (res) {
+      var type = (res.headers && res.headers.get('content-type')) || '';
+      if (res.status === 404 || res.status === 410 || (res.ok && /text\/html/i.test(type))) { sfxSet(rec, 'missing', 'notfound'); return null; }
+      if (!res.ok) { sfxSet(rec, 'failed', 'http' + res.status); return null; }
+      return res.arrayBuffer();
+    }).then(function (data) {
+      if (data === null || data === undefined) return;
+      if (!data.byteLength) { sfxSet(rec, 'missing', 'empty'); return; }
+      rec.data = data;
+      rec.bytes = data.byteLength;
+      rec.state = 'fetched';
+      sfxDecode(rec);
+    }).catch(function () {
+      if (rec.state === 'loading') sfxSet(rec, 'failed', 'network');   // 通信できなかった（file:// で開いた時も）
+    }).then(sfxPump, sfxPump);
+  }
+  // 持った時に合成音になった文字で、通信できなかっただけのものは、もう一度だけ読みに行く（次に持った時のため）
+  function sfxRetry(rec) {
+    if (rec.state === 'failed' && rec.tries < SFX_TRIES) {
+      rec.state = 'wait';
+      squeue.push(rec.ch);
+      sfxPump();
+    } else if (rec.state === 'fetched') {
+      sfxDecode(rec);
+    }
+  }
+
+  // デコード（AudioContext ができてから。最初のタッチで unlockAudio が呼ぶ）
+  function sfxDecodeAll() {
+    for (var ch in sstore) if (sstore.hasOwnProperty(ch)) sfxDecode(sstore[ch]);
+  }
+  function sfxDecode(rec) {
+    if (rec.state !== 'fetched' || !ac || !ac.decodeAudioData) return;
+    rec.state = 'decoding';
+    var data = rec.data, settled = false;
+    rec.data = null;
+    function ok(buf) {
+      if (settled) return;
+      settled = true;
+      if (!buf || !buf.length) { sfxSet(rec, 'missing', 'empty'); return; }
+      try { sfxPrepare(rec, buf); } catch (e) { sfxSet(rec, 'missing', 'measure'); }
+    }
+    function bad() {
+      if (settled) return;
+      settled = true;
+      sfxSet(rec, 'missing', 'decode');   // 読めないファイル：合成音のまま
+    }
+    try {
+      var pr = ac.decodeAudioData(data, ok, bad);   // 古い Safari でも動くよう、コールバックの形で呼ぶ
+      if (pr && pr.then) pr.then(ok, bad);
+    } catch (e) { bad(); }
+  }
+  // 鳴らす準備：大きさをそろえる倍率と、頭の無音を飛ばす位置を決める
+  function sfxPrepare(rec, buf) {
+    var m = sfxMeasure(buf);
+    if (!(m.peak > 1e-4)) { sfxSet(rec, 'missing', 'silent'); return; }
+    var g = isFinite(m.lufs) ? Math.pow(10, (SFX_TARGET - m.lufs) / 20) : 1;
+    if (m.peak * g > SFX_PEAK) g = SFX_PEAK / m.peak;
+    rec.buf = buf;
+    rec.dur = buf.duration;
+    rec.lufs = m.lufs;
+    rec.peak = m.peak;
+    rec.gain = g;
+    rec.offset = Math.max(0, Math.min(m.head - SFX_PREROLL, buf.duration * 0.5));
+    rec.state = 'ready';
+    rec.why = '';
+  }
+
+  // 大きさの測り方：ITU-R BS.1770 の K 特性をかけ、SFX_WIN 秒の区間の二乗平均の最大値（チャンネルは平均）。
+  // 今の合成音46種を同じ測り方で測って SFX_TARGET を決めた（0.4秒の区間より 0.1秒の方が、合成音どうしの大きさのそろい方に近かった）
+  function sfxMeasure(buf) {
+    var fs = buf.sampleRate, n = buf.length, nc = buf.numberOfChannels, c, i;
+    var f0 = 1681.974450955533, G = 3.999843853973347, Q = 0.7071752369554196;
+    var K = Math.tan(Math.PI * f0 / fs), Vh = Math.pow(10, G / 20), Vb = Math.pow(Vh, 0.4996667741545416);
+    var a0 = 1 + K / Q + K * K;
+    var b0 = (Vh + Vb * K / Q + K * K) / a0, b1 = 2 * (K * K - Vh) / a0, b2 = (Vh - Vb * K / Q + K * K) / a0;
+    var a1 = 2 * (K * K - 1) / a0, a2 = (1 - K / Q + K * K) / a0;
+    f0 = 38.13547087602444; Q = 0.5003270373238773;
+    K = Math.tan(Math.PI * f0 / fs);
+    var r0 = 1 + K / Q + K * K, ra1 = 2 * (K * K - 1) / r0, ra2 = (1 - K / Q + K * K) / r0;
+    var acc = new Float64Array(n), amax = new Float32Array(n), peak = 0;
+    for (c = 0; c < nc; c++) {
+      var x = buf.getChannelData(c), x1 = 0, x2 = 0, y1 = 0, y2 = 0, w1 = 0, w2 = 0;
+      for (i = 0; i < n; i++) {
+        var xi = x[i], ax = xi < 0 ? -xi : xi;
+        if (ax > amax[i]) amax[i] = ax;
+        var y = b0 * xi + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;   // 1段目：高域を持ち上げる棚
+        var w = y - 2 * y1 + y2 - ra1 * w1 - ra2 * w2;             // 2段目：低域を落とす
+        x2 = x1; x1 = xi; y2 = y1; y1 = y; w2 = w1; w1 = w;
+        acc[i] += w * w / nc;
+      }
+    }
+    for (i = 0; i < n; i++) if (amax[i] > peak) peak = amax[i];
+    var thr = peak * Math.pow(10, SFX_HEAD_DB / 20), head = 0;
+    for (i = 0; i < n; i++) if (amax[i] > thr) { head = i / fs; break; }
+    var S = new Float64Array(n + 1);
+    for (i = 0; i < n; i++) S[i + 1] = S[i] + acc[i];
+    var Wn = Math.max(1, Math.round(SFX_WIN * fs)), H = Math.max(1, Math.round(0.005 * fs)), best = 0;
+    for (var e = H; e < n + Wn; e += H) {
+      var ms = (S[Math.min(n, e)] - S[Math.max(0, e - Wn)]) / Wn;
+      if (ms > best) best = ms;
+    }
+    return { peak: peak, lufs: best > 0 ? -0.691 + 10 * Math.log10(best) : -Infinity, head: head };
   }
 
   // ---- 場所ヒントの光る領域 ----
@@ -4092,6 +4302,7 @@
     lastFrame = now;
     resetGame();
     requestAnimationFrame(frame);
+    sfxPreloadAll();     // BRIEF4：物の効果音の実録ファイルを先読み（デコードは最初のタッチの後）
     voicePreloadAll();   // BRIEF3：音声ファイルの有無を確かめて先読み
   }
   if (document.fonts && document.fonts.ready) {
@@ -4137,6 +4348,11 @@
     get voiceBusy() { return !!voiceBusy(); },
     phraseText: phraseText,
     get audioState() { return ac ? ac.state : 'none'; },
+    // BRIEF4
+    SFX_FILES: SFX_FILES, SLOG: SLOG, SFX_TARGET: SFX_TARGET, SFX_PEAK: SFX_PEAK,
+    get sfxStore() { return sstore; },
+    get objVoice() { return objVoice; },
+    sfxMeasure: sfxMeasure,
     setLevel: function (n) { setLevel(n, 'test'); },
     regionFor: regionFor,
     offCenter: offCenter,
