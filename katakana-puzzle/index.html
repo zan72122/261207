@@ -623,6 +623,7 @@
     complete = false;
     celebrated = false;
     particles = [];
+    vnext = null;
     for (var i = 0; i < 4; i++) deal(i, i * 90);
     log('reset', { order: queue.length });
   }
@@ -684,7 +685,7 @@
     band = { ch: p.ch, t0: now };
     log('snap', { ch: p.ch, how: how, dist: Math.round(dist * 100) / 100, placed: placedCount });
     sfxClick();
-    speak(p.ch, true);
+    voicePhrase(p.ch);   // BRIEF3：phrase ファイル「（単語）の （文字）」。無ければ合成音で同じ文面
     // 小さなフラッシュとキラキラ
     particles.push({ kind: 'ring', x: T.x, y: T.y, t0: now + K.SNAP_MS, life: 450 });
     for (var i = 0; i < 7; i++) {
@@ -723,7 +724,7 @@
   // 音：木のカチッ（Web Audio 合成）と読み上げ（speechSynthesis）
   // ============================================================
   var ac = null, master = null, audioPrimed = false;
-  var inGesture = false, speechUnlocked = false, pendingSpeech = null;
+  var inGesture = false, speechUnlocked = false;
   var jaVoice = null;
 
   function unlockAudio() {
@@ -745,6 +746,11 @@
         audioPrimed = true;
       } catch (e) { /* */ }
     }
+  }
+  // 操作の中で呼ぶ：Web Audio と、BRIEF3 の声の <audio> 要素を解錠する
+  function unlockAll() {
+    unlockAudio();
+    voiceUnlockEl();
   }
 
   // 木のカチッ：短い打撃を木の共鳴（数本のバンドパス）に通す。2つの打撃で「カ・チッ」
@@ -838,20 +844,17 @@
       if (inGesture) speechUnlocked = true;
     } catch (e) { log('speak-error', { msg: String(e) }); }
   }
-  function speak(text, interrupt) {
-    if (!soundOn) { log('speak-muted', { text: text }); return; }
-    // iPad Safari は、指をはなす操作の中で一度話すまで声が出ない。まだなら指をはなした時に話す
-    if (!speechUnlocked && !inGesture) { pendingSpeech = { text: text, interrupt: interrupt }; log('speak-deferred', { text: text }); return; }
-    speakNow(text, interrupt);
-  }
   function gestureEnd() {
     inGesture = true;
-    unlockAudio();
-    if (pendingSpeech) {
-      var ps = pendingSpeech;
-      pendingSpeech = null;
-      speakNow(ps.text, ps.interrupt);
-    } else if (!speechUnlocked && window.speechSynthesis && window.SpeechSynthesisUtterance) {
+    unlockAll();
+    voiceUnlocked = true;   // 最初のタッチが終わった（BRIEF2 の作法：ここから先は声を出してよい）
+    // iPad Safari は、指をはなす操作の中で一度話すまで声が出ない。解錠前にはまった時の声は、ここで出す（MVP の作法）
+    if (vpending) {
+      var pc = vpending;
+      vpending = null;
+      voicePlay('phrase', pc, VOICE_FILES.phrase[pc]);
+    }
+    if (!speechUnlocked && window.speechSynthesis && window.SpeechSynthesisUtterance) {
       try {
         var u = new SpeechSynthesisUtterance(' ');
         u.volume = 0;
@@ -866,8 +869,331 @@
   function toggleSound() {
     soundOn = !soundOn;
     try { localStorage.setItem('katakana-puzzle-sound', soundOn ? 'on' : 'off'); } catch (e) { /* */ }
-    if (!soundOn && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* */ } }
+    if (!soundOn) {
+      voiceStop('muted');   // BRIEF3：実音声も止める
+      vnext = null;
+      vpending = null;
+      if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* */ } }
+    }
     log('sound', { on: soundOn });
+  }
+
+  // ============================================================
+  // BRIEF3：声の本物化（実音声ファイル。katakana-puzzle/audio/ に置く）
+  //   name/01.mp3〜46.mp3   文字の読みだけ（「ア」）               … L1 でピースを持った時（持つたびに）
+  //   phrase/01.mp3〜46.mp3 「（アイコンの単語）の （文字）」       … はまった時（全レベル）
+  //   encourage/1.mp3〜5.mp3 短い励まし                            … 違う穴に置いて外れた時（ランダムに1つ）
+  //   complete/1.mp3〜2.mp3 完成のお祝いの声                        … 全46文字が完成した時（1つ）
+  //   連番は五十音順（01=ア … 46=ン）。ファイルの有無は fetch（HEAD→本体）と再生エラーで判定する。
+  //   無い／読めない場面は、name・phrase はその場面だけ従来の合成音（speechSynthesis）で同じ文面を読み、
+  //   encourage は無音。complete は従来の合成音「ぜんぶ できたね」のまま（ファイルを置けば、そちらに替わる）。
+  //   再生は <audio> 要素1本（他のゲームと同じ方式）。新しい声は前の声を止める。音ボタン OFF では何も鳴らさない。
+  // ============================================================
+  var VOICE_DIR = 'audio/';
+  var VOICE_KANA = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+  // BRIEF2 のアイコンの単語（phrase の文面と、合成音で代わりに読む時に使う）
+  var VOICE_WORD = {
+    'ア': 'アイスクリーム', 'イ': 'イチゴ', 'ウ': 'ウサギ', 'エ': 'エンピツ', 'オ': 'オニギリ',
+    'カ': 'カエル', 'キ': 'キリン', 'ク': 'クジラ', 'ケ': 'ケーキ', 'コ': 'コアラ',
+    'サ': 'サカナ', 'シ': 'シカ', 'ス': 'スイカ', 'セ': 'セミ', 'ソ': 'ソーセージ',
+    'タ': 'タコ', 'チ': 'チーズ', 'ツ': 'ツキ', 'テ': 'テレビ', 'ト': 'トマト',
+    'ナ': 'ナス', 'ニ': 'ニンジン', 'ヌ': 'ヌイグルミ', 'ネ': 'ネコ', 'ノ': 'ノート',
+    'ハ': 'ハナ', 'ヒ': 'ヒヨコ', 'フ': 'フネ', 'ヘ': 'ヘビ', 'ホ': 'ホシ',
+    'マ': 'マメ', 'ミ': 'ミカン', 'ム': 'ムシ', 'メ': 'メロン', 'モ': 'モモ',
+    'ヤ': 'ヤギ', 'ユ': 'ユキダルマ', 'ヨ': 'ヨット',
+    'ラ': 'ライオン', 'リ': 'リンゴ', 'ル': 'ルビー', 'レ': 'レモン', 'ロ': 'ロケット',
+    'ワ': 'ワニ', 'ヲ': 'ホン', 'ン': 'パン'   // ヲ・ン はその文字で始まる言葉がないための特別扱い
+  };
+  var VOICE_ENCOURAGE_N = 5, VOICE_COMPLETE_N = 2;
+  var VOICE_COMPLETE_TEXT = 'ぜんぶ できたね';   // complete ファイルが無い時の、従来の合成音のお祝い
+  var ENCOURAGE_GAP = 1000;   // 前の励ましからこれ以内の再ドロップでは鳴らさない（連打防止、ms）
+  var VOICE_LATE = 1000;      // 声を頼んでからこれだけたっても鳴り始めなければ、あきらめる（遅れて鳴らさない、ms）
+  var VOICE_WAIT_MAX = 2500;  // 完成の声が、前の声（最後の phrase）の終わりを待つ最長（ms）
+  var VOICE_CONC = 4;         // 先読みの同時通信数
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  // マニフェスト：kana → 連番のファイル
+  var VOICE_FILES = { name: {}, phrase: {}, encourage: [], complete: [] };
+  (function () {
+    for (var i = 0; i < VOICE_KANA.length; i++) {
+      var ch = VOICE_KANA.charAt(i), num = pad2(i + 1);
+      VOICE_FILES.name[ch] = VOICE_DIR + 'name/' + num + '.mp3';
+      VOICE_FILES.phrase[ch] = VOICE_DIR + 'phrase/' + num + '.mp3';
+    }
+    for (var e = 1; e <= VOICE_ENCOURAGE_N; e++) VOICE_FILES.encourage.push(VOICE_DIR + 'encourage/' + e + '.mp3');
+    for (var c = 1; c <= VOICE_COMPLETE_N; c++) VOICE_FILES.complete.push(VOICE_DIR + 'complete/' + c + '.mp3');
+  })();
+  function phraseText(ch) { return VOICE_WORD[ch] + 'の ' + ch; }
+
+  // 解錠用の、ごく短い無音 WAV
+  var VOICE_SILENT = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  var vstore = {};          // url -> { state: 'wait'|'loading'|'ready'|'missing'|'unknown', blob: objectURL|null }
+  var vqueue = [];          // 先読み待ち
+  var vel = null;           // 声の <audio> 要素（1本）
+  var velUnlocked = false;
+  var vcur = null;          // 鳴らしている（または読み込み中の）声
+  var vnext = null;         // 前の声の終わりを待っている声（完成の声）
+  var vpending = null;      // 解錠前に、はまった時の文字（指をはなした時に鳴らす）
+  var voiceUnlocked = false;   // 最初のタッチが終わったか
+  var lastEncourage = -1e9, lastEncourageIdx = -1;
+  var VLOG = [];            // 声の記録（確認用）
+  var vseq = 0;
+
+  function voiceRec(url) { return vstore[url] || (vstore[url] = { state: 'wait', blob: null }); }
+
+  // 先読み：ファイルがあるかを先に確かめ、あればメモリに読んでおく（すぐ鳴らせるように）
+  function voicePreloadAll() {
+    var all = [];
+    for (var i = 0; i < VOICE_KANA.length; i++) {
+      var ch = VOICE_KANA.charAt(i);
+      all.push(VOICE_FILES.name[ch], VOICE_FILES.phrase[ch]);
+    }
+    all = all.concat(VOICE_FILES.encourage, VOICE_FILES.complete);
+    all.forEach(voiceRec);
+    if (!window.fetch || location.protocol === 'file:') {
+      // 確かめられない：鳴らす時に直接ためし、だめなら代わりの声
+      all.forEach(function (u) { if (vstore[u].state === 'wait') vstore[u].state = 'unknown'; });
+      return;
+    }
+    vqueue = all.slice();
+    for (var k = 0; k < VOICE_CONC; k++) voicePump();
+  }
+  function voicePump() {
+    var url = null;
+    while (vqueue.length && !url) { var u = vqueue.shift(); if (vstore[u].state === 'wait') url = u; }
+    if (!url) return;
+    var rec = vstore[url];
+    rec.state = 'loading';
+    var settled = false;
+    function done(state, blob) {
+      if (settled) return;
+      settled = true;
+      // 先読みの途中で再生エラーにより「無い」と分かった時は、そちらを優先
+      if (rec.state === 'loading') { rec.state = state; rec.blob = blob || null; }
+      voicePump();
+    }
+    // まず有無だけを軽く確かめる（無いファイルのために本文を落とさない）
+    fetch(url, { method: 'HEAD' }).then(function (head) {
+      if (head.status === 404 || head.status === 410) { done('missing'); return null; }
+      return fetch(url);
+    }).then(function (res) {
+      if (!res) return null;
+      var type = (res.headers && res.headers.get('content-type')) || '';
+      if (!res.ok || /text\/html/i.test(type)) { done('missing'); return null; }
+      return res.blob();
+    }).then(function (b) {
+      if (!b) return;
+      if (!b.size) { done('missing'); return; }
+      var obj = null;
+      try { obj = URL.createObjectURL(b); } catch (e) { obj = null; }
+      done('ready', obj);
+    }).catch(function () {
+      done('unknown');   // 通信できなかっただけかもしれないので、鳴らす時に直接もう一度ためす
+    });
+  }
+
+  function voiceEl() {
+    if (vel) return vel;
+    try {
+      vel = new Audio();
+      vel.preload = 'auto';
+      vel.setAttribute('playsinline', '');
+    } catch (e) { vel = null; return null; }
+    vel.addEventListener('playing', function () {
+      var v = vcur;
+      if (!v || v.over || v.srcAbs !== vel.src) return;
+      v.playing = true;
+      v.result = 'playing';
+    });
+    vel.addEventListener('ended', function () {
+      var v = vcur;
+      if (!v || v.over || v.srcAbs !== vel.src) return;
+      voiceOver(v, 'played');
+    });
+    vel.addEventListener('error', function () {
+      var v = vcur;
+      if (!v || v.over || v.srcAbs !== vel.src) return;   // 解錠用の無音や、入れ替えた後の音は無視
+      voiceFail(v, 'error');
+    });
+    return vel;
+  }
+
+  // 操作の中で呼ぶ：まだなら、声の <audio> 要素を無音で一度再生して解錠する（聞こえない）
+  function voiceUnlockEl() {
+    if (velUnlocked || vcur) return;
+    var el = voiceEl();
+    if (!el) return;
+    try {
+      el.src = VOICE_SILENT;
+      var pr = el.play();
+      if (pr && pr.then) {
+        pr.then(function () {
+          velUnlocked = true;
+          if (!vcur) { try { el.pause(); } catch (e) { /* */ } }
+        }, function () { /* 次の操作でもう一度 */ });
+      } else {
+        velUnlocked = true;
+      }
+    } catch (e) { /* */ }
+  }
+
+  function voiceSynthBusy() {
+    var ss = window.speechSynthesis;
+    try { return !!(ss && (ss.speaking || ss.pending)); } catch (e) { return false; }
+  }
+  function voiceBusy() { return (vcur && !vcur.over) || voiceSynthBusy(); }
+
+  function voiceOver(v, result) {
+    if (v.over) return;
+    v.over = true;
+    v.result = result;
+    v.ms = Math.round(performance.now() - v.t0);
+    if (vcur === v) vcur = null;
+  }
+
+  // 今の声を止める（ファイルの声も、合成音も）
+  function voiceStop(why) {
+    var v = vcur;
+    if (v) voiceOver(v, v.playing ? 'cut' : 'cut-before-start');
+    vcur = null;
+    if (vel) { try { vel.pause(); } catch (e) { /* */ } }
+    if (voiceSynthBusy()) { try { window.speechSynthesis.cancel(); } catch (e) { /* */ } }
+  }
+
+  // 代わりの声（合成音）。name・phrase は同じ文面、complete は従来の「ぜんぶ できたね」、encourage は無音
+  function voiceFallback(v) {
+    var text = v.kind === 'name' ? v.key : v.kind === 'phrase' ? phraseText(v.key) : v.kind === 'complete' ? VOICE_COMPLETE_TEXT : '';
+    if (!text) { v.via = 'none'; log('voice-silent', { kind: v.kind, key: v.key, why: v.result }); return; }
+    v.via = 'synth';
+    v.text = text;
+    speakNow(text, v.kind !== 'complete');
+  }
+
+  function voiceFail(v, why) {
+    if (v.over) return;
+    if (v.viaBlob) {
+      // メモリからの再生に失敗 → ファイルを直接もう一度だけためす
+      v.viaBlob = false;
+      v.retried = true;
+      voiceStartFile(v, v.url);
+      return;
+    }
+    if (why === 'error' || why === 'unsupported') voiceRec(v.url).state = 'missing';   // 読めないファイル：次からはすぐ代わりの声
+    var late = performance.now() - v.t0 > VOICE_LATE;
+    voiceOver(v, why);
+    if (vel) { try { vel.pause(); } catch (e) { /* */ } }
+    log('voice-fail', { kind: v.kind, key: v.key, url: v.url, why: why, late: late });
+    if (!soundOn) return;
+    if (late) { v.via = 'none'; return; }   // 遅れて鳴らさない
+    voiceFallback(v);
+  }
+
+  function voiceStartFile(v, src) {
+    var el = voiceEl();
+    if (!el) { voiceFail(v, 'noaudio'); return; }
+    v.src = src;
+    try {
+      el.src = src;
+      v.srcAbs = el.src;
+      v.plays++;
+      var pr = el.play();
+      if (pr && pr.then) {
+        pr.then(function () { velUnlocked = true; }, function (err) {
+          if (vcur !== v || v.over || v.src !== src) return;
+          var name = (err && err.name) || '';
+          if (name === 'AbortError') return;   // 止めた／入れ替えた
+          voiceFail(v, name === 'NotAllowedError' ? 'locked' : name === 'NotSupportedError' ? 'unsupported' : 'error');
+        });
+      }
+    } catch (e) { voiceFail(v, 'error'); }
+  }
+
+  // 声を1つ鳴らす。kind: name | phrase | encourage | complete。url が null なら「ファイルなし」
+  function voicePlay(kind, key, url) {
+    var v = { n: ++vseq, t: Math.round(performance.now()), t0: performance.now(), kind: kind, key: key, url: url,
+      result: 'try', via: '', src: '', srcAbs: '', plays: 0, playing: false, over: false, viaBlob: false, retried: false, level: level };
+    VLOG.push(v);
+    if (VLOG.length > 600) VLOG.shift();
+    if (!soundOn) { v.result = 'muted'; v.over = true; v.via = 'none'; return v; }
+    voiceStop('replaced');
+    var rec = url ? voiceRec(url) : null;
+    if (!rec || rec.state === 'missing') {
+      v.result = 'missing';
+      v.over = true;
+      log('voice', { kind: kind, key: key, url: url, via: 'fallback' });
+      voiceFallback(v);
+      return v;
+    }
+    vcur = v;
+    v.via = 'file';
+    v.viaBlob = rec.state === 'ready' && !!rec.blob;
+    log('voice', { kind: kind, key: key, url: url, via: v.viaBlob ? 'memory' : 'file' });
+    voiceStartFile(v, v.viaBlob ? rec.blob : url);
+    // 読み込みが遅くて鳴り始めない時は、あきらめて代わりの声（遅れて鳴らさない）
+    setTimeout(function () {
+      if (vcur === v && !v.over && !v.playing) {
+        if (vel) { try { vel.pause(); } catch (e) { /* */ } }
+        voiceOver(v, 'slow');
+        log('voice-fail', { kind: kind, key: key, url: url, why: 'slow' });
+        if (soundOn) voiceFallback(v);
+      }
+    }, VOICE_LATE);
+    return v;
+  }
+
+  // L1 でピースを持った時（持つたびに）。BRIEF2 の作法：最初のタッチが終わるまでは鳴らさず、後から遅れて鳴らすこともしない
+  function voiceName(ch) {
+    if (!soundOn) { log('speak-muted', { text: ch, on: 'hold' }); return; }
+    if (!voiceUnlocked) { log('speak-locked', { text: ch, on: 'hold' }); return; }
+    voicePlay('name', ch, VOICE_FILES.name[ch]);
+  }
+  // はまった時（全レベル）
+  function voicePhrase(ch) {
+    if (!soundOn) { log('speak-muted', { text: ch }); return; }
+    if (!voiceUnlocked && !inGesture) { vpending = ch; log('speak-deferred', { text: ch }); return; }
+    voicePlay('phrase', ch, VOICE_FILES.phrase[ch]);
+  }
+  // 違う穴に置いて外れた時：励ましをランダムに1つ（同じものを続けない）。前の励ましから1秒以内なら鳴らさない
+  function voiceEncourage() {
+    if (!soundOn) { log('encourage-muted'); return; }
+    if (!voiceUnlocked && !inGesture) { log('encourage-locked'); return; }
+    var t = performance.now();
+    if (t - lastEncourage < ENCOURAGE_GAP) { log('encourage-skip', { since: Math.round(t - lastEncourage) }); return; }
+    var cands = [];
+    for (var i = 0; i < VOICE_ENCOURAGE_N; i++) if (voiceRec(VOICE_FILES.encourage[i]).state !== 'missing') cands.push(i);
+    if (!cands.length) { log('encourage-none'); return; }   // ファイルが無ければ無音（合成音で作らない）
+    if (cands.length > 1) cands = cands.filter(function (k) { return k !== lastEncourageIdx; });
+    var pick = cands[Math.floor(Math.random() * cands.length)];
+    lastEncourage = t;
+    lastEncourageIdx = pick;
+    voicePlay('encourage', String(pick + 1), VOICE_FILES.encourage[pick]);
+  }
+  // 全46文字が完成した時：complete を1つ（お祝いの演出に重ねる）。前の声（最後の phrase）が終わってから
+  function voiceComplete() {
+    if (!soundOn) { log('speak-muted', { text: VOICE_COMPLETE_TEXT }); return; }
+    var cands = [];
+    for (var i = 0; i < VOICE_COMPLETE_N; i++) if (voiceRec(VOICE_FILES.complete[i]).state !== 'missing') cands.push(i);
+    var pick = cands.length ? cands[Math.floor(Math.random() * cands.length)] : -1;
+    var req = { kind: 'complete', key: pick >= 0 ? String(pick + 1) : '', url: pick >= 0 ? VOICE_FILES.complete[pick] : null, at: performance.now() };
+    if (voiceBusy()) { vnext = req; log('voice-wait', { kind: 'complete' }); return; }
+    voicePlay(req.kind, req.key, req.url);
+  }
+  // 毎フレーム：待っている完成の声を、前の声が終わったら鳴らす
+  function voiceTick() {
+    if (!vnext) return;
+    if (!soundOn) { vnext = null; return; }
+    if (voiceBusy() && performance.now() - vnext.at < VOICE_WAIT_MAX) return;
+    var q = vnext;
+    vnext = null;
+    voicePlay(q.kind, q.key, q.url);
+  }
+
+  // 落とした所が、正しい穴とは違う穴（盤の穴のあるマス）なら、その穴の番号。そうでなければ -1
+  function wrongHoleAt(p, x, y) {
+    var bb = L.board, cell = L.cell;
+    var c = 9 - Math.floor((x - bb.x - L.pad) / cell), r = Math.floor((y - bb.y - L.pad) / cell);
+    var si = SLOT_AT[c + ',' + r];
+    return si === undefined || si === p.i ? -1 : si;
   }
 
   // ============================================================
@@ -896,18 +1222,11 @@
       cells: placeHint ? placeHint.cells.length : 0 });
     if (quiet) return;
     if (conf.sfx) playObj(p.ch);
-    if (conf.direct) holdSpeak(p.ch);
+    if (conf.direct) voiceName(p.ch);   // BRIEF3：name ファイル。無ければ合成音で文字を読む
   }
   function endHold() {
     holdShow = null;
     placeHint = null;
-  }
-
-  // 持つたびに読み上げ（L1）。iPad は一度「指をはなす操作」で声を解錠するまで話せないので、それまでの1回は話さない
-  function holdSpeak(ch) {
-    if (!soundOn) { log('speak-muted', { text: ch, on: 'hold' }); return; }
-    if (!speechUnlocked) { log('speak-locked', { text: ch, on: 'hold' }); return; }
-    speakNow(ch, true);
   }
 
   // 物の効果音（L1〜L3）。前の音は短くフェードして止める
@@ -1068,7 +1387,7 @@
 
   function onDown(e) {
     e.preventDefault();
-    unlockAudio();
+    unlockAll();
     var x = e.clientX, y = e.clientY;
     var sd = Math.hypot(x - L.sound.x, y - L.sound.y);
     if (sd <= Math.max(0.42 * L.cell, 24)) { toggleSound(); return; }
@@ -1141,7 +1460,11 @@
         place(p, s.x, s.y, 'release');
       } else {
         var s2 = dragShown();
-        returnToTray(p, s2.x, s2.y, !cancel && drag.far > 0.6 * L.cell);
+        var missed = !cancel && drag.far > 0.6 * L.cell;
+        var wrong = missed ? wrongHoleAt(p, r.x, r.y) : -1;
+        returnToTray(p, s2.x, s2.y, missed);
+        // BRIEF3：違う穴に置いて外れた時は励ましの声
+        if (wrong >= 0) { log('wrong-hole', { ch: p.ch, on: SLOTS[wrong].ch, filled: pieces[wrong].state === 'placed' }); voiceEncourage(); }
       }
       inGesture = false;
     }
@@ -1238,11 +1561,12 @@
       }
     }
     updateHint();
+    voiceTick();
     // 完成のお祝い
     if (complete && !celebrated && now - completeAt > 900) {
       celebrated = true;
       sfx('fanfare');
-      speak('ぜんぶ できたね', false);
+      voiceComplete();   // BRIEF3：complete ファイルを1つ（無ければ従来の合成音「ぜんぶ できたね」）
       burst(90);
     }
     if (complete && celebrated && Math.random() < dt / 260) twinkle();
@@ -3768,6 +4092,7 @@
     lastFrame = now;
     resetGame();
     requestAnimationFrame(frame);
+    voicePreloadAll();   // BRIEF3：音声ファイルの有無を確かめて先読み
   }
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(start, start);
@@ -3804,6 +4129,13 @@
     get placeHint() { return placeHint; },
     get picker() { return !!picker; },
     get speechUnlocked() { return speechUnlocked; },
+    // BRIEF3
+    VOICE_FILES: VOICE_FILES, VOICE_KANA: VOICE_KANA, VOICE_WORD: VOICE_WORD, VLOG: VLOG,
+    get voiceStore() { return vstore; },
+    get voiceEl() { return vel; },
+    get voiceUnlocked() { return voiceUnlocked; },
+    get voiceBusy() { return !!voiceBusy(); },
+    phraseText: phraseText,
     get audioState() { return ac ? ac.state : 'none'; },
     setLevel: function (n) { setLevel(n, 'test'); },
     regionFor: regionFor,
