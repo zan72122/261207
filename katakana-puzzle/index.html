@@ -288,6 +288,15 @@
     for (var n = 1; n <= MAX_LEVEL; n++) {
       L.picker.btns.push({ n: n, x: px + padIn + (n - 1) * (bw + gap), y: py + padIn + head, w: bw, h: bh });
     }
+    // BRIEF6：ひらがな表示の ON/OFF スイッチ（見出しの行の右端。レベルのボタンは動かさない）
+    var hfs = head * 0.46, swh = head * 0.62, sww = swh * 1.9, hcy = py + padIn + head * 0.4;
+    var swx = px + pw - padIn - sww, lblW = hfs * 4.1, lblGap = head * 0.28;
+    L.picker.hira = {
+      fs: hfs, cy: hcy, lx: swx - lblGap,                          // 字の大きさ・まん中の高さ・「ひらがな」の右端
+      sw: { x: swx, y: hcy - swh / 2, w: sww, h: swh },            // スイッチ
+      x: swx - lblGap - lblW - head * 0.2, y: py + padIn * 0.25,   // 押せる所（字とスイッチの全体。レベルのボタンにはかからない）
+      w: lblGap + lblW + head * 0.2 + sww + padIn * 0.6, h: padIn * 0.75 + head - 2
+    };
   }
 
   // ============================================================
@@ -579,6 +588,12 @@
   var LOG = [];
   var soundOn = true;
   try { soundOn = localStorage.getItem('katakana-puzzle-sound') !== 'off'; } catch (e) { /* なくても動く */ }
+  // BRIEF6：ひらがな表示の大人の ON/OFF（レベル選びの画面で切り替える。初期値 ON。端末に記憶）
+  //   OFF の時は、L1 の持っている間の帯のひらがなも、はまった後の帯のひらがなも出さない（カタカナ・アイコンは今までどおり）
+  var HIRA_KEY = 'katakana-puzzle-hira';
+  var hiraOn = true;
+  try { hiraOn = localStorage.getItem(HIRA_KEY) !== 'off'; } catch (e) { /* なくても動く */ }
+  var hiraPop = -1e9;       // 切り替えた時刻（スイッチのつまみが動く）
   // BRIEF2
   var holdShow = null;      // 持っている間の帯の表示 { ch, t0, hira, icon }
   var placeHint = null;     // 場所ヒント { slot, stage, cells, focus, has, t0 }
@@ -885,6 +900,15 @@
       if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* */ } }
     }
     log('sound', { on: soundOn });
+  }
+
+  // BRIEF6：ひらがな表示の ON/OFF（大人用。レベル選びの画面の右上のスイッチ）
+  function toggleHira() {
+    hiraOn = !hiraOn;
+    hiraPop = now;
+    try { localStorage.setItem(HIRA_KEY, hiraOn ? 'on' : 'off'); } catch (e) { /* */ }
+    if (holdShow) holdShow.hira = lv().direct && hiraOn;   // 持っている途中でも、すぐ反映する
+    log('hira', { on: hiraOn });
   }
 
   // ============================================================
@@ -1225,7 +1249,7 @@
   // ============================================================
   function startHold(p, quiet) {
     var conf = lv();
-    holdShow = (conf.direct || conf.icon) ? { ch: p.ch, t0: now, hira: conf.direct, icon: conf.icon } : null;
+    holdShow = (conf.direct || conf.icon) ? { ch: p.ch, t0: now, hira: conf.direct && hiraOn, icon: conf.icon } : null;   // BRIEF6：OFF ならひらがなは出さない
     placeHint = conf.place < 5 ? makePlaceHint(p.i, conf.place) : null;
     log('hold', { ch: p.ch, level: level, place: conf.place, direct: conf.direct, icon: conf.icon, color: conf.color, sfx: conf.sfx,
       cells: placeHint ? placeHint.cells.length : 0 });
@@ -1928,7 +1952,9 @@
     if (sd <= Math.max(0.42 * L.cell, 24)) { toggleSound(); return; }
     // BRIEF2：レベル選びが開いている時は、ボタンを選ぶか、外を押して閉じるだけ
     if (picker) {
-      var pk = L.picker, chosen = 0;
+      var pk = L.picker, chosen = 0, hz = pk.hira;
+      // BRIEF6：ひらがな表示のスイッチ。押してもレベル選びは開いたまま（切り替わったのが見えるように）
+      if (x >= hz.x && x <= hz.x + hz.w && y >= hz.y && y <= hz.y + hz.h) { toggleHira(); return; }
       pk.btns.forEach(function (b) { if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) chosen = b.n; });
       if (chosen) setLevel(chosen, 'manual');
       picker = null;
@@ -2287,7 +2313,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    var gap = fs * 0.75;
+    var gap = hiraOn ? fs * 0.75 : 0;   // BRIEF6：ひらがな OFF の時は、カタカナだけを帯のまん中に
     // カタカナ（ピースの色）
     ctx.lineWidth = fs * 0.14;
     ctx.strokeStyle = '#ffffff';
@@ -2298,6 +2324,7 @@
     ctx.lineWidth = fs * 0.05;
     ctx.strokeStyle = kc;
     ctx.strokeText(band.ch, -gap, 0);
+    if (!hiraOn) { ctx.restore(); return; }   // BRIEF6：ひらがな OFF
     // ひらがな（大きく、こい色）
     var fh = fs * 1.08;
     ctx.font = '400 ' + fh + 'px ' + FONT;
@@ -2341,7 +2368,7 @@
     var spr = h.icon ? iconSprite(h.ch, isz) : null;
     var parts = [];
     if (spr) parts.push({ kind: 'icon', w: isz });
-    if (h.hira) parts.push({ kind: 'hira', w: fh * 1.05 });
+    if (h.hira && hiraOn) parts.push({ kind: 'hira', w: fh * 1.05 });   // BRIEF6：OFF の時はアイコンだけ（L2 と同じ並び）
     var gapX = 0.3 * cell, total = -gapX;
     parts.forEach(function (q) { total += q.w + gapX; });
     var x = -total / 2;
@@ -2473,6 +2500,37 @@
     }
     return h;
   }
+  // BRIEF6：レベル選びの見出しの行の右端に「ひらがな [ON/OFF]」（大人用。ON＝黄色でつまみが右、OFF＝灰色でつまみが左）
+  function drawHiraSwitch(hz) {
+    var sw = hz.sw, r = sw.h / 2;
+    var u = easeOutCubic((now - hiraPop) / 160);
+    var k = hiraOn ? u : 1 - u;   // つまみの位置（0=左=OFF、1=右=ON）
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#6b5a48';
+    ctx.font = '700 ' + hz.fs + 'px ' + FONT;
+    ctx.fillText('ひらがな', hz.lx, hz.cy);
+    roundRect(ctx, sw.x, sw.y, sw.w, sw.h, r);
+    ctx.fillStyle = hiraOn ? '#ffe27a' : '#e4d9c6';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, sw.h * (hiraOn ? 0.08 : 0.05));
+    ctx.strokeStyle = hiraOn ? '#e0a800' : 'rgba(150,110,60,0.5)';
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = '700 ' + (sw.h * 0.42) + 'px ' + FONT;
+    ctx.fillStyle = hiraOn ? '#5b4128' : '#8a7a66';
+    ctx.fillText(hiraOn ? 'ON' : 'OFF', hiraOn ? sw.x + (sw.w - sw.h) / 2 + sw.h * 0.06 : sw.x + sw.h + (sw.w - sw.h) / 2 - sw.h * 0.06, sw.y + sw.h * 0.53);
+    var kx = sw.x + r + k * (sw.w - 2 * r);
+    ctx.shadowColor = 'rgba(60,40,20,0.3)';
+    ctx.shadowBlur = 3 * DPR;
+    ctx.shadowOffsetY = 1;
+    ctx.beginPath();
+    ctx.arc(kx, sw.y + r, r * 0.8, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+  }
   function drawPicker() {
     if (!picker) return;
     var pk = L.picker, cell = L.cell;
@@ -2492,6 +2550,7 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText('レベル', pk.x + pk.bw * 0.32, pk.y + pk.bw * 0.32 + pk.head * 0.4);
+    drawHiraSwitch(pk.hira);   // BRIEF6
     var sel = nextLevel || level;
     pk.btns.forEach(function (b) {
       var conf = LEVELS[b.n], on = b.n === sel;
@@ -4696,6 +4755,9 @@
     get ahRounds() { return ahRounds; },
     get lastAct() { return lastAct; },
     ahIconPos: ahIconPos, ahTrayIconPos: ahTrayIconPos,
+    // BRIEF6
+    HIRA_KEY: HIRA_KEY,
+    get hiraOn() { return hiraOn; },
     setLevel: function (n) { setLevel(n, 'test'); },
     regionFor: regionFor,
     offCenter: offCenter,
