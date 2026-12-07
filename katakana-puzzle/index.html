@@ -1343,7 +1343,11 @@
     queue.forEach(function (idx) { add(pieces[idx].ch); });
     for (var i = 0; i < VOICE_KANA.length; i++) add(VOICE_KANA.charAt(i));
     order.forEach(sfxRec);
-    if (!window.fetch) { order.forEach(function (ch) { sfxSet(sstore[ch], 'failed', 'nofetch'); sstore[ch].tries = SFX_TRIES; }); return; }
+    if (!window.fetch || location.protocol === 'file:') {
+      // 読みに行けない（file:// で開いた時など）：全部いまの合成音のまま
+      order.forEach(function (ch) { sfxSet(sstore[ch], 'failed', window.fetch ? 'file' : 'nofetch'); sstore[ch].tries = SFX_TRIES; });
+      return;
+    }
     squeue = order.slice();
     for (var k = 0; k < SFX_CONC; k++) sfxPump();
   }
