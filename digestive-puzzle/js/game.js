@@ -4,6 +4,7 @@
  * - はまるたびに、その臓器で食べ物が1段階すすむ。全部はまると口から最後まで通しで流れる
  * - 失敗・減点なし
  * - BRIEF2：音声（持った・はまった・間違えた・完成）。ファイルが無ければ無音で続行。右上に音声ON/OFFの小さなボタン
+ * - BRIEF3：難易度（レベル1〜99）。助けの軸5つを levels.js の表どおりに切り替える。右上に小さなレベルボタン
  */
 (function (DP) {
   'use strict';
@@ -19,9 +20,30 @@
   var ctx = canvas.getContext('2d');
   var view = { w: 0, h: 0, dpr: 1, s: 1, ox: 0, oy: 0, inset: { t: 0, r: 0, b: 0, l: 0 } };
   // 固定UI（右上の小さなボタン）。位置は画面の右上すみに合わせて resize() で決める
-  var ui = { left: 0, right: W, top: 0, sound: { x: W - 38, y: 38, r: 22, pressAt: -9 } };
+  var ui = {
+    left: 0, right: W, top: 0,
+    sound: { x: W - 38, y: 38, r: 22, pressAt: -9 },
+    level: { x: W - 92, y: 38, r: 22, popAt: -9 },
+    // レベルボタンをタップしたときだけ出る、大人用の小さなパネル（固定UIではない）
+    panel: { open: false, changed: false, x: 0, y: 0, w: 300, h: 150, minus: { x: 0, y: 0, r: 27 }, plus: { x: 0, y: 0, r: 27 } },
+    press: null
+  };
+  var FONT = '"Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif';
+
+  // ------------------------------------------------------------
+  // BRIEF3：難易度（レベルごとの助けの状態 cfg は levels.js の表から）
+  // ------------------------------------------------------------
+  var level = 1, cfg = DP.levelAxes(1), wellsDirty = false;
+  (function () {
+    var n = parseInt(qs.get('level'), 10);
+    if (!(n >= 1)) { try { n = parseInt(localStorage.getItem('dp.level'), 10); } catch (e) { n = 1; } }
+    level = clamp(n || 1, 1, DP.LEVEL_MAX);
+    cfg = DP.levelAxes(level);
+  })();
+  // くぼみ（スロット）の見え方：色ヒント・輪郭の段階ごとの濃さ
+  var WELL = { fillAlpha: [0.62, 0.5, 0.36], lineAlpha: [0.8, 0.36, 0.2], neutral: '#bda183', pale: '#d9cdb9', line: '#5a3d25' };
   var bgCanvas = document.getElementById('bg'); // 動かない背景は別キャンバスに一度だけ描く
-  var layers = { child: null, wells: null };
+  var layers = { child: null, wells: null, wellLines: null };
   var CREG = { x: 356, y: 0, w: 520, h: 800 }; // 子ども・くぼみを焼く範囲
 
   // トレイ（体の左右に2つずつ）
@@ -147,7 +169,10 @@
   var SPAD = 12;
   function buildSprites() {
     pieceList.forEach(function (p) {
-      if (p.sprite) { free(p.sprite.img); free(p.sprite.shadow); free(p.sprite.well); }
+      if (p.sprite) {
+        free(p.sprite.img); free(p.sprite.shadow); free(p.sprite.glow);
+        free(p.sprite.wellFill); free(p.sprite.wellLine);
+      }
       var mul = Math.max(p.trayScale, p.dragScale, 1.12);
       var res = Math.min(view.s * view.dpr * mul, 4.5);
       var ww = p.w + SPAD * 2, hh = p.h + SPAD * 2;
@@ -162,14 +187,48 @@
         var a = i / 12 * Math.PI * 2, rr = (i % 2 ? 3.4 : 1.6) * res;
         sg.drawImage(sil, Math.cos(a) * rr, Math.sin(a) * rr);
       }
-      // くぼみ（ふちが暗く、上のふちは少し太い＝へこんで見える。重なっても形が分かる）
-      var wc = tint(c, '#5a3d25');
-      var wg = wc.getContext('2d');
-      wg.globalCompositeOperation = 'source-atop';
-      var er = erode(c, 2.1 * res), erT = tint(er, '#bda183');
-      wg.drawImage(erT, 0, 1.3 * res);
-      free(sil); free(er); free(erT);
-      p.sprite = { img: c, shadow: sc, well: wc, ox: p.bbox.x0 - SPAD, oy: p.bbox.y0 - SPAD, w: ww, h: hh };
+      free(sil);
+      // 光（形のまわりがぼんやり光る。ぼんやりで良いので半分の解像度）
+      var glw = mk(c.width * 0.5, c.height * 0.5), gg = glw.getContext('2d');
+      var wsil = tint(c, '#ffffff');
+      gg.globalAlpha = 0.34;
+      for (var k2 = 0; k2 < 12; k2++) {
+        var a2 = k2 / 12 * Math.PI * 2, r2 = (k2 % 2 ? 7 : 3.5) * res * 0.5;
+        gg.drawImage(wsil, Math.cos(a2) * r2, Math.sin(a2) * r2, glw.width, glw.height);
+      }
+      free(wsil);
+      p.sprite = {
+        img: c, shadow: sc, glow: glw, wellFill: null, wellLine: null, res: res,
+        ox: p.bbox.x0 - SPAD, oy: p.bbox.y0 - SPAD, w: ww, h: hh
+      };
+    });
+  }
+
+  /**
+   * くぼみ（スロット）の絵をレベルに合わせて作る。
+   * - 色ヒント（BRIEF3 軸2）：臓器と同じ色 → 薄い色 → グレー
+   * - 輪郭（BRIEF3 軸3）：はっきりした線 → 薄い線 → なし（上のふちに、へこみの影だけ）
+   */
+  function buildWellSprites() {
+    pieceList.forEach(function (p) {
+      var sp = p.sprite;
+      if (!sp) return;
+      free(sp.wellFill); free(sp.wellLine);
+      var res = sp.res, c = sp.img;
+      var col = WELL.neutral;
+      if (cfg.color === 0) col = DP.ORGAN_COLOR[p.id];
+      else if (cfg.color === 1) col = DP.mix(DP.ORGAN_COLOR[p.id], WELL.pale, 0.6);
+      sp.wellFill = tint(c, col);
+      var ln = tint(c, WELL.line), lg = ln.getContext('2d');
+      lg.globalCompositeOperation = 'destination-out';
+      if (cfg.outline === 2) {
+        lg.drawImage(c, 0, 3.2 * res);
+      } else {
+        var er = erode(c, (cfg.outline === 0 ? 3.3 : 1.9) * res);
+        lg.drawImage(er, 0, (cfg.outline === 0 ? 0.9 : 1.3) * res); // 上のふちを少し太く＝へこんで見える
+        free(er);
+      }
+      sp.wellLine = ln;
     });
   }
 
@@ -182,19 +241,31 @@
     DP.drawChild(g);
   }
 
-  function buildWells() {
-    var res = view.s * view.dpr;
-    if (!layers.wells || layers.wells.width !== Math.ceil(CREG.w * res) || layers.wells.height !== Math.ceil(CREG.h * res)) {
-      free(layers.wells);
-      layers.wells = mk(CREG.w * res, CREG.h * res);
+  function sizeLayer(name) {
+    var res = view.s * view.dpr, w = Math.ceil(CREG.w * res), h = Math.ceil(CREG.h * res);
+    if (!layers[name] || layers[name].width !== w || layers[name].height !== h) {
+      free(layers[name]);
+      layers[name] = mk(w, h);
     }
-    var g = layers.wells.getContext('2d');
+    var g = layers[name].getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, layers.wells.width, layers.wells.height);
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, w, h);
     g.setTransform(res, 0, 0, res, -CREG.x * res, -CREG.y * res);
+    return g;
+  }
+
+  /** まだはまっていないピースのくぼみを、色の層と線の層に焼く（重なりは上のピースが勝つ） */
+  function buildWells() {
+    var gf = sizeLayer('wells'), gl = sizeLayer('wellLines');
     byZ.forEach(function (p) {
-      if (p.state === 'placed' || !p.sprite) return;
-      g.drawImage(p.sprite.well, p.sprite.ox, p.sprite.oy, p.sprite.w, p.sprite.h);
+      if (p.state === 'placed' || !p.sprite || !p.sprite.wellFill) return;
+      var sp = p.sprite;
+      gf.drawImage(sp.wellFill, sp.ox, sp.oy, sp.w, sp.h);
+      gl.globalCompositeOperation = 'destination-out';
+      gl.drawImage(sp.img, sp.ox, sp.oy, sp.w, sp.h);
+      gl.globalCompositeOperation = 'source-over';
+      gl.drawImage(sp.wellLine, sp.ox, sp.oy, sp.w, sp.h);
     });
   }
 
@@ -232,7 +303,9 @@
     buildBackground();
     buildChild();
     buildSprites();
+    buildWellSprites();
     buildWells();
+    wellsDirty = false;
   }
 
   /** 固定UIの位置：画面の右上すみ（ワールドの外の余白があればそこへ寄せる） */
@@ -242,8 +315,56 @@
     ui.top = (view.inset.t - view.oy) / view.s;
     ui.sound.x = ui.right - 38;
     ui.sound.y = ui.top + 38;
+    ui.level.x = ui.sound.x - 54;
+    ui.level.y = ui.sound.y;
+    var pn = ui.panel;
+    pn.x = ui.right - 12 - pn.w;
+    pn.y = ui.top + 70;
+    pn.minus.x = pn.x + 52; pn.minus.y = pn.y + 50;
+    pn.plus.x = pn.x + pn.w - 52; pn.plus.y = pn.y + 50;
   }
   function hitButton(b, w) { return Math.hypot(w.x - b.x, w.y - b.y) < b.r + 10; }
+
+  // ---- レベルの切り替え ----
+  function setLevel(n, save) {
+    n = clamp(Math.round(n), 1, DP.LEVEL_MAX);
+    if (n === level) return false;
+    level = n;
+    cfg = DP.levelAxes(n);
+    if (save !== false) { try { localStorage.setItem('dp.level', String(n)); } catch (e) { /* 保存できなくても動く */ } }
+    wellsDirty = true; // くぼみの絵は次の描画の前に作り直す
+    ui.level.popAt = state.t;
+    log('level', { level: n, axes: DP.LEVEL_TABLE[n - 1] });
+    return true;
+  }
+  function openPanel() { ui.panel.open = true; ui.panel.changed = false; }
+  function closePanel() {
+    var pn = ui.panel;
+    if (!pn.open) return;
+    pn.open = false;
+    // レベルを変えたら、そのレベルの並びで最初から
+    if (pn.changed) { pn.changed = false; restartGame(); }
+  }
+  function panelDown(w, e) {
+    var pn = ui.panel, what = hitButton(pn.minus, w) ? 'minus' : hitButton(pn.plus, w) ? 'plus' : '';
+    if (!what) return;
+    if (setLevel(level + (what === 'plus' ? 1 : -1))) pn.changed = true;
+    ui.press = { what: what, pid: e.pointerId, t0: performance.now(), next: performance.now() + 450, repeating: false };
+  }
+  /** 押しっぱなしで ＋／− を連続で動かす（実時間で数える） */
+  function uiTick(now) {
+    var pr = ui.press;
+    if (pr && (pr.what === 'minus' || pr.what === 'plus') && now >= pr.next) {
+      pr.repeating = true;
+      pr.next = now + 90;
+      if (setLevel(level + (pr.what === 'plus' ? 1 : -1))) ui.panel.changed = true;
+    }
+    if (wellsDirty && !(pr && pr.repeating)) {
+      wellsDirty = false;
+      buildWellSprites();
+      buildWells();
+    }
+  }
 
   // ------------------------------------------------------------
   // 体の座標 → 画面のワールド座標（呼吸・ジャンプぶんのずれ）
@@ -268,10 +389,17 @@
   function isPlaced(id) { return pieces[id].state === 'placed'; }
 
   function newGame() {
-    state.queue = DP.shuffle(pieceList.map(function (p) { return p.id; }));
+    // 完成してからの「もう一回」は、次のレベルへ（BRIEF3）
+    if (state.levelUpPending) {
+      state.levelUpPending = false;
+      setLevel(level + 1);
+    }
+    // BRIEF3 軸1：トレイの並び（流れ順 → ランダム）
+    state.queue = cfg.tray === 0 ? DP.FLOW_ORDER.slice() : DP.shuffle(pieceList.map(function (p) { return p.id; }));
     pieceList.forEach(function (p) {
       p.state = 'queue'; p.pad = -1; p.tween = null; p.pulseAt = -99; p.pulseKind = ''; p.placedAt = -99;
     });
+    var order0 = state.queue.slice();
     for (var i = 0; i < PADS.length; i++) dealToPad(i, 0.25 + i * 0.12);
     state.phase = 'play';
     state.journey = null;
@@ -285,7 +413,7 @@
     state.nextIdleAt = state.t + 9;
     state.padAlpha = [1, 1, 1, 1];
     if (layers.child) buildWells();
-    log('newGame', { order: state.queue.slice() });
+    log('newGame', { order: order0, level: level });
   }
 
   function dealToPad(i, delay) {
@@ -750,16 +878,33 @@
 
   function startReset() {
     if (state.phase !== 'complete') return;
+    state.levelUpPending = true;
+    clearBoard();
+    log('reset');
+  }
+
+  /** ピースを外して、少しあとに新しいゲームを始める */
+  function clearBoard() {
     state.phase = 'resetting';
     state.resetAt = state.t;
     state.celebrateAt = -99;
+    state.finaleHold = false;
     cancelJourney();
-    state.poop.goneAt = state.t;
+    DP.Voice.stop();
+    if (state.poop && state.poop.goneAt < 0) state.poop.goneAt = state.t;
     byZ.forEach(function (p, i) {
       p.pulseKind = 'vanish';
       p.pulseAt = state.t + i * 0.035;
     });
-    log('reset');
+  }
+
+  /** 大人がレベルを変えたとき：いまのゲームをやめて、新しいレベルで最初から */
+  function restartGame() {
+    if (state.phase === 'resetting') return;
+    dropDrag();
+    state.levelUpPending = false;
+    clearBoard();
+    log('restart', { level: level });
   }
 
   // ------------------------------------------------------------
@@ -786,6 +931,17 @@
     e.preventDefault();
     state.lastInputAt = state.t;
     var w = toWorld(e);
+    if (ui.panel.open) {
+      // パネルが出ている間は、パネルの操作か「閉じる」だけ
+      var pn = ui.panel;
+      if (w.x >= pn.x && w.x <= pn.x + pn.w && w.y >= pn.y && w.y <= pn.y + pn.h) panelDown(w, e);
+      else closePanel();
+      return;
+    }
+    if (hitButton(ui.level, w)) {
+      if (!state.drag) ui.press = { what: 'level', pid: e.pointerId, t0: performance.now() };
+      return;
+    }
     if (hitButton(ui.sound, w)) {
       // 音声ON/OFF（固定UIはこのボタンだけ）
       DP.Sound.setEnabled(!DP.Sound.isEnabled());
@@ -840,6 +996,12 @@
   }
 
   function onUp(e) {
+    var pr = ui.press;
+    if (pr && pr.pid === e.pointerId) {
+      ui.press = null;
+      if (pr.what === 'level' && e.type !== 'pointercancel') openPanel();
+      return;
+    }
     var d = state.drag;
     if (!d || d.pid !== e.pointerId) return;
     e.preventDefault();
@@ -1158,6 +1320,135 @@
     g.restore();
   }
 
+  // ---- BRIEF3 の助け（レベルで変わる） ----
+
+  /** 形のまわりの光を描く（体の座標系） */
+  function drawGlow(g, p, key, alpha) {
+    var sp = p.sprite;
+    if (!sp || !sp[key] || alpha <= 0.01) return;
+    g.save();
+    g.globalAlpha = Math.min(1, alpha);
+    g.drawImage(sp[key], sp.ox, sp.oy, sp.w, sp.h);
+    g.restore();
+  }
+
+  /**
+   * BRIEF3 軸5「隣の臓器の光」：持っているピースの、流れで前・後ろの臓器が光る（前後 → 前だけ → なし）。
+   * レベルで外れていく助け。BRIEF5 の前後アイコン（常時オン）とは別の仕組み
+   */
+  function drawLevelNeighborGlow(g) {
+    var d = state.drag;
+    if (!d || cfg.glow === 2) return;
+    var nb = DP.FLOW_NEIGHBORS[d.id];
+    var ids = cfg.glow === 0 ? [nb.prev, nb.next] : [nb.prev];
+    var a = (0.66 + 0.3 * Math.sin(state.t * 5.2)) * clamp((state.t - d.t0) / 0.2, 0, 1);
+    ids.forEach(function (id) { if (id) drawGlow(g, pieces[id], 'glow', a); });
+  }
+
+  /** BRIEF3 軸4「流れの矢印」：食べ物の進む道（常時うっすら → 完成ピースの所だけ → なし） */
+  function drawFlowArrows(g) {
+    if (cfg.arrows === 2) return;
+    var SP = 30, off = (state.t * 11) % SP;
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    DP.ARROW_ROUTE.forEach(function (seg) {
+      if (cfg.arrows === 1 && !isPlaced(seg.id)) return;
+      var L = seg.poly.length;
+      for (var s = off; s < L; s += SP) {
+        if (seg.skip && s > seg.skip[0] && s < seg.skip[1]) continue;
+        var a = Math.min(1, s / 9, (L - s) / 9); // 端ではふわっと出入り
+        if (a <= 0.02) continue;
+        var p = seg.poly.at(s);
+        g.save();
+        g.translate(p.x, p.y);
+        g.rotate(p.ang);
+        g.globalAlpha = 0.5 * a;
+        g.beginPath();
+        g.moveTo(-3.5, -5); g.lineTo(2.5, 0); g.lineTo(-3.5, 5);
+        g.strokeStyle = 'rgba(110,75,50,0.6)';
+        g.lineWidth = 5.6;
+        g.stroke();
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 3;
+        g.stroke();
+        g.restore();
+      }
+    });
+    g.restore();
+  }
+
+  /** レベルボタン（いまのレベルの数字） */
+  function drawLevelButton(g) {
+    var b = ui.level;
+    var pu = clamp((state.t - b.popAt) / 0.45, 0, 1);
+    var s = 1 + 0.24 * Math.sin(pu * Math.PI);
+    g.save();
+    g.translate(b.x, b.y);
+    g.scale(s, s);
+    g.fillStyle = 'rgba(255,255,255,0.78)';
+    g.strokeStyle = 'rgba(95,150,165,0.6)';
+    g.lineWidth = 2.5;
+    g.beginPath(); g.arc(0, 0, b.r, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#5b8b99';
+    g.font = 'bold ' + (level >= 10 ? 20 : 22) + 'px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(level), 0, 1.5);
+    g.restore();
+  }
+
+  /** 大人用パネル：レベルの −／＋ と、いまの助けの状態 */
+  function drawPanel(g) {
+    var pn = ui.panel;
+    if (!pn.open) return;
+    g.save();
+    g.fillStyle = 'rgba(60,90,100,0.18)';
+    g.fill(DP.roundRectPath(pn.x + 2, pn.y + 5, pn.w, pn.h, 22));
+    g.fillStyle = 'rgba(255,255,255,0.96)';
+    g.strokeStyle = 'rgba(95,150,165,0.55)';
+    g.lineWidth = 2.5;
+    var box = DP.roundRectPath(pn.x, pn.y, pn.w, pn.h, 22);
+    g.fill(box); g.stroke(box);
+    // − と ＋
+    [pn.minus, pn.plus].forEach(function (b, i) {
+      var can = i === 0 ? level > 1 : level < DP.LEVEL_MAX;
+      g.fillStyle = can ? '#e3f3f5' : '#f1f4f4';
+      g.strokeStyle = can ? '#5b8b99' : '#c3cfd2';
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.lineWidth = 4.5;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(b.x - 10, b.y); g.lineTo(b.x + 10, b.y);
+      if (i === 1) { g.moveTo(b.x, b.y - 10); g.lineTo(b.x, b.y + 10); }
+      g.stroke();
+    });
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#7fa3ad';
+    g.font = 'bold 13px ' + FONT;
+    g.fillText('レベル', pn.x + pn.w / 2, pn.y + 20);
+    g.fillStyle = '#44707d';
+    g.font = 'bold 42px ' + FONT;
+    g.fillText(String(level), pn.x + pn.w / 2, pn.y + 56);
+    // 助けの状態（●＝助けが残っている、○＝外れている）
+    var cw = (pn.w - 24) / 5, st = DP.LEVEL_TABLE[level - 1];
+    for (var i = 0; i < 5; i++) {
+      var cx = pn.x + 12 + cw * (i + 0.5), mx = DP.LEVEL_AXIS_MAX[i], v = +st[i];
+      g.fillStyle = '#7fa3ad';
+      g.font = 'bold 11px ' + FONT;
+      g.fillText(DP.LEVEL_AXIS_LABEL[i], cx, pn.y + 104);
+      for (var k = 0; k < mx; k++) {
+        var dx = cx + (k - (mx - 1) / 2) * 13;
+        g.beginPath(); g.arc(dx, pn.y + 124, 4.6, 0, Math.PI * 2);
+        if (k < mx - v) { g.fillStyle = '#58b3a6'; g.fill(); }
+        else { g.strokeStyle = '#b9cdd1'; g.lineWidth = 1.8; g.stroke(); }
+      }
+    }
+    g.restore();
+  }
+
   /** 音声ON/OFFボタン（スピーカーの絵。文字なし） */
   function drawSoundButton(g) {
     var b = ui.sound, on = DP.Sound.isEnabled();
@@ -1233,10 +1524,14 @@
     g.drawImage(layers.child, CREG.x, CREG.y, CREG.w, CREG.h);
     DP.drawEyes(g, state.look, state.blinkU > 0 ? Math.sin(state.blinkU * Math.PI) : 0, t < state.happyUntil ? 1 : 0);
     g.save();
-    g.globalAlpha = 0.36;
+    g.globalAlpha = WELL.fillAlpha[cfg.color];
     g.drawImage(layers.wells, CREG.x, CREG.y, CREG.w, CREG.h);
+    g.globalAlpha = WELL.lineAlpha[cfg.outline];
+    g.drawImage(layers.wellLines, CREG.x, CREG.y, CREG.w, CREG.h);
     g.restore();
+    drawLevelNeighborGlow(g);
     byZ.forEach(function (p) { if (p.state === 'placed') drawPlaced(g, p); });
+    drawFlowArrows(g);
 
     // 手のおにぎり
     if (state.handFood) {
@@ -1321,6 +1616,7 @@
     if (state.drag) drawLoose(g, pieces[state.drag.id], true);
 
     drawSoundButton(g);
+    drawLevelButton(g);
 
     // 紙ふぶき
     state.confetti.forEach(function (o) {
@@ -1334,6 +1630,8 @@
       else g.fillRect(-o.w / 2, -o.h / 2, o.w, o.h);
       g.restore();
     });
+
+    drawPanel(g);
   }
 
   // ------------------------------------------------------------
@@ -1343,6 +1641,7 @@
   function frame(now) {
     var dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
+    uiTick(now);
     var sub = Math.max(1, Math.ceil(SPEED));
     for (var i = 0; i < sub; i++) {
       var d = dt * SPEED / sub;
@@ -1370,6 +1669,7 @@
   // 検証用（画面には何も出さない）
   DP.debug = {
     state: state, pieces: pieces, view: view, PADS: PADS, ui: ui,
+    level: function () { return level; }, cfg: function () { return cfg; }, setLevel: setLevel,
     figToWorld: figToWorld,
     worldToClient: function (x, y) { return { x: x * view.s + view.ox, y: y * view.s + view.oy }; }
   };
