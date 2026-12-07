@@ -1,8 +1,17 @@
-/* たべもののたび — ゲーム本体（MVP）
+/* たべもののたび — ゲーム本体
  *
  * - 型はめ：トレイ（4つ）からドラッグ → 近ければ吸着 → 外れたらトレイへ戻る
  * - はまるたびに、その臓器で食べ物が1段階すすむ。全部はまると口から最後まで通しで流れる
- * - 画面に文字・数字は出さない（fillText を一切使わない）。音なし。失敗・減点なし
+ * - 失敗・減点なし
+ * - BRIEF2：音声（持った・はまった・間違えた・完成）。ファイルが無ければ無音で続行。右上に音声ON/OFFの小さなボタン
+ * - BRIEF3：難易度（レベル1〜99）。助けの軸5つを levels.js の表どおりに切り替える。右上に小さなレベルボタン
+ * - BRIEF4：音のフック。トレイのピースをタップ（動かさず離す）と、その臓器らしい実録音（ファイルが無ければ無音）
+ * - BRIEF5：前後アイコン（持っている間、はまる場所のそばに「前と後の臓器」の小さなアイコン）
+ * - BRIEF5R：自動ヒント（しばらく触らないと、トレイのピースを左から順に、対象スロットが光る）
+ *   ※ BRIEF5／5R は常時オンのヒント（HINT）。BRIEF3 のレベル軸「隣の臓器の光」（cfg.glow）とは別の仕組み
+ * - BRIEF6：ひらがな表示（持ったとき・はめたとき、画面上の帯に臓器名。次のピースを持つまで残る。大人がON/OFF）
+ * - BRIEF7：吸着の手ざわり（近づくと吸い寄せられる・はまる瞬間のスナップ音と小さなフラッシュ・臓器ごとの喜ぶ動き）
+ * - BRIEF8：やさしいモード（レベル表示の長押しで切り替え。ピンクの表示・近づくと対象が黄色く光る・吸着範囲2.75倍）
  */
 (function (DP) {
   'use strict';
@@ -16,9 +25,94 @@
 
   var canvas = document.getElementById('stage');
   var ctx = canvas.getContext('2d');
-  var view = { w: 0, h: 0, dpr: 1, s: 1, ox: 0, oy: 0 };
+  var view = { w: 0, h: 0, dpr: 1, s: 1, ox: 0, oy: 0, inset: { t: 0, r: 0, b: 0, l: 0 } };
+  // 固定UI（右上の小さなボタン）。位置は画面の右上すみに合わせて resize() で決める
+  var ui = {
+    left: 0, right: W, top: 0,
+    sound: { x: W - 38, y: 38, r: 22, pressAt: -9 },
+    level: { x: W - 92, y: 38, r: 22, popAt: -9, easyAt: -9 },
+    // レベルボタンをタップしたときだけ出る、大人用の小さなパネル（固定UIではない）
+    panel: { open: false, changed: false, credits: [], x: 0, y: 0, w: 300, h: 196, minus: { x: 0, y: 0, r: 27 }, plus: { x: 0, y: 0, r: 27 } },
+    press: null
+  };
+  var FONT = '"Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif';
+
+  // ------------------------------------------------------------
+  // BRIEF3：難易度（レベルごとの助けの状態 cfg は levels.js の表から）
+  // ------------------------------------------------------------
+  var level = 1, cfg = DP.levelAxes(1), wellsDirty = false;
+  (function () {
+    var n = parseInt(qs.get('level'), 10);
+    if (!(n >= 1)) { try { n = parseInt(localStorage.getItem('dp.level'), 10); } catch (e) { n = 1; } }
+    level = clamp(n || 1, 1, DP.LEVEL_MAX);
+    cfg = DP.levelAxes(level);
+  })();
+  // ------------------------------------------------------------
+  // BRIEF8：やさしいモード（2歳向け）。レベル表示を長押しで切り替え、もう一度長押しで戻る
+  // ------------------------------------------------------------
+  var easy = false;
+  try { easy = localStorage.getItem('dp.easy') === '1'; } catch (eE) { /* 保存できなくても動く */ }
+  var EASY_MUL = 2.75; // 吸い付きの範囲を通常の約2.75倍に
+  var LONG_MS = 800;   // 長押しとみなす時間（実時間）
+  function snapMul() { return easy ? EASY_MUL : 1; }
+  function setEasy(on) {
+    easy = !!on;
+    try { localStorage.setItem('dp.easy', easy ? '1' : '0'); } catch (e) { /* 無視 */ }
+    ui.level.easyAt = state.t;
+    ui.level.popAt = state.t;
+    log('easy', { on: easy });
+  }
+  /** いま離したら（または持ったままで）吸着する近さか。吸着の判定はここ1か所 */
+  function snapReach(d, p, base, margin) {
+    var tg = figToWorld(p.cx, p.cy), mul = snapMul();
+    var rx = d.rx == null ? p.x : d.rx, ry = d.ry == null ? p.y : d.ry;
+    return Math.hypot(rx - tg.x, ry - tg.y) < base * mul || Math.hypot(d.px - tg.x, d.py - tg.y) < (base - margin) * mul;
+  }
+
+  // ------------------------------------------------------------
+  // BRIEF6：ひらがな表示（初期はON。大人がパネルでON/OFF）
+  // ------------------------------------------------------------
+  var kanaOn = true;
+  try { kanaOn = localStorage.getItem('dp.kana') !== '0'; } catch (eK) { /* 保存できなくても動く */ }
+  function setKana(on) {
+    kanaOn = !!on;
+    try { localStorage.setItem('dp.kana', kanaOn ? '1' : '0'); } catch (e) { /* 無視 */ }
+    log('kana', { on: kanaOn });
+  }
+  /** 帯に出す名前を切り替える（持ったとき・はめたとき）。次に持つまで残る */
+  function showName(id, placed) {
+    var k = state.kana;
+    if (k.id !== id) k.changeAt = state.t;
+    k.id = id;
+    k.placed = !!placed;
+    if (placed) k.placedAt = state.t;
+  }
+
+  // ------------------------------------------------------------
+  // BRIEF5／5R：ヒント（常時オン。レベル cfg とは無関係に働く）
+  // ------------------------------------------------------------
+  var HINT = {
+    icons: true,  // BRIEF5：前後アイコン
+    auto: true,   // BRIEF5R：自動ヒント
+    idle: 8,      // これだけ触らないと、自動ヒントの「周」が始まる（秒）
+    step: 1.5,    // 1ピースあたりの光る時間（秒）
+    gap: 6        // 周と周のあいだ（秒）
+  };
+  var ICON_BOX = 32;
+  /**
+   * 自動ヒントを出す周（BRIEF5R）。周＝トレイを左から右へひとまわり。はめるたびに1周目から数えなおす。
+   *   序盤（はめた数 0〜3）：毎周 ／ 中盤（4〜6）：2周目以降 ／ 終盤（7〜9）：3周目のみ
+   */
+  function hintShownOnLap(placedCount, lap) {
+    if (placedCount < 4) return true;
+    if (placedCount < 7) return lap >= 2;
+    return lap === 3;
+  }
+
+  // くぼみ（スロット）の見え方：色ヒント・輪郭の段階ごとの濃さ
+  var WELL = { fillAlpha: [0.62, 0.5, 0.36], lineAlpha: [0.8, 0.36, 0.2], neutral: '#bda183', pale: '#d9cdb9', line: '#5a3d25' };
   var bgCanvas = document.getElementById('bg'); // 動かない背景は別キャンバスに一度だけ描く
-  var layers = { child: null, wells: null };
+  var layers = { child: null, wells: null, wellLines: null };
   var CREG = { x: 356, y: 0, w: 520, h: 800 }; // 子ども・くぼみを焼く範囲
 
   // トレイ（体の左右に2つずつ）
@@ -26,6 +120,9 @@
   var PAD_R = 108;
   var SNAP_AUTO = 26;    // ドラッグ中、ここまで近づけば自分から吸いつく
   var SNAP_RELEASE = 70; // はなしたとき、ここまで近ければ吸着
+  var MAGNET_R = 92;     // BRIEF7：ここまで近づくと、見た目が的へ吸い寄せられはじめる（吸着の判定そのものは変えない）
+  var MAGNET_MAX = 0.62; // 吸い寄せの強さ（1で的にぴったり）
+  var JOY_DUR = 1.15;    // BRIEF7：はまった臓器が喜ぶ動きの長さ（秒）
   var POOP_LAND = { x: 905, y: 722, r: 54 };
   var CONFETTI = ['#ff8fa8', '#ffd15c', '#8fd9a8', '#7cc7f2', '#c6a5f0', '#ffb37a'];
 
@@ -62,8 +159,11 @@
     look: { x: 0, y: 0 },
     padAlpha: [1, 1, 1, 1],
     lastInputAt: -99, nextIdleAt: 9,
-    finaleAt: 0, finalStarted: false, celebrateAt: -99, resetAt: 0,
+    finaleAt: 0, finaleHold: false, finaleMax: 0, finalStarted: false, celebrateAt: -99, resetAt: 0,
     bubbles: [],
+    flash: null, // BRIEF7：はまった瞬間の小さなフラッシュ { id, t0 }
+    hint: { lap: 0, nextAt: 8, sweep: null }, // BRIEF5R
+    kana: { id: null, placed: false, changeAt: -9, placedAt: -9 }, // BRIEF6
     events: [] // 検証用の記録（表示はしない）
   };
   function log(type, data) {
@@ -144,7 +244,10 @@
   var SPAD = 12;
   function buildSprites() {
     pieceList.forEach(function (p) {
-      if (p.sprite) { free(p.sprite.img); free(p.sprite.shadow); free(p.sprite.well); }
+      if (p.sprite) {
+        free(p.sprite.img); free(p.sprite.shadow); free(p.sprite.glow); free(p.sprite.glowY); free(p.sprite.icon);
+        free(p.sprite.wellFill); free(p.sprite.wellLine);
+      }
       var mul = Math.max(p.trayScale, p.dragScale, 1.12);
       var res = Math.min(view.s * view.dpr * mul, 4.5);
       var ww = p.w + SPAD * 2, hh = p.h + SPAD * 2;
@@ -159,14 +262,53 @@
         var a = i / 12 * Math.PI * 2, rr = (i % 2 ? 3.4 : 1.6) * res;
         sg.drawImage(sil, Math.cos(a) * rr, Math.sin(a) * rr);
       }
-      // くぼみ（ふちが暗く、上のふちは少し太い＝へこんで見える。重なっても形が分かる）
-      var wc = tint(c, '#5a3d25');
-      var wg = wc.getContext('2d');
-      wg.globalCompositeOperation = 'source-atop';
-      var er = erode(c, 2.1 * res), erT = tint(er, '#bda183');
-      wg.drawImage(erT, 0, 1.3 * res);
-      free(sil); free(er); free(erT);
-      p.sprite = { img: c, shadow: sc, well: wc, ox: p.bbox.x0 - SPAD, oy: p.bbox.y0 - SPAD, w: ww, h: hh };
+      free(sil);
+      // 光（形のまわりがぼんやり光る。ぼんやりで良いので半分の解像度）
+      var glw = mk(c.width * 0.5, c.height * 0.5), gg = glw.getContext('2d');
+      var wsil = tint(c, '#ffffff');
+      gg.globalAlpha = 0.34;
+      for (var k2 = 0; k2 < 12; k2++) {
+        var a2 = k2 / 12 * Math.PI * 2, r2 = (k2 % 2 ? 7 : 3.5) * res * 0.5;
+        gg.drawImage(wsil, Math.cos(a2) * r2, Math.sin(a2) * r2, glw.width, glw.height);
+      }
+      free(wsil);
+      // 小さなアイコン（BRIEF5 の前後アイコン用）
+      var ires = view.s * view.dpr, isc = Math.min(ICON_BOX / Math.max(p.w, p.h), 0.8);
+      var ic = mk(ICON_BOX * ires, ICON_BOX * ires), ig = ic.getContext('2d');
+      ig.setTransform(ires * isc, 0, 0, ires * isc, (ICON_BOX / 2 - p.cx * isc) * ires, (ICON_BOX / 2 - p.cy * isc) * ires);
+      p.def.draw(ig);
+      p.sprite = {
+        img: c, shadow: sc, glow: glw, glowY: tint(glw, '#ffe24a'), icon: ic, wellFill: null, wellLine: null, res: res,
+        ox: p.bbox.x0 - SPAD, oy: p.bbox.y0 - SPAD, w: ww, h: hh
+      };
+    });
+  }
+
+  /**
+   * くぼみ（スロット）の絵をレベルに合わせて作る。
+   * - 色ヒント（BRIEF3 軸2）：臓器と同じ色 → 薄い色 → グレー
+   * - 輪郭（BRIEF3 軸3）：はっきりした線 → 薄い線 → なし（上のふちに、へこみの影だけ）
+   */
+  function buildWellSprites() {
+    pieceList.forEach(function (p) {
+      var sp = p.sprite;
+      if (!sp) return;
+      free(sp.wellFill); free(sp.wellLine);
+      var res = sp.res, c = sp.img;
+      var col = WELL.neutral;
+      if (cfg.color === 0) col = DP.ORGAN_COLOR[p.id];
+      else if (cfg.color === 1) col = DP.mix(DP.ORGAN_COLOR[p.id], WELL.pale, 0.6);
+      sp.wellFill = tint(c, col);
+      var ln = tint(c, WELL.line), lg = ln.getContext('2d');
+      lg.globalCompositeOperation = 'destination-out';
+      if (cfg.outline === 2) {
+        lg.drawImage(c, 0, 3.2 * res);
+      } else {
+        var er = erode(c, (cfg.outline === 0 ? 3.3 : 1.9) * res);
+        lg.drawImage(er, 0, (cfg.outline === 0 ? 0.9 : 1.3) * res); // 上のふちを少し太く＝へこんで見える
+        free(er);
+      }
+      sp.wellLine = ln;
     });
   }
 
@@ -179,20 +321,42 @@
     DP.drawChild(g);
   }
 
-  function buildWells() {
-    var res = view.s * view.dpr;
-    if (!layers.wells || layers.wells.width !== Math.ceil(CREG.w * res) || layers.wells.height !== Math.ceil(CREG.h * res)) {
-      free(layers.wells);
-      layers.wells = mk(CREG.w * res, CREG.h * res);
+  function sizeLayer(name) {
+    var res = view.s * view.dpr, w = Math.ceil(CREG.w * res), h = Math.ceil(CREG.h * res);
+    if (!layers[name] || layers[name].width !== w || layers[name].height !== h) {
+      free(layers[name]);
+      layers[name] = mk(w, h);
     }
-    var g = layers.wells.getContext('2d');
+    var g = layers[name].getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, layers.wells.width, layers.wells.height);
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, w, h);
     g.setTransform(res, 0, 0, res, -CREG.x * res, -CREG.y * res);
+    return g;
+  }
+
+  /** まだはまっていないピースのくぼみを、色の層と線の層に焼く（重なりは上のピースが勝つ） */
+  function buildWells() {
+    var gf = sizeLayer('wells'), gl = sizeLayer('wellLines');
     byZ.forEach(function (p) {
-      if (p.state === 'placed' || !p.sprite) return;
-      g.drawImage(p.sprite.well, p.sprite.ox, p.sprite.oy, p.sprite.w, p.sprite.h);
+      if (p.state === 'placed' || !p.sprite || !p.sprite.wellFill) return;
+      var sp = p.sprite;
+      gf.drawImage(sp.wellFill, sp.ox, sp.oy, sp.w, sp.h);
+      gl.globalCompositeOperation = 'destination-out';
+      gl.drawImage(sp.img, sp.ox, sp.oy, sp.w, sp.h);
+      gl.globalCompositeOperation = 'source-over';
+      gl.drawImage(sp.wellLine, sp.ox, sp.oy, sp.w, sp.h);
     });
+    // 色の層と線の層を、レベルごとの濃さで1枚にまとめておく（毎フレーム描くのは1枚だけ＝MVPと同じ軽さ）
+    gf.setTransform(1, 0, 0, 1, 0, 0);
+    gf.globalCompositeOperation = 'destination-in';
+    gf.globalAlpha = WELL.fillAlpha[cfg.color];
+    gf.fillStyle = '#000';
+    gf.fillRect(0, 0, layers.wells.width, layers.wells.height);
+    gf.globalCompositeOperation = 'source-over';
+    gf.globalAlpha = WELL.lineAlpha[cfg.outline];
+    gf.drawImage(layers.wellLines, 0, 0);
+    gf.globalAlpha = 1;
   }
 
   function buildBackground() {
@@ -222,12 +386,85 @@
     view.s = Math.min(aw / W, ah / H);
     view.ox = inset.l + (aw - W * view.s) / 2;
     view.oy = inset.t + (ah - H * view.s) / 2;
+    view.inset = inset;
+    layoutUI();
     canvas.width = Math.round(w * view.dpr);
     canvas.height = Math.round(h * view.dpr);
     buildBackground();
     buildChild();
     buildSprites();
+    buildWellSprites();
     buildWells();
+    wellsDirty = false;
+  }
+
+  /** 固定UIの位置：画面の右上すみ（ワールドの外の余白があればそこへ寄せる） */
+  function layoutUI() {
+    ui.left = (view.inset.l - view.ox) / view.s;
+    ui.right = (view.w - view.inset.r - view.ox) / view.s;
+    ui.top = (view.inset.t - view.oy) / view.s;
+    ui.sound.x = ui.right - 38;
+    ui.sound.y = ui.top + 38;
+    ui.level.x = ui.sound.x - 54;
+    ui.level.y = ui.sound.y;
+    var pn = ui.panel;
+    pn.x = ui.right - 12 - pn.w;
+    pn.y = ui.top + 70;
+    pn.minus.x = pn.x + 52; pn.minus.y = pn.y + 50;
+    pn.plus.x = pn.x + pn.w - 52; pn.plus.y = pn.y + 50;
+  }
+  function hitButton(b, w) { return Math.hypot(w.x - b.x, w.y - b.y) < b.r + 10; }
+
+  // ---- レベルの切り替え ----
+  function setLevel(n, save) {
+    n = clamp(Math.round(n), 1, DP.LEVEL_MAX);
+    if (n === level) return false;
+    level = n;
+    cfg = DP.levelAxes(n);
+    if (save !== false) { try { localStorage.setItem('dp.level', String(n)); } catch (e) { /* 保存できなくても動く */ } }
+    wellsDirty = true; // くぼみの絵は次の描画の前に作り直す
+    ui.level.popAt = state.t;
+    log('level', { level: n, axes: DP.LEVEL_TABLE[n - 1] });
+    return true;
+  }
+  function openPanel() { layoutCredits(); ui.panel.open = true; ui.panel.changed = false; }
+  function closePanel() {
+    var pn = ui.panel;
+    if (!pn.open) return;
+    pn.open = false;
+    // レベルを変えたら、そのレベルの並びで最初から
+    if (pn.changed) { pn.changed = false; restartGame(); }
+  }
+  function panelDown(w, e) {
+    var pn = ui.panel, what = hitButton(pn.minus, w) ? 'minus' : hitButton(pn.plus, w) ? 'plus' : '';
+    if (!what && w.y > pn.y + KANA_ROW - 22 && w.y < pn.y + KANA_ROW + 22) {
+      // ひらがな表示のON/OFF（BRIEF6）
+      setKana(!kanaOn);
+      pn.kanaAt = state.t;
+      return;
+    }
+    if (!what) return;
+    if (setLevel(level + (what === 'plus' ? 1 : -1))) pn.changed = true;
+    ui.press = { what: what, pid: e.pointerId, t0: performance.now(), next: performance.now() + 450, repeating: false };
+  }
+  /** 押しっぱなしで ＋／− を連続で動かす（実時間で数える） */
+  function uiTick(now) {
+    var pr = ui.press;
+    if (pr && pr.what === 'level' && !pr.long && now - pr.t0 >= LONG_MS) {
+      // レベル表示の長押し：やさしいモードの切り替え（BRIEF8）
+      pr.long = true;
+      setEasy(!easy);
+    }
+    if (pr && (pr.what === 'minus' || pr.what === 'plus') && now >= pr.next) {
+      pr.repeating = true;
+      pr.next = now + 90;
+      if (setLevel(level + (pr.what === 'plus' ? 1 : -1))) ui.panel.changed = true;
+    }
+    if (wellsDirty && !(pr && pr.repeating)) {
+      wellsDirty = false;
+      buildWellSprites();
+      buildWells();
+    }
   }
 
   // ------------------------------------------------------------
@@ -253,10 +490,17 @@
   function isPlaced(id) { return pieces[id].state === 'placed'; }
 
   function newGame() {
-    state.queue = DP.shuffle(pieceList.map(function (p) { return p.id; }));
+    // 完成してからの「もう一回」は、次のレベルへ（BRIEF3）
+    if (state.levelUpPending) {
+      state.levelUpPending = false;
+      if (!easy) setLevel(level + 1); // やさしいモードの間は、レベルを進めない（BRIEF8）
+    }
+    // BRIEF3 軸1：トレイの並び（流れ順 → ランダム）
+    state.queue = cfg.tray === 0 ? DP.FLOW_ORDER.slice() : DP.shuffle(pieceList.map(function (p) { return p.id; }));
     pieceList.forEach(function (p) {
-      p.state = 'queue'; p.pad = -1; p.tween = null; p.pulseAt = -99; p.pulseKind = ''; p.placedAt = -99;
+      p.state = 'queue'; p.pad = -1; p.tween = null; p.pulseAt = -99; p.pulseKind = ''; p.placedAt = -99; p.tapAt = -9;
     });
+    var order0 = state.queue.slice();
     for (var i = 0; i < PADS.length; i++) dealToPad(i, 0.25 + i * 0.12);
     state.phase = 'play';
     state.journey = null;
@@ -269,8 +513,10 @@
     state.finalStarted = false;
     state.nextIdleAt = state.t + 9;
     state.padAlpha = [1, 1, 1, 1];
+    state.kana.id = null;
+    resetHint();
     if (layers.child) buildWells();
-    log('newGame', { order: state.queue.slice() });
+    log('newGame', { order: order0, level: level });
   }
 
   function dealToPad(i, delay) {
@@ -295,12 +541,18 @@
     p.placedAt = state.t;
     p.tween = null;
     p.scale = 1;
-    pulse(p, 'pop');
+    // BRIEF7：カチッ（実録音。ファイルが無ければ無音）＋小さなフラッシュ。喜ぶ動きは drawPlaced が placedAt から描く
+    DP.Snap.play();
+    state.flash = { id: p.id, t0: state.t };
+    burst(p.cx, p.cy, 6, ['#ffffff', '#fff3a0', '#ffe9b0'], Math.max(46, Math.min(p.w, p.h) * 0.9));
+    DP.Hook.stop();
     dealToPad(pad, 0.3);
     buildWells();
     state.happyUntil = Math.max(state.happyUntil, state.t + 1.1);
     hop(7, 0.32);
     log('snap', { id: p.id });
+    resetHint();
+    showName(p.id, true);
 
     var all = pieceList.every(function (q) { return q.state === 'placed'; });
     if (all) {
@@ -309,10 +561,21 @@
       cancelJourney();
       if (p.kind === 'helper') helperAct(p.id);
       state.finaleAt = state.t + (p.kind === 'helper' ? 1.25 : 0.65);
+      // BRIEF2：最後のピースの声 → 完成の特別ボイス → 通しアニメ。
+      // 声が無い（無音）ときはすぐ次へ進むので、待ち時間は増えない。声が長くても上限で必ず始まる
+      state.finaleHold = true;
+      state.finaleMax = state.t + 14;
       log('allPlaced');
+      DP.Voice.placed(p.id, function (why) {
+        if (state.phase !== 'finale' || state.finalStarted) return;
+        if (why === 'stopped') { state.finaleHold = false; return; }
+        DP.Voice.complete(function () { state.finaleHold = false; });
+      });
     } else if (p.kind === 'helper') {
+      DP.Voice.placed(p.id);
       helperAct(p.id);
     } else {
+      DP.Voice.placed(p.id);
       tubeVignette(p.id);
     }
     state.nextIdleAt = state.t + 9;
@@ -724,16 +987,33 @@
 
   function startReset() {
     if (state.phase !== 'complete') return;
+    state.levelUpPending = true;
+    clearBoard();
+    log('reset');
+  }
+
+  /** ピースを外して、少しあとに新しいゲームを始める */
+  function clearBoard() {
     state.phase = 'resetting';
     state.resetAt = state.t;
     state.celebrateAt = -99;
+    state.finaleHold = false;
     cancelJourney();
-    state.poop.goneAt = state.t;
+    DP.Voice.stop();
+    if (state.poop && state.poop.goneAt < 0) state.poop.goneAt = state.t;
     byZ.forEach(function (p, i) {
       p.pulseKind = 'vanish';
       p.pulseAt = state.t + i * 0.035;
     });
-    log('reset');
+  }
+
+  /** 大人がレベルを変えたとき：いまのゲームをやめて、新しいレベルで最初から */
+  function restartGame() {
+    if (state.phase === 'resetting') return;
+    dropDrag();
+    state.levelUpPending = false;
+    clearBoard();
+    log('restart', { level: level });
   }
 
   // ------------------------------------------------------------
@@ -759,7 +1039,27 @@
   function onDown(e) {
     e.preventDefault();
     state.lastInputAt = state.t;
+    cancelHintSweep();
     var w = toWorld(e);
+    if (ui.panel.open) {
+      // パネルが出ている間は、パネルの操作か「閉じる」だけ
+      var pn = ui.panel;
+      if (w.x >= pn.x && w.x <= pn.x + pn.w && w.y >= pn.y && w.y <= pn.y + pn.h) panelDown(w, e);
+      else closePanel();
+      return;
+    }
+    if (hitButton(ui.level, w)) {
+      if (!state.drag) ui.press = { what: 'level', pid: e.pointerId, t0: performance.now() };
+      return;
+    }
+    if (hitButton(ui.sound, w)) {
+      // 音声ON/OFF（固定UIはこのボタンだけ）
+      DP.Sound.setEnabled(!DP.Sound.isEnabled());
+      ui.sound.pressAt = state.t;
+      if (!DP.Sound.isEnabled()) state.finaleHold = false;
+      log('sound', { on: DP.Sound.isEnabled() });
+      return;
+    }
     var po = state.poop;
     if (po && po.goneAt < 0 && Math.hypot(w.x - po.x, w.y - po.y) < po.r * 1.7) {
       // うんちをタップ：お祝いが落ち着いていれば、もう一回
@@ -789,9 +1089,23 @@
     state.drag = {
       id: p.id, pid: e.pointerId, px: w.x, py: w.y,
       gx: p.x - w.x, gy: p.y - w.y, s0: p.scale, t0: state.t,
-      lift: e.pointerType === 'mouse' ? 0 : 36
+      lift: e.pointerType === 'mouse' ? 0 : 36,
+      sx: w.x, sy: w.y, r0: performance.now(), moved: false, voiced: false
     };
     log('pick', { id: p.id });
+    showName(p.id, false);
+  }
+
+  // 「持った」と「タップ」の見分け（BRIEF4）：
+  //  動かし始めた／しばらく押さえた → 持った（BRIEF2 の hold ボイス。フックは鳴らさない）
+  //  動かさずにすぐ離した           → タップ（フックの音。hold ボイスは鳴らさない）
+  var TAP_MOVE = 10, TAP_HOLD_MS = 450;
+  function startHold(d) {
+    if (d.voiced) return;
+    d.voiced = true;
+    DP.Hook.stop();
+    DP.Voice.hold(d.id);
+    log('hold', { id: d.id });
   }
 
   function onMove(e) {
@@ -802,9 +1116,19 @@
     d.px = w.x;
     d.py = w.y;
     state.lastInputAt = state.t;
+    if (!d.moved && Math.hypot(w.x - d.sx, w.y - d.sy) > TAP_MOVE) {
+      d.moved = true;
+      startHold(d);
+    }
   }
 
   function onUp(e) {
+    var pr = ui.press;
+    if (pr && pr.pid === e.pointerId) {
+      ui.press = null;
+      if (pr.what === 'level' && !pr.long && e.type !== 'pointercancel') openPanel();
+      return;
+    }
     var d = state.drag;
     if (!d || d.pid !== e.pointerId) return;
     e.preventDefault();
@@ -814,9 +1138,24 @@
     state.lastInputAt = state.t;
     var p = pieces[d.id];
     state.drag = null;
-    var tg = figToWorld(p.cx, p.cy);
-    var near = Math.hypot(p.x - tg.x, p.y - tg.y) < SNAP_RELEASE || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_RELEASE - 12;
-    if (near) snapTo(p); else returnToTray(p);
+    if (!d.moved && !d.voiced && e.type !== 'pointercancel') {
+      // タップ：その臓器らしい音（BRIEF4）。ピースはその場でぷるんとして台に戻る
+      returnToTray(p, true);
+      p.tapAt = state.t;
+      log('tap', { id: p.id });
+      DP.Hook.play(p.id);
+      return;
+    }
+    var near = snapReach(d, p, SNAP_RELEASE, 12);
+    if (near) { snapTo(p); return; }
+    // 自分の台の上で離しただけなら「置きなおし」。それ以外の場所で離したら「間違えた」
+    var pad = PADS[p.pad];
+    var back = Math.min(Math.hypot(p.x - pad.x, p.y - pad.y), Math.hypot(d.px - pad.x, d.py - pad.y)) < PAD_R + 6;
+    returnToTray(p);
+    if (!back && e.type !== 'pointercancel') {
+      log('wrong', { id: p.id });
+      DP.Voice.wrong();
+    }
   }
 
   function snapTo(p) {
@@ -828,14 +1167,14 @@
     };
   }
 
-  function returnToTray(p) {
+  function returnToTray(p, quiet) {
     var pad = PADS[p.pad];
     p.state = 'return';
     p.tween = {
-      t0: state.t, dur: 0.4, x0: p.x, y0: p.y, s0: p.scale, x1: pad.x, y1: pad.y, s1: p.trayScale, ease: ease.outCubic,
+      t0: state.t, dur: quiet ? 0.2 : 0.4, x0: p.x, y0: p.y, s0: p.scale, x1: pad.x, y1: pad.y, s1: p.trayScale, ease: ease.outCubic,
       done: function () { p.state = 'tray'; }
     };
-    log('return', { id: p.id });
+    if (!quiet) log('return', { id: p.id });
   }
 
   function dropDrag() {
@@ -887,11 +1226,24 @@
     if (d) {
       var p = pieces[d.id];
       var k = ease.outCubic(clamp((t - d.t0) / 0.16, 0, 1));
-      p.x = d.px + lerp(d.gx, 0, k);
-      p.y = d.py + lerp(d.gy, -d.lift, k);
-      p.scale = lerp(d.s0, p.dragScale, k);
+      // 指についてくる「もとの位置」（吸着の判定はこちらで行う＝正確さの要求は変えない）
+      d.rx = d.px + lerp(d.gx, 0, k);
+      d.ry = d.py + lerp(d.gy, -d.lift, k);
+      if (!d.voiced && performance.now() - d.r0 > TAP_HOLD_MS) startHold(d);
       var tg = figToWorld(p.cx, p.cy);
-      if (Math.hypot(p.x - tg.x, p.y - tg.y) < SNAP_AUTO || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_AUTO - 6) {
+      var dist = Math.hypot(d.rx - tg.x, d.ry - tg.y);
+      // BRIEF7：近づくほど、見た目が的へ吸い寄せられる
+      var want = 0;
+      var magR = MAGNET_R * snapMul();
+      if (dist < magR) {
+        var m = 1 - dist / magR;
+        want = MAGNET_MAX * m * m * (3 - 2 * m);
+      }
+      d.pull = (d.pull || 0) + (want - (d.pull || 0)) * Math.min(1, dt * 16);
+      p.x = lerp(d.rx, tg.x, d.pull);
+      p.y = lerp(d.ry, tg.y, d.pull);
+      p.scale = lerp(lerp(d.s0, p.dragScale, k), 1, d.pull);
+      if (snapReach(d, p, SNAP_AUTO, 6)) {
         try { canvas.releasePointerCapture(d.pid); } catch (err) { /* 無視 */ }
         state.drag = null;
         snapTo(p);
@@ -925,7 +1277,8 @@
     state.look.y += (ly - state.look.y) * Math.min(1, dt * 7);
 
     // 通しアニメの開始
-    if (state.phase === 'finale' && !state.finalStarted && t >= state.finaleAt) {
+    if (state.phase === 'finale' && !state.finalStarted && t >= state.finaleAt &&
+      (!state.finaleHold || t >= state.finaleMax)) {
       state.finalStarted = true;
       state.particles.length = 0;
       startJourney('mouth', true);
@@ -959,6 +1312,8 @@
       t > state.nextIdleAt && t - state.lastInputAt > 2.5) {
       startIdleJourney();
     }
+
+    updateAutoHint(t);
 
     // トレイの台：もう出すピースが無ければ消えていく
     for (var pi = 0; pi < PADS.length; pi++) {
@@ -1041,6 +1396,26 @@
         sx += v; sy += v;
       }
     }
+    // BRIEF7：はまった直後、その臓器らしく小さく喜ぶ
+    var ju = (t - p.placedAt) / JOY_DUR, wave = null;
+    if (ju >= 0 && ju < 1) {
+      var dk = 1 - ju;
+      var o1 = Math.sin(ju * Math.PI * 4) * dk, o2 = Math.sin(ju * Math.PI * 6) * dk;
+      var pop0 = Math.sin(Math.min(1, ju / 0.22) * Math.PI) * 0.1; // まず、ぽんと少し大きく
+      sx += pop0; sy += pop0;
+      switch (p.id) {
+        case 'mouth': sy *= 1 + 0.3 * Math.abs(o2); break;                                   // ぱくぱく
+        case 'saliva': sx += 0.13 * o2; sy -= 0.13 * o2; break;                               // ぷるぷる
+        case 'eso': wave = { amp: 3.4 * dk, k: 0.085, sp: 15 }; break;                        // ごっくん（上から下へ波）
+        case 'stomach': rot += 0.12 * o1; sx += 0.05 * o2; sy -= 0.05 * o2; ay = -p.h * 0.35; break; // ゆらゆら（上を支点に）
+        case 'liver': sx += 0.07 * Math.abs(o1); sy += 0.07 * Math.abs(o1); rot += 0.035 * o2; break; // えっへん
+        case 'gall': sx += 0.17 * o2; sy -= 0.17 * o2; break;                                 // きゅっきゅっ
+        case 'panc': rot += 0.1 * o2; ax = -p.w * 0.38; break;                                // しっぽをふりふり（頭を支点に）
+        case 'small': wave = { amp: 4.4 * dk, k: 0.11, sp: 13 }; break;                       // うねうね
+        case 'large': wave = { amp: 3.8 * dk, k: 0.045, sp: 8 }; break;                       // もこもこ（ゆっくり大きく）
+        case 'oshiri': sy += 0.14 * Math.abs(o1); sx -= 0.07 * Math.abs(o1); ay = p.h * 0.4; break; // ぴょこぴょこ
+      }
+    }
     var pu = (t - p.pulseAt);
     if (pu >= 0) {
       if (p.pulseKind === 'pop' && pu < 0.5) {
@@ -1061,18 +1436,69 @@
         if (u4 >= 1) return;
       }
     }
-    drawSprite(g, p, p.sprite.img, p.cx, p.cy, sx, sy, rot, ax, ay);
+    if (wave && !rot) drawSpriteWave(g, p, sx, sy, wave);
+    else drawSprite(g, p, p.sprite.img, p.cx, p.cy, sx, sy, rot, ax, ay);
+  }
+
+  /** 絵を横に細く切って、段ごとに左右へずらして描く（腸がうねる・食道がごっくんする動き） */
+  function drawSpriteWave(g, p, sx, sy, wave) {
+    var sp = p.sprite, img = sp.img, k = img.width / sp.w, SL = 3;
+    g.save();
+    g.translate(p.cx, p.cy);
+    g.scale(sx, sy);
+    g.translate(-p.cx, -p.cy);
+    for (var y = 0; y < sp.h; y += SL) {
+      var sh = Math.min(SL * k + 1, img.height - y * k);
+      if (sh <= 0) break;
+      var dx = Math.sin(y * wave.k - state.t * wave.sp) * wave.amp;
+      g.drawImage(img, 0, y * k, img.width, sh, sp.ox + dx, sp.oy + y, sp.w, sh / k);
+    }
+    g.restore();
+  }
+
+  /** BRIEF7：はまった瞬間の小さなフラッシュ（ピースが白く光って、輪がひろがる） */
+  function drawSnapFlash(g) {
+    var f = state.flash;
+    if (!f) return;
+    var u = (state.t - f.t0) / 0.32;
+    if (u >= 1) { state.flash = null; return; }
+    var p = pieces[f.id], e = ease.outCubic(u);
+    drawGlow(g, p, 'glow', (1 - u) * (1 - u));
+    g.save();
+    g.globalAlpha = 0.85 * (1 - u);
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 5 * (1 - u) + 1;
+    g.beginPath();
+    g.ellipse(p.cx, p.cy, p.w / 2 + 6 + 24 * e, p.h / 2 + 6 + 24 * e, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
   }
 
   function drawLoose(g, p, lifted) {
     var t = state.t;
     var x = p.x, y = p.y, s = p.scale, rot = 0;
+    var tu = (t - (p.tapAt || -9)) / 0.55;
+    if (tu >= 0 && tu < 1) {
+      // タップされた：ぷるん
+      var tb = Math.sin(tu * Math.PI * 3) * (1 - tu);
+      s *= 1 + 0.13 * tb;
+      rot += 0.09 * tb;
+    }
     if (p.state === 'tray') {
       var au = clamp((t - p.appearAt) / 0.36, 0, 1);
       if (au <= 0) return;
       s *= ease.outBack(au);
       y += Math.sin(t * 1.5 + p.ph) * 3.2;
-      rot = Math.sin(t * 1.1 + p.ph * 1.7) * 0.04;
+      rot += Math.sin(t * 1.1 + p.ph * 1.7) * 0.04;
+      // 自動ヒント（BRIEF5R）：いま示しているピースも光る
+      var hn = hintNow();
+      if (hn && hn.id === p.id) {
+        s *= 1 + 0.05 * hn.a;
+        g.save();
+        g.globalAlpha = hn.a;
+        drawSprite(g, p, p.sprite.glowY, x, y, s * 1.04, s * 1.04, rot);
+        g.restore();
+      }
     }
     var sh = lifted ? 12 : 5;
     g.save();
@@ -1114,6 +1540,383 @@
     g.restore();
   }
 
+  // ------------------------------------------------------------
+  // BRIEF5R：自動ヒント（常時オン）。しばらく触らないと、トレイのピースを左から順に、対象スロットが光る
+  // ------------------------------------------------------------
+  function resetHint() {
+    var h = state.hint;
+    h.lap = 0;
+    h.sweep = null;
+    h.nextAt = state.t + HINT.idle;
+  }
+  function cancelHintSweep() {
+    var h = state.hint;
+    if (h.sweep) { h.sweep = null; h.nextAt = state.t + HINT.gap; }
+  }
+  /** トレイに出ているピースを、左から右（左上→左下→右上→右下）の順に */
+  function trayLeftToRight() {
+    return pieceList.filter(function (p) { return p.state === 'tray' && state.t >= p.appearAt + 0.4; })
+      .sort(function (a, b) { return a.pad - b.pad; })
+      .map(function (p) { return p.id; });
+  }
+  function updateAutoHint(t) {
+    var h = state.hint;
+    if (!HINT.auto || state.phase !== 'play' || state.drag || ui.panel.open) {
+      if (h.sweep) cancelHintSweep();
+      return;
+    }
+    if (h.sweep) {
+      var i = Math.floor((t - h.sweep.t0) / HINT.step);
+      if (i >= h.sweep.list.length) {
+        h.sweep = null;
+        h.nextAt = t + HINT.gap;
+      } else if (i !== h.sweep.i) {
+        h.sweep.i = i;
+        log('hint', { id: h.sweep.list[i], lap: h.sweep.lap, n: i });
+      }
+      return;
+    }
+    if (t < h.nextAt || t - state.lastInputAt < HINT.idle) return;
+    var list = trayLeftToRight();
+    if (!list.length) return;
+    h.lap++;
+    var placedCount = pieceList.filter(function (p) { return p.state === 'placed'; }).length;
+    var show = hintShownOnLap(placedCount, h.lap);
+    log('hintLap', { lap: h.lap, placed: placedCount, show: show, list: list });
+    if (show) h.sweep = { t0: t, list: list, lap: h.lap, i: -1 };
+    else h.nextAt = t + list.length * HINT.step + HINT.gap; // 出さない周も、同じ長さだけ待つ
+  }
+  /** いま自動ヒントで示しているピースと、その光の強さ（0〜1） */
+  function hintNow() {
+    var sw = state.hint.sweep;
+    if (!sw) return null;
+    var u = (state.t - sw.t0) / HINT.step, i = Math.floor(u);
+    if (i < 0 || i >= sw.list.length) return null;
+    var f = u - i;
+    var env = Math.min(1, f / 0.18, (1 - f) / 0.22);
+    return { id: sw.list[i], a: Math.max(0, env) * (0.78 + 0.22 * Math.sin(state.t * 8)) };
+  }
+  /** 自動ヒント：対象スロットが光る（体の座標系） */
+  function drawAutoHintSlot(g) {
+    var hn = hintNow();
+    if (hn && pieces[hn.id].state === 'tray') drawGlow(g, pieces[hn.id], 'glowY', hn.a);
+  }
+
+  // ------------------------------------------------------------
+  // BRIEF5：前後アイコン（常時オン）。持っている間、はまる場所のそばに「前の臓器」「後ろの臓器」の小さなアイコン
+  // （BRIEF3 軸5 の drawLevelNeighborGlow とは別もの。こちらはレベルで消えない）
+  // ------------------------------------------------------------
+  function drawNeighborIcons(g) {
+    var d = state.drag;
+    if (!HINT.icons || !d) return;
+    var nb = DP.FLOW_NEIGHBORS[d.id], an = DP.HINT_ANCHORS[d.id], me = pieces[d.id];
+    var u = ease.outBack(clamp((state.t - d.t0) / 0.24, 0, 1));
+    ['prev', 'next'].forEach(function (k, i) {
+      var id = nb[k], a = an[k];
+      if (!id || !a) return;
+      var ang = a.ang;
+      if (ang == null) ang = k === 'prev' ? Math.atan2(me.cy - a.y, me.cx - a.x) : Math.atan2(a.y - me.cy, a.x - me.cx);
+      var col = k === 'prev' ? '#58aee0' : '#ff9a55', R = 21;
+      g.save();
+      g.translate(a.x, a.y + Math.sin(state.t * 3 + i * 2) * 1.4);
+      g.scale(u, u);
+      // 矢じるし＝流れの向き（前のアイコン → はまる場所 → 後ろのアイコン）
+      g.save();
+      g.rotate(ang);
+      var ax = k === 'prev' ? R + 3 : -(R + 13);
+      g.fillStyle = col;
+      g.beginPath(); g.moveTo(ax, -8); g.lineTo(ax + 10, 0); g.lineTo(ax, 8); g.closePath(); g.fill();
+      g.restore();
+      g.fillStyle = 'rgba(255,255,255,0.96)';
+      g.strokeStyle = col;
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.drawImage(pieces[id].sprite.icon, -ICON_BOX / 2, -ICON_BOX / 2, ICON_BOX, ICON_BOX);
+      g.restore();
+    });
+  }
+
+  // ---- BRIEF3 の助け（レベルで変わる） ----
+
+  /** 形のまわりの光を描く（体の座標系） */
+  function drawGlow(g, p, key, alpha) {
+    var sp = p.sprite;
+    if (!sp || !sp[key] || alpha <= 0.01) return;
+    g.save();
+    g.globalAlpha = Math.min(1, alpha);
+    g.drawImage(sp[key], sp.ox, sp.oy, sp.w, sp.h);
+    g.restore();
+  }
+
+  /**
+   * BRIEF3 軸5「隣の臓器の光」：持っているピースの、流れで前・後ろの臓器が光る（前後 → 前だけ → なし）。
+   * レベルで外れていく助け。BRIEF5 の前後アイコン（常時オン）とは別の仕組み
+   */
+  function drawLevelNeighborGlow(g) {
+    var d = state.drag;
+    if (!d || cfg.glow === 2) return;
+    var nb = DP.FLOW_NEIGHBORS[d.id];
+    var ids = cfg.glow === 0 ? [nb.prev, nb.next] : [nb.prev];
+    var a = (0.66 + 0.3 * Math.sin(state.t * 5.2)) * clamp((state.t - d.t0) / 0.2, 0, 1);
+    ids.forEach(function (id) { if (id) drawGlow(g, pieces[id], 'glow', a); });
+  }
+
+  /** BRIEF3 軸4「流れの矢印」：食べ物の進む道（常時うっすら → 完成ピースの所だけ → なし） */
+  function drawFlowArrows(g) {
+    if (cfg.arrows === 2) return;
+    var SP = 30, off = (state.t * 11) % SP;
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    DP.ARROW_ROUTE.forEach(function (seg) {
+      if (cfg.arrows === 1 && !isPlaced(seg.id)) return;
+      var L = seg.poly.length;
+      for (var s = off; s < L; s += SP) {
+        if (seg.skip && s > seg.skip[0] && s < seg.skip[1]) continue;
+        var a = Math.min(1, s / 9, (L - s) / 9); // 端ではふわっと出入り
+        if (a <= 0.02) continue;
+        var p = seg.poly.at(s);
+        g.save();
+        g.translate(p.x, p.y);
+        g.rotate(p.ang);
+        g.globalAlpha = 0.5 * a;
+        g.beginPath();
+        g.moveTo(-3.5, -5); g.lineTo(2.5, 0); g.lineTo(-3.5, 5);
+        g.strokeStyle = 'rgba(110,75,50,0.6)';
+        g.lineWidth = 5.6;
+        g.stroke();
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 3;
+        g.stroke();
+        g.restore();
+      }
+    });
+    g.restore();
+  }
+
+  /** BRIEF8：やさしいモードで、いま対象を黄色く光らせる強さ（0＝光らない）。「離せばはまる近さ」に入ると光る */
+  function easyGlowNow() {
+    var d = state.drag;
+    if (!easy || !d) return 0;
+    var p = pieces[d.id];
+    if (!snapReach(d, p, SNAP_RELEASE, 12)) return 0;
+    var tg = figToWorld(p.cx, p.cy);
+    var rx = d.rx == null ? p.x : d.rx, ry = d.ry == null ? p.y : d.ry;
+    var k = clamp(1 - Math.hypot(rx - tg.x, ry - tg.y) / (SNAP_RELEASE * EASY_MUL), 0, 1);
+    return (0.6 + 0.4 * k) * (0.86 + 0.14 * Math.sin(state.t * 9));
+  }
+  function drawEasyTargetGlow(g) {
+    var a = easyGlowNow();
+    if (a > 0) drawGlow(g, pieces[state.drag.id], 'glowY', a);
+  }
+
+  /**
+   * BRIEF6：ひらがなの帯。画面の上（左上）に、臓器名だけを大きく出す。
+   * まんなか上は子どもの頭なので、頭にかからない左上に置いている
+   */
+  var BAND = { cx: 238, cy: 60, h: 82, font: 54 };
+  function drawNameBand(g) {
+    var k = state.kana;
+    if (!kanaOn || !k.id) return;
+    var name = DP.NAMES[k.id];
+    var t = state.t;
+    var cy = Math.max(BAND.cy, ui.top + BAND.cy);
+    var u = clamp((t - k.changeAt) / 0.3, 0, 1);
+    var s = 0.86 + 0.14 * ease.outBack(u);
+    var pu = clamp((t - k.placedAt) / 0.5, 0, 1);
+    if (k.placed && pu < 1) s *= 1 + 0.1 * Math.sin(pu * Math.PI * 2) * (1 - pu); // はまった：ぽよん
+    g.save();
+    g.translate(BAND.cx, cy);
+    g.scale(s, s);
+    g.font = 'bold ' + BAND.font + 'px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    var w = Math.max(150, g.measureText(name).width + 56);
+    var box = DP.roundRectPath(-w / 2, -BAND.h / 2, w, BAND.h, BAND.h / 2);
+    g.fillStyle = 'rgba(80,110,120,0.14)';
+    g.fill(DP.roundRectPath(-w / 2 + 2, -BAND.h / 2 + 5, w, BAND.h, BAND.h / 2));
+    g.fillStyle = 'rgba(255,255,255,0.93)';
+    g.fill(box);
+    g.strokeStyle = DP.C[k.id === 'mouth' ? 'mouthLine' : k.id + 'Line'] || '#9ab7bd';
+    g.lineWidth = 4;
+    g.stroke(box);
+    g.fillStyle = '#5a4636';
+    g.fillText(name, 0, 3);
+    g.restore();
+  }
+
+  /** レベルボタン（いまのレベルの数字） */
+  function drawLevelButton(g) {
+    var b = ui.level;
+    var pu = clamp((state.t - b.popAt) / 0.45, 0, 1);
+    var s = 1 + 0.24 * Math.sin(pu * Math.PI);
+    g.save();
+    g.translate(b.x, b.y);
+    if (easy) {
+      // BRIEF8：やさしいモードの状態表示（ピンクの「やさしい」）
+      var eu = ease.outBack(clamp((state.t - b.easyAt) / 0.35, 0, 1));
+      g.save();
+      g.translate(-b.r - 8, 0);
+      g.scale(eu, eu);
+      g.fillStyle = '#ff8fb1';
+      g.fill(DP.roundRectPath(-88, -15, 88, 30, 15));
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 15px ' + FONT;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('やさしい', -44, 1);
+      g.restore();
+    }
+    g.scale(s, s);
+    g.fillStyle = easy ? 'rgba(255,224,234,0.95)' : 'rgba(255,255,255,0.78)';
+    g.strokeStyle = easy ? '#ff8fb1' : 'rgba(95,150,165,0.6)';
+    g.lineWidth = easy ? 3.5 : 2.5;
+    g.beginPath(); g.arc(0, 0, b.r, 0, Math.PI * 2); g.fill(); g.stroke();
+    // 長押しの進みぐあい（輪がのびる）
+    var pr = ui.press;
+    if (pr && pr.what === 'level' && !pr.long) {
+      var lu = clamp((performance.now() - pr.t0) / LONG_MS, 0, 1);
+      if (lu > 0.25) {
+        g.strokeStyle = '#ff8fb1';
+        g.lineWidth = 4;
+        g.lineCap = 'round';
+        g.beginPath(); g.arc(0, 0, b.r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (lu - 0.25) / 0.75); g.stroke();
+      }
+    }
+    g.fillStyle = easy ? '#e0527f' : '#5b8b99';
+    g.font = 'bold ' + (level >= 10 ? 20 : 22) + 'px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(level), 0, 1.5);
+    g.restore();
+  }
+
+  /** 大人用パネル：レベルの −／＋ と、いまの助けの状態 */
+  function drawPanel(g) {
+    var pn = ui.panel;
+    if (!pn.open) return;
+    g.save();
+    g.fillStyle = 'rgba(60,90,100,0.18)';
+    g.fill(DP.roundRectPath(pn.x + 2, pn.y + 5, pn.w, pn.h, 22));
+    g.fillStyle = 'rgba(255,255,255,0.96)';
+    g.strokeStyle = 'rgba(95,150,165,0.55)';
+    g.lineWidth = 2.5;
+    var box = DP.roundRectPath(pn.x, pn.y, pn.w, pn.h, 22);
+    g.fill(box); g.stroke(box);
+    // − と ＋
+    [pn.minus, pn.plus].forEach(function (b, i) {
+      var can = i === 0 ? level > 1 : level < DP.LEVEL_MAX;
+      g.fillStyle = can ? '#e3f3f5' : '#f1f4f4';
+      g.strokeStyle = can ? '#5b8b99' : '#c3cfd2';
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.lineWidth = 4.5;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(b.x - 10, b.y); g.lineTo(b.x + 10, b.y);
+      if (i === 1) { g.moveTo(b.x, b.y - 10); g.lineTo(b.x, b.y + 10); }
+      g.stroke();
+    });
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#7fa3ad';
+    g.font = 'bold 13px ' + FONT;
+    g.fillText('レベル', pn.x + pn.w / 2, pn.y + 20);
+    g.fillStyle = '#44707d';
+    g.font = 'bold 42px ' + FONT;
+    g.fillText(String(level), pn.x + pn.w / 2, pn.y + 56);
+    // 助けの状態（●＝助けが残っている、○＝外れている）
+    var cw = (pn.w - 24) / 5, st = DP.LEVEL_TABLE[level - 1];
+    for (var i = 0; i < 5; i++) {
+      var cx = pn.x + 12 + cw * (i + 0.5), mx = DP.LEVEL_AXIS_MAX[i], v = +st[i];
+      g.fillStyle = '#7fa3ad';
+      g.font = 'bold 11px ' + FONT;
+      g.fillText(DP.LEVEL_AXIS_LABEL[i], cx, pn.y + 104);
+      for (var k = 0; k < mx; k++) {
+        var dx = cx + (k - (mx - 1) / 2) * 13;
+        g.beginPath(); g.arc(dx, pn.y + 124, 4.6, 0, Math.PI * 2);
+        if (k < mx - v) { g.fillStyle = '#58b3a6'; g.fill(); }
+        else { g.strokeStyle = '#b9cdd1'; g.lineWidth = 1.8; g.stroke(); }
+      }
+    }
+    // ひらがな表示のスイッチ（BRIEF6）
+    var ky = pn.y + KANA_ROW, kx = pn.x + pn.w - 58;
+    g.strokeStyle = 'rgba(95,150,165,0.25)';
+    g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(pn.x + 16, ky - 24); g.lineTo(pn.x + pn.w - 16, ky - 24); g.stroke();
+    g.textAlign = 'left';
+    g.fillStyle = '#44707d';
+    g.font = 'bold 15px ' + FONT;
+    g.fillText('ひらがな', pn.x + 22, ky + 1);
+    g.fillStyle = kanaOn ? '#58b3a6' : '#c9d5d8';
+    g.fill(DP.roundRectPath(kx - 24, ky - 13, 48, 26, 13));
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.arc(kx + (kanaOn ? 11 : -11), ky, 10, 0, Math.PI * 2); g.fill();
+    g.textAlign = 'center';
+    // 音の素材のクレジット（BRIEF4：CC-BY などクレジットが要る素材は、ここに小さく全件出す）
+    if (pn.credits.length) {
+      g.textAlign = 'left';
+      g.fillStyle = '#7fa3ad';
+      g.font = 'bold 10px ' + FONT;
+      g.fillText('おとの クレジット', pn.x + 16, pn.y + PANEL_H0 + 4);
+      g.font = '9.5px ' + FONT;
+      g.fillStyle = '#6b8891';
+      pn.credits.forEach(function (ln, i2) { g.fillText(ln, pn.x + 16, pn.y + PANEL_H0 + 19 + i2 * 12.5); });
+    }
+    g.restore();
+  }
+
+  /** クレジットをパネルの幅で折り返し、パネルの高さを決める */
+  var PANEL_H0 = 196, KANA_ROW = 166;
+  function layoutCredits() {
+    var pn = ui.panel, lines = [];
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.font = '9.5px ' + FONT;
+    DP.sfxCredits().forEach(function (c) {
+      var cur = '';
+      Array.from('・' + c).forEach(function (ch) {
+        if (ctx.measureText(cur + ch).width > pn.w - 32) { lines.push(cur); cur = '　' + ch; }
+        else cur += ch;
+      });
+      if (cur) lines.push(cur);
+    });
+    ctx.restore();
+    pn.credits = lines;
+    pn.h = PANEL_H0 + (lines.length ? 14 + lines.length * 12.5 + 8 : 0);
+  }
+
+  /** 音声ON/OFFボタン（スピーカーの絵。文字なし） */
+  function drawSoundButton(g) {
+    var b = ui.sound, on = DP.Sound.isEnabled();
+    var pu = clamp((state.t - b.pressAt) / 0.25, 0, 1);
+    var s = 1 + 0.14 * Math.sin(pu * Math.PI);
+    var ink = on ? '#5b8b99' : '#a8bcc3';
+    g.save();
+    g.translate(b.x, b.y);
+    g.scale(s, s);
+    g.fillStyle = 'rgba(255,255,255,0.78)';
+    g.strokeStyle = on ? 'rgba(95,150,165,0.6)' : 'rgba(150,175,182,0.5)';
+    g.lineWidth = 2.5;
+    g.beginPath(); g.arc(0, 0, b.r, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = ink;
+    g.strokeStyle = ink;
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-12, -4); g.lineTo(-7, -4); g.lineTo(-0.5, -10); g.lineTo(-0.5, 10); g.lineTo(-7, 4); g.lineTo(-12, 4);
+    g.closePath(); g.fill(); g.stroke();
+    g.lineWidth = 2.6;
+    if (on) {
+      g.beginPath(); g.arc(1, 0, 5.5, -0.85, 0.85); g.stroke();
+      g.beginPath(); g.arc(1, 0, 10.5, -0.8, 0.8); g.stroke();
+    } else {
+      g.beginPath(); g.moveTo(4.5, -4.5); g.lineTo(12.5, 4.5); g.moveTo(12.5, -4.5); g.lineTo(4.5, 4.5); g.stroke();
+    }
+    g.restore();
+  }
+
   function render() {
     var g = ctx, t = state.t;
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -1145,6 +1948,8 @@
       g.restore();
     }
 
+    drawNameBand(g);
+
     // 足もとのかげ
     var air = clamp(-state.fig.dy / 30, 0, 1);
     g.fillStyle = 'rgba(70,100,110,' + (0.13 - 0.05 * air) + ')';
@@ -1157,11 +1962,14 @@
     applyFig(g);
     g.drawImage(layers.child, CREG.x, CREG.y, CREG.w, CREG.h);
     DP.drawEyes(g, state.look, state.blinkU > 0 ? Math.sin(state.blinkU * Math.PI) : 0, t < state.happyUntil ? 1 : 0);
-    g.save();
-    g.globalAlpha = 0.36;
-    g.drawImage(layers.wells, CREG.x, CREG.y, CREG.w, CREG.h);
-    g.restore();
+    g.drawImage(layers.wells, CREG.x, CREG.y, CREG.w, CREG.h); // 色と線は buildWells で1枚にまとめてある
+    drawLevelNeighborGlow(g);
+    drawAutoHintSlot(g);
+    drawEasyTargetGlow(g);
     byZ.forEach(function (p) { if (p.state === 'placed') drawPlaced(g, p); });
+    drawSnapFlash(g);
+    drawFlowArrows(g);
+    drawNeighborIcons(g);
 
     // 手のおにぎり
     if (state.handFood) {
@@ -1245,6 +2053,9 @@
 
     if (state.drag) drawLoose(g, pieces[state.drag.id], true);
 
+    drawSoundButton(g);
+    drawLevelButton(g);
+
     // 紙ふぶき
     state.confetti.forEach(function (o) {
       g.save();
@@ -1257,6 +2068,8 @@
       else g.fillRect(-o.w / 2, -o.h / 2, o.w, o.h);
       g.restore();
     });
+
+    drawPanel(g);
   }
 
   // ------------------------------------------------------------
@@ -1266,6 +2079,7 @@
   function frame(now) {
     var dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
+    uiTick(now);
     var sub = Math.max(1, Math.ceil(SPEED));
     for (var i = 0; i < sub; i++) {
       var d = dt * SPEED / sub;
@@ -1292,7 +2106,11 @@
 
   // 検証用（画面には何も出さない）
   DP.debug = {
-    state: state, pieces: pieces, view: view, PADS: PADS,
+    state: state, pieces: pieces, view: view, PADS: PADS, ui: ui,
+    level: function () { return level; }, cfg: function () { return cfg; }, setLevel: setLevel,
+    HINT: HINT, hintShownOnLap: hintShownOnLap, hintNow: hintNow,
+    kana: function () { return kanaOn; }, KANA_ROW: KANA_ROW,
+    easy: function () { return easy; }, easyGlowNow: easyGlowNow, snapMul: snapMul,
     figToWorld: figToWorld,
     worldToClient: function (x, y) { return { x: x * view.s + view.ox, y: y * view.s + view.oy }; }
   };
