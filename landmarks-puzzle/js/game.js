@@ -740,10 +740,13 @@
   window.addEventListener('orientationchange', onResize);
   LM.view = view;
 
-  makeAmbient();
-  resize();
-  newGame();
-  requestAnimationFrame(frame);
+  // すべての部品（音声・レベル・ヒントなど）を読み込んだあとに js/main.js から呼ぶ
+  LM.start = function () {
+    makeAmbient();
+    resize();
+    newGame();
+    requestAnimationFrame(frame);
+  };
 
   // 検証用の窓口（画面には何も出さない）
   window.__lm = { LM: LM, state: state, pieces: pieces, byId: byId, view: view };

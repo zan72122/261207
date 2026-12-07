@@ -92,11 +92,16 @@ window.LM = window.LM || {};
     var head = '<svg xmlns="http://www.w3.org/2000/svg" width="' + pw + '" height="' + ph + '" viewBox="' + vx + ' ' + vy + ' ' + vw + ' ' + vh + '">';
     var color = head + outer(pc.prims, pc.line, 4) + body(pc.prims, pc.color) + pc.detail + '</svg>';
     var white = head + outer(pc.prims, '#ffffff', 4) + '</svg>';
-    var glow = head + '<defs><filter id="g" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter></defs>' +
-      '<g filter="url(#g)">' + outer(pc.prims, '#ffffff', 13) + '</g></svg>';
+    // 光の輪（形の外側だけが光る。中はくりぬき）
+    var halo = function (c) {
+      return head + '<defs><filter id="g" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="8"/></filter>' +
+        '<mask id="m" maskUnits="userSpaceOnUse" x="' + vx + '" y="' + vy + '" width="' + vw + '" height="' + vh + '">' +
+        '<rect x="' + vx + '" y="' + vy + '" width="' + vw + '" height="' + vh + '" fill="#fff"/>' + outer(pc.prims, '#000', 2) + '</mask></defs>' +
+        '<g mask="url(#m)"><g filter="url(#g)">' + outer(pc.prims, c, 15) + '</g>' + outer(pc.prims, c, 7) + '</g></svg>';
+    };
     var shadow = head + outer(pc.prims, '#1e3a52', 5) + '</svg>';
-    return Promise.all([raster(color, pw, ph), raster(white, pw, ph), raster(glow, pw, ph), raster(shadow, pw, ph)]).then(function (r) {
-      return { color: r[0], white: r[1], glow: r[2], shadow: r[3], x: vx, y: vy, w: vw, h: vh };
+    return Promise.all([raster(color, pw, ph), raster(white, pw, ph), raster(halo('#ffffff'), pw, ph), raster(shadow, pw, ph), raster(halo('#ffc531'), pw, ph)]).then(function (r) {
+      return { color: r[0], white: r[1], glow: r[2], shadow: r[3], glowY: r[4], x: vx, y: vy, w: vw, h: vh };
     });
   };
 
