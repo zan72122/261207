@@ -266,6 +266,12 @@
     ctx.beginPath(); ctx.arc(sliderX(level), SLIDER_Y, 34, 0, 7); ctx.fill();
     ctx.font = '28px ' + FONT; ctx.fillStyle = '#9aa5b1';
     ctx.fillText('長押しでやさしいモード', PANEL.x + PANEL.w / 2, PANEL.y + PANEL.h - 50);
+    // 音素材のクレジット（CC-BY など表示が必要なものだけ。BRIEF4・BRIEF7）
+    var cr = LM.credits ? LM.credits() : [];
+    if (cr.length) {
+      ctx.font = '22px ' + FONT; ctx.fillStyle = '#ffffff';
+      cr.forEach(function (c, i) { ctx.fillText(c, PANEL.x + PANEL.w / 2, PANEL.y + PANEL.h + 40 + i * 30); });
+    }
     ctx.restore();
   });
 })(window.LM);
