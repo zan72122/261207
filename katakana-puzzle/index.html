@@ -80,6 +80,9 @@
   });
   SLOTS.push({ ch: 'ン', c: 9, r: 5 });
   var N = SLOTS.length; // 46
+  var SLOT_OF = {};   // 文字 -> 穴の番号
+  var SLOT_AT = {};   // 'c,r' -> 穴の番号
+  SLOTS.forEach(function (s, i) { SLOT_OF[s.ch] = i; SLOT_AT[s.c + ',' + s.r] = i; });
 
   function toHira(ch) { return String.fromCharCode(ch.charCodeAt(0) - 0x60); }
 
@@ -124,6 +127,42 @@
     hira: '#5b4128', kata: '#ff5f89',
     glow: '#fff59a', glowShadow: 'rgba(255,196,0,1)'
   };
+
+  // ============================================================
+  // レベル（BRIEF2）：L1〜L6。L6 が MVP 仕様そのもの
+  //   place : 場所ヒントの段階（1=答えのまわりの小さい塊 2=十字 3=列だけ 4=半分 5=なし）
+  //   direct: 直接組（持つたびに読み上げ＋帯にひらがな）
+  //   icon  : 持った時に帯にアイコン（物の絵）   color: 段の色（ピースと盤の段）   sfx: 持った時に物の効果音
+  // ============================================================
+  var LEVELS = [null,
+    { place: 1, direct: true,  icon: true,  color: true,  sfx: true  },  // L1
+    { place: 1, direct: false, icon: true,  color: true,  sfx: true  },  // L2 最初の変化は直接組だけ
+    { place: 2, direct: false, icon: true,  color: true,  sfx: true  },  // L3
+    { place: 3, direct: false, icon: false, color: true,  sfx: false },  // L4 アイコンと効果音を一緒に外す
+    { place: 4, direct: false, icon: false, color: false, sfx: false },  // L5 色を外す
+    { place: 5, direct: false, icon: false, color: false, sfx: false }   // L6 = MVP
+  ];
+  var MAX_LEVEL = LEVELS.length - 1;
+  var LEVEL_KEY = 'katakana-puzzle-level';
+  function loadLevel() {
+    var v = NaN;
+    try { v = parseInt(localStorage.getItem(LEVEL_KEY), 10); } catch (e) { /* なくても動く */ }
+    return v >= 1 && v <= MAX_LEVEL ? v : 1;   // 初回は L1
+  }
+  function saveLevel(v) { try { localStorage.setItem(LEVEL_KEY, String(v)); } catch (e) { /* */ } }
+  var level = loadLevel();
+  var nextLevel = 0;           // クリアした後、次のゲームで使うレベル（0=なし）
+  function lv() { return LEVELS[level]; }
+
+  // 段の色（ア段・イ段・ウ段・エ段・オ段）。ン は段の外なので MVP のピンクのまま
+  var DAN = [
+    { name: 'a', top1: '#ffa197', top2: '#ee4237', side: '#b0271e', tile: '#ffcfc8', ink: '#e0352a' },  // 赤
+    { name: 'i', top1: '#ffe479', top2: '#ffae00', side: '#bd7c00', tile: '#ffecaa', ink: '#de9400' },  // 黄
+    { name: 'u', top1: '#b2eb8f', top2: '#3bb34b', side: '#257d31', tile: '#cff0bf', ink: '#2a9a3a' },  // 緑
+    { name: 'e', top1: '#a6d4ff', top2: '#3a86ea', side: '#1f5ca6', tile: '#cce3ff', ink: '#2a72d4' },  // 青
+    { name: 'o', top1: '#dabaff', top2: '#9655ec', side: '#622faf', tile: '#e6d6ff', ink: '#8346dc' },  // 紫
+    { name: 'n', top1: COL.top1, top2: COL.top2, side: COL.side, tile: '#ffd3e0', ink: COL.kata }     // ン
+  ];
 
   // ============================================================
   // 小道具
@@ -191,8 +230,11 @@
   var W = 0, H = 0, DPR = 1;
   var L = { cell: 60 };
   var bgCanvas = null;
-  var glyphs = {};   // ch -> { top, side, ax, ay, w, h }（キャンバスは端末ピクセル）
+  var glyphs = {};   // ch -> { top, side, topC, sideC, ax, ay, w, h }（キャンバスは端末ピクセル）
   var glyphCheck = null;
+  var holeMasks = null;     // 盤を描き直す時（色の軸の切り替え）に使う
+  var holeSprites = [];     // 穴の絵（場所ヒントの光の上に穴を描き直す）
+  var iconCache = {};       // アイコンの絵（文字ごと）
 
   function safeInsets() {
     var s = { t: 0, r: 0, b: 0, l: 0 };
@@ -235,6 +277,17 @@
     }
     L.sound = { x: L.band.x + L.band.w - 0.42 * cell, y: L.band.y + L.band.h / 2, r: 0.2 * cell };
     L.replay = { x: L.tray.x + L.tray.w / 2, y: L.tray.y + L.tray.h / 2, r: 0.5 * cell };
+    // BRIEF2：大人用の小さな Lv ボタン（音ボタンの左）
+    L.lv = { x: L.sound.x - 0.86 * cell, y: L.sound.y, w: 0.72 * cell, h: 0.38 * cell };
+    // レベル選び（Lv ボタンを押すと出る）
+    var bw = Math.min(1.25 * cell, (W * 0.92) / 7.2);
+    var bh = bw * 1.5, gap = bw * 0.16, padIn = bw * 0.32, head = bw * 0.42;
+    var pw = 6 * bw + 5 * gap + 2 * padIn, ph = head + bh + 2 * padIn;
+    var px = (W - pw) / 2, py = (H - ph) / 2;
+    L.picker = { x: px, y: py, w: pw, h: ph, bw: bw, bh: bh, head: head, btns: [] };
+    for (var n = 1; n <= MAX_LEVEL; n++) {
+      L.picker.btns.push({ n: n, x: px + padIn + (n - 1) * (bw + gap), y: py + padIn + head, w: bw, h: bh });
+    }
   }
 
   // ============================================================
@@ -293,16 +346,14 @@
     var hl = Math.max(1, 0.028 * L.cell * DPR);
     var masks = {};
     glyphs = {};
-    SLOTS.forEach(function (s) {
-      var r = renderMask(s.ch, fs, DPR, padPx);
-      var m = r.mask;
-      // ピースの上の面：上が明るいグラデーション＋左上のつや＋右下のかげ
+    // ピースの上の面：上が明るいグラデーション＋左上のつや＋右下のかげ
+    function makeTop(m, r, c1, c2) {
       var top = newCanvas(m.width, m.height), g = top.getContext('2d');
       g.drawImage(m, 0, 0);
       g.globalCompositeOperation = 'source-in';
       var gr = g.createLinearGradient(0, r.ay - r.ih / 2, 0, r.ay + r.ih / 2);
-      gr.addColorStop(0, COL.top1);
-      gr.addColorStop(1, COL.top2);
+      gr.addColorStop(0, c1);
+      gr.addColorStop(1, c2);
       g.fillStyle = gr;
       g.fillRect(0, 0, top.width, top.height);
       g.globalCompositeOperation = 'source-atop';
@@ -311,15 +362,28 @@
       g.globalAlpha = 0.35;
       g.drawImage(rim(m, -hl, -hl, COL.shade), 0, 0);
       g.globalAlpha = 1;
+      return top;
+    }
+    SLOTS.forEach(function (s) {
+      var r = renderMask(s.ch, fs, DPR, padPx);
+      var m = r.mask;
+      var dan = DAN[s.r];
+      var top = makeTop(m, r, COL.top1, COL.top2), side = tint(m, COL.side);
+      var colored = s.r < 5;   // ン は段の外：色ありのレベルでも MVP のピンク
       glyphs[s.ch] = {
         top: top,
-        side: tint(m, COL.side),
+        side: side,
+        topC: colored ? makeTop(m, r, dan.top1, dan.top2) : top,    // 段の色（BRIEF2 の色の軸）
+        sideC: colored ? tint(m, dan.side) : side,
         ax: r.ax, ay: r.ay, w: m.width, h: m.height, n: r.n
       };
       masks[s.ch] = m;
     });
     return masks;
   }
+  // 今のレベルのピースの色（色の軸が OFF なら MVP の全部同じピンク）
+  function pieceTop(gl) { return lv().color ? gl.topC : gl.top; }
+  function pieceSide(gl) { return lv().color ? gl.sideC : gl.side; }
 
   // 穴：字の形のくぼみ（底の色＋左上の内側のかげ＋右下の明るい壁）
   function makeHole(m) {
@@ -340,6 +404,22 @@
   function blit(g, img, cx, cy, ax, ay) {
     var x = Math.round(cx * DPR - ax), y = Math.round(cy * DPR - ay);
     g.drawImage(img, x / DPR, y / DPR, img.width / DPR, img.height / DPR);
+  }
+
+  // 盤（本体＋ンの出っぱり）の輪かく
+  function boardOutline(g) {
+    var cell = L.cell, bd = L.board, tb = L.tab;
+    var r = 0.28 * cell, x0 = bd.x, y0 = bd.y, x1 = bd.x + bd.w, y1 = bd.y + bd.h;
+    var tx1 = tb.x + tb.w, ty1 = tb.y + tb.h, rf = Math.min(0.2 * cell, (ty1 - y1) / 2);
+    g.beginPath();
+    g.moveTo(x0 + r, y0);
+    g.arcTo(x1, y0, x1, y1, r);
+    g.arcTo(x1, y1, tx1, y1, r);
+    g.arcTo(tx1, y1, tx1, ty1, rf);
+    g.arcTo(tx1, ty1, x0, ty1, r);
+    g.arcTo(x0, ty1, x0, y0, r);
+    g.arcTo(x0, y0, x1, y0, r);
+    g.closePath();
   }
 
   function buildBackground(masks) {
@@ -369,19 +449,7 @@
     g.stroke();
     // 盤（本体＋ンの出っぱり）を1本の輪かくで
     var bd = L.board, tb = L.tab;
-    function boardPath() {
-      var r = 0.28 * cell, x0 = bd.x, y0 = bd.y, x1 = bd.x + bd.w, y1 = bd.y + bd.h;
-      var tx1 = tb.x + tb.w, ty1 = tb.y + tb.h, rf = Math.min(0.2 * cell, (ty1 - y1) / 2);
-      g.beginPath();
-      g.moveTo(x0 + r, y0);
-      g.arcTo(x1, y0, x1, y1, r);
-      g.arcTo(x1, y1, tx1, y1, r);
-      g.arcTo(tx1, y1, tx1, ty1, rf);
-      g.arcTo(tx1, ty1, x0, ty1, r);
-      g.arcTo(x0, ty1, x0, y0, r);
-      g.arcTo(x0, y0, x1, y0, r);
-      g.closePath();
-    }
+    function boardPath() { boardOutline(g); }
     g.save();
     g.shadowColor = 'rgba(80,50,20,0.28)';
     g.shadowBlur = 0.18 * cell;
@@ -415,10 +483,22 @@
       g.stroke();
     }
     g.restore();
+    // 段の色（BRIEF2：色ありのレベルだけ）。穴のあるマスの地に、その段の色のタイル。空きマスは盤の地のまま
+    if (lv().color) {
+      SLOTS.forEach(function (s, i) {
+        var p = L.slots[i], inset = 0.035 * cell;
+        roundRect(g, p.x - cell / 2 + inset, p.y - cell / 2 + inset, cell - 2 * inset, cell - 2 * inset, 0.16 * cell);
+        g.fillStyle = DAN[s.r].tile;
+        g.fill();
+      });
+    }
     // 穴
+    holeSprites = [];
     SLOTS.forEach(function (s, i) {
       var gl = glyphs[s.ch];
-      blit(g, makeHole(masks[s.ch]), L.slots[i].x, L.slots[i].y, gl.ax, gl.ay);
+      var hs = makeHole(masks[s.ch]);
+      holeSprites[i] = hs;
+      blit(g, hs, L.slots[i].x, L.slots[i].y, gl.ax, gl.ay);
     });
     // トレイ
     var t = L.tray;
@@ -468,9 +548,11 @@
     cv.height = Math.round(H * DPR);
     computeLayout();
     var masks = buildGlyphs();
+    holeMasks = masks;
     buildBackground(masks);
     glyphCheck = checkGlyphs(masks);
     glowCache = null;
+    iconCache = {};
   }
 
   // ============================================================
@@ -496,6 +578,12 @@
   var LOG = [];
   var soundOn = true;
   try { soundOn = localStorage.getItem('katakana-puzzle-sound') !== 'off'; } catch (e) { /* なくても動く */ }
+  // BRIEF2
+  var holdShow = null;      // 持っている間の帯の表示 { ch, t0, hira, icon }
+  var placeHint = null;     // 場所ヒント { slot, stage, cells, focus, has, t0 }
+  var picker = null;        // 大人用のレベル選び { t0 }
+  var lvPop = -1e9;         // レベルが変わった時の Lv ボタンの光
+  var objVoice = null;      // 鳴っている物の効果音 { gain, end }
 
   function log(type, data) {
     var e = { t: Math.round(performance.now()), type: type };
@@ -516,6 +604,9 @@
   }
 
   function resetGame() {
+    // 前のゲームをクリアしていたら、ここで次のレベルへ進む（BRIEF2 追補）
+    if (nextLevel) setLevel(nextLevel, 'auto');
+    endHold();
     pieces.forEach(function (p) { p.state = 'queue'; p.tray = -1; });
     queue = shuffle(pieces.map(function (p) { return p.i; }));
     tray = [-1, -1, -1, -1];
@@ -585,6 +676,7 @@
     }
     p.tray = -1;
     if (drag && drag.p === p) { drag = null; lastDragEnd = now; }
+    endHold();
     placedCount++;
     missStreak = 0;
     lastSuccess = now;
@@ -601,7 +693,15 @@
         r: (0.07 + Math.random() * 0.06) * L.cell, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.01,
         t0: now + K.SNAP_MS, life: 600 + Math.random() * 300, color: ['#ffd23f', '#ffffff', '#ff8fb1', '#8fd3ff'][i % 4] });
     }
-    if (placedCount === N) { complete = true; completeAt = now; log('complete'); }
+    if (placedCount === N) { complete = true; completeAt = now; log('complete', { level: level }); levelClear(); }
+  }
+
+  // レベルNをクリアしたら、次のゲームは N+1（L6 は L6 のまま）。すぐ記憶するので、ここで閉じても次回は N+1 から
+  function levelClear() {
+    var nl = Math.min(MAX_LEVEL, level + 1);
+    nextLevel = nl !== level ? nl : 0;
+    saveLevel(nl);
+    log('level-clear', { level: level, next: nl });
   }
 
   function returnToTray(p, x, y, miss) {
@@ -610,6 +710,7 @@
     p.fx = x;
     p.fy = y;
     if (drag && drag.p === p) { drag = null; lastDragEnd = now; }
+    endHold();
     if (miss) {
       missStreak++;
       log('miss', { ch: p.ch, streak: missStreak });
@@ -770,6 +871,182 @@
   }
 
   // ============================================================
+  // BRIEF2：レベルの切り替え
+  // ============================================================
+  function setLevel(n, how) {
+    n = clamp(Math.round(n) || 1, 1, MAX_LEVEL);
+    var colorBefore = lv().color;
+    level = n;
+    nextLevel = 0;
+    saveLevel(n);
+    if (lv().color !== colorBefore && holeMasks) buildBackground(holeMasks);  // 盤の段の色をつける／外す
+    if (drag) startHold(drag.p, true);   // 持っている途中なら、新しいレベルの助けに入れ替える（音は鳴らさない）
+    lvPop = now;
+    log('level', { level: n, how: how || 'manual' });
+  }
+
+  // ============================================================
+  // BRIEF2：ピースを持った時の助け（直接組・アイコン・効果音・場所ヒント）
+  // ============================================================
+  function startHold(p, quiet) {
+    var conf = lv();
+    holdShow = (conf.direct || conf.icon) ? { ch: p.ch, t0: now, hira: conf.direct, icon: conf.icon } : null;
+    placeHint = conf.place < 5 ? makePlaceHint(p.i, conf.place) : null;
+    log('hold', { ch: p.ch, level: level, place: conf.place, direct: conf.direct, icon: conf.icon, color: conf.color, sfx: conf.sfx,
+      cells: placeHint ? placeHint.cells.length : 0 });
+    if (quiet) return;
+    if (conf.sfx) playObj(p.ch);
+    if (conf.direct) holdSpeak(p.ch);
+  }
+  function endHold() {
+    holdShow = null;
+    placeHint = null;
+  }
+
+  // 持つたびに読み上げ（L1）。iPad は一度「指をはなす操作」で声を解錠するまで話せないので、それまでの1回は話さない
+  function holdSpeak(ch) {
+    if (!soundOn) { log('speak-muted', { text: ch, on: 'hold' }); return; }
+    if (!speechUnlocked) { log('speak-locked', { text: ch, on: 'hold' }); return; }
+    speakNow(ch, true);
+  }
+
+  // 物の効果音（L1〜L3）。前の音は短くフェードして止める
+  function playObj(ch) {
+    if (!soundOn) { log('objsfx-muted', { ch: ch }); return; }
+    if (!ac || !master) { log('objsfx-noaudio', { ch: ch }); return; }
+    if (ac.state !== 'running') { log('objsfx-suspended', { ch: ch }); return; }   // まだ解錠前：あとで遅れて鳴らないように鳴らさない
+    var fn = OBJ_SFX[ch];
+    if (!fn) { log('objsfx-missing', { ch: ch }); return; }
+    try {
+      var t = ac.currentTime + 0.005;
+      if (objVoice && objVoice.end > t) {
+        objVoice.gain.gain.cancelScheduledValues(t);
+        objVoice.gain.gain.setValueAtTime(objVoice.gain.gain.value, t);
+        objVoice.gain.gain.linearRampToValueAtTime(0, t + 0.04);
+      }
+      var gn = ac.createGain();
+      gn.gain.value = 1;
+      gn.connect(master);
+      var dur = fn(ac, gn, t) || 1;
+      objVoice = { gain: gn, end: t + dur };
+      setTimeout(function () { try { gn.disconnect(); } catch (e) { /* */ } }, (dur + 0.6) * 1000);
+      log('objsfx', { ch: ch, dur: Math.round(dur * 100) / 100 });
+    } catch (e) { log('objsfx-error', { ch: ch, msg: String(e) }); }
+  }
+
+  // ---- 場所ヒントの光る領域 ----
+  // 盤のマス：c=0..9（右→左）、r=0..4。r=5 は ン のマスだけ
+  function cellOK(c, r) { return c >= 0 && c <= 9 && ((r >= 0 && r <= 4) || (r === 5 && c === 9)); }
+  function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  // 幅 w の帯の始まり（帯は v を含み、0..last に収まる）。帯の中での v の位置は毎回ランダム
+  function bandStart(v, w, last) { return randInt(Math.max(0, v - w + 1), Math.min(v, last - w + 1)); }
+  function allCells(fn) {
+    var out = [];
+    for (var c = 0; c <= 9; c++) for (var r = 0; r <= 5; r++) if (cellOK(c, r) && fn(c, r)) out.push([c, r]);
+    return out;
+  }
+  // 答えが領域の「真ん中」でないか：重心からの距離が、領域のマスの距離の中央値以上（外側の半分）なら OK
+  function offCenter(cells, ac0, ar0) {
+    var mx = 0, my = 0;
+    cells.forEach(function (q) { mx += q[0]; my += q[1]; });
+    mx /= cells.length; my /= cells.length;
+    var ds = cells.map(function (q) { return Math.hypot(q[0] - mx, q[1] - my); }).sort(function (a, b) { return a - b; });
+    var n = ds.length, med = n % 2 ? ds[(n - 1) / 2] : (ds[n / 2 - 1] + ds[n / 2]) / 2;
+    return Math.hypot(ac0 - mx, ar0 - my) >= med - 1e-9;
+  }
+  // 段階1：答えを含む不規則な小さい塊（4〜5マス、穴のあるマスだけ、答えのまわり2マス以内）。答えは塊の外側の半分のどこか
+  function blobCells(si) {
+    var s = SLOTS[si], D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (var tries = 0; tries < 400; tries++) {
+      var k = Math.random() < 0.5 ? 4 : 5;
+      var set = [[s.c, s.r]], has = {};
+      has[s.c + ',' + s.r] = 1;
+      while (set.length < k) {
+        var fr = [], seen = {};
+        for (var a = 0; a < set.length; a++) {
+          for (var d = 0; d < 4; d++) {
+            var c = set[a][0] + D4[d][0], r = set[a][1] + D4[d][1], key = c + ',' + r;
+            if (has[key] || seen[key] || SLOT_AT[key] === undefined) continue;
+            if (Math.max(Math.abs(c - s.c), Math.abs(r - s.r)) > 2) continue;
+            seen[key] = 1;
+            fr.push([c, r]);
+          }
+        }
+        if (!fr.length) break;
+        var q = fr[Math.floor(Math.random() * fr.length)];
+        set.push(q);
+        has[q[0] + ',' + q[1]] = 1;
+      }
+      if (set.length >= 3 && offCenter(set, s.c, s.r)) return set;
+    }
+    // 予備（ふつうは来ない）：答えと隣の1マス（2マスには真ん中がない）
+    var nb = D4.map(function (d) { return [s.c + d[0], s.r + d[1]]; }).filter(function (q) { return SLOT_AT[q[0] + ',' + q[1]] !== undefined; });
+    return [[s.c, s.r], nb[Math.floor(Math.random() * nb.length)]];
+  }
+  // 答えが領域全体のただ1つの中心マス（重心に一番近い唯一のマス）か
+  function isCentre(cells, ac0, ar0) {
+    var mx = 0, my = 0;
+    cells.forEach(function (q) { mx += q[0]; my += q[1]; });
+    mx /= cells.length; my /= cells.length;
+    var da = Math.hypot(ac0 - mx, ar0 - my), closer = 0;
+    for (var i = 0; i < cells.length; i++) {
+      var d = Math.hypot(cells[i][0] - mx, cells[i][1] - my);
+      if (d <= da + 1e-9 && !(cells[i][0] === ac0 && cells[i][1] === ar0)) closer++;
+    }
+    return closer === 0;
+  }
+  // 領域を作る。答えが光全体の真ん中になった時は作り直す（どの段階でも「答えは光の真ん中」にしない）
+  function regionFor(si, stage) {
+    var s = SLOTS[si], rg = null;
+    for (var tries = 0; tries < 40; tries++) {
+      rg = regionOnce(si, stage);
+      if (!rg || !isCentre(rg.cells, s.c, s.r)) break;
+    }
+    return rg;
+  }
+  // cells=光るマス、focus=答えのしぼりこみ（段階1は塊、段階2は十字の交点）
+  function regionOnce(si, stage) {
+    var s = SLOTS[si], cells, focus, info = {};
+    if (stage === 1) {
+      cells = blobCells(si);
+      focus = cells;
+    } else if (stage === 2) {
+      // 列と段の両方（十字）。どちらも幅2の帯、ときどき片方が幅3（交点は 2×2〜2×3）
+      var cw = 2, rw = 2;
+      if (Math.random() < 0.4) { if (Math.random() < 0.5) cw = 3; else rw = 3; }
+      var c0 = bandStart(s.c, cw, 9);
+      var r0 = s.r === 5 ? 6 - rw : bandStart(s.r, rw, 4);   // ン（r=5）は下の段とつなぐ
+      cells = allCells(function (c, r) { return (c >= c0 && c < c0 + cw) || (r >= r0 && r < r0 + rw); });
+      focus = allCells(function (c, r) { return c >= c0 && c < c0 + cw && r >= r0 && r < r0 + rw; });
+      info = { cw: cw, rw: rw, c0: c0, r0: r0 };
+    } else if (stage === 3) {
+      // 列だけ（段階2と同じ幅2の列の帯）
+      var c3 = bandStart(s.c, 2, 9);
+      cells = allCells(function (c) { return c >= c3 && c < c3 + 2; });
+      focus = cells;
+      info = { c0: c3, cw: 2 };
+    } else if (stage === 4) {
+      // 半分（10列のうち、答えの列を含む5列。どの5列かは毎回ランダム）
+      var c4 = bandStart(s.c, 5, 9);
+      cells = allCells(function (c) { return c >= c4 && c < c4 + 5; });
+      focus = cells;
+      info = { c0: c4, cw: 5 };
+    } else {
+      return null;
+    }
+    return { slot: si, stage: stage, cells: cells, focus: focus, info: info };
+  }
+  function makePlaceHint(si, stage) {
+    var rg = regionFor(si, stage);
+    if (!rg) return null;
+    rg.has = {};
+    rg.cells.forEach(function (q) { rg.has[q[0] + ',' + q[1]] = 1; });
+    rg.t0 = now;
+    log('place-hint', { ch: SLOTS[si].ch, stage: stage, n: rg.cells.length, focus: rg.focus.length });
+    return rg;
+  }
+
+  // ============================================================
   // 入力
   // ============================================================
   function hitTray(x, y) {
@@ -795,6 +1072,23 @@
     var x = e.clientX, y = e.clientY;
     var sd = Math.hypot(x - L.sound.x, y - L.sound.y);
     if (sd <= Math.max(0.42 * L.cell, 24)) { toggleSound(); return; }
+    // BRIEF2：レベル選びが開いている時は、ボタンを選ぶか、外を押して閉じるだけ
+    if (picker) {
+      var pk = L.picker, chosen = 0;
+      pk.btns.forEach(function (b) { if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) chosen = b.n; });
+      if (chosen) setLevel(chosen, 'manual');
+      picker = null;
+      lastDragEnd = now;
+      log('picker', { open: false, chosen: chosen });
+      return;
+    }
+    var lb = L.lv;
+    if (!drag && Math.abs(x - lb.x) <= Math.max(lb.w / 2 + 0.06 * L.cell, 22) && Math.abs(y - lb.y) <= Math.max(lb.h / 2 + 0.12 * L.cell, 22)) {
+      picker = { t0: now };
+      idleHint = null;
+      log('picker', { open: true });
+      return;
+    }
     if (complete && now - completeAt > 3000 && Math.hypot(x - L.replay.x, y - L.replay.y) < Math.max(1.0 * L.cell, 60)) {
       resetGame();
       return;
@@ -815,6 +1109,7 @@
     idleHint = null;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* なくても動く */ }
     log('pick', { ch: p.ch, pointer: e.pointerType });
+    startHold(p);
   }
 
   function checkAutoSnap() {
@@ -902,7 +1197,7 @@
         want = idleHint.slot; kind = 'idle';
       } else {
         idleHint = null;
-        if (now - lastSuccess >= K.IDLE_HINT && now - lastDragEnd >= 2500 && now - lastIdleHint >= K.IDLE_REPEAT) {
+        if (!picker && now - lastSuccess >= K.IDLE_HINT && now - lastDragEnd >= 2500 && now - lastIdleHint >= K.IDLE_REPEAT) {
           var cands = [];
           for (var i = 0; i < 4; i++) if (tray[i] >= 0 && pieces[tray[i]].state === 'tray' && now >= pieces[tray[i]].t0) cands.push(tray[i]);
           if (cands.length) {
@@ -1006,18 +1301,19 @@
     ctx.shadowBlur = (4 + 10 * lift) * DPR;
     ctx.shadowOffsetX = (0.02 + 0.06 * lift) * cell * DPR;
     ctx.shadowOffsetY = (0.04 + 0.14 * lift) * cell * DPR;
-    ctx.drawImage(gl.side, -ax, -ay + depth, w, h);
+    var side = pieceSide(gl), top = pieceTop(gl);
+    ctx.drawImage(side, -ax, -ay + depth, w, h);
     ctx.restore();
     // 側面（厚み）
     var step = Math.max(0.6, depth / 4);
-    for (var k = depth; k > 0; k -= step) ctx.drawImage(gl.side, -ax, -ay + k, w, h);
+    for (var k = depth; k > 0; k -= step) ctx.drawImage(side, -ax, -ay + k, w, h);
     // 上の面
-    ctx.drawImage(gl.top, -ax, -ay, w, h);
+    ctx.drawImage(top, -ax, -ay, w, h);
     ctx.restore();
   }
 
   function drawPlaced(p) {
-    var gl = glyphs[p.ch], T = L.slots[p.i], s = SLOTS[p.i];
+    var gl = glyphs[p.ch], T = L.slots[p.i], s = SLOTS[p.i], top = pieceTop(gl);
     var age = now - p.t0;
     if (age < K.SNAP_MS) {
       var e = easeOutCubic(age / K.SNAP_MS);
@@ -1039,10 +1335,10 @@
       ctx.save();
       ctx.translate(T.x, T.y + dy);
       ctx.scale(pop, pop);
-      ctx.drawImage(gl.top, -gl.ax / DPR, -gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+      ctx.drawImage(top, -gl.ax / DPR, -gl.ay / DPR, gl.w / DPR, gl.h / DPR);
       ctx.restore();
     } else {
-      blit(ctx, gl.top, T.x, T.y, gl.ax, gl.ay);
+      blit(ctx, top, T.x, T.y, gl.ax, gl.ay);
     }
     // 完成後：呼吸するような光の波
     if (complete && celebrated) {
@@ -1050,7 +1346,7 @@
       ctx.save();
       ctx.globalAlpha = 0.28 * br * br;
       ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(gl.top, T.x - gl.ax / DPR, T.y + dy - gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+      ctx.drawImage(top, T.x - gl.ax / DPR, T.y + dy - gl.ay / DPR, gl.w / DPR, gl.h / DPR);
       ctx.restore();
     }
   }
@@ -1116,6 +1412,7 @@
       }
       return;
     }
+    if (holdShow) { drawHoldBand(); return; }   // BRIEF2：持っている間はその文字のひらがな／アイコン
     if (!band.ch) return;
     var age = (now - band.t0) / 1000;
     var sc = 0.6 + 0.4 * easeOutBack(age / 0.35);
@@ -1132,10 +1429,11 @@
     ctx.lineWidth = fs * 0.14;
     ctx.strokeStyle = '#ffffff';
     ctx.strokeText(band.ch, -gap, 0);
-    ctx.fillStyle = COL.kata;
+    var kc = lv().color ? DAN[SLOTS[SLOT_OF[band.ch]].r].ink : COL.kata;   // 色ありのレベルではピースと同じ段の色
+    ctx.fillStyle = kc;
     ctx.fillText(band.ch, -gap, 0);
     ctx.lineWidth = fs * 0.05;
-    ctx.strokeStyle = COL.kata;
+    ctx.strokeStyle = kc;
     ctx.strokeText(band.ch, -gap, 0);
     // ひらがな（大きく、こい色）
     var fh = fs * 1.08;
@@ -1148,6 +1446,221 @@
     ctx.lineWidth = fh * 0.045;
     ctx.strokeStyle = COL.hira;
     ctx.strokeText(toHira(band.ch), gap, 0);
+    ctx.restore();
+  }
+
+  // ---- BRIEF2：アイコン（物の絵。全部コードで描いたイラスト） ----
+  function iconSprite(ch, size) {
+    var px = Math.max(8, Math.round(size * DPR));
+    var c = iconCache[ch];
+    if (c && c.width === px) return c;
+    if (!ICONS[ch]) return null;
+    c = newCanvas(px, px);
+    var g = c.getContext('2d');
+    g.save();
+    g.scale(px / 100, px / 100);
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    try { ICONS[ch](g); } catch (e) { log('icon-error', { ch: ch, msg: String(e) }); }
+    g.restore();
+    iconCache[ch] = c;
+    return c;
+  }
+
+  // 持っている間の帯：L1 は［アイコン］［ひらがな］、L2〜L3 は［アイコン］だけ
+  function drawHoldBand() {
+    var b = L.band, cell = L.cell, h = holdShow;
+    var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    var age = (now - h.t0) / 1000;
+    var sc = 0.6 + 0.4 * easeOutBack(age / 0.3);
+    var fs = Math.min(b.h * 0.78, cell * 0.78), fh = fs * 1.08;
+    var isz = b.h * 1.12;
+    var spr = h.icon ? iconSprite(h.ch, isz) : null;
+    var parts = [];
+    if (spr) parts.push({ kind: 'icon', w: isz });
+    if (h.hira) parts.push({ kind: 'hira', w: fh * 1.05 });
+    var gapX = 0.3 * cell, total = -gapX;
+    parts.forEach(function (q) { total += q.w + gapX; });
+    var x = -total / 2;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+    parts.forEach(function (q) {
+      var mx = x + q.w / 2;
+      if (q.kind === 'icon') {
+        ctx.drawImage(spr, mx - isz / 2, -isz / 2, isz, isz);
+      } else {
+        var hc = toHira(h.ch);
+        ctx.font = '400 ' + fh + 'px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = fh * 0.14;
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeText(hc, mx, 0);
+        ctx.fillStyle = COL.hira;
+        ctx.fillText(hc, mx, 0);
+        ctx.lineWidth = fh * 0.045;
+        ctx.strokeStyle = COL.hira;
+        ctx.strokeText(hc, mx, 0);
+      }
+      x += q.w + gapX;
+    });
+    ctx.restore();
+  }
+
+  // ---- BRIEF2：場所ヒント（盤の上の光る領域）。光の上に穴を描き直して、穴の形は見えたままにする ----
+  function cellRect(c, r) {
+    var bb = L.board, cell = L.cell;
+    return { x: bb.x + L.pad + (9 - c) * cell, y: bb.y + L.pad + r * cell, w: cell, h: cell };
+  }
+  function drawPlaceHint() {
+    var ph = placeHint;
+    if (!ph || !drag) return;
+    var cell = L.cell;
+    var t = (now - ph.t0) / 1000;
+    var fade = clamp(t / 0.25, 0, 1);
+    var pulse = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 1.6);
+    var path = function () {
+      ctx.beginPath();
+      ph.cells.forEach(function (q) { var R = cellRect(q[0], q[1]); ctx.rect(R.x, R.y, R.w, R.h); });
+    };
+    var edges = function () {
+      ctx.beginPath();
+      ph.cells.forEach(function (q) {
+        var R = cellRect(q[0], q[1]), c = q[0], r = q[1];
+        if (!ph.has[c + ',' + (r - 1)]) { ctx.moveTo(R.x, R.y); ctx.lineTo(R.x + R.w, R.y); }
+        if (!ph.has[c + ',' + (r + 1)]) { ctx.moveTo(R.x, R.y + R.h); ctx.lineTo(R.x + R.w, R.y + R.h); }
+        if (!ph.has[(c - 1) + ',' + r]) { ctx.moveTo(R.x + R.w, R.y); ctx.lineTo(R.x + R.w, R.y + R.h); }   // c-1 は右どなり
+        if (!ph.has[(c + 1) + ',' + r]) { ctx.moveTo(R.x, R.y); ctx.lineTo(R.x, R.y + R.h); }
+      });
+    };
+    // 光っていない所の盤を少し暗く（スポットライト）。光った所の段の色は消さない
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ph.cells.forEach(function (q) { var R = cellRect(q[0], q[1]); ctx.rect(R.x, R.y, R.w, R.h); });
+    ctx.clip('evenodd');
+    boardOutline(ctx);
+    ctx.fillStyle = 'rgba(80,50,20,0.2)';
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = fade;
+    path();
+    ctx.fillStyle = 'rgba(255,255,236,' + (0.3 + 0.1 * pulse) + ')';
+    ctx.fill();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    edges();
+    ctx.lineWidth = 0.22 * cell;
+    ctx.strokeStyle = 'rgba(120,205,255,' + (0.25 + 0.15 * pulse) + ')';
+    ctx.stroke();
+    ctx.lineWidth = 0.08 * cell;
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.stroke();
+    ctx.restore();
+    // 穴を描き直す（まだはまっていない穴だけ）
+    ph.cells.forEach(function (q) {
+      var si = SLOT_AT[q[0] + ',' + q[1]];
+      if (si === undefined || pieces[si].state === 'placed' || !holeSprites[si]) return;
+      var gl = glyphs[SLOTS[si].ch];
+      blit(ctx, holeSprites[si], L.slots[si].x, L.slots[si].y, gl.ax, gl.ay);
+    });
+  }
+
+  // ---- BRIEF2：大人用の Lv ボタン（音ボタンと同じく小さく目立たなく） ----
+  function drawLvButton() {
+    var b = L.lv, cell = L.cell;
+    var pop = clamp(1 - (now - lvPop) / 1400, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = 0.45 + 0.55 * pop;
+    ctx.translate(b.x, b.y);
+    var s = 1 + 0.25 * Math.sin(Math.PI * clamp((now - lvPop) / 500, 0, 1)) * (pop > 0 ? 1 : 0);
+    ctx.scale(s, s);
+    roundRect(ctx, -b.w / 2, -b.h / 2, b.w, b.h, b.h / 2);
+    ctx.fillStyle = pop > 0 ? 'rgba(255,236,140,0.95)' : 'rgba(255,255,255,0.7)';
+    ctx.fill();
+    ctx.fillStyle = '#6b5a48';
+    ctx.font = '700 ' + (b.h * 0.62) + 'px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Lv' + level, 0, b.h * 0.03);
+    ctx.restore();
+  }
+
+  // レベル選びのボタンの中の小さな印（大人向け）：場所ヒントの形、あ（直接組）、絵（アイコン＋効果音）、色
+  function drawMiniPlace(stage, x, y, w) {
+    var cs = w / 10, h = cs * 5;
+    var demo = { 1: [[4, 1], [5, 1], [5, 2], [6, 2]], 2: null, 3: null, 4: null };
+    for (var c = 0; c < 10; c++) {
+      for (var r = 0; r < 5; r++) {
+        var lit = false;
+        if (stage === 1) lit = demo[1].some(function (q) { return q[0] === c && q[1] === r; });
+        else if (stage === 2) lit = c === 3 || c === 4 || r === 1 || r === 2;
+        else if (stage === 3) lit = c === 3 || c === 4;
+        else if (stage === 4) lit = c >= 5;
+        ctx.fillStyle = lit ? '#ffe45c' : 'rgba(150,110,60,0.25)';
+        ctx.fillRect(x + c * cs + cs * 0.1, y + r * cs + cs * 0.1, cs * 0.8, cs * 0.8);
+      }
+    }
+    return h;
+  }
+  function drawPicker() {
+    if (!picker) return;
+    var pk = L.picker, cell = L.cell;
+    var a = clamp((now - picker.t0) / 150, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(60,40,20,0.35)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.shadowColor = 'rgba(60,40,20,0.3)';
+    ctx.shadowBlur = 16 * DPR;
+    roundRect(ctx, pk.x, pk.y, pk.w, pk.h, 0.25 * cell);
+    ctx.fillStyle = '#fffaf0';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#6b5a48';
+    ctx.font = '700 ' + (pk.head * 0.55) + 'px ' + FONT;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('レベル', pk.x + pk.bw * 0.32, pk.y + pk.bw * 0.32 + pk.head * 0.4);
+    var sel = nextLevel || level;
+    pk.btns.forEach(function (b) {
+      var conf = LEVELS[b.n], on = b.n === sel;
+      roundRect(ctx, b.x, b.y, b.w, b.h, 0.18 * b.w);
+      ctx.fillStyle = on ? '#ffe27a' : '#f3e3c6';
+      ctx.fill();
+      ctx.lineWidth = on ? 0.05 * b.w : 0.02 * b.w;
+      ctx.strokeStyle = on ? '#e0a800' : 'rgba(150,110,60,0.5)';
+      ctx.stroke();
+      ctx.fillStyle = '#5b4128';
+      ctx.font = '700 ' + (b.w * 0.46) + 'px ' + FONT;
+      ctx.textAlign = 'center';
+      ctx.fillText(String(b.n), b.x + b.w / 2, b.y + b.w * 0.36);
+      // 場所ヒントの形
+      var mw = b.w * 0.74;
+      if (conf.place < 5) drawMiniPlace(conf.place, b.x + (b.w - mw) / 2, b.y + b.w * 0.7, mw);
+      // あ・絵・色
+      var iy = b.y + b.h - b.w * 0.27, isz = b.w * 0.26, xs = [b.x + b.w * 0.2, b.x + b.w * 0.5, b.x + b.w * 0.8];
+      ctx.globalAlpha = a * (conf.direct ? 1 : 0.15);
+      ctx.font = '700 ' + (isz * 0.95) + 'px ' + FONT;
+      ctx.fillStyle = COL.hira;
+      ctx.fillText('あ', xs[0], iy);
+      ctx.globalAlpha = a * (conf.icon ? 1 : 0.15);
+      var ic = iconSprite('リ', isz * 1.1);
+      if (ic) ctx.drawImage(ic, xs[1] - isz * 0.55, iy - isz * 0.55, isz * 1.1, isz * 1.1);
+      ctx.globalAlpha = a * (conf.color ? 1 : 0.15);
+      for (var k = 0; k < 5; k++) {
+        var ang = -Math.PI / 2 + k * Math.PI * 2 / 5;
+        ctx.beginPath();
+        ctx.arc(xs[2] + Math.cos(ang) * isz * 0.28, iy + Math.sin(ang) * isz * 0.28, isz * 0.17, 0, Math.PI * 2);
+        ctx.fillStyle = DAN[k].top2;
+        ctx.fill();
+      }
+      ctx.globalAlpha = a;
+    });
     ctx.restore();
   }
 
@@ -1254,10 +1767,12 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawPlaceHint();
     drawHint();
     pieces.forEach(function (p) { if (p.state === 'placed') drawPlaced(p); });
     drawBand();
     drawSoundIcon();
+    drawLvButton();
     drawTrayPieces();
     drawReplay();
     if (drag) {
@@ -1265,6 +1780,7 @@
       drawPieceFloating(drag.p, s.x, s.y, 1, 1 - s.pull * 1.6, 0);
     }
     drawParticles();
+    drawPicker();
   }
 
   function frame(t) {
@@ -1275,6 +1791,20 @@
     render();
     requestAnimationFrame(frame);
   }
+
+  // ============================================================
+  // BRIEF2：アイコン（46枚のイラスト。絵文字・画像は使わず、全部キャンバスで描く）
+  // ============================================================
+  /*ICONS-BEGIN*/
+  var ICONS = {};
+  /*ICONS-END*/
+
+  // ============================================================
+  // BRIEF2：物の効果音（46種。録音は使わず、全部 Web Audio で合成）
+  // ============================================================
+  /*SFX-BEGIN*/
+  var OBJ_SFX = {};
+  /*SFX-END*/
 
   // ============================================================
   // 起動
@@ -1323,7 +1853,22 @@
     glyphs: function () { return glyphs; },
     synthClick: synthClick,
     synthFanfare: synthFanfare,
-    toHira: toHira
+    toHira: toHira,
+    // BRIEF2
+    LEVELS: LEVELS, DAN: DAN, ICONS: ICONS, OBJ_SFX: OBJ_SFX,
+    get level() { return level; },
+    get nextLevel() { return nextLevel; },
+    get axes() { return lv(); },
+    get holdShow() { return holdShow; },
+    get placeHint() { return placeHint; },
+    get picker() { return !!picker; },
+    get speechUnlocked() { return speechUnlocked; },
+    get audioState() { return ac ? ac.state : 'none'; },
+    setLevel: function (n) { setLevel(n, 'test'); },
+    regionFor: regionFor,
+    offCenter: offCenter,
+    cellRect: cellRect,
+    iconSprite: iconSprite
   };
 })();
 </script>
