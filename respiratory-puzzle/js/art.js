@@ -309,16 +309,19 @@
   RP.drawPuff = function (g, x, y, r, used, spark, t) {
     var a = g.globalAlpha;
     g.fillStyle = '#ffffff';
-    g.globalAlpha = a * 0.34;
-    g.beginPath(); g.arc(x, y, r * 1.75, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = a * 0.36;
+    g.beginPath(); g.arc(x, y, r * 1.8, 0, Math.PI * 2); g.fill();
+    // 白いふち（水色の管の上でも見えるように）
+    g.globalAlpha = a * 0.92;
+    g.beginPath(); g.arc(x, y, r + 1.7, 0, Math.PI * 2); g.fill();
     g.globalAlpha = a;
-    g.fillStyle = RP.mix('#6fcbff', '#b9a2ee', used);
+    g.fillStyle = RP.mix('#4bb6fb', '#a98fe8', used);
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.85)';
-    g.beginPath(); g.arc(x - r * 0.28, y - r * 0.3, r * 0.42, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.88)';
+    g.beginPath(); g.arc(x - r * 0.28, y - r * 0.3, r * 0.4, 0, Math.PI * 2); g.fill();
     if (spark && used < 0.5) {
       g.globalAlpha = a * (1 - used * 2) * (0.6 + 0.4 * Math.sin(t * 9 + x * 0.1));
-      RP.sparkle(g, x + r * 1.1, y - r * 1.1, r * 0.9, '#ffffff');
+      RP.sparkle(g, x + r * 1.15, y - r * 1.15, r * 0.9, '#ffffff');
       g.globalAlpha = a;
     }
   };

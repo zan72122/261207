@@ -593,7 +593,7 @@
           pos.x += Math.cos(t * 2.3 + p.ph) * 3.2;
           pos.y += Math.sin(t * 2.9 + p.ph) * 3.2;
         }
-        if (ui > 0) noteReach(p, pos);
+        if (ui > 0 && !p.gone) noteReach(p, pos);
       } else {
         // 吐く：来た道をもどって、入口から外へ
         var d2 = lenMain - (lenMain + lenOut) * softLinear(uo);
@@ -602,7 +602,7 @@
         p.alpha = pos.a;
         if (p.i0 > 0) p.alpha = Math.min(pos.a, 1 - span(uo, 0.82, 1));
         moving = uo < 1;
-        if (pos.zone === 'out' && !b.outLogged) { b.outLogged = true; log('airOut', { from: p.entry, kind: b.kind }); }
+        if (pos.zone === 'out' && !b.outLogged && !p.gone) { b.outLogged = true; log('airOut', { from: p.entry, kind: b.kind }); }
         if (uo >= 1) {
           p.done = true;
           if (p.toRing) blowBubble(b);
@@ -754,11 +754,14 @@
         if (state.breath.kind === 'idle') startBreath('deep');
         return;
       }
-      // 小さなしゃぼん玉はタップでわれる
-      for (var i = state.bubbles.length - 1; i >= 0; i--) {
+      // 小さなしゃぼん玉はタップでわれる（かたまっていたら、指にいちばん近いもの）
+      var hit = -1, hd = 1e9;
+      for (var i = 0; i < state.bubbles.length; i++) {
         var q = state.bubbles[i];
-        if (Math.hypot(w.x - q.x, w.y - q.y) < q.r + 20) { popBubble(i); return; }
+        var bd = Math.hypot(w.x - q.x, w.y - q.y);
+        if (bd < q.r + 20 && bd < hd) { hd = bd; hit = i; }
       }
+      if (hit >= 0) { popBubble(hit); return; }
       if (canPlay && w.x > 440 && w.x < 760 && w.y > 20 && w.y < 790) {
         // 子どもをタップ：にっこりして小さくジャンプ
         state.happyUntil = Math.max(state.happyUntil, state.t + 0.9);
@@ -1147,7 +1150,7 @@
         var q = puffAt(p, p.dist + dir * k * 9, p.out);
         if (q.zone !== p.zone) continue;
         g.globalAlpha = a * q.a * (k === 1 ? 0.5 : 0.26);
-        g.fillStyle = RP.mix('#a9defd', '#cdbdf3', p.used);
+        g.fillStyle = RP.mix('#8fd2fc', '#c3b1f1', p.used);
         g.beginPath();
         g.arc(q.x, q.y, p.r * (k === 1 ? 0.72 : 0.5), 0, Math.PI * 2);
         g.fill();
