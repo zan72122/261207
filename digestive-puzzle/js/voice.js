@@ -71,7 +71,12 @@
     if (store[url]) return;
     var rec = store[url] = { state: 'loading', blob: null };
     if (!window.fetch || location.protocol === 'file:') { rec.state = 'unknown'; return; }
-    fetch(url).then(function (res) {
+    // まず有無だけを軽く確かめる（無いファイルのために本文を落とさない）
+    fetch(url, { method: 'HEAD' }).then(function (head) {
+      if (head.status === 404 || head.status === 410) { rec.state = 'missing'; return null; }
+      return fetch(url);
+    }).then(function (res) {
+      if (!res) return null;
       if (!res.ok) { rec.state = 'missing'; return null; }
       return res.blob();
     }).then(function (b) {
@@ -248,5 +253,41 @@
     /** 全部はまったとき：特別ボイス */
     complete: function (onEnd) { return play('voice', VOICE_DIR + 'complete.mp3', { kind: 'complete', onEnd: onEnd }); },
     stop: function () { stop('voice'); }
+  };
+
+  // ------------------------------------------------------------
+  // BRIEF4 音のフック（トレイのピースをタップ＝動かさず離すと、その臓器らしい実録音）
+  // ------------------------------------------------------------
+  // 実録音のみ（合成音は使わない）。ファイルは digestive-puzzle/sfx/ に hook_<id>.mp3 の名前で置く。
+  // 無いピースは無音。対応表と入手状況は BRIEF4_TABLE.md。
+  // CC-BY の素材を置いたときは、下の credit に「題名 — 作者（CC BY 4.0）」のように書くと、
+  // アプリ内（レベルボタンのパネルの下）に小さく全件表示される。CC0 は credit を空のままでよい。
+  var SFX_DIR = 'sfx/';
+  var hook_files = [
+    { id: 'mouth', file: 'hook_mouth.mp3', sound: '噛む音（カリカリ・もぐもぐ）', license: '', credit: '' },
+    { id: 'saliva', file: 'hook_saliva.mp3', sound: '水の滴る音（ぽたん）', license: '', credit: '' },
+    { id: 'eso', file: 'hook_eso.mp3', sound: '飲み込む音（ゴクッ）', license: '', credit: '' },
+    { id: 'stomach', file: 'hook_stomach.mp3', sound: 'お腹のぐるぐる・泡の音', license: '', credit: '' },
+    { id: 'liver', file: 'hook_liver.mp3', sound: '水がこされて落ちる音（ろ過・コーヒーのドリップ）', license: '', credit: '' },
+    { id: 'gall', file: 'hook_gall.mp3', sound: '液体が絞り出される音（ぴゅっ）', license: '', credit: '' },
+    { id: 'panc', file: 'hook_panc.mp3', sound: 'シュワシュワ泡の音（炭酸）', license: '', credit: '' },
+    { id: 'small', file: 'hook_small.mp3', sound: '水がくねくね流れる音（小川・ホース）', license: '', credit: '' },
+    { id: 'large', file: 'hook_large.mp3', sound: '低いぐるぐる音（ゆっくりした泡・低い水音）', license: '', credit: '' },
+    { id: 'oshiri', file: 'hook_oshiri.mp3', sound: 'コロンと落ちる音（木の玉・小石が転がって止まる）', license: '', credit: '' }
+  ];
+  DP.hook_files = hook_files;
+  channel('hook');
+  hook_files.forEach(function (h) { preload(SFX_DIR + h.file); });
+
+  DP.Hook = {
+    play: function (id) { return play('hook', SFX_DIR + 'hook_' + id + '.mp3', { kind: 'hook', id: id }); },
+    stop: function () { stop('hook'); }
+  };
+
+  /** アプリ内に表示するクレジット（credit が書かれた素材すべて） */
+  DP.sfxCredits = function () {
+    var out = [];
+    hook_files.concat(DP.sfx_files || []).forEach(function (h) { if (h.credit) out.push(h.credit); });
+    return out;
   };
 })(window.DP);

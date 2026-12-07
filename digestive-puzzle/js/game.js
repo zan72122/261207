@@ -5,6 +5,7 @@
  * - 失敗・減点なし
  * - BRIEF2：音声（持った・はまった・間違えた・完成）。ファイルが無ければ無音で続行。右上に音声ON/OFFの小さなボタン
  * - BRIEF3：難易度（レベル1〜99）。助けの軸5つを levels.js の表どおりに切り替える。右上に小さなレベルボタン
+ * - BRIEF4：音のフック。トレイのピースをタップ（動かさず離す）と、その臓器らしい実録音（ファイルが無ければ無音）
  */
 (function (DP) {
   'use strict';
@@ -25,7 +26,7 @@
     sound: { x: W - 38, y: 38, r: 22, pressAt: -9 },
     level: { x: W - 92, y: 38, r: 22, popAt: -9 },
     // レベルボタンをタップしたときだけ出る、大人用の小さなパネル（固定UIではない）
-    panel: { open: false, changed: false, x: 0, y: 0, w: 300, h: 150, minus: { x: 0, y: 0, r: 27 }, plus: { x: 0, y: 0, r: 27 } },
+    panel: { open: false, changed: false, credits: [], x: 0, y: 0, w: 300, h: 150, minus: { x: 0, y: 0, r: 27 }, plus: { x: 0, y: 0, r: 27 } },
     press: null
   };
   var FONT = '"Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif';
@@ -337,7 +338,7 @@
     log('level', { level: n, axes: DP.LEVEL_TABLE[n - 1] });
     return true;
   }
-  function openPanel() { ui.panel.open = true; ui.panel.changed = false; }
+  function openPanel() { layoutCredits(); ui.panel.open = true; ui.panel.changed = false; }
   function closePanel() {
     var pn = ui.panel;
     if (!pn.open) return;
@@ -397,7 +398,7 @@
     // BRIEF3 軸1：トレイの並び（流れ順 → ランダム）
     state.queue = cfg.tray === 0 ? DP.FLOW_ORDER.slice() : DP.shuffle(pieceList.map(function (p) { return p.id; }));
     pieceList.forEach(function (p) {
-      p.state = 'queue'; p.pad = -1; p.tween = null; p.pulseAt = -99; p.pulseKind = ''; p.placedAt = -99;
+      p.state = 'queue'; p.pad = -1; p.tween = null; p.pulseAt = -99; p.pulseKind = ''; p.placedAt = -99; p.tapAt = -9;
     });
     var order0 = state.queue.slice();
     for (var i = 0; i < PADS.length; i++) dealToPad(i, 0.25 + i * 0.12);
@@ -439,6 +440,7 @@
     p.tween = null;
     p.scale = 1;
     pulse(p, 'pop');
+    DP.Hook.stop();
     dealToPad(pad, 0.3);
     buildWells();
     state.happyUntil = Math.max(state.happyUntil, state.t + 1.1);
@@ -979,10 +981,22 @@
     state.drag = {
       id: p.id, pid: e.pointerId, px: w.x, py: w.y,
       gx: p.x - w.x, gy: p.y - w.y, s0: p.scale, t0: state.t,
-      lift: e.pointerType === 'mouse' ? 0 : 36
+      lift: e.pointerType === 'mouse' ? 0 : 36,
+      sx: w.x, sy: w.y, r0: performance.now(), moved: false, voiced: false
     };
     log('pick', { id: p.id });
-    DP.Voice.hold(p.id);
+  }
+
+  // 「持った」と「タップ」の見分け（BRIEF4）：
+  //  動かし始めた／しばらく押さえた → 持った（BRIEF2 の hold ボイス。フックは鳴らさない）
+  //  動かさずにすぐ離した           → タップ（フックの音。hold ボイスは鳴らさない）
+  var TAP_MOVE = 10, TAP_HOLD_MS = 450;
+  function startHold(d) {
+    if (d.voiced) return;
+    d.voiced = true;
+    DP.Hook.stop();
+    DP.Voice.hold(d.id);
+    log('hold', { id: d.id });
   }
 
   function onMove(e) {
@@ -993,6 +1007,10 @@
     d.px = w.x;
     d.py = w.y;
     state.lastInputAt = state.t;
+    if (!d.moved && Math.hypot(w.x - d.sx, w.y - d.sy) > TAP_MOVE) {
+      d.moved = true;
+      startHold(d);
+    }
   }
 
   function onUp(e) {
@@ -1011,6 +1029,14 @@
     state.lastInputAt = state.t;
     var p = pieces[d.id];
     state.drag = null;
+    if (!d.moved && !d.voiced && e.type !== 'pointercancel') {
+      // タップ：その臓器らしい音（BRIEF4）。ピースはその場でぷるんとして台に戻る
+      returnToTray(p, true);
+      p.tapAt = state.t;
+      log('tap', { id: p.id });
+      DP.Hook.play(p.id);
+      return;
+    }
     var tg = figToWorld(p.cx, p.cy);
     var near = Math.hypot(p.x - tg.x, p.y - tg.y) < SNAP_RELEASE || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_RELEASE - 12;
     if (near) { snapTo(p); return; }
@@ -1033,14 +1059,14 @@
     };
   }
 
-  function returnToTray(p) {
+  function returnToTray(p, quiet) {
     var pad = PADS[p.pad];
     p.state = 'return';
     p.tween = {
-      t0: state.t, dur: 0.4, x0: p.x, y0: p.y, s0: p.scale, x1: pad.x, y1: pad.y, s1: p.trayScale, ease: ease.outCubic,
+      t0: state.t, dur: quiet ? 0.2 : 0.4, x0: p.x, y0: p.y, s0: p.scale, x1: pad.x, y1: pad.y, s1: p.trayScale, ease: ease.outCubic,
       done: function () { p.state = 'tray'; }
     };
-    log('return', { id: p.id });
+    if (!quiet) log('return', { id: p.id });
   }
 
   function dropDrag() {
@@ -1095,6 +1121,7 @@
       p.x = d.px + lerp(d.gx, 0, k);
       p.y = d.py + lerp(d.gy, -d.lift, k);
       p.scale = lerp(d.s0, p.dragScale, k);
+      if (!d.voiced && performance.now() - d.r0 > TAP_HOLD_MS) startHold(d);
       var tg = figToWorld(p.cx, p.cy);
       if (Math.hypot(p.x - tg.x, p.y - tg.y) < SNAP_AUTO || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_AUTO - 6) {
         try { canvas.releasePointerCapture(d.pid); } catch (err) { /* 無視 */ }
@@ -1273,12 +1300,19 @@
   function drawLoose(g, p, lifted) {
     var t = state.t;
     var x = p.x, y = p.y, s = p.scale, rot = 0;
+    var tu = (t - (p.tapAt || -9)) / 0.55;
+    if (tu >= 0 && tu < 1) {
+      // タップされた：ぷるん
+      var tb = Math.sin(tu * Math.PI * 3) * (1 - tu);
+      s *= 1 + 0.13 * tb;
+      rot += 0.09 * tb;
+    }
     if (p.state === 'tray') {
       var au = clamp((t - p.appearAt) / 0.36, 0, 1);
       if (au <= 0) return;
       s *= ease.outBack(au);
       y += Math.sin(t * 1.5 + p.ph) * 3.2;
-      rot = Math.sin(t * 1.1 + p.ph * 1.7) * 0.04;
+      rot += Math.sin(t * 1.1 + p.ph * 1.7) * 0.04;
     }
     var sh = lifted ? 12 : 5;
     g.save();
@@ -1446,7 +1480,37 @@
         else { g.strokeStyle = '#b9cdd1'; g.lineWidth = 1.8; g.stroke(); }
       }
     }
+    // 音の素材のクレジット（BRIEF4：CC-BY などクレジットが要る素材は、ここに小さく全件出す）
+    if (pn.credits.length) {
+      g.textAlign = 'left';
+      g.fillStyle = '#7fa3ad';
+      g.font = 'bold 10px ' + FONT;
+      g.fillText('おとの クレジット', pn.x + 16, pn.y + PANEL_H0 + 4);
+      g.font = '9.5px ' + FONT;
+      g.fillStyle = '#6b8891';
+      pn.credits.forEach(function (ln, i2) { g.fillText(ln, pn.x + 16, pn.y + PANEL_H0 + 19 + i2 * 12.5); });
+    }
     g.restore();
+  }
+
+  /** クレジットをパネルの幅で折り返し、パネルの高さを決める */
+  var PANEL_H0 = 150;
+  function layoutCredits() {
+    var pn = ui.panel, lines = [];
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.font = '9.5px ' + FONT;
+    DP.sfxCredits().forEach(function (c) {
+      var cur = '';
+      Array.from('・' + c).forEach(function (ch) {
+        if (ctx.measureText(cur + ch).width > pn.w - 32) { lines.push(cur); cur = '　' + ch; }
+        else cur += ch;
+      });
+      if (cur) lines.push(cur);
+    });
+    ctx.restore();
+    pn.credits = lines;
+    pn.h = PANEL_H0 + (lines.length ? 14 + lines.length * 12.5 + 8 : 0);
   }
 
   /** 音声ON/OFFボタン（スピーカーの絵。文字なし） */
