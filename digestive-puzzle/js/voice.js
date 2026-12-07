@@ -284,6 +284,20 @@
     stop: function () { stop('hook'); }
   };
 
+  // ------------------------------------------------------------
+  // BRIEF7 スナップ音（はまる瞬間の、木のカチッという実録音）
+  // ------------------------------------------------------------
+  // 実録音のみ（合成音は使わない）。digestive-puzzle/sfx/snap.mp3 を置くと鳴る。無ければ無音。
+  var sfx_files = [
+    { id: 'snap', file: 'snap.mp3', sound: '木のピースが木のわくにカチッとはまる音', license: '', credit: '' }
+  ];
+  DP.sfx_files = sfx_files;
+  channel('snap');
+  preload(SFX_DIR + 'snap.mp3');
+  DP.Snap = {
+    play: function () { return play('snap', SFX_DIR + 'snap.mp3', { kind: 'snap' }); }
+  };
+
   /** アプリ内に表示するクレジット（credit が書かれた素材すべて） */
   DP.sfxCredits = function () {
     var out = [];

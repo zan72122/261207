@@ -10,6 +10,7 @@
  * - BRIEF5R：自動ヒント（しばらく触らないと、トレイのピースを左から順に、対象スロットが光る）
  *   ※ BRIEF5／5R は常時オンのヒント（HINT）。BRIEF3 のレベル軸「隣の臓器の光」（cfg.glow）とは別の仕組み
  * - BRIEF6：ひらがな表示（持ったとき・はめたとき、画面上の帯に臓器名。次のピースを持つまで残る。大人がON/OFF）
+ * - BRIEF7：吸着の手ざわり（近づくと吸い寄せられる・はまる瞬間のスナップ音と小さなフラッシュ・臓器ごとの喜ぶ動き）
  */
 (function (DP) {
   'use strict';
@@ -96,6 +97,9 @@
   var PAD_R = 108;
   var SNAP_AUTO = 26;    // ドラッグ中、ここまで近づけば自分から吸いつく
   var SNAP_RELEASE = 70; // はなしたとき、ここまで近ければ吸着
+  var MAGNET_R = 92;     // BRIEF7：ここまで近づくと、見た目が的へ吸い寄せられはじめる（吸着の判定そのものは変えない）
+  var MAGNET_MAX = 0.62; // 吸い寄せの強さ（1で的にぴったり）
+  var JOY_DUR = 1.15;    // BRIEF7：はまった臓器が喜ぶ動きの長さ（秒）
   var POOP_LAND = { x: 905, y: 722, r: 54 };
   var CONFETTI = ['#ff8fa8', '#ffd15c', '#8fd9a8', '#7cc7f2', '#c6a5f0', '#ffb37a'];
 
@@ -134,6 +138,7 @@
     lastInputAt: -99, nextIdleAt: 9,
     finaleAt: 0, finaleHold: false, finaleMax: 0, finalStarted: false, celebrateAt: -99, resetAt: 0,
     bubbles: [],
+    flash: null, // BRIEF7：はまった瞬間の小さなフラッシュ { id, t0 }
     hint: { lap: 0, nextAt: 8, sweep: null }, // BRIEF5R
     kana: { id: null, placed: false, changeAt: -9, placedAt: -9 }, // BRIEF6
     events: [] // 検証用の記録（表示はしない）
@@ -498,7 +503,10 @@
     p.placedAt = state.t;
     p.tween = null;
     p.scale = 1;
-    pulse(p, 'pop');
+    // BRIEF7：カチッ（実録音。ファイルが無ければ無音）＋小さなフラッシュ。喜ぶ動きは drawPlaced が placedAt から描く
+    DP.Snap.play();
+    state.flash = { id: p.id, t0: state.t };
+    burst(p.cx, p.cy, 6, ['#ffffff', '#fff3a0', '#ffe9b0'], Math.max(46, Math.min(p.w, p.h) * 0.9));
     DP.Hook.stop();
     dealToPad(pad, 0.3);
     buildWells();
@@ -1101,7 +1109,8 @@
       return;
     }
     var tg = figToWorld(p.cx, p.cy);
-    var near = Math.hypot(p.x - tg.x, p.y - tg.y) < SNAP_RELEASE || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_RELEASE - 12;
+    var rx = d.rx == null ? p.x : d.rx, ry = d.ry == null ? p.y : d.ry;
+    var near = Math.hypot(rx - tg.x, ry - tg.y) < SNAP_RELEASE || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_RELEASE - 12;
     if (near) { snapTo(p); return; }
     // 自分の台の上で離しただけなら「置きなおし」。それ以外の場所で離したら「間違えた」
     var pad = PADS[p.pad];
@@ -1181,12 +1190,23 @@
     if (d) {
       var p = pieces[d.id];
       var k = ease.outCubic(clamp((t - d.t0) / 0.16, 0, 1));
-      p.x = d.px + lerp(d.gx, 0, k);
-      p.y = d.py + lerp(d.gy, -d.lift, k);
-      p.scale = lerp(d.s0, p.dragScale, k);
+      // 指についてくる「もとの位置」（吸着の判定はこちらで行う＝正確さの要求は変えない）
+      d.rx = d.px + lerp(d.gx, 0, k);
+      d.ry = d.py + lerp(d.gy, -d.lift, k);
       if (!d.voiced && performance.now() - d.r0 > TAP_HOLD_MS) startHold(d);
       var tg = figToWorld(p.cx, p.cy);
-      if (Math.hypot(p.x - tg.x, p.y - tg.y) < SNAP_AUTO || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_AUTO - 6) {
+      var dist = Math.hypot(d.rx - tg.x, d.ry - tg.y);
+      // BRIEF7：近づくほど、見た目が的へ吸い寄せられる
+      var want = 0;
+      if (dist < MAGNET_R) {
+        var m = 1 - dist / MAGNET_R;
+        want = MAGNET_MAX * m * m * (3 - 2 * m);
+      }
+      d.pull = (d.pull || 0) + (want - (d.pull || 0)) * Math.min(1, dt * 16);
+      p.x = lerp(d.rx, tg.x, d.pull);
+      p.y = lerp(d.ry, tg.y, d.pull);
+      p.scale = lerp(lerp(d.s0, p.dragScale, k), 1, d.pull);
+      if (dist < SNAP_AUTO || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_AUTO - 6) {
         try { canvas.releasePointerCapture(d.pid); } catch (err) { /* 無視 */ }
         state.drag = null;
         snapTo(p);
@@ -1339,6 +1359,26 @@
         sx += v; sy += v;
       }
     }
+    // BRIEF7：はまった直後、その臓器らしく小さく喜ぶ
+    var ju = (t - p.placedAt) / JOY_DUR, wave = null;
+    if (ju >= 0 && ju < 1) {
+      var dk = 1 - ju;
+      var o1 = Math.sin(ju * Math.PI * 4) * dk, o2 = Math.sin(ju * Math.PI * 6) * dk;
+      var pop0 = Math.sin(Math.min(1, ju / 0.22) * Math.PI) * 0.1; // まず、ぽんと少し大きく
+      sx += pop0; sy += pop0;
+      switch (p.id) {
+        case 'mouth': sy *= 1 + 0.3 * Math.abs(o2); break;                                   // ぱくぱく
+        case 'saliva': sx += 0.13 * o2; sy -= 0.13 * o2; break;                               // ぷるぷる
+        case 'eso': wave = { amp: 3.4 * dk, k: 0.085, sp: 15 }; break;                        // ごっくん（上から下へ波）
+        case 'stomach': rot += 0.12 * o1; sx += 0.05 * o2; sy -= 0.05 * o2; ay = -p.h * 0.35; break; // ゆらゆら（上を支点に）
+        case 'liver': sx += 0.07 * Math.abs(o1); sy += 0.07 * Math.abs(o1); rot += 0.035 * o2; break; // えっへん
+        case 'gall': sx += 0.17 * o2; sy -= 0.17 * o2; break;                                 // きゅっきゅっ
+        case 'panc': rot += 0.1 * o2; ax = -p.w * 0.38; break;                                // しっぽをふりふり（頭を支点に）
+        case 'small': wave = { amp: 4.4 * dk, k: 0.11, sp: 13 }; break;                       // うねうね
+        case 'large': wave = { amp: 3.8 * dk, k: 0.045, sp: 8 }; break;                       // もこもこ（ゆっくり大きく）
+        case 'oshiri': sy += 0.14 * Math.abs(o1); sx -= 0.07 * Math.abs(o1); ay = p.h * 0.4; break; // ぴょこぴょこ
+      }
+    }
     var pu = (t - p.pulseAt);
     if (pu >= 0) {
       if (p.pulseKind === 'pop' && pu < 0.5) {
@@ -1359,7 +1399,42 @@
         if (u4 >= 1) return;
       }
     }
-    drawSprite(g, p, p.sprite.img, p.cx, p.cy, sx, sy, rot, ax, ay);
+    if (wave && !rot) drawSpriteWave(g, p, sx, sy, wave);
+    else drawSprite(g, p, p.sprite.img, p.cx, p.cy, sx, sy, rot, ax, ay);
+  }
+
+  /** 絵を横に細く切って、段ごとに左右へずらして描く（腸がうねる・食道がごっくんする動き） */
+  function drawSpriteWave(g, p, sx, sy, wave) {
+    var sp = p.sprite, img = sp.img, k = img.width / sp.w, SL = 3;
+    g.save();
+    g.translate(p.cx, p.cy);
+    g.scale(sx, sy);
+    g.translate(-p.cx, -p.cy);
+    for (var y = 0; y < sp.h; y += SL) {
+      var sh = Math.min(SL * k + 1, img.height - y * k);
+      if (sh <= 0) break;
+      var dx = Math.sin(y * wave.k - state.t * wave.sp) * wave.amp;
+      g.drawImage(img, 0, y * k, img.width, sh, sp.ox + dx, sp.oy + y, sp.w, sh / k);
+    }
+    g.restore();
+  }
+
+  /** BRIEF7：はまった瞬間の小さなフラッシュ（ピースが白く光って、輪がひろがる） */
+  function drawSnapFlash(g) {
+    var f = state.flash;
+    if (!f) return;
+    var u = (state.t - f.t0) / 0.32;
+    if (u >= 1) { state.flash = null; return; }
+    var p = pieces[f.id], e = ease.outCubic(u);
+    drawGlow(g, p, 'glow', (1 - u) * (1 - u));
+    g.save();
+    g.globalAlpha = 0.85 * (1 - u);
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 5 * (1 - u) + 1;
+    g.beginPath();
+    g.ellipse(p.cx, p.cy, p.w / 2 + 6 + 24 * e, p.h / 2 + 6 + 24 * e, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
   }
 
   function drawLoose(g, p, lifted) {
@@ -1817,6 +1892,7 @@
     drawLevelNeighborGlow(g);
     drawAutoHintSlot(g);
     byZ.forEach(function (p) { if (p.state === 'placed') drawPlaced(g, p); });
+    drawSnapFlash(g);
     drawFlowArrows(g);
     drawNeighborIcons(g);
 
