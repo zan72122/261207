@@ -80,6 +80,9 @@
   });
   SLOTS.push({ ch: 'ン', c: 9, r: 5 });
   var N = SLOTS.length; // 46
+  var SLOT_OF = {};   // 文字 -> 穴の番号
+  var SLOT_AT = {};   // 'c,r' -> 穴の番号
+  SLOTS.forEach(function (s, i) { SLOT_OF[s.ch] = i; SLOT_AT[s.c + ',' + s.r] = i; });
 
   function toHira(ch) { return String.fromCharCode(ch.charCodeAt(0) - 0x60); }
 
@@ -124,6 +127,42 @@
     hira: '#5b4128', kata: '#ff5f89',
     glow: '#fff59a', glowShadow: 'rgba(255,196,0,1)'
   };
+
+  // ============================================================
+  // レベル（BRIEF2）：L1〜L6。L6 が MVP 仕様そのもの
+  //   place : 場所ヒントの段階（1=答えのまわりの小さい塊 2=十字 3=列だけ 4=半分 5=なし）
+  //   direct: 直接組（持つたびに読み上げ＋帯にひらがな）
+  //   icon  : 持った時に帯にアイコン（物の絵）   color: 段の色（ピースと盤の段）   sfx: 持った時に物の効果音
+  // ============================================================
+  var LEVELS = [null,
+    { place: 1, direct: true,  icon: true,  color: true,  sfx: true  },  // L1
+    { place: 1, direct: false, icon: true,  color: true,  sfx: true  },  // L2 最初の変化は直接組だけ
+    { place: 2, direct: false, icon: true,  color: true,  sfx: true  },  // L3
+    { place: 3, direct: false, icon: false, color: true,  sfx: false },  // L4 アイコンと効果音を一緒に外す
+    { place: 4, direct: false, icon: false, color: false, sfx: false },  // L5 色を外す
+    { place: 5, direct: false, icon: false, color: false, sfx: false }   // L6 = MVP
+  ];
+  var MAX_LEVEL = LEVELS.length - 1;
+  var LEVEL_KEY = 'katakana-puzzle-level';
+  function loadLevel() {
+    var v = NaN;
+    try { v = parseInt(localStorage.getItem(LEVEL_KEY), 10); } catch (e) { /* なくても動く */ }
+    return v >= 1 && v <= MAX_LEVEL ? v : 1;   // 初回は L1
+  }
+  function saveLevel(v) { try { localStorage.setItem(LEVEL_KEY, String(v)); } catch (e) { /* */ } }
+  var level = loadLevel();
+  var nextLevel = 0;           // クリアした後、次のゲームで使うレベル（0=なし）
+  function lv() { return LEVELS[level]; }
+
+  // 段の色（ア段・イ段・ウ段・エ段・オ段）。ン は段の外なので MVP のピンクのまま
+  var DAN = [
+    { name: 'a', top1: '#ffa197', top2: '#ee4237', side: '#b0271e', tile: '#ffcfc8', ink: '#e0352a' },  // 赤
+    { name: 'i', top1: '#ffe479', top2: '#ffae00', side: '#bd7c00', tile: '#ffecaa', ink: '#de9400' },  // 黄
+    { name: 'u', top1: '#b2eb8f', top2: '#3bb34b', side: '#257d31', tile: '#cff0bf', ink: '#2a9a3a' },  // 緑
+    { name: 'e', top1: '#a6d4ff', top2: '#3a86ea', side: '#1f5ca6', tile: '#cce3ff', ink: '#2a72d4' },  // 青
+    { name: 'o', top1: '#dabaff', top2: '#9655ec', side: '#622faf', tile: '#e6d6ff', ink: '#8346dc' },  // 紫
+    { name: 'n', top1: COL.top1, top2: COL.top2, side: COL.side, tile: '#ffd3e0', ink: COL.kata }     // ン
+  ];
 
   // ============================================================
   // 小道具
@@ -191,8 +230,11 @@
   var W = 0, H = 0, DPR = 1;
   var L = { cell: 60 };
   var bgCanvas = null;
-  var glyphs = {};   // ch -> { top, side, ax, ay, w, h }（キャンバスは端末ピクセル）
+  var glyphs = {};   // ch -> { top, side, topC, sideC, ax, ay, w, h }（キャンバスは端末ピクセル）
   var glyphCheck = null;
+  var holeMasks = null;     // 盤を描き直す時（色の軸の切り替え）に使う
+  var holeSprites = [];     // 穴の絵（場所ヒントの光の上に穴を描き直す）
+  var iconCache = {};       // アイコンの絵（文字ごと）
 
   function safeInsets() {
     var s = { t: 0, r: 0, b: 0, l: 0 };
@@ -235,6 +277,17 @@
     }
     L.sound = { x: L.band.x + L.band.w - 0.42 * cell, y: L.band.y + L.band.h / 2, r: 0.2 * cell };
     L.replay = { x: L.tray.x + L.tray.w / 2, y: L.tray.y + L.tray.h / 2, r: 0.5 * cell };
+    // BRIEF2：大人用の小さな Lv ボタン（音ボタンの左）
+    L.lv = { x: L.sound.x - 0.86 * cell, y: L.sound.y, w: 0.72 * cell, h: 0.38 * cell };
+    // レベル選び（Lv ボタンを押すと出る）
+    var bw = Math.min(1.25 * cell, (W * 0.92) / 7.2);
+    var bh = bw * 1.5, gap = bw * 0.16, padIn = bw * 0.32, head = bw * 0.42;
+    var pw = 6 * bw + 5 * gap + 2 * padIn, ph = head + bh + 2 * padIn;
+    var px = (W - pw) / 2, py = (H - ph) / 2;
+    L.picker = { x: px, y: py, w: pw, h: ph, bw: bw, bh: bh, head: head, btns: [] };
+    for (var n = 1; n <= MAX_LEVEL; n++) {
+      L.picker.btns.push({ n: n, x: px + padIn + (n - 1) * (bw + gap), y: py + padIn + head, w: bw, h: bh });
+    }
   }
 
   // ============================================================
@@ -293,16 +346,14 @@
     var hl = Math.max(1, 0.028 * L.cell * DPR);
     var masks = {};
     glyphs = {};
-    SLOTS.forEach(function (s) {
-      var r = renderMask(s.ch, fs, DPR, padPx);
-      var m = r.mask;
-      // ピースの上の面：上が明るいグラデーション＋左上のつや＋右下のかげ
+    // ピースの上の面：上が明るいグラデーション＋左上のつや＋右下のかげ
+    function makeTop(m, r, c1, c2) {
       var top = newCanvas(m.width, m.height), g = top.getContext('2d');
       g.drawImage(m, 0, 0);
       g.globalCompositeOperation = 'source-in';
       var gr = g.createLinearGradient(0, r.ay - r.ih / 2, 0, r.ay + r.ih / 2);
-      gr.addColorStop(0, COL.top1);
-      gr.addColorStop(1, COL.top2);
+      gr.addColorStop(0, c1);
+      gr.addColorStop(1, c2);
       g.fillStyle = gr;
       g.fillRect(0, 0, top.width, top.height);
       g.globalCompositeOperation = 'source-atop';
@@ -311,15 +362,28 @@
       g.globalAlpha = 0.35;
       g.drawImage(rim(m, -hl, -hl, COL.shade), 0, 0);
       g.globalAlpha = 1;
+      return top;
+    }
+    SLOTS.forEach(function (s) {
+      var r = renderMask(s.ch, fs, DPR, padPx);
+      var m = r.mask;
+      var dan = DAN[s.r];
+      var top = makeTop(m, r, COL.top1, COL.top2), side = tint(m, COL.side);
+      var colored = s.r < 5;   // ン は段の外：色ありのレベルでも MVP のピンク
       glyphs[s.ch] = {
         top: top,
-        side: tint(m, COL.side),
+        side: side,
+        topC: colored ? makeTop(m, r, dan.top1, dan.top2) : top,    // 段の色（BRIEF2 の色の軸）
+        sideC: colored ? tint(m, dan.side) : side,
         ax: r.ax, ay: r.ay, w: m.width, h: m.height, n: r.n
       };
       masks[s.ch] = m;
     });
     return masks;
   }
+  // 今のレベルのピースの色（色の軸が OFF なら MVP の全部同じピンク）
+  function pieceTop(gl) { return lv().color ? gl.topC : gl.top; }
+  function pieceSide(gl) { return lv().color ? gl.sideC : gl.side; }
 
   // 穴：字の形のくぼみ（底の色＋左上の内側のかげ＋右下の明るい壁）
   function makeHole(m) {
@@ -340,6 +404,22 @@
   function blit(g, img, cx, cy, ax, ay) {
     var x = Math.round(cx * DPR - ax), y = Math.round(cy * DPR - ay);
     g.drawImage(img, x / DPR, y / DPR, img.width / DPR, img.height / DPR);
+  }
+
+  // 盤（本体＋ンの出っぱり）の輪かく
+  function boardOutline(g) {
+    var cell = L.cell, bd = L.board, tb = L.tab;
+    var r = 0.28 * cell, x0 = bd.x, y0 = bd.y, x1 = bd.x + bd.w, y1 = bd.y + bd.h;
+    var tx1 = tb.x + tb.w, ty1 = tb.y + tb.h, rf = Math.min(0.2 * cell, (ty1 - y1) / 2);
+    g.beginPath();
+    g.moveTo(x0 + r, y0);
+    g.arcTo(x1, y0, x1, y1, r);
+    g.arcTo(x1, y1, tx1, y1, r);
+    g.arcTo(tx1, y1, tx1, ty1, rf);
+    g.arcTo(tx1, ty1, x0, ty1, r);
+    g.arcTo(x0, ty1, x0, y0, r);
+    g.arcTo(x0, y0, x1, y0, r);
+    g.closePath();
   }
 
   function buildBackground(masks) {
@@ -369,19 +449,7 @@
     g.stroke();
     // 盤（本体＋ンの出っぱり）を1本の輪かくで
     var bd = L.board, tb = L.tab;
-    function boardPath() {
-      var r = 0.28 * cell, x0 = bd.x, y0 = bd.y, x1 = bd.x + bd.w, y1 = bd.y + bd.h;
-      var tx1 = tb.x + tb.w, ty1 = tb.y + tb.h, rf = Math.min(0.2 * cell, (ty1 - y1) / 2);
-      g.beginPath();
-      g.moveTo(x0 + r, y0);
-      g.arcTo(x1, y0, x1, y1, r);
-      g.arcTo(x1, y1, tx1, y1, r);
-      g.arcTo(tx1, y1, tx1, ty1, rf);
-      g.arcTo(tx1, ty1, x0, ty1, r);
-      g.arcTo(x0, ty1, x0, y0, r);
-      g.arcTo(x0, y0, x1, y0, r);
-      g.closePath();
-    }
+    function boardPath() { boardOutline(g); }
     g.save();
     g.shadowColor = 'rgba(80,50,20,0.28)';
     g.shadowBlur = 0.18 * cell;
@@ -415,10 +483,22 @@
       g.stroke();
     }
     g.restore();
+    // 段の色（BRIEF2：色ありのレベルだけ）。穴のあるマスの地に、その段の色のタイル。空きマスは盤の地のまま
+    if (lv().color) {
+      SLOTS.forEach(function (s, i) {
+        var p = L.slots[i], inset = 0.035 * cell;
+        roundRect(g, p.x - cell / 2 + inset, p.y - cell / 2 + inset, cell - 2 * inset, cell - 2 * inset, 0.16 * cell);
+        g.fillStyle = DAN[s.r].tile;
+        g.fill();
+      });
+    }
     // 穴
+    holeSprites = [];
     SLOTS.forEach(function (s, i) {
       var gl = glyphs[s.ch];
-      blit(g, makeHole(masks[s.ch]), L.slots[i].x, L.slots[i].y, gl.ax, gl.ay);
+      var hs = makeHole(masks[s.ch]);
+      holeSprites[i] = hs;
+      blit(g, hs, L.slots[i].x, L.slots[i].y, gl.ax, gl.ay);
     });
     // トレイ
     var t = L.tray;
@@ -468,9 +548,11 @@
     cv.height = Math.round(H * DPR);
     computeLayout();
     var masks = buildGlyphs();
+    holeMasks = masks;
     buildBackground(masks);
     glyphCheck = checkGlyphs(masks);
     glowCache = null;
+    iconCache = {};
   }
 
   // ============================================================
@@ -496,6 +578,12 @@
   var LOG = [];
   var soundOn = true;
   try { soundOn = localStorage.getItem('katakana-puzzle-sound') !== 'off'; } catch (e) { /* なくても動く */ }
+  // BRIEF2
+  var holdShow = null;      // 持っている間の帯の表示 { ch, t0, hira, icon }
+  var placeHint = null;     // 場所ヒント { slot, stage, cells, focus, has, t0 }
+  var picker = null;        // 大人用のレベル選び { t0 }
+  var lvPop = -1e9;         // レベルが変わった時の Lv ボタンの光
+  var objVoice = null;      // 鳴っている物の効果音 { gain, end }
 
   function log(type, data) {
     var e = { t: Math.round(performance.now()), type: type };
@@ -516,6 +604,9 @@
   }
 
   function resetGame() {
+    // 前のゲームをクリアしていたら、ここで次のレベルへ進む（BRIEF2 追補）
+    if (nextLevel) setLevel(nextLevel, 'auto');
+    endHold();
     pieces.forEach(function (p) { p.state = 'queue'; p.tray = -1; });
     queue = shuffle(pieces.map(function (p) { return p.i; }));
     tray = [-1, -1, -1, -1];
@@ -585,6 +676,7 @@
     }
     p.tray = -1;
     if (drag && drag.p === p) { drag = null; lastDragEnd = now; }
+    endHold();
     placedCount++;
     missStreak = 0;
     lastSuccess = now;
@@ -601,7 +693,15 @@
         r: (0.07 + Math.random() * 0.06) * L.cell, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.01,
         t0: now + K.SNAP_MS, life: 600 + Math.random() * 300, color: ['#ffd23f', '#ffffff', '#ff8fb1', '#8fd3ff'][i % 4] });
     }
-    if (placedCount === N) { complete = true; completeAt = now; log('complete'); }
+    if (placedCount === N) { complete = true; completeAt = now; log('complete', { level: level }); levelClear(); }
+  }
+
+  // レベルNをクリアしたら、次のゲームは N+1（L6 は L6 のまま）。すぐ記憶するので、ここで閉じても次回は N+1 から
+  function levelClear() {
+    var nl = Math.min(MAX_LEVEL, level + 1);
+    nextLevel = nl !== level ? nl : 0;
+    saveLevel(nl);
+    log('level-clear', { level: level, next: nl });
   }
 
   function returnToTray(p, x, y, miss) {
@@ -610,6 +710,7 @@
     p.fx = x;
     p.fy = y;
     if (drag && drag.p === p) { drag = null; lastDragEnd = now; }
+    endHold();
     if (miss) {
       missStreak++;
       log('miss', { ch: p.ch, streak: missStreak });
@@ -770,6 +871,182 @@
   }
 
   // ============================================================
+  // BRIEF2：レベルの切り替え
+  // ============================================================
+  function setLevel(n, how) {
+    n = clamp(Math.round(n) || 1, 1, MAX_LEVEL);
+    var colorBefore = lv().color;
+    level = n;
+    nextLevel = 0;
+    saveLevel(n);
+    if (lv().color !== colorBefore && holeMasks) buildBackground(holeMasks);  // 盤の段の色をつける／外す
+    if (drag) startHold(drag.p, true);   // 持っている途中なら、新しいレベルの助けに入れ替える（音は鳴らさない）
+    lvPop = now;
+    log('level', { level: n, how: how || 'manual' });
+  }
+
+  // ============================================================
+  // BRIEF2：ピースを持った時の助け（直接組・アイコン・効果音・場所ヒント）
+  // ============================================================
+  function startHold(p, quiet) {
+    var conf = lv();
+    holdShow = (conf.direct || conf.icon) ? { ch: p.ch, t0: now, hira: conf.direct, icon: conf.icon } : null;
+    placeHint = conf.place < 5 ? makePlaceHint(p.i, conf.place) : null;
+    log('hold', { ch: p.ch, level: level, place: conf.place, direct: conf.direct, icon: conf.icon, color: conf.color, sfx: conf.sfx,
+      cells: placeHint ? placeHint.cells.length : 0 });
+    if (quiet) return;
+    if (conf.sfx) playObj(p.ch);
+    if (conf.direct) holdSpeak(p.ch);
+  }
+  function endHold() {
+    holdShow = null;
+    placeHint = null;
+  }
+
+  // 持つたびに読み上げ（L1）。iPad は一度「指をはなす操作」で声を解錠するまで話せないので、それまでの1回は話さない
+  function holdSpeak(ch) {
+    if (!soundOn) { log('speak-muted', { text: ch, on: 'hold' }); return; }
+    if (!speechUnlocked) { log('speak-locked', { text: ch, on: 'hold' }); return; }
+    speakNow(ch, true);
+  }
+
+  // 物の効果音（L1〜L3）。前の音は短くフェードして止める
+  function playObj(ch) {
+    if (!soundOn) { log('objsfx-muted', { ch: ch }); return; }
+    if (!ac || !master) { log('objsfx-noaudio', { ch: ch }); return; }
+    if (ac.state !== 'running') { log('objsfx-suspended', { ch: ch }); return; }   // まだ解錠前：あとで遅れて鳴らないように鳴らさない
+    var fn = OBJ_SFX[ch];
+    if (!fn) { log('objsfx-missing', { ch: ch }); return; }
+    try {
+      var t = ac.currentTime + 0.005;
+      if (objVoice && objVoice.end > t) {
+        objVoice.gain.gain.cancelScheduledValues(t);
+        objVoice.gain.gain.setValueAtTime(objVoice.gain.gain.value, t);
+        objVoice.gain.gain.linearRampToValueAtTime(0, t + 0.04);
+      }
+      var gn = ac.createGain();
+      gn.gain.value = 1;
+      gn.connect(master);
+      var dur = fn(ac, gn, t) || 1;
+      objVoice = { gain: gn, end: t + dur };
+      setTimeout(function () { try { gn.disconnect(); } catch (e) { /* */ } }, (dur + 0.6) * 1000);
+      log('objsfx', { ch: ch, dur: Math.round(dur * 100) / 100 });
+    } catch (e) { log('objsfx-error', { ch: ch, msg: String(e) }); }
+  }
+
+  // ---- 場所ヒントの光る領域 ----
+  // 盤のマス：c=0..9（右→左）、r=0..4。r=5 は ン のマスだけ
+  function cellOK(c, r) { return c >= 0 && c <= 9 && ((r >= 0 && r <= 4) || (r === 5 && c === 9)); }
+  function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  // 幅 w の帯の始まり（帯は v を含み、0..last に収まる）。帯の中での v の位置は毎回ランダム
+  function bandStart(v, w, last) { return randInt(Math.max(0, v - w + 1), Math.min(v, last - w + 1)); }
+  function allCells(fn) {
+    var out = [];
+    for (var c = 0; c <= 9; c++) for (var r = 0; r <= 5; r++) if (cellOK(c, r) && fn(c, r)) out.push([c, r]);
+    return out;
+  }
+  // 答えが領域の「真ん中」でないか：重心からの距離が、領域のマスの距離の中央値以上（外側の半分）なら OK
+  function offCenter(cells, ac0, ar0) {
+    var mx = 0, my = 0;
+    cells.forEach(function (q) { mx += q[0]; my += q[1]; });
+    mx /= cells.length; my /= cells.length;
+    var ds = cells.map(function (q) { return Math.hypot(q[0] - mx, q[1] - my); }).sort(function (a, b) { return a - b; });
+    var n = ds.length, med = n % 2 ? ds[(n - 1) / 2] : (ds[n / 2 - 1] + ds[n / 2]) / 2;
+    return Math.hypot(ac0 - mx, ar0 - my) >= med - 1e-9;
+  }
+  // 段階1：答えを含む不規則な小さい塊（4〜5マス、穴のあるマスだけ、答えのまわり2マス以内）。答えは塊の外側の半分のどこか
+  function blobCells(si) {
+    var s = SLOTS[si], D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (var tries = 0; tries < 400; tries++) {
+      var k = Math.random() < 0.5 ? 4 : 5;
+      var set = [[s.c, s.r]], has = {};
+      has[s.c + ',' + s.r] = 1;
+      while (set.length < k) {
+        var fr = [], seen = {};
+        for (var a = 0; a < set.length; a++) {
+          for (var d = 0; d < 4; d++) {
+            var c = set[a][0] + D4[d][0], r = set[a][1] + D4[d][1], key = c + ',' + r;
+            if (has[key] || seen[key] || SLOT_AT[key] === undefined) continue;
+            if (Math.max(Math.abs(c - s.c), Math.abs(r - s.r)) > 2) continue;
+            seen[key] = 1;
+            fr.push([c, r]);
+          }
+        }
+        if (!fr.length) break;
+        var q = fr[Math.floor(Math.random() * fr.length)];
+        set.push(q);
+        has[q[0] + ',' + q[1]] = 1;
+      }
+      if (set.length >= 3 && offCenter(set, s.c, s.r)) return set;
+    }
+    // 予備（ふつうは来ない）：答えと隣の1マス（2マスには真ん中がない）
+    var nb = D4.map(function (d) { return [s.c + d[0], s.r + d[1]]; }).filter(function (q) { return SLOT_AT[q[0] + ',' + q[1]] !== undefined; });
+    return [[s.c, s.r], nb[Math.floor(Math.random() * nb.length)]];
+  }
+  // 答えが領域全体のただ1つの中心マス（重心に一番近い唯一のマス）か
+  function isCentre(cells, ac0, ar0) {
+    var mx = 0, my = 0;
+    cells.forEach(function (q) { mx += q[0]; my += q[1]; });
+    mx /= cells.length; my /= cells.length;
+    var da = Math.hypot(ac0 - mx, ar0 - my), closer = 0;
+    for (var i = 0; i < cells.length; i++) {
+      var d = Math.hypot(cells[i][0] - mx, cells[i][1] - my);
+      if (d <= da + 1e-9 && !(cells[i][0] === ac0 && cells[i][1] === ar0)) closer++;
+    }
+    return closer === 0;
+  }
+  // 領域を作る。答えが光全体の真ん中になった時は作り直す（どの段階でも「答えは光の真ん中」にしない）
+  function regionFor(si, stage) {
+    var s = SLOTS[si], rg = null;
+    for (var tries = 0; tries < 40; tries++) {
+      rg = regionOnce(si, stage);
+      if (!rg || !isCentre(rg.cells, s.c, s.r)) break;
+    }
+    return rg;
+  }
+  // cells=光るマス、focus=答えのしぼりこみ（段階1は塊、段階2は十字の交点）
+  function regionOnce(si, stage) {
+    var s = SLOTS[si], cells, focus, info = {};
+    if (stage === 1) {
+      cells = blobCells(si);
+      focus = cells;
+    } else if (stage === 2) {
+      // 列と段の両方（十字）。どちらも幅2の帯、ときどき片方が幅3（交点は 2×2〜2×3）
+      var cw = 2, rw = 2;
+      if (Math.random() < 0.4) { if (Math.random() < 0.5) cw = 3; else rw = 3; }
+      var c0 = bandStart(s.c, cw, 9);
+      var r0 = s.r === 5 ? 6 - rw : bandStart(s.r, rw, 4);   // ン（r=5）は下の段とつなぐ
+      cells = allCells(function (c, r) { return (c >= c0 && c < c0 + cw) || (r >= r0 && r < r0 + rw); });
+      focus = allCells(function (c, r) { return c >= c0 && c < c0 + cw && r >= r0 && r < r0 + rw; });
+      info = { cw: cw, rw: rw, c0: c0, r0: r0 };
+    } else if (stage === 3) {
+      // 列だけ（段階2と同じ幅2の列の帯）
+      var c3 = bandStart(s.c, 2, 9);
+      cells = allCells(function (c) { return c >= c3 && c < c3 + 2; });
+      focus = cells;
+      info = { c0: c3, cw: 2 };
+    } else if (stage === 4) {
+      // 半分（10列のうち、答えの列を含む5列。どの5列かは毎回ランダム）
+      var c4 = bandStart(s.c, 5, 9);
+      cells = allCells(function (c) { return c >= c4 && c < c4 + 5; });
+      focus = cells;
+      info = { c0: c4, cw: 5 };
+    } else {
+      return null;
+    }
+    return { slot: si, stage: stage, cells: cells, focus: focus, info: info };
+  }
+  function makePlaceHint(si, stage) {
+    var rg = regionFor(si, stage);
+    if (!rg) return null;
+    rg.has = {};
+    rg.cells.forEach(function (q) { rg.has[q[0] + ',' + q[1]] = 1; });
+    rg.t0 = now;
+    log('place-hint', { ch: SLOTS[si].ch, stage: stage, n: rg.cells.length, focus: rg.focus.length });
+    return rg;
+  }
+
+  // ============================================================
   // 入力
   // ============================================================
   function hitTray(x, y) {
@@ -795,6 +1072,23 @@
     var x = e.clientX, y = e.clientY;
     var sd = Math.hypot(x - L.sound.x, y - L.sound.y);
     if (sd <= Math.max(0.42 * L.cell, 24)) { toggleSound(); return; }
+    // BRIEF2：レベル選びが開いている時は、ボタンを選ぶか、外を押して閉じるだけ
+    if (picker) {
+      var pk = L.picker, chosen = 0;
+      pk.btns.forEach(function (b) { if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) chosen = b.n; });
+      if (chosen) setLevel(chosen, 'manual');
+      picker = null;
+      lastDragEnd = now;
+      log('picker', { open: false, chosen: chosen });
+      return;
+    }
+    var lb = L.lv;
+    if (!drag && Math.abs(x - lb.x) <= Math.max(lb.w / 2 + 0.06 * L.cell, 22) && Math.abs(y - lb.y) <= Math.max(lb.h / 2 + 0.12 * L.cell, 22)) {
+      picker = { t0: now };
+      idleHint = null;
+      log('picker', { open: true });
+      return;
+    }
     if (complete && now - completeAt > 3000 && Math.hypot(x - L.replay.x, y - L.replay.y) < Math.max(1.0 * L.cell, 60)) {
       resetGame();
       return;
@@ -815,6 +1109,7 @@
     idleHint = null;
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* なくても動く */ }
     log('pick', { ch: p.ch, pointer: e.pointerType });
+    startHold(p);
   }
 
   function checkAutoSnap() {
@@ -902,7 +1197,7 @@
         want = idleHint.slot; kind = 'idle';
       } else {
         idleHint = null;
-        if (now - lastSuccess >= K.IDLE_HINT && now - lastDragEnd >= 2500 && now - lastIdleHint >= K.IDLE_REPEAT) {
+        if (!picker && now - lastSuccess >= K.IDLE_HINT && now - lastDragEnd >= 2500 && now - lastIdleHint >= K.IDLE_REPEAT) {
           var cands = [];
           for (var i = 0; i < 4; i++) if (tray[i] >= 0 && pieces[tray[i]].state === 'tray' && now >= pieces[tray[i]].t0) cands.push(tray[i]);
           if (cands.length) {
@@ -1006,18 +1301,19 @@
     ctx.shadowBlur = (4 + 10 * lift) * DPR;
     ctx.shadowOffsetX = (0.02 + 0.06 * lift) * cell * DPR;
     ctx.shadowOffsetY = (0.04 + 0.14 * lift) * cell * DPR;
-    ctx.drawImage(gl.side, -ax, -ay + depth, w, h);
+    var side = pieceSide(gl), top = pieceTop(gl);
+    ctx.drawImage(side, -ax, -ay + depth, w, h);
     ctx.restore();
     // 側面（厚み）
     var step = Math.max(0.6, depth / 4);
-    for (var k = depth; k > 0; k -= step) ctx.drawImage(gl.side, -ax, -ay + k, w, h);
+    for (var k = depth; k > 0; k -= step) ctx.drawImage(side, -ax, -ay + k, w, h);
     // 上の面
-    ctx.drawImage(gl.top, -ax, -ay, w, h);
+    ctx.drawImage(top, -ax, -ay, w, h);
     ctx.restore();
   }
 
   function drawPlaced(p) {
-    var gl = glyphs[p.ch], T = L.slots[p.i], s = SLOTS[p.i];
+    var gl = glyphs[p.ch], T = L.slots[p.i], s = SLOTS[p.i], top = pieceTop(gl);
     var age = now - p.t0;
     if (age < K.SNAP_MS) {
       var e = easeOutCubic(age / K.SNAP_MS);
@@ -1039,10 +1335,10 @@
       ctx.save();
       ctx.translate(T.x, T.y + dy);
       ctx.scale(pop, pop);
-      ctx.drawImage(gl.top, -gl.ax / DPR, -gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+      ctx.drawImage(top, -gl.ax / DPR, -gl.ay / DPR, gl.w / DPR, gl.h / DPR);
       ctx.restore();
     } else {
-      blit(ctx, gl.top, T.x, T.y, gl.ax, gl.ay);
+      blit(ctx, top, T.x, T.y, gl.ax, gl.ay);
     }
     // 完成後：呼吸するような光の波
     if (complete && celebrated) {
@@ -1050,7 +1346,7 @@
       ctx.save();
       ctx.globalAlpha = 0.28 * br * br;
       ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(gl.top, T.x - gl.ax / DPR, T.y + dy - gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+      ctx.drawImage(top, T.x - gl.ax / DPR, T.y + dy - gl.ay / DPR, gl.w / DPR, gl.h / DPR);
       ctx.restore();
     }
   }
@@ -1116,6 +1412,7 @@
       }
       return;
     }
+    if (holdShow) { drawHoldBand(); return; }   // BRIEF2：持っている間はその文字のひらがな／アイコン
     if (!band.ch) return;
     var age = (now - band.t0) / 1000;
     var sc = 0.6 + 0.4 * easeOutBack(age / 0.35);
@@ -1132,10 +1429,11 @@
     ctx.lineWidth = fs * 0.14;
     ctx.strokeStyle = '#ffffff';
     ctx.strokeText(band.ch, -gap, 0);
-    ctx.fillStyle = COL.kata;
+    var kc = lv().color ? DAN[SLOTS[SLOT_OF[band.ch]].r].ink : COL.kata;   // 色ありのレベルではピースと同じ段の色
+    ctx.fillStyle = kc;
     ctx.fillText(band.ch, -gap, 0);
     ctx.lineWidth = fs * 0.05;
-    ctx.strokeStyle = COL.kata;
+    ctx.strokeStyle = kc;
     ctx.strokeText(band.ch, -gap, 0);
     // ひらがな（大きく、こい色）
     var fh = fs * 1.08;
@@ -1148,6 +1446,221 @@
     ctx.lineWidth = fh * 0.045;
     ctx.strokeStyle = COL.hira;
     ctx.strokeText(toHira(band.ch), gap, 0);
+    ctx.restore();
+  }
+
+  // ---- BRIEF2：アイコン（物の絵。全部コードで描いたイラスト） ----
+  function iconSprite(ch, size) {
+    var px = Math.max(8, Math.round(size * DPR));
+    var c = iconCache[ch];
+    if (c && c.width === px) return c;
+    if (!ICONS[ch]) return null;
+    c = newCanvas(px, px);
+    var g = c.getContext('2d');
+    g.save();
+    g.scale(px / 100, px / 100);
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    try { ICONS[ch](g); } catch (e) { log('icon-error', { ch: ch, msg: String(e) }); }
+    g.restore();
+    iconCache[ch] = c;
+    return c;
+  }
+
+  // 持っている間の帯：L1 は［アイコン］［ひらがな］、L2〜L3 は［アイコン］だけ
+  function drawHoldBand() {
+    var b = L.band, cell = L.cell, h = holdShow;
+    var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    var age = (now - h.t0) / 1000;
+    var sc = 0.6 + 0.4 * easeOutBack(age / 0.3);
+    var fs = Math.min(b.h * 0.78, cell * 0.78), fh = fs * 1.08;
+    var isz = b.h * 1.12;
+    var spr = h.icon ? iconSprite(h.ch, isz) : null;
+    var parts = [];
+    if (spr) parts.push({ kind: 'icon', w: isz });
+    if (h.hira) parts.push({ kind: 'hira', w: fh * 1.05 });
+    var gapX = 0.3 * cell, total = -gapX;
+    parts.forEach(function (q) { total += q.w + gapX; });
+    var x = -total / 2;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+    parts.forEach(function (q) {
+      var mx = x + q.w / 2;
+      if (q.kind === 'icon') {
+        ctx.drawImage(spr, mx - isz / 2, -isz / 2, isz, isz);
+      } else {
+        var hc = toHira(h.ch);
+        ctx.font = '400 ' + fh + 'px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = fh * 0.14;
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeText(hc, mx, 0);
+        ctx.fillStyle = COL.hira;
+        ctx.fillText(hc, mx, 0);
+        ctx.lineWidth = fh * 0.045;
+        ctx.strokeStyle = COL.hira;
+        ctx.strokeText(hc, mx, 0);
+      }
+      x += q.w + gapX;
+    });
+    ctx.restore();
+  }
+
+  // ---- BRIEF2：場所ヒント（盤の上の光る領域）。光の上に穴を描き直して、穴の形は見えたままにする ----
+  function cellRect(c, r) {
+    var bb = L.board, cell = L.cell;
+    return { x: bb.x + L.pad + (9 - c) * cell, y: bb.y + L.pad + r * cell, w: cell, h: cell };
+  }
+  function drawPlaceHint() {
+    var ph = placeHint;
+    if (!ph || !drag) return;
+    var cell = L.cell;
+    var t = (now - ph.t0) / 1000;
+    var fade = clamp(t / 0.25, 0, 1);
+    var pulse = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 1.6);
+    var path = function () {
+      ctx.beginPath();
+      ph.cells.forEach(function (q) { var R = cellRect(q[0], q[1]); ctx.rect(R.x, R.y, R.w, R.h); });
+    };
+    var edges = function () {
+      ctx.beginPath();
+      ph.cells.forEach(function (q) {
+        var R = cellRect(q[0], q[1]), c = q[0], r = q[1];
+        if (!ph.has[c + ',' + (r - 1)]) { ctx.moveTo(R.x, R.y); ctx.lineTo(R.x + R.w, R.y); }
+        if (!ph.has[c + ',' + (r + 1)]) { ctx.moveTo(R.x, R.y + R.h); ctx.lineTo(R.x + R.w, R.y + R.h); }
+        if (!ph.has[(c - 1) + ',' + r]) { ctx.moveTo(R.x + R.w, R.y); ctx.lineTo(R.x + R.w, R.y + R.h); }   // c-1 は右どなり
+        if (!ph.has[(c + 1) + ',' + r]) { ctx.moveTo(R.x, R.y); ctx.lineTo(R.x, R.y + R.h); }
+      });
+    };
+    // 光っていない所の盤を少し暗く（スポットライト）。光った所の段の色は消さない
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ph.cells.forEach(function (q) { var R = cellRect(q[0], q[1]); ctx.rect(R.x, R.y, R.w, R.h); });
+    ctx.clip('evenodd');
+    boardOutline(ctx);
+    ctx.fillStyle = 'rgba(80,50,20,0.2)';
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = fade;
+    path();
+    ctx.fillStyle = 'rgba(255,255,236,' + (0.3 + 0.1 * pulse) + ')';
+    ctx.fill();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    edges();
+    ctx.lineWidth = 0.22 * cell;
+    ctx.strokeStyle = 'rgba(120,205,255,' + (0.25 + 0.15 * pulse) + ')';
+    ctx.stroke();
+    ctx.lineWidth = 0.08 * cell;
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.stroke();
+    ctx.restore();
+    // 穴を描き直す（まだはまっていない穴だけ）
+    ph.cells.forEach(function (q) {
+      var si = SLOT_AT[q[0] + ',' + q[1]];
+      if (si === undefined || pieces[si].state === 'placed' || !holeSprites[si]) return;
+      var gl = glyphs[SLOTS[si].ch];
+      blit(ctx, holeSprites[si], L.slots[si].x, L.slots[si].y, gl.ax, gl.ay);
+    });
+  }
+
+  // ---- BRIEF2：大人用の Lv ボタン（音ボタンと同じく小さく目立たなく） ----
+  function drawLvButton() {
+    var b = L.lv, cell = L.cell;
+    var pop = clamp(1 - (now - lvPop) / 1400, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = 0.45 + 0.55 * pop;
+    ctx.translate(b.x, b.y);
+    var s = 1 + 0.25 * Math.sin(Math.PI * clamp((now - lvPop) / 500, 0, 1)) * (pop > 0 ? 1 : 0);
+    ctx.scale(s, s);
+    roundRect(ctx, -b.w / 2, -b.h / 2, b.w, b.h, b.h / 2);
+    ctx.fillStyle = pop > 0 ? 'rgba(255,236,140,0.95)' : 'rgba(255,255,255,0.7)';
+    ctx.fill();
+    ctx.fillStyle = '#6b5a48';
+    ctx.font = '700 ' + (b.h * 0.62) + 'px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Lv' + level, 0, b.h * 0.03);
+    ctx.restore();
+  }
+
+  // レベル選びのボタンの中の小さな印（大人向け）：場所ヒントの形、あ（直接組）、絵（アイコン＋効果音）、色
+  function drawMiniPlace(stage, x, y, w) {
+    var cs = w / 10, h = cs * 5;
+    var demo = { 1: [[4, 1], [5, 1], [5, 2], [6, 2]], 2: null, 3: null, 4: null };
+    for (var c = 0; c < 10; c++) {
+      for (var r = 0; r < 5; r++) {
+        var lit = false;
+        if (stage === 1) lit = demo[1].some(function (q) { return q[0] === c && q[1] === r; });
+        else if (stage === 2) lit = c === 3 || c === 4 || r === 1 || r === 2;
+        else if (stage === 3) lit = c === 3 || c === 4;
+        else if (stage === 4) lit = c >= 5;
+        ctx.fillStyle = lit ? '#ffe45c' : 'rgba(150,110,60,0.25)';
+        ctx.fillRect(x + c * cs + cs * 0.1, y + r * cs + cs * 0.1, cs * 0.8, cs * 0.8);
+      }
+    }
+    return h;
+  }
+  function drawPicker() {
+    if (!picker) return;
+    var pk = L.picker, cell = L.cell;
+    var a = clamp((now - picker.t0) / 150, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(60,40,20,0.35)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.shadowColor = 'rgba(60,40,20,0.3)';
+    ctx.shadowBlur = 16 * DPR;
+    roundRect(ctx, pk.x, pk.y, pk.w, pk.h, 0.25 * cell);
+    ctx.fillStyle = '#fffaf0';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#6b5a48';
+    ctx.font = '700 ' + (pk.head * 0.55) + 'px ' + FONT;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('レベル', pk.x + pk.bw * 0.32, pk.y + pk.bw * 0.32 + pk.head * 0.4);
+    var sel = nextLevel || level;
+    pk.btns.forEach(function (b) {
+      var conf = LEVELS[b.n], on = b.n === sel;
+      roundRect(ctx, b.x, b.y, b.w, b.h, 0.18 * b.w);
+      ctx.fillStyle = on ? '#ffe27a' : '#f3e3c6';
+      ctx.fill();
+      ctx.lineWidth = on ? 0.05 * b.w : 0.02 * b.w;
+      ctx.strokeStyle = on ? '#e0a800' : 'rgba(150,110,60,0.5)';
+      ctx.stroke();
+      ctx.fillStyle = '#5b4128';
+      ctx.font = '700 ' + (b.w * 0.46) + 'px ' + FONT;
+      ctx.textAlign = 'center';
+      ctx.fillText(String(b.n), b.x + b.w / 2, b.y + b.w * 0.36);
+      // 場所ヒントの形
+      var mw = b.w * 0.74;
+      if (conf.place < 5) drawMiniPlace(conf.place, b.x + (b.w - mw) / 2, b.y + b.w * 0.7, mw);
+      // あ・絵・色
+      var iy = b.y + b.h - b.w * 0.27, isz = b.w * 0.26, xs = [b.x + b.w * 0.2, b.x + b.w * 0.5, b.x + b.w * 0.8];
+      ctx.globalAlpha = a * (conf.direct ? 1 : 0.15);
+      ctx.font = '700 ' + (isz * 0.95) + 'px ' + FONT;
+      ctx.fillStyle = COL.hira;
+      ctx.fillText('あ', xs[0], iy);
+      ctx.globalAlpha = a * (conf.icon ? 1 : 0.15);
+      var ic = iconSprite('リ', isz * 1.1);
+      if (ic) ctx.drawImage(ic, xs[1] - isz * 0.55, iy - isz * 0.55, isz * 1.1, isz * 1.1);
+      ctx.globalAlpha = a * (conf.color ? 1 : 0.15);
+      for (var k = 0; k < 5; k++) {
+        var ang = -Math.PI / 2 + k * Math.PI * 2 / 5;
+        ctx.beginPath();
+        ctx.arc(xs[2] + Math.cos(ang) * isz * 0.28, iy + Math.sin(ang) * isz * 0.28, isz * 0.17, 0, Math.PI * 2);
+        ctx.fillStyle = DAN[k].top2;
+        ctx.fill();
+      }
+      ctx.globalAlpha = a;
+    });
     ctx.restore();
   }
 
@@ -1254,10 +1767,12 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawPlaceHint();
     drawHint();
     pieces.forEach(function (p) { if (p.state === 'placed') drawPlaced(p); });
     drawBand();
     drawSoundIcon();
+    drawLvButton();
     drawTrayPieces();
     drawReplay();
     if (drag) {
@@ -1265,6 +1780,7 @@
       drawPieceFloating(drag.p, s.x, s.y, 1, 1 - s.pull * 1.6, 0);
     }
     drawParticles();
+    drawPicker();
   }
 
   function frame(t) {
@@ -1275,6 +1791,1961 @@
     render();
     requestAnimationFrame(frame);
   }
+
+  // ============================================================
+  // BRIEF2：アイコン（46枚のイラスト。絵文字・画像は使わず、全部キャンバスで描く）
+  // ============================================================
+  /*ICONS-BEGIN*/
+  // ---- icons (BRIEF2) ----
+  var ICONS = (function () {
+    // ===== shared style + helpers (all drawing in a 0..100 box) =====
+    var OL = '#4a3424';
+    var LW = 3.2;
+    var PI = Math.PI;
+    var TAU = Math.PI * 2;
+    var SHINE = 'rgba(255,255,255,0.72)';
+    var CHEEK = 'rgba(255,105,140,0.45)';
+
+    function sty(g) {
+      g.strokeStyle = OL;
+      g.lineWidth = LW;
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+    }
+    function circ(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, TAU); }
+    function ell(g, x, y, rx, ry, rot) { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, TAU); }
+    function poly(g, p) {
+      var i;
+      g.beginPath();
+      g.moveTo(p[0], p[1]);
+      for (i = 2; i < p.length; i += 2) { g.lineTo(p[i], p[i + 1]); }
+      g.closePath();
+    }
+    // polygon with rounded corners (radius r)
+    function rpoly(g, p, r) {
+      var n = p.length / 2, i, j;
+      g.beginPath();
+      g.moveTo((p[0] + p[2 * n - 2]) / 2, (p[1] + p[2 * n - 1]) / 2);
+      for (i = 0; i < n; i++) {
+        j = (i + 1) % n;
+        g.arcTo(p[2 * i], p[2 * i + 1], p[2 * j], p[2 * j + 1], r);
+      }
+      g.closePath();
+    }
+    function rr(g, x, y, w, h, r) { rpoly(g, [x, y, x + w, y, x + w, y + h, x, y + h], r); }
+    function fs(g, c) { g.fillStyle = c; g.fill(); g.stroke(); }
+    function fo(g, c) { g.fillStyle = c; g.fill(); }
+    function ln(g, p) {
+      var i;
+      g.beginPath();
+      g.moveTo(p[0], p[1]);
+      for (i = 2; i < p.length; i += 2) { g.lineTo(p[i], p[i + 1]); }
+      g.stroke();
+    }
+    function qd(g, x0, y0, cx, cy, x1, y1) {
+      g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke();
+    }
+    function eye(g, x, y, r) {
+      circ(g, x, y, r); fo(g, OL);
+      circ(g, x - r * 0.32, y - r * 0.36, r * 0.42); fo(g, '#ffffff');
+    }
+    function cheek(g, x, y, r, c) { ell(g, x, y, r, r * 0.62, 0); fo(g, c || CHEEK); }
+    function smile(g, x, y, w, d) { qd(g, x - w, y, x, y + d, x + w, y); }
+    function shine(g, x, y, rx, ry, rot) { ell(g, x, y, rx, ry, rot); fo(g, SHINE); }
+    function leaf(g, x0, y0, x1, y1, w) {
+      var mx = (x0 + x1) / 2, my = (y0 + y1) / 2, dx = x1 - x0, dy = y1 - y0;
+      var len = Math.sqrt(dx * dx + dy * dy), nx = -dy / len * w, ny = dx / len * w;
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.quadraticCurveTo(mx + nx, my + ny, x1, y1);
+      g.quadraticCurveTo(mx - nx, my - ny, x0, y0);
+      g.closePath();
+    }
+    function starPts(cx, cy, n, ro, ri, rot, sy) {
+      var p = [], i, a, r;
+      for (i = 0; i < n * 2; i++) {
+        a = rot + i * PI / n;
+        r = (i % 2 === 0) ? ro : ri;
+        p.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r * (sy || 1));
+      }
+      return p;
+    }
+    // path factories (for union outlines)
+    function fCirc(g, x, y, r) { return function () { circ(g, x, y, r); }; }
+    function fEll(g, x, y, rx, ry, rot) { return function () { ell(g, x, y, rx, ry, rot); }; }
+    function fPoly(g, p) { return function () { poly(g, p); }; }
+    function fRpoly(g, p, r) { return function () { rpoly(g, p, r); }; }
+    function fRR(g, x, y, w, h, r) { return function () { rr(g, x, y, w, h, r); }; }
+    function fLeaf(g, x0, y0, x1, y1, w) { return function () { leaf(g, x0, y0, x1, y1, w); }; }
+    // fill several shapes with one shared outer outline
+    function union(g, fns, fill) {
+      var i;
+      g.lineWidth = LW * 2;
+      for (i = 0; i < fns.length; i++) { fns[i](); g.stroke(); }
+      for (i = 0; i < fns.length; i++) {
+        fns[i]();
+        g.fillStyle = (typeof fill === 'string') ? fill : fill[i];
+        g.fill();
+      }
+      g.lineWidth = LW;
+    }
+    // thick outlined stroke along a path
+    function tube(g, path, w, c) {
+      path();
+      g.lineWidth = w + LW * 2; g.strokeStyle = OL; g.stroke();
+      g.lineWidth = w; g.strokeStyle = c; g.stroke();
+      g.lineWidth = LW; g.strokeStyle = OL;
+    }
+    // crescent: circle (x1,y1,r1) minus circle (x2,y2,r2)
+    function crescent(g, x1, y1, r1, x2, y2, r2) {
+      var dx = x2 - x1, dy = y2 - y1, d = Math.sqrt(dx * dx + dy * dy);
+      var a = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+      var phi = Math.atan2(dy, dx), al = Math.acos(a / r1);
+      var sA = phi + al, eA = phi - al + TAU;
+      var px = x1 + Math.cos(eA) * r1, py = y1 + Math.sin(eA) * r1;
+      var qx = x1 + Math.cos(sA) * r1, qy = y1 + Math.sin(sA) * r1;
+      var b1 = Math.atan2(py - y2, px - x2), b2 = Math.atan2(qy - y2, qx - x2);
+      var mid = phi + PI;
+      var norm = function (v) { v = v % TAU; return v < 0 ? v + TAU : v; };
+      var acw = norm(b1 - mid) < norm(b1 - b2);
+      g.beginPath();
+      g.arc(x1, y1, r1, sA, eA, false);
+      g.arc(x2, y2, r2, b1, b2, acw);
+      g.closePath();
+    }
+    // shrink/shift the drawing about the box centre
+    function fit(g, s, dx, dy) {
+      g.translate(50 + (dx || 0), 50 + (dy || 0)); g.scale(s, s); g.translate(-50, -50);
+    }
+    // wavy water band from y down to 93
+    function water(g, y, c) {
+      var x = 6, i;
+      g.beginPath();
+      g.moveTo(6, 89);
+      g.lineTo(6, y);
+      for (i = 0; i < 4; i++) {
+        g.quadraticCurveTo(x + 5.5, y - 5, x + 11, y);
+        g.quadraticCurveTo(x + 16.5, y + 5, x + 22, y);
+        x += 22;
+      }
+      g.lineTo(94, 89); g.quadraticCurveTo(94, 93, 90, 93);
+      g.lineTo(10, 93); g.quadraticCurveTo(6, 93, 6, 89);
+      g.closePath();
+      fs(g, c);
+    }
+
+    var D = {};
+
+    // ア ice cream
+    D['ア'] = function (g) {
+      var i, x0, x1, y0, step, xe;
+      var cone = function () { g.beginPath(); g.moveTo(28, 52); g.lineTo(72, 52); g.lineTo(50, 95); g.closePath(); };
+      fit(g, 0.95);
+      cone(); fo(g, '#f2bd6e');
+      g.save(); cone(); g.clip();
+      g.strokeStyle = '#cc8d43'; g.lineWidth = 2.2;
+      for (i = -60; i <= 100; i += 9) {
+        ln(g, [i, 45, i + 55, 100]);
+        ln(g, [i + 55, 45, i, 100]);
+      }
+      g.restore();
+      cone(); g.stroke();
+      // scoop with drippy bottom
+      x0 = 50 + 28 * Math.cos(PI * 0.17); x1 = 50 - 28 * Math.cos(PI * 0.17);
+      y0 = 39 + 28 * Math.sin(PI * 0.17);
+      step = (x0 - x1) / 4;
+      g.beginPath();
+      g.arc(50, 39, 28, PI * 0.83, PI * 0.17, false);
+      for (i = 0; i < 4; i++) {
+        xe = x0 - step * (i + 1);
+        g.quadraticCurveTo(xe + step / 2, y0 + (i === 1 ? 17 : 10), xe, y0);
+      }
+      g.closePath(); fs(g, '#ffa6c9');
+      shine(g, 37, 28, 4.5, 7, 0.7);
+      // sprinkles
+      g.lineWidth = 2.6;
+      g.strokeStyle = '#ffd43b'; ln(g, [56, 26, 60, 29]);
+      g.strokeStyle = '#4dabf7'; ln(g, [44, 42, 48, 40]);
+      g.strokeStyle = '#69db7c'; ln(g, [62, 40, 64, 44]);
+      g.strokeStyle = '#ffffff'; ln(g, [34, 46, 38, 47]);
+      g.strokeStyle = '#4dabf7'; ln(g, [66, 30, 69, 32]);
+      sty(g);
+      // cherry
+      qd(g, 51, 11, 52, 5, 58, 5);
+      circ(g, 50, 14, 6.5); fs(g, '#ee3a4c');
+      shine(g, 48, 12, 1.6, 2.4, 0.5);
+    };
+
+    // イ strawberry
+    D['イ'] = function (g) {
+      var i, s, a, fns = [];
+      fit(g, 0.97);
+      tube(g, function () { g.beginPath(); g.moveTo(50, 24); g.quadraticCurveTo(49, 14, 54, 10); }, 4.5, '#4f9e3c');
+      g.beginPath(); g.moveTo(50, 94);
+      g.bezierCurveTo(26, 86, 7, 60, 13, 40);
+      g.bezierCurveTo(17, 25, 36, 21, 50, 25);
+      g.bezierCurveTo(64, 21, 83, 25, 87, 40);
+      g.bezierCurveTo(93, 60, 74, 86, 50, 94);
+      g.closePath(); fs(g, '#f5394d');
+      s = [31, 44, 50, 43, 69, 44, 22, 56, 40, 55, 60, 55, 78, 56, 31, 67, 50, 67, 69, 67, 40, 78, 60, 78, 50, 87];
+      for (i = 0; i < s.length; i += 2) { ell(g, s[i], s[i + 1], 1.7, 2.6, 0); fo(g, '#ffe680'); }
+      shine(g, 24, 46, 3.5, 7, 0.4);
+      a = [PI * 0.97, PI * 0.75, PI * 0.5, PI * 0.25, PI * 0.03];
+      for (i = 0; i < a.length; i++) {
+        fns.push(fLeaf(g, 50, 27, 50 + Math.cos(a[i]) * 22, 27 + Math.sin(a[i]) * 12, 9));
+      }
+      fns.push(fEll(g, 50, 26, 9, 5, 0));
+      union(g, fns, '#5cbf4a');
+    };
+
+    // ウ rabbit
+    D['ウ'] = function (g) {
+      var W = '#fffaf6';
+      fit(g, 0.97);
+      union(g, [fEll(g, 35, 28, 9.5, 22, -0.22), fEll(g, 65, 28, 9.5, 22, 0.22), fEll(g, 50, 65, 34, 28, 0)], W);
+      ell(g, 35, 26, 4.5, 12, -0.22); fo(g, '#ffb3c6');
+      ell(g, 65, 26, 4.5, 12, 0.22); fo(g, '#ffb3c6');
+      eye(g, 37, 61, 4.4); eye(g, 63, 61, 4.4);
+      cheek(g, 28, 72, 6.5); cheek(g, 72, 72, 6.5);
+      ell(g, 50, 68, 4, 3, 0); fo(g, '#ff8fab');
+      g.beginPath();
+      g.moveTo(50, 71); g.quadraticCurveTo(49, 76, 44, 76);
+      g.moveTo(50, 71); g.quadraticCurveTo(51, 76, 56, 76);
+      g.stroke();
+    };
+
+    // エ pencil
+    D['エ'] = function (g) {
+      g.translate(50, 50); g.rotate(-PI / 4);
+      rr(g, -47, -11, 18, 22, 6); fs(g, '#ff9fb8');
+      poly(g, [-36, -11, -26, -11, -26, 11, -36, 11]); fs(g, '#c9ced8');
+      g.lineWidth = 2; ln(g, [-31, -10, -31, 10]); g.lineWidth = LW;
+      poly(g, [-26, -11, 20, -11, 20, 11, -26, 11]); fo(g, '#4fa3f7');
+      poly(g, [-26, -3.6, 20, -3.6, 20, 3.6, -26, 3.6]); fo(g, '#86c5ff');
+      g.lineWidth = 1.6; g.strokeStyle = '#2f7fd0';
+      ln(g, [-26, -3.6, 20, -3.6]); ln(g, [-26, 3.6, 20, 3.6]);
+      sty(g);
+      poly(g, [-26, -11, 20, -11, 20, 11, -26, 11]); g.stroke();
+      poly(g, [20, -11, 47, 0, 20, 11]); fs(g, '#f6d29a');
+      poly(g, [37.5, -3.9, 47, 0, 37.5, 3.9]); fs(g, '#5a5560');
+    };
+
+
+    // オ rice ball
+    D['オ'] = function (g) {
+      var rice = function () {
+        g.beginPath(); g.moveTo(50, 7);
+        g.bezierCurveTo(61, 7, 71, 21, 82, 42);
+        g.bezierCurveTo(92, 61, 97, 76, 91, 85);
+        g.bezierCurveTo(85, 92, 70, 91, 50, 91);
+        g.bezierCurveTo(30, 91, 15, 92, 9, 85);
+        g.bezierCurveTo(3, 76, 8, 61, 18, 42);
+        g.bezierCurveTo(29, 21, 39, 7, 50, 7);
+        g.closePath();
+      };
+      rice(); fo(g, '#fffdf7');
+      g.save(); rice(); g.clip();
+      rr(g, 32, 57, 36, 40, 3); fs(g, '#2e3b33');
+      g.strokeStyle = '#56695d'; g.lineWidth = 2;
+      ln(g, [37, 63, 37, 80]);
+      g.restore();
+      rice(); g.stroke();
+      g.strokeStyle = '#e6dcc6'; g.lineWidth = 2;
+      qd(g, 40, 26, 42, 23, 45, 24);
+      qd(g, 56, 34, 58, 31, 61, 33);
+      qd(g, 20, 66, 21, 63, 24, 63);
+      qd(g, 77, 60, 79, 58, 81, 60);
+      qd(g, 46, 44, 48, 42, 50, 44);
+      qd(g, 28, 48, 30, 46, 32, 48);
+    };
+
+    // カ frog
+    D['カ'] = function (g) {
+      g.translate(0, -3);
+      union(g, [fCirc(g, 29, 34, 16), fCirc(g, 71, 34, 16), fEll(g, 50, 63, 42, 28, 0)], '#7ed957');
+      circ(g, 29, 34, 10); fs(g, '#ffffff');
+      circ(g, 71, 34, 10); fs(g, '#ffffff');
+      eye(g, 30, 36, 5.5); eye(g, 70, 36, 5.5);
+      circ(g, 45, 55, 1.6); fo(g, OL); circ(g, 55, 55, 1.6); fo(g, OL);
+      smile(g, 50, 64, 20, 14);
+      cheek(g, 22, 67, 7, '#ffa3b5'); cheek(g, 78, 67, 7, '#ffa3b5');
+    };
+
+    // キ giraffe
+    D['キ'] = function (g) {
+      var Y = '#ffd35c', H = '#8a5a2b', i, sp;
+      fit(g, 0.93);
+      // tail
+      g.lineWidth = 3; qd(g, 17, 58, 10, 64, 11, 74); sty(g);
+      ell(g, 11, 76, 3, 4.5, 0); fs(g, H);
+      // ossicones
+      tube(g, function () { g.beginPath(); g.moveTo(66, 16); g.lineTo(64, 8); }, 3.5, Y);
+      tube(g, function () { g.beginPath(); g.moveTo(73, 15); g.lineTo(73, 7); }, 3.5, Y);
+      circ(g, 64, 7, 3); fs(g, H); circ(g, 73, 6, 3); fs(g, H);
+      union(g, [
+        fRR(g, 19, 64, 8, 30, 3), fRR(g, 30, 64, 8, 30, 3), fRR(g, 46, 64, 8, 30, 3), fRR(g, 56, 64, 8, 30, 3),
+        fEll(g, 41, 62, 25, 13, 0),
+        fPoly(g, [50, 56, 63, 60, 77, 22, 64, 16]),
+        fEll(g, 59, 15, 6, 3, -0.5),
+        fEll(g, 72, 19, 14, 9, 0.25),
+        fEll(g, 82, 23, 7.5, 6.5, 0)
+      ], [Y, Y, Y, Y, Y, Y, Y, Y, '#ffe9b0']);
+      // hooves
+      g.fillStyle = H;
+      rr(g, 19, 89, 8, 5, 2); g.fill(); g.stroke();
+      rr(g, 30, 89, 8, 5, 2); g.fill(); g.stroke();
+      rr(g, 46, 89, 8, 5, 2); g.fill(); g.stroke();
+      rr(g, 56, 89, 8, 5, 2); g.fill(); g.stroke();
+      sp = [28, 58, 5, 4, 40, 65, 5.5, 4, 53, 58, 4.5, 3.5, 30, 69, 3.5, 3, 58, 46, 3.5, 3, 63, 35, 3, 2.6, 67, 25, 2.5, 2.2, 46, 55, 3, 2.5];
+      for (i = 0; i < sp.length; i += 4) { ell(g, sp[i], sp[i + 1], sp[i + 2], sp[i + 3], 0.3); fo(g, '#e0913c'); }
+      eye(g, 72, 16, 2.8);
+      circ(g, 86, 21, 1.3); fo(g, OL);
+      qd(g, 78, 26, 81, 28, 84, 26);
+      cheek(g, 74, 23, 3.5);
+    };
+
+    // ク whale
+    D['ク'] = function (g) {
+      var B = '#4a9fe8', WTR = '#9ee0ff';
+      g.translate(50, 52); g.scale(0.95, 0.95); g.translate(-50, -52);
+      // spout
+      tube(g, function () {
+        g.beginPath(); g.moveTo(32, 38); g.lineTo(32, 22);
+        g.moveTo(32, 22); g.quadraticCurveTo(25, 12, 16, 17);
+        g.moveTo(32, 22); g.quadraticCurveTo(39, 12, 48, 17);
+      }, 5, WTR);
+      circ(g, 15, 22, 2.8); fs(g, WTR); circ(g, 49, 22, 2.8); fs(g, WTR);
+      // tail stalk + flukes + body
+      g.lineWidth = 12 + LW * 2;
+      g.beginPath(); g.moveTo(62, 72); g.quadraticCurveTo(82, 70, 82, 44); g.stroke();
+      g.lineWidth = LW * 2;
+      ell(g, 75, 37, 8.5, 5, -0.5); g.stroke();
+      ell(g, 87, 37, 8.5, 5, 0.5); g.stroke();
+      ell(g, 40, 62, 34, 25, 0); g.stroke();
+      g.lineWidth = 12; g.strokeStyle = B;
+      g.beginPath(); g.moveTo(62, 72); g.quadraticCurveTo(82, 70, 82, 44); g.stroke();
+      sty(g);
+      ell(g, 75, 37, 8.5, 5, -0.5); fo(g, B);
+      ell(g, 87, 37, 8.5, 5, 0.5); fo(g, B);
+      ell(g, 40, 62, 34, 25, 0); fo(g, B);
+      g.save(); ell(g, 40, 62, 34, 25, 0); g.clip();
+      ell(g, 40, 88, 36, 16, 0); fs(g, '#cdeeff');
+      g.restore();
+      shine(g, 26, 46, 6, 3, -0.5);
+      eye(g, 22, 60, 4);
+      smile(g, 22, 70, 9, 6);
+      cheek(g, 32, 68, 5);
+    };
+
+
+    // ケ strawberry shortcake slice
+    D['ケ'] = function (g) {
+      var i, t, x, y, side, sb;
+      var front = function () { poly(g, [8, 58, 64, 72, 64, 94, 8, 80]); };
+      g.translate(0, -6);
+      // right (outer) face: cream coated
+      side = function () { poly(g, [64, 72, 92, 50, 92, 72, 64, 94]); };
+      sb = function (o1, o2) { poly(g, [60, 75.1 + o1, 96, 46.9 + o1, 96, 46.9 + o2, 60, 75.1 + o2]); };
+      side(); fo(g, '#f2c46e');
+      g.save(); side(); g.clip();
+      sb(-2, 5); fo(g, '#fbf3e6');
+      sb(11, 16.5); fo(g, '#fbf3e6');
+      g.restore();
+      side(); g.stroke();
+      // front cut face with layers
+      front(); fo(g, '#ffd98c');
+      g.save(); front(); g.clip();
+      poly(g, [0, 56, 70, 73.5, 70, 78.5, 0, 61]); fo(g, '#fffaf0');
+      poly(g, [0, 66, 70, 83.5, 70, 89, 0, 71.5]); fo(g, '#fffaf0');
+      for (i = 0; i < 3; i++) {
+        t = 0.2 + i * 0.3; x = 8 + 56 * t; y = 58 + 14 * t + 11;
+        ell(g, x, y, 4.6, 3.6, 0.24); fo(g, '#f5394d');
+      }
+      g.restore();
+      front(); g.stroke();
+      // top face (cream)
+      poly(g, [8, 58, 64, 72, 92, 50]); fs(g, '#fffaf0');
+      // cream dollop + strawberry
+      g.beginPath();
+      g.moveTo(52, 62); g.quadraticCurveTo(48, 54, 55, 53); g.quadraticCurveTo(60, 46, 66, 52);
+      g.quadraticCurveTo(74, 53, 71, 61); g.quadraticCurveTo(62, 65, 52, 62); g.closePath(); fs(g, '#ffffff');
+      g.beginPath(); g.moveTo(62, 52);
+      g.bezierCurveTo(51, 48, 49, 34, 54, 29);
+      g.bezierCurveTo(58, 25, 66, 25, 70, 29);
+      g.bezierCurveTo(75, 34, 73, 48, 62, 52); g.closePath(); fs(g, '#f5394d');
+      ell(g, 58, 37, 1.2, 1.8, 0); fo(g, '#ffe680');
+      ell(g, 66, 37, 1.2, 1.8, 0); fo(g, '#ffe680');
+      ell(g, 62, 44, 1.2, 1.8, 0); fo(g, '#ffe680');
+      shine(g, 56.5, 32, 1.5, 3, 0.4);
+      union(g, [fLeaf(g, 62, 28, 54, 29, 4), fLeaf(g, 62, 28, 70, 29, 4), fLeaf(g, 62, 28, 58, 32.5, 4), fLeaf(g, 62, 28, 66, 32.5, 4), fEll(g, 62, 27.5, 4, 2.5, 0)], '#5cbf4a');
+    };
+
+    // コ koala
+    D['コ'] = function (g) {
+      fit(g, 0.94, 0, -5);
+      union(g, [fCirc(g, 21, 40, 15), fCirc(g, 79, 40, 15), fEll(g, 50, 61, 32, 29, 0)], '#a9b2bd');
+      circ(g, 21, 40, 8.5); fo(g, '#f4eef0');
+      circ(g, 79, 40, 8.5); fo(g, '#f4eef0');
+      eye(g, 36, 56, 4); eye(g, 64, 56, 4);
+      cheek(g, 29, 69, 6); cheek(g, 71, 69, 6);
+      ell(g, 50, 65, 8.5, 11, 0); fs(g, '#4d4444');
+      shine(g, 47, 60, 2, 3, 0.3);
+      smile(g, 50, 80, 5, 4);
+    };
+
+    // サ fish
+    D['サ'] = function (g) {
+      var body = function () {
+        g.beginPath(); g.moveTo(8, 52);
+        g.bezierCurveTo(18, 24, 56, 22, 72, 46);
+        g.lineTo(91, 28); g.quadraticCurveTo(84, 50, 91, 74); g.lineTo(72, 57);
+        g.bezierCurveTo(56, 82, 18, 80, 8, 52);
+        g.closePath();
+      };
+      g.beginPath(); g.moveTo(30, 33); g.quadraticCurveTo(42, 14, 58, 32); g.closePath(); fs(g, '#ff6b2a');
+      body(); fo(g, '#ff8c42');
+      g.save(); body(); g.clip();
+      ell(g, 40, 72, 34, 12, 0); fo(g, '#ffc27a');
+      g.restore();
+      body(); g.stroke();
+      qd(g, 36, 38, 42, 52, 36, 66);
+      g.lineWidth = 2.2; g.strokeStyle = '#d9601e';
+      qd(g, 50, 44, 54, 48, 50, 52); qd(g, 58, 44, 62, 48, 58, 52);
+      qd(g, 54, 52, 58, 56, 54, 60);
+      sty(g);
+      leaf(g, 44, 62, 54, 72, 6); fs(g, '#ff6b2a');
+      circ(g, 23, 47, 7); fs(g, '#ffffff');
+      eye(g, 24, 48, 4);
+      g.lineWidth = 2.6; ln(g, [9, 56, 14, 56]); sty(g);
+      cheek(g, 24, 60, 4.5);
+    };
+
+    // シ deer
+    D['シ'] = function (g) {
+      var A = '#e8c48a', B = '#c98a4e';
+      fit(g, 0.93);
+      tube(g, function () {
+        g.beginPath();
+        g.moveTo(42, 38); g.quadraticCurveTo(36, 20, 26, 8);
+        g.moveTo(37, 24); g.quadraticCurveTo(28, 24, 20, 19);
+        g.moveTo(32, 16); g.quadraticCurveTo(36, 10, 40, 7);
+        g.moveTo(58, 38); g.quadraticCurveTo(64, 20, 74, 8);
+        g.moveTo(63, 24); g.quadraticCurveTo(72, 24, 80, 19);
+        g.moveTo(68, 16); g.quadraticCurveTo(64, 10, 60, 7);
+      }, 5.5, A);
+      union(g, [fEll(g, 23, 52, 14, 7, 0.4), fEll(g, 77, 52, 14, 7, -0.4)], B);
+      ell(g, 24, 52, 8, 3.5, 0.4); fo(g, '#f5c7a8');
+      ell(g, 76, 52, 8, 3.5, -0.4); fo(g, '#f5c7a8');
+      union(g, [fEll(g, 50, 56, 23, 22, 0), fEll(g, 50, 74, 15, 15, 0)], B);
+      ell(g, 50, 77, 12.5, 11, 0); fo(g, '#f5dfbf');
+      ell(g, 50, 71, 6, 4.5, 0); fs(g, '#4d3a30');
+      circ(g, 44, 41, 2.2); fo(g, '#f5dfbf'); circ(g, 56, 41, 2.2); fo(g, '#f5dfbf'); circ(g, 50, 37, 2.2); fo(g, '#f5dfbf');
+      eye(g, 39, 56, 4.2); eye(g, 61, 56, 4.2);
+      smile(g, 50, 81, 5, 4);
+      cheek(g, 33, 66, 5); cheek(g, 67, 66, 5);
+    };
+
+    // ス watermelon slice
+    D['ス'] = function (g) {
+      var cx = 50, cy = 9, a0 = PI / 3, a1 = PI * 2 / 3, i, s, a, r;
+      var sec = function (rad) { g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, rad, a0, a1); g.closePath(); };
+      sec(85); fo(g, '#2f9e44');
+      sec(79); fo(g, '#8fd16a');
+      sec(75); fo(g, '#f2ffe2');
+      sec(72); fo(g, '#ff4d5e');
+      sec(85); g.stroke();
+      s = [34, 90, 48, 80, 48, 100, 62, 72, 62, 90, 62, 108];
+      for (i = 0; i < s.length; i += 2) {
+        r = s[i]; a = s[i + 1] * PI / 180;
+        ell(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2, 3.4, a - PI / 2); fo(g, '#3b2b22');
+      }
+      shine(g, 44, 30, 2, 8, 0.25);
+    };
+
+    // セ cicada (cute)
+    D['セ'] = function (g) {
+      var G = '#7da54d';
+      ell(g, 50, 60, 13, 28, 0); fs(g, G);
+      g.lineWidth = 2.2; g.strokeStyle = '#5a7f33';
+      qd(g, 40, 64, 50, 68, 60, 64); qd(g, 41, 73, 50, 77, 59, 73); qd(g, 43, 81, 50, 84, 57, 81);
+      sty(g);
+      g.fillStyle = 'rgba(214,240,255,0.78)';
+      g.beginPath(); g.moveTo(47, 34);
+      g.bezierCurveTo(30, 36, 10, 68, 20, 88);
+      g.bezierCurveTo(28, 98, 44, 86, 49, 60); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(53, 34);
+      g.bezierCurveTo(70, 36, 90, 68, 80, 88);
+      g.bezierCurveTo(72, 98, 56, 86, 51, 60); g.closePath(); g.fill(); g.stroke();
+      g.lineWidth = 1.8; g.strokeStyle = '#8fbcd6';
+      qd(g, 45, 40, 30, 56, 24, 84); qd(g, 40, 46, 26, 54, 18, 70);
+      qd(g, 55, 40, 70, 56, 76, 84); qd(g, 60, 46, 74, 54, 82, 70);
+      sty(g);
+      ell(g, 50, 28, 22, 14, 0); fs(g, G);
+      circ(g, 29, 25, 8); fs(g, '#5b4636'); circ(g, 71, 25, 8); fs(g, '#5b4636');
+      circ(g, 27, 22, 2.8); fo(g, '#ffffff'); circ(g, 69, 22, 2.8); fo(g, '#ffffff');
+      smile(g, 50, 31, 5, 4);
+      cheek(g, 40, 33, 4); cheek(g, 60, 33, 4);
+    };
+
+
+    // ソ sausage
+    D['ソ'] = function (g) {
+      var C = '#e0704a', cx = 50, cy = 104, R = 54, h = PI / 6.3, W = 31, i, a;
+      var a0 = PI * 1.5 - h, a1 = PI * 1.5 + h;
+      tube(g, function () { g.beginPath(); g.arc(cx, cy, R, a0, a1, false); }, W, C);
+      g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,0.6)';
+      g.beginPath(); g.arc(cx, cy, R + 7, PI * 1.5 - 0.36, PI * 1.5 + 0.12, false); g.stroke();
+      g.lineWidth = 2.6; g.strokeStyle = '#b04a28';
+      for (i = -1; i <= 1; i++) {
+        a = PI * 1.5 + i * 0.26 + 0.1;
+        ln(g, [cx + Math.cos(a) * (R - 3), cy + Math.sin(a) * (R - 3), cx + Math.cos(a + 0.07) * (R + 6), cy + Math.sin(a + 0.07) * (R + 6)]);
+      }
+    };
+
+
+    // タ octopus
+    D['タ'] = function (g) {
+      var R = '#ff6b6b', W = 11;
+      var legs = function () {
+        g.beginPath();
+        g.moveTo(32, 56); g.quadraticCurveTo(18, 70, 14, 79); g.quadraticCurveTo(11, 87, 19, 86);
+        g.moveTo(43, 60); g.quadraticCurveTo(41, 74, 43, 81); g.quadraticCurveTo(43, 88, 36, 86);
+        g.moveTo(57, 60); g.quadraticCurveTo(59, 74, 57, 81); g.quadraticCurveTo(57, 88, 64, 86);
+        g.moveTo(68, 56); g.quadraticCurveTo(82, 70, 86, 79); g.quadraticCurveTo(89, 87, 81, 86);
+      };
+      var head = function () { ell(g, 50, 38, 33, 29, 0); };
+      legs(); g.lineWidth = W + LW * 2; g.stroke();
+      head(); g.lineWidth = LW * 2; g.stroke();
+      legs(); g.lineWidth = W; g.strokeStyle = R; g.stroke();
+      head(); fo(g, R);
+      sty(g);
+      shine(g, 36, 20, 7, 4, -0.5);
+      eye(g, 38, 40, 4.6); eye(g, 62, 40, 4.6);
+      ell(g, 50, 55, 6, 5, 0); fs(g, '#ff9a9a');
+      cheek(g, 27, 50, 6); cheek(g, 73, 50, 6);
+      circ(g, 16, 78, 1.8); fo(g, '#ffc2c2'); circ(g, 84, 78, 1.8); fo(g, '#ffc2c2');
+      circ(g, 42, 77, 1.8); fo(g, '#ffc2c2'); circ(g, 58, 77, 1.8); fo(g, '#ffc2c2');
+    };
+
+    // チ cheese wedge
+    D['チ'] = function (g) {
+      g.translate(0, -6);
+      var front = function () { poly(g, [8, 88, 80, 88, 80, 36]); };
+      poly(g, [80, 88, 80, 36, 92, 28, 92, 80]); fs(g, '#f0ad1e');
+      poly(g, [8, 88, 80, 36, 92, 28, 20, 80]); fs(g, '#ffe27a');
+      ell(g, 58, 56, 4, 2, -0.6); fs(g, '#f0c040');
+      ell(g, 40, 70, 3, 1.5, -0.6); fs(g, '#f0c040');
+      front(); fs(g, '#ffcc33');
+      g.save(); front(); g.clip();
+      circ(g, 56, 72, 7); fs(g, '#e8a820');
+      circ(g, 70, 54, 5); fs(g, '#e8a820');
+      circ(g, 34, 82, 4); fs(g, '#e8a820');
+      circ(g, 80, 74, 5); fs(g, '#e8a820');
+      g.restore();
+      front(); g.stroke();
+      circ(g, 86, 52, 3.5); fs(g, '#d39412');
+    };
+
+    // ツ crescent moon (sleepy face)
+    D['ツ'] = function (g) {
+      fit(g, 0.95, 4, 0);
+      crescent(g, 46, 52, 42, 68, 38, 36); fs(g, '#ffd84a');
+      g.lineWidth = 3;
+      qd(g, 22, 48, 27, 53, 32, 48);
+      sty(g);
+      cheek(g, 26, 62, 5);
+      smile(g, 33, 70, 5, 4);
+      shine(g, 18, 36, 2.5, 7, 0.5);
+    };
+
+    // テ retro TV
+    D['テ'] = function (g) {
+      ln(g, [50, 28, 32, 9]); ln(g, [50, 28, 68, 9]);
+      circ(g, 32, 9, 3.5); fs(g, '#ff6b6b'); circ(g, 68, 9, 3.5); fs(g, '#ff6b6b');
+      g.beginPath(); g.ellipse(50, 30, 10, 6, 0, PI, TAU); g.closePath(); fs(g, '#9b6b43');
+      poly(g, [20, 84, 28, 84, 25, 93, 18, 93]); fs(g, '#9b6b43');
+      poly(g, [72, 84, 80, 84, 82, 93, 75, 93]); fs(g, '#9b6b43');
+      rr(g, 8, 30, 84, 56, 10); fs(g, '#f29b52');
+      rr(g, 15, 37, 54, 42, 8); fs(g, '#8fd8f5');
+      g.save(); rr(g, 15, 37, 54, 42, 8); g.clip();
+      poly(g, [20, 79, 52, 37, 62, 37, 30, 79]); fo(g, 'rgba(255,255,255,0.45)');
+      g.restore();
+      circ(g, 81, 46, 5); fs(g, '#ffe08a');
+      circ(g, 81, 60, 5); fs(g, '#ffe08a');
+      g.lineWidth = 2.4; ln(g, [76, 71, 86, 71]); ln(g, [76, 76, 86, 76]);
+    };
+
+
+    // ト tomato
+    D['ト'] = function (g) {
+      var i, a, fns;
+      ell(g, 50, 59, 43, 34, 0); fs(g, '#ff4b3e');
+      g.lineWidth = 2; g.strokeStyle = '#d93a2e';
+      qd(g, 34, 30, 26, 58, 36, 88); qd(g, 66, 30, 74, 58, 64, 88);
+      sty(g);
+      shine(g, 25, 50, 5, 10, 0.4);
+      fns = [];
+      for (i = 0; i < 6; i++) {
+        a = -PI / 2 + PI / 6 + i * PI / 3;
+        fns.push(fLeaf(g, 50, 27, 50 + Math.cos(a) * 21, 27 + Math.sin(a) * 11, 8));
+      }
+      fns.push(fEll(g, 50, 27, 7, 4.5, 0));
+      union(g, fns, '#4fb848');
+      tube(g, function () { g.beginPath(); g.moveTo(50, 26); g.quadraticCurveTo(50, 20, 54, 16); }, 5, '#4fb848');
+    };
+
+    // ナ eggplant
+    D['ナ'] = function (g) {
+      g.translate(52, 49); g.rotate(0.55);
+      g.beginPath(); g.moveTo(-9, -30);
+      g.bezierCurveTo(-12, -8, -28, 6, -24, 26);
+      g.bezierCurveTo(-20, 46, 20, 48, 24, 28);
+      g.bezierCurveTo(28, 8, 10, -10, 9, -30);
+      g.closePath(); fs(g, '#7d4fb5');
+      shine(g, -13, 18, 3.5, 10, 0.2);
+      tube(g, function () { g.beginPath(); g.moveTo(0, -30); g.quadraticCurveTo(0, -38, 3, -43); }, 5.5, '#3f8a3a');
+      rpoly(g, [-15, -32, 15, -32, 15, -20, 8, -25, 4, -12, -1, -23, -6, -13, -9, -24, -15, -19], 1.5); fs(g, '#3f8a3a');
+    };
+
+
+    // ニ carrot
+    D['ニ'] = function (g) {
+      g.translate(51, 54); g.rotate(0.62); g.scale(0.95, 0.95);
+      union(g, [fLeaf(g, -2, -26, -14, -50, 11), fLeaf(g, 0, -26, 0, -54, 11), fLeaf(g, 2, -26, 14, -50, 11)], '#5cbf4a');
+      g.beginPath(); g.moveTo(-17, -22);
+      g.bezierCurveTo(-16, 10, -6, 36, 0, 46);
+      g.bezierCurveTo(6, 36, 16, 10, 17, -22);
+      g.quadraticCurveTo(0, -32, -17, -22);
+      g.closePath(); fs(g, '#ff8a2a');
+      g.lineWidth = 2.4; g.strokeStyle = '#d9661a';
+      ln(g, [-12, -6, -5, -4]); ln(g, [5, 6, 12, 4]); ln(g, [-9, 18, -3, 20]); ln(g, [3, 30, 6, 29]);
+      sty(g);
+      shine(g, -9, -12, 2.5, 6, 0.1);
+    };
+
+
+    // ヌ teddy bear (plush)
+    D['ヌ'] = function (g) {
+      var B = '#c98d5a', L = '#f3dcc0';
+      fit(g, 0.94);
+      union(g, [
+        fCirc(g, 29, 16, 10), fCirc(g, 71, 16, 10),
+        fEll(g, 27, 67, 9, 13, 0.5), fEll(g, 73, 67, 9, 13, -0.5),
+        fEll(g, 34, 85, 12, 9, 0), fEll(g, 66, 85, 12, 9, 0),
+        fEll(g, 50, 72, 22, 20, 0), fCirc(g, 50, 37, 25)
+      ], B);
+      circ(g, 29, 16, 5); fo(g, L); circ(g, 71, 16, 5); fo(g, L);
+      ell(g, 32, 86, 6, 5, 0); fo(g, L); ell(g, 68, 86, 6, 5, 0); fo(g, L);
+      ell(g, 50, 76, 12, 11, 0); fo(g, L);
+      ell(g, 50, 46, 11, 8, 0); fs(g, L);
+      ell(g, 50, 42, 4.5, 3.4, 0); fo(g, OL);
+      g.beginPath(); g.moveTo(50, 45); g.lineTo(50, 49);
+      g.moveTo(46, 50); g.quadraticCurveTo(50, 53, 54, 50); g.stroke();
+      eye(g, 40, 33, 3.8); eye(g, 60, 33, 3.8);
+      cheek(g, 33, 44, 4.5); cheek(g, 67, 44, 4.5);
+      // bow
+      rpoly(g, [50, 61, 38, 54, 38, 68], 2); fs(g, '#ff6f9f');
+      rpoly(g, [50, 61, 62, 54, 62, 68], 2); fs(g, '#ff6f9f');
+      circ(g, 50, 61, 3.8); fs(g, '#ff6f9f');
+    };
+
+    // ネ cat
+    D['ネ'] = function (g) {
+      var C = '#ffbf7a';
+      union(g, [
+        fRpoly(g, [12, 48, 20, 8, 48, 30], 5), fRpoly(g, [88, 48, 80, 8, 52, 30], 5),
+        fEll(g, 50, 60, 39, 31, 0)
+      ], C);
+      rpoly(g, [21, 36, 24, 17, 38, 29], 3); fo(g, '#ffa7b8');
+      rpoly(g, [79, 36, 76, 17, 62, 29], 3); fo(g, '#ffa7b8');
+      g.lineWidth = 3; g.strokeStyle = '#f08a3a';
+      ln(g, [50, 31, 50, 40]); ln(g, [42, 32, 43, 39]); ln(g, [58, 32, 57, 39]);
+      sty(g);
+      eye(g, 35, 57, 4.6); eye(g, 65, 57, 4.6);
+      poly(g, [46, 64, 54, 64, 50, 68]); fs(g, '#ff8fab');
+      g.beginPath();
+      g.moveTo(50, 68); g.quadraticCurveTo(48, 74, 43, 72);
+      g.moveTo(50, 68); g.quadraticCurveTo(52, 74, 57, 72);
+      g.stroke();
+      g.lineWidth = 2.2;
+      ln(g, [24, 66, 7, 62]); ln(g, [24, 71, 7, 73]);
+      ln(g, [76, 66, 93, 62]); ln(g, [76, 71, 93, 73]);
+      sty(g);
+      cheek(g, 27, 70, 5); cheek(g, 73, 70, 5);
+    };
+
+    // ノ spiral notebook
+    D['ノ'] = function (g) {
+      var y;
+      rr(g, 22, 8, 68, 84, 6); fs(g, '#6fb6ff');
+      g.save(); rr(g, 22, 8, 68, 84, 6); g.clip();
+      rr(g, 22, 72, 68, 30, 0); fs(g, '#4d94e6');
+      g.restore();
+      rr(g, 22, 8, 68, 84, 6); g.stroke();
+      rr(g, 40, 24, 40, 24, 4); fs(g, '#ffffff');
+      g.lineWidth = 2.4; g.strokeStyle = '#a7b6c8';
+      ln(g, [46, 32, 74, 32]); ln(g, [46, 40, 68, 40]);
+      sty(g);
+      for (y = 16; y <= 86; y += 9) {
+        circ(g, 30, y, 2.2); fo(g, OL);
+        rr(g, 13, y - 3, 18, 6, 3); fs(g, '#c9ced8');
+      }
+    };
+
+
+    // ハ flower
+    D['ハ'] = function (g) {
+      var i, a, fns = [];
+      tube(g, function () { g.beginPath(); g.moveTo(50, 56); g.quadraticCurveTo(52, 74, 50, 88); }, 6, '#55b84a');
+      leaf(g, 50, 81, 28, 69, 12); fs(g, '#6ccf58');
+      leaf(g, 51, 75, 72, 63, 12); fs(g, '#6ccf58');
+      for (i = 0; i < 6; i++) {
+        a = -PI / 2 + i * PI / 3;
+        fns.push(fCirc(g, 50 + Math.cos(a) * 18, 38 + Math.sin(a) * 18, 13));
+      }
+      union(g, fns, '#ff8fbf');
+      circ(g, 50, 38, 11); fs(g, '#ffd43b');
+      circ(g, 46, 35, 1.6); fo(g, '#f0a020'); circ(g, 54, 36, 1.6); fo(g, '#f0a020'); circ(g, 50, 42, 1.6); fo(g, '#f0a020');
+      shine(g, 40, 18, 3, 5, -0.5);
+    };
+
+
+    // ヒ chick
+    D['ヒ'] = function (g) {
+      var Y = '#ffe14d', O = '#ff9f1c';
+      fit(g, 0.95);
+      g.lineWidth = 3; g.strokeStyle = O;
+      ln(g, [41, 82, 41, 89]); ln(g, [41, 89, 36, 92]); ln(g, [41, 89, 46, 92]);
+      ln(g, [59, 82, 59, 89]); ln(g, [59, 89, 54, 92]); ln(g, [59, 89, 64, 92]);
+      sty(g);
+      union(g, [fEll(g, 44, 19, 5, 9, -0.5), fEll(g, 52, 16, 5, 10, 0.1), fEll(g, 50, 53, 36, 33, 0)], Y);
+      ell(g, 18, 64, 6.5, 11, 0.55); fs(g, '#ffd21f');
+      ell(g, 82, 64, 6.5, 11, -0.55); fs(g, '#ffd21f');
+      eye(g, 38, 46, 4.4); eye(g, 62, 46, 4.4);
+      rpoly(g, [42, 53, 58, 53, 50, 62], 2.5); fs(g, O);
+      cheek(g, 29, 58, 5.5); cheek(g, 71, 58, 5.5);
+      shine(g, 30, 30, 6, 3.5, -0.6);
+    };
+
+    // フ ship
+    D['フ'] = function (g) {
+      circ(g, 82, 13, 5); fs(g, '#eef1f5'); circ(g, 89, 9, 3.2); fs(g, '#eef1f5');
+      rr(g, 60, 16, 14, 26, 2); fs(g, '#ff5a4f');
+      rr(g, 60, 16, 14, 6, 2); fs(g, '#4a3f3f');
+      rr(g, 30, 30, 32, 14, 3); fs(g, '#fffdf8');
+      rr(g, 18, 42, 64, 18, 4); fs(g, '#fffdf8');
+      rr(g, 35, 34, 7, 6, 1.5); fs(g, '#8fd3f7'); rr(g, 48, 34, 7, 6, 1.5); fs(g, '#8fd3f7');
+      rr(g, 24, 47, 8, 7, 1.5); fs(g, '#8fd3f7'); rr(g, 38, 47, 8, 7, 1.5); fs(g, '#8fd3f7');
+      rr(g, 52, 47, 8, 7, 1.5); fs(g, '#8fd3f7'); rr(g, 66, 47, 8, 7, 1.5); fs(g, '#8fd3f7');
+      rpoly(g, [6, 58, 94, 58, 82, 86, 18, 86], 3); fs(g, '#3e7fe0');
+      circ(g, 28, 70, 4.2); fs(g, '#fffdf8'); circ(g, 44, 70, 4.2); fs(g, '#fffdf8');
+      circ(g, 60, 70, 4.2); fs(g, '#fffdf8'); circ(g, 76, 70, 4.2); fs(g, '#fffdf8');
+      g.save(); rpoly(g, [6, 58, 94, 58, 82, 86, 18, 86], 3); g.clip();
+      poly(g, [0, 77, 100, 77, 100, 100, 0, 100]); fo(g, '#e84a4a');
+      g.restore();
+      rpoly(g, [6, 58, 94, 58, 82, 86, 18, 86], 3); g.stroke();
+      ln(g, [10, 77, 90, 77]);
+      water(g, 84, '#8fd3f7');
+    };
+
+
+    // ヘ snake (cute, tapered tail, diamond pattern)
+    D['ヘ'] = function (g) {
+      var G = '#7fd46a', DG = '#55b043';
+      var segs = [[93, 84, 72, 95, 24, 96, 17, 77], [17, 77, 11, 58, 62, 68, 68, 49], [68, 49, 72, 39, 66, 33, 57, 31]];
+      var pts = [], i, j, s, t, n = 16, Lp = [], Rp = [], W = 17, a, b, dx, dy, d, w, m;
+      g.translate(0, -2);
+      for (i = 0; i < segs.length; i++) {
+        s = segs[i];
+        for (j = (i === 0 ? 0 : 1); j <= n; j++) {
+          t = j / n;
+          pts.push(bz(s[0], s[2], s[4], s[6], t), bz(s[1], s[3], s[5], s[7], t));
+        }
+      }
+      m = pts.length / 2;
+      for (i = 0; i < m; i++) {
+        a = Math.max(0, i - 1); b = Math.min(m - 1, i + 1);
+        dx = pts[2 * b] - pts[2 * a]; dy = pts[2 * b + 1] - pts[2 * a + 1];
+        d = Math.sqrt(dx * dx + dy * dy) || 1;
+        w = W / 2 * Math.min(1, 0.12 + i / (m * 0.45));
+        Lp.push(pts[2 * i] - dy / d * w, pts[2 * i + 1] + dx / d * w);
+        Rp.push(pts[2 * i] + dy / d * w, pts[2 * i + 1] - dx / d * w);
+      }
+      g.beginPath();
+      g.moveTo(Lp[0], Lp[1]);
+      for (i = 1; i < m; i++) { g.lineTo(Lp[2 * i], Lp[2 * i + 1]); }
+      for (i = m - 1; i >= 0; i--) { g.lineTo(Rp[2 * i], Rp[2 * i + 1]); }
+      g.closePath(); fs(g, G);
+      for (i = 7; i < m - 4; i += 5) {
+        a = Math.max(0, i - 1); b = Math.min(m - 1, i + 1);
+        dx = pts[2 * b] - pts[2 * a]; dy = pts[2 * b + 1] - pts[2 * a + 1];
+        d = Math.sqrt(dx * dx + dy * dy) || 1; dx /= d; dy /= d;
+        w = W / 2 * Math.min(1, 0.12 + i / (m * 0.45));
+        poly(g, [pts[2 * i] + dx * w * 0.75, pts[2 * i + 1] + dy * w * 0.75,
+          pts[2 * i] - dy * w * 0.5, pts[2 * i + 1] + dx * w * 0.5,
+          pts[2 * i] - dx * w * 0.75, pts[2 * i + 1] - dy * w * 0.75,
+          pts[2 * i] + dy * w * 0.5, pts[2 * i + 1] - dx * w * 0.5]);
+        fo(g, DG);
+      }
+      g.lineWidth = 2.6; g.strokeStyle = '#ff5a6e';
+      ln(g, [53, 38, 53, 46]); ln(g, [53, 46, 50, 50]); ln(g, [53, 46, 56, 50]);
+      sty(g);
+      ell(g, 53, 26, 21, 16, -0.08); fs(g, G);
+      eye(g, 45, 24, 4.2); eye(g, 61, 23, 4.2);
+      smile(g, 53, 31, 5, 4);
+      cheek(g, 38, 32, 4.5, '#ffa3b5'); cheek(g, 68, 30, 4.5, '#ffa3b5');
+      shine(g, 44, 15, 6, 2.6, -0.2);
+    };
+    function bz(a, b, c, d, t) {
+      var u = 1 - t;
+      return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+    }
+
+    // ホ star
+    D['ホ'] = function (g) {
+      rpoly(g, starPts(50, 54, 5, 47, 21, -PI / 2), 5); fs(g, '#ffd43b');
+      shine(g, 38, 40, 3, 6, 0.6);
+      eye(g, 42, 54, 3.6); eye(g, 58, 54, 3.6);
+      smile(g, 50, 62, 5, 4);
+      cheek(g, 35, 63, 4.5); cheek(g, 65, 63, 4.5);
+    };
+
+
+    // マ beans (open pea pod)
+    D['マ'] = function (g) {
+      var i, x, y;
+      g.translate(50, 56); g.rotate(-0.38);
+      tube(g, function () { g.beginPath(); g.moveTo(44, -9); g.quadraticCurveTo(52, -13, 50, -21); }, 4, '#4e9e3c');
+      g.beginPath(); g.moveTo(-47, 0);
+      g.bezierCurveTo(-30, -30, 30, -32, 47, -9);
+      g.bezierCurveTo(30, 24, -30, 28, -47, 0); g.closePath(); fs(g, '#5cb85c');
+      g.beginPath(); g.moveTo(-41, -1);
+      g.bezierCurveTo(-26, -24, 26, -26, 41, -8);
+      g.bezierCurveTo(26, 8, -26, 12, -41, -1); g.closePath(); fs(g, '#d4f0a8');
+      for (i = 0; i < 5; i++) {
+        x = -26 + i * 13; y = -7 - x * 0.05;
+        circ(g, x, y, 8.6); fs(g, '#8ed65a');
+        shine(g, x - 3, y - 3, 2.2, 1.5, -0.5);
+      }
+      g.beginPath(); g.moveTo(-46, 1);
+      g.bezierCurveTo(-30, 12, 30, 8, 46, -8);
+      g.bezierCurveTo(30, 24, -30, 28, -46, 1); g.closePath(); fs(g, '#5cb85c');
+    };
+
+    // ミ mandarin orange
+    D['ミ'] = function (g) {
+      var i, d;
+      ell(g, 50, 59, 43, 34, 0); fs(g, '#ff9f1c');
+      d = [30, 50, 42, 44, 58, 46, 70, 52, 24, 64, 38, 60, 52, 58, 66, 64, 78, 66, 34, 74, 48, 76, 62, 78, 42, 86, 58, 88];
+      for (i = 0; i < d.length; i += 2) { circ(g, d[i], d[i + 1], 1.3); fo(g, '#ffbf5e'); }
+      shine(g, 28, 46, 5, 9, 0.6);
+      leaf(g, 52, 26, 76, 18, 11); fs(g, '#5cbf4a');
+      g.lineWidth = 2; ln(g, [55, 25, 72, 19]); sty(g);
+      circ(g, 50, 26, 4); fs(g, '#7a8f3a');
+    };
+
+    // ム ladybug
+    D['ム'] = function (g) {
+      tube(g, function () {
+        g.beginPath(); g.moveTo(44, 18); g.quadraticCurveTo(40, 10, 34, 8);
+        g.moveTo(56, 18); g.quadraticCurveTo(60, 10, 66, 8);
+      }, 2.5, OL);
+      circ(g, 34, 8, 3); fo(g, OL); circ(g, 66, 8, 3); fo(g, OL);
+      circ(g, 50, 60, 33); fs(g, '#f03a3a');
+      g.save(); circ(g, 50, 60, 33); g.clip();
+      circ(g, 32, 54, 6); fo(g, '#3a3030'); circ(g, 68, 54, 6); fo(g, '#3a3030');
+      circ(g, 30, 74, 5.5); fo(g, '#3a3030'); circ(g, 70, 74, 5.5); fo(g, '#3a3030');
+      circ(g, 42, 86, 4.5); fo(g, '#3a3030'); circ(g, 58, 86, 4.5); fo(g, '#3a3030');
+      g.restore();
+      ln(g, [50, 40, 50, 93]);
+      shine(g, 30, 44, 5, 3, -0.6);
+      ell(g, 50, 30, 19, 15, 0); fs(g, '#3a3030');
+      circ(g, 43, 29, 4.2); fo(g, '#ffffff'); circ(g, 57, 29, 4.2); fo(g, '#ffffff');
+      circ(g, 43.5, 30, 2.3); fo(g, OL); circ(g, 57.5, 30, 2.3); fo(g, OL);
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2.2; smile(g, 50, 37, 4, 3.5); sty(g);
+      cheek(g, 37, 37, 3.4); cheek(g, 63, 37, 3.4);
+    };
+
+
+    // メ musk melon
+    D['メ'] = function (g) {
+      var i, j, P = [], x, y, u, v, k, h, N = 12;
+      h = function (n) { var s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
+      tube(g, function () { g.beginPath(); g.moveTo(50, 19); g.lineTo(50, 11); g.moveTo(42, 11); g.lineTo(58, 11); }, 4, '#8a9a4a');
+      circ(g, 50, 55, 38.5); fs(g, '#a8d86a');
+      g.save(); circ(g, 50, 55, 37.5); g.clip();
+      for (j = 0; j <= N; j++) {
+        for (i = 0; i <= N; i++) {
+          u = (i - N / 2) / (N / 2 + 0.4) + (h(i * 13 + j * 7) - 0.5) * 0.16;
+          v = (j - N / 2) / (N / 2 + 0.4) + (h(i * 5 + j * 17 + 100) - 0.5) * 0.16;
+          x = 50 + Math.sin(u * PI / 2) * 40;
+          y = 55 + Math.sin(v * PI / 2) * 40;
+          P.push(x, y);
+        }
+      }
+      g.strokeStyle = '#eef8da'; g.lineWidth = 1.5;
+      for (j = 0; j <= N; j++) {
+        for (i = 0; i <= N; i++) {
+          k = (j * (N + 1) + i) * 2;
+          if (i < N) { ln(g, [P[k], P[k + 1], P[k + 2], P[k + 3]]); }
+          if (j < N) { ln(g, [P[k], P[k + 1], P[k + 2 * (N + 1)], P[k + 2 * (N + 1) + 1]]); }
+        }
+      }
+      g.restore(); sty(g);
+      circ(g, 50, 55, 38.5); g.stroke();
+      shine(g, 32, 40, 5, 8, 0.7);
+    };
+
+    // モ peach
+    D['モ'] = function (g) {
+      var body = function () {
+        g.beginPath(); g.moveTo(54, 10);
+        g.bezierCurveTo(70, 18, 92, 34, 89, 58);
+        g.bezierCurveTo(86, 82, 66, 91, 50, 90);
+        g.bezierCurveTo(34, 91, 14, 82, 11, 58);
+        g.bezierCurveTo(8, 34, 34, 18, 54, 10);
+        g.closePath();
+      };
+      leaf(g, 46, 85, 21, 89, 12); fs(g, '#5cbf4a');
+      leaf(g, 54, 85, 79, 89, 12); fs(g, '#5cbf4a');
+      body(); fo(g, '#ffc2c9');
+      g.save(); body(); g.clip();
+      ell(g, 70, 64, 26, 30, 0); fo(g, '#ff97ab');
+      g.restore();
+      body(); g.stroke();
+      qd(g, 54, 12, 40, 42, 46, 84);
+      shine(g, 28, 46, 5, 9, 0.4);
+    };
+
+
+    // ヤ goat
+    D['ヤ'] = function (g) {
+      var W = '#f7f2e8', HN = '#d9b77a';
+      g.translate(0, -1);
+      tube(g, function () {
+        g.beginPath(); g.moveTo(42, 30); g.quadraticCurveTo(36, 8, 20, 12);
+        g.moveTo(58, 30); g.quadraticCurveTo(64, 8, 80, 12);
+      }, 7, HN);
+      union(g, [fEll(g, 21, 47, 12.5, 6, 0.35), fEll(g, 79, 47, 12.5, 6, -0.35)], W);
+      ell(g, 22, 47, 7, 2.8, 0.35); fo(g, '#ffc4cf'); ell(g, 78, 47, 7, 2.8, -0.35); fo(g, '#ffc4cf');
+      g.beginPath(); g.moveTo(42, 79); g.quadraticCurveTo(45, 90, 50, 94); g.quadraticCurveTo(55, 90, 58, 79); g.closePath(); fs(g, W);
+      union(g, [fEll(g, 50, 46, 22, 22, 0), fEll(g, 50, 66, 17, 15, 0)], W);
+      eye(g, 40, 47, 4.2); eye(g, 60, 47, 4.2);
+      ell(g, 45, 67, 1.8, 2.6, 0); fo(g, OL); ell(g, 55, 67, 1.8, 2.6, 0); fo(g, OL);
+      smile(g, 50, 73, 5, 4);
+      cheek(g, 34, 58, 5); cheek(g, 66, 58, 5);
+    };
+
+
+    // ユ snowman
+    D['ユ'] = function (g) {
+      var S = '#f4f9ff';
+      tube(g, function () {
+        g.beginPath(); g.moveTo(30, 61); g.lineTo(10, 47); g.moveTo(16, 51); g.lineTo(13, 41);
+        g.moveTo(70, 61); g.lineTo(90, 47); g.moveTo(84, 51); g.lineTo(87, 41);
+      }, 3.5, '#9b6b43');
+      union(g, [fCirc(g, 50, 68, 24), fCirc(g, 50, 35, 18)], S);
+      rpoly(g, [36, 7, 64, 7, 68, 22, 32, 22], 3); fs(g, '#4f8fe6');
+      rr(g, 29, 20, 42, 6, 3); fs(g, '#3a74c8');
+      rr(g, 33, 48, 34, 9, 4.5); fs(g, '#ff5a5a');
+      rpoly(g, [56, 52, 66, 52, 68, 67, 58, 67], 2.5); fs(g, '#ff5a5a');
+      eye(g, 44, 33, 3.2); eye(g, 56, 33, 3.2);
+      rpoly(g, [49, 37, 49, 43, 62, 40], 1.5); fs(g, '#ff8a2a');
+      cheek(g, 38, 41, 4); cheek(g, 62, 41, 4);
+      circ(g, 50, 66, 2.6); fo(g, OL); circ(g, 50, 77, 2.6); fo(g, OL);
+      shine(g, 35, 72, 3, 6, 0.5);
+    };
+
+    // ヨ sailboat
+    D['ヨ'] = function (g) {
+      g.lineWidth = 3.4; ln(g, [50, 10, 50, 68]); sty(g);
+      poly(g, [50, 7, 50, 15, 61, 11]); fs(g, '#ff5a5a');
+      g.beginPath(); g.moveTo(54, 14); g.quadraticCurveTo(76, 34, 88, 62); g.lineTo(54, 62); g.closePath(); fs(g, '#fffdf5');
+      g.save(); g.beginPath(); g.moveTo(54, 14); g.quadraticCurveTo(76, 34, 88, 62); g.lineTo(54, 62); g.closePath(); g.clip();
+      poly(g, [50, 40, 100, 40, 100, 48, 50, 48]); fo(g, '#ffb84d');
+      g.restore();
+      g.beginPath(); g.moveTo(54, 14); g.quadraticCurveTo(76, 34, 88, 62); g.lineTo(54, 62); g.closePath(); g.stroke();
+      g.beginPath(); g.moveTo(46, 20); g.quadraticCurveTo(30, 38, 16, 62); g.lineTo(46, 62); g.closePath(); fs(g, '#fffdf5');
+      rpoly(g, [8, 66, 92, 66, 78, 87, 22, 87], 3); fs(g, '#ff7a5a');
+      ln(g, [14, 73, 86, 73]);
+      water(g, 84, '#8fd3f7');
+    };
+
+
+    // ラ lion
+    D['ラ'] = function (g) {
+      var i, a, fns = [];
+      for (i = 0; i < 14; i++) {
+        a = i * TAU / 14;
+        fns.push(fCirc(g, 50 + Math.cos(a) * 32, 50 + Math.sin(a) * 32, 10.5));
+      }
+      fns.push(fCirc(g, 50, 50, 35));
+      union(g, fns, '#d9822b');
+      union(g, [fCirc(g, 30, 31, 8), fCirc(g, 70, 31, 8), fCirc(g, 50, 53, 26)], '#ffd060');
+      circ(g, 30, 31, 4); fo(g, '#f0a640'); circ(g, 70, 31, 4); fo(g, '#f0a640');
+      ell(g, 44, 63, 8, 6, 0); fo(g, '#fff3d6'); ell(g, 56, 63, 8, 6, 0); fo(g, '#fff3d6');
+      eye(g, 40, 48, 4.2); eye(g, 60, 48, 4.2);
+      rpoly(g, [44, 55, 56, 55, 50, 62], 2.5); fs(g, '#7a4a2a');
+      g.beginPath(); g.moveTo(50, 62); g.quadraticCurveTo(48, 69, 43, 68);
+      g.moveTo(50, 62); g.quadraticCurveTo(52, 69, 57, 68); g.stroke();
+      cheek(g, 32, 60, 4.5); cheek(g, 68, 60, 4.5);
+    };
+
+    // リ apple
+    D['リ'] = function (g) {
+      tube(g, function () { g.beginPath(); g.moveTo(50, 30); g.quadraticCurveTo(49, 18, 54, 10); }, 4.5, '#8a5a2b');
+      g.beginPath(); g.moveTo(50, 30);
+      g.bezierCurveTo(40, 19, 10, 20, 10, 52);
+      g.bezierCurveTo(10, 78, 30, 96, 50, 88);
+      g.bezierCurveTo(70, 96, 90, 78, 90, 52);
+      g.bezierCurveTo(90, 20, 60, 19, 50, 30);
+      g.closePath(); fs(g, '#e8323c');
+      leaf(g, 55, 20, 78, 12, 12); fs(g, '#5cbf4a');
+      g.lineWidth = 2; ln(g, [58, 19, 74, 13]); sty(g);
+      shine(g, 25, 48, 5, 10, 0.35);
+    };
+
+    // ル ruby gem
+    D['ル'] = function (g) {
+      var T1x = 32, T2x = 68, Ty = 14, Gy = 36, B = [50, 92];
+      var c1 = '#ff9db5', c2 = '#ff6f93', c3 = '#e8285a', c4 = '#c0144a', c5 = '#a00d3c';
+      g.lineWidth = 1.8; g.strokeStyle = '#8a1236';
+      poly(g, [10, Gy, T1x, Ty, 30, Gy]); fs(g, c2);
+      poly(g, [T1x, Ty, 50, Gy, 30, Gy]); fs(g, c1);
+      poly(g, [T1x, Ty, T2x, Ty, 50, Gy]); fs(g, c2);
+      poly(g, [T2x, Ty, 70, Gy, 50, Gy]); fs(g, c3);
+      poly(g, [T2x, Ty, 90, Gy, 70, Gy]); fs(g, c4);
+      poly(g, [10, Gy, 30, Gy, B[0], B[1]]); fs(g, c3);
+      poly(g, [30, Gy, 50, Gy, B[0], B[1]]); fs(g, c2);
+      poly(g, [50, Gy, 70, Gy, B[0], B[1]]); fs(g, c4);
+      poly(g, [70, Gy, 90, Gy, B[0], B[1]]); fs(g, c5);
+      sty(g);
+      poly(g, [10, Gy, T1x, Ty, T2x, Ty, 90, Gy, B[0], B[1]]); g.stroke();
+      poly(g, [36, 20, 38, 24, 42, 26, 38, 28, 36, 32, 34, 28, 30, 26, 34, 24]); fo(g, '#ffffff');
+    };
+
+    // レ lemon
+    D['レ'] = function (g) {
+      var i, d;
+      g.translate(49, 55); g.rotate(-0.35); g.scale(0.92, 0.92);
+      union(g, [fEll(g, 0, 0, 39, 28, 0), fEll(g, -40, 0, 7, 6, 0), fEll(g, 40, 0, 7, 6, 0)], '#ffe45c');
+      d = [-20, 6, -8, -8, 6, 4, 18, -6, 22, 12, -6, 16, 10, 20, -24, -6];
+      for (i = 0; i < d.length; i += 2) { circ(g, d[i], d[i + 1], 1.2); fo(g, '#f2c933'); }
+      shine(g, -14, -14, 10, 4.5, -0.15);
+      leaf(g, 34, -12, 46, -34, 11); fs(g, '#5cbf4a');
+    };
+
+    // ロ rocket
+    D['ロ'] = function (g) {
+      var body;
+      g.translate(50, 50); g.rotate(PI / 4); g.scale(1.12, 1.12);
+      g.beginPath(); g.moveTo(-9, 26); g.lineTo(9, 26);
+      g.quadraticCurveTo(10, 38, 0, 46); g.quadraticCurveTo(-10, 38, -9, 26); g.closePath(); fs(g, '#ffa53b');
+      g.beginPath(); g.moveTo(-5, 27); g.lineTo(5, 27); g.quadraticCurveTo(5, 35, 0, 39); g.quadraticCurveTo(-5, 35, -5, 27); g.closePath(); fo(g, '#ffe066');
+      rpoly(g, [-13, 4, -25, 22, -25, 30, -12, 22], 3); fs(g, '#ff5a5a');
+      rpoly(g, [13, 4, 25, 22, 25, 30, 12, 22], 3); fs(g, '#ff5a5a');
+      rr(g, -9, 20, 18, 7, 2); fs(g, '#9aa3b0');
+      body = function () {
+        g.beginPath(); g.moveTo(0, -44);
+        g.bezierCurveTo(16, -32, 16, -8, 13, 22);
+        g.lineTo(-13, 22);
+        g.bezierCurveTo(-16, -8, -16, -32, 0, -44);
+        g.closePath();
+      };
+      body(); fo(g, '#f2f4f8');
+      g.save(); body(); g.clip();
+      poly(g, [-20, -50, 20, -50, 20, -26, -20, -26]); fs(g, '#ff5a5a');
+      g.restore();
+      body(); g.stroke();
+      circ(g, 0, -8, 8); fs(g, '#9aa3b0');
+      circ(g, 0, -8, 5); fo(g, '#6ec6ff');
+      shine(g, -2, -10, 1.8, 1.2, -0.7);
+      g.lineWidth = 2.4; ln(g, [0, 14, 0, 22]); sty(g);
+    };
+
+
+    // ワ crocodile (friendly)
+    D['ワ'] = function (g) {
+      var G = '#6cc24a', LG = '#c8ec8a';
+      var tail = function () { g.beginPath(); g.moveTo(76, 52); g.quadraticCurveTo(90, 52, 92, 28); g.quadraticCurveTo(98, 62, 78, 77); g.closePath(); };
+      var body = fEll(g, 63, 62, 23, 15, 0);
+      var snout = fRR(g, 6, 46, 48, 22, 11);
+      fit(g, 0.94, 0, -6);
+      union(g, [
+        fRR(g, 47, 66, 11, 19, 5), fRR(g, 70, 66, 11, 19, 5),
+        tail, body, fCirc(g, 41, 54, 15), snout,
+        fCirc(g, 37, 40, 9.5), fCirc(g, 51, 38, 9),
+        fCirc(g, 60, 47.5, 4), fCirc(g, 70, 47.5, 4), fCirc(g, 80, 50, 3.5)
+      ], G);
+      g.save(); body(); g.clip();
+      ell(g, 60, 80, 26, 10, 0); fo(g, LG);
+      g.restore();
+      g.save(); snout(); g.clip();
+      g.beginPath(); g.moveTo(4, 61); g.quadraticCurveTo(28, 68, 52, 57); g.lineTo(56, 80); g.lineTo(0, 80); g.closePath(); fo(g, LG);
+      g.restore();
+      g.beginPath(); g.moveTo(10, 60); g.quadraticCurveTo(30, 67, 48, 57); g.quadraticCurveTo(51, 55, 50, 52); g.stroke();
+      g.lineWidth = 1.6;
+      poly(g, [17, 62.2, 22, 63.6, 19.5, 67.6]); fs(g, '#ffffff');
+      poly(g, [29, 64.3, 34, 64.3, 31.5, 68.5]); fs(g, '#ffffff');
+      sty(g);
+      circ(g, 37, 40, 6); fs(g, '#ffffff'); eye(g, 38, 41, 3.5);
+      circ(g, 51, 38, 5.6); fs(g, '#ffffff'); eye(g, 52, 39, 3.3);
+      circ(g, 10, 50, 1.6); fo(g, OL); circ(g, 15, 49, 1.6); fo(g, OL);
+      cheek(g, 44, 62, 4.5, '#ffa3b5');
+      g.fillStyle = '#55ab38';
+      circ(g, 64, 55, 2.6); g.fill(); circ(g, 73, 57, 2.6); g.fill(); circ(g, 68, 64, 2.2); g.fill();
+    };
+
+    // ヲ book (open picture book)
+    D['ヲ'] = function (g) {
+      var k;
+      g.translate(0, -4);
+      g.beginPath(); g.moveTo(50, 34); g.quadraticCurveTo(28, 24, 6, 28); g.lineTo(6, 86);
+      g.quadraticCurveTo(28, 82, 50, 92); g.quadraticCurveTo(72, 82, 94, 86); g.lineTo(94, 28);
+      g.quadraticCurveTo(72, 24, 50, 34); g.closePath(); fs(g, '#e5534b');
+      g.beginPath(); g.moveTo(50, 30); g.quadraticCurveTo(30, 16, 10, 21); g.lineTo(10, 80);
+      g.quadraticCurveTo(30, 75, 50, 87); g.closePath(); fs(g, '#fffaf0');
+      g.beginPath(); g.moveTo(50, 30); g.quadraticCurveTo(70, 16, 90, 21); g.lineTo(90, 80);
+      g.quadraticCurveTo(70, 75, 50, 87); g.closePath(); fs(g, '#fffaf0');
+      g.lineWidth = 2.4; g.strokeStyle = '#b8a48a';
+      for (k = 0; k < 5; k++) {
+        qd(g, 16, 31 + k * 10, 30, 27 + k * 10, 44, 37 + k * 10);
+        qd(g, 84, 31 + k * 10, 70, 27 + k * 10, 56, 37 + k * 10);
+      }
+      sty(g);
+      ln(g, [50, 30, 50, 87]);
+    };
+
+    // ン bread (shokupan slice)
+    D['ン'] = function (g) {
+      var shape = function (s) {
+        g.save();
+        g.translate(50, 54); g.scale(s, s); g.translate(-50, -54);
+        g.beginPath(); g.moveTo(22, 92);
+        g.lineTo(78, 92); g.quadraticCurveTo(84, 92, 84, 86);
+        g.lineTo(84, 48);
+        g.bezierCurveTo(96, 42, 94, 10, 68, 11);
+        g.quadraticCurveTo(58, 11, 50, 16);
+        g.quadraticCurveTo(42, 11, 32, 11);
+        g.bezierCurveTo(6, 10, 4, 42, 16, 48);
+        g.lineTo(16, 86); g.quadraticCurveTo(16, 92, 22, 92);
+        g.closePath();
+        g.restore();
+      };
+      shape(1); fs(g, '#d98b3a');
+      shape(0.82); fs(g, '#ffefc6');
+      g.fillStyle = '#f0d9a0';
+      circ(g, 38, 50, 1.6); g.fill(); circ(g, 60, 42, 1.6); g.fill(); circ(g, 52, 66, 1.6); g.fill();
+      circ(g, 34, 74, 1.4); g.fill(); circ(g, 66, 70, 1.4); g.fill(); circ(g, 46, 34, 1.4); g.fill();
+    };
+
+    // apply shared default style before each icon
+    (function () {
+      var k;
+      var wrap = function (fn) {
+        return function (g) { g.save(); sty(g); fn(g); g.restore(); };
+      };
+      for (k in D) {
+        if (Object.prototype.hasOwnProperty.call(D, k)) { D[k] = wrap(D[k]); }
+      }
+    })();
+
+    return D;
+  })();
+  /*ICONS-END*/
+
+  // ============================================================
+  // BRIEF2：物の効果音（46種。録音は使わず、全部 Web Audio で合成）
+  // ============================================================
+  /*SFX-BEGIN*/
+  // ---- object sounds (BRIEF2) ----
+  var OBJ_SFX = (function () {
+    // per-sound output level (calibrated offline so all sounds have similar loudness)
+    var LV = {
+      'ア': 0.306, 'イ': 1.051, 'ウ': 0.516, 'エ': 1.329, 'オ': 0.959,
+      'カ': 1.049, 'キ': 0.248, 'ク': 0.574, 'ケ': 0.364, 'コ': 0.405,
+      'サ': 1.22, 'シ': 0.243, 'ス': 1.791, 'セ': 0.655, 'ソ': 0.793,
+      'タ': 0.417, 'チ': 0.377, 'ツ': 0.276, 'テ': 0.375, 'ト': 0.966,
+      'ナ': 1.079, 'ニ': 1.281, 'ヌ': 0.233, 'ネ': 0.505, 'ノ': 1.487,
+      'ハ': 0.406, 'ヒ': 0.568, 'フ': 0.899, 'ヘ': 0.84, 'ホ': 0.241,
+      'マ': 0.574, 'ミ': 0.992, 'ム': 0.383, 'メ': 0.905, 'モ': 0.861,
+      'ヤ': 1.428, 'ユ': 0.446, 'ヨ': 1.051,
+      'ラ': 0.618, 'リ': 1.073, 'ル': 0.254, 'レ': 0.978, 'ロ': 0.884,
+      'ワ': 1.371, 'ヲ': 2.215, 'ン': 1.501
+    };
+
+    // small deterministic random generator (reseeded per sound)
+    var seed = 1;
+    function srand(n) { seed = n; }
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+    // 2 s white-noise buffer, cached on the context object
+    function noiseBuf(a) {
+      var b = a._objSfxNoise, len, d, s, i;
+      if (b) return b;
+      len = Math.floor(a.sampleRate * 2);
+      b = a.createBuffer(1, len, a.sampleRate);
+      d = b.getChannelData(0);
+      s = 20251207;
+      for (i = 0; i < len; i++) { s = (s * 16807) % 2147483647; d[i] = s / 1073741823.5 - 1; }
+      a._objSfxNoise = b;
+      return b;
+    }
+
+    // automation path: pts = [[dt, value, mode], ...]; mode: none = exponential, 1 = linear, 2 = step
+    function P(p, t, pts) {
+      var i, q, v;
+      p.setValueAtTime(pts[0][1], t + pts[0][0]);
+      for (i = 1; i < pts.length; i++) {
+        q = pts[i]; v = q[1];
+        if (q[2] === 1) p.linearRampToValueAtTime(v, t + q[0]);
+        else if (q[2] === 2) p.setValueAtTime(v, t + q[0]);
+        else p.exponentialRampToValueAtTime(v > 0.0001 ? v : 0.0001, t + q[0]);
+      }
+    }
+    function con(n, dest) {
+      var i;
+      if (!dest) return;
+      if (dest instanceof Array) { for (i = 0; i < dest.length; i++) n.connect(dest[i]); }
+      else n.connect(dest);
+    }
+    function gain(a, dest, v) {
+      var g = a.createGain();
+      g.gain.value = v;
+      con(g, dest);
+      return g;
+    }
+    function out(a, dest, k) { return gain(a, dest, LV[k]); }
+    // attack (linear) / hold / release (exponential) envelope gain node
+    function env(a, dest, t, atk, peak, hold, rel) {
+      var g = a.createGain(), p = g.gain;
+      p.value = 0;
+      p.setValueAtTime(0.0001, t);
+      p.linearRampToValueAtTime(peak, t + atk);
+      if (hold > 0) p.setValueAtTime(peak, t + atk + hold);
+      p.exponentialRampToValueAtTime(0.0001, t + atk + hold + rel);
+      con(g, dest);
+      return g;
+    }
+    function envP(a, dest, t, pts) {
+      var g = a.createGain();
+      g.gain.value = 0;
+      P(g.gain, t, pts);
+      con(g, dest);
+      return g;
+    }
+    function osc(a, type, t, dur, f, dest) {
+      var o = a.createOscillator();
+      o.type = type;
+      if (typeof f === 'number') o.frequency.setValueAtTime(f, t);
+      else P(o.frequency, t, f);
+      con(o, dest);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+      return o;
+    }
+    function noise(a, t, dur, dest) {
+      var s = a.createBufferSource();
+      s.buffer = noiseBuf(a);
+      s.loop = true;
+      con(s, dest);
+      s.start(t, rnd() * 1.5);
+      s.stop(t + dur + 0.02);
+      return s;
+    }
+    function filt(a, type, f, q, dest, t) {
+      var b = a.createBiquadFilter();
+      b.type = type;
+      if (typeof f === 'number') b.frequency.value = f;
+      else { b.frequency.value = f[0][1]; P(b.frequency, t, f); }
+      b.Q.value = q;
+      con(b, dest);
+      return b;
+    }
+    // low-frequency oscillator added onto an AudioParam (depth may be a path)
+    function lfo(a, t, dur, rate, depth, param, type) {
+      var l = a.createOscillator(), g = a.createGain();
+      l.type = type || 'sine';
+      l.frequency.value = rate;
+      if (typeof depth === 'number') g.gain.value = depth;
+      else { g.gain.value = 0; P(g.gain, t, depth); }
+      l.connect(g);
+      con(g, param);
+      l.start(t);
+      l.stop(t + dur + 0.02);
+      return g;
+    }
+    // amplitude modulation stage: gain swings between 1 - 2*depth and 1
+    function am(a, t, dur, rate, depth, dest, type) {
+      var g = gain(a, dest, 1 - depth);
+      lfo(a, t, dur, rate, depth, g.gain, type);
+      return g;
+    }
+    function freqs(oscs) {
+      var r = [], i;
+      for (i = 0; i < oscs.length; i++) r.push(oscs[i].frequency);
+      return r;
+    }
+    // soft saturator (unity gain for small signals, rounds off loud transients)
+    var CURVES = {};
+    function th(x) { var e = Math.exp(2 * x); return (e - 1) / (e + 1); }
+    function sat(a, dest, k) {
+      var c = CURVES[k], i, n = 1025, w;
+      if (!c) {
+        c = new Float32Array(n);
+        for (i = 0; i < n; i++) c[i] = th(k * (i / (n - 1) * 2 - 1)) / k;
+        CURVES[k] = c;
+      }
+      w = a.createWaveShaper();
+      w.curve = c;
+      con(w, dest);
+      return w;
+    }
+    // pitched blip with percussive envelope
+    function blip(a, d, t, type, f, dur, peak, atk) {
+      var at = atk || 0.003, g = env(a, d, t, at, peak, 0, dur - at);
+      osc(a, type, t, dur, f, g);
+      return g;
+    }
+    // filtered noise burst
+    function burst(a, d, t, dur, type, f, q, peak, atk, hold) {
+      var at = atk || 0.002, h = hold || 0, g = env(a, d, t, at, peak, h, dur - at - h);
+      noise(a, t, dur, filt(a, type, f, q, g, t));
+      return g;
+    }
+    // n tiny noise grains (crunch / crackle texture)
+    function grains(a, d, t, n, span, f, spread, q, peak, glen, fall) {
+      var i, k, tt;
+      for (i = 0; i < n; i++) {
+        k = i / n;
+        tt = t + span * k + rnd() * span / n * 0.9;
+        burst(a, d, tt, glen * (0.6 + 0.8 * rnd()), 'bandpass', f * (1 + spread * (rnd() * 2 - 1)), q,
+          peak * (0.45 + 0.55 * rnd()) * (1 - fall * k), 0.0008);
+      }
+    }
+    // sine partials [ratio, amp, decayScale]
+    function bell(a, d, t, f, peak, dur, parts) {
+      var i, p;
+      for (i = 0; i < parts.length; i++) {
+        p = parts[i];
+        blip(a, d, t, 'sine', f * p[0], dur * p[2], peak * p[1], 0.002);
+      }
+    }
+    // source oscillator(s) through parallel formant band-pass filters; forms = [[f or path, Q, gain], ...]
+    function voice(a, d, t, dur, type, fpts, forms, ratios) {
+      var rs = ratios || [1], oscs = [], fl = [], i, j, fm, fp;
+      for (i = 0; i < forms.length; i++) {
+        fm = forms[i];
+        fl.push(filt(a, 'bandpass', fm[0], fm[1], gain(a, d, fm[2]), t));
+      }
+      for (j = 0; j < rs.length; j++) {
+        fp = [];
+        for (i = 0; i < fpts.length; i++) fp.push([fpts[i][0], fpts[i][1] * rs[j], fpts[i][2]]);
+        oscs.push(osc(a, type, t, dur, fp, fl));
+      }
+      return oscs;
+    }
+
+    var S = {};
+
+    // ア アイスクリーム: icy "kiin" + little lick "pero"
+    S['ア'] = function (a, dest, t) {
+      srand(11);
+      var o = out(a, dest, 'ア'), g;
+      g = env(a, o, t, 0.006, 0.28, 0.05, 0.38);
+      osc(a, 'sine', t, 0.44, 1760, g);
+      osc(a, 'sine', t, 0.44, 1767, g);
+      blip(a, o, t, 'sine', 2637, 0.3, 0.1, 0.004);
+      blip(a, o, t, 'sine', 3520, 0.14, 0.04, 0.003);
+      g = envP(a, o, t + 0.34, [[0, 0.0001], [0.02, 0.45, 1], [0.09, 0.35, 1], [0.2, 0.0001]]);
+      osc(a, 'triangle', t + 0.34, 0.2, [[0, 420], [0.07, 900], [0.2, 560]], g);
+      burst(a, o, t + 0.34, 0.1, 'bandpass', [[0, 1200], [0.1, 2600]], 3, 0.25, 0.01);
+      return 0.56;
+    };
+
+    // イ イチゴ: juicy soft bite "paku"
+    S['イ'] = function (a, dest, t) {
+      srand(12);
+      var o = sat(a, out(a, dest, 'イ'), 2);
+      blip(a, o, t, 'sine', [[0, 750], [0.04, 260]], 0.07, 0.6, 0.002);
+      burst(a, o, t, 0.035, 'bandpass', 2200, 1, 0.3);
+      burst(a, o, t + 0.025, 0.13, 'bandpass', [[0, 1500], [0.13, 800]], 5, 0.5, 0.006);
+      grains(a, o, t + 0.03, 4, 0.08, 1900, 0.3, 3, 0.4, 0.006, 0.5);
+      blip(a, o, t + 0.14, 'sine', [[0, 520], [0.04, 330]], 0.06, 0.35, 0.002);
+      burst(a, o, t + 0.14, 0.03, 'bandpass', 1500, 2, 0.2);
+      return 0.26;
+    };
+
+    // ウ ウサギ: springy hop "pyon"
+    S['ウ'] = function (a, dest, t) {
+      var o = out(a, dest, 'ウ'), g, v, lg;
+      g = env(a, o, t, 0.005, 0.5, 0.08, 0.22);
+      v = osc(a, 'triangle', t, 0.31, [[0, 300], [0.13, 1050], [0.3, 820]], g);
+      lg = lfo(a, t, 0.31, 22, [[0, 0], [0.1, 0, 1], [0.14, 45, 1], [0.3, 5, 1]], v.frequency);
+      v = osc(a, 'sine', t, 0.31, [[0, 600], [0.13, 2100], [0.3, 1640]], gain(a, g, 0.25));
+      lg.connect(v.frequency);
+      return 0.33;
+    };
+
+    // エ エンピツ: scribble "kari kari"
+    S['エ'] = function (a, dest, t) {
+      srand(14);
+      var o = sat(a, out(a, dest, 'エ'), 3), i, st = [0, 0.085, 0.21, 0.295], fc;
+      for (i = 0; i < 4; i++) {
+        fc = (i % 2) ? 3100 : 2500;
+        burst(a, o, t + st[i], 0.075, 'bandpass', fc, 2, 0.5, 0.012, 0.02);
+        grains(a, o, t + st[i], 9, 0.065, fc, 0.25, 4, 0.7, 0.005, 0.3);
+      }
+      return 0.4;
+    };
+
+    // オ オニギリ: muffled munching "mogu mogu"
+    S['オ'] = function (a, dest, t) {
+      srand(15);
+      var o = sat(a, out(a, dest, 'オ'), 2), i, st = [0, 0.13, 0.3, 0.43], g, lp, f0;
+      for (i = 0; i < 4; i++) {
+        f0 = (i % 2) ? 175 : 215;
+        g = env(a, o, t + st[i], 0.02, 0.6, 0.03, 0.07);
+        lp = filt(a, 'lowpass', (i % 2) ? 650 : 900, 6, g);
+        osc(a, 'sawtooth', t + st[i], 0.12, [[0, f0], [0.12, f0 * 0.85]], lp);
+        if (i % 2) burst(a, o, t + st[i], 0.035, 'lowpass', 1400, 1, 0.25, 0.003);
+      }
+      return 0.56;
+    };
+
+    // カ カエル: "kero kero" croaks
+    function croak(a, o, t, fc0, fc1, f0, dur, pk) {
+      var g = env(a, o, t, 0.008, pk, dur * 0.5, dur * 0.5 - 0.008);
+      var gate = am(a, t, dur, 40, 0.35, g, 'square');
+      var bp = filt(a, 'bandpass', [[0, fc0], [dur, fc1]], 6, gate, t);
+      osc(a, 'sawtooth', t, dur, [[0, f0], [dur, f0 * 0.9]], [bp, filt(a, 'lowpass', 1200, 0, gain(a, gate, 0.15))]);
+    }
+    S['カ'] = function (a, dest, t) {
+      var o = sat(a, out(a, dest, 'カ'), 2);
+      croak(a, o, t, 1500, 1200, 170, 0.09, 1.6);
+      croak(a, o, t + 0.1, 950, 750, 150, 0.12, 1.8);
+      croak(a, o, t + 0.32, 1500, 1200, 170, 0.09, 1.6);
+      croak(a, o, t + 0.42, 950, 750, 150, 0.13, 1.8);
+      return 0.58;
+    };
+
+    // キ キリン: tall rising slide-whistle "hyoroon"
+    S['キ'] = function (a, dest, t) {
+      srand(17);
+      var o = out(a, dest, 'キ'), g, v1, v2, lg, f = [[0, 330], [0.55, 1320], [0.8, 1400]];
+      g = env(a, o, t, 0.05, 0.5, 0.55, 0.25);
+      v1 = osc(a, 'sine', t, 0.86, f, g);
+      v2 = osc(a, 'triangle', t, 0.86, f, gain(a, g, 0.4));
+      lg = lfo(a, t, 0.86, 6, [[0, 0], [0.3, 4, 1], [0.8, 35, 1]], v1.frequency);
+      lg.connect(v2.frequency);
+      burst(a, o, t, 0.5, 'bandpass', [[0, 600], [0.5, 2400]], 2, 0.06, 0.1);
+      return 0.88;
+    };
+
+    // ク クジラ: spout "pushuu" + low song "woon"
+    S['ク'] = function (a, dest, t) {
+      srand(18);
+      var o = out(a, dest, 'ク'), g, v, w, lg, f = [[0, 220], [0.22, 340], [0.64, 260]];
+      burst(a, o, t, 0.42, 'bandpass', [[0, 1400], [0.42, 3200]], 0.8, 0.6, 0.015, 0.12);
+      grains(a, o, t + 0.1, 6, 0.3, 2400, 0.4, 3, 0.25, 0.008, 0.2);
+      g = env(a, o, t + 0.34, 0.12, 0.6, 0.22, 0.3);
+      v = osc(a, 'triangle', t + 0.34, 0.66, f, g);
+      w = osc(a, 'sawtooth', t + 0.34, 0.66, f, filt(a, 'lowpass', 900, 3, gain(a, g, 0.35)));
+      lg = lfo(a, t + 0.34, 0.66, 5, 4, v.frequency);
+      lg.connect(w.frequency);
+      return 1.0;
+    };
+
+    // ケ ケーキ: music-box "tin tin"
+    var MB = [[1, 1, 1], [2, 0.28, 0.4], [3, 0.08, 0.2]];
+    S['ケ'] = function (a, dest, t) {
+      srand(19);
+      var o = out(a, dest, 'ケ');
+      bell(a, o, t, 1568, 0.5, 0.45, MB);
+      burst(a, o, t, 0.01, 'highpass', 3000, 1, 0.15, 0.0008);
+      bell(a, o, t + 0.17, 2093, 0.5, 0.6, MB);
+      burst(a, o, t + 0.17, 0.01, 'highpass', 3000, 1, 0.15, 0.0008);
+      return 0.78;
+    };
+
+    // コ コアラ: sleepy cartoon snore "guu... pyuu"
+    S['コ'] = function (a, dest, t) {
+      srand(20);
+      var o = out(a, dest, 'コ'), g, fl, bp;
+      g = env(a, o, t, 0.25, 0.7, 0.1, 0.12);
+      fl = am(a, t, 0.48, 26, 0.45, g);
+      bp = filt(a, 'bandpass', [[0, 380], [0.45, 520]], 2, fl, t);
+      osc(a, 'sawtooth', t, 0.48, [[0, 95], [0.45, 110]], bp);
+      noise(a, t, 0.48, filt(a, 'bandpass', 700, 1.5, gain(a, fl, 0.25)));
+      g = env(a, o, t + 0.52, 0.08, 0.35, 0.12, 0.2);
+      osc(a, 'sine', t + 0.52, 0.42, [[0, 1150], [0.4, 650]], g);
+      burst(a, o, t + 0.52, 0.38, 'bandpass', [[0, 1500], [0.38, 900]], 1.5, 0.12, 0.08, 0.1);
+      return 0.95;
+    };
+
+    // サ サカナ: bubbles + "pichi pichi" flops
+    function flop(a, o, t) {
+      burst(a, o, t, 0.035, 'bandpass', 2400, 0.9, 0.6, 0.001);
+      blip(a, o, t, 'sine', [[0, 950], [0.03, 420]], 0.04, 0.4, 0.001);
+      burst(a, o, t + 0.05, 0.025, 'bandpass', 3400, 1.5, 0.35, 0.001);
+    }
+    S['サ'] = function (a, dest, t) {
+      srand(21);
+      var o = sat(a, out(a, dest, 'サ'), 2.5), i, bf = [480, 640, 560];
+      for (i = 0; i < 3; i++) blip(a, o, t + i * 0.055, 'sine', [[0, bf[i]], [0.045, bf[i] * 2.6]], 0.055, 0.4, 0.004);
+      flop(a, o, t + 0.22);
+      flop(a, o, t + 0.38);
+      return 0.48;
+    };
+
+    // シ シカ: high deer call "pyaa"
+    S['シ'] = function (a, dest, t) {
+      var o = out(a, dest, 'シ'), g, lp, vs, s, lg, f = [[0, 820], [0.1, 1250], [0.3, 1120], [0.46, 860]];
+      g = env(a, o, t, 0.025, 0.6, 0.2, 0.22);
+      lp = filt(a, 'lowpass', 3200, 1, g);
+      vs = voice(a, lp, t, 0.46, 'sawtooth', f, [[1300, 2, 1], [2600, 3, 0.5]]);
+      s = osc(a, 'sine', t, 0.46, f, gain(a, lp, 0.5));
+      lg = lfo(a, t, 0.46, 7, 15, freqs(vs));
+      lg.connect(s.frequency);
+      return 0.48;
+    };
+
+    // ス スイカ: wet juicy crunch "shaku"
+    S['ス'] = function (a, dest, t) {
+      srand(23);
+      var o = sat(a, out(a, dest, 'ス'), 2);
+      burst(a, o, t, 0.12, 'bandpass', 2200, 0.8, 0.35, 0.008);
+      grains(a, o, t + 0.005, 9, 0.13, 1600, 0.4, 2.5, 0.75, 0.012, 0.4);
+      burst(a, o, t + 0.05, 0.2, 'bandpass', [[0, 1300], [0.2, 600]], 6, 0.5, 0.01);
+      blip(a, o, t + 0.22, 'sine', [[0, 700], [0.04, 1500]], 0.05, 0.25, 0.003);
+      return 0.36;
+    };
+
+    // セ セミ: short, soft "miin miin"
+    function miin(a, o, t, f, dur, pk) {
+      var g = env(a, o, t, 0.05, pk, dur - 0.17, 0.12);
+      var lp = filt(a, 'lowpass', 2800, 1, g);
+      var m = am(a, t, dur, 62, 0.35, lp);
+      var bp = filt(a, 'bandpass', 1700, 1.2, m);
+      osc(a, 'sawtooth', t, dur, [[0, f * 0.8], [0.1, f], [dur, f * 0.93]], bp);
+    }
+    S['セ'] = function (a, dest, t) {
+      var o = out(a, dest, 'セ');
+      miin(a, o, t, 1400, 0.32, 0.6);
+      miin(a, o, t + 0.37, 1300, 0.34, 0.6);
+      return 0.72;
+    };
+
+    // ソ ソーセージ: sizzle "juu"
+    S['ソ'] = function (a, dest, t) {
+      srand(25);
+      var o = out(a, dest, 'ソ'), g;
+      g = envP(a, o, t, [[0, 0.0001], [0.008, 0.6, 1], [0.08, 0.32], [0.45, 0.28, 1], [0.78, 0.0001]]);
+      noise(a, t, 0.8, filt(a, 'bandpass', 2600, 0.7, filt(a, 'lowpass', 4500, 1, g)));
+      grains(a, filt(a, 'lowpass', 5000, 0, o), t + 0.02, 22, 0.66, 2900, 0.4, 2, 0.6, 0.003, 0.6);
+      burst(a, o, t, 0.1, 'lowpass', 1800, 1, 0.3, 0.003);
+      return 0.8;
+    };
+
+    // タ タコ: squishy wobbly "nyurun"
+    S['タ'] = function (a, dest, t) {
+      var o = out(a, dest, 'タ'), g, lp, v, s, lg, f = [[0, 170], [0.18, 320], [0.5, 210]];
+      g = env(a, o, t, 0.03, 0.5, 0.25, 0.25);
+      lp = filt(a, 'lowpass', [[0, 300], [0.17, 2000], [0.5, 500]], 10, g, t);
+      v = osc(a, 'sawtooth', t, 0.53, f, lp);
+      s = osc(a, 'sine', t, 0.53, f, gain(a, g, 0.5));
+      lg = lfo(a, t, 0.53, 9, [[0, 10], [0.2, 30, 1], [0.5, 15, 1]], v.frequency);
+      lg.connect(s.frequency);
+      return 0.56;
+    };
+
+    // チ チーズ: stretchy "myoon"
+    S['チ'] = function (a, dest, t) {
+      var o = out(a, dest, 'チ'), g, lp, v, s, lg, f = [[0, 230], [0.42, 620], [0.6, 560]];
+      g = env(a, o, t, 0.04, 0.5, 0.38, 0.2);
+      lp = filt(a, 'lowpass', [[0, 450], [0.4, 2600], [0.62, 1800]], 6, g, t);
+      v = osc(a, 'sawtooth', t, 0.62, f, lp);
+      s = osc(a, 'triangle', t, 0.62, f, gain(a, g, 0.5));
+      lg = lfo(a, t, 0.62, 7, [[0, 0], [0.35, 2, 1], [0.6, 22, 1]], v.frequency);
+      lg.connect(s.frequency);
+      return 0.64;
+    };
+
+    // ツ ツキ: calm magical shimmer
+    S['ツ'] = function (a, dest, t) {
+      var o = out(a, dest, 'ツ'), tr, notes = [880, 1318.5, 1760, 2637], amps = [0.3, 0.22, 0.16, 0.07], i, g, tt;
+      tr = am(a, t, 1.0, 5.5, 0.25, o);
+      for (i = 0; i < 4; i++) {
+        tt = t + i * 0.09;
+        g = env(a, tr, tt, 0.22, amps[i], 0.15, 0.55 - i * 0.09);
+        osc(a, 'sine', tt, 0.95 - i * 0.09, notes[i], g);
+        osc(a, 'sine', tt, 0.95 - i * 0.09, notes[i] + 2.5, g);
+      }
+      return 1.0;
+    };
+
+    // テ テレビ: power-on "pi" + static "zaa"
+    S['テ'] = function (a, dest, t) {
+      srand(30);
+      var o = out(a, dest, 'テ'), g;
+      g = env(a, o, t, 0.003, 0.35, 0.07, 0.03);
+      osc(a, 'square', t, 0.1, 1320, filt(a, 'lowpass', 2600, 1, g));
+      g = env(a, o, t + 0.14, 0.01, 0.5, 0.16, 0.14);
+      noise(a, t + 0.14, 0.31, filt(a, 'bandpass', 2600, 0.45,
+        filt(a, 'lowpass', 6000, 1, am(a, t + 0.14, 0.31, 23, 0.35, g, 'square'))));
+      return 0.46;
+    };
+
+    // ト トマト: juicy pop "puchi"
+    S['ト'] = function (a, dest, t) {
+      srand(31);
+      var o = sat(a, out(a, dest, 'ト'), 2);
+      blip(a, o, t, 'sine', [[0, 1100], [0.03, 340]], 0.055, 0.7, 0.0015);
+      burst(a, o, t + 0.008, 0.1, 'bandpass', [[0, 1900], [0.1, 1000]], 3, 0.45, 0.004);
+      burst(a, o, t + 0.085, 0.03, 'bandpass', 3200, 2, 0.35, 0.002);
+      blip(a, o, t + 0.085, 'sine', [[0, 1700], [0.02, 2300]], 0.03, 0.2, 0.002);
+      burst(a, o, t + 0.11, 0.13, 'bandpass', [[0, 1600], [0.13, 1100]], 4, 0.22, 0.01);
+      blip(a, o, t + 0.2, 'sine', [[0, 900], [0.03, 1500]], 0.04, 0.18, 0.003);
+      return 0.26;
+    };
+
+    // ナ ナス: shiny rubbing squeak "kyu kyu"
+    function squeak(a, o, t, f0, f1, dur, pk) {
+      var g = env(a, o, t, 0.015, pk, dur - 0.05, 0.035);
+      var bp = filt(a, 'bandpass', (f0 + f1) * 0.6, 3, am(a, t, dur, 48, 0.55, g, 'sawtooth'));
+      osc(a, 'sawtooth', t, dur, [[0, f0], [dur * 0.8, f1]], bp);
+    }
+    S['ナ'] = function (a, dest, t) {
+      var o = out(a, dest, 'ナ');
+      squeak(a, o, t, 950, 1250, 0.13, 0.6);
+      squeak(a, o, t + 0.17, 1100, 1500, 0.14, 0.6);
+      blip(a, o, t + 0.33, 'sine', 2637, 0.28, 0.12, 0.003);
+      return 0.62;
+    };
+
+    // ニ ニンジン: hard crunch "pori"
+    S['ニ'] = function (a, dest, t) {
+      srand(33);
+      var o = sat(a, out(a, dest, 'ニ'), 3);
+      burst(a, o, t, 0.014, 'bandpass', 1600, 1.2, 1.0, 0.0008);
+      blip(a, o, t, 'sine', [[0, 650], [0.06, 470]], 0.09, 0.45, 0.001);
+      blip(a, o, t, 'sine', [[0, 1350], [0.04, 1200]], 0.05, 0.22, 0.001);
+      grains(a, o, t + 0.035, 5, 0.07, 1400, 0.35, 4, 0.55, 0.008, 0.5);
+      burst(a, o, t + 0.12, 0.012, 'bandpass', 1900, 1.5, 0.7, 0.0008);
+      blip(a, o, t + 0.12, 'sine', [[0, 760], [0.05, 560]], 0.07, 0.3, 0.001);
+      grains(a, o, t + 0.135, 5, 0.08, 1700, 0.35, 4, 0.45, 0.008, 0.6);
+      return 0.26;
+    };
+
+    // ヌ ヌイグルミ: squeeze-toy "pyu~"
+    function toy(a, o, t, fpts, dur, pk) {
+      var g = env(a, o, t, 0.02, pk, dur - 0.08, 0.06), v;
+      v = osc(a, 'square', t, dur, fpts, filt(a, 'bandpass', 1300, 1.8, filt(a, 'lowpass', 3000, 1, g)));
+      lfo(a, t, dur, 28, 18, v.frequency);
+      burst(a, o, t, dur, 'bandpass', 1300, 3, pk * 0.12, 0.02, dur - 0.08);
+    }
+    S['ヌ'] = function (a, dest, t) {
+      srand(34);
+      var o = out(a, dest, 'ヌ');
+      toy(a, o, t, [[0, 900], [0.14, 1350], [0.2, 1300]], 0.2, 0.6);
+      toy(a, o, t + 0.26, [[0, 1300], [0.16, 850]], 0.18, 0.5);
+      return 0.46;
+    };
+
+    // ネ ネコ: "nyaa" meow
+    S['ネ'] = function (a, dest, t) {
+      var o = out(a, dest, 'ネ'), g, lp, vs, s, lg, f = [[0, 520], [0.12, 740], [0.36, 650], [0.6, 470]];
+      g = envP(a, o, t, [[0, 0.0001], [0.05, 0.6, 1], [0.4, 0.5, 1], [0.62, 0.0001]]);
+      lp = filt(a, 'lowpass', [[0, 700], [0.07, 4000], [0.6, 2500]], 1, g, t);
+      vs = voice(a, lp, t, 0.62, 'sawtooth', f, [
+        [[[0, 400], [0.1, 900], [0.4, 850], [0.6, 550]], 4, 1],
+        [[[0, 2000], [0.08, 2300], [0.25, 1450], [0.6, 1100]], 5, 0.8],
+        [3000, 6, 0.3]]);
+      s = osc(a, 'triangle', t, 0.62, f, gain(a, lp, 0.25));
+      lg = lfo(a, t, 0.62, 6, [[0, 0], [0.2, 8, 1], [0.6, 14, 1]], freqs(vs));
+      lg.connect(s.frequency);
+      return 0.64;
+    };
+
+    // ノ ノート: pencil taps + page "pera"
+    S['ノ'] = function (a, dest, t) {
+      srand(36);
+      var o = sat(a, out(a, dest, 'ノ'), 2), i, g, tp = t + 0.24;
+      for (i = 0; i < 2; i++) {
+        burst(a, o, t + i * 0.1, 0.018, 'bandpass', 2300, 3, 0.7, 0.0008);
+        blip(a, o, t + i * 0.1, 'sine', [[0, 1900], [0.03, 1600]], 0.04, 0.25, 0.001);
+      }
+      g = env(a, o, tp, 0.035, 0.5, 0.06, 0.08);
+      noise(a, tp, 0.18, filt(a, 'bandpass', [[0, 1100], [0.17, 3800]], 1, am(a, tp, 0.18, 32, 0.4, g), tp));
+      burst(a, o, t + 0.39, 0.04, 'bandpass', 1500, 1.2, 0.3, 0.003);
+      return 0.45;
+    };
+
+    // ハ ハナ: gentle blooming "fuwaan"
+    S['ハ'] = function (a, dest, t) {
+      srand(37);
+      var o = out(a, dest, 'ハ'), notes = [784, 988, 1175, 1568], i, g, tt, n;
+      burst(a, o, t, 0.5, 'lowpass', [[0, 400], [0.4, 2400]], 1, 0.15, 0.2, 0.05);
+      for (i = 0; i < 4; i++) {
+        tt = t + 0.05 + i * 0.07;
+        n = notes[i];
+        g = env(a, o, tt, 0.1, 0.25, 0.12, 0.6 - i * 0.07);
+        osc(a, 'sine', tt, 0.85 - i * 0.07, [[0, n * 0.97], [0.12, n]], g);
+        osc(a, 'sine', tt, 0.85 - i * 0.07, [[0, n * 1.94], [0.12, n * 2]], gain(a, g, 0.15));
+      }
+      return 0.92;
+    };
+
+    // ヒ ヒヨコ: "piyo piyo"
+    S['ヒ'] = function (a, dest, t) {
+      var o = out(a, dest, 'ヒ'), i, tt;
+      for (i = 0; i < 2; i++) {
+        tt = t + i * 0.24;
+        blip(a, o, tt, 'sine', [[0, 2200], [0.035, 2900]], 0.055, 0.5, 0.004);
+        blip(a, o, tt + 0.065, 'sine', [[0, 2900], [0.09, 2000]], 0.1, 0.45, 0.006);
+      }
+      return 0.42;
+    };
+
+    // フ フネ: ship horn "boo"
+    S['フ'] = function (a, dest, t) {
+      var o = sat(a, out(a, dest, 'フ'), 2), g, lp, fr = [175, 176.4, 262], i, f;
+      g = env(a, o, t, 0.07, 0.5, 0.48, 0.25);
+      lp = filt(a, 'lowpass', 1600, 6, g);
+      for (i = 0; i < 3; i++) {
+        f = fr[i];
+        osc(a, 'sawtooth', t, 0.82, [[0, f * 0.96], [0.08, f], [0.55, f], [0.8, f * 0.95]], gain(a, lp, i === 2 ? 0.6 : 0.5));
+      }
+      return 0.82;
+    };
+
+    // ヘ ヘビ: soft hiss "shaa"
+    S['ヘ'] = function (a, dest, t) {
+      srand(40);
+      var o = out(a, dest, 'ヘ'), g;
+      g = env(a, o, t, 0.12, 0.5, 0.3, 0.3);
+      noise(a, t, 0.74, filt(a, 'bandpass', [[0, 2200], [0.4, 3000], [0.72, 2600]], 1.3,
+        filt(a, 'lowpass', 4200, 1, am(a, t, 0.74, 5, 0.2, g)), t));
+      return 0.74;
+    };
+
+    // ホ ホシ: sparkle run "kiraan"
+    S['ホ'] = function (a, dest, t) {
+      var o = out(a, dest, 'ホ'), n = [1319, 1568, 1976, 2349, 2637, 3136], i, g, v;
+      for (i = 0; i < n.length; i++) blip(a, o, t + i * 0.035, 'sine', n[i], 0.25, 0.3, 0.002);
+      g = env(a, o, t + 0.21, 0.005, 0.32, 0.05, 0.55);
+      v = osc(a, 'sine', t + 0.21, 0.6, 2637, g);
+      lfo(a, t + 0.21, 0.6, 9, 12, v.frequency);
+      osc(a, 'sine', t + 0.21, 0.6, 2643, g);
+      return 0.82;
+    };
+
+    // マ マメ: bean pops "pon pon pon"
+    S['マ'] = function (a, dest, t) {
+      srand(42);
+      var o = out(a, dest, 'マ'), st = [0, 0.12, 0.21], fr = [720, 920, 820], i, f;
+      for (i = 0; i < 3; i++) {
+        f = fr[i];
+        blip(a, o, t + st[i], 'sine', [[0, f * 1.6], [0.025, f], [0.07, f * 0.85]], 0.08, 0.6, 0.0015);
+        burst(a, o, t + st[i], 0.006, 'bandpass', 3000, 1.5, 0.3, 0.0005);
+      }
+      return 0.3;
+    };
+
+    // ミ ミカン: peel + juicy spritz "pushu"
+    S['ミ'] = function (a, dest, t) {
+      srand(43);
+      var o = out(a, dest, 'ミ');
+      burst(a, o, t, 0.2, 'bandpass', [[0, 1200], [0.2, 2000]], 1.2, 0.18, 0.1, 0.03);
+      grains(a, o, t, 12, 0.2, 1800, 0.35, 2, 0.5, 0.01, -0.3);
+      blip(a, o, t + 0.24, 'sine', [[0, 600], [0.03, 300]], 0.045, 0.35, 0.002);
+      burst(a, filt(a, 'lowpass', 4500, 0, o), t + 0.245, 0.2, 'bandpass', [[0, 3000], [0.2, 2000]], 0.8, 0.5, 0.006, 0.02);
+      return 0.46;
+    };
+
+    // ム ムシ (ladybug): soft fly-by "buun"
+    S['ム'] = function (a, dest, t) {
+      var o = out(a, dest, 'ム'), g, lp, fl, v1, v2, lg, f = [[0, 220], [0.35, 280], [0.75, 210]];
+      g = env(a, o, t, 0.2, 0.5, 0.25, 0.32);
+      fl = am(a, t, 0.78, 35, 0.2, g);
+      lp = filt(a, 'lowpass', 2000, 2, fl);
+      v1 = osc(a, 'sawtooth', t, 0.78, f, lp);
+      v2 = osc(a, 'sawtooth', t, 0.78, [[0, 223], [0.35, 284], [0.75, 213]], lp);
+      lg = lfo(a, t, 0.78, 12, 5, v1.frequency);
+      lg.connect(v2.frequency);
+      return 0.79;
+    };
+
+    // メ メロン: hollow knock "pon pon"
+    function knock(a, o, t, f, pk) {
+      blip(a, o, t, 'sine', [[0, f * 1.05], [0.02, f]], 0.22, pk, 0.001);
+      blip(a, o, t, 'sine', f * 2.4, 0.14, pk * 0.6, 0.001);
+      blip(a, o, t, 'sine', f * 4.1, 0.06, pk * 0.3, 0.001);
+      burst(a, o, t, 0.015, 'bandpass', 1200, 1, pk * 0.3, 0.0006);
+    }
+    S['メ'] = function (a, dest, t) {
+      srand(45);
+      var o = sat(a, out(a, dest, 'メ'), 2);
+      knock(a, o, t, 330, 0.6);
+      knock(a, o, t + 0.2, 300, 0.55);
+      return 0.42;
+    };
+
+    // モ モモ: soft jelly wobble "purun"
+    S['モ'] = function (a, dest, t) {
+      var o = out(a, dest, 'モ'), g, v, tr;
+      blip(a, o, t, 'sine', [[0, 480], [0.04, 270]], 0.07, 0.45, 0.003);
+      tr = am(a, t + 0.05, 0.45, 11, 0.35, o);
+      g = env(a, tr, t + 0.05, 0.02, 0.45, 0.1, 0.32);
+      v = osc(a, 'triangle', t + 0.05, 0.45, [[0, 400], [0.44, 340]], g);
+      lfo(a, t + 0.05, 0.45, 11, [[0, 55], [0.44, 4, 1]], v.frequency);
+      return 0.52;
+    };
+
+    // ヤ ヤギ: "mee-e" bleat
+    S['ヤ'] = function (a, dest, t) {
+      var o = out(a, dest, 'ヤ'), g, lp, tr, vs, f = [[0, 330], [0.1, 370], [0.72, 310]];
+      g = env(a, o, t, 0.05, 0.6, 0.45, 0.26);
+      lp = filt(a, 'lowpass', [[0, 500], [0.08, 3500]], 1, g, t);
+      tr = am(a, t, 0.78, 9, 0.45, lp);
+      vs = voice(a, tr, t, 0.78, 'sawtooth', f, [[480, 4, 1], [1900, 6, 0.8], [2600, 8, 0.4]]);
+      lfo(a, t, 0.78, 9, 16, freqs(vs));
+      return 0.8;
+    };
+
+    // ユ ユキダルマ: sleigh bells "shan shan"
+    function jingle(a, o, t, pk) {
+      var i, f, tt;
+      burst(a, o, t, 0.08, 'bandpass', 3800, 1.2, pk * 0.35, 0.002);
+      for (i = 0; i < 5; i++) {
+        tt = t + rnd() * 0.035;
+        f = 2100 + rnd() * 1100;
+        blip(a, o, tt, 'sine', f, 0.22, pk * 0.35, 0.001);
+        blip(a, o, tt, 'sine', f * 1.53, 0.12, pk * 0.15, 0.001);
+      }
+    }
+    S['ユ'] = function (a, dest, t) {
+      srand(48);
+      var o = out(a, dest, 'ユ');
+      jingle(a, o, t, 0.6);
+      jingle(a, o, t + 0.18, 0.7);
+      return 0.42;
+    };
+
+    // ヨ ヨット: wave wash "zazaa" + breeze
+    S['ヨ'] = function (a, dest, t) {
+      srand(50);
+      var o = out(a, dest, 'ヨ'), g;
+      g = envP(a, o, t, [[0, 0.0001], [0.12, 0.3, 1], [0.24, 0.12], [0.45, 0.5, 1], [0.98, 0.0001]]);
+      noise(a, t, 1.0, filt(a, 'lowpass', [[0, 500], [0.12, 1600], [0.24, 700], [0.45, 2600], [0.98, 800]], 1, g, t));
+      g = env(a, o, t + 0.1, 0.3, 0.35, 0.25, 0.3);
+      noise(a, t + 0.1, 0.87, filt(a, 'bandpass', [[0, 900], [0.4, 1300], [0.85, 1000]], 8, g, t + 0.1));
+      return 1.0;
+    };
+
+    // ラ ライオン: playful cartoon "gaoo"
+    S['ラ'] = function (a, dest, t) {
+      srand(51);
+      var o = out(a, dest, 'ラ'), g, gr, vs, t2 = t + 0.02, f = [[0, 200], [0.12, 300], [0.45, 260], [0.78, 170]];
+      burst(a, o, t, 0.05, 'lowpass', 1200, 1, 0.3, 0.003);
+      g = envP(a, o, t2, [[0, 0.0001], [0.06, 0.7, 1], [0.45, 0.55, 1], [0.8, 0.0001]]);
+      gr = am(a, t2, 0.8, 30, 0.25, g);
+      vs = voice(a, gr, t2, 0.8, 'sawtooth', f, [
+        [[[0, 500], [0.12, 850], [0.4, 750], [0.78, 450]], 3, 1],
+        [[[0, 1100], [0.12, 1350], [0.4, 1000], [0.78, 800]], 4, 0.7],
+        [2500, 5, 0.25]], [1, 1.012]);
+      lfo(a, t2, 0.8, 5, 6, freqs(vs));
+      return 0.84;
+    };
+
+    // リ リンゴ: crisp crunch "shari"
+    S['リ'] = function (a, dest, t) {
+      srand(52);
+      var o = sat(a, filt(a, 'lowpass', 5500, 0, out(a, dest, 'リ')), 3);
+      burst(a, o, t, 0.1, 'bandpass', 3200, 0.9, 0.45, 0.003, 0.02);
+      grains(a, o, t, 20, 0.15, 3300, 0.35, 2, 0.9, 0.005, 0.5);
+      burst(a, o, t + 0.02, 0.06, 'bandpass', 2100, 5, 0.25, 0.004);
+      grains(a, o, t + 0.17, 5, 0.08, 2900, 0.3, 2.5, 0.5, 0.004, 0.4);
+      return 0.3;
+    };
+
+    // ル ルビー: single glassy ping "kiran"
+    S['ル'] = function (a, dest, t) {
+      var o = out(a, dest, 'ル'), g, f = 1397, t2 = t + 0.055;
+      blip(a, o, t, 'sine', 2093, 0.09, 0.22, 0.002);
+      g = env(a, o, t2, 0.002, 0.45, 0, 0.9);
+      osc(a, 'sine', t2, 0.9, f, g);
+      osc(a, 'sine', t2, 0.9, f + 2.2, gain(a, g, 0.6));
+      blip(a, o, t2, 'sine', f * 2.32, 0.4, 0.14, 0.002);
+      blip(a, o, t2, 'sine', f * 4.25, 0.08, 0.04, 0.002);
+      return 0.96;
+    };
+
+    // レ レモン: squeeze "kyu" + squirt
+    S['レ'] = function (a, dest, t) {
+      srand(54);
+      var o = out(a, dest, 'レ'), g;
+      g = env(a, o, t, 0.02, 0.55, 0.09, 0.05);
+      osc(a, 'sawtooth', t, 0.16, [[0, 560], [0.12, 920]], filt(a, 'bandpass', 900, 2, am(a, t, 0.16, 55, 0.5, g, 'square')));
+      burst(a, o, t + 0.17, 0.24, 'bandpass', [[0, 3200], [0.24, 1500]], 1.1, 0.5, 0.005, 0.03);
+      blip(a, o, t + 0.38, 'sine', [[0, 1100], [0.03, 1900]], 0.04, 0.25, 0.002);
+      blip(a, o, t + 0.46, 'sine', [[0, 1300], [0.03, 2200]], 0.04, 0.2, 0.002);
+      return 0.52;
+    };
+
+    // ロ ロケット: rising launch "goo"
+    S['ロ'] = function (a, dest, t) {
+      srand(55);
+      var o = sat(a, out(a, dest, 'ロ'), 2), g, lp;
+      g = env(a, o, t, 0.12, 0.35, 0.55, 0.3);
+      lp = filt(a, 'lowpass', [[0, 500], [0.9, 2400]], 4, g, t);
+      osc(a, 'sawtooth', t, 0.97, [[0, 75], [0.9, 260]], lp);
+      osc(a, 'sawtooth', t, 0.97, [[0, 112], [0.9, 392]], gain(a, lp, 0.6));
+      g = env(a, o, t, 0.2, 0.6, 0.45, 0.32);
+      noise(a, t, 0.97, filt(a, 'lowpass', [[0, 400], [0.9, 4000]], 1, am(a, t, 0.97, 18, 0.25, g), t));
+      return 0.97;
+    };
+
+    // ワ ワニ: cartoon chomp "gabu!"
+    S['ワ'] = function (a, dest, t) {
+      srand(56);
+      var o = sat(a, out(a, dest, 'ワ'), 3), g, tc = t + 0.14;
+      g = env(a, o, t, 0.012, 0.5, 0.04, 0.07);
+      voice(a, g, t, 0.13, 'sawtooth', [[0, 230], [0.12, 170]], [[850, 3, 1], [1300, 4, 0.7]]);
+      burst(a, o, tc, 0.022, 'bandpass', 1900, 1.4, 1.0, 0.0008);
+      burst(a, o, tc + 0.025, 0.018, 'bandpass', 2300, 1.6, 0.6, 0.0008);
+      blip(a, o, tc, 'sine', [[0, 320], [0.08, 110]], 0.14, 0.5, 0.002);
+      blip(a, o, tc, 'triangle', [[0, 640], [0.06, 220]], 0.1, 0.4, 0.002);
+      return 0.32;
+    };
+
+    // ヲ ホン (book): page flutter "para para"
+    S['ヲ'] = function (a, dest, t) {
+      srand(57);
+      var o = sat(a, out(a, dest, 'ヲ'), 2), st = [0, 0.075, 0.145, 0.22, 0.3], i, tt;
+      for (i = 0; i < 5; i++) {
+        tt = t + st[i];
+        burst(a, o, tt, 0.06, 'bandpass', [[0, 1600 + 300 * (i % 2)], [0.06, 3400]], 1.2, 0.45 - i * 0.04, 0.012);
+        burst(a, o, tt + 0.05, 0.02, 'lowpass', 1200, 1, 0.3 - i * 0.03, 0.001);
+      }
+      return 0.4;
+    };
+
+    // ン パン: crusty bread "saku" + soft "fuwa"
+    S['ン'] = function (a, dest, t) {
+      srand(58);
+      var o = sat(a, out(a, dest, 'ン'), 2);
+      burst(a, o, t, 0.11, 'bandpass', 2200, 0.6, 0.3, 0.015, 0.02);
+      grains(a, o, t + 0.015, 8, 0.12, 1900, 0.35, 1.5, 0.6, 0.007, 0.4);
+      burst(a, o, t + 0.16, 0.05, 'lowpass', 900, 1, 0.3, 0.004);
+      blip(a, o, t + 0.16, 'sine', [[0, 380], [0.05, 220]], 0.06, 0.3, 0.003);
+      burst(a, o, t + 0.2, 0.22, 'lowpass', [[0, 600], [0.22, 1400]], 1, 0.15, 0.07);
+      return 0.44;
+    };
+
+    return S;
+  })();
+  /*SFX-END*/
 
   // ============================================================
   // 起動
@@ -1323,7 +3794,22 @@
     glyphs: function () { return glyphs; },
     synthClick: synthClick,
     synthFanfare: synthFanfare,
-    toHira: toHira
+    toHira: toHira,
+    // BRIEF2
+    LEVELS: LEVELS, DAN: DAN, ICONS: ICONS, OBJ_SFX: OBJ_SFX,
+    get level() { return level; },
+    get nextLevel() { return nextLevel; },
+    get axes() { return lv(); },
+    get holdShow() { return holdShow; },
+    get placeHint() { return placeHint; },
+    get picker() { return !!picker; },
+    get speechUnlocked() { return speechUnlocked; },
+    get audioState() { return ac ? ac.state : 'none'; },
+    setLevel: function (n) { setLevel(n, 'test'); },
+    regionFor: regionFor,
+    offCenter: offCenter,
+    cellRect: cellRect,
+    iconSprite: iconSprite
   };
 })();
 </script>
