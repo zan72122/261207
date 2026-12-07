@@ -200,6 +200,7 @@
   LM.toScreen = function (x, y) { return [view.ox + x * view.scale, view.oy + y * view.scale]; };
   var uiHit = []; // 大人用の小さなボタン（後の BRIEF で足す）： { hit(x,y) → bool, down(e,x,y), up(e,x,y), move }
   LM.addUi = function (u) { uiHit.push(u); };
+  LM.overlays = []; // 一番上に描くもの（大人用の小さなボタン・ひらがなの帯など）
 
   function pickTray(x, y) {
     if (state.finale) return null;
@@ -683,7 +684,7 @@
     if (LM.beforeDrag) LM.beforeDrag(ctx);
     if (state.drag) drawPiece(state.drag.p, { shadow: true });
     drawReplay();
-    if (LM.overlay) LM.overlay(ctx);
+    for (var u = 0; u < LM.overlays.length; u++) LM.overlays[u](ctx);
   }
 
   function frame(now) {
