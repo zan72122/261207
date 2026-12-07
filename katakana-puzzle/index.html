@@ -1237,6 +1237,7 @@
     holdShow = null;
     placeHint = null;
     ahClear(why || 'end');   // BRIEF5：はまった／外れた／持ち替えたら、周囲アイコンは全部消す
+    lastAct = now;           // BRIEF5R：ピースを手放した時から、さわらない時間を数えなおす（指を置いたまま吸い付いた時も）
   }
 
   // 物の効果音（L1〜L3）。前の音は短くフェードして止める
@@ -1612,7 +1613,7 @@
     on: true,          // 確認用のスイッチ（遊びでは常に true）
     ICON: 0.56,        // 盤の上のアイコンの大きさ（1マス=1）
     BADGE: 0.33,       // アイコンの下の白い丸の半径
-    CORNER: 0.2,       // 囲みのアイコンを、ななめ隣のマスの中で答えの角へ寄せる量（答えのマスには入らない）
+    CORNER: 0.15,      // 囲みのアイコンを、ななめ隣のマスの中で答えの角へ寄せる量（丸・ふち・影とも答えのマスには入らない）
     ENC_STAGGER: 120,  // 囲みの4つを出す間（ms）
     POP: 320,          // 出てくる動きの長さ（ms）
     TRAY_STEP: 1500,   // トレイ巡回の1ピースの長さ（ms）
@@ -1961,6 +1962,7 @@
   }
 
   function onMove(e) {
+    lastAct = now;   // BRIEF5R：指を動かしている間は「止まっている」に数えない
     if (!drag || e.pointerId !== drag.id) return;
     e.preventDefault();
     drag.fx = e.clientX;
