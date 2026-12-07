@@ -84,6 +84,9 @@
     return c;
   }
 
+  /** 使い終わったキャンバスのメモリを返す（iPad Safari はキャンバス総量に上限がある） */
+  function free(c) { if (c) { c.width = 0; c.height = 0; } }
+
   function measurePieces() {
     var c = mk(W, H);
     var g = c.getContext('2d', { willReadFrequently: true });
@@ -110,9 +113,10 @@
       p.cx = (x0 + p.bbox.x1) / 2;
       p.cy = (y0 + p.bbox.y1) / 2;
       var maxDim = Math.max(p.w, p.h);
-      p.trayScale = clamp(158 / maxDim, 0.5, 2.3); // トレイでは見やすい大きさにそろえる
+      p.trayScale = clamp(172 / maxDim, 0.5, 2.3); // トレイでは見やすい大きさにそろえる
       p.dragScale = clamp(84 / maxDim, 1, 1.45);   // 小さいピースは持っている間すこし大きく
     });
+    free(c);
   }
 
   function tint(img, color) {
@@ -124,9 +128,22 @@
     return c;
   }
 
+  /** シルエットを e ピクセルぶん内側へけずる */
+  function erode(img, e) {
+    var c = mk(img.width, img.height), g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'destination-in';
+    for (var i = 0; i < 8; i++) {
+      var a = i / 8 * Math.PI * 2;
+      g.drawImage(img, Math.cos(a) * e, Math.sin(a) * e);
+    }
+    return c;
+  }
+
   var SPAD = 12;
   function buildSprites() {
     pieceList.forEach(function (p) {
+      if (p.sprite) { free(p.sprite.img); free(p.sprite.shadow); free(p.sprite.well); }
       var mul = Math.max(p.trayScale, p.dragScale, 1.12);
       var res = Math.min(view.s * view.dpr * mul, 4.5);
       var ww = p.w + SPAD * 2, hh = p.h + SPAD * 2;
@@ -141,17 +158,20 @@
         var a = i / 12 * Math.PI * 2, rr = (i % 2 ? 3.4 : 1.6) * res;
         sg.drawImage(sil, Math.cos(a) * rr, Math.sin(a) * rr);
       }
-      // くぼみ（上のふちが少し暗い＝へこんで見える）
-      var wc = tint(c, '#6b4a2e');
+      // くぼみ（ふちが暗く、上のふちは少し太い＝へこんで見える。重なっても形が分かる）
+      var wc = tint(c, '#5a3d25');
       var wg = wc.getContext('2d');
       wg.globalCompositeOperation = 'source-atop';
-      wg.drawImage(tint(c, '#b39472'), 0, 3.4 * res);
+      var er = erode(c, 2.1 * res), erT = tint(er, '#bda183');
+      wg.drawImage(erT, 0, 1.3 * res);
+      free(sil); free(er); free(erT);
       p.sprite = { img: c, shadow: sc, well: wc, ox: p.bbox.x0 - SPAD, oy: p.bbox.y0 - SPAD, w: ww, h: hh };
     });
   }
 
   function buildChild() {
     var res = view.s * view.dpr;
+    free(layers.child);
     layers.child = mk(CREG.w * res, CREG.h * res);
     var g = layers.child.getContext('2d');
     g.setTransform(res, 0, 0, res, -CREG.x * res, -CREG.y * res);
@@ -161,6 +181,7 @@
   function buildWells() {
     var res = view.s * view.dpr;
     if (!layers.wells || layers.wells.width !== Math.ceil(CREG.w * res) || layers.wells.height !== Math.ceil(CREG.h * res)) {
+      free(layers.wells);
       layers.wells = mk(CREG.w * res, CREG.h * res);
     }
     var g = layers.wells.getContext('2d');
@@ -174,7 +195,8 @@
   }
 
   function buildBackground() {
-    layers.bg = mk(view.w * view.dpr, view.h * view.dpr);
+    free(layers.bg);
+    layers.bg = mk(view.w, view.h); // ぼんやりした絵なので等倍で焼いて引きのばす
     DP.drawBackground(layers.bg.getContext('2d'), layers.bg.width, layers.bg.height);
   }
 
@@ -184,9 +206,20 @@
     view.dpr = Math.min(window.devicePixelRatio || 1, 2);
     view.w = w;
     view.h = h;
-    view.s = Math.min(w / W, h / H);
-    view.ox = (w - W * view.s) / 2;
-    view.oy = (h - H * view.s) / 2;
+    // ノッチ・ホームバーをよける（下は床しか無いので半分だけ空ける）
+    var inset = { t: 0, r: 0, b: 0, l: 0 };
+    var probe = document.getElementById('safe');
+    if (probe && window.getComputedStyle) {
+      var cs = getComputedStyle(probe);
+      inset.t = parseFloat(cs.paddingTop) || 0;
+      inset.r = parseFloat(cs.paddingRight) || 0;
+      inset.b = (parseFloat(cs.paddingBottom) || 0) * 0.5;
+      inset.l = parseFloat(cs.paddingLeft) || 0;
+    }
+    var aw = Math.max(50, w - inset.l - inset.r), ah = Math.max(50, h - inset.t - inset.b);
+    view.s = Math.min(aw / W, ah / H);
+    view.ox = inset.l + (aw - W * view.s) / 2;
+    view.oy = inset.t + (ah - H * view.s) / 2;
     canvas.width = Math.round(w * view.dpr);
     canvas.height = Math.round(h * view.dpr);
     buildBackground();
@@ -302,7 +335,7 @@
       state.particles.push({
         kind: 'drop', a: a, b: { x: b.x + rand(-3, 3), y: b.y + rand(-3, 3) },
         bend: rand(-10, 10), t0: state.t + delay + 0.12 + i * 0.15, dur: 0.5,
-        r: 4.6, fill: h.fill, line: h.line
+        r: 6.2, fill: h.fill, line: h.line
       });
     }
     log('helper', { id: id });
@@ -392,7 +425,7 @@
             var e = ease.inOutQuad(u);
             jj.tok.x = lerp(HAND.x, R.mouth.x, e);
             jj.tok.y = lerp(HAND.y, R.mouth.y - 2, e) - Math.sin(Math.PI * e) * 64;
-            jj.tok.r = lerp(28, 17, e);
+            jj.tok.r = lerp(32, 20, e);
             state.mouthOpen = 1 + 0.32 * span(u, 0.35, 0.9);
           }
         });
@@ -412,7 +445,7 @@
         S.push({
           dur: 0.5,
           enter: function (jj) {
-            jj.tok.vis = true; jj.tok.alpha = 1; jj.tok.x = R.mouth.x; jj.tok.y = R.mouth.y + 3; jj.tok.r = 14; jj.tok.stage = 1; jj.tok.scale = 0;
+            jj.tok.vis = true; jj.tok.alpha = 1; jj.tok.x = R.mouth.x; jj.tok.y = R.mouth.y + 3; jj.tok.r = 18; jj.tok.stage = 1; jj.tok.scale = 0;
           },
           update: function (jj, u) {
             jj.tok.scale = ease.outBack(span(u, 0, 0.6));
@@ -424,15 +457,15 @@
 
       case 'eso':
         // ごっくん：つぶのまま下へ
-        if (first) S.push(stepPopIn(R.eso.at(0), 1, 15));
-        S.push(stepPath(R.eso, 0, R.eso.length, 0.95, { stage: [1, 1], r: [15, 15], ease: ease.inOutQuad }));
+        if (first) S.push(stepPopIn(R.eso.at(0), 1, 19));
+        S.push(stepPath(R.eso, 0, R.eso.length, 1.05, { stage: [1, 1], r: [18, 19], ease: ease.inOutQuad }));
         break;
 
       case 'stomach':
         // ぐるぐるまぜられて、つぶ → ドロドロ
-        if (first) S.push(stepPopIn(R.stomach.at(0), 1, 15));
+        if (first) S.push(stepPopIn(R.stomach.at(0), 1, 19));
         S.push(stepPath(R.stomach, 0, R.stomach.length, 2.5, {
-          stage: [1, 2], stageSpan: [0.28, 0.8], r: [15, 19],
+          stage: [1, 2], stageSpan: [0.28, 0.8], r: [19, 24],
           tick: function (jj, u) { state.churn = Math.sin(Math.PI * span(u, 0.02, 0.98)); },
           exit: function () { state.churn = 0; }
         }));
@@ -440,8 +473,8 @@
 
       case 'small':
         // 十二指腸で助っ人の汁がまざる → うねうね進みながら栄養（星）が体へ
-        if (first) S.push(stepPopIn(R.small.at(0), 2, 19));
-        S.push(stepPath(R.small, 0, R.duoS, 0.62, { stage: [2, 2], r: [19, 17] }));
+        if (first) S.push(stepPopIn(R.small.at(0), 2, 24));
+        S.push(stepPath(R.small, 0, R.duoS, 0.7, { stage: [2, 2], r: [24, 22] }));
         S.push({
           dur: 1.5,
           enter: function (jj) {
@@ -458,7 +491,7 @@
           }
         });
         S.push(stepPath(R.small, R.duoS, R.small.length, 3.5, {
-          stage: [3, 4], stageSpan: [0.2, 1], r: [17, 12.5],
+          stage: [3, 4], stageSpan: [0.2, 1], r: [22, 19],
           enter: function (jj) { jj.emit = 0; },
           tick: function (jj, u, dt, s, p) {
             // 横行結腸のうしろをくぐる間はうっすら
@@ -471,8 +504,8 @@
               jj.emit = 0.17;
               var ang = rand(0, Math.PI * 2);
               state.particles.push({
-                kind: 'star', x: p.x, y: p.y, vx: Math.cos(ang) * rand(26, 46), vy: Math.sin(ang) * rand(26, 46) - 8,
-                age: 0, life: rand(1.0, 1.5), r: rand(5, 7.5), rot: rand(0, 6), vr: rand(-2, 2),
+                kind: 'star', x: p.x, y: p.y, vx: Math.cos(ang) * rand(34, 60), vy: Math.sin(ang) * rand(34, 60) - 8,
+                age: 0, life: rand(1.1, 1.6), r: rand(7.5, 11), rot: rand(0, 6), vr: rand(-2, 2),
                 color: DP.pick(['#fff2a0', '#ffd97a', '#ffc4d6', '#fff6c8'])
               });
             }
@@ -483,9 +516,9 @@
 
       case 'large':
         // 水分（青いしずく）が吸われて、だんだん茶色く・かたく
-        if (first) S.push(stepPopIn(R.large.at(0), 4, 12.5));
+        if (first) S.push(stepPopIn(R.large.at(0), 4, 19));
         S.push(stepPath(R.large, 0, R.large.length, 3.3, {
-          stage: [4, 5], stageSpan: [0.1, 0.9], r: [12.5, 15],
+          stage: [4, 5], stageSpan: [0.1, 0.9], r: [19, 20],
           enter: function (jj) { jj.emit = 0.1; jj.side = 1; },
           tick: function (jj, u, dt, s, p) {
             jj.emit -= dt;
@@ -494,9 +527,9 @@
               jj.side = -jj.side;
               var n = p.ang + Math.PI / 2 * jj.side;
               state.particles.push({
-                kind: 'water', x: p.x + Math.cos(n) * 8, y: p.y + Math.sin(n) * 8,
-                vx: Math.cos(n) * 30, vy: Math.sin(n) * 30, ang: n,
-                age: 0, life: 0.95, r: 4.2
+                kind: 'water', x: p.x + Math.cos(n) * 12, y: p.y + Math.sin(n) * 12,
+                vx: Math.cos(n) * 44, vy: Math.sin(n) * 44, ang: n,
+                age: 0, life: 1.0, r: 6.2
               });
             }
           }
@@ -517,7 +550,7 @@
             jj.tok.x = lerp(jj.sx, R.oshiri.x, e);
             jj.tok.y = lerp(jj.sy, R.oshiri.y + 22, e);
             jj.tok.stage = 5 + 0.5 * span(u, 0.5, 1);
-            jj.tok.r = lerp(15, 17, u);
+            jj.tok.r = lerp(20, 21, u);
           }
         });
         S.push({
@@ -532,7 +565,7 @@
             jj.tok.x = lerp(jj.sx, POOP_LAND.x, e);
             jj.tok.y = lerp(jj.sy, POOP_LAND.y, u) - Math.sin(Math.PI * u) * 150;
             jj.tok.stage = 5.5 + 0.5 * span(u, 0, 0.25);
-            jj.tok.r = lerp(17, POOP_LAND.r / 1.05, ease.outCubic(u));
+            jj.tok.r = lerp(21, POOP_LAND.r / 1.05, ease.outCubic(u));
           },
           exit: function (jj) {
             var w = figToWorld(jj.tok.x, jj.tok.y);
@@ -781,6 +814,15 @@
     };
     log('return', { id: p.id });
   }
+
+  function dropDrag() {
+    var d = state.drag;
+    if (!d) return;
+    state.drag = null;
+    returnToTray(pieces[d.id]);
+  }
+  window.addEventListener('blur', dropDrag);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) dropDrag(); });
 
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
@@ -1053,7 +1095,7 @@
     var g = ctx, t = state.t;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
-    g.drawImage(layers.bg, 0, 0);
+    g.drawImage(layers.bg, 0, 0, canvas.width, canvas.height);
     var k = view.dpr * view.s;
     g.setTransform(k, 0, 0, k, view.dpr * view.ox, view.dpr * view.oy);
 
@@ -1107,7 +1149,7 @@
         g.rotate(Math.sin(t * 1.3) * 0.05);
         var hs = ease.outBack(hu);
         g.scale(hs, hs);
-        DP.drawFood(g, 0, 28, t);
+        DP.drawFood(g, 0, 32, t);
         g.restore();
       }
     }
@@ -1121,6 +1163,15 @@
       g.globalAlpha = clamp(tk.alpha, 0, 1);
       g.translate(tk.x, tk.y + Math.sin(t * 9) * 0.8);
       g.scale(tk.scale, tk.scale);
+      if (tk.stage > 0.5 && tk.stage < 5.6) {
+        var halo = g.globalAlpha;
+        g.fillStyle = '#ffffff';
+        g.globalAlpha = halo * 0.3;
+        g.beginPath(); g.arc(0, 0, tk.r * 1.5, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = halo * 0.42;
+        g.beginPath(); g.arc(0, 0, tk.r * 1.24, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = halo;
+      }
       DP.drawFood(g, tk.stage, tk.r, t);
       g.restore();
     }
