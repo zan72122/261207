@@ -17,7 +17,8 @@
   var canvas = document.getElementById('stage');
   var ctx = canvas.getContext('2d');
   var view = { w: 0, h: 0, dpr: 1, s: 1, ox: 0, oy: 0 };
-  var layers = { bg: null, child: null, wells: null };
+  var bgCanvas = document.getElementById('bg'); // 動かない背景は別キャンバスに一度だけ描く
+  var layers = { child: null, wells: null };
   var CREG = { x: 356, y: 0, w: 520, h: 800 }; // 子ども・くぼみを焼く範囲
 
   // トレイ（体の左右に2つずつ）
@@ -113,8 +114,8 @@
       p.cx = (x0 + p.bbox.x1) / 2;
       p.cy = (y0 + p.bbox.y1) / 2;
       var maxDim = Math.max(p.w, p.h);
-      p.trayScale = clamp(172 / maxDim, 0.5, 2.3); // トレイでは見やすい大きさにそろえる
-      p.dragScale = clamp(84 / maxDim, 1, 1.45);   // 小さいピースは持っている間すこし大きく
+      p.trayScale = clamp(172 / maxDim, 0.5, 1.95); // トレイでは見やすい大きさに（小さいものは小さめのまま）
+      p.dragScale = clamp(84 / maxDim, 1, 1.4);     // 小さいピースは持っている間すこし大きく
     });
     free(c);
   }
@@ -195,9 +196,10 @@
   }
 
   function buildBackground() {
-    free(layers.bg);
-    layers.bg = mk(view.w, view.h); // ぼんやりした絵なので等倍で焼いて引きのばす
-    DP.drawBackground(layers.bg.getContext('2d'), layers.bg.width, layers.bg.height);
+    // ぼんやりした絵なので等倍で十分（CSS で画面いっぱいに引きのばされる）
+    bgCanvas.width = Math.max(1, Math.round(view.w));
+    bgCanvas.height = Math.max(1, Math.round(view.h));
+    DP.drawBackground(bgCanvas.getContext('2d'), bgCanvas.width, bgCanvas.height);
   }
 
   function resize() {
@@ -510,7 +512,12 @@
               });
             }
           },
-          exit: function (jj) { jj.tok.alpha = 1; }
+          exit: function (jj) {
+            jj.tok.alpha = 1;
+            // 栄養をもらって元気に
+            state.happyUntil = Math.max(state.happyUntil, state.t + 1.0);
+            hop(9, 0.34);
+          }
         }));
         break;
 
@@ -719,6 +726,7 @@
     if (state.phase !== 'complete') return;
     state.phase = 'resetting';
     state.resetAt = state.t;
+    state.celebrateAt = -99;
     cancelJourney();
     state.poop.goneAt = state.t;
     byZ.forEach(function (p, i) {
@@ -752,14 +760,29 @@
     e.preventDefault();
     state.lastInputAt = state.t;
     var w = toWorld(e);
-    if (state.phase === 'complete') {
-      var po = state.poop;
-      if (po && Math.hypot(w.x - po.x, w.y - po.y) < po.r * 1.7) startReset();
+    var po = state.poop;
+    if (po && po.goneAt < 0 && Math.hypot(w.x - po.x, w.y - po.y) < po.r * 1.7) {
+      // うんちをタップ：お祝いが落ち着いていれば、もう一回
+      if (state.phase === 'complete') startReset();
+      else po.hopAt = state.t;
       return;
     }
-    if (state.phase !== 'play' || state.drag) return;
-    var p = pickPiece(w.x, w.y);
-    if (!p) return;
+    if (state.drag) return;
+    var p = state.phase === 'play' ? pickPiece(w.x, w.y) : null;
+    if (!p) {
+      if (state.phase !== 'play' && state.phase !== 'complete') return;
+      var hw = figToWorld(HAND.x, HAND.y);
+      if (state.handFood && Math.hypot(w.x - hw.x, w.y - hw.y) < 52) {
+        // 手のおにぎりをタップ：口がはまっていれば「あーん」、まだならぴょこんと跳ねるだけ
+        if (isPlaced('mouth') && !state.journey) startJourney('mouth', false);
+        else state.handHopAt = state.t;
+      } else if (w.x > 446 && w.x < 754 && w.y > 20 && w.y < 790) {
+        // 子どもをタップ：にっこりして小さくジャンプ
+        state.happyUntil = Math.max(state.happyUntil, state.t + 0.9);
+        if (!state.hops.length) hop(10, 0.34);
+      }
+      return;
+    }
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 無くても動く */ }
     p.state = 'drag';
     p.tween = null;
@@ -909,23 +932,23 @@
     }
     updateJourney(dt);
 
-    // お祝い
-    if (state.phase === 'finale' && state.celebrateAt > 0) {
+    // お祝い（紙ふぶきはしばらく降りつづける）
+    if (state.celebrateAt > 0) {
       var ct = t - state.celebrateAt;
-      if (ct < 4.2) {
+      if (ct < 4.4 && state.phase !== 'resetting') {
         state.confAcc = (state.confAcc || 0) + dt * 34;
         while (state.confAcc >= 1) {
           state.confAcc -= 1;
           spawnConfetti(rand(-40, W + 40), rand(-80, -20), rand(-40, 40), rand(60, 160));
         }
       }
-      if (ct > 5.2) {
+      if (state.phase === 'finale' && ct > 3.0) {
         state.phase = 'complete';
-        state.celebrateAt = -99;
         regrowHandFood(0.2);
-        state.nextIdleAt = t + 9;
+        state.nextIdleAt = t + 11;
         log('complete');
       }
+      if (ct > 6) state.celebrateAt = -99;
     }
 
     // もう一回（うんちをタップ）
@@ -1095,7 +1118,7 @@
     var g = ctx, t = state.t;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
-    g.drawImage(layers.bg, 0, 0, canvas.width, canvas.height);
+    g.clearRect(0, 0, canvas.width, canvas.height);
     var k = view.dpr * view.s;
     g.setTransform(k, 0, 0, k, view.dpr * view.ox, view.dpr * view.oy);
 
@@ -1145,7 +1168,8 @@
       var hu = clamp((t - state.handFoodAt) / 0.35, 0, 1);
       if (hu > 0) {
         g.save();
-        g.translate(HAND.x, HAND.y + Math.sin(t * 2.1) * 1.8);
+        var hh = clamp((t - (state.handHopAt || -9)) / 0.45, 0, 1);
+        g.translate(HAND.x, HAND.y + Math.sin(t * 2.1) * 1.8 - Math.sin(hh * Math.PI) * 16);
         g.rotate(Math.sin(t * 1.3) * 0.05);
         var hs = ease.outBack(hu);
         g.scale(hs, hs);
@@ -1188,6 +1212,8 @@
       var land = ease.outElastic(clamp(age / 0.9, 0, 1));
       var sq = 1 + (1 - land) * 0.25;
       var bob = Math.abs(Math.sin(t * 3.2)) * 7;
+      var ph = clamp((t - (po.hopAt || -9)) / 0.5, 0, 1);
+      bob += Math.sin(ph * Math.PI) * 34;
       var s = 1;
       if (po.goneAt >= 0) {
         var gu = clamp((t - po.goneAt) / 0.4, 0, 1);
