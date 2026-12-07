@@ -285,30 +285,29 @@
 
   function drawOshiri(g) {
     var cx = OSHIRI_C.x, cy = OSHIRI_C.y;
-    var parts = [
-      function (e) { g.beginPath(); g.arc(cx - 14.5, cy + 2, 17 + e, 0, Math.PI * 2); g.fill(); },
-      function (e) { g.beginPath(); g.arc(cx + 14.5, cy + 2, 17 + e, 0, Math.PI * 2); g.fill(); },
-      function (e) { g.fill(DP.roundRectPath(cx - 20 - e, cy - 19 - e, 40 + e * 2, 24 + e * 2, 9 + e)); }
-    ];
-    g.fillStyle = C.oshiriLine;
-    parts.forEach(function (f) { f(3.5); });
-    g.fillStyle = C.oshiri;
-    parts.forEach(function (f) { f(0); });
+    // まるいおしり（上はなめらか、下にふたつのふくらみ）
+    g.save();
+    g.translate(cx, cy);
+    var shape = new Path2D(
+      'M 0 -20 C 16 -20 31 -12 31 3 C 31 15 23 22 14 22 C 7 22 2 18 0 12 ' +
+      'C -2 18 -7 22 -14 22 C -23 22 -31 15 -31 3 C -31 -12 -16 -20 0 -20 Z');
+    fillShape(g, shape, C.oshiri, C.oshiriLine, 3.5);
     // われめ
     g.strokeStyle = C.oshiriLine;
     g.lineWidth = 2.6;
     g.lineCap = 'round';
     g.beginPath();
-    g.moveTo(cx, cy - 4); g.quadraticCurveTo(cx - 1.5, cy + 8, cx, cy + 16);
+    g.moveTo(0, -3); g.quadraticCurveTo(-1.5, 6, 0, 13);
     g.stroke();
     // ほっぺ
     g.fillStyle = 'rgba(255,140,150,0.45)';
     g.beginPath();
-    g.ellipse(cx - 17, cy + 5, 6, 4, 0, 0, Math.PI * 2);
-    g.ellipse(cx + 17, cy + 5, 6, 4, 0, 0, Math.PI * 2);
+    g.ellipse(-17, 7, 6, 4, 0, 0, Math.PI * 2);
+    g.ellipse(17, 7, 6, 4, 0, 0, Math.PI * 2);
     g.fill();
-    gloss(g, cx - 20, cy - 8, 5, 2.6, -0.6, 0.6);
-    gloss(g, cx + 9, cy - 9, 4, 2.2, -0.4, 0.5);
+    g.restore();
+    gloss(g, cx - 18, cy - 9, 6, 3, -0.5, 0.6);
+    gloss(g, cx + 10, cy - 12, 4, 2.2, -0.3, 0.5);
   }
 
   // ------------------------------------------------------------
