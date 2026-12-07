@@ -553,6 +553,7 @@
     glyphCheck = checkGlyphs(masks);
     glowCache = null;
     iconCache = {};
+    ahIconCache = {};
   }
 
   // ============================================================
@@ -606,7 +607,7 @@
   function resetGame() {
     // 前のゲームをクリアしていたら、ここで次のレベルへ進む（BRIEF2 追補）
     if (nextLevel) setLevel(nextLevel, 'auto');
-    endHold();
+    endHold('reset');
     pieces.forEach(function (p) { p.state = 'queue'; p.tray = -1; });
     queue = shuffle(pieces.map(function (p) { return p.i; }));
     tray = [-1, -1, -1, -1];
@@ -624,6 +625,12 @@
     celebrated = false;
     particles = [];
     vnext = null;
+    // BRIEF5／5R：迷った回数は新しいゲームで0から。巡回も止めて、さわらない時間を数えなおす
+    ahTrayStop('reset');
+    ahRounds = {};
+    ahTrayEnd = -1e9;
+    ahIdleSeen = -1e9;
+    lastAct = now;
     for (var i = 0; i < 4; i++) deal(i, i * 90);
     log('reset', { order: queue.length });
   }
@@ -677,7 +684,7 @@
     }
     p.tray = -1;
     if (drag && drag.p === p) { drag = null; lastDragEnd = now; }
-    endHold();
+    endHold('snap');
     placedCount++;
     missStreak = 0;
     lastSuccess = now;
@@ -711,7 +718,7 @@
     p.fx = x;
     p.fy = y;
     if (drag && drag.p === p) { drag = null; lastDragEnd = now; }
-    endHold();
+    endHold(miss ? 'miss' : 'putback');
     if (miss) {
       missStreak++;
       log('miss', { ch: p.ch, streak: missStreak });
@@ -1226,9 +1233,11 @@
     if (conf.sfx) playObj(p.ch);
     if (conf.direct) voiceName(p.ch);   // BRIEF3：name ファイル。無ければ合成音で文字を読む
   }
-  function endHold() {
+  function endHold(why) {
     holdShow = null;
     placeHint = null;
+    ahClear(why || 'end');   // BRIEF5：はまった／外れた／持ち替えたら、周囲アイコンは全部消す
+    lastAct = now;           // BRIEF5R：ピースを手放した時から、さわらない時間を数えなおす（指を置いたまま吸い付いた時も）
   }
 
   // 物の効果音（L1〜L3）。前の音は短くフェードして止める
@@ -1465,8 +1474,12 @@
 
   // ---- 場所ヒントの光る領域 ----
   // 盤のマス：c=0..9（右→左）、r=0..4。r=5 は ン のマスだけ
+  // 乱数：ふだんは Math.random。BRIEF5R のトレイ巡回で場所の光を作る時だけ、専用の乱数（ahRand）に切り替える
+  // （ゲームの Math.random の並びを、自動ヒントが乱さないように）
+  var rndAlt = null;
+  function rnd() { return rndAlt ? rndAlt() : Math.random(); }
   function cellOK(c, r) { return c >= 0 && c <= 9 && ((r >= 0 && r <= 4) || (r === 5 && c === 9)); }
-  function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function randInt(a, b) { return a + Math.floor(rnd() * (b - a + 1)); }
   // 幅 w の帯の始まり（帯は v を含み、0..last に収まる）。帯の中での v の位置は毎回ランダム
   function bandStart(v, w, last) { return randInt(Math.max(0, v - w + 1), Math.min(v, last - w + 1)); }
   function allCells(fn) {
@@ -1487,7 +1500,7 @@
   function blobCells(si) {
     var s = SLOTS[si], D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     for (var tries = 0; tries < 400; tries++) {
-      var k = Math.random() < 0.5 ? 4 : 5;
+      var k = rnd() < 0.5 ? 4 : 5;
       var set = [[s.c, s.r]], has = {};
       has[s.c + ',' + s.r] = 1;
       while (set.length < k) {
@@ -1502,7 +1515,7 @@
           }
         }
         if (!fr.length) break;
-        var q = fr[Math.floor(Math.random() * fr.length)];
+        var q = fr[Math.floor(rnd() * fr.length)];
         set.push(q);
         has[q[0] + ',' + q[1]] = 1;
       }
@@ -1510,7 +1523,7 @@
     }
     // 予備（ふつうは来ない）：答えと隣の1マス（2マスには真ん中がない）
     var nb = D4.map(function (d) { return [s.c + d[0], s.r + d[1]]; }).filter(function (q) { return SLOT_AT[q[0] + ',' + q[1]] !== undefined; });
-    return [[s.c, s.r], nb[Math.floor(Math.random() * nb.length)]];
+    return [[s.c, s.r], nb[Math.floor(rnd() * nb.length)]];
   }
   // 答えが領域全体のただ1つの中心マス（重心に一番近い唯一のマス）か
   function isCentre(cells, ac0, ar0) {
@@ -1542,7 +1555,7 @@
     } else if (stage === 2) {
       // 列と段の両方（十字）。どちらも幅2の帯、ときどき片方が幅3（交点は 2×2〜2×3）
       var cw = 2, rw = 2;
-      if (Math.random() < 0.4) { if (Math.random() < 0.5) cw = 3; else rw = 3; }
+      if (rnd() < 0.4) { if (rnd() < 0.5) cw = 3; else rw = 3; }
       var c0 = bandStart(s.c, cw, 9);
       var r0 = s.r === 5 ? 6 - rw : bandStart(s.r, rw, 4);   // ン（r=5）は下の段とつなぐ
       cells = allCells(function (c, r) { return (c >= c0 && c < c0 + cw) || (r >= r0 && r < r0 + rw); });
@@ -1576,6 +1589,317 @@
   }
 
   // ============================================================
+  // BRIEF5／5R：自動ヒントの精密化（全レベル共通の自動の助け。レベル表の軸とは別の仕組み）
+  //   ・保持中の周囲アイコン（BRIEF5）：ピースを持ったまま迷うと、答えと同じ段（横の並び）・同じ行（縦の並び）の、
+  //     答え以外の文字のアイコンが、遠い文字から近い文字へ1つずつ、その文字のマスの上に出る。
+  //     最終段階（囲み）では、答えのマスの四隅のマス（ななめ隣）に、そのマスの文字のアイコンが出て、答えのマスの
+  //     四隅を囲む。答えのマスそのものと、答えの文字のアイコンは出さない（正解を直接指さない）。
+  //     はまった／外れた／持ち替えた（指をはなした）ら、全部消える。
+  //   ・出る速さと囲みの頻度はレベル帯で変える（5R）。下の AH_BANDS。
+  //   ・トレイ巡回（5R）：ピースを持たずに止まっていると、トレイの左端のピースから順に、そのピースのアイコンと
+  //     場所ヒント相当の光を1.5秒ずつ出す（前半・中盤だけ）。ピースを持ったら（画面にさわったら）止まる。
+  //     既存の「15秒はまらないと揺れる」ヒントが出ている間は一時停止して、終わったらそのピースから続ける（重ねない）。
+  //   既存の自動ヒント2種（3秒で穴が光る／15秒で揺れる）・場所ヒント・帯は、このしくみから一切さわらない。
+  //   乱数は専用（ahRand）。ゲームの Math.random の並び（配る順・場所ヒントの形）は変えない。
+  // ============================================================
+  var AH_BANDS = {
+    // start: 持ってから提示開始（ms）  enc: 囲み（ms）  encFrom: 何回目の迷いから囲むか  encOnly: その回だけ囲む
+    // tray: トレイ巡回をするか  trayIdle: さわらずにこれだけたつと巡回  trayGap: 巡回と巡回の間（ms）
+    early: { name: '前半', start: 2000,  enc: 12000, encFrom: 1, encOnly: 0, tray: true,  trayIdle: 4000, trayGap: 4000 },  // L1〜L2
+    mid:   { name: '中盤', start: 8000,  enc: 30000, encFrom: 2, encOnly: 0, tray: true,  trayIdle: 8000, trayGap: 8000 },  // L3〜L4
+    late:  { name: '後半', start: 15000, enc: 60000, encFrom: 0, encOnly: 3, tray: false, trayIdle: 0,    trayGap: 0    }   // L5〜L6
+  };
+  var AH = {
+    on: true,          // 確認用のスイッチ（遊びでは常に true）
+    ICON: 0.56,        // 盤の上のアイコンの大きさ（1マス=1）
+    BADGE: 0.33,       // アイコンの下の白い丸の半径
+    CORNER: 0.15,      // 囲みのアイコンを、ななめ隣のマスの中で答えの角へ寄せる量（丸・ふち・影とも答えのマスには入らない）
+    ENC_STAGGER: 120,  // 囲みの4つを出す間（ms）
+    POP: 320,          // 出てくる動きの長さ（ms）
+    TRAY_STEP: 1500,   // トレイ巡回の1ピースの長さ（ms）
+    TRAY_ICON: 0.5,    // トレイ巡回のアイコンの大きさ
+    TRAY_READY: 320,   // トレイに出てきてから、これだけたったピースだけ巡回に入れる（出てくる動きの後）
+    SETTLE: 400        // 既存の15秒ヒントが消えてから、巡回を続ける／始めるまでの間（ms）
+  };
+  function ahBandKey(n) { n = n || level; return n <= 2 ? 'early' : n <= 4 ? 'mid' : 'late'; }
+  function ahEncAllowed(b, round) { return b.encOnly ? round === b.encOnly : (b.encFrom > 0 && round >= b.encFrom); }
+
+  // 専用の乱数（同じ距離の文字の順番と、トレイ巡回の光の形だけに使う）
+  var ahSeed = (Math.floor(Date.now()) ^ 0x5bd1e995) >>> 0;
+  function ahRand() {
+    ahSeed = (ahSeed + 0x6D2B79F5) >>> 0;
+    var t = ahSeed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  var ahRounds = {};     // ピースごとの「迷った回数」（このゲームの中で。新しいゲームで0から）
+  var ahHold = null;     // 保持中の周囲アイコン { piece, t0, band, started, round, enc, plan }
+  var ahTray = null;     // トレイ巡回 { cycle, tray, piece, t0, n, region, paused }
+  var ahTrayEnd = -1e9;  // 前の巡回が終わった（止まった）時刻
+  var ahIdleSeen = -1e9; // 既存の15秒ヒントが最後に出ていた時刻（消えてから SETTLE の間は巡回を出さない）
+  var ahTrayCycles = 0;
+  var lastAct = 0;       // 最後に画面にさわった（指を置いた・はなした）時刻
+  var ahIconCache = {};
+
+  // 答えと同じ段・同じ行の、答え以外の文字。遠い順（同じ距離どうしの順番は毎回ランダム）
+  function ahCross(si) {
+    var s = SLOTS[si], out = [];
+    SLOTS.forEach(function (q, j) {
+      if (j === si || (q.c !== s.c && q.r !== s.r)) return;
+      out.push({ si: j, d: Math.abs(q.c - s.c) + Math.abs(q.r - s.r), k: ahRand() });
+    });
+    out.sort(function (a, b) { return b.d - a.d || a.k - b.k; });
+    return out;
+  }
+  // 答えのマスの四隅のマス（ななめ隣）。文字のあるマスだけ（盤の外・空きマスの角には出さない）
+  function ahCorners(si) {
+    var s = SLOTS[si], out = [];
+    [[1, -1], [-1, -1], [-1, 1], [1, 1]].forEach(function (d) {   // 画面で 左上・右上・右下・左下（c+1 が左）
+      var j = SLOT_AT[(s.c + d[0]) + ',' + (s.r + d[1])];
+      if (j !== undefined) out.push({ si: j, k: ahRand() });
+    });
+    out.sort(function (a, b) { return a.k - b.k; });
+    return out;
+  }
+
+  // ピースを持った時（持ち替えも、前のピースをはなしてから持つので、ここで新しく始まる）
+  function ahPick(p) {
+    ahHold = AH.on ? { piece: p.i, t0: now, band: ahBandKey(), started: false, round: 0, enc: false, plan: [] } : null;
+  }
+  function ahClear(why) {
+    if (!ahHold) return;
+    var shown = ahHold.plan.filter(function (q) { return q.shown; }).length;
+    if (ahHold.started) log('ah-clear', { ch: pieces[ahHold.piece].ch, why: why, shown: shown, held: Math.round(now - ahHold.t0) });
+    ahHold = null;
+  }
+  // 迷っていると判断した時（持ってから帯の start）：何回目の迷いかを数え、出す順番と時刻を決める
+  function ahBegin() {
+    var h = ahHold, b = AH_BANDS[h.band], p = pieces[h.piece];
+    h.started = true;
+    h.round = ahRounds[p.ch] = (ahRounds[p.ch] || 0) + 1;
+    var cross = ahCross(p.i), n = cross.length, step = (b.enc - b.start) / Math.max(1, n);
+    h.plan = cross.map(function (q, k) {
+      return { si: q.si, ch: SLOTS[q.si].ch, kind: 'cross', d: q.d, at: b.start + k * step, shown: 0 };
+    });
+    h.enc = ahEncAllowed(b, h.round);
+    if (h.enc) {
+      ahCorners(p.i).forEach(function (q, k) {
+        h.plan.push({ si: q.si, ch: SLOTS[q.si].ch, kind: 'corner', d: 2, at: b.enc + k * AH.ENC_STAGGER, shown: 0 });
+      });
+    }
+    log('ah-start', { ch: p.ch, level: level, band: h.band, round: h.round, enc: h.enc, n: n, step: Math.round(step),
+      order: cross.map(function (q) { return SLOTS[q.si].ch; }).join(''),
+      corners: h.plan.filter(function (q) { return q.kind === 'corner'; }).map(function (q) { return q.ch; }).join('') });
+  }
+  function ahHoldUpdate() {
+    var h = ahHold;
+    if (!h) return;
+    if (!drag || drag.p.i !== h.piece) { ahClear('lost'); return; }
+    var el = now - h.t0, b = AH_BANDS[h.band];
+    if (!h.started) {
+      if (el < b.start) return;
+      ahBegin();
+    }
+    h.plan.forEach(function (q, k) {
+      if (q.shown || el < q.at) return;
+      q.shown = now;
+      log('ah-icon', { ch: pieces[h.piece].ch, icon: q.ch, kind: q.kind, k: k, d: q.d, at: Math.round(el) });
+    });
+  }
+
+  // ---- トレイ巡回（5R） ----
+  function ahTrayReady(i) {
+    var idx = tray[i];
+    if (idx < 0) return false;
+    var p = pieces[idx];
+    return p.state === 'tray' && now >= p.t0 + AH.TRAY_READY;
+  }
+  function ahTrayNext(from) {
+    for (var i = Math.max(0, from); i < 4; i++) if (ahTrayReady(i)) return i;
+    return -1;
+  }
+  function ahTrayShow(i, n) {
+    var p = pieces[tray[i]], stage = lv().place, rg = null;
+    if (stage < 5) {
+      rndAlt = ahRand;   // 光の形は専用の乱数で（ゲームの乱数の並びを変えない）
+      try { rg = regionFor(p.i, stage); } finally { rndAlt = null; }
+      if (rg) { rg.has = {}; rg.cells.forEach(function (q) { rg.has[q[0] + ',' + q[1]] = 1; }); }
+    }
+    ahTray = { cycle: ahTrayCycles, tray: i, piece: p.i, t0: now, n: n, region: rg, paused: false };
+    log('ah-tray', { ev: 'step', cycle: ahTrayCycles, n: n, tray: i, ch: p.ch, level: level, stage: stage, cells: rg ? rg.cells.length : 0 });
+  }
+  function ahTrayStop(why) {
+    if (!ahTray) return;
+    log('ah-tray', { ev: 'stop', cycle: ahTray.cycle, why: why, n: ahTray.n, ch: pieces[ahTray.piece].ch });
+    ahTray = null;
+    ahTrayEnd = now;
+  }
+  function ahTrayUpdate() {
+    var b = AH_BANDS[ahBandKey()];
+    if (hint.kind === 'idle') ahIdleSeen = now;
+    var off = !AH.on ? 'off' : !b.tray ? 'band' : drag ? 'hold' : picker ? 'picker' : complete ? 'complete' : '';
+    if (ahTray) {
+      if (off) { ahTrayStop(off); return; }
+      if (hint.kind === 'idle') {
+        // 既存の15秒ヒントが出ている間は一時停止（終わったら、このピースから続ける）
+        if (!ahTray.paused) { ahTray.paused = true; log('ah-tray', { ev: 'pause', cycle: ahTray.cycle, n: ahTray.n, ch: pieces[ahTray.piece].ch }); }
+        return;
+      }
+      if (ahTray.paused) {
+        if (now - ahIdleSeen < AH.SETTLE) return;
+        ahTray.paused = false;
+        ahTray.t0 = now;
+        log('ah-tray', { ev: 'resume', cycle: ahTray.cycle, n: ahTray.n, ch: pieces[ahTray.piece].ch });
+        return;
+      }
+      if (tray[ahTray.tray] !== ahTray.piece || !ahTrayReady(ahTray.tray)) { ahTrayStop('gone'); return; }
+      if (now - ahTray.t0 < AH.TRAY_STEP) return;
+      var nx = ahTrayNext(ahTray.tray + 1);
+      if (nx < 0) ahTrayStop('done'); else ahTrayShow(nx, ahTray.n + 1);
+      return;
+    }
+    if (off || hint.kind === 'idle') return;
+    if (now - lastAct < b.trayIdle || now - ahTrayEnd < b.trayGap || now - ahIdleSeen < AH.SETTLE) return;
+    var first = ahTrayNext(0);
+    if (first < 0) return;
+    ahTrayCycles++;
+    log('ah-tray', { ev: 'start', cycle: ahTrayCycles, level: level, band: ahBandKey(), idle: Math.round(now - lastAct) });
+    ahTrayShow(first, 1);
+  }
+  function ahUpdate() {
+    ahHoldUpdate();
+    ahTrayUpdate();
+  }
+  // 画面にさわった時：巡回は止める（ピースを持った時も含む）
+  function ahTouch(why) {
+    lastAct = now;
+    ahTrayStop(why);
+  }
+
+  // ---- 描画 ----
+  function ahIconSprite(ch, size) {
+    var px = Math.max(8, Math.round(size * DPR)), key = ch + '@' + px;
+    if (ahIconCache[key]) return ahIconCache[key];
+    if (!ICONS[ch]) return null;
+    var c = newCanvas(px, px), g = c.getContext('2d');
+    g.save();
+    g.scale(px / 100, px / 100);
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    try { ICONS[ch](g); } catch (e) { log('icon-error', { ch: ch, msg: String(e) }); }
+    g.restore();
+    ahIconCache[key] = c;
+    return c;
+  }
+  // 白い丸の上にアイコン（影・ふちごと1枚の絵にしておく。毎コマ影を描くと iPad で重いため）。ring=囲みの印（金色のふち）
+  function ahBadgeSprite(ch, ring) {
+    var cell = L.cell, r = AH.BADGE * cell, isz = AH.ICON * cell, half = r + 0.2 * cell;
+    var px = Math.max(8, Math.ceil(2 * half * DPR)), key = ch + (ring ? '#ring@' : '#@') + px;
+    if (ahIconCache[key]) return ahIconCache[key];
+    var spr = ahIconSprite(ch, isz);
+    if (!spr) return null;
+    var c = newCanvas(px, px), g = c.getContext('2d'), k = px / (2 * half);
+    g.scale(k, k);
+    g.translate(half, half);
+    g.save();
+    g.shadowColor = 'rgba(90,60,30,0.32)';
+    g.shadowBlur = 0.08 * cell * DPR;
+    g.shadowOffsetY = 0.03 * cell * DPR;
+    g.beginPath();
+    g.arc(0, 0, r, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(255,255,255,0.93)';
+    g.fill();
+    g.restore();
+    g.lineWidth = ring ? 0.045 * cell : 0.025 * cell;
+    g.strokeStyle = ring ? 'rgba(255,190,40,0.95)' : 'rgba(200,160,110,0.55)';
+    g.beginPath();
+    g.arc(0, 0, r, 0, Math.PI * 2);
+    g.stroke();
+    g.drawImage(spr, -isz / 2, -isz / 2, isz, isz);
+    c.half = half;
+    ahIconCache[key] = c;
+    return c;
+  }
+  function ahBadge(ch, x, y, sc, alpha, ring) {
+    if (sc <= 0.01 || alpha <= 0) return;
+    var b = ahBadgeSprite(ch, ring);
+    if (!b) return;
+    var h = b.half * sc;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(b, x - h, y - h, 2 * h, 2 * h);
+    ctx.restore();
+  }
+  // アイコンの位置（盤の上）。囲みは、ななめ隣のマスの中で答えの角へ寄せる
+  function ahIconPos(q, answer) {
+    var P = L.slots[q.si], x = P.x, y = P.y;
+    if (q.kind === 'corner') {
+      var A = L.slots[answer];
+      x += (A.x - P.x) * AH.CORNER;
+      y += (A.y - P.y) * AH.CORNER;
+    }
+    return { x: x, y: y, r: AH.BADGE * L.cell };
+  }
+  function drawAutoIcons() {
+    var h = ahHold;
+    if (!h || !h.started || !drag) return;
+    h.plan.forEach(function (q) {
+      if (!q.shown) return;
+      var u = (now - q.shown) / AH.POP;
+      var sc = u < 1 ? Math.max(0.02, easeOutBack(u)) : 1;
+      if (q.kind === 'corner' && u >= 1) sc = 1 + 0.05 * Math.sin((now - q.shown - AH.POP) / 260);
+      var pos = ahIconPos(q, h.piece);
+      ahBadge(q.ch, pos.x, pos.y, sc, clamp(u * 3, 0, 1), q.kind === 'corner');
+    });
+  }
+  // トレイ巡回：場所の光（盤の上）
+  function drawTrayCycleRegion() {
+    var tc = ahTray;
+    if (!tc || tc.paused || !tc.region) return;
+    var a = (now - tc.t0) / 1000;
+    var fade = clamp(a / 0.2, 0, 1) * clamp((AH.TRAY_STEP / 1000 - a) / 0.25, 0, 1);
+    drawPlaceRegion(tc.region, fade, a);
+  }
+  // トレイ巡回：ピースのうしろの光
+  function drawTrayCycleGlow() {
+    var tc = ahTray;
+    if (!tc || tc.paused) return;
+    var s = L.traySlots[tc.tray], cell = L.cell;
+    var a = (now - tc.t0) / 1000;
+    var fade = clamp(a / 0.2, 0, 1) * clamp((AH.TRAY_STEP / 1000 - a) / 0.25, 0, 1);
+    var pulse = 0.5 + 0.5 * Math.sin(a * Math.PI * 2 / 0.75);
+    ctx.save();
+    ctx.globalAlpha = fade * (0.7 + 0.3 * pulse);
+    var hr = cell * 0.62;
+    var rg = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, hr);
+    rg.addColorStop(0, 'rgba(255,250,200,0.95)');
+    rg.addColorStop(0.6, 'rgba(255,226,110,0.5)');
+    rg.addColorStop(1, 'rgba(255,214,60,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, hr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  // トレイ巡回：そのピースのアイコン（ピースの右上に、小さく）
+  function drawTrayCycleIcon() {
+    var tc = ahTray;
+    if (!tc || tc.paused) return;
+    var s = L.traySlots[tc.tray], cell = L.cell;
+    var a = now - tc.t0;
+    var fade = clamp((AH.TRAY_STEP - a) / 250, 0, 1);
+    var u = a / AH.POP, sc = (u < 1 ? Math.max(0.02, easeOutBack(u)) : 1) * (AH.TRAY_ICON / AH.ICON);
+    var p = ahTrayIconPos(tc.tray);
+    ahBadge(pieces[tc.piece].ch, p.x, p.y, sc, fade * clamp(u * 3, 0, 1), false);
+  }
+  function ahTrayIconPos(i) {
+    var s = L.traySlots[i], cell = L.cell;
+    return { x: s.x + 0.62 * cell, y: s.y - 0.26 * cell, r: AH.BADGE * cell * AH.TRAY_ICON / AH.ICON };
+  }
+
+  // ============================================================
   // 入力
   // ============================================================
   function hitTray(x, y) {
@@ -1599,6 +1923,7 @@
     e.preventDefault();
     unlockAll();
     var x = e.clientX, y = e.clientY;
+    ahTouch(!drag && !picker && hitTray(x, y) >= 0 ? 'pick' : 'touch');   // BRIEF5R：さわったらトレイ巡回は止まる
     var sd = Math.hypot(x - L.sound.x, y - L.sound.y);
     if (sd <= Math.max(0.42 * L.cell, 24)) { toggleSound(); return; }
     // BRIEF2：レベル選びが開いている時は、ボタンを選ぶか、外を押して閉じるだけ
@@ -1639,6 +1964,7 @@
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* なくても動く */ }
     log('pick', { ch: p.ch, pointer: e.pointerType });
     startHold(p);
+    ahPick(p);   // BRIEF5：保持中の周囲アイコン（迷っていると判断したら出し始める）
   }
 
   function checkAutoSnap() {
@@ -1651,6 +1977,7 @@
   }
 
   function onMove(e) {
+    lastAct = now;   // BRIEF5R：指を動かしている間は「止まっている」に数えない
     if (!drag || e.pointerId !== drag.id) return;
     e.preventDefault();
     drag.fx = e.clientX;
@@ -1661,6 +1988,7 @@
 
   function onUp(e) {
     var cancel = e.type === 'pointercancel';
+    lastAct = now;   // BRIEF5R：さわらない時間を数えなおす
     if (drag && e.pointerId === drag.id) {
       if (typeof e.clientX === 'number') { drag.fx = e.clientX; drag.fy = e.clientY; }
       var r = dragRaw(), p = drag.p;
@@ -1771,6 +2099,7 @@
       }
     }
     updateHint();
+    ahUpdate();   // BRIEF5／5R：周囲アイコンとトレイ巡回（既存の自動ヒントの後に見る）
     voiceTick();
     // 完成のお祝い
     if (complete && !celebrated && now - completeAt > 900) {
@@ -2051,9 +2380,12 @@
   function drawPlaceHint() {
     var ph = placeHint;
     if (!ph || !drag) return;
-    var cell = L.cell;
     var t = (now - ph.t0) / 1000;
-    var fade = clamp(t / 0.25, 0, 1);
+    drawPlaceRegion(ph, clamp(t / 0.25, 0, 1), t);
+  }
+  // 光る領域を描く（持った時の場所ヒント。BRIEF5R のトレイ巡回も同じ絵を使う）
+  function drawPlaceRegion(ph, fade, t) {
+    var cell = L.cell;
     var pulse = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 1.6);
     var path = function () {
       ctx.beginPath();
@@ -2302,12 +2634,16 @@
     if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     drawPlaceHint();
+    drawTrayCycleRegion();   // BRIEF5R
     drawHint();
     pieces.forEach(function (p) { if (p.state === 'placed') drawPlaced(p); });
+    drawAutoIcons();         // BRIEF5
     drawBand();
     drawSoundIcon();
     drawLvButton();
+    drawTrayCycleGlow();     // BRIEF5R
     drawTrayPieces();
+    drawTrayCycleIcon();     // BRIEF5R
     drawReplay();
     if (drag) {
       var s = dragShown();
@@ -4353,6 +4689,13 @@
     get sfxStore() { return sstore; },
     get objVoice() { return objVoice; },
     sfxMeasure: sfxMeasure,
+    // BRIEF5／5R
+    AH: AH, AH_BANDS: AH_BANDS, ahBandKey: ahBandKey, ahCross: ahCross, ahCorners: ahCorners,
+    get ahHold() { return ahHold; },
+    get ahTray() { return ahTray; },
+    get ahRounds() { return ahRounds; },
+    get lastAct() { return lastAct; },
+    ahIconPos: ahIconPos, ahTrayIconPos: ahTrayIconPos,
     setLevel: function (n) { setLevel(n, 'test'); },
     regionFor: regionFor,
     offCenter: offCenter,
