@@ -174,11 +174,12 @@
     state.fireworks.push({ kind: 'rocket', x0: x + rand(-60, 60), y0: LM.TRAY_Y + 20, x: x, y: y, t0: state.t, dur: rand(0.7, 1.0), pal: pal, big: big });
   }
   function burstFirework(r) {
-    var n = r.big ? 46 : 34, sp = r.big ? 420 : 330;
+    var n = r.big ? 64 : 46, sp = r.big ? 520 : 420;
+    state.fireworks.push({ kind: 'flash', x: r.x, y: r.y, t0: state.t, life: 0.5, c: r.pal[0], R: r.big ? 260 : 200 });
     for (var i = 0; i < n; i++) {
-      var a = (i / n) * Math.PI * 2 + rand(-0.05, 0.05), v = sp * rand(0.75, 1);
-      state.fireworks.push({ kind: 'ember', x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t0: state.t, life: rand(1.1, 1.6),
-        c: r.pal[i % 2], r: r.big ? 7 : 6 });
+      var a = (i / n) * Math.PI * 2 + rand(-0.05, 0.05), v = sp * rand(0.8, 1);
+      state.fireworks.push({ kind: 'ember', x: r.x, y: r.y, px: r.x, py: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t0: state.t, life: rand(1.2, 1.7),
+        c: r.pal[i % 2], r: r.big ? 11 : 9 });
     }
     emit('firework');
   }
@@ -415,6 +416,8 @@
         if (t - r.t0 >= r.dur) { state.fireworks.splice(m, 1); burstFirework(r); }
       } else {
         if (t - r.t0 > r.life) { state.fireworks.splice(m, 1); continue; }
+        if (r.kind === 'flash') continue;
+        r.px = r.x; r.py = r.y;
         r.x += r.vx * dt; r.y += r.vy * dt; r.vy += 120 * dt; r.vx *= 1 - dt * 1.2; r.vy *= 1 - dt * 1.2;
       }
     }
@@ -536,8 +539,11 @@
   }
   function drawNight(n) {
     if (n <= 0) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0); // 画面のすき間（上下の余白）までまとめて夜にする
     ctx.fillStyle = 'rgba(18,26,66,' + (0.66 * n).toFixed(3) + ')';
-    ctx.fillRect(-10, -10, W + 20, H + 20);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
     // 夜の空の星（海の上で小さくまたたく）
     var t = state.t;
     ctx.fillStyle = '#fff6cf';
@@ -573,12 +579,12 @@
       for (var k = 0; k < pts.length; k++) {
         var lx = pts[k][0], ly = pts[k][1] + MAP_Y;
         var tw = 0.65 + 0.35 * Math.sin(t * 2.3 + k * 1.7 + i);
-        var gg = ctx.createRadialGradient(lx, ly, 0, lx, ly, 22);
+        var gg = ctx.createRadialGradient(lx, ly, 0, lx, ly, 17);
         gg.addColorStop(0, 'rgba(255,236,150,' + (0.95 * L * tw) + ')');
         gg.addColorStop(0.35, 'rgba(255,200,90,' + (0.5 * L * tw) + ')');
         gg.addColorStop(1, 'rgba(255,180,80,0)');
         ctx.fillStyle = gg;
-        ctx.beginPath(); ctx.arc(lx, ly, 22, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(lx, ly, 17, 0, 7); ctx.fill();
       }
       ctx.restore();
     }
@@ -597,9 +603,20 @@
         ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill();
         ctx.strokeStyle = 'rgba(255,220,160,0.35)'; ctx.lineWidth = 5;
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lerp(r.x0, r.x, Math.max(0, u - 0.12)), lerp(r.y0, r.y, Math.max(0, u - 0.12))); ctx.stroke();
+      } else if (r.kind === 'flash') {
+        var fa = 1 - (t - r.t0) / r.life;
+        if (fa <= 0) continue;
+        var g = ctx.createRadialGradient(r.x, r.y, 0, r.x, r.y, r.R * (1.2 - 0.4 * fa));
+        g.addColorStop(0, LM.rgba(r.c, 0.55 * fa));
+        g.addColorStop(1, LM.rgba(r.c, 0));
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(r.x, r.y, r.R * 1.2, 0, 7); ctx.fill();
       } else {
         var a = 1 - (t - r.t0) / r.life;
         ctx.globalAlpha = Math.max(0, a);
+        ctx.strokeStyle = r.c; ctx.lineWidth = r.r * 0.9 * (0.5 + 0.5 * a); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - (r.x - r.px) * 4, r.y - (r.y - r.py) * 4); ctx.stroke();
         ctx.fillStyle = r.c;
         ctx.beginPath(); ctx.arc(r.x, r.y, r.r * (0.6 + 0.4 * a), 0, 7); ctx.fill();
       }
