@@ -1,8 +1,9 @@
-/* たべもののたび — ゲーム本体（MVP）
+/* たべもののたび — ゲーム本体
  *
  * - 型はめ：トレイ（4つ）からドラッグ → 近ければ吸着 → 外れたらトレイへ戻る
  * - はまるたびに、その臓器で食べ物が1段階すすむ。全部はまると口から最後まで通しで流れる
- * - 画面に文字・数字は出さない（fillText を一切使わない）。音なし。失敗・減点なし
+ * - 失敗・減点なし
+ * - BRIEF2：音声（持った・はまった・間違えた・完成）。ファイルが無ければ無音で続行。右上に音声ON/OFFの小さなボタン
  */
 (function (DP) {
   'use strict';
@@ -16,7 +17,9 @@
 
   var canvas = document.getElementById('stage');
   var ctx = canvas.getContext('2d');
-  var view = { w: 0, h: 0, dpr: 1, s: 1, ox: 0, oy: 0 };
+  var view = { w: 0, h: 0, dpr: 1, s: 1, ox: 0, oy: 0, inset: { t: 0, r: 0, b: 0, l: 0 } };
+  // 固定UI（右上の小さなボタン）。位置は画面の右上すみに合わせて resize() で決める
+  var ui = { left: 0, right: W, top: 0, sound: { x: W - 38, y: 38, r: 22, pressAt: -9 } };
   var bgCanvas = document.getElementById('bg'); // 動かない背景は別キャンバスに一度だけ描く
   var layers = { child: null, wells: null };
   var CREG = { x: 356, y: 0, w: 520, h: 800 }; // 子ども・くぼみを焼く範囲
@@ -62,7 +65,7 @@
     look: { x: 0, y: 0 },
     padAlpha: [1, 1, 1, 1],
     lastInputAt: -99, nextIdleAt: 9,
-    finaleAt: 0, finalStarted: false, celebrateAt: -99, resetAt: 0,
+    finaleAt: 0, finaleHold: false, finaleMax: 0, finalStarted: false, celebrateAt: -99, resetAt: 0,
     bubbles: [],
     events: [] // 検証用の記録（表示はしない）
   };
@@ -222,6 +225,8 @@
     view.s = Math.min(aw / W, ah / H);
     view.ox = inset.l + (aw - W * view.s) / 2;
     view.oy = inset.t + (ah - H * view.s) / 2;
+    view.inset = inset;
+    layoutUI();
     canvas.width = Math.round(w * view.dpr);
     canvas.height = Math.round(h * view.dpr);
     buildBackground();
@@ -229,6 +234,16 @@
     buildSprites();
     buildWells();
   }
+
+  /** 固定UIの位置：画面の右上すみ（ワールドの外の余白があればそこへ寄せる） */
+  function layoutUI() {
+    ui.left = (view.inset.l - view.ox) / view.s;
+    ui.right = (view.w - view.inset.r - view.ox) / view.s;
+    ui.top = (view.inset.t - view.oy) / view.s;
+    ui.sound.x = ui.right - 38;
+    ui.sound.y = ui.top + 38;
+  }
+  function hitButton(b, w) { return Math.hypot(w.x - b.x, w.y - b.y) < b.r + 10; }
 
   // ------------------------------------------------------------
   // 体の座標 → 画面のワールド座標（呼吸・ジャンプぶんのずれ）
@@ -309,10 +324,21 @@
       cancelJourney();
       if (p.kind === 'helper') helperAct(p.id);
       state.finaleAt = state.t + (p.kind === 'helper' ? 1.25 : 0.65);
+      // BRIEF2：最後のピースの声 → 完成の特別ボイス → 通しアニメ。
+      // 声が無い（無音）ときはすぐ次へ進むので、待ち時間は増えない。声が長くても上限で必ず始まる
+      state.finaleHold = true;
+      state.finaleMax = state.t + 14;
       log('allPlaced');
+      DP.Voice.placed(p.id, function (why) {
+        if (state.phase !== 'finale' || state.finalStarted) return;
+        if (why === 'stopped') { state.finaleHold = false; return; }
+        DP.Voice.complete(function () { state.finaleHold = false; });
+      });
     } else if (p.kind === 'helper') {
+      DP.Voice.placed(p.id);
       helperAct(p.id);
     } else {
+      DP.Voice.placed(p.id);
       tubeVignette(p.id);
     }
     state.nextIdleAt = state.t + 9;
@@ -760,6 +786,14 @@
     e.preventDefault();
     state.lastInputAt = state.t;
     var w = toWorld(e);
+    if (hitButton(ui.sound, w)) {
+      // 音声ON/OFF（固定UIはこのボタンだけ）
+      DP.Sound.setEnabled(!DP.Sound.isEnabled());
+      ui.sound.pressAt = state.t;
+      if (!DP.Sound.isEnabled()) state.finaleHold = false;
+      log('sound', { on: DP.Sound.isEnabled() });
+      return;
+    }
     var po = state.poop;
     if (po && po.goneAt < 0 && Math.hypot(w.x - po.x, w.y - po.y) < po.r * 1.7) {
       // うんちをタップ：お祝いが落ち着いていれば、もう一回
@@ -792,6 +826,7 @@
       lift: e.pointerType === 'mouse' ? 0 : 36
     };
     log('pick', { id: p.id });
+    DP.Voice.hold(p.id);
   }
 
   function onMove(e) {
@@ -816,7 +851,15 @@
     state.drag = null;
     var tg = figToWorld(p.cx, p.cy);
     var near = Math.hypot(p.x - tg.x, p.y - tg.y) < SNAP_RELEASE || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_RELEASE - 12;
-    if (near) snapTo(p); else returnToTray(p);
+    if (near) { snapTo(p); return; }
+    // 自分の台の上で離しただけなら「置きなおし」。それ以外の場所で離したら「間違えた」
+    var pad = PADS[p.pad];
+    var back = Math.min(Math.hypot(p.x - pad.x, p.y - pad.y), Math.hypot(d.px - pad.x, d.py - pad.y)) < PAD_R + 6;
+    returnToTray(p);
+    if (!back && e.type !== 'pointercancel') {
+      log('wrong', { id: p.id });
+      DP.Voice.wrong();
+    }
   }
 
   function snapTo(p) {
@@ -925,7 +968,8 @@
     state.look.y += (ly - state.look.y) * Math.min(1, dt * 7);
 
     // 通しアニメの開始
-    if (state.phase === 'finale' && !state.finalStarted && t >= state.finaleAt) {
+    if (state.phase === 'finale' && !state.finalStarted && t >= state.finaleAt &&
+      (!state.finaleHold || t >= state.finaleMax)) {
       state.finalStarted = true;
       state.particles.length = 0;
       startJourney('mouth', true);
@@ -1114,6 +1158,37 @@
     g.restore();
   }
 
+  /** 音声ON/OFFボタン（スピーカーの絵。文字なし） */
+  function drawSoundButton(g) {
+    var b = ui.sound, on = DP.Sound.isEnabled();
+    var pu = clamp((state.t - b.pressAt) / 0.25, 0, 1);
+    var s = 1 + 0.14 * Math.sin(pu * Math.PI);
+    var ink = on ? '#5b8b99' : '#a8bcc3';
+    g.save();
+    g.translate(b.x, b.y);
+    g.scale(s, s);
+    g.fillStyle = 'rgba(255,255,255,0.78)';
+    g.strokeStyle = on ? 'rgba(95,150,165,0.6)' : 'rgba(150,175,182,0.5)';
+    g.lineWidth = 2.5;
+    g.beginPath(); g.arc(0, 0, b.r, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = ink;
+    g.strokeStyle = ink;
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-12, -4); g.lineTo(-7, -4); g.lineTo(-0.5, -10); g.lineTo(-0.5, 10); g.lineTo(-7, 4); g.lineTo(-12, 4);
+    g.closePath(); g.fill(); g.stroke();
+    g.lineWidth = 2.6;
+    if (on) {
+      g.beginPath(); g.arc(1, 0, 5.5, -0.85, 0.85); g.stroke();
+      g.beginPath(); g.arc(1, 0, 10.5, -0.8, 0.8); g.stroke();
+    } else {
+      g.beginPath(); g.moveTo(4.5, -4.5); g.lineTo(12.5, 4.5); g.moveTo(12.5, -4.5); g.lineTo(4.5, 4.5); g.stroke();
+    }
+    g.restore();
+  }
+
   function render() {
     var g = ctx, t = state.t;
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -1245,6 +1320,8 @@
 
     if (state.drag) drawLoose(g, pieces[state.drag.id], true);
 
+    drawSoundButton(g);
+
     // 紙ふぶき
     state.confetti.forEach(function (o) {
       g.save();
@@ -1292,7 +1369,7 @@
 
   // 検証用（画面には何も出さない）
   DP.debug = {
-    state: state, pieces: pieces, view: view, PADS: PADS,
+    state: state, pieces: pieces, view: view, PADS: PADS, ui: ui,
     figToWorld: figToWorld,
     worldToClient: function (x, y) { return { x: x * view.s + view.ox, y: y * view.s + view.oy }; }
   };
