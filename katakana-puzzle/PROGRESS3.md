@@ -7,3 +7,4 @@
 | 時刻 | 状態 |
 |---|---|
 | 09:40 | 開始：BRIEF3・BRIEF2・PROGRESS2 と index.html の音のコード（読み上げ・効果音・iPad の音の解錠）を読了。他のゲーム（digestive-puzzle の voice.js）の音声ファイル方式（`<audio>` 1本で再生、最初の操作で無音再生して解錠、HEAD で有無を確かめてから読み込み）を確認。同じ方式で index.html に音声の仕組みを足す作業に着手 |
+| 09:46 | WIP1：index.html に音声の仕組みを実装（マニフェスト name/phrase 各46・encourage 5・complete 2、HEAD→本体の先読みで有無を判定、`<audio>` 1本で再生、無い／読めない時は name・phrase だけ合成音で同じ文面、違う穴に置いた時の励まし＋1秒の連打防止、完成の声は最後の phrase の後、音 OFF で全部止める、最初のタッチが終わるまでは保持時の声を出さない）。ダミー音声での試運転で、保持→name／はまる→phrase／違う穴→encourage の再生を確認。解錠用の無音 WAV の文字列の写し間違い（Chromium で形式エラー）を見つけて直した。これから全項目の検証 |
