@@ -82,4 +82,26 @@
     { id: 'large', poly: R.large },
     { id: 'oshiri', poly: new Poly([[le.x, le.y], [R.oshiri.x, R.oshiri.y - 10], [R.oshiri.x, R.oshiri.y + 14]]) }
   ];
+
+  /**
+   * BRIEF5：前後アイコンを出す場所（体の座標）。
+   * 通り道のピースは、となりの管の上・つなぎ目から少し入った所（ang は流れの向き）。
+   * 助っ人のピースは、はまる場所のすぐそばで、相手の臓器がある側（位置は手で決めた）
+   */
+  var AR = {}, NEAR = 28;
+  DP.ARROW_ROUTE.forEach(function (seg) { AR[seg.id] = seg.poly; });
+  function tail(id) { var q = AR[id].at(Math.max(0, AR[id].length - NEAR)); return { x: q.x, y: q.y, ang: q.ang }; }
+  function head(id) { var q = AR[id].at(Math.min(AR[id].length, NEAR)); return { x: q.x, y: q.y, ang: q.ang }; }
+  var HA = {};
+  DP.TUBE_ORDER.forEach(function (id, i) {
+    HA[id] = {
+      prev: i > 0 ? tail(DP.TUBE_ORDER[i - 1]) : null,
+      next: i < DP.TUBE_ORDER.length - 1 ? head(DP.TUBE_ORDER[i + 1]) : null
+    };
+  });
+  HA.saliva = { prev: { x: 622, y: 190 }, next: { x: 604, y: 246 } };
+  HA.liver = { prev: { x: 616, y: 376 }, next: { x: 517, y: 446 } };
+  HA.gall = { prev: { x: 520, y: 402 }, next: { x: 560, y: 463 } };
+  HA.panc = { prev: { x: 668, y: 418 }, next: { x: 546, y: 472 } };
+  DP.HINT_ANCHORS = HA;
 })(window.DP);

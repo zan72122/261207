@@ -6,6 +6,9 @@
  * - BRIEF2：音声（持った・はまった・間違えた・完成）。ファイルが無ければ無音で続行。右上に音声ON/OFFの小さなボタン
  * - BRIEF3：難易度（レベル1〜99）。助けの軸5つを levels.js の表どおりに切り替える。右上に小さなレベルボタン
  * - BRIEF4：音のフック。トレイのピースをタップ（動かさず離す）と、その臓器らしい実録音（ファイルが無ければ無音）
+ * - BRIEF5：前後アイコン（持っている間、はまる場所のそばに「前と後の臓器」の小さなアイコン）
+ * - BRIEF5R：自動ヒント（しばらく触らないと、トレイのピースを左から順に、対象スロットが光る）
+ *   ※ BRIEF5／5R は常時オンのヒント（HINT）。BRIEF3 のレベル軸「隣の臓器の光」（cfg.glow）とは別の仕組み
  */
 (function (DP) {
   'use strict';
@@ -41,6 +44,27 @@
     level = clamp(n || 1, 1, DP.LEVEL_MAX);
     cfg = DP.levelAxes(level);
   })();
+  // ------------------------------------------------------------
+  // BRIEF5／5R：ヒント（常時オン。レベル cfg とは無関係に働く）
+  // ------------------------------------------------------------
+  var HINT = {
+    icons: true,  // BRIEF5：前後アイコン
+    auto: true,   // BRIEF5R：自動ヒント
+    idle: 8,      // これだけ触らないと、自動ヒントの「周」が始まる（秒）
+    step: 1.5,    // 1ピースあたりの光る時間（秒）
+    gap: 6        // 周と周のあいだ（秒）
+  };
+  var ICON_BOX = 32;
+  /**
+   * 自動ヒントを出す周（BRIEF5R）。周＝トレイを左から右へひとまわり。はめるたびに1周目から数えなおす。
+   *   序盤（はめた数 0〜3）：毎周 ／ 中盤（4〜6）：2周目以降 ／ 終盤（7〜9）：3周目のみ
+   */
+  function hintShownOnLap(placedCount, lap) {
+    if (placedCount < 4) return true;
+    if (placedCount < 7) return lap >= 2;
+    return lap === 3;
+  }
+
   // くぼみ（スロット）の見え方：色ヒント・輪郭の段階ごとの濃さ
   var WELL = { fillAlpha: [0.62, 0.5, 0.36], lineAlpha: [0.8, 0.36, 0.2], neutral: '#bda183', pale: '#d9cdb9', line: '#5a3d25' };
   var bgCanvas = document.getElementById('bg'); // 動かない背景は別キャンバスに一度だけ描く
@@ -90,6 +114,7 @@
     lastInputAt: -99, nextIdleAt: 9,
     finaleAt: 0, finaleHold: false, finaleMax: 0, finalStarted: false, celebrateAt: -99, resetAt: 0,
     bubbles: [],
+    hint: { lap: 0, nextAt: 8, sweep: null }, // BRIEF5R
     events: [] // 検証用の記録（表示はしない）
   };
   function log(type, data) {
@@ -171,7 +196,7 @@
   function buildSprites() {
     pieceList.forEach(function (p) {
       if (p.sprite) {
-        free(p.sprite.img); free(p.sprite.shadow); free(p.sprite.glow);
+        free(p.sprite.img); free(p.sprite.shadow); free(p.sprite.glow); free(p.sprite.glowY); free(p.sprite.icon);
         free(p.sprite.wellFill); free(p.sprite.wellLine);
       }
       var mul = Math.max(p.trayScale, p.dragScale, 1.12);
@@ -198,8 +223,13 @@
         gg.drawImage(wsil, Math.cos(a2) * r2, Math.sin(a2) * r2, glw.width, glw.height);
       }
       free(wsil);
+      // 小さなアイコン（BRIEF5 の前後アイコン用）
+      var ires = view.s * view.dpr, isc = Math.min(ICON_BOX / Math.max(p.w, p.h), 0.8);
+      var ic = mk(ICON_BOX * ires, ICON_BOX * ires), ig = ic.getContext('2d');
+      ig.setTransform(ires * isc, 0, 0, ires * isc, (ICON_BOX / 2 - p.cx * isc) * ires, (ICON_BOX / 2 - p.cy * isc) * ires);
+      p.def.draw(ig);
       p.sprite = {
-        img: c, shadow: sc, glow: glw, wellFill: null, wellLine: null, res: res,
+        img: c, shadow: sc, glow: glw, glowY: tint(glw, '#ffe24a'), icon: ic, wellFill: null, wellLine: null, res: res,
         ox: p.bbox.x0 - SPAD, oy: p.bbox.y0 - SPAD, w: ww, h: hh
       };
     });
@@ -413,6 +443,7 @@
     state.finalStarted = false;
     state.nextIdleAt = state.t + 9;
     state.padAlpha = [1, 1, 1, 1];
+    resetHint();
     if (layers.child) buildWells();
     log('newGame', { order: order0, level: level });
   }
@@ -446,6 +477,7 @@
     state.happyUntil = Math.max(state.happyUntil, state.t + 1.1);
     hop(7, 0.32);
     log('snap', { id: p.id });
+    resetHint();
 
     var all = pieceList.every(function (q) { return q.state === 'placed'; });
     if (all) {
@@ -932,6 +964,7 @@
   function onDown(e) {
     e.preventDefault();
     state.lastInputAt = state.t;
+    cancelHintSweep();
     var w = toWorld(e);
     if (ui.panel.open) {
       // パネルが出ている間は、パネルの操作か「閉じる」だけ
@@ -1193,6 +1226,8 @@
       startIdleJourney();
     }
 
+    updateAutoHint(t);
+
     // トレイの台：もう出すピースが無ければ消えていく
     for (var pi = 0; pi < PADS.length; pi++) {
       var used = false;
@@ -1313,6 +1348,15 @@
       s *= ease.outBack(au);
       y += Math.sin(t * 1.5 + p.ph) * 3.2;
       rot += Math.sin(t * 1.1 + p.ph * 1.7) * 0.04;
+      // 自動ヒント（BRIEF5R）：いま示しているピースも光る
+      var hn = hintNow();
+      if (hn && hn.id === p.id) {
+        s *= 1 + 0.05 * hn.a;
+        g.save();
+        g.globalAlpha = hn.a;
+        drawSprite(g, p, p.sprite.glowY, x, y, s * 1.04, s * 1.04, rot);
+        g.restore();
+      }
     }
     var sh = lifted ? 12 : 5;
     g.save();
@@ -1352,6 +1396,102 @@
       DP.sparkle(g, q.x, q.y, q.r * (1 - k * 0.4), q.color);
     }
     g.restore();
+  }
+
+  // ------------------------------------------------------------
+  // BRIEF5R：自動ヒント（常時オン）。しばらく触らないと、トレイのピースを左から順に、対象スロットが光る
+  // ------------------------------------------------------------
+  function resetHint() {
+    var h = state.hint;
+    h.lap = 0;
+    h.sweep = null;
+    h.nextAt = state.t + HINT.idle;
+  }
+  function cancelHintSweep() {
+    var h = state.hint;
+    if (h.sweep) { h.sweep = null; h.nextAt = state.t + HINT.gap; }
+  }
+  /** トレイに出ているピースを、左から右（左上→左下→右上→右下）の順に */
+  function trayLeftToRight() {
+    return pieceList.filter(function (p) { return p.state === 'tray' && state.t >= p.appearAt + 0.4; })
+      .sort(function (a, b) { return a.pad - b.pad; })
+      .map(function (p) { return p.id; });
+  }
+  function updateAutoHint(t) {
+    var h = state.hint;
+    if (!HINT.auto || state.phase !== 'play' || state.drag || ui.panel.open) {
+      if (h.sweep) cancelHintSweep();
+      return;
+    }
+    if (h.sweep) {
+      var i = Math.floor((t - h.sweep.t0) / HINT.step);
+      if (i >= h.sweep.list.length) {
+        h.sweep = null;
+        h.nextAt = t + HINT.gap;
+      } else if (i !== h.sweep.i) {
+        h.sweep.i = i;
+        log('hint', { id: h.sweep.list[i], lap: h.sweep.lap, n: i });
+      }
+      return;
+    }
+    if (t < h.nextAt || t - state.lastInputAt < HINT.idle) return;
+    var list = trayLeftToRight();
+    if (!list.length) return;
+    h.lap++;
+    var placedCount = pieceList.filter(function (p) { return p.state === 'placed'; }).length;
+    var show = hintShownOnLap(placedCount, h.lap);
+    log('hintLap', { lap: h.lap, placed: placedCount, show: show, list: list });
+    if (show) h.sweep = { t0: t, list: list, lap: h.lap, i: -1 };
+    else h.nextAt = t + list.length * HINT.step + HINT.gap; // 出さない周も、同じ長さだけ待つ
+  }
+  /** いま自動ヒントで示しているピースと、その光の強さ（0〜1） */
+  function hintNow() {
+    var sw = state.hint.sweep;
+    if (!sw) return null;
+    var u = (state.t - sw.t0) / HINT.step, i = Math.floor(u);
+    if (i < 0 || i >= sw.list.length) return null;
+    var f = u - i;
+    var env = Math.min(1, f / 0.18, (1 - f) / 0.22);
+    return { id: sw.list[i], a: Math.max(0, env) * (0.78 + 0.22 * Math.sin(state.t * 8)) };
+  }
+  /** 自動ヒント：対象スロットが光る（体の座標系） */
+  function drawAutoHintSlot(g) {
+    var hn = hintNow();
+    if (hn && pieces[hn.id].state === 'tray') drawGlow(g, pieces[hn.id], 'glowY', hn.a);
+  }
+
+  // ------------------------------------------------------------
+  // BRIEF5：前後アイコン（常時オン）。持っている間、はまる場所のそばに「前の臓器」「後ろの臓器」の小さなアイコン
+  // （BRIEF3 軸5 の drawLevelNeighborGlow とは別もの。こちらはレベルで消えない）
+  // ------------------------------------------------------------
+  function drawNeighborIcons(g) {
+    var d = state.drag;
+    if (!HINT.icons || !d) return;
+    var nb = DP.FLOW_NEIGHBORS[d.id], an = DP.HINT_ANCHORS[d.id], me = pieces[d.id];
+    var u = ease.outBack(clamp((state.t - d.t0) / 0.24, 0, 1));
+    ['prev', 'next'].forEach(function (k, i) {
+      var id = nb[k], a = an[k];
+      if (!id || !a) return;
+      var ang = a.ang;
+      if (ang == null) ang = k === 'prev' ? Math.atan2(me.cy - a.y, me.cx - a.x) : Math.atan2(a.y - me.cy, a.x - me.cx);
+      var col = k === 'prev' ? '#58aee0' : '#ff9a55', R = 21;
+      g.save();
+      g.translate(a.x, a.y + Math.sin(state.t * 3 + i * 2) * 1.4);
+      g.scale(u, u);
+      // 矢じるし＝流れの向き（前のアイコン → はまる場所 → 後ろのアイコン）
+      g.save();
+      g.rotate(ang);
+      var ax = k === 'prev' ? R + 3 : -(R + 13);
+      g.fillStyle = col;
+      g.beginPath(); g.moveTo(ax, -8); g.lineTo(ax + 10, 0); g.lineTo(ax, 8); g.closePath(); g.fill();
+      g.restore();
+      g.fillStyle = 'rgba(255,255,255,0.96)';
+      g.strokeStyle = col;
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.drawImage(pieces[id].sprite.icon, -ICON_BOX / 2, -ICON_BOX / 2, ICON_BOX, ICON_BOX);
+      g.restore();
+    });
   }
 
   // ---- BRIEF3 の助け（レベルで変わる） ----
@@ -1594,8 +1734,10 @@
     g.drawImage(layers.wellLines, CREG.x, CREG.y, CREG.w, CREG.h);
     g.restore();
     drawLevelNeighborGlow(g);
+    drawAutoHintSlot(g);
     byZ.forEach(function (p) { if (p.state === 'placed') drawPlaced(g, p); });
     drawFlowArrows(g);
+    drawNeighborIcons(g);
 
     // 手のおにぎり
     if (state.handFood) {
@@ -1734,6 +1876,7 @@
   DP.debug = {
     state: state, pieces: pieces, view: view, PADS: PADS, ui: ui,
     level: function () { return level; }, cfg: function () { return cfg; }, setLevel: setLevel,
+    HINT: HINT, hintShownOnLap: hintShownOnLap, hintNow: hintNow,
     figToWorld: figToWorld,
     worldToClient: function (x, y) { return { x: x * view.s + view.ox, y: y * view.s + view.oy }; }
   };
