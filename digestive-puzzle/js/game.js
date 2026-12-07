@@ -9,6 +9,7 @@
  * - BRIEF5：前後アイコン（持っている間、はまる場所のそばに「前と後の臓器」の小さなアイコン）
  * - BRIEF5R：自動ヒント（しばらく触らないと、トレイのピースを左から順に、対象スロットが光る）
  *   ※ BRIEF5／5R は常時オンのヒント（HINT）。BRIEF3 のレベル軸「隣の臓器の光」（cfg.glow）とは別の仕組み
+ * - BRIEF6：ひらがな表示（持ったとき・はめたとき、画面上の帯に臓器名。次のピースを持つまで残る。大人がON/OFF）
  */
 (function (DP) {
   'use strict';
@@ -29,7 +30,7 @@
     sound: { x: W - 38, y: 38, r: 22, pressAt: -9 },
     level: { x: W - 92, y: 38, r: 22, popAt: -9 },
     // レベルボタンをタップしたときだけ出る、大人用の小さなパネル（固定UIではない）
-    panel: { open: false, changed: false, credits: [], x: 0, y: 0, w: 300, h: 150, minus: { x: 0, y: 0, r: 27 }, plus: { x: 0, y: 0, r: 27 } },
+    panel: { open: false, changed: false, credits: [], x: 0, y: 0, w: 300, h: 196, minus: { x: 0, y: 0, r: 27 }, plus: { x: 0, y: 0, r: 27 } },
     press: null
   };
   var FONT = '"Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif';
@@ -44,6 +45,25 @@
     level = clamp(n || 1, 1, DP.LEVEL_MAX);
     cfg = DP.levelAxes(level);
   })();
+  // ------------------------------------------------------------
+  // BRIEF6：ひらがな表示（初期はON。大人がパネルでON/OFF）
+  // ------------------------------------------------------------
+  var kanaOn = true;
+  try { kanaOn = localStorage.getItem('dp.kana') !== '0'; } catch (eK) { /* 保存できなくても動く */ }
+  function setKana(on) {
+    kanaOn = !!on;
+    try { localStorage.setItem('dp.kana', kanaOn ? '1' : '0'); } catch (e) { /* 無視 */ }
+    log('kana', { on: kanaOn });
+  }
+  /** 帯に出す名前を切り替える（持ったとき・はめたとき）。次に持つまで残る */
+  function showName(id, placed) {
+    var k = state.kana;
+    if (k.id !== id) k.changeAt = state.t;
+    k.id = id;
+    k.placed = !!placed;
+    if (placed) k.placedAt = state.t;
+  }
+
   // ------------------------------------------------------------
   // BRIEF5／5R：ヒント（常時オン。レベル cfg とは無関係に働く）
   // ------------------------------------------------------------
@@ -115,6 +135,7 @@
     finaleAt: 0, finaleHold: false, finaleMax: 0, finalStarted: false, celebrateAt: -99, resetAt: 0,
     bubbles: [],
     hint: { lap: 0, nextAt: 8, sweep: null }, // BRIEF5R
+    kana: { id: null, placed: false, changeAt: -9, placedAt: -9 }, // BRIEF6
     events: [] // 検証用の記録（表示はしない）
   };
   function log(type, data) {
@@ -378,6 +399,12 @@
   }
   function panelDown(w, e) {
     var pn = ui.panel, what = hitButton(pn.minus, w) ? 'minus' : hitButton(pn.plus, w) ? 'plus' : '';
+    if (!what && w.y > pn.y + KANA_ROW - 22 && w.y < pn.y + KANA_ROW + 22) {
+      // ひらがな表示のON/OFF（BRIEF6）
+      setKana(!kanaOn);
+      pn.kanaAt = state.t;
+      return;
+    }
     if (!what) return;
     if (setLevel(level + (what === 'plus' ? 1 : -1))) pn.changed = true;
     ui.press = { what: what, pid: e.pointerId, t0: performance.now(), next: performance.now() + 450, repeating: false };
@@ -443,6 +470,7 @@
     state.finalStarted = false;
     state.nextIdleAt = state.t + 9;
     state.padAlpha = [1, 1, 1, 1];
+    state.kana.id = null;
     resetHint();
     if (layers.child) buildWells();
     log('newGame', { order: order0, level: level });
@@ -478,6 +506,7 @@
     hop(7, 0.32);
     log('snap', { id: p.id });
     resetHint();
+    showName(p.id, true);
 
     var all = pieceList.every(function (q) { return q.state === 'placed'; });
     if (all) {
@@ -1018,6 +1047,7 @@
       sx: w.x, sy: w.y, r0: performance.now(), moved: false, voiced: false
     };
     log('pick', { id: p.id });
+    showName(p.id, false);
   }
 
   // 「持った」と「タップ」の見分け（BRIEF4）：
@@ -1552,6 +1582,41 @@
     g.restore();
   }
 
+  /**
+   * BRIEF6：ひらがなの帯。画面の上（左上）に、臓器名だけを大きく出す。
+   * まんなか上は子どもの頭なので、頭にかからない左上に置いている
+   */
+  var BAND = { cx: 238, cy: 60, h: 82, font: 54 };
+  function drawNameBand(g) {
+    var k = state.kana;
+    if (!kanaOn || !k.id) return;
+    var name = DP.NAMES[k.id];
+    var t = state.t;
+    var cy = Math.max(BAND.cy, ui.top + BAND.cy);
+    var u = clamp((t - k.changeAt) / 0.3, 0, 1);
+    var s = 0.86 + 0.14 * ease.outBack(u);
+    var pu = clamp((t - k.placedAt) / 0.5, 0, 1);
+    if (k.placed && pu < 1) s *= 1 + 0.1 * Math.sin(pu * Math.PI * 2) * (1 - pu); // はまった：ぽよん
+    g.save();
+    g.translate(BAND.cx, cy);
+    g.scale(s, s);
+    g.font = 'bold ' + BAND.font + 'px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    var w = Math.max(150, g.measureText(name).width + 56);
+    var box = DP.roundRectPath(-w / 2, -BAND.h / 2, w, BAND.h, BAND.h / 2);
+    g.fillStyle = 'rgba(80,110,120,0.14)';
+    g.fill(DP.roundRectPath(-w / 2 + 2, -BAND.h / 2 + 5, w, BAND.h, BAND.h / 2));
+    g.fillStyle = 'rgba(255,255,255,0.93)';
+    g.fill(box);
+    g.strokeStyle = DP.C[k.id === 'mouth' ? 'mouthLine' : k.id + 'Line'] || '#9ab7bd';
+    g.lineWidth = 4;
+    g.stroke(box);
+    g.fillStyle = '#5a4636';
+    g.fillText(name, 0, 3);
+    g.restore();
+  }
+
   /** レベルボタン（いまのレベルの数字） */
   function drawLevelButton(g) {
     var b = ui.level;
@@ -1620,6 +1685,20 @@
         else { g.strokeStyle = '#b9cdd1'; g.lineWidth = 1.8; g.stroke(); }
       }
     }
+    // ひらがな表示のスイッチ（BRIEF6）
+    var ky = pn.y + KANA_ROW, kx = pn.x + pn.w - 58;
+    g.strokeStyle = 'rgba(95,150,165,0.25)';
+    g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(pn.x + 16, ky - 24); g.lineTo(pn.x + pn.w - 16, ky - 24); g.stroke();
+    g.textAlign = 'left';
+    g.fillStyle = '#44707d';
+    g.font = 'bold 15px ' + FONT;
+    g.fillText('ひらがな', pn.x + 22, ky + 1);
+    g.fillStyle = kanaOn ? '#58b3a6' : '#c9d5d8';
+    g.fill(DP.roundRectPath(kx - 24, ky - 13, 48, 26, 13));
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.arc(kx + (kanaOn ? 11 : -11), ky, 10, 0, Math.PI * 2); g.fill();
+    g.textAlign = 'center';
     // 音の素材のクレジット（BRIEF4：CC-BY などクレジットが要る素材は、ここに小さく全件出す）
     if (pn.credits.length) {
       g.textAlign = 'left';
@@ -1634,7 +1713,7 @@
   }
 
   /** クレジットをパネルの幅で折り返し、パネルの高さを決める */
-  var PANEL_H0 = 150;
+  var PANEL_H0 = 196, KANA_ROW = 166;
   function layoutCredits() {
     var pn = ui.panel, lines = [];
     ctx.save();
@@ -1714,6 +1793,8 @@
       g.beginPath(); g.arc(PADS[i].x, PADS[i].y, PAD_R, 0, Math.PI * 2); g.fill(); g.stroke();
       g.restore();
     }
+
+    drawNameBand(g);
 
     // 足もとのかげ
     var air = clamp(-state.fig.dy / 30, 0, 1);
@@ -1877,6 +1958,7 @@
     state: state, pieces: pieces, view: view, PADS: PADS, ui: ui,
     level: function () { return level; }, cfg: function () { return cfg; }, setLevel: setLevel,
     HINT: HINT, hintShownOnLap: hintShownOnLap, hintNow: hintNow,
+    kana: function () { return kanaOn; }, KANA_ROW: KANA_ROW,
     figToWorld: figToWorld,
     worldToClient: function (x, y) { return { x: x * view.s + view.ox, y: y * view.s + view.oy }; }
   };
