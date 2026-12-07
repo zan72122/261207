@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#d4efff">
+<title>カタカナ パズル</title>
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #e6f5ff;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  body { position: fixed; top: 0; left: 0; }
+  #stage {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+  /* セーフエリアの大きさを読むためだけの見えない箱 */
+  #safe {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    visibility: hidden;
+    pointer-events: none;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="カタカナ パズル"></canvas>
+<div id="safe" aria-hidden="true"></div>
+<script>
+(function () {
+  'use strict';
+
+  // ============================================================
+  // データ：清音46文字の五十音表
+  //   列は右から左へ ア・カ・サ・タ・ナ・ハ・マ・ヤ・ラ・ワ（c=0 が右端）
+  //   行は上から ア段・イ段・ウ段・エ段・オ段（r=0..4）
+  //   null は空きマス（穴を作らない）。ン はワ行の列のオ段の下（r=5）
+  // ============================================================
+  var COLS = [
+    ['ア', 'イ', 'ウ', 'エ', 'オ'],
+    ['カ', 'キ', 'ク', 'ケ', 'コ'],
+    ['サ', 'シ', 'ス', 'セ', 'ソ'],
+    ['タ', 'チ', 'ツ', 'テ', 'ト'],
+    ['ナ', 'ニ', 'ヌ', 'ネ', 'ノ'],
+    ['ハ', 'ヒ', 'フ', 'ヘ', 'ホ'],
+    ['マ', 'ミ', 'ム', 'メ', 'モ'],
+    ['ヤ', null, 'ユ', null, 'ヨ'],
+    ['ラ', 'リ', 'ル', 'レ', 'ロ'],
+    ['ワ', null, null, null, 'ヲ']
+  ];
+  var SLOTS = [];
+  COLS.forEach(function (col, c) {
+    col.forEach(function (ch, r) { if (ch) SLOTS.push({ ch: ch, c: c, r: r }); });
+  });
+  SLOTS.push({ ch: 'ン', c: 9, r: 5 });
+  var N = SLOTS.length; // 46
+
+  function toHira(ch) { return String.fromCharCode(ch.charCodeAt(0) - 0x60); }
+
+  // 端末標準フォント（iPad はヒラギノ丸ゴ → ヒラギノ角ゴ）。穴とピースは同じ関数・同じフォントで作るので形は必ず一致する
+  var FONT = '"Hiragino Maru Gothic ProN", "HiraMaruProN-W4", "Hiragino Sans", "Hiragino Kaku Gothic ProN", ' +
+    '"BIZ UDPGothic", "Yu Gothic", "YuGothic", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP", "IPAGothic", sans-serif';
+
+  // ============================================================
+  // 調整値（距離は1マス=1）
+  // ============================================================
+  var K = {
+    PAD: 0.16,         // 盤のふち
+    BAND: 0.95,        // 上の帯の高さ
+    GAP: 0.14,         // 帯と盤のすきま
+    TRAY_GAP: 0.10,    // 盤とトレイのすきま
+    TRAY_H: 1.12,      // トレイの高さ
+    INK: 0.80,         // 一番大きい字の外形がマスに占める割合
+    FATTEN: 0.07,      // 字を太らせる線の太さ（フォントサイズ比）
+    SNAP_R: 0.80,      // はなした時に吸着する距離
+    AUTO_R: 0.30,      // 持ったままでも吸い付く距離
+    ATTRACT_R: 0.75,   // 吸い寄せられ始める距離
+    TIE: 0.12,         // ほかの空いた穴と比べる時のおまけ
+    LIFT: 0.45,        // 指でかくれないよう、持ったピースを指の上へ浮かせる量
+    HOLD_HINT: 3000,   // 持ったまま迷うと穴が光るまで（ms）
+    HOLD_HINT_FAST: 800, // まちがいが続いた後は早めに光る
+    MISS_FAST: 2,      // 何回続けてまちがえたら早めにするか
+    IDLE_HINT: 15000,  // はまらない時間がこれだけ続くと、トレイの1つの穴が光る
+    IDLE_REPEAT: 9000,
+    IDLE_DUR: 2800,
+    DEAL_DELAY: 380,
+    RETURN_MS: 360,
+    SNAP_MS: 120
+  };
+
+  var COL = {
+    bgTop: '#cfeeff', bgBot: '#fff3e0',
+    band: 'rgba(255,255,255,0.62)', bandEdge: 'rgba(170,140,100,0.18)',
+    board: '#f7e2bb', boardEdge: '#d8b077',
+    holeFloor: '#c79a60', holeShadow: '#5e3a17', holeLit: '#fff4dc',
+    tray: '#efd3a2', trayEdge: '#d2a669', pad: 'rgba(150,100,45,0.13)',
+    top1: '#ffa9c1', top2: '#ff6b93', side: '#cf4873', hl: '#ffffff', shade: '#a3264f',
+    hira: '#5b4128', kata: '#ff5f89',
+    glow: '#fff59a', glowShadow: 'rgba(255,196,0,1)'
+  };
+
+  // ============================================================
+  // 小道具
+  // ============================================================
+  function newCanvas(w, h) {
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w));
+    c.height = Math.max(1, Math.ceil(h));
+    return c;
+  }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function easeOutCubic(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+  function easeOutBack(t) { t = clamp(t, 0, 1); var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function roundRect(g, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+  function starPath(g, x, y, r, rot, inner) {
+    inner = inner || 0.46;
+    g.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = rot - Math.PI / 2 + i * Math.PI / 5;
+      var rr = i % 2 ? r * inner : r;
+      if (i) g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    g.closePath();
+  }
+  // 色をぬったコピー
+  function tint(src, color) {
+    var c = newCanvas(src.width, src.height), g = c.getContext('2d');
+    g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = color;
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
+  // 形から、(dx,dy) ずらした形をくりぬいた「ふち」
+  function rim(mask, dx, dy, color) {
+    var c = newCanvas(mask.width, mask.height), g = c.getContext('2d');
+    g.drawImage(mask, 0, 0);
+    g.globalCompositeOperation = 'destination-out';
+    g.drawImage(mask, dx, dy);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = color;
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
+
+  // ============================================================
+  // 画面・レイアウト
+  // ============================================================
+  var cv = document.getElementById('stage');
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  var L = { cell: 60 };
+  var bgCanvas = null;
+  var glyphs = {};   // ch -> { top, side, ax, ay, w, h }（キャンバスは端末ピクセル）
+  var glyphCheck = null;
+
+  function safeInsets() {
+    var s = { t: 0, r: 0, b: 0, l: 0 };
+    var probe = document.getElementById('safe');
+    if (probe && window.getComputedStyle) {
+      var cs = getComputedStyle(probe);
+      s.t = parseFloat(cs.paddingTop) || 0;
+      s.r = parseFloat(cs.paddingRight) || 0;
+      s.b = (parseFloat(cs.paddingBottom) || 0) * 0.6;
+      s.l = parseFloat(cs.paddingLeft) || 0;
+    }
+    return s;
+  }
+
+  function computeLayout() {
+    var sa = safeInsets();
+    var m = Math.max(6, Math.min(W, H) * 0.012);
+    var aw = Math.max(60, W - sa.l - sa.r - 2 * m), ah = Math.max(60, H - sa.t - sa.b - 2 * m);
+    var UW = 10 + 2 * K.PAD;
+    var UH = K.BAND + K.GAP + 5 + 2 * K.PAD + K.TRAY_GAP + K.TRAY_H;
+    var cell = Math.max(16, Math.min(aw / UW, ah / UH));
+    var totW = UW * cell, totH = UH * cell;
+    var ox = sa.l + m + (aw - totW) / 2, oy = sa.t + m + (ah - totH) / 2;
+    var pad = K.PAD * cell;
+    L.cell = cell;
+    L.pad = pad;
+    L.band = { x: ox, y: oy, w: totW, h: K.BAND * cell };
+    L.board = { x: ox, y: oy + (K.BAND + K.GAP) * cell, w: totW, h: (5 + 2 * pad / cell) * cell };
+    var bb = L.board;
+    var tabTop = bb.y + bb.h - 0.4 * cell;
+    L.tab = { x: bb.x, y: tabTop, w: cell + 2 * pad, h: (bb.y + 6 * cell + 2 * pad) - tabTop };
+    var trayX = bb.x + cell + 2 * pad + 0.22 * cell;
+    L.tray = { x: trayX, y: bb.y + bb.h + K.TRAY_GAP * cell, w: bb.x + bb.w - trayX, h: K.TRAY_H * cell };
+    L.slots = SLOTS.map(function (s) {
+      return { x: bb.x + pad + (9 - s.c + 0.5) * cell, y: bb.y + pad + (s.r + 0.5) * cell };
+    });
+    L.traySlots = [];
+    for (var i = 0; i < 4; i++) {
+      L.traySlots.push({ x: L.tray.x + L.tray.w * (i + 0.5) / 4, y: L.tray.y + L.tray.h / 2 });
+    }
+    L.sound = { x: L.band.x + L.band.w - 0.42 * cell, y: L.band.y + L.band.h / 2, r: 0.2 * cell };
+    L.replay = { x: L.tray.x + L.tray.w / 2, y: L.tray.y + L.tray.h / 2, r: 0.5 * cell };
+  }
+
+  // ============================================================
+  // 字の形（穴とピースの元）
+  // ============================================================
+  function drawGlyph(g, ch, fs, x, y) {
+    g.font = '400 ' + fs + 'px ' + FONT;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    g.lineWidth = fs * K.FATTEN;
+    g.fillStyle = '#fff';
+    g.strokeStyle = '#fff';
+    g.fillText(ch, x, y);
+    g.strokeText(ch, x, y);
+  }
+  function inkBox(g, w, h) {
+    var d = g.getImageData(0, 0, w, h).data;
+    var x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        if (d[(y * w + x) * 4 + 3] > 10) {
+          n++;
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      }
+    }
+    return x1 < 0 ? null : { x0: x0, y0: y0, x1: x1, y1: y1, n: n };
+  }
+  function renderMask(ch, fs, scale, padPx) {
+    var S = Math.ceil(fs * scale * 2.2);
+    var c = newCanvas(S, S), g = c.getContext('2d', { willReadFrequently: true });
+    drawGlyph(g, ch, fs * scale, S / 2, S / 2);
+    var bb = inkBox(g, S, S);
+    if (!bb) bb = { x0: S / 2 - 1, y0: S / 2 - 1, x1: S / 2, y1: S / 2, n: 0 };
+    var iw = bb.x1 - bb.x0 + 1, ih = bb.y1 - bb.y0 + 1;
+    var m = newCanvas(iw + 2 * padPx, ih + 2 * padPx);
+    m.getContext('2d').drawImage(c, bb.x0 - padPx, bb.y0 - padPx, m.width, m.height, 0, 0, m.width, m.height);
+    return { mask: m, ax: padPx + iw / 2, ay: padPx + ih / 2, iw: iw, ih: ih, n: bb.n };
+  }
+
+  function buildGlyphs() {
+    // 1回目：基準サイズで一番大きい字の外形をはかり、マスに収まるフォントサイズを決める
+    var base = 100, maxDim = 1;
+    SLOTS.forEach(function (s) {
+      var r = renderMask(s.ch, base, 1, 0);
+      maxDim = Math.max(maxDim, r.iw, r.ih);
+    });
+    var fs = base * (K.INK * L.cell) / maxDim;
+    L.fontSize = fs;
+    var padPx = Math.ceil(0.14 * L.cell * DPR);
+    var hl = Math.max(1, 0.028 * L.cell * DPR);
+    var masks = {};
+    glyphs = {};
+    SLOTS.forEach(function (s) {
+      var r = renderMask(s.ch, fs, DPR, padPx);
+      var m = r.mask;
+      // ピースの上の面：上が明るいグラデーション＋左上のつや＋右下のかげ
+      var top = newCanvas(m.width, m.height), g = top.getContext('2d');
+      g.drawImage(m, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      var gr = g.createLinearGradient(0, r.ay - r.ih / 2, 0, r.ay + r.ih / 2);
+      gr.addColorStop(0, COL.top1);
+      gr.addColorStop(1, COL.top2);
+      g.fillStyle = gr;
+      g.fillRect(0, 0, top.width, top.height);
+      g.globalCompositeOperation = 'source-atop';
+      g.globalAlpha = 0.7;
+      g.drawImage(rim(m, hl, hl, COL.hl), 0, 0);
+      g.globalAlpha = 0.35;
+      g.drawImage(rim(m, -hl, -hl, COL.shade), 0, 0);
+      g.globalAlpha = 1;
+      glyphs[s.ch] = {
+        top: top,
+        side: tint(m, COL.side),
+        ax: r.ax, ay: r.ay, w: m.width, h: m.height, n: r.n
+      };
+      masks[s.ch] = m;
+    });
+    return masks;
+  }
+
+  // 穴：字の形のくぼみ（底の色＋左上の内側のかげ＋右下の明るい壁）
+  function makeHole(m) {
+    var d = Math.max(1.5, 0.055 * L.cell * DPR);
+    var c = tint(m, COL.holeFloor), g = c.getContext('2d');
+    g.globalCompositeOperation = 'source-atop';
+    g.globalAlpha = 0.30;
+    g.drawImage(rim(m, d, d, COL.holeShadow), 0, 0);
+    g.globalAlpha = 0.38;
+    g.drawImage(rim(m, d * 0.45, d * 0.45, COL.holeShadow), 0, 0);
+    g.globalAlpha = 0.55;
+    g.drawImage(rim(m, -d * 0.35, -d * 0.35, COL.holeLit), 0, 0);
+    g.globalAlpha = 1;
+    return c;
+  }
+
+  // 端末ピクセルにそろえて中心に置く（穴とピースがぴったり重なるように）
+  function blit(g, img, cx, cy, ax, ay) {
+    var x = Math.round(cx * DPR - ax), y = Math.round(cy * DPR - ay);
+    g.drawImage(img, x / DPR, y / DPR, img.width / DPR, img.height / DPR);
+  }
+
+  function buildBackground(masks) {
+    bgCanvas = newCanvas(W * DPR, H * DPR);
+    var g = bgCanvas.getContext('2d');
+    g.scale(DPR, DPR);
+    var cell = L.cell;
+    // 空
+    var gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, COL.bgTop);
+    gr.addColorStop(1, COL.bgBot);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, W, H);
+    // うすい水玉
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    for (var i = 0; i < 24; i++) {
+      var px = (i * 197.3) % W, py = (i * 131.7 + 40) % H, pr = 4 + (i % 5) * 3;
+      g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
+    }
+    // 帯
+    var b = L.band;
+    roundRect(g, b.x, b.y, b.w, b.h, 0.3 * cell);
+    g.fillStyle = COL.band;
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = COL.bandEdge;
+    g.stroke();
+    // 盤（本体＋ンの出っぱり）を1本の輪かくで
+    var bd = L.board, tb = L.tab;
+    function boardPath() {
+      var r = 0.28 * cell, x0 = bd.x, y0 = bd.y, x1 = bd.x + bd.w, y1 = bd.y + bd.h;
+      var tx1 = tb.x + tb.w, ty1 = tb.y + tb.h, rf = Math.min(0.2 * cell, (ty1 - y1) / 2);
+      g.beginPath();
+      g.moveTo(x0 + r, y0);
+      g.arcTo(x1, y0, x1, y1, r);
+      g.arcTo(x1, y1, tx1, y1, r);
+      g.arcTo(tx1, y1, tx1, ty1, rf);
+      g.arcTo(tx1, ty1, x0, ty1, r);
+      g.arcTo(x0, ty1, x0, y0, r);
+      g.arcTo(x0, y0, x1, y0, r);
+      g.closePath();
+    }
+    g.save();
+    g.shadowColor = 'rgba(80,50,20,0.28)';
+    g.shadowBlur = 0.18 * cell;
+    g.shadowOffsetY = 0.06 * cell;
+    boardPath();
+    g.fillStyle = COL.boardEdge;
+    g.fill();
+    g.restore();
+    var bgr = g.createLinearGradient(0, bd.y, 0, tb.y + tb.h);
+    bgr.addColorStop(0, '#fbe9c8');
+    bgr.addColorStop(1, COL.board);
+    boardPath();
+    g.fillStyle = bgr;
+    g.fill();
+    g.lineWidth = 0.05 * cell;
+    g.strokeStyle = COL.boardEdge;
+    g.stroke();
+    // 木目（ごくうすく）
+    g.save();
+    boardPath();
+    g.clip();
+    g.strokeStyle = 'rgba(190,140,80,0.10)';
+    g.lineWidth = Math.max(1, 0.025 * cell);
+    for (var k = 0; k < 16; k++) {
+      var yy = bd.y + (k + 0.5) * (tb.y + tb.h - bd.y) / 16;
+      g.beginPath();
+      for (var xx = bd.x; xx <= bd.x + bd.w + 10; xx += 12) {
+        var wy = yy + Math.sin(xx * 0.011 + k * 1.7) * 0.06 * cell + Math.sin(xx * 0.037 + k) * 0.02 * cell;
+        if (xx === bd.x) g.moveTo(xx, wy); else g.lineTo(xx, wy);
+      }
+      g.stroke();
+    }
+    g.restore();
+    // 穴
+    SLOTS.forEach(function (s, i) {
+      var gl = glyphs[s.ch];
+      blit(g, makeHole(masks[s.ch]), L.slots[i].x, L.slots[i].y, gl.ax, gl.ay);
+    });
+    // トレイ
+    var t = L.tray;
+    g.save();
+    g.shadowColor = 'rgba(80,50,20,0.22)';
+    g.shadowBlur = 0.14 * cell;
+    g.shadowOffsetY = 0.04 * cell;
+    roundRect(g, t.x, t.y, t.w, t.h, 0.3 * cell);
+    g.fillStyle = COL.tray;
+    g.fill();
+    g.restore();
+    roundRect(g, t.x, t.y, t.w, t.h, 0.3 * cell);
+    g.lineWidth = 0.05 * cell;
+    g.strokeStyle = COL.trayEdge;
+    g.stroke();
+    L.traySlots.forEach(function (p) {
+      roundRect(g, p.x - 0.55 * cell, p.y - 0.5 * cell, 1.1 * cell, 1.0 * cell, 0.24 * cell);
+      g.fillStyle = COL.pad;
+      g.fill();
+    });
+  }
+
+  // 字形チェック：全部の字に形があり、互いにちがう形か（豆腐・欠け字の検出）
+  function checkGlyphs(masks) {
+    var res = { empty: [], same: [], ok: true };
+    var sigs = {};
+    SLOTS.forEach(function (s) {
+      var m = masks[s.ch];
+      if (!glyphs[s.ch].n) { res.empty.push(s.ch); return; }
+      var c = newCanvas(16, 16), g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(m, 0, 0, 16, 16);
+      var d = g.getImageData(0, 0, 16, 16).data, sig = '';
+      for (var i = 3; i < d.length; i += 4) sig += d[i] > 100 ? '1' : '0';
+      sig = m.width + 'x' + m.height + ':' + sig;
+      if (sigs[sig]) res.same.push(sigs[sig] + s.ch); else sigs[sig] = s.ch;
+    });
+    res.ok = !res.empty.length && !res.same.length;
+    return res;
+  }
+
+  function rebuild() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    if (!W || !H) return;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    computeLayout();
+    var masks = buildGlyphs();
+    buildBackground(masks);
+    glyphCheck = checkGlyphs(masks);
+    glowCache = null;
+  }
+
+  // ============================================================
+  // 状態
+  // ============================================================
+  var pieces = SLOTS.map(function (s, i) {
+    return { i: i, ch: s.ch, state: 'queue', tray: -1, x: 0, y: 0, t0: 0, fx: 0, fy: 0 };
+  });
+  var queue = [];
+  var tray = [-1, -1, -1, -1];
+  var pendingDeals = [];
+  var drag = null;
+  var placedCount = 0;
+  var band = { ch: null, t0: 0 };
+  var missStreak = 0;
+  var lastSuccess = 0, lastDragEnd = 0, lastIdleHint = -1e9;
+  var idleHint = null;      // { slot, piece, until }
+  var hint = { slot: -1, kind: '', since: 0 };
+  var complete = false, completeAt = 0, celebrated = false;
+  var particles = [];
+  var now = performance.now();
+  var lastFrame = now;
+  var LOG = [];
+  var soundOn = true;
+  try { soundOn = localStorage.getItem('katakana-puzzle-sound') !== 'off'; } catch (e) { /* なくても動く */ }
+
+  function log(type, data) {
+    var e = { t: Math.round(performance.now()), type: type };
+    if (data) for (var k in data) e[k] = data[k];
+    LOG.push(e);
+    if (LOG.length > 2000) LOG.shift();
+  }
+
+  function deal(slot, delay) {
+    if (!queue.length) return;
+    var idx = queue.shift();
+    var p = pieces[idx];
+    p.state = 'tray';
+    p.tray = slot;
+    p.t0 = now + (delay || 0);
+    tray[slot] = idx;
+    log('deal', { ch: p.ch, tray: slot });
+  }
+
+  function resetGame() {
+    pieces.forEach(function (p) { p.state = 'queue'; p.tray = -1; });
+    queue = shuffle(pieces.map(function (p) { return p.i; }));
+    tray = [-1, -1, -1, -1];
+    pendingDeals = [];
+    drag = null;
+    placedCount = 0;
+    band = { ch: null, t0: 0 };
+    missStreak = 0;
+    lastSuccess = now;
+    lastDragEnd = now;
+    lastIdleHint = -1e9;
+    idleHint = null;
+    hint = { slot: -1, kind: '', since: 0 };
+    complete = false;
+    celebrated = false;
+    particles = [];
+    for (var i = 0; i < 4; i++) deal(i, i * 90);
+    log('reset', { order: queue.length });
+  }
+
+  function trayPos(slot, p) {
+    var s = L.traySlots[slot];
+    var bob = Math.sin(now / 650 + slot * 1.6) * 0.025 * L.cell;
+    return { x: s.x, y: s.y + bob };
+  }
+
+  // ============================================================
+  // 吸着の判定
+  // ============================================================
+  function snapOK(p, x, y) {
+    var T = L.slots[p.i];
+    var dT = Math.hypot(x - T.x, y - T.y);
+    if (dT > K.SNAP_R * L.cell) return false;
+    for (var j = 0; j < N; j++) {
+      if (j === p.i || pieces[j].state === 'placed') continue;
+      var S = L.slots[j];
+      if (Math.hypot(x - S.x, y - S.y) + K.TIE * L.cell < dT) return false; // 別の空いた穴の上
+    }
+    return true;
+  }
+
+  function dragRaw() {
+    return { x: drag.fx + drag.ox, y: drag.fy + drag.oy };
+  }
+  // 正しい穴の近くでは吸い寄せられて見える
+  function dragShown() {
+    var r = dragRaw();
+    var T = L.slots[drag.p.i];
+    var d = Math.hypot(r.x - T.x, r.y - T.y), R = K.ATTRACT_R * L.cell;
+    if (d < R && snapOK(drag.p, r.x, r.y)) {
+      var k = 0.5 * (1 - d / R);
+      return { x: lerp(r.x, T.x, k), y: lerp(r.y, T.y, k), pull: k };
+    }
+    return { x: r.x, y: r.y, pull: 0 };
+  }
+
+  function place(p, fromX, fromY, how) {
+    var T = L.slots[p.i];
+    var dist = Math.hypot(fromX - T.x, fromY - T.y) / L.cell;
+    p.state = 'placed';
+    p.t0 = now;
+    p.fx = fromX;
+    p.fy = fromY;
+    if (p.tray >= 0) {
+      tray[p.tray] = -1;
+      pendingDeals.push({ slot: p.tray, at: now + K.DEAL_DELAY });
+    }
+    p.tray = -1;
+    if (drag && drag.p === p) { drag = null; lastDragEnd = now; }
+    placedCount++;
+    missStreak = 0;
+    lastSuccess = now;
+    idleHint = null;
+    band = { ch: p.ch, t0: now };
+    log('snap', { ch: p.ch, how: how, dist: Math.round(dist * 100) / 100, placed: placedCount });
+    sfxClick();
+    speak(p.ch, true);
+    // 小さなフラッシュとキラキラ
+    particles.push({ kind: 'ring', x: T.x, y: T.y, t0: now + K.SNAP_MS, life: 450 });
+    for (var i = 0; i < 7; i++) {
+      var a = Math.random() * Math.PI * 2, v = (0.9 + Math.random() * 0.9) * L.cell / 1000;
+      particles.push({ kind: 'star', x: T.x, y: T.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.4 * L.cell / 1000, g: 0.9 * L.cell / 1e6,
+        r: (0.07 + Math.random() * 0.06) * L.cell, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.01,
+        t0: now + K.SNAP_MS, life: 600 + Math.random() * 300, color: ['#ffd23f', '#ffffff', '#ff8fb1', '#8fd3ff'][i % 4] });
+    }
+    if (placedCount === N) { complete = true; completeAt = now; log('complete'); }
+  }
+
+  function returnToTray(p, x, y, miss) {
+    p.state = 'return';
+    p.t0 = now;
+    p.fx = x;
+    p.fy = y;
+    if (drag && drag.p === p) { drag = null; lastDragEnd = now; }
+    if (miss) {
+      missStreak++;
+      log('miss', { ch: p.ch, streak: missStreak });
+    } else {
+      log('putback', { ch: p.ch });
+    }
+  }
+
+  // ============================================================
+  // 音：木のカチッ（Web Audio 合成）と読み上げ（speechSynthesis）
+  // ============================================================
+  var ac = null, master = null, audioPrimed = false;
+  var inGesture = false, speechUnlocked = false, pendingSpeech = null;
+  var jaVoice = null;
+
+  function unlockAudio() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!ac) {
+      try {
+        ac = new AC();
+        master = ac.createGain();
+        master.gain.value = 0.9;
+        master.connect(ac.destination);
+      } catch (e) { ac = null; return; }
+    }
+    if (ac.state !== 'running' && ac.resume) { try { ac.resume(); } catch (e) { /* */ } }
+    if (!audioPrimed) {
+      try {
+        var b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource();
+        s.buffer = b; s.connect(ac.destination); s.start(0);
+        audioPrimed = true;
+      } catch (e) { /* */ }
+    }
+  }
+
+  // 木のカチッ：短い打撃を木の共鳴（数本のバンドパス）に通す。2つの打撃で「カ・チッ」
+  function synthClick(a, dest, t) {
+    function hit(t, amp, modes) {
+      var len = Math.floor(a.sampleRate * 0.008);
+      var buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+      var src = a.createBufferSource();
+      src.buffer = buf;
+      var out = a.createGain();
+      out.gain.setValueAtTime(amp, t);
+      out.gain.exponentialRampToValueAtTime(0.0005, t + 0.1);
+      out.connect(dest);
+      modes.forEach(function (m) {
+        var bp = a.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = m[0];
+        bp.Q.value = m[1];
+        var gg = a.createGain();
+        gg.gain.value = m[2];
+        src.connect(bp); bp.connect(gg); gg.connect(out);
+      });
+      var hp = a.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 2500;
+      var hg = a.createGain();
+      hg.gain.value = 0.35;
+      src.connect(hp); hp.connect(hg); hg.connect(out);
+      src.start(t);
+    }
+    hit(t, 1.0, [[1150, 9, 5.5], [2350, 12, 4.0], [3900, 14, 2.2]]);
+    hit(t + 0.024, 0.55, [[1900, 12, 4.5], [3300, 14, 3.0]]);
+  }
+
+  // 完成のお祝い：ベルのアルペジオ＋キラキラ
+  function synthFanfare(a, dest, t) {
+    var notes = [1046.5, 1318.5, 1568, 2093, 1568, 2093, 2637];
+    notes.forEach(function (f, i) {
+      var tt = t + i * (i < 4 ? 0.11 : 0.09) + (i >= 4 ? 0.12 : 0);
+      [[1, 'triangle', 0.22], [2.01, 'sine', 0.06]].forEach(function (h) {
+        var o = a.createOscillator(), gn = a.createGain();
+        o.type = h[1];
+        o.frequency.value = f * h[0];
+        gn.gain.setValueAtTime(0.0001, tt);
+        gn.gain.exponentialRampToValueAtTime(h[2], tt + 0.012);
+        gn.gain.exponentialRampToValueAtTime(0.0001, tt + 0.7);
+        o.connect(gn); gn.connect(dest);
+        o.start(tt); o.stop(tt + 0.75);
+      });
+    });
+  }
+
+  function sfx(name) {
+    if (!soundOn) { log('sfx-muted', { name: name }); return; }
+    if (!ac) { log('sfx-noaudio', { name: name }); return; }
+    log('sfx', { name: name });
+    try {
+      var t = ac.currentTime + 0.005;
+      if (name === 'click') synthClick(ac, master, t); else synthFanfare(ac, master, t);
+    } catch (e) { log('sfx-error', { msg: String(e) }); }
+  }
+  function sfxClick() { sfx('click'); }
+
+  function pickVoice() {
+    var ss = window.speechSynthesis;
+    if (!ss || !ss.getVoices) return;
+    var vs = ss.getVoices() || [];
+    var ja = vs.filter(function (v) { return /^ja([-_]|$)/i.test(v.lang || ''); });
+    jaVoice = ja.filter(function (v) { return /kyoko/i.test(v.name); })[0] ||
+      ja.filter(function (v) { return v.localService; })[0] || ja[0] || null;
+  }
+  if (window.speechSynthesis) {
+    pickVoice();
+    try { window.speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) { window.speechSynthesis.onvoiceschanged = pickVoice; }
+  }
+
+  function speakNow(text, interrupt) {
+    var ss = window.speechSynthesis;
+    if (!ss || !window.SpeechSynthesisUtterance) { log('speak-unavailable', { text: text }); return; }
+    try {
+      if (interrupt && (ss.speaking || ss.pending)) ss.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP';
+      if (jaVoice) u.voice = jaVoice;
+      u.rate = 0.85;
+      u.pitch = 1.1;
+      u.volume = 1;
+      ss.speak(u);
+      log('speak', { text: text });
+      if (inGesture) speechUnlocked = true;
+    } catch (e) { log('speak-error', { msg: String(e) }); }
+  }
+  function speak(text, interrupt) {
+    if (!soundOn) { log('speak-muted', { text: text }); return; }
+    // iPad Safari は、指をはなす操作の中で一度話すまで声が出ない。まだなら指をはなした時に話す
+    if (!speechUnlocked && !inGesture) { pendingSpeech = { text: text, interrupt: interrupt }; log('speak-deferred', { text: text }); return; }
+    speakNow(text, interrupt);
+  }
+  function gestureEnd() {
+    inGesture = true;
+    unlockAudio();
+    if (pendingSpeech) {
+      var ps = pendingSpeech;
+      pendingSpeech = null;
+      speakNow(ps.text, ps.interrupt);
+    } else if (!speechUnlocked && window.speechSynthesis && window.SpeechSynthesisUtterance) {
+      try {
+        var u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        u.lang = 'ja-JP';
+        window.speechSynthesis.speak(u);
+        speechUnlocked = true;
+      } catch (e) { /* */ }
+    }
+    inGesture = false;
+  }
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    try { localStorage.setItem('katakana-puzzle-sound', soundOn ? 'on' : 'off'); } catch (e) { /* */ }
+    if (!soundOn && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* */ } }
+    log('sound', { on: soundOn });
+  }
+
+  // ============================================================
+  // 入力
+  // ============================================================
+  function hitTray(x, y) {
+    var best = -1, bd = 1e9;
+    for (var i = 0; i < 4; i++) {
+      if (tray[i] < 0) continue;
+      var p = pieces[tray[i]];
+      if (p.state !== 'tray' || now < p.t0) continue;
+      var s = L.traySlots[i];
+      var dx = Math.abs(x - s.x), dy = Math.abs(y - s.y);
+      // トレイの1区画まるごと（上下に少しはみ出してもよい）
+      if (dx <= L.tray.w / 8 + 0.05 * L.cell && dy <= L.tray.h / 2 + 0.35 * L.cell) {
+        var d = Math.hypot(dx, dy);
+        if (d < bd) { bd = d; best = i; }
+      }
+    }
+    return best;
+  }
+
+  function onDown(e) {
+    e.preventDefault();
+    unlockAudio();
+    var x = e.clientX, y = e.clientY;
+    var sd = Math.hypot(x - L.sound.x, y - L.sound.y);
+    if (sd <= Math.max(0.42 * L.cell, 24)) { toggleSound(); return; }
+    if (complete && now - completeAt > 3000 && Math.hypot(x - L.replay.x, y - L.replay.y) < Math.max(1.0 * L.cell, 60)) {
+      resetGame();
+      return;
+    }
+    if (drag) return;
+    var ti = hitTray(x, y);
+    if (ti < 0) return;
+    var p = pieces[tray[ti]];
+    var pos = trayPos(ti, p);
+    var touch = e.pointerType !== 'mouse';
+    drag = {
+      p: p, id: e.pointerId, fx: x, fy: y, sx: x, sy: y,
+      ox: pos.x - x, oy: pos.y - y,
+      tox: touch ? 0 : pos.x - x, toy: touch ? -K.LIFT * L.cell : pos.y - y,
+      t0: now, touch: touch, far: 0
+    };
+    p.state = 'drag';
+    idleHint = null;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* なくても動く */ }
+    log('pick', { ch: p.ch, pointer: e.pointerType });
+  }
+
+  function checkAutoSnap() {
+    if (!drag) return;
+    var r = dragRaw(), T = L.slots[drag.p.i];
+    if (Math.hypot(r.x - T.x, r.y - T.y) < K.AUTO_R * L.cell && snapOK(drag.p, r.x, r.y)) {
+      var s = dragShown();
+      place(drag.p, s.x, s.y, 'hold');
+    }
+  }
+
+  function onMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    drag.fx = e.clientX;
+    drag.fy = e.clientY;
+    drag.far = Math.max(drag.far, Math.hypot(drag.fx - drag.sx, drag.fy - drag.sy));
+    checkAutoSnap();
+  }
+
+  function onUp(e) {
+    var cancel = e.type === 'pointercancel';
+    if (drag && e.pointerId === drag.id) {
+      if (typeof e.clientX === 'number') { drag.fx = e.clientX; drag.fy = e.clientY; }
+      var r = dragRaw(), p = drag.p;
+      inGesture = !cancel;
+      if (!cancel && snapOK(p, r.x, r.y)) {
+        var s = dragShown();
+        place(p, s.x, s.y, 'release');
+      } else {
+        var s2 = dragShown();
+        returnToTray(p, s2.x, s2.y, !cancel && drag.far > 0.6 * L.cell);
+      }
+      inGesture = false;
+    }
+    if (!cancel) gestureEnd();
+  }
+
+  function dropDrag() {
+    if (!drag) return;
+    var s = dragShown();
+    returnToTray(drag.p, s.x, s.y, false);
+  }
+
+  cv.addEventListener('pointerdown', onDown);
+  cv.addEventListener('pointermove', onMove);
+  cv.addEventListener('pointerup', onUp);
+  cv.addEventListener('pointercancel', onUp);
+  window.addEventListener('blur', dropDrag);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) dropDrag(); });
+  // iPad：スクロール・ズーム・長押しメニューを止める。音の解錠は touchend でも行う
+  ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart'].forEach(function (n) {
+    document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
+  });
+  // touchend は iPad Safari で確実に「操作の中」と見なされるので、ここでも音と声の解錠を一度行う（無音の発話）
+  var touchUnlocked = false;
+  document.addEventListener('touchend', function () {
+    gestureEnd();
+    if (!touchUnlocked && window.speechSynthesis && window.SpeechSynthesisUtterance) {
+      touchUnlocked = true;
+      try {
+        var ss = window.speechSynthesis;
+        if (!ss.speaking && !ss.pending) {
+          var u = new SpeechSynthesisUtterance(' ');
+          u.volume = 0;
+          u.lang = 'ja-JP';
+          ss.speak(u);
+        }
+      } catch (e) { /* */ }
+    }
+  }, { passive: true });
+
+  // ============================================================
+  // ヒント（自動）
+  // ============================================================
+  function updateHint() {
+    var want = -1, kind = '';
+    if (complete) {
+      want = -1;
+    } else if (drag) {
+      var thr = missStreak >= K.MISS_FAST ? K.HOLD_HINT_FAST : K.HOLD_HINT;
+      if (now - drag.t0 >= thr) { want = drag.p.i; kind = 'hold'; }
+    } else {
+      if (idleHint && now < idleHint.until && pieces[idleHint.slot].state === 'tray') {
+        want = idleHint.slot; kind = 'idle';
+      } else {
+        idleHint = null;
+        if (now - lastSuccess >= K.IDLE_HINT && now - lastDragEnd >= 2500 && now - lastIdleHint >= K.IDLE_REPEAT) {
+          var cands = [];
+          for (var i = 0; i < 4; i++) if (tray[i] >= 0 && pieces[tray[i]].state === 'tray' && now >= pieces[tray[i]].t0) cands.push(tray[i]);
+          if (cands.length) {
+            var pick = cands[Math.floor(Math.random() * cands.length)];
+            idleHint = { slot: pick, until: now + K.IDLE_DUR };
+            lastIdleHint = now;
+            want = pick; kind = 'idle';
+          }
+        }
+      }
+    }
+    if (want !== hint.slot) {
+      hint = { slot: want, kind: kind, since: now };
+      if (want >= 0) log('hint', { ch: pieces[want].ch, kind: kind });
+    }
+  }
+
+  // ============================================================
+  // 更新
+  // ============================================================
+  function update(dt) {
+    // 持ったピースを指の上へ（タッチ）
+    if (drag) {
+      var k = 1 - Math.exp(-dt / 70);
+      drag.ox += (drag.tox - drag.ox) * k;
+      drag.oy += (drag.toy - drag.oy) * k;
+      checkAutoSnap();
+    }
+    // トレイへ戻り終わり
+    pieces.forEach(function (p) {
+      if (p.state === 'return' && now - p.t0 >= K.RETURN_MS) p.state = 'tray';
+    });
+    // 次のピースを出す
+    for (var i = pendingDeals.length - 1; i >= 0; i--) {
+      if (now >= pendingDeals[i].at) {
+        var pd = pendingDeals.splice(i, 1)[0];
+        if (tray[pd.slot] < 0) deal(pd.slot, 0);
+      }
+    }
+    updateHint();
+    // 完成のお祝い
+    if (complete && !celebrated && now - completeAt > 900) {
+      celebrated = true;
+      sfx('fanfare');
+      speak('ぜんぶ できたね', false);
+      burst(90);
+    }
+    if (complete && celebrated && Math.random() < dt / 260) twinkle();
+    // つぶ
+    for (var j = particles.length - 1; j >= 0; j--) {
+      var q = particles[j];
+      if (now < q.t0) continue;
+      if (now - q.t0 > q.life) { particles.splice(j, 1); continue; }
+      if (q.vx !== undefined) {
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
+        q.vy += (q.g || 0) * dt;
+        q.rot += (q.vr || 0) * dt;
+      }
+    }
+  }
+
+  function burst(n) {
+    var bd = L.board;
+    var colors = ['#ffd23f', '#ff8fb1', '#8fd3ff', '#b8f28f', '#ffffff', '#c9a7ff'];
+    for (var i = 0; i < n; i++) {
+      var x = bd.x + Math.random() * bd.w, y = bd.y + bd.h * (0.2 + Math.random() * 0.7);
+      var a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6, v = (0.6 + Math.random() * 1.0) * L.cell / 1000;
+      particles.push({ kind: 'star', x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.7 * L.cell / 1e6,
+        r: (0.09 + Math.random() * 0.12) * L.cell, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.008,
+        t0: now + Math.random() * 600, life: 1600 + Math.random() * 1200, color: colors[i % colors.length] });
+    }
+  }
+  function twinkle() {
+    var s = L.slots[Math.floor(Math.random() * N)];
+    particles.push({ kind: 'twinkle', x: s.x + (Math.random() - 0.5) * L.cell, y: s.y + (Math.random() - 0.5) * L.cell,
+      r: (0.08 + Math.random() * 0.08) * L.cell, t0: now, life: 1400, color: Math.random() < 0.5 ? '#ffffff' : '#ffe27a' });
+  }
+
+  // ============================================================
+  // 描画
+  // ============================================================
+  var glowCache = null;
+  function glowSprite(ch) {
+    if (glowCache && glowCache.ch === ch) return glowCache.c;
+    glowCache = { ch: ch, c: tint(glyphs[ch].side, COL.glow) };
+    return glowCache.c;
+  }
+
+  function drawPieceFloating(p, x, y, scale, lift, rot) {
+    var gl = glyphs[p.ch], cell = L.cell;
+    var depth = 0.05 * cell;
+    ctx.save();
+    ctx.translate(x, y);
+    if (rot) ctx.rotate(rot);
+    if (scale !== 1) ctx.scale(scale, scale);
+    var w = gl.w / DPR, h = gl.h / DPR, ax = gl.ax / DPR, ay = gl.ay / DPR;
+    // かげ
+    ctx.save();
+    ctx.shadowColor = 'rgba(70,40,20,' + (0.30 + 0.12 * lift) + ')';
+    ctx.shadowBlur = (4 + 10 * lift) * DPR;
+    ctx.shadowOffsetX = (0.02 + 0.06 * lift) * cell * DPR;
+    ctx.shadowOffsetY = (0.04 + 0.14 * lift) * cell * DPR;
+    ctx.drawImage(gl.side, -ax, -ay + depth, w, h);
+    ctx.restore();
+    // 側面（厚み）
+    var step = Math.max(0.6, depth / 4);
+    for (var k = depth; k > 0; k -= step) ctx.drawImage(gl.side, -ax, -ay + k, w, h);
+    // 上の面
+    ctx.drawImage(gl.top, -ax, -ay, w, h);
+    ctx.restore();
+  }
+
+  function drawPlaced(p) {
+    var gl = glyphs[p.ch], T = L.slots[p.i], s = SLOTS[p.i];
+    var age = now - p.t0;
+    if (age < K.SNAP_MS) {
+      var e = easeOutCubic(age / K.SNAP_MS);
+      drawPieceFloating(p, lerp(p.fx, T.x, e), lerp(p.fy, T.y, e), 1, 0.4 * (1 - e), 0);
+      return;
+    }
+    var a2 = age - K.SNAP_MS;
+    var pop = a2 < 320 ? 1 + 0.12 * Math.sin(Math.PI * a2 / 320) : 1;
+    var dy = 0;
+    if (complete && celebrated) {
+      // お祝いの波（右の ア 行から左へ）
+      var u = (now - completeAt - 900) / 1000 - (s.c * 0.09 + s.r * 0.035);
+      for (var w = 0; w < 2; w++) {
+        var uu = u - w * 1.4;
+        if (uu > 0 && uu < 0.45) dy -= Math.sin(Math.PI * uu / 0.45) * 0.18 * L.cell;
+      }
+    }
+    if (pop !== 1 || dy) {
+      ctx.save();
+      ctx.translate(T.x, T.y + dy);
+      ctx.scale(pop, pop);
+      ctx.drawImage(gl.top, -gl.ax / DPR, -gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+      ctx.restore();
+    } else {
+      blit(ctx, gl.top, T.x, T.y, gl.ax, gl.ay);
+    }
+    // 完成後：呼吸するような光の波
+    if (complete && celebrated) {
+      var br = 0.5 + 0.5 * Math.sin(now / 900 - (9 - s.c) * 0.45 - s.r * 0.25);
+      ctx.save();
+      ctx.globalAlpha = 0.28 * br * br;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(gl.top, T.x - gl.ax / DPR, T.y + dy - gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+      ctx.restore();
+    }
+  }
+
+  function drawHint() {
+    if (hint.slot < 0) return;
+    var p = pieces[hint.slot], gl = glyphs[p.ch], T = L.slots[hint.slot];
+    var t = (now - hint.since) / 1000;
+    var fade = clamp(t / 0.35, 0, 1);
+    var pulse = 0.55 + 0.45 * Math.sin(t * Math.PI * 2 / 1.1);
+    var spr = glowSprite(p.ch);
+    // やわらかい光の輪（穴のうしろ）
+    ctx.save();
+    ctx.globalAlpha = fade * (0.55 + 0.35 * pulse);
+    var hr = L.cell * (0.62 + 0.06 * pulse);
+    var rg = ctx.createRadialGradient(T.x, T.y, 0, T.x, T.y, hr);
+    rg.addColorStop(0, 'rgba(255,250,190,0.95)');
+    rg.addColorStop(0.55, 'rgba(255,226,90,0.55)');
+    rg.addColorStop(1, 'rgba(255,214,60,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(T.x, T.y, hr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = fade * (0.6 + 0.4 * pulse);
+    ctx.shadowColor = COL.glowShadow;
+    ctx.shadowBlur = (10 + 14 * pulse) * DPR * L.cell / 90;
+    ctx.drawImage(spr, T.x - gl.ax / DPR, T.y - gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+    ctx.drawImage(spr, T.x - gl.ax / DPR, T.y - gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+    ctx.restore();
+    // まわりを回る小さな星
+    ctx.save();
+    ctx.globalAlpha = fade;
+    for (var i = 0; i < 3; i++) {
+      var a = t * 2.2 + i * Math.PI * 2 / 3;
+      starPath(ctx, T.x + Math.cos(a) * 0.52 * L.cell, T.y + Math.sin(a) * 0.48 * L.cell, 0.08 * L.cell, a, 0.45);
+      ctx.fillStyle = '#ffd400';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#fff';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBand() {
+    var b = L.band, cell = L.cell;
+    var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    if (complete && celebrated) {
+      // 完成後は帯に星（文字なし）
+      for (var i = 0; i < 5; i++) {
+        var t = now / 1000;
+        var x = cx + (i - 2) * 0.95 * cell, y = cy + Math.sin(t * 3 + i * 0.9) * 0.08 * cell;
+        var r = (0.3 + 0.04 * Math.sin(t * 2 + i)) * cell;
+        ctx.save();
+        ctx.shadowColor = 'rgba(255,200,0,0.8)';
+        ctx.shadowBlur = 12 * DPR;
+        starPath(ctx, x, y, r, Math.sin(t + i) * 0.2);
+        ctx.fillStyle = ['#ffd23f', '#ff8fb1', '#8fd3ff', '#b8f28f', '#c9a7ff'][i];
+        ctx.fill();
+        ctx.restore();
+      }
+      return;
+    }
+    if (!band.ch) return;
+    var age = (now - band.t0) / 1000;
+    var sc = 0.6 + 0.4 * easeOutBack(age / 0.35);
+    var fs = Math.min(b.h * 0.78, cell * 0.78);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+    ctx.font = '400 ' + fs + 'px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    var gap = fs * 0.75;
+    // カタカナ（ピースの色）
+    ctx.lineWidth = fs * 0.14;
+    ctx.strokeStyle = '#ffffff';
+    ctx.strokeText(band.ch, -gap, 0);
+    ctx.fillStyle = COL.kata;
+    ctx.fillText(band.ch, -gap, 0);
+    ctx.lineWidth = fs * 0.05;
+    ctx.strokeStyle = COL.kata;
+    ctx.strokeText(band.ch, -gap, 0);
+    // ひらがな（大きく、こい色）
+    var fh = fs * 1.08;
+    ctx.font = '400 ' + fh + 'px ' + FONT;
+    ctx.lineWidth = fh * 0.14;
+    ctx.strokeStyle = '#ffffff';
+    ctx.strokeText(toHira(band.ch), gap, 0);
+    ctx.fillStyle = COL.hira;
+    ctx.fillText(toHira(band.ch), gap, 0);
+    ctx.lineWidth = fh * 0.045;
+    ctx.strokeStyle = COL.hira;
+    ctx.strokeText(toHira(band.ch), gap, 0);
+    ctx.restore();
+  }
+
+  function drawSoundIcon() {
+    var s = L.sound, r = s.r;
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    ctx.translate(s.x, s.y);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.35, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6b5a48';
+    ctx.strokeStyle = '#6b5a48';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = r * 0.16;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.75, -r * 0.28);
+    ctx.lineTo(-r * 0.4, -r * 0.28);
+    ctx.lineTo(r * 0.05, -r * 0.7);
+    ctx.lineTo(r * 0.05, r * 0.7);
+    ctx.lineTo(-r * 0.4, r * 0.28);
+    ctx.lineTo(-r * 0.75, r * 0.28);
+    ctx.closePath();
+    ctx.fill();
+    if (soundOn) {
+      ctx.beginPath(); ctx.arc(r * 0.1, 0, r * 0.45, -0.8, 0.8); ctx.stroke();
+      ctx.beginPath(); ctx.arc(r * 0.1, 0, r * 0.78, -0.8, 0.8); ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(r * 0.35, -r * 0.35); ctx.lineTo(r * 0.85, r * 0.35);
+      ctx.moveTo(r * 0.85, -r * 0.35); ctx.lineTo(r * 0.35, r * 0.35);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawTrayPieces() {
+    for (var i = 0; i < 4; i++) {
+      if (tray[i] < 0) continue;
+      var p = pieces[tray[i]];
+      if (p.state === 'tray') {
+        if (now < p.t0) continue;
+        var pos = trayPos(i, p);
+        var age = now - p.t0;
+        var sc = age < 320 ? Math.max(0.05, easeOutBack(age / 320)) : 1;
+        var rot = 0;
+        if (hint.slot === p.i && hint.kind === 'idle') rot = Math.sin((now - hint.since) / 90) * 0.12;
+        drawPieceFloating(p, pos.x, pos.y, sc, 0, rot);
+      } else if (p.state === 'return') {
+        var e = easeOutCubic((now - p.t0) / K.RETURN_MS);
+        var tp = trayPos(i, p);
+        drawPieceFloating(p, lerp(p.fx, tp.x, e), lerp(p.fy, tp.y, e), 1, 1 - e, 0);
+      }
+    }
+  }
+
+  function drawReplay() {
+    if (!complete || now - completeAt < 3000) return;
+    var a = clamp((now - completeAt - 3000) / 600, 0, 1);
+    var R = L.replay, t = now / 1000;
+    var r = R.r * (0.92 + 0.08 * Math.sin(t * 2.4));
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.shadowColor = 'rgba(255,190,0,0.9)';
+    ctx.shadowBlur = 18 * DPR;
+    starPath(ctx, R.x, R.y, r, Math.sin(t * 1.2) * 0.25);
+    ctx.fillStyle = '#ffd23f';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 0.05 * L.cell;
+    ctx.strokeStyle = '#fff6c9';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    particles.forEach(function (q) {
+      if (now < q.t0) return;
+      var u = (now - q.t0) / q.life;
+      ctx.save();
+      if (q.kind === 'ring') {
+        ctx.globalAlpha = 0.9 * (1 - u);
+        ctx.lineWidth = 0.08 * L.cell * (1 - u) + 1;
+        ctx.strokeStyle = '#fffbe0';
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, (0.3 + 0.45 * easeOutCubic(u)) * L.cell, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (q.kind === 'twinkle') {
+        var s = Math.sin(Math.PI * u);
+        ctx.globalAlpha = s;
+        starPath(ctx, q.x, q.y, q.r * (0.4 + 0.6 * s), u * 2, 0.35);
+        ctx.fillStyle = q.color;
+        ctx.fill();
+      } else {
+        ctx.globalAlpha = u < 0.7 ? 1 : (1 - u) / 0.3;
+        starPath(ctx, q.x, q.y, q.r, q.rot);
+        ctx.fillStyle = q.color;
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+  }
+
+  function render() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawHint();
+    pieces.forEach(function (p) { if (p.state === 'placed') drawPlaced(p); });
+    drawBand();
+    drawSoundIcon();
+    drawTrayPieces();
+    drawReplay();
+    if (drag) {
+      var s = dragShown();
+      drawPieceFloating(drag.p, s.x, s.y, 1, 1 - s.pull * 1.6, 0);
+    }
+    drawParticles();
+  }
+
+  function frame(t) {
+    now = t;
+    var dt = Math.min(64, Math.max(0, t - lastFrame));
+    lastFrame = t;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  // ============================================================
+  // 起動
+  // ============================================================
+  var resizeTimer = null;
+  function onResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (window.innerWidth === W && window.innerHeight === H) return;
+      dropDrag();
+      rebuild();
+    }, 120);
+  }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
+
+  function start() {
+    rebuild();
+    now = performance.now();
+    lastFrame = now;
+    resetGame();
+    requestAnimationFrame(frame);
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(start, start);
+  } else {
+    start();
+  }
+
+  // 確認用（遊びには使わない）
+  window.KP = {
+    SLOTS: SLOTS, K: K, LOG: LOG,
+    get layout() { return L; },
+    get pieces() { return pieces; },
+    get tray() { return tray.slice(); },
+    get queue() { return queue.slice(); },
+    get band() { return band; },
+    get hint() { return hint; },
+    get placed() { return placedCount; },
+    get complete() { return complete; },
+    get soundOn() { return soundOn; },
+    get missStreak() { return missStreak; },
+    get glyphCheck() { return glyphCheck; },
+    get dpr() { return DPR; },
+    get fontSize() { return L.fontSize; },
+    glyphs: function () { return glyphs; },
+    synthClick: synthClick,
+    synthFanfare: synthFanfare,
+    toHira: toHira
+  };
+})();
+</script>
+</body>
+</html>
