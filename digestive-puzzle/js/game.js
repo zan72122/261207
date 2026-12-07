@@ -1,0 +1,1222 @@
+/* たべもののたび — ゲーム本体（MVP）
+ *
+ * - 型はめ：トレイ（4つ）からドラッグ → 近ければ吸着 → 外れたらトレイへ戻る
+ * - はまるたびに、その臓器で食べ物が1段階すすむ。全部はまると口から最後まで通しで流れる
+ * - 画面に文字・数字は出さない（fillText を一切使わない）。音なし。失敗・減点なし
+ */
+(function (DP) {
+  'use strict';
+  var W = DP.W, H = DP.H;
+  var clamp = DP.clamp, lerp = DP.lerp, ease = DP.ease, rand = DP.rand, span = DP.span;
+  var R = DP.ROUTE, ORDER = DP.TUBE_ORDER, HAND = DP.HAND, FEET = DP.FEET;
+
+  var qs;
+  try { qs = new URLSearchParams(location.search); } catch (e) { qs = { get: function () { return null; } }; }
+  var SPEED = clamp(parseFloat(qs.get('speed')) || 1, 0.25, 12); // 検証用の早送り（画面には何も出ない）
+
+  var canvas = document.getElementById('stage');
+  var ctx = canvas.getContext('2d');
+  var view = { w: 0, h: 0, dpr: 1, s: 1, ox: 0, oy: 0 };
+  var layers = { bg: null, child: null, wells: null };
+  var CREG = { x: 356, y: 0, w: 520, h: 800 }; // 子ども・くぼみを焼く範囲
+
+  // トレイ（体の左右に2つずつ）
+  var PADS = [{ x: 186, y: 228 }, { x: 186, y: 572 }, { x: 1014, y: 228 }, { x: 1014, y: 572 }];
+  var PAD_R = 108;
+  var SNAP_AUTO = 26;    // ドラッグ中、ここまで近づけば自分から吸いつく
+  var SNAP_RELEASE = 70; // はなしたとき、ここまで近ければ吸着
+  var POOP_LAND = { x: 905, y: 722, r: 54 };
+  var CONFETTI = ['#ff8fa8', '#ffd15c', '#8fd9a8', '#7cc7f2', '#c6a5f0', '#ffb37a'];
+
+  // ------------------------------------------------------------
+  // 状態
+  // ------------------------------------------------------------
+  var pieces = {}, pieceList = [];
+  DP.PIECES.forEach(function (def) {
+    var p = {
+      def: def, id: def.id, kind: def.kind, z: def.z,
+      state: 'queue', pad: -1, x: 0, y: 0, scale: 1, tween: null,
+      placedAt: -99, pulseAt: -99, pulseKind: '', appearAt: 0, ph: Math.random() * 6.28,
+      sprite: null, bbox: null, cx: 0, cy: 0, w: 0, h: 0, trayScale: 1, dragScale: 1
+    };
+    pieces[def.id] = p;
+    pieceList.push(p);
+  });
+  var byZ = pieceList.slice().sort(function (a, b) { return a.z - b.z; });
+
+  var state = {
+    t: 0,
+    phase: 'play', // play → finale → complete → resetting → play
+    queue: [],
+    drag: null,
+    journey: null,
+    particles: [],  // 体の座標系（しずく・星）
+    confetti: [],   // 画面の座標系
+    poop: null,
+    handFood: true, handFoodAt: 0,
+    mouthOpen: 1, churn: 0,
+    fig: { dy: 0, sx: 1, sy: 1, rot: 0 },
+    hops: [],
+    happyUntil: 0, blinkAt: 2, blinkU: 0,
+    look: { x: 0, y: 0 },
+    padAlpha: [1, 1, 1, 1],
+    lastInputAt: -99, nextIdleAt: 9,
+    finaleAt: 0, finalStarted: false, celebrateAt: -99, resetAt: 0,
+    bubbles: [],
+    events: [] // 検証用の記録（表示はしない）
+  };
+  function log(type, data) {
+    state.events.push({ t: Math.round(state.t * 100) / 100, type: type, data: data || null });
+    if (state.events.length > 400) state.events.shift();
+  }
+
+  for (var bi = 0; bi < 9; bi++) {
+    state.bubbles.push({ x: rand(0, W), y: rand(0, H), r: rand(14, 44), v: rand(5, 13), ph: rand(0, 6.28) });
+  }
+
+  // ------------------------------------------------------------
+  // 下ごしらえ（寸法とり・スプライト）
+  // ------------------------------------------------------------
+  function mk(w, h) {
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w));
+    c.height = Math.max(1, Math.ceil(h));
+    return c;
+  }
+
+  function measurePieces() {
+    var c = mk(W, H);
+    var g = c.getContext('2d', { willReadFrequently: true });
+    pieceList.forEach(function (p) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, W, H);
+      p.def.draw(g);
+      var d = g.getImageData(0, 0, W, H).data;
+      var x0 = W, y0 = H, x1 = 0, y1 = 0;
+      for (var y = 0; y < H; y++) {
+        var row = y * W * 4;
+        for (var x = 0; x < W; x++) {
+          if (d[row + x * 4 + 3] > 10) {
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+          }
+        }
+      }
+      p.bbox = { x0: x0, y0: y0, x1: x1 + 1, y1: y1 + 1 };
+      p.w = p.bbox.x1 - x0;
+      p.h = p.bbox.y1 - y0;
+      p.cx = (x0 + p.bbox.x1) / 2;
+      p.cy = (y0 + p.bbox.y1) / 2;
+      var maxDim = Math.max(p.w, p.h);
+      p.trayScale = clamp(158 / maxDim, 0.5, 2.3); // トレイでは見やすい大きさにそろえる
+      p.dragScale = clamp(84 / maxDim, 1, 1.45);   // 小さいピースは持っている間すこし大きく
+    });
+  }
+
+  function tint(img, color) {
+    var c = mk(img.width, img.height), g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = color;
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
+
+  var SPAD = 12;
+  function buildSprites() {
+    pieceList.forEach(function (p) {
+      var mul = Math.max(p.trayScale, p.dragScale, 1.12);
+      var res = Math.min(view.s * view.dpr * mul, 4.5);
+      var ww = p.w + SPAD * 2, hh = p.h + SPAD * 2;
+      var c = mk(ww * res, hh * res), g = c.getContext('2d');
+      g.setTransform(res, 0, 0, res, -(p.bbox.x0 - SPAD) * res, -(p.bbox.y0 - SPAD) * res);
+      p.def.draw(g);
+      // かげ（シルエットを少しずつずらして重ね、やわらかくする）
+      var sil = tint(c, '#4a5a78');
+      var sc = mk(c.width, c.height), sg = sc.getContext('2d');
+      sg.globalAlpha = 0.09;
+      for (var i = 0; i < 12; i++) {
+        var a = i / 12 * Math.PI * 2, rr = (i % 2 ? 3.4 : 1.6) * res;
+        sg.drawImage(sil, Math.cos(a) * rr, Math.sin(a) * rr);
+      }
+      // くぼみ（上のふちが少し暗い＝へこんで見える）
+      var wc = tint(c, '#6b4a2e');
+      var wg = wc.getContext('2d');
+      wg.globalCompositeOperation = 'source-atop';
+      wg.drawImage(tint(c, '#b39472'), 0, 3.4 * res);
+      p.sprite = { img: c, shadow: sc, well: wc, ox: p.bbox.x0 - SPAD, oy: p.bbox.y0 - SPAD, w: ww, h: hh };
+    });
+  }
+
+  function buildChild() {
+    var res = view.s * view.dpr;
+    layers.child = mk(CREG.w * res, CREG.h * res);
+    var g = layers.child.getContext('2d');
+    g.setTransform(res, 0, 0, res, -CREG.x * res, -CREG.y * res);
+    DP.drawChild(g);
+  }
+
+  function buildWells() {
+    var res = view.s * view.dpr;
+    if (!layers.wells || layers.wells.width !== Math.ceil(CREG.w * res) || layers.wells.height !== Math.ceil(CREG.h * res)) {
+      layers.wells = mk(CREG.w * res, CREG.h * res);
+    }
+    var g = layers.wells.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, layers.wells.width, layers.wells.height);
+    g.setTransform(res, 0, 0, res, -CREG.x * res, -CREG.y * res);
+    byZ.forEach(function (p) {
+      if (p.state === 'placed' || !p.sprite) return;
+      g.drawImage(p.sprite.well, p.sprite.ox, p.sprite.oy, p.sprite.w, p.sprite.h);
+    });
+  }
+
+  function buildBackground() {
+    layers.bg = mk(view.w * view.dpr, view.h * view.dpr);
+    DP.drawBackground(layers.bg.getContext('2d'), layers.bg.width, layers.bg.height);
+  }
+
+  function resize() {
+    var w = window.innerWidth, h = window.innerHeight;
+    if (!w || !h) return;
+    view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    view.w = w;
+    view.h = h;
+    view.s = Math.min(w / W, h / H);
+    view.ox = (w - W * view.s) / 2;
+    view.oy = (h - H * view.s) / 2;
+    canvas.width = Math.round(w * view.dpr);
+    canvas.height = Math.round(h * view.dpr);
+    buildBackground();
+    buildChild();
+    buildSprites();
+    buildWells();
+  }
+
+  // ------------------------------------------------------------
+  // 体の座標 → 画面のワールド座標（呼吸・ジャンプぶんのずれ）
+  // ------------------------------------------------------------
+  function applyFig(g) {
+    var f = state.fig;
+    g.translate(FEET.x, FEET.y + f.dy);
+    g.rotate(f.rot);
+    g.scale(f.sx, f.sy);
+    g.translate(-FEET.x, -FEET.y);
+  }
+  function figToWorld(x, y) {
+    var f = state.fig;
+    var px = (x - FEET.x) * f.sx, py = (y - FEET.y) * f.sy;
+    var c = Math.cos(f.rot), s = Math.sin(f.rot);
+    return { x: FEET.x + px * c - py * s, y: FEET.y + f.dy + px * s + py * c };
+  }
+
+  // ------------------------------------------------------------
+  // ゲームの流れ
+  // ------------------------------------------------------------
+  function isPlaced(id) { return pieces[id].state === 'placed'; }
+
+  function newGame() {
+    state.queue = DP.shuffle(pieceList.map(function (p) { return p.id; }));
+    pieceList.forEach(function (p) {
+      p.state = 'queue'; p.pad = -1; p.tween = null; p.pulseAt = -99; p.pulseKind = ''; p.placedAt = -99;
+    });
+    for (var i = 0; i < PADS.length; i++) dealToPad(i, 0.25 + i * 0.12);
+    state.phase = 'play';
+    state.journey = null;
+    state.particles.length = 0;
+    state.poop = null;
+    state.handFood = true;
+    state.handFoodAt = state.t;
+    state.mouthOpen = 1;
+    state.churn = 0;
+    state.finalStarted = false;
+    state.nextIdleAt = state.t + 9;
+    state.padAlpha = [1, 1, 1, 1];
+    if (layers.child) buildWells();
+    log('newGame', { order: state.queue.slice() });
+  }
+
+  function dealToPad(i, delay) {
+    if (!state.queue.length) return;
+    var p = pieces[state.queue.shift()];
+    p.state = 'tray';
+    p.pad = i;
+    p.x = PADS[i].x;
+    p.y = PADS[i].y;
+    p.scale = p.trayScale;
+    p.appearAt = state.t + delay;
+    p.tween = null;
+  }
+
+  function pulse(p, kind) { p.pulseAt = state.t; p.pulseKind = kind; }
+  function hop(h, dur, delay) { state.hops.push({ t0: state.t + (delay || 0), h: h, dur: dur }); }
+
+  function place(p) {
+    var pad = p.pad;
+    p.state = 'placed';
+    p.pad = -1;
+    p.placedAt = state.t;
+    p.tween = null;
+    p.scale = 1;
+    pulse(p, 'pop');
+    dealToPad(pad, 0.3);
+    buildWells();
+    state.happyUntil = Math.max(state.happyUntil, state.t + 1.1);
+    hop(7, 0.32);
+    log('snap', { id: p.id });
+
+    var all = pieceList.every(function (q) { return q.state === 'placed'; });
+    if (all) {
+      state.phase = 'finale';
+      state.finalStarted = false;
+      cancelJourney();
+      if (p.kind === 'helper') helperAct(p.id);
+      state.finaleAt = state.t + (p.kind === 'helper' ? 1.25 : 0.65);
+      log('allPlaced');
+    } else if (p.kind === 'helper') {
+      helperAct(p.id);
+    } else {
+      tubeVignette(p.id);
+    }
+    state.nextIdleAt = state.t + 9;
+  }
+
+  // ---- 助っ人のはたらき（しずくを管へ送る） ----
+  var HELP = {
+    saliva: { from: 'salivaFrom', to: 'salivaTo', fill: '#93dcf4', line: '#55b6d8' },
+    liver: { from: 'liverFrom', to: 'liverTo', fill: '#97d67f', line: '#62aa52' },
+    gall: { from: 'gallFrom', to: 'gallTo', fill: '#97d67f', line: '#62aa52' },
+    panc: { from: 'pancFrom', to: 'pancTo', fill: '#ffdb6b', line: '#e3ad3c' }
+  };
+  function helperAct(id, delay) {
+    var h = HELP[id];
+    if (!h || !isPlaced(id)) return;
+    delay = delay || 0;
+    var p = pieces[id];
+    p.pulseAt = state.t + delay;
+    p.pulseKind = 'squeeze';
+    var a = R[h.from], b = R[h.to];
+    for (var i = 0; i < 3; i++) {
+      state.particles.push({
+        kind: 'drop', a: a, b: { x: b.x + rand(-3, 3), y: b.y + rand(-3, 3) },
+        bend: rand(-10, 10), t0: state.t + delay + 0.12 + i * 0.15, dur: 0.5,
+        r: 4.6, fill: h.fill, line: h.line
+      });
+    }
+    log('helper', { id: id });
+  }
+
+  // ---- 食べ物の旅 ----
+  function softLinear(u) { return 0.55 * u + 0.45 * ease.inOutSine(u); }
+
+  function stepPath(poly, s0, s1, dur, o) {
+    o = o || {};
+    return {
+      dur: dur,
+      enter: function (j) {
+        var p0 = poly.at(s0);
+        this.dx = j.tok.vis ? j.tok.x - p0.x : 0;
+        this.dy = j.tok.vis ? j.tok.y - p0.y : 0;
+        j.tok.vis = true;
+        j.tok.alpha = 1;
+        j.tok.scale = 1;
+        if (o.enter) o.enter(j);
+      },
+      update: function (j, u, dt) {
+        var e = (o.ease || softLinear)(u);
+        var s = lerp(s0, s1, e);
+        var p = poly.at(s);
+        var k = 1 - span(u, 0, 0.14);
+        j.tok.x = p.x + this.dx * k;
+        j.tok.y = p.y + this.dy * k;
+        if (o.stage) j.tok.stage = lerp(o.stage[0], o.stage[1], o.stageSpan ? span(u, o.stageSpan[0], o.stageSpan[1]) : u);
+        if (o.r) j.tok.r = lerp(o.r[0], o.r[1], u);
+        if (o.tick) o.tick(j, u, dt, s, p);
+      },
+      exit: o.exit
+    };
+  }
+
+  function stepPopIn(pt, stage, r) {
+    return {
+      dur: 0.24,
+      enter: function (j) {
+        j.tok.vis = true; j.tok.x = pt.x; j.tok.y = pt.y; j.tok.stage = stage; j.tok.r = r; j.tok.alpha = 1; j.tok.scale = 0;
+      },
+      update: function (j, u) { j.tok.scale = ease.outBack(u); }
+    };
+  }
+
+  function stepFadeOut() {
+    return {
+      dur: 0.42,
+      enter: function (j) {
+        if (j.tok.vis) burst(j.tok.x, j.tok.y, 5, ['#fff3a0', '#ffffff', '#ffd97a'], 34);
+      },
+      update: function (j, u) {
+        j.tok.scale = 1 + 0.3 * ease.outCubic(u);
+        j.tok.alpha = 1 - ease.inQuad(u);
+      },
+      exit: function (j) { j.tok.vis = false; }
+    };
+  }
+
+  function burst(x, y, n, colors, speed) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.PI * 2 * (i + Math.random() * 0.6) / n;
+      var v = speed * rand(0.6, 1.1);
+      state.particles.push({
+        kind: 'spark', x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        age: 0, life: rand(0.45, 0.75), r: rand(4, 6.5), color: DP.pick(colors)
+      });
+    }
+  }
+
+  function pushOrgan(j, id, first) {
+    var S = j.steps;
+    j.organ = id;
+    log('organ', { id: id, final: j.final });
+    switch (id) {
+      case 'mouth':
+        // 手のおにぎりが口へ → もぐもぐ → かまれて小さなつぶに
+        S.push({
+          dur: 0.62,
+          enter: function (jj) {
+            state.handFood = false;
+            jj.tookHand = true;
+            jj.tok.vis = true; jj.tok.stage = 0; jj.tok.alpha = 1; jj.tok.scale = 1;
+          },
+          update: function (jj, u) {
+            var e = ease.inOutQuad(u);
+            jj.tok.x = lerp(HAND.x, R.mouth.x, e);
+            jj.tok.y = lerp(HAND.y, R.mouth.y - 2, e) - Math.sin(Math.PI * e) * 64;
+            jj.tok.r = lerp(28, 17, e);
+            state.mouthOpen = 1 + 0.32 * span(u, 0.35, 0.9);
+          }
+        });
+        S.push({
+          dur: 1.4,
+          update: function (jj, u) {
+            jj.tok.alpha = 1 - span(u, 0, 0.1);
+            jj.tok.scale = 1 - 0.45 * span(u, 0, 0.1);
+            if (u >= 0.1) jj.tok.vis = false;
+            if (u < 0.1) state.mouthOpen = 1.32;
+            else if (u < 0.9) state.mouthOpen = 0.66 + 0.46 * Math.cos((u - 0.1) / 0.8 * 3 * Math.PI * 2);
+            else state.mouthOpen = lerp(1.12, 1.3, span(u, 0.9, 1));
+            if (!jj.sal && u > 0.16) { jj.sal = true; helperAct('saliva'); }
+          },
+          exit: function (jj) { jj.tok.stage = 1; }
+        });
+        S.push({
+          dur: 0.5,
+          enter: function (jj) {
+            jj.tok.vis = true; jj.tok.alpha = 1; jj.tok.x = R.mouth.x; jj.tok.y = R.mouth.y + 3; jj.tok.r = 14; jj.tok.stage = 1; jj.tok.scale = 0;
+          },
+          update: function (jj, u) {
+            jj.tok.scale = ease.outBack(span(u, 0, 0.6));
+            state.mouthOpen = lerp(1.3, 1, span(u, 0.55, 1));
+          },
+          exit: function () { state.mouthOpen = 1; }
+        });
+        break;
+
+      case 'eso':
+        // ごっくん：つぶのまま下へ
+        if (first) S.push(stepPopIn(R.eso.at(0), 1, 15));
+        S.push(stepPath(R.eso, 0, R.eso.length, 0.95, { stage: [1, 1], r: [15, 15], ease: ease.inOutQuad }));
+        break;
+
+      case 'stomach':
+        // ぐるぐるまぜられて、つぶ → ドロドロ
+        if (first) S.push(stepPopIn(R.stomach.at(0), 1, 15));
+        S.push(stepPath(R.stomach, 0, R.stomach.length, 2.5, {
+          stage: [1, 2], stageSpan: [0.28, 0.8], r: [15, 19],
+          tick: function (jj, u) { state.churn = Math.sin(Math.PI * span(u, 0.02, 0.98)); },
+          exit: function () { state.churn = 0; }
+        }));
+        break;
+
+      case 'small':
+        // 十二指腸で助っ人の汁がまざる → うねうね進みながら栄養（星）が体へ
+        if (first) S.push(stepPopIn(R.small.at(0), 2, 19));
+        S.push(stepPath(R.small, 0, R.duoS, 0.62, { stage: [2, 2], r: [19, 17] }));
+        S.push({
+          dur: 1.5,
+          enter: function (jj) {
+            var any = isPlaced('liver') || isPlaced('gall') || isPlaced('panc');
+            this.dur = any ? 1.5 : 0.3;
+            jj.hx = jj.tok.x; jj.hy = jj.tok.y;
+            helperAct('liver', 0);
+            helperAct('gall', 0.28);
+            helperAct('panc', 0.46);
+          },
+          update: function (jj, u) {
+            jj.tok.stage = 2 + ease.inOutSine(span(u, 0.35, 1));
+            jj.tok.y = jj.hy + Math.sin(u * Math.PI * 4) * 1.6;
+          }
+        });
+        S.push(stepPath(R.small, R.duoS, R.small.length, 3.5, {
+          stage: [3, 4], stageSpan: [0.2, 1], r: [17, 12.5],
+          enter: function (jj) { jj.emit = 0; },
+          tick: function (jj, u, dt, s, p) {
+            // 横行結腸のうしろをくぐる間はうっすら
+            if (isPlaced('large')) {
+              var a = span(s, R.tunnelA - 6, R.tunnelA + 6), b = span(s, R.tunnelB - 6, R.tunnelB + 6);
+              jj.tok.alpha = 1 - 0.78 * (a - b);
+            }
+            jj.emit -= dt;
+            if (jj.emit <= 0 && s > R.tunnelB + 10) {
+              jj.emit = 0.17;
+              var ang = rand(0, Math.PI * 2);
+              state.particles.push({
+                kind: 'star', x: p.x, y: p.y, vx: Math.cos(ang) * rand(26, 46), vy: Math.sin(ang) * rand(26, 46) - 8,
+                age: 0, life: rand(1.0, 1.5), r: rand(5, 7.5), rot: rand(0, 6), vr: rand(-2, 2),
+                color: DP.pick(['#fff2a0', '#ffd97a', '#ffc4d6', '#fff6c8'])
+              });
+            }
+          },
+          exit: function (jj) { jj.tok.alpha = 1; }
+        }));
+        break;
+
+      case 'large':
+        // 水分（青いしずく）が吸われて、だんだん茶色く・かたく
+        if (first) S.push(stepPopIn(R.large.at(0), 4, 12.5));
+        S.push(stepPath(R.large, 0, R.large.length, 3.3, {
+          stage: [4, 5], stageSpan: [0.1, 0.9], r: [12.5, 15],
+          enter: function (jj) { jj.emit = 0.1; jj.side = 1; },
+          tick: function (jj, u, dt, s, p) {
+            jj.emit -= dt;
+            if (jj.emit <= 0 && u < 0.9) {
+              jj.emit = 0.24;
+              jj.side = -jj.side;
+              var n = p.ang + Math.PI / 2 * jj.side;
+              state.particles.push({
+                kind: 'water', x: p.x + Math.cos(n) * 8, y: p.y + Math.sin(n) * 8,
+                vx: Math.cos(n) * 30, vy: Math.sin(n) * 30, ang: n,
+                age: 0, life: 0.95, r: 4.2
+              });
+            }
+          }
+        }));
+        break;
+
+      case 'oshiri':
+        // （全部そろった通しのときだけ）かわいいうんちがぽん！
+        S.push({
+          dur: 0.75,
+          enter: function (jj) {
+            pulse(pieces.oshiri, 'wiggle');
+            jj.sx = jj.tok.x; jj.sy = jj.tok.y;
+            jj.tok.vis = true; jj.tok.alpha = 1; jj.tok.scale = 1;
+          },
+          update: function (jj, u) {
+            var e = ease.inOutQuad(span(u, 0.25, 1));
+            jj.tok.x = lerp(jj.sx, R.oshiri.x, e);
+            jj.tok.y = lerp(jj.sy, R.oshiri.y + 22, e);
+            jj.tok.stage = 5 + 0.5 * span(u, 0.5, 1);
+            jj.tok.r = lerp(15, 17, u);
+          }
+        });
+        S.push({
+          dur: 1.0,
+          enter: function (jj) {
+            jj.sx = jj.tok.x; jj.sy = jj.tok.y;
+            burst(jj.tok.x, jj.tok.y, 8, ['#fff3a0', '#ffffff', '#ffc4d6', '#bfeaff'], 60);
+            log('poopOut');
+          },
+          update: function (jj, u) {
+            var e = ease.outQuad(u);
+            jj.tok.x = lerp(jj.sx, POOP_LAND.x, e);
+            jj.tok.y = lerp(jj.sy, POOP_LAND.y, u) - Math.sin(Math.PI * u) * 150;
+            jj.tok.stage = 5.5 + 0.5 * span(u, 0, 0.25);
+            jj.tok.r = lerp(17, POOP_LAND.r / 1.05, ease.outCubic(u));
+          },
+          exit: function (jj) {
+            var w = figToWorld(jj.tok.x, jj.tok.y);
+            state.poop = { x: w.x, y: w.y, r: POOP_LAND.r, bornAt: state.t, goneAt: -1 };
+            jj.tok.vis = false;
+            celebrate();
+          }
+        });
+        break;
+    }
+  }
+
+  function startJourney(startId, final) {
+    cancelJourney();
+    var j = {
+      idx: ORDER.indexOf(startId), final: !!final, organ: startId,
+      steps: [], si: 0, st: 0, ending: false, done: false, tookHand: false,
+      tok: { x: 0, y: 0, stage: 0, r: 15, alpha: 1, scale: 1, vis: false }
+    };
+    state.journey = j;
+    log('journeyStart', { from: startId, final: j.final });
+    pushOrgan(j, startId, true);
+    return j;
+  }
+
+  function advance(j) {
+    if (j.ending || (j.final && j.organ === 'oshiri')) { j.done = true; return; }
+    var nextId = ORDER[j.idx + 1];
+    var canGo = nextId && isPlaced(nextId) && (nextId !== 'oshiri' || j.final);
+    if (canGo) {
+      j.idx++;
+      pushOrgan(j, nextId, false);
+      return;
+    }
+    // ここまで。おしりがはまっていれば、ふりふりだけ（うんちは全部そろってから）
+    if (nextId === 'oshiri' && isPlaced('oshiri')) pulse(pieces.oshiri, 'wiggle');
+    j.ending = true;
+    j.steps.push(stepFadeOut());
+  }
+
+  function updateJourney(dt) {
+    var j = state.journey;
+    if (!j) return;
+    var guard = 0;
+    while (!j.done && guard++ < 10) {
+      if (j.si >= j.steps.length) { advance(j); continue; }
+      var st = j.steps[j.si];
+      if (!st.started) {
+        st.started = true;
+        j.st = 0;
+        if (st.enter) st.enter(j);
+      } else {
+        j.st += dt;
+      }
+      var u = st.dur > 0 ? clamp(j.st / st.dur, 0, 1) : 1;
+      if (st.update) st.update(j, u, dt);
+      if (u >= 1) {
+        if (st.exit) st.exit(j);
+        j.si++;
+        dt = 0;
+        continue;
+      }
+      break;
+    }
+    if (j.done) endJourney(j);
+  }
+
+  function endJourney(j) {
+    if (state.journey === j) state.journey = null;
+    state.churn = 0;
+    state.mouthOpen = 1;
+    if (j.tookHand && !j.final) regrowHandFood(0.25);
+    state.nextIdleAt = state.t + rand(7, 10);
+    log('journeyEnd', { at: j.organ, final: j.final });
+  }
+
+  function cancelJourney() {
+    var j = state.journey;
+    if (!j) return;
+    if (j.tok.vis) burst(j.tok.x, j.tok.y, 4, ['#ffffff', '#fff3a0'], 28);
+    state.journey = null;
+    state.churn = 0;
+    state.mouthOpen = 1;
+    if (j.tookHand) regrowHandFood(0.1);
+  }
+
+  function regrowHandFood(delay) {
+    state.handFood = true;
+    state.handFoodAt = state.t + delay;
+  }
+
+  /** いま流れている旅が、このまま id まで届くか */
+  function journeyWillReach(id) {
+    var j = state.journey;
+    if (!j || j.ending || j.done) return false;
+    var xi = ORDER.indexOf(id);
+    if (xi <= j.idx) return false;
+    for (var i = j.idx + 1; i <= xi; i++) if (!isPlaced(ORDER[i])) return false;
+    return true;
+  }
+
+  function tubeVignette(id) {
+    if (id === 'oshiri') {
+      pulse(pieces.oshiri, 'wiggle');
+      pieces.oshiri.pulseAt = state.t + 0.35;
+      return;
+    }
+    if (journeyWillReach(id)) return;
+    startJourney(id, false);
+  }
+
+  function startIdleJourney() {
+    // いまつながっているところまで、食べ物がもう一度たびをする
+    var heads = [];
+    for (var i = 0; i < ORDER.length - 1; i++) {
+      if (isPlaced(ORDER[i]) && (i === 0 || !isPlaced(ORDER[i - 1]))) heads.push(ORDER[i]);
+    }
+    var helpers = ['saliva', 'liver', 'gall', 'panc'].filter(isPlaced);
+    if (!heads.length || (helpers.length && Math.random() < 0.25)) {
+      if (helpers.length) helperAct(DP.pick(helpers));
+      else if (isPlaced('oshiri')) pulse(pieces.oshiri, 'wiggle');
+      state.nextIdleAt = state.t + rand(5, 8);
+      return;
+    }
+    startJourney(isPlaced('mouth') ? 'mouth' : DP.pick(heads), false);
+  }
+
+  function celebrate() {
+    state.celebrateAt = state.t;
+    state.happyUntil = state.t + 6.5;
+    for (var i = 0; i < 5; i++) hop(i % 2 ? 16 : 24, 0.42, 0.1 + i * 0.5);
+    // 左右からクラッカー
+    for (var k = 0; k < 70; k++) {
+      var left = k % 2 === 0;
+      spawnConfetti(left ? rand(-20, 60) : rand(W - 60, W + 20), rand(H * 0.55, H * 0.8),
+        (left ? 1 : -1) * rand(160, 520), rand(-760, -380));
+    }
+    log('celebrate');
+  }
+
+  function spawnConfetti(x, y, vx, vy) {
+    if (state.confetti.length > 260) return;
+    state.confetti.push({
+      x: x, y: y, vx: vx, vy: vy, rot: rand(0, 6.28), vr: rand(-6, 6),
+      w: rand(9, 16), h: rand(6, 11), color: DP.pick(CONFETTI), shape: Math.random() < 0.25 ? 1 : 0,
+      ph: rand(0, 6.28), fl: rand(4, 9), age: 0, life: rand(3.2, 5)
+    });
+  }
+
+  function startReset() {
+    if (state.phase !== 'complete') return;
+    state.phase = 'resetting';
+    state.resetAt = state.t;
+    cancelJourney();
+    state.poop.goneAt = state.t;
+    byZ.forEach(function (p, i) {
+      p.pulseKind = 'vanish';
+      p.pulseAt = state.t + i * 0.035;
+    });
+    log('reset');
+  }
+
+  // ------------------------------------------------------------
+  // 入力
+  // ------------------------------------------------------------
+  function toWorld(e) {
+    var r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left - view.ox) / view.s, y: (e.clientY - r.top - view.oy) / view.s };
+  }
+
+  function pickPiece(wx, wy) {
+    var best = null, bd = 1e9;
+    pieceList.forEach(function (p) {
+      if (p.state !== 'tray' && p.state !== 'return') return;
+      if (state.t < p.appearAt) return;
+      var pad = PADS[p.pad];
+      var d = Math.min(Math.hypot(wx - p.x, wy - p.y), Math.hypot(wx - pad.x, wy - pad.y));
+      if (d < PAD_R + 10 && d < bd) { bd = d; best = p; }
+    });
+    return best;
+  }
+
+  function onDown(e) {
+    e.preventDefault();
+    state.lastInputAt = state.t;
+    var w = toWorld(e);
+    if (state.phase === 'complete') {
+      var po = state.poop;
+      if (po && Math.hypot(w.x - po.x, w.y - po.y) < po.r * 1.7) startReset();
+      return;
+    }
+    if (state.phase !== 'play' || state.drag) return;
+    var p = pickPiece(w.x, w.y);
+    if (!p) return;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 無くても動く */ }
+    p.state = 'drag';
+    p.tween = null;
+    state.drag = {
+      id: p.id, pid: e.pointerId, px: w.x, py: w.y,
+      gx: p.x - w.x, gy: p.y - w.y, s0: p.scale, t0: state.t,
+      lift: e.pointerType === 'mouse' ? 0 : 36
+    };
+    log('pick', { id: p.id });
+  }
+
+  function onMove(e) {
+    var d = state.drag;
+    if (!d || d.pid !== e.pointerId) return;
+    e.preventDefault();
+    var w = toWorld(e);
+    d.px = w.x;
+    d.py = w.y;
+    state.lastInputAt = state.t;
+  }
+
+  function onUp(e) {
+    var d = state.drag;
+    if (!d || d.pid !== e.pointerId) return;
+    e.preventDefault();
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* 無視 */ }
+    var w = toWorld(e);
+    if (e.type !== 'pointercancel') { d.px = w.x; d.py = w.y; }
+    state.lastInputAt = state.t;
+    var p = pieces[d.id];
+    state.drag = null;
+    var tg = figToWorld(p.cx, p.cy);
+    var near = Math.hypot(p.x - tg.x, p.y - tg.y) < SNAP_RELEASE || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_RELEASE - 12;
+    if (near) snapTo(p); else returnToTray(p);
+  }
+
+  function snapTo(p) {
+    var tg = figToWorld(p.cx, p.cy);
+    p.state = 'snap';
+    p.tween = {
+      t0: state.t, dur: 0.17, x0: p.x, y0: p.y, s0: p.scale, x1: tg.x, y1: tg.y, s1: 1, ease: ease.outCubic,
+      done: function () { place(p); }
+    };
+  }
+
+  function returnToTray(p) {
+    var pad = PADS[p.pad];
+    p.state = 'return';
+    p.tween = {
+      t0: state.t, dur: 0.4, x0: p.x, y0: p.y, s0: p.scale, x1: pad.x, y1: pad.y, s1: p.trayScale, ease: ease.outCubic,
+      done: function () { p.state = 'tray'; }
+    };
+    log('return', { id: p.id });
+  }
+
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onUp);
+  ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart'].forEach(function (n) {
+    document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
+  });
+
+  // ------------------------------------------------------------
+  // 更新
+  // ------------------------------------------------------------
+  function update(dt) {
+    var t = state.t;
+
+    // 体：呼吸でゆっくり上下、ほんの少しゆれる（放置しても止まらない）
+    var br = Math.sin(t * Math.PI * 2 / 3.7);
+    var f = state.fig;
+    f.sx = 1 + 0.004 * br;
+    f.sy = 1 + 0.009 * br;
+    f.rot = Math.sin(t * Math.PI * 2 / 6.3) * 0.0045;
+    var dy = 0;
+    for (var i = state.hops.length - 1; i >= 0; i--) {
+      var hp = state.hops[i];
+      var hu = (t - hp.t0) / hp.dur;
+      if (hu >= 1) { state.hops.splice(i, 1); continue; }
+      if (hu > 0) dy -= hp.h * Math.sin(Math.PI * hu);
+    }
+    f.dy = dy;
+
+    // まばたき
+    if (t > state.blinkAt) {
+      state.blinkU = (t - state.blinkAt) / 0.16;
+      if (state.blinkU >= 1) { state.blinkU = 0; state.blinkAt = t + rand(2.2, 5); }
+    }
+
+    // ドラッグ中のピース
+    var d = state.drag;
+    if (d) {
+      var p = pieces[d.id];
+      var k = ease.outCubic(clamp((t - d.t0) / 0.16, 0, 1));
+      p.x = d.px + lerp(d.gx, 0, k);
+      p.y = d.py + lerp(d.gy, -d.lift, k);
+      p.scale = lerp(d.s0, p.dragScale, k);
+      var tg = figToWorld(p.cx, p.cy);
+      if (Math.hypot(p.x - tg.x, p.y - tg.y) < SNAP_AUTO || Math.hypot(d.px - tg.x, d.py - tg.y) < SNAP_AUTO - 6) {
+        try { canvas.releasePointerCapture(d.pid); } catch (err) { /* 無視 */ }
+        state.drag = null;
+        snapTo(p);
+      }
+    }
+
+    // トゥイーン
+    pieceList.forEach(function (q) {
+      var tw = q.tween;
+      if (!tw) return;
+      var u = clamp((t - tw.t0) / tw.dur, 0, 1), e = tw.ease(u);
+      q.x = lerp(tw.x0, tw.x1, e);
+      q.y = lerp(tw.y0, tw.y1, e);
+      q.scale = lerp(tw.s0, tw.s1, e);
+      if (u >= 1) { q.tween = null; tw.done(); }
+    });
+
+    // 視線
+    var lx = 0, ly = 0, target = null;
+    if (state.drag) target = { x: state.drag.px, y: state.drag.py };
+    else if (state.journey && state.journey.tok.vis) target = state.journey.tok;
+    else if (state.poop && state.poop.goneAt < 0) target = state.poop;
+    if (target) {
+      var ex = target.x - 600, ey = target.y - 132, el = Math.hypot(ex, ey) || 1;
+      var m = Math.min(1, el / 120);
+      lx = ex / el * 4 * m; ly = ey / el * 3.4 * m;
+    } else {
+      lx = Math.sin(t * 0.43) * 2.6; ly = Math.sin(t * 0.31 + 1) * 1.4;
+    }
+    state.look.x += (lx - state.look.x) * Math.min(1, dt * 7);
+    state.look.y += (ly - state.look.y) * Math.min(1, dt * 7);
+
+    // 通しアニメの開始
+    if (state.phase === 'finale' && !state.finalStarted && t >= state.finaleAt) {
+      state.finalStarted = true;
+      state.particles.length = 0;
+      startJourney('mouth', true);
+    }
+    updateJourney(dt);
+
+    // お祝い
+    if (state.phase === 'finale' && state.celebrateAt > 0) {
+      var ct = t - state.celebrateAt;
+      if (ct < 4.2) {
+        state.confAcc = (state.confAcc || 0) + dt * 34;
+        while (state.confAcc >= 1) {
+          state.confAcc -= 1;
+          spawnConfetti(rand(-40, W + 40), rand(-80, -20), rand(-40, 40), rand(60, 160));
+        }
+      }
+      if (ct > 5.2) {
+        state.phase = 'complete';
+        state.celebrateAt = -99;
+        regrowHandFood(0.2);
+        state.nextIdleAt = t + 9;
+        log('complete');
+      }
+    }
+
+    // もう一回（うんちをタップ）
+    if (state.phase === 'resetting' && t - state.resetAt > 0.85) newGame();
+
+    // ひとりでに動く（放置中）
+    if ((state.phase === 'play' || state.phase === 'complete') && !state.journey && !state.drag &&
+      t > state.nextIdleAt && t - state.lastInputAt > 2.5) {
+      startIdleJourney();
+    }
+
+    // トレイの台：もう出すピースが無ければ消えていく
+    for (var pi = 0; pi < PADS.length; pi++) {
+      var used = false;
+      for (var qi = 0; qi < pieceList.length; qi++) {
+        var qq = pieceList[qi];
+        if (qq.pad === pi && qq.state !== 'placed' && qq.state !== 'queue') { used = true; break; }
+      }
+      var want = used || state.queue.length > 0 ? 1 : 0;
+      state.padAlpha[pi] += (want - state.padAlpha[pi]) * Math.min(1, dt * 4);
+    }
+
+    // 粒
+    var ps = state.particles;
+    for (var a = ps.length - 1; a >= 0; a--) {
+      var q = ps[a];
+      if (q.kind === 'drop') {
+        if (t > q.t0 + q.dur) { burst(q.b.x, q.b.y, 2, [q.fill, '#ffffff'], 18); ps.splice(a, 1); }
+        continue;
+      }
+      q.age += dt;
+      if (q.age >= q.life) { ps.splice(a, 1); continue; }
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      if (q.kind === 'star') { q.vx *= 1 - 0.9 * dt; q.vy *= 1 - 0.9 * dt; q.rot += q.vr * dt; }
+      else if (q.kind === 'water') { q.vx *= 1 - 1.6 * dt; q.vy *= 1 - 1.6 * dt; }
+      else if (q.kind === 'spark') { q.vx *= 1 - 2.2 * dt; q.vy *= 1 - 2.2 * dt; }
+    }
+    var cf = state.confetti;
+    for (var c = cf.length - 1; c >= 0; c--) {
+      var o = cf[c];
+      o.age += dt;
+      if (o.age >= o.life || o.y > H + 60) { cf.splice(c, 1); continue; }
+      o.vy += 420 * dt;
+      o.vx *= 1 - 0.9 * dt;
+      if (o.vy > 150) o.vy = 150 + (o.vy - 150) * (1 - 3 * dt);
+      o.x += (o.vx + Math.sin(o.ph + o.age * 2.3) * 30) * dt;
+      o.y += o.vy * dt;
+      o.rot += o.vr * dt;
+    }
+    state.bubbles.forEach(function (b) {
+      b.y -= b.v * dt;
+      if (b.y < -b.r - 10) { b.y = H + b.r + 10; b.x = rand(0, W); }
+    });
+  }
+
+  // ------------------------------------------------------------
+  // 描画
+  // ------------------------------------------------------------
+  function drawSprite(g, p, img, x, y, sx, sy, rot, ax, ay) {
+    var sp = p.sprite;
+    g.save();
+    g.translate(x + (ax || 0), y + (ay || 0));
+    if (rot) g.rotate(rot);
+    g.scale(sx, sy);
+    g.drawImage(img, sp.ox - p.cx - (ax || 0), sp.oy - p.cy - (ay || 0), sp.w, sp.h);
+    g.restore();
+  }
+
+  function drawPlaced(g, p) {
+    var t = state.t;
+    var sx = 1, sy = 1, rot = 0, ax = 0, ay = 0;
+    // いつも小さく動いている
+    var w = Math.sin(t * 1.9 + p.ph) * 0.013;
+    sx += w; sy -= w;
+    if (p.id === 'mouth') {
+      sy *= clamp(state.mouthOpen, 0.2, 1.4);
+      ay = -p.h / 2 + 4; // 上のくちびるを支点に開け閉め
+    }
+    if (p.id === 'stomach' && state.churn > 0) {
+      var c = Math.sin(t * 11) * 0.055 * state.churn;
+      sx += c; sy -= c;
+      rot += Math.sin(t * 7) * 0.02 * state.churn;
+    }
+    if (p.id === 'small' || p.id === 'large' || p.id === 'eso') {
+      // 食べ物が通っている間、ぜん動っぽくふくらむ
+      var j = state.journey;
+      if (j && j.organ === p.id && j.tok.vis) {
+        var v = Math.sin(t * 9) * 0.012;
+        sx += v; sy += v;
+      }
+    }
+    var pu = (t - p.pulseAt);
+    if (pu >= 0) {
+      if (p.pulseKind === 'pop' && pu < 0.5) {
+        var u1 = pu / 0.5;
+        var b = Math.sin(u1 * Math.PI * 2.5) * (1 - u1) * 0.17;
+        sx += b; sy += b;
+      } else if (p.pulseKind === 'squeeze' && pu < 0.7) {
+        var u2 = pu / 0.7;
+        var q = Math.sin(u2 * Math.PI * 3) * (1 - u2) * 0.14;
+        sx -= q; sy += q;
+      } else if (p.pulseKind === 'wiggle' && pu < 0.8) {
+        var u3 = pu / 0.8;
+        rot += Math.sin(u3 * Math.PI * 6) * (1 - u3) * 0.26;
+      } else if (p.pulseKind === 'vanish') {
+        var u4 = clamp(pu / 0.3, 0, 1);
+        var s4 = 1 + 0.2 * Math.sin(u4 * Math.PI) - ease.inQuad(u4);
+        sx *= Math.max(0, s4); sy *= Math.max(0, s4);
+        if (u4 >= 1) return;
+      }
+    }
+    drawSprite(g, p, p.sprite.img, p.cx, p.cy, sx, sy, rot, ax, ay);
+  }
+
+  function drawLoose(g, p, lifted) {
+    var t = state.t;
+    var x = p.x, y = p.y, s = p.scale, rot = 0;
+    if (p.state === 'tray') {
+      var au = clamp((t - p.appearAt) / 0.36, 0, 1);
+      if (au <= 0) return;
+      s *= ease.outBack(au);
+      y += Math.sin(t * 1.5 + p.ph) * 3.2;
+      rot = Math.sin(t * 1.1 + p.ph * 1.7) * 0.04;
+    }
+    var sh = lifted ? 12 : 5;
+    g.save();
+    g.globalAlpha = lifted ? 0.5 : 0.75;
+    drawSprite(g, p, p.sprite.shadow, x + sh * 0.5, y + sh, s, s, rot);
+    g.restore();
+    drawSprite(g, p, p.sprite.img, x, y, s, s, rot);
+  }
+
+  function drawParticle(g, q) {
+    var t = state.t;
+    if (q.kind === 'drop') {
+      var u = (t - q.t0) / q.dur;
+      if (u < 0 || u > 1) return;
+      var e = ease.inOutQuad(u);
+      var mx = (q.a.x + q.b.x) / 2, my = (q.a.y + q.b.y) / 2;
+      var nx = -(q.b.y - q.a.y), ny = q.b.x - q.a.x, nl = Math.hypot(nx, ny) || 1;
+      var cx = mx + nx / nl * q.bend, cy = my + ny / nl * q.bend;
+      var x = (1 - e) * (1 - e) * q.a.x + 2 * (1 - e) * e * cx + e * e * q.b.x;
+      var y = (1 - e) * (1 - e) * q.a.y + 2 * (1 - e) * e * cy + e * e * q.b.y;
+      var e2 = Math.min(1, e + 0.05);
+      var x2 = (1 - e2) * (1 - e2) * q.a.x + 2 * (1 - e2) * e2 * cx + e2 * e2 * q.b.x;
+      var y2 = (1 - e2) * (1 - e2) * q.a.y + 2 * (1 - e2) * e2 * cy + e2 * e2 * q.b.y;
+      DP.droplet(g, x, y, q.r * (0.6 + 0.4 * Math.min(1, u * 4)), Math.atan2(y2 - y, x2 - x), q.fill, q.line);
+      return;
+    }
+    var k = q.age / q.life;
+    g.save();
+    if (q.kind === 'star') {
+      g.globalAlpha = k < 0.15 ? k / 0.15 : 1 - span(k, 0.55, 1);
+      DP.star5(g, q.x, q.y, q.r * (0.7 + 0.3 * Math.sin(k * Math.PI)), q.rot, q.color);
+    } else if (q.kind === 'water') {
+      g.globalAlpha = 1 - span(k, 0.5, 1);
+      DP.droplet(g, q.x, q.y, q.r, q.ang, '#9fdcf6', '#5fb9dd');
+    } else {
+      g.globalAlpha = 1 - k;
+      DP.sparkle(g, q.x, q.y, q.r * (1 - k * 0.4), q.color);
+    }
+    g.restore();
+  }
+
+  function render() {
+    var g = ctx, t = state.t;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.drawImage(layers.bg, 0, 0);
+    var k = view.dpr * view.s;
+    g.setTransform(k, 0, 0, k, view.dpr * view.ox, view.dpr * view.oy);
+
+    // ただよう泡
+    g.fillStyle = 'rgba(255,255,255,0.26)';
+    state.bubbles.forEach(function (b) {
+      g.beginPath();
+      g.arc(b.x + Math.sin(t * 0.5 + b.ph) * 14, b.y, b.r, 0, Math.PI * 2);
+      g.fill();
+    });
+
+    // トレイの台
+    for (var i = 0; i < PADS.length; i++) {
+      var pa = state.padAlpha[i];
+      if (pa < 0.01) continue;
+      g.save();
+      g.globalAlpha = pa;
+      g.fillStyle = 'rgba(120,170,180,0.13)';
+      g.beginPath(); g.arc(PADS[i].x, PADS[i].y + 6, PAD_R, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.62)';
+      g.strokeStyle = 'rgba(255,255,255,0.95)';
+      g.lineWidth = 5;
+      g.beginPath(); g.arc(PADS[i].x, PADS[i].y, PAD_R, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.restore();
+    }
+
+    // 足もとのかげ
+    var air = clamp(-state.fig.dy / 30, 0, 1);
+    g.fillStyle = 'rgba(70,100,110,' + (0.13 - 0.05 * air) + ')';
+    g.beginPath();
+    g.ellipse(600, 788, 178 * (1 - 0.15 * air), 12 * (1 - 0.15 * air), 0, 0, Math.PI * 2);
+    g.fill();
+
+    // ---- 体の座標系 ----
+    g.save();
+    applyFig(g);
+    g.drawImage(layers.child, CREG.x, CREG.y, CREG.w, CREG.h);
+    DP.drawEyes(g, state.look, state.blinkU > 0 ? Math.sin(state.blinkU * Math.PI) : 0, t < state.happyUntil ? 1 : 0);
+    g.save();
+    g.globalAlpha = 0.36;
+    g.drawImage(layers.wells, CREG.x, CREG.y, CREG.w, CREG.h);
+    g.restore();
+    byZ.forEach(function (p) { if (p.state === 'placed') drawPlaced(g, p); });
+
+    // 手のおにぎり
+    if (state.handFood) {
+      var hu = clamp((t - state.handFoodAt) / 0.35, 0, 1);
+      if (hu > 0) {
+        g.save();
+        g.translate(HAND.x, HAND.y + Math.sin(t * 2.1) * 1.8);
+        g.rotate(Math.sin(t * 1.3) * 0.05);
+        var hs = ease.outBack(hu);
+        g.scale(hs, hs);
+        DP.drawFood(g, 0, 28, t);
+        g.restore();
+      }
+    }
+
+    state.particles.forEach(function (q) { drawParticle(g, q); });
+
+    var j = state.journey;
+    if (j && j.tok.vis && j.tok.alpha > 0.01 && j.tok.scale > 0.01) {
+      var tk = j.tok;
+      g.save();
+      g.globalAlpha = clamp(tk.alpha, 0, 1);
+      g.translate(tk.x, tk.y + Math.sin(t * 9) * 0.8);
+      g.scale(tk.scale, tk.scale);
+      DP.drawFood(g, tk.stage, tk.r, t);
+      g.restore();
+    }
+    g.restore();
+
+    // ---- ワールド座標系 ----
+    pieceList.forEach(function (p) { if (p.state === 'tray') drawLoose(g, p, false); });
+    pieceList.forEach(function (p) { if (p.state === 'return' || p.state === 'snap') drawLoose(g, p, true); });
+
+    // うんち（ゴール）
+    var po = state.poop;
+    if (po) {
+      var age = t - po.bornAt;
+      var land = ease.outElastic(clamp(age / 0.9, 0, 1));
+      var sq = 1 + (1 - land) * 0.25;
+      var bob = Math.abs(Math.sin(t * 3.2)) * 7;
+      var s = 1;
+      if (po.goneAt >= 0) {
+        var gu = clamp((t - po.goneAt) / 0.4, 0, 1);
+        s = 1 + 0.25 * Math.sin(gu * Math.PI) - ease.inQuad(gu);
+        bob += gu * 60;
+      }
+      if (s > 0.01) {
+        g.fillStyle = 'rgba(70,100,110,0.13)';
+        g.beginPath();
+        g.ellipse(po.x, po.y + po.r * 1.02, po.r * 0.95 * s, 9 * s, 0, 0, Math.PI * 2);
+        g.fill();
+        g.save();
+        g.translate(po.x, po.y + po.r - bob);
+        g.scale(s * sq, s * (2 - sq) * (1 + Math.sin(t * 6.4) * 0.025));
+        g.translate(0, -po.r);
+        DP.drawPoop(g, po.r, t, true);
+        g.restore();
+        // まわりのキラキラ（においの線は描かない）
+        for (var si = 0; si < 4; si++) {
+          var sa = t * 0.9 + si * Math.PI / 2;
+          var tw = 0.6 + 0.4 * Math.sin(t * 4 + si * 1.7);
+          g.save();
+          g.globalAlpha = 0.9 * tw * clamp(s, 0, 1);
+          DP.sparkle(g, po.x + Math.cos(sa) * po.r * 1.45, po.y - 6 + Math.sin(sa) * po.r * 1.2, 9 * tw, si % 2 ? '#fff3a0' : '#ffffff');
+          g.restore();
+        }
+      }
+    }
+
+    if (state.drag) drawLoose(g, pieces[state.drag.id], true);
+
+    // 紙ふぶき
+    state.confetti.forEach(function (o) {
+      g.save();
+      g.globalAlpha = 1 - span(o.age / o.life, 0.8, 1);
+      g.translate(o.x, o.y);
+      g.rotate(o.rot);
+      g.scale(1, Math.cos(o.ph + o.age * o.fl));
+      g.fillStyle = o.color;
+      if (o.shape === 1) { g.beginPath(); g.arc(0, 0, o.h * 0.75, 0, Math.PI * 2); g.fill(); }
+      else g.fillRect(-o.w / 2, -o.h / 2, o.w, o.h);
+      g.restore();
+    });
+  }
+
+  // ------------------------------------------------------------
+  // ループ
+  // ------------------------------------------------------------
+  var last = 0;
+  function frame(now) {
+    var dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    last = now;
+    var sub = Math.max(1, Math.ceil(SPEED));
+    for (var i = 0; i < sub; i++) {
+      var d = dt * SPEED / sub;
+      state.t += d;
+      update(d);
+    }
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  var resizeTimer = 0;
+  function onResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 80);
+  }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
+
+  measurePieces();
+  resize();
+  newGame();
+  requestAnimationFrame(frame);
+
+  // 検証用（画面には何も出さない）
+  DP.debug = {
+    state: state, pieces: pieces, view: view, PADS: PADS,
+    figToWorld: figToWorld,
+    worldToClient: function (x, y) { return { x: x * view.s + view.ox, y: y * view.s + view.oy }; }
+  };
+})(window.DP);
