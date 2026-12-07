@@ -121,7 +121,7 @@
     p.state = 'snap';
     p.from = from;
     p.t0 = state.t;
-    p.dur = 0.2;
+    p.dur = 0.16;
     if (p.pad >= 0 && state.pads[p.pad] === p) {
       var pad = p.pad;
       state.pads[pad] = null;
@@ -279,7 +279,9 @@
     state.drag = null;
     state.lastAction = state.t;
     if (e.type === 'pointercancel') { sendBack(p, false); return; }
-    var dist = Math.hypot(p.x - p.sx, p.y - p.sy);
+    // 指の位置（ピースが追いつく前でも）と、いま描いている位置の近いほうで判定する（すばやく離しても公平に）
+    var fx = x - d.gx, fy = y - d.gy - 34;
+    var dist = Math.min(Math.hypot(p.x - p.sx, p.y - p.sy), Math.hypot(fx - p.sx, fy - p.sy));
     if (dist < LM.cfg.dropR * reach()) snap(p);
     else if (d.py < LM.TRAY_Y - 20) sendBack(p, true);   // 地図の上で離した＝はまらない場所
     else sendBack(p, false);                             // トレイに戻しただけ
@@ -366,7 +368,7 @@
       if (q.state === 'snap' || q.state === 'back') {
         var u = clamp((t - q.t0) / q.dur, 0, 1);
         var to = q.state === 'snap' ? [q.sx, q.sy] : q.to;
-        var e = q.state === 'snap' ? ease.outCubic(u) : ease.inOutSine(u);
+        var e = q.state === 'snap' ? u * u : ease.inOutSine(u); // はまるときは最後にスッと加速（吸い込まれる感じ）
         q.x = lerp(q.from[0], to[0], e);
         q.y = lerp(q.from[1], to[1], e) - (q.state === 'back' ? Math.sin(Math.PI * u) * 60 : 0);
         if (u >= 1) {
@@ -444,6 +446,7 @@
     if (u < 0 || u > 1) return [1, 1, 0];
     var squash = Math.sin(u * Math.PI * 3) * (1 - u) * 0.09;
     var extra = LM.joyExtra ? LM.joyExtra(p, u) : 0;
+    if (LM.joyHorizontal && LM.joyHorizontal(p)) return [1 + squash * 1.1, 1 - squash * 0.5, extra];
     return [1 - squash * 0.6, 1 + squash, extra];
   }
   LM.drawSprite = drawSprite;
