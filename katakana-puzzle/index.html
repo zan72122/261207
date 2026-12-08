@@ -121,7 +121,12 @@
     FLASH_A: 0.4,      // BRIEF7：その光のいちばん明るい時の濃さ（まん中。まわりはやわらかく消える）
     GENTLE_REACH: 2.75, // BRIEF8：やさしいモードの吸い付きの倍率（SNAP_R・AUTO_R・ATTRACT_R にかける）
     GENTLE_HOLD: 800,  // BRIEF8：Lv ボタンをこれだけ押し続けると、やさしいモード／通常モードが切り替わる（ms）
-    GENTLE_SLACK: 0.3  // BRIEF8：長押しの間に指がボタンからこれ以上はずれたら、長押しもタップも取り消す（1マス=1）
+    GENTLE_SLACK: 0.3, // BRIEF8：長押しの間に指がボタンからこれ以上はずれたら、長押しもタップも取り消す（1マス=1）
+    HIDE_SHOW: 1500,   // BRIEF9：はまってから、隠す文字が消え始めるまで（ms。この間は今までどおり見えている）
+    HIDE_FADE: 500,    // BRIEF9：ふっと消える長さ（ms）
+    HIDE_LATER: 400,   // BRIEF9：大人が段階／やさしいモードを途中で切り替えた時、隠し始めるまで（ms）
+    REVEAL_DELAY: 250, // BRIEF9：全部はまった（完成）時、隠れていた文字が出てき始めるまで（ms）
+    REVEAL_FADE: 600   // BRIEF9：隠れていた文字が出てくる長さ（ms。お祝いの波 900ms より前に出終わる）
   };
 
   var COL = {
@@ -157,8 +162,55 @@
     return v >= 1 && v <= MAX_LEVEL ? v : 1;   // 初回は L1
   }
   function saveLevel(v) { try { localStorage.setItem(LEVEL_KEY, String(v)); } catch (e) { /* */ } }
-  var level = loadLevel();
-  var nextLevel = 0;           // クリアした後、次のゲームで使うレベル（0=なし）
+
+  // ============================================================
+  // BRIEF9：30段階＝レベル（L1〜L6、上の LEVELS）×はまった文字を隠す割合（0／20／40／70／100%）
+  //   段階 s のレベルは ceil(s/5)、割合は HIDE_PCTS[(s-1)%5]。同じレベルの中で割合が上がり、100% の次は次のレベルの 0%。
+  //     1=L1・0%  2=L1・20%  3=L1・40%  4=L1・70%  5=L1・100%  6=L2・0% … 26=L6・0% … 30=L6・100%（最終段階）
+  //   表記は「L」を付けず、通し番号の数字だけ（Lv ボタンもレベル選びも）。
+  //   記憶は katakana-puzzle-stage（1〜30）。無い時は前の版の記憶 katakana-puzzle-level（Ln）を「Ln・0%」の段階として引き継ぐ。
+  //   レベルの記憶（katakana-puzzle-level）も今までどおり書く（段階のレベル）。
+  // ============================================================
+  var HIDE_PCTS = [0, 20, 40, 70, 100];
+  var PER_LEVEL = HIDE_PCTS.length;
+  var MAX_STAGE = MAX_LEVEL * PER_LEVEL;   // 30
+  var STAGE_KEY = 'katakana-puzzle-stage';
+  function stageLevel(s) { return Math.ceil(s / PER_LEVEL); }
+  function stagePct(s) { return HIDE_PCTS[(s - 1) % PER_LEVEL]; }
+  function loadStage() {
+    var v = NaN;
+    try { v = parseInt(localStorage.getItem(STAGE_KEY), 10); } catch (e) { /* なくても動く */ }
+    if (v >= 1 && v <= MAX_STAGE) return v;
+    return (loadLevel() - 1) * PER_LEVEL + 1;   // 初回は 1（L1・0%）
+  }
+  function saveStage(s) {
+    try { localStorage.setItem(STAGE_KEY, String(s)); } catch (e) { /* */ }
+    saveLevel(stageLevel(s));
+  }
+  var stage = loadStage();
+  var level = stageLevel(stage);   // 今の段階のレベル（L1〜L6）。助けの軸（LEVELS）・自動ヒントの帯は今までどおりこれで決まる
+  var nextStage = 0;               // クリアした後、次のゲームで使う段階（0=なし）
+
+  // ============================================================
+  // BRIEF9：似た形の仲間（隠す文字を選ぶ時に使う）。46文字すべてに、似た形の相手が最低1つある。
+  //   1つの文字がいくつかの仲間に入ってよい（相手＝その文字が入っている仲間すべての、ほかの文字）。
+  //   先頭の8つは BRIEF9 の例そのまま。残りは字の形（穴の形）が似ているものを組にした。
+  // ============================================================
+  var SIMILAR = [
+    'シツンソ', 'クタヌ', 'フワラ', 'ワヲン', 'サキセ', 'テラ', 'ニミ', 'ハホマ',   // BRIEF9 の例
+    'アマヤ', 'ウワ', 'エユコ', 'コロヨ', 'オホネ', 'カヤ', 'クケ', 'スヌメ', 'セヒ', 'チテモ',
+    'ナメ', 'イト', 'ノソリ', 'ヘハ', 'マム', 'ルレ', 'ヒレ', 'ヤセ'
+  ];
+  var PARTNERS = SLOTS.map(function () { return []; });   // 穴の番号 -> 似た形の相手の穴の番号
+  SIMILAR.forEach(function (grp) {
+    var g = grp.split('');
+    g.forEach(function (a) {
+      g.forEach(function (b) {
+        var ia = SLOT_OF[a], ib = SLOT_OF[b];
+        if (a !== b && PARTNERS[ia].indexOf(ib) < 0) PARTNERS[ia].push(ib);
+      });
+    });
+  });
 
   // ============================================================
   // BRIEF8：2歳の弟向け「やさしい」モード（Lv ボタンの長押しで切り替え。もう一度長押しで通常に戻る。端末に記憶）
@@ -303,22 +355,33 @@
     // BRIEF8：やさしいモードの間の Lv ボタン（ピンクの「やさしい」）。右端は Lv ボタンと同じで、左へ広い
     var gw = 1.3 * cell, gh = 0.44 * cell;
     L.lvG = { x: L.lv.x + L.lv.w / 2 - gw / 2, y: L.lv.y, w: gw, h: gh };
-    // レベル選び（Lv ボタンを押すと出る）
-    var bw = Math.min(1.25 * cell, (W * 0.92) / 7.2);
-    var bh = bw * 1.5, gap = bw * 0.16, padIn = bw * 0.32, head = bw * 0.42;
-    var pw = 6 * bw + 5 * gap + 2 * padIn, ph = head + bh + 2 * padIn;
+    // BRIEF9：レベル選び（Lv ボタンを押すと出る）＝30段階。6行×5列のボタン（行＝レベル L1〜L6、列＝隠す割合 0〜100%）。
+    //   ボタンの字は通し番号の数字だけ（1〜30。左から右、上から下の順）。行の左にそのレベルの助けの印、列の上に隠す割合
+    var u = Math.max(12, Math.min(0.85 * cell, (W * 0.94) / 10.63, (H * 0.94) / 7.69));
+    var padIn = 0.3 * u, head = 0.55 * u, colHead = 0.42 * u, rowHeadW = 2.3 * u, sep = 0.15 * u;
+    var bw = 1.42 * u, bh = 0.92 * u, gx = 0.12 * u, gy = 0.12 * u;
+    var pw = 2 * padIn + rowHeadW + sep + PER_LEVEL * bw + (PER_LEVEL - 1) * gx;
+    var ph = 2 * padIn + head + colHead + MAX_LEVEL * bh + (MAX_LEVEL - 1) * gy;
     var px = (W - pw) / 2, py = (H - ph) / 2;
-    L.picker = { x: px, y: py, w: pw, h: ph, bw: bw, bh: bh, head: head, btns: [] };
-    for (var n = 1; n <= MAX_LEVEL; n++) {
-      L.picker.btns.push({ n: n, x: px + padIn + (n - 1) * (bw + gap), y: py + padIn + head, w: bw, h: bh });
+    var gx0 = px + padIn + rowHeadW + sep, gy0 = py + padIn + head + colHead;
+    L.picker = { x: px, y: py, w: pw, h: ph, u: u, padIn: padIn, head: head, colHead: colHead, btns: [], rows: [], cols: [] };
+    for (var lvN = 1; lvN <= MAX_LEVEL; lvN++) {
+      var ry = gy0 + (lvN - 1) * (bh + gy);
+      L.picker.rows.push({ level: lvN, x: px + padIn, y: ry, w: rowHeadW, h: bh });
+      for (var k = 0; k < PER_LEVEL; k++) {
+        L.picker.btns.push({ n: (lvN - 1) * PER_LEVEL + k + 1, x: gx0 + k * (bw + gx), y: ry, w: bw, h: bh });
+      }
     }
-    // BRIEF6：ひらがな表示の ON/OFF スイッチ（見出しの行の右端。レベルのボタンは動かさない）
-    var hfs = head * 0.46, swh = head * 0.62, sww = swh * 1.9, hcy = py + padIn + head * 0.4;
+    for (var k2 = 0; k2 < PER_LEVEL; k2++) {
+      L.picker.cols.push({ pct: HIDE_PCTS[k2], x: gx0 + k2 * (bw + gx), y: py + padIn + head, w: bw, h: colHead });
+    }
+    // BRIEF6：ひらがな表示の ON/OFF スイッチ（見出しの行の右端。段階のボタンにはかからない）
+    var hfs = head * 0.46, swh = head * 0.62, sww = swh * 1.9, hcy = py + padIn + head * 0.45;
     var swx = px + pw - padIn - sww, lblW = hfs * 4.1, lblGap = head * 0.28;
     L.picker.hira = {
       fs: hfs, cy: hcy, lx: swx - lblGap,                          // 字の大きさ・まん中の高さ・「ひらがな」の右端
       sw: { x: swx, y: hcy - swh / 2, w: sww, h: swh },            // スイッチ
-      x: swx - lblGap - lblW - head * 0.2, y: py + padIn * 0.25,   // 押せる所（字とスイッチの全体。レベルのボタンにはかからない）
+      x: swx - lblGap - lblW - head * 0.2, y: py + padIn * 0.25,   // 押せる所（字とスイッチの全体。段階のボタンにはかからない）
       w: lblGap + lblW + head * 0.2 + sww + padIn * 0.6, h: padIn * 0.75 + head - 2
     };
   }
@@ -594,8 +657,10 @@
   // 状態
   // ============================================================
   var pieces = SLOTS.map(function (s, i) {
-    return { i: i, ch: s.ch, state: 'queue', tray: -1, x: 0, y: 0, t0: 0, fx: 0, fy: 0 };
+    return { i: i, ch: s.ch, state: 'queue', tray: -1, x: 0, y: 0, t0: 0, fx: 0, fy: 0,
+      seq: 0, hid: false, hseq: 0, hA0: 1, hA1: 1, hT: 0, hD: 1 };   // BRIEF9：はまった順・隠したか・隠した順・見え方の動き
   });
+  var hideSeq = 0;          // BRIEF9：隠した順の通し番号（このゲームの中で）
   var queue = [];
   var tray = [-1, -1, -1, -1];
   var pendingDeals = [];
@@ -646,10 +711,11 @@
   }
 
   function resetGame() {
-    // 前のゲームをクリアしていたら、ここで次のレベルへ進む（BRIEF2 追補）
-    if (nextLevel) setLevel(nextLevel, 'auto');
+    // 前のゲームをクリアしていたら、ここで次の段階へ進む（BRIEF2 追補。BRIEF9：レベルではなく段階で1つ進む）
+    if (nextStage) setStage(nextStage, 'auto');
     endHold('reset');
-    pieces.forEach(function (p) { p.state = 'queue'; p.tray = -1; });
+    pieces.forEach(function (p) { p.state = 'queue'; p.tray = -1; p.seq = 0; hideClear(p); });
+    hideSeq = 0;
     queue = shuffle(pieces.map(function (p) { return p.i; }));
     tray = [-1, -1, -1, -1];
     pendingDeals = [];
@@ -744,17 +810,79 @@
         r: (0.07 + Math.random() * 0.06) * L.cell, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.01,
         t0: now + K.SNAP_MS, life: 600 + Math.random() * 300, color: ['#ffd23f', '#ffffff', '#ff8fb1', '#8fd3ff'][i % 4] });
     }
-    if (placedCount === N) { complete = true; completeAt = now; log('complete', { level: level }); levelClear(); }
+    p.seq = placedCount;   // BRIEF9：はまった順
+    if (placedCount === N) { complete = true; completeAt = now; log('complete', { level: level, stage: stage }); levelClear(); }
+    hideRebalance('snap');   // BRIEF9：割合ぶんまで隠す（割合0%・やさしいモードでは何もしない。完成した時は隠れていた文字を出す）
   }
 
-  // レベルNをクリアしたら、次のゲームは N+1（L6 は L6 のまま）。すぐ記憶するので、ここで閉じても次回は N+1 から
+  // 段階Nをクリアしたら、次のゲームは N+1（BRIEF9。30 は 30 のまま）。すぐ記憶するので、ここで閉じても次回は N+1 から
   function levelClear() {
-    // BRIEF8：やさしいモードは自動レベルアップしない（姉の通常モードのレベルも進めない・記憶も変えない）
-    if (gentle) { log('gentle-clear', { level: level }); return; }
-    var nl = Math.min(MAX_LEVEL, level + 1);
-    nextLevel = nl !== level ? nl : 0;
-    saveLevel(nl);
-    log('level-clear', { level: level, next: nl });
+    // BRIEF8：やさしいモードは自動レベルアップしない（姉の通常モードの段階も進めない・記憶も変えない）
+    if (gentle) { log('gentle-clear', { level: level, stage: stage }); return; }
+    var ns = Math.min(MAX_STAGE, stage + 1);
+    nextStage = ns !== stage ? ns : 0;
+    saveStage(ns);
+    log('level-clear', { level: level, next: stageLevel(ns), stage: stage, nextStage: ns });
+  }
+
+  // ============================================================
+  // BRIEF9：はまった文字を隠す
+  //   はまっている文字の数 × 割合（四捨五入。ちょうど .5 は切り上げ）の数まで隠す。はまるたびに数え直し、足りない分を隠す
+  //   （割合は100%以下なので、1回にはまる文字が1つ増えると、隠す数は0か1増える）。一度隠した文字は、そのゲームの間は隠れたまま。
+  //   どれを隠すか（はまっていて、まだ見えている文字の中から。上のきまりほど強い）：
+  //     ①似た形の相手（SIMILAR）が、もう盤にはまっている文字（隠れている相手も数える）＝似た形同士が両方はまっていたら、その仲間から
+  //     ②似た形の相手に、まだはまっていない（これから出る）文字がある文字（隠すと、その相手の時に見分ける穴が増える）
+  //     ③あとからはまった文字（今はまった文字がいちばん先）
+  //   見え方：はまった時のカチッ・ポン・光・声は今までどおり見せて、K.HIDE_SHOW たってから K.HIDE_FADE でふっと消える。
+  //     消えた後は、盤（背景）の空の穴だけが見える＝まだはまっていない穴と同じ見た目。状態は「はまった」のままなので、
+  //     二度と出題されない（トレイにも出ない）。吸い付きの判定（K.TIE の「ほかの空いた穴」）でも、はまった穴として扱う（今までどおり）。
+  //   割合0%の段階とやさしいモードでは隠さない（何も動かない）。全部はまったら（完成）、隠れていた文字はみんな出てくる。
+  //   乱数は使わない（ゲームの Math.random の並びは変えない）。
+  // ============================================================
+  function hidePct() { return gentle || complete ? 0 : stagePct(stage); }
+  function hideTarget() { return Math.floor((hidePct() * placedCount + 50) / 100); }
+  // 今の見え方（1=見えている、0=隠れている）。p.hT から p.hD かけて p.hA0 → p.hA1（なめらかに）
+  function hideAlpha(p) {
+    if (p.hA0 === p.hA1 || now >= p.hT + p.hD) return p.hA1;   // 動き終わったら、ちょうど 0 か 1
+    var u = clamp((now - p.hT) / p.hD, 0, 1);
+    return lerp(p.hA0, p.hA1, 0.5 - 0.5 * Math.cos(Math.PI * u));
+  }
+  function hideClear(p) { p.hid = false; p.hseq = 0; p.hA0 = 1; p.hA1 = 1; p.hT = 0; p.hD = 1; }
+  function hideAnim(p, to, at, dur) { p.hA0 = hideAlpha(p); p.hA1 = to; p.hT = at; p.hD = dur; }
+  function hasPartner(p, placed) {
+    var ps = PARTNERS[p.i];
+    for (var k = 0; k < ps.length; k++) if ((pieces[ps[k]].state === 'placed') === placed) return true;
+    return false;
+  }
+  function hideRebalance(why) {
+    var target = hideTarget(), hidden = [];
+    pieces.forEach(function (q) { if (q.state === 'placed' && q.hid) hidden.push(q); });
+    if (hidden.length < target) {
+      var at = now + (why === 'snap' ? K.HIDE_SHOW : K.HIDE_LATER);
+      var cands = [];
+      pieces.forEach(function (q) {
+        if (q.state === 'placed' && !q.hid) cands.push({ p: q, a: hasPartner(q, true) ? 1 : 0, b: hasPartner(q, false) ? 1 : 0 });
+      });
+      cands.sort(function (x, y) { return (y.a - x.a) || (y.b - x.b) || (y.p.seq - x.p.seq) || (x.p.i - y.p.i); });
+      for (var k = 0; k < target - hidden.length && k < cands.length; k++) {
+        var c = cands[k], p = c.p;
+        p.hid = true;
+        p.hseq = ++hideSeq;
+        hideAnim(p, 0, at, K.HIDE_FADE);
+        log('hide', { ch: p.ch, why: why, pct: hidePct(), placed: placedCount, hidden: hidden.length + k + 1, similarPlaced: c.a, similarOpen: c.b,
+          seq: p.seq, latest: p.seq === placedCount ? 1 : 0, at: Math.round(at - now) });
+      }
+    } else if (hidden.length > target) {
+      // 減らす時（完成・やさしいモードにした・割合の低い段階を選んだ）：あとで隠した文字から出す
+      var rat = now + (complete ? K.REVEAL_DELAY : 0);
+      hidden.sort(function (x, y) { return y.hseq - x.hseq; });
+      for (var j = 0; j < hidden.length - target; j++) {
+        var q = hidden[j];
+        q.hid = false;
+        hideAnim(q, 1, rat, K.REVEAL_FADE);
+        log('reveal', { ch: q.ch, why: complete ? 'complete' : why, pct: hidePct(), placed: placedCount, hidden: hidden.length - j - 1 });
+      }
+    }
   }
 
   function returnToTray(p, x, y, miss) {
@@ -1323,16 +1451,20 @@
   // ============================================================
   // BRIEF2：レベルの切り替え
   // ============================================================
-  function setLevel(n, how) {
-    n = clamp(Math.round(n) || 1, 1, MAX_LEVEL);
+  // BRIEF9：段階（1〜30）を選ぶ。レベル（助けの軸）は段階から決まる。途中で選んだ時は、盤は今のゲームのまま、
+  //   助けの軸を入れ替え、隠す数を新しい割合に合わせる（増えた分はすぐ隠し始め、減った分はあとで隠した文字から出す）
+  function setStage(n, how) {
+    n = clamp(Math.round(n) || 1, 1, MAX_STAGE);
     var colorBefore = lv().color;
-    level = n;
-    nextLevel = 0;
-    saveLevel(n);
+    stage = n;
+    level = stageLevel(n);
+    nextStage = 0;
+    saveStage(n);
     if (lv().color !== colorBefore && holeMasks) buildBackground(holeMasks);  // 盤の段の色をつける／外す
     if (drag) startHold(drag.p, true);   // 持っている途中なら、新しいレベルの助けに入れ替える（音は鳴らさない）
     lvPop = now;
-    log('level', { level: n, how: how || 'manual' });
+    log('level', { level: level, how: how || 'manual', stage: n, hide: stagePct(n) });
+    if (how !== 'auto') hideRebalance('stage');   // 'auto'（クリア後の次のゲーム）は、この直後に盤を新しくする
   }
 
   // BRIEF8：やさしいモードの切り替え（Lv ボタンの長押し）。盤は今のゲームのまま、助けの軸だけ入れ替える（レベル選びと同じ）
@@ -1346,6 +1478,7 @@
     if (drag) startHold(drag.p, true);   // 持っている途中なら、新しい助けに入れ替える（音は鳴らさない）
     lvPop = now;
     log('gentle', { on: on, how: how || 'manual', level: level });
+    hideRebalance('gentle');   // BRIEF9：やさしいモードは隠さない（隠れていた文字を出す）。通常に戻ったら段階の割合まで隠す
   }
 
   // ============================================================
@@ -2086,7 +2219,7 @@
       // BRIEF6：ひらがな表示のスイッチ。押してもレベル選びは開いたまま（切り替わったのが見えるように）
       if (x >= hz.x && x <= hz.x + hz.w && y >= hz.y && y <= hz.y + hz.h) { toggleHira(); return; }
       pk.btns.forEach(function (b) { if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) chosen = b.n; });
-      if (chosen) setLevel(chosen, 'manual');
+      if (chosen) setStage(chosen, 'manual');   // BRIEF9：段階（1〜30）
       picker = null;
       lastDragEnd = now;
       log('picker', { open: false, chosen: chosen });
@@ -2379,7 +2512,17 @@
     ctx.restore();
   }
 
+  // BRIEF9：隠れている文字は描かない（盤の空の穴だけが見える）。消えていく途中・出てくる途中はうすく描く
   function drawPlaced(p) {
+    var ha = hideAlpha(p);
+    if (ha >= 1) { drawPlacedBody(p, 1); return; }   // 見えている文字は今までどおり
+    if (ha <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = ha;
+    drawPlacedBody(p, ha);
+    ctx.restore();
+  }
+  function drawPlacedBody(p, ha) {
     var gl = glyphs[p.ch], T = L.slots[p.i], s = SLOTS[p.i], top = pieceTop(gl);
     var age = now - p.t0;
     if (age < K.SNAP_MS) {
@@ -2419,7 +2562,7 @@
     if (complete && celebrated) {
       var br = 0.5 + 0.5 * Math.sin(now / 900 - (9 - s.c) * 0.45 - s.r * 0.25);
       ctx.save();
-      ctx.globalAlpha = 0.28 * br * br;
+      ctx.globalAlpha = 0.28 * br * br * ha;
       ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(top, T.x - gl.ax / DPR, T.y + dy - gl.ay / DPR, gl.w / DPR, gl.h / DPR);
       ctx.restore();
@@ -2670,10 +2813,10 @@
     ctx.strokeStyle = 'rgba(255,255,255,0.95)';
     ctx.stroke();
     ctx.restore();
-    // 穴を描き直す（まだはまっていない穴だけ）
+    // 穴を描き直す（まだはまっていない穴だけ。BRIEF9：隠れている・消えていく途中の文字の穴も、空の穴と同じに描き直す）
     ph.cells.forEach(function (q) {
       var si = SLOT_AT[q[0] + ',' + q[1]];
-      if (si === undefined || pieces[si].state === 'placed' || !holeSprites[si]) return;
+      if (si === undefined || (pieces[si].state === 'placed' && hideAlpha(pieces[si]) >= 1) || !holeSprites[si]) return;
       var gl = glyphs[SLOTS[si].ch];
       blit(ctx, holeSprites[si], L.slots[si].x, L.slots[si].y, gl.ax, gl.ay);
     });
@@ -2699,7 +2842,7 @@
     ctx.font = '700 ' + (b.h * 0.62) + 'px ' + FONT;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Lv' + level, 0, b.h * 0.03);
+    ctx.fillText(String(stage), 0, b.h * 0.03);   // BRIEF9：今の段階の通し番号だけ（「L」は付けない）
     ctx.restore();
   }
   // BRIEF8：やさしいモードの間の Lv ボタン：ピンクの「やさしい」（字が読めなくても色で分かるように、いつもはっきり出す）
@@ -2796,7 +2939,7 @@
   }
   function drawPicker() {
     if (!picker) return;
-    var pk = L.picker, cell = L.cell;
+    var pk = L.picker, cell = L.cell, u = pk.u;
     var a = clamp((now - picker.t0) / 150, 0, 1);
     ctx.save();
     ctx.globalAlpha = a;
@@ -2812,26 +2955,27 @@
     ctx.font = '700 ' + (pk.head * 0.55) + 'px ' + FONT;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('レベル', pk.x + pk.bw * 0.32, pk.y + pk.bw * 0.32 + pk.head * 0.4);
+    ctx.fillText('レベル', pk.x + pk.padIn * 1.1, pk.y + pk.padIn + pk.head * 0.45);
     drawHiraSwitch(pk.hira);   // BRIEF6
-    var sel = nextLevel || level;
-    pk.btns.forEach(function (b) {
-      var conf = LEVELS[b.n], on = b.n === sel;
-      roundRect(ctx, b.x, b.y, b.w, b.h, 0.18 * b.w);
-      ctx.fillStyle = on ? '#ffe27a' : '#f3e3c6';
+    // BRIEF9：列の上に隠す割合（はまった文字を隠す割合）。行の見出しの列の上に「かくす」
+    ctx.font = '700 ' + (pk.colHead * 0.62) + 'px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#8a7a66';
+    pk.cols.forEach(function (c) { ctx.fillText(c.pct + '%', c.x + c.w / 2, c.y + c.h * 0.5); });
+    var r0 = pk.rows[0];
+    ctx.textAlign = 'right';
+    ctx.fillText('かくす', r0.x + r0.w - 0.1 * u, pk.cols[0].y + pk.colHead * 0.5);
+    // 行の見出し：そのレベルの助けの印（場所ヒントの形・あ＝直接組・絵＝アイコンと効果音・色）。BRIEF2 の印と同じ絵
+    ctx.textAlign = 'center';
+    pk.rows.forEach(function (r) {
+      var conf = LEVELS[r.level];
+      roundRect(ctx, r.x, r.y, r.w, r.h, 0.16 * u);
+      ctx.fillStyle = 'rgba(243,227,198,0.55)';
       ctx.fill();
-      ctx.lineWidth = on ? 0.05 * b.w : 0.02 * b.w;
-      ctx.strokeStyle = on ? '#e0a800' : 'rgba(150,110,60,0.5)';
-      ctx.stroke();
-      ctx.fillStyle = '#5b4128';
-      ctx.font = '700 ' + (b.w * 0.46) + 'px ' + FONT;
-      ctx.textAlign = 'center';
-      ctx.fillText(String(b.n), b.x + b.w / 2, b.y + b.w * 0.36);
-      // 場所ヒントの形
-      var mw = b.w * 0.74;
-      if (conf.place < 5) drawMiniPlace(conf.place, b.x + (b.w - mw) / 2, b.y + b.w * 0.7, mw);
-      // あ・絵・色
-      var iy = b.y + b.h - b.w * 0.27, isz = b.w * 0.26, xs = [b.x + b.w * 0.2, b.x + b.w * 0.5, b.x + b.w * 0.8];
+      var mw = 0.86 * u, my = r.y + (r.h - mw / 2) / 2;
+      if (conf.place < 5) drawMiniPlace(conf.place, r.x + 0.12 * u, my, mw);
+      var isz = 0.34 * u, iy = r.y + r.h / 2, x0 = r.x + 0.12 * u + mw + 0.12 * u + isz * 0.5;
+      var xs = [x0, x0 + isz * 1.15, x0 + isz * 2.3];
       ctx.globalAlpha = a * (conf.direct ? 1 : 0.15);
       ctx.font = '700 ' + (isz * 0.95) + 'px ' + FONT;
       ctx.fillStyle = COL.hira;
@@ -2848,6 +2992,20 @@
         ctx.fill();
       }
       ctx.globalAlpha = a;
+    });
+    // 段階のボタン（通し番号の数字だけ）。今の段階（クリアした後なら次の段階）は黄色
+    var sel = nextStage || stage;
+    ctx.font = '700 ' + (0.46 * u) + 'px ' + FONT;
+    pk.btns.forEach(function (b) {
+      var on = b.n === sel;
+      roundRect(ctx, b.x, b.y, b.w, b.h, 0.18 * u);
+      ctx.fillStyle = on ? '#ffe27a' : '#f3e3c6';
+      ctx.fill();
+      ctx.lineWidth = on ? 0.05 * u : 0.02 * u;
+      ctx.strokeStyle = on ? '#e0a800' : 'rgba(150,110,60,0.5)';
+      ctx.stroke();
+      ctx.fillStyle = '#5b4128';
+      ctx.fillText(String(b.n), b.x + b.w / 2, b.y + b.h * 0.53);
     });
     ctx.restore();
   }
@@ -5007,7 +5165,7 @@
     // BRIEF2
     LEVELS: LEVELS, DAN: DAN, ICONS: ICONS, OBJ_SFX: OBJ_SFX,
     get level() { return level; },
-    get nextLevel() { return nextLevel; },
+    get nextLevel() { return nextStage ? stageLevel(nextStage) : 0; },
     get axes() { return lv(); },
     get holdShow() { return holdShow; },
     get placeHint() { return placeHint; },
@@ -5048,7 +5206,22 @@
     // BRIEF6
     HIRA_KEY: HIRA_KEY,
     get hiraOn() { return hiraOn; },
-    setLevel: function (n) { setLevel(n, 'test'); },
+    setLevel: function (n) { setStage((clamp(Math.round(n) || 1, 1, MAX_LEVEL) - 1) * PER_LEVEL + 1, 'test'); },   // BRIEF9：Ln・0% の段階
+    // BRIEF9
+    STAGE_KEY: STAGE_KEY, HIDE_PCTS: HIDE_PCTS, MAX_STAGE: MAX_STAGE, SIMILAR: SIMILAR, PARTNERS: PARTNERS,
+    stageLevel: stageLevel, stagePct: stagePct,
+    get stage() { return stage; },
+    get nextStage() { return nextStage; },
+    get hidePct() { return hidePct(); },
+    get hideTarget() { return hideTarget(); },
+    get hidden() {
+      return pieces.filter(function (q) { return q.state === 'placed' && q.hid; }).map(function (q) { return q.ch; });
+    },
+    get hideView() {
+      return pieces.map(function (q) { return { ch: q.ch, state: q.state, seq: q.seq, hid: q.hid, hseq: q.hseq, alpha: hideAlpha(q), hT: q.hT, hD: q.hD }; });
+    },
+    setStage: function (n) { setStage(n, 'test'); },
+    renderNow: function () { render(); },   // 時刻を進めずに、今のコマを描き直す（見た目を比べる確認用）
     regionFor: regionFor,
     offCenter: offCenter,
     cellRect: cellRect,
