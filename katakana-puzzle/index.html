@@ -199,7 +199,7 @@
   var SIMILAR = [
     'シツンソ', 'クタヌ', 'フワラ', 'ワヲン', 'サキセ', 'テラ', 'ニミ', 'ハホマ',   // BRIEF9 の例
     'アマヤ', 'ウワ', 'エユコ', 'コロヨ', 'オホネ', 'カヤ', 'クケ', 'スヌメ', 'セヒ', 'チテモ',
-    'ナメ', 'イト', 'ノソリ', 'ヘハ', 'マム', 'ルレ'
+    'ナメ', 'イト', 'ノソリ', 'ヘハ', 'マム', 'ルレ', 'ヒレ', 'ヤセ'
   ];
   var PARTNERS = SLOTS.map(function () { return []; });   // 穴の番号 -> 似た形の相手の穴の番号
   SIMILAR.forEach(function (grp) {
@@ -5221,6 +5221,7 @@
       return pieces.map(function (q) { return { ch: q.ch, state: q.state, seq: q.seq, hid: q.hid, hseq: q.hseq, alpha: hideAlpha(q), hT: q.hT, hD: q.hD }; });
     },
     setStage: function (n) { setStage(n, 'test'); },
+    renderNow: function () { render(); },   // 時刻を進めずに、今のコマを描き直す（見た目を比べる確認用）
     regionFor: regionFor,
     offCenter: offCenter,
     cellRect: cellRect,
