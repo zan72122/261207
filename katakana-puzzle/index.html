@@ -1225,7 +1225,7 @@
       all.forEach(function (u) { if (vstore[u].state === 'wait') vstore[u].state = 'unknown'; });
       return;
     }
-    vqueue = all.slice();
+    vqueue = vqueue.concat(all);   // BRIEF10：起動時に語モードの盤が先に入れた語のファイルは残す（五十音表だけの時は vqueue は空）
     for (var k = 0; k < VOICE_CONC; k++) voicePump();
   }
   function voicePump() {
@@ -3409,7 +3409,7 @@
       drag: null, light: null, hint: { key: '', kind: '', holes: [], since: 0 }, idle: null,
       band: { ch: null, t0: 0, wi: -1 },
       wordDone: set.words.map(function () { return false; }), wordAt: set.words.map(function () { return -1e9; }),
-      placed: 0, complete: false, completeAt: 0, celebrated: false, vq: [], bg: null, sets: 0
+      placed: 0, complete: false, completeAt: 0, celebrated: false, vq: [], readV: null, bg: null, sets: 0
     };
     set.words.forEach(function (w, wi) {
       w.w.split('').forEach(function (ch, k) { st.holes.push({ i: st.holes.length, ch: ch, wi: wi, k: k, x: 0, y: 0, filled: false, piece: null }); });
@@ -3589,7 +3589,7 @@
     var wd = ws.words[h.wi];
     log('wsnap', { ch: p.ch, how: how, dist: Math.round(dist * 100) / 100, word: wd.w, k: h.k, hole: h.i, placed: ws.placed, holes: ws.holes.length });
     sfxClick();
-    voicePhrase(p.ch);   // 文字がはまった時の声は今までどおり（BRIEF3 の phrase）
+    wPhrase(p.ch);       // 文字がはまった時の声は今までどおり（BRIEF3 の phrase）。語の読み上げ中なら、その後に
     particles.push({ kind: 'flash', x: h.x, y: h.y, t0: now + K.SNAP_MS, life: K.FLASH_MS });
     particles.push({ kind: 'ring', x: h.x, y: h.y, t0: now + K.SNAP_MS, life: 450 });
     for (var i = 0; i < 7; i++) {
@@ -3718,6 +3718,19 @@
 
   // ---- 声：語がそろったら、その語全体を読み上げる（前の声＝今の文字の声が終わってから。完成の声はさらにその後） ----
   function wSay(wd) { ws.vq.push({ kind: 'word', key: wd.key, url: wd.url, at: performance.now() }); }
+  // 語の読み上げを、次にはめた文字の声で途中で切らない：読み上げ中（または読み上げ待ち）なら、文字の声はその後に
+  function wReading() { return !!ws.readV && VLOG[VLOG.length - 1] === ws.readV && voiceBusy(); }
+  function wPhrase(ch) {
+    if (ws.vq.length || wReading()) {
+      // 待っている文字の声は最新の1つだけ（速くはめ続けた時に声が遅れてたまらないように。五十音表でも次の声が前の声を切るのと同じ考え方）
+      var drop = ws.vq.filter(function (q) { return q.kind === 'phrase'; }).map(function (q) { return q.ch; });
+      ws.vq = ws.vq.filter(function (q) { return q.kind !== 'phrase'; });
+      ws.vq.push({ kind: 'phrase', ch: ch, at: performance.now() });
+      log('wphrase-wait', { ch: ch, q: ws.vq.length, drop: drop.join('') });
+      return;
+    }
+    voicePhrase(ch);
+  }
   function wVoiceTick() {
     if (!ws.vq.length) return;
     if (!soundOn) { ws.vq = []; return; }
@@ -3726,8 +3739,9 @@
     ws.vq.shift();
     if (ws.vq.length) ws.vq[0].at = performance.now();
     if (q.kind === 'complete') { voiceComplete(); return; }
+    if (q.kind === 'phrase') { voicePhrase(q.ch); return; }
     if (!voiceUnlocked) { log('speak-locked', { text: q.key, on: 'word' }); return; }
-    voicePlay('word', q.key, q.url);
+    ws.readV = voicePlay('word', q.key, q.url);
   }
   function wordReadText(key) { return WORDS[key] ? WORDS[key].read : ''; }
   // 今の盤の語の音声ファイルがあるかを先に確かめる（BRIEF3 と同じ先読み。無ければ合成音）
@@ -9864,8 +9878,9 @@
     rebuild();
     now = performance.now();
     lastFrame = now;
+    var resumeWord = modeSaved === 'word' && !gentle;   // BRIEF10：前回、次は語モードだった（やさしいモードの時は五十音表）。resetGame が記憶を 'kana' にする前に読む
     resetGame();
-    if (modeSaved === 'word' && !gentle) wStartGame('load');   // BRIEF10：前回、次は語モードだった（やさしいモードの時は五十音表）
+    if (resumeWord) wStartGame('load');
     requestAnimationFrame(frame);
     snapLoad();          // BRIEF7：はまった時のカチッ（snap.mp3）を先読み（全レベルで使うので一番先に）
     sfxPreloadAll();     // BRIEF4：物の効果音の実録ファイルを先読み（デコードは最初のタッチの後）
