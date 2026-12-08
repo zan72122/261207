@@ -357,10 +357,12 @@
     L.lvG = { x: L.lv.x + L.lv.w / 2 - gw / 2, y: L.lv.y, w: gw, h: gh };
     // BRIEF9：レベル選び（Lv ボタンを押すと出る）＝30段階。6行×5列のボタン（行＝レベル L1〜L6、列＝隠す割合 0〜100%）。
     //   ボタンの字は通し番号の数字だけ（1〜30。左から右、上から下の順）。行の左にそのレベルの助けの印、列の上に隠す割合
-    var u = Math.max(12, Math.min(0.85 * cell, (W * 0.94) / 10.63, (H * 0.94) / 7.69));
+    //   BRIEF10：右に語モードの段階（1〜6）の列「ことば」を足した（6行のレベルの行と同じ高さに並ぶ。iPad 横画面では u は今までと同じ）
+    var u = Math.max(12, Math.min(0.85 * cell, (W * 0.94) / 12.4, (H * 0.94) / 7.69));
     var padIn = 0.3 * u, head = 0.55 * u, colHead = 0.42 * u, rowHeadW = 2.3 * u, sep = 0.15 * u;
     var bw = 1.42 * u, bh = 0.92 * u, gx = 0.12 * u, gy = 0.12 * u;
-    var pw = 2 * padIn + rowHeadW + sep + PER_LEVEL * bw + (PER_LEVEL - 1) * gx;
+    var wsep = 0.35 * u, wbw = 1.42 * u;   // BRIEF10：「ことば」の列の前のすきま・ボタンの幅
+    var pw = 2 * padIn + rowHeadW + sep + PER_LEVEL * bw + (PER_LEVEL - 1) * gx + wsep + wbw;
     var ph = 2 * padIn + head + colHead + MAX_LEVEL * bh + (MAX_LEVEL - 1) * gy;
     var px = (W - pw) / 2, py = (H - ph) / 2;
     var gx0 = px + padIn + rowHeadW + sep, gy0 = py + padIn + head + colHead;
@@ -374,6 +376,14 @@
     }
     for (var k2 = 0; k2 < PER_LEVEL; k2++) {
       L.picker.cols.push({ pct: HIDE_PCTS[k2], x: gx0 + k2 * (bw + gx), y: py + padIn + head, w: bw, h: colHead });
+    }
+    // BRIEF10：語モードの段階のボタン（上から 1〜6。数字だけ）
+    var wx0 = gx0 + PER_LEVEL * bw + (PER_LEVEL - 1) * gx + wsep;
+    L.picker.wsepX = wx0 - wsep / 2;
+    L.picker.wcol = { x: wx0, y: py + padIn + head, w: wbw, h: colHead };
+    L.picker.wbtns = [];
+    for (var wn = 1; wn <= MAX_WSTAGE; wn++) {
+      L.picker.wbtns.push({ n: wn, x: wx0, y: gy0 + (wn - 1) * (bh + gy), w: wbw, h: bh });
     }
     // BRIEF6：ひらがな表示の ON/OFF スイッチ（見出しの行の右端。段階のボタンにはかからない）
     var hfs = head * 0.46, swh = head * 0.62, sww = swh * 1.9, hcy = py + padIn + head * 0.45;
@@ -478,8 +488,9 @@
     return masks;
   }
   // 今のレベルのピースの色（色の軸が OFF なら MVP の全部同じピンク）
-  function pieceTop(gl) { return lv().color ? gl.topC : gl.top; }
-  function pieceSide(gl) { return lv().color ? gl.sideC : gl.side; }
+  //   BRIEF10：語モードはいつも MVP のピンク（段の色は五十音表の段のもの）
+  function pieceTop(gl) { return mode !== 'word' && lv().color ? gl.topC : gl.top; }
+  function pieceSide(gl) { return mode !== 'word' && lv().color ? gl.sideC : gl.side; }
 
   // 穴：字の形のくぼみ（底の色＋左上の内側のかげ＋右下の明るい壁）
   function makeHole(m) {
@@ -651,6 +662,7 @@
     gglowCache = null;   // BRIEF8
     iconCache = {};
     ahIconCache = {};
+    wRebuild();   // BRIEF10：語モードの盤も並べなおす
   }
 
   // ============================================================
@@ -711,6 +723,10 @@
   }
 
   function resetGame() {
+    // BRIEF10：五十音表モードの盤（語モードから戻る時もここ）
+    mode = 'kana';
+    nextMode = '';
+    syncMode();
     // 前のゲームをクリアしていたら、ここで次の段階へ進む（BRIEF2 追補。BRIEF9：レベルではなく段階で1つ進む）
     if (nextStage) setStage(nextStage, 'auto');
     endHold('reset');
@@ -823,6 +839,8 @@
     nextStage = ns !== stage ? ns : 0;
     saveStage(ns);
     log('level-clear', { level: level, next: stageLevel(ns), stage: stage, nextStage: ns });
+    nextMode = 'word';   // BRIEF10：五十音表をクリアしたら、次のゲームは語モード（交互）。すぐ記憶する
+    syncMode();
   }
 
   // ============================================================
@@ -1314,7 +1332,8 @@
 
   // 代わりの声（合成音）。name・phrase は同じ文面、complete は従来の「ぜんぶ できたね」、encourage は無音
   function voiceFallback(v) {
-    var text = v.kind === 'name' ? v.key : v.kind === 'phrase' ? phraseText(v.key) : v.kind === 'complete' ? VOICE_COMPLETE_TEXT : '';
+    var text = v.kind === 'name' ? v.key : v.kind === 'phrase' ? phraseText(v.key) : v.kind === 'complete' ? VOICE_COMPLETE_TEXT :
+      v.kind === 'word' ? wordReadText(v.key) : '';   // BRIEF10：語モードで語がそろった時の読み上げ
     if (!text) { v.via = 'none'; log('voice-silent', { kind: v.kind, key: v.key, why: v.result }); return; }
     v.via = 'synth';
     v.text = text;
@@ -1479,6 +1498,8 @@
     lvPop = now;
     log('gentle', { on: on, how: how || 'manual', level: level });
     hideRebalance('gentle');   // BRIEF9：やさしいモードは隠さない（隠れていた文字を出す）。通常に戻ったら段階の割合まで隠す
+    // BRIEF10：やさしいモードは語モードに入らない。語モードの途中でやさしいモードにしたら、五十音表の新しい盤
+    if (on && mode === 'word') { wLeave('gentle'); resetGame(); }
   }
 
   // ============================================================
@@ -2196,6 +2217,7 @@
   function openPicker() {
     picker = { t0: now };
     idleHint = null;
+    if (mode === 'word' && ws) ws.idle = null;   // BRIEF10
     log('picker', { open: true });
   }
   // 毎コマ：押し続けて K.GENTLE_HOLD たったら切り替える（指はまだ置いたまま。はなしてもレベル選びは開かない）
@@ -2219,21 +2241,28 @@
       // BRIEF6：ひらがな表示のスイッチ。押してもレベル選びは開いたまま（切り替わったのが見えるように）
       if (x >= hz.x && x <= hz.x + hz.w && y >= hz.y && y <= hz.y + hz.h) { toggleHira(); return; }
       pk.btns.forEach(function (b) { if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) chosen = b.n; });
+      var wchosen = 0;   // BRIEF10：語モードの段階（「ことば」の列）
+      pk.wbtns.forEach(function (b) { if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) wchosen = b.n; });
       if (chosen) setStage(chosen, 'manual');   // BRIEF9：段階（1〜30）
       picker = null;
       lastDragEnd = now;
-      log('picker', { open: false, chosen: chosen });
+      log('picker', wchosen ? { open: false, chosen: chosen, wchosen: wchosen } : { open: false, chosen: chosen });
+      // BRIEF10：語モードの盤で五十音表の段階を選んだら、五十音表の新しい盤へ。語モードの段階を選んだら wPickStage
+      if (chosen && mode === 'word') { wLeave('picker'); resetGame(); }
+      if (wchosen) wPickStage(wchosen);
       return;
     }
     // BRIEF2／BRIEF8：Lv ボタン。指をはなした時に（長押しになる前なら）レベル選びを開く。
     //   K.GENTLE_HOLD（0.8秒）押し続けると、やさしいモード／通常モードが切り替わる（その時はレベル選びは開かない）
-    if (!drag && !lvPress && lvHit(x, y, 0)) {
+    if (!drag && !(mode === 'word' && ws.drag) && !lvPress && lvHit(x, y, 0)) {
       lvPress = { id: e.pointerId, t0: now, fired: false, out: false };
       log('lv-press');
       return;
     }
+    if (mode === 'word') { wDown(e, x, y); return; }   // BRIEF10：語モードの盤
     if (complete && now - completeAt > 3000 && Math.hypot(x - L.replay.x, y - L.replay.y) < Math.max(1.0 * L.cell, 60)) {
-      resetGame();
+      // BRIEF10：五十音表をクリアした次のゲームは語モード（やさしいモードの時は五十音表のまま）
+      if (nextMode === 'word' && !gentle) wStartGame('auto'); else resetGame();
       return;
     }
     if (drag) return;
@@ -2272,6 +2301,7 @@
       lvPress.out = true;
       log('lv-press-out');
     }
+    if (mode === 'word') { wMove(e); return; }   // BRIEF10
     if (!drag || e.pointerId !== drag.id) return;
     e.preventDefault();
     drag.fx = e.clientX;
@@ -2292,7 +2322,9 @@
         else openPicker();
       }
     }
-    if (drag && e.pointerId === drag.id) {
+    if (mode === 'word') {
+      wUp(e, cancel);   // BRIEF10
+    } else if (drag && e.pointerId === drag.id) {
       if (typeof e.clientX === 'number') { drag.fx = e.clientX; drag.fy = e.clientY; }
       var r = dragRaw(), p = drag.p;
       inGesture = !cancel;
@@ -2314,6 +2346,7 @@
 
   function dropDrag() {
     if (lvPress) { lvPress = null; log('lv-press-cancel'); }   // BRIEF8：画面を離れた時は長押しも取り消す
+    if (mode === 'word') { wDropDrag(); return; }   // BRIEF10
     if (!drag) return;
     var s = dragShown();
     returnToTray(drag.p, s.x, s.y, false);
@@ -2416,6 +2449,7 @@
   // ============================================================
   function update(dt) {
     lvPressUpdate();   // BRIEF8：Lv ボタンの長押し
+    if (mode === 'word') { wUpdate(dt); return; }   // BRIEF10：語モードの盤
     // 持ったピースを指の上へ（タッチ）
     if (drag) {
       var k = 1 - Math.exp(-dt / 70);
@@ -2836,13 +2870,14 @@
     var s = 1 + 0.25 * Math.sin(Math.PI * clamp((now - lvPop) / 500, 0, 1)) * (pop > 0 ? 1 : 0);
     ctx.scale(s, s);
     roundRect(ctx, -b.w / 2, -b.h / 2, b.w, b.h, b.h / 2);
-    ctx.fillStyle = pop > 0 ? 'rgba(255,236,140,0.95)' : 'rgba(255,255,255,0.7)';
+    var wm = mode === 'word';   // BRIEF10：語モードの間は、語モードの段階の数字（水色のボタン。五十音表の段階と見分けられるように）
+    ctx.fillStyle = wm ? (pop > 0 ? 'rgba(160,215,255,0.95)' : 'rgba(205,235,255,0.85)') : pop > 0 ? 'rgba(255,236,140,0.95)' : 'rgba(255,255,255,0.7)';
     ctx.fill();
-    ctx.fillStyle = '#6b5a48';
+    ctx.fillStyle = wm ? '#2f6489' : '#6b5a48';
     ctx.font = '700 ' + (b.h * 0.62) + 'px ' + FONT;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(stage), 0, b.h * 0.03);   // BRIEF9：今の段階の通し番号だけ（「L」は付けない）
+    ctx.fillText(String(wm ? wStage : stage), 0, b.h * 0.03);   // BRIEF9：今の段階の通し番号だけ（「L」は付けない）
     ctx.restore();
   }
   // BRIEF8：やさしいモードの間の Lv ボタン：ピンクの「やさしい」（字が読めなくても色で分かるように、いつもはっきり出す）
@@ -3007,6 +3042,30 @@
       ctx.fillStyle = '#5b4128';
       ctx.fillText(String(b.n), b.x + b.w / 2, b.y + b.h * 0.53);
     });
+    // BRIEF10：語モードの段階（「ことば」の列。1〜6 の数字だけ。ボタンの左にその段階の助けの小さな印）。今の段階は水色
+    ctx.strokeStyle = 'rgba(150,110,60,0.3)';
+    ctx.lineWidth = Math.max(1, 0.03 * u);
+    ctx.beginPath();
+    ctx.moveTo(pk.wsepX, pk.wcol.y + 0.1 * u);
+    ctx.lineTo(pk.wsepX, pk.wbtns[pk.wbtns.length - 1].y + pk.wbtns[0].h);
+    ctx.stroke();
+    ctx.font = '700 ' + (pk.colHead * 0.62) + 'px ' + FONT;
+    ctx.fillStyle = '#3f7aa3';
+    ctx.fillText('ことば', pk.wcol.x + pk.wcol.w / 2, pk.wcol.y + pk.wcol.h * 0.5);
+    var wsel = wNextStage || wStage;
+    pk.wbtns.forEach(function (b) {
+      var on = b.n === wsel;
+      roundRect(ctx, b.x, b.y, b.w, b.h, 0.18 * u);
+      ctx.fillStyle = on ? '#a9dcff' : '#e3f1f8';
+      ctx.fill();
+      ctx.lineWidth = on ? 0.05 * u : 0.02 * u;
+      ctx.strokeStyle = on ? '#3a9ad9' : 'rgba(90,140,170,0.5)';
+      ctx.stroke();
+      drawMiniWord(b.n, b.x + 0.08 * u, b.y + b.h * 0.22, b.w * 0.42, b.h * 0.56);
+      ctx.font = '700 ' + (0.46 * u) + 'px ' + FONT;
+      ctx.fillStyle = '#2f5a78';
+      ctx.fillText(String(b.n), b.x + b.w * 0.74, b.y + b.h * 0.53);
+    });
     ctx.restore();
   }
 
@@ -3123,6 +3182,7 @@
   }
 
   function render() {
+    if (mode === 'word') { wRender(); return; }   // BRIEF10：語モードの盤
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -3154,6 +3214,1100 @@
     update(dt);
     render();
     requestAnimationFrame(frame);
+  }
+
+  // ============================================================
+  // BRIEF10：語モード（意味のある配置）
+  //   五十音表とは別に、語の並びそのものが意味を持つモード。6つの語群（G1〜G6）。語群を横断すると清音46文字すべてが現れる。
+  //   ・盤：今の語群からランダムに5〜6語を選び、語ごとに「イラスト（左）＋語の文字数ぶんの穴」の板を並べる。
+  //     穴は語ごとに別（同じ文字の穴がいくつあってもよい）。穴の形はカタカナ形のシルエット（五十音表と同じ作り方）。
+  //     板は1行に1〜2枚（2枚並べるのは文字数の和が WK.PAIR_MAX 以下の時）、行は最大 WK.MAX_ROWS。6語が入らない時は5語。
+  //     板は行の中で等間隔、行は盤の高さの中で等間隔に置く。どの語も、その語群の中で「まだ出ていない語」から先に選ぶ。
+  //   ・トレイ：今までどおり46文字から4つずつ（46文字をまぜた山札から順に配る。盤の語に無い文字も出る）。
+  //     ただし、はめられる文字（盤に空いた穴がある文字）が最低 WK.MIN_USEFUL 個はトレイにあるように配る。
+  //     1つはまるたびに、トレイの中の「はめられない文字」のうち一番前に配られた1つが下がり、新しい文字が来る（入れかわる）。
+  //   ・1セット（盤のすべての穴）を完成させるとクリア。語群は次へ（G1→G2→…→G6→G1…）、語モードの段階も1つ進む。
+  //     次のゲーム（星の「もういっかい」）は五十音表モード。五十音表モードをクリアした次のゲームは語モード（交互）。
+  //   ・文字がはまった時の声・音・カチッは今までの仕組み（sfxClick・voicePhrase）。語がそろったら、その語全体を読み上げる
+  //     （audio/word/Gg-NN.mp3 があればそれ、無ければ合成音 speechSynthesis。BRIEF3 の声の仕組みに乗せる）。
+  //   ・語モードの段階（五十音表の30段階とは別の系列。表記は数字だけ。1〜6）：
+  //       1＝W1  ：穴の中に文字がうすく見える（形をなぞれる）
+  //       2＝W2a ：ピースを持つと、正解の穴＋おとり2つの穴が光る（いちばんやさしい W2）
+  //       3＝W2b ：ピースを持つと、その文字が入っている「語」（の穴の列）が光る
+  //       4＝W2b ：ピースを持つと、正解の穴＋おとり4つの穴が光る
+  //       5＝W2c ：ピースを持つと、正解の穴＋おとり6つの穴が光る（いちばんむずかしい W2）
+  //       6＝W3  ：ヒントなし
+  //     イラストはどの段階でも常に出す。迷った時の自動ヒント（持って3秒〔まちがいが続いた後は0.8秒〕で正しい穴が光る・
+  //     15秒はまらないとトレイの1つが揺れてその穴が光る）は五十音表と同じ考え方で、どの段階でも出る。
+  //     場所ヒント（BRIEF2）・周囲アイコン（BRIEF5）・トレイ巡回（BRIEF5R）・隠す（BRIEF9）は語モードでは使わない。
+  //     はめられない文字（盤に無い文字）を持った時は、W2 の光も自動ヒントも出ない（光らせる正解が無いため）。
+  //   ・段階は大人のレベル選び（右の「ことば」の列）で選べる。クリアで自動で次へ（6 は 6 のまま）。端末に記憶。
+  //   ・やさしいモード（BRIEF8）は語モードに入らない（五十音表のまま。語モードの途中でやさしいモードにすると、五十音表の新しい盤）。
+  //   ・ピースの色は MVP のピンク（段の色は五十音表の段のものなので使わない）。
+  // ============================================================
+  var WORD_GROUPS_SRC = [
+    { name: '世界の国名', list: 'アメリカ フランス イタリア ロシア ウクライナ スリランカ トルコ ケニア ミナミアフリカ コスタリカ スリナム ' +
+      'トルクメニスタン アルメニア リトアニア エストニア クロアチア モナコ マルタ サンマリノ ハイチ セントルシア ソロモン サモア ' +
+      'ミクロネシア ナウル イラン イラク イスラエル シリア イエメン カンコク タイワン ホンコン マカオ ラオス チリ メキシコ レソト' },
+    { name: '生き物', list: 'ツル テン ヤマネコ ネコ キリン フクロウ インコ ホタテ ナマコ テントウムシ ホタル クモ カエル コアラ タコ シカ ' +
+      'サル トラ リス ウマ ハト カラス ワシ タカ アリ ハチ セミ カマキリ イカ ウニ エイ サメ アサリ カニ ニワトリ ヒヨコ オウム カモメ カワセミ' },
+    { name: '花と自然', list: 'ユリ ユキ タイヨウ ヘチマ ヒマワリ スミレ コスモス サクラ カミナリ ソラ ウミ アラレ クモ ツキ ホシ タイフウ ヤマ' },
+    { name: '家と街', list: 'トイレ オフロ エアコン センタクキ ホチキス ライト エキ コウエン レストラン ホテル ハサミ ノリ サイフ カサ クツ トケイ' },
+    { name: '食べ物', list: 'キウイ レタス セロリ オクラ ミカン メロン レモン スイカ トマト ナス タコス アイス モモ ナシ カキ クリ マメ サカナ ミルク ココア' },
+    { name: 'フレーズ', list: 'ホンヲヨム エヲヌル アメヲカウ テヲアラウ ウタヲウタウ エヲカク ソラヲミル サカナヲツル ムシヲトル ミチヲアルク ハシヲワタル' }
+  ];
+  // 既存46枚のアイコン（BRIEF2）と同じ物の語は、その絵を使う（キーは文字）
+  var WICON_ALIAS = {
+    'G2:ネコ': 'ネ', 'G2:キリン': 'キ', 'G2:コアラ': 'コ', 'G2:タコ': 'タ', 'G2:シカ': 'シ', 'G2:カエル': 'カ', 'G2:セミ': 'セ',
+    'G2:ヒヨコ': 'ヒ', 'G2:テントウムシ': 'ム', 'G3:ツキ': 'ツ', 'G3:ホシ': 'ホ',
+    'G5:スイカ': 'ス', 'G5:ナス': 'ナ', 'G5:トマト': 'ト', 'G5:メロン': 'メ', 'G5:モモ': 'モ', 'G5:マメ': 'マ', 'G5:ミカン': 'ミ',
+    'G5:レモン': 'レ', 'G5:サカナ': 'サ', 'G5:アイス': 'ア'
+  };
+  var WGROUPS = [];     // [{ g, name, words: [語] }]
+  var WORDS = {};       // キー（'G1:アメリカ'）-> 語 { g, idx, w, n, key, icon, read, url }
+  WORD_GROUPS_SRC.forEach(function (src, gi) {
+    var g = gi + 1, grp = { g: g, name: src.name, words: [] };
+    src.list.split(' ').forEach(function (w, idx) {
+      var key = 'G' + g + ':' + w;
+      // 読み上げの文面：フレーズは「ほんを よむ」のようにひらがなで、「を」の後で区切る。ほかはカタカナのまま
+      var read = g === 6 ? w.split('').map(toHira).join('').replace('を', 'を ') : w;
+      var wd = { g: g, idx: idx, w: w, n: w.length, key: key, icon: WICON_ALIAS[key] || key, read: read,
+        url: 'audio/word/G' + g + '-' + (idx < 9 ? '0' : '') + (idx + 1) + '.mp3' };
+      grp.words.push(wd);
+      WORDS[key] = wd;
+    });
+    WGROUPS.push(grp);
+  });
+  // 確かめ：全語の使用文字の論理和（46/46 のはず）
+  var WORD_UNION = (function () {
+    var seen = {}, n = 0;
+    WGROUPS.forEach(function (grp) { grp.words.forEach(function (wd) { wd.w.split('').forEach(function (c) { if (!seen[c]) { seen[c] = 1; n++; } }); }); });
+    return n;
+  })();
+
+  // 語モードの段階（表記は数字だけ。tag は記録・確認用の名前）
+  var WSTAGES = [null,
+    { tag: 'W1',  faint: true,  light: 0 },        // 1：穴の中に文字がうすく見える
+    { tag: 'W2a', faint: false, light: 2 },        // 2：正解＋おとり2
+    { tag: 'W2b', faint: false, light: 'word' },   // 3：その文字が入る語が光る
+    { tag: 'W2b', faint: false, light: 4 },        // 4：正解＋おとり4
+    { tag: 'W2c', faint: false, light: 6 },        // 5：正解＋おとり6
+    { tag: 'W3',  faint: false, light: 0 }         // 6：ヒントなし（自動ヒントだけ）
+  ];
+  var MAX_WSTAGE = WSTAGES.length - 1;
+  var WK = {
+    ICON: 0.92,        // イラストの大きさ（1マス=1）
+    ICON_GAP: 0.12,    // イラストと最初の穴のすきま
+    PLATE_PAD: 0.08,   // 板のふち（左右）
+    PLATE_H: 0.94,     // 板の高さ
+    PAIR_MAX: 7,       // 1行に2枚並べてよい時の、2語の文字数の和の上限（盤の幅10マスに収まる）
+    MAX_ROWS: 5,       // 行の上限（盤の高さ5マス）
+    MIN_USEFUL: 2,     // トレイに最低これだけは、はめられる文字を置く（残りの文字の種類が少ない時はそれまで）
+    LEAVE_DELAY: 150,  // はまってから、はめられない文字が下がり始めるまで（ms）
+    LEAVE_MS: 260,     // 下がる動きの長さ（ms）
+    WORD_BAND: 2800,   // 語がそろった時、帯にその語を出しておく長さ（ms）
+    WORD_POP: 700,     // 語がそろった時のイラストのはねる長さ（ms）
+    LIGHT_FADE: 0.25,  // W2 の光の出てくる長さ（秒）
+    FAINT_A: 0.55      // W1 の穴の中のうすい文字の濃さ
+  };
+
+  // 記憶（端末）：今のモード（次に始めるモード）・語モードの段階・語群
+  var MODE_KEY = 'katakana-puzzle-mode', WSTAGE_KEY = 'katakana-puzzle-wstage', WGROUP_KEY = 'katakana-puzzle-wgroup';
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) { /* なくても動く */ } }
+  function lsInt(k, a, b, d) { var v = parseInt(lsGet(k), 10); return v >= a && v <= b ? v : d; }
+  var wStage = lsInt(WSTAGE_KEY, 1, MAX_WSTAGE, 1);
+  var wGroup = lsInt(WGROUP_KEY, 1, WGROUPS.length, 1);
+  var wNextStage = 0, wNextGroup = 0;     // クリアした後、次の語モードで使う段階・語群（0=なし）
+  var mode = 'kana';                       // 今の盤：'kana'（五十音表）| 'word'（語モード）
+  var nextMode = '';                       // クリアした後の次のゲームのモード（''=今と同じ）
+  var modeSaved = lsGet(MODE_KEY) === 'word' ? 'word' : 'kana';
+  // 記憶するモード＝「次に遊ぶモード」。変わった時だけ書く（五十音表だけで遊んでいる間は何も書かない）
+  function syncMode() {
+    var want = nextMode || mode;
+    if (want === modeSaved) return;
+    modeSaved = want;
+    lsSet(MODE_KEY, want);
+  }
+  var wSeen = WGROUPS.map(function () { return {}; });   // 語群ごとの、もう出した語（このページを開いている間）
+  var ws = null;                           // 語モードの盤の状態（wStartGame で作る）
+  var wHoleCache = {}, wFaintCache = {}, wIconCache = {};
+
+  // ---- 語を選んで並べる ----
+  // 行に分ける：長い語から、いちばん短い語と組めれば同じ行に（2枚まで）。行の数が上限を超えたら null
+  function wPack(words) {
+    var idx = words.map(function (w, i) { return i; }).sort(function (a, b) { return words[a].n - words[b].n || a - b; });
+    var i = 0, j = idx.length - 1, rows = [];
+    while (i <= j) {
+      if (i < j && words[idx[i]].n + words[idx[j]].n <= WK.PAIR_MAX) { rows.push([idx[j], idx[i]]); i++; j--; } else { rows.push([idx[j]]); j--; }
+    }
+    return rows.length <= WK.MAX_ROWS ? rows : null;
+  }
+  function wCanSix(grp) {
+    var ns = grp.words.map(function (w) { return w.n; }).sort(function (a, b) { return a - b; });
+    return ns.length >= 6 && ns[0] + ns[1] <= WK.PAIR_MAX;
+  }
+  // 語群 g から 5〜6語を選ぶ（まだ出ていない語から先に）。行の並びと、行の中の左右はランダム
+  function wChooseSet(g) {
+    var grp = WGROUPS[g - 1], seen = wSeen[g - 1];
+    var k = Math.random() < 0.5 ? 5 : 6;
+    if (k === 6 && !wCanSix(grp)) k = 5;   // 2語を1行に組めない語群（G6 フレーズ）は5語
+    var pick = null, rows = null;
+    for (var attempt = 0; attempt < 60 && !rows; attempt++) {
+      var kk = attempt < 40 ? k : 5;
+      var fresh = [], old = [];
+      grp.words.forEach(function (w) { (seen[w.key] ? old : fresh).push(w); });
+      pick = shuffle(fresh).concat(shuffle(old)).slice(0, kk);
+      rows = wPack(pick);
+    }
+    pick.forEach(function (w) { seen[w.key] = 1; });
+    if (grp.words.every(function (w) { return seen[w.key]; })) {
+      // 語群の語がひととおり出たら、次からはまた全部「まだ」に（今の語だけは「出た」のまま）
+      wSeen[g - 1] = seen = {};
+      pick.forEach(function (w) { seen[w.key] = 1; });
+    }
+    shuffle(rows);
+    rows.forEach(function (r) { if (r.length === 2 && Math.random() < 0.5) r.reverse(); });
+    // 行の順に語を並べなおす（語の番号＝上の行から、左から）
+    var words = [], rowsOut = [];
+    rows.forEach(function (r) { rowsOut.push(r.map(function (i) { words.push(pick[i]); return words.length - 1; })); });
+    return { words: words, rows: rowsOut };
+  }
+
+  // 盤の上の位置を決める（大きさが変わった時も呼ぶ）。板・イラスト・穴
+  function wLayout() {
+    var cell = L.cell, bd = L.board, pad = L.pad;
+    var x0 = bd.x + pad, y0 = bd.y + pad, iw = 10 * cell, ih = 5 * cell;
+    var R = ws.rows.length, pitch = ih / R;
+    ws.rows.forEach(function (row, r) {
+      var cy = y0 + (r + 0.5) * pitch;
+      var widths = row.map(function (wi) { return (WK.ICON + WK.ICON_GAP + ws.words[wi].n + 2 * WK.PLATE_PAD) * cell; });
+      var total = 0;
+      widths.forEach(function (w) { total += w; });
+      var gap = (iw - total) / (row.length + 1), x = x0 + gap;
+      row.forEach(function (wi, j) {
+        var pl = ws.plates[wi];
+        pl.x = x; pl.y = cy - WK.PLATE_H * cell / 2; pl.w = widths[j]; pl.h = WK.PLATE_H * cell;
+        pl.row = r;
+        pl.icx = x + (WK.PLATE_PAD + WK.ICON / 2) * cell; pl.icy = cy; pl.isz = WK.ICON * cell;
+        pl.hx0 = x + (WK.PLATE_PAD + WK.ICON + WK.ICON_GAP) * cell;   // 最初の穴のマスの左端
+        x += widths[j] + gap;
+      });
+    });
+    ws.holes.forEach(function (h) {
+      var pl = ws.plates[h.wi];
+      h.x = pl.hx0 + (h.k + 0.5) * cell;
+      h.y = pl.icy;
+    });
+  }
+
+  function wNewState(g, set) {
+    var st = {
+      group: g, stage: wStage, words: set.words, rows: set.rows,
+      plates: set.words.map(function (w, wi) { return { wi: wi }; }),
+      holes: [], tray: [null, null, null, null], deck: [], pid: 0, dealSeq: 0, pending: [],
+      drag: null, light: null, hint: { key: '', kind: '', holes: [], since: 0 }, idle: null,
+      band: { ch: null, t0: 0, wi: -1 },
+      wordDone: set.words.map(function () { return false; }), wordAt: set.words.map(function () { return -1e9; }),
+      placed: 0, complete: false, completeAt: 0, celebrated: false, vq: [], bg: null, sets: 0
+    };
+    set.words.forEach(function (w, wi) {
+      w.w.split('').forEach(function (ch, k) { st.holes.push({ i: st.holes.length, ch: ch, wi: wi, k: k, x: 0, y: 0, filled: false, piece: null }); });
+    });
+    return st;
+  }
+
+  // 語モードの新しい盤を始める（how：'auto'＝五十音表をクリアした次 | 'picker'＝レベル選び | 'load'＝起動時 | 'test'）
+  function wStartGame(how, forced) {
+    if (nextStage) setStage(nextStage, 'auto');   // 五十音表をクリアした後なら、五十音表の段階をここで次へ（BRIEF9 のまま）
+    endHold('word');
+    ahTrayStop('word');
+    drag = null;
+    idleHint = null;
+    hint = { slot: -1, kind: '', since: 0 };
+    if (wNextStage) { wStage = wNextStage; wNextStage = 0; }
+    if (wNextGroup) { wGroup = wNextGroup; wNextGroup = 0; }
+    var set = forced || wChooseSet(wGroup);
+    mode = 'word';
+    nextMode = '';
+    syncMode();
+    ws = wNewState(wGroup, set);
+    ws.deck = shuffle(VOICE_KANA.split(''));
+    wLayout();
+    wBuildBackground();
+    particles = [];
+    missStreak = 0;
+    lastSuccess = now;
+    lastDragEnd = now;
+    lastIdleHint = -1e9;
+    lastAct = now;
+    log('wset', { how: how || '', group: wGroup, stage: wStage, tag: WSTAGES[wStage].tag, n: ws.words.length, rows: ws.rows.length,
+      words: ws.words.map(function (w) { return w.w; }).join(','), holes: ws.holes.length });
+    for (var i = 0; i < 4; i++) wDeal(i, i * 90);
+    wVoicePreload();
+  }
+
+  // 語モードをやめる（五十音表へ戻る前に）：持っているピースは手放す
+  function wLeave(why) {
+    if (!ws) return;
+    if (ws.drag) { var p = ws.drag.p; ws.drag = null; p.state = 'tray'; }
+    ws.light = null;
+    log('wleave', { why: why || '', placed: ws.placed, holes: ws.holes.length, complete: ws.complete });
+  }
+
+  // 1セット完成：語群と語モードの段階を次へ（すぐ記憶する）。次のゲームは五十音表
+  function wClear() {
+    wNextStage = Math.min(MAX_WSTAGE, wStage + 1);
+    wNextGroup = wGroup % WGROUPS.length + 1;
+    lsSet(WSTAGE_KEY, wNextStage);
+    lsSet(WGROUP_KEY, wNextGroup);
+    nextMode = 'kana';
+    syncMode();
+    log('word-clear', { stage: wStage, nextStage: wNextStage, group: wGroup, nextGroup: wNextGroup });
+  }
+  // 星の「もういっかい」：五十音表モードの新しいゲームへ
+  function wFinish() {
+    wLeave('finish');
+    resetGame();
+  }
+
+  // 大人のレベル選びで語モードの段階を選んだ時
+  function wPickStage(n) {
+    n = clamp(Math.round(n) || 1, 1, MAX_WSTAGE);
+    wStage = n;
+    wNextStage = 0;
+    lsSet(WSTAGE_KEY, n);
+    lvPop = now;
+    log('wstage', { stage: n, tag: WSTAGES[n].tag, how: 'manual', mode: mode, gentle: gentle });
+    if (gentle) return;   // やさしいモードは語モードに入らない（段階だけ記憶して、五十音表のまま）
+    if (mode === 'word') {
+      ws.stage = n;
+      if (ws.drag) ws.light = wMakeLight(ws.drag.p);   // 持っている途中なら、新しい段階の光に入れ替える
+      return;
+    }
+    wStartGame('picker');   // 五十音表から語モードへ（新しい盤）
+  }
+
+  // ---- トレイ（山札から配る） ----
+  function wOpenAt(ch) {
+    for (var i = 0; i < ws.holes.length; i++) if (!ws.holes[i].filled && ws.holes[i].ch === ch) return true;
+    return false;
+  }
+  function wOpenHoles(ch) { return ws.holes.filter(function (h) { return !h.filled && (ch === undefined || h.ch === ch); }); }
+  function wDeal(slot, delay) {
+    if (ws.complete || ws.tray[slot]) return;
+    var others = [], useful = 0;
+    ws.tray.forEach(function (q, i) { if (q && i !== slot) { others.push(q.ch); if (wOpenAt(q.ch)) useful++; } });
+    var open = [];
+    ws.holes.forEach(function (h) { if (!h.filled && open.indexOf(h.ch) < 0 && others.indexOf(h.ch) < 0) open.push(h.ch); });
+    var need = Math.min(WK.MIN_USEFUL, useful + open.length), ch = null, forced = false, di;
+    if (useful < need) {
+      // はめられる文字を1つ（山札の前の方にあるものから。無ければ、はめられる文字からランダム）
+      for (di = 0; di < ws.deck.length && !ch; di++) if (open.indexOf(ws.deck[di]) >= 0) { ch = ws.deck[di]; ws.deck.splice(di, 1); }
+      if (!ch) ch = open[Math.floor(Math.random() * open.length)];
+      forced = true;
+    } else {
+      for (var guard = 0; guard < 3 && !ch; guard++) {
+        if (!ws.deck.length) ws.deck = shuffle(VOICE_KANA.split(''));
+        for (di = 0; di < ws.deck.length && !ch; di++) if (others.indexOf(ws.deck[di]) < 0) { ch = ws.deck[di]; ws.deck.splice(di, 1); }
+        if (!ch) ws.deck = [];
+      }
+    }
+    if (!ch) return;
+    var p = { id: ++ws.pid, ch: ch, state: 'tray', tray: slot, t0: now + (delay || 0), seq: ++ws.dealSeq, fx: 0, fy: 0, hole: null };
+    ws.tray[slot] = p;
+    log('wdeal', { ch: ch, tray: slot, useful: wOpenAt(ch) ? 1 : 0, forced: forced ? 1 : 0, deck: ws.deck.length });
+  }
+  // はまった後：トレイの中の「はめられない文字」のうち、一番前に配られた1つを下げる（後で新しい文字が来る）
+  function wRotateDistractor() {
+    var best = null;
+    ws.tray.forEach(function (q) { if (q && q.state === 'tray' && !wOpenAt(q.ch) && (!best || q.seq < best.seq)) best = q; });
+    if (!best) return;
+    best.state = 'leave';
+    best.t0 = now + WK.LEAVE_DELAY;
+    ws.pending.push({ slot: best.tray, at: now + WK.LEAVE_DELAY + K.DEAL_DELAY, leave: best });
+    log('wrotate', { ch: best.ch, tray: best.tray });
+  }
+
+  // ---- 吸着 ----
+  // 落とした所に一番近い、同じ文字の空いた穴。遠すぎる・ほかの空いた穴の方が近い（K.TIE）時は null（五十音表と同じきまり）
+  function wSnapTarget(p, x, y) {
+    var best = null, bd = 1e9;
+    ws.holes.forEach(function (h) {
+      if (h.filled || h.ch !== p.ch) return;
+      var d = Math.hypot(x - h.x, y - h.y);
+      if (d < bd) { bd = d; best = h; }
+    });
+    if (!best || bd > K.SNAP_R * L.cell) return null;
+    for (var j = 0; j < ws.holes.length; j++) {
+      var h = ws.holes[j];
+      if (h === best || h.filled) continue;
+      if (Math.hypot(x - h.x, y - h.y) + K.TIE * L.cell < bd) return null;   // 別の空いた穴の上
+    }
+    return best;
+  }
+  function wDragRaw() { var d = ws.drag; return { x: d.fx + d.ox, y: d.fy + d.oy }; }
+  function wDragShown() {
+    var r = wDragRaw(), T = wSnapTarget(ws.drag.p, r.x, r.y);
+    if (T) {
+      var d = Math.hypot(r.x - T.x, r.y - T.y), R = K.ATTRACT_R * L.cell;
+      if (d < R) { var k = 0.5 * (1 - d / R); return { x: lerp(r.x, T.x, k), y: lerp(r.y, T.y, k), pull: k }; }
+    }
+    return { x: r.x, y: r.y, pull: 0 };
+  }
+  function wCheckAutoSnap() {
+    if (!ws.drag) return;
+    var r = wDragRaw(), T = wSnapTarget(ws.drag.p, r.x, r.y);
+    if (T && Math.hypot(r.x - T.x, r.y - T.y) < K.AUTO_R * L.cell) {
+      var s = wDragShown();
+      wPlace(ws.drag.p, T, s.x, s.y, 'hold');
+    }
+  }
+
+  function wPlace(p, h, fromX, fromY, how) {
+    var dist = Math.hypot(fromX - h.x, fromY - h.y) / L.cell;
+    h.filled = true;
+    h.piece = p;
+    p.state = 'placed';
+    p.hole = h;
+    p.t0 = now;
+    p.fx = fromX;
+    p.fy = fromY;
+    if (p.tray >= 0) {
+      ws.tray[p.tray] = null;
+      ws.pending.push({ slot: p.tray, at: now + K.DEAL_DELAY });
+    }
+    p.tray = -1;
+    if (ws.drag && ws.drag.p === p) { ws.drag = null; lastDragEnd = now; }
+    ws.light = null;
+    ws.placed++;
+    missStreak = 0;
+    lastSuccess = now;
+    lastAct = now;
+    ws.idle = null;
+    ws.band = { ch: p.ch, t0: now, wi: -1 };
+    var wd = ws.words[h.wi];
+    log('wsnap', { ch: p.ch, how: how, dist: Math.round(dist * 100) / 100, word: wd.w, k: h.k, hole: h.i, placed: ws.placed, holes: ws.holes.length });
+    sfxClick();
+    voicePhrase(p.ch);   // 文字がはまった時の声は今までどおり（BRIEF3 の phrase）
+    particles.push({ kind: 'flash', x: h.x, y: h.y, t0: now + K.SNAP_MS, life: K.FLASH_MS });
+    particles.push({ kind: 'ring', x: h.x, y: h.y, t0: now + K.SNAP_MS, life: 450 });
+    for (var i = 0; i < 7; i++) {
+      var a = Math.random() * Math.PI * 2, v = (0.9 + Math.random() * 0.9) * L.cell / 1000;
+      particles.push({ kind: 'star', x: h.x, y: h.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.4 * L.cell / 1000, g: 0.9 * L.cell / 1e6,
+        r: (0.07 + Math.random() * 0.06) * L.cell, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.01,
+        t0: now + K.SNAP_MS, life: 600 + Math.random() * 300, color: ['#ffd23f', '#ffffff', '#ff8fb1', '#8fd3ff'][i % 4] });
+    }
+    // 語がそろった：その語全体を読み上げる（今の文字の声の後に）。イラストがはねて、帯にその語
+    var done = ws.holes.every(function (q) { return q.wi !== h.wi || q.filled; });
+    if (done && !ws.wordDone[h.wi]) {
+      ws.wordDone[h.wi] = true;
+      ws.wordAt[h.wi] = now + K.SNAP_MS;
+      ws.band = { ch: p.ch, t0: now, wi: h.wi };
+      wSay(wd);
+      wWordBurst(h.wi);
+      log('wword', { word: wd.w, key: wd.key, read: wd.read, done: ws.wordDone.filter(function (b) { return b; }).length, n: ws.words.length });
+    }
+    if (ws.placed === ws.holes.length) {
+      ws.complete = true;
+      ws.completeAt = now;
+      log('wcomplete', { group: ws.group, stage: wStage, words: ws.words.length, holes: ws.holes.length });
+      // トレイに残った文字は下がる（星の「もういっかい」が見えるように）
+      ws.tray.forEach(function (q, i) { if (q && q.state !== 'leave') { q.state = 'leave'; q.t0 = now + 200 + i * 80; } });
+      ws.pending = [];
+      wClear();
+    } else {
+      wRotateDistractor();
+    }
+  }
+  function wWordBurst(wi) {
+    var pl = ws.plates[wi], cx = pl.x + pl.w / 2, cy = pl.icy, n = 10 + ws.words[wi].n * 2;
+    for (var i = 0; i < n; i++) {
+      var x = pl.x + Math.random() * pl.w, a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = (0.5 + Math.random() * 0.9) * L.cell / 1000;
+      particles.push({ kind: 'star', x: x, y: cy + (Math.random() - 0.5) * 0.4 * L.cell, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 0.8 * L.cell / 1e6,
+        r: (0.07 + Math.random() * 0.07) * L.cell, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.01,
+        t0: now + K.SNAP_MS + 120 + Math.random() * 200, life: 700 + Math.random() * 400, color: ['#ffd23f', '#ffffff', '#ff8fb1', '#8fd3ff', '#b8f28f'][i % 5] });
+    }
+    particles.push({ kind: 'ring', x: pl.icx, y: pl.icy, t0: now + K.SNAP_MS + 80, life: 520 });
+    void cx;
+  }
+
+  function wReturn(p, x, y, miss) {
+    p.state = 'return';
+    p.t0 = now;
+    p.fx = x;
+    p.fy = y;
+    if (ws.drag && ws.drag.p === p) { ws.drag = null; lastDragEnd = now; }
+    ws.light = null;
+    if (miss) {
+      missStreak++;
+      log('wmiss', { ch: p.ch, streak: missStreak, useful: wOpenAt(p.ch) ? 1 : 0 });
+    } else {
+      log('wputback', { ch: p.ch, useful: wOpenAt(p.ch) ? 1 : 0 });
+    }
+  }
+  // 落とした所が穴のマスなら、その穴（正しく はまれる同じ文字の空いた穴なら -1）
+  function wWrongHoleAt(p, x, y) {
+    var cell = L.cell;
+    for (var i = 0; i < ws.holes.length; i++) {
+      var h = ws.holes[i];
+      if (Math.abs(x - h.x) <= cell / 2 && Math.abs(y - h.y) <= cell / 2) return !h.filled && h.ch === p.ch ? -1 : i;
+    }
+    return -1;
+  }
+
+  // ---- W2：持った時に光る穴（正解＋おとり、または語） ----
+  function wMakeLight(p) {
+    var st = WSTAGES[wStage];
+    if (!st.light) return null;
+    var correct = wOpenHoles(p.ch);
+    if (!correct.length) { log('wlight', { ch: p.ch, kind: String(st.light), none: 1 }); return null; }   // 盤に無い文字：光らせない
+    var lit = [], decoys = 0;
+    if (st.light === 'word') {
+      var wis = [];
+      correct.forEach(function (h) { if (wis.indexOf(h.wi) < 0) wis.push(h.wi); });
+      ws.holes.forEach(function (h) { if (wis.indexOf(h.wi) >= 0) lit.push(h); });
+    } else {
+      var others = shuffle(ws.holes.filter(function (h) { return !h.filled && h.ch !== p.ch; }));
+      decoys = Math.min(st.light, others.length);
+      lit = correct.concat(others.slice(0, decoys));
+    }
+    // 光る所を、語ごとの続いたマスの帯にまとめる（{ wi, k0, k1 }）
+    var runs = [];
+    ws.words.forEach(function (w, wi) {
+      var ks = lit.filter(function (h) { return h.wi === wi; }).map(function (h) { return h.k; }).sort(function (a, b) { return a - b; });
+      for (var i = 0; i < ks.length; i++) {
+        if (i && ks[i] === ks[i - 1] + 1) runs[runs.length - 1].k1 = ks[i]; else runs.push({ wi: wi, k0: ks[i], k1: ks[i] });
+      }
+    });
+    log('wlight', { ch: p.ch, kind: String(st.light), correct: correct.length, decoys: decoys, n: lit.length,
+      letters: lit.map(function (h) { return h.ch; }).join(''), runs: runs.length });
+    return { ch: p.ch, kind: st.light, holes: lit, runs: runs, t0: now, correct: correct.length, decoys: decoys };
+  }
+
+  // ---- 自動ヒント（五十音表と同じ考え方：持って迷うと正しい穴が光る・15秒はまらないとトレイの1つが揺れて穴が光る） ----
+  function wUpdateHint() {
+    var want = [], kind = '', key = '', p = null;
+    if (!ws.complete) {
+      if (ws.drag) {
+        var thr = missStreak >= K.MISS_FAST ? K.HOLD_HINT_FAST : K.HOLD_HINT;
+        if (now - ws.drag.t0 >= thr) { p = ws.drag.p; want = wOpenHoles(p.ch); kind = 'hold'; }
+      } else if (ws.idle && now < ws.idle.until && ws.idle.p.state === 'tray') {
+        p = ws.idle.p; want = wOpenHoles(p.ch); kind = 'idle';
+      } else {
+        ws.idle = null;
+        if (!picker && now - lastSuccess >= K.IDLE_HINT && now - lastDragEnd >= 2500 && now - lastIdleHint >= K.IDLE_REPEAT) {
+          var cands = ws.tray.filter(function (q) { return q && q.state === 'tray' && now >= q.t0 && wOpenAt(q.ch); });
+          if (cands.length) {
+            p = cands[Math.floor(Math.random() * cands.length)];
+            ws.idle = { p: p, until: now + K.IDLE_DUR };
+            lastIdleHint = now;
+            want = wOpenHoles(p.ch); kind = 'idle';
+          }
+        }
+      }
+    }
+    if (want.length) key = kind + ':' + p.id;
+    if (key !== ws.hint.key) {
+      ws.hint = { key: key, kind: kind, holes: want, since: now };
+      if (key) log('whint', { ch: p.ch, kind: kind, n: want.length });
+    } else if (key) {
+      ws.hint.holes = want;
+    }
+  }
+
+  // ---- 声：語がそろったら、その語全体を読み上げる（前の声＝今の文字の声が終わってから。完成の声はさらにその後） ----
+  function wSay(wd) { ws.vq.push({ kind: 'word', key: wd.key, url: wd.url, at: performance.now() }); }
+  function wVoiceTick() {
+    if (!ws.vq.length) return;
+    if (!soundOn) { ws.vq = []; return; }
+    var q = ws.vq[0];
+    if (voiceBusy() && performance.now() - q.at < VOICE_WAIT_MAX) return;
+    ws.vq.shift();
+    if (ws.vq.length) ws.vq[0].at = performance.now();
+    if (q.kind === 'complete') { voiceComplete(); return; }
+    if (!voiceUnlocked) { log('speak-locked', { text: q.key, on: 'word' }); return; }
+    voicePlay('word', q.key, q.url);
+  }
+  function wordReadText(key) { return WORDS[key] ? WORDS[key].read : ''; }
+  // 今の盤の語の音声ファイルがあるかを先に確かめる（BRIEF3 と同じ先読み。無ければ合成音）
+  function wVoicePreload() {
+    ws.words.forEach(function (w) {
+      var rec = voiceRec(w.url);
+      if (rec.state !== 'wait') return;
+      if (!window.fetch || location.protocol === 'file:') { rec.state = 'unknown'; return; }
+      vqueue.push(w.url);
+    });
+    for (var k = 0; k < VOICE_CONC; k++) voicePump();
+  }
+
+  // ---- 更新 ----
+  function wUpdate(dt) {
+    var d = ws.drag;
+    if (d) {
+      var k = 1 - Math.exp(-dt / 70);
+      d.ox += (d.tox - d.ox) * k;
+      d.oy += (d.toy - d.oy) * k;
+      wCheckAutoSnap();
+    }
+    ws.tray.forEach(function (p) { if (p && p.state === 'return' && now - p.t0 >= K.RETURN_MS) p.state = 'tray'; });
+    for (var i = ws.pending.length - 1; i >= 0; i--) {
+      if (now >= ws.pending[i].at) {
+        var pd = ws.pending.splice(i, 1)[0];
+        if (pd.leave) {
+          if (ws.tray[pd.slot] !== pd.leave) continue;
+          ws.tray[pd.slot] = null;
+          pd.leave.tray = -1;
+        }
+        if (!ws.tray[pd.slot]) wDeal(pd.slot, 0);
+      }
+    }
+    // 完成の後、下がり終わった文字はトレイから消す
+    ws.tray.forEach(function (p, j) { if (p && p.state === 'leave' && ws.complete && now - p.t0 >= WK.LEAVE_MS) ws.tray[j] = null; });
+    wUpdateHint();
+    wVoiceTick();
+    voiceTick();
+    if (ws.complete && !ws.celebrated && now - ws.completeAt > 900) {
+      ws.celebrated = true;
+      sfx('fanfare');
+      ws.vq.push({ kind: 'complete', at: performance.now() });   // 完成の声（BRIEF3）。語の読み上げの後に
+      burst(90);
+    }
+    if (ws.complete && ws.celebrated && Math.random() < dt / 260) {
+      var h = ws.holes[Math.floor(Math.random() * ws.holes.length)];
+      particles.push({ kind: 'twinkle', x: h.x + (Math.random() - 0.5) * L.cell, y: h.y + (Math.random() - 0.5) * L.cell,
+        r: (0.08 + Math.random() * 0.08) * L.cell, t0: now, life: 1400, color: Math.random() < 0.5 ? '#ffffff' : '#ffe27a' });
+    }
+    for (var j = particles.length - 1; j >= 0; j--) {
+      var q = particles[j];
+      if (now < q.t0) continue;
+      if (now - q.t0 > q.life) { particles.splice(j, 1); continue; }
+      if (q.vx !== undefined) {
+        q.x += q.vx * dt;
+        q.y += q.vy * dt;
+        q.vy += (q.g || 0) * dt;
+        q.rot += (q.vr || 0) * dt;
+      }
+    }
+  }
+
+  // ---- 入力 ----
+  function wHitTray(x, y) {
+    var best = -1, bd = 1e9;
+    for (var i = 0; i < 4; i++) {
+      var p = ws.tray[i];
+      if (!p || p.state !== 'tray' || now < p.t0) continue;
+      var s = L.traySlots[i];
+      var dx = Math.abs(x - s.x), dy = Math.abs(y - s.y);
+      if (dx <= L.tray.w / 8 + 0.05 * L.cell && dy <= L.tray.h / 2 + 0.35 * L.cell) {
+        var d = Math.hypot(dx, dy);
+        if (d < bd) { bd = d; best = i; }
+      }
+    }
+    return best;
+  }
+  function wDown(e, x, y) {
+    if (ws.complete && now - ws.completeAt > 3000 && Math.hypot(x - L.replay.x, y - L.replay.y) < Math.max(1.0 * L.cell, 60)) { wFinish(); return; }
+    if (ws.drag) return;
+    var ti = wHitTray(x, y);
+    if (ti < 0) return;
+    var p = ws.tray[ti], pos = trayPos(ti, p), touch = e.pointerType !== 'mouse';
+    ws.drag = {
+      p: p, id: e.pointerId, fx: x, fy: y, sx: x, sy: y,
+      ox: pos.x - x, oy: pos.y - y,
+      tox: touch ? 0 : pos.x - x, toy: touch ? -K.LIFT * L.cell : pos.y - y,
+      t0: now, touch: touch, far: 0
+    };
+    p.state = 'drag';
+    ws.idle = null;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* なくても動く */ }
+    log('wpick', { ch: p.ch, useful: wOpenAt(p.ch) ? 1 : 0, pointer: e.pointerType, stage: wStage });
+    ws.light = wMakeLight(p);
+  }
+  function wMove(e) {
+    var d = ws.drag;
+    if (!d || e.pointerId !== d.id) return;
+    e.preventDefault();
+    d.fx = e.clientX;
+    d.fy = e.clientY;
+    d.far = Math.max(d.far, Math.hypot(d.fx - d.sx, d.fy - d.sy));
+    wCheckAutoSnap();
+  }
+  function wUp(e, cancel) {
+    var d = ws.drag;
+    if (!d || e.pointerId !== d.id) return;
+    if (typeof e.clientX === 'number') { d.fx = e.clientX; d.fy = e.clientY; }
+    var r = wDragRaw(), p = d.p;
+    inGesture = !cancel;
+    var T = cancel ? null : wSnapTarget(p, r.x, r.y);
+    if (T) {
+      var s = wDragShown();
+      wPlace(p, T, s.x, s.y, 'release');
+    } else {
+      var s2 = wDragShown();
+      var missed = !cancel && d.far > 0.6 * L.cell;
+      var wrong = missed ? wWrongHoleAt(p, r.x, r.y) : -1;
+      wReturn(p, s2.x, s2.y, missed);
+      // 違う穴に置いて外れた時は励ましの声（BRIEF3。盤に無い文字を穴に置いた時も）
+      if (wrong >= 0) { log('wwrong-hole', { ch: p.ch, on: ws.holes[wrong].ch, word: ws.words[ws.holes[wrong].wi].w, filled: ws.holes[wrong].filled }); voiceEncourage(); }
+    }
+    inGesture = false;
+  }
+  function wDropDrag() {
+    if (!ws || !ws.drag) return;
+    var s = wDragShown();
+    wReturn(ws.drag.p, s.x, s.y, false);
+  }
+
+  // ---- 描画 ----
+  function wHoleSprite(ch) { return wHoleCache[ch] || (wHoleCache[ch] = makeHole(holeMasks[ch])); }
+  // W1：穴の中のうすい文字（ふつうの太さの字。穴の形と同じ切り取り方なので、穴の中心にぴったり重なる）
+  function wFaintSprite(ch) {
+    if (wFaintCache[ch]) return wFaintCache[ch];
+    var fs = L.fontSize * DPR, S = Math.ceil(fs * 2.2), padPx = Math.ceil(0.14 * L.cell * DPR);
+    var a = newCanvas(S, S), ga = a.getContext('2d', { willReadFrequently: true });
+    drawGlyph(ga, ch, fs, S / 2, S / 2);
+    var bb = inkBox(ga, S, S) || { x0: S / 2 - 1, y0: S / 2 - 1, x1: S / 2, y1: S / 2 };
+    var b = newCanvas(S, S), gb = b.getContext('2d');
+    gb.font = '400 ' + fs + 'px ' + FONT;
+    gb.textAlign = 'center';
+    gb.textBaseline = 'middle';
+    gb.fillStyle = '#fff6e0';
+    gb.fillText(ch, S / 2, S / 2);
+    var iw = bb.x1 - bb.x0 + 1, ih = bb.y1 - bb.y0 + 1;
+    var m = newCanvas(iw + 2 * padPx, ih + 2 * padPx);
+    m.getContext('2d').drawImage(b, bb.x0 - padPx, bb.y0 - padPx, m.width, m.height, 0, 0, m.width, m.height);
+    wFaintCache[ch] = m;
+    return m;
+  }
+  function wIconSprite(wd, size) {
+    var px = Math.max(8, Math.round(size * DPR)), key = wd.icon + '@' + px;
+    if (wIconCache[key]) return wIconCache[key];
+    if (!ICONS[wd.icon]) return null;
+    var c = newCanvas(px, px), g = c.getContext('2d');
+    g.save();
+    g.scale(px / 100, px / 100);
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    try { ICONS[wd.icon](g); } catch (e) { log('icon-error', { ch: wd.key, msg: String(e) }); }
+    g.restore();
+    wIconCache[key] = c;
+    return c;
+  }
+  function wBoardPath(g) {
+    var bd = L.board;
+    roundRect(g, bd.x, bd.y, bd.w, bd.h, 0.28 * L.cell);
+  }
+  // 背景（空・帯・盤・板・穴・トレイ）。盤は五十音表と同じ大きさ・同じ木の色で、ン の出っぱりは無い
+  function wBuildBackground() {
+    var c = newCanvas(W * DPR, H * DPR), g = c.getContext('2d');
+    g.scale(DPR, DPR);
+    var cell = L.cell;
+    var gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, COL.bgTop);
+    gr.addColorStop(1, COL.bgBot);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    for (var i = 0; i < 24; i++) {
+      var px = (i * 197.3) % W, py = (i * 131.7 + 40) % H, pr = 4 + (i % 5) * 3;
+      g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
+    }
+    var b = L.band;
+    roundRect(g, b.x, b.y, b.w, b.h, 0.3 * cell);
+    g.fillStyle = COL.band;
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = COL.bandEdge;
+    g.stroke();
+    var bd = L.board;
+    g.save();
+    g.shadowColor = 'rgba(80,50,20,0.28)';
+    g.shadowBlur = 0.18 * cell;
+    g.shadowOffsetY = 0.06 * cell;
+    wBoardPath(g);
+    g.fillStyle = COL.boardEdge;
+    g.fill();
+    g.restore();
+    var bgr = g.createLinearGradient(0, bd.y, 0, bd.y + bd.h);
+    bgr.addColorStop(0, '#fbe9c8');
+    bgr.addColorStop(1, COL.board);
+    wBoardPath(g);
+    g.fillStyle = bgr;
+    g.fill();
+    g.lineWidth = 0.05 * cell;
+    g.strokeStyle = COL.boardEdge;
+    g.stroke();
+    g.save();
+    wBoardPath(g);
+    g.clip();
+    g.strokeStyle = 'rgba(190,140,80,0.10)';
+    g.lineWidth = Math.max(1, 0.025 * cell);
+    for (var k = 0; k < 16; k++) {
+      var yy = bd.y + (k + 0.5) * bd.h / 16;
+      g.beginPath();
+      for (var xx = bd.x; xx <= bd.x + bd.w + 10; xx += 12) {
+        var wy = yy + Math.sin(xx * 0.011 + k * 1.7) * 0.06 * cell + Math.sin(xx * 0.037 + k) * 0.02 * cell;
+        if (xx === bd.x) g.moveTo(xx, wy); else g.lineTo(xx, wy);
+      }
+      g.stroke();
+    }
+    g.restore();
+    // 語の板（イラストと穴をひとまとまりに見せる）
+    ws.plates.forEach(function (pl) {
+      roundRect(g, pl.x, pl.y, pl.w, pl.h, 0.2 * cell);
+      g.fillStyle = 'rgba(255,251,240,0.78)';
+      g.fill();
+      g.lineWidth = Math.max(1, 0.03 * cell);
+      g.strokeStyle = 'rgba(190,140,80,0.32)';
+      g.stroke();
+    });
+    ws.holes.forEach(function (h) {
+      var gl = glyphs[h.ch];
+      blit(g, wHoleSprite(h.ch), h.x, h.y, gl.ax, gl.ay);
+    });
+    var t = L.tray;
+    g.save();
+    g.shadowColor = 'rgba(80,50,20,0.22)';
+    g.shadowBlur = 0.14 * cell;
+    g.shadowOffsetY = 0.04 * cell;
+    roundRect(g, t.x, t.y, t.w, t.h, 0.3 * cell);
+    g.fillStyle = COL.tray;
+    g.fill();
+    g.restore();
+    roundRect(g, t.x, t.y, t.w, t.h, 0.3 * cell);
+    g.lineWidth = 0.05 * cell;
+    g.strokeStyle = COL.trayEdge;
+    g.stroke();
+    L.traySlots.forEach(function (p) {
+      roundRect(g, p.x - 0.55 * cell, p.y - 0.5 * cell, 1.1 * cell, 1.0 * cell, 0.24 * cell);
+      g.fillStyle = COL.pad;
+      g.fill();
+    });
+    ws.bg = c;
+  }
+  // 画面の大きさが変わった時（rebuild の後）
+  function wRebuild() {
+    wHoleCache = {};
+    wFaintCache = {};
+    wIconCache = {};
+    if (mode !== 'word' || !ws) return;
+    wLayout();
+    wBuildBackground();
+  }
+
+  // W1：まだ空いている穴に、うすい文字
+  function wDrawFaint() {
+    if (!WSTAGES[wStage].faint) return;
+    ctx.save();
+    ctx.globalAlpha = WK.FAINT_A;
+    ws.holes.forEach(function (h) {
+      if (h.filled && now - h.piece.t0 >= K.SNAP_MS) return;
+      var gl = glyphs[h.ch];
+      blit(ctx, wFaintSprite(h.ch), h.x, h.y, gl.ax, gl.ay);
+    });
+    ctx.restore();
+  }
+  // W2：光る穴（光っていない所の盤は少し暗く。光の上に空いた穴を描き直して、穴の形は見えたままに）
+  function wDrawLight() {
+    var lt = ws.light;
+    if (!lt || !ws.drag) return;
+    var cell = L.cell, t = (now - lt.t0) / 1000, fade = clamp(t / WK.LIGHT_FADE, 0, 1);
+    var pulse = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 1.6);
+    var rects = lt.runs.map(function (r) {
+      var pl = ws.plates[r.wi];
+      return { x: pl.hx0 + r.k0 * cell, y: pl.icy - cell / 2, w: (r.k1 - r.k0 + 1) * cell, h: cell };
+    });
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    rects.forEach(function (R) { ctx.rect(R.x, R.y, R.w, R.h); });
+    ctx.clip('evenodd');
+    wBoardPath(ctx);
+    ctx.fillStyle = 'rgba(80,50,20,0.2)';
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.lineJoin = 'round';
+    rects.forEach(function (R) {
+      roundRect(ctx, R.x + 0.02 * cell, R.y + 0.02 * cell, R.w - 0.04 * cell, R.h - 0.04 * cell, 0.16 * cell);
+      ctx.fillStyle = 'rgba(255,255,236,' + (0.3 + 0.1 * pulse) + ')';
+      ctx.fill();
+      ctx.lineWidth = 0.22 * cell;
+      ctx.strokeStyle = 'rgba(120,205,255,' + (0.25 + 0.15 * pulse) + ')';
+      ctx.stroke();
+      ctx.lineWidth = 0.08 * cell;
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.stroke();
+    });
+    ctx.restore();
+    lt.runs.forEach(function (r) {
+      ws.holes.forEach(function (h) {
+        if (h.wi !== r.wi || h.k < r.k0 || h.k > r.k1 || h.filled) return;
+        var gl = glyphs[h.ch];
+        blit(ctx, wHoleSprite(h.ch), h.x, h.y, gl.ax, gl.ay);
+      });
+    });
+  }
+  // 自動ヒント：正しい穴が光る（3秒で光るヒントと同じ絵。正しい穴がいくつかある時は全部）
+  function wDrawHint() {
+    var ht = ws.hint;
+    if (!ht.key) return;
+    var t = (now - ht.since) / 1000, fade = clamp(t / 0.35, 0, 1), cell = L.cell;
+    var pulse = 0.55 + 0.45 * Math.sin(t * Math.PI * 2 / 1.1);
+    ht.holes.forEach(function (h) {
+      if (h.filled) return;
+      var gl = glyphs[h.ch], spr = glowSprite(h.ch);
+      ctx.save();
+      ctx.globalAlpha = fade * (0.55 + 0.35 * pulse);
+      var hr = cell * (0.62 + 0.06 * pulse);
+      var rg = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, hr);
+      rg.addColorStop(0, 'rgba(255,250,190,0.95)');
+      rg.addColorStop(0.55, 'rgba(255,226,90,0.55)');
+      rg.addColorStop(1, 'rgba(255,214,60,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, hr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = fade * (0.6 + 0.4 * pulse);
+      ctx.shadowColor = COL.glowShadow;
+      ctx.shadowBlur = (10 + 14 * pulse) * DPR * cell / 90;
+      ctx.drawImage(spr, h.x - gl.ax / DPR, h.y - gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+      ctx.drawImage(spr, h.x - gl.ax / DPR, h.y - gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = fade;
+      for (var i = 0; i < 3; i++) {
+        var a = t * 2.2 + i * Math.PI * 2 / 3;
+        starPath(ctx, h.x + Math.cos(a) * 0.52 * cell, h.y + Math.sin(a) * 0.48 * cell, 0.08 * cell, a, 0.45);
+        ctx.fillStyle = '#ffd400';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#fff';
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
+  // はまった文字（五十音表と同じ動き：吸い付く・沈む・ポン。完成したら左上の語から右へ光の波）
+  function wDrawPlaced() {
+    var cell = L.cell, bd = L.board;
+    ws.holes.forEach(function (h) {
+      if (!h.filled) return;
+      var p = h.piece, gl = glyphs[p.ch], top = gl.top;
+      var age = now - p.t0;
+      if (age < K.SNAP_MS) {
+        var e = easeOutCubic(age / K.SNAP_MS);
+        drawPieceFloating(p, lerp(p.fx, h.x, e), lerp(p.fy, h.y, e), 1, 0.4 * (1 - e), 0);
+        return;
+      }
+      var a2 = age - K.SNAP_MS, pop;
+      if (a2 < K.SINK_MS) {
+        var su = a2 / K.SINK_MS, sd = su < 0.35 ? easeOutCubic(su / 0.35) : 0.5 + 0.5 * Math.cos(Math.PI * (su - 0.35) / 0.65);
+        pop = 1 - K.SINK * sd;
+      } else {
+        a2 -= K.SINK_MS;
+        pop = a2 < 320 ? 1 + 0.12 * Math.sin(Math.PI * a2 / 320) : 1;
+      }
+      var dy = 0, wa = ws.wordAt[h.wi];
+      // 語がそろった時：その語の文字が左から順に小さくはねる
+      var wu = (now - wa - h.k * 70) / 360;
+      if (wu > 0 && wu < 1) dy -= Math.sin(Math.PI * wu) * 0.12 * cell;
+      var off = (h.x - bd.x) / cell * 0.09 + ws.plates[h.wi].row * 0.035;
+      if (ws.complete && ws.celebrated) {
+        var u = (now - ws.completeAt - 900) / 1000 - off;
+        for (var w = 0; w < 2; w++) {
+          var uu = u - w * 1.4;
+          if (uu > 0 && uu < 0.45) dy -= Math.sin(Math.PI * uu / 0.45) * 0.18 * cell;
+        }
+      }
+      if (pop !== 1 || dy) {
+        ctx.save();
+        ctx.translate(h.x, h.y + dy);
+        ctx.scale(pop, pop);
+        ctx.drawImage(top, -gl.ax / DPR, -gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+        ctx.restore();
+      } else {
+        blit(ctx, top, h.x, h.y, gl.ax, gl.ay);
+      }
+      if (ws.complete && ws.celebrated) {
+        var br = 0.5 + 0.5 * Math.sin(now / 900 - off * 5);
+        ctx.save();
+        ctx.globalAlpha = 0.28 * br * br;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(top, h.x - gl.ax / DPR, h.y + dy - gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+        ctx.restore();
+      }
+    });
+  }
+  // イラスト（いつも出す）。語がそろった時は、はねる
+  function wDrawIcons() {
+    ws.plates.forEach(function (pl, wi) {
+      var spr = wIconSprite(ws.words[wi], pl.isz);
+      if (!spr) return;
+      var u = (now - ws.wordAt[wi]) / WK.WORD_POP, sc = 1, dy = 0;
+      if (u > 0 && u < 1) { sc = 1 + 0.2 * Math.sin(Math.PI * u); dy = -Math.sin(Math.PI * u) * 0.12 * L.cell; }
+      var s = pl.isz * sc;
+      ctx.drawImage(spr, pl.icx - s / 2, pl.icy + dy - s / 2, s, s);
+    });
+  }
+  // 帯：はまった文字（カタカナ＋ひらがな。五十音表の帯と同じ）。語がそろったら、その語（イラスト＋カタカナ）
+  function wDrawBand() {
+    var b = L.band, cell = L.cell, cx = b.x + b.w / 2, cy = b.y + b.h / 2, i;
+    if (ws.complete && ws.celebrated) {
+      for (i = 0; i < 5; i++) {
+        var t = now / 1000;
+        var sx = cx + (i - 2) * 0.95 * cell, sy = cy + Math.sin(t * 3 + i * 0.9) * 0.08 * cell;
+        var r = (0.3 + 0.04 * Math.sin(t * 2 + i)) * cell;
+        ctx.save();
+        ctx.shadowColor = 'rgba(255,200,0,0.8)';
+        ctx.shadowBlur = 12 * DPR;
+        starPath(ctx, sx, sy, r, Math.sin(t + i) * 0.2);
+        ctx.fillStyle = ['#ffd23f', '#ff8fb1', '#8fd3ff', '#b8f28f', '#c9a7ff'][i];
+        ctx.fill();
+        ctx.restore();
+      }
+      return;
+    }
+    var bw = ws.band;
+    if (!bw.ch) return;
+    var fs = Math.min(b.h * 0.78, cell * 0.78);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    if (bw.wi >= 0 && now - bw.t0 < WK.WORD_BAND) {
+      var wd = ws.words[bw.wi], age2 = (now - bw.t0) / 1000;
+      var sc2 = 0.6 + 0.4 * easeOutBack(age2 / 0.35);
+      ctx.scale(sc2, sc2);
+      var isz = b.h * 1.0, spr = wIconSprite(wd, isz), fw = Math.min(fs, (b.w * 0.86 - isz) / (wd.n + 0.3));
+      ctx.font = '400 ' + fw + 'px ' + FONT;
+      var tw = ctx.measureText(wd.w).width, gapX = 0.25 * cell, tot = (spr ? isz + gapX : 0) + tw, x = -tot / 2;
+      if (spr) { ctx.drawImage(spr, x, -isz / 2, isz, isz); x += isz + gapX; }
+      ctx.lineWidth = fw * 0.14;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(wd.w, x + tw / 2, 0);
+      ctx.fillStyle = COL.kata;
+      ctx.fillText(wd.w, x + tw / 2, 0);
+      ctx.lineWidth = fw * 0.05;
+      ctx.strokeStyle = COL.kata;
+      ctx.strokeText(wd.w, x + tw / 2, 0);
+      ctx.restore();
+      return;
+    }
+    var age = (now - bw.t0) / 1000;
+    var sc = 0.6 + 0.4 * easeOutBack(age / 0.35);
+    ctx.scale(sc, sc);
+    ctx.font = '400 ' + fs + 'px ' + FONT;
+    var gap = hiraShown() ? fs * 0.75 : 0;
+    ctx.lineWidth = fs * 0.14;
+    ctx.strokeStyle = '#ffffff';
+    ctx.strokeText(bw.ch, -gap, 0);
+    ctx.fillStyle = COL.kata;
+    ctx.fillText(bw.ch, -gap, 0);
+    ctx.lineWidth = fs * 0.05;
+    ctx.strokeStyle = COL.kata;
+    ctx.strokeText(bw.ch, -gap, 0);
+    if (hiraShown()) {
+      var fh = fs * 1.08;
+      ctx.font = '400 ' + fh + 'px ' + FONT;
+      ctx.lineWidth = fh * 0.14;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(toHira(bw.ch), gap, 0);
+      ctx.fillStyle = COL.hira;
+      ctx.fillText(toHira(bw.ch), gap, 0);
+      ctx.lineWidth = fh * 0.045;
+      ctx.strokeStyle = COL.hira;
+      ctx.strokeText(toHira(bw.ch), gap, 0);
+    }
+    ctx.restore();
+  }
+  function wDrawTray() {
+    for (var i = 0; i < 4; i++) {
+      var p = ws.tray[i];
+      if (!p) continue;
+      if (p.state === 'tray') {
+        if (now < p.t0) continue;
+        var pos = trayPos(i, p), age = now - p.t0;
+        var sc = age < 320 ? Math.max(0.05, easeOutBack(age / 320)) : 1, rot = 0;
+        if (ws.idle && ws.idle.p === p) rot = Math.sin((now - ws.hint.since) / 90) * 0.12;
+        drawPieceFloating(p, pos.x, pos.y, sc, 0, rot);
+      } else if (p.state === 'return') {
+        var e = easeOutCubic((now - p.t0) / K.RETURN_MS), tp = trayPos(i, p);
+        drawPieceFloating(p, lerp(p.fx, tp.x, e), lerp(p.fy, tp.y, e), 1, 1 - e, 0);
+      } else if (p.state === 'leave') {
+        var lp = trayPos(i, p), u = clamp((now - p.t0) / WK.LEAVE_MS, 0, 1);
+        if (u >= 1) continue;
+        ctx.save();
+        ctx.globalAlpha = 1 - u;
+        drawPieceFloating(p, lp.x, lp.y + u * 0.25 * L.cell, 1 - 0.7 * easeOutCubic(u), 0, 0);
+        ctx.restore();
+      }
+    }
+  }
+  function wDrawReplay() {
+    if (!ws.complete || now - ws.completeAt < 3000) return;
+    var a = clamp((now - ws.completeAt - 3000) / 600, 0, 1);
+    var R = L.replay, t = now / 1000;
+    var r = R.r * (0.92 + 0.08 * Math.sin(t * 2.4));
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.shadowColor = 'rgba(255,190,0,0.9)';
+    ctx.shadowBlur = 18 * DPR;
+    starPath(ctx, R.x, R.y, r, Math.sin(t * 1.2) * 0.25);
+    ctx.fillStyle = '#ffd23f';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 0.05 * L.cell;
+    ctx.strokeStyle = '#fff6c9';
+    ctx.stroke();
+    ctx.restore();
+  }
+  function wRender() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (ws.bg) ctx.drawImage(ws.bg, 0, 0);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    wDrawFaint();
+    wDrawLight();
+    wDrawHint();
+    wDrawPlaced();
+    wDrawIcons();
+    wDrawBand();
+    drawSoundIcon();
+    drawLvButton();
+    wDrawTray();
+    wDrawReplay();
+    if (ws.drag) {
+      var s = wDragShown();
+      drawPieceFloating(ws.drag.p, s.x, s.y, 1, 1 - s.pull * 1.6, 0);
+    }
+    drawParticles();
+    drawPicker();
+  }
+
+  // レベル選びの「ことば」の列のボタンの中の小さな印（大人向け）：1=うすい字 2〜5=光る穴の数・語 6=なし
+  function drawMiniWord(n, x, y, w, h) {
+    var st = WSTAGES[n], cs = Math.min(w / 4, h / 2), x0 = x + (w - 4 * cs) / 2, y0 = y + (h - 2 * cs) / 2;
+    var lit = { 2: [1, 4, 6], 4: [0, 2, 3, 5, 6], 5: [0, 1, 2, 3, 5, 6, 7] }[n] || [];
+    for (var i = 0; i < 8; i++) {
+      var c = i % 4, r = Math.floor(i / 4), on = st.light === 'word' ? r === 0 : lit.indexOf(i) >= 0;
+      ctx.fillStyle = on ? '#ffe45c' : 'rgba(150,110,60,0.25)';
+      ctx.fillRect(x0 + c * cs + cs * 0.1, y0 + r * cs + cs * 0.1, cs * 0.8, cs * 0.8);
+    }
+    if (st.faint) {
+      ctx.save();
+      ctx.font = '700 ' + (2 * cs * 0.95) + 'px ' + FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(255,250,235,0.92)';
+      ctx.fillText('ア', x0 + 2 * cs, y0 + cs * 1.05);
+      ctx.restore();
+    }
   }
 
   // ============================================================
@@ -4303,6 +5457,9 @@
       circ(g, 34, 74, 1.4); g.fill(); circ(g, 66, 70, 1.4); g.fill(); circ(g, 46, 34, 1.4); g.fill();
     };
 
+    /*WICONS-BEGIN*/
+    /*WICONS-END*/
+
     // apply shared default style before each icon
     (function () {
       var k;
@@ -5131,6 +6288,7 @@
     now = performance.now();
     lastFrame = now;
     resetGame();
+    if (modeSaved === 'word' && !gentle) wStartGame('load');   // BRIEF10：前回、次は語モードだった（やさしいモードの時は五十音表）
     requestAnimationFrame(frame);
     snapLoad();          // BRIEF7：はまった時のカチッ（snap.mp3）を先読み（全レベルで使うので一番先に）
     sfxPreloadAll();     // BRIEF4：物の効果音の実録ファイルを先読み（デコードは最初のタッチの後）
@@ -5225,7 +6383,47 @@
     regionFor: regionFor,
     offCenter: offCenter,
     cellRect: cellRect,
-    iconSprite: iconSprite
+    iconSprite: iconSprite,
+    // BRIEF10
+    MODE_KEY: MODE_KEY, WSTAGE_KEY: WSTAGE_KEY, WGROUP_KEY: WGROUP_KEY, WGROUPS: WGROUPS, WORDS: WORDS, WSTAGES: WSTAGES, WK: WK,
+    WORD_UNION: WORD_UNION, WICON_ALIAS: WICON_ALIAS,
+    get mode() { return mode; },
+    get nextMode() { return nextMode; },
+    get wStage() { return wStage; },
+    get wNextStage() { return wNextStage; },
+    get wGroup() { return wGroup; },
+    get wNextGroup() { return wNextGroup; },
+    get word() {
+      if (!ws) return null;
+      return {
+        group: ws.group, complete: ws.complete, celebrated: ws.celebrated, placed: ws.placed,
+        words: ws.words.map(function (w) { return w.w; }), keys: ws.words.map(function (w) { return w.key; }), rows: ws.rows,
+        plates: ws.plates.map(function (pl) { return { x: pl.x, y: pl.y, w: pl.w, h: pl.h, icx: pl.icx, icy: pl.icy, isz: pl.isz, row: pl.row }; }),
+        holes: ws.holes.map(function (h) { return { i: h.i, ch: h.ch, wi: h.wi, k: h.k, x: h.x, y: h.y, filled: h.filled }; }),
+        tray: ws.tray.map(function (p) { return p ? { id: p.id, ch: p.ch, state: p.state, t0: p.t0, seq: p.seq, useful: wOpenAt(p.ch) } : null; }),
+        drag: ws.drag ? { ch: ws.drag.p.ch, raw: wDragRaw(), shown: wDragShown() } : null,
+        light: ws.light ? { ch: ws.light.ch, kind: ws.light.kind, holes: ws.light.holes.map(function (h) { return h.i; }), runs: ws.light.runs, correct: ws.light.correct, decoys: ws.light.decoys } : null,
+        hint: { kind: ws.hint.kind, holes: ws.hint.holes.map(function (h) { return h.i; }) },
+        idle: ws.idle ? ws.idle.p.ch : null,
+        band: { ch: ws.band.ch, wi: ws.band.wi, t0: ws.band.t0 },
+        wordDone: ws.wordDone.slice(), vq: ws.vq.length, deck: ws.deck.slice()
+      };
+    },
+    wPack: wPack, wChooseSet: wChooseSet, wCanSix: wCanSix, wordReadText: wordReadText,
+    wStart: function (forcedKeys) {   // 確認用：語モードの新しい盤（forcedKeys＝[[キー, …], …] の行で並べる。省略時はふつうに選ぶ）
+      var set = null;
+      if (forcedKeys) {
+        var words = [], rows = [];
+        forcedKeys.forEach(function (r) { rows.push(r.map(function (k) { words.push(WORDS[k]); return words.length - 1; })); });
+        set = { words: words, rows: rows };
+        wGroup = words[0].g;
+        wNextGroup = 0;
+      }
+      wStartGame('test', set);
+    },
+    wPickStage: function (n) { wPickStage(n); },
+    wFaintSprite: function (ch) { return wFaintSprite(ch); },
+    wIconSprite: function (key, size) { return wIconSprite(WORDS[key], size); }
   };
 })();
 </script>
