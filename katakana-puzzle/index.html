@@ -5458,6 +5458,3583 @@
     };
 
     /*WICONS-BEGIN*/
+    // ----- 語モードのイラスト（BRIEF10）。キーは「G語群:語」。既存46枚と同じ語は WICON_ALIAS で既存の絵を使う。 -----
+
+    // ===== 組A : G1 国名 その1 =====
+
+    // G1:アメリカ statue of liberty (crown + raised torch)
+    D['G1:アメリカ'] = function (g) {
+      var V = '#8fd6bf', VD = '#5aa98f', i, a, d = 0.14, cx = 62, cy = 48;
+      // flame + torch
+      g.beginPath(); g.moveTo(22, 6);
+      g.bezierCurveTo(31, 12, 30, 21, 22, 22);
+      g.bezierCurveTo(14, 21, 13, 12, 22, 6); g.closePath(); fs(g, '#ff9f2e');
+      g.beginPath(); g.moveTo(22, 12);
+      g.bezierCurveTo(26, 15, 26, 20, 22, 20);
+      g.bezierCurveTo(18, 20, 18, 15, 22, 12); g.closePath(); fo(g, '#ffe066');
+      rr(g, 19, 26, 6, 12, 2); fs(g, V);
+      rpoly(g, [14, 21, 30, 21, 27, 28, 17, 28], 2); fs(g, '#ffcf4a');
+      // raised arm
+      tube(g, function () { g.beginPath(); g.moveTo(38, 74); g.quadraticCurveTo(25, 60, 22, 40); }, 11, V);
+      circ(g, 22, 38, 6.5); fs(g, V);
+      // robe
+      rpoly(g, [10, 93, 22, 68, 82, 68, 92, 93], 8); fs(g, V);
+      g.strokeStyle = VD; g.lineWidth = 2.4;
+      qd(g, 28, 76, 46, 86, 66, 76); qd(g, 20, 88, 40, 93, 58, 87);
+      sty(g);
+      // tablet
+      rpoly(g, [75, 65, 90, 69, 86, 91, 71, 87], 2); fs(g, '#b4eadb');
+      // neck, crown spikes, head
+      rr(g, 56, 56, 12, 13, 3); fs(g, V);
+      for (i = 0; i < 7; i++) {
+        a = -PI * 155 / 180 + i * PI * 130 / 180 / 6;
+        rpoly(g, [cx + Math.cos(a - d) * 14, cy + Math.sin(a - d) * 14, cx + Math.cos(a) * 33, cy + Math.sin(a) * 33,
+          cx + Math.cos(a + d) * 14, cy + Math.sin(a + d) * 14], 0.8);
+        fs(g, V);
+      }
+      circ(g, cx, cy, 14); fs(g, V);
+      tube(g, function () { g.beginPath(); g.arc(cx, cy, 13.5, -PI * 0.9, -PI * 0.1); }, 4.5, '#b4eadb');
+      eye(g, 56.5, 49.5, 2.7); eye(g, 67.5, 49.5, 2.7);
+      cheek(g, 53, 55.5, 3); cheek(g, 71, 55.5, 3);
+      smile(g, 62, 55.5, 3, 2.5);
+      shine(g, 15, 72, 2, 5, 0.4);
+    };
+
+    // G1:フランス eiffel tower
+    D['G1:フランス'] = function (g) {
+      var C = '#dda06a', CD = '#a8693a', P = '#c07a45', i;
+      var tw = function () {
+        g.beginPath(); g.moveTo(47.5, 16); g.lineTo(52.5, 16);
+        g.quadraticCurveTo(54, 30, 57, 40);
+        g.lineTo(63, 60);
+        g.quadraticCurveTo(70, 82, 86, 92);
+        g.lineTo(70, 92);
+        g.quadraticCurveTo(50, 58, 30, 92);
+        g.lineTo(14, 92);
+        g.quadraticCurveTo(30, 82, 37, 60);
+        g.lineTo(43, 40);
+        g.quadraticCurveTo(46, 30, 47.5, 16);
+        g.closePath();
+      };
+      g.lineWidth = 3.4; ln(g, [50, 16, 50, 7]); sty(g);
+      tw(); fo(g, C);
+      g.save(); tw(); g.clip();
+      g.strokeStyle = CD; g.lineWidth = 1.8;
+      for (i = -100; i < 100; i += 8) { ln(g, [i, 0, i + 100, 100]); ln(g, [i + 100, 0, i, 100]); }
+      g.restore();
+      tw(); g.stroke();
+      rr(g, 32, 57, 36, 6, 2); fs(g, P);
+      rr(g, 39, 37, 22, 5, 2); fs(g, P);
+      rr(g, 46, 13, 8, 5, 2); fs(g, P);
+    };
+
+    // G1:イタリア pizza with one slice pulled out
+    D['G1:イタリア'] = function (g) {
+      var cx = 46, cy = 47, a0 = PI * 0.08, a1 = PI * 0.42, am = (a0 + a1) / 2;
+      var ox = Math.cos(am) * 8, oy = Math.sin(am) * 8, w, i;
+      var t = [30, 30, 60, 27, 26, 58, 72, 40, 64, 62, 44, 72];
+      var b = [44, 22, 40, 47, 20, 44, 37, 72, 62, 46, 58, 74];
+      var sh = function (r, wedge) {
+        g.beginPath(); g.moveTo(cx, cy);
+        if (wedge) { g.arc(cx, cy, r, a0, a1); } else { g.arc(cx, cy, r, a1, a0 + TAU); }
+        g.closePath();
+      };
+      for (w = 0; w < 2; w++) {
+        g.save();
+        if (w) { g.translate(ox, oy); }
+        sh(40, w); fs(g, '#eeb057');
+        sh(33, w); fo(g, '#e8553e');
+        g.save(); sh(33, w); g.clip();
+        circ(g, cx, cy, 30); fo(g, '#ffd86b');
+        for (i = 0; i < t.length; i += 2) {
+          circ(g, t[i], t[i + 1], 6.5); fs(g, '#e8423f');
+          circ(g, t[i], t[i + 1], 3.6); fo(g, '#ff8a7a');
+        }
+        for (i = 0; i < b.length; i += 2) {
+          leaf(g, b[i] - 4.5, b[i + 1] + 2, b[i] + 4.5, b[i + 1] - 2, 3.6); fs(g, '#4caf50');
+        }
+        g.restore();
+        g.strokeStyle = '#cf8b38'; g.lineWidth = 2;
+        g.beginPath();
+        if (w) { g.arc(cx, cy, 33, a0, a1); } else { g.arc(cx, cy, 33, a1, a0 + TAU); }
+        g.stroke();
+        sty(g);
+        sh(40, w); g.stroke();
+        g.restore();
+      }
+    };
+
+    // G1:ロシア matryoshka (3 dolls)
+    D['G1:ロシア'] = function (g) {
+      var doll = function (cx, s, col) {
+        var i, a;
+        g.save(); g.translate(cx, 93); g.scale(s, s); g.lineWidth = LW / s;
+        g.beginPath(); g.moveTo(0, -80);
+        g.bezierCurveTo(12, -80, 17, -72, 16, -61);
+        g.bezierCurveTo(15, -54, 21, -46, 21, -30);
+        g.bezierCurveTo(21, -10, 16, 0, 6, 0);
+        g.lineTo(-6, 0);
+        g.bezierCurveTo(-16, 0, -21, -10, -21, -30);
+        g.bezierCurveTo(-21, -46, -15, -54, -16, -61);
+        g.bezierCurveTo(-17, -72, -12, -80, 0, -80);
+        g.closePath(); fs(g, col);
+        ell(g, 0, -60, 10.5, 10, 0); fo(g, '#ffe6cf');
+        g.save(); ell(g, 0, -60, 10.5, 10, 0); g.clip();
+        ell(g, -6, -70, 10, 5.5, 0.35); fo(g, '#5a3a2a'); ell(g, 6, -70, 10, 5.5, -0.35); fo(g, '#5a3a2a');
+        g.restore();
+        ell(g, 0, -60, 10.5, 10, 0); g.stroke();
+        eye(g, -4, -59, 2.1); eye(g, 4, -59, 2.1);
+        cheek(g, -6.5, -54.5, 2.6, 'rgba(255,70,100,0.6)'); cheek(g, 6.5, -54.5, 2.6, 'rgba(255,70,100,0.6)');
+        circ(g, 0, -54, 1.3); fo(g, '#e03131');
+        ell(g, 0, -24, 14, 17, 0); fs(g, '#fff4dc');
+        leaf(g, -1, -20, -10, -12, 3); fo(g, '#4caf50'); leaf(g, 1, -20, 10, -12, 3); fo(g, '#4caf50');
+        for (i = 0; i < 5; i++) {
+          a = -PI / 2 + i * TAU / 5;
+          circ(g, Math.cos(a) * 5, -27 + Math.sin(a) * 5, 3.6); fo(g, '#ff6b8a');
+        }
+        circ(g, 0, -27, 2.8); fo(g, '#ffd43b');
+        g.restore();
+      };
+      doll(84, 0.48, '#4a9fe8');
+      doll(62, 0.7, '#ffb02e');
+      doll(27, 0.95, '#e8423f');
+      shine(g, 15, 52, 2, 5, 0.2);
+    };
+
+    // G1:ウクライナ pysanka (decorated egg)
+    D['G1:ウクライナ'] = function (g) {
+      var R = '#e03131', Y = '#ffd43b', B = '#3b7ddd', x;
+      var egg = function () {
+        g.beginPath(); g.moveTo(50, 7);
+        g.bezierCurveTo(71, 7, 83, 40, 83, 60);
+        g.bezierCurveTo(83, 80, 69, 93, 50, 93);
+        g.bezierCurveTo(31, 93, 17, 80, 17, 60);
+        g.bezierCurveTo(17, 40, 29, 7, 50, 7);
+        g.closePath();
+      };
+      egg(); fo(g, Y);
+      g.save(); egg(); g.clip();
+      g.fillStyle = R; g.fillRect(0, 0, 100, 25); g.fillRect(0, 78, 100, 22);
+      g.fillStyle = B; g.fillRect(0, 43, 100, 17);
+      g.fillStyle = R;
+      for (x = 4; x < 96; x += 10) {
+        poly(g, [x, 25, x + 10, 25, x + 5, 36]); g.fill();
+        poly(g, [x, 78, x + 10, 78, x + 5, 67]); g.fill();
+      }
+      for (x = 15; x < 90; x += 12) {
+        poly(g, [x, 51.5, x + 5, 45.5, x + 10, 51.5, x + 5, 57.5]); fo(g, Y);
+        circ(g, x + 5, 51.5, 1.8); fo(g, R);
+      }
+      for (x = 36; x <= 64; x += 7) { circ(g, x, 18, 2); fo(g, Y); }
+      for (x = 32; x <= 68; x += 9) { circ(g, x, 86, 2.2); fo(g, Y); }
+      g.lineWidth = 2.2;
+      ln(g, [0, 25, 100, 25]); ln(g, [0, 43, 100, 43]); ln(g, [0, 60, 100, 60]); ln(g, [0, 78, 100, 78]);
+      g.restore();
+      egg(); g.stroke();
+      shine(g, 29, 36, 3, 7, 0.35);
+    };
+
+    // G1:スリランカ steaming cup of tea + tea leaves
+    D['G1:スリランカ'] = function (g) {
+      var W = '#fffdf8', T = '#c4562a', LG = '#5cbf4a';
+      var cup = function () {
+        g.beginPath(); g.moveTo(16, 52); g.lineTo(68, 52);
+        g.bezierCurveTo(68, 74, 58, 84, 42, 84);
+        g.bezierCurveTo(26, 84, 16, 74, 16, 52); g.closePath();
+      };
+      // steam
+      tube(g, function () {
+        g.beginPath();
+        g.moveTo(30, 44); g.bezierCurveTo(24, 36, 36, 30, 30, 20);
+        g.moveTo(42, 42); g.bezierCurveTo(36, 32, 48, 24, 42, 12);
+        g.moveTo(54, 44); g.bezierCurveTo(48, 36, 60, 30, 54, 20);
+      }, 3.6, '#ffffff');
+      // tea sprig
+      tube(g, function () { g.beginPath(); g.moveTo(82, 52); g.quadraticCurveTo(85, 38, 83, 24); }, 2.4, '#6b8e3a');
+      leaf(g, 83, 26, 82, 8, 4.5); fs(g, '#8fd16a');
+      leaf(g, 83, 36, 93, 18, 7); fs(g, LG);
+      leaf(g, 82, 45, 68, 28, 7.5); fs(g, LG);
+      g.strokeStyle = '#3f9a35'; g.lineWidth = 1.8;
+      qd(g, 84, 34, 89, 27, 92, 20); qd(g, 81, 43, 75, 37, 69, 30);
+      sty(g);
+      // saucer
+      ell(g, 44, 85, 37, 8, 0); fs(g, '#e3f1ff');
+      ell(g, 43, 84, 22, 4, 0); fo(g, '#c9e2f8');
+      // handle + cup
+      tube(g, function () { g.beginPath(); g.arc(69, 64, 8, -PI * 0.45, PI * 0.45); }, 4.5, W);
+      cup(); fo(g, W);
+      g.save(); cup(); g.clip(); g.fillStyle = '#8cc8f2'; g.fillRect(0, 63, 100, 5); g.restore();
+      cup(); g.stroke();
+      ell(g, 42, 52, 26, 6.5, 0); fs(g, W);
+      ell(g, 42, 53, 22, 4.4, 0); fs(g, T);
+      shine(g, 34, 52.5, 5, 1.3, 0);
+      shine(g, 23, 70, 2.2, 5, 0.3);
+    };
+
+    // G1:トルコ cappadocia hot air balloons over fairy chimneys
+    D['G1:トルコ'] = function (g) {
+      var bal = function (cx, cy, r, c1, c2) {
+        var sh = function () {
+          g.beginPath(); g.arc(cx, cy, r, PI * 0.82, PI * 0.18, false);
+          g.quadraticCurveTo(cx + r * 0.62, cy + r * 0.95, cx + r * 0.3, cy + r * 1.22);
+          g.lineTo(cx - r * 0.3, cy + r * 1.22);
+          g.quadraticCurveTo(cx - r * 0.62, cy + r * 0.95, cx - r * 0.844, cy + r * 0.536);
+          g.closePath();
+        };
+        g.lineWidth = 2;
+        ln(g, [cx - r * 0.28, cy + r * 1.2, cx - r * 0.2, cy + r * 1.5]);
+        ln(g, [cx + r * 0.28, cy + r * 1.2, cx + r * 0.2, cy + r * 1.5]);
+        sty(g);
+        rr(g, cx - r * 0.26, cy + r * 1.48, r * 0.52, r * 0.36, 1.5); fs(g, '#c08850');
+        sh(); fo(g, c1);
+        g.save(); sh(); g.clip();
+        ell(g, cx, cy + r * 0.3, r * 0.64, r * 1.7, 0); fo(g, c2);
+        ell(g, cx, cy + r * 0.3, r * 0.24, r * 1.7, 0); fo(g, c1);
+        g.restore();
+        sh(); g.stroke();
+        shine(g, cx - r * 0.55, cy - r * 0.3, r * 0.12, r * 0.25, 0.5);
+      };
+      var rock = function (x, top, w) {
+        g.beginPath(); g.moveTo(x - w, 90);
+        g.quadraticCurveTo(x - w * 0.4, top + 16, x - w * 0.32, top + 6);
+        g.quadraticCurveTo(x, top - 5, x + w * 0.32, top + 6);
+        g.quadraticCurveTo(x + w * 0.4, top + 16, x + w, 90);
+        g.closePath(); fs(g, '#f0cf9e');
+        ell(g, x, top + 3, w * 0.38, 4.5, 0); fs(g, '#b98a5e');
+      };
+      rock(36, 56, 12); rock(80, 60, 12); rock(18, 64, 11); rock(60, 68, 11);
+      rr(g, 6, 84, 88, 9, 4); fs(g, '#e6b47a');
+      bal(17, 38, 9, '#5cbf4a', '#ffe066');
+      bal(80, 22, 11, '#4a9fe8', '#ffffff');
+      bal(47, 27, 19, '#f2554f', '#ffd43b');
+    };
+
+    // G1:ケニア zebra with an acacia tree behind
+    D['G1:ケニア'] = function (g) {
+      var Z = '#3a3434', W = '#fdfcf8', i, k, x, y, lg = [30, 40, 56, 66];
+      var body = fEll(g, 50, 58, 24, 13, 0), neck = fPoly(g, [58, 50, 70, 62, 85, 38, 73, 29]);
+      var head = fEll(g, 82, 37, 13, 7.5, 1.0);
+      // acacia + ground
+      tube(g, function () {
+        g.beginPath(); g.moveTo(22, 86); g.quadraticCurveTo(24, 60, 23, 34);
+        g.moveTo(23, 46); g.lineTo(15, 33); g.moveTo(23, 44); g.lineTo(31, 32);
+      }, 3.5, '#9a6a42');
+      union(g, [fEll(g, 23, 29, 14, 5.5, 0), fEll(g, 16, 27, 7, 4.5, 0), fEll(g, 29, 26, 8, 4.5, 0)], '#86c24f');
+      ell(g, 52, 90, 40, 3.5, 0); fs(g, '#eed98f');
+      // mane + tail
+      tube(g, function () { g.beginPath(); g.moveTo(75, 25); g.lineTo(59, 47); }, 5, Z);
+      tube(g, function () { g.beginPath(); g.moveTo(28, 54); g.quadraticCurveTo(20, 60, 21, 70); }, 2.4, W);
+      ell(g, 21, 72, 2.6, 4, 0); fs(g, Z);
+      union(g, [fRR(g, lg[0], 60, 7, 30, 3), fRR(g, lg[1], 60, 7, 30, 3), fRR(g, lg[2], 60, 7, 30, 3), fRR(g, lg[3], 60, 7, 30, 3),
+        body, neck, head, fLeaf(g, 76, 29, 72, 18, 3.5)], W);
+      g.strokeStyle = Z; g.lineWidth = 3.6;
+      g.save(); body(); g.clip();
+      for (x = 32; x <= 68; x += 8) { qd(g, x - 3, 43, x + 3, 57, x - 2, 72); }
+      g.restore();
+      for (i = 0; i < 4; i++) {
+        g.save(); rr(g, lg[i], 60, 7, 30, 3); g.clip();
+        ln(g, [20, 75, 80, 75]); ln(g, [20, 81, 80, 81]);
+        rr(g, lg[i], 85, 7, 6, 1); fo(g, Z);
+        g.restore();
+      }
+      g.save(); neck(); g.clip();
+      for (k = 0.2; k < 0.9; k += 0.22) {
+        x = 64 + 15 * k; y = 56 - 22.5 * k;
+        ln(g, [x - 10, y - 6.6, x + 10, y + 6.6]);
+      }
+      g.restore();
+      g.save(); head(); g.clip();
+      ln(g, [70, 33, 82, 26]); ln(g, [73, 38, 85, 31]);
+      ell(g, 89, 46, 5.5, 5, 0); fo(g, '#4a4444');
+      g.restore();
+      sty(g);
+      eye(g, 81, 36, 2.4);
+      cheek(g, 84, 41, 2.4);
+    };
+
+    // G1:ミナミアフリカ african penguin in front of table mountain
+    D['G1:ミナミアフリカ'] = function (g) {
+      var K = '#3d3a44', W = '#ffffff';
+      var mt = function () {
+        g.beginPath(); g.moveTo(6, 70); g.lineTo(6, 60);
+        g.quadraticCurveTo(16, 52, 21, 42); g.lineTo(25, 24); g.lineTo(75, 23); g.lineTo(79, 41);
+        g.quadraticCurveTo(84, 52, 94, 58); g.lineTo(94, 70); g.closePath();
+      };
+      mt(); fo(g, '#a3b4d4');
+      g.save(); mt(); g.clip();
+      g.beginPath(); g.moveTo(0, 54); g.quadraticCurveTo(14, 50, 22, 44); g.quadraticCurveTo(50, 50, 78, 43);
+      g.quadraticCurveTo(86, 50, 100, 54); g.lineTo(100, 100); g.lineTo(0, 100); g.closePath(); fs(g, '#9ccc7a');
+      g.strokeStyle = '#8496c0'; g.lineWidth = 2.2;
+      ln(g, [29, 26, 28, 40]); ln(g, [37, 26, 36, 36]); ln(g, [63, 26, 64, 36]); ln(g, [71, 26, 72, 40]);
+      g.restore();
+      mt(); g.stroke();
+      water(g, 66, '#8fd3f7');
+      rr(g, 6, 76, 88, 17, 5); fs(g, '#f4dfb0');
+      // penguin
+      leaf(g, 33, 58, 24, 78, 5); fs(g, K);
+      leaf(g, 67, 58, 76, 78, 5); fs(g, K);
+      ell(g, 42, 91, 6, 2.6, 0); fs(g, '#5a4a4a');
+      ell(g, 58, 91, 6, 2.6, 0); fs(g, '#5a4a4a');
+      ell(g, 50, 64, 19, 28, 0); fs(g, K);
+      ell(g, 50, 52.5, 12.5, 9, 0); fo(g, W);
+      ell(g, 50, 78, 13.5, 13, 0); fo(g, W);
+      circ(g, 45, 80, 1.4); fo(g, K); circ(g, 55, 84, 1.3); fo(g, K); circ(g, 53, 76, 1.1); fo(g, K);
+      ell(g, 44, 48, 3.4, 1.8, -0.2); fo(g, '#ff8fa3'); ell(g, 56, 48, 3.4, 1.8, 0.2); fo(g, '#ff8fa3');
+      eye(g, 44.5, 52, 2.7); eye(g, 55.5, 52, 2.7);
+      rpoly(g, [46, 55.5, 54, 55.5, 50, 61], 1); fs(g, K);
+      cheek(g, 40, 57.5, 2.8); cheek(g, 60, 57.5, 2.8);
+      shine(g, 38, 44, 1.5, 3.5, 0.5);
+    };
+
+    // G1:コスタリカ sloth hanging from a branch
+    D['G1:コスタリカ'] = function (g) {
+      var F = '#b48e66', L = '#f6e6cc', P = '#9c7452';
+      tube(g, function () { g.beginPath(); g.moveTo(12, 22); g.quadraticCurveTo(50, 14, 88, 19); }, 7, '#9a6a42');
+      leaf(g, 80, 17, 91, 6, 5); fs(g, '#6cc24a');
+      leaf(g, 19, 19, 10, 8, 5); fs(g, '#6cc24a');
+      tube(g, function () {
+        g.beginPath(); g.moveTo(38, 58); g.quadraticCurveTo(29, 40, 33, 21);
+        g.moveTo(62, 58); g.quadraticCurveTo(71, 40, 67, 20);
+      }, 9, F);
+      ell(g, 33, 19, 6, 4.5, 0); fs(g, F);
+      ell(g, 67, 18, 6, 4.5, 0); fs(g, F);
+      g.lineWidth = 2.2;
+      ln(g, [30.5, 17, 30.5, 21]); ln(g, [35, 17, 35, 21]); ln(g, [64.5, 16, 64.5, 20]); ln(g, [69, 16, 69, 20]);
+      sty(g);
+      ell(g, 50, 74, 20, 19, 0); fs(g, F);
+      ell(g, 50, 78, 12, 12, 0); fo(g, '#cdb08a');
+      circ(g, 50, 50, 17); fs(g, F);
+      ell(g, 50, 53, 13.5, 11, 0); fo(g, L);
+      leaf(g, 47, 49, 36, 55.5, 3.6); fo(g, P);
+      leaf(g, 53, 49, 64, 55.5, 3.6); fo(g, P);
+      eye(g, 42.5, 52, 2.4); eye(g, 57.5, 52, 2.4);
+      ell(g, 50, 57, 3, 2.2, 0); fo(g, OL);
+      smile(g, 50, 60, 3.5, 2.5);
+      cheek(g, 39.5, 59.5, 2.6); cheek(g, 60.5, 59.5, 2.6);
+      g.strokeStyle = '#8f6c4a'; g.lineWidth = 2;
+      qd(g, 44, 36, 46, 39, 48, 36); qd(g, 50, 35, 52, 38, 54, 35);
+      sty(g);
+    };
+
+    // G1:スリナム blue poison dart frog (top view)
+    D['G1:スリナム'] = function (g) {
+      var B = '#2f86ea', BL = '#1f63d0', K = '#1b2442', i, s;
+      var ft = [21, 30, 13, 28, 16, 21, 23, 21, 79, 30, 87, 28, 84, 21, 77, 21,
+        24, 86, 15, 87, 18, 92, 26, 93, 76, 86, 85, 87, 82, 92, 74, 93];
+      fit(g, 0.94, 0, -1);
+      for (i = 0; i < ft.length; i += 8) {
+        tube(g, function () {
+          g.beginPath();
+          g.moveTo(ft[i], ft[i + 1]); g.lineTo(ft[i + 2], ft[i + 3]);
+          g.moveTo(ft[i], ft[i + 1]); g.lineTo(ft[i + 4], ft[i + 5]);
+          g.moveTo(ft[i], ft[i + 1]); g.lineTo(ft[i + 6], ft[i + 7]);
+        }, 2.4, BL);
+        circ(g, ft[i + 2], ft[i + 3], 2.6); fs(g, BL);
+        circ(g, ft[i + 4], ft[i + 5], 2.6); fs(g, BL);
+        circ(g, ft[i + 6], ft[i + 7], 2.6); fs(g, BL);
+      }
+      tube(g, function () {
+        g.beginPath();
+        g.moveTo(37, 42); g.quadraticCurveTo(22, 44, 21, 30);
+        g.moveTo(63, 42); g.quadraticCurveTo(78, 44, 79, 30);
+        g.moveTo(39, 70); g.lineTo(17, 66); g.lineTo(24, 86);
+        g.moveTo(61, 70); g.lineTo(83, 66); g.lineTo(76, 86);
+      }, 7, BL);
+      union(g, [fEll(g, 50, 57, 19, 24, 0), fEll(g, 50, 35, 17, 13, 0), fCirc(g, 38, 28, 6.5), fCirc(g, 62, 28, 6.5)], B);
+      s = [44, 52, 3.5, 57, 60, 4, 47, 69, 3, 58, 46, 2.6, 39, 61, 2.6, 53, 76, 2.4, 61, 71, 2, 22, 64, 2, 78, 64, 2, 25, 40, 1.8, 75, 40, 1.8];
+      for (i = 0; i < s.length; i += 3) { circ(g, s[i], s[i + 1], s[i + 2]); fo(g, K); }
+      eye(g, 38, 28, 4.6); eye(g, 62, 28, 4.6);
+      smile(g, 50, 38, 5, 2.5);
+      shine(g, 42, 44, 4, 2, -0.4);
+    };
+
+    // G1:トルクメニスタン darvaza gas crater at night
+    D['G1:トルクメニスタン'] = function (g) {
+      var i, gr, x, b, s = [18, 18, 34, 12, 70, 14, 86, 24, 54, 22, 14, 34, 84, 38, 40, 30];
+      var F = [20, 63, 4.5, 80, 63, 4.5, 30, 56, 5.5, 70, 56, 5.5, 40, 49, 6.5, 60, 49, 6.5, 50, 43, 7.5];
+      var fl = function (x, b, h, w) {
+        g.beginPath(); g.moveTo(x, b - h);
+        g.bezierCurveTo(x + w, b - h * 0.5, x + w, b, x, b);
+        g.bezierCurveTo(x - w, b, x - w, b - h * 0.5, x, b - h);
+        g.closePath();
+      };
+      rr(g, 6, 6, 88, 88, 12); fo(g, '#2b3768');
+      g.save(); rr(g, 6, 6, 88, 88, 12); g.clip();
+      for (i = 0; i < s.length; i += 2) { poly(g, starPts(s[i], s[i + 1], 4, 3.4, 1.2, -PI / 2)); fo(g, '#ffe680'); }
+      g.beginPath(); g.moveTo(0, 50); g.quadraticCurveTo(30, 43, 60, 48); g.quadraticCurveTo(80, 51, 100, 46);
+      g.lineTo(100, 100); g.lineTo(0, 100); g.closePath(); fs(g, '#b98d5f');
+      gr = g.createRadialGradient(50, 68, 4, 50, 64, 46);
+      gr.addColorStop(0, 'rgba(255,190,80,0.8)'); gr.addColorStop(1, 'rgba(255,140,40,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 100, 100);
+      ell(g, 50, 70, 40, 14, 0); fs(g, '#5a2414');
+      ell(g, 50, 73, 33, 8.5, 0); fo(g, '#e8551f');
+      g.save();
+      g.beginPath(); g.rect(0, 0, 100, 70); g.moveTo(90, 70); g.ellipse(50, 70, 40, 14, 0, 0, TAU); g.clip();
+      for (i = 0; i < F.length; i += 3) {
+        x = F[i]; b = 70 + 14 * Math.sqrt(1 - (x - 50) * (x - 50) / 1600) - 1.5;
+        fl(x, b, b - F[i + 1], F[i + 2]); fs(g, '#ff8a2a');
+        fl(x, b, (b - F[i + 1]) * 0.6, F[i + 2] * 0.55); fo(g, '#ffd43b');
+      }
+      g.restore();
+      g.beginPath(); g.ellipse(50, 70, 40, 14, 0, 0, PI); g.stroke();
+      g.restore();
+      rr(g, 6, 6, 88, 88, 12); g.stroke();
+    };
+
+    // G1:アルメニア pomegranate, cracked open
+    D['G1:アルメニア'] = function (g) {
+      var i, j, x, y, op = starPts(52, 61, 9, 22, 16, 0.3, 0.9);
+      rpoly(g, [40, 30, 37, 12, 45, 19, 50, 8, 55, 19, 63, 12, 60, 30], 1.5); fs(g, '#c92a42');
+      circ(g, 50, 57, 35); fs(g, '#e0384f');
+      shine(g, 27, 42, 4, 8, 0.6);
+      rpoly(g, op, 1.5); fo(g, '#fff0dc');
+      g.save(); rpoly(g, op, 1.5); g.clip();
+      g.lineWidth = 1.2; g.strokeStyle = '#9e1030';
+      for (j = -4; j <= 4; j++) {
+        for (i = -4; i <= 4; i++) {
+          x = 52 + i * 7 + (j % 2 ? 3.5 : 0); y = 61 + j * 6.3;
+          ell(g, x, y, 3.3, 3.8, 0); fs(g, '#e8173d');
+          circ(g, x - 1.1, y - 1.4, 1); fo(g, 'rgba(255,255,255,0.8)');
+        }
+      }
+      g.restore();
+      rpoly(g, op, 1.5); g.stroke();
+    };
+
+    // G1:リトアニア amber stone with a tiny insect inside
+    D['G1:リトアニア'] = function (g) {
+      var p = [28, 14, 66, 10, 88, 34, 84, 74, 54, 92, 18, 80, 10, 42], gr;
+      rpoly(g, p, 16);
+      gr = g.createRadialGradient(42, 40, 4, 50, 52, 46);
+      gr.addColorStop(0, '#ffe08a'); gr.addColorStop(0.55, '#f7b23b'); gr.addColorStop(1, '#df7a12');
+      g.fillStyle = gr; g.fill(); g.stroke();
+      // insect
+      g.save(); g.translate(54, 56); g.rotate(-0.5);
+      g.strokeStyle = '#7a3f0e'; g.lineWidth = 1.6;
+      ln(g, [-2, 1, -9, -2]); ln(g, [-2, 4, -9, 6]); ln(g, [-2, 7, -7, 12]);
+      ln(g, [2, 1, 9, -2]); ln(g, [2, 4, 9, 6]); ln(g, [2, 7, 7, 12]);
+      ell(g, -5, -4, 3.6, 8, -0.6); g.fillStyle = 'rgba(255,255,255,0.6)'; g.fill(); g.stroke();
+      ell(g, 5, -4, 3.6, 8, 0.6); g.fill(); g.stroke();
+      ell(g, 0, 5, 3.2, 7, 0); fo(g, '#7a3f0e');
+      circ(g, 0, -4, 3); fo(g, '#7a3f0e');
+      g.restore();
+      circ(g, 30, 64, 2.2); fo(g, 'rgba(255,255,255,0.55)');
+      circ(g, 70, 32, 1.6); fo(g, 'rgba(255,255,255,0.55)');
+      circ(g, 66, 78, 1.4); fo(g, 'rgba(255,255,255,0.55)');
+      shine(g, 30, 30, 5, 10, 0.75);
+      shine(g, 76, 66, 2, 5, 0.4);
+    };
+
+    // G1:エストニア tallinn old town tower + city wall
+    D['G1:エストニア'] = function (g) {
+      var Wt = '#fbf7ef', S = '#eadcc2', R = '#e8473f', i;
+      var win = function (x, y, w, h) {
+        g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + w / 2);
+        g.arc(x + w / 2, y + w / 2, w / 2, PI, 0); g.lineTo(x + w, y + h); g.closePath(); fo(g, '#4a3f3f');
+      };
+      // wall
+      for (i = 0; i < 7; i++) { rr(g, 8 + i * 13, 56, 7, 10, 1.5); fs(g, S); }
+      rr(g, 8, 62, 84, 31, 2); fs(g, S);
+      g.strokeStyle = '#cdb99a'; g.lineWidth = 2;
+      ln(g, [10, 74, 92, 74]); ln(g, [10, 84, 92, 84]); ln(g, [16, 62, 16, 74]); ln(g, [60, 74, 60, 84]); ln(g, [88, 84, 88, 93]);
+      sty(g);
+      win(53, 76, 10, 17);
+      // small tower
+      rr(g, 66, 44, 18, 49, 2); fs(g, Wt);
+      win(72, 56, 6, 9);
+      g.beginPath(); g.moveTo(63, 46); g.lineTo(75, 22); g.lineTo(87, 46); g.quadraticCurveTo(75, 50, 63, 46); g.closePath(); fs(g, R);
+      // main tower
+      rr(g, 22, 34, 28, 59, 2); fo(g, Wt);
+      g.save(); rr(g, 22, 34, 28, 59, 2); g.clip(); g.fillStyle = '#e6ddcc'; g.fillRect(42, 0, 10, 100); g.restore();
+      rr(g, 22, 34, 28, 59, 2); g.stroke();
+      win(32, 46, 7, 11); win(32, 68, 7, 11);
+      g.beginPath(); g.moveTo(18, 36); g.lineTo(36, 8); g.lineTo(54, 36); g.quadraticCurveTo(36, 42, 18, 36); g.closePath(); fs(g, R);
+      g.strokeStyle = '#c4302a'; g.lineWidth = 2;
+      ln(g, [36, 12, 30, 37]); ln(g, [36, 12, 42, 37]);
+      sty(g);
+      shine(g, 28, 26, 1.8, 5, 0.5);
+    };
+
+    // G1:クロアチア dalmatian
+    D['G1:クロアチア'] = function (g) {
+      var W = '#fdfcf8', K = '#3a3434', i;
+      var sp = [43, 27, 3.2, 59, 28, 3.6, 34, 38, 2.6, 66, 37, 2.4, 50, 35, 2, 36, 63, 2.2, 63, 64, 2.3];
+      rpoly(g, [30, 93, 34, 70, 66, 70, 70, 93], 6); fs(g, W);
+      g.save(); rpoly(g, [30, 93, 34, 70, 66, 70, 70, 93], 6); g.clip();
+      circ(g, 40, 86, 3); fo(g, K); circ(g, 60, 82, 2.6); fo(g, K); circ(g, 52, 90, 2.2); fo(g, K);
+      g.restore();
+      rr(g, 33, 68, 34, 7, 3.5); fs(g, '#e8423f');
+      circ(g, 50, 79, 3.5); fs(g, '#ffd43b');
+      ell(g, 50, 46, 27, 25, 0); fs(g, W);
+      g.save(); ell(g, 50, 46, 27, 25, 0); g.clip();
+      for (i = 0; i < sp.length; i += 3) { circ(g, sp[i], sp[i + 1], sp[i + 2]); fo(g, K); }
+      g.restore();
+      ell(g, 24, 47, 8, 17, 0.3); fs(g, K);
+      ell(g, 76, 47, 8, 17, -0.3); fs(g, K);
+      ell(g, 50, 60, 12, 8.5, 0); fs(g, W);
+      ell(g, 50, 55, 5.5, 4, 0); fo(g, K);
+      shine(g, 48.5, 54, 1.6, 1, 0);
+      ln(g, [50, 59, 50, 62]);
+      qd(g, 50, 62, 46, 66, 42, 63); qd(g, 50, 62, 54, 66, 58, 63);
+      eye(g, 40, 44, 4); eye(g, 60, 44, 4);
+      cheek(g, 35, 55, 4); cheek(g, 65, 55, 4);
+    };
+
+    // G1:モナコ F1 race car (side view)
+    D['G1:モナコ'] = function (g) {
+      var R = '#e8423f', K = '#3d3a44';
+      var body = function () {
+        g.beginPath(); g.moveTo(7, 66);
+        g.quadraticCurveTo(8, 60, 16, 59);
+        g.lineTo(38, 56);
+        g.quadraticCurveTo(42, 47, 50, 46);
+        g.lineTo(60, 46);
+        g.quadraticCurveTo(64, 38, 72, 40);
+        g.lineTo(86, 50); g.lineTo(88, 68);
+        g.lineTo(11, 70); g.quadraticCurveTo(7, 70, 7, 66);
+        g.closePath();
+      };
+      g.translate(0, -6);
+      rr(g, 85, 36, 7, 28, 2); fs(g, K);
+      rr(g, 76, 33, 18, 6, 2); fs(g, R);
+      circ(g, 55, 45, 6.5); fs(g, '#ffd43b');
+      body(); fo(g, R);
+      g.save(); body(); g.clip(); g.fillStyle = '#ffffff'; g.fillRect(0, 60, 100, 4); g.restore();
+      body(); g.stroke();
+      rr(g, 49, 41.5, 6, 3.5, 1.5); fo(g, K);
+      circ(g, 27, 70, 11); fs(g, K); circ(g, 27, 70, 4.5); fs(g, '#c9ced8');
+      circ(g, 73, 68, 13); fs(g, K); circ(g, 73, 68, 5.5); fs(g, '#c9ced8');
+      rr(g, 6, 70, 14, 5, 2); fs(g, K);
+      shine(g, 30, 58, 6, 1.4, -0.1);
+    };
+
+    // G1:マルタ maltese dog (white, fluffy)
+    D['G1:マルタ'] = function (g) {
+      var W = '#fffdf8', C = '#eadbc4';
+      var fl = function (cx, cy, rx, ry, n, r, a0, a1) {
+        var f = [fEll(g, cx, cy, rx, ry, 0)], i, a;
+        for (i = 0; i < n; i++) { a = a0 + (a1 - a0) * i / (n - 1); f.push(fCirc(g, cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, r)); }
+        return f;
+      };
+      union(g, fl(50, 74, 21, 12, 9, 5, 0, PI), W);
+      g.strokeStyle = C; g.lineWidth = 2.2;
+      qd(g, 44, 72, 42, 80, 44, 86); qd(g, 56, 72, 58, 80, 56, 86);
+      sty(g);
+      union(g, fl(50, 45, 22, 19, 14, 5.5, 0, TAU * 13 / 14), W);
+      union(g, fl(27, 56, 8, 17, 6, 4.5, 0.2, PI - 0.2), W);
+      union(g, fl(73, 56, 8, 17, 6, 4.5, 0.2, PI - 0.2), W);
+      rpoly(g, [50, 21, 38, 14, 38, 28], 2); fs(g, '#ff8fb8');
+      rpoly(g, [50, 21, 62, 14, 62, 28], 2); fs(g, '#ff8fb8');
+      circ(g, 50, 21, 3.4); fs(g, '#ff6fa3');
+      eye(g, 41, 45, 4); eye(g, 59, 45, 4);
+      ell(g, 50, 53, 4.5, 3.4, 0); fo(g, OL);
+      shine(g, 48.5, 52, 1.5, 1, 0);
+      qd(g, 50, 56, 47, 60, 44, 58); qd(g, 50, 56, 53, 60, 56, 58);
+      cheek(g, 37, 54, 3.8); cheek(g, 63, 54, 3.8);
+    };
+
+    // G1:サンマリノ tower on top of a steep cliff (mount titano)
+    D['G1:サンマリノ'] = function (g) {
+      var T = '#f3e9d2';
+      var cliff = function () {
+        g.beginPath(); g.moveTo(6, 93); g.lineTo(6, 80);
+        g.quadraticCurveTo(18, 74, 26, 64);
+        g.lineTo(34, 55); g.lineTo(40, 52); g.lineTo(66, 51);
+        g.lineTo(69, 60); g.lineTo(66, 68); g.lineTo(72, 76); g.lineTo(69, 85); g.lineTo(74, 93);
+        g.closePath();
+      };
+      union(g, [fEll(g, 83, 74, 8, 4.5, 0), fCirc(g, 79, 70, 5), fCirc(g, 86, 69, 4.5)], '#ffffff');
+      // tower
+      g.lineWidth = 2.6; ln(g, [52, 16, 52, 6]); sty(g);
+      rpoly(g, [52, 5, 63, 7.5, 52, 11], 1); fs(g, '#7cc4f0');
+      rr(g, 41, 13, 5.5, 8, 1); fs(g, T);
+      rr(g, 49.25, 13, 5.5, 8, 1); fs(g, T);
+      rr(g, 57.5, 13, 5.5, 8, 1); fs(g, T);
+      rr(g, 42, 21, 20, 33, 1.5); fs(g, T);
+      rr(g, 40, 18, 24, 5, 1.5); fs(g, '#e2d2b0');
+      g.beginPath(); g.moveTo(48, 46); g.lineTo(48, 35); g.arc(52, 35, 4, PI, 0); g.lineTo(56, 46); g.closePath(); fo(g, '#4a3f3f');
+      g.strokeStyle = '#d8c7a4'; g.lineWidth = 1.8;
+      ln(g, [43, 29, 47, 29]); ln(g, [57, 29, 61, 29]); ln(g, [43, 40, 46, 40]); ln(g, [58, 40, 61, 40]);
+      sty(g);
+      // cliff
+      cliff(); fo(g, '#cbb89b');
+      g.save(); cliff(); g.clip();
+      poly(g, [64, 40, 100, 40, 100, 100, 68, 100, 72, 76, 66, 68, 69, 60]); fo(g, '#b19c7e');
+      tube(g, function () { g.beginPath(); g.moveTo(2, 83); g.quadraticCurveTo(18, 76, 26, 65); g.lineTo(34, 56); g.lineTo(42, 53); }, 7, '#8fd16a');
+      g.strokeStyle = '#a8927a'; g.lineWidth = 2;
+      ln(g, [30, 70, 46, 66]); ln(g, [40, 79, 58, 75]); ln(g, [22, 88, 40, 84]); ln(g, [50, 60, 60, 58]);
+      g.restore();
+      cliff(); g.stroke();
+    };
+
+    // ===== 組B (G1 国名 その2) =====
+
+    // stroke several paths with one shared outline (thick parts last), like tube() for a tree
+    function bB_tubes(g, list, c) {
+      var i;
+      for (i = 0; i < list.length; i += 2) { list[i](); g.lineWidth = list[i + 1] + LW * 2; g.strokeStyle = OL; g.stroke(); }
+      for (i = 0; i < list.length; i += 2) { list[i](); g.lineWidth = list[i + 1]; g.strokeStyle = c; g.stroke(); }
+      g.lineWidth = LW; g.strokeStyle = OL;
+    }
+    function bB_seg(g, x0, y0, cx, cy, x1, y1) {
+      return function () { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); };
+    }
+
+    // G1:ハイチ tap-tap (colorful painted bus)
+    D['G1:ハイチ'] = function (g) {
+      var i, x;
+      var body = function () { rpoly(g, [7, 32, 80, 32, 93, 50, 93, 78, 7, 78], 5); };
+      fit(g, 0.97, 0, 1);
+      g.lineWidth = 2.6; ln(g, [16, 33, 16, 27]); ln(g, [70, 33, 70, 27]); sty(g);
+      rr(g, 17, 17, 15, 11, 3); fs(g, '#ff8a2a');
+      rr(g, 34, 20, 20, 8, 3); fs(g, '#4fa3f7');
+      rr(g, 56, 15, 13, 13, 3); fs(g, '#b06cdf');
+      rr(g, 12, 27, 62, 3.5, 1.5); fs(g, '#a0703f');
+      body(); fo(g, '#ffd43b');
+      g.save(); body(); g.clip();
+      poly(g, [0, 30, 100, 30, 100, 36, 0, 36]); fo(g, '#ff5fa2');
+      poly(g, [0, 52, 100, 52, 100, 57, 0, 57]); fo(g, '#ff4d4d');
+      for (i = 0; i < 11; i++) { x = 7 + i * 8; poly(g, [x, 67, x + 4, 58, x + 8, 67]); fo(g, '#2fb36b'); }
+      poly(g, [0, 67, 100, 67, 100, 100, 0, 100]); fo(g, '#3e7fe0');
+      g.fillStyle = '#ffe066';
+      for (i = 0; i < 9; i++) { circ(g, 14 + i * 9, 72.5, 1.8); g.fill(); }
+      g.restore();
+      body(); g.stroke();
+      g.lineWidth = 2.4; ln(g, [7, 52, 93, 52]); ln(g, [7, 67, 93, 67]); sty(g);
+      for (i = 0; i < 4; i++) { rr(g, 12 + i * 15, 38, 11, 11, 2.5); fs(g, '#bfe8ff'); }
+      rpoly(g, [72, 38, 81, 38, 88, 49, 72, 49], 2.5); fs(g, '#bfe8ff');
+      shine(g, 15, 41, 1.4, 3, 0.4); shine(g, 75, 41, 1.4, 3, 0.4);
+      circ(g, 89, 61, 3); fs(g, '#fff3b0');
+      rr(g, 84, 74, 11, 6, 2.5); fs(g, '#c9ced8');
+      circ(g, 25, 79, 9); fs(g, '#4a4a55'); circ(g, 25, 79, 3.5); fs(g, '#c9ced8');
+      circ(g, 71, 79, 9); fs(g, '#4a4a55'); circ(g, 71, 79, 3.5); fs(g, '#c9ced8');
+    };
+
+    // G1:セントルシア the Pitons (two pointed green peaks from the sea)
+    D['G1:セントルシア'] = function (g) {
+      var peak = function (x0, xp, yp, x1) {
+        return function () {
+          g.beginPath(); g.moveTo(x0, 82);
+          g.bezierCurveTo(x0 + (xp - x0) * 0.45, 66, xp - 6, yp + 18, xp - 3, yp + 4);
+          g.quadraticCurveTo(xp, yp - 3, xp + 3, yp + 4);
+          g.bezierCurveTo(xp + 6, yp + 18, x1 - (x1 - xp) * 0.45, 66, x1, 82);
+          g.closePath();
+        };
+      };
+      var back = peak(48, 71, 22, 92), front = peak(8, 33, 12, 70);
+      var draw = function (p, xp) {
+        p(); fo(g, '#5cbf4a');
+        g.save(); p(); g.clip();
+        poly(g, [xp, 0, 100, 0, 100, 100, xp + 10, 100]); fo(g, '#3f9a3a');
+        g.restore();
+        p(); g.stroke();
+      };
+      circ(g, 85, 15, 7); fs(g, '#ffd43b');
+      draw(back, 71);
+      draw(front, 33);
+      shine(g, 25, 42, 2.2, 7, 0.35);
+      water(g, 76, '#8fd3f7');
+    };
+
+    // G1:ソロモン dugout canoe in front of a palm island
+    D['G1:ソロモン'] = function (g) {
+      var i;
+      var hull = function () {
+        g.beginPath(); g.moveTo(5, 64);
+        g.quadraticCurveTo(14, 76, 28, 76); g.lineTo(72, 76); g.quadraticCurveTo(86, 76, 95, 64);
+        g.quadraticCurveTo(91, 89, 72, 89); g.lineTo(28, 89); g.quadraticCurveTo(9, 89, 5, 64);
+        g.closePath();
+      };
+      fit(g, 0.92, 0, 1);
+      ell(g, 66, 60, 27, 10, 0); fs(g, '#ffe08a');
+      tube(g, function () { g.beginPath(); g.moveTo(70, 58); g.quadraticCurveTo(76, 36, 63, 19); }, 6, '#b8763e');
+      union(g, [
+        fLeaf(g, 63, 19, 41, 25, 6), fLeaf(g, 63, 19, 45, 8, 6), fLeaf(g, 63, 19, 67, 4, 6),
+        fLeaf(g, 63, 19, 85, 11, 6), fLeaf(g, 63, 19, 87, 29, 6)
+      ], '#5cbf4a');
+      circ(g, 60, 23, 3); fs(g, '#8a5a2b'); circ(g, 66, 24, 3); fs(g, '#8a5a2b');
+      water(g, 66, '#8fd3f7');
+      g.beginPath(); g.moveTo(9, 67); g.quadraticCurveTo(50, 64, 91, 67);
+      g.quadraticCurveTo(84, 76, 72, 76); g.lineTo(28, 76); g.quadraticCurveTo(16, 76, 9, 67); g.closePath();
+      fs(g, '#7a4420');
+      hull(); fs(g, '#c97a3a');
+      g.fillStyle = '#fffaf0';
+      for (i = 0; i < 7; i++) { poly(g, [25 + i * 8, 81, 29 + i * 8, 85, 33 + i * 8, 81]); g.fill(); }
+      g.lineWidth = 2.2; g.strokeStyle = '#8a4f22'; qd(g, 12, 70, 18, 79, 28, 79); qd(g, 88, 70, 82, 79, 72, 79); sty(g);
+      shine(g, 40, 79, 5, 1.2, 0);
+      tube(g, function () { g.beginPath(); g.moveTo(52, 50); g.lineTo(65, 82); }, 3.5, '#e0a96a');
+      leaf(g, 63, 77, 69, 93, 4.5); fs(g, '#e0a96a');
+    };
+
+    // G1:サモア fale (open house: posts, no walls, thatched roof)
+    D['G1:サモア'] = function (g) {
+      var i, x;
+      var roof = function () {
+        g.beginPath(); g.moveTo(5, 52);
+        g.bezierCurveTo(8, 24, 28, 9, 50, 9);
+        g.bezierCurveTo(72, 9, 92, 24, 95, 52);
+        g.quadraticCurveTo(50, 61, 5, 52); g.closePath();
+      };
+      fit(g, 0.97);
+      rpoly(g, [10, 77, 90, 77, 94, 83, 6, 83], 2); fs(g, '#d9d3c7');
+      rr(g, 6, 83, 88, 9, 2); fs(g, '#b3ab9c');
+      g.lineWidth = 2; g.strokeStyle = '#8c857a';
+      ln(g, [24, 83, 24, 92]); ln(g, [44, 83, 44, 92]); ln(g, [64, 83, 64, 92]); ln(g, [82, 83, 82, 92]);
+      sty(g);
+      for (i = 0; i < 3; i++) { x = 26 + i * 24; rr(g, x - 2, 52, 4, 27, 1.5); fs(g, '#8a5a2b'); }
+      for (i = 0; i < 4; i++) { x = 14 + i * 24; rr(g, x - 3, 52, 6, 31, 2); fs(g, '#c98d5a'); }
+      roof(); fo(g, '#e8c06a');
+      g.save(); roof(); g.clip();
+      g.strokeStyle = '#c99a3e'; g.lineWidth = 2;
+      for (i = -7; i <= 7; i++) { qd(g, 50 + i * 2, 9, 50 + i * 8, 30, 50 + i * 13, 62); }
+      g.lineWidth = 3; g.strokeStyle = '#d4a64c';
+      qd(g, 10, 36, 50, 26, 90, 36);
+      g.restore();
+      roof(); g.stroke();
+      g.beginPath(); g.moveTo(5, 52);
+      for (i = 0; i < 10; i++) {
+        x = 5 + i * 9;
+        g.quadraticCurveTo(x + 4.5, 59 + (i > 2 && i < 7 ? 2 : 0), x + 9, 52 + Math.sin((i + 1) / 10 * PI) * 7);
+      }
+      g.stroke();
+      shine(g, 28, 22, 3, 7, -0.9);
+    };
+
+    // G1:ミクロネシア Yap stone money (big round stone with a hole)
+    D['G1:ミクロネシア'] = function (g) {
+      var i;
+      var ring = function (cx, cy) {
+        g.beginPath(); g.arc(cx, cy, 36, 0, TAU, false);
+        g.moveTo(cx + 12, cy - 1); g.arc(cx, cy - 1, 12, 0, TAU, true);
+      };
+      ring(55, 46); g.fillStyle = '#9d9483'; g.fill(); g.stroke();
+      ring(50, 46); g.fillStyle = '#d8d0bf'; g.fill(); g.stroke();
+      g.fillStyle = '#bdb3a0';
+      circ(g, 30, 32, 2.4); g.fill(); circ(g, 68, 26, 2); g.fill(); circ(g, 70, 60, 2.6); g.fill();
+      circ(g, 34, 62, 2); g.fill(); circ(g, 50, 70, 1.6); g.fill(); circ(g, 40, 22, 1.4); g.fill();
+      g.lineWidth = 2.2; g.strokeStyle = '#a69c89';
+      ln(g, [74, 38, 79, 42, 77, 48]); ln(g, [24, 48, 29, 52]);
+      sty(g);
+      g.beginPath(); g.arc(50, 46, 30, PI * 1.08, PI * 1.42); g.lineWidth = 4; g.strokeStyle = SHINE; g.stroke(); sty(g);
+      g.beginPath(); g.moveTo(6, 92); g.quadraticCurveTo(11, 78, 50, 77); g.quadraticCurveTo(89, 78, 94, 92); g.closePath(); fs(g, '#8fd16a');
+      g.fillStyle = '#5cbf4a';
+      for (i = 0; i < 5; i++) { poly(g, [18 + i * 16, 88, 21 + i * 16, 80, 24 + i * 16, 88]); g.fill(); }
+    };
+
+    // G1:ナウル frigatebird (black bird with a big red throat balloon)
+    D['G1:ナウル'] = function (g) {
+      var K = '#3d3d50';
+      fit(g, 0.96);
+      union(g, [fLeaf(g, 72, 62, 93, 90, 3.2), fLeaf(g, 72, 62, 82, 94, 3.2)], K);
+      tube(g, function () { g.beginPath(); g.moveTo(11, 85); g.quadraticCurveTo(50, 78, 89, 84); }, 6, '#a0703f');
+      g.lineWidth = 2.6; ln(g, [50, 70, 48, 82]); ln(g, [58, 70, 58, 81]); sty(g);
+      union(g, [fEll(g, 60, 56, 23, 15, -0.45), fCirc(g, 38, 33, 12)], K);
+      leaf(g, 50, 46, 92, 70, 8); fs(g, '#55556c');
+      rpoly(g, [30, 30, 8, 36, 5, 43, 10, 40, 31, 39], 1.5); fs(g, '#a9b2bd');
+      ell(g, 33, 56, 15, 15, 0); fs(g, '#ff3b3b');
+      shine(g, 27, 50, 3, 5, 0.5);
+      circ(g, 38, 31, 5); fo(g, '#ffffff');
+      eye(g, 38, 31, 3.4);
+      cheek(g, 44, 38, 3.5);
+    };
+
+    // G1:イラン Persian rug with fringes
+    D['G1:イラン'] = function (g) {
+      var x, y, d;
+      d = function (cx, cy, s, c) { poly(g, [cx, cy - s, cx + s, cy, cx, cy + s, cx - s, cy]); fo(g, c); };
+      g.lineWidth = 5;
+      for (x = 22; x <= 78; x += 4) { ln(g, [x, 7, x, 14]); ln(g, [x, 86, x, 93]); }
+      g.lineWidth = 2; g.strokeStyle = '#fff3d6';
+      for (x = 22; x <= 78; x += 4) { ln(g, [x, 7, x, 14]); ln(g, [x, 86, x, 93]); }
+      sty(g);
+      rr(g, 17, 12, 66, 76, 2); fs(g, '#2c4a8c');
+      for (y = 18; y <= 82; y += 8) { d(21.5, y, 2.6, '#ffd166'); d(78.5, y, 2.6, '#ffd166'); }
+      for (x = 30; x <= 70; x += 8) { d(x, 16, 2.4, '#ffd166'); d(x, 84, 2.4, '#ffd166'); }
+      rr(g, 26, 21, 48, 58, 1); fs(g, '#c8323c');
+      g.fillStyle = '#2c4a8c';
+      poly(g, [26, 21, 38, 21, 26, 33]); g.fill(); poly(g, [74, 21, 62, 21, 74, 33]); g.fill();
+      poly(g, [26, 79, 38, 79, 26, 67]); g.fill(); poly(g, [74, 79, 62, 79, 74, 67]); g.fill();
+      rpoly(g, starPts(50, 50, 8, 19, 13, -PI / 2), 1.5); fs(g, '#2c4a8c');
+      rpoly(g, [50, 36, 63, 50, 50, 64, 37, 50], 2); fs(g, '#f4e3b5');
+      d(50, 50, 7, '#c8323c'); circ(g, 50, 50, 2.4); fo(g, '#ffd166');
+      d(35, 38, 3, '#f4e3b5'); d(65, 38, 3, '#f4e3b5'); d(35, 62, 3, '#f4e3b5'); d(65, 62, 3, '#f4e3b5');
+      rr(g, 26, 21, 48, 58, 1); g.stroke();
+    };
+
+    // G1:イラク ziggurat (stepped temple) + date palm
+    D['G1:イラク'] = function (g) {
+      var S = '#e8c088', i;
+      rr(g, 6, 85, 88, 8, 4); fs(g, '#f3d9a4');
+      rpoly(g, [6, 87, 68, 87, 64, 67, 10, 67], 2); fs(g, S);
+      rpoly(g, [14, 67, 60, 67, 56, 49, 18, 49], 2); fs(g, S);
+      rpoly(g, [22, 49, 52, 49, 49, 35, 25, 35], 2); fs(g, S);
+      rr(g, 30, 25, 14, 10, 2); fs(g, S);
+      g.lineWidth = 1.8; g.strokeStyle = '#c99a5e';
+      ln(g, [9, 77, 65, 77]); ln(g, [16, 58, 58, 58]); ln(g, [24, 42, 50, 42]);
+      sty(g);
+      poly(g, [33, 87, 41, 87, 40, 35, 34, 35]); fs(g, '#f7dfb4');
+      g.lineWidth = 1.8;
+      for (i = 0; i < 12; i++) { ln(g, [33.3 + i * 0.1, 83 - i * 4.2, 40.7 - i * 0.1, 83 - i * 4.2]); }
+      sty(g);
+      tube(g, function () { g.beginPath(); g.moveTo(82, 87); g.quadraticCurveTo(85, 58, 79, 30); }, 7, '#a0703f');
+      g.lineWidth = 2; g.strokeStyle = '#7a5230';
+      for (i = 0; i < 6; i++) { ln(g, [79.5 + i * 0.4, 40 + i * 8, 85 + i * 0.3, 37 + i * 8]); }
+      sty(g);
+      union(g, [
+        fLeaf(g, 79, 28, 60, 42, 5.5), fLeaf(g, 79, 28, 62, 18, 5.5), fLeaf(g, 79, 28, 79, 9, 5.5),
+        fLeaf(g, 79, 28, 91, 16, 5.5), fLeaf(g, 79, 28, 91, 42, 5.5)
+      ], '#5cbf4a');
+      g.fillStyle = '#e07a2a';
+      circ(g, 74, 34, 2.6); g.fill(); g.stroke(); circ(g, 77, 37, 2.6); g.fill(); g.stroke();
+      circ(g, 84, 34, 2.6); g.fill(); g.stroke(); circ(g, 81, 37, 2.6); g.fill(); g.stroke();
+    };
+
+    // G1:イスラエル floating on the Dead Sea, reading a newspaper
+    D['G1:イスラエル'] = function (g) {
+      var SK = '#ffd2b0';
+      var sea = function () {
+        g.beginPath(); g.moveTo(5, 66);
+        g.quadraticCurveTo(14, 61, 23, 66); g.quadraticCurveTo(32, 71, 41, 66);
+        g.quadraticCurveTo(50, 61, 59, 66); g.quadraticCurveTo(68, 71, 77, 66);
+        g.quadraticCurveTo(86, 61, 95, 66);
+        g.lineTo(95, 88); g.quadraticCurveTo(95, 92, 91, 92); g.lineTo(9, 92); g.quadraticCurveTo(5, 92, 5, 88);
+        g.closePath();
+      };
+      fit(g, 0.96);
+      ell(g, 84, 60, 4, 7.5, 0.25); fs(g, SK);
+      ell(g, 91, 63, 3.8, 7, 0.45); fs(g, SK);
+      ell(g, 54, 67, 26, 9, 0); fs(g, '#ff6b6b');
+      circ(g, 19, 60, 12); fs(g, SK);
+      g.beginPath(); g.arc(19, 60, 12, PI * 0.55, PI * 1.25); g.quadraticCurveTo(14, 58, 13, 66); g.closePath(); fs(g, '#4a3a33');
+      sea(); fs(g, '#7fd6e0');
+      g.lineWidth = 2.2; g.strokeStyle = '#ffffff';
+      qd(g, 12, 80, 20, 77, 28, 80); qd(g, 56, 84, 64, 81, 72, 84);
+      sty(g);
+      tube(g, function () { g.beginPath(); g.moveTo(31, 64); g.lineTo(36, 46); g.moveTo(41, 66); g.lineTo(58, 44); }, 5, SK);
+      rpoly(g, [30, 26, 64, 20, 69, 46, 35, 52], 2); fs(g, '#fffdf5');
+      g.lineWidth = 2; g.strokeStyle = '#a9b2bd';
+      ln(g, [36, 32, 46, 30]); ln(g, [37, 37, 46, 35.5]); ln(g, [38, 42, 47, 40.5]);
+      ln(g, [52, 28, 61, 26.5]); ln(g, [53, 33, 62, 31.5]);
+      sty(g);
+      ln(g, [47, 23, 52, 49]);
+      rpoly(g, [53, 37, 62, 35.5, 63.5, 43, 54.5, 44.5], 1); fs(g, '#8fd3f7');
+      circ(g, 36, 47, 3.5); fs(g, SK); circ(g, 58, 44, 3.5); fs(g, SK);
+      eye(g, 24, 56, 2.6);
+      smile(g, 26, 63, 3, 2.5);
+      cheek(g, 20, 62, 3.5);
+    };
+
+    // G1:シリア Palmyra ruins (stone arch + columns)
+    D['G1:シリア'] = function (g) {
+      var S = '#f0d3a0';
+      var col = function (x, top, cap) {
+        rr(g, x - 4, top, 8, 84 - top, 1.5); fs(g, S);
+        g.lineWidth = 1.6; g.strokeStyle = '#c9a26c'; ln(g, [x - 1.3, top + 3, x - 1.3, 81]); ln(g, [x + 1.3, top + 3, x + 1.3, 81]); sty(g);
+        if (cap) { rr(g, x - 6, top - 5, 12, 6, 1.5); fs(g, S); }
+        rr(g, x - 6, 81, 12, 5, 1.5); fs(g, S);
+      };
+      var arch = function () {
+        g.beginPath(); g.moveTo(35, 86); g.lineTo(35, 31); g.lineTo(65, 31); g.lineTo(65, 86); g.lineTo(56, 86);
+        g.lineTo(56, 58); g.arc(50, 58, 6, 0, PI, true); g.lineTo(44, 86); g.closePath();
+      };
+      rr(g, 6, 85, 88, 8, 4); fs(g, '#f3d9a4');
+      col(12, 36, true); col(24, 36, true);
+      rr(g, 6, 26, 24, 6, 1.5); fs(g, S);
+      col(76, 40, true);
+      rpoly(g, [84, 84, 84, 56, 87, 52, 89, 56, 92, 51, 92, 84], 1); fs(g, S);
+      rr(g, 82, 81, 11.5, 5, 1.5); fs(g, S);
+      arch(); fs(g, S);
+      g.lineWidth = 1.8; g.strokeStyle = '#c9a26c';
+      ln(g, [35, 46, 44, 46]); ln(g, [56, 46, 65, 46]); ln(g, [35, 66, 44, 66]); ln(g, [56, 66, 65, 66]);
+      sty(g);
+      g.beginPath(); g.arc(50, 58, 10, PI, 0); g.stroke();
+      rr(g, 31, 23, 38, 9, 2); fs(g, S);
+      rr(g, 46, 46, 8, 3, 1); fo(g, '#c9a26c');
+      shine(g, 39, 50, 1.5, 5, 0);
+    };
+
+    // G1:イエメン dragon blood tree (umbrella-shaped, branches fan out like ribs)
+    D['G1:イエメン'] = function (g) {
+      var T = '#d8c9ad', i;
+      var crown = function () {
+        g.beginPath(); g.moveTo(6, 40);
+        g.bezierCurveTo(8, 14, 30, 9, 50, 9);
+        g.bezierCurveTo(70, 9, 92, 14, 94, 40);
+        for (i = 0; i < 8; i++) { g.quadraticCurveTo(94 - i * 11 - 5.5, 47, 94 - (i + 1) * 11, 40); }
+        g.closePath();
+      };
+      g.beginPath(); g.moveTo(6, 92); g.quadraticCurveTo(50, 72, 94, 92); g.closePath(); fs(g, '#d9a066');
+      bB_tubes(g, [
+        bB_seg(g, 26, 52, 20, 47, 14, 41), 3.5, bB_seg(g, 26, 52, 27, 46, 29, 41), 3.5,
+        bB_seg(g, 42, 52, 38, 47, 36, 41), 3.5, bB_seg(g, 42, 52, 45, 47, 46, 41), 3.5,
+        bB_seg(g, 58, 52, 55, 47, 54, 41), 3.5, bB_seg(g, 58, 52, 62, 47, 64, 41), 3.5,
+        bB_seg(g, 74, 52, 73, 46, 71, 41), 3.5, bB_seg(g, 74, 52, 80, 47, 86, 41), 3.5,
+        bB_seg(g, 50, 66, 36, 62, 26, 52), 5.5, bB_seg(g, 50, 66, 44, 58, 42, 52), 5.5,
+        bB_seg(g, 50, 66, 56, 58, 58, 52), 5.5, bB_seg(g, 50, 66, 64, 62, 74, 52), 5.5,
+        bB_seg(g, 50, 86, 51, 76, 50, 64), 11
+      ], T);
+      crown(); fs(g, '#4f9e3c');
+      g.fillStyle = '#6cc24a';
+      ell(g, 30, 22, 9, 4, -0.25); g.fill(); ell(g, 52, 16, 10, 4, 0); g.fill(); ell(g, 73, 23, 9, 4, 0.25); g.fill();
+      ell(g, 18, 34, 6, 3, -0.4); g.fill(); ell(g, 84, 34, 6, 3, 0.4); g.fill();
+      ell(g, 41, 31, 7, 3, 0); g.fill(); ell(g, 62, 31, 7, 3, 0); g.fill();
+      shine(g, 22, 24, 2, 4.5, 0.8);
+    };
+
+    // G1:カンコク kimchi in a bowl (red napa-cabbage wedges, pale stalk ends)
+    D['G1:カンコク'] = function (g) {
+      var bowl = function () {
+        g.beginPath(); g.moveTo(10, 64); g.ellipse(50, 64, 40, 9, 0, PI, 0, true);
+        g.bezierCurveTo(89, 79, 78, 88, 64, 89); g.lineTo(36, 89); g.bezierCurveTo(22, 88, 11, 79, 10, 64);
+        g.closePath();
+      };
+      var w = function () {
+        g.beginPath(); g.moveTo(24, 64);
+        g.quadraticCurveTo(10, 62, 12, 52); g.quadraticCurveTo(14, 42, 26, 42);
+        g.quadraticCurveTo(44, 40, 56, 32);
+        g.quadraticCurveTo(60, 24, 67, 27); g.quadraticCurveTo(74, 22, 78, 29);
+        g.quadraticCurveTo(86, 30, 85, 38); g.quadraticCurveTo(92, 44, 87, 50);
+        g.quadraticCurveTo(90, 58, 82, 60); g.quadraticCurveTo(60, 67, 24, 64); g.closePath();
+      };
+      var wedge = function (flip, dy) {
+        g.save(); if (flip) { g.translate(100, 0); g.scale(-1, 1); } g.translate(0, dy);
+        w(); fo(g, '#e8502e');
+        g.save(); w(); g.clip();
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(46, 0); g.lineTo(46, 38); g.quadraticCurveTo(36, 43, 44, 49);
+        g.quadraticCurveTo(34, 55, 42, 62); g.lineTo(42, 100); g.lineTo(0, 100); g.closePath(); fo(g, '#fff0d2');
+        g.lineWidth = 2.2; g.strokeStyle = '#e07a4a';
+        qd(g, 14, 50, 40, 44, 66, 34); qd(g, 16, 56, 46, 52, 80, 44); qd(g, 20, 61, 50, 60, 84, 54);
+        g.strokeStyle = '#f0a070'; ln(g, [30, 46, 35, 49]); ln(g, [28, 57, 33, 59]);
+        g.restore();
+        w(); g.stroke();
+        g.fillStyle = '#a3161a';
+        circ(g, 60, 40, 1.2); g.fill(); circ(g, 70, 50, 1.2); g.fill(); circ(g, 76, 38, 1.2); g.fill(); circ(g, 56, 56, 1.2); g.fill();
+        g.restore();
+      };
+      ell(g, 50, 64, 40, 9, 0); fs(g, '#e9e2d4');
+      wedge(true, -12);
+      wedge(false, 0);
+      g.fillStyle = '#5cbf4a';
+      rr(g, 62, 44, 6, 2.6, 1.3); g.fill(); rr(g, 30, 34, 6, 2.6, 1.3); g.fill();
+      shine(g, 70, 32, 1.5, 3.5, 0.6);
+      bowl(); fs(g, '#fffaf0');
+      g.save(); bowl(); g.clip();
+      ell(g, 50, 78, 44, 5, 0); fo(g, '#4f8fe6');
+      g.restore();
+      rr(g, 36, 87, 28, 5, 2); fs(g, '#fffaf0');
+      shine(g, 22, 74, 2, 4.5, -0.5);
+    };
+
+    // G1:タイワン bubble tea (thick straw, black tapioca pearls)
+    D['G1:タイワン'] = function (g) {
+      var i, p;
+      var cup = function () { rpoly(g, [24, 28, 76, 28, 69, 92, 31, 92], 4); };
+      rpoly(g, [55.6, 25.6, 64.5, 26.4, 66.2, 10, 57.8, 5.5], 1.5); fs(g, '#ff7eb6');
+      cup(); fo(g, '#eef6ff');
+      g.save(); cup(); g.clip();
+      poly(g, [0, 40, 100, 40, 100, 100, 0, 100]); fo(g, '#d8a06a');
+      g.globalAlpha = 0.45;
+      poly(g, [49.5, 87.6, 58.5, 88.4, 64.5, 26.4, 55.6, 25.6]); fo(g, '#ff7eb6');
+      g.globalAlpha = 1;
+      p = [35, 86, 44, 87, 53, 87, 62, 86, 39, 79, 48, 80, 57, 80, 65, 78, 34, 72, 44, 73, 61, 72];
+      for (i = 0; i < p.length; i += 2) {
+        circ(g, p[i], p[i + 1], 4.2); fo(g, '#3d2b26');
+        circ(g, p[i] - 1.3, p[i + 1] - 1.4, 1.1); fo(g, 'rgba(255,255,255,0.6)');
+      }
+      g.restore();
+      g.lineWidth = 2; ln(g, [25.8, 40, 74.2, 40]); sty(g);
+      cup(); g.stroke();
+      shine(g, 30, 54, 2, 9, 0.1);
+      rr(g, 21, 24, 58, 7, 3); fs(g, '#ffffff');
+      ell(g, 62, 7.8, 4.4, 1.9, 0.5); fo(g, '#d9488d');
+    };
+
+    // G1:ホンコン dim sum (bamboo steamer with xiaolongbao + shumai)
+    D['G1:ホンコン'] = function (g) {
+      var i;
+      var bao = function (x, y) {
+        g.beginPath(); g.moveTo(x - 14, y + 8);
+        g.bezierCurveTo(x - 17, y - 4, x - 6, y - 11, x, y - 15);
+        g.bezierCurveTo(x + 6, y - 11, x + 17, y - 4, x + 14, y + 8);
+        g.quadraticCurveTo(x, y + 12, x - 14, y + 8); g.closePath(); fs(g, '#fffaf2');
+        g.lineWidth = 2; g.strokeStyle = '#d9c9ad';
+        qd(g, x, y - 13, x - 8, y - 6, x - 9, y + 4); qd(g, x, y - 13, x - 2, y - 4, x - 3, y + 6);
+        qd(g, x, y - 13, x + 3, y - 4, x + 4, y + 6); qd(g, x, y - 13, x + 8, y - 6, x + 10, y + 3);
+        sty(g);
+        shine(g, x - 8, y - 2, 1.8, 3.5, 0.4);
+      };
+      var front = function () {
+        g.beginPath(); g.moveTo(8, 60); g.ellipse(50, 60, 42, 12, 0, PI, 0, true);
+        g.lineTo(92, 80); g.ellipse(50, 80, 42, 12, 0, 0, PI, false); g.closePath();
+      };
+      g.lineWidth = 3; g.strokeStyle = '#d0d6de';
+      qd(g, 30, 24, 26, 17, 30, 10); qd(g, 50, 20, 46, 13, 50, 6); qd(g, 70, 24, 66, 17, 70, 10);
+      sty(g);
+      ell(g, 50, 60, 42, 12, 0); fs(g, '#e8c27a');
+      ell(g, 50, 60, 37, 9.5, 0); fs(g, '#a8d672');
+      bao(32, 50); bao(66, 49);
+      rpoly(g, [41, 46, 59, 46, 57, 64, 43, 64], 3); fs(g, '#ffd25a');
+      ell(g, 50, 46, 9, 4, 0); fs(g, '#f39a7a');
+      circ(g, 50, 45.5, 2.6); fo(g, '#ff7a1a');
+      g.lineWidth = 2; g.strokeStyle = '#e0a830'; ln(g, [46, 51, 46, 62]); ln(g, [54, 51, 54, 62]); sty(g);
+      front(); fs(g, '#e8c27a');
+      g.save(); front(); g.clip();
+      g.lineWidth = 2; g.strokeStyle = '#c4934a';
+      for (i = 0; i < 9; i++) { ln(g, [14 + i * 9, 60, 14 + i * 9, 100]); }
+      sty(g);
+      g.beginPath(); g.ellipse(50, 66, 42, 12, 0, PI, 0, true); g.lineWidth = 4; g.strokeStyle = '#c4934a'; g.stroke();
+      sty(g);
+      g.restore();
+      front(); g.stroke();
+    };
+
+    // G1:マカオ egg tart (flaky crust, yellow custard with dark caramel spots)
+    D['G1:マカオ'] = function (g) {
+      var i, a, am, n = 20, k, x;
+      var scal = function (cx, cy, rx, ry, b) {
+        g.beginPath(); g.moveTo(cx + rx, cy);
+        for (i = 1; i <= n; i++) {
+          a = i / n * TAU; am = (i - 0.5) / n * TAU;
+          g.quadraticCurveTo(cx + Math.cos(am) * (rx + b), cy + Math.sin(am) * (ry + b * 0.6), cx + Math.cos(a) * rx, cy + Math.sin(a) * ry);
+        }
+        g.closePath();
+      };
+      g.beginPath(); g.moveTo(9, 48); g.lineTo(18, 70);
+      g.ellipse(50, 70, 32, 14, 0, PI, 0, true); g.lineTo(91, 48); g.closePath(); fs(g, '#e09a3e');
+      g.lineWidth = 2.2; g.strokeStyle = '#b8742a';
+      for (k = -3; k <= 3; k++) {
+        x = 50 + k * 11;
+        ln(g, [x, 48 + 20 * Math.sqrt(1 - Math.pow((x - 50) / 41, 2)), 50 + k * 8.6, 70 + 14 * Math.sqrt(1 - Math.pow(k * 8.6 / 32, 2))]);
+      }
+      sty(g);
+      scal(50, 48, 39, 19, 3); fs(g, '#f5bd5c');
+      ell(g, 50, 49, 31, 13, 0); fs(g, '#ffd43b');
+      g.fillStyle = '#f0a03a';
+      ell(g, 39, 46, 9, 5, -0.2); g.fill(); ell(g, 61, 53, 8, 4.5, 0.1); g.fill(); ell(g, 60, 43, 5, 3, 0); g.fill(); ell(g, 42, 56, 5, 2.6, 0); g.fill();
+      g.fillStyle = '#9a4f1c';
+      ell(g, 39, 46, 5, 2.6, -0.2); g.fill(); ell(g, 61, 53, 4.5, 2.4, 0.1); g.fill(); ell(g, 60, 43, 2.6, 1.6, 0); g.fill(); ell(g, 42, 56, 2.5, 1.3, 0); g.fill();
+      shine(g, 30, 52, 3, 1.6, 0.2);
+    };
+
+    // G1:ラオス elephant
+    D['G1:ラオス'] = function (g) {
+      var E = '#a9b4c6', i, parts;
+      var tr = function () { g.beginPath(); g.moveTo(27, 50); g.quadraticCurveTo(13, 50, 13, 36); g.quadraticCurveTo(13, 26, 8, 22); };
+      fit(g, 0.92, 2, 2);
+      g.lineWidth = 2.6; qd(g, 88, 52, 94, 58, 93, 66); sty(g);
+      ell(g, 93, 68, 2.4, 3.6, 0); fs(g, '#5b4b44');
+      parts = [fRR(g, 44, 64, 11, 25, 5), fRR(g, 57, 66, 10, 22, 5), fRR(g, 70, 66, 10, 22, 5), fRR(g, 80, 62, 11, 27, 5),
+        fEll(g, 66, 57, 24, 18, 0), fCirc(g, 38, 42, 17)];
+      g.lineWidth = LW * 2;
+      for (i = 0; i < parts.length; i++) { parts[i](); g.stroke(); }
+      tr(); g.lineWidth = 10 + LW * 2; g.stroke();
+      g.fillStyle = E;
+      for (i = 0; i < parts.length; i++) { parts[i](); g.fill(); }
+      tr(); g.lineWidth = 10; g.strokeStyle = E; g.stroke();
+      sty(g);
+      g.lineWidth = 2; g.strokeStyle = '#8793a8';
+      ln(g, [9.5, 40, 14, 40]); ln(g, [9.5, 33, 14, 33]); ln(g, [15, 47, 17.5, 44]);
+      sty(g);
+      g.fillStyle = '#fffaf0';
+      ell(g, 49.5, 88.5, 3.8, 1.8, 0); g.fill(); ell(g, 85.5, 88.5, 3.8, 1.8, 0); g.fill();
+      ell(g, 52, 44, 12, 16, 0.15); fs(g, '#b9c3d3');
+      ell(g, 53, 45, 7.5, 11, 0.15); fo(g, '#f5c2cf');
+      eye(g, 33, 37, 3.4);
+      cheek(g, 33, 48, 4.5);
+      qd(g, 26, 55, 30, 58, 34, 55);
+      shine(g, 74, 45, 5, 2.6, -0.2);
+    };
+
+    // G1:チリ moai (Easter Island stone head)
+    D['G1:チリ'] = function (g) {
+      var S = '#a59c93', SD = '#857b72';
+      rr(g, 24, 58, 52, 32, 6); fs(g, S);
+      g.lineWidth = 2.4; g.strokeStyle = SD;
+      qd(g, 30, 66, 32, 80, 44, 82); qd(g, 70, 66, 68, 80, 56, 82);
+      sty(g);
+      rr(g, 20, 24, 9, 30, 4); fs(g, S); rr(g, 71, 24, 9, 30, 4); fs(g, S);
+      rpoly(g, [27, 8, 73, 8, 75, 54, 66, 66, 34, 66, 25, 54], 6); fs(g, S);
+      rr(g, 26, 26, 48, 7, 3); fs(g, '#b9b1a8');
+      ell(g, 39, 37, 8, 3.6, 0); fo(g, '#6c635b'); ell(g, 61, 37, 8, 3.6, 0); fo(g, '#6c635b');
+      rpoly(g, [46, 31, 54, 31, 60, 52, 40, 52], 3); fs(g, '#b9b1a8');
+      ell(g, 45, 51, 2, 1.2, 0); fo(g, SD); ell(g, 55, 51, 2, 1.2, 0); fo(g, SD);
+      g.lineWidth = 3.4; ln(g, [42, 58, 58, 58]); sty(g);
+      g.lineWidth = 2.2; g.strokeStyle = SD; ln(g, [44, 62, 56, 62]); sty(g);
+      shine(g, 32, 16, 2.2, 5, 0.2);
+      g.beginPath(); g.moveTo(7, 92); g.quadraticCurveTo(10, 82, 23, 84); g.quadraticCurveTo(50, 80, 77, 84);
+      g.quadraticCurveTo(90, 82, 93, 92); g.closePath(); fs(g, '#8fd16a');
+    };
+
+    // G1:メキシコ sombrero + saguaro cactus
+    D['G1:メキシコ'] = function (g) {
+      var C = '#5cbf4a', i;
+      var crown = function () {
+        g.beginPath(); g.moveTo(25, 70);
+        g.bezierCurveTo(27, 52, 30, 30, 41, 28);
+        g.bezierCurveTo(52, 30, 55, 52, 57, 70);
+        g.ellipse(41, 70, 16, 5, 0, 0, PI, false); g.closePath();
+      };
+      fit(g, 0.97, 1, 0);
+      union(g, [fRR(g, 64, 10, 16, 74, 8), fRR(g, 54, 48, 16, 10, 5), fRR(g, 54, 30, 10, 26, 5), fRR(g, 74, 40, 16, 10, 5), fRR(g, 81, 22, 10, 26, 5)], C);
+      g.lineWidth = 2; g.strokeStyle = '#3f9a3a';
+      ln(g, [72, 16, 72, 78]); ln(g, [59, 35, 59, 52]); ln(g, [86, 27, 86, 44]);
+      sty(g);
+      ell(g, 41, 74, 37, 13, 0); fs(g, '#e8453c');
+      ell(g, 41, 73, 32, 10, 0); fo(g, '#ffd166');
+      g.fillStyle = '#2fb36b';
+      for (i = 0; i < 12; i++) { circ(g, 41 + Math.cos(i / 12 * TAU) * 34.5, 73.5 + Math.sin(i / 12 * TAU) * 11.5, 1.3); g.fill(); }
+      crown(); fs(g, '#ffd166');
+      g.save(); crown(); g.clip();
+      poly(g, [0, 58, 100, 58, 100, 68, 0, 68]); fo(g, '#e8453c');
+      g.fillStyle = '#2fb36b';
+      for (i = 0; i < 6; i++) { poly(g, [25 + i * 6, 67, 28 + i * 6, 60, 31 + i * 6, 67]); g.fill(); }
+      g.restore();
+      crown(); g.stroke();
+      shine(g, 35, 42, 2, 6, 0.15);
+    };
+
+    // G1:レソト Basotho hat (woven straw cone with a knob on top)
+    D['G1:レソト'] = function (g) {
+      var i, y, w;
+      var hat = function () {
+        g.beginPath(); g.moveTo(46, 22);
+        g.quadraticCurveTo(42, 70, 8, 82);
+        g.quadraticCurveTo(50, 92, 92, 82);
+        g.quadraticCurveTo(58, 70, 54, 22); g.closePath();
+      };
+      g.translate(0, 4);
+      hat(); fo(g, '#f2cf7a');
+      g.save(); hat(); g.clip();
+      g.lineWidth = 2; g.strokeStyle = '#c99a3e';
+      for (i = 0; i < 9; i++) { y = 30 + i * 6.5; w = 4 + Math.pow(i / 8, 2.2) * 36; qd(g, 50 - w - 6, y - 1, 50, y + 4 + i * 0.4, 50 + w + 6, y - 1); }
+      g.restore();
+      g.save(); hat(); g.clip();
+      g.beginPath(); g.moveTo(0, 74); g.quadraticCurveTo(50, 86, 100, 74); g.lineTo(100, 80); g.quadraticCurveTo(50, 92, 0, 80); g.closePath(); fo(g, '#a8642a');
+      g.fillStyle = '#f2cf7a';
+      for (i = 0; i < 8; i++) { poly(g, [14 + i * 10, 80.5 + (i > 1 && i < 6 ? 2.5 : 0), 19 + i * 10, 76 + (i > 1 && i < 6 ? 3.5 : 0), 24 + i * 10, 80.5 + (i > 1 && i < 6 ? 2.5 : 0)]); g.fill(); }
+      g.restore();
+      hat(); g.stroke();
+      shine(g, 44, 46, 1.5, 7, 0.12);
+      rr(g, 46.5, 15, 7, 9, 2); fs(g, '#d9a84e');
+      union(g, [fCirc(g, 43.5, 12, 4.5), fCirc(g, 56.5, 12, 4.5), fCirc(g, 50, 7.5, 4.5), fCirc(g, 50, 13, 4)], '#d9a84e');
+      g.lineWidth = 2; g.strokeStyle = '#a8742a';
+      circ(g, 43.5, 12, 1.8); g.stroke(); circ(g, 56.5, 12, 1.8); g.stroke(); circ(g, 50, 7.5, 1.8); g.stroke();
+      sty(g);
+    };
+
+    // ===== 組C: G2 生き物 その1 =====
+
+    // G2:ツル red-crowned crane (tancho): white body, black neck and tail plumes, red crown
+    D['G2:ツル'] = function (g) {
+      var W = '#fbfaf5', K = '#3d373c', R = '#ff4040', LG = '#6b6570';
+      fit(g, 0.94, -1, 0);
+      // legs + toes
+      tube(g, function () {
+        g.beginPath(); g.moveTo(53, 60); g.lineTo(50, 90);
+        g.moveTo(63, 60); g.lineTo(66, 90);
+      }, 2.6, LG);
+      g.lineWidth = 2.6;
+      ln(g, [50, 90, 43, 92]); ln(g, [50, 90, 55, 92]);
+      ln(g, [66, 90, 59, 92]); ln(g, [66, 90, 72, 92]);
+      sty(g);
+      // neck
+      tube(g, function () {
+        g.beginPath(); g.moveTo(42, 50); g.bezierCurveTo(28, 44, 22, 32, 28, 18);
+      }, 8, K);
+      // body
+      ell(g, 58, 50, 26, 14, -0.12); fs(g, W);
+      g.save(); ell(g, 58, 50, 26, 14, -0.12); g.clip();
+      ell(g, 58, 64, 28, 8, -0.1); fo(g, '#e9e6de');
+      g.restore();
+      qd(g, 44, 50, 58, 60, 72, 50);
+      // black drooping plumes over the tail
+      g.beginPath(); g.moveTo(64, 43);
+      g.quadraticCurveTo(84, 36, 93, 45);
+      g.quadraticCurveTo(96, 56, 93, 68);
+      g.quadraticCurveTo(89, 62, 86, 60);
+      g.quadraticCurveTo(86, 68, 81, 75);
+      g.quadraticCurveTo(78, 67, 75, 64);
+      g.quadraticCurveTo(73, 70, 67, 72);
+      g.quadraticCurveTo(68, 60, 63, 54);
+      g.quadraticCurveTo(60, 48, 64, 43);
+      g.closePath(); fs(g, K);
+      g.lineWidth = 2; g.strokeStyle = '#6a6270';
+      qd(g, 72, 48, 82, 50, 86, 58); qd(g, 68, 52, 74, 56, 75, 62);
+      sty(g);
+      shine(g, 44, 42, 6, 2.6, -0.3);
+      // head with a big red crown
+      circ(g, 29, 16, 9.5); fo(g, W);
+      g.save(); circ(g, 29, 16, 9.5); g.clip();
+      ell(g, 31, 7, 9, 6.5, 0); fo(g, R);
+      ell(g, 21, 26, 10, 7, 0); fo(g, K);
+      g.restore();
+      circ(g, 29, 16, 9.5); g.stroke();
+      // beak
+      rpoly(g, [21, 13, 21, 19.5, 4, 18], 1.5); fs(g, '#d9cf8a');
+      eye(g, 28, 16, 2.9);
+      cheek(g, 34, 20, 2.6);
+    };
+
+    // G2:テン Japanese marten: long golden body, whitish face, dark legs, bushy tail
+    D['G2:テン'] = function (g) {
+      var Y = '#f7c443', F = '#fff3d2', K = '#5e4030';
+      fit(g, 0.92, 0, -3);
+      // legs
+      g.fillStyle = K;
+      rr(g, 27, 56, 8, 26, 4); g.fill(); g.stroke();
+      rr(g, 38, 58, 8, 24, 4); g.fill(); g.stroke();
+      rr(g, 64, 58, 8, 24, 4); g.fill(); g.stroke();
+      rr(g, 75, 56, 8, 26, 4); g.fill(); g.stroke();
+      // tail + body + neck
+      union(g, [
+        fEll(g, 82, 43, 14, 8, -0.6),
+        fEll(g, 55, 56, 27, 12, 0), fEll(g, 72, 54, 12, 12, 0),
+        fEll(g, 32, 50, 11, 10, -0.5)
+      ], Y);
+      g.lineWidth = 2.2; g.strokeStyle = '#dca02c';
+      qd(g, 76, 49, 83, 43, 89, 34);
+      sty(g);
+      ell(g, 54, 64, 20, 3.4, 0); fo(g, '#ffe39a');
+      // ears
+      circ(g, 20, 32, 4.6); fs(g, Y);
+      circ(g, 30, 31, 5.6); fs(g, Y); circ(g, 30, 31.5, 2.7); fo(g, '#ffc4cf');
+      // whitish head with a pointed snout (facing left)
+      union(g, [fCirc(g, 26, 43, 11.5), fRpoly(g, [24, 34, 24, 54, 4, 49], 3)], F);
+      g.save(); circ(g, 26, 43, 11.5); g.clip();
+      ell(g, 33, 34, 9, 6, 0.4); fo(g, '#ffe7a6');
+      g.restore();
+      circ(g, 4.5, 48.5, 2.6); fo(g, OL);
+      eye(g, 21, 42, 3.6);
+      g.lineWidth = 2.2; qd(g, 9, 53, 12, 55, 15, 53); sty(g);
+      cheek(g, 26, 50, 3.6);
+      shine(g, 50, 49, 8, 2.4, 0);
+    };
+
+    // G2:ヤマネコ Iriomote wild cat: brown spotted body, ringed thick tail, round ears
+    D['G2:ヤマネコ'] = function (g) {
+      var C = '#c9a476', S = '#5e4027', W = '#fff4dc', i, sp;
+      fit(g, 0.95, -2, 1);
+      // tail with dark rings
+      tube(g, function () { g.beginPath(); g.moveTo(80, 56); g.quadraticCurveTo(93, 50, 88, 26); }, 10, C);
+      g.save(); g.lineCap = 'butt'; g.setLineDash([3.5, 5]); g.lineDashOffset = -6;
+      g.lineWidth = 10; g.strokeStyle = S;
+      g.beginPath(); g.moveTo(80, 56); g.quadraticCurveTo(93, 50, 88, 26); g.stroke();
+      g.restore();
+      circ(g, 88, 24, 5); fs(g, S);
+      // legs + body + head + ears
+      union(g, [
+        fRR(g, 40, 58, 9, 30, 4.5), fRR(g, 52, 60, 9, 28, 4.5), fRR(g, 67, 60, 9, 28, 4.5), fRR(g, 78, 58, 9, 30, 4.5),
+        fEll(g, 62, 58, 26, 14, 0),
+        fRpoly(g, [12, 36, 13, 14, 30, 24], 5), fRpoly(g, [32, 24, 49, 14, 50, 36], 5),
+        fCirc(g, 31, 42, 19)
+      ], C);
+      // body spots
+      g.save(); ell(g, 62, 58, 26, 14, 0); g.clip();
+      sp = [50, 50, 58, 47, 67, 47, 76, 50, 84, 55, 52, 60, 61, 57, 70, 57, 79, 62, 56, 68, 66, 66, 75, 69];
+      for (i = 0; i < sp.length; i += 2) { ell(g, sp[i], sp[i + 1], 3.2, 2.4, 0); fo(g, S); }
+      g.restore();
+      // ear insides
+      rpoly(g, [17, 32, 17, 21, 26, 26], 2); fo(g, '#e8b59a');
+      rpoly(g, [36, 26, 45, 21, 45, 32], 2); fo(g, '#e8b59a');
+      // forehead stripes
+      g.lineWidth = 2.6; g.strokeStyle = S;
+      ln(g, [27, 26, 28, 34]); ln(g, [31, 24, 31, 33]); ln(g, [35, 26, 34, 34]);
+      qd(g, 15, 46, 13, 50, 14, 54); qd(g, 47, 46, 49, 50, 48, 54);
+      sty(g);
+      // muzzle
+      ell(g, 27, 52, 6, 4.6, 0); fo(g, W); ell(g, 35, 52, 6, 4.6, 0); fo(g, W);
+      ell(g, 23, 41, 5.5, 4.8, 0); fo(g, W); ell(g, 39, 41, 5.5, 4.8, 0); fo(g, W);
+      eye(g, 23, 41, 3.6); eye(g, 39, 41, 3.6);
+      poly(g, [28, 47.5, 34, 47.5, 31, 51]); fs(g, '#ff8fab');
+      g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(31, 51); g.quadraticCurveTo(29, 55, 26, 54);
+      g.moveTo(31, 51); g.quadraticCurveTo(33, 55, 36, 54); g.stroke();
+      sty(g);
+      // paws
+      g.fillStyle = W;
+      ell(g, 44.5, 87, 4, 2, 0); g.fill(); ell(g, 56.5, 87, 4, 2, 0); g.fill();
+    };
+
+    // G2:フクロウ owl on a branch
+    D['G2:フクロウ'] = function (g) {
+      var B = '#b9814f', DB = '#8f5d35', L = '#f6e3c4', Y = '#ffd23f', i;
+      fit(g, 0.96, 0, -1);
+      // body + ear tufts
+      union(g, [
+        fRpoly(g, [15, 34, 20, 7, 38, 22], 4), fRpoly(g, [85, 34, 80, 7, 62, 22], 4),
+        fEll(g, 50, 52, 33, 35, 0)
+      ], B);
+      // belly with feather marks
+      g.save(); ell(g, 50, 52, 33, 35, 0); g.clip();
+      ell(g, 50, 72, 20, 22, 0); fo(g, L);
+      g.restore();
+      g.lineWidth = 2.2; g.strokeStyle = '#c99a6a';
+      for (i = 0; i < 3; i++) {
+        qd(g, 40, 62 + i * 8, 43, 65 + i * 8, 46, 62 + i * 8);
+        qd(g, 54, 62 + i * 8, 57, 65 + i * 8, 60, 62 + i * 8);
+      }
+      sty(g);
+      // wings
+      leaf(g, 22, 40, 26, 82, 9); fs(g, DB);
+      leaf(g, 78, 40, 74, 82, -9); fs(g, DB);
+      // face disc
+      union(g, [fCirc(g, 37, 39, 15), fCirc(g, 63, 39, 15)], L);
+      circ(g, 37, 39, 10); fs(g, Y); circ(g, 63, 39, 10); fs(g, Y);
+      eye(g, 37, 39, 6); eye(g, 63, 39, 6);
+      rpoly(g, [45, 48, 55, 48, 50, 58], 2.5); fs(g, '#f29a3a');
+      cheek(g, 27, 52, 4.5); cheek(g, 73, 52, 4.5);
+      // branch + feet
+      tube(g, function () { g.beginPath(); g.moveTo(12, 89); g.quadraticCurveTo(50, 85, 88, 89); }, 6, '#9b6b43');
+      g.fillStyle = '#ffb03a';
+      for (i = 0; i < 3; i++) {
+        ell(g, 38 + i * 4, 86, 2.4, 3.6, 0); g.fill(); g.stroke();
+        ell(g, 54 + i * 4, 86, 2.4, 3.6, 0); g.fill(); g.stroke();
+      }
+    };
+
+    // G2:インコ budgerigar (green body, yellow face) on a perch
+    D['G2:インコ'] = function (g) {
+      var G = '#7cd65a', DG = '#5cb944', Y = '#ffe45c', i;
+      fit(g, 0.95, 1, -1);
+      // tail
+      rpoly(g, [58, 66, 68, 61, 86, 91, 79, 93], 3); fs(g, '#4f7fe0');
+      // perch
+      tube(g, function () { g.beginPath(); g.moveTo(13, 82); g.lineTo(90, 82); }, 6, '#a8774a');
+      // body + head
+      union(g, [fCirc(g, 40, 30, 17), fEll(g, 52, 55, 19, 24, -0.35)], G);
+      // yellow face
+      g.save(); circ(g, 40, 30, 17); g.clip();
+      ell(g, 31, 34, 15, 19, 0.2); fo(g, Y);
+      g.restore();
+      // head bars (back of head)
+      g.lineWidth = 2; g.strokeStyle = OL;
+      for (i = 0; i < 4; i++) { qd(g, 43 + i * 3, 16 + i * 4.5, 48 + i * 3, 15 + i * 4.5, 53 + i * 2, 19 + i * 4.5); }
+      sty(g);
+      // wing with scallops
+      leaf(g, 50, 40, 72, 76, -11); fs(g, DG);
+      g.lineWidth = 2; g.strokeStyle = '#3b4a2c';
+      for (i = 0; i < 4; i++) { qd(g, 52 + i * 4.5, 48 + i * 7, 57 + i * 4.5, 52 + i * 7, 62 + i * 4.5, 50 + i * 7); }
+      sty(g);
+      // throat dots + blue cheek
+      circ(g, 25, 47, 1.6); fo(g, OL); circ(g, 30, 48, 1.6); fo(g, OL); circ(g, 35, 47, 1.6); fo(g, OL);
+      ell(g, 34, 40, 3.2, 4, 0); fo(g, '#5b7fe8');
+      // beak + cere
+      g.beginPath(); g.moveTo(28, 28); g.quadraticCurveTo(18, 26, 19, 35);
+      g.quadraticCurveTo(19.5, 40, 23, 42); g.quadraticCurveTo(22, 37, 28, 36); g.closePath();
+      fs(g, '#f3d9a0');
+      ell(g, 26, 28, 4, 2.6, 0.2); fs(g, '#7ea2ff');
+      eye(g, 36, 26, 3.6);
+      cheek(g, 41, 34, 3);
+      // feet
+      g.fillStyle = '#f2a8a8';
+      ell(g, 48, 80, 3, 4, 0); g.fill(); g.stroke(); ell(g, 56, 80, 3, 4, 0); g.fill(); g.stroke();
+    };
+
+    // G2:ホタテ scallop shell (fan with ribs, two ears at the hinge)
+    D['G2:ホタテ'] = function (g) {
+      var N = 9, cx = 50, cy = 46, r = 40, a0 = PI * 0.8, a1 = PI * 2.2, hx = 50, hy = 80, i, a, b, m;
+      var P = function (k) { a = a0 + (a1 - a0) * k / N; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+      var shell = function () {
+        var p = P(0), q;
+        g.beginPath(); g.moveTo(hx, hy); g.lineTo(p[0], p[1]);
+        for (i = 0; i < N; i++) {
+          q = P(i + 1); m = a0 + (a1 - a0) * (i + 0.5) / N;
+          g.quadraticCurveTo(cx + Math.cos(m) * r * 1.1, cy + Math.sin(m) * r * 1.1, q[0], q[1]);
+        }
+        g.closePath();
+      };
+      fit(g, 0.94, 0, 0.5);
+      // ears
+      rpoly(g, [30, 74, 70, 74, 66, 92, 34, 92], 3); fs(g, '#f08a5a');
+      g.lineWidth = 2; ln(g, [42, 76, 42, 91]); ln(g, [58, 76, 58, 91]); sty(g);
+      // shell with alternating bands
+      shell(); fo(g, '#ffc49a');
+      g.save(); shell(); g.clip();
+      for (i = 0; i < N; i += 2) {
+        a = P(i); b = P(i + 1);
+        poly(g, [hx, hy, a[0] + (a[0] - hx) * 0.3, a[1] + (a[1] - hy) * 0.3, b[0] + (b[0] - hx) * 0.3, b[1] + (b[1] - hy) * 0.3]);
+        fo(g, '#ff9e6e');
+      }
+      circ(g, hx, hy, 12); fo(g, '#ffd9b8');
+      g.restore();
+      shell(); g.stroke();
+      g.lineWidth = 2; g.strokeStyle = '#e07a4a';
+      for (i = 1; i < N; i++) { a = P(i); ln(g, [hx + (a[0] - hx) * 0.3, hy + (a[1] - hy) * 0.3, a[0], a[1]]); }
+      sty(g);
+      shine(g, 30, 32, 7, 3, -0.8);
+      eye(g, 42, 56, 3.4); eye(g, 58, 56, 3.4);
+      smile(g, 50, 61, 4, 3.5);
+      cheek(g, 35, 62, 4); cheek(g, 65, 62, 4);
+    };
+
+    // G2:ナマコ sea cucumber on the sea floor (long body with pointed warts, tentacles, bubbles)
+    D['G2:ナマコ'] = function (g) {
+      var C = '#b8735c', LC = '#d99c82', DC = '#96543f', fns = [], i, a, px, py, nx, ny, d, x;
+      var cx = 52, cy = 60, rx = 39, ry = 14;
+      // seaweed
+      tube(g, function () { g.beginPath(); g.moveTo(84, 88); g.quadraticCurveTo(76, 70, 86, 56); g.quadraticCurveTo(94, 42, 84, 26); }, 5, '#6cc24a');
+      // sand
+      g.beginPath(); g.moveTo(6, 89); g.lineTo(6, 85);
+      g.quadraticCurveTo(17, 81, 28, 84); g.quadraticCurveTo(39, 87, 50, 84); g.quadraticCurveTo(61, 81, 72, 84); g.quadraticCurveTo(83, 87, 94, 84);
+      g.lineTo(94, 89); g.quadraticCurveTo(94, 93, 90, 93); g.lineTo(10, 93); g.quadraticCurveTo(6, 93, 6, 89);
+      g.closePath(); fs(g, '#f5dfa8');
+      // bubbles
+      circ(g, 30, 22, 4.5); fs(g, '#dff4ff'); circ(g, 40, 12, 3); fs(g, '#dff4ff'); circ(g, 22, 10, 2.4); fs(g, '#dff4ff');
+      // tentacles at the mouth
+      g.fillStyle = '#f2c9b0';
+      ell(g, 15, 53, 4.4, 2.6, -0.7); g.fill(); g.stroke();
+      ell(g, 12, 60, 4.4, 2.6, 0); g.fill(); g.stroke();
+      ell(g, 15, 67, 4.4, 2.6, 0.7); g.fill(); g.stroke();
+      // body + pointed warts along the back
+      fns.push(fEll(g, cx, cy, rx, ry, 0));
+      for (i = 0; i < 8; i++) {
+        a = (210 + i * 18) * PI / 180;
+        nx = Math.cos(a) / rx; ny = Math.sin(a) / ry; d = Math.sqrt(nx * nx + ny * ny); nx /= d; ny /= d;
+        px = cx + Math.cos(a) * rx; py = cy + Math.sin(a) * ry;
+        fns.push(fRpoly(g, [px - ny * 4.2 - nx * 2, py + nx * 4.2 - ny * 2, px + nx * 8, py + ny * 8, px + ny * 4.2 - nx * 2, py - nx * 4.2 - ny * 2], 1.8));
+      }
+      union(g, fns, C);
+      g.save(); ell(g, cx, cy, rx, ry, 0); g.clip();
+      ell(g, cx, cy + 15, rx, 6.5, 0); fo(g, LC);
+      g.restore();
+      // small warts on the side (two staggered rows)
+      g.fillStyle = DC;
+      for (x = 40; x <= 86; x += 9) {
+        rpoly(g, [x - 3, 60 + (x % 2) * 5, x, 54 + (x % 2) * 5, x + 3, 60 + (x % 2) * 5], 1.2); g.fill();
+      }
+      shine(g, 50, 52, 9, 2, 0);
+      eye(g, 22, 58, 3); eye(g, 31, 57, 3);
+      smile(g, 26, 64, 3, 2.5);
+      cheek(g, 19, 64, 3); cheek(g, 35, 63, 3);
+    };
+
+    // G2:ホタル firefly with a glowing yellow-green tail
+    D['G2:ホタル'] = function (g) {
+      var K = '#45404d', gr, i, a;
+      fit(g, 0.9, 0, -3);
+      // glow
+      gr = g.createRadialGradient(50, 78, 4, 50, 78, 22);
+      gr.addColorStop(0, 'rgba(225,255,90,0.95)'); gr.addColorStop(1, 'rgba(225,255,90,0)');
+      circ(g, 50, 78, 22); g.fillStyle = gr; g.fill();
+      g.lineWidth = 3; g.strokeStyle = '#b7e23a';
+      for (i = 0; i < 5; i++) {
+        a = PI * (0.1 + i * 0.2);
+        ln(g, [50 + Math.cos(a) * 17, 78 + Math.sin(a) * 15, 50 + Math.cos(a) * 23, 78 + Math.sin(a) * 20]);
+      }
+      sty(g);
+      // see-through wings
+      g.fillStyle = 'rgba(214,240,255,0.8)';
+      ell(g, 30, 52, 9, 20, 0.7); g.fill(); g.stroke();
+      ell(g, 70, 52, 9, 20, -0.7); g.fill(); g.stroke();
+      // legs
+      g.lineWidth = 2.6;
+      ln(g, [42, 44, 33, 40]); ln(g, [58, 44, 67, 40]); ln(g, [42, 52, 32, 54]); ln(g, [58, 52, 68, 54]);
+      sty(g);
+      // glowing tail
+      ell(g, 50, 74, 10, 10, 0); fs(g, '#e6ff6a');
+      shine(g, 46, 72, 3, 2, -0.5);
+      // wing covers
+      ell(g, 44, 55, 7.5, 17, 0.08); fs(g, K);
+      ell(g, 56, 55, 7.5, 17, -0.08); fs(g, K);
+      shine(g, 42, 48, 1.8, 6, 0.1);
+      // antennae
+      g.lineWidth = 2.6;
+      qd(g, 45, 22, 38, 12, 32, 9); qd(g, 55, 22, 62, 12, 68, 9);
+      sty(g);
+      // red shield + head
+      ell(g, 50, 38, 13, 8, 0); fs(g, '#ff6f5e');
+      ell(g, 50, 38, 3, 5, 0); fo(g, K);
+      ell(g, 50, 25, 11, 9, 0); fs(g, K);
+      circ(g, 45, 24, 3.6); fo(g, '#ffffff'); circ(g, 55, 24, 3.6); fo(g, '#ffffff');
+      circ(g, 45.5, 25, 2); fo(g, OL); circ(g, 55.5, 25, 2); fo(g, OL);
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2; smile(g, 50, 29, 2.6, 2.4); sty(g);
+    };
+
+    // G2:クモ spider (8 legs) sitting on its web
+    D['G2:クモ'] = function (g) {
+      var K = '#4a4458', cx = 50, cy = 48, i, j, a, b, m, r;
+      // web
+      g.lineWidth = 1.6; g.strokeStyle = '#a8a2b8';
+      for (i = 0; i < 8; i++) {
+        a = i * PI / 4 + PI / 8;
+        ln(g, [cx, cy, cx + Math.cos(a) * 46, cy + Math.sin(a) * 46]);
+      }
+      for (j = 1; j <= 4; j++) {
+        r = j * 11;
+        g.beginPath();
+        for (i = 0; i <= 8; i++) {
+          a = i * PI / 4 + PI / 8; m = a - PI / 8;
+          if (i === 0) { g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+          else { g.quadraticCurveTo(cx + Math.cos(m) * r * 0.86, cy + Math.sin(m) * r * 0.86, cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+        }
+        g.stroke();
+      }
+      sty(g);
+      // 8 legs (4 each side), bent at the knee
+      tube(g, function () {
+        var k, s, y;
+        g.beginPath();
+        for (k = 0; k < 4; k++) {
+          y = 42 + k * 6;
+          for (s = -1; s <= 1; s += 2) {
+            g.moveTo(cx + s * 10, y);
+            g.lineTo(cx + s * (24 + k * 1.5), y - 12 + k * 2);
+            g.lineTo(cx + s * (34 + k), y + (k - 1) * 9);
+          }
+        }
+      }, 3.4, K);
+      // body
+      circ(g, 50, 55, 17); fs(g, K);
+      shine(g, 41, 45, 4.5, 2.6, -0.6);
+      circ(g, 44, 54, 5); fo(g, '#ffffff'); circ(g, 56, 54, 5); fo(g, '#ffffff');
+      circ(g, 44.5, 55, 2.8); fo(g, OL); circ(g, 56.5, 55, 2.8); fo(g, OL);
+      circ(g, 43.6, 53.8, 1.1); fo(g, '#ffffff'); circ(g, 55.6, 53.8, 1.1); fo(g, '#ffffff');
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2.2; smile(g, 50, 62, 3.6, 3); sty(g);
+      cheek(g, 38, 61, 3.6); cheek(g, 62, 61, 3.6);
+    };
+
+    // G2:サル Japanese macaque face (red face, grey-brown fur)
+    D['G2:サル'] = function (g) {
+      var F = '#b89c80', R = '#ff8070', i, a, fns = [];
+      // ears
+      fit(g, 0.95, 0, -1);
+      circ(g, 15, 54, 9.5); fs(g, R); circ(g, 85, 54, 9.5); fs(g, R);
+      circ(g, 16, 54, 4.8); fo(g, '#e85f55'); circ(g, 84, 54, 4.8); fo(g, '#e85f55');
+      // fluffy fur head
+      for (i = 0; i < 12; i++) {
+        a = i * TAU / 12 - PI / 2;
+        fns.push(fCirc(g, 50 + Math.cos(a) * 31, 52 + Math.sin(a) * 31, 8));
+      }
+      fns.push(fCirc(g, 50, 52, 34));
+      union(g, fns, F);
+      // red face
+      union(g, [fCirc(g, 39, 48, 14), fCirc(g, 61, 48, 14), fEll(g, 50, 65, 21, 17, 0)], R);
+      eye(g, 40, 49, 4.2); eye(g, 60, 49, 4.2);
+      g.lineWidth = 2.4;
+      qd(g, 34, 41, 40, 38, 46, 41); qd(g, 54, 41, 60, 38, 66, 41);
+      sty(g);
+      ell(g, 47, 61, 1.5, 2.2, 0); fo(g, OL); ell(g, 53, 61, 1.5, 2.2, 0); fo(g, OL);
+      smile(g, 50, 70, 8, 5);
+      cheek(g, 32, 62, 4.5, '#ff5a6a'); cheek(g, 68, 62, 4.5, '#ff5a6a');
+      shine(g, 30, 30, 5, 2.6, -0.7);
+    };
+
+    // G2:トラ tiger face (orange with black stripes, white muzzle)
+    D['G2:トラ'] = function (g) {
+      var O = '#ffa53a', W = '#fff6e6', K = '#3d2c22';
+      union(g, [fCirc(g, 21, 27, 12), fCirc(g, 79, 27, 12), fEll(g, 50, 56, 40, 33, 0)], O);
+      circ(g, 21, 27, 6); fo(g, W); circ(g, 79, 27, 6); fo(g, W);
+      // stripes
+      g.save(); ell(g, 50, 56, 40, 33, 0); g.clip();
+      g.fillStyle = K;
+      rpoly(g, [45, 21, 55, 21, 50, 36], 2); g.fill();
+      rpoly(g, [34, 25, 41, 23, 42, 34], 2); g.fill();
+      rpoly(g, [66, 25, 59, 23, 58, 34], 2); g.fill();
+      rpoly(g, [8, 44, 26, 49, 8, 52], 2); g.fill();
+      rpoly(g, [9, 58, 24, 60, 10, 65], 2); g.fill();
+      rpoly(g, [13, 71, 24, 70, 16, 76], 2); g.fill();
+      rpoly(g, [92, 44, 74, 49, 92, 52], 2); g.fill();
+      rpoly(g, [91, 58, 76, 60, 90, 65], 2); g.fill();
+      rpoly(g, [87, 71, 76, 70, 84, 76], 2); g.fill();
+      ell(g, 50, 92, 14, 9, 0); fo(g, W);
+      g.restore();
+      ell(g, 50, 56, 40, 33, 0); g.stroke();
+      // white patches
+      ell(g, 34, 47, 7, 4, 0); fo(g, W); ell(g, 66, 47, 7, 4, 0); fo(g, W);
+      ell(g, 43, 70, 9, 7, 0); fo(g, W); ell(g, 57, 70, 9, 7, 0); fo(g, W);
+      eye(g, 35, 55, 4.6); eye(g, 65, 55, 4.6);
+      rpoly(g, [44, 62, 56, 62, 50, 68], 2.5); fs(g, '#ff8fab');
+      g.beginPath(); g.moveTo(50, 68); g.quadraticCurveTo(48, 74, 43, 73);
+      g.moveTo(50, 68); g.quadraticCurveTo(52, 74, 57, 73); g.stroke();
+      circ(g, 40, 70, 1); fo(g, OL); circ(g, 60, 70, 1); fo(g, OL);
+      cheek(g, 26, 66, 4.6); cheek(g, 74, 66, 4.6);
+    };
+
+    // G2:リス squirrel sitting with a bushy tail, holding an acorn
+    D['G2:リス'] = function (g) {
+      var B = '#d98b4a', L = '#fff0d6', DB = '#b86d32';
+      var tail = function () {
+        g.beginPath(); g.moveTo(56, 88);
+        g.bezierCurveTo(96, 88, 100, 40, 86, 18);
+        g.bezierCurveTo(78, 6, 60, 8, 60, 20);
+        g.bezierCurveTo(60, 28, 70, 30, 74, 26);
+        g.bezierCurveTo(82, 40, 80, 70, 54, 74);
+        g.closePath();
+      };
+      tail(); fs(g, B);
+      g.lineWidth = 2.4; g.strokeStyle = DB;
+      g.beginPath(); g.moveTo(66, 80); g.bezierCurveTo(86, 76, 90, 40, 80, 24); g.stroke();
+      sty(g);
+      // body + head + ear
+      union(g, [
+        fEll(g, 58, 74, 12, 13, 0),
+        fEll(g, 46, 64, 17, 22, 0),
+        fRpoly(g, [36, 22, 42, 4, 50, 20], 3),
+        fCirc(g, 38, 34, 15), fEll(g, 25, 38, 9, 7.5, 0.2)
+      ], B);
+      rpoly(g, [40, 19, 43, 10, 46, 19], 1.5); fo(g, '#ffb8a8');
+      ell(g, 42, 68, 10, 16, 0); fo(g, L);
+      ell(g, 27, 41, 8, 5.5, 0.2); fo(g, L);
+      // feet
+      ell(g, 40, 88, 8, 4, 0); fs(g, B); ell(g, 58, 88, 8, 4, 0); fs(g, B);
+      // acorn held in front
+      g.beginPath(); g.moveTo(21, 60); g.quadraticCurveTo(20, 76, 30, 80); g.quadraticCurveTo(40, 76, 39, 60); g.closePath();
+      fs(g, '#e0a85e');
+      shine(g, 25, 67, 1.8, 4, 0);
+      g.lineWidth = 2.4; ln(g, [30, 53, 31, 48]); sty(g);
+      rpoly(g, [19, 61, 20, 54, 40, 54, 41, 61], 3); fs(g, '#8a5a2b');
+      g.lineWidth = 1.8; g.strokeStyle = '#6b4320'; ln(g, [25, 55, 24, 60]); ln(g, [30, 55, 30, 60]); ln(g, [35, 55, 36, 60]); sty(g);
+      // paws holding the acorn
+      ell(g, 20, 66, 4, 3.2, 0.9); fs(g, B); ell(g, 40, 66, 4, 3.2, -0.9); fs(g, B);
+      eye(g, 36, 32, 3.8);
+      circ(g, 17, 37, 2.2); fo(g, OL);
+      g.lineWidth = 2.2; qd(g, 20, 43, 23, 45, 26, 43); sty(g);
+      cheek(g, 33, 41, 3.8);
+    };
+
+    // G2:ウマ horse standing (side view, dark mane and tail)
+    D['G2:ウマ'] = function (g) {
+      var B = '#c98a55', M = '#6b4430', H = '#4a3a33';
+      var head = fEll(g, 19, 28, 8, 17, 0.62);
+      fit(g, 0.95, 1, 2);
+      // tail
+      g.beginPath(); g.moveTo(80, 44);
+      g.bezierCurveTo(94, 46, 96, 66, 92, 80);
+      g.bezierCurveTo(88, 70, 84, 58, 78, 54); g.closePath(); fs(g, M);
+      // legs + body + neck + head + ear
+      union(g, [
+        fRR(g, 32, 54, 8, 34, 3.5), fRR(g, 43, 56, 8, 32, 3.5), fRR(g, 66, 56, 8, 32, 3.5), fRR(g, 77, 54, 8, 34, 3.5),
+        fEll(g, 58, 52, 26, 14, 0),
+        fPoly(g, [33, 58, 50, 48, 36, 14, 24, 18]),
+        fRpoly(g, [27, 12, 31, 1, 36, 12], 2),
+        fCirc(g, 28, 20, 9.5), head
+      ], B);
+      // hooves
+      g.fillStyle = H;
+      rr(g, 32, 84, 8, 5, 2); g.fill(); g.stroke(); rr(g, 43, 84, 8, 5, 2); g.fill(); g.stroke();
+      rr(g, 66, 84, 8, 5, 2); g.fill(); g.stroke(); rr(g, 77, 84, 8, 5, 2); g.fill(); g.stroke();
+      // mane + forelock
+      g.beginPath(); g.moveTo(33, 9);
+      g.quadraticCurveTo(44, 14, 51, 44);
+      g.quadraticCurveTo(45, 42, 43, 36);
+      g.quadraticCurveTo(39, 36, 38, 30);
+      g.quadraticCurveTo(34, 27, 34, 21);
+      g.quadraticCurveTo(29, 16, 33, 9);
+      g.closePath(); fs(g, M);
+      rpoly(g, [26, 11, 33, 12, 27, 19], 2); fs(g, M);
+      // muzzle
+      g.save(); head(); g.clip(); ell(g, 9, 40, 9, 8, 0.6); fo(g, '#e2a679'); g.restore();
+      ell(g, 7.5, 38, 1.4, 2.2, 0.5); fo(g, OL);
+      g.lineWidth = 2.2; qd(g, 6, 44, 9, 46, 13, 44); sty(g);
+      eye(g, 23, 24, 3.2);
+      cheek(g, 26, 31, 3.4);
+      shine(g, 52, 44, 8, 2.6, -0.1);
+    };
+
+    // G2:ハト pigeon: grey body, green-purple shiny neck, wing bars, pink feet
+    D['G2:ハト'] = function (g) {
+      var GR = '#bcc3d2', DGR = '#9aa3b8', gr;
+      var tail = fRpoly(g, [70, 56, 94, 70, 90, 78, 66, 70], 3);
+      // legs
+      g.lineWidth = 3; g.strokeStyle = '#ff7f8a';
+      ln(g, [48, 74, 47, 88]); ln(g, [47, 88, 41, 90]); ln(g, [47, 88, 52, 90]);
+      ln(g, [58, 74, 58, 88]); ln(g, [58, 88, 52, 90]); ln(g, [58, 88, 64, 90]);
+      sty(g);
+      // tail with a dark tip
+      tail(); fo(g, DGR);
+      g.save(); tail(); g.clip(); poly(g, [84, 60, 100, 70, 94, 84, 80, 76]); fo(g, '#5c6478'); g.restore();
+      tail(); g.stroke();
+      // body + neck + head
+      union(g, [fEll(g, 52, 58, 26, 19, 0.2), fEll(g, 36, 42, 12, 14, 0.3), fCirc(g, 32, 26, 12)], GR);
+      // shiny neck
+      gr = g.createLinearGradient(28, 36, 46, 52);
+      gr.addColorStop(0, '#5fd39a'); gr.addColorStop(1, '#a874e0');
+      ell(g, 37, 43, 11, 9, 0.3); g.fillStyle = gr; g.fill();
+      // wing with two dark bars
+      leaf(g, 46, 50, 82, 66, 10); fs(g, DGR);
+      g.lineWidth = 3; g.strokeStyle = '#5c6478';
+      qd(g, 58, 58, 64, 63, 70, 62); qd(g, 64, 54, 70, 59, 76, 59);
+      sty(g);
+      // beak
+      rpoly(g, [21, 24, 21, 30, 12, 28], 1.5); fs(g, '#5c5560');
+      ell(g, 22, 24.5, 3, 2, 0); fo(g, '#ffffff');
+      circ(g, 30, 23, 4.2); fo(g, '#ff9a3a');
+      eye(g, 30, 23, 2.8);
+      cheek(g, 32, 31, 3.2);
+      shine(g, 40, 64, 6, 2.6, 0.2);
+    };
+
+    // G2:カラス crow: black body, big thick beak
+    D['G2:カラス'] = function (g) {
+      var K = '#3b3b4a', DK = '#2c2c38';
+      fit(g, 0.94, 1, 0);
+      // legs
+      g.lineWidth = 3.2; g.strokeStyle = DK;
+      ln(g, [46, 74, 45, 89]); ln(g, [45, 89, 38, 91]); ln(g, [45, 89, 51, 91]);
+      ln(g, [57, 74, 57, 89]); ln(g, [57, 89, 50, 91]); ln(g, [57, 89, 64, 91]);
+      sty(g);
+      // tail
+      rpoly(g, [66, 58, 95, 70, 92, 80, 64, 70], 3); fs(g, DK);
+      // body + head
+      union(g, [fEll(g, 52, 58, 26, 19, 0.25), fCirc(g, 32, 32, 15)], K);
+      // wing
+      leaf(g, 44, 50, 86, 70, 11); fs(g, DK);
+      g.lineWidth = 2; g.strokeStyle = '#5a5c75';
+      qd(g, 60, 60, 68, 66, 78, 66); qd(g, 56, 55, 66, 60, 80, 62);
+      sty(g);
+      // thick beak
+      g.beginPath(); g.moveTo(22, 25); g.quadraticCurveTo(12, 24, 4, 33);
+      g.quadraticCurveTo(13, 37, 22, 37); g.closePath(); fs(g, '#4c4c5a');
+      g.lineWidth = 2; ln(g, [7, 33, 21, 32]); sty(g);
+      shine(g, 12, 28, 3, 1.4, -0.4);
+      circ(g, 31, 28, 4.8); fo(g, '#ffffff');
+      eye(g, 31, 28.5, 3.2);
+      cheek(g, 34, 37, 3.4, 'rgba(255,120,150,0.55)');
+      shine(g, 40, 22, 5, 2.4, -0.5);
+      shine(g, 38, 62, 7, 2.4, 0.3);
+    };
+
+    // G2:ワシ bald eagle (perched on a rock: white head, big yellow hooked beak, brown body)
+    D['G2:ワシ'] = function (g) {
+      var BR = '#8a5632', DK = '#6a3f22', Y = '#ffc22e', W = '#ffffff';
+      // rock
+      rpoly(g, [7, 93, 12, 82, 28, 78, 72, 78, 88, 84, 93, 93], 5); fs(g, '#b9b1a5');
+      g.lineWidth = 2.4; g.strokeStyle = '#968c7e'; ln(g, [20, 86, 30, 84]); ln(g, [50, 89, 60, 87]); sty(g);
+      // white tail hanging over the rock
+      rpoly(g, [62, 68, 78, 64, 94, 86, 82, 93], 3); fs(g, W);
+      g.lineWidth = 2; ln(g, [74, 70, 86, 88]); sty(g);
+      // body
+      ell(g, 54, 56, 22, 27, -0.35); fs(g, BR);
+      // folded wing
+      g.beginPath(); g.moveTo(46, 40);
+      g.bezierCurveTo(70, 32, 86, 52, 84, 80);
+      g.lineTo(77, 74); g.lineTo(74, 80); g.lineTo(67, 72); g.lineTo(62, 76);
+      g.bezierCurveTo(56, 62, 48, 52, 46, 40); g.closePath(); fs(g, DK);
+      g.lineWidth = 2.2; g.strokeStyle = '#4f2d16';
+      qd(g, 58, 46, 70, 52, 74, 68); qd(g, 54, 52, 62, 58, 66, 70);
+      sty(g);
+      // feet
+      g.fillStyle = Y;
+      rr(g, 40, 76, 7, 8, 3); g.fill(); g.stroke();
+      rr(g, 52, 77, 7, 8, 3); g.fill(); g.stroke();
+      // white head + neck with feathery lower edge
+      union(g, [
+        fCirc(g, 40, 30, 17),
+        fPoly(g, [26, 36, 56, 26, 62, 42, 57, 52, 52, 46, 46, 54, 41, 47, 35, 53, 31, 45])
+      ], W);
+      shine(g, 33, 19, 5, 2.6, -0.5);
+      // beak
+      g.beginPath(); g.moveTo(30, 22);
+      g.quadraticCurveTo(14, 20, 10, 32);
+      g.quadraticCurveTo(9, 39, 14, 41);
+      g.quadraticCurveTo(15, 36, 20, 35);
+      g.lineTo(31, 38); g.closePath(); fs(g, Y);
+      g.lineWidth = 2.2; qd(g, 18, 33, 24, 31, 30, 32); sty(g);
+      // fierce-but-cute eye
+      eye(g, 38, 28, 3.8);
+      g.lineWidth = 3.6; ln(g, [31, 23, 45, 20]); sty(g);
+      cheek(g, 41, 37, 4);
+    };
+
+    // G2:タカ hawk flying, wings spread, striped chest
+    D['G2:タカ'] = function (g) {
+      var BR = '#b0703c', DK = '#7a4a26', LT = '#f6e4c4', i;
+      g.translate(0, -3);
+      var wing = function (s) {
+        var m = function (x) { return 50 + s * (x - 50); };
+        g.beginPath(); g.moveTo(m(43), 40);
+        g.quadraticCurveTo(m(26), 22, m(6), 30);
+        g.quadraticCurveTo(m(8), 38, m(13), 40);
+        g.quadraticCurveTo(m(12), 47, m(19), 46);
+        g.quadraticCurveTo(m(19), 54, m(27), 52);
+        g.quadraticCurveTo(m(28), 60, m(36), 58);
+        g.quadraticCurveTo(m(40), 63, m(45), 60);
+        g.closePath();
+      };
+      // tail fan
+      g.beginPath(); g.moveTo(44, 64); g.lineTo(35, 86);
+      g.quadraticCurveTo(50, 94, 65, 86); g.lineTo(56, 64); g.closePath(); fs(g, BR);
+      g.lineWidth = 2.6; g.strokeStyle = DK;
+      qd(g, 39, 78, 50, 82, 61, 78); qd(g, 37, 84, 50, 89, 63, 84);
+      sty(g);
+      wing(1); fs(g, BR); wing(-1); fs(g, BR);
+      // wing feather lines
+      g.lineWidth = 2.2; g.strokeStyle = DK;
+      for (i = -1; i <= 1; i += 2) {
+        ln(g, [50 + i * -24, 34, 50 + i * -32, 46]);
+        ln(g, [50 + i * -16, 38, 50 + i * -22, 50]);
+        ln(g, [50 + i * -8, 42, 50 + i * -12, 54]);
+      }
+      sty(g);
+      // body with striped chest
+      ell(g, 50, 52, 12.5, 18, 0); fs(g, LT);
+      g.save(); ell(g, 50, 52, 12.5, 18, 0); g.clip();
+      g.lineWidth = 2.6; g.strokeStyle = '#a0612f';
+      for (i = 0; i < 4; i++) { qd(g, 43, 46 + i * 6, 50, 49 + i * 6, 57, 46 + i * 6); }
+      g.restore();
+      ell(g, 50, 52, 12.5, 18, 0); g.stroke();
+      // head
+      circ(g, 50, 29, 11.5); fs(g, BR);
+      g.save(); circ(g, 50, 29, 11.5); g.clip();
+      ell(g, 50, 38, 9, 7, 0); fo(g, LT);
+      g.restore();
+      circ(g, 50, 29, 11.5); g.stroke();
+      eye(g, 45, 28, 2.8); eye(g, 55, 28, 2.8);
+      g.beginPath(); g.moveTo(46.5, 31); g.lineTo(53.5, 31);
+      g.quadraticCurveTo(53, 37, 49, 38); g.quadraticCurveTo(50, 35, 46.5, 31); g.closePath(); fs(g, '#ffc22e');
+      shine(g, 44, 22, 3.5, 2, -0.5);
+    };
+
+    // G2:アリ ant (side view, three body parts, six legs, bent antennae)
+    D['G2:アリ'] = function (g) {
+      var C = '#5e4740';
+      g.translate(0, 3);
+      // legs
+      g.lineWidth = 3.6;
+      g.beginPath();
+      g.moveTo(42, 55); g.lineTo(32, 64); g.lineTo(24, 82);
+      g.moveTo(46, 57); g.lineTo(42, 70); g.lineTo(38, 86);
+      g.moveTo(49, 57); g.lineTo(54, 70); g.lineTo(52, 86);
+      g.moveTo(52, 56); g.lineTo(64, 68); g.lineTo(70, 84);
+      g.moveTo(50, 55); g.lineTo(66, 62); g.lineTo(80, 78);
+      g.moveTo(44, 54); g.lineTo(28, 60); g.lineTo(14, 74);
+      g.stroke();
+      // antennae
+      g.lineWidth = 3;
+      ln(g, [22, 36, 20, 22, 10, 14]);
+      ln(g, [28, 36, 32, 22, 24, 10]);
+      circ(g, 10, 14, 2.4); fo(g, OL); circ(g, 24, 10, 2.4); fo(g, OL);
+      sty(g);
+      // body: gaster, petiole, thorax, head
+      ell(g, 76, 54, 17, 14, 0.15); fs(g, C);
+      circ(g, 60, 54, 4); fs(g, C);
+      ell(g, 47, 51, 11, 7.5, 0.15); fs(g, C);
+      ell(g, 25, 45, 14, 13, 0); fs(g, C);
+      shine(g, 72, 46, 6, 3, -0.2);
+      shine(g, 45, 47, 4, 2, -0.1);
+      shine(g, 22, 37, 5, 2.6, -0.4);
+      // face
+      circ(g, 20, 44, 5); fo(g, '#ffffff');
+      eye(g, 19, 44.5, 3.3);
+      cheek(g, 24, 53, 3.6);
+      g.lineWidth = 2.4; g.strokeStyle = '#2e211b';
+      qd(g, 12, 52, 12, 56, 8, 57);
+      sty(g);
+    };
+
+    // G2:ハチ honeybee (striped body, wings, stinger)
+    D['G2:ハチ'] = function (g) {
+      var Y = '#ffd43b', B = '#4a3424';
+      var body = function () { ell(g, 60, 60, 26, 21, 0); };
+      // stinger
+      poly(g, [83, 55, 94, 61, 83, 66]); fs(g, B);
+      // wings
+      g.fillStyle = 'rgba(214,240,255,0.88)';
+      ell(g, 54, 30, 10, 16, -0.45); g.fill(); g.stroke();
+      ell(g, 70, 31, 9, 14, 0.45); g.fill(); g.stroke();
+      // legs
+      g.lineWidth = 3.4;
+      ln(g, [48, 78, 46, 86]); ln(g, [60, 80, 60, 88]); ln(g, [72, 78, 74, 86]);
+      sty(g);
+      body(); fo(g, Y);
+      g.save(); body(); g.clip();
+      g.fillStyle = B;
+      ell(g, 60, 60, 5, 24, 0); g.fill();
+      ell(g, 75, 60, 4.5, 24, 0); g.fill();
+      ell(g, 89, 60, 4, 24, 0); g.fill();
+      g.restore();
+      body(); g.stroke();
+      // antennae
+      g.lineWidth = 3;
+      qd(g, 26, 38, 22, 28, 16, 24); qd(g, 36, 37, 38, 28, 44, 22);
+      sty(g);
+      circ(g, 15, 23, 3.4); fo(g, B); circ(g, 45, 21, 3.4); fo(g, B);
+      // head
+      circ(g, 30, 54, 18); fs(g, Y);
+      shine(g, 22, 43, 5, 3, -0.6);
+      eye(g, 24, 53, 3.8); eye(g, 37, 53, 3.8);
+      smile(g, 30.5, 61, 4, 3.5);
+      cheek(g, 19, 61, 4); cheek(g, 42, 61, 4);
+    };
+
+    // G2:カマキリ praying mantis (triangle head, raised folded front legs)
+    D['G2:カマキリ'] = function (g) {
+      var G = '#8cc63f', LG = '#c8e98e';
+      // walking legs
+      tube(g, function () {
+        g.beginPath();
+        g.moveTo(54, 60); g.lineTo(44, 74); g.lineTo(40, 90);
+        g.moveTo(58, 62); g.lineTo(62, 76); g.lineTo(58, 90);
+        g.moveTo(62, 62); g.lineTo(76, 72); g.lineTo(84, 90);
+      }, 2.6, G);
+      // abdomen + wings
+      ell(g, 72, 62, 22, 10, 0.3); fs(g, G);
+      leaf(g, 54, 56, 92, 74, 6); fs(g, LG);
+      g.lineWidth = 2; g.strokeStyle = '#7fb33a'; ln(g, [58, 58, 88, 72]); sty(g);
+      // back front leg
+      tube(g, function () { g.beginPath(); g.moveTo(46, 46); g.lineTo(32, 60); g.lineTo(28, 48); }, 5, '#7cb535');
+      // prothorax (long neck)
+      tube(g, function () { g.beginPath(); g.moveTo(56, 58); g.lineTo(36, 28); }, 8, G);
+      // front leg
+      tube(g, function () { g.beginPath(); g.moveTo(42, 40); g.lineTo(26, 54); g.lineTo(21, 41); }, 6, G);
+      g.lineWidth = 2;
+      ln(g, [30, 50, 33, 53]); ln(g, [34, 46, 37, 49]);
+      sty(g);
+      // antennae
+      g.lineWidth = 2.4;
+      qd(g, 30, 16, 26, 8, 16, 6); qd(g, 34, 16, 40, 8, 48, 7);
+      sty(g);
+      // head
+      rpoly(g, [14, 15, 50, 15, 32, 40], 4); fs(g, G);
+      circ(g, 18, 16, 6.5); fs(g, LG); circ(g, 46, 16, 6.5); fs(g, LG);
+      eye(g, 18, 17, 3.4); eye(g, 46, 17, 3.4);
+      smile(g, 32, 29, 3, 2.5);
+      cheek(g, 25, 25, 2.8); cheek(g, 39, 25, 2.8);
+    };
+
+    // G2:イカ squid (triangle fins on top, arms + two long tentacles)
+    D['G2:イカ'] = function (g) {
+      var P = '#ffdbe3', PF = '#ffc2d0', W = 6;
+      fit(g, 0.95, 0, -1);
+      var arms = function () {
+        g.beginPath();
+        g.moveTo(38, 64); g.quadraticCurveTo(31, 76, 29, 84);
+        g.moveTo(45, 66); g.quadraticCurveTo(41, 78, 41, 86);
+        g.moveTo(55, 66); g.quadraticCurveTo(59, 78, 59, 86);
+        g.moveTo(62, 64); g.quadraticCurveTo(69, 76, 71, 84);
+      };
+      var tent = function () {
+        g.beginPath();
+        g.moveTo(47, 66); g.quadraticCurveTo(40, 86, 22, 90);
+        g.moveTo(53, 66); g.quadraticCurveTo(60, 86, 78, 90);
+      };
+      tent(); g.lineWidth = 4 + LW * 2; g.stroke();
+      ell(g, 19, 89, 5, 4, 0); g.lineWidth = LW * 2; g.stroke();
+      ell(g, 81, 89, 5, 4, 0); g.stroke();
+      arms(); g.lineWidth = W + LW * 2; g.stroke();
+      tent(); g.lineWidth = 4; g.strokeStyle = PF; g.stroke();
+      ell(g, 19, 89, 5, 4, 0); fo(g, PF); ell(g, 81, 89, 5, 4, 0); fo(g, PF);
+      arms(); g.lineWidth = W; g.strokeStyle = P; g.stroke();
+      sty(g);
+      union(g, [fRpoly(g, [50, 6, 84, 36, 16, 36], 5), fRR(g, 33, 20, 34, 50, 15)], [PF, P]);
+      shine(g, 41, 32, 3, 7, 0.15);
+      g.fillStyle = '#ff9fb4';
+      circ(g, 56, 30, 2); g.fill(); circ(g, 60, 40, 1.6); g.fill(); circ(g, 52, 42, 1.4); g.fill();
+      eye(g, 42, 56, 4); eye(g, 58, 56, 4);
+      smile(g, 50, 63, 3, 2.5);
+      cheek(g, 37, 63, 3.6); cheek(g, 63, 63, 3.6);
+    };
+
+    // G2:ウニ sea urchin (round body bristling with long thin spines)
+    D['G2:ウニ'] = function (g) {
+      var i, a, r;
+      g.lineWidth = 3.2; g.strokeStyle = '#3d2a50';
+      for (i = 0; i < 32; i++) {
+        a = -PI / 2 + i * TAU / 32; r = (i % 2) ? 35.5 : 43;
+        ln(g, [50 + Math.cos(a) * 24, 50 + Math.sin(a) * 24, 50 + Math.cos(a) * r, 50 + Math.sin(a) * r]);
+      }
+      sty(g);
+      circ(g, 50, 50, 27); fs(g, '#9070b8');
+      shine(g, 39, 37, 6.5, 3.6, -0.6);
+      g.fillStyle = '#b39ad2';
+      circ(g, 62, 36, 1.8); g.fill(); circ(g, 68, 46, 1.8); g.fill(); circ(g, 33, 64, 1.8); g.fill();
+      circ(g, 66, 63, 1.8); g.fill(); circ(g, 50, 70, 1.8); g.fill();
+      eye(g, 42, 50, 4); eye(g, 58, 50, 4);
+      smile(g, 50, 57, 4, 3.5);
+      cheek(g, 35, 57, 4.2); cheek(g, 65, 57, 4.2);
+    };
+
+    // G2:エイ ray (flat diamond body, long thin tail; top view)
+    D['G2:エイ'] = function (g) {
+      var C = '#7aaad4', LT = '#b4d4ee';
+      var body = function () {
+        g.beginPath(); g.moveTo(50, 14);
+        g.quadraticCurveTo(62, 14, 70, 24);
+        g.quadraticCurveTo(80, 36, 94, 42);
+        g.quadraticCurveTo(78, 56, 58, 66);
+        g.quadraticCurveTo(50, 72, 42, 66);
+        g.quadraticCurveTo(22, 56, 6, 42);
+        g.quadraticCurveTo(20, 36, 30, 24);
+        g.quadraticCurveTo(38, 14, 50, 14);
+        g.closePath();
+      };
+      tube(g, function () {
+        g.beginPath(); g.moveTo(50, 66); g.quadraticCurveTo(52, 84, 66, 88); g.quadraticCurveTo(76, 90, 84, 84);
+      }, 2.6, C);
+      ell(g, 43, 67, 5, 4, 0.5); fs(g, C); ell(g, 57, 67, 5, 4, -0.5); fs(g, C);
+      body(); fs(g, C);
+      g.fillStyle = LT;
+      circ(g, 24, 44, 2.2); g.fill(); circ(g, 32, 50, 1.8); g.fill(); circ(g, 76, 44, 2.2); g.fill();
+      circ(g, 68, 50, 1.8); g.fill(); circ(g, 50, 56, 2); g.fill();
+      shine(g, 40, 22, 6, 2.6, -0.3);
+      eye(g, 42, 33, 3.8); eye(g, 58, 33, 3.8);
+      smile(g, 50, 41, 4, 3.5);
+      cheek(g, 35, 41, 4); cheek(g, 65, 41, 4);
+    };
+
+    // G2:サメ shark (dorsal fin, gills, toothy grin)
+    D['G2:サメ'] = function (g) {
+      var C = '#7f9db8', i;
+      fit(g, 0.95);
+      var body = function () {
+        g.beginPath(); g.moveTo(6, 54);
+        g.bezierCurveTo(12, 40, 34, 34, 56, 38);
+        g.quadraticCurveTo(72, 42, 82, 50);
+        g.lineTo(93, 25); g.quadraticCurveTo(90, 48, 92, 72);
+        g.lineTo(80, 58);
+        g.quadraticCurveTo(62, 70, 38, 69);
+        g.bezierCurveTo(20, 69, 8, 63, 6, 54);
+        g.closePath();
+      };
+      union(g, [
+        body,
+        function () { g.beginPath(); g.moveTo(40, 38); g.quadraticCurveTo(50, 26, 56, 13); g.quadraticCurveTo(58, 30, 66, 42); g.closePath(); },
+        function () { g.beginPath(); g.moveTo(38, 64); g.quadraticCurveTo(40, 78, 52, 84); g.quadraticCurveTo(50, 72, 54, 64); g.closePath(); }
+      ], C);
+      g.save(); body(); g.clip();
+      ell(g, 40, 74, 36, 13, 0.05); fo(g, '#f2f7fb');
+      g.restore();
+      body(); g.stroke();
+      shine(g, 30, 43, 7, 2.6, -0.15);
+      g.lineWidth = 2.4;
+      for (i = 0; i < 3; i++) { qd(g, 36 + i * 4, 47, 38.5 + i * 4, 52, 36 + i * 4, 57); }
+      sty(g);
+      eye(g, 21, 47, 3.6);
+      g.beginPath(); g.moveTo(10, 58); g.quadraticCurveTo(20, 64, 29, 59); g.stroke();
+      g.lineWidth = 1.4; g.fillStyle = '#ffffff';
+      poly(g, [14, 60.2, 18, 61.8, 16, 64.8]); g.fill(); g.stroke();
+      poly(g, [20, 62, 24, 61.6, 22, 65]); g.fill(); g.stroke();
+      sty(g);
+      cheek(g, 28, 54, 3.6);
+    };
+
+    // G2:アサリ short-neck clams (patterned bivalves with growth lines, on sand)
+    D['G2:アサリ'] = function (g) {
+      fit(g, 0.96, 0, -1);
+      var shell = function (cx, cy, s) {
+        g.beginPath(); g.moveTo(cx - 4 * s, cy - 28 * s);
+        g.bezierCurveTo(cx + 10 * s, cy - 26 * s, cx + 36 * s, cy - 10 * s, cx + 39 * s, cy + 4 * s);
+        g.bezierCurveTo(cx + 42 * s, cy + 22 * s, cx + 20 * s, cy + 30 * s, cx, cy + 30 * s);
+        g.bezierCurveTo(cx - 22 * s, cy + 30 * s, cx - 42 * s, cy + 20 * s, cx - 39 * s, cy + 2 * s);
+        g.bezierCurveTo(cx - 36 * s, cy - 12 * s, cx - 18 * s, cy - 28 * s, cx - 4 * s, cy - 28 * s);
+        g.closePath();
+      };
+      var zig = function (x0, y, s, n, h) {
+        var p = [], i;
+        for (i = 0; i <= n; i++) { p.push(x0 + i * 10 * s, y + (i % 2 ? -h : h) * s); }
+        ln(g, p);
+      };
+      var clam = function (cx, cy, s, c, pc, two) {
+        var k, f, ux = cx - 4 * s, uy = cy - 28 * s;
+        shell(cx, cy, s); fo(g, c);
+        g.save(); shell(cx, cy, s); g.clip();
+        g.lineWidth = 1.8; g.strokeStyle = 'rgba(74,52,36,0.35)';
+        for (k = 1; k <= 4; k++) {
+          f = 1 - k * 0.19;
+          shell(ux + (cx - ux) * f, uy + (cy - uy) * f, s * f); g.stroke();
+        }
+        g.lineWidth = 2.6 * s + 0.6; g.strokeStyle = pc;
+        zig(cx - 40 * s, cy - 4 * s, s, 8, 5);
+        if (two) { zig(cx - 36 * s, cy + 18 * s, s, 8, 5); }
+        g.restore();
+        sty(g); shell(cx, cy, s); g.stroke();
+        shine(g, cx - 20 * s, cy - 10 * s, 5 * s, 2.4 * s, -0.8);
+      };
+      // sand
+      g.beginPath(); g.moveTo(6, 93); g.quadraticCurveTo(10, 82, 28, 82); g.lineTo(74, 80);
+      g.quadraticCurveTo(92, 80, 94, 93); g.closePath(); fs(g, '#f6dfa6');
+      clam(64, 36, 0.66, '#c8d0da', 'rgba(60,70,90,0.6)', true);
+      clam(44, 62, 0.98, '#ede3d2', 'rgba(110,70,40,0.7)', false);
+      eye(g, 35, 72, 3.6); eye(g, 53, 72, 3.6);
+      smile(g, 44, 78, 3.5, 3);
+      cheek(g, 27, 77, 3.8); cheek(g, 61, 77, 3.8);
+    };
+
+    // G2:カニ crab (red, two big claws raised, eyes on stalks)
+    D['G2:カニ'] = function (g) {
+      var R = '#ff6a4d', i, s;
+      fit(g, 0.93, 0, -3);
+      var claw = function (cx, cy, s) {
+        return [
+          fEll(g, cx, cy, 10, 11, 0),
+          fLeaf(g, cx - 5 * s, cy - 6, cx - 9 * s, cy - 21, 5),
+          fLeaf(g, cx + 5 * s, cy - 6, cx + 4 * s, cy - 19, 4.5)
+        ];
+      };
+      // legs + arms
+      for (i = -1; i <= 1; i += 2) {
+        s = function (x) { return 50 + i * (x - 50); };
+        tube(g, function () {
+          g.beginPath();
+          g.moveTo(s(32), 62); g.lineTo(s(16), 60); g.lineTo(s(8), 72);
+          g.moveTo(s(32), 68); g.lineTo(s(18), 72); g.lineTo(s(12), 84);
+          g.moveTo(s(36), 74); g.lineTo(s(28), 82); g.lineTo(s(26), 92);
+          g.moveTo(s(32), 54); g.lineTo(s(20), 42);
+        }, 5, R);
+      }
+      union(g, claw(18, 32, -1).concat(claw(82, 32, 1)), R);
+      shine(g, 14, 30, 2.6, 4, 0.3); shine(g, 78, 30, 2.6, 4, 0.3);
+      // eye stalks
+      tube(g, function () { g.beginPath(); g.moveTo(42, 48); g.lineTo(40, 34); g.moveTo(58, 48); g.lineTo(60, 34); }, 3, R);
+      // body
+      ell(g, 50, 62, 29, 19, 0); fs(g, R);
+      shine(g, 36, 50, 6, 3, -0.4);
+      g.fillStyle = '#ff9a80';
+      circ(g, 62, 52, 2); g.fill(); circ(g, 70, 58, 1.6); g.fill(); circ(g, 30, 64, 1.6); g.fill();
+      circ(g, 40, 32, 6); fs(g, '#ffffff'); circ(g, 60, 32, 6); fs(g, '#ffffff');
+      eye(g, 40.5, 33, 3.2); eye(g, 60.5, 33, 3.2);
+      smile(g, 50, 66, 5, 4);
+      cheek(g, 37, 66, 4.5); cheek(g, 63, 66, 4.5);
+    };
+
+    // G2:ニワトリ chicken (white, red comb + wattle, yellow legs)
+    D['G2:ニワトリ'] = function (g) {
+      var W = '#ffffff', Rd = '#f0413e', Y = '#ffb92e';
+      fit(g, 0.95, -2, 2);
+      // legs
+      g.lineWidth = 3.6; g.strokeStyle = Y;
+      ln(g, [50, 78, 48, 90]); ln(g, [42, 91, 48, 90, 54, 91]);
+      ln(g, [62, 78, 64, 90]); ln(g, [58, 91, 64, 90, 70, 91]);
+      sty(g);
+      // tail
+      union(g, [
+        fLeaf(g, 70, 58, 86, 18, 8), fLeaf(g, 72, 60, 93, 32, 8), fLeaf(g, 72, 62, 92, 50, 7)
+      ], W);
+      // comb
+      union(g, [fCirc(g, 26, 16, 5), fCirc(g, 33, 12, 6), fCirc(g, 41, 14, 5.5)], Rd);
+      // head + neck + body
+      union(g, [
+        fEll(g, 56, 62, 26, 20, 0),
+        fEll(g, 38, 42, 11, 18, 0.35),
+        fCirc(g, 34, 28, 13)
+      ], W);
+      shine(g, 44, 50, 6, 3, -0.4);
+      // wing
+      ell(g, 61, 61, 15, 10, -0.15); fs(g, '#f1ebe2');
+      g.lineWidth = 2.2; qd(g, 56, 64, 64, 70, 74, 62); qd(g, 54, 58, 62, 63, 72, 56); sty(g);
+      // beak + wattle
+      poly(g, [23, 25, 12, 29.5, 23, 33]); fs(g, Y);
+      ell(g, 23, 39, 3.8, 6, 0.1); fs(g, Rd);
+      eye(g, 31, 25, 3.5);
+      cheek(g, 35, 33, 3.8);
+    };
+
+    // G2:オウム cockatoo (white, yellow crest, dark hooked beak, on a perch)
+    D['G2:オウム'] = function (g) {
+      var W = '#ffffff', Y = '#ffd43b', i, a;
+      fit(g, 0.92, 0, 3);
+      // tail
+      rpoly(g, [58, 70, 70, 66, 88, 91, 76, 93], 3); fs(g, W);
+      g.save(); rpoly(g, [58, 70, 70, 66, 88, 91, 76, 93], 3); g.clip();
+      ell(g, 74, 82, 4, 10, -0.6); fo(g, '#fff0a0');
+      g.restore();
+      // perch
+      tube(g, function () { g.beginPath(); g.moveTo(8, 84); g.lineTo(92, 84); }, 7, '#b07a45');
+      // crest feathers
+      a = [[44, 22, 30, 4], [47, 21, 44, 2], [49, 22, 58, 6], [50, 24, 68, 14], [50, 27, 74, 26]];
+      for (i = 0; i < a.length; i++) { a[i] = fLeaf(g, a[i][0], a[i][1], a[i][2], a[i][3], 4.5); }
+      union(g, a, Y);
+      // body + head
+      union(g, [fEll(g, 56, 60, 19, 25, -0.3), fCirc(g, 42, 36, 16)], W);
+      shine(g, 34, 28, 4.5, 2.6, -0.6);
+      // wing
+      g.beginPath(); g.moveTo(54, 44);
+      g.bezierCurveTo(74, 44, 78, 66, 70, 82);
+      g.bezierCurveTo(60, 74, 52, 60, 54, 44); g.closePath(); fs(g, '#eef1f5');
+      g.lineWidth = 2; qd(g, 60, 56, 68, 64, 68, 74); sty(g);
+      // feet
+      g.fillStyle = '#8d939b';
+      rr(g, 46, 78, 6, 9, 3); g.fill(); g.stroke();
+      rr(g, 56, 79, 6, 8, 3); g.fill(); g.stroke();
+      // beak (dark, big hook)
+      g.beginPath(); g.moveTo(31, 31);
+      g.quadraticCurveTo(18, 28, 18, 41);
+      g.quadraticCurveTo(19, 47, 23, 45);
+      g.quadraticCurveTo(22, 40, 26, 39);
+      g.lineTo(33, 43); g.closePath(); fs(g, '#5d636c');
+      // eye with pale ring
+      circ(g, 42, 34, 5.6); fs(g, '#dceeff');
+      eye(g, 42, 34, 3.4);
+      cheek(g, 44, 44, 4);
+    };
+
+    // G2:カモメ seagull flying over the sea (white body, grey wings with dark tips, yellow beak)
+    D['G2:カモメ'] = function (g) {
+      var W = '#ffffff', GR = '#b6c4d0', TIP = '#3f4249';
+      var wing = function (s) {
+        var m = function (x) { return 52 + s * (x - 52); };
+        g.beginPath(); g.moveTo(m(38), 60);
+        g.quadraticCurveTo(m(16), 44, m(11), 14);
+        g.quadraticCurveTo(m(30), 22, m(38), 36);
+        g.quadraticCurveTo(m(45), 50, m(54), 60);
+        g.closePath();
+      };
+      var wings = function (s) {
+        wing(s); fs(g, GR);
+        g.save(); wing(s); g.clip(); circ(g, 52 + s * (6 - 52), 8, 20); fo(g, TIP); g.restore();
+        wing(s); g.stroke();
+        g.lineWidth = 2; g.strokeStyle = '#8b9aa8';
+        qd(g, 52 + s * (40 - 52), 54, 52 + s * (26 - 52), 42, 52 + s * (20 - 52), 26); sty(g);
+      };
+      water(g, 84, '#8fd3f7');
+      wings(1); wings(-1);
+      union(g, [
+        fEll(g, 56, 62, 22, 10.5, 0),
+        fRpoly(g, [72, 58, 91, 55, 87, 64, 89, 70, 72, 67], 2),
+        fCirc(g, 32, 56, 10.5)
+      ], W);
+      shine(g, 50, 57, 6, 2, 0);
+      rpoly(g, [23, 52, 7, 57, 23, 61], 1.5); fs(g, '#ffc22e');
+      circ(g, 14, 58, 2); fo(g, '#f03e3e');
+      eye(g, 30, 53, 3);
+      cheek(g, 34, 61, 3.4);
+    };
+
+    // G2:カワセミ kingfisher (blue back, orange belly, long beak, on a branch)
+    D['G2:カワセミ'] = function (g) {
+      var B = '#2f95da', LB = '#7fd0ff', O = '#ff8f3d', i;
+      g.translate(0, -4);
+      // tail
+      rpoly(g, [62, 70, 72, 66, 84, 86, 74, 90], 3); fs(g, B);
+      // branch
+      tube(g, function () { g.beginPath(); g.moveTo(30, 88); g.quadraticCurveTo(60, 80, 88, 77); }, 7, '#a0703f');
+      // feet
+      g.fillStyle = '#ff5a4a';
+      rr(g, 50, 77, 5, 8, 2.5); g.fill(); g.stroke();
+      rr(g, 58, 76, 5, 8, 2.5); g.fill(); g.stroke();
+      // body (orange belly)
+      ell(g, 56, 60, 19, 21, -0.35); fs(g, O);
+      // back/wing (blue)
+      g.beginPath(); g.moveTo(50, 42);
+      g.bezierCurveTo(70, 38, 80, 60, 72, 80);
+      g.bezierCurveTo(62, 74, 54, 62, 50, 42); g.closePath(); fs(g, B);
+      g.fillStyle = LB;
+      for (i = 0; i < 3; i++) { circ(g, 62 + i * 3, 52 + i * 7, 1.7); g.fill(); }
+      // head
+      circ(g, 46, 34, 16); fs(g, B);
+      g.save(); circ(g, 46, 34, 16); g.clip();
+      ell(g, 44, 41, 10, 4.5, -0.1); fo(g, O);
+      ell(g, 57, 39, 4.5, 3.5, 0); fo(g, '#ffffff');
+      ell(g, 40, 49, 8, 5, 0.2); fo(g, '#ffffff');
+      g.fillStyle = LB; circ(g, 44, 24, 1.6); g.fill(); circ(g, 51, 22, 1.6); g.fill(); circ(g, 56, 27, 1.6); g.fill();
+      g.restore();
+      circ(g, 46, 34, 16); g.stroke();
+      // long beak
+      g.beginPath(); g.moveTo(34, 30); g.lineTo(6, 39); g.lineTo(34, 41); g.closePath(); fs(g, '#3b3230');
+      eye(g, 44, 32, 3.5);
+      shine(g, 40, 23, 4, 2.2, -0.5);
+    };
+
+    // ===== 組E（G3 花と自然） =====
+
+    // heart-shaped leaf: tip at (0, s), notch at top, then rotated/placed at (x, y)
+    function bE_heart(g, x, y, s, rot) {
+      g.save();
+      g.translate(x, y); g.rotate(rot || 0);
+      g.beginPath();
+      g.moveTo(0, s);
+      g.bezierCurveTo(-s * 0.5, s * 0.55, -s * 1.05, s * 0.05, -s * 0.85, -s * 0.5);
+      g.bezierCurveTo(-s * 0.7, -s * 0.95, -s * 0.15, -s * 0.95, 0, -s * 0.55);
+      g.bezierCurveTo(s * 0.15, -s * 0.95, s * 0.7, -s * 0.95, s * 0.85, -s * 0.5);
+      g.bezierCurveTo(s * 1.05, s * 0.05, s * 0.5, s * 0.55, 0, s);
+      g.closePath();
+      g.restore();
+    }
+
+    // puffy cloud outline from circles [x, y, r, ...] plus a flat-bottom base
+    function bE_cloud(g, c, base, fill) {
+      var i, fns = [];
+      for (i = 0; i < c.length; i += 3) { fns.push(fCirc(g, c[i], c[i + 1], c[i + 2])); }
+      if (base) { fns.push(fRR(g, base[0], base[1], base[2], base[3], base[4])); }
+      union(g, fns, fill);
+      return fns;
+    }
+
+    // G3:ユリ white trumpet lily (side view): broad flared petals with curled tips + stamens
+    D['G3:ユリ'] = function (g) {
+      var i, up = function (k, c) {
+        g.beginPath(); g.moveTo(16, -5 * k);
+        g.bezierCurveTo(30, -10 * k, 34, -26 * k, 46, -32 * k);
+        g.quadraticCurveTo(56, -36 * k, 64, -30 * k);
+        g.quadraticCurveTo(54, -28 * k, 50, -20 * k);
+        g.quadraticCurveTo(44, -8 * k, 16, -1 * k);
+        g.closePath(); fs(g, c);
+      };
+      tube(g, function () { g.beginPath(); g.moveTo(24, 66); g.quadraticCurveTo(26, 80, 34, 90); }, 5, '#55b84a');
+      leaf(g, 28, 82, 8, 70, 6.5); fs(g, '#6ccf58');
+      leaf(g, 31, 86, 56, 90, 6.5); fs(g, '#6ccf58');
+      g.save(); g.translate(24, 65); g.rotate(-0.44); g.scale(0.92, 0.92);
+      g.save(); g.rotate(-0.12); up(1, '#efe7c8'); g.restore();
+      g.save(); g.rotate(0.14); up(-1, '#efe7c8'); g.restore();
+      up(1, '#ffffff'); up(-1, '#ffffff');
+      g.lineWidth = 2.2; g.strokeStyle = '#8fbf55';
+      for (i = 0; i < 3; i++) { qd(g, 30, -3, 56, -12 - i * 2, 74 + i * 2, -30 + i * 7); }
+      sty(g);
+      for (i = 0; i < 3; i++) { ell(g, 74 + i * 2, -30 + i * 7, 2.6, 4.8, 0.35); fs(g, '#d9772a'); }
+      g.beginPath(); g.moveTo(16, -4); g.quadraticCurveTo(44, -13, 60, -5);
+      g.quadraticCurveTo(66, -3, 71, -7); g.quadraticCurveTo(68, 5, 56, 6);
+      g.quadraticCurveTo(40, 9, 16, 4); g.closePath(); fs(g, '#ffffff');
+      g.beginPath(); g.moveTo(0, -3.5); g.quadraticCurveTo(12, -3.5, 22, -8);
+      g.lineTo(22, 8); g.quadraticCurveTo(12, 3.5, 0, 3.5); g.closePath(); fs(g, '#e2f2c4');
+      g.lineWidth = 2; g.strokeStyle = '#e0e6c8';
+      ln(g, [28, 0, 54, 0]); qd(g, 26, -8, 36, -14, 44, -26); qd(g, 26, 8, 36, 14, 44, 26);
+      sty(g);
+      shine(g, 38, -20, 1.6, 5, -0.7);
+      g.restore();
+    };
+
+    // G3:ユキ snow crystal + falling snow
+    D['G3:ユキ'] = function (g) {
+      var i, a, c, s, bx, by, d, k;
+      tube(g, function () {
+        g.beginPath();
+        for (i = 0; i < 6; i++) {
+          a = -PI / 2 + i * PI / 3; c = Math.cos(a); s = Math.sin(a);
+          g.moveTo(50, 50); g.lineTo(50 + c * 33, 50 + s * 33);
+          for (k = 0; k < 2; k++) {
+            d = k === 0 ? 15 : 24; bx = 50 + c * d; by = 50 + s * d;
+            g.moveTo(bx + Math.cos(a - 0.9) * (k === 0 ? 10 : 7), by + Math.sin(a - 0.9) * (k === 0 ? 10 : 7));
+            g.lineTo(bx, by);
+            g.lineTo(bx + Math.cos(a + 0.9) * (k === 0 ? 10 : 7), by + Math.sin(a + 0.9) * (k === 0 ? 10 : 7));
+          }
+        }
+      }, 5, '#cfe9ff');
+      rpoly(g, starPts(50, 50, 6, 10, 10, -PI / 2), 2); fs(g, '#ffffff');
+      circ(g, 50, 50, 3.4); fo(g, '#9fd0f5');
+      d = [13, 14, 5, 87, 13, 5.5, 11, 50, 4, 89, 50, 4, 13, 87, 5.5, 87, 87, 5];
+      for (i = 0; i < d.length; i += 3) { circ(g, d[i], d[i + 1], d[i + 2]); fs(g, '#ffffff'); }
+    };
+
+    // G3:タイヨウ smiling sun
+    D['G3:タイヨウ'] = function (g) {
+      rpoly(g, starPts(50, 50, 12, 46, 31, -PI / 2), 3); fs(g, '#ffa94d');
+      circ(g, 50, 50, 30); fs(g, '#ffd43b');
+      shine(g, 34, 36, 4, 7, 0.7);
+      eye(g, 41, 48, 3.8); eye(g, 59, 48, 3.8);
+      cheek(g, 34, 59, 5); cheek(g, 66, 59, 5);
+      smile(g, 50, 60, 7, 7);
+    };
+
+    // G3:ヘチマ loofah gourd hanging from a vine
+    D['G3:ヘチマ'] = function (g) {
+      var fr = function () { g.beginPath(); g.moveTo(47, 32); g.quadraticCurveTo(42, 60, 53, 80); };
+      tube(g, function () { g.beginPath(); g.moveTo(10, 18); g.quadraticCurveTo(50, 9, 90, 16); }, 4.5, '#6aa84f');
+      bE_heart(g, 18, 30, 12, 0.2); fs(g, '#5cbf4a');
+      g.lineWidth = 2; ln(g, [17, 23, 19, 37]); sty(g);
+      bE_heart(g, 80, 30, 12, -0.25); fs(g, '#5cbf4a');
+      g.lineWidth = 2; ln(g, [79, 23, 83, 37]); sty(g);
+      g.lineWidth = 2.6; g.strokeStyle = '#4f9e3c';
+      g.beginPath(); g.moveTo(33, 13); g.quadraticCurveTo(29, 24, 34, 27); g.quadraticCurveTo(39, 28, 37, 22); g.stroke();
+      sty(g);
+      tube(g, function () { g.beginPath(); g.moveTo(48, 14); g.lineTo(47, 34); }, 6, '#6aa84f');
+      tube(g, fr, 19, '#7cc35a');
+      g.save(); g.translate(-5, 0); g.lineWidth = 2; g.strokeStyle = '#5a9e3e'; fr(); g.stroke(); g.restore();
+      g.save(); g.translate(5, 0); g.lineWidth = 2; g.strokeStyle = '#5a9e3e'; fr(); g.stroke(); g.restore();
+      shine(g, 42, 48, 2.2, 8, 0.15);
+      circ(g, 54, 82, 3); fs(g, '#a8823c');
+      union(g, [fCirc(g, 64, 24, 5), fCirc(g, 70, 20, 5), fCirc(g, 72, 27, 5), fCirc(g, 67, 31, 5), fCirc(g, 62, 29, 5)], '#ffd43b');
+      circ(g, 67, 26, 2.6); fo(g, '#f0a020');
+    };
+
+    // G3:ヒマワリ sunflower
+    D['G3:ヒマワリ'] = function (g) {
+      var i, a, x, y;
+      tube(g, function () { g.beginPath(); g.moveTo(50, 50); g.quadraticCurveTo(52, 72, 50, 89); }, 6, '#55b84a');
+      leaf(g, 51, 84, 20, 74, 12); fs(g, '#6ccf58');
+      leaf(g, 51, 79, 82, 69, 12); fs(g, '#6ccf58');
+      g.lineWidth = 2; ln(g, [49, 83, 29, 77]); ln(g, [53, 78, 73, 72]); sty(g);
+      for (i = 0; i < 12; i++) {
+        a = (i + 0.5) * TAU / 12;
+        leaf(g, 50 + Math.cos(a) * 12, 40 + Math.sin(a) * 12, 50 + Math.cos(a) * 29, 40 + Math.sin(a) * 29, 8); fs(g, '#ffb81c');
+      }
+      for (i = 0; i < 12; i++) {
+        a = i * TAU / 12 - PI / 2;
+        leaf(g, 50 + Math.cos(a) * 12, 40 + Math.sin(a) * 12, 50 + Math.cos(a) * 32, 40 + Math.sin(a) * 32, 8.5); fs(g, '#ffdd3b');
+      }
+      circ(g, 50, 40, 15); fs(g, '#8a5a2b');
+      circ(g, 50, 40, 9.5); fo(g, '#6b4220');
+      for (i = 0; i < 12; i++) {
+        a = i * TAU / 12; x = 50 + Math.cos(a) * 12.2; y = 40 + Math.sin(a) * 12.2;
+        circ(g, x, y, 1.3); fo(g, '#5a3518');
+      }
+      for (i = 0; i < 6; i++) {
+        a = i * TAU / 6 + 0.3; x = 50 + Math.cos(a) * 6; y = 40 + Math.sin(a) * 6;
+        circ(g, x, y, 1.2); fo(g, '#3e2410');
+      }
+      shine(g, 43, 33, 2.4, 3.6, 0.6);
+    };
+
+    // G3:スミレ small purple violets with heart leaves
+    D['G3:スミレ'] = function (g) {
+      var fl = function (x, y, s) {
+        ell(g, x - 6 * s, y - 10 * s, 6 * s, 10 * s, -0.45); fs(g, '#8a5cd0');
+        ell(g, x + 6 * s, y - 10 * s, 6 * s, 10 * s, 0.45); fs(g, '#8a5cd0');
+        ell(g, x - 11 * s, y + 1 * s, 9.5 * s, 6 * s, 0.3); fs(g, '#a57fe6');
+        ell(g, x + 11 * s, y + 1 * s, 9.5 * s, 6 * s, -0.3); fs(g, '#a57fe6');
+        ell(g, x, y + 10 * s, 8.5 * s, 10 * s, 0); fs(g, '#a57fe6');
+        g.lineWidth = 1.8; g.strokeStyle = '#5b3a99';
+        ln(g, [x, y + 6 * s, x, y + 14 * s]); ln(g, [x - 3.5 * s, y + 6 * s, x - 4.5 * s, y + 12 * s]);
+        ln(g, [x + 3.5 * s, y + 6 * s, x + 4.5 * s, y + 12 * s]);
+        sty(g);
+        circ(g, x, y + 2 * s, 3.6 * s); fs(g, '#ffffff');
+        circ(g, x, y + 2 * s, 1.6 * s); fo(g, '#ffd43b');
+        shine(g, x - 7 * s, y - 13 * s, 1.6 * s, 3.4 * s, -0.45);
+      };
+      tube(g, function () { g.beginPath(); g.moveTo(36, 34); g.quadraticCurveTo(30, 62, 44, 88); }, 3, '#55b84a');
+      tube(g, function () { g.beginPath(); g.moveTo(72, 52); g.quadraticCurveTo(76, 72, 56, 88); }, 3, '#55b84a');
+      bE_heart(g, 24, 78, 13, -0.5); fs(g, '#5cbf4a');
+      bE_heart(g, 78, 80, 12, 0.5); fs(g, '#5cbf4a');
+      bE_heart(g, 50, 82, 11, 0); fs(g, '#6ccf58');
+      fl(36, 34, 1.15);
+      fl(72, 52, 0.85);
+    };
+
+    // G3:コスモス pink cosmos: 8 toothed petals, thin leaves
+    D['G3:コスモス'] = function (g) {
+      var i, cos = function (x, y, R, W, c) {
+        var k;
+        for (k = 0; k < 8; k++) {
+          g.save(); g.translate(x, y); g.rotate(k * TAU / 8 - PI / 2);
+          rpoly(g, [R * 0.2, -1.5, R - 3, -W, R + 1, -W * 0.6, R - 2.5, -W * 0.28, R + 2, 0,
+            R - 2.5, W * 0.28, R + 1, W * 0.6, R - 3, W, R * 0.2, 1.5], 1.4); fs(g, c);
+          g.restore();
+        }
+        circ(g, x, y, R * 0.26); fs(g, '#ffd43b');
+        circ(g, x - R * 0.07, y - R * 0.08, R * 0.08); fo(g, '#f0a020');
+        circ(g, x + R * 0.09, y + R * 0.05, R * 0.06); fo(g, '#f0a020');
+      };
+      tube(g, function () { g.beginPath(); g.moveTo(44, 42); g.quadraticCurveTo(46, 70, 43, 90); }, 3, '#55b84a');
+      tube(g, function () { g.beginPath(); g.moveTo(77, 72); g.quadraticCurveTo(68, 84, 45, 88); }, 2.6, '#55b84a');
+      g.lineWidth = 2.6; g.strokeStyle = '#4f9e3c';
+      for (i = 0; i < 3; i++) {
+        ln(g, [45, 64 + i * 8, 31, 57 + i * 8]); ln(g, [45, 66 + i * 8, 58, 60 + i * 8]);
+        ln(g, [38, 61 + i * 8, 36, 55 + i * 8]);
+      }
+      sty(g);
+      cos(77, 72, 13, 5.5, '#e8559a');
+      cos(44, 40, 31, 9, '#ff9ccb');
+      shine(g, 34, 14, 1.8, 4.5, 0.3);
+    };
+
+    // G3:サクラ cherry blossom (5 notched petals)
+    D['G3:サクラ'] = function (g) {
+      var i, a, pet = function (s) {
+        g.beginPath();
+        g.moveTo(0, -5 * s);
+        g.bezierCurveTo(-14 * s, -13 * s, -21 * s, -30 * s, -11 * s, -40 * s);
+        g.quadraticCurveTo(-5 * s, -44 * s, 0, -35 * s);
+        g.quadraticCurveTo(5 * s, -44 * s, 11 * s, -40 * s);
+        g.bezierCurveTo(21 * s, -30 * s, 14 * s, -13 * s, 0, -5 * s);
+        g.closePath();
+      };
+      g.save(); g.translate(17, 20); g.rotate(-0.6); pet(0.3); g.restore(); fs(g, '#ffc9de');
+      g.save(); g.translate(83, 82); g.rotate(2.2); pet(0.28); g.restore(); fs(g, '#ffc9de');
+      g.save(); g.translate(50, 53); g.scale(0.93, 0.93);
+      for (i = 0; i < 5; i++) {
+        g.save(); g.rotate(i * TAU / 5); pet(0.98); fs(g, '#ffc9de');
+        leaf(g, 0, -6, 0, -22, 5); fo(g, '#ffadc9');
+        g.restore();
+      }
+      circ(g, 0, 0, 8); fo(g, '#ff7eb0');
+      g.lineWidth = 1.8; g.strokeStyle = '#e0508a';
+      for (i = 0; i < 10; i++) {
+        a = i * TAU / 10 + 0.3;
+        ln(g, [Math.cos(a) * 4, Math.sin(a) * 4, Math.cos(a) * 14, Math.sin(a) * 14]);
+      }
+      sty(g);
+      for (i = 0; i < 10; i++) {
+        a = i * TAU / 10 + 0.3;
+        circ(g, Math.cos(a) * 14.5, Math.sin(a) * 14.5, 2); fo(g, '#ffcf3b');
+      }
+      shine(g, -10, -26, 2.4, 5, 0.3);
+      g.restore();
+    };
+
+    // G3:カミナリ dark cloud + yellow lightning
+    D['G3:カミナリ'] = function (g) {
+      rpoly(g, [50, 40, 67, 40, 58, 58, 70, 58, 40, 95, 47, 68, 34, 68], 1.6); fs(g, '#ffd43b');
+      rpoly(g, [76, 44, 86, 44, 82, 56, 89, 56, 72, 78, 76, 62, 69, 62], 1.2); fs(g, '#ffd43b');
+      rpoly(g, [16, 44, 25, 44, 22, 54, 28, 54, 14, 72, 17, 59, 11, 59], 1.2); fs(g, '#ffd43b');
+      bE_cloud(g, [26, 36, 14, 48, 28, 18, 70, 34, 15], [10, 32, 80, 20, 10], '#6b7385');
+      shine(g, 40, 19, 3, 6, 0.9);
+      g.lineWidth = 2.4; g.strokeStyle = '#555c6c';
+      qd(g, 22, 46, 34, 49, 44, 44); qd(g, 56, 46, 66, 49, 78, 44);
+      sty(g);
+    };
+
+    // G3:ソラ blue sky with small clouds
+    D['G3:ソラ'] = function (g) {
+      var gr, sq = function () { rr(g, 6, 6, 88, 88, 14); };
+      gr = g.createLinearGradient(0, 6, 0, 94);
+      gr.addColorStop(0, '#3f97ec'); gr.addColorStop(1, '#a8dcff');
+      sq(); fo(g, gr);
+      g.save(); sq(); g.clip();
+      g.lineWidth = 2.6;
+      bE_cloud(g, [28, 34, 8, 38, 30, 10, 48, 35, 7], [18, 34, 36, 8, 4], '#ffffff');
+      bE_cloud(g, [60, 64, 7, 70, 59, 9, 79, 64, 6], [52, 63, 33, 7, 3.5], '#ffffff');
+      g.lineWidth = 2.2;
+      qd(g, 64, 26, 67, 22, 70, 26); qd(g, 70, 26, 73, 22, 76, 26);
+      qd(g, 76, 36, 78.5, 33, 81, 36); qd(g, 81, 36, 83.5, 33, 86, 36);
+      sty(g);
+      shine(g, 24, 16, 6, 2.5, 0);
+      g.restore();
+      sq(); g.stroke();
+    };
+
+    // G3:ウミ sea: waves and horizon
+    D['G3:ウミ'] = function (g) {
+      var i, sq = function () { rr(g, 6, 6, 88, 88, 14); };
+      var wv = function (y, a, c) {
+        var x = -6;
+        g.beginPath(); g.moveTo(-6, 100); g.lineTo(-6, y);
+        for (i = 0; i < 6; i++) {
+          g.quadraticCurveTo(x + 5, y - a, x + 10, y);
+          g.quadraticCurveTo(x + 15, y + a, x + 20, y);
+          x += 20;
+        }
+        g.lineTo(110, 100); g.closePath(); fs(g, c);
+      };
+      sq(); fo(g, '#cdeeff');
+      g.save(); sq(); g.clip();
+      bE_cloud(g, [24, 26, 6, 32, 22, 7.5, 40, 26, 5.5], [16, 25, 28, 6, 3], '#ffffff');
+      g.lineWidth = 2.2;
+      qd(g, 64, 24, 67, 20, 70, 24); qd(g, 70, 24, 73, 20, 76, 24);
+      sty(g);
+      rr(g, -4, 42, 108, 70, 0); fs(g, '#5fb4f2');
+      wv(56, 3, '#3f9be8');
+      wv(70, 4, '#2f86d8');
+      wv(84, 5, '#2470c4');
+      g.lineWidth = 2.4; g.strokeStyle = '#ffffff';
+      for (i = 0; i < 4; i++) { qd(g, 12 + i * 22, 50, 16 + i * 22, 47, 20 + i * 22, 50); }
+      for (i = 0; i < 3; i++) { qd(g, 20 + i * 26, 64, 25 + i * 26, 60, 30 + i * 26, 64); }
+      sty(g);
+      g.restore();
+      sq(); g.stroke();
+    };
+
+    // G3:アラレ grey cloud + falling round ice pellets (hail)
+    D['G3:アラレ'] = function (g) {
+      var i, r, p = [22, 60, 6.2, 50, 64, 6.5, 78, 59, 6.2, 34, 84, 6.2, 64, 86, 6.5, 12, 86, 4.6, 89, 84, 4.6];
+      g.lineWidth = 2.6; g.strokeStyle = '#9fb6cc';
+      for (i = 0; i < p.length; i += 3) {
+        r = p[i + 2];
+        ln(g, [p[i] - 2.5, p[i + 1] - r - 4, p[i] - 2.5, p[i + 1] - r - 10]);
+        ln(g, [p[i] + 2.5, p[i + 1] - r - 3, p[i] + 2.5, p[i + 1] - r - 7]);
+      }
+      sty(g);
+      for (i = 0; i < p.length; i += 3) {
+        r = p[i + 2];
+        circ(g, p[i], p[i + 1], r); fs(g, '#e3f2ff');
+        ell(g, p[i] + r * 0.15, p[i + 1] + r * 0.3, r * 0.55, r * 0.3, 0); fo(g, '#bcdcf7');
+        circ(g, p[i] - r * 0.32, p[i + 1] - r * 0.32, r * 0.32); fo(g, '#ffffff');
+      }
+      bE_cloud(g, [26, 33, 14, 48, 26, 17, 70, 31, 15], [10, 29, 80, 18, 9], '#c3cad6');
+      shine(g, 40, 17, 3, 5.5, 0.9);
+    };
+
+    // G3:クモ big fluffy white cloud with a face
+    D['G3:クモ'] = function (g) {
+      bE_cloud(g, [26, 60, 16, 46, 44, 22, 69, 50, 18, 80, 64, 11], [10, 54, 79, 26, 13], '#ffffff');
+      g.save();
+      rr(g, 10, 54, 79, 26, 13); g.clip();
+      ell(g, 50, 86, 46, 10, 0); fo(g, '#dcefff');
+      g.restore();
+      eye(g, 40, 59, 3.6); eye(g, 60, 59, 3.6);
+      cheek(g, 32, 67, 4.6); cheek(g, 68, 67, 4.6);
+      smile(g, 50, 67, 5, 5);
+      shine(g, 34, 34, 3, 6, 0.7);
+    };
+
+    // G3:タイフウ typhoon swirl
+    D['G3:タイフウ'] = function (g) {
+      var i, t, n = 80, T = TAU * 2.1, r, w, f, out = [], inn = [];
+      fit(g, 0.96, -1, 0);
+      for (i = 0; i <= n; i++) {
+        t = i / n * T; f = i / n;
+        r = 3 + t * 2.75;
+        w = 2 + 12 * Math.pow(Math.sin(PI * Math.min(f * 1.25, 1) * 0.5 + (f > 0.8 ? (f - 0.8) * 2.4 : 0)), 1);
+        out.push(50 + Math.cos(t - 0.9) * (r + w / 2), 50 + Math.sin(t - 0.9) * (r + w / 2));
+        inn.push(50 + Math.cos(t - 0.9) * (r - w / 2), 50 + Math.sin(t - 0.9) * (r - w / 2));
+      }
+      circ(g, 50, 50, 42); fo(g, '#e3eef8');
+      g.beginPath(); g.moveTo(out[0], out[1]);
+      for (i = 2; i < out.length; i += 2) { g.lineTo(out[i], out[i + 1]); }
+      for (i = inn.length - 2; i >= 0; i -= 2) { g.lineTo(inn[i], inn[i + 1]); }
+      g.closePath(); fs(g, '#5fb0f0');
+      circ(g, 50, 50, 3.5); fs(g, '#ffffff');
+      shine(g, 32, 30, 2.2, 5, 0.8);
+    };
+
+    // G3:ヤマ snowy mountain
+    D['G3:ヤマ'] = function (g) {
+      var mt = function () { rpoly(g, [10, 92, 44, 9, 84, 92], 4); };
+      rpoly(g, [50, 90, 74, 32, 93, 90], 4); fs(g, '#8ccf9a');
+      mt(); fs(g, '#6f9fd8');
+      g.save(); mt(); g.clip();
+      g.beginPath(); g.moveTo(10, 4); g.lineTo(80, 4); g.lineTo(80, 42);
+      g.quadraticCurveTo(68, 50, 62, 41); g.quadraticCurveTo(56, 51, 50, 42);
+      g.quadraticCurveTo(44, 52, 38, 42); g.quadraticCurveTo(32, 50, 20, 42); g.closePath();
+      fs(g, '#ffffff');
+      g.restore();
+      mt(); g.stroke();
+      shine(g, 31, 62, 2, 6, 0.4);
+      g.beginPath(); g.moveTo(6, 78); g.quadraticCurveTo(26, 66, 46, 80); g.quadraticCurveTo(70, 66, 94, 80);
+      g.lineTo(94, 89); g.quadraticCurveTo(94, 93, 90, 93); g.lineTo(10, 93); g.quadraticCurveTo(6, 93, 6, 89); g.closePath();
+      fs(g, '#5cbf4a');
+    };
+
+    // ===== 組F（G4 家と街） =====
+
+    // G4:トイレ western toilet (lid up, seat ring, water)
+    D['G4:トイレ'] = function (g) {
+      var W = '#fbfdff', S = '#bfe2ff';
+      rr(g, 42, 6.5, 16, 5, 2.5); fs(g, '#c9ced8');
+      rr(g, 24, 9, 52, 30, 7); fs(g, W);
+      shine(g, 31, 17, 2.6, 4.5, 0.3);
+      ell(g, 50, 37, 21, 20); fs(g, S);
+      ell(g, 50, 36, 14, 13); fs(g, '#d9efff');
+      g.beginPath(); g.moveTo(20, 60);
+      g.bezierCurveTo(20, 76, 30, 82, 39, 83);
+      g.lineTo(37, 93); g.lineTo(63, 93); g.lineTo(61, 83);
+      g.bezierCurveTo(70, 82, 80, 76, 80, 60); g.closePath(); fs(g, W);
+      ell(g, 50, 59, 31, 13); fs(g, S);
+      ell(g, 50, 60, 20, 7); fs(g, '#8fd3f7');
+      shine(g, 31, 74, 2, 3.4, -0.6);
+    };
+
+    // G4:オフロ bathtub with steam, bubbles and a duck
+    D['G4:オフロ'] = function (g) {
+      var i, x;
+      for (i = 0; i < 3; i++) {
+        x = 36 + i * 14;
+        tube(g, function () {
+          g.beginPath(); g.moveTo(x, 34);
+          g.quadraticCurveTo(x - 6, 28, x, 22); g.quadraticCurveTo(x + 6, 16, x, 10);
+        }, 3.4, '#ffffff');
+      }
+      rr(g, 18, 80, 10, 12, 4); fs(g, '#ffc94d');
+      rr(g, 72, 80, 10, 12, 4); fs(g, '#ffc94d');
+      g.beginPath(); g.moveTo(8, 46);
+      g.bezierCurveTo(10, 90, 20, 86, 50, 86);
+      g.bezierCurveTo(80, 86, 90, 90, 92, 46); g.closePath(); fs(g, '#ffb3c6');
+      ell(g, 50, 46, 42, 9); fs(g, '#8fd3f7');
+      shine(g, 20, 62, 3, 7, 0.25);
+      // duck
+      ell(g, 66, 45, 10, 6.5); fs(g, '#ffd84d');
+      circ(g, 72, 35, 6); fs(g, '#ffd84d');
+      rpoly(g, [77, 34, 84, 36, 77, 39], 1.5); fs(g, '#ff8a2a');
+      eye(g, 73, 33, 1.5);
+      // bubbles
+      union(g, [fCirc(g, 22, 42, 7), fCirc(g, 31, 40, 6), fCirc(g, 15, 40, 5), fCirc(g, 26, 35, 5)], '#ffffff');
+    };
+
+    // G4:エアコン wall air conditioner with cool wind
+    D['G4:エアコン'] = function (g) {
+      var i, x;
+      for (i = 0; i < 3; i++) {
+        x = 30 + i * 20;
+        tube(g, function () {
+          g.beginPath(); g.moveTo(x, 58);
+          g.quadraticCurveTo(x - 7, 66, x, 74); g.quadraticCurveTo(x + 7, 82, x, 90);
+        }, 4, '#8fd3f7');
+      }
+      rr(g, 6, 14, 88, 38, 12); fs(g, '#fbfdff');
+      ln(g, [8, 38, 92, 38]);
+      rr(g, 14, 42, 72, 7, 3.5); fs(g, '#c9ced8');
+      rr(g, 62, 21, 18, 8, 3); fs(g, '#8fd3f7');
+      circ(g, 85, 25, 2.6); fs(g, '#6fdc8c');
+      g.lineWidth = 2.2; g.strokeStyle = '#c9ced8';
+      ln(g, [16, 24, 52, 24]); ln(g, [16, 30, 52, 30]);
+      sty(g);
+      shine(g, 14, 20, 2.2, 3.5, 0.6);
+    };
+
+    // G4:センタクキ front-loading washing machine with clothes inside
+    D['G4:センタクキ'] = function (g) {
+      var win = function () { circ(g, 50, 60, 21); };
+      rr(g, 18, 86, 12, 8, 3); fs(g, '#c9ced8'); rr(g, 70, 86, 12, 8, 3); fs(g, '#c9ced8');
+      rr(g, 12, 6, 76, 84, 9); fs(g, '#fbfdff');
+      ln(g, [12, 26, 88, 26]);
+      rr(g, 20, 12, 24, 8, 3); fs(g, '#8fd3f7');
+      circ(g, 54, 16, 3); fs(g, '#ff8a8a');
+      circ(g, 75, 16, 6); fs(g, '#c9ced8'); ln(g, [75, 16, 75, 12]);
+      circ(g, 50, 60, 28); fs(g, '#c9ced8');
+      win(); fs(g, '#cfeefe');
+      g.save(); win(); g.clip();
+      g.beginPath(); g.moveTo(26, 62); g.quadraticCurveTo(38, 55, 50, 62);
+      g.quadraticCurveTo(62, 69, 74, 62); g.lineTo(74, 84); g.lineTo(26, 84); g.closePath(); fo(g, '#8fd3f7');
+      g.lineWidth = 2.4;
+      g.save(); g.translate(43, 58); g.rotate(-0.35);
+      rpoly(g, [-4, -8, 4, -8, 11, -3, 8, 2, 5, 0, 5, 9, -5, 9, -5, 0, -8, 2, -11, -3], 1.5); fs(g, '#ff6b6b');
+      g.restore();
+      g.save(); g.translate(59, 66); g.rotate(0.5);
+      rpoly(g, [-3, -8, 3, -8, 3, 2, 9, 3, 9, 8, -1, 8, -3, 6], 1.5); fs(g, '#ffd84d');
+      g.restore();
+      circ(g, 58, 48, 3); fs(g, '#ffffff'); circ(g, 64, 53, 2); fs(g, '#ffffff');
+      circ(g, 36, 72, 2.4); fs(g, '#ffffff');
+      sty(g);
+      shine(g, 40, 46, 3, 7, 0.8);
+      g.restore();
+      win(); g.stroke();
+      rr(g, 75, 54, 6, 12, 3); fs(g, '#9aa3b0');
+    };
+
+    // G4:ホチキス stapler (side view, slightly open)
+    D['G4:ホチキス'] = function (g) {
+      fit(g, 0.93, 0, -5);
+      rr(g, 6, 70, 88, 14, 7); fs(g, '#8a95a8');
+      rr(g, 66, 65, 22, 7, 3); fs(g, '#d9dee6');
+      rr(g, 8, 54, 16, 20, 6); fs(g, '#6b7486');
+      g.save(); g.translate(16, 62); g.rotate(-0.15); g.translate(-16, -62);
+      rr(g, 14, 52, 72, 8, 3); fs(g, '#d9dee6');
+      rr(g, 82, 44, 12, 18, 5); fs(g, '#ff6b6b');
+      rr(g, 6, 36, 88, 18, 9); fs(g, '#ff6b6b');
+      shine(g, 34, 41, 12, 2.4, 0);
+      g.restore();
+      circ(g, 16, 62, 3.5); fs(g, '#d9dee6');
+    };
+
+    // G4:ライト flashlight with a beam of light
+    D['G4:ライト'] = function (g) {
+      g.translate(34, 64); g.rotate(-PI / 4);
+      g.beginPath(); g.moveTo(20, -13); g.lineTo(52, -27);
+      g.quadraticCurveTo(58, 0, 52, 27); g.lineTo(20, 13); g.closePath(); fo(g, '#fff0a0');
+      tube(g, function () {
+        g.beginPath(); g.moveTo(30, 0); g.lineTo(48, 0);
+        g.moveTo(29, -9); g.lineTo(44, -17); g.moveTo(29, 9); g.lineTo(44, 17);
+      }, 3.6, '#ffd23f');
+      rr(g, -34, -9, 40, 18, 6); fs(g, '#4fa3f7');
+      g.lineWidth = 2.2; ln(g, [-26, -9, -26, 9]); ln(g, [-21, -9, -21, 9]); sty(g);
+      rpoly(g, [4, -10, 18, -16, 18, 16, 4, 10], 2.5); fs(g, '#c9ced8');
+      ell(g, 19, 0, 3.6, 16); fs(g, '#fff6c8');
+      rr(g, -12, -13, 9, 5, 2.5); fs(g, '#ffd84d');
+      shine(g, -10, -4, 9, 1.8, 0);
+    };
+
+    // G4:エキ station: roof, platform, train
+    D['G4:エキ'] = function (g) {
+      var body = function () { rpoly(g, [6, 38, 76, 38, 92, 54, 92, 84, 6, 84], 6); };
+      body(); fo(g, '#fffdf5');
+      g.save(); body(); g.clip();
+      rr(g, 0, 64, 100, 7, 0); fo(g, '#6fcf7c');
+      g.restore();
+      body(); g.stroke();
+      rr(g, 19, 44, 12, 12, 3); fs(g, '#8fd3f7');
+      rr(g, 35, 42, 13, 36, 2); fs(g, '#e6ebf2');
+      rr(g, 38.5, 46, 6, 10, 2); fs(g, '#8fd3f7');
+      rr(g, 52, 44, 10, 12, 3); fs(g, '#8fd3f7');
+      rpoly(g, [73, 44, 78, 44, 87, 54, 87, 57, 73, 57], 2); fs(g, '#8fd3f7');
+      circ(g, 85, 73, 3); fs(g, '#ffe08a');
+      rr(g, 9, 22, 6, 58, 2); fs(g, '#a9b8cc');
+      rr(g, 65, 22, 6, 58, 2); fs(g, '#a9b8cc');
+      rr(g, 6, 78, 88, 15, 4); fs(g, '#dcc8a6');
+      rr(g, 6, 78, 88, 5, 2.5); fs(g, '#ffd84d');
+      rpoly(g, [6, 24, 94, 24, 86, 9, 14, 9], 3); fs(g, '#ff7a5a');
+      g.lineWidth = 2.2; ln(g, [30, 24, 30, 28]); ln(g, [50, 24, 50, 28]); sty(g);
+      rr(g, 24, 27, 32, 9, 3); fs(g, '#ffffff');
+      rr(g, 24, 30, 32, 3, 0); fo(g, '#4fa3f7');
+    };
+
+    // G4:コウエン park: tree and a slide on the grass
+    D['G4:コウエン'] = function (g) {
+      var y;
+      fit(g, 0.9);
+      rr(g, 5, 80, 90, 13, 6); fs(g, '#9be07a');
+      rr(g, 20, 48, 10, 36, 3); fs(g, '#b07a4a');
+      union(g, [fCirc(g, 25, 26, 15), fCirc(g, 13, 38, 10), fCirc(g, 37, 38, 10), fCirc(g, 25, 44, 11)], '#6cc56a');
+      shine(g, 19, 22, 2.6, 4.5, 0.5);
+      tube(g, function () {
+        g.beginPath(); g.moveTo(50, 30); g.lineTo(50, 84);
+        g.moveTo(60, 30); g.lineTo(60, 84);
+        for (y = 40; y <= 78; y += 9) { g.moveTo(50, y); g.lineTo(60, y); }
+      }, 3, '#4fa3f7');
+      tube(g, function () {
+        g.beginPath(); g.moveTo(48, 32); g.quadraticCurveTo(48, 22, 55, 22);
+        g.quadraticCurveTo(62, 22, 62, 32);
+      }, 3, '#4fa3f7');
+      tube(g, function () {
+        g.beginPath(); g.moveTo(60, 34); g.quadraticCurveTo(74, 38, 78, 58);
+        g.quadraticCurveTo(82, 80, 92, 80);
+      }, 8, '#ff8a6b');
+      rr(g, 47, 31, 17, 5, 2); fs(g, '#ffd84d');
+    };
+
+    // G4:レストラン plate (kids' omurice with a flag) with fork and knife
+    D['G4:レストラン'] = function (g) {
+      fit(g, 0.97);
+      circ(g, 50, 56, 31); fs(g, '#ffffff');
+      g.lineWidth = 2.2; g.strokeStyle = '#a7d3f5'; circ(g, 50, 56, 24); g.stroke(); sty(g);
+      ell(g, 50, 62, 19, 11); fs(g, '#ffd84d');
+      tube(g, function () {
+        g.beginPath(); g.moveTo(37, 60); g.quadraticCurveTo(41, 54, 45, 60);
+        g.quadraticCurveTo(49, 66, 53, 60); g.quadraticCurveTo(57, 54, 61, 60);
+      }, 3, '#ff4d4d');
+      shine(g, 42, 66, 4, 1.8, 0);
+      g.lineWidth = 2.2; ln(g, [57, 54, 61, 32]); sty(g);
+      rpoly(g, [61, 32, 74, 34, 72, 43, 59.5, 41], 1.5); fs(g, '#ffffff');
+      circ(g, 66.5, 37.5, 2.6); fo(g, '#ff4d4d');
+      circ(g, 31, 52, 4.5); fs(g, '#6cc56a');
+      // fork
+      rr(g, 8.5, 50, 9, 40, 4.5); fs(g, '#ffb35c');
+      rpoly(g, [5, 14, 21, 14, 21, 38, 15, 48, 11, 48, 5, 38], 3); fs(g, '#d9dee6');
+      g.lineWidth = 2.4; ln(g, [10.5, 14, 10.5, 30]); ln(g, [15.5, 14, 15.5, 30]); sty(g);
+      // knife
+      rpoly(g, [83, 54, 83, 20, 87, 12, 93, 14, 93, 54], 3); fs(g, '#d9dee6');
+      rr(g, 82, 50, 12, 40, 5); fs(g, '#ffb35c');
+    };
+
+    // G4:ホテル tall hotel with an H sign
+    D['G4:ホテル'] = function (g) {
+      var r, c, lit = [1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 0];
+      fit(g, 0.96, 0, 1.5);
+      rr(g, 7, 50, 20, 42, 3); fs(g, '#ffe8c4');
+      rr(g, 73, 50, 20, 42, 3); fs(g, '#ffe8c4');
+      for (r = 0; r < 3; r++) {
+        rr(g, 12, 56 + r * 11, 10, 6, 2); fs(g, '#8fd3f7');
+        rr(g, 78, 56 + r * 11, 10, 6, 2); fs(g, '#8fd3f7');
+      }
+      rr(g, 24, 22, 52, 70, 4); fs(g, '#ffd2a0');
+      rr(g, 20, 17, 60, 8, 3); fs(g, '#e8915a');
+      for (r = 0; r < 4; r++) {
+        for (c = 0; c < 3; c++) {
+          rr(g, 31.5 + c * 14, 29 + r * 10, 9, 6.5, 2); fs(g, lit[r * 3 + c] ? '#ffe08a' : '#8fd3f7');
+        }
+      }
+      rr(g, 41, 74, 18, 18, 2); fs(g, '#8fd3f7'); ln(g, [50, 74, 50, 92]);
+      g.save(); rpoly(g, [36, 69, 64, 69, 67, 77, 33, 77], 2); g.clip();
+      rr(g, 30, 60, 40, 20, 0); fo(g, '#ffffff');
+      for (c = 0; c < 5; c++) { rr(g, 33 + c * 7.5, 60, 3.75, 20, 0); fo(g, '#ff6b6b'); }
+      g.restore();
+      rpoly(g, [36, 69, 64, 69, 67, 77, 33, 77], 2); g.stroke();
+      g.lineWidth = 2.4; ln(g, [42, 16, 42, 13]); ln(g, [58, 16, 58, 13]); sty(g);
+      rr(g, 34, 4, 32, 11, 4); fs(g, '#ff6b6b');
+      rr(g, 43, 6, 3, 7, 0.8); fo(g, '#ffffff'); rr(g, 54, 6, 3, 7, 0.8); fo(g, '#ffffff');
+      rr(g, 45, 8.5, 10, 2, 0); fo(g, '#ffffff');
+      poly(g, starPts(38.5, 9.5, 5, 2.6, 1.1, -PI / 2)); fo(g, '#ffe08a');
+      poly(g, starPts(61.5, 9.5, 5, 2.6, 1.1, -PI / 2)); fo(g, '#ffe08a');
+    };
+
+    // G4:ハサミ scissors
+    D['G4:ハサミ'] = function (g) {
+      var C = '#ff6b6b', M = '#e3e7ee';
+      var ring = function (x, y) {
+        g.beginPath(); g.ellipse(x, y, 11, 13, 0, 0, TAU);
+        g.moveTo(x + 6, y); g.ellipse(x, y, 6, 7.5, 0, 0, TAU);
+        g.fillStyle = C; g.fill('evenodd'); g.stroke();
+      };
+      var unit = function (s) {
+        tube(g, function () { g.beginPath(); g.moveTo(s * 10, 14); g.lineTo(0, 0); }, 7, C);
+        ring(s * 13, 25);
+        rpoly(g, [s * 4, 6, s * 4.5, -6, -s * 13, -42, -s * 8, -7, -s * 4, 6], 1.5); fs(g, M);
+      };
+      g.translate(50, 50); g.rotate(PI / 4); g.scale(1.07, 1.07);
+      unit(-1);
+      unit(1);
+      circ(g, 0, 0, 3.2); fs(g, '#9aa3b0');
+    };
+
+    // G4:ノリ craft liquid glue: sponge-tip bottle spreading shiny glue on colored paper
+    D['G4:ノリ'] = function (g) {
+      var body = function () { rr(g, -18, 24, 36, 42, 9); };
+      g.translate(0, -5);
+      g.save(); g.translate(48, 80); g.rotate(-0.06);
+      rr(g, -41, -12, 82, 24, 3); fs(g, '#ffc4d6');
+      g.restore();
+      g.beginPath(); g.moveTo(24, 77); g.quadraticCurveTo(50, 68, 80, 71);
+      g.quadraticCurveTo(85, 77, 80, 82); g.quadraticCurveTo(50, 80, 26, 88); g.closePath();
+      fo(g, 'rgba(255,252,225,0.92)');
+      g.lineWidth = 2.4; g.strokeStyle = '#ffffff';
+      ln(g, [40, 75.5, 56, 73.5]); ln(g, [62, 75, 74, 74.5]);
+      sty(g);
+      g.translate(25, 76); g.rotate(-0.75 * PI); g.scale(0.95, 0.95);
+      rpoly(g, [-11, 13, 11, 13, 11, 2, -11, -7], 3); fs(g, '#ffb35c');
+      g.fillStyle = '#e8892e';
+      circ(g, -5, 2, 1.4); g.fill(); circ(g, 2, 5, 1.4); g.fill(); circ(g, -3, 8, 1.2); g.fill(); circ(g, 6, 9, 1.2); g.fill();
+      rr(g, -13, 11, 26, 8, 3); fs(g, '#4fa3f7');
+      rpoly(g, [-12, 17, 12, 17, 18, 27, -18, 27], 4); fs(g, '#fff3b0');
+      body(); fo(g, '#fff3b0');
+      g.save(); body(); g.clip();
+      rr(g, -20, 36, 40, 18, 0); fo(g, '#4fa3f7');
+      ell(g, 0, 45, 10, 5); fo(g, '#ffffff');
+      g.restore();
+      body(); g.stroke();
+      shine(g, 12, 57, 2, 4, 0);
+    };
+
+    // G4:サイフ gama-guchi purse with coins
+    D['G4:サイフ'] = function (g) {
+      var y, x;
+      var body = function () {
+        g.beginPath(); g.moveTo(18, 44);
+        g.bezierCurveTo(4, 58, 6, 90, 30, 90); g.lineTo(70, 90);
+        g.bezierCurveTo(94, 90, 96, 58, 82, 44);
+        g.quadraticCurveTo(80, 30, 50, 30); g.quadraticCurveTo(20, 30, 18, 44); g.closePath();
+      };
+      body(); fo(g, '#ff7a8a');
+      g.save(); body(); g.clip();
+      for (y = 46; y < 92; y += 11) {
+        for (x = 14 + ((y - 46) / 11 % 2) * 7; x < 90; x += 14) { circ(g, x, y, 2.4); fo(g, '#ffd0d8'); }
+      }
+      g.restore();
+      body(); g.stroke();
+      tube(g, function () {
+        g.beginPath(); g.moveTo(17, 47); g.quadraticCurveTo(19, 31, 50, 31);
+        g.quadraticCurveTo(81, 31, 83, 47);
+      }, 5, '#ffd24d');
+      g.lineWidth = 2.4; ln(g, [47.5, 29, 48.5, 24]); ln(g, [52.5, 29, 51.5, 24]); sty(g);
+      circ(g, 46.5, 21, 4.2); fs(g, '#ffd24d'); circ(g, 53.5, 21, 4.2); fs(g, '#ffd24d');
+      circ(g, 80, 78, 9.5); fs(g, '#ffd24d');
+      g.lineWidth = 2; circ(g, 80, 78, 5.5); g.stroke(); sty(g);
+      circ(g, 64, 86, 7); fs(g, '#e3e7ee');
+      shine(g, 28, 56, 2.4, 5, 0.4);
+    };
+
+    // G4:カサ open umbrella
+    D['G4:カサ'] = function (g) {
+      var cols = ['#ff6b6b', '#ffd24d', '#6fdc8c', '#4fa3f7'];
+      var seams = [[29, 30, 24], [50, 50, 24], [71, 70, 24]];
+      var i, x;
+      var canopy = function () {
+        var k, xx = 92;
+        g.beginPath(); g.moveTo(8, 52);
+        g.ellipse(50, 52, 42, 38, 0, PI, TAU);
+        for (k = 0; k < 4; k++) { g.quadraticCurveTo(xx - 10.5, 44, xx - 21, 52); xx -= 21; }
+        g.closePath();
+      };
+      tube(g, function () {
+        g.beginPath(); g.moveTo(50, 50); g.lineTo(50, 82); g.arc(43, 82, 7, 0, PI, false);
+      }, 4, '#9b6b43');
+      rr(g, 47.5, 6, 5, 10, 2); fs(g, '#9b6b43');
+      canopy(); fo(g, cols[0]);
+      g.save(); canopy(); g.clip();
+      for (i = 0; i < 3; i++) {
+        x = seams[i];
+        g.beginPath(); g.moveTo(50, 0); g.lineTo(50, 14);
+        g.quadraticCurveTo(x[1], x[2], x[0], 52); g.lineTo(x[0], 70);
+        g.lineTo(100, 70); g.lineTo(100, 0); g.closePath(); fo(g, cols[i + 1]);
+      }
+      g.restore();
+      for (i = 0; i < 3; i++) { x = seams[i]; qd(g, 50, 14, x[1], x[2], x[0], 52); }
+      canopy(); g.stroke();
+      shine(g, 26, 30, 2.6, 6, 0.7);
+    };
+
+    // G4:クツ sneaker
+    D['G4:クツ'] = function (g) {
+      var up = function () {
+        g.beginPath(); g.moveTo(10, 74); g.lineTo(10, 38);
+        g.quadraticCurveTo(10, 28, 20, 29); g.lineTo(27, 30);
+        g.quadraticCurveTo(33, 38, 37, 31); g.quadraticCurveTo(40, 24, 45, 28);
+        g.lineTo(68, 46); g.quadraticCurveTo(92, 52, 92, 72);
+        g.lineTo(92, 74); g.closePath();
+      };
+      up(); fo(g, '#4fa3f7');
+      g.save(); up(); g.clip();
+      ell(g, 90, 74, 16, 12); fo(g, '#ffffff');
+      rr(g, 0, 26, 15, 50, 0); fo(g, '#ffd24d');
+      g.restore();
+      up(); g.stroke();
+      g.lineWidth = 2.4; qd(g, 76, 68, 79, 60, 90, 62); sty(g);
+      tube(g, function () {
+        g.beginPath();
+        g.moveTo(43, 41); g.lineTo(47.5, 35); g.moveTo(49.5, 46); g.lineTo(54, 40);
+        g.moveTo(56, 51); g.lineTo(60.5, 45);
+      }, 3, '#ffffff');
+      tube(g, function () { g.beginPath(); g.moveTo(18, 58); g.quadraticCurveTo(40, 66, 66, 56); }, 4, '#ffffff');
+      rr(g, 6, 70, 88, 15, 7); fs(g, '#fffdf8');
+      g.lineWidth = 2.2; ln(g, [12, 79, 88, 79]); sty(g);
+      shine(g, 24, 40, 2.2, 5, 0.2);
+    };
+
+    // G4:トケイ round alarm clock
+    D['G4:トケイ'] = function (g) {
+      var i, a;
+      var bell = function (x, y, r) {
+        g.save(); g.translate(x, y); g.rotate(r);
+        circ(g, 0, -13, 3); fs(g, '#ffd24d');
+        g.beginPath(); g.arc(0, 0, 12, PI, TAU); g.closePath(); fs(g, '#ffd24d');
+        g.restore();
+      };
+      tube(g, function () {
+        g.beginPath(); g.moveTo(32, 80); g.lineTo(25, 89.5); g.moveTo(68, 80); g.lineTo(75, 89.5);
+      }, 4, '#ff6b6b');
+      ln(g, [50, 20, 50, 11]); circ(g, 50, 10, 3.5); fs(g, '#ffd24d');
+      bell(25, 25, -0.7); bell(75, 25, 0.7);
+      circ(g, 50, 54, 33); fs(g, '#ff6b6b');
+      circ(g, 50, 54, 25); fs(g, '#fffdf8');
+      for (i = 0; i < 12; i++) {
+        a = i * PI / 6;
+        circ(g, 50 + Math.cos(a) * 20, 54 + Math.sin(a) * 20, i % 3 === 0 ? 2.4 : 1.3); fo(g, OL);
+      }
+      g.lineWidth = 3.6;
+      ln(g, [50, 54, 50 + Math.cos(-PI * 5 / 6) * 11, 54 + Math.sin(-PI * 5 / 6) * 11]);
+      ln(g, [50, 54, 50 + Math.cos(-PI / 6) * 16, 54 + Math.sin(-PI / 6) * 16]);
+      sty(g);
+      circ(g, 50, 54, 3); fs(g, '#ff6b6b');
+      shine(g, 26, 46, 2.6, 6, 0.3);
+    };
+
+    // ===== 組G : G5 食べ物の残り + G6 フレーズ =====
+    // shared colours for the G6 child (same child in every phrase picture)
+    var bG_SK = '#ffe2c6', bG_HR = '#2e2833', bG_SH = '#ff7a66', bG_PN = '#4f86e0';
+
+    // scalloped (frilly) closed outline around an ellipse
+    function bG_scallop(g, cx, cy, rx, ry, n, bump, a0) {
+      var i, a, b, m;
+      a0 = a0 || 0;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a0) * rx, cy + Math.sin(a0) * ry);
+      for (i = 0; i < n; i++) {
+        a = a0 + (i + 0.5) * TAU / n; b = a0 + (i + 1) * TAU / n; m = bump;
+        g.quadraticCurveTo(cx + Math.cos(a) * rx * m, cy + Math.sin(a) * ry * m, cx + Math.cos(b) * rx, cy + Math.sin(b) * ry);
+      }
+      g.closePath();
+    }
+
+    // G5:キウイ kiwi (whole fuzzy fruit + cut half)
+    D['G5:キウイ'] = function (g) {
+      var i, a, x, y;
+      ell(g, 64, 37, 29, 22, -0.35); fs(g, '#a8743f');
+      g.strokeStyle = '#7d5226'; g.lineWidth = 1.6;
+      for (i = 0; i < 9; i++) {
+        x = 48 + (i % 3) * 13 + (i > 5 ? 4 : 0); y = 26 + Math.floor(i / 3) * 9 - (i % 3) * 4;
+        ln(g, [x, y, x + 2, y - 1.5]);
+      }
+      sty(g);
+      shine(g, 58, 22, 6, 2.6, -0.35);
+      circ(g, 40, 61, 31); fs(g, '#9a6a38');
+      circ(g, 40, 61, 27); fo(g, '#8fd14f');
+      circ(g, 40, 61, 19); fo(g, '#a9de6a');
+      g.strokeStyle = '#d9f2b0'; g.lineWidth = 1.8;
+      for (i = 0; i < 12; i++) {
+        a = i * TAU / 12 + 0.26;
+        ln(g, [40 + Math.cos(a) * 9, 61 + Math.sin(a) * 7, 40 + Math.cos(a) * 24, 61 + Math.sin(a) * 24]);
+      }
+      sty(g);
+      ell(g, 40, 61, 8, 6.5, 0); fo(g, '#f3fadf');
+      for (i = 0; i < 12; i++) {
+        a = i * TAU / 12;
+        ell(g, 40 + Math.cos(a) * 12.5, 61 + Math.sin(a) * 11, 1.4, 2.6, a + PI / 2); fo(g, '#2b2420');
+      }
+      circ(g, 40, 61, 31); g.stroke();
+      shine(g, 22, 48, 3, 6, 0.6);
+    };
+
+    // G5:レタス lettuce head (frilly layered leaves)
+    D['G5:レタス'] = function (g) {
+      var i, a;
+      bG_scallop(g, 50, 54, 41, 36, 18, 1.11, -0.2); fs(g, '#6cc94c');
+      bG_scallop(g, 50, 58, 31, 28, 14, 1.12, 0.1); fs(g, '#a6e070');
+      bG_scallop(g, 50, 61, 19, 17, 10, 1.15, 0.3); fs(g, '#dcf5ac');
+      g.strokeStyle = '#effbd8'; g.lineWidth = 2.2;
+      for (i = 0; i < 9; i++) {
+        a = PI * 0.62 + i * PI * 1.76 / 8;
+        qd(g, 50 + Math.cos(a) * 32, 55 + Math.sin(a) * 28, 50 + Math.cos(a + 0.06) * 37, 54 + Math.sin(a + 0.06) * 32, 50 + Math.cos(a) * 40, 54 + Math.sin(a) * 35);
+      }
+      g.strokeStyle = '#ccef9c';
+      for (i = 0; i < 7; i++) {
+        a = PI * 0.7 + i * PI * 1.6 / 6;
+        ln(g, [50 + Math.cos(a) * 20, 59 + Math.sin(a) * 18, 50 + Math.cos(a) * 29, 58 + Math.sin(a) * 26]);
+      }
+      sty(g);
+      shine(g, 25, 42, 3, 6, 0.7);
+    };
+
+    // G5:セロリ celery bundle (ribbed pale stalks + leafy top)
+    D['G5:セロリ'] = function (g) {
+      var i, s, lf = '#5cb840';
+      fit(g, 0.88, 8, 1.5);
+      g.translate(50, 52); g.rotate(-0.42); g.translate(-50, -52);
+      s = [-12, 0, 12];
+      for (i = 0; i < 3; i++) {
+        g.save(); g.translate(50 + s[i] * 0.4, 94); g.rotate(s[i] * 0.022);
+        union(g, [fLeaf(g, 0, -60, -12, -78, 7), fLeaf(g, 0, -62, 0, -86, 7), fLeaf(g, 0, -60, 12, -78, 7),
+          fCirc(g, -6, -68, 6), fCirc(g, 6, -68, 6)], lf);
+        g.restore();
+      }
+      for (i = 0; i < 3; i++) {
+        g.save(); g.translate(50 + s[i] * 0.4, 94); g.rotate(s[i] * 0.022);
+        rpoly(g, [-8, 0, 8, 0, 5, -64, -5, -64], 3); fs(g, i === 1 ? '#c9eb8a' : '#b5e07a');
+        g.strokeStyle = '#8cc456'; g.lineWidth = 1.8;
+        ln(g, [-3, -4, -2, -58]); ln(g, [3, -4, 2, -58]);
+        sty(g);
+        ell(g, 0, 0, 7.5, 2.4, 0); fs(g, '#eaf6c8');
+        g.restore();
+      }
+      shine(g, 47, 54, 1.4, 9, 0.02);
+    };
+
+    // G5:オクラ okra (two pods + star-shaped slices)
+    D['G5:オクラ'] = function (g) {
+      var i, k, cx, cy, r, a, sl = [22, 72, 15.5, 49, 83, 11.5];
+      var pod = function (x, y, rot) {
+        g.save(); g.translate(x, y); g.rotate(rot);
+        g.beginPath(); g.moveTo(-24, -11);
+        g.bezierCurveTo(0, -12, 20, -7, 36, 0);
+        g.bezierCurveTo(20, 7, 0, 12, -24, 11);
+        g.closePath(); fs(g, '#5cbf4a');
+        g.strokeStyle = '#3f9a35'; g.lineWidth = 1.8;
+        qd(g, -22, -4, 6, -5, 31, -1); qd(g, -22, 4, 6, 5, 31, 1);
+        sty(g);
+        shine(g, -4, -7, 10, 1.6, -0.03);
+        tube(g, function () { g.beginPath(); g.moveTo(-32, 0); g.lineTo(-38, -1); }, 4.5, '#7a9a3a');
+        rpoly(g, [-34, -9, -22, -13, -17, -7, -21, 0, -17, 7, -22, 13, -34, 9], 3); fs(g, '#3f8a3a');
+        g.restore();
+      };
+      pod(50, 26, 0.3);
+      pod(62, 47, 0.55);
+      for (k = 0; k < sl.length; k += 3) {
+        cx = sl[k]; cy = sl[k + 1]; r = sl[k + 2];
+        rpoly(g, starPts(cx, cy, 5, r, r * 0.84, -PI / 2), 2.5); fs(g, '#6cc24a');
+        rpoly(g, starPts(cx, cy, 5, r * 0.68, r * 0.45, -PI / 2), 1.5); fo(g, '#eef9d4');
+        g.lineWidth = 1.6; g.strokeStyle = '#7cc957';
+        for (i = 0; i < 5; i++) { a = -PI / 2 + i * TAU / 5; ln(g, [cx, cy, cx + Math.cos(a) * r * 0.62, cy + Math.sin(a) * r * 0.62]); }
+        sty(g);
+        for (i = 0; i < 5; i++) {
+          a = -PI / 2 + PI / 5 + i * TAU / 5;
+          circ(g, cx + Math.cos(a) * r * 0.38, cy + Math.sin(a) * r * 0.38, r * 0.12); fo(g, '#ffffff');
+        }
+      }
+    };
+
+    // G5:タコス taco (folded shell with lettuce, tomato, meat, cheese)
+    D['G5:タコス'] = function (g) {
+      var i, t, x0, x1;
+      g.translate(50, 50); g.rotate(-0.1); g.translate(-50, -50);
+      g.beginPath(); g.moveTo(9, 52);
+      for (i = 0; i < 9; i++) {
+        x0 = 9 + i * 82 / 9; x1 = x0 + 82 / 9;
+        g.quadraticCurveTo((x0 + x1) / 2, 30 - Math.sin((x0 + x1 - 18) / 164 * PI) * 12, x1, 40 - Math.sin((x1 - 9) / 82 * PI) * 12);
+      }
+      g.lineTo(91, 52); g.closePath(); fs(g, '#7fd14f');
+      t = [22, 44, 40, 38, 60, 38, 78, 44];
+      for (i = 0; i < t.length; i += 2) { circ(g, t[i], t[i + 1], 8); fs(g, '#9b5a33'); }
+      t = [31, 34, 51, 30, 70, 34];
+      for (i = 0; i < t.length; i += 2) { rpoly(g, [t[i] - 6, t[i + 1] - 6, t[i] + 6, t[i + 1] - 7, t[i] + 7, t[i + 1] + 6, t[i] - 6, t[i + 1] + 6], 3); fs(g, '#f5394d'); shine(g, t[i] - 2, t[i + 1] - 2.5, 2, 1.2, -0.3); }
+      tube(g, function () { g.beginPath(); g.moveTo(16, 44); g.lineTo(22, 36); g.moveTo(44, 42); g.lineTo(47, 33); g.moveTo(62, 44); g.lineTo(66, 35); g.moveTo(82, 46); g.lineTo(86, 40); }, 2.4, '#ffd43b');
+      g.beginPath(); g.arc(50, 47, 43, 0.06, PI - 0.06, false); g.closePath(); fs(g, '#f7c95c');
+      g.save(); g.beginPath(); g.arc(50, 47, 43, 0.06, PI - 0.06, false); g.closePath(); g.clip();
+      t = [30, 62, 52, 72, 70, 60, 40, 80, 64, 82, 20, 54, 82, 70, 50, 58];
+      for (i = 0; i < t.length; i += 2) { ell(g, t[i], t[i + 1], 3, 2, 0.4); fo(g, '#e3a43a'); }
+      g.restore();
+      g.lineWidth = 2.2; g.strokeStyle = '#e3a43a';
+      g.beginPath(); g.arc(50, 47, 36, 0.35, PI - 0.35, false); g.stroke();
+      sty(g);
+      shine(g, 20, 64, 2.5, 6, -0.6);
+    };
+
+    // G5:ナシ Japanese pear (round, light brown, speckled)
+    D['G5:ナシ'] = function (g) {
+      var i, d;
+      tube(g, function () { g.beginPath(); g.moveTo(50, 22); g.quadraticCurveTo(49, 15, 53, 10.5); }, 4.2, '#8a5a2b');
+      g.beginPath(); g.moveTo(50, 22);
+      g.bezierCurveTo(30, 18, 8, 32, 9, 56);
+      g.bezierCurveTo(10, 82, 30, 93, 50, 93);
+      g.bezierCurveTo(70, 93, 90, 82, 91, 56);
+      g.bezierCurveTo(92, 32, 70, 18, 50, 22);
+      g.closePath(); fs(g, '#e6bb6a');
+      d = [28, 42, 40, 36, 60, 36, 72, 44, 22, 58, 34, 52, 48, 48, 64, 52, 78, 58, 30, 70, 44, 64, 58, 66, 72, 72, 38, 82, 54, 80, 66, 84, 84, 70, 18, 72];
+      for (i = 0; i < d.length; i += 2) { circ(g, d[i], d[i + 1], 1.4); fo(g, '#c58f45'); }
+      shine(g, 26, 46, 5, 9, 0.5);
+      leaf(g, 55, 18, 79, 12, 11); fs(g, '#5cbf4a');
+      g.lineWidth = 2; ln(g, [58, 17, 75, 13]); sty(g);
+    };
+
+    // G5:カキ persimmon (orange, 4-leaf calyx)
+    D['G5:カキ'] = function (g) {
+      var body = function () {
+        g.beginPath(); g.moveTo(50, 28);
+        g.bezierCurveTo(28, 24, 8, 34, 8, 56);
+        g.bezierCurveTo(8, 80, 28, 90, 50, 90);
+        g.bezierCurveTo(72, 90, 92, 80, 92, 56);
+        g.bezierCurveTo(92, 34, 72, 24, 50, 28);
+        g.closePath();
+      };
+      body(); fs(g, '#f97b1f');
+      g.lineWidth = 2; g.strokeStyle = '#e0601a';
+      qd(g, 30, 36, 22, 60, 32, 84); qd(g, 70, 36, 78, 60, 68, 84);
+      sty(g);
+      shine(g, 22, 52, 4.5, 9, 0.35);
+      union(g, [fLeaf(g, 50, 30, 23, 24, 9), fLeaf(g, 50, 30, 77, 24, 9),
+        fLeaf(g, 50, 30, 31, 42, 9), fLeaf(g, 50, 30, 69, 42, 9), fEll(g, 50, 30, 10, 6, 0)], '#76ab3e');
+      g.lineWidth = 2; g.strokeStyle = '#557f2a';
+      ln(g, [46, 29, 30, 25]); ln(g, [54, 29, 70, 25]); ln(g, [46, 32, 36, 39]); ln(g, [54, 32, 64, 39]);
+      sty(g);
+      rr(g, 46, 18, 8, 12, 3); fs(g, '#7a5a2a');
+    };
+
+    // G5:クリ chestnut (spiky burr + shiny nuts)
+    D['G5:クリ'] = function (g) {
+      var nut = function (x, y, s, rot) {
+        g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.lineWidth = LW / s;
+        g.beginPath(); g.moveTo(0, -20);
+        g.bezierCurveTo(6, -14, 18, -6, 18, 6);
+        g.bezierCurveTo(18, 16, 10, 18, 0, 18);
+        g.bezierCurveTo(-10, 18, -18, 16, -18, 6);
+        g.bezierCurveTo(-18, -6, -6, -14, 0, -20);
+        g.closePath(); fs(g, '#a0562a');
+        g.save(); g.clip();
+        ell(g, 0, 18, 22, 9, 0); fs(g, '#efcf96');
+        g.restore();
+        g.beginPath(); g.moveTo(0, -20);
+        g.bezierCurveTo(6, -14, 18, -6, 18, 6);
+        g.bezierCurveTo(18, 16, 10, 18, 0, 18);
+        g.bezierCurveTo(-10, 18, -18, 16, -18, 6);
+        g.bezierCurveTo(-18, -6, -6, -14, 0, -20); g.stroke();
+        shine(g, -8, -2, 2.6, 6, 0.4);
+        g.restore();
+      };
+      rpoly(g, starPts(40, 44, 22, 36, 28, 0), 1.2); fs(g, '#8cc152');
+      g.lineWidth = 2; g.strokeStyle = '#6aa33a';
+      rpoly(g, starPts(40, 44, 22, 26, 22, 0.14), 1); g.stroke();
+      sty(g);
+      ell(g, 40, 42, 18, 15, 0); fs(g, '#f4e2b6');
+      nut(40, 43, 0.66, -0.1);
+      nut(68, 70, 1.05, 0.15);
+    };
+
+    // G5:ミルク milk (carton + glass of milk)
+    D['G5:ミルク'] = function (g) {
+      poly(g, [46, 36, 58, 28, 58, 84, 46, 92]); fs(g, '#dfe9f2');
+      poly(g, [46, 36, 58, 28, 52, 14, 40, 22]); fs(g, '#3f8fe0');
+      poly(g, [12, 36, 46, 36, 40, 22, 18, 22]); fs(g, '#6ab4f7');
+      rr(g, 16, 12, 26, 10, 2); fs(g, '#fffdf8');
+      poly(g, [12, 36, 46, 36, 46, 92, 12, 92]); fs(g, '#ffffff');
+      g.save(); poly(g, [12, 36, 46, 36, 46, 92, 12, 92]); g.clip();
+      g.beginPath(); g.moveTo(10, 74); g.quadraticCurveTo(20, 68, 29, 74); g.quadraticCurveTo(38, 80, 48, 74);
+      g.lineTo(48, 94); g.lineTo(10, 94); g.closePath(); fs(g, '#6ab4f7');
+      g.restore();
+      poly(g, [12, 36, 46, 36, 46, 92, 12, 92]); g.stroke();
+      ell(g, 23, 50, 5, 4, 0.3); fo(g, '#3a3030'); ell(g, 36, 58, 4, 3, -0.2); fo(g, '#3a3030');
+      g.beginPath(); g.moveTo(60, 46); g.lineTo(90, 46); g.lineTo(86, 92); g.lineTo(64, 92); g.closePath(); fo(g, '#d8f0ff');
+      g.beginPath(); g.moveTo(61, 54); g.quadraticCurveTo(75, 51, 89, 54); g.lineTo(86, 92); g.lineTo(64, 92); g.closePath(); fs(g, '#ffffff');
+      g.beginPath(); g.moveTo(60, 46); g.lineTo(90, 46); g.lineTo(86, 92); g.lineTo(64, 92); g.closePath(); g.stroke();
+      shine(g, 66, 62, 1.6, 7, -0.06);
+    };
+
+    // G5:ココア cocoa (mug, brown drink, marshmallow, steam)
+    D['G5:ココア'] = function (g) {
+      var mug = function () { g.beginPath(); g.moveTo(16, 44); g.lineTo(72, 44); g.lineTo(70, 82); g.quadraticCurveTo(69, 92, 59, 92); g.lineTo(29, 92); g.quadraticCurveTo(19, 92, 18, 82); g.closePath(); };
+      tube(g, function () { g.beginPath(); g.moveTo(70, 54); g.bezierCurveTo(90, 50, 92, 78, 69, 78); }, 7, '#ff8fa8');
+      mug(); fs(g, '#ff8fa8');
+      g.save(); mug(); g.clip();
+      circ(g, 30, 66, 4); fo(g, '#ffffff'); circ(g, 46, 74, 4); fo(g, '#ffffff'); circ(g, 58, 62, 4); fo(g, '#ffffff');
+      circ(g, 24, 82, 3); fo(g, '#ffffff'); circ(g, 62, 84, 3); fo(g, '#ffffff');
+      g.restore();
+      mug(); g.stroke();
+      ell(g, 44, 44, 28, 7, 0); fs(g, '#ff8fa8');
+      ell(g, 44, 45, 23, 5, 0); fs(g, '#8a5235');
+      ell(g, 44, 45.5, 17, 3, 0); fo(g, '#a86a45');
+      g.lineWidth = 2.4;
+      rr(g, 34, 39, 9, 7, 2.5); fs(g, '#fffaf6');
+      rr(g, 46, 40, 9, 7, 2.5); fs(g, '#ffd3e0');
+      sty(g);
+      shine(g, 22, 60, 2, 8, 0.06);
+      tube(g, function () {
+        g.beginPath(); g.moveTo(32, 33); g.bezierCurveTo(26, 26, 38, 22, 32, 13);
+        g.moveTo(46, 31); g.bezierCurveTo(40, 24, 52, 20, 46, 9);
+        g.moveTo(60, 33); g.bezierCurveTo(54, 26, 66, 22, 60, 13);
+      }, 3.5, '#ffffff');
+    };
+
+    // ----- G6 child parts (same child in every G6 picture) -----
+    // head: x,y centre, r radius; o.up (look up), o.down, o.eyes ('happy'), o.mouth ('open','o'), o.rot
+    function bG_head(g, x, y, r, o) {
+      var s = r / 10, h, ey;
+      o = o || {};
+      h = o.up ? -2.8 : 0;
+      g.save(); g.translate(x, y); g.rotate(o.rot || 0); g.scale(s, s); g.lineWidth = LW / s;
+      circ(g, -9.5, 2.6 + h * 0.4, 2.3); fs(g, bG_SK); circ(g, 9.5, 2.6 + h * 0.4, 2.3); fs(g, bG_SK);
+      circ(g, 0, 0, 10); fs(g, bG_SK);
+      g.beginPath(); g.arc(0, 0, 10.9, PI - 0.2, 0.2, false);
+      g.quadraticCurveTo(10.2, -2.5 + h, 7, -3.8 + h);
+      g.quadraticCurveTo(5.2, -0.4 + h, 2.4, -3 + h);
+      g.quadraticCurveTo(0, 0 + h, -2.4, -3 + h);
+      g.quadraticCurveTo(-5.2, -0.4 + h, -7, -3.8 + h);
+      g.quadraticCurveTo(-10.2, -2.5 + h, -10.68, 2.17);
+      g.closePath(); fs(g, bG_HR);
+      g.lineWidth = LW * 0.85 / s; qd(g, 0.4, -10.8, -0.6, -13.8, 3.2, -13.6);
+      ell(g, -4.6, -7.2, 2.8, 1.1, -0.45); fo(g, 'rgba(255,255,255,0.35)');
+      ey = 2.2 + h + (o.down ? 0.9 : 0);
+      if (o.eyes === 'happy') {
+        g.lineWidth = LW * 0.8 / s;
+        qd(g, -5.6, ey + 0.6, -3.8, ey - 1.8, -2, ey + 0.6); qd(g, 2, ey + 0.6, 3.8, ey - 1.8, 5.6, ey + 0.6);
+      } else { eye(g, -3.8, ey, 1.6); eye(g, 3.8, ey, 1.6); }
+      cheek(g, -6.5, 5.5 + h, 2); cheek(g, 6.5, 5.5 + h, 2);
+      g.lineWidth = LW * 0.8 / s;
+      if (o.mouth === 'open') {
+        g.beginPath(); g.moveTo(-2.8, 5 + h); g.quadraticCurveTo(0, 11.5 + h, 2.8, 5 + h); g.closePath(); fs(g, '#b8463e');
+        ell(g, 0, 8 + h, 1.4, 0.9, 0); fo(g, '#ff8f9a');
+      } else if (o.mouth === 'o') {
+        ell(g, 0, 6.4 + h, 1.5, 1.9, 0); fs(g, '#b8463e');
+      } else { smile(g, 0, 5.4 + h, 2.2, 1.9); }
+      g.restore();
+    }
+    // arm along a quadratic [x0,y0,cx,cy,x1,y1] with a short sleeve and a hand
+    function bG_arm(g, p, noHand) {
+      var t = 0.38, u = 1 - t;
+      tube(g, function () { g.beginPath(); g.moveTo(p[0], p[1]); g.quadraticCurveTo(p[2], p[3], p[4], p[5]); }, 5.2, bG_SK);
+      tube(g, function () {
+        g.beginPath(); g.moveTo(p[0], p[1]);
+        g.quadraticCurveTo(p[0] + (p[2] - p[0]) * t, p[1] + (p[3] - p[1]) * t,
+          u * u * p[0] + 2 * u * t * p[2] + t * t * p[4], u * u * p[1] + 2 * u * t * p[3] + t * t * p[5]);
+      }, 7.6, bG_SH);
+      if (!noHand) { circ(g, p[4], p[5], 3.6); fs(g, bG_SK); }
+    }
+    // torso (shirt): top centre x,y, width w, height h
+    function bG_body(g, x, y, w, h) {
+      rpoly(g, [x - w * 0.36, y, x + w * 0.36, y, x + w * 0.5, y + h, x - w * 0.5, y + h], 4.5); fs(g, bG_SH);
+    }
+    // leg from hip to foot (+ shoe)
+    function bG_leg(g, x0, y0, x1, y1, dir) {
+      tube(g, function () { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); }, 7, bG_PN);
+      ell(g, x1 + (dir || 0) * 2, y1 + 2.5, 5.2, 3.4, 0); fs(g, '#6b4a3a');
+    }
+
+    // G6:ホンヲヨム reading a book (child holds an open picture book)
+    D['G6:ホンヲヨム'] = function (g) {
+      var k;
+      bG_body(g, 50, 53, 42, 34);
+      bG_head(g, 50, 34, 20, { down: true });
+      g.beginPath(); g.moveTo(50, 62); g.quadraticCurveTo(32, 54, 13, 58); g.lineTo(14, 88);
+      g.quadraticCurveTo(32, 85, 50, 93); g.quadraticCurveTo(68, 85, 86, 88); g.lineTo(87, 58);
+      g.quadraticCurveTo(68, 54, 50, 62); g.closePath(); fs(g, '#4fa3f7');
+      g.beginPath(); g.moveTo(50, 59); g.quadraticCurveTo(34, 50, 17, 54); g.lineTo(18, 84);
+      g.quadraticCurveTo(34, 80, 50, 89); g.closePath(); fs(g, '#fffaf0');
+      g.beginPath(); g.moveTo(50, 59); g.quadraticCurveTo(66, 50, 83, 54); g.lineTo(82, 84);
+      g.quadraticCurveTo(66, 80, 50, 89); g.closePath(); fs(g, '#fffaf0');
+      g.lineWidth = 2.2; g.strokeStyle = '#b8a48a';
+      for (k = 0; k < 3; k++) {
+        qd(g, 23, 63 + k * 7.5, 34, 60 + k * 7.5, 44, 66 + k * 7.5);
+        qd(g, 77, 63 + k * 7.5, 66, 60 + k * 7.5, 56, 66 + k * 7.5);
+      }
+      sty(g);
+      ln(g, [50, 59, 50, 89]);
+      circ(g, 15, 72, 4.4); fs(g, bG_SK); circ(g, 85, 72, 4.4); fs(g, bG_SK);
+    };
+
+    // G6:エヲヌル painting colours (brush + palette + easel painting)
+    D['G6:エヲヌル'] = function (g) {
+      var i, c = ['#ff5a5a', '#ffd43b', '#4fa3f7', '#5cbf4a'];
+      tube(g, function () { g.beginPath(); g.moveTo(62, 60); g.lineTo(57.5, 91); g.moveTo(84, 60); g.lineTo(88.5, 91); g.moveTo(73, 60); g.lineTo(73, 89); }, 3.5, '#c98d5a');
+      rr(g, 52, 10, 42, 52, 3); fs(g, '#ffffff');
+      g.save(); rr(g, 52, 10, 42, 52, 3); g.clip();
+      g.lineCap = 'butt';
+      for (i = 0; i < 3; i++) {
+        g.lineWidth = 6.5; g.strokeStyle = c[i];
+        g.beginPath(); g.arc(73, 56, 27 - i * 6.5, PI * (i === 2 ? 1.5 : 1), PI * 2); g.stroke();
+      }
+      g.restore(); sty(g);
+      rr(g, 52, 10, 42, 52, 3); g.stroke();
+      bG_body(g, 27, 56, 32, 37.5);
+      bG_head(g, 27, 35, 17, {});
+      bG_arm(g, [37, 62, 47, 62, 55, 53], true);
+      g.save(); g.translate(55, 53); g.rotate(0.62);
+      rr(g, -2, -2, 4, 14, 2); fs(g, '#c98d5a');
+      rr(g, -2.6, -8, 5.2, 6, 1); fs(g, '#c9ced8');
+      g.beginPath(); g.moveTo(-2.8, -8); g.quadraticCurveTo(-3.4, -15, 0, -19); g.quadraticCurveTo(3.4, -15, 2.8, -8); g.closePath(); fs(g, c[2]);
+      g.restore();
+      circ(g, 55, 53, 3.8); fs(g, bG_SK);
+      g.beginPath(); g.moveTo(6, 80); g.bezierCurveTo(4, 66, 32, 62, 42, 72); g.bezierCurveTo(48, 78, 42, 91, 26, 91);
+      g.bezierCurveTo(14, 91, 7, 88, 6, 80); g.closePath(); fs(g, '#f6d29a');
+      ell(g, 32, 84, 3.2, 2.6, 0); fs(g, '#fffaf0');
+      for (i = 0; i < 4; i++) { circ(g, 13 + i * 7.5, 76 - (i % 2) * 2.5 + (i === 3 ? 3 : 0), 3.4); fs(g, c[i]); }
+    };
+
+    // G6:アメヲカウ buying candy (child holds a coin to the candy jar)
+    D['G6:アメヲカウ'] = function (g) {
+      var i, d = [65, 81, '#ff5a5a', 76, 83, '#ffd43b', 86, 80, '#5cbf4a', 70, 71, '#4fa3f7', 82, 70, '#ff8fc0', 65, 60, '#ffa53b', 76, 59, '#b07ee8', 87, 60, '#ff5a5a', 71, 48, '#5cbf4a', 82, 48, '#ffd43b'];
+      rr(g, 62.5, 24, 24, 9, 3); fs(g, '#ff5a5a');
+      rr(g, 55, 32, 39, 59, 10); fo(g, '#e6f6ff');
+      for (i = 0; i < d.length; i += 3) { circ(g, d[i], d[i + 1], 5.2); fs(g, d[i + 2]); shine(g, d[i] - 1.8, d[i + 1] - 2, 1.4, 1, -0.6); }
+      rr(g, 55, 32, 39, 59, 10); g.stroke();
+      shine(g, 61, 44, 1.6, 6, 0);
+      bG_body(g, 27, 56, 32, 37.5);
+      bG_head(g, 27, 34, 17, {});
+      bG_arm(g, [37, 62, 44, 60, 46, 50]);
+      circ(g, 47, 40, 6.5); fs(g, '#ffd43b');
+      circ(g, 47, 40, 4); g.lineWidth = 1.8; g.strokeStyle = '#d9a514'; g.stroke(); sty(g);
+      shine(g, 45, 38, 1.2, 2, 0.5);
+      g.lineWidth = 2.4; ln(g, [56, 26, 59, 22]); ln(g, [57, 34, 61, 34]); ln(g, [51, 25, 51, 21]); sty(g);
+    };
+
+    // G6:テヲアラウ washing hands (faucet water + soap bubbles)
+    D['G6:テヲアラウ'] = function (g) {
+      var i, b = [50, 52, 3.6, 80, 56, 3.2, 76, 44, 2.4, 50, 40, 2.2, 84, 68, 2.6, 46, 64, 2.8];
+      rpoly(g, [36, 72, 94, 72, 88, 93, 42, 93], 5); fs(g, '#e6f2fb');
+      ell(g, 65, 74, 23, 2.6, 0); fo(g, '#bcd9ee');
+      rr(g, 78, 14, 16, 9, 3); fs(g, '#c9ced8');
+      rr(g, 60, 12, 24, 9, 4.5); fs(g, '#c9ced8');
+      rr(g, 60, 16, 9, 11, 3); fs(g, '#c9ced8');
+      rr(g, 70, 6, 12, 5, 2); fs(g, '#9aa3b0');
+      rr(g, 61, 27, 7, 30, 3.5); fs(g, '#8fd3f7');
+      shine(g, 63.5, 36, 0.9, 5, 0);
+      bG_body(g, 25, 58, 30, 36);
+      bG_head(g, 25, 37, 16, {});
+      bG_arm(g, [34, 64, 45, 70, 55, 64], true);
+      bG_arm(g, [36, 72, 51, 80, 66, 68], true);
+      ell(g, 59, 61, 9, 6, -0.45); fs(g, bG_SK);
+      ell(g, 69, 64, 9, 6, 0.5); fs(g, bG_SK);
+      g.lineWidth = 2;
+      ln(g, [60, 57, 64, 55]); ln(g, [67, 58, 71, 60]);
+      for (i = 0; i < b.length; i += 3) {
+        circ(g, b[i], b[i + 1], b[i + 2] + 1); fs(g, '#ffffff');
+        shine(g, b[i] - b[i + 2] * 0.35, b[i + 1] - b[i + 2] * 0.35, b[i + 2] * 0.3, b[i + 2] * 0.2, -0.6);
+      }
+      circ(g, 56, 68, 4.4); fs(g, '#ffffff'); circ(g, 74, 70, 4); fs(g, '#ffffff'); circ(g, 64, 70, 3.4); fs(g, '#ffffff');
+      sty(g);
+    };
+
+    // G6:ウタヲウタウ singing (open mouth + music notes)
+    D['G6:ウタヲウタウ'] = function (g) {
+      var note = function (x, y, c, rot) {
+        g.save(); g.translate(x, y); g.rotate(rot);
+        tube(g, function () { g.beginPath(); g.moveTo(4, 0); g.lineTo(4, -17); g.quadraticCurveTo(6, -10, 12, -9); }, 2.4, c);
+        ell(g, 0, 0, 5.6, 4.2, -0.4); fs(g, c);
+        g.restore();
+      };
+      bG_body(g, 38, 72, 40, 22);
+      bG_head(g, 38, 50, 25, { eyes: 'happy', mouth: 'open', rot: -0.12 });
+      note(74, 30, '#ffb000', 0.15);
+      note(80, 56, '#ff6f9f', -0.1);
+      g.save(); g.translate(64, 84); g.rotate(-0.1);
+      tube(g, function () { g.beginPath(); g.moveTo(4, 0); g.lineTo(4, -16); g.moveTo(18, -3); g.lineTo(18, -19); }, 2.4, '#4fa3f7');
+      rpoly(g, [3, -20, 19, -23, 19, -17, 3, -14], 1); fs(g, '#4fa3f7');
+      ell(g, 0, 0, 5.4, 4, -0.4); fs(g, '#4fa3f7'); ell(g, 14, -3, 5.4, 4, -0.4); fs(g, '#4fa3f7');
+      g.restore();
+    };
+
+    // G6:エヲカク drawing with a pencil (line drawing on paper, no colour)
+    D['G6:エヲカク'] = function (g) {
+      rpoly(g, [42, 58, 94, 55, 94, 93, 38, 93], 3); fs(g, '#ffffff');
+      g.lineWidth = 2.4; g.strokeStyle = '#5a5560';
+      g.beginPath(); g.moveTo(72, 86); g.lineTo(72, 72); g.lineTo(81, 63); g.lineTo(90, 72); g.lineTo(90, 86); g.lineTo(76, 86); g.stroke();
+      rr(g, 78, 77, 6, 9, 1); g.stroke();
+      sty(g);
+      bG_body(g, 26, 56, 32, 37.5);
+      bG_head(g, 26, 35, 17, { down: true });
+      bG_arm(g, [35, 62, 46, 78, 60, 74], true);
+      g.save(); g.translate(70, 86); g.rotate(-2.2);
+      poly(g, [0, 0, 6, -3, 6, 3]); fs(g, '#f6d29a');
+      poly(g, [0, 0, 2.5, -1.2, 2.5, 1.2]); fs(g, '#5a5560');
+      rr(g, 6, -3.5, 24, 7, 1); fs(g, '#4fa3f7');
+      rr(g, 30, -3.5, 6, 7, 2.5); fs(g, '#ff9fb8');
+      g.restore();
+      circ(g, 63, 76, 4); fs(g, bG_SK);
+    };
+
+    // G6:ソラヲミル looking up at the sky (blue sky + clouds, child looks up and points)
+    D['G6:ソラヲミル'] = function (g) {
+      var frame = function () { rr(g, 6, 6, 88, 88, 12); };
+      frame(); fo(g, '#9fd8f7');
+      g.save(); frame(); g.clip();
+      union(g, [fCirc(g, 22, 26, 7), fCirc(g, 32, 20, 9.5), fCirc(g, 43, 25, 7), fRR(g, 15, 25, 35, 9, 4.5)], '#ffffff');
+      union(g, [fCirc(g, 68, 40, 6), fCirc(g, 77, 35, 8), fCirc(g, 86, 40, 6), fRR(g, 62, 39, 30, 8, 4)], '#ffffff');
+      g.lineWidth = 2.4;
+      qd(g, 62, 16, 65, 13, 68, 16); qd(g, 68, 16, 71, 13, 74, 16);
+      qd(g, 78, 22, 80.5, 19.5, 83, 22); qd(g, 83, 22, 85.5, 19.5, 88, 22);
+      sty(g);
+      bG_body(g, 42, 80, 42, 22);
+      bG_arm(g, [56, 84, 66, 78, 70, 60]);
+      bG_head(g, 42, 66, 19, { up: true, mouth: 'o', rot: 0.08 });
+      g.restore();
+      frame(); g.stroke();
+    };
+
+    // G6:サカナヲツル fishing (rod, line, caught fish jumping from water)
+    D['G6:サカナヲツル'] = function (g) {
+      var x = 42, i;
+      g.beginPath(); g.moveTo(42, 93); g.lineTo(42, 74);
+      for (i = 0; i < 4; i++) { g.quadraticCurveTo(x + 3.25, 70, x + 6.5, 74); g.quadraticCurveTo(x + 9.75, 78, x + 13, 74); x += 13; }
+      g.lineTo(94, 89); g.quadraticCurveTo(94, 93, 90, 93); g.closePath(); fs(g, '#8fd3f7');
+      rpoly(g, [6, 80, 40, 78, 48, 93, 6, 93], 4); fs(g, '#8fd36a');
+      bG_leg(g, 20, 76, 19, 84, -1); bG_leg(g, 29, 76, 31, 84, 1);
+      bG_body(g, 24, 52, 28, 26);
+      bG_head(g, 24, 36, 15, {});
+      g.lineWidth = 1.8; ln(g, [88, 9, 80, 42]); sty(g);
+      tube(g, function () { g.beginPath(); g.moveTo(30, 72); g.quadraticCurveTo(60, 40, 88, 9); }, 3, '#c9563c');
+      bG_arm(g, [30, 58, 34, 64, 38, 63]);
+      bG_arm(g, [18, 60, 26, 70, 32, 70]);
+      g.save(); g.translate(78, 56); g.rotate(PI / 2 - 0.25);
+      poly(g, [10, 0, 21, -8, 21, 8]); fs(g, '#ff6b2a');
+      ell(g, -1, 0, 14, 8.5, 0); fs(g, '#ff8c42');
+      eye(g, -8, -2.5, 2.2);
+      g.restore();
+      g.fillStyle = '#8fd3f7';
+      circ(g, 64, 66, 2.4); g.fill(); g.stroke(); circ(g, 90, 64, 2); g.fill(); g.stroke(); circ(g, 70, 60, 1.6); g.fill(); g.stroke();
+    };
+
+    // G6:ムシヲトル catching bugs (net raised at a butterfly + insect cage)
+    D['G6:ムシヲトル'] = function (g) {
+      var i;
+      rr(g, 62, 64, 30, 29, 4); fs(g, '#eaf7ff');
+      g.lineWidth = 2; g.strokeStyle = '#7cc957';
+      for (i = 0; i < 4; i++) { ln(g, [68 + i * 6, 68, 68 + i * 6, 91]); }
+      sty(g);
+      ell(g, 77, 84, 6, 4.5, 0); fs(g, '#7a4a2a'); circ(g, 71, 84, 2.6); fs(g, '#7a4a2a');
+      rr(g, 62, 64, 30, 29, 4); g.stroke();
+      rr(g, 60, 60, 34, 7, 3); fs(g, '#5cbf4a');
+      tube(g, function () { g.beginPath(); g.moveTo(68, 60); g.quadraticCurveTo(77, 50, 86, 60); }, 2.5, '#5cbf4a');
+      bG_body(g, 24, 62, 28, 32);
+      bG_head(g, 24, 46, 15, {});
+      tube(g, function () { g.beginPath(); g.moveTo(36, 66); g.lineTo(52, 27); }, 3.2, '#ffd43b');
+      g.beginPath(); g.moveTo(46, 22); g.quadraticCurveTo(48, 46, 58, 46); g.quadraticCurveTo(68, 44, 70, 18); g.closePath(); fs(g, '#ffffff');
+      g.lineWidth = 1.5; g.strokeStyle = '#b9c4cc';
+      qd(g, 52, 22, 54, 38, 57, 44); qd(g, 58, 22, 59, 38, 59, 45); qd(g, 64, 21, 63, 36, 62, 44); qd(g, 49, 32, 58, 35, 67, 32);
+      sty(g);
+      ell(g, 58, 20, 12.5, 4, -0.08); g.lineWidth = 3.4; g.stroke(); sty(g);
+      bG_arm(g, [32, 66, 38, 62, 44, 54]);
+      g.save(); g.translate(80.5, 37); g.rotate(0.25); g.scale(1.08, 1.08);
+      g.lineWidth = 1.8; qd(g, -0.5, -6, -2, -11, -5, -12); qd(g, 0.5, -6, 2, -11, 5, -12); sty(g);
+      g.lineWidth = 2.6;
+      ell(g, -6.5, -3, 6.5, 5.5, -0.6); fs(g, '#ffd43b'); ell(g, 6.5, -3, 6.5, 5.5, 0.6); fs(g, '#ffd43b');
+      ell(g, -4.5, 5, 4.2, 3.6, 0.5); fs(g, '#ff9f43'); ell(g, 4.5, 5, 4.2, 3.6, -0.5); fs(g, '#ff9f43');
+      circ(g, -7, -3.5, 1.8); fo(g, '#ff9f43'); circ(g, 7, -3.5, 1.8); fo(g, '#ff9f43');
+      ell(g, 0, 0.5, 1.8, 7, 0); fo(g, OL);
+      g.restore();
+    };
+
+    // G6:ミチヲアルク walking along a path (child mid-stride on a path through grass)
+    D['G6:ミチヲアルク'] = function (g) {
+      var frame = function () { rr(g, 6, 50, 88, 44, 10); };
+      frame(); fo(g, '#a6dd7a');
+      g.save(); frame(); g.clip();
+      poly(g, [26, 96, 74, 96, 55, 50, 45, 50]); fs(g, '#f0d9a8');
+      g.fillStyle = '#d9bd86';
+      circ(g, 40, 88, 1.8); g.fill(); circ(g, 60, 84, 1.6); g.fill(); circ(g, 53, 68, 1.4); g.fill(); circ(g, 47, 60, 1.2); g.fill();
+      g.restore();
+      frame(); g.stroke();
+      tube(g, function () { g.beginPath(); g.moveTo(84, 62); g.lineTo(84, 50); }, 3.5, '#9b6b43');
+      circ(g, 84, 42, 9); fs(g, '#5cbf4a');
+      tube(g, function () { g.beginPath(); g.moveTo(16, 60); g.lineTo(16, 52); }, 3, '#9b6b43');
+      circ(g, 16, 46, 7); fs(g, '#6fcf52');
+      bG_leg(g, 54, 60, 60, 76, 1);
+      bG_arm(g, [42, 42, 37, 50, 37, 58]);
+      bG_body(g, 50, 38, 24, 24);
+      bG_leg(g, 46, 60, 42, 80, -1);
+      bG_arm(g, [58, 42, 65, 47, 69, 52]);
+      bG_head(g, 50, 26, 14, {});
+    };
+
+    // G6:ハシヲワタル crossing a bridge (arched bridge over a river)
+    D['G6:ハシヲワタル'] = function (g) {
+      var i, t, x, y;
+      water(g, 81, '#8fd3f7');
+      rpoly(g, [6, 74, 21, 74, 25, 93, 6, 93], 3); fs(g, '#8fd36a');
+      rpoly(g, [94, 74, 79, 74, 75, 93, 94, 93], 3); fs(g, '#8fd36a');
+      g.beginPath(); g.moveTo(6, 72); g.quadraticCurveTo(50, 50, 94, 72); g.lineTo(94, 80); g.quadraticCurveTo(50, 60, 6, 80); g.closePath(); fs(g, '#e8604c');
+      bG_leg(g, 47, 52, 43.5, 58.5, -1); bG_leg(g, 53, 52, 57, 57.5, 1);
+      bG_arm(g, [44.5, 38, 39, 43, 38, 49]);
+      bG_body(g, 50, 35, 19, 19);
+      bG_arm(g, [55.5, 38, 61, 43, 62, 49]);
+      bG_head(g, 50, 25, 12, {});
+      for (i = 0; i <= 6; i++) {
+        t = i / 6; x = 6 + 88 * t; y = (1 - t) * (1 - t) * 72 + 2 * (1 - t) * t * 50 + t * t * 72;
+        rr(g, x - 2.5 + (i === 0 ? 3 : 0) - (i === 6 ? 3 : 0), y - 10, 5, 11, 1.5); fs(g, '#e8604c');
+      }
+      tube(g, function () { g.beginPath(); g.moveTo(10, 63); g.quadraticCurveTo(50, 43.5, 90, 63); }, 3.5, '#e8604c');
+    };
+
     /*WICONS-END*/
 
     // apply shared default style before each icon
