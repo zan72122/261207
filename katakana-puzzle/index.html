@@ -118,7 +118,10 @@
     SINK_MS: 80,       // BRIEF7：マスに着いた直後の小さな沈み込みの長さ（ms。60fps で約5コマ）。今の「ポン」はこの後に続く
     SINK: 0.05,        // BRIEF7：沈み込みの深さ（ピースがいちばん縮んだ時に小さくなる割合）
     FLASH_MS: 260,     // BRIEF7：はまったマスが一瞬明るく光る長さ（ms。1回だけ・点滅しない）
-    FLASH_A: 0.4       // BRIEF7：その光のいちばん明るい時の濃さ（まん中。まわりはやわらかく消える）
+    FLASH_A: 0.4,      // BRIEF7：その光のいちばん明るい時の濃さ（まん中。まわりはやわらかく消える）
+    GENTLE_REACH: 2.75, // BRIEF8：やさしいモードの吸い付きの倍率（SNAP_R・AUTO_R・ATTRACT_R にかける）
+    GENTLE_HOLD: 800,  // BRIEF8：Lv ボタンをこれだけ押し続けると、やさしいモード／通常モードが切り替わる（ms）
+    GENTLE_SLACK: 0.3  // BRIEF8：長押しの間に指がボタンからこれ以上はずれたら、長押しもタップも取り消す（1マス=1）
   };
 
   var COL = {
@@ -156,7 +159,21 @@
   function saveLevel(v) { try { localStorage.setItem(LEVEL_KEY, String(v)); } catch (e) { /* */ } }
   var level = loadLevel();
   var nextLevel = 0;           // クリアした後、次のゲームで使うレベル（0=なし）
-  function lv() { return LEVELS[level]; }
+
+  // ============================================================
+  // BRIEF8：2歳の弟向け「やさしい」モード（Lv ボタンの長押しで切り替え。もう一度長押しで通常に戻る。端末に記憶）
+  //   ・助けは L1 の軸（場所ヒント1・直接組・アイコン・色・効果音）で固定し、ひらがなも出す。クリアしても自動レベルアップしない。
+  //     姉の通常モードのレベル（level）とひらがなの設定（hiraOn）は、さわらずにそのまま残す（戻ると前のまま）。
+  //   ・吸い付きの3つの距離（はなしてはまる SNAP_R・持ったまま吸い付く AUTO_R・吸い寄せ始め ATTRACT_R）を K.GENTLE_REACH 倍。
+  //     「ほかの空いた穴の方が近いと吸い付かない」きまり（K.TIE）は使わない（近くまで持っていけば、はまる）。
+  //   ・離せばはまる所までピースが来たら、正解の穴を黄色く光らせる。
+  //   ・盤・トレイ・声・音・カチッは通常モードと同じ。やさしいモードの間は Lv ボタンがピンクの「やさしい」になる。
+  // ============================================================
+  var GENTLE_KEY = 'katakana-puzzle-gentle';
+  var gentle = false;
+  try { gentle = localStorage.getItem(GENTLE_KEY) === 'on'; } catch (e) { /* なくても動く */ }
+  function lv() { return LEVELS[gentle ? 1 : level]; }
+  function reach() { return gentle ? K.GENTLE_REACH : 1; }
 
   // 段の色（ア段・イ段・ウ段・エ段・オ段）。ン は段の外なので MVP のピンクのまま
   var DAN = [
@@ -283,6 +300,9 @@
     L.replay = { x: L.tray.x + L.tray.w / 2, y: L.tray.y + L.tray.h / 2, r: 0.5 * cell };
     // BRIEF2：大人用の小さな Lv ボタン（音ボタンの左）
     L.lv = { x: L.sound.x - 0.86 * cell, y: L.sound.y, w: 0.72 * cell, h: 0.38 * cell };
+    // BRIEF8：やさしいモードの間の Lv ボタン（ピンクの「やさしい」）。右端は Lv ボタンと同じで、左へ広い
+    var gw = 1.3 * cell, gh = 0.44 * cell;
+    L.lvG = { x: L.lv.x + L.lv.w / 2 - gw / 2, y: L.lv.y, w: gw, h: gh };
     // レベル選び（Lv ボタンを押すと出る）
     var bw = Math.min(1.25 * cell, (W * 0.92) / 7.2);
     var bh = bw * 1.5, gap = bw * 0.16, padIn = bw * 0.32, head = bw * 0.42;
@@ -565,6 +585,7 @@
     buildBackground(masks);
     glyphCheck = checkGlyphs(masks);
     glowCache = null;
+    gglowCache = null;   // BRIEF8
     iconCache = {};
     ahIconCache = {};
   }
@@ -608,6 +629,7 @@
   function log(type, data) {
     var e = { t: Math.round(performance.now()), type: type };
     if (data) for (var k in data) e[k] = data[k];
+    if (gentle) e.gentle = 1;   // BRIEF8：やさしいモードの間の記録には印（level は姉の通常モードのレベルのまま）
     LOG.push(e);
     if (LOG.length > 2000) LOG.shift();
   }
@@ -666,7 +688,8 @@
   function snapOK(p, x, y) {
     var T = L.slots[p.i];
     var dT = Math.hypot(x - T.x, y - T.y);
-    if (dT > K.SNAP_R * L.cell) return false;
+    if (dT > K.SNAP_R * reach() * L.cell) return false;
+    if (gentle) return true;   // BRIEF8：やさしいモードは、ほかの空いた穴の方が近くても吸い付く
     for (var j = 0; j < N; j++) {
       if (j === p.i || pieces[j].state === 'placed') continue;
       var S = L.slots[j];
@@ -682,7 +705,7 @@
   function dragShown() {
     var r = dragRaw();
     var T = L.slots[drag.p.i];
-    var d = Math.hypot(r.x - T.x, r.y - T.y), R = K.ATTRACT_R * L.cell;
+    var d = Math.hypot(r.x - T.x, r.y - T.y), R = K.ATTRACT_R * reach() * L.cell;
     if (d < R && snapOK(drag.p, r.x, r.y)) {
       var k = 0.5 * (1 - d / R);
       return { x: lerp(r.x, T.x, k), y: lerp(r.y, T.y, k), pull: k };
@@ -726,6 +749,8 @@
 
   // レベルNをクリアしたら、次のゲームは N+1（L6 は L6 のまま）。すぐ記憶するので、ここで閉じても次回は N+1 から
   function levelClear() {
+    // BRIEF8：やさしいモードは自動レベルアップしない（姉の通常モードのレベルも進めない・記憶も変えない）
+    if (gentle) { log('gentle-clear', { level: level }); return; }
     var nl = Math.min(MAX_LEVEL, level + 1);
     nextLevel = nl !== level ? nl : 0;
     saveLevel(nl);
@@ -971,9 +996,11 @@
     hiraOn = !hiraOn;
     hiraPop = now;
     try { localStorage.setItem(HIRA_KEY, hiraOn ? 'on' : 'off'); } catch (e) { /* */ }
-    if (holdShow) holdShow.hira = lv().direct && hiraOn;   // 持っている途中でも、すぐ反映する
+    if (holdShow) holdShow.hira = lv().direct && hiraShown();   // 持っている途中でも、すぐ反映する
     log('hira', { on: hiraOn });
   }
+  // 帯にひらがなを出すか。BRIEF8：やさしいモードは L1 相当（ひらがなあり）で固定。姉の設定 hiraOn は変えずに残す
+  function hiraShown() { return gentle || hiraOn; }
 
   // ============================================================
   // BRIEF3：声の本物化（実音声ファイル。katakana-puzzle/audio/ に置く）
@@ -1308,12 +1335,25 @@
     log('level', { level: n, how: how || 'manual' });
   }
 
+  // BRIEF8：やさしいモードの切り替え（Lv ボタンの長押し）。盤は今のゲームのまま、助けの軸だけ入れ替える（レベル選びと同じ）
+  function setGentle(on, how) {
+    on = !!on;
+    if (on === gentle) return;
+    var colorBefore = lv().color;
+    gentle = on;
+    try { localStorage.setItem(GENTLE_KEY, on ? 'on' : 'off'); } catch (e) { /* */ }
+    if (lv().color !== colorBefore && holeMasks) buildBackground(holeMasks);  // 盤の段の色をつける／外す
+    if (drag) startHold(drag.p, true);   // 持っている途中なら、新しい助けに入れ替える（音は鳴らさない）
+    lvPop = now;
+    log('gentle', { on: on, how: how || 'manual', level: level });
+  }
+
   // ============================================================
   // BRIEF2：ピースを持った時の助け（直接組・アイコン・効果音・場所ヒント）
   // ============================================================
   function startHold(p, quiet) {
     var conf = lv();
-    holdShow = (conf.direct || conf.icon) ? { ch: p.ch, t0: now, hira: conf.direct && hiraOn, icon: conf.icon } : null;   // BRIEF6：OFF ならひらがなは出さない
+    holdShow = (conf.direct || conf.icon) ? { ch: p.ch, t0: now, hira: conf.direct && hiraShown(), icon: conf.icon } : null;   // BRIEF6：OFF ならひらがなは出さない（BRIEF8：やさしいモードは出す）
     placeHint = conf.place < 5 ? makePlaceHint(p.i, conf.place) : null;
     log('hold', { ch: p.ch, level: level, place: conf.place, direct: conf.direct, icon: conf.icon, color: conf.color, sfx: conf.sfx,
       cells: placeHint ? placeHint.cells.length : 0 });
@@ -1714,7 +1754,7 @@
     TRAY_READY: 320,   // トレイに出てきてから、これだけたったピースだけ巡回に入れる（出てくる動きの後）
     SETTLE: 400        // 既存の15秒ヒントが消えてから、巡回を続ける／始めるまでの間（ms）
   };
-  function ahBandKey(n) { n = n || level; return n <= 2 ? 'early' : n <= 4 ? 'mid' : 'late'; }
+  function ahBandKey(n) { n = n || (gentle ? 1 : level); return n <= 2 ? 'early' : n <= 4 ? 'mid' : 'late'; }   // BRIEF8：やさしいモードは L1 の帯
   function ahEncAllowed(b, round) { return b.encOnly ? round === b.encOnly : (b.encFrom > 0 && round >= b.encFrom); }
 
   // 専用の乱数（同じ距離の文字の順番と、トレイ巡回の光の形だけに使う）
@@ -2012,6 +2052,27 @@
     return best;
   }
 
+  // BRIEF8：Lv ボタンの押し方（{ id, t0, fired, out }。fired=長押しで切り替えた、out=指がボタンから外れて取り消した）
+  var lvPress = null;
+  // 今の Lv ボタン（やさしいモードの間はピンクの「やさしい」の大きさ）。押せる所は BRIEF2 と同じ式（slack だけ広げる）
+  function lvBox() { return gentle ? L.lvG : L.lv; }
+  function lvHit(x, y, slack) {
+    var lb = lvBox(), sl = slack * L.cell;
+    return Math.abs(x - lb.x) <= Math.max(lb.w / 2 + 0.06 * L.cell, 22) + sl && Math.abs(y - lb.y) <= Math.max(lb.h / 2 + 0.12 * L.cell, 22) + sl;
+  }
+  function openPicker() {
+    picker = { t0: now };
+    idleHint = null;
+    log('picker', { open: true });
+  }
+  // 毎コマ：押し続けて K.GENTLE_HOLD たったら切り替える（指はまだ置いたまま。はなしてもレベル選びは開かない）
+  function lvPressUpdate() {
+    var lp = lvPress;
+    if (!lp || lp.fired || lp.out || now - lp.t0 < K.GENTLE_HOLD) return;
+    lp.fired = true;
+    setGentle(!gentle, 'hold');
+  }
+
   function onDown(e) {
     e.preventDefault();
     unlockAll();
@@ -2031,11 +2092,11 @@
       log('picker', { open: false, chosen: chosen });
       return;
     }
-    var lb = L.lv;
-    if (!drag && Math.abs(x - lb.x) <= Math.max(lb.w / 2 + 0.06 * L.cell, 22) && Math.abs(y - lb.y) <= Math.max(lb.h / 2 + 0.12 * L.cell, 22)) {
-      picker = { t0: now };
-      idleHint = null;
-      log('picker', { open: true });
+    // BRIEF2／BRIEF8：Lv ボタン。指をはなした時に（長押しになる前なら）レベル選びを開く。
+    //   K.GENTLE_HOLD（0.8秒）押し続けると、やさしいモード／通常モードが切り替わる（その時はレベル選びは開かない）
+    if (!drag && !lvPress && lvHit(x, y, 0)) {
+      lvPress = { id: e.pointerId, t0: now, fired: false, out: false };
+      log('lv-press');
       return;
     }
     if (complete && now - completeAt > 3000 && Math.hypot(x - L.replay.x, y - L.replay.y) < Math.max(1.0 * L.cell, 60)) {
@@ -2065,7 +2126,7 @@
   function checkAutoSnap() {
     if (!drag) return;
     var r = dragRaw(), T = L.slots[drag.p.i];
-    if (Math.hypot(r.x - T.x, r.y - T.y) < K.AUTO_R * L.cell && snapOK(drag.p, r.x, r.y)) {
+    if (Math.hypot(r.x - T.x, r.y - T.y) < K.AUTO_R * reach() * L.cell && snapOK(drag.p, r.x, r.y)) {
       var s = dragShown();
       place(drag.p, s.x, s.y, 'hold');
     }
@@ -2073,6 +2134,11 @@
 
   function onMove(e) {
     lastAct = now;   // BRIEF5R：指を動かしている間は「止まっている」に数えない
+    // BRIEF8：長押しの間に指がボタンから外れたら、長押しもタップも取り消す
+    if (lvPress && e.pointerId === lvPress.id && !lvPress.fired && !lvPress.out && !lvHit(e.clientX, e.clientY, K.GENTLE_SLACK)) {
+      lvPress.out = true;
+      log('lv-press-out');
+    }
     if (!drag || e.pointerId !== drag.id) return;
     e.preventDefault();
     drag.fx = e.clientX;
@@ -2084,6 +2150,15 @@
   function onUp(e) {
     var cancel = e.type === 'pointercancel';
     lastAct = now;   // BRIEF5R：さわらない時間を数えなおす
+    // BRIEF8：Lv ボタンから指をはなした。長押しになる前ならレベル選びを開く（BRIEF2 のタップ）
+    if (lvPress && e.pointerId === lvPress.id) {
+      var lp = lvPress;
+      lvPress = null;
+      if (!cancel && !lp.fired && !lp.out) {
+        if (now - lp.t0 >= K.GENTLE_HOLD) { lp.fired = true; setGentle(!gentle, 'hold'); }   // コマが間に合わなかった時も、長押しは長押し
+        else openPicker();
+      }
+    }
     if (drag && e.pointerId === drag.id) {
       if (typeof e.clientX === 'number') { drag.fx = e.clientX; drag.fy = e.clientY; }
       var r = dragRaw(), p = drag.p;
@@ -2105,6 +2180,7 @@
   }
 
   function dropDrag() {
+    if (lvPress) { lvPress = null; log('lv-press-cancel'); }   // BRIEF8：画面を離れた時は長押しも取り消す
     if (!drag) return;
     var s = dragShown();
     returnToTray(drag.p, s.x, s.y, false);
@@ -2172,9 +2248,41 @@
   }
 
   // ============================================================
+  // BRIEF8：やさしいモードの黄色い光（持っているピースが、離せばはまる所まで来たら、正解の穴が光る）
+  //   a：光の濃さ（ふわっと出て、ふわっと消える）  k：近さ（0=はまる所のふち … 1=穴のまん中）
+  // ============================================================
+  var gglow = { slot: -1, on: false, a: 0, k: 0, since: 0 };
+  var gglowCache = null;
+  function gentleGlowUpdate(dt) {
+    var want = -1;
+    if (gentle && drag) {
+      var r = dragRaw();
+      if (snapOK(drag.p, r.x, r.y)) {
+        want = drag.p.i;
+        var T = L.slots[want];
+        gglow.k = clamp(1 - Math.hypot(r.x - T.x, r.y - T.y) / (K.SNAP_R * reach() * L.cell), 0, 1);
+      }
+    }
+    if (want >= 0 && gglow.slot !== want) { gglow.slot = want; gglow.a = 0; }
+    if ((want >= 0) !== gglow.on) {
+      gglow.on = want >= 0;
+      gglow.since = now;
+      log('gentle-glow', { ch: pieces[gglow.slot].ch, on: gglow.on });
+    }
+    gglow.a += ((want >= 0 ? 1 : 0) - gglow.a) * Math.min(1, dt / 60);
+    if (want < 0 && gglow.a < 0.01) { gglow.slot = -1; gglow.a = 0; }
+  }
+  function gentleGlowSprite(ch) {
+    if (gglowCache && gglowCache.ch === ch) return gglowCache.c;
+    gglowCache = { ch: ch, c: tint(glyphs[ch].side, COL.glow) };
+    return gglowCache.c;
+  }
+
+  // ============================================================
   // 更新
   // ============================================================
   function update(dt) {
+    lvPressUpdate();   // BRIEF8：Lv ボタンの長押し
     // 持ったピースを指の上へ（タッチ）
     if (drag) {
       var k = 1 - Math.exp(-dt / 70);
@@ -2182,6 +2290,7 @@
       drag.oy += (drag.toy - drag.oy) * k;
       checkAutoSnap();
     }
+    if (gentle || gglow.slot >= 0) gentleGlowUpdate(dt);   // BRIEF8
     // トレイへ戻り終わり
     pieces.forEach(function (p) {
       if (p.state === 'return' && now - p.t0 >= K.RETURN_MS) p.state = 'tray';
@@ -2359,6 +2468,36 @@
     ctx.restore();
   }
 
+  // BRIEF8：やさしいモードの黄色い光（穴のうしろのやわらかい光＋穴の形が黄色く光る。3秒で光るヒントと同じ色の系統。星は回さない）
+  function drawGentleGlow() {
+    if (gglow.slot < 0 || gglow.a < 0.01) return;
+    var p = pieces[gglow.slot], gl = glyphs[p.ch], T = L.slots[gglow.slot];
+    var t = (now - gglow.since) / 1000;
+    var pulse = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 0.9);
+    var a = gglow.a * (0.8 + 0.2 * gglow.k);   // 穴に近いほど少し明るく
+    ctx.save();
+    ctx.globalAlpha = a * (0.75 + 0.25 * pulse);
+    var hr = L.cell * (0.76 + 0.05 * pulse);
+    var rg = ctx.createRadialGradient(T.x, T.y, 0, T.x, T.y, hr);
+    rg.addColorStop(0, 'rgba(255,247,160,0.95)');
+    rg.addColorStop(0.55, 'rgba(255,224,80,0.6)');
+    rg.addColorStop(1, 'rgba(255,212,50,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.arc(T.x, T.y, hr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    if (p.state === 'placed') return;   // はまった後は、うしろの光だけが消えていく
+    ctx.save();
+    ctx.globalAlpha = a * (0.7 + 0.3 * pulse);
+    ctx.shadowColor = COL.glowShadow;
+    ctx.shadowBlur = (10 + 12 * pulse) * DPR * L.cell / 90;
+    var spr = gentleGlowSprite(p.ch);
+    ctx.drawImage(spr, T.x - gl.ax / DPR, T.y - gl.ay / DPR, gl.w / DPR, gl.h / DPR);
+    ctx.drawImage(spr, T.x - gl.ax / DPR, T.y - gl.ay / DPR, gl.w / DPR, gl.h / DPR);   // 3秒のヒントと同じく2回重ねて、はっきり
+    ctx.restore();
+  }
+
   function drawBand() {
     var b = L.band, cell = L.cell;
     var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
@@ -2390,7 +2529,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    var gap = hiraOn ? fs * 0.75 : 0;   // BRIEF6：ひらがな OFF の時は、カタカナだけを帯のまん中に
+    var gap = hiraShown() ? fs * 0.75 : 0;   // BRIEF6：ひらがな OFF の時は、カタカナだけを帯のまん中に（BRIEF8：やさしいモードは出す）
     // カタカナ（ピースの色）
     ctx.lineWidth = fs * 0.14;
     ctx.strokeStyle = '#ffffff';
@@ -2401,7 +2540,7 @@
     ctx.lineWidth = fs * 0.05;
     ctx.strokeStyle = kc;
     ctx.strokeText(band.ch, -gap, 0);
-    if (!hiraOn) { ctx.restore(); return; }   // BRIEF6：ひらがな OFF
+    if (!hiraShown()) { ctx.restore(); return; }   // BRIEF6：ひらがな OFF
     // ひらがな（大きく、こい色）
     var fh = fs * 1.08;
     ctx.font = '400 ' + fh + 'px ' + FONT;
@@ -2445,7 +2584,7 @@
     var spr = h.icon ? iconSprite(h.ch, isz) : null;
     var parts = [];
     if (spr) parts.push({ kind: 'icon', w: isz });
-    if (h.hira && hiraOn) parts.push({ kind: 'hira', w: fh * 1.05 });   // BRIEF6：OFF の時はアイコンだけ（L2 と同じ並び）
+    if (h.hira && hiraShown()) parts.push({ kind: 'hira', w: fh * 1.05 });   // BRIEF6：OFF の時はアイコンだけ（L2 と同じ並び）
     var gapX = 0.3 * cell, total = -gapX;
     parts.forEach(function (q) { total += q.w + gapX; });
     var x = -total / 2;
@@ -2542,6 +2681,10 @@
 
   // ---- BRIEF2：大人用の Lv ボタン（音ボタンと同じく小さく目立たなく） ----
   function drawLvButton() {
+    if (gentle) drawGentleButton(); else drawLvPill();
+    drawLvPress();
+  }
+  function drawLvPill() {
     var b = L.lv, cell = L.cell;
     var pop = clamp(1 - (now - lvPop) / 1400, 0, 1);
     ctx.save();
@@ -2557,6 +2700,49 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('Lv' + level, 0, b.h * 0.03);
+    ctx.restore();
+  }
+  // BRIEF8：やさしいモードの間の Lv ボタン：ピンクの「やさしい」（字が読めなくても色で分かるように、いつもはっきり出す）
+  function drawGentleButton() {
+    var b = L.lvG, cell = L.cell;
+    var pop = clamp(1 - (now - lvPop) / 1400, 0, 1);
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    var s = 1 + 0.12 * Math.sin(Math.PI * clamp((now - lvPop) / 500, 0, 1)) * (pop > 0 ? 1 : 0);
+    ctx.scale(s, s);
+    roundRect(ctx, -b.w / 2, -b.h / 2, b.w, b.h, b.h / 2);
+    ctx.fillStyle = pop > 0 ? '#ffbcd8' : '#ffd3e6';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.5, 0.035 * cell);
+    ctx.strokeStyle = '#f07cad';
+    ctx.stroke();
+    ctx.fillStyle = '#d0457f';
+    ctx.font = '700 ' + (b.h * 0.56) + 'px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('やさしい', 0, b.h * 0.04, b.w * 0.86);
+    ctx.restore();
+  }
+  // BRIEF8：長押しの進み具合（ボタンの左の小さなピンクの輪。タップで一瞬だけ出ないよう、少し押してから出す）
+  function drawLvPress() {
+    var lp = lvPress;
+    if (!lp || lp.fired || lp.out) return;
+    var el = now - lp.t0;
+    if (el < 120) return;
+    var b = lvBox(), cell = L.cell;
+    var u = clamp(el / K.GENTLE_HOLD, 0, 1);
+    var cx = b.x - b.w / 2 - 0.24 * cell, cy = b.y, r = 0.13 * cell;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 0.05 * cell;
+    ctx.strokeStyle = 'rgba(240,124,173,0.25)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#f07cad';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -2785,6 +2971,7 @@
     drawPlaceHint();
     drawTrayCycleRegion();   // BRIEF5R
     drawHint();
+    drawGentleGlow();        // BRIEF8
     pieces.forEach(function (p) { if (p.state === 'placed') drawPlaced(p); });
     drawAutoIcons();         // BRIEF5
     drawBand();
@@ -4849,6 +5036,15 @@
     // BRIEF7
     SNAP_URL: SNAP_URL, SNAP_TARGET: SNAP_TARGET, SNLOG: SNLOG,
     get snapRec() { return snapRec; },
+    // BRIEF8
+    GENTLE_KEY: GENTLE_KEY,
+    get gentle() { return gentle; },
+    get lvPress() { return lvPress ? { t0: lvPress.t0, fired: lvPress.fired, out: lvPress.out } : null; },
+    get gentleGlow() { return { slot: gglow.slot, on: gglow.on, a: gglow.a, k: gglow.k }; },
+    get dragView() { if (!drag) return null; var r = dragRaw(), s = dragShown(); return { ch: drag.p.ch, raw: r, shown: s }; },
+    get hiraShown() { return hiraShown(); },
+    reach: reach,
+    setGentle: function (on) { setGentle(on, 'test'); },
     // BRIEF6
     HIRA_KEY: HIRA_KEY,
     get hiraOn() { return hiraOn; },
