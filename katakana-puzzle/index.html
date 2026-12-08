@@ -114,7 +114,11 @@
     IDLE_DUR: 2800,
     DEAL_DELAY: 380,
     RETURN_MS: 360,
-    SNAP_MS: 120
+    SNAP_MS: 120,
+    SINK_MS: 80,       // BRIEF7：マスに着いた直後の小さな沈み込みの長さ（ms。60fps で約5コマ）。今の「ポン」はこの後に続く
+    SINK: 0.05,        // BRIEF7：沈み込みの深さ（ピースがいちばん縮んだ時に小さくなる割合）
+    FLASH_MS: 260,     // BRIEF7：はまったマスが一瞬明るく光る長さ（ms。1回だけ・点滅しない）
+    FLASH_A: 0.4       // BRIEF7：その光のいちばん明るい時の濃さ（まん中。まわりはやわらかく消える）
   };
 
   var COL = {
@@ -708,7 +712,8 @@
     log('snap', { ch: p.ch, how: how, dist: Math.round(dist * 100) / 100, placed: placedCount });
     sfxClick();
     voicePhrase(p.ch);   // BRIEF3：phrase ファイル「（単語）の （文字）」。無ければ合成音で同じ文面
-    // 小さなフラッシュとキラキラ
+    // 小さなフラッシュとキラキラ（BRIEF7：マスが一瞬明るく光る 'flash' を輪の下に足した）
+    particles.push({ kind: 'flash', x: T.x, y: T.y, t0: now + K.SNAP_MS, life: K.FLASH_MS });
     particles.push({ kind: 'ring', x: T.x, y: T.y, t0: now + K.SNAP_MS, life: 450 });
     for (var i = 0; i < 7; i++) {
       var a = Math.random() * Math.PI * 2, v = (0.9 + Math.random() * 0.9) * L.cell / 1000;
@@ -760,6 +765,7 @@
         master.connect(ac.destination);
       } catch (e) { ac = null; return; }
       sfxDecodeAll();   // BRIEF4：先に読んでおいた物の効果音のファイルを、ここでデコードする
+      sfxDecode(snapRec);   // BRIEF7：先に読んでおいたはまった時のカチッ（snap.mp3）も
     }
     if (ac.state !== 'running' && ac.resume) { try { ac.resume(); } catch (e) { /* */ } }
     if (!audioPrimed) {
@@ -833,10 +839,68 @@
     log('sfx', { name: name });
     try {
       var t = ac.currentTime + 0.005;
-      if (name === 'click') synthClick(ac, master, t); else synthFanfare(ac, master, t);
+      if (name === 'click') snapPlay(t); else synthFanfare(ac, master, t);
     } catch (e) { log('sfx-error', { msg: String(e) }); }
   }
   function sfxClick() { sfx('click'); }
+
+  // ============================================================
+  // BRIEF7：はまった時のカチッの実録化（katakana-puzzle/audio/snap.mp3。出所・ライセンスは audio/snap-SOURCES.md）
+  //   読み込み・デコード・大きさのそろえ方・頭の無音の飛ばし方は BRIEF4 の物の効果音と同じ仕組みを使う。
+  //   はまった時（全レベル）に、読めていればファイルを、まだ読めていない（読み込み中・無い・壊れている・通信できない）時は
+  //   今の合成カチッを鳴らす（後から遅れてファイルの音を鳴らすことはしない）。鳴らす時刻・音 OFF の扱いは今のカチッと同じ。
+  //   大きさは、今の合成カチッ（毎回少しずつ違う）を同じ測り方で測った中央値にそろえる。
+  // ============================================================
+  var SNAP_URL = 'audio/snap.mp3';
+  var SNAP_TARGET = -25;    // そろえる大きさ（dB、sfxMeasure の目盛り）。合成カチッ40回の中央値 −25.2（−27.7〜−23.3）
+  var snapRec = { ch: 'snap', url: SNAP_URL, state: 'wait', why: '', data: null, buf: null,
+    dur: 0, gain: 1, offset: 0, lufs: -Infinity, peak: 0, tries: 0, bytes: 0, target: SNAP_TARGET };
+  var SNLOG = [];           // はまった時のカチッの記録（確認用）
+
+  function snapLoad() {
+    var rec = snapRec;
+    if (!window.fetch || location.protocol === 'file:') {
+      sfxSet(rec, 'failed', window.fetch ? 'file' : 'nofetch');   // 読みに行けない：今の合成カチッのまま
+      rec.tries = SFX_TRIES;
+      return;
+    }
+    if (rec.state !== 'wait' && rec.state !== 'failed') return;
+    rec.state = 'loading';
+    rec.tries++;
+    sfxFetch(rec);
+  }
+  function snapPlay(t) {
+    var rec = snapRec, via = 'synth', why = '';
+    if (rec.state === 'ready' && rec.buf) {
+      var src = null, gn = null;
+      try {
+        gn = ac.createGain();
+        gn.gain.value = rec.gain;
+        gn.connect(master);
+        src = ac.createBufferSource();
+        src.buffer = rec.buf;
+        src.connect(gn);
+        src.start(t, rec.offset);
+        via = 'file';
+        setTimeout(function () { try { gn.disconnect(); } catch (e) { /* */ } }, (rec.dur - rec.offset + 0.6) * 1000);
+      } catch (e) {
+        // 鳴らせなかったファイル：次からは合成カチッ。今回も合成カチッで鳴らす
+        try { if (src) src.disconnect(); if (gn) gn.disconnect(); } catch (e2) { /* */ }
+        sfxSet(rec, 'missing', 'play');
+      }
+    }
+    if (via !== 'file') {
+      why = rec.state === 'missing' || rec.state === 'failed' ? rec.state + ':' + rec.why : rec.state;
+      synthClick(ac, master, t);
+      // 通信できなかっただけなら、もう一度だけ読みに行く（次にはまった時のため）
+      if (rec.state === 'failed' && rec.tries < SFX_TRIES) { rec.state = 'wait'; snapLoad(); }
+      else if (rec.state === 'fetched') sfxDecode(rec);
+    }
+    var e = { t: Math.round(performance.now()), via: via, why: why, level: level };
+    if (via === 'file') { e.gain = Math.round(rec.gain * 1000) / 1000; e.offset = Math.round(rec.offset * 1000) / 1000; }
+    SNLOG.push(e);
+    if (SNLOG.length > 600) SNLOG.shift();
+  }
 
   function pickVoice() {
     var ss = window.speechSynthesis;
@@ -1391,7 +1455,11 @@
     var rec = sstore[ch];
     rec.state = 'loading';
     rec.tries++;
-    fetch(rec.url).then(function (res) {
+    sfxFetch(rec).then(sfxPump, sfxPump);
+  }
+  // 1つのファイルを読んで、デコードへ渡す（BRIEF7 の snap.mp3 も同じ読み方）
+  function sfxFetch(rec) {
+    return fetch(rec.url).then(function (res) {
       var type = (res.headers && res.headers.get('content-type')) || '';
       if (res.status === 404 || res.status === 410 || (res.ok && /text\/html/i.test(type))) { sfxSet(rec, 'missing', 'notfound'); return null; }
       if (!res.ok) { sfxSet(rec, 'failed', 'http' + res.status); return null; }
@@ -1405,7 +1473,7 @@
       sfxDecode(rec);
     }).catch(function () {
       if (rec.state === 'loading') sfxSet(rec, 'failed', 'network');   // 通信できなかった（file:// で開いた時も）
-    }).then(sfxPump, sfxPump);
+    });
   }
   // 持った時に合成音になった文字で、通信できなかっただけのものは、もう一度だけ読みに行く（次に持った時のため）
   function sfxRetry(rec) {
@@ -1447,7 +1515,8 @@
   function sfxPrepare(rec, buf) {
     var m = sfxMeasure(buf);
     if (!(m.peak > 1e-4)) { sfxSet(rec, 'missing', 'silent'); return; }
-    var g = isFinite(m.lufs) ? Math.pow(10, (SFX_TARGET - m.lufs) / 20) : 1;
+    var target = rec.target !== undefined ? rec.target : SFX_TARGET;   // BRIEF7：snap.mp3 は合成カチッの大きさにそろえる
+    var g = isFinite(m.lufs) ? Math.pow(10, (target - m.lufs) / 20) : 1;
     if (m.peak * g > SFX_PEAK) g = SFX_PEAK / m.peak;
     rec.buf = buf;
     rec.dur = buf.duration;
@@ -2210,7 +2279,15 @@
       return;
     }
     var a2 = age - K.SNAP_MS;
-    var pop = a2 < 320 ? 1 + 0.12 * Math.sin(Math.PI * a2 / 320) : 1;
+    var pop;
+    if (a2 < K.SINK_MS) {
+      // BRIEF7：マスに着いた瞬間の「カチッと沈む」（すっと少し縮んで、ゆっくり戻る。数コマだけ）
+      var su = a2 / K.SINK_MS, sd = su < 0.35 ? easeOutCubic(su / 0.35) : 0.5 + 0.5 * Math.cos(Math.PI * (su - 0.35) / 0.65);
+      pop = 1 - K.SINK * sd;
+    } else {
+      a2 -= K.SINK_MS;   // 今の「ポン」は沈み込みの後に続ける（形・大きさ・長さは今のまま）
+      pop = a2 < 320 ? 1 + 0.12 * Math.sin(Math.PI * a2 / 320) : 1;
+    }
     var dy = 0;
     if (complete && celebrated) {
       // お祝いの波（右の ア 行から左へ）
@@ -2665,7 +2742,20 @@
       if (now < q.t0) return;
       var u = (now - q.t0) / q.life;
       ctx.save();
-      if (q.kind === 'ring') {
+      if (q.kind === 'flash') {
+        // BRIEF7：はまったマスが一瞬明るく光る（今の輪と同じ暖かい白。1回だけ、すっと明るくなって、なめらかに消える）
+        var fa = u < 0.15 ? Math.sin(Math.PI / 2 * u / 0.15) : Math.pow((1 - u) / 0.85, 2);
+        var fr = 0.62 * L.cell;
+        var gr = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, fr);
+        gr.addColorStop(0, 'rgba(255,251,224,1)');
+        gr.addColorStop(0.55, 'rgba(255,251,224,0.7)');
+        gr.addColorStop(1, 'rgba(255,251,224,0)');
+        ctx.globalAlpha = K.FLASH_A * fa;
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, fr, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (q.kind === 'ring') {
         ctx.globalAlpha = 0.9 * (1 - u);
         ctx.lineWidth = 0.08 * L.cell * (1 - u) + 1;
         ctx.strokeStyle = '#fffbe0';
@@ -4697,6 +4787,7 @@
     lastFrame = now;
     resetGame();
     requestAnimationFrame(frame);
+    snapLoad();          // BRIEF7：はまった時のカチッ（snap.mp3）を先読み（全レベルで使うので一番先に）
     sfxPreloadAll();     // BRIEF4：物の効果音の実録ファイルを先読み（デコードは最初のタッチの後）
     voicePreloadAll();   // BRIEF3：音声ファイルの有無を確かめて先読み
   }
@@ -4755,6 +4846,9 @@
     get ahRounds() { return ahRounds; },
     get lastAct() { return lastAct; },
     ahIconPos: ahIconPos, ahTrayIconPos: ahTrayIconPos,
+    // BRIEF7
+    SNAP_URL: SNAP_URL, SNAP_TARGET: SNAP_TARGET, SNLOG: SNLOG,
+    get snapRec() { return snapRec; },
     // BRIEF6
     HIRA_KEY: HIRA_KEY,
     get hiraOn() { return hiraOn; },
