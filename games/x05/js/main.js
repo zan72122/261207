@@ -98,7 +98,7 @@
       const inBook = x < 2 + K.GUT + 0.15 && y < 2 + K.GUT + 0.15;
       if (best >= 0) { const k = 0.35 * (1 - bd / 0.62); x = U.lerp(x, SL[best].x + 0.5, k); y = U.lerp(y, SL[best].y + 0.5, k); }
       r.cx = x; r.cy = y;
-      r.sc = U.lerp(r.sc, best >= 0 ? 1 : inBook ? 0.86 : WORLD.CS, 0.25);
+      r.sc = U.lerp(r.sc, best >= 0 ? 1 : inBook ? 0.86 : r.home.s, 0.25);
       r.ang = U.lerp(r.ang, best >= 0 ? 0 : 0.05, 0.2);
       r.cardAmt = U.lerp(r.cardAmt, best >= 0 ? 0.35 : 1, 0.2);
     }

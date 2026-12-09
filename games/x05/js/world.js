@@ -4,7 +4,7 @@ const WORLD = (() => {
   const PI2 = Math.PI * 2;
   const G = K.GUT, BM = 0.11; // 絵本の余白
   const SLOTS = [{ x: 0, y: 0 }, { x: 1 + G, y: 0 }, { x: 0, y: 1 + G }, { x: 1 + G, y: 1 + G }];
-  const CS = 0.58; // トレーのカードの大きさ
+  let CS = 0.58; // トレーのカードの大きさ（縦画面では大きめ）
   class Room {
     constructor(def) {
       this.def = def; this.slot = -1;
@@ -61,7 +61,8 @@ const WORLD = (() => {
     const bx0 = -BM, bx1 = bw + BM, by0 = -BM, by1 = bw + BM;
     const cards = rooms.filter(r => r.def.id !== 'living');
     bboxBook = { x0: bx0 - 0.1, y0: by0 - 0.1, x1: bx1 + 0.1, y1: by1 + 0.1 };
-    const sp = CS + 0.12;
+    CS = landscape ? 0.58 : Math.min(0.7, (bx1 - bx0 - 0.2) / 3);
+    const sp = landscape ? CS + 0.12 : CS + 0.1;
     if (landscape) {
       const x = bx1 + 0.17 + CS / 2, c = bw / 2;
       cards.forEach((r, i) => { r.home = { x, y: c + (i - 1) * sp, s: CS, a: [-0.06, 0.05, -0.03][i] }; });
@@ -220,5 +221,5 @@ const WORLD = (() => {
     ctx.restore();
     if (glow > 0.01) TEX.glow(ctx, x + w / 2, y + h / 2, 0.2, 'rgba(255,210,130,0.8)', glow * 0.7);
   }
-  return { Room, SLOTS, CS, cam, layout, camFor, applyCam, toWorld, toScreen, makeTextures, drawTable, drawBook, drawEmptySlot, drawRoom, drawPiece, drawBridge, get landscape() { return landscape; }, get VW() { return VW; }, get VH() { return VH; }, get DPR() { return DPR; } };
+  return { Room, SLOTS, get CS() { return CS; }, cam, layout, camFor, applyCam, toWorld, toScreen, makeTextures, drawTable, drawBook, drawEmptySlot, drawRoom, drawPiece, drawBridge, get landscape() { return landscape; }, get VW() { return VW; }, get VH() { return VH; }, get DPR() { return DPR; } };
 })();
