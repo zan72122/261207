@@ -206,7 +206,7 @@
         const a = a0 + B.clamp(d, -1.0, 1.0) * 0.6 + (rng() - 0.5) * 0.5;
         const L = o.fuzz * (0.4 + rng() * 0.9);
         const c = o.color(p.x - p.nx * 1.5, p.y - p.ny * 1.5);
-        ctx.strokeStyle = B.rgba(B.shade(c, (rng() - 0.5) * 0.2), 0.75);
+        ctx.strokeStyle = B.rgba(B.shade(c, (rng() - 0.5) * 0.2), o.fuzzAlpha || 0.5);
         ctx.lineWidth = (o.width || 0.6) * (0.5 + rng() * 0.6);
         ctx.beginPath();
         const sx = p.x - p.nx * L * 0.35, sy = p.y - p.ny * L * 0.35;

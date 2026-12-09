@@ -20,7 +20,7 @@
     if (VW >= VH * 0.95) {
       S = Math.max(VW / 1600, VH / 1000);
     } else {
-      S = VW / 1100;
+      S = Math.max(VW / 1100, VH / 2100);
       cy = 600;
     }
     const hw = VW / 2 / S, hh = VH / 2 / S;
@@ -423,9 +423,41 @@
         n -= 1;
       }
     }
+    hintTick(t);
     FX.update(dt, view, t);
     if (B.Animals) B.Animals.update(dt, state, view);
     AU.update(dt, state, ENV);
+  }
+
+  // さわらずにいると、ときどき「ここをさわるとこうなるよ」と見せる
+  let lastHint = 0;
+  function hintTick(t) {
+    const idle = t - state.lastInput;
+    let wait, gap;
+    if (state.phase === 'pre') { wait = 5; gap = 4.5; }
+    else if (state.phase === 'gather' || state.phase === 'cycle') { wait = 24; gap = 16; }
+    else return;
+    if (idle < wait || t - lastHint < gap) return;
+    lastHint = t;
+    let x, y;
+    if (state.phase === 'pre') {
+      // 地面のどこかで、雪がふわっと舞う
+      x = B.lerp(Math.max(view.x0 + 120, 300), Math.min(view.x1 - 120, 1300), Math.random());
+      y = B.lerp(CAM.HZ + 140, Math.min(view.y1 - 80, 900), Math.random());
+      if (B.mittenHit(x, y)) y -= 160;
+      FX.ripple(x, y);
+      setTimeout(() => FX.ripple(x, y), 260);
+      FX.burst(x, y, 7, { power: 0.45 });
+    } else {
+      const m = B.mittenPos();
+      x = m.x; y = m.y + 8;
+      FX.ripple(x, y, 150);
+      setTimeout(() => FX.ripple(x, y, 150), 300);
+      for (let i = 0; i < 6; i++) {
+        const a = Math.random() * Math.PI * 2;
+        FX.glint(x + Math.cos(a) * 120, y + Math.sin(a) * 40, 5, 0.5);
+      }
+    }
   }
 
   function reveal() {
@@ -579,24 +611,59 @@
       ctx.fillRect(view.x0, view.y0, view.x1 - view.x0, view.y1 - view.y0);
       ctx.globalCompositeOperation = 'source-over';
     }
-    if (env.lamp > 0.001 || env.windows > 0.001) drawLights(env);
+    if (env.windows > 0.001) drawWindows(env);
+    if (env.lamp > 0.001) drawLights(env);
     ctx.drawImage(vignette, view.x0, view.y0, view.x1 - view.x0, view.y1 - view.y0);
     FX.drawRipples(ctx, 1);
   }
 
-  let windows = null;
+  // 窓のあかり：遊具や木にかくれる窓は前もって調べておく
+  let windows = null, winVisDone = false;
+  function windowVis() {
+    const Lo = layers.obj[2] || layers.obj[1], Lt = layers.tree[2] || layers.tree[1];
+    if (!Lo || !Lt) return false;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const w of windows) { x0 = Math.min(x0, w.x0); y0 = Math.min(y0, w.y0); x1 = Math.max(x1, w.x1); y1 = Math.max(y1, w.y1); }
+    x0 = Math.floor(x0) - 2; y0 = Math.floor(y0) - 2; x1 = Math.ceil(x1) + 2; y1 = Math.ceil(y1) + 2;
+    const k = 0.5, cw = Math.ceil((x1 - x0) * k), ch = Math.ceil((y1 - y0) * k);
+    const cv = B.canvas(cw, ch), g = cv.getContext('2d');
+    g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+    for (const L of [Lo, Lt]) g.drawImage(L.cv, L.bb.x0, L.bb.y0, L.bb.x1 - L.bb.x0, L.bb.y1 - L.bb.y0);
+    const d = g.getImageData(0, 0, cw, ch).data;
+    for (const w of windows) {
+      let sum = 0, n = 0;
+      const ax = Math.max(0, Math.floor((w.x0 - x0) * k)), bx = Math.min(cw - 1, Math.ceil((w.x1 - x0) * k));
+      const ay = Math.max(0, Math.floor((w.y0 - y0) * k)), by = Math.min(ch - 1, Math.ceil((w.y1 - y0) * k));
+      for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { sum += d[(y * cw + x) * 4 + 3]; n++; }
+      const occ = n ? sum / n / 255 : 0;
+      w.vis *= B.clamp(1 - occ * 2.2, 0, 1);
+    }
+    return true;
+  }
+  function drawWindows(env) {
+    if (!windows) windows = B.windowList();
+    if (!winVisDone) winVisDone = windowVis();
+    if (!winVisDone) return;
+    ctx.save();
+    for (const w of windows) {
+      if (w.warm < 0.25 || w.vis < 0.05) continue;
+      const a = env.windows * (0.55 + 0.4 * w.warm) * w.vis;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'rgba(255,200,128,' + a * 0.9 + ')';
+      ctx.fillRect(w.x0, w.y0, w.x1 - w.x0, w.y1 - w.y0);
+      const cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2, R = (w.x1 - w.x0) * 1.6;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+      g.addColorStop(0, 'rgba(255,160,80,' + a * 0.22 + ')');
+      g.addColorStop(1, 'rgba(255,160,80,0)');
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    }
+    ctx.restore();
+  }
   function drawLights(env) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    if (env.windows > 0.001) {
-      if (!windows) windows = B.windowList();
-      for (const w of windows) {
-        if (w.warm < 0.25) continue;
-        const a = env.windows * (0.35 + 0.4 * w.warm);
-        ctx.fillStyle = 'rgba(255,190,110,' + a + ')';
-        ctx.fillRect(w.x0, w.y0, w.x1 - w.x0, w.y1 - w.y0);
-      }
-    }
     const lp = B.lampPos;
     if (lp && env.lamp > 0.001) {
       const a = env.lamp;
@@ -791,12 +858,13 @@
     FX._first = true;
     makeClouds();
     makeVignette();
-    if (B.Animals) B.Animals.init();
     bindInput();
     bindFx();
     const ff = parseFloat(Q.get('ff') || '0');
     buildAll(ff > 0 || Q.has('sync'));
+    if (B.Animals) B.Animals.init();
     mittenSpr = B.makeMitten(Math.max(2, S * DPR * 1.3));
+    if (B.Animals) B.Animals.setScale(S * DPR);
     if (ff > 0) {
       const steps = Math.round(ff * 30);
       for (let i = 0; i < steps; i++) {
@@ -811,6 +879,7 @@
         computeView();
         buildAll(false);
         mittenSpr = B.makeMitten(Math.max(2, S * DPR * 1.3));
+        if (B.Animals) B.Animals.setScale(S * DPR);
         windows = null;
       }, 250);
     });

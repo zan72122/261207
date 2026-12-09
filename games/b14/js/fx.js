@@ -185,8 +185,8 @@
     FX.glints.push({ x, y, s: size, life: 0, max: life || 0.5 + rnd() * 0.4 });
   };
 
-  FX.ripple = function (x, y) {
-    FX.ripples.push({ x, y, t: 0 });
+  FX.ripple = function (x, y, r0) {
+    FX.ripples.push({ x, y, t: 0, r0: r0 || 26 });
   };
 
   FX.update = function (dt, view, time) {
@@ -331,11 +331,14 @@
     ctx.save();
     for (const r of FX.ripples) {
       const t = r.t / 0.7;
-      ctx.globalAlpha = (1 - t) * 0.55;
+      ctx.globalAlpha = Math.min(1, t * 8) * (1 - t) * (1 - t) * 0.5;
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = (6 * (1 - t) + 1.5) / scale;
+      ctx.lineWidth = (4 * (1 - t) + 1) / scale;
+      // 地面の上では、雪の面にそってひらたく広がる
+      const flat = r.y > CAM.HZ + 20 ? 0.42 : 1;
+      const R = (r.r0 + t * (60 + r.r0 * 0.5)) / scale;
       ctx.beginPath();
-      ctx.arc(r.x, r.y, (14 + t * 46) / scale, 0, Math.PI * 2);
+      ctx.ellipse(r.x, r.y, R, R * flat, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();

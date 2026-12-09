@@ -658,7 +658,21 @@
     const out = [];
     for (const h of FAR.houses) {
       const wins = h.windows || windowRects(h, true);
-      for (const w of wins) out.push({ x0: B.px(w.X0, h.Z), x1: B.px(w.X1, h.Z), y0: B.gyh(h.Z, w.h1), y1: B.gyh(h.Z, w.h0), warm: w.warm, Z: h.Z });
+      for (const w of wins) {
+        const o = { x0: B.px(w.X0, h.Z), x1: B.px(w.X1, h.Z), y0: B.gyh(h.Z, w.h1), y1: B.gyh(h.Z, w.h0), warm: w.warm, Z: h.Z, vis: 1 };
+        // 手前の針葉樹にかくれる窓
+        const cx = (o.x0 + o.x1) / 2, cy = (o.y0 + o.y1) / 2;
+        for (const t of FAR.trees) {
+          if (!t.ever || t.Z >= h.Z) continue;
+          const u = B.upm(t.Z), x = B.px(t.X, t.Z), yb = B.gy(t.Z), H = t.h * u;
+          const f = (yb - cy) / H;
+          if (f < 0 || f > 0.95) continue;
+          const tt = B.clamp((f - 0.12) / 0.8, 0, 1);
+          const hw = H * (0.3 * (1 - tt) + 0.05) * 1.05;
+          if (Math.abs(cx - x) < hw) o.vis = 0;
+        }
+        out.push(o);
+      }
     }
     return out;
   };
