@@ -53,7 +53,7 @@ function gardenInit() {
     TREE.items.push({ t: 'c', p, r: rad, spr: bakeClump(rad, bright, 100 + TREE.items.length), ph: r() * TAU, z: p[2] });
   }
   const limbs = [
-    [[2.9, 0, 2.6, 0.3], [2.78, 1.6, 2.55, 0.26], [2.6, 3.2, 2.5, 0.22]],
+    [[3.3, 0, 3.0, 0.3], [3.05, 1.6, 2.8, 0.26], [2.65, 3.2, 2.52, 0.22]],
     [[2.6, 3.2, 2.5, 0.17], [1.8, 4.8, 2.2, 0.13], [1.0, 6.3, 1.8, 0.1], [0.5, 7.5, 1.3, 0.07], [0.22, 8.15, 0.85, 0.045], [0.15, 8.3, 0.65, 0.03]],
     [[2.6, 3.2, 2.5, 0.15], [3.4, 5.0, 2.7, 0.11], [3.7, 6.8, 2.8, 0.08], [3.5, 8.4, 2.6, 0.05]],
     [[2.6, 3.4, 2.5, 0.13], [2.3, 5.6, 2.4, 0.1], [2.1, 7.6, 2.3, 0.07], [2.0, 9.1, 2.2, 0.04]],
@@ -69,8 +69,8 @@ function gardenInit() {
   const fc = [[246, 150, 30], [250, 210, 40], [150, 90, 200], [232, 60, 70], [255, 255, 255], [240, 120, 170]];
   for (let i = 0; i < 160; i++) GARDEN.flowers.push([rr(-16, 16), rr(4.45, 4.75), rr(0.12, 0.3), fc[r() * fc.length | 0]]);
   // 手前の草
-  for (let i = 0; i < 700; i++) {
-    const x = rr(-8, 8), z = rr(-3.6, -1.2);
+  for (let i = 0; i < 950; i++) {
+    const x = rr(-8, 8), z = i < 700 ? rr(-3.6, -1.2) : rr(-5.6, -3.6);
     if (Math.abs(x) < 2.3 && z > -2.05) continue;
     GARDEN.blades.push([x, z, rr(0.05, 0.12), rr(-0.03, 0.03), r() * 4 | 0, r() * TAU]);
   }
@@ -91,8 +91,8 @@ function drawLawn(ctx) {
   for (let x = -30; x < 30; x += 3) quad(ctx, proj(x, 0, 5.5), proj(x + 1.5, 0, 5.5), proj(x + 1.5, 0, -4.5), proj(x, 0, -4.5), ctx.fillStyle);
   for (const s of GARDEN.spots) {
     const p = proj(s[0], 0, s[1]);
-    ctx.fillStyle = s[3] > 0 ? 'rgba(60,100,30,0.10)' : 'rgba(190,210,120,0.08)';
-    ctx.beginPath(); ctx.ellipse(p[0], p[1], s[2] * p[2], s[2] * p[2] * 0.28 * (G.cam.h / 3), 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = s[3] > 0 ? 'rgba(60,100,30,0.06)' : 'rgba(190,210,120,0.05)';
+    ctx.beginPath(); ctx.ellipse(p[0], p[1], s[2] * p[2], s[2] * p[2] * G.cam.h / (s[1] + G.cam.D), 0, 0, TAU); ctx.fill();
   }
 }
 
@@ -143,11 +143,11 @@ function drawHedge(ctx) {
 }
 
 function drawTreeShadow(ctx) {
-  const p = proj(3.9, 0, 3.6), k = p[2];
+  const p = proj(4.3, 0, 4.0), k = p[2];
   const a = 0.08 + 0.16 * G.sunOut;
   const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], 2.8 * k);
   g.addColorStop(0, 'rgba(20,50,10,' + a + ')'); g.addColorStop(1, 'rgba(20,50,10,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(p[0], p[1], 2.8 * k, 0.9 * k * (G.cam.h / 3), 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(p[0], p[1], 2.8 * k, 2.2 * k * G.cam.h / (4.0 + G.cam.D), 0, 0, TAU); ctx.fill();
 }
 
 function drawTree(ctx) {

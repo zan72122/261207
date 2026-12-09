@@ -12,14 +12,14 @@ function balloonInit() {
   }
 }
 
-function balloonUpdate(dt, kids) {
+function balloonUpdate(dt, kids, rdt) {
   const list = BAL.list;
   for (const b of list) {
     let A;
     if (b.kid < 0) A = snagPos();
     else {
       const k = kids[b.kid], h = kidHandWorld(k);
-      if (b.tr < 1) { b.tr = Math.min(1, b.tr + dt / 0.7); const e = sstep(0, 1, b.tr); A = [lerp(b.from[0], h[0], e), lerp(b.from[1], h[1], e), lerp(b.from[2], h[2], e)]; }
+      if (b.tr < 1) { b.tr = Math.min(1, b.tr + rdt / 0.8); const e = sstep(0, 1, b.tr); A = [lerp(b.from[0], h[0], e), lerp(b.from[1], h[1], e), lerp(b.from[2], h[2], e)]; }
       else A = h;
     }
     b.A = A;
@@ -35,7 +35,7 @@ function balloonUpdate(dt, kids) {
     // 頭にぶつからない
     if (b.kid >= 0) {
       for (const k of kids) {
-        const hy = kidFootY(k) + k.J.headY, dx = b.p[0] - k.x, dy = b.p[1] - hy, dz = b.p[2] - k.z, d = Math.hypot(dx, dy, dz);
+        const hy = kidFootY(k) + k.J.headY * KS, dx = b.p[0] - k.x, dy = b.p[1] - hy, dz = b.p[2] - k.z, d = Math.hypot(dx, dy, dz);
         if (d < 0.38 && d > 1e-4) { const push = 0.38 - d; b.p[0] += dx / d * push; b.p[1] += dy / d * push; b.p[2] += dz / d * push; const vn = (v[0] * dx + v[1] * dy + v[2] * dz) / d; if (vn < 0) { v[0] -= vn * dx / d; v[1] -= vn * dy / d; v[2] -= vn * dz / d; } }
       }
     }

@@ -14,18 +14,19 @@ function makeCloud(seed, w, h) {
     puffs.push([u * w, py, pr]);
   }
   puffs.sort((a, b) => a[1] - b[1]);
-  // 影になる下側
   for (const p of puffs) {
-    const g = c.createRadialGradient(p[0], p[1] + p[2] * 0.3, 0, p[0], p[1] + p[2] * 0.3, p[2] * 1.15);
-    g.addColorStop(0, 'rgba(196,206,224,0.9)'); g.addColorStop(1, 'rgba(196,206,224,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1] + p[2] * 0.3, p[2] * 1.15, 0, TAU); c.fill();
-  }
-  for (const p of puffs) {
-    const g = c.createRadialGradient(p[0] - p[2] * 0.35, p[1] - p[2] * 0.45, p[2] * 0.1, p[0], p[1], p[2]);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(250,252,255,0.97)');
-    g.addColorStop(0.9, 'rgba(222,230,243,0.75)'); g.addColorStop(1, 'rgba(222,230,243,0)');
+    const g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], p[2]);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.62, 'rgba(255,255,255,0.96)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1], p[2], 0, TAU); c.fill();
   }
+  // 下側の影と、左上からの光
+  c.globalCompositeOperation = 'source-atop';
+  const sh = c.createLinearGradient(0, h * 0.25, 0, base);
+  sh.addColorStop(0, 'rgba(180,194,216,0)'); sh.addColorStop(0.6, 'rgba(178,192,216,0.35)'); sh.addColorStop(1, 'rgba(160,176,204,0.7)');
+  c.fillStyle = sh; c.fillRect(0, 0, w, h);
+  const sh2 = c.createLinearGradient(0, 0, w, 0);
+  sh2.addColorStop(0, 'rgba(255,252,240,0.25)'); sh2.addColorStop(1, 'rgba(170,186,212,0.25)');
+  c.fillStyle = sh2; c.fillRect(0, 0, w, h);
   // 底を平らに
   c.globalCompositeOperation = 'destination-out';
   const g2 = c.createLinearGradient(0, base - h * 0.04, 0, base + h * 0.08);
@@ -229,8 +230,9 @@ function drawRow(ctx, row) {
     // 庭木
     if (h.tree && k * 2 > 3) {
       const tp = proj(xr + 0.6, h.tree, z - 1.5), tk = tp[2];
-      ctx.fillStyle = col(mixc([66, 108, 58], G.haze, hz));
-      ctx.beginPath(); ctx.ellipse(tp[0], tp[1], 1.4 * tk, 1.6 * tk, 0, 0, TAU); ctx.fill();
+      const tc = mixc([70, 112, 58], G.haze, hz), tg = ctx.createRadialGradient(tp[0] - 0.5 * tk, tp[1] - 0.6 * tk, 0.1 * tk, tp[0], tp[1], 1.7 * tk);
+      tg.addColorStop(0, col(mulc(tc, 1.3))); tg.addColorStop(1, col(mulc(tc, 0.7)));
+      ctx.fillStyle = tg; ctx.beginPath(); ctx.ellipse(tp[0], tp[1], 1.4 * tk, 1.6 * tk, 0, 0, TAU); ctx.fill();
     }
   }
 }

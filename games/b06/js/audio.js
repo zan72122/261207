@@ -11,8 +11,7 @@ const AU = {
     this.m = ctx.createGain(); this.m.gain.value = 0.75;
     this.m.connect(comp); comp.connect(ctx.destination);
     const len = ctx.sampleRate * 2, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = last * 0.6 + w * 0.4; d[i] = i % 2 ? w : last; }
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.nb = b;
     // そよ風（ずっと鳴っている小さな環境音）
     const src = ctx.createBufferSource(); src.buffer = b; src.loop = true;

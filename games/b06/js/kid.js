@@ -130,9 +130,10 @@ function kidSkeleton(k) {
     J[s < 0 ? 'L' : 'R'] = { f: [fx, fy], k: [kx, ky], h: [hx, hipY], s: [sx, sy], e: [ex, ey], w: [hx2, hy2] };
   }
 }
+const KS = 1.08;
 function kidHandWorld(k) {
   const fy = kidFootY(k), w = k.J.R.w;
-  return [k.x + w[0], fy + w[1], k.z - 0.03];
+  return [k.x + w[0] * KS, fy + w[1] * KS, k.z - 0.03];
 }
 
 function drawKidShadow(ctx, k) {
@@ -157,7 +158,7 @@ function drawKid(ctx, k) {
   const lf = 0.86 + 0.14 * G.light;
   const skin = col(mulc(L.skin, lf)), skinD = col(mulc(L.skin, lf * 0.86));
   const shirt = col(mulc(L.shirt, lf)), bot = col(mulc(L.bottom, lf)), legC = L.legs ? col(mulc(L.legs, lf)) : skin;
-  ctx.save(); ctx.translate(p[0], p[1]); ctx.scale(s, -s);
+  ctx.save(); ctx.translate(p[0], p[1]); ctx.scale(s * KS, -s * KS);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   // ふわっと光る（タップした子）
   if (k.glow > 0.02) {

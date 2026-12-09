@@ -25,7 +25,7 @@ const G = {
   time: 0, real: 0, ts: 1, tsT: 1,
   wind: 0, gust: 0,
   light: 0.8, lightT: 0.8, sunOut: 0,
-  cam: { x: 0, h: 3, D: 9, F: 600, F0: 600, cx: 0, cy: 0, cy0: 0, L: 0, Lt: 0, Lv: 0 },
+  cam: { x: 0, h: 3, D: 9, F: 600, F0: 600, cx: 0, cy: 0, cy0: 0, L: 0, Lt: 0, Lv: 0, track: 3 },
   haze: [200, 222, 238],
   lastInput: 0,
 };
@@ -43,15 +43,15 @@ function unproj(sx, sy, z) {
 }
 function camApply() {
   const c = G.cam, L = c.L;
-  c.h = 3 + 7 * L; c.D = 9 + 3 * L; c.F = c.F0;
-  c.cx = G.W / 2; c.cy = c.cy0 - 0.3 * G.H * L;
+  c.h = lerp(3, c.track + 0.6, L); c.D = lerp(9, 4.6, L); c.F = c.F0;
+  c.cx = G.W / 2; c.cy = lerp(c.cy0, 0.46 * G.H, L); c.x = 0.12 * L;
 }
 function camResize() {
   const W = G.W, H = G.H, c = G.cam;
-  const F = Math.min(0.806 * H, 1.07 * W);
+  const F = Math.min(0.806 * H, 1.2 * W);
   c.F0 = F;
   const extra = Math.max(0, 0.84 * H - 1.042 * F);
-  const gy = 0.86 * H - extra * 0.5;
+  const gy = 0.86 * H - extra * 0.25;
   c.cy0 = gy - 3 * F / 9;
   camApply();
 }
