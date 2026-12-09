@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#4c6e36">
+<title>🌈</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #4c6e36;
+    touch-action: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  canvas {
+    position: fixed; left: 0; top: 0;
+    display: block;
+    touch-action: none;
+  }
+  #gl, #fx { opacity: 0; transition: opacity 1.2s ease; }
+  body.ready #gl, body.ready #fx { opacity: 1; }
+  #veil {
+    position: fixed; inset: 0;
+    background: radial-gradient(circle at 50% 45%, #9cc46e 0%, #5f8a42 60%, #4c6e36 100%);
+    transition: opacity 1.2s ease;
+    pointer-events: none;
+  }
+  body.ready #veil { opacity: 0; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+<div id="veil"></div>
+<script src="js/layout.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ground.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
