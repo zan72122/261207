@@ -248,7 +248,8 @@ function hintUpdate(rdt) {
   const idle = G.real - G.lastInput;
   let target = null;
   const wk = waitKids(), mk = matKids();
-  const on = EV.st === 'none' && !BAL.caught && GRP.st === 'idle' && !DRAG && idle > (HINT.first ? 2.5 : 5);
+  const calm = mk.every(k => !k.ready && (k.y < 0.7 || !k.big));
+  const on = EV.st === 'none' && !BAL.caught && GRP.st === 'idle' && calm && !DRAG && idle > (HINT.first ? 2.5 : 5);
   if (on) {
     if (wk.length && (mk.length < 2 || idle > 10)) target = wk.slice().sort((a, b) => Math.abs(a.x) - Math.abs(b.x))[0];
     else if (mk.length) {
@@ -308,7 +309,7 @@ function render() {
   const ctx = G.ctx, W = G.W, H = G.H;
   ctx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
   if (G.shake > 0) ctx.translate((RND() - 0.5) * 4 * G.shake, (RND() - 0.5) * 4 * G.shake);
-  drawSky(ctx); drawMountains(ctx); drawTown(ctx);
+  drawSky(ctx); drawBackLayer(ctx);
   drawLawn(ctx); drawFence(ctx); drawHedge(ctx); drawTreeShadow(ctx); drawTrampShadow(ctx);
   const ground = KIDS.filter(k => k.mode === 'wait' || k.mode === 'drag').sort((a, b) => b.z - a.z);
   for (const k of ground) drawKidShadow(ctx, k);
@@ -342,7 +343,8 @@ function render() {
 }
 
 function resize() {
-  G.W = window.innerWidth; G.H = window.innerHeight; G.dpr = Math.min(2, window.devicePixelRatio || 1);
+  G.W = window.innerWidth; G.H = window.innerHeight;
+  G.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(3.6e6 / (G.W * G.H))));
   G.cv.width = Math.round(G.W * G.dpr); G.cv.height = Math.round(G.H * G.dpr);
   camResize();
 }

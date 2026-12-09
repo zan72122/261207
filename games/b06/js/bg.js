@@ -266,3 +266,20 @@ function drawPoles(ctx) {
     ctx.fillStyle = 'rgb(150,154,150)'; ctx.fillRect(a[0] + 0.12 * k, a[1] + 1.1 * k, 0.5 * k, 0.75 * k);
   }
 }
+
+// カメラが止まっている間は、山とまちなみを画像にためて使い回す（軽くするため）
+const BGC = { cv: null, key: '', pend: '' };
+function drawBackLayer(ctx) {
+  const c = G.cam;
+  const key = [G.W, G.H, G.dpr, c.h.toFixed(3), c.D.toFixed(3), c.cy.toFixed(1), c.x.toFixed(3), c.F.toFixed(1)].join(',');
+  if (key === BGC.key) { ctx.drawImage(BGC.cv, 0, 0, G.W, G.H); return; }
+  if (key === BGC.pend) {
+    if (!BGC.cv) BGC.cv = document.createElement('canvas');
+    const cv = BGC.cv; cv.width = Math.round(G.W * G.dpr); cv.height = Math.round(G.H * G.dpr);
+    const x = cv.getContext('2d'); x.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
+    drawMountains(x); drawTown(x);
+    BGC.key = key; ctx.drawImage(cv, 0, 0, G.W, G.H); return;
+  }
+  BGC.pend = key;
+  drawMountains(ctx); drawTown(ctx);
+}

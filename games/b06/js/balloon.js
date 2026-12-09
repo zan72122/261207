@@ -24,7 +24,7 @@ function balloonUpdate(dt, kids, rdt) {
     }
     b.A = A;
     const v = b.v;
-    v[1] += 2.6 * dt;
+    v[1] += 3.6 * dt;
     v[0] += (G.wind * 0.9 + Math.sin(G.time * 0.9 + b.ph) * 0.3) * dt;
     v[2] += Math.sin(G.time * 0.7 + b.ph * 2) * 0.15 * dt;
     for (const o of list) {

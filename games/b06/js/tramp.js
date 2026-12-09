@@ -1,7 +1,7 @@
 'use strict';
 // ---- トランポリン：マットのたわみ（メッシュ）・パッド・脚 ----
 const TR = { RM: 1.55, RI: 1.5, RO: 1.98, H: 0.9, osc: 0, oscV: 0, contacts: [], ring: [] };
-const NR = 9, NA = 40;
+const NR = 7, NA = 32;
 const TRv = { px: new Float32Array((NR + 1) * NA), py: new Float32Array((NR + 1) * NA), wy: new Float32Array((NR + 1) * NA) };
 
 // 1点の荷重によるへこみ形状（ふちで0、足もとで1）
@@ -91,10 +91,13 @@ function drawMatQuad(ctx, it) {
   const v = (0.42 + 0.58 * dif) * lf * edge;
   const s = spec * (0.25 + 0.3 * G.sunOut) * 255;
   ctx.fillStyle = col([24 * v + s * 0.8, 26 * v + s * 0.85, 32 * v + s]);
-  ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.8;
+  // 隣とのすき間が出ないよう、ほんの少し外へ広げて塗る
+  const mx = (TRv.px[A] + TRv.px[B] + TRv.px[C] + TRv.px[D]) / 4, my = (TRv.py[A] + TRv.py[B] + TRv.py[C] + TRv.py[D]) / 4;
+  const e = (q, m) => q + (q - m) * 0.06 + (q > m ? 0.35 : -0.35);
   ctx.beginPath();
-  ctx.moveTo(TRv.px[A], TRv.py[A]); ctx.lineTo(TRv.px[B], TRv.py[B]); ctx.lineTo(TRv.px[C], TRv.py[C]); ctx.lineTo(TRv.px[D], TRv.py[D]);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.moveTo(e(TRv.px[A], mx), e(TRv.py[A], my)); ctx.lineTo(e(TRv.px[B], mx), e(TRv.py[B], my));
+  ctx.lineTo(e(TRv.px[C], mx), e(TRv.py[C], my)); ctx.lineTo(e(TRv.px[D], mx), e(TRv.py[D], my));
+  ctx.closePath(); ctx.fill();
   if (i === NR - 1) { // ふちの縫い目
     ctx.strokeStyle = 'rgba(200,200,210,' + (0.18 * lf) + ')'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo((TRv.px[A] + TRv.px[B]) / 2, (TRv.py[A] + TRv.py[B]) / 2); ctx.lineTo((TRv.px[C] + TRv.px[D]) / 2, (TRv.py[C] + TRv.py[D]) / 2); ctx.stroke();
@@ -114,7 +117,7 @@ function drawPadSeg(ctx, it) {
   // 上面
   const sh = (0.85 + 0.18 * (-Math.cos(am) * 0.5 - Math.sin(am) * 0.3)) * lf;
   const p0 = proj(ri * c0, yt, ri * s0), p1 = proj(ro * c0, yt, ro * s0), p2 = proj(ro * c1, yt, ro * s1), p3 = proj(ri * c1, yt, ri * s1);
-  ctx.fillStyle = col(mulc(base, sh)); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.7;
+  ctx.fillStyle = col(mulc(base, sh)); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
   // ふくらみの光
   const rm = (ri + ro) / 2, q0 = proj(rm * c0, yt + 0.01, rm * s0), q1 = proj(rm * c1, yt + 0.01, rm * s1);
