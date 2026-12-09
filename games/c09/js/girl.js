@@ -104,6 +104,17 @@ function hairStep(anchors, dt, wind) {
           if (i === 1) { b.x -= dx * diff; b.y -= dy * diff; }
           else { a.x += dx * diff * 0.5; a.y += dy * diff * 0.5; b.x -= dx * diff * 0.5; b.y -= dy * diff * 0.5; }
         }
+        // 曲げの硬さ：ひとつ飛ばしの点の距離を保ち、房が鋭く折れないようにする
+        for (let i = 2; i < pts.length; i++) {
+          const a = pts[i - 2], b = pts[i];
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-3;
+          const dmin = segL * 1.55;
+          if (d < dmin) {
+            const k = (dmin - d) / d;
+            if (i === 2) { b.x += dx * k; b.y += dy * k; }
+            else { a.x -= dx * k * 0.5; a.y -= dy * k * 0.5; b.x += dx * k * 0.5; b.y += dy * k * 0.5; }
+          }
+        }
         pts[0].x = anchors[t][0]; pts[0].y = anchors[t][1];
       }
     }
@@ -319,26 +330,29 @@ function drawPigtail(g, pts, s, L, far) {
   if (!pts) return;
   const hair = far ? darken(pal('hair', s), 0.15) : pal('hair', s);
   const hl = pal('hairLt', s);
-  // 太さが先へいくほど細くなる房
+  // 太さが先へいくほど細くなる房（丸い端の線を重ねて描くので、折れても尖らない）
   const n = pts.length;
-  const left = [], right = [];
-  for (let i = 0; i < n; i++) {
-    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
-    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
-    const w = lerp(4.4, 0.9, Math.pow(i / (n - 1), 1.3)) * (i === 1 ? 1.2 : 1);
-    left.push([pts[i][0] - dy / l * w, pts[i][1] + dx / l * w]);
-    right.push([pts[i][0] + dy / l * w, pts[i][1] - dx / l * w]);
+  const wid = (i) => lerp(4.4, 0.9, Math.pow(i / (n - 1), 1.3));
+  const fill = far ? hair : lighten(hair, 0.06);
+  const edge = mixc(fill, darken(hair, 0.5), 0.6);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (let pass = 0; pass < 2; pass++) {
+    g.strokeStyle = css(pass ? fill : edge);
+    for (let i = 0; i < n - 1; i++) {
+      g.lineWidth = (wid(i) + wid(i + 1)) + (pass ? 0 : 1.6);
+      g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); g.lineTo(pts[i + 1][0], pts[i + 1][1]); g.stroke();
+    }
   }
-  g.fillStyle = css(far ? hair : lighten(hair, 0.06));
-  g.beginPath(); g.moveTo(left[0][0], left[0][1]);
-  for (let i = 1; i < n; i++) g.lineTo(left[i][0], left[i][1]);
-  for (let i = n - 1; i >= 0; i--) g.lineTo(right[i][0], right[i][1]);
-  g.closePath(); g.fill();
-  g.strokeStyle = css(darken(hair, 0.5), 0.6); g.lineWidth = 0.8; g.stroke();
   g.strokeStyle = css(hl, far ? 0.25 : 0.5); g.lineWidth = 0.9;
-  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < n - 1; i++) g.lineTo(pts[i][0] + (right[i][0] - pts[i][0]) * 0.4, pts[i][1] + (right[i][1] - pts[i][1]) * 0.4);
+  g.beginPath();
+  for (let i = 0; i < n - 1; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[i + 1];
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, o = wid(i) * 0.4;
+    const x = pts[i][0] + dy / l * o, y = pts[i][1] - dx / l * o;
+    if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
   g.stroke();
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
   // 髪ゴム（ぽんぽん）
   const tie = far ? darken(hex('#ff8fb8'), 0.2) : hex('#ff8fb8');
   g.fillStyle = css(mixc(mixc(tie, [150, 150, 150], 0.2 * (1 - s)), WHITE, 0));

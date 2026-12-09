@@ -296,6 +296,7 @@ function update(dt, dtR) {
     leanT = -0.1 + 0.03 * Math.sin(ST.t * 0.8);
   }
   legT = clamp(legT, -1, 1);
+  leanT += 0.018 * Math.sin(ST.real * 1.7);
   const kp = Math.min(1, dt * 7);
   G.legExt += (legT - G.legExt) * kp; G.lean += (leanT - G.lean) * kp;
   G.focus += (focusT - G.focus) * Math.min(1, dt * 6);
@@ -493,12 +494,17 @@ function drawSky(g, S) {
   // くもり空
   const sc = SKY.scud;
   if (!ST.revealed) {
-    drawTiles(g, SKY.deckTiles, ST.view);
+    const off = Math.min(900, ST.t * 1.6);
+    g.save(); g.translate(off, 0);
+    drawTiles(g, SKY.deckTiles, { x0: ST.view.x0 - off, x1: ST.view.x1 - off, y0: ST.view.y0, y1: ST.view.y1 });
+    g.restore();
     for (const q of sc.parts) drawCloud(g, { x: sc.x + q.dx, y: sc.y + q.dy, sc: q.sc, spr: q.spr }, 1);
   } else if (ST.revealT < 6) {
     const T = ST.revealT, C = ST.revealC;
+    const off = Math.min(900, (ST.t - ST.revealT) * 1.6);
+    g.save(); g.translate(off, 0);
     for (const c of SKY.deck) {
-      const dx = c.x - C[0], dy = c.y - C[1], d = Math.hypot(dx, dy) || 1;
+      const dx = c.x + off - C[0], dy = c.y - C[1], d = Math.hypot(dx, dy) || 1;
       const delay = d / 1100;
       const tt = Math.max(0, T - delay);
       if (tt > 2.2) continue;
@@ -506,9 +512,10 @@ function drawSky(g, S) {
       const a = 1 - smooth(0.1, 2.0, tt);
       const ox = c.x, oy = c.y;
       c.x = ox + dx / d * push; c.y = oy + dy / d * push * 0.6;
-      drawCloud(g, c, a);
+      if (c.x > ST.view.x0 - off - 400 && c.x < ST.view.x1 - off + 400) drawCloud(g, c, a);
       c.x = ox; c.y = oy;
     }
+    g.restore();
     // 手のとどきそうな雲が、左右に分かれる
     if (sc.split < 2.6) {
       const sp = Math.pow(sc.split, 1.25) * 140, a = 1 - smooth(0.4, 2.5, sc.split);
@@ -601,26 +608,52 @@ function drawDynamicShadows(g, S) {
     g.save(); g.translate(x, y); g.scale(1, 0.16); g.translate(-x, -y); g.fillStyle = gg; g.beginPath(); g.arc(x, y, rr, 0, TAU); g.fill(); g.restore();
   }
   if (S <= 0.01) return;
-  g.fillStyle = css(pal('shadow', S), 0.4 * S);
-  const sh = (A, B, wm) => shadowLine(g, A, B, wm);
-  // くさり（4本）
+  // 影の線分を集める（世界座標）
+  const segs = [];
+  const add = (A, B, wm) => {
+    const a = shadowPt(A[0], A[1], A[2]), b = shadowPt(B[0], B[1], B[2]);
+    const pa = P(a[0], 0, a[2]), pb = P(b[0], 0, b[2]);
+    segs.push([pa[0], pa[1], pb[0], pb[1], wm * (pa[2] + pb[2]) * 0.5 * 0.75, CAMH / ((a[2] + b[2]) * 0.5) * 1.3]);
+  };
   for (const [Zc, th] of [[SW.Z, SW.th], [SW.Z2, SW.th2]]) {
     for (const dz of [-0.21, 0.21]) {
-      const top = [0, FRAME.top - 0.02, Zc + dz], end = [Math.sin(th) * SW.chainL, FRAME.top - 0.02 - Math.cos(th) * SW.chainL, Zc + dz];
-      sh(top, end, 0.015);
+      add([0, FRAME.top - 0.02, Zc + dz], [Math.sin(th) * SW.chainL, FRAME.top - 0.02 - Math.cos(th) * SW.chainL, Zc + dz], 0.016);
     }
     const c = [Math.sin(th) * SW.chainL, FRAME.top - 0.04 - Math.cos(th) * SW.chainL, Zc];
-    sh([c[0] - 0.1 * Math.cos(th), c[1] - 0.1 * Math.sin(th), Zc - 0.2], [c[0] + 0.1 * Math.cos(th), c[1] + 0.1 * Math.sin(th), Zc + 0.2], 0.2);
+    add([c[0], c[1], Zc - 0.2], [c[0], c[1], Zc + 0.2], 0.2);
   }
-  // 女の子
   const head = pts3(J.head), sh3 = pts3(J.sh);
-  sh(hip3, sh3, 0.26);
-  sh(sh3, head, 0.18);
-  const hd = shadowPt(head[0], head[1], head[2]); const ph = P(hd[0], 0, hd[2]);
-  ell(g, ph[0], ph[1], 0.13 * ph[2] * 0.75, 0.13 * ph[2] * 0.3); g.fill();
-  for (const leg of [J.legN, J.legF]) { sh(pts3(leg.hip), pts3(leg.knee), 0.13); sh(pts3(leg.knee), pts3(leg.ankle), 0.1); }
-  for (const arm of [J.armN, J.armF]) { sh(pts3(arm.sh), pts3(arm.elbow), 0.09); sh(pts3(arm.elbow), pts3(arm.wrist), 0.08); }
+  add(hip3, sh3, 0.3);
+  add(sh3, head, 0.2);
+  add(head, [head[0] + 0.02, head[1] + 0.06, head[2]], 0.24);
+  for (const leg of [J.legN, J.legF]) { add(pts3(leg.hip), pts3(leg.knee), 0.13); add(pts3(leg.knee), pts3(leg.ankle), 0.1); }
+  for (const arm of [J.armN, J.armF]) { add(pts3(arm.sh), pts3(arm.elbow), 0.09); add(pts3(arm.elbow), pts3(arm.wrist), 0.08); }
+  // 画面上の範囲
+  const v = ST.view;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const q of segs) { x0 = Math.min(x0, q[0] - q[4], q[2] - q[4]); x1 = Math.max(x1, q[0] + q[4], q[2] + q[4]); y0 = Math.min(y0, q[1] - q[4], q[3] - q[4]); y1 = Math.max(y1, q[1] + q[4], q[3] + q[4]); }
+  const sx0 = Math.max(0, Math.floor((x0 - v.x0) * v.sc)), sy0 = Math.max(0, Math.floor((y0 - v.y0) * v.sc));
+  const sx1 = Math.min(CW, Math.ceil((x1 - v.x0) * v.sc)), sy1 = Math.min(CH, Math.ceil((y1 - v.y0) * v.sc));
+  const sw = sx1 - sx0, shh = sy1 - sy0;
+  if (sw <= 0 || shh <= 0) return;
+  if (SHC.width < sw || SHC.height < shh) { SHC.width = Math.max(SHC.width, sw); SHC.height = Math.max(SHC.height, shh); }
+  shg.setTransform(1, 0, 0, 1, 0, 0);
+  shg.clearRect(0, 0, sw, shh);
+  shg.setTransform(v.sc, 0, 0, v.sc, -v.x0 * v.sc - sx0, -v.y0 * v.sc - sy0);
+  shg.strokeStyle = '#000'; shg.lineCap = 'round';
+  for (const q of segs) {
+    // 地面に寝た影：縦は少しつぶれる
+    const hz = Math.min(1, Math.abs(q[2] - q[0]) / (Math.hypot(q[2] - q[0], q[3] - q[1]) + 1e-3));
+    shg.lineWidth = Math.max(0.6, q[4] * lerp(1, Math.max(0.3, q[5]), hz));
+    shg.beginPath(); shg.moveTo(q[0], q[1]); shg.lineTo(q[2], q[3]); shg.stroke();
+  }
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 0.3 * S;
+  g.globalCompositeOperation = 'source-over';
+  g.drawImage(SHC, 0, 0, sw, shh, sx0, sy0, sw, shh);
+  g.restore();
 }
+const SHC = makeCanvas(64, 64), shg = SHC.getContext('2d');
 
 // ---------- はじめ ----------
 function boot() {

@@ -106,22 +106,25 @@ function branchRec(g, r, x, y, ang, len, w, depth, o, tips) {
   }
 }
 
-// 葉のかたまり（たくさんの小さな点で）
+// 葉のかたまり：小さな葉をたくさん重ねる。下と左は暗く、右上は明るく
 function leafMass(g, r, x, y, rad, cDk, cMid, cLt, litK, n, dot) {
-  const gr = g.createRadialGradient(x + rad * 0.2 * litK, y - rad * 0.2, rad * 0.1, x, y, rad);
-  gr.addColorStop(0, css(mixc(cMid, cLt, 0.3 * litK)));
-  gr.addColorStop(0.7, css(cMid, 0.85));
-  gr.addColorStop(1, css(cDk, 0));
-  g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, TAU); g.fill();
-  for (let i = 0; i < n; i++) {
-    const a = r() * TAU, d = Math.sqrt(r()) * rad * 0.82;
-    const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
-    // 右上ほど明るく
-    const k = clamp(0.5 + ((px - x) * 0.6 - (py - y)) / rad * 0.5 * litK + (r() - 0.5) * 0.5, 0, 1);
+  const N = Math.max(n, Math.round(Math.pow(rad / dot, 2) * 0.8));
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    const a = r() * TAU, d = Math.pow(r(), 0.65) * rad;
+    const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * 0.85;
+    const l = ((px - x) * 0.55 - (py - y) * 0.85) / rad;
+    const k = clamp(0.42 + 0.5 * l * (0.45 + 0.55 * litK) + (r() - 0.5) * 0.3, 0, 1);
+    pts.push([px, py, k, r()]);
+  }
+  pts.sort((a, b) => a[2] - b[2]);
+  g.fillStyle = css(mixc(cDk, cMid, 0.2), 0.95);
+  g.beginPath(); g.ellipse(x - rad * 0.08, y + rad * 0.08, rad * 0.7, rad * 0.6, 0, 0, TAU); g.fill();
+  for (const [px, py, k, q] of pts) {
     const col = k < 0.5 ? mixc(cDk, cMid, k * 2) : mixc(cMid, cLt, (k - 0.5) * 2);
     g.fillStyle = css(col);
-    const dd = dot * (0.6 + r() * 0.8);
-    g.beginPath(); g.ellipse(px, py, dd, dd * (0.6 + 0.4 * r()), r() * 3, 0, TAU); g.fill();
+    const dd = dot * (0.7 + q * 0.7);
+    g.beginPath(); g.ellipse(px, py, dd, dd * 0.62, q * 6.28, 0, TAU); g.fill();
   }
 }
 
@@ -177,7 +180,7 @@ function paintGinkgo(g, s, seed, bx, by, k, H, Wd) {
     // 内側・左下は暗く
     const rel = clamp(0.5 + (c[0] - bx) / (Wd * k) * 0.8 - (c[1] - (crownBot + topY) / 2) / ((crownBot - topY)) * 0.4, 0, 1);
     const dk = mixc(cDk, cMid, rel * 0.6), lt = mixc(cMid, cLt, rel * litK);
-    leafMass(g, r, c[0], c[1], c[2], dk, mixc(dk, lt, 0.5), lt, litK, 26, 0.09 * k);
+    leafMass(g, r, c[0], c[1], c[2], dk, mixc(dk, lt, 0.5), lt, litK, 20, 0.12 * k);
   }
   // ふちの1枚1枚
   for (let i = 0; i < 260; i++) {
@@ -249,7 +252,7 @@ function paintBroadTree(g, s, seed, bx, by, k, H, Wd, kind) {
     for (let i = 0; i < 90; i++) {
       const a = r() * TAU, d = Math.sqrt(r());
       const xx = bx + Math.cos(a) * d * Wd / 2 * k, yy = cy + Math.sin(a) * d * (H * k - trunkH) * 0.5;
-      leafMass(g, r, xx, yy, (0.8 + r() * 0.8) * k, cDk, cMid, cLt, 0.4 + 0.6 * s, 22, 0.1 * k);
+      leafMass(g, r, xx, yy, (0.8 + r() * 0.8) * k, cDk, cMid, cLt, 0.4 + 0.6 * s, 22, 0.16 * k);
     }
   }
 }
@@ -612,7 +615,7 @@ function paintBack(g, s) {
     for (let X = -55; X < 55; X += 0.7 + r() * 0.5) {
       const [x] = P(X, 0, Z);
       const h = (0.7 + r() * 0.35) * k;
-      leafMass(g, r, x, gy - h * 0.55, h * 0.62, cDk, cMid, cLt, 0.3 + 0.7 * s, 18, 0.05 * k);
+      leafMass(g, r, x, gy - h * 0.55, h * 0.62, cDk, cMid, cLt, 0.3 + 0.7 * s, 18, 0.07 * k);
     }
     g.fillStyle = css(darken(cDk, 0.2), 0.6); g.fillRect(-1300, gy - 0.12 * k, 2600, 0.14 * k);
   }
