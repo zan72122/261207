@@ -743,15 +743,17 @@
     ];
     A.trees = specs.map((s) => {
       const t = makeTree(s[0], s[1], s[2]);
-      t.small = scaledCopy(t.img, 0.25);
+      t.mid = scaledCopy(t.img, 0.5);
+      t.small = scaledCopy(t.mid, 0.5);
       return t;
     });
     A.willow = makeWillow(71, 1300);
-    A.willow.small = scaledCopy(A.willow.img, 0.25);
+    A.willow.mid = scaledCopy(A.willow.img, 0.5);
+    A.willow.small = scaledCopy(A.willow.mid, 0.5);
     // 遠景用：霞をかけた小さい木
     const haze = C1('#b9c6cc');
-    A.farTrees = A.trees.map((t) => ({ ...t, img: tintCopy(t.small, haze, 0.35), small: null }));
-    A.farTrees2 = A.trees.map((t) => ({ ...t, img: tintCopy(t.small, haze, 0.55), small: null }));
+    A.farTrees = A.trees.map((t) => ({ ...t, img: tintCopy(t.small, haze, 0.35), small: null, mid: null }));
+    A.farTrees2 = A.trees.map((t) => ({ ...t, img: tintCopy(t.small, haze, 0.55), small: null, mid: null }));
     A.grassTex = makeGrassTex();
     A.pathTex = makePathTex();
     A.carpets = {

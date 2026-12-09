@@ -76,12 +76,12 @@
   }
 
   function pondView() {
-    return { x: 6200, y: C.DROP - C.CAM_H, zoom: 0.8, tilt: 150, frac: 0.5 };
+    return { x: 5900, y: C.DROP - C.CAM_H, zoom: 0.86, tilt: 140, frac: 0.5 };
   }
   function girlView() {
     const pb = M.smooth(3650, 4750, G.x);
-    const zoom = M.lerp(1, V.portrait ? 0.86 : 0.8, pb);
-    const tilt = M.lerp(0, V.portrait ? 90 : 160, pb);
+    const zoom = M.lerp(1, V.portrait ? 0.9 : 0.86, pb);
+    const tilt = M.lerp(0, V.portrait ? 90 : 140, pb);
     const frac = M.lerp(V.portrait ? 0.3 : 0.34, V.portrait ? 0.24 : 0.27, pb);
     return { x: G.x + ((0.5 - frac) * V.W) / (V.S * zoom), y: C.ground(G.x, 1) - C.CAM_H, zoom, tilt };
   }
@@ -185,8 +185,9 @@
     // 時間の速さ ＝ 女の子の動き
     let target;
     if (st.mode === 'intro') target = 1;
-    else target = M.clamp(G.v / C.vref(G.x), TS_MIN, TS_MAX);
-    const tau = target > st.ts ? 0.08 : st.mode === 'ride' && st.rideT < 2 ? 0.5 : 0.3;
+    else if (G.x >= C.X_MAX - 1) target = G.kick ? 0.9 : TS_MIN; // 道のおわりでは足の動きだけで
+    else target = M.clamp(Math.pow(G.v / C.vref(G.x), 1.3), TS_MIN, TS_MAX);
+    const tau = target > st.ts ? 0.08 : st.mode === 'ride' && st.rideT < 2 ? 0.5 : 0.22;
     const prev = st.ts;
     st.ts += (target - st.ts) * (1 - Math.exp(-dt / tau));
     // 止まった瞬間・動き出した瞬間の気配
@@ -575,12 +576,36 @@
   // ------------------------------------------------------------------
   let last = performance.now();
   let paused = false;
+  // 重い端末では内部解像度を下げてなめらかさを保つ
+  let perfAvg = 16;
+  let perfT = 0;
+  let perfSince = 0;
+  let workAvg = 8;
+  function adapt(rawMs, workMs, dt) {
+    if (document.hidden || rawMs > 250) return;
+    perfAvg += (rawMs - perfAvg) * 0.05;
+    workAvg += (workMs - workAvg) * 0.05;
+    perfT += dt;
+    perfSince += dt;
+    if (perfT < 3 || perfSince < 2) return;
+    const q = V.quality || 1;
+    // 30fps 固定の端末で無駄に下げないよう、0.7 より下は描画処理自体が重いときだけ
+    if (perfAvg > 26 && q > 0.5 && (q > 0.75 || workAvg > 14)) {
+      V.quality = Math.max(0.5, q - 0.15);
+      resize();
+      perfSince = 0;
+      perfAvg = 18;
+    }
+  }
   function frame(now) {
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    const raw = now - last;
+    const dt = Math.min(0.05, Math.max(0, raw / 1000));
     last = now;
     if (!paused) {
+      const t0 = performance.now();
       update(dt);
       render();
+      adapt(raw, performance.now() - t0, dt);
     }
     requestAnimationFrame(frame);
   }
@@ -618,6 +643,22 @@
         update(dt);
       }
       render();
+    },
+    // 描かずに進める（アヒルが驚いてからの時間が t になるまで）
+    untilEv(t, kicksPerSec) {
+      const dt = 1 / 60;
+      let kt = 0;
+      for (let i = 0; i < 6000; i++) {
+        if (D.ev && D.ev.t >= t) break;
+        kt += dt * (kicksPerSec || 0);
+        if (kt >= 1) {
+          kt -= 1;
+          userKick(1);
+        }
+        update(dt);
+      }
+      render();
+      return { x: G.x, ev: D.ev && D.ev.t, ts: st.ts };
     },
     tap() {
       userKick(1);

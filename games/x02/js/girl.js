@@ -9,12 +9,12 @@
   const SHIN = 52;
   const UPPER = 31;
   const FORE = 30;
-  const KIMP = 0.48; // 1回の蹴りでどれだけ速くなるか（vref比）
+  const KIMP = 0.64; // 1回の蹴りでどれだけ速くなるか（vref比）
 
   // 足の位置（ボードの座標：x前、y上がマイナス）
-  const REST = [-26, -38];
-  const PLANT = [4, -9];
-  const PUSH_END = [-62, -9];
+  const REST = [-26, -40];
+  const PLANT = [4, -10];
+  const PUSH_END = [-60, -10];
 
   G.reset = function (x) {
     G.x = x;
@@ -115,11 +115,11 @@
       G.foot = lerp2(G.foot, REST, Math.min(1, dt * 8));
       G.footAng = M.lerp(G.footAng, 0, Math.min(1, dt * 8));
     }
-    G.dip = M.lerp(G.dip, pushAmt * 17, Math.min(1, dt * 14));
+    G.dip = M.lerp(G.dip, pushAmt * 20, Math.min(1, dt * 14));
 
     // 速さ（摩擦は急な所ほど小さい＝よく転がる）
     const sl = C.slope(G.x) / 0.23;
-    const c1 = 1.15 - 0.45 * M.clamp(sl, 0, 1);
+    const c1 = 1.7 - 0.45 * M.clamp(sl, 0, 1);
     G.v += pushAcc * dt;
     G.v -= G.v * (c1 + (0.18 * G.v) / vref) * dt;
     if (G.v < 1.5 && !pushAcc) G.v = Math.max(0, G.v - 3 * dt);
@@ -189,8 +189,8 @@
     const B = (p) => rot(p, alpha); // ボード座標→直立座標
     sk.B = B;
     const breath = Math.sin(G.t * 2 * Math.PI * 0.27);
-    const standAnkle = B([4, -38]);
-    sk.hip = [standAnkle[0] - 12 - G.dip * 0.35, standAnkle[1] - 93 + G.dip];
+    const standAnkle = B([4, -40]);
+    sk.hip = [standAnkle[0] - 12 - G.dip * 0.35, standAnkle[1] - 88 + G.dip];
     sk.standAnkle = standAnkle;
     const L = 74 + breath * 0.8;
     const lean = G.lean;
@@ -428,19 +428,19 @@
     g.lineWidth = 6;
     g.lineCap = 'round';
     g.beginPath();
-    g.arc(-50, -17, 21, -2.7, -1.3);
+    g.arc(-50, -17, 20, -2.9, -1.6);
     g.stroke();
-    // デッキ
+    // デッキ（低い）
     g.beginPath();
-    g.moveTo(-70, -36);
-    g.quadraticCurveTo(-68, -42, -60, -42);
-    g.lineTo(38, -42);
-    g.quadraticCurveTo(48, -42, 50, -34);
-    g.lineTo(46, -29);
-    g.lineTo(-58, -29);
-    g.quadraticCurveTo(-66, -29, -70, -36);
+    g.moveTo(-70, -25);
+    g.quadraticCurveTo(-68, -31, -60, -30);
+    g.lineTo(38, -30);
+    g.quadraticCurveTo(46, -30, 48, -24);
+    g.lineTo(46, -19);
+    g.lineTo(-58, -19);
+    g.quadraticCurveTo(-66, -19, -70, -25);
     g.closePath();
-    const dg = g.createLinearGradient(0, -42, 0, -29);
+    const dg = g.createLinearGradient(0, -30, 0, -19);
     dg.addColorStop(0, '#b9a2ee');
     dg.addColorStop(0.5, '#9b7fd6');
     dg.addColorStop(1, '#6d55a8');
@@ -449,19 +449,19 @@
     // すべり止め
     g.fillStyle = '#2b2a30';
     g.beginPath();
-    g.moveTo(-60, -42);
-    g.lineTo(36, -42);
-    g.lineTo(36, -39.5);
-    g.lineTo(-62, -39.5);
+    g.moveTo(-60, -30);
+    g.lineTo(36, -30);
+    g.lineTo(36, -27.8);
+    g.lineTo(-62, -27.8);
     g.closePath();
     g.fill();
     // 前の軸受け
     g.fillStyle = '#7a62c0';
     g.beginPath();
-    g.moveTo(34, -42);
-    g.quadraticCurveTo(54, -50, 62, -30);
+    g.moveTo(34, -30);
+    g.quadraticCurveTo(52, -44, 62, -30);
     g.lineTo(58, -24);
-    g.quadraticCurveTo(48, -36, 34, -32);
+    g.quadraticCurveTo(48, -34, 34, -22);
     g.closePath();
     g.fill();
     // ハンドルの柱
@@ -472,7 +472,7 @@
     g.strokeStyle = cg;
     g.lineWidth = 8;
     g.beginPath();
-    g.moveTo(48, -40);
+    g.moveTo(49, -34);
     g.lineTo(30, -172);
     g.stroke();
     g.strokeStyle = '#7b5cc7';
@@ -705,18 +705,13 @@
     g.quadraticCurveTo(31, -10, 27, -10);
     g.closePath();
     g.fill();
-    // あごひも
-    g.strokeStyle = '#3a3a40';
-    g.lineWidth = 1.8;
+    // あごひも（細く・耳の下からあごへ）
+    g.strokeStyle = 'rgba(70,70,80,0.75)';
+    g.lineWidth = 1.3;
     g.beginPath();
-    g.moveTo(-6, 3);
-    g.lineTo(2, 12);
-    g.lineTo(17, 23);
-    g.moveTo(2, 12);
-    g.lineTo(9, 2);
+    g.moveTo(-5, 6);
+    g.quadraticCurveTo(4, 16, 15, 23);
     g.stroke();
-    g.fillStyle = '#2a2a30';
-    g.fillRect(0, 10, 4, 4);
     // 逆光のふち（右上）
     g.strokeStyle = 'rgba(255,240,200,0.85)';
     g.lineWidth = 2.2;
@@ -969,11 +964,11 @@
     // 奥→手前
     drawBoard(o, sk, 'back');
     drawArm(o, sk, sk.armF, true);
-    drawPonytail(o, sk);
     drawLeg(o, sk.hip, sk.stand, sk.alpha, true);
     drawBoard(o, sk, 'front');
     drawTorso(o, sk);
     drawNeck(o, sk);
+    drawPonytail(o, sk);
     drawLeg(o, sk.T(3, -2), sk.kickLeg, sk.kickAng, false);
     drawHead(o, sk);
     drawArm(o, sk, sk.armN, false);

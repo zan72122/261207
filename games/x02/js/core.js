@@ -76,8 +76,8 @@
     PZF: 6.6, // 池の向こう岸
     ZU: 1500, // 奥行き1あたりの長さ（カメラから道までの距離）
     CAM_H: 420, // カメラの高さ（道から）
-    TRIG_X: 4640, // アヒルが驚く位置
-    X_MAX: 9000,
+    TRIG_X: 4700, // アヒルが驚く位置
+    X_MAX: 9600,
     PATH_ZN: 0.9,
     PATH_ZF: 1.1,
     VREF_SLOPE: 360,
@@ -149,8 +149,8 @@
   };
   V.layout = function (cssW, cssH) {
     const dprRaw = window.devicePixelRatio || 1;
-    const maxPix = 2.6e6;
-    let dpr = Math.min(dprRaw, 2);
+    const maxPix = 2.6e6 * (V.quality || 1) * (V.quality || 1);
+    let dpr = Math.min(dprRaw, 2) * (V.quality || 1);
     if (cssW * cssH * dpr * dpr > maxPix) dpr = Math.sqrt(maxPix / (cssW * cssH));
     V.dpr = dpr;
     V.W = Math.round(cssW * dpr);

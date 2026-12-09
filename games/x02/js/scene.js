@@ -317,6 +317,42 @@
     const hz = V.sy(C.DROP, 60);
     g.fillStyle = M.css(M.mix(haze, lawnFar, 0.25));
     g.fillRect(0, V.hy, V.W, Math.max(0, hz - V.hy) + 4);
+    function paint(zf, zn, x0f, x1f, x0n, x1n) {
+      if (x1f <= x0f && x1n <= x0n) return;
+      const zm = (zf + zn) * 0.5;
+      const isPath = zf === C.PATH_ZF && zn === C.PATH_ZN;
+      const hazeAmt = M.smooth(1.6, 30, zm) * 0.75;
+      const fore = M.clamp((C.CAM_H + 60) / (C.ZU * zm), 0.05, 1);
+      stripPath(g, zf, zn, x0f, x1f, x0n, x1n);
+      if (isPath) {
+        g.fillStyle = '#b08870';
+        g.fill();
+        g.globalAlpha = 0.9;
+        g.fillStyle = patternFor(g, A.pathTex, zm, 1.6, fore);
+        g.fill();
+        g.globalAlpha = 1;
+      } else {
+        g.fillStyle = M.css(M.mix(M.mix(lawnFar, M.hex('#a3a058'), M.clamp(1.2 - zm, 0, 1) * 0.3), haze, hazeAmt));
+        g.fill();
+        g.globalAlpha = 1 - hazeAmt;
+        g.fillStyle = patternFor(g, A.grassTex, zm, zm < 1 ? 2.4 : 3.2, fore);
+        g.fill();
+        g.globalAlpha = 1;
+      }
+    }
+    // 池を描いたあと、坂の上の芝生（池より手前にある高い地面）を描き直して、
+    // 坂の上からは尾根のむこうの池が正しく隠れるようにする
+    function coverPondWithHill() {
+      if (!S.pondVisible()) return;
+      for (let bi = 0; bi < BANDS.length - 1; bi++) {
+        const zf = BANDS[bi];
+        const zn = BANDS[bi + 1];
+        if (zf > C.PZF || zn < C.PZN) continue;
+        const [xa] = V.xRange(zf, 120);
+        if (xa >= C.XS1) continue;
+        paint(zf, zn, xa, Math.min(C.pondL(zf), C.XS1), xa, Math.min(C.pondL(zn), C.XS1));
+      }
+    }
     let pondDone = false;
     for (let bi = 0; bi < BANDS.length - 1; bi++) {
       const zf = BANDS[bi];
@@ -326,48 +362,23 @@
       if (yTop > V.H + 40) break;
       if (!pondDone && zn < C.PZN) {
         S.drawPond(g, st);
+        coverPondWithHill();
         pondDone = true;
       }
       const [xa, xb] = V.xRange(zf, 120);
-      const zm = (zf + zn) * 0.5;
-      const isPath = zf === C.PATH_ZF && zn === C.PATH_ZN;
-      // 色
-      const hazeAmt = M.smooth(1.6, 30, zm) * 0.75;
-      const fore = M.clamp((C.CAM_H + 60) / (C.ZU * zm), 0.05, 1);
       const inPondBand = zn >= C.PZN && zf <= C.PZF;
-      const segs = [];
       if (inPondBand) {
-        const Lf = C.pondL(zf);
-        const Rf = C.pondR(zf);
-        const Ln = C.pondL(zn);
-        const Rn = C.pondR(zn);
-        segs.push([xa, Lf, xa, Ln]);
-        segs.push([Rf, xb, Rn, xb]);
+        paint(zf, zn, xa, C.pondL(zf), xa, C.pondL(zn));
+        paint(zf, zn, C.pondR(zf), xb, C.pondR(zn), xb);
       } else {
-        segs.push([xa, xb, xa, xb]);
+        paint(zf, zn, xa, xb, xa, xb);
       }
-      for (const s of segs) {
-        if (s[1] <= s[0] && s[3] <= s[2]) continue;
-        stripPath(g, zf, zn, s[0], s[1], s[2], s[3]);
-        if (isPath) {
-          g.fillStyle = '#b08870';
-          g.fill();
-          g.globalAlpha = 0.9;
-          g.fillStyle = patternFor(g, A.pathTex, zm, 1.6, fore);
-          g.fill();
-          g.globalAlpha = 1;
-        } else {
-          g.fillStyle = M.css(M.mix(M.mix(lawnFar, M.hex('#a3a058'), M.clamp(1.2 - zm, 0, 1) * 0.3), haze, hazeAmt));
-          g.fill();
-          g.globalAlpha = 1 - hazeAmt;
-          g.fillStyle = patternFor(g, A.grassTex, zm, zm < 1 ? 2.4 : 3.2, fore);
-          g.fill();
-          g.globalAlpha = 1;
-        }
-      }
-      if (isPath) S.drawPathDetail(g, st);
+      if (zf === C.PATH_ZF && zn === C.PATH_ZN) S.drawPathDetail(g, st);
     }
-    if (!pondDone) S.drawPond(g, st);
+    if (!pondDone) {
+      S.drawPond(g, st);
+      coverPondWithHill();
+    }
   };
 
   // 道のブロックの目地と縁石
@@ -663,9 +674,12 @@
     } else if (t.z > 3.6 && t.type !== 'willow') {
       img = A.farTrees[t.i].img;
       res = 0.15;
-    } else if (k < 0.22 && base.small) {
+    } else if (k * V.dpr < 0.3 && base.small) {
       img = base.small;
       res = 0.15;
+    } else if (k * V.dpr < 0.75 && base.mid) {
+      img = base.mid;
+      res = 0.3;
     }
     const px = V.sx(t.x, t.z);
     if (px + spr.w * k < -50 || px - spr.w * k > V.W + 50) return;

@@ -29,15 +29,15 @@
   }
 
   const HOMES = [
-    [5080, 1.42, 1],
-    [5330, 1.72, 0],
-    [5560, 1.36, 1],
-    [5800, 1.95, 1],
-    [5240, 2.2, 0],
-    [6020, 1.55, 1],
-    [6280, 2.3, 0],
-    [5650, 2.6, 1],
-    [6150, 1.28, 0],
+    [5060, 1.34, 1],
+    [5300, 1.6, 0],
+    [5520, 1.27, 1],
+    [5760, 1.78, 1],
+    [5180, 1.98, 0],
+    [5980, 1.45, 1],
+    [6240, 2.1, 0],
+    [5640, 2.32, 1],
+    [6120, 1.22, 0],
   ];
   const LANDS = [
     [6950, 1.5],
@@ -98,8 +98,8 @@
   function flightPlan(d) {
     if (d.plan) return d.plan;
     const t0 = d.delay;
-    const t1 = t0 + 0.38;
-    const t2 = t1 + 1.9;
+    const t1 = t0 + 0.6;
+    const t2 = t1 + 2.3;
     const thE = -0.45 + d.thOff;
     const thX = 3.45 + Math.PI * 2 + d.thOff * 0.3;
     const t3 = t2 + (thX - thE) / OMEGA;
@@ -114,11 +114,11 @@
     if (te < P.t0) return { x: P.hx, z: P.hz, alt: 0, phase: 'alert' };
     if (te < P.t1) {
       const s = (te - P.t0) / (P.t1 - P.t0);
-      return { x: P.hx + 40 * s, z: P.hz + 0.03 * s, alt: 160 * M.easeOut(s), phase: 'leap' };
+      return { x: P.hx + 50 * s, z: P.hz + 0.03 * s, alt: 200 * M.easeOut(s), phase: 'leap' };
     }
     if (te < P.t2) {
       const s = (te - P.t1) / (P.t2 - P.t1);
-      const a = { x: P.hx + 40, z: P.hz + 0.03, alt: 160 };
+      const a = { x: P.hx + 50, z: P.hz + 0.03, alt: 200 };
       const e = loopPos(P.thE, d.dr, d.da);
       const ev = loopVel(P.thE);
       const T = (P.t2 - P.t1) / 3;
@@ -171,12 +171,12 @@
     const wt = st.worldTime;
     if (D.ev) D.ev.t += dtw;
     let maxEnd = 0;
+    for (const d of D.list) if (d.plan) maxEnd = Math.max(maxEnd, d.plan.t5);
     for (const d of D.list) {
       d.ph += dtw;
       if (D.ev && d.state !== 'swim2') {
         const te = D.ev.t;
         const P = flightPlan(d);
-        maxEnd = Math.max(maxEnd, P.t5);
         const p = flightPos(d, te);
         if (!p) {
           // 着水して泳ぎに戻る
@@ -216,9 +216,10 @@
         if (p.phase === 'leap' && !d.leapDone) {
           d.leapDone = true;
           const y = C.WATER;
-          F.splash(d.x, y, d.z, 42, 900, 1.6, 80 * d.dir);
+          F.splash(d.x, y, d.z, 56, 900, 1.5, 80 * d.dir);
           F.ripple(d.x, d.z, 120, 1.2);
           F.ripple(d.x, d.z, 60, 1);
+          F.foam(d.x, d.z, 80);
           KB.Audio.splash(0.9, panOf(d));
           if (d.i % 3 === 0) KB.Audio.quack(d.male ? 0.75 : 1.0, panOf(d), 1);
         }
@@ -251,6 +252,7 @@
             d.landDone = true;
             F.splash(d.x + 30, C.WATER, d.z, 26, 520, 1.2, 260);
             F.ripple(d.x, d.z, 100, 1.1);
+            F.foam(d.x + 20, d.z, 70);
             KB.Audio.splash(0.6, panOf(d));
           }
           if (Math.random() < dtw * 40) F.splash(d.x + 40, C.WATER, d.z, 2, 260, 1.0, 200);
@@ -296,7 +298,7 @@
         }
       }
     }
-    if (D.ev && D.ev.t > maxEnd + 2.4) D.done = true;
+    if (D.ev && maxEnd > 0 && D.ev.t > maxEnd + 3.0) D.done = true;
   };
 
   function panOf(d) {
@@ -344,7 +346,7 @@
   };
 
   function drawDuck(g, d, st) {
-    const k = V.k(d.z);
+    const k = V.k(d.z) * 1.22;
     const px = V.sx(d.x, d.z);
     const wy = V.sy(C.WATER, d.z);
     const py = V.sy(C.WATER - d.alt, d.z);

@@ -3,7 +3,7 @@
 (function () {
   const KB = window.KB;
   const { M, C, V } = KB;
-  const F = (KB.FX = { leaves: [], drops: [], ripples: [], pRipples: [] });
+  const F = (KB.FX = { leaves: [], drops: [], ripples: [], pRipples: [], foams: [] });
   const rnd = Math.random;
 
   F.reset = function () {
@@ -11,6 +11,7 @@
     F.drops.length = 0;
     F.ripples.length = 0;
     F.pRipples.length = 0;
+    F.foams.length = 0;
     F.prefilled = false;
   };
 
@@ -96,7 +97,7 @@
         vx: Math.cos(a) * sp + (dirX || 0) * (0.3 + rnd() * 0.7),
         vy: Math.sin(a) * sp,
         vz: (rnd() - 0.5) * 0.25,
-        r: 2.2 + rnd() * 3.8,
+        r: 1.6 + Math.pow(rnd(), 2) * 5,
         px: 0,
         py: 0,
       });
@@ -107,6 +108,11 @@
   F.ripple = function (x, z, size, strength) {
     F.ripples.push({ x, z, r: size * 0.2, vr: 90 + size * 0.5, life: 0, max: 2.2 + size / 120, s: strength || 1 });
     if (F.ripples.length > 120) F.ripples.shift();
+  };
+  // 水面の白い泡（飛び立ち・着水）
+  F.foam = function (x, z, size) {
+    F.foams.push({ x, z, r: size, life: 0, max: 1.6 });
+    if (F.foams.length > 40) F.foams.shift();
   };
   F.puddleRipple = function (u, strength) {
     F.pRipples.push({ u, r: 4, life: 0, s: strength || 1 });
@@ -190,7 +196,7 @@
       const inPond = C.inPond(d.x, d.z);
       const gy = inPond ? C.WATER : C.ground(d.x, d.z);
       if (d.vy > 0 && d.y >= gy) {
-        if (inPond && d.r > 3.5 && rnd() < 0.35) F.ripple(d.x, d.z, 14 + d.r * 3, 0.6);
+        if (inPond && d.r > 4 && rnd() < 0.18) F.ripple(d.x, d.z, 14 + d.r * 3, 0.45);
         F.drops.splice(i, 1);
       }
     }
@@ -200,6 +206,11 @@
       r.life += dtw;
       r.r += r.vr * dtw * (1 - (r.life / r.max) * 0.6);
       if (r.life > r.max) F.ripples.splice(i, 1);
+    }
+    for (let i = F.foams.length - 1; i >= 0; i--) {
+      const f = F.foams[i];
+      f.life += dtw;
+      if (f.life > f.max) F.foams.splice(i, 1);
     }
     for (let i = F.pRipples.length - 1; i >= 0; i--) {
       const r = F.pRipples[i];
@@ -260,18 +271,37 @@
       g.lineTo(ex, ey);
       g.stroke();
     } else {
-      g.fillStyle = 'rgba(205,225,236,0.85)';
+      g.fillStyle = 'rgba(190,215,228,0.55)';
       g.beginPath();
       g.arc(px, py, r, 0, Math.PI * 2);
       g.fill();
+      g.strokeStyle = 'rgba(240,250,255,0.5)';
+      g.lineWidth = Math.max(0.8, r * 0.25);
+      g.beginPath();
+      g.arc(px, py, r * 0.85, 2.2, 4.2);
+      g.stroke();
       g.fillStyle = 'rgba(255,255,255,0.95)';
       g.beginPath();
-      g.arc(px + r * 0.3, py - r * 0.35, r * 0.38, 0, Math.PI * 2);
+      g.arc(px + r * 0.3, py - r * 0.35, r * 0.3, 0, Math.PI * 2);
       g.fill();
     }
   }
 
   F.drawRipples = function (g, st) {
+    const A = KB.A;
+    for (const f of F.foams) {
+      const k = V.k(f.z);
+      const cx = V.sx(f.x, f.z);
+      const cy = V.sy(C.WATER, f.z);
+      const t = f.life / f.max;
+      const r = f.r * (0.6 + t * 0.9) * k;
+      const ry = r * M.clamp((C.WATER - V.camY) / (C.ZU * f.z), 0.12, 0.6);
+      g.globalAlpha = (1 - t) * 0.85;
+      g.drawImage(A.blobLight, cx - r, cy - ry, r * 2, ry * 2);
+      g.globalAlpha = (1 - t) * 0.6;
+      g.drawImage(A.blobLight, cx - r * 0.5, cy - ry * 0.5 - r * 0.12, r, ry);
+    }
+    g.globalAlpha = 1;
     g.lineWidth = Math.max(1, 1.6 * V.S);
     for (const r of F.ripples) {
       const k = V.k(r.z);
