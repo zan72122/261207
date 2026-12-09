@@ -43,6 +43,8 @@
 
   // ---------------- 状態 ----------------
   let W = 0, H = 0, dpr = 1, lay = null, bg = null, hand = null;
+  // 描画の細かさ：重い端末で描画が追いつかないときだけ、自動で段階的に下げる
+  const Q = { cap: 2, ts: [], skip: 60, prevCap: 0, prevMed: 0, locked: false, frameMs: 16.7 };
   const world = new PH.World(800, 600, 80);
   const light = new SC.Light();
   const sprites = new Map();     // car.id → 絵
@@ -96,8 +98,7 @@
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    dpr = Math.min(2, window.devicePixelRatio || 1, Q.cap);
     canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
     const first = !lay;
     W = w; H = h;
@@ -106,14 +107,41 @@
     for (const c of G.future) c.resize(lay.U);
     for (const c of G.spillCars) c.resize(lay.U);
     setObstacles();
-    bg = SC.buildBackground(lay, dpr);
     light.resize(lay);
-    hand = SP.makeHand(lay.U, dpr);
-    sprites.clear();
+    setCanvasRes();
     const free = ((lay.room.x1 - lay.room.x0) * (lay.room.y1 - lay.room.y0) - lay.box.w * lay.box.h - Math.PI * lay.cushion.r * lay.cushion.r) / (lay.U * lay.U);
     G.maxN = clamp(Math.floor(free / 6.3), 7, 14);
     if (G.ring) endRing(true);
     if (first) init();
+  }
+
+  // キャンバスの画素数と、それに合わせた絵（床・手・車）を作り直す（配置は変えない）
+  function setCanvasRes() {
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    bg = SC.buildBackground(lay, dpr);
+    hand = SP.makeHand(lay.U, dpr);
+    sprites.clear();
+    Q.ts.length = 0; Q.skip = 45;
+  }
+  // 1コマの間隔を見て、遅ければ細かさを一段下げる。
+  // 下げても速くならない（省電力モードで毎秒30コマに固定など）ときは元に戻し、以後は変えない。
+  function watchQuality(ms) {
+    Q.frameMs += (Math.min(ms, 120) - Q.frameMs) * 0.1;
+    if (Q.locked || document.hidden) return;
+    if (Q.skip > 0) { Q.skip--; return; }
+    if (ms > 250) return;
+    Q.ts.push(ms);
+    if (Q.ts.length < 90) return;
+    const a = Q.ts.slice().sort((x, y) => x - y), med = a[45];
+    Q.ts.length = 0;
+    if (Q.prevCap) {
+      const was = Q.prevCap; Q.prevCap = 0;
+      if (med > Q.prevMed * 0.85) { Q.cap = was; Q.locked = true; dpr = Math.min(2, window.devicePixelRatio || 1, Q.cap); setCanvasRes(); return; }
+    }
+    if (med > 26 && dpr > 1.01) {
+      const next = [1.5, 1.25, 1].find(v => v < dpr - 0.01);
+      Q.prevCap = dpr; Q.prevMed = med; Q.cap = next; dpr = next; setCanvasRes();
+    }
   }
 
   function sprite(c) {
@@ -608,14 +636,27 @@
       const sm = p.samples, a = sm[0], b = sm[sm.length - 1];
       const dt = Math.max(16, b[2] - a[2]) / 1000;
       let vx = (b[0] - a[0]) / dt, vy = (b[1] - a[1]) / dt;
-      if (performance.now() - b[2] > 90) { vx = 0; vy = 0; }
+      // 指を止めてから離したら勢いはなし。描画が遅い端末では指の動きが遅れて届くので、待つ時間をコマの長さに合わせて延ばし、少しずつ弱める
+      const gap = performance.now() - b[2], lim = Math.max(90, Q.frameMs * 2.5);
+      const k = clamp(1 - (gap - lim) / 120, 0, 1);
+      vx *= k; vy *= k;
       c.hold.tvx = vx; c.hold.tvy = vy;
       world.release(c);
     }
   };
   canvas.addEventListener('pointerup', (e) => { audio.unlock(); up(e); });
   document.addEventListener('touchend', () => audio.unlock(), { passive: true });
-  document.addEventListener('visibilitychange', () => audio.pause(document.hidden));
+  document.addEventListener('visibilitychange', () => { audio.pause(document.hidden); if (document.hidden) releaseAll(); });
+  window.addEventListener('blur', () => releaseAll());
+  window.addEventListener('pagehide', () => releaseAll());
+  // 指を置いたままアプリが裏へ回ったとき：つかんでいた車をそっと置く（指にくっついたままにしない）
+  function releaseAll() {
+    for (const p of G.pointers.values()) {
+      const c = p.car;
+      if (c && c.hold) { c.hold.tvx = 0; c.hold.tvy = 0; world.release(c); }
+    }
+    G.pointers.clear();
+  }
   canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -639,6 +680,7 @@
   // ---------------- 毎フレーム ----------------
   let last = performance.now(), acc = 0;
   function frame(now) {
+    watchQuality(now - last);
     const dt = clamp((now - last) / 1000, 0, 0.05);
     last = now;
     G.t += dt;
@@ -1016,7 +1058,7 @@
 
   // 確認用（画面には出ない）
   window.__x07 = {
-    G, world, lay: () => lay, stats: STATS,
+    G, world, lay: () => lay, stats: STATS, q: Q, dpr: () => dpr,
     spillNow() { if (G.spill.state === 'idle') { G.spill.state = 'rattle'; G.spill.t = 0; G.spill.nextR = 0; } },
     ringNow() { if (!G.ring) { G.t = Math.max(G.t, 81); startRing(world.cars.slice(0, 5).map(c => c.id)); } },
     arriveNow() { G.nextArrival = G.t; },
