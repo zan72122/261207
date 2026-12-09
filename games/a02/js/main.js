@@ -21,9 +21,12 @@
     water = new A.Water2D(glCanvas);
   }
 
+  let firstSize = true;
   function resize() {
     cssW = Math.max(1, window.innerWidth); cssH = Math.max(1, window.innerHeight);
     dpr = Math.min(2, window.devicePixelRatio || 1);
+    // 画素がとても多い画面は、水の描画を少し粗くして始める（あとで自動調整）
+    if (firstSize) { firstSize = false; if (cssW * cssH * dpr * dpr > 3.6e6) quality = 0.8; }
     fx.width = Math.round(cssW * dpr); fx.height = Math.round(cssH * dpr);
     fx.style.width = cssW + 'px'; fx.style.height = cssH + 'px';
     sizeWater();
@@ -108,6 +111,13 @@
   fx.addEventListener('pointerup', onUp);
   fx.addEventListener('pointercancel', onUp);
   fx.addEventListener('lostpointercapture', onUp);
+  // 画面が隠れたら音を止める（水流の音が鳴りっぱなしにならないように）
+  document.addEventListener('visibilitychange', () => {
+    const a = A.audio;
+    if (!a || !a.ctx) return;
+    if (document.hidden) { if (activeId !== null) { activeId = null; W.release(); } a.ctx.suspend(); }
+    else a.ctx.resume();
+  });
   const stop = (e) => e.preventDefault();
   document.addEventListener('touchmove', stop, { passive: false });
   document.addEventListener('gesturestart', stop);
