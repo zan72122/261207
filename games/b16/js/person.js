@@ -236,7 +236,7 @@
     ctx.strokeStyle = col;
     ctx.lineWidth = Math.max(1, w * R.s);
     ctx.stroke();
-    if (hi && R.s > 14) {
+    if (hi && R.s > 26) {
       ctx.save();
       ctx.translate(-w * R.s * 0.22, -w * R.s * 0.22);
       ctx.strokeStyle = hi;
@@ -431,7 +431,7 @@
         ctx.arc(fcx - ex * 1.5, fcy + rs * 0.3, rs * 0.16, 0, B.TAU);
         ctx.arc(fcx + ex * 1.5, fcy + rs * 0.3, rs * 0.16, 0, B.TAU);
         ctx.fill();
-        if (!p.mouthBusy) {
+        if (!p.mouthBusy && R.s > 26) {
           ctx.strokeStyle = '#8a3a30';
           ctx.lineWidth = Math.max(0.7, rs * 0.07);
           ctx.beginPath();

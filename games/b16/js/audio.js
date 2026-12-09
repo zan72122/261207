@@ -164,7 +164,7 @@
     fl.frequency.linearRampToValueAtTime(Math.min(15000, f * br), t + o.att * 1.6);
     fl.frequency.setTargetAtTime(Math.min(12000, f * br * 0.6), t + o.att * 2, 0.15);
     const g = ctx.createGain();
-    env(g, t, o.att, vel, 0.75, dur, 0.05);
+    env(g, t, o.att, vel * 0.5, 0.75, dur, 0.05);
     o1.connect(fl);
     o2.connect(fl);
     fl.connect(g).connect(out);
@@ -189,7 +189,7 @@
     fl.frequency.value = f * (o.bright || 3);
     fl.Q.value = 0.8;
     const g = ctx.createGain();
-    env(g, t, o.att || 0.03, vel, 0.85, dur, 0.06);
+    env(g, t, o.att || 0.03, vel * 0.6, 0.85, dur, 0.06);
     o1.connect(fl).connect(g).connect(out);
     if (o.formant) {
       const bp = ctx.createBiquadFilter();
@@ -215,7 +215,7 @@
     o1.detune.value = o2.detune.value = det;
     const g = ctx.createGain(), g2 = ctx.createGain();
     g2.gain.value = 0.25;
-    env(g, t, 0.05, vel, 0.85, dur, 0.07);
+    env(g, t, 0.05, vel * 0.7, 0.85, dur, 0.07);
     o1.connect(g);
     o2.connect(g2).connect(g);
     // 息の音
@@ -250,7 +250,7 @@
       o.frequency.value = f * r;
       o.detune.value = det;
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vel * a, t + 0.003);
+      g.gain.linearRampToValueAtTime(vel * a * 0.6, t + 0.003);
       g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       o.connect(g).connect(out);
       o.start(t);
@@ -377,13 +377,13 @@
     const nd = noiseBuf.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -16;
-    comp.ratio.value = 4;
+    comp.threshold.value = -18;
+    comp.ratio.value = 6;
     comp.attack.value = 0.005;
     comp.release.value = 0.2;
     master = ctx.createGain();
     master.gain.value = 0.0001;
-    master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.3);
+    master.gain.setTargetAtTime(0.7, ctx.currentTime, 0.3);
     master.connect(comp).connect(ctx.destination);
     rev = makeReverb();
     const rg = ctx.createGain();
@@ -420,6 +420,10 @@
     A.nextStep = Math.ceil(nowBeat * 4 + 0.2);
     A.started = true;
     setInterval(tick, 25);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) ctx.suspend();
+      else ctx.resume();
+    });
     tick();
   };
 
@@ -476,6 +480,9 @@
 
   function tick() {
     const ahead = ctx.currentTime + 0.14;
+    // タブが裏にあって遅れたぶんは、まとめて鳴らさずに飛ばす
+    const nowStep = ((ctx.currentTime - A.t0) / SPB) * 4;
+    if (A.nextStep < nowStep - 1) A.nextStep = Math.ceil(nowStep);
     while (A.t0 + (A.nextStep / 4) * SPB < ahead) {
       const st = A.nextStep;
       const t = A.t0 + (st / 4) * SPB;

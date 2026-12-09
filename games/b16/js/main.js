@@ -12,7 +12,7 @@
   const FLAGC = [['#d7263d', '#ffffff'], ['#1b6fc2', '#f4c430'], ['#2a9d4b', '#ffffff'], ['#f4c430', '#d7263d'], ['#8e44ad', '#ffffff'], ['#f2822c', '#1b6fc2']];
 
   const G = (B.game = {
-    members: [], waiting: [], entering: [], hist: [], histD: 0,
+    members: [], waiting: [], entering: [], dancers: [], hist: [], histD: 0,
     cols: 1, rowGap: 1.45, colGap: 1.12,
     drag: null, festReq: false, festOn: false, festBeat: 1e9, festStart: 0,
     t0: performance.now() / 1000, lastTap: performance.now() / 1000, taps: 0,
@@ -295,6 +295,18 @@
       Array(5).fill('snare'), Array(2).fill('bassdrum'), Array(3).fill('cymbals'),
     );
     crowd.forEach((inst, i) => spawnRunner(undefined, undefined, inst, i * 0.09 + B.rr(0, 0.5)));
+    // 手前で旗をふる人たち
+    G.spots.forEach((s2, i) => {
+      if (i > 3) return;
+      const p = person('flag');
+      p.state = 'dance';
+      p.march = true;
+      p.x = s2.x;
+      p.z = s2.z;
+      p.th = Math.PI;
+      p.hopV = 2;
+      G.dancers.push(p);
+    });
     sortSections();
     countInst();
   }
@@ -407,7 +419,7 @@
     G.lastTap = G.time;
     G.taps++;
     let best = null, bd = 1e9;
-    const all = G.members.concat(G.waiting, G.entering);
+    const all = G.members.concat(G.waiting, G.entering, G.dancers);
     for (const p of all) {
       const b = B.personBox(p);
       const hw = b.w * 0.75;
@@ -468,6 +480,19 @@
     }
 
     leaderStep(dt);
+    if (G.festOn) {
+      // 行列が楕円の輪いっぱいに広がるよう、列の間かくを調整
+      const rows = Math.ceil((N - 1) / G.cols) + 1;
+      const a = W.RX, b = W.RZ;
+      const perim = Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+      const tgt = B.clamp((perim * 0.86) / rows, 1.2, 1.9);
+      G.rowGap += (tgt - G.rowGap) * Math.min(1, dt * 0.6);
+    }
+    for (const p of G.dancers) {
+      p.offset = p.r1 * 0.2;
+      p.stride = 0;
+      p.th += angDiff(Math.PI + Math.sin(now * 0.5 + p.seed) * 0.5, p.th) * Math.min(1, dt * 2);
+    }
     const spread = Math.min(0.42, 0.034 * (N - 1));
     A.jitter = Math.min(0.022, 0.0011 * N);
     for (let i = 0; i < G.members.length; i++) {
@@ -513,7 +538,7 @@
       }
     }
     // ジャンプ・ひとふしの減衰
-    for (const p of G.members.concat(G.waiting, G.entering)) {
+    for (const p of G.members.concat(G.waiting, G.entering, G.dancers)) {
       p.hopV -= 9.8 * dt;
       p.hop += p.hopV * dt;
       if (p.hop < 0) {
@@ -581,7 +606,7 @@
     shX.fillStyle = '#000';
     for (const tr of S.trees) B.treeShadow(shX, tr);
     B.fountainShadow(shX);
-    const ppl = G.members.concat(G.waiting, G.entering);
+    const ppl = G.members.concat(G.waiting, G.entering, G.dancers);
     for (const p of ppl) {
       p.yDraw = p.hop;
       B.personShadow(shX, p);

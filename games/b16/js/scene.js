@@ -550,13 +550,11 @@
       ctx.globalCompositeOperation = 'source-over';
     }
     if (f > 0.001) {
-      ctx.globalCompositeOperation = 'soft-light';
-      const g = ctx.createLinearGradient(0, 0, cam.w, cam.h);
-      g.addColorStop(0, `rgba(255,236,190,${0.55 * f})`);
-      g.addColorStop(1, `rgba(255,210,150,${0.15 * f})`);
+      const g = ctx.createLinearGradient(0, 0, cam.w * 0.6, cam.h);
+      g.addColorStop(0, `rgba(255,240,200,${0.16 * f})`);
+      g.addColorStop(1, 'rgba(255,220,170,0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, cam.w, cam.h);
-      ctx.globalCompositeOperation = 'source-over';
     }
   };
 })();

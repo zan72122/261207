@@ -394,12 +394,12 @@
       for (let i = 0; i <= N; i++) {
         const q = i / N;
         const wv = Math.sin(t * 5 + q * 4 + p.seed) * 0.08 * q * k;
-        pts.push([top[0] + wv, top[1] - 0.02 - q * 0.04, top[2] - q * 0.75 * k]);
+        pts.push([top[0] + q * 0.6 * k + wv * 0.6, top[1] - 0.02 - q * 0.04, top[2] - q * 0.45 * k + wv * 0.8]);
       }
       for (let i = N; i >= 0; i--) {
         const q = i / N;
         const wv = Math.sin(t * 5 + q * 4 + p.seed + 0.5) * 0.08 * q * k;
-        pts.push([top[0] + wv, top[1] - 0.5 * k - q * 0.06, top[2] - q * 0.75 * k]);
+        pts.push([top[0] + q * 0.6 * k + wv * 0.6, top[1] - 0.5 * k - q * 0.06, top[2] - q * 0.45 * k + wv * 0.8]);
       }
       B.poly3(pts, col);
       // 帯
@@ -407,7 +407,7 @@
       for (let i = 0; i <= N; i++) {
         const q = i / N;
         const wv = Math.sin(t * 5 + q * 4 + p.seed + 0.25) * 0.08 * q * k;
-        mid.push([top[0] + wv, top[1] - 0.25 * k - q * 0.05, top[2] - q * 0.75 * k]);
+        mid.push([top[0] + q * 0.6 * k + wv * 0.6, top[1] - 0.25 * k - q * 0.05, top[2] - q * 0.45 * k + wv * 0.8]);
       }
       B.tube3(mid, 0.1 * k, col2);
       ctx.lineCap = 'round';

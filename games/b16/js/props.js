@@ -18,6 +18,23 @@
     ctx.restore();
   };
 
+  // 地面のぼやけた影（中心が濃く、ふちが薄い）
+  B.groundBlob = function (ctx, X, Z, ax, az, bx, bz, a) {
+    B.jacobian(X, 0, Z, J);
+    B.proj(X, 0, Z, P);
+    ctx.save();
+    ctx.transform(J[0] * ax + J[2] * az, J[3] * ax + J[5] * az, J[0] * bx + J[2] * bz, J[3] * bx + J[5] * bz, P[0], P[1]);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, `rgba(0,0,0,${a})`);
+    g.addColorStop(0.55, `rgba(0,0,0,${a * 0.8})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, B.TAU);
+    ctx.fill();
+    ctx.restore();
+  };
+
   // ---- 木
   function treeSprite(t) {
     const dpr = cam.dpr;
@@ -127,8 +144,11 @@
     const cx = t.x + B.SHADOW[0] * L * 0.75, cz = t.z + B.SHADOW[1] * L * 0.75;
     const dl = Math.hypot(B.SHADOW[0], B.SHADOW[1]);
     const ux = B.SHADOW[0] / dl, uz = B.SHADOW[1] / dl;
-    B.groundEllipse(ctx, cx, cz, ux * t.r * 1.3, uz * t.r * 1.3, -uz * t.r, ux * t.r);
-    ctx.fill();
+    // 木もれ日のように、いくつかのぼやけた影を重ねる
+    for (let i = 0; i < 4; i++) {
+      const ox = Math.cos(t.seed + i * 1.9) * t.r * 0.35, oz = Math.sin(t.seed * 1.3 + i * 2.3) * t.r * 0.3;
+      B.groundBlob(ctx, cx + ox, cz + oz, ux * t.r * 1.1, uz * t.r * 1.1, -uz * t.r * 0.85, ux * t.r * 0.85, 0.55);
+    }
   };
 
   // ---- 街灯

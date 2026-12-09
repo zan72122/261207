@@ -46,28 +46,21 @@
       }
     }
   };
-  conf.decal = null;
-  conf.resetDecal = function () {
-    const c = document.createElement('canvas');
-    c.width = Math.ceil(cam.w * cam.dpr);
-    c.height = Math.ceil(cam.h * cam.dpr);
-    conf.decal = c;
-    conf.dctx = c.getContext('2d');
-  };
+  // 地面に落ちた紙吹雪は、地面の絵（静的レイヤー）に直接描きこむ
+  conf.resetDecal = function () {};
   conf.bake = function (c) {
-    if (!conf.decal) conf.resetDecal();
-    const g = conf.dctx, d = cam.dpr;
+    const L = B.scene.layer;
+    if (!L) return;
+    const g = L.getContext('2d'), d = cam.dpr;
     B.proj(c.x, 0, c.z, P);
     const s = P[3];
     const a = Math.cos(c.rot), b = Math.sin(c.rot), k = 0.55 * cam.sinp / 0.5;
     g.setTransform(d * a, d * b, -d * b * k, d * a * k, d * P[0], d * P[1]);
     g.fillStyle = c.col;
-    g.globalAlpha = 0.9;
     g.fillRect((-c.w / 2) * s, (-c.h / 2) * s, Math.max(1, c.w * s), Math.max(1, c.h * s));
+    g.setTransform(d, 0, 0, d, 0, 0);
   };
-  conf.drawGround = function (ctx) {
-    if (conf.decal) ctx.drawImage(conf.decal, 0, 0, cam.w, cam.h);
-  };
+  conf.drawGround = function () {};
   conf.drawAir = function (ctx) {
     const d = cam.dpr;
     for (const c of conf.list) {

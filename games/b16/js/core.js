@@ -64,7 +64,7 @@
     const t = B.clamp((a - 0.56) / 1.5, 0, 1);
     const W = B.W;
     W.RX = B.lerp(8.2, 4.3, t);
-    W.RZ = B.lerp(4.4, 10, t);
+    W.RZ = B.lerp(4.4, 8.6, t);
     W.fountainR = B.lerp(2.3, 2.0, t);
     W.backZ = W.RZ + B.lerp(6.5, 5.5, t);
     cam.sinp = B.lerp(0.43, 0.62, t);
@@ -76,7 +76,7 @@
     f = Math.min(f, fH);
     cam.f = f;
     cam.cx = w / 2;
-    cam.cy = h * B.lerp(0.55, 0.56, t);
+    cam.cy = h * B.lerp(0.55, 0.47, t);
     cam.Cy = cam.D * cam.sinp;
     cam.Cz = -cam.D * cam.cosp;
   };
