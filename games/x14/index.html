@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#d9cdb8" />
+  <title>せなかおし れっしゃ</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #d9cdb8; touch-action: none; overscroll-behavior: none; }
+    #stage { position: fixed; inset: 0; touch-action: none; }
+    #stage canvas { display: block; width: 100%; height: 100%; }
+    #fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+    .ripple {
+      position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%;
+      border: 5px solid rgba(255, 255, 255, 0.85); box-shadow: 0 0 18px rgba(255, 240, 200, 0.6);
+      animation: rip 0.65s ease-out forwards;
+    }
+    @keyframes rip { from { transform: scale(0.25); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+    #hint { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s; will-change: transform; }
+    #hint.show { opacity: 1; }
+    #hint .hand { position: absolute; left: -30px; top: -6px; width: 84px; height: 105px; filter: drop-shadow(0 6px 8px rgba(60, 40, 20, 0.35)); transform-origin: 30px 6px; animation: hover 1.6s ease-in-out infinite; }
+    #hint.tap .hand { animation: press 0.55s ease-in-out 1; }
+    #hint .dot { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, 0.95); opacity: 0; }
+    #hint.tap .dot { animation: dot 0.6s ease-out 0.18s 1; }
+    @keyframes hover { 0%, 100% { transform: translate(6px, 14px) rotate(-8deg); } 50% { transform: translate(6px, 26px) rotate(-8deg); } }
+    @keyframes press { 0% { transform: translate(6px, 22px) rotate(-8deg); } 40% { transform: translate(0, 0) rotate(-8deg) scale(0.92); } 100% { transform: translate(6px, 22px) rotate(-8deg); } }
+    @keyframes dot { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="fx"></div>
+  <div id="hint">
+    <div class="dot"></div>
+    <svg class="hand" viewBox="0 0 80 100" aria-hidden="true">
+      <g fill="#fffaf2" stroke="#9b8670" stroke-width="3.2" stroke-linejoin="round">
+        <path d="M22 54 L22 12 Q22 3 30 3 Q38 3 38 12 L38 46 Q42 40 48 42 Q53 44 53 50 Q57 45 63 47 Q68 50 67 56 Q71 53 75 56 Q79 60 78 66 L76 80 Q73 97 52 97 L38 97 Q24 97 17 84 L6 64 Q3 57 9 55 Q15 53 22 62 Z" />
+      </g>
+      <path d="M38 47 L38 60 M53 50 L53 62 M67 56 L67 64" stroke="#c9b8a2" stroke-width="2.5" stroke-linecap="round" fill="none" />
+    </svg>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
