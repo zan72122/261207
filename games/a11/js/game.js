@@ -42,8 +42,8 @@
   const grid = gridBuffers(0, NX - 1, 0, NZ - 1, 1);
   // 庭の外側（芝のエプロン）: 4つの帯
   const aprons = [
-    gridBuffers(-70, NX + 70, -22, 0, 2), gridBuffers(-70, NX + 70, NZ - 1, NZ + 60, 2),
-    gridBuffers(-70, 0, 0, NZ - 1, 1), gridBuffers(NX - 1, NX + 70, 0, NZ - 1, 1),
+    gridBuffers(-120, NX + 120, -22, 0, 2), gridBuffers(-120, NX + 120, NZ - 1, NZ + 179, 3),
+    gridBuffers(-120, 0, 0, NZ - 1, 1), gridBuffers(NX - 1, NX + 120, 0, NZ - 1, 1),
   ];
 
   // ---- textures ----
@@ -169,6 +169,7 @@
     frame: glm(Models.buildFrame()),
     fence: glm(Models.buildFence()),
     stones: glm(Models.buildStones()),
+    shovel: glm(Models.buildShovel()),
     grass: glm(Models.buildGrass()),
     wingL: glm(Models.buildButterflyWing(1)),
     wingR: glm(Models.buildButterflyWing(-1)),
@@ -341,6 +342,30 @@
     o.tx = 0; o.tz = 0; o.tvx = 0; o.tvz = 0; o.rot = M.ident(); o.squeakT = 0; o.hit = 0; o.bob = rand() * 6;
   }
 
+  // 砂山に挿したスコップ（砂がくずれると倒れる）
+  const shovel = { x: W.MOUNT.x + 0.03, z: W.MOUNT.z - 0.025, h0: 0, fall: 0, fallV: 0, dir: 0.59, y: 0, down: false };
+  shovel.h0 = W.terrainAt(shovel.x, shovel.z); shovel.y = shovel.h0 - 0.045;
+  // 柄は水路からはなれる向き（右おく）へたおれ、砂や水面の上にもたれて止まる
+  const SHV = [Math.cos(0.59), -Math.sin(0.59)];
+  const restOn = (x, z) => Math.max(W.terrainAt(x, z) + 0.009, W.terrainAt(x, z) + W.waterAt(x, z) - 0.002);
+  function shovelUpdate(dt) {
+    const h = W.terrainAt(shovel.x, shovel.z);
+    if (!shovel.down && h < shovel.h0 - 0.03) { shovel.down = true; shovel.fallV = 0.4; }
+    let target;
+    if (shovel.down) {
+      const y0 = restOn(shovel.x, shovel.z) - 0.004;
+      let e = -0.35;
+      for (let k = 1; k <= 6; k++) { const d = 0.04 * k; e = Math.max(e, Math.atan2(restOn(shovel.x + SHV[0] * d, shovel.z + SHV[1] * d) + 0.004 - y0, d)); }
+      const fmax = Math.PI / 2 - 0.18 - e;
+      if (shovel.fall < fmax) {
+        shovel.fallV += 9 * Math.sin(Math.max(0.05, shovel.fall + 0.18)) * dt;
+        shovel.fall = Math.min(fmax, shovel.fall + shovel.fallV * dt);
+        if (shovel.fall >= fmax) { if (shovel.fallV > 1.0) thud(); shovel.fallV = -shovel.fallV * 0.18; }
+      } else { shovel.fall += (fmax - shovel.fall) * Math.min(1, dt * 6); shovel.fallV = 0; }
+      target = y0;
+    } else target = h - 0.045;
+    shovel.y += (target - shovel.y) * Math.min(1, dt * 10);
+  }
   function toyUpdate(dt) {
     for (const o of toys) {
       const bed = W.terrainAt(o.x, o.z);
@@ -390,16 +415,20 @@
       o.z = clamp(nz, W.BOX.z0 + W.BOX.b + o.r * 0.5, W.BOX.z1 - W.BOX.b - o.r * 0.5);
       // 上下（浮力）
       const tgtY = Math.max(bed, surf - o.draft);
-      o.vy += ((tgtY - o.yb) * 160 - o.vy * 12) * dt;
-      o.yb += o.vy * dt;
+      for (let q = 0, ns = Math.max(1, Math.ceil(dt * 120)), sd = dt / ns; q < ns; q++) {
+        o.vy += ((tgtY - o.yb) * 160 - o.vy * 12) * sd;
+        o.yb += o.vy * sd;
+      }
       if (o.yb < bed) { o.yb = bed; if (o.vy < 0) o.vy = 0; }
       // かたむき
       const e = 0.03;
       const sx = (surfaceAt(o.x + e, o.z) - surfaceAt(o.x - e, o.z)) / (2 * e), sz = (surfaceAt(o.x, o.z + e) - surfaceAt(o.x, o.z - e)) / (2 * e);
       const bobA = fl * 0.025;
       const ttx = clamp(-sx, -0.35, 0.35) + Math.sin(G.t * 1.3 + o.bob) * bobA, ttz = clamp(sz, -0.35, 0.35) + Math.sin(G.t * 1.1 + o.bob * 2) * bobA;
-      o.tvx += ((ttx - o.tx) * 70 - o.tvx * 6) * dt; o.tvz += ((ttz - o.tz) * 70 - o.tvz * 6) * dt;
-      o.tx += o.tvx * dt; o.tz += o.tvz * dt;
+      for (let q = 0, ns = Math.max(1, Math.ceil(dt * 120)), sd = dt / ns; q < ns; q++) {
+        o.tvx += ((ttx - o.tx) * 70 - o.tvx * 6) * sd; o.tvz += ((ttz - o.tz) * 70 - o.tvz * 6) * sd;
+        o.tx += o.tvx * sd; o.tz += o.tvz * sd;
+      }
       // 向き: 進む方へゆっくり
       o.yawV *= (1 - dt * (fl > 0.5 ? 0.6 : 4));
       if (sp > 0.03 && o.kind !== 'ball') {
@@ -502,9 +531,11 @@
       // 風と水しぶきのばね
       const w = windAt(f.x, f.z);
       const tx = f.droopDir[0] * droopAmt * H + w[0] * 0.05 * H, tz = f.droopDir[1] * droopAmt * H + w[1] * 0.05 * H;
-      f.bvx += ((tx - f.bx) * 55 - f.bvx * 3.5) * dt;
-      f.bvz += ((tz - f.bz) * 55 - f.bvz * 3.5) * dt;
-      f.bx += f.bvx * dt; f.bz += f.bvz * dt;
+      for (let q = 0, ns = Math.max(1, Math.ceil(dt * 120)), sd = dt / ns; q < ns; q++) {
+        f.bvx += ((tx - f.bx) * 55 - f.bvx * 3.5) * sd;
+        f.bvz += ((tz - f.bz) * 55 - f.bvz * 3.5) * sd;
+        f.bx += f.bvx * sd; f.bz += f.bvz * sd;
+      }
     }
   }
 
@@ -618,6 +649,15 @@
     const t = AU.ctx.currentTime;
     tone(1100, t, 0.16, 0.06, 'triangle', 1.4); tone(1500, t + 0.12, 0.12, 0.04, 'triangle', 0.8);
   }
+  function thud() {
+    if (!AU.ctx) return;
+    const c = AU.ctx, t = c.currentTime;
+    const src = c.createBufferSource(); src.buffer = AU.noise;
+    const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(700, t); fl.frequency.exponentialRampToValueAtTime(160, t + 0.25);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    src.connect(fl); fl.connect(g); g.connect(AU.master); src.start(t); src.stop(t + 0.35);
+    tone(190, t, 0.18, 0.05, 'sine', 0.6);
+  }
   function whoosh() {
     if (!AU.ctx) return;
     const c = AU.ctx, t = c.currentTime;
@@ -660,8 +700,11 @@
     const yawGoal = homing ? 0.5 : yawT;
     let dd = yawGoal - dy; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI;
     can.yaw += dd * (1 - Math.exp(-dt * 7));
-    can.tiltV += ((tiltT - can.tilt) * 90 - can.tiltV * 15) * dt;
-    can.tilt += can.tiltV * dt;
+    const nsub = Math.max(1, Math.ceil(dt / (1 / 120))), sdt = dt / nsub;
+    for (let q = 0; q < nsub; q++) {
+      can.tiltV += ((tiltT - can.tilt) * 90 - can.tiltV * 15) * sdt;
+      can.tilt += can.tiltV * sdt;
+    }
     // 目標位置
     let goal;
     const rl = canModel.roseLocal;
@@ -676,9 +719,9 @@
       goal[1] = Math.max(goal[1], ty + 0.05);
     }
     const w = homing ? 7 : 20;
-    for (let a = 0; a < 3; a++) {
-      can.vel[a] += ((goal[a] - can.pos[a]) * w * w - can.vel[a] * 2 * w) * dt;
-      can.pos[a] += can.vel[a] * dt;
+    for (let q = 0; q < nsub; q++) for (let a = 0; a < 3; a++) {
+      can.vel[a] += ((goal[a] - can.pos[a]) * w * w - can.vel[a] * 2 * w) * sdt;
+      can.pos[a] += can.vel[a] * sdt;
     }
     if (homing && can.relT < 2.2) can.pos[1] += Math.sin(clamp((can.relT - 1.1) / 1.1, 0, 1) * Math.PI) * 0.004;
     const mat = canMatrix(can.pos, can.yaw, can.tilt);
@@ -924,6 +967,7 @@
       G.cloud += (0.2 - G.cloud) * Math.min(1, dt * 0.5);
     }
     toyUpdate(dt);
+    shovelUpdate(dt);
     flowerUpdate(dt);
     bflyUpdate(dt);
     hintUpdate(dt);
@@ -988,6 +1032,7 @@
       list.push({ m: meshes[o.mesh], mat: mt, shadow: true });
     }
     list.push({ m: meshes.can, mat: can.mat, shadow: true });
+    list.push({ m: meshes.shovel, shadow: true, mat: M.chain(M.translate(shovel.x, shovel.y, shovel.z), M.rotY(shovel.dir), M.rotZ(-0.18 - shovel.fall), M.rotY(-0.5)) });
     for (const f of flowers) {
       if (f.g < 0.01) continue;
       const c = Math.cos(f.rot), s = Math.sin(f.rot);
@@ -1162,12 +1207,21 @@
     drawUI();
   }
 
+  // ---- 長く放置されたら、そっと最初の庭にもどす ----
+  let fadeOut = 0;
+  function idleReset(dt) {
+    const idle = G.t - G.lastInput;
+    if (G.bloomed && !ptr.down && !G.demo && idle > 150) fadeOut += dt / 2.5; else fadeOut = Math.max(0, fadeOut - dt * 2);
+    document.getElementById('fade').style.opacity = String(clamp(fadeOut, 0, 1));
+    if (fadeOut >= 1.05 && !TEST) location.reload();
+  }
+
   // ================= loop =================
   let last = performance.now(), ftAvg = 16, ftT = 0;
   function frame(now) {
     const dtr = (now - last) / 1000; last = now;
     const dt = clamp(dtr, 0.001, 1 / 24);
-    if (!TEST || !window.__a11.paused) update(dt);
+    if (!TEST || !window.__a11.paused) { update(dt); idleReset(dt); }
     render();
     // 解像度の自動調整
     ftAvg = ftAvg * 0.95 + dtr * 1000 * 0.05; ftT += dtr;
@@ -1186,7 +1240,7 @@
     W, G, toys, flowers, can, ptr,
     paused: false,
     // 実時間を待たずに進める（描画なし）
-    advance(sec, fn) { const dt = 1 / 60; const n = Math.round(sec / dt); for (let i = 0; i < n; i++) { if (fn) fn(i * dt); update(dt); } },
+    advance(sec, fn) { const dt = 1 / 60; const n = Math.round(sec / dt); for (let i = 0; i < n; i++) { if (fn) fn(i * dt); update(dt); idleReset(dt); } },
     pointer(x, y, down) { setPointer(x, y, down, 'test'); },
     worldToScreen, render, startBloom, bflies,
     dbg() { return bflies.map((b) => ({ p: b.p.map((v) => +v.toFixed(2)), s: worldToScreen(b.p).map(Math.round), land: b.land, wait: +b.wait.toFixed(1) })); },

@@ -383,7 +383,7 @@ void main(){
   vec3 N = normalize(vN);
   float mat = vAux.y;
   // 薄いもの（葉・花びら・芝・羽）は見る側へ法線を向ける
-  bool thin = (mat > 5.5 && mat < 7.5) || (mat > 8.5 && mat < 10.5);
+  bool thin = (mat > 5.5 && mat < 7.5) || (mat > 8.5 && mat < 10.5) || mat > 11.5;
   if (thin && dot(N, uCamPos - vW) < 0.) N = -N;
   vec3 alb = vC.rgb;
   float gloss = 40.; float specAmt = .15; float trans = 0.;
@@ -429,7 +429,8 @@ void main(){
   }
   else if (mat < 9.5){ gloss = 20.; specAmt = .1; trans = .5; }      // 芝
   else if (mat < 10.5){ gloss = 10.; specAmt = .05; trans = .6; }    // チョウの羽
-  else { gloss = 300.; specAmt = 1.2; }                              // 目
+  else if (mat < 11.5) { gloss = 300.; specAmt = 1.2; }             // 目
+  else { gloss = 80.; specAmt = .5; }                                // うすいプラスチック
   // つぼみのうちは緑がかる（花びらは頂点色の a=0）
   alb = mix(alb, mix(alb, toLin(vec3(.42, .58, .26)), .65), (1. - vC.a) * (1. - uOpen));
   alb *= uTint.rgb;

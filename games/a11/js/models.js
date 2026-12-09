@@ -489,6 +489,31 @@
     return m;
   }
 
+  // ---------- 砂場のスコップ ----------
+  function buildShovel() {
+    const m = new Mesh();
+    const red = C(226, 46, 40), red2 = C(200, 36, 32);
+    // 刃（先が原点、上へ伸びる、少し丸く反った板）
+    const nu = 6, nv = 8, ids = [];
+    for (let b = 0; b <= nv; b++) {
+      const row = [];
+      for (let a = 0; a <= nu; a++) {
+        const u = -1 + 2 * a / nu, v = b / nv;
+        const w = 0.036 * (0.55 + 0.45 * Math.sqrt(Math.sin(Math.PI * Math.min(1, v * 0.7 + 0.3))));
+        const tipRound = v < 0.25 ? Math.sqrt(1 - Math.pow((0.25 - v) / 0.25, 2)) : 1;
+        const x = u * w * tipRound, y = v * 0.085, z = -0.012 * (1 - u * u);
+        row.push(m.vert([x, y, z], [0, 0, 1], red, [0, 12, a / nu, v]));
+      }
+      ids.push(row);
+    }
+    for (let b = 0; b < nv; b++) for (let a = 0; a < nu; a++) { m.tri(ids[b][a], ids[b][a + 1], ids[b + 1][a]); m.tri(ids[b][a + 1], ids[b + 1][a + 1], ids[b + 1][a]); }
+    // ふち（立体感）
+    // 柄
+    m.append(Mesh.tube([[0, 0.08, -0.004], [0, 0.17, 0.0], [0, 0.22, 0.004]], 0.0085, red2, 10, 0));
+    m.append(Mesh.ellipsoid(0.016, 0.012, 0.012, red2, 14, 8, 0), M.translate(0, 0.228, 0.004));
+    return m;
+  }
+
   // ---------- チョウ（モンシロチョウ） ----------
   function buildButterflyWing(side, yellowType) {
     const m = new Mesh();
@@ -547,5 +572,5 @@
     };
   }
 
-  G.Models = { buildCan, buildDuck, buildBall, buildBoat, buildBricks, buildFrame, buildFence, buildStones, buildGrass, buildButterflyWing, buildButterflyBody, buildFlowerMeshes, flowerLayout, C };
+  G.Models = { buildShovel, buildCan, buildDuck, buildBall, buildBoat, buildBricks, buildFrame, buildFence, buildStones, buildGrass, buildButterflyWing, buildButterflyBody, buildFlowerMeshes, flowerLayout, C };
 })(typeof window !== 'undefined' ? window : globalThis);
