@@ -58,10 +58,10 @@ class Chain {
 function tailDefs(style, m) {
   const M = pts => pts.map(([x, y]) => [x * m, y]);
   switch (style) {
-    case 'pony': return [new Chain(M([[50, -92], [92, -106], [134, -90], [158, -52], [166, -6], [162, 42], [152, 90], [138, 132]]), 36, 9, 'pony')];
+    case 'pony': return [new Chain(M([[50, -92], [92, -106], [134, -90], [158, -52], [166, -6], [162, 42], [152, 90], [138, 132]]), 48, 14, 'pony')];
     case 'twin': return [-1, 1].map(s => new Chain(
-      [[-80, -46], [-104, -28], [-118, 6], [-126, 48], [-128, 92], [-124, 136], [-114, 176]].map(([x, y]) => [x * -s, y]), 30, 8, 'twin'));
-    case 'braid': return [new Chain(M([[70, 30], [80, 68], [86, 106], [88, 144], [86, 182], [80, 218]]), 30, 18, 'braid')];
+      [[-84, -32], [-108, -16], [-122, 18], [-128, 60], [-128, 102], [-122, 144], [-112, 182]].map(([x, y]) => [x * -s, y]), 42, 12, 'twin'));
+    case 'braid': return [new Chain(M([[70, 30], [80, 68], [86, 106], [88, 144], [86, 182], [80, 218]]), 34, 20, 'braid')];
     default: return [];
   }
 }
@@ -82,7 +82,7 @@ class Girl {
     this.hands = [{ x: this.x - 62, y: 806 }, { x: this.x + 62, y: 806 }];
     this.reach = null; this.reachHand = 0;
     this.yawnT = rand(5, 9); this.yawnV = 0;
-    this.sy = this.y + 142;
+    this.sy = this.y + 126;
   }
   toW(lx, ly) {
     const c = Math.cos(this.rot), s = Math.sin(this.rot), k = this.sc;
@@ -123,7 +123,7 @@ class Girl {
     if (E.chin) oy -= 4;
     if (this.expr === 'sleepy') { rot += Math.sin(T * 0.7) * 0.05; oy += Math.max(0, Math.sin(T * 0.5)) * 5; }
     this.hx = this.x + ox; this.hy = this.y + oy; this.rot = rot;
-    this.sy = this.y + 142 + this.breath * 1.6;
+    this.sy = this.y + 126 + this.breath * 1.6;
     this.puff = Math.max(0, this.puff - dt * 1.8);
     this.sc = 1 + Math.sin(this.puff * Math.PI) * 0.05;
 

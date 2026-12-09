@@ -19,14 +19,14 @@ function resize() {
 
 // ---- 登場人物 ----
 const me = new Girl({
-  side: -1, x: 470, y: 432,
+  side: -1, x: 470, y: 442,
   hair: { base: '#3b2a21', dark: '#1b110c', light: '#614536', hl: '#b98f74', dk2: '#0c0705' },
   skin: { base: '#f7cfb8', light: '#ffeadd' },
   cloth: { kind: 'cardigan', main: '#ea8fac', dark: '#c25f80', light: '#f8bfd0' },
   eyeC: { base: '#5c3822', dark: '#22130b', light: '#ad7b52' },
 });
 const pal = new Girl({
-  side: 1, x: 1130, y: 432,
+  side: 1, x: 1130, y: 442,
   hair: { base: '#7b4a2a', dark: '#432614', light: '#a9703f', hl: '#e6b47c', dk2: '#28150a' },
   skin: { base: '#f3c6aa', light: '#ffe4d1' },
   cloth: { kind: 'dress', main: '#6ec5b3', dark: '#3e9282', light: '#a9e3d6' },
@@ -58,7 +58,7 @@ function anchorLocal(g, idx) {
   const m = g.m;
   switch (ITEMS[idx].kind) {
     case 'bow': return [m * 50, -96];
-    case 'scrunchie': return [0, -60];
+    case 'scrunchie': return [0, -50];
     case 'headband': return [0, -100];
     case 'clips': return [m * 50, -54];
     case 'flower': return [m * 76, -44];
@@ -128,7 +128,7 @@ function playerGive(slotIdx, fromPos) {
   me.reach = { x: sp.x, y: sp.y };
   Snd.pick();
   after(fromPos ? 0.05 : 0.22, () => {
-    fly(slotIdx, { x: me.hands[me.reachHand].x, y: me.hands[me.reachHand].y }, () => { const a = anchorLocal(pal, slotIdx); return pal.toW(a[0], a[1]); },
+    fly(slotIdx, { x: sp.x, y: sp.y }, () => { const a = anchorLocal(pal, slotIdx); return pal.toW(a[0], a[1]); },
       { s1: HEAD_SCALE[ITEMS[slotIdx].kind], r1: 0, arc: 170, onDone: () => { equip(pal, slotIdx, 0); after(1.2, palTurn); } });
     after(0.15, () => { me.reach = null; });
   });
@@ -407,4 +407,13 @@ function frame(ts) {
 window.addEventListener('resize', resize);
 resize();
 requestAnimationFrame(frame);
-window.__a06 = { S, me, pal, trays, playerGive, palTurn, tickle, get now() { return NOW; } };
+function debugForce(a, b) {
+  if (!S.woke) wake(null);
+  S.wakeT = NOW - 5;
+  for (const [g, i] of [[me, a], [pal, b]]) { g.item = i; g.setStyle(ITEMS[i].style); g.puff = 0; }
+  trays[0].slots.forEach((s, i) => s.present = i !== b);
+  trays[1].slots.forEach((s, i) => s.present = i !== a);
+  for (const g of girls) { const o = g === me ? pal : me; setBase(g, a === b ? 'match' : comboExpr(g.item, o.item)); }
+  S.lastAct = NOW; S.busy = false;
+}
+window.__a06 = { S, me, pal, trays, playerGive, palTurn, tickle, debugForce, get now() { return NOW; } };

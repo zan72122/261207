@@ -32,10 +32,10 @@ function capPath(ctx, bangs) {
 function facePath(ctx) {
   ctx.beginPath();
   ctx.moveTo(0, -90);
-  ctx.bezierCurveTo(50, -90, 86, -52, 86, 2);
-  ctx.bezierCurveTo(86, 54, 54, 94, 0, 95);
-  ctx.bezierCurveTo(-54, 94, -86, 54, -86, 2);
-  ctx.bezierCurveTo(-86, -52, -50, -90, 0, -90);
+  ctx.bezierCurveTo(52, -90, 88, -52, 88, 4);
+  ctx.bezierCurveTo(88, 58, 60, 93, 0, 93);
+  ctx.bezierCurveTo(-60, 93, -88, 58, -88, 4);
+  ctx.bezierCurveTo(-88, -52, -52, -90, 0, -90);
   ctx.closePath();
 }
 // 後ろ髪（頭ローカル）
@@ -204,20 +204,18 @@ Girl.prototype.drawHead = function (ctx, t) {
     capPath(ctx, bangs);
     ctx.fillStyle = this.hairGrad(ctx, -120, 10); ctx.fill();
     ctx.save(); ctx.clip();
+    // 天使の輪（つやの帯）
+    ctx.strokeStyle = rgba(h.hl, 0.22); ctx.lineWidth = 16;
+    ctx.beginPath(); ctx.ellipse(0, -22, 88, 82, 0, Math.PI * 1.18, Math.PI * 1.82); ctx.stroke();
+    ctx.strokeStyle = rgba(h.hl, 0.32); ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.ellipse(0, -24, 88, 82, 0, Math.PI * 1.22, Math.PI * 1.78); ctx.stroke();
     // 毛すじ
     ctx.lineWidth = 2;
     const cx = m * 14;
     bangs.forEach(([bx, by], i) => {
-      ctx.strokeStyle = i % 2 ? rgba(h.dk2, 0.35) : rgba('#ffffff', 0.1);
+      ctx.strokeStyle = i % 2 ? rgba(h.dk2, 0.38) : rgba('#ffffff', 0.08);
       ctx.beginPath(); ctx.moveTo(cx, -118); ctx.quadraticCurveTo(bx * 1.1, -70, bx, by - 4); ctx.stroke();
     });
-    // 天使の輪
-    for (let k = 0; k < 9; k++) {
-      const a0 = Math.PI * (1.17 + k * 0.074), a1 = a0 + 0.05;
-      ctx.strokeStyle = rgba(h.hl, 0.35 + (k % 3) * 0.12);
-      ctx.lineWidth = 7 - (k % 2) * 2;
-      ctx.beginPath(); ctx.ellipse(0, -24, 88, 80, 0, a0, a1); ctx.stroke();
-    }
     ctx.restore();
     // もみあげ
     for (const s of [-1, 1]) {
@@ -249,7 +247,7 @@ Girl.prototype.drawHead = function (ctx, t) {
     const it = ITEMS[this.item];
     this.withHead(ctx, () => {
       if (it.kind === 'bow') { ctx.save(); ctx.translate(m * 50, -96); ctx.rotate(m * 0.35); ctx.scale(0.74, 0.74); drawBow(ctx, it.c, t, this.lookX); ctx.restore(); }
-      if (it.kind === 'scrunchie') for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 80, -46); ctx.rotate(-s * 0.93); ctx.scale(0.82, 0.82); drawScrunchie(ctx, it.c, true); ctx.restore(); }
+      if (it.kind === 'scrunchie') for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 84, -32); ctx.rotate(-s * 1.05); ctx.scale(0.82, 0.82); drawScrunchie(ctx, it.c, true); ctx.restore(); }
       if (it.kind === 'tie') {
         ctx.strokeStyle = shade(it.c, -0.3); ctx.lineWidth = 8; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.ellipse(0, -100, 32, 10, 0, 0.1, Math.PI - 0.1); ctx.stroke();
@@ -474,7 +472,7 @@ Girl.prototype.drawBraid = function (ctx, c, nrm, width) {
     const f = clamp((d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1), 0, 1);
     return { x: lerp(p[i - 1].x, p[i].x, f), y: lerp(p[i - 1].y, p[i].y, f), nx: lerp(nrm[i - 1].x, nrm[i].x, f), ny: lerp(nrm[i - 1].y, nrm[i].y, f), w: lerp(width(i - 1), width(i), f) };
   };
-  const step = 17 * this.sc;
+  const step = 15 * this.sc;
   let k = 0;
   for (let d = 0; d < total - 8; d += step, k++) {
     const q = at(d), s = k % 2 ? 1 : -1;
@@ -482,11 +480,13 @@ Girl.prototype.drawBraid = function (ctx, c, nrm, width) {
     ctx.save();
     ctx.translate(q.x + q.nx * s * q.w * 0.2, q.y + q.ny * s * q.w * 0.2);
     ctx.rotate(ang + s * 0.55);
-    const g = ctx.createLinearGradient(0, -12, 0, 12);
-    g.addColorStop(0, h.light); g.addColorStop(0.5, h.base); g.addColorStop(1, h.dark);
+    const g = ctx.createLinearGradient(0, -14, 0, 14);
+    g.addColorStop(0, h.light); g.addColorStop(0.45, h.base); g.addColorStop(1, h.dark);
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.ellipse(0, 0, 13 * this.sc, q.w * 0.42, Math.PI / 2, 0, TAU); ctx.fill();
-    ctx.strokeStyle = rgba(h.dk2, 0.45); ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, 15 * this.sc, q.w * 0.5, Math.PI / 2, 0, TAU); ctx.fill();
+    ctx.strokeStyle = rgba(h.dk2, 0.3); ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.strokeStyle = rgba(h.hl, 0.3); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 9 * this.sc, q.w * 0.28, Math.PI / 2, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
     ctx.restore();
   }
   // 毛先とゴム
@@ -512,9 +512,9 @@ function solveArm(S, Hd, L1, L2, side) {
   const b = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
   const E1 = { x: S.x + Math.cos(a + b) * L1, y: S.y + Math.sin(a + b) * L1 };
   const E2 = { x: S.x + Math.cos(a - b) * L1, y: S.y + Math.sin(a - b) * L1 };
-  let E;
-  if (hy < S.y + 60) E = E1.y > E2.y ? E1 : E2;
-  else E = (E1.x - S.x) * side > (E2.x - S.x) * side ? E1 : E2;
+  // ひじは外側・下側へ
+  const score = q => (q.x - S.x) * side + (q.y - S.y) * 0.9;
+  const E = score(E1) > score(E2) ? E1 : E2;
   return { E, H: { x: hx, y: hy } };
 }
 Girl.prototype.drawArms = function (ctx) {
@@ -522,22 +522,22 @@ Girl.prototype.drawArms = function (ctx) {
   for (let i = 0; i < 2; i++) {
     const side = i === 0 ? -1 : 1;
     const S = sh[i];
-    const { E, H: Hd } = solveArm(S, this.hands[i], 150, 150, side);
+    const { E, H: Hd } = solveArm(S, this.hands[i], 140, 150, side);
     const fd = Math.atan2(Hd.y - E.y, Hd.x - E.x);
     const wr = { x: Hd.x - Math.cos(fd) * 14, y: Hd.y - Math.sin(fd) * 14 };
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const limb = (w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(S.x, S.y); ctx.lineTo(E.x, E.y); ctx.lineTo(wr.x, wr.y); ctx.stroke(); };
     if (cl.kind === 'cardigan') {
-      limb(40, cl.dark); limb(34, cl.main);
+      limb(34, cl.dark); limb(29, cl.main);
       ctx.strokeStyle = rgba('#ffffff', 0.18); ctx.lineWidth = 10;
       ctx.beginPath(); ctx.moveTo(S.x - side * 4, S.y - 6); ctx.lineTo(E.x - side * 6, E.y - 6); ctx.stroke();
-      ctx.strokeStyle = cl.dark; ctx.lineWidth = 34;
+      ctx.strokeStyle = cl.dark; ctx.lineWidth = 29;
       const cx0 = { x: wr.x - Math.cos(fd) * 16, y: wr.y - Math.sin(fd) * 16 };
       ctx.beginPath(); ctx.moveTo(cx0.x, cx0.y); ctx.lineTo(wr.x, wr.y); ctx.stroke();
     } else {
-      ctx.strokeStyle = shade(sk.base, -0.18); ctx.lineWidth = 29;
+      ctx.strokeStyle = shade(sk.base, -0.18); ctx.lineWidth = 25;
       ctx.beginPath(); ctx.moveTo(S.x, S.y); ctx.lineTo(E.x, E.y); ctx.lineTo(wr.x, wr.y); ctx.stroke();
-      ctx.strokeStyle = sk.base; ctx.lineWidth = 25; ctx.stroke();
+      ctx.strokeStyle = sk.base; ctx.lineWidth = 21.5; ctx.stroke();
       ctx.strokeStyle = rgba('#ffffff', 0.2); ctx.lineWidth = 7;
       ctx.beginPath(); ctx.moveTo((S.x + E.x) / 2 - side * 4, (S.y + E.y) / 2); ctx.lineTo(E.x, E.y - 4); ctx.lineTo((E.x + wr.x) / 2, (E.y + wr.y) / 2 - 4); ctx.stroke();
       // ふくらんだ袖
@@ -545,9 +545,9 @@ Girl.prototype.drawArms = function (ctx) {
       ctx.save(); ctx.translate(S.x + Math.cos(ua) * 14, S.y + Math.sin(ua) * 14); ctx.rotate(ua);
       const pg = ctx.createRadialGradient(-6, -10, 4, 0, 0, 40);
       pg.addColorStop(0, cl.light); pg.addColorStop(0.6, cl.main); pg.addColorStop(1, cl.dark);
-      ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(0, 0, 40, 30, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(0, 0, 36, 27, 0, 0, TAU); ctx.fill();
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(0, 0, 40, 30, 0, -0.5, 0.5); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, 0, 36, 27, 0, -0.5, 0.5); ctx.stroke();
       ctx.restore();
     }
     // 手
