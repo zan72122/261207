@@ -5,6 +5,7 @@
   const Z0 = G.Z0, ZW = G.ZW, CAMH = G.CAMH;
   const cv = document.getElementById('stage');
   const ctx = cv.getContext('2d', { alpha: false });
+  G.ctxMain = ctx;
 
   // ---------- 状態 ----------
   const S = {
@@ -23,15 +24,65 @@
     k(z) { return this.zoom * Z0 / z; },
   };
 
+  // ---------- 描画の細かさ ----------
+  // 画面の画素数に上限をつけ（大きな iPad でも塗る量を抑える）、
+  // それでも1フレームが間に合わないときだけ、自動で一段ずつ解像度を下げる。
+  const QS = new URLSearchParams(location.search);
+  const Q = {
+    forced: +QS.get('scale') || 0,       // テスト用：解像度を固定
+    full: QS.get('full') === '1',        // テスト用：静かなときの間引きをしない
+    level: 0, steps: [1, 0.87, 0.76, 0.66],
+    maxPx: 3.3e6, ivs: [], lastChange: 0, log: [],
+  };
+  // 光の重ね合わせは、上に重ねた別のキャンバスにして、ブラウザの合成（GPU）にまかせる。
+  // メインのキャンバスでは全画面の拡大・合成をしなくてよくなる。使えないブラウザでは今までどおり。
+  const CSSOK = (p, v) => !!(window.CSS && CSS.supports && CSS.supports(p, v));
+  const LAYERS = !QS.get('nolayers') && CSSOK('mix-blend-mode', 'multiply') && CSSOK('mix-blend-mode', 'screen');
+  function layer(id, blend) {
+    const c = document.createElement('canvas');
+    c.id = id;
+    c.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;touch-action:none;mix-blend-mode:' + blend + ';';
+    document.body.appendChild(c);
+    return c;
+  }
+  // おならの煙はふんわりした絵なので、半分の細かさの別キャンバス（光の下）に描く。
+  const lay = LAYERS ? {
+    puff: QS.get('nopuff') ? null : layer('puff', 'normal'),
+    light: layer('light', 'multiply'),
+    glow: layer('glow', 'screen'),
+    fx: layer('fx', CSSOK('mix-blend-mode', 'plus-lighter') ? 'plus-lighter' : 'screen'),
+    hand: layer('hand', 'normal'),
+  } : null;
+  let puffDirty = false;
+  if (lay) { lay.puffCtx = lay.puff && lay.puff.getContext('2d'); lay.fxCtx = lay.fx.getContext('2d'); lay.handCtx = lay.hand.getContext('2d'); lay.handOn = true; }
+  function renderScale() {
+    if (Q.forced) return Q.forced;
+    const d = Math.min(2, window.devicePixelRatio || 1);
+    const cap = Math.sqrt(Q.maxPx / Math.max(1, cam.W * cam.H));
+    return Math.max(Math.min(1, d) * 0.75, Math.min(d, cap) * Q.steps[Q.level]);
+  }
+  function watchSpeed(iv) {
+    if (Q.forced || S.t < 4 || document.hidden || iv > 120) return;
+    Q.ivs.push(iv);
+    if (Q.ivs.length < 90) return;
+    const v = Q.ivs.slice().sort((a, b) => a - b), med = v[v.length >> 1];
+    Q.ivs.length = 0;
+    if (med > 19.5 && Q.level < Q.steps.length - 1 && S.t - Q.lastChange > 2) {
+      Q.level++; Q.lastChange = S.t;
+      Q.log.push([+S.t.toFixed(1), +med.toFixed(1), Q.level]);
+      resize();
+    }
+  }
+
   // ---------- 準備 ----------
-  let floorImg, floorPat, wallPat, dapplePat, puffImgs, dustDot, glowDot;
+  let floorImg, floorPat, wallTexImg, wallCache = null, wallCacheS = 0, dapplePat, puffImgs, dustDot, glowDot;
   let animals = [];
   const parts = { puff: [], dust: [], motes: [] };
 
   function setup() {
     floorImg = T.makeFloor();
     floorPat = ctx.createPattern(floorImg, 'repeat');
-    wallPat = ctx.createPattern(T.makeWallpaper(), 'repeat');
+    wallTexImg = makeWallTex(T.makeWallpaper());
     dapplePat = ctx.createPattern(T.makeDapple(), 'repeat');
     puffImgs = [T.makePuff(11), T.makePuff(23), T.makePuff(37)];
     G.SHADOW = T.makeSoftDot([24, 14, 8]);
@@ -48,6 +99,7 @@
     // 列の間かく（うしろへ）
     animals[1].slot = -36; animals[2].slot = -63; animals[3].slot = -84;
     animals[1].link = -26; animals[2].link = -47; animals[3].link = -63;
+    A.prepare(animals.map((a) => ({ voice: a.sp.voice, squeak: a.sp.squeak })));
     W.generate(1600);
     for (const a of animals) a.y = W.surfaceAt(a.x);
     // ほこり（光の中できらきら）
@@ -58,7 +110,39 @@
     cam.H0 = cam.H * cam.floorFrac - cam.zoom * CAMH;
   }
 
+  // 壁の下地（壁紙・上下の陰影・幅木）を前もって1枚に重ねておく。
+  // 毎フレームは、これを1回貼るだけ（以前は壁紙・陰影・幅木を別々に3回塗っていた）。
+  // 幅 512px＝壁紙のくり返し1つ分、高さ 480px＝床から天井まで 240cm（2px/cm）。
+  function makeWallTex(paper) {
+    const c = G.canvas(512, 480), x = c.getContext('2d');
+    x.save(); x.translate(0, 480);
+    x.fillStyle = x.createPattern(paper, 'repeat');
+    x.fillRect(0, -480, 512, 480);
+    x.restore();
+    let g = x.createLinearGradient(0, 0, 0, 480);
+    g.addColorStop(0, 'rgba(60,50,40,0.28)');
+    g.addColorStop(0.45, 'rgba(60,50,40,0.05)');
+    g.addColorStop(0.9, 'rgba(60,50,40,0.04)');
+    g.addColorStop(1, 'rgba(40,30,20,0.18)');
+    x.fillStyle = g; x.fillRect(0, 0, 512, 480);
+    g = x.createLinearGradient(0, 466, 0, 480);
+    g.addColorStop(0, 'rgb(246,242,234)'); g.addColorStop(0.2, 'rgb(226,220,210)'); g.addColorStop(1, 'rgb(196,188,176)');
+    x.fillStyle = g; x.fillRect(0, 466, 512, 14);
+    return c;
+  }
+
   // 窓の外の景色（庭・生け垣・木・空・遠くの屋根）
+  // 窓の外のまぶしさ（白っぽいかすみ）は、毎フレーム上から塗らずに、絵そのものに前もって混ぜておく。
+  const HAZE = [255, 252, 240], HAZE_A = 0.29;
+  const hazed = (c) => G.mix(c, HAZE, HAZE_A);
+  function hazeCanvas(cv) {
+    const x = cv.getContext('2d');
+    x.save(); x.globalCompositeOperation = 'source-atop';
+    x.fillStyle = 'rgba(255,252,240,' + HAZE_A + ')';
+    x.fillRect(0, 0, cv.width, cv.height);
+    x.restore();
+    return cv;
+  }
   function makeOutside() {
     const r = G.rng(808);
     // 木の葉の茂み
@@ -102,7 +186,7 @@
       rc.beginPath(); rc.moveTo(x - 8, 200 - h); rc.lineTo(x + w / 2, 200 - h - 30 - r() * 20); rc.lineTo(x + w + 8, 200 - h); rc.closePath(); rc.fill();
       x += w + 10 + r() * 60;
     }
-    return { tree, hedge, cloud, roofs };
+    return { tree: hazeCanvas(tree), hedge: hazeCanvas(hedge), cloud: hazeCanvas(cloud), roofs: hazeCanvas(roofs) };
   }
 
   function baseZoom() {
@@ -111,10 +195,15 @@
     return S.intro ? z * 0.8 : z;
   }
   function resize() {
-    cam.dpr = Math.min(2, window.devicePixelRatio || 1);
     cam.W = window.innerWidth; cam.H = window.innerHeight;
+    cam.dpr = renderScale();
     cv.width = Math.round(cam.W * cam.dpr); cv.height = Math.round(cam.H * cam.dpr);
     cv.style.width = cam.W + 'px'; cv.style.height = cam.H + 'px';
+    if (lay) {
+      for (const k of ['puff', 'light', 'glow', 'fx', 'hand']) if (lay[k]) { lay[k].style.width = cam.W + 'px'; lay[k].style.height = cam.H + 'px'; }
+      lay.fx.width = lay.hand.width = cv.width; lay.fx.height = lay.hand.height = cv.height;
+      if (lay.puff) { lay.puff.width = Math.ceil(cv.width / 2); lay.puff.height = Math.ceil(cv.height / 2); puffDirty = false; }
+    }
     cam.floorFrac = cam.W >= cam.H ? 0.8 : 0.69;
   }
   window.addEventListener('resize', resize);
@@ -494,10 +583,11 @@
 
     for (const a of animals) a.anim(dt);
     W.update(dt, animals);
-    for (const w of W.windows) w.update(dt, S.t, 0);
+    for (const w of W.windows) if (Math.abs(w.cx - cam.x) < 1100 || w.blowT > 0) w.update(dt, S.t, 0);
     camUpdate(dt0);
     W.generate(cam.x + 1400);
     W.cull(cam.x - 900);
+    G.runJobs(3);
     updateParticles(dt);
 
     // 小鳥（窓が開いたあと）
@@ -544,7 +634,8 @@
       m.y += (Math.cos(S.t * 0.23 + m.ph * 1.3) * 0.9 - 0.3) * dt;
       if (m.x < cam.x - 340 || m.x > cam.x + 340 || m.y < 0 || m.y > 230) Object.assign(m, newMote(false));
     }
-    if (parts.puff.length > 260) parts.puff.splice(0, parts.puff.length - 260);
+    if (parts.puff.length > 170) parts.puff.splice(0, parts.puff.length - 170);
+    if (parts.dust.length > 160) parts.dust.splice(0, parts.dust.length - 160);
   }
   function newMote(init) {
     return {
@@ -570,38 +661,67 @@
     const yC = cam.sy(240, z);
     const sc = k / T.WALL_PPC;
     const ox = cam.sx(0, z);
-    setT(sc, 0, 0, sc, ox, yF);
-    ctx.fillStyle = wallPat;
-    const u0 = (0 - ox) / sc, u1 = (cam.W - ox) / sc, v0 = (Math.max(0, yC) - yF) / sc;
-    ctx.fillRect(u0, v0, u1 - u0, -v0);
+    // 壁紙＋陰影＋幅木：いまの大きさに合わせた1枚（くり返し1つ分）を作り置きして、
+    // 拡大なしでそのまま並べて貼る（拡大しながら塗るよりずっと軽い）。
+    // 大きさが 0.3% 以上変わったら作り直す。
+    // ズームの途中は、作り置きとの差が 4% までなら作り直さずに「なめらか補間なし」で少しだけ伸ばして貼る
+    // （倍率がほぼ1なので見た目は同じで、なめらか補間で伸ばすより5倍ほど軽い）。差が大きくなったら作り直す。
+    const d = cam.dpr, ds = sc * d;
+    const near = (v) => Math.abs(v - ds) <= ds * 0.003;
+    const close = (v) => Math.abs(v - ds) <= ds * 0.04;
+    if (!wallCache || (!near(wallCacheS) && buildsLeft > 0 && (zoomStill >= 2 || !close(wallCacheS)))) {
+      buildsLeft--;
+      const tw = Math.max(1, Math.round(512 * ds)), th = Math.max(1, Math.round(480 * ds));
+      if (!wallCache) wallCache = G.canvas(tw, th);
+      wallCache.width = tw; wallCache.height = th;
+      const wc = wallCache.getContext('2d');
+      wc.imageSmoothingEnabled = true;
+      wc.drawImage(wallTexImg, 0, 0, tw, th);
+      wallCacheS = ds;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const tileW = 512 * sc;
+    const n0 = Math.floor((0 - ox) / tileW);
+    let wallTop;
+    if (near(wallCacheS)) {
+      // 床の線にぴったり合わせて、そのまま貼る
+      const tw = wallCache.width, th = wallCache.height;
+      const Y0 = Math.round(yF * d) - th;
+      for (let X = Math.round((ox + n0 * tileW) * d); X < cv.width; X += tw) ctx.drawImage(wallCache, X, Y0);
+      wallTop = Y0 / d;
+    } else {
+      const Y0 = Math.round(yC * d), Y1 = Math.round(yF * d);
+      ctx.imageSmoothingEnabled = !close(wallCacheS);
+      for (let n = n0; ox + n * tileW < cam.W; n++) {
+        const X = Math.round((ox + n * tileW) * d), X2 = Math.round((ox + (n + 1) * tileW) * d);
+        ctx.drawImage(wallCache, X, Y0, X2 - X, Y1 - Y0);
+      }
+      ctx.imageSmoothingEnabled = true;
+      wallTop = Y0 / d;
+    }
     resetT();
-    // 壁の陰影（上ほど暗い・床ぎわも少し暗い）
-    let g = ctx.createLinearGradient(0, yC, 0, yF);
-    g.addColorStop(0, 'rgba(60,50,40,0.28)');
-    g.addColorStop(0.45, 'rgba(60,50,40,0.05)');
-    g.addColorStop(0.9, 'rgba(60,50,40,0.04)');
-    g.addColorStop(1, 'rgba(40,30,20,0.18)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, Math.max(0, yC), cam.W, yF - Math.max(0, yC));
     // 天井
-    if (yC > 0) {
-      g = ctx.createLinearGradient(0, 0, 0, yC);
+    const ceil = Math.max(yC, wallTop);
+    if (ceil > 0) {
+      const g = ctx.createLinearGradient(0, 0, 0, Math.max(1, yC));
       g.addColorStop(0, 'rgb(214,210,204)'); g.addColorStop(1, 'rgb(190,184,176)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, cam.W, yC);
-      ctx.fillStyle = 'rgb(236,232,226)'; ctx.fillRect(0, yC - 3 * k, cam.W, 3 * k);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, cam.W, ceil);
+      if (yC > 0) { ctx.fillStyle = 'rgb(236,232,226)'; ctx.fillRect(0, yC - 3 * k, cam.W, 3 * k); }
     }
     // 窓
-    for (const w of W.windows) drawWindow(w);
-    // 幅木
     const yb = cam.sy(7, z);
-    g = ctx.createLinearGradient(0, yb, 0, yF);
-    g.addColorStop(0, 'rgb(246,242,234)'); g.addColorStop(0.2, 'rgb(226,220,210)'); g.addColorStop(1, 'rgb(196,188,176)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, yb, cam.W, yF - yb);
-    // 窓の部分は幅木なし（掃き出し窓のレール）
+    let bg = null;
     for (const w of W.windows) {
       const a = cam.sx(w.x0, z), b = cam.sx(w.x1, z);
-      if (b < 0 || a > cam.W) continue;
+      if (b < -50 || a > cam.W + 50) continue;
+      prof('win', () => drawWindow(w));
+      // 窓の下も幅木の続き、そこへ掃き出し窓のレール
+      if (!bg) {
+        bg = ctx.createLinearGradient(0, yb, 0, yF);
+        bg.addColorStop(0, 'rgb(246,242,234)'); bg.addColorStop(0.2, 'rgb(226,220,210)'); bg.addColorStop(1, 'rgb(196,188,176)');
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(a, yb, b - a, yF - yb);
       ctx.fillStyle = 'rgb(200,202,204)';
       ctx.fillRect(a, cam.sy(3, z), b - a, yF - cam.sy(3, z) + 1);
       ctx.fillStyle = 'rgb(150,152,156)';
@@ -609,52 +729,76 @@
     }
   }
 
+  const SKY = [[118, 170, 226], [170, 204, 236], [220, 232, 240]].map(hazed);
+  const DECK = [[150, 118, 88], [176, 140, 104]].map(hazed);
+  const DECK_LINE = 'rgba(' + hazed([90, 64, 44]).map(Math.round).join(',') + ',0.5)';
+  // 窓の外の景色は、半分の細かさの下絵に描いておいて貼る（外はかすんでやわらかいので見た目は変わらない）。
+  // 下絵は、カメラが動いたときと、1秒に20回まで（木のゆれ）だけ描き直す。
+  function drawWindowView(w, a, top, b, bot, k) {
+    const d = cam.dpr * 0.5;
+    const cw = Math.max(1, Math.ceil((b - a) * d) + 1), ch = Math.max(1, Math.ceil((bot - top) * d) + 1);
+    if (!w._vc) { w._vc = G.canvas(cw, ch); w._vx = w._vc.getContext('2d'); w._vkey = ''; }
+    const c = w._vc, x = w._vx;
+    const key = Math.round(a * cam.dpr * 2) + ',' + Math.round(top * cam.dpr * 2) + ',' + Math.round(cam.zoom * 4000) + ',' + cw + ',' + ch + ',' + Math.floor(S.t * 20);
+    // カメラが動いているあいだは1コマおきに描き直す（外の景色の奥行きのずれは1px未満）
+    const due = key !== w._vkey && (w._vskip || c.width !== cw || c.height !== ch || !w._vkey);
+    w._vskip = key !== w._vkey && !due;
+    if (due) {
+      w._vkey = key;
+      if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+      const base = () => x.setTransform(d, 0, 0, d, -a * d, -top * d);
+      base();
+      // 空（まぶしさのかすみは色に混ぜてある）
+      let g = x.createLinearGradient(0, top, 0, bot);
+      g.addColorStop(0, G.rgb(SKY[0])); g.addColorStop(0.55, G.rgb(SKY[1])); g.addColorStop(1, G.rgb(SKY[2]));
+      x.fillStyle = g; x.fillRect(a - 2, top - 2, b - a + 4, bot - top + 4);
+      const V = G.view;
+      // 雲（ほとんど動かない遠さ）
+      const cz = 60000;
+      const cx = cam.sx(w.cx + ((S.t * 2) % 800) - 400, cz);
+      x.globalAlpha = 0.85;
+      x.drawImage(V.cloud, cx - 200 * k * 0.9, cam.sy(CAMH + 15000, cz) - 40 * k, 400 * k * 0.9, 160 * k * 0.9);
+      x.drawImage(V.cloud, cx + 150 * k, cam.sy(CAMH + 9000, cz) - 30 * k, 300 * k * 0.6, 120 * k * 0.6);
+      x.globalAlpha = 1;
+      // 遠くの屋根
+      const rz = ZW + 2600, rk = cam.k(rz);
+      const rx = cam.sx(w.cx - 900, rz);
+      x.drawImage(V.roofs, rx, cam.sy(900, rz), 1800 * rk, 900 * rk);
+      // 木
+      const tz = ZW + 800, tk = cam.k(tz);
+      const sway = Math.sin(S.t * 0.8 + w.treeSeed) * 0.015;
+      const tc = Math.cos(sway), ts = Math.sin(sway);
+      const tx = cam.sx(w.cx + 60 + (w.treeSeed % 80), tz), ty = cam.sy(0, tz);
+      x.setTransform(d * tc, d * ts, -d * ts, d * tc, (tx - a) * d, (ty - top) * d);
+      x.drawImage(V.tree, -350 * tk * 1.1, -640 * tk * 1.1, 700 * tk * 1.1, 640 * tk * 1.1);
+      base();
+      // 生け垣
+      const hz = ZW + 330, hk = cam.k(hz);
+      const hy = cam.sy(115, hz);
+      for (let X = w.x0 - 400; X < w.x1 + 400; X += 290) {
+        const hx = cam.sx(X, hz);
+        if (hx > b || hx + 300 * hk < a) continue;
+        x.drawImage(V.hedge, hx, hy, 300 * hk, 135 * hk);
+      }
+      // ウッドデッキ
+      const dy0 = cam.sy(0, hz), dy1 = bot + 4;
+      g = x.createLinearGradient(0, dy0, 0, dy1);
+      g.addColorStop(0, G.rgb(DECK[0])); g.addColorStop(1, G.rgb(DECK[1]));
+      x.fillStyle = g; x.fillRect(a - 2, dy0, b - a + 4, dy1 - dy0);
+      x.strokeStyle = DECK_LINE; x.lineWidth = 1;
+      x.beginPath();
+      for (let dd = 0; dd < 330; dd += 14) { const y = cam.sy(0, ZW + dd); x.moveTo(a - 2, y); x.lineTo(b + 2, y); }
+      x.stroke();
+    }
+    ctx.drawImage(c, a, top, cw / d, ch / d);
+  }
+
   function drawWindow(w) {
     const z = ZW, k = cam.k(z);
     const a = cam.sx(w.x0, z), b = cam.sx(w.x1, z);
     if (b < -50 || a > cam.W + 50) return;
     const top = cam.sy(w.h, z), bot = cam.sy(0, z);
-    ctx.save();
-    ctx.beginPath(); ctx.rect(a, top, b - a, bot - top); ctx.clip();
-    // 空
-    let g = ctx.createLinearGradient(0, top, 0, bot);
-    g.addColorStop(0, 'rgb(118,170,226)'); g.addColorStop(0.55, 'rgb(170,204,236)'); g.addColorStop(1, 'rgb(220,232,240)');
-    ctx.fillStyle = g; ctx.fillRect(a, top, b - a, bot - top);
-    const V = G.view;
-    // 雲（ほとんど動かない遠さ）
-    const cz = 60000;
-    const cx = cam.sx(w.cx + ((S.t * 2) % 800) - 400, cz);
-    ctx.globalAlpha = 0.85;
-    ctx.drawImage(V.cloud, cx - 200 * k * 0.9, cam.sy(CAMH + 15000, cz) - 40 * k, 400 * k * 0.9, 160 * k * 0.9);
-    ctx.drawImage(V.cloud, cx + 150 * k, cam.sy(CAMH + 9000, cz) - 30 * k, 300 * k * 0.6, 120 * k * 0.6);
-    ctx.globalAlpha = 1;
-    // 遠くの屋根
-    const rz = ZW + 2600, rk = cam.k(rz);
-    const rx = cam.sx(w.cx - 900, rz);
-    ctx.drawImage(V.roofs, rx, cam.sy(900, rz), 1800 * rk, 900 * rk);
-    // 木
-    const tz = ZW + 800, tk = cam.k(tz);
-    const sway = Math.sin(S.t * 0.8 + w.treeSeed) * 0.015;
-    ctx.save();
-    ctx.translate(cam.sx(w.cx + 60 + (w.treeSeed % 80), tz), cam.sy(0, tz));
-    ctx.rotate(sway);
-    ctx.drawImage(V.tree, -350 * tk * 1.1, -640 * tk * 1.1, 700 * tk * 1.1, 640 * tk * 1.1);
-    ctx.restore();
-    // 生け垣
-    const hz = ZW + 330, hk = cam.k(hz);
-    const hy = cam.sy(115, hz);
-    for (let x = w.x0 - 400; x < w.x1 + 400; x += 290) ctx.drawImage(V.hedge, cam.sx(x, hz), hy, 300 * hk, 135 * hk);
-    // ウッドデッキ
-    const dy0 = cam.sy(0, hz), dy1 = bot;
-    g = ctx.createLinearGradient(0, dy0, 0, dy1);
-    g.addColorStop(0, 'rgb(150,118,88)'); g.addColorStop(1, 'rgb(176,140,104)');
-    ctx.fillStyle = g; ctx.fillRect(a, dy0, b - a, dy1 - dy0);
-    ctx.strokeStyle = 'rgba(90,64,44,0.5)'; ctx.lineWidth = 1;
-    for (let d = 0; d < 330; d += 14) { const y = cam.sy(0, ZW + d); ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke(); }
-    // 外のまぶしさ（露出オーバー気味）
-    ctx.fillStyle = 'rgba(255,252,240,' + (0.18 + 0.12 * S.sun).toFixed(3) + ')';
-    ctx.fillRect(a, top, b - a, bot - top);
-    ctx.restore();
+    drawWindowView(w, a, top, b, bot, k);
     // 窓枠（アルミサッシ）
     const fr = (x, y, ww, hh, c) => { ctx.fillStyle = c; ctx.fillRect(cam.sx(x, z), cam.sy(y + hh, z), ww * k, hh * k); };
     const sash = 'rgb(222,222,218)', sashD = 'rgb(178,178,176)';
@@ -667,22 +811,30 @@
     ctx.save();
     ctx.beginPath(); ctx.rect(a, top, b - a, bot - top); ctx.clip();
     ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    ctx.beginPath();
     for (const off of [30, 140]) {
       const x0 = cam.sx(w.x0 + off, z);
-      ctx.beginPath(); ctx.moveTo(x0, bot); ctx.lineTo(x0 + 40 * k, bot); ctx.lineTo(x0 + 110 * k, top); ctx.lineTo(x0 + 70 * k, top); ctx.closePath(); ctx.fill();
+      ctx.moveTo(x0, bot); ctx.lineTo(x0 + 40 * k, bot); ctx.lineTo(x0 + 110 * k, top); ctx.lineTo(x0 + 70 * k, top); ctx.closePath();
     }
+    ctx.fill();
     ctx.restore();
   }
 
   // 床（遠近の帯で描く）
-  function floorRows(cb, step) {
-    const f = cam.zoom * Z0;
-    const yW = Math.max(cam.sy(0, ZW), cam.H0 + 2);
+  // 帯の高さは以前と同じ 2px（ラグは縁がなめらかになるよう 1px）。
+  // 帯の境目は実際の画素にそろえて、すき間やにじみが出ないようにする。
+  // yFrom〜yTo を渡すと、その間（ラグや日だまりのある奥行き）だけ帯を作る。
+  function floorRows(cb, yFrom, yTo, step) {
     step = step || 2;
-    for (let y = Math.max(0, yW); y < cam.H; y += step) {
-      const y2 = Math.min(cam.H, y + step);
-      const za = f * CAMH / (y - cam.H0), zb = f * CAMH / (y2 - cam.H0);
-      cb(y, y2, za, zb, f);
+    const f = cam.zoom * Z0, d = cam.dpr, H0 = cam.H0;
+    const yW = Math.max(cam.sy(0, ZW), H0 + 2);
+    let y = Math.floor(Math.max(0, yW, yFrom === undefined ? 0 : yFrom) * d) / d;
+    const end = Math.min(cam.H, yTo === undefined ? cam.H : yTo);
+    while (y < end) {
+      let y2 = Math.min(end, Math.round((y + step) * d) / d);
+      if (y2 <= y) y2 = y + 1 / d;
+      cb(y, y2, f * CAMH / (y - H0), f * CAMH / (y2 - H0), f);
+      y = y2;
     }
   }
   function texRow(pat, ppc, xOrig, dOrig, y, y2, za, zb, f, xa, xb) {
@@ -699,7 +851,7 @@
   }
   function drawFloor() {
     const ppc = T.FLOOR_PPC;
-    floorRows((y, y2, za, zb, f) => texRow(floorPat, ppc, 0, ZW, y, y2, za, zb, f), 2);
+    floorRows((y, y2, za, zb, f) => texRow(floorPat, ppc, 0, ZW, y, y2, za, zb, f));
     resetT();
     const yW = cam.sy(0, ZW);
     // 壁ぎわの陰
@@ -724,13 +876,11 @@
     ctx.restore();
     // ラグ
     for (const r of W.rugs) {
+      if (!r.img) continue; // まだ作っている途中（画面に入るよりずっと先で作り終わる）
+      const left = Math.min(cam.sx(r.x0, r.zn), cam.sx(r.x0, r.zf)), right = Math.max(cam.sx(r.x1, r.zn), cam.sx(r.x1, r.zf));
+      if (right < 0 || left > cam.W) continue;
       if (!r.pat) r.pat = ctx.createPattern(r.img, 'no-repeat');
-      floorRows((y, y2, za, zb, f) => {
-        if (zb > r.zf || za < r.zn) return;
-        const ya = za > r.zf ? y + (y2 - y) * 0 : y;
-        void ya;
-        texRow(r.pat, 3, r.x0, r.zf, y, y2, Math.min(za, r.zf), Math.max(zb, r.zn), f, r.x0, r.x1);
-      }, 2);
+      floorRows((y, y2, za, zb, f) => texRow(r.pat, 3, r.x0, r.zf, y, y2, Math.min(za, r.zf), Math.max(zb, r.zn), f, r.x0, r.x1), cam.sy(0, r.zf), cam.sy(0, r.zn), 1);
     }
     resetT();
   }
@@ -743,12 +893,18 @@
     const l = Math.max(w.x0, w.x(pl, pl.N - 1)), r = Math.min(w.x1, w.x(pr, pr.N - 1));
     return [l, r];
   }
+  // 1フレームに1回だけ計算して使い回す（ほこりの粒ごとに計算しない）
+  let lightFrame = -1;
+  function winLight(w) {
+    if (w._lf !== lightFrame) { w._lf = lightFrame; w._lr = windowLightRange(w); }
+    return w._lr;
+  }
   function drawSunPatches() {
     if (!dapplePat) return;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     for (const w of W.windows) {
-      const [l, r] = windowLightRange(w);
+      const [l, r] = winLight(w);
       if (r - l < 0.5) continue;
       const a = cam.sx(w.x0 - 100, ZW), b = cam.sx(w.x1 + 200, ZW);
       if (b < 0 || a > cam.W) continue;
@@ -756,6 +912,8 @@
       const narrow = r - l < 30;
       ctx.globalAlpha = (narrow ? 0.75 : 0.55) * inten;
       const off = Math.sin(S.t * 0.5) * 4;
+      // 光が床にとどく奥行きの範囲だけ
+      const zFar = ZW + SUN.dz * (2 / -SUN.dy), zNear = ZW + SUN.dz * ((w.h - 2) / -SUN.dy);
       floorRows((y, y2, za, zb, f) => {
         const z = (za + zb) / 2;
         const t = (ZW - z) / -SUN.dz;
@@ -763,7 +921,7 @@
         if (hy < 2 || hy > w.h - 2) return;
         const sh = SUN.dx * t;
         texRow(dapplePat, 1.6, w.x0 + off, ZW, y, y2, za, zb, f, l + sh, r + sh);
-      }, 2);
+      }, cam.sy(0, zFar) - 2, cam.sy(0, zNear) + 2);
       resetT();
     }
     ctx.restore();
@@ -771,15 +929,20 @@
   }
 
   // 壁ぎわの家具
+  let decorSorted = [], decorN = -1, decorFirst = null;
   function drawDecor() {
-    const items = W.decor.slice().sort((p, q) => q.dz - p.dz);
+    if (W.decor.length !== decorN || W.decor[0] !== decorFirst) {
+      decorSorted = W.decor.slice().sort((p, q) => q.dz - p.dz);
+      decorN = W.decor.length; decorFirst = W.decor[0];
+    }
+    const items = decorSorted;
     for (const d of items) {
       const z = ZW + d.dz, k = cam.k(z);
       const s = k / d.spr.ppc;
       const x = cam.sx(d.x, z);
       if (x > cam.W + 50 || x + (d.w + 20) * k < -50) continue;
       const y = cam.sy(d.y || 0, z);
-      ctx.drawImage(d.spr.img, x - d.spr.ox * s, y - d.spr.oy * s, d.spr.img.width * s, d.spr.img.height * s);
+      blitSprite(d, d.spr.img, d.spr.ox, d.spr.oy, x, y, s);
       if (d.leaves) {
         const L = d.leaves;
         const breeze = Math.sin(S.t * 0.9 + d.x) * 0.012 + d.sway * 0.06;
@@ -866,6 +1029,46 @@
     ctx.fillRect(cam.sx(w.x0 - 28, z), ry, (w.w + 56) * k, 3 * k);
   }
 
+  // ---------- 拡大なしで貼れるように、今の大きさの絵を作り置き ----------
+  // 拡大しながら描くより、そのままの大きさで貼るほうがずっと軽い。
+  // ズーム中（大きさが毎フレーム変わる）は作らずにそのまま描き、落ちついたら作る。
+  let zoomPrev = 0, zoomStill = 0, buildsLeft = 1;
+  function zoomTick() {
+    buildsLeft = 1; // 作り置きの作り直しは1フレームに1つまで（いっぺんに作ってカクつかない）
+    zoomStill = Math.abs(cam.zoom - zoomPrev) < 4e-4 * cam.zoom ? zoomStill + 1 : 0;
+    zoomPrev = cam.zoom;
+  }
+  // (ax, ay)：絵の中の足もとの点、(AX, AY)：それが画面のどこに来るか、s：絵1pxが画面で何px か
+  function blitSprite(h, img, ax, ay, AX, AY, s) {
+    const d = cam.dpr, need = s * d;
+    const have = h._pc && h._pi === img, r = have ? need / h._ps : 0;
+    if (!(have && Math.abs(r - 1) <= 0.003)) {
+      const close = have && Math.abs(r - 1) <= 0.04;
+      if (buildsLeft <= 0 || (zoomStill < 2 && close)) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (close) {
+          // ズームの途中：作り置きを「なめらか補間なし」で少しだけ伸ばして貼る（壁と同じ）
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(h._pc, Math.round(AX * d - ax * need), Math.round(AY * d - ay * need), Math.round(h._pc.width * r), Math.round(h._pc.height * r));
+          ctx.imageSmoothingEnabled = true;
+        } else ctx.drawImage(img, (AX - ax * s) * d, (AY - ay * s) * d, img.width * need, img.height * need);
+        resetT();
+        return;
+      }
+      buildsLeft--;
+      const W2 = Math.max(1, Math.round(img.width * need)), H2 = Math.max(1, Math.round(img.height * need));
+      if (!h._pc) h._pc = G.canvas(W2, H2);
+      const c = h._pc;
+      c.width = W2; c.height = H2; h._pi = img; h._ps = need;
+      const x = c.getContext('2d');
+      x.imageSmoothingEnabled = true;
+      x.drawImage(img, 0, 0, W2, H2);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(h._pc, Math.round(AX * d - ax * h._ps), Math.round(AY * d - ay * h._ps));
+    resetT();
+  }
+
   // 障害物（へこみつき）
   function drawObstacle(o) {
     const k = cam.k(Z0);
@@ -875,7 +1078,7 @@
     if (ox > cam.W || ox + img.width * s < 0) return;
     const oy = fy - spr.oy * s;
     if (Math.abs(o.dent) < 0.25) {
-      ctx.drawImage(img, ox, oy, img.width * s, img.height * s);
+      blitSprite(o, img, spr.ox, spr.oy, cam.sx(o.x0, Z0), fy, s);
       return;
     }
     const cw = o.w > 120 ? 10 : 6;
@@ -893,25 +1096,34 @@
 
   function drawParticles() {
     const k = cam.k(Z0);
+    // 重ねたキャンバスがあれば、そこへ半分の細かさで。なければメインへ
+    let c = ctx, s = cam.dpr;
+    if (lay && lay.puff) {
+      c = lay.puffCtx; s = lay.puff.width / cam.W;
+      if (puffDirty) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, lay.puff.width, lay.puff.height); puffDirty = false; }
+      if (!parts.puff.length && !parts.dust.length) return;
+      puffDirty = true;
+    }
     for (const p of parts.puff) {
       const t = p.life / p.max;
       const a = p.a * (t < 0.1 ? t / 0.1 : 1) * Math.pow(1 - t, 1.4);
       if (a <= 0.01) continue;
       const sx = cam.sx(p.x, Z0), sy = cam.sy(p.y, Z0), r = p.r * k;
-      ctx.save();
-      ctx.globalAlpha = a;
-      ctx.translate(sx, sy); ctx.rotate(p.rot);
-      ctx.drawImage(p.img, -r, -r, r * 2, r * 2);
-      ctx.restore();
+      if (sx + r < 0 || sx - r > cam.W || sy + r < 0 || sy - r > cam.H) continue;
+      const cs = Math.cos(p.rot) * s, sn = Math.sin(p.rot) * s;
+      c.globalAlpha = a;
+      c.setTransform(cs, sn, -sn, cs, sx * s, sy * s);
+      c.drawImage(p.img, -r, -r, r * 2, r * 2);
     }
-    ctx.save();
+    c.setTransform(s, 0, 0, s, 0, 0);
     for (const p of parts.dust) {
       const t = p.t / p.life;
-      ctx.globalAlpha = 0.45 * (1 - t);
+      c.globalAlpha = 0.45 * (1 - t);
       const r = p.r * k * (1 + t);
-      ctx.drawImage(dustDot, cam.sx(p.x, Z0) - r, cam.sy(p.y, Z0) - r, r * 2, r * 2);
+      c.drawImage(dustDot, cam.sx(p.x, Z0) - r, cam.sy(p.y, Z0) - r, r * 2, r * 2);
     }
-    ctx.restore();
+    c.globalAlpha = 1;
+    if (c === ctx) resetT();
   }
 
   // 光の柱（窓から床へ）
@@ -924,43 +1136,9 @@
     up.pop(); lo.pop();
     return lo.concat(up);
   }
-  function drawShafts() {
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    for (const w of W.windows) {
-      const [l, r] = windowLightRange(w);
-      if (r - l < 0.5) continue;
-      const inten = (w.first ? Math.max(S.L, 0.5) : 1) * S.sun;
-      const P = (x, y, z) => [cam.sx(x, z), cam.sy(y, z)];
-      const tTop = w.h / -SUN.dy, zf = ZW - tTop * -SUN.dz;
-      const pts = [P(l, 0, ZW), P(r, 0, ZW), P(l, w.h, ZW), P(r, w.h, ZW), P(l + SUN.dx * tTop, 0, zf), P(r + SUN.dx * tTop, 0, zf)];
-      if (pts.every((p) => p[0] < -100) || pts.every((p) => p[0] > cam.W + 100)) continue;
-      const hp = hull(pts);
-      const c0 = P((l + r) / 2, w.h * 0.8, ZW), c1 = P((l + r) / 2 + SUN.dx * tTop * 0.8, 0, zf + 20);
-      const g = ctx.createLinearGradient(c0[0], c0[1], c1[0], c1[1]);
-      const narrow = r - l < 30;
-      const A0 = (narrow ? 0.2 : 0.1) * inten;
-      g.addColorStop(0, 'rgba(255,236,190,' + A0.toFixed(3) + ')');
-      g.addColorStop(0.65, 'rgba(255,236,190,' + (A0 * 0.4).toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(255,236,190,0)');
-      ctx.fillStyle = g;
-      // ふちをぼかすため、少しずつ細くして重ねる
-      const cxh = hp.reduce((s2, p) => s2 + p[0], 0) / hp.length, cyh = hp.reduce((s2, p) => s2 + p[1], 0) / hp.length;
-      for (let q = 0; q < 4; q++) {
-        const sc = 1 - q * 0.07;
-        ctx.globalAlpha = 0.25;
-        ctx.beginPath();
-        hp.forEach((p, i) => { const X = cxh + (p[0] - cxh) * sc, Y = cyh + (p[1] - cyh) * (1 - q * 0.02); if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); });
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
-    ctx.restore();
-  }
   function moteLit(m) {
     for (const w of W.windows) {
-      const [l, r] = windowLightRange(w);
+      const [l, r] = winLight(w);
       if (r - l < 0.5) continue;
       const t = (ZW - m.z) / -SUN.dz;
       if (t < 0) continue;
@@ -970,31 +1148,42 @@
     return 0;
   }
   function drawMotes() {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
+    // 重ねたキャンバス（足し算の合成）へ。なければメインに足し算で
+    const c = lay ? lay.fxCtx : ctx;
+    c.save();
+    if (lay) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, lay.fx.width, lay.fx.height); c.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0); } else c.globalCompositeOperation = 'lighter';
     for (const m of parts.motes) {
       const lit = moteLit(m);
       const a = 0.04 + lit * 0.55 * (0.6 + 0.4 * Math.sin(S.t * 2 + m.ph * 5));
       if (a < 0.03) continue;
       const k = cam.k(m.z);
       const r = (0.25 + m.s * 0.25) * k * (lit ? 1.6 : 1);
-      ctx.globalAlpha = a;
-      ctx.drawImage(glowDot, cam.sx(m.x, m.z) - r, cam.sy(m.y, m.z) - r, r * 2, r * 2);
+      const X = cam.sx(m.x, m.z), Y = cam.sy(m.y, m.z);
+      if (X < -r || X > cam.W + r || Y < -r || Y > cam.H + r) continue;
+      c.globalAlpha = a;
+      c.drawImage(glowDot, X - r, Y - r, r * 2, r * 2);
     }
-    ctx.restore();
+    c.restore();
   }
 
   // 部屋全体の明るさ（暗い朝 → 光いっぱい）
-  let lightCv = null, lightCtx = null;
+  // 光は、画面の1/4の大きさの2枚の下絵にまとめて描き、最後にそれぞれ1回ずつ重ねる。
+  //  ・かげの下絵（かけ算）：部屋の明るさ＋窓のまわり＋日だまり＋周辺減光
+  //  ・ひかりの下絵（スクリーン）：まぶしさ＋窓のにじみ＋光の柱
+  // （以前は全画面の重ね塗りを4〜5回と、光の柱を4枚、別々にしていた）
+  let lightCv = null, lightCtx = null, glowCv = null, glowCtx = null;
   function drawLighting() {
     const L = S.L;
     const fw = W.firstWindow;
     const cx = cam.sx(fw.cx, ZW), cy = cam.sy(100, ZW);
     const R = Math.max(cam.W, cam.H) * 0.95;
-    // 光のマップ（1/4解像度）：部屋の明るさ＋窓のまわり＋日だまり
     const q = 0.25;
     const lw = Math.ceil(cam.W * q), lh = Math.ceil(cam.H * q);
-    if (!lightCv || lightCv.width !== lw || lightCv.height !== lh) { lightCv = G.canvas(lw, lh); lightCtx = lightCv.getContext('2d'); }
+    if (!lightCv || lightCv.width !== lw || lightCv.height !== lh) {
+      lightCv = lay ? lay.light : G.canvas(lw, lh); lightCv.width = lw; lightCv.height = lh; lightCtx = lightCv.getContext('2d');
+      glowCv = lay ? lay.glow : G.canvas(lw, lh); glowCv.width = lw; glowCv.height = lh; glowCtx = glowCv.getContext('2d');
+    }
+    // --- かげの下絵 ---
     const lc = lightCtx;
     lc.setTransform(q, 0, 0, q, 0, 0);
     lc.globalCompositeOperation = 'source-over';
@@ -1021,7 +1210,7 @@
         }
       }
       // 日だまり（床と、その上の通り道）
-      const [l, r] = windowLightRange(w);
+      const [l, r] = winLight(w);
       if (r - l > 0.5) {
         const t1 = 4 / -SUN.dy, t2 = (w.h - 4) / -SUN.dy;
         const pt = (x, t) => [cam.sx(x + SUN.dx * t, ZW + SUN.dz * t), cam.sy(0, ZW + SUN.dz * t)];
@@ -1031,49 +1220,120 @@
         lc.beginPath(); lc.moveTo(a1[0], a1[1]); lc.lineTo(b1[0], b1[1]); lc.lineTo(b2[0], b2[1]); lc.lineTo(a2[0], a2[1]); lc.closePath(); lc.fill();
       }
     }
-    ctx.save();
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(lightCv, 0, 0, lw / q, lh / q);
-    ctx.restore();
-    // 光があふれた瞬間のまぶしさ
+    // 周辺減光（以前は最後に全画面へ塗っていたもの）
+    const va = 0.32 - 0.12 * L;
+    const vg = lc.createRadialGradient(cam.W / 2, cam.H * 0.55, Math.min(cam.W, cam.H) * 0.45, cam.W / 2, cam.H * 0.55, Math.max(cam.W, cam.H) * 0.78);
+    vg.addColorStop(0, 'rgba(20,14,10,0)');
+    vg.addColorStop(1, 'rgba(20,14,10,' + va.toFixed(3) + ')');
+    lc.globalCompositeOperation = 'source-over';
+    lc.fillStyle = vg;
+    lc.fillRect(0, 0, cam.W, cam.H);
+
+    // --- ひかりの下絵（黒の上に、光だけをスクリーンで重ねる） ---
+    const gc = glowCtx;
+    gc.setTransform(q, 0, 0, q, 0, 0);
+    gc.globalCompositeOperation = 'source-over';
+    gc.globalAlpha = 1;
+    gc.fillStyle = '#000';
+    gc.fillRect(0, 0, cam.W, cam.H);
+    gc.globalCompositeOperation = 'screen';
+    let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+    const box = (x0, y0, x1, y1) => { bx0 = Math.min(bx0, x0); by0 = Math.min(by0, y0); bx1 = Math.max(bx1, x1); by1 = Math.max(by1, y1); };
+    // 光があふれた瞬間のまぶしさ（明るくなってからは、ほんのりずっと）
     if (S.flash > 0 || L > 0.01) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
       const f = S.flash;
       const a = 0.32 * f * f + 0.06 * L * S.sun;
-      const gg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.9);
+      const gg = gc.createRadialGradient(cx, cy, 0, cx, cy, R * 0.9);
       gg.addColorStop(0, 'rgba(255,240,206,' + a.toFixed(3) + ')');
       gg.addColorStop(1, 'rgba(255,240,206,' + (a * 0.25).toFixed(3) + ')');
-      ctx.fillStyle = gg;
-      ctx.fillRect(0, 0, cam.W, cam.H);
-      ctx.restore();
+      gc.fillStyle = gg;
+      gc.fillRect(0, 0, cam.W, cam.H);
+      box(0, 0, cam.W, cam.H);
     }
     // 窓まわりのにじみ
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
     for (const w of W.windows) {
       const x = cam.sx(w.cx, ZW), y = cam.sy(100, ZW), rr = w.w * cam.k(ZW) * 0.75;
       if (x + rr < 0 || x - rr > cam.W) continue;
       const amt = w.first ? 0.26 - 0.06 * L : 0.2;
-      const gg = ctx.createRadialGradient(x, y, 0, x, y, rr);
+      const gg = gc.createRadialGradient(x, y, 0, x, y, rr);
       gg.addColorStop(0, 'rgba(255,246,228,' + (amt * S.sun).toFixed(3) + ')');
       gg.addColorStop(1, 'rgba(255,246,228,0)');
-      ctx.fillStyle = gg;
-      ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+      gc.fillStyle = gg;
+      gc.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+      box(x - rr, y - rr, x + rr, y + rr);
+    }
+    // 光の柱（窓から床へ）。部屋の暗さの分だけ控えめに（以前は暗さのかけ算の下に描いていた）
+    for (const w of W.windows) {
+      const [l, r] = winLight(w);
+      if (r - l < 0.5) continue;
+      const inten = (w.first ? Math.max(L, 0.5) : 1) * S.sun * G.lerp(0.45, 0.95, L);
+      const P = (x, y, z) => [cam.sx(x, z), cam.sy(y, z)];
+      const tTop = w.h / -SUN.dy, zf = ZW - tTop * -SUN.dz;
+      const pts = [P(l, 0, ZW), P(r, 0, ZW), P(l, w.h, ZW), P(r, w.h, ZW), P(l + SUN.dx * tTop, 0, zf), P(r + SUN.dx * tTop, 0, zf)];
+      if (pts.every((p) => p[0] < -100) || pts.every((p) => p[0] > cam.W + 100)) continue;
+      const hp = hull(pts);
+      const c0 = P((l + r) / 2, w.h * 0.8, ZW), c1 = P((l + r) / 2 + SUN.dx * tTop * 0.8, 0, zf + 20);
+      const g = gc.createLinearGradient(c0[0], c0[1], c1[0], c1[1]);
+      const narrow = r - l < 30;
+      const A0 = (narrow ? 0.2 : 0.1) * inten;
+      g.addColorStop(0, 'rgba(255,236,190,' + A0.toFixed(3) + ')');
+      g.addColorStop(0.65, 'rgba(255,236,190,' + (A0 * 0.4).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,236,190,0)');
+      gc.fillStyle = g;
+      // ふちをぼかすため、少しずつ細くして重ねる
+      const cxh = hp.reduce((s2, p) => s2 + p[0], 0) / hp.length, cyh = hp.reduce((s2, p) => s2 + p[1], 0) / hp.length;
+      for (let k2 = 0; k2 < 4; k2++) {
+        const sc = 1 - k2 * 0.07;
+        gc.globalAlpha = 0.25;
+        gc.beginPath();
+        hp.forEach((p, i) => { const X = cxh + (p[0] - cxh) * sc, Y = cyh + (p[1] - cyh) * (1 - k2 * 0.02); if (i) gc.lineTo(X, Y); else gc.moveTo(X, Y); });
+        gc.closePath();
+        gc.fill();
+      }
+      gc.globalAlpha = 1;
+      for (const p of hp) box(p[0], p[1], p[0], p[1]);
+    }
+    // 周辺減光は光にもかかる
+    if (bx1 > bx0) {
+      const vm = gc.createRadialGradient(cam.W / 2, cam.H * 0.55, Math.min(cam.W, cam.H) * 0.45, cam.W / 2, cam.H * 0.55, Math.max(cam.W, cam.H) * 0.78);
+      const e = Math.round(255 * (1 - va));
+      vm.addColorStop(0, '#fff');
+      vm.addColorStop(1, 'rgb(' + e + ',' + e + ',' + e + ')');
+      gc.globalCompositeOperation = 'multiply';
+      gc.fillStyle = vm;
+      gc.fillRect(0, 0, cam.W, cam.H);
+    }
+    // 重ねたキャンバスなら、ここまでで終わり（ブラウザが合成する）
+    if (lay) return;
+    // --- 画面へ：かけ算1回、スクリーン1回（光のあるところだけ） ---
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.drawImage(lightCv, 0, 0, lw / q, lh / q);
+    if (bx1 > bx0) {
+      const x0 = Math.max(0, Math.floor(bx0 * q) - 2), y0 = Math.max(0, Math.floor(by0 * q) - 2);
+      const x1 = Math.min(lw, Math.ceil(bx1 * q) + 2), y1 = Math.min(lh, Math.ceil(by1 * q) + 2);
+      if (x1 > x0 && y1 > y0) {
+        ctx.globalCompositeOperation = 'screen';
+        ctx.drawImage(glowCv, x0, y0, x1 - x0, y1 - y0, x0 / q, y0 / q, (x1 - x0) / q, (y1 - y0) / q);
+      }
     }
     ctx.restore();
-    // 周辺減光
-    const vg = ctx.createRadialGradient(cam.W / 2, cam.H * 0.55, Math.min(cam.W, cam.H) * 0.45, cam.W / 2, cam.H * 0.55, Math.max(cam.W, cam.H) * 0.78);
-    vg.addColorStop(0, 'rgba(20,14,10,0)');
-    vg.addColorStop(1, 'rgba(20,14,10,' + (0.32 - 0.12 * L).toFixed(3) + ')');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, cam.W, cam.H);
   }
 
   // 指のヒント
   function drawHand() {
     const D = S.demo;
+    let ctx = G.ctxMain;
+    if (lay) {
+      // 手は一番上の層に。出ていないときは層ごと消しておく
+      if (!D) { if (lay.handOn) { lay.handCtx.setTransform(1, 0, 0, 1, 0, 0); lay.handCtx.clearRect(0, 0, lay.hand.width, lay.hand.height); lay.hand.style.display = 'none'; lay.handOn = false; } return; }
+      if (!lay.handOn) { lay.hand.style.display = ''; lay.handOn = true; }
+      ctx = lay.handCtx;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, lay.hand.width, lay.hand.height);
+      ctx.setTransform(cam.dpr, 0, 0, cam.dpr, 0, 0);
+    }
     if (!D) return;
     const L = animals[0];
     const bc = L.bellyCenter();
@@ -1135,12 +1395,14 @@
   const PROF = {};
   function prof(name, fn) {
     if (!G.debug || !G.debug.prof) { fn(); return; }
-    const t0 = performance.now(); fn(); PROF[name] = (PROF[name] || 0) * 0.95 + (performance.now() - t0) * 0.05;
+    const fl = () => { if (!G.debug.flush) return; ctx.getImageData(0, 0, 1, 1); if (lay) for (const k of ['puff', 'light', 'glow', 'fx']) if (lay[k] && lay[k].width) lay[k].getContext('2d').getImageData(0, 0, 1, 1); };
+    fl(); const t0 = performance.now(); fn(); fl(); PROF[name] = (PROF[name] || 0) * 0.95 + (performance.now() - t0) * 0.05;
   }
   function render() {
+    lightFrame++;
+    zoomTick();
     resetT();
-    ctx.fillStyle = '#2a2420';
-    ctx.fillRect(0, 0, cam.W, cam.H);
+    // 下地の全画面塗りはしない（天井・壁・床で画面がすき間なく埋まる）
     prof('wall', drawWall);
     prof('floor', drawFloor);
     prof('sun', drawSunPatches);
@@ -1156,26 +1418,40 @@
       for (const a of order) a.draw(ctx, cam);
     });
     prof('parts', drawParticles);
-    prof('shafts', drawShafts);
     prof('light', drawLighting);
     prof('motes', drawMotes);
     drawHand();
   }
 
   // ---------- ループ ----------
-  let last = performance.now();
+  // 長いあいだ誰も触らず、だれも跳ねていない静かなときは、1コマおきに描く（30コマ/秒）。
+  // 呼吸やカーテンのゆれは続くので、世界は止まらない。電池と熱をおさえて、あとで遅くならないように。
+  function isQuiet() {
+    if (Q.full) return false;
+    if (S.idle < 8 || S.demo || S.charging || S.combined || S.pumpWait > 0 || S.flash > 0 || S.slow > 0 || pointers.size) return false;
+    if (parts.puff.length || parts.dust.length) return false;
+    for (const a of animals) if (!a.grounded || a.thrustT > 0 || a.deflateT > 0 || a.linked) return false;
+    for (const w of W.windows) if (w.blowT > 0) return false;
+    return Math.abs(cam.x - targetCamX()) < 2;
+  }
+  let last = performance.now(), skipped = false, wasQuiet = true;
   function frame(now) {
-    const dt = (now - last) / 1000;
-    last = now;
-    update(dt);
-    render();
     requestAnimationFrame(frame);
+    const quiet = isQuiet();
+    if (quiet && !skipped) { skipped = true; return; }
+    skipped = false;
+    const iv = now - last;
+    if (!quiet && !wasQuiet) watchSpeed(iv);
+    wasQuiet = quiet;
+    last = now;
+    update(iv / 1000);
+    render();
   }
   setup();
   requestAnimationFrame((t) => { last = t; frame(t); });
   // テスト用のつまみ
   G.debug = {
-    S, cam, animals: () => animals, W, release, startCharge, pointers, triggerChange, PROF, prof: false,
+    S, cam, Q, parts, animals: () => animals, W, release, startCharge, pointers, triggerChange, PROF, prof: false, isQuiet,
     step(n, dt) { for (let i = 0; i < n; i++) update(dt || 1 / 60); },
     down(id, x, y) { onDown({ preventDefault() {}, pointerId: id, clientX: x, clientY: y }); },
     up(id) { onUp({ pointerId: id }); },

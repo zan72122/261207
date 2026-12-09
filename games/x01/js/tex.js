@@ -119,7 +119,9 @@
   };
 
   // ---- ラグ（平面図 ppc=3） ----
-  T.makeRug = function (wcm, dcm, seed, col, border) {
+  // 1枚つくるのに数十ミリ秒かかるので、(1) 同じ大きさ・色ならつくり置きを使い回し、
+  // (2) 新しくつくるときは数行ずつ、毎フレーム少しずつ進める。
+  function* rugJob(wcm, dcm, seed, col, border, done) {
     const ppc = 3;
     const w = Math.round(wcm * ppc), h = Math.round(dcm * ppc);
     const c = G.canvas(w, h), ctx = c.getContext('2d');
@@ -140,10 +142,27 @@
         px[o] = cc[0] * k; px[o + 1] = cc[1] * k; px[o + 2] = cc[2] * k;
         px[o + 3] = edge < 0.7 ? 0 : 255;
       }
+      if ((y & 15) === 15) yield;
     }
     ctx.putImageData(img, 0, 0);
     // 房（フリンジ）は省略。縁を少し暗く
-    return c;
+    done(c);
+  }
+  const rugCache = new Map();
+  T.rugCacheSize = () => rugCache.size;
+  T.makeRug = function (wcm, dcm, seed, col, border, cb, sync) {
+    const key = [Math.round(wcm), Math.round(dcm), col.join(','), border.join(',')].join('|');
+    let e = rugCache.get(key);
+    if (!e) {
+      e = { img: null, wait: [] };
+      // 置いておくのは12枚まで（古いものから手放す。使用中のラグは自分の絵を持っている）
+      if (rugCache.size >= 12) rugCache.delete(rugCache.keys().next().value);
+      rugCache.set(key, e);
+      const job = rugJob(wcm, dcm, seed, col, border, (img) => { e.img = img; for (const f of e.wait) f(img); e.wait.length = 0; });
+      if (sync) { while (!job.next().done) { /* すぐに全部 */ } } else G.jobs.push(job);
+    }
+    if (e.img) { if (cb) cb(e.img); } else if (cb) e.wait.push(cb);
+    return e.img;
   };
 
   // ---- 木漏れ日（明るい光の中に葉の影。透明部分＝影） 256px タイル ----

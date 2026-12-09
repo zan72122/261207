@@ -18,6 +18,18 @@ window.G = window.G || {};
     };
   };
 
+  // 重い下ごしらえ（テクスチャ作りなど）を少しずつ進める仕事の列。
+  // 1フレームに使ってよい時間だけ進めて、カクつきを出さない。
+  G.jobs = [];
+  G.runJobs = function (budgetMs) {
+    if (!G.jobs.length) return;
+    const t0 = performance.now();
+    while (G.jobs.length && performance.now() - t0 < budgetMs) {
+      const j = G.jobs[0];
+      if (j.next().done) G.jobs.shift();
+    }
+  };
+
   G.canvas = function (w, h) {
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.ceil(w));

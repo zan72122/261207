@@ -18,7 +18,7 @@
     W.firstMountain = sofa;
     W.firstWindow = new G.room.Window(sofa.x0 + 100, false, r);
     W.windows.push(W.firstWindow);
-    W.addRug(sofa.x0 - 55, sofa.x1 + 60, [236, 228, 214], [196, 150, 130], 11);
+    W.addRug(sofa.x0 - 55, sofa.x1 + 60, [236, 228, 214], [196, 150, 130], 11, true);
     W.addDecor(G.room.decor.shelf(r), -150);
     W.addDecor(G.room.decor.plant(r), 4);
     W.addDecor(G.room.decor.frame(r), 96);
@@ -41,10 +41,12 @@
     W.decor.push(d);
     return d;
   };
-  W.addRug = function (x0, x1, col, border, seed) {
+  W.addRug = function (x0, x1, col, border, seed, sync) {
     const zf = G.Z0 + 55, zn = G.Z0 - 70;
-    const img = G.tex.makeRug(x1 - x0, zf - zn, seed, col, border);
-    W.rugs.push({ x0, x1, zf, zn, img, pat: null });
+    const rug = { x0, x1, zf, zn, img: null, pat: null };
+    // テクスチャはつくり置きを使い回す。新しいものは少しずつ作る（できるまでは描かない）
+    G.tex.makeRug(x1 - x0, zf - zn, seed, col, border, (img) => { rug.img = img; }, sync);
+    W.rugs.push(rug);
   };
 
   // ランダムに先のコースを作る
