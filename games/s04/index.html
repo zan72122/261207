@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>きらきら ピース</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #f6e6cc; touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  canvas { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// ==CORE-BEGIN==
+'use strict';
+const TAU = Math.PI * 2, PHI = (1 + Math.sqrt(5)) / 2;
+const v3 = {
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  len: a => Math.hypot(a[0], a[1], a[2]),
+  norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+};
+const circR = n => 0.5 / Math.sin(Math.PI / n);   // edge length = 1
+const apo = n => 0.5 / Math.tan(Math.PI / n);
+const baseRot = n => -Math.PI / 2 - Math.PI / n;  // edge 0 faces the viewer, horizontal
+function bits(x) { let c = 0; while (x) { x &= x - 1; c++; } return c; }
+
+// ---------- solid library (all faces regular, edge = 1) ----------
+function ring(n, R, z, ph) { const a = []; for (let k = 0; k < n; k++) { const t = (ph || 0) + TAU * k / n; a.push([R * Math.cos(t), R * Math.sin(t), z]); } return a; }
+function cyc(list) { const o = []; for (const p of list) o.push([p[0], p[1], p[2]], [p[2], p[0], p[1]], [p[1], p[2], p[0]]); return o; }
+function signs(p) { let o = [[...p]]; for (let i = 0; i < 3; i++) if (p[i] !== 0) o = o.concat(o.map(q => { const r = [...q]; r[i] = -r[i]; return r; })); return o; }
+function scaleAll(vs, s) { return vs.map(v => [v[0] * s, v[1] * s, v[2] * s]); }
+function antiH(n) { const R = circR(n), s = 2 * R * Math.sin(Math.PI / (2 * n)); return Math.sqrt(1 - s * s); }
+function pyrH(n) { const R = circR(n); return Math.sqrt(1 - R * R); }
+const R3 = circR(3), R4 = circR(4), R5 = circR(5);
+
+const SOLID_DEFS = [
+  { key: 'cube', v: () => signs([.5, .5, .5]) },
+  { key: 'sqpyr', v: () => [...ring(4, R4, 0, Math.PI / 4), [0, 0, pyrH(4)]] },
+  { key: 'tetra', v: () => scaleAll([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], 1 / (2 * Math.SQRT2)) },
+  { key: 'triprism', v: () => [...ring(3, R3, 0, Math.PI / 2), ...ring(3, R3, 1, Math.PI / 2)] },
+  { key: 'house', v: () => [...ring(4, R4, 0, Math.PI / 4), ...ring(4, R4, 1, Math.PI / 4), [0, 0, 1 + pyrH(4)]] },
+  { key: 'tribipyr', v: () => [...ring(3, R3, 0), [0, 0, pyrH(3)], [0, 0, -pyrH(3)]] },
+  { key: 'octa', v: () => cyc(signs([Math.SQRT1_2, 0, 0])) },
+  { key: 'pentpyr', v: () => [...ring(5, R5, 0), [0, 0, pyrH(5)]] },
+  { key: 'tower', v: () => [...ring(3, R3, 0, Math.PI / 2), ...ring(3, R3, 1, Math.PI / 2), [0, 0, 1 + pyrH(3)]] },
+  { key: 'pentprism', v: () => [...ring(5, R5, 0), ...ring(5, R5, 1)] },
+  { key: 'hexprism', v: () => [...ring(6, 1, 0), ...ring(6, 1, 1)] },
+  { key: 'dome', v: () => [...ring(6, 1, 0), ...ring(3, 1 / Math.sqrt(3), Math.sqrt(2 / 3), Math.PI / 6)] },
+  { key: 'sqanti', v: () => [...ring(4, R4, 0), ...ring(4, R4, antiH(4), Math.PI / 4)] },
+  { key: 'pentbipyr', v: () => [...ring(5, R5, 0), [0, 0, pyrH(5)], [0, 0, -pyrH(5)]] },
+  { key: 'pentanti', v: () => [...ring(5, R5, 0), ...ring(5, R5, antiH(5), Math.PI / 5)] },
+  { key: 'trunctet', v: () => { const o = []; for (const p of [[3, 1, 1], [1, 3, 1], [1, 1, 3]]) for (const s of [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]) o.push([p[0] * s[0], p[1] * s[1], p[2] * s[2]]); return scaleAll(o, 1 / (2 * Math.SQRT2)); } },
+  { key: 'cubocta', v: () => scaleAll(cyc(signs([1, 1, 0])), Math.SQRT1_2) },
+  { key: 'ico', v: () => scaleAll(cyc(signs([0, 1, PHI])), .5) },
+  { key: 'dodeca', v: () => scaleAll([...signs([1, 1, 1]), ...cyc(signs([0, 1 / PHI, PHI]))], PHI / 2) },
+];
+
+function dedupe(vs) { const o = []; for (const v of vs) if (!o.some(u => Math.abs(u[0] - v[0]) + Math.abs(u[1] - v[1]) + Math.abs(u[2] - v[2]) < 1e-6)) o.push(v); return o; }
+
+function buildSolid(def) {
+  const verts = dedupe(def.v()), N = verts.length;
+  const c = v3.mul(verts.reduce((a, b) => v3.add(a, b), [0, 0, 0]), 1 / N);
+  const faces = [], keys = new Set();
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) for (let k = j + 1; k < N; k++) {
+    let nrm = v3.cross(v3.sub(verts[j], verts[i]), v3.sub(verts[k], verts[i]));
+    if (v3.len(nrm) < 1e-9) continue;
+    nrm = v3.norm(nrm); let d = v3.dot(nrm, verts[i]);
+    if (v3.dot(nrm, c) - d > 0) { nrm = v3.mul(nrm, -1); d = -d; }
+    let ok = true; const on = [];
+    for (let q = 0; q < N; q++) { const s = v3.dot(nrm, verts[q]) - d; if (s > 1e-6) { ok = false; break; } if (s > -1e-6) on.push(q); }
+    if (!ok) continue;
+    const key = on.join(','); if (keys.has(key)) continue; keys.add(key);
+    const fc = v3.mul(on.reduce((a, q) => v3.add(a, verts[q]), [0, 0, 0]), 1 / on.length);
+    const u = v3.norm(v3.sub(verts[on[0]], fc)), w = v3.cross(nrm, u);
+    on.sort((a, b) => { const pa = v3.sub(verts[a], fc), pb = v3.sub(verts[b], fc); return Math.atan2(v3.dot(pa, w), v3.dot(pa, u)) - Math.atan2(v3.dot(pb, w), v3.dot(pb, u)); });
+    on.reverse(); // CCW seen from inside (= the net's upper side)
+    faces.push({ vi: on, n: on.length, normal: nrm, center: fc });
+  }
+  const em = new Map();
+  faces.forEach((F, fi) => F.vi.forEach((a, j) => em.set(a + '>' + F.vi[(j + 1) % F.n], { f: fi, e: j })));
+  const adj = faces.map(F => F.vi.map((a, j) => em.get(F.vi[(j + 1) % F.n] + '>' + a)));
+  let base = 0; faces.forEach((F, fi) => { if (F.normal[2] < faces[base].normal[2] - 1e-9) base = fi; });
+  const counts = [0, 0, 0, 0, 0, 0, 0]; faces.forEach(F => counts[F.n]++);
+  return { key: def.key, verts, faces, adj, base, center: c, counts };
+}
+const SOLIDS = SOLID_DEFS.map(buildSolid);
+
+// ---------- flat net on the table ----------
+function polyVerts(n, x, y, rot, s) { const R = circR(n) * (s || 1), a = []; for (let k = 0; k < n; k++) { const t = rot + TAU * k / n; a.push([x + R * Math.cos(t), y + R * Math.sin(t)]); } return a; }
+function slotPose(p, k, m) { const th = p.rot + TAU * (k + .5) / p.n, d = apo(p.n) + apo(m); return { x: p.x + d * Math.cos(th), y: p.y + d * Math.sin(th), rot: th + Math.PI - Math.PI / m }; }
+function satOverlap(A, B) {
+  for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], nx = a[1] - b[1], ny = b[0] - a[0];
+    let amin = 1e9, amax = -1e9, bmin = 1e9, bmax = -1e9;
+    for (const v of A) { const d = v[0] * nx + v[1] * ny; if (d < amin) amin = d; if (d > amax) amax = d; }
+    for (const v of B) { const d = v[0] * nx + v[1] * ny; if (d < bmin) bmin = d; if (d > bmax) bmax = d; }
+    if (amax <= bmin || bmax <= amin) return false;
+  }
+  return true;
+}
+function overlapsAny(list, n, x, y, rot, ignoreId) {
+  const A = polyVerts(n, x, y, rot, .9), rA = circR(n);
+  for (const q of list) {
+    if (q.id === ignoreId) continue;
+    const dx = q.x - x, dy = q.y - y, rr = rA + circR(q.n);
+    if (dx * dx + dy * dy >= rr * rr) continue;
+    if (satOverlap(A, polyVerts(q.n, q.x, q.y, q.rot, .9))) return true;
+  }
+  return false;
+}
+function bboxOf(list) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of list) for (const v of polyVerts(p.n, p.x, p.y, p.rot)) { if (v[0] < x0) x0 = v[0]; if (v[0] > x1) x1 = v[0]; if (v[1] < y0) y0 = v[1]; if (v[1] > y1) y1 = v[1]; }
+  return { x0, y0, x1, y1 };
+}
+function fitsWith(list, n, pose, bounds) {
+  const b = bboxOf(list.concat([{ n, x: pose.x, y: pose.y, rot: pose.rot }]));
+  return (b.x1 - b.x0) <= bounds.w && (b.y1 - b.y0) <= bounds.h;
+}
+function adjOf(net) {
+  const A = new Map(); for (const p of net.pieces) A.set(p.id, []);
+  for (const L of net.links) { A.get(L.a).push({ e: L.ea, o: L.b, oe: L.eb }); A.get(L.b).push({ e: L.eb, o: L.a, oe: L.ea }); }
+  return A;
+}
+function byIdOf(net) { const m = new Map(); for (const p of net.pieces) m.set(p.id, p); return m; }
+function linkedSet(net) { const s = new Set(); for (const L of net.links) { s.add(L.a + ':' + L.ea); s.add(L.b + ':' + L.eb); } return s; }
+
+// every way the current net can sit inside one of the solids
+function computeHyps(net) {
+  if (!net.pieces.length) return [];
+  const A = adjOf(net), byId = byIdOf(net), root = net.pieces[0], out = [];
+  SOLIDS.forEach((S, si) => {
+    if (S.faces.length < net.pieces.length) return;
+    S.faces.forEach((F, fi) => {
+      if (F.n !== root.n) return;
+      for (let r = 0; r < F.n; r++) {
+        const map = new Map([[root.id, { f: fi, r }]]); let used = 1 << fi, ok = true; const q = [root.id];
+        while (q.length && ok) {
+          const id = q.shift(), m = map.get(id), nP = S.faces[m.f].n;
+          for (const l of A.get(id)) {
+            const ad = S.adj[m.f][(l.e + m.r) % nP], G = S.faces[ad.f], pc = byId.get(l.o);
+            if (G.n !== pc.n) { ok = false; break; }
+            const rr = ((ad.e - l.oe) % pc.n + pc.n) % pc.n, ex = map.get(l.o);
+            if (ex) { if (ex.f !== ad.f || ex.r !== rr) { ok = false; break; } continue; }
+            if (used & (1 << ad.f)) { ok = false; break; }
+            used |= 1 << ad.f; map.set(l.o, { f: ad.f, r: rr }); q.push(l.o);
+          }
+        }
+        if (ok && map.size === net.pieces.length) out.push({ s: si, map, used });
+      }
+    });
+  });
+  return out;
+}
+function surviving(hyps, P, e, m) {
+  const out = [];
+  for (const h of hyps) {
+    const mm = h.map.get(P.id), S = SOLIDS[h.s];
+    const ad = S.adj[mm.f][(e + mm.r) % P.n];
+    if (S.faces[ad.f].n !== m || (h.used & (1 << ad.f))) continue;
+    out.push({ h, f: ad.f, r: ad.e });
+  }
+  return out;
+}
+function isComplete(h) { return bits(h.used) === SOLIDS[h.s].faces.length; }
+// all places a piece with m sides can click on
+function validSlots(net, hyps, m, bounds, ignoreId) {
+  const out = [], linked = linkedSet(net);
+  for (const P of net.pieces) for (let e = 0; e < P.n; e++) {
+    if (linked.has(P.id + ':' + e)) continue;
+    const sv = surviving(hyps, P, e, m); if (!sv.length) continue;
+    const pose = slotPose(P, e, m);
+    if (overlapsAny(net.pieces, m, pose.x, pose.y, pose.rot, ignoreId)) continue;
+    if (!fitsWith(net.pieces, m, pose, bounds)) continue;
+    const completes = sv.some(s => bits(s.h.used | (1 << s.f)) === SOLIDS[s.h.s].faces.length);
+    out.push({ pid: P.id, e, m, pose, sv, completes });
+  }
+  return out;
+}
+function attachPiece(net, hyps, slot, color, id) {
+  const p = { id, n: slot.m, color, x: slot.pose.x, y: slot.pose.y, rot: slot.pose.rot };
+  net.pieces.push(p); net.links.push({ a: slot.pid, ea: slot.e, b: id, eb: 0 });
+  const nh = slot.sv.map(s => { const map = new Map(s.h.map); map.set(id, { f: s.f, r: s.r }); return { s: s.h.s, map, used: s.h.used | (1 << s.f) }; });
+  return { piece: p, hyps: nh };
+}
+function degreeOf(net, id) { let d = 0; for (const L of net.links) if (L.a === id || L.b === id) d++; return d; }
+function removePiece(net, id) {
+  net.pieces = net.pieces.filter(p => p.id !== id);
+  net.links = net.links.filter(L => L.a !== id && L.b !== id);
+}
+
+// ---------- folding ----------
+const M_ID = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+function matMul(A, B) {
+  const r = new Array(12);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j];
+  for (let i = 0; i < 3; i++) r[9 + i] = A[i * 3] * B[9] + A[i * 3 + 1] * B[10] + A[i * 3 + 2] * B[11] + A[9 + i];
+  return r;
+}
+function matApply(M, p) { return [M[0] * p[0] + M[1] * p[1] + M[2] * p[2] + M[9], M[3] * p[0] + M[4] * p[1] + M[5] * p[2] + M[10], M[6] * p[0] + M[7] * p[1] + M[8] * p[2] + M[11]]; }
+function rotAbout(a, d, ang) {
+  const c = Math.cos(ang), s = Math.sin(ang), t = 1 - c, x = d[0], y = d[1], z = d[2];
+  const R = [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c];
+  return [...R, a[0] - (R[0] * a[0] + R[1] * a[1] + R[2] * a[2]), a[1] - (R[3] * a[0] + R[4] * a[1] + R[5] * a[2]), a[2] - (R[6] * a[0] + R[7] * a[1] + R[8] * a[2])];
+}
+function makeFoldPlan(net, h) {
+  const S = SOLIDS[h.s];
+  // the hub piece stays on the table: same shape as the solid's natural base, most connections, nearest the middle
+  const A = adjOf(net), bn = S.faces[S.base].n;
+  let cx = 0, cy = 0; for (const p of net.pieces) { cx += p.x; cy += p.y; } cx /= net.pieces.length; cy /= net.pieces.length;
+  let root = null, best = -1e9;
+  for (const p of net.pieces) { if (p.n !== bn) continue; const sc = A.get(p.id).length * 10 - Math.hypot(p.x - cx, p.y - cy); if (sc > best) { best = sc; root = p; } }
+  root = root || net.pieces[0];
+  const byId = byIdOf(net), order = [], seen = new Set([root.id]), q = [root.id], depth = new Map([[root.id, 0]]);
+  let maxDepth = 0;
+  while (q.length) {
+    const id = q.shift(), P = byId.get(id), vs = polyVerts(P.n, P.x, P.y, P.rot);
+    for (const l of A.get(id)) {
+      if (seen.has(l.o)) continue; seen.add(l.o); q.push(l.o);
+      const a = vs[l.e], b = vs[(l.e + 1) % P.n];
+      const nF = S.faces[h.map.get(id).f].normal, nG = S.faces[h.map.get(l.o).f].normal;
+      const dp = depth.get(id) + 1; depth.set(l.o, dp); if (dp > maxDepth) maxDepth = dp;
+      order.push({ id: l.o, parent: id, a: [a[0], a[1], 0], d: v3.norm([b[0] - a[0], b[1] - a[1], 0]), ang: Math.acos(Math.max(-1, Math.min(1, v3.dot(nF, nG)))), depth: dp });
+    }
+  }
+  const plan = { root: root.id, order, s: h.s, h, maxDepth };
+  // centre and size of the closed solid (in net coordinates)
+  const M = foldMats(plan, 1); let c = [0, 0, 0], cnt = 0;
+  for (const p of net.pieces) for (const v of polyVerts(p.n, p.x, p.y, p.rot)) { c = v3.add(c, matApply(M.get(p.id), [v[0], v[1], 0])); cnt++; }
+  c = v3.mul(c, 1 / cnt); let rad = 0;
+  for (const p of net.pieces) for (const v of polyVerts(p.n, p.x, p.y, p.rot)) rad = Math.max(rad, v3.len(v3.sub(matApply(M.get(p.id), [v[0], v[1], 0]), c)));
+  plan.center = c; plan.radius = rad;
+  return plan;
+}
+// t: 0 flat .. 1 closed. outer flaps start a little later so the fold reads as a wave
+function foldMats(plan, t) {
+  const M = new Map([[plan.root, M_ID]]), st = plan.maxDepth > 1 ? 0.35 / (plan.maxDepth - 1) : 0;
+  for (const o of plan.order) {
+    const d0 = (o.depth - 1) * st, tt = Math.max(0, Math.min(1, (t - d0) / (1 - st * Math.max(0, plan.maxDepth - 1))));
+    M.set(o.id, matMul(M.get(o.parent), rotAbout(o.a, o.d, -tt * o.ang)));
+  }
+  return M;
+}
+
+// ---------- guide card: a full net of a chosen solid, grown around what is on the table ----------
+function makeBlueprint(net, hyps, si, bounds, tries) {
+  const S = SOLIDS[si]; tries = tries || 36;
+  const hs = net.pieces.length ? hyps.filter(h => h.s === si) : null;
+  if (hs && !hs.length) return null;
+  for (let att = 0; att < tries; att++) {
+    const plan = []; let nid = -1, pieces, mapAll, used;
+    const linked = linkedSet(net);
+    if (hs) {
+      const h = hs[att % hs.length];
+      pieces = net.pieces.map(p => ({ id: p.id, n: p.n, x: p.x, y: p.y, rot: p.rot }));
+      mapAll = new Map(h.map); used = h.used;
+    } else {
+      const F = S.faces[S.base];
+      const root = { id: nid--, n: F.n, x: 0, y: 0, rot: baseRot(F.n) };
+      pieces = [root]; mapAll = new Map([[root.id, { f: S.base, r: att % F.n }]]); used = 1 << S.base;
+      plan.push({ id: root.id, n: root.n, x: 0, y: 0, rot: root.rot, parent: null, e: null });
+    }
+    let cx = 0, cy = 0; for (const p of pieces) { cx += p.x; cy += p.y; } cx /= pieces.length; cy /= pieces.length;
+    const total = S.faces.length; let ok = true;
+    while (bits(used) < total) {
+      const cands = [];
+      for (const P of pieces) {
+        const m = mapAll.get(P.id);
+        for (let e = 0; e < P.n; e++) {
+          if (linked.has(P.id + ':' + e)) continue;
+          const ad = S.adj[m.f][(e + m.r) % P.n]; if (used & (1 << ad.f)) continue;
+          const G = S.faces[ad.f], pose = slotPose(P, e, G.n);
+          cands.push({ P, e, ad, G, pose, score: Math.hypot(pose.x - cx, (pose.y - cy) * 1.25) + (att ? Math.random() * 1.1 : 0) });
+        }
+      }
+      cands.sort((a, b) => a.score - b.score);
+      let placed = false;
+      for (const c of cands) {
+        if (overlapsAny(pieces, c.G.n, c.pose.x, c.pose.y, c.pose.rot)) continue;
+        if (!fitsWith(pieces, c.G.n, c.pose, bounds)) continue;
+        const np = { id: nid--, n: c.G.n, x: c.pose.x, y: c.pose.y, rot: c.pose.rot };
+        pieces.push(np); mapAll.set(np.id, { f: c.ad.f, r: c.ad.e }); used |= 1 << c.ad.f;
+        linked.add(c.P.id + ':' + c.e); linked.add(np.id + ':0');
+        plan.push({ id: np.id, n: np.n, x: np.x, y: np.y, rot: np.rot, parent: c.P.id, e: c.e });
+        placed = true; break;
+      }
+      if (!placed) { ok = false; break; }
+    }
+    if (ok) return plan;
+  }
+  return null;
+}
+// ==CORE-END==
+
+// ======================= look & layout =======================
+const COLORS = [[236, 62, 84], [255, 146, 36], [255, 208, 40], [64, 186, 98], [52, 146, 234], [156, 86, 214], [255, 108, 178]];
+const COL = COLORS.map(c => {
+  const dk = c.map(v => Math.round(v * .78)), lt = c.map(v => Math.round(v + (255 - v) * .45)), pa = c.map(v => Math.round(v + (255 - v) * .25));
+  return { rgb: c, fill: `rgba(${c},0.46)`, fillHi: `rgba(${c},0.58)`, frame: `rgba(${dk},0.88)`, tooth: `rgba(${lt},0.95)`, patch: `rgba(${pa},`, solid: `rgb(${c})` };
+});
+const NOTE = { 3: 523.25, 4: 659.25, 5: 783.99, 6: 1046.5 };
+const TYPES = [3, 4, 5, 6];
+
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+const L = {};            // layout
+const CAM = {};          // camera
+const LIGHT = v3.norm([0.4, -0.2, -0.9]);
+const ZMIN = 0.6;   // sunlight from the window (back-left, high)
+
+function setupCamera() {
+  const e = 0.92, D = 12.5;
+  CAM.e = e; CAM.D = D; CAM.f = L.edgePx * D * (G.zoom || 1); CAM.cx = L.cx; CAM.cy = L.cy;
+  CAM.pos = [0, -D * Math.cos(e), D * Math.sin(e)];
+  CAM.fwd = [0, Math.cos(e), -Math.sin(e)]; CAM.up = [0, Math.sin(e), Math.cos(e)];
+}
+function proj(p) {
+  const vx = p[0] - CAM.pos[0], vy = p[1] - CAM.pos[1], vz = p[2] - CAM.pos[2];
+  const z = vy * CAM.fwd[1] + vz * CAM.fwd[2];
+  const k = CAM.f / z;
+  return [CAM.cx + vx * k, CAM.cy - (vy * CAM.up[1] + vz * CAM.up[2]) * k, z];
+}
+function unproj(sx, sy, h) {
+  const a = (sx - CAM.cx) / CAM.f, b = -(sy - CAM.cy) / CAM.f;
+  const d = [a, CAM.fwd[1] + b * CAM.up[1], CAM.fwd[2] + b * CAM.up[2]];
+  const s = ((h || 0) - CAM.pos[2]) / d[2];
+  return [CAM.pos[0] + s * d[0], CAM.pos[1] + s * d[1], h || 0];
+}
+
+function layout() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  L.yTable = Math.round(H * 0.255);
+  L.trayW = Math.round(Math.max(160, Math.min(270, W * 0.2, H * 0.3)));
+  L.edgePx = Math.min(H * 0.155, (W - L.trayW) * 0.13);
+  L.cx = (W - L.trayW) / 2; L.cy = L.yTable + (H - L.yTable) * 0.57;
+  setupCamera();
+  // world rectangle comfortably visible for the flat net (at full zoom; the camera backs off for big nets)
+  const z0 = G.zoom; G.zoom = 1; setupCamera();
+  const left = 18, right = W - L.trayW - 12, top = L.yTable + 22, bottom = H - 14;
+  const nl = unproj(left, bottom), nr = unproj(right, bottom), fr = unproj(L.cx, top), nc = unproj(L.cx, bottom);
+  L.unitsW = (nr[0] - nl[0]) * 0.94; L.unitsH = Math.min(-nc[1], fr[1]) * 2 * 0.92;
+  L.bounds = { w: Math.min(L.unitsW / ZMIN, 10.5), h: Math.min(L.unitsH / ZMIN, 6.2) };
+  L.home = [0, 0];
+  G.zoom = z0; setupCamera();
+  // tray (wooden box on the right side of the table)
+  L.tray = { x0: W - L.trayW + 4, y0: L.yTable + 12, x1: W - 10, y1: H - 12 };
+  const th = (L.tray.y1 - L.tray.y0) / 4;
+  L.trayEdge = Math.min(th * 0.43, (L.trayW - 40) * 0.33);
+  L.slots = TYPES.map((n, i) => ({ n, x: (L.tray.x0 + L.tray.x1) / 2, y: L.tray.y0 + th * (i + .5), y0: L.tray.y0 + th * i, y1: L.tray.y0 + th * (i + 1) }));
+  // window and shelf on the wall
+  L.win = { x0: W * 0.03, y0: H * 0.022, x1: W * 0.03 + Math.min(W * 0.27, H * 0.42), y1: L.yTable - H * 0.035 };
+  L.shelf = { x0: L.win.x1 + W * 0.035, x1: W - W * 0.02 };
+  L.shelfRows = [L.yTable * 0.44, L.yTable * 0.9];
+  const perRow = Math.ceil(SOLIDS.length / 2), sw = (L.shelf.x1 - L.shelf.x0) / perRow;
+  L.shelfSlotW = sw; L.miniR = Math.min(sw * 0.4, L.yTable * 0.19);
+  L.shelfSlots = SOLIDS.map((S, i) => {
+    const row = i < perRow ? 0 : 1, col = row ? i - perRow : i;
+    const x = L.shelf.x0 + sw * (col + .5) + (row ? sw * 0.5 : 0);
+    return { x, y: L.shelfRows[row], row };
+  });
+  buildBackground(); buildCurtains(); buildClouds(); buildShelf();
+}
+
+// ---------- small drawing helpers ----------
+function pathPoly(c, pts) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); }
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function centroid2(pts) { let x = 0, y = 0; for (const p of pts) { x += p[0]; y += p[1]; } return [x / pts.length, y / pts.length]; }
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * DPR)); c.height = Math.max(1, Math.round(h * DPR)); const x = c.getContext('2d'); x.setTransform(DPR, 0, 0, DPR, 0, 0); return [c, x]; }
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+const easeOut = t => t < 0 ? 0 : t > 1 ? 1 : 1 - (1 - t) * (1 - t) * (1 - t);
+const easeBack = t => { if (t <= 0) return 0; if (t >= 1) return 1; const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+
+// one clear plastic piece: tinted body, denser frame, clip teeth, glossy inner rim
+function drawPiece(c, pts, col, lw, o) {
+  o = o || {};
+  pathPoly(c, pts);
+  c.fillStyle = 'rgba(255,253,245,0.2)'; c.fill();
+  c.fillStyle = o.hi ? col.fillHi : col.fill; c.fill();
+  if (o.sheen) { c.fillStyle = 'rgba(255,255,250,' + o.sheen.toFixed(3) + ')'; c.fill(); }
+  c.lineJoin = 'round'; c.lineWidth = lw; c.strokeStyle = col.frame; c.stroke();
+  if (lw > 2.2) {
+    c.setLineDash([lw * 0.55, lw * 0.6]); c.lineWidth = lw * 0.42; c.strokeStyle = col.tooth; c.stroke(); c.setLineDash([]);
+    const ce = centroid2(pts); let r = 0; for (const p of pts) r = Math.max(r, Math.hypot(p[0] - ce[0], p[1] - ce[1]));
+    const k = Math.max(0.3, 1 - lw * 0.95 / r);
+    c.beginPath(); pts.forEach((p, i) => { const x = ce[0] + (p[0] - ce[0]) * k, y = ce[1] + (p[1] - ce[1]) * k; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath();
+    c.lineWidth = Math.max(1, lw * 0.22); c.strokeStyle = 'rgba(255,255,255,0.6)'; c.stroke();
+  }
+}
+function screenPoly(n, size, x, y, rot) { const R = circR(n) * size, a = []; for (let k = 0; k < n; k++) { const t = rot + TAU * k / n; a.push([x + R * Math.cos(t), y + R * Math.sin(t)]); } return a; }
+
+// ======================= the living room (drawn once per resize) =======================
+let BG = null, CURL = null, CURR = null, SHELF = null;
+function buildBackground() {
+  const [cnv, c] = mkCanvas(W, H); BG = cnv;
+  const yT = L.yTable, w = L.win;
+  // wall
+  let gr = c.createLinearGradient(0, 0, 0, yT); gr.addColorStop(0, '#fff7e8'); gr.addColorStop(1, '#f6e2c4');
+  c.fillStyle = gr; c.fillRect(0, 0, W, yT + 2);
+  c.fillStyle = 'rgba(232,200,156,0.16)'; for (let x = 6; x < W; x += 36) c.fillRect(x, 0, 13, yT);
+  // daylight spilling on the wall around the window
+  const wcx = (w.x0 + w.x1) / 2, wcy = (w.y0 + w.y1) / 2;
+  gr = c.createRadialGradient(wcx, wcy, 10, wcx, wcy, (w.x1 - w.x0) * 1.3);
+  gr.addColorStop(0, 'rgba(255,252,236,0.85)'); gr.addColorStop(1, 'rgba(255,252,236,0)');
+  c.fillStyle = gr; c.fillRect(0, 0, W, yT);
+  // window frame
+  c.save(); c.shadowColor = 'rgba(150,105,60,0.22)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+  rrect(c, w.x0 - 9, w.y0 - 9, w.x1 - w.x0 + 18, w.y1 - w.y0 + 18, 6); c.fillStyle = '#fffaf2'; c.fill(); c.restore();
+  // sky, clouds, garden trees
+  c.save(); rrect(c, w.x0, w.y0, w.x1 - w.x0, w.y1 - w.y0, 3); c.clip();
+  gr = c.createLinearGradient(0, w.y0, 0, w.y1); gr.addColorStop(0, '#8fd0fb'); gr.addColorStop(1, '#e4f5ff');
+  c.fillStyle = gr; c.fillRect(w.x0, w.y0, w.x1 - w.x0, w.y1 - w.y0);
+  const ww = w.x1 - w.x0, wh = w.y1 - w.y0;
+  for (const [fx, r, col] of [[.08, .2, '#86c46a'], [.3, .16, '#9bd27e'], [.55, .22, '#7dbb60'], [.8, .18, '#93cc74'], [.98, .2, '#86c46a']]) { c.fillStyle = col; c.beginPath(); c.ellipse(w.x0 + ww * fx, w.y1 + wh * .05, ww * r, wh * .32, 0, 0, TAU); c.fill(); }
+  c.restore();
+  c.fillStyle = '#fffaf2'; c.fillRect(wcx - 4, w.y0, 8, wh); c.fillRect(w.x0, w.y0 + wh * .42, ww, 7);
+  // sill with a little potted plant
+  c.fillStyle = '#fbf3e6'; c.fillRect(w.x0 - 16, w.y1 + 8, ww + 32, 8); c.fillStyle = 'rgba(160,120,70,0.18)'; c.fillRect(w.x0 - 16, w.y1 + 16, ww + 32, 3);
+  const px = w.x1 - ww * 0.16, py = w.y1 + 8, ps = Math.min(26, wh * .22);
+  c.fillStyle = '#5fae55'; for (const a of [-1.1, -.55, 0, .5, 1.05]) { c.beginPath(); c.ellipse(px + Math.sin(a) * ps * .55, py - ps * .95 - Math.cos(a) * ps * .4, ps * .2, ps * .5, a, 0, TAU); c.fill(); }
+  c.fillStyle = '#d9784a'; c.beginPath(); c.moveTo(px - ps * .45, py - ps * .75); c.lineTo(px + ps * .45, py - ps * .75); c.lineTo(px + ps * .33, py); c.lineTo(px - ps * .33, py); c.closePath(); c.fill();
+  c.fillStyle = '#e88d5e'; c.fillRect(px - ps * .5, py - ps * .82, ps, ps * .14);
+  // curtain rod
+  c.fillStyle = '#c99a62'; c.fillRect(w.x0 - 30, w.y0 - 16, ww + 60, 5); c.beginPath(); c.arc(w.x0 - 30, w.y0 - 13.5, 5, 0, TAU); c.arc(w.x1 + 30, w.y0 - 13.5, 5, 0, TAU); c.fill();
+  // shelf boards
+  for (const y of L.shelfRows) {
+    gr = c.createLinearGradient(0, y + 8, 0, y + 22); gr.addColorStop(0, 'rgba(140,95,50,0.20)'); gr.addColorStop(1, 'rgba(140,95,50,0)');
+    c.fillStyle = gr; c.fillRect(L.shelf.x0 - 8, y + 8, L.shelf.x1 - L.shelf.x0 + 16, 14);
+    c.fillStyle = '#e9bd86'; c.fillRect(L.shelf.x0 - 10, y - 3, L.shelf.x1 - L.shelf.x0 + 20, 4);
+    c.fillStyle = '#cf9a5d'; c.fillRect(L.shelf.x0 - 10, y + 1, L.shelf.x1 - L.shelf.x0 + 20, 8);
+  }
+  // table top (wood) with perspective grain
+  gr = c.createLinearGradient(0, yT, 0, H); gr.addColorStop(0, '#e2ab72'); gr.addColorStop(1, '#d89c5f');
+  c.fillStyle = gr; c.fillRect(0, yT, W, H - yT);
+  const back = unproj(L.cx, yT + 0.5)[1], near = unproj(L.cx, H + 40)[1];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const xL = unproj(-20, H + 40)[0] - 1, xR = unproj(W + 20, H + 40)[0] + 1;
+  for (let x = xL; x < xR; x += 0.11 + rnd() * 0.12) {
+    const a = 0.04 + rnd() * 0.08, dark = rnd() < 0.5, ph = rnd() * 9, amp = 0.02 + rnd() * 0.05;
+    c.strokeStyle = dark ? `rgba(150,92,40,${a})` : `rgba(255,226,180,${a * 1.2})`;
+    c.lineWidth = 0.6 + rnd() * 1.4; c.beginPath();
+    for (let i = 0; i <= 24; i++) { const y = back + (near - back) * i / 24; const p = proj([x + Math.sin(y * 0.9 + ph) * amp, y, 0]); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }
+    c.stroke();
+  }
+  for (let x = Math.ceil(xL / 2.6) * 2.6 + 0.4; x < xR; x += 2.6) { const a = proj([x, back, 0]), b = proj([x, near, 0]); c.strokeStyle = 'rgba(130,78,34,0.22)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+  // soft window light lying on the table
+  const lc = proj([-3.2, back - 2.4, 0]);
+  c.save(); c.beginPath(); c.rect(0, yT, W, H - yT); c.clip();
+  c.translate(lc[0], lc[1]); c.rotate(-0.5); c.scale(1.9, 0.75);
+  gr = c.createRadialGradient(0, 0, 4, 0, 0, W * 0.22);
+  gr.addColorStop(0, 'rgba(255,250,230,0.42)'); gr.addColorStop(0.55, 'rgba(255,250,230,0.2)'); gr.addColorStop(1, 'rgba(255,250,230,0)');
+  c.fillStyle = gr; c.beginPath(); c.arc(0, 0, W * 0.22, 0, TAU); c.fill(); c.restore();
+  // table back edge
+  c.fillStyle = 'rgba(150,100,55,0.25)'; c.fillRect(0, yT - 4, W, 4);
+  c.fillStyle = '#f2cd9c'; c.fillRect(0, yT, W, 2);
+  // wooden tray
+  const t = L.tray;
+  c.save(); c.shadowColor = 'rgba(120,70,25,0.22)'; c.shadowBlur = 14; c.shadowOffsetY = 6;
+  rrect(c, t.x0, t.y0, t.x1 - t.x0, t.y1 - t.y0, 16); c.fillStyle = '#c4874d'; c.fill(); c.restore();
+  gr = c.createLinearGradient(t.x0, 0, t.x1, 0); gr.addColorStop(0, '#f3d8ae'); gr.addColorStop(1, '#ebc996');
+  rrect(c, t.x0 + 9, t.y0 + 9, t.x1 - t.x0 - 18, t.y1 - t.y0 - 18, 10); c.fillStyle = gr; c.fill();
+  c.strokeStyle = 'rgba(255,240,210,0.7)'; c.lineWidth = 2; rrect(c, t.x0 + 2, t.y0 + 2, t.x1 - t.x0 - 4, t.y1 - t.y0 - 4, 14); c.stroke();
+  for (let i = 1; i < 4; i++) { const y = L.slots[i].y0; c.fillStyle = '#c98d52'; c.fillRect(t.x0 + 9, y - 3, t.x1 - t.x0 - 18, 6); c.fillStyle = 'rgba(255,236,200,0.6)'; c.fillRect(t.x0 + 9, y - 3, t.x1 - t.x0 - 18, 1.5); }
+}
+let CLOUD = null;
+function buildClouds() {
+  const ww = L.win.x1 - L.win.x0, cw = ww * 0.34, ch = ww * 0.13;
+  const [cnv, c] = mkCanvas(cw, ch); c.fillStyle = 'rgba(255,255,255,0.95)';
+  for (const [fx, fy, r] of [[.3, .62, .3], [.5, .45, .4], [.7, .6, .3], [.5, .72, .28], [.2, .74, .2], [.82, .74, .18]]) { c.beginPath(); c.ellipse(cw * fx, ch * fy, cw * r * .55, ch * r * 1.0, 0, 0, TAU); c.fill(); }
+  CLOUD = { c: cnv, w: cw, h: ch };
+}
+function drawWindowSky() {
+  const w = L.win, ww = w.x1 - w.x0, wh = w.y1 - w.y0;
+  g.save(); g.beginPath(); g.rect(w.x0, w.y0, ww, wh * 0.62); g.clip();
+  for (const [sp, y, k, ph] of [[9, .1, 1, 0], [6, .22, .75, .45], [12, .04, .6, .75]]) {
+    const span = ww + CLOUD.w * k, x = w.x0 - CLOUD.w * k + ((G.time * sp + ph * span) % span);
+    g.drawImage(CLOUD.c, x, w.y0 + wh * y, CLOUD.w * k, CLOUD.h * k);
+  }
+  g.restore();
+  g.fillStyle = '#fffaf2'; g.fillRect((w.x0 + w.x1) / 2 - 4, w.y0, 8, wh * 0.62); g.fillRect(w.x0, w.y0 + wh * .42, ww, 7);
+}
+function buildCurtains() {
+  const w = L.win, cw = Math.max(30, (w.x1 - w.x0) * 0.2), ch = w.y1 - w.y0 + 34;
+  const mk = flip => {
+    const [cnv, c] = mkCanvas(cw, ch);
+    const gr = c.createLinearGradient(0, 0, cw, 0);
+    for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, `rgba(255,255,255,${i % 2 ? 0.62 : 0.8})`);
+    c.fillStyle = gr; c.beginPath(); c.moveTo(0, 0); c.lineTo(cw, 0);
+    if (flip) { c.quadraticCurveTo(cw * .75, ch * .6, cw * .95, ch); c.lineTo(0, ch); } else { c.lineTo(cw, ch); c.lineTo(cw * .05, ch); c.quadraticCurveTo(cw * .25, ch * .6, 0, 0); }
+    c.closePath(); c.fill(); c.strokeStyle = 'rgba(225,205,180,0.5)'; c.lineWidth = 1; c.stroke();
+    return cnv;
+  };
+  CURL = { c: mk(false), w: cw, h: ch }; CURR = { c: mk(true), w: cw, h: ch };
+}
+
+// ---------- the collection shelf ----------
+function rotTo(n, target) {   // rotation matrix taking unit vector n onto target
+  const ax = v3.cross(n, target), s = v3.len(ax), c = v3.dot(n, target);
+  if (s < 1e-9) return c > 0 ? [1, 0, 0, 0, 1, 0, 0, 0, 1] : [1, 0, 0, 0, -1, 0, 0, 0, -1];
+  const m = rotAbout([0, 0, 0], v3.mul(ax, 1 / s), Math.atan2(s, c)); return m.slice(0, 9);
+}
+function m3(R, p) { return [R[0] * p[0] + R[1] * p[1] + R[2] * p[2], R[3] * p[0] + R[4] * p[1] + R[5] * p[2], R[6] * p[0] + R[7] * p[1] + R[8] * p[2]]; }
+const MINI = SOLIDS.map(S => {
+  const R = rotTo(S.faces[S.base].normal, [0, 0, -1]);
+  const vs = S.verts.map(v => m3(R, v3.sub(v, S.center)));
+  let rad = 0; for (const v of vs) rad = Math.max(rad, v3.len(v));
+  const yaw = 0.45, pitch = 0.42, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const pv = vs.map(v => { const x = v[0] * cy - v[1] * sy, y = v[0] * sy + v[1] * cy; return [x / rad, -(v[2] * cp + y * sp) / rad, (y * cp - v[2] * sp)]; });
+  let maxY = -1e9; for (const p of pv) maxY = Math.max(maxY, p[1]);
+  const faces = S.faces.map((F, fi) => ({ fi, pts: F.vi.map(i => pv[i]), d: F.vi.reduce((a, i) => a + pv[i][2], 0) / F.n })).sort((a, b) => b.d - a.d);
+  return { faces, maxY };
+});
+function drawMini(c, si, x, yBase, r, colors, alpha) {
+  const m = MINI[si], oy = yBase - m.maxY * r;
+  c.save(); if (alpha !== undefined) c.globalAlpha = alpha;
+  for (const f of m.faces) {
+    const pts = f.pts.map(p => [x + p[0] * r, oy + p[1] * r]);
+    if (colors) drawPiece(c, pts, COL[colors[f.fi]], Math.max(1.4, r * 0.07));
+    else { pathPoly(c, pts); c.fillStyle = 'rgba(255,255,255,0.32)'; c.fill(); c.lineJoin = 'round'; c.lineWidth = 1.4; c.strokeStyle = 'rgba(170,125,80,0.42)'; c.stroke(); }
+  }
+  c.restore();
+}
+function buildShelf() {
+  const [cnv, c] = mkCanvas(W, L.yTable); SHELF = cnv;
+  SOLIDS.forEach((S, i) => {
+    const s = L.shelfSlots[i];
+    if (G.hideMini === i) return;
+    drawMini(c, i, s.x, s.y - 1, L.miniR, G.made[i] ? G.madeColors[i] : null);
+    const k = Math.min(G.made[i], 5);
+    for (let j = 0; j < k; j++) { c.fillStyle = COL[(i + j * 3) % COLORS.length].solid; c.beginPath(); c.arc(s.x + (j - (k - 1) / 2) * 7, s.y + 5, 2.3, 0, TAU); c.fill(); }
+  });
+}
+
+// ======================= game state =======================
+const G = {
+  net: { pieces: [], links: [] }, hyps: [], nextId: 1,
+  mode: 'flat', plan: null, foldT: 0,
+  off: [0, 0], offT: [0, 0], zoom: 1, zoomT: 1,
+  q: [1, 0, 0, 0], lift: 0, slide: [0, 0], light: 0, lightT: 0, beam: 0, rotV: [0, 0],
+  seq: [], celebrating: false, pendingShelf: null, flyMini: null,
+  goal: -1, bp: null, bpA: 0,
+  made: SOLIDS.map(() => 0), madeColors: SOLIDS.map(() => null), hideMini: -1,
+  colorIdx: { 3: 0, 4: 1, 5: 4, 6: 3 },
+  drag: null, pendingAttach: null, fx: [], flyBack: [],
+  time: 0, idle: 0, dirty: true, introPending: true,
+  trayHop: { 3: 0, 4: 0, 5: 0, 6: 0 }, trayGlow: { 3: 0, 4: 0, 5: 0, 6: 0 }, hintClock: 0,
+};
+function peekColor(n, k) { return (G.colorIdx[n] + (k || 0)) % COLORS.length; }
+function takeColor(n) { const c = G.colorIdx[n]; G.colorIdx[n] = (c + 1) % COLORS.length; return c; }
+
+// ======================= gentle sounds (WebAudio, started on the first touch) =======================
+const AU = { ctx: null, out: null, noise: null };
+function audioInit() {
+  try {
+    if (!AU.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      AU.ctx = new AC();
+      const comp = AU.ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4;
+      AU.out = AU.ctx.createGain(); AU.out.gain.value = 0.55; AU.out.connect(comp); comp.connect(AU.ctx.destination);
+      const len = Math.floor(AU.ctx.sampleRate * 0.6); AU.noise = AU.ctx.createBuffer(1, len, AU.ctx.sampleRate);
+      const d = AU.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const b = AU.ctx.createBuffer(1, 1, 22050), s = AU.ctx.createBufferSource(); s.buffer = b; s.connect(AU.ctx.destination); s.start(0);
+    }
+    if (AU.ctx.state !== 'running') AU.ctx.resume();
+  } catch (e) { }
+}
+function now() { return AU.ctx ? AU.ctx.currentTime : 0; }
+function tone(f, t, dur, vol, type, f2) {
+  const c = AU.ctx; if (!c || c.state !== 'running') return;
+  const o = c.createOscillator(), gn = c.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur * 0.8);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.012); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(gn); gn.connect(AU.out); o.start(t); o.stop(t + dur + 0.05);
+}
+function bell(f, t, vol, dur) { dur = dur || 1.1; tone(f, t, dur, vol); tone(f * 2.005, t, dur * 0.45, vol * 0.22); tone(f * 3.01, t, dur * 0.2, vol * 0.07); }
+function hiss(t, dur, f, vol, f2) {
+  const c = AU.ctx; if (!c || c.state !== 'running') return;
+  const s = c.createBufferSource(), bp = c.createBiquadFilter(), gn = c.createGain();
+  s.buffer = AU.noise; bp.type = 'bandpass'; bp.frequency.setValueAtTime(f, t); bp.Q.value = 1.2; if (f2) bp.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.01, dur * .3) + (dur > .3 ? dur * .4 : 0)); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(bp); bp.connect(gn); gn.connect(AU.out); s.start(t); s.stop(t + dur + 0.05);
+}
+const SND = {
+  pick: n => { const t = now(); tone(NOTE[n] * 0.75, t, 0.14, 0.07, 'sine', NOTE[n]); },
+  snap: n => { const t = now(); hiss(t, 0.035, 3200, 0.22); tone(1900, t, 0.03, 0.05, 'triangle'); bell(NOTE[n], t + 0.015, 0.1, 0.7); },
+  tick: () => { const t = now(); hiss(t, 0.025, 4200, 0.05); },
+  note: n => { bell(NOTE[n], now(), 0.12, 1.0); },
+  nope: () => { const t = now(); tone(392, t, 0.16, 0.06, 'sine', 349); tone(349, t + 0.13, 0.22, 0.05, 'sine', 330); },
+  fold: () => { const t = now(); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bell(f, t + i * 0.38, 0.075, 1.2)); },
+  close: () => { const t = now(); hiss(t, 0.04, 2800, 0.2); bell(1046.5, t + 0.02, 0.09, 1.4); bell(1318.5, t + 0.02, 0.06, 1.4); },
+  lift: () => { const t = now(); hiss(t, 0.9, 300, 0.05, 1400); tone(392, t, 0.9, 0.05, 'sine', 587); },
+  spin: () => { const t = now(); [1046.5, 1174.7, 1318.5, 1568, 1760, 2093].forEach((f, i) => bell(f, t + i * 0.2, 0.035, 0.6)); },
+  light: () => { const t = now(); [523.25, 659.25, 783.99, 987.77].forEach((f, i) => bell(f, t + i * 0.06, 0.05, 2.6)); },
+  glint: () => { bell(2093, now(), 0.025, 0.4); },
+  shelf: () => { const t = now(); tone(880, t, 0.22, 0.1, 'sine', 620); bell(1318.5, t + 0.05, 0.05, 0.8); },
+  unfold: () => { const t = now(); [783.99, 659.25, 523.25].forEach((f, i) => bell(f, t + i * 0.18, 0.06, 0.8)); },
+  detach: () => { const t = now(); tone(520, t, 0.12, 0.08, 'sine', 380); },
+  goal: () => { const t = now(); bell(659.25, t, 0.08, 0.8); bell(880, t + 0.16, 0.08, 1.0); },
+  back: () => { const t = now(); hiss(t, 0.5, 1800, 0.04, 500); },
+};
+
+// ======================= the net on the table =======================
+function netListForCenter() { return G.net.pieces.concat(G.bp || []); }
+function recenter() {
+  const list = netListForCenter(); if (!list.length) return;
+  const b = bboxOf(list); G.offT = [L.home[0] - (b.x0 + b.x1) / 2, L.home[1] - (b.y0 + b.y1) / 2];
+  if (G.mode === 'flat' || G.mode === 'unfold') G.zoomT = Math.max(ZMIN, Math.min(1, L.unitsW / (b.x1 - b.x0 + 0.5), L.unitsH / (b.y1 - b.y0 + 0.5)));
+}
+function toNet(w) { return [w[0] - G.off[0], w[1] - G.off[1], w[2] || 0]; }
+function netChanged() { G.dirty = true; recenter(); }
+function addFx(f) { f.t = 0; G.fx.push(f); }
+
+function landPiece(p) {
+  delete p.fly; SND.snap(p.n); addFx({ k: 'bump', id: p.id, d: 0.22 });
+  const L0 = G.net.links.find(l => l.b === p.id);
+  if (L0) { const P = G.net.pieces.find(q => q.id === L0.a); if (P) { const vs = polyVerts(P.n, P.x, P.y, P.rot); addFx({ k: 'edge', a: vs[L0.ea], b: vs[(L0.ea + 1) % P.n], d: 0.45 }); } }
+}
+function doAttach(slot, color, from) {
+  const id = G.nextId++;
+  const r = attachPiece(G.net, G.hyps, slot, color, id); G.hyps = r.hyps;
+  if (from) r.piece.fly = { t: 0, d: from.d, from: from.p, rot0: from.rot };
+  bpAfterAttach(slot.pid, slot.e, id);
+  netChanged();
+  if (!from) landPiece(r.piece);
+  checkComplete();
+  return r.piece;
+}
+function placeRoot(n, color, x, y, rot, from) {
+  const p = { id: G.nextId++, n, color, x, y, rot };
+  G.net.pieces.push(p); G.hyps = computeHyps(G.net);
+  if (from) p.fly = { t: 0, d: from.d, from: from.p, rot0: from.rot }; else { SND.snap(n); addFx({ k: 'bump', id: p.id, d: 0.22 }); }
+  if (G.bp && G.bp[0] && G.bp[0].parent === null && G.bp[0].n === n && Math.hypot(G.bp[0].x - x, G.bp[0].y - y) < 0.01) bpRemap(G.bp[0], p.id);
+  else bpRegen();
+  netChanged(); checkComplete();
+  return p;
+}
+function detachPiece(p) {
+  removePiece(G.net, p.id); G.hyps = computeHyps(G.net);
+  bpRegen(); netChanged();
+}
+// guide-card bookkeeping
+function bpRemap(item, realId) {
+  G.bp = G.bp.filter(b => b !== item);
+  for (const b of G.bp) if (b.parent === item.id) b.parent = realId;
+  if (!G.bp.length) G.bp = null;
+}
+function bpAfterAttach(pid, e, id) {
+  if (!G.bp) { if (G.goal >= 0) bpRegen(); return; }
+  const it = G.bp.find(b => b.parent === pid && b.e === e);
+  if (it) bpRemap(it, id); else bpRegen();
+}
+function bpRegen() {
+  if (G.goal < 0) { G.bp = null; return; }
+  if (G.net.pieces.length && !G.hyps.some(h => h.s === G.goal)) { G.goal = -1; G.bp = null; return; }
+  G.bp = makeBlueprint(G.net, G.hyps, G.goal, L.bounds);
+  if (!G.bp) G.goal = -1;
+}
+function bpAttachable() {
+  if (!G.bp) return [];
+  if (!G.net.pieces.length) return G.bp.filter(b => b.parent === null);
+  const ids = new Set(G.net.pieces.map(p => p.id));
+  return G.bp.filter(b => b.parent !== null && ids.has(b.parent));
+}
+function netCentroid() { let x = 0, y = 0; for (const p of G.net.pieces) { x += p.x; y += p.y; } const n = G.net.pieces.length || 1; return [x / n, y / n]; }
+
+// tap on a tray piece: it flies to a good place by itself
+function trayPoint(n) { const s = L.slots[TYPES.indexOf(n)]; return [s.x, s.y]; }
+function tapPlace(n) {
+  if (G.mode !== 'flat') { startUnfold(() => tapPlace(n)); return; }
+  const tp = trayPoint(n), fw = toNet(unproj(tp[0], tp[1], 0)); fw[2] = 0.9;
+  const from = { p: fw, rot: baseRot(n) + 0.5, d: 0.6 };
+  if (!G.net.pieces.length) {
+    const root = G.bp && G.bp.find(b => b.parent === null && b.n === n);
+    if (G.bp && !root) { nope(n); return; }
+    const x = root ? root.x : L.home[0] - G.off[0], y = root ? root.y : L.home[1] - G.off[1];
+    SND.pick(n); placeRoot(n, takeColor(n), x, y, root ? root.rot : baseRot(n), from); return;
+  }
+  const slots = validSlots(G.net, G.hyps, n, L.bounds);
+  let pick = null;
+  if (G.bp) {
+    for (const b of bpAttachable()) if (b.n === n) { pick = slots.find(s => s.pid === b.parent && s.e === b.e); if (pick) break; }
+    if (!pick) { nope(n); return; }
+  } else if (slots.length) {
+    const comp = slots.filter(s => s.completes), pool = comp.length ? comp : slots, c = netCentroid();
+    let best = 1e9;
+    for (const s of pool) { const d = Math.hypot(s.pose.x - c[0], (s.pose.y - c[1]) * 1.2) + Math.random() * 0.7; if (d < best) { best = d; pick = s; } }
+  }
+  if (!pick) { nope(n); return; }
+  SND.pick(n); doAttach(pick, takeColor(n), from);
+}
+function nope(n) {
+  SND.nope(); G.trayHop[n] = 0.5;
+  for (const b of bpAttachable()) G.trayGlow[b.n] = 1.6;
+}
+
+// ======================= completion, celebration, opening again =======================
+function checkComplete() {
+  if (G.mode !== 'flat') return;
+  // while a guide card is out, only the chosen solid closes up (smaller shapes met on the way don't interrupt)
+  const aimed = G.goal >= 0 && G.hyps.some(h => h.s === G.goal);
+  const h = G.hyps.find(h => isComplete(h) && (!aimed || h.s === G.goal)); if (!h) return;
+  startCompletion(h);
+}
+function startCompletion(h) {
+  G.plan = makeFoldPlan(G.net, h); G.mode = 'fold'; G.foldT = 0; G.celebrating = true;
+  G.q = [1, 0, 0, 0]; G.lift = 0; G.slide = [0, 0]; G.rotV = [0, 0];
+  if (G.dirty) {
+    const colors = []; for (const p of G.net.pieces) colors[h.map.get(p.id).f] = p.color;
+    G.pendingShelf = { s: h.s, colors };
+  } else G.pendingShelf = null;
+  G.dirty = false;
+  if (G.goal === h.s) { G.goal = -1; G.bp = null; }
+  G.seq = [{ k: 'wait' }, { k: 'pause', d: 0.4 }, { k: 'fold', d: 1.9 }, { k: 'pause', d: 0.55 }, { k: 'lift', d: 1.15 }, { k: 'pause', d: 0.45 },
+  { k: 'spin', d: 2.6 }, { k: 'pause', d: 0.45 }, { k: 'light', d: 2.0 }, { k: 'pause', d: 0.6 }];
+  if (G.pendingShelf) G.seq.push({ k: 'shelf', d: 1.1 }, { k: 'pause', d: 0.3 });
+  G.seq.push({ k: 'end' });
+}
+function commitShelf(animated) {
+  const ps = G.pendingShelf; if (!ps) return;
+  G.made[ps.s]++; G.madeColors[ps.s] = ps.colors; G.pendingShelf = null; G.flyMini = null; buildShelf();
+  if (animated) { SND.shelf(); const sl = L.shelfSlots[ps.s]; addFx({ k: 'ring', x: sl.x, y: sl.y - L.miniR, d: 0.7 }); }
+}
+function finishCelebration() {
+  if (!G.celebrating) return;
+  commitShelf(false); G.celebrating = false; G.lightT = 0.55;
+}
+function startUnfold(then) {
+  if (G.mode === 'flat') { if (then) then(); return; }
+  if (G.mode === 'unfold') { if (then) G.afterFlat = then; return; }
+  finishCelebration();
+  G.mode = 'unfold'; G.afterFlat = then || null;
+  recenter();
+  G.seq = [{ k: 'settle', d: 0.75 }, { k: 'unfold', d: 1.05 }, { k: 'flat' }];
+}
+function solidPoseLift() { return G.plan.radius - G.plan.center[2] + 1.0; }
+
+function stepStart(s) {
+  const P = G.plan;
+  switch (s.k) {
+    case 'fold': SND.fold(); break;
+    case 'lift': s.l0 = G.lift; s.lt = solidPoseLift(); s.s0 = G.slide.slice(); s.q0 = G.q.slice(); s.z0 = G.zoom;
+      s.st = [L.home[0] - (G.off[0] + P.center[0]), L.home[1] - 0.9 - (G.off[1] + P.center[1])]; SND.lift(); break;
+    case 'spin': s.prev = 0; s.turn = s.turn || TAU + 0.62; SND.spin(); break;
+    case 'light': SND.light(); s.g = 0; break;
+    case 'shelf': { const c = P.center, w = [G.off[0] + G.slide[0] + c[0], G.off[1] + G.slide[1] + c[1], c[2] + G.lift], sp = proj(w);
+      G.flyMini = { s: G.pendingShelf.s, colors: G.pendingShelf.colors, from: [sp[0], sp[1]], p: 0 }; G.hideMini = G.pendingShelf.s; buildShelf(); break; }
+    case 'settle': s.q0 = G.q.slice(); s.l0 = G.lift; s.s0 = G.slide.slice(); s.g0 = G.light; G.rotV = [0, 0]; break;
+    case 'unfold': s.f0 = G.foldT; SND.unfold(); break;
+  }
+}
+function stepUpdate(s, p) {
+  switch (s.k) {
+    case 'wait': return !G.net.pieces.some(q => q.fly) && !G.drag;
+    case 'fold': G.foldT = ease(p); break;
+    case 'lift': { const e = ease(p); G.lift = s.l0 + (s.lt - s.l0) * e; G.slide = [s.s0[0] + (s.st[0] - s.s0[0]) * e, s.s0[1] + (s.st[1] - s.s0[1]) * e];
+      G.q = qSlerp(s.q0, qAxis([1, 0, 0], 0.34), e); G.zoom = s.z0 + (1 - s.z0) * e; G.zoomT = G.zoom; break; }
+    case 'spin': { const a = ease(p) * s.turn; G.q = qMul(qAxis([0, 0, 1], a - s.prev), G.q); s.prev = a; break; }
+    case 'light': { G.beam = ease(p); G.light = G.lightT = 0.25 + 0.75 * ease(p);
+      const k = Math.floor(p * 4); if (k > s.g && k < 4) { s.g = k; glint(k); } break; }
+    case 'shelf': if (G.flyMini) G.flyMini.p = p; break;
+    case 'settle': { const e = ease(p); G.q = qSlerp(s.q0, [1, 0, 0, 0], e); G.lift = s.l0 * (1 - e); G.slide = [s.s0[0] * (1 - e), s.s0[1] * (1 - e)]; G.light = G.lightT = s.g0 * (1 - e); G.beam *= (1 - e); break; }
+    case 'unfold': G.foldT = s.f0 * (1 - ease(p)); break;
+  }
+  return false;
+}
+function stepEnd(s) {
+  switch (s.k) {
+    case 'fold': G.foldT = 1; G.mode = 'solid'; SND.close(); addFx({ k: 'flash', d: 0.5 }); break;
+    case 'light': G.lightT = 0.6; break;
+    case 'shelf': G.hideMini = -1; commitShelf(true); break;
+    case 'end': G.celebrating = false; break;
+    case 'unfold': G.foldT = 0; G.mode = 'flat'; G.plan = null; G.q = [1, 0, 0, 0]; G.lift = 0; G.slide = [0, 0]; recenter(); break;
+    case 'flat': { const f = G.afterFlat; G.afterFlat = null; if (G.pendingAttach) { const pa = G.pendingAttach; G.pendingAttach = null; releaseAt(pa); } if (f) f(); break; }
+  }
+}
+function runSeq(dt) {
+  let guard = 0;
+  while (G.seq.length && guard++ < 20) {
+    const s = G.seq[0];
+    if (s.t === undefined) { s.t = 0; stepStart(s); }
+    s.t += dt; dt = 0;
+    const p = s.d ? Math.min(1, s.t / s.d) : 1;
+    const done = stepUpdate(s, p);
+    if (done || (s.d ? s.t >= s.d : s.k !== 'wait')) { stepEnd(s); G.seq.shift(); continue; }
+    break;
+  }
+}
+function glint(k) {
+  if (!G.plan) return;
+  const pts = solidScreenVerts(); if (!pts.length) return;
+  pts.sort((a, b) => a[1] - b[1]); const p = pts[Math.min(pts.length - 1, (k * 3) % pts.length)];
+  addFx({ k: 'spark', x: p[0], y: p[1], d: 0.6 }); SND.glint();
+}
+
+// choosing a solid on the shelf lays its guide card on the table
+function setGoal(si) {
+  if (G.mode === 'fold') return;
+  if (G.mode === 'solid') {
+    if (G.plan && G.plan.s === si) { if (!G.celebrating && G.mode === 'solid') { G.seq = [{ k: 'spin', d: 1.6, turn: TAU }]; SND.goal(); } return; }
+    startUnfold(() => setGoal(si)); return;
+  }
+  if (G.mode === 'unfold') { G.afterFlat = () => setGoal(si); return; }
+  if (G.goal === si) { G.goal = -1; G.bp = null; recenter(); SND.tick(); return; }
+  let bp = makeBlueprint(G.net, G.hyps, si, L.bounds);
+  if (!bp) { clearTable(); bp = makeBlueprint(G.net, [], si, L.bounds); }
+  if (!bp) return;
+  G.goal = si; G.bp = bp; G.bpA = 0; recenter(); SND.goal();
+  addFx({ k: 'ring', x: L.shelfSlots[si].x, y: L.shelfSlots[si].y - L.miniR, d: 0.6 });
+}
+function clearTable() {
+  const ps = G.net.pieces.slice().sort((a, b) => b.x - a.x);
+  ps.forEach((p, i) => G.flyBack.push({ n: p.n, color: p.color, w: [p.x + G.off[0], p.y + G.off[1], 0], rot: p.rot, t: -i * 0.07, d: 0.5 }));
+  if (ps.length) SND.back();
+  G.net = { pieces: [], links: [] }; G.hyps = []; G.dirty = true;
+}
+
+// ---------- quaternions ----------
+function qMul(a, b) { return [a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3], a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2], a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1], a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]]; }
+function qAxis(ax, a) { const s = Math.sin(a / 2); return [Math.cos(a / 2), ax[0] * s, ax[1] * s, ax[2] * s]; }
+function qNorm(q) { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return q.map(v => v / l); }
+function qSlerp(a, b, t) {
+  let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; if (d < 0) { b = b.map(v => -v); d = -d; }
+  if (d > 0.9995) return qNorm(a.map((v, i) => v + (b[i] - v) * t));
+  const th = Math.acos(d), s = Math.sin(th), wa = Math.sin((1 - t) * th) / s, wb = Math.sin(t * th) / s;
+  return a.map((v, i) => v * wa + b[i] * wb);
+}
+function qMat(q) { const [w, x, y, z] = q; return [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]; }
+
+// ======================= drawing each frame =======================
+function makeXf() {
+  const P = G.plan; if (!P) return null;
+  return { M: foldMats(P, G.foldT), R: qMat(G.q), c: P.center, t: [G.off[0] + G.slide[0], G.off[1] + G.slide[1], G.lift + (G.mode === 'solid' && !G.celebrating ? Math.sin(G.time * 1.1) * 0.04 : 0)] };
+}
+function xfPoint(xf, id, v) {
+  const p = matApply(xf.M.get(id), [v[0], v[1], 0]), c = xf.c;
+  const r = m3(xf.R, [p[0] - c[0], p[1] - c[1], p[2] - c[2]]);
+  return [r[0] + c[0] + xf.t[0], r[1] + c[1] + xf.t[1], r[2] + c[2] + xf.t[2]];
+}
+function solidFaces(xf) {
+  const out = [];
+  for (const p of G.net.pieces) {
+    const w = polyVerts(p.n, p.x, p.y, p.rot).map(v => xfPoint(xf, p.id, v));
+    out.push({ p, w });
+  }
+  return out;
+}
+function solidScreenVerts() { const xf = makeXf(); if (!xf) return []; const o = []; for (const f of solidFaces(xf)) for (const w of f.w) o.push(proj(w)); return o; }
+function solidScreenCircle(xf) {
+  const c = [xf.c[0] + xf.t[0], xf.c[1] + xf.t[1], xf.c[2] + xf.t[2]], sp = proj(c);
+  return { x: sp[0], y: sp[1], r: G.plan.radius * CAM.f / sp[2] };
+}
+function fxOf(k, id) { for (const f of G.fx) if (f.k === k && f.id === id) return f; return null; }
+function flatPose(p) {
+  let x = p.x, y = p.y, z = 0, rot = p.rot, sc = 1;
+  if (p.fly) {
+    const s = easeOut(p.fly.t / p.fly.d), f = p.fly.from;
+    x = f[0] + (p.x - f[0]) * s; y = f[1] + (p.y - f[1]) * s; z = f[2] * (1 - s) + Math.sin(Math.PI * s) * 0.5; rot = p.fly.rot0 + (p.rot - p.fly.rot0) * s;
+  }
+  const b = fxOf('bump', p.id); if (b) sc = 1 + 0.09 * Math.sin(Math.PI * b.t / b.d);
+  const wg = fxOf('wiggle', p.id); if (wg) { const q = wg.t / wg.d; rot += 0.1 * Math.sin(q * Math.PI * 5) * (1 - q); }
+  const hp = fxOf('hop', p.id); if (hp) z += 0.35 * Math.sin(Math.PI * hp.t / hp.d);
+  return { x, y, z, rot, sc };
+}
+function worldPoly(n, x, y, z, rot, sc) { return polyVerts(n, x + G.off[0], y + G.off[1], rot, sc).map(v => [v[0], v[1], z]); }
+function lwAt(depth) { return Math.max(1.5, 0.085 * CAM.f / depth); }
+function drawWorldPiece(n, color, wpts, o) {
+  const sp = wpts.map(proj); let d = 0; for (const s of sp) d += s[2]; d /= sp.length;
+  drawPiece(g, sp, COL[color], lwAt(d), o);
+}
+
+function drawCurtains() {
+  const w = L.win, s1 = Math.sin(G.time * 0.7) * 0.03 + Math.sin(G.time * 1.31) * 0.012, s2 = Math.sin(G.time * 0.63 + 1.7) * 0.03 + Math.sin(G.time * 1.17) * 0.01;
+  g.setTransform(DPR, 0, DPR * s1, DPR, DPR * (w.x0 - CURL.w * 0.55), DPR * (w.y0 - 14)); g.drawImage(CURL.c, 0, 0, CURL.w, CURL.h);
+  g.setTransform(DPR, 0, DPR * s2, DPR, DPR * (w.x1 - CURR.w * 0.45), DPR * (w.y0 - 14)); g.drawImage(CURR.c, 0, 0, CURR.w, CURR.h);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+function drawBeam(xf) {
+  const w = L.win, sc = solidScreenCircle(xf), ww = w.x1 - w.x0, wh = w.y1 - w.y0;
+  g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = Math.min(1, G.beam) * 0.85;
+  const gr = g.createLinearGradient(w.x0 + ww * 0.5, w.y0 + wh * 0.5, sc.x, sc.y);
+  gr.addColorStop(0, 'rgba(255,248,220,0.05)'); gr.addColorStop(0.5, 'rgba(255,246,214,0.32)'); gr.addColorStop(1, 'rgba(255,244,210,0.42)');
+  g.fillStyle = gr; g.beginPath();
+  g.moveTo(w.x0 + ww * 0.25, w.y0 + wh * 0.25); g.lineTo(w.x1 - ww * 0.05, w.y0 + wh * 0.45);
+  g.lineTo(sc.x + sc.r * 1.1, sc.y + sc.r * 0.7); g.lineTo(sc.x - sc.r * 1.0, sc.y - sc.r * 0.2); g.closePath(); g.fill();
+  const rg = g.createRadialGradient(sc.x, sc.y, sc.r * 0.2, sc.x, sc.y, sc.r * 1.7);
+  rg.addColorStop(0, 'rgba(255,250,230,0.55)'); rg.addColorStop(1, 'rgba(255,250,230,0)');
+  g.fillStyle = rg; g.fillRect(sc.x - sc.r * 2, sc.y - sc.r * 2, sc.r * 4, sc.r * 4);
+  g.restore();
+}
+function drawPatches(xf, faces) {
+  const a = (0.07 + 0.22 * G.light) * Math.min(1, G.foldT * 1.5);
+  for (const f of faces) {
+    const pts = f.w.map(p => { const s = -p[2] / LIGHT[2]; return proj([p[0] + LIGHT[0] * s, p[1] + LIGHT[1] * s, 0]); });
+    pathPoly(g, pts); g.fillStyle = COL[f.p.color].patch + a.toFixed(3) + ')'; g.fill();
+  }
+  if (G.light > 0.3) {   // where several colours overlap the light gets a soft bright core
+    const c = [xf.c[0] + xf.t[0], xf.c[1] + xf.t[1], xf.c[2] + xf.t[2]], s = -c[2] / LIGHT[2], sp = proj([c[0] + LIGHT[0] * s, c[1] + LIGHT[1] * s, 0]);
+    const r = G.plan.radius * CAM.f / sp[2] * 0.8;
+    g.save(); g.globalCompositeOperation = 'screen';
+    const rg = g.createRadialGradient(sp[0], sp[1], 1, sp[0], sp[1], r); rg.addColorStop(0, `rgba(255,252,235,${(0.28 * (G.light - 0.3)).toFixed(3)})`); rg.addColorStop(1, 'rgba(255,252,235,0)');
+    g.fillStyle = rg; g.fillRect(sp[0] - r, sp[1] - r, r * 2, r * 2); g.restore();
+  }
+}
+function drawSolid(xf, faces) {
+  const list = faces.map(f => {
+    const sp = f.w.map(proj); let d = 0; for (const s of sp) d += s[2]; d /= sp.length;
+    const nrm = v3.norm(v3.cross(v3.sub(f.w[1], f.w[0]), v3.sub(f.w[2], f.w[0])));
+    return { f, sp, d, lit: Math.abs(v3.dot(nrm, LIGHT)) };
+  }).sort((a, b) => b.d - a.d);
+  for (const it of list) drawPiece(g, it.sp, COL[it.f.p.color], lwAt(it.d), { sheen: 0.05 + 0.2 * it.lit * G.light });
+}
+function drawFlat() {
+  const late = [];
+  for (const p of G.net.pieces) {
+    const ps = flatPose(p);
+    if (ps.z > 0.001) { late.push([p, ps]); continue; }
+    drawWorldPiece(p.n, p.color, worldPoly(p.n, ps.x, ps.y, 0, ps.rot, ps.sc), { sheen: 0.08 });
+  }
+  for (const [p, ps] of late) drawWorldPiece(p.n, p.color, worldPoly(p.n, ps.x, ps.y, ps.z, ps.rot, ps.sc), { sheen: 0.12, hi: true });
+}
+function drawBlueprint() {
+  const att = new Set(bpAttachable());
+  g.save(); g.lineJoin = 'round';
+  for (const b of G.bp) {
+    const sp = worldPoly(b.n, b.x, b.y, 0.002, b.rot, 0.97).map(proj);
+    const on = att.has(b), pulse = on ? 0.5 + 0.5 * Math.sin(G.time * 3.2) : 0;
+    pathPoly(g, sp);
+    g.fillStyle = `rgba(255,255,255,${((on ? 0.2 + 0.16 * pulse : 0.12) * G.bpA).toFixed(3)})`; g.fill();
+    g.setLineDash([9, 7]); g.lineWidth = on ? 3.5 : 2.2;
+    g.strokeStyle = `rgba(255,255,255,${((on ? 0.8 + 0.2 * pulse : 0.62) * G.bpA).toFixed(3)})`; g.stroke();
+    g.setLineDash([]);
+  }
+  g.restore();
+}
+function drawDrag() {
+  const d = G.drag; if (!d || !d.moved || !d.n) return;
+  if (d.snap) {
+    const s = d.snap.pose, sp = worldPoly(d.n, s.x, s.y, 0.004, s.rot, 1.02).map(proj);
+    g.save(); pathPoly(g, sp); g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(255,255,240,0.75)'; g.stroke(); g.restore();
+  }
+  const pose = d.pose;
+  drawWorldPiece(d.n, d.color, worldPoly(d.n, pose.x, pose.y, pose.z, pose.rot, 1), { hi: true, sheen: 0.14 });
+}
+function drawFlyBack(dt) {
+  for (const f of G.flyBack) {
+    f.t += dt; if (f.t < 0) { drawWorldPiece(f.n, f.color, polyVerts(f.n, f.w[0], f.w[1], f.rot).map(v => [v[0], v[1], 0]), {}); continue; }
+    const p = ease(f.t / f.d), tp = trayPoint(f.n);
+    const a = polyVerts(f.n, f.w[0], f.w[1], f.rot).map(v => proj([v[0], v[1], Math.sin(Math.PI * p) * 0.8]));
+    const b = screenPoly(f.n, L.trayEdge, tp[0], tp[1], baseRot(f.n));
+    const pts = a.map((v, i) => [v[0] + (b[i][0] - v[0]) * p, v[1] + (b[i][1] - v[1]) * p]);
+    g.globalAlpha = 1 - p * 0.6; drawPiece(g, pts, COL[f.color], lwAt(CAM.D) * (1 - p * 0.3)); g.globalAlpha = 1;
+  }
+  G.flyBack = G.flyBack.filter(f => f.t < f.d);
+}
+function drawTray() {
+  L.slots.forEach((s, i) => {
+    const n = s.n, e = L.trayEdge;
+    let dy = Math.sin(G.time * 1.4 + i * 1.3) * 1.6, dx = 0;
+    if (G.trayHop[n] > 0) { const q = 1 - G.trayHop[n] / 0.5; dy -= Math.sin(Math.PI * q) * 16; dx = Math.sin(q * Math.PI * 4) * 4 * (1 - q); }
+    if (G.trayGlow[n] > 0) {
+      const a = Math.min(1, G.trayGlow[n]) * (0.55 + 0.25 * Math.sin(G.time * 6));
+      const rg = g.createRadialGradient(s.x, s.y, e * 0.3, s.x, s.y, e * 1.35); rg.addColorStop(0, `rgba(255,255,235,${a.toFixed(3)})`); rg.addColorStop(1, 'rgba(255,255,235,0)');
+      g.fillStyle = rg; g.fillRect(s.x - e * 1.5, s.y - e * 1.5, e * 3, e * 3);
+      dy -= Math.abs(Math.sin(G.time * 5)) * 6 * Math.min(1, G.trayGlow[n]);
+    }
+    for (let k = 2; k >= 1; k--) drawPiece(g, screenPoly(n, e, s.x + k * e * 0.09, s.y + k * e * 0.11, baseRot(n)), COL[peekColor(n, k)], e * 0.1);
+    const lifting = G.drag && G.drag.kind === 'new' && G.drag.n === n && !G.drag.moved;
+    drawPiece(g, screenPoly(n, e * (lifting ? 1.08 : 1), s.x + dx, s.y + dy - (lifting ? 6 : 0), baseRot(n)), COL[peekColor(n)], e * 0.11, { sheen: 0.1 });
+  });
+}
+function drawShelfExtras() {
+  if (G.goal >= 0) {
+    const s = L.shelfSlots[G.goal], r = L.miniR * (1.22 + 0.05 * Math.sin(G.time * 3));
+    g.save(); g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,190,60,0.9)'; g.beginPath(); g.ellipse(s.x, s.y - L.miniR * 0.95, r, r * 1.02, 0, 0, TAU); g.stroke(); g.restore();
+  }
+  const fm = G.flyMini;
+  if (fm) {
+    const s = L.shelfSlots[fm.s], p = ease(fm.p);
+    const x = fm.from[0] + (s.x - fm.from[0]) * p, y = fm.from[1] + (s.y - fm.from[1]) * p - Math.sin(Math.PI * p) * 60;
+    drawMini(g, fm.s, x, y + L.miniR * 0.9 * p, L.miniR * (2.4 - 1.4 * p), fm.colors);
+  }
+}
+function star(x, y, r, a) {
+  g.save(); g.globalAlpha = a; g.fillStyle = '#fffbe8'; g.beginPath();
+  for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4, rr = i % 2 ? r * 0.22 : r; g.lineTo(x + Math.cos(t) * rr, y + Math.sin(t) * rr); }
+  g.closePath(); g.fill(); g.restore();
+}
+function drawFx(dt, xf) {
+  for (const f of G.fx) {
+    f.t += dt; const p = Math.min(1, f.t / f.d);
+    if (f.k === 'edge') {
+      const a = proj([f.a[0] + G.off[0], f.a[1] + G.off[1], 0.01]), b = proj([f.b[0] + G.off[0], f.b[1] + G.off[1], 0.01]);
+      g.save(); g.lineCap = 'round'; g.lineWidth = 8 * (1 - p) + 2; g.strokeStyle = `rgba(255,255,245,${(1 - p).toFixed(3)})`;
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.restore();
+    } else if (f.k === 'spark') star(f.x, f.y, 6 + 16 * Math.sin(Math.PI * p), 1 - p * 0.6);
+    else if (f.k === 'ring') { g.save(); g.lineWidth = 3; g.strokeStyle = `rgba(255,196,70,${(1 - p).toFixed(3)})`; g.beginPath(); g.arc(f.x, f.y, 12 + 40 * easeOut(p), 0, TAU); g.stroke(); g.restore(); }
+    else if (f.k === 'flash' && xf) {
+      const sc = solidScreenCircle(xf); g.save(); g.globalCompositeOperation = 'screen';
+      const rg = g.createRadialGradient(sc.x, sc.y, 1, sc.x, sc.y, sc.r * 1.6); rg.addColorStop(0, `rgba(255,255,240,${(0.6 * (1 - p)).toFixed(3)})`); rg.addColorStop(1, 'rgba(255,255,240,0)');
+      g.fillStyle = rg; g.fillRect(sc.x - sc.r * 2, sc.y - sc.r * 2, sc.r * 4, sc.r * 4); g.restore();
+    }
+  }
+  G.fx = G.fx.filter(f => f.t < f.d);
+}
+function render(dt) {
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.drawImage(BG, 0, 0, W, H);
+  drawWindowSky();
+  drawCurtains();
+  const xf = G.plan ? makeXf() : null, faces = xf ? solidFaces(xf) : null;
+  if (xf && G.beam > 0.01) drawBeam(xf);
+  if (xf && G.foldT > 0.02) drawPatches(xf, faces);
+  if (G.bp && G.mode === 'flat') drawBlueprint();
+  if (xf) drawSolid(xf, faces); else drawFlat();
+  drawFlyBack(dt);
+  drawTray();
+  drawDrag();
+  g.drawImage(SHELF, 0, 0, W, L.yTable);
+  drawShelfExtras();
+  drawFx(dt, xf);
+}
+
+// ======================= touch =======================
+let PTR = null;
+function pointInPoly(pt, vs) { let ins = false; for (let i = 0, j = vs.length - 1; i < vs.length; j = i++) { const xi = vs[i][0], yi = vs[i][1], xj = vs[j][0], yj = vs[j][1]; if (((yi > pt[1]) !== (yj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi)) ins = !ins; } return ins; }
+function hitTray(x, y) { const t = L.tray; if (x < t.x0 - 6 || x > t.x1 + 6 || y < t.y0 - 6 || y > t.y1 + 6) return null; return L.slots.find(s => y >= s.y0 - 6 && y < s.y1 + 6) || null; }
+function hitShelf(x, y) {
+  if (y > L.yTable) return -1; let best = -1, bd = 1e9;
+  L.shelfSlots.forEach((s, i) => { const d = Math.hypot(x - s.x, (y - (s.y - L.miniR)) * 0.9); if (d < Math.max(L.shelfSlotW * 0.55, L.miniR * 1.3) && d < bd) { bd = d; best = i; } });
+  return best;
+}
+function hitNetPiece(x, y) {
+  const pt = toNet(unproj(x, y, 0));
+  for (let i = G.net.pieces.length - 1; i >= 0; i--) { const p = G.net.pieces[i]; if (p.fly) continue; if (pointInPoly(pt, polyVerts(p.n, p.x, p.y, p.rot, 1.1))) return p; }
+  return null;
+}
+function hitSolid(x, y) { const xf = makeXf(); if (!xf) return false; const c = solidScreenCircle(xf); return Math.hypot(x - c.x, y - c.y) < c.r * 1.25; }
+function rotateBy(dx, dy) { G.q = qNorm(qMul(qAxis([1, 0, 0], dy * 0.011), qMul(qAxis([0, 0, 1], dx * 0.011), G.q))); }
+function wrapRot(a, n) { const s = TAU / n; a = ((a % s) + s) % s; return a > s / 2 ? a - s : a; }
+
+function onDown(e) {
+  audioInit();
+  if (PTR !== null) return;
+  PTR = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (_) { }
+  G.idle = 0;
+  const x = e.clientX, y = e.clientY;
+  const ts = hitTray(x, y);
+  if (ts) {
+    if (G.mode === 'fold') { G.trayHop[ts.n] = 0.4; G.drag = { kind: 'none', sx: x, sy: y, moved: false }; return; }  // let the fold finish first
+    G.drag = { kind: 'new', n: ts.n, color: peekColor(ts.n), sx: x, sy: y, moved: false }; if (G.mode === 'solid') startUnfold(); return;
+  }
+  const si = hitShelf(x, y);
+  if (si >= 0) { G.drag = { kind: 'shelf', si, sx: x, sy: y, moved: false }; return; }
+  if (G.mode === 'solid') { G.drag = { kind: 'rot', sx: x, sy: y, lx: x, ly: y, lt: performance.now(), moved: false }; G.rotV = [0, 0]; return; }
+  if (G.mode === 'flat') { const p = hitNetPiece(x, y); if (p) { G.drag = { kind: 'take', piece: p, sx: x, sy: y, moved: false }; return; } }
+  G.drag = { kind: 'none', sx: x, sy: y, moved: false };
+}
+function beginMove(d) {
+  if (d.kind === 'new') { d.color = takeColor(d.n); d.rot = baseRot(d.n) + 0.25; SND.pick(d.n); }
+  else if (d.kind === 'take') {
+    const p = d.piece;
+    if (G.mode === 'flat' && degreeOf(G.net, p.id) <= 1 && G.net.pieces.includes(p)) {
+      d.kind = 'new'; d.n = p.n; d.color = p.color; d.rot = p.rot; detachPiece(p); SND.detach();
+      d.pose = { x: p.x, y: p.y, z: 0.3, rot: p.rot };
+    } else { addFx({ k: 'wiggle', id: p.id, d: 0.8 }); SND.tick(); d.kind = 'none'; }
+  } else if (d.kind === 'shelf') d.kind = 'none';
+}
+function dragTarget(d, x, y) {
+  const pn = toNet(unproj(x, y - 28, 0)); d.pn = pn; d.px = x; d.py = y;
+  if (!d.slots) {
+    if (G.net.pieces.length) d.slots = validSlots(G.net, G.hyps, d.n, L.bounds);
+    else { const r = G.bp && G.bp.find(b => b.parent === null && b.n === d.n); d.slots = r ? [{ root: true, pose: { x: r.x, y: r.y, rot: r.rot } }] : []; }
+    const att = bpAttachable(); d.bpKeys = new Set(att.map(b => b.parent + ':' + b.e));
+  }
+  let best = null, bd = 1.3;
+  for (const s of d.slots) { const dd = Math.hypot(s.pose.x - pn[0], s.pose.y - pn[1]) - (s.root || d.bpKeys.has(s.pid + ':' + s.e) ? 0.4 : 0); if (dd < bd) { bd = dd; best = s; } }
+  if (best !== d.snap) { d.snap = best; if (best) SND.tick(); }
+  d.target = best ? { x: best.pose.x, y: best.pose.y, z: 0.05, rot: best.pose.rot } : { x: pn[0], y: pn[1], z: 0.3, rot: d.rot };
+  if (!d.pose) d.pose = { ...d.target };
+}
+function onMove(e) {
+  if (e.pointerId !== PTR || !G.drag) return;
+  const d = G.drag, x = e.clientX, y = e.clientY;
+  if (!d.moved && Math.hypot(x - d.sx, y - d.sy) > 10) { d.moved = true; beginMove(d); }
+  if (!d.moved) return;
+  G.idle = 0;
+  if (d.kind === 'new') dragTarget(d, x, y);
+  else if (d.kind === 'rot') {
+    const dx = x - d.lx, dy = y - d.ly, t = performance.now(), dtm = Math.max(8, t - d.lt);
+    rotateBy(dx, dy); d.vx = dx / dtm * 16; d.vy = dy / dtm * 16; d.lx = x; d.ly = y; d.lt = t;
+  }
+}
+function onUp(e) {
+  audioInit();
+  if (e.pointerId !== PTR) return;
+  PTR = null; const d = G.drag; G.drag = null; if (!d) return;
+  if (!d.moved) {
+    if (d.kind === 'new') tapPlace(d.n);
+    else if (d.kind === 'shelf') setGoal(d.si);
+    else if (d.kind === 'take') tapNetPiece(d.piece);
+    else if (d.kind === 'rot') { if (hitSolid(d.sx, d.sy)) { if (G.celebrating) addFx({ k: 'spark', x: d.sx, y: d.sy, d: 0.5 }); else startUnfold(); } }
+    return;
+  }
+  if (d.kind === 'rot') { if (performance.now() - d.lt < 90) G.rotV = [d.vx || 0, d.vy || 0]; return; }
+  if (d.kind === 'new') {
+    const pa = { n: d.n, color: d.color, snap: d.snap, pose: d.pose || d.target, pn: d.pn, sx: d.px, sy: d.py };
+    if (G.mode !== 'flat') G.pendingAttach = pa; else releaseAt(pa);
+  }
+}
+function releaseAt(pa) {
+  if (!pa.pose) return;
+  const from = { p: [pa.pose.x, pa.pose.y, pa.pose.z], rot: pa.pose.rot, d: 0.14 };
+  if (pa.snap && pa.snap.root && !G.net.pieces.length) { placeRoot(pa.n, pa.color, pa.snap.pose.x, pa.snap.pose.y, pa.snap.pose.rot, from); return; }
+  if (pa.snap && !pa.snap.root) {
+    const s = validSlots(G.net, G.hyps, pa.n, L.bounds).find(q => q.pid === pa.snap.pid && q.e === pa.snap.e);
+    if (s) { doAttach(s, pa.color, from); return; }
+  }
+  if (!G.net.pieces.length && pa.sx < W - L.trayW && pa.sy > L.yTable) { placeRoot(pa.n, pa.color, pa.pose.x, pa.pose.y, baseRot(pa.n), from); return; }
+  G.flyBack.push({ n: pa.n, color: pa.color, w: [pa.pose.x + G.off[0], pa.pose.y + G.off[1], 0], rot: pa.pose.rot, t: 0, d: 0.45 });
+}
+function tapNetPiece(p) {
+  const aimed = G.goal >= 0 && G.hyps.some(h => h.s === G.goal);
+  const h = G.hyps.find(h => isComplete(h) && (!aimed || h.s === G.goal));
+  if (h && G.mode === 'flat' && !G.net.pieces.some(q => q.fly)) { startCompletion(h); return; }
+  SND.note(p.n); addFx({ k: 'hop', id: p.id, d: 0.4 });
+}
+cv.addEventListener('pointerdown', onDown);
+cv.addEventListener('pointermove', onMove);
+cv.addEventListener('pointerup', onUp);
+cv.addEventListener('pointercancel', onUp);
+window.addEventListener('touchend', audioInit, { passive: true });
+window.addEventListener('click', audioInit);
+document.addEventListener('gesturestart', e => e.preventDefault());
+window.addEventListener('resize', () => { layout(); recenter(); G.off = G.offT.slice(); });
+
+// ======================= the world keeps moving =======================
+function hints(dt) {
+  if (G.mode !== 'flat' || G.drag) { G.hintClock = 0; return; }
+  G.hintClock += dt;
+  if (G.idle < 9 || G.hintClock < 9) return;
+  G.hintClock = 0;
+  const att = bpAttachable();
+  if (att.length) { G.trayGlow[att[0].n] = 2.2; return; }
+  if (!G.net.pieces.length) { G.trayGlow[TYPES[Math.floor(G.time / 9) % 4]] = 2.2; return; }
+  if (!G.hyps.some(isComplete) && !TYPES.some(n => validSlots(G.net, G.hyps, n, L.bounds).length)) {
+    const leaves = G.net.pieces.filter(p => degreeOf(G.net, p.id) <= 1), p = leaves[leaves.length - 1];
+    if (p) addFx({ k: 'wiggle', id: p.id, d: 0.9 });
+  }
+}
+function update(dt) {
+  G.time += dt; G.idle += dt;
+  const d = G.drag;
+  if (!(d && d.moved && d.kind === 'new')) { const k = 1 - Math.exp(-dt * 3.5); G.off[0] += (G.offT[0] - G.off[0]) * k; G.off[1] += (G.offT[1] - G.off[1]) * k; }
+  for (const p of G.net.pieces) if (p.fly) { p.fly.t += dt; if (p.fly.t >= p.fly.d) landPiece(p); }
+  runSeq(dt);
+  if (Math.abs(G.zoomT - G.zoom) > 1e-4 && !(d && d.moved && d.kind === 'new')) { G.zoom += (G.zoomT - G.zoom) * (1 - Math.exp(-dt * 2.5)); CAM.f = L.edgePx * CAM.D * G.zoom; }
+  if (d && d.moved && d.kind === 'new' && d.target) {
+    const k = 1 - Math.exp(-dt * (d.snap ? 20 : 35)), P = d.pose, T = d.target;
+    P.x += (T.x - P.x) * k; P.y += (T.y - P.y) * k; P.z += (T.z - P.z) * k; P.rot += wrapRot(T.rot - P.rot, d.n) * k;
+    if (!d.snap) d.rot = P.rot;
+  }
+  if (G.mode === 'solid' && !(d && d.kind === 'rot' && d.moved)) {
+    if (Math.hypot(G.rotV[0], G.rotV[1]) > 0.05) { rotateBy(G.rotV[0] * dt * 60, G.rotV[1] * dt * 60); const k = Math.exp(-dt * 1.8); G.rotV[0] *= k; G.rotV[1] *= k; }
+    else if (!G.celebrating) G.q = qNorm(qMul(qAxis([0, 0, 1], dt * 0.32), G.q));
+  }
+  const busy = G.seq.length && (G.seq[0].k === 'light' || G.seq[0].k === 'settle');
+  if (!busy) { G.light += (G.lightT - G.light) * (1 - Math.exp(-dt * 1.5)); if (G.beam > 0) G.beam = Math.max(0, G.beam - dt * 0.22); }
+  for (const n of TYPES) { if (G.trayHop[n] > 0) G.trayHop[n] = Math.max(0, G.trayHop[n] - dt); if (G.trayGlow[n] > 0) G.trayGlow[n] = Math.max(0, G.trayGlow[n] - dt); }
+  if (G.bp) G.bpA = Math.min(1, G.bpA + dt * 1.5);
+  // opening: if nobody has done it yet, the last square slides in by itself
+  if (G.introPending && G.time > 3.8 && G.mode === 'flat' && !G.drag) {
+    G.introPending = false;
+    if (G.goal === 0 && bpAttachable().some(b => b.n === 4)) tapPlace(4);
+  }
+  if (G.mode !== 'flat') G.introPending = false;
+  hints(dt);
+}
+let lastT = 0;
+function frame(t) {
+  let dt = lastT ? (t - lastT) / 1000 : 0.016; lastT = t;
+  if (dt > 0.05) dt = 0.05; if (dt < 0) dt = 0;
+  update(dt); render(dt);
+  requestAnimationFrame(frame);
+}
+
+// ======================= start: one square short of a cube =======================
+function initIntro() {
+  const cols = [2, 0, 4, 3, 5];
+  const root = { id: G.nextId++, n: 4, color: cols[0], x: 0, y: 0, rot: baseRot(4) };
+  G.net.pieces.push(root); G.hyps = computeHyps(G.net);
+  for (let e = 0; e < 4; e++) {
+    const s = validSlots(G.net, G.hyps, 4, { w: 99, h: 99 }).find(q => q.pid === root.id && q.e === e);
+    const r = attachPiece(G.net, G.hyps, s, cols[e + 1], G.nextId++); G.hyps = r.hyps;
+  }
+  const right = G.net.pieces[2], pose = slotPose(right, 2, 4);
+  G.goal = 0; G.bp = [{ id: -1, n: 4, x: pose.x, y: pose.y, rot: pose.rot, parent: right.id, e: 2 }]; G.bpA = 0;
+  G.colorIdx[4] = 1; G.trayGlow[4] = 3.8;
+  recenter(); G.off = G.offT.slice(); G.zoom = G.zoomT; setupCamera();
+}
+layout(); initIntro(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
