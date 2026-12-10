@@ -109,23 +109,38 @@
     const mat = o.blossom ? M.blossom : M.leaves;
     const cy = (o.blossom ? 1.7 : 2.3) * sc;
     const flat = o.blossom ? 0.78 : 1.0;
-    const blobs = [[0, cy, 0, 2.2 * sc]];
-    const n = 7;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + R() * 0.6;
-      const rr = (o.blossom ? 2.0 : 1.6) * sc;
-      blobs.push([Math.cos(a) * rr, cy + (R() - 0.45) * 1.3 * sc * flat, Math.sin(a) * rr * 0.85, (1.25 + R() * 0.6) * sc]);
+    const ex = (o.blossom ? 2.9 : 2.4) * sc, ey = (o.blossom ? 1.75 : 2.2) * sc, ez = (o.blossom ? 2.5 : 2.1) * sc;
+    let blobs;
+    if (o.blossom) {
+      // 桜：ふんわり大きな花のかたまり
+      blobs = [[0, cy, 0, 2.2 * sc]];
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + R() * 0.6;
+        blobs.push([Math.cos(a) * 2.0 * sc, cy + (R() - 0.45) * 1.3 * sc * flat, Math.sin(a) * 2.0 * sc * 0.85, (1.25 + R() * 0.6) * sc]);
+      }
+      blobs.push([(R() - 0.5) * sc, cy + 1.45 * sc * flat, (R() - 0.5) * sc, 1.5 * sc]);
+    } else {
+      blobs = [[0, cy, 0, 1.9 * sc], [0.6 * sc, cy + 0.6 * sc, -0.4 * sc, 1.6 * sc], [-0.7 * sc, cy + 0.2 * sc, 0.3 * sc, 1.6 * sc]];
+      for (let i = 0; i < 15; i++) {
+        // 楕円体の表面に、小さな葉のかたまりを散らす（上側を多めに）
+        const u = R() * Math.PI * 2;
+        const v = Math.acos(P4.clamp(1 - 2 * Math.pow(R(), 0.75), -0.6, 1));
+        const k = 0.72 + R() * 0.18;
+        blobs.push([Math.sin(v) * Math.cos(u) * ex * k, cy + Math.cos(v) * ey * k, Math.sin(v) * Math.sin(u) * ez * k, (0.98 + R() * 0.5) * sc]);
+      }
     }
-    blobs.push([(R() - 0.5) * sc, cy + 1.45 * sc * flat, (R() - 0.5) * sc, 1.5 * sc]);
     blobs.forEach((bl, i) => {
-      const geo = new T.SphereGeometry(bl[3], 22, 16);
-      P4.lumpy(geo, bl[3] * 0.2, 1.1 / sc, (o.seed || 0) * 3 + i * 1.3);
+      const geo = new T.SphereGeometry(bl[3], o.blossom ? 22 : 18, o.blossom ? 16 : 13);
+      P4.lumpy(geo, bl[3] * (o.blossom ? 0.2 : 0.24), (o.blossom ? 1.1 : 1.5) / sc, (o.seed || 0) * 3 + i * 1.3);
       P4.shadeByHeight(geo, 0xffffff, 0.5, 1.05, -bl[3], bl[3]);
       const tint = o.blossom
         ? new T.Color().setHSL(0.95 + R() * 0.03, 0.25, 0.9 + R() * 0.1)
-        : new T.Color().setHSL(0.22 + R() * 0.06, 0.25, 0.85 + R() * 0.2);
-      const yk = P4.clamp((bl[1] - cy + 1.5 * sc) / (3 * sc), 0, 1);
-      tint.multiplyScalar(0.8 + 0.35 * yk);
+        : new T.Color().setHSL(0.21 + R() * 0.07, 0.28, 0.82 + R() * 0.22);
+      // 内側と下側は暗く、外側の上は明るく
+      const out = Math.hypot(bl[0] / ex, (bl[1] - cy) / ey, bl[2] / ez);
+      const yk = P4.clamp((bl[1] - cy + ey) / (2 * ey), 0, 1);
+      if (o.blossom) tint.multiplyScalar(0.8 + 0.35 * P4.clamp((bl[1] - cy + 1.5 * sc) / (3 * sc), 0, 1));
+      else tint.multiplyScalar((0.7 + 0.3 * P4.clamp(out, 0, 1)) * (0.8 + 0.3 * yk));
       cb.add(mat, geo, [bl[0], bl[1], bl[2]], [0, R() * 6, 0], [1, flat, 1], tint);
     });
     const cmesh = cb.build();

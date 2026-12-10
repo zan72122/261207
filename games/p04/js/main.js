@@ -536,13 +536,15 @@
     return best || V3(0, 0, -5);
   }
   function settleSpot(p, kind) {
+    // 大きな木は手前に置くと公園がかくれるので、少しうしろへ
+    if (kind.tall) p.z = Math.min(p.z, -5.5);
     clampArea(p, kind.radius);
     if (overlapScore(p.x, p.z, kind.radius) > -kind.radius * 0.6) return p;
     let best = p.clone(), bs = -1e9;
     for (let i = 0; i < 60; i++) {
       const a = Math.random() * Math.PI * 2, r = 0.5 + Math.random() * 4;
       const q = clampArea(V3(p.x + Math.cos(a) * r, 0, p.z + Math.sin(a) * r), kind.radius);
-      const sc = Math.min(overlapScore(q.x, q.z, kind.radius), 0.5) - q.distanceTo(p) * 0.25;
+      const sc = Math.min(overlapScore(q.x, q.z, kind.radius), 0.5) - q.distanceTo(p) * 0.25 + (kind.tall ? -Math.max(0, q.z + 5.5) * 0.5 : 0);
       if (sc > bs) { bs = sc; best = q; }
     }
     return best;
@@ -864,7 +866,7 @@
   // ── 指のヒント ──
   const hand = $('hand');
   const ghost = $('ghost');
-  let handBusy = false;
+  let handBusy = false, holdHand = false;
   function hideHand() {
     hand.style.opacity = 0;
     ghost.style.opacity = 0;
@@ -925,6 +927,7 @@
       requestAnimationFrame(step);
     });
     await sleep(400);
+    while (holdHand && handBusy) await sleep(200);
     ghost.style.transition = 'opacity .5s';
     ghost.style.opacity = 0;
     hand.style.opacity = 0;
@@ -1108,6 +1111,7 @@
   function idleTick(dt) {
     birdT -= dt;
     if (birdT <= 0) { SFX.bird(0.025 + Math.random() * 0.015); birdT = 5 + Math.random() * 9; }
+    if (noIdle) return;
     if (state === 'title') {
       if (performance.now() - lastInput > 9000 && titleReady) startOpening(false);
       return;
@@ -1143,7 +1147,7 @@
   }
 
   // ── 描画ループ ──
-  let last = performance.now(), time = 0, timeScale = 1;
+  let last = performance.now(), time = 0, timeScale = 1, pauseAt = 0, perfLock = false, noIdle = false;
   let perfAcc = 0, perfN = 0, perfHold = 3;
   function frame(now) {
     requestAnimationFrame(frame);
@@ -1153,6 +1157,7 @@
     if (dt <= 0) dt = 0.001;
     dt *= timeScale;
     time += dt;
+    if (pauseAt && time >= pauseAt) { pauseAt = 0; timeScale = 0; }
     P4.updateTweens(dt);
     for (const th of things) {
       if (th.state === 'gone') continue;
@@ -1194,7 +1199,7 @@
       if (perfAcc > 2) {
         const avg = perfAcc / perfN;
         perfHold -= 1;
-        if (perfHold <= 0 && avg > 0.024 && dpr > 1.0) {
+        if (!perfLock && perfHold <= 0 && avg > 0.024 && dpr > 1.0) {
           dpr = Math.max(1.0, dpr - 0.25);
           renderer.setPixelRatio(dpr);
           renderer.setSize(VW, VH, false);
@@ -1258,5 +1263,11 @@
     photos,
     forceRT: () => { usePhotoRT = true; },
     set timeScale(v) { timeScale = v; },
+    get timeScale() { return timeScale; },
+    get time() { return time; },
+    pauseAt: (t, sp) => { pauseAt = t; timeScale = sp || 1; },
+    set noIdle(v) { noIdle = v; },
+    set holdHand(v) { holdHand = v; },
+    lockDpr: () => { perfLock = true; },
   };
 })();
