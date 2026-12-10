@@ -458,7 +458,7 @@
     const compTex = P4.toTex(comp, { wrap: false });
     const k = F / CARD.IW;
     photos[kind.id] = {
-      F, mode: kind.mode, comp, compTex, bgCanvas: bg, bgTex: null,
+      F, mode: kind.mode, comp, compTex, bgCanvas: bg, bgTex: null, objH: inst.h,
       W: CARD.CW * k, H: CARD.CH * k, B: CARD.BOT * k,
       url: comp.toDataURL('image/jpeg', 0.9),
     };
@@ -490,8 +490,21 @@
     const hf = Math.atan(Math.tan((camera.fov * DEG) / 2) * camera.aspect);
     return Math.max(2, (HOME.pos.z - z) * Math.tan(hf) * 0.86);
   }
-  // 手前すぎるとカードのトレイにかくれるので、寝かせるもの（池など）は大きさの分だけ奥へ
-  function zMaxOf(kind) { return Z_MAX - kind.radius * (kind.mode === 'lay' ? 1.0 : 0.3); }
+  // 手前すぎるとカードのトレイにかくれる。高さ h の点がカードの上の線に重なる地面の z を求めて、
+  // 寝かせるもの（池など）や小さいもの（はと）は、その分だけ奥へ置く
+  function trayLineZ(h) {
+    setRay(VW / 2, VH - CH_PX - VH * 0.025);
+    const o = ray.ray.origin, d = ray.ray.direction;
+    if (d.y > -0.01) return Z_MAX;
+    return o.z + (d.z * (h - o.y)) / d.y;
+  }
+  function zMaxOf(kind) {
+    const ph = photos[kind.id];
+    const low = kind.mode === 'lay' || (ph && ph.objH < 1.3);
+    const h = low ? 0 : Math.min(2, (ph ? ph.objH : 1) * 0.55);
+    const z = trayLineZ(h) - kind.radius * (low ? 0.7 : 0.2);
+    return P4.clamp(z, Z_MIN + 3, Z_MAX);
+  }
   function clampArea(p, kind) {
     p.z = P4.clamp(p.z, Z_MIN, zMaxOf(kind));
     const hw = Math.max(0.5, halfWidthAt(p.z) - kind.radius * 0.6);
@@ -1270,6 +1283,7 @@
     pauseAt: (t, sp) => { pauseAt = t; timeScale = sp || 1; },
     set noIdle(v) { noIdle = v; },
     set holdHand(v) { holdHand = v; },
+    zmax: () => P4.KINDS.map((k) => k.id + ':' + zMaxOf(k).toFixed(2) + ' h' + photos[k.id].objH.toFixed(2)).join(' '),
     lockDpr: () => { perfLock = true; },
   };
 })();
