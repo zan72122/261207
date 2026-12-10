@@ -185,7 +185,7 @@ function genDeco(p) {
     for (let i = 0; i < T.count; i++) {
       const p = { id: id++, type: k, T, size: T.size, i,
         homeRot: -90 - T.size / 2 + i * T.size,
-        state: 'home', li: -1, pose: null, tw: null, spr: {}, lift: 0 };
+        state: 'home', li: -1, pose: null, tw: null, spr: {}, lift: 0, ex: 0, cutAt: null };
       p.rnd = rng(1000 + id * 7919);
       p.seedF = []; for (let j = 0; j < 8; j++) p.seedF.push(p.rnd());
       p.deco = genDeco(p);
@@ -195,7 +195,7 @@ function genDeco(p) {
 })();
 function homePose(p) {
   const sv = SERV[p.T.serv];
-  const b = (p.homeRot + p.size / 2) * D2R, e = GAP * sv.ex;
+  const b = (p.homeRot + p.size / 2) * D2R, e = GAP * p.ex;
   return { x: sv.x + Math.cos(b) * e, y: sv.y - CH * HS * 0.5 + Math.sin(b) * e, r: p.homeRot, s: HS };
 }
 function slotPose(li, startDeg) { return { x: PC.x, y: CAKE_Y - li * CH, r: -90 + startDeg, s: 1 }; }
@@ -693,15 +693,15 @@ const Snd = {
   get ok() { return !!(this.c && this.c.state !== 'closed'); },
   T() { return this.c.currentTime + 0.01; },
   midi(n) { return 440 * Math.pow(2, (n - 69) / 12); },
-  osc(type, f, t0, dur, vol, f2, att) {
+  osc(type, f, t0, dur, vol, f2, att, out) {
     const c = this.c, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t0);
     if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + Math.min(dur, 0.18));
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + (att || 0.006));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(this.m); o.start(t0); o.stop(t0 + dur + 0.05);
+    o.connect(g); g.connect(out || this.m); o.start(t0); o.stop(t0 + dur + 0.05);
   },
-  bell(f, t0, vol) { this.osc('sine', f, t0, 1.4, vol); this.osc('sine', f * 2.756, t0, 0.5, vol * 0.2); this.osc('sine', f * 5.404, t0, 0.2, vol * 0.07); },
+  bell(f, t0, vol, out) { this.osc('sine', f, t0, 1.4, vol, null, null, out); this.osc('sine', f * 2.756, t0, 0.5, vol * 0.2, null, null, out); this.osc('sine', f * 5.404, t0, 0.2, vol * 0.07, null, null, out); },
   mar(f, t0, vol) { this.osc('sine', f, t0, 0.7, vol, null, 0.004); this.osc('sine', f * 3.99, t0, 0.12, vol * 0.16, null, 0.002); this.osc('triangle', f * 2, t0, 0.22, vol * 0.1); },
   noise(t0, dur, ft, freq, q, vol, f2) {
     const c = this.c, s = c.createBufferSource(), bq = c.createBiquadFilter(), g = c.createGain();
@@ -721,24 +721,30 @@ const Snd = {
   boing() { if (!this.ok) return; const t = this.T(); this.osc('sine', 330, t, 0.32, 0.13, 190); this.osc('sine', 392, t + 0.13, 0.3, 0.09, 260); },
   home() { if (!this.ok) return; const t = this.T(); this.osc('sine', 300, t, 0.14, 0.08, 210); },
   tap() { if (!this.ok) return; const t = this.T(); this.osc('sine', 1046, t, 0.12, 0.04); },
-  ding(i) { if (!this.ok) return; const t = this.T(); this.bell(this.midi([84, 88, 91, 96][i % 4]), t, 0.09); },
-  cut(n) { if (!this.ok) return; const t = this.T(); for (let i = 0; i < n; i++) this.noise(t + i * 0.05, 0.05, 'bandpass', 3000 + (i % 3) * 300, 2, 0.06); },
-  complete() {
-    if (!this.ok) return; const t = this.T();
-    [72, 76, 79, 84, 88].forEach((n, i) => this.bell(this.midi(n), t + i * 0.09, 0.14));
-    for (let i = 0; i < 7; i++) this.bell(this.midi(91 + [0, 4, 7, 12, 4, 7, 0][i]), t + 0.55 + i * 0.07, 0.035);
-  },
+  // ドームが ひらく：4つのドームが いっしょに上がる「ひとつの出来事」なので 和音ひとつ
+  chime() { if (!this.ok) return; const t = this.T(); [84, 88, 91].forEach(n => this.bell(this.midi(n), t, 0.06)); },
+  // ひと切れ切るごとに「サクッ」1回（数えられる速さ）
+  saku(j) { if (!this.ok) return; const t = this.T(); this.noise(t, 0.06, 'bandpass', 2800, 2, 0.07); this.osc('sine', this.midi(76 + (j % 5) * 2), t, 0.09, 0.035); },
+  complete() { if (!this.ok) return; const t = this.T(); [72, 76, 79, 84].forEach((n, i) => this.bell(this.midi(n), t + i * 0.1, 0.13)); },
   candle(i) { if (!this.ok) return; const t = this.T(); this.osc('sine', this.midi(72 + (i % 8) * 2), t, 0.12, 0.08, this.midi(79 + (i % 8) * 2)); },
   light() { if (!this.ok) return; const t = this.T(); this.noise(t, 0.35, 'lowpass', 600, 0.7, 0.08, 1800); },
   melody() {
     if (!this.ok) return; const t = this.T();
-    const seq = [[67, 0], [72, .28], [76, .56], [79, .84], [77, 1.4], [76, 1.68], [74, 1.96], [76, 2.24], [79, 2.52], [84, 2.8]];
-    for (const [n, d] of seq) this.bell(this.midi(n), t + d, 0.12);
-    const pad = [[[48, 52, 55], 0, 1.4], [[53, 57, 60], 1.4, 0.8], [[55, 59, 62], 2.2, 0.6], [[48, 55, 64], 2.8, 1.6]];
-    for (const [ch, d, du] of pad) for (const n of ch) this.osc('triangle', this.midi(n), t + d, du, 0.03, null, 0.08);
+    this.mg = this.c.createGain(); this.mg.gain.value = 1; this.mg.connect(this.m);
+    const seq = [[67, 0], [72, .26], [76, .52], [79, .78], [77, 1.2], [76, 1.46], [74, 1.72], [79, 1.98], [84, 2.3]];
+    for (const [n, d] of seq) this.bell(this.midi(n), t + d, 0.12, this.mg);
+    const pad = [[[48, 52, 55], 0, 1.2], [[53, 57, 60], 1.2, 0.75], [[48, 55, 64], 1.98, 1.4]];
+    for (const [ch, d, du] of pad) for (const n of ch) this.osc('triangle', this.midi(n), t + d, du, 0.03, null, 0.08, this.mg);
+  },
+  stopMelody() {
+    if (!this.ok || !this.mg) return;
+    const t = this.c.currentTime, g = this.mg.gain;
+    try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + 0.25); } catch (e) {}
+    this.mg = null;
   },
   puff() { if (!this.ok) return; const t = this.T(); this.noise(t, 0.55, 'lowpass', 1600, 0.7, 0.1, 250); },
-  reset() { if (!this.ok) return; const t = this.T(); [84, 79, 76, 72, 67].forEach((n, i) => this.mar(this.midi(n), t + i * 0.07, 0.11)); }
+  sticker() { if (!this.ok) return; const t = this.T(); this.mar(this.midi(88), t, 0.12); },
+  groupHome(i) { if (!this.ok) return; const t = this.T(); this.mar(this.midi([79, 76, 72, 67][i % 4]), t, 0.14); }
 };
 
 // ---------- ゲームの状態 ----------
@@ -753,7 +759,18 @@ let lastInput = nowS();
 let lastHint = 0, hint = null;
 let autoNext = 0, autoFinger = null;
 let completedAt = 0;
-let flash = 0, ring = null, gapFlash = -10;
+let ring = null, gapFlash = -10, btnPulse = 0;
+let introEnd = 1e9;
+let pendingCele = null;    // さいごのピースが着地 → ひと呼吸おいて おいわい
+let plateFreeAt = 0;       // お皿へ向かうピースは1つずつ（前のが着地してから次が飛ぶ）
+let resetUntil = 0;        // かたづけ中
+let quietUntil = 0;        // 直前の出来事のあとの「間」。この間は きらめき・ヒントを出さない
+// 時間を決めて 順番に起こす（同時に起こさないための 小さな予定表）
+const tasks = [];
+function later(dt, fn) { tasks.push({ at: now + dt, fn }); }
+function runTasks() {
+  for (let i = 0; i < tasks.length; i++) if (now >= tasks[i].at) { const t = tasks.splice(i, 1)[0]; i--; t.fn(); }
+}
 const parts = [];          // キラキラ
 const smokes = [];
 const glints = []; let nextGlint = 0;
@@ -804,39 +821,51 @@ function relayout(li) {
     const tg = slotPose(li, cum); cum += q.size; q.li = li;
     if (q.state === 'plate') {
       if (Math.abs(angDiff(q.pose.r, tg.r)) > 0.01 || Math.abs(q.pose.y - tg.y) > 0.01) {
-        q.state = 'fly'; startTween(q, tg, 0.32, 0, 'plate', onLand);
+        q.state = 'fly'; startTween(q, tg, 0.32, 0, 'plate', onShift);   // すきまを詰める（音なし）
       }
     } else if (q.state === 'fly' && q.tw && q.tw.dest === 'plate') {
-      const rem = Math.max(0.2, q.tw.dur - (now - q.tw.t0));
-      startTween(q, tg, rem, q.tw.hop * 0.5, 'plate', q.tw.done);
+      const wait = Math.max(0, q.tw.t0 - now);
+      const rem = wait > 0 ? q.tw.dur : Math.max(0.2, q.tw.dur - (now - q.tw.t0));
+      startTween(q, tg, rem, q.tw.hop, 'plate', q.tw.done, wait);
     }
   }
   staticDirty = true;
 }
+// お皿へ置く：前のピースが着地して ひと呼吸おいてから、次のピースが飛ぶ
 function placeOnPlate(p, viaTap) {
   const li = curLi(), t = tiers[li];
   const start = tierSum(t);
   t.push(p); p.li = li; p.state = 'fly';
   const tg = slotPose(li, start);
-  startTween(p, tg, viaTap ? 0.6 : 0.24, viaTap ? 55 : 4, 'plate', onLand);
+  const dur = viaTap ? 0.6 : 0.24;
+  const delay = Math.max(0, plateFreeAt + 0.3 - now);
+  startTween(p, tg, dur, viaTap ? 55 : 4, 'plate', onLand, delay);
+  plateFreeAt = now + delay + dur;
   if (tierSum(t) === 360) { t.pending = true; tiers.push([]); }
-  if (cele && li > cele.li) blowOut(true);
   staticDirty = true;
 }
+function landedSum(t) { let s = 0; for (const q of t) { if (q.state !== 'plate') break; s += q.size; } return s; }
 function onLand(p) {
   p.state = 'plate'; staticDirty = true;
   const t = tiers[p.li]; if (!t) return;
-  const sum = tierSum(t);
-  Snd.place(sum / 360);
+  Snd.place(landedSum(t) / 360);
   const c = centroidOf(p);
-  burst(c.x, c.y, 7, 0.6);
-  if (t.pending && t.every(q => q.state === 'plate')) { t.pending = false; celebrate(p.li); }
+  burst(c.x, c.y, 6, 0.55);
+  quietUntil = Math.max(quietUntil, now + 1.0);
+  checkComplete(p.li);
+}
+function onShift(p) { p.state = 'plate'; staticDirty = true; checkComplete(p.li); }
+function checkComplete(li) {
+  const t = tiers[li];
+  if (now < resetUntil) return;
+  if (t && t.pending && t.every(q => q.state === 'plate')) { t.pending = false; pendingCele = { li, at: now + 0.6 }; }
 }
 function sendHome(p, opts) {
   opts = opts || {};
   p.li = -1; p.state = 'fly';
   startTween(p, homePose(p), opts.dur || 0.5, opts.hop == null ? 40 : opts.hop, 'home', q => {
-    q.state = 'home'; staticDirty = true; if (!opts.quiet) Snd.home();
+    q.state = 'home'; staticDirty = true;
+    if (opts.onHome) opts.onHome(q); else if (!opts.quiet) Snd.home();
   }, opts.delay || 0);
   staticDirty = true;
 }
@@ -848,20 +877,32 @@ function removeFromTier(p) {
   if (wasFull && li === tiers.length - 2 && tiers[tiers.length - 1].length === 0) tiers.pop();
   p.li = -1;
   relayout(li);
-  if (cele && cele.li >= li) blowOut(true);
+  if (cele && cele.li >= li) { cele = null; ring = null; }
 }
+// かたづけ：ケーキの種類ごとに 1グループずつ、間をおいて取り皿へ帰る
+const TYPE_ORDER = ['fruit', 'tira', 'short', 'cheese'];
 function resetAll() {
-  const list = [];
-  for (let li = tiers.length - 1; li >= 0; li--) for (let i = tiers[li].length - 1; i >= 0; i--) list.push(tiers[li][i]);
-  if (!list.length) return;
-  tiers = [[]];
-  if (cele) blowOut(true);
-  list.forEach((p, i) => sendHome(p, { delay: i * 0.045, dur: 0.6, hop: 70, quiet: true }));
-  Snd.reset();
-  burst(PC.x, CAKE_Y, 18, 1.0);
+  const placed = [];
+  for (const t of tiers) for (const p of t) placed.push(p);
+  if (!placed.length) return;
+  for (const p of placed) if (p.state === 'fly' && p.tw && p.tw.dest === 'plate') { p.pose = { ...p.tw.to }; p.tw = null; p.state = 'plate'; p.lift = 0; }
+  pendingCele = null; cele = null; ring = null; hint = null;
+  if (Snd.ok) Snd.stopMelody();
+  let t = 0.25, gi = 0;
+  for (const type of TYPE_ORDER) {
+    const g = placed.filter(p => p.type === type); if (!g.length) continue;
+    const idx = gi++;
+    later(t, () => {
+      for (const p of g) { const tt = tiers[p.li]; if (tt) { const i = tt.indexOf(p); if (i >= 0) tt.splice(i, 1); } }
+      g.forEach((p, k) => sendHome(p, { dur: 0.6, hop: 60, onHome: k === 0 ? () => Snd.groupHome(idx) : () => {} }));
+    });
+    t += 0.6 + 0.5;
+  }
+  later(t - 0.45, () => { tiers = [[]]; staticDirty = true; });
+  resetUntil = now + t; quietUntil = now + t + 0.8; plateFreeAt = 0;
 }
 
-// ---------- おいわい ----------
+// ---------- おいわい（ひとつずつ順番に：光の輪 → ろうそく → 火 → うた → ふーっ → シール） ----------
 const CANDLE_COLS = ['#ff9eb5', '#8fcdfb', '#ffe07f', '#aee9a4', '#d5b3ff', '#ffbf94'];
 function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);
@@ -870,57 +911,68 @@ function shade(hex, f) {
   return `rgb(${r | 0},${g | 0},${b | 0})`;
 }
 function celebrate(li) {
-  const t = tiers[li]; const y = CAKE_Y - li * CH;
-  const n = t.length;
+  const t = tiers[li]; if (!t || tierSum(t) !== 360) return;
+  const y = CAKE_Y - li * CH, n = t.length;
+  const ci = clamp(1.8 / n, 0.16, 0.32);           // ろうそくは数えられる速さで1本ずつ
+  const Tc = now + 1.5;                             // 光の輪が消えて、ひと呼吸
   const candles = t.map((q, i) => {
     const b = (q.pose.r + q.size / 2) * D2R;
     const u = q.size >= 120 ? 0.5 : q.size >= 60 ? 0.58 : 0.64;
     const col = CANDLE_COLS[i % CANDLE_COLS.length];
-    return { x: PC.x + Math.cos(b) * CR * u, y: y + Math.sin(b) * CR * u, col, hi: shade(col, 0.45), lo: shade(col, -0.25), ph: Math.random() * 6, at: 0.45 + i * 0.1 };
+    return { x: PC.x + Math.cos(b) * CR * u, y: y + Math.sin(b) * CR * u, col, hi: shade(col, 0.45), lo: shade(col, -0.25), ph: Math.random() * 6, at: Tc + i * ci };
   });
-  const lightAt = now + 0.45 + n * 0.1 + 0.3;
-  cele = { li, t0: now, y, candles: candles.slice().sort((a, b) => a.y - b.y), lightAt, blowAt: lightAt + 3.4, sinkAt: null, endAt: null, popped: 0, lit: false, blown: false };
-  flash = 1; ring = { t0: now, y };
-  completedAt = now;
+  const Tlight = Tc + n * ci + 0.55, Tmel = Tlight + 0.6;
+  cele = { li, y, candles, drawList: candles.slice().sort((a, b) => a.y - b.y), Tlight, Tmel, Tblow: Tmel + 3.6,
+           popped: 0, lit: false, litAt: 0, mel: false, blown: false, sinkAt: null, stickerAt: null, endAt: null, stLanded: false };
+  ring = { t0: now, y };
   Snd.complete();
-  for (let i = 0; i < 40; i++) {
-    const a = Math.random() * TAU, rr = CR * (0.3 + Math.random() * 0.7);
-    spawnSpark(PC.x + Math.cos(a) * rr, y + Math.sin(a) * rr, Math.cos(a) * (60 + Math.random() * 160), -180 - Math.random() * 260, 1.2 + Math.random() * 0.8);
+  for (let i = 0; i < 24; i++) {   // 光の輪から 星がひろがる（輪と同じ1つの出来事）
+    const a = i / 24 * TAU;
+    spawnSpark(PC.x + Math.cos(a) * CR * 1.02, y + CH * 0.5 + Math.sin(a) * CR * 1.02, Math.cos(a) * 90, Math.sin(a) * 90 - 110, 0.9 + Math.random() * 0.25);
   }
-  addSticker(t, y, cele.blowAt + 1.0);
+  cele.st = addSticker(t, y);
 }
-function blowOut(fast) {
-  if (!cele || cele.blown) { if (cele && fast) cele.endAt = Math.min(cele.endAt || now + 0.3, now + 0.3); return; }
-  cele.blown = true;
+function blowOut() {
+  if (!cele || cele.blown) return;
+  cele.blown = true; cele.blownAt = now;
+  Snd.stopMelody();
   if (cele.lit) {
     Snd.puff();
     for (const cd of cele.candles) smokes.push({ x: cd.x, y: cd.y - 76, t0: now, ph: Math.random() * 6 });
   }
-  cele.sinkAt = now + (fast ? 0.05 : 0.8);
-  cele.endAt = cele.sinkAt + 0.45;
+  cele.sinkAt = now + 1.1;                 // 煙を見る間
+  cele.stickerAt = cele.sinkAt + 0.45 + 0.5;
+  cele.st.t0 = cele.stickerAt;
+  cele.endAt = cele.stickerAt + 1.0 + 0.6;
 }
 function updateCele() {
+  if (pendingCele && !cele && now >= pendingCele.at) { const li = pendingCele.li; pendingCele = null; celebrate(li); }
   if (!cele) return;
-  const tc = now - cele.t0;
-  // 段が崩れたら すぐ終わる
   const t = tiers[cele.li];
-  if ((!t || tierSum(t) !== 360) && !cele.blown) blowOut(true);
-  while (cele.popped < cele.candles.length && !cele.blown) {
-    const cd = cele.candles.slice().sort((a, b) => a.at - b.at)[cele.popped];
-    if (tc >= cd.at) { Snd.candle(cele.popped); cele.popped++; } else break;
+  if (!t || tierSum(t) !== 360) {
+    if (cele.st.t0 === Infinity) stickers.splice(stickers.indexOf(cele.st), 1);
+    cele = null; ring = null; return;
   }
-  if (!cele.lit && !cele.blown && now >= cele.lightAt) { cele.lit = true; Snd.light(); Snd.melody(); }
-  if (!cele.blown && now >= cele.blowAt) blowOut(false);
-  if (cele.lit && !cele.blown && Math.random() < 0.35) { // ろうそくの間 ケーキがきらきら
-    const a = Math.random() * TAU, rr = CR * Math.sqrt(Math.random()) * 0.95;
-    glints.push({ x: PC.x + Math.cos(a) * rr, y: cele.y + Math.sin(a) * rr, t0: now, s: 0.9 + Math.random() * 0.8 });
+  while (cele.popped < cele.candles.length && now >= cele.candles[cele.popped].at) { Snd.candle(cele.popped); cele.popped++; }
+  if (!cele.lit && !cele.blown && now >= cele.Tlight) { cele.lit = true; cele.litAt = now; Snd.light(); }
+  if (cele.lit && !cele.mel && !cele.blown && now >= cele.Tmel) { cele.mel = true; Snd.melody(); }
+  if (!cele.blown && now >= cele.Tblow) blowOut();
+  if (cele.stickerAt && !cele.stLanded && now >= cele.stickerAt + 1.0) {
+    cele.stLanded = true; Snd.sticker();
+    const sp = stickerTarget(cele.st); burst(sp.x, sp.y, 6, 0.4);
   }
-  if (cele.endAt && now >= cele.endAt) cele = null;
+  if (cele.endAt && now >= cele.endAt) { cele = null; completedAt = now; quietUntil = now + 1.0; }
 }
-function addSticker(t, y, at) {
-  const comp = t.map(q => ({ p: q, r: q.pose.r }));
-  stickers.push({ comp, spr: null, t0: at, fy: y });
-  if (stickers.length > 9) stickers.shift();
+function addSticker(t, y) {
+  const st = { comp: t.map(q => ({ p: q, r: q.pose.r })), spr: null, t0: Infinity, fy: y, cx: null };
+  stickers.push(st);
+  if (stickers.length > 40) stickers.shift();
+  return st;
+}
+function visibleStickers() { return stickers.filter(s => now >= s.t0).slice(-9); }
+function stickerTarget(st) {
+  const v = visibleStickers(), n = v.length, i = Math.max(0, v.indexOf(st));
+  return { x: 600 + (i - (n - 1) / 2) * 68, y: 62 };
 }
 function renderSticker(st) {
   const R = 30, pad = 6, size = (R + pad) * 2, Q = PR * 3;   // 大きく出てから小さくなるので高解像度で
@@ -965,9 +1017,14 @@ function star(c, x, y, r, rot) {
   c.closePath();
 }
 // ときどき くだものが きらっ
+function calm() {
+  return phase === 'play' && !drag && !cele && !pendingCele && !hint && now > quietUntil && now > resetUntil &&
+         !pieces.some(p => p.state === 'fly');
+}
 function updateGlints() {
   if (now < nextGlint) return;
-  nextGlint = now + 0.7 + Math.random() * 0.9;
+  if (!calm() || glints.length || btnPulse > 0.05) { nextGlint = now + 0.5; return; }
+  nextGlint = now + 2.6 + Math.random() * 1.6;
   const cand = pieces.filter(p => (p.state === 'home' || p.state === 'plate') && (p.type === 'fruit' || p.type === 'short'));
   if (!cand.length) return;
   const p = cand[(Math.random() * cand.length) | 0];
@@ -1017,6 +1074,11 @@ function onDown(e) {
   if (phase === 'intro') { introTouched = true; return; }   // 指をはなした時にドームをあける（iPadで音を確実に）
   if (drag) return;
   const pt = toDesign(e);
+  if (cele || pendingCele || now < resetUntil) {
+    ripples.push({ x: pt.x, y: pt.y, t0: now });
+    if (cele && cele.lit && !cele.blown && Math.hypot(pt.x - PC.x, pt.y - cele.y) < CR + 40) blowOut();
+    return;
+  }
   if (Math.hypot(pt.x - BTN.x, pt.y - BTN.y) < BTN.r + 12) {
     ripples.push({ x: BTN.x, y: BTN.y, t0: now });
     if (tiers.some(t => t.length)) resetAll(); else Snd.tap();
@@ -1056,7 +1118,7 @@ function onUp(e) {
   if (tap) {
     if (drag.fromPlate) sendHome(p);
     else if (fits) placeOnPlate(p, true);
-    else reject(p);
+    else reject(p, 0.22);   // 「ポン」と もちあげた音のあとに、少し間をおいて「ボヨン」
   } else if (d < CR * (drag.fromPlate ? 1.1 : 1.32)) {
     if (fits) placeOnPlate(p, false); else reject(p);
   } else {
@@ -1064,9 +1126,12 @@ function onUp(e) {
   }
   drag = null;
 }
-function reject(p) {
-  gapFlash = now; Snd.boing();
-  sendHome(p, { dur: 0.55, hop: 30, quiet: true });
+function reject(p, wait) {
+  wait = wait || 0;
+  const go = () => { gapFlash = now; Snd.boing(); };
+  if (wait) later(wait, go); else go();
+  quietUntil = Math.max(quietUntil, now + wait + 1.0);
+  sendHome(p, { dur: 0.55, hop: 30, quiet: true, delay: wait });
 }
 cv.addEventListener('pointerdown', onDown, { passive: false });
 window.addEventListener('pointermove', onMove, { passive: true });
@@ -1110,25 +1175,27 @@ function updateDrag(dt) {
 function startIntro() {
   if (introAt != null) return;
   introAt = now;
+  Snd.chime();
+  let t = 0.6 + 0.55;                     // ドームが上がりきって ひと呼吸
+  for (const sv of SERV) {
+    const list = pieces.filter(p => p.type === sv.type).sort((a, b) => a.i - b.i);
+    const n = list.length, ci = clamp(0.66 / n + 0.03, 0.1, 0.25);
+    list.forEach((p, j) => { p.cutAt = introAt + t + j * ci; later(t + j * ci, () => Snd.saku(j)); });
+    t += n * ci + 0.3 + 0.5;              // 切り終わって ひと呼吸してから 次のケーキ
+  }
+  introEnd = introAt + t - 0.3;
 }
 function updateIntro() {
-  if (introAt == null) { if (now - bootAt > 4.5) introAt = now; else return; }
-  const t = now - introAt;
-  let done = true;
-  domes.forEach((dm, i) => {
-    const k = clamp((t - i * 0.18) / 0.75, 0, 1);
-    if (k > 0 && !dm.dinged) { dm.dinged = true; Snd.ding(i); }
-    dm.lift = k; if (k < 1) done = false;
-  });
-  SERV.forEach((sv, i) => {
-    const t0 = 0.75 + i * 0.22, k = clamp((t - t0) / 0.45, 0, 1);
-    if (k > 0 && !sv.cutDone) { sv.cutDone = true; Snd.cut(TYPES[sv.type].count); }
-    const ex = k <= 0 ? 0 : eOB(k);
-    if (ex !== sv.ex) { sv.ex = ex; staticDirty = true; }
-    if (k < 1) done = false;
-  });
-  for (const p of pieces) if (p.state === 'home') p.pose = homePose(p);
-  if (done) { phase = 'play'; lastInput = now; }
+  if (introAt == null) { if (now - bootAt > 4.5) startIntro(); else return; }
+  const k = clamp((now - introAt) / 0.6, 0, 1);
+  for (const dm of domes) dm.lift = k;
+  for (const p of pieces) {
+    if (p.cutAt == null) continue;
+    const kk = clamp((now - p.cutAt) / 0.28, 0, 1);
+    const ex = kk <= 0 ? 0 : eOB(kk);
+    if (ex !== p.ex) { p.ex = ex; p.pose = homePose(p); staticDirty = true; }
+  }
+  if (now >= introEnd) { phase = 'play'; lastInput = now; quietUntil = now + 0.8; }
 }
 function drawDome(c, x, y, R, k) {
   if (k >= 1) return;
@@ -1174,25 +1241,26 @@ function updateIdle() {
   if (phase !== 'play') return;
   const idle = now - lastInput;
   const li = curLi(), t = tiers[li];
+  if (hint && now - hint.t0 > 2.4) { hint = null; quietUntil = Math.max(quietUntil, now + 0.8); }
+  if (cele || pendingCele || now < resetUntil) return;
   const done = completedCount() > 0 && t.length === 0;
   if (done) {
-    if (!cele && !busy() && now - completedAt > 6 && idle > 10) { resetAll(); autoNext = now + 2.2; lastHint = now; }
+    if (!busy() && now - completedAt > 5 && idle > 9) { resetAll(); autoNext = resetUntil + 1.6; lastHint = now; }
     return;
   }
   if (busy()) return;
   if (idle > 20) {
-    if (now >= autoNext && !cele) {
+    if (now >= autoNext && now >= quietUntil - 0.4 && !hint) {
       const p = chooseHintPiece(true);
-      if (p) { placeOnPlate(p, true); autoFinger = { p, t0: now }; Snd.pick(); }
-      autoNext = now + 1.5;
+      if (p) { placeOnPlate(p, true); autoFinger = { p }; Snd.pick(); }
+      autoNext = now + 2.3;
     }
     return;
   }
-  if (idle > 7 && !hint && now - lastHint > 6.5) {
+  if (idle > 7 && !hint && !glints.length && now > quietUntil && now - lastHint > 6.5) {
     const p = chooseHintPiece(false);
     if (p) { hint = { p, t0: now, slot: slotPose(li, tierSum(t)) }; lastHint = now; }
   }
-  if (hint && now - hint.t0 > 2.4) hint = null;
 }
 
 // ---------- 描画 ----------
@@ -1204,20 +1272,22 @@ function renderStatic() {
   c.setTransform(PR, 0, 0, PR, DPR * OX, DPR * OY);
   for (const sv of SERV) drawGroup(c, pieces.filter(p => p.type === sv.type && p.state === 'home'), true);
   tiers.forEach(t => {
-    const full = tierSum(t) === 360, n = t.length;
-    t.forEach((p, i) => {
-      const prev = i > 0 ? t[i - 1] : (full ? t[n - 1] : null);
-      const next = i < n - 1 ? t[i + 1] : (full ? t[0] : null);
-      p.showS = !(prev && prev !== p && prev.state === 'plate');
-      p.showE = !(next && next !== p && next.state === 'plate');
+    const adj = (a, b) => Math.abs(angDiff(a.pose.r + a.size, b.pose.r)) < 0.5;   // a のおわり = b のはじまり
+    t.forEach(p => {
+      p.showS = !t.some(q => q !== p && q.state === 'plate' && adj(q, p));
+      p.showE = !t.some(q => q !== p && q.state === 'plate' && adj(p, q));
     });
     drawGroup(c, t.filter(p => p.state === 'plate'), false);
   });
 }
 function drawGapGuide(c) {
-  const li = curLi(), t = tiers[li], used = tierSum(t);
-  if (used >= 360) return;
+  if (now < resetUntil) return;
   const dragging = !!drag;
+  let li = curLi(), t = tiers[li];
+  // さいごのピースが まだ飛んでいる間は、下の段の すきまを そのまま見せる（着地した瞬間に消える）
+  if (!dragging && li > 0 && t.length === 0 && landedSum(tiers[li - 1]) < 360) { li--; t = tiers[li]; }
+  const used = dragging ? tierSum(t) : landedSum(t);
+  if (used >= 360) return;
   if (li > 0 && t.length === 0 && !dragging) return;
   const y = CAKE_Y - li * CH;
   const a0 = (-90 + used) * D2R, a1 = 270 * D2R;
@@ -1233,7 +1303,7 @@ function drawGapGuide(c) {
     c.fill();
   }
   path();
-  c.setLineDash([16, 11]); c.lineDashOffset = -now * 18;
+  c.setLineDash([16, 11]); c.lineDashOffset = -now * 7;
   const pulse = 0.5 + 0.5 * Math.sin(now * 2.6);
   c.strokeStyle = `rgba(196,150,95,${(0.4 + 0.25 * pulse + 0.3 * near).toFixed(3)})`;
   c.lineWidth = 3.2 + near * 1.5; c.stroke(); c.setLineDash([]);
@@ -1282,13 +1352,22 @@ function drawCele(c) {
     }
   }
   if (!cele) return;
-  const tc = now - cele.t0;
-  for (const cd of cele.candles) {
-    let hk = clamp((tc - cd.at) / 0.28, 0, 1); if (hk <= 0) continue;
+  if (cele.lit) {
+    let w = clamp((now - cele.litAt) / 0.4, 0, 1);
+    if (cele.blown) w *= 1 - clamp((now - cele.blownAt) / 0.6, 0, 1);
+    if (w > 0.01) {
+      const cy = cele.y - 30, R = CR * 1.45;
+      const g = c.createRadialGradient(PC.x, cy, CR * 0.2, PC.x, cy, R);
+      g.addColorStop(0, `rgba(255,196,110,${(0.2 * w).toFixed(3)})`); g.addColorStop(1, 'rgba(255,170,80,0)');
+      c.fillStyle = g; c.fillRect(PC.x - R, cy - R, R * 2, R * 2);
+    }
+  }
+  for (const cd of cele.drawList) {
+    let hk = clamp((now - cd.at) / 0.28, 0, 1); if (hk <= 0) continue;
     hk = eOB(hk);
     if (cele.sinkAt && now > cele.sinkAt) hk *= 1 - clamp((now - cele.sinkAt) / 0.4, 0, 1);
     let fl = 0;
-    if (cele.lit) fl = clamp((now - cele.lightAt) / 0.25, 0, 1);
+    if (cele.lit) { const lk = now - cele.litAt; fl = clamp(lk / 0.25, 0, 1) * (1 + 0.55 * Math.sin(Math.PI * clamp(lk / 0.55, 0, 1))); }
     if (cele.blown) fl = 0;
     drawCandle(c, cd, hk, fl);
   }
@@ -1305,9 +1384,9 @@ function drawParticles(c) {
     const k = (now - sm.t0) / 1.6;
     for (let j = 0; j < 3; j++) {
       const kk = clamp(k - j * 0.12, 0, 1); if (kk <= 0) continue;
-      const x = sm.x + Math.sin(kk * 6 + sm.ph + j) * 6 * kk, y = sm.y - kk * 55 - j * 6;
-      c.fillStyle = `rgba(235,235,235,${(0.32 * (1 - kk)).toFixed(3)})`;
-      c.beginPath(); c.arc(x, y, 3 + kk * 9, 0, TAU); c.fill();
+      const x = sm.x + Math.sin(kk * 6 + sm.ph + j) * 7 * kk, y = sm.y - kk * 70 - j * 8;
+      c.fillStyle = `rgba(128,122,118,${(0.42 * (1 - kk)).toFixed(3)})`;
+      c.beginPath(); c.arc(x, y, 3.5 + kk * 11, 0, TAU); c.fill();
     }
   }
   for (const gl of glints) {
@@ -1322,17 +1401,22 @@ function drawParticles(c) {
     c.beginPath(); c.arc(rp.x, rp.y, 10 + 34 * eOC(k), 0, TAU); c.stroke();
   }
 }
-function drawStickers(c) {
-  const n = stickers.length;
+function drawStickers(c, dt) {
+  const v = visibleStickers(), n = v.length;
   for (let i = 0; i < n; i++) {
-    const st = stickers[i];
+    const st = v[i];
     if (!st.spr || st.sprPR !== PR) renderSticker(st);
     const tx = 600 + (i - (n - 1) / 2) * 68, ty = 62;
-    if (now < st.t0) continue;
     const k = clamp((now - st.t0) / 1.0, 0, 1);
-    const e = eIO(k);
-    const x = PC.x + (tx - PC.x) * e, y = st.fy + (ty - st.fy) * e - Math.sin(Math.PI * e) * 60;
-    const sc = 3 * (1 - e) + 1 * e;
+    let x, y, sc;
+    if (k < 1) {
+      const e = eIO(k);
+      x = PC.x + (tx - PC.x) * e; y = st.fy + (ty - st.fy) * e - Math.sin(Math.PI * e) * 60;
+      sc = 3 * (1 - e) + 1 * e; st.cx = tx;
+    } else {
+      st.cx = st.cx == null ? tx : st.cx + (tx - st.cx) * Math.min(1, dt * 8);
+      x = st.cx; y = ty; sc = 1;
+    }
     const sz = st.size * sc;
     c.globalAlpha = k < 0.12 ? k / 0.12 : 1;
     c.drawImage(st.spr, x - sz / 2, y - sz / 2, sz, sz);
@@ -1341,7 +1425,10 @@ function drawStickers(c) {
 }
 function drawButton(c) {
   const has = tiers.some(t => t.length);
-  const pulse = completedCount() > 0 && !cele ? 1 + 0.06 * Math.sin(now * 4) : 1;
+  // 「もういっかい」のさそい：ケーキが できあがって、ほかに何も起きていない時だけ ゆっくり始まる
+  const want = completedCount() > 0 && tiers[curLi()].length === 0 && !cele && !pendingCele && now > resetUntil && now > quietUntil && !drag ? 1 : 0;
+  btnPulse += (want - btnPulse) * Math.min(1, frameDt * 2.5);
+  const pulse = 1 + 0.06 * btnPulse * Math.sin(now * 4);
   const r = BTN.r * pulse;
   c.save(); c.globalAlpha = has ? 1 : 0.55;
   c.fillStyle = 'rgba(60,30,10,0.28)'; c.beginPath(); c.arc(BTN.x + 3, BTN.y + 5, r, 0, TAU); c.fill();
@@ -1404,26 +1491,23 @@ function render() {
   drawParticles(ctx);
   if (phase === 'intro') {
     SERV.forEach((sv, i) => drawDome(ctx, sv.x, sv.y - 4, SERV_R - 8, domes[i].lift));
-    if (introAt == null) { // さわってね の光
-      const k = (now * 0.8) % 1;
+    if (introAt == null) { // さわってね の光：1つのドームずつ 順番に
+      const q = now / 1.1, k = q % 1, sv = SERV[Math.floor(q) % 4];
       ctx.strokeStyle = `rgba(255,255,255,${(0.6 * (1 - k)).toFixed(3)})`; ctx.lineWidth = 4;
-      for (const sv of SERV) { ctx.beginPath(); ctx.arc(sv.x, sv.y, SERV_R + 4 + 24 * k, 0, TAU); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(sv.x, sv.y, SERV_R + 4 + 24 * k, 0, TAU); ctx.stroke();
     }
   }
-  drawStickers(ctx);
+  drawStickers(ctx, frameDt);
   drawButton(ctx);
   if (drag) drawPieceDyn(ctx, drag.p, drag.p.pose, drag.p.lift, 1, true);
-  if (flash > 0) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = `rgba(255,246,222,${(0.32 * flash).toFixed(3)})`; ctx.fillRect(0, 0, cv.width, cv.height);
-  }
 }
 
 // ---------- ループ ----------
-let last = nowS();
+let last = nowS(), frameDt = 0.016;
 function frame() {
   now = nowS();
-  const dt = Math.min(0.05, now - last); last = now;
+  const dt = Math.min(0.05, now - last); last = now; frameDt = dt;
+  runTasks();
   if (phase === 'intro') updateIntro();
   for (const p of pieces) if (p.tw) stepTween(p);
   if (drag) updateDrag(dt);
@@ -1431,7 +1515,6 @@ function frame() {
   updateParticles(dt);
   updateGlints();
   updateIdle();
-  if (flash > 0) flash = Math.max(0, flash - dt * 1.6);
   render();
   requestAnimationFrame(frame);
 }
@@ -1460,7 +1543,9 @@ window.__cake = {
   tiers: () => tiers.map(t => t.map(p => p.type)),
   completed: () => completedCount(),
   cele: () => !!cele,
-  audio: () => Snd.c ? Snd.c.state : 'none'
+  audio: () => Snd.c ? Snd.c.state : 'none',
+  snd: Snd,
+  state: () => ({ phase, cele: !!cele, pc: !!pendingCele, reset: now < resetUntil, fly: pieces.filter(p => p.state === 'fly').length, tiers: tiers.map(t => t.map(p => p.type)), done: completedCount() })
 };
 requestAnimationFrame(frame);
 })();
