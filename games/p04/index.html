@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#c99a66">
+<title>しゃしんが こうえんに なる</title>
+<style>
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #c99a66;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  #table {
+    position: fixed; inset: 0; background-color: #c99a66; background-size: cover; background-position: center;
+    transition: opacity 1.3s ease;
+  }
+  #stage {
+    position: fixed; inset: 0; transform-origin: 50% 50%;
+    transition: transform 1.15s cubic-bezier(.55, 0, .25, 1);
+  }
+  #stage.title { transform: translate(0, -2.5vh) scale(.62) rotate(-2.4deg); }
+  #frame {
+    position: absolute; left: -2.6vw; right: -2.6vw; top: -2.6vw; bottom: -8.2vw;
+    background: linear-gradient(160deg, #fffefb 0%, #f6f3ea 100%);
+    border-radius: .35vw;
+    box-shadow: 0 2.6vw 5vw rgba(50, 25, 5, .42), 0 .35vw .7vw rgba(50, 25, 5, .3);
+    transition: opacity 1s ease;
+  }
+  #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #develop {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 40% 40%, #3b3936 0%, #2a2825 100%);
+    transition: opacity 2.4s ease-in;
+  }
+  #cards { position: fixed; inset: 0; pointer-events: none; }
+  .card {
+    position: fixed; left: 0; top: 0; pointer-events: auto; touch-action: none;
+    will-change: transform; transform-origin: 50% 50%;
+    filter: drop-shadow(0 .5vh .7vh rgba(30, 20, 5, .38));
+  }
+  .card.lifted { filter: drop-shadow(0 2.4vh 2.2vh rgba(30, 20, 5, .32)); z-index: 5; }
+  .card img { width: 100%; height: 100%; display: block; border-radius: 3px; pointer-events: none; -webkit-user-drag: none; }
+  #ghost {
+    position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0;
+    filter: drop-shadow(0 2vh 2vh rgba(30, 20, 5, .3));
+  }
+  #ghost img { width: 100%; height: 100%; display: block; border-radius: 3px; }
+  #hand {
+    position: fixed; left: 0; top: 0; width: 92px; height: 110px; pointer-events: none; opacity: 0;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); z-index: 20; transform-origin: 46px 6px;
+  }
+  .tapring {
+    position: fixed; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%;
+    border: 5px solid rgba(255, 255, 255, .95); pointer-events: none; z-index: 19;
+    animation: ring .85s ease-out forwards;
+  }
+  @keyframes ring { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+  body.nogl #stage, body.nogl #cards { display: none; }
+</style>
+</head>
+<body>
+<div id="table"></div>
+<div id="stage">
+  <div id="frame"></div>
+  <canvas id="c"></canvas>
+  <div id="develop"></div>
+</div>
+<div id="cards"></div>
+<div id="ghost"><img alt=""></div>
+<div id="hand">
+  <svg viewBox="0 0 92 110" width="92" height="110">
+    <path d="M40 12 C40 4 52 4 52 12 L52 50 C52 43 64 43 64 51 L64 55 C64 48 76 48 76 57 L76 61 C76 55 87 55 87 64 L87 80
+             C87 98 75 108 58 108 L50 108 C38 108 31 102 25 92 L11 70 C7 63 15 56 21 62 L40 78 Z"
+          fill="#ffffff" stroke="#5f6266" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M52 50 L52 66 M64 55 L64 68 M76 61 L76 70" stroke="#9a9da1" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  </svg>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/tex.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/models.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
