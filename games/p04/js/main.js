@@ -490,9 +490,11 @@
     const hf = Math.atan(Math.tan((camera.fov * DEG) / 2) * camera.aspect);
     return Math.max(2, (HOME.pos.z - z) * Math.tan(hf) * 0.86);
   }
-  function clampArea(p, r) {
-    p.z = P4.clamp(p.z, Z_MIN, Z_MAX);
-    const hw = Math.max(0.5, halfWidthAt(p.z) - r * 0.6);
+  // 手前すぎるとカードのトレイにかくれるので、寝かせるもの（池など）は大きさの分だけ奥へ
+  function zMaxOf(kind) { return Z_MAX - kind.radius * (kind.mode === 'lay' ? 1.0 : 0.3); }
+  function clampArea(p, kind) {
+    p.z = P4.clamp(p.z, Z_MIN, zMaxOf(kind));
+    const hw = Math.max(0.5, halfWidthAt(p.z) - kind.radius * 0.6);
     p.x = P4.clamp(p.x, -hw, hw);
     p.y = 0;
     return p;
@@ -525,7 +527,7 @@
   function findSpot(kind) {
     let best = null, bs = -1e9;
     for (let i = 0; i < 80; i++) {
-      const z = P4.lerp(Z_MIN + 0.5, Z_MAX - 1.2, Math.random());
+      const z = P4.lerp(Z_MIN + 0.5, Math.min(Z_MAX - 1.2, zMaxOf(kind)), Math.random());
       const hw = halfWidthAt(z) - kind.radius;
       if (hw < 1) continue;
       const x = (Math.random() * 2 - 1) * hw * 0.9;
@@ -538,12 +540,12 @@
   function settleSpot(p, kind) {
     // 大きな木は手前に置くと公園がかくれるので、少しうしろへ
     if (kind.tall) p.z = Math.min(p.z, -5.5);
-    clampArea(p, kind.radius);
+    clampArea(p, kind);
     if (overlapScore(p.x, p.z, kind.radius) > -kind.radius * 0.6) return p;
     let best = p.clone(), bs = -1e9;
     for (let i = 0; i < 60; i++) {
       const a = Math.random() * Math.PI * 2, r = 0.5 + Math.random() * 4;
-      const q = clampArea(V3(p.x + Math.cos(a) * r, 0, p.z + Math.sin(a) * r), kind.radius);
+      const q = clampArea(V3(p.x + Math.cos(a) * r, 0, p.z + Math.sin(a) * r), kind);
       const sc = Math.min(overlapScore(q.x, q.z, kind.radius), 0.5) - q.distanceTo(p) * 0.25 + (kind.tall ? -Math.max(0, q.z + 5.5) * 0.5 : 0);
       if (sc > bs) { bs = sc; best = q; }
     }
@@ -987,7 +989,7 @@
       s.el.style.transition = 'none';
       placeEl(s, s.x + dx, s.y - 10 + dy, P4.clamp(dx * 0.03, -8, 8), 1.12);
       if (it.y < TRAY_TOP) {
-        const p = clampArea(groundAt(it.x, it.y), s.kind.radius);
+        const p = clampArea(groundAt(it.x, it.y), s.kind);
         marker.position.x = p.x; marker.position.z = p.z;
         marker.visible = true;
       } else marker.visible = false;
@@ -1003,7 +1005,7 @@
       }
       if (it.moved && th.state === 'dragging') {
         const p = groundAt(e.clientX, e.clientY).add(it.off);
-        th.dragTo = clampArea(p, th.kind.radius);
+        th.dragTo = clampArea(p, th.kind);
       }
     }
   });
