@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fbf4e6">
+<title>おもちゃ おかたづけ</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#f4e8d2;}
+body{position:fixed;inset:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;}
+canvas{position:absolute;left:0;top:0;display:block;}
+#sky{z-index:0}
+#bg{z-index:1}
+#fg{z-index:2;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<canvas id="bg"></canvas>
+<canvas id="fg"></canvas>
+<script>
+'use strict';
+(function(){
+/* =========================================================
+   おもちゃ おかたづけ（保育園のおへや × ベルトコンベア）
+   - 流れてくるおもちゃを同じ色の箱へ（タップ or ドラッグ）
+   - 箱が3つでいっぱい → ワゴンの棚へ運ばれる
+   - ワゴンが8箱でいっぱい → オルゴール → ワゴンが運ばれていく
+   - 取り逃がしても罰なし（右のトンネルに入って、また左から出てくる）
+   ========================================================= */
+const TAU = Math.PI * 2;
+const SKY = document.getElementById('sky');
+const BGC = document.getElementById('bg');
+const FGC = document.getElementById('fg');
+const SG = SKY.getContext('2d');
+const BG = BGC.getContext('2d');
+const FG = FGC.getContext('2d');
+
+let W = 0, H = 0, DPR = 1, U = 1;
+const L = {};
+
+const CAP = 3;          // 箱に入るおもちゃの数
+const NSLOT = 8;        // ワゴンの棚の数
+const WS = 0.43;        // ワゴン上の箱の縮尺
+const BELT_V = 84;      // ベルトの速さ（設計単位/秒）… ゆっくり
+const SPAWN_MIN = 2.7;  // おもちゃが出てくる最短間隔（秒）
+const SLOTS = [
+  {x:-52, y:-14, s:0.80, r:-0.10},
+  {x: 52, y:-12, s:0.80, r: 0.08},
+  {x:  0, y:-40, s:0.84, r: 0.03}
+];
+
+/* ---------------- 色 ---------------- */
+const PAL = [
+  {base:[232, 58, 58], lt:[255,236,228], dk:[112,  8, 26]},  // あか
+  {base:[250,202, 40], lt:[255,252,226], dk:[178, 96,  0]},  // きいろ
+  {base:[ 44,124,228], lt:[228,243,255], dk:[  8, 34,104]},  // あお
+  {base:[ 52,170, 80], lt:[234,255,230], dk:[  6, 72, 36]}   // みどり
+];
+function mix(a,b,f){return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f];}
+function rgba(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null?1:a)+')';}
+const COL = PAL.map(p => ({
+  b:(a)=>rgba(p.base,a),
+  l:(f,a)=>rgba(mix(p.base,p.lt,f),a),
+  d:(f,a)=>rgba(mix(p.base,p.dk,f),a)
+}));
+
+/* ---------------- 乱数（背景用：毎回同じ模様） ---------------- */
+let seed = 7;
+function srand(s){ seed = s; }
+function rnd(){ seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+/* ---------------- イージング ---------------- */
+const clamp = (v,a,b)=> v<a?a:(v>b?b:v);
+const lerp = (a,b,t)=> a+(b-a)*t;
+const eInOut = t => 0.5 - 0.5*Math.cos(Math.PI*clamp(t,0,1));
+const eOutCubic = t => { t = clamp(t,0,1); return 1 - Math.pow(1-t,3); };
+const eOutBack = t => { t = clamp(t,0,1); const c1=1.5, c3=c1+1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); };
+
+/* ---------------- スプライト ---------------- */
+function mkCanvas(w,h){ const c=document.createElement('canvas'); c.width=Math.max(1,Math.ceil(w)); c.height=Math.max(1,Math.ceil(h)); return c; }
+// 設計単位で描く。origin(ox,oy) がアンカー
+function mkSprite(w,h,ox,oy,draw){
+  const k = U*DPR;
+  const c = mkCanvas(w*k, h*k);
+  const g = c.getContext('2d');
+  g.scale(k,k); g.translate(ox,oy);
+  draw(g);
+  return {c:c, w:w*U, h:h*U, ox:ox*U, oy:oy*U};
+}
+// 画面（CSS px）に描く
+function spr(g,s,x,y,sc,rot){
+  sc = sc || 1;
+  if(rot){
+    g.save(); g.translate(x,y); g.rotate(rot); g.scale(sc,sc);
+    g.drawImage(s.c,-s.ox,-s.oy,s.w,s.h); g.restore();
+  } else {
+    g.drawImage(s.c, x-s.ox*sc, y-s.oy*sc, s.w*sc, s.h*sc);
+  }
+}
+// 設計単位の座標系の中に描く（合成スプライト用）
+function sprD(g,s,x,y,sc,rot){
+  sc = sc || 1;
+  g.save(); g.translate(x,y); if(rot) g.rotate(rot); g.scale(sc/U,sc/U);
+  g.drawImage(s.c,-s.ox,-s.oy,s.w,s.h); g.restore();
+}
+function rr(g,x,y,w,h,r){
+  g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();
+}
+function poly(g,pts){ g.beginPath(); g.moveTo(pts[0][0],pts[0][1]); for(let i=1;i<pts.length;i++) g.lineTo(pts[i][0],pts[i][1]); g.closePath(); }
+
+/* ================= おもちゃ（実在のおもちゃ） ================= */
+function toyBall(g,c){ // ゴムボール
+  const r=40, y0=3;
+  let gr=g.createRadialGradient(-15,y0-17,3,0,y0,r+2);
+  gr.addColorStop(0,c.l(0.62)); gr.addColorStop(0.42,c.b()); gr.addColorStop(1,c.d(0.5));
+  g.fillStyle=gr; g.beginPath(); g.arc(0,y0,r,0,TAU); g.fill();
+  g.save(); g.beginPath(); g.arc(0,y0,r,0,TAU); g.clip();
+  g.translate(0,y0); g.rotate(-0.35);
+  g.strokeStyle='rgba(255,255,255,0.95)'; g.lineWidth=9;
+  g.beginPath(); g.ellipse(0,5,r+2,r*0.36,0,0,Math.PI); g.stroke();
+  g.restore();
+  gr=g.createRadialGradient(-12,y0-14,r*0.25,0,y0,r);
+  gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(0.72,'rgba(0,0,0,0.04)'); gr.addColorStop(1,'rgba(40,10,0,0.30)');
+  g.fillStyle=gr; g.beginPath(); g.arc(0,y0,r,0,TAU); g.fill();
+  gr=g.createRadialGradient(-15,y0-18,0,-15,y0-18,16);
+  gr.addColorStop(0,'rgba(255,255,255,0.92)'); gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr; g.beginPath(); g.arc(-15,y0-18,16,0,TAU); g.fill();
+  g.strokeStyle='rgba(255,248,235,0.22)'; g.lineWidth=3; g.beginPath(); g.arc(0,y0,r-3,0.25,1.35); g.stroke();
+}
+function toyBlock(g,c){ // つみき
+  const fx=-38, fy=-12, s=58, dx=18, dy=-17;
+  g.lineJoin='round';
+  g.fillStyle=c.l(0.4);
+  poly(g,[[fx,fy],[fx+dx,fy+dy],[fx+s+dx,fy+dy],[fx+s,fy]]); g.fill();
+  g.strokeStyle=c.l(0.4); g.lineWidth=2; g.stroke();
+  let gr=g.createLinearGradient(fx+s,0,fx+s+dx,0); gr.addColorStop(0,c.d(0.26)); gr.addColorStop(1,c.d(0.42));
+  g.fillStyle=gr; poly(g,[[fx+s,fy],[fx+s+dx,fy+dy],[fx+s+dx,fy+dy+s],[fx+s,fy+s]]); g.fill();
+  g.strokeStyle=c.d(0.3); g.stroke();
+  gr=g.createLinearGradient(0,fy,0,fy+s); gr.addColorStop(0,c.l(0.14)); gr.addColorStop(1,c.d(0.12));
+  g.fillStyle=gr; rr(g,fx,fy,s,s,4); g.fill();
+  // ほりこんだ丸
+  const ccx=fx+s/2, ccy=fy+s/2;
+  g.fillStyle=c.d(0.2); g.beginPath(); g.arc(ccx,ccy,15,0,TAU); g.fill();
+  g.lineWidth=3;
+  g.strokeStyle=c.d(0.45,0.8); g.beginPath(); g.arc(ccx,ccy,13.5,Math.PI*0.95,Math.PI*1.75); g.stroke();
+  g.strokeStyle=c.l(0.35,0.9); g.beginPath(); g.arc(ccx,ccy,13.5,-0.1,Math.PI*0.75); g.stroke();
+  // 角のハイライト
+  g.strokeStyle='rgba(255,255,255,0.55)'; g.lineWidth=2; g.lineCap='round';
+  g.beginPath(); g.moveTo(fx+3,fy+0.5); g.lineTo(fx+s-3,fy+0.5); g.stroke();
+  g.strokeStyle='rgba(255,255,255,0.25)';
+  g.beginPath(); g.moveTo(fx+1,fy+4); g.lineTo(fx+1,fy+s-4); g.stroke();
+}
+function wheel(g,x,y,r){
+  let gr=g.createRadialGradient(x-3,y-4,1,x,y,r); gr.addColorStop(0,'#5c5c60'); gr.addColorStop(1,'#141416');
+  g.fillStyle=gr; g.beginPath(); g.arc(x,y,r,0,TAU); g.fill();
+  gr=g.createRadialGradient(x-2,y-2,0,x,y,r*0.5); gr.addColorStop(0,'#ffffff'); gr.addColorStop(1,'#9aa1a9');
+  g.fillStyle=gr; g.beginPath(); g.arc(x,y,r*0.46,0,TAU); g.fill();
+  g.fillStyle='#6d7278'; g.beginPath(); g.arc(x,y,r*0.14,0,TAU); g.fill();
+}
+function toyCar(g,c){ // ミニカー
+  g.beginPath();
+  g.moveTo(-50,26); g.lineTo(-51,10); g.quadraticCurveTo(-50,0,-40,-1); g.lineTo(-27,-2);
+  g.quadraticCurveTo(-22,-24,-12,-26); g.lineTo(10,-26); g.quadraticCurveTo(18,-25,26,-3);
+  g.lineTo(42,0); g.quadraticCurveTo(52,2,52,14); g.lineTo(51,26); g.quadraticCurveTo(51,30,46,30);
+  g.lineTo(-46,30); g.quadraticCurveTo(-50,30,-50,26); g.closePath();
+  let gr=g.createLinearGradient(0,-26,0,30); gr.addColorStop(0,c.l(0.38)); gr.addColorStop(0.45,c.b()); gr.addColorStop(1,c.d(0.42));
+  g.fillStyle=gr; g.fill();
+  gr=g.createLinearGradient(0,-22,0,-2); gr.addColorStop(0,'#eaf6ff'); gr.addColorStop(1,'#7c9fbf');
+  g.fillStyle=gr;
+  g.beginPath(); g.moveTo(-21,-3); g.quadraticCurveTo(-18,-19,-11,-21); g.lineTo(-3,-21); g.lineTo(-3,-3); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(2,-21); g.lineTo(9,-21); g.quadraticCurveTo(14,-20,20,-3); g.lineTo(2,-3); g.closePath(); g.fill();
+  g.strokeStyle='rgba(255,255,255,0.75)'; g.lineWidth=2; g.lineCap='round';
+  g.beginPath(); g.moveTo(-14,-6); g.lineTo(-9,-17); g.moveTo(6,-6); g.lineTo(10,-16); g.stroke();
+  g.strokeStyle='rgba(255,255,255,0.6)'; g.lineWidth=2.5;
+  g.beginPath(); g.moveTo(-9,-23.5); g.lineTo(8,-23.5); g.moveTo(30,0.5); g.lineTo(42,2.5); g.moveTo(-46,3); g.lineTo(-32,1); g.stroke();
+  g.strokeStyle='rgba(255,255,255,0.25)'; g.lineWidth=3; g.beginPath(); g.moveTo(-46,9); g.lineTo(48,9); g.stroke();
+  g.strokeStyle=c.d(0.5,0.5); g.lineWidth=1.2; g.beginPath(); g.moveTo(-1,-2); g.lineTo(-1,24); g.stroke();
+  g.fillStyle='rgba(25,12,12,0.78)';
+  g.beginPath(); g.arc(-28,30,17,Math.PI,0); g.fill();
+  g.beginPath(); g.arc(30,30,17,Math.PI,0); g.fill();
+  wheel(g,-28,30,14); wheel(g,30,30,14);
+  g.fillStyle='#fff7cc'; g.beginPath(); g.ellipse(49.5,10,2.6,4,0,0,TAU); g.fill();
+  g.fillStyle='#ff7a62'; g.beginPath(); g.ellipse(-49.5,10,2,3.5,0,0,TAU); g.fill();
+}
+function toyBucket(g,c){ // すなばのバケツ
+  const top=-20, bot=42, tw=36, bw=27;
+  let gr=g.createLinearGradient(-tw,0,tw,0);
+  gr.addColorStop(0,c.d(0.35)); gr.addColorStop(0.24,c.l(0.3)); gr.addColorStop(0.45,c.b()); gr.addColorStop(1,c.d(0.48));
+  g.fillStyle=gr;
+  g.beginPath(); g.moveTo(-tw,top); g.lineTo(-bw,bot-4); g.quadraticCurveTo(0,bot+4,bw,bot-4); g.lineTo(tw,top); g.closePath(); g.fill();
+  g.fillStyle=c.d(0.6); g.beginPath(); g.ellipse(0,top,tw,8.5,0,0,TAU); g.fill();
+  g.fillStyle=c.d(0.35); g.beginPath(); g.ellipse(0,top+2.5,tw-5,5,0,Math.PI,TAU); g.fill();
+  g.strokeStyle=c.l(0.22); g.lineWidth=4; g.beginPath(); g.ellipse(0,top,tw,8.5,0,0,TAU); g.stroke();
+  g.strokeStyle='rgba(255,255,255,0.55)'; g.lineWidth=1.5; g.beginPath(); g.ellipse(0,top-1,tw,8.5,0,Math.PI*1.05,Math.PI*1.6); g.stroke();
+  g.strokeStyle=c.d(0.25,0.6); g.lineWidth=2; g.beginPath(); g.ellipse(0,top+13,tw-3,8,0,0.12,Math.PI-0.12); g.stroke();
+  g.strokeStyle=c.d(0.12); g.lineWidth=4; g.lineCap='round';
+  g.beginPath(); g.ellipse(0,top+2,tw-1,34,0,Math.PI+0.12,TAU-0.12); g.stroke();
+  g.strokeStyle='rgba(255,255,255,0.5)'; g.lineWidth=1.5; g.beginPath(); g.ellipse(0,top+1,tw-1,33,0,Math.PI+0.5,Math.PI+1.3); g.stroke();
+  g.fillStyle=c.d(0.3); g.beginPath(); g.arc(-(tw-2),top+4,3.5,0,TAU); g.arc(tw-2,top+4,3.5,0,TAU); g.fill();
+  gr=g.createLinearGradient(-25,0,-11,0); gr.addColorStop(0,'rgba(255,255,255,0)'); gr.addColorStop(0.5,'rgba(255,255,255,0.42)'); gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr; g.fillRect(-25,top+10,14,bot-top-16);
+}
+function toyDuck(g,c){ // おふろのアヒル
+  let gr=g.createRadialGradient(-6,0,4,6,14,50);
+  gr.addColorStop(0,c.l(0.55)); gr.addColorStop(0.5,c.b()); gr.addColorStop(1,c.d(0.55));
+  g.fillStyle=gr;
+  g.beginPath();
+  g.moveTo(-36,12);
+  g.bezierCurveTo(-38,36,-10,44,10,43);
+  g.bezierCurveTo(34,42,48,30,47,12);
+  g.bezierCurveTo(50,2,52,-8,48,-16);
+  g.bezierCurveTo(40,-6,30,-2,18,0);
+  g.bezierCurveTo(0,-2,-30,0,-36,12);
+  g.closePath(); g.fill();
+  g.strokeStyle=c.d(0.32,0.75); g.lineWidth=2.4; g.lineCap='round';
+  g.beginPath(); g.moveTo(2,12); g.bezierCurveTo(10,27,27,27,35,14); g.stroke();
+  gr=g.createRadialGradient(-23,-28,2,-16,-18,24); gr.addColorStop(0,c.l(0.62)); gr.addColorStop(0.55,c.b()); gr.addColorStop(1,c.d(0.45));
+  g.fillStyle=gr; g.beginPath(); g.arc(-16,-17,21,0,TAU); g.fill();
+  gr=g.createLinearGradient(0,-20,0,-4); gr.addColorStop(0,'#ffa64e'); gr.addColorStop(1,'#e0641c');
+  g.fillStyle=gr; g.beginPath(); g.moveTo(-33,-18); g.quadraticCurveTo(-48,-18,-51,-11); g.quadraticCurveTo(-47,-5,-32,-8); g.closePath(); g.fill();
+  g.strokeStyle='rgba(150,60,10,0.5)'; g.lineWidth=1; g.beginPath(); g.moveTo(-50,-11); g.lineTo(-34,-12.5); g.stroke();
+  g.fillStyle='#1d1a1a'; g.beginPath(); g.arc(-22,-22,3.4,0,TAU); g.fill();
+  g.fillStyle='#fff'; g.beginPath(); g.arc(-23.2,-23.4,1.2,0,TAU); g.fill();
+  gr=g.createRadialGradient(-24,-30,0,-24,-30,9); gr.addColorStop(0,'rgba(255,255,255,0.8)'); gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr; g.beginPath(); g.arc(-24,-30,9,0,TAU); g.fill();
+}
+const TOYFN = [toyBall, toyBlock, toyCar, toyBucket, toyDuck];
+
+/* ================= 収納ボックス（プラスチック） ================= */
+function binBack(g,c){
+  g.fillStyle=c.l(0.18); poly(g,[[-103,-19],[103,-19],[112,0],[-112,0]]); g.fill();
+  const gr=g.createLinearGradient(0,-16,0,2); gr.addColorStop(0,c.d(0.64)); gr.addColorStop(1,c.d(0.42));
+  g.fillStyle=gr; poly(g,[[-97,-15],[97,-15],[104,2],[-104,2]]); g.fill();
+  g.strokeStyle='rgba(255,255,255,0.55)'; g.lineWidth=1.5; g.beginPath(); g.moveTo(-100,-18.3); g.lineTo(100,-18.3); g.stroke();
+}
+function binFront(g,c){
+  g.beginPath(); g.moveTo(-110,4); g.lineTo(110,4); g.lineTo(95,144); g.quadraticCurveTo(94,150,87,150);
+  g.lineTo(-87,150); g.quadraticCurveTo(-94,150,-95,144); g.closePath();
+  let gr=g.createLinearGradient(0,4,0,150); gr.addColorStop(0,c.l(0.1)); gr.addColorStop(0.55,c.b()); gr.addColorStop(1,c.d(0.3));
+  g.fillStyle=gr; g.fill();
+  g.save(); g.clip();
+  gr=g.createLinearGradient(-110,0,110,0);
+  gr.addColorStop(0,'rgba(255,255,255,0.10)'); gr.addColorStop(0.17,'rgba(255,255,255,0.34)');
+  gr.addColorStop(0.3,'rgba(255,255,255,0.05)'); gr.addColorStop(0.72,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(0,0,0,0.18)');
+  g.fillStyle=gr; g.fillRect(-112,0,224,152);
+  for(const rx of [-72,-40,40,72]){
+    g.lineWidth=3; g.strokeStyle=c.d(0.2,0.35);
+    g.beginPath(); g.moveTo(rx,62); g.lineTo(rx*0.9,136); g.stroke();
+    g.lineWidth=1.5; g.strokeStyle='rgba(255,255,255,0.22)';
+    g.beginPath(); g.moveTo(rx+2.5,62); g.lineTo(rx*0.9+2.5,136); g.stroke();
+  }
+  g.fillStyle=c.d(0.35,0.45); g.fillRect(-100,139,200,12);
+  g.restore();
+  g.beginPath(); g.moveTo(-113,-2); g.lineTo(113,-2); g.quadraticCurveTo(115,-2,114,3); g.lineTo(112,13);
+  g.lineTo(-112,13); g.lineTo(-114,3); g.quadraticCurveTo(-115,-2,-113,-2); g.closePath();
+  gr=g.createLinearGradient(0,-2,0,13); gr.addColorStop(0,c.l(0.38)); gr.addColorStop(0.5,c.b()); gr.addColorStop(1,c.d(0.25));
+  g.fillStyle=gr; g.fill();
+  g.strokeStyle='rgba(255,255,255,0.7)'; g.lineWidth=1.5; g.beginPath(); g.moveTo(-110,-1); g.lineTo(110,-1); g.stroke();
+  g.fillStyle='rgba(0,0,0,0.12)'; g.fillRect(-109,13,218,4);
+  rr(g,-32,27,64,20,10); g.fillStyle=c.d(0.72); g.fill();
+  g.strokeStyle=c.d(0.85,0.7); g.lineWidth=2; g.beginPath(); g.moveTo(-24,28.5); g.lineTo(24,28.5); g.stroke();
+  g.strokeStyle=c.l(0.35,0.85); g.lineWidth=2; g.beginPath(); g.moveTo(-24,47.5); g.lineTo(24,47.5); g.stroke();
+}
+
+/* ================= ワゴン（木の2段ワゴン） ================= */
+function wagonDraw(g){
+  const pw=205;
+  let gr=g.createLinearGradient(-pw,-236,pw,-12); gr.addColorStop(0,'#f6e6c6'); gr.addColorStop(1,'#e2c697');
+  g.fillStyle=gr; g.fillRect(-pw,-238,pw*2,226);
+  srand(5); g.strokeStyle='rgba(170,120,70,0.10)'; g.lineWidth=1;
+  for(let i=0;i<15;i++){ const y=-232+i*15+rnd()*6; g.beginPath(); g.moveTo(-pw,y); g.bezierCurveTo(-60,y+rnd()*6-3,60,y+rnd()*6-3,pw,y+rnd()*4-2); g.stroke(); }
+  for(const sy of [-236,-116]){
+    gr=g.createLinearGradient(0,sy,0,sy+24); gr.addColorStop(0,'rgba(110,70,30,0.22)'); gr.addColorStop(1,'rgba(110,70,30,0)');
+    g.fillStyle=gr; g.fillRect(-pw,sy,pw*2,24);
+  }
+  for(const s of [-1,1]){
+    gr=s<0? g.createLinearGradient(-pw,0,-pw+20,0) : g.createLinearGradient(pw,0,pw-20,0);
+    gr.addColorStop(0,'rgba(110,70,30,0.16)'); gr.addColorStop(1,'rgba(110,70,30,0)');
+    g.fillStyle=gr; g.fillRect(s<0?-pw:pw-20,-238,20,226);
+  }
+  for(const s of [-1,1]){
+    const x=s<0?-222:205;
+    gr=g.createLinearGradient(x,0,x+17,0); gr.addColorStop(0,'#efcf9c'); gr.addColorStop(0.45,'#dcb37a'); gr.addColorStop(1,'#b78850');
+    g.fillStyle=gr; rr(g,x,-250,17,252,5); g.fill();
+  }
+  gr=g.createLinearGradient(0,-253,0,-235); gr.addColorStop(0,'#f6d9aa'); gr.addColorStop(1,'#c4945a');
+  g.fillStyle=gr; rr(g,-227,-253,454,18,7); g.fill();
+  for(const sy of [-132,-16]){
+    gr=g.createLinearGradient(0,sy,0,sy+16); gr.addColorStop(0,'#f8dfb1'); gr.addColorStop(0.22,'#dfb57c'); gr.addColorStop(1,'#b5844b');
+    g.fillStyle=gr; rr(g,-215,sy,430,16,3); g.fill();
+  }
+  g.strokeStyle='rgba(255,255,255,0.55)'; g.lineWidth=1.3;
+  g.beginPath(); g.moveTo(-222,-251.5); g.lineTo(222,-251.5); g.moveTo(-211,-131); g.lineTo(211,-131); g.moveTo(-211,-15); g.lineTo(211,-15); g.stroke();
+}
+
+/* ================= 状態 ================= */
+let now = 0;
+let timeScale = 1;
+const timers = [];
+function after(sec, fn){ timers.push({t: now + sec, fn: fn}); }
+
+const toys = [];        // ベルト上・ドラッグ中・飛行中のおもちゃ
+const boxes = [];       // 4つの箱
+const flying = [];      // ワゴンへ運ばれる箱
+const requeue = [];     // 右のトンネルに入ったおもちゃ（また左から出てくる）
+const wagon = {x:0, st:'home', t0:0, slots:[], bounce:[], big:[], reserved:0, landed:0, round:0};
+for(let k=0;k<NSLOT;k++){ wagon.slots.push(null); wagon.bounce.push(-9); wagon.big.push(false); }
+
+let beltOff = 0;
+let lastSpawnT = -99;
+let lastLaunchT = -99;
+let lastActT = 0;        // 最後に触った時刻
+let everSorted = false;
+let nextHintT = 2.2;
+const recent = [];
+let lastType = -1;
+const lastColorT = [0,0,0,0];
+const script = [1, 3, 0, 2];   // 最初の数個の色（その後はランダム）
+
+for(let i=0;i<4;i++) boxes.push({ci:i, x:0, y:0, items:[], inc:0, st:'ready', sqT0:-9, hopT0:-9, glowT0:-9, glowDur:1.4, arrT0:-9, dragGlow:0, comp:null});
+// はじめは赤の箱にもう2つ、青の箱に1つ入っている → すぐに「いっぱい」が見られる
+boxes[0].items.push({ci:0, ty:1, slot:0, r:-0.12}, {ci:0, ty:3, slot:1, r:0.1});
+boxes[2].items.push({ci:2, ty:0, slot:0, r:0});
+
+/* ================= サウンド（WebAudio・やさしい音量） ================= */
+let AC = null, master = null, noiseBuf = null;
+function initAudio(){
+  try{
+    if(!AC){
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if(!Ctx) return;
+      AC = new Ctx();
+      master = AC.createGain(); master.gain.value = 0.6;
+      const lp = AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 7000;
+      master.connect(lp); lp.connect(AC.destination);
+      noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+      const d = noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+    }
+    if(AC.state !== 'running'){
+      const p = AC.resume(); if(p && p.catch) p.catch(()=>{});
+      const b = AC.createBuffer(1,1,22050); const s = AC.createBufferSource(); s.buffer=b; s.connect(AC.destination); s.start(0);
+    }
+  }catch(e){}
+}
+['pointerdown','pointerup','touchstart','touchend','mousedown','click','keydown'].forEach(ev =>
+  window.addEventListener(ev, initAudio, {capture:true, passive:true}));
+document.addEventListener('visibilitychange', ()=>{
+  if(!AC) return;
+  if(document.hidden){ AC.suspend && AC.suspend(); } else { const p=AC.resume(); if(p&&p.catch) p.catch(()=>{}); }
+});
+function T(){ return AC.currentTime + 0.012; }
+function tone(type,f,t,a,peak,dec,f2,dest){
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(f,t);
+  if(f2) o.frequency.exponentialRampToValueAtTime(f2, t+a+dec*0.6);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec);
+  o.connect(g); g.connect(dest||master); o.start(t); o.stop(t+a+dec+0.05);
+}
+function noise(t,dur,ftype,f0,f1,q,peak,att){
+  const s=AC.createBufferSource(); s.buffer=noiseBuf; s.loop=true;
+  const f=AC.createBiquadFilter(); f.type=ftype; f.Q.value=q; f.frequency.setValueAtTime(f0,t); if(f1) f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  const g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(peak,t+att); g.gain.setValueAtTime(peak,t+Math.max(att,dur-0.5)); g.gain.linearRampToValueAtTime(0.0001,t+dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t+dur+0.05);
+}
+function bell(f,t,peak,dec){ tone('sine',f,t,0.004,peak,dec); tone('sine',f*3,t,0.003,peak*0.12,dec*0.25); tone('sine',f*2,t,0.003,peak*0.18,dec*0.5); }
+const S = {
+  pick(){ if(!AC) return; tone('sine',520,T(),0.006,0.07,0.09,780); },
+  land(n){ if(!AC) return; const t=T(); const f=[523.25,659.25,783.99][clamp(n-1,0,2)];
+    tone('sine',f,t,0.004,0.15,0.5); tone('sine',f*4,t,0.002,0.025,0.07); tone('triangle',190,t,0.003,0.05,0.07,120); },
+  chime(){ if(!AC) return; const t=T(); [783.99,1046.5,1318.5,1568].forEach((f,i)=>bell(f,t+i*0.12,0.06,1.2)); },
+  whoosh(){ if(!AC) return; noise(T(),0.75,'bandpass',350,1300,0.9,0.035,0.28); },
+  thunk(){ if(!AC) return; const t=T(); tone('sine',170,t,0.004,0.14,0.16,95); noise(t,0.07,'lowpass',900,0,0.7,0.03,0.005); },
+  pop(){ if(!AC) return; tone('sine',300,T(),0.006,0.06,0.13,540); },
+  boop(){ if(!AC) return; const t=T(); tone('sine',392,t,0.01,0.045,0.12,494); tone('sine',494,t+0.09,0.01,0.03,0.14); },
+  note(f){ if(!AC) return; bell(f,T(),0.085,1.4); },
+  chord(){ if(!AC) return; const t=T(); [523.25,659.25,783.99,1046.5].forEach(f=>bell(f,t,0.045,2.4)); },
+  rumble(d){ if(!AC) return; noise(T(),d,'lowpass',170,0,0.8,0.05,0.4); }
+};
+
+/* ================= レイアウト ================= */
+let SP = {}; // スプライト
+function layout(){
+  const oldW = W || window.innerWidth;
+  W = window.innerWidth; H = window.innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  U = Math.min(W/1194, H/834);
+  L.floorY = H*0.40;
+  L.win = {x:W*0.075, y:H*0.075, w:W*0.31, h:H*0.24};
+  const ft = 13*U;
+  L.glass = {x:Math.round(L.win.x+ft), y:Math.round(L.win.y+ft), w:Math.round(L.win.w-ft*2), h:Math.round(L.win.h-ft*2)};
+  L.railTop = H*0.468; L.beltTop = H*0.486; L.beltBot = H*0.648; L.railBot = H*0.674; L.panelBot = H*0.712;
+  L.toyY = (L.beltTop+L.beltBot)/2 - 8*U;
+  L.housW = 112*U;
+  L.entryX = L.housW*0.45; L.exitX = W - L.housW*0.45;
+  L.boxY = H*0.795; L.boxGap = W*0.25;
+  L.wagonY = H*0.468 - 31*U; L.wagonX = W*0.685;
+  for(const b of boxes){ b.x = W*(0.125 + 0.25*b.ci); b.y = L.boxY; }
+  const r = W/oldW;
+  for(const t of toys){ t.x *= r; if(t.st==='belt') t.y = L.toyY; }
+  if(wagon.st==='home' || wagon.st==='finale') wagon.x = L.wagonX;
+
+  sizeCanvas(BGC, W, H, 0, 0);
+  sizeCanvas(FGC, W, H, 0, 0);
+  sizeCanvas(SKY, L.glass.w, L.glass.h, L.glass.x, L.glass.y);
+  buildSprites();
+  drawBG();
+  buildSky();
+  for(const f of flying) f.comp = makeComp(f.ci, f.items);
+  for(let k=0;k<NSLOT;k++) if(wagon.slots[k]) wagon.slots[k].comp = makeComp(wagon.slots[k].ci, wagon.slots[k].items);
+  for(const b of boxes) b.comp = null;
+}
+function sizeCanvas(c,w,h,x,y){
+  c.width = Math.round(w*DPR); c.height = Math.round(h*DPR);
+  c.style.width = w+'px'; c.style.height = h+'px'; c.style.left = x+'px'; c.style.top = y+'px';
+}
+
+function buildSprites(){
+  SP.toy = [];
+  for(let ci=0; ci<4; ci++){
+    SP.toy[ci] = [];
+    for(let ty=0; ty<5; ty++){
+      if(ty===4 && ci!==1){ SP.toy[ci][ty] = null; continue; }
+      SP.toy[ci][ty] = mkSprite(130,130,65,65, g=>TOYFN[ty](g, COL[ci]));
+    }
+  }
+  SP.back = COL.map(c => mkSprite(240,44,120,24, g=>binBack(g,c)));
+  SP.front = COL.map(c => mkSprite(240,166,120,8, g=>binFront(g,c)));
+  SP.glow = PAL.map(p => mkSprite(460,340,230,170, g=>{
+    g.scale(1,0.74);
+    const c = mix(p.base,[255,250,230],0.45);
+    const gr=g.createRadialGradient(0,0,0,0,0,228);
+    gr.addColorStop(0,rgba(c,0.95)); gr.addColorStop(0.5,rgba(c,0.55)); gr.addColorStop(0.8,rgba(c,0.18)); gr.addColorStop(1,rgba(c,0));
+    g.fillStyle=gr; g.beginPath(); g.arc(0,0,228,0,TAU); g.fill();
+  }));
+  SP.shadow = mkSprite(100,30,50,15, g=>{
+    g.scale(1,0.3);
+    const gr=g.createRadialGradient(0,0,0,0,0,50);
+    gr.addColorStop(0,'rgba(60,40,20,0.55)'); gr.addColorStop(0.6,'rgba(60,40,20,0.25)'); gr.addColorStop(1,'rgba(60,40,20,0)');
+    g.fillStyle=gr; g.beginPath(); g.arc(0,0,50,0,TAU); g.fill();
+  });
+  SP.wagon = mkSprite(470,270,235,262, wagonDraw);
+  SP.hoodL = mkHood(false);
+  SP.hoodR = mkHood(true);
+  SP.ridge = mkRidges();
+}
+function makeComp(ci, items){
+  return mkSprite(240,262,120,100, g=>{
+    sprD(g, SP.back[ci], 0, 0);
+    const its = items.slice().sort((a,b)=>a.slot-b.slot);
+    for(const it of its){ const s=SLOTS[it.slot]; sprD(g, SP.toy[it.ci][it.ty], s.x, s.y, s.s, it.r); }
+    sprD(g, SP.front[ci], 0, 0);
+  });
+}
+function shadowAt(g,x,y,w,h,a){
+  g.globalAlpha = a; g.drawImage(SP.shadow.c, x-w/2, y-h/2, w, h); g.globalAlpha = 1;
+}
+
+/* ---- ベルトの両端のカバー（トンネル） ---- */
+function mkHood(right){
+  const w = L.housW, fr = 14*U;
+  const top = L.railTop - 74*U, bot = L.panelBot + 2*U;
+  const h = bot - top;
+  const c = mkCanvas((w+fr)*DPR, h*DPR);
+  const g = c.getContext('2d');
+  g.scale(DPR,DPR);
+  if(right){ g.translate(w+fr,0); g.scale(-1,1); }
+  // 本体
+  let gr = g.createLinearGradient(0,0,w,0);
+  gr.addColorStop(0,'#f3e7cc'); gr.addColorStop(0.55,'#fff8e8'); gr.addColorStop(1,'#efe0c0');
+  g.fillStyle = gr; rr(g,-30*U,0,w+30*U,h,26*U); g.fill();
+  gr = g.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,'rgba(255,255,255,0.35)'); gr.addColorStop(0.3,'rgba(255,255,255,0)'); gr.addColorStop(1,'rgba(120,90,50,0.18)');
+  g.fillStyle = gr; rr(g,-30*U,0,w+30*U,h,26*U); g.fill();
+  // 帯（パステルのみどり）
+  const by = (L.beltTop - top) - 26*U;
+  gr = g.createLinearGradient(0,by,0,by+18*U); gr.addColorStop(0,'#a9e0cf'); gr.addColorStop(1,'#7fc6b0');
+  g.fillStyle = gr; g.fillRect(0,by,w,18*U);
+  g.fillStyle='rgba(255,255,255,0.5)'; g.fillRect(0,by,w,1.5*U);
+  // ふち
+  g.strokeStyle='rgba(150,120,80,0.35)'; g.lineWidth=2*U; rr(g,-30*U,1*U,w+29*U,h-2*U,25*U); g.stroke();
+  g.strokeStyle='rgba(255,255,255,0.8)'; g.lineWidth=1.5*U; g.beginPath(); g.moveTo(0,2.5*U); g.lineTo(w-26*U,2.5*U); g.stroke();
+  // ねじ
+  for(const yy of [22*U, h-18*U]){
+    gr = g.createRadialGradient(w*0.5-1*U,yy-1*U,0,w*0.5,yy,4*U); gr.addColorStop(0,'#ffffff'); gr.addColorStop(1,'#a8a29a');
+    g.fillStyle=gr; g.beginPath(); g.arc(w*0.5,yy,3.6*U,0,TAU); g.fill();
+  }
+  // 入口の影
+  const my0 = (L.beltTop - top) - 6*U, my1 = (L.beltBot - top) + 2*U;
+  gr = g.createLinearGradient(w-22*U,0,w,0); gr.addColorStop(0,'rgba(60,50,40,0)'); gr.addColorStop(1,'rgba(60,50,40,0.28)');
+  g.fillStyle = gr; g.fillRect(w-22*U,my0,22*U,my1-my0);
+  // ゴムののれん
+  const sw = 3.2*U;
+  for(let i=0;i<4;i++){
+    const x = w + i*sw;
+    gr = g.createLinearGradient(x,0,x+sw,0); gr.addColorStop(0,'rgba(70,74,80,0.85)'); gr.addColorStop(1,'rgba(40,44,50,0.85)');
+    g.fillStyle = gr; rr(g,x+0.3*U,my0,sw-0.6*U,my1-my0-4*U,1.2*U); g.fill();
+  }
+  return {c:c, x: right ? W-w-fr : 0, y: top, w: w+fr, h: h};
+}
+/* ---- 動くベルトの横すじ ---- */
+function mkRidges(){
+  const gap = 30*U, h = L.beltBot - L.beltTop;
+  const w = W + gap*2;
+  const c = mkCanvas(w*DPR, h*DPR);
+  const g = c.getContext('2d'); g.scale(DPR,DPR);
+  for(let x=0; x<w; x+=gap){
+    g.fillStyle='rgba(40,44,50,0.20)'; g.fillRect(x,0,2.2*U,h);
+    g.fillStyle='rgba(255,255,255,0.16)'; g.fillRect(x+2.2*U,0,1.4*U,h);
+  }
+  return {c:c, w:w, h:h, gap:gap};
+}
+
+/* ================= 背景（いちどだけ描く） ================= */
+function drawBG(){
+  const g = BG;
+  g.setTransform(DPR,0,0,DPR,0,0);
+  g.clearRect(0,0,W,H);
+  const fy = L.floorY;
+  // かべ
+  let gr = g.createLinearGradient(0,0,0,fy); gr.addColorStop(0,'#fef9ef'); gr.addColorStop(1,'#f5e9d3');
+  g.fillStyle=gr; g.fillRect(0,0,W,fy);
+  gr = g.createRadialGradient(L.win.x+L.win.w*0.5, L.win.y+L.win.h*0.6, 10, L.win.x+L.win.w*0.5, L.win.y+L.win.h*0.6, W*0.75);
+  gr.addColorStop(0,'rgba(255,253,244,0.7)'); gr.addColorStop(0.6,'rgba(255,253,244,0)'); gr.addColorStop(1,'rgba(150,110,60,0.08)');
+  g.fillStyle=gr; g.fillRect(0,0,W,fy);
+  // こしいた
+  const wy = fy - H*0.058;
+  gr = g.createLinearGradient(0,wy,0,fy); gr.addColorStop(0,'#efd7ad'); gr.addColorStop(1,'#e4c590');
+  g.fillStyle=gr; g.fillRect(0,wy,W,fy-wy);
+  for(let x=0; x<W; x+=38*U){ g.fillStyle='rgba(150,100,50,0.16)'; g.fillRect(x,wy,1.2*U,fy-wy); g.fillStyle='rgba(255,250,235,0.35)'; g.fillRect(x+1.2*U,wy,1*U,fy-wy); }
+  g.fillStyle='#fbf1de'; g.fillRect(0,wy-7*U,W,7*U);
+  g.fillStyle='rgba(255,255,255,0.8)'; g.fillRect(0,wy-7*U,W,1.5*U);
+  gr = g.createLinearGradient(0,wy,0,wy+8*U); gr.addColorStop(0,'rgba(120,80,40,0.22)'); gr.addColorStop(1,'rgba(120,80,40,0)');
+  g.fillStyle=gr; g.fillRect(0,wy,W,8*U);
+  g.fillStyle='#c9a06a'; g.fillRect(0,fy-6*U,W,6*U);
+  // ゆか
+  drawFloor(g);
+  // まど
+  drawWindow(g);
+  // ひだまり（床）
+  sunPatch(g);
+  // ベルトコンベア（動かない部分）
+  drawBelt(g);
+  // 光のすじ
+  lightShafts(g);
+  // まどガラスの部分はぬく（空のキャンバスが見える）
+  const q = L.glass;
+  g.clearRect(q.x,q.y,q.w,q.h);
+  glassDetail(g);
+}
+function drawFloor(g){
+  const y0 = L.floorY;
+  let gr = g.createLinearGradient(0,y0,0,H); gr.addColorStop(0,'#dcb987'); gr.addColorStop(1,'#efd3a6');
+  g.fillStyle=gr; g.fillRect(0,y0,W,H-y0);
+  srand(11);
+  let y = y0, h = H*0.026;
+  while(y < H){
+    let x = -rnd()*W*0.3;
+    while(x < W){
+      const len = W*(0.26+rnd()*0.3);
+      const v = (rnd()-0.5)*0.12;
+      g.fillStyle = v>0 ? 'rgba(255,240,210,'+v+')' : 'rgba(130,80,35,'+(-v)+')';
+      g.fillRect(x,y,len,h);
+      g.strokeStyle='rgba(140,90,40,0.07)'; g.lineWidth=1;
+      for(let i=0;i<3;i++){ const gy=y+h*(0.2+rnd()*0.6); g.beginPath(); g.moveTo(x+4,gy); g.bezierCurveTo(x+len*0.3,gy+rnd()*2-1,x+len*0.6,gy+rnd()*2-1,x+len-4,gy); g.stroke(); }
+      g.fillStyle='rgba(110,70,35,0.26)'; g.fillRect(x,y,1.2,h);
+      x += len;
+    }
+    g.fillStyle='rgba(110,70,35,0.24)'; g.fillRect(0,y+h-1.2,W,1.2);
+    g.fillStyle='rgba(255,246,228,0.35)'; g.fillRect(0,y+h,W,0.8);
+    y += h; h *= 1.12;
+  }
+  gr = g.createLinearGradient(0,y0,0,y0+H*0.035); gr.addColorStop(0,'rgba(90,60,30,0.22)'); gr.addColorStop(1,'rgba(90,60,30,0)');
+  g.fillStyle=gr; g.fillRect(0,y0,W,H*0.035);
+  gr = g.createLinearGradient(0,0,W,0); gr.addColorStop(0,'rgba(255,250,235,0.18)'); gr.addColorStop(0.5,'rgba(255,250,235,0.04)'); gr.addColorStop(1,'rgba(100,60,20,0.05)');
+  g.fillStyle=gr; g.fillRect(0,y0,W,H-y0);
+}
+function drawWindow(g){
+  const w = L.win, q = L.glass;
+  // カーテンレール
+  const ry = w.y - 26*U;
+  let gr = g.createLinearGradient(0,ry-4*U,0,ry+4*U); gr.addColorStop(0,'#fffaf0'); gr.addColorStop(1,'#cdb999');
+  g.fillStyle=gr; rr(g,w.x-62*U,ry-3.5*U,w.w+124*U,7*U,3.5*U); g.fill();
+  // わく
+  gr = g.createLinearGradient(w.x,w.y,w.x+w.w,w.y+w.h); gr.addColorStop(0,'#ffffff'); gr.addColorStop(1,'#e7e2d8');
+  g.fillStyle='rgba(120,90,50,0.15)'; rr(g,w.x+3*U,w.y+5*U,w.w,w.h,6*U); g.fill();
+  g.fillStyle=gr; rr(g,w.x,w.y,w.w,w.h,6*U); g.fill();
+  g.strokeStyle='rgba(150,130,100,0.35)'; g.lineWidth=1.5*U; g.strokeRect(q.x-1,q.y-1,q.w+2,q.h+2);
+  // まどだい
+  gr = g.createLinearGradient(0,w.y+w.h-2*U,0,w.y+w.h+14*U); gr.addColorStop(0,'#ffffff'); gr.addColorStop(1,'#ddd5c6');
+  g.fillStyle='rgba(120,90,50,0.18)'; g.fillRect(w.x-10*U,w.y+w.h+12*U,w.w+20*U,6*U);
+  g.fillStyle=gr; rr(g,w.x-14*U,w.y+w.h-2*U,w.w+28*U,15*U,3*U); g.fill();
+  // カーテン
+  curtain(g, w.x-54*U, w.x+34*U, ry, w.y+w.h+34*U, false);
+  curtain(g, w.x+w.w-34*U, w.x+w.w+54*U, ry, w.y+w.h+34*U, true);
+  // レールの玉
+  g.fillStyle='#e9dcc4';
+  g.beginPath(); g.arc(w.x-64*U,ry,6*U,0,TAU); g.arc(w.x+w.w+64*U,ry,6*U,0,TAU); g.fill();
+}
+function curtain(g,x0,x1,y0,y1,right){
+  const w = x1-x0;
+  g.save();
+  g.beginPath();
+  g.moveTo(x0,y0); g.lineTo(x1,y0);
+  if(right){ g.quadraticCurveTo(x1-w*0.05,(y0+y1)/2,x1,y1); g.lineTo(x0+w*0.25,y1); g.quadraticCurveTo(x0+w*0.55,(y0+y1)*0.55,x0,y0+10*U); }
+  else { g.quadraticCurveTo(x1-w*0.45,(y0+y1)*0.55,x1-w*0.25,y1); g.lineTo(x0,y1); g.quadraticCurveTo(x0+w*0.05,(y0+y1)/2,x0,y0); }
+  g.closePath();
+  g.fillStyle='rgba(120,70,60,0.12)'; g.save(); g.translate(3*U,4*U); g.fill(); g.restore();
+  const gr = g.createLinearGradient(x0,0,x1,0);
+  const n = 7;
+  for(let i=0;i<=n;i++){
+    const t = i/n;
+    gr.addColorStop(Math.min(1,t), i%2 ? '#f7cbd2' : '#fde6ea');
+    if(i<n) gr.addColorStop(Math.min(1,t+0.5/n), '#e9aebb');
+  }
+  g.fillStyle = gr; g.fill();
+  const g2 = g.createLinearGradient(0,y0,0,y1); g2.addColorStop(0,'rgba(255,255,255,0.15)'); g2.addColorStop(1,'rgba(150,80,90,0.10)');
+  g.fillStyle=g2; g.fill();
+  g.restore();
+  // タッセル
+  const ty = y0 + (y1-y0)*0.58;
+  g.fillStyle='#e7c88e';
+  rr(g, right? x0+w*0.25 : x0+w*0.08, ty-3*U, w*0.62, 6*U, 3*U); g.fill();
+}
+function sunPatch(g){
+  const q = L.glass, y0 = L.floorY + 6*U;
+  g.save();
+  g.shadowColor='rgba(255,246,215,0.55)'; g.shadowBlur=26*U; g.shadowOffsetX=0; g.shadowOffsetY=-2000;
+  g.fillStyle='rgba(255,246,215,0.55)';
+  const x = q.x + W*0.16, w = q.w*1.05, h = H*0.06, sk = W*0.08;
+  g.beginPath(); g.moveTo(x,y0+2000); g.lineTo(x+w,y0+2000); g.lineTo(x+w+sk,y0+h+2000); g.lineTo(x+sk,y0+h+2000); g.closePath(); g.fill();
+  g.restore();
+}
+function drawBelt(g){
+  const rt=L.railTop, t=L.beltTop, b=L.beltBot, rb=L.railBot, pb=L.panelBot;
+  let gr = g.createLinearGradient(0,pb,0,pb+H*0.07); gr.addColorStop(0,'rgba(70,45,20,0.30)'); gr.addColorStop(1,'rgba(70,45,20,0)');
+  g.fillStyle=gr; g.fillRect(0,pb,W,H*0.07);
+  // あし
+  for(const fx of [0.25,0.5,0.75]){
+    const x = W*fx;
+    gr = g.createLinearGradient(x-7*U,0,x+7*U,0); gr.addColorStop(0,'#c8ced4'); gr.addColorStop(0.4,'#eef1f3'); gr.addColorStop(1,'#8e959c');
+    g.fillStyle=gr; g.fillRect(x-7*U,pb,14*U,H*0.05);
+    g.fillStyle='#6f757b'; rr(g,x-12*U,pb+H*0.05-4*U,24*U,8*U,3*U); g.fill();
+  }
+  // うしろのレール
+  gr = g.createLinearGradient(0,rt,0,t); gr.addColorStop(0,'#f6f8fa'); gr.addColorStop(0.5,'#d3d9df'); gr.addColorStop(1,'#a0a8b1');
+  g.fillStyle=gr; g.fillRect(0,rt,W,t-rt);
+  // ベルト面
+  gr = g.createLinearGradient(0,t,0,b); gr.addColorStop(0,'#868c95'); gr.addColorStop(0.2,'#959ba4'); gr.addColorStop(1,'#868c95');
+  g.fillStyle=gr; g.fillRect(0,t,W,b-t);
+  gr = g.createLinearGradient(0,0,W,0); gr.addColorStop(0,'rgba(255,250,235,0.16)'); gr.addColorStop(0.45,'rgba(255,250,235,0.06)'); gr.addColorStop(1,'rgba(0,0,0,0.04)');
+  g.fillStyle=gr; g.fillRect(0,t,W,b-t);
+  gr = g.createLinearGradient(0,t,0,t+12*U); gr.addColorStop(0,'rgba(0,0,0,0.25)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=gr; g.fillRect(0,t,W,12*U);
+  // まえのレール
+  gr = g.createLinearGradient(0,b,0,rb); gr.addColorStop(0,'#ffffff'); gr.addColorStop(0.25,'#e1e6ea'); gr.addColorStop(1,'#a6aeb7');
+  g.fillStyle=gr; g.fillRect(0,b,W,rb-b);
+  // よこのパネル（うすい水色）
+  gr = g.createLinearGradient(0,rb,0,pb); gr.addColorStop(0,'#c4deee'); gr.addColorStop(1,'#98bcd3');
+  g.fillStyle=gr; g.fillRect(0,rb,W,pb-rb);
+  g.fillStyle='rgba(255,255,255,0.5)'; g.fillRect(0,rb,W,1.2*U);
+  for(let x=W*0.25; x<W-1; x+=W*0.25){ g.fillStyle='rgba(60,90,110,0.22)'; g.fillRect(x-1*U,rb,2*U,pb-rb); }
+  for(let x=30*U; x<W; x+=64*U){
+    const yy=(b+rb)/2;
+    gr = g.createRadialGradient(x-0.8*U,yy-0.8*U,0,x,yy,3*U); gr.addColorStop(0,'#ffffff'); gr.addColorStop(1,'#8f979f');
+    g.fillStyle=gr; g.beginPath(); g.arc(x,yy,2.6*U,0,TAU); g.fill();
+  }
+}
+function lightShafts(g){
+  const q = L.glass;
+  const dx = W*0.33, dy = H*0.62;
+  g.save();
+  g.beginPath();
+  g.moveTo(q.x,q.y); g.lineTo(q.x+q.w,q.y); g.lineTo(q.x+q.w+dx,q.y+dy); g.lineTo(q.x+q.w+dx,q.y+q.h+dy);
+  g.lineTo(q.x+dx,q.y+q.h+dy); g.lineTo(q.x,q.y+q.h); g.closePath();
+  const gr = g.createLinearGradient(q.x,q.y,q.x+dx,q.y+dy);
+  gr.addColorStop(0,'rgba(255,250,228,0.20)'); gr.addColorStop(0.6,'rgba(255,250,228,0.07)'); gr.addColorStop(1,'rgba(255,250,228,0)');
+  g.fillStyle=gr; g.fill();
+  g.restore();
+}
+function glassDetail(g){
+  const q = L.glass;
+  // 引き違いまどの真ん中のわく
+  const mx = q.x + q.w/2;
+  let gr = g.createLinearGradient(mx-6*U,0,mx+6*U,0); gr.addColorStop(0,'#e9e4da'); gr.addColorStop(0.5,'#ffffff'); gr.addColorStop(1,'#d9d2c4');
+  g.fillStyle=gr; g.fillRect(mx-6*U,q.y,12*U,q.h);
+  g.fillStyle='rgba(120,100,70,0.18)'; g.fillRect(mx+6*U,q.y,2*U,q.h);
+  // ガラスの反射
+  g.save(); g.beginPath(); g.rect(q.x,q.y,q.w,q.h); g.clip();
+  g.fillStyle='rgba(255,255,255,0.13)';
+  for(const off of [0.12,0.62]){
+    const x = q.x + q.w*off;
+    g.beginPath(); g.moveTo(x,q.y); g.lineTo(x+q.w*0.10,q.y); g.lineTo(x-q.w*0.05,q.y+q.h); g.lineTo(x-q.w*0.15,q.y+q.h); g.closePath(); g.fill();
+  }
+  g.restore();
+}
+
+/* ================= 空（窓の外・雲がゆっくり流れる） ================= */
+const clouds = [];
+function buildSky(){
+  const q = L.glass, w=q.w, h=q.h;
+  SP.skyBase = mkCanvas(w*DPR,h*DPR);
+  let g = SP.skyBase.getContext('2d'); g.scale(DPR,DPR);
+  let gr = g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#6fbaf2'); gr.addColorStop(0.7,'#b8e2fb'); gr.addColorStop(1,'#d9f1ff');
+  g.fillStyle=gr; g.fillRect(0,0,w,h);
+  gr = g.createRadialGradient(w*0.05,-h*0.1,0,w*0.05,-h*0.1,w*0.6); gr.addColorStop(0,'rgba(255,252,230,0.8)'); gr.addColorStop(1,'rgba(255,252,230,0)');
+  g.fillStyle=gr; g.fillRect(0,0,w,h);
+  // 木とかきね
+  SP.trees = mkCanvas(w*DPR,h*DPR);
+  g = SP.trees.getContext('2d'); g.scale(DPR,DPR);
+  srand(23);
+  const base = h*0.78;
+  for(let i=0;i<9;i++){
+    const tx = w*(i/8) + (rnd()-0.5)*w*0.06, tr = h*(0.14+rnd()*0.10), tyy = base - tr*0.5 - rnd()*h*0.06;
+    gr = g.createRadialGradient(tx-tr*0.35,tyy-tr*0.4,tr*0.1,tx,tyy,tr*1.1);
+    gr.addColorStop(0,'#9fd57a'); gr.addColorStop(0.6,'#5fae4c'); gr.addColorStop(1,'#3f8a3a');
+    g.fillStyle=gr;
+    g.beginPath(); g.arc(tx,tyy,tr,0,TAU); g.arc(tx-tr*0.7,tyy+tr*0.35,tr*0.7,0,TAU); g.arc(tx+tr*0.7,tyy+tr*0.3,tr*0.75,0,TAU); g.fill();
+  }
+  gr = g.createLinearGradient(0,base,0,h); gr.addColorStop(0,'#7cc25e'); gr.addColorStop(1,'#5aa548');
+  g.fillStyle=gr; g.fillRect(0,base,w,h-base);
+  // しろいさく
+  g.fillStyle='#ffffff';
+  const fy = base + (h-base)*0.15;
+  g.fillRect(0,fy+h*0.05,w,h*0.025);
+  for(let x=4*U; x<w; x+=w/14){ rr(g,x,fy,w/36,h*0.16,2*U); g.fill(); }
+  g.fillStyle='rgba(60,100,50,0.25)'; g.fillRect(0,fy+h*0.16,w,h*0.02);
+  // くも
+  SP.cloud = [];
+  for(let i=0;i<3;i++){
+    const cw = w*(0.34+i*0.06), ch = cw*0.42;
+    const c = mkCanvas(cw*DPR,ch*DPR); const cg = c.getContext('2d'); cg.scale(DPR,DPR);
+    srand(31+i*7);
+    for(let k=0;k<7;k++){
+      const px = cw*(0.18+0.64*k/6), py = ch*(0.62 - Math.sin(Math.PI*k/6)*0.25 + (rnd()-0.5)*0.08), pr = ch*(0.22+rnd()*0.16+Math.sin(Math.PI*k/6)*0.12);
+      const cgr = cg.createRadialGradient(px-pr*0.3,py-pr*0.4,pr*0.1,px,py,pr);
+      cgr.addColorStop(0,'rgba(255,255,255,1)'); cgr.addColorStop(0.7,'rgba(250,252,255,0.95)'); cgr.addColorStop(1,'rgba(225,236,248,0)');
+      cg.fillStyle=cgr; cg.beginPath(); cg.arc(px,py,pr,0,TAU); cg.fill();
+    }
+    SP.cloud.push({c:c,w:cw,h:ch});
+  }
+  if(!clouds.length){
+    clouds.push({i:0, x:w*0.1, y:h*0.06, v:5});
+    clouds.push({i:1, x:w*0.6, y:h*0.22, v:3.4});
+    clouds.push({i:2, x:-w*0.3, y:h*0.0, v:4.2});
+  }
+}
+function drawSky(dt){
+  const q = L.glass, w=q.w, h=q.h, g = SG;
+  g.setTransform(DPR,0,0,DPR,0,0);
+  g.drawImage(SP.skyBase,0,0,w,h);
+  for(const c of clouds){
+    const s = SP.cloud[c.i];
+    c.x += c.v*U*dt;
+    if(c.x > w + 10) c.x = -s.w - 10;
+    g.drawImage(s.c, c.x, c.y, s.w, s.h);
+  }
+  g.drawImage(SP.trees,0,0,w,h);
+}
+
+/* ================= あそびのしくみ ================= */
+function accepting(b){ return b.st==='ready' && b.items.length + b.inc < CAP; }
+function onBelt(ci){ let n=0; for(const t of toys) if(t.ci===ci && t.st!=='fly') n++; return n; }
+function colorWeight(i){
+  const b = boxes[i];
+  let w;
+  if(b.st==='ready' || b.st==='arrive'){ const need = CAP - b.items.length - b.inc - onBelt(i); w = need>0 ? need : 0.25; }
+  else w = 0.12;
+  w *= 1 + Math.min(3,(now - lastColorT[i])/8);
+  if(recent.length>=2 && recent[0]===i && recent[1]===i) w = 0;
+  return w;
+}
+function pickColor(){
+  if(script.length) return script.shift();
+  const ws = [0,1,2,3].map(colorWeight);
+  let tot = ws.reduce((a,b)=>a+b,0);
+  if(tot<=0) return -1;
+  let r = Math.random()*tot;
+  for(let i=0;i<4;i++){ r -= ws[i]; if(r<=0) return i; }
+  return 3;
+}
+function pickType(ci){
+  let ty;
+  do{ ty = (ci===1 && Math.random()<0.3) ? 4 : (Math.random()*4)|0; } while(ty===lastType);
+  lastType = ty; return ty;
+}
+function addToy(ci,ty,x){
+  toys.push({ci:ci, ty:ty, x:x, y:L.toyY, st:'belt', hop:-9, rot:0, sc:1});
+  recent.unshift(ci); if(recent.length>3) recent.pop();
+  lastColorT[ci] = now;
+}
+function trySpawn(){
+  if(wagon.reserved >= NSLOT && wagon.st !== 'in') return;   // フィナーレ中はおやすみ（新しいワゴンが来はじめたら再開）
+  if(now - lastSpawnT < SPAWN_MIN) return;
+  let n = 0;
+  for(const t of toys){ if(t.st==='belt' || t.st==='ret'){ n++; if(t.x < L.entryX + 230*U) return; } }
+  if(n >= 6) return;
+  // ひとまわりしたおもちゃが、また出てくる
+  if(requeue.length && !script.length){
+    const q = requeue.shift();
+    const b = boxes[q.ci];
+    if(Math.random()<0.5 && (b.st==='ready'||b.st==='arrive') && colorWeight(q.ci)>=0.5){
+      addToy(q.ci,q.ty,L.entryX); lastSpawnT = now; return;
+    }
+    if(requeue.length>3) requeue.shift();
+  }
+  const ci = pickColor(); if(ci<0) return;
+  addToy(ci, pickType(ci), L.entryX);
+  lastSpawnT = now;
+}
+function hopY(t){
+  const p = (now - t.hop)/0.8;
+  if(p<0 || p>=1) return 0;
+  return -Math.abs(Math.sin(p*TAU))*18*U*(1-p*0.5);
+}
+function toyDrawY(t){ return t.st==='belt' ? L.toyY + hopY(t) : t.y; }
+
+function sendToBox(t,b,dur){
+  const slot = b.items.length + b.inc;
+  b.inc++;
+  t.st = 'fly'; t.box = b; t.slot = slot;
+  t.f = {x0:t.x, y0:t.y, t0:now, dur:dur, peak:(t.y < L.beltBot ? 110*U : 36*U), sc0:t.sc, r0:t.rot};
+}
+function backToBelt(t, isTap){
+  if(isTap){ t.st='belt'; t.y=L.toyY; t.hop=now; t.sc=1; t.rot=0; S.boop(); return; }
+  t.st = 'ret';
+  t.f = {x0:t.x, y0:t.y, x1:clamp(t.x, L.housW*1.3, W - L.housW*2.2), t0:now, dur:0.5, sc0:t.sc};
+  S.boop();
+}
+function landInBox(t){
+  const b = t.box;
+  b.inc--;
+  b.items.push({ci:t.ci, ty:t.ty, slot:t.slot, r:SLOTS[t.slot].r + (Math.random()-0.5)*0.16});
+  b.items.sort((a,c)=>a.slot-c.slot);
+  b.sqT0 = now;
+  S.land(b.items.length);
+  everSorted = true; lastActT = now;
+  if(b.items.length >= CAP) boxFull(b);
+}
+function boxFull(b){
+  b.st = 'full';
+  b.comp = makeComp(b.ci, b.items);
+  after(0.4, ()=>{ S.chime(); b.hopT0 = now; b.glowT0 = now; b.glowDur = 1.1; });
+  after(1.3, ()=>{ if(b.st==='full') b.st='waiting'; });
+}
+function slotPos(k, wx){
+  const col = k%4, tier = (k<4) ? 0 : 1;
+  const x = (wx==null ? wagon.x : wx) + (-153 + 102*col)*U;
+  const floor = tier===0 ? -16 : -132;
+  const y = L.wagonY + (floor - 150*WS)*U;
+  return {x:x, y:y};
+}
+function launch(b){
+  const slot = wagon.reserved++;
+  const p = slotPos(slot);
+  flying.push({ci:b.ci, items:b.items.slice(), comp:b.comp || makeComp(b.ci,b.items), x0:b.x, y0:b.y, x1:p.x, y1:p.y, slot:slot, t0:now, dur:1.35});
+  b.st = 'away'; b.comp = null;
+  lastLaunchT = now;
+  S.whoosh();
+  after(1.85, ()=> newBox(b));   // ワゴンに着いてから、新しい箱
+}
+function newBox(b){
+  b.items = []; b.inc = 0; b.st = 'arrive'; b.arrT0 = now; b.comp = null;
+  S.pop();
+  after(0.65, ()=>{ b.st = 'ready'; });
+}
+function finale(){
+  wagon.st = 'finale';
+  const t0 = 1.0, step = 0.42;
+  const MEL = [783.99, 659.25, 523.25, 659.25, 783.99, 880, 783.99, 1046.5];
+  for(let k=0;k<NSLOT;k++) after(t0+step*k, ()=>{ wagon.bounce[k]=now; wagon.big[k]=true; S.note(MEL[k]); });
+  after(t0+step*NSLOT+0.3, ()=> S.chord());
+  after(t0+step*NSLOT+1.7, ()=>{ wagon.st='out'; wagon.t0=now; S.rumble(2.9); });
+}
+function glowBox(b){ b.glowT0 = now; b.glowDur = 1.4; }
+
+/* ---- ヒント（しばらくさわらないとき：おもちゃがぴょん → 同じ色の箱がふわっと光る） ---- */
+function hint(){
+  let best = null, bd = 1e9;
+  const cx = W*0.42;
+  for(const t of toys){
+    if(t.st!=='belt' || t.x < W*0.14 || t.x > W*0.8) continue;
+    if(!accepting(boxes[t.ci])) continue;
+    const d = Math.abs(t.x-cx); if(d<bd){ bd=d; best=t; }
+  }
+  if(!best) return false;
+  best.hop = now;
+  const b = boxes[best.ci];
+  after(0.75, ()=> glowBox(b));
+  return true;
+}
+
+/* ================= 入力（タップ・ドラッグ） ================= */
+const drags = new Map();
+function grab(e){
+  e.preventDefault();
+  lastActT = now;
+  const px = e.clientX, py = e.clientY;
+  let best = null, bd = 86*U;
+  for(const t of toys){
+    if(t.st!=='belt' && t.st!=='ret') continue;
+    if(t.x < L.housW*0.8 || t.x > W - L.housW*0.8) continue;
+    const d = Math.hypot(t.x-px, toyDrawY(t)-py);
+    if(d < bd){ bd = d; best = t; }
+  }
+  if(!best) return;
+  try{ FGC.setPointerCapture(e.pointerId); }catch(_){}
+  const t = best;
+  t.y = toyDrawY(t);
+  t.st = 'drag'; t.pid = e.pointerId;
+  t.fx = px; t.fy = py; t.d0x = px; t.d0y = py; t.dT = now; t.moved = 0;
+  t.offX = t.x - px; t.offY = t.y - py; t.rot = 0;
+  drags.set(e.pointerId, t);
+  S.pick();
+}
+function move(e){
+  const t = drags.get(e.pointerId);
+  if(!t) return;
+  e.preventDefault();
+  t.fx = e.clientX; t.fy = e.clientY;
+  t.moved = Math.max(t.moved, Math.hypot(t.fx-t.d0x, t.fy-t.d0y));
+}
+function release(e, cancel){
+  const t = drags.get(e.pointerId);
+  drags.delete(e.pointerId);
+  if(!t || t.st!=='drag') return;
+  lastActT = now;
+  const b = boxes[t.ci];
+  if(cancel){ backToBelt(t,false); return; }
+  const isTap = t.moved < 16*U;   // 長押しでもOK
+  if(isTap){
+    if(accepting(b)) sendToBox(t,b,0.6);
+    else backToBelt(t,true);
+    return;
+  }
+  if(accepting(b) && t.y > L.beltBot - 16*U && Math.abs(t.x - b.x) < L.boxGap*0.62){ sendToBox(t,b,0.3); return; }
+  let wrong = null;
+  for(const o of boxes){ if(o!==b && o.st!=='away' && Math.abs(t.x-o.x) < 120*U && t.y > o.y - 130*U) wrong = o; }
+  backToBelt(t,false);
+  if(wrong && accepting(b)) after(0.55, ()=> glowBox(b));
+}
+FGC.addEventListener('pointerdown', grab, {passive:false});
+FGC.addEventListener('pointermove', move, {passive:false});
+FGC.addEventListener('pointerup', e=>release(e,false), {passive:false});
+FGC.addEventListener('pointercancel', e=>release(e,true), {passive:false});
+document.addEventListener('touchmove', e=>e.preventDefault(), {passive:false});
+document.addEventListener('gesturestart', e=>e.preventDefault());
+document.addEventListener('contextmenu', e=>e.preventDefault());
+document.addEventListener('dblclick', e=>e.preventDefault());
+
+/* ================= 更新 ================= */
+function update(dt){
+  now += dt;
+  // タイマー
+  if(timers.length){
+    const due = [];
+    for(let i=timers.length-1;i>=0;i--) if(timers[i].t <= now){ due.push(timers[i]); timers.splice(i,1); }
+    due.sort((a,b)=>a.t-b.t);
+    for(const d of due) d.fn();
+  }
+  const v = BELT_V*U;
+  beltOff += v*dt;
+  // おもちゃ
+  for(let i=toys.length-1;i>=0;i--){
+    const t = toys[i];
+    if(t.st==='belt'){
+      t.x += v*dt;
+      if(t.x > L.exitX){ toys.splice(i,1); requeue.push({ci:t.ci, ty:t.ty}); }
+    } else if(t.st==='drag'){
+      const k = 1 - Math.exp(-dt*10);
+      t.offX += (0 - t.offX)*k; t.offY += (-30*U - t.offY)*k;
+      t.x = clamp(t.fx + t.offX, 20*U, W-20*U); t.y = clamp(t.fy + t.offY, 20*U, H-20*U);
+      t.sc += (1.12 - t.sc)*k;
+      const b = boxes[t.ci];
+      // 同じ色の箱に近づいたら、すいこまれる（正確でなくてOK）
+      if(accepting(b) && Math.abs(t.x - b.x) < 118*U && t.y > b.y - 118*U){
+        drags.delete(t.pid);
+        sendToBox(t,b,0.26);
+      }
+    } else if(t.st==='fly'){
+      const f = t.f, p = clamp((now - f.t0)/f.dur,0,1);
+      const s = SLOTS[t.slot];
+      const x1 = t.box.x + s.x*U, y1 = t.box.y + s.y*U;
+      const e = eInOut(p);
+      t.x = lerp(f.x0,x1,e); t.y = lerp(f.y0,y1,e) - f.peak*4*p*(1-p);
+      t.sc = lerp(f.sc0, s.s, e); t.rot = lerp(f.r0||0, s.r, e);
+      t.p = p;
+      if(p>=1){ toys.splice(i,1); landInBox(t); }
+    } else if(t.st==='ret'){
+      const f = t.f, p = clamp((now - f.t0)/f.dur,0,1);
+      f.x1 += v*dt;
+      const e = eInOut(p);
+      t.x = lerp(f.x0,f.x1,e); t.y = lerp(f.y0,L.toyY,e) - 40*U*4*p*(1-p);
+      t.sc = lerp(f.sc0,1,e);
+      if(p>=1){ t.st='belt'; t.y=L.toyY; t.sc=1; t.rot=0; }
+    }
+  }
+  // 箱：ドラッグ中のおもちゃと同じ色の箱はふわっと光る
+  for(const b of boxes){
+    let want = 0;
+    for(const t of drags.values()) if(t.ci===b.ci && accepting(b)) want = 1;
+    b.dragGlow += (want - b.dragGlow)*(1-Math.exp(-dt*8));
+  }
+  // いっぱいの箱 → ワゴンへ（ひとつずつ）
+  if(wagon.st==='home' && wagon.reserved < NSLOT && now - lastLaunchT > 1.0){
+    for(const b of boxes){ if(b.st==='waiting'){ launch(b); break; } }
+  }
+  // 運ばれている箱
+  for(let i=flying.length-1;i>=0;i--){
+    const f = flying[i];
+    if(now - f.t0 >= f.dur){
+      flying.splice(i,1);
+      wagon.slots[f.slot] = {ci:f.ci, items:f.items, comp:f.comp};
+      wagon.bounce[f.slot] = now; wagon.big[f.slot] = false;
+      wagon.landed++;
+      S.thunk();
+      if(wagon.landed >= NSLOT) finale();
+    }
+  }
+  // ワゴン
+  if(wagon.st==='out'){
+    const p = (now - wagon.t0)/2.9;
+    wagon.x = L.wagonX + eInOut(p)*(W - L.wagonX + 300*U);
+    if(p>=1){
+      wagon.st='gone'; wagon.t0=now;
+      for(let k=0;k<NSLOT;k++){ wagon.slots[k]=null; wagon.big[k]=false; }
+    }
+  } else if(wagon.st==='gone'){
+    if(now - wagon.t0 > 0.9){ wagon.st='in'; wagon.t0=now; S.rumble(2.9); lastSpawnT = now - SPAWN_MIN + 1.2; }
+  } else if(wagon.st==='in'){
+    const p = (now - wagon.t0)/2.9;
+    wagon.x = -300*U + eOutCubic(p)*(L.wagonX + 300*U);
+    if(p>=1){ wagon.st='home'; wagon.x=L.wagonX; wagon.reserved=0; wagon.landed=0; wagon.round++; }
+  }
+  // つぎのおもちゃ
+  trySpawn();
+  // ヒント
+  const idle = everSorted ? 7 : 3.5;
+  if(drags.size===0 && wagon.st==='home' && now - lastActT > idle && now > nextHintT){
+    nextHintT = now + (hint() ? 6.5 : 1);
+  }
+}
+
+/* ================= 描画 ================= */
+function drawWagon(){
+  const g = FG, x = wagon.x, y = L.wagonY;
+  if(wagon.st==='gone') return;
+  shadowAt(g, x, y+30*U, 500*U, 30*U, 0.7);
+  spr(g, SP.wagon, x, y);
+  for(let k=0;k<NSLOT;k++){
+    const s = wagon.slots[k]; if(!s) continue;
+    const p = slotPos(k, x);
+    let dy = 0;
+    const bp = (now - wagon.bounce[k]) / (wagon.big[k] ? 0.42 : 0.3);
+    if(bp>=0 && bp<1) dy = -Math.sin(Math.PI*bp)*(wagon.big[k] ? 22 : 7)*U;
+    spr(g, s.comp, p.x, p.y + dy, WS);
+  }
+  // キャスター
+  const rot = (x - L.wagonX)/(13*U);
+  for(const sd of [-1,1]){
+    const cx = x + sd*196*U, cy = y + 17*U, r = 13*U;
+    g.fillStyle='#a3aab1'; rr(g,cx-7*U,y-1*U,14*U,12*U,2*U); g.fill();
+    let gr = g.createRadialGradient(cx-3*U,cy-3*U,1,cx,cy,r); gr.addColorStop(0,'#6a6a70'); gr.addColorStop(1,'#1d1d21');
+    g.fillStyle=gr; g.beginPath(); g.arc(cx,cy,r,0,TAU); g.fill();
+    g.fillStyle='#c9ced3'; g.beginPath(); g.arc(cx,cy,r*0.45,0,TAU); g.fill();
+    g.strokeStyle='#6d737a'; g.lineWidth=1.6*U; g.beginPath();
+    g.moveTo(cx+Math.cos(rot)*r*0.42, cy+Math.sin(rot)*r*0.42); g.lineTo(cx-Math.cos(rot)*r*0.42, cy-Math.sin(rot)*r*0.42); g.stroke();
+  }
+}
+function drawToy(t){
+  const g = FG;
+  const s = SP.toy[t.ci][t.ty];
+  if(t.st==='belt'){
+    const hy = hopY(t);
+    shadowAt(g, t.x, L.toyY+44*U, 88*U*(1+hy/(120*U)), 16*U, 0.85);
+    spr(g, s, t.x, L.toyY + hy);
+  } else if(t.st==='drag'){
+    shadowAt(g, t.x+8*U, t.y+72*U, 90*U, 18*U, 0.35);
+    spr(g, s, t.x, t.y, t.sc);
+  } else if(t.st==='ret'){
+    shadowAt(g, t.x, L.toyY+44*U, 80*U, 15*U, 0.5);
+    spr(g, s, t.x, t.y, t.sc);
+  } else if(t.st==='fly'){
+    if(t.p > 0.62) return; // 最後は箱の内側に描く
+    spr(g, s, t.x, t.y, t.sc, t.rot);
+  }
+}
+function drawBox(b){
+  const g = FG;
+  if(b.st==='away') return;
+  let x = b.x, y = b.y;
+  let lift = 0;
+  if(b.st==='arrive'){
+    const p = (now - b.arrT0)/0.65;
+    lift -= (1 - eOutBack(p))*(H - b.y + 40*U);
+  }
+  const hp = (now - b.hopT0)/0.45;
+  if(hp>=0 && hp<1) lift += Math.sin(Math.PI*hp)*24*U;
+  if(b.st==='waiting') lift += (0.5+0.5*Math.sin(now*4))*4*U;
+  lift += b.dragGlow*6*U;
+  // 光
+  let ga = b.dragGlow*0.9;
+  const gp = (now - b.glowT0)/b.glowDur;
+  if(gp>=0 && gp<1) ga = Math.max(ga, Math.sin(Math.PI*gp));
+  // かげ
+  const sh = 1 - Math.min(0.5, Math.max(0,lift)/(120*U));
+  if(b.st!=='arrive' || (now-b.arrT0) > 0.2) shadowAt(g, x, y+150*U, 230*U*sh, 26*U, 0.75*sh);
+  if(ga > 0.01){ g.globalAlpha = ga; spr(g, SP.glow[b.ci], x, y+60*U); g.globalAlpha = 1; }
+  y -= lift;
+  // つぶれ（おもちゃが入ったとき）
+  let sy = 1, sx = 1;
+  const sp = (now - b.sqT0)/0.3;
+  if(sp>=0 && sp<1){ const k = Math.sin(Math.PI*sp)*(1-sp); sy = 1 - 0.07*k; sx = 1 + 0.04*k; }
+  g.save();
+  g.translate(x, y+150*U); g.scale(sx,sy); g.translate(0,-150*U);
+  if(b.comp && (b.st==='full' || b.st==='waiting')){
+    spr(g, b.comp, 0, 0);
+  } else {
+    spr(g, SP.back[b.ci], 0, 0);
+    for(const it of b.items){ const s = SLOTS[it.slot]; spr(g, SP.toy[it.ci][it.ty], s.x*U, s.y*U, s.s, it.r); }
+    // 箱にすいこまれる途中のおもちゃ（箱の内側に描く）
+    for(const t of toys){
+      if(t.st==='fly' && t.box===b && t.p > 0.62) spr(g, SP.toy[t.ci][t.ty], t.x - b.x, t.y - b.y, t.sc, t.rot);
+    }
+    spr(g, SP.front[b.ci], 0, 0);
+  }
+  // 光っているときは箱そのものも明るく
+  if(ga > 0.01){
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = ga*0.3;
+    spr(g, SP.front[b.ci], 0, 0);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  }
+  g.restore();
+}
+function drawFG(){
+  const g = FG;
+  g.setTransform(DPR,0,0,DPR,0,0);
+  g.clearRect(0,0,W,H);
+  drawWagon();
+  // ベルトのすじ（うごく）
+  const r = SP.ridge;
+  g.drawImage(r.c, -(beltOff % r.gap) - r.gap, L.beltTop, r.w, r.h);
+  for(const t of toys) if(t.st==='belt' || t.st==='ret') drawToy(t);
+  g.drawImage(SP.hoodL.c, SP.hoodL.x, SP.hoodL.y, SP.hoodL.w, SP.hoodL.h);
+  g.drawImage(SP.hoodR.c, SP.hoodR.x, SP.hoodR.y, SP.hoodR.w, SP.hoodR.h);
+  for(const b of boxes) drawBox(b);
+  for(const t of toys) if(t.st==='fly') drawToy(t);
+  for(const f of flying){
+    const p = clamp((now - f.t0)/f.dur,0,1), e = eInOut(p);
+    const cxp = (f.x0+f.x1)/2, cyp = Math.min(f.y0,f.y1) - 170*U;
+    const x = (1-e)*(1-e)*f.x0 + 2*(1-e)*e*cxp + e*e*f.x1;
+    const y = (1-e)*(1-e)*f.y0 + 2*(1-e)*e*cyp + e*e*f.y1;
+    spr(g, f.comp, x, y, lerp(1,WS,e));
+  }
+  for(const t of toys) if(t.st==='drag') drawToy(t);
+}
+
+/* ================= ループ ================= */
+let lastTs = 0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  let dt = (ts - lastTs)/1000; lastTs = ts;
+  if(!(dt>0)) dt = 0; if(dt > 0.05) dt = 0.05;
+  dt *= timeScale;
+  update(dt);
+  drawSky(dt);
+  drawFG();
+}
+
+let rzT = 0;
+window.addEventListener('resize', ()=>{
+  clearTimeout(rzT);
+  rzT = setTimeout(()=>{
+    // 大きさが変わっていなければ描き直さない（iPadのツールバーなどで来る無駄なresize対策）
+    if(window.innerWidth===W && window.innerHeight===H && Math.min(window.devicePixelRatio||1,2)===DPR) return;
+    layout();
+  }, 120);
+});
+layout();
+// はじめから、ベルトの上におもちゃが2つ
+addToy(0, 0, W*0.34);
+addToy(2, 2, W*0.12);
+lastSpawnT = 0.6;
+requestAnimationFrame(ts=>{ lastTs = ts; requestAnimationFrame(frame); });
+
+// テスト用（自動スクリーンショットなど）
+window.__g = {toys:toys, boxes:boxes, wagon:wagon, L:L, get now(){return now;}, set timeScale(v){timeScale=v;}, get U(){return U;}, get audio(){return AC ? AC.state : 'none';}};
+})();
+</script>
+</body>
+</html>
