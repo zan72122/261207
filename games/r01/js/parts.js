@@ -164,11 +164,13 @@ function drawCable(c, st, p) {
   fillRR(c, p[6] - 8, p[7] - 6, 16, 11, 2, '#f3f1e8', '#a9a593', 1.2);
 }
 
-// タイヤ＋ホイール
-function drawWheel(c, st, cx, cy, R, hubPal, capCol) {
+// タイヤ＋ホイール。中心はバヨネット穴：軸の爪と同じ形の穴に差し込み、少し回してロックする。
+// st[lockKey] が undefined＝まだ付いていない（穴だけ）。数値＝ロックの回転量（軸の爪が見える）。
+function drawWheel(c, st, cx, cy, R, hubPal, bay, lockKey) {
+  const lk = st[lockKey], rot = (st.wheel || 0) + (lk || 0);
   c.save(); c.translate(cx, cy);
   circ(c, 0, 0, R); c.fillStyle = RG(c, 'rubber', 0, 0, R * 0.3, R); c.fill();
-  c.save(); c.rotate(st.wheel || 0);
+  c.save(); c.rotate(rot);
   c.fillStyle = '#3d3d3d';
   const n = 18;
   for (let i = 0; i < n; i++) { c.rotate(Math.PI * 2 / n); c.fillRect(-R * 0.07, -R, R * 0.14, R * 0.17); }
@@ -177,18 +179,17 @@ function drawWheel(c, st, cx, cy, R, hubPal, capCol) {
   const hr = R * 0.64;
   circ(c, 0, 0, hr); c.fillStyle = RG(c, hubPal, 0, 0, 2, hr, -hr * 0.3, -hr * 0.3); c.fill();
   c.strokeStyle = 'rgba(70,75,85,0.8)'; c.lineWidth = 1.5; c.stroke();
-  c.save(); c.rotate(st.wheel || 0);
+  c.save(); c.rotate(rot);
   for (let i = 0; i < 5; i++) {
     c.rotate(Math.PI * 2 / 5);
-    c.beginPath(); c.moveTo(-hr * 0.2, -hr * 0.32); c.lineTo(hr * 0.2, -hr * 0.32); c.lineTo(hr * 0.34, -hr * 0.82); c.lineTo(-hr * 0.34, -hr * 0.82); c.closePath();
+    c.beginPath(); c.moveTo(-hr * 0.24, -hr * 0.5); c.lineTo(hr * 0.24, -hr * 0.5); c.lineTo(hr * 0.36, -hr * 0.86); c.lineTo(-hr * 0.36, -hr * 0.86); c.closePath();
     c.fillStyle = '#2a2e34'; c.fill();
   }
-  circ(c, 0, 0, hr * 0.3); c.fillStyle = capCol; c.fill(); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1; c.stroke();
-  // 六角ボルト
-  c.beginPath();
-  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; c.lineTo(Math.cos(a) * hr * 0.13, Math.sin(a) * hr * 0.13); }
-  c.closePath(); c.fillStyle = '#d7dde3'; c.fill();
+  // ハブ中央の台座とバヨネット穴
+  circ(c, 0, 0, 21); c.fillStyle = '#d8dde3'; c.fill(); c.strokeStyle = 'rgba(60,65,75,0.7)'; c.lineWidth = 1.2; c.stroke();
+  polyPath(c, [bay.poly]); c.fillStyle = '#15181c'; c.fill(); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1.2; c.stroke();
   c.restore();
+  if (lk !== undefined) drawBayKey(c, 0, 0, bay.poly, st.wheel || 0);
   // 固定のつや
   c.beginPath(); c.arc(0, 0, R * 0.9, Math.PI * 1.1, Math.PI * 1.45); c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 3; c.stroke();
   c.restore();

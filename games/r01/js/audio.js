@@ -62,6 +62,21 @@ const Snd = (() => {
     noise(0.03, { f: 2600, q: 3, vol: 0.5, delay: 0.055 });
     tone(2300, 0.06, { vol: 0.07, delay: 0.055 });
   }
+  // 「バコンッ」：はまった衝撃。k（0..1）は部品の大きさ
+  function bang(k) {
+    if (!ac) return;
+    tone(150 - 70 * k, 0.16 + 0.3 * k, { to: 42, vol: 0.1 + 0.28 * k, type: 'sine' });
+    noise(0.06 + 0.14 * k, { ft: 'lowpass', f: 700 + 900 * k, q: 0.8, vol: 0.12 + 0.3 * k });
+    noise(0.03, { f: 3600, q: 2, vol: 0.25 + 0.3 * k });
+    tone(2400, 0.05, { vol: 0.05 + 0.04 * k, delay: 0.01 });
+    if (k > 0.5) [[620, 0.05], [1390, 0.03], [2210, 0.02]].forEach(([f, v]) => tone(f * (1.2 - k * 0.3), 0.4 + 0.4 * k, { vol: v * k, delay: 0.02 }));
+  }
+  // 回して／すべらせて「カチリ」とロック
+  function lock() {
+    noise(0.02, { f: 5200, q: 3, vol: 0.35 });
+    noise(0.02, { f: 4200, q: 3, vol: 0.3, delay: 0.06 });
+    tone(1900, 0.06, { vol: 0.05, delay: 0.06 });
+  }
   // 金属フレームを置いた「コトン」
   function clank() {
     [[523, 0.10], [1187, 0.05], [1960, 0.03], [2840, 0.02]].forEach(([f, v]) => tone(f, 0.6, { vol: v, delay: 0.06 }));
@@ -149,5 +164,5 @@ const Snd = (() => {
     drv.g.gain.setTargetAtTime(Math.min(1, v) * 0.045, t, 0.05);
     drv.o.frequency.setTargetAtTime(60 + 90 * Math.min(1, v), t, 0.08);
   }
-  return { init, click, clank, pick, back, ding, whirr, servo, zap, power, boot, beep, hop, land, lift, music, drive };
+  return { init, click, bang, lock, clank, pick, back, ding, whirr, servo, zap, power, boot, beep, hop, land, lift, music, drive };
 })();

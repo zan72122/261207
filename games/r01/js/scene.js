@@ -189,7 +189,7 @@ function buildTray(parts, DPR) {
 function robotPic(R, w, h, DPR) {
   const cv = document.createElement('canvas'); cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
   const c = cv.getContext('2d'), bb = R.bb, st = newState(R);
-  st.eyes = 1; st.power = true; st.beaconOn = true; st.beacon = 0.2;
+  st.eyes = 1; st.power = true; st.beaconOn = true; st.beacon = 0.2; st.lockR = Math.PI / 3; st.lockF = Math.PI / 4;
   const s = Math.min(w * 0.86 / (bb[2] - bb[0]), h * 0.86 / (bb[3] - bb[1]));
   c.setTransform(DPR * s, 0, 0, DPR * s, DPR * (w / 2 - (bb[0] + bb[2]) / 2 * s), DPR * (h / 2 - (bb[1] + bb[3]) / 2 * s));
   R.parts.slice().sort((a, b) => a.z - b.z).forEach(p => p.draw(c, st));
@@ -246,6 +246,9 @@ function drawPallet(c, it) {
 const FX = [];
 function fxRing(x, y, r) { FX.push({ k: 'ring', x, y, r, t: 0, d: 0.45 }); }
 function fxSpark(x, y, r) { FX.push({ k: 'spark', x, y, r, t: 0, d: 0.35, a: Math.random() * 6 }); }
+// はまった瞬間に輪郭から飛ぶ欠片と光の筋
+function fxShard(x, y, vx, vy, sz, col) { FX.push({ k: 'shard', x, y, vx, vy, sz, col, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 20, t: 0, d: 0.65 + Math.random() * 0.4 }); }
+function fxStreak(x, y, a, len) { FX.push({ k: 'streak', x, y, a, len, t: 0, d: 0.28 }); }
 function fxNote(x, y) { FX.push({ k: 'note', x, y, t: 0, d: 1.8, s: Math.random() < 0.5 ? -1 : 1, col: ['#ff6b8a', '#3f8cff', '#ffb31a', '#2cbf6a'][Math.floor(Math.random() * 4)] }); }
 function drawFX(c, dt) {
   const U = L.U;
@@ -260,6 +263,16 @@ function drawFX(c, dt) {
         const a = f.a + k * Math.PI / 4, r0 = f.r * (0.3 + p * 0.7), r1 = r0 + f.r * 0.3 * (1 - p);
         c.beginPath(); c.moveTo(f.x + Math.cos(a) * r0, f.y + Math.sin(a) * r0); c.lineTo(f.x + Math.cos(a) * r1, f.y + Math.sin(a) * r1); c.stroke();
       }
+    } else if (f.k === 'shard') {
+      f.vy += 1500 * U * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
+      c.save(); c.globalAlpha = 1 - p * p; c.translate(f.x, f.y); c.rotate(f.rot);
+      c.fillStyle = f.col; c.beginPath(); c.moveTo(-f.sz, -f.sz * 0.5); c.lineTo(f.sz * 0.8, -f.sz * 0.7); c.lineTo(f.sz * 0.4, f.sz * 0.7); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(60,50,30,0.35)'; c.lineWidth = Math.max(1, f.sz * 0.18); c.stroke();
+      c.restore();
+    } else if (f.k === 'streak') {
+      const r0 = f.len * (0.15 + p * 0.9), r1 = r0 + f.len * 0.55 * (1 - p);
+      c.strokeStyle = 'rgba(255,240,170,' + (1 - p) + ')'; c.lineWidth = 6 * U * (1 - p) + 1.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(f.x + Math.cos(f.a) * r0, f.y + Math.sin(f.a) * r0); c.lineTo(f.x + Math.cos(f.a) * r1, f.y + Math.sin(f.a) * r1); c.stroke();
     } else if (f.k === 'note') {
       const x = f.x + Math.sin(p * 6) * 14 * U * f.s, y = f.y - p * 140 * U, a = p < 0.2 ? p / 0.2 : 1 - (p - 0.2) / 0.8;
       c.save(); c.globalAlpha = a; c.translate(x, y); c.scale(U, U);
