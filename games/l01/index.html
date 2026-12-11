@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#4cc9de">
+<title>うきわ ころころ</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #4cc9de; position: fixed; inset: 0;
+    touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: rgba(0,0,0,0);
+  }
+  canvas { position: absolute; left: 0; top: 0; display: block; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="fg"></canvas>
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   うきわ ころころ
+   プールに浮かぶ浮き輪の内側を水玉ボールが転がり、タップで次の浮き輪へ跳ぶ。
+   文字なし・罰なし。虹色の浮き輪がゴール。
+   ===================================================================== */
+
+const TAU = Math.PI * 2;
+const qs = new URLSearchParams(location.search);
+let seed = ((parseInt(qs.get('seed'), 10) || ((Math.random() * 1e9) | 0)) >>> 0);
+function rand() {
+  seed = (seed + 0x6D2B79F5) >>> 0;
+  let t = seed;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeIO = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOutBack = t => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+function angTo(a, b, k) { let d = ((b - a) % TAU + TAU * 1.5) % TAU - Math.PI; return a + d * clamp(k, 0, 1); }
+function nrm(x, y, z) { const m = Math.hypot(x, y, z); return [x / m, y / m, z / m]; }
+
+/* ---------- 定数 ---------- */
+const VIEW_W = 1360, VIEW_H = 920;          // 必ず見える世界の広さ（単位）
+const CAM_Y = 430, BAND_Y0 = 165, BAND_Y1 = 695;
+const BALL_R = 24, SPACING = 51;
+const MAXJ = 530, AIM_RANGE = 660, TUBE = 0.34;
+const RS = [118, 124, 130], GOAL_R = 140;
+const MAX_FRIENDS = 5, MAX_DUCKS = 3;
+const LIGHT = nrm(-0.42, -0.58, 0.70);
+const HALF = nrm(LIGHT[0], LIGHT[1], LIGHT[2] + 1);
+const RING_COLORS = ['#ffae1a', '#2ea6ff', '#1fc88c', '#9a69ff', '#ff6f3c', '#ff5b9a'];
+const RAINBOW = ['#ff4757', '#ff9433', '#ffd43b', '#3fcf78', '#35a0ff', '#9b66ff'];
+const BALL_STYLES = [
+  { base: '#ff4f86', dot: '#ffffff' },
+  { base: '#ffd23a', dot: '#ff7d3a' },
+  { base: '#22c995', dot: '#ffffff' },
+  { base: '#9f7cff', dot: '#ffffff' },
+  { base: '#33a2ff', dot: '#ffffff' },
+  { base: '#ff8a33', dot: '#fff2b8' },
+  { base: '#f7f7f7', dot: '#ff4d6d' },
+];
+const SPARK_COLS = ['#ff6b81', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#b197fc', '#ffffff'];
+
+/* ---------- キャンバス ---------- */
+const bg = document.getElementById('bg');
+const fg = document.getElementById('fg');
+const ctx = fg.getContext('2d');
+let W = 1, H = 1, DPR = 1, SCALE = 1, PX = 1;
+let camX = 0, camY = CAM_Y;
+let gt = 0;
+
+/* ---------- 水面（WebGL） ---------- */
+const water = (() => {
+  let gl = null;
+  try {
+    gl = bg.getContext('webgl', { antialias: false, alpha: false, depth: false, stencil: false,
+      premultipliedAlpha: false, preserveDrawingBuffer: false }) || null;
+  } catch (e) { gl = null; }
+  const fallback = () => {
+    let c2 = null;
+    try { c2 = bg.getContext('2d'); } catch (e) {}
+    return {
+      ok: false,
+      resize() {},
+      draw() {
+        if (!c2) return;
+        const g = c2.createLinearGradient(0, 0, bg.width, bg.height);
+        g.addColorStop(0, '#8fe3ef'); g.addColorStop(1, '#3dbcd6');
+        c2.fillStyle = g; c2.fillRect(0, 0, bg.width, bg.height);
+      }
+    };
+  };
+  if (!gl) return fallback();
+  const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}';
+  const fs = `
+precision highp float;
+uniform vec2 uRes; uniform vec2 uCam; uniform float uScale; uniform float uTime;
+vec2 hash2(vec2 p){
+  p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+  return fract(sin(p) * 43758.5453);
+}
+float vEdge(vec2 x, float t, float per){
+  vec2 n = floor(x); vec2 f = fract(x);
+  float d1 = 9.0; float d2 = 9.0;
+  for (int j = -1; j <= 1; j++){
+    for (int i = -1; i <= 1; i++){
+      vec2 g = vec2(float(i), float(j));
+      vec2 o = hash2(mod(n + g, per));
+      o = 0.5 + 0.42 * sin(t + 6.2831853 * o);
+      vec2 r = g + o - f;
+      float d = dot(r, r);
+      if (d < d1){ d2 = d1; d1 = d; } else if (d < d2){ d2 = d; }
+    }
+  }
+  return sqrt(d2) - sqrt(d1);
+}
+void main(){
+  vec2 fc = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 w = uCam + (fc - 0.5 * uRes) / uScale;
+  float K = 6.2831853 / 2400.0;
+  float t = uTime;
+  vec2 warp = vec2(sin(w.y * K * 9.0 + t * 0.9) + 0.6 * sin((w.x + w.y) * K * 14.0 - t * 1.3),
+                   cos(w.x * K * 8.0 - t * 0.8) + 0.6 * sin((w.x - w.y) * K * 13.0 + t * 1.1));
+  vec2 fp = w + warp * 4.0;
+  vec2 tc = fp / 60.0;
+  vec2 tf = abs(fract(tc) - 0.5);
+  float grout = smoothstep(0.462, 0.49, max(tf.x, tf.y));
+  float tv = hash2(mod(floor(tc), 40.0)).x;
+  vec3 tile = vec3(0.95, 0.995, 1.0) - tv * 0.035;
+  vec3 floorC = mix(tile, vec3(0.74, 0.90, 0.95), grout);
+  vec2 cp = w + warp * 10.0;
+  float e1 = vEdge(cp / 240.0, t * 0.5, 10.0);
+  float e2 = vEdge(cp / 160.0 + vec2(3.7, 1.9), t * 0.7 + 1.3, 15.0);
+  float c1 = 1.0 - smoothstep(0.0, 0.2, e1);
+  float c2 = 1.0 - smoothstep(0.0, 0.16, e2);
+  float ca = c1 * c1 * 0.5 + c2 * c2 * 0.3;
+  vec3 col = floorC * vec3(0.40, 0.84, 0.93);
+  col += ca * vec3(0.36, 0.42, 0.38);
+  col = mix(col, vec3(0.16, 0.64, 0.81), 0.16);
+  vec2 sp = fc / uRes;
+  vec2 gd = sp - vec2(0.12, 0.02);
+  col += exp(-dot(gd, gd) * 3.2) * vec3(0.16, 0.18, 0.15);
+  col *= 1.0 - 0.12 * smoothstep(0.35, 0.85, length(sp - 0.5));
+  gl_FragColor = vec4(min(col, vec3(1.0)), 1.0);
+}`;
+  function sh(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; }
+    return s;
+  }
+  const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);
+  if (!v || !f) return fallback();
+  const prog = gl.createProgram();
+  gl.attachShader(prog, v); gl.attachShader(prog, f); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return fallback();
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const uRes = gl.getUniformLocation(prog, 'uRes'), uCam = gl.getUniformLocation(prog, 'uCam');
+  const uScale = gl.getUniformLocation(prog, 'uScale'), uTime = gl.getUniformLocation(prog, 'uTime');
+  return {
+    ok: true,
+    resize() { gl.viewport(0, 0, bg.width, bg.height); },
+    draw(t, cx, cy, sc) {
+      const P = 2400;
+      gl.uniform2f(uRes, bg.width, bg.height);
+      gl.uniform2f(uCam, ((cx % P) + P) % P, ((cy % P) + P) % P);
+      gl.uniform1f(uScale, sc);
+      gl.uniform1f(uTime, t % 10000);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+  };
+})();
+
+/* ---------- スプライト ---------- */
+const S = {};
+function mkCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h === undefined ? w : h));
+  return c;
+}
+
+// 浮き輪の陰影（ビニールのつや）。1ピクセルずつ光を計算して作る
+function buildRingOverlay(R) {
+  const rin = R * (1 - TUBE), ext = 6;
+  const s = Math.ceil((R + ext + 1) * 2 * PX);
+  const c = mkCanvas(s); c.hw = s / (2 * PX);
+  const g = c.getContext('2d');
+  const img = g.createImageData(s, s), d = img.data;
+  const cc = s / 2, Rp = R * PX, rinp = rin * PX, rc = (Rp + rinp) / 2, tr = (Rp - rinp) / 2;
+  const extp = ext * PX, aop = 8 * PX;
+  const L = LIGHT, Hv = HALF;
+  for (let y = 0; y < s; y++) {
+    const dy = y + 0.5 - cc;
+    for (let x = 0; x < s; x++) {
+      const dx = x + 0.5 - cc;
+      const r = Math.sqrt(dx * dx + dy * dy);
+      const i = (y * s + x) * 4;
+      const ed = tr - Math.abs(r - rc);
+      let a = 0, cr = 0, cg = 0, cb = 0;
+      if (ed > -0.5) {
+        const cov = Math.min(1, ed + 0.5);
+        let u = (r - rc) / tr; if (u > 0.995) u = 0.995; else if (u < -0.995) u = -0.995;
+        const nz = Math.sqrt(1 - u * u), nx = u * dx / r, ny = u * dy / r;
+        const diff = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+        const nh = Math.max(0, nx * Hv[0] + ny * Hv[1] + nz * Hv[2]);
+        const spec = Math.min(1, Math.pow(nh, 70) * 1.0 + Math.pow(nh, 12) * 0.2);
+        const rim = Math.pow(1 - nz, 2) * Math.max(0, nx * 0.55 + ny * 0.83) * 0.38;
+        const dark = clamp(0.98 - (0.40 + 0.66 * diff), 0, 0.6);
+        let A = dark, pr = 8 * dark, pg = 40 * dark, pb = 70 * dark;
+        pr = pr * (1 - rim) + 170 * rim; pg = pg * (1 - rim) + 240 * rim; pb = pb * (1 - rim) + 255 * rim; A = A * (1 - rim) + rim;
+        pr = pr * (1 - spec) + 255 * spec; pg = pg * (1 - spec) + 255 * spec; pb = pb * (1 - spec) + 255 * spec; A = A * (1 - spec) + spec;
+        const iA = 1 / Math.max(A, 1e-4);
+        cr = pr * iA; cg = pg * iA; cb = pb * iA; a = A * cov;
+      } else if (r > Rp && r < Rp + extp) {
+        const k = 1 - (r - Rp) / extp; a = 0.30 * k * k; cr = cg = cb = 255;
+      } else if (r < rinp && r > rinp - aop) {
+        const k = 1 - (rinp - r) / aop; a = 0.18 * k * k; cr = 5; cg = 45; cb = 70;
+      }
+      d[i] = cr; d[i + 1] = cg; d[i + 2] = cb; d[i + 3] = a * 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+function buildRingShadow(R) {
+  const rin = R * (1 - TUBE), blur = 16, r1 = R + blur, r0 = Math.max(1, rin - blur);
+  const s = Math.ceil((r1 + 1) * 2 * PX);
+  const c = mkCanvas(s); c.hw = s / (2 * PX);
+  const g = c.getContext('2d');
+  g.translate(s / 2, s / 2); g.scale(PX, PX);
+  const gr = g.createRadialGradient(0, 0, r0, 0, 0, r1);
+  const st = v => clamp((v - r0) / (r1 - r0), 0, 1);
+  gr.addColorStop(0, 'rgba(0,55,85,0)');
+  gr.addColorStop(st(rin + 4), 'rgba(0,55,85,0.30)');
+  gr.addColorStop(st(R - 4), 'rgba(0,55,85,0.30)');
+  gr.addColorStop(1, 'rgba(0,55,85,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r1, 0, TAU); g.fill();
+  return c;
+}
+function buildRingGlow(R) {
+  const r1 = R * 1.9;
+  const s = Math.ceil((r1 + 1) * 2 * PX * 0.5);   // 光はぼんやりでよいので半分の解像度
+  const c = mkCanvas(s); c.hw = r1 + 1;
+  const g = c.getContext('2d');
+  const k = s / (2 * (r1 + 1));
+  g.translate(s / 2, s / 2); g.scale(k, k);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, r1);
+  gr.addColorStop(0, 'rgba(255,240,180,0)');
+  gr.addColorStop(R * 0.55 / r1, 'rgba(255,240,180,0.10)');
+  gr.addColorStop(R * 0.86 / r1, 'rgba(255,238,170,0.60)');
+  gr.addColorStop(R * 1.06 / r1, 'rgba(255,232,160,0.52)');
+  gr.addColorStop(0.78, 'rgba(255,226,150,0.14)');
+  gr.addColorStop(1, 'rgba(255,220,140,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r1, 0, TAU); g.fill();
+  return c;
+}
+function buildAlbedo(kind, color, R) {
+  const rin = R * (1 - TUBE);
+  const s = Math.ceil((R + 1) * 2 * PX);
+  const c = mkCanvas(s); c.hw = s / (2 * PX);
+  const g = c.getContext('2d');
+  g.translate(s / 2, s / 2); g.scale(PX, PX);
+  const cols = kind === 'goal' ? RAINBOW : [color, '#ffffff'];
+  const n = kind === 'goal' ? 12 : 8;
+  for (let i = 0; i < n; i++) {
+    const a0 = i / n * TAU, a1 = (i + 1) / n * TAU + 0.006;
+    g.beginPath(); g.arc(0, 0, R, a0, a1); g.arc(0, 0, rin, a1, a0, true); g.closePath();
+    g.fillStyle = cols[i % cols.length]; g.fill();
+  }
+  // 空気の栓（小さなでっぱり）
+  g.beginPath(); g.ellipse((R + rin) / 2, 0, 5, 7, 0, 0, TAU);
+  g.fillStyle = kind === 'goal' ? '#ffffff' : color; g.fill();
+  return c;
+}
+// ボール：色の円盤と、共通の陰影
+function buildBallBase(col) {
+  const s = Math.ceil(2 * BALL_R * PX * 1.5) + 2;
+  const c = mkCanvas(s); const g = c.getContext('2d');
+  const rp = s / 2 - 1; c.k = (s / 2) / rp;
+  g.fillStyle = col; g.beginPath(); g.arc(s / 2, s / 2, rp, 0, TAU); g.fill();
+  return c;
+}
+function buildBallOverlay() {
+  const s = Math.ceil(2 * BALL_R * PX * 1.5) + 2;
+  const c = mkCanvas(s); const g = c.getContext('2d');
+  const rp = s / 2 - 1; c.k = (s / 2) / rp;
+  const img = g.createImageData(s, s), d = img.data, cc = s / 2;
+  const L = LIGHT, Hv = HALF;
+  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+    const nx = (x + 0.5 - cc) / rp, ny = (y + 0.5 - cc) / rp;
+    const r2 = nx * nx + ny * ny, rr = Math.sqrt(r2);
+    const cov = clamp((1 - rr) * rp + 0.5, 0, 1);
+    const i = (y * s + x) * 4;
+    if (cov <= 0) { d[i + 3] = 0; continue; }
+    const nz = Math.sqrt(Math.max(0, 1 - Math.min(1, r2)));
+    const diff = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+    const nh = Math.max(0, nx * Hv[0] + ny * Hv[1] + nz * Hv[2]);
+    const spec = Math.min(1, Math.pow(nh, 80) * 1.0 + Math.pow(nh, 14) * 0.22);
+    const rim = Math.pow(1 - nz, 2.5) * Math.max(0, nx * 0.55 + ny * 0.83) * 0.55;
+    const dark = clamp(0.95 - (0.36 + 0.7 * diff) + Math.pow(1 - nz, 3) * 0.15, 0, 0.62);
+    let A = dark, pr = 10 * dark, pg = 35 * dark, pb = 65 * dark;
+    pr = pr * (1 - rim) + 175 * rim; pg = pg * (1 - rim) + 240 * rim; pb = pb * (1 - rim) + 255 * rim; A = A * (1 - rim) + rim;
+    pr = pr * (1 - spec) + 255 * spec; pg = pg * (1 - spec) + 255 * spec; pb = pb * (1 - spec) + 255 * spec; A = A * (1 - spec) + spec;
+    const iA = 1 / Math.max(A, 1e-4);
+    d[i] = pr * iA; d[i + 1] = pg * iA; d[i + 2] = pb * iA; d[i + 3] = A * cov * 255;
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+function buildSoftDisc(rgb, alpha, size) {
+  const s = Math.ceil(size * PX);
+  const c = mkCanvas(s); const g = c.getContext('2d');
+  const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, `rgba(${rgb},${alpha})`);
+  gr.addColorStop(0.55, `rgba(${rgb},${alpha * 0.6})`);
+  gr.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  return c;
+}
+function buildGlowDot(col) {
+  const s = 64, c = mkCanvas(s), g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.18, col);
+  gr.addColorStop(0.45, col + '66');
+  gr.addColorStop(1, col + '00');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  return c;
+}
+// アヒル（上から見た形）。+x 方向が前
+function buildDuck() {
+  const wu = 92, hu = 62;
+  const c = mkCanvas(wu * PX, hu * PX); c.wu = wu; c.hu = hu;
+  const g = c.getContext('2d');
+  g.translate(c.width / 2, c.height / 2); g.scale(PX, PX);
+  // しっぽ
+  g.fillStyle = '#ffcf1f';
+  g.beginPath(); g.moveTo(-28, -10); g.quadraticCurveTo(-46, -2, -43, 0); g.quadraticCurveTo(-46, 2, -28, 10); g.closePath(); g.fill();
+  // からだ
+  let gr = g.createRadialGradient(-12, -10, 4, -4, 0, 36);
+  gr.addColorStop(0, '#fff6a8'); gr.addColorStop(0.45, '#ffd92e'); gr.addColorStop(1, '#e9a400');
+  g.fillStyle = gr; g.beginPath(); g.ellipse(-4, 0, 32, 23, 0, 0, TAU); g.fill();
+  // はね
+  g.strokeStyle = 'rgba(200,130,0,0.45)'; g.lineWidth = 2.2; g.lineCap = 'round';
+  g.beginPath(); g.ellipse(-8, -12, 16, 6, -0.12, 0.2, Math.PI - 0.2); g.stroke();
+  g.beginPath(); g.ellipse(-8, 12, 16, 6, 0.12, Math.PI + 0.2, TAU - 0.2); g.stroke();
+  // くちばし
+  gr = g.createLinearGradient(30, -6, 38, 6);
+  gr.addColorStop(0, '#ffb04a'); gr.addColorStop(1, '#ff7a1a');
+  g.fillStyle = gr; g.beginPath(); g.ellipse(33, 0, 10, 7, 0, 0, TAU); g.fill();
+  // あたま
+  gr = g.createRadialGradient(14, -6, 2, 19, 0, 17);
+  gr.addColorStop(0, '#fff7b0'); gr.addColorStop(0.5, '#ffdb33'); gr.addColorStop(1, '#efab00');
+  g.fillStyle = gr; g.beginPath(); g.arc(19, 0, 16, 0, TAU); g.fill();
+  // め
+  g.fillStyle = '#2a1a10';
+  g.beginPath(); g.arc(24, -10, 2.8, 0, TAU); g.fill();
+  g.beginPath(); g.arc(24, 10, 2.8, 0, TAU); g.fill();
+  g.fillStyle = '#ffffff';
+  g.beginPath(); g.arc(23.2, -10.8, 1, 0, TAU); g.fill();
+  g.beginPath(); g.arc(23.2, 9.2, 1, 0, TAU); g.fill();
+  // つや
+  g.fillStyle = 'rgba(255,255,255,0.55)';
+  g.beginPath(); g.ellipse(-14, -9, 9, 4, -0.4, 0, TAU); g.fill();
+  g.beginPath(); g.ellipse(14, -7, 4, 2.4, -0.5, 0, TAU); g.fill();
+  return c;
+}
+function buildPetal() {
+  const wu = 30, hu = 22;
+  const c = mkCanvas(wu * PX, hu * PX); c.wu = wu; c.hu = hu;
+  const g = c.getContext('2d');
+  g.translate(c.width / 2, c.height / 2); g.scale(PX, PX);
+  const gr = g.createLinearGradient(-14, 0, 14, 0);
+  gr.addColorStop(0, '#ffe4ee'); gr.addColorStop(0.5, '#ff9fc0'); gr.addColorStop(1, '#ff6f9f');
+  g.fillStyle = gr;
+  g.beginPath(); g.moveTo(-13, 0);
+  g.bezierCurveTo(-8, -11, 8, -11, 13, -3);
+  g.quadraticCurveTo(10, 0, 13, 3);
+  g.bezierCurveTo(8, 11, -8, 11, -13, 0); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.5)';
+  g.beginPath(); g.ellipse(-2, -4, 6, 2, -0.2, 0, TAU); g.fill();
+  return c;
+}
+function buildSprites() {
+  S.ringOv = {}; S.ringSh = {}; S.ringGlow = {};
+  for (const R of RS.concat([GOAL_R])) {
+    S.ringOv[R] = buildRingOverlay(R);
+    S.ringSh[R] = buildRingShadow(R);
+    S.ringGlow[R] = buildRingGlow(R);
+  }
+  S.ballBase = BALL_STYLES.map(st => buildBallBase(st.base));
+  S.ballOv = buildBallOverlay();
+  S.ballSh = buildSoftDisc('0,55,85', 0.42, BALL_R * 3);
+  S.glow = {};
+  for (const col of SPARK_COLS.concat(['#fff1b0'])) S.glow[col] = buildGlowDot(col);
+  S.duck = buildDuck();
+  S.petal = buildPetal();
+}
+
+/* ---------- 音（WebAudio。やさしい音量） ---------- */
+let actx = null, master = null, noiseBuf = null, rollGain = null, rollFilt = null;
+const pendingSfx = [];
+function unlockAudio() {
+  try {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      actx = new AC();
+      const comp = actx.createDynamicsCompressor();
+      comp.threshold.value = -20; comp.knee.value = 18; comp.ratio.value = 4;
+      master = actx.createGain(); master.gain.value = 0.7;
+      master.connect(comp); comp.connect(actx.destination);
+      const len = Math.floor(actx.sampleRate * 2);
+      noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      rollFilt = actx.createBiquadFilter(); rollFilt.type = 'lowpass'; rollFilt.frequency.value = 300; rollFilt.Q.value = 0.6;
+      rollGain = actx.createGain(); rollGain.gain.value = 0;
+      src.connect(rollFilt); rollFilt.connect(rollGain); rollGain.connect(master); src.start();
+      actx.onstatechange = () => { if (actx.state === 'running') flushSfx(); };
+    }
+    const b = actx.createBuffer(1, 1, 22050), s = actx.createBufferSource();
+    s.buffer = b; s.connect(actx.destination); s.start(0);
+    if (actx.state !== 'running') {
+      const p = actx.resume();
+      if (p && p.then) p.then(flushSfx, () => {});
+    }
+  } catch (e) {}
+}
+function sfx(fn) {
+  if (!actx) return;
+  if (actx.state === 'running') { try { fn(actx.currentTime + 0.012); } catch (e) {} }
+  else pendingSfx.push({ fn, t: performance.now() });
+}
+function flushSfx() {
+  const now = performance.now();
+  while (pendingSfx.length) {
+    const p = pendingSfx.shift();
+    if (now - p.t < 800) { try { p.fn(actx.currentTime + 0.012); } catch (e) {} }
+  }
+}
+function env(g, t, a, peak, dur) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+}
+function tone(type, f0, f1, t, dur, peak, a) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.9);
+  env(g, t, a || 0.01, peak, dur);
+  o.connect(g); g.connect(master);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function hiss(t, dur, freq, q, peak, type) {
+  const s = actx.createBufferSource(); s.buffer = noiseBuf;
+  const f = actx.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.value = freq; f.Q.value = q;
+  const g = actx.createGain(); env(g, t, 0.006, peak, dur);
+  s.connect(f); f.connect(g); g.connect(master);
+  s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+}
+function bell(f, t, peak, dur) {
+  dur = dur || 1.2;
+  tone('sine', f, f, t, dur, peak, 0.005);
+  tone('sine', f * 2.01, f * 2.01, t, dur * 0.5, peak * 0.22, 0.005);
+  tone('sine', f * 3.0, f * 3.0, t, dur * 0.25, peak * 0.07, 0.005);
+}
+const SND = {
+  hop: t => { tone('triangle', 380, 820, t, 0.16, 0.09); hiss(t, 0.12, 2600, 0.8, 0.02, 'bandpass'); },
+  land: t => { tone('sine', 820, 240, t, 0.14, 0.11); hiss(t, 0.1, 1400, 0.8, 0.045); },
+  bump: t => { tone('sine', 230, 160, t, 0.07, 0.04); },
+  splash: t => { hiss(t, 0.32, 1100, 0.6, 0.07); tone('sine', 600, 180, t, 0.2, 0.06); },
+  back: t => { tone('sine', 330, 660, t, 0.5, 0.06, 0.08); bell(1318.5, t + 0.2, 0.025, 0.9); },
+  chime: t => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bell(f, t + i * 0.14, 0.07, 1.7)); },
+  fire: t => {
+    hiss(t, 0.35, 1800, 1.2, 0.03, 'bandpass');
+    for (let i = 0; i < 9; i++) {
+      const t2 = t + 0.32 + i * 0.065 + Math.random() * 0.04;
+      tone('sine', 1300 + Math.random() * 900, 480, t2, 0.13, 0.035);
+    }
+    const notes = [1567.98, 2093, 2349.3, 2637, 3136];
+    for (let i = 0; i < 6; i++) bell(notes[(Math.random() * notes.length) | 0], t + 0.6 + i * 0.12 + Math.random() * 0.05, 0.016, 0.8);
+  },
+  bubble: t => { for (let i = 0; i < 3; i++) tone('sine', 260 + i * 90, 620 + i * 120, t + i * 0.22, 0.16, 0.035, 0.02); },
+  pop: t => { tone('sine', 1300, 500, t, 0.08, 0.08); bell(1567.98, t + 0.06, 0.05, 0.9); bell(2093, t + 0.18, 0.04, 0.9); },
+  squeak: t => {
+    tone('triangle', 900, 1250, t, 0.13, 0.05);
+    tone('triangle', 1000, 1350, t + 0.18, 0.13, 0.05);
+  },
+  plop: (t, i) => { tone('sine', 560 + i * 70, 250 + i * 35, t, 0.12, 0.06); hiss(t, 0.06, 1800, 0.7, 0.02); },
+  twinkle: t => { bell(1760, t, 0.04, 1.0); bell(2349.3, t + 0.12, 0.03, 1.0); },
+};
+
+/* ---------- 世界の状態 ---------- */
+let rings = [];
+let goalRing = null;
+let level = 1;
+const leader = {
+  style: 0, state: 'orbit', ring: null, th: 0, w: 0.8, dir: 1, r: 40,
+  x: 0, y: 0, h: 0, px: 0, py: 0, sc: 1,
+  orbitT: 0, fl: null, sv: { x: 0, y: 0 }, floatT: 0, fv: { x: 0, y: 0 },
+  dots: null, wake: [], speed: 0, sprayT: 0, rippleT: 0
+};
+const friends = [];
+let path = [], pathD = 0;
+const ripples = [], parts = [], waves = [], ducks = [], petals = [], twinkles = [];
+let bubble = null;
+let inputLock = false, levelDone = false, pendingTap = 0, hasInput = false, lastInput = 0, demoDone = false;
+const cam = { from: 0, to: 0, t: 1, dur: 1 };
+const timers = [];
+function later(sec, fn) { timers.push({ t: gt + sec, fn }); }
+
+function makeDots() {
+  const base = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  const dots = base.map(v => v.slice());
+  for (let k = 0; k < 3; k++) rollDots(dots, rand() - 0.5, rand() - 0.5, 1 + rand() * 2, 1);
+  return dots;
+}
+// 転がり：速度 (vx,vy) で dt 秒ぶん球を回す
+function rollDots(dots, vx, vy, speedOverride, dt) {
+  const sp = speedOverride !== undefined ? speedOverride : Math.hypot(vx, vy);
+  const m = Math.hypot(vx, vy);
+  if (m < 1e-4 || sp < 1e-4) return;
+  const ang = speedOverride !== undefined ? sp : sp * dt / BALL_R;
+  const kx = -vy / m, ky = vx / m;
+  const c = Math.cos(ang), s = Math.sin(ang), oc = 1 - c;
+  for (const p of dots) {
+    const px = p[0], py = p[1], pz = p[2];
+    const cx = ky * pz, cy = -kx * pz, cz = kx * py - ky * px;
+    const kd = kx * px + ky * py;
+    p[0] = px * c + cx * s + kx * kd * oc;
+    p[1] = py * c + cy * s + ky * kd * oc;
+    p[2] = pz * c + cz * s;
+  }
+}
+
+function makeRing(x, y, R, kind, idx, color) {
+  const r = {
+    x, y, R, rin: R * (1 - TUBE), kind, idx, color: color || '#2ea6ff',
+    rot: rand() * TAU, rotV: 0, rotIdle: (rand() < 0.5 ? -1 : 1) * 0.06,
+    ph: rand() * TAU, ox: 0, oy: 0, vx: 0, vy: 0, cx: x, cy: y,
+    glow: 0, lit: 0, litTarget: 0, appear: 1, appearDelay: -1, sinking: false, sink: 0,
+    fade: 1, albOld: null, oldKind: null, oldColor: null,
+    driftA: 0, driftPh: rand() * TAU, driftS: 0.35 + rand() * 0.25, twT: 0,
+    alb: null
+  };
+  r.alb = buildAlbedo(kind, r.color, R);
+  return r;
+}
+
+function validLayout(start, pts) {
+  const all = [start].concat(pts);
+  for (let i = 1; i < all.length; i++) {
+    const a = all[i - 1], b = all[i];
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    if (d > MAXJ || d < a.R + b.R + 60) return false;
+  }
+  for (let i = 0; i < all.length; i++) for (let j = i + 2; j < all.length; j++) {
+    const a = all[i], b = all[j];
+    if (Math.hypot(b.x - a.x, b.y - a.y) < a.R + b.R + 50) return false;
+  }
+  return true;
+}
+// 面ごとに浮き輪の並びを作る（ジグザグ・波・山・谷・まっすぐ・ばらばら）
+function genLevel(start) {
+  const J = level <= 4 ? level : 3 + Math.floor(rand() * 3);
+  const pats = ['zig', 'wave', 'arcUp', 'arcDown', 'line', 'rand'];
+  let pts = null;
+  for (let att = 0; att < 300 && !pts; att++) {
+    const pat = pats[Math.floor(rand() * pats.length)];
+    const span = Math.min(1000, 180 + J * 215 + rand() * 120);
+    const A = 160 + rand() * 100, zs = start.y > CAM_Y ? -1 : 1, ph = rand() * TAU;
+    const yEnd = BAND_Y0 + rand() * (BAND_Y1 - BAND_Y0);
+    const cand = [];
+    for (let i = 1; i <= J; i++) {
+      const t = i / J;
+      const x = start.x + span * t + (i < J ? (rand() - 0.5) * 100 : 0);
+      let y;
+      if (pat === 'zig') y = CAM_Y + A * zs * (i % 2 ? 1 : -1);
+      else if (pat === 'wave') y = CAM_Y + A * Math.sin(ph + t * Math.PI * 1.7);
+      else if (pat === 'arcUp') y = lerp(start.y, yEnd, t) - 280 * Math.sin(Math.PI * t);
+      else if (pat === 'arcDown') y = lerp(start.y, yEnd, t) + 280 * Math.sin(Math.PI * t);
+      else if (pat === 'line') y = lerp(start.y, yEnd, t);
+      else y = BAND_Y0 + rand() * (BAND_Y1 - BAND_Y0);
+      y = clamp(y + (rand() - 0.5) * 60, BAND_Y0, BAND_Y1);
+      cand.push({ x, y, R: i === J ? GOAL_R : RS[Math.floor(rand() * RS.length)] });
+    }
+    if (validLayout(start, cand)) pts = cand;
+  }
+  if (!pts) {
+    pts = [];
+    for (let i = 1; i <= 2; i++) pts.push({ x: start.x + 350 * i, y: start.y, R: i === 2 ? GOAL_R : 118 });
+  }
+  let prev = start.color;
+  return pts.map((p, i) => {
+    const last = i === pts.length - 1;
+    let col = null;
+    if (!last) {
+      do { col = RING_COLORS[Math.floor(rand() * RING_COLORS.length)]; } while (col === prev);
+      prev = col;
+    }
+    const r = makeRing(p.x, p.y, p.R, last ? 'goal' : 'normal', i + 1, col);
+    if (!last && level >= 6 && rand() < 0.5) r.driftA = 20;
+    return r;
+  });
+}
+function bboxCenterX(list) {
+  let a = 1e9, b = -1e9;
+  for (const r of list) { a = Math.min(a, r.x - r.R); b = Math.max(b, r.x + r.R); }
+  return (a + b) / 2;
+}
+
+function initWorld() {
+  const a = makeRing(300, 450, 124, 'normal', 0, '#2ea6ff');
+  const b = makeRing(790, 400, GOAL_R, 'goal', 1);
+  rings = [a, b]; goalRing = b;
+  camX = bboxCenterX(rings); cam.to = camX; cam.t = 1;
+  leader.ring = a; leader.th = Math.PI * 0.62; leader.dir = 1; leader.w = 0.7;
+  leader.r = a.rin - BALL_R - 10;
+  leader.x = a.x + Math.cos(leader.th) * leader.r; leader.y = a.y + Math.sin(leader.th) * leader.r;
+  leader.px = leader.x; leader.py = leader.y;
+  leader.dots = makeDots();
+  path = [{ x: leader.x, y: leader.y, h: 0, d: 0 }]; pathD = 0;
+  const VW = W / SCALE, VH = H / SCALE;
+  for (let i = 0; i < 5; i++) {
+    petals.push({ x: camX - VW / 2 + rand() * VW, y: camY - VH / 2 + rand() * VH, rot: rand() * TAU,
+      vr: (rand() - 0.5) * 0.4, ph: rand() * TAU, sc: 0.8 + rand() * 0.5 });
+  }
+}
+
+/* ---------- 演出の部品 ---------- */
+function addRipple(x, y, r0, r1, dur, a, w) { ripples.push({ x, y, r0, r1, t: 0, dur, a, w }); }
+function addDrops(x, y, n, sp, up) {
+  for (let i = 0; i < n; i++) {
+    const a = rand() * TAU, v = sp * (0.4 + rand() * 0.6);
+    parts.push({ kind: 'drop', x, y, h: 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vh: up * (0.6 + rand() * 0.5),
+      life: 0, max: 2, size: 2.5 + rand() * 2.5, col: '#ffffff', px: x, py: y });
+  }
+}
+function addSparkles(x, y, n, rad) {
+  for (let i = 0; i < n; i++) {
+    const a = rand() * TAU, rr = rad * (0.85 + rand() * 0.3);
+    parts.push({ kind: 'glint', x: x + Math.cos(a) * rr, y: y + Math.sin(a) * rr, h: 0,
+      vx: Math.cos(a) * 25, vy: Math.sin(a) * 25, vh: 40 + rand() * 60, life: -rand() * 0.6, max: 1.2 + rand() * 0.6,
+      size: 10 + rand() * 10, col: '#fff1b0', px: 0, py: 0 });
+  }
+}
+function fireworks(ring, big) {
+  const n = big ? 70 : 54;
+  const cols = SPARK_COLS;
+  const c0 = cols[(rand() * cols.length) | 0];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + rand() * 0.08, v = (big ? 330 : 270) + rand() * 120;
+    const col = rand() < 0.55 ? c0 : cols[(rand() * cols.length) | 0];
+    parts.push({ kind: 'spark', x: ring.cx, y: ring.cy, h: 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+      vh: 520 + rand() * 180, life: 0, max: 1.6 + rand() * 0.5, size: 16 + rand() * 8, col, px: ring.cx, py: ring.cy });
+  }
+  addDrops(ring.cx, ring.cy, 18, 160, 520);
+  addRipple(ring.cx, ring.cy, ring.rin * 0.3, ring.R * 2.2, 1.4, 0.5, 6);
+}
+
+/* ---------- 入力 ---------- */
+function toWorld(sx, sy) { return { x: camX + (sx - W / 2) / SCALE, y: camY + (sy - H / 2) / SCALE }; }
+function onPointerDown(e) {
+  unlockAudio();
+  if (e && e.cancelable) e.preventDefault();
+  hasInput = true; lastInput = gt;
+  if (e && e.clientX !== undefined) {
+    const p = toWorld(e.clientX, e.clientY);
+    addRipple(p.x, p.y, 6, 60, 0.9, 0.35, 3);
+  }
+  tryRelease();
+}
+function tryRelease() {
+  if (inputLock || leader.state !== 'orbit' || leader.orbitT < 0.25) return;
+  const tg = aimTarget(aimWin());
+  if (tg) release(tg);
+  else pendingTap = gt + lookAhead();   // 少し先で狙いが合うなら、そのとき跳ぶ（やさしい判定）
+}
+window.addEventListener('pointerdown', onPointerDown, { passive: false });
+['touchstart', 'touchend', 'pointerup', 'click', 'keydown'].forEach(ev =>
+  window.addEventListener(ev, e => {
+    unlockAudio();
+    if (ev === 'touchstart' && e.cancelable) e.preventDefault();
+  }, { passive: false }));
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => {
+  if (!actx) return;
+  if (document.hidden) { try { actx.suspend(); } catch (e) {} }
+  else { try { actx.resume(); } catch (e) {} }
+});
+
+/* ---------- ねらい・発射 ---------- */
+function aimWin() { return level === 1 ? 1.4 : 0.82; }
+function lookAhead() { return level === 1 ? 0.75 : level === 2 ? 0.5 : 0.38; }
+function tangent() { return { x: -Math.sin(leader.th) * leader.dir, y: Math.cos(leader.th) * leader.dir }; }
+function aimTarget(win) {
+  const cur = leader.ring;
+  if (!cur) return null;
+  const t = tangent();
+  let best = null, bs = 1e9;
+  for (const r of rings) {
+    if (r === cur || r.sinking || r.appear < 1 || r.idx <= cur.idx) continue;
+    const dx = r.cx - leader.x, dy = r.cy - leader.y, dist = Math.hypot(dx, dy);
+    if (dist > AIM_RANGE) continue;
+    const ang = Math.acos(clamp((dx * t.x + dy * t.y) / dist, -1, 1));
+    if (ang <= win) {
+      const sc = ang + (r.idx - cur.idx - 1) * 0.25;
+      if (sc < bs) { bs = sc; best = r; }
+    }
+  }
+  return best;
+}
+function missLanding(P0, tx, ty) {
+  const VW = W / SCALE, VH = H / SCALE;
+  const x0 = camX - VW / 2 + 70, x1 = camX + VW / 2 - 70, y0 = camY - VH / 2 + 70, y1 = camY + VH / 2 - 70;
+  for (const d of [210, 250, 180, 290, 150, 330, 120]) {
+    const x = P0.x + tx * d, y = P0.y + ty * d;
+    if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+    let ok = true;
+    for (const r of rings) {
+      if (r.appear <= 0) continue;
+      if (Math.hypot(x - r.cx, y - r.cy) < r.R + BALL_R + 10) { ok = false; break; }
+    }
+    if (ok) return { x, y };
+  }
+  return { x: clamp(P0.x + tx * 200, x0, x1), y: clamp(P0.y + ty * 200, y0, y1) };
+}
+function release(target) {
+  pendingTap = 0;
+  const home = leader.ring;
+  const t = tangent();
+  const P0 = { x: leader.x, y: leader.y };
+  let off = null, Lx, Ly;
+  if (target) {
+    const s = Math.max(0, (target.cx - P0.x) * t.x + (target.cy - P0.y) * t.y);
+    let ox = P0.x + t.x * s - target.cx, oy = P0.y + t.y * s - target.cy;
+    const om = Math.hypot(ox, oy), lim = target.rin * 0.42;
+    if (om > lim) { ox *= lim / om; oy *= lim / om; }
+    off = { x: ox, y: oy };
+    Lx = target.cx + ox; Ly = target.cy + oy;
+  } else {
+    const L = missLanding(P0, t.x, t.y);
+    Lx = L.x; Ly = L.y;
+  }
+  const dist = Math.hypot(Lx - P0.x, Ly - P0.y);
+  leader.fl = {
+    P0, C: { x: P0.x + t.x * dist * 0.5, y: P0.y + t.y * dist * 0.5 },
+    ring: target, off, L: { x: Lx, y: Ly }, tan: t,
+    T: target ? 0.32 + dist / 950 : 0.3 + dist / 800,
+    H: target ? Math.min(160, 50 + dist * 0.2) : 70 + dist * 0.12,
+    t: 0, ret: false
+  };
+  leader.state = 'flight';
+  home.vx -= t.x * 60; home.vy -= t.y * 60;
+  addRipple(P0.x, P0.y, BALL_R, BALL_R + 45, 0.7, 0.45, 3);
+  sfx(SND.hop);
+}
+function landInRing(ring, dx, dy) {
+  const m = Math.hypot(dx, dy) || 1;
+  dx /= m; dy /= m;
+  leader.state = 'slide';
+  leader.ring = ring;
+  leader.sv = { x: dx * 320, y: dy * 320 };
+  ring.vx += dx * 70; ring.vy += dy * 70;
+  addRipple(leader.x, leader.y, BALL_R * 0.8, BALL_R + 50, 0.8, 0.55, 3.5);
+  addRipple(leader.x, leader.y, BALL_R * 0.5, BALL_R + 28, 0.6, 0.4, 2);
+  addDrops(leader.x, leader.y, 7, 90, 260);
+  sfx(SND.land);
+}
+
+/* ---------- お祝い ---------- */
+function celebrate(ring) {
+  levelDone = true; inputLock = true; pendingTap = 0;
+  later(0.35, () => {
+    ring.litTarget = 1;
+    waves.push({ x: ring.cx, y: ring.cy, r0: ring.R, r1: ring.R * 3.2, t: 0, dur: 1.3 });
+    addSparkles(ring.cx, ring.cy, 14, ring.R * 0.86);
+    sfx(SND.chime);
+  });
+  later(1.9, () => { fireworks(ring, false); sfx(SND.fire); });
+  later(3.6, () => reward(ring));
+  later(5.6, () => nextLevel());
+}
+function reward(ring) {
+  if (friends.length < MAX_FRIENDS) {
+    bubble = { ring, t: 0, style: friends.length + 1 };
+    sfx(SND.bubble);
+  } else if (ducks.length < MAX_DUCKS) {
+    const a = -Math.PI / 2 + (rand() - 0.5) * 1.2;
+    const x = ring.cx + Math.cos(a) * (ring.R + 75), y = ring.cy + Math.sin(a) * (ring.R + 75);
+    ducks.push({ x, y, ang: a + Math.PI / 2, turn: 0, sp: 36, ph: rand() * TAU, appear: 0 });
+    addRipple(x, y, 10, 90, 1.0, 0.55, 4);
+    addDrops(x, y, 12, 120, 380);
+    sfx(SND.squeak);
+  } else {
+    fireworks(ring, true);
+    sfx(SND.fire);
+  }
+}
+function nextLevel() {
+  const g = goalRing;
+  for (const r of rings) if (r !== g) r.sinking = true;
+  g.albOld = g.alb; g.oldKind = 'goal'; g.oldColor = null; g.fade = 0;
+  g.kind = 'normal';
+  let col;
+  do { col = RING_COLORS[Math.floor(rand() * RING_COLORS.length)]; } while (col === '#ff5b9a');
+  g.color = col; g.alb = buildAlbedo('normal', col, g.R);
+  g.idx = 0; g.litTarget = 0;
+  level++;
+  const nr = genLevel(g);
+  nr.forEach((r, i) => { r.appear = 0; r.appearDelay = 1.1 + i * 0.4; rings.push(r); });
+  goalRing = nr[nr.length - 1];
+  cam.from = camX; cam.to = bboxCenterX([g].concat(nr)); cam.t = 0; cam.dur = 2.0;
+  later(1.1 + (nr.length - 1) * 0.4 + 0.75, () => { inputLock = false; levelDone = false; lastInput = gt; });
+}
+function onRingPop(r, i) {
+  addRipple(r.x, r.y, r.rin * 0.5, r.R + 60, 0.9, 0.5, 4);
+  addDrops(r.x, r.y, 8, 140, 300);
+  if (r.kind === 'goal') { sfx(SND.twinkle); addSparkles(r.x, r.y, 8, r.R * 0.86); }
+  else sfx(t => SND.plop(t, i));
+}
+
+/* ---------- 更新 ---------- */
+let rollTick = 0;
+function update(dt) {
+  gt += dt;
+  for (let i = timers.length - 1; i >= 0; i--) {
+    if (gt >= timers[i].t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
+  }
+  // カメラ
+  if (cam.t < 1) { cam.t = Math.min(1, cam.t + dt / cam.dur); camX = lerp(cam.from, cam.to, easeIO(cam.t)); }
+
+  // 浮き輪
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i];
+    if (r.appearDelay > 0) {
+      r.appearDelay -= dt;
+      if (r.appearDelay <= 0) { r.appearDelay = -1; r.appear = 0.001; onRingPop(r, r.idx); }
+    } else if (r.appear < 1) r.appear = Math.min(1, r.appear + dt / 0.6);
+    if (r.sinking) { r.sink += dt / 0.9; if (r.sink >= 1) { rings.splice(i, 1); continue; } }
+    if (r.fade < 1) r.fade = Math.min(1, r.fade + dt / 1.4);
+    r.lit += (r.litTarget - r.lit) * Math.min(1, dt * (r.litTarget > r.lit ? 5 : 1.0));
+    let fx = 0, fy = 0, tv = r.rotIdle;
+    if (leader.state === 'orbit' && leader.ring === r) {
+      const k = leader.w * leader.w * 7.5;
+      fx = Math.cos(leader.th) * k; fy = Math.sin(leader.th) * k;
+      tv = leader.dir * leader.w * 0.12;
+    }
+    r.vx += (-30 * r.ox - 5 * r.vx + fx) * dt; r.vy += (-30 * r.oy - 5 * r.vy + fy) * dt;
+    r.ox += r.vx * dt; r.oy += r.vy * dt;
+    r.rotV += (tv - r.rotV) * Math.min(1, dt * 1.5); r.rot += r.rotV * dt;
+    const dA = r.driftA;
+    r.cx = r.x + r.ox + Math.sin(gt * 0.7 + r.ph) * 1.8 + (dA ? Math.sin(gt * r.driftS + r.driftPh) * dA : 0);
+    r.cy = r.y + r.oy + Math.cos(gt * 0.6 + r.ph * 1.3) * 1.8 + (dA ? Math.cos(gt * r.driftS * 0.8 + r.driftPh) * dA * 0.7 : 0);
+  }
+
+  updateLeader(dt);
+  recordPath();
+  updateFriends(dt);
+
+  // ねらいの光（狙いが合った浮き輪がふわっと光る）
+  let aimR = null;
+  if (leader.state === 'orbit' && !inputLock && leader.orbitT > 0.25) aimR = aimTarget(aimWin() * 0.75);
+  const idle = gt - lastInput;
+  const boost = 1 + clamp((idle - 6) / 10, 0, 1) * 0.7;
+  for (const r of rings) {
+    const tg = r === aimR ? 1 : 0;
+    r.glow += (tg - r.glow) * Math.min(1, dt * (tg ? 14 : 3));
+    r.glowBoost = boost;
+    if (r.kind === 'goal' && r.appear >= 1 && !r.sinking && r.lit < 0.5) {
+      r.twT -= dt;
+      if (r.twT <= 0) {
+        r.twT = 0.5 + rand() * 0.5;
+        const a = -2.4 + rand() * 1.9, rr = (r.R + r.rin) / 2 + (rand() - 0.5) * 10;
+        twinkles.push({ ring: r, a, rr, t: 0, dur: 0.7, s: 9 + rand() * 7 });
+      }
+    }
+  }
+
+  // 自分から跳ぶお手本（最初の面で長く触られないとき、一度だけ）
+  if (!hasInput && !demoDone && level === 1 && gt > 15 && leader.state === 'orbit' && leader.orbitT > 1) {
+    const tg = aimTarget(0.3);
+    if (tg) { demoDone = true; release(tg); }
+  }
+
+  // しずく・花火
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.life += dt;
+    if (p.life < 0) continue;
+    p.px = p.x; p.py = p.y;
+    if (p.kind === 'drop') {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.h += p.vh * dt; p.vh -= 1300 * dt;
+      if (p.h <= 0) {
+        if (rand() < 0.5) addRipple(p.x, p.y, 2, 16 + rand() * 10, 0.6, 0.35, 1.5);
+        parts.splice(i, 1); continue;
+      }
+    } else if (p.kind === 'spark') {
+      const dr = Math.exp(-dt * 1.4);
+      p.vx *= dr; p.vy *= dr;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.h > 0) { p.h += p.vh * dt; p.vh -= 900 * dt; if (p.h <= 0) { p.h = 0; if (rand() < 0.4) addRipple(p.x, p.y, 3, 22, 0.7, 0.3, 1.5); } }
+      if (p.life > p.max) { parts.splice(i, 1); continue; }
+    } else {
+      p.x += p.vx * dt; p.y += p.vy * dt; p.h += p.vh * dt;
+      if (p.life > p.max) { parts.splice(i, 1); continue; }
+    }
+  }
+  for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.t += dt; if (r.t >= r.dur) ripples.splice(i, 1); }
+  for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.t += dt; if (w.t >= w.dur) waves.splice(i, 1); }
+  for (let i = twinkles.length - 1; i >= 0; i--) { const w = twinkles[i]; w.t += dt; if (w.t >= w.dur) twinkles.splice(i, 1); }
+
+  // 仲間が泡から出てくる
+  if (bubble) {
+    bubble.t += dt;
+    if (bubble.t >= 1.0) {
+      const r = bubble.ring;
+      const f = { style: bubble.style, dots: makeDots(), x: r.cx, y: r.cy, h: 0, px: r.cx, py: r.cy,
+        join: 0, jx: r.cx, jy: r.cy, sc: 1 };
+      friends.push(f);
+      addDrops(r.cx, r.cy, 14, 150, 420);
+      addRipple(r.cx, r.cy, 10, 70, 0.8, 0.6, 3);
+      addSparkles(r.cx, r.cy, 8, 30);
+      sfx(SND.pop);
+      bubble = null;
+    }
+  }
+
+  updateDucks(dt);
+  updatePetals(dt);
+
+  // 転がる音（勢いに合わせて少しだけ）
+  if (actx && actx.state === 'running' && (rollTick += dt) > 0.1) {
+    rollTick = 0;
+    const on = leader.state === 'orbit' ? clamp(leader.w / 3.6, 0, 1) : 0;
+    rollGain.gain.setTargetAtTime(0.035 * on * on, actx.currentTime, 0.12);
+    rollFilt.frequency.setTargetAtTime(180 + 420 * on, actx.currentTime, 0.12);
+  }
+}
+
+function wMax() { return Math.min(4.3, 3.5 + level * 0.05); }
+function updateLeader(dt) {
+  const L = leader;
+  L.px = L.x; L.py = L.y;
+  L.sc = 1;
+  if (L.state === 'orbit') {
+    const ring = L.ring;
+    L.orbitT += dt;
+    const wm = wMax();
+    L.w += (wm - L.w) * (1 - Math.exp(-dt * 1.1));
+    const s = clamp(L.w / wm, 0, 1);
+    const rw = ring.rin - BALL_R;
+    L.r += ((rw - (1 - s) * 12) - L.r) * Math.min(1, dt * 6);
+    L.th += L.dir * L.w * dt;
+    L.x = ring.cx + Math.cos(L.th) * L.r; L.y = ring.cy + Math.sin(L.th) * L.r; L.h = 0;
+    // 速いときは外側にしぶき
+    if (s > 0.8) {
+      L.sprayT -= dt;
+      if (L.sprayT <= 0) {
+        L.sprayT = 0.09 + rand() * 0.08;
+        const ca = Math.cos(L.th), sa = Math.sin(L.th), t = tangent();
+        parts.push({ kind: 'drop', x: L.x + ca * BALL_R * 0.8, y: L.y + sa * BALL_R * 0.8, h: 3,
+          vx: ca * 60 + t.x * 80 + (rand() - 0.5) * 30, vy: sa * 60 + t.y * 80 + (rand() - 0.5) * 30,
+          vh: 160 + rand() * 120, life: 0, max: 1, size: 1.8 + rand() * 1.6, col: '#fff', px: L.x, py: L.y });
+      }
+    }
+    if (pendingTap) {
+      const tg = aimTarget(aimWin());
+      if (tg) release(tg);
+      else if (gt > pendingTap) release(null);
+    }
+  } else if (L.state === 'flight') {
+    const f = L.fl;
+    f.t += dt / f.T;
+    const u = Math.min(1, f.t), iu = 1 - u;
+    let Lx, Ly;
+    if (f.ring) { Lx = f.ring.cx + f.off.x; Ly = f.ring.cy + f.off.y; } else { Lx = f.L.x; Ly = f.L.y; }
+    L.x = iu * iu * f.P0.x + 2 * iu * u * f.C.x + u * u * Lx;
+    L.y = iu * iu * f.P0.y + 2 * iu * u * f.C.y + u * u * Ly;
+    L.h = 4 * f.H * u * iu;
+    if (u >= 1) {
+      L.h = 0;
+      if (f.ring) landInRing(f.ring, Lx - f.C.x, Ly - f.C.y);
+      else {
+        L.state = 'float'; L.floatT = 0;
+        L.fv = { x: f.tan.x * 70, y: f.tan.y * 70 };
+        addRipple(L.x, L.y, BALL_R, BALL_R + 70, 1.0, 0.6, 4);
+        addRipple(L.x, L.y, BALL_R * 0.5, BALL_R + 40, 0.8, 0.45, 2.5);
+        addDrops(L.x, L.y, 12, 120, 340);
+        sfx(SND.splash);
+      }
+    }
+  } else if (L.state === 'float') {
+    L.floatT += dt;
+    const k = Math.exp(-dt * 2.5);
+    L.fv.x *= k; L.fv.y *= k;
+    L.x += L.fv.x * dt; L.y += L.fv.y * dt;
+    L.sc = 1 - 0.05 * Math.sin(L.floatT * 9) * Math.exp(-L.floatT * 2.5);
+    if (L.floatT > 0.95) {
+      // ふわりと元の浮き輪へもどる
+      const home = L.ring;
+      const vx = L.x - home.cx, vy = L.y - home.cy, m = Math.hypot(vx, vy) || 1;
+      const off = { x: vx / m * home.rin * 0.25, y: vy / m * home.rin * 0.25 };
+      const P0 = { x: L.x, y: L.y };
+      const Lx = home.cx + off.x, Ly = home.cy + off.y;
+      const dist = Math.hypot(Lx - P0.x, Ly - P0.y);
+      L.fl = { P0, C: { x: (P0.x + Lx) / 2, y: (P0.y + Ly) / 2 }, ring: home, off, L: { x: Lx, y: Ly },
+        tan: { x: 0, y: 0 }, T: 0.95 + dist / 1400, H: 150 + dist * 0.12, t: 0, ret: true };
+      L.state = 'flight';
+      addRipple(L.x, L.y, BALL_R, BALL_R + 40, 0.7, 0.4, 3);
+      sfx(SND.back);
+    }
+  } else if (L.state === 'slide') {
+    const ring = L.ring;
+    L.x += L.sv.x * dt; L.y += L.sv.y * dt; L.h = 0;
+    const rx = L.x - ring.cx, ry = L.y - ring.cy, rr = Math.hypot(rx, ry);
+    const rw = ring.rin - BALL_R;
+    if (rr >= rw) {
+      const th = Math.atan2(ry, rx);
+      const tX = -Math.sin(th), tY = Math.cos(th);
+      const vt = L.sv.x * tX + L.sv.y * tY;
+      L.dir = Math.abs(vt) < 50 ? L.dir : Math.sign(vt);
+      L.w = Math.max(1.4, Math.abs(vt) / rw);
+      L.th = th; L.r = rw; L.orbitT = 0;
+      L.x = ring.cx + Math.cos(th) * rw; L.y = ring.cy + Math.sin(th) * rw;
+      L.state = 'orbit';
+      ring.vx += Math.cos(th) * 40; ring.vy += Math.sin(th) * 40;
+      addRipple(L.x, L.y, 4, 26, 0.5, 0.4, 2);
+      sfx(SND.bump);
+      if (ring === goalRing && !levelDone) celebrate(ring);
+    }
+  }
+  const vx = (L.x - L.px) / Math.max(dt, 1e-4), vy = (L.y - L.py) / Math.max(dt, 1e-4);
+  L.speed = Math.hypot(vx, vy);
+  rollDots(L.dots, vx, vy, undefined, dt);
+  L.wake.push({ x: L.x, y: L.y, h: L.h });
+  if (L.wake.length > 16) L.wake.shift();
+  if (L.state === 'orbit' && L.speed > 120) {
+    L.rippleT -= dt;
+    if (L.rippleT <= 0) { L.rippleT = 0.16; addRipple(L.x, L.y, BALL_R * 0.9, BALL_R + 22, 0.6, 0.22, 2); }
+  }
+}
+function recordPath() {
+  const last = path[path.length - 1];
+  const dd = Math.hypot(leader.x - last.x, leader.y - last.y);   // 水面上の距離で間隔をとる
+  if (dd >= 2.5) {
+    pathD += dd;
+    path.push({ x: leader.x, y: leader.y, h: leader.h, d: pathD });
+    const keep = (MAX_FRIENDS + 1) * SPACING + 120;
+    while (path.length > 2 && pathD - path[1].d > keep) path.shift();
+  }
+}
+function pathAt(d) {
+  if (d <= path[0].d) return path[0];
+  for (let i = path.length - 1; i > 0; i--) {
+    const a = path[i - 1], b = path[i];
+    if (a.d <= d) {
+      const k = (d - a.d) / Math.max(1e-6, b.d - a.d);
+      return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), h: lerp(a.h, b.h, k) };
+    }
+  }
+  return path[0];
+}
+function updateFriends(dt) {
+  // 先頭が水に落ちて浮いている間は、仲間も空中で止まらず水面に降りる
+  const hkT = leader.state === 'float' ? 0 : 1;
+  for (let i = 0; i < friends.length; i++) {
+    const f = friends[i];
+    f.px = f.x; f.py = f.y;
+    if (f.hk === undefined) f.hk = 1;
+    f.hk += (hkT - f.hk) * Math.min(1, dt * 6);
+    const p0 = pathAt(pathD - (i + 1) * SPACING);
+    const p = { x: p0.x, y: p0.y, h: p0.h * f.hk };
+    if (f.join < 1) {
+      f.join = Math.min(1, f.join + dt / 0.85);
+      const e = easeIO(f.join);
+      f.x = lerp(f.jx, p.x, e); f.y = lerp(f.jy, p.y, e);
+      f.h = Math.sin(Math.PI * f.join) * 80 + p.h * e;
+      f.sc = Math.min(1, 0.4 + f.join * 2);
+    } else { f.x = p.x; f.y = p.y; f.h = p.h; f.sc = 1; }
+    const vx = (f.x - f.px) / Math.max(dt, 1e-4), vy = (f.y - f.py) / Math.max(dt, 1e-4);
+    rollDots(f.dots, vx, vy, undefined, dt);
+  }
+}
+function viewRect(m) {
+  const VW = W / SCALE, VH = H / SCALE;
+  return { x0: camX - VW / 2 + m, x1: camX + VW / 2 - m, y0: camY - VH / 2 + m, y1: camY + VH / 2 - m };
+}
+function updateDucks(dt) {
+  const vr = viewRect(90);
+  for (const d of ducks) {
+    d.appear = Math.min(1, d.appear + dt / 0.7);
+    d.turn = clamp(d.turn + (rand() - 0.5) * dt * 3, -0.7, 0.7);
+    d.ang += d.turn * dt;
+    let sp = 34;
+    for (const r of rings) {
+      const dx = d.x - r.cx, dy = d.y - r.cy, dist = Math.hypot(dx, dy);
+      if (dist < r.R + 55) d.ang = angTo(d.ang, Math.atan2(dy, dx), dt * 3);
+    }
+    for (const o of ducks) {
+      if (o === d) continue;
+      const dx = d.x - o.x, dy = d.y - o.y, dist = Math.hypot(dx, dy);
+      if (dist < 70) d.ang = angTo(d.ang, Math.atan2(dy, dx), dt * 2);
+    }
+    if (d.x < vr.x0 || d.x > vr.x1 || d.y < vr.y0 || d.y > vr.y1) {
+      d.ang = angTo(d.ang, Math.atan2(camY - d.y, camX - d.x), dt * 2.5);
+      sp = 120;
+    }
+    d.x += Math.cos(d.ang) * sp * dt; d.y += Math.sin(d.ang) * sp * dt;
+  }
+}
+function updatePetals(dt) {
+  const VW = W / SCALE, VH = H / SCALE;
+  for (const p of petals) {
+    const vx = 9 + 6 * Math.sin(gt * 0.21 + p.ph), vy = 6 * Math.sin(gt * 0.27 + p.ph * 2);
+    p.x += vx * dt; p.y += vy * dt; p.rot += p.vr * dt;
+    for (const r of rings) {
+      const dx = p.x - r.cx, dy = p.y - r.cy, dist = Math.hypot(dx, dy), lim = r.R + 18;
+      if (dist < lim && dist > 0.01) { p.x = r.cx + dx / dist * lim; p.y = r.cy + dy / dist * lim; }
+    }
+    if (p.x < camX - VW / 2 - 60) { p.x += VW + 100; p.y = camY - VH / 2 + rand() * VH; }
+    if (p.x > camX + VW / 2 + 60) { p.x -= VW + 100; }
+    if (p.y < camY - VH / 2 - 60) p.y += VH + 100;
+    if (p.y > camY + VH / 2 + 60) p.y -= VH + 100;
+  }
+}
+
+/* ---------- 描画 ---------- */
+function ringDrawState(r) {
+  let sc = 1, al = 1;
+  if (r.appearDelay > 0) return null;
+  if (r.appear < 1) { sc = Math.max(0, easeOutBack(r.appear)); al = clamp(r.appear * 3, 0, 1); }
+  if (r.sinking) { sc *= 1 - 0.35 * r.sink; al *= 1 - r.sink; }
+  sc *= 1 + Math.sin(gt * 1.3 + r.ph) * 0.006;
+  if (al <= 0.003 || sc <= 0.01) return null;
+  return { sc, al };
+}
+function drawSprite(spr, x, y, hw, hh) { ctx.drawImage(spr, x - hw, y - hh, hw * 2, hh * 2); }
+
+function drawBallShadow(b) {
+  const h = b.h || 0;
+  const k = 1 + h / 250;
+  const hw = BALL_R * 1.5 * k * (b.sc || 1);
+  ctx.globalAlpha = 1 / (1 + h / 90);
+  drawSprite(S.ballSh, b.x + 9 + h * 0.35, b.y + 13 + h * 0.5, hw, hw);
+  ctx.globalAlpha = 1;
+}
+function drawBall(b) {
+  const sc = (1 + (b.h || 0) / 380) * (b.sc || 1);
+  const r = BALL_R * sc;
+  const base = S.ballBase[b.style];
+  const hw = r * base.k;
+  drawSprite(base, b.x, b.y, hw, hw);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.99, 0, TAU); ctx.clip();
+  ctx.fillStyle = BALL_STYLES[b.style].dot;
+  ctx.beginPath();
+  for (const p of b.dots) {
+    if (p[2] <= 0.03) continue;
+    const cx = b.x + p[0] * r * 0.93, cy = b.y + p[1] * r * 0.93;
+    const maj = r * 0.4, mn = maj * p[2];
+    ctx.moveTo(cx + mn * Math.cos(Math.atan2(p[1], p[0])), cy + mn * Math.sin(Math.atan2(p[1], p[0])));
+    ctx.ellipse(cx, cy, mn, maj, Math.atan2(p[1], p[0]), 0, TAU);
+  }
+  ctx.fill();
+  ctx.restore();
+  drawSprite(S.ballOv, b.x, b.y, hw, hw);
+}
+function drawWake() {
+  const w = leader.wake, n = w.length;
+  if (n < 3 || leader.state === 'flight') return;
+  const sp = clamp((leader.speed - 60) / 200, 0, 1);
+  if (sp <= 0.01) return;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let j = 0; j < 5; j++) {
+    const s0 = Math.floor(j * (n - 1) / 5);
+    ctx.strokeStyle = `rgba(255,255,255,${0.13 * sp})`;
+    ctx.lineWidth = BALL_R * 2 * (0.25 + 0.15 * j);
+    ctx.beginPath(); ctx.moveTo(w[s0].x, w[s0].y);
+    for (let i = s0 + 1; i < n; i++) ctx.lineTo(w[i].x, w[i].y);
+    ctx.stroke();
+  }
+}
+function drawStar(x, y, s, a) {
+  ctx.globalAlpha = a;
+  const gs = S.glow['#fff1b0'];
+  drawSprite(gs, x, y, s * 1.2, s * 1.2);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.ellipse(x, y, s * 1.3, s * 0.13, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, y, s * 0.13, s * 1.3, 0, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+function render() {
+  water.draw(gt, camX, camY, SCALE * (bg.width / W));
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, fg.width, fg.height);
+  ctx.setTransform(PX, 0, 0, PX, fg.width / 2 - camX * PX, fg.height / 2 - camY * PX);
+
+  const rs = rings.map(r => ({ r, d: ringDrawState(r) })).filter(o => o.d);
+  const balls = [leader].concat(friends);
+
+  // 1) プールの底に落ちる影
+  for (const o of rs) {
+    const sh = S.ringSh[o.r.R], hw = sh.hw * o.d.sc;
+    ctx.globalAlpha = o.d.al;
+    drawSprite(sh, o.r.cx + 16, o.r.cy + 22, hw, hw);
+  }
+  ctx.globalAlpha = 1;
+  for (const d of ducks) {
+    const s = easeOutBack(Math.min(1, d.appear));
+    ctx.globalAlpha = 0.9;
+    ctx.save(); ctx.translate(d.x + 12, d.y + 17); ctx.rotate(d.ang); ctx.scale(1.7 * s, 1.2 * s);
+    drawSprite(S.ballSh, 0, 0, 24, 24); ctx.restore();
+  }
+  for (const p of petals) { ctx.globalAlpha = 0.35; drawSprite(S.ballSh, p.x + 8, p.y + 12, 13 * p.sc, 13 * p.sc); }
+  ctx.globalAlpha = 1;
+  for (const b of balls) drawBallShadow(b);
+
+  // 2) 波紋
+  ctx.lineCap = 'butt';
+  for (const r of ripples) {
+    const k = r.t / r.dur, e = 1 - Math.pow(1 - k, 2);
+    const rad = lerp(r.r0, r.r1, e);
+    ctx.strokeStyle = `rgba(255,255,255,${r.a * (1 - k) * (1 - k)})`;
+    ctx.lineWidth = r.w * (1 - k * 0.6);
+    ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, TAU); ctx.stroke();
+  }
+
+  // 3) 光の輪（ねらい・ゴール）
+  ctx.globalCompositeOperation = 'lighter';
+  for (const o of rs) {
+    const r = o.r;
+    let g = r.glow * 0.55 * (r.glowBoost || 1);
+    if (r.kind === 'goal' && !r.sinking) g = Math.max(g, 0.16 + 0.07 * Math.sin(gt * 2.6)) + r.glow * 0.25;
+    g = Math.max(g, r.lit * (0.85 + 0.12 * Math.sin(gt * 3)));
+    if (g <= 0.01) continue;
+    const gs = S.ringGlow[r.R];
+    ctx.globalAlpha = clamp(g, 0, 1) * o.d.al;
+    const hw = gs.hw * o.d.sc * (1 + r.lit * 0.08);
+    drawSprite(gs, r.cx, r.cy, hw, hw);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+
+  // 4) 浮き輪
+  for (const o of rs) {
+    const r = o.r, sc = o.d.sc, al = o.d.al;
+    ctx.globalAlpha = al;
+    ctx.save();
+    ctx.translate(r.cx, r.cy); ctx.rotate(r.rot);
+    const ahw = r.alb.hw * sc;
+    ctx.drawImage(r.alb, -ahw, -ahw, ahw * 2, ahw * 2);
+    if (r.albOld && r.fade < 1) {
+      ctx.globalAlpha = al * (1 - r.fade);
+      ctx.drawImage(r.albOld, -ahw, -ahw, ahw * 2, ahw * 2);
+    }
+    if (r.lit > 0.01) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = al * r.lit * 0.42;
+      ctx.drawImage(r.albOld && r.fade < 1 ? r.albOld : r.alb, -ahw, -ahw, ahw * 2, ahw * 2);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.restore();
+    ctx.globalAlpha = al;
+    const ov = S.ringOv[r.R], ohw = ov.hw * sc;
+    ctx.drawImage(ov, r.cx - ohw, r.cy - ohw, ohw * 2, ohw * 2);
+  }
+  ctx.globalAlpha = 1;
+
+  // 5) 花びら・アヒル
+  for (const p of petals) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(p.sc, p.sc);
+    ctx.drawImage(S.petal, -S.petal.wu / 2, -S.petal.hu / 2, S.petal.wu, S.petal.hu);
+    ctx.restore();
+  }
+  for (const d of ducks) {
+    const s = easeOutBack(Math.min(1, d.appear)) * (1 + Math.sin(gt * 2 + d.ph) * 0.015);
+    ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.ang + Math.sin(gt * 3 + d.ph) * 0.05); ctx.scale(s, s);
+    ctx.drawImage(S.duck, -S.duck.wu / 2, -S.duck.hu / 2, S.duck.wu, S.duck.hu);
+    ctx.restore();
+  }
+
+  // 6) 走ったあと
+  drawWake();
+
+  // 7) 泡（仲間が生まれる）
+  if (bubble) {
+    const r = bubble.ring, k = clamp(bubble.t / 1.0, 0, 1);
+    const rad = BALL_R * (0.3 + 1.05 * easeOutBack(Math.min(1, k * 1.25))) * (1 + Math.sin(bubble.t * 14) * 0.04);
+    const fb = { x: r.cx, y: r.cy, h: 0, sc: 0.5 + 0.45 * k, style: bubble.style, dots: bubble.dots || (bubble.dots = makeDots()) };
+    ctx.globalAlpha = 0.35 + 0.5 * k; drawBall(fb); ctx.globalAlpha = 1;
+    const gr = ctx.createRadialGradient(r.cx - rad * 0.3, r.cy - rad * 0.35, rad * 0.1, r.cx, r.cy, rad);
+    gr.addColorStop(0, 'rgba(255,255,255,0.10)');
+    gr.addColorStop(0.75, 'rgba(210,250,255,0.10)');
+    gr.addColorStop(0.93, 'rgba(235,255,255,0.55)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(r.cx, r.cy, rad, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.ellipse(r.cx - rad * 0.38, r.cy - rad * 0.42, rad * 0.22, rad * 0.11, -0.7, 0, TAU); ctx.fill();
+  }
+
+  // 8) ボール（高く跳んでいるものほど上に）
+  const order = balls.slice().sort((a, b) => (a.h || 0) - (b.h || 0));
+  for (const b of order) drawBall(b);
+
+  // 9) しずく・花火・きらめき
+  for (const p of parts) {
+    if (p.life < 0) continue;
+    if (p.kind === 'drop') {
+      const s = p.size * (1 + p.h / 200);
+      ctx.fillStyle = 'rgba(240,255,255,0.9)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, s, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of parts) {
+    if (p.life < 0 || p.kind === 'drop') continue;
+    const k = p.life / p.max;
+    if (p.kind === 'spark') {
+      const a = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+      const s = p.size * (1 + p.h / 260) * (0.6 + 0.4 * (1 - k));
+      ctx.strokeStyle = p.col; ctx.globalAlpha = a * 0.55; ctx.lineWidth = s * 0.22; ctx.lineCap = 'round';
+      const tx = p.x - (p.x - p.px) * 4, ty = p.y - (p.y - p.py) * 4;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(p.x, p.y); ctx.stroke();
+      ctx.globalAlpha = a * (0.75 + 0.25 * Math.sin(p.life * 30 + p.size));
+      drawSprite(S.glow[p.col], p.x, p.y, s, s);
+    } else {
+      const a = Math.sin(clamp(k, 0, 1) * Math.PI);
+      drawStar(p.x, p.y, p.size * (0.6 + 0.4 * a), a);
+    }
+  }
+  ctx.globalAlpha = 1;
+  for (const w of waves) {
+    const k = w.t / w.dur, e = 1 - Math.pow(1 - k, 2);
+    ctx.strokeStyle = 'rgba(255,236,170,1)';
+    ctx.globalAlpha = (1 - k) * 0.55;
+    ctx.lineWidth = 16 * (1 - k) + 2;
+    ctx.beginPath(); ctx.arc(w.x, w.y, lerp(w.r0, w.r1, e), 0, TAU); ctx.stroke();
+  }
+  for (const tw of twinkles) {
+    const k = tw.t / tw.dur, a = Math.sin(k * Math.PI);
+    const r = tw.ring;
+    drawStar(r.cx + Math.cos(tw.a + r.rot * 0) * tw.rr, r.cy + Math.sin(tw.a) * tw.rr, tw.s * a, a * 0.9);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ---------- 起動 ---------- */
+function resize() {
+  W = Math.max(1, window.innerWidth); H = Math.max(1, window.innerHeight);
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  SCALE = Math.min(W / VIEW_W, H / VIEW_H);
+  PX = SCALE * DPR;
+  fg.width = Math.round(W * DPR); fg.height = Math.round(H * DPR);
+  fg.style.width = W + 'px'; fg.style.height = H + 'px';
+  const bs = DPR > 1 ? 1 : 1;     // 水面は CSS ピクセル 1 倍で十分（軽さ優先）
+  bg.width = Math.round(W * bs); bg.height = Math.round(H * bs);
+  bg.style.width = W + 'px'; bg.style.height = H + 'px';
+  water.resize();
+  buildSprites();
+  for (const r of rings) {
+    r.alb = buildAlbedo(r.kind, r.color, r.R);
+    if (r.albOld) r.albOld = buildAlbedo(r.oldKind || 'goal', r.oldColor, r.R);
+  }
+}
+let resizeTimer = 0;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 120); });
+window.addEventListener('orientationchange', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 300); });
+
+resize();
+initWorld();
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000));
+  lastT = now;
+  if (!window.__freeze) update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// 確認用（画面には何も出さない）
+window.__g = {
+  get level() { return level; }, get state() { return leader.state; }, get locked() { return inputLock; },
+  get friends() { return friends.length; }, get ducks() { return ducks.length; },
+  aim: () => { const t = aimTarget(aimWin() * 0.5); return t ? t.idx : 0; },
+  tap: () => onPointerDown(null), leader, rings: () => rings,
+  step: (sec) => { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) update(1 / 60); },
+  miss: () => release(null), snd: SND, audio: () => actx,
+  view: () => { const v = viewRect(0); return { v, rings: rings.filter(r => !r.sinking).map(r => ({ x: r.x, y: r.y, R: r.R, k: r.kind, i: r.idx })) }; },
+};
+})();
+</script>
+</body>
+</html>
