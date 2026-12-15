@@ -995,6 +995,7 @@
   // ---------- ループ ----------
   var last = performance.now();
   function frame(now) {
+    if (window.D04 && window.D04.paused) { last = now; requestAnimationFrame(frame); return; }
     var dtr = Math.min(0.05, (now - last) / 1000);
     last = now;
     update(dtr * SPEED);
