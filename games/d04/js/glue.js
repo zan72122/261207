@@ -573,7 +573,10 @@ var GLUE = (function () {
       for (var i = 0; i < TW; i++) {
         var x = W.DESK_X0 + (i + 0.5) / TW * W.DESK_W - W.SHEET_O[0];
         if (x < 0 || x > SW) continue;
-        var v = U.sstep(0.010, 0.03, sampleH(x, z));
+        // 2x2 で平均して縁をなめらかに
+        var dxs = 0.25 * W.DESK_W / TW, dzs = 0.25 * W.DESK_D / TH;
+        var v = (U.sstep(0.010, 0.03, sampleH(x - dxs, z - dzs)) + U.sstep(0.010, 0.03, sampleH(x + dxs, z - dzs)) +
+                 U.sstep(0.010, 0.03, sampleH(x - dxs, z + dzs)) + U.sstep(0.010, 0.03, sampleH(x + dxs, z + dzs))) * 0.25;
         var o = (j * TW + i) * 4;
         var nv = Math.max(trace[o], v * 255) | 0;
         trace[o] = nv; trace[o + 1] = nv; trace[o + 2] = nv; trace[o + 3] = 255;
