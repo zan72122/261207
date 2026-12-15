@@ -468,12 +468,13 @@ var GLUE = (function () {
   }
   // 剥がす方向に沿った範囲
   function peelRange(pd) {
-    var mn = 1e9, mx = -1e9;
+    var mn = 1e9, mx = -1e9, eMin = 0;
     for (var iy = 0; iy < GH; iy += 2) for (var ix = 0; ix < GW; ix += 2) {
       if (h[iy * GW + ix] < 0.015) continue;
       var x = (ix + 0.5) / PXM, y = (iy + 0.5) / PXM;
       var w = x * pd[0] + y * pd[1];
-      if (w < mn) mn = w; if (w > mx) mx = w;
+      if (w < mn) { mn = w; eMin = -x * pd[1] + y * pd[0]; }
+      if (w > mx) mx = w;
     }
     for (var k = 0; k < items.length; k++) {
       var it = items[k], r = SHAPES[it.shape].size / 2;
@@ -481,7 +482,7 @@ var GLUE = (function () {
       if (w2 - r < mn) mn = w2 - r; if (w2 + r > mx) mx = w2 + r;
     }
     if (mn > mx) { mn = 0; mx = 0.5; }
-    return [mn, mx];
+    return [mn, mx, eMin];
   }
   // 前線上のボンドがある場所（糸を引く位置）
   function frontGlueSpots(pd, start, p, count, rnd) {

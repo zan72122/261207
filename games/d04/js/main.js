@@ -439,7 +439,7 @@
         }
         if (S.dry >= 0.82) {
           var rg = GLUE.peelRange(pk.pd);
-          pk.start = rg[0] - 0.004; pk.len = rg[1] - rg[0] + 0.012;
+          pk.start = rg[0] - 0.004; pk.len = rg[1] - rg[0] + 0.012; pk.e0 = rg[2];
           pk.p = 0; pk.target = 0;
           S.revealOn = 1; S.peelActive = true;
           setPhase('READY');
@@ -686,7 +686,7 @@
       drawHand(sp[0], sp[1] + 6 - press * 4, 0.9 - press * 0.06, a);
     } else if (h.kind === 'drag') {
       var pk = S.peel;
-      var p0 = worldToScreen(curlWorld(Math.min(pk.p, 0.03) + 0.0, -0.05));
+      var p0 = worldToScreen(curlWorld(Math.min(pk.p, 0.03) + 0.01, pk.e0 || 0));
       var p1 = worldToScreen(sheetToWorld(W.SHEET_W * 0.62, W.SHEET_D * 0.08));
       var c2 = (S.t % 2.0) / 2.0;
       var m = U.smooth(U.clamp((c2 - 0.15) / 0.7, 0, 1));
