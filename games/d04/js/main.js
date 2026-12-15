@@ -143,7 +143,7 @@
   }
   function setRoomCams(slot) {
     var F = floorSpot(slot);
-    CAMS.room = { eye: [F[0] + 2.3, 1.75, F[2] + 4.9], tgt: [F[0] - 0.05, 0.62, F[2] - 1.25], hf: 72, vf: 52 };
+    CAMS.room = { eye: [F[0] + 1.75, 1.58, F[2] + 3.7], tgt: [F[0] - 0.1, 0.5, F[2] - 1.0], hf: 72, vf: 52 };
     CAMS.focus = { eye: [F[0] + 0.9, 1.22, F[2] + 2.15], tgt: [F[0] - 0.1, 0.32, F[2] - 0.7], hf: 64, vf: 47 };
   }
 
@@ -715,7 +715,7 @@
     GLH.set(gl, pr, 'uInc', 3);
     GLH.set(gl, pr, 'uTrace', 4);
     GLH.set(gl, pr, 'uExposure', 0.92 - 0.1 * U.smooth(S.camK));
-    GLH.set(gl, pr, 'uHaze', 0.006 + 0.026 * U.smooth(S.camK));
+    GLH.set(gl, pr, 'uHaze', 0.006 + 0.018 * U.smooth(S.camK));
     GLH.set(gl, pr, 'uBoxMin', boxMin);
     GLH.set(gl, pr, 'uBoxMax', boxMax);
     // シート
