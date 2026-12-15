@@ -102,6 +102,10 @@
     var k = U.smoother(S.camK);
     var d = blendCam(CAMS.desk, CAMS.peel, U.smooth(S.peelCamK));
     var r = blendCam(CAMS.room, CAMS.focus, U.smooth(S.focusK));
+    if (S.focusK > 0) {
+      var dr = Math.sin((S.focusDrift || 0) * 0.16) * 0.45 * S.focusK;
+      r.eye = U.add(r.eye, [dr, Math.sin((S.focusDrift || 0) * 0.11) * 0.08 * S.focusK, -Math.abs(dr) * 0.3]);
+    }
     var c = blendCam(d, r, k);
     if (S.camOverride) { c = blendCam(S.camOverride, S.camOverride, 0); k = 0; }
     // 引きの途中で少し持ち上げる
@@ -536,10 +540,12 @@
         }
         // 光の模様に少し寄ってから戻る
         var ft = S.phaseT;
-        var fk = ft < 1 ? 0 : (ft < 3.5 ? U.smooth((ft - 1) / 2.5) : (ft < 8 ? 1 : 1 - U.smooth((ft - 8) / 3)));
+        // 光の模様に寄ったまま、ゆっくり回り込む
+        var fk = ft < 1.2 ? 0 : (ft < 15 ? U.smooth(Math.min(1, (ft - 1.2) / 3.0)) : 1 - U.smooth(Math.min(1, (ft - 15) / 3.5)));
         S.focusK = fk;
-        S.deskGlow = S.phaseT > 11 ? 0.5 + 0.5 * Math.sin(S.t * 3) : 0;
-        if ((S.phaseT > 24 && idle > 10) || S.phaseT > 50) startReturn();
+        S.focusDrift = ft;
+        S.deskGlow = S.phaseT > 17 ? 0.5 + 0.5 * Math.sin(S.t * 3) : 0;
+        if ((S.phaseT > 27 && idle > 10) || S.phaseT > 50) startReturn();
         break;
       }
       case 'RETURN': {

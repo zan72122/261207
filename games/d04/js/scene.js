@@ -82,8 +82,8 @@ var SCENE = (function () {
       b.box([sx - o, 0.12, sz + o - 0.01], [sx + o, 0.15, sz + o + 0.01], 7, 7, false);
       boxes.push([[sx - sw / 2, sh - st, sz - sw / 2], [sx + sw / 2, sh, sz + sw / 2]]);
     });
-    // 奥のもう一つの作業机（左手前）
-    var ox0 = -4.1, oz0 = 5.6, ox1 = ox0 + 1.8, oz1 = oz0 + 1.05;
+    // もう一つの作業机（右奥）
+    var ox0 = 2.7, oz0 = 6.4, ox1 = ox0 + 1.8, oz1 = oz0 + 1.05;
     b.box([ox0, ty - th, oz0], [ox1, ty, oz1], 6, 6, false);
     var ol = [[ox0 + inset, oz0 + inset], [ox1 - inset - lw, oz0 + inset], [ox0 + inset, oz1 - inset - lw], [ox1 - inset - lw, oz1 - inset - lw]];
     ol.forEach(function (l) { b.box([l[0], 0, l[1]], [l[0] + lw, ty - th, l[1] + lw], 6, 6, true); });
