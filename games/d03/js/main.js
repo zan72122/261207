@@ -180,6 +180,7 @@
       maxR: Math.max(...slices.map((s) => s.r)),
     };
     st.cats = [];
+    st.rollTime = 0;
     setPhase('cut');
   }
 
@@ -382,8 +383,11 @@
         for (let i = 0; i < nP; i++) G.fx.sprinkleAt(a.hx - 30, a.hy + 18, L);
       }
     } else {
-      if (!st.rod) { st.rod = newRod(true); a.from = st.rod.x0; a.to = L.Wd * 0.5 - st.rod.total / 2; }
-      const u = (a.t - a.sprinkle) / a.roll;
+      if (!st.rod) {
+        st.rod = newRod(true); a.from = st.rod.x0; a.to = L.Wd * 0.5 - st.rod.total / 2;
+        st.rod.theta = -(a.to - a.from) / st.rod.R0; // 転がり終わると顔がまっすぐ
+      }
+      const u = Math.min(1, (a.t - a.sprinkle) / a.roll);
       const rod = st.rod;
       const nx = G.lerp(a.from, a.to, G.easeOut(u));
       rod.theta += (nx - rod.x0) / rod.R0;
@@ -458,12 +462,14 @@
     switch (st.phase) {
       case 'roll': {
         if (rod.full) st.fullT += dt;
+        if (rollDown) st.rollTime = (st.rollTime || 0) + dt;
         if (!rollDown) {
           if (rod.full && rIdle > 0.9) startCut();
           else if (rod.stretch >= 1.3 && rIdle > 2.4) startCut();
           else if (!st.demoDone && rIdle > 5.5 && st.t > 4.5) startDemo();
           else if (st.demoDone && rIdle > 3.2 && st.t > 3.2) startCut();
         } else if (rod.full && st.fullT > 2.8) startCut();
+        else if (st.rollTime > 15 && rod.stretch > 1.25) startCut();
         break;
       }
       case 'demo': updateDemo(dt); break;
@@ -487,11 +493,11 @@
   // ---------- 描画 ----------
   function drawHands() {
     const drawPair = (hands, off) => {
-      // 奥の手（右手）から
-      const order = hands.slice().sort((a, b) => b.side - a.side);
+      // 左にある手は奥の腕（上から）、右にある手は手前の腕（下から）。腕が交差しない
+      const order = hands.slice().sort((a, b) => a.side - b.side);
       for (const h of order) {
         const hx = h.x + off;
-        const sx = L.Wd + 140, sy = h.side === 1 ? h.y - 240 : h.y + 70;
+        const sx = L.Wd + 140, sy = h.side === -1 ? h.y - 260 : h.y + 60;
         const ang = G.clamp(Math.atan2(sy - h.y, sx - hx), -0.45, 0.2);
         G.hands.drawArmFlat(ctx, sx, sy, hx, h.y, ang, 1, h.side);
       }

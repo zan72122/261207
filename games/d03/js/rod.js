@@ -22,7 +22,7 @@
         this.m[i] = 1 / this.N;
       }
       this.base = L.rodBase;
-      this.theta = 0.4;
+      this.theta = 0;
       this.warm = 1;
       this.recompute();
       this.x0 = L.Wd * 0.5 - this.total / 2;
