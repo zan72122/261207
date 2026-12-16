@@ -60,7 +60,8 @@ uniform vec4 uGrid;
 in vec2 aIJ;
 out vec3 vPos; out vec3 vN; out vec2 vUV;
 void main(){
-  ivec2 ij = ivec2(aIJ);
+  bool skirt = aIJ.y < -0.5;
+  ivec2 ij = ivec2(int(aIJ.x), skirt ? 0 : int(aIJ.y));
   ivec2 mx = ivec2(int(uGrid.x) - 1, int(uGrid.y) - 1);
   float h = texelFetch(uH, ij, 0).r;
   float hl = texelFetch(uH, ivec2(max(ij.x-1, 0), ij.y), 0).r;
@@ -69,9 +70,9 @@ void main(){
   float hf = texelFetch(uH, ivec2(ij.x, min(ij.y+1, mx.y)), 0).r;
   float c = uGrid.z;
   vN = normalize(vec3(-(hr - hl)/(2.0*c), 1.0, (hf - hn)/(2.0*c)));
-  vec3 p = vec3(uGrid.w + aIJ.x*c, h, -aIJ.y*c);
+  vec3 p = vec3(uGrid.w + aIJ.x*c, skirt ? h - 4.0 : h, skirt ? 0.0 : -aIJ.y*c);
   vPos = p;
-  vUV = (aIJ + 0.5)/uGrid.xy;
+  vUV = (vec2(ij) + 0.5)/uGrid.xy;
   gl_Position = uVP*vec4(bendP(p), 1.0);
 }`;
 
@@ -216,8 +217,8 @@ void main(){
   // 光がすける波の上のほう
   c = mix(c, vec3(0.40, 0.90, 0.86), smoothstep(0.35, 0.95, hgt)*smoothstep(0.35, 0.8, vU)*0.6);
   // 泡：峰の上と、くずれる前の面
-  float fz = uW.z*smoothstep(0.25, 0.6, vU)*(1.0 - smoothstep(0.88, 1.0, vU));
-  vec2 fq = vec2(vX*2.2 + sin(vPos.y*3.0)*0.3, vPos.y*7.0 - uTime*1.2);
+  float fz = uW.z*(0.55 + 0.45*uW.w)*smoothstep(0.25, 0.6, vU)*(1.0 - smoothstep(0.88, 1.0, vU));
+  vec2 fq = vec2(vX*(3.2 - uW.w) + sin(vPos.y*3.0)*0.3, vPos.y*(10.0 - 3.0*uW.w) - uTime*1.2);
   float nz = vnoise(fq)*0.55 + vnoise(fq*2.7 + 5.0)*0.3 + vnoise(fq*6.1)*0.15;
   float crest = smoothstep(0.6, 0.95, hgt);
   float lace = 1.0 - smoothstep(0.0, 0.09, abs(vnoise(vec2(vX*3.5, vPos.y*9.0 + uTime*0.6)) - 0.5));
@@ -375,12 +376,13 @@ export class Renderer {
   buildMeshes() {
     const gl = this.gl;
     // 地面
-    const ij = new Float32Array(NX * NZ * 2);
+    // 1 行目は手前のふち（下へたらしたスカート）
+    const ij = new Float32Array(NX * (NZ + 1) * 2);
     let k = 0;
-    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { ij[k++] = i; ij[k++] = j; }
-    const idx = new Uint16Array((NX - 1) * (NZ - 1) * 6);
+    for (let j = -1; j < NZ; j++) for (let i = 0; i < NX; i++) { ij[k++] = i; ij[k++] = j; }
+    const idx = new Uint16Array((NX - 1) * NZ * 6);
     k = 0;
-    for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) {
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX - 1; i++) {
       const a = j * NX + i;
       idx[k++] = a; idx[k++] = a + NX; idx[k++] = a + 1;
       idx[k++] = a + 1; idx[k++] = a + NX; idx[k++] = a + NX + 1;
@@ -498,7 +500,7 @@ export class Renderer {
     const pitch = 40 * DEG, Yc = 8.4;
     const bottom = pitch + fov / 2;
     const horiz = Yc / Math.tan(bottom);
-    this.eye = [0, Yc, -0.25 + horiz];
+    this.eye = [0, Yc, -1.0 + horiz];
     this.fwd = [0, -Math.sin(pitch), -Math.cos(pitch)];
     this.right = [1, 0, 0];
     this.up = [0, Math.cos(pitch), -Math.sin(pitch)];

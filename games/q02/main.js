@@ -16,7 +16,7 @@ try {
   renderer = new Renderer(canvas, makeAtlas(), { preserve: TEST });
 } catch (e) {
   console.error(e);
-  document.getElementById('fail').style.display = 'flex';
+  document.getElementById('fail').style.display = 'block';
   throw e;
 }
 const sound = new Sound();
@@ -90,7 +90,7 @@ function pourAt(id, sx, sy, t, keepMin, snap) {
   const h = world.raycast(r.o, r.d, snap);
   if (!h) return false;
   const maxD = world.ds + 1.3;
-  const gi = clamp(h.gi, 5, NX - 6), gj = clamp(h.gj, 3, maxD / C);
+  const gi = clamp(h.gi, 5, NX - 6), gj = clamp(h.gj, 12, maxD / C);
   const sxw = X0 + gi * C, szw = -gj * C;
   const syw = world.hGrid(gi, gj) + 1.15;
   const old = world.pours.get(id);

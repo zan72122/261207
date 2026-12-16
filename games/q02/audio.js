@@ -114,9 +114,9 @@ export class Sound {
         break;
       }
       case 'crash': this.burst(1.8, 'lowpass', 1400, 300, 0.12 + Math.min(0.12, e.A * 0.05), 0.5, 0.12); break;
-      case 'bigcome': this.burst(4.2, 'lowpass', 200, 700, 0.18, 0.6, 3.0); break;
+      case 'bigcome': this.burst(4.6, 'lowpass', 200, 700, 0.13, 0.6, 3.4); break;
       case 'bigcrash':
-        this.burst(3.6, 'lowpass', 1800, 220, 0.45, 0.5, 0.08);
+        this.burst(3.6, 'lowpass', 1800, 220, 0.32, 0.5, 0.08);
         this.burst(2.5, 'bandpass', 3000, 900, 0.16, 0.6, 0.1);
         for (let k = 0; k < 6; k++) this.tone(pick() * 0.5, 0.25, 0.05, 'sine', 1.2 + k * 0.25, 1.4);
         break;

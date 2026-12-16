@@ -153,9 +153,9 @@ export class World {
     this.updateThr();
     this.shadowSweep();
     // はじめから少しだけ貝と花
-    const pre = [[-5.6, 6.2, 0], [4.8, 7.3, 4], [2.2, 3.0, 7], [-3.2, 1.4, 1]];
+    const pre = [[-5.6, 6.2, 0], [4.8, 7.3, 4], [2.2, 3.4, 7], [-3.4, 1.9, 1]];
     for (const [x, d, k] of pre) this.addDeco(k, (x - X0) / C, d / C, { born: -10 });
-    const fl = [[3.7, 1.25, 8], [4.15, 1.0, 9], [4.5, 1.45, 11], [-2.8, 1.3, 10]];
+    const fl = [[3.9, 1.85, 8], [4.35, 1.55, 9], [4.75, 2.0, 11], [-3.0, 1.9, 10]];
     for (const [x, d, k] of fl) this.addDeco(k, (x - X0) / C, d / C, { born: -10 });
   }
 
@@ -575,16 +575,16 @@ export class World {
       }
     }
     // 地面をはう砂の帯（小さなかたまりで流れる）
-    const n = Math.floor(g * 5 + r());
+    const n = Math.floor(g * 7 + r());
     for (let k = 0; k < n; k++) {
-      const x = (r() - 0.5) * 17, d = 0.5 + r() * (this.ds - 2);
+      const x = (r() - 0.5) * 17, d = 1.2 + r() * (this.ds - 2.5);
       const a = this.idx((x - X0) / C, d / C);
       if (W[a] > 0.4) continue;
-      const m = 4 + ((r() * 5) | 0);
+      const m = 5 + ((r() * 6) | 0);
       for (let q2 = 0; q2 < m; q2++) {
-        const ox = (r() - 0.5) * 0.5, od = (r() - 0.5) * 0.12;
-        P.add(K_WIND, x + ox, H[a] + 0.02 + r() * 0.05, -d + od, wx * 3, 0.15 + r() * 0.35, -wd * 3, 0.8 + r() * 1.0,
-          this.CR[a] * 1.12 + 0.07, this.CG[a] * 1.12 + 0.07, this.CB[a] * 1.12 + 0.07, 0.03 + r() * 0.02, 0);
+        const ox = (r() - 0.5) * 0.7 * wx, od = (r() - 0.5) * 0.12 + (r() - 0.5) * 0.7 * wd;
+        P.add(K_WIND, x + ox, H[a] + 0.02 + r() * 0.06, -d + od, wx * 3, 0.15 + r() * 0.35, -wd * 3, 0.8 + r() * 1.0,
+          this.CR[a] * 0.6 + 0.42, this.CG[a] * 0.6 + 0.41, this.CB[a] * 0.6 + 0.4, 0.038 + r() * 0.025, 0);
       }
     }
   }
@@ -605,11 +605,14 @@ export class World {
   }
   updateWaves(dt) {
     const r = this.rand;
-    if (this.time >= this.nextWave) {
-      let big = false;
-      if (this.time >= this.bigWaveAt) { big = true; this.bigWaveAt = this.time + 95 + r() * 40; this.bigCount++; }
-      this.spawnWave(big);
-      this.nextWave = this.time + (big ? 11 : 6 + r() * 3);
+    if (this.time >= this.bigWaveAt) {
+      // 大波（はじめは 30 秒で必ず来る。その後は 1分半〜2分ごと）
+      this.bigWaveAt = this.time + 95 + r() * 40; this.bigCount++;
+      this.spawnWave(true);
+      this.nextWave = this.time + 11;
+    } else if (this.time >= this.nextWave) {
+      this.spawnWave(false);
+      this.nextWave = this.time + 6 + r() * 3;
     }
     let draw = 0;
     for (const w of this.waves) {
@@ -683,7 +686,14 @@ export class World {
         const i = Math.round((x - X0) / C);
         const d = this.ds - this.waveA(w, i) + 0.2 + r() * 0.5;
         const kind = SHELLS[(r() * SHELLS.length) | 0];
-        this.addDeco(kind, i, d / C, { wave: true });
+        const dc = this.addDeco(kind, i, d / C, { wave: true });
+        dc.born = this.time + k * 0.15;
+        const sx = X0 + dc.gi * C, sz = -dc.gj * C, sy = this.hGrid(dc.gi, dc.gj);
+        for (let q = 0; q < 8; q++) {
+          const ang = q / 8 * 6.283;
+          this.P.add(K_SPARK, sx + Math.cos(ang) * 0.35, sy + 0.2 + r() * 0.3, sz + Math.sin(ang) * 0.25,
+            0, 0.5 + r() * 0.5, 0, 1.0 + r() * 0.6, 1.0, 0.97, 0.7, 0.08 + r() * 0.05, 0);
+        }
       }
       this.events.push({ type: 'gift' });
     } else if (r() < 0.3) {
@@ -776,7 +786,7 @@ export class World {
     const r = this.rand;
     const upright = a >= 8 && a <= 12;
     const dc = {
-      a, gi: clamp(gi, 4, NX - 5), gj: clamp(gj, 2, NZ - 30), rot: r() * 6.283,
+      a, gi: clamp(gi, 4, NX - 5), gj: clamp(gj, 11, NZ - 30), rot: r() * 6.283,
       size: (DECO_SIZE[a] || 0.6) * (0.9 + r() * 0.2), born: opts.born ?? this.time,
       vx: 0, vz: 0, upright, phase: r() * 6.283, wave: !!opts.wave, alpha: 1, die: false,
     };
@@ -821,7 +831,7 @@ export class World {
       dc.gi += dc.vx; dc.gj += dc.vz;
       dc.vx *= 0.82; dc.vz *= 0.82;
       dc.gi = clamp(dc.gi, 4, NX - 5);
-      dc.gj = clamp(dc.gj, 2, (this.ds - 0.3) / C);
+      dc.gj = clamp(dc.gj, 11, (this.ds - 0.3) / C);
       if (Math.abs(dc.vx) + Math.abs(dc.vz) > 0.01) dc.rot += (dc.vx - dc.vz) * 0.2;
     }
   }

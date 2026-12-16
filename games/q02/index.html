@@ -50,14 +50,14 @@
   }
   @keyframes tap { 0%, 100% { transform: translate(10px, 18px) scale(1); } 45% { transform: translate(0, 0) scale(0.94); } 60% { transform: translate(0, 0) scale(0.94); } }
   @keyframes ring { 0%, 40% { transform: scale(0.3); opacity: 0; } 50% { opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
-  #fail { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font-size: 120px; }
+  #fail { position: fixed; inset: 0; display: none; background: linear-gradient(#8fc9f0 0%, #bfe6f7 22%, #5fc4c8 23%, #5fc4c8 32%, #f3dfb4 33%, #ecd29f 100%); }
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="tools"></div>
 <div id="hint"><div class="ring"></div><div class="hand"></div></div>
-<div id="fail">🏖️</div>
+<div id="fail"></div>
 <script type="module" src="main.js"></script>
 </body>
 </html>
