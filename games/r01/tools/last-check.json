@@ -1,0 +1,221 @@
+{
+  "checks": [
+    {
+      "name": "起動：山が満杯・爪は待機・ヒントの手が出る",
+      "ok": true,
+      "detail": {
+        "state": "idle",
+        "clawX": 560,
+        "targetX": 560,
+        "held": 0,
+        "pile": 46,
+        "units": 1,
+        "onShelf": 0,
+        "collected": 0,
+        "drops": 0,
+        "hint": true,
+        "audio": "none"
+      }
+    },
+    {
+      "name": "放置：画面が動き続ける（0.7秒差のスクショが違う）",
+      "ok": true,
+      "detail": {
+        "differ": true
+      }
+    },
+    {
+      "name": "放置20秒：勝手に景品は出ない",
+      "ok": true,
+      "detail": {
+        "collectedWhileIdle": 0
+      }
+    },
+    {
+      "name": "ガラスをタップ：爪がその位置へ横移動",
+      "ok": true,
+      "detail": {
+        "state": "idle",
+        "clawX": 450,
+        "targetX": 450,
+        "held": 0,
+        "pile": 46,
+        "units": 1,
+        "onShelf": 0,
+        "collected": 0,
+        "drops": 0,
+        "hint": false,
+        "audio": "running"
+      }
+    },
+    {
+      "name": "ドラッグ：爪がゆびについてくる",
+      "ok": true,
+      "detail": {
+        "state": "idle",
+        "clawX": 660,
+        "targetX": 660,
+        "held": 0,
+        "pile": 46,
+        "units": 1,
+        "onShelf": 0,
+        "collected": 0,
+        "drops": 0,
+        "hint": false,
+        "audio": "running"
+      }
+    },
+    {
+      "name": "レバーを左へ：爪が左へ動く",
+      "ok": true,
+      "detail": {
+        "before": 660,
+        "after": 447
+      }
+    },
+    {
+      "name": "↓ボタン：爪がおりはじめる",
+      "ok": true,
+      "detail": {
+        "state": "down",
+        "clawX": 446,
+        "targetX": 446,
+        "held": 0,
+        "pile": 46,
+        "units": 1,
+        "onShelf": 0,
+        "collected": 0,
+        "drops": 1,
+        "hint": false,
+        "audio": "running"
+      }
+    },
+    {
+      "name": "掴み：1回で景品が複数まとめて持ち上がる",
+      "ok": true,
+      "detail": {
+        "held": 9
+      }
+    },
+    {
+      "name": "取り出し口→棚：取れた景品が棚に積まれる",
+      "ok": true,
+      "detail": {
+        "shelfBefore": 0,
+        "shelfAfter": 12,
+        "held": 9
+      }
+    },
+    {
+      "name": "補充：山は元の数にもどる",
+      "ok": true,
+      "detail": {
+        "pile": 46
+      }
+    },
+    {
+      "name": "掴みのあと爪は元の位置へもどる",
+      "ok": true,
+      "detail": {
+        "before": 447,
+        "after": 446
+      }
+    },
+    {
+      "name": "ガラスの中で下へスワイプ：爪がおりる",
+      "ok": true,
+      "detail": {
+        "state": "down",
+        "clawX": 446,
+        "targetX": 446,
+        "held": 0,
+        "pile": 46,
+        "units": 1,
+        "onShelf": 12,
+        "collected": 12,
+        "drops": 2,
+        "hint": false,
+        "audio": "running"
+      }
+    },
+    {
+      "name": "棚の景品をタップ：ぴょんと跳ねる",
+      "ok": true,
+      "detail": {
+        "jumping": 1
+      }
+    },
+    {
+      "name": "たくさん遊ぶ：棚がどんどん増える",
+      "ok": true,
+      "detail": [
+        "40s:棚2台/154個/山46",
+        "80s:棚4台/298個/山46",
+        "120s:棚5台/445個/山46",
+        "160s:棚7台/582個/山46",
+        "200s:棚8台/707個/山46",
+        "240s:棚10台/841個/山46",
+        "280s:棚11台/965個/山46",
+        "320s:棚12台/1089個/山46"
+      ]
+    },
+    {
+      "name": "たくさん遊んでも山は減らない（掴みのあと毎回46個にもどる）",
+      "ok": true,
+      "detail": {
+        "minPile": 46
+      }
+    },
+    {
+      "name": "1回の掴みの最大数",
+      "ok": true,
+      "detail": {
+        "maxGrab": 19,
+        "drops": 68,
+        "collected": 1089
+      }
+    },
+    {
+      "name": "物理：景品が床にめりこまない・ケースの外に出ない",
+      "ok": true,
+      "detail": {
+        "floorHit": 0,
+        "maxSink": 0,
+        "outside": 0
+      }
+    },
+    {
+      "name": "エラー0（iPad Pro 12.9 相当）",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "iPad Pro 11 横：ボタンで掴める",
+      "ok": true,
+      "detail": {
+        "state": "up",
+        "clawX": 560,
+        "targetX": 560,
+        "held": 11,
+        "pile": 38,
+        "units": 1,
+        "onShelf": 0,
+        "collected": 1,
+        "drops": 1,
+        "hint": false,
+        "audio": "running"
+      }
+    },
+    {
+      "name": "エラー0（iPad Pro 11 横）",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "たて向き：回転のピクトグラムのみ・エラー0",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "errors": []
+}

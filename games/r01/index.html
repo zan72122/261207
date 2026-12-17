@@ -386,6 +386,8 @@ const Snd = (() => {
   return {
     init,
     get muted() { return muted; },
+    get state() { return ac ? ac.state : 'none'; },
+    pause(on) { if (!ac) return; try { if (on) { motorG.gain.value = 0; ac.suspend(); } else ac.resume(); } catch (_) {} },
     toggle() { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.5; },
     motor(level, pitch = 1) { if (!ac || !motorG) return; const t = ac.currentTime; motorG.gain.setTargetAtTime(muted ? 0 : level * 0.06, t, 0.06); motorO.frequency.setTargetAtTime(80 + 30 * pitch, t, 0.1); },
     press() { tone(392, 0.2, { to: 330, vol: 0.12 }); tone(523, 0.22, { delay: 0.05, vol: 0.05 }); },
@@ -474,7 +476,7 @@ function walls(b) {
   if (b.y < CASE.t + r) b.y = CASE.t + r;
   if (b.rel > 0 && b.x > WALL_X - WALL_HW - r) b.x = WALL_X - WALL_HW - r;
   if (b.x > WALL_X && b.y > FLOOR_Y - r) { b.y = FLOOR_Y - r; b.ox += (b.x - b.ox) * 0.14; }
-  const wt = settling ? CASE.t : WALL_TOP;
+  const wt = settling || stats.drops === 0 ? CASE.t : WALL_TOP;   // nothing comes out before the first grab
   const py = b.y < wt ? wt : b.y;
   const dx = b.x - WALL_X, dy = b.y - py, rw = r + WALL_HW, d2 = dx * dx + dy * dy;
   if (d2 < rw * rw) {
@@ -743,6 +745,7 @@ function launchFlyer(q) {
   const slot = shelfReserve(q);
   const sx = rand(130, 250), sy = 872;
   const wp = itemWorld(slot.unit, slot.item);
+  addP('spark', sx, sy - 10, { life: 0.35, size: 16, color: '#fff3b0' });
   flyers.push({ q, unit: slot.unit, item: slot.item, sx, sy, cx: (sx + wp.x) / 2 + rand(-80, 40), cy: Math.min(sy, wp.y) - rand(260, 400), t: 0, dur: rand(0.8, 1.05), a0: rand(-3, 3) });
   flap = 1;
 }
@@ -835,7 +838,7 @@ function shelfReserve(q) {
   let u = units[units.length - 1];
   let p = unitPlace(u, r);
   if (!p) { u.full = true; unitDone(u); u = newUnit(); p = unitPlace(u, r); }
-  const item = { t: q.t, r, x: p.x, y: p.y, ang: q.t.plush ? rand(-0.14, 0.14) : rand(-0.35, 0.35), landed: false, pop: 0, blink: 0, blinkT: rand(1, 8), jump: 0 };
+  const item = { t: q.t, r, x: p.x, y: p.y, ang: q.t.plush ? rand(-0.14, 0.14) : rand(-0.2, 0.2), landed: false, pop: 0, blink: 0, blinkT: rand(1, 8), jump: 0 };
   u.items.push(item);
   return { unit: u, item };
 }
@@ -947,18 +950,19 @@ function updateHint(dt) {
     if (ct > 3.05 && !hint.ringDone) { hint.ringDone = true; addP('ring', BTN.x, BTN.y, { life: 0.6, size: BTN.r * 1.05, color: '#ffffff' }); }
   }
 }
+function handShapes(c) {
+  rr(c, -11, 0, 22, 64, 11, true);
+  rr(c, -14, 44, 60, 54, 22, true);
+  for (const [x, y, r] of [[15, 51, 11], [30, 55, 10], [42, 62, 9]]) { c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); }
+  c.moveTo(-5, 66); c.ellipse(-16, 66, 11, 19, -0.5, 0, TAU);
+}
 function drawHand(x, y, sc, alpha) {
   setLogical();
   ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(-0.32); ctx.scale(sc, sc);
-  ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = OL;
-  ctx.fillStyle = 'rgba(80,40,60,0.18)'; rr(ctx, -16, 10, 58, 86, 24); ctx.fill();
-  rr(ctx, -11, 0, 22, 62, 11); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
-  for (const [dx, h] of [[11, 40], [27, 36], [41, 30]]) { rr(ctx, dx - 1, 52 - h + 34, 16, h, 8); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke(); }
-  rr(ctx, -14, 46, 62, 52, 20); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
-  ellp(ctx, -18, 66, 11, 20, -0.5); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
-  rr(ctx, -9, 2, 18, 50, 9); ctx.fillStyle = '#fff'; ctx.fill();
-  rr(ctx, -11, 0, 22, 62, 11); ctx.lineWidth = 4; ctx.stroke();
-  rr(ctx, -9, 4, 18, 50, 9); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.lineJoin = 'round';
+  ctx.save(); ctx.translate(6, 7); ctx.beginPath(); handShapes(ctx); ctx.fillStyle = 'rgba(90,40,70,0.22)'; ctx.fill(); ctx.restore();
+  ctx.beginPath(); handShapes(ctx); ctx.lineWidth = 8; ctx.strokeStyle = OL; ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(107,71,87,0.35)'; ctx.beginPath(); ctx.moveTo(-6, 44); ctx.lineTo(6, 44); ctx.stroke();
   ctx.restore();
 }
 function drawHint() {
@@ -1352,7 +1356,7 @@ function drawShelves() {
   for (const u of units) {
     const R = u.rect;
     const settled = layoutT >= 1;
-    if (u.full && settled && !u.cache) {
+    if (u.full && settled && !u.cache && u.items.every(i => i.landed)) {
       const cw = Math.ceil(UW * R.s * M) + 2, ch = Math.ceil(UH * R.s * M) + 2;
       const cc = document.createElement('canvas'); cc.width = cw; cc.height = ch;
       drawUnit(cc.getContext('2d'), M, 0, 0, u, 0, 0, R.s, false);
@@ -1470,7 +1474,8 @@ resize();
 initialPile();
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
-document.addEventListener('visibilitychange', () => { lastNow = performance.now(); });
+document.addEventListener('visibilitychange', () => { lastNow = performance.now(); Snd.pause(document.hidden); });
+window.addEventListener('pagehide', () => Snd.pause(true));
 requestAnimationFrame(t => { lastNow = t; requestAnimationFrame(frame); });
 
 // test / debug hooks (not used in play)
@@ -1484,6 +1489,8 @@ window.__game = {
   get units() { return units.length; },
   get flyers() { return flyers.length; },
   get queue() { return exitQueue.length; },
+  get audio() { return Snd.state; },
+  get hint() { return hint.on; },
   stats,
   _units: () => units,
   toScreen(x, y) { return { x: OX + x * VS, y: OY + y * VS }; },
