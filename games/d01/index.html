@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#a9cdf5">
+<title>バスの うしろ</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #a9cdf5; }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  #stage { position: fixed; inset: 0; touch-action: none; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(#8fbcf0, #ffd9b8); transition: opacity .6s; z-index: 5; }
+  #loading.hide { opacity: 0; pointer-events: none; }
+  /* 読込中：くるくる回るタイヤの絵（文字なし） */
+  .wheel { width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, #e8ecf0 0 22%, #2a2b30 23% 34%, #c9d0d8 35% 44%, #222 45% 100%); position: relative; animation: spin 1s linear infinite; box-shadow: 0 8px 0 rgba(0,0,0,.15); }
+  .wheel::after { content: ""; position: absolute; left: 50%; top: 10%; width: 10px; height: 22px; margin-left: -5px; border-radius: 5px; background: #ffd23a; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #hint { position: fixed; left: 0; top: 0; width: 92px; height: 110px; pointer-events: none; opacity: 0; z-index: 4; will-change: transform, opacity; }
+  #hint svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
+  #hint .ring { position: absolute; left: 31px; top: -8px; width: 34px; height: 34px; border-radius: 50%; border: 5px solid rgba(255,255,255,.9); opacity: 0; }
+  #hint.press .ring { animation: ring .8s ease-out infinite; }
+  @keyframes ring { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(1.6); opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="loading"><div class="wheel"></div></div>
+<div id="hint">
+  <div class="ring"></div>
+  <svg viewBox="0 0 92 110" aria-hidden="true">
+    <g fill="#ffffff" stroke="#3a3550" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M22 58 q-2-10 8-12 q4-1 8 3 l0 -4 q2-8 10-6 q6 2 6 7 q3-6 10-4 q6 2 6 9 q4-4 9-1 q5 3 4 10 l-2 22 q-3 22-26 24 h-8 q-18 0-25-18 l-6-20 q-3-9 6-10 z"/>
+      <rect x="37" y="4" width="19" height="58" rx="9.5"/>
+    </g>
+    <path d="M42 14 v14" stroke="#e9e6f2" stroke-width="4" stroke-linecap="round"/>
+  </svg>
+</div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
