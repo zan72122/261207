@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#78c4f6">
+<title>へんなポーズ とりカメラ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<!-- ファインダーの かど -->
+<div id="corners" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
+
+<!-- あつめた ポーズ（うえの メダル） -->
+<div id="strip" aria-hidden="true"></div>
+
+<!-- アルバム ボタン -->
+<button id="albumBtn" aria-label="album">
+  <img id="albumThumb" alt="">
+  <svg viewBox="0 0 100 100" class="bookIcon">
+    <rect x="17" y="18" width="66" height="68" rx="9" fill="#ff8fb3" stroke="#b5476f" stroke-width="5"/>
+    <rect x="17" y="18" width="13" height="68" rx="5" fill="#ff6f9c" stroke="#b5476f" stroke-width="5"/>
+    <rect x="38" y="30" width="36" height="30" rx="4" fill="#fff" stroke="#b5476f" stroke-width="4"/>
+    <circle cx="49" cy="41" r="4.5" fill="#ffd23f"/>
+    <path d="M40 58 L52 46 L60 53 L66 48 L73 58 Z" fill="#7cc95f"/>
+    <path d="M56 76 c-6-6-11-9-11-13 a5 5 0 0 1 11-2 a5 5 0 0 1 11 2 c0 4-5 7-11 13z" fill="#fff"/>
+  </svg>
+</button>
+
+<!-- ゆびの ヒント -->
+<div id="hand" aria-hidden="true">
+  <div class="ring"></div>
+  <svg viewBox="0 0 100 120">
+    <g fill="#ffffff" stroke="#6a5478" stroke-width="5" stroke-linejoin="round">
+      <path d="M20 66 q-12 4 -8 16 q8 18 22 30 h40 q14 -14 14 -36 v-18 q0 -9 -9 -9 q-7 0 -8 7 q-1 -9 -9 -9 q-8 0 -9 8 q-2 -7 -9 -7 q-5 0 -6 4 v-38 q0 -9 -9 -9 q-9 0 -9 9 v56 z"/>
+      <path d="M60 58 v14 M47 56 v16" fill="none"/>
+    </g>
+    <ellipse cx="31" cy="12" rx="3" ry="4" fill="#ffd6e2"/>
+  </svg>
+</div>
+
+<!-- しゃしんの そう -->
+<div id="photos"></div>
+<div id="flash"></div>
+
+<!-- アルバム -->
+<div id="album" class="hidden">
+  <div id="albumStrip"></div>
+  <div id="book">
+    <div id="track"></div>
+  </div>
+  <button id="prevPage" class="arrow left" aria-label="prev"><svg viewBox="0 0 60 60"><path d="M40 10 L16 30 L40 50 Z" fill="#fff" stroke="#b5476f" stroke-width="5" stroke-linejoin="round"/></svg></button>
+  <button id="nextPage" class="arrow right" aria-label="next"><svg viewBox="0 0 60 60"><path d="M20 10 L44 30 L20 50 Z" fill="#fff" stroke="#b5476f" stroke-width="5" stroke-linejoin="round"/></svg></button>
+  <div id="dots"></div>
+  <button id="closeAlbum" aria-label="camera">
+    <svg viewBox="0 0 100 100">
+      <rect x="12" y="30" width="76" height="52" rx="12" fill="#ff8fb3" stroke="#b5476f" stroke-width="5"/>
+      <path d="M34 30 l6 -10 h20 l6 10" fill="#ff8fb3" stroke="#b5476f" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="50" cy="56" r="17" fill="#fff" stroke="#b5476f" stroke-width="5"/>
+      <circle cx="50" cy="56" r="8" fill="#7fc8f8"/>
+      <circle cx="75" cy="42" r="4" fill="#fff"/>
+    </svg>
+  </button>
+</div>
+
+<!-- おおきく みる -->
+<div id="zoom" class="hidden"><div class="zcard"><img id="zimg" alt=""><canvas id="zmedal" width="160" height="160"></canvas></div></div>
+
+<!-- はじめ -->
+<div id="start">
+  <button id="startBtn" aria-label="start">
+    <svg viewBox="0 0 100 100">
+      <rect x="10" y="28" width="80" height="56" rx="14" fill="#ff8fb3" stroke="#b5476f" stroke-width="4.5"/>
+      <path d="M33 28 l6 -11 h22 l6 11" fill="#ff8fb3" stroke="#b5476f" stroke-width="4.5" stroke-linejoin="round"/>
+      <circle cx="50" cy="56" r="19" fill="#fff" stroke="#b5476f" stroke-width="4.5"/>
+      <circle cx="50" cy="56" r="10" fill="#7fc8f8"/>
+      <circle cx="46" cy="52" r="3.5" fill="#fff"/>
+      <circle cx="77" cy="40" r="4.5" fill="#fff59a" stroke="#b5476f" stroke-width="2"/>
+    </svg>
+  </button>
+</div>
+
+<!-- たてむき の とき -->
+<div id="rotate" aria-hidden="true">
+  <svg viewBox="0 0 200 200">
+    <rect x="70" y="40" width="60" height="100" rx="10" fill="#fff" stroke="#6a5478" stroke-width="6"/>
+    <path d="M150 120 a60 60 0 0 1 -60 50" fill="none" stroke="#ff8fb3" stroke-width="8" stroke-linecap="round"/>
+    <path d="M84 158 l8 14 l12 -10" fill="none" stroke="#ff8fb3" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/bird.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/album.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
