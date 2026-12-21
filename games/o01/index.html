@@ -11,7 +11,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{position:fixed;inset:0;overflow:hidden;background:#8fd0f5;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#btn{position:absolute;left:50%;top:50%;width:230px;height:230px;margin:-115px 0 0 -115px;border:0;border-radius:50%;background:none;touch-action:none;transform:scale(0);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.3,1.7,.5,1),opacity .2s}
+#btn{position:absolute;left:50%;top:69%;width:230px;height:230px;margin:-115px 0 0 -115px;border:0;border-radius:50%;background:none;touch-action:none;transform:scale(0);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.3,1.7,.5,1),opacity .2s}
 #btn.on{transform:scale(1);opacity:1;pointer-events:auto}
 #btn svg{width:100%;height:100%;display:block;overflow:visible;animation:pulse 1.3s ease-in-out infinite;filter:drop-shadow(0 10px 14px rgba(20,60,20,.35))}
 #btn.on:active{transform:scale(.88)}
@@ -53,9 +53,9 @@ const xf=(m,x,y,z)=>[m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*
 const angDiff=(a,b)=>{let d=(b-a)%TAU;if(d>PI)d-=TAU;if(d<-PI)d+=TAU;return d};
 
 /* ============================================================ cube field constants */
-const S=.27, N=2600;                       // cube size, count
+const S=.225, N=4200;                       // cube size, count
 const DEAD=0,SLEEP=1,AWAKE=2,CAP=3,FLY=4;  // states
-const GX0=-12,GZ0=-9,GC=.32,NX=75,NY=22,NZ=54;  // broadphase / height grid (24 x 7 x 17)
+const GX0=-12,GZ0=-9,GC=.27,NX=89,NY=23,NZ=63;  // broadphase / height grid
 const PAL={red:hex(0xff3f46),ora:hex(0xff8a1f),yel:hex(0xffd02e),tea:hex(0x18c9bd),blu:hex(0x2b86ff),pur:hex(0x8b55f2),pin:hex(0xff72b8),whi:hex(0xfff3e2)};
 const px=new Float32Array(N),py=new Float32Array(N),pz=new Float32Array(N),
  ox=new Float32Array(N),oy=new Float32Array(N),oz=new Float32Array(N),
@@ -72,27 +72,27 @@ const packCol=(c,j)=>{const f=v=>clamp(Math.round((v+j)*255),0,255);return(f(c[0
 let mode='title',modeT=0,stage=0,taken=0,shown=N,time=0,suck=0,load=0,combo=0,lastPop=0,bloomAll=0,rainbow=0;
 const bounds={x0:7,xk:0,z0:-6,z1:4.5};
 const halfW=z=>bounds.x0-bounds.xk*(z-bounds.z1);
-const HOME={x:-5.3,z:3.0,nx:-2.7,nz:3.5};
+const HOME={x:-5.3,z:3.0,nx:-2.1,nz:3.4};
 const noz={x:HOME.nx,y:0,z:HOME.nz,vx:0,vz:0,yaw:PI/2,pitch:0,tx:HOME.nx,tz:HOME.nz,lift:0};
-const can={x:HOME.x,z:HOME.z,vx:0,vz:0,yaw:.5,roll:0,tilt:0,sq:0,sqv:0,s:.95,hop:0,hopv:0};
+const can={x:HOME.x,z:HOME.z,vx:0,vz:0,yaw:.5,roll:0,tilt:0,sq:0,sqv:0,s:.95,hop:0,hopv:0,side:-1};
 const mouth=[0,0,0],seg=[1,0];
 
 /* ============================================================ stages */
 const mound=(x,z,cx,cz,r,h)=>{const d=Math.hypot(x-cx,z-cz)/r;return d<1?h*Math.pow(1-d,.85)*(1-.12*d):0};
 const box2=(x,z,cx,cz,w,d)=>Math.abs(x-cx)<w&&Math.abs(z-cz)<d;
 const P=PAL,mix=a=>a[rnd()*a.length|0],RB=[P.pur,P.blu,P.tea,P.yel,P.ora,P.red];
+const heart=(x,z,m)=>{x=Math.abs(x-1);return Math.hypot(x-1.62,z+3.05)<1.85-m||(z>-3.2&&x<(2.55-m*1.5-z)*.68&&x<3.4-m)};
 const STAGES=[
  {h:(x,z)=>Math.max(mound(x,z,-3.7,-2.3,2.7,2.5),mound(x,z,1.5,-2.9,3.1,3.3),mound(x,z,4.9,.9,2.3,1.9)),
   c:(x,y,z)=>x<-1.3?mix([P.red,P.ora,P.yel,P.ora]):z>-.9&&x>2.8?mix([P.pin,P.whi,P.pin,P.yel]):mix([P.blu,P.tea,P.pur,P.blu])},
- {h:(x,z)=>mound(x,z,1,-1.7,4.7,4.2),c:(x,y)=>RB[clamp(5-Math.floor((y+rr(-.12,.12))/.62),0,5)]},
+ {h:(x,z)=>mound(x,z,1,-1.7,4.7,4.2),c:(x,y)=>RB[clamp(5-Math.floor((y+rr(-.12,.12))/.46),0,5)]},
  {h:(x,z)=>{let h=0;for(const t of[[-3.6,-3.6],[4.6,-3.6],[-2.2,.7],[4.6,.9]])if(box2(x,z,t[0],t[1],.85,.85))h=2.6;
    if(!h&&(box2(x,z,.5,-3.7,4,.45)||box2(x,z,4.6,-1.4,.45,2.2)||box2(x,z,-3.1,-1.4,.45,2.2)))h=1.3;
    return h||mound(x,z,.8,-1.4,2.4,2.6)},
   c:(x,y,z)=>Math.hypot(x-.8,z+1.4)<2.3&&Math.abs(z+1.4)<1.75?mix([P.yel,P.ora]):y>2?P.red:(Math.floor(y/S)&1)?P.whi:P.blu},
  {h:(x,z)=>{const d=Math.hypot((x-1)/1.18,z+1.5);return d<1?2.8*(1-d):Math.max(0,1.7*(1-Math.abs(d-2.9)/1.1))},
   c:(x,y,z)=>{const d=Math.hypot((x-1)/1.18,z+1.5);return d<1.4?P.yel:RB[Math.floor((Math.atan2(z+1.5,x-1)/TAU+.5)*11.99)%6]}},
- {h:(x,z)=>{const u=(x-1)/3.5,v=-(z+1.3)/3.3,a=u*u+v*v-1,f=a*a*a-u*u*v*v*v;return f<0?1.1+1.6*Math.min(1,-a):0},
-  c:(x,y,z)=>{const u=(x-1)/3.5,v=-(z+1.3)/3.3,a=u*u+v*v-.72,f=a*a*a-u*u*v*v*v;return f<0?mix([P.red,P.red,P.pin]):mix([P.whi,P.pin])}}
+ {h:(x,z)=>heart(x,z,0)?2:0,c:(x,y,z)=>heart(x,z,.42)?mix([P.red,P.red,P.red,P.pin]):P.whi}
 ];
 function genStage(k){
  const sg=STAGES[k%STAGES.length],cx=S*1.13,pts=[];
@@ -127,10 +127,10 @@ function supported(i){
  for(let bb=Math.max(0,b-1);bb<=b;bb++)for(let c2=Math.max(0,c-1);c2<=Math.min(NZ-1,c+1);c2++)for(let a2=Math.max(0,a-1);a2<=Math.min(NX-1,a+1);a2++){
   const k=(bb*NZ+c2)*NX+a2;for(let e=start[k];e<start[k+1];e++){const j=order[e];if(j===i)continue;const dy=py[i]-py[j];if(dy<S*.45||dy>S*1.15)continue;const dx=px[i]-px[j],dz=pz[i]-pz[j];if(dx*dx+dz*dz<S*S*1.2)return true}}
  return false}
-let sweep=0;
+let sweep=0,quota=0;
 function step(h,useVac){
- const grav=15,remain=N-taken,few=useVac?1-clamp((remain-10)/160,0,1):0,R=lerp(1.75,3.6,few),on=useVac?suck:0;
- const n=order,mx=mouth[0],my=mouth[1],mz=mouth[2];
+ const grav=15,remain=N-taken,few=useVac?1-clamp((remain-10)/160,0,1):0,R=lerp(1.5,3.6,few),on=useVac?suck:0;
+ quota=Math.min(3,quota+h*165);const n=order,mx=mouth[0],my=mouth[1],mz=mouth[2];
  for(let i=0;i<N;i++){
   if(st[i]!==AWAKE&&st[i]!==SLEEP)continue;
   if(on>.25){
@@ -139,7 +139,7 @@ function step(h,useVac){
    if(d<R){
     const ci=clamp((pz[i]-GZ0)/GC|0,0,NZ-1)*NX+clamp((px[i]-GX0)/GC|0,0,NX-1),dep=Math.max(0,Hraw[ci]-py[i]-S*.6);
     const f=(1-d/R)*on,att=Math.exp(-dep*4);
-    if(d<.42){st[i]=CAP;tm[i]=0;sx[i]=px[i];sy[i]=py[i];sz[i]=pz[i];wakeNear(px[i],py[i],pz[i],S*1.2);continue}
+    if(d<.4&&quota>=1){quota--;st[i]=CAP;tm[i]=0;sx[i]=px[i];sy[i]=py[i];sz[i]=pz[i];wakeNear(px[i],py[i],pz[i],S*1.2);continue}
     if(f*att>.12){
      if(st[i]===SLEEP){st[i]=AWAKE;wakeNear(px[i],py[i],pz[i],S*.9)}still[i]=0;
      const sp=(2.5+11*f)/d,k=(1-Math.exp(-h*(3+34*f*f)))*att,lift=d>.8?1.1*f:0;
@@ -174,9 +174,10 @@ function step(h,useVac){
     if(ja){px[j]-=mxx-tx*ff;py[j]-=myy-ty*ff;pz[j]-=mzz-tz*ff}
     touch[i]=1;touch[j]=1}}
   if(py[i]<S*.5){const pen=S*.5-py[i];py[i]=S*.5;const tx=px[i]-ox[i],tz=pz[i]-oz[i],tl=Math.hypot(tx,tz),lim=.7*pen;const ff=tl<lim?1:lim/(tl+1e-9);px[i]-=tx*ff;pz[i]-=tz*ff;touch[i]=2}
-  const hw=halfW(pz[i]);if(px[i]>hw)px[i]=hw;else if(px[i]<-hw)px[i]=-hw;
+  const hw=halfW(pz[i]);if(it===0&&py[i]>S&&Math.abs(px[i])>hw-.8)px[i]-=Math.sign(px[i])*h*1.2;
+  if(px[i]>hw)px[i]=hw;else if(px[i]<-hw)px[i]=-hw;
   if(pz[i]<bounds.z0)pz[i]=bounds.z0;else if(pz[i]>bounds.z1)pz[i]=bounds.z1;
-  if(useVac&&py[i]<2*can.s){const dx=px[i]-can.x,dz=pz[i]-can.z,d=Math.hypot(dx,dz);if(d<cr){const s=Math.min(cr-d,.12)/(d+1e-5);px[i]+=dx*s;pz[i]+=dz*s}}}
+  if(useVac&&py[i]<2*can.s){const dx=px[i]-can.x,dz=pz[i]-can.z,d=Math.hypot(dx,dz);if(d<cr){const s=Math.min(cr-d,.035)/(d+1e-5);px[i]+=dx*s;pz[i]+=dz*s}}}
  const ih=1/h;
  for(let i=0;i<N;i++){if(st[i]!==AWAKE)continue;
   const ivy=vy[i];vx[i]=(px[i]-ox[i])*ih;vy[i]=(py[i]-oy[i])*ih;vz[i]=(pz[i]-oz[i])*ih;
@@ -466,7 +467,7 @@ function prepNext(){stage++;genStage(stage);for(let i=0;i<N;i++)tm[i]=0}
 function refill(){btn.classList.remove('on');mode='refill';modeT=0;flown=0;ptr.clear();act=null;tone(note(3),0,.25,.2,'triangle');tone(note(7),.12,.3,.2,'triangle')}
 function startFly(){ // shoot every cube from the nozzle to its settled place
  const idx=[...Array(N).keys()].sort((a,b)=>(gy[a]-gy[b])+(Math.sin(a*12.9)*.5));
- idx.forEach((i,k)=>{st[i]=FLY;tm[i]=-(k/N)*3.4;const d=Math.hypot(gx[i]-noz.x,gz[i]-noz.z);dur[i]=.75+d*.045+rnd()*.12;wx[i]=rr(-9,9);wy[i]=rr(-6,6);wz[i]=rr(-9,9)})}
+ idx.forEach((i,k)=>{st[i]=FLY;tm[i]=-((k+1)/N)*3.4;const d=Math.hypot(gx[i]-noz.x,gz[i]-noz.z);dur[i]=.75+d*.045+rnd()*.12;wx[i]=rr(-9,9);wy[i]=rr(-6,6);wz[i]=rr(-9,9)})}
 genStage(0);{const c=can.x;for(let i=0;i<70;i++)step(1/60,false);for(let i=0;i<N;i++)if(st[i]===AWAKE&&still[i]>3)st[i]=SLEEP}
 heightMap();
 const qMul=(k,ax,ay,az)=>{const x=q[k],y=q[k+1],z=q[k+2],w=q[k+3],a=x+ax*w+ay*z-az*y,b=y+ay*w+az*x-ax*z,c=z+az*w+ax*y-ay*x,d=w-ax*x-ay*y-az*z,l=1/Math.sqrt(a*a+b*b+c*c+d*d);q[k]=a*l;q[k+1]=b*l;q[k+2]=c*l;q[k+3]=d*l};
@@ -483,15 +484,17 @@ function vacuum(dt){
  suck+=(on-suck)*(1-Math.exp(-dt*(on?12:6)));if(suck<.002)suck=0;load*=Math.exp(-dt*3.5);
  const k=1-Math.exp(-dt*(auto?5:17));let dx=(tx-noz.x)*k,dz=(tz-noz.z)*k;const m=Math.hypot(dx,dz),mx=26*dt;if(m>mx){dx*=mx/m;dz*=mx/m}
  noz.x+=dx;noz.z+=dz;noz.vx=dx/dt;noz.vz=dz/dt;
- let gy_=0;const cs=Math.cos(noz.yaw),sn=Math.sin(noz.yaw);for(const o of[-.6,0,.6])gy_=Math.max(gy_,hAt(noz.x+cs*o,noz.z-sn*o)*(o?.92:1));
+ let gy_=0;const cs=Math.cos(noz.yaw),sn=Math.sin(noz.yaw);for(const o of[-.6,0,.6]){const X=noz.x+cs*o,Z=noz.z-sn*o,c=clamp((Z-GZ0)/GC|0,0,NZ-1)*NX+clamp((X-GX0)/GC|0,0,NX-1);gy_=Math.max(gy_,hAt(X,Z),Hraw[c]*.95)}
  const lift=auto?1:0;noz.lift+=(lift-noz.lift)*(1-Math.exp(-dt*5));
  noz.y+=(gy_*.93+noz.lift*1.5-noz.y)*(1-Math.exp(-dt*13));
  // canister follows on the hose, avoids piles and avoids hiding the work
  let cx=can.x-noz.x,cz=can.z-noz.z,d=Math.hypot(cx,cz)||1,fx=0,fz=0;const want=3.1;
  if(auto){fx=(HOME.x-can.x)*30;fz=(HOME.z-can.z)*30}else{
   if(d>want){fx-=cx/d*(d-want)*70;fz-=cz/d*(d-want)*70}else if(d<2.1){fx+=cx/d*(2.1-d)*60;fz+=cz/d*(2.1-d)*60}
-  if(cz>.5&&Math.abs(cx)<2&&d<4)fx+=(cx>=0?1:-1)*(can.x*Math.sign(cx||1)>6?-1:1)*7;
-  const e=.9,Hx=hAt(can.x+e,can.z)-hAt(can.x-e,can.z),Hz=hAt(can.x,can.z+e)-hAt(can.x,can.z-e);fx-=Hx*9;fz-=Hz*9}
+  // stay beside the nozzle, never between it and the player
+  const lx=cx<0?-1:1;if(can.side*noz.x>halfW(noz.z)-3.2)can.side=-can.side;else if(can.side!==lx&&Math.abs(cx)>1.6&&lx*noz.x<halfW(noz.z)-3.6)can.side=lx;
+  const lat=cx*can.side,bad=cz>-.7&&lat<2.4;if(bad){fx+=can.side*(2.4-lat)*75;if(lat<1.3)fz-=(cz+1.5)*70}
+  const e=.9,Hx=hAt(can.x+e,can.z)-hAt(can.x-e,can.z),Hz=hAt(can.x,can.z+e)-hAt(can.x,can.z-e);const av=bad?1.5:9;fx-=Hx*av;fz-=Hz*av}
  can.vx+=(fx-can.vx*9)*dt;can.vz+=(fz-can.vz*9)*dt;can.x+=can.vx*dt;can.z+=can.vz*dt;
  can.z=clamp(can.z,bounds.z0+.4,bounds.z1-.3);const ch=halfW(can.z)-.75;can.x=clamp(can.x,-ch,ch);
  const sp=Math.hypot(can.vx,can.vz);let wy_=sp>.5&&!auto?Math.atan2(can.vx,can.vz):Math.atan2(noz.x-can.x,noz.z-can.z);wy_=clamp(angDiff(0,wy_),-1.15,1.15);if(mode==='clear')wy_=Math.sin(modeT*5)*.35*(modeT<6?1:.3);
@@ -511,7 +514,8 @@ function vacuum(dt){
  const pin=(r,p)=>{r.x=p[0];r.y=p[1];r.z=p[2]};
  for(let n=0;n<it;n++){pin(rope[0],A);pin(rope[HN-1],B);pin(rope[HN-2],B2);
   for(let i=0;i<HN-1;i++){const p=rope[i],r=rope[i+1],x=r.x-p.x,y=r.y-p.y,z=r.z-p.z,l=Math.sqrt(x*x+y*y+z*z)+1e-6,c=(l-L)/l*.5;p.x+=x*c;p.y+=y*c;p.z+=z*c;r.x-=x*c;r.y-=y*c;r.z-=z*c}
-  for(let i=1;i<HN-2;i++){const r=rope[i],g=hAt(r.x,r.z)+.2;if(r.y<g)r.y=g}}
+  for(let i=1;i<HN-2;i++){const r=rope[i],g=hAt(r.x,r.z)+.2;if(r.y<g)r.y=g;
+   const x=r.x-can.x,z=r.z-can.z,l=Math.hypot(x,z)+1e-4,cr=1.12*can.s;if(l<cr&&r.y<2.35*can.s){r.x=can.x+x/l*cr;r.z=can.z+z/l*cr}}}
  pin(rope[0],A);pin(rope[HN-1],B);
  for(let i=bulge.length-1;i>=0;i--){bulge[i].s+=dt*(auto?-2.6:2.6);if(bulge[i].s>1||bulge[i].s<0){bulge.splice(i,1);if(!auto){can.sqv+=.22}}}
  if(motor){const t=AC.currentTime,v=auto&&modeT>.6&&flown<N?1:suck;motor.g.gain.setTargetAtTime(v*.17,t,.04);motor.bp.frequency.setTargetAtTime(500+v*500+load*700,t,.06);const f=52+v*66+load*26;motor.o1.frequency.setTargetAtTime(f,t,.05);motor.o2.frequency.setTargetAtTime(f*2.01,t,.05)}
@@ -554,6 +558,7 @@ function update(dt){
  for(let i=0;i<NF;i++){const f=fl[i];if(i>=80){const h=hAt(f.x,f.z);if(h>.12){f.w=0;if(h>.4)f.on=false}else if(!f.on&&(f.w+=dt)>.5&&mode!=='refill'){f.on=true;f.v=2;if(mode==='play'&&modeT>1){puff(1,f.x,.4,f.z,0,.6,0,.4,.5,[1,1,.8])}}}
   f.v+=((f.on?1:0)-f.g)*140*dt-f.v*11*dt;f.g=Math.max(0,f.g+f.v*dt);fF[i*4]=f.x;fF[i*4+1]=f.a;fF[i*4+2]=f.z;fF[i*4+3]=f.g*f.s}
  chirpT-=dt;if(chirpT<0){chirpT=rr(4,9);chirp()}
+ for(let i=0;i<tankN;i++)tank[i].t=Math.min(1,tank[i].t+dt*1.8);
  hint(dt)
 }
 function hint(dt){
@@ -584,7 +589,7 @@ function cubesData(){
  const amt=mode==='clear'?1:(mode==='refill'?1-flown/N:taken/N),want=taken>0&&amt>0?Math.max(1,Math.round(amt*TN)):0;
  while(tankN<want){const t=tank[tankN++];t.t=0;t.c=lastCol[Math.random()*lastCol.length|0]&0xffffff|0x40000000}while(tankN>want)tankN--;
  const sw=Math.min(1,load*1.4)*suck;const put=(x,y,z,a,s,c)=>{const p=xf(Mcan,x,y,z);cF[o]=p[0];cF[o+1]=p[1];cF[o+2]=p[2];cF[o+3]=s*can.s;const g=(a+can.yaw)/2;cF[o+4]=0;cF[o+5]=Math.sin(g);cF[o+6]=0;cF[o+7]=Math.cos(g);cU[o+8]=c;o+=9;n++};
- for(let i=0;i<tankN;i++){const t=tank[i];t.t=Math.min(1,t.t+.03);const e=1-t.t,r=1+e*.1,a=e*e*7+(i>tankN-60?Math.sin(time*30+i)*.02*sw:0),c=Math.cos(a),s=Math.sin(a);put((t.x*c-t.z*s)*r,t.y+(TK.y1-.15-t.y)*e*e+(i>tankN-50?Math.abs(Math.sin(time*23+i))*.03*sw:0),(t.x*s+t.z*c)*r,t.a+a,t.s,t.c)}
+ for(let i=0;i<tankN;i++){const t=tank[i];const e=1-t.t,r=1+e*.1,a=e*e*7+(i>tankN-60?Math.sin(time*30+i)*.02*sw:0),c=Math.cos(a),s=Math.sin(a);put((t.x*c-t.z*s)*r,t.y+(TK.y1-.15-t.y)*e*e+(i>tankN-50?Math.abs(Math.sin(time*23+i))*.03*sw:0),(t.x*s+t.z*c)*r,t.a+a,t.s,t.c)}
  if(sw>.05&&amt<.97)for(let i=0;i<22;i++){const a=time*(9+i%3)+i*2.4,r=.45+(i%5)*.065,y=lerp(TK.y0+.12+amt*.8,TK.y1-.08,(i*.37+time*.5)%1);put(Math.cos(a)*r,y,-Math.sin(a)*r,a,.12*sw,lastCol[i%lastCol.length]&0xffffff|0x40000000)}
  gl.bindBuffer(gl.ARRAY_BUFFER,bCube);gl.bufferSubData(gl.ARRAY_BUFFER,0,cF,0,o);return[n,field]}
 function render(){
