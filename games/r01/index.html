@@ -38,7 +38,7 @@
 const cvs = document.getElementById('c');
 const ctx = cvs.getContext('2d');
 let SW = 0, SH = 0, DPR = 1;
-const W = 1600, H = 1000, RAIL = 66;          // テーブル（ワールド座標）
+const W = 1600, H = 1000, RAIL = 76;          // テーブル（ワールド座標）
 const view = { s: 1, ox: 0, oy: 0 };          // ワールド→画面
 let HUD_H = 90;
 let bgDirty = true, titleDirty = true;
@@ -54,7 +54,7 @@ function resize() {
   cvs.style.height = SH + 'px';
   HUD_H = clamp(SH * 0.095, 64, 108);
   const availW = SW - 20, availH = SH - HUD_H - 10;
-  const FM = 100;   // ポケットのふちまで入るように
+  const FM = 112;   // ポケットのふちまで入るように
   const s = Math.min(availW / (W + FM * 2), availH / (H + FM * 2));
   view.s = s;
   view.ox = (SW - W * s) / 2;
@@ -378,8 +378,8 @@ const BALL_COLORS = ['#ffd21f', '#2f6fe4', '#ec3b3b', '#8e44d6', '#ff8a1f', '#22
   '#ff6fb3', '#21c7d9', '#9ad13b', '#f5b400', '#14a39a', '#d63ac6', '#5fa8ff'];
 
 /* ---------------- データ：ステージ ---------------- */
-const PR = 76; // ポケット半径
-const STD_POCKETS = [[-8, -8], [800, -18], [1608, -8], [-8, 1008], [800, 1018], [1608, 1008]];
+const PR = 86; // ポケット半径
+const STD_POCKETS = [[-10, -10], [800, -22], [1610, -10], [-10, 1010], [800, 1022], [1610, 1010]];
 function rackPositions(ax, ay, rows, r) {
   const out = [], gap = r * 2 + 2;
   for (let i = 0; i < rows; i++)
@@ -405,7 +405,7 @@ const STAGES = [
   { theme: 'beach', kart: [260, 500], rack: [1010, 500, 4], pads: [[560, 500, 0]],
     bumpers: [[1440, 130], [1440, 870]] },
   { theme: 'royal', kart: [280, 500], rack: [990, 500, 5],
-    extraPockets: [[400, -18], [1200, -18], [400, 1018], [1200, 1018]] },
+    extraPockets: [[400, -22], [1200, -22], [400, 1022], [1200, 1022]] },
 ];
 const NODE_ICON = ['', '', '', 'bumper', 'pad', 'snow', 'crate', 'hole', 'pad', 'crown'];
 
@@ -414,8 +414,8 @@ function genEndless() {
   const th = pick(themes.filter(t => t !== lastEndlessTheme));
   lastEndlessTheme = th;
   const def = { theme: th, kart: [250, 500], balls: [] };
-  const R = 34;
-  const occ = [{ x: 250, y: 500, r: 120 }];
+  const R = BALL_R;
+  const occ = [{ x: 250, y: 500, r: 130 }];
   const ok = (x, y, r) => {
     for (const p of STD_POCKETS) if (Math.hypot(p[0] - x, p[1] - y) < PR + r + 40) return false;
     for (const o of occ) if (Math.hypot(o.x - x, o.y - y) < o.r + r + 16) return false;
@@ -459,11 +459,11 @@ let shake = 0;
 let ballsTotal = 0, ballsIn = 0, slots = [];
 let clearT = 0, clearPending = -1, clearBtnT = 0;
 let gift = null;
-let hint = null, idleT = 0, launches = 0;
+let hint = null, idleT = 0, launches = 0, shotsSincePocket = 0, kartFalls = 0;
 let pull = null;
 let buttons = [];
 let pressFx = {};
-const BALL_R = 34, KART_R = 46;
+const BALL_R = 42, KART_R = 58, KSC = 1.2;
 const MAXV = 2500, PULL_MAX = 300;
 
 function mkBall(x, y, num) {
@@ -520,7 +520,7 @@ function loadStage(idx, endless) {
   mode = 'playing'; clearT = 0; clearPending = -1; clearBtnT = 0; gift = null;
   wparts = []; sparts = []; flyers = []; shake = 0;
   pull = null; revStop();
-  idleT = 0; launches = 0;
+  idleT = 0; launches = 0; shotsSincePocket = 0; kartFalls = 0;
   hint = def.tut ? { t: -0.6 } : null;
   T = 0;
   state = 'play';
@@ -576,19 +576,20 @@ function physStep(dt) {
       if (ns < 3) { b.vx = 0; b.vy = 0; } else { const k = ns / sp; b.vx *= k; b.vy *= k; }
     }
     if (b.type === 'ball') {
+      const help = Math.min(shotsSincePocket, 8);
       for (const p of pockets) {
-        const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy), zone = p.r + 62;
+        const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy), zone = p.r + 70 + help * 12;
         if (d < zone && d > 0.5) {
-          const f = (1 - d / zone) * (p.kind === 'hole' ? 1700 : 1450) * dt;
+          const f = (1 - d / zone) * (p.kind === 'hole' ? 1700 : 1450) * (1 + help * 0.14) * dt;
           b.vx += dx / d * f; b.vy += dy / d * f;
         }
       }
     }
     for (const pd of pads) {
       if (inPad(pd, b.x, b.y)) {
-        const ux = Math.cos(pd.a), uy = Math.sin(pd.a);
-        const along = b.vx * ux + b.vy * uy, target = 2100;
-        if (along < target) { const add = Math.min(target - along, 14000 * dt); b.vx += ux * add; b.vy += uy * add; }
+        // いま進んでいる向きのまま、スピードアップ（向きは変えない）
+        const sp0 = Math.hypot(b.vx, b.vy), target = 2200;
+        if (sp0 > 30 && sp0 < target) { const ns = Math.min(target, sp0 + 16000 * dt); b.vx *= ns / sp0; b.vy *= ns / sp0; }
         if (b.lastPad !== pd) { b.lastPad = pd; pd.flash = 1; sfx.dash(); if (b === kart) { kart.expr = 'wow'; kart.exprT = 0.8; } }
       } else if (b.lastPad === pd) b.lastPad = null;
     }
@@ -612,6 +613,20 @@ function physStep(dt) {
   }
 }
 
+function aimAssist(b, lim) {
+  const sp = Math.hypot(b.vx, b.vy);
+  if (sp < 150) return;
+  const va = Math.atan2(b.vy, b.vx);
+  let best = null, bd = lim;
+  for (const p of pockets) {
+    const pa = Math.atan2(p.y - b.y, p.x - b.x);
+    let d = Math.abs(((pa - va + Math.PI) % TAU + TAU) % TAU - Math.PI);
+    if (d < bd) { bd = d; best = pa; }
+  }
+  if (best == null) return;
+  const na = angLerp(va, best, 0.85);
+  b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp;
+}
 function kartInvm(b) { return (b === kart && pull) ? 0 : b.invm; }
 function collide(a, b) {
   if (!a.alive || !b.alive || a.falling || b.falling) return;
@@ -633,6 +648,10 @@ function collide(a, b) {
     const j = -(1 + e) * rv / im;
     a.vx -= j * nx * ia; a.vy -= j * ny * ia;
     b.vx += j * nx * ib; b.vy += j * ny * ib;
+    // お助け：ポケットの近くを向いて飛んだ玉は、すこしだけポケットへ向ける
+    const lim = (isK ? 0.3 : 0.16) + Math.min(shotsSincePocket, 8) * 0.012;
+    if (a.type === 'ball') aimAssist(a, lim);
+    if (b.type === 'ball') aimAssist(b, lim);
     const v = -rv / 1600;
     const cx = a.x + nx * a.r, cy = a.y + ny * a.r;
     if (isK) {
@@ -715,11 +734,13 @@ function startFall(b, p) {
   b.vx = 0; b.vy = 0;
   if (b === kart) {
     if (pull) { pull = null; revStop(); }
+    kartFalls++;
     sfx.fall();
     kart.expr = 'wow'; kart.exprT = 2;
   } else {
     sfx.pocket(ballsIn);
     spawnPocketBurst(p.x, p.y, b.color);
+    shotsSincePocket = 0;
   }
 }
 function finishFall(b) {
@@ -883,9 +904,9 @@ function onUp(id, x, y) {
     const sp = lerp(420, MAXV, Math.pow(p, 1.08));
     kart.vx = Math.cos(ang) * sp; kart.vy = Math.sin(ang) * sp; kart.angle = ang;
     sfx.zoom(p);
-    launches++;
+    launches++; shotsSincePocket++;
     kart.expr = 'wow'; kart.exprT = 0.8;
-    spawnDust(kart.x - Math.cos(ang) * 55, kart.y - Math.sin(ang) * 55, 4 + Math.round(p * 6));
+    spawnDust(kart.x - Math.cos(ang) * 68, kart.y - Math.sin(ang) * 68, 4 + Math.round(p * 6));
     if (p > 0.85) shake = Math.max(shake, 0.35);
   } else {
     sfx.horn();
@@ -993,7 +1014,7 @@ function updatePlay(dt) {
     kart.offy = lerp(kart.offy, -Math.sin(pull.ang) * back, 1 - Math.exp(-30 * dt));
     kart.wheel -= pull.p * dt * 900;
     if (pull.p > 0.4 && Math.random() < pull.p * 0.4)
-      wparts.push({ t: 'dust', x: kart.x + kart.offx - Math.cos(pull.ang) * 50 + rand(-10, 10), y: kart.y + kart.offy - Math.sin(pull.ang) * 50 + rand(-10, 10), vx: -Math.cos(pull.ang) * 150 + rand(-50, 50), vy: -Math.sin(pull.ang) * 150 + rand(-50, 50), life: 0.4, max: 0.4, size: rand(8, 14) });
+      wparts.push({ t: 'dust', x: kart.x + kart.offx - Math.cos(pull.ang) * 66 + rand(-10, 10), y: kart.y + kart.offy - Math.sin(pull.ang) * 66 + rand(-10, 10), vx: -Math.cos(pull.ang) * 150 + rand(-50, 50), vy: -Math.sin(pull.ang) * 150 + rand(-50, 50), life: 0.4, max: 0.4, size: rand(8, 14) });
   } else {
     kart.offx = lerp(kart.offx, 0, 1 - Math.exp(-35 * dt));
     kart.offy = lerp(kart.offy, 0, 1 - Math.exp(-35 * dt));
@@ -1003,7 +1024,7 @@ function updatePlay(dt) {
     if (kart.puffT <= 0) {
       kart.puffT = ksp > 1200 ? 0.03 : 0.07;
       const ca = Math.cos(kart.angle), sa = Math.sin(kart.angle);
-      wparts.push({ t: 'dust', x: kart.x - ca * 56 + rand(-6, 6), y: kart.y - sa * 56 + rand(-6, 6), vx: -ca * 60, vy: -sa * 60, life: 0.4, max: 0.4, size: rand(7, 12) });
+      wparts.push({ t: 'dust', x: kart.x - ca * 70 + rand(-6, 6), y: kart.y - sa * 70 + rand(-6, 6), vx: -ca * 60, vy: -sa * 60, life: 0.4, max: 0.4, size: rand(7, 12) });
       if (ksp > 1300) wparts.push({ t: 'line', x: kart.x + rand(-30, 30) * sa, y: kart.y - rand(-30, 30) * ca, a: kart.angle, life: 0.22, max: 0.22, size: rand(60, 120) });
     }
   }
@@ -1238,8 +1259,8 @@ function drawTable(c) {
   // ダイヤ（サイト）
   c.fillStyle = 'rgba(255,255,255,0.85)';
   const dia = (x, y) => { c.beginPath(); c.moveTo(x, y - 7); c.lineTo(x + 5, y); c.lineTo(x, y + 7); c.lineTo(x - 5, y); c.closePath(); c.fill(); };
-  for (let k = 1; k < 8; k++) { if (k === 4) continue; dia(k * W / 8, -50); dia(k * W / 8, H + 50); }
-  for (let k = 1; k < 4; k++) { dia(-50, k * H / 4); dia(W + 50, k * H / 4); }
+  for (let k = 1; k < 8; k++) { if (k === 4) continue; dia(k * W / 8, -55); dia(k * W / 8, H + 55); }
+  for (let k = 1; k < 4; k++) { dia(-55, k * H / 4); dia(W + 55, k * H / 4); }
   // ポケット
   for (const p of pockets) {
     if (p.kind === 'hole') {
@@ -1479,9 +1500,14 @@ function drawPocketFx(c) {
       c.restore();
       continue;
     }
+    const help = Math.min(shotsSincePocket, 8) / 8;
     c.save();
-    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 5;
-    c.setLineDash([14, 16]); c.lineDashOffset = -realT * 40;
+    if (help > 0.3) {
+      c.fillStyle = `rgba(255,240,120,${0.12 + 0.12 * help * (0.5 + 0.5 * Math.sin(realT * 5))})`;
+      circle(c, p.x, p.y, p.r + 40 + help * 50); c.fill();
+    }
+    c.strokeStyle = `rgba(255,255,255,${0.5 + help * 0.4})`; c.lineWidth = 5 + help * 3;
+    c.setLineDash([14, 16]); c.lineDashOffset = -realT * (40 + help * 60);
     circle(c, p.x, p.y, p.r - 10 + Math.sin(realT * 4) * 2); c.stroke();
     c.restore();
   }
@@ -1696,7 +1722,7 @@ function drawGuide(c) {
   const n = Math.ceil(p * 3 - 0.01);
   const cols = ['#76ff03', '#ffea00', '#ff3d00'];
   for (let i = 0; i < 3; i++) {
-    const d = 84 + i * 30;
+    const d = 104 + i * 30;
     c.save(); c.translate(kx + Math.cos(ang) * d, ky + Math.sin(ang) * d); c.rotate(ang);
     c.fillStyle = i < n ? cols[i] : 'rgba(255,255,255,0.3)';
     c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 3;
@@ -2185,7 +2211,7 @@ function drawPlay(c) {
     if (!b.falling) continue;
     const k = Math.min(1, b.falling);
     if (b === kart) {
-      drawKart(c, b.x, b.y, kart.angle, save.driver, { scale: 1 - 0.8 * k, expr: 'wow', wheel: kart.wheel });
+      drawKart(c, b.x, b.y, kart.angle, save.driver, { scale: KSC * (1 - 0.8 * k), expr: 'wow', wheel: kart.wheel });
     } else {
       drawBall(c, b.x, b.y, b.r * (1 - 0.65 * k), b.color, b.num, b.spot, false);
       c.fillStyle = `rgba(0,0,0,${k * 0.7})`; circle(c, b.x, b.y, b.r * (1 - 0.65 * k) + 1); c.fill();
@@ -2201,7 +2227,7 @@ function drawPlay(c) {
     if (pull && pull.p > 0.1) { jx = rand(-1, 1) * pull.p * 3; jy = rand(-1, 1) * pull.p * 3; }
     const bob = mode === 'playing' && !pull && Math.hypot(kart.vx, kart.vy) < 5 ? Math.abs(Math.sin(realT * 3)) * 4 : 0;
     drawKart(c, kart.x + kart.offx + jx, kart.y + kart.offy + jy, kart.angle, save.driver,
-      { hop: kart.hop + bob, squash: kart.squash, wheel: kart.wheel, expr: kart.expr });
+      { scale: KSC, hop: kart.hop + bob, squash: kart.squash, wheel: kart.wheel, expr: kart.expr });
   }
   drawWorldParts(c);
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
