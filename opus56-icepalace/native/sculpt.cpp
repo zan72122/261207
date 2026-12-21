@@ -33,7 +33,7 @@ static float uniHead(V3 p0){V3 p=toHead(p0);float d=sdEll(rotZ(p-V3(-.52f,1.055f
  d=smin(d,sdEll(rotZ(p-V3(-.832f,.838f,0),.62f),{.056f,.046f,.041f}),.045f);d=smin(d,sdCone(p,{-.60f,.915f,0},{-.795f,.812f,0},.040f,.024f),.035f);
  d=smin(d,sdEll(rotZ(p-V3(-.835f,.803f,0),.5f),{.034f,.020f,.028f}),.02f);
  for(float s:{-1.f,1.f}){V3 q={p.x,p.y,p.z*s};d=smax(d,-sdEll(rotZ(q-V3(-.872f,.850f,.034f),.9f),{.016f,.010f,.011f}),.010f); // 鼻孔
-  d=smax(d,-sdEll(rotZ(q-V3(-.652f,1.000f,.066f),.55f),{.030f,.019f,.016f}),.014f);d=std::min(d,sdSphere(q-V3(-.652f,1.000f,.050f),.0225f)); // 目
+  d=smax(d,-sdEll(rotZ(q-V3(-.652f,1.000f,.066f),.55f),{.030f,.019f,.016f}),.014f);// 目の玉は別の立体（src/melt.js）
   d=smin(d,sdCone(q,{-.622f,1.040f,.050f},{-.686f,1.022f,.047f},.011f,.007f),.014f);
   float ear=sdCone(q,{-.478f,1.115f,.045f},{-.470f,1.262f,.072f},.034f,.006f);ear=std::min(ear,sdEll(rotZ(q-V3(-.474f,1.180f,.056f),-.06f),{.032f,.074f,.024f}));ear=smax(ear,-sdEll(rotZ(q-V3(-.500f,1.182f,.070f),-.06f),{.020f,.054f,.016f}),.010f);d=smin(d,ear,.018f);}
  {float m=sdCaps(p,{-.885f,.812f,0},{-.785f,.845f,0},.004f);float zz=std::fabs(p.z);m=std::max(std::fabs((p.y-.812f)-(p.x+.885f)*.33f)-.0032f,std::max(p.x+.79f,-zz+.012f));d=smax(d,-m,.006f);}
@@ -75,7 +75,7 @@ static float swan(V3 p){float b=drum(p,.56f,SH-.05f);{float r=hypotf(p.x,p.z);fl
  {float best=1e9;V3 a=catmull(N,0);for(int i=0;i<26;i++){V3 c=catmull(N,(i+1)/26.f);float t=(i+.5f)/26;float r1=lerpA({.118f,.088f,.066f,.056f,.050f,.048f,.050f},i/26.f),r2=lerpA({.118f,.088f,.066f,.056f,.050f,.048f,.050f},(i+1)/26.f);best=std::min(best,sdCone(q,a,c,r1,r2));a=c;(void)t;}d=smin(d,best,.075f);}
  // 頭と嘴
  d=smin(d,sdEll(rotZ(q-V3(-.415f,.943f,0),.28f),{.082f,.054f,.050f}),.03f);{V3 h={q.x,q.y,q.z/1.15f};d=smin(d,sdCone(h,{-.475f,.925f,0},{-.605f,.868f,0},.030f,.015f),.022f);d=smin(d,sdEll(rotZ(q-V3(-.600f,.866f,0),.4f),{.028f,.011f,.021f}),.012f);d=smin(d,sdSphere(q-V3(-.482f,.956f,0),.019f),.012f);}
- for(float s:{-1.f,1.f})d=std::min(d,sdSphere(q-V3(-.448f,.955f,s*.0435f),.0105f));
+ for(float s:{-1.f,1.f})d=smax(d,-sdSphere(q-V3(-.448f,.955f,s*.052f),.0125f),.008f);
  // 翼
  V3 w={q.x,q.y,std::fabs(q.z)};float f=1e9;f=sdEll(rotZ(w-V3(-.085f,.36f,.165f),-.75f),{.20f,.085f,.055f});for(auto&e:WING){V3 c=e.a+e.d*(e.L*.5f);if(len(w-c)-e.L*.62f>std::min(f,.12f)+.02f)continue;f=smin(f,feather(w,e.a,e.d,e.n,e.L,e.w,.0135f)*.8f,.007f);}
  d=smin(d,f,.022f);

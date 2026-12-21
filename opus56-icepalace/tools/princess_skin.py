@@ -108,6 +108,17 @@ up_=smooth((Y[:,1]-cy)/.05)
 for s in 'lr':
     c,r=eyes[s]; d=np.linalg.norm((Y-c)/[1.15,.95,1],axis=1)/r; m[:,2]+=np.exp(-((d-1.10)/.16)**2)*(.35+.65*(Y[:,1]>c[1]))*(Y[:,2]>c[2])
 ear=S@np.isin(np.arange(len(x)),np.unique(q[(abs(fc[:,0])>.62)&(abs(fc[:,1]-(cy-.12))<.45)&(fc[:,2]<.75)&(fc[:,2]>.0)])).astype(float); m[:,3]=np.clip(ear+ga(NT-[0,.05,.05],[.16,.10,.12])*.6,0,1)
+# 手: 指先と関節の血色、爪（うすい桃色のつや）
+for sd_ in 'lr':
+    h_=J['hand_'+sd_]; dn=np.cross(J['index_01_'+sd_]-h_,J['pinky_01_'+sd_]-h_); dn/=np.linalg.norm(dn); near_=np.where(np.linalg.norm(Y-J['middle_01_'+sd_],axis=1)<1.7)[0]
+    if (N[near_]@dn*((Y[near_]-J['middle_01_'+sd_])@dn)).mean()<0: dn=-dn
+    kn=J['middle_01_'+sd_]; side_=1 if J['middle_03_'+sd_]@dn<J['middle_01_'+sd_]@dn else -1; dn=dn*side_ # 甲の側 = 指が曲がる反対
+    for f_ in ('thumb','index','middle','ring','pinky'):
+        T_=Jt[f'{f_}_03_{sd_}']; B_=J[f'{f_}_03_{sd_}']; d_=(T_-B_)/np.linalg.norm(T_-B_); nl_=dn-d_*(dn@d_); nl_/=np.linalg.norm(nl_)
+        if f_=='thumb': s2_=np.cross(d_,nl_); nl_=nl_*.55+s2_*.84*(1 if s2_@(J['index_01_'+sd_]-T_)<0 else -1); nl_/=np.linalg.norm(nl_)
+        m[:,3]+=.75*ga(T_,[.09]*3)+.35*ga(J[f'{f_}_02_{sd_}']+nl_*.06,[.07]*3)+.30*ga(J[f'{f_}_01_{sd_}']+nl_*.09,[.10]*3)
+        bx_=np.cross(d_,nl_); q_=Y-(T_-d_*.055); w_=np.sqrt(((q_@d_)/.062)**2+((q_@bx_)/.044)**2); m[:,0]=np.maximum(m[:,0],np.where((N@nl_>.35)&(np.abs(q_@nl_)<.12),.62*(1-smooth((w_-.75)/.4)),0))
+m[:,3]=np.clip(m[:,3],0,1)
 # --- まつげ（helperの根元列に沿って1本ずつ、反りのあるテーパー管）
 def tube(path,rad,sides=4,phase=0):
     n=len(path); t=np.gradient(path,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-12; ref=np.array([.13,.21,.97]); a=np.cross(t,ref); a/=np.linalg.norm(a,axis=1,keepdims=True)+1e-9; b=np.cross(t,a)
@@ -161,7 +172,7 @@ nl=nv
 # --- 眉（毛流れのある1本ずつの立体毛。遠い側の眉が回り込んで見えるよう面に沿わせる）
 from scipy.interpolate import interp1d
 def brow(s):
-    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=np.array([.285,.325,.355,.360,.315,.235]); wd=np.array([.028,.035,.033,.027,.018,.006])
+    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=np.array([.272,.303,.325,.326,.288,.218]); wd=np.array([.028,.035,.033,.027,.018,.006])
     kx=np.linspace(0,1,6); fx=interp1d(kx,bx,'cubic'); fy=interp1d(kx,by,'cubic'); fw=interp1d(kx,wd,'linear'); T2=cKDTree(Y[hid][:,:2]); front=Y[hid][:,2]>c[2]-.55; H=hid[front]; T2=cKDTree(Y[H][:,:2])
     def surf(px,py):
         d,i=T2.query(np.column_stack([px,py]),k=6); w=1/(d+1e-3); w/=w.sum(1,keepdims=True); ii=H[i]; return (Y[ii]*w[...,None]).sum(1),(N[ii]*w[...,None]).sum(1),ii[:,0]
@@ -175,7 +186,7 @@ def brow(s):
 for s in 'lr': brow(s)
 bm=np.zeros(len(Y)) # 眉の下のやわらかな影
 for s in 'lr':
-    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=np.array([.285,.325,.355,.360,.315,.235]); X_=np.linspace(.17,.56,40); Y_=interp1d(bx,by,'cubic',fill_value='extrapolate')(X_)+cy; q_=np.sqrt(((Y[:,0]*sg)[:,None]-X_[None])**2+(Y[:,1][:,None]-Y_[None])**2).min(1); bm=np.maximum(bm,np.exp(-(q_/.027)**2)*(Y[:,2]>c[2]-.5))
+    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=np.array([.272,.303,.325,.326,.288,.218]); X_=np.linspace(.17,.56,40); Y_=interp1d(bx,by,'cubic',fill_value='extrapolate')(X_)+cy; q_=np.sqrt(((Y[:,0]*sg)[:,None]-X_[None])**2+(Y[:,1][:,None]-Y_[None])**2).min(1); bm=np.maximum(bm,np.exp(-(q_/.027)**2)*(Y[:,2]>c[2]-.5))
 print('lash verts',nl,'brow verts',nv-nl)
 hair=dict(p=np.vstack(HP),t=np.vstack(HN),f=np.vstack(HF),k=np.vstack(HK),m={k:np.vstack(v) for k,v in HM.items()})
 def M(a): return (a+OFF)*SC

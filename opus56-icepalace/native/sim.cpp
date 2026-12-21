@@ -15,8 +15,8 @@ EX Melt* meltInit(int k,int n,int t){Melt&a=M[k];a.n=n;a.t=t;a.p0=(float*)alloc(
 EX float meltStep(int k,float dt,const float*hx,int nh,float ambient){Melt&a=M[k];float dv=0;double acc=0;int n=a.n;const float*p=a.pos;float*m=a.m;const float*D=a.D;
  for(int i=0;i<n;i++){float x=p[i*3],y=p[i*3+1],z=p[i*3+2];float r=ambient;for(int h=0;h<nh;h++){const float*H=hx+h*5;float dx=x-H[0],dy=y-H[1],dz=z-H[2];float d2=dx*dx+dy*dy*.7f+dz*dz,R=H[3];float q=1-d2/(R*R);q=mx(q,0);r+=H[4]*q*q*(3-2*q);}
   float lim=D[i]*1.02f+.004f;float o=m[i],v=mn(o+r*dt,lim);m[i]=v;dv+=(v-o);acc+=v/lim;}
- // 熱の伝わり: 溶け量の割合を隣どうしでならす（細い所だけ先に消えて棘になるのを防ぐ）
- {float*T=a.tmp;const u32*I=a.ix;for(int i=0;i<n;i++)T[i]=0;for(int i=0;i<n;i++)a.wet[i*2+1]=m[i]/D[i];const float*r=a.wet+1;float*o=a.o;if(o[0]==0){for(int t=0;t<a.t*3;t++)o[I[t]]+=2;for(int i=0;i<n;i++)o[i]=o[i]>0?1/o[i]:0;}for(int t=0;t<a.t;t++){u32 A=I[t*3],B=I[t*3+1],C=I[t*3+2];float x=r[A*2],y=r[B*2],z=r[C*2];T[A]+=y+z;T[B]+=x+z;T[C]+=x+y;}for(int i=0;i<n;i++){float v=T[i]*o[i];m[i]+=(v*D[i]-m[i])*.55f*(o[i]>0?1.f:0.f);}}
+ // 熱の伝わり: 溶け量の割合を隣どうしでならす（細い所だけ先に消えて棘になるのを防ぐ）。全体の平均から大きく遅れた所は追いつく
+ {float*T=a.tmp;const u32*I=a.ix;for(int i=0;i<n;i++)T[i]=0;for(int i=0;i<n;i++)a.wet[i*2+1]=m[i]/D[i];const float*r=a.wet+1;float*o=a.o;if(o[0]==0){for(int t=0;t<a.t*3;t++)o[I[t]]+=2;for(int i=0;i<n;i++)o[i]=o[i]>0?1/o[i]:0;}for(int t=0;t<a.t;t++){u32 A=I[t*3],B=I[t*3+1],C=I[t*3+2];float x=r[A*2],y=r[B*2],z=r[C*2];T[A]+=y+z;T[B]+=x+z;T[C]+=x+y;}for(int i=0;i<n;i++){float v=T[i]*o[i];m[i]+=(v*D[i]-m[i])*.55f*(o[i]>0?1.f:0.f);float lo=(a.melted-.15f)*D[i];if(m[i]<lo)m[i]+=(lo-m[i])*mn(1.f,dt*2.5f);}}
  a.melted=(float)(acc/n);return dv*2.2e-4f;}
 // 形の更新: 細部→なめらか版→中軸 へ。全体は台座の溶けに合わせて沈む（浮いて見えない）
 EX void meltShape(int k){Melt&a=M[k];int n=a.n;float mb=0;int nb=0;for(int i=0;i<n;i+=7)if(a.p0[i*3+1]<a.maxY){mb+=cl(a.m[i]/(a.D[i]+.004f));nb++;}

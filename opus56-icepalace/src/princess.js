@@ -9,12 +9,12 @@ void skin(inout vec3 p,inout vec3 n){vec4 v=bindMatrix*vec4(p,1.);vec4 k=skinWei
 const MORPH = `in vec3 mB,mS,mW,mO;uniform vec4 uMo;uniform vec4 uEL,uER;void morph(inout vec3 p,float lid){vec3 d=mB*uMo.x+mS*uMo.y+mW*uMo.z+mO*uMo.w;p+=d;if(lid>.02){vec4 e=p.x>0.?uEL:uER;vec3 q=p-e.xyz;float l=length(q),r=e.w*1.045;if(l<r&&uMo.x>.02)p=e.xyz+q/l*r;}}`;
 export const SKINF = /* glsl */`
 const vec3 H_ROOT=${O(.455, .068, 52)},H_MID=${O(.625, .092, 60)},H_TIP=${O(.765, .092, 70)};
-const vec3 S_BASE=${O(.835, .052, 60)},S_RED=${O(.70, .120, 25)},S_LIP=${O(.665, .115, 18)},S_LIPD=${O(.47, .10, 18)},S_LID=${O(.52, .060, 38)};
+const vec3 S_BASE=${O(.835, .052, 60)},S_RED=${O(.70, .120, 25)},S_LIP=${O(.70, .118, 14)},S_LIPD=${O(.47, .10, 18)},S_LID=${O(.52, .060, 38)};
 // 擬似サブサーフェス: 波長ごとに回り込み幅を変え、影の縁に血色を残す
 vec3 sssN(float nl,float cv){vec3 w=vec3(.42,.17,.10)*cv;vec3 x=clamp((vec3(nl)+w)/(1.+w),0.,1.);return x*x*(1.6-.6*x)*.62+x*.38;}
 vec3 skinShade(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 alb,float ao,float rough,float cv,float spk,float oc){vec3 sl;{float m=winMask(p);sl=m>.001?uSunCol*m*shIce(p):vec3(0.);}float sh=shOpaque(p+gn*.004,7.);vec3 shc=pow(vec3(sh),vec3(.62,.92,1.0));
  float a2=ao*oc;vec3 aoc=pow(vec3(max(a2,.02)),vec3(.62,.92,1.05)); // 遮蔽部は血色を帯びる
- vec3 E=vec3(irr(p,mix(n,gn,.8)).r*.5+irr(p,normalize(gn+v*.5)).r*.5,irr(p,n).g,irr(p,n).b);E=mix(E,lum(E)*vec3(1.17,.965,.885),.76); // 人物は寒色フィルを控えめに（肌の血色を保つ）
+ vec3 E=vec3(irr(p,mix(n,gn,.8)).r*.5+irr(p,normalize(gn+v*.5)).r*.5,irr(p,n).g,irr(p,n).b);E=mix(E,lum(E)*vec3(1.12,.975,.918),.74); // 人物は寒色フィルを控えめに（肌の血色を保つ）
  vec3 c=alb*(E*aoc+sl*shc*sssN(dot(mix(n,gn,.5),uSun),cv));
  float nv=sat(dot(n,v));vec3 rf=reflect(-v,n);float so=sat(a2*1.3-.1);float F=.022+.34*pow(1.-nv,5.);
  float dn=smoothstep(-.55,.25,n.y)*mix(.35,1.,smoothstep(-.2,.45,rf.y));c+=(envR(p,rf,rough+.10)*.55+envR(p,rf,rough*.7)*.45)*F*so*spk*dn;
@@ -60,7 +60,7 @@ void main(){vec3 d=normalize(position);float c=smoothstep(.80,1.,d.z);vec3 q=d*(
  float depth=max(vL.z-.835,0.);vec3 q=vL+rl*depth/max(-rl.z,.25);bool fr=vL.z>.80;vec2 iu=q.xy/.545;float ir=length(iu);float an=atan(iu.y,iu.x);
  vec3 scl=mix(${O(.915, .014, 70)},${O(.80, .055, 30)},smoothstep(.55,.95,abs(vL.x))*.35);float ve=n3(vec3(vL.xy*2.2,.3)).x;scl=mix(scl,${O(.72, .09, 25)},smoothstep(.10,.0,abs(ve-.5))*.10*smoothstep(.45,.9,abs(vL.x)));
  float f1=n3(vec3(cos(an)*.9,sin(an)*.9,ir*.10)).x,f2=n3(vec3(cos(an)*2.6,sin(an)*2.6,ir*.22+.4)).z,f3=n3(vec3(cos(an)*5.5,sin(an)*5.5,ir*.3)).y;float fb=f1*.4+f2*.35+f3*.35;
- vec3 ic=mix(${O(.40, .075, 190)},${O(.76, .100, 168)},smoothstep(.28,.78,fb)*mix(.75,1.15,smoothstep(.95,.45,ir)));ic=mix(ic,${O(.78, .105, 92)},smoothstep(.66,.44,ir+(fb-.5)*.30)*.62);
+ vec3 ic=mix(${O(.36, .085, 218)},${O(.735, .092, 200)},smoothstep(.28,.78,fb)*mix(.75,1.15,smoothstep(.95,.45,ir)));ic=mix(ic,${O(.78, .105, 92)},smoothstep(.66,.44,ir+(fb-.5)*.30)*.30);
  float col_=smoothstep(.05,.0,abs(ir-.60-(f2-.5)*.10));ic*=1.-.22*col_;ic*=mix(1.,.20,smoothstep(.80,1.,ir+(f1-.5)*.05));ic*=.66+.95*smoothstep(-.7,.9,dot(normalize(iu+1e-4),-normalize(vec2(.35,.90))))*smoothstep(.22,.8,ir);
  float pu=.40;ic=mix(ic,${O(.10, .02, 290)},smoothstep(pu+.05,pu-.03,ir));float im=smoothstep(1.04,.93,ir)*(fr?1.:0.);vec3 alb=mix(scl,ic,im);
  // まぶたの落とす影
@@ -80,9 +80,10 @@ void main(){vec3 d=normalize(position);float c=smoothstep(.80,1.,d.z);vec3 q=d*(
   P.px = { value: .001 }; const hu = { uHC: { value: P.hc }, uPx: P.px }, HVS = fine => `in vec3 aT;in vec4 aA;in vec2 aB;in float aC;out vec3 vP,vN,vT;out vec4 vA;out vec4 vB;uniform float uPx;${SK}${HV}void main(){vec3 p=position,n=normal,t=aT;p+=sway(aA.x,aA.y);vec3 p2=p,t2=t;skin(p,n);skin(p2,t2);vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=mat3(modelMatrix)*n;vT=mat3(modelMatrix)*t2;vA=aA;float cov=1.;${fine ? `float d=length(cameraPosition-vP);float need=d*uPx*.55;float ex=max(0.,need-.00036);vP+=normalize(vN)*ex;cov=min(1.,.00036/need);w=vec4(vP,1.);` : ''}vB=vec4(aB,aC,cov);gl_Position=projectionMatrix*viewMatrix*w;}`;
   const HF = fine => SKINF.slice(0, SKINF.indexOf('const vec3 S_BASE')) + /* glsl */`in vec3 vP,vN,vT;in vec4 vA;in vec4 vB;void main(){vec3 v=normalize(cameraPosition-vP),t=normalize(vT),n=normalize(vN);if(dot(n,v)<0.)n=normalize(n-v*dot(n,v)*1.6);float dist=length(cameraPosition-vP);
  float rnd=vA.z,u=vB.y,root=vB.x,ao=vB.z;float s1=.5,s2=.5;float far=smoothstep(1.6,5.,dist);
- ${fine ? '' : `float a=vA.w;vec3 q=vec3(a*1.1+rnd*17.,rnd*9.,u*.7);s1=n3(q).x;s2=n3(vec3(a*3.4+rnd*31.,rnd*5.,u*1.1)).z;float fd=smoothstep(6.,1.2,dist);vec3 b=normalize(cross(t,n));n=normalize(n+b*((s1-.5)*.7+(s2-.5)*.9)*fd);t=normalize(t+b*(s2-.5)*.10*fd+n*(s1-.5)*.10);`}
+ ${fine ? '' : `float a=vA.w;vec3 q=vec3(a*1.1+rnd*17.,rnd*9.,u*.7);s1=n3(q).x;s2=n3(vec3(a*3.4+rnd*31.,rnd*5.,u*1.1)).z;float fd=smoothstep(6.,1.2,dist);vec3 b=normalize(cross(t,n));n=normalize(n+b*((s1-.5)*.7+(s2-.5)*.9)*fd);t=normalize(t+b*(s2-.5)*.10*fd+n*(s1-.5)*.10);float fq=a*13.;float fw=sat(1.2-fwidth(fq)*1.6);float s3=(n3(vec3(fq+rnd*51.,rnd*3.,u*1.7)).x-.5)*fw;n=normalize(n+b*s3*1.1);t=normalize(t+n*s3*.12);`}
  vec3 col=mix(H_ROOT,H_MID,smoothstep(0.,.8,root*.55+u*.7));col=mix(col,H_TIP,smoothstep(.30,1.,u)*.62);col*=mix(.80,.92,far)+mix(.38,.14,far)*mix(rnd,s1,${fine ? '0.' : '.35'});col=mix(col,col*vec3(1.05,.93,.82),smoothstep(.6,1.,fract(rnd*7.3))*.6);
- float o=mix(mix(.22,.50,far),1.,smoothstep(.02,.80,ao))*mix(.74,1.,root)*${fine ? '1.' : 'mix(mix(.72,1.,smoothstep(.15,.45,s2)),.93,far)'};vec3 oc=pow(vec3(o),vec3(.72,.95,1.12));
+ ${fine ? '' : 'col*=1.+s3*.75;'}
+ float o=mix(mix(.34,.52,far),1.,smoothstep(.02,.80,ao))*mix(.74,1.,root)*${fine ? '1.' : 'mix(mix(.80,1.,smoothstep(.15,.45,s2)),.93,far)'};vec3 oc=pow(vec3(o),vec3(.72,.95,1.12));
  vec3 sl=sunLight(vP+n*.006,10.);vec3 E=irr(vP,normalize(n+v*.25));E=mix(E,lum(E)*vec3(1.12,.98,.92),.60);vec3 c=col*E*oc*1.12;
  float tl=dot(t,uSun),sn=sqrt(max(0.,1.-tl*tl));float nl=dot(n,uSun);c+=col*sl*sn*sat(nl*.65+.35)*.62*o;
  vec3 h=normalize(v+uSun);vec3 t1=normalize(t+n*(.09+(s1-.5)*.10)),t2=normalize(t-n*(.12+(s2-.5)*.14));float d1=dot(t1,h),d2=dot(t2,h);float k1=pow(sqrt(max(0.,1.-d1*d1)),90.),k2=pow(sqrt(max(0.,1.-d2*d2)),22.);
