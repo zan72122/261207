@@ -33,9 +33,9 @@ function sizes() {
 }
 function render() {
   camera.updateMatrixWorld(); camera.updateProjectionMatrix(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uTime.value = G.time; if (G.P) G.P.near(camera); if (G.P) G.P.px.value = 2 * Math.tan(camera.fov * Math.PI / 360) / G.H;
-  G.sf = (G.sf | 0) + 1; const odd = G.sf & 1, both = SHOT || G.sf < 3; if (both || odd) for (const f of G.pre || []) f(renderer); // 影と屈折の下絵は1フレームおきに交互に描く
+  G.sf = (G.sf | 0) + 1; const odd = G.sf & 1, both = SHOT && !Q.has('alt') || G.sf < 3; if (both || odd) for (const f of G.pre || []) f(renderer); // 影と屈折の下絵は1フレームおきに交互に描く
   if (both || !odd) { U.uPass.value = 0; U.uRefr.value = G.blank; U.uRefD.value = G.blank; const hf = G.P && [G.P.hair[1], G.P.hair[2]]; const lod = G.hall && G.hall.group.userData.lod, gm = G.flowers && G.flowers.types[7].me; if (hf) hf.forEach(m => m.visible = false); if (lod) lod(true); if (G.P) G.P.lod(true); if (gm) gm.visible = false; renderer.setRenderTarget(rtR); if (G.flowers) { G.flowers.lod(true, !G.melt.S.every(s => s.done)); G.tree.lod(true); } renderer.render(S.opaque, camera); if (G.flowers) { G.flowers.lod(false); G.tree.lod(false); } if (hf) hf.forEach(m => m.visible = true); if (lod) lod(false); if (G.P) G.P.lod(false); if (gm) gm.visible = G.flowers.types[7].n > 0; }
-  if (G.melt.volume > 2e-3 && (SHOT || !odd || G.sf < 3)) mirrorPass();
+  if (G.melt.volume > 2e-3 && (both || !odd)) mirrorPass();
   renderer.setRenderTarget(rtB); renderer.setClearColor(0x000000, 0); renderer.render(S.back, camera);
   U.uPass.value = 1; U.uEnc.value = 1; U.uRefr.value = rtR.texture; U.uRefD.value = rtR.depthTexture; renderer.setRenderTarget(rtM); renderer.render(S.main, camera); U.uEnc.value = 0;
   post.render(rtM.texture, rtM.depthTexture, camera);
@@ -73,7 +73,7 @@ async function init() {
 const vp = new T.Vector3(0, 1.80, 7.35), vt = new T.Vector3(0, 1.14, -1), wp = new T.Vector3(), wt_ = new T.Vector3(); let vf = 34;
 function view(k) {
   const t = G.time, A = G.actor, near = G.close > 0; let f = 34; wp.set(Math.sin(t * .11) * .16, 1.80 + Math.sin(t * .17) * .03, 7.35); wt_.set(Math.sin(t * .11 + .6) * .06, 1.14, -1);
-  if (near && A) { const y = A.yaw + .30; wp.set(A.x + Math.sin(y) * 1.75, 1.46, A.z + Math.cos(y) * 1.75); wt_.set(A.x, 1.30, A.z); f = 30; } else { const a = G.melt && G.melt.S.filter(s => s.started && !s.done && G.time - s.t0 < 30)[0]; if (a) { wp.x += a.x * .30; wp.z -= .85; wp.y -= .05; wt_.x += a.x * .42; wt_.y -= .06; } }
+  if (near && A) { const y = A.yaw + .30; wp.set(A.x + Math.sin(y) * 2.30, 1.42, A.z + Math.cos(y) * 2.30); wt_.set(A.x, 1.19, A.z); f = 30; } else { const a = G.melt && G.melt.S.filter(s => s.started && !s.done && G.time - s.t0 < 30)[0]; if (a) { wp.x += a.x * .30; wp.z -= .85; wp.y -= .05; wt_.x += a.x * .42; wt_.y -= .06; } }
   if (camera.aspect < 1.25) f *= 1.25 / camera.aspect; vp.lerp(wp, k); vt.lerp(wt_, k); vf += (f - vf) * k; camera.position.copy(vp); camera.fov = vf; camera.up.set(0, 1, 0); camera.lookAt(vt);
 }
 function advance(dt) { G.time += dt; G.close = Math.max(0, (G.close || 0) - dt); G.actor.step(dt); G.melt.step(dt); G.flowers.step(dt); G.tree.step(dt); G.fx.step(dt); const o = G.occ; G.melt.S.forEach((s, i) => { const q = 1 - s.sink; o[2 + i * 2].set(s.x, s.y + .16 * q, s.z, s.done ? .01 : s.R * .92 * (.35 + .65 * q)); o[3 + i * 2].set(s.x, s.y + .55 * q, s.z, s.done ? .01 : s.R * .62 * q + .01); }); { const q = G.tree; if (q.on) o[2].set(q.x, q.y + 1.75, q.z, .95 * q.g * q.g * (.45 + .55 * q.bloom) + .01); } if (!G.free) view(1 - Math.exp(-dt * 1.7)); }
@@ -83,7 +83,7 @@ const ray = new T.Raycaster(), nd = new T.Vector2();
 function touch(x, y, drag = false) {
   G.idle = 0; camera.updateMatrixWorld(); nd.set(x * 2 - 1, 1 - y * 2); ray.setFromCamera(nd, camera); const o = ray.ray.origin, d = ray.ray.direction, h = G.melt.pick(o, d, drag ? .13 : .17), pt = G.actor.pick(o, d);
   let tf = 1e9; if (d.y < 0) { tf = -o.y / d.y; for (let i = 0; i < 4; i++) { const px = o.x + d.x * tf, pz = o.z + d.z * tf; tf = (G.hall.floorAt(px, pz) - o.y) / d.y; } }
-  if (pt > 0 && (!h || pt < h.t) && pt < tf + .6 && !drag) { G.actor.greet(); G.close = 4.6; const A = G.actor; G.fx.burst([A.x, 1.98, A.z - .05], 22, 1.1); return 'princess'; }
+  if (pt > 0 && (!h || pt < h.t) && pt < tf + .6 && !drag) { G.actor.greet(); G.close = 4.6; const A = G.actor; G.fx.burst([A.x, 1.98, A.z - .05], 26, 1.1, 1); return 'princess'; }
   if (h && h.t < tf + .35) { if (drag && G.lastHeat && G.time - G.lastHeat < .05) return h.s.n; G.lastHeat = G.time; G.melt.heat(h.s, h.p, drag ? .7 : 1.15); G.fx.burst(h.p, drag ? 3 : 14, .8); for (let i = 0; i < (drag ? 1 : 3); i++) G.melt.drip(h.p[0] + (Math.random() - .5) * .08, h.p[1] - .01, h.p[2] + .03, .009 + Math.random() * .006); G.actor.onTouch(h.p, h.s); return h.s.n; }
   { const q = G.tree.pick(o, d); if (q > 0 && q < tf + 1.5) { if (!drag || G.tree.u.uShake.value < .5) { G.tree.touch(); G.actor.onTouch([G.tree.x, 1.6, G.tree.z]); } G.fx.burst([o.x + d.x * q, o.y + d.y * q, o.z + d.z * q], drag ? 2 : 10, .7); return 'tree'; } }
   const p = [o.x + d.x * tf, 0, o.z + d.z * tf]; if (tf < 30 && Math.abs(p[0]) < 4.7 && p[2] > -5.7 && p[2] < 7) { p[1] = G.hall.floorAt(p[0], p[2]); if (drag && G.lastFloor && Math.hypot(p[0] - G.lastFloor[0], p[2] - G.lastFloor[2]) < .17) return 'floor'; G.lastFloor = p; G.melt.stampWet(p[0], p[2], .27, .95); G.melt.pour(p[0], p[2], 2e-5, 1.6); G.melt.ripple(p[0], p[2], 1); G.flowers.touch.value.set(p[0], 1, p[2]); G.flowers.burst(p[0], p[2]); G.fx.burst([p[0], p[1] + .02, p[2]], drag ? 4 : 10, .6); if (!drag) G.actor.onTouch([p[0], .1, p[2]]); return 'floor'; }

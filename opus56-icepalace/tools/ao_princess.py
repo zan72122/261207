@@ -13,6 +13,7 @@ nx,ny=(97,33)
 def run(out,p,n,D,R,o): subprocess.run(['build/ao','build/ao_/'+out,w('t.p',p,'f4'),w('t.n',n,'f4'),str(D),str(R),*o],check=True); return np.fromfile('build/ao_/'+out,'f4')
 a=run('o1',d['Y'],d['N'],.09,96,so); b=run('o2',d['Y'],d['N'],.16,96,occ)
 np.save('build/ao_skin.npy',np.column_stack([a*b/np.maximum(a,.02)*0+np.minimum(a,1)*(.35+.65*b),b]))
+so4=[]; occ,keep=so4,occ; O('hl',h['hlock']['p'],h['hlock']['i']); O('hc',h['hcore']['p'],h['hcore']['i']); occ=keep; hs=run('o3',d['Y'],d['N'],.045,96,so4); sk=np.load('build/ao_skin.npy'); sk[:,0]*=.30+.70*np.clip(hs*1.08,0,1); np.save('build/ao_skin.npy',sk) # 髪が肌に落とす、生え際のやわらかい影
 so3=list(occ); O('hlock',h['hlock']['p'],h['hlock']['i']); O('hcore',h['hcore']['p'],h['hcore']['i'])
 for k in h: h[k]['c']=run('o',h[k]['p'],h[k]['n'],.085,40,occ)[:,None]*h[k].pop('dim',1.) # 束の芯は暗く沈める
 pickle.dump(h,open('build/hair.pkl','wb'))

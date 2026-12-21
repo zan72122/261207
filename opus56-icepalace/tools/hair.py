@@ -10,7 +10,7 @@ hd=Y[:,1]>1.36; PT=np.vstack([Y[hd],bc[bc[:,1]<1.38]]); PN=np.vstack([N[hd],bn[b
 def sd(p,k=5):
     d,i=T.query(p,k=k); w=1/(d+2e-3)**2; w/=w.sum(-1,keepdims=True); n=(PN[i]*w[...,None]).sum(-2); n/=np.linalg.norm(n,axis=-1,keepdims=True); return (((p[...,None,:]-PT[i])*PN[i]).sum(-1)*w).sum(-1),n
 def ang(p): d=p-C; return np.degrees(np.arctan2(d[...,0],d[...,2])),np.degrees(np.arcsin(np.clip(d[...,1]/np.linalg.norm(d,axis=-1),-1,1)))
-HX=[0,18,38,56,70,82,96,112,135,180]; HY=[32.5,32.5,30,22.5,9.5,-6,-8,-24,-40,-44]
+HX=[0,18,38,56,70,82,96,112,135,180]; HY=[32.0,31.6,28.0,18.5,4.0,-9.5,-10,-24,-40,-44]
 def hairline(az): return np.interp(np.abs(az),HX,HY)
 def scalp(p): a,e=ang(p); return e-hairline(a)
 hq=Q[(Y[Q].mean(1)[:,1]>1.36)]; sv=scalp(Y); out={}
@@ -86,7 +86,7 @@ for i in G:
     if aa<62 and e<62: ln=rng.uniform(.50,.60)
     elif aa<100: ln=rng.uniform(.46,.60)
     else: ln=rng.uniform(.50,.62) if not low else rng.uniform(.40,.54)
-    lock(i,ln,lay,rng.uniform(.0088,.0125),phase=a*.035+e*.02+rng.normal(0,.16),amp=rng.uniform(.017,.022)*(.72 if low else 1.))
+    lock(i,ln,lay,rng.uniform(.0088,.0125),phase=a*.035+e*.02+rng.normal(0,.16),amp=rng.uniform(.015,.020)*(.72 if low else 1.))
 # 顔まわり: 分け目から額の端をなでて頬へ落ちる前髪と、耳前の後れ毛（頭の表面座標で通り道を描く）
 def headpt(a,e,off):
     a=np.radians(a);e=np.radians(e); dr=np.stack([np.sin(a)*np.cos(e),np.sin(e),np.cos(a)*np.cos(e)],-1); r=np.full(a.shape,.05)
@@ -105,8 +105,8 @@ for s in (1,-1):
     j=lambda k:rng.normal(0,k)
     for k in range(7): # 前髪（分け目→こめかみ→頬の外側→胸元の手前でカール）
         o=k/6; q=.004+.0035*(k%3); a0=2+9*o; 
-        on=[(a0*1.0+ (PART*0),58+5*o,.004+q*.5),(12+12*o,51+4*o,.010+q),(30+12*o,42+5*o,.013+q),(46+12*o,29+6*o,.014+q),(58+13*o,13+6*o,.013+q),(68+11*o,-5+5*o,.013+q)]
-        fr_=[(.0835+.004*o+j(.001),1.408,.034-.010*o),(.0870+.004*o,1.365,.040-.012*o),(.0835+.006*o,1.318,.056-.014*o),(.0785+.008*o,1.270+.01*o,.080-.012*o),(.0850+.010*o+j(.003),1.225+.02*o,.093-.012*o)]
+        on=[(a0*1.0+ (PART*0),58+5*o,.004+q*.5),(12+12*o,51+4*o,.010+q),(30+12*o,42+5*o,.013+q),(44+13*o,28+7*o,.013+q),(54+16*o,12+7*o,.011+q),(63+15*o,-5+5*o,.011+q)]
+        fr_=[(.0795+.008*o+j(.001),1.408,.040-.016*o),(.0835+.0075*o,1.365,.044-.016*o),(.0835+.006*o,1.318,.056-.014*o),(.0785+.008*o,1.270+.01*o,.080-.012*o),(.0850+.010*o+j(.003),1.225+.02*o,.093-.012*o)]
         if k in(1,3,5): fr_=fr_[:3]+[(.091,1.285+.02*o,.062)]
         lock(0,0,0,.0098-.0026*o,strands=7,minis=16,fray=.0,cutm=.34,cutp=1.3,path=framed(s,on,fr_)[:5]+((40+35*o)*s,))
     for k in range(3): # ごく細い後れ毛
