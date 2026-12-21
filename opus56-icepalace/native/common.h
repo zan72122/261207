@@ -1,0 +1,95 @@
+// 自作C++ツール共通部: ベクトル / SDF / サーフェスネット / BVH / 乱数 / 出力
+#pragma once
+#include <cmath>
+#include <vector>
+#include <string>
+#include <cstdio>
+#include <cstdint>
+#include <cstring>
+#include <algorithm>
+#include <functional>
+#include <thread>
+#include <atomic>
+#include <chrono>
+#include <unordered_map>
+struct V3{float x,y,z;V3(float a=0):x(a),y(a),z(a){}V3(float a,float b,float c):x(a),y(b),z(c){}
+ float&operator[](int i){return (&x)[i];}float operator[](int i)const{return (&x)[i];}};
+inline V3 operator+(V3 a,V3 b){return{a.x+b.x,a.y+b.y,a.z+b.z};}inline V3 operator-(V3 a,V3 b){return{a.x-b.x,a.y-b.y,a.z-b.z};}
+inline V3 operator*(V3 a,float s){return{a.x*s,a.y*s,a.z*s};}inline V3 operator*(float s,V3 a){return a*s;}inline V3 operator*(V3 a,V3 b){return{a.x*b.x,a.y*b.y,a.z*b.z};}
+inline V3 operator/(V3 a,float s){return a*(1.f/s);}inline V3 operator-(V3 a){return{-a.x,-a.y,-a.z};}inline V3&operator+=(V3&a,V3 b){a=a+b;return a;}
+inline float dot(V3 a,V3 b){return a.x*b.x+a.y*b.y+a.z*b.z;}inline V3 cross(V3 a,V3 b){return{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+inline float len(V3 a){return std::sqrt(dot(a,a));}inline V3 norm(V3 a){float l=len(a);return l>1e-12f?a/l:V3(0,1,0);}
+inline V3 mix(V3 a,V3 b,float t){return a+(b-a)*t;}inline float mix(float a,float b,float t){return a+(b-a)*t;}
+inline float clamp(float x,float a=0,float b=1){return x<a?a:x>b?b:x;}inline float sstep(float a,float b,float x){x=clamp((x-a)/(b-a));return x*x*(3-2*x);}
+inline V3 vabs(V3 a){return{std::fabs(a.x),std::fabs(a.y),std::fabs(a.z)};}inline V3 vmax(V3 a,float b){return{std::max(a.x,b),std::max(a.y,b),std::max(a.z,b)};}
+constexpr float PI=3.14159265358979f;
+// --- 乱数・ノイズ
+struct Rng{uint64_t s;Rng(uint64_t a=1):s(a*0x9E3779B97F4A7C15ull+0x1234567){}uint32_t u(){s^=s<<13;s^=s>>7;s^=s<<17;return uint32_t(s>>32);}float f(){return (u()>>8)*(1.f/16777216.f);}float r(float a,float b){return a+(b-a)*f();}};
+inline float hash3(int x,int y,int z){uint32_t h=uint32_t(x)*374761393u+uint32_t(y)*668265263u+uint32_t(z)*2147483647u;h=(h^(h>>13))*1274126177u;h^=h>>16;return (h&0xffffff)/16777215.f;}
+inline float vnoise(V3 p){int X=(int)std::floor(p.x),Y=(int)std::floor(p.y),Z=(int)std::floor(p.z);float fx=p.x-X,fy=p.y-Y,fz=p.z-Z;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);fz=fz*fz*(3-2*fz);
+ auto h=[&](int a,int b,int c){return hash3(X+a,Y+b,Z+c);};
+ return mix(mix(mix(h(0,0,0),h(1,0,0),fx),mix(h(0,1,0),h(1,1,0),fx),fy),mix(mix(h(0,0,1),h(1,0,1),fx),mix(h(0,1,1),h(1,1,1),fx),fy),fz)*2-1;}
+inline float fbm(V3 p,int o=4){float s=0,a=.5f;for(int i=0;i<o;i++){s+=a*vnoise(p);p=p*2.03f+V3(17.1f,3.7f,9.2f);a*=.5f;}return s;}
+// --- SDF
+inline float smin(float a,float b,float k){if(k<=0)return std::min(a,b);float h=std::max(k-std::fabs(a-b),0.f)/k;return std::min(a,b)-h*h*k*.25f;}
+inline float smax(float a,float b,float k){return -smin(-a,-b,k);}
+inline float sdSphere(V3 p,float r){return len(p)-r;}
+inline float sdEll(V3 p,V3 r){float k0=len({p.x/r.x,p.y/r.y,p.z/r.z}),k1=len({p.x/(r.x*r.x),p.y/(r.y*r.y),p.z/(r.z*r.z)});return k1<1e-9f?-std::min(r.x,std::min(r.y,r.z)):k0*(k0-1)/k1;}
+inline float sdBox(V3 p,V3 b,float r=0){V3 q=vabs(p)-(b-V3(r));return len(vmax(q,0))+std::min(std::max(q.x,std::max(q.y,q.z)),0.f)-r;}
+inline float sdCaps(V3 p,V3 a,V3 b,float r){V3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba));return len(pa-ba*h)-r;}
+inline float sdCone(V3 p,V3 a,V3 b,float r1,float r2){ // 丸い円錐（半径線形補間の近似, 十分滑らか）
+ V3 ba=b-a;float l2=dot(ba,ba),rr=r1-r2,a2=l2-rr*rr,il2=1/l2;V3 pa=p-a;float y=dot(pa,ba),z=y-l2;V3 q=pa*l2-ba*y;float x2=dot(q,q),y2=y*y*l2,z2=z*z*l2;
+ float k=(rr>0?1:-1)*rr*rr*x2;if((z>0?1:-1)*a2*z2>k)return std::sqrt(x2+z2)*il2-r2;if((y>0?1:-1)*a2*y2<k)return std::sqrt(x2+y2)*il2-r1;return (std::sqrt(x2*a2*il2)+y*rr)*il2-r1;}
+inline V3 rotX(V3 p,float a){float c=cosf(a),s=sinf(a);return{p.x,c*p.y-s*p.z,s*p.y+c*p.z};}inline V3 rotY(V3 p,float a){float c=cosf(a),s=sinf(a);return{c*p.x+s*p.z,p.y,-s*p.x+c*p.z};}inline V3 rotZ(V3 p,float a){float c=cosf(a),s=sinf(a);return{c*p.x-s*p.y,s*p.x+c*p.y,p.z};}
+inline V3 catmull(const std::vector<V3>&P,float t){int n=P.size()-1;float f=clamp(t)*n;int i=std::min((int)f,n-1);f-=i;auto g=[&](int k){return P[std::max(0,std::min(n,k))];};V3 a=g(i-1),b=g(i),c=g(i+1),d=g(i+2);
+ return (b*2+(c-a)*f+(a*2-b*5+c*4-d)*f*f+(b*3-a-c*3+d)*f*f*f)*.5f;}
+inline float lerpA(const std::vector<float>&P,float t){int n=P.size()-1;float f=clamp(t)*n;int i=std::min((int)f,n-1);return mix(P[i],P[i+1],sstep(0,1,f-i));}
+typedef std::function<float(V3)> SDF;
+inline V3 grad(const SDF&f,V3 p,float e){float a=f({p.x+e,p.y-e,p.z-e}),b=f({p.x-e,p.y-e,p.z+e}),c=f({p.x-e,p.y+e,p.z-e}),d=f({p.x+e,p.y+e,p.z+e});return V3(a-b-c+d,-a-b+c+d,-a+b-c+d)/(4*e);}
+// --- 並列
+template<class F>void parallel(int n,F f,int chunk=64){std::atomic<int> k{0};int T=std::max(1u,std::thread::hardware_concurrency());std::vector<std::thread> t;for(int i=0;i<T;i++)t.emplace_back([&,i]{for(;;){int a=k.fetch_add(chunk);if(a>=n)break;for(int j=a;j<std::min(n,a+chunk);j++)f(j);}});for(auto&x:t)x.join();}
+struct Mesh{std::vector<V3> p,n;std::vector<uint32_t> i;};
+// --- サーフェスネット + 等値面への射影
+inline Mesh surfaceNets(const SDF&f,V3 lo,V3 hi,float h,int proj=3){
+ int nx=ceilf((hi.x-lo.x)/h)+1,ny=ceilf((hi.y-lo.y)/h)+1,nz=ceilf((hi.z-lo.z)/h)+1;std::vector<float> d((size_t)nx*ny*nz);auto I=[&](int x,int y,int z){return (size_t)z*nx*ny+(size_t)y*nx+x;};
+ // 粗格子で遠い所を省く
+ int B=8;int bx=nx/B+1,by=ny/B+1,bz=nz/B+1;
+ parallel(bx*by*bz,[&](int k){int X=(k%bx)*B,Y=(k/bx%by)*B,Z=(k/bx/by)*B;if(X>=nx||Y>=ny||Z>=nz)return;V3 c=lo+V3(X+B*.5f,Y+B*.5f,Z+B*.5f)*h;float v=f(c);bool far=std::fabs(v)>B*h*1.6f;
+  for(int z=Z;z<std::min(nz,Z+B);z++)for(int y=Y;y<std::min(ny,Y+B);y++)for(int x=X;x<std::min(nx,X+B);x++)d[I(x,y,z)]=far?v:f(lo+V3(x,y,z)*h);},4);
+ Mesh m;std::vector<int> id((size_t)nx*ny*nz,-1);
+ for(int z=0;z<nz-1;z++)for(int y=0;y<ny-1;y++)for(int x=0;x<nx-1;x++){float c[8];int s=0;for(int k=0;k<8;k++){c[k]=d[I(x+(k&1),y+(k>>1&1),z+(k>>2))];s|=(c[k]<0)<<k;}if(s==0||s==255)continue;V3 a;int n=0;
+  static const int E[12][2]={{0,1},{2,3},{4,5},{6,7},{0,2},{1,3},{4,6},{5,7},{0,4},{1,5},{2,6},{3,7}};for(auto&e:E){int u=e[0],v=e[1];if((s>>u&1)==(s>>v&1))continue;float t=c[u]/(c[u]-c[v]);V3 pu(u&1,u>>1&1,u>>2),pv(v&1,v>>1&1,v>>2);a+=mix(pu,pv,t);n++;}
+  id[I(x,y,z)]=m.p.size();m.p.push_back(lo+(V3(x,y,z)+a/n)*h);}
+ auto quad=[&](int a,int b,int c,int e,bool fl){if(a<0||b<0||c<0||e<0)return;if(fl)std::swap(b,e);bool s=len(m.p[a]-m.p[c])<=len(m.p[b]-m.p[e]);if(s)for(int k:{a,b,c,a,c,e})m.i.push_back(k);else for(int k:{a,b,e,b,c,e})m.i.push_back(k);};
+ for(int z=1;z<nz-1;z++)for(int y=1;y<ny-1;y++)for(int x=1;x<nx-1;x++){bool s=d[I(x,y,z)]<0;
+  if(s!=(d[I(x+1,y,z)]<0))quad(id[I(x,y-1,z-1)],id[I(x,y,z-1)],id[I(x,y,z)],id[I(x,y-1,z)],!s);
+  if(s!=(d[I(x,y+1,z)]<0))quad(id[I(x-1,y,z-1)],id[I(x-1,y,z)],id[I(x,y,z)],id[I(x,y,z-1)],!s);
+  if(s!=(d[I(x,y,z+1)]<0))quad(id[I(x-1,y-1,z)],id[I(x,y-1,z)],id[I(x,y,z)],id[I(x-1,y,z)],!s);}
+ m.n.resize(m.p.size());
+ parallel(m.p.size(),[&](int k){V3 p=m.p[k],o=p;for(int j=0;j<proj;j++){float v=f(p);V3 g=grad(f,p,h*.25f);float l=dot(g,g);if(l<1e-4f)break;V3 s=g*(v/std::max(l,.25f));float L=len(s);if(L>h*.5f)s=s*(h*.5f/L);p=p-s;}if(len(p-o)<h*1.2f)m.p[k]=p;m.n[k]=norm(grad(f,m.p[k],h*.35f));},256);
+ return m;}
+// 未使用頂点の除去
+inline void compact(Mesh&m){std::vector<int> r(m.p.size(),-1);Mesh o;for(auto&i:m.i){if(r[i]<0){r[i]=o.p.size();o.p.push_back(m.p[i]);if(m.n.size())o.n.push_back(m.n[i]);}o.i.push_back(r[i]);}m=o;}
+inline void append(Mesh&a,const Mesh&b){uint32_t o=a.p.size();a.p.insert(a.p.end(),b.p.begin(),b.p.end());a.n.insert(a.n.end(),b.n.begin(),b.n.end());for(auto i:b.i)a.i.push_back(i+o);}
+// --- BVH（三角形）
+struct Hit{float t,u,v;int tri;};
+struct BVH{struct N{V3 lo,hi;int a,n;};std::vector<N> nd;std::vector<int> id;const Mesh*m;
+ void build(const Mesh&M){m=&M;int n=M.i.size()/3;id.resize(n);std::vector<V3> c(n),lo(n),hi(n);for(int k=0;k<n;k++){id[k]=k;V3 a=M.p[M.i[k*3]],b=M.p[M.i[k*3+1]],d=M.p[M.i[k*3+2]];for(int j=0;j<3;j++){lo[k][j]=std::min(a[j],std::min(b[j],d[j]));hi[k][j]=std::max(a[j],std::max(b[j],d[j]));}c[k]=(lo[k]+hi[k])*.5f;}nd.reserve(n*2);nd.push_back({});rec(0,0,n,c,lo,hi);}
+ void rec(int k,int a,int b,std::vector<V3>&c,std::vector<V3>&lo,std::vector<V3>&hi){V3 L(1e9),H(-1e9),cl(1e9),ch(-1e9);for(int i=a;i<b;i++)for(int j=0;j<3;j++){L[j]=std::min(L[j],lo[id[i]][j]);H[j]=std::max(H[j],hi[id[i]][j]);cl[j]=std::min(cl[j],c[id[i]][j]);ch[j]=std::max(ch[j],c[id[i]][j]);}nd[k].lo=L;nd[k].hi=H;int n=b-a;if(n<=4){nd[k].a=a;nd[k].n=n;return;}
+  // binned SAH
+  int bx=0;float best=1e30;int bs=-1;const int B=16;for(int ax=0;ax<3;ax++){float e=ch[ax]-cl[ax];if(e<1e-7f)continue;V3 bl[B],bh[B];int cnt[B]={0};for(int j=0;j<B;j++){bl[j]=V3(1e9);bh[j]=V3(-1e9);}for(int i=a;i<b;i++){int q=std::min(B-1,int((c[id[i]][ax]-cl[ax])/e*B));cnt[q]++;for(int j=0;j<3;j++){bl[q][j]=std::min(bl[q][j],lo[id[i]][j]);bh[q][j]=std::max(bh[q][j],hi[id[i]][j]);}}
+   float ra[B];int rc[B];V3 l(1e9),h(-1e9);int cc=0;for(int q=B-1;q>0;q--){for(int j=0;j<3;j++){l[j]=std::min(l[j],bl[q][j]);h[j]=std::max(h[j],bh[q][j]);}cc+=cnt[q];V3 d=h-l;ra[q]=d.x*d.y+d.y*d.z+d.z*d.x;rc[q]=cc;}l=V3(1e9);h=V3(-1e9);cc=0;for(int q=0;q<B-1;q++){for(int j=0;j<3;j++){l[j]=std::min(l[j],bl[q][j]);h[j]=std::max(h[j],bh[q][j]);}cc+=cnt[q];V3 d=h-l;if(!cc||!rc[q+1])continue;float s=(d.x*d.y+d.y*d.z+d.z*d.x)*cc+ra[q+1]*rc[q+1];if(s<best){best=s;bs=q;bx=ax;}}}
+  int mid;if(bs<0)mid=(a+b)/2;else{float e=ch[bx]-cl[bx];mid=std::partition(id.begin()+a,id.begin()+b,[&](int i){return std::min(B-1,int((c[i][bx]-cl[bx])/e*B))<=bs;})-id.begin();if(mid==a||mid==b)mid=(a+b)/2;}
+  int L0=nd.size();nd.push_back({});nd.push_back({});nd[k].a=L0;nd[k].n=0;rec(L0,a,mid,c,lo,hi);rec(L0+1,mid,b,c,lo,hi);}
+ bool hit(V3 o,V3 d,float tmax,Hit&h,bool any=false)const{V3 iv(1/(std::fabs(d.x)<1e-9f?1e-9f:d.x),1/(std::fabs(d.y)<1e-9f?1e-9f:d.y),1/(std::fabs(d.z)<1e-9f?1e-9f:d.z));int st[64],sp=0;st[sp++]=0;h.t=tmax;h.tri=-1;
+  while(sp){const N&n=nd[st[--sp]];float a=0,b=h.t;for(int j=0;j<3;j++){float t0=(n.lo[j]-o[j])*iv[j],t1=(n.hi[j]-o[j])*iv[j];if(t0>t1)std::swap(t0,t1);a=std::max(a,t0);b=std::min(b,t1);}if(a>b)continue;
+   if(n.n){for(int k=n.a;k<n.a+n.n;k++){int t=id[k];V3 A=m->p[m->i[t*3]],e1=m->p[m->i[t*3+1]]-A,e2=m->p[m->i[t*3+2]]-A,q=cross(d,e2);float det=dot(e1,q);if(std::fabs(det)<1e-12f)continue;float inv=1/det;V3 s=o-A;float u=dot(s,q)*inv;if(u<0||u>1)continue;V3 r=cross(s,e1);float v=dot(d,r)*inv;if(v<0||u+v>1)continue;float w=dot(e2,r)*inv;if(w>1e-5f&&w<h.t){h={w,u,v,t};if(any)return true;}}}
+   else{st[sp++]=n.a;st[sp++]=n.a+1;}}
+  return h.tri>=0;}};
+inline void basis(V3 n,V3&t,V3&b){float s=n.z>=0?1.f:-1.f,a=-1/(s+n.z),c=n.x*n.y*a;t={1+s*n.x*n.x*a,s*c,-s*n.x};b={c,s+n.y*n.y*a,-n.y};}
+inline V3 cosDir(V3 n,float u,float v){V3 t,b;basis(n,t,b);float r=sqrtf(u),a=2*PI*v;return norm(t*(r*cosf(a))+b*(r*sinf(a))+n*sqrtf(std::max(0.f,1-u)));}
+// --- 出力（名前.型.形状.bin → tools/pack.py が読む）
+extern std::string OUT;
+template<class T>void save(const std::string&name,const char*ty,const std::vector<T>&d,int comps){size_t cnt=d.size()*sizeof(T)/(4*comps);FILE*f=fopen((OUT+"/"+name+"."+ty+"."+std::to_string(cnt)+"x"+std::to_string(comps)+".bin").c_str(),"wb");fwrite(d.data(),sizeof(T),d.size(),f);fclose(f);}
+inline void saveMesh(const std::string&n,const Mesh&m){save(n+"@p","f4",m.p,3);if(m.n.size())save(n+"@n","f4",m.n,3);save(n+"@i","u4",m.i,1);printf("%-14s v=%zu t=%zu\n",n.c_str(),m.p.size(),m.i.size()/3);}
+struct Timer{std::chrono::steady_clock::time_point t=std::chrono::steady_clock::now();double s(){return std::chrono::duration<double>(std::chrono::steady_clock::now()-t).count();}};

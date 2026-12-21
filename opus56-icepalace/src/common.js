@@ -1,0 +1,69 @@
+// 全マテリアル共通の照明: 焼き込み(頂点/テクスチャ/プローブSH) + 直射(暖色キー) + PMREM反射
+import * as T from 'three';
+import { O, oklch } from './color.js';
+export const SUN = new T.Vector3(.90, .36, .24).normalize();
+export const U = { // 共有 uniform
+  uTime: { value: 0 }, uSun: { value: SUN }, uSunCol: { value: oklch(.90, .085, 72, 5.2 / Math.PI, 'キー(朝日)') },
+  uShOp: { value: null }, uShIce: { value: null }, uShM: { value: new T.Matrix4() }, uShTexel: { value: 1 / 2048 },
+  uPrR: { value: null }, uPrG: { value: null }, uPrB: { value: null }, uEnv: { value: null }, uEnvLod: { value: 8 }, uN3: { value: null },
+  uRefr: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uVP: { value: new T.Matrix4() },
+  uOcc: { value: Array.from({ length: 10 }, () => new T.Vector4(0, -50, 0, .01)) }, uOccK: { value: new Float32Array(10) },
+  uWaterT: { value: null }, uIceBlob: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] },
+};
+export const COMMON = /* glsl */`
+precision highp float; precision highp sampler3D; precision highp samplerCube;
+#define PI 3.14159265
+uniform float uTime; uniform vec3 uSun,uSunCol; uniform sampler2D uShOp,uShIce; uniform mat4 uShM; uniform float uShTexel;
+uniform sampler3D uPrR,uPrG,uPrB,uN3; uniform samplerCube uEnv; uniform float uEnvLod; uniform vec4 uOcc[10]; uniform float uOccK[10];
+float sat(float x){return clamp(x,0.,1.);} float sq(float x){return x*x;} float lum(vec3 c){return dot(c,vec3(.25,.65,.10));}
+vec4 n3(vec3 p){return texture(uN3,p);}
+float hash1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+vec3 hash33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+// 環境光: 焼き込みプローブ（SH L1）→ E/π
+const vec3 G0=vec3(-5.0,.12,-6.6),G1=vec3(5.2,4.2,6.4),GN=vec3(20.,9.,24.);
+void probe(vec3 p,out vec4 r,out vec4 g,out vec4 b){vec3 u=clamp((p-G0)/(G1-G0),0.,1.);u=(u*(GN-1.)+.5)/GN;r=texture(uPrR,u);g=texture(uPrG,u);b=texture(uPrB,u);}
+vec3 irr(vec3 p,vec3 n){vec4 r,g,b;probe(p,r,g,b);vec4 k=vec4(1.,2.*n);return max(vec3(dot(r,k),dot(g,k),dot(b,k)),vec3(r.x,g.x,b.x)*.12);}
+vec3 irrAvg(vec3 p){vec4 r,g,b;probe(p,r,g,b);return vec3(r.x,g.x,b.x);}
+// PMREM（three 0.188: キューブ, lod=maxLod*(1-(1-rough)^2)）。箱視差補正つき
+vec3 envR(vec3 p,vec3 d,float rough){vec3 lo=vec3(-5.4,-.05,-7.3),hi=vec3(6.1,6.4,9.5),c=vec3(0.,1.7,.6);vec3 t=max((hi-p)/d,(lo-p)/d);float k=min(t.x,min(t.y,t.z));vec3 q=p+d*max(k,0.)-c;return textureLod(uEnv,q,uEnvLod*(1.-sq(1.-rough))).rgb;}
+vec3 envFar(vec3 d,float rough){return textureLod(uEnv,d,uEnvLod*(1.-sq(1.-rough))).rgb;}
+// 朝日: 氷の窓を抜けた直射（窓の形は解析式、氷レンガの濃淡つき）
+float arch2(float u,float y,float w,float s,float c){if(y<s)return abs(u)-w;float R=w+c;return max(length(vec2(u+c,y-s))-R,length(vec2(u-c,y-s))-R);}
+float winMask(vec3 p){float t=(6.02-p.x)/uSun.x;if(t<0.)return 0.;vec3 q=p+uSun*t;float a=min(arch2(q.z+2.95,q.y,2.35,1.55,1.),arch2(q.z-3.05,q.y,2.35,1.55,1.));float pen=.03+.013*t;float m=smoothstep(pen,-pen,a);if(m<=0.)return 0.;
+ float bl=.02+.010*t;float row=q.y/.29,ry=fract(row),id=floor(row);float u=q.z/.76+mod(id,2.)*.5+hash1(vec2(id,3.))*.3,ru=fract(u),iu=floor(u);
+ float sy=smoothstep(0.,bl/.29+.03,min(ry,1.-ry)),su=smoothstep(0.,bl/.76+.012,min(ru,1.-ru));float k=mix(1.,hash1(vec2(iu,id))*.7+.55,.75);
+ float ca=n3(vec3(q.yz*.21,.3)).x+n3(vec3(q.yz*.47,.7)).y;ca=pow(sat(1.-abs(ca-1.)*3.2),3.);
+ return m*k*mix(.62,1.,sy*su)*(.80+.75*ca);}
+float shOpaque(vec3 p,float r){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;if(q.x<.002||q.y<.002||q.x>.998||q.y>.998)return 1.;float a=hash1(gl_FragCoord.xy)*6.283;float s=0.;
+ for(int i=0;i<12;i++){float f=sqrt((float(i)+.5)/12.),g=a+float(i)*2.39996;vec2 o=vec2(cos(g),sin(g))*f*r*uShTexel;s+=step(q.z-.0009-.0004*f*r*.3,texture(uShOp,q.xy+o).r);}return s/12.;}
+// 氷の影: 光を通すので真っ暗にせず、青みを帯びて薄まり、縁に集光のすじ
+vec3 shIce(vec3 p){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;if(q.x<.01||q.y<.01||q.x>.99||q.y>.99)return vec3(1.);float z=c.z/c.w*14.;vec2 th=vec2(0.);float a=hash1(gl_FragCoord.xy+7.)*6.283;
+ for(int i=0;i<7;i++){float f=sqrt((float(i)+.5)/7.),g=a+float(i)*2.39996;vec2 t=texture(uShIce,q.xy+vec2(cos(g),sin(g))*f*3.5*uShTexel).rg;float near=-t.x;if(t.y>-90.&&z>near+.02)th+=vec2(max(min(t.y,z)-near,0.),1.);}
+ float w=th.y/7.;if(w<=0.)return vec3(1.);float d=th.x/7.;float ca=pow(sat(1.-abs(n3(p*vec3(.9,.9,.9)).x-.5)*7.),2.);return mix(vec3(1.),exp(-d*vec3(1.15,.42,.36))*(.55+.9*ca),w);}
+vec3 sunLight(vec3 p,float r){float m=winMask(p);if(m<=.001)return vec3(0.);return uSunCol*m*shOpaque(p,r)*shIce(p);}
+// 動く物（プリンセス・彫刻）の接触影: 球近似の解析遮蔽。影色は暗い青紫へ寄せる
+float occl(vec3 p,vec3 n){float o=1.;for(int i=0;i<10;i++){vec4 s=uOcc[i];vec3 d=s.xyz-p;float l2=dot(d,d),r2=s.w*s.w;if(l2>r2*36.)continue;float l=sqrt(l2);float c=dot(n,d)/l;float k=r2/max(l2,r2);o*=1.-uOccK[i]*k*sat(c*.8+.35);}return o;}
+const vec3 SHADOWC=${O(.36, .09, 285, 1.0)};
+vec3 aoTint(vec3 e,float ao){return e*mix(SHADOWC*2.2*ao,vec3(1.),ao*.55+.45*ao*ao);}
+float D_GGX(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
+float V_S(float nv,float nl,float a){float a2=a*a;return .5/(nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2)+1e-5);}
+float F_S(float f0,float c){return f0+(1.-f0)*pow(1.-c,5.);}
+float specB(vec3 n,vec3 v,vec3 l,float rough,float f0){vec3 h=normalize(v+l);float a=rough*rough;return D_GGX(sat(dot(n,h)),a)*V_S(abs(dot(n,v))+1e-4,sat(dot(n,l)),a)*F_S(f0,sat(dot(v,h)))*sat(dot(n,l))*PI;}
+`;
+export function mat(o) {
+  const u = {}; for (const k in U) u[k] = U[k]; Object.assign(u, o.uniforms || {});
+  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: 'precision highp float;\n' + o.vs, fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + o.fs, side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, defines: o.defines || {} });
+  m.uniformsNeedUpdate = true; return m;
+}
+export function makeNoise3() { // 周期 3Dノイズ 64^3 RGBA（R,G:滑らかな値ノイズ B:細かい A:点状の泡）
+  const N = 64, d = new Uint8Array(N * N * N * 4); let s = 1234567; const rnd = () => ((s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0) >>> 0) / 4294967296;
+  const lat = {}; const L = (P, c) => lat[P + '_' + c] ||= Float32Array.from({ length: P ** 3 }, rnd);
+  const S = t => t * t * t * (t * (t * 6 - 15) + 10);
+  const oct = (P, c) => { const l = L(P, c), o = new Float32Array(N ** 3); let k = 0; for (let z = 0; z < N; z++) { const fz = z / N * P, Z = fz | 0, tz = S(fz - Z), Z1 = (Z + 1) % P; for (let y = 0; y < N; y++) { const fy = y / N * P, Y = fy | 0, ty = S(fy - Y), Y1 = (Y + 1) % P; for (let x = 0; x < N; x++) { const fx = x / N * P, X = fx | 0, tx = S(fx - X), X1 = (X + 1) % P; const g = (a, b, c) => l[(c * P + b) * P + a];
+    const a = g(X, Y, Z) * (1 - tx) + g(X1, Y, Z) * tx, b = g(X, Y1, Z) * (1 - tx) + g(X1, Y1, Z) * tx, c = g(X, Y, Z1) * (1 - tx) + g(X1, Y, Z1) * tx, e = g(X, Y1, Z1) * (1 - tx) + g(X1, Y1, Z1) * tx; o[k++] = (a * (1 - ty) + b * ty) * (1 - tz) + (c * (1 - ty) + e * ty) * tz; } } } return o; };
+  const A = [[4, .5], [8, .28], [16, .15], [32, .07]]; const ch = [0, 1, 2].map(c => { const o = new Float32Array(N ** 3); (c == 2 ? [[16, .5], [32, .5]] : A).forEach(([P, w]) => { const q = oct(P, c); for (let i = 0; i < o.length; i++) o[i] += q[i] * w; }); let lo = 9, hi = -9; for (const v of o) { lo = Math.min(lo, v); hi = Math.max(hi, v); } return o.map(v => (v - lo) / (hi - lo)); });
+  const bub = new Float32Array(N ** 3); for (let k = 0; k < 170; k++) { const cx = rnd() * N, cy = rnd() * N, cz = rnd() * N, r = 1.1 + rnd() * 1.6; for (let z = -3; z <= 3; z++) for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const X = Math.floor(cx) + x, Y = Math.floor(cy) + y, Z = Math.floor(cz) + z; const q = Math.hypot(X - cx, Y - cy, Z - cz); const v = Math.max(0, 1 - q / r); const i = ((Z + N) % N * N + (Y + N) % N) * N + (X + N) % N; bub[i] = Math.max(bub[i], v); } }
+  for (let i = 0; i < N ** 3; i++) { d[i * 4] = ch[0][i] * 255; d[i * 4 + 1] = ch[1][i] * 255; d[i * 4 + 2] = ch[2][i] * 255; d[i * 4 + 3] = bub[i] * 255; }
+  const t = new T.Data3DTexture(d, N, N, N); t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+export function halfTex(a, w, h) { const t = new T.DataTexture(a, w, h, T.RGBAFormat, T.HalfFloatType); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; }
