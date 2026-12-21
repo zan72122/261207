@@ -35,7 +35,7 @@ function render() {
   for (const f of G.pre || []) f(renderer);
   U.uPass.value = 0; U.uRefr.value = G.blank; U.uRefD.value = G.blank; const hf = G.P && G.P.hair[1]; if (hf) hf.visible = false; renderer.setRenderTarget(rtR); renderer.render(S.opaque, camera); if (hf) hf.visible = true;
   renderer.setRenderTarget(rtB); renderer.setClearColor(0x000000, 0); renderer.render(S.back, camera);
-  U.uPass.value = 1; U.uRefr.value = rtR.texture; U.uRefD.value = rtR.depthTexture; renderer.setRenderTarget(rtM); renderer.render(S.main, camera);
+  U.uPass.value = 1; U.uEnc.value = 1; U.uRefr.value = rtR.texture; U.uRefD.value = rtR.depthTexture; renderer.setRenderTarget(rtM); renderer.render(S.main, camera); U.uEnc.value = 0;
   post.render(rtM.texture, rtM.depthTexture, camera);
 }
 async function init() {

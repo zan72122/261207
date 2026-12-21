@@ -6,14 +6,14 @@ export const U = { // 共有 uniform
   uTime: { value: 0 }, uSun: { value: SUN }, uSunCol: { value: oklch(.90, .085, 72, 5.2 / Math.PI, 'キー(朝日)') },
   uShOp: { value: null }, uShIce: { value: null }, uShM: { value: new T.Matrix4() }, uShTexel: { value: 1 / 2048 },
   uPrR: { value: null }, uPrG: { value: null }, uPrB: { value: null }, uEnv: { value: null }, uEnvLod: { value: 8 }, uN3: { value: null },
-  uRefr: { value: null }, uRefD: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uVP: { value: new T.Matrix4() },
+  uRefr: { value: null }, uRefD: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uEnc: { value: 0 }, uVP: { value: new T.Matrix4() },
   uOcc: { value: Array.from({ length: 10 }, () => new T.Vector4(0, -50, 0, .01)) }, uOccK: { value: new Float32Array(10) },
   uWaterT: { value: null }, uRip: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, -99, 0)) },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp sampler3D; precision highp samplerCube;
 #define PI 3.14159265
-uniform float uTime; uniform vec3 uSun,uSunCol; uniform sampler2D uShOp,uShIce; uniform mat4 uShM; uniform float uShTexel;
+uniform float uEnc; uniform float uTime; uniform vec3 uSun,uSunCol; uniform sampler2D uShOp,uShIce; uniform mat4 uShM; uniform float uShTexel;
 uniform sampler3D uPrR,uPrG,uPrB,uN3; uniform samplerCube uEnv; uniform float uEnvLod; uniform vec4 uOcc[10]; uniform float uOccK[10];
 float sat(float x){return clamp(x,0.,1.);} float sq(float x){return x*x;} float lum(vec3 c){return dot(c,vec3(.25,.65,.10));}
 vec4 n3(vec3 p){return texture(uN3,p);}
@@ -49,9 +49,11 @@ float V_S(float nv,float nl,float a){float a2=a*a;return .5/(nl*sqrt(nv*nv*(1.-a
 float F_S(float f0,float c){return f0+(1.-f0)*pow(1.-c,5.);}
 float specB(vec3 n,vec3 v,vec3 l,float rough,float f0){vec3 h=normalize(v+l);float a=rough*rough;return D_GGX(sat(dot(n,h)),a)*V_S(abs(dot(n,v))+1e-4,sat(dot(n,l)),a)*F_S(f0,sat(dot(v,h)))*sat(dot(n,l))*PI;}
 `;
+// 本描画だけ c/(1+max) に可逆圧縮して書き、MSAA の平均後に post で戻す（明るい窓を背にした輪郭がギザつかない）
+const ENC = f => f.replace(/void main\(\)/, 'void shade_()') + '\nvoid main(){shade_();if(uEnc>.5){vec3 c=max(oC.rgb,vec3(0.));oC.rgb=c/(1.+max(c.r,max(c.g,c.b)));}}';
 export function mat(o) {
   const u = {}; for (const k in U) u[k] = U[k]; Object.assign(u, o.uniforms || {});
-  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: 'precision highp float;precision highp sampler2D;uniform float uTime;\n' + o.vs, fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + o.fs, side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, defines: o.defines || {} });
+  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: 'precision highp float;precision highp sampler2D;uniform float uTime;\n' + o.vs, fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + ENC(o.fs), side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, defines: o.defines || {} });
   m.uniformsNeedUpdate = true; return m;
 }
 export function makeNoise3() { // 周期 3Dノイズ 64^3 RGBA（R,G:滑らかな値ノイズ B:細かい A:点状の泡）

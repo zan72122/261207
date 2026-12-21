@@ -40,13 +40,13 @@ export function buildDress(pk, P, parent) {
  float u=vA.x*6.2832-3.1416;float seam=1e3;for(int i=0;i<4;i++){float s=(.34+.62*float(i))*mix(.80,1.,sat(vA.y));seam=min(seam,abs(abs(u)-s));}seam*=.13;n=normalize(n+gn*0.+normalize(cross(gn,vec3(0.,1.,0.)))*sign(u)*.0);float sm=smoothstep(.0035,.0008,seam);
  float dm=n3(vO*vec3(16.,13.,16.)).x;vec3 alb=mix(F_ROSE,F_PINK,smoothstep(.30,.95,vA.y)*.65+.1);alb=mix(alb,alb*1.10,smoothstep(.48,.62,dm));alb*=1.-.30*sm;
  vec3 T=normalize(vec3(0.,1.,0.)-gn*gn.y);vec3 c=fabric(vP,n,gn,v,T,alb,vB*(1.-.25*sm),1.15,.0);vec3 E=irr(vP,gn);c+=sparkle(vO,n,v,sunLight(vP+gn*.006,5.),E,d)*.5;oC=vec4(c,1.);}`, side: T.DoubleSide });
-  const trim = mat({ vs: VSK, side: T.DoubleSide, fs: FAB + HEAD + /* glsl */`void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;float fd=smoothstep(3.,.9,d);float k=floor(vA.z+.5);vec3 T=normalize(vec3(0.,1.,0.)-gn*gn.y+1e-4);vec3 alb=F_PINK;vec3 n=normalize(gn+(n3(vO*40.).xyz-.5)*.06*fd);float gl=1.,tr=.1;
- if(k<1.5){alb=mix(F_PALE,F_PINK,.45+.25*n3(vO*11.).x);float dots=n3(vO*31.).w;alb=mix(alb,F_CREAM,smoothstep(.3,.6,dots)*.6);tr=.55;gl=.9;} // 袖
+  const trim = mat({ vs: VSK, side: T.DoubleSide, fs: FAB + HEAD + /* glsl */`void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;float fd=smoothstep(3.,.9,d);float k=floor(vA.z+.5);vec3 T=normalize(vec3(0.,1.,0.)-gn*gn.y+1e-4);vec3 alb=F_PINK;vec3 n=normalize(gn+(n3(vO*40.).xyz-.5)*.06*fd);float gl=1.,tr=.1,ao=vB;
+ if(k<1.5){alb=mix(F_PALE,F_PINK,.45+.25*n3(vO*11.).x);float dots=n3(vO*31.).w;alb=mix(alb,F_CREAM,smoothstep(.3,.6,dots)*.6);tr=.55;gl=.9;ao=max(ao,.62);} // 袖（腕を上げると焼き込みの陰が合わなくなるので浅くする）
  else if(k<2.5){alb=mix(F_LILAC,F_PALE,.55);gl=1.35;tr=.05;} // 帯
  else if(k<3.5){float hv=vA.y;alb=${O(.965, .012, 60)};float net=smoothstep(.6,.95,weave(vec2(vA.x*62.8,hv*34.)))*smoothstep(2.2,.8,d);alb*=1.-.10*net;tr=.9;gl=.35;} // レース
  else if(k<4.5){vec3 a=mix(${O(.91, .045, 350)},${O(.86, .075, 25)},smoothstep(.0,.5,vA.w));a=mix(a,${O(.88, .070, 300)},smoothstep(.5,1.,vA.w));alb=mix(mix(a,F_ROSE,.55),a,smoothstep(.0,.55,vA.x));alb*=1.-.10*smoothstep(.35,.0,abs(fract(vA.y*5.)-.5));tr=.85;gl=.25;} // 花びら
  else{alb=F_LEAF*mix(.8,1.12,smoothstep(.0,.35,abs(vA.y-.5)));tr=.5;gl=.4;}
- vec3 c=fabric(vP,n,gn,v,T,alb,vB,gl,tr);oC=vec4(c,1.);}` });
+ vec3 c=fabric(vP,n,gn,v,T,alb,ao,gl,tr);oC=vec4(c,1.);}` });
   const gold = mat({ vs: VSK, fs: FAB + HEAD + /* glsl */`void main(){vec3 v=normalize(cameraPosition-vP),n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 sl=sunLight(vP+n*.004,5.),E=irr(vP,n);float ao=mix(.35,1.,vB);vec3 r=reflect(-v,n);
  float fw=smoothstep(1.2,5.,length(cameraPosition-vP));
  if(vA.z<.5){vec3 f=F_GOLD+(vec3(1.,.93,.80)-F_GOLD)*pow(1.-sat(dot(n,v)),5.);float rg=mix(.20,.55,fw);float hor=smoothstep(-.35,.55,r.y+.35*(n3(vO*60.).x-.5));vec3 e0=envR(vP,r,rg);e0=mix(e0,lum(e0)*vec3(1.08,.98,.86),.7);vec3 c=e0*f*ao*mix(vec3(.30,.20,.14),vec3(1.75),hor)+F_GOLD*lum(E)*vec3(1.05,.97,.88)*mix(.12,.42,fw)*ao;c+=sl*F_GOLD*(specB(n,v,uSun,mix(.28,.6,fw),.8)*1.1+sat(dot(n,uSun))*.30);oC=vec4(c,1.);}

@@ -9,7 +9,7 @@ export function buildPost(renderer) {
   const sc = new T.Scene(), q = new T.Mesh(tri, null); q.frustumCulled = false; sc.add(q);
   const run = (m, rt) => { q.material = m; renderer.setRenderTarget(rt); renderer.render(sc, cam); };
   const rt = (w, h, o = {}) => new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, format: T.RGBAFormat, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, ...o });
-  const down = pass(`uniform sampler2D t;uniform vec2 px;uniform float first;vec3 S(vec2 o){return min(texture(t,vU+o*px).rgb,vec3(40.));}float L(vec3 c){return dot(c,vec3(.25,.65,.1));}
+  const down = pass(`uniform sampler2D t;uniform vec2 px;uniform float first;vec3 S(vec2 o){vec3 c=texture(t,vU+o*px).rgb;if(first>.5)c/=max(1.-max(c.r,max(c.g,c.b)),.02);return min(c,vec3(40.));}float L(vec3 c){return dot(c,vec3(.25,.65,.1));}
 vec3 K(vec3 a,vec3 b,vec3 c,vec3 d){vec3 s=(a+b+c+d)*.25;return first>.5?s/(1.+L(s)*.25):s;}
 void main(){vec3 e=S(vec2(0.)),j=S(vec2(-1,-1)),k=S(vec2(1,-1)),l=S(vec2(-1,1)),m=S(vec2(1,1));vec3 a=S(vec2(-2,-2)),b=S(vec2(0,-2)),c=S(vec2(2,-2)),d=S(vec2(-2,0)),f=S(vec2(2,0)),g=S(vec2(-2,2)),h=S(vec2(0,2)),i=S(vec2(2,2));
 vec3 o=K(j,k,l,m)*.5+(K(a,b,d,e)+K(b,c,e,f)+K(d,e,g,h)+K(e,f,h,i))*.125;if(first>.5){float l=L(o);o*=smoothstep(.75,2.6,l);}oC=vec4(o,1.);}`, { t: { value: null }, px: { value: new T.Vector2() }, first: { value: 0 } });
@@ -17,7 +17,7 @@ vec3 o=K(j,k,l,m)*.5+(K(a,b,d,e)+K(b,c,e,f)+K(d,e,g,h)+K(e,f,h,i))*.125;if(first
   const shaft = pass(`uniform sampler2D tD;uniform mat4 uIVP;uniform vec3 uCam;void main(){float z=texture(tD,vU).r;vec4 h=uIVP*vec4(vU*2.-1.,z*2.-1.,1.);vec3 p=h.xyz/h.w,d=p-uCam;float L=min(length(d),17.);d=normalize(d);float j=hash1(gl_FragCoord.xy+fract(uTime)*.0);float s=0.;const int N=18;for(int i=0;i<N;i++){float t=L*(float(i)+j)/float(N);vec3 q=uCam+d*t;float m=winMask(q);if(m>.01){vec4 c=uShM*vec4(q,1.);vec3 u=c.xyz/c.w*.5+.5;float sh=step(u.z-.001,texture(uShOp,u.xy).r);float du=n3(q*.16+vec3(uTime*.004,-uTime*.002,0.)).x;s+=m*sh*(.35+1.3*du*du)*smoothstep(-.2,.5,q.y);}}float c=dot(d,uSun);float ph=.06+.10*pow(sat(c*.5+.5),3.)+.03*sq(c);oC=vec4(uSunCol*s*L/float(N)*ph*.105,1.);}`, { ...U, tD: { value: null }, uIVP: { value: new T.Matrix4() }, uCam: { value: new T.Vector3() } }, true);
   const blur = pass(`uniform sampler2D t;uniform vec2 px;void main(){vec3 s=vec3(0.);float w=0.;for(int i=-4;i<=4;i++){float g=exp(-float(i*i)*.09);s+=texture(t,vU+px*float(i)).rgb*g;w+=g;}oC=vec4(s/w,1.);}`, { t: { value: null }, px: { value: new T.Vector2() } });
   const comp = pass(`uniform sampler2D t,b,s;uniform float uB;
-void main(){vec3 c=texture(t,vU).rgb;c+=texture(s,vU).rgb;c+=texture(b,vU).rgb*uB;vec2 q=vU-.5;float v=dot(q,q);c*=mix(vec3(1.),${O(.62, .06, 262)}*1.6,smoothstep(.12,.62,v)*.55);
+void main(){vec3 c=texture(t,vU).rgb;c/=max(1.-max(c.r,max(c.g,c.b)),.02);c+=texture(s,vU).rgb;c+=texture(b,vU).rgb*uB;vec2 q=vU-.5;float v=dot(q,q);c*=mix(vec3(1.),${O(.62, .06, 262)}*1.6,smoothstep(.12,.62,v)*.55);
  float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;c*=1.+n*.012;gl_FragColor=vec4(max(c,0.),1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
