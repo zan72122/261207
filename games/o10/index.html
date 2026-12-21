@@ -919,8 +919,9 @@ uniform vec4 uB[42]; uniform vec4 uSwell; /* x:毛のふくらみ y:ぼわぼわ
 ${'' /* 影の描画では uVP に影の行列を入れる */}
 uniform mat4 uVP;
 out vec3 vP; out vec3 vN; out vec3 vO; out vec4 vC; out vec4 vE;
+float sat01(float x){return clamp(x,0.,1.);}
 void main(){
-  vec3 p=aP; float sw=aE.z;
+  vec3 p=aP; float sw=aE.z; { float h=0.; for(int i=0;i<4;i++) if(aB[i]==2u) h+=aW[i]; sw*=1.-.78*sat01(h)*step(.01,uSwell.x); }   /* 頭の毛は、あまりふくらまない（顔が見えるように） */
   p+=aN*sw*(uSwell.x*.30+uSwell.y*(.075+.045*sin(aP.y*61.+uSwell.w*3.)*sin(aP.x*57.)*sin(aP.z*53.)));
   p+=aN*(aE.y*uSwell.y*.05-aE.y*uSwell.z*.024*(1.-aE.z*.0));
   vec4 r0=vec4(0),r1=vec4(0),r2=vec4(0);
@@ -1070,7 +1071,7 @@ layout(location=1) in vec4 aI;  /* x,z,向き,大きさ */ layout(location=2) in
 out vec3 vC; out vec2 vT; out vec3 vP; uniform vec3 uGrassA,uGrassB; uniform sampler2D tNoise;
 void main(){
   vec2 p=aI.xy, uv=wuv(p); vec4 A=textureLod(tA,uv,0.); vec4 C=textureLod(tC,uv,0.); float wet=textureLod(tB,uv,0.).a;
-  float t=aV.y, k=aV.z*1.7+aI.z; vec2 dir=vec2(cos(k),sin(k)); float H=aI.w*(1.-.92*smoothstep(.22,.6,C.a))*(1.-.75*smoothstep(.05,.16,A.g));
+  float t=aV.y, k=aV.z*1.7+aI.z; vec2 dir=vec2(cos(k),sin(k)); float H=aI.w*(1.-.92*smoothstep(.22,.6,C.a))*(1.-.88*smoothstep(.022,.085,A.g));
   vec2 bend=dir*aV.w*.45; float g=textureLod(tNoise,p*.045-uWind.xy*uTime*.05,0.).r; bend+=uWind.xy*(uWind.z*(.25+g*1.5)+sin(uTime*2.1+aJ.y+p.x*.9)*.07);
   for(int i=0;i<4;i++){ vec4 q=uRain[i]; if(q.w>0.){ float e=1.-smoothstep(q.z*.6,q.z*1.1,length(p-q.xy)); H*=1.-.42*e*sat(q.w); bend+=vec2(sin(uTime*37.+aJ.y*9.),cos(uTime*31.+aJ.y*7.))*.16*e*sat(q.w); } }
   for(int i=0;i<12;i++){ vec4 q=uBlob[i]; if(q.w>0.){ vec2 e=p-q.xy; float l=length(e)+.001; float f=1.-smoothstep(q.z*.4,q.z*1.5,l); bend+=e/l*f*.9; H*=1.-.35*f; } }
@@ -1161,12 +1162,12 @@ void main(){
 }`;
 const FS_CLOUDCOMP = `in vec2 vU; out vec4 o; uniform sampler2D t0,t1; void main(){ vec4 c=texture(t0,vU); if(c.a<.004) discard; vec4 d=texture(t1,vU); float t=max(1.,d.r/max(d.a,.004)); const float n=1.,f=80.; gl_FragDepth=clamp(((f+n)/(f-n)-2.*f*n/((f-n)*t))*.5+.5,0.,1.); o=c; }`;
 /* 雨つぶ */
-const VS_RAIN = `layout(location=0) in vec4 aR; layout(location=1) in vec4 aS; uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform vec2 uSl; out vec2 vQ; out float vA;
-void main(){ float age=uTime-aR.w; float y=aR.y-aS.y*age-3.*age*age; float ye=max(y,aS.w); vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1); float L=aS.x*min(1.,.25+age*5.); vec3 ax=normalize(vec3(uSl.x,-1.,uSl.y)); float yt=min(y+L,aR.y); float yy=mix(ye,yt,q.y); vec3 P=vec3(aR.x,yy,aR.z)+vec3(uSl.x,0.,uSl.y)*(aR.y-yy); vec3 V=normalize(uCam-P); vec3 sd=normalize(cross(ax,V)); P+=sd*(q.x-.5)*aS.z; vQ=q; vA=yt>ye+.01&&age>=0.?1.:0.; gl_Position=vA<.5?vec4(2.,2.,2.,1.):uVP*vec4(P,1.); }`;
-const FS_RAIN = `in vec2 vQ; in float vA; out vec4 o; uniform vec3 uCol; uniform float uAl; void main(){ float x=1.-abs(vQ.x-.5)*2.; float a=x*smoothstep(0.,.12,vQ.y)*(1.-smoothstep(.25,1.,vQ.y)*.85)*uAl; o=vec4(uCol*a,a*.55); }`;
+const VS_RAIN = `layout(location=0) in vec4 aR; layout(location=1) in vec4 aS; uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform vec2 uSl; out vec2 vQ; out float vA,vH;
+void main(){ vec2 sl=uSl+(fract(aR.xz*vec2(97.3,71.7))-.5)*vec2(.085,.06); float age=uTime-aR.w; float y=aR.y-aS.y*age-3.*age*age; float ye=max(y,aS.w); vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1); float L=aS.x*min(1.,.25+age*5.); vec3 ax=normalize(vec3(sl.x,-1.,sl.y)); float yt=min(y+L,aR.y); float yy=mix(ye,yt,q.y); vec3 P=vec3(aR.x,yy,aR.z)+vec3(sl.x,0.,sl.y)*(aR.y-yy); vH=smoothstep(.1,1.9,yy-aS.w); vec3 V=normalize(uCam-P); vec3 sd=normalize(cross(ax,V)); P+=sd*(q.x-.5)*aS.z; vQ=q; vA=yt>ye+.01&&age>=0.?1.:0.; gl_Position=vA<.5?vec4(2.,2.,2.,1.):uVP*vec4(P,1.); }`;
+const FS_RAIN = `in vec2 vQ; in float vA,vH; out vec4 o; uniform vec3 uCol; uniform float uAl; void main(){ float x=1.-abs(vQ.x-.5)*2.; float a=x*smoothstep(0.,.12,vQ.y)*(1.-smoothstep(.25,1.,vQ.y)*.9)*uAl*mix(.50,1.,vH); o=vec4(uCol*a,a*.55); }`;
 /* 土砂降りのカーテン */
 const VS_CURT = `layout(location=0) in vec2 aV; uniform mat4 uVP; uniform vec4 uC; uniform vec2 uY; out vec2 vU; out vec3 vP; out vec3 vN; void main(){ float a=aV.x*6.2831853; vec3 n=vec3(cos(a),0.,sin(a)); float r=uC.z*mix(1.04,.94,aV.y); vP=vec3(uC.x,mix(uY.x,uY.y,aV.y),uC.y)+n*r; vN=n; vU=aV; gl_Position=uVP*vec4(vP,1.); }`;
-const FS_CURT = `in vec2 vU; in vec3 vP; in vec3 vN; out vec4 o; uniform sampler2D tNoise; uniform vec3 uCam,uCol; uniform float uTime,uI,uSeed; void main(){ vec3 V=normalize(uCam-vP); float nv=abs(dot(normalize(vN),normalize(vec3(V.x,0.,V.z)))); float s=texture(tNoise,vec2(vU.x*3.+uSeed,vU.y*.22+uTime*1.5)).g*.55+texture(tNoise,vec2(vU.x*7.+uSeed,vU.y*.35+uTime*2.3)).g*.45; float a=smoothstep(.60-.24*uI,.86-.16*uI,s)*(.14+.42*uI)*smoothstep(.0,.55,nv)*smoothstep(1.,.86,vU.y)*mix(.75,1.,1.-vU.y); a+=uI*.10*nv; o=vec4(uCol*a,a*.72); }`;
+const FS_CURT = `in vec2 vU; in vec3 vP; in vec3 vN; out vec4 o; uniform sampler2D tNoise; uniform vec3 uCam,uCol; uniform float uTime,uI,uSeed; void main(){ vec3 V=normalize(uCam-vP); float nv=abs(dot(normalize(vN),normalize(vec3(V.x,0.,V.z)))); float s=texture(tNoise,vec2(vU.x*3.+uSeed,vU.y*.22+uTime*1.5)).g*.55+texture(tNoise,vec2(vU.x*7.+uSeed,vU.y*.35+uTime*2.3)).g*.45; float a=smoothstep(.60-.24*uI,.86-.16*uI,s)*(.10+.24*uI)*smoothstep(.0,.75,nv)*smoothstep(1.,.86,vU.y)*mix(.34,1.,smoothstep(.02,.52,vU.y)); a+=uI*.050*nv*mix(.5,1.,vU.y); o=vec4(uCol*a,a*.72); }`;
 /* 粒（しぶき・きらきら・花びら・湯気…） */
 const VS_PART = `layout(location=0) in vec4 aP; layout(location=1) in vec4 aC; layout(location=2) in vec4 aX; uniform mat4 uVP; uniform vec3 uR,uU; uniform vec3 uCam; out vec2 vT; out vec4 vC; out float vD;
 void main(){ vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; float c=cos(aX.x),s=sin(aX.x); vec2 r=mat2(c,s,-s,c)*(q*vec2(1.,aX.z)); vec3 P=aP.xyz+(uR*r.x+uU*r.y)*aP.w; float t=aX.y; vT=(vec2(mod(t,8.),floor(t/8.))+.5+vec2(q.x,-q.y)*.475)/8.; vC=aC; vD=aX.w; gl_Position=uVP*vec4(P,1.); }`;
@@ -1314,7 +1315,7 @@ function setEnv(day) {
 }
 function initRender() {
   PG.char = new Prog('char', VS_CHAR, FS_CHAR); PG.charD = new Prog('charD', VS_CHAR, FS_DEPTH);
-  PG.castle = new Prog('castle', VS_CHAR.replace('void main(){\n  vec3 p=aP;', 'float md(vec2 q){return .16*exp(-dot(q,q)*2.2);}\nvoid main(){\n  vec3 p=aP; { float m=uSwell.x*1.7-(1.-clamp(aP.y/.85,0.,1.))*.7; m=clamp(m,0.,1.); float y1=min(p.y,md(p.xz)+.02*sin(p.x*17.)*sin(p.z*19.)); p.xz*=1.+.30*m*(1.-smoothstep(.0,.9,p.y)*.5); p.x+=sin(p.y*14.+1.)*.05*m*(1.-m)*4.*p.y; p.y=mix(p.y,y1,m*m*(3.-2.*m)); }').replace('float sw=aE.z;', 'float sw=0.;'), FS_CHAR);
+  PG.castle = new Prog('castle', VS_CHAR.replace('void main(){\n  vec3 p=aP;', 'float md(vec2 q){return .16*exp(-dot(q,q)*2.2);}\nvoid main(){\n  vec3 p=aP; { float m=uSwell.x*1.7-(1.-clamp(aP.y/.85,0.,1.))*.7; m=clamp(m,0.,1.); float y1=min(p.y,md(p.xz)+.02*sin(p.x*17.)*sin(p.z*19.)); p.xz*=1.+.30*m*(1.-smoothstep(.0,.9,p.y)*.5); p.x+=sin(p.y*14.+1.)*.05*m*(1.-m)*4.*p.y; p.y=mix(p.y,y1,m*m*(3.-2.*m)); }').replace('float sw=aE.z;', 'float sw=0.;').replace('step(.01,uSwell.x)', '0.'), FS_CHAR);
   PG.terr = new Prog('terr', VS_TERR, FS_TERR); PG.under = new Prog('under', VS_UNDER, FS_UNDER); PG.grass = new Prog('grass', VS_GRASS, FS_GRASS); PG.flower = new Prog('flower', VS_FLOWER, FS_FLOWER);
   PG.sky = new Prog('sky', VS_FULL, FS_SKY); PG.bow = new Prog('bow', VS_BOW, FS_BOW); PG.fall = new Prog('fall', VS_FALL, FS_FALL);
   PG.cloud = new Prog('cloud', VS_CLOUD, FS_CLOUD); PG.comp = new Prog('comp', VS_FULL, FS_CLOUDCOMP); PG.rain = new Prog('rain', VS_RAIN, FS_RAIN); PG.curt = new Prog('curt', VS_CURT, FS_CURT);
@@ -1413,7 +1414,7 @@ function renderFrame(V, t, dt) {
   /* 雨 */
   const lt = E.sky.map((v, i) => v * .9 + E.sun[i] * .36);
   if (V.curt.length) { PG.curt.use().all({ uVP: CAM.VP, uCam: CAM.eye, tNoise: TX.noise, uTime: t }); gl.bindVertexArray(GEO.curt.vao); for (const c of V.curt) { PG.curt.all({ uC: [c.x, c.z, c.r, 0], uY: [c.y0, c.y1], uI: c.i, uSeed: c.seed, uCol: c.col.map((v, i) => v * lt[i]) }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, GEO.curt.n); } }
-  PG.rain.use().all({ uVP: CAM.VP, uCam: CAM.eye, uTime: t, uSl: V.slant, uCol: lt.map(v => v * 1.12), uAl: .62 }); gl.bindVertexArray(DROPS.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, DROPS.max);
+  PG.rain.use().all({ uVP: CAM.VP, uCam: CAM.eye, uTime: t, uSl: V.slant, uCol: lt.map(v => v * 1.14), uAl: .60 }); gl.bindVertexArray(DROPS.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, DROPS.max);
   /* 雲の顔 */
   PG.face.use().all({ uVP: CAM.VP, uR: CAM.R, uU: CAM.U, uF: CAM.F, tAtlas: TX.atlas }); gl.bindVertexArray(emptyVAO); for (const f of V.faces) for (const q of f.q) { PG.face.all({ uP: f.p, uQ: q.r, uTileN: q.t, uTint: [...f.lit, f.a * (q.a ?? 1)] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   /* 粒 */
@@ -1502,7 +1503,7 @@ const gR = g => [0, .82, 1.15, 1.4, 1.55, 1.75, 1.9, 2.1][g.mem.length];
 /* くっつく：b のなかまを a に入れる */
 function merge(a, b) {
   const n0 = a.mem.length; for (const c of b.mem) { c.g = a; a.mem.push(c); } GROUPS.splice(GROUPS.indexOf(b), 1);
-  if (b.on && !a.on) { a.on = b.on; } a.touched = Math.max(a.touched, b.touched); a.rainT = Math.max(a.rainT, b.rainT); a.dark = lerp(a.dark, b.dark, .5); a.I = Math.max(a.I, b.I); a.auto = a.auto && b.auto ? a.auto : a.held !== null ? null : a.auto || b.auto; if (b.held !== null && a.held === null) { a.held = b.held; const p = PTR.get(b.held); if (p && p.what) p.what.g = a; } else if (b.held !== null) { const p = PTR.get(b.held); if (p) p.what = { type: 'sky' }; } b.dead = true;
+  if (b.on && !a.on) { a.on = b.on; } a.touched = Math.max(a.touched, b.touched); a.rainT = Math.max(a.rainT, b.rainT); a.dark = lerp(a.dark, b.dark, .5); a.I = Math.max(a.I, b.I); a.auto = a.on || a.held !== null ? null : a.auto || b.auto; if (b.held !== null && a.held === null) { a.held = b.held; const p = PTR.get(b.held); if (p && p.what) p.what.g = a; } else if (b.held !== null) { const p = PTR.get(b.held); if (p) p.what = { type: 'sky' }; } b.dead = true;
   assignSlots(a); a.sqv += 5.5; a.face = 'wow'; a.faceT = .5; const mx = b.x, my = b.y, mz = b.z; puffs(mx, my, mz, 7, .5, [.98, .98, 1], 1.3, .75); SND.merge(a.mem.length); if (a.mem.length === 7) sparkle(a.x, a.y, a.z + .5, 1.6, 16, [1, .95, .7]);
 }
 function assignSlots(g) { /* 近い順に席をきめる */
@@ -1559,7 +1560,7 @@ function updateClouds(dt) {
   V.rain.fill(0); V.curt.length = 0; let ri = 0; V.cloudSh.fill(0);
   GROUPS.forEach((g, i) => {
     const n = g.mem.length, over = g.held !== null ? g.lock : g.on, near = over && hyp(over.x - g.x, over.z - g.z) < 1.4; const wants = g.ride || g.white > .4 ? 0 : over ? (near || g.on ? POWER[n] : 0) : n >= 3 && g.held === null ? POWER[n] * .6 : g.held !== null && n >= 2 ? POWER[n] * .35 : 0;
-    g.I = damp(g.I, wants + (g.burstT > 0 ? .7 : 0), wants > g.I ? 3.2 : 5, dt); if (g.burstT > 0) g.burstT -= dt; if (g.I < .01) g.I = 0; g.dark = damp(g.dark, (wants ? CDARK[n] : CDARK[n] * .55) * (1 - g.white), 1.8, dt); g.r = .56 + .070 * n;
+    g.I = damp(g.I, wants + (g.burstT > 0 ? .7 : 0), wants > g.I ? 3.2 : 5, dt); if (g.burstT > 0) g.burstT -= dt; if (!wants && g.I < .01) g.I = 0; g.dark = damp(g.dark, (wants ? CDARK[n] : CDARK[n] * .55) * (1 - g.white), 1.8, dt); g.r = .56 + .070 * n;
     g.flash = Math.max(0, g.flash - dt * 4); if (g.I > .95) { g.thunder -= dt; if (g.thunder < 0) { g.thunder = rand(2.2, 4.5); g.flash = .8; SND.rumble(sat(g.I - .5)); } }
     V.cloudSh.set([g.x, g.z, gR(g) * .62, (.16 + g.dark * .42) * (1 - g.white * .6) * smooth(9, 6, g.y)], i * 4); 
     if (g.I > .03) { g.rainT += dt; if (ri < 4) { V.rain.set([g.x, g.z, g.r, Math.min(1.2, g.I)], ri * 4); ri++; } emitRain(g, over, dt); } else g.rainT = 0;
@@ -1567,16 +1568,16 @@ function updateClouds(dt) {
 }
 /* 雨つぶを落とす。水の計算・しぶき・もやも同時に */
 function emitRain(g, ch, dt) {
-  const I = g.I, r = g.r, n = g.mem.length, y0 = g.y - .28; g.dropAcc += (26 + Math.pow(I, 1.35) * 4300) * dt; let k = Math.floor(g.dropAcc); g.dropAcc -= k; k = Math.min(k, 260);
+  const I = g.I, r = g.r, n = g.mem.length, y0 = g.y - .28; g.dropAcc += (30 + Math.pow(I, 1.25) * 3300) * dt; let k = Math.floor(g.dropAcc); g.dropAcc -= k; k = Math.min(k, 260);
   const gy = groundY(g.x, g.z), dep = depthAt(g.x, g.z), hx = ch ? ch.x : 99, hz = ch ? ch.z : 99, top = ch ? ch.y + ch.topY : 0, hr = ch ? ch.topR : 0, sl = V.slant;
   for (let i = 0; i < k; i++) {
-    const a = rand(TAU), q = Math.sqrt(rand()) * (rand() < .82 ? r : r * 1.22), x = g.x + Math.cos(a) * q, z = g.z + Math.sin(a) * q * .85, th = rand(); const sp = 7.2 + rand(3) + I * 2.2, ex = x + sl[0] * (y0 - gy), on = ch && hyp(ex - hx, z - hz) < hr, ye = on ? top - (hyp(ex - hx, z - hz) / hr) ** 2 * .22 : gy + dep * .6;
-    dropAt(x, y0 + rand(.35), z, TIME - rand(dt), .16 + I * .34 + th * .28, sp, .010 + I * .008 + th * th * .016, ye);
+    const a = rand(TAU), e0 = rand(), q = rand() < .74 ? Math.sqrt(e0) * r : r * (.72 + .62 * e0 * e0), x = g.x + Math.cos(a) * q, z = g.z + Math.sin(a) * q * .85, th = rand(); const sp = 7.2 + rand(3) + I * 2.2, ex = x + sl[0] * (y0 - gy), on = ch && hyp(ex - hx, z - hz) < hr, ye = on ? top - (hyp(ex - hx, z - hz) / hr) ** 2 * .22 : gy + dep * .6;
+    dropAt(x, y0 + rand(.35), z, TIME - rand(dt), .14 + I * .20 + th * th * .30, sp, .012 + .012 * sat(1 - I * 1.6) + I * .005 + th * th * .017, ye);
     if (on && rand() < .16 + .1 * (1 - I)) { const b = rand(TAU), e = rand(.5, 1.5); fx({ x: ex, y: ye + .02, z, vx: Math.cos(b) * e, vy: rand(.8, 1.9), vz: Math.sin(b) * e, g: 8, life: .55, delay: (y0 - ye) / (sp + 1.5), size: rand(.014, .030), tile: T.dot, c: WATERC, a: .85, hit: 1, fin: .02, fout: .2 }); }
   }
   g.hitAcc += (5 + I * 62) * dt; while (g.hitAcc > 1) { g.hitAcc--; const a = rand(TAU), q = Math.sqrt(rand()) * r, x = g.x + Math.cos(a) * q, z = g.z + Math.sin(a) * q, d = depthAt(x, z), y = groundY(x, z) + d; if (d > .012) poke(x, z, .10 + .05 * I, .010 + .014 * I); if (rand() < .55) fx({ x, y: y + .035, z, life: .22, s0: .04, s1: .085 + .05 * I, tile: T.crown, c: WATERC, a: .62, fin: .1, fout: .6 }); if (rand() < .30 + .3 * I) { const b = rand(TAU); fx({ x, y: y + .02, z, vx: Math.cos(b) * .7, vy: rand(.7, 1.5 + I), vz: Math.sin(b) * .7, g: 8, life: .5, size: rand(.012, .026), tile: T.dot, c: WATERC, a: .8, hit: 1, fin: .02, fout: .2 }); } }
   if (I > .5 && rand() < dt * 16 * (I - .3)) { const a = rand(TAU); fx({ x: g.x + Math.cos(a) * r * 1.0, y: gy + dep + .10, z: g.z + Math.sin(a) * r * .9, vx: Math.cos(a) * .35, vy: .12, vz: Math.sin(a) * .25, drag: .8, life: rand(.7, 1.2), s0: .22, s1: .52 + .2 * I, tile: T.puff, rot: rand(TAU), vr: rand(-.6, .6), c: [.90, .96, 1], a: .30, fin: .3, fout: .6 }); }
-  if (I > .42) V.curt.push({ x: g.x, z: g.z, r: r * .96, y0: gy + dep * .8, y1: y0 + .1, i: sat((I - .35) * 1.05), seed: g.seed, col: [.93, .98, 1.04] });
+  if (I > .42) V.curt.push({ x: g.x, z: g.z, r: r * .96, y0: gy + dep * .8, y1: y0 + .1, i: sat((I - .35) * 1.05), seed: g.seed, col: [.86, .95, 1.05] });
   if (dt > 0) rainOn(g.x + sl[0] * 3.4, g.z, r * 1.06, .0035 + Math.pow(I, 1.5) * .046, .10 + I * 1.25, ch ? ch.dye : null, dt);
 }
 /* 雲の表情 */
@@ -1644,13 +1645,14 @@ class Char {
   }
   next(k, t = 1, o = {}) { this.act = { k, ...o }; this.actT = t; }
   pick() {
-    const r = rand(), night = NIGHT > .6;
+    const r = rand(), night = NIGHT > .6, far = hyp(this.x - this.zx, this.z - this.zz);
+    if (far > 1.7 && rand() < .75) { for (let i = 0; i < 10; i++) { const x = this.zx + rand(-.6, .6), z = this.zz + rand(-.4, .4); if (freeSpot(x, z)) return this.next('walk', 7, { x, z }); } }
     if (this.wet > .42 && r < .55 && this.id !== 'duck' && this.id !== 'frog') return this.next('shake', 1.0);
     if (CASTLE.broken && !CASTLE.job && CASTLE.dry > 9 && hyp(this.x - SAND.x, this.z - SAND.z) < 5.5) { CASTLE.job = this; return this.next('castle', 14); }
     if (night && r < .45) return this.next('sleep', rand(6, 12));
     if (r < .40) { const p = findPuddle(this.x, this.z, 2.8); if (p) return this.next('puddle', 9, { x: p[0], z: p[1], n: 2 + (rand(3) | 0) }); }
     if (r < .58) { let b = null, bd = 2.6; for (let i = 0; i < 26; i++) { const p = pick(FLOWERS.sites); if (p.g > .8) { const d = hyp(p.x - this.x, p.z - this.z); if (d < bd && d > .4 && freeSpot(p.x, p.z)) { bd = d; b = p; } } } if (b) return this.next('flower', 9, { x: b.x, z: b.z }); }
-    if (r < .70) { const o = pick(CHARS); if (o !== this && o.st === 'free' && hyp(o.x - this.x, o.z - this.z) < 4.2 && o.act.k !== 'sleep') return this.next('friend', 9, { o }); }
+    if (r < .70) { const o = pick(CHARS); if (o !== this && o.st === 'free' && hyp(o.x - this.x, o.z - this.z) < 3 && o.act.k !== 'sleep' && !CHARS.some(p => p !== o && p !== this && hyp(p.x - o.x, p.z - o.z) < 1.5)) return this.next('friend', 9, { o }); }
     if (r < .80) return this.next('dance', rand(3, 4.5));
     for (let i = 0; i < 12; i++) { const a = rand(TAU), d = rand(.5, 1.5), x = this.zx + Math.cos(a) * d * 1.2, z = this.zz + Math.sin(a) * d * .8; if (freeSpot(x, z)) return this.next('walk', 6, { x, z }); }
     this.next('stand', 1);
@@ -1660,6 +1662,7 @@ class Char {
     /* 雲が近づいてきた：見上げる */
     let near = null, nd = 2.4; for (const g of GROUPS) if (g.held !== null || (g.auto && g.auto.ch === this)) { const d = hyp(g.x - this.x, (g.z - this.z) * .7); if (d < nd) { nd = d; near = g; } }
     if (near && a.k !== 'sleep') { this.look = [near.x, near.y, near.z]; this.mood = ['open', 'o']; if (!this.noticed) { this.noticed = 1; this.hop(1.5); this.bang(); this.say('huh'); } if (nd < 1.5 && !this.likes) q.lean = -.12; if (this.likes) { this.mood = ['spark', 'open']; q.aL = q.aR = .5; } return; } this.noticed = Math.max(0, this.noticed - dt * .5);
+    for (const o of STAR) if (o !== this) { const d = hyp(o.x - this.x, o.z - this.z); if (d < 3.4 && a.k !== 'castle') { if (this.yieldTo(o)) { this.look = [o.x, o.y + 1, o.z]; this.mood = ['open', 'o']; if (a.k === 'puddle' || a.k === 'friend' || a.k === 'flower' || a.k === 'sleep') this.next('stand', .6); return; } if (a.k === 'stand' || a.k === 'walk') { this.look = [o.x, o.y + 1, o.z]; if (this.cheer <= 0) { this.mood = o.I > .6 ? ['shock', 'o'] : ['open', 'open']; return; } } } }
     if (this.cheer > 0) { this.mood = ['happy', 'laugh']; q.aL = q.aR = .9; if (this.every(.55, this.seed)) this.hop(2.1); this.look = this.cheerAt || null; return; }
     switch (a.k) {
       case 'walk': q.wag = .5; if (this.go(a.x, a.z, .78) || this.actT < 0) this.next('stand', rand(.8, 2.6)); break;
@@ -1675,6 +1678,8 @@ class Char {
       case 'apple': if (!a.in) { this.mood = ['spark', 'open']; if (!a.p.live) { this.next('stand', .5); break; } if (this.go(a.p.x, a.p.z - .1, 1.5)) { a.in = 1; this.actT = 1.8; } else if (this.actT < 0) this.next('stand', 1); } else { this.mood = ['happy', this.t % .3 < .15 ? 'open' : 'smile']; q.fL = q.fR = .9; if (this.actT < 1.2 && a.p.live) { a.p.live = 0; SND.crunch(); this.hearts(2); } if (this.actT < 0) this.next('dance', 1.5); } break;
     }
   }
+  /* だれかが雨にうたれているときは、前をあけて、少しはなれて見る */
+  yieldTo(o) { const dx = this.x - o.x, dz = this.z - o.z, need = 1.08 + o.swell * .55; let mx = 0, mz = 0; if (dz > -.3 && dz < 3.0 && Math.abs(dx) < need) { mx = dx >= 0 ? 1 : -1; if (!freeSpot(this.x + mx * .5, this.z)) { if (freeSpot(this.x - mx * 1.2, this.z)) mx = -mx; else mz = 1; } } else { const l = hyp(dx, dz) || 1; if (l < 1.55 + o.swell * .4) { mx = dx / l; mz = dz / l; } } if (!mx && !mz) return false; this.tvx = mx * 1.45; this.tvz = mz * 1.2; return true; }
   boogie() { const b = Math.sin(TIME * 6.3 + this.seed), q = this.q; this.mood = ['happy', 'open']; q.aL = .45 + .4 * b; q.aR = .45 - .4 * b; q.tilt = b * .10; q.cr = .22 + .2 * Math.cos(TIME * 12.6 + this.seed * 2); q.wag = 1; if (this.every(.9, this.seed) && rand() < .7) { const h = this.head(.45); notes(h[0], h[1], h[2], 1, this.wcol); } }
 
   /* --- 雨にうたれる --- */
@@ -1721,7 +1726,7 @@ class Char {
       if (this.h > 0 || this.vh > 0) { this.vh -= GRAV * dt; this.h += this.vh * dt; if (this.h <= 0) this.land(-this.vh, d); }
       /* 足あと・ぱちゃぱちゃ */
       if (this.h <= 0 && sp > .12 && !frog) { const o = Math.floor(this.ph / Math.PI); this.ph += (sp * 8.6 + 1.2) * dt; if (Math.floor(this.ph / Math.PI) !== o) this.step(o & 1 ? 1 : -1, sp, d); }
-      if (sp > .15 && this.st !== 'gag') this.yawT = Math.atan2(this.vx, this.vz); else if (this.look && this.st !== 'gag') { const a = Math.atan2(this.look[0] - this.x, this.look[2] - this.z + 1.2); this.yawT = clamp(wrapPi(a), -.75, .75); } else if (this.st !== 'gag') this.yawT = clamp(wrapPi(this.yawT), -.4, .4);
+      if (sp > .15 && this.st !== 'gag') this.yawT = clamp(Math.atan2(this.vx, this.vz), -1.75, 1.75); else if (this.look && this.st !== 'gag') { const a = Math.atan2(this.look[0] - this.x, this.look[2] - this.z + 1.2); this.yawT = clamp(wrapPi(a), -.75, .75); } else if (this.st !== 'gag') this.yawT = clamp(wrapPi(this.yawT), -.4, .4);
       this.walk = damp(this.walk, frog ? 0 : sat(sp / .55), 10, dt);
     }
     if (this.spin) this.yaw += this.spin * dt; else this.yaw += wrapPi(this.yawT - this.yaw) * (1 - Math.exp(-9 * dt)); this.ev += (oldV - this.vh) * .55;
@@ -1748,7 +1753,7 @@ class Char {
     const um = p.umb; b[3].rz = p.aL * 2.35 + air * .75 * (1 - p.aL * .6) + br * 2 + .03 * sway; b[4].rz = (-p.aR * 2.35 - air * .75 * (1 - p.aR * .6) - br * 2 + .03 * sway) * (1 - um); b[3].rx = -p.fL * 1.45 - s * .65 * w; b[4].rx = (-p.fR * 1.45 + s * .65 * w) * (1 - um * .9);
     if (this.st === 'held') { const k = Math.sin(TIME * 9); b[5].rx = k * .5; b[6].rx = -k * .5; }
     b[9].ry = wag; b[7].rz = -this.e * .25; b[8].rz = this.e * .25;
-    u.uWet[0] = this.wet; u.uWet[1] += dt * (.4 + this.wet + this.I); u.uWet[2] = this.mane; u.uSwell[0] = 0; u.uSwell[1] = this.fluff; u.uSwell[2] = Math.max(this.thin, this.wet * .35); u.uSwell[3] = TIME; const gl_ = this.glow; u.uGlow[0] = this.col[0] * gl_; u.uGlow[1] = this.col[1] * gl_; u.uGlow[2] = this.col[2] * gl_; this.glow = Math.max(0, gl_ - dt * .8);
+    u.uWet[0] = this.wet * (this.id === 'frog' ? .5 : 1); u.uWet[1] += dt * (.4 + this.wet + this.I); u.uWet[2] = this.mane; u.uSwell[0] = 0; u.uSwell[1] = this.fluff; u.uSwell[2] = Math.max(this.thin, this.wet * .35); u.uSwell[3] = TIME; const gl_ = this.glow; u.uGlow[0] = this.col[0] * gl_; u.uGlow[1] = this.col[1] * gl_; u.uGlow[2] = this.col[2] * gl_; this.glow = Math.max(0, gl_ - dt * .8);
     this.topY = this.def.h * SCL * b[0].sy * .97 + this.h; this.topR = .42; SPEC[this.id](this, b, p, dt, sway); r.rider = this.st === 'ride';
     r.pos[0] = this.x; r.pos[1] = this.y + this.h; r.pos[2] = this.z; r.yaw = this.yaw; r.sc = SCL * (this.size || 1); r.solve();
     /* 顔 */
@@ -1758,13 +1763,13 @@ class Char {
 /* その子だけの体のつくり */
 const SPEC = {
   girl(c, b, p, dt, sw) {
-    const o = p.umb; c.canV += ((c.flipT - c.flip) * 120 - c.canV * 9) * dt; c.flip = clamp(c.flip + c.canV * dt, -1.25, 1.25); const k = Math.max(.001, o); b[10].sx = b[10].sy = b[10].sz = k; const j = c.I > .3 ? Math.sin(TIME * 41) * .02 * c.I : 0; b[10].rz = -.27 * o + j + sw * .02; b[10].y = .10 * o; b[4].rz += -.25 * o; b[10].rz += .25 * o; b[11].sy = Math.abs(c.flip) < .06 ? .06 : c.flip; b[11].sx = b[11].sz = 1 - .12 * (1 - Math.abs(c.flip)) + (c.flip < 0 ? .04 : 0); b[11].y = c.flip < 0 ? -.04 : j * .5;
-    b[12].rz = c.e * .5; b[12].rx = -.1 - c.e * .4; b[7].rx = -c.e * .3; b[8].rx = -c.e * .3; if (o > .5 && c.flip > 0) { c.topY = 1.62 * SCL + c.h; c.topR = .66; }
+    const o = p.umb; c.canV += ((c.flipT - c.flip) * 120 - c.canV * 9) * dt; c.flip = clamp(c.flip + c.canV * dt, -1.25, 1.25); const k = Math.max(.001, o); b[10].sx = b[10].sy = b[10].sz = k; const j = c.I > .3 ? Math.sin(TIME * 41) * .02 * c.I : 0; b[4].rz += -1.0 * o; b[10].rz = (1.0 - .20) * o + j + sw * .02; b[10].rx = -.06 * o; b[11].sy = Math.abs(c.flip) < .06 ? .06 : c.flip; b[11].sx = b[11].sz = 1 - .12 * (1 - Math.abs(c.flip)) + (c.flip < 0 ? .04 : 0); b[11].y = c.flip < 0 ? -.04 : j * .5;
+    b[12].rz = c.e * .5; b[12].rx = -.1 - c.e * .4; b[7].rx = -c.e * .3; b[8].rx = -c.e * .3; if (o > .5 && c.flip > 0) { c.topY = 1.72 * SCL + c.h; c.topR = .66; }
   },
-  cat(c, b, p, dt, sw) { const f = Math.max(p.ear, c.thin * .8); b[7].rz += -f * 1.05; b[8].rz += f * 1.05; b[9].rz = sw * .12; b[9].rx = -.15 * p.wag; b[10].ry = Math.sin(TIME * 3.1 + 1) * .3; b[10].rz = Math.sin(TIME * 2.3) * .25 - c.e * .4; },
+  cat(c, b, p, dt, sw) { const f = Math.max(p.ear, c.thin * .8), kx = 1 - .20 * c.thin + .24 * c.fluff, ky = 1 + .07 * c.thin + .10 * c.fluff; b[0].sx *= kx; b[0].sz *= kx; b[0].sy *= ky; b[7].rz += -f * 1.05; b[8].rz += f * 1.05; b[9].rz = sw * .12; b[9].rx = -.15 * p.wag; b[10].ry = Math.sin(TIME * 3.1 + 1) * .3; b[10].rz = Math.sin(TIME * 2.3) * .25 - c.e * .4; },
   duck(c, b, p, dt, sw) { const f = c.h > .03 || c.st === 'gag' || c.st === 'rain' ? Math.sin(TIME * 34) * .45 : 0; b[3].rz += f * (1 - p.aL * .3); b[4].rz -= f * (1 - p.aR * .3); b[10].rx = p.jaw * .55; b[7].rz = -c.e * .5 + sw * .1; b[7].rx = c.e * .4; },
-  frog(c, b, p, dt, sw) { const t = p.thr * (c.thrK || 1); b[11].sx = 1 + t * 1.15; b[11].sy = 1 + t * 1.25; b[11].sz = 1 + t * 1.5; b[11].z = t * .10; b[11].y = -t * .02; c.crY = c.crY || 0; c.crV = (c.crV || 0) + ((0 - c.crY) * 130 - (c.crV || 0) * 7) * dt + (c.vhP !== undefined ? -(c.vh - c.vhP) * .22 : 0); c.vhP = c.vh; c.crY = clamp(c.crY + c.crV * dt, 0, .5); if (c.crY <= 0 && c.crV < 0) c.crV *= -.3; b[10].y = c.crY; b[10].rz = c.crY * .5 * Math.sin(TIME * 12) + sw * .03; const cr = p.cr * .6 + (c.h <= 0 ? .25 : 0); b[5].rz = .12 * cr; b[6].rz = -.12 * cr; if (c.h > .05) { b[5].rx = .5; b[6].rx = .5; } },
-  sheep(c, b, p, dt, sw) { const s = c.swell; c.rig.u.uSwell[0] = s * .38; const S0 = 1 + s * .52, iv = 1 / S0; b[1].sx = b[1].sy = b[1].sz = S0; b[1].y += s * .15; for (const i of [2, 3, 4]) b[i].sx = b[i].sy = b[i].sz = iv; b[2].z += s * .16; b[2].y += s * .02; b[7].rz += -.25 * p.ear - c.e * .2 + sw * .04; b[8].rz += .25 * p.ear + c.e * .2 + sw * .04; if (s > .3) { b[1].rz += Math.sin(TIME * 5) * .05 * s; } c.topR = .42 + s * .34; c.topY += s * .35; },
+  frog(c, b, p, dt, sw) { const t = p.thr * (c.thrK || 1); b[11].sx = 1 + t * 1.15; b[11].sy = 1 + t * 1.25; b[11].sz = 1 + t * 1.5; b[11].z = t * .13; b[11].y = -t * .005; c.crY = c.crY || 0; c.crV = (c.crV || 0) + ((0 - c.crY) * 130 - (c.crV || 0) * 7) * dt + (c.vhP !== undefined ? -(c.vh - c.vhP) * .22 : 0); c.vhP = c.vh; c.crY = clamp(c.crY + c.crV * dt, 0, .5); if (c.crY <= 0 && c.crV < 0) c.crV *= -.3; b[10].y = c.crY; b[10].rz = c.crY * .5 * Math.sin(TIME * 12) + sw * .03; const cr = p.cr * .6 + (c.h <= 0 ? .25 : 0); b[5].rz = .12 * cr; b[6].rz = -.12 * cr; if (c.h > .05) { b[5].rx = .5; b[6].rx = .5; } },
+  sheep(c, b, p, dt, sw) { const s = c.swell; c.rig.u.uSwell[0] = s * .38; const S0 = 1 + s * .52, iv = 1 / S0; b[1].sx = b[1].sy = b[1].sz = S0; b[1].y += s * .15; for (const i of [2, 3, 4]) b[i].sx = b[i].sy = b[i].sz = iv; b[2].z += s * .21; b[2].y += s * .09; b[7].rz += -.25 * p.ear - c.e * .2 + sw * .04; b[8].rz += .25 * p.ear + c.e * .2 + sw * .04; if (s > .3) { b[1].rz += Math.sin(TIME * 5) * .05 * s; } c.topR = .42 + s * .34; c.topY += s * .35; },
   elephant(c, b, p, dt, sw) { const t = p.tr, w = p.tr2; const up = [-.55, -.62, -.62, -.55], dn = [.42, .10, -.08, -.45]; for (let i = 0; i < 4; i++) { b[10 + i].rx = (t < 0 ? -t * up[i] : t * dn[i]) + Math.sin(TIME * 1.9 - i * .7) * .07; b[10 + i].rz = w * .3 + Math.sin(TIME * 1.3 - i * .8) * .05; } const f = Math.sin(TIME * (2 + p.wag * 7)) * (.10 + .3 * p.wag) + c.e * .3; b[7].ry = -.1 + f; b[8].ry = .1 - f; b[7].rz = -c.e * .2; b[8].rz = c.e * .2; if (c.puff) { b[1].sx = b[1].sz = 1 + c.puff * .28; b[1].sy = 1 + c.puff * .10; for (const i of [2, 3, 4]) { b[i].sx = b[i].sz = 1 / (1 + c.puff * .28); b[i].sy = 1 / (1 + c.puff * .10); } } },
   unicorn(c, b, p, dt, sw) { b[10].rz = -c.e * .25 + sw * .05; b[11].rx = c.e * .2 + .04 * sw; b[9].rx = -.12 * p.wag; b[12].rz = Math.sin(TIME * 2.4) * .16 + c.e * .3; b[12].rx = c.e * .25; }
 };
@@ -1783,7 +1788,7 @@ const GAG = {
     const q = c.q; c.mood = ['happy', 'laugh']; if (c.at(.02)) { c.cx = c.x; c.cz = c.z; addWater(c.x, c.z, .8, .10, c.dye); c.say('whee'); } if (c.at(.7)) freeCloud(c); if (t > .5 && t < 4.6) { const a = (t - .5) * 2.5, R = .62 * smooth(.5, 1.1, t) * smooth(4.7, 4.0, t); const x = c.cx + Math.sin(a) * R, z = c.cz + (Math.cos(a) - 1 * 0) * R * .75, dx = x - c.x, dz = z - c.z; if (freeSpot(x, z, .1)) { c.x = damp(c.x, x, 9, dt); c.z = damp(c.z, z, 9, dt); } c.yawT = Math.atan2(dx, dz); q.cr = .45; q.wag = 1; if (c.every(.12)) { poke(c.x, c.z, .22, .02); shove(c.x, c.z, .4, .35); } if (c.every(.3)) splash(c.x, c.z, .16, c.wcol, 4); } for (let i = 0; i < 3; i++) if (c.at(.9 + i * .55)) CHICKS[i].pop(c, i); if (c.every(.8) && t > .8) c.say('quack', .9); if (c.at(3.4)) rise(c); if (c.at(4.6)) c.hop(2.8); return t > 5.2;
   },
   frog(c, t, dt) { /* のどがふくらんで……大ジャンプ！ */
-    const q = c.q; if (t < 1.35) { c.thrK = 1 + t * 1.3; q.thr = 1; c.mood = ['closed', 'smile']; q.cr = .2; if (c.at(.05)) c.say('croak', 1.2); if (c.at(.7)) freeCloud(c); } else if (t < 1.75) { c.thrK = 1; q.thr = 0; q.cr = 1.5; c.mood = ['squint', 'grit']; q.aL = q.aR = 0; } if (c.at(1.75)) { c.vh = 9.6; c.h = .01; c.sqv -= 6; SND.boing(1.4); splash(c.x, c.z, 1.2, c.wcol); c.say('whee', 1.2); c.up = 1; }
+    const q = c.q; if (t < 1.35) { c.thrK = 1 + t * .62; q.thr = 1; c.mood = ['closed', 'smile']; q.cr = .2; if (c.at(.05)) c.say('croak', 1.2); if (c.at(.7)) freeCloud(c); } else if (t < 1.75) { c.thrK = 1; q.thr = 0; q.cr = 1.5; c.mood = ['squint', 'grit']; q.aL = q.aR = 0; } if (c.at(1.75)) { c.vh = 9.6; c.h = .01; c.sqv -= 6; SND.boing(1.4); splash(c.x, c.z, 1.2, c.wcol); c.say('whee', 1.2); c.up = 1; }
     if (t > 1.75) { if (c.h > .1) { c.mood = ['spark', 'laugh']; q.aL = q.aR = 1; if (c.every(.05)) fx({ x: c.x + rand(-.2, .2), y: c.y + c.h + rand(.1, .6), z: c.z, vy: -.6, life: .7, s0: .10, s1: .01, tile: T.star, c: c.wcol, add: .8 }); for (const g of GROUPS) if (hyp(g.x - c.x, (g.y - c.y - c.h - 1) * 1.0) < .9 && !g.bonk) { g.bonk = 1; g.sqv += 7; g.vy += 3; g.face = 'squash'; g.faceT = .8; SND.squish(1); } } else if (c.up) { c.up = 0; c.crash = t; addWater(c.x, c.z, .8, .08, c.dye); shove(c.x, c.z, 1.3, 2.4); splash(c.x, c.z, 2.1, c.wcol, 46); SND.splash(2); CAM.shake = 1.6; for (const g of GROUPS) g.bonk = 0; rise(c); GAME.wave(c); } else { c.mood = ['happy', 'laugh']; q.aL = q.aR = .8; } } return !!c.crash && t > c.crash + 1.2 && ((c.crash = 0), true);
   },
   sheep(c, t, dt) { /* 水をすってまんまる……ぶわっ！ */
@@ -1792,7 +1797,7 @@ const GAG = {
   },
   elephant(c, t, dt) { /* 鼻で水をすって、ふんすい！ */
     const q = c.q; if (t < 1.4) { q.tr = 1; q.nod = .25; c.puff = damp(c.puff || 0, 1, 2.4, dt); c.mood = ['squint', 'o']; if (c.at(.4)) freeCloud(c); if (c.at(.1)) SND.suck(); if (c.every(.12)) { const p = c.rig.at(13, 0, .40, .72); poke(p[0], p[2], .25, .03); } } else { q.tr = -1.35; q.wag = 1; q.lean = -.10; }
-    if (t > 1.6 && t < 4.0) { c.mood = ['happy', 'laugh']; q.aL = q.aR = .6; c.puff = damp(c.puff, 0, 1.1, dt); const p = c.rig.at(13, 0, .40, .74); if (c.at(1.62)) { SND.trumpet(); SND.fountain(2.3); } for (let i = 0; i < 5; i++) { const a = rand(TAU), s = rand(.2, 1.25); fx({ x: p[0], y: p[1], z: p[2], vx: Math.cos(a) * s, vz: Math.sin(a) * s * .8, vy: rand(4.6, 6.4) * smooth(1.6, 1.9, t) * smooth(4.15, 3.6, t) + .4, g: 7.5, life: 2.2, size: rand(.03, .06), tile: T.drop, c: c.wcol, a: .95, hit: 1, along: .22, fin: .02, fout: .06, cb: z => { poke(z.x, z.z, .12, .014); addWater(z.x, z.z, .16, .0005, c.dye); } }); } if (c.every(.18)) sparkle(p[0], p[1] + 1.9, p[2], .7, 2, c.wcol); if (c.at(1.9)) MINI.spawn(c.x, c.y + 1.9, c.z - .3, .95, 7); }
+    if (t > 1.6 && t < 4.0) { c.mood = ['happy', 'laugh']; q.aL = q.aR = .6; c.puff = damp(c.puff, 0, 1.1, dt); const p = c.rig.at(13, 0, .40, .74); if (c.at(1.62)) { SND.trumpet(); SND.fountain(2.3); } for (let i = 0; i < 8; i++) { const a = rand(TAU), s = rand(.2, 1.25); fx({ x: p[0], y: p[1], z: p[2], vx: Math.cos(a) * s, vz: Math.sin(a) * s * .8, vy: rand(4.6, 6.4) * smooth(1.6, 1.9, t) * smooth(4.15, 3.6, t) + .4, g: 7.5, life: 2.2, size: rand(.018, .042), tile: T.drop, c: mix3(WATERC, c.col, rand(.05, .3)), a: .9, hit: 1, along: .30, fin: .02, fout: .06, cb: z => { poke(z.x, z.z, .12, .014); addWater(z.x, z.z, .16, .0005, c.dye); } }); } if (c.every(.18)) sparkle(p[0], p[1] + 1.9, p[2], .7, 2, c.wcol); if (c.at(1.9)) MINI.spawn(c.x, c.y + 1.9, c.z - .3, .95, 7); }
     if (c.at(3.0)) rise(c); if (t > 4) { c.puff = 0; c.mood = ['happy', 'laugh']; if (c.at(4.05)) c.hop(2.4); } return t > 4.9;
   },
   unicorn(c, t, dt) { /* たてがみが虹色に。くるくる、きらきら */
@@ -1814,7 +1819,9 @@ function findPuddle(x, z, r) { let b = null, m = .03; for (let i = 0; i < 26; i+
 /* 地面に色をにじませる（足あと・はね） */
 function stainAt(x, z, r, dye, k, wet = .6) { eachCell(x, z, r, (c, q) => { const w = (1 - q) * k; W.St[0][c] = Math.min(1.2, W.St[0][c] + dye[0] * w * .5); W.St[1][c] = Math.min(1.2, W.St[1][c] + dye[1] * w * .5); W.St[2][c] = Math.min(1.2, W.St[2][c] + dye[2] * w * .5); W.wet[c] = Math.max(W.wet[c], wet * (1 - q * .5)); }); }
 function freeCloud(c) { for (const g of [...GROUPS]) if (g.on === c || (g.lock === c && g.held !== null) || (g.auto && g.auto.ch === c)) { g.on = null; g.auto = null; if (g.mem.length > 1 || g.held === null) burst(g, g.held !== null); } }
+const STAR = [];   /* いま雨にうたれている主役 */
 function updateChars(dt) {
+  STAR.length = 0; for (const c of CHARS) if (c.st === 'rain' || c.st === 'gag') STAR.push(c);
   for (const c of CHARS) { c.I = 0; c.cloud = null; if (c.st === 'ride') continue; for (const g of GROUPS) if (g.I > .02) { const d = hyp(c.x - g.x - .1, c.z - g.z), k = g.I * smooth(g.r + .34, g.r * .5, d); if (k > c.I) { c.I = k; c.cloud = g; } } }
   for (let i = 0; i < 7; i++) for (let j = i + 1; j < 7; j++) { const a = CHARS[i], b = CHARS[j]; if (a.st === 'held' || b.st === 'held' || a.st === 'ride' || b.st === 'ride') continue; const dx = b.x - a.x, dz = b.z - a.z, d = hyp(dx, dz) || .01, R = .92 + (a.swell + b.swell) * .3; if (d < R) { const k = (R - d) * (1 - Math.exp(-8 * dt)) / d, wa = a.st === 'gag' ? 0 : b.st === 'gag' ? 1 : .5; a.x -= dx * k * wa; a.z -= dz * k * wa; b.x += dx * k * (1 - wa); b.z += dz * k * (1 - wa); } }
   for (const c of CHARS) { c.think(dt); c.physics(dt); c.pose(dt); }
@@ -2004,7 +2011,7 @@ function updateProps(dt) {
 
 /* --- 生きもの：ちょう・鳥 --- */
 const FLYS = [], BIRDS = { w: 9, list: [] };
-function initLife() { for (let i = 0; i < 6; i++) FLYS.push({ x: rand(-5, 5), y: 1, z: rand(-2, 3), tx: 0, ty: 1, tz: 0, w: 0, ph: rand(9), rest: 0, col: oklch(...HERO[[0, 1, 2, 4, 5, 6][i]].hue).map(v => v * .6 + .4), dir: 1 }); }
+function initLife() { for (let i = 0; i < 5; i++) FLYS.push({ x: rand(-5, 5), y: 1, z: rand(-2, 3), tx: 0, ty: 1, tz: 0, w: 0, ph: rand(9), rest: 0, col: oklch(...HERO[[0, 1, 2, 4, 5, 6][i]].hue).map(v => v * .6 + .4), dir: 1 }); }
 function updateLife(dt) {
   for (const f of FLYS) { f.w -= dt; let rain = false; for (const g of GROUPS) if (g.I > .1 && hyp(g.x - f.x, g.z - f.z) < g.r + .7) { rain = true; f.x += Math.sign(f.x - g.x || 1) * dt * 2.2; } if (f.w < 0 || rain) { const p = BLOOM.n > 6 && rand() < .6 ? pick(FLOWERS.sites) : null; if (p && p.on && W.d[p.cell] < .02) { f.tx = p.x; f.tz = p.z; f.ty = groundY(p.x, p.z) + .34 * p.size; f.land = 1; f.w = rand(5, 9); } else { const a = rand(TAU), r = Math.sqrt(rand()) * .8; f.tx = Math.cos(a) * ISL.rx * r; f.tz = Math.sin(a) * ISL.rz * r; f.ty = rand(.6, 1.9); f.land = 0; f.w = rand(2, 4.5); } if (rain) f.w = 1; }
     const dx = f.tx - f.x, dy = f.ty - f.y, dz = f.tz - f.z, l = hyp(dx, dy, dz); f.rest = f.land && l < .10 ? 1 : 0; const s = Math.min(.95, l * 1.4); if (!f.rest) { f.x += (dx / (l || 1) * s + Math.sin(TIME * 2.3 + f.ph) * .22) * dt; f.y += (dy / (l || 1) * s + Math.sin(TIME * 5.1 + f.ph) * .35) * dt; f.z += dz / (l || 1) * s * dt; if (Math.abs(dx) > .1) f.dir = Math.sign(dx); } }
@@ -2012,7 +2019,7 @@ function updateLife(dt) {
   for (const b of B.list) { b.x += b.d * 1.55 * dt; b.y += Math.sin(TIME * 1.3 + b.ph) * .10 * dt; } B.list = B.list.filter(b => Math.abs(b.x) < 16);
 }
 function lifeSprites() {
-  const l = ENV.lum; for (const f of FLYS) { const a = f.rest ? .35 + .3 * Math.sin(TIME * 2 + f.ph) : .18 + .82 * Math.abs(Math.sin(TIME * 13 + f.ph)), s = .125, c = mul3(f.col, .75 * l + .25), r = .18 * f.dir; const w = s * Math.max(.15, a); spr(f.x + w * .85, f.y, f.z, w, T.wing, c, 1, 0, r, s / w); spr(f.x - w * .85, f.y, f.z, -w, T.wing, c, 1, 0, -r, -s / w); spr(f.x, f.y - .01, f.z + .01, .022, T.dot, [.25, .18, .3], 1, 0, r, 3.4); }
+  const l = ENV.lum; for (const f of FLYS) { const a = f.rest ? .35 + .3 * Math.sin(TIME * 2 + f.ph) : .18 + .82 * Math.abs(Math.sin(TIME * 13 + f.ph)), s = .112, c = mul3(f.col, .75 * l + .25), r = .18 * f.dir; const w = s * Math.max(.15, a); spr(f.x + w * .85, f.y, f.z, w, T.wing, c, 1, 0, r, s / w); spr(f.x - w * .85, f.y, f.z, -w, T.wing, c, 1, 0, -r, -s / w); spr(f.x, f.y - .01, f.z + .01, .022, T.dot, [.25, .18, .3], 1, 0, r, 3.4); }
   for (const b of BIRDS.list) { const fl = Math.sin(TIME * 9 + b.ph), c = mul3(b.c, l), s = .19 * b.s; spr(b.x, b.y, b.z, b.d > 0 ? -s : s, T.bird, c, 1, 0, 0, b.d > 0 ? -1 : 1); const h = fl * .9; spr(b.x, b.y + h * s * .5 + .02, b.z + .02, s * .62, T.leaf, mul3(c, .88), 1, 0, b.d > 0 ? 2.2 : -.5, h || .1); }
 }
 
@@ -2023,7 +2030,7 @@ function updateAuto(dt) {
   const idle = TIME - INPUT.last, wait = INPUT.drags ? 9 : INPUT.ever ? 6 : 2.4;
   if (GAME.mode !== 'play' || GAME.pend || PTR.size || idle < wait) { if (AUTO.ch && (PTR.size || GAME.mode !== 'play')) stopAuto(); return; }
   AUTO.w -= dt; if (!AUTO.ch) { if (AUTO.w > 0) return; const busy = CHARS.some(c => c.st === 'gag' || c.st === 'glow') || PAINT.length; if (busy) return; const c0 = CHARS.filter(c => c.st === 'free' && c !== AUTO.last), c1 = c0.filter(c => BOW.fill[c.i] < 1), L = c1.length ? c1 : c0; if (!L.length) return; L.sort((a, b) => Math.abs(a.x) - Math.abs(b.x)); AUTO.ch = INPUT.ever || INPUT.auto ? pick(L) : L[0]; INPUT.auto = 1; AUTO.last = AUTO.ch; AUTO.max = 4 + (rand(3) | 0); AUTO.n = 0; if (AUTO.ch.act.k === 'sleep') AUTO.ch.next('stand', 2); }
-  const c = AUTO.ch; if (c.st === 'gag' || c.st === 'glow' || c.st === 'held') { AUTO.ch = null; AUTO.w = rand(3.5, 6); return; } const on = GROUPS.find(g => g.on === c), have = (on ? on.mem.length : 0) + GROUPS.reduce((a, g) => a + (g.auto && g.auto.ch === c ? g.mem.length : 0), 0) + (HINT.g && !HINT.g.auto ? 1 : 0);
+  const c = AUTO.ch; if (c.st === 'gag' || c.st === 'glow' || c.st === 'held') { AUTO.ch = null; AUTO.w = rand(3.5, 6); return; } const on = GROUPS.find(g => g.on === c), have = (on ? on.mem.length : 0) + GROUPS.reduce((a, g) => a + (!g.on && g.auto && g.auto.ch === c ? g.mem.length : 0), 0) + (HINT.g && !HINT.g.auto ? 1 : 0);
   if (AUTO.w < 0 && have < AUTO.max) { let b = null, bd = 99; for (const g of GROUPS) if (g.held === null && !g.on && !g.auto && !g.ride && !g.shy) { const d = hyp(g.x - c.x, (g.z - c.z) * .6); if (d < bd) { bd = d; b = g; } } if (b) { AUTO.w = 1.5; AUTO.n++; if (AUTO.n === 1 && !HINT.g) { HINT.g = b; HINT.ch = c; HINT.t = 0; HINT.up = 0; AUTO.w = 3.2; } else { b.auto = { ch: c }; b.face = 'happy'; b.faceT = 1.2; WIND.gust = 1; SND.whoosh(.6); } } }
 }
 /* 手の絵で「こうするよ」 */
