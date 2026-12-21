@@ -31,7 +31,7 @@ function sizes() {
   post.size(W, H); G.W = W; G.H = H;
 }
 function render() {
-  camera.updateMatrixWorld(); camera.updateProjectionMatrix(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uTime.value = G.time;
+  camera.updateMatrixWorld(); camera.updateProjectionMatrix(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uTime.value = G.time; if (G.P) G.P.px.value = 2 * Math.tan(camera.fov * Math.PI / 360) / G.H;
   for (const f of G.pre || []) f(renderer);
   U.uPass.value = 0; U.uRefr.value = G.blank; U.uRefD.value = G.blank; renderer.setRenderTarget(rtR); renderer.render(S.opaque, camera);
   renderer.setRenderTarget(rtB); renderer.setClearColor(0x000000, 0); renderer.render(S.back, camera);

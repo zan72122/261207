@@ -42,7 +42,7 @@ EX float waterStep(float dt){ // 8近傍へ水位差で流す。乾いた雪へ�
 EX void waterSoak(float dt){ // 湿りのにじみ（融けた地面の輪郭をなめらかに広げる）
  for(int y=2;y<W-2;y++)for(int x=2;x<W-2;x++){int i=y*W+x;float a=(wm[i-1]+wm[i+1]+wm[i-W]+wm[i+W])*.25f;if(a>wm[i])wm[i]+=(a-wm[i])*mn(dt*.9f,.5f);}}
 EX void toHalf(const float*a,int n,unsigned short*o){for(int i=0;i<n;i++){union{float f;u32 u;}v;v.f=a[i];int e=(int)(v.u>>23&255)-112;u32 m=v.u&0x7fffff,s=v.u>>16&0x8000;o[i]=e<=0?(e<-10?s:s|((m|0x800000)>>(14-e))):e>=31?s|0x7bff:s|(e<<10)|(m>>13);}}
-EX void packWater(unsigned short*o){for(int i=0;i<W*W;i++){float v[4]={wd[i],wm[i],mn(wv[i]*900.f,1.f),wsd[i]};toHalf(v,4,o+i*4);}}
+EX void packWater(unsigned short*o){for(int i=0;i<W*W;i++){int x=i%W,y=i/W;float d=wd[i];if(x&&y&&x<W-1&&y<W-1)d=d*.25f+(wd[i-1]+wd[i+1]+wd[i-W]+wd[i+W])*.125f+(wd[i-W-1]+wd[i-W+1]+wd[i+W-1]+wd[i+W+1])*.0625f;float v[4]={d,wm[i],mn(wv[i]*900.f,1.f),wsd[i]};toHalf(v,4,o+i*4);}}
 // ---------- (3) スカートの布: XPBD。列=周方向(環状) 行=縦。行0は腰に固定
 static int CC,CR;static float*cx,*cp,*cv,*rw,*rl_,*pinT;static float cph=0;
 EX float* clothInit(int c,int r){CC=c;CR=r;cx=(float*)alloc(c*r*12);cp=(float*)alloc(c*r*12);cv=(float*)alloc(c*r*12);rw=(float*)alloc(r*4);rl_=(float*)alloc(4*16);pinT=(float*)alloc(c*12);return cx;}

@@ -5,7 +5,7 @@ import { ICE, backMat } from './ice.js';
 import { SIM } from './hall.js';
 import { O } from './color.js';
 export const SPOTS = [ // 彫刻の置き場所と向き（y回転）
-  { n: 'unicorn', x: .10, z: -3.55, r: .22, R: 1.12, H: 2.2 }, { n: 'swan', x: -2.70, z: -1.45, r: Math.PI + .42, R: .62, H: 1.6 }, { n: 'lily', x: 2.70, z: -1.25, r: .3, R: .60, H: 1.15 }];
+  { n: 'unicorn', x: .10, z: -3.55, r: .22, R: 1.12, H: 2.2, base: .62 }, { n: 'swan', x: -2.70, z: -1.45, r: Math.PI + .42, R: .62, H: 1.6, base: .58 }, { n: 'lily', x: 2.70, z: -1.25, r: .3, R: .60, H: 1.15, base: .20 }];
 export function buildMelt(pk, sim, hall, G) {
   const E = sim.E, N = SIM.N, cell = SIM.S / N, M = { S: [], volume: 0 }, tmp = sim.alloc(64), hx = sim.alloc(5 * 12);
   const wh = sim.f(E.waterInit(N, cell), N * N), wd = sim.f(E.waterD(), N * N), wm = sim.f(E.waterM(), N * N), ws = sim.f(E.waterS(), N * N), half = sim.h(E.alloc(N * N * 8), N * N * 4);
@@ -18,15 +18,15 @@ export function buildMelt(pk, sim, hall, G) {
   const Va = M.alloc = () => { // すべての確保が済んでからビューを作る
     for (const s of M.S) { const V = s.V, r = s.src; r.rot(r.p, V.p0.a); r.rot(r.q, V.ps.a, r.p); r.rot(r.c, V.c.a); V.D.a.set(r.D); V.ix.a.set(r.ix); V.pos.a.set(V.p0.a); new Float32Array(E.memory.buffer, V.st + 15 * 4, 1)[0] = .10; E.meltShape(s.k);
       const g = new T.BufferGeometry(); s.aP = new T.BufferAttribute(V.pos.a, 3); s.aN = new T.BufferAttribute(V.nor.a, 3); s.aW = new T.BufferAttribute(V.wet.a, 2); [s.aP, s.aN, s.aW].forEach(a => a.setUsage(T.DynamicDrawUsage)); g.setAttribute('position', s.aP); g.setAttribute('normal', s.aN); g.setAttribute('aW', s.aW); const K = new Float32Array(V.n * 3); for (let i = 0; i < V.n; i++) { K[i * 3] = r.D[i]; K[i * 3 + 1] = r.kk[i * 2]; K[i * 3 + 2] = r.kk[i * 2 + 1]; } g.setAttribute('aK', new T.BufferAttribute(K, 3)); g.setIndex(new T.BufferAttribute(r.ix, 1));
-      s.mesh = new T.Mesh(g, iceM); s.back = new T.Mesh(g, bkM); s.shad = new T.Mesh(g, shM); for (const m of [s.mesh, s.back, s.shad]) { m.frustumCulled = false; m.position.set(s.x, s.y, s.z); m.updateMatrixWorld(); } delete s.src; }
+      s.mesh = new T.Mesh(g, iceMat(s.base)); s.back = new T.Mesh(g, bkM); s.shad = new T.Mesh(g, shM); for (const m of [s.mesh, s.back, s.shad]) { m.frustumCulled = false; m.position.set(s.x, s.y, s.z); m.updateMatrixWorld(); } delete s.src; }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) wh.a[j * N + i] = hall.floorAt(SIM.X0 + (i + .5) * cell, SIM.Z0 + (j + .5) * cell); };
-  const iceM = mat({ vs: `in vec2 aW;in vec3 aK;out vec3 vP,vN,vK,vL;out vec2 vW;out float vZ;void main(){vL=position;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;vK=aK;vW=aW;vec4 c=viewMatrix*w;vZ=-c.z;gl_Position=projectionMatrix*c;}`,
-    fs: ICE + /* glsl */`in vec3 vP,vN,vK,vL;in vec2 vW;in float vZ;void main(){IceI s;s.p=vP;s.v=normalize(cameraPosition-vP);s.n=normalize(vN);vec4 b=texture(uBack,gl_FragCoord.xy/uRes);float D=vK.x*(1.-vW.y)*2.+.01;float th=b.w>0.?b.w-vZ:D;s.th=clamp(uPass<.5?D:th,.012,D*1.7+.05);s.nb=(uPass>.5&&b.w>0.)?b.xyz:normalize(-s.n+s.v*-.3);if(dot(s.nb,s.v)>-.05)s.nb=normalize(s.nb-s.v*(.1+dot(s.nb,s.v)));
+  const iceMat = by => mat({ uniforms: { uBaseY: { value: by } }, vs: `in vec2 aW;in vec3 aK;out vec3 vP,vN,vK,vL;out vec2 vW;out float vZ;void main(){vL=position;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;vK=aK;vW=aW;vec4 c=viewMatrix*w;vZ=-c.z;gl_Position=projectionMatrix*c;}`,
+    fs: ICE + /* glsl */`uniform float uBaseY;in vec3 vP,vN,vK,vL;in vec2 vW;in float vZ;void main(){IceI s;s.p=vP;s.v=normalize(cameraPosition-vP);s.n=normalize(vN);vec4 b=texture(uBack,gl_FragCoord.xy/uRes);float D=vK.x*(1.-vW.y)*2.+.01;float th=b.w>0.?b.w-vZ:D;s.th=clamp(uPass<.5?D:th,.012,D*1.7+.05);s.nb=(uPass>.5&&b.w>0.)?b.xyz:normalize(-s.n+s.v*-.3);if(dot(s.nb,s.v)>-.05)s.nb=normalize(s.nb-s.v*(.1+dot(s.nb,s.v)));
  float cv=vK.z-.5;float edge=smoothstep(.02,.24,-cv),groove=smoothstep(.02,.22,cv);float gr=n3(vL*vec3(3.,9.,3.)).x;
  s.melt=vW.x;s.ao=vK.y;s.E=irr(vP,s.n)*.6+irr(vP,s.v)*.4;
- s.frost=(edge*.42+groove*.62*(.5+gr)+smoothstep(.55,.85,n3(vL*1.3).y)*.16+smoothstep(.16,.02,vL.y)*.45);s.milk=.10+.12*smoothstep(.45,.8,n3(vL*.8+.2).x);
+ s.frost=(edge*.42+groove*.62*(.5+gr)+smoothstep(.55,.85,n3(vL*1.3).y)*.16+smoothstep(.16,.02,vL.y)*.45);s.dens=1.;float figure=smoothstep(uBaseY,uBaseY+.10,vL.y);s.milk=mix(.05,.26,figure)*(1.-.45*vW.x)+.10*smoothstep(.45,.8,n3(vL*.8+.2).x);s.frost+=figure*.10*(1.-smoothstep(.2,.9,dot(s.n,s.v)))+smoothstep(.72,.98,s.n.y)*(1.-figure)*.45;
  // 溶け水の細い流れ: 面を下へ走る筋（法線をゆらす）
- vec3 q=vec3(vL.x*7.,vL.y*1.3+uTime*.16,vL.z*7.);float r0=n3(q).x,r1=n3(q+vec3(.05,0.,0.)).x,r2=n3(q+vec3(0.,0.,.05)).x;float st=vW.x*smoothstep(.3,-.2,s.n.y-.4);s.n=normalize(s.n+vec3(r0-r1,0.,r0-r2)*st*2.6);
+ vec3 q=vec3(vL.x*7.,vL.y*1.3+uTime*.16,vL.z*7.);float r0=n3(q).x,r1=n3(q+vec3(.05,0.,0.)).x,r2=n3(q+vec3(0.,0.,.05)).x;float st=vW.x*smoothstep(.3,-.2,s.n.y-.4);s.n=normalize(s.n+vec3(r0-r1,0.,r0-r2)*st*1.5);
  oC=vec4(shadeIce(s),1.);}` });
   const bkM = backMat(); bkM.vertexShader = bkM.vertexShader.replace('viewMatrix*vec4(position,1.)', 'viewMatrix*modelMatrix*vec4(position,1.)');
   const shM = mat({ side: T.DoubleSide, vs: `out float vZ;void main(){vec4 c=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);vZ=c.z*14.;gl_Position=c;}`, fs: `in float vZ;void main(){oC=vec4(-vZ,vZ,0.,1.);}` }); Object.assign(shM, { depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, transparent: true });
@@ -48,11 +48,11 @@ export function buildMelt(pk, sim, hall, G) {
       s.heats.forEach((q, i) => { q.r = Math.min(q.r + h * (.075 + .10 * Math.min(age / 8, 1.6)), 3.2); q.y = Math.max(q.y - h * .035, .15); a.set([q.x, q.y, q.z, q.r, q.v * Math.min(1, .5 + age * .1)], i * 5); });
       const dv = E.meltStep(s.k, h, hx.p, s.heats.length, .0012 + .0045 * Math.min(1, age / 14)); E.meltShape(s.k); s.aP.needsUpdate = s.aN.needsUpdate = s.aW.needsUpdate = true; const H = new Float32Array(E.memory.buffer, s.V.st + 48, 2); s.sink = H[0]; s.progress = H[1];
       // 溶けた分の水: 台座の縁の数か所から床へ（低い側が多い）
-      s.w = (s.w || 0) + Math.min(dv * .62, .0012); if (s.w > .00004) { const m = s.mouth, k = m[(Math.random() * Math.random() * m.length) | 0]; M.pour(k[0], k[1], s.w, 1.6); s.w = 0; }
+      s.w = (s.w || 0) + Math.min(dv * .022, .0002); if (s.w > .00001) { const m = s.mouth, k = m[(Math.random() * Math.random() * m.length) | 0]; M.pour(k[0], k[1], s.w, 1.6); s.w = 0; }
       if (Math.random() < h * (5 + 16 * Math.sin(Math.min(s.progress, 1) * Math.PI))) { const i = E.meltDripSite(s.k, (seed = (seed * 1103515245 + 12345) >>> 0)); if (i >= 0) { const P = s.V.pos.a, n = s.V.nor.a; M.drip(P[i * 3] + s.x + n[i * 3] * .008, P[i * 3 + 1] + s.y - .006, P[i * 3 + 2] + s.z + n[i * 3 + 2] * .008, .007 + rnd() * .008); } }
       if (s.progress > .55) M.stampWet(s.x, s.z, s.R * (1.05 + .35 * s.sink) * (.4 + s.sink * .8), h * .8 * (s.sink > .15 ? 1 : 0));
       if (s.progress > .985 && s.sink > .955) { s.done = true; s.tDone = G.time; s.mesh.visible = s.back.visible = s.shad.visible = false; } } }
-    for (const s of M.S) if (s.done && G.time - s.tDone < 6) M.stampWet(s.x, s.z, s.R * 1.45, dt * .5);
+    for (const s of M.S) if (s.done && G.time - s.tDone < 9) { M.stampWet(s.x, s.z, s.R * 1.45, dt * .5); if (frame % 6 == 0) { const [a, b] = toG(s.x, s.z), R = s.R * 1.25 / cell; for (let j = b - R | 0; j < b + R; j++) for (let i = a - R | 0; i < a + R; i++) if (Math.hypot(i - a, j - b) < R) wd.a[j * N + i] *= .965; } } // 花畑の土が水を吸う
     // しずくの落下
     for (let i = 0; i < ND; i++) { const d = drops[i]; if (d.R) { d.t += dt; if (d.hang > 0) { d.hang -= dt; d.r = Math.min(d.R, d.r + dt * .05); } else { d.r = Math.max(d.r, d.R * .8); d.vy -= 9.8 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; const fy = hall.floorAt(d.x, d.z) + .004; if (d.y < fy) { const big = d.R > .006; M.pour(d.x, d.z, 4e-6, 1.2); if (big) { M.ripple(d.x, d.z, .7); if (G.onDrip) G.onDrip(d); for (let k = 0; k < 3; k++) { const a = rnd() * 6.28; M.drip(d.x, fy + .003, d.z, .0028, Math.cos(a) * .35, .75 + rnd() * .5, Math.sin(a) * .35); } } d.R = d.r = 0; } } } dA.set([d.x || 0, d.y || -9, d.z || 0, d.r || 0], i * 4); dV[i] = Math.abs(d.vy || 0); } iA.needsUpdate = iV.needsUpdate = true;
     wacc += dt; let k = 0; while (wacc > 1 / 120 && k < 6) { M.vol = E.waterStep(1 / 60); wacc -= 1 / 120; k++; } if (wacc > .05) wacc = 0; if (frame % 3 == 0) E.waterSoak(dt * 3); if (frame % 2 == 0) { E.packWater(half.p); M.tex.image.data.set(half.a); M.tex.needsUpdate = true; } };

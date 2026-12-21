@@ -117,6 +117,11 @@ def add(path,rad,root_m,kind,sides=4,bl=None):
         if k=='blink' and bl is not None: d=d+bl
         HM[k].append(np.repeat(d,sides,0))
     HK.append(np.column_stack([np.full(len(P),kind),np.repeat(np.linspace(0,1,n),sides)])); nv+=len(P)
+def addv(path,rad,ii,kind,sides=5): # 縁に沿う線（根元ごとに別々の変形量を持つ）
+    global nv
+    P,Nn,T,f=tube(path,rad,sides); HP.append(P);HN.append(T);HF.append(f+nv)
+    for k in morphs: HM[k].append(np.repeat(morphs[k][ii],sides,0))
+    HK.append(np.column_stack([np.full(len(P),kind),np.zeros(len(P))])); nv+=len(P)
 def lashes(s,upper):
     c,r=eyes[s]; k=f'helper-{s}-eyelashes-{2 if upper else 1}'; idx=np.unique(g[k]); L=x[idx]; d=np.linalg.norm(L-c,axis=1); X=L[:,0]*np.sign(c[0])
     # まぶた縁: 細分メッシュ上で眼球に最も近い縁の頂点を x ごとに拾う
@@ -129,14 +134,18 @@ def lashes(s,upper):
     A=np.array([a for a,_ in rim]); R=np.array([Y[i] for _,i in rim]); 
     from numpy import interp
     for _ in range(2): R[1:-1]=(R[:-2]+R[1:-1]*2+R[2:])/4
-    n=58 if upper else 30
+    # 縁のきわの細い影の線（アイライン）
+    rI=np.array([i for _,i in rim]); m_=44; tt=np.linspace(0,1,m_); src=np.linspace(0,1,len(R)); C_=np.column_stack([np.interp(tt,src,R[:,k]) for k in range(3)])
+    for _ in range(2): C_[1:-1]=(C_[:-2]+C_[1:-1]*2+C_[2:])/4
+    o_=(C_-c)/np.linalg.norm(C_-c,axis=1,keepdims=True); addv(C_+o_*.0015*r,r*np.interp(tt,[0,.12,.5,.88,1],[.008,.016,.027,.034,.008] if upper else [.001,.002,.003,.006,.002]),rI[np.round(tt*(len(rI)-1)).astype(int)],0)
+    n=84 if upper else 30
     for j in range(n):
         t=(j+.5)/n; a=A[0]+(A[-1]-A[0])*t+rng.normal(0,.006); p=np.array([interp(a,A,R[:,k]) for k in range(3)]); i=rim[int(np.argmin(np.abs(A-a)))][1]
-        out=(p-c)/np.linalg.norm(p-c); side=np.array([np.sign(c[0]),0,0]); fan=(t-.42)*1.5
-        ln=r*((.33+.27*np.sin(np.pi*min(1,t*.62+.30))*(.6+.75*t)) if upper else .20+.10*t)*rng.uniform(.82,1.08); uy=1 if upper else -1
-        d0=out*1.0+side*fan*.55+np.array([0,-.10*uy,.10]); d0/=np.linalg.norm(d0); up2=np.array([0,uy,0]); s_=np.linspace(0,1,7)[:,None]
-        path=p-out*.012+d0*ln*s_*(1-.28*s_**2)+up2*ln*(.78 if upper else .55)*s_**2.1+side*fan*ln*.22*s_**2
-        path+=rng.normal(0,.0035,3)*s_**2; rad=(.0040 if upper else .0024)*(1-np.linspace(0,1,7)**1.6*.92)
+        out=(p-c)/np.linalg.norm(p-c); side=np.array([np.sign(c[0]),0,0]); fan=(t-.36)*1.9+rng.normal(0,.10)
+        ln=r*((.25+.25*np.sin(np.pi*min(1,t*.62+.26))*(.5+.9*t)) if upper else .15+.09*t)*rng.uniform(.68,1.10); uy=1 if upper else -1
+        d0=out*1.15+side*fan*.62+np.array([0,-.10*uy,.10]); d0/=np.linalg.norm(d0); up2=np.array([0,uy,0]); s_=np.linspace(0,1,7)[:,None]
+        path=p-out*.012+d0*ln*s_*(1-.28*s_**2)+up2*ln*((.60+rng.normal(0,.07)) if upper else .45)*s_**2.1+side*fan*ln*.22*s_**2
+        path+=rng.normal(0,.0035,3)*s_**2; rad=(.0050 if upper else .0024)*rng.uniform(.8,1.1)*(1-np.linspace(0,1,7)**1.5*.90)
         rel=path-path[0]; bl=np.zeros((7,3))
         if upper: bl[:,1]=-(rel[:,1]*1.35)-np.linspace(0,1,7)*ln*.18
         add(path,rad,{k:morphs[k][i] for k in morphs},0,4,bl)
@@ -149,18 +158,21 @@ def brow(s):
     kx=np.linspace(0,1,6); fx=interp1d(kx,bx,'cubic'); fy=interp1d(kx,by,'cubic'); fw=interp1d(kx,wd,'linear'); T2=cKDTree(Y[hid][:,:2]); front=Y[hid][:,2]>c[2]-.55; H=hid[front]; T2=cKDTree(Y[H][:,:2])
     def surf(px,py):
         d,i=T2.query(np.column_stack([px,py]),k=6); w=1/(d+1e-3); w/=w.sum(1,keepdims=True); ii=H[i]; return (Y[ii]*w[...,None]).sum(1),(N[ii]*w[...,None]).sum(1),ii[:,0]
-    n=230
+    n=330
     for j in range(n):
         t=rng.beta(1.05,1.10)*.985; v=rng.uniform(-1,1); w=float(fw(t)); X=float(fx(t)); Yy=float(fy(t))+v*w; tx=float(fx(min(1,t+.02))-fx(max(0,t-.02))); ty=float(fy(min(1,t+.02))-fy(max(0,t-.02))); al=np.arctan2(ty,tx)
         lift=(1.05*(1-t)**2.2+.10)-v*.32*(1-t*.5); a=al+lift*(.9 if v<.4 else .55); ln=rng.uniform(.075,.115)*(1-.42*t); m_=5
         S_=np.linspace(0,1,m_); aa=a-(a-al)*S_*.65; px=X+np.concatenate([[0],np.cumsum(np.cos(aa[:-1]))])*ln/(m_-1); py=Yy+np.concatenate([[0],np.cumsum(np.sin(aa[:-1]))])*ln/(m_-1)
-        P,Nn,ii=surf(c[0]*0+sg*px*1.0+0,cy+py); lift_=.004+.012*np.sin(np.pi*S_*.6)*rng.uniform(.6,1.2); path=P+Nn*lift_[:,None]; rad=.0032*rng.uniform(.75,1.1)*(1-S_**2*.88)
+        P,Nn,ii=surf(c[0]*0+sg*px*1.0+0,cy+py); lift_=.004+.012*np.sin(np.pi*S_*.6)*rng.uniform(.6,1.2); path=P+Nn*lift_[:,None]; rad=.0025*rng.uniform(.75,1.15)*(1-S_**2*.88)
         add(path,rad,{k:morphs[k][ii[0]] for k in morphs},1,3)
 for s in 'lr': brow(s)
+bm=np.zeros(len(Y)) # 眉の下のやわらかな影
+for s in 'lr':
+    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=np.array([.285,.325,.355,.360,.315,.235]); X_=np.linspace(.10,.60,40); Y_=interp1d(bx,by,'cubic',fill_value='extrapolate')(X_)+cy; q_=np.sqrt(((Y[:,0]*sg)[:,None]-X_[None])**2+(Y[:,1][:,None]-Y_[None])**2).min(1); bm=np.maximum(bm,np.exp(-(q_/.034)**2)*(Y[:,2]>c[2]-.5))
 print('lash verts',nl,'brow verts',nv-nl)
 hair=dict(p=np.vstack(HP),t=np.vstack(HN),f=np.vstack(HF),k=np.vstack(HK),m={k:np.vstack(v) for k,v in HM.items()})
 def M(a): return (a+OFF)*SC
-out=dict(Y=M(Y),N=N,quads=quads,ji=top,jw=tw,mask=np.clip(m,0,1),lid=lidw,morph={k:v*SC for k,v in morphs.items()},fine=dict(p=M(hair['p']),t=hair['t'],f=hair['f'],k=hair['k'],m={k:v*SC for k,v in hair['m'].items()}),
+out=dict(Y=M(Y),N=N,quads=quads,ji=top,jw=tw,mask=np.clip(m,0,1),browm=bm,lid=lidw,morph={k:v*SC for k,v in morphs.items()},fine=dict(p=M(hair['p']),t=hair['t'],f=hair['f'],k=hair['k'],m={k:v*SC for k,v in hair['m'].items()}),
  eyes={s:(M(c),r*SC) for s,(c,r) in eyes.items()},bones=bones,J={k:M(v) for k,v in J.items() if v is not None},Jt={k:M(v) for k,v in Jt.items() if v is not None},parent={b:rig[b]['parent'] for b in bones},
  base=M(x),baseN=normals(x,q),baseQ=q,baseW=Wm,tip=M(NT),helpers={k:np.unique(v) for k,v in g.items() if k.startswith('helper')},Hq={k:v for k,v in g.items() if k in('helper-hair','helper-skirt','helper-tights')})
 pickle.dump(out,open('build/skin.pkl','wb')); print('eye',out['eyes'],'neck',out['J']['neck_01'],'head',out['J']['head'],'waist',out['J']['spine_01'],'H',out['Y'][:,1].max())

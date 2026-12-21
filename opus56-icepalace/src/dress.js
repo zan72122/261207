@@ -43,7 +43,7 @@ export function buildDress(pk, P, parent) {
   const trim = mat({ vs: VSK, side: T.DoubleSide, fs: FAB + HEAD + /* glsl */`void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;float fd=smoothstep(3.,.9,d);float k=floor(vA.z+.5);vec3 T=normalize(vec3(0.,1.,0.)-gn*gn.y+1e-4);vec3 alb=F_PINK;vec3 n=normalize(gn+(n3(vO*40.).xyz-.5)*.06*fd);float gl=1.,tr=.1;
  if(k<1.5){alb=mix(F_PALE,F_PINK,.45+.25*n3(vO*11.).x);float dots=n3(vO*31.).w;alb=mix(alb,F_CREAM,smoothstep(.3,.6,dots)*.6);tr=.55;gl=.9;} // 袖
  else if(k<2.5){alb=mix(F_LILAC,F_PALE,.55);gl=1.35;tr=.05;} // 帯
- else if(k<3.5){float hv=vA.y;alb=mix(F_CREAM,F_PALE,.4);float net=smoothstep(.55,.95,weave(vec2(vA.x*31.4,hv*18.)));alb*=1.-.18*net;tr=.7;gl=.35;} // レース
+ else if(k<3.5){float hv=vA.y;alb=mix(F_CREAM,F_PALE,.55)*1.06;float net=smoothstep(.6,.95,weave(vec2(vA.x*62.8,hv*34.)))*smoothstep(2.2,.8,d);alb*=1.-.10*net;tr=.9;gl=.35;} // レース
  else if(k<4.5){vec3 a=mix(${O(.91, .045, 350)},${O(.86, .075, 25)},smoothstep(.0,.5,vA.w));a=mix(a,${O(.88, .070, 300)},smoothstep(.5,1.,vA.w));alb=mix(mix(a,F_ROSE,.55),a,smoothstep(.0,.55,vA.x));alb*=1.-.10*smoothstep(.35,.0,abs(fract(vA.y*5.)-.5));tr=.85;gl=.25;} // 花びら
  else{alb=F_LEAF*mix(.8,1.12,smoothstep(.0,.35,abs(vA.y-.5)));tr=.5;gl=.4;}
  vec3 c=fabric(vP,n,gn,v,T,alb,vB,gl,tr);oC=vec4(c,1.);}` });
@@ -62,7 +62,9 @@ export function buildDress(pk, P, parent) {
  float ao=mix(.34,1.,smoothstep(-1.15,.75,vH))*mix(.70,1.,smoothstep(0.,.10,vU.y));if(bk)ao*=.35;
  vec3 alb=mix(F_ROSE,F_PINK,smoothstep(.0,.55,vU.y));alb=mix(alb,F_PALE,smoothstep(.45,1.,vU.y)*.8);
  // 裾の金糸の蔓と縁どり
- float s=vU.x*28.,y=(vU.y-.905)/.05;float vine=abs(y-.55*sin(s*6.2832));float w=fwidth(y)*1.2;float em=smoothstep(.16+w,.10,vine);vec2 c1=vec2(fract(s*2.)-.5,(y-.55*sin(floor(s*2.)*3.1416+1.5708)*-.35)*.5);float leaf=length(c1*vec2(1.6,1.));em=max(em,smoothstep(.20+w,.14,leaf)*.9);em=max(em,smoothstep(.012,.004,abs(vU.y-.968)));em*=smoothstep(.80,.84,vU.y);
+ float x=vU.x*44.,y=(vU.y-.900)/.040;float w=fwidth(y)*.9+.01;float sn=sin(x*6.2832);float vine=abs(y-.42*sn);float em=smoothstep(.075+w,.02,vine);
+ for(int k=0;k<2;k++){float c0=floor(x*2.+float(k)*.5)+.5-float(k)*.5;vec2 e=vec2(x*2.-c0,y-(.42*sin(c0*3.1416)+(k==0?.0:.0)));float sg=mod(floor(c0),2.)<.5?1.:-1.;vec2 l=vec2(e.x*.62,e.y+sg*.52);l=mat2(.8,.6*sg,-.6*sg,.8)*l;float lf=length(l*vec2(1.,2.1));em=max(em,smoothstep(.30+w,.22,lf)*.85);float r=length(vec2(e.x*.62,e.y-sg*.30));em=max(em,smoothstep(.10+w,.06,r));}
+ em=max(em,smoothstep(.0045,.0015,abs(vU.y-.952)));em=max(em,smoothstep(.0085,.004,abs(vU.y-.975)));em*=smoothstep(.845,.86,vU.y);
  vec3 c=fabric(vP,n,gn,v,T,alb,ao,1.1,bk?.0:.12);vec3 sl=sunLight(vP+gn*.006,6.),E=irr(vP,gn);
  if(em>.01){vec3 gc=F_GOLD*E*.55*ao+envR(vP,reflect(-v,n),.35)*F_GOLD*.65*ao+sl*F_GOLD*(sat(dot(n,uSun))*.6+specB(n,v,uSun,.35,.7)*.6);c=mix(c,gc,em);}
  c+=sparkle(vec3(vU.x*3.1,vU.y*1.02,.3),n,v,sl,E,d)*smoothstep(.15,.9,vU.y)*(bk?0.:1.);oC=vec4(c,1.);}` });

@@ -44,7 +44,7 @@ vec3 sunLight(vec3 p,float r){float m=winMask(p);if(m<=.001)return vec3(0.);retu
 // 動く物（プリンセス・彫刻）の接触影: 球近似の解析遮蔽。影色は暗い青紫へ寄せる
 float occl(vec3 p,vec3 n){float o=1.;for(int i=0;i<10;i++){vec4 s=uOcc[i];vec3 d=s.xyz-p;float l2=dot(d,d),r2=s.w*s.w;if(l2>r2*36.)continue;float l=sqrt(l2);float c=dot(n,d)/l;float k=r2/max(l2,r2);o*=1.-uOccK[i]*k*sat(c*.8+.35);}return o;}
 const vec3 SHADOWC=${O(.36, .09, 285, 1.0)};
-vec3 aoTint(vec3 e,float ao){return e*mix(SHADOWC*2.2*ao,vec3(1.),ao*.55+.45*ao*ao);}
+vec3 aoTint(vec3 e,float ao){return e*mix(SHADOWC*(1.2+1.9*ao),vec3(1.),ao*.55+.45*ao*ao)*mix(vec3(.93,.95,1.16),vec3(1.),sat(lum(e)*.9));}
 float D_GGX(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
 float V_S(float nv,float nl,float a){float a2=a*a;return .5/(nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2)+1e-5);}
 float F_S(float f0,float c){return f0+(1.-f0)*pow(1.-c,5.);}
