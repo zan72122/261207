@@ -4371,7 +4371,7 @@ const spM = new T.ShaderMaterial({ transparent: true, depthWrite: false, blendin
 const spP = new T.Points(spG, spM); spP.frustumCulled = false; spP.renderOrder = 20; scene.add(spP);
 function spark(x, y, z, vx, vy, vz, c, s, life, g = 0) { const i = spk.i; spk.i = (i + 1) % SPN; spk.d[i] = { vx, vy, vz, s, life, t: 0, g }; spk.p.set([x, y, z], i * 3); spk.c.set([c.r, c.g, c.b, 1], i * 4); spk.s[i] = s; }
 function sparkUp(dt) {
-  for (let i = 0; i < SPN; i++) { const q = spk.d[i]; if (!q) continue; q.t += dt; const k = q.t / q.life; if (k >= 1) { spk.d[i] = null; spk.s[i] = 0; continue; } const dr = Math.exp(-1.6 * dt); q.vx *= dr; q.vy = q.vy * dr - q.g * dt; q.vz *= dr; spk.p[i * 3] += q.vx * dt; spk.p[i * 3 + 1] += q.vy * dt; spk.p[i * 3 + 2] += q.vz * dt; spk.c[i * 4 + 3] = (1 - k) * (k > .5 ? .7 + .5 * Math.sin(q.t * 40 + i) : 1); spk.s[i] = q.s * (1 - k * .5); }
+  for (let i = 0; i < SPN; i++) { const q = spk.d[i]; if (!q) continue; q.t += dt; const k = q.t / q.life; if (k >= 1) { spk.d[i] = null; spk.s[i] = 0; continue; } const dr = Math.exp(-1.6 * dt); q.vx *= dr; q.vy = q.vy * dr - q.g * dt; q.vz *= dr; spk.p[i * 3] += q.vx * dt; spk.p[i * 3 + 1] += q.vy * dt; spk.p[i * 3 + 2] += q.vz * dt; spk.c[i * 4 + 3] = (1 - k) * (k > .5 ? .7 + .5 * Math.sin(q.t * 40 + i) : 1); spk.s[i] = q.s * (1 - k * .5) * Math.min(1, .12 + q.t * 4.5); }
   for (const n of ['position', 'aC', 'aS']) spG.attributes[n].needsUpdate = true;
 }
 // ゼリーの灯り（夜になると、はめたゼリーがランタンのように光る）
