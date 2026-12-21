@@ -1,6 +1,6 @@
 // 春の花: すべて立体（曲がった花びら・管状の茎・厚みのある花芯）。水が届いた種から芽が出て、茎が伸び、つぼみが開く
 import * as T from 'three';
-import { mat, U } from './common.js';
+import { mat, U, lodIndex } from './common.js';
 import { SIM } from './hall.js';
 import { SINK } from './hall.js';
 import { O, oklch } from './color.js';
@@ -55,6 +55,7 @@ void main(){float g=clamp((uTime-iQ.x)/iQ.y,0.,1.);float s=iP.w;float stem=clamp
     F.seeds.push({ x, z, isl: d < 1.0 ? k : -1, d, ty, s: .85 + R() * .55, th: .70 + R() * .18, done: false, w: 0 }); }
   // 芝: 花の間を埋める短い草（地面の平らな塗りを見せない）
   for (let t = 0; t < 5200; t++) { const isl = t < 2300; let x, z; if (isl) { const q = SPOTS[t % 3], a = R() * 6.2832, r = Math.sqrt(R()) * q.R * 1.42; x = q.x + Math.cos(a) * r; z = q.z + Math.sin(a) * r; } else { x = -4.0 + R() * 8.2; z = -4.6 + R() * 7.8; } if (Math.hypot((x + .25) / .95, (z - .95) / .46) < 1 || (Math.abs(Math.abs(x) - 2.98) < .42 && Math.abs(z + 4.75) < .42)) continue; const [k, d] = zone(x, z); F.seeds.push({ x, z, isl: d < 1 ? k : -1, d, ty: 7, s: .42 + R() * .30, th: .70 + R() * .18, done: false, w: 0 }); }
+  { const L = F.types.map(t => [t, t.g.index, lodIndex(t.g, .010)]); F.lod = (on, show = true) => L.forEach(([t, hi, lo], i) => { t.g.setIndex(on ? lo : hi); if (i != 7) t.me.visible = t.n > 0 && (!on || show); }); } // 影・屈折の下絵は粗い花で描く
   let cur = 0; F.step = dt => { // 毎フレーム一部だけ調べる
     const n = Math.ceil(F.seeds.length / 20); for (let i = 0; i < n; i++) { const s = F.seeds[cur = (cur + 1) % F.seeds.length]; if (s.done) continue; const w = melt.wet(s.x, s.z); if (w < s.th) continue; if (s.isl >= 0) { const q = melt.S[s.isl]; if (q.started ? q.sink < .30 + .55 * (1 - s.d) + .1 * s.s && !(s.d > .80 && q.progress > .2) : s.d < .85) continue; } s.done = true; F.plant(s.ty, s.x, s.z, s.s, R() * .8); }
     uT.value.y *= Math.exp(-dt * 2.2); };

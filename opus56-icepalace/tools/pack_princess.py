@@ -14,7 +14,7 @@ if os.path.exists('build/hair.pkl'):
         order,i=reorder(m['p'],m['i']); P.quant(n+'.p',m['p'][order]); P.snorm(n+'.n',m['n'][order],8); P.index(n+'.i',i)
         for k in ('t',): 
             if k in m: P.snorm(n+'.t',m['t'][order],8)
-        for k in ('a','b','c'):
+        for k in ('a','b','c','w'):
             if k in m: P.quant(f'{n}.{k}',m[k][order],8 if k!='a' else 16)
 if os.path.exists('build/dress.pkl'):
     h=pickle.load(open('build/dress.pkl','rb'))

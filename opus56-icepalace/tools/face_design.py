@@ -3,12 +3,12 @@ from mh import *
 def lr(k,w): return {f'l-{k}':w,f'r-{k}':w}
 CFG={'universal-female-young-averagemuscle-averageweight':.55,'universal-female-young-averagemuscle-minweight':.45,'female-young-averagemuscle-averageweight-idealproportions':.55,
  'caucasian-female-young':.62,'asian-female-young':.38,'measure-waist-circ-decr':.35,'measure-shoulder-dist-decr':.25,
- 'chin-width-decr':.42,'chin-bones-decr':.45,'chin-height-decr':.22,'chin-triangle':.10,'head-age-decr':.50,'head-oval':.30,'head-fat-incr':.06,
- 'nose-scale-horiz-decr':.40,'nose-volume-decr':.32,'nose-point-up':.30,'nose-hump-decr':.35,'nose-width2-decr':.20,'nose-scale-vert-decr':.22,'nose-point-width-decr':.20,'nose-nostrils-width-decr':.2,
- 'mouth-angles-up':.25,'mouth-cupidsbow-incr':.30,'mouth-scale-horiz-decr':.22,'mouth-lowerlip-volume-incr':.30,'mouth-upperlip-volume-incr':.22,'mouth-upperlip-height-incr':.12,
- 'mouthSmileLeft':.34,'mouthSmileRight':.34,'cheekSquintLeft':.03,'cheekSquintRight':.03,'eyeBlinkLeft':.035,'eyeBlinkRight':.035,'eyeSquintLeft':.14,'eyeSquintRight':.14,
- **lr('eye-scale-incr',.80),**lr('eye-corner2-up',.40),**lr('eye-height2-incr',.40),**lr('eye-height3-incr',.18),**lr('eye-bag-decr',.55),**lr('eye-eyefold-up',.15),
- **lr('cheek-volume-incr',.30),**lr('cheek-bones-decr',.25),**lr('cheek-inner-incr',.12),'eyebrows-trans-up':.25,'forehead-nubian-incr':.08,
+ 'chin-width-decr':.42,'chin-bones-decr':.45,'chin-height-decr':.26,'chin-triangle':.10,'head-age-decr':.50,'head-oval':.30,'head-fat-incr':.06,
+ 'nose-scale-horiz-decr':.40,'nose-volume-decr':.32,'nose-point-up':.30,'nose-hump-decr':.35,'nose-width2-decr':.20,'nose-scale-vert-decr':.34,'nose-trans-up':.12,'nose-point-width-decr':.20,'nose-nostrils-width-decr':.2,
+ 'mouth-angles-up':.25,'mouth-cupidsbow-incr':.30,'mouth-scale-horiz-decr':.22,'mouth-lowerlip-volume-incr':.30,'mouth-upperlip-volume-incr':.22,'mouth-upperlip-height-incr':.12,'mouth-trans-up':.18,
+ 'mouthSmileLeft':.34,'mouthSmileRight':.34,'cheekSquintLeft':.03,'cheekSquintRight':.03,'eyeSquintLeft':.06,'eyeSquintRight':.06,
+ **lr('eye-scale-incr',.80),**lr('eye-corner2-up',.40),**lr('eye-height1-incr',.15),**lr('eye-height2-incr',.42),**lr('eye-height3-incr',.25),**lr('eye-bag-decr',.80),**lr('eye-eyefold-concave',.40),**lr('eye-trans-in',.12),
+ **lr('cheek-volume-incr',.30),**lr('cheek-bones-decr',.25),**lr('cheek-inner-incr',.12),'eyebrows-trans-up':.06,'forehead-nubian-incr':.08,'forehead-temple-decr':.35,'forehead-scale-vert-decr':.30,'head-scale-horiz-decr':.10,**lr('cheek-trans-up',.20),
  **lr('ear-scale-decr',.45),**lr('ear-wing-decr',.45),'neck-scale-horiz-decr':.35,'neck-scale-depth-decr':.25,'neck-double-decr':.3}
 EYE=1.30
 def smooth(x): x=np.clip(x,0,1); return x*x*(3-2*x)
