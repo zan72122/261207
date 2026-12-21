@@ -329,6 +329,13 @@ const BASS = ['C3', 'G3', 'C3', 'G3', 'F2', 'C3', 'F2', 'C3', 'C3', 'G3', 'A2', 
   'A2', 'E3', 'A2', 'E3', 'D3', 'A3', 'G2', 'D3', 'F2', 'C3', 'G2', 'D3', 'G2', 'B2', 'C3', 'G2'];
 const MELMAP = {}; for (const m of MEL) MELMAP[m[0]] = [NOTE(m[1]), m[2]];
 const BASSF = BASS.map(NOTE);
+function bgmDuck(sec) {
+  if (!AC || !bgmBus) return;
+  const t = AC.currentTime;
+  bgmBus.gain.cancelScheduledValues(t);
+  bgmBus.gain.setTargetAtTime(0.025, t, 0.08);
+  bgmBus.gain.setTargetAtTime(0.13, t + sec, 0.5);
+}
 function bgmStart() { if (!AC) return; bgm.on = true; bgm.next = AC.currentTime + 0.1; bgm.step = 0; }
 function bgmStop() { bgm.on = false; }
 function bgmTick() {
@@ -751,6 +758,7 @@ function startFall(b, p) {
     spawnPocketBurst(p.x, p.y, b.color);
     shotsSincePocket = 0;
     shotPockets++;
+    if (!kart.falling && !(pull && pull.grabbed)) { kart.hopV = Math.max(kart.hopV, 360); kart.expr = 'joy'; kart.exprT = 1.2; }
     if (shotPockets >= 2) {
       const sp = toScreen(p.x, p.y);
       screenSparkles(sp.x, sp.y, 14 + shotPockets * 4);
@@ -961,7 +969,9 @@ function startClear() {
   if (pull) { pull = null; revStop(); }
   sfx.fanfare();
   confettiBurst();
-  kart.hopV = 760; kart.expr = 'happy'; kart.exprT = 99;
+  kart.hopV = 760; kart.expr = 'joy'; kart.exprT = 99;
+  bgmDuck(3.2);
+  setTimeout(() => sfx.voice(save.driver), 1300);
   if (isEndless) save.endless++;
   else {
     if (stageIdx + 1 > save.cleared) save.cleared = stageIdx + 1;
@@ -1418,7 +1428,10 @@ function drawHead(c, x, y, R, di, expr) {
     for (const s of [-1, 1]) { c.fillStyle = D.head; circle(c, x + s * ex, ey, R * 0.36); c.fill(); c.stroke(); c.fillStyle = '#fff'; circle(c, x + s * ex, ey, R * 0.25); c.fill(); }
   }
   const eyeCol = (D.k === 'panda') ? '#ffffff' : dark;
-  if (expr === 'pull') {
+  if (expr === 'joy') {
+    c.strokeStyle = D.k === 'panda' ? '#ffffff' : dark; c.lineWidth = R * 0.1; c.lineCap = 'round';
+    for (const s of [-1, 1]) { c.beginPath(); c.arc(x + s * ex, ey + R * 0.05, R * 0.12, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+  } else if (expr === 'pull') {
     c.strokeStyle = eyeCol; c.lineWidth = R * 0.11; c.lineCap = 'round';
     for (const s of [-1, 1]) {
       c.beginPath(); c.moveTo(x + s * ex - s * R * 0.13, ey - R * 0.1); c.lineTo(x + s * ex + s * R * 0.04, ey); c.lineTo(x + s * ex - s * R * 0.13, ey + R * 0.1); c.stroke();
@@ -1446,6 +1459,9 @@ function drawHead(c, x, y, R, di, expr) {
   c.strokeStyle = '#4a2a20'; c.lineWidth = R * 0.07; c.lineCap = 'round';
   if (expr === 'wow') {
     c.fillStyle = '#c62828'; c.beginPath(); c.ellipse(x, my, R * 0.12, R * 0.14, 0, 0, TAU); c.fill();
+  } else if (expr === 'joy') {
+    c.fillStyle = '#c62828'; c.beginPath(); c.arc(x, my - R * 0.06, R * 0.18, 0, Math.PI); c.closePath(); c.fill();
+    c.fillStyle = '#ff8a80'; c.beginPath(); c.arc(x, my + R * 0.04, R * 0.09, 0, Math.PI); c.closePath(); c.fill();
   } else if (expr === 'pull') {
     c.beginPath(); c.moveTo(x - R * 0.14, my); c.lineTo(x + R * 0.14, my); c.stroke();
   } else if (D.k === 'frog') {
@@ -1950,7 +1966,7 @@ function drawClear(c) {
     g.addColorStop(0, '#fff59d'); g.addColorStop(0.5, '#ffd600'); g.addColorStop(1, '#ff9f00');
     c.fillStyle = g; starPath(c, 0, 0, R, R * 0.5, 5, 0); c.fill();
     c.strokeStyle = '#fff'; c.lineWidth = R * 0.07; c.lineJoin = 'round'; c.stroke();
-    drawHead(c, 0, R * 0.06, R * 0.36, save.driver, 'happy');
+    drawHead(c, 0, R * 0.06, R * 0.36, save.driver, (realT % 2) < 1.4 ? 'joy' : 'happy');
     c.restore();
   }
   if (gift && gift.state !== 'done') {
