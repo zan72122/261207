@@ -33,7 +33,7 @@ function sizes() {
 function render() {
   camera.updateMatrixWorld(); camera.updateProjectionMatrix(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uTime.value = G.time; if (G.P) G.P.px.value = 2 * Math.tan(camera.fov * Math.PI / 360) / G.H;
   for (const f of G.pre || []) f(renderer);
-  U.uPass.value = 0; U.uRefr.value = G.blank; U.uRefD.value = G.blank; renderer.setRenderTarget(rtR); renderer.render(S.opaque, camera);
+  U.uPass.value = 0; U.uRefr.value = G.blank; U.uRefD.value = G.blank; const hf = G.P && G.P.hair[1]; if (hf) hf.visible = false; renderer.setRenderTarget(rtR); renderer.render(S.opaque, camera); if (hf) hf.visible = true;
   renderer.setRenderTarget(rtB); renderer.setClearColor(0x000000, 0); renderer.render(S.back, camera);
   U.uPass.value = 1; U.uRefr.value = rtR.texture; U.uRefD.value = rtR.depthTexture; renderer.setRenderTarget(rtM); renderer.render(S.main, camera);
   post.render(rtM.texture, rtM.depthTexture, camera);
@@ -75,13 +75,13 @@ function touch(x, y, drag = false) {
   G.idle = 0; camera.updateMatrixWorld(); nd.set(x * 2 - 1, 1 - y * 2); ray.setFromCamera(nd, camera); const o = ray.ray.origin, d = ray.ray.direction, h = G.melt.pick(o, d, drag ? .13 : .17), pt = G.actor.pick(o, d);
   let tf = 1e9; if (d.y < 0) { tf = -o.y / d.y; for (let i = 0; i < 4; i++) { const px = o.x + d.x * tf, pz = o.z + d.z * tf; tf = (G.hall.floorAt(px, pz) - o.y) / d.y; } }
   if (pt > 0 && (!h || pt < h.t) && pt < tf + .6 && !drag) { G.actor.greet(); G.close = 4.6; const A = G.actor; G.fx.burst([A.x, 1.62, A.z], 22, .8); return 'princess'; }
-  if (h && h.t < tf + .35) { if (drag && G.lastHeat && G.time - G.lastHeat < .05) return h.s.n; G.lastHeat = G.time; G.melt.heat(h.s, h.p, drag ? .7 : 1.15); G.fx.burst(h.p, drag ? 3 : 14, .8); for (let i = 0; i < (drag ? 1 : 3); i++) G.melt.drip(h.p[0] + (Math.random() - .5) * .08, h.p[1] - .01, h.p[2] + .03, .009 + Math.random() * .006); G.actor.onTouch(h.p, h.s); if (G.sfx) G.sfx.touch(); return h.s.n; }
+  if (h && h.t < tf + .35) { if (drag && G.lastHeat && G.time - G.lastHeat < .05) return h.s.n; G.lastHeat = G.time; G.melt.heat(h.s, h.p, drag ? .7 : 1.15); G.fx.burst(h.p, drag ? 3 : 14, .8); for (let i = 0; i < (drag ? 1 : 3); i++) G.melt.drip(h.p[0] + (Math.random() - .5) * .08, h.p[1] - .01, h.p[2] + .03, .009 + Math.random() * .006); G.actor.onTouch(h.p, h.s); return h.s.n; }
   const p = [o.x + d.x * tf, 0, o.z + d.z * tf]; if (tf < 30 && Math.abs(p[0]) < 4.7 && p[2] > -5.7 && p[2] < 7) { p[1] = G.hall.floorAt(p[0], p[2]); if (drag && G.lastFloor && Math.hypot(p[0] - G.lastFloor[0], p[2] - G.lastFloor[2]) < .17) return 'floor'; G.lastFloor = p; G.melt.stampWet(p[0], p[2], .24, .95); G.melt.pour(p[0], p[2], 2e-5, 1.6); G.melt.ripple(p[0], p[2], 1); G.flowers.touch.value.set(p[0], 1, p[2]); G.flowers.burst(p[0], p[2]); G.fx.burst([p[0], p[1] + .02, p[2]], drag ? 4 : 10, .6); if (!drag) G.actor.onTouch([p[0], .1, p[2]]); return 'floor'; }
   let t = 1e9; for (const [k, a] of [['x', 5.3], ['x', -5.3], ['z', -6.0], ['y', 4.6]]) { const q = (a - o[k]) / d[k]; if (q > 0 && q < t) t = q; } t *= .985; G.fx.burst([o.x + d.x * t, o.y + d.y * t, o.z + d.z * t], drag ? 3 : 18, 1); return 'wall';
 }
 function input() {
   const on = new Map(), xy = e => [e.clientX / innerWidth, e.clientY / innerHeight], c = canvas; const go = (e, f) => { e.preventDefault(); f(); };
-  c.addEventListener('pointerdown', e => go(e, () => { if (G.sfx) G.sfx.unlock(); on.set(e.pointerId, 1); touch(...xy(e)); }), { passive: false }); c.addEventListener('pointermove', e => go(e, () => { if (on.has(e.pointerId)) touch(...xy(e), true); }), { passive: false }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) c.addEventListener(n, e => on.delete(e.pointerId)); for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
+  c.addEventListener('pointerdown', e => go(e, () => { on.set(e.pointerId, 1); touch(...xy(e)); }), { passive: false }); c.addEventListener('pointermove', e => go(e, () => { if (on.has(e.pointerId)) touch(...xy(e), true); }), { passive: false }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) c.addEventListener(n, e => on.delete(e.pointerId)); for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
 }
 const ACT = { idle: 0, walk: 1, reach: 2, greet: 3 };
 function state() { // すべて数値で返す（検証用）
