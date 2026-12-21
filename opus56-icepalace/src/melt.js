@@ -1,6 +1,6 @@
 // 溶ける彫刻・しずく・床の水。物理は WASM（native/sim.cpp）、見た目は氷マテリアル
 import * as T from 'three';
-import { mat, U } from './common.js';
+import { mat, U, lodIndex } from './common.js';
 import { ICE, backMat } from './ice.js';
 import { SIM } from './hall.js';
 import { O } from './color.js';
@@ -18,14 +18,19 @@ export function buildMelt(pk, sim, hall, G) {
   const Va = M.alloc = () => { // すべての確保が済んでからビューを作る
     for (const s of M.S) { const V = s.V, r = s.src; r.rot(r.p, V.p0.a); r.rot(r.q, V.ps.a, r.p); r.rot(r.c, V.c.a); V.D.a.set(r.tt); V.ix.a.set(r.ix); V.pos.a.set(V.p0.a); new Float32Array(E.memory.buffer, V.st + 15 * 4, 1)[0] = .10; E.meltShape(s.k);
       const g = new T.BufferGeometry(); s.aP = new T.BufferAttribute(V.pos.a, 3); s.aN = new T.BufferAttribute(V.nor.a, 3); s.aW = new T.BufferAttribute(V.wet.a, 2); [s.aP, s.aN, s.aW].forEach(a => a.setUsage(T.DynamicDrawUsage)); g.setAttribute('position', s.aP); g.setAttribute('normal', s.aN); g.setAttribute('aW', s.aW); const K = new Float32Array(V.n * 4); for (let i = 0; i < V.n; i++) { K[i * 4] = r.D[i]; for (let j = 0; j < 3; j++) K[i * 4 + 1 + j] = r.kk[i * 3 + j]; } g.setAttribute('aK', new T.BufferAttribute(K, 4)); g.setIndex(new T.BufferAttribute(r.ix, 1));
-      s.mesh = new T.Mesh(g, iceMat(s.base, s.snow)); s.back = new T.Mesh(g, bkM); s.shad = new T.Mesh(g, shM); for (const m of [s.mesh, s.back, s.shad]) { m.frustumCulled = false; m.position.set(s.x, s.y, s.z); m.updateMatrixWorld(); } delete s.src; addEyes(s); }
+      s.mesh = new T.Mesh(g, iceMat(s.base, s.snow)); const low = c => { const q = new T.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(lodIndex(g, c)); return q; }; s.back = new T.Mesh(low(.021), bkM); s.shad = new T.Mesh(low(.034), shM); for (const m of [s.mesh, s.back, s.shad]) { m.frustumCulled = false; m.position.set(s.x, s.y, s.z); m.updateMatrixWorld(); } delete s.src; addEyes(s); }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) wh.a[j * N + i] = hall.floorAt(SIM.X0 + (i + .5) * cell, SIM.Z0 + (j + .5) * cell); };
   const iceMat = (by, sn) => mat({ uniforms: { uBaseY: { value: by }, uSnow: { value: sn } }, vs: `in vec2 aW;in vec4 aK;out vec3 vP,vN,vL;out vec4 vK;out vec2 vW;out float vZ;void main(){vL=position;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;vK=aK;vW=aW;vec4 c=viewMatrix*w;vZ=-c.z;gl_Position=projectionMatrix*c;}`,
-    fs: ICE + /* glsl */`uniform float uBaseY,uSnow;in vec3 vP,vN,vL;in vec4 vK;in vec2 vW;in float vZ;void main(){IceI s;s.p=vP;s.v=normalize(cameraPosition-vP);s.n=normalize(vN);vec4 b=texture(uBack,gl_FragCoord.xy/uRes);float D=vK.x*(1.-vW.y)*2.+.01;float bl=length(b.xyz);bool has=uPass>.5&&bl>.35;float th=has?b.w/bl-vZ:9.;s.nb=has?b.xyz/bl:vec3(0.,-1.,0.);
+    fs: ICE + /* glsl */`uniform float uBaseY,uSnow;in vec3 vP,vN,vL;in vec4 vK;in vec2 vW;in float vZ;void main(){IceI s;s.p=vP;s.v=normalize(cameraPosition-vP);s.n=normalize(vN);float D=vK.x*(1.-vW.y)*2.+.01;
+ // 裏面（半解像度）は周囲5点の平均で読む: 縁の段差と、細かい起伏の折れ返しをならす
+ vec4 b=vec4(0.);float bw=0.;if(uPass>.5){vec2 u0=gl_FragCoord.xy/uRes,px=2.2/uRes;for(int i=0;i<5;i++){vec2 o=i==0?vec2(0.):i==1?vec2(1.,.4):i==2?vec2(-.4,1.):i==3?vec2(-1.,-.4):vec2(.4,-1.);vec4 k=textureLod(uBack,u0+o*px,0.);float l=length(k.xyz);if(l>.35&&k.w/l>vZ-.01){b+=k/l;bw+=1.;}}}
+ float bl=length(b.xyz);bool has=bw>.5&&bl>.05;float th=has?b.w/bw-vZ:9.;s.nb=has?b.xyz/bl:vec3(0.,-1.,0.);th=has?mix(D,th,min(bw/3.,1.)):th;
  float tf=(vL.y+.03)/max(s.v.y,.04);if(tf<th){th=tf;s.nb=vec3(0.,-1.,0.);} // 底面（開いている）は床の高さの平面で閉じる
  if(uPass<.5){th=D;s.nb=normalize(-s.n+s.v*-.3);}s.th=clamp(th,.012,D*1.7+.05);if(dot(s.nb,s.v)>-.05)s.nb=normalize(s.nb-s.v*(.1+dot(s.nb,s.v)));
  float cv=vK.z*4.;float edge=smoothstep(.02,.24,-cv),groove=smoothstep(.02,.22,cv);float gr=n3(vL*vec3(3.,9.,3.)).x;
- s.melt=vW.x;s.ao=vK.y;s.E=irr(vP,s.n)*.6+irr(vP,s.v)*.4;
+ // 彫りの毛筋（たてがみ・前髪・尾）
+ float sk=smoothstep(.15,.22,vK.w)*(1.-vW.x);if(sk>.01){float ph=vK.w*26.,fw=fwidth(ph);float h=(sin(ph)+.45*sin(ph*2.3+1.))*sk*smoothstep(2.2,.5,fw);vec3 dx=dFdx(vP),dy=dFdy(vP),r1=cross(dy,s.n),r2=cross(s.n,dx);float dt=dot(dx,r1);s.n=normalize(abs(dt)*s.n-sign(dt)*(dFdx(h)*r1+dFdy(h)*r2)*.0024);s.n=dot(s.n,s.v)<.02?normalize(s.n+s.v*(.03-dot(s.n,s.v))):s.n;}
+ s.melt=vW.x;s.ao=vK.y*mix(1.,.80+.20*sin(vK.w*26.),sk*.8);s.E=irr(vP,s.n)*.6+irr(vP,s.v)*.4;
  // 描き分け（原画と同じ）: 像は白い雪、台の天面は雪の冠、台の胴は青い透明氷。溶けると像も透き通る
  float figure=smoothstep(uBaseY-.02,uBaseY+.06,vL.y),dry=1.-smoothstep(.0,.55,vW.x)*.82;float cap=smoothstep(uBaseY-.16-.05*gr,uBaseY-.10,vL.y)*(1.-figure);
  float line=smoothstep(.10,.30,-cv);

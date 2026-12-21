@@ -41,6 +41,8 @@ vec3 shIce(vec3 p){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;if(q.x<.01||q.y
  float w=th.y/7.;if(w<=0.)return vec3(1.);float d=th.x/7.;vec3 pr=vec3(n3(p*.9).x,n3(p*.9+vec3(.010,.006,.012)).x,n3(p*.9+vec3(.020,.012,.024)).x);vec3 ca=pow(clamp(1.-abs(pr-.5)*7.,0.,1.),vec3(2.));return mix(vec3(1.),exp(-d*vec3(1.15,.42,.36))*(.50+1.25*ca),w);}
 vec3 sunLight(vec3 p,float r){float m=winMask(p);if(m<=.001)return vec3(0.);return uSunCol*m*shOpaque(p,r)*shIce(p);}
 // 動く物（プリンセス・彫刻）の接触影: 球近似の解析遮蔽。影色は暗い青紫へ寄せる
+// 奥の大窓（面光源）が輪郭に回り込む光
+vec3 backWin(vec3 p,vec3 n,vec3 v){vec3 L=vec3(clamp(p.x,-1.6,1.6),2.5,-7.2)-p;float d2=dot(L,L);L/=sqrt(d2);return ${O(.95, .022, 215)}*2.6*(10./(d2+10.))*pow(1.-sat(dot(n,v)),2.4)*smoothstep(-.45,.45,dot(n,L))*sat(dot(-v,L)*.75+.35);}
 float occl(vec3 p,vec3 n){float o=1.;for(int i=0;i<10;i++){vec4 s=uOcc[i];vec3 d=s.xyz-p;float l2=dot(d,d),r2=s.w*s.w;if(l2>r2*36.)continue;float l=sqrt(l2);float c=dot(n,d)/l;float k=r2/max(l2,r2);o*=1.-uOccK[i]*k*sat(c*.8+.35);}return o;}
 const vec3 SHADOWC=${O(.36, .09, 285, 1.0)};
 vec3 aoTint(vec3 e,float ao){return e*mix(SHADOWC*(1.2+1.9*ao),vec3(1.),ao*.55+.45*ao*ao)*mix(vec3(.93,.95,1.16),vec3(1.),sat(lum(e)*.9));}
@@ -68,3 +70,11 @@ export function makeNoise3() { // 周期 3Dノイズ 64^3 RGBA（R,G:滑らか�
   const t = new T.Data3DTexture(d, N, N, N); t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 export function halfTex(a, w, h) { const t = new T.DataTexture(a, w, h, T.RGBAFormat, T.HalfFloatType); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; }
+
+// 格子 c ごとに頂点を1つの代表へまとめた粗い索引（影・裏面・屈折の下絵用。頂点データは共有）
+export function lodIndex(geo, c) {
+  const p = geo.attributes.position.array, ix = geo.index.array, map = new Map(), rep = new Uint32Array(p.length / 3), o = [];
+  for (let i = 0; i < rep.length; i++) { const k = (Math.floor(p[i * 3] / c) + 2048) * 16777216 + (Math.floor(p[i * 3 + 1] / c) + 2048) * 4096 + Math.floor(p[i * 3 + 2] / c) + 2048, r = map.get(k); if (r === undefined) { map.set(k, i); rep[i] = i; } else rep[i] = r; }
+  for (let t = 0; t < ix.length; t += 3) { const a = rep[ix[t]], b = rep[ix[t + 1]], d = rep[ix[t + 2]]; if (a != b && b != d && d != a) o.push(a, b, d); }
+  return new T.BufferAttribute(new Uint32Array(o), 1);
+}
