@@ -3,9 +3,9 @@ import * as T from 'three';
 import { mat } from './common.js';
 import { O } from './color.js';
 export const ICE = /* glsl */`
-uniform sampler2D uRefr,uBack;uniform mat4 uVP;uniform float uPass;uniform vec2 uRes;
+uniform sampler2D uRefr,uBack,uRefD;uniform mat4 uVP;uniform float uPass;uniform vec2 uRes;
 const vec3 ICEW=${O(.93, .040, 205)},DEEP=${O(.74, .105, 205)};
-vec3 bgAt(vec3 q,vec3 d,float rough){vec3 lo=vec3(-5.4,-.05,-7.3),hi=vec3(6.1,6.4,9.5);vec3 t=max((hi-q)/d,(lo-q)/d);float k=min(t.x,min(t.y,t.z));vec3 h=q+d*max(k,0.);vec3 e=envR(q,d,rough);if(uPass<.5)return e;vec4 c=uVP*vec4(h,1.);if(c.w<.1)return e;vec2 u=c.xy/c.w*.5+.5;vec2 ed=smoothstep(vec2(-.02),vec2(.05),u)*smoothstep(vec2(-.02),vec2(.05),1.-u);float w=ed.x*ed.y;if(w<=0.)return e;return mix(e,textureLod(uRefr,clamp(u,.002,.998),.6+rough*5.).rgb,w);}
+vec3 bgAt(vec3 q,vec3 d,float rough){vec3 lo=vec3(-5.4,-.05,-7.3),hi=vec3(6.1,6.4,9.5);vec3 t=max((hi-q)/d,(lo-q)/d);float k=min(t.x,min(t.y,t.z));vec3 h=q+d*max(k,0.);vec3 e=envR(q,d,rough);if(uPass<.5)return e;vec4 c=uVP*vec4(h,1.);if(c.w<.1)return e;vec2 u=c.xy/c.w*.5+.5;vec2 ed=smoothstep(vec2(-.02),vec2(.05),u)*smoothstep(vec2(-.02),vec2(.05),1.-u);float w=ed.x*ed.y;if(w<=0.)return e;float zb=texture(uRefD,clamp(u,0.,1.)).r;float lb=.1*60./(60.-zb*59.9);vec4 cq=uVP*vec4(q,1.);w*=smoothstep(cq.w-.25,cq.w+.1,lb);return mix(e,textureLod(uRefr,clamp(u,.002,.998),.6+rough*5.).rgb,w);}
 // 内部: ひび(薄い膜)・気泡・白濁を屈折光線に沿って数点で見る（奥行きの視差が出る）
 vec3 inner(vec3 p,vec3 d,float th){float cr=0.,bu=0.,cl=0.;float j=hash1(gl_FragCoord.xy)*.5;for(int i=0;i<5;i++){float s=th*(float(i)+.3+j)/5.3;vec3 q=p+d*s;vec4 a=n3(q*1.15+.3),b=n3(q*vec3(3.1,2.1,3.1));float r=abs(a.x-.5+(b.y-.5)*.12);cr+=smoothstep(.020,.0,r)*smoothstep(.42,.62,a.y)*exp(-s*1.2);bu+=smoothstep(.35,.95,n3(q*3.6).w)*smoothstep(.45,.7,a.y);cl+=smoothstep(.50,.80,a.y*.65+b.x*.35);}return vec3(cr*.5,bu*.4,cl/5.);}
 struct IceI{vec3 p,n,v;float th;vec3 nb;float frost,melt,ao;vec3 E;float milk;};

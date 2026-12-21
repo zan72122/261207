@@ -6,9 +6,9 @@ export const U = { // 共有 uniform
   uTime: { value: 0 }, uSun: { value: SUN }, uSunCol: { value: oklch(.90, .085, 72, 5.2 / Math.PI, 'キー(朝日)') },
   uShOp: { value: null }, uShIce: { value: null }, uShM: { value: new T.Matrix4() }, uShTexel: { value: 1 / 2048 },
   uPrR: { value: null }, uPrG: { value: null }, uPrB: { value: null }, uEnv: { value: null }, uEnvLod: { value: 8 }, uN3: { value: null },
-  uRefr: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uVP: { value: new T.Matrix4() },
+  uRefr: { value: null }, uRefD: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uVP: { value: new T.Matrix4() },
   uOcc: { value: Array.from({ length: 10 }, () => new T.Vector4(0, -50, 0, .01)) }, uOccK: { value: new Float32Array(10) },
-  uWaterT: { value: null }, uIceBlob: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] },
+  uWaterT: { value: null }, uRip: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, -99, 0)) },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp sampler3D; precision highp samplerCube;
@@ -29,7 +29,7 @@ vec3 envR(vec3 p,vec3 d,float rough){vec3 lo=vec3(-5.4,-.05,-7.3),hi=vec3(6.1,6.
 vec3 envFar(vec3 d,float rough){return textureLod(uEnv,d,uEnvLod*(1.-sq(1.-rough))).rgb;}
 // 朝日: 氷の窓を抜けた直射（窓の形は解析式、氷レンガの濃淡つき）
 float arch2(float u,float y,float w,float s,float c){if(y<s)return abs(u)-w;float R=w+c;return max(length(vec2(u+c,y-s))-R,length(vec2(u-c,y-s))-R);}
-float winMask(vec3 p){float t=(6.02-p.x)/uSun.x;if(t<0.)return 0.;vec3 q=p+uSun*t;float a=min(arch2(q.z+2.95,q.y,2.35,1.55,1.),arch2(q.z-3.05,q.y,2.35,1.55,1.));float pen=.03+.013*t;float m=smoothstep(pen,-pen,a);if(m<=0.)return 0.;
+float winMask(vec3 p){float t=(6.02-p.x)/uSun.x;if(t<0.)return 0.;vec3 q=p+uSun*t;float a=min(arch2(q.z+2.95,q.y,2.35,1.55,1.),arch2(q.z-3.05,q.y,2.35,1.55,1.));float pen=.09+.020*t;float m=smoothstep(pen,-pen,a);if(m<=0.)return 0.;
  float bl=.02+.010*t;float row=q.y/.29,ry=fract(row),id=floor(row);float u=q.z/.76+mod(id,2.)*.5+hash1(vec2(id,3.))*.3,ru=fract(u),iu=floor(u);
  float sy=smoothstep(0.,bl/.29+.03,min(ry,1.-ry)),su=smoothstep(0.,bl/.76+.012,min(ru,1.-ru));float k=mix(1.,hash1(vec2(iu,id))*.7+.55,.75);
  float ca=n3(vec3(q.yz*.21,.3)).x+n3(vec3(q.yz*.47,.7)).y;ca=pow(sat(1.-abs(ca-1.)*3.2),3.);
@@ -39,7 +39,7 @@ float shOpaque(vec3 p,float r){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;if(
 // 氷の影: 光を通すので真っ暗にせず、青みを帯びて薄まり、縁に集光のすじ
 vec3 shIce(vec3 p){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;if(q.x<.01||q.y<.01||q.x>.99||q.y>.99)return vec3(1.);float z=c.z/c.w*14.;vec2 th=vec2(0.);float a=hash1(gl_FragCoord.xy+7.)*6.283;
  for(int i=0;i<7;i++){float f=sqrt((float(i)+.5)/7.),g=a+float(i)*2.39996;vec2 t=texture(uShIce,q.xy+vec2(cos(g),sin(g))*f*3.5*uShTexel).rg;float near=-t.x;if(t.y>-90.&&z>near+.02)th+=vec2(max(min(t.y,z)-near,0.),1.);}
- float w=th.y/7.;if(w<=0.)return vec3(1.);float d=th.x/7.;float ca=pow(sat(1.-abs(n3(p*vec3(.9,.9,.9)).x-.5)*7.),2.);return mix(vec3(1.),exp(-d*vec3(1.15,.42,.36))*(.55+.9*ca),w);}
+ float w=th.y/7.;if(w<=0.)return vec3(1.);float d=th.x/7.;vec3 pr=vec3(n3(p*.9).x,n3(p*.9+vec3(.010,.006,.012)).x,n3(p*.9+vec3(.020,.012,.024)).x);vec3 ca=pow(clamp(1.-abs(pr-.5)*7.,0.,1.),vec3(2.));return mix(vec3(1.),exp(-d*vec3(1.15,.42,.36))*(.50+1.25*ca),w);}
 vec3 sunLight(vec3 p,float r){float m=winMask(p);if(m<=.001)return vec3(0.);return uSunCol*m*shOpaque(p,r)*shIce(p);}
 // 動く物（プリンセス・彫刻）の接触影: 球近似の解析遮蔽。影色は暗い青紫へ寄せる
 float occl(vec3 p,vec3 n){float o=1.;for(int i=0;i<10;i++){vec4 s=uOcc[i];vec3 d=s.xyz-p;float l2=dot(d,d),r2=s.w*s.w;if(l2>r2*36.)continue;float l=sqrt(l2);float c=dot(n,d)/l;float k=r2/max(l2,r2);o*=1.-uOccK[i]*k*sat(c*.8+.35);}return o;}
@@ -52,7 +52,7 @@ float specB(vec3 n,vec3 v,vec3 l,float rough,float f0){vec3 h=normalize(v+l);flo
 `;
 export function mat(o) {
   const u = {}; for (const k in U) u[k] = U[k]; Object.assign(u, o.uniforms || {});
-  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: 'precision highp float;\n' + o.vs, fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + o.fs, side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, defines: o.defines || {} });
+  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: 'precision highp float;precision highp sampler2D;uniform float uTime;\n' + o.vs, fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + o.fs, side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, defines: o.defines || {} });
   m.uniformsNeedUpdate = true; return m;
 }
 export function makeNoise3() { // 周期 3Dノイズ 64^3 RGBA（R,G:滑らかな値ノイズ B:細かい A:点状の泡）

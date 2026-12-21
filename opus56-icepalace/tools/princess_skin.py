@@ -1,0 +1,166 @@
+"""プリンセスの肌メッシュ: 頭部2段/体1段の Catmull-Clark、表情モーフ、化粧マスク、まつげ・眉（1本ずつ立体）、眼球"""
+import sys,os; sys.path.insert(0,'tools')
+from face_design import *; import pickle
+from scipy.spatial import cKDTree
+rng=np.random.default_rng(3); SC=.1
+x0,x,g,eyes=build(); q=g['body']; ymin=x[np.unique(q)][:,1].min(); OFF=np.array([0,-ymin,0]); cy=eyes['l'][0][1]
+W,rig=weights(); bones=['pelvis','spine_01','spine_02','spine_03','neck_01','head']+[f'{b}_{s}' for s in 'lr' for b in ['clavicle','upperarm','lowerarm','hand']+[f'{f}_0{i}' for f in ['thumb','index','middle','ring','pinky'] for i in (1,2,3)]]
+Wm=np.zeros((len(x),len(bones)))
+for b,l in W.items():
+    b2={'thigh_l':'pelvis','thigh_r':'pelvis','calf_l':'pelvis','calf_r':'pelvis','foot_l':'pelvis','foot_r':'pelvis','ball_l':'pelvis','ball_r':'pelvis','Root':'pelvis'}.get(b,b)
+    if b2 in bones:
+        a=np.array(l) if len(l) else np.zeros((0,2)); Wm[a[:,0].astype(int),bones.index(b2)]+=a[:,1]
+Wm/=np.maximum(Wm.sum(1,keepdims=True),1e-9)
+def joint(name): return x[np.unique(g[name])].mean(0)
+J={b:joint(rig[b]['head']['cube_name']) if rig[b]['head'].get('cube_name') else None for b in bones}
+Jt={b:joint(rig[b]['tail']['cube_name']) if rig[b]['tail'].get('cube_name') else None for b in bones}
+# --- モーフ（眼窩拡大に合わせて増幅）
+def morph(d):
+    m=sum(w*target(k) for k,w in d.items()); f=np.ones(len(x))
+    for s in 'lr': f+= (EYE-1)*sculpt_w(x0,eyes[s][0],eyes[s][1]/EYE)
+    return m*f[:,None]
+MO={'blink':morph({'eyeBlinkLeft':1,'eyeBlinkRight':1}),'smile':morph({'mouthSmileLeft':.42,'mouthSmileRight':.42,'cheekSquintLeft':.35,'cheekSquintRight':.35,'eyeSquintLeft':.22,'eyeSquintRight':.22}),
+    'brow':morph({'browInnerUp':.55,'browOuterUpLeft':.35,'browOuterUpRight':.35,'eyeWideLeft':.35,'eyeWideRight':.35}),'open':morph({'jawOpen':.16,'mouthFunnel':.10})}
+# --- 唇の領域: 輪郭のエッジループを辿る
+adj={}
+for f in q:
+    for k in range(4): a,b=f[k],f[(k+1)%4]; adj.setdefault(a,set()).add(b); adj.setdefault(b,set()).add(a)
+ef={}
+for fi,f in enumerate(q):
+    for k in range(4): ef.setdefault(tuple(sorted((f[k],f[(k+1)%4]))),[]).append(fi)
+def loop(a,b,n=14):
+    out=[a,b]
+    for _ in range(n):
+        p,c=out[-2],out[-1]
+        if len(adj[c])!=4: break
+        fs=set(ef[tuple(sorted((p,c)))]); nx=[w for w in adj[c] if w!=p and not (set(ef[tuple(sorted((c,w)))])&fs)]
+        if len(nx)!=1: break
+        out.append(nx[0])
+    return out
+def start(c,s): return max((w for w in adj[c] if abs(x[w,0])>1e-3 and np.sign(x[w,0])==s),key=lambda w:abs(x[w,0]))
+up=[loop(455,start(455,s)) for s in (1,-1)]; lo=[loop(492,start(492,s)) for s in (1,-1)]
+def join(a,b):
+    A={v:i for i,v in enumerate(a)}
+    for j,w in enumerate(b):
+        if w in A: return a[:A[w]+1],b[:j+1]
+    return None
+bd=set(); info=[]
+for a,b in zip(up,lo):
+    r=join(a,b); info.append((r is not None,len(a),len(b)))
+    if r is None: # 口角で最も近い所まで
+        D=np.linalg.norm(x[a][:,None]-x[b][None],axis=2); i,j=np.unravel_index(D[4:,4:].argmin(),D[4:,4:].shape); r=(a[:i+5],b[:j+5])
+    for L in r: bd|={tuple(sorted(e)) for e in zip(L[:-1],L[1:])}
+print('lip loops',info)
+seen=set(); st=[f for c in (467,468,495,513,474,494) for f in range(len(q)) if c in q[f]]
+fc=x[q].mean(1)
+while st:
+    f=st.pop()
+    if f in seen or fc[f,2]<x[455,2]-.17 or abs(fc[f,0])>.32 or not(x[492,1]-.05<fc[f,1]<x[455,1]+.05): continue
+    seen.add(f)
+    for k in range(4):
+        e=tuple(sorted((q[f][k],q[f][(k+1)%4])))
+        if e in bd: continue
+        st+=[h for h in ef[e] if h!=f]
+cnt=np.zeros(len(x)); tot=np.zeros(len(x)); np.add.at(tot,q.ravel(),1)
+for f in seen: np.add.at(cnt,q[f],1)
+lip=np.where(cnt>0,cnt/np.maximum(tot,1),0); bl=np.array(sorted({a for e in bd for a in e})); lip[bl]=.5; print('lip faces',len(seen))
+# --- 残す面: 頭・首・肩・腕（胴はドレスの下なので胸元の少し下まで）
+fy=x[q].mean(1); neck=J['neck_01']; armw=Wm[:,[bones.index(b) for b in bones if b.split('_')[0] in('upperarm','lowerarm','hand','thumb','index','middle','ring','pinky')]].sum(1)
+bust=J['spine_03'][1]; keep=(fy[:,1]>neck[1]-2.35)|(armw[q].mean(1)>.5); Q0=q[keep]
+isneck=lambda P:P[:,1]>neck[1]+.15
+S1,Q1=cc_operator(Q0,len(x)); y1=S1@x; n1=len(y1); S2,Q2=cc_operator(Q1,n1); S=(S2@S1).tocsr()
+headF=isneck(y1[Q1].mean(1)); h2=np.repeat(headF,4); assert (Q2[0::4,0]==Q1[:,0]).all()
+Y=S@x
+# 段差境界: 細かい側の辺中点を粗い側の線分上へ
+own={}
+for fi,f in enumerate(Q1):
+    for k in range(4): own.setdefault(tuple(sorted((f[k],f[(k+1)%4]))),[]).append(fi)
+S=S.tolil(); eid={}
+for fi in np.where(headF)[0]:
+    for k in range(4):
+        e=tuple(sorted((Q1[fi][k],Q1[fi][(k+1)%4]))); o=own[e]
+        if len(o)==2 and headF[o[0]]!=headF[o[1]]: mid=Q2[fi*4+k][1]; eid[mid]=e
+for m,(a,b) in eid.items(): S[m]=(S[a]+S[b])*.5
+S=S.tocsr(); Y=S@x
+quads=np.vstack([Q2[h2],Q1[~headF]]); u,quads=compact(quads,len(Y)); S=S[u]; Y=S@x; N=normals(Y,quads); print('skin verts',len(Y),'quads',len(quads))
+Ws=S@Wm; top=np.argsort(-Ws,1)[:,:4]; tw=np.take_along_axis(Ws,top,1); tw/=tw.sum(1,keepdims=True)
+# --- まばたき: 眼球へめり込まないよう押し出す
+morphs={k:S@m for k,m in MO.items()}
+lidw=np.zeros(len(Y))
+for s in 'lr':
+    c,r=eyes[s]; near=np.linalg.norm(Y-c,axis=1)<r*2.2
+    for k in ('blink','smile','brow'):
+        P=Y[near]+morphs[k][near]; d=P-c; L=np.linalg.norm(d,axis=1); rr=r*1.045; bad=(L<rr)&(np.linalg.norm(Y[near]-c,axis=1)>r*.98); P[bad]=c+d[bad]/L[bad,None]*rr; idx=np.where(near)[0]; morphs[k][idx]=P-Y[idx]
+    d=np.linalg.norm(Y-c,axis=1); lidw=np.maximum(lidw,(1-smooth((d/r-1.15)/.35))*(Y[:,2]>c[2]-r*.2))
+# --- 化粧マスク
+E=x[455]; m=np.zeros((len(Y),4)); m[:,0]=S@lip
+def ga(p,s): d=(Y-np.asarray(p))/np.asarray(s); return np.exp(-(d*d).sum(1))
+ex=eyes['l'][0]; r=eyes['l'][1]; tip=max((i for i in np.unique(q) if abs(x[i,0])<1e-3 and cy-.7<x[i,1]<cy),key=lambda i:x[i,2]); NT=x[tip]
+for s in (1,-1): m[:,1]+=ga([s*(ex[0]+.12),cy-.40,ex[2]+.10],[.24,.17,.34])
+m[:,1]+=.55*ga(NT,[.10,.09,.12])+.25*ga([0,x[492,1]-.17,1.25],[.12,.08,.2])
+up_=smooth((Y[:,1]-cy)/.05)
+for s in 'lr':
+    c,r=eyes[s]; d=np.linalg.norm((Y-c)/[1.15,.95,1],axis=1)/r; m[:,2]+=np.exp(-((d-1.10)/.16)**2)*(.35+.65*(Y[:,1]>c[1]))*(Y[:,2]>c[2])
+ear=S@np.isin(np.arange(len(x)),np.unique(q[(abs(fc[:,0])>.62)&(abs(fc[:,1]-(cy-.12))<.45)&(fc[:,2]<.75)&(fc[:,2]>.0)])).astype(float); m[:,3]=np.clip(ear+ga(NT-[0,.05,.05],[.16,.10,.12])*.6,0,1)
+# --- まつげ（helperの根元列に沿って1本ずつ、反りのあるテーパー管）
+def tube(path,rad,sides=4,phase=0):
+    n=len(path); t=np.gradient(path,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-12; ref=np.array([.13,.21,.97]); a=np.cross(t,ref); a/=np.linalg.norm(a,axis=1,keepdims=True)+1e-9; b=np.cross(t,a)
+    an=np.arange(sides)*2*np.pi/sides+phase; P=path[:,None]+(np.cos(an)[None,:,None]*a[:,None]+np.sin(an)[None,:,None]*b[:,None])*np.asarray(rad)[:,None,None]; Nn=(np.cos(an)[None,:,None]*a[:,None]+np.sin(an)[None,:,None]*b[:,None])
+    i=np.arange((n-1)*sides).reshape(n-1,sides); j=np.roll(i,-1,1); f=np.stack([i,j,j+sides,i+sides],-1).reshape(-1,4); T=np.repeat(t[:,None],sides,1); return P.reshape(-1,3),Nn.reshape(-1,3),T.reshape(-1,3),f
+tree=cKDTree(Y[Y[:,1]>cy-1]); hid=np.where(Y[:,1]>cy-1)[0]
+HP=[];HN=[];HF=[];HM={k:[] for k in morphs};HK=[];nv=0
+def add(path,rad,root_m,kind,sides=4,bl=None):
+    global nv
+    P,Nn,T,f=tube(path,rad,sides); HP.append(P);HN.append(T);HF.append(f+nv); n=len(path)
+    for k in morphs:
+        d=np.repeat(root_m[k][None],n,0)
+        if k=='blink' and bl is not None: d=d+bl
+        HM[k].append(np.repeat(d,sides,0))
+    HK.append(np.column_stack([np.full(len(P),kind),np.repeat(np.linspace(0,1,n),sides)])); nv+=len(P)
+def lashes(s,upper):
+    c,r=eyes[s]; k=f'helper-{s}-eyelashes-{2 if upper else 1}'; idx=np.unique(g[k]); L=x[idx]; d=np.linalg.norm(L-c,axis=1); X=L[:,0]*np.sign(c[0])
+    # まぶた縁: 細分メッシュ上で眼球に最も近い縁の頂点を x ごとに拾う
+    near=np.where((np.linalg.norm(Y-c,axis=1)<r*1.13)&(Y[:,2]>c[2]+r*.05)&((Y[:,1]>c[1]-.012) if upper else (Y[:,1]<c[1]-.012)))[0]
+    ang=np.arctan2((Y[near,0]-c[0])*np.sign(c[0]),Y[near,2]-c[2]); bins=np.linspace(ang.min()+.03,ang.max()-.02,26); rim=[]
+    for a in bins:
+        sel=near[np.abs(ang-a)<.05]
+        if len(sel)==0: continue
+        i=sel[np.argmin(np.abs(Y[sel,1]-c[1]))] ; rim.append((a,i))
+    A=np.array([a for a,_ in rim]); R=np.array([Y[i] for _,i in rim]); 
+    from numpy import interp
+    for _ in range(2): R[1:-1]=(R[:-2]+R[1:-1]*2+R[2:])/4
+    n=58 if upper else 30
+    for j in range(n):
+        t=(j+.5)/n; a=A[0]+(A[-1]-A[0])*t+rng.normal(0,.006); p=np.array([interp(a,A,R[:,k]) for k in range(3)]); i=rim[int(np.argmin(np.abs(A-a)))][1]
+        out=(p-c)/np.linalg.norm(p-c); side=np.array([np.sign(c[0]),0,0]); fan=(t-.42)*1.5
+        ln=r*((.33+.27*np.sin(np.pi*min(1,t*.62+.30))*(.6+.75*t)) if upper else .20+.10*t)*rng.uniform(.82,1.08); uy=1 if upper else -1
+        d0=out*1.0+side*fan*.55+np.array([0,-.10*uy,.10]); d0/=np.linalg.norm(d0); up2=np.array([0,uy,0]); s_=np.linspace(0,1,7)[:,None]
+        path=p-out*.012+d0*ln*s_*(1-.28*s_**2)+up2*ln*(.78 if upper else .55)*s_**2.1+side*fan*ln*.22*s_**2
+        path+=rng.normal(0,.0035,3)*s_**2; rad=(.0040 if upper else .0024)*(1-np.linspace(0,1,7)**1.6*.92)
+        rel=path-path[0]; bl=np.zeros((7,3))
+        if upper: bl[:,1]=-(rel[:,1]*1.35)-np.linspace(0,1,7)*ln*.18
+        add(path,rad,{k:morphs[k][i] for k in morphs},0,4,bl)
+for s in 'lr': lashes(s,True); lashes(s,False)
+nl=nv
+# --- 眉（毛流れのある1本ずつの立体毛。遠い側の眉が回り込んで見えるよう面に沿わせる）
+from scipy.interpolate import interp1d
+def brow(s):
+    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=np.array([.285,.325,.355,.360,.315,.235]); wd=np.array([.028,.035,.033,.027,.018,.006])
+    kx=np.linspace(0,1,6); fx=interp1d(kx,bx,'cubic'); fy=interp1d(kx,by,'cubic'); fw=interp1d(kx,wd,'linear'); T2=cKDTree(Y[hid][:,:2]); front=Y[hid][:,2]>c[2]-.55; H=hid[front]; T2=cKDTree(Y[H][:,:2])
+    def surf(px,py):
+        d,i=T2.query(np.column_stack([px,py]),k=6); w=1/(d+1e-3); w/=w.sum(1,keepdims=True); ii=H[i]; return (Y[ii]*w[...,None]).sum(1),(N[ii]*w[...,None]).sum(1),ii[:,0]
+    n=230
+    for j in range(n):
+        t=rng.beta(1.05,1.10)*.985; v=rng.uniform(-1,1); w=float(fw(t)); X=float(fx(t)); Yy=float(fy(t))+v*w; tx=float(fx(min(1,t+.02))-fx(max(0,t-.02))); ty=float(fy(min(1,t+.02))-fy(max(0,t-.02))); al=np.arctan2(ty,tx)
+        lift=(1.05*(1-t)**2.2+.10)-v*.32*(1-t*.5); a=al+lift*(.9 if v<.4 else .55); ln=rng.uniform(.075,.115)*(1-.42*t); m_=5
+        S_=np.linspace(0,1,m_); aa=a-(a-al)*S_*.65; px=X+np.concatenate([[0],np.cumsum(np.cos(aa[:-1]))])*ln/(m_-1); py=Yy+np.concatenate([[0],np.cumsum(np.sin(aa[:-1]))])*ln/(m_-1)
+        P,Nn,ii=surf(c[0]*0+sg*px*1.0+0,cy+py); lift_=.004+.012*np.sin(np.pi*S_*.6)*rng.uniform(.6,1.2); path=P+Nn*lift_[:,None]; rad=.0032*rng.uniform(.75,1.1)*(1-S_**2*.88)
+        add(path,rad,{k:morphs[k][ii[0]] for k in morphs},1,3)
+for s in 'lr': brow(s)
+print('lash verts',nl,'brow verts',nv-nl)
+hair=dict(p=np.vstack(HP),t=np.vstack(HN),f=np.vstack(HF),k=np.vstack(HK),m={k:np.vstack(v) for k,v in HM.items()})
+def M(a): return (a+OFF)*SC
+out=dict(Y=M(Y),N=N,quads=quads,ji=top,jw=tw,mask=np.clip(m,0,1),lid=lidw,morph={k:v*SC for k,v in morphs.items()},fine=dict(p=M(hair['p']),t=hair['t'],f=hair['f'],k=hair['k'],m={k:v*SC for k,v in hair['m'].items()}),
+ eyes={s:(M(c),r*SC) for s,(c,r) in eyes.items()},bones=bones,J={k:M(v) for k,v in J.items() if v is not None},Jt={k:M(v) for k,v in Jt.items() if v is not None},parent={b:rig[b]['parent'] for b in bones},
+ base=M(x),baseN=normals(x,q),baseQ=q,baseW=Wm,tip=M(NT),helpers={k:np.unique(v) for k,v in g.items() if k.startswith('helper')},Hq={k:v for k,v in g.items() if k in('helper-hair','helper-skirt','helper-tights')})
+pickle.dump(out,open('build/skin.pkl','wb')); print('eye',out['eyes'],'neck',out['J']['neck_01'],'head',out['J']['head'],'waist',out['J']['spine_01'],'H',out['Y'][:,1].max())

@@ -1,0 +1,4 @@
+// スカートを実行時と同じWASMで落ち着くまで回し、初期形として焼く
+import fs from 'fs'; const P=JSON.parse(fs.readFileSync('build/cloth_in.json')); const {instance:{exports:E}}=await WebAssembly.instantiate(fs.readFileSync('src/sim.wasm'));
+const {C,R,rv,rw,pin,cone,init}=P; const px=E.clothInit(C,R); const f=(p,n)=>new Float32Array(E.memory.buffer,p,n); f(px,C*R*3).set(init); f(E.clothRestW(),R).set(rw); f(E.clothPin(),C*3).set(pin); const pc=E.alloc(4*16),ps=E.alloc(4*16),pw=E.alloc(16); f(pc,7).set(cone);
+const t=Date.now(); for(let i=0;i<540;i++){f(pw,3).set([Math.sin(i*.05)*.5*(i<200),0,Math.cos(i*.037)*.4*(i<200)]);E.clothStep(1/60,4,rv,.006,pc,ps,0,pw);} const o=f(px,C*R*3).slice(); let v=0; const vv=f(E.clothV(),C*R*3); for(const x of vv)v=Math.max(v,Math.abs(x)); console.log('settle',Date.now()-t,'ms/540step  vmax',v.toFixed(3),'hemR',Math.hypot(o[(C*(R-1))*3],o[(C*(R-1))*3+2]).toFixed(3)); fs.writeFileSync('build/cloth_out.f4',Buffer.from(o.buffer));

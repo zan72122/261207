@@ -1,0 +1,187 @@
+"""ドレス: ボディス（素体の体表から張り出し＋平滑）・襟ぐりの縁飾り・パフ袖・腰のサッシュ・金糸の蔓・花びらの重ね・ネックレス・ティアラ・髪花・布の初期形"""
+import sys,json,subprocess; sys.path.insert(0,'tools')
+from mh import *; from clay_lib import tri,sphere; import pickle
+from scipy.spatial import cKDTree
+rng=np.random.default_rng(5); D=pickle.load(open('build/skin.pkl','rb')); bones=D['bones']; J=D['J']; Jt=D['Jt']; X=D['base']; q=D['baseQ']; Wm=D['baseW']; out={}
+bi=bones.index; hd=bi('head')
+def acc(): return dict(p=[],n=[],i=[],ji=[],jw=[],a=[],nv=0)
+def put(m,p,n,f,ji,jw,a):
+    k=len(p)
+    if np.ndim(ji)==2 and len(ji)==1 and k>1: ji=np.repeat(ji,k,0); jw=np.repeat(jw,k,0)
+    if np.ndim(ji)==0: ji=np.tile([ji,0,0,0],(k,1)); jw=np.tile([1.,0,0,0],(k,1))
+    f=tri(f) if f.shape[1]==4 else f; c_f=(np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]])*n[f].sum(1)).sum(1)<0; f=np.where(c_f[:,None],f[:,[0,2,1]],f)
+    m['p'].append(p);m['n'].append(n);m['i'].append(tri(f)+m['nv'] if f.shape[1]==4 else f+m['nv']);m['ji'].append(ji);m['jw'].append(jw);m['a'].append(np.broadcast_to(a,(k,4)).copy());m['nv']+=k
+def fin(m): return {k:np.vstack(m[k]) for k in ('p','n','i','ji','jw','a')}
+def tnorm(p,t):
+    n=np.zeros_like(p); fn=np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]]); [np.add.at(n,t[:,k],fn) for k in range(3)]; return n/(np.linalg.norm(n,axis=1,keepdims=True)+1e-12)
+def top4(w): j=np.argsort(-w,1)[:,:4]; v=np.take_along_axis(w,j,1); return j,v/v.sum(1,keepdims=True)
+WY=J['spine_01'][1]+.075; print('waist y',WY)
+armi=[k for k,b in enumerate(bones) if b.split('_')[0] in('upperarm','lowerarm','hand','thumb','index','middle','ring','pinky')]
+arm=Wm[:,armi].sum(1); tq=q[(X[q].mean(1)[:,1]>WY-.12)&(X[q].mean(1)[:,1]<1.36)&(arm[q].mean(1)<.35)]
+S1,Q1=cc_operator(tq,len(X)); u,Qb=compact(Q1,S1.shape[0]); S=S1[u]; B=S@X; WB=S@Wm
+# コルセットの型: 各高さの断面を凸包で包み（布は凹みに沿わない）、縦に均した滑らかな胴
+AX=np.array([0,-.004]); NT_,NY_=192,76; ys=np.linspace(WY-.06,1.30,NY_); ths=np.arange(NT_)/NT_*2*np.pi-np.pi; R=np.zeros((NY_,NT_))
+from scipy.spatial import ConvexHull
+for r,y in enumerate(ys):
+    k=np.abs(B[:,1]-y)<.012; pt=B[k][:,[0,2]]-AX; h=pt[ConvexHull(pt).vertices]; h=np.vstack([h,h[:1]]); 
+    for j,a_ in enumerate(ths):
+        d=np.array([np.sin(a_),np.cos(a_)]); best=0
+        for e in range(len(h)-1):
+            p0,p1=h[e],h[e+1]; dn=d[0]*(p0[1]-p1[1])-d[1]*(p0[0]-p1[0]); 
+            if abs(dn)<1e-12: continue
+            t_=(p0[0]*(p0[1]-p1[1])-p0[1]*(p0[0]-p1[0]))/dn; w_=(d[0]*p0[1]-d[1]*p0[0])/dn
+            if t_>0 and -1e-6<=w_<=1+1e-6: best=max(best,t_)
+        R[r,j]=best
+from scipy.ndimage import gaussian_filter1d as gf
+fr=np.clip(np.cos(ths),0,1)**1.5
+Rs=gf(gf(R,3.6,axis=0,mode='nearest'),2.2,axis=1,mode='wrap'); lin=Rs[14][None]+(Rs[-14]-Rs[14])[None]*np.linspace(0,1,NY_)[:,None]; bump=np.maximum(Rs-lin,0); Rs=Rs-bump*.38*fr[None]  # 胸元は控えめでなめらかな一枚の曲面に
+R2=np.maximum(Rs,0)+.0065; P=np.stack([AX[0]+np.sin(ths)[None]*R2,np.repeat(ys[:,None],NT_,1),AX[1]+np.cos(ths)[None]*R2],-1).reshape(-1,3); i=np.arange(NT_*NY_).reshape(NY_,NT_); Q=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4)
+d_,i_=cKDTree(B).query(P,k=6); w_=1/(d_+.004)**2; w_/=w_.sum(1,keepdims=True); W=(WB[i_]*w_[...,None]).sum(1); W[:,armi]=0; W/=W.sum(1,keepdims=True); t=tri(Q)
+def neck(x,z):
+    a_=np.abs(np.arctan2(x,z+.004)); return np.interp(a_,[0,.10,.30,.55,.85,1.25,1.6,2.2,2.7,np.pi],[1.214,1.221,1.243,1.247,1.243,1.240,1.238,1.228,1.220,1.217])
+def clip(p,t,attrs,f):
+    p=list(p); at=[list(a) for a in attrs]; f=list(f); cut={}; o=[]
+    def cp(a,b):
+        k=(min(a,b),max(a,b))
+        if k not in cut:
+            s=f[a]/(f[a]-f[b]); cut[k]=len(p); p.append(p[a]+(p[b]-p[a])*s); [x.append(x[a]+(x[b]-x[a])*s) for x in at]; f.append(0.)
+        return cut[k]
+    bd=[]
+    for T in t:
+        s=[f[v]>0 for v in T]; k=sum(s)
+        if k==3: o.append(T)
+        elif k==1: i=s.index(True); a,b,c_=T[i],T[(i+1)%3],T[(i+2)%3]; x,y=cp(a,b),cp(a,c_); o.append([a,x,y]); bd.append((x,y))
+        elif k==2: i=s.index(False); a,b,c_=T[i],T[(i+1)%3],T[(i+2)%3]; x,y=cp(a,b),cp(a,c_); o+= [[x,b,c_],[x,c_,y]]; bd.append((y,x))
+    return np.array(p),np.array(o),[np.array(x) for x in at],bd
+def loops(bd):
+    nx=dict(bd); L=[]
+    while nx:
+        a=next(iter(nx)); l=[a]; b=nx.pop(a)
+        while b in nx: l.append(b); b=nx.pop(b)
+        l.append(b); L.append(l)
+    return sorted(L,key=lambda l:-len(l))
+p,t1,(w1,),bd=clip(P,t,[W],neck(P[:,0],P[:,2])-P[:,1]); p2,t2,(w2,),bd2=clip(p,t1,[w1],p[:,1]-(WY-.052))
+us=np.unique(t2); mp=-np.ones(len(p2),int); mp[us]=np.arange(len(us)); bp=p2[us]; bt=mp[t2]; bn=tnorm(bp,bt); ji,jw=top4(w2[us]); m=acc(); th=np.arctan2(bp[:,0],bp[:,2]); put(m,bp,bn,bt,ji,jw,np.column_stack([(th+np.pi)/2/np.pi,(bp[:,1]-WY)/.36,np.zeros(len(bp)),np.zeros(len(bp))])); out['bodice']=fin(m); print('bodice',len(bp))
+Y_=D['Y']; aw=(np.isin(D['ji'],armi)*D['jw']).sum(1); cov=(aw<.5)&(Y_[:,1]<neck(Y_[:,0],Y_[:,2])-.012); dq=D['quads']; vis=~cov[dq].all(1); DV=dict(D); DV['quads']=dq[vis]; pickle.dump(DV,open('build/skin_vis.pkl','wb')); print('visible skin quads',vis.sum(),'/',len(dq))
+G=acc(); F=acc() # G: 金・宝石  F: 布の小物（袖・サッシュ・花）
+def frame(path,ref=None,closed=False):
+    t=np.gradient(path,axis=0) if not closed else (np.roll(path,-1,0)-np.roll(path,1,0)); t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-12; r=np.array([0,1,.01]) if ref is None else ref; a=r-t*(t*r).sum(1,keepdims=True); a/=np.linalg.norm(a,axis=1,keepdims=True)+1e-9; return t,a,np.cross(t,a)
+def sweep(m,path,rad,ji,jw,attr,sides=7,closed=False,ref=None,flat=1.,tw=0):
+    t,a,b=frame(path,ref,closed); n=len(path); an=np.arange(sides)*2*np.pi/sides; rad=np.broadcast_to(rad,(n,)); s=np.linspace(0,tw,n); ca=np.cos(an[None]+s[:,None]); sa=np.sin(an[None]+s[:,None])
+    V=path[:,None]+a[:,None]*(ca*rad[:,None])[...,None]+b[:,None]*(sa*rad[:,None]*flat)[...,None]; nn=a[:,None]*ca[...,None]*flat+b[:,None]*sa[...,None]; nn/=np.linalg.norm(nn,axis=-1,keepdims=True)
+    k=n if closed else n-1; i=np.arange(n*sides).reshape(n,sides); j=np.roll(i,-1,1); i2=np.roll(i,-1,0); j2=np.roll(j,-1,0); f=np.stack([i,i2,j2,j],-1)[:k].reshape(-1,4)
+    if np.ndim(ji)>0: ji=np.repeat(ji,sides,0); jw=np.repeat(jw,sides,0)
+    put(m,V.reshape(-1,3),nn.reshape(-1,3),f,ji,jw,attr)
+def resample(path,n,closed):
+    p=np.vstack([path,path[:1]]) if closed else path; s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]; u=np.linspace(0,s[-1],n+1)[:-1] if closed else np.linspace(0,s[-1],n); return np.stack([np.interp(u,s,p[:,k]) for k in range(3)],1)
+def smoothp(p,k,closed):
+    for _ in range(k): p=(np.roll(p,1,0)+2*p+np.roll(p,-1,0))/4 if closed else np.vstack([p[:1],(p[:-2]+2*p[1:-1]+p[2:])/4,p[-1:]])
+    return p
+def wt(P,src=p2,w=w2): d,i=cKDTree(src).query(P); return top4(w[i])
+tw,ta=cKDTree(bp),None
+def surf(P,off):
+    d,i=tw.query(P,k=6); w=1/(d+1e-3)**2; w/=w.sum(1,keepdims=True); nn=(bn[i]*w[...,None]).sum(1); nn/=np.linalg.norm(nn,axis=1,keepdims=True); s=((P[:,None]-bp[i])*bn[i]).sum(-1); s=(s*w).sum(1); return P-nn*(s-off)[:,None],nn
+# 襟ぐり: 撚り紐＋小粒の飾り＋フリル
+for l in loops(bd)[:1]:
+    e=smoothp(resample(p[np.array(l)],260,True),3,True); jj=wt(e); 
+    for k in range(2): ph=np.arange(260)/260*2*np.pi*52+k*np.pi; t_,a_,b_=frame(e,closed=True); sweep(G,e+a_*(.0016*np.cos(ph))[:,None]+b_*(.0016*np.sin(ph))[:,None],.0019,*jj,[0,.3+.2*k,0,0],6,True)
+    # レースの波縁（薄い立体）
+    n=520; e2=smoothp(resample(p[np.array(l)],n,True),3,True); ps,nn=surf(e2,.001); t_,_,_=frame(e2,closed=True); up=np.array([0,1.,0]); R=4; rows=[]; nr=[]; s=np.arange(n)/n*2*np.pi*46
+    for r in range(R): v=r/(R-1); rows.append(e2+up*(.0145*v*(.72+.28*np.abs(np.sin(s/2)))[:,None])+nn*((.002+.0058*v*np.sin(s)*v+.003*v)[:,None])); 
+    V=np.vstack(rows); i=np.arange(R*n).reshape(R,n); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); jl=wt(V); put(F,V,tnorm(V,tri(f)),f,*jl,np.column_stack([np.tile(s/2/np.pi%1,R),np.repeat(np.linspace(0,1,R),n),np.full(R*n,3.),np.zeros(R*n)]))
+# 金糸の蔓（中央から左右へ、ボディスの面に沿う）＋小花
+def onb(x,y): # 正面側の体表へ投影
+    pts=np.column_stack([x,y,np.full(len(x),.30)]); fr=bn[:,2]>.0; T=cKDTree(bp[fr][:,:2]); d,i=T.query(pts[:,:2],k=4); w=1/(d+5e-4); w/=w.sum(1,keepdims=True); return (bp[fr][i]*w[...,None]).sum(1),(bn[fr][i]*w[...,None]).sum(1)
+def petalflower(m,c,nr,r,npet,attr,ji,jw,cup=.35,rot=0,core=True):
+    nr=nr/np.linalg.norm(nr); a=np.cross(nr,[.1,1,.2]); a/=np.linalg.norm(a); b=np.cross(nr,a)
+    for k in range(npet):
+        an=rot+k*2*np.pi/npet; d=a*np.cos(an)+b*np.sin(an); e=np.cross(nr,d); U,V=np.meshgrid(np.linspace(0,1,7),np.linspace(-1,1,7),indexing='ij'); w=.56*np.sin(np.pi*np.clip(U*.86+.07,0,1))**.75*(2.2/npet+.18); PP=c+(d[None,None]*(U*r)[...,None]+e[None,None]*(V*w*r)[...,None]+nr[None,None]*(r*(cup*U**1.6+.16*V**2*np.sin(np.pi*U)-.10*np.maximum(0,U-.8)*5*.4+.012*(k%2)))[...,None]); i=np.arange(49).reshape(7,7); f=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); PP=PP.reshape(-1,3); at=np.column_stack([U.ravel(),V.ravel()*.5+.5,np.full(49,attr[2]),np.full(49,attr[3])]); put(m,PP,tnorm(PP,tri(f)),f,ji,jw,at)
+    if core: s,sf=sphere(c+nr*r*.10,r*.20,8,6); put(G,s,(s-c-nr*r*.10)/(r*.2),sf,ji,jw,[0,.8,0,0])
+for s in (1,-1):
+    for k,(x0,y0,amp,L_,cur) in enumerate([(.004,WY+.02,.020,.235,1.),(.010,WY+.10,.016,.150,1.25),(.018,WY+.03,.014,.150,1.6)]):
+        u=np.linspace(0,1,70); y=y0+L_*u; x=s*(x0+.075*cur*u**1.2+amp*np.sin(u*9+k)); ok=y<neck(x,np.full(70,.1))-.008; x,y=x[ok],y[ok]; pt,nn=onb(x,y); pt=smoothp(pt,4,False)+nn*.0012; jj=wt(pt); sweep(G,pt,.00115*(1-.5*np.linspace(0,1,len(pt))),*jj,[0,.5,0,0],5)
+        for c_ in range(5,len(pt)-3,9): # 渦と葉
+            d=(pt[c_+2]-pt[c_-2]); d/=np.linalg.norm(d); e=np.cross(nn[c_],d)*(1 if (c_//9)%2 else -1); h=np.linspace(0,1,16); sp_=pt[c_]+d*(.012*np.sin(h*4.2))[:,None]+e*(.013*(1-np.cos(h*4.2))*.62*(1-.25*h))[:,None]; sp_,_=surf(sp_,.0014); sweep(G,sp_,.0008*(1-.6*h),*wt(sp_),[0,.5,0,0],5)
+            for z in (.35,): petalflower(G,sp_[-1],nn[c_],.0052,5,[0,.6,0,0],wt(sp_[-1:])[0],wt(sp_[-1:])[1],.2)
+# --- パフ袖（肩から上腕。ギャザーの立体ひだ）
+for s_ in 'lr':
+    a0=J[f'upperarm_{s_}']; a1=J[f'lowerarm_{s_}']; ax=a1-a0; L_=np.linalg.norm(ax); ax/=L_; sg=np.sign(a0[0]); up=np.array([0,1.,0]); e1=up-ax*(ax@up); e1/=np.linalg.norm(e1); e2=np.cross(ax,e1); nu,nv_=200,30; U=np.arange(nu)/nu*2*np.pi; V=np.linspace(0,1,nv_)
+    st=-.052; Ls=.180; prof=np.interp(V,[0,.08,.22,.42,.62,.80,.93,1],[.047,.064,.0835,.0915,.0885,.073,.053,.0465]); prof=np.convolve(np.pad(prof,2,'edge'),np.ones(5)/5,'valid'); prof[-1]=.0455
+    gath=np.sin(U*17+1.1*np.sin(U*3))[None]*(.0040*np.exp(-((V-.02)/.22)**2)+.0068*np.exp(-((V-.98)/.30)**2))[:,None]+np.sin(U*7+1.7)[None]*(.0042*np.sin(np.pi*V))[:,None]
+    R=prof[:,None]+gath; topb=(.012*np.sin(np.pi*V)[:,None]*np.clip(np.cos(U),0,1)[None]); R=R+topb
+    P_=a0+ax*(st+Ls*V)[:,None,None]+(e1[None,None]*(np.cos(U)[None]*R*1.0)[...,None]+e2[None,None]*(np.sin(U)[None]*R*.96)[...,None]); 
+    i=np.arange(nu*nv_).reshape(nv_,nu); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); f=f[:,::-1] if np.cross(P_[0,1]-P_[0,0],P_[1,0]-P_[0,0])@(P_[0,0]-a0-ax*st)>0 else f; V_=P_.reshape(-1,3)
+    w=np.zeros((len(V_),len(bones))); bl=np.repeat(np.clip((V-.02)/.45,0,1),nu); w[:,bi(f'upperarm_{s_}')]=.35+.65*bl; w[:,bi(f'clavicle_{s_}')]=.65*(1-bl); n_=tnorm(V_,tri(f)); 
+    if ((V_-(a0+ax*(st+Ls*.5)))*n_).sum(1).mean()<0: f=f[:,::-1]; n_=-n_
+    put(F,V_,n_,f,*top4(w),np.column_stack([np.tile(U/2/np.pi,nv_),np.repeat(V,nu),np.full(len(V_),1.),np.zeros(len(V_))]))
+    # 袖口の帯＋小フリル
+    c_=a0+ax*(st+Ls*1.0); w1_=np.zeros((1,len(bones))); w1_[0,bi(f'upperarm_{s_}')]=1; jj=top4(w1_); ring=c_+(e1[None]*np.cos(U)[:,None]+e2[None]*np.sin(U)[:,None])*.0475; sweep(F,ring[::2],.0042,*[np.repeat(z,100,0) for z in jj],[0,.5,2.,0],8,True,ref=np.repeat(ax[None],100,0),flat=.45)
+    for z_ in (-.0045,.0045): sweep(G,ring[::2]+ax*z_,.0011,*[np.repeat(z,100,0) for z in jj],[0,.5,0,0],5,True)
+    rows=[]; R=5
+    for r in range(R): v=r/(R-1); rows.append(c_+ax*(.004+.024*v)+(e1[None]*np.cos(U)[:,None]+e2[None]*np.sin(U)[:,None])*(.0465+.006*v+.0055*v*np.sin(U*19))[:,None])
+    V_=np.vstack(rows); i=np.arange(R*nu).reshape(R,nu); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); put(F,V_,tnorm(V_,tri(f)),f,*jj,np.column_stack([np.tile(U*19/2/np.pi%1,R),np.repeat(np.linspace(0,1,R),nu),np.full(len(V_),3.),np.zeros(len(V_))]))
+    petalflower(F,c_+e1*.052*.35+np.array([sg*.0,0,1.])*.050*.94+ax*.0,np.array([sg*.25,.1,1.]),.0125,5,[0,0,4.,.2],*jj)
+# --- 腰: 帯と花束飾り
+an_=np.arange(240)/240*2*np.pi; 
+def ring(y,off):
+    a0=np.arctan2(bp[:,0]-AX[0],bp[:,2]-AX[1]); r0=np.hypot(bp[:,0]-AX[0],bp[:,2]-AX[1]); T=cKDTree(np.column_stack([np.cos(a0)*.1,np.sin(a0)*.1,bp[:,1]])); d,i=T.query(np.column_stack([np.cos(an_)*.1,np.sin(an_)*.1,np.broadcast_to(y,(240,))]),k=6); w=1/(d+1e-3)**2; r=(r0[i]*w).sum(1)/w.sum(1)+off; return np.column_stack([AX[0]+np.sin(an_)*r,np.broadcast_to(y,(240,)),AX[1]+np.cos(an_)*r])
+dip=-.004-.012*np.exp(-(((an_+np.pi)%(2*np.pi)-np.pi)/.8)**2); e=ring(WY+dip,.0); cen=e.mean(0)*[1,0,1]; jw_=np.zeros((240,len(bones))); jw_[:,bi('spine_01')]=1; jb=top4(jw_); upr=np.repeat([[0,1.,0]],240,0)
+for k,(dy,r_) in enumerate([(.016,.0088),(.005,.0094),(-.006,.0094),(-.017,.0088)]): sweep(F,ring(WY+dip+dy+.0016*np.sin(an_*(3+k)+k),.0022),r_,*jb,[0,.5,2.,0],9,True,ref=upr,flat=.46)
+for dy in (.0262,-.0272): sweep(G,ring(WY+dip+dy,.0024),.0013,*jb,[0,.5,0,0],6,True)
+waist=ring(WY+dip-.024,.0028); e=ring(WY+dip,.0050); f0=e[np.argmax(e[:,2]-np.abs(e[:,0]+.035)*2)]
+jo=(jb[0][:1],jb[1][:1])
+for dx,dy,r_,np_,tn in [(0,.004,.026,6,.0),(.034,-.004,.019,5,.35),(-.031,-.006,.020,5,.7),(.012,-.027,.016,5,.5),(-.014,.029,.014,5,.9),(-.050,.006,.013,5,.2)]:
+    c_=f0+np.array([dx,dy,.012-abs(dx)*.32]); petalflower(F,c_,np.array([dx*9,dy*6+.15,1.]),r_,np_,[0,0,4.,tn],*jo,.42,rng.random()*2); petalflower(F,c_+np.array([0,0,r_*.10]),np.array([dx*9,dy*6+.15,1.]),r_*.62,np_,[0,0,4.,tn+.05],*jo,.75,.5+rng.random())
+for dx,dy,an in [(.055,.006,.2),(-.068,.0,2.9),(.030,-.036,-.9),(-.030,-.035,-2.2),(.022,.026,.9)]: # 葉
+    U,V=np.meshgrid(np.linspace(0,1,9),np.linspace(-1,1,5),indexing='ij'); d=np.array([np.cos(an),np.sin(an),0]); e_=np.array([-d[1],d[0],0]); w_=.0085*np.sin(np.pi*np.clip(U*.95+.03,0,1))**.8; pp=f0+np.array([dx*.72,dy*.7,.012-abs(dx)*.32])+d*(U*.034)[...,None]+e_*(V*w_)[...,None]+np.array([0,0,1.])*(.006*U-.018*U**2+.004*np.abs(V))[...,None]; i=np.arange(45).reshape(9,5); fa=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); pp=pp.reshape(-1,3); put(F,pp,tnorm(pp,tri(fa)),fa,*jo,np.column_stack([U.ravel(),V.ravel()*.5+.5,np.full(45,5.),np.zeros(45)]))
+s1,f1=sphere(np.zeros(3),1.,28,20); z=s1[:,2]; w_=np.interp(z,[-1,-.6,0,.5,.85,1],[.62,.72,.80,1.,.80,.55]); SH_=acc(); pp=np.column_stack([s1[:,0]*.037*w_,.036+np.where(s1[:,1]>0,s1[:,1]*np.interp(z,[-1,-.2,.4,1],[.050,.040,.026,.016]),s1[:,1]*.034),z*.115]); put(SH_,pp,tnorm(pp,tri(f1) if f1.shape[1]==4 else f1),f1,0,None,[0,.5,2.,0]); out['shoe']=fin(SH_) # サテンの靴（片足・裾から爪先が覗く）
+# --- 首飾り（細い金鎖＋しずく形の宝石）
+sk=cKDTree(D['Y']); SN=D['N']; skw=(D['ji'],D['jw'])
+def skin_pt(P_,off):
+    d,i=sk.query(P_,k=5); w=1/(d+1e-3)**2; w/=w.sum(1,keepdims=True); nn=(SN[i]*w[...,None]).sum(1); nn/=np.linalg.norm(nn,axis=1,keepdims=True); s=(((P_[:,None]-D['Y'][i])*SN[i]).sum(-1)*w).sum(1); return P_-nn*(s-off)[:,None],nn,i[:,0]
+an=np.linspace(-np.pi,np.pi,161)[:-1]; nb=J['neck_01']; Pn=np.stack([.066*np.sin(an),nb[1]+.004-.040*np.clip(np.cos(an),0,1)**2.2+.012*np.clip(-np.cos(an),0,1),nb[2]+.004+.060*np.cos(an)],1)
+for _ in range(6): Pn,nn,ii=skin_pt(Pn,.0018); Pn=smoothp(Pn,3,True)
+jj=(D['ji'][ii],D['jw'][ii]); sweep(G,Pn,.0011+.0005*np.sin(np.arange(160)*np.pi/2),*jj,[0,.5,0,0],6,True)
+def gem(m,c,n_,r,el,ji,jw,tone):
+    n_=n_/np.linalg.norm(n_); a=np.cross([0,1.,.01],n_); a/=np.linalg.norm(a); b=np.cross(n_,a); an=np.arange(8)*np.pi/4; ring=lambda R,z:c+(a[None]*np.cos(an)[:,None]*R+b[None]*np.sin(an)[:,None]*R*el)+n_*z; P_=np.vstack([ring(r*.55,r*.55),ring(r,r*.18),ring(r*.9,-r*.1),[c+n_*r*.58]]); f=[]
+    for k in range(8): j=(k+1)%8; f+=[[24,k,j,j],[k,8+k,8+j,j],[8+k,16+k,16+j,8+j]]
+    f=tri(np.array(f)); V_=P_[f].reshape(-1,3); fn=np.repeat(np.cross(V_[1::3]-V_[0::3],V_[2::3]-V_[0::3]),3,0); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12; fl=(fn*(V_-c)).sum(1).mean()<0; put(m,V_,-fn if fl else fn,np.arange(len(V_)).reshape(-1,3)[:,::-1] if fl else np.arange(len(V_)).reshape(-1,3),ji,jw,[0,.5,1.,tone])
+k0=int(np.argmin(np.abs(an))); pc=Pn[k0]; jn=(jj[0][k0:k0+1],jj[1][k0:k0+1]); gem(G,pc+np.array([0,-.0125,.003]),np.array([0,.12,1.]),.0062,1.45,*jn,.0)
+for dk,r_ in [(7,.0030),(-7,.0030),(13,.0024),(-13,.0024)]: gem(G,Pn[k0+dk]+nn[k0+dk]*.0012+np.array([0,-.0035,0]),nn[k0+dk],r_,1.1,*jn,.35)
+# --- 耳飾り
+for s in (1,-1):
+    ear=D['Y'][(np.sign(D['Y'][:,0])==s)&(D['Y'][:,1]>1.40)&(D['Y'][:,1]<1.455)&(np.abs(D['Y'][:,0])>.058)]; 
+    if len(ear): lo=ear[np.argmin(ear[:,1]+0*np.abs(ear[:,0]))]; lo=ear[np.argmax(np.abs(ear[:,0])-((ear[:,1]-1.432)/.02)**2*.004)]; c_=lo+np.array([s*.002,-.004,.002]); s1,f1=sphere(c_,.0024,10,8); put(G,s1,(s1-c_)/.0024,f1,hd,None,[0,.8,0,0]); gem(G,c_+np.array([s*.0005,-.0095,.001]),np.array([s*.6,0,.8]),.0036,1.5,hd,None,.35)
+# --- 髪花とティアラ
+br=pickle.load(open('build/braid.pkl','rb')); 
+for a,r_,tn in [(-62,.0165,.0),(-78,.0125,.7),(-49,.0115,.35),(-93,.0105,.2),(66,.0150,.35),(80,.0115,.0),(54,.0105,.8),(100,.0120,.5),(-150,.012,.1),(150,.012,.6),(180,.015,.0),(-122,.011,.4),(125,.011,.9)]:
+    k=np.argmin(np.abs(br['A']-a)); c_=br['cen'][k]+br['nn'][k]*.0085; petalflower(F,c_,br['nn'][k]+np.array([0,.15,.1]),r_,5,[0,0,4.,tn],hd,None,.40,rng.random()*2); petalflower(F,c_+br['nn'][k]*r_*.1,br['nn'][k],r_*.55,5,[0,0,4.,tn+.05],hd,None,.8,.6)
+    for q_ in (-1,1):
+        U,V=np.meshgrid(np.linspace(0,1,7),np.linspace(-1,1,5),indexing='ij'); d=br['t'][k]*q_*.8+br['bb'][k]*.5*(1 if k%2 else -1); d/=np.linalg.norm(d); e_=np.cross(br['nn'][k],d); pp=c_+d*(r_*.6+U*.015)[...,None]+e_*(V*.0042*np.sin(np.pi*np.clip(U*.95+.03,0,1))**.8)[...,None]+br['nn'][k]*(-.002-.004*U**2+.0015*np.abs(V))[...,None]; i=np.arange(35).reshape(7,5); fa=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); pp=pp.reshape(-1,3); put(F,pp,tnorm(pp,tri(fa)),fa,hd,None,np.column_stack([U.ravel(),V.ravel()*.5+.5,np.full(35,5.),np.zeros(35)]))
+sel=np.abs(br['A'])<44; base=resample(br['cen'][sel]+br['nn'][sel]*.004+np.array([0,-.0025,.0095]),90,False); base=smoothp(base,6,False); upv=np.array([0,.93,.24]); jh=lambda n:(np.tile([hd,0,0,0],(n,1)),np.tile([1.,0,0,0],(n,1)))
+sweep(G,base,.0016,*jh(90),[0,.5,0,0],7); sweep(G,base+upv*.0050,.0009,*jh(90),[0,.5,0,0],6)
+for k,(w_,h_) in enumerate([(.062,.040),(.062,.024),(.062,.014)]):
+    for s in ((0,) if k==0 else (1,-1)):
+        c_u=.5+s*(.155 if k==1 else .30); u=np.linspace(c_u-.085,c_u+.085,48); s_=np.linspace(-1,1,48); hh=h_*(1-np.abs(s_)**1.7)*(1+.25*np.exp(-(s_/.18)**2)); uu=np.clip(u*1.,0,1)*89; b_=np.stack([np.interp(uu,np.arange(90),base[:,j]) for j in range(3)],1); pt=b_+upv*(hh+.004)[:,None]; sweep(G,pt,.0011,*jh(48),[0,.5,0,0],6)
+        for sd_ in (1,-1): # 内側の渦
+            h=np.linspace(0,1,26); th=h*4.6; r_=.0085*(1-.55*h)*(h_/.034+.25); cx_=np.interp((c_u+sd_*.034)*89,np.arange(90),base[:,0]),np.interp((c_u+sd_*.034)*89,np.arange(90),base[:,1]),np.interp((c_u+sd_*.034)*89,np.arange(90),base[:,2]); tx=base[min(89,int(c_u*89)+3)]-base[max(0,int(c_u*89)-3)]; tx/=np.linalg.norm(tx); sp_=np.array(cx_)+upv*(.004+h_*.34)+tx*(sd_*r_*np.cos(th))[:,None]+upv*(r_*np.sin(th))[:,None]; sweep(G,sp_,.0008*(1-.4*h),*jh(26),[0,.5,0,0],5)
+        c_=b_[24]+upv*(.004+hh[24]+.0045); gem(G,c_,np.array([c_[0]*4,.15,1.]),.0058 if k==0 else .0040 if k==1 else .0030,1.5,hd,None,.0 if k==0 else .35); gem(G,b_[24]+upv*(.004+h_*.42)+np.array([0,0,.0015]),np.array([c_[0]*4,.15,1.]),.0040 if k==0 else .0026,1.25,hd,None,.7)
+out['gold']=fin(G); out['trim']=fin(F); print('gold',len(out['gold']['p']),'trim',len(out['trim']['p']))
+# --- スカートの布（初期形は実行時と同じWASMで落ち着かせる）
+C_,R_=128,30; H=float(waist[:,1].mean()); Ltot=H-.004+.045; rv=Ltot/(R_-1); wp=smoothp(resample(waist,C_,True),2,True); th=np.arctan2(wp[:,0]-cen[0],wp[:,2]-cen[2]); o=np.argsort(th); wp=wp[o]; th=th[o]; th=np.linspace(-np.pi,np.pi,C_+1)[:-1]+np.pi/C_; 
+wa=np.unwrap(np.arctan2(wp[:,0]-cen[0],wp[:,2]-cen[2])); wp=np.stack([np.interp(th,np.r_[wa-2*np.pi,wa,wa+2*np.pi],np.r_[wp[:,k]]*1 if False else np.r_[wp[:,k],wp[:,k],wp[:,k]]) for k in range(3)],1); w0=np.linalg.norm(np.roll(wp,-1,0)-wp,axis=1).sum(); v=np.arange(R_)/(R_-1); circ=w0*1.0+(3.25-w0)*v**.72; rw=circ/C_; r0=np.linalg.norm((wp-cen)[:,[0,2]],axis=1).mean(); cone=[float(cen[0]),float(cen[2]),float(r0*.92),.47,float(H),0.,.95]
+init=[]; ph=14
+for r in range(R_):
+    t_=v[r]; rb=cone[2]+(cone[3]-cone[2])*np.sqrt(t_)*(.55+.45*t_)+.01; need=circ[r]/(2*np.pi*rb); a_=0.
+    if need>1: # 正弦のひだで余り布を吸収
+        lo_,hi_=0,.12
+        for _ in range(30): a_=(lo_+hi_)/2; g=np.linspace(0,2*np.pi,2000); L=np.hypot(rb+a_*np.sin(ph*g),a_*ph*np.cos(ph*g)).mean()*2*np.pi; lo_,hi_=(a_,hi_) if L<circ[r] else (lo_,a_)
+    rr=rb+a_+a_*np.sin(ph*th+.6*np.sin(th*3)); P_=np.stack([cen[0]+np.sin(th)*rr,np.full(C_,max(.008,H-Ltot*t_*.985)),cen[2]+np.cos(th)*rr*.97],1); init.append(wp if r==0 else P_*1.0 if r>2 else wp*(1-r/3)+P_*(r/3))
+init=np.vstack(init); json.dump(dict(C=C_,R=R_,rv=rv,rw=rw.tolist(),pin=wp.ravel().tolist(),cone=cone,init=init.ravel().tolist()),open('build/cloth_in.json','w')); print(subprocess.run(['node','tools/settle.mjs'],capture_output=True,text=True))
+cl=np.fromfile('build/cloth_out.f4','f4').reshape(-1,3); out['cloth']=dict(x=cl,pin=wp,rw=rw[:,None],par=np.array([[C_,R_,rv,H]+cone]).T)
+# --- 花びらの重ね（布の (u,v,張り出し) 座標で持ち、布に追従）
+pet=acc(); PV=[];PA=[];PI=[];nv=0
+for ly,(n_,L_,wd,off,ph_) in enumerate([(8,.66,.43,.009,.0),(8,.47,.38,.021,.5)]):
+    for k in range(n_):
+        a=(k+ph_+.5)/n_; Lk=L_*(1+.07*np.sin(k*2.3)); U,V=np.meshgrid(np.linspace(-1,1,25),np.linspace(0,1,40)); w_=np.interp(V,[0,.12,.35,.6,.8,.92,1],[.50,.72,.98,1.,.78,.46,.03])*wd/n_*(1.55 if ly==0 else 1.45); vv=.004+V*Lk; uu=a+U*w_*(1-.10*V); of=off+.010*V+.012*V*(U**2)+.030*np.clip(V-.72,0,1)**1.5+.004*np.cos(U*5)*V; PV.append(np.stack([uu%1,vv,of],-1).reshape(-1,3)); PA.append(np.stack([U*.5+.5,V,np.full_like(U,ly),np.full_like(U,rng.random())],-1).reshape(-1,4)); i=np.arange(1000).reshape(40,25); PI.append(tri(np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4))+nv); nv+=1000
+out['petal']=dict(uv=np.vstack(PV),a=np.vstack(PA),i=np.vstack(PI)); print('petal',nv); pickle.dump(out,open('build/dress.pkl','wb'))

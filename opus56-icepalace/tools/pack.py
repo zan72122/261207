@@ -2,7 +2,7 @@
 import numpy as np, json, glob, os, sys, struct, gzip
 def load_raw(d='build/raw'):
     o={}
-    for f in glob.glob(d+'/*.bin'):
+    for f in sorted(glob.glob(d+'/*.bin'),key=os.path.getmtime): # 同名は新しい方
         n,t,s,_=os.path.basename(f).rsplit('.',3); n0,c=[int(x) for x in s.split('x')]
         a=np.fromfile(f,dtype={'f4':'<f4','u4':'<u4'}[t]); o[n]=a.reshape(n0,c) if c>1 else a
     return o

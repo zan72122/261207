@@ -29,9 +29,9 @@ export function buildHall(pk) {
   pg.setAttribute('position', new T.BufferAttribute(P, 3)); pg.setIndex(new T.BufferAttribute(ix, 1)); pg.computeVertexNormals();
   const floorAt = (x, z) => { const u = (x - F.X0) / (F.X1 - F.X0) * (F.W - 1), v = (z - F.Z0) / (F.Z1 - F.Z0) * (F.H - 1), i = Math.max(0, Math.min(F.W - 2, u | 0)), j = Math.max(0, Math.min(F.H - 2, v | 0)), a = u - i, b = v - j, k = j * F.W + i; return (hh[k] * (1 - a) + hh[k + 1] * a) * (1 - b) + (hh[k + F.W] * (1 - a) + hh[k + F.W + 1] * a) * b; };
   const SIMG = `const vec2 S0=vec2(${SIM.X0.toFixed(2)},${SIM.Z0.toFixed(2)});const float SS=${SIM.S.toFixed(2)},SN=${SIM.N}.;`;
-  const fm = mat({ uniforms: { uLM: { value: lm }, uRefD: { value: null } }, defines: { FLOORM: 1 },
+  const fm = mat({ uniforms: { uLM: { value: lm } }, defines: { FLOORM: 1 },
     vs: `uniform sampler2D uWaterT;out vec3 vP,vN;out vec2 vS;${SIMG}void main(){vec3 p=position;vN=normal;vS=(p.xz-S0)/SS;if(vS.x>0.&&vS.y>0.&&vS.x<1.&&vS.y<1.){vec4 w=texture(uWaterT,vS);p.y+=w.x-.018*w.y;}vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fs: SNOW + SIMG + /* glsl */`in vec3 vP,vN;in vec2 vS;uniform sampler2D uLM,uWaterT,uRefr,uRefD;uniform mat4 uVP;uniform float uPass;uniform vec2 uRes;
+    fs: SNOW + SIMG + /* glsl */`in vec3 vP,vN;in vec2 vS;uniform sampler2D uLM,uWaterT,uRefr,uRefD;uniform vec4 uRip[8];uniform mat4 uVP;uniform float uPass;uniform vec2 uRes;
 vec4 lm(vec2 xz){vec2 u=(xz-vec2(${F.X0.toFixed(2)},${F.Z0.toFixed(2)}))/vec2(${(F.X1 - F.X0).toFixed(2)},${(F.Z1 - F.Z0).toFixed(2)});return texture(uLM,(u*vec2(${F.W - 1}.,${F.H - 1}.)+.5)/vec2(${F.W}.,${F.H}.));}
 vec4 bic(sampler2D t,vec2 u){vec2 s=u*SN-.5,f=fract(s);s-=f;vec2 f2=f*f,f3=f2*f;vec2 w0=f2-.5*(f3+f),w1=1.5*f3-2.5*f2+1.,w3=.5*(f3-f2),w2=1.-w0-w1-w3;w0=(1.-f)*(1.-f)*(1.-f)/6.;w1=(4.-6.*f2+3.*f3)/6.;w3=f3/6.;w2=1.-w0-w1-w3;vec2 g0=w0+w1,g1=w2+w3,h0=(s-.5+w1/g0)/SN,h1=(s+1.5+w3/g1)/SN;h0+=0./SN;return (texture(t,vec2(h0.x,h0.y)+vec2(0.)/SN)*g0.x+texture(t,vec2(h1.x,h0.y))*g1.x)*g0.y+(texture(t,vec2(h0.x,h1.y))*g0.x+texture(t,vec2(h1.x,h1.y))*g1.x)*g1.y;}
 vec3 ground(vec3 p,float wet){vec4 a=n3(p*.55),b=n3(p*2.7),c=n3(p*7.);vec3 soil=mix(${O(.30, .040, 62)},${O(.42, .055, 70)},b.x);vec3 moss=mix(${O(.42, .095, 135)},${O(.62, .135, 122)},sat(b.y*.7+c.z*.5));vec3 g=mix(soil,moss,smoothstep(.22,.50,a.x*.6+b.z*.4));return g*(.7+.6*c.x)*mix(1.,.62,wet);}
@@ -44,10 +44,10 @@ void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;vec3 gn=normalize(vN
  float ao=L.a;vec3 E=L.rgb;float wetS=smoothstep(.02,.30,w.y);vec3 snowA=mix(FLOORA,${O(.86, .045, 205)},wetS*.75);
  vec3 c;
  if(melt<.999)c=shadeSnow(vP,n,bn,E,ao,snowA,V,d);
- if(melt>.001){vec3 pp=vP;float dp=max(w.x,0.);vec3 T1=refract(-V,vec3(0.,1.,0.),.75);pp+=T1*dp*1.5;vec3 g=ground(pp,1.);float oc=occl(vP,gn);vec3 sl=sunLight(vP+vec3(0.,.01,0.),5.);float bmp=n3(pp*4.).x-n3((pp+vec3(.02,0.,.01))*4.).x;vec3 gc=g*(aoTint(E,ao*oc)+sl*max(uSun.y+bmp*1.8,0.));c=mix(c,gc,melt);}
+ if(melt>.001){vec3 pp=vP;float dp=max(w.x,0.);vec3 T1=refract(-V,vec3(0.,1.,0.),.75);pp+=T1*dp*1.5;vec3 g=ground(pp,1.);float oc=occl(vP,gn)*mix(1.,.42,w.w);vec3 sl=sunLight(vP+vec3(0.,.01,0.),5.);float bmp=n3(pp*4.).x-n3((pp+vec3(.02,0.,.01))*4.).x;vec3 gc=g*(aoTint(E,ao*oc)+sl*max(uSun.y+bmp*1.8,0.));c=mix(c,gc,melt);}
  // 水の層（厚みのある水面: フレネル反射＋吸収＋メニスカス）
  float dep=w.x;float wa=smoothstep(.0008,.0032,dep);
- if(wa>.001){vec2 rp=vec2(0.);float t=uTime;vec4 r1=n3(vec3(vP.xz*.9+vec2(t*.013,-t*.017),t*.03)),r2=n3(vec3(vP.xz*2.3-vec2(t*.03,t*.02),t*.05));rp=(vec2(r1.x,r1.y)-.5)*.05+(vec2(r2.x,r2.y)-.5)*.035;vec3 wn=normalize(vec3(-gw.x*1.6+rp.x,1.,-gw.y*1.6+rp.y));
+ if(wa>.001){vec2 rp=vec2(0.);float t=uTime;vec4 r1=n3(vec3(vP.xz*.9+vec2(t*.013,-t*.017),t*.03)),r2=n3(vec3(vP.xz*2.3-vec2(t*.03,t*.02),t*.05));rp=(vec2(r1.x,r1.y)-.5)*.05+(vec2(r2.x,r2.y)-.5)*.035;for(int i=0;i<8;i++){vec4 q=uRip[i];float a=t-q.z;if(a>2.2||a<0.)continue;vec2 e=vP.xz-q.xy;float l=length(e),k=l-a*.16;rp+=e/(l+1e-4)*sin(k*150.)*exp(-sq(k*26.))*exp(-a*1.8)*.42*q.w;}vec3 wn=normalize(vec3(-gw.x*1.6+rp.x,1.,-gw.y*1.6+rp.y));
   float F=F_S(.02,sat(dot(wn,V)));vec3 R=reflect(-V,wn);R.y=abs(R.y);vec3 rf=ssr(vP,R,.03);vec3 ab=exp(-dep*vec3(9.,2.6,2.0)*2.2);vec3 sl=sunLight(vP+vec3(0.,.01,0.),4.);
   vec3 body=c*ab+irrAvg(vP)*(1.-ab)*${O(.70, .07, 205)}*.6;float ca=pow(sat(1.-abs(n3(vec3(vP.xz*1.3+wn.xz*.8,t*.05)).x-.5)*5.),3.);body+=c*sl*ca*.35;
   vec3 wc=body*(1.-F)+rf*F+specB(wn,V,uSun,.09,.02)*sl*2.;c=mix(c*mix(1.,.80,wa),wc,wa);}
