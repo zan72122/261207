@@ -465,6 +465,10 @@ precision highp int;
 precision highp sampler2D;
 precision highp samplerCube;
 precision highp sampler2DArray;
+/* なめらかな段。a と b の大小がどちら向きでも、どの GPU でも同じ結果になる */
+float sst(float a, float b, float x){ float t = clamp((x-a)/(b-a),0.,1.); return t*t*(3.-2.*t); }
+/* 角度。まん中（0,0）でもこわれない */
+float ang(vec2 p){ return atan(p.y, abs(p.x)+abs(p.y) < 1e-5 ? 1e-5 : p.x); }
 `;
 
 const VS_QUAD = GLSL_HEAD + `
@@ -501,22 +505,22 @@ void main(){
   vec2 p = vUv*2.-1.;
   vec3 d = normalize(uZ + uX*p.x + uY*p.y);
   float h = d.y;
-  vec3 c = mix(uMid, uTop, smoothstep(0.0,0.9,h));
-  c = mix(c, uLow, smoothstep(0.05,-0.75,h));
-  c = mix(c, uBack, smoothstep(0.25,-0.55,d.z));
+  vec3 c = mix(uMid, uTop, sst(0.0,0.9,h));
+  c = mix(c, uLow, sst(0.05,-0.75,h));
+  c = mix(c, uBack, sst(0.25,-0.55,d.z));
   /* 手前のまん中（のぞきこむ人のかげ）は少し暗い：面のコントラストが出る */
-  c *= 1. - 0.72*smoothstep(0.80,0.985,d.z);
+  c *= 1. - 0.72*sst(0.80,0.985,d.z);
   /* 宝石をとりまく窓のような明るい板：面ごとの明暗がはっきりする */
-  float th = acos(clamp(d.z,-1.,1.)), ph = atan(d.y,d.x);
-  float r1 = smoothstep(0.42,0.52,th)*smoothstep(1.18,1.06,th)*smoothstep(-0.05,0.25,cos(ph*5.+0.9));
-  float r2 = smoothstep(1.28,1.36,th)*smoothstep(1.92,1.80,th)*smoothstep(0.05,0.30,cos(ph*7.-0.4));
+  float th = acos(clamp(d.z,-1.,1.)), ph = ang(d.xy);
+  float r1 = sst(0.42,0.52,th)*sst(1.18,1.06,th)*sst(-0.05,0.25,cos(ph*5.+0.9));
+  float r2 = sst(1.28,1.36,th)*sst(1.92,1.80,th)*sst(0.05,0.30,cos(ph*7.-0.4));
   c += uPan*(r1*(0.75+0.45*d.y) + r2*0.55);
   for(int i=0;i<20;i++){
     float k = dot(d,uL[i].xyz);
     if(k > uL[i].w - uLc[i].a){
-      float g = smoothstep(uL[i].w-uLc[i].a, uL[i].w+uLc[i].a, k);
+      float g = sst(uL[i].w-uLc[i].a, uL[i].w+uLc[i].a, k);
       /* 大きな灯りは、窓のさんとグラデーションが映る */
-      if(i==0) g *= (0.35+0.9*smoothstep(0.35,1.0,d.y))*(1.-0.75*smoothstep(0.020,0.008,abs(d.x+0.50)));
+      if(i==0) g *= (0.35+0.9*sst(0.35,1.0,d.y))*(1.-0.75*sst(0.020,0.008,abs(d.x+0.50)));
       c += uLc[i].rgb * g;
     }
   }
@@ -592,7 +596,7 @@ void main(){
 
   vec3 sigma = uSigma, base = uBase, pale = uPale;
   if(uQ.z > 0.5){
-    float a = atan(vP.y,vP.x)/6.2832 + length(vP.xy)*0.18 + uP.w*0.03;
+    float a = ang(vP.xy)/6.2832 + length(vP.xy)*0.18 + uP.w*0.03;
     vec3 h = hue(a);
     base = mix(vec3(1.), h, 0.86);
     sigma = -log(clamp(mix(vec3(0.95), h*0.94+0.05, 0.93),0.03,0.97))*0.62;
@@ -647,21 +651,21 @@ void main(){
   /* --- 面のふちの光る線 --- */
   float ed = min(vE.x,min(vE.y,vE.z));
   float w = fwidth(ed);
-  float line = 1.-smoothstep(0.0, w*1.1+0.0022, ed);
+  float line = 1.-sst(0.0, w*1.1+0.0022, ed);
   float lead = 0.35+0.65*face;
   gem += line*lead*(0.05+0.10*uP.x*face*face+0.5*lum(refl))*mix(base,vec3(1.),0.5);
 
   /* --- 走る光の筋（虹色） --- */
   float along = dot(vP.xy, normalize(vec2(0.86,-0.5))) + dot(N.xy,vec2(0.55,0.2));
   float sw = along - uQ.x;
-  float band = exp(-sw*sw*38.) + 0.45*exp(-pow(sw+0.34,2.)*160.);
+  float band = exp(-sw*sw*38.) + 0.45*exp(-(sw+0.34)*(sw+0.34)*160.);
   vec3 rb = hue(along*0.9 + rr*0.25);
   gem += band*uQ.y*(mix(vec3(1.),rb,0.72)*(0.50+0.6*lum(col))+line*0.8);
 
   /* まだ磨き始めは、色はあっても輝きが弱い。ただし曇りが取れた所は、すぐに深い色が見える */
   float L = lum(gem);
-  vec3 soft = mix(pale, base, 0.62)*(0.20+0.38*face+0.18*sqrt(L));
-  float clr = uQ.w > 0.5 ? 1.-smoothstep(0.0,0.42,m.r) : 0.;
+  vec3 soft = mix(pale, base, 0.62)*(0.20+0.38*face+0.18*sqrt(max(L,0.)));
+  float clr = uQ.w > 0.5 ? 1.-sst(0.0,0.42,m.r) : 0.;
   gem = mix(soft*mix(vec3(1.),uTint,0.6), gem, clamp(0.25+0.75*uP.x+0.45*clr,0.,1.));
   gem += refl*(0.85+0.4*wet);
 
@@ -676,10 +680,10 @@ void main(){
     float grain = nz2.b;
     /* 石 → 淡い色のすりガラス → 透きとおった宝石、と境目なくやわらかく変わる */
     float th = m.r*(1.06+0.14*(nz1.r-0.5));
-    float stoneA = smoothstep(0.38,1.00, th + 0.10*(nz1.g-0.5)*step(0.02,m.r));
-    float hazeA  = smoothstep(-0.02,0.54, th)*smoothstep(0.0,0.16,th);
+    float stoneA = sst(0.38,1.00, th + 0.10*(nz1.g-0.5)*step(0.02,m.r));
+    float hazeA  = sst(-0.02,0.54, th)*sst(0.0,0.16,th);
     /* 曇った石：すりガラスのように、なめらかで白っぽい。よごれやしみには見せない */
-    float cloud = smoothstep(0.20,0.80, nz1.r*0.6+nz1.g*0.4);
+    float cloud = sst(0.20,0.80, nz1.r*0.6+nz1.g*0.4);
     vec3 stone = mix(vec3(0.225,0.232,0.285), vec3(0.310,0.318,0.372), cloud);
     stone = mix(stone, stone*mix(pale*1.35, base*1.25+pale*0.45, uSoak), 0.34+0.52*uSoak);
     stone *= 0.24+1.22*df;
@@ -691,7 +695,7 @@ void main(){
     vec3 haze = mix(pale, base, 0.20+0.25*(1.-hazeA)+0.12*uSoak)*(0.24+0.62*df) + blur + base*0.10*lum(gem);
     haze *= 0.92+0.16*grain;
     vec3 tint = uTint;
-    outc = mix(outc, haze*tint, hazeA*(0.62+0.36*smoothstep(0.30,0.75,th)));
+    outc = mix(outc, haze*tint, hazeA*(0.62+0.36*sst(0.30,0.75,th)));
     stone = stone*tint*1.10 + mix(base,pale,0.40)*uInner*exp(-rr*rr*1.7)*(0.65+0.7*df);      /* 奥でほのかに呼吸する色 */
     outc = mix(outc, stone, stoneA);
     /* 濡れた所はつやつや */
@@ -704,8 +708,7 @@ void main(){
   /* 指の先の光 */
   float td = length(vP.xy-uTouch.xy);
   outc += uTouch.z*exp(-td*td*7.)*(base*0.35+0.10);
-  o = vec4(outc*uFade, 1.)*1.0;
-  o.a = uFade;
+  o = vec4(clamp(outc,0.,60.)*uFade, uFade);
 }`;
 
 /* ============================================================
@@ -960,17 +963,17 @@ void main(){
   }
   /* まっ白なクッションは、明かりがふえても白くとばないようにおさえる */
   vec2 pe = (vS-vec2(0.,728.))/vec2(226.,80.);
-  c *= mix(1., vPil, smoothstep(1.2,0.8,dot(pe,pe)));
+  c *= mix(1., vPil, sst(1.2,0.8,dot(pe,pe)));
   /* 宝石の下の、やわらかいかげ */
   vec2 g = (vS-vec2(uGemS.x+7.,718.))/vec2(uGemS.z*0.66, 27.);
   c *= 1.-uGemS.w*0.62*exp(-dot(g,g)*1.1);
   vec2 g3 = (vS-vec2(uGemS.x,uFoot.y))/vec2(uFoot.x, 8.5);          /* 触れている所は、いちばん濃い */
   c *= 1.-min(uGemS.w*1.35,0.86)*uFoot.z*exp(-dot(g3,g3));
   vec2 g2 = (vS-uGemS.xy-vec2(14.,26.))/(uGemS.z*1.18);
-  c *= 1.-uGemS.w*0.25*smoothstep(1.0,0.35,dot(g2,g2));
+  c *= 1.-uGemS.w*0.25*sst(1.0,0.35,dot(g2,g2));
   /* 絵の外（たて長の画面など）は暗くとける */
   vec2 e = abs(uv-0.5)-0.5;
-  c *= smoothstep(0.10,0.0,max(e.x,e.y));
+  c *= sst(0.10,0.0,max(e.x,e.y));
   o = vec4(c,1.);
 }`;
 
@@ -979,13 +982,13 @@ const FS_SKY = GLSL_HEAD + `
 in vec2 vUv; out vec4 o;
 uniform float uT, uAur, uMoon;
 uniform vec4 uShoot;
-float h1(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float h1(vec2 p){ uvec2 q = uvec2(ivec2(floor(p*16.))+4096); uint n = q.x*1597334673u ^ q.y*3812015801u; n ^= n>>16; n *= 2246822519u; n ^= n>>13; return float(n>>8)/16777216.; }
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h1(i),h1(i+vec2(1,0)),f.x), mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x), f.y); }
 void main(){
   vec2 p = vUv;
-  vec3 c = mix(vec3(0.075,0.115,0.32), vec3(0.018,0.030,0.125), smoothstep(0.05,0.95,p.y));
-  c += vec3(0.10,0.06,0.17)*smoothstep(0.35,0.95,n2(p*3.2+vec2(0.,1.7))*0.6+n2(p*7.)*0.4)*0.55;
+  vec3 c = mix(vec3(0.075,0.115,0.32), vec3(0.018,0.030,0.125), sst(0.05,0.95,p.y));
+  c += vec3(0.10,0.06,0.17)*sst(0.35,0.95,n2(p*3.2+vec2(0.,1.7))*0.6+n2(p*7.)*0.4)*0.55;
   /* 小さな星 */
   for(int k=0;k<2;k++){
     float s = k==0 ? 15. : 26.;
@@ -1001,7 +1004,7 @@ void main(){
   /* 三日月 */
   vec2 m = (p-vec2(0.27,0.735));
   float d1 = length(m), d2 = length(m-vec2(0.050,0.022));
-  float mo = smoothstep(0.098,0.090,d1)*smoothstep(0.076,0.088,d2);
+  float mo = sst(0.098,0.090,d1)*sst(0.076,0.088,d2);
   c += vec3(1.,0.93,0.72)*mo*0.95*uMoon;
   c += vec3(0.55,0.50,0.38)*exp(-d1*d1*38.)*0.42*uMoon;
   /* オーロラ（工房が豪華になると出てくる） */
@@ -1010,7 +1013,7 @@ void main(){
       float fi = float(i);
       float y0 = 0.40+0.13*fi+0.07*sin(p.x*5.+uT*0.25+fi*2.)+0.04*sin(p.x*11.-uT*0.4+fi);
       float v = p.y-y0;
-      float cur = smoothstep(-0.02,0.02,v)*exp(-max(v,0.)*7.5)*(0.55+0.45*n2(vec2(p.x*16.+fi*9.,uT*0.35)));
+      float cur = sst(-0.02,0.02,v)*exp(-max(v,0.)*7.5)*(0.55+0.45*n2(vec2(p.x*16.+fi*9.,uT*0.35)));
       vec3 ac = mix(vec3(0.15,0.95,0.62), vec3(0.62,0.32,1.), clamp(v*4.+fi*0.25,0.,1.));
       c += ac*cur*0.55*uAur;
     }
@@ -1019,7 +1022,7 @@ void main(){
   if(uShoot.w > 0.){
     vec2 a = uShoot.xy, dr = normalize(vec2(-0.86,-0.5));
     vec2 q = p-a; float al = dot(q,-dr), ac = abs(dot(q,vec2(-dr.y,dr.x)));
-    float tr = smoothstep(0.30,0.0,al)*step(0.,al);
+    float tr = sst(0.30,0.0,al)*step(0.,al);
     c += vec3(1.,0.96,0.85)*tr*exp(-ac*260.)*uShoot.w*1.5;
     c += vec3(1.)*exp(-dot(q,q)*5200.)*uShoot.w*1.4;
   }
@@ -1042,7 +1045,7 @@ void main(){
 const FS_PART = GLSL_HEAD + `
 in vec2 vP; in vec4 vC; flat in vec4 vK; out vec4 o;
 vec3 hue(float h){ return clamp(abs(fract(h+vec3(0.,2./3.,1./3.))*6.-3.)-1.,0.,1.); }
-float h1(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float h1(vec2 p){ uvec2 q = uvec2(ivec2(floor(p*16.))+4096); uint n = q.x*1597334673u ^ q.y*3812015801u; n ^= n>>16; n *= 2246822519u; n ^= n>>13; return float(n>>8)/16777216.; }
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h1(i),h1(i+vec2(1,0)),f.x), mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x), f.y); }
 float star5(vec2 p, float r, float rf){
@@ -1067,13 +1070,13 @@ void main(){
   }
   else if(ty==2){                                                             /* 星屑 */
     float d = star5(vec2(p.x,-p.y),0.70,0.42)-0.055;
-    float sh = smoothstep(0.03,-0.03,d);
-    a = sh + 0.30*exp(-max(d,0.)*8.)*(1.-sh)*smoothstep(1.,0.75,r);
-    c = c*(1.+0.5*sh)+vec3(1.)*sh*0.55*smoothstep(0.10,-0.34,d);
+    float sh = sst(0.03,-0.03,d);
+    a = sh + 0.30*exp(-max(d,0.)*8.)*(1.-sh)*sst(1.,0.75,r);
+    c = c*(1.+0.5*sh)+vec3(1.)*sh*0.55*sst(0.10,-0.34,d);
   }
   else if(ty==3){                                                             /* ほこりの、もや */
     float n = n2(p*2.2+vK.z)*0.6+n2(p*5.+vK.z*1.7)*0.4;
-    a = smoothstep(1.,0.15,r+0.45*(n-0.5))*(0.55+0.6*n);
+    a = sst(1.,0.15,r+0.45*(n-0.5))*(0.55+0.6*n);
   }
   else if(ty==4){                                                             /* 曇りのかけら */
     /* 5つの直線でかこんだ、角ばった小さな結晶。面ごとに明るさがちがう */
@@ -1083,28 +1086,28 @@ void main(){
       vec2 n = vec2(cos(an),sin(an)); float e = dot(p,n)-(0.52+0.26*h);
       if(e > d){ d = e; f = dot(n,vec2(-0.55,-0.83)); }
     }
-    a = smoothstep(0.06,-0.06,d);
-    c = c*mix(0.80+0.48*f, 1.18, smoothstep(-0.27,-0.33,d)) + vec3(0.10)*max(f,0.);
+    a = sst(0.06,-0.06,d);
+    c = c*mix(0.80+0.48*f, 1.18, sst(-0.27,-0.33,d)) + vec3(0.10)*max(f,0.);
   }
   else if(ty==5){                                                             /* 水しぶき */
-    vec2 q = p; q.x *= 1.+0.55*smoothstep(-0.2,0.9,-q.y);
+    vec2 q = p; q.x *= 1.+0.55*sst(-0.2,0.9,-q.y);
     float d = length(q*vec2(1.25,1.))-0.74;
-    a = smoothstep(0.06,-0.06,d);
-    float rim = smoothstep(-0.42,0.0,d);
+    a = sst(0.06,-0.06,d);
+    float rim = sst(-0.42,0.0,d);
     vec2 hq = p-vec2(-0.24,-0.18);
     float hi = exp(-dot(hq,hq)*34.);
-    c = c*(0.35+0.75*rim)+vec3(1.)*hi*1.4+vec3(0.6,0.8,0.9)*0.25*smoothstep(0.1,0.7,p.y);
+    c = c*(0.35+0.75*rim)+vec3(1.)*hi*1.4+vec3(0.6,0.8,0.9)*0.25*sst(0.1,0.7,p.y);
     a *= 0.42+0.5*rim+hi;
   }
   else if(ty==6){                                                             /* あわ */
-    float ring = smoothstep(0.70,0.93,r)*smoothstep(1.,0.965,r);
+    float ring = sst(0.70,0.93,r)*sst(1.,0.965,r);
     vec2 h2 = p-vec2(-0.40,-0.44);
     float hi = exp(-dot(h2,h2)*42.)+0.45*exp(-dot(p-vec2(0.36,0.46),p-vec2(0.36,0.46))*38.);
-    c = mix(vec3(0.92,0.97,1.), hue(r*1.4+atan(p.y,p.x)*0.25+vK.z), 0.55)*c;
-    a = ring*0.75+hi+0.05*smoothstep(1.,0.96,r);
+    c = mix(vec3(0.92,0.97,1.), hue(r*1.4+ang(p)*0.25+vK.z), 0.55)*c;
+    a = ring*0.75+hi+0.05*sst(1.,0.96,r);
   }
   else if(ty==7){ a = exp(-abs(p.y)*7.)*pow(max(1.-abs(p.x),0.),1.6); c = mix(c,vec3(1.),0.6*exp(-abs(p.y)*18.)); }   /* 火花の線 */
-  else if(ty==8){ float w=max(0.008,2.6*fwidth(r)); float q=(r-0.93)/w; a = exp(-q*q)+0.16*exp(-max(0.93-r,0.)*11.)*step(r,0.93); a *= smoothstep(1.,0.985,r); }  /* 広がる輪 */
+  else if(ty==8){ float w=max(0.008,2.6*fwidth(r)); float q=(r-0.93)/w; a = exp(-q*q)+0.16*exp(-max(0.93-r,0.)*11.)*step(r,0.93); a *= sst(1.,0.985,r); }  /* 広がる輪 */
   else if(ty==9){                                                             /* ろうそくの炎 */
     float y = 0.5-0.5*p.y;                 /* 下 0 → 上 1 */
     float t = vK.z;
@@ -1112,17 +1115,17 @@ void main(){
     float x = p.x + sway*y*y*1.6;
     float w = 0.52*pow(max(y,0.001),0.52)*pow(max(1.-y,0.),0.75)*1.55*(0.92+0.10*sin(t*11.+y*5.));
     float d = abs(x)/max(w,0.001);
-    float body = smoothstep(1.,0.45,d)*smoothstep(0.0,0.06,y);
-    float core = smoothstep(0.75,0.0,d)*smoothstep(0.95,0.30,y)*smoothstep(0.02,0.22,y);
+    float body = sst(1.,0.45,d)*sst(0.0,0.06,y);
+    float core = sst(0.75,0.0,d)*sst(0.95,0.30,y)*sst(0.02,0.22,y);
     c = mix(vec3(1.,0.34,0.05), vec3(1.,0.74,0.26), core*1.2);
     c = mix(c, vec3(1.,0.95,0.78), core*core);
-    c = mix(c, vec3(0.25,0.38,1.), smoothstep(0.20,0.02,y)*0.7);
+    c = mix(c, vec3(0.25,0.38,1.), sst(0.20,0.02,y)*0.7);
     c *= vC.rgb; a = body*(0.55+0.75*core);
   }
-  else if(ty==10){ float q = length(p*vec2(1.,1.)); float w = (q-0.80)/0.05; a = exp(-w*w)*0.9+0.25*smoothstep(0.82,0.3,q); }  /* 台の光る輪 */
+  else if(ty==10){ float q = length(p*vec2(1.,1.)); float w = (q-0.80)/0.05; a = exp(-w*w)*0.9+0.25*sst(0.82,0.3,q); }  /* 台の光る輪 */
   else if(ty==11){                                                            /* つやつやの三角の光（ファセットのかけら） */
     float d = max(abs(p.x)*0.866+p.y*0.5,-p.y)-0.42;
-    a = smoothstep(0.03,-0.03,d); c = mix(c,vec3(1.),0.55*smoothstep(0.3,-0.5,p.x-p.y));
+    a = sst(0.03,-0.03,d); c = mix(c,vec3(1.),0.55*sst(0.3,-0.5,p.x-p.y));
   }
   a *= vC.a;
   o = vec4(c*a, clamp(a,0.,1.)*(1.-vK.w));
@@ -1141,9 +1144,10 @@ in vec2 vP; out vec4 o;
 uniform vec3 uCol; uniform vec4 uR;   /* 時間, 強さ, 虹, 0 */
 vec3 hue(float h){ return clamp(abs(fract(h+vec3(0.,2./3.,1./3.))*6.-3.)-1.,0.,1.); }
 void main(){
-  float r = length(vP), a = atan(vP.y,vP.x), t = uR.x;
-  float k = pow(0.5+0.5*sin(a*7.+t*0.35),3.)*0.75 + pow(0.5+0.5*sin(a*11.-t*0.27+1.3),4.)*0.65 + pow(0.5+0.5*sin(a*19.+t*0.5+0.7),6.)*0.45;
-  float f = pow(max(1.-r,0.),1.7)*smoothstep(0.10,0.34,r);
+  float r = length(vP), a = ang(vP), t = uR.x;
+  vec3 w = clamp(0.5+0.5*sin(vec3(a*7.+t*0.35, a*11.-t*0.27+1.3, a*19.+t*0.5+0.7)),0.,1.);
+  float w2 = w.y*w.y, w3 = w.z*w.z, k = w.x*w.x*w.x*0.75 + w2*w2*0.65 + w3*w3*w3*0.45;
+  float f = pow(max(1.-r,0.),1.7)*sst(0.10,0.34,r);
   vec3 c = mix(uCol, hue(a/6.2832*2.+r*0.6+t*0.05), uR.z)*k*f;
   c += uCol*exp(-r*r*5.5)*0.42;
   o = vec4(c*uR.y, 0.);
@@ -1158,7 +1162,7 @@ void main(){ vUv = aP.zw; vS = aP.xy; vC = aC; gl_Position = toClip(aP.xy); }`;
 const FS_SPOT = GLSL_HEAD + `
 in vec2 vUv; in vec2 vS; in vec4 vC; out vec4 o;
 uniform sampler2D uSil; uniform sampler2DArray uLay; uniform vec3 uK;
-float cov(vec2 u){ float d = texture(uSil, u*0.5+0.5).r; return smoothstep(0.44,0.62,d); }
+float cov(vec2 u){ float d = texture(uSil, u*0.5+0.5).r; return sst(0.44,0.62,d); }
 void main(){
   /* 光が虹に分かれて、色ごとに少し大きさがずれる */
   vec3 m = vec3(cov(vUv*0.86), cov(vUv*0.98), cov(vUv*1.13));
@@ -1180,12 +1184,12 @@ void main(){
   vec2 q = aP*uBox.zw;
   float c=cos(uAng), s=sin(uAng);
   vec2 w = vec2(q.x*c-q.y*s, q.x*s+q.y*c);
-  if(uDef.z > 1.5){ float k = smoothstep(-0.25,-1.0,aP.y); w -= uDef.xy*k*k*0.55; }
+  if(uDef.z > 1.5){ float k = sst(-0.25,-1.0,aP.y); w -= uDef.xy*k*k*0.55; }
   else if(uDef.z > 0.5){
     float r = length(aP); float k = r*r;
     w -= uDef.xy*k*0.42;
     vec2 n = normalize(aP+vec2(1e-4));
-    float rip = sin(atan(aP.y,aP.x)*5.+uDef.w*9.)*0.5+sin(atan(aP.y,aP.x)*3.-uDef.w*6.);
+    float an = ang(aP), rip = sin(an*5.+uDef.w*9.)*0.5+sin(an*3.-uDef.w*6.);
     w += vec2(n.x*c-n.y*s,n.x*s+n.y*c)*rip*k*min(length(uDef.xy)*0.10,7.);
   }
   vS = uBox.xy+w;
@@ -1208,7 +1212,7 @@ void main(){
   } else if(uMode.x > 0.5){ t = vec4(0.,0.,0.,textureLod(uT, vUv, 4.2).a); }
   else { t = texture(uT, vUv); t.rgb = dec(t.rgb); }
   float a = t.a*uMode.y;
-  if(uClip.z > 0.){ float dx = (vS.x-uClip.x)/uClip.z; float y = uClip.y+uClip.w*sqrt(max(1.-dx*dx,0.)); a *= smoothstep(1.2,-1.2,vS.y-y); }
+  if(uClip.z > 0.){ float dx = (vS.x-uClip.x)/uClip.z; float y = uClip.y+uClip.w*sqrt(max(1.-dx*dx,0.)); a *= sst(1.2,-1.2,vS.y-y); }
   vec3 c = t.rgb*uTint*(1.+uMode.z)+uAdd.rgb*uAdd.a*(0.25+t.rgb);
   if(uMode.x > 0.5) c = vec3(0.);
   o = vec4(c*a, a);
@@ -1229,11 +1233,11 @@ void main(){
       vec4 r = texture(uT, g-n*0.050);
       vec3 c = mix(t.rgb, r.a > 0.9 ? r.rgb : t.rgb, w.a);
       float dn = dot(n, vec2(0.50,-0.86)), e = length(n);
-      c *= 1.-0.42*smoothstep(0.10,1.0,-dn)*w.a;                                   /* 光の来る側は少し暗く */
-      c += (c*0.85+vec3(0.10,0.12,0.14))*smoothstep(0.15,0.95,dn)*w.a*0.85;       /* 反対側に光が集まる */
-      c += vec3(0.16,0.20,0.24)*smoothstep(0.72,0.98,e)*w.a*0.6;
+      c *= 1.-0.42*sst(0.10,1.0,-dn)*w.a;                                   /* 光の来る側は少し暗く */
+      c += (c*0.85+vec3(0.10,0.12,0.14))*sst(0.15,0.95,dn)*w.a*0.85;       /* 反対側に光が集まる */
+      c += vec3(0.16,0.20,0.24)*sst(0.72,0.98,e)*w.a*0.6;
       vec2 q = n-vec2(-0.36,0.44)*w.a;
-      c += vec3(1.35)*smoothstep(0.30,0.17,length(q*vec2(1.0,1.35)))*w.b;
+      c += vec3(1.35)*sst(0.30,0.17,length(q*vec2(1.0,1.35)))*w.b;
       t.rgb = c;
     }
   }
@@ -1241,8 +1245,8 @@ void main(){
   if(uCut.w > 0.5){
     float dx = (vS.x-uCut.x)/190.;
     float y = uCut.y + 15.*sqrt(max(1.-dx*dx,0.));
-    k = smoothstep(1.6,-1.6,vS.y-y);
-    t.rgb *= 1.-0.45*smoothstep(-46.,2.,vS.y-y);           /* クッションとの間のかげ */
+    k = sst(1.6,-1.6,vS.y-y);
+    t.rgb *= 1.-0.45*sst(-46.,2.,vS.y-y);           /* クッションとの間のかげ */
   }
   t *= k*uA;
   o = vec4(t.rgb+uGl.rgb*t.a, t.a);
@@ -1255,7 +1259,7 @@ void main(){
   vec2 q = vP;
   if(vK.x > 0.5 && q.y > -0.35){ float u = (q.y+0.35)/1.35; q.x *= 1.+1.5*u*u; q.y = -0.35+(q.y+0.35)*0.80; }   /* 流れる玉は、上に細い尾 */
   else q *= 1.02;
-  float r = length(q), a = smoothstep(1.,0.86,r)*vC.a;
+  float r = length(q), a = sst(1.,0.86,r)*vC.a;
   if(a < 0.004) discard;
   o = vec4(clamp(q,-1.,1.)*0.5+0.5, 1., a);
 }`;
@@ -1278,11 +1282,11 @@ void main(){
   p.x += uWob.w*(-p.y+0.2)*0.4;
   float d = sd(p);
   if(d > 0.02) discard;
-  float a = smoothstep(0.012,-0.012,d);
+  float a = sst(0.012,-0.012,d);
   float h = sqrt(clamp(-d/0.66,0.,1.));
   vec2 e = vec2(0.02,0.);
   vec2 g = vec2(sd(p+e.xy)-sd(p-e.xy), sd(p+e.yx)-sd(p-e.yx))/0.04;
-  float edge = pow(1.-h,1.6);
+  float edge = pow(max(1.-h,0.),1.6);
   vec3 n = normalize(vec3(g*(0.25+1.5*edge), 0.55+h));
   vec2 suv = (gl_FragCoord.xy-uRes.xy)*uRes.w;
   vec2 off = vec2(-n.x, n.y)*uRes.z*uRes.w*(0.20+0.42*edge);
@@ -1290,12 +1294,12 @@ void main(){
   bg.r = texture(uScene, suv+off*0.94).r; bg.g = texture(uScene, suv+off).g; bg.b = texture(uScene, suv+off*1.07).b;
   vec3 c = bg*vec3(0.80,0.95,1.02)+vec3(0.030,0.105,0.150)*uTint;
   c += vec3(0.16,0.42,0.55)*uTint*pow(edge,1.5)*0.75;                       /* ふちの青 */
-  c += vec3(0.30,0.62,0.72)*uTint*smoothstep(0.1,0.75,p.y)*smoothstep(0.95,0.2,length(p-vec2(0.1,0.42)))*0.5;  /* 底の明るさ */
+  c += vec3(0.30,0.62,0.72)*uTint*sst(0.1,0.75,p.y)*sst(0.95,0.2,length(p-vec2(0.1,0.42)))*0.5;  /* 底の明るさ */
   vec2 q = p-vec2(-0.25,-0.17);
-  float hi = smoothstep(0.17,0.10,length(q*vec2(1.25,0.8)*mat2(0.86,0.5,-0.5,0.86)));
+  float hi = sst(0.17,0.10,length(q*vec2(1.25,0.8)*mat2(0.86,0.5,-0.5,0.86)));
   c += vec3(1.)*hi*1.5*uTint;
-  c += vec3(1.)*smoothstep(0.055,0.03,length(p-vec2(-0.08,-0.40)))*1.1*uTint;
-  c += vec3(0.8,0.95,1.)*smoothstep(0.02,0.0,abs(length(p-vec2(0.02,0.02))-0.52))*smoothstep(0.1,0.9,p.x+p.y*0.6)*0.55*uTint;
+  c += vec3(1.)*sst(0.055,0.03,length(p-vec2(-0.08,-0.40)))*1.1*uTint;
+  c += vec3(0.8,0.95,1.)*sst(0.02,0.0,abs(length(p-vec2(0.02,0.02))-0.52))*sst(0.1,0.9,p.x+p.y*0.6)*0.55*uTint;
   o = vec4(c*a, a);
 }`;
 
@@ -1305,16 +1309,16 @@ in vec2 vP; out vec4 o;
 uniform vec4 uB;      /* 時間, 濃さ, ゆれ, 0 */
 vec3 hue(float h){ return clamp(abs(fract(h+vec3(0.,2./3.,1./3.))*6.-3.)-1.,0.,1.); }
 void main(){
-  vec2 p = vP; float a0 = atan(p.y,p.x);
+  vec2 p = vP; float a0 = ang(p);
   float r = length(p)*(1.+uB.z*sin(a0*2.+uB.x*3.));
   if(r > 1.0) discard;
-  float z = sqrt(max(1.-r*r,0.)), rim = pow(1.-z,2.2);
+  float z = sqrt(max(1.-r*r,0.)), rim = pow(max(1.-z,0.),2.2);
   float th = 0.55*r+0.10*sin(p.x*4.+uB.x*0.9)+0.13*sin(p.y*5.-uB.x*0.7+p.x*2.)+uB.x*0.05;
   vec3 film = mix(vec3(0.75,0.88,1.), hue(th*1.7), 0.62);
-  float aa = smoothstep(1.,0.985,r);
+  float aa = sst(1.,0.985,r);
   vec3 c = film*(0.06+0.95*rim);
   vec2 q = p-vec2(-0.42,-0.46);
-  float hi = smoothstep(0.24,0.12,length(q*mat2(0.8,0.6,-0.6,0.8)*vec2(1.,2.0)));
+  float hi = sst(0.24,0.12,length(q*mat2(0.8,0.6,-0.6,0.8)*vec2(1.,2.0)));
   hi *= 0.75+0.25*step(0.018,abs(q.x-q.y*0.2));
   c += vec3(1.)*hi*0.95 + vec3(1.)*exp(-dot(p-vec2(0.46,0.52),p-vec2(0.46,0.52))*30.)*0.30;
   float a = clamp(0.03+rim*0.45+hi*0.5,0.,1.);
@@ -1328,11 +1332,12 @@ void main(){
   vec3 a = texture(uT,vUv+uPx*vec2(-1.,-1.)).rgb, b = texture(uT,vUv+uPx*vec2(1.,-1.)).rgb, c = texture(uT,vUv+uPx*vec2(-1.,1.)).rgb, d = texture(uT,vUv+uPx).rgb;
   vec3 e = texture(uT,vUv).rgb;
   if(uPre > 0.5){
+    a = clamp(a,0.,60.); b = clamp(b,0.,60.); c = clamp(c,0.,60.); d = clamp(d,0.,60.); e = clamp(e,0.,60.);
     /* とびぬけて明るい1点がちらつかないように、明るさで重みを付ける */
     float wa=1./(1.+max(a.r,max(a.g,a.b))), wb=1./(1.+max(b.r,max(b.g,b.b))), wc=1./(1.+max(c.r,max(c.g,c.b))), wd=1./(1.+max(d.r,max(d.g,d.b))), we=1./(1.+max(e.r,max(e.g,e.b)));
     vec3 m = (a*wa+b*wb+c*wc+d*wd+e*we*2.)/(wa+wb+wc+wd+we*2.);
     float l = max(m.r,max(m.g,m.b));
-    o = vec4(m*smoothstep(0.10,1.25,l),1.);
+    o = vec4(m*sst(0.10,1.25,l),1.);
   } else o = vec4((a+b+c+d)*0.1875+e*0.25,1.);
 }`;
 const FS_UP = GLSL_HEAD + `
@@ -1350,7 +1355,7 @@ in vec2 vUv; out vec4 o;
 uniform sampler2D uT, uBl; uniform vec4 uF;   /* にじみ, 露出, 時間, 暗転 */
 uniform vec4 uFlash; uniform vec3 uFc;        /* ひかりの色と強さ / 中心 xy, たてよこの比 */
 vec3 tone(vec3 x){ return clamp((x*(2.43*x+0.045))/(x*(2.32*x+0.60)+0.135),0.,1.); }
-float h1(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float h1(vec2 p){ uvec2 q = uvec2(ivec2(floor(p*16.))+4096); uint n = q.x*1597334673u ^ q.y*3812015801u; n ^= n>>16; n *= 2246822519u; n ^= n>>13; return float(n>>8)/16777216.; }
 void main(){
   vec3 c = texture(uT,vUv).rgb;
   vec3 b = texture(uBl,vUv).rgb;
@@ -1358,7 +1363,7 @@ void main(){
   vec2 fd = (vUv-uFc.xy)*vec2(uFc.z,1.);
   c += uFlash.rgb*uFlash.a*(0.06+1.1*exp(-dot(fd,fd)*9.));
   vec2 q = vUv-0.5;
-  c *= 1.-0.42*smoothstep(0.18,0.62,dot(q,q)*1.25);
+  c *= 1.-0.42*sst(0.18,0.62,dot(q,q)*1.25);
   c *= uF.y;
   float l = dot(c,vec3(0.3,0.56,0.14));
   c = max(mix(vec3(l),c,1.10),0.);
@@ -1949,7 +1954,16 @@ const Sound = {
     if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); }
   },
 
+  /* 音のもとを、読みこみ中に先に計算しておく（最初にさわった時に引っかからないように） */
+  prepare() {
+    const sr = this.SR = 48000, L = Math.floor(sr * 1.7);
+    this.ir = [0, 1].map(() => { const d = new Float32Array(L); let lp = 0; for (let i = 0; i < L; i++) { const t = i / sr, k = 0.10 + 0.65 * Math.exp(-t * 3.2); lp += (Math.random() * 2 - 1 - lp) * k; d[i] = lp * Math.exp(-t * 3.9) * (t < 0.012 ? t / 0.012 : 1); } return d; });
+    this.make(sr);
+  },
+
   build(ctx) {
+    if (!this.ir) this.prepare();
+    for (const k of Object.keys(this.raw)) { const d = this.raw[k], b = ctx.createBuffer(1, d.length, this.SR); b.copyToChannel(d, 0); this.bufs[k] = b; }
     const master = this.master = ctx.createGain(); master.gain.value = 0.85;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -15; comp.knee.value = 16; comp.ratio.value = 7; comp.attack.value = 0.004; comp.release.value = 0.22;
@@ -1957,21 +1971,17 @@ const Sound = {
     master.connect(comp); comp.connect(lim); lim.connect(ctx.destination);
     this.dry = ctx.createGain(); this.dry.connect(master);
     /* 工房のひびき */
-    const sr = ctx.sampleRate, L = Math.floor(sr * 1.7), ir = ctx.createBuffer(2, L, sr);
-    for (let c = 0; c < 2; c++) {
-      const d = ir.getChannelData(c); let lp = 0;
-      for (let i = 0; i < L; i++) { const t = i / sr; const k = 0.10 + 0.65 * Math.exp(-t * 3.2); lp += (Math.random() * 2 - 1 - lp) * k; d[i] = lp * Math.exp(-t * 3.9) * (t < 0.012 ? t / 0.012 : 1); }
-    }
+    const ir = ctx.createBuffer(2, this.ir[0].length, ctx.sampleRate);
+    this.ir.forEach((d, c) => ir.copyToChannel(d, c));
     const cv = ctx.createConvolver(); cv.buffer = ir;
     this.wet = ctx.createGain(); this.wet.gain.value = 0.55;
     this.wet.connect(cv); cv.connect(master);
-    this.make(ctx);
     /* こすり続けている間の音（ふだんは音量 0） */
     const loop = (buf, chain) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; let n = s; for (const f of chain) { n.connect(f); n = f; } const g = ctx.createGain(); g.gain.value = 0; n.connect(g); g.connect(this.dry); s.start(0, Math.random()); return { s, g, f: chain }; };
     const bq = (type, fr, q) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = fr; f.Q.value = q || 0.7; return f; };
     this.v = {
       cloth: loop(this.bufs.pink, [bq('bandpass', 900, 0.8), bq('lowpass', 2600)]),
-      brush: loop(this.bufs.white, [bq('highpass', 1900), bq('peaking', 4300, 1.1)]),
+      brush: loop(this.bufs.white, [bq('highpass', 1500), bq('peaking', 3600, 1.1), bq('lowpass', 8200)]),
       water: loop(this.bufs.pink, [bq('bandpass', 620, 1.3), bq('lowpass', 1500)]),
       buff: loop(this.bufs.motor, [bq('lowpass', 1500, 1.2)]),
       buffN: loop(this.bufs.white, [bq('bandpass', 5200, 1.0)])
@@ -1979,10 +1989,10 @@ const Sound = {
     const am = loop(this.bufs.brown, [bq('lowpass', 420)]); am.g.gain.setTargetAtTime(0.022, ctx.currentTime, 2);
   },
 
-  /* 音のもと（短い波形）を計算で作っておく */
-  make(ctx) {
-    const sr = ctx.sampleRate, B = this.bufs;
-    const mk = (name, sec, fn) => { const n = Math.floor(sr * sec), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0); fn(d, n); B[name] = b; };
+  /* 音のもと（短い波形） */
+  make(sr) {
+    const B = this.raw = {};
+    const mk = (name, sec, fn) => { const n = Math.floor(sr * sec), d = new Float32Array(n); fn(d, n); B[name] = d; };
     const S = Math.sin;
     mk('white', 1.9, (d, n) => { for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; });
     mk('pink', 2.3, (d, n) => { let a = 0, b = 0, c = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; a = 0.997 * a + w * 0.029; b = 0.985 * b + w * 0.032; c = 0.95 * c + w * 0.048; d[i] = (a + b + c + w * 0.05) * 1.7; } for (let i = 0; i < 2000; i++) d[i] = lerp(d[n - 2000 + i], d[i], i / 2000); });
@@ -2035,9 +2045,9 @@ const Sound = {
     if (!this.ctx || !this.v) return;
     const t = this.ctx.currentTime, k = on ? clamp(sp / 1500, 0, 1) : 0, v = this.v;
     const set = (a, val, tc) => a.setTargetAtTime(val, t, tc || 0.04);
-    set(v.cloth.g.gain, tool === 'cloth' ? Math.pow(k, 0.7) * 0.42 : 0); set(v.cloth.f[0].frequency, 560 + 900 * k + 260 * p);
-    set(v.brush.g.gain, tool === 'brush' ? Math.pow(k, 0.8) * 0.085 : 0, 0.02); set(v.brush.f[1].frequency, 3300 + 2300 * k);
-    set(v.water.g.gain, tool === 'water' && on ? 0.10 + 0.12 * k : 0, 0.10); set(v.water.f[0].frequency, 520 + 460 * k);
+    set(v.cloth.g.gain, tool === 'cloth' ? Math.pow(k, 0.7) * 0.25 : 0); set(v.cloth.f[0].frequency, 560 + 900 * k + 260 * p);
+    set(v.brush.g.gain, tool === 'brush' ? Math.pow(k, 0.8) * 0.060 : 0, 0.02); set(v.brush.f[1].frequency, 2900 + 1700 * k);
+    set(v.water.g.gain, tool === 'water' && on ? 0.07 + 0.08 * k : 0, 0.10); set(v.water.f[0].frequency, 520 + 460 * k);
     const m = tool === 'buff' ? (on === 2 ? 1 : on ? 0.55 : 0) : 0;
     set(v.buff.g.gain, m * 0.085, 0.07); v.buff.s.playbackRate.setTargetAtTime(tool === 'buff' && on ? 1.05 + 0.40 * k + 0.35 * p : 0.6, t, 0.12);
     set(v.buffN.g.gain, on === 2 && tool === 'buff' ? 0.035 + 0.03 * k : 0, 0.05);
@@ -2309,7 +2319,7 @@ const Game = {
     this.newGem(true);
     const c = this.count();
     for (let i = 0; i < Math.max(c, Math.min(4, this.round)); i++) if (Light.ORDER[i]) Light.set(Light.ORDER[i], true);
-    if (c >= 10) this.go('party');
+    if (c >= 10) { this.gem.vis = 0; this.pn = 0; this.go('party'); }      /* お祝いの前に閉じられていたら、そこから */
   },
   count() { return this.slots.reduce((a, s) => a + (s ? 1 : 0), 0); },
   go(ph) { this.phase = ph; this.pt = 0; },
@@ -2349,10 +2359,10 @@ const Game = {
   toStage(gx, gy) { const g = this.gem, k = U * g.size * 1.02; return [g.x + gx * k, g.y - gy * k]; },
 
   /* ---- 指 ---- */
-  hitTool(x, y) {
+  hitTool(x, y, gh) {
     let best = null, bd = 1;
     for (const n of TOOLS) {
-      if (this.T[n].mode === 'held' && !this.ghost) continue;
+      if (this.T[n].mode === 'held' && !(gh && gh.tool === n)) continue;
       const i = TOOLS.indexOf(n), q = ASSETS.pos.pads[i], h = this.home(n);
       /* 絵と台の両方をふくむ、大きめのだ円 */
       const cx = (q[0] + h[0]) / 2, cy = n === 'brush' ? q[1] - 95 : n === 'cloth' ? q[1] - 18 : (q[1] + h[1]) / 2, rx = n === 'brush' ? 92 : 132, ry = n === 'brush' ? 190 : n === 'cloth' ? 112 : 118;
@@ -2364,11 +2374,13 @@ const Game = {
   hitSlot(x, y) { return ASSETS.pos.slot_quads.findIndex((q) => x > Math.min(q[0][0], q[3][0]) - 4 && x < Math.max(q[1][0], q[2][0]) + 4 && y > Math.min(q[2][1], q[3][1]) - 2 && y < Math.max(q[0][1], q[1][1]) + 6); },
 
   down(id, x, y) {
+    const gh = this.ghost;
     this.idle = 0; this.endHint();
     const g = this.gem, p = { id, x, y, px: x, py: y, path: [], sp: 0, vx: 0, vy: 0, acc: 0, acc2: 0, acc3: 0, rub: false, on: false, phase: rand(0, 6), t: 0, dir: 0, moved: 0 };
     this.ptrs.set(id, p);
-    const tool = this.hitTool(x, y);
-    if (tool) { this.select(tool); p.rub = true; p.grab = true; this.holder = p; return; }
+    /* お手本の手が見せている道具は、さわればそのまま受け取れる */
+    const tool = this.hitTool(x, y, gh) || (gh && gh.tool !== this.tool && Math.hypot(x - gh.x, y - gh.y) < 170 ? gh.tool : null);
+    if (tool) { this.select(tool); p.rub = true; p.grab = true; this.holder = p; if (this.phase === 'polish') this.tap(p); return; }
     if (this.phase === 'arrive' && this.bub && Math.hypot(x - this.bub.x, y - this.bub.y) < this.bub.r * 1.15) { this.popBubble(); return; }
     if (this.phase === 'show' && this.pt > 0.9 && Math.hypot(x - g.x, y - g.y) < 330) { this.pt = Math.max(this.pt, 3.0); return; }
     const near = Math.hypot(x - g.x, y - g.y) < 300;
@@ -2826,7 +2838,11 @@ const Game = {
   /* ---- 保存（棚と夜空の星） ---- */
   KEY: 'o05-gem-workshop',
   saveSoon() { this.saveT = 0.3; },
-  save() { try { localStorage.setItem(this.KEY, JSON.stringify({ v: 1, slots: this.slots.map((s) => (s ? [s.shape, s.ci] : 0)), round: this.round, made: this.made, sky: this.sky.map((s) => s.map((v) => Math.round(v * 1000) / 1000)), tool: this.tool })); } catch (e) { /* 保存できない設定でも遊べる */ } },
+  save() {
+    const a = this.slots.map((s) => (s ? [s.shape, s.ci] : 0)), g = this.gem, k = a.indexOf(0);
+    if (k >= 0 && g && (this.phase === 'finish' || this.phase === 'show' || this.phase === 'fly')) a[k] = [g.shape, g.ci];      /* 棚へ飛ぶ前に閉じられても、磨いた宝石はなくならない */
+    try { localStorage.setItem(this.KEY, JSON.stringify({ v: 1, slots: a, round: this.round, made: this.made, sky: this.sky.map((s) => s.map((v) => Math.round(v * 1000) / 1000)), tool: this.tool })); } catch (e) { /* 保存できない設定でも遊べる */ }
+  },
   restore() {
     try {
       const d = JSON.parse(localStorage.getItem(this.KEY) || 'null');
@@ -3041,6 +3057,19 @@ Game.render = function () {
   View.draw(s);
 };
 
+/* はじめて出る絵（シャボン玉・光の筋・水玉・手など）を、読みこみ中に一度描いておく。遊びの途中で引っかからないように */
+Game.warm = function () {
+  this.render();
+  const s = this.s, g = this.gem;
+  s.beads.add(0, 0, 0, 0.05, 0, 1, 1, 1, 1, 1, 1); s.skyStars.add(0, 0.5, 0.5, 0.05, 0, 1, 1, 1, 0.5, 1);
+  s.rays = 0.5; s.spots = Spots.make(0, 1, [1, 1, 1], true);
+  s.shelfDraw = [{ i: 0, shape: g.shape, color: g.col, rot: quat.mat3(quat.id()), glow: 0, sweep: 0, sweepK: 0.5, tint: s.tint, x: 0, y: 500, size: 45, vis: 1, add: null }];
+  s.bubble = { x: 0, y: 300, r: 200, sx: 1, sy: 1, a: 1, w: 0.01 };
+  s.hand = { kind: 'sprite', tex: 'hand', x: 0, y: 500, hw: 100, hh: 100, ang: 0, alpha: 1, tint: [1, 1, 1], shadow: [10, 16, 0.3] };
+  View.draw(s);
+  s.shelfDraw = [];
+};
+
 /* お手本の手（まっ白な手ぶくろ）を描いておく */
 function drawHand() {
   const c = Object.assign(document.createElement('canvas'), { width: 320, height: 320 }), x = c.getContext('2d');
@@ -3063,7 +3092,8 @@ function drawHand() {
    ============================================================ */
 (function () {
   const cv = document.getElementById('c'), cover = document.getElementById('cover');
-  let last = 0, run = false, slow = 0, nF = 0, lost = false, tQ = 0;
+  let last = 0, run = false, lost = false;
+  const pace = { n: 0, sum: 0, slow: 0, step: 0, ms0: 0, q0: 1, limit: 21, rest: 1500 };
 
   function fit() {
     const w = Math.max(1, document.documentElement.clientWidth || window.innerWidth), h = Math.max(1, window.innerHeight || document.documentElement.clientHeight);
@@ -3093,8 +3123,27 @@ function drawHand() {
     window.addEventListener('blur', () => Game.allUp());
     window.addEventListener('pagehide', () => { if (run) Game.save(); });
     window.addEventListener('resize', fit); window.addEventListener('orientationchange', () => setTimeout(fit, 250));
-    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
+    cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; Game.save(); setTimeout(giveUp, 5000); });
     cv.addEventListener('webglcontextrestored', () => { View.ready = false; View.init(cv); lost = false; View.W = 0; fit(); Mask.dirty = true; Game.slotDirty = true; last = 0; });
+  }
+
+  /* 画面（GPU）が戻ってこない時だけ、読みこみ直す。棚は保存してある */
+  function giveUp() { if (!lost) return; if (document.hidden) setTimeout(giveUp, 3000); else location.reload(); }
+
+  /* 重い時は、内がわの画素数を少しずつ下げる。下げても速くならない時
+     （省電力で 1秒30コマに決められている時など）は、元のきれいさに戻す */
+  function tune(ms) {
+    const p = pace;
+    if (p.rest > 0) { p.rest -= ms; return; }
+    p.n++; p.sum += ms; if (ms > p.limit) p.slow++;
+    if (p.n < 90) return;
+    const avg = p.sum / p.n, slow = p.slow; p.n = p.sum = p.slow = 0;
+    if (avg > 200) return;
+    if (slow <= 40) { p.step = 0; return; }
+    if (p.step >= 3 && avg > p.ms0 * 0.93) { View.q = p.q0; p.limit = avg * 1.28; p.step = 0; fit(); return; }
+    if (View.q <= 0.5) return;
+    if (!p.step) { p.ms0 = avg; p.q0 = View.q; }
+    p.step++; View.q = Math.max(0.5, View.q * 0.86); fit(); p.rest = 250;
   }
 
   function loop(now) {
@@ -3106,9 +3155,7 @@ function drawHand() {
     last = now;
     const dt = Math.min(ms / 1000, 0.05);
     Game.fdt = dt; Game.update(dt); Game.render();
-    /* 重い時は、内がわの画素数を少しずつ下げる */
-    tQ += ms; nF++; if (ms > 21) slow++;
-    if (nF >= 90) { if (slow > 40 && tQ < 90 * 200 && View.q > 0.5) { View.q = Math.max(0.5, View.q * 0.86); fit(); } nF = 0; slow = 0; tQ = 0; }
+    tune(ms);
   }
 
   async function boot() {
@@ -3117,7 +3164,7 @@ function drawHand() {
       fit();
       await View.load();
       View.images.tools.hand = drawHand(); View.addTool('hand');
-      Game.start();
+      Game.start(); Sound.prepare(); Game.warm();
       bindInput();
       run = true; Game.fdt = 0.016; Game.update(0.016); Game.render();
       requestAnimationFrame(loop);
