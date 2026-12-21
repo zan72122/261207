@@ -707,7 +707,7 @@ void main(){
   }
   /* 指の先の光 */
   float td = length(vP.xy-uTouch.xy);
-  outc += uTouch.z*exp(-td*td*7.)*(base*0.35+0.10);
+  outc += uTouch.z*exp(-td*td*7.)*(base*0.32+0.04);
   o = vec4(clamp(outc,0.,60.)*uFade, uFade);
 }`;
 
@@ -863,8 +863,8 @@ const Gem = {
     add(-0.62, 0.42, -0.66, 15, warm, (0.7 + 0.6 * lv) * g, 0.03);
     add(0.10, 0.93, -0.36, 13, warm, (0.3 + 1.2 * lv) * g, 0.03);
     add(0.60, -0.20, -0.77, 13, warm, (0.5 + 0.9 * lv) * g, 0.03);
-    /* 指の光 */
-    if (s.touch) add(s.touch[0], s.touch[1], 0.75, 9, [1, 1, 1], 4 * s.touch[2], 0.02);
+    /* 指の光：平らな面に正面から映って白くとばないよう、少し上から当てる */
+    if (s.touch) add(s.touch[0] * 1.1, s.touch[1] * 0.8 + 0.62, 0.72, 6.5, [1, 0.97, 0.92], 2.6 * s.touch[2], 0.012);
     while (i < 20) { L[i * 4 + 3] = 2; C[i * 4] = C[i * 4 + 1] = C[i * 4 + 2] = 0; C[i * 4 + 3] = 0.001; i++; }
     const u = GLX.use(this.pe), a = 0.75 + 0.25 * lv;
     gl.disable(gl.BLEND);
@@ -1202,15 +1202,16 @@ uniform vec3 uTint; uniform vec4 uMode;   /* 影(0/1), 濃さ, 白く光る, 回
 uniform vec4 uClip;                       /* カップのふち：中心 xy, 横, たて（横0なら使わない） */
 uniform vec4 uAdd;                        /* 足す光 */
 vec3 dec(vec3 c){ return mix(c/12.92, pow((c+0.055)/1.055,vec3(2.4)), step(0.04045,c)); }
+vec4 get(vec2 uv){ vec4 x = texture(uT, uv); return vec4(dec(clamp(x.rgb/max(x.a,0.002),0.,1.)), x.a); }
 void main(){
   vec4 t;
   if(uMode.w > 0.01){
     /* 速く回っている時の、にじみ */
     t = vec4(0.); vec2 q = vUv-0.5; float wsum = 0.;
-    for(int i=0;i<7;i++){ float a = (float(i)-3.)/3.*uMode.w; float c=cos(a), s=sin(a); vec4 x = texture(uT, vec2(q.x*c-q.y*s,q.x*s+q.y*c)+0.5); t += vec4(dec(x.rgb)*x.a,x.a); wsum += 1.; }
+    for(int i=0;i<7;i++){ float a = (float(i)-3.)/3.*uMode.w; float c=cos(a), s=sin(a); vec4 x = get(vec2(q.x*c-q.y*s,q.x*s+q.y*c)+0.5); t += vec4(x.rgb*x.a,x.a); wsum += 1.; }
     t /= wsum; t.rgb /= max(t.a,0.001);
   } else if(uMode.x > 0.5){ t = vec4(0.,0.,0.,textureLod(uT, vUv, 4.2).a); }
-  else { t = texture(uT, vUv); t.rgb = dec(t.rgb); }
+  else t = get(vUv);
   float a = t.a*uMode.y;
   if(uClip.z > 0.){ float dx = (vS.x-uClip.x)/uClip.z; float y = uClip.y+uClip.w*sqrt(max(1.-dx*dx,0.)); a *= sst(1.2,-1.2,vS.y-y); }
   vec3 c = t.rgb*uTint*(1.+uMode.z)+uAdd.rgb*uAdd.a*(0.25+t.rgb);
@@ -1292,7 +1293,9 @@ void main(){
   vec2 off = vec2(-n.x, n.y)*uRes.z*uRes.w*(0.20+0.42*edge);
   vec3 bg;
   bg.r = texture(uScene, suv+off*0.94).r; bg.g = texture(uScene, suv+off).g; bg.b = texture(uScene, suv+off*1.07).b;
-  vec3 c = bg*vec3(0.80,0.95,1.02)+vec3(0.030,0.105,0.150)*uTint;
+  /* 明るい石の上でも水だと分かるように、厚い所とふちほど青くそまる */
+  bg = min(bg, vec3(0.95));
+  vec3 c = bg*mix(vec3(0.52,0.84,1.0), vec3(0.10,0.42,0.80), clamp(edge*1.15,0.,1.))+vec3(0.018,0.095,0.150)*uTint;
   c += vec3(0.16,0.42,0.55)*uTint*pow(edge,1.5)*0.75;                       /* ふちの青 */
   c += vec3(0.30,0.62,0.72)*uTint*sst(0.1,0.75,p.y)*sst(0.95,0.2,length(p-vec2(0.1,0.42)))*0.5;  /* 底の明るさ */
   vec2 q = p-vec2(-0.25,-0.17);
@@ -1501,7 +1504,8 @@ const View = {
   addTool(k) {
     const gl = this.gl, t = gl.createTexture(), im = this.images.tools[k];
     gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+    /* 透明な所の色はブラウザごとに違うので、色に濃さを掛けてから渡す（ふちに黒い線が出ない） */
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.tools[k] = t;
@@ -2297,7 +2301,7 @@ const TOOLS = ['cloth', 'brush', 'water', 'buff'];
 const TD = {
   cloth: { r: 0.42, rate: 0.105, mode: 0, hot: 0.55, off: [0, -26], hh: 124, home: 114 },
   brush: { r: 0.35, rate: 0.310, mode: 1, hot: 0.40, off: [-14, -34], hh: 196, home: 172 },
-  water: { r: 0.30, rate: 0.050, mode: 0, hot: 0, off: [0, -58], hh: 62, home: 54 },
+  water: { r: 0.30, rate: 0.050, mode: 0, hot: 0, off: [0, -72], hh: 84, home: 56 },
   buff: { r: 0.33, rate: 0.60, mode: 2, hot: 2.2, off: [0, -26], hh: 128, home: 116 }
 };
 /* 小さく見える形は少し大きく */
@@ -3096,7 +3100,7 @@ function drawHand() {
   const pace = { n: 0, sum: 0, slow: 0, step: 0, ms0: 0, q0: 1, limit: 21, rest: 1500 };
 
   function fit() {
-    const w = Math.max(1, document.documentElement.clientWidth || window.innerWidth), h = Math.max(1, window.innerHeight || document.documentElement.clientHeight);
+    const w = Math.max(1, cv.clientWidth || window.innerWidth), h = Math.max(1, cv.clientHeight || window.innerHeight);
     View.resize(w, h, window.devicePixelRatio || 1);
   }
   const at = (e) => { const r = cv.getBoundingClientRect(); return View.toStage(e.clientX - r.left, e.clientY - r.top); };
@@ -3123,6 +3127,7 @@ function drawHand() {
     window.addEventListener('blur', () => Game.allUp());
     window.addEventListener('pagehide', () => { if (run) Game.save(); });
     window.addEventListener('resize', fit); window.addEventListener('orientationchange', () => setTimeout(fit, 250));
+    if (window.ResizeObserver) new ResizeObserver(() => { if (!lost) fit(); }).observe(cv);
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; Game.save(); setTimeout(giveUp, 5000); });
     cv.addEventListener('webglcontextrestored', () => { View.ready = false; View.init(cv); lost = false; View.W = 0; fit(); Mask.dirty = true; Game.slotDirty = true; last = 0; });
   }
