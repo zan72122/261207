@@ -78,20 +78,21 @@ function spline(p,closed){
   return closed?d+'Z':d;
 }
 /* 背骨にそって太さをつけた形（耳・はな・つばさ） */
-function tube(pts,width){
-  const n=pts.length,L=[],R=[];
+function tube(pts,width,capE=true,capS=false){
+  const n=pts.length,L=[],R=[],E=[],S=[];
   for(let i=0;i<n;i++){
     const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)];
     let dx=b[0]-a[0],dy=b[1]-a[1];const m=Math.hypot(dx,dy)||1;dx/=m;dy/=m;
     const w=width(i/(n-1));
     L.push([pts[i][0]-dy*w,pts[i][1]+dx*w]);R.push([pts[i][0]+dy*w,pts[i][1]-dx*w]);
+    if(i===n-1&&capE)for(let k=1;k<5;k++){const a=PI*k/5,c=Math.cos(a)*w,q=Math.sin(a)*w;E.push([pts[i][0]-dy*c+dx*q,pts[i][1]+dx*c+dy*q]);}
+    if(i===0&&capS)for(let k=1;k<5;k++){const a=PI*k/5,c=Math.cos(a)*w,q=Math.sin(a)*w;S.push([pts[i][0]+dy*c-dx*q,pts[i][1]-dx*c-dy*q]);}
   }
-  return spline(L.concat(R.reverse()),true);
+  return spline(L.concat(E,R.reverse(),S),true);
 }
 const bez=(a,b,c,d,t)=>{const s=1-t;return[
   s*s*s*a[0]+3*s*s*t*b[0]+3*s*t*t*c[0]+t*t*t*d[0],
   s*s*s*a[1]+3*s*s*t*b[1]+3*s*t*t*c[1]+t*t*t*d[1]];};
-const roundEnd=(t,t0)=>t<t0?1:Math.sqrt(Math.max(0,1-((t-t0)/(1-t0))**2));
 
 /* ---------- 時間 ---------- */
 let T=0, jobs=[];
@@ -229,7 +230,7 @@ function buildBackground(){
   fl.sort((a,b)=>a[1]-b[1]).forEach((f,i)=>{const c=C[i%5];flower(f[0],f[1],f[2],c[0],c[1]);});
   // 雲
   const sky=$('sky');
-  [[8,9,20,0],[46,5,15,-14],[74,14,22,-25]].forEach(c=>{
+  [[24,8,17,0],[46,5,15,-14],[74,14,22,-25]].forEach(c=>{
     const v=document.createElementNS(NS,'svg');v.setAttribute('viewBox','0 0 220 100');v.setAttribute('class','cloud');
     v.style.cssText=`left:${c[0]}%;top:${c[1]}%;width:${c[2]}%;animation-delay:${c[3]}s`;
     el('path',{d:'M30 82C4 82 4 50 30 48C32 22 68 14 82 32C96 4 144 8 148 40C176 28 204 46 196 66C194 80 182 82 172 82Z',fill:'#fff',opacity:.86},v);
@@ -270,9 +271,9 @@ const WORLD=new Frame();
 const row=(y,hw,sag)=>({y,hw,sag});
 const SHAPE={
   chick:[row(0,42,1),row(15,40,2),row(31,46,3),row(46,49,5),row(60,46,6)],
-  rabbit:[row(0,88,3),row(37,84,4),row(77,95,7),row(114,99,11),row(150,93,15)],
-  bear:[row(0,158,5),row(68,146,8),row(140,169,13),row(208,175,20),row(275,166,26)],
-  elephant:[row(0,238,6),row(98,222,11),row(200,256,19),row(298,268,28),row(392,258,36)],
+  rabbit:[row(0,88,3),row(37,84,4),row(77,90,7),row(114,99,11),row(150,93,15)],
+  bear:[row(0,158,5),row(68,146,8),row(140,161,13),row(208,175,20),row(275,166,26)],
+  elephant:[row(0,238,6),row(98,222,11),row(200,247,19),row(298,268,28),row(392,258,36)],
   swing:[row(0,30,0),row(158,104,-6),row(316,150,6),row(450,166,26),row(540,132,52)]
 };
 /* 手に持った時の、ぺたんとした形 */
@@ -296,9 +297,9 @@ const UV={};
 {
   const neckL=cub([-.26,0],[-.25,.17],[-.13,.31],[0,.31],10);
   UV.neck=neckL.concat(mir(neckL).slice(1));
-  UV.armR=cub([.64,0],[.59,.2],[.66,.42],[1,.455],12);
+  UV.armR=cub([.64,0],[.6,.19],[.74,.33],[.985,.44],12);
   UV.armL=mir(UV.armR);
-  const side=[];for(let i=1;i<=7;i++)side.push([1,.455+i*.07]);
+  const side=[];for(let i=1;i<=7;i++)side.push([1,.45+i*.07]);
   const cor=cub([1,.955],[1,.985],[.985,1],[.93,1],4,true);
   const hem=[];for(let i=1;i<18;i++)hem.push([.93-1.86*i/18,1]);
   const right=UV.armR.concat(side,cor);
@@ -485,7 +486,7 @@ class Actor extends Frame{
     this.parent=null;this.phase=rand(0,6);
     this.g=el('g',{},layMid);
     this.shadow=el('ellipse',{fill:'url(#gShade)',rx:d.shadow,ry:d.shadow*.2},this.g);
-    this.back=el('g',{},this.g);this.body=el('g',{},this.g);this.slot=el('g',{},this.g);this.over=el('g',{},this.g);this.slotTop=el('g',{},this.g);
+    this.back=el('g',{},this.g);this.body=el('g',{},this.g);this.armLow=el('g',{},this.g);this.slot=el('g',{},this.g);this.over=el('g',{},this.g);this.slotTop=el('g',{},this.g);
     this.head=new Spr(0,70,.5);this.gx=new Spr(0,60,.8);this.gy=new Spr(0,60,.8);
     this.look=null;this.blinkT=rand(1,4);this.happy=0;this.mouth=new Spr(0,200,.6);this.smile=.6;
     this.arm='rest';this.hands=[-1,1].map(s=>{const p=this.armPose(s,'rest');return[new Spr(p[0],110,.5),new Spr(p[1],110,.5)];});
@@ -494,10 +495,10 @@ class Actor extends Frame{
   }
   armPose(s,m){
     const d=this.d,L=d.arm,S=[s*d.sh[0],d.sh[1]];
-    const k={rest:[.3,.8],open:[.93,-.22],up:[.55,-.95],side:[.86,.42],ta:[.7,-.5],wide:[1.05,-.02]}[m];
+    const k={rest:[.6,.7],open:[.93,-.22],up:[.55,-.95],side:[.86,.42],ta:[1.3,-.62],wide:[1.05,-.02]}[m];
     if(k)return[S[0]+s*k[0]*L,S[1]+k[1]*L];
     if(m==='hold'||m==='tug'){const w=m==='hold'?vest.world(s*.45,.03):vest.world(s*.82,.93);return this.inn(w);}
-    if(m==='belly')return[s*d.fit[3].hw*.72,d.neck+d.fit[3].y];
+    if(m==='belly')return[s*d.fit[3].hw*.6,d.neck+d.fit[2].y+d.fit[1].y*.25+Math.sin(T*9)*d.arm*.05];
     return S;
   }
   place(x,y=G){this.bx=x;this.by=y;}
@@ -524,23 +525,24 @@ class Actor extends Frame{
   }
   draw(){
     const s=this.str();
-    [this.back,this.body,this.over].forEach(g=>set(g,'transform',s));
+    [this.back,this.body,this.armLow,this.over].forEach(g=>set(g,'transform',s));
     set(this.shadow,'transform',`translate(${r1(this.bx)} ${r1(this.by)}) scale(${r1(this.scale*100*(1-clamp(this.hop/420,0,.5)))/100})`);
-    set(this.shadow,'opacity',this.parent?0:1);
+    set(this.shadow,'opacity',this.parent||(this===A.chick&&state==='sit')?0:1);
     const p=this.d.pivot,hs=`rotate(${r1(this.head.v)} 0 ${p}) translate(${r1(this.gx.v*this.d.turn*.35)} ${r1(this.gy.v*this.d.turn*.25)})`;
     set(this.headG,'transform',hs);if(this.headB)set(this.headB,'transform',hs);
     set(this.faceG,'transform',`translate(${r1(this.gx.v*this.d.turn)} ${r1(this.gy.v*this.d.turn*.8)})`);
     const hp=this.happy>0,bl=this.blinkT<0;
     this.eyes.forEach(e=>{set(e.open,'opacity',hp?0:1);set(e.arc,'opacity',hp?1:0);
       set(e.open,'transform',`translate(${e.x+r1(this.gx.v*e.r*.25)} ${e.y+r1(this.gy.v*e.r*.25)}) scale(1 ${bl?.12:1})`);});
-    if(this.mouthE){const m=this.d.mouth,w=m[2],o=clamp(this.mouth.v,0,1.2);
+    if(this.mouthE){const m=this.d.mouth;set(this.mouthE,'transform',`translate(${m[0]} 0)`);const w=m[2],o=clamp(this.mouth.v,0,1.2);
       set(this.mouthE,'d',`M${-w} ${m[1]}Q0 ${r1(m[1]+w*.75*(1-o*.55))} ${w} ${m[1]}Q${r1(w*.7)} ${r1(m[1]+w*(.75+o*1.5))} 0 ${r1(m[1]+w*(.38+o*1.25))}Q${r1(-w*.7)} ${r1(m[1]+w*(.75+o*1.5))} ${-w} ${m[1]}Z`);
       set(this.mouthE,'fill',o>.12?'#c4574f':'none');}
     if(this.feet)this.feet.forEach((f,i)=>set(f,'transform',`translate(0 ${r1(-this.lift[i])})`));
+    if(this.arms){const w=this.arm==='hold'||this.arm==='tug'||this.arm==='belly'?this.armHigh:this.armLow;if(this.armG.parentNode!==w)w.appendChild(this.armG);}
     if(this.arms)this.hands.forEach((h,i)=>{
       const s=i?1:-1,S=[s*this.d.sh[0],this.d.sh[1]],H=[h[0].v,h[1].v],dx=H[0]-S[0],dy=H[1]-S[1],m=Math.hypot(dx,dy)||1;
       const bend=Math.sqrt(Math.max(0,this.d.arm**2-m*m))*.42+m*.08;
-      let nx=-dy/m,ny=dx/m;if(nx*s<0||(Math.abs(nx)<.15&&ny<0)){nx=-nx;ny=-ny;}
+      let nx=-dy/m,ny=dx/m;if(this.arm==='hold'?ny<0:(nx*s<0||(Math.abs(nx)<.15&&ny<0))){nx=-nx;ny=-ny;}
       const d=`M${r1(S[0])} ${r1(S[1])}Q${r1(S[0]+dx*.5+nx*bend)} ${r1(S[1]+dy*.5+ny*bend)} ${r1(H[0])} ${r1(H[1])}`;
       set(this.arms[i][0],'d',d);set(this.arms[i][1],'d',d);});
     if(this.d.draw)this.d.draw(this);
@@ -551,9 +553,11 @@ class Actor extends Frame{
     el('circle',{cx:-r*.24,cy:-r*.36,r:r*.32,fill:'#fff'},o);el('circle',{cx:r*.3,cy:r*.34,r:r*.15,fill:'#fff',opacity:.8},o);
     const a=el('path',{d:`M${x-r} ${y+r*.35}Q${x} ${y-r*1.15} ${x+r} ${y+r*.35}`,fill:'none',stroke:'#46302b','stroke-width':r*.5,'stroke-linecap':'round',opacity:0},this.faceG);
     return{open:o,arc:a,x,y,r};});}
-  mkArms(w,c,e,par=this.over){this.arms=[0,1].map(()=>[
-    el('path',{fill:'none',stroke:e,'stroke-width':w+5,'stroke-linecap':'round'},par),
-    el('path',{fill:'none',stroke:c,'stroke-width':w,'stroke-linecap':'round'},par)]);}
+  mkArms(w,c,e){this.armHigh=el('g',{},this.over);this.armG=el('g',{},this.armLow);
+    this.arms=[-1,1].map(s=>{const r=[
+      el('path',{fill:'none',stroke:e,'stroke-width':w+5,'stroke-linecap':'round'},this.armG),
+      el('path',{fill:'none',stroke:c,'stroke-width':w,'stroke-linecap':'round'},this.armG)];
+      el('circle',{cx:s*this.d.sh[0]-s*2,cy:this.d.sh[1],r:w/2+4.5,fill:c},this.armG);return r;});}
   mkMouth(w){this.mouthE=el('path',{stroke:'#6b433a','stroke-width':w,'stroke-linejoin':'round','stroke-linecap':'round',fill:'none'},this.faceG);}
   bounce(v=2.4){this.sq.s+=v;}
 }
@@ -561,7 +565,7 @@ const bodyPath=p=>spline([[0,p[0][0]-6]].concat(p.map(q=>[q[1],q[0]]),[[0,p[p.le
 
 const DEF={
 /* ---------- ひよこ（大きさはずっと同じ） ---------- */
-chick:{name:'chick',shadow:56,sh:[40,-62],arm:42,neck:-68,fit:SHAPE.chick,hold:[80,-98],face:[0,-96],pivot:-66,turn:8,mouth:null,
+chick:{name:'chick',shadow:56,sh:[40,-62],arm:42,neck:-68,fit:SHAPE.chick,hold:[88,-82],face:[0,-96],pivot:-66,turn:8,mouth:null,
   build(a){
     a.feet=[-1,1].map(s=>{const f=el('g',{},a.body);
       el('path',{d:`M${s*17} -14V-4M${s*17} -4l${-9} 5M${s*17} -4l0 6M${s*17} -4l9 5`,stroke:'#f08a2c','stroke-width':5,fill:'none','stroke-linecap':'round'},f);return f;});
@@ -579,12 +583,12 @@ chick:{name:'chick',shadow:56,sh:[40,-62],arm:42,neck:-68,fit:SHAPE.chick,hold:[
   },
   draw(a){
     const o=clamp(a.mouth.v,0,1.2);set(a.beakB,'d',`M-8-88Q0 ${r1(-86+o*17)} 8-88Z`);
-    a.hands.forEach((h,i)=>{const s=i?1:-1,S=[s*38,-60],H=[h[0].v,h[1].v],M=[(S[0]+H[0])/2+s*3,(S[1]+H[1])/2-5],P=[];
+    a.hands.forEach((h,i)=>{const s=i?1:-1,S=[s*38,-60],H=[h[0].v,h[1].v],M=[(S[0]+H[0])/2+s*3,(S[1]+H[1])/2+(a.arm==='hold'?14:-5)],P=[];
       for(let k=0;k<=8;k++){const t=k/8,q=1-t;P.push([q*q*S[0]+2*q*t*M[0]+t*t*H[0],q*q*S[1]+2*q*t*M[1]+t*t*H[1]]);}
-      set(a.wings[i],'d',tube(P,t=>12.5*Math.sqrt(clamp(t*3+.12,0,1))*roundEnd(t,.45)));});
+      set(a.wings[i],'d',tube(P,t=>(12.5-t*t*4.5)*Math.sqrt(clamp(t*3+.12,0,1))));});
   }},
 /* ---------- うさぎ ---------- */
-rabbit:{name:'rabbit',shadow:112,sh:[58,-180],arm:92,neck:-198,fit:SHAPE.rabbit,hold:[158,-226],face:[0,-262],pivot:-200,turn:15,mouth:[0,-240,11],
+rabbit:{name:'rabbit',shadow:112,sh:[58,-180],arm:92,neck:-198,fit:SHAPE.rabbit,hold:[166,-186],face:[0,-262],pivot:-200,turn:15,mouth:[0,-240,11],
   prof:[[-215,44],[-185,64],[-150,80],[-105,92],[-60,90],[-25,68],[-6,36]],
   build(a){
     a.ear=new Spr(1,150,.16);
@@ -608,11 +612,11 @@ rabbit:{name:'rabbit',shadow:112,sh:[58,-180],arm:92,neck:-198,fit:SHAPE.rabbit,
     [-1,1].forEach((s,i)=>{const n=11,P=[];let x=s*36,y=-312;P.push([x,y]);
       for(let k=1;k<n;k++){const t=k/(n-1),th=s*(.10+e*.45+(e*2.45+.05)*Math.min(1,t*1.5)*(e>0?1:.7)+Math.sin(T*2.3+i)*.03);
         x+=Math.sin(th)*17;y-=Math.cos(th)*17;P.push([x,y]);}
-      set(a.ears[i][0],'d',tube(P,t=>(13+14*Math.sin(Math.min(1,t*1.15)*PI*.8))*roundEnd(t,.72)));
-      const Q=P.slice(2,n-1);set(a.ears[i][1],'d',tube(Q,t=>13*Math.sqrt(Math.sin(clamp(t*.94+.05,0,1)*PI))));});
+      set(a.ears[i][0],'d',tube(P,t=>10*(1-t)+9+15*Math.sin(PI*t*.92)));
+      const Q=P.slice(2,n-1);set(a.ears[i][1],'d',tube(Q,t=>3+11*Math.sin(clamp(t*.86+.08,0,1)*PI),true,true));});
   }},
 /* ---------- くま ---------- */
-bear:{name:'bear',shadow:200,sh:[112,-322],arm:165,neck:-366,fit:SHAPE.bear,hold:[250,-372],face:[0,-460],pivot:-370,turn:20,mouth:[0,-424,17],
+bear:{name:'bear',shadow:200,sh:[112,-322],arm:165,neck:-366,fit:SHAPE.bear,hold:[262,-312],face:[0,-460],pivot:-370,turn:20,mouth:[0,-424,17],
   prof:[[-385,78],[-340,116],[-280,142],[-200,163],[-120,164],[-60,140],[-12,84]],
   build(a){
     a.ear=new Spr(0,190,.18);
@@ -631,17 +635,17 @@ bear:{name:'bear',shadow:200,sh:[112,-322],arm:165,neck:-366,fit:SHAPE.bear,hold
     a.mkEyes([[-50,-476],[50,-476]],13);
     el('path',{d:'M-20-448Q0-460 20-448Q16-430 0-429Q-16-430-20-448Z',fill:'#4f3128'},a.faceG);el('ellipse',{cx:-6,cy:-447,rx:6,ry:3,fill:'#fff',opacity:.5},a.faceG);
     a.mkMouth(4);
-    a.mkArms(58,'#96613f','#6f442c');
+    a.mkArms(58,'#9c6745','#6f442c');
   },
   step(a,dt){a.ear.step(dt);},
   draw(a){[-1,1].forEach((s,i)=>set(a.ears[i],'transform',`rotate(${r1(s*a.ear.v*26)} ${s*66} -520)`));}},
 /* ---------- ぞう ---------- */
-elephant:{name:'elephant',shadow:300,sh:[172,-468],arm:200,neck:-528,fit:SHAPE.elephant,hold:[0,0],face:[0,-650],pivot:-530,turn:22,mouth:[-6,-548,24],
+elephant:{name:'elephant',shadow:300,sh:[172,-468],arm:200,neck:-528,fit:SHAPE.elephant,hold:[0,0],face:[0,-650],pivot:-530,turn:22,mouth:[30,-546,22],
   prof:[[-560,116],[-500,172],[-420,212],[-300,250],[-180,256],[-90,232],[-28,170]],
   trunkPose:{
-    rest:[[0,-622],[-6,-470],[-196,-430],[-268,-560]],
-    peek:[[0,-622],[-30,-500],[-250,-420],[-330,-520]],
-    toot:[[0,-622],[-70,-540],[-300,-600],[-226,-838]]},
+    rest:[[0,-604],[-6,-470],[-196,-430],[-268,-560]],
+    peek:[[0,-604],[-30,-500],[-250,-420],[-330,-520]],
+    toot:[[0,-604],[-90,-500],[-310,-560],[-262,-800]]},
   build(a){
     a.flap=new Spr(0,120,.22);a.trunk='rest';a.tr=this.trunkPose.rest.map(p=>[new Spr(p[0],70,.62),new Spr(p[1],70,.62)]);
     a.headB=el('g',{},a.back);
@@ -658,8 +662,8 @@ elephant:{name:'elephant',shadow:300,sh:[172,-468],arm:200,neck:-528,fit:SHAPE.e
     el('path',{d:'M-14-788C-20-806-30-812-36-812M2-790C2-808 0-818-4-824M16-788C22-804 30-808 36-808',stroke:'#857da3','stroke-width':5,fill:'none','stroke-linecap':'round'},a.headG);
     a.faceG=el('g',{},a.headG);
     [-1,1].forEach(s=>el('ellipse',{cx:s*108,cy:-606,rx:25,ry:16,fill:'#ff9db0',opacity:.6},a.faceG));
-    a.mkEyes([[-76,-660],[76,-660]],14.5);a.mkMouth(4.5);
-    a.mkArms(74,'#aca5c4','#857da3');
+    a.mkEyes([[-80,-676],[80,-676]],14.5);a.mkMouth(4.5);
+    a.mkArms(74,'#bbb4cf','#857da3');
     a.trG=el('g',{},a.over);
     a.trE=el('path',{fill:'#b7b0cc',stroke:'#857da3','stroke-width':3.5,'stroke-linejoin':'round'},a.trG);
     a.trW=el('path',{fill:'none',stroke:'#958db0','stroke-width':4,'stroke-linecap':'round'},a.trG);
@@ -669,8 +673,8 @@ elephant:{name:'elephant',shadow:300,sh:[172,-468],arm:200,neck:-528,fit:SHAPE.e
     let P=this.trunkPose[a.trunk];
     if(a.trunk==='hook'){        // はな先がチョッキの肩をひっかける
       const t=a.inn(a.hookAt),k=a.hookK||0;
-      const b=[0,-622];
-      P=[b,[lerp(-40,-150,k),lerp(-520,-760,k)],[t[0]+lerp(30,96,k),t[1]+lerp(60,92,k)],[t[0]-lerp(20,42,k),t[1]-lerp(26,52,k)]];
+      const b=[0,-604];
+      P=[b,[lerp(-40,-190,k),lerp(-520,-470,k)],[t[0]+lerp(30,170,k),t[1]+lerp(60,62,k)],[t[0]-lerp(20,34,k),t[1]-lerp(26,62,k)]];
     }
     const gx=a.gx.v*22,gy=a.gy.v*14,hr=a.head.v/DEG;
     a.tr.forEach((s,i)=>{const w=i===0?1:0;s[0].t=P[i][0]+gx*w+Math.sin(T*1.3+i)*(a.trunk==='hook'?0:3*i)-hr*w*-90;s[1].t=P[i][1]+gy*w+(a.trunk==='hook'?0:Math.cos(T*1.1+i)*2*i);
@@ -679,8 +683,8 @@ elephant:{name:'elephant',shadow:300,sh:[172,-468],arm:200,neck:-528,fit:SHAPE.e
   draw(a){
     const f=a.flap.v;[-1,1].forEach((s,i)=>set(a.ears[i],'transform',`translate(${s*100} -640) rotate(${r1(s*-f*9)}) scale(${r1((1+f*.13)*100)/100} ${r1((1+f*.05)*100)/100}) translate(${-s*100} 640)`));
     const p=a.tr.map(s=>[s[0].v,s[1].v]),P=[];for(let i=0;i<=16;i++)P.push(bez(p[0],p[1],p[2],p[3],i/16));
-    const w=t=>lerp(54,25,Math.pow(t,.75))*roundEnd(t,.93)*Math.sqrt(clamp(t*7+.45,0,1));
-    set(a.trE,'d',tube(P,w));let d='';
+    const w=t=>lerp(50,25,Math.pow(t,.75));
+    set(a.trE,'d',tube(P,w,true,true));let d='';
     for(const t of[.2,.3,.4,.5,.6,.7,.8]){const c=bez(p[0],p[1],p[2],p[3],t),e=bez(p[0],p[1],p[2],p[3],t+.02),m=Math.hypot(e[0]-c[0],e[1]-c[1])||1,nx=-(e[1]-c[1])/m,ny=(e[0]-c[0])/m,q=w(t)*.62,b=6;
       d+=`M${r1(c[0]+nx*q)} ${r1(c[1]+ny*q)}Q${r1(c[0]-ny*-b)} ${r1(c[1]-nx*b)} ${r1(c[0]-nx*q*.5)} ${r1(c[1]-ny*q*.5)}`;}
     set(a.trW,'d',d);
@@ -808,6 +812,7 @@ async function celebrate(a,side){
 
 function reset(){
   jobs=[];ptr=null;auto=null;resolveStep=null;stageNo=0;swingTime=0;
+  if(A.chick)A.chick.g.remove();
   [layFar,layMid,layTop].forEach(l=>{while(l.firstChild)l.removeChild(l.firstChild);});
   vest=new Vest();vest.mouth=0;
   A={};['elephant','bear','rabbit','chick'].forEach(n=>A[n]=new Actor(DEF[n]));
@@ -880,8 +885,8 @@ async function sit(){
   if(state!=='seat')return;setState('sit');ptr=null;
   const c=A.chick,sx=c.bx,sy=c.by-c.hop;c.hop=0;c.by=sy;c.arm='up';c.mouth.t=.8;c.happy=1.5;Snd.chirp(2);
   c.bounce(-1.6);
-  layFx.parentNode.insertBefore(c.g,layFx);
-  await tween(.62,(e,k)=>{const m=mouthWorld();c.bx=lerp(sx,m[0],e);c.by=lerp(sy,m[1]-34,e)-Math.sin(k*PI)*clamp(330-(sy-m[1])*-.2,120,190);},t=>t);
+  stage.insertBefore(c.g,layFx);
+  await tween(.62,(e,k)=>{const m=mouthWorld();c.bx=lerp(sx,m[0],e);c.by=lerp(sy,m[1]-34,e)-Math.sin(k*PI)*190;},t=>t);
   const l=swing.inn([c.bx,c.by]);c.parent=swing;vest.seat.appendChild(c.g);c.bx=l[0];c.by=l[1];c.breath=0;
   await tween(.2,e=>{const s=seatLocal();c.bx=lerp(l[0],s[0],e);c.by=lerp(l[1],s[1]+12,e);},easeI);
   c.seated=true;c.seatY=new Spr(12,170,.25);c.seatY.t=0;c.seatY.s=60;
@@ -891,7 +896,7 @@ async function sit(){
   Fx.petals(SW.px,925,8,.7);
   await wait(.5);c.mouth.t=0;setState('swing');
 }
-const seatLocal=()=>{const p=vest.at(BS.pt);return[p[0],p[1]+48];};
+const seatLocal=()=>{const p=vest.at(BS.pt);return[p[0],p[1]+40];};
 
 /* ---------- ブランコのふりこ ---------- */
 function pump(x){                // タップで、ひとこぎ
@@ -935,12 +940,13 @@ function stepSwing(dt){
    ============================================================ */
 function director(dt){
   idle+=dt;
-  if(ptr)idle=0;
+  if(ptr||auto)idle=0;
   const c=A.chick,V=vest.world(0,.6);
   // 手が止まったら、2.4秒ごとに「ちょい、ちょい」
   let h=0;if(idle>2.3){const t=(idle-2.3)%2.5;if(t<1.5)h=Math.sin(t/.75*PI)**2;}
-  vest.hint=0;c.beckon=0;
-  if(!c.seated&&!(ptr&&ptr.kind==='chick'))c.hopIdle=0;
+  vest.hint=0;
+  if(giver&&(state==='offer'||state==='fly'||state==='stretch'))   // 差し出す側も、ぴょこんと跳ねて知らせる
+    giver.hop+=((state==='offer'?h*[30,20,9][stageNo]:0)-giver.hop)*Math.min(1,dt*14);
   const see=(a,p)=>{a.look=p;};
   if(state==='intro'||state==='rig'){[A.rabbit,A.bear].forEach(a=>see(a,V));see(c,state==='rig'?V:c.out([0,-20]));if(state==='intro'&&A.rabbit.bx<VB.w/2)see(c,A.rabbit.out(A.rabbit.d.face));
     if(giver)see(A.elephant,V);}
@@ -975,7 +981,6 @@ function director(dt){
     const cheer=SW.amp>.52&&!SW.hold;A.rabbit.arm=A.bear.arm=cheer?'up':'rest';A.rabbit.mouth.t=A.bear.mouth.t=cheer?.9:.1;A.elephant.mouth.t=cheer?.8:.2;
     A.elephant.arm=cheer?'side':'rest';
   }
-  if(A.rabbit&&state!=='intro'&&A.rabbit.ear.t===0)A.rabbit.ear.t=0;
 }
 const chest=()=>receiver.out([0,receiver.d.neck+receiver.d.fit[4].y*.45]);
 function recvDist(){const v=vest.world(0,.5),q=chest();return Math.hypot(v[0]-q[0],(v[1]-q[1])*.8);}
@@ -999,7 +1004,7 @@ function down(e){
     if(n.d<95||inActor(receiver,p,30))return grabStretch(p,n,mk);
   }else if(state==='seat'){
     const c=A.chick;
-    if(Math.hypot(p[0]-c.bx,p[1]-(c.by-65))<125){mk('chick',{ox:c.bx-p[0],oy:c.by-c.hop-p[1]});c.bounce(1.2);Snd.chirp(1);return;}
+    if(Math.hypot(p[0]-c.bx,p[1]-(c.by-65))<125){mk('chick',{ox:c.bx-p[0],oy:c.by-c.hop-p[1]});stage.insertBefore(c.g,layFx);c.bounce(1.2);Snd.chirp(1);return;}
     if(vest.nearest(p).d<80){mk('tapSeat',{});return;}
   }else if(state==='swing'){
     const near=vest.nearest(p).d<130;mk('swing',{near});return;
@@ -1094,7 +1099,7 @@ function step(dt){
   if(state==='stretch'){
     const v=ptr&&ptr.kind==='stretch'&&ptr.moved?clamp((ptr.sp-20)/500,0,1):(auto&&!ptr?auto.v*.8:0);
     if(ptr&&performance.now()-ptr.lt>70)ptr.sp*=.8;
-    const g=vest.grab?clamp(Math.hypot(vest.grab.pt[0]-ptr?.sx,vest.grab.pt[1]-ptr?.sy)/900,0,.2):0;
+    const g=ptr&&vest.grab?clamp(Math.hypot(ptr.pt[0]-ptr.sx,ptr.pt[1]-ptr.sy)/900,0,.2):0;
     Snd.yarn(clamp(vest.p+g,0,1.1),v,stageNo);
   }
 }
