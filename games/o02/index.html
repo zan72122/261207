@@ -44,14 +44,20 @@ let outC, outG, smC, smG, fogC, fogG, maskC, maskG, stainC, stainG, sillC, sillG
 
 const bars = [], movers = [], goals = [], drips = [], parts = [], beads = [], balloons = [], bubbles = [];
 let cols = [], T = 0;
+const later = []; /* ゲーム内時間で動く予約 */
+const after = (s, f) => later.push({ t: T + s, f });
 
+function setRes(noFrame) {
+  const q = Math.min(window.devicePixelRatio || 1, quality);
+  cv.width = Math.round(Math.max(200, innerWidth) * q); cv.height = Math.round(Math.max(200, innerHeight) * q); SC = cv.width / VW;
+  if (!noFrame) makeFrame();
+}
 function layout(first) {
   const w = Math.max(200, innerWidth), h = Math.max(200, innerHeight);
   const s = Math.min(w / 1240, h / 940);
   const oY0 = Y0, oY1 = Y1;
   VW = w / s; VH = h / s;
-  const q = Math.min(window.devicePixelRatio || 1, quality);
-  cv.width = Math.round(w * q); cv.height = Math.round(h * q); SC = cv.width / VW;
+  setRes(true);
   spacing = Math.min(262, (VW - 330) / 4);
   colX = []; for (let i = 0; i < K; i++) colX.push(VW / 2 + (i - 2) * spacing);
   Y0 = 172; B = VH - 74; Y1 = B - 190; N = Math.ceil((Y1 - Y0) / DS);
@@ -63,12 +69,14 @@ function layout(first) {
   cols = []; for (let c = 0; c < K; c++) cols.push(new Int8Array(N).fill(c));
   for (const b of bars) { b.LR.fill(-1); b.RL.fill(-1); }
   if (bars.length) for (let i = 0; i < 700; i++) advect();
+  const oldStain = stainC, oldSill = sillC, oldMask = maskC;
   outC = mk(VW * PS, VH * PS); outG = outC.getContext('2d');
   smC = mk(VW / 15, VH / 15); smG = smC.getContext('2d');
   fogC = mk(VW * FS, VH * FS); fogG = fogC.getContext('2d');
   maskC = mk(VW * MS, VH * MS); maskG = maskC.getContext('2d'); maskG.fillStyle = '#fff'; maskG.fillRect(0, 0, maskC.width, maskC.height);
   stainC = mk(VW * PS, VH * PS); stainG = stainC.getContext('2d');
   sillC = mk(VW * PS, 170 * PS); sillG = sillC.getContext('2d');
+  if (!first) { stainG.drawImage(oldStain, 0, 0, stainC.width, stainC.height); sillG.drawImage(oldSill, 0, 0, sillC.width, sillC.height); maskG.globalCompositeOperation = 'copy'; maskG.drawImage(oldMask, 0, 0, maskC.width, maskC.height); maskG.globalCompositeOperation = 'source-over'; }
   makeDew(); makeFrame();
   if (!first) for (const G of goals) G.x = colX[G.slot];
 }
@@ -90,7 +98,7 @@ function makeFrame() {
     for (let i = 0; i < (vert ? w : h) / 5; i++) {
       f.strokeStyle = `rgba(90,45,20,${rnd(.05, .17)})`; f.lineWidth = rnd(.8, 2.4); f.beginPath();
       const o = rnd(vert ? w : h), ph = rnd(9), L = vert ? h : w;
-      for (let t = 0; t <= L; t += 40) { const k = o + Math.sin(t * .006 + ph) * 5; vert ? f.lineTo(x + k, y + t) : f.lineTo(x + t, y + k); }
+      for (let t = 0; t <= L + 40; t += 40) { const k = o + Math.sin(t * .006 + ph) * 5; vert ? f.lineTo(x + k, y + t) : f.lineTo(x + t, y + k); }
       f.stroke();
     }
     f.restore();
@@ -140,11 +148,14 @@ function addBar(gp, yl, yr, pts, dir, silent) {
   if (!ok) return null;
   const dy = new Float32Array(S17), n = Math.max(20, Math.round(Math.hypot(spacing, yr - yl) / DS));
   if (pts && pts.length > 2) {
-    for (let i = 1; i < S17 - 1; i++) {
+    const ys = []; let a = -1, z = -1;
+    for (let i = 0; i < S17; i++) {
       const x = lerp(colX[gp], colX[gp + 1], i / (S17 - 1)); let sw = 0, sy = 0;
       for (const p of pts) { const w = Math.exp(-(((p.x - x) / 15) ** 2)); sw += w; sy += w * p.y; }
-      if (sw > .05) dy[i] = clamp(sy / sw - lerp(l0, r0, i / (S17 - 1)), -44, 44) * Math.sin(Math.PI * i / (S17 - 1)) ** .35;
+      if (sw > .05) { ys[i] = sy / sw; if (a < 0) a = i; z = i; }
     }
+    /* 描いた線の端どうしを結ぶ直線からのずれだけを、手描きのゆがみとして残す */
+    for (let i = 1; i < S17 - 1; i++) if (ys[i] !== undefined && z > a) dy[i] = clamp(ys[i] - lerp(ys[a], ys[z], (i - a) / (z - a)), -44, 44);
   }
   const b = { g: gp, yL: yl, yR: yr, dy, sag: 0, age: 0, life: rnd(48, 62), melt: 0, LR: new Int8Array(n).fill(-1), RL: new Int8Array(n).fill(-1), n, seed: rnd(99), pop: silent ? 0 : 1, dir };
   bars.push(b);
@@ -329,14 +340,14 @@ goals[0].list.push({ k: 1, t: 0, s: -.4, h: 62 });
 function arrive(G, m) {
   const k = m.k, C = COL[k], x = G.x, y = B - G.hit; G.act = 0; G.k = k; G.hop = 1; sfx.splash();
   for (let i = 0; i < 26; i++) spark(x, y, i % 4 ? C : LITE[k], 270, rnd(3, 8));
-  G.pud = mixP(G.pud, C, .6); G.pa = Math.min(1, G.pa + .36);
+  G.pud = mixP(G.pud, C, .78); G.pa = Math.min(1, G.pa + .36);
   for (let i = 0; i < 6; i++) sillStain(x + rnd(-95, 95), B + rnd(-4, 30), rnd(3, 12), rnd(2, 5), C, .45);
   if (G.ty === 'pot') { G.list.push({ k, t: 0, s: ((G.n = (G.n || 0) + 1) * 2 % 5 - 2) * .42 + rnd(-.08, .08), h: rnd(64, 94) }); const lv = G.list.filter(f => !f.die); if (lv.length > 5) lv[0].die = .01; sfx.grow(); }
-  if (G.ty === 'frog') { G.col = G.tint > .3 ? mixP(G.col, C, .7) : C; G.tint = 1; sfx.frog(); setTimeout(() => { bubbles.push({ x: G.x, y: B - 100, r: 8, R: rnd(38, 48), k, t: 0, ph: rnd(9) }); }, 900); }
+  if (G.ty === 'frog') { G.col = C; G.tint = 1; sfx.frog(); after(.9, () => bubbles.push({ x: G.x, y: B - 100, r: 8, R: rnd(38, 48), k, t: 0, ph: rnd(9) })); }
   if (G.ty === 'bowl') { G.list.push({ k, t: 0, x: rnd(-14, 14), ph: rnd(9) }); }
   if (G.ty === 'cat') {
     G.list.push({ k, t: 0, x: rnd(-62, 62), y: rnd(-54, -18), r: rnd(17, 26), ph: rnd(9) }); if (G.list.length > 7) G.list.shift(); sfx.meow();
-    setTimeout(() => { noise(.5, 1500, .12, .6); for (let i = 0; i < 4; i++) blot(G.x + rnd(-190, 190), Math.max(Y0 + 40, B - rnd(210, 420)), C, rnd(9, 20)); for (let i = 0; i < 20; i++) spark(G.x, B - 70, C, 330); }, 1150);
+    after(1.15, () => { noise(.5, 1500, .12, .6); for (let i = 0; i < 4; i++) blot(G.x + rnd(-190, 190), Math.max(Y0 + 40, B - rnd(210, 420)), C, rnd(9, 20)); for (let i = 0; i < 20; i++) spark(G.x, B - 70, C, 330); });
   }
   if (G.ty === 'ice') { G.list.push({ k, t: 0, ph: rnd(9) }); if (G.list.length > 4) G.list.shift(); sfx.ice(); }
   if (wish && wish.g === G && wish.k === k) granted(G, k);
@@ -374,7 +385,7 @@ function drawGoal(G) {
     face(c, 0, -36, 1, G, mood);
   }
   if (G.ty === 'frog') {
-    const F = mixL([142, 205, 104], G.col, G.tint * .85), D = mixP(F, [30, 40, 40], .45), op = Math.max(G.near, 0), chew = G.act < 1 ? Math.sin(G.act * 22) * .5 : 0, pf = G.act > .4 && G.act < 1.6 ? Math.sin((G.act - .4) / 1.2 * Math.PI) : 0, bre = Math.sin(T * 2.6) * 2;
+    const F = mixL([142, 205, 104], G.col, clamp(G.tint * 6) * .85), D = mixP(F, [30, 40, 40], .45), op = Math.max(G.near, 0), chew = G.act < 1 ? Math.sin(G.act * 22) * .5 : 0, pf = G.act > .4 && G.act < 1.6 ? Math.sin((G.act - .4) / 1.2 * Math.PI) : 0, bre = Math.sin(T * 2.6) * 2;
     c.fillStyle = css(F); c.strokeStyle = css(D); c.lineWidth = 3.4;
     for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 46, -16, 24, 18, s * .3, 0, TAU); c.fill(); c.stroke(); }
     c.beginPath(); c.ellipse(0, -36, 54 + bre, 38, 0, 0, TAU); c.fill(); c.stroke();
@@ -451,7 +462,7 @@ function newWish() {
 function granted(G, k) {
   G.warm = 3; lastWish = G; wish = null; got++; sfx.win(); for (let i = 0; i < 16; i++) heart(G.x + rnd(-50, 50), B - rnd(60, 130), COL[i % 3 ? k : i % K]);
   const slots = [0, 1, 2, 3, 4].filter(s => !balloons.some(b => b.s === s)), s = pick(slots);
-  balloons.push({ k, s, t: 0, x: colX[0] + (s - .0) * spacing * .98 + (s < 4 ? spacing * .5 : 0) - (s === 4 ? spacing * .48 : 0), y: VH, ty: Y0 + 90 + (s * 2 % 5) * 48, go: 0 });
+  balloons.push({ k, s, t: 0, x: colX[0] + (s % 4 + .5) * spacing, y: VH, ty: s === 4 ? Y0 + 370 : Y0 + 90 + (s * 2 % 5) * 48, go: 0 });
   if (got >= K) { party = 22; shuffleIn = 22; wishWait = 28; } else wishWait = 5;
 }
 
@@ -479,8 +490,10 @@ function drawOutside() {
   c.strokeStyle = `rgba(225,240,255,${party > 0 ? .1 : .42})`; c.lineWidth = 2; c.beginPath(); for (const r of rain) { const y = ((r.y + T * r.v) % 1.1) * VH, x = ((r.x - T * .02) % 1 + 1) % 1 * VW; c.moveTo(x, y); c.lineTo(x - 4, y + r.l); } c.stroke();
 }
 function drawFog() {
-  smG.drawImage(outC, 0, 0, smC.width, smC.height); const c = fogG, w = fogC.width, h = fogC.height; c.globalCompositeOperation = 'copy'; c.globalAlpha = 1; c.drawImage(smC, 0, 0, w, h); c.globalCompositeOperation = 'source-over';
+  smG.drawImage(outC, 0, 0, smC.width, smC.height); const c = fogG, w = fogC.width, h = fogC.height; c.globalCompositeOperation = 'copy'; c.globalAlpha = 1; c.drawImage(smC, 0, 0, w, h); c.globalCompositeOperation = 'source-over'; [[-7, -4], [7, -4], [0, 7]].forEach(([x, y], i) => { c.globalAlpha = 1 / (i + 2); c.drawImage(smC, x, y, w, h); }); c.globalAlpha = 1;
   c.fillStyle = css(mixL([232, 243, 250], [128, 138, 190], nightV * .8), .6); c.fillRect(0, 0, w, h); c.drawImage(dewC, 0, 0); c.globalCompositeOperation = 'destination-in'; c.drawImage(maskC, 0, 0, w, h); c.globalCompositeOperation = 'source-over';
+}
+function putFog() {
   g.globalAlpha = .96; g.drawImage(fogC, 0, 0, VW, VH); g.globalAlpha = 1;
 }
 
@@ -546,7 +559,7 @@ function tap(x, y) {
   let m = null, md = 62; for (const q of movers) if (q.st !== 'gone') { const d = Math.hypot(q.x - x, q.y - y); if (d < md) { md = d; m = q; } }
   if (m) { if (m.st === 'home') { if (!launch(m)) m.jump = 1; } else { m.jump = 1; m.boost = 1; sfx.go(m.k); } return; }
   for (const b of bubbles) if (Math.hypot(b.x - x, b.y - y) < b.r + 14) { b.t = 99; return; }
-  if (y > Y1 + 36) { let G = goals.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a); if (Math.abs(G.x - x) < 110) { G.hop = 1; ({ pot: sfx.grow, frog: sfx.frog, bowl: sfx.splash, cat: sfx.meow, ice: sfx.ice })[G.ty](); if (G.ty === 'frog') setTimeout(() => bubbles.push({ x: G.x, y: B - 100, r: 5, R: 24, k: -1, t: 0, ph: rnd(9) }), 300); } return; }
+  if (y > Y1 + 36) { let G = goals.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a); if (Math.abs(G.x - x) < 110) { G.hop = 1; ({ pot: sfx.grow, frog: sfx.frog, bowl: sfx.splash, cat: sfx.meow, ice: sfx.ice })[G.ty](); if (G.ty === 'frog') after(.3, () => bubbles.push({ x: G.x, y: B - 100, r: 5, R: 24, k: -1, t: 0, ph: rnd(9) })); } return; }
   const v = colOf(x); if (v < -.35 || v > K - .65 || y < Y0 - 10) { wipe(x, y, 40); addDrip(x, y, -1, 5); sfx.plip(); return; }
   const gp = clamp(Math.floor(v), 0, K - 2);
   /* 線をつつくと、とけて流れ落ちる */
@@ -578,7 +591,8 @@ function drawHand() {
 /* ---------- 進行 ---------- */
 let flow = 0, nextGo = 2.2, fogT = 0, fogT2 = 0, stT = 0, wT = 0;
 function step(dt) {
-  T += dt; idle += dt; flow += dt * 470 / DS; let q = 0; while (flow >= 1 && q++ < 12) { flow--; advect(); }
+  T += dt; for (let i = later.length - 1; i >= 0; i--) if (later[i].t <= T) later.splice(i, 1)[0].f();
+  idle += dt; flow += dt * 470 / DS; let q = 0; while (flow >= 1 && q++ < 12) { flow--; advect(); }
   for (let i = bars.length - 1; i >= 0; i--) {
     const b = bars[i]; b.age += dt; b.pop = Math.max(0, b.pop - dt * 3); const e = clamp((b.age - b.life + 12) / 12); b.sag = lerp(b.sag, e * 10 + b.melt * 26, dt * 5);
     if (b.age > b.life && !b.melt) b.melt = .001; if ((e > .2 || b.melt) && rnd() < dt * (1 + b.melt * 5)) { const t = rnd(.1, .9); addDrip(barX(b, t), barY(b, t) + 6, pick([b.LR, b.RL])[(t * b.n) | 0], rnd(3, 5)); }
@@ -620,8 +634,9 @@ function drawWish() {
   g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, r = 48 + Math.abs(Math.sin(a * 4)) * 5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();
   drawChar(g, wish.k, 0, 6, 27, { mood: hit ? 'joy' : undefined }); g.restore(); if (hit && rnd() < .05) heart(bx, by - 30, COL[wish.k]);
 }
+let frame = 0; /* 窓の外と曇りは1コマおきに更新して軽くする */
 function draw() {
-  g.setTransform(SC, 0, 0, SC, 0, 0); drawOutside(); g.drawImage(outC, 0, 0, VW, VH); drawFog(); g.drawImage(stainC, 0, 0, VW, VH);
+  g.setTransform(SC, 0, 0, SC, 0, 0); if (frame++ % 2 === 0) { drawOutside(); drawFog(); } g.drawImage(outC, 0, 0, VW, VH); putFog(); g.drawImage(stainC, 0, 0, VW, VH);
   for (const d of drips) { const C = d.k < 0 ? [205, 230, 246] : COL[d.k]; g.fillStyle = css(C, .9); g.strokeStyle = d.k < 0 ? 'rgba(80,115,155,.55)' : css(DARK[d.k], .8); g.lineWidth = 1.6; const l = 1 + clamp(d.v / 220) * .8; g.beginPath(); g.moveTo(d.x, d.y - d.r * 2 * l); g.quadraticCurveTo(d.x + d.r, d.y - d.r * .5, d.x + d.r, d.y + d.r * .2); g.arc(d.x, d.y + d.r * .2, d.r, 0, Math.PI); g.quadraticCurveTo(d.x - d.r, d.y - d.r * .5, d.x, d.y - d.r * 2 * l); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(d.x - d.r * .3, d.y - d.r * .1, d.r * .28, 0, TAU); g.fill(); }
   drawColumns(); drawBars();
   for (const s of ptrs.values()) { const p = s.pts.slice(-46); if (p.length > 1) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 9; g.lineCap = g.lineJoin = 'round'; g.beginPath(); for (const q of p) g.lineTo(q.x, q.y); g.stroke(); } g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(s.x, s.y, 25, 0, TAU); g.fill(); }
@@ -644,7 +659,7 @@ let prev = 0, slow = 0, cnt = 0;
 function loop(t) {
   requestAnimationFrame(loop); const raw = prev ? (t - prev) / 1000 : .016; prev = t; let dt = Math.min(.1, raw); while (dt > 0) { const s = Math.min(.034, dt); step(s); dt -= s; } draw();
   /* 重い端末では解像度を自動で下げる */
-  if (raw < .25) { slow += raw; if (++cnt >= 120) { if (slow / cnt > .024 && quality > 1) { quality = Math.max(1, quality - .25); layout(false); } slow = cnt = 0; } }
+  if (raw < .25) { slow += raw; if (++cnt >= 120) { if (slow / cnt > .024 && quality > 1) { quality = Math.max(1, quality - .25); setRes(); } slow = cnt = 0; } }
 }
 requestAnimationFrame(loop);
 </script>
