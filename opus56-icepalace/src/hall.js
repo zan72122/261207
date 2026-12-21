@@ -29,7 +29,10 @@ export function buildHall(pk) {
  // 手彫りの面取り（場所ごとに向きの違う浅い削り面）と、くぼみに残る青い影
  vec3 al=SNOWA*mix(vec3(.945,.975,.99),vec3(1.01),smoothstep(.3,.7,n3(vP*11.).z*.6+n3(vP*3.).y*.4));
  oC=vec4(shadeSnow(vP,n,gn,vL.rgb,vL.a,al,v,d),1.);}` });
-  for (const k of ['hallBack', 'hallSide']) { const m = new T.Mesh(pk.geo(k, { l: 'aL' }), snow); m.frustumCulled = false; g.add(m); }
+  const lods = [], coarse = (geo, c) => { // 格子で頂点をまとめた粗い網目（屈折用の下絵だけに使う）
+    const p = geo.attributes.position.array, ix = geo.index.array, map = new Map(), rep = new Uint32Array(p.length / 3), o = []; for (let i = 0; i < rep.length; i++) { const k = (Math.floor(p[i * 3] / c) + 512) * 1048576 + (Math.floor(p[i * 3 + 1] / c) + 512) * 1024 + Math.floor(p[i * 3 + 2] / c) + 512; const r = map.get(k); if (r === undefined) { map.set(k, i); rep[i] = i; } else rep[i] = r; }
+    for (let t = 0; t < ix.length; t += 3) { const a = rep[ix[t]], b = rep[ix[t + 1]], d = rep[ix[t + 2]]; if (a != b && b != d && d != a) o.push(a, b, d); } const lo = new T.BufferAttribute(new Uint32Array(o), 1), hi = geo.index; return on => geo.setIndex(on ? lo : hi); };
+  for (const k of ['hallBack', 'hallSide']) { const m = new T.Mesh(pk.geo(k, { l: 'aL' }), snow); m.frustumCulled = false; g.add(m); lods.push(coarse(m.geometry, .055)); }
   // 床
   const F = FLOOR, lm = halfTex(pk.arr('floor.l'), F.W, F.H), hh = pk.f32('floor.h'), pg = new T.BufferGeometry(), P = new Float32Array(F.W * F.H * 3), ix = new Uint32Array((F.W - 1) * (F.H - 1) * 6);
   for (let j = 0, k = 0; j < F.H; j++) for (let i = 0; i < F.W; i++, k++) { P[k * 3] = F.X0 + (F.X1 - F.X0) * i / (F.W - 1); P[k * 3 + 1] = hh[k]; P[k * 3 + 2] = F.Z0 + (F.Z1 - F.Z0) * j / (F.H - 1); }
@@ -63,6 +66,8 @@ void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;vec3 gn=normalize(vN
   vec3 wc=body*(1.-F)+rf*F+specB(wn,V,uSun,.09,.02)*sl*2.;c=mix(c*mix(1.,.80,wa),wc,wa);}
  oC=vec4(c,1.);}` });
   fm.uniforms.uLM.value = lm; const fl = new T.Mesh(pg, fm); fl.frustumCulled = false; g.add(fl);
+  { // 屈折用の下絵（半解像度）では床の網目を1/4に間引く
+    const lo = new Uint32Array(((F.W - 1) >> 1) * ((F.H - 1) >> 1) * 6); let q = 0; for (let j = 0; j + 2 < F.H; j += 2) for (let i = 0; i + 2 < F.W; i += 2) { const a = j * F.W + i; lo.set([a, a + 2 * F.W, a + 2, a + 2, a + 2 * F.W, a + 2 * F.W + 2], q); q += 6; } const li = new T.BufferAttribute(lo.subarray(0, q), 1), hi = pg.index; g.userData.lod = on => { pg.setIndex(on ? li : hi); lods.forEach(f => f(on)); }; }
   // 氷レンガの窓（内部に奥行きのある半透明ブロック）
   const wm = mat({ vs: `in vec4 aB;out vec3 vP,vN;out vec4 vB;void main(){vP=position;vN=normal;vB=aB;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
     fs: /* glsl */`in vec3 vP,vN;in vec4 vB;void main(){vec3 V=normalize(cameraPosition-vP),n=normalize(vN);float id=vB.x;bool bk=vB.w>1.5;vec3 off=vec3(id*7.,id*3.,id*5.);
