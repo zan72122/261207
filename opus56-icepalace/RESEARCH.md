@@ -1,0 +1,52 @@
+# RESEARCH — シーンA「朝の広間」の資料と設計判断
+
+- 調べ方：Web検索（英語）で資料を探し、要点を検索結果の抜粋で確認した。**論文や記事の全文は精読していない**ため、下の「要点」は抜粋で読めた範囲に限る
+- 各項目の「使い方」＝設計（色・形・配置・材質）への反映。「誇張・想像」＝資料から外した、または資料が無いまま作った点
+
+## 1. 物差しの原画（reference/）
+| 原画 | 読み取ったこと | 使い方 |
+|---|---|---|
+| benchmark_hall.jpg | 雪と氷のブロック壁、尖り気味の太いアーチ、透明氷の柱、右から差す自然光、雪床の細かい凹凸 | 正面大アーチ＋両脇の柱、右手前からの朝日、氷ブロックの目地、雪床の粒立ち |
+| benchmark_unicorn.jpg | 伏せ姿勢のユニコーン氷彫刻、濡れたような強い映り込み、縁に集まる青緑、たてがみの束、台座と一体 | 彫刻の姿勢・たてがみの束取り・台座、縁ほど濃い青緑 |
+
+## 2. 氷
+- 要点：純粋な氷の吸収は390〜400nm付近が最小で、赤ほど強く吸収される。氷の青は散乱ではなく吸収で生まれ、厚いほど青くなる。屈折率は約1.31
+  - [Warren et al. 2006 可視・近紫外の氷の吸収](https://atmos.uw.edu/~sgwgroup/DC/pubs/absorptionPaper/WarrenEtAl2006.pdf) ／ [Warren 2018 雪と氷の光学特性](https://www.math.utah.edu/~golden/resources/anthony_jajeh/Warren_Optical_Props_ice_and_snow_Phil_trans_2018.pdf) ／ [アラスカ大学 Blue snow and ice](https://www.gi.alaska.edu/alaska-science-forum/blue-snow-and-ice)
+- 使い方：氷のシェーダは厚みに比例した波長別の吸収（赤＞緑＞青）＋屈折率1.31の表面反射と二面屈折。色を塗らず、厚みが青緑を作る
+- 要点：アイスホテルは、川から切り出した透明な氷塊と、雪と氷の混合物“snice”で毎年建て直す
+  - [ICEHOTEL 公式](https://www.icehotel.com/about-icehotel) ／ [Smithsonian Magazine](https://www.smithsonianmag.com/travel/making-remaking-ice-hotel-180954387/)
+- 使い方：壁とアーチ＝白く不透明な snice、柱・彫刻＝透明氷、という材質の描き分け
+- **誇張**：実物の吸収は数十cmでは目に見えないほど弱い。原画の青緑に合わせて吸収係数を大幅に強めている（係数は目視で合わせた）
+
+## 3. 彫刻
+- ユニコーン（馬体）：[馬の体形の計測研究](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10367726/) ／ [馬の比率の描き方](https://artnerds.substack.com/p/drawing-horses-general-proportions) ／ [ミネソタ大学 馬の体形](https://extension.umn.edu/horse-care-and-management/conformation-horse)。頭の長さを単位にした首・胴・脚の比を使用。**伏せ姿勢の計測資料は見つからず、原画の写真から起こした**
+- 白鳥：コブハクチョウの全長は約125〜170cm、翼を半ば上げ首を反らす姿勢は busking という威嚇・帆走の姿勢（[Wikipedia Mute swan](https://en.wikipedia.org/wiki/Mute_swan) ／ [All About Birds](https://www.allaboutbirds.org/guide/Mute_Swan/id)）。翼を上げた輪郭に使用。**首と胴の比の資料は見つからず想像**。氷彫刻として実物より小さく、翼は開き気味に誇張
+- 睡蓮：がく片はふつう4、花弁は7〜40枚で内側ほど小さく雄しべへ移行、花径2〜30cm（[SEINet Nymphaeaceae](https://biokic3.rc.asu.edu/seinet/ecoflora/portal/taxa/index.php?tid=4462) ／ [NC State Extension](https://plants.ces.ncsu.edu/plants/nymphaea)）。内側ほど小さく立つ花弁の輪に使用。**寸法は約1mの彫刻へ拡大した想像**
+- 溶け方（角が先に丸まる→細部が消える→中心へ痩せる→沈む）は**一般的な観察からの想像**で、計測資料には当たっていない。速さは「60秒以内に1体」という遊びの条件で決めた
+
+## 4. 早春の花（小さな本物の花）
+- [早春の球根](https://www.promessedefleurs.ie/gardening-tips/ficheconseil/early-flowering-bulbs-they-herald-spring/) ／ [スノードロップ](https://www.gardenia.net/plant-variety/Galanthus-Snowdrops) ／ [ミズーリ植物園 春の球根](https://www.missouribotanicalgarden.org/gardens-gardening/your-garden/help-for-the-home-gardener/advice-tips-resources/visual-guides/spring-bulbs)
+- 要点：スノードロップ10〜25cm（うつむく白い花）、クロッカス8〜15cm、シラー約15cm（青い星形）、セツブンソウの仲間7.5〜20cm（黄、緑の襟）。雪解けとともに咲く
+- 使い方：スノードロップ、クロッカス（紫・黄・白）、シラー、黄花セツブンソウ、アネモネの7種＋草・クローバーを立体で造形。花の寸法は上の範囲の下〜中ほど、色はOKLCH
+- **想像**：アネモネの寸法、数秒で咲く速さ、草とクローバーの混ざり方
+
+## 5. プリンセス
+- 素体：[MakeHuman](https://github.com/makehumancommunity/makehuman)（素体・ターゲット・リグは CC0。同梱 `vendor/makehuman/LICENSE.CC0.md`）。顔は自作の彫刻（眼窩・まぶた・鼻・唇）を重ねた
+- 表情の差分（`vendor/makehuman/faceunits/`）：[Anny](https://pypi.org/project/anny/)（NAVER、Apache-2.0）の配布物に同梱されていたもの。**元のライセンスがCC0かは確認できなかった**ため、Apache-2.0 として帰属を明記する
+- 肌：[Pre-integrated skin shading](https://simonstechblog.blogspot.com/2015/02/pre-integrated-skin-shading.html) ／ [GPU Gems 3 第14章](https://developer.nvidia.com/gpugems/GPUGems3/gpugems3_ch14.html) ／ [Separable SSS](https://graphics.unizar.es/papers/Separable-Subsurface-Scattering.pdf)。赤が最も遠くまで回り込む→明暗の境目を赤く、曲率が高い鼻・耳ほど強く
+- 髪：[Scheuermann 2004](https://history.siggraph.org/wp-content/uploads/2022/12/2004-Talks-Scheuermann_Practical-Real-Time-Hair-Rendering-and-Shading.pdf) ／ [Marschner et al. 2003](https://w1.graphics.cornell.edu/pubs/2003/MJC+03.pdf)。毛先側と根元側へずれた2本のハイライト（色のない1本目、髪色の2本目）
+- 瞬き：成人で毎分約10〜17回、1回100〜400ms（[Cleveland Clinic](https://my.clevelandclinic.org/health/body/blinking) ／ [Kwon et al. 2013](https://discovery-pp.ucl.ac.uk/1396599/1/J._R._Soc._Interface-2013-Kwon-.pdf) ／ [Wikipedia Blinking](https://en.wikipedia.org/wiki/Blinking)）。1回0.20秒、数秒おき・不規則に使用
+- 布：[XPBD（Macklin, Müller, Chentanez 2016）](https://matthias-research.github.io/pages/publications/XPBD.pdf)。スカートの縦・横・斜め・曲げの拘束に使用
+- ドレス：骨入りの身頃とV字に下がる胴の線、別布の上スカート、詰め物でふくらませたパフスリーブ（[V&A 1885年頃の舞踏会服](https://collections.vam.ac.uk/item/O117727/ball-gown-unknown) ／ [FIT 1860年の夜会服](https://fashionhistory.fitnyc.edu/1860-cream-silk-evening-dress/) ／ [ASU Shaping the Romantic Era](https://asufidmmuseum.asu.edu/learn/articles/shaping-romantic-era)）。**花びら形の重ねスカート、金の蔓刺繍、ティアラは想像**（特定の時代・既存キャラクターの複製ではない）
+- 歩き方・手の振り方・視線は**資料なしの手付け**
+
+## 6. 蝶
+- 蝶の羽ばたきは低周波・大振幅で、毎秒約10回程度。羽を打ち合わせる clap が推進に効く（[Clap mechanism, PMC7879755](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7879755/)）。大きく打っては滑空する動きに使用。**羽の模様と、ゆっくりめの羽ばたきは想像**
+
+## 7. 色・描画
+- OKLab/OKLCH：[Björn Ottosson 2020](https://bottosson.github.io/posts/oklab/)。全色を `src/color.js` の `oklch()` で定義し、純白・純黒・彩度0は例外で弾く
+- WebGL on iOS：iOS 16.4以前は `OES_texture_float_linear` を誤って「対応」と報告するという報告がある（検索で同時に出た WebKit Bugzilla の [254094](https://bugs.webkit.org/show_bug.cgi?id=254094)・[253172](https://bugs.webkit.org/show_bug.cgi?id=253172)・[247240](https://bugs.webkit.org/show_bug.cgi?id=247240) のいずれか。番号は特定できていない）。安全側に倒し、32bit浮動小数テクスチャは最近傍のみで使い、線形補間は半精度だけにした
+- iPad Pro 2020（A12Z）の塗りつぶし性能の公開資料は見つからなかった。**実機のfpsは未計測**
+
+## 8. 資料なし（想像で作ったもの）
+広間全体の間取り、ダイヤモンドダストの量、花の咲く間隔、プリンセスの経路、髪飾り、氷柱の並び

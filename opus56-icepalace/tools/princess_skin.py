@@ -19,8 +19,8 @@ def morph(d):
     m=sum(w*target(k) for k,w in d.items()); f=np.ones(len(x))
     for s in 'lr': f+= (EYE-1)*sculpt_w(x0,eyes[s][0],eyes[s][1]/EYE)
     return m*f[:,None]
-MO={'blink':morph({'eyeBlinkLeft':1,'eyeBlinkRight':1}),'smile':morph({'mouthSmileLeft':.42,'mouthSmileRight':.42,'cheekSquintLeft':.35,'cheekSquintRight':.35,'eyeSquintLeft':.22,'eyeSquintRight':.22}),
-    'brow':morph({'browInnerUp':.55,'browOuterUpLeft':.35,'browOuterUpRight':.35,'eyeWideLeft':.35,'eyeWideRight':.35}),'open':morph({'jawOpen':.16,'mouthFunnel':.10})}
+MO={'blink':morph({'eyeBlinkLeft':1,'eyeBlinkRight':1}),'smile':morph({'mouthSmileLeft':.42,'mouthSmileRight':.42,'cheekSquintLeft':.20,'cheekSquintRight':.20,'eyeSquintLeft':.08,'eyeSquintRight':.08}),
+    'brow':morph({'browInnerUp':.10,'browOuterUpLeft':.42,'browOuterUpRight':.42,'eyeWideLeft':.35,'eyeWideRight':.35}),'open':morph({'jawOpen':.16,'mouthFunnel':.10})}
 # --- 唇の領域: 輪郭のエッジループを辿る
 adj={}
 for f in q:
@@ -82,7 +82,13 @@ for fi in np.where(headF)[0]:
         if len(o)==2 and headF[o[0]]!=headF[o[1]]: mid=Q2[fi*4+k][1]; eid[mid]=e
 for m,(a,b) in eid.items(): S[m]=(S[a]+S[b])*.5
 S=S.tocsr(); Y=S@x
-quads=np.vstack([Q2[h2],Q1[~headF]]); u,quads=compact(quads,len(Y)); S=S[u]; Y=S@x; N=normals(Y,quads); print('skin verts',len(Y),'quads',len(quads))
+quads=np.vstack([Q2[h2],Q1[~headF]]); u,quads=compact(quads,len(Y)); S=S[u]; Y=S@x; N=normals(Y,quads);
+def seg(P,a,b): ab=b-a; t=np.clip(((P-a)@ab)/(ab@ab),0,1); return np.linalg.norm(P-a-t[:,None]*ab,axis=1),t
+for sd_ in 'lr': # 単位 dm
+    a_,b_=J['clavicle_'+sd_].copy(),J['upperarm_'+sd_].copy(); sg_=np.sign(b_[0]); a_=np.array([sg_*.16,a_[1]+.02,0]); b_=np.array([b_[0]*.86,b_[1]+.12,0]); P_=Y*np.array([1,1,0]); d_,t_=seg(P_,a_,b_); fr_=smooth((N[:,2]-.05)/.4)*(Y[:,1]<J['neck_01'][1]+.5); bow=.0
+    up_d=(P_-a_-t_[:,None]*(b_-a_))[:,1]; Y+=N*((.055*np.exp(-(d_/.085)**2)-.050*np.exp(-((up_d-.17)/.11)**2)*np.exp(-((d_-.17)/.12)**2)*np.sin(np.pi*np.clip(t_*.9+.08,0,1)))*np.sin(np.pi*np.clip(t_*.85+.12,0,1))*fr_)[:,None]
+N=normals(Y,quads)
+print('skin verts',len(Y),'quads',len(quads))
 Ws=S@Wm; top=np.argsort(-Ws,1)[:,:4]; tw=np.take_along_axis(Ws,top,1); tw/=tw.sum(1,keepdims=True)
 # --- まばたき: 眼球へめり込まないよう押し出す
 morphs={k:S@m for k,m in MO.items()}
@@ -125,7 +131,7 @@ def addv(path,rad,ii,kind,sides=5): # 縁に沿う線（根元ごとに別々の
 def lashes(s,upper):
     c,r=eyes[s]; k=f'helper-{s}-eyelashes-{2 if upper else 1}'; idx=np.unique(g[k]); L=x[idx]; d=np.linalg.norm(L-c,axis=1); X=L[:,0]*np.sign(c[0])
     # まぶた縁: 細分メッシュ上で眼球に最も近い縁の頂点を x ごとに拾う
-    near=np.where((np.linalg.norm(Y-c,axis=1)<r*1.13)&(Y[:,2]>c[2]+r*.05)&((Y[:,1]>c[1]-.012) if upper else (Y[:,1]<c[1]-.012)))[0]
+    near=np.where((np.linalg.norm(Y-c,axis=1)<r*1.42)&(Y[:,2]>c[2]+r*.30)&(N[:,2]>.24)&((Y[:,1]>c[1]-.012) if upper else (Y[:,1]<c[1]-.012)))[0]
     ang=np.arctan2((Y[near,0]-c[0])*np.sign(c[0]),Y[near,2]-c[2]); bins=np.linspace(ang.min()+.03,ang.max()-.02,26); rim=[]
     for a in bins:
         sel=near[np.abs(ang-a)<.05]
@@ -138,14 +144,15 @@ def lashes(s,upper):
     rI=np.array([i for _,i in rim]); m_=44; tt=np.linspace(0,1,m_); src=np.linspace(0,1,len(R)); C_=np.column_stack([np.interp(tt,src,R[:,k]) for k in range(3)])
     for _ in range(2): C_[1:-1]=(C_[:-2]+C_[1:-1]*2+C_[2:])/4
     o_=(C_-c)/np.linalg.norm(C_-c,axis=1,keepdims=True); addv(C_+o_*.0015*r,r*np.interp(tt,[0,.12,.5,.88,1],[.008,.016,.027,.034,.008] if upper else [.001,.002,.003,.006,.002]),rI[np.round(tt*(len(rI)-1)).astype(int)],0)
-    n=84 if upper else 30
+    n=92 if upper else 34
     for j in range(n):
         t=(j+.5)/n; a=A[0]+(A[-1]-A[0])*t+rng.normal(0,.006); p=np.array([interp(a,A,R[:,k]) for k in range(3)]); i=rim[int(np.argmin(np.abs(A-a)))][1]
         out=(p-c)/np.linalg.norm(p-c); side=np.array([np.sign(c[0]),0,0]); fan=(t-.36)*1.9+rng.normal(0,.10)
-        ln=r*((.25+.25*np.sin(np.pi*min(1,t*.62+.26))*(.5+.9*t)) if upper else .15+.09*t)*rng.uniform(.68,1.10); uy=1 if upper else -1
-        d0=out*1.15+side*fan*.62+np.array([0,-.10*uy,.10]); d0/=np.linalg.norm(d0); up2=np.array([0,uy,0]); s_=np.linspace(0,1,7)[:,None]
-        path=p-out*.012+d0*ln*s_*(1-.28*s_**2)+up2*ln*((.60+rng.normal(0,.07)) if upper else .45)*s_**2.1+side*fan*ln*.22*s_**2
-        path+=rng.normal(0,.0035,3)*s_**2; rad=(.0050 if upper else .0024)*rng.uniform(.8,1.1)*(1-np.linspace(0,1,7)**1.5*.90)
+        ln=r*((.24+.24*np.sin(np.pi*min(1,t*.62+.26))*(.55+.85*t)) if upper else .11+.07*t)*rng.uniform(.68,1.10); uy=1 if upper else -1
+        clump=.5*np.sin(j*2.1)*(.35 if upper else .2); s_=np.linspace(0,1,7)[:,None]; up2=np.array([0,uy,0]); fwd=np.array([0,0,1.])
+        d0=fwd*.95+out*.35+side*fan*.55+up2*(.10 if upper else .18); d0/=np.linalg.norm(d0)
+        path=p+out*.0010+d0*ln*s_*(1-.36*s_**2)+up2*ln*((.74+rng.normal(0,.05)) if upper else .42)*s_**1.8+side*(fan*.30+clump*.12)*ln*s_**2
+        path+=rng.normal(0,.0022,3)*s_**2; rad=(.0030 if upper else .0014)*rng.uniform(.85,1.1)*(1-np.linspace(0,1,7)**1.25*.90)
         rel=path-path[0]; bl=np.zeros((7,3))
         if upper: bl[:,1]=-(rel[:,1]*1.35)-np.linspace(0,1,7)*ln*.18
         add(path,rad,{k:morphs[k][i] for k in morphs},0,4,bl)
@@ -168,7 +175,7 @@ def brow(s):
 for s in 'lr': brow(s)
 bm=np.zeros(len(Y)) # 眉の下のやわらかな影
 for s in 'lr':
-    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=np.array([.285,.325,.355,.360,.315,.235]); X_=np.linspace(.10,.60,40); Y_=interp1d(bx,by,'cubic',fill_value='extrapolate')(X_)+cy; q_=np.sqrt(((Y[:,0]*sg)[:,None]-X_[None])**2+(Y[:,1][:,None]-Y_[None])**2).min(1); bm=np.maximum(bm,np.exp(-(q_/.034)**2)*(Y[:,2]>c[2]-.5))
+    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=np.array([.285,.325,.355,.360,.315,.235]); X_=np.linspace(.17,.56,40); Y_=interp1d(bx,by,'cubic',fill_value='extrapolate')(X_)+cy; q_=np.sqrt(((Y[:,0]*sg)[:,None]-X_[None])**2+(Y[:,1][:,None]-Y_[None])**2).min(1); bm=np.maximum(bm,np.exp(-(q_/.027)**2)*(Y[:,2]>c[2]-.5))
 print('lash verts',nl,'brow verts',nv-nl)
 hair=dict(p=np.vstack(HP),t=np.vstack(HN),f=np.vstack(HF),k=np.vstack(HK),m={k:np.vstack(v) for k,v in HM.items()})
 def M(a): return (a+OFF)*SC

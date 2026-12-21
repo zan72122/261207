@@ -1,0 +1,2 @@
+- `base.obj.gz` / `rig.*` / `weights.*` / `targets/`：MakeHuman community（CC0、LICENSE.CC0.md）
+- `faceunits/`：Anny（NAVER Corp., https://pypi.org/project/anny/ , Apache License 2.0 https://www.apache.org/licenses/LICENSE-2.0 ）の配布物に同梱されていた表情ターゲットの一部

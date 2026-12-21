@@ -1,5 +1,6 @@
 // 氷の彫刻（ユニコーン・白鳥・睡蓮）: 自作SDF → メッシュ＋溶け用の属性（なめらか版位置・厚み・中軸点・霜・AO）
 #include "common.h"
+#include <queue>
 std::string OUT="build/raw";
 struct Lock{std::vector<V3> c;float r0,r1;V3 lo,hi;float ph;};
 static Lock mkLock(std::vector<V3> c,float r0,float r1,float ph=0){Lock l{c,r0,r1,V3(1e9),V3(-1e9),ph};for(int i=0;i<=20;i++){V3 p=catmull(c,i/20.f);for(int k=0;k<3;k++){l.lo[k]=std::min(l.lo[k],p[k]-r0);l.hi[k]=std::max(l.hi[k],p[k]+r0);}}return l;}
@@ -7,7 +8,7 @@ static float sdAABB(V3 p,V3 lo,V3 hi){V3 c=(lo+hi)*.5f,h=(hi-lo)*.5f;V3 q=vabs(p
 static float sdLock(V3 p,const Lock&l,float cur){float bb=sdAABB(p,l.lo,l.hi);if(bb>cur+.05f||bb>.25f)return bb+.02f;const int N=18;float best=1e9;V3 a=l.c[0],bq,bd;float bt=0;a=catmull(l.c,0);
  for(int i=0;i<N;i++){V3 b=catmull(l.c,(i+1)/(float)N);V3 ba=b-a;float h=clamp(dot(p-a,ba)/std::max(dot(ba,ba),1e-9f));float t=(i+h)/N;float r=mix(l.r0,l.r1,powf(t,1.4f))*(.55f+.45f*sstep(0,.22f,t));V3 q=a+ba*h;float d=len(p-q)-r;if(d<best){best=d;bt=t;bq=p-q;bd=ba;}a=b;}
  // 毛束の彫り溝
- V3 t=norm(bd),u=norm(cross(t,V3(.2f,.9f,.3f))),v=cross(t,u);float an=atan2f(dot(bq,u),dot(bq,v))+bt*3.f+l.ph;float r=mix(l.r0,l.r1,bt);return best+.10f*r*sinf(an*5);}
+ V3 t=norm(bd),u=norm(cross(t,V3(.2f,.9f,.3f))),v=cross(t,u);float an=atan2f(dot(bq,u),dot(bq,v))+bt*3.f+l.ph;float r=mix(l.r0,l.r1,bt);return best+.17f*r*sinf(an*3);}
 static float drum(V3 p,float R,float H){float r=hypotf(p.x,p.z);float d=std::max(r-R,std::fabs(p.y-H*.5f)-H*.5f);float a=atan2f(p.z,p.x);
  d=sdBox({r-R*.5f,p.y-H*.5f,0},{R*.5f*.88f,H*.5f,1},.03f);d=smin(d,sdBox({r-R*.5f,p.y-.07f,0},{R*.5f*1.12f,.07f,1},.025f),.03f);d=smin(d,sdBox({r-R*.5f,p.y-H+.05f,0},{R*.5f*1.06f,.05f,1},.022f),.03f);d=std::min(d,sdBox({r-R*.5f,p.y-H+.13f,0},{R*.5f*.96f,.02f,1},.012f));
  float fl=std::fabs(fmodf(a+10*PI,2*PI/22)-PI/22)*R*.88f;float g=hypotf(fl,r-R*.93f)-.036f;d=smax(d,-std::max(g,std::fabs(p.y-H*.47f)-(H*.5f-.21f)),.015f);return d;}
@@ -32,9 +33,9 @@ static float uniHead(V3 p0){V3 p=toHead(p0);float d=sdEll(rotZ(p-V3(-.52f,1.055f
  d=smin(d,sdEll(rotZ(p-V3(-.832f,.838f,0),.62f),{.056f,.046f,.041f}),.045f);d=smin(d,sdCone(p,{-.60f,.915f,0},{-.795f,.812f,0},.040f,.024f),.035f);
  d=smin(d,sdEll(rotZ(p-V3(-.835f,.803f,0),.5f),{.034f,.020f,.028f}),.02f);
  for(float s:{-1.f,1.f}){V3 q={p.x,p.y,p.z*s};d=smax(d,-sdEll(rotZ(q-V3(-.872f,.850f,.034f),.9f),{.016f,.010f,.011f}),.010f); // 鼻孔
-  d=smax(d,-sdEll(rotZ(q-V3(-.652f,1.000f,.066f),.55f),{.030f,.019f,.016f}),.014f);d=std::min(d,sdSphere(q-V3(-.650f,.999f,.049f),.0185f)); // 目
-  d=smin(d,sdCone(q,{-.625f,1.030f,.050f},{-.685f,1.012f,.049f},.012f,.008f),.018f);
-  float ear=sdCone(q,{-.478f,1.115f,.043f},{-.462f,1.245f,.060f},.030f,.004f);ear=std::min(ear,sdEll(rotZ(q-V3(-.470f,1.172f,.051f),-.08f),{.026f,.062f,.019f}));ear=smax(ear,-sdEll(rotZ(q-V3(-.492f,1.172f,.061f),-.08f),{.018f,.046f,.014f}),.010f);d=smin(d,ear,.018f);}
+  d=smax(d,-sdEll(rotZ(q-V3(-.652f,1.000f,.066f),.55f),{.030f,.019f,.016f}),.014f);d=std::min(d,sdSphere(q-V3(-.652f,1.000f,.050f),.0225f)); // 目
+  d=smin(d,sdCone(q,{-.622f,1.040f,.050f},{-.686f,1.022f,.047f},.011f,.007f),.014f);
+  float ear=sdCone(q,{-.478f,1.115f,.045f},{-.470f,1.262f,.072f},.034f,.006f);ear=std::min(ear,sdEll(rotZ(q-V3(-.474f,1.180f,.056f),-.06f),{.032f,.074f,.024f}));ear=smax(ear,-sdEll(rotZ(q-V3(-.500f,1.182f,.070f),-.06f),{.020f,.054f,.016f}),.010f);d=smin(d,ear,.018f);}
  {float m=sdCaps(p,{-.885f,.812f,0},{-.785f,.845f,0},.004f);float zz=std::fabs(p.z);m=std::max(std::fabs((p.y-.812f)-(p.x+.885f)*.33f)-.0032f,std::max(p.x+.79f,-zz+.012f));d=smax(d,-m,.006f);}
  // 角（らせん）
  {V3 a(-.592f,1.085f,0),b(-.735f,1.475f,0);V3 ax=norm(b-a);float L=len(b-a);V3 q=p-a;float t=clamp(dot(q,ax)/L);V3 r=q-ax*(t*L);V3 u=norm(cross(ax,V3(0,0,1))),v=cross(ax,u);float an=atan2f(dot(r,u),dot(r,v));float R=mix(.030f,.003f,t);d=smin(d,(len(r)-R-.0042f*(1-t*.6f)*sinf(an*2-t*40.f))*.8f,.012f);}
@@ -93,6 +94,7 @@ static float lily(V3 p){float r=hypotf(p.x,p.z);float b=drum(p,.44f,.20f);float 
  // 葉の皿
  float lf=1e9;for(int i=0;i<4;i++){V3 s=rotY(q-V3(0,-.10f,0),i*PI/2+.4f);float rr=hypotf(s.x-.36f,s.z);lf=std::min(lf,smax(rr-.25f,std::fabs(s.y-.10f*rr*rr*6.f+.02f)-.012f,.012f)*.8f);}
  return smin(b,smin(std::min(d,c),lf,.02f),.025f);}
+static V3 uniEye(float s){V3 o(-.505f,1.04f,.0f);V3 e=V3(-.652f,1.000f,.050f*s)-o;return rotY(rotX(e,-.05f),.42f)+o+V3(0,PH+.005f,0);}
 int main(int argc,char**argv){float q=argc>1?atof(argv[1]):1.f;std::string only=argc>2?argv[2]:"";initUni();initSwan();initLily();
  struct J{const char*n;SDF f;V3 lo,hi;float h;}js[]={{"unicorn",unicorn,{-1.35f,-.06f,-.80f},{1.35f,2.35f,.90f},.0125f},{"swan",swan,{-.80f,-.06f,-.72f},{.95f,1.75f,.72f},.0098f},{"lily",lily,{-.80f,-.06f,-.80f},{.80f,1.35f,.80f},.0092f}};
  for(auto&j:js){if(only.size()&&only!=j.n)continue;Timer T;Mesh m=surfaceNets(j.f,j.lo,j.hi,j.h*q,3);
@@ -106,6 +108,13 @@ int main(int argc,char**argv){float q=argc>1?atof(argv[1]):1.f;std::string only=
    // 霜: 凸の稜線と細い溝（彫り跡）ほど白い
    V3 s2;for(int q:nb[i])s2+=m.p[q]-p;float cv=nb[i].size()?dot(s2/nb[i].size(),n)/(j.h*q):0;fr[i]=cv;},64);
   for(int it=0;it<4;it++){auto z=D;auto y=A;auto x=fr;for(size_t i=0;i<N;i++){float s=D[i],a=A[i],f=fr[i];for(int q:nb[i]){s+=D[q];a+=A[q];f+=fr[q];}float k=nb[i].size()+1;z[i]=s/k;y[i]=a/k;if(it<2)x[i]=f/k;}D=z;A=y;fr=x;}
-  std::vector<V3> C(N);for(size_t i=0;i<N;i++)C[i]=m.p[i]-m.n[i]*D[i];for(int it=0;it<14;it++){auto z=C;for(size_t i=0;i<N;i++){V3 s=C[i];for(int q:nb[i])s+=C[q];z[i]=s/(nb[i].size()+1.f);}C=z;}
-  std::string n=j.n;saveMesh(n,m);save(n+"@s","f4",ps,3);save(n+"@c","f4",C,3);save(n+"@d","f4",D,1);save(n+"@o","f4",A,1);save(n+"@f","f4",fr,1);printf("  %.1fs\n",T.s());}
+  // 溶けの行き先: 表面を「より厚く・より低い」方へ登った先の芯。先端は細い棘にならず、形を保ったまま根元へ縮む
+  std::vector<float> Db(N),Tm(N);for(size_t i=0;i<N;i++){Db[i]=D[i];Tm[i]=std::max(D[i],.055f);}for(int it=0;it<40;it++){auto z=Db;auto y=Tm;for(size_t i=0;i<N;i++){float s=Db[i],t=Tm[i];for(int q:nb[i]){s+=Db[q];t+=Tm[q];}float k=nb[i].size()+1;z[i]=s/k;y[i]=t/k;}Db=z;Tm=y;}
+  // 台座から網目をたどった道のり（最短路木）を根元側へ戻り、十分に太い所（胴の芯）に着いたら止まる
+  std::vector<int> pa(N,-1),qu;std::vector<float> ds(N,1e9f);const float BT=std::string(j.n)=="unicorn"?PH-.02f:std::string(j.n)=="swan"?SH-.03f:.17f;const float TH=std::string(j.n)=="unicorn"?.150f:std::string(j.n)=="swan"?.120f:9.f;
+  {std::vector<std::vector<int>> n2(N);for(size_t i=0;i<N;i++)for(int q:nb[i]){n2[i].push_back(q);n2[q].push_back(i);}typedef std::pair<float,int> PI2;std::priority_queue<PI2,std::vector<PI2>,std::greater<PI2>> Q;for(size_t i=0;i<N;i++)if(m.p[i].y<BT){ds[i]=0;pa[i]=i;Q.push({0,(int)i});}while(!Q.empty()){auto [d,i]=Q.top();Q.pop();if(d>ds[i])continue;for(int q:n2[i]){float e=d+len(m.p[q]-m.p[i]);if(e<ds[q]){ds[q]=e;pa[q]=i;Q.push({e,q});}}}}
+  std::vector<int> go(N);for(size_t i=0;i<N;i++){int g=i,k=0;if(pa[i]>=0)while(m.p[g].y>=BT&&Db[g]<TH&&k++<600)g=pa[g];go[i]=g;}
+  std::vector<float> ey(N,0);for(size_t i=0;i<N;i++)for(float sg:{-1.f,1.f}){V3 e=std::string(j.n)=="unicorn"?uniEye(sg):std::string(j.n)=="swan"?V3(-.448f+.03f,.955f+SH-.02f,sg*.0435f):V3(9);float r=std::string(j.n)=="unicorn"?.0225f:.0125f;ey[i]=std::max(ey[i],clamp(1-len(m.p[i]-e)/(2.2f*r)));}
+  std::vector<V3> C(N);for(size_t i=0;i<N;i++){int g=go[i];C[i]=m.p[g]-m.n[g]*D[g];}for(int it=0;it<90;it++){auto z=C;for(size_t i=0;i<N;i++){V3 s=C[i];for(int q:nb[i])s+=C[q];z[i]=s/(nb[i].size()+1.f);}C=z;}
+  std::string n=j.n;saveMesh(n,m);save(n+"@s","f4",ps,3);save(n+"@c","f4",C,3);save(n+"@d","f4",D,1);save(n+"@o","f4",A,1);save(n+"@f","f4",fr,1);save(n+"@t","f4",Tm,1);save(n+"@y","f4",ey,1);printf("  %.1fs\n",T.s());}
 }

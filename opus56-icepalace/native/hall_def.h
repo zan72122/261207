@@ -10,8 +10,8 @@ inline float ribbon(V3 p,const std::vector<V3>&c,float w,float th,int seg=40){ /
  float best=1e9;V3 bp,bt;for(int i=0;i<seg;i++){V3 a=catmull(c,i/(float)seg),b=catmull(c,(i+1)/(float)seg);V3 ba=b-a;float h=clamp(dot(p-a,ba)/std::max(dot(ba,ba),1e-9f));V3 q=a+ba*h;float d=len(p-q);if(d<best){best=d;bp=q;bt=ba;}}
  if(best>w*2+.1f)return best-w;V3 t=norm(V3(bt.x,bt.y,0)),n(-t.y,t.x,0),d=p-bp;float u=dot(d,n),v=d.z,a=dot(d,t);float q=sdBox({u,v,0},{w,th,1},th*.75f);return std::max(q,std::fabs(a)-w*.6f);}
 // 組紐レリーフ（原画の壁龕の結び模様）: 局所座標 u,y,z（z手前）
-inline float knot(V3 p,float s){static const std::vector<V3> A={{-.80f,1.25f,.02f},{-.80f,1.75f,.03f},{-.62f,2.15f,.05f},{-.30f,2.38f,.02f},{.05f,2.40f,-.02f},{.27f,2.58f,.03f},{.20f,2.83f,.05f},{-.02f,2.90f,.0f},{-.24f,2.80f,-.03f},{-.26f,2.57f,.05f},{-.02f,2.40f,.05f},{.32f,2.38f,-.02f},{.62f,2.15f,.05f},{.80f,1.75f,.03f},{.80f,1.25f,.02f}};
- static const std::vector<V3> B={{-.55f,1.25f,-.04f},{-.58f,1.6f,-.02f},{-.45f,1.95f,.04f},{-.15f,2.2f,.05f},{.12f,2.12f,.0f},{.45f,1.95f,-.03f},{.58f,1.6f,-.02f},{.55f,1.25f,-.04f}};
+inline float knot(V3 p,float s){static const std::vector<V3> A={{-.80f,.86f,.02f},{-.80f,1.35f,.02f},{-.80f,1.78f,.03f},{-.62f,2.15f,.05f},{-.30f,2.38f,.02f},{.05f,2.40f,-.02f},{.27f,2.58f,.03f},{.20f,2.83f,.05f},{-.02f,2.90f,.0f},{-.24f,2.80f,-.03f},{-.26f,2.57f,.05f},{-.02f,2.40f,.05f},{.32f,2.38f,-.02f},{.62f,2.15f,.05f},{.80f,1.78f,.03f},{.80f,1.35f,.02f},{.80f,.86f,.02f}};
+ static const std::vector<V3> B={{-.55f,.86f,-.04f},{-.56f,1.25f,-.04f},{-.58f,1.6f,-.02f},{-.45f,1.95f,.04f},{-.15f,2.2f,.05f},{.12f,2.12f,.0f},{.45f,1.95f,-.03f},{.58f,1.6f,-.02f},{.56f,1.25f,-.04f},{.55f,.86f,-.04f}};
  V3 q=p/s;return std::min(ribbon(q,A,.105f,.075f,64),ribbon(q,B,.085f,.07f,40))*s;}
 inline float snowAir(V3 p){float d=std::max(nave(p),std::max(-6.f-p.z,p.z-9.6f));
  for(int i=0;i<2;i++){const Win&w=WINS[i];d=smin(d,std::max(arch2(p.z-w.c,p.y,w.w,w.spring,w.k),std::max(-p.x,p.x-8)),.10f);}

@@ -4,7 +4,7 @@ import { mat } from './common.js';
 import { SK } from './princess.js';
 import { O } from './color.js';
 const FAB = /* glsl */`
-const vec3 F_ROSE=${O(.735, .115, 5)},F_PINK=${O(.830, .078, 6)},F_PALE=${O(.905, .042, 15)},F_LILAC=${O(.835, .062, 335)},F_GOLD=${O(.80, .125, 84)},F_LEAF=${O(.66, .110, 138)},F_CREAM=${O(.93, .035, 75)};
+const vec3 F_ROSE=${O(.735, .115, 5)},F_PINK=${O(.830, .078, 6)},F_PALE=${O(.905, .042, 15)},F_LILAC=${O(.835, .062, 335)},F_GOLD=${O(.775, .128, 72)},F_LEAF=${O(.66, .110, 138)},F_CREAM=${O(.93, .035, 75)};
 // サテン: 回り込む拡散＋糸方向に伸びた二つの艶＋斜めで白む毛羽。tr=裏からの透け
 vec3 fabric(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 T,vec3 alb,float ao,float gloss,float tr){vec3 sl=sunLight(p+gn*.006,8.);float nl=dot(n,uSun);vec3 E=irr(p,n);
  vec3 aoc=pow(vec3(max(ao,.03)),vec3(.72,1.02,.92)); // 谷は布どうしの照り返しで赤紫に沈む
@@ -43,12 +43,13 @@ export function buildDress(pk, P, parent) {
   const trim = mat({ vs: VSK, side: T.DoubleSide, fs: FAB + HEAD + /* glsl */`void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;float fd=smoothstep(3.,.9,d);float k=floor(vA.z+.5);vec3 T=normalize(vec3(0.,1.,0.)-gn*gn.y+1e-4);vec3 alb=F_PINK;vec3 n=normalize(gn+(n3(vO*40.).xyz-.5)*.06*fd);float gl=1.,tr=.1;
  if(k<1.5){alb=mix(F_PALE,F_PINK,.45+.25*n3(vO*11.).x);float dots=n3(vO*31.).w;alb=mix(alb,F_CREAM,smoothstep(.3,.6,dots)*.6);tr=.55;gl=.9;} // 袖
  else if(k<2.5){alb=mix(F_LILAC,F_PALE,.55);gl=1.35;tr=.05;} // 帯
- else if(k<3.5){float hv=vA.y;alb=mix(F_CREAM,F_PALE,.55)*1.06;float net=smoothstep(.6,.95,weave(vec2(vA.x*62.8,hv*34.)))*smoothstep(2.2,.8,d);alb*=1.-.10*net;tr=.9;gl=.35;} // レース
+ else if(k<3.5){float hv=vA.y;alb=${O(.965, .012, 60)};float net=smoothstep(.6,.95,weave(vec2(vA.x*62.8,hv*34.)))*smoothstep(2.2,.8,d);alb*=1.-.10*net;tr=.9;gl=.35;} // レース
  else if(k<4.5){vec3 a=mix(${O(.91, .045, 350)},${O(.86, .075, 25)},smoothstep(.0,.5,vA.w));a=mix(a,${O(.88, .070, 300)},smoothstep(.5,1.,vA.w));alb=mix(mix(a,F_ROSE,.55),a,smoothstep(.0,.55,vA.x));alb*=1.-.10*smoothstep(.35,.0,abs(fract(vA.y*5.)-.5));tr=.85;gl=.25;} // 花びら
  else{alb=F_LEAF*mix(.8,1.12,smoothstep(.0,.35,abs(vA.y-.5)));tr=.5;gl=.4;}
  vec3 c=fabric(vP,n,gn,v,T,alb,vB,gl,tr);oC=vec4(c,1.);}` });
   const gold = mat({ vs: VSK, fs: FAB + HEAD + /* glsl */`void main(){vec3 v=normalize(cameraPosition-vP),n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 sl=sunLight(vP+n*.004,5.),E=irr(vP,n);float ao=mix(.35,1.,vB);vec3 r=reflect(-v,n);
- if(vA.z<.5){vec3 f=F_GOLD+(1.-F_GOLD)*pow(1.-sat(dot(n,v)),5.);float rg=.24;vec3 c=(envR(vP,r,rg)*.8+envR(vP,r,.5)*.35)*f*ao*1.35+F_GOLD*E*.18*ao;c+=sl*F_GOLD*(specB(n,v,uSun,.30,.8)*.9+sat(dot(n,uSun))*.25);oC=vec4(c,1.);}
+ float fw=smoothstep(1.2,5.,length(cameraPosition-vP));
+ if(vA.z<.5){vec3 f=F_GOLD+(vec3(1.,.93,.80)-F_GOLD)*pow(1.-sat(dot(n,v)),5.);float rg=mix(.20,.55,fw);float hor=smoothstep(-.35,.55,r.y+.35*(n3(vO*60.).x-.5));vec3 e0=envR(vP,r,rg);e0=mix(e0,lum(e0)*vec3(1.08,.98,.86),.7);vec3 c=e0*f*ao*mix(vec3(.30,.20,.14),vec3(1.75),hor)+F_GOLD*lum(E)*vec3(1.05,.97,.88)*mix(.12,.42,fw)*ao;c+=sl*F_GOLD*(specB(n,v,uSun,mix(.28,.6,fw),.8)*1.1+sat(dot(n,uSun))*.30);oC=vec4(c,1.);}
  else{vec3 a=vA.w<.2?${O(.78, .13, 0)}:vA.w<.5?${O(.86, .07, 210)}:${O(.80, .11, 320)};float F=F_S(.17,sat(dot(n,v)));vec3 t=refract(-v,n,.42);vec3 r2=reflect(t,normalize(-n+v*.4+(hash33(floor(n*3.7+4.))-.5)*.9));vec3 c=envR(vP,r,.04)*F*1.5+envR(vP,vec3(r2),.10)*a*(1.-F)*1.15+a*E*.25+sl*(specB(n,v,uSun,.12,.17)*3.+a*.5);oC=vec4(c,1.);}}` });
   const dv = P.depthM(`${SK}void main(){vec3 p=position,n=normal;skin(p,n);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}`), at = { a: 'aA', b: 'aB' };
   P.add(P.sg('bodice', at), bod, dv); P.add(P.sg('trim', at), trim, dv); P.add(P.sg('gold', at), gold);

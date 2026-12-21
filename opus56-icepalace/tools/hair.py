@@ -22,7 +22,7 @@ def flow(p,n):
     """頭皮上の流れ: 分け目から左右へ、額際は後ろへ流す"""
     a,e=ang(p); s=np.where(p[...,0]>PART,1.,-1.); fr=np.clip(np.cos(np.radians(a)),0,1)*np.clip((e-5)/40,0,1); top=np.clip((e-45)/35,0,1)
     ca=np.cos(np.radians(a)); sw=np.clip((ca+.55)/1.0,0,1)**1.3; d=np.stack([s*sw*(.55+.55*top*np.clip(1-np.abs(p[...,0]-PART)/.05,0,1)+.25*fr),-.75+.70*fr+.1*top,-.62-.65*fr],-1); d-=n*(d*n).sum(-1,keepdims=True); return d/np.linalg.norm(d,axis=-1,keepdims=True)
-sm_=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); np.save('build/scalp.npy',np.maximum(np.where(Y[:,1]>1.36,sm_(sv,-1.5,7.),0),D['browm']*.42))
+sm_=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); np.save('build/scalp.npy',np.maximum(np.where(Y[:,1]>1.36,sm_(sv,-1.5,7.),0),D['browm']*.30))
 # --- 毛根（ポアソン的に選ぶ）
 cand=np.where((sv>1.5)&(Y[:,1]>1.36))[0]; rng.shuffle(cand)
 def poisson(r,seed=0,cond=None):

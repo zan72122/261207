@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { mat, U } from './common.js';
 import { SIM } from './hall.js';
+import { SINK } from './hall.js';
 import { O, oklch } from './color.js';
 import { SPOTS } from './melt.js';
 let sd = 9871; const R = () => ((sd = Math.imul(sd ^ sd >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0) >>> 0) / 4294967296, V = (x, y, z) => new T.Vector3(x, y, z);
@@ -42,8 +43,8 @@ void main(){float g=clamp((uTime-iQ.x)/iQ.y,0.,1.);float s=iP.w;float stem=clamp
  vec3 aoc=pow(vec3(ao),vec3(1.,.75,1.1));vec3 c=vc*(E*aoc*1.08+sl*(sat(nl)*.85+.06)*ao);c+=vc*sqrt(vc)*(sl*sat(-nl*.9+.25)*mix(.55,1.05,pet)+irr(vP,-n)*mix(.25,.42,pet))*ao; // 透ける花びら・葉
  float F=F_S(.03,sat(dot(n,v)));c+=envR(vP,reflect(-v,n),.42)*F*ao*.9+sl*specB(n,v,uSun,.38,.03)*.6;oC=vec4(c,1.);}` });
   const dm = mat({ uniforms: { uTouch: uT }, side: T.DoubleSide, vs: vs, fs: 'in vec3 vC;void main(){oC=vec4(1.);}' }); F.depth = [];
-  types.forEach(([name, g, sc], k) => { const cap = k == 7 ? 1500 : k == 8 ? 800 : CAP; const P = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4), Q = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4); P.setUsage(T.DynamicDrawUsage); Q.setUsage(T.DynamicDrawUsage); g.setAttribute('iP', P); g.setAttribute('iQ', Q); g.instanceCount = 0; const me = new T.Mesh(g, m); me.frustumCulled = false; me.visible = false; F.group.add(me); F.depth.push({ src: me, mat: dm }); F.types.push({ name, g, P, Q, n: 0, cap, sc, me }); });
-  F.plant = (k, x, z, s, delay = 0) => { const t = F.types[k]; if (t.n >= t.cap) return false; const i = t.n++; t.P.array.set([x, R() * 6.28, z, s * t.sc], i * 4); t.Q.array.set([G.time + delay, k > 6 ? 2.2 + R() : 2.6 + R() * 1.6, hall.floorAt(x, z) - .020, R()], i * 4); t.P.needsUpdate = t.Q.needsUpdate = true; t.g.instanceCount = t.n; t.me.visible = true; F.bloomed++; if (k < 7) F.flowers++;
+  types.forEach(([name, g, sc], k) => { const cap = k == 7 ? 4200 : k == 8 ? 800 : CAP; const P = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4), Q = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4); P.setUsage(T.DynamicDrawUsage); Q.setUsage(T.DynamicDrawUsage); g.setAttribute('iP', P); g.setAttribute('iQ', Q); g.instanceCount = 0; const me = new T.Mesh(g, m); me.frustumCulled = false; me.visible = false; F.group.add(me); F.depth.push({ src: me, mat: dm }); F.types.push({ name, g, P, Q, n: 0, cap, sc, me }); });
+  F.plant = (k, x, z, s, delay = 0) => { const t = F.types[k]; if (t.n >= t.cap) return false; const i = t.n++; t.P.array.set([x, R() * 6.28, z, s * t.sc], i * 4); t.Q.array.set([G.time + delay, k > 6 ? 2.2 + R() : 2.6 + R() * 1.6, hall.floorAt(x, z) - SINK - .003, R()], i * 4); t.P.needsUpdate = t.Q.needsUpdate = true; t.g.instanceCount = t.n; t.me.visible = true; F.bloomed++; if (k < 7) F.flowers++;
     const [a, b] = melt.toG(x, z), r = 1.5 + s * 1.2; for (let j = Math.floor(b - r); j <= b + r; j++) for (let q = Math.floor(a - r); q <= a + r; q++) if (q > 0 && j > 0 && q < melt.N && j < melt.N) { const w = 1 - Math.hypot(q + .5 - a, j + .5 - b) / r; if (w > 0) { const o = j * melt.N + q; melt.ws.a[o] = Math.min(.8, melt.ws.a[o] + w * .30); } } return true; };
   // 種まき: 彫刻の周りは花畑、水路と池の縁は小道、ほかはまばら
   const pts = [], grid = new Map(), key = (x, z) => (Math.floor(x / .12) + 200) * 1000 + Math.floor(z / .12) + 200; const far = (x, z, r) => { const kx = Math.floor(x / .12), kz = Math.floor(z / .12), n = Math.ceil(r / .12); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) for (const q of grid.get((kx + a + 200) * 1000 + kz + b + 200) || []) if (Math.hypot(q[0] - x, q[1] - z) < Math.min(r, q[2])) return false; return true; };
@@ -52,10 +53,12 @@ void main(){float g=clamp((uTime-iQ.x)/iQ.y,0.,1.);float s=iP.w;float stem=clamp
     const [k, d] = zone(x, z), wet = hall.floorAt(x, z), pool = Math.hypot((x + .25) / 1.0, (z - .95) / .50); if (pool < 1) continue; const r = d < 1 ? .062 + .03 * R() : .062 + .045 * R(); if (!far(x, z, r)) continue; const g = [x, z, r]; pts.push(g); const h = key(x, z); (grid.get(h) || grid.set(h, []).get(h)).push(g); // 花の種類は塊で決める
     const cl = Math.sin(x * 2.1 + 1.3 * Math.sin(z * 1.7)) + Math.cos(z * 2.4 + 1.1 * Math.sin(x * 1.9)), u = R(); let ty; if (u < (d < 1 ? .30 : .42)) ty = 7; else if (u < (d < 1 ? .44 : .58)) ty = 8; else { const c = (Math.floor((cl + 2) * 1.75) + (R() < .22 ? 1 + (R() * 5 | 0) : 0)) % 7; ty = [0, 1, 4, 3, 2, 6, 5][c]; }
     F.seeds.push({ x, z, isl: d < 1.0 ? k : -1, d, ty, s: .85 + R() * .55, th: .50 + R() * .3, done: false, w: 0 }); }
+  // 芝: 花の間を埋める短い草（地面の平らな塗りを見せない）
+  for (let t = 0; t < 5200; t++) { const isl = t < 2300; let x, z; if (isl) { const q = SPOTS[t % 3], a = R() * 6.2832, r = Math.sqrt(R()) * q.R * 1.42; x = q.x + Math.cos(a) * r; z = q.z + Math.sin(a) * r; } else { x = -4.0 + R() * 8.2; z = -4.6 + R() * 7.8; } if (Math.hypot((x + .25) / .95, (z - .95) / .46) < 1 || (Math.abs(Math.abs(x) - 2.98) < .42 && Math.abs(z + 4.75) < .42)) continue; const [k, d] = zone(x, z); F.seeds.push({ x, z, isl: d < 1 ? k : -1, d, ty: 7, s: .42 + R() * .30, th: .56 + R() * .2, done: false, w: 0 }); }
   let cur = 0; F.step = dt => { // 毎フレーム一部だけ調べる
     const n = Math.ceil(F.seeds.length / 20); for (let i = 0; i < n; i++) { const s = F.seeds[cur = (cur + 1) % F.seeds.length]; if (s.done) continue; const w = melt.wet(s.x, s.z); if (w < s.th) continue; if (s.isl >= 0) { const q = melt.S[s.isl]; if (q.started ? q.sink < .30 + .55 * (1 - s.d) + .1 * s.s && !(s.d > .80 && q.progress > .2) : s.d < .85) continue; } s.done = true; F.plant(s.ty, s.x, s.z, s.s, R() * .8); }
     uT.value.y *= Math.exp(-dt * 2.2); };
   // 雪の床に触れたとき: その場に小さな花束
-  F.burst = (x, z) => { let c = 0; for (const s of F.seeds) if (!s.done && s.isl < 0 && Math.hypot(s.x - x, s.z - z) < .24) { s.done = true; F.plant(s.ty, s.x, s.z, s.s, c++ * .12); } if (c < 9) for (let i = c; i < 16; i++) { const a = i * 2.4 + R() * .6, r = .012 + .050 * Math.sqrt(i) * (.8 + .4 * R()), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; F.plant(i % 5 < 3 ? (R() * 7) | 0 : 7 + (i & 1), X, Z, .8 + R() * .4, i * .09); } };
+  F.burst = (x, z) => { let c = 0; for (const s of F.seeds) if (!s.done && s.isl < 0 && Math.hypot(s.x - x, s.z - z) < .24) { s.done = true; F.plant(s.ty, s.x, s.z, s.s, c++ * .12); } if (c < 9) for (let i = c; i < 16; i++) { const a = i * 2.4 + R() * .6, r = .010 + .036 * Math.sqrt(i) * (.8 + .4 * R()), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; F.plant(i % 5 < 3 ? (R() * 7) | 0 : 7 + (i & 1), X, Z, .8 + R() * .4, i * .09); } };
   return F;
 }
