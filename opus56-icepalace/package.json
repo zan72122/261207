@@ -1,0 +1,7 @@
+{
+  "name": "opus56-icepalace",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0" }
+}
