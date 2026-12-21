@@ -1,11 +1,11 @@
 // 広間のメッシュ化 + AO/GI 焼き込み（自作C++）
 #include "hall_def.h"
 std::string OUT="build/raw";
-static void bevelBox(Mesh&m,V3 c,V3 h,float b,Rng&r,float jit,float ax=0){ // 面取り箱（わずかに不揃い）
+static void bevelBox(Mesh&m,V3 c,V3 h,float b,Rng&r,float jit,float ax=0,int skip=-1,float lump=0){ // 面取り箱（わずかに不揃い）
  const int N=6;V3 tw(r.r(-1,1)*jit*.6f,r.r(-1,1)*jit*.6f,r.r(-1,1)*jit*.6f);float sd=r.f()*100;
- for(int f=0;f<6;f++){int a=f/2,u=(a+1)%3,v=(a+2)%3;float s=f&1?1:-1;uint32_t o=m.p.size();
+ for(int f=0;f<6;f++){if(f==skip)continue;int a=f/2,u=(a+1)%3,v=(a+2)%3;float s=f&1?1:-1;uint32_t o=m.p.size();
   for(int j=0;j<=N;j++)for(int i=0;i<=N;i++){static const float G[7]={-1,-.86f,-.5f,0,.5f,.86f,1};V3 q;q[a]=s*h[a];float gu=G[i],gv=G[j];q[u]=gu==-1?-h[u]:gu==1?h[u]:std::fabs(gu)>.8f?(gu>0?1:-1)*(h[u]-b*1.0f):gu*h[u];q[v]=gv==-1?-h[v]:gv==1?h[v]:std::fabs(gv)>.8f?(gv>0?1:-1)*(h[v]-b*1.0f):gv*h[v];
-   V3 k;for(int e=0;e<3;e++)k[e]=clamp(q[e],-(h[e]-b),h[e]-b);V3 n=norm(q-k);V3 p=k+n*b;p+=n*(.010f*fbm(p*3.f+V3(sd),2));p+=cross(tw,p);m.p.push_back(c+p);m.n.push_back(n);}
+   V3 k;for(int e=0;e<3;e++)k[e]=clamp(q[e],-(h[e]-b),h[e]-b);V3 n=norm(q-k);V3 p=k+n*b;p+=n*(.010f*fbm(p*3.f+V3(sd),2)+lump*fbm(p*11.f+V3(sd*3),2));p+=cross(tw,p);m.p.push_back(c+p);m.n.push_back(n);}
   for(int j=0;j<N;j++)for(int i=0;i<N;i++){uint32_t A=o+j*(N+1)+i,B=A+1,C=A+N+2,D=A+N+1;if(s>0)for(uint32_t k:{A,B,C,A,C,D})m.i.push_back(k);else for(uint32_t k:{A,C,B,A,D,C})m.i.push_back(k);}}
 }
 static float arcade(V3 p){ // 左壁の氷のアーケード（原画左奥の透かしアーチ）
@@ -20,7 +20,7 @@ static float arcade(V3 p){ // 左壁の氷のアーケード（原画左奥の�
 struct Part{std::string name;Mesh m;std::vector<V3> E;std::vector<float> ao;V3 alb;bool out;};
 int main(int argc,char**argv){int RAYS=argc>1?atoi(argv[1]):128;Timer T;
  std::vector<Part> P;
- auto snowNet=[&](V3 lo,V3 hi,float h){SDF f=[](V3 p){return hallSnow(p);};Mesh m=surfaceNets(f,lo,hi,h,2);
+ auto snowNet=[&](V3 lo,V3 hi,float h){SDF f=[](V3 p){return hallSnow(p);};Mesh m=dualContour(f,lo,hi,h);
   Mesh o;o.p=m.p;o.n=m.n;for(size_t t=0;t<m.i.size();t+=3){V3 c=(m.p[m.i[t]]+m.p[m.i[t+1]]+m.p[m.i[t+2]])/3;if(c.y<-.10f||c.x>7.0f||c.z<-8.2f||c.z>10.4f)continue;for(int k=0;k<3;k++)o.i.push_back(m.i[t+k]);}compact(o);return o;};
  P.push_back({"hallBack",snowNet({-5.9f,-.25f,-8.3f},{5.9f,7.6f,-5.35f},.036f),{}, {},V3(),true});
  P.push_back({"hallSide",snowNet({-6.0f,-.25f,-5.45f},{7.1f,7.8f,4.4f},.057f),{}, {},V3(),true});
@@ -28,12 +28,12 @@ int main(int argc,char**argv){int RAYS=argc>1?atoi(argv[1]):128;Timer T;
  // 床
  const int FX=320,FZ=400;const float X0=-6.4f,X1=6.4f,Z0=-7.6f,Z1=8.4f;{Mesh m;for(int j=0;j<FZ;j++)for(int i=0;i<FX;i++){float x=mix(X0,X1,i/(FX-1.f)),z=mix(Z0,Z1,j/(FZ-1.f)),e=.02f;m.p.push_back({x,floorH(x,z),z});m.n.push_back(norm(V3(floorH(x-e,z)-floorH(x+e,z),2*e,floorH(x,z-e)-floorH(x,z+e))));}
   for(int j=0;j<FZ-1;j++)for(int i=0;i<FX-1;i++){uint32_t a=j*FX+i,b=a+1,c=a+FX,d=c+1;for(uint32_t k:{a,c,b,b,c,d})m.i.push_back(k);}P.push_back({"floor",m,{}, {},V3(),true});}
- {SDF f=[](V3 p){return arcade(p);};Mesh m=surfaceNets(f,{-5.0f,-.05f,-5.4f},{-4.15f,4.6f,3.2f},.023f,2);P.push_back({"arcade",m,{}, {},V3(),true});}
+ {SDF f=[](V3 p){return arcade(p);};Mesh m=dualContour(f,{-5.0f,-.05f,-5.4f},{-4.15f,4.6f,3.2f},.025f);P.push_back({"arcade",m,{}, {},V3(),true});}
  // 氷ブロックの柱（原画ユニコーンの前景の角柱）と台の段
  {Rng r(7);Mesh m;for(float s:{-1.f,1.f}){float y=-.05f;for(int k=0;k<10;k++){float h=r.r(.30f,.40f);bevelBox(m,{s*2.98f+r.r(-.012f,.012f),y+h,-4.75f+r.r(-.012f,.012f)},{.36f+r.r(-.006f,.006f),h-.004f,.36f},.016f,r,.012f);y+=h*2;}}P.push_back({"pillars",m,{}, {},V3(),true});}
  // 窓の氷レンガ
- std::vector<float> wid;Mesh W;std::vector<float> wa;{Rng r(21);for(int w=0;w<3;w++){const Win&q=WINS[w];float y=-.05f;int row=0;while(y<5.0f){float h=.145f+r.r(-.006f,.006f);float u=-2.7f-(row&1?.38f:0)-r.r(0,.2f);while(u<2.7f){float hw=r.r(.30f,.46f);float cu=u+hw;float cy=y+h;if(arch2(cu,cy-h,q.w+.12f+hw*.5f,q.spring,q.k)<.1f){size_t o=W.p.size();V3 c=q.axis==0?V3(q.at+r.r(-.012f,.012f),cy,q.c+cu):V3(q.c+cu,cy,q.at+r.r(-.012f,.012f));V3 hh=q.axis==0?V3(.13f,h-.0035f,hw-.004f):V3(hw-.004f,h-.0035f,.13f);
-     Mesh t;bevelBox(t,c,hh,.012f,r,.016f);append(W,t);float id=r.f();for(size_t k=o;k<W.p.size();k++){wa.push_back(id);wa.push_back(q.axis==0?(W.p[k].z-c.z)/hw:(W.p[k].x-c.x)/hw);wa.push_back((W.p[k].y-cy)/h);wa.push_back(w);}}u+=hw*2;}y+=h*2;row++;}}}
+ std::vector<float> wid;Mesh W;std::vector<float> wa;{Rng r(21);for(int w=0;w<3;w++){const Win&q=WINS[w];float y=-.05f;int row=0;while(y<5.0f){float h=r.r(.118f,.172f);float u=-2.7f-(row&1?.38f:0)-r.r(0,.2f);while(u<2.7f){float hw=r.r(.24f,.54f);float cu=u+hw;float cy=y+h;if(arch2(cu,cy-h,q.w+.12f+hw*.5f,q.spring,q.k)<.1f){size_t o=W.p.size();V3 c=q.axis==0?V3(q.at+r.r(-.030f,.030f),cy,q.c+cu):V3(q.c+cu,cy,q.at+r.r(-.030f,.030f));V3 hh=q.axis==0?V3(.13f,h-.0035f,hw-.004f):V3(hw-.004f,h-.0035f,.13f);
+     Mesh t;bevelBox(t,c,hh,.020f,r,.022f,0,q.axis==0?1:4,.0065f);append(W,t);float id=r.f();for(size_t k=o;k<W.p.size();k++){wa.push_back(id);wa.push_back(q.axis==0?(W.p[k].z-c.z)/hw:(W.p[k].x-c.x)/hw);wa.push_back((W.p[k].y-cy)/h);wa.push_back(w);}}u+=hw*2;}y+=h*2;row++;}}}
  // ---- 光
  const V3 SUN=norm(V3(.90f,.36f,.24f));const V3 sunE=oklch(.90f,.085f,72)*5.2f; // 暖色キー（窓を抜けた後の直射）
  const V3 skyR=oklch(.90f,.035f,205)*2.1f,warmR=oklch(.90f,.07f,78)*2.0f,skyB=oklch(.90f,.045f,215)*2.3f,skyF=oklch(.85f,.04f,230)*1.0f;

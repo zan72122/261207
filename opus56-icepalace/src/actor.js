@@ -1,5 +1,6 @@
 // プリンセスの演技: 歩行・呼吸・瞬き・視線・腕のIK・髪のばね・布（WASM）・気まぐれな行動
 import * as T from 'three';
+import { U } from './common.js';
 import { SPOTS } from './melt.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), cl = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); };
 // 歩く道（池を避けるつなぎ目）
@@ -77,7 +78,7 @@ export function buildActor(P, D, sim, melt, hall, G) {
     pins(); const kk = K.a; kk.set([root.position.x + Math.sin(A.yaw) * D.cone[1] * .5, root.position.z + Math.cos(A.yaw) * D.cone[1] * .5, D.cone[2], D.cone[3], D.H + A.y, A.y, 1]); const fs = Math.sin(A.yaw), fc = Math.cos(A.yaw), kz = s1 * .16 * wk; sp_(0, .10, .47, .16 + kz, .17); sp_(1, -.10, .47, .16 - kz, .17); sp_(2, .085, .20, .12 + kz * 1.3, .16); sp_(3, -.085, .20, .12 - kz * 1.3, .16);
     wd.a.set([.25 * Math.sin(t * .8), 0, .18 * Math.sin(t * .63 + 1)]); E.clothStep(cl(dt, 1 / 120, 1 / 40), 4, D.rv, A.y + .006, K.p, sp.p, 4, wd.p); D.set(px.a);
     // 接触影
-    const oc = G.occ; oc[0].set(A.x, .22, A.z, .40); oc[1].set(A.x, .02, A.z, .34); };
+    const oc = G.occ; oc[0].set(A.x, .22, A.z, .40); oc[1].set(A.x, .02, A.z, .34); { let r = 0; const a = px.a, o = (D.R - 1) * D.C; for (let i = 0; i < D.C; i++) r += Math.hypot(a[(o + i) * 3] - A.x, a[(o + i) * 3 + 2] - A.z); U.uHem.value.set(A.x, A.z, r / D.C - .015, 1); } };
   const sp_ = (i, x, y, z, r) => { const c = Math.cos(A.yaw), s = Math.sin(A.yaw); sp.a.set([A.x + x * c + z * s, y + A.y, A.z - x * s + z * c, r], i * 4); };
   A.init = () => { for (const b of R.bones) if (parent[b]) follow(b); else { W[b].p.copy(by[b].position); } A.place(); for (let i = 0; i < 40; i++) A.step(1 / 60); };
   A.pick = (o, d) => { let best = 1e9; for (let y = .2; y < 1.6; y += .1) { const r = y > 1.0 ? .17 : .20 + .30 * (1 - y); const cx = A.x - o.x, cy = y - o.y, cz = A.z - o.z, tt = cx * d.x + cy * d.y + cz * d.z, dd = Math.sqrt(Math.max(0, cx * cx + cy * cy + cz * cz - tt * tt)); if (dd < r) best = Math.min(best, tt - r); } return best < 1e8 ? best : -1; };

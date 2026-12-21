@@ -8,7 +8,7 @@ export const U = { // 共有 uniform
   uPrR: { value: null }, uPrG: { value: null }, uPrB: { value: null }, uEnv: { value: null }, uEnvLod: { value: 8 }, uN3: { value: null },
   uRefr: { value: null }, uRefD: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uEnc: { value: 0 }, uVP: { value: new T.Matrix4() },
   uOcc: { value: Array.from({ length: 10 }, () => new T.Vector4(0, -50, 0, .01)) }, uOccK: { value: new Float32Array(10) },
-  uWaterT: { value: null }, uRip: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, -99, 0)) },
+  uWaterT: { value: null }, uMir: { value: null }, uMirM: { value: new T.Matrix4() }, uHem: { value: new T.Vector4(0, 0, .6, 0) }, uRip: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, -99, 0)) },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp sampler3D; precision highp samplerCube;
@@ -32,7 +32,7 @@ float arch2(float u,float y,float w,float s,float c){if(y<s)return abs(u)-w;floa
 float winMask(vec3 p){float t=(6.02-p.x)/uSun.x;if(t<0.)return 0.;vec3 q=p+uSun*t;float a=min(arch2(q.z+2.95,q.y,2.35,1.55,1.),arch2(q.z-3.05,q.y,2.35,1.55,1.));float pen=.09+.020*t;float m=smoothstep(pen,-pen,a);if(m<=0.)return 0.;
  float ry=fract(q.y/.29),row=smoothstep(0.,.10+.05*t,min(ry,1.-ry));float k=.55+.75*n3(vec3(q.z*.17,q.y*.55,.61)).x+.25*(n3(vec3(q.z*.6,q.y*1.3,.23)).y-.5);
  float ca=n3(vec3(q.yz*.21,.3)).x+n3(vec3(q.yz*.47,.7)).y;ca=pow(sat(1.-abs(ca-1.)*3.2),3.);
- return m*k*mix(.86,1.,row)*(.80+.75*ca);}
+ return m*k*mix(.86,1.,row)*(.94+.22*ca);}
 float shOpaque(vec3 p,float r){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;if(q.x<.002||q.y<.002||q.x>.998||q.y>.998)return 1.;float a=hash1(gl_FragCoord.xy)*6.283;float s=0.;
  for(int i=0;i<12;i++){float f=sqrt((float(i)+.5)/12.),g=a+float(i)*2.39996;vec2 o=vec2(cos(g),sin(g))*f*r*uShTexel;s+=step(q.z-.0009-.0004*f*r*.3,texture(uShOp,q.xy+o).r);}return s/12.;}
 // 氷の影: 光を通すので真っ暗にせず、青みを帯びて薄まり、縁に集光のすじ

@@ -68,6 +68,29 @@ inline Mesh surfaceNets(const SDF&f,V3 lo,V3 hi,float h,int proj=3){
  m.n.resize(m.p.size());
  parallel(m.p.size(),[&](int k){V3 p=m.p[k],o=p;for(int j=0;j<proj;j++){float v=f(p);V3 g=grad(f,p,h*.25f);float l=dot(g,g);if(l<1e-4f)break;V3 s=g*(v/std::max(l,.25f));float L=len(s);if(L>h*.5f)s=s*(h*.5f/L);p=p-s;}if(len(p-o)<h*1.2f)m.p[k]=p;m.n[k]=norm(grad(f,m.p[k],h*.35f));},256);
  return m;}
+// 双対輪郭法（Ju et al. 2002）: 格子の辺との交点と法線から角の位置を最小二乗で解き、稜線では法線を分けて持つ → 粗い格子でも縁が立つ
+inline Mesh dualContour(const SDF&f,V3 lo,V3 hi,float h,float crease=.87f){
+ int nx=ceilf((hi.x-lo.x)/h)+1,ny=ceilf((hi.y-lo.y)/h)+1,nz=ceilf((hi.z-lo.z)/h)+1;std::vector<float> d((size_t)nx*ny*nz);auto I=[&](int x,int y,int z){return (size_t)z*nx*ny+(size_t)y*nx+x;};
+ int B=8;int bx=nx/B+1,by=ny/B+1,bz=nz/B+1;
+ parallel(bx*by*bz,[&](int k){int X=(k%bx)*B,Y=(k/bx%by)*B,Z=(k/bx/by)*B;if(X>=nx||Y>=ny||Z>=nz)return;V3 c=lo+V3(X+B*.5f,Y+B*.5f,Z+B*.5f)*h;float v=f(c);bool far=std::fabs(v)>B*h*1.6f;
+  for(int z=Z;z<std::min(nz,Z+B);z++)for(int y=Y;y<std::min(ny,Y+B);y++)for(int x=X;x<std::min(nx,X+B);x++)d[I(x,y,z)]=far?v:f(lo+V3(x,y,z)*h);},4);
+ struct Cel{int x,y,z,s;};std::vector<Cel> cl;Mesh m;std::vector<int> id((size_t)nx*ny*nz,-1);
+ for(int z=0;z<nz-1;z++)for(int y=0;y<ny-1;y++)for(int x=0;x<nx-1;x++){int s=0;for(int k=0;k<8;k++)s|=(d[I(x+(k&1),y+(k>>1&1),z+(k>>2))]<0)<<k;if(s==0||s==255)continue;id[I(x,y,z)]=cl.size();cl.push_back({x,y,z,s});}
+ m.p.resize(cl.size());std::vector<uint8_t> sh(cl.size());
+ parallel(cl.size(),[&](int q){auto&C=cl[q];static const int E[12][2]={{0,1},{2,3},{4,5},{6,7},{0,2},{1,3},{4,6},{5,7},{0,4},{1,5},{2,6},{3,7}};V3 P[12],N[12],a;int n=0;auto at=[&](int k){return lo+V3(C.x+(k&1),C.y+(k>>1&1),C.z+(k>>2))*h;};auto val=[&](int k){return d[I(C.x+(k&1),C.y+(k>>1&1),C.z+(k>>2))];};
+  for(auto&e:E){int u=e[0],v=e[1];if((C.s>>u&1)==(C.s>>v&1))continue;V3 pu=at(u),pv=at(v);float fu=val(u),fv=val(v);V3 p;for(int j=0;j<4;j++){p=mix(pu,pv,clamp(fu/(fu-fv),.05f,.95f));float w=f(p);if((w<0)==(fu<0)){pu=p;fu=w;}else{pv=p;fv=w;}}p=mix(pu,pv,clamp(fu/(fu-fv+1e-12f)));P[n]=p;N[n]=norm(grad(f,p,h*.05f));a+=p;n++;}
+  a=a/n;float A[3][3]={},b[3]={};float mn=1;for(int i=0;i<n;i++){float k=dot(N[i],P[i]-a);for(int r=0;r<3;r++){for(int c=0;c<3;c++)A[r][c]+=N[i][r]*N[i][c];b[r]+=N[i][r]*k;}for(int j=0;j<i;j++)mn=std::min(mn,dot(N[i],N[j]));}
+  for(int r=0;r<3;r++)A[r][r]+=.06f*n*.33f;float D=A[0][0]*(A[1][1]*A[2][2]-A[1][2]*A[2][1])-A[0][1]*(A[1][0]*A[2][2]-A[1][2]*A[2][0])+A[0][2]*(A[1][0]*A[2][1]-A[1][1]*A[2][0]);
+  auto det=[&](int c){float M[3][3];for(int i=0;i<3;i++)for(int j=0;j<3;j++)M[i][j]=j==c?b[i]:A[i][j];return M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])-M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])+M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]);};
+  V3 x(det(0)/D,det(1)/D,det(2)/D);for(int j=0;j<3;j++)x[j]=clamp(a[j]+x[j],lo[j]+((j==0?C.x:j==1?C.y:C.z)-.15f)*h,lo[j]+((j==0?C.x:j==1?C.y:C.z)+1.15f)*h);m.p[q]=x;sh[q]=mn<.80f;},256);
+ auto quad=[&](int a,int b,int c,int e,bool fl){if(a<0||b<0||c<0||e<0)return;if(fl)std::swap(b,e);bool ac=sh[a]&&sh[c],be=sh[b]&&sh[e];bool s=ac!=be?ac:len(m.p[a]-m.p[c])<=len(m.p[b]-m.p[e]);if(s)for(int k:{a,b,c,a,c,e})m.i.push_back(k);else for(int k:{a,b,e,b,c,e})m.i.push_back(k);};
+ for(int z=1;z<nz-1;z++)for(int y=1;y<ny-1;y++)for(int x=1;x<nx-1;x++){bool s=d[I(x,y,z)]<0;
+  if(s!=(d[I(x+1,y,z)]<0))quad(id[I(x,y-1,z-1)],id[I(x,y,z-1)],id[I(x,y,z)],id[I(x,y-1,z)],!s);
+  if(s!=(d[I(x,y+1,z)]<0))quad(id[I(x-1,y,z-1)],id[I(x-1,y,z)],id[I(x,y,z)],id[I(x,y,z-1)],!s);
+  if(s!=(d[I(x,y,z+1)]<0))quad(id[I(x-1,y-1,z)],id[I(x,y-1,z)],id[I(x,y,z)],id[I(x-1,y,z)],!s);}
+ size_t nt=m.i.size()/3;std::vector<V3> cn(nt*3);parallel(nt,[&](int t){V3 c=(m.p[m.i[t*3]]+m.p[m.i[t*3+1]]+m.p[m.i[t*3+2]])/3;for(int k=0;k<3;k++)cn[t*3+k]=norm(grad(f,mix(m.p[m.i[t*3+k]],c,.34f),h*.10f));},256);
+ Mesh o;std::vector<std::vector<std::pair<V3,uint32_t>>> G(m.p.size());for(size_t k=0;k<nt*3;k++){uint32_t v=m.i[k];int hit=-1;for(size_t j=0;j<G[v].size();j++)if(dot(norm(G[v][j].first),cn[k])>crease){hit=j;break;}if(hit<0){hit=G[v].size();G[v].push_back({V3(),(uint32_t)o.p.size()});o.p.push_back(m.p[v]);}G[v][hit].first+=cn[k];o.i.push_back(G[v][hit].second);}
+ o.n.resize(o.p.size());for(auto&g:G)for(auto&e:g)o.n[e.second]=norm(e.first);return o;}
 // 未使用頂点の除去
 inline void compact(Mesh&m){std::vector<int> r(m.p.size(),-1);Mesh o;for(auto&i:m.i){if(r[i]<0){r[i]=o.p.size();o.p.push_back(m.p[i]);if(m.n.size())o.n.push_back(m.n[i]);}o.i.push_back(r[i]);}m=o;}
 inline void append(Mesh&a,const Mesh&b){uint32_t o=a.p.size();a.p.insert(a.p.end(),b.p.begin(),b.p.end());a.n.insert(a.n.end(),b.n.begin(),b.n.end());for(auto i:b.i)a.i.push_back(i+o);}

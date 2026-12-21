@@ -18,7 +18,7 @@ const renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, p
 renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .80; renderer.autoClear = true;
 const camera = new T.PerspectiveCamera(34, 4 / 3, .1, 60);
 const S = { opaque: new T.Scene(), ice: new T.Scene(), back: new T.Scene() }; S.main = new T.Scene(); S.main.add(S.opaque, S.ice); for (const k in S) S[k].matrixAutoUpdate = false;
-const G = { time: 0, S, camera, renderer, idle: 0, occ: U.uOcc.value }; let casters, post, rtM, rtR, rtB, rtS, rtI, shCam;
+const G = { time: 0, S, camera, renderer, idle: 0, occ: U.uOcc.value }; let rtF, casters, post, rtM, rtR, rtB, rtS, rtI, shCam;
 function sizes() {
   const w = SHOT ? +(Q.get('w') || 1024) : innerWidth, h = SHOT ? +(Q.get('h') || 768) : innerHeight, pr = SHOT ? +(Q.get('pr') || 1) : Math.min(devicePixelRatio || 1, G.res);
   renderer.setPixelRatio(pr); renderer.setSize(w, h, !SHOT); if (SHOT) { canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; }
@@ -27,16 +27,24 @@ function sizes() {
   const o = { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter };
   rtM = new T.WebGLRenderTarget(W, H, { ...o, samples: SHOT ? +(Q.get('aa') ?? 4) : 4 }); rtM.depthTexture = new T.DepthTexture(W, H, T.UnsignedIntType);
   rtR = new T.WebGLRenderTarget(W >> 1, H >> 1, { ...o, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true }); rtR.depthTexture = new T.DepthTexture(W >> 1, H >> 1, T.UnsignedIntType);
-  rtB = new T.WebGLRenderTarget(W >> 1, H >> 1, { ...o }); U.uRefr.value = rtR.texture; U.uBack.value = rtB.texture; U.uRes.value.set(W, H);
+  rtB = new T.WebGLRenderTarget(W, H, { ...o }); rtF && rtF.dispose(); rtF = new T.WebGLRenderTarget(W >> 1, H >> 1, { ...o, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true }); U.uMir.value = rtF.texture; U.uRefr.value = rtR.texture; U.uBack.value = rtB.texture; U.uRes.value.set(W, H);
   post.size(W, H); G.W = W; G.H = H;
 }
 function render() {
   camera.updateMatrixWorld(); camera.updateProjectionMatrix(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uTime.value = G.time; if (G.P) G.P.near(camera); if (G.P) G.P.px.value = 2 * Math.tan(camera.fov * Math.PI / 360) / G.H;
   G.sf = (G.sf | 0) + 1; const odd = G.sf & 1, both = SHOT || G.sf < 3; if (both || odd) for (const f of G.pre || []) f(renderer); // 影と屈折の下絵は1フレームおきに交互に描く
   if (both || !odd) { U.uPass.value = 0; U.uRefr.value = G.blank; U.uRefD.value = G.blank; const hf = G.P && [G.P.hair[1], G.P.hair[2]]; const lod = G.hall && G.hall.group.userData.lod, gm = G.flowers && G.flowers.types[7].me; if (hf) hf.forEach(m => m.visible = false); if (lod) lod(true); if (G.P) G.P.lod(true); if (gm) gm.visible = false; renderer.setRenderTarget(rtR); if (G.flowers) G.flowers.lod(true, !G.melt.S.every(s => s.done)); renderer.render(S.opaque, camera); if (G.flowers) G.flowers.lod(false); if (hf) hf.forEach(m => m.visible = true); if (lod) lod(false); if (G.P) G.P.lod(false); if (gm) gm.visible = G.flowers.types[7].n > 0; }
+  if (G.melt.volume > 2e-3 && (SHOT || !odd || G.sf < 3)) mirrorPass();
   renderer.setRenderTarget(rtB); renderer.setClearColor(0x000000, 0); renderer.render(S.back, camera);
   U.uPass.value = 1; U.uEnc.value = 1; U.uRefr.value = rtR.texture; U.uRefD.value = rtR.depthTexture; renderer.setRenderTarget(rtM); renderer.render(S.main, camera); U.uEnc.value = 0;
   post.render(rtM.texture, rtM.depthTexture, camera);
+}
+// 水面の鏡: 床の高さで折り返したカメラから、粗い広間・プリンセス・花を描く
+const WATERY = -.004, mc = new T.PerspectiveCamera(), md = new T.Vector3();
+function mirrorPass() {
+  const f = G.flowers, P = G.P, hide = [...G.hall.under, P.hair[2], P.fine, f.types[7].me]; mc.fov = camera.fov; mc.aspect = camera.aspect; mc.near = camera.near; mc.far = camera.far; camera.getWorldDirection(md); mc.position.set(camera.position.x, 2 * WATERY - camera.position.y, camera.position.z); mc.up.set(0, -1, 0); md.y = -md.y; mc.lookAt(md.add(mc.position)); mc.updateMatrixWorld(); mc.updateProjectionMatrix();
+  const vis = hide.map(o => o.visible); hide.forEach(o => o.visible = false); G.hall.group.userData.lod(true); P.lod(true); f.lod(true, true); U.uPass.value = 0; const vp = U.uVP.value.clone(); U.uVP.value.multiplyMatrices(mc.projectionMatrix, mc.matrixWorldInverse); renderer.setRenderTarget(rtF); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(S.opaque, mc);
+  U.uMirM.value.copy(U.uVP.value); U.uVP.value.copy(vp); f.lod(false); P.lod(false); G.hall.group.userData.lod(false); hide.forEach((o, i) => o.visible = vis[i]);
 }
 async function init() {
   U.uN3.value = makeNoise3(); G.blank = new T.DataTexture(new Uint8Array([90, 120, 130, 255]), 1, 1); G.blank.needsUpdate = true;
