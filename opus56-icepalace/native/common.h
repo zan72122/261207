@@ -50,24 +50,33 @@ inline V3 grad(const SDF&f,V3 p,float e){float a=f({p.x+e,p.y-e,p.z-e}),b=f({p.x
 template<class F>void parallel(int n,F f,int chunk=64){std::atomic<int> k{0};int T=std::max(1u,std::thread::hardware_concurrency());std::vector<std::thread> t;for(int i=0;i<T;i++)t.emplace_back([&,i]{for(;;){int a=k.fetch_add(chunk);if(a>=n)break;for(int j=a;j<std::min(n,a+chunk);j++)f(j);}});for(auto&x:t)x.join();}
 struct Mesh{std::vector<V3> p,n;std::vector<uint32_t> i;};
 // --- サーフェスネット + 等値面への射影
-inline Mesh surfaceNets(const SDF&f,V3 lo,V3 hi,float h,int proj=3){
- int nx=ceilf((hi.x-lo.x)/h)+1,ny=ceilf((hi.y-lo.y)/h)+1,nz=ceilf((hi.z-lo.z)/h)+1;std::vector<float> d((size_t)nx*ny*nz);auto I=[&](int x,int y,int z){return (size_t)z*nx*ny+(size_t)y*nx+x;};
+// 軸ごとの目盛り: 区間 [a,b] だけ細かく（hf）、外は粗く（h）。境目はなだらかに変える
+inline std::vector<float> axis(float lo,float hi,float h,float a=1,float b=0,float hf=0){std::vector<float> X;float x=lo;while(true){X.push_back(x);if(x>=hi)break;float e=hf>0?clamp(std::max(a-x,x-b)/(h*5)):1.f;x+=hf>0?mix(hf,h,std::max(e,0.f)):h;}return X;}
+inline Mesh surfaceNetsAx(const SDF&f,const std::vector<float>&X,const std::vector<float>&Y,const std::vector<float>&Z,int proj=3){
+ int nx=X.size(),ny=Y.size(),nz=Z.size();std::vector<float> d((size_t)nx*ny*nz);auto I=[&](int x,int y,int z){return (size_t)z*nx*ny+(size_t)y*nx+x;};auto P=[&](int x,int y,int z){return V3(X[x],Y[y],Z[z]);};
  // 粗格子で遠い所を省く
  int B=8;int bx=nx/B+1,by=ny/B+1,bz=nz/B+1;
- parallel(bx*by*bz,[&](int k){int X=(k%bx)*B,Y=(k/bx%by)*B,Z=(k/bx/by)*B;if(X>=nx||Y>=ny||Z>=nz)return;V3 c=lo+V3(X+B*.5f,Y+B*.5f,Z+B*.5f)*h;float v=f(c);bool far=std::fabs(v)>B*h*1.6f;
-  for(int z=Z;z<std::min(nz,Z+B);z++)for(int y=Y;y<std::min(ny,Y+B);y++)for(int x=X;x<std::min(nx,X+B);x++)d[I(x,y,z)]=far?v:f(lo+V3(x,y,z)*h);},4);
- Mesh m;std::vector<int> id((size_t)nx*ny*nz,-1);
+ parallel(bx*by*bz,[&](int k){int a=(k%bx)*B,b=(k/bx%by)*B,c=(k/bx/by)*B;if(a>=nx||b>=ny||c>=nz)return;V3 l=P(a,b,c),u=P(std::min(nx-1,a+B),std::min(ny-1,b+B),std::min(nz-1,c+B));float v=f((l+u)*.5f);bool far=std::fabs(v)>len(u-l)*.98f;
+  for(int z=c;z<std::min(nz,c+B);z++)for(int y=b;y<std::min(ny,b+B);y++)for(int x=a;x<std::min(nx,a+B);x++)d[I(x,y,z)]=far?v:f(P(x,y,z));},4);
+ Mesh m;std::vector<int> id((size_t)nx*ny*nz,-1);std::vector<float> H;
  for(int z=0;z<nz-1;z++)for(int y=0;y<ny-1;y++)for(int x=0;x<nx-1;x++){float c[8];int s=0;for(int k=0;k<8;k++){c[k]=d[I(x+(k&1),y+(k>>1&1),z+(k>>2))];s|=(c[k]<0)<<k;}if(s==0||s==255)continue;V3 a;int n=0;
   static const int E[12][2]={{0,1},{2,3},{4,5},{6,7},{0,2},{1,3},{4,6},{5,7},{0,4},{1,5},{2,6},{3,7}};for(auto&e:E){int u=e[0],v=e[1];if((s>>u&1)==(s>>v&1))continue;float t=c[u]/(c[u]-c[v]);V3 pu(u&1,u>>1&1,u>>2),pv(v&1,v>>1&1,v>>2);a+=mix(pu,pv,t);n++;}
-  id[I(x,y,z)]=m.p.size();m.p.push_back(lo+(V3(x,y,z)+a/n)*h);}
+  a=a/n;V3 l=P(x,y,z),u=P(x+1,y+1,z+1);id[I(x,y,z)]=m.p.size();m.p.push_back(V3(mix(l.x,u.x,a.x),mix(l.y,u.y,a.y),mix(l.z,u.z,a.z)));H.push_back(std::min(u.x-l.x,std::min(u.y-l.y,u.z-l.z)));}
  auto quad=[&](int a,int b,int c,int e,bool fl){if(a<0||b<0||c<0||e<0)return;if(fl)std::swap(b,e);bool s=len(m.p[a]-m.p[c])<=len(m.p[b]-m.p[e]);if(s)for(int k:{a,b,c,a,c,e})m.i.push_back(k);else for(int k:{a,b,e,b,c,e})m.i.push_back(k);};
  for(int z=1;z<nz-1;z++)for(int y=1;y<ny-1;y++)for(int x=1;x<nx-1;x++){bool s=d[I(x,y,z)]<0;
   if(s!=(d[I(x+1,y,z)]<0))quad(id[I(x,y-1,z-1)],id[I(x,y,z-1)],id[I(x,y,z)],id[I(x,y-1,z)],!s);
   if(s!=(d[I(x,y+1,z)]<0))quad(id[I(x-1,y,z-1)],id[I(x-1,y,z)],id[I(x,y,z)],id[I(x,y,z-1)],!s);
   if(s!=(d[I(x,y,z+1)]<0))quad(id[I(x-1,y-1,z)],id[I(x,y-1,z)],id[I(x,y,z)],id[I(x-1,y,z)],!s);}
+ if(proj<0){ // 稜線・谷を折れ目の上に置く（最小二乗, dual contouring）。法線は面の中央寄りで取って平均し、谷でのギザつきを防ぐ
+  std::vector<V3> pn(m.p.size());parallel(m.p.size(),[&](int k){V3 a=m.p[k];float h=H[k];V3 p[7],n[7],c;int cnt=0;for(int j=0;j<7;j++){V3 o=j==0?V3():V3(j==1?1:j==2?-1:0,j==3?1:j==4?-1:0,j==5?1:j==6?-1:0)*(h*.55f);V3 q=a+o;for(int it=0;it<3;it++){float v=f(q);V3 g=grad(f,q,h*.06f);float l=dot(g,g);if(l<.05f)break;q=q-g*(v/std::max(l,.4f));}if(len(q-a)>h*1.3f||std::fabs(f(q))>h*.15f)continue;p[cnt]=q;n[cnt]=norm(grad(f,q,h*.06f));c+=q;cnt++;}
+   if(cnt<3){pn[k]=a;return;}c=c/cnt;float A[3][3]={},b[3]={};for(int i=0;i<cnt;i++){float w=dot(n[i],p[i]-c);for(int r=0;r<3;r++){for(int e=0;e<3;e++)A[r][e]+=n[i][r]*n[i][e];b[r]+=n[i][r]*w;}}for(int r=0;r<3;r++)A[r][r]+=.03f*cnt;
+   auto D3=[&](int e){float M[3][3];for(int i=0;i<3;i++)for(int j=0;j<3;j++)M[i][j]=j==e?b[i]:A[i][j];return M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])-M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])+M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]);};float D=D3(-1);V3 x(D3(0)/D,D3(1)/D,D3(2)/D);float L=len(x);if(L>h*.8f)x=x*(h*.8f/L);pn[k]=c+x;},256);
+  m.p=pn;size_t nt=m.i.size()/3;std::vector<V3> fn(nt);parallel(nt,[&](int t){V3 a=m.p[m.i[t*3]],b=m.p[m.i[t*3+1]],c=m.p[m.i[t*3+2]],q=(a+b+c)/3;V3 g=norm(cross(b-a,c-a)),e=norm(grad(f,q,len(b-a)*.25f));fn[t]=(dot(g,e)>.2f?norm(g*.35f+e*.65f):g)*len(cross(b-a,c-a));},256);
+  m.n.assign(m.p.size(),V3());for(size_t t=0;t<nt;t++)for(int k=0;k<3;k++)m.n[m.i[t*3+k]]+=fn[t];for(auto&n:m.n)n=norm(n);return m;}
  m.n.resize(m.p.size());
- parallel(m.p.size(),[&](int k){V3 p=m.p[k],o=p;for(int j=0;j<proj;j++){float v=f(p);V3 g=grad(f,p,h*.25f);float l=dot(g,g);if(l<1e-4f)break;V3 s=g*(v/std::max(l,.25f));float L=len(s);if(L>h*.5f)s=s*(h*.5f/L);p=p-s;}if(len(p-o)<h*1.2f)m.p[k]=p;m.n[k]=norm(grad(f,m.p[k],h*.35f));},256);
+ parallel(m.p.size(),[&](int k){V3 p=m.p[k],o=p;const float h=H[k];for(int j=0;j<proj;j++){float v=f(p);V3 g=grad(f,p,h*.25f);float l=dot(g,g);if(l<1e-4f)break;V3 s=g*(v/std::max(l,.25f));float L=len(s);if(L>h*.5f)s=s*(h*.5f/L);p=p-s;}if(len(p-o)<h*1.2f)m.p[k]=p;m.n[k]=norm(grad(f,m.p[k],h*.35f));},256);
  return m;}
+inline Mesh surfaceNets(const SDF&f,V3 lo,V3 hi,float h,int proj=3){return surfaceNetsAx(f,axis(lo.x,hi.x,h),axis(lo.y,hi.y,h),axis(lo.z,hi.z,h),proj);}
 // 双対輪郭法（Ju et al. 2002）: 格子の辺との交点と法線から角の位置を最小二乗で解き、稜線では法線を分けて持つ → 粗い格子でも縁が立つ
 inline Mesh dualContour(const SDF&f,V3 lo,V3 hi,float h,float crease=.87f){
  int nx=ceilf((hi.x-lo.x)/h)+1,ny=ceilf((hi.y-lo.y)/h)+1,nz=ceilf((hi.z-lo.z)/h)+1;std::vector<float> d((size_t)nx*ny*nz);auto I=[&](int x,int y,int z){return (size_t)z*nx*ny+(size_t)y*nx+x;};

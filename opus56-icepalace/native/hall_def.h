@@ -23,12 +23,12 @@ inline float hallSnow(V3 p,bool detail=true){float f=-snowAir(p); // f<0 が雪�
  for(float z:{-6.f+.18f,.05f,6.1f}){float dn=nave(p);float r=sdBox({dn+.10f,p.z-z,0},{.24f,.26f,1},.022f);r=smin(r,sdBox({dn+.30f,p.z-z,0},{.10f,.13f,1},.016f),.02f);if(z<-5)r=std::max(r,-(p.z+6.2f));f=smin(f,r,.035f);}
  // 窓アーチの繰形（室内側）
  for(int i=0;i<2;i++){const Win&w=WINS[i];float a=arch2(p.z-w.c,p.y,w.w,w.spring,w.k);
-  float dn=nave(p);float r=std::max(sdBox({a-.13f,dn+.02f,0},{.20f,.16f,1},.016f),-a-.10f);r=std::min(r,sdBox({a-.02f,dn+.10f,0},{.07f,.10f,1},.014f));f=smin(f,r,.03f);}
- {float a=arch2(p.x,p.y,2.25f,1.45f,.9f);float r=sdBox({a-.16f,p.z+5.98f,0},{.21f,.17f,1},.016f);r=std::min(r,sdBox({a-.03f,p.z+5.84f,0},{.075f,.10f,1},.013f));r=std::min(r,sdBox({a-.30f,p.z+5.86f,0},{.05f,.07f,1},.012f));f=smin(f,r,.028f);
+  float dn=nave(p);float r=std::max(sdBox({a-.13f,dn+.02f,0},{.20f,.16f,1},.016f),-a-.10f);float zf=dn+.18f;r=smin(r,hypotf(a-.01f,zf)-.080f,.008f);r=smax(r,-(hypotf(a-.150f,(zf+.010f)*1.1f)-.042f),.007f);r=smin(r,hypotf(a-.262f,zf-.004f)-.050f,.008f);f=smin(f,r,.025f);}
+ {float a=arch2(p.x,p.y,2.25f,1.45f,.9f);float r=sdBox({a-.16f,p.z+5.98f,0},{.21f,.17f,1},.016f);float zf=p.z+5.81f;r=smin(r,hypotf(a-.045f,zf-.005f)-.082f,.008f);r=smax(r,-(hypotf(a-.185f,(zf-.012f)*1.1f)-.044f),.007f);r=smin(r,hypotf(a-.290f,zf+.004f)-.052f,.008f);f=smin(f,r,.022f);
   float cap=sdBox({std::fabs(p.x)-2.45f,p.y-1.42f,p.z+5.9f},{.34f,.13f,.26f},.014f);cap=std::min(cap,sdBox({std::fabs(p.x)-2.45f,p.y-1.26f,p.z+5.92f},{.27f,.07f,.21f},.014f));f=smin(f,cap,.02f);}
  // 壁龕＋組紐（奥壁の左右）
  for(float s:{-1.f,1.f}){V3 q={p.x-s*3.93f,p.y,p.z+6.f};float a=arch2(q.x,q.y,.92f,1.55f,.42f);f=smax(f,-std::max(a,std::fabs(q.z)-.38f),.06f);
-  float r=sdBox({a-.10f,q.z-.03f,0},{.13f,.11f,1},.012f);f=smin(f,r,.022f);f=smin(f,std::max(knot({q.x,q.y+.02f,q.z+.12f},.98f),a-.02f),.03f);
+  float r=sdBox({a-.10f,q.z-.03f,0},{.13f,.11f,1},.012f);r=smax(r,-(hypotf(a-.115f,q.z-.148f)-.030f),.006f);f=smin(f,r,.022f);f=smin(f,std::max(knot({q.x,q.y+.02f,q.z+.12f},.98f),a-.02f),.03f);
   float cap=sdBox({std::fabs(q.x)-1.02f,q.y-1.45f,q.z-.06f},{.17f,.075f,.16f},.010f);cap=std::min(cap,sdBox({std::fabs(q.x)-1.02f,q.y-1.33f,q.z-.05f},{.13f,.05f,.13f},.010f));
   float dent=sdBox({fmodf(std::fabs(q.x)-1.02f+5.f,.055f)-.0275f,q.y-1.385f,q.z-.19f},{.016f,.03f,.02f},.006f);cap=std::min(cap,std::max(dent,std::fabs(std::fabs(q.x)-1.02f)-.15f));f=smin(f,cap,.02f);
   float sill=sdBox({q.x,q.y-.86f,q.z-.02f},{1.0f,.10f,.17f},.012f);f=smin(f,sill,.02f);}
