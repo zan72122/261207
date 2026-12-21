@@ -48,7 +48,7 @@ export function buildDress(pk, P, parent) {
  else{alb=F_LEAF*mix(.8,1.12,smoothstep(.0,.35,abs(vA.y-.5)));tr=.5;gl=.4;}
  vec3 c=fabric(vP,n,gn,v,T,alb,ao,gl,tr);oC=vec4(c,1.);}` });
   const gold = mat({ vs: VSK, fs: FAB + HEAD + /* glsl */`void main(){vec3 v=normalize(cameraPosition-vP),n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 sl=sunLight(vP+n*.004,5.),E=irr(vP,n);float ao=mix(.35,1.,vB);vec3 r=reflect(-v,n);
- float fw=smoothstep(1.2,5.,length(cameraPosition-vP));
+ float fw=smoothstep(1.2,5.,length(cameraPosition-vP));ao=mix(ao,.90,fw*.8);r=normalize(mix(r,vec3(r.x,abs(r.y)+.3,r.z),fw*.8));
  if(vA.z<.5){vec3 f=F_GOLD+(vec3(1.,.93,.80)-F_GOLD)*pow(1.-sat(dot(n,v)),5.);float rg=mix(.20,.55,fw);float hor=smoothstep(-.35,.55,r.y+.35*(n3(vO*60.).x-.5));vec3 e0=envR(vP,r,rg);e0=mix(e0,lum(e0)*vec3(1.08,.98,.86),.7);vec3 c=e0*f*ao*mix(vec3(.30,.20,.14),vec3(1.75),hor)+F_GOLD*lum(E)*vec3(1.05,.97,.88)*mix(.12,.42,fw)*ao;c+=sl*F_GOLD*(specB(n,v,uSun,mix(.28,.6,fw),.8)*1.1+sat(dot(n,uSun))*.30);oC=vec4(c,1.);}
  else{vec3 a=vA.w<.2?${O(.78, .13, 0)}:vA.w<.5?${O(.86, .07, 210)}:${O(.80, .11, 320)};float F=F_S(.17,sat(dot(n,v)));vec3 t=refract(-v,n,.42);vec3 r2=reflect(t,normalize(-n+v*.4+(hash33(floor(n*3.7+4.))-.5)*.9));vec3 c=envR(vP,r,.04)*F*1.5+envR(vP,vec3(r2),.10)*a*(1.-F)*1.15+a*E*.25+sl*(specB(n,v,uSun,.12,.17)*3.+a*.5);oC=vec4(c,1.);}}` });
   const dv = P.depthM(`${SK}void main(){vec3 p=position,n=normal;skin(p,n);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}`), at = { a: 'aA', b: 'aB' };

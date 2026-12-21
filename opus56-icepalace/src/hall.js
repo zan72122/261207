@@ -18,7 +18,7 @@ vec3 bumpT(vec3 p,vec3 n,float amp,float seed,float fade){vec3 a=abs(n);vec3 T1=
  float h0=rip(q,seed),hu=rip(q+du*e,seed),hv=rip(q+dv*e,seed);float g0=n3(p*3.1).z,gu=n3((p+T1*.006)*3.1).z,gv=n3((p+B1*.006)*3.1).z;float g1=n3(p*.9).y,g1u=n3((p+T1*.03)*.9).y,g1v=n3((p+B1*.03)*.9).y;
  return normalize(n-(T1*((hu-h0)*uRip2*fade+(gu-g0)*.35*fade+(g1u-g1)*.9)+B1*((hv-h0)*uRip2*fade+(gv-g0)*.35*fade+(g1v-g1)*.9))*amp);}
 // 近くで見える粒: 細かい結晶のざらつきと、ほぐれた小さな塊
-float grainH(vec3 p){return n3(p*47.).x*.34+n3(p*131.+.3).y*.30+smoothstep(.50,.78,n3(p*10.5).z)*.55;}
+float grainH(vec3 p){return n3(p*61.).x*.22+n3(p*149.+.3).y*.32+smoothstep(.50,.78,n3(p*10.5).z)*.55;}
 vec3 grainN(vec3 p,vec3 n,vec3 gn,float k,out float cav){vec3 T1=abs(gn.y)>.7?vec3(1,0,0):normalize(cross(vec3(0,1,0),gn)),B1=cross(gn,T1);float e=.0035,a=grainH(p);cav=a;vec2 g=vec2(grainH(p+T1*e)-a,grainH(p+B1*e)-a);return normalize(n-(T1*g.x+B1*g.y)*k*.95);}
 // 雪の結晶のきらめき（離散セルごとの向き）
 vec3 glint(vec3 p,vec3 n,vec3 v,vec3 l,vec3 lc,float dist){float s=0.;for(int k=0;k<2;k++){float sc=k==0?150.:70.;vec3 c=floor(p*sc),f=fract(p*sc)-.5;vec3 h=hash33(c+float(k)*19.);vec3 m=normalize(n*1.2+(h-.5)*2.2);float d=sat(dot(m,normalize(v+l)));float r=length(f-(hash33(c+7.)-.5)*.6);s+=step(.80,h.x)*pow(d,220.)*smoothstep(.42,.1,r);}return lc*s*38.*smoothstep(11.,2.5,dist);}
@@ -61,7 +61,8 @@ void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;vec3 gn=normalize(vN
  if(melt>.001){vec3 pp=vP;float dp=max(w.x,0.);vec3 T1=refract(-V,vec3(0.,1.,0.),.75);pp+=T1*dp*1.5;vec3 g=ground(pp,1.);float oc=occl(vP,gn)*mix(1.,.70,w.w)*mix(.62,1.,smoothstep(.45,.80,w.y));vec3 sl=sunLight(vP+vec3(0.,.01,0.),5.);float bmp=n3(pp*4.).x-n3((pp+vec3(.02,0.,.01))*4.).x;vec3 gc=g*(aoTint(E,ao*oc)+sl*max(uSun.y+bmp*1.8,0.));c=mix(c,gc,melt);}
  // 水の層（厚みのある水面: フレネル反射＋吸収＋メニスカス）
  float dep=w.x;float wa=smoothstep(.0008,.0032,dep)*(1.-.72*smoothstep(.12,.55,w.w));
- if(wa>.001){vec2 rp=vec2(0.);float t=uTime;vec4 r1=n3(vec3(vP.xz*.9+vec2(t*.013,-t*.017),t*.03)),r2=n3(vec3(vP.xz*2.3-vec2(t*.03,t*.02),t*.05));rp=(vec2(r1.x,r1.y)-.5)*.05+(vec2(r2.x,r2.y)-.5)*.035;for(int i=0;i<8;i++){vec4 q=uRip[i];float a=t-q.z;if(a>2.2||a<0.)continue;vec2 e=vP.xz-q.xy;float l=length(e),k=l-a*.16;rp+=e/(l+1e-4)*sin(k*150.)*exp(-sq(k*26.))*exp(-a*1.8)*.42*q.w;}vec3 wn=normalize(vec3(-gw.x*1.6+rp.x,1.,-gw.y*1.6+rp.y));
+ if(wa>.001){vec2 rp=vec2(0.);float t=uTime;vec4 r1=n3(vec3(vP.xz*.9+vec2(t*.013,-t*.017),t*.03)),r2=n3(vec3(vP.xz*2.3-vec2(t*.03,t*.02),t*.05));rp=(vec2(r1.x,r1.y)-.5)*.05+(vec2(r2.x,r2.y)-.5)*.035;for(int i=0;i<8;i++){vec4 q=uRip[i];float a=t-q.z;if(a>2.2||a<0.)continue;vec2 e=vP.xz-q.xy;float l=length(e),k=l-a*.16;rp+=e/(l+1e-4)*sin(k*150.)*exp(-sq(k*26.))*exp(-a*1.8)*.42*q.w;}{float mt=exp(-dep*170.);gw*=mt;float gl=length(gw);gw*=min(1.,.16/max(gl,1e-4));} // 水面は水平。傾くのは水際の薄い縁だけ
+  vec3 wn=normalize(vec3(-gw.x+rp.x,1.,-gw.y+rp.y));if(dot(wn,V)<.08)wn=normalize(wn+V*(.09-dot(wn,V)));
   float F=F_S(.02,sat(dot(wn,V)));vec3 R=reflect(-V,wn);R.y=abs(R.y);vec3 rf=mirror(vP,R);vec3 ab=exp(-dep*vec3(9.,2.2,2.0)*4.5);vec3 sl=sunLight(vP+vec3(0.,.01,0.),4.);
   float bed=smoothstep(.0035,.012,dep)*(1.-smoothstep(.04,.2,w.w));vec3 bp=vP+refract(-V,wn,.75)*dep*2.;float pb=n3(bp*3.2).x*.6+n3(bp*8.).y*.4;vec3 bedA=mix(${O(.52, .060, 175)},${O(.70, .062, 192)},smoothstep(.3,.7,pb));c=mix(c,bedA*(E*ao*occl(vP,gn)+sl*uSun.y),bed*.62);vec3 body=c*ab+irrAvg(vP)*(1.-ab)*${O(.80, .085, 200)}*1.15;float ca=pow(sat(1.-abs(n3(vec3(vP.xz*1.3+wn.xz*.8,t*.05)).x-.5)*5.),3.);body+=c*sl*ca*.35;
   vec3 wc=body*(1.-F)+rf*F+specB(wn,V,uSun,.09,.02)*sl*2.;c=mix(c*mix(1.,.80,wa),wc,wa);}
