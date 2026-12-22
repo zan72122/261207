@@ -41,9 +41,9 @@ pub const File = struct {
 pub fn mapFile(path: []const u8) ![]align(4096) const u8 {
     var b: [1024]u8 = undefined;
     if (path.len >= b.len) return error.NameTooLong;
-        @memcpy(b[0..path.len], path);
-        b[path.len] = 0;
-        const z: [*:0]const u8 = @ptrCast(&b);
+    @memcpy(b[0..path.len], path);
+    b[path.len] = 0;
+    const z: [*:0]const u8 = @ptrCast(&b);
     const fd: i32 = @intCast(try chk(linux.open(z, .{ .ACCMODE = .RDONLY }, 0)));
     defer _ = linux.close(fd);
     const n = try chk(linux.lseek(fd, 0, linux.SEEK.END));
