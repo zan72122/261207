@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#a9b9c4">
+<title>まくらのこ</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#a9b9c4;overscroll-behavior:none;position:fixed;inset:0;touch-action:none}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none;outline:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+(() => {
+/* ============================================================
+   まくらのこ
+   1. 数学  2. まくらの布（物理） 3. 骨組み（ポーズ） 4. 音
+   5. 演技  6. 指  7. 描画  8. ループ
+   ============================================================ */
+
+/* ---------- 1. 数学 ---------- */
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const lerp = (a, b, t) => a + (b - a) * t;
+const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const TAU = Math.PI * 2;
+const qMul = (a, b) => [
+  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+  a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+  a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const qAx = (x, y, z, an) => { const s = Math.sin(an / 2); return [x * s, y * s, z * s, Math.cos(an / 2)]; };
+const qNorm = q => { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; q[0] /= l; q[1] /= l; q[2] /= l; q[3] /= l; return q; };
+const qMat = q => {
+  const [x, y, z, w] = q;
+  return [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w),
+          2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w),
+          2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
+};
+const qLerp = (a, b, t) => {
+  const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1;
+  return qNorm([lerp(a[0], b[0] * s, t), lerp(a[1], b[1] * s, t), lerp(a[2], b[2] * s, t), lerp(a[3], b[3] * s, t)]);
+};
+
+/* ---------- 部屋の寸法（メートル） ---------- */
+const BED = { x0: 0.32, x1: 1.86, z0: -1.42, z1: 0.44, top: 0.45, r: 0.08 };
+const bedDent = { x: 1, z: 0, d: 0, v: 0, load: 0 };          // まくらの重みでへこむ
+const tapDent = { x: 1, z: 0, d: 0, v: 0 };                   // 指でおしたへこみ
+const dentAt = (x, z) => {
+  const a = (x - bedDent.x) ** 2 + (z - bedDent.z) ** 2, b = (x - tapDent.x) ** 2 + (z - tapDent.z) ** 2;
+  return bedDent.d * Math.exp(-a / 0.11) + tapDent.d * Math.exp(-b / 0.022);
+};
+
+/* ---------- 2. まくらの布 ---------- */
+const NU = 24, NV = 32, HW = 0.255, HH = 0.335, HT = 0.128;
+const nF = (NU + 1) * (NV + 1), N = nF + (NU - 1) * (NV - 1);
+const front = (i, j) => j * (NU + 1) + i;
+const back = (i, j) => (i === 0 || j === 0 || i === NU || j === NV) ? front(i, j) : nF + (j - 1) * (NU - 1) + i - 1;
+const spread = s => lerp(s, Math.sin(s * Math.PI / 2), 0.4);
+const US = Float64Array.from({ length: NU + 1 }, (_, i) => spread(i / NU * 2 - 1));
+const VS = Float64Array.from({ length: NV + 1 }, (_, j) => spread(j / NV * 2 - 1));
+
+const X = new Float64Array(N * 3), V = new Float64Array(N * 3), XP = new Float64Array(N * 3), G = new Float64Array(N * 3);
+const R0 = new Float64Array(N * 3), Q = new Float64Array(N * 3);
+const pu = new Float32Array(N), pv = new Float32Array(N), pside = new Float32Array(N), prow = new Int16Array(N);
+const dent = new Float64Array(N);                              // 指のあと（ゆっくりもどる）
+const wc = [0, 1, 2, 3].map(() => new Float64Array(N));        // かど4つの重み TL TR BL BR
+const toneW = new Float64Array(N);
+for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) for (let s = 1; s >= -1; s -= 2) {
+  const k = s > 0 ? front(i, j) : back(i, j); if (s < 0 && k < nF) continue;
+  const u = US[i], v = VS[j];
+  pu[k] = u; pv[k] = v; prow[k] = j; pside[k] = (i === 0 || j === 0 || i === NU || j === NV) ? 0 : s;
+  R0[k * 3] = HW * u * (1 - 0.115 * (1 - v * v) * u * u);
+  R0[k * 3 + 1] = HH * v * (1 - 0.085 * (1 - u * u) * v * v);
+  const p = Math.pow(1 - Math.pow(Math.abs(u), 2.3), 0.58) * Math.pow(1 - Math.pow(Math.abs(v), 2.5), 0.58);
+  R0[k * 3 + 2] = pside[k] * HT * p;
+  for (let c = 0; c < 4; c++) {
+    const a = (1 + (c & 1 ? 1 : -1) * u) / 2, b = (1 + (c < 2 ? 1 : -1) * v) / 2;
+    wc[c][k] = Math.pow(a, 3) * Math.pow(b, 4.5);
+  }
+  toneW[k] = 1 - 0.45 * Math.max(wc[0][k], wc[1][k], wc[2][k], wc[3][k]);
+}
+const PERM = [0, 1, 2, 3].map(m => {                            // 180度の対称（どちら向きに落ちても同じまくら）
+  const a = new Int32Array(N), fu = m & 1, fv = m & 2;
+  for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+    const i2 = fu ? NU - i : i, j2 = fv ? NV - j : j, fl = (!!fu) !== (!!fv);
+    a[front(i, j)] = fl ? back(i2, j2) : front(i2, j2);
+    a[back(i, j)] = fl ? front(i2, j2) : back(i2, j2);
+  }
+  return a;
+});
+const TRI = [];
+for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+  const flip = (i < NU / 2) === (j < NV / 2);
+  const f = [front(i, j), front(i + 1, j), front(i + 1, j + 1), front(i, j + 1)];
+  const b = [back(i, j), back(i + 1, j), back(i + 1, j + 1), back(i, j + 1)];
+  if (flip) { TRI.push(f[0], f[1], f[2], f[0], f[2], f[3]); TRI.push(b[0], b[2], b[1], b[0], b[3], b[2]); }
+  else { TRI.push(f[0], f[1], f[3], f[1], f[2], f[3]); TRI.push(b[0], b[3], b[1], b[1], b[3], b[2]); }
+}
+const tri = Uint16Array.from(TRI), nT = tri.length / 3;
+const cA = [], cB = [], cL = [], cT = [];                       // 糸
+{
+  const dist = (a, b) => Math.hypot(R0[a * 3] - R0[b * 3], R0[a * 3 + 1] - R0[b * 3 + 1], R0[a * 3 + 2] - R0[b * 3 + 2]);
+  const seen = new Set();
+  const add = (a, b, t) => { if (a === b) return; const k = Math.min(a, b) * 9999 + Math.max(a, b); if (seen.has(k)) return; seen.add(k); cA.push(a); cB.push(b); cL.push(dist(a, b)); cT.push(t); };
+  for (const F of [front, back]) {
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+      if (i < NU) add(F(i, j), F(i + 1, j), 0);
+      if (j < NV) add(F(i, j), F(i, j + 1), 0);
+    }
+    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { add(F(i, j), F(i + 1, j + 1), 1); add(F(i + 1, j), F(i, j + 1), 1); }
+    for (let j = 0; j <= NV; j += 1) for (let i = 0; i <= NU; i += 1) {
+      if (i < NU - 1) add(F(i, j), F(i + 2, j), 2);
+      if (j < NV - 1) add(F(i, j), F(i, j + 2), 2);
+    }
+  }
+}
+const nC = cA.length, CA = Uint16Array.from(cA), CB = Uint16Array.from(cB), CL = Float64Array.from(cL);
+const KS = Float64Array.from(cT, t => [0.46, 0.3, 0.05][t]), KC = Float64Array.from(cT, t => [0.2, 0.09, 0.05][t]);
+const nE = cT.findIndex((t, i) => t !== 0 && false);           // （未使用の番兵）
+const sPairs = [];
+for (let j = 1; j < NV; j++) for (let i = 1; i < NU; i++) sPairs.push([front(i, j), back(i, j), 2 * R0[front(i, j) * 3 + 2]]);
+
+const volume = A => {
+  let v = 0;
+  for (let t = 0; t < tri.length; t += 3) {
+    const a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3;
+    v += A[a] * (A[b + 1] * A[c + 2] - A[b + 2] * A[c + 1]) + A[a + 1] * (A[b + 2] * A[c] - A[b] * A[c + 2]) + A[a + 2] * (A[b] * A[c + 1] - A[b + 1] * A[c]);
+  }
+  return v / 6;
+};
+const VOL0 = volume(R0);
+
+/* からだ全体の状態 */
+const cm = { x: -0.55, y: 0.2, z: 0.1, vx: 0, vy: 0, vz: 0 };
+let qFit = [0, 0, 0, 1], sym = 0;
+const contact = { n: 0, floor: 0, bed: 0, air: 0, impact: 0, prevVy: 0 };
+const pins = [];                                                // ベッドにしがみつく点
+const grabs = new Map();                                        // 指でつまんだ点
+const ctl = {};
+const ctlReset = () => Object.assign(ctl, { tone: 0.055, bal: 1, fric: 0.72, kd: 0.03, of: 1.5, oz: 0.75, hold: 1, drive: null });
+ctlReset();
+const des = { x: cm.x, z: cm.z, yaw: 0, pitch: 0 };
+let qCmd = [0, 0, 0, 1]; const wCmd = [0, 0, 0];
+const world = { xmin: -1.1, xmax: 1.2, zmin: -0.35, zmax: 0.5 };
+
+const placeAt = (x, y, z, q) => {
+  const m = qMat(q);
+  for (let i = 0; i < N; i++) {
+    const a = R0[i * 3], b = R0[i * 3 + 1], c = R0[i * 3 + 2] * 0.85;
+    X[i * 3] = x + m[0] * a + m[1] * b + m[2] * c; X[i * 3 + 1] = y + m[3] * a + m[4] * b + m[5] * c; X[i * 3 + 2] = z + m[6] * a + m[7] * b + m[8] * c;
+  }
+  V.fill(0); qFit = q.slice(); qCmd = q.slice(); des.x = x; des.z = z;
+};
+
+const accA = new Float64Array(9);
+const fitRotation = () => {
+  const p = PERM[sym]; accA.fill(0);
+  for (let i = 0; i < N; i++) {
+    const k = i * 3, j = p[i] * 3, x = X[k] - cm.x, y = X[k + 1] - cm.y, z = X[k + 2] - cm.z;
+    const a = Q[j], b = Q[j + 1], c = Q[j + 2];
+    accA[0] += x * a; accA[1] += x * b; accA[2] += x * c;
+    accA[3] += y * a; accA[4] += y * b; accA[5] += y * c;
+    accA[6] += z * a; accA[7] += z * b; accA[8] += z * c;
+  }
+  for (let it = 0; it < 4; it++) {
+    const R = qMat(qFit); let ox = 0, oy = 0, oz = 0, d = 0;
+    for (let c = 0; c < 3; c++) {
+      const rx = R[c], ry = R[3 + c], rz = R[6 + c], ax = accA[c], ay = accA[3 + c], az = accA[6 + c];
+      ox += ry * az - rz * ay; oy += rz * ax - rx * az; oz += rx * ay - ry * ax; d += rx * ax + ry * ay + rz * az;
+    }
+    const s = 1 / (Math.abs(d) + 1e-9); ox *= s; oy *= s; oz *= s;
+    const w = Math.hypot(ox, oy, oz); if (w < 1e-7) break;
+    qFit = qNorm(qMul(qAx(ox / w, oy / w, oz / w, w), qFit));
+  }
+};
+
+const grad = new Float64Array(N * 3);
+const volumeSolve = (target, k) => {
+  grad.fill(0); let v = 0;
+  for (let t = 0; t < tri.length; t += 3) {
+    const a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3;
+    const ax = X[a] - cm.x, ay = X[a + 1] - cm.y, az = X[a + 2] - cm.z, bx = X[b] - cm.x, by = X[b + 1] - cm.y, bz = X[b + 2] - cm.z, cx = X[c] - cm.x, cy = X[c + 1] - cm.y, cz = X[c + 2] - cm.z;
+    const ex = bx - ax, ey = by - ay, ez = bz - az, fx = cx - ax, fy = cy - ay, fz = cz - az;
+    const nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx;
+    v += ax * nx + ay * ny + az * nz;
+    grad[a] += nx; grad[a + 1] += ny; grad[a + 2] += nz; grad[b] += nx; grad[b + 1] += ny; grad[b + 2] += nz; grad[c] += nx; grad[c + 1] += ny; grad[c + 2] += nz;
+  }
+  v /= 6; let g2 = 0;
+  for (let i = 0; i < N * 3; i++) { grad[i] /= 6; g2 += grad[i] * grad[i]; }
+  const l = clamp((target - v) / (g2 + 1e-12) * k, -40, 40);
+  for (let i = 0; i < N * 3; i++) X[i] += grad[i] * l;
+  return v;
+};
+
+const collide = fr => {
+  let nf = 0, nb = 0; const f2 = fr;
+  for (let i = 0; i < N; i++) {
+    const k = i * 3; let x = X[k], y = X[k + 1], z = X[k + 2], hit = 0;
+    if (y < 0.004) { y = 0.004; hit = 1; nf++; }
+    if (x > BED.x0 - 0.02 && y < BED.top + 0.02 && z < BED.z1 + 0.02) {
+      const yy = y + dentAt(x, z), r = BED.r;
+      const dx = x - BED.x0, dz = BED.z1 - z, dy = BED.top - yy;   // 各面からの深さ
+      if (dx > 0 && dz > 0 && dy > 0) {
+        // 丸い角
+        if (dx < r && dy < r && dz >= r) { const a = r - dx, b = r - dy, l = Math.hypot(a, b); if (l > r) { x += 0; const s = r / l; x = BED.x0 + r - a * s; y += (r - dy) * s - (r - dy); hit = 2; nb++; } }
+        else if (dy <= dx * 1.4 && dy <= dz) { y += dy; hit = 2; nb++; }
+        else if (dx <= dz) { x = BED.x0; hit = 3; nb++; }
+        else { z = BED.z1; hit = 3; }
+        if (dx < r && dy < r && dz >= r && hit === 0) { /* 角の外側 */ }
+      }
+    }
+    if (hit) {
+      const f = hit === 3 ? f2 * 0.12 : f2;
+      if (hit === 3) { y += (XP[k + 1] - y) * f; z += (XP[k + 2] - z) * f; }
+      else { x += (XP[k] - x) * f; z += (XP[k + 2] - z) * f; }
+      X[k] = x; X[k + 1] = y; X[k + 2] = z;
+    }
+  }
+  contact.floor = nf; contact.bed = nb; contact.n = nf + nb;
+};
+
+const measure = () => {
+  let x = 0, y = 0, z = 0, a = 0, b = 0, c = 0;
+  for (let i = 0; i < N * 3; i += 3) { x += X[i]; y += X[i + 1]; z += X[i + 2]; a += V[i]; b += V[i + 1]; c += V[i + 2]; }
+  cm.x = x / N; cm.y = y / N; cm.z = z / N; cm.vx = a / N; cm.vy = b / N; cm.vz = c / N;
+};
+const kick = (vx, vy, vz) => { for (let i = 0; i < N * 3; i += 3) { V[i] += vx; V[i + 1] += vy; V[i + 2] += vz; } cm.vx += vx; cm.vy += vy; cm.vz += vz; };
+const GRAV = 7.6;
+
+const physics = dt => {
+  measure();
+  const held = grabs.size > 0;
+  // --- 目標の向き（ばね）
+  if (ctl.bal > 0.01) {
+    const lx = P.lx.x + O.lx, lz = P.lz.x + O.lz, la = Math.hypot(lx, lz);
+    let qt = qMul(qAx(0, 1, 0, des.yaw + O.yaw), qAx(1, 0, 0, des.pitch));
+    if (la > 1e-4) qt = qMul(qAx(lz / la, 0, -lx / la, la), qt);
+    let e = qMul(qt, [-qCmd[0], -qCmd[1], -qCmd[2], qCmd[3]]); if (e[3] < 0) e = e.map(t => -t);
+    const w0 = TAU * ctl.of;
+    for (let c = 0; c < 3; c++) { wCmd[c] += (w0 * w0 * 2 * e[c] - 2 * ctl.oz * w0 * wCmd[c]) * dt; }
+    const wl = Math.hypot(...wCmd);
+    if (wl > 1e-6) qCmd = qNorm(qMul(qAx(wCmd[0] / wl, wCmd[1] / wl, wCmd[2] / wl, wl * dt), qCmd));
+  } else { qCmd = qFit.slice(); wCmd[0] = wCmd[1] = wCmd[2] = 0; }
+
+  // --- 力
+  let ax = 0, ay = -GRAV, az = 0;
+  const grounded = contact.n > 12;
+  if (ctl.drive) {
+    const d = ctl.drive, m = d.max || 30;
+    ax += clamp(d.k * (d.x - cm.x) - d.c * cm.vx, -m, m);
+    if (d.y !== undefined) ay += clamp(d.k * (d.y - cm.y) - d.c * cm.vy + GRAV, -m, m);
+    if (d.z !== undefined) az += clamp(d.k * (d.z - cm.z) - d.c * cm.vz, -m, m);
+  } else if (ctl.hold > 0 && grounded && !held) {
+    ax += ctl.hold * clamp(70 * (des.x - cm.x) - 13 * cm.vx, -14, 14);
+    az += ctl.hold * clamp(70 * (des.z - cm.z) - 13 * cm.vz, -14, 14);
+  }
+  // 部屋のはし
+  if (cm.x < world.xmin) ax += 60 * (world.xmin - cm.x) - 5 * Math.min(0, cm.vx);
+  if (cm.x > world.xmax) ax += 60 * (world.xmax - cm.x) - 5 * Math.max(0, cm.vx);
+  if (cm.z < world.zmin) az += 60 * (world.zmin - cm.z) - 5 * Math.min(0, cm.vz);
+  if (cm.z > world.zmax) az += 60 * (world.zmax - cm.z) - 5 * Math.max(0, cm.vz);
+  if (cm.y > 1.35) ay += 40 * (1.35 - cm.y);
+  const drag = 1 - 0.35 * dt;
+  for (let i = 0; i < N; i++) {
+    const k = i * 3;
+    V[k] = V[k] * drag + ax * dt; V[k + 1] = V[k + 1] * drag + ay * dt; V[k + 2] = V[k + 2] * drag + az * dt;
+  }
+  fingerForces(dt);
+  for (let i = 0; i < N * 3; i++) { XP[i] = X[i]; X[i] += V[i] * dt; }
+
+  // --- 筋肉：ポーズに向かって引く
+  cm.x += cm.vx * dt; cm.y += cm.vy * dt; cm.z += cm.vz * dt;
+  fitRotation();
+  const q = ctl.bal > 0.01 ? qLerp(qFit, qCmd, ctl.bal) : qFit, m = qMat(q), pm = PERM[sym];
+  {
+    let sx = 0, sy = 0, sz = 0; for (let i = 0; i < N * 3; i += 3) { sx += X[i]; sy += X[i + 1]; sz += X[i + 2]; }
+    sx /= N; sy /= N; sz /= N; const al = ctl.tone;
+    for (let i = 0; i < N; i++) {
+      const k = i * 3, j = pm[i] * 3, a = Q[j], b = Q[j + 1], c = Q[j + 2], w = al * toneW[i];
+      X[k] += (sx + m[0] * a + m[1] * b + m[2] * c - X[k]) * w;
+      X[k + 1] += (sy + m[3] * a + m[4] * b + m[5] * c - X[k + 1]) * w;
+      X[k + 2] += (sz + m[6] * a + m[7] * b + m[8] * c - X[k + 2]) * w;
+    }
+    cm.x = sx; cm.y = sy; cm.z = sz;
+  }
+  volumeSolve(VOL0 * (P.puff.x + O.puff) * 0.98, 0.35);
+
+  // --- 糸・中綿・接触
+  for (let it = 0; it < 3; it++) {
+    for (let c = 0; c < nC; c++) {
+      const a = CA[c] * 3, b = CB[c] * 3, dx = X[b] - X[a], dy = X[b + 1] - X[a + 1], dz = X[b + 2] - X[a + 2];
+      const l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9, e = l - CL[c], f = e * (e > 0 ? KS[c] : KC[c]) / l;
+      X[a] += dx * f; X[a + 1] += dy * f; X[a + 2] += dz * f; X[b] -= dx * f; X[b + 1] -= dy * f; X[b + 2] -= dz * f;
+    }
+    for (let s = 0; s < sPairs.length; s++) {
+      const p = sPairs[s], a = p[0] * 3, b = p[1] * 3, dx = X[b] - X[a], dy = X[b + 1] - X[a + 1], dz = X[b + 2] - X[a + 2];
+      const l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9, lo = p[2] * 0.5, hi = p[2] * 1.5;
+      const f = l < lo ? (l - lo) * 0.25 / l : l > hi ? (l - hi) * 0.08 / l : 0; if (!f) continue;
+      X[a] += dx * f; X[a + 1] += dy * f; X[a + 2] += dz * f; X[b] -= dx * f; X[b + 1] -= dy * f; X[b + 2] -= dz * f;
+    }
+    for (const g of grabs.values()) for (let n = 0; n < g.ids.length; n++) {
+      const k = g.ids[n] * 3, w = g.w[n] * g.k;
+      X[k] += (g.x + g.off[n * 3] - X[k]) * w; X[k + 1] += (g.y + g.off[n * 3 + 1] - X[k + 1]) * w; X[k + 2] += (g.z + g.off[n * 3 + 2] - X[k + 2]) * w;
+    }
+    for (const p of pins) { const k = p.i * 3; X[k] += (p.x - X[k]) * p.k; X[k + 1] += (p.y - X[k + 1]) * p.k; X[k + 2] += (p.z - X[k + 2]) * p.k; }
+    collide(ctl.fric);
+  }
+
+  // --- 速度を作りなおし、布らしくなじませる
+  const inv = 1 / dt; let vx = 0, vy = 0, vz = 0;
+  for (let i = 0; i < N * 3; i++) V[i] = (X[i] - XP[i]) * inv;
+  for (let i = 0; i < N * 3; i += 3) { vx += V[i]; vy += V[i + 1]; vz += V[i + 2]; }
+  vx /= N; vy /= N; vz /= N;
+  const kd = 1 - ctl.kd;
+  for (let i = 0; i < N * 3; i += 3) {
+    let a = V[i] - vx, b = V[i + 1] - vy, c = V[i + 2] - vz; const l = Math.sqrt(a * a + b * b + c * c), cap = l > 5 ? 5 / l : 1;
+    V[i] = vx + a * kd * cap; V[i + 1] = vy + b * kd * cap; V[i + 2] = vz + c * kd * cap;
+  }
+  for (let c = 0; c < nC; c++) {
+    if (cT[c]) continue; const a = CA[c] * 3, b = CB[c] * 3;
+    for (let d = 0; d < 3; d++) { const e = (V[b + d] - V[a + d]) * 0.07; V[a + d] += e; V[b + d] -= e; }
+  }
+  const sp = Math.hypot(vx, vy, vz); if (sp > 5.2) { const s = 5.2 / sp - 1; kick(vx * s, vy * s, vz * s); }
+
+  // --- 着地の検出・ベッドのへこみ
+  if (contact.n > 14) {
+    if (contact.air > 0.09 && contact.prevVy < -0.25) onLand(-contact.prevVy);
+    contact.air = 0;
+  } else contact.air += dt;
+  contact.prevVy = lerp(contact.prevVy, vy, 0.35);
+  const load = clamp(contact.bed / 260, 0, 1);
+  bedDent.x = lerp(bedDent.x, Math.max(cm.x, BED.x0 + 0.12), 0.05); bedDent.z = lerp(bedDent.z, cm.z, 0.05);
+  bedDent.v += (190 * (0.045 * load - bedDent.d) - 9 * bedDent.v) * dt; bedDent.d += bedDent.v * dt;
+  tapDent.v += (300 * ((tapDent.on ? 0.05 : 0) - tapDent.d) - 13 * tapDent.v) * dt; tapDent.d += tapDent.v * dt;
+  const heal = Math.exp(-dt / 2.6); for (let i = 0; i < N; i++) dent[i] *= heal;
+};
+
+/* ---------- 3. 骨組み（ポーズ） ---------- */
+const PN = ['sq', 'puff', 'pear', 'bf', 'bs', 'tw', 'nod', 'tilt', 'lx', 'lz', 'ax', 'ay', 'az', 'bx', 'by', 'bz', 'cx', 'cy', 'cz', 'dx', 'dy', 'dz'];
+const P = {}, O = { yaw: 0 };
+for (const n of PN) { P[n] = { x: 0, v: 0, t: 0, f: 2.2, z: 0.6 }; O[n] = 0; }
+for (const n of ['sq', 'puff']) P[n].x = P[n].t = 1;
+/* pose: 目標の形だけを言う。そこへ行くはやさ(Hz)とはずみ(減衰)で感情が変わる */
+const pose = (o, f = 2.2, z = 0.6) => { for (const n in o) { const p = P[n]; p.t = o[n]; p.f = f; p.z = z; } };
+const springStep = dt => {
+  for (const n of PN) { const p = P[n], w = TAU * p.f; p.v += (w * w * (p.t - p.x) - 2 * p.z * w * p.v) * dt; p.x += p.v * dt; }
+};
+const rowF = new Float64Array((NV + 1) * 12);
+const rig = () => {
+  const v = n => P[n].x + O[n];
+  const sq = clamp(v('sq'), 0.45, 1.5), puff = v('puff'), pear = v('pear'), bf = v('bf'), bs = v('bs'), tw = v('tw'), nod = v('nod'), tilt = v('tilt');
+  const sx = Math.pow(sq, -0.35), sz = Math.pow(sq, -0.65) * puff;
+  const mid = NV / 2;
+  const frame = j => {
+    const t = VS[j], h = t > 0 ? t * t * (3 - 2 * t) : 0;
+    const f = bf * t + nod * h, s = -(bs * t + tilt * h), w = tw * t;
+    const m = qMat(qMul(qMul(qAx(0, 0, 1, s), qAx(1, 0, 0, f)), qAx(0, 1, 0, w)));
+    for (let k = 0; k < 9; k++) rowF[j * 12 + k] = m[k];
+  };
+  for (let j = 0; j <= NV; j++) frame(j);
+  rowF[mid * 12 + 9] = rowF[mid * 12 + 10] = rowF[mid * 12 + 11] = 0;
+  for (let dir = -1; dir <= 1; dir += 2) for (let j = mid; dir > 0 ? j < NV : j > 0; j += dir) {
+    const a = j * 12, b = (j + dir) * 12, d = (VS[j + dir] - VS[j]) * HH * sq * 0.5;
+    rowF[b + 9] = rowF[a + 9] + (rowF[a + 1] + rowF[b + 1]) * d;
+    rowF[b + 10] = rowF[a + 10] + (rowF[a + 4] + rowF[b + 4]) * d;
+    rowF[b + 11] = rowF[a + 11] + (rowF[a + 7] + rowF[b + 7]) * d;
+  }
+  const C = [[v('ax'), v('ay'), v('az')], [v('bx'), v('by'), v('bz')], [v('cx'), v('cy'), v('cz')], [v('dx'), v('dy'), v('dz')]];
+  let mx = 0, my = 0, mz = 0;
+  for (let i = 0; i < N; i++) {
+    const k = i * 3, j = prow[i], r = j * 12, t = VS[j];
+    let x = R0[k] * sx * (1 - pear * t * 0.22), y = (R0[k + 1] - HH * t) * sq, z = R0[k + 2] * sz * (1 - pear * t * 0.5);
+    z -= pside[i] * dent[i];
+    for (let c = 0; c < 4; c++) { const w = wc[c][i]; if (w < 0.004) continue; const o = C[c]; x += o[0] * w; y += o[1] * w; z += o[2] * w; }
+    const a = rowF[r + 9] + rowF[r] * x + rowF[r + 1] * y + rowF[r + 2] * z;
+    const b = rowF[r + 10] + rowF[r + 3] * x + rowF[r + 4] * y + rowF[r + 5] * z;
+    const c = rowF[r + 11] + rowF[r + 6] * x + rowF[r + 7] * y + rowF[r + 8] * z;
+    Q[k] = a; Q[k + 1] = b; Q[k + 2] = c; mx += a; my += b; mz += c;
+  }
+  mx /= N; my /= N; mz /= N;
+  for (let i = 0; i < N * 3; i += 3) { Q[i] -= mx; Q[i + 1] -= my; Q[i + 2] -= mz; }
+};
+/* いちばん起こしやすい向きに、頭とおしりを決めなおす */
+const chooseSym = () => {
+  const S = [[0, 0, 0, 1], [0, 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0]]; let best = -9, bi = 0;
+  for (let s = 0; s < 4; s++) {
+    const m = qMat(qMul(qFit, S[s])); const sc = m[4] + m[8] * 0.5 + m[5] * 0.35 + (s === 0 ? 0.03 : 0);
+    if (sc > best) { best = sc; bi = s; }
+  }
+  if (bi) { sym ^= bi; qFit = qNorm(qMul(qFit, S[bi])); }
+  qCmd = qFit.slice(); wCmd[0] = wCmd[1] = wCmd[2] = 0;
+};
+const upness = () => qMat(qFit)[4];
+
+/* ---------- 4. 音（その場で合成） ---------- */
+const snd = (() => {
+  let ac = null, out, noise, rub, rubF, purr, purrG, last = {};
+  const init = () => {
+    if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    try { ac = new C(); } catch (e) { return; }
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
+    out = ac.createGain(); out.gain.value = 0.8;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200;
+    out.connect(lp); lp.connect(comp); comp.connect(ac.destination);
+    const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; noise = b;
+    // 部屋のひびき
+    const rl = ac.sampleRate * 0.7 | 0, ir = ac.createBuffer(2, rl, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); let y = 0; for (let i = 0; i < rl; i++) { y += ((Math.random() * 2 - 1) - y) * 0.35; q[i] = y * Math.pow(1 - i / rl, 3.2); } }
+    const cv = ac.createConvolver(); cv.buffer = ir; const wet = ac.createGain(); wet.gain.value = 0.22; out.connect(cv); cv.connect(wet); wet.connect(comp);
+    // なでる布の音
+    const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; rubF = ac.createBiquadFilter(); rubF.type = 'bandpass'; rubF.frequency.value = 900; rubF.Q.value = 0.6;
+    rub = ac.createGain(); rub.gain.value = 0; s.connect(rubF); rubF.connect(rub); rub.connect(out); s.start();
+    // うっとりの低いうなり
+    purrG = ac.createGain(); purrG.gain.value = 0; const pf = ac.createBiquadFilter(); pf.type = 'lowpass'; pf.frequency.value = 420;
+    const am = ac.createGain(); am.gain.value = 0.6; const lfo = ac.createOscillator(); lfo.frequency.value = 17; const lg = ac.createGain(); lg.gain.value = 0.35; lfo.connect(lg); lg.connect(am.gain); lfo.start();
+    for (const f of [98, 147, 196.4]) { const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = f; const g = ac.createGain(); g.gain.value = 0.34; o.connect(g); g.connect(am); o.start(); }
+    am.connect(pf); pf.connect(purrG); purrG.connect(out);
+    ac.resume().catch(() => {});
+  };
+  const ok = () => ac && ac.state === 'running';
+  const env = (g, t, a, v, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const nz = (t, a, d, v, f0, f1, q = 0.7, type = 'bandpass') => {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + a + d); env(g, t, a, v, d);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + a + d + 0.05);
+  };
+  const tone = (t, a, d, v, f0, f1, type = 'sine', f2) => {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t);
+    if (f2) { o.frequency.linearRampToValueAtTime(f1, t + (a + d) * 0.45); o.frequency.linearRampToValueAtTime(f2, t + a + d); } else o.frequency.exponentialRampToValueAtTime(f1, t + a + d);
+    env(g, t, a, v, d); o.connect(g); g.connect(out); o.start(t); o.stop(t + a + d + 0.05);
+  };
+  /* 「ん」に近い、口のない声。性格で高さが変わる */
+  const voice = (t, a, d, v, k0, k1, k2) => {
+    const b = 330 * (1 + 0.22 * Math.max(0, persona.p) + 0.08 * Math.min(0, persona.p)) * rnd(0.97, 1.03);
+    const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'triangle'; o2.type = 'sine';
+    for (const [q, m] of [[o, 1], [o2, 2.003]]) { q.frequency.setValueAtTime(b * k0 * m, t); q.frequency.linearRampToValueAtTime(b * k1 * m, t + (a + d) * 0.4); q.frequency.linearRampToValueAtTime(b * k2 * m, t + a + d); }
+    const h = ac.createGain(); h.gain.value = 0.22; f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 2;
+    env(g, t, a, v, d); o.connect(f); o2.connect(h); h.connect(f); f.connect(g); g.connect(out); o.start(t); o2.start(t); o.stop(t + a + d + 0.05); o2.stop(t + a + d + 0.05);
+  };
+  const gate = (n, dt) => { const t = ac.currentTime; if (last[n] && t - last[n] < dt) return false; last[n] = t; return true; };
+  const wrap = f => (...a) => { if (ok()) { try { f(ac.currentTime + 0.005, ...a); } catch (e) {} } };
+  return {
+    init,
+    poke: wrap((t, v = 1) => { nz(t, 0.008, 0.13, 0.32 * v, 1100, 320); tone(t, 0.006, 0.12, 0.22 * v, 190, 95); }),
+    pop: wrap(t => { nz(t, 0.02, 0.2, 0.22, 380, 1300); tone(t, 0.01, 0.14, 0.12, 150, 290); }),
+    thump: wrap((t, v) => { if (!gate('th', 0.09)) return; v = clamp(v, 0.05, 1); tone(t, 0.006, 0.16 + 0.2 * v, 0.55 * v, 105, 46); nz(t, 0.01, 0.12 + 0.3 * v, 0.34 * v, 700, 160, 0.5, 'lowpass'); }),
+    step: wrap((t, v = 1) => { nz(t, 0.008, 0.07, 0.13 * v, 520, 210); tone(t, 0.005, 0.06, 0.12 * v, 135, 80); }),
+    whoosh: wrap((t, v = 1) => { nz(t, 0.09, 0.22, 0.11 * v, 420, 1000, 0.8); }),
+    rustle: wrap((t, v = 1) => { if (gate('ru', 0.05)) nz(t, 0.03, 0.12, 0.1 * v, rnd(900, 1500), rnd(500, 900), 0.8); }),
+    notice: wrap(t => { voice(t, 0.03, 0.2, 0.15, 1, 1.12, 1.42); }),
+    ask: wrap(t => { voice(t, 0.05, 0.3, 0.12, 1.05, 0.98, 1.3); }),
+    joy: wrap(t => { voice(t, 0.02, 0.13, 0.15, 1.1, 1.25, 1.2); voice(t + 0.17, 0.02, 0.22, 0.16, 1.3, 1.65, 1.5); }),
+    effort: wrap((t, k = 1) => { voice(t, 0.05, 0.28, 0.13, 0.82 * k, 0.94 * k, 0.86 * k); nz(t, 0.05, 0.2, 0.05, 700, 1000); }),
+    sigh: wrap(t => { nz(t, 0.16, 0.5, 0.09, 800, 330, 0.7); voice(t, 0.08, 0.5, 0.09, 1.05, 0.95, 0.7); }),
+    yawn: wrap(t => { voice(t, 0.35, 0.95, 0.12, 0.8, 1.25, 0.65); nz(t, 0.4, 0.9, 0.06, 500, 900, 0.8); }),
+    giggle: wrap((t, n = 3, k = 1) => { if (!gate('gi', 0.16)) return; for (let i = 0; i < n; i++) { const u = t + i * rnd(0.085, 0.105), f = k * rnd(1.45, 1.6) * (1 - i * 0.045); voice(u, 0.012, 0.06, 0.14, f * 0.92, f * 1.12, f * 0.95); nz(u, 0.01, 0.05, 0.05, 1500, 900); } }),
+    breath: wrap((t, inn, len, v) => { if (inn) nz(t, len * 0.6, len * 0.35, 0.05 * v, 420, 760, 0.9); else { nz(t, len * 0.25, len * 0.7, 0.075 * v, 620, 260, 0.9); } }),
+    tap: wrap((t, soft) => { tone(t, 0.004, 0.09, 0.16, soft ? 150 : 260, soft ? 85 : 170); nz(t, 0.004, 0.05, 0.08, soft ? 500 : 1300, soft ? 240 : 600); }),
+    level: (r, p) => { if (!ok()) return; const t = ac.currentTime; rub.gain.setTargetAtTime(clamp(r, 0, 1) * 0.16, t, 0.05); rubF.frequency.setTargetAtTime(600 + 900 * clamp(r, 0, 1), t, 0.08); purrG.gain.setTargetAtTime(clamp(p, 0, 1) * 0.075, t, 0.35); },
+    pause: () => { if (ac && ac.state === 'running') ac.suspend().catch(() => {}); }, resume: () => { if (ac) ac.resume().catch(() => {}); }
+  };
+})();
+
+/* ---------- 性格の記憶：p = +1 あまえんぼう … -1 やんちゃ ---------- */
+const KEY = 'makuranoko-o16';
+const persona = { p: 0, look: 0, gentle: 0, rough: 0 };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && isFinite(s.p)) { persona.p = clamp(+s.p, -1, 1); persona.look = persona.p; } } catch (e) {}
+let saveT = 0;
+const remember = d => { const r = 1 - 0.55 * Math.max(0, persona.p * Math.sign(d)); persona.p = clamp(persona.p + d * r, -1, 1); saveT = 1.5; };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ p: +persona.p.toFixed(3) })); } catch (e) {} };
+const sweet = () => Math.max(0, persona.look), wild = () => Math.max(0, -persona.look);
+
+/* ---------- 5. 演技 ---------- */
+let time = 0;
+const mood = { tickle: 0, calm: 0, joy: 0, asleep: false, night: 0, sinceTouch: 0, tFloor: 6, tBed: 0, wish: 0, tries: 0, lastAct: '', dizzy: 0 };
+const osc = { giggle: 0, shake: 0, tremble: 0, kickf: 0, kickP: 0, sway: 1, breath: 1, brRate: 0.42, brAmp: 1, ph: 0, brHold: 0 };
+const stroke = { on: 0, amt: 0, x: 0, y: 0, z: 0, vx: 0, speed: 0, still: 9 };
+const attn = { on: false, x: 0, y: 0, z: 0, age: 9, moved: 0, fresh: false };
+let act = null;
+const tempo = () => 1 + 0.3 * wild() - 0.16 * sweet();
+const onBed = () => cm.x > BED.x0 - 0.02 && cm.y > BED.top - 0.06;
+const start = (name, gen, ...a) => { ctlReset(); pins.length = 0; osc.kickf = 0; osc.tremble = 0; osc.brHold = 0; if (name !== 'tickled') osc.shake = 0; mood.asleep = name === 'sleep'; act = { name, it: gen(...a), wait: 0, pred: null, to: 0 }; mood.lastAct = name; };
+const actStep = dt => {
+  if (!act) return;
+  if (act.pred) { act.to -= dt; if (!act.pred() && act.to > 0) return; act.pred = null; }
+  else if (act.wait > 0) { act.wait -= dt; if (act.wait > 0) return; }
+  const cur = act, r = act.it.next();
+  if (act !== cur) return;                                       // 演技のなかで次の演技にうつった
+  if (r.done) { act = null; return; }
+  if (Array.isArray(r.value)) { act.pred = r.value[0]; act.to = r.value[1]; } else act.wait = r.value;
+};
+const REST0 = { bf: 0, bs: 0, tw: 0, nod: 0, tilt: 0, lx: 0, lz: 0, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0, cx: 0, cy: 0, cz: 0, dx: 0, dy: 0, dz: 0 };
+/* いつもの立ちすがた。性格がここに出る */
+const base = (over = {}, f = 2, z = 0.6) => {
+  const s = sweet(), w = wild();
+  pose(Object.assign({}, REST0, {
+    sq: 0.98 - 0.05 * s + 0.03 * w, pear: 0.42 + 0.2 * s - 0.12 * w,
+    bf: 0.05 + 0.16 * s, nod: 0.05 + 0.22 * s - 0.12 * w, tilt: 0.14 * s - 0.1 * w, bs: 0.1 * w,
+    ay: -0.02 * s + 0.01 * w, az: 0.05 * s, ax: 0.03 * s, by: -0.02 * s + 0.085 * w, bz: 0.05 * s - 0.01 * w, bx: -0.03 * s + 0.015 * w,
+    cx: -0.02 - 0.035 * w, dx: 0.02 + 0.035 * w, cz: 0.03, dz: 0.03
+  }, over), f * tempo(), z);
+};
+const yawTo = (x, k = 0.72) => clamp(Math.atan2(x - cm.x, 0.55) * k, -1.15, 1.15);
+/* 世界の向き(dx,dz)へからだを曲げる → まくらの前後・左右の曲げに直す */
+const bendTo = (dx, dz, amt) => { const c = Math.cos(des.yaw), s = Math.sin(des.yaw); return { bf: amt * (dx * s + dz * c), bs: amt * (dx * c - dz * s) }; };
+
+/* --- 気づく：息が止まり、かどがぴんと立ち、そちらを向いて、間 --- */
+function* notice(x, y, hold = 0.35, loud = true) {
+  const w = tempo(); osc.brHold = 1;
+  pose({ sq: 1.07, ay: 0.05, by: 0.05, nod: -0.12, bf: 0, tilt: 0 }, 6.5, 0.5); if (loud) snd.notice();
+  yield 0.13 / w;
+  const dir = Math.sign(x - cm.x) || 1, far = clamp(Math.abs(x - cm.x) * 2, 0, 1), up = clamp((y - cm.y) * 0.9, -0.5, 0.5);
+  des.yaw = yawTo(x); ctl.of = 2.3; ctl.oz = 0.62;
+  pose({ lx: dir * 0.13 * far, nod: 0.1 - up * 0.9, sq: 1.05 + 0.07 * Math.max(0, up * 2), tilt: 0.1 * dir }, 3.2, 0.55);
+  yield (0.28 + hold) / w; osc.brHold = 0;
+}
+/* こっち（子ども）を見る */
+function* lookAtYou(hold = 0.6) {
+  des.yaw = rnd(-0.12, 0.12); ctl.of = 1.9; const t = rnd() < 0.5 ? 1 : -1;
+  pose({ lx: 0, lz: 0.1, nod: -0.12, bf: 0.05, tilt: 0.24 * t, bs: 0.06 * t, sq: 1.02, ay: 0.02 + 0.03 * t, by: 0.02 - 0.03 * t }, 2.4, 0.55);
+  yield hold / tempo();
+}
+/* --- ためてとぶ --- */
+function* hop(dx, dz, h, o = {}) {
+  const w = tempo(), dir = Math.abs(dx) > 0.03 ? Math.sign(dx) : 0, big = clamp(h / 0.22, 0.35, 1.2), T = 2 * Math.sqrt(2 * h / GRAV) + (o.extra || 0);
+  ctl.hold = 0.5; const back = bendTo(-dir, dir ? 0 : -0.4, 0.2 * big), fw = bendTo(dir, dir ? 0 : 0.2, 0.3 * big);
+  // ため：しずんで、行きたい方と逆に体重をのせる
+  pose({ sq: 1 - 0.3 * big, lx: -dir * 0.16 * big, lz: 0, ...back, nod: 0.15 * big, pear: 0.75, ay: -0.05, by: -0.05, az: -0.05 * big, bz: -0.05 * big, tilt: 0 }, 3.4, 0.75);
+  ctl.tone = 0.06; yield (o.pre || 0.24 + 0.1 * big) / w;
+  if (o.wiggle) { const n = 3; for (let i = 0; i < n; i++) { pose({ bs: (i % 2 ? 1 : -1) * 0.16, tw: (i % 2 ? 1 : -1) * 0.12 }, 5, 0.6); yield 0.12; } pose({ bs: 0, tw: 0, sq: 0.62 }, 5, 0.8); yield 0.1; }
+  // とぶ
+  ctl.tone = 0.1; ctl.hold = 0; ctl.fric = 0.1;
+  pose({ sq: 1 + 0.24 * big, lx: dir * 0.24 * big, ...fw, nod: -0.1, pear: 0.1, ay: 0.09 * big, by: 0.09 * big, az: 0, bz: 0, cy: -0.05, dy: -0.05 }, 7, 0.6); yield 0.045;
+  snd.whoosh(0.5 + 0.6 * big); kick(dx / T - cm.vx * 0.8, Math.sqrt(2 * GRAV * h), (dz || 0) / T - cm.vz * 0.8); contact.air = 0.02; contact.prevVy = 1;
+  yield 0.1; ctl.tone = 0.06; pose({ sq: 0.96, cy: 0.06, dy: 0.06, cz: 0.06, dz: 0.06, bf: 0.15, nod: 0.05 }, 4, 0.6);
+  if (o.spin) { des.yaw += o.spin; ctl.of = 2.2; }
+  yield [() => contact.n > 14 && cm.vy < 0.25, T + 0.6];
+  // 着地：つぶれて、のびて、おちつく
+  ctl.fric = 0.72; ctl.tone = 0.05; des.x = cm.x + cm.vx * 0.08; des.z = cm.z; ctl.hold = 0.8;
+  pose({ sq: 1 - 0.3 * big, lx: -dir * 0.05, bf: 0.2, bs: 0, nod: 0.2, pear: 0.85, ay: -0.06, by: -0.06, cx: -0.05, dx: 0.05, cy: 0, dy: 0 }, 5, 0.7); yield 0.13 / w;
+  if (!o.chain) { base({ sq: 1.05 }, 2.8, 0.42); yield 0.26 / w; base(); }
+}
+/* --- かど2つで、よちよち歩く --- */
+function* waddle(x, z, o = {}) {
+  const w = tempo() * (o.fast || 1); z = clamp(z, world.zmin, world.zmax); let side = 1, n = 0;
+  des.x = cm.x; des.z = cm.z;
+  while (Math.hypot(x - des.x, z - des.z) > 0.03 && n++ < 26) {
+    const ddx = x - des.x, ddz = z - des.z, d = Math.hypot(ddx, ddz), st = Math.min(d, (o.stride || 0.105) * (1 + 0.25 * wild())), ux = ddx / d, uz = ddz / d;
+    des.yaw = clamp(Math.atan2(ux, Math.max(0.35, uz + 0.5)) * 0.85, -1.1, 1.1); ctl.of = 2; ctl.fric = 0.16;
+    const L = side > 0;
+    // 体重を片方へ → 反対のかどが前へ
+    pose({ tilt: -side * 0.12, bs: side * 0.12, tw: side * 0.22, sq: 0.97, lx: ux * 0.1 + side * 0.1 * Math.cos(des.yaw), lz: uz * 0.08, nod: 0.06, cy: L ? 0.075 : 0, cz: L ? 0.1 : -0.03, dy: L ? 0 : 0.075, dz: L ? -0.03 : 0.1, ay: L ? 0.02 : -0.02, by: L ? -0.02 : 0.02 }, 3.6 * w, 0.62);
+    yield 0.1 / w; des.x += ux * st; des.z += uz * st; yield 0.11 / w;
+    pose({ cy: 0, dy: 0, sq: 0.93 }, 5 * w, 0.7); snd.step(0.7 + 0.5 * wild()); yield 0.07 / w; side = -side;
+  }
+  ctl.fric = 0.72; base({}, 2.4, 0.5); yield 0.2;
+}
+function* travel(x, z) {                                         // やんちゃははねて、あまえんぼうは歩いて
+  const d = x - cm.x;
+  if (Math.abs(d) < 0.05 && Math.abs(z - cm.z) < 0.08) return;
+  if (rnd() < 0.15 + 0.75 * wild()) {
+    const n = Math.max(1, Math.ceil(Math.abs(d) / 0.34)); des.yaw = yawTo(x);
+    for (let i = 0; i < n; i++) { const r = n - i; yield* hop((x - cm.x) / r, (z - cm.z) / r, 0.09 + 0.05 * wild(), { chain: i < n - 1, pre: i ? 0.13 : 0 }); }
+  } else yield* waddle(x, z);
+}
+
+/* --- ひとりのとき --- */
+function* aIdle() {
+  base(); osc.sway = 1; yield rnd(0.4, 1);
+  const r = rnd();
+  if (r < 0.4) { yield* lookAtYou(rnd(0.8, 1.5)); }
+  else if (r < 0.72) { const s = onBed() ? -1 : 1; yield* notice(s > 0 ? BED.x0 + 0.3 : BED.x0 - 0.4, onBed() ? 0.1 : 0.65, rnd(0.3, 0.9), false); if (rnd() < 0.5) yield* lookAtYou(0.7); }
+  else { // もぞもぞすわりなおす
+    for (let i = 0; i < 3; i++) { const s = i % 2 ? 1 : -1; pose({ bs: s * 0.2, tw: -s * 0.16, sq: 0.92, cy: s > 0 ? 0.04 : 0, dy: s < 0 ? 0.04 : 0 }, 3.4, 0.55); snd.rustle(0.8); yield 0.2; } pose({ sq: 0.86 }, 4, 0.8); yield 0.2;
+  }
+  base({ sq: 1.03 }, 2.4, 0.42); yield 0.3; base(); yield rnd(0.3, 1);
+}
+function* aAttend(x, y, z) {                                      // 指がさわった場所に気づいて、行く
+  yield* notice(x, y, 0.22);
+  const bed = onBed(), tb = x > BED.x0 && y > BED.top - 0.12;
+  if (!bed && tb) { attn.fresh = false; yield* climb(); return; }
+  if (bed && x < BED.x0 - 0.05) { yield* leaveBed(); return; }
+  const gx = clamp(x, bed ? BED.x0 + 0.24 : world.xmin + 0.05, bed ? world.xmax - 0.05 : BED.x0 - 0.3), gz = clamp(z, world.zmin + 0.05, bed ? 0.15 : world.zmax - 0.1);
+  if (Math.abs(gx - cm.x) > 0.1) {
+    if (wild() > 0.25 && Math.abs(gx - cm.x) < 0.75) yield* hop(gx - cm.x, gz - cm.z, 0.15, { wiggle: 1 }); else yield* travel(gx, gz);
+  }
+  // ついたら、においをかぐように近づける
+  pose({ nod: 0.5, bf: 0.25, sq: 0.95, tilt: 0 }, 3, 0.6); yield 0.3; pose({ nod: 0.3 }, 5, 0.5); yield 0.13; pose({ nod: 0.52 }, 5, 0.5); yield 0.25; snd.ask();
+  yield* lookAtYou(0.9); base(); yield 0.4;
+}
+function* aBeg() {                                               // 手前にきて「ねえねえ」
+  yield* lookAtYou(0.4); const b = onBed();
+  yield* waddle(clamp(cm.x * 0.6 + (b ? 0.3 : -0.18), b ? BED.x0 + 0.25 : world.xmin + 0.1, b ? 1 : BED.x0 - 0.34), b ? 0.14 : 0.42);
+  des.yaw = 0; ctl.of = 2;
+  for (let i = 0; i < 2; i++) { const s = i ? 1 : -1; pose({ tilt: 0.36 * s, bs: 0.14 * s, lz: 0.16, nod: -0.16, sq: 1.03, ay: s > 0 ? 0.05 : 0, by: s < 0 ? 0.05 : 0 }, 2, 0.55); snd.ask(); yield 0.95; }
+  pose({ sq: 0.86, lz: 0.05, tilt: 0 }, 3.2, 0.7); yield 0.22; base({ sq: 1.07, lz: 0.14 }, 3, 0.4); yield 0.5; base(); yield rnd(0.5, 1.2);
+}
+function* aPlay() {                                              // やんちゃ：ひとりでぴょんぴょん、くるっ
+  const n = 1 + (rnd(1.4) + wild() * 1.6 | 0); const b = onBed();
+  for (let i = 0; i < n; i++) { const lo = b ? BED.x0 + 0.26 : world.xmin + 0.1, hi = b ? world.xmax - 0.1 : BED.x0 - 0.34; let d = rnd(0.12, 0.3) * (rnd() < 0.5 ? -1 : 1); if (cm.x + d < lo || cm.x + d > hi) d = -d; yield* hop(clamp(cm.x + d, lo, hi) - cm.x, 0.08 - cm.z, 0.12 + 0.09 * wild(), { chain: i < n - 1, pre: i ? 0.12 : 0 }); }
+  osc.shake = 0.6; snd.joy(); yield 0.45; osc.shake = 0; yield* lookAtYou(0.8); base(); yield 0.3;
+}
+
+/* --- ベッドによじ登る --- */
+const climbState = { hang: false, boost: 0 };
+function* climb(o = {}) {
+  const foot = BED.x0 - 0.21;
+  // 見上げる
+  yield* notice(BED.x0 + 0.35, 0.95, 0.35);
+  if (Math.abs(cm.x - foot) > 0.07 || cm.z > 0.25 || cm.z < -0.25) yield* travel(foot, 0.06);
+  let done = false;
+  for (let tr = 0; tr < 3 && !done; tr++) {
+    des.x = foot; des.z = clamp(cm.z, -0.1, 0.15); des.yaw = 0.95; ctl.of = 1.8; ctl.fric = 0.5; ctl.hold = 1; osc.brHold = 1;
+    // せのびして高さをたしかめる
+    pose({ sq: 1.2, nod: 0.1, bf: 0.12, bs: 0, tw: 0, tilt: 0, lx: 0.1, lz: 0, pear: 0.1, ay: 0.09, by: 0.09, az: 0.09, bz: 0.09, cy: 0, dy: 0 }, tr ? 2.4 : 1.5, 0.7); snd.rustle(1);
+    yield tr ? 0.4 : 0.75;
+    if (tr === 0) { // だめだ、ちょっと低い…こっちを見る「見ててね」
+      pose({ sq: 0.93, ay: -0.02, by: -0.02, az: 0, bz: 0, lx: 0, nod: 0.18 }, 2.6, 0.6); yield 0.38; yield* lookAtYou(0.65); des.yaw = 0.95; ctl.of = 2.4; yield 0.32;
+    }
+    // ぐぐぐっとためて、おしりをふる
+    pose({ sq: 0.7, lx: -0.2, nod: -0.35, bf: 0.25, pear: 0.85, ay: -0.03, by: -0.03, az: -0.08, bz: -0.08 }, 2.6, 0.8); yield 0.42;
+    for (let i = 0; i < 4 + tr; i++) { pose({ bs: (i % 2 ? 1 : -1) * 0.17, tw: (i % 2 ? 1 : -1) * 0.14 }, 5.5, 0.55); snd.rustle(0.6); yield 0.115; }
+    pose({ sq: 0.58, bs: 0, tw: 0 }, 6, 0.8); yield 0.13; osc.brHold = 0;
+    // ジャンプ！
+    ctl.tone = 0.1; ctl.hold = 0; ctl.fric = 0.08; snd.effort(1.1); snd.whoosh(1);
+    pose({ sq: 1.26, lx: 0.25, nod: 0.25, bf: 0.35, pear: 0, ay: 0.09, by: 0.09, az: 0.1, bz: 0.1 }, 7, 0.65); yield 0.05;
+    kick(0.62 - cm.vx, 2.12, 0); yield 0.2;
+    ctl.of = 2; pose({ lx: 0.75, bf: 0.95, nod: 0.5, sq: 1.08 }, 4, 0.7);
+    yield [() => cm.vy < 0.05, 0.4];
+    // がしっ：上のふちでしがみつく
+    const top = []; const m = qMat(qFit);
+    for (let i = 0; i < N; i++) { const c = PERM[sym][i]; if (pv[c] > 0.72) top.push(i); }
+    for (const i of top) { const k = i * 3; if (rnd() < 0.5) pins.push({ i, x: Math.max(X[k], BED.x0 + 0.1 + rnd(0.05)), y: BED.top + 0.012 + 0.02 * rnd(), z: X[k + 2], k: 0.05 }); }
+    snd.step(1.4); climbState.hang = true; climbState.boost = 0; ctl.tone = 0.045; ctl.fric = 0.3; ctl.of = 1.6;
+    ctl.drive = { x: BED.x0 - 0.0, y: 0.43, z: undefined, k: 45, c: 8, max: 16 };
+    pose({ sq: 1.05, lx: 0.55, bf: 1.0, nod: 0.45, cy: 0, dy: 0 }, 3, 0.6); yield 0.4;
+    // じたばた
+    const beats = 3 + (rnd(2) | 0); let ok = tr >= 2;
+    for (let i = 0; i < beats && climbState.boost < 1; i++) {
+      osc.kickf = 1; const s = i % 2 ? 1 : -1; snd.effort(1 + i * 0.07);
+      pose({ sq: 0.88, bf: 1.15, tw: s * 0.24, bs: s * 0.12 }, 3, 0.6); ctl.drive.y = 0.47 + i * 0.012; ctl.drive.x = BED.x0 + 0.03; yield 0.3;
+      osc.kickf = 0.25; pose({ sq: 1.1, bf: 0.85 }, 2.6, 0.6); ctl.drive.y = 0.41; ctl.drive.x = BED.x0 - 0.01; yield 0.26;
+    }
+    if (climbState.boost >= 1) { ok = true; remember(0.05); } else if (!ok) ok = rnd() < (tr === 0 ? 0.25 : 0.6) || o.easy;
+    osc.kickf = 0;
+    if (!ok) {
+      // ずる…ずるずる…ぽてん
+      ctl.drive.y = 0.36; ctl.drive.k = 20; pose({ sq: 1.2, bf: 0.5, nod: 0.2, tw: 0, bs: 0 }, 1.6, 0.8); yield 0.4; for (const p of pins) p.k = 0.02; ctl.drive.y = 0.3; snd.rustle(1.2); yield 0.35;
+      pins.length = 0; climbState.hang = false; ctl.drive = null; ctl.tone = 0.022; ctl.bal = 0.6; kick(-0.35, 0, 0); pose({ lx: -0.35, bf: 0.3, sq: 0.9, ay: 0, by: 0, az: 0.05, bz: 0.05 }, 3, 0.7);
+      yield [() => contact.floor > 20, 0.7]; ctl.hold = 0.6; des.x = Math.min(cm.x, foot - 0.04); ctl.fric = 0.6;
+      pose({ sq: 0.72, lx: -0.22, bf: 0.35, nod: 0.45, pear: 0.95, cx: -0.05, dx: 0.05, cz: 0.09, dz: 0.09 }, 4, 0.6); snd.sigh(); yield 0.85;      // ぽかん（間）
+      ctl.tone = 0.055; ctl.bal = 1; osc.shake = 0.8; pose({ sq: 0.95, lx: 0, nod: 0 }, 3, 0.6); snd.rustle(1); yield 0.45; osc.shake = 0; // ぶるぶる
+      base({}, 3); yield 0.25; mood.tries++; if (o.once) return;
+    } else {
+      // えいっ：からだを引き上げて、ころん
+      snd.effort(1.3); osc.kickf = 1; ctl.tone = 0.07; pose({ sq: 0.8, bf: 0.7, tw: 0, bs: 0, lx: 0.9 }, 3, 0.65);
+      ctl.drive = { x: BED.x0 + 0.06, y: BED.top + 0.12, k: 60, c: 9, max: 24 }; yield 0.38; osc.kickf = 0.4;
+      for (const p of pins) p.k = 0.02;
+      ctl.drive = { x: BED.x0 + 0.3, y: BED.top + 0.2, k: 55, c: 9, max: 24 }; pose({ lx: 1.25, bf: 0.25, nod: 0.1, sq: 1 }, 2.4, 0.7); yield 0.5;
+      pins.length = 0; osc.kickf = 0; ctl.drive = null; climbState.hang = false; des.x = BED.x0 + 0.36; des.z = clamp(cm.z, -0.1, 0.12); ctl.tone = 0.02; ctl.bal = 0.5; ctl.fric = 0.4;
+      pose({ lx: 1.45, bf: 0, sq: 0.95, ay: 0, by: 0, az: 0, bz: 0 }, 2.4, 0.8); yield 0.35; snd.sigh(); osc.brRate = 1.5; osc.brAmp = 1.8; yield 1.1; osc.brRate = 0.42; osc.brAmp = 1;   // ぺたん、はあはあ
+      done = true; mood.tries = 0; mood.tFloor = 0; mood.tBed = 0;
+      ctl.tone = 0.055; ctl.bal = 1; ctl.fric = 0.5; ctl.of = 1.1; ctl.oz = 0.7; des.yaw = 0; base({ lx: 0 }, 1.8, 0.7); snd.rustle(1); yield 0.75;
+      // やった！
+      yield* lookAtYou(0.45); snd.joy(); const h = 0.1 + 0.05 * wild(); yield* hop(0.05, 0, h, { chain: 1 }); yield* hop(0.03, 0, h * 0.8, { chain: 1, pre: 0.1 }); base({ sq: 1.06 }, 2.6, 0.4); yield 0.5; base(); yield 0.5;
+    }
+  }
+}
+function* aClimb() { yield* climb(); }
+function* leaveBed() {
+  const edge = BED.x0 + 0.2; if (cm.x > edge + 0.06) yield* travel(edge, clamp(cm.z, -0.1, 0.12));
+  des.yaw = -0.95; ctl.of = 2; pose({ lx: -0.2, bf: 0.45, nod: 0.5, sq: 1.05, ay: -0.02, by: -0.02, tilt: 0 }, 1.8, 0.7); osc.brHold = 1; yield 0.8 - 0.35 * wild(); osc.brHold = 0; // のぞきこむ
+  if (wild() < 0.3) { pose({ lx: 0.12, sq: 0.9, bf: 0.1, nod: 0 }, 5, 0.6); yield 0.35; yield* lookAtYou(0.6); des.yaw = -0.95; yield 0.25; }   // ひゃっ、高い
+  yield* hop(-(cm.x - BED.x0) - 0.42, 0.05, 0.12 + 0.12 * wild(), { wiggle: 1, extra: 0.17, spin: 0 });
+  mood.tBed = 0; mood.tFloor = 0; osc.shake = 0.5; yield 0.4; osc.shake = 0; yield* lookAtYou(0.6); base(); yield 0.3;
+}
+/* --- くすぐったい！ --- */
+function* aTickled(px, py, first) {
+  const lie = upness() < 0.5; const dir = Math.sign(cm.x - px) || 1, hi = clamp((py - cm.y) / 0.25, -1, 1), a = 0.55 + 0.6 * mood.tickle;
+  ctl.tone = 0.08; ctl.of = 2.6; ctl.oz = 0.5; ctl.fric = 0.45; osc.brHold = 1; if (!first) des.yaw *= 0.4;
+  // びくっ：つつかれたところをかばって縮む（反応は一拍おくれて）
+  const c = Math.cos(des.yaw) >= 0 ? 1 : -1, L = dir * c > 0;
+  pose({ sq: 0.8, bs: dir * 0.34 * a * (hi >= 0 ? 1 : -1), lx: dir * 0.15 * a, tilt: dir * 0.2, nod: 0.2, tw: dir * 0.2, [L ? 'ay' : 'by']: -0.09, [L ? 'cy' : 'dy']: 0.09, [L ? 'ax' : 'bx']: -dir * c * 0.02 }, 8, 0.6);
+  yield 0.15;
+  // みもだえ
+  osc.brHold = 0; const T = 0.75 + mood.tickle * 1.5; let t = 0, i = 0; osc.giggle = a; snd.giggle(3 + (mood.tickle * 3 | 0));
+  pose({ sq: 0.98, bs: 0, lx: 0, tilt: 0, nod: 0, tw: 0, ay: 0, by: 0, cy: 0, dy: 0 }, 3, 0.5);
+  while (t < T) {
+    const s = i++ % 2 ? 1 : -1; pose({ sq: s > 0 ? 1.08 : 0.88, bs: s * 0.2 * a, ay: s > 0 ? 0.05 : -0.03, by: s > 0 ? -0.03 : 0.05 }, 5, 0.5);
+    if (!lie && contact.n > 14 && rnd() < 0.3 + 0.5 * mood.tickle) { kick(rnd(-0.25, 0.25) + dir * 0.1, 0.55 + 0.6 * a, 0); }
+    if (i % 3 === 0) snd.giggle(2 + rnd(3) | 0, rnd(0.95, 1.12)); const d = 0.17; t += d; yield d; des.x = clamp(cm.x, world.xmin + 0.1, world.xmax);
+  }
+  osc.giggle = 0;
+  if (lie) { yield* rise(); }
+  // はあ…はあ… → ちらっ
+  base({ sq: 0.9, bf: 0.25, nod: 0.3 }, 2, 0.7); osc.brRate = 1.5; osc.brAmp = 2; snd.sigh(); yield 0.85; osc.brRate = 0.42; osc.brAmp = 1;
+  yield* lookAtYou(0.5);
+  if (wild() > 0.3) { snd.joy(); yield* hop(0, 0.06, 0.13, { spin: 0 }); }                                   // もういっかい！
+  else if (sweet() > 0.3) { pose({ lz: 0.24, nod: 0.25, sq: 0.95, tilt: 0.25 }, 1.6, 0.7); snd.ask(); yield 1; }
+  base(); yield 0.3;
+}
+/* --- なでられて、とろける --- */
+function* aStroked() {
+  ctl.fric = 0.5; let nodT = 0; osc.sway = 0.4; const b0 = mood.calm;
+  // さわられたのに気づく → ふっと力がぬける
+  if (b0 < 0.25) { osc.brHold = 1; pose({ sq: 1.05, ay: 0.04, by: 0.04 }, 5, 0.6); yield 0.2; osc.brHold = 0; pose({ ay: 0, by: 0 }, 1.5, 0.8); }
+  let lying = upness() < 0.45, t = 0;
+  while (true) {
+    const c = mood.calm, d = 0.1; t += d; osc.brRate = lerp(0.42, 0.24, c); osc.brAmp = lerp(1.1, 2, c);
+    ctl.tone = lerp(0.045, 0.014, ss(0.1, 1, c)); des.x = clamp(cm.x, world.xmin, world.xmax);
+    if (stroke.still > 1.1) {
+      if (c > 0.78) break;
+      if (!lying) { // もっと、と見上げてすりよる
+        ctl.tone = 0.05; yield* lookAtYou(0.7); pose({ lz: 0.2, lx: clamp((stroke.x - cm.x) * 1.5, -0.25, 0.25), tilt: 0.25, nod: 0.1 }, 1.4, 0.7); snd.ask(); yield [() => stroke.still < 0.3, 1.2 + sweet()];
+        if (stroke.still > 0.3) { base(); yield 0.4; return; } continue;
+      }
+      yield [() => stroke.still < 0.3, 1.2]; if (stroke.still > 0.3) { if (c > 0.45) break; yield* rise(); base(); yield 0.4; return; } continue;
+    }
+    const hx = clamp((stroke.x - cm.x) / 0.22, -1, 1), hy = clamp((stroke.y - cm.y) / 0.28, -1, 1), up = 1 - lying * 0.75;
+    if (!lying) {
+      // 手のほうへ、頭をおしつける
+      const nd = Math.sin(t * 2.1) > 0.6 && c > 0.4 ? 0.3 : 0;
+      pose({ sq: lerp(1.0, 0.8, c) + 0.05 * Math.max(0, hy) * (1 - c), lx: hx * 0.16, bs: hx * 0.22, tilt: hx * 0.28, nod: lerp(0.02, 0.42, c) + nd, bf: lerp(0.05, 0.3, c), pear: 0.5 + 0.5 * c, ay: -0.05 * c, by: -0.05 * c, az: 0.05 * c, bz: 0.05 * c, lz: 0.06 }, 1.5, 0.8);
+      if (c > 0.6) { lying = true; yield* liedown(hx >= 0 ? -1 : 1); }
+    } else pose({ sq: 0.98 + 0.03 * Math.sin(t * 1.3), bs: hx * 0.1, bf: 0.12, nod: 0.1, tw: hx * 0.08 }, 1, 0.9);
+    if (c >= 0.995) break; yield d;
+  }
+  start('sleep', aSleep);
+}
+/* 舟をこいで、ことん */
+function* liedown(side) {
+  ctl.bal = 1; ctl.fric = 0.5; const s = side || (rnd() < 0.5 ? 1 : -1);
+  pose({ nod: 0.75, bf: 0.4, sq: 0.82, lx: 0, lz: 0.05, tilt: 0 }, 0.9, 0.9); yield 0.75;
+  pose({ nod: 0.0, bf: 0.05, sq: 0.95 }, 4.5, 0.6); yield 0.28;                                              // はっ
+  pose({ nod: 0.7, bf: 0.35, sq: 0.84, tilt: s * 0.25 }, 0.8, 0.9); yield 0.8;
+  // 向きを変えながら倒れる
+  const x = clamp(cm.x, onBed() ? BED.x0 + 0.36 : world.xmin + 0.15, onBed() ? world.xmax : BED.x0 - 0.42); des.x = x;
+  des.yaw = s * 1.12; des.pitch = Math.PI / 2 * 0.97; ctl.of = 0.62; ctl.oz = 0.95; ctl.tone = 0.034; ctl.fric = 0.25;
+  pose({ ...REST0, pear: 0, bf: 0.1, sq: 0.98, tw: s * 0.1 }, 1, 0.9); snd.sigh(); yield 1.15; ctl.tone = 0.018; ctl.fric = 0.7; yield 0.3;
+}
+/* 起きあがる：かどがぴくっ → ひじをつくように → よいしょ */
+function* rise(quick) {
+  chooseSym(); ctl.bal = 0; const w = tempo() * (quick ? 1.4 : 1); des.x = cm.x; des.z = cm.z; ctl.hold = 0.4; ctl.fric = 0.6; ctl.tone = 0.035;
+  pose({ ...REST0, by: 0.07, bz: 0.05 }, 7, 0.35); snd.rustle(0.6); yield 0.16 / w; pose({ by: 0, bz: 0 }, 6, 0.4); yield 0.22 / w;
+  const m = qMat(qFit), fr = m[5] >= 0 ? 1 : -1;                                                               // 表が上なら腹筋、下ならのけぞり
+  pose({ bf: 0.55 * fr, nod: 0.35 * fr, sq: 0.92, pear: 0.5, cx: -0.04, dx: 0.04 }, 2.6, 0.7); ctl.tone = 0.055; yield 0.3 / w;
+  qCmd = qFit.slice(); wCmd.fill(0); des.pitch = 0; des.yaw = clamp(des.yaw, -0.5, 0.5) * 0.3; ctl.bal = 1; ctl.of = 0.85 * w; ctl.oz = 0.72; ctl.hold = 0.8; ctl.fric = 0.35;
+  pose({ lx: 0, lz: 0, sq: 0.9 }, 2, 0.7); snd.effort(0.95); yield [() => upness() > 0.9, 1.3 / w];
+  ctl.of = 1.5; base({ sq: 1.04 }, 2.6, 0.45); ctl.tone = 0.055; ctl.fric = 0.72; yield 0.28 / w;
+}
+function* aSleep() {
+  mood.calm = 1; mood.asleep = true; if (upness() > 0.45) yield* liedown(rnd() < 0.5 ? 1 : -1);
+  ctl.tone = 0.016; ctl.fric = 0.75; ctl.hold = 0.3; osc.brRate = 0.2; osc.brAmp = 3; osc.sway = 0;
+  pose({ ...REST0, sq: 0.97, bf: 0.1 }, 0.8, 0.9);
+  const n = 3 + (rnd(3) | 0);
+  for (let i = 0; i < n; i++) {
+    yield rnd(4.5, 7); const r = rnd();
+    if (r < 0.45) { pose({ by: 0.05, bz: 0.05 }, 7, 0.35); yield 0.12; pose({ by: 0, bz: 0 }, 5, 0.4); yield 0.2; pose({ cy: -0.04, cz: 0.05 }, 6, 0.4); yield 0.12; pose({ cy: 0, cz: 0 }, 3, 0.6); }   // ゆめでぴくっ
+    else if (r < 0.8) { ctl.tone = 0.035; pose({ tw: rnd(-0.35, 0.35), bs: rnd(-0.25, 0.25), sq: 0.9 }, 1, 0.8); snd.rustle(1); yield 0.9; pose({ tw: 0, bs: rnd(-0.12, 0.12), sq: 0.97 }, 0.7, 0.9); ctl.tone = 0.016; snd.sigh(); }  // ねがえり
+  }
+  yield 3; yield* wake();
+}
+function* wake() {                                              // のび〜〜 ぷるぷる ふう
+  mood.asleep = false; mood.calm = 0.12; mood.sinceTouch = Math.min(mood.sinceTouch, 6); osc.brRate = 0.42; osc.brAmp = 1; osc.sway = 1;
+  yield* rise(); snd.yawn(); osc.brHold = 1;
+  pose({ sq: 0.85, nod: 0.3 }, 1.6, 0.8); yield 0.4;
+  pose({ sq: 1.24, nod: -0.35, bf: -0.25, pear: 0, ax: -0.07, bx: 0.07, ay: 0.09, by: 0.09, puff: undefined ? 1 : 1, tilt: 0.1 }, 1.1, 0.8); yield 0.55; osc.tremble = 1; yield 0.65; osc.tremble = 0; osc.brHold = 0;
+  base({ sq: 0.88 }, 2.4, 0.5); snd.sigh(); yield 0.6; yield* lookAtYou(0.8); base(); yield 0.4;
+}
+function* aWake() { yield* wake(); }
+function* aStir(px) {                                           // ねているときに、つつかれた
+  mood.asleep = true; ctl.tone = 0.045; ctl.fric = 0.6; const d = Math.sign(cm.x - px) || 1; yield 0.25;
+  pose({ bs: d * 0.35, tw: d * 0.35, sq: 0.86, by: 0.05 }, 2.2, 0.6); snd.sigh(); snd.rustle(1); yield 0.7; pose({ ...REST0, bf: 0.1, sq: 0.97 }, 0.9, 0.8); yield 0.6; start('sleep', aSleep);
+}
+function* aStartle() {                                          // はっ！
+  mood.asleep = false; mood.calm = 0; chooseSym(); ctl.tone = 0.1; osc.brHold = 1; pose({ ...REST0, sq: 1.12, ay: 0.08, by: 0.08, cy: -0.05, dy: -0.05 }, 8, 0.5); snd.notice(); kick(0, 0.9, 0); yield 0.35; osc.brHold = 0; yield* rise(true); osc.shake = 0.7; yield 0.4; osc.shake = 0; yield* lookAtYou(0.7); base(); yield 0.3;
+}
+/* --- 持ちあげられる --- */
+function* aHeld() {
+  mood.calm = Math.max(0, mood.calm - 0.25); ctl.bal = 0; ctl.hold = 0; ctl.tone = 0.06; osc.brHold = 1;
+  pose({ ...REST0, pear: 0.2, sq: 1.02, ax: -0.05, bx: 0.05, cx: -0.05, dx: 0.05, cy: 0.05, dy: 0.05 }, 6, 0.5); snd.notice(); yield 0.24;     // ぴーん
+  osc.brHold = 0; ctl.tone = 0.012; pose({ ...REST0, sq: 1.03, bf: 0.08 }, 1.6, 0.8); yield 0.8;                                             // だらーん
+  while (true) {
+    if (rnd() < 0.3 + 0.6 * wild()) { ctl.tone = 0.045; const n = 2 + (wild() * 4 | 0); for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1; pose({ bs: s * 0.42, tw: s * 0.4, cz: s * 0.08, dz: -s * 0.08 }, 4.5, 0.5); snd.rustle(0.7); yield 0.17; } if (wild() > 0.2) snd.giggle(3); pose({ bs: 0, tw: 0, cz: 0, dz: 0 }, 2, 0.7); yield 0.25; ctl.tone = 0.012; }  // じたばた
+    else if (sweet() > 0.15) { ctl.tone = 0.03; pose({ bf: 0.7, sq: 0.88, cz: 0.08, dz: 0.08, az: 0.05, bz: 0.05 }, 1.2, 0.8); snd.ask(); yield 1.6; }   // きゅっと丸まる
+    yield rnd(0.6, 1.8); pose({ ...REST0, sq: 1.03, bf: 0.08 }, 1.5, 0.8); ctl.tone = 0.012;
+  }
+}
+const drop = { h: 0, v: 0, fell: false, speed: 0 };
+function* aFall() {
+  ctl.bal = 0; ctl.hold = 0; ctl.tone = 0.03; ctl.kd = 0.012; ctl.fric = 0.45; drop.fell = false; drop.speed = 0;
+  pose({ ...REST0, ax: -0.05, bx: 0.05, cx: -0.05, dx: 0.05, sq: 1.02 }, 4, 0.5);
+  yield [() => contact.n > 20, 1.6]; const imp = drop.speed;
+  ctl.tone = 0.01; ctl.kd = 0.03; pose({ ...REST0, sq: 1 }, 2, 0.8);
+  if (imp > 2.1) { // どさっ。しーん…
+    yield 0.55 + 0.45 * (1 - wild()); yield* rise(); osc.shake = 1; snd.rustle(1.3); yield 0.5; osc.shake = 0; yield* lookAtYou(0.45);
+    if (wild() > 0.2 || rnd() < 0.4) { snd.joy(); yield* hop(0, 0.05, 0.12 + 0.08 * wild(), { chain: 0 }); }
+    else { pose({ sq: 0.88, nod: 0.3, ay: -0.04, by: -0.04, az: 0.05, bz: 0.05 }, 2, 0.8); yield 0.6; }
+  } else { // そっとおろしてもらえた
+    yield 0.35; remember(0.035); if (mood.calm > 0.55) { start('sleep', aSleep); return; }
+    yield* rise(); pose({ bs: 0.16, sq: 0.94 }, 3, 0.5); yield 0.16; pose({ bs: -0.16 }, 3, 0.5); yield 0.16; pose({ bs: 0, sq: 1.04, lz: 0.14, tilt: 0.2, nod: -0.05 }, 2.2, 0.55); snd.ask(); yield 0.8;
+  }
+  if (onBed() && mood.tBed < 6) { mood.tFloor = 0; snd.joy(); yield* hop(0, 0, 0.13, { chain: 1 }); yield* hop(0, 0, 0.1, { chain: 1, pre: 0.1 }); }
+  base(); yield 0.4;
+}
+function* aSquish() { ctl.tone = 0.06; pose({ sq: 1.16, ay: 0.05, by: 0.05 }, 5, 0.35); snd.pop(); yield 0.3; base({ sq: 0.95 }, 3, 0.45); yield 0.3; osc.shake = 0.35; yield 0.3; osc.shake = 0; yield* lookAtYou(0.7); base(); yield 0.3; }
+function* aHands() {                                            // おされている：指をじっと見て、耐える
+  ctl.tone = 0.045; osc.brHold = 1; const h = clamp((press.x - cm.x) / 0.2, -1, 1); pose({ sq: 0.9, tilt: h * 0.2, nod: -0.05 }, 3, 0.6); yield 0.5; osc.brHold = 0; osc.tremble = 0.4; yield [() => !press.on, 30];
+}
+function* aRise() { yield* rise(); base(); yield 0.4; }
+function* aEdge() {                                             // ベッドのふちにひっかかった
+  const up = cm.y > 0.4; ctl.bal = 0.7; ctl.tone = 0.05; ctl.fric = 0.15; des.pitch = 0; osc.kickf = 1; snd.effort();
+  ctl.drive = up ? { x: BED.x0 + 0.32, y: BED.top + 0.24, k: 50, c: 9, max: 22 } : { x: BED.x0 - 0.36, k: 40, c: 8, max: 10 }; yield 0.8; ctl.drive = null; osc.kickf = 0; des.x = cm.x; des.z = cm.z; yield 0.3; chooseSym(); yield* rise(); base(); yield 0.3;
+}
+function* aIntro() {                                            // ただのまくら…と思ったら
+  ctl.bal = 0; ctl.tone = 0.02; osc.brAmp = 0; yield 1.5; osc.brAmp = 1.6; osc.brRate = 0.3; yield 1.2;
+  chooseSym(); ctl.tone = 0.035; pose({ by: 0.08, bz: 0.07 }, 7, 0.35); snd.rustle(0.8); yield 0.16; pose({ by: 0, bz: 0 }, 5, 0.4); yield 0.7;
+  osc.brRate = 0.42; osc.brAmp = 1; yield* rise(); osc.shake = 0.6; snd.rustle(1); yield 0.45; osc.shake = 0; base(); yield 0.35;
+  osc.brHold = 1; pose({ sq: 1.08, ay: 0.05, by: 0.05 }, 6, 0.5); snd.notice(); yield 0.3; osc.brHold = 0; yield* lookAtYou(1.1); base(); yield 0.5;
+}
+
+/* --- つぎに何をしたくなるか --- */
+let lastPick = '';
+const think = () => {
+  if (grabs.size) return start('held', aHeld);
+  if (contact.n < 12 && contact.air < 1) return;
+  const s = sweet(), w = wild(), bed = onBed();
+  if (!bed && cm.x > BED.x0 - 0.16 && cm.y > 0.24 && contact.bed > 10 && contact.floor < 12) return start('edge', aEdge);
+  if (!bed && cm.x > BED.x0 + 0.05 && cm.y < BED.top - 0.06) return start('edge', aEdge);
+  if (upness() < 0.6) return start('rise', aRise);
+  if (attn.fresh) { attn.fresh = false; return start('attend', aAttend, attn.x, attn.y, attn.z); }
+  const L = bed ? { idle: 2, play: 0.8 + 3 * w, beg: s * 3 * ss(4, 12, mood.sinceTouch), nap: 2.2 * ss(9, 26, mood.sinceTouch) * (1 - 0.5 * w) + s * 0.4, leave: 2.5 * ss(8, 25, mood.tBed) * (0.6 + w) }
+                : { idle: 1.6, play: 0.5 + 2.5 * w, beg: 0.4 + s * 3 * ss(4, 12, mood.sinceTouch), climb: 5 * ss(3, 15, mood.tFloor), nap: 1.2 * ss(35, 80, mood.sinceTouch) };
+  if (L[lastPick]) L[lastPick] *= lastPick === 'idle' ? 0.5 : 0.1;
+  let sum = 0; for (const k in L) sum += L[k]; let r = rnd(sum), pick = 'idle'; for (const k in L) { r -= L[k]; if (r <= 0) { pick = k; break; } }
+  lastPick = pick;
+  start(pick, { idle: aIdle, play: aPlay, beg: aBeg, climb: aClimb, nap: aSleep, leave: leaveBed }[pick]);
+};
+const BUSY = { climb: 1, held: 1, fall: 1, tickled: 1, stroked: 1, sleep: 1, edge: 1, startle: 1, stir: 1, intro: 1, attend: 1, leave: 1 };
+
+const moodStep = dt => {
+  time += dt; mood.sinceTouch += dt; if (onBed()) { mood.tBed += dt; mood.tFloor = 0; } else mood.tFloor += dt;
+  mood.tickle = Math.max(0, mood.tickle - dt * 0.17);
+  stroke.still += dt; stroke.amt = lerp(stroke.amt, stroke.on, 1 - Math.exp(-dt * 6)); stroke.on *= Math.exp(-dt * 4);
+  if (stroke.still < 0.25 && !grabs.size) mood.calm = Math.min(1, mood.calm + dt * 0.13); else if (!mood.asleep) mood.calm = Math.max(0, mood.calm - dt * 0.035);
+  mood.night = lerp(mood.night, mood.asleep ? 1 : mood.calm > 0.6 ? 0.5 : 0, 1 - Math.exp(-dt * (mood.asleep ? 0.45 : 0.9)));
+  persona.look += clamp(persona.p - persona.look, -dt * 0.12, dt * 0.12);
+  if (saveT > 0 && (saveT -= dt) <= 0) save();
+  attn.age += dt; attn.moved = Math.max(0, attn.moved - dt * 0.3);
+  // なでられたら、いましていることをやめて
+  if (stroke.amt > 0.35 && stroke.still < 0.2 && !grabs.size && act && act.name !== 'stroked' && act.name !== 'sleep' && act.name !== 'stir' && act.name !== 'fall' && !climbState.hang) start('stroked', aStroked);
+  if (!act) { climbState.hang = false; think(); }
+  else if (attn.fresh && attn.age < 1.2 && !BUSY[act.name] && !grabs.size && contact.n > 12) { attn.fresh = false; start('attend', aAttend, attn.x, attn.y, attn.z); }
+  actStep(dt);
+  if (act && act.name !== 'climb' && act.name !== 'attend') climbState.hang = false;
+  // --- 重ねる動き：息・ゆらぎ・笑い・ぶるぶる
+  const hold = osc.brHold ? 0.15 : 1; osc.breath = lerp(osc.breath, hold, dt * 8);
+  const ph0 = osc.ph; osc.ph += dt * osc.brRate * (osc.brHold ? 0.2 : 1); const f = osc.ph % 1;
+  if (mood.asleep || osc.brAmp > 1.5) { if ((ph0 % 1) > f) snd.breath(true, 0.42 / osc.brRate, osc.brAmp * 0.4); if ((ph0 % 1) < 0.45 && f >= 0.45) snd.breath(false, 0.5 / osc.brRate, osc.brAmp * 0.4); }
+  const br = (f < 0.42 ? 0.5 - 0.5 * Math.cos(f / 0.42 * Math.PI) : 0.5 + 0.5 * Math.cos((f - 0.42) / 0.58 * Math.PI)) * osc.breath * osc.brAmp;
+  const s = sweet(), w = wild(), t = time;
+  O.sq = 0.014 * br; O.puff = 0.035 * br + 0.13 * s - 0.05 * w;
+  const sw = osc.sway * hold;
+  O.bs = sw * 0.035 * Math.sin(t * 0.9) + osc.giggle * 0.17 * Math.sin(t * 19); O.tilt = sw * 0.05 * Math.sin(t * 0.63 + 1) + osc.giggle * 0.13 * Math.sin(t * 19 - 1.1);
+  O.bf = osc.giggle * 0.12 * Math.sin(t * 14 + 1); O.nod = sw * 0.04 * Math.sin(t * 0.47);
+  O.tw = osc.giggle * 0.42 * Math.sin(t * 16.5) + osc.shake * 0.62 * Math.sin(t * 27) + osc.tremble * 0.03 * Math.sin(t * 60);
+  O.lx = osc.shake * 0.03 * Math.sin(t * 27 + 1); O.lz = 0; O.yaw = 0;
+  osc.kickP += dt * 15 * osc.kickf; const kk = osc.kickf * 0.115;
+  O.cy = kk * Math.max(0, Math.sin(osc.kickP)); O.dy = kk * Math.max(0, -Math.sin(osc.kickP)); O.cz = -kk * Math.cos(osc.kickP) * 0.8; O.dz = kk * Math.cos(osc.kickP) * 0.8;
+  O.ay = osc.tremble * 0.006 * Math.sin(t * 55); O.by = osc.tremble * 0.006 * Math.sin(t * 58);
+  springStep(dt);
+  snd.level(stroke.amt * clamp(stroke.speed * 1.4, 0.2, 1), stroke.amt * (0.3 + mood.calm) * (mood.asleep ? 0.4 : 1));
+};
+const onLand = v => {
+  snd.thump(clamp(v / 4.2, 0.08, 1)); drop.speed = Math.max(drop.speed, v);
+  if (contact.bed > contact.floor) bedDent.v += v * 0.22;
+  if (act && act.name === 'fall' && !drop.fell) { drop.fell = true; if (v > 2.5) remember(-0.07 - 0.03 * (v - 2.5)); }
+};
+
+/* ---------- 6. 指 ---------- */
+const cam = { x: 0, y: 1.75, z: 4.6, tx: 0, ty: 0.52, tz: -0.1, fov: 0.42, vp: null, inv: null };
+let W = 1, H = 1;
+const ray = (sx, sy) => {                                        // 画面 → 世界の光線
+  const a = cam.basis, nx = (sx / W * 2 - 1) * a.t * W / H, ny = (1 - sy / H * 2) * a.t;
+  const d = [a.f[0] + a.r[0] * nx + a.u[0] * ny, a.f[1] + a.r[1] * nx + a.u[1] * ny, a.f[2] + a.r[2] * nx + a.u[2] * ny], l = Math.hypot(...d);
+  return { o: [cam.x, cam.y, cam.z], d: [d[0] / l, d[1] / l, d[2] / l] };
+};
+const pick = r => {                                              // 光線にいちばん近いまくらの点（少し外れてもよい）
+  let bi = -1, bs = 1e9, out = 1e9; const [ox, oy, oz] = r.o, [dx, dy, dz] = r.d;
+  for (let i = 0; i < N; i++) {
+    const k = i * 3, x = X[k] - ox, y = X[k + 1] - oy, z = X[k + 2] - oz, t = x * dx + y * dy + z * dz, d2 = x * x + y * y + z * z - t * t;
+    if (d2 < out) out = d2; const s = t + Math.max(0, Math.sqrt(Math.max(0, d2)) - 0.022) * 14; if (s < bs) { bs = s; bi = i; }
+  }
+  return { i: bi, out: Math.sqrt(Math.max(0, out)), x: X[bi * 3], y: X[bi * 3 + 1], z: X[bi * 3 + 2] };
+};
+const atZ = (r, z) => { const t = (z - r.o[2]) / r.d[2]; return [r.o[0] + r.d[0] * t, r.o[1] + r.d[1] * t, z]; };
+const surface = r => {                                           // ベッド・床・壁のどこか
+  let t = (BED.top - r.o[1]) / r.d[1], x = r.o[0] + r.d[0] * t, z = r.o[2] + r.d[2] * t;
+  if (t > 0 && x > BED.x0 && x < BED.x1 && z < BED.z1 && z > BED.z0) return { x, y: BED.top, z, k: 'bed' };
+  t = (BED.z1 - r.o[2]) / r.d[2]; x = r.o[0] + r.d[0] * t; let y = r.o[1] + r.d[1] * t; if (x > BED.x0 && y < BED.top && y > 0) return { x, y, z: BED.z1, k: 'bed' };
+  t = -r.o[1] / r.d[1]; x = r.o[0] + r.d[0] * t; z = r.o[2] + r.d[2] * t; if (t > 0 && z > -1.6) return { x, y: 0, z, k: 'floor' };
+  const p = atZ(r, -1.6); return { x: p[0], y: p[1], z: -1.6, k: 'wall' };
+};
+const fingers = new Map();
+const press = { on: false, x: 0, y: 0, z: 0 };
+const glow = { x: 0, y: 0, z: 0, a: 0, on: false };
+let pokeTimes = [];
+
+const down = (id, sx, sy) => {
+  snd.init(); const r = ray(sx, sy), h = pick(r), f = { id, sx, sy, r, t: 0, path: 0, rev: 0, mode: 'air', hx: 0, hy: 0, wx: 0, wy: 0, w0x: 0, w0y: 0, dirx: 0, diry: 0, sp: 0, f: 0 };
+  if (h.out < 0.075) {
+    f.mode = 'touch'; f.hit = h; f.depth = h.z; const p = atZ(r, h.z); f.wx = f.w0x = p[0]; f.wy = f.w0y = p[1]; snd.poke(0.55); mood.sinceTouch = 0;
+  } else {
+    const s = surface(r); f.s = s; attn.on = true; attn.x = s.x; attn.y = s.y; attn.z = s.z; attn.age = 0; attn.fresh = true; attn.moved = 0; mood.sinceTouch = Math.min(mood.sinceTouch, 5);
+    snd.tap(s.k === 'bed'); if (s.k === 'bed') { tapDent.x = s.x; tapDent.z = Math.min(s.z, 0.3); tapDent.on = true; tapDent.v += 0.5; if (onBed() && Math.hypot(s.x - cm.x, s.z - cm.z) < 0.7 && contact.n > 12) kick(0, 0.45, 0); }
+    Object.assign(glow, { x: s.x, y: s.y, z: s.z, on: true });
+  }
+  fingers.set(id, f);
+};
+const move = (id, sx, sy) => {
+  const f = fingers.get(id); if (!f) return; f.sx = sx; f.sy = sy; f.r = ray(sx, sy);
+  if (f.mode === 'air') {
+    const s = surface(f.r), d = Math.hypot(s.x - attn.x, s.y - attn.y, s.z - attn.z); attn.x = s.x; attn.y = s.y; attn.z = s.z; attn.moved += d; Object.assign(glow, { x: s.x, y: s.y, z: s.z });
+    if (s.k === 'bed') { tapDent.x = s.x; tapDent.z = Math.min(s.z, 0.3); tapDent.on = true; } else tapDent.on = false;
+    if (attn.moved > 0.4) { attn.fresh = true; attn.age = 0; attn.moved = 0; }
+  }
+};
+const grab = f => {
+  const p = pick(f.r), ids = [], w = [], off = [], c = [X[p.i * 3], X[p.i * 3 + 1], X[p.i * 3 + 2]];
+  for (let i = 0; i < N; i++) { const k = i * 3, d = Math.hypot(X[k] - c[0], X[k + 1] - c[1], X[k + 2] - c[2]); if (d < 0.1) { ids.push(i); w.push(Math.pow(1 - d / 0.1, 0.7)); off.push((X[k] - c[0]) * 0.6, (X[k + 1] - c[1]) * 0.6, (X[k + 2] - c[2]) * 0.6); } }
+  f.mode = 'grab'; f.lift = 0; grabs.set(f.id, { ids, w, off, k: 0.05, x: c[0], y: c[1], z: c[2], sp: 0 }); press.on = false; pins.length = 0; climbState.hang = false; mood.sinceTouch = 0; f.rough = 0;
+  if (!act || act.name !== 'held') start('held', aHeld);
+};
+const up = (id, cancel) => {
+  const f = fingers.get(id); if (!f) return; fingers.delete(id);
+  if (f.mode === 'air') { tapDent.on = false; glow.on = false; return; }
+  if (f.mode === 'grab') { grabs.delete(id); if (!grabs.size) { drop.h = cm.y; start('fall', aFall); snd.whoosh(0.4); } return; }
+  press.on = false; if (cancel) { if (act && act.name === 'hands') start('squish', aSquish); return; }
+  if (climbState.hang) { climbState.boost = 1; kick(0.1, 0.8, 0); snd.poke(1); return; }           // おしりをおしてあげた
+  if (f.t < 0.42 && f.path < 0.07) poke(f); else if (act && act.name === 'hands') { start('squish', aSquish); }
+};
+const poke = f => {
+  const now = time; pokeTimes = pokeTimes.filter(t => now - t < 2.2); pokeTimes.push(now); snd.poke(1);
+  const h = f.hit, d = f.r.d; for (let i = 0; i < N; i++) { const k = i * 3, q = ((X[k] - h.x) ** 2 + (X[k + 1] - h.y) ** 2 + (X[k + 2] - h.z) ** 2) / 0.012, w = Math.exp(-q) * 1.9; if (w < 0.02) continue; V[k] += d[0] * w; V[k + 1] += d[1] * w * 0.4; V[k + 2] += d[2] * w; }
+  if (pokeTimes.length > 4) remember(-0.03);
+  if (mood.asleep) { mood.wakes = (mood.wakes || 0) + 1; if (mood.wakes < 3) { start('stir', aStir, h.x); return; } mood.wakes = 0; start('startle', aStartle); return; }
+  mood.wakes = 0; mood.calm = Math.max(0, mood.calm - 0.3); mood.tickle = Math.min(1, mood.tickle + 0.26);
+  if (act && act.name === 'fall') return;
+  start('tickled', aTickled, h.x, h.y, true);
+};
+/* 毎コマ：なでているのか、つまんで持ち上げたいのか */
+const fingerStep = dt => {
+  for (const f of fingers.values()) {
+    f.t += dt;
+    if (f.mode === 'touch') {
+      const p = atZ(f.r, f.depth), dx = p[0] - f.wx, dy = p[1] - f.wy, d = Math.hypot(dx, dy); f.wx = p[0]; f.wy = p[1]; f.vx = dx / dt; f.vy = dy / dt; f.sp = lerp(f.sp, d / dt, 0.25); f.path += d; mood.sinceTouch = 0;
+      if (d > 0.0015) { const l = Math.hypot(f.dirx, f.diry) || 1; if (f.path > 0.05 && (dx * f.dirx + dy * f.diry) / (l * d) < -0.3) { f.rev++; f.dirx = dx * 3; f.diry = dy * 3; } f.dirx = lerp(f.dirx, dx / d, 0.2); f.diry = lerp(f.diry, dy / d, 0.2); }
+      const h = pick(f.r); f.hit = h; const net = Math.hypot(p[0] - f.w0x, p[1] - f.w0y), rise = p[1] - f.w0y;
+      if (f.t > 0.42 && f.path < 0.05) f.long = true;
+      const away = h.out > (f.rev > 1 ? 0.2 : 0.085), straightUp = f.rev === 0 && rise > 0.25 && f.path < 0.5, pull = f.long && net > 0.06;
+      if (climbState.hang && f.t > 0.12 && !climbState.boost) { climbState.boost = 1; snd.poke(0.8); kick(0.1, 0.6, 0); f.path = 1; }
+      if (!climbState.hang && (away || straightUp || pull)) { grab(f); continue; }
+      f.f = Math.min(1, f.f + dt * 9);
+      if (f.sp > 0.05 && f.path > 0.05 && h.out < 0.06) {
+        if (f.sp < 2.4) { stroke.on = 1; stroke.still = 0; stroke.x = p[0]; stroke.y = p[1]; stroke.speed = f.sp; remember(dt * 0.018 * (f.sp < 1.2 ? 1 : 0.3)); f.fast = 0; }
+        else { f.fast = (f.fast || 0) + dt; if (f.fast > 0.35) { f.fast = 0; remember(-0.02); mood.calm = 0; mood.tickle = Math.min(1, mood.tickle + 0.3); if (act && act.name !== 'tickled' && !mood.asleep) start('tickled', aTickled, h.x, h.y, true); } }  // ごしごし→くすぐったい
+      }
+      press.on = f.long && f.path < 0.09; press.x = h.x; press.y = h.y;
+      if (press.on && act && !['hands', 'sleep', 'stir', 'stroked', 'fall'].includes(act.name) && !climbState.hang) start('hands', aHands);
+      const k = act && act.name === 'hands' ? 1.4 : 1;
+      for (let i = 0; i < N; i++) { const q = i * 3, e = ((X[q] - h.x) ** 2 + (X[q + 1] - h.y) ** 2 + (X[q + 2] - h.z) ** 2) / 0.0042; if (e < 5) { const m = Math.exp(-e) * 0.045 * k; if (dent[i] < m) dent[i] = lerp(dent[i], m, 1 - Math.exp(-dt * 5)); } }
+    } else if (f.mode === 'grab') {
+      const g = grabs.get(f.id); if (!g) continue; g.k = Math.min(0.55, g.k + dt * 1.6); f.lift = Math.min(1, f.lift + dt * 2.4); mood.sinceTouch = 0;
+      let p = atZ(f.r, 0.1); if (p[1] < 0.16) { const t = (0.16 - f.r.o[1]) / f.r.d[1]; p = [f.r.o[0] + f.r.d[0] * t, 0.16, clamp(f.r.o[2] + f.r.d[2] * t, 0, 0.55)]; }
+      let tx = clamp(p[0], world.xmin - 0.12, world.xmax + 0.1), ty = clamp(p[1], 0.1, 1.55), tz = p[2];
+      if (tx > BED.x0 - 0.12) { const n = ss(BED.x0 - 0.12, BED.x0 + 0.1, tx); ty = Math.max(ty, lerp(0.1, BED.top + 0.16, n)); tz = lerp(tz, Math.min(tz, 0.1), n); }
+      const a = 1 - Math.exp(-dt * lerp(8, 26, f.lift)), ox = g.x, oy = g.y; let mx = (tx - g.x) * a, my = (ty - g.y) * a, mz = (tz - g.z) * a; const l = Math.hypot(mx, my, mz), mxs = 6 * dt; if (l > mxs) { mx *= mxs / l; my *= mxs / l; mz *= mxs / l; }
+      g.x += mx; g.y += my; g.z += mz; const v = Math.hypot(g.x - ox, g.y - oy) / dt; g.sp = lerp(g.sp, v, 0.1);
+      if (g.sp > 2.6) { f.rough += dt; if (f.rough > 0.5) { f.rough = 0; remember(-0.045); if (wild() > 0.1) snd.giggle(3); } }          // ぶんぶん
+    }
+  }
+  glow.a = lerp(glow.a, glow.on ? 1 : 0, 1 - Math.exp(-dt * (glow.on ? 14 : 3)));
+};
+const fingerForces = dt => {
+  for (const f of fingers.values()) if (f.mode === 'touch' && f.f > 0 && f.hit.out < 0.09) {
+    const h = f.hit, d = f.r.d, F = f.f * (14 + 420 * ctl.tone) * (f.long ? 1.5 : 1) * dt, vx = clamp(f.vx || 0, -1.4, 1.4), vy = clamp(f.vy || 0, -1.4, 1.4);
+    for (let i = 0; i < N; i++) {
+      const k = i * 3, q = ((X[k] - h.x) ** 2 + (X[k + 1] - h.y) ** 2 + (X[k + 2] - h.z) ** 2) / 0.0062; if (q > 6) continue; const w = Math.exp(-q);
+      V[k] += d[0] * F * w; V[k + 1] += d[1] * F * w; V[k + 2] += d[2] * F * w;
+      const g = w * 0.13; V[k] += (vx - V[k]) * g; V[k + 1] += (vy - V[k + 1]) * g;                               // 布が指についてくる
+    }
+  }
+};
+
+/* ---------- 7. 描画 ---------- */
+const cv = document.getElementById('c');
+let gl, R = null;
+const V3 = { n: a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); }, x: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], d: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] };
+const mm = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; };
+const viewM = (e, r, u, f) => [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -V3.d(r, e), -V3.d(u, e), V3.d(f, e), 1];
+const LDIR = V3.n([-0.62, 1.15, 0.82]);
+const LVP = (() => { const f = LDIR.map(x => -x), r = V3.n(V3.x(f, [0, 1, 0])), u = V3.x(r, f), e = [0.15 + LDIR[0] * 5, 0.45 + LDIR[1] * 5, -0.1 + LDIR[2] * 5], s = 1.75, n = 1, fa = 9; return mm([1 / s, 0, 0, 0, 0, 1 / s, 0, 0, 0, 0, -2 / (fa - n), 0, 0, 0, -(fa + n) / (fa - n), 1], viewM(e, r, u, f)); })();
+
+const COMMON = `#version 300 es
+precision highp float; precision highp sampler2DShadow;
+uniform sampler2DShadow uSh; uniform mat4 uLVP; uniform vec3 uL,uCam; uniform float uPen,uNight; uniform vec4 uS[12]; uniform vec4 uGlow;
+float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+vec2(1,1)),f.x),f.y);}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+float shadow(vec3 p,vec3 n,float pen){
+  vec4 q=uLVP*vec4(p+n*.012,1.);vec3 s=q.xyz*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.)return 1.;
+  float a=ign(gl_FragCoord.xy)*6.2832,r=0.;
+  for(int i=0;i<14;i++){float k=sqrt((float(i)+.5)/14.);float t=float(i)*2.39996+a;r+=texture(uSh,vec3(s.xy+vec2(cos(t),sin(t))*k*pen,s.z-.0018-.006*k*pen*20.));}
+  return r/14.;}
+float ballAO(vec3 p,vec3 n){float o=1.;for(int i=0;i<12;i++){vec3 d=uS[i].xyz-p;float l=length(d)+1e-4,r=uS[i].w;float c=clamp(dot(n,d/l)*.85+.15,0.,1.);o*=1.-.62*c*min(1.,r*r/(l*l));}return o;}
+vec3 KEY(){return mix(vec3(1.62,1.5,1.32),vec3(.34,.4,.58),uNight);}
+vec3 SKY(){return mix(vec3(.60,.67,.78),vec3(.25,.29,.44),uNight);}
+vec3 BNC(){return mix(vec3(.50,.43,.38),vec3(.22,.19,.24),uNight);}
+vec3 finish(vec3 c){c*=1.02;c=c*(1.+c*.12)/(1.+c*.42);c=pow(max(c,0.),vec3(1./2.2));c+=(ign(gl_FragCoord.xy+7.)-.5)/255.*1.5;return c;}
+`;
+const VS_S = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=2) in vec4 aM; uniform mat4 uLVP; uniform vec4 uDent,uTap;
+void main(){vec3 p=aP; if(aM.x>.5&&aM.x<2.5) p.y-=(uDent.w*exp(-dot(p.xz-uDent.xz,p.xz-uDent.xz)/.11)+uTap.w*exp(-dot(p.xz-uTap.xz,p.xz-uTap.xz)/.022))*smoothstep(.2,.44,p.y); gl_Position=uLVP*vec4(p,1.);}`;
+const FS_S = `#version 300 es
+precision mediump float; void main(){}`;
+const VS_R = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aM; uniform mat4 uVP; uniform vec4 uDent,uTap; out vec3 vP,vN; out vec4 vM;
+void main(){vec3 p=aP,n=aN; if(aM.x>.5&&aM.x<2.5){float t=smoothstep(.2,.44,p.y);vec2 a=p.xz-uDent.xz,b=p.xz-uTap.xz;float A=uDent.w*exp(-dot(a,a)/.11),B=uTap.w*exp(-dot(b,b)/.022);p.y-=(A+B)*t;vec2 g=(A*a*2./.11+B*b*2./.022)*t;n=normalize(n-vec3(g.x,0.,g.y)*max(n.y,0.));}
+ vP=p;vN=n;vM=aM;gl_Position=uVP*vec4(p,1.);}`;
+const FS_R = COMMON + `in vec3 vP,vN; in vec4 vM; out vec4 o;
+void main(){vec3 n=normalize(vN),p=vP;float m=vM.x;vec3 alb;float gr=0.,ao=1.;
+ if(m<.5){ if(p.y<.004&&n.y>.5){ // ゆか：毛足の短いじゅうたん
+    float a=vn(p.xz*230.),b=vn(p.xz*vec2(60.,75.)),c=vn(p.xz*2.1);alb=vec3(.545,.445,.36)*(.90+.10*a+.06*b+.07*c);
+    ao*=mix(.62,1.,smoothstep(0.,.5,p.z+1.6)); float bx=max(max(${(BED.x0 + 0.03).toFixed(3)}-p.x,p.z-${(BED.z1 - 0.02).toFixed(3)}),0.);ao*=mix(.42,1.,smoothstep(-.02,.42,bx));
+  } else { alb=vec3(.395,.475,.52)*(.975+.05*vn(p.xy*3.)); ao*=mix(.72,1.,smoothstep(0.,.6,p.y)); float bd=max(max(.3-p.x,p.y-.98),0.);ao*=mix(.72,1.,smoothstep(0.,.35,bd));} }
+ else if(m<1.5){alb=vec3(.345,.40,.555);float w=vn(p.xz*vec2(420.,420.)+p.y*400.);alb*=.93+.10*w;ao=vM.y;gr=.16;}
+ else if(m<2.5){alb=vec3(.80,.78,.74);ao=vM.y;gr=.12;}
+ else {float g=vn(vec2(p.x*3.+p.y*2.,p.y*46.+p.z*30.));alb=vec3(.46,.315,.215)*(.88+.17*g);ao=vM.y;}
+ float sh=shadow(p,n,uPen);float nl=dot(n,uL);float d=max(nl,0.);if(m>.5)d=max((nl+.25)/1.25,0.)*.96;
+ float ba=ballAO(p,n);
+ vec3 amb=mix(BNC(),SKY(),n.y*.5+.5);vec3 v=normalize(uCam-p);
+ // 窓あかりのやわらかなむら
+ float pool=.80+.34*exp(-dot(p.xz-vec2(-.5,.15),p.xz-vec2(-.5,.15))*.45);
+ vec3 c=alb*(KEY()*d*sh*.62*pool+amb*ao*mix(.35,1.,ba)*.86);
+ c+=alb*gr*pow(1.-max(dot(n,v),0.),3.)*SKY();
+ float gd=length(p-uGlow.xyz);c*=1.+uGlow.w*.30*exp(-gd*gd/.018);
+ vec2 q=(p.xy-vec2(.0,.6));c*=1.-.045*dot(q,q)*.9;
+ o=vec4(finish(c),1.);}`;
+const VS_P = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aM; layout(location=3) in vec4 aU; uniform mat4 uVP; out vec3 vP,vN; out vec4 vM,vU;
+void main(){vP=aP;vN=aN;vM=aM;vU=aU;gl_Position=uVP*vec4(aP,1.);}`;
+const FS_P = COMMON + `in vec3 vP,vN; in vec4 vM,vU; out vec4 o; uniform vec2 uPer; // sweet, wild
+float hgt(vec2 u,float sd){ // ぬいめから走るしわ＋くしゃくしゃ
+  vec2 a=1.-abs(u);float ed=sd*7.3;
+  float e1=exp(-a.x*7.)*smoothstep(0.,.05,a.x),e2=exp(-a.y*8.)*smoothstep(0.,.04,a.y);
+  float w1=(vn(vec2(u.y*17.+ed+sign(u.x)*5.,a.x*2.))-.5)*e1, w2=(vn(vec2(u.x*14.+ed+sign(u.y)*9.,a.y*2.))-.5)*e2;
+  float r=0.;{vec2 q=u*vec2(2.1,2.8)+ed;q+=1.1*vec2(vn(q*1.3+3.),vn(q*1.3+11.));float n=vn(q*1.5);r=abs(n-.5)*2.;r=1.-smoothstep(0.,.34,r);float n2=abs(vn(q*2.6+20.)-.5)*2.;r+=.55*(1.-smoothstep(0.,.3,n2));}
+  return (w1+w2)*(.012+.006*uPer.y-.003*uPer.x)+r*.0042*uPer.y;}
+void main(){vec3 n=normalize(vN),p=vP;vec3 v=normalize(uCam-p);if(!gl_FrontFacing)n=-n;
+ float pipe=vU.w;vec3 alb;
+ if(pipe<.5){float h=hgt(vU.xy,vU.z)+vM.y*.0; // 微分で凹凸
+  h+=.00016*(vn(vU.xy*vec2(150.,195.))-.5);
+  vec3 dx=dFdx(p),dy=dFdy(p);float hx=dFdx(h),hy=dFdy(h);vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);vec3 g=sign(det)*(hx*r1+hy*r2);n=normalize(abs(det)*n-g);}
+ vec3 c0=vec3(.905,.865,.785),cs=vec3(.93,.665,.655),cw=vec3(.93,.755,.36);
+ alb=mix(c0,cs,uPer.x*.85);alb=mix(alb,cw,uPer.y*.8);
+ vec3 pc=mix(vec3(.60,.50,.42),vec3(.78,.30,.33),uPer.x);pc=mix(pc,vec3(.80,.42,.12),uPer.y);
+ if(pipe<.5){alb*=.965+.035*vn(vU.xy*vec2(150.,195.));float st=smoothstep(.42,.5,abs(fract(vU.x*4.5)-.5));alb=mix(alb,mix(alb,pc,.16),st*.55);}
+ else alb=pc;
+ float sh=shadow(p,normalize(vN),.007);float nl=dot(n,uL);float d=max((nl+.38)/1.38,0.);d*=mix(.22,1.,min(sh,smoothstep(-.25,.25,nl)+.0));
+ float up=n.y*.5+.5;vec3 amb=mix(BNC()*1.15,SKY(),up);
+ float ao=vM.x*mix(1.,vM.y,.9);float th=pow(1.-max(dot(n,v),0.),2.6);
+ vec3 c=alb*(KEY()*d*.60+amb*ao*.86);
+ c+=alb*alb*KEY()*.10*(1.-sh)*vM.z*ao;            // うすいところは光がすける
+ c+=mix(vec3(1.),alb,.5)*SKY()*th*.17*ao;          // 綿毛のふちどり
+ o=vec4(finish(c),1.);}`;
+
+const boxMesh = (out, mat, c, h, r, seg, disp, aoF) => {        // 角のまるい箱（変形つき）
+  const F = [[0, 1, 2, 1], [0, 1, 2, -1], [1, 2, 0, 1], [1, 2, 0, -1], [2, 0, 1, 1], [2, 0, 1, -1]];
+  const pt = (f, a, b) => { const q = [0, 0, 0], [i, j, k, s] = f; const e = [0, 0, 0]; e[i] = a * h[i]; e[j] = b * h[j]; e[k] = s * h[k];
+    const n = [0, 0, 0]; for (let d = 0; d < 3; d++) { const m = Math.max(0, h[d] - r), cl = clamp(e[d], -m, m); n[d] = e[d] - cl; q[d] = cl; } const l = Math.hypot(...n) || 1; for (let d = 0; d < 3; d++) q[d] = q[d] + n[d] / l * r + c[d]; return disp ? disp(q, n.map(x => x / l)) : q; };
+  for (const f of F) {
+    const [i, j] = f, na = seg[i], nb = seg[j], b0 = out.p.length / 3, m = (t, n) => { const x = t / n * 2 - 1; return Math.sign(x) * (1 - Math.pow(1 - Math.abs(x), 1.5)); };
+    for (let y = 0; y <= nb; y++) for (let x = 0; x <= na; x++) {
+      const a = m(x, na), b = m(y, nb), e = 0.004, p = pt(f, a, b), p1 = pt(f, a + (a < 1 ? e : 0), b), p0 = pt(f, a - (a > -1 ? e : 0), b), q1 = pt(f, a, b + (b < 1 ? e : 0)), q0 = pt(f, a, b - (b > -1 ? e : 0));
+      const n = V3.n(V3.x(p1.map((t, k) => t - p0[k]), q1.map((t, k) => t - q0[k])).map(t => t * f[3])); out.p.push(...p); out.n.push(...n); out.m.push(mat, aoF ? aoF(p, n) : 1, 0, 0);
+    }
+    for (let y = 0; y < nb; y++) for (let x = 0; x < na; x++) { const a = b0 + y * (na + 1) + x, b = a + 1, d = a + na + 1, e = d + 1; if (f[3] > 0) out.i.push(a, b, e, a, e, d); else out.i.push(a, e, b, a, d, e); }
+  }
+};
+const buildRoom = () => {
+  const o = { p: [], n: [], m: [], i: [] };
+  const quad = (a, b, c, d, n) => { const k = o.p.length / 3; o.p.push(...a, ...b, ...c, ...d); for (let i = 0; i < 4; i++) { o.n.push(...n); o.m.push(0, 1, 0, 0); } o.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  quad([-7, 0, 5], [7, 0, 5], [7, 0, -1.6], [-7, 0, -1.6], [0, 1, 0]);
+  quad([-7, 0, -1.6], [7, 0, -1.6], [7, 5, -1.6], [-7, 5, -1.6], [0, 0, 1]);
+  const cx = (BED.x0 + BED.x1) / 2, hx = (BED.x1 - BED.x0) / 2;
+  const low = (p, n) => ss(-0.02, 0.4, p[1]) * 0.75 + 0.25;
+  // 足と台
+  for (const sx of [-1, 1]) for (const z of [BED.z1 - 0.13, BED.z0 + 0.12]) boxMesh(o, 3, [cx + sx * (hx - 0.12), 0.06, z], [0.035, 0.065, 0.035], 0.012, [4, 4, 4], null, () => 0.6);
+  boxMesh(o, 3, [cx, 0.165, (BED.z0 + BED.z1) / 2], [hx - 0.045, 0.055, (BED.z1 - BED.z0) / 2 - 0.045], 0.015, [6, 4, 6], null, () => 0.6);
+  boxMesh(o, 3, [cx, 0.5, BED.z0 - 0.06], [hx + 0.02, 0.47, 0.035], 0.032, [16, 16, 4], null, p => ss(0.1, 0.8, p[1]) * 0.6 + 0.4);
+  // マットレス
+  boxMesh(o, 2, [cx, 0.325, (BED.z0 + BED.z1) / 2], [hx - 0.02, 0.115, (BED.z1 - BED.z0) / 2 - 0.02], 0.06, [30, 10, 40], null, low);
+  // ふとん
+  const fold = (q, n) => {
+    const side = clamp((BED.top - 0.05 - q[1]) / 0.28, 0, 1), s = q[0] * 1.0 - q[2] * 1.0, w = Math.sin(s * 19 + 1.3 * Math.sin(s * 7)) * 0.55 + Math.sin(s * 33 + 2) * 0.25;
+    const hz = Math.hypot(n[0], n[2]); const top = n[1] > 0 ? n[1] : 0;
+    return [q[0] + n[0] * hz * (0.016 * w + 0.014) * side, q[1] + top * 0.007 * (Math.sin(q[0] * 5.1 + q[2] * 2) + Math.sin(q[2] * 6.3 - q[0] * 3 + 1)) - 0.012 * side * side * Math.sin(s * 9), q[2] + n[2] * hz * (0.016 * w + 0.014) * side];
+  };
+  const bz0 = -0.72, by = 0.13; boxMesh(o, 1, [cx, (BED.top + by) / 2, (bz0 + BED.z1) / 2], [hx, (BED.top - by) / 2, (BED.z1 - bz0) / 2], 0.075, [56, 20, 56], fold, low);
+  boxMesh(o, 2, [cx, 0.327, bz0 - 0.04], [hx + 0.008, 0.137, 0.09], 0.04, [40, 16, 8], fold, low);              // おりかえし
+  return o;
+};
+const glInit = () => {
+  gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!gl) return false;
+  const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = gl.getUniformLocation(p, a.name); } return { p, u }; };
+  R = { sh: prog(VS_S, FS_S), room: prog(VS_R, FS_R), pil: prog(VS_P, FS_P) };
+  const buf = (d, t = gl.ARRAY_BUFFER, us = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, us); return b; };
+  const at = (l, n, s = 0, o = 0) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, s, o); };
+  const o = buildRoom(); R.va = gl.createVertexArray(); gl.bindVertexArray(R.va); buf(new Float32Array(o.p)); at(0, 3); buf(new Float32Array(o.n)); at(1, 3); buf(new Float32Array(o.m)); at(2, 4); buf(new Uint32Array(o.i), gl.ELEMENT_ARRAY_BUFFER); R.n = o.i.length;
+  R.vp = gl.createVertexArray(); gl.bindVertexArray(R.vp); R.dyn = buf(mesh.data.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); at(0, 3, 40, 0); at(1, 3, 40, 12); at(2, 4, 40, 24); buf(mesh.uv); at(3, 4); buf(mesh.idx, gl.ELEMENT_ARRAY_BUFFER);
+  gl.bindVertexArray(null);
+  R.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, R.tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SM, SM);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  R.fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, R.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, R.tex, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.enable(gl.DEPTH_TEST); return true;
+};
+const SM = 2048;
+/* 表示用のメッシュ：布を2倍に細分して、なめらかに */
+const mesh = (() => {
+  const MU = NU * 2, MV = NV * 2, per = 2 * (NU + NV), PS = 7, nS = (MU + 1) * (MV + 1), tot = nS * 2 + per * 2 * PS;
+  const data = new Float32Array(tot * 10), uv = new Float32Array(tot * 4), idx = [];
+  const lerpA = (A, j) => j & 1 ? (A[(j - 1) / 2] + A[(j + 1) / 2]) / 2 : A[j / 2];
+  for (let s = 0; s < 2; s++) for (let j = 0; j <= MV; j++) for (let i = 0; i <= MU; i++) {
+    const k = s * nS + j * (MU + 1) + i; uv[k * 4] = lerpA(US, i); uv[k * 4 + 1] = lerpA(VS, j); uv[k * 4 + 2] = s ? -1 : 1;
+    if (i < MU && j < MV) { const a = k, b = k + 1, c = k + MU + 1, d = c + 1; if (!s) idx.push(a, b, d, a, d, c); else idx.push(a, d, b, a, c, d); }
+  }
+  const ring = []; for (let i = 0; i < NU; i++) ring.push(front(i, 0)); for (let j = 0; j < NV; j++) ring.push(front(NU, j)); for (let i = NU; i > 0; i--) ring.push(front(i, NV)); for (let j = NV; j > 0; j--) ring.push(front(0, j));
+  const nR = per * 2, b0 = nS * 2;
+  for (let r = 0; r < nR; r++) for (let s = 0; s < PS; s++) { uv[(b0 + r * PS + s) * 4 + 3] = 1; const a = b0 + r * PS + s, b = b0 + r * PS + (s + 1) % PS, c = b0 + (r + 1) % nR * PS + s, d = b0 + (r + 1) % nR * PS + (s + 1) % PS; idx.push(a, c, b, b, c, d); }
+  return { MU, MV, nS, ring, nR, PS, b0, data, uv, idx: Uint16Array.from(idx), tot };
+})();
+const nrm = new Float64Array(N * 3), lap = new Float64Array(N * 3), lapN = new Float64Array(N), cur = new Float32Array(N), cur2 = new Float32Array(N), gao = new Float32Array(N);
+const S1 = (NU * 2 + 1), fineP = new Float64Array((NU * 2 + 1) * (NV * 2 + 1) * 3);
+const support = (x, z) => x > BED.x0 && z < BED.z1 ? BED.top - dentAt(x, z) : 0;
+const buildMesh = () => {
+  nrm.fill(0); lap.fill(0); lapN.fill(0);
+  for (let t = 0; t < tri.length; t += 3) {
+    const a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3, ex = X[b] - X[a], ey = X[b + 1] - X[a + 1], ez = X[b + 2] - X[a + 2], fx = X[c] - X[a], fy = X[c + 1] - X[a + 1], fz = X[c + 2] - X[a + 2], nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx;
+    for (const k of [a, b, c]) { nrm[k] += nx; nrm[k + 1] += ny; nrm[k + 2] += nz; }
+  }
+  for (let c = 0; c < nC; c++) { if (cT[c]) continue; const a = CA[c], b = CB[c]; for (let d = 0; d < 3; d++) { lap[a * 3 + d] += X[b * 3 + d]; lap[b * 3 + d] += X[a * 3 + d]; } lapN[a]++; lapN[b]++; }
+  for (let i = 0; i < N; i++) {
+    const k = i * 3, l = Math.hypot(nrm[k], nrm[k + 1], nrm[k + 2]) || 1; nrm[k] /= l; nrm[k + 1] /= l; nrm[k + 2] /= l;
+    cur2[i] = ((lap[k] / lapN[i] - X[k]) * nrm[k] + (lap[k + 1] / lapN[i] - X[k + 1]) * nrm[k + 1] + (lap[k + 2] / lapN[i] - X[k + 2]) * nrm[k + 2]);
+    const h = X[k + 1] - support(X[k], X[k + 2]); const dn = 0.5 - 0.5 * nrm[k + 1]; gao[i] = 1 - (1 - ss(-0.02, 0.2, h)) * (0.25 + 0.6 * dn);
+  }
+  cur.fill(0); for (let c = 0; c < nC; c++) { if (cT[c]) continue; cur[CA[c]] += cur2[CB[c]] / lapN[CA[c]]; cur[CB[c]] += cur2[CA[c]] / lapN[CB[c]]; }
+  for (let i = 0; i < N; i++) cur[i] = clamp(1 - Math.max(0, (cur[i] + cur2[i]) * 0.5 + 0.0003) * 170, 0.35, 1);
+  const D = mesh.data, { MU, MV, nS, ring, nR, PS, b0 } = mesh, w = MU + 1;
+  // 4点の補間（Catmull-Rom）で細分
+  for (let s = 0; s < 2; s++) {
+    const F = s ? back : front, FP = fineP;
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const a = F(i, j) * 3, b = (2 * j * w + 2 * i) * 3; FP[b] = X[a]; FP[b + 1] = X[a + 1]; FP[b + 2] = X[a + 2]; }
+    for (let j = 0; j <= MV; j += 2) for (let i = 1; i < MU; i += 2) { const b = (j * w + i) * 3, l = 3, a0 = i > 1 ? b - 3 * l : b - l, a3 = i < MU - 1 ? b + 3 * l : b + l; for (let d = 0; d < 3; d++) FP[b + d] = (FP[b - l + d] + FP[b + l + d]) * 0.5625 - (FP[a0 + d] + FP[a3 + d]) * 0.0625; }
+    for (let j = 1; j < MV; j += 2) for (let i = 0; i <= MU; i++) { const l = w * 3, b = (j * w + i) * 3, a0 = j > 1 ? b - 3 * l : b - l, a3 = j < MV - 1 ? b + 3 * l : b + l; for (let d = 0; d < 3; d++) FP[b + d] = (FP[b - l + d] + FP[b + l + d]) * 0.5625 - (FP[a0 + d] + FP[a3 + d]) * 0.0625; }
+    const sg = s ? -1 : 1;
+    for (let j = 0; j <= MV; j++) for (let i = 0; i <= MU; i++) {
+      const b = (j * w + i) * 3, o = (s * nS + j * w + i) * 10, i0 = i > 0 ? b - 3 : b, i1 = i < MU ? b + 3 : b, j0 = j > 0 ? b - w * 3 : b, j1 = j < MV ? b + w * 3 : b;
+      const ex = FP[i1] - FP[i0], ey = FP[i1 + 1] - FP[i0 + 1], ez = FP[i1 + 2] - FP[i0 + 2], fx = FP[j1] - FP[j0], fy = FP[j1 + 1] - FP[j0 + 1], fz = FP[j1 + 2] - FP[j0 + 2];
+      let nx = (ey * fz - ez * fy) * sg, ny = (ez * fx - ex * fz) * sg, nz = (ex * fy - ey * fx) * sg; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      D[o] = FP[b]; D[o + 1] = FP[b + 1]; D[o + 2] = FP[b + 2]; D[o + 3] = nx; D[o + 4] = ny; D[o + 5] = nz;
+      const ia = F(i >> 1, j >> 1), ib = F((i + 1) >> 1, (j + 1) >> 1); D[o + 6] = (gao[ia] + gao[ib]) / 2; D[o + 7] = (cur[ia] + cur[ib]) / 2;
+      const eu = 1 - Math.abs(mesh.uv[(j * w + i) * 4]), ev = 1 - Math.abs(mesh.uv[(j * w + i) * 4 + 1]); D[o + 8] = 1 - ss(0, 0.35, Math.min(eu, ev)); D[o + 9] = 0;
+    }
+  }
+  // ふちのパイピング
+  const n = ring.length, C = [];
+  for (let r = 0; r < nR; r++) { const a = ring[r >> 1] * 3; if (!(r & 1)) C.push([X[a], X[a + 1], X[a + 2]]); else { const b = ring[((r >> 1) + 1) % n] * 3, z = ring[((r >> 1) + n - 1) % n] * 3, y = ring[((r >> 1) + 2) % n] * 3; C.push([0, 1, 2].map(d => (X[a + d] + X[b + d]) * 0.5625 - (X[z + d] + X[y + d]) * 0.0625)); } }
+  for (let r = 0; r < nR; r++) {
+    const p = C[r], q = C[(r + 1) % nR], z = C[(r + nR - 1) % nR], T = V3.n([q[0] - z[0], q[1] - z[1], q[2] - z[2]]); let u = V3.n([p[0] - cm.x, p[1] - cm.y, p[2] - cm.z]); const k = V3.d(u, T); u = V3.n([u[0] - T[0] * k, u[1] - T[1] * k, u[2] - T[2] * k]); const v = V3.x(T, u), ia = ring[r >> 1];
+    for (let s = 0; s < PS; s++) { const a = s / PS * TAU, c = Math.cos(a), d = Math.sin(a), o = (b0 + r * PS + s) * 10, R1 = 0.0062, nx = u[0] * c + v[0] * d, ny = u[1] * c + v[1] * d, nz = u[2] * c + v[2] * d; D[o] = p[0] + nx * R1 + u[0] * 0.002; D[o + 1] = Math.max(p[1] + ny * R1 + u[1] * 0.002, 0.001); D[o + 2] = p[2] + nz * R1 + u[2] * 0.002; D[o + 3] = nx; D[o + 4] = ny; D[o + 5] = nz; D[o + 6] = gao[ia]; D[o + 7] = 1; D[o + 8] = 0.3; D[o + 9] = 0; }
+  }
+};
+const balls = new Float32Array(48);
+const buildBalls = () => {
+  const c = new Float64Array(12 * 4);
+  for (let i = 0; i < N; i++) { const a = clamp(((pu[i] + 1) * 1.5) | 0, 0, 2), b = clamp(((pv[i] + 1) * 2) | 0, 0, 3), k = (b * 3 + a) * 4; c[k] += X[i * 3]; c[k + 1] += X[i * 3 + 1]; c[k + 2] += X[i * 3 + 2]; c[k + 3]++; }
+  for (let k = 0; k < 48; k += 4) { const n = c[k + 3] || 1, e = ((k / 4) % 3 === 1 ? 1 : 0.8) * (k / 4 > 2 && k / 4 < 9 ? 1 : 0.8); balls[k] = c[k] / n; balls[k + 1] = c[k + 1] / n; balls[k + 2] = c[k + 2] / n; balls[k + 3] = 0.092 * e; }
+};
+const camStep = dt => {
+  const a = 1 - Math.exp(-dt * 0.9), close = mood.asleep ? 1 : mood.calm * 0.8;
+  cam.fx = lerp(cam.fx || 0, clamp(cm.x * 0.16, -0.2, 0.2) * (1 + close), a); cam.zm = lerp(cam.zm || 0, close, a * 0.6);
+  const asp = W / H, k = 1 - 0.13 * cam.zm; cam.fov = 2 * Math.atan(Math.max(0.215, 0.292 / asp)) * k;
+  cam.x = cam.fx * 1.5; cam.y = 1.72; cam.z = 4.55; cam.tx = cam.fx; cam.ty = 0.5 - 0.09 * cam.zm; cam.tz = 0;
+  const f = V3.n([cam.tx - cam.x, cam.ty - cam.y, cam.tz - cam.z]), r = V3.n(V3.x(f, [0, 1, 0])), u = V3.x(r, f), t = Math.tan(cam.fov / 2), n = 0.5, fa = 14;
+  cam.basis = { f, r, u, t }; cam.vp = mm([1 / (t * asp), 0, 0, 0, 0, 1 / t, 0, 0, 0, 0, -(fa + n) / (fa - n), -1, 0, 0, -2 * fa * n / (fa - n), 0], viewM([cam.x, cam.y, cam.z], r, u, f));
+  const hw = 0.292 * Math.max(1, asp * 0.215 / 0.292) * 4.8; world.xmin = -hw + 0.34; world.xmax = Math.min(hw - 0.3, BED.x1 - 0.35);
+};
+const draw = () => {
+  if (!R || gl.isContextLost()) return; buildMesh(); buildBalls();
+  gl.bindBuffer(gl.ARRAY_BUFFER, R.dyn); gl.bufferSubData(gl.ARRAY_BUFFER, 0, mesh.data);
+  const dn = [bedDent.x, 0, bedDent.z, bedDent.d], tp = [tapDent.x, 0, tapDent.z, tapDent.d];
+  gl.disable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, R.fb); gl.viewport(0, 0, SM, SM); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
+  gl.useProgram(R.sh.p); gl.uniformMatrix4fv(R.sh.u.uLVP, false, LVP); gl.uniform4fv(R.sh.u.uDent, dn); gl.uniform4fv(R.sh.u.uTap, tp);
+  gl.bindVertexArray(R.va); gl.drawElements(gl.TRIANGLES, R.n - 12, gl.UNSIGNED_INT, 48); gl.bindVertexArray(R.vp); gl.drawElements(gl.TRIANGLES, mesh.idx.length, gl.UNSIGNED_SHORT, 0);
+  gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0.6, 0.68, 0.72, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.tex);
+  let low = 9; for (let i = 0; i < N; i += 7) low = Math.min(low, X[i * 3 + 1] - support(X[i * 3], X[i * 3 + 2])); low = Math.max(0, low);
+  for (const p of [R.room, R.pil]) {
+    gl.useProgram(p.p); const u = p.u; gl.uniform1i(u.uSh, 0); gl.uniformMatrix4fv(u.uLVP, false, LVP); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uL, LDIR); gl.uniform3f(u.uCam, cam.x, cam.y, cam.z); gl.uniform1f(u.uNight, mood.night * 0.82);
+    if (u.uPen) gl.uniform1f(u.uPen, 0.011 + 0.045 * clamp(low, 0, 0.9)); if (u.uS) gl.uniform4fv(u.uS, balls); if (u.uGlow) gl.uniform4f(u.uGlow, glow.x, glow.y, glow.z, glow.a);
+    if (u.uDent) { gl.uniform4fv(u.uDent, dn); gl.uniform4fv(u.uTap, tp); } if (u.uPer) gl.uniform2f(u.uPer, ss(0, 1, sweet()), ss(0, 1, wild()));
+    if (p === R.room) { gl.bindVertexArray(R.va); gl.drawElements(gl.TRIANGLES, R.n, gl.UNSIGNED_INT, 0); } else { gl.bindVertexArray(R.vp); gl.drawElements(gl.TRIANGLES, mesh.idx.length, gl.UNSIGNED_SHORT, 0); }
+  }
+  gl.bindVertexArray(null);
+};
+
+/* ---------- 8. ループ ---------- */
+let scale = 1, acc = 0, lastT = 0, slow = 0, fine = 0, tick = 0;
+const resize = () => { const r = cv.getBoundingClientRect(); W = Math.max(1, r.width || innerWidth); H = Math.max(1, r.height || innerHeight); const d = Math.min(window.devicePixelRatio || 1, 2) * scale; cv.width = Math.round(W * d); cv.height = Math.round(H * d); camStep(0); };
+const DT = 1 / 120;
+const stepOnce = () => { fingerStep(DT); moodStep(DT); if (!(tick++ & 1)) rig(); physics(DT); if (!isFinite(cm.x + cm.y + cm.z)) reset(); };
+const reset = () => { grabs.clear(); fingers.clear(); pins.length = 0; dent.fill(0); sym = 0; for (const n of PN) { P[n].v = 0; P[n].x = P[n].t; } placeAt(-0.55, 0.14, 0.12, qMul(qAx(0, 1, 0, 1.2), qAx(1, 0, 0, -Math.PI / 2))); ctlReset(); start('intro', aIntro); };
+const frame = t => {
+  requestAnimationFrame(frame); if (manual) return; const dt = Math.min(0.1, (t - lastT) / 1000 || 0); lastT = t; if (dt <= 0) return;
+  acc = Math.min(acc + dt, DT * 5); while (acc >= DT) { stepOnce(); acc -= DT; } camStep(dt); draw();
+  // 重いときだけ、こっそり解像度をさげる
+  if (dt > 0.024) { slow++; fine = 0; if (slow > 45 && scale > 0.55) { scale *= 0.85; slow = 0; resize(); } } else { fine++; if (fine > 60) slow = 0; }
+};
+let manual = false;
+const opt = { passive: false }, off = e => e.preventDefault();
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (fingers.size >= 3) return; try { cv.setPointerCapture(e.pointerId); } catch (x) {} down(e.pointerId, e.clientX, e.clientY); }, opt);
+cv.addEventListener('pointermove', e => { e.preventDefault(); move(e.pointerId, e.clientX, e.clientY); }, opt);
+cv.addEventListener('pointerup', e => { e.preventDefault(); snd.init(); up(e.pointerId); }, opt);
+cv.addEventListener('pointercancel', e => up(e.pointerId, true)); cv.addEventListener('lostpointercapture', e => up(e.pointerId, true));
+for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'dblclick', 'selectstart', 'wheel']) document.addEventListener(n, off, opt);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const k of [...fingers.keys()]) up(k, true); save(); snd.pause(); } else { lastT = performance.now(); snd.resume(); } });
+addEventListener('pagehide', save); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); R = null; }); cv.addEventListener('webglcontextrestored', () => { glInit(); });
+glInit(); resize(); rig(); reset(); requestAnimationFrame(frame);
+if (location.hash === '#debug') window.__m = { X, V, cm, P, O, ctl, mood, persona, osc, contact, attn, stroke, grabs, fingers, climbState, world, cam, bedDent, start, A: { aIdle, aClimb, aBeg, aPlay, aSleep, aWake, aTickled, aStroked, aStartle, aFall, leaveBed, aRise, aAttend }, down, move, up, placeAt, upness, onBed,
+  get act() { return act && act.name; }, manual: b => { manual = b; }, run: s => { const n = Math.round(s / DT); for (let i = 0; i < n; i++) { stepOnce(); if (i % 2) camStep(DT * 2); } }, draw, step: stepOnce };
+})();
+</script>
+</body>
+</html>
