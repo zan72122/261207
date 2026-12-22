@@ -4,13 +4,13 @@ def lr(k,w): return {f'l-{k}':w,f'r-{k}':w}
 CFG={'universal-female-young-averagemuscle-averageweight':.55,'universal-female-young-averagemuscle-minweight':.45,'female-young-averagemuscle-averageweight-idealproportions':.55,
  'caucasian-female-young':.62,'asian-female-young':.38,'measure-waist-circ-decr':.35,'measure-shoulder-dist-decr':.25,
  'chin-width-decr':.50,'chin-bones-decr':.45,'chin-height-decr':.26,'chin-triangle':.10,'head-age-decr':.85,'head-oval':.34,
- 'nose-scale-horiz-decr':.20,'nose-volume-decr':.45,'nose-point-down':.25,'nose-base-up':.55,'nose-nostrils-angle-down':.30,'nose-hump-decr':.35,'nose-width2-decr':.20,'nose-scale-vert-decr':.62,'nose-trans-up':.20,'nose-point-width-decr':.42,'nose-nostrils-width-decr':.10,'nose-flaring-decr':.20,
+ 'nose-scale-horiz-decr':.45,'nose-base-down':.60,'nose-nostrils-angle-up':.30,'nose-hump-decr':.35,'nose-width2-decr':.20,'nose-scale-vert-decr':.62,'nose-trans-up':.20,'nose-point-width-decr':.42,'nose-nostrils-width-decr':.10,
  'mouth-angles-up':.25,'mouth-cupidsbow-incr':.30,'mouth-lowerlip-volume-incr':.12,'mouth-upperlip-volume-incr':.05,'mouth-trans-up':.42,'mouth-scale-horiz-decr':.34,'mouth-scale-vert-decr':.10,'mouth-laugh-lines-in':.10,
  'mouthSmileLeft':.34,'mouthSmileRight':.34,'cheekSquintLeft':.03,'cheekSquintRight':.03,'eyeSquintLeft':.06,'eyeSquintRight':.06,
  **lr('eye-scale-incr',.80),**lr('eye-corner2-up',.40),**lr('eye-height1-incr',.15),**lr('eye-height2-incr',.30),**lr('eye-height3-incr',.25),**lr('eye-bag-decr',.55),**lr('eye-trans-down',.18),**lr('eye-eyefold-concave',.05),**lr('eye-trans-in',.12),
  **lr('cheek-volume-incr',.48),**lr('cheek-bones-decr',.25),**lr('cheek-inner-incr',.12),'eyebrows-trans-down':.30,'eyebrows-angle-down':.16,'eyebrows-trans-backward':.22,'forehead-nubian-incr':.08,'forehead-temple-decr':.35,'forehead-scale-vert-decr':.30,'head-scale-horiz-decr':.10,**lr('cheek-trans-up',.20),
  **lr('ear-scale-decr',.45),**lr('ear-wing-decr',.45),'neck-scale-horiz-decr':.35,'neck-scale-depth-decr':.25,'neck-double-decr':.3}
-EYE=1.40
+EYE=1.40; NOSE=[.036,.025,.014]
 def smooth(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 def eye_frame(x,g):
     o={}
@@ -42,13 +42,18 @@ def calm(y,g,eyes):
     tp=y[max((i for i in np.unique(q) if abs(y[i,0])<1e-3 and cy-.7<y[i,1]<cy),key=lambda i:y[i,2])]
     d=np.sqrt(((np.abs(y[:,0])-.068)/.045)**2+((y[:,1]-tp[1]+.075)/.060)**2+((y[:,2]-tp[2]+.135)/.085)**2); w=1-smooth((d-.55)/.5)
     for _ in range(14): z=z+(A@z/dg[:,None]-z)*(.55*w)[:,None]
-    d=np.sqrt(((np.abs(y[:,0])-.142)/.050)**2+((y[:,1]-tp[1]+.030)/.075)**2+((y[:,2]-tp[2]+.215)/.095)**2); w=1-smooth((d-.6)/.6) # 小鼻の脇の溝: 線に見えない深さまで
-    for _ in range(9): z=z+(A@z/dg[:,None]-z)*(.55*w)[:,None]
     # 目の下〜頬・口の脇: 涙袋の溝とほうれい線を、体積を保つならし（Taubin 1995）で消す
     M_=y[455]; w=np.zeros(n)
     for s in 'lr':
         c,r=eyes[s]; sg=np.sign(c[0]); X=y[:,0]*sg; d=np.sqrt(((X-abs(c[0])+.02)/.34)**2+((y[:,1]-(cy-.36))/.31)**2); w=np.maximum(w,(1-smooth((d-.74)/.42))*smooth((X-.085)/.09)*(y[:,2]>c[2]-.55)*smooth((np.linalg.norm(y-c,axis=1)/r-1.08)/.24))
     lipd=np.sqrt((y[:,0]/.29)**2+((y[:,1]-M_[1]+.02)/.125)**2); w*=smooth((lipd-1.)/.35)
+    al=np.sqrt((y[:,0]/.215)**2+((y[:,1]-tp[1]+.005)/.17)**2+((y[:,2]-tp[2]+.10)/.40)**2); w*=smooth((al-1.)/.40) # 小鼻のふくらみは残す
     for _ in range(44):
         z=z+(A@z/dg[:,None]-z)*(.60*w)[:,None]; z=z-(A@z/dg[:,None]-z)*(.56*w)[:,None]
+    # 小鼻: 丸いふくらみ・後ろ上の溝・縁を下げて鼻の穴を下へ向ける（素体の網目だけでは出ない形を彫り足す）
+    ox=np.abs(z[:,0]); sg=np.sign(z[:,0]); dy=z[:,1]-tp[1]; dz=z[:,2]-tp[2]
+    a=NOSE[0]*np.exp(-((ox-.084)/.032)**2-((dy+.052)/.036)**2-((dz+.098)/.052)**2); z[:,1]-=a
+    b=NOSE[1]*np.exp(-((dy+.040)/.036)**2-((dz+.135)/.046)**2)*smooth((ox-.060)/.030)*smooth((.19-ox)/.06)
+    e=np.hypot(dy+.040,dz+.135); th=np.arctan2(-(dz+.135),dy+.040); c_=NOSE[2]*np.exp(-((e-.062)/.017)**2)*smooth((th+.6)/.5)*smooth((2.0-th)/.5)*smooth((ox-.070)/.025)*smooth((.19-ox)/.05)
+    z[:,0]+=sg*(b-c_)*.88; z[:,2]+=(b-c_)*.40
     return z

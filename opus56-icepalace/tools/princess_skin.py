@@ -118,6 +118,23 @@ for s in 'lr': # 上まぶたの二重の線: 縁から一定の高さに浅く�
     c,r=eyes[s]; dn_=np.linalg.norm(Y-c,axis=1)/r; N=normals(Y,quads); near=np.where((dn_<1.42)&(Y[:,2]>c[2]+r*.25)&(N[:,2]>.24)&(Y[:,1]>c[1]-.012))[0]; an_=np.arctan2((Y[:,0]-c[0])*np.sign(c[0]),Y[:,2]-c[2]); bi=np.linspace(an_[near].min()+.03,an_[near].max()-.02,22); ry=np.array([Y[near[np.abs(an_[near]-a)<.06]][:,1].min() if (np.abs(an_[near]-a)<.06).any() else c[1] for a in bi])
     for _ in range(3): ry[1:-1]=(ry[:-2]+2*ry[1:-1]+ry[2:])/4
     dy_=(Y[:,1]-np.interp(an_,bi,ry))/r; t_=np.clip((an_-bi[0])/(bi[-1]-bi[0]),0,1); h_=.115+.135*np.sin(np.pi*np.clip(t_*.86+.10,0,1)); sel=(Y[:,2]>c[2]-r*.1)*(dn_<1.9); g_=np.exp(-((dy_-h_)/.060)**2)-.55*np.exp(-((dy_-h_-.15)/.10)**2); Y-=N*(r*.045*g_*sel*smooth(t_/.12)*smooth((1.02-t_)/.10))[:,None]
+# 唇: ほほえみの形で上下の唇のすき間を正面から測り（奥行き図）、寄せて閉じる（口角に暗いすき間を残さない）
+from scipy.ndimage import maximum_filter1d,gaussian_filter1d,label
+ML=x[lips].mean(0) if 'lips' in dir() else np.array([0,cy-.48,0])
+def mouth_gap(Yt,e=.002):
+    qs=quads[(np.abs(Yt[quads].mean(1)[:,0])<.36)&(np.abs(Yt[quads].mean(1)[:,1]-ML[1])<.18)&(Yt[quads].mean(1)[:,2]>eyes['l'][0][2]-.2)]; nx,ny=360,170; x0_,y0_=-.36,ML[1]-.17; Z=np.full((nx,ny),-9.)
+    for t in np.vstack([qs[:,[0,1,2]],qs[:,[0,2,3]]]):
+        A,B,C=Yt[t]; ar=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0])
+        if abs(ar)<1e-9: continue
+        lo=np.minimum(np.minimum(A,B),C); hi=np.maximum(np.maximum(A,B),C); i0,i1=int(np.ceil((lo[0]-x0_)/e)),int((hi[0]-x0_)/e); j0,j1=int(np.ceil((lo[1]-y0_)/e)),int((hi[1]-y0_)/e)
+        if i1<i0 or j1<j0 or i0<0 or j0<0 or i1>=nx or j1>=ny: continue
+        gx,gy=np.meshgrid(x0_+np.arange(i0,i1+1)*e,y0_+np.arange(j0,j1+1)*e,indexing='ij'); u=((gx-A[0])*(C[1]-A[1])-(gy-A[1])*(C[0]-A[0]))/ar; v=((B[0]-A[0])*(gy-A[1])-(B[1]-A[1])*(gx-A[0]))/ar; ok=(u>=-1e-6)&(v>=-1e-6)&(u+v<=1+1e-6); z_=A[2]+u*(B[2]-A[2])+v*(C[2]-A[2]); W=Z[i0:i1+1,j0:j1+1]; W[ok]=np.maximum(W[ok],z_[ok])
+    lb,n_=label(Z<maximum_filter1d(Z,25,axis=1)-.15); ed=set(np.r_[lb[:3].ravel(),lb[-3:].ravel(),lb[:,:6].ravel(),lb[:,-6:].ravel()]); return Z,np.isin(lb,[k for k in range(1,n_+1) if k not in ed]),x0_,y0_,e
+for it_ in range(6):
+    Z,h_,x0_,y0_,e=mouth_gap(Y+(S@MO['smile'])*.58); cnt=h_.sum(1)*e; xs=x0_+np.arange(len(cnt))*e; has=np.where(cnt>0)[0]
+    if len(has)<3: break
+    yc=(h_*(y0_+np.arange(h_.shape[1])*e)[None]).sum(1)/np.maximum(h_.sum(1),1); line=np.interp(xs,xs[has],yc[has]); line=gaussian_filter1d(line,2,mode='nearest'); gp=gaussian_filter1d(maximum_filter1d(cnt,5),2.5); print('lip gap mm',it_,'max %.2f'%(cnt.max()*100),'x %.2f..%.2f'%(xs[has[0]],xs[has[-1]]))
+    Yt=Y+(S@MO['smile'])*.58; dl=Yt[:,1]-np.interp(Yt[:,0],xs,line); gap=np.interp(Yt[:,0],xs,gp,left=0,right=0); w_=np.exp(-(dl/.050)**2)*smooth((Yt[:,2]-eyes['l'][0][2]+.10)/.1)*(np.abs(Yt[:,0])<.35); Y[:,1]-=np.sign(dl)*gap*.56*w_
 N=normals(Y,quads)
 print('skin verts',len(Y),'quads',len(quads))
 Ws=S@Wm; top=np.argsort(-Ws,1)[:,:4]; tw=np.take_along_axis(Ws,top,1); tw/=tw.sum(1,keepdims=True)
