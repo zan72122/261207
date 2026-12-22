@@ -286,6 +286,18 @@ pub fn Drop(comptime facets: f32, comptime len: f32, comptime rad: f32) type {
     };
 }
 pub const Pendant = Drop(8, 2.3, 0.72);
+/// 落ちてゆく水の玉(半径1、わずかに縦長)
+pub const Bead = struct {
+    pub const nu = 32;
+    pub const nv = 24;
+    pub const wrap_u = true;
+    pub fn f(comptime T: type, u: T, v: T) Out(T) {
+        const a = u * sp(T, 2 * pi);
+        const b = v * sp(T, pi);
+        const s = vm.sin(b);
+        return .{ .p = vm.P3(T).init(vm.cos(a) * s, vm.cos(b) * sp(T, 1.12), vm.sin(a) * s), .a = .{ u, v } };
+    }
+};
 pub const pendant_at: pose.V3 = blk: {
     @setEvalBranchQuota(1000000);
     const p = necklaceAt(f32, 0, 0.45);

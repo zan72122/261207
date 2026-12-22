@@ -7,7 +7,7 @@ const pal = @import("../ct/palette.zig");
 const Rng = @import("bsdf.zig").Rng;
 const pi = std.math.pi;
 
-pub const haze_sigma: f32 = 1.1e-4;
+pub const haze_sigma: f32 = 1.3e-4;
 pub fn inHall(p: V) bool {
     return @abs(p[0]) < lay.hall_x and p[1] > 0;
 }

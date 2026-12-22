@@ -183,12 +183,35 @@ pub fn unicorn(comptime T: type, p: vm.P3(T)) T {
     // 溶けた所: 表面が痩せて丸まり、顎から滴が下がる
     const a = p.subc(pose.touch_w).len();
     d += vm.exp(-a * a * sp(T, 1.0 / 60.0)) * sp(T, 0.5);
-    inline for (drops) |q| d = vm.smin(d, sd.cone(T, p, .{ q[0], q[1], q[2] }, .{ q[0], q[1] - q[3], q[2] }, 0.72, 0.22), 1.3);
+    inline for (drops) |q| {
+        d = vm.smin(d, sd.cone(T, p, .{ q[0], q[1] + 0.6, q[2] }, .{ q[0], q[1] - q[3], q[2] }, q[4] * 1.15, q[4] * 0.42), 1.5);
+        // 先端に膨らむ水の玉
+        d = vm.smin(d, sd.ellipsoid(T, p.subc(.{ q[0], q[1] - q[3] - 0.25, q[2] }), .{ q[4] * 0.66, q[4] * 0.82, q[4] * 0.66 }), 0.35);
+    }
     // 岩座の角が溶け落ちた窪み
     d = vm.smax(d, -sd.ellipsoid(T, p.subc(.{ -50, 92, 48 }), .{ 24, 13, 20 }), 5);
     return @max(d, sp(T, 76.15) - p.y);
 }
-const drops = [_][4]f32{ .{ -30.6, 127.1, 28.6, 3.0 }, .{ -35.6, 127.5, 29.4, 5.2 }, .{ -40.1, 129.5, 30.4, 3.4 }, .{ -45.1, 131.9, 32, 2.4 }, .{ -27.5, 128.1, 27.2, 1.8 } };
+/// 顎の下に下がる滴。(x, 長さ, 太さ) だけを決め、付け根の高さは comptime に陰関数を二分法で解いて求める
+const drop_seed = [_][3]f32{ .{ -28.2, 1.3, 0.50 }, .{ -31.0, 2.6, 0.62 }, .{ -33.4, 1.0, 0.45 }, .{ -36.4, 3.9, 0.70 }, .{ -39.6, 1.7, 0.52 }, .{ -43.0, 2.7, 0.60 }, .{ -46.4, 1.1, 0.46 }, .{ -50.2, 1.8, 0.50 } };
+pub const drops: [drop_seed.len][5]f32 = blk: {
+    @setEvalBranchQuota(10_000_000);
+    var r: [drop_seed.len][5]f32 = undefined;
+    for (&r, drop_seed) |*o, q| {
+        // 頭の中心面の z は、項→鼻先の線上で x から決まる
+        const ax = hm[2];
+        const t = (q[0] - poll[0]) / ax[0];
+        const z = poll[2] + ax[2] * t;
+        var hi = poll[1] + ax[1] * t; // 内側
+        var lo = hi - 22; // 外側
+        for (0..18) |_| {
+            const m = 0.5 * (hi + lo);
+            if (uhead(f32, .{ .x = q[0], .y = m, .z = z }) < 0) hi = m else lo = m;
+        }
+        o.* = .{ q[0], hi, z, q[1], q[2] };
+    }
+    break :blk r;
+};
 
 /// 透明氷の台座。右手前の角が溶け、筋を引いて水が落ちる
 pub fn pedestal(comptime T: type, p: vm.P3(T)) T {

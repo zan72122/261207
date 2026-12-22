@@ -45,6 +45,12 @@ pub fn shore(comptime T: type, x: T, z: T) T {
         const qz = z - sp(T, a.z) - h * sp(T, ez);
         d = vm.smin(d, @sqrt(qx * qx + qz * qz) - (sp(T, a.r) + h * sp(T, b.r - a.r)), 14);
     }
+    // 顎の滴が落ちる足もとの水たまり
+    {
+        const qx = x - sp(T, -48);
+        const qz = z - sp(T, 42);
+        d = vm.smin(d, @sqrt(qx * qx + qz * qz) - sp(T, 13), 14);
+    }
     // 岸のゆらぎ
     const n = vm.vnoise(T, vm.P3(T).init(x * sp(T, 0.055), sp(T, 0.5), z * sp(T, 0.055)), 301);
     const n2 = vm.vnoise(T, vm.P3(T).init(x * sp(T, 0.17), sp(T, 0.5), z * sp(T, 0.17)), 302);
@@ -119,7 +125,7 @@ pub const Water = struct {
         return out(T, x, y, z, x, z);
     }
 };
-pub const drip = [2]f32{ -58, 74 };
+pub const drip = [2]f32{ -50, 44 };
 
 // ---------------- 尖頭アーチの開口をもつ壁 ----------------
 /// 中心から角 φ へ向かう光線が開口の縁に当たる距離

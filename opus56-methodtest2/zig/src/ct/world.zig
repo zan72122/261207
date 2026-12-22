@@ -7,6 +7,7 @@ const dress = @import("dress.zig");
 const flora = @import("flora.zig");
 const lamp = @import("lamp.zig");
 const hair = @import("hair.zig");
+const sculpt = @import("sculpt.zig");
 const pal = @import("palette.zig");
 const Mat = @import("../rt/mats.zig").Mat;
 pub const Item = struct { file: []const u8, mat: Mat, m: [3][4]f32 = id, seed: f32 = 0, tint: [3]f32 = .{ 1, 1, 1 } };
@@ -144,6 +145,24 @@ const chandelier = blk: {
     for (lamp.hangs) |h| r = r ++ .{Item{ .file = if (h.big) "crystalbig" else "crystal", .mat = .gem, .m = atY(c[0] + h.p[0], c[1] + h.p[1], c[2] + h.p[2], h.seed * 360, h.s), .tint = pal.crystal }};
     break :blk r;
 };
+/// 顎から水たまりへ落ちる滴。落下の間隔は速さに比例して開く(y = ½gt²)
+const falling = blk: {
+    @setEvalBranchQuota(10_000_000);
+    const src = sculpt.drops;
+    var r: []const Item = &.{};
+    for ([_]usize{ 5, 7 }, [_]f32{ 0.10, 0.55 }, [_]f32{ 0.62, 0.48 }) |k, ph, rad| {
+        const o = src[k];
+        var i: f32 = 0;
+        while (i < 6) : (i += 1) {
+            const t = (i + ph) * 0.105;
+            const y = o[1] - o[3] - 1.2 - 0.5 * 981 * t * t;
+            if (y < 1) break;
+            const w = rad * (1.0 - 0.22 * @mod(i * 0.61, 1.0));
+            r = r ++ .{Item{ .file = "bead", .mat = .water, .m = atY(o[0], y, o[2] + 0.4, i * 77, w) }};
+        }
+    }
+    break :blk r;
+};
 const sculptures = [_]Item{
     .{ .file = "unicorn", .mat = .ice_frost },
     .{ .file = "pedestal", .mat = .ice_clear },
@@ -176,13 +195,13 @@ const shell = blk: {
     };
     // 奥の壁までの最後の1間は 250cm。アーチを縮めて、壁に半ば埋まった付け柱で受ける
     for (lay.col_z, 0..) |z, i| for ([_]f32{ -1, 1 }) |sx| {
-        const w: f32 = if (i + 1 == lay.col_z.len) 236 else lay.bay;
+        const w: f32 = if (i + 1 == lay.col_z.len) 222 else lay.bay;
         r = r ++ .{Item{ .file = "arcade", .mat = .ice_col, .m = .{ .{ 1, 0, 0, sx * lay.col_x }, .{ 0, 1, 0, 0 }, .{ 0, 0, w / lay.bay, z - w / 2 } } }};
     };
     r = r ++ .{
-        Item{ .file = "column", .mat = .ice_col, .m = at(-lay.col_x, 0, lay.col_z[lay.col_z.len - 1] - 236) },
-        Item{ .file = "column", .mat = .ice_col, .m = at(lay.col_x, 0, lay.col_z[lay.col_z.len - 1] - 236) },
-        Item{ .file = "rib", .mat = .ice_col, .m = at(0, 0, lay.col_z[lay.col_z.len - 1] - 236) },
+        Item{ .file = "column", .mat = .ice_col, .m = at(-lay.col_x, 0, lay.col_z[lay.col_z.len - 1] - 222) },
+        Item{ .file = "column", .mat = .ice_col, .m = at(lay.col_x, 0, lay.col_z[lay.col_z.len - 1] - 222) },
+        Item{ .file = "rib", .mat = .ice_col, .m = at(0, 0, lay.col_z[lay.col_z.len - 1] - 222) },
     };
     break :blk r;
 };
@@ -207,4 +226,4 @@ const bricks = blk: {
     }
     break :blk r;
 };
-pub const items: []const Item = &(person ++ costume ++ hair_flowers ++ plants ++ chandelier[0..chandelier.len].* ++ sculptures ++ shell[0..shell.len].* ++ bricks[0..bricks.len].*);
+pub const items: []const Item = &(person ++ costume ++ hair_flowers ++ plants ++ chandelier[0..chandelier.len].* ++ falling[0..falling.len].* ++ sculptures ++ shell[0..shell.len].* ++ bricks[0..bricks.len].*);
