@@ -1,7 +1,7 @@
 /* ============ 羽根と指 ============ */
 const FE={p:[1.3,.5,.9],v:[0,0,0],t:[1.3,.5,.9],down:false,idle:99,hidden:false,vs:[0,0,0],flick:0,flickCd:0,rod:[2,1.6,1],trail:0,m:I4(),bend:[0,0,0],demo:0,demoN:0,bat:[0,0,0],spd:0};
 const ZB=-1.42,FH=.17;
-const camS={p:[0,2.35,6.3],t:[0,.72,0],d:new Sp(6.3,1.3),x:new Sp(0,1.6),y:new Sp(.72,1.4),vp:I4(),f:.62,asp:4/3,W:1,H:1,px:1};
+const camS={p:[0,2.35,6.3],t:[0,.72,0],d:new Sp(5.6,1.3),x:new Sp(0,1.6),y:new Sp(.72,1.4),vp:I4(),f:.62,asp:4/3,W:1,H:1,px:1};
 function rayAt(sx,sy){const f=norm(sub(camS.t,camS.p)),r=norm(cross(f,[0,1,0])),u=cross(r,f),th=Math.tan(camS.f/2),x=(sx/camS.W*2-1)*th*camS.asp,y=(1-sy/camS.H*2)*th;return norm(add(f,add(mul(r,x),mul(u,y))))}
 function toWorld(sx,sy){const d=rayAt(sx,sy),o=camS.p;let q;const t=d[1]<0?(FH-o[1])/d[1]:1e9;q=add(o,mul(d,min(t,50)));if(q[2]<ZB||t>49){const k=(ZB-o[2])/d[2];q=add(o,mul(d,k));q[1]=clamp(q[1],FH,1.95)}
  q[0]=clamp(q[0],-3.05,3.05);q[2]=clamp(q[2],ZB,2.05);
@@ -24,6 +24,7 @@ const ptIn=(x,y,z)=>{const q=l2w(x,z);return[q[0],y,q[1]]};
 function steer(tx,tz){let dx=tx-cat.px,dz=tz-cat.pz;const D=hypot(dx,dz)||1;let h=atan2(dx,dz);for(const o of OBST){const ox=o.x-cat.px,oz=o.z-cat.pz,al=(ox*dx+oz*dz)/D;const od=hypot(ox,oz),R=o.r+.08;if(al<0||al>D+.1)continue;const lat=(dx*oz-dz*ox)/D;if(abs(lat)<R){const base=atan2(ox,oz),k=od>R?Math.asin(min(1,R/od)):PI/2+.15;const side=angd(h-base)>=0?1:-1;h=base+side*max(k,0)}}return h}
 const turnTo=(a,rate)=>{X.yawT=a;X.rate=rate};
 const face=(rate=4,dead=.12)=>{const a=aF();if(abs(a)>dead||cat.turning){cat.turning=abs(a)>.06;if(cat.turning)turnTo(cat.yaw+a,rate)}};
+const headL=p=>{const w=mp(rig.hm,p),c=cos(cat.yaw),s=sin(cat.yaw),x=w[0]-cat.px,z=w[2]-cat.pz;return[x*c-z*s,w[1]-cat.py-.03,x*s+z*c-.05]};
 /* 待機のしぐさ袋 */
 let bag=[];const nextAct=()=>{if(!bag.length)bag=['look','yawn','groom','sleepy','flank','look2','stretch','tail'].sort(()=>Math.random()-.5);return bag.pop()};
 const ACT={
@@ -33,8 +34,8 @@ const ACT={
  yawn:{d:3.5,f(t){X.pose='sit';const e=sst(.25,.95,t)*sst(2.2,1.75,t);X.mou=e;X.up=1-sst(.2,.7,t)*sst(2.75,2.4,t);X.lo=1-e*.5;X.cur=.8;X.hp=.42*e-.12*sst(2.1,2.3,t)*sst(3.2,2.7,t);X.gaze=null;X.eb=.7*e;X.eLo=X.eRo=.45*e;X.nx=.03*e;X.pit=.05*e;X.ton=e*.55+(t>2.3&&t<2.9?abs(sin((t-2.3)*10))*.8:0);if(!sD.s&&t>.5){sD.s=1;AU.mew('sleepy')}}},
  groom:{d:6.6,f(t){X.pose='groom';X.gaze=null;const i=sD.i??(sD.i=Math.random()<.5?0:1),s=i?-1:1,on=sst(0,.5,t)*sst(6.5,6.1,t);X.free=[];X.freeK=22;
    const wipe=t>3.4&&t<6.0;X.up=.42;X.lo=.8;X.cur=-1;X.tW=.14;
-   if(!wipe){const k=sin(t*13);X.free[i]=[s*.045,.36+.018*k,.43];X.hy=s*.14;X.hp=-.34+.13*k;X.ti=-s*.16;X.ton=max(0,sin(t*13+.8));X.nx=.0;if(k>.98&&!sD.q){sD.q=1;AU.noise(0,.05,.012,2200,1.5)}if(k<0)sD.q=0}
-   else{const k=sin((t-3.4)*TAU/1.3-1.57)*.5+.5;X.free[i]=[s*lerp(.10,.17,k),lerp(.40,.70,k),lerp(.42,.34,k)];X.hy=s*(.35-.25*k);X.hp=-.42+.08*k;X.ti=s*(.18+.34*k);X.up=.12;X.eLo=i?0:.7*k;X.eRo=i?.7*k:0}
+   if(!wipe){const k=sin(t*13);{const q=headL([s*.03,-.185+.03*k,.27]);X.free[i]=q}X.hy=s*.14;X.hp=-.34+.13*k;X.ti=-s*.16;X.ton=max(0,sin(t*13+.8));X.nx=.0;if(k>.98&&!sD.q){sD.q=1;AU.noise(0,.05,.012,2200,1.5)}if(k<0)sD.q=0}
+   else{const k=sin((t-3.4)*TAU/1.3-1.57)*.5+.5;X.free[i]=headL([s*lerp(.07,.215,k),lerp(-.17,.12,k),lerp(.27,.20,k)]);X.hy=s*(.35-.25*k);X.hp=-.42+.08*k;X.ti=s*(.18+.34*k);X.up=.12;X.eLo=i?0:.7*k;X.eRo=i?.7*k:0}
    if(on<1&&t>6.1)X.free=null}},
  flank:{d:4.6,f(t){X.pose='groom';X.gaze=null;const s=sD.s??(sD.s=Math.random()<.5?1:-1),on=sst(.1,.8,t)*sst(4.5,3.9,t),k=sin(t*12);X.bend=s*.75*on;X.hy=s*1.35*on;X.hp=(-.50+.13*k)*on;X.ti=-s*.25*on;X.up=lerp(1,.35,on);X.cur=-1;X.ton=on>.8?max(0,sin(t*12+.9)):0;X.tW=.12}},
  stretch:{d:4.4,f(t){X.gaze=null;const e=sst(.5,1.2,t)*sst(3.3,2.7,t);X.pose=t<.45||t>3.1?'stand':'bow';X.spK=.7;X.hp=.38*e;X.up=1-e*.95;X.lo=1-e*.3;X.cur=.9;X.eb=.5*e;X.mou=.35*sst(1.4,1.9,t)*e;X.tE=.25*e;X.prl=.05*sin(t*9)*e;if(!sD.s&&t>1){sD.s=1;AU.mew('sleepy')}}},
@@ -62,9 +63,9 @@ watch:{u(dt){const d=dF(),sp=EYE_P.see?FE.spd:0;X.gaze=EYE_P.p;X.earF=1;X.pup=.4
   X.ti=sin(now*.7)>.75?.22:0;
   if(!EYE_P.see&&EYE_P.hid>.22)return go('lost');
   if(bored>5.5){bored=0;urge=0;return go('idle')}
-  if(d<.72&&EYE_P.p[1]<.75&&sT>.5&&abs(aF())<.8)return go('bat');
+  if(d<.72)X.speed=-.45;if(d<1.02&&EYE_P.p[1]<.75&&sT>.5&&abs(aF())<.8)return go('bat');
   if(sT>.35&&sp>1.4&&d>1.5&&urge>.45)return go('chase');
-  if(sT>.5&&urge>.85)go(d>1.45?(sp>1?'chase':'stalk'):'crouch')}},
+  if(sT>.5&&urge>.85)go(d>1.75?(sp>1?'chase':'stalk'):'crouch')}},
 /* ---- 忍び寄る ---- */
 stalk:{in(d){d.w=rnd(.8,1.3);cat.sit=false},u(dt){const d=dF();X.pose='stalk';X.gait='stalk';X.gaze=EYE_P.p;X.earF=.75;X.pup=.47;X.lo=.86;X.tW=.18;X.tF=5;X.tipF=1;
   // だるまさんがころんだ：見られた（羽根がこちらへ動いた）気がすると、ぴたっと止まる
@@ -73,26 +74,26 @@ stalk:{in(d){d.w=rnd(.8,1.3);cat.sit=false},u(dt){const d=dF();X.pose='stalk';X.
   turnTo(steer(EYE_P.p[0],EYE_P.p[2]),2.6);
   if(!EYE_P.see&&EYE_P.hid>.3)return go('lost');
   if(FE.spd>1.7&&d>1.5&&sT>.4)return go('chase');
-  if(d<1.35&&abs(aF())<.7)return go('crouch');if(sT>7)go('watch')}},
+  if(d<1.62&&abs(aF())<.7)return go('crouch');if(sT>7)go('watch')}},
 /* ---- 追いかける ---- */
 chase:{in(){cat.sit=false;if(Math.random()<.35)AU.mew('trill')},u(dt){const d=dF();X.gaze=EYE_P.p;X.earF=.9;X.pup=.46;X.tW=.2;X.tF=6;
   const lead=min(.35,d*.15),tx=EYE_P.p[0]+EYE_P.lv[0]*lead,tz=EYE_P.p[2]+EYE_P.lv[2]*lead,h=steer(tx,tz),er=abs(angd(h-cat.yaw));
   // 走り出す前に一拍、体を低くして向きを決める
   if(sT<.16){X.pose='crouch';X.speed=0;X.quick=1;turnTo(h,9);return}
-  X.pose='run';X.speed=clamp((d-.7)*2.3,.7,3.1)*(er>1?.35:er>.5?.7:1);turnTo(h,er>1?8.5:6.5);
+  X.pose='run';X.speed=clamp((d-1.0)*2.6,.7,3.1)*(er>1?.35:er>.5?.7:1);turnTo(h,er>1?8.5:6.5);
   if(!EYE_P.see&&EYE_P.hid>.28)return go('lost');
-  if(d<1.12&&er<.8)return go('crouch',{fast:1});if(sT>6&&FE.spd<.5)go('watch')}},
+  if(d<1.5&&er<.8)return go('crouch',{fast:1});if(sT>6&&FE.spd<.5)go('watch')}},
 /* ---- 急停止：顔が先に新しい方を向き、足はブレーキ ---- */
 skid:{in(){sD.v=cat.spd;AU.noise(0,.22,.05,900,.8)},u(){X.pose='brace';X.gaze=EYE_P.p;X.earF=1.2;X.eLt=-.2;X.up=1.15;X.lo=1.1;X.pup=.48;X.speed=0;X.brake=1;X.tW=.8;X.tF=4;X.quickHead=1;if(sT>.2){X.quick=1;turnTo(cat.yaw+aF(),10)}
-  if(sT>.52&&abs(aF())<.7||sT>1)go(dF()>1.4?'chase':'crouch',{fast:1})}},
+  if(sT>.52&&abs(aF())<.7||sT>1)go(dF()>1.7?'chase':'crouch',{fast:1})}},
 /* ---- ためる：低く沈む→お尻ふりふり→ぴたっ→とぶ ---- */
 crouch:{in(d){d.T=d.T||(d.fast?rnd(.72,.9):rnd(1.05,1.5));cat.turning=false;cat.sit=false},u(dt){const d=dF(),a=aF(),T=sD.T;X.pose=sT<.2?'crouch':'ready';if(sT>T-.13)X.pose='crouch';X.gaze=EYE_P.p;X.quickHead=1;X.earF=1;X.pup=.52;X.up=1.05;X.lo=.92;X.br=.2;
   const w=sst(.2,.5,sT)*(sT<T-.13?1:0);X.wig=w*(.75+.35*sst(.3,T,sT));X.tW=.35*w+.05;X.tF=7;X.tipF=1;X.wigR=5.2+1.6*sT/T;
   if(abs(a)>.16)turnTo(cat.yaw+a,1.6);
   if(!EYE_P.see&&EYE_P.hid>.2)return go('lost');
   if(sT>.18&&abs(a)>.52&&d>.3)return go('reaim',{T:max(.55,T-sT*.6),n:(sD.n||0)+1});
-  if(d>2.05)return go('chase');
-  if(d<.42&&EYE_P.p[1]<.6&&sT>.2)return go('bat');
+  if(d>2.4)return go('chase');
+  if(d<.85&&EYE_P.p[1]<.6&&sT>.2&&abs(a)<.8)return go('bat');
   if(sT>T&&abs(a)<.4&&!OBST.some(o=>o.near))go('pounce')}},
 /* ---- 飛ぶ直前のねらい直し：お尻は上げたまま、前足でちょんと向き直る ---- */
 reaim:{in(d){d.a=aF();AU.step(2)},u(){X.pose='ready';X.gaze=EYE_P.p;X.quickHead=1;X.earF=1.2;X.up=1.15;X.lo=1.05;X.pup=.50;X.quick=1;X.tW=.7;X.tF=6;X.bend=clamp(aF(),-.8,.8)*.8;
@@ -100,7 +101,7 @@ reaim:{in(d){d.a=aF();AU.step(2)},u(){X.pose='ready';X.gaze=EYE_P.p;X.quickHead=
   if(sT>.10){turnTo(cat.yaw+aF(),11);X.free=[];X.freeK=26;if(u<1)for(const i of[0,1])X.free[i]=[(i?-1:1)*.125,.02+.13*sin(PI*u),.42];X.pit=.13*sin(PI*u)}
   if(sT>.46&&abs(aF())<.3||sT>.95)go('crouch',{T:sD.T,n:sD.n})}},
 /* ---- 飛びつく ---- */
-pounce:{in(d){const tp=add(FE.p,mul(FE.vs,.16)),a=atan2(tp[0]-cat.px,tp[2]-cat.pz);d.dir=cat.yaw+clamp(angd(a-cat.yaw),-.5,.5);const dist=clamp(hypot(tp[0]-cat.px,tp[2]-cat.pz)-.44,.12,1.35);d.dist=dist;d.H=clamp(max(.20+dist*.17,tp[1]-.42),.2,1.12);d.T=.34+sqrt(d.H)*.36;d.x0=cat.px;d.z0=cat.pz;
+pounce:{in(d){const tp=add(FE.p,mul(FE.vs,.16)),a=atan2(tp[0]-cat.px,tp[2]-cat.pz);d.dir=cat.yaw+clamp(angd(a-cat.yaw),-.5,.5);const dist=clamp(hypot(tp[0]-cat.px,tp[2]-cat.pz)-.56,.10,1.55);d.dist=dist;d.H=clamp(max(.20+dist*.17,tp[1]-.42),.2,1.12);d.T=.34+sqrt(d.H)*.36;d.x0=cat.px;d.z0=cat.pz;
    d.x1=clamp(cat.px+sin(d.dir)*dist,-2.75,2.75);d.z1=clamp(cat.pz+cos(d.dir)*dist,-1.75,1.45);d.hi=tp[1]>.6},
   u(dt){const L=.10;X.gaze=EYE_P.p;X.quickHead=1;X.pup=.53;X.up=1.15;X.lo=1.05;X.earF=.6;X.tW=.05;X.yawT=sD.dir;X.rate=7;
    if(sT<L){X.pose='run';X.pit=.10;X.spK=2.4;return}
@@ -118,7 +119,7 @@ pounce:{in(d){const tp=add(FE.p,mul(FE.vs,.16)),a=atan2(tp[0]-cat.px,tp[2]-cat.p
 play:{in(d){d.v=['back','bite','proud'][(caught-1)%3];d.s=sin(cat.yaw)<0?1:-1;d.T=d.v==='back'?4.2:d.v==='bite'?3.6:3.4;d.h=0},u(dt){const t=sT,T=sD.T,out=t>T-.5;X.happy=1;X.gaze=FE.p;AU.purr=.8;X.pup=.42;X.quickHead=1;
    if(t<.22){X.pose='land';X.spK=2;cat.hold='paw'}
    else if(sD.v==='back'&&!out){X.pose='back';X.roll=sD.s*2.45;cat.hold='local';const k=t*17;X.free=[[.075,-.09+.02*sin(t*9),.36],[-.075,-.09+.02*sin(t*9+1),.36],[.10,.02+.05*sin(k),.10+.07*cos(k)],[-.10,.02-.05*sin(k),.10-.07*cos(k)]];X.freeK=18;cat.lh=[.02*sin(t*7),-.13,.40];X.hp=-.1+.08*sin(t*8);X.ti=.2*sin(t*3.1);X.up=.62;X.lo=.7;X.cur=1;X.tW=.8;X.tF=5;X.mou=.12+.12*sin(t*9);if(sin(k)>.95&&!sD.q){sD.q=1;AU.noise(0,.05,.02,600,.8)}if(sin(k)<0)sD.q=0}
-   else if(sD.v==='bite'&&!out){X.pose='bite';cat.hold='paw';const k=sin(t*7);X.gaze=null;X.hp=-.62+.10*k;X.hy=.22*sin(t*(t%1.6<.7?24:3))*(t%1.6<.7?1:.6);X.ti=.3*sin(t*2.4);X.up=.55;X.lo=.7;X.cur=1;X.mou=.18+.18*k;X.wig=.55;X.wigR=3.2;X.tW=1;X.tF=5;X.earF=.2;X.nx=-.02}
+   else if(sD.v==='bite'&&!out){X.pose='bite';cat.hold='paw';const k=sin(t*7);X.gaze=null;X.hp=-.40+.10*k;X.hy=.22*sin(t*(t%1.6<.7?24:3))*(t%1.6<.7?1:.6);X.ti=.3*sin(t*2.4);X.up=.02;X.lo=.7;X.cur=1;X.mou=.18+.18*k;X.wig=.55;X.wigR=3.2;X.tW=1;X.tF=5;X.earF=.2;X.nx=-.02}
    else if(!out){X.pose='sit';cat.sit=true;cat.hold='mouth';X.gaze=[camS.p[0],camS.p[1]+.4,camS.p[2]];const b=sst(.6,.9,t);X.up=1-b;X.lo=1-b*.45;X.cur=1;X.hp=.14+.05*sin(t*6);X.ti=.2*sin(t*2.6);X.tW=.8;X.tF=3.6;X.earF=.4;turnTo(clamp(angd(atan2(camS.p[0]-cat.px,camS.p[2]-cat.pz)),-3,3),4)}
    else{X.pose='land';X.gaze=null}
    if((sD.h-=dt)<0){sD.h=.55;heart(add(cat.headW,[0,.28,0]),1)}
@@ -140,19 +141,20 @@ lost:{in(d){d.o=blocked(cat.headW,FE.p);d.l=EYE_P.last.slice();d.lv=EYE_P.lv.sli
    if(EYE_P.see)return go('found');
    if(t<.65){X.pose='alert';X.freeze=1;X.gaze=add(L,[clamp(sD.lv[0]*.45,-1,1)*k,.1,clamp(sD.lv[2]*.3,-.5,.5)*k])}
    else if(t<1.5){X.pose='alert';X.gaze=add(L,[sin((t-.65)*7.5)*.9,.25,0]);X.ti=.36*sin((t-.65)*3.7);X.nx=.05;X.eLt=sin(t*9)*.6;X.eRt=-sin(t*9)*.6;if(!sD.s){sD.s=1;AU.mew('q')}}
-   else if(t<8.5){// かさかさ音がすると耳と顔がそちらへ
-     const hear=EYE_P.heard>.15;if(hear){X.eLt=.4;X.eRt=.4;sD.l=mix3(sD.l,FE.p,.08);X.pup=.5}
+   else if(t<12){// かさかさ音がすると耳と顔がそちらへ
+     const hear=EYE_P.heard>.15;if(hear){X.eLt=.4;X.eRt=.4;sD.l=mix3(sD.l,FE.p,.08);X.pup=.5}else if(t>2.3)sD.l=mix3(sD.l,FE.p,min(1,dt*1.1)); // 物のうしろを回りこんで、のぞく
+
      X.pose=hear?'stalk':'stand';X.nek=hear?.2:.12;X.nx=.05;X.gait='stalk';X.gaze=add(sD.l,[hear?0:.35*sin(t*2.6),.12,0]);const dl=hypot(sD.l[0]-cat.px,sD.l[2]-cat.pz);
-     X.speed=dl>.62?(sin(t*2.1)>.8?0:.75):0;turnTo(steer(sD.l[0],sD.l[2]),3);if(dl<=.62){X.ti=.3*sin(t*2.5);if(t<6.8)sT=max(sT,6.8)}}
+     X.speed=dl>.62?(sin(t*2.1)>.8?0:.75):0;turnTo(steer(sD.l[0],sD.l[2]),3);if(dl<=.62){X.ti=.3*sin(t*2.5);if(t<10.4)sT=10.4}}
    else{urge=0;stim=0;bag.push('groom');go('idle')}}},
-found:{in(){AU.mew('trill');spark(add(cat.headW,[0,.36,0]),4,1,[1,.85,.4],.5,.09,.6)},u(){X.pose='alert';X.freeze=1;X.gaze=EYE_P.p;X.quickHead=1;X.earF=1.25;X.up=1.2;X.lo=1.12;X.pup=.53;X.nx=.04;X.arc=.06;X.tW=.05;X.lift=.05*sin(clamp(sT/.22,0,1)*PI);if(sT>.42){urge=.8;go(dF()<1.4&&abs(aF())<.8?'crouch':'watch')}}},
+found:{in(){AU.mew('trill');spark(add(cat.headW,[0,.36,0]),4,1,[1,.85,.4],.5,.09,.6)},u(){X.pose='alert';X.freeze=1;X.gaze=EYE_P.p;X.quickHead=1;X.earF=1.25;X.up=1.2;X.lo=1.12;X.pup=.53;X.nx=.04;X.arc=.06;X.tW=.05;X.lift=.05*sin(clamp(sT/.22,0,1)*PI);if(sT>.42){urge=.8;go(dF()<1.8&&abs(aF())<.8?'crouch':'watch')}}},
 /* ---- ちょいちょい ---- */
-bat:{in(d){d.i=aF()>0?0:1;d.n=0;d.c=0},u(dt){const d=dF();X.pose=cat.sit?'sit':EYE_P.p[1]>.4?'alert':'land';X.gaze=EYE_P.p;X.quickHead=1;X.pup=.48;X.earF=.9;X.tW=.5;X.tF=4;X.ti=sD.i?.15:-.15;face(4,.4);
-   const T=.42,k=(sT-.12)/T,n=floor(k),u=k-n,i=(sD.i+max(0,n))%2,s=i?-1:1;if(k>0){const c=cos(cat.yaw),q=sin(cat.yaw),dx=FE.p[0]-cat.px,dz=FE.p[2]-cat.pz,lx=dx*c-dz*q,lz=dx*q+dz*c;X.free=[];X.freeK=26;const sw=sst(.35,.62,u);X.free[i]=[lerp(s*.24,clamp(lx-s*.10,-.3,.3),sw),lerp(.52,clamp(FE.p[1],.05,.75),sw),lerp(.36,clamp(lz,.3,.62),sw)];
+bat:{in(d){d.i=aF()>0?0:1;d.n=0;d.c=0},u(dt){const d=dF();X.pose=cat.sit?'sit':EYE_P.p[1]>.4?'alert':'land';X.gaze=EYE_P.p;X.quickHead=1;X.pup=.48;X.earF=.9;X.tW=.5;X.tF=4;X.ti=sD.i?.15:-.15;face(4,.4);if(d<.74)X.speed=-.55;
+   const T=.42,k=(sT-.12)/T,n=floor(k),u=k-n,i=(sD.i+max(0,n))%2,s=i?-1:1;if(k>0){const c=cos(cat.yaw),q=sin(cat.yaw),dx=FE.p[0]-cat.px,dz=FE.p[2]-cat.pz,lx=dx*c-dz*q,lz=dx*q+dz*c;X.free=[];X.freeK=26;const sw=sst(.35,.62,u);X.free[i]=[lerp(s*.24,clamp(lx-s*.10,-.3,.3),sw),lerp(.52,clamp(FE.p[1],.05,.75),sw),lerp(.36,clamp(lz,.3,.80),sw)];
      if(u>.5&&sD.n!==n+1){sD.n=n+1;AU.swish();if(len(sub(rig.toes[i],FE.p))<.36){FE.bat=[-s*cos(cat.yaw)*1.7+sin(cat.yaw)*1.0,1.1,s*sin(cat.yaw)*1.7+cos(cat.yaw)*1.0];AU.bell(.05);spark(FE.p,4,1,null,.7,.07,.5);sD.c++}}}
    if(!EYE_P.see&&EYE_P.hid>.3)return go('lost');
-   if(sD.c>=3&&d<.75){cat.hold='paw';caught++;AU.win(caught);spark(FE.p,14,1,null,1.2,.1,.8);return go('play')}
-   if(n>=4||d>.95){urge=.9;go(d<1.4&&d>.42?'crouch':'watch',{T:.8})}}},
+   if(abs(aF())>1.15&&sT>.15)return go('reaim',{T:.8});if(sD.c>=3&&d<1.0){cat.hold='paw';caught++;AU.win(caught);spark(FE.p,14,1,null,1.2,.1,.8);return go('play')}
+   if(n>=4||d>1.25){urge=.9;go(d<1.7&&d>.85?'crouch':'watch',{T:.8})}}},
 /* ---- なでなで ---- */
 pet:{in(){cat.sit=true;cat.hold=null},u(dt){X.pose='pet';cat.sit=true;AU.purr=1;const q=sD.on?1:0;const t=sT,w=petP?clamp((petP.x-project(cat.headW)[0])/(camS.H*.12),-1,1):0;X.gaze=null;X.hy=clamp(angd(atan2(camS.p[0]-cat.px,camS.p[2]-cat.pz)-cat.yaw),-.9,.9)*.8+.12*sin(t*2.2);X.hp=.20+.05*sin(t*3);X.ti=w*.30*(cos(cat.yaw)>0?-1:1)+.10*sin(t*2.6);const b=sst(.12,.35,t);X.up=1-b;X.lo=1-b*.5;X.cur=1;X.tW=.5;X.tF=1.8;X.eb=.2;X.happy=1;
    if((sD.h=(sD.h??.2)-dt)<0){sD.h=petP?.5:1;heart(add(cat.headW,[rnd(-.1,.1),.3,0]),1)}
@@ -200,8 +202,8 @@ function brain(dt){
  /* 視線：目が最初、つぎに顔 */
  let hy=X.hy??0,hp=X.hp??-.04,ey=0,ep=0;
  if(X.gaze&&rig){const R0=RY(cat.yaw),RH=abs(S.roll.x)>.02?mm(R0,RZ(S.roll.x*.86)):R0,g=mdT(RH,sub(X.gaze,cat.headW));hy=clamp(atan2(g[0],g[2])*.92,-1.25,1.25);const beh=abs(atan2(g[0],g[2]))>2.3;hp=clamp(atan2(g[1]+.03,hypot(g[0],g[2]))*.85,-.85,.95);if(beh)hp*=.5;hy+=X.gaze&&X.hy?X.hy:0;hp+=X.hp&&X.hp!==undefined?X.hp:0;
-  const e=mdT(rig.hm,sub(X.gaze,add(cat.headW,md(rig.hm,[0,.02,.12]))));ey=clamp(atan2(e[0],e[2]),-.52,.52);ep=clamp(atan2(e[1],hypot(e[0],e[2])),-.40,.42)}
- else if(X.hy===undefined&&!X.gaze){hy=.18*sin(now*.43);ey=.15*sin(now*.9)>.1?.2:0}
+  const e=mdT(rig.hm,sub(X.gaze,add(cat.headW,md(rig.hm,[0,.02,.12]))));ey=clamp(atan2(e[0],e[2]),-.36,.36);ep=clamp(atan2(e[1],hypot(e[0],e[2])),-.27,.30)}
+ else if(X.hy===undefined&&!X.gaze){hy=.18*sin(now*.43);ep=.10;ey=.15*sin(now*.9)>.1?.2:0}
  S.hy.w=S.hp.w=X.quickHead?17:10.5;S.hy.t=hy;S.hp.t=hp;S.ti.t=X.ti;S.ey.t=ey;S.ep.t=ep;S.bend.t=clamp(X.bend+cat.yv*.10+(X.gaze&&!cat.air?hy*.16:0),-1,1);
  S.up.t=bk?0:X.up;S.lo.t=X.lo;S.cur.t=bk?-.6:X.cur;S.up.w=bk||blink>0?44:20;S.pup.t=X.pup+.008*sin(now*3.7);S.mou.t=X.mou;S.jaw.t=X.mou;S.ton.t=X.ton;
  /* 耳：前向き・横向き・ぴくっ */
@@ -218,7 +220,7 @@ function feather(dt){FE.idle+=dt;
   else{const r=FE.rest||(FE.rest=[1.25,.62,.75]);if(FE.idle>1.4)r[1]+=(.62-r[1])*min(1,dt*.8);FE.t=[r[0]+.10*sin(now*.8),r[1]+.05*sin(now*1.5),r[2]+.05*sin(now*.6)];
    if(FE.idle>FE.next&&!cat.hold&&ST==='idle'){FE.demo=6.5;FE.demoT=0;FE.next=FE.idle+rnd(26,34);const s=cat.px>.2?-1:cat.px<-.2?1:rnd()<.5?1:-1;FE.q=[clamp(cat.px+s*1.15,-2,2),clamp(cat.pz+.55,.2,1)]}}}
  let tg=FE.t,k=FE.down?190:26,dmp=FE.down?25:8.5;
- if(cat.hold&&rig){const f=[sin(cat.yaw),0,cos(cat.yaw)];tg=cat.hold==='mouth'?add(mp(rig.hm,[0,-.155,.27]),[0,-.02,0]):cat.hold==='local'?mp(rig.RR,cat.lh||[0,-.12,.36]):add(cat.pawW,[f[0]*.05,.03,f[2]*.05]);if(FE.down){const pu=sub(FE.t,tg),l=len(pu);if(l>.1)tg=add(tg,mul(pu,min(.07,l*.05)/l))}k=900;dmp=60}
+ if(cat.hold&&rig){const f=[sin(cat.yaw),0,cos(cat.yaw)];tg=cat.hold==='mouth'?add(mp(rig.hm,[0,-.15,.25]),[0,-.17,0]):cat.hold==='local'?mp(rig.RR,cat.lh||[0,-.12,.36]):add(cat.pawW,[f[0]*.05,.03,f[2]*.05]);if(FE.down){const pu=sub(FE.t,tg),l=len(pu);if(l>.1)tg=add(tg,mul(pu,min(.07,l*.05)/l))}k=900;dmp=60}
  if(len(FE.bat)>.05){FE.v=add(FE.v,mul(FE.bat,min(1,dt*22)));FE.bat=mul(FE.bat,1-min(1,dt*22))}
  const a=sub(mul(sub(tg,FE.p),k),mul(FE.v,dmp));FE.v=add(FE.v,mul(a,dt));const sp=len(FE.v);if(sp>8)FE.v=mul(FE.v,8/sp);FE.p=add(FE.p,mul(FE.v,dt));if(FE.p[1]<.06)FE.p[1]=.06;
  FE.spd=cat.hold?0:lerp(FE.spd,len(FE.v),min(1,dt*18));FE.vs=mix3(FE.vs,FE.v,min(1,dt*6.5));

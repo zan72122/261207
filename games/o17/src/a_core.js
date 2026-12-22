@@ -47,7 +47,7 @@ float shadow(vec3 w,vec3 n,float rad){vec4 q=uLP*vec4(w+n*.03,1.);vec3 s=q.xyz*.
 float cookie(vec3 w){vec3 r=normalize(cross(vec3(0,1,0),SUN)),u=cross(SUN,r);vec2 q=vec2(dot(w,r),dot(w,u))-vec2(-.1,.1);
  vec2 g=abs(q)-vec2(2.35,1.55);float f=1.-smoothstep(-.25,.3,max(g.x,g.y));f*=smoothstep(.0,.14,abs(q.x+.8)-.02)*smoothstep(.0,.14,abs(q.x-.8)-.02)*smoothstep(0.,.14,abs(q.y+.05)-.02);
  float l=fbm(q*2.1+vec2(sin(uT*.35)*.22,cos(uT*.27)*.16));f*=mix(1.,smoothstep(.34,.52,l),.35*smoothstep(-.6,1.8,q.x+q.y*.6));return f;}
-vec3 amb(vec3 n){return mix(vec3(.50,.36,.31),vec3(.56,.55,.66),n.y*.5+.5)+vec3(.13,.09,.05)*max(0.,n.z);}
-const vec3 SC=vec3(1.35,1.06,.74);
+vec3 amb(vec3 n){return mix(vec3(.62,.46,.40),vec3(.76,.72,.80),n.y*.5+.5)+vec3(.15,.11,.07)*max(0.,n.z);}
+const vec3 SC=vec3(1.27,1.0,.71);
 vec3 tone(vec3 c){c=max(c,0.);c=c*(1.+c*.10)/(1.+c*.38);return pow(c,vec3(1./2.2));}
 `;

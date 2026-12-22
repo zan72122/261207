@@ -6,7 +6,7 @@ const eyeM=new Mesh().sph([0,0,0],[1,1,1],[1,1,1],0,36,24).vao();
 const surf=(x,y)=>{let z=.42;for(let i=0;i<60;i++){const d=sdf([x+BJ.hea[0],y+BJ.hea[1],z+BJ.hea[2]]);if(d<.0008)break;z-=d*.7}return z};
 const NZ=surf(0,-.055);
 const noseM=new Mesh().grid((u,v)=>{const a=u*TAU,b=(v-.5)*PI,x=cos(b)*cos(a),y=sin(b),z=-cos(b)*sin(a);return[x*.027*(1+.45*y),-.052+y*.0175,NZ-.004+z*.017]},24,14,[.98,.47,.50],0).vao();
-const lipM=(()=>{const m=new Mesh(),q=(pts)=>m.tube(t=>{const n=pts.length-1,k=min(n-1,floor(t*n)),f=t*n-k,x=lerp(pts[k][0],pts[k+1][0],f),y=lerp(pts[k][1],pts[k+1][1],f);return[x,y,surf(x,y)+.0065]},16,t=>.0036*(.55+.45*sin(PI*clamp(t,.05,.95))),[.36,.13,.12],0,6);
+const lipM=(()=>{const m=new Mesh(),q=(pts)=>m.tube(t=>{const n=pts.length-1,k=min(n-1,floor(t*n)),f=t*n-k,x=lerp(pts[k][0],pts[k+1][0],f),y=lerp(pts[k][1],pts[k+1][1],f);return[x,y,surf(x,y)+.0085]},16,t=>.0048*(.55+.45*sin(PI*clamp(t,.05,.95))),[.36,.13,.12],0,6);
  q([[0,-.066],[0,-.082],[0,-.097]]);for(const s of[1,-1]){const p=[];for(let i=0;i<=8;i++){const a=i/8;p.push([s*(.066*a),-.097-.020*sin(a*2.6)+.006*a])}q(p)}return m.vao()})();
 const MZ=surf(0,-.125);
 const mouthM=new Mesh().sph([0,-.5,0],[.5,.62,.42],[.42,.09,.13],0,22,14).sph([0,-.86,.14],[.33,.24,.36],[1,.45,.50],0,18,10).vao();
@@ -29,7 +29,7 @@ const dust=Array.from({length:46},()=>[rnd(-3.5,3.5),rnd(.2,3),rnd(-2,2.4),rnd(T
 let Q={dpr:1,sh:22,ft:16,n:0,cool:0};
 function resize(){const w=innerWidth,h=innerHeight,d=min(window.devicePixelRatio||1,Q.dpr);camS.W=w;camS.H=h;camS.asp=w/h;cv.width=max(2,Math.round(w*d));cv.height=max(2,Math.round(h*d));camS.px=cv.height;camS.f=camS.asp>1.2?.62:2*Math.atan(Math.tan(.31)*1.25/camS.asp)}
 Q.dpr=1.6;addEventListener('resize',resize);resize();
-function camUpd(dt){const calm=!FE.down&&['idle','nap','pet'].includes(ST),pl=['play','joy','pet'].includes(ST);camS.d.t=calm?4.9:pl?4.7:6.25;camS.x.t=clamp(cat.px*(calm||pl?.72:.22),-1.5,1.5);camS.y.t=calm||pl?.62:.78;if(FE.down&&!pl){camS.d.t=6.25}
+function camUpd(dt){const calm=!FE.down&&['idle','nap','pet'].includes(ST),pl=['play','joy','pet'].includes(ST);camS.d.t=calm?4.6:pl?4.5:5.55;camS.x.t=clamp(cat.px*(calm||pl?.72:.36),-1.4,1.4);camS.y.t=calm||pl?.62:.78;if(FE.down&&!pl){camS.d.t=5.55}
  const n=max(1,floor(dt/.02));for(let i=0;i<n;i++)for(const s of[camS.d,camS.x,camS.y])s.u(dt/n);
  const x=camS.x.x+.03*sin(now*.23),d=camS.d.x;camS.t=[x,camS.y.x,-.05+(d<5.5?(5.5-d)*.3*cat.pz:0)];camS.p=[x*.82,camS.y.x+.27*d+.02*sin(now*.31),d];camS.vp=mm(persp(camS.f,camS.asp,.3,40),look(camS.p,camS.t,[0,1,0]))}
 function yarn(dt){const f=[...feet.map((q,i)=>rig?[rig.toes[i][0],rig.toes[i][2]]:[9,9]),[cat.headW[0],cat.headW[1]<.5?cat.headW[2]:99],[cat.px,cat.pz],FE.p[1]<.4&&!cat.hold?[FE.p[0],FE.p[2]]:[99,99]];f.forEach((q,i)=>{const r=i===5?.38:i===4?.36:.2,dx=YA.p[0]-q[0],dz=YA.p[2]-q[1],d=hypot(dx,dz)||.01;if(d<r){YA.v[0]+=dx/d*(r-d)*(i===6?9:22)*dt*8;YA.v[1]+=dz/d*(r-d)*(i===6?9:22)*dt*8}});
@@ -58,7 +58,7 @@ function render(){
  setU(pObj,VP);const u=pObj.u;const b0=[cat.headW[0],.34,cat.headW[2],.34*sst(.95,.3,cat.headW[1])],pz=rig.F[0],cz=rig.F[2],ao=new Float32Array([pz[12],.33,pz[14],.52*sst(.9,.15,pz[13]),cz[12],.31,cz[14],.50*sst(.9,.15,cz[13]),...b0,...rig.toes.flatMap(t=>[t[0],.085,t[2],.55*sst(.22,.04,t[1])])]);
  gl.uniform4fv(u.uAO,ao);const dr=(m,M,t=W3,g=0)=>{gl.uniformMatrix4fv(u.uM,false,M);gl.uniform3fv(u.uTint,t);gl.uniform1f(u.uGloss,g);draw(m)};
  /* 子猫が先（手前なので描画が軽くなる） */
- setU(pEye,VP);for(const s of[1,-1]){const M=mm(rig.hm,mm(T4(EYE[0]*s,EYE[1],EYE[2]),mm(RY(s*.20),S4(ER_,ER_,ER_))));gl.uniformMatrix4fv(pEye.u.uM,false,M);const y=S.ey.x-s*.20+s*.035,p=S.ep.x;gl.uniform3f(pEye.u.uLook,sin(y)*cos(p),sin(p),cos(y)*cos(p));gl.uniform4f(pEye.u.uLid,clamp(S.up.x,0,1.25),clamp(S.lo.x,0,1.2),S.cur.x,0);gl.uniform1f(pEye.u.uPup,clamp(S.pup.x,.2,.58));gl.uniform1f(pEye.u.uSide,s);draw(eyeM)}
+ setU(pEye,VP);for(const s of[1,-1]){const M=mm(rig.hm,mm(T4(EYE[0]*s,EYE[1],EYE[2]),mm(RY(s*.20),S4(ER_,ER_,ER_))));gl.uniformMatrix4fv(pEye.u.uM,false,M);const y=S.ey.x-s*.20+s*.035,p=S.ep.x;gl.uniform3f(pEye.u.uLook,sin(y)*cos(p),sin(p),cos(y)*cos(p));gl.uniform4f(pEye.u.uLid,clamp(S.up.x,0,1.25),clamp(S.lo.x,0,1.2)*sst(-.04,.55,S.up.x),S.cur.x,0);gl.uniform1f(pEye.u.uPup,clamp(S.pup.x,.2,.58));gl.uniform1f(pEye.u.uSide,s);draw(eyeM)}
  setU(pObj,VP);const hm=rig.hm,mo=clamp(S.mou.x,0,1);
  dr(noseM,hm,W3,.5);dr(lipM,hm);
  if(mo>.03){dr(mouthM,mm(hm,mm(T4(0,-.100,MZ-.012),S4(.105*min(1,.45+mo),.135*mo,.075))));if(mo>.3)dr(toothV,hm)}
@@ -99,5 +99,5 @@ function loop(t){requestAnimationFrame(loop);if(manual)return;const raw=last?t-l
  // 重いときは自動で軽く
  if(raw<200){Q.ft+=(raw-Q.ft)*.04;if(++Q.n>90&&Q.ft>21&&Q.cool<=0){Q.cool=90;if(Q.dpr>1.05){Q.dpr=max(1,Q.dpr-.2);resize()}else if(Q.sh>12)Q.sh-=2;Q.ft=16}Q.cool--}}
 plantAll();cat.sit=true;simulate(.02);
-if(location.hash==='#dbg'){manual=true;window.G={step(n,dt=1/60){for(let i=0;i<n;i++)simulate(dt)},render,go,cat,FE,S,LOG,EYE_P,feet,camS,ACT,Q,resize,pet:p=>petP=p,put:p=>{FE.t=p;FE.down=true;FE.idle=0;noInput=0;FE.demo=0},rel(){FE.down=false},get st(){return ST},get sT(){return sT},get sD(){return sD},act(a){go('idle');sD.act=a;sD.at=0},get rig(){return rig},project,toWorld,set caught(v){caught=v},get caught(){return caught},noDemo(){FE.next=1e9}}}
+if(location.hash==='#dbg'){manual=true;window.G={step(n,dt=1/60){for(let i=0;i<n;i++)simulate(dt)},render,go,cat,FE,S,LOG,EYE_P,feet,camS,ACT,Q,resize,pet:p=>petP=p,put:p=>{FE.t=p;FE.down=true;FE.idle=0;noInput=0;FE.demo=0},rel(){FE.down=false},get st(){return ST},get sT(){return sT},get sD(){return sD},act(a){go('idle');sD.act=a;sD.at=0},get rig(){return rig},project,toWorld,set caught(v){caught=v},get caught(){return caught},cam(p,t,f=.5){camS.p=p;camS.t=t;camS.vp=mm(persp(f,camS.asp,.1,40),look(p,t,[0,1,0]))},noDemo(){FE.next=1e9;FE.demo=0;FE.rest=[2.2,.62,1.2]}}}
 requestAnimationFrame(loop);

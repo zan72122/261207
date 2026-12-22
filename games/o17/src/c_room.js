@@ -51,7 +51,7 @@ function buildRoom(){const m=new Mesh();
  m.sph(POUF.c,POUF.r,[.98,.66,.70],5,48,26,.55,.85);m.tube(t=>{const a=t*TAU,s=(x,e)=>Math.sign(x)*Math.pow(abs(x),e);return[POUF.c[0]+.605*s(cos(a),.85),POUF.c[1],POUF.c[2]+.505*s(sin(a),.85)]},72,.018,[1,.93,.88]);
  m.sph([POUF.c[0],POUF.c[1]+.335,POUF.c[2]],[.05,.022,.05],[1,.93,.88]);
  // ひも飾りの電球
- const sag=x=>2.98-.0*x-.16*abs(sin((x+3.6)*PI/1.8));m.tube(t=>{const x=lerp(-3.6,3.6,t);return[x,sag(x),WZ+.10]},90,.008,[.55,.45,.42],0,5);
+ const sag=x=>2.74-.16*abs(sin((x+3.6)*PI/1.8));m.tube(t=>{const x=lerp(-3.6,3.6,t);return[x,sag(x),WZ+.10]},90,.008,[.55,.45,.42],0,5);
  for(let i=0;i<8;i++){const x=-3.15+i*.9,y=sag(x)-.06;BULBS.push([x,y-.03,WZ+.12]);m.sph([x,y+.025,WZ+.12],[.018,.03,.018],[.5,.4,.36],0,8,6);m.sph([x,y-.03,WZ+.12],[.045,.055,.045],[.93,.88,.84],0,14,10)}
  return m.vao()}
 const OBJV=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 aC;layout(location=3)in float aM;uniform mat4 uM;uniform float uT2;
