@@ -42,7 +42,7 @@ float streamX(float z){ return -.10+.30*sin(z*1.25+.25)+.10*sin(z*2.9+1.); }
 float streamD(vec2 q){ float w=.17+.05*sin(q.y*3.1)+.03*sin(q.y*7.7+q.x*4.); float s=abs(q.x-streamX(q.y))*.88-w; s=max(s,-.55-q.y); float pd=length((q-vec2(-.30,-.62))*vec2(.84,1.12))-.50-.05*sin(atan(q.y+.62,q.x+.30)*5.+1.); pd=smin(pd,length(q-vec2(-.31,-1.20))-.12,.20); s=smin(s,pd,.28);
   float p2=length((q-vec2(.30,2.35))*vec2(.62,1.))-.40; s=smin(s,p2,.35); float p3=length((q-vec2(-1.75,.70))*vec2(.85,1.))-.42; s=smin(s,p3,.30); return s; }   // 水際からの距離（負が水）
 float gShore;
-float floorSnow(vec3 p){ gShore=1e3; float d=p.y; if(d>.10) return d-.05; vec2 q=p.xz; float s=1.; if(abs(q.x)<3.2&&q.y>-2.&&q.y<4.8) s=streamD(q); gShore=s;
+float floorSnow(vec3 p){ gShore=1e3; float d=p.y; if(d>.42) return d-.39; vec2 q=p.xz; float s=1.; if(abs(q.x)<3.2&&q.y>-2.&&q.y<4.8) s=streamD(q); gShore=s; if(d>.10) return d-.05;   // 岸までの距離は花の背丈の上まで必ず求める
   float a=.55*sin(q.x*.55+1.)+.35*sin(q.y*.8); float rk=sin((q.y*cos(a*.45)+q.x*sin(a*.45)+.10*sin(q.x*1.7))*2.*PI/.052); float far=smoothstep(.10,.55,s);
   float h=.0045*rk*far*(.6+.5*vn2(q*2.3))+.012*vn2(q*1.7)+.004*vn2(q*9.)*(.4+.6*(1.-far)); h+=.030*exp(-pow((s-.10)/.09,2.))*(.7+.5*vn2(q*4.)); h-=.075*smoothstep(.035,-.12,s);
   return (d-h)*.80; }

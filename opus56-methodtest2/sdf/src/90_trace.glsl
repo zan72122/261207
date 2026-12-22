@@ -8,7 +8,7 @@ int cull(vec3 o,vec3 d,float tm){                         // 光線が触れう�
   int m=0; const vec4 S[9]=vec4[](vec4(0.,3.95,-2.60,1.35),vec4(-1.02,.88,-1.47,1.46),vec4(1.32,.72,-1.75,1.0),vec4(.185,1.50,-1.03,.25),vec4(.20,1.17,-1.08,.66),vec4(.16,.78,-1.10,1.05),vec4(0,0,0,0),vec4(0,0,0,0),vec4(0,0,0,0));
   const int B[6]=int[](O_CHAN,O_UNI,O_SWAN,O_HEAD,O_HAIR,O_BODY);
   for(int i=0;i<6;i++){ vec3 e=S[i].xyz-o; float b=clamp(dot(e,d),0.,tm); if(dot2(e-d*b)<S[i].w*S[i].w) m|=B[i]; }
-  float y0=o.y,y1=o.y+d.y*tm; if(min(y0,y1)<.36) m|=O_FLORA; m|=O_COL|O_HALL; return m&int(uObj); }
+  float y0=o.y,y1=o.y+d.y*tm; if(min(y0,y1)<.41) m|=O_FLORA; m|=O_COL|O_HALL; return m&int(uObj); }
 vec3 envStudio(vec3 d){ return mix(lch(.62,.03,230.),lch(.88,.03,215.),.5+.5*d.y)*.55+lch(.95,.03,80.)*2.2*smoothstep(.80,.95,dot(d,normalize(vec3(-.75,.45,.55))))+lch(.90,.04,220.)*1.2*smoothstep(.75,.95,dot(d,normalize(vec3(.8,.3,-.5)))); }
 void main(){
   vec2 fc=gl_FragCoord.xy-.5+uOfs; gRng=uint(fc.x)*1973u+uint(fc.y)*9277u+uint(uSeed)*26699u+1u; pcg(); gRng^=uint(fc.x+fc.y*uRes.x)*668265263u; pcg();

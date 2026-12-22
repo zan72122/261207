@@ -17,7 +17,7 @@
  "unicorn": {"uCamP": [-0.35, 1.25, 2.3], "uCamT": [-0.69, 0.88, -1.45], "uFov": 36, "uAper": 0.003, "uFocus": 3.7, "uExp": 1.08, "uStrand": 0.0010},
  "portrait": {"uCamP": [-0.1, 1.5, 0.58], "uCamT": [-0.02, 1.375, -1.08], "uFov": 25, "uAper": 0.0045, "uFocus": 1.66, "uStrand": 0.0007, "uExp": 1.08},
  "closeup": {"uCamP": [-0.16, 1.505, 0.10], "uCamT": [0.165, 1.468, -1.05], "uFov": 17.5, "uAper": 0.007, "uFocus": 1.19, "uStrand": 0.0006, "uExp": 0.98},
- "melt": {"uCamP": [0.16, 0.52, 0.78], "uCamT": [-0.60, 0.06, -0.90], "uFov": 35, "uAper": 0.004, "uFocus": 1.55, "uExp": 1.02},
+ "melt": {"uCamP": [0.20, 0.62, 0.50], "uCamT": [-0.55, 0.10, -0.95], "uFov": 36.0, "uAper": 0.004, "uFocus": 1.45, "uExp": 1.02},
  "swan": {"uCamP": [0.55, 1.25, 0.55], "uCamT": [1.29, 0.925, -1.75], "uFov": 26.5, "uAper": 0.004, "uFocus": 2.4, "uExp": 1.10},
  "face2": {"uCamP": [0.0205, 1.5172, 0.0853], "uCamT": [0.1916, 1.4843, -1.0531], "uFov": 15, "uRoll": -0.0943, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
  "eyes": {"uCamP": [-0.6854, 1.4437, -0.4244], "uCamT": [0.1835, 1.4998, -1.0458], "uFov": 7, "uRoll": -0.0661, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
@@ -518,7 +518,7 @@ float streamX(float z){ return -.10+.30*sin(z*1.25+.25)+.10*sin(z*2.9+1.); }
 float streamD(vec2 q){ float w=.17+.05*sin(q.y*3.1)+.03*sin(q.y*7.7+q.x*4.); float s=abs(q.x-streamX(q.y))*.88-w; s=max(s,-.55-q.y); float pd=length((q-vec2(-.30,-.62))*vec2(.84,1.12))-.50-.05*sin(atan(q.y+.62,q.x+.30)*5.+1.); pd=smin(pd,length(q-vec2(-.31,-1.20))-.12,.20); s=smin(s,pd,.28);
   float p2=length((q-vec2(.30,2.35))*vec2(.62,1.))-.40; s=smin(s,p2,.35); float p3=length((q-vec2(-1.75,.70))*vec2(.85,1.))-.42; s=smin(s,p3,.30); return s; }   // 水際からの距離（負が水）
 float gShore;
-float floorSnow(vec3 p){ gShore=1e3; float d=p.y; if(d>.10) return d-.05; vec2 q=p.xz; float s=1.; if(abs(q.x)<3.2&&q.y>-2.&&q.y<4.8) s=streamD(q); gShore=s;
+float floorSnow(vec3 p){ gShore=1e3; float d=p.y; if(d>.42) return d-.39; vec2 q=p.xz; float s=1.; if(abs(q.x)<3.2&&q.y>-2.&&q.y<4.8) s=streamD(q); gShore=s; if(d>.10) return d-.05;   // 岸までの距離は花の背丈の上まで必ず求める
   float a=.55*sin(q.x*.55+1.)+.35*sin(q.y*.8); float rk=sin((q.y*cos(a*.45)+q.x*sin(a*.45)+.10*sin(q.x*1.7))*2.*PI/.052); float far=smoothstep(.10,.55,s);
   float h=.0045*rk*far*(.6+.5*vn2(q*2.3))+.012*vn2(q*1.7)+.004*vn2(q*9.)*(.4+.6*(1.-far)); h+=.030*exp(-pow((s-.10)/.09,2.))*(.7+.5*vn2(q*4.)); h-=.075*smoothstep(.035,-.12,s);
   return (d-h)*.80; }
@@ -547,7 +547,7 @@ float chandelier(vec3 p,out float fl,out float gd){ fl=1e3; gd=1e3; vec3 q=p-CO;
 // ------------------------------------------------------------ 6 水と花
 // 花びら1輪: N枚を極座標で繰り返す。C,T=側面から見た曲線の制御点と先端 W=幅 pt=先のとがり
 vec3 corolla(vec3 q,float N,float ph,vec2 C,vec2 T,float W,float pt,float th,float seed){
-  float a=atan(q.x,q.z)+ph,sc=2.*PI/N,i=floor(a/sc+.5); a-=i*sc; float r=length(q.xz); float hs=h11(i*3.3+seed*19.7+ph); vec2 u=vec2(r*cos(a),q.y); float x=r*sin(a);
+  float a=atan(q.x,q.z)+ph,sc=2.*PI/N,i=floor(a/sc+.5); a-=i*sc; float r=length(q.xz); float hs=h11(mod(i+N,N)*3.3+seed*19.7+ph); vec2 u=vec2(r*cos(a),q.y); float x=r*sin(a);
   vec2 T2=T*(.92+.16*hs); u.y-=x*x/max(W,1e-4)*.35; vec2 z=bez2(u,vec2(.0015,0.),C,T2); float t=z.y; float w=W*pow(max(sin(PI*pow(t,.80+.25*pt)*(.90+.09*pt)+.10),0.),.62);
   float d=length(vec2(max(abs(x)-w,0.),max(z.x-th,0.)))-th*.6; return vec3(d,t,x/max(w,1e-4)); }
 // 種類 0アネモネ 1クロッカス 2チューリップ 3スノードロップ 4プリムラ
@@ -565,9 +565,9 @@ float flowerHead(vec3 q,int ty,float R,float seed,out int part){
 struct Fl{ float dO,dI; int id; vec3 q; float m; };
 Fl flora(vec3 p,float shore){
   Fl f; f.dO=1e3; f.dI=1e3; f.id=LEAF; f.q=vec3(0); f.m=0.;
-  if(shore>.80||shore<-.10){ f.dO=max(shore-.72,-.03-shore); f.dO=max(f.dO,.03); return f; } if(p.y>.33){ f.dO=p.y-.29; return f; }
-  f.dO=.034; const float C=.100;
-  for(int k=0;k<8;k++){ float ly=float(k>>2); vec2 b=floor(p.xz/C-.5+ly*.5); vec2 id=b+vec2(k&1,(k>>1)&1)-ly*.5+ly*vec2(0,64.); vec2 r=h22(id+3.7),r2=h22(id*1.7+91.3); vec2 c=(id-ly*vec2(0,64.)+.5+.62*(r-.5))*C; vec3 o=vec3(p.x-c.x,p.y,p.z-c.y); float lo=dot(o.xz,o.xz); if(lo>.0100) continue; { vec2 cu=toUni(vec3(c.x,0,c.y)).xz-vec2(-.17,.02); if(max(abs(cu.x)-1.13,abs(cu.y)-.63)<0.||length(c-vec2(.289,-1.164))<.515) continue; } float s=streamD(c); float dens=smoothstep(.010,.040,s)*exp(-max(s-.18,0.)/.24); if(h21(id+.77)>dens) continue;
+  if(shore>.80||shore<-.10){ f.dO=max(shore-.72,-.03-shore); f.dO=max(f.dO,.03); return f; } if(p.y>.41){ f.dO=p.y-.38; return f; }
+  f.dO=.024; const float C=.100;
+  for(int k=0;k<18;k++){ int k9=k%9; float ly=float(k/9); vec2 b=floor(p.xz/C+ly*.5)-1.; vec2 id=b+vec2(k9%3,k9/3)-ly*.5+ly*vec2(0,64.); vec2 r=h22(id+3.7),r2=h22(id*1.7+91.3); vec2 c=(id-ly*vec2(0,64.)+.5+.62*(r-.5))*C; vec3 o=vec3(p.x-c.x,p.y,p.z-c.y); float lo=dot(o.xz,o.xz); if(lo>.0150) continue; { vec2 cu=toUni(vec3(c.x,0,c.y)).xz-vec2(-.17,.02); if(max(abs(cu.x)-1.13,abs(cu.y)-.63)<0.||length(c-vec2(.289,-1.164))<.515) continue; } float s=streamD(c); float dens=smoothstep(.010,.040,s)*exp(-max(s-.18,0.)/.24); if(h21(id+.77)>dens) continue;
     float gr=smoothstep(.85,.15,s+.25*r2.x); float ice=smoothstep(1.04,.10,length((c-vec2(-.62,-.80))*vec2(.8,1.))+.36*(r2.y-.5));
     float cl=vn2(id*.31+4.)*1.3+.45*(r.x-.5); int ty=cl<-.45?1:(cl<-.28?3:(cl<.18?0:(cl<.42?4:2))); float H=(ty==4?.055:(ty==3?.115:(ty==1?.075:(ty==2?.200:.150))))*(.75+.55*r2.x)*(.55+.45*gr)*(1.15-.40*ly); float R=(ty==0?.032:(ty==1?.0185:(ty==2?.0215:(ty==3?.0150:.0185))))*(.85+.35*r2.y)*(.65+.35*gr)*1.62;
     { float lb=max(sqrt(lo)-.24*H-R*1.3-.004,p.y-H-R*1.9-.004); if(lb>.010){ if(ice>.5) f.dI=min(f.dI,lb); else f.dO=min(f.dO,lb); continue; } } vec3 top=vec3((r.x-.5)*.35*H,H,(r.y-.42)*.40*H); vec3 mid=vec3(-top.x*.25,H*.62,-top.z*.2); float hd=1e3; int part=0; vec3 nn=normalize(vec3((r.x-.5)*.8,1.,.30+.5*(r2.x-.2))); vec3 hx=normalize(cross(nn,vec3(.0,.3,1.))),hz=cross(hx,nn); vec3 stemEnd=top; if(ty==3){ stemEnd=top+vec3(.018,-.006,.004); }
@@ -735,7 +735,7 @@ int cull(vec3 o,vec3 d,float tm){                         // 光線が触れう�
   int m=0; const vec4 S[9]=vec4[](vec4(0.,3.95,-2.60,1.35),vec4(-1.02,.88,-1.47,1.46),vec4(1.32,.72,-1.75,1.0),vec4(.185,1.50,-1.03,.25),vec4(.20,1.17,-1.08,.66),vec4(.16,.78,-1.10,1.05),vec4(0,0,0,0),vec4(0,0,0,0),vec4(0,0,0,0));
   const int B[6]=int[](O_CHAN,O_UNI,O_SWAN,O_HEAD,O_HAIR,O_BODY);
   for(int i=0;i<6;i++){ vec3 e=S[i].xyz-o; float b=clamp(dot(e,d),0.,tm); if(dot2(e-d*b)<S[i].w*S[i].w) m|=B[i]; }
-  float y0=o.y,y1=o.y+d.y*tm; if(min(y0,y1)<.36) m|=O_FLORA; m|=O_COL|O_HALL; return m&int(uObj); }
+  float y0=o.y,y1=o.y+d.y*tm; if(min(y0,y1)<.41) m|=O_FLORA; m|=O_COL|O_HALL; return m&int(uObj); }
 vec3 envStudio(vec3 d){ return mix(lch(.62,.03,230.),lch(.88,.03,215.),.5+.5*d.y)*.55+lch(.95,.03,80.)*2.2*smoothstep(.80,.95,dot(d,normalize(vec3(-.75,.45,.55))))+lch(.90,.04,220.)*1.2*smoothstep(.75,.95,dot(d,normalize(vec3(.8,.3,-.5)))); }
 void main(){
   vec2 fc=gl_FragCoord.xy-.5+uOfs; gRng=uint(fc.x)*1973u+uint(fc.y)*9277u+uint(uSeed)*26699u+1u; pcg(); gRng^=uint(fc.x+fc.y*uRes.x)*668265263u; pcg();
