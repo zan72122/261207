@@ -6,26 +6,27 @@
 static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.62f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({.15f,1.28f,4.45f},{-.12f,.86f,0},32,1920,1080,.006f),"全景"};
+  m["full"]={C({.30f,1.22f,4.10f},{.10f,.80f,0},32,1920,1080,.005f),"全景"};
   m["furn"]={C({.55f,1.25f,1.6f},{1.6f,1.0f,-1.2f},38,1000,900,0),"窯"};m["shelf"]={C({-.6f,1.6f,.6f},{-.75f,1.6f,-2.9f},36,1200,900,0),"棚"};m["bench"]={C({.9f,1.35f,2.5f},{1.9f,.70f,.95f},30,1200,900,0),"作業台"};m["floor"]={C({.35f,.62f,3.0f},{.45f,.03f,1.45f},26,1500,1000,.003f),"床の靴"};
   m["pose"]={C({.15f,1.05f,3.3f},{-.10f,.66f,.05f},27,1100,1100,0),"姿勢"};m["poseR"]={C({-3.0f,1.1f,1.2f},{-.10f,.62f,.1f},27,1000,1000,0),"姿勢（正面側）"};m["poseT"]={C({-.6f,3.4f,1.4f},{-.10f,.55f,.1f},27,1000,1000,0),"姿勢（上）"};
   m["hands"]={C({-.10f,1.12f,1.6f},{-.24f,1.02f,.33f},17,1000,900,0),"手と靴"};m["foot"]={C({-.10f,.42f,1.75f},{-.38f,.07f,.42f},17,1200,900,0),"履いた靴"};m["face"]={C({.10f,1.17f,1.9f},{-.055f,1.12f,.05f},11,1000,1200,0),"顔"};
+  {vec3 d=normalize(vec3(-E("SX",.70f),E("SY",.28f),-E("SZ",.15f))),a(-.25f,.6f,.35f);m["sun"]={C(a+d*60.f,a,1.9f,1000,1000,0),"太陽から見た図（遮蔽の確認）"};}
   m["shoe"]={C({-.10f,.50f,1.25f},{-.36f,.06f,.44f},15,1200,900,0),"靴の試験"};m["toe"]={C({-.95f,.16f,1.15f},{-.38f,.05f,.46f},13,1000,700,0),"靴の試験（つま先側）"};
   return m;}
 // oriented area light helper: centre c, aimed at t, half extents hu x hv
 static QuadLight& area(Scene&s,vec3 c,vec3 t,float hu,float hv,vec3 L,float spread){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);auto&q=s.quad(c,u*hu,v*hv,L,false,spread);if(dot(q.n,d)<0){q.n=-q.n;std::swap(q.u,q.v);}return q;}
 static void lights(World&w){Scene&s=w.s;
   // SUN: low afternoon light through the arched window, back left -> rim light, and the rays that the crystal bends onto the floor
-  s.sun.dir=normalize(vec3(-E("SX",.62f),E("SY",.44f),-E("SZ",.52f)));s.sun.sinA=.0052f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.050f,74,E("SI",15.f));
+  s.sun.dir=normalize(vec3(-E("SX",.70f),E("SY",.28f),-E("SZ",.15f)));s.sun.sinA=.0052f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.050f,74,E("SI",12.f));
   // window sky portals (cool)
-  s.quad({ROOM_L-.40f,1.95f,-1.60f},{0,0,-.98f},{0,1.10f,0},lightcol(.030f,240,E("WI",2.6f)),false);
+  s.quad({ROOM_L-.40f,2.00f,-.10f},{0,0,-.90f},{0,1.25f,0},lightcol(.030f,240,E("WI",2.6f)),false);
   s.quad({-1.02f,1.85f,ROOM_ZB-.42f},{.88f,0,0},{0,.98f,0},lightcol(.030f,236,E("BI",2.2f)),false);
   // furnace mouths: proxies for the glowing chamber (mirrors and glass see the real chamber)
   const vec3 FC(1.92f,0,-1.72f),FF=normalize(vec3(-.46f,0,.89f)),FS=normalize(cross(vec3(0,1,0),FF));
   {auto&q=s.quad(FC+vec3(0,1.15f,0)+FF*.90f,FS*.20f,vec3(0,.18f,0),lightcol(.135f,58,E("FI",19.f)),false);if(dot(q.n,FF)<0){q.n=-q.n;std::swap(q.u,q.v);}q.proxy=true;q.caustic=true;}
   {auto&q=s.quad(FC+vec3(0,.40f,0)+FF*.95f,FS*.22f,vec3(0,.18f,0),lightcol(.145f,54,E("GI",9.f)),false);if(dot(q.n,FF)<0){q.n=-q.n;std::swap(q.u,q.v);}q.proxy=true;}
   // KEY: large soft north window behind the camera, left (off frame); FILL: dim room bounce, right
-  area(s,{E("KX",-2.35f),E("KY",2.35f),E("KZ",3.3f)},{-.05f,1.05f,.1f},E("KS",1.0f),E("KT",1.0f),lightcol(E("KC",.018f),E("KH",70),E("KI",22.f)),E("KP",.6f));
+  area(s,{E("KX",-2.35f),E("KY",2.35f),E("KZ",3.3f)},{-.05f,1.05f,.1f},E("KS",1.0f),E("KT",1.0f),lightcol(E("KC",.010f),E("KH",70),E("KI",32.f)),E("KP",.6f));
   area(s,{2.6f,2.2f,4.6f},{0,.8f,0},1.1f,.9f,lightcol(.045f,288,E("CI",.50f)),1.f);
   s.env=[](vec3 d){vec3 sky=mix(lightcol(.028f,82,3.4f),lightcol(.045f,240,2.3f),smooth(-.02f,.35f,d.y));vec3 gr=lightcol(.045f,140,.9f);return mix(gr,sky,smooth(-.06f,.05f,d.y));};
   s.haze=E("HZ",.010f);s.hazeCol=oklch(.96f,.02f,80);s.hazeTop=6;

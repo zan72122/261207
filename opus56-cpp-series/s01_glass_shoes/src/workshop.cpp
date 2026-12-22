@@ -8,13 +8,13 @@ static void beamAB(World&w,vec3 a,vec3 b,float hy,float hz,int mat,float bevel=.
 static float archSD(float u,float v,float hw,float y0,float ys){ // 2D arch opening: half width hw, sill y0, springing line ys (semicircle above)
   float q=v>ys?length(vec2(u,v-ys))-hw:std::max(std::fabs(u)-hw,y0-v);return q;}
 struct Win{vec3 c;/*centre on the inner wall face, floor level*/ vec3 u;/*along the wall*/ vec3 n;/*into the room*/ float hw,y0,ys;};
-static const Win WA{{ROOM_L,0,-1.60f},{0,0,1},{1,0,0},.95f,.92f,2.20f}, WB{{-1.02f,0,ROOM_ZB},{1,0,0},{0,0,1},.84f,.90f,1.98f};
+static const Win WA{{ROOM_L,0,-.10f},{0,0,1},{1,0,0},.85f,.80f,2.45f}, WB{{-1.02f,0,ROOM_ZB},{1,0,0},{0,0,1},.84f,.90f,1.98f};
 static void walls(World&w){Scene&S=w.s;
   auto wall=[&](const char*key,vec3 o,vec3 u,vec3 n,float len,const Win*W){ // slab with rough trowelled face, reveal opening, soft arrises; thickness .42 m outward
     Mesh m=cached(key,[&]{return meshSDF([&](vec3 p){float a=p.x,y=p.y,t=p.z;float d=std::max(std::max(std::fabs(a)-len,std::fabs(y-1.72f)-1.80f),std::max(t,-t-.42f));if(W){float c=dot(W->c-o,u);float s=archSD(a-c,y,W->hw+.06f*sat(t*2.4f+1.f)*.9f,W->y0,W->ys);d=smax(d,-s,.045f);}return d+.012f*fbm(vec3(a*1.9f,y*1.9f,t*2)+o,3)+.004f*fbm(vec3(a*8,y*8,t*8)+o,2);},vec3(-len-.05f,-.12f,-.47f),vec3(len+.05f,3.56f,.05f),.022f,2.f);});
     Mesh q;q.append(m,xfBasis(u,{0,1,0},n,o));S.add(q,w.mPlaster);};
   float zc=.5f*(ROOM_ZB+ROOM_ZF),zl=.5f*(ROOM_ZF-ROOM_ZB),xc=.5f*(ROOM_L+ROOM_R),xl=.5f*(ROOM_R-ROOM_L);
-  wall("wallL",{ROOM_L,0,zc},{0,0,-1},{1,0,0},zl,&WA);wall("wallB",{xc,0,ROOM_ZB},{1,0,0},{0,0,1},xl,&WB);wall("wallR",{ROOM_R,0,zc},{0,0,1},{-1,0,0},zl,nullptr);wall("wallF",{xc,0,ROOM_ZF},{-1,0,0},{0,0,-1},xl,nullptr);
+  wall("wallL3",{ROOM_L,0,zc},{0,0,-1},{1,0,0},zl,&WA);wall("wallB",{xc,0,ROOM_ZB},{1,0,0},{0,0,1},xl,&WB);wall("wallR",{ROOM_R,0,zc},{0,0,1},{-1,0,0},zl,nullptr);wall("wallF",{xc,0,ROOM_ZF},{-1,0,0},{0,0,-1},xl,nullptr);
   // ceiling: boards on heavy beams
   for(int i=0;i<30;i++){float x=ROOM_L+.11f+i*.226f;if(x>ROOM_R)break;beamAB(w,{x,ROOM_H+.02f+.003f*gR.f(),ROOM_ZB},{x,ROOM_H+.02f,ROOM_ZF},.016f,.110f,w.mBeam,.005f);}
   for(float z:{-2.45f,-1.15f,.15f,1.45f,2.9f,4.4f})beamAB(w,{ROOM_L,ROOM_H-.10f,z},{ROOM_R,ROOM_H-.10f,z},.105f,.085f,w.mBeam,.012f);
@@ -80,4 +80,4 @@ void buildWorkshop(World&w){
   w.s.add(cached("floorN",[]{return gridMesh(gDetail<.8f?700:1400,gDetail<.8f?640:1280,[](float u,float v){float x=mix(-2.1f,2.1f,u),z=mix(3.4f,-.44f,v);return vec3(x,floorHeight(x,z),z);});}),w.mFloor);
   auto patch=[&](const char*k,float x0,float x1,float z0,float z1){w.s.add(cached(k,[=]{int nx=(x1-x0)/.009f,nz=(z1-z0)/.009f;return gridMesh(nx,nz,[=](float u,float v){float x=mix(x0,x1,u),z=mix(z1,z0,v);return vec3(x,floorHeight(x,z),z);});}),w.mFloor);};
   patch("floorB",ROOM_L,ROOM_R,ROOM_ZB-.4f,-.44f);patch("floorL",ROOM_L,-2.1f,-.44f,3.4f);patch("floorR",2.1f,ROOM_R,-.44f,3.4f);patch("floorF",ROOM_L,ROOM_R,3.4f,ROOM_ZF);
-  walls(w);windowFrame(w,WA,4,{1.30f,1.70f,2.f},.20f);windowFrame(w,WB,4,{},.30f);furnace(w);shelves(w);stool(w);plinth(w);}
+  walls(w);windowFrame(w,WA,3,{1.42f,1.92f},.20f);windowFrame(w,WB,4,{},.30f);furnace(w);shelves(w);stool(w);plinth(w);}

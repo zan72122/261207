@@ -21,7 +21,7 @@ struct Spectral { static constexpr int N=256; vec3 w[N]; Spectral(){vec3 m(0);fo
   vec3 operator()(float u)const{return w[std::min(N-1,int(u*N))];} static float iorShift(float u){float l=.690f-.280f*u;return (1/(l*l)-1/(.5461f*.5461f))/(1/(.41f*.41f)-1/(.69f*.69f));} }; // Cauchy, total spread over 410-690 nm = 1
 static const Spectral gSpec;
 // Fresnel reflectance of glass carrying a thin high-index film (the vacuum-deposited "aurora borealis" finish of crystal makers): Airy sum of the two interfaces, mean of s and p
-static float frFilm(float c1,float n1,float n3,float d,float u){const float n2=2.25f,lamb=645-235*u;float s1=1-c1*c1,s2=s1*sqr(n1/n2),s3=s1*sqr(n1/n3);if(s3>=1)return 1;float c2=std::sqrt(std::max(0.f,1-s2)),c3=std::sqrt(1-s3);float cd=std::cos(4*PI*n2*d*c2/lamb);
+static float frFilm(float c1,float n1,float n3,float d,float u){const float n2=1.98f,lamb=645-235*u;float s1=1-c1*c1,s2=s1*sqr(n1/n2),s3=s1*sqr(n1/n3);if(s3>=1)return 1;float c2=std::sqrt(std::max(0.f,1-s2)),c3=std::sqrt(1-s3);float cd=std::cos(4*PI*n2*d*c2/lamb);
   auto R=[&](float a,float b){return (a*a+b*b+2*a*b*cd)/(1+a*a*b*b+2*a*b*cd);};float rs=R((n1*c1-n2*c2)/(n1*c1+n2*c2),(n2*c2-n3*c3)/(n2*c2+n3*c3)),rp=R((n2*c1-n1*c2)/(n2*c1+n1*c2),(n3*c2-n2*c3)/(n3*c2+n2*c3));return sat(.5f*(rs+rp));}
 struct Renderer {
   Scene&S; RTCDevice dev; RTCScene top; std::vector<Geo*> topGeo; std::vector<int> instOf; std::vector<RTCScene> sssScenes; float eps=2e-5f;
