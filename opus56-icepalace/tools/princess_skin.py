@@ -118,6 +118,9 @@ for s in 'lr':
     nd=np.maximum(1.014,1.014+(d_-1.014)*g_); Y+=v_*((nd/np.maximum(d_,1e-6)-1)*f_)[:,None]
     e2_=np.vstack([quads[:,[0,1]],quads[:,[1,2]],quads[:,[2,3]],quads[:,[3,0]]]); A2_=sp_.coo_matrix((np.ones(len(e2_)*2),(np.r_[e2_[:,0],e2_[:,1]],np.r_[e2_[:,1],e2_[:,0]])),shape=(len(Y),)*2).tocsr(); A2_.data[:]=1; dg2_=np.maximum(np.asarray(A2_.sum(1)).ravel(),1); sw_=smooth((ax_-.45)/.4)*smooth((d_-1.20)/.16)*smooth((2.5-d_)/.5)*(v_@FW[s]>-r)*(np.abs(v_[:,1])<r*1.5)*smooth((1.5-np.abs(v_[:,1]/r))/.4)
     for _ in range(40): Y=Y+(A2_@Y/dg2_[:,None]-Y)*(.6*sw_)[:,None] # 寄せたぶんの段をならす
+# 耳: 正面から見て薄いひれのように張り出さないよう、頬の面より外へ出た分を寝かせる（下半分は髪の内側に収まる）
+ym_,zm_=(Y+OFF)[:,1]*SC,Y[:,2]*SC; lim_=np.interp(ym_,[1.395,1.405,1.415,1.425,1.435,1.445,1.455,1.485,1.495,1.52],[.050,.0545,.0570,.0624,.0660,.0682,.0693,.0680,.0662,.063])/SC; X_=np.abs(Y[:,0]); we_=smooth((.0535-zm_)/.010)*smooth((zm_+.030)/.012)*smooth((ym_-1.398)/.010)*smooth((1.525-ym_)/.020)
+Y[:,0]=np.sign(Y[:,0])*(X_-np.maximum(X_-lim_,0)*.80*we_)
 for s in 'lr': # 上まぶたの二重の線: 縁から一定の高さに浅く柔らかい溝
     c,r=eyes[s]; dn_=np.linalg.norm(Y-c,axis=1)/r; N=normals(Y,quads); near=np.where((dn_<1.42)&(Y[:,2]>c[2]+r*.25)&(N[:,2]>.24)&(Y[:,1]>c[1]-.012))[0]; an_=np.arctan2((Y[:,0]-c[0])*np.sign(c[0]),Y[:,2]-c[2]); bi=np.linspace(an_[near].min()+.03,an_[near].max()-.02,22); ry=np.array([Y[near[np.abs(an_[near]-a)<.06]][:,1].min() if (np.abs(an_[near]-a)<.06).any() else c[1] for a in bi])
     for _ in range(3): ry[1:-1]=(ry[:-2]+2*ry[1:-1]+ry[2:])/4

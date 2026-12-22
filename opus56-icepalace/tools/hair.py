@@ -62,6 +62,7 @@ def tube(m,P,NN,t,w,h,sides,a,b,lump=0,rnd=0):
     i=np.arange((n-1)*sides).reshape(n-1,sides); j=np.roll(i,-1,1); q=np.stack([i,j,j+sides,i+sides],-1).reshape(-1,4)
     aa=np.repeat(a[:,None],sides,1).copy(); aa[...,3]=(np.arange(sides)/sides)[None]; put(m,V.reshape(-1,3),nn.reshape(-1,3),np.repeat(t[:,None],sides,1).reshape(-1,3),q,aa.reshape(-1,4),np.repeat(b[:,None],sides,1).reshape(-1,2))
 def strand2(m,P,NN,t,w,a,b): # 束の表面にのる細毛: 平たい2点断面（両面描画）
+    s_,n_=sd(P); P=P+n_*np.maximum(0,.0022*np.minimum(1,np.arange(len(P))/4)-s_)[:,None] # 肌すれすれにもぐった毛が、首に黒い点になって出るのを防ぐ
     n=len(P); NN=NN/(np.linalg.norm(NN,axis=1,keepdims=True)+1e-9); B=np.cross(t,NN); V=np.stack([P-B*w[:,None],P+B*w[:,None]],1); nn=np.stack([NN*.8-B*.6,NN*.8+B*.6],1); i=np.arange(n-1)*2; q=np.stack([i,i+2,i+3,i+1],-1); aa=np.repeat(a[:,None],2,1).copy(); aa[...,3]=[0,1]; put(m,V.reshape(-1,3),nn.reshape(-1,3),np.repeat(t[:,None],2,1).reshape(-1,3),q,aa.reshape(-1,4),np.repeat(b[:,None],2,1).reshape(-1,2))
 swy=lambda P: np.clip((1.455-P[:,1])/.50,0,1)**1.15 # 揺れの大きさは高さだけで決める（同じ高さの毛はどの層も同じだけ動くので、首を回しても層がずれて段にならない）
 W_=[];L_=mesh_acc();F_=mesh_acc();K_=mesh_acc(); guides=[]; O_=np.array([0,1.40,.005])
@@ -177,7 +178,7 @@ for i in rng.choice(edge,3900,replace=True): # 端ほどまばら・細く・短
 for _ in range(150):
     i=cand[rng.integers(len(cand))]; a,e=az_(i)
     if (e>22 and rng.random()<.92) or (abs(a)<80 and e>0): continue # 頭頂とティアラのまわりに針のような毛を立てない
-    P,NN,t,L,free,az=grow(i,rng.uniform(.05,.13),rng.uniform(.007,.012),jit=.02,amp=.010,phase=rng.uniform(0,6)); u=L/L[-1]; rad=.00026*(1-u**2*.8); a=np.column_stack([np.full(len(P),(az+180)/360),swy(P),np.full(len(P),rng.random()),np.zeros(len(P))]); b=np.column_stack([np.clip(L/.09,0,1),u]); e=np.unique(np.concatenate([np.arange(0,len(P),2),[len(P)-1]])); tube(F_,P[e],NN[e],t[e],rad[e],rad[e],3,a[e],b[e])
+    P,NN,t,L,free,az=grow(i,rng.uniform(.05,.13),rng.uniform(.007,.012),jit=.02,amp=.010,phase=rng.uniform(0,6)); s_,n_=sd(P); P=P+n_*np.maximum(0,.003*np.minimum(1,np.arange(len(P))/4)-s_)[:,None]; u=L/L[-1]; rad=.00026*(1-u**2*.8); a=np.column_stack([np.full(len(P),(az+180)/360),swy(P),np.full(len(P),rng.random()),np.zeros(len(P))]); b=np.column_stack([np.clip(L/.09,0,1),u]); e=np.unique(np.concatenate([np.arange(0,len(P),2),[len(P)-1]])); tube(F_,P[e],NN[e],t[e],rad[e],rad[e],3,a[e],b[e])
 out['hfine']=fin(F_)
 for k,v in out.items(): print(k,'v',len(v['p']),'tri',len(v['i']))
 pickle.dump(out,open('build/hair.pkl','wb'))

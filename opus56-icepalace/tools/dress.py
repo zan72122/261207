@@ -165,7 +165,8 @@ def gem(m,c,n_,r,el,ji,jw,tone):
     for k in range(8): j=(k+1)%8; f+=[[24,k,j,j],[k,8+k,8+j,j],[8+k,16+k,16+j,8+j]]
     f=tri(np.array(f)); V_=P_[f].reshape(-1,3); fn=np.repeat(np.cross(V_[1::3]-V_[0::3],V_[2::3]-V_[0::3]),3,0); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12; fl=(fn*(V_-c)).sum(1).mean()<0; put(m,V_,-fn if fl else fn,np.arange(len(V_)).reshape(-1,3)[:,::-1] if fl else np.arange(len(V_)).reshape(-1,3),ji,jw,[0,.5,1.,tone])
 k0=int(np.argmin(np.abs(an))); pc=Pn[k0]; jn=(jj[0][k0:k0+1],jj[1][k0:k0+1]); gem(G,pc+np.array([0,-.0142,.0050]),np.array([0,.12,1.]),.0062,1.45,*jn,.0); a_=np.linspace(0,2*np.pi,17)[:-1]; sweep(G,pc+np.stack([.0006*np.sin(a_),-.0030+.0030*np.cos(a_),.0018+.0020*np.sin(a_)],1),.00055,np.repeat(jn[0],16,0),np.repeat(jn[1],16,0),[0,.5,0,0],5,True) # 丸カン: 鎖と宝石をつなぐ
-for dk,r_ in [(7,.0030),(-7,.0030),(13,.0024),(-13,.0024)]: gem(G,Pn[k0+dk]+nn[k0+dk]*.0012+np.array([0,-.0035,0]),nn[k0+dk],r_,1.1,*jn,.35)
+for dk,r_ in [(7,.0030),(-7,.0030),(13,.0024),(-13,.0024)]: pg_,ng_,_=skin_pt((Pn[k0+dk]+np.array([0,-.0050-.35*r_,0]))[None],r_*.75); gem(G,pg_[0],ng_[0],r_,1.1,*jn,.35); sweep(G,Pn[k0+dk]+nn[k0+dk]*.0012+np.stack([.0004*np.sin(a_),-.0017+.0021*np.cos(a_),.0012*np.sin(a_)],1),.00045,np.repeat(jn[0],16,0),np.repeat(jn[1],16,0),[0,.5,0,0],5,True) # 小さな丸カンで鎖に下げる
+   
 # --- 耳飾り
 for s in (1,-1):
     ear=D['Y'][(np.sign(D['Y'][:,0])==s)&(D['Y'][:,1]>1.40)&(D['Y'][:,1]<1.455)&(np.abs(D['Y'][:,0])>.058)]; 
