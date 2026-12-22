@@ -13,9 +13,28 @@ void sculptPrincess(Human&H){
     {float t=smooth(ey-.50f,ey-1.12f,p.y)*smooth(ey-1.75f,ey-1.25f,p.y)*smooth(-.25f,.35f,p.z);ax*=1-.10f*t;}
     p.x=sg*ax;
     // 3. larger eyes: scale lids, socket and eyeball together about the lid centre
-    {vec3 c(sg*std::fabs(c0.x),c0.y,c0.z);vec3 d=p-c;d.z*=.55f;float w=bell(length(d),.15f,.40f);if(p.z>.2f){vec3 q=p-c;p.x+=w*(q.x*.270f+sg*.022f);p.y+=w*(q.y*.060f);p.z+=w*(q.z*.09f);}}
+    {vec3 c(sg*std::fabs(c0.x),c0.y,c0.z);vec3 d=p-c;d.z*=.55f;float w=bell(length(d),.15f,.40f);if(p.z>.2f){vec3 q=p-c;p.x+=w*(q.x*.235f+sg*.020f);p.y+=w*(q.y*.060f);p.z+=w*(q.z*.09f);}}
     // 4. slender neck, set slightly back
     {float w=smooth(ey-2.35f,ey-1.75f,p.y)*(1-smooth(ey-1.22f,ey-.86f,p.y+.55f*(p.z-.15f)));if(std::fabs(p.x)<1.1f){p.x*=1-.23f*w;float zc=-.12f;p.z=zc+(p.z-zc)*(1-.12f*w);}}
+    Q[i]=p;},4096);
+  // landmarks after the first warp
+  float nz=-1e9f,ny=0;std::vector<char> isB(Q.size(),0);for(auto&f:H.F)if(f.grp==H.gid["body"])for(auto v:f.v)isB[v]=1;
+  for(size_t i=0;i<Q.size();i++)if(isB[i]&&std::fabs(Q[i].x)<.03f&&Q[i].y<ey-.1f&&Q[i].y>ey-.6f&&Q[i].z>nz){nz=Q[i].z;ny=Q[i].y;}
+  vec3 lc(0);{int n=0;for(auto&f:H.F)if(f.grp==H.gid["body"])for(size_t k=0;k<f.v.size();k++)if(sampleMask(H.mLips,H.VT[f.t[k]])>.5f){lc+=Q[f.v[k]];n++;}lc=lc/float(std::max(1,n));}
+  // relax the puffy bag below the eye and the nasolabial swelling (Laplacian, masked)
+  {std::vector<std::vector<int>> nb(Q.size());for(auto&f:H.F)if(f.grp==H.gid["body"])for(size_t k=0;k<f.v.size();k++){int a=f.v[k],b=f.v[(k+1)%f.v.size()];nb[a].push_back(b);nb[b].push_back(a);}
+   std::vector<float> m(Q.size(),0);for(size_t i=0;i<Q.size();i++)if(isB[i]&&Q[i].z>.6f){float ax=std::fabs(Q[i].x);float bag=gauss(ax-.30f,.17f)*smooth(-.115f,-.17f,Q[i].y-ey)*smooth(-.46f,-.34f,Q[i].y-ey);float fold=gauss(ax-.33f,.10f)*gauss(Q[i].y-(lc.y+.16f),.16f);float br=gauss(ax-.115f,.045f)*gauss(Q[i].y-(ey+.02f),.13f)*.8f;float ch=gauss(ax,.22f)*gauss(Q[i].y-(ey-1.0f),.11f)*.8f;m[i]=sat(std::max(std::max(bag,ch),std::max(br,.7f*fold)));}
+   for(int it=0;it<10;it++){auto t=Q;for(size_t i=0;i<Q.size();i++)if(m[i]>.02f&&nb[i].size()){vec3 s(0);for(int k:nb[i])s+=t[k];Q[i]=mix(t[i],s/float(nb[i].size()),.5f*m[i]);}}}
+  const float U1=.92f; // shorter lower face
+  pfor(Q.size(),[&](size_t i){vec3 p=Q[i];if(p.y>ey+.9f&&p.z<-3)return;float ax=std::fabs(p.x);if(ax>1.6f)return;float nb=ny-.10f;
+    // 5. shorten nose base -> chin, neck follows
+    if(p.y<nb){float d=nb-p.y,sh=(1-U1)*std::min(d,.62f);sh*=1-smooth(ey-1.7f,ey-2.6f,p.y);p.y+=sh;}
+    // 6. smaller mouth, slimmer upper lip
+    {vec3 c(0,lc.y+(1-U1)*(nb-lc.y),lc.z);vec3 d=p-c;float w=gauss(d.x,.30f)*gauss(d.y,.17f)*smooth(c.z-.45f,c.z-.15f,p.z);w=sat(w*1.35f);p.x-=d.x*.13f*w;p.y-=d.y*(d.y>0?.24f:.13f)*w;}
+    // 7. nose: slimmer wings, tip a touch up
+    {vec3 d=p-vec3(0,ny,nz);float w=gauss(d.y,.16f)*gauss(d.x,.26f)*smooth(-.55f,-.15f,d.z);p.x*=1-.12f*w;p.y+=.018f*gauss(length(d),.16f);}
+    // 8. V-shaped lower face
+    {float cy=ey-.90f;float t=smooth(cy+.42f,cy-.08f,p.y)*smooth(cy-.62f,cy-.20f,p.y)*smooth(-.10f,.45f,p.z);p.x*=1-.17f*t;}
     Q[i]=p;},4096);
   P=Q;}
 void faceReport(Human&H){auto&P=H.P;std::vector<vec3> b;for(auto&f:H.F)if(f.grp==H.gid["body"])for(auto v:f.v)b.push_back(P[v]);vec3 inn=P[14772],out=P[14786];float upY=-1e9f,loY=1e9f;for(int i:{14772,14773,14774,14775,14794,14795,14791,14790,14789,14788,14787,14786})upY=std::max(upY,P[i].y);for(int i:{14776,14777,14778,14779,14780,14781,14782,14783,14784})loY=std::min(loY,P[i].y);

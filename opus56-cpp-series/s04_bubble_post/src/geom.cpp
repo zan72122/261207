@@ -47,7 +47,8 @@ Mesh boxMesh(vec3 c,vec3 h,float b){Mesh m;int n=4;auto face=[&](vec3 a,vec3 u,v
     for(int j=0;j+1<K;j++)for(int i=0;i+1<K;i++)m.quad(o+j*K+i,o+j*K+i+1,o+(j+1)*K+i+1,o+(j+1)*K+i);};
   face({0,0,1},{1,0,0},{0,1,0});face({0,0,-1},{-1,0,0},{0,1,0});face({1,0,0},{0,0,-1},{0,1,0});face({-1,0,0},{0,0,1},{0,1,0});face({0,1,0},{1,0,0},{0,0,-1});face({0,-1,0},{1,0,0},{0,0,1});return m;}
 template<class T> static void wv(FILE*f,const std::vector<T>&v){uint64_t n=v.size();fwrite(&n,8,1,f);if(n)fwrite(v.data(),sizeof(T),n,f);} template<class T> static bool rv(FILE*f,std::vector<T>&v){uint64_t n;if(fread(&n,8,1,f)!=1)return false;v.reserve(n+2);v.resize(n);return n==0||fread(v.data(),sizeof(T),n,f)==n;}
-static std::string cn(const std::string&k){char b[64];snprintf(b,64,"_d%.2f.bin",gDetail);return gCache+"/"+k+b;}
+unsigned gBodyHash=0,gHeadHash=0; // geometry the cached cloth / hair was built around
+static std::string cn(const std::string&k){char b[64];bool hair=k.rfind("hair",0)==0||k.rfind("braid",0)==0||k.rfind("flock",0)==0;snprintf(b,64,"_%08x_d%.2f.bin",hair?gHeadHash^gBodyHash:gBodyHash,gDetail);return gCache+"/"+k+b;}
 bool loadCache(const std::string&k,Mesh&m){FILE*f=fopen(cn(k).c_str(),"rb");if(!f)return false;bool o=rv(f,m.P)&&rv(f,m.N)&&rv(f,m.UV)&&rv(f,m.A)&&rv(f,m.F);fclose(f);return o;}
 void saveCache(const std::string&k,const Mesh&m){FILE*f=fopen(cn(k).c_str(),"wb");if(!f)return;wv(f,m.P);wv(f,m.N);wv(f,m.UV);wv(f,m.A);wv(f,m.F);fclose(f);}
 bool loadCache(const std::string&k,Curves&m){FILE*f=fopen(cn(k).c_str(),"rb");if(!f)return false;bool o=rv(f,m.P)&&rv(f,m.I)&&rv(f,m.A);fclose(f);return o;}

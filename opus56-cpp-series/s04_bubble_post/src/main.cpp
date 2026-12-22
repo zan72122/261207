@@ -16,7 +16,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
 static void lights(World&w){Scene&s=w.s;s.sun.dir=gSunDir;s.sun.sinA=.0085f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.062f,68,E("SI",13.f));
   auto soft=[&](vec3 c,vec3 t,float hx,float hy,vec3 L,float spread){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hx,v*hy,L,false,spread);if(dot(t-c,s.quads.back().n)<0)s.quads.back().n=-s.quads.back().n;};
   const vec3 F(.99f,1.86f,.02f); // the princess' face
-  soft(F+vec3(-1.75f,1.25f,2.3f),F,.62f,.62f,lightcol(.030f,64,E("KI",26.f)),.30f);   // key: a sunlit cloud, camera left
+  soft(F+vec3(-1.75f,1.25f,2.3f),F,.62f,.62f,lightcol(.030f,64,E("KI",15.f)),.30f);   // key: a sunlit cloud, camera left
   soft(F+vec3(2.2f,.6f,2.2f),F,.8f,.8f,lightcol(.045f,262,E("FI",3.2f)),.35f);        // fill: open sky, camera right
   soft(F+vec3(1.3f,1.25f,-1.5f),F+vec3(0,-.05f,0),.35f,.45f,lightcol(.060f,75,E("RI",22.f)),.22f);} // rim on the far side of the hair
 int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;std::vector<float> cam;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};
