@@ -126,10 +126,10 @@ for s_ in 'lr':
     put(F,V_,n_,f,*top4(w),np.column_stack([np.tile(U/2/np.pi,nv_),np.repeat(V,nu),np.full(len(V_),1.),np.zeros(len(V_))]))
     # 袖口の帯＋小フリル
     c_=a0+ax*(st+Ls*1.0); w1_=np.zeros((1,len(bones))); w1_[0,bi(f'upperarm_{s_}')]=1; jj=top4(w1_); ring=c_+(e1[None]*np.cos(U)[:,None]+e2[None]*np.sin(U)[:,None])*.0475; sweep(F,ring[::2],.0042,*[np.repeat(z,100,0) for z in jj],[0,.5,2.,0],8,True,ref=np.repeat(ax[None],100,0),flat=.45)
-    for z_ in (-.0045,.0045): sweep(G,ring[::2]+ax*z_,.0011,*[np.repeat(z,100,0) for z in jj],[0,.5,0,0],5,True)
-    rows=[]; R=5
-    for r in range(R): v=r/(R-1); rows.append(c_+ax*(.004+.024*v)+(e1[None]*np.cos(U)[:,None]+e2[None]*np.sin(U)[:,None])*(.0465+.006*v+.0055*v*np.sin(U*19))[:,None])
-    V_=np.vstack(rows); i=np.arange(R*nu).reshape(R,nu); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); put(F,V_,tnorm(V_,tri(f)),f,*jj,np.column_stack([np.tile(U*19/2/np.pi%1,R),np.repeat(np.linspace(0,1,R),nu),np.full(len(V_),3.),np.zeros(len(V_))]))
+    for z_ in (.0045,): sweep(G,ring[::2]+ax*z_,.0011,*[np.repeat(z,100,0) for z in jj],[0,.5,0,0],5,True)
+    rows=[]; R=7; U0,nu0=U,nu; nu=460; U=np.linspace(0,2*np.pi,nu,endpoint=False); wv=np.sin(U*19+.55*np.sin(U*5+1.)); wv2=np.cos(U*19+.55*np.sin(U*5+1.)) # ひだは丸い山と、ゆらぐ間隔
+    for r in range(R): v=r/(R-1); u_=U+.016*v*wv2*wv; rows.append(c_+ax*(.004+(.0235+.0012*np.sin(U*7+.4)+.0010*wv)*v)[:,None]+(e1[None]*np.cos(u_)[:,None]+e2[None]*np.sin(u_)[:,None])*(.0465+.0055*v+.0052*v**1.15*wv*(1+.25*np.sin(U*3+2.)))[:,None])
+    V_=np.vstack(rows); i=np.arange(R*nu).reshape(R,nu); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); put(F,V_,tnorm(V_,tri(f)),f,*jj,np.column_stack([np.tile(U*19/2/np.pi%1,R),np.repeat(np.linspace(0,1,R),nu),np.full(len(V_),3.),np.zeros(len(V_))])); U,nu=U0,nu0
     petalflower(F,c_+e1*.052*.35+np.array([sg*.0,0,1.])*.050*.94+ax*.0,np.array([sg*.25,.1,1.]),.0125,5,[0,0,4.,.2],*jj)
 # --- 腰: 帯と花束飾り
 an_=np.arange(240)/240*2*np.pi; 
