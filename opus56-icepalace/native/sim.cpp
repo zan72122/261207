@@ -29,7 +29,7 @@ EX float meltStep(int k,float dt,const float*hx,int nh,float ambient){Melt&a=M[k
  a.melted=(float)(acc/n);
  // 溶けの前線: 細い先端から付け根へ。触れた熱の近くは先に進み、残りは全体の溶け具合に合わせて追いつく
  if(a.nn){float fs=0;int nf=0;for(int i=0;i<n;i+=5)if(a.nid[i]){fs+=cl(m[i]/D[i]);nf++;}a.fig=nf?fs/nf:0;float ft=cl((a.fig-.010f)/.78f);ft=sq(ft)*sq(sq(ft))*1.14f;if(ft>a.front)a.front+=(ft-a.front)*mn(1.f,dt*5.f);
-  float*S=a.ns;const float*nt=a.nt;for(int j=0;j<a.nn;j++)S[j*12+6]=1;for(int j=a.nn-1;j>1;j--){float*N=S+j*12;const float*A=nt+j*12;if(A[8]>.5f){N[0]=0;continue;}float w=mx(A[5]-A[4],1e-4f);if(N[6]>=1&&N[0]<1){float r=0;for(int h=0;h<nh;h++){const float*H=hx+h*5;float dx=A[0]-H[0],dy=A[1]-H[1],dz=A[2]-H[2],q=1-(dx*dx+dy*dy+dz*dz)/(H[3]*H[3]*.6f);q=mx(q,0);r+=H[4]*q;}N[0]=mn(1.f,N[0]+dt*r*2.2f/w);}float g=cl((a.front*2.0f-.02f-A[4])/w);if(g>N[0])N[0]=g;int p=(int)A[3];if(N[0]<S[p*12+6])S[p*12+6]=N[0];}}
+  float*S=a.ns;const float*nt=a.nt;for(int j=0;j<a.nn;j++)S[j*12+6]=1;for(int j=a.nn-1;j>1;j--){float*N=S+j*12;const float*A=nt+j*12;if(A[8]>.5f){N[0]=0;continue;}float w=mx(A[5]-A[4],1e-4f);if(N[6]>=1&&N[0]<1){float r=0;for(int h=0;h<nh;h++){const float*H=hx+h*5;float dx=A[0]-H[0],dy=A[1]-H[1],dz=A[2]-H[2],q=1-(dx*dx+dy*dy+dz*dz)/(H[3]*H[3]*.6f);q=mx(q,0);r+=H[4]*q;}N[0]=mn(1.f,N[0]+dt*r*2.2f/w);}float g=cl((a.front*2.7f-.02f-A[4])/w);if(g>N[0])N[0]=g;int p=(int)A[3];if(N[0]<S[p*12+6])S[p*12+6]=N[0];}}
  return dv*2.2e-4f;}
 // 形の更新: 細部→なめらか版→中軸 へ。全体は台座の溶けに合わせて沈む（浮いて見えない）
 EX void meltShape(int k){Melt&a=M[k];int n=a.n;float mb=0;int nb=0;for(int i=0;i<n;i+=7)if(a.p0[i*3+1]<a.maxY){mb+=cl(a.m[i]/(a.D[i]+.004f));nb++;}

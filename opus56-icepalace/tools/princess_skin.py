@@ -34,7 +34,7 @@ Jt={b:jx(b,joint0(rig[b]['tail']['cube_name'])) if rig[b]['tail'].get('cube_name
 def morph(d):
     m=sum(w*target(k) for k,w in d.items()); f=np.ones(len(x))
     for s in 'lr': f+= (EYE-1)*sculpt_w(x0,*eye_frame(x0,g)[s])
-    return m*f[:,None]
+    return turned(m*f[:,None])
 MO={'blink':morph({'eyeBlinkLeft':.88,'eyeBlinkRight':.88}),'smile':morph({'mouthSmileLeft':.46,'mouthSmileRight':.46,'cheekSquintLeft':.44,'cheekSquintRight':.44,'eyeSquintLeft':.24,'eyeSquintRight':.24}),
     'brow':morph({'browInnerUp':.10,'browOuterUpLeft':.42,'browOuterUpRight':.42,'eyeWideLeft':.35,'eyeWideRight':.35}),'open':morph({'jawOpen':.16,'mouthFunnel':.10})}
 # --- 唇の領域: 輪郭のエッジループを辿る
@@ -123,7 +123,7 @@ def face_forms(P,k=1.):
     ex_=eyes['l'][0]; X=np.abs(P[:,0]); sg=np.sign(P[:,0]); fr=smooth((P[:,2]-ex_[2]+.75)/.45); D_=np.zeros_like(P); N_=normals(P,quads); M_=x[455]; dy=P[:,1]-M_[1]
     G=lambda cx,cy_,sx,sy:np.exp(-((X-cx)/sx)**2-((P[:,1]-cy_)/sy)**2)
     apple=G(.335,cy-.335,.125,.095); bone=G(.520,cy-.205,.115,.070); hollow=G(.500,cy-.560,.120,.130); temple=G(.60,cy+.20,.09,.16)
-    D_+=N_*((.022*apple+.020*bone-.030*hollow-.012*temple)*fr*k)[:,None]
+    D_+=N_*((.022*apple+.012*bone-.012*hollow+.006*temple)*fr*k)[:,None]
     A_=np.array([.150,cy-.400]); B_=np.array([.285,M_[1]+.020]); C_=np.array([.262,cy-.500]); d_=np.full(len(P),9.); tt=np.zeros(len(P)); si=np.zeros(len(P))
     for t in np.linspace(0,1,41):
         c_=A_*(1-t)**2+2*C_*t*(1-t)+B_*t*t; e=np.hypot(X-c_[0],P[:,1]-c_[1]); w=e<d_; g=2*(C_-A_)*(1-t)+2*(B_-C_)*t; g/=np.linalg.norm(g); d_[w]=e[w]; tt[w]=t; si[w]=(X[w]-c_[0])*-g[1]+(P[w,1]-c_[1])*g[0]

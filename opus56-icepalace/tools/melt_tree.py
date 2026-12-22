@@ -51,24 +51,22 @@ def build(p,tris,cut,root,rad,thin=.07,keep=lambda x,y,z:False,no=lambda x,y,z:F
 
 def ss(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 import os; NS=int(os.environ.get('NS','3')); GX=float(os.environ.get('GX','.015'))
-def poses(p,node,tb,vox,cut,sched,K=5,sub=10,gx=GX,pull=None,tris=None):
+def poses(p,node,tb,vox,cut,sched,K=5,sub=10,gx=GX,fat=None,tris=None):
     """太い所（胴・首・頭）の溶け姿 K 枚: 中身の升目を台へ座り込ませながら密度場をだんだん大きくぼかし、残る体積を決めて等値面を取り、頂点を面に沿わせて動かす。返り値 [K,n,3] の位置と法線"""
     from scipy.ndimage import gaussian_filter, map_coordinates, spline_filter
     P,vn,G=vox; keepn=tb[:,8]>.5; m=keepn[vn]; P0=P[m]; v0=vn[m]; idx=np.where(keepn[node]&(node>0))[0]; X=p[idx].copy(); ctr=tb[1,:3]
     lo=np.array([P0[:,0].min()-.40,cut-.36,P0[:,2].min()-.40]); hi=np.array([P0[:,0].max()+.40,P0[:,1].max()+.35,P0[:,2].max()+.40]); dim=np.ceil((hi-lo)/gx).astype(int)
-    out=[];nor=[]; dr=tb[:,9]; # pull=(中心, 半径, 選ぶ関数, 終える時, 次に沈む先, かける時間): 鼻づらのように突き出た所は、先から頭の丸みへ引っ込める（均等にやせると糸のように残り、頭の形が崩れて見える）
-    pm=pull[2](P0) if pull else None
+    out=[];nor=[]; dr=tb[:,9];
+    from scipy.spatial import cKDTree
     # 面の上での隣どうしの平均（動きと向きのギザをならす）。升目の補間は3次スプライン: 1次だと向きが升ごとに折れ、氷に透けた景色が歯のようなギザになる
     nx=len(idx); mp=np.full(len(p),-1); mp[idx]=np.arange(nx); tr=mp[tris]; e=np.vstack([tr[:,[0,1]],tr[:,[1,2]],tr[:,[2,0]]]); e=e[(e>=0).all(1)]; e=np.vstack([e,e[:,::-1]]); W=sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(nx,nx)).tocsr(); W.data[:]=1; W=W+sp.identity(nx)*.5; W=sp.diags(1/np.asarray(W.sum(1)).ravel())@W; P1=p[idx]; mc=lambda F,c:map_coordinates(F,c,order=3,mode='nearest',prefilter=False)
-    from scipy.spatial import cKDTree
-    # 座り込み量を升目ごとになめらかに
-    _,ii=cKDTree(tb[2:,:3][keepn[2:]]).query(P0,k=5); d0=dr[2:][keepn[2:]][ii].mean(1)
+    def warp(A,t): # 氷の中身の升目と表面の点を、同じ動きで運ぶ（表面だけ取り残されると針や膜になる）
+        q=sched(t); D,w=fat(A,t) if fat else (0.,np.ones(len(A))); Y=A+D
+        if 'neck' in q: y0,f_=q['neck']; e=Y[:,1]-y0; Y[:,1]=np.where(e>0,y0+e*f_+(1-f_)*.05*(1-np.exp(-np.maximum(e,0)/.05)),Y[:,1]) # 首と頭は胴へ沈む
+        Y[:,1]-=q['drop']; Y[:,1]=np.maximum(cut+(Y[:,1]-cut)*q['sy'],cut-.05); Y[:,0]=ctr[0]+(Y[:,0]-ctr[0])*q['sx']; Y[:,2]=ctr[2]+(Y[:,2]-ctr[2])*q['sz']; return q,Y,w
+    S0=P1.copy()
     for k in range(K*sub):
-        t=(k+1)/(K*sub); q=sched(t); Y=P0.copy()
-        wt=np.ones(len(P0))
-        if pull:
-            e=Y[pm]-pull[0]; l=np.linalg.norm(e,axis=1)+1e-6; wt[pm]=1-.92*ss(t/pull[3])*np.clip((l/pull[1]-.9)/.25,0,1); Y[pm]=pull[0]+e*(1-ss(t/pull[3])*(1-np.minimum(l,pull[1])/l))[:,None]+(pull[4]-pull[0])*ss((t-pull[3]*.6)/pull[5])
-        Y[:,1]-=d0*q['drop']; Y[:,1]=cut+(Y[:,1]-cut)*q['sy']; Y[:,0]=ctr[0]+(Y[:,0]-ctr[0])*q['sx']; Y[:,2]=ctr[2]+(Y[:,2]-ctr[2])*q['sz']
+        t=(k+1)/(K*sub); q,Y,wt=warp(P0,t); S1=warp(P1,t)[1]; X=X+S1-S0; S0=S1
         H=np.zeros(dim); u=(Y-lo)/gx-.5; i0=np.floor(u).astype(int); f=u-i0
         for a in (0,1):
             for b in (0,1):
@@ -83,7 +81,7 @@ def poses(p,node,tb,vox,cut,sched,K=5,sub=10,gx=GX,pull=None,tris=None):
         if (k+1)%sub==0:
             c=((X-lo)/gx-.5).T; g=np.stack([mc(Gd[a],c) for a in range(3)],1); g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-9
             for _ in range(4): g=W@g
-            O=p.copy(); O[idx]=X; N=np.zeros_like(p); N[idx]=-g/(np.linalg.norm(g,axis=1,keepdims=True)+1e-9); out.append(O);nor.append(N); print('   姿',(k+1)//sub,'高さ %.2f 幅 %.2f 残差 %.3f'%(X[:,1].max()-cut,np.ptp(X[:,0]),np.abs((lt-v)/np.sqrt(g2)).mean()))
+            O=p.copy(); O[idx]=X; N=np.zeros_like(p); N[idx]=-g/(np.linalg.norm(g,axis=1,keepdims=True)+1e-9); out.append(O);nor.append(N); print('   姿',(k+1)//sub,'台より下 %.2f 底 %.3f'%((X[:,1]<cut+.004).mean(),np.percentile(X[:,1],2)-cut),'高さ %.2f 幅 %.2f 残差 %.3f'%(X[:,1].max()-cut,np.ptp(X[:,0]),np.abs((lt-v)/np.sqrt(g2)).mean()))
     return np.array(out),np.array(nor),idx
 
 def branch_poses(p,node,tb,Q,idx,cut):

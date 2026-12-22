@@ -28,7 +28,20 @@ def sculpt(x,g,E=EYE):
 def build():
     v,g=load_base(); x=v.copy()
     for k,w in CFG.items(): x=x+w*target(k)
-    y,eyes=sculpt(x,g); y=calm(y,g,eyes); return x,y,g,eyes
+    y,eyes=sculpt(x,g); y=calm(y,g,eyes); y,eyes=wrap(y,eyes); return x,y,g,eyes
+WRAP=.50; TURN={}
+def wrap(y,eyes):
+    """顔の前面を丸く巻く: 素体の目は正面を向きすぎ、目尻が目頭より前に出ていた（実際の人の顔では目尻は目頭より1cmほど奥）。まぶたは眼球の中心で外へ回し、密着をたもつ"""
+    cy=eyes['l'][0][1]; X=np.abs(y[:,0]); w=smooth((y[:,2]-.10)/.80)*smooth((y[:,1]-cy+1.35)/.35); z=y.copy(); z[:,2]-=WRAP*X*X*w; ne={}
+    for s in 'lr':
+        c,r=eyes[s]; sg=np.sign(c[0]); th=np.arctan(2*WRAP*abs(c[0]))*sg; C=c-np.array([0,0,WRAP*c[0]**2]); v=y-c; e=1-smooth((np.linalg.norm(v,axis=1)/r-1.22)/.50); a,b=np.cos(th),np.sin(th)
+        rg=C+np.column_stack([a*v[:,0]+b*v[:,2],v[:,1],-b*v[:,0]+a*v[:,2]]); z+=(rg-z)*e[:,None]; ne[s]=(C,r); TURN[s]=(e,a,b)
+    return z,ne
+def turned(m):
+    """表情の差分も、まぶたと同じ角度だけ回す"""
+    o=m.copy()
+    for e,a,b in TURN.values(): t=np.column_stack([a*m[:,0]+b*m[:,2],m[:,1],-b*m[:,0]+a*m[:,2]]); o+=(t-m)*e[:,None]
+    return o
 def calm(y,g,eyes):
     """眉間・鼻根・上まぶたの上: 眼窩の拡大で寄った段や縦じわを、網目のならしで消す（鼻筋の高さは残す）"""
     q=g['body']; cy=eyes['l'][0][1]; n=len(y); import scipy.sparse as sp
