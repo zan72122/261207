@@ -109,4 +109,4 @@ const Skirts& skirts(){static Skirts*s=nullptr;if(s)return *s;s=new Skirts;Human
     {float R=length(vec2(p.x-PLX,p.z-PLZ));d=std::min(d,length(vec2(std::max(R-PLR+.02f,0.f),std::max(p.y-PLH+.02f,0.f)))-.02f);}
     return std::min(d,p.y-floorHeight(p.x,p.z)-.001f);};
   std::string tag=std::to_string(int(1000*(kl.x+2*kl.y+3*kl.z+5*al.x+7*al.z+kr.x+3*ar.z)));auto run=[&](const char*nm,float off,float lf_,float ls,float lb,float full,float lift,uint32_t seed,float bend){return cached(std::string(nm)+tag,[&]{static Vox*vx=nullptr;if(!vx){vx=new Vox;vx->build(col,{-1.75f,-.05f,-1.75f},{1.85f,.95f,1.75f},.012f);}Cloth c=simSkirt(*vx,off,lf_,ls,lb,full,lift,seed,bend);return c.mesh();});};
-  s->satin=run("satinC",0,.84f,.98f,1.42f,1.10f,E("LIFT",.24f),3,.10f);s->tulle=run("tulleC",.016f,.86f,1.03f,1.52f,1.16f,E("LIFT",.24f)+.01f,11,.05f);return *s;}
+  s->satin=run("satinD",0,.84f,.98f,1.42f,1.10f,E("LIFT",.31f),3,.10f);s->tulle=run("tulleD",.016f,.86f,1.03f,1.52f,1.16f,E("LIFT",.24f)+.01f,11,.05f);return *s;}
