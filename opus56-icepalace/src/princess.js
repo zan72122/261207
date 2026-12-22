@@ -19,7 +19,7 @@ vec3 skinShade(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 alb,float ao,float rough,float 
  float nv=sat(dot(n,v));vec3 rf=reflect(-v,n);float so=sat(a2*1.3-.1);float F=.022+.20*pow(1.-nv,5.);
  float dn=smoothstep(-.55,.25,n.y)*mix(.35,1.,smoothstep(-.2,.45,rf.y));{vec3 er=envR(p,rf,rough+.22)*.72+envR(p,rf,rough+.14)*.28;c+=er/(1.+.35*lum(er))*F*so*spk*dn;}
  c+=sl*sh*(specB(n,v,uSun,rough,.028)*.75+specB(n,v,uSun,rough*.62,.028)*.35)*spk;
- c+=backWin(p,n,v)*mix(alb,vec3(lum(alb)),.35)*1.7*a2*spk; // 奥の大窓が輪郭を縁取る
+ c+=backWin(p,n,v)*mix(alb,vec3(lum(alb)),.35)*1.25*smoothstep(.30,.86,1.-nv)*a2*spk; // 奥の大窓が輪郭を縁取る
  c+=irr(p,v)*alb*vec3(1.08,.96,.90)*pow(1.-nv,3.)*.30*a2*mix(.15,1.,dn); // 産毛の柔らかい縁
  return c;}
 `;
@@ -68,20 +68,20 @@ void main(){vec3 d=normalize(position);float c=smoothstep(.80,1.,d.z);vec3 q=d*(
     fs: /* glsl */`uniform vec4 uE,uMo;uniform vec2 uG;in vec3 vP,vN,vL,vHd,vE;void main(){vec3 v=normalize(cameraPosition-vP),n=normalize(vN);
  vec3 ld=normalize(vL),lN=normalize(ld+vec3(ld.xy*1.1*smoothstep(.80,.93,ld.z),0.)),rl=refract(-normalize(vE),lN,.75);vec3 vq=ld*(1.+.055*smoothstep(.80,1.,ld.z));
  float depth=max(vq.z-.835,0.);vec3 q=vq+rl*depth/max(-rl.z,.25);bool fr=vq.z>.78;vec2 iu=q.xy/.605;float ir=length(iu);float an=atan(iu.y,iu.x);
- vec3 scl=mix(${O(.885, .012, 70)},${O(.77, .045, 22)},smoothstep(.60,.98,abs(vL.x))*.32);float ve=n3(vec3(vL.xy*2.2,.3)).x;scl=mix(scl,${O(.72, .09, 25)},smoothstep(.10,.0,abs(ve-.5))*.10*smoothstep(.45,.9,abs(vL.x)));
+ vec3 scl=mix(${O(.885, .012, 70)},${O(.77, .045, 22)},smoothstep(.60,.98,abs(vL.x))*.32);float ve=n3(vec3(vL.xy*2.2,.3)).x;/* 涙丘: 目頭のうす桃色のふくらみ */float cqx=-vHd.x*sign(uE.x)-sq((vHd.y+.09)*1.9),crn=smoothstep(.555,.625,cqx);scl=mix(scl,${O(.72, .09, 25)},smoothstep(.10,.0,abs(ve-.5))*.10*smoothstep(.45,.9,abs(vL.x)));
  float f1=n3(vec3(cos(an)*.9,sin(an)*.9,ir*.10)).x,f2=n3(vec3(cos(an)*2.6,sin(an)*2.6,ir*.22+.4)).z,f3=n3(vec3(cos(an)*5.5,sin(an)*5.5,ir*.3)).y;float fb=f1*.4+f2*.35+f3*.35;
  vec3 ic=mix(${O(.34, .072, 246)},${O(.68, .074, 236)},smoothstep(.28,.78,fb)*mix(.75,1.15,smoothstep(.95,.45,ir)));ic=mix(ic,${O(.78, .105, 92)},smoothstep(.66,.44,ir+(fb-.5)*.30)*.30);
  float col_=smoothstep(.05,.0,abs(ir-.60-(f2-.5)*.10));ic*=1.-.22*col_;ic*=mix(1.,.14,smoothstep(.72,1.,ir+(f1-.5)*.05));ic*=.66+.95*smoothstep(-.7,.9,dot(normalize(iu+1e-4),-normalize(vec2(.35,.90))))*smoothstep(.22,.8,ir);
- float pu=.32;ic=mix(ic,${O(.17, .03, 262)},smoothstep(pu+.05,pu-.03,ir));float im=smoothstep(1.04,.93,ir)*(fr?1.:0.);vec3 alb=mix(scl,ic,im);
+ float pu=.32;ic=mix(ic,${O(.17, .03, 262)},smoothstep(pu+.05,pu-.03,ir));float im=smoothstep(1.04,.93,ir)*(fr?1.:0.);vec3 alb=mix(scl,ic,im);alb=mix(alb,mix(${O(.80, .062, 28)},${O(.66, .100, 24)},smoothstep(.62,.72,cqx)),crn);n=normalize(n+vec3(0.,1.,0.)*crn*(vHd.y+.05)*2.2);
  // まぶたの落とす影
- float up=vHd.y;float lidA=smoothstep(.40-uMo.x*.9,.10-uMo.x*.9,up+.07*sq(vHd.x*1.6))*.66+.34;lidA=mix(lidA,1.,.35*smoothstep(1.6,5.,length(cameraPosition-vP)));lidA*=mix(1.,.62,smoothstep(.35,.95,abs(vL.x)));lidA*=smoothstep(-.75,-.30,up)*.35+.65;
- vec3 E=irr(vP,normalize(n+v*.6));float sh=shOpaque(vP+n*.003,6.);float wm=winMask(vP);vec3 sl=uSunCol*wm*sh;float nl=max(dot(n,uSun),0.);vec3 c=alb*(E*lidA*mix(1.05,1.12,im)+sl*(nl*.8+.12)*lidA*mix(1.,1.3,im));
+ float up=vHd.y;float lidA=smoothstep(.40-uMo.x*.9,.10-uMo.x*.9,up+.07*sq(vHd.x*1.6))*.56+.44;lidA=mix(lidA,1.,.35*smoothstep(1.6,5.,length(cameraPosition-vP)));lidA*=mix(1.,.80,smoothstep(.45,1.,abs(vL.x)));lidA*=smoothstep(-.75,-.30,up)*.35+.65;
+ vec3 E=irr(vP,normalize(n+v*.6));E=mix(E,lum(E)*vec3(1.07,.985,.955),.72*(1.-im))*mix(1.16,1.,im);/* 白目は氷の青緑を拾いすぎない */float sh=shOpaque(vP+n*.003,6.);float wm=winMask(vP);vec3 sl=uSunCol*wm*sh;float nl=max(dot(n,uSun),0.);vec3 c=alb*(E*lidA*mix(1.05,1.12,im)+sl*(nl*.8+.12)*lidA*mix(1.,1.3,im));
  vec3 rf=reflect(-v,n);float F=F_S(.03,sat(dot(n,v)));c+=envR(vP,rf,.22)*F*mix(.5,1.1,im)*lidA;c+=sl*specB(n,v,uSun,.07,.04)*1.2;
  // 窓のキャッチライト（室内の大窓の映り込みを確実に出す）
  vec3 Lc=normalize(v+vec3(0.,.55,0.)+normalize(cross(vec3(0.,1.,0.),v))*.42);vec3 hv=normalize(v+Lc);vec3 e1=normalize(cross(vec3(0.,1.,0.),hv)),e2=cross(hv,e1);float efar=smoothstep(1.6,5.,length(cameraPosition-vP));vec2 cu=vec2(dot(n,e1),dot(n,e2))*mix(1.,.72,efar);vec2 cq=abs(cu*vec2(1.12,.86));float cl=smoothstep(.108,.070,pow(cq.x*cq.x*cq.x+cq.y*cq.y*cq.y,.3333))*step(0.,dot(n,hv));c+=cl*(E*.95+.45)*(fr?1.:.25);
  float cl2=smoothstep(.05,.0,length(cu-vec2(-.20,-.22)));c+=cl2*E*.45*(fr?1.:0.);{float dl=length(iu-vec2(.0,-.52));c+=ic*E*smoothstep(.60,.0,dl)*im*.28;}
  // 下まぶたの縁の涙のすじ
- {float tl=smoothstep(.055,.0,abs(vHd.y+.335-.10*sq(vHd.x)));c+=E*tl*.16;}c*=1.+.16*efar;
+ {float tl=smoothstep(.055,.0,abs(vHd.y+.335-.10*sq(vHd.x)));c+=E*tl*.30;}c*=1.+.16*efar;
  oC=vec4(c,1.);}` });
   P.eyes = [eL, eR].map(c => { const m = new T.Mesh(eg, eyeM(c)); m.frustumCulled = false; const h = by.head, i = R.bones.indexOf('head'); m.position.set(-R.J[i][0], -R.J[i][1], -R.J[i][2]); h.add(m); return m; });
   // 髪: 接線ベースの二重ハイライト（根元側の白い反射・毛先側の色づいた反射）＋透過

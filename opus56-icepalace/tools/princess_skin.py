@@ -35,7 +35,7 @@ def morph(d):
     m=sum(w*target(k) for k,w in d.items()); f=np.ones(len(x))
     for s in 'lr': f+= (EYE-1)*sculpt_w(x0,*eye_frame(x0,g)[s])
     return m*f[:,None]
-MO={'blink':morph({'eyeBlinkLeft':.88,'eyeBlinkRight':.88}),'smile':morph({'mouthSmileLeft':.42,'mouthSmileRight':.42,'cheekSquintLeft':.22,'cheekSquintRight':.22,'eyeSquintLeft':.16,'eyeSquintRight':.16}),
+MO={'blink':morph({'eyeBlinkLeft':.88,'eyeBlinkRight':.88}),'smile':morph({'mouthSmileLeft':.46,'mouthSmileRight':.46,'cheekSquintLeft':.44,'cheekSquintRight':.44,'eyeSquintLeft':.24,'eyeSquintRight':.24}),
     'brow':morph({'browInnerUp':.10,'browOuterUpLeft':.42,'browOuterUpRight':.42,'eyeWideLeft':.35,'eyeWideRight':.35}),'open':morph({'jawOpen':.16,'mouthFunnel':.10})}
 # --- 唇の領域: 輪郭のエッジループを辿る
 adj={}
@@ -118,6 +118,19 @@ for s in 'lr': # 上まぶたの二重の線: 縁から一定の高さに浅く�
     c,r=eyes[s]; dn_=np.linalg.norm(Y-c,axis=1)/r; N=normals(Y,quads); near=np.where((dn_<1.42)&(Y[:,2]>c[2]+r*.25)&(N[:,2]>.24)&(Y[:,1]>c[1]-.012))[0]; an_=np.arctan2((Y[:,0]-c[0])*np.sign(c[0]),Y[:,2]-c[2]); bi=np.linspace(an_[near].min()+.03,an_[near].max()-.02,22); ry=np.array([Y[near[np.abs(an_[near]-a)<.06]][:,1].min() if (np.abs(an_[near]-a)<.06).any() else c[1] for a in bi])
     for _ in range(3): ry[1:-1]=(ry[:-2]+2*ry[1:-1]+ry[2:])/4
     dy_=(Y[:,1]-np.interp(an_,bi,ry))/r; t_=np.clip((an_-bi[0])/(bi[-1]-bi[0]),0,1); h_=.115+.135*np.sin(np.pi*np.clip(t_*.86+.10,0,1)); sel=(Y[:,2]>c[2]-r*.1)*(dn_<1.9); g_=np.exp(-((dy_-h_)/.060)**2)-.55*np.exp(-((dy_-h_-.15)/.10)**2); Y-=N*(r*.045*g_*sel*smooth(t_/.12)*smooth((1.02-t_)/.10))[:,None]
+# 顔の大きな面: 頬骨の高みと、その下のくぼみ・ほうれい線の浅い谷と頬の丸み・あごの絞り・こめかみ（お面のような一枚の面にしない）
+def face_forms(P,k=1.):
+    ex_=eyes['l'][0]; X=np.abs(P[:,0]); sg=np.sign(P[:,0]); fr=smooth((P[:,2]-ex_[2]+.75)/.45); D_=np.zeros_like(P); N_=normals(P,quads); M_=x[455]; dy=P[:,1]-M_[1]
+    G=lambda cx,cy_,sx,sy:np.exp(-((X-cx)/sx)**2-((P[:,1]-cy_)/sy)**2)
+    apple=G(.335,cy-.335,.125,.095); bone=G(.520,cy-.205,.115,.070); hollow=G(.500,cy-.560,.120,.130); temple=G(.60,cy+.20,.09,.16)
+    D_+=N_*((.022*apple+.020*bone-.030*hollow-.012*temple)*fr*k)[:,None]
+    A_=np.array([.150,cy-.400]); B_=np.array([.285,M_[1]+.020]); C_=np.array([.262,cy-.500]); d_=np.full(len(P),9.); tt=np.zeros(len(P)); si=np.zeros(len(P))
+    for t in np.linspace(0,1,41):
+        c_=A_*(1-t)**2+2*C_*t*(1-t)+B_*t*t; e=np.hypot(X-c_[0],P[:,1]-c_[1]); w=e<d_; g=2*(C_-A_)*(1-t)+2*(B_-C_)*t; g/=np.linalg.norm(g); d_[w]=e[w]; tt[w]=t; si[w]=(X[w]-c_[0])*-g[1]+(P[w,1]-c_[1])*g[0]
+    fade=smooth(tt/.18)*smooth((1.-tt)/.22); D_+=N_*((-.0034*np.exp(-(d_/.034)**2)+.0060*np.exp(-((d_-.060)/.045)**2)*(si>0))*fade*fr*k)[:,None]
+    jaw=smooth((-dy+.10)/.40)*smooth((X-.12)/.25)*(P[:,1]>J['neck_01'][1]+.55); D_[:,0]-=sg*X*.050*jaw*smooth((P[:,2]-ex_[2]+1.05)/.5)*k
+    return P+D_
+Y=face_forms(Y); N=normals(Y,quads)
 # 唇: ほほえみの形で上下の唇のすき間を正面から測り（奥行き図）、寄せて閉じる（口角に暗いすき間を残さない）
 from scipy.ndimage import maximum_filter1d,gaussian_filter1d,label
 ML=x[lips].mean(0) if 'lips' in dir() else np.array([0,cy-.48,0])
@@ -147,7 +160,9 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
     wu=smooth((.17-X_)/.05)*smooth((Y[:,1]-M_[1]-.02)/.03)*smooth((M_[1]+.175-Y[:,1])/.05)*(Y[:,2]>M_[2]-.3)*(1-smooth(wl/.10)) # 上唇のすぐ上の細い段をならす
     for _ in range(14): Y=Y+(Aq@Y/dq[:,None]-Y)*(.55*wu)[:,None]
     N=normals(Y,quads)
-    for _ in range(90): morphs['smile']+=(Aq@morphs['smile']/dq[:,None]-morphs['smile'])*(.7*ws)[:,None]
+    we=np.zeros(len(Y)) # 目尻の外の小じわも同じ方法でならす
+    for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0]); we=np.maximum(we,smooth((X2/r-.78)/.18)*smooth((2.3-X2/r)/.5)*smooth((1.1-np.abs(Y[:,1]-c[1])/r)/.4)*smooth((np.linalg.norm(Y-c,axis=1)/r-1.04)/.14))
+    for _ in range(90): morphs['smile']+=(Aq@morphs['smile']/dq[:,None]-morphs['smile'])*(.7*np.maximum(ws,we))[:,None]
 lidw=np.zeros(len(Y))
 for s in 'lr':
     c,r=eyes[s]; near=np.linalg.norm(Y-c,axis=1)<r*2.2
@@ -199,8 +214,14 @@ def addv(path,rad,ii,kind,sides=5): # 縁に沿う線（根元ごとに別々の
 def lashes(s,upper):
     c,r=eyes[s]; k=f'helper-{s}-eyelashes-{2 if upper else 1}'; idx=np.unique(g[k]); L=x[idx]; d=np.linalg.norm(L-c,axis=1); X=L[:,0]*np.sign(c[0])
     # まぶた縁: 細分メッシュ上で眼球に最も近い縁の頂点を x ごとに拾う
-    near=np.where((np.linalg.norm(Y-c,axis=1)<r*1.42)&(Y[:,2]>c[2]+r*.30)&(N[:,2]>.24)&((Y[:,1]>c[1]-.012) if upper else (Y[:,1]<c[1]-.012)))[0]
-    ang=np.arctan2((Y[near,0]-c[0])*np.sign(c[0]),Y[near,2]-c[2]); bins=np.linspace(ang.min()+.03,ang.max()-.02,26); rim=[]
+    def edge(up_,dm):
+        ne=np.where((np.linalg.norm(Y-c,axis=1)<r*dm)&(Y[:,2]>c[2]+r*.30)&(N[:,2]>.24)&((Y[:,1]>c[1]-.012) if up_ else (Y[:,1]<c[1]-.012)))[0]; return ne,np.arctan2((Y[ne,0]-c[0])*np.sign(c[0]),Y[ne,2]-c[2])
+    G_=[]; e1_,e0_=edge(True,1.30),edge(False,1.16) # 目の開き（上の縁と下の縁の高さの差）が無くなる所が目頭と目尻。まつ毛はその内側だけに生える
+    for a in np.linspace(-1.1,1.25,95):
+        u_=np.abs(e1_[1]-a)<.05; l_=np.abs(e0_[1]-a)<.05
+        if u_.any() and l_.any(): G_.append((a,Y[e1_[0][u_],1].min()-Y[e0_[0][l_],1].max()))
+    G_=np.array(G_); op=G_[G_[:,1]>.032,0]; a0_,a1_=op.min(),op.max(); print('lid',s,upper,'canthus %.2f..%.2f'%(a0_,a1_))
+    near,ang=edge(upper,1.30 if upper else 1.16); bins=np.linspace(a0_+.05,a1_+.035,26) if upper else np.linspace(a0_+.10,a1_,26); rim=[]
     for a in bins:
         sel=near[np.abs(ang-a)<.05]
         if len(sel)==0: continue
@@ -211,12 +232,13 @@ def lashes(s,upper):
     # 縁のきわの細い影の線（アイライン）
     rI=np.array([i for _,i in rim]); m_=44; tt=np.linspace(0,1,m_); src=np.linspace(0,1,len(R)); C_=np.column_stack([np.interp(tt,src,R[:,k]) for k in range(3)])
     for _ in range(2): C_[1:-1]=(C_[:-2]+C_[1:-1]*2+C_[2:])/4
-    o_=(C_-c)/np.linalg.norm(C_-c,axis=1,keepdims=True); addv(C_+o_*.0015*r,r*np.interp(tt,[0,.12,.5,.88,1],[.006,.017,.028,.026,.004] if upper else [.001,.002,.003,.006,.002]),rI[np.round(tt*(len(rI)-1)).astype(int)],0)
+    o_=(C_-c)/np.linalg.norm(C_-c,axis=1,keepdims=True); addv(C_+o_*.0015*r,r*np.interp(tt,[0,.12,.5,.88,1],[.002,.012,.024,.020,.001] if upper else [.001,.002,.003,.006,.002]),rI[np.round(tt*(len(rI)-1)).astype(int)],0)
     n=96 if upper else 30
     for j in range(n):
         t=(j+.5)/n; a=A[0]+(A[-1]-A[0])*t+rng.normal(0,.014 if upper else .02); p=np.array([interp(a,A,R[:,k]) for k in range(3)]); i=rim[int(np.argmin(np.abs(A-a)))][1]
         out=(p-c)/np.linalg.norm(p-c); side=np.array([np.sign(c[0]),0,0]); fan=(t-.40)*1.65+rng.normal(0,.17)
-        ln=r*((.20+.20*np.sin(np.pi*min(1,t*.62+.22))*(.45+.70*t)) if upper else .070+.045*t)*rng.uniform(.62,1.10); uy=1 if upper else -1
+        ln=r*((.20+.20*np.sin(np.pi*min(1,t*.62+.22))*(.45+.70*t)) if upper else .070+.045*t)*rng.uniform(.62,1.10)*(smooth(t/.22)*.62+.38)*(1-.45*smooth((t-.90)/.10))*(1 if upper else smooth((t-.18)/.25)); uy=1 if upper else -1
+        if ln<r*.02: continue
         clump=.5*np.sin(j*2.1)*(.35 if upper else .2); s_=np.linspace(0,1,7)[:,None]; up2=np.array([0,uy,0]); fwd=np.array([0,0,1.])
         d0=fwd*(.98 if upper else .62)+out*.55+side*fan*.50+up2*(-.10 if upper else .18); d0/=np.linalg.norm(d0)
         path=p+out*.0010+d0*ln*s_*(1-.36*s_**2)+up2*ln*((.60+rng.normal(0,.05)) if upper else .42)*s_**2.3+side*(fan*.30+clump*.12)*ln*s_**2
