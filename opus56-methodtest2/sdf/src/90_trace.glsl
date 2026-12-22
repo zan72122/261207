@@ -63,10 +63,12 @@ void main(){
       } else if(hd){                                      // 氷・水の境界
         bool ins=med==ICE; vec3 nn=ins?-n:n; if(dot(nn,rd)>0.) nn=normalize(nn-1.02*dot(nn,rd)*rd); 
         if(!auxd){ auxd=true; A0=lch(.90,.05,205.); N0=n; }
-        float fro=ins?0.:sat(hfr*.60+.05*(1.-hwet)); 
-        if(rnd()<fro){ mode=1; M.alb=lch(.965,.018,210.); M.rough=.55; M.f0=.02; M.trans=.45; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; depth++; ev++; bool tr=rnd()<M.trans; nrd=cosDir(tr?-n:n); nro=hp+(tr?-n:n)*6e-4; nmed=tr?ICE:AIR; nth=thr*M.alb; neeO=1.; }
+        if(uMode>0&&hwet<9.){ L=uMode==1?vec3(max(dot(n,normalize(vec3(-.75,.55,.55))),0.)*.80+.18*max(dot(n,normalize(vec3(.8,.2,.4))),0.)+.10+.05*n.y)*mix(vec3(.75,.80,.85),vec3(.95,.97,1.),hfr):(uMode==2?vec3(hcl*.1,hwet,hfr):n*.5+.5); ndone=true; }
+        else {
+        float fro=ins?0.:min(hfr*.60+.05*(1.-hwet),.94); 
+        if(rnd()<fro){ mode=1; M.alb=lch(.955,.016,215.); M.rough=.55; M.f0=.02; M.trans=.24; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; depth++; ev++; bool tr=rnd()<M.trans; nrd=cosDir(tr?-n:n); nro=hp+(tr?-n:n)*6e-4; nmed=tr?ICE:AIR; nth=thr*M.alb; neeO=1.; }
         else { float rg=mix(.055,.004,hwet); vec3 mn=normalize(nn+rg*gauss3()+(1.-hwet)*.030*vec3(vn(hp*40.),vn(hp*40.+9.),vn(hp*40.+19.))); if(dot(mn,rd)>-1e-3) mn=nn; float eta=ins?1./1.31:1.31; float Fr=frD(-dot(mn,rd),eta); 
-          if(rnd()<Fr){ nrd=reflect(rd,mn); if(dot(nrd,nn)<0.) nrd=reflect(nrd,nn); nro=hp+nn*5e-4; } else { nrd=refract(rd,mn,1./eta); if(dot(nrd,nn)>0.) nrd=reflect(nrd,nn); nro=hp-nn*5e-4; nmed=ins?AIR:ICE; } nrd=normalize(nrd); nspec=spec; ev++; if(ev>22){ ndone=true; L+=nth*AMB; } }
+          if(rnd()<Fr){ nrd=reflect(rd,mn); if(dot(nrd,nn)<0.) nrd=reflect(nrd,nn); nro=hp+nn*5e-4; } else { nrd=refract(rd,mn,1./eta); if(dot(nrd,nn)>0.) nrd=reflect(nrd,nn); nro=hp-nn*5e-4; nmed=ins?AIR:ICE; } nrd=normalize(nrd); nspec=spec; ev++; if(ev>22){ ndone=true; L+=nth*AMB; } } }
       } else if(hid==PANEL){ if(!auxd){ auxd=true; A0=vec3(.9); N0=n; } if(inWin(hp,hm)){ vec3 e=panelE(hp,hm); if(depth==0&&ev==0||spec){ vec3 c=thr*e; if(hm<1.5&&dot(rd,SUND)>.9990) c+=thr*SUNC*28.; L+=ev==0?c:min(c,vec3(9)); } } ndone=true; }
       else {
         gShore=hsh; M=material(hid,hq,hm,hp,n); float spL=1.; vec3 nG=n; if(dot(n,v)<0.){ n=normalize(n+1.02*(-dot(n,v))*v); }

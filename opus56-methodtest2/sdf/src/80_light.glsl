@@ -1,7 +1,7 @@
 // ------------------------------------------------------------ 8 光と材質（色はすべて OKLCH で定義）
 #ifdef PASS_TRACE
 const vec3 SUND=vec3(-.9660,.1830,.1830);                  // 朝の低い太陽（高度約10.5度）。左の窓から差す
-#define SUNC (lch(.93,.080,74.)*13.)
+#define SUNC (lch(.93,.080,74.)*11.)
 #define AMB  (lch(.86,.045,215.)*.72)
 vec3 brick(vec2 q,vec2 sz,out float v,out float seam){ q/=sz; float r=floor(q.y); q.x+=.5*mod(r,2.)+.13*sin(r*2.7); vec2 id=vec2(floor(q.x),r),f=q-id; vec2 e=min(f,1.-f)*sz; seam=smoothstep(.0,.014,min(e.x,e.y)); v=h21(id+.5); return vec3(f,0); }
 // 光る氷煉瓦（原画2点に共通する、外光が透ける壁）
@@ -35,6 +35,7 @@ Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
   else if(id==LEAF){ M.alb=mix(lch(.60,.13,135.),lch(.76,.16,122.),sat(q.x)*.7+.3*q.z); M.rough=.42; M.trans=.38; M.f0=.035; }
   else if(id==STAMEN){ M.alb=lch(.84,.165,88.); M.rough=.6; M.trans=.1; }
   else if(id==GOLD){ M.alb=lch(.84,.095,82.); M.rough=.24; M.metal=1.; }
+  else if(id==GEM){ M.alb=lch(.93,.040,215.); M.rough=.10; M.f0=.09; M.trans=.55; }
   else if(id==PEARL){ M.alb=lch(.93,.022,60.); M.rough=.22; M.f0=.06; }
   else if(id==FLAME){ M.emi=lch(.92,.085,75.)*16.; }
   return M; }
@@ -74,5 +75,5 @@ vec3 bsdfCos(Mat M,vec3 n,vec3 v,vec3 l,bool specOK){
 float gM1(float x,float b){ return exp(-.5*x*x/(b*b))/(b*2.5066); }
 vec3 hairF(vec3 col,vec3 T,vec3 v,vec3 l,float jit){
   float si=clamp(dot(l,T),-1.,1.),so=clamp(dot(v,T),-1.,1.),ci=sqrt(1.-si*si),co=sqrt(1.-so*so); float cp=dot(l-si*T,v-so*T)/max(ci*co,1e-3); float x=asin(si)+asin(so)+jit*.10;
-  vec3 r=vec3(.075)*gM1(x+.12,.13)*.25*sqrt(sat(.5+.5*cp)); vec3 c1=sqrt(col); r+=c1*.85*gM1(x-.06,.16)*exp(-2.6*(1.+cp))*.42; r+=col*c1*.62*gM1(x-.18,.22)*exp(-2.0*(1.-cp))*.24; r+=col*(.36/PI)*(.55+.45*cp)*ci*.8; return r*ci; }
+  vec3 r=vec3(.075)*gM1(x+.12,.13)*.25*sqrt(sat(.5+.5*cp)); vec3 c1=sqrt(col); r+=c1*.85*gM1(x-.06,.16)*exp(-2.6*(1.+cp))*.42; r+=col*c1*.62*gM1(x-.18,.22)*exp(-2.0*(1.-cp))*.24; r+=col*(.52/PI)*(.62+.38*cp)*ci*.8; return r*ci; }
 #endif

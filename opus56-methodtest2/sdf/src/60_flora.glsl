@@ -36,3 +36,14 @@ Fl flora(vec3 p,float shore){
 float gWet;
 float water(vec3 p,float shore){ float w=max(p.y+.0135,shore-.07); if(p.y>.03) return max(p.y,shore-.07); vec2 q=p.xz; float r=0.; { float l=length(q-vec2(-.274,-1.248)); r+=.00042*sin(l*120.)*exp(-l*3.); l=length(q-vec2(-.52,-.72)); r+=.00036*sin(l*130.+1.)*exp(-l*5.); l=length(q-vec2(.10,.35)); r+=.00030*sin(l*120.)*exp(-l*5.); }
   r+=.00045*vn2(q*vec2(13.,7.)+3.)+.00010*vn2(q*37.); return max(p.y+.0135-r,shore-.07); }
+// 髪飾り: 正面は氷の結晶の宝冠、両脇は三つ編みに咲いた花（氷と春の出会い）
+void crown(vec3 q,inout float gD){
+  vec3 v=q-vec3(0,.036,-.044); v.yz=v.yz*rot2(-.50); vec2 c=v.xy*vec2(1.02,.98); const float R=.0865; float rr=length(c),a=atan(c.x,c.y),aa=abs(a),h0=rr-R;
+  if(h0<-.03||h0>.06||abs(v.z)>.045||aa>2.05){ dressMin(gD,max(max(max(-.022-h0,h0-.045),abs(v.z)-.030),max((aa-1.95)*rr,.004)),GOLD,q,2.); return; }
+  if(aa<1.15){ vec3 k=vec3(0,h0-.0040,v.z-.0120); float w=length(k.yz-vec2(.0006*sin(a*90.),0))-.0010; float sc=.0062*abs(sin(PI*a/.140)); w=min(w,length(k.yz-vec2(sc+.0004,0))*.8-.00055); dressMin(gD,max(w,(aa-1.06)*rr),GOLD,k,2.);
+    const float P=.140; float i=clamp(floor(a/P+.5),-7.,7.); k.x=(a-i*P)*rr; float hh=mix(.0270,.0085,pow(abs(i)/7.,.85))*(mod(i,2.)<.5?1.:.62),s=.0013+.105*hh; k.y-=.0012; float t=k.y/hh; float an=atan(k.x,k.z); an=abs(mod(an+PI/6.,PI/3.)-PI/6.); float hx=length(k.xz)*cos(an); float wd=s*(t<.38?mix(.30,1.,t/.38):(1.-t)/.62);
+    float g=max((hx-wd)*.93,max(-k.y,k.y-hh)); dressMin(gD,g*.95,GEM,k,0.); dressMin(gD,length(k-vec3(0,-.0005,.0018))-.0019,PEARL,k,0.); dressMin(gD,length(vec3((a-(floor(a/P)+.5)*P)*rr,k.y+.0010,k.z-.0006))-.0012,PEARL,k,0.); }
+  { const float P=.205; float u=(aa-1.12)/P,j0=clamp(floor(u+.5),0.,3.); for(int s=0;s<2;s++){ float j=j0; if(s==1){ j+=u>j0?1.:-1.; if(j<0.||j>3.) continue; } float hs=h11(j*3.1+(a>0.?1.:8.)),hr=h11(j*5.7+(a>0.?3.:6.)); float RR=mix(.0155,.0105,hr)*(j<.5?.85:1.12); 
+      vec3 k=vec3((aa-1.12-j*P)*rr,h0-.0045,v.z-.006-.010*(hs-.5)); vec3 n=normalize(vec3(.35*(hs-.5),.62,.70)),x=normalize(cross(n,vec3(0,-.70,.62))),z=cross(x,n); vec3 l=vec3(dot(k,x),dot(k,n),dot(k,z)); int part; int ty=hr<.55?0:4; float d=flowerHead(l,ty,RR,hs*31.+j,part)*.85; if(d<gD){ gD=d; gId=part==1?STAMEN:(part==2?LEAF:PETAL); gQ=vec3(gPetX,gPetT,hs); gM=10.+float(ty); }
+      vec3 lf=corolla(l+vec3(0,.0025,0),3.,hr*6.,vec2(.6,.1)*RR,vec2(1.45,.10)*RR,.30*RR,.7,.0004,hs); dressMin(gD,lf.x*.8,LEAF,vec3(lf.y,lf.z,hr),1.); } }
+}
