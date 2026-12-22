@@ -5,9 +5,10 @@
 #include <sys/stat.h>
 struct Shot{Camera c;float bloom;const char*desc;};
 static std::map<std::string,Shot> shots(const std::string&want){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({5.7f,.92f,5.2f},{0,.92f,1.25f},50,1920,1080,0,1.f),.10f,"全景：空と氷が対称になる水平線"};
+  m["full"]={C({5.35f,.90f,5.15f},{0,.93f,1.32f},47,1920,1080,0,1.f),.10f,"全景：空と氷が対称になる水平線"};
   m["tall"]={C({5.7f,.92f,5.2f},{0,.92f,1.25f},72,1200,1500,0,1.f),.10f,"縦構図"};
   m["sleigh"]={C({3.6f,1.15f,3.0f},{0,.75f,.0f},34,1500,1200,0,1.f),.08f,"sleigh test"};
+  m["lantern"]={C({.42f,1.40f,2.02f},{-.02f,1.405f,1.15f},36,1500,1200,.011f,1.f),.10f,"灯りの寄り：透かし彫りと星屑の霧"};m["lantern"].c.focus=.98f;
   m["fox"]={C({1.9f,.75f,4.9f},{0,.42f,3.0f},34,1500,1200,0,1.f),.08f,"fox test"};
   // look-dev cameras aimed from the head frame
   auto H=[&](const char*n,float az,float el,float d,float fov,int w,int h,vec3 off,float ap,const char*ds){Princess&P=princess();vec3 e=(P.eyeC[0]+P.eyeC[1])*.5f+off;float a=az*PI/180,b=el*PI/180;vec3 dir(std::cos(b)*std::cos(a),std::sin(b),std::cos(b)*std::sin(a));m[n]={C(e+dir*d,e,fov,w,h,ap,1.f),.05f,ds};m[n].c.focus=d-.06f;};

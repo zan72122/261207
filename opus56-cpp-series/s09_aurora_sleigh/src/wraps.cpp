@@ -6,7 +6,7 @@
 #include "fur.h"
 #include "bsdf.h"
 using namespace sleigh;
-extern vec3 gFoxRing[3][2]; extern Mesh gCapeTop;
+extern vec3 gFoxRing[3][2],gFoxTop[3]; extern Mesh gCapeTop;
 const std::vector<vec3>& stolePath(){ // ring lying on the shoulders, low in front
   static std::vector<vec3> st;if(st.size())return st;Human&H=princess().H;const VoxSDF&F=bodyField();Xf NX=H.world*H.B[H.b("spine01")].G;const int N=120;
   for(int i=0;i<N;i++){float a=2*PI*i/N,c=std::cos(a),s=std::sin(a);float fr=smooth(-.2f,1.f,c);vec3 Q(1.42f*std::copysign(std::pow(std::fabs(s),.85f),s),4.62f-1.02f*std::pow(fr,1.25f)-.30f*smooth(0,-1,c),.02f+(c>0?1.05f:.92f)*c);vec3 p=NX.pt(Q);for(int k=0;k<14;k++){float d=F(p);p-=F.grad(p)*clampf(d-.014f,-.02f,.02f);}st.push_back(p);}
@@ -48,10 +48,9 @@ void buildWraps(World&w){Scene&S=w.s;Princess&P=princess();Human&H=P.H;DressData
   if(D.cuffs.P.size()){S.add(D.cuffs,mHide);plant("cuffA2",D.cuffs,110000,17,.020f,.70f,[&](vec3 p,vec3,vec2){int k=length2(p-D.cuffC[0])<length2(p-D.cuffC[1])?0:1;return normalize(D.cuffT[k]*.7f+vec3(0,-.5f,0));},nullptr);}
   // ---- reins: fist -> over the dash -> the pair and the leader ----
   if(length(gFoxRing[0][0])>0){Mesh rein;auto strap=[&](std::vector<vec3> k,int n){std::vector<vec3> q;for(int i=0;i<=n;i++)q.push_back(catmull(k,i/float(n)));rein.append(sweep(q,[](float,float t){return vec2(.0017f*std::cos(t),.0058f*std::sin(t));},n*4,10));};
-    for(int k=0;k<2;k++){float s=k?-1:1;vec3 g=P.palm[k],d=P.grip[k];vec3 rail=hull(PI/2-s*.20f,topY(PI/2)-.0f)+vec3(0,.020f,0);vec3 f1=gFoxRing[k][k?1:0],f2=gFoxRing[2][k?1:0];auto sag=[&](vec3 a,vec3 b,float t,float z){return mix(a,b,t)-vec3(0,z*4*t*(1-t),0);};
+    for(int k=0;k<2;k++){float s=k?-1:1;vec3 g=P.palm[k],d=P.grip[k];vec3 rail=hull(PI/2-s*.20f,topY(PI/2)-.0f)+vec3(0,.020f,0);vec3 f1=gFoxTop[k]+vec3(0,.006f,0);auto sag=[&](vec3 a,vec3 b,float t,float z){return mix(a,b,t)-vec3(0,z*4*t*(1-t),0);};
       vec3 up=-d*(float)s;up=up.z>0||true?up:up;vec3 e=normalize(rail-g);
       strap({g-e*.030f+vec3(0,-.004f,0),g,g+e*.05f+vec3(0,.004f,0),sag(g,rail,.35f,.035f),sag(g,rail,.7f,.035f),rail,sag(rail,f1,.10f,.05f),sag(rail,f1,.35f,.06f),sag(rail,f1,.65f,.06f),sag(rail,f1,.88f,.06f),f1},90);
-      strap({g-e*.026f+vec3(0,-.012f,0),g+vec3(0,-.008f,0),g+e*.05f+vec3(0,-.006f,0),sag(g,rail,.35f,.045f),sag(g,rail,.7f,.045f),rail+vec3(-s*.012f,.003f,0),sag(rail,f2,.10f,.06f),sag(rail,f2,.35f,.09f),sag(rail,f2,.65f,.09f),sag(rail,f2,.88f,.06f),f2},120);
       // the bight hangs from the little-finger side on to the fur
       strap({g,g-e*.030f+vec3(0,-.012f,0),g-e*.055f+vec3(s*.008f,-.060f,0),g-e*.045f+vec3(s*.020f,-.115f,.012f),g+vec3(s*.034f,-.125f,.030f),g+e*.020f+vec3(s*.022f,-.075f,.012f),g+e*.006f+vec3(s*.004f,-.014f,0)},40);}
     Material l;l.name="rein";l.eval=[](const Hit&h,Surf&s){s.base=oklch(.42f,.135f,14)*(1+.10f*fbm(h.po*40.f,3));s.rough=.42f;s.coat=.4f;s.coatRough=.22f;};S.add(rein,S.mat(l));}

@@ -23,7 +23,7 @@ void drawRibbon(Footprint&F,const Ribbon&R){
     // drapery: folds of several wavelengths; along-curve displacement makes the pleats overhang like cloth
     float w1=noise(vec3(s/R.foldL,0,0)+sd),w2=noise(vec3(s/(R.foldL*.37f),5,0)+sd),w3=noise(vec3(s/(R.foldL*.12f),9,0)+sd);
     float g1=noise(vec3(s/R.foldL+.31f,0,3)+sd),g2=noise(vec3(s/(R.foldL*.37f)+.27f,5,3)+sd),g3=noise(vec3(s/(R.foldL*.12f)+.3f,9,4)+sd);
-    float off=R.fold*(w1+.42f*w2+.13f*w3),al=R.fold*(.8f*g1+.50f*g2+.15f*g3);
+    float off=R.fold*(w1+.55f*w2+.20f*w3),al=R.fold*(.8f*g1+.66f*g2+.22f*g3);
     float u=c.x+N.x*off+T.x*al,v=c.y+N.y*off+T.y*al;
     // rays: bundles of field-aligned beams, sharpened noise at 3 scales
     float b0=.55f+.75f*fbm(vec3(s/70.f,1,0)+sd,2);float r1=noise(vec3(s/7.5f,2,0)+sd),r2=noise(vec3(s/2.4f,3,0)+sd),r3=noise(vec3(s/.9f,4,0)+sd);
@@ -32,15 +32,16 @@ void drawRibbon(Footprint&F,const Ribbon&R){
     if(i%24==0)F.splat(u,v,R.bright*c.z*ends*std::max(.1f,b0)*ds*24*.0100f/ R.thick,R.thick*9.f);} // diffuse veil around the arc
 }
 // emission colour versus altitude (km). Everything authored in OKLCH: rose nitrogen fringe, green-teal oxygen body, blue-violet sunlit rays, rose top
-vec3 profile(float h){static const vec3 fringe=lightcol(.150f,352,1.f),green=lightcol(.170f,163,1.f),teal=lightcol(.120f,190,1.f),violet=lightcol(.150f,296,1.f),rose=lightcol(.160f,335,1.f);
+vec3 profile(float h){static const vec3 green=lightcol(.170f,163,1.f),teal=lightcol(.120f,190,1.f),violet=lightcol(.150f,296,1.f),rose=lightcol(.160f,335,1.f);
   float z=(h-109.f)/7.5f;float ch=std::exp(1-z-std::exp(-z));float tail=h>105?std::exp(-(h-105)/34.f)*smooth(103,116,h):0;float hi=smooth(118,165,h)*std::exp(-std::max(0.f,h-165)/48.f),top=smooth(170,235,h)*std::exp(-std::max(0.f,h-235)/60.f);
-  return fringe*(.42f*std::exp(-sqr((h-97.5f)/3.6f)))+green*(1.0f*ch+.34f*tail)+teal*(.30f*tail*smooth(112,135,h))+violet*(.165f*hi)+rose*(.075f*top);}
+  return green*(1.0f*ch+.34f*tail)+teal*(.30f*tail*smooth(112,135,h))+violet*(.165f*hi)+rose*(.075f*top);}
+vec3 fringeProfile(float h){static const vec3 f=lightcol(.150f,352,1.f);return f*(.50f*std::exp(-sqr((h-98.f)/4.6f)));} // nitrogen: only where the flux is energetic
 struct DirMap{ int W=0,H=0;float az0=0,span=2*PI;std::vector<vec3> m; static float elOf(float v){return .5f*PI*std::pow(v,1.6f);} static float vOf(float e){return std::pow(std::max(0.f,e)*2*INVPI,.625f);}
   bool get(float az,float el,vec3&o)const{float a=az-az0;a-=2*PI*std::floor((a+PI)/(2*PI));float u=(a/span+.5f)*W-.5f,v=vOf(el)*H-.5f;bool full=span>6.2f;if(!full&&(u<1||u>=W-2))return false;v=clampf(v,0,H-1.001f);int i=std::floor(u),j=v;float fa=u-i,fb=v-j;auto G=[&](int x,int y){if(full)x=(x%W+W)%W;return m[(size_t)y*W+x];};o=mix(mix(G(i,j),G(i+1,j),fa),mix(G(i,j+1),G(i+1,j+1),fa),fb);return true;} };
 DirMap hi,lo;
-void integrate(const Footprint&F,DirMap&D,int W,int H,float az0,float span){D.W=W;D.H=H;D.az0=az0;D.span=span;D.m.assign((size_t)W*H,vec3(0));std::vector<vec3> prof(3000);for(int i=0;i<3000;i++)prof[i]=profile(90+i*.1f);
+void integrate(const Footprint&F,DirMap&D,int W,int H,float az0,float span){D.W=W;D.H=H;D.az0=az0;D.span=span;D.m.assign((size_t)W*H,vec3(0));std::vector<vec3> prof(3000);std::vector<vec3> pf(3000);for(int i=0;i<3000;i++){prof[i]=profile(90+i*.1f);pf[i]=fringeProfile(90+i*.1f);}double fs=0,fn=0;for(size_t i=0;i<F.f.size();i+=7)if(F.f[i]>.02f){fs+=F.f[i];fn++;}const float fm=fs/std::max(1.,fn);
   const vec2 tilt(.10f,-.16f); // the field lines lean: rays converge towards the magnetic zenith
-  pfor((size_t)H,[&](size_t j){float el=std::max(.012f,DirMap::elOf((j+.5f)/H));float ct=1/std::tan(el),is=1/std::sin(el);for(int i=0;i<W;i++){float a=((i+.5f)/W-.5f)*span+az0-gAuroraAz;vec2 d(std::sin(a)*ct,std::cos(a)*ct);vec2 dq(d.x-tilt.x,d.y-tilt.y);float sp=std::max(.3f,length(dq));float dh=std::min(1.2f,.30f/sp),skip=std::min(6.f,BL*CELL*.7f/sp);vec3 s(0);float h=90+dh*u2f(hashc(i,j));while(h<385){float u=d.x*h-tilt.x*(h-100),v=d.y*h-tilt.y*(h-100);if(F.empty(u,v)){h+=skip;continue;}float f=F.at(u,v);if(f>0){int k=std::min(2999,int((h-90)*10));s+=prof[k]*(f*dh);}h+=dh;}
+  pfor((size_t)H,[&](size_t j){float el=std::max(.012f,DirMap::elOf((j+.5f)/H));float ct=1/std::tan(el),is=1/std::sin(el);for(int i=0;i<W;i++){float a=((i+.5f)/W-.5f)*span+az0-gAuroraAz;vec2 d(std::sin(a)*ct,std::cos(a)*ct);vec2 dq(d.x-tilt.x,d.y-tilt.y);float sp=std::max(.3f,length(dq));float dh=std::min(1.2f,.30f/sp),skip=std::min(6.f,BL*CELL*.7f/sp);vec3 s(0);float h=90+dh*u2f(hashc(i,j));while(h<385){float u=d.x*h-tilt.x*(h-100),v=d.y*h-tilt.y*(h-100);if(F.empty(u,v)){h+=skip;continue;}float f=F.at(u,v);if(f>0){int k=std::min(2999,int((h-90)*10));s+=(prof[k]+pf[k]*smooth(.8f*fm,4.5f*fm,f))*(f*dh);}h+=dh;}
       D.m[j*W+i]=s*(is*.032f);}},1);}
 bool loadMap(const std::string&fn,DirMap&D){FILE*f=fopen(fn.c_str(),"rb");if(!f)return false;bool ok=fread(&D.W,4,1,f)==1&&fread(&D.H,4,1,f)==1&&fread(&D.az0,4,1,f)==1&&fread(&D.span,4,1,f)==1;if(ok){D.m.resize((size_t)D.W*D.H);ok=fread(D.m.data(),12,D.m.size(),f)==D.m.size();}fclose(f);return ok;}
 void saveMap(const std::string&fn,const DirMap&D){FILE*f=fopen(fn.c_str(),"wb");if(!f)return;fwrite(&D.W,4,1,f);fwrite(&D.H,4,1,f);fwrite(&D.az0,4,1,f);fwrite(&D.span,4,1,f);fwrite(D.m.data(),12,D.m.size(),f);fclose(f);}
@@ -58,10 +59,10 @@ vec3 auroraAt(vec3 d){float az=std::atan2(d.z,d.x),el=std::asin(clampf(d.y,0,1))
 vec3 skySmooth(vec3 d){if(d.y<0)d=normalize(vec3(d.x,std::max(.004f,-d.y),d.z));vec3 a=auroraAt(d);float air=std::exp(-.050f/(d.y+.035f));return base(d)+a*air;}
 vec3 skyFull(vec3 d){bool dn=d.y<0;if(dn)d=normalize(vec3(d.x,std::max(.004f,-d.y),d.z));vec3 a=auroraAt(d);float air=std::exp(-.050f/(d.y+.035f));float veil=1/(1+3.5f*lum(a));return (base(d)+a*air+stars(d)*(air*veil))*(dn?.5f:1.f);}
 void buildSky(World&w){
-  std::string key=gCache+"/aurora9_"+(gDetail<.8f?"lo":"hi");
+  std::string key=gCache+"/auroraB_"+(gDetail<.8f?"lo":"hi");
   if(!(loadMap(key+"_a.bin",hi)&&loadMap(key+"_b.bin",lo))){printf("aurora: footprint...");fflush(stdout);Footprint F;
     // main ribbon: enters low over the left shore, swings towards us, curls back over the right mountains (U right, V away; km)
-    drawRibbon(F,{{{-900,1150,.35f},{-640,900,.7f},{-400,640,1.f},{-170,470,1.15f},{40,400,1.1f},{230,410,1.2f},{345,520,1.25f},{300,650,1.1f},{140,700,.95f},{0,790,.8f},{60,960,.5f}},34,150,1.15f,1.35f,.95f,3});
+    drawRibbon(F,{{{-900,1150,.35f},{-640,900,.7f},{-400,640,1.f},{-170,470,1.15f},{40,400,1.1f},{230,410,1.2f},{350,520,1.25f},{330,660,.85f},{190,745,.50f},{40,820,.42f},{60,960,.3f}},40,150,1.15f,1.35f,.95f,3});
     drawRibbon(F,{{{-520,1150,.5f},{-300,980,.8f},{-60,930,.9f},{200,1000,.8f},{520,960,.9f},{760,800,.8f},{900,560,.5f}},30,190,1.5f,.70f,.85f,8}); // far arc on the horizon
     drawRibbon(F,{{{-700,300,.4f},{-430,190,.8f},{-180,150,1.f},{60,170,.9f},{260,120,1.f},{480,-40,.8f},{640,-260,.4f}},26,120,1.3f,.85f,.8f,15}); // overhead band (light source, vertical shot)
     drawRibbon(F,{{{-500,-120,.4f},{-200,-210,.8f},{120,-170,.7f},{420,-300,.4f}},30,140,1.6f,.5f,.7f,21}); // behind the camera: soft fill

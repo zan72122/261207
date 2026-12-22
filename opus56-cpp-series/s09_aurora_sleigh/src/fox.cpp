@@ -51,6 +51,7 @@ Pose poseOf(int k){Pose P;P.seed=k+1;auto F=[&](int s,vec3 paw,vec3 wrist){P.for
   else{F(0,{.095f,.23f,.76f},{.10f,.37f,.64f});F(1,{-.095f,.035f,.52f},{-.10f,.21f,.49f});R(0,{.09f,.035f,-.34f},{.095f,.27f,-.51f});R(1,{-.10f,.15f,-.98f},{-.10f,.36f,-.92f});P.yaw=22;P.pitch=6;P.roll=-5;P.bob=.03f;P.tailUp=.10f;P.tailSide=-.25f;}
   return P;}
 }
+vec3 gFoxTop[3];      // top of the collar
 vec3 gFoxRing[3][2]; // where the reins and traces attach (world)
 void buildFoxes(World&w){Scene&S=w.s;
   Material hide;hide.name="hide";hide.eval=[](const Hit&h,Surf&s){s.base=oklch(.86f,.020f,60);s.trans=oklch(.86f,.03f,40)*.1f;s.rough=.7f;s.spec=.3f;(void)h;};int mHide=S.mat(hide);
@@ -83,7 +84,7 @@ void buildFoxes(World&w){Scene&S=w.s;
     auto ring=[&](vec3 c,vec3 n,float off,float a0,int N){std::vector<vec3> r;Frame f(n,vec3(1,0,0));for(int i=0;i<N;i++){float a=a0+2*PI*i/N;vec3 d=f.t*std::cos(a)+f.b*std::sin(a);float t=.02f;for(int q=0;q<120;q++){float s=F.sd(c+d*t);if(s>-.0005f)break;t+=std::max(.002f,-s*.8f);}r.push_back(c+d*(t+off));}for(int it=0;it<6;it++){auto q=r;for(int i=0;i<N;i++)r[i]=(q[(i+N-1)%N]+q[i]*2+q[(i+1)%N])*.25f;}return r;};
     auto col=ring(F.cC,F.cN,.040f,0,72),gir=ring({0,.64f+F.P.bob,.16f},{0,0,1},.032f,0,72);std::vector<vec3> cw,gw;for(auto&p:col)cw.push_back(X.pt(p));for(auto&p:gir)gw.push_back(X.pt(p));vec3 cn=normalize(X.vec(F.cN)),gn=normalize(X.vec({0,0,1}));
     auto band=[&](const std::vector<vec3>&p,vec3 ax,float wd,float th0){Mesh m=sweep(p,[=](float,float th){float c=std::cos(th),s=std::sin(th);return vec2(wd*std::copysign(std::pow(std::fabs(c),.45f),c),th0*std::copysign(std::pow(std::fabs(s),.6f),s));},280,20,true,ax);strap.append(m);};
-    vec3 cc(0),gc(0);for(auto&p:cw)cc+=p/72.f;for(auto&p:gw)gc+=p/72.f;
+    gFoxTop[k]=cw[0];for(auto&p:cw)if(p.y>gFoxTop[k].y)gFoxTop[k]=p;vec3 cc(0),gc(0);for(auto&p:cw)cc+=p/72.f;for(auto&p:gw)gc+=p/72.f;
     // orient the band: profile x along the axis. rebuild by explicit frames
     auto band2=[&](const std::vector<vec3>&p,vec3 ax,vec3 c,float wd,float th0){Mesh m=gridMesh(280,16,[&](float u,float v){vec3 q=catmull(p,fract(u)*0+u*(1.f));(void)q;float x=fract(u)*p.size();int i=(int)x%p.size();vec3 a=mix(p[i],p[(i+1)%p.size()],x-(int)x);vec3 o=normalize((a-c)-ax*dot(a-c,ax));float th=2*PI*v;float cs=std::cos(th),sn=std::sin(th);return a+ax*(wd*std::copysign(std::pow(std::fabs(cs),.4f),cs))+o*(th0*std::copysign(std::pow(std::fabs(sn),.7f),sn));},true);strap.append(m);};(void)band;
     band2(cw,cn,cc,.0135f,.0065f);band2(gw,gn,gc,.0105f,.0042f);
