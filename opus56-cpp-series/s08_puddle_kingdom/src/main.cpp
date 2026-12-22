@@ -30,6 +30,8 @@ int main(int argc,char**argv){setvbuf(stdout,nullptr,_IOLBF,0);std::string shot=
   if(shot.rfind("head",0)==0){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=shot=="headF"?0:(shot=="headL"?-80:(shot=="headN"?35:-35));a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.1f;c.up=u;c.fov=E("HF",17.f);c.w=900;c.h=1000;c.aperture=0;c.focus=1;}
   if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
-  if(has("street"))buildStreet(w);if(has("water"))buildWater(w);if(has("king"))buildKingdom(w);if(has("prin"))buildPrincess(w,0);if(has("flora"))buildFlora(w);
+  if(has("street"))buildStreet(w);if(has("water"))buildWater(w);if(has("king"))buildKingdom(w);if(has("prin"))buildPrincess(w,0);else if(has("face"))buildPrincess(w,1);if(has("flora"))buildFlora(w);
   if(has("water"))w.s.causticTargets.push_back({vec3(STEP.x,0,STEP.z),1.1f});
-  lights(w);renderScene(w.s,c,o);return 0;}
+  lights(w);
+  if(getenv("STUDIO")){Scene&s=w.s;s.quads.clear();s.sun.E=vec3(0);s.fog=s.haze=0;vec3 f=normalize(c.pos-c.at),u=c.up,r=normalize(cross(u,f));auto q=[&](float x,float y,float z,float hs,vec3 L){vec3 p=c.at+r*x+u*y+f*z,d=normalize(c.at-p),a=normalize(cross(u,d)),b=cross(d,a);s.quad(p,a*hs,b*hs,L,false,1.f);auto&k=s.quads.back();if(dot(c.at-k.c,k.n)<0){k.n=-k.n;std::swap(k.u,k.v);}};q(-.9f,.8f,1.3f,.38f,lightcol(.012f,75,E("SK",9)));q(1.3f,.1f,1.2f,.6f,lightcol(.01f,250,1.1f));q(.9f,1.1f,-1.f,.3f,lightcol(.01f,75,5));}
+  renderScene(w.s,c,o);return 0;}
