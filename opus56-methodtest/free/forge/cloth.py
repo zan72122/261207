@@ -1,6 +1,7 @@
 """布の力学：格子の布を XPBD で落とす。伸び・剪断・曲げ・体の手触り(SDF)・床・自己接触。襞は描かずに生まれさせる。"""
 from kit import *
 from field import samp, grad
+from kit import _h
 @nb.njit(parallel=True, cache=True)
 def _dist(X, W, nu, nv, du, dv, L0, comp, closed, par, axis):
     # (i,j)-(i+du,j+dv) の距離拘束を、衝突しない組に分けて並列に解く
