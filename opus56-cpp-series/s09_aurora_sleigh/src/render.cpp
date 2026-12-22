@@ -175,7 +175,7 @@ struct Renderer {
         if(mt.split&&depth==0&&depth0==0&&!rough&&ent){vec3 rd=reflect(ray.d,hw);if(dot(rd,gn)>0){splitF=F;if(mt.glint!=1&&maxc(S.eyeL)>0)add(S.eyeL*smooth(.984f,.991f,dot(rd,S.eyeDir)));L+=trace({h.p+gn*eps,rd,0},sm,av2,beta*F,ms,1);beta*=1-F;refl=false;}}
         if(refl){nd=reflect(ray.d,hw);if(dot(nd,gn)<=0){nd=reflect(ray.d,gn);}ray.o=h.p+gn*eps;if(rough){vec3 wi=fr.toLocal(nd);if(wi.z>0){vec3 hh=normalize(wol+wi);lastPdf=F*ggxVpdf(wol,hh,al,al)/(4*std::max(1e-5f,dot(wol,hh)));beta*=std::min(1.f,ggxG2(wol,wi,al,al)/ggxG1(wol,al,al));spec=!ent;hemi=true;lastN=n;lastP=h.p;}else spec=true;}else spec=true;}
         else{float s2=(1-ci*ci)/(eta*eta);nd=normalize(ray.d/eta+hw*(ci/eta-std::sqrt(std::max(0.f,1-s2))));if(dot(nd,gn)>=0){nd=normalize(nd-gn*(dot(nd,gn)+.01f));}ray.o=h.p-gn*eps;if(ent)ms.push(mt.medium);else ms.pop(mt.medium);spec=true;}
-        ray.d=nd;ray.tn=0;depth++;if(refl&&mt.glint!=1&&!hadDiff){gl=mt.glint;glD=depth;}if(depth>10){float q=std::min(.95f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}
+        if(!std::isfinite(beta.x+beta.y+beta.z)||!std::isfinite(nd.x+nd.y+nd.z))break;/* grazing rough facet: 0/0 in the masking ratio */ray.d=nd;ray.tn=0;depth++;if(refl&&mt.glint!=1&&!hadDiff){gl=mt.glint;glD=depth;}if(depth>10){float q=std::min(.95f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}
       if(mt.kind==MK::HAIR){
         vec3 wo=-ray.d;Frame f;f.t=h.T;vec3 nn=wo-h.T*dot(wo,h.T);nn=normalize(nn);f.n=nn;f.b=cross(f.n,f.t);vec3 b=f.b; // local: x=T,y=b,z=n
         float hh=clampf(h.v,-.98f,.98f); auto toL=[&](vec3 v){return vec3(dot(v,h.T),dot(v,b),dot(v,nn));};
@@ -231,7 +231,8 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
       for(int y=tY*T;y<std::min(h,(tY+1)*T);y++)for(int x=tX*T;x<std::min(w,(tX+1)*T);x++){int px=x+x0,py=y+y0;Sampler sm(px,py,s,1);vec2 u=sm.d2(),l=sm.d2();
         auto tent=[](float v){return v<.5f?std::sqrt(2*v)-1:1-std::sqrt(2-2*v);};float fx=(px+.5f+tent(u.x)*.95f)/W*2-1,fy=1-(py+.5f+tent(u.y)*.95f)/H*2;vec3 d=normalize(fw+rt*(fx*th*W/H)+up*(fy*th));vec3 org=C.pos;
         if(C.aperture>0){vec3 fp=org+d*(C.focus/dot(d,fw));vec2 q=uniDisk(l)*C.aperture;org=org+rt*q.x+up*q.y;d=normalize(fp-org);}
-        Renderer::Aov av;vec3 c=R.trace({org,d,0},sm,av);int i=y*w+x;sum[i]+=c;alb[i]+=av.alb;nrm[i]+=av.nrm;sky[i]+=av.sky;cnt[i]+=1;float lm=lum(c);l2[i]+=lm*lm;}
+        Renderer::Aov av;vec3 c=R.trace({org,d,0},sm,av);int i=y*w+x;auto bad=[](vec3 v){return !std::isfinite(v.x+v.y+v.z);};if(bad(c)||bad(av.sky)||bad(av.alb)||bad(av.nrm)){static std::atomic<int> nb{0};if(nb++<12)printf("dropped a non-finite sample at %d %d: col %d sky %d alb %d nrm %d\n",x,y,bad(c),bad(av.sky),bad(av.alb),bad(av.nrm));continue;}
+        sum[i]+=c;alb[i]+=av.alb;nrm[i]+=av.nrm;sky[i]+=av.sky;cnt[i]+=1;float lm=lum(c);l2[i]+=lm*lm;}
       if(o.adaptive>0&&s>=23&&(s&7)==7){double e=0;int n=0;for(int y=tY*T;y<std::min(h,(tY+1)*T);y++)for(int x=tX*T;x<std::min(w,(tX+1)*T);x++){int i=y*w+x;float k=cnt[i],m=lum(sum[i])/k,v=std::max(0.f,l2[i]/k-m*m)/k;e+=std::sqrt(v)/(m+.05f);n++;}terr[ti]=e/n;}
     });
     double t=el();if(s==0||s==3||(s%32)==31){printf("spp %d  %.1fs  active %d/%d\n",s+1,t,(int)act,tx*ty);fflush(stdout);}
