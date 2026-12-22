@@ -14,7 +14,7 @@ void buildMaterials(World&w){Scene&s=w.s;
       float v=veil(p*(3.2f/std::max(.05f,ia.x*.45f)),ia.w);dn=sat(ia.z*(.85f*smooth(.52f,.0f,y)+.75f*v+.05f));};return s.medium(m);};
   // colour = transmittance after one "crystal width"; ia.y rescales it to each crystal's size
   w.dQuartz =crystalMedium(oklch(.93f,.020f,230),oklch(.94f,.015f,260),1.544f,.012f,60.f,0.f);
-  w.dHero   =crystalMedium(oklch(.96f,.010f,220),oklch(.96f,.010f,250),1.544f,.030f,30.f,0.f); // dispersion about 2.2x real quartz (0.0135)
+  w.dHero   =crystalMedium(oklch(.96f,.010f,220),oklch(.96f,.010f,250),1.544f,.070f,22.f,0.f); // stylised: dispersion about 5x real quartz (0.0135) so that the fan opens within the cave
   w.dAmethyst=crystalMedium(oklch(.56f,.200f,304),oklch(.86f,.060f,320),1.544f,0,60.f,.75f);
   w.dRose   =crystalMedium(oklch(.72f,.130f,5),oklch(.85f,.070f,10),1.544f,0,60.f,.35f);
   w.dAqua   =crystalMedium(oklch(.75f,.115f,205),oklch(.88f,.060f,190),1.575f,0,60.f,.35f);
@@ -52,7 +52,7 @@ void buildMaterials(World&w){Scene&s=w.s;
       s.n=bump(h.ns,p,std::max(.0009f,h.pix*.7f),[&](vec3 q){float r=.020f*(1-onF*.8f)*ridged(q*3.1f,3)+.0045f*fbm(q*19.f,3);if(h.pix<.004f)r+=.0011f*fbm(q*95.f,2)+onF*.0010f*(1-worley(q*150.f).f1);return r;});
       float v=fbm(p*1.6f,4),v2=fbm(p*9.f+vec3(4),3);
       vec3 rock=mix(oklch(.36f,.040f,292),oklch(.50f,.045f,325),sat(.5f+.8f*v));rock=mix(rock,oklch(.62f,.060f,30),.35f*smooth(.25f,.7f,v2));
-      {float b=std::fabs(noise(vec3(p*.9f)+vec3(v*.6f))*9);float bd=b-std::floor(b);rock=mix(rock,oklch(.72f,.045f,300),.40f*smooth(.55f,.72f,bd)*smooth(1.f,.86f,bd)*smooth(-.1f,.3f,v));} // agate-like banding
+      {float b=std::fabs(noise(vec3(p*.9f)+vec3(v*.6f))*9);float bd=b-std::floor(b);rock=mix(rock,oklch(.72f,.045f,300),.22f*smooth(.55f,.72f,bd)*smooth(1.f,.86f,bd)*smooth(-.1f,.3f,v)*smooth(.8f,1.4f,length(p-gDragonSeat)));} // agate-like banding
       vec3 sand=mix(oklch(.70f,.038f,325),oklch(.82f,.030f,20),sat(.5f+.7f*v2));{Vor c=worley(p*150.f);sand=sand*(.80f+.40f*c.id.x);sand=mix(sand,oklch(.72f,.11f,mix(290.f,345.f,c.id.y)),c.id.z<.12f?.7f:0.f);}
       s.base=mix(rock,sand,onF);s.rough=mix(.62f,.55f,onF);s.spec=.8f;s.coat=mix(.35f,0,onF);s.coatRough=.25f;if(wet>0){s.base=s.base*mix(1.f,.55f,wet);s.coat=wet;s.coatRough=.05f;}
       sparkle(h,s,420.f,.010f+.02f*onF,.8f);};w.mRock=s.mat(m);}

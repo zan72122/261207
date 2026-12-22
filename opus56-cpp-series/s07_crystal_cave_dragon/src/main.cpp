@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
 static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.62f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]=C({.42f,1.10f,4.35f},{-.05f,1.02f,0},37,1920,1080,.010f);
+  m["full"]=C({E("FX",.34f),E("FY",.90f),E("FZ",3.55f)},{E("FAX",.02f),E("FAY",.74f),0},E("FF",36),1800,1200,.008f);
   m["wide"]=C({.45f,1.35f,6.2f},{0,1.35f,0},50,1920,1080,0);
   m["pair"]=C({.30f,1.02f,2.55f},{-.10f,.70f,.05f},29,1600,1200,.006f);
   m["face"]=C({E("PX",.55f),E("PY",1.02f),E("PZ",1.45f)},{-.40f,.93f,.08f},E("PF",19),1200,1500,.004f);
@@ -17,7 +17,7 @@ static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto 
 static void aim(Scene&s,vec3 c,vec3 t,float hu,float hv,vec3 L,float spread,bool vis=false){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hu,v*hv,L,vis,spread);if(dot(t-c,s.quads.back().n)<0){auto&q=s.quads.back();q.n=-q.n;std::swap(q.u,q.v);}}
 static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.70f,.12f);
   // SUN: comes down the shafts from behind-left, narrow and bright
-  s.sun.dir=gSunDir;s.sun.sinA=.007f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.050f,78,E("SI",95.f));
+  s.sun.dir=gSunDir;s.sun.sinA=.007f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.050f,78,E("SI",170.f));
   // KEY: sunlight bounced off the pale floor and crystals, soft and warm, camera-left and high
   aim(s,{-1.9f,2.35f,2.35f},face,.55f,.55f,lightcol(E("KC",.040f),62,E("KI",26.f)),.4f);
   // second warm source from the dragon's side (light scattered by the rose crystals)
@@ -35,9 +35,9 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   auto glow=[&](vec3 p,float C,float h,float I){s.pts.push_back({p,.02f,lightcol(C,h,I*E("GI",1.f))});};
   glow({2.45f,.42f,-1.0f},.13f,312,.55f);glow({-2.35f,.34f,.15f},.13f,300,.40f);glow({1.62f,.16f,.36f},.10f,200,.10f);glow({1.55f,.28f,-1.75f},.12f,5,.30f);glow({-.95f,.30f,-2.3f},.10f,210,.45f);glow({.35f,.3f,-2.9f},.08f,85,.40f);glow({-3.4f,1.5f,-1.5f},.13f,310,.7f);glow({3.8f,1.9f,-2.3f},.13f,320,.7f);glow({-1.62f,.10f,.95f},.12f,75,.05f);glow({-1.75f,.25f,2.75f},.13f,295,.12f);glow({2.3f,.2f,2.55f},.10f,205,.10f);
   s.env=[](vec3 d){return mix(lightcol(.030f,85,2.5f),lightcol(.050f,245,4.5f),smooth(.1f,.9f,d.y));};
-  s.haze=E("HZ",.030f);s.hazeCol=oklch(.93f,.022f,300);s.hazeTop=9;s.beamGain=E("BG",2.5f);
+  s.haze=E("HZ",.10f);s.hazeCol=oklch(.93f,.022f,300);s.hazeTop=9;s.beamGain=E("BG",4.f);
   s.volLo={-4.6f,-.3f,-6.5f};s.volHi={4.6f,4.6f,3.6f};s.volCell=E("VC",.030f);
-  s.causticTargets={{gHeroC,.44f}};s.causticY=-.3f;
+  s.causticTargets={{gHeroHit,.13f}};s.causticY=-.3f;
 }
 int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};auto nf=[&]{return (float)atof(argv[++i]);};
     if(a=="--shot")shot=nx();else if(a=="--parts")parts=nx();else if(a=="--spp")o.spp=nf();else if(a=="--scale")o.scale=nf();else if(a=="--out")o.out=nx();else if(a=="--crop"){o.cx0=nf();o.cy0=nf();o.cx1=nf();o.cy1=nf();}

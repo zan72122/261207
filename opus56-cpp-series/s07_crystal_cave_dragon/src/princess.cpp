@@ -39,7 +39,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   const float YAW=58;H.world=xfR({0,1,0},YAW*PI/180)*xfS(.1f);{vec3 pv=H.world.pt(H.jc("joint-pelvis"));H.world=xfT(vec3(gPrincessAt.x,.330f,gPrincessAt.z)-pv)*H.world;}
   auto LRr=[&](const char*b,vec3 ax,float d){H.rot(b,ax,d);};
   LRr("spine05",{1,0,0},8);LRr("spine04",{1,0,0},6);LRr("spine03",{1,0,0},4);LRr("spine02",{1,0,0},2);LRr("spine01",{1,0,0},3);LRr("spine02",{0,1,0},-3);
-  LRr("neck01",{1,0,0},1);LRr("neck02",{0,1,0},-4);LRr("neck03",{0,1,0},-5);LRr("head",{0,1,0},-7);LRr("head",{0,0,1},6.5f);LRr("head",{1,0,0},5);
+  LRr("neck01",{1,0,0},1);LRr("neck02",{0,1,0},-4);LRr("neck03",{0,1,0},-5);LRr("head",{0,1,0},-7);LRr("head",{0,0,1},6.5f);LRr("head",{1,0,0},11);
   H.rot("clavicle.R",{0,0,1},-3);H.rot("clavicle.R",{0,1,0},16);H.rot("clavicle.L",{0,0,1},2);
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
   const bool test=getenv("STUDIO")!=nullptr; // form check: arms down, gaze straight
@@ -53,7 +53,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}
-  vec3 look=mix(dragonMouth(),gCandy,.45f)+vec3(0,.03f,0);for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);if(test)p->eyeAxis[e]=normalize(H.world.vec(H.B[H.b("head")].G.vec({0,-.02f,1})));}
+  vec3 look=mix(dragonEyes(),gCandy,.35f);for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);if(test)p->eyeAxis[e]=normalize(H.world.vec(H.B[H.b("head")].G.vec({0,-.02f,1})));}
   return *p;}
 vec3 leftPalm(vec3&n){Human&H=princess().H;auto J=[&](const char*k){return H.world.pt(H.jpos(k));};HandRest r=handRest(H,".L");H.solve();n=normalize(H.world.vec(H.B[H.b("wrist.L")].G.vec(r.pn)));vec3 w=J("wrist.L"),k=(J("finger2-1.L")+J("finger5-1.L"))*.5f;return mix(w,k,.74f)+n*.013f;}
 std::string poseKey(){static std::string k;if(k.size())return k;uint32_t h=5;for(auto&p:princess().H.W){int q[3]={(int)(p.x*20000),(int)(p.y*20000),(int)(p.z*20000)};for(int v:q)h=hashc(h,v);}char b[16];snprintf(b,16,"p%08x",h);return k=b;}

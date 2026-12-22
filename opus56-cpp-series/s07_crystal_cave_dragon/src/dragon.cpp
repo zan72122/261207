@@ -7,7 +7,7 @@ const vec3 NECK(0,.224f,.026f);           // head pivot, body space
 constexpr float HS=1.20f;                  // baby schema: the head is enlarged against the body
 constexpr float ER=.0345f;                 // eyeball radius
 struct Pose{Xf W,WI,Hd,HdI;};              // dragon->world, head->dragon
-Pose&P(){static Pose*p=nullptr;if(p)return *p;p=new Pose;p->W=xfT(gDragonSeat)*xfR({0,1,0},-20*PI/180)*xfS(1.20f);p->WI=xfInv(p->W);
+Pose&P(){static Pose*p=nullptr;if(p)return *p;p=new Pose;p->W=xfT(gDragonSeat)*xfR({0,1,0},-20*PI/180)*xfS(1.04f);p->WI=xfInv(p->W);
   p->Hd=xfT(NECK)*xfR({0,1,0},-24*PI/180)*xfR({0,0,1},9*PI/180)*xfR({1,0,0},-13*PI/180)*xfT({0,.098f,.022f})*xfS(HS);p->HdI=xfInv(p->Hd);return *p;}
 vec3 eyeC(int s){return {s*.0545f,.006f,.0560f};} // head space
 Frame eyeF(int s){vec3 z=normalize(vec3(s*.52f,.06f,.85f));vec3 x=normalize(cross(vec3(0,1,0),z));Frame f;f.t=x;f.b=cross(z,x);f.n=z;return f;}
@@ -74,6 +74,7 @@ void attrs(vec3 p,vec3 n,vec4&A,vec2&uv){vec3 h=P().HdI.pt(p);float hs=length(h)
   A=vec4(belly,hk>pk?hk:-pk,sat(blush),in>.02f?-in:pad);float back=n.y*.5f+.5f;uv={back,head?1.f:0.f};(void)n;}
 }
 Xf dragonWorld(){return P().W;} Xf dragonHead(){return P().W*P().Hd;}
+vec3 dragonEyes(){return dragonHead().pt({0,.006f,.075f});}
 vec3 dragonMouth(){return dragonHead().pt({0,-.034f,.118f});}
 static Mesh smoothMesh(const SDF&f,vec3 lo,vec3 hi,float h){return meshSDF(f,lo,hi,h,1.25f,true);}
 void buildDragon(World&w){Scene&S=w.s;Pose&o=P();Xf X=o.W,HX=o.W*o.Hd;

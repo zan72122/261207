@@ -13,6 +13,7 @@ extern const vec3 gCandy;        // centre of the held candy
 extern const vec3 gDragonSeat;   // where the dragon sits (top of the rock)
 extern const vec3 gPrincessAt;   // floor point under her pelvis
 extern const vec3 gSunDir;       // towards the sun
+extern const vec3 gHeroHit;     // where the sunbeam strikes it
 extern const vec3 gHeroC;        // centre of the big clear crystal that splits the beam
 float floorHeight(float x,float z);   // cave floor
 float seatRock(vec3 p);               // SDF of the boulder the dragon sits on
