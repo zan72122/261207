@@ -4109,7 +4109,7 @@ const Sim = {
         // 砂は流れに削られて、跡が残る
         if (sand[k] > .3 && keep[k] > .9) { const sp = Math.abs(ux) + Math.abs(uz); if (sp > .02 && ero[k] > -.30) ero[k] -= Math.min(.05, sp * .16) * dt * sand[k]; }
       } else { vx[k] *= .9; vz[k] *= .9; moist[k] *= dry; if (pond[k] && solid[k] < POND_LEVEL - .01) W[k] = .002; }
-      const mx = Math.max(ar[k], ag[k], ab[k]); if (mx > 1.15) { const s = 1.15 / mx; ar[k] *= s; ag[k] *= s; ab[k] *= s; }
+      const mx = Math.max(ar[k], ag[k], ab[k]); if (mx > .20) { const s = 1 - dt * .0045 * (1 - .20 / mx); ar[k] *= s; ag[k] *= s; ab[k] *= s; } /* 草がのびて、染みはうすい跡になって残る */ if (mx > 1.15) { const s = 1.15 / mx; ar[k] *= s; ag[k] *= s; ab[k] *= s; }
       let s = S[k];
       if (s > 0) {
         const dm = Math.min(s, melt * (.5 + s * 2)); s -= dm; S[k] = s < 6e-4 ? 0 : s; W[k] += dm * .30;
@@ -4513,8 +4513,8 @@ const Terrain = {
         float pu=texture2D(uP,uv).r, du=fract(uBead-pu+.004), tr=exp(-du*7.)*smoothstep(0.,.006,du)*uTrail; vec3 tc=uStC[0]; for(int i=1;i<6;i++) if(pu>=uStU[i]) tc=uStC[i];
         float gl=smoothstep(.20,.02,pd); em+=(tc*tc*2.6+tc*.5)*gl*(tr*2.4+.035+.03*uPulse)*(.5+.5*bury); em+=tc*exp(-pd*3.4)*tr*.34;
         // --- ろう ---
-        float xm=smoothstep(.006,.030,H.a+(nC.r-.5)*.012); vec3 wx=mix(${v3(ok(.91, .105, 88))},${v3(ok(.78, .15, 66))},smoothstep(.03,.24,H.a)); c=mix(c,wx,xm); rough=mix(rough,.26,xm); metal*=1.-xm;
-        nrm=mix(nrm,vec3(-(H1.r-H2.r)/${(2 * CX).toFixed(4)},1.,-(H3.r-H4.r)/${(2 * CZ).toFixed(4)}),xm*.9); em+=wx*xm*uSunCol*.03+wx*xm*glowAt(vWP,vec3(0.,1.,0.))*.25;
+        float xh=H.a+(nC.r-.5)*.010, xm=smoothstep(.006,.020,xh), xr=smoothstep(.050,.012,xh); vec3 wx=mix(${v3(ok(.96, .065, 96))},${v3(ok(.84, .135, 76))},smoothstep(.05,.26,H.a)); wx=mix(wx,wx*vec3(.86,.58,.32),xr*.85); wx*=.93+.14*smoothstep(.35,.65,texture2D(uNoise,vec2(wp.x*.75,wp.y*.16)).g); c=mix(c,wx,xm); rough=mix(rough,.26,xm); metal*=1.-xm;
+        nrm=mix(nrm,vec3(-(H1.r-H2.r)/${(2 * CX).toFixed(4)},1.,-(H3.r-H4.r)/${(2 * CZ).toFixed(4)}),xm*.9); vec2 xg=vec2(texture2D(uH,uv+ex*1.6).a-texture2D(uH,uv-ex*1.6).a,texture2D(uH,uv+ez*1.6).a-texture2D(uH,uv-ez*1.6).a); xg/=(.05+.5*length(xg)+H.a*.35); em+=vec3(1.,.95,.82)*uSunCol*.10*xm*pow(max(0.,dot(normalize(vec3(-xg.x*1.4+(nB.g-.5)*.5,1.,-xg.y*1.4+(nB.b-.5)*.5)),normalize(vec3(-.35,.8,.5)))),40.); nrm.xz-=xg*xm*1.15; nrm.xz+=(vec2(nB.g,nB.b)-.5)*.22*xm; em+=wx*xm*uSunCol*.03+wx*xm*glowAt(vWP,vec3(0.,1.,0.))*.25;
         // --- 雪 ---
         float sm=smoothstep(.010,.055,H.b+(nC.r-.5)*.030+(nB.r-.5)*.03); vec3 sn=mix(${v3(ok(.90, .035, 245))},${v3(ok(.975, .012, 220))},smoothstep(.02,.16,H.b)); c=mix(c,sn,sm); rough=mix(rough,.70,sm); metal*=1.-sm;
         float spk=step(.985,texture2D(uNoise,wp*2.7).a)*step(.5,fract(texture2D(uNoise,wp*2.7+.31).a*7.+uTime*.35)); em+=vec3(.9,.95,1.)*spk*sm*.8*(.4+uSunCol*.3);
@@ -4526,7 +4526,7 @@ const Terrain = {
         float cau=pow(1.-abs(rp.r-rp.g)*2.2,9.)*.55*smoothstep(.0,.2,w); vec3 uw=c*exp(-dp*vec3(3.4,.75,.42)); uw+=c*cau*(uSunCol*.10+.05)*(1.-B.b); uw=mix(uw,deep*(uSunCol*.10+.42)*exp(-ab*1.4),1.-exp(-dp*1.5)); uw=mix(uw,${v3(ok(.74, .12, 226))}*(uSunCol*.12+.42)*exp(-ab*.8),(1.-exp(-dp*26.))*exp(-dp*3.)*.62);
         vec3 ice=mix(${v3(ok(.88, .05, 215))},${v3(ok(.95, .025, 205))},nB.r); float crack=smoothstep(.030,.0,abs(nB.g-.5))*.5+smoothstep(.02,.0,abs(nC.g-.5))*.2; ice=mix(ice,vec3(.93,.97,1.),crack); uw=mix(uw,ice*mix(vec3(1.),exp(-ab*1.2),.6),B.b*.86);
         float foam=smoothstep(.50,1.05,sp*(.55+rp.b*.9))*smoothstep(.01,.03,w); uw=mix(uw,vec3(.90,.96,1.)*mix(vec3(1.),exp(-ab*1.1),.7),foam*.62*(1.-B.b));
-        vec3 vd=normalize(cameraPosition-vWP), wnn=normalize(wn); float fz=pow(1.-max(dot(vd,wnn),0.),3.); vec4 g1x=texture2D(uNoise,wp*.92+uTime*vec2(.021,.013)),g2x=texture2D(uNoise,wp*1.07-uTime*vec2(.015,.019)); float gli=.62*smoothstep(.36,.60,g1x.r*g2x.g+.05*uPulse)*(1.-B.b)*smoothstep(.008,.05,w); uw*=.84+.34*rp.g; em+=wm*(uSkyC*(fz*.75+.05)*(.6+.8*rp.g)+gli*(uSunCol*.16+.12)*vec3(1.,.98,.92)); c=mix(c,uw,wm); nrm=mix(nrm,wn,wm); rough=mix(rough,mix(.07,.20,B.b),wm); metal*=1.-wm;
+        vec3 vd=normalize(cameraPosition-vWP), wnn=normalize(wn); float fz=pow(1.-max(dot(vd,wnn),0.),3.); vec2 gq=wp*vec2(.30,.62)+(rp.rg-.5)*.05; vec4 g1x=texture2D(uNoise,gq+uTime*vec2(.013,.009)),g2x=texture2D(uNoise,gq*1.13+.4-uTime*vec2(.011,.012)); float gli=(.50*smoothstep(.055,.0,abs(g1x.r-g2x.g))*smoothstep(.42,.62,g2x.b)+.10*smoothstep(.16,.0,abs(g1x.r-g2x.g)))*(1.+.5*uPulse)*(1.-B.b)*smoothstep(.008,.05,w); uw*=.84+.34*rp.g; em+=wm*(uSkyC*(fz*.75+.05)*(.6+.8*rp.g)+gli*(uSunCol*.16+.12)*vec3(1.,.98,.92)); c=mix(c,uw,wm); nrm=mix(nrm,wn,wm); rough=mix(rough,mix(.07,.20,B.b),wm); metal*=1.-wm;
         // --- 置く場所のしるし ---
         float hd=abs(length(wp-uHover.xy)-1.55-uPulse*.06); em+=uHovC*uHover.w*(smoothstep(.16,.0,hd)*1.5+smoothstep(1.7,.4,length(wp-uHover.xy))*.22);
         gN=normalize(nrm); gRough=rough; gMetal=metal; gAO=mix(S0.r,1.,wm*.4); gEmit=em; diffuseColor.rgb=c;`)
@@ -5293,7 +5293,7 @@ function discover(pl, pa, quiet) {
   if (isNew) {
     G2.found[key] = 1; G2.count++; const l = LM[key], mk = () => { const m = Marks.grow(pl, pa), y = Sim.ground(l.x, l.z); Snd.fx('pop'); if (!m.b.float) { FX.burst('dust', l.x, y + .1, l.z, 9, { col: SANDC, size: .22, v: .8, up: .6, a: .7 }); FX.burst('leaf', l.x, y + .2, l.z, 7, { cols: [GREEN, GREEN_L, PARTS[pa].col], size: .2 }); } FX.burst('spark', m.x, y + .8, m.z, 8, { col: PARTS[pa].pale, size: .34, add: 1 }); setGem(pl, pa, true); };
     after(quiet ? .1 : .55, mk);
-    const n = Object.keys(G2.found).filter(k => k % 6 === pa).length, have = Cast.of(pa).length; if ((n >= 2 && have < 2) || (n >= 4 && have < 3)) after(1.7, () => { const s = STATIONS[Parts[pa].st], a = rand(.4, 2.7); const c = Cast.add(pa, { x: s.x + Math.cos(a) * 1.9, z: s.z + Math.sin(a) * 1.9, born: true }); FX.burst('petal', c.x, c.y + .3, c.z, 12, { cols: [PARTS[pa].col, PARTS[pa].pale, WHITE], size: .22 }); Snd.fx('voice', pa); Snd.fx('shine'); });
+    const n = Object.keys(G2.found).filter(k => k % 6 === pa).length, have = Cast.of(pa).length; if ((n >= 2 && have < 2) || (n >= 4 && have < 3)) after(1.7, () => { if (Cast.of(pa).length >= (Object.keys(G2.found).filter(k => k % 6 === pa).length >= 4 ? 3 : 2)) return; const s = STATIONS[Parts[pa].st], a = rand(.4, 2.7); const c = Cast.add(pa, { x: s.x + Math.cos(a) * 1.9, z: s.z + Math.sin(a) * 1.9, born: true }); FX.burst('petal', c.x, c.y + .3, c.z, 12, { cols: [PARTS[pa].col, PARTS[pa].pale, WHITE], size: .22 }); Snd.fx('voice', pa); Snd.fx('shine'); });
     if (G2.count > 6 && G2.count % 6 === 0) after(4.2, startParade);
   } else if (Marks.live[key]) { Marks.grow(pl, pa); setGem(pl, pa); }
   return isNew;
