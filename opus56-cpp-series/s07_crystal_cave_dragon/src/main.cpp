@@ -6,13 +6,13 @@
 #include <sys/stat.h>
 static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
 static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.62f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]=C({E("FX",.34f),E("FY",.90f),E("FZ",3.55f)},{E("FAX",.02f),E("FAY",.64f),0},E("FF",33),1800,1200,.013f);
+  m["full"]=C({E("FX",.34f),E("FY",.90f),E("FZ",3.55f)},{E("FAX",.02f),E("FAY",.64f),0},E("FF",31.5f),1800,1200,.013f);
   m["wide"]=C({.45f,1.35f,6.2f},{0,1.35f,0},50,1920,1080,0);
   m["pair"]=C({E("JX",.42f),E("JY",.86f),E("JZ",2.35f)},{E("JAX",-.02f),E("JAY",.745f),.05f},E("JF",27),1600,1200,.011f);
   {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;printf("eyes %.3f %.3f %.3f\n",e.x,e.y,e.z);m["face"]=C(e+vec3(E("PX",.74f),E("PY",.0f),E("PZ",1.10f)),e+vec3(E("PAX",.02f),E("PAY",-.075f),0),E("PF",18),1200,1500,.0035f);}
   m["princess"]=C({E("WX",.66f),E("WY",.93f),E("WZ",2.05f)},{E("WAX",-.20f),E("WAY",.80f),.06f},E("WF",27),1200,1500,.009f);
   m["dragon"]=C({E("GX",.16f),E("GY",.80f),E("GZ",1.45f)},{.20f,.735f,.06f},E("GF",24),1500,1200,.007f);
-  m["candy"]=C({E("DX",.10f),E("DY",.86f),E("DZ",1.10f)},gCandy+vec3(-.02f,0,0),E("DF",14),1500,1000,.004f);
+  m["candy"]=C({E("DX",.10f),E("DY",.86f),E("DZ",1.10f)},gCandy+vec3(.008f,-.004f,0),E("DF",16),1500,1000,.004f);
   m["crystal"]=C({E("QX",1.42f),E("QY",.38f),E("QZ",1.62f)},{E("QAX",.98f),E("QAY",.155f),.0f},E("QF",25),1500,1200,.006f);
   m["hero"]=C({-.2f,1.15f,2.0f},gHeroC,42,1200,1200,0);
   for(const char*n:{"headF","head34","headL"})m[n]=m["face"];
