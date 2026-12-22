@@ -7,7 +7,7 @@ constexpr float G0=9.81f;
 struct Blobs{float cell=.010f,k=.00045f;std::vector<vec4> s;std::unordered_map<uint64_t,std::vector<uint32_t>> g;vec3 lo{1e9f,1e9f,1e9f},hi{-1e9f,-1e9f,-1e9f};
   static uint64_t key(int x,int y,int z){return (uint64_t(x+100000)*262144u+uint64_t(y+100000))*262144u+uint64_t(z+100000);}
   void add(vec3 p,float r){s.push_back(vec4(p,r));lo=vmin(lo,p-vec3(r+.004f));hi=vmax(hi,p+vec3(r+.004f));}
-  void line(vec3 a,vec3 b,float ra,float rb){float L=length(b-a);int n=std::max(1,(int)std::ceil(L/std::max(.0005f,std::min(ra,rb)*.6f)));for(int i=0;i<=n;i++){float t=i/float(n);add(mix(a,b,t),mix(ra,rb,t));}}
+  void line(vec3 a,vec3 b,float ra,float rb){float L=length(b-a);int n=std::max(1,(int)std::ceil(L/std::max(.00028f,std::min(ra,rb)*.25f)));for(int i=0;i<=n;i++){float t=i/float(n);add(mix(a,b,t),mix(ra,rb,t));}}
   void bake(){for(uint32_t i=0;i<s.size();i++){vec4 q=s[i];float R=q.w+cell*.5f;int x0=std::floor((q.x-R)/cell),x1=std::floor((q.x+R)/cell),y0=std::floor((q.y-R)/cell),y1=std::floor((q.y+R)/cell),z0=std::floor((q.z-R)/cell),z1=std::floor((q.z+R)/cell);for(int z=z0;z<=z1;z++)for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++)g[key(x,y,z)].push_back(i);}}
   float operator()(vec3 p)const{auto it=g.find(key(std::floor(p.x/cell),std::floor(p.y/cell),std::floor(p.z/cell)));if(it==g.end())return cell*.5f;float m=1e9f;for(auto i:it->second)m=std::min(m,length(p-s[i].xyz())-s[i].w);if(m>cell*.5f)return cell*.5f;double a=0;for(auto i:it->second){float d=length(p-s[i].xyz())-s[i].w;if(d-m<k*8)a+=std::exp(-(d-m)/k);}return m-k*std::log((float)a)*.55f;}
 };
@@ -31,7 +31,7 @@ struct Hold{static constexpr int N=176;static constexpr float R=.115f;std::vecto
 static float bowl(vec3 p){auto&H=handCup();const VoxSDF&F=handField();static Hold M(plan().lvl);vec3 q=p-H.c;float x=dot(q,H.rt),z=dot(q,H.fw),y=q.y;float f=F(p),e=M.at(M.edge,x,z,-.02f),b=M.at(M.base,x,z,-.04f);
   float film=.0052f*std::sqrt(std::max(0.f,1-sqr(1-std::min(1.f,std::max(0.f,e)/.0070f)))); // rounded edge of the held water
   float lv=std::min(plan().lvl,b+film+std::max(0.f,e-.004f)*.9f);lv+=.0020f*std::exp(-std::max(0.f,f)/.0030f)+.0009f*std::sin(x*210+z*90)+.0007f*std::sin(z*260-x*70+1);
-  float side=-e;float bot=(b-.0015f)-y;if(f<.004f)bot=std::min(bot,-f);return smax(smax(smax(y-lv,side,.002f),bot,.003f),-(f+.0007f),.0012f)*.7f;}
+  float side=-e;float bot=(b-.0015f)-y;if(f<.004f&&y>b-.008f)bot=std::min(bot,-f);return smax(smax(smax(y-lv,side,.002f),bot,.003f),-(f+.0007f),.0012f)*.7f;}
 // a crown: thin wall flaring outwards, thick rim, cusps that stretch into ligaments and pinch off drops
 static void crown(Blobs&B,std::vector<vec4>&dr,Rng&r,vec3 c,float R,float Ht,int n,float th,float lean=0){float sd=r.f(0,90);float step=th*.75f;std::vector<float> ph(n),am(n);for(int i=0;i<n;i++){ph[i]=2*PI*(i+r.f(-.28f,.28f))/n;am[i]=r.f(.55f,1.25f);}
   auto rim=[&](float a){float h=.62f+.22f*noise({std::cos(a)*2.2f+sd,std::sin(a)*2.2f,1});for(int i=0;i<n;i++){float d=std::fabs(std::remainder(a-ph[i],2*PI));h+=.30f*am[i]*std::exp(-sqr(d*n/2.1f));}return h*(1+lean*std::cos(a-2.4f));};

@@ -39,6 +39,12 @@ void buildOrnaments(World&w){Scene&S=w.s;Human&H=princess().H;const VoxSDF&F=bod
     return n;};
   int nb=scatter(D.bodice,9000,5,[&](vec3 p,vec2,Rng&){vec3 d=p-D.axis;float side=dot(normalize(vec3(d.x,0,d.z)),D.fw);float t=(p.y-D.botY)/(D.topY-D.botY);float band=smooth(.72f,.98f,t)+gauss(t-(.55f+.35f*dot(normalize(vec3(d.x,0,d.z)),cross(D.fw,vec3(0,1,0)))),.13f)*.9f+smooth(.22f,.02f,t)*.8f;return sat(band)*smooth(-.3f,.3f,side)*.75f;},.82f,.0004f,.0125f);
   int ns=scatter(D.tulle,60000,6,[&](vec3 p,vec2 uv,Rng&){float v=uv.y;float n=.5f+.8f*fbm(vec3(p.x*5,p.y*3.5f,p.z*5),3);float top=smooth(.42f,.02f,v)*.60f;float hem=smooth(.70f,.95f,v)*.35f;float mid=.08f;return sat((top+hem+mid)*smooth(.25f,.8f,n))*(v>.985f?0.f:1.f)*.8f;},1.45f,.0006f,.026f);
+  // a garland of blossoms along the waist seam: it sits on the upper rim of the skirt, two staggered rows
+  {const int NB=72;std::vector<vec3> rim(NB,vec3(0,-1e9f,0));vec3 c(0);float n=0;for(auto&lp:D.loops){float my=0;for(auto&p:lp)my+=p.y/lp.size();if(my>D.midY)continue;for(auto&p:lp){c+=p;n+=1;}}
+    if(n>0){c=c/n;for(const Mesh*m:{&D.skirt,&D.tulle})for(auto&p:m->P){vec3 d=p-c;d.y=0;float l=length(d);if(l>.24f||l<.03f)continue;int k=std::min(NB-1,int((std::atan2(d.z,d.x)/6.2831853f+.5f)*NB));if(p.y>rim[k].y)rim[k]=p;}
+      std::vector<vec3> lp;for(auto&p:rim)if(p.y>-1e8f)lp.push_back(p);for(int it=0;it<3;it++){auto q=lp;int m=int(lp.size());for(int k=0;k<m;k++)lp[k]=(q[(k+m-1)%m]+q[k]*2.f+q[(k+1)%m])*.25f;}
+      if(!lp.empty())printf("skirt rim %zu pts y %.3f r %.3f\n",lp.size(),lp[0].y,length(lp[0]-c));
+      Rng r(91);for(int row=0;row<2;row++){auto q=resampleC(lp,row?.0125f:.0140f,true);for(size_t i=0;i<q.size();i++){vec3 d=q[i]-c;d.y=0;d=normalize(d);vec3 N=normalize(d+vec3(0,row?-.10f:.55f,0)+vec3(r.n(),r.n(),r.n())*.16f);S.inst(oB[r.i(5)],xfAlign(q[i]+d*(row?.0070f:.0035f)+vec3(0,(row?-.0090f:.0025f)+r.n()*.0014f,0),N,r.f(.80f,1.12f),r.f(0,6.28f)),vec4(r.f(),.10f*r.f(),0,0));}}}}
   printf("applique bodice %d skirt %d\n",nb,ns);
   // ---- diadem: two gold lines of running waves, seven water-drop gems from red to violet in foil-backed settings, seed pearls
   {auto tp=[&](float th,float rise){float a=th*PI/180;vec3 Q(.80f*std::sin(a),7.60f+.30f*std::cos(a)-.10f*(1-std::cos(a)),.12f+.72f*std::cos(a));vec3 p=HX.pt(Q);for(int k=0;k<10;k++){float d=F(p);p-=F.grad(p)*(d-D.tiaraLift-.011f*sqr(th/78.f));}vec3 up=normalize(HX.vec(normalize(vec3(.12f*std::sin(a),.93f,.36f*std::cos(a)))));return p+up*rise;};
