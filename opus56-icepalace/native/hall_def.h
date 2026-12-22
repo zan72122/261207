@@ -14,7 +14,7 @@ inline float strap(V3 p,const std::vector<V3>&c,float w,float th,int seg,float t
  if(best>w*2+.1f)return best-w;V3 t=norm(V3(bt.x,bt.y,0)),n(-t.y,t.x,0),d=p-bp;float u=dot(d,n),v=d.z,a=dot(d,t);float q=sdBox({u,v,0},{w,th,1},.007f);return std::max(q,std::fabs(a)-w*.6f);}
 // 柱頭: 平らな笠の下に、縦溝を彫った反り（原画の壁龕の迫元）。p.y=0 が上面
 inline float capital(V3 p,float hx,float hz,float H,float g=.095f){float y=-p.y,d=sdBox(p-V3(0,-.036f,0),{hx,.036f,hz},.007f);d=std::min(d,sdBox(p-V3(0,-.088f,0),{hx-.030f,.013f,hz-.030f},.011f));float t=clamp((y-.10f)/(H-.10f)),in=.036f+g*powf(t,.62f);float bx=hx-in,bz=hz-in,X=std::fabs(p.x)-bx,Z=std::fabs(p.z)-bz;bool side=X>Z;float L=side?bz:bx,u=(side?p.z:p.x);int n=std::max(3,(int)std::lround(2*(side?hz:hx)/.062f));float s=2*L/n,ph=u/s+.5f*n;ph-=std::floor(ph);float fl=1-std::fabs(ph*2-1);fl=sqrtf(std::max(0.f,1-(1-fl)*(1-fl)));float k=sstep(.0f,.10f,t)*sstep(1.f,.93f,t);
- float b=std::min(std::max(X,Z),0.f)+hypotf(std::max(X,0.f),std::max(Z,0.f));b+=.017f*fl*k*sstep(.0f,.02f,L-std::fabs(u)+.004f);b=std::max(b,std::max(.09f-y,y-H));d=std::min(d,b);return std::min(d,sdBox(p-V3(0,-H,0),{hx-g-.013f,.019f,hz-g-.013f},.017f));}
+ float b=std::min(std::max(X,Z),0.f)+hypotf(std::max(X,0.f),std::max(Z,0.f));b+=.017f*fl*k*sstep(.004f,.030f,L-std::fabs(u));b=std::max(b,std::max(.09f-y,y-H));d=std::min(d,b);return std::min(d,sdBox(p-V3(0,-H,0),{hx-g-.013f,.019f,hz-g-.013f},.017f));}
 // 組紐（原画の壁龕の結び模様を画素から読んだもの）: 帯A=左右の脚を渡すアーチ / 帯B=右脚から上がって頂部で輪を描き左脚へ戻る。
 // 局所座標 u=横(迫元の半幅を1), y=迫元からの高さ(頂点を1), z手前。脚は B が A に寄り添い、下端 yb まで届く
 inline float knot(V3 p,float W,float H,float yb,float w,float th,float zs,bool flat=false){

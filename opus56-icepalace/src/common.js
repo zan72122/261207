@@ -4,7 +4,7 @@ import { O, oklch } from './color.js';
 export const SUN = new T.Vector3(.90, .36, .24).normalize();
 export const U = { // 共有 uniform
   uTime: { value: 0 }, uSun: { value: SUN }, uSunCol: { value: oklch(.90, .085, 72, 5.2 / Math.PI, 'キー(朝日)') },
-  uShOp: { value: null }, uShIce: { value: null }, uShM: { value: new T.Matrix4() }, uShTexel: { value: 1 / 2048 },
+  uShOp: { value: null }, uShTr: { value: null }, uShTc: { value: null }, uTreC: { value: new T.Vector4(0, 0, 0, 0) }, uShIce: { value: null }, uShM: { value: new T.Matrix4() }, uShTexel: { value: 1 / 2048 },
   uPrR: { value: null }, uPrG: { value: null }, uPrB: { value: null }, uEnv: { value: null }, uEnvLod: { value: 8 }, uN3: { value: null },
   uRefr: { value: null }, uRefD: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uEnc: { value: 0 }, uVP: { value: new T.Matrix4() },
   uOcc: { value: Array.from({ length: 10 }, () => new T.Vector4(0, -50, 0, .01)) }, uOccK: { value: new Float32Array(10) },
@@ -13,7 +13,14 @@ export const U = { // 共有 uniform
 export const COMMON = /* glsl */`
 precision highp float; precision highp sampler3D; precision highp samplerCube;
 #define PI 3.14159265
-uniform float uEnc; uniform float uTime; uniform vec3 uSun,uSunCol; uniform sampler2D uShOp,uShIce; uniform mat4 uShM; uniform float uShTexel;
+#ifdef TREE
+#define SHMAP uShTr
+#define TRSH 1.
+#else
+#define SHMAP uShOp
+#define TRSH (in_?treeSh(p,q.xy):1.)
+#endif
+uniform float uEnc; uniform float uTime; uniform vec3 uSun,uSunCol; uniform sampler2D uShOp,uShIce,uShTr,uShTc;uniform vec4 uTreC; uniform mat4 uShM; uniform float uShTexel;
 uniform sampler3D uPrR,uPrG,uPrB,uN3; uniform samplerCube uEnv; uniform float uEnvLod; uniform vec4 uOcc[10]; uniform float uOccK[10];
 float sat(float x){return clamp(x,0.,1.);} float sq(float x){return x*x;} float lum(vec3 c){return dot(c,vec3(.25,.65,.10));}
 vec4 n3(vec3 p){return texture(uN3,p);}
@@ -43,8 +50,10 @@ float ign(vec2 p){return fract(52.9829189*fract(dot(floor(p),vec2(.06711056,.005
 vec2 qRot(float k){vec2 f=floor(gl_FragCoord.xy),h=floor(f*.5),q=f-h*2.;float i=q.x+q.y*2.;return vec2((ign(h+k)+i*.25)*6.283,(i+.5)*.25);}float qAvg(float s){vec2 q=step(.5,fract(gl_FragCoord.xy*.5))-.5;s-=dFdx(s)*q.x;s-=dFdy(s)*q.y;return sat(s);}
 #endif
 
+/* 桜の影: 氷の窓でやわらいだ朝日なので、幹から離れるほど大きくぼける。枝と花の覆いを地図に焼き、縮小した段から読む（浅い角度で見ても縞や粒にならない） */
+float treeSh(vec3 p,vec2 u){if(uTreC.w<.5)return 1.;float d=dot(uTreC.xz-p.xz,vec2(.9662,.2577));if(d<-.05)return 1.;float l=mix(.8,4.1,sat(d/1.5+max(p.y-.4,0.)*.0)),e=exp2(l)*.8/1024.;float c=textureLod(uShTc,u,l).r*.28+(textureLod(uShTc,u+vec2(e,e*.4),l).r+textureLod(uShTc,u+vec2(-e*.4,e),l).r+textureLod(uShTc,u+vec2(-e,-e*.4),l).r+textureLod(uShTc,u+vec2(e*.4,-e),l).r)*.18;return 1.-.88*c*smoothstep(-.05,.03,d);}
 float shOpaque(vec3 p,float r){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;bool in_=q.x>.002&&q.y>.002&&q.x<.998&&q.y<.998;/* 地図の外でも途中で抜けない: 隣の画素と値を貸し借りするので、抜けると境に線が出る */vec2 qr=qRot(0.);float a=qr.x;float s=0.,iw=1./(.00010*r+.00004);
- if(in_)for(int i=0;i<12;i++){float f=sqrt((float(i)+qr.y)/12.),g=a+float(i)*2.39996;vec2 o=vec2(cos(g),sin(g))*f*r*uShTexel;s+=sat((textureLod(uShOp,q.xy+o,0.).r-(q.z-.0009-.0004*f*r*.3))*iw+1.);}else s=12.;return qAvg(s/12.);}
+ if(in_)for(int i=0;i<12;i++){float f=sqrt((float(i)+qr.y)/12.),g=a+float(i)*2.39996;vec2 o=vec2(cos(g),sin(g))*f*r*uShTexel;s+=sat((textureLod(SHMAP,q.xy+o,0.).r-(q.z-.0009-.0004*f*r*.3))*iw+1.);}else s=12.;return qAvg(s/12.)*TRSH;}
 // 氷の影: 光を通すので真っ暗にせず、青みを帯びて薄まり、縁に集光のすじ
 vec3 shIce(vec3 p){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;bool in_=q.x>.01&&q.y>.01&&q.x<.99&&q.y<.99;float z=c.z/c.w*14.;vec2 th=vec2(0.);vec2 qr=qRot(7.);float a=qr.x;
  if(in_)for(int i=0;i<7;i++){float f=sqrt((float(i)+qr.y)/7.),g=a+float(i)*2.39996;vec2 t=textureLod(uShIce,q.xy+vec2(cos(g),sin(g))*f*3.5*uShTexel,0.).rg;float near=-t.x;if(t.y>-90.&&z>near+.02)th+=vec2(max(min(t.y,z)-near,0.),1.);}
