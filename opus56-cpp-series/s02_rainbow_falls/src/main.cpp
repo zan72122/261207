@@ -12,13 +12,13 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   vec3 cup=handCup().c,hd=(princess().eyeC[0]+princess().eyeC[1])*.5f;
   m["full"]={C({.05f,1.22f,3.75f},{-.08f,1.02f,0},39,1920,1080,.004f),"whole scene"};
   m["princess"]={C({-.25f,.95f,2.35f},{.33f,.50f,.05f},32,1200,1500,.005f),"princess"};
-  m["portrait"]={C({-.32f,hd.y+.10f,1.42f},{hd.x-.02f,hd.y-.045f,hd.z},17,1440,1800,.004f),"face"};
+  m["portrait"]={C({-.32f,hd.y-.02f,1.42f},{hd.x-.02f,hd.y-.045f,hd.z},17,1440,1800,.004f),"face"};
   m["hands"]={C({-.38f,cup.y+.42f,1.05f},{cup.x,cup.y+.01f,cup.z},25,1800,1200,.004f),"hands and fish"};
   m["falls"]={C({-.6f,1.1f,-1.2f},{FALL_X+.3f,2.0f,FALL_Z},42,1200,1500,0),"waterfall"};
   m["pool"]={C({-1.5f,.42f,1.75f},{-.35f,.02f,.0f},34,1800,1200,.004f),"pool"};
   m["eyes"]={C({-.32f,hd.y+.06f,1.42f},{hd.x-.01f,hd.y-.004f,hd.z},5.2f,1500,1000,.002f),"eyes"};
   m["cuptop"]={C(cup+vec3(-.05f,.9f,.35f),cup,22,900,900,0),"cup from above"};m["cupside"]={C(cup+vec3(-.9f,.05f,.45f),cup,22,900,900,0),"cup from the side"};m["cupfront"]={C(cup+vec3(-.42f,.25f,.85f),cup,22,900,900,0),"cup front"};
-  for(const char*n:{"headF","head34","headL","headR"})m[n]=m["portrait"];return m;}
+  for(const char*n:{"headF","head34","headL","headR","headE","headO"})m[n]=m["portrait"];return m;}
 static void lights(World&w){Scene&s=w.s;
   s.sun.dir=SUN_DIR;s.sun.sinA=envF("SA",.020f);s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.045f,66,envF("SI",17.f));
   vec3 hd=(princess().eyeC[0]+princess().eyeC[1])*.5f;auto card=[&](vec3 c,vec3 t,float hu,float hv,vec3 L,float spread){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hu,v*hv,L,false,spread);auto&q=s.quads.back();if(dot(t-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}};
@@ -31,7 +31,7 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";
     else if(a=="--cam")cam=nx();else {printf("unknown %s\n",a.c_str());return 1;}}
   mkdir(gCache.c_str(),0755);princess();auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot].c;if(ex>0)c.exposure=ex;
   if(cam.size()){float v[7];if(sscanf(cam.c_str(),"%f,%f,%f,%f,%f,%f,%f",v,v+1,v+2,v+3,v+4,v+5,v+6)==7){c.pos={v[0],v[1],v[2]};c.at={v[3],v[4],v[5]};c.fov=v[6];c.focus=length(c.at-c.pos);}}
-  if(shot.rfind("head",0)==0){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=shot=="headF"?0:(shot=="headL"?80:(shot=="headR"?-42:42));a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.1f;c.up=u;c.fov=15.5f;c.w=900;c.h=1000;c.aperture=0;c.focus=1;}
+  if(shot.rfind("head",0)==0){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=shot=="headF"?0:(shot=="headL"?80:(shot=="headR"?-42:42));a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.1f;c.up=u;c.fov=15.5f;c.w=900;c.h=1000;c.aperture=0;c.focus=1;if(shot=="headE"||shot=="headO"){vec3 e=shot=="headE"?(princess().eyeC[0]+princess().eyeC[1])*.5f:princess().eyeC[1]+f*.012f;c.at=e;c.pos=e+f*1.1f+(shot=="headO"?r*-.25f:vec3(0));c.fov=shot=="headE"?6.2f:2.5f;c.w=1500;c.h=shot=="headE"?700:1000;}}
   if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
   buildSky(w);

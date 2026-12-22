@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# compare face files: faces.sh out.png "<args>" shot face1.txt face2.txt ...
+cd "$(dirname "$0")/.."; o=$1; a=$2; s=$3; shift 3; f=(); i=0; for x in "$@"; do FACE=$x ./build/rainbowfalls --shot "$s" $a --out "wip/_f$i" > "wip/_f$i.log" 2>&1 || tail -3 "wip/_f$i.log"; f+=("wip/_f$i.png"); i=$((i+1)); done; python3 scripts/contact.py "$o" "${f[@]}"
