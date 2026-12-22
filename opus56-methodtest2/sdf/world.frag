@@ -624,7 +624,7 @@ void map(vec3 p){
   if((gMask&O_FLORA)!=0&&shore<2.){ Fl f=flora(p,shore); if(f.dO<gO){ gO=f.dO; gId=f.id; gQ=f.q; gM=f.m; } fI=f.dI; }
   if((gMask&O_COL)!=0){ kAb=.85; float c=columns(p); kFr=gJoint; iMin(c,.35+gCore,.55); if(c<0.) gStep=.035; kFr=0.; iMin(icicles(p),.2,.9); }
   if((gMask&O_CHAN)!=0){ float fl,gd; float c=chandelier(p,fl,gd); kAb=.28; iMin(c,.15,.85); oMin(fl,FLAME,p,0.); oMin(gd,GOLD,p,0.); }
-  if((gMask&O_SWAN)!=0){ kAb=.55; vec3 u=toSwan(p); float b=length(u-vec3(.05,.35,0))-.62; if(b<.08){ float s=swan(u); gMelt=.2; kFr=.16+gQuill; iMin(s,4.5,.35); kFr=0.; } else iMin(b,1.,0.);
+  if((gMask&O_SWAN)!=0){ kAb=.55; vec3 u=toSwan(p); float b=length(u-vec3(.05,.35,0))-.62; if(b<.08){ float s=swan(u); gMelt=.2; kFr=.05+1.15*gQuill; iMin(s,2.0,.62); kFr=0.; } else iMin(b,1.,0.);
     vec3 k=p-WO; float pl=box(k-vec3(0,-.29,0),vec3(.27,.25,.22))-.02; if(pl<.1) pl+=.010*vn(k*vec3(9.,3.,9.)); pl=smin(pl,box(k-vec3(0,-.56,0),vec3(.33,.05,.28))-.015,.03); if(pl<gI){ float a=gI; kFr=.5*smoothstep(.02,-.02,k.y+.52+.03*vn(k*20.))+.25*smoothstep(-.06,-.02,k.y); iMin(smin(a,pl,.05),.6,.4); } else gI=smin(gI,pl,.05); }
   if((gMask&O_UNI)!=0){ kAb=.85; kFr=0.; vec3 u=toUni(p); float b=min(length((u-vec3(-.05,.62,.05))*vec3(.82,.86,1.25))-1.22,box(u-vec3(-.05,-.32,.15),vec3(1.32,.44,.80))); 
     if(b<.10){ gMelt=meltField(u); float d=unicorn(u)*.85; float fr=gFrost,hn=max(gHorn*step(1.40,u.y),gLash*smoothstep(.012,.002,abs(gHd-d/.85/US))); float pd=pedestal(u); vec2 z=sminM(d,pd,mix(.05,.15,gMelt)); float cl=mix(mix(9.,mix(5.,.7,gPed),z.y),1.0,gMelt*.92);
@@ -661,7 +661,7 @@ Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
   else if(id==CARVED){ M.alb=lch(.93,.030,205.); M.rough=.30; M.f0=.03; M.trans=.25; }
   else if(id==SKIN){ M.rough=.42; M.f0=.028; }
   else if(id==NAIL){ M.alb=lch(.80,.065,20.); M.rough=.16; M.f0=.05; }
-  else if(id==EYE){ M.alb=lch(.90,.012,60.); M.rough=.05; M.f0=.17; }
+  else if(id==EYE){ M.alb=lch(.90,.012,60.); M.rough=.05; M.f0=.060; }
   else if(id==LASH){ M.alb=m>.5?lch(.57,.070,58.):lch(.22,.030,42.); M.rough=.45; M.f0=.04; }
   else if(id==HAIR){ M.alb=lch(.62,.105,58.); }
   else if(id==CLOTH){ if(m<1.5) M.alb=q.x>.5?lch(.88,.085,85.):lch(.84,.085,6.); else { float v=q.y; M.alb=mix(lch(.90,.055,10.),lch(.95,.030,75.),smoothstep(.1,.7,v)); M.alb=mix(M.alb,lch(.90,.070,135.),smoothstep(.72,1.02,v)); } M.rough=.62; M.trans=.18; M.sheen=lch(.95,.04,20.)*.25; }
@@ -813,7 +813,7 @@ void main(){
           float x=rnd()*W; int k=0; for(int i=0;i<11;i++){ if(x>w[i]){ x-=w[i]; k=i+1; } else break; } pk=w[k]/W; vec2 u=rnd2(); vec3 q; float ar,wh; if(k<10){ float z=Z0+BAY*(float(k%5)-2.); q=vec3(k<5?-(XW+.16):(XW+.16),mix(WSILL,3.95,u.x),z+(u.y*2.-1.)*WW); ar=(3.95-WSILL)*2.*WW; wh=k<5?1.:2.; } else { q=vec3((u.y*2.-1.)*(k==10?2.15:2.72),u.x*(k==10?4.7:6.),k==10?ZB-.08:ZF-.03); ar=k==10?4.3*4.7:5.44*6.; wh=k==10?3.:4.; }
           if(inWin(q,wh)){ vec3 e=q-hp; float d2=dot(e,e),dl=sqrt(d2); ld=e/dl; float cl=k<10?abs(ld.x):abs(ld.z); Le=panelE(q,wh)*cl*ar/(max(d2,.4)*pk*(1.-ps)); sm=dl-.02; ok=true; } }
         if(ok){ vec3 f; if(mode==2) f=vec3(1./(4.*PI)); else if(mode==4){ vec3 h=normalize(ld+v); float nl=dot(n,ld),nv=max(dot(n,v),.05),a=mix(.075,.030,hwet); f=nl>0.?vec3(frD(dot(ld,h),1.31)*ggxD(dot(n,h),a)*smithV(nl,nv,a)*nl*(1.-min(hfr*.6,.9))):vec3(0); }   // 濡れた面にのる朝日のきらめき
-          else if(mode==3) f=hairF(M.alb,hT,v,ld,hj_-.5); else if(hid==EYE&&!hd){ f=bsdfCos(M,n,v,ld,false); f=mix(f,M.alb/PI*max(dot(hT,ld),0.)*1.5,neeO); vec3 h=normalize(ld+v); float nl=dot(n,ld); if(nl>0.) f+=.06*ggxD(dot(n,h),.045)*smithV(nl,max(dot(n,v),.05),.045)*nl; } else f=bsdfCos(M,n,v,ld,M.rough>=.25);
+          else if(mode==3) f=hairF(M.alb,hT,v,ld,hj_-.5); else if(hid==EYE&&!hd){ f=bsdfCos(M,n,v,ld,false); f=mix(f,M.alb/PI*max(dot(hT,ld),0.)*1.5,neeO); vec3 h=normalize(ld+v); float nl=dot(n,ld); if(nl>0.) f+=.13*ggxD(dot(n,h),.066)*smithV(nl,max(dot(n,v),.05),.066)*nl; } else f=bsdfCos(M,n,v,ld,M.rough>=.25);
           sC=neeT*f*Le; sp=hp; if(mode==1) sp+=(dot(n,ld)>0.?n:-n)*4e-4; sd=ld; st=0.; sfree=mode==3?7e-4:(mode==1&&dot(n,ld)<0.?(hid==CLOTH?.006:.0022):0.); } }
       if(!ndone){ if(depth>=(uStudio>.5?4:5)){ ndone=true; L+=nth*AMB*.8; } float q=max(nth.x,max(nth.y,nth.z)); if(ev>5&&nmed!=FLESH){ float pr=clamp(q*1.1,.08,1.); if(rnd()>pr) ndone=true; else nth/=pr; } if(q<1e-3) ndone=true; }
       if(max(sC.x,max(sC.y,sC.z))>1e-4){ smask=cull(sp,sd,sm); state=SHAD; after=MARCH; }
@@ -837,9 +837,11 @@ void main(){ ivec2 c=ivec2(gl_FragCoord.xy),S=textureSize(tCol,0); vec4 a=texelF
   float m=0.,m2=0.,mx=0.; for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++){ if(x==0&&y==0) continue; float l=log(1.+4.*lum(texelFetch(tCol,clamp(c+ivec2(x,y),ivec2(0),S-1),0).rgb/(texelFetch(tAlb,clamp(c+ivec2(x,y),ivec2(0),S-1),0).rgb+.03))); m+=l; m2+=l*l; if(max(abs(x),abs(y))<2) mx=max(mx,l); } m/=24.; float sd=sqrt(max(m2/24.-m*m,0.));
   float l0=log(1.+4.*lum(cc/ac)); float lim=max(m+2.2*sd,min(mx,m+4.*sd)); if(uStep==1&&l0>lim){ cc*=(exp(lim)-1.)/(exp(l0)-1.); l0=lim; }          // 孤立した輝点を周囲並みに抑える
   float q0=clamp((log2(spp)-3.)/5.,0.,1.); float sg=mix(3.0,1.3,q0)*sd/float(uStep==1?1:(uStep==2?1.5:2.2))+.05/sqrt(spp)+.004; float wn=mix(5.,14.,q0),wa=mix(120.,400.,q0);
-  vec3 s=vec3(0); float w=0.;
+  vec3 s=vec3(0),s2=vec3(0); float w=0.,w2=0.;
   for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++){ ivec2 q=clamp(c+ivec2(x,y)*uStep,ivec2(0),S-1); vec4 b=texelFetch(tAlb,q,0); vec3 m_=texelFetch(tNrm,q,0).xyz; vec3 k=(x==0&&y==0?cc:texelFetch(tCol,q,0).rgb)/(b.rgb+.03); vec3 da=b.rgb-a.rgb,dn=m_-n; float dz=abs(b.a-a.a)/(a.a*.02+.004); float lk=min(log(1.+4.*lum(k)),lim+sd); float dl=(lk-l0)/sg;
-    float g=exp(-.5*float(x*x+y*y)/1.8-dot(da,da)*wa-dot(dn,dn)*wn-dz*dz*.25-dl*dl*.5); s+=g*k*(exp(lk)-1.)/max(4.*lum(k),1e-5); w+=g; }
+    vec3 kk=k*(exp(lk)-1.)/max(4.*lum(k),1e-5); float g=exp(-.5*float(x*x+y*y)/1.8-dot(da,da)*wa-dot(dn,dn)*wn-dz*dz*.25-dl*dl*.5); s+=g*kk; w+=g;
+    g=exp(-.5*float(x*x+y*y)/.8-dot(da,da)*wa*.10-dot(dn,dn)*wn*.10-dl*dl*.18); s2+=g*kk; w2+=g; }
+  if(uStep==1){ float t=smoothstep(1.4,3.2,w); s=mix(s2/w2,s/w,t); w=1.; }                                             // 輪郭の画素は似た仲間が居ないので、ゆるい基準で隣とならす
   o=vec4(s/w*ac,1); }
 #endif
 #ifdef PASS_FINAL

@@ -90,7 +90,7 @@ def main():
         fin = program(ctx, src, {"PASS_RAW": 1}); steps = [(fin, 0)]
     else:
         dn = program(ctx, src, {"PASS_DENOISE": 1}); fin = program(ctx, src, {"PASS_FINAL": 1})
-        steps = ([] if a.nodenoise else [(dn, s) for s in (1, 2, 4)]) + [(fin, 0)]
+        steps = ([] if a.nodenoise else [(dn, s) for s in (1, 2, 4, 8)]) + [(fin, 0)]
     cur = tx[0]
     for i, (p, s) in enumerate(steps):
         cur.use(0); tx[1].use(1); tx[2].use(2); tx[0].use(3)
