@@ -18,6 +18,8 @@ static void walls(World&w){Scene&S=w.s;
   // ceiling: boards on heavy beams
   for(int i=0;i<30;i++){float x=ROOM_L+.11f+i*.226f;if(x>ROOM_R)break;beamAB(w,{x,ROOM_H+.02f+.003f*gR.f(),ROOM_ZB},{x,ROOM_H+.02f,ROOM_ZF},.016f,.110f,w.mBeam,.005f);}
   for(float z:{-2.45f,-1.15f,.15f,1.45f,2.9f,4.4f})beamAB(w,{ROOM_L,ROOM_H-.10f,z},{ROOM_R,ROOM_H-.10f,z},.105f,.085f,w.mBeam,.012f);
+  // oak posts in the four corners
+  for(float x:{ROOM_L+.05f,ROOM_R-.05f})for(float z:{ROOM_ZB+.05f,ROOM_ZF-.05f})beamAB(w,{x,0,z},{x,ROOM_H,z},.085f,.085f,w.mBeam,.012f,{0,0,1});
   // skirting stones
   for(float x=ROOM_L+.2f;x<ROOM_R;x+=.47f)plank(w,xfT({x,.085f,ROOM_ZB+.045f}),{.225f,.085f,.050f},.012f,w.mStone);for(float z=ROOM_ZB+.3f;z<ROOM_ZF;z+=.47f)plank(w,xfT({ROOM_L+.045f,.085f,z})*xfR({0,1,0},PI/2),{.225f,.085f,.050f},.012f,w.mStone);}
 static void windowFrame(World&w,const Win&W,int cols,std::vector<float> rows,float depth){ // oak frame + muntins, set back in the reveal
