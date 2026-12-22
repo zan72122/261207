@@ -86,8 +86,10 @@ for l in loops(bd)[:1]:
     e=smoothp(resample(p[np.array(l)],260,True),3,True); jj=wt(e); 
     for k in range(2): ph=np.arange(260)/260*2*np.pi*52+k*np.pi; t_,a_,b_=frame(e,closed=True); sweep(G,e+a_*(.0016*np.cos(ph))[:,None]+b_*(.0016*np.sin(ph))[:,None],.0019,*jj,[0,.3+.2*k,0,0],6,True)
     # レースの波縁（薄い立体）
-    n=960; e2=smoothp(resample(p[np.array(l)],n,True),3,True); ps,nn=surf(e2,.001); t_,_,_=frame(e2,closed=True); up=np.array([0,1.,0]); R=4; rows=[]; nr=[]; s=np.arange(n)/n*2*np.pi*58
-    for r in range(R): v=r/(R-1); rows.append(e2+up*(.0125*v*(.74+.26*np.abs(np.sin(s/2))**.55)[:,None])+nn*((.002+.0021*v*v*np.cos(s)+.0036*v*v+.0012*v*np.sin(s*.31))[:,None])); 
+    n=960; e2=smoothp(resample(p[np.array(l)],n,True),3,True); ps,nn=surf(e2,.001); t_,_,_=frame(e2,closed=True); up=np.array([0,1.,0]); R=4; rows=[]; nr=[]; s=np.arange(n)/n*2*np.pi*58; ff=np.ones(n)
+    for s_ in 'lr': # 袖の中へ入る所では低くして、袖から角が突き出ないように
+        a0=J[f'upperarm_{s_}']; ax=J[f'lowerarm_{s_}']-a0; ax/=np.linalg.norm(ax); t__=(e2-a0)@ax; d__=np.linalg.norm(e2-a0-t__[:,None]*ax,axis=1); ff=np.minimum(ff,np.clip((d__-np.interp((t__+.052)/.18,[0,.08,.22,.42],[.030,.060,.0835,.0915])+.001)/.010,.05,1))
+    for r in range(R): v=r/(R-1); rows.append(e2+up*(.0125*v*(ff*(.74+.26*np.abs(np.sin(s/2))**.55))[:,None])+nn*((.002+(.0021*v*v*np.cos(s)+.0036*v*v+.0012*v*np.sin(s*.31))*ff)[:,None])); 
     V=np.vstack(rows); i=np.arange(R*n).reshape(R,n); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); jl=wt(np.tile(e2,(R,1))); put(F,V,tnorm(V,tri(f)),f,*jl,np.column_stack([np.tile(s/2/np.pi%1,R),np.repeat(np.linspace(0,1,R),n),np.full(R*n,3.),np.zeros(R*n)]))
 # 金糸の蔓（中央から左右へ、ボディスの面に沿う）＋小花
 def onb(x,y): # 正面側の体表へ投影
@@ -110,6 +112,12 @@ for s_ in 'lr':
     gath=np.sin(U*17+1.1*np.sin(U*3))[None]*(.0040*np.exp(-((V-.02)/.22)**2)+.0068*np.exp(-((V-.98)/.30)**2))[:,None]+np.sin(U*7+1.7)[None]*(.0042*np.sin(np.pi*V))[:,None]; gath*=np.clip((1-V)/.10,0,1)[:,None]
     R=prof[:,None]+gath; topb=(.012*np.sin(np.pi*V)[:,None]*np.clip(np.cos(U),0,1)[None]); R=R+topb
     P_=a0+ax*(st+Ls*V)[:,None,None]+(e1[None,None]*(np.cos(U)[None]*R*1.0)[...,None]+e2[None,None]*(np.sin(U)[None]*R*.96)[...,None]); 
+    # 袖ぐり: 袖が肌とボディスから最後に出てくる線を求め、袖をそこから始めて、くるみの細い縁どりを回す（布が肌へ刺さった生の切り口に見せない）
+    hv=np.linspace(0,.45,90); at_=lambda M,vq:np.stack([[np.interp(vq,V,M[:,k,c]) for k in range(nu)] for c in range(3)],-1).transpose(1,0,2)
+    W3=at_(P_,hv); Q_=W3.reshape(-1,3); q_,nq_=surf(Q_,0.); hgt=((Q_-q_)*nq_).sum(1).reshape(90,nu); inb=W3[...,1]<neck(W3[...,0],W3[...,2]); low_=hgt<.0012+.0030*inb; k0=np.array([(np.where(low_[:,k])[0].max()+1 if low_[:,k].any() else 0) for k in range(nu)]).clip(0,89); v0=hv[k0]
+    for _ in range(26): v0=(np.roll(v0,1)+2*v0+np.roll(v0,-1))/4
+    P_=np.stack([np.stack([np.interp(v0[k]+(1-v0[k])*V,V,P_[:,k,c]) for c in range(3)],-1) for k in range(nu)],1); lp=smoothp(P_[0].copy(),3,True); jl_=wt(lp)
+    sweep(F,lp,.0024,*jl_,[0,.35,1.,0],8,True)
     i=np.arange(nu*nv_).reshape(nv_,nu); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); f=f[:,::-1] if np.cross(P_[0,1]-P_[0,0],P_[1,0]-P_[0,0])@(P_[0,0]-a0-ax*st)>0 else f; V_=P_.reshape(-1,3)
     w=np.zeros((len(V_),len(bones))); bl=np.repeat(np.clip((V-.02)/.45,0,1),nu); w[:,bi(f'upperarm_{s_}')]=.35+.65*bl; w[:,bi(f'clavicle_{s_}')]=.65*(1-bl); n_=tnorm(V_,tri(f)); 
     if ((V_-(a0+ax*(st+Ls*.5)))*n_).sum(1).mean()<0: f=f[:,::-1]; n_=-n_

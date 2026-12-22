@@ -11,7 +11,7 @@ for k,m in dr.items():
     if k not in('cloth','petal','shoe'): O(k,m['p'],m['i'])
 nx,ny=(97,33)
 def run(out,p,n,D,R,o): subprocess.run(['build/ao','build/ao_/'+out,w('t.p',p,'f4'),w('t.n',n,'f4'),str(D),str(R),*o],check=True); return np.fromfile('build/ao_/'+out,'f4')
-a=run('o1',d['Y'],d['N'],.09,96,so); b=run('o2',d['Y'],d['N'],.16,96,occ)
+a=run('o1',d['Y'],d['N'],.09,96,so); b=run('o2',d['Y'],d['N'],.16,96,[o for o in occ if '/gold.' not in o]) # 肌の頂点は細い金の鎖より粗く、鎖の遮蔽を焼くと羽のような影の形になる。鎖の影は影の地図にまかせる
 np.save('build/ao_skin.npy',np.column_stack([a*b/np.maximum(a,.02)*0+np.minimum(a,1)*(.35+.65*b),b]))
 so4=[]; occ,keep=so4,occ; O('hl',h['hlock']['p'],h['hlock']['i']); O('hc',h['hcore']['p'],h['hcore']['i']); occ=keep; hs=run('o3',d['Y'],d['N'],.045,96,so4); sk=np.load('build/ao_skin.npy'); hs=np.clip(hs*1.08,0,1)
 import scipy.sparse as sp_; q_=d['quads']; e_=np.vstack([q_[:,[0,1]],q_[:,[1,2]],q_[:,[2,3]],q_[:,[3,0]]]); A_=sp_.coo_matrix((np.ones(len(e_)*2),(np.r_[e_[:,0],e_[:,1]],np.r_[e_[:,1],e_[:,0]])),shape=(len(hs),)*2).tocsr(); A_.data[:]=1; dg_=np.maximum(np.asarray(A_.sum(1)).ravel(),1); wb_=np.clip((1.41-d['Y'][:,1])/.03,0,1) # 肩と背中では、揺れて離れる髪の遮蔽が染みに見えないようぼかして薄める
