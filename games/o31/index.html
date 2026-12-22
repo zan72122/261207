@@ -1747,7 +1747,7 @@ void main(){ vec2 px=vec2(uv.x,1.-uv.y)*uRes; float asp=uRes.x/uRes.y; float h=c
 float seg(vec2 p,vec2 a,vec2 b){ vec2 d=b-a; return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.)); }
 void main(){ float r=length(q),an=atan(q.y,q.x); vec3 c=vec3(0.); float a=0.; float aa=2.4/uO.z;
   if(uMode<.5){ // 太陽
-    float n=11.; float k=an*n/(2.*PI)+uT*.055; float wob=.5+.5*sin(k*2.*PI); float len=1.40+.30*sin(floor(k+.75)*2.4+uT*.9)+.22*uO.w; float ray=smoothstep(.0,.75,wob*(1.-smoothstep(1.12,len+.18,r)))*smoothstep(1.10,1.20,r);
+    float n=11.; float k=an*n/(2.*PI)+uT*.055; float wob=.5+.5*sin(k*2.*PI); float len=1.40+.30*sin(floor(k+.25)*2.4+uT*.9)+.22*uO.w; float ray=smoothstep(.0,.75,wob*(1.-smoothstep(1.12,len+.18,r)))*smoothstep(1.10,1.20,r);
     float halo=exp(-max(r-1.,0.)*1.9)*.30; c=uC3*halo; a=halo*.45;
     c=mix(c,uC2*1.02,ray*.62); a=max(a,ray*.62);
     float disc=smoothstep(1.+aa,1.-aa,r+.012*sin(an*7.+uT*1.1)); vec3 dc=mix(uC1,uC2,smoothstep(.15,1.05,length(q-vec2(-.18,.24))));
@@ -1784,7 +1784,7 @@ void main(){ vec2 p=vec2(uv.x*uAsp,1.-uv.y); vec4 acc=vec4(0.);
 
   // 遠くの森：この木たちの姿を写しとった小さな絵（R:葉 G:枝 B:明るさ）
   compile('far', `layout(location=0) in vec4 a; layout(location=1) in vec4 b; out vec2 q; out vec4 vb; uniform vec4 uAt; void main(){ vec2 c=vec2(float(gl_VertexID&1),float(gl_VertexID>>1)); float slot=b.x; float sw=sin(uT*1.1+a.x*40.+b.y*9.)*.010*c.y*a.z; vec2 p=vec2(a.x+(c.x-.5)*a.z*uAt.z*(b.w>0.?1.:-1.)+sw,a.y-c.y*a.z); q=(vec2(mod(slot,4.),floor(slot/4.))+vec2(c.x*.96+.02,c.y*.96+.02))/vec2(4.,4.); vb=b; gl_Position=vec4(p.x/uAt.w*2.-1.,1.-p.y*2.,0.,1.); }`,
-    `in vec2 q; in vec4 vb; out vec4 o; uniform sampler2D uTex; uniform vec3 uL0,uL1,uW; uniform vec4 uP; void main(){ vec4 t=texture(uTex,q,-.6); float lf=t.r*uP.x; float a=max(lf,t.g*.85); if(a<.02) discard; vec3 lc=mix(uL0,uL1,fract(vb.y*7.3)); lc*=.72+.55*t.b; vec3 c=mix(uW,lc,clamp(lf*1.25,0.,1.)); c=c*(uAmb*.80+uSunC*(.30+.55*t.b)); c=mix(c,vec3(.82,.88,.97)*(uAmb+uSunC*.5),uGr.y*.55*t.b); c=mix(c,uHaze,uP.y); o=vec4(enc(c)*a,a); }`);
+    `in vec2 q; in vec4 vb; out vec4 o; uniform sampler2D uTex; uniform vec3 uL0,uL1,uW; uniform vec4 uP; void main(){ vec4 t=texture(uTex,q,-.7); t.b/=max(max(t.r,t.g),.05); float lf=t.r*uP.x; float a=max(lf,t.g*.85); if(a<.02) discard; vec3 lc=mix(uL0,uL1,fract(vb.y*7.3)); lc*=.72+.55*t.b; vec3 c=mix(uW,lc,clamp(lf*1.25,0.,1.)); c=c*(uAmb*.80+uSunC*(.30+.55*t.b)); c=mix(c,vec3(.82,.88,.97)*(uAmb+uSunC*.5),uGr.y*.55*t.b); c=mix(c,uHaze,uP.y); o=vec4(enc(c)*a,a); }`);
 
   // 手前の丘
   compile('ground', `layout(location=0) in vec3 a; out vec2 w; out float dq; uniform float uBot; void main(){ float x=a.x; float y=ground(x)+${(-CREST).toFixed(3)}*uGr.x; vec2 p=vec2(x,mix(y,uBot,a.y)); w=p; dq=0.; gl_Position=clip(p); }`,
@@ -1801,13 +1801,13 @@ void main(){ float g=ground(w.x); float q=(g-w.y)/max(uGr.x,.02); vec2 s=vec2(w.
   float cr=smoothstep(.10,0.,abs(q+${(-CREST).toFixed(2)})); col+=uSunC*cr*.10*(1.-sm); col=mix(col,uHaze,.16*smoothstep(1.,-.9,q)*(1.-dep)); o=vec4(enc(col)+(hash(gl_FragCoord.xy)-.5)/200.,1.); }`);
 
   // 草
-  compile('grass', GUST + `layout(location=0) in vec4 a; layout(location=1) in vec4 b; out vec3 c; uniform vec3 uC0,uC1,uC2; uniform sampler2D uSh; uniform vec4 uP;
+  compile('grass', GUST + `layout(location=0) in vec4 a; layout(location=1) in vec4 b; out vec4 c; uniform vec3 uC0,uC1,uC2; uniform sampler2D uSh; uniform vec4 uP;
 void main(){ int id=gl_VertexID; float t=float(id/2)/3.; float sd=(id&1)==0?-1.:1.; float x=a.x,q=a.y; float w=windG(x+q*.1); float hgt=a.z*uP.x*(1.-.55*uGr.y); float g=ground(x)-q*uGr.x;
   float bend=a.w*.5+w*.20*(.7+.6*b.x)+.05*sin(uT*2.6+b.y*50.+x*3.)*(.4+abs(w)); float k=t*t; vec2 p=vec2(x+hgt*bend*k,g+hgt*t*(1.-.32*bend*bend*t)-.012); float wd=b.z*uP.y*(1.-t*t*.94); p.x+=sd*wd;
   gl_Position=clip(p); vec2 cp=(gl_Position.xy*.5+.5); vec2 bs=clip(vec2(x,g+.02)).xy*.5+.5; float sh=textureLod(uSh,bs,0.).r; float dep=smoothstep(-.9,3.4,q);
   vec3 al=mix(uC0,uC1,smoothstep(0.,.55,dep)); al=mix(al,uC2,smoothstep(.45,1.15,dep)); al*=(.70+.62*t)*(.84+.32*b.x); al=mix(al,al*vec3(1.22,1.10,.62),b.w*.55*t); al=mix(al,vec3(.88,.93,1.),uGr.y*(.45+.5*t));
-  vec3 L=normalize(vec3(uSun.xy-p,.9)); float df=.42+.58*clamp(L.y*.7+sd*L.x*.35+.25,0.,1.); float tr=pow(clamp(1.-length(uSun.xy-p)/9.,0.,1.),2.)*t; c=enc(al*(uAmb*(.55+.45*t)+uSunC*(df+tr*.55)*(1.-sh*.78))); }`,
-    `in vec3 c; out vec4 o; void main(){ o=vec4(c,1.); }`);
+  vec3 L=normalize(vec3(uSun.xy-p,.9)); float df=.42+.58*clamp(L.y*.7+sd*L.x*.35+.25,0.,1.); float tr=pow(clamp(1.-length(uSun.xy-p)/9.,0.,1.),2.)*t; c=vec4(enc(al*(uAmb*(.55+.45*t)+uSunC*(df+tr*.55)*(1.-sh*.78))),smoothstep(-.02,.38,t)); }`,
+    `in vec4 c; out vec4 o; void main(){ o=vec4(c.rgb*c.a,c.a); }`);
 
   // 枝：1節＝1本のなめらかな帯
   const BR_VS = `layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec4 c; layout(location=3) in vec4 d; uniform vec4 uSw,uSb; uniform float uMode; out vec4 v; out vec4 w; out vec4 lt; out vec2 wp;
@@ -1815,7 +1815,7 @@ void main(){ int id=gl_VertexID; float t=float(id/2)/6.; float sd=(id&1)==0?-1.:
   vec2 p=(2.*t3-3.*t2+1.)*p0+(t3-2.*t2+t)*m0+(-2.*t3+3.*t2)*p1+(t3-t2)*m1; vec2 tg=(6.*t2-6.*t)*p0+(3.*t2-4.*t+1.)*m0+(-6.*t2+6.*t)*p1+(3.*t2-2.*t)*m1; float tl=length(tg); tg=tl>1e-5?tg/tl:m0/max(L,1e-5); vec2 n=vec2(-tg.y,tg.x);
   float r=mix(b.z,b.w,t); r*=1.+.80*exp(-(c.w+t*L)/(uSb.w*1.5+.01)); float rp=max(r,.55/(uV.y*uRes.y*.5)); p+=n*sd*rp; float al=clamp(r/rp,.25,1.);
   if(uMode>.5&&uMode<1.5){ float h=p.y-uSb.y; p=vec2(p.x+h*uSw.x,ground(p.x+h*uSw.x)-(uSb.z+h*uSw.y)*uGr.x); }
-  v=vec4(sd,c.w+t*L,r,al); w=vec4(n,d.x,d.y); lt=vec4(mix(c.x,c.y,t),c.z,d.z,t); wp=p; gl_Position=clip(p); }`;
+  v=vec4(sd,c.w+t*L,r,al); w=vec4(n,d.x,mix(floor(d.y)/255.,fract(d.y)/.98,t)); lt=vec4(mix(c.x,c.y,t),mix(d.w,c.z,t),d.z,t); wp=p; gl_Position=clip(p); }`;
   compile('branch', BR_VS, `in vec4 v; in vec4 w; in vec4 lt; in vec2 wp; out vec4 o; uniform float uMode; uniform vec3 uBk,uBk2; uniform vec4 uSw,uBs;
 void main(){ if(uMode>.5){ o=uMode<1.5?vec4(uSw.z):uMode<2.5?vec4(0.,0.,0.,1.):vec4(0.,1.,.35+.4*lt.x,1.); return; }
   float s=v.x; float z=sqrt(max(0.,1.-s*s)); vec2 n2=w.xy*s; vec3 N=normalize(vec3(n2,z*.95+.05)); float r=v.z; float k=clamp(r*uV.y*uRes.y*.5/9.,0.,1.);
@@ -1825,12 +1825,12 @@ void main(){ if(uMode>.5){ o=uMode<1.5?vec4(uSw.z):uMode<2.5?vec4(0.,0.,0.,1.):v
   vec3 L=normalize(vec3(uSun.xy-wp,.55+.22*length(uSun.xy-wp)*.4)); float df=max(0.,dot(N,L)*.82+.18); float rim=pow(1.-z,2.5)*clamp(dot(normalize(n2+1e-4),L.xy)+.25,0.,1.);
   float ao=lt.y; vec3 col=al*(uAmb*(.42+.58*ao)*(.72+.28*N.y)+uGnd*.25*max(0.,-N.y+.2)+uSunC*(df*1.05+rim*.55)*(.12+.88*lt.x));
   float sn=w.z; if(sn>.02){ float up=n2.y*.95+z*.20+(bt-.5)*.34; float m=smoothstep(1.02-sn*1.55,1.16-sn*1.45,up+.30); col=mix(col,vec3(.90,.94,1.)*(uAmb*1.05+uSunC*(.35+.65*df)),m); }
-  col=mix(col,uHaze,lt.z); o=vec4(enc(col)*v.w,v.w); }`);
+  col=mix(col,uHaze,lt.z); float al2=v.w*smoothstep(0.,min(.085,v.z*1.1),v.y); o=vec4(enc(col)*al2,al2); }`);
 
   // 葉と花
   const LF_VS = `layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec4 c; uniform vec4 uSw,uSb,uFl; uniform float uMode; uniform vec3 uPal[4]; uniform vec3 uBl[2]; uniform vec2 uDep; out vec2 uv; out vec3 col; out vec3 tr; out vec2 ex;
 void main(){ vec2 q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1)); float cell=c.x; bool bl=cell>13.5; float S=a.w; vec2 l=bl?(q-.5)*S*1.25:vec2(q.x*1.16-.14,(q.y-.5)*1.16)*S; float ca=cos(a.z),sa=sin(a.z),cr=cos(b.x),sr=sin(b.x); if(abs(cr)<.22) cr=cr<0.?-.22:.22; l.y*=bl?mix(1.,cr,.45):cr;
-  vec2 p; if(uFl.x>.5){ vec2 f=vec2(l.x*ca-l.y*sa,(l.x*sa+l.y*ca)*uGr.x*.95); p=a.xy+f; } else p=a.xy+vec2(l.x*ca-l.y*sa,l.x*sa+l.y*ca);
+  vec2 p; if(uFl.x>.5){ vec2 f=vec2(l.x*ca-l.y*sa,(l.x*sa+l.y*ca)*(.30+.55*uGr.x)); p=a.xy+f; } else p=a.xy+vec2(l.x*ca-l.y*sa,l.x*sa+l.y*ca);
   if(uMode>.5&&uMode<1.5){ float h=p.y-uSb.y; p=vec2(p.x+h*uSw.x,ground(p.x+h*uSw.x)-(uSb.z+h*uSw.y)*uGr.x); }
   gl_Position=clip(p); uv=(vec2(mod(cell,8.),floor(cell/8.))+vec2(q.x,1.-q.y)*.984+.008)/8.; ex=vec2(bl?1.:0.,b.y);
   if(uMode>.5){ col=vec3(.30+.62*b.y); tr=vec3(0.); return; }
@@ -1841,7 +1841,7 @@ void main(){ vec2 q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1)); float cell
   else { col=al*dep*(uAmb*(.62+.52*ao)*(.92+.12*N.y)+sun*(.24+.86*df)); tr=al*vec3(1.16,1.24,.46)*sun*(.22+.78*bk)*dep; col+=sun*vec3(.20,.21,.17)*pow(df,7.)*.55; }
   col=mix(col,vec3(.90,.94,1.)*(uAmb+uSunC*.5),uFl.y); tr*=1.-uFl.y; col=mix(col,uHaze,uDep.x); tr=mix(tr,vec3(0.),uDep.x*(bl?0.:1.)); if(bl) tr=mix(tr,uHaze,uDep.x); }`;
   compile('leaf', LF_VS, `in vec2 uv; in vec3 col; in vec3 tr; in vec2 ex; out vec4 o; uniform sampler2D uTex; uniform float uMode,uAl; uniform vec4 uSw;
-void main(){ vec4 t=texture(uTex,uv,-.5); if(uMode>.5){ if(t.a<.4) discard; o=uMode<1.5?vec4(uSw.z*.92):uMode<2.5?vec4(0.,0.,0.,1.):vec4(1.,0.,col.x,1.); return; }
+void main(){ vec4 t=texture(uTex,uv,-.5); if(uMode>2.5){ float e=smoothstep(.15,.75,t.a); o=vec4(e,0.,col.x*e,e); return; } if(uMode>.5){ if(t.a<.4) discard; o=uMode<1.5?vec4(uSw.z*.92):vec4(0.,0.,0.,1.); return; }
   if(t.a<.01) discard; vec3 k=t.rgb/max(t.a,.004); vec3 c; if(ex.x>.5){ c=mix(col*(k.r*1.04),tr*k.r,clamp(k.g*.95-.05,0.,1.)); c=mix(c,vec3(1.,.80,.28)*max(col.r,.12)*1.05,smoothstep(.45,.9,k.b)); } else { c=col*(.18+1.16*k.r)+tr*k.g*(.62+.42*k.r); c+=tr*k.b*.10; }
   float a=t.a*uAl; o=vec4(enc(c)*a,a); }`);
 
@@ -1993,7 +1993,7 @@ function initGL() {
   B.farA = new Float32Array(400 * 8); B.far = dyn(B.farA);
   B.trA = new Float32Array(130 * 2 * 8); B.tr = dyn(B.trA);
   B.vao = gl.createVertexArray(); gl.bindVertexArray(B.vao);
-  fbo('imp', 1024, 1024); impClean = true;
+  fbo('imp', IMPS * 4, IMPS * 4); impClean = true; gl.bindTexture(gl.TEXTURE_2D, FB.imp.t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND);
   GLOK = true;
   return true;
@@ -2024,7 +2024,11 @@ const bindTex = (unit, t, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bin
 const blendN = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
 function resize() {
-  V.W = max(320, innerWidth || document.documentElement.clientWidth); V.H = max(240, innerHeight || document.documentElement.clientHeight);
+  const w0 = V.W, h0 = V.H, w1 = max(320, innerWidth || document.documentElement.clientWidth), h1 = max(240, innerHeight || document.documentElement.clientHeight);
+  if (w1 !== w0 || h1 !== h0) {          // 向きや大きさが変わったら、太陽も同じ割合のところへ（iPad は通知がおくれるので毎コマ見る）
+    V.W = w1; V.H = h1; const S = W.sun; for (const k of ['x', 'px', 'tx']) if (S[k] !== undefined) S[k] *= w1 / w0; for (const k of ['y', 'py', 'ty']) if (S[k] !== undefined) S[k] *= h1 / h0;
+    if (trees.length) stepCamera(0.016, true);
+  }
   V.dpr = min(2, devicePixelRatio || 1) * quality.scale;
   const w = round(V.W * V.dpr), h = round(V.H * V.dpr);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -2110,8 +2114,9 @@ function packBranches(T, bn) {
   if (!T.bo || T.bo.length !== n || T.boT < W.t - 0.6) {
     const o = Array.from({ length: n }, (_, i) => i); const key = i => (z0[i] + z1[i]) * 0.5 + (r[i] > 0.05 ? 0.12 : 0);
     o.sort((a, b) => key(a) - key(b) || b - a); T.bo = o; T.boT = W.t;
-    const cu = T.cum || (T.cum = new Float64Array(T.N)); for (let i = 0; i < n; i++) cu[i] = par[i] < 0 ? 0 : cu[par[i]] + L[par[i]];
   }
+  const cu = T.cum || (T.cum = new Float64Array(T.N)), ce = T.cumE || (T.cumE = new Float64Array(T.N));       // 根もとからの長さ：樹皮の模様が節をまたいでつながる
+  for (let i = 0; i < n; i++) { const p = par[i], dx = tx[i] - px[i], dy = ty[i] - py[i] + (p < 0 ? 0.05 : 0); cu[i] = p < 0 ? 0 : ce[p]; ce[i] = cu[i] + sqrt(dx * dx + dy * dy); }
   const X = T.x, Y = T.by, hz = treeHaze(T), cum = T.cum, d = brBuf, youngK = 1 - 0.85 * trap(W.s, 2.4, 3.0, 3.8, 4.1);
   for (let i = frameNo & 1; i < n; i += 2) { T.litN[i] += (lgSample(LG.T, X + tx[i], Y + ty[i]) - T.litN[i]) * 0.4; T.aoN[i] += (lgSample(LG.A, X + tx[i], Y + ty[i]) - T.aoN[i]) * 0.4; }
   for (let k = 0; k < n && bn < BRMAX; k++) {
@@ -2126,28 +2131,39 @@ function packBranches(T, bn) {
     d[o] = X + px[i]; d[o + 1] = Y + py[i] - (p < 0 ? 0.05 : 0); d[o + 2] = X + tx[i]; d[o + 3] = Y + ty[i];
     d[o + 4] = as; d[o + 5] = ae; d[o + 6] = r0; d[o + 7] = r1;
     d[o + 8] = l0; d[o + 9] = l1; d[o + 10] = T.aoN[i]; d[o + 11] = cum[i];
-    d[o + 12] = snow[i]; d[o + 13] = (1 - sstep(0.010, 0.024, r[i])) * (1 - sstep(16, 60, age[i])) * youngK; d[o + 14] = hz + 0.05 * sat(-z0[i]); d[o + 15] = p < 0 ? 1 : 0;
+    const g1 = (1 - sstep(0.010, 0.024, r[i])) * (1 - sstep(16, 60, age[i])) * youngK, g0 = p >= 0 ? (1 - sstep(0.010, 0.024, r[p])) * (1 - sstep(16, 60, age[p])) * youngK : g1;
+    d[o + 12] = snow[i]; d[o + 13] = floor(sat(g0) * 255) + sat(g1) * 0.98;       // 若い枝の緑：節の始めと終わりをひとつの数に d[o + 14] = hz + 0.05 * sat(-z0[i]); d[o + 15] = p >= 0 ? T.aoN[p] : T.aoN[i];
   }
   return bn;
 }
 const treeHaze = T => clamp(-T.q * 0.16, 0, 0.16);
 
-const looseRange = [];      // 木ごとの色で描く：[落ち葉の始点, 数, 舞う葉の始点, 数]
+const looseRange = [];      // 木ごとの色で描く：舞う葉の [始点, 数]
+// 落ち葉は草の上にのる：奥から手前の帯ごとに、木の色ごとにまとめておく
+const LITK = 16, litBand = Array.from({ length: GRASSBANDS }, () => []), litOff = new Int32Array(GRASSBANDS * LITK + 1), litKey = new Int32Array(LIT.cap), litTree = new Array(LITK);
+function packLitter(at, lim) {
+  const d = leafBuf; litOff.fill(0); litTree.fill(null); for (const T of trees) litTree[T.pi & 15] = T;
+  let room = floor((lim - at) / LEAF_STRIDE);
+  for (let i = 0; i < LIT.n; i++) { const T = litTree[LIT.pal[i] & 15]; if (!T || T.pi !== LIT.pal[i] || room <= 0) { litKey[i] = -1; continue; } room--; litOff[(litKey[i] = bandOf(LIT.q[i]) * LITK + LIT.pal[i]) + 1]++; }
+  const base = at / LEAF_STRIDE; litOff[0] = base;
+  for (let k = 0; k < GRASSBANDS * LITK; k++) { if (k % LITK === 0) litBand[k / LITK].length = 0; const n = litOff[k + 1]; if (n) litBand[floor(k / LITK)].push({ t: 3, T: litTree[k % LITK], a: litOff[k], b: n, flat: true }); litOff[k + 1] = litOff[k] + n; }
+  const end = litOff[GRASSBANDS * LITK];
+  for (let i = 0; i < LIT.n; i++) if (litKey[i] >= 0) {
+    const o = litOff[litKey[i]]++ * LEAF_STRIDE, x = LIT.x[i];
+    d[o] = x; d[o + 1] = groundY(x, LIT.q[i]) + 0.022; d[o + 2] = LIT.a[i]; d[o + 3] = LIT.size[i] * sstep(0, 0.25, LIT.fade[i]) * (LIT.type[i] ? 1.3 : 1); d[o + 4] = 0; d[o + 5] = 0.75; d[o + 6] = LIT.tone[i]; d[o + 7] = LIT.rnd[i]; d[o + 8] = LIT.cell[i]; d[o + 9] = 0; d[o + 10] = 0.9; d[o + 11] = 0;
+  }
+  return end * LEAF_STRIDE;
+}
 function packLooseLeaves(at) {
   const d = leafBuf, lim = LEAFMAX * LEAF_STRIDE - LEAF_STRIDE;
-  looseRange.length = 0;
+  looseRange.length = 0; at = packLitter(at, lim);
   for (const T of trees) {
-    const a0 = at / LEAF_STRIDE;
-    for (let i = 0; i < LIT.n; i++) if (LIT.pal[i] === T.pi && at < lim) {
-      const x = LIT.x[i], y = groundY(x, LIT.q[i]) + 0.008;
-      d[at] = x; d[at + 1] = y; d[at + 2] = LIT.a[i]; d[at + 3] = LIT.size[i] * sstep(0, 0.25, LIT.fade[i]) * (LIT.type[i] ? 1.3 : 1); d[at + 4] = 0; d[at + 5] = 0.75; d[at + 6] = LIT.tone[i]; d[at + 7] = LIT.rnd[i]; d[at + 8] = LIT.cell[i]; d[at + 9] = 0; d[at + 10] = 0.9; d[at + 11] = 0; at += LEAF_STRIDE;
-    }
     const a1 = at / LEAF_STRIDE;
     for (let i = 0; i < PT.n; i++) if (PT.type[i] <= P_PETAL && PT.pal[i] === T.pi && at < lim) {
       const x = PT.x[i], y = PT.y[i];
       d[at] = x; d[at + 1] = y; d[at + 2] = PT.a[i]; d[at + 3] = PT.size[i] * min(1, (PT.life[i] - PT.age[i])) * (PT.type[i] ? 1.45 : 1); d[at + 4] = PT.roll[i]; d[at + 5] = lgSample(LG.T, x, y); d[at + 6] = PT.tone[i]; d[at + 7] = PT.rnd[i]; d[at + 8] = PT.cell[i]; d[at + 9] = 0.6; d[at + 10] = 0.95; d[at + 11] = 0; at += LEAF_STRIDE;
     }
-    looseRange.push({ T, a0, n0: a1 - a0, a1, n1: at / LEAF_STRIDE - a1 });
+    looseRange.push({ T, a1, n1: at / LEAF_STRIDE - a1 });
   }
   return at;
 }
@@ -2209,7 +2225,7 @@ function drawVignette() { const u = use('vig'); gl.uniform3fv(u.uC, mix3([0.30, 
 // 育てた木の姿を小さく写して、遠くの丘に植える
 const impSlots = [];     // slot → {done, dna}
 const impQ = [];         // いますぐ写す木 {T, sl}
-let impT = 0, leafEnd = 0, brEnd = 0;
+const IMPS = 512; let impT = 0, leafEnd = 0, brEnd = 0;
 function passImpostor() {
   impT -= 1 / 60; const job = impQ.shift();
   if (!job && impT > 0 && !impClean) return;
@@ -2217,9 +2233,10 @@ function passImpostor() {
   if (!T) for (const c of trees) { if (c.n < 26 || c.pi > 7) continue; const st = impSlots[c.pi]; if (!st || c.n > st.n * 1.12 || W.t - st.t > 60) { T = c; break; } }
   if (!T) return;
   if (job) { T.brA = brEnd; T.brN = packBranches(T, brEnd) - brEnd; gl.bindBuffer(gl.ARRAY_BUFFER, B.br); gl.bufferSubData(gl.ARRAY_BUFFER, brEnd * BR_STRIDE * 4, brBuf, brEnd * BR_STRIDE, T.brN * BR_STRIDE); }
-  const F = FB.imp, sl = job ? job.sl : T.pi, x0 = (sl % 4) * 256, y0 = floor(sl / 4) * 256;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, F.f); gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, y0, 256, 256); gl.viewport(x0, y0, 256, 256); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-  const hgt = max(T.top * 1.10, (T.xmax - T.xmin) * 1.08), cx = T.x + (T.xmin + T.xmax) / 2, sv = uV.slice();
+  const F = FB.imp, sl = job ? job.sl : T.pi, x0 = (sl % 4) * IMPS, y0 = floor(sl / 4) * IMPS;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, F.f); gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, y0, IMPS, IMPS); gl.viewport(x0, y0, IMPS, IMPS); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  let x0_ = T.xmin - 0.06, x1_ = T.xmax + 0.06, yt = T.top + 0.06; { const Q = T.fol; for (let i = 0; i < Q.n; i++) if (!Q.type[i] && !Q.dead[i]) { const nd = Q.node[i], X = T.px[nd] + (T.tx[nd] - T.px[nd]) * Q.t[i], Y = T.py[nd] + (T.ty[nd] - T.py[nd]) * Q.t[i], S = Q.size[i] * 1.0; if (X - S < x0_) x0_ = X - S; if (X + S > x1_) x1_ = X + S; if (Y + S > yt) yt = Y + S; } }
+  const hgt = max(yt, x1_ - x0_) * 1.02, cx = T.x + (x0_ + x1_) / 2, sv = uV.slice();      // 葉の先まで入る大きさで写す
   uV[0] = 2 / hgt; uV[1] = 2 / hgt; uV[2] = -cx * 2 / hgt; uV[3] = -1 - (T.by - 0.02) * 2 / hgt;
   gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE);
   let u = use('branch'); gl.uniform1f(u.uMode, 3); gl.uniform4f(u.uSb, 0, 0, 0, T.r[0]); branchAttr(T.brA); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, T.brN);
@@ -2249,7 +2266,7 @@ let sunFront = 0;          // にぎっているあいだは葉の手前に、�
 function drawSun(front) {
   const S = W.sun, F = sunFace;
   if (S.y - S.r * 3.2 > V.H || W.elev < -0.32) return;
-  if (front) { sunFront += ((S.held ? 0.94 : 0.30) - sunFront) * 0.09; if (S.y > V.hy + 20) return; }
+  if (front) { sunFront += ((S.held ? 0.96 : 0.82) - sunFront) * 0.09; if (S.y > V.hy + 20) return; }
   const u = use('orb'), g = W.gold; gl.uniform1f(u.uA, front ? sunFront : 1);
   gl.uniform4f(u.uO, S.x, S.y, S.r * (1 + 0.06 * S.warm + 0.05 * (S.pop || 0)), S.held ? 1 : S.warm); gl.uniform1f(u.uMode, 0); gl.uniform4f(u.uFace, F.x, F.y, F.blink, F.a);
   gl.uniform3fv(u.uC1, mix3([1.0, 0.965, 0.72], [1.0, 0.86, 0.52], g)); gl.uniform3fv(u.uC2, mix3([1.0, 0.835, 0.36], [1.0, 0.62, 0.30], g)); gl.uniform3fv(u.uC3, mix3([1.0, 0.86, 0.50], [1.0, 0.56, 0.30], g));
@@ -2287,7 +2304,7 @@ function drawHills() {
     const amb = mul3(add3(C.amb, mul3(C.sunC, 0.55)), 1); gl.uniform3fv(u.uA, had(C.hill[0], amb)); gl.uniform3fv(u.uB, had(C.hill[1], amb));
     gl.drawArrays(gl.TRIANGLE_STRIP, k * 196, 196);
     const r = fa[k]; if (r[1] > 0) {
-      const v = use('far'); bindTex(0, FB.imp.t, v.uTex); gl.uniform4f(v.uAt, 0, 0, 1, V.W / V.H);
+      const v = use('far'); bindTex(0, FB.imp.t, v.uTex); if (!B.impMip) { gl.generateMipmap(gl.TEXTURE_2D); B.impMip = true; } gl.uniform4f(v.uAt, 0, 0, 1, V.W / V.H);
       const lf = farLeaf(); gl.uniform4f(v.uP, lf, HILLS[k].haze * 0.72, 0, 0); const fc = farCols(); gl.uniform3fv(v.uL0, fc[0]); gl.uniform3fv(v.uL1, fc[1]); gl.uniform3fv(v.uW, [0.20, 0.14, 0.10]);
       gl.bindBuffer(gl.ARRAY_BUFFER, B.far); attr([4, 4], 32, r[0] * 32, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, r[1]);
     }
@@ -2389,8 +2406,6 @@ function drawSeedling(s) {
 const HUE = h => { const c = oklch(0.88, 0.12, h); return c; };
 function sceneList() {
   let from = spN;
-  // 地面にはりついた落ち葉
-  for (const r of looseRange) if (r.n0) DL.push({ t: 3, T: r.T, a: r.a0, b: r.n0, flat: true });
   for (const b of bandItems) b.length = 0;
   for (const T of trees) bandItems[bandOf(T.q)].push({ q: T.q, k: 0, o: T });
   for (const f of flora) bandItems[bandOf(f.q)].push({ q: f.q, k: 1, o: f });
@@ -2399,7 +2414,7 @@ function sceneList() {
   for (const c of groundCritters()) bandItems[bandOf(c.q)].push({ q: c.q, k: 4, o: c });
   const dewBy = dewN;
   for (let b = 0; b < GRASSBANDS; b++) {
-    DL.push({ t: 2, a: b, b: b + 1 });
+    DL.push({ t: 2, a: b, b: b + 1 }); for (const r of litBand[b]) DL.push(r);
     const it = bandItems[b]; if (it.length > 1) it.sort((p, q) => p.q - q.q);
     for (const e of it) {
       if (e.k === 0 && e.o.hidden) continue;
@@ -2441,9 +2456,9 @@ function sceneList() {
     else if (ty === P_SPARK) { const c = HUE(PT.hue[i]), a = sin(k * PI) ; spr('spark', x, y, PT.a[i], s * (0.6 + a), s * (0.6 + a), c[0], c[1], c[2], a, 1); }
     else if (ty === P_FLUFF) { const L = lightAt(x, y); spr('fluff', x, y, PT.a[i], s, s, L[0], L[1], L[2], min(1, min(k * 8, (1 - k) * 4)) * 0.95); }
     else if (ty === P_PUFF) { const a = (1 - k) * 0.7, L = lightAt(x, y); spr('puff', x, y, PT.rnd[i] * 6, s * (0.5 + k), s * (0.5 + k), L[0], L[1], L[2], a); }
-    else if (ty === P_MOTE) { const a = sin(min(1, k) * PI); const c = HUE(PT.hue[i]); spr('dot', x, y, 0, s, s, c[0], c[1], c[2], a * 0.85, 1); }
+    else if (ty === P_MOTE) { const a = sin(min(1, k) * PI); spr('puff', x, y, 0, s * 1.35, s * 1.35, 1.12, 0.98, 0.52, a * 0.62); spr('dot', x, y, 0, s * 0.45, s * 0.45, 1, 0.96, 0.8, a * 0.8, 1); }
     else if (ty === P_RAIN) { spr('rain', x, y, atan2(PT.vy[i], PT.vx[i]) - PI / 2, 0.05, 0.13, 0.82, 0.90, 1.0, 0.55 * (0.4 + 0.6 * W.day)); }
-    else if (ty === P_FLAKE) { const L = 0.55 + 0.45 * W.day; spr('flake', x, y, PT.rnd[i] * 6 + W.t * (PT.rnd[i] - 0.5), s, s, L, L, min(1, L * 1.04), min(1, k * 6)); }
+    else if (ty === P_FLAKE) { const L = 0.80 + 0.20 * W.day; spr('flake', x, y, PT.rnd[i] * 6 + W.t * (PT.rnd[i] - 0.5), s, s, L * 0.98, L, min(1, L * 1.10), min(1, k * 6) * (0.78 + 0.22 * W.day)); }
     else if (ty === P_RING) { const c = HUE(PT.hue[i]); spr('ring', x, y, 0, s * (0.3 + k), s * (0.3 + k), c[0], c[1], c[2], (1 - k) * 0.7, 1); }
   }
   from = flush(0, from);
@@ -2494,7 +2509,7 @@ function stepClouds(dt) {
 // ═════════════════════════════════════════════════════════════
 const birds = [], sqs = [], owls = [], nests = [], bflies = [];
 W.rustleHit = 0;
-const CZ = () => lerp(0.42, 1, V.stage);                    // 若い木のそばでは、住人も小さく見せる
+const CZ = () => lerp(0.36, 0.90, V.stage);                    // 若い木のそばでは、住人も小さく見せる
 const loadK = T => lerp(3.0, 1, sstep(40, 230, T.n));       // 若木には、同じ鳥でもずしりと重い
 const SPEC = {
   mejiro: { m: 0.50, h: 0.92, tol: 0.20, high: 0.4, flock: 2, pit: 1.30 },
@@ -3723,7 +3738,7 @@ function bindInput() {
   ev('pointerup', e => { pd(e); audioWake(); releaseAt(e.pointerId); });
   ev('pointercancel', e => releaseAt(e.pointerId, true));
   ev('lostpointercapture', e => { if (ptrs.has(e.pointerId)) releaseAt(e.pointerId); });
-  for (const n of ['touchstart', 'touchmove', 'touchend']) ev(n, pd);
+  for (const n of ['touchstart', 'touchmove']) ev(n, pd); ev('touchend', e => { pd(e); audioWake(); });      // iPad では指をはなした時に音を出せるようになる
   for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'dblclick', 'selectstart', 'dragstart']) document.addEventListener(n, pd, { passive: false });
   const all = () => { for (const id of [...ptrs.keys()]) releaseAt(id, true); };
   addEventListener('blur', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); });
@@ -3836,7 +3851,7 @@ function start() {
   addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); lastT = performance.now(); });
   if (!QS.get('test')) { lastT = performance.now(); requestAnimationFrame(frame); }
 }
-function onResize() { const w = V.W, h = V.H; resize(); W.sun.x *= V.W / w; W.sun.y *= V.H / h; stepCamera(0.016, true); }
+function onResize() { resize(); }
 // WebGL2 がない古い機械でも、まっ黒にはしない（空と丘と太陽の一枚絵）
 function fallback() {
   const c = cv.getContext('2d'); if (!c) return; const d = () => { const w = cv.width = innerWidth * 2, h = cv.height = innerHeight * 2, g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, cssOK(0.72, 0.1, 240)); g.addColorStop(1, cssOK(0.95, 0.04, 80)); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = cssOK(0.9, 0.15, 90); c.beginPath(); c.arc(w * 0.3, h * 0.28, h * 0.07, 0, TAU); c.fill(); c.fillStyle = cssOK(0.75, 0.15, 135); c.beginPath(); c.ellipse(w / 2, h * 1.35, w * 0.9, h * 0.6, 0, 0, TAU); c.fill(); }; d(); addEventListener('resize', d);
