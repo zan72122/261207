@@ -48,7 +48,9 @@ vec3 skinCol(vec3 q,vec3 p,float lid){
   c=mix(c,lch(.80,.075,32.),.35*exp(-dot2((a-vec3(0,-.029,.038))/vec3(.009,.008,.012))));                     // 鼻先
   c=mix(c,lch(.80,.065,35.),.25*exp(-pow((q.y+.092)/.010,2.))*step(0.,q.z)*exp(-ax*ax/2e-4));
   c=mix(c,lch(.64,.075,56.),.62*smoothstep(-.0065,.0070,hairZone(q)));                                       // 生え際: 産毛の影で肌から髪へ移る
-  c*=1.+.025*vn(p*160.)+.02*vn(p*47.);                                                                        // ごく弱いむら
+  c*=1.+.030*vn(p*160.)+.025*vn(p*47.);                                                                        // ごく弱いむら
+  c*=1.-.055*smoothstep(.25,.70,vn(p*1150.));                                                                  // 毛穴の陰
+  { float fk=exp(-(pow((ax-.022)/.030,2.)+pow((q.y+.022)/.017,2.)))*step(.0,q.z); c=mix(c,lch(.70,.080,48.),.30*fk*smoothstep(.50,.78,vn(p*vec3(690.,720.,690.)+3.))); }   // 鼻と頬の薄いそばかす
   if(q.z>0.&&q.y<-.04&&q.y>-.085){ float lm=lipMask(q); vec3 lip=mix(lch(.735,.090,20.),lch(.665,.108,18.),smoothstep(-.0005,-.0035,lm)); c=mix(c,lip,smoothstep(.0012,-.0016,lm)*.93); c=mix(c,lch(.42,.10,20.),.55*exp(-pow((q.y-mouthY(q.x))/.0008,2.))*smoothstep(.0225,.018,ax)); }
   vec3 e=a-EC; if(length(e)<.034&&e.z>-.004){ float t=lidT(ax),u=lidUp(t),l=lidLo(t),y=q.y; float in_=smoothstep(-.10,.15,t)*smoothstep(1.25,.95,t);
     c=mix(c,lch(.69,.066,28.),.50*in_*smoothstep(.0062,.0,y-u)*step(-.0006,y-u));                                                   // まぶたの影色

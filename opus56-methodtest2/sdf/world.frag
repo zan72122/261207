@@ -15,8 +15,8 @@
  "eye": {"uCamP": [-0.3907, 1.4841, -0.2329], "uCamT": [0.2102, 1.5024, -1.0358], "uFov": 3.6, "uRoll": -0.0834, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
  "body": {"uCamP": [-0.6, 1.3, 2.6], "uCamT": [0.1, 0.85, -1.05], "uFov": 28, "uAper": 0.0, "uFocus": 3.2, "uObj": 112, "uStudio": 1, "uStrand": 0.0016},
  "unicorn": {"uCamP": [-0.35, 1.25, 2.3], "uCamT": [-0.69, 0.88, -1.45], "uFov": 36, "uAper": 0.003, "uFocus": 3.7, "uExp": 1.08, "uStrand": 0.0010},
- "portrait": {"uCamP": [-0.1, 1.5, 0.58], "uCamT": [-0.02, 1.375, -1.08], "uFov": 25, "uAper": 0.0045, "uFocus": 1.66, "uStrand": 0.0007, "uExp": 1.25},
- "closeup": {"uCamP": [-0.16, 1.505, 0.10], "uCamT": [0.165, 1.468, -1.05], "uFov": 17.5, "uAper": 0.007, "uFocus": 1.19, "uStrand": 0.0006, "uExp": 1.2},
+ "portrait": {"uCamP": [-0.1, 1.5, 0.58], "uCamT": [-0.02, 1.375, -1.08], "uFov": 25, "uAper": 0.0045, "uFocus": 1.66, "uStrand": 0.0007, "uExp": 1.08},
+ "closeup": {"uCamP": [-0.16, 1.505, 0.10], "uCamT": [0.165, 1.468, -1.05], "uFov": 17.5, "uAper": 0.007, "uFocus": 1.19, "uStrand": 0.0006, "uExp": 0.98},
  "melt": {"uCamP": [0.02, 0.50, 0.72], "uCamT": [-0.57, 0.225, -0.90], "uFov": 36, "uAper": 0.004, "uFocus": 1.5, "uExp": 1.25},
  "swan": {"uCamP": [0.55, 1.25, 0.55], "uCamT": [1.27, 0.82, -1.75], "uFov": 30, "uAper": 0.004, "uFocus": 2.4},
  "face2": {"uCamP": [0.0205, 1.5172, 0.0853], "uCamT": [0.1916, 1.4843, -1.0531], "uFov": 15, "uRoll": -0.0943, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
@@ -274,8 +274,8 @@ void hairHead(vec3 q){                                    // 頭部座標
     else hmin(max(max(abs(w),abs(h))-.016,.006),vec3(1,0,0),0.); }
   // 3) 顔まわりの後れ毛
   float g2=g*.9;
-  for(int j=0;j<2;j++){ float m=j==0?1.:-1.; vec3 a=vec3(q.x*m,q.yz); float e=float(j)*.004,k0=j==0?.0060:0.; if(j==1) for(int k=0;k<1;k++){} float d0=gH.d; gRoot=.10;
-    lockY(a,vec2(.046,-.010),vec2(.0870-k0,.013-e-k0),vec2(.0700,.004),.048,-.142+e,.0025,.0046,1.+m,51.+m,g2); lockY(a,vec2(.049,-.016),vec2(.0885-k0,-.004-k0),vec2(.0745,-.012+e),.040,-.112-e*2.,.0019,.0040,3.6+m,57.+m,g2);
+  for(int j=0;j<2;j++){ float m=j==0?1.:-1.; vec3 a=vec3(q.x*m,q.yz); float e=float(j)*.004,k0=j==0?.0060:0.,kr=j==0?.52:1.; if(j==1) for(int k=0;k<1;k++){} float d0=gH.d; gRoot=.10;
+    lockY(a,vec2(.046,-.010),vec2(.0870-k0,.013-e-k0),vec2(.0700,.004),.048,-.142+e,.0025*kr,.0046,1.+m,51.+m,g2); lockY(a,vec2(.049,-.016),vec2(.0885-k0,-.004-k0),vec2(.0745,-.012+e),.040,-.112-e*2.,.0019*kr,.0040,3.6+m,57.+m,g2);
     lockY(a,vec2(.044,-.006),vec2(.0840-k0*.6,.021-k0),vec2(.0720,.014),.060,-.075+e*3.,.0013,.0032,5.1+m*2.,61.+m,g2);
     gRoot=.6; if(gH.d<d0&&m<0.) gH.t.x=-gH.t.x; }
 }
@@ -689,7 +689,9 @@ vec3 skinCol(vec3 q,vec3 p,float lid){
   c=mix(c,lch(.80,.075,32.),.35*exp(-dot2((a-vec3(0,-.029,.038))/vec3(.009,.008,.012))));                     // 鼻先
   c=mix(c,lch(.80,.065,35.),.25*exp(-pow((q.y+.092)/.010,2.))*step(0.,q.z)*exp(-ax*ax/2e-4));
   c=mix(c,lch(.64,.075,56.),.62*smoothstep(-.0065,.0070,hairZone(q)));                                       // 生え際: 産毛の影で肌から髪へ移る
-  c*=1.+.025*vn(p*160.)+.02*vn(p*47.);                                                                        // ごく弱いむら
+  c*=1.+.030*vn(p*160.)+.025*vn(p*47.);                                                                        // ごく弱いむら
+  c*=1.-.055*smoothstep(.25,.70,vn(p*1150.));                                                                  // 毛穴の陰
+  { float fk=exp(-(pow((ax-.022)/.030,2.)+pow((q.y+.022)/.017,2.)))*step(.0,q.z); c=mix(c,lch(.70,.080,48.),.30*fk*smoothstep(.50,.78,vn(p*vec3(690.,720.,690.)+3.))); }   // 鼻と頬の薄いそばかす
   if(q.z>0.&&q.y<-.04&&q.y>-.085){ float lm=lipMask(q); vec3 lip=mix(lch(.735,.090,20.),lch(.665,.108,18.),smoothstep(-.0005,-.0035,lm)); c=mix(c,lip,smoothstep(.0012,-.0016,lm)*.93); c=mix(c,lch(.42,.10,20.),.55*exp(-pow((q.y-mouthY(q.x))/.0008,2.))*smoothstep(.0225,.018,ax)); }
   vec3 e=a-EC; if(length(e)<.034&&e.z>-.004){ float t=lidT(ax),u=lidUp(t),l=lidLo(t),y=q.y; float in_=smoothstep(-.10,.15,t)*smoothstep(1.25,.95,t);
     c=mix(c,lch(.69,.066,28.),.50*in_*smoothstep(.0062,.0,y-u)*step(-.0006,y-u));                                                   // まぶたの影色
@@ -781,7 +783,7 @@ void main(){
       if(hid==-1){                                        // 氷の中の散乱（内側から光る理由）
         nee=true; mode=2; nrd=sphDir(); nro=hp; ev++; spec=false; if(ev>24){ ndone=true; L+=thr*AMB; } 
       } else if(med==FLESH){                              // 皮膚から出る
-        med=AIR; nmed=AIR; mode=1; M.alb=vec3(1); M.rough=1.; M.f0=0.; M.trans=0.; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; neeT=thr; nrd=cosDir(n); nro=hp+n*3e-4; nth=thr; depth++; ev++;
+        med=AIR; nmed=AIR; mode=1; M.alb=vec3(1); M.rough=1.; M.f0=0.; M.trans=0.; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; neeT=thr; nrd=cosDir(n); nro=hp+n*3e-4; nth=thr*vec3(1.20,.98,.84); depth++; ev++;   // 氷の広間の照り返しは青い。肌の陰が灰色に沈まないよう、間接光だけ温める（演出）
       } else if(hd){                                      // 氷・水の境界
         bool ins=med==ICE; vec3 nn=ins?-n:n; if(dot(nn,rd)>0.) nn=normalize(nn-1.02*dot(nn,rd)*rd); 
         if(!auxd){ auxd=true; A0=mix(lch(.80,.06,210.),lch(.94,.03,205.),sat(hfr)); N0=n; }
@@ -795,7 +797,7 @@ void main(){
       else {
         gShore=hsh; M=material(hid,hq,hm,hp,n); float spL=1.; vec3 nG=n; if(dot(n,v)<0.){ n=normalize(n+1.02*(-dot(n,v))*v); }
         bool walk=false; vec3 sc=vec3(0);
-        if(hid==SKIN){ sc=skinCol(hq,hp,hm); float lip=hq.z>0.&&hq.y<-.04&&hq.y>-.085?smoothstep(.0006,-.0006,lipMask(hq)):0.; M.rough=mix(.44,.27,lip); M.rough+=.05*vn(hp*420.); M.alb=sc; vec3 g=vec3(vn(hp*1150.),vn(hp*1150.+7.),vn(hp*1150.+13.)); n=normalize(n+g*.045*(1.-lip*.6)); M.f0=mix(.028,.036,lip); walk=true; }
+        if(hid==SKIN){ sc=skinCol(hq,hp,hm); float lip=hq.z>0.&&hq.y<-.04&&hq.y>-.085?smoothstep(.0006,-.0006,lipMask(hq)):0.; float tz=hq.z>0.?exp(-pow(hq.x/.016,2.))*smoothstep(-.050,.0,hq.y):0.; M.rough=mix(mix(.46,.37,tz),.27,lip); M.rough+=.05*vn(hp*420.); M.alb=sc; vec3 g=vec3(vn(hp*1150.),vn(hp*1150.+7.),vn(hp*1150.+13.)); n=normalize(n+g*.085*(1.-lip*.6)); M.f0=mix(.034,.040,lip); walk=true; }
         else if(hid==EYE){ vec3 e=hq-vec3(hq.x<0.?-EC.x:EC.x,EC.yz),g=normalize(GAZE); float cg=dot(normalize(e),g); vec3 a=abs(hq)-EC; 
           if(cg>.86){ vec3 vh=(vec3(dot(rd,BL),rd.y,dot(rd,BF)))*headM(); vec3 nh=(vec3(dot(n,BL),n.y,dot(n,BF)))*headM(); vec3 r=refract(vh,nh,1./1.336); float zI=.01160; float k=(zI-dot(e,g))/min(dot(r,g),-1e-3); vec3 q=e+r*max(k,0.); vec3 X=normalize(cross(vec3(0,1,0),g)),Y=cross(g,X); vec2 u=vec2(dot(q,X),dot(q,Y)); float ir; vec3 ic=irisCol(u,ir); vec3 scl=lch(.90,.012,60.); M.alb=mix(scl,ic,ir); vec3 ng=normalize(g*1.-(X*u.x+Y*u.y)/.0063*.42*ir); neeO=ir; hT=fromBodyV(fromHeadV(ng)); }
           else { float vein=smoothstep(.80,.98,1.-abs(vn(vec3(hq.xy*vec2(420.,900.),2.)))); M.alb=mix(lch(.885,.016,60.),lch(.80,.055,28.),.10*vein+.40*smoothstep(.0095,.0135,abs(e.x))); M.alb=mix(M.alb,lch(.72,.085,24.),smoothstep(-.0098,-.0112,e.x*sign(hq.x))); neeO=0.; }

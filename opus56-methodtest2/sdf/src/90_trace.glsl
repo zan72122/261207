@@ -60,7 +60,7 @@ void main(){
       if(hid==-1){                                        // 氷の中の散乱（内側から光る理由）
         nee=true; mode=2; nrd=sphDir(); nro=hp; ev++; spec=false; if(ev>24){ ndone=true; L+=thr*AMB; } 
       } else if(med==FLESH){                              // 皮膚から出る
-        med=AIR; nmed=AIR; mode=1; M.alb=vec3(1); M.rough=1.; M.f0=0.; M.trans=0.; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; neeT=thr; nrd=cosDir(n); nro=hp+n*3e-4; nth=thr; depth++; ev++;
+        med=AIR; nmed=AIR; mode=1; M.alb=vec3(1); M.rough=1.; M.f0=0.; M.trans=0.; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; neeT=thr; nrd=cosDir(n); nro=hp+n*3e-4; nth=thr*vec3(1.20,.98,.84); depth++; ev++;   // 氷の広間の照り返しは青い。肌の陰が灰色に沈まないよう、間接光だけ温める（演出）
       } else if(hd){                                      // 氷・水の境界
         bool ins=med==ICE; vec3 nn=ins?-n:n; if(dot(nn,rd)>0.) nn=normalize(nn-1.02*dot(nn,rd)*rd); 
         if(!auxd){ auxd=true; A0=mix(lch(.80,.06,210.),lch(.94,.03,205.),sat(hfr)); N0=n; }
@@ -74,7 +74,7 @@ void main(){
       else {
         gShore=hsh; M=material(hid,hq,hm,hp,n); float spL=1.; vec3 nG=n; if(dot(n,v)<0.){ n=normalize(n+1.02*(-dot(n,v))*v); }
         bool walk=false; vec3 sc=vec3(0);
-        if(hid==SKIN){ sc=skinCol(hq,hp,hm); float lip=hq.z>0.&&hq.y<-.04&&hq.y>-.085?smoothstep(.0006,-.0006,lipMask(hq)):0.; M.rough=mix(.44,.27,lip); M.rough+=.05*vn(hp*420.); M.alb=sc; vec3 g=vec3(vn(hp*1150.),vn(hp*1150.+7.),vn(hp*1150.+13.)); n=normalize(n+g*.045*(1.-lip*.6)); M.f0=mix(.028,.036,lip); walk=true; }
+        if(hid==SKIN){ sc=skinCol(hq,hp,hm); float lip=hq.z>0.&&hq.y<-.04&&hq.y>-.085?smoothstep(.0006,-.0006,lipMask(hq)):0.; float tz=hq.z>0.?exp(-pow(hq.x/.016,2.))*smoothstep(-.050,.0,hq.y):0.; M.rough=mix(mix(.46,.37,tz),.27,lip); M.rough+=.05*vn(hp*420.); M.alb=sc; vec3 g=vec3(vn(hp*1150.),vn(hp*1150.+7.),vn(hp*1150.+13.)); n=normalize(n+g*.085*(1.-lip*.6)); M.f0=mix(.034,.040,lip); walk=true; }
         else if(hid==EYE){ vec3 e=hq-vec3(hq.x<0.?-EC.x:EC.x,EC.yz),g=normalize(GAZE); float cg=dot(normalize(e),g); vec3 a=abs(hq)-EC; 
           if(cg>.86){ vec3 vh=(vec3(dot(rd,BL),rd.y,dot(rd,BF)))*headM(); vec3 nh=(vec3(dot(n,BL),n.y,dot(n,BF)))*headM(); vec3 r=refract(vh,nh,1./1.336); float zI=.01160; float k=(zI-dot(e,g))/min(dot(r,g),-1e-3); vec3 q=e+r*max(k,0.); vec3 X=normalize(cross(vec3(0,1,0),g)),Y=cross(g,X); vec2 u=vec2(dot(q,X),dot(q,Y)); float ir; vec3 ic=irisCol(u,ir); vec3 scl=lch(.90,.012,60.); M.alb=mix(scl,ic,ir); vec3 ng=normalize(g*1.-(X*u.x+Y*u.y)/.0063*.42*ir); neeO=ir; hT=fromBodyV(fromHeadV(ng)); }
           else { float vein=smoothstep(.80,.98,1.-abs(vn(vec3(hq.xy*vec2(420.,900.),2.)))); M.alb=mix(lch(.885,.016,60.),lch(.80,.055,28.),.10*vein+.40*smoothstep(.0095,.0135,abs(e.x))); M.alb=mix(M.alb,lch(.72,.085,24.),smoothstep(-.0098,-.0112,e.x*sign(hq.x))); neeO=0.; }
