@@ -29,12 +29,12 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   float ymin=1e9f;for(auto i:H.joint["body"])ymin=std::min(ymin,H.P[i].y);H.world=H.world*xfT({0,-ymin+.45f,0});
   // pose: caught mid-turn. hips lead, ribcage and head follow; weight on the left foot
   H.rot("spine04",{0,1,0},4);H.rot("spine03",{0,1,0},4);H.rot("spine03",{0,0,1},2.0f);H.rot("spine02",{1,0,0},-1.5f);H.rot("spine02",{0,0,1},1.5f);H.rot("spine01",{1,0,0},-1.5f);H.rot("spine01",{0,0,1},-2.f);
-  H.rot("neck01",{1,0,0},3);H.rot("neck01",{0,1,0},4);H.rot("neck02",{0,1,0},6);H.rot("neck03",{0,1,0},6);H.rot("head",{0,1,0},8);H.rot("head",{0,0,1},-5.f);H.rot("head",{1,0,0},1.5f);
+  H.rot("neck01",{1,0,0},0.5f);H.rot("neck01",{0,1,0},4);H.rot("neck02",{0,1,0},6);H.rot("neck03",{0,1,0},6);H.rot("head",{0,1,0},8);H.rot("head",{0,0,1},-5.f);H.rot("head",{1,0,0},-2.5f);
   H.rot("clavicle.R",{0,0,1},-3);H.rot("clavicle.R",{0,1,0},4);H.rot("clavicle.L",{0,0,1},2);
   Xf wi=xfInv(H.world);auto bd=[&](vec3 d){return normalize(d);};(void)wi;
   // arms in body space (dm): right arm floats out to the side, left arm lifts away from the skirt
-  {H.solve();vec3 S=H.jpos("upperarm01.R");armIK(H,".R",S+vec3(-3.55f,-1.55f,2.55f),bd({-.35f,-.85f,-.35f}),bd({-.62f,.18f,.66f}),bd({-.10f,-.95f,.10f}));curl(H,".R",2,6,10,7,4);curl(H,".R",3,12,14,9,1);curl(H,".R",4,15,17,10,-2);curl(H,".R",5,8,12,8,-7);curl(H,".R",1,6,6,8,-12);}
-  {H.solve();vec3 S=H.jpos("upperarm01.L");armIK(H,".L",S+vec3(2.65f,-3.55f,1.75f),bd({.60f,-.2f,-.75f}),bd({.72f,-.30f,.55f}),bd({-.15f,-.95f,-.10f}));curl(H,".L",2,2,9,7,4);curl(H,".L",3,9,14,9,1);curl(H,".L",4,13,17,10,-2);curl(H,".L",5,7,12,8,-7);curl(H,".L",1,6,6,8,-14);}
+  {H.solve();vec3 S=H.jpos("upperarm01.R");armIK(H,".R",S+vec3(-2.70f,-1.25f,2.35f),bd({-.25f,-.55f,-.80f}),bd({-.80f,-.18f,.52f}),bd({-.25f,-.85f,.45f}));curl(H,".R",2,4,9,6,3);curl(H,".R",3,17,18,11,0);curl(H,".R",4,19,20,12,-1);curl(H,".R",5,9,14,9,-5);curl(H,".R",1,14,8,8,-4);}
+  {H.solve();vec3 S=H.jpos("upperarm01.L");armIK(H,".L",S+vec3(3.05f,-2.35f,1.70f),bd({.45f,-.35f,-.80f}),bd({.86f,-.02f,.50f}),bd({.05f,-.95f,.30f}));curl(H,".L",2,4,9,6,3);curl(H,".L",3,17,18,11,0);curl(H,".L",4,19,20,12,-1);curl(H,".L",5,9,14,9,-5);curl(H,".L",1,14,8,8,-4);}
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo,hi;(void)g;eyeBox(e,lo,hi);p->eyeC[e]=H.toWorld((lo+hi)*.5f+vec3(0,0,eyeDz),"head");}
@@ -56,9 +56,9 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     float mot=fbm(Q*7.f,4),fine=fbm(mm*.55f,3);
     vec3 lab(.868f+.012f*mot+.010f*fine,.042f+.006f*mot,44.f-6*mot);
     auto G=[&](vec3 c,vec3 r){vec3 d=(Q-c)/r;return std::exp(-.5f*dot(d,d));};
-    float cheek=0;for(int sg=-1;sg<=1;sg+=2)cheek+=G({sg*.46f,noseT.y+.02f,eL.z+.02f},{.24f,.19f,.34f});
+    float cheek=0;for(int sg=-1;sg<=1;sg+=2)cheek+=G({sg*.56f,noseT.y+.10f,eL.z-.04f},{.20f,.17f,.34f});
     float nose=G(noseT,{.10f,.09f,.12f}),chin=G({0,lipC.y-.40f,lipC.z},{.16f,.12f,.2f});float eyeRing=0;for(int sg=-1;sg<=1;sg+=2)eyeRing+=G({sg*std::fabs(eL.x),eL.y+.02f,eL.z+.12f},{.21f,.13f,.25f});
-    float red=clampf(cheek*.40f+nose*.24f+chin*.18f+ear*.45f+lid*.18f,0,1);
+    float red=clampf(cheek*.46f+nose*.16f+chin*.18f+ear*.45f+lid*.18f,0,1);
     lab.x-=.055f*red;lab.y+=.052f*red;lab.z-=22*red;
     if(ax>3.2f&&Q.y<5.5f)for(auto&K:*kn){vec3 d=Q-K.c;float l2=dot(d,d);if(l2>sqr(K.r*3.2f))continue;float g=std::exp(-l2/sqr(K.r*(K.k==4?1.f:1.15f)));if(K.k==4)knr=std::max(knr,g*.75f);else{float dors=smooth(-.2f,.5f,dot(normalize(d),K.dn));knr=std::max(knr,g*(.35f+.65f*dors));if(K.k!=1){float u=dot(d,K.a);crease+=g*dors*(.5f+.5f*std::cos((u+.006f*noise(Q*40.f))*2*PI/.0165f));}}}
     lab.x-=.035f*knr;lab.y+=.026f*knr;lab.z-=14*knr;
@@ -69,10 +69,10 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     {float zone=sat(cheek*1.25f+nose*1.1f+.25f*G({0,eL.y+.05f,eL.z+.3f},{.35f,.22f,.4f}));if(zone>.02f){auto fk=[&](float cell,float prob,float r0,float r1,int sd3){float u=75*std::atan2(Q.x,Q.z-.25f)/cell,v=Q.y*100/cell;int i=(int)std::floor(u),j=(int)std::floor(v);float m=0;for(int di=-1;di<=1;di++)for(int dj=-1;dj<=1;dj++){vec3 id=hash3(i+di,j+dj,sd3);if(id.x>prob)continue;vec3 o=hash3(i+di+71,j+dj+13,sd3+5);float du=(i+di+.2f+.6f*o.x-u)*cell,dv=(j+dj+.2f+.6f*o.y-v)*cell,r=mix(r0,r1,id.y*id.y),d=std::sqrt(du*du+dv*dv)+.14f*noise(mm*2.6f);m=std::max(m,(1-smooth(r*.45f,r,d))*mix(.30f,1.f,id.z));}return m;};
        float fr=std::max(.8f*fk(4.6f,.50f,.24f,.62f,1),.75f*fk(2.4f,.50f,.16f,.38f,2))*zone;fr*=.42f;lab.x-=.080f*fr;lab.y+=.024f*fr;lab.z+=9*fr;}
      vec3 bm(-.47f,lipC.y+.13f,0);float d=length(vec2(Q.x-bm.x,Q.y-bm.y));if(Q.z>.5f){float b=1-smooth(.0075f,.0125f,d);lab.x-=.30f*b;lab.y+=.01f*b;} // beauty mark
-     for(int sg=-1;sg<=1;sg+=2){float al=G({sg*.165f,noseT.y-.01f,noseT.z-.24f},{.035f,.075f,.06f});lab.x-=.05f*al;lab.y+=.03f*al;lab.z-=10*al;}} // alar crease
+     for(int sg=-1;sg<=1;sg+=2){float al=G({sg*.165f,noseT.y-.01f,noseT.z-.24f},{.035f,.075f,.06f});lab.x-=.022f*al;lab.y+=.010f*al;lab.z-=5*al;}} // alar crease
     if(h.pix<.0005f){float k=1-smooth(.00018f,.0005f,h.pix);Vor v=worley(mm*1.55f);float po=(1-smooth(.05f,.36f,v.f1))*sat(.35f+nose+.8f*sat(cheek)+.4f*chin);lab.x-=.040f*po*k;lab.y+=.012f*po*k;float ln=noise(mm*vec3(1.9f,2.6f,2.1f));lab.x+=.012f*ln*k;}
     vec3 col=oklch(lab.x,lab.y,lab.z);
-    vec3 lipc=oklch(.655f+.03f*fine,.108f,17.f);{float seam=std::exp(-sqr((Q.y-lipC.y-.004f)/.022f));lipc=mix(lipc,oklch(.46f,.105f,16),.50f*seam);};col=mix(col,lipc,lips*.86f);
+    vec3 lipc=oklch(.640f+.03f*fine,.128f,16.f);{float seam=std::exp(-sqr((Q.y-lipC.y-.004f)/.022f));lipc=mix(lipc,oklch(.46f,.105f,16),.50f*seam);};col=mix(col,lipc,lips*.86f);
     nail=smooth(.35f,.65f,nail);vec3 nc=oklch(.775f,.090f,12.f);col=mix(col,nc,nail);
     {float sm=smooth(-.02f,.14f,scalpMask(Q));col=mix(col,oklch(.36f,.045f,50),.80f*sm);}
     s.base=col;s.sss=true;s.sssW=mix(.60f,.80f,lips);s.sssMfp=mix(vec3(1.55f,.62f,.34f),vec3(1.2f,.4f,.3f),lips)*.001f;
@@ -81,7 +81,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     if(lips>0){s.rough=mix(s.rough,.30f,lips);s.coat=mix(s.coat,1.f,lips);s.coatRough=mix(s.coatRough,.12f,lips);}if(nail>0){s.coat=mix(s.coat,1.f,nail);s.coatRough=mix(s.coatRough,.07f,nail);}
     // --- micro relief in rest space: pores, fine lines, lip creases
     if(h.pix<.0006f){float e=std::max(.00006f,h.pix*.6f);float kf=1-smooth(.0002f,.0006f,h.pix);float pore=.000062f*sat(.30f+tz+.8f*cheek);float eM=e*1000.f;Frame fr(h.ns);// map world tangent to rest space approx: use identity (pose rotation only affects pattern orientation)
-      auto H1=[&](vec3 q){float r=0;Vor v=worley(q*1.55f);r-=pore*(.25f+.9f*v.id.x*v.id.x)*(1-smooth(.0f,.40f,v.f1));/* shallow, uneven pores: deep equal ones read as stubble */Vor v2=worley(q*vec3(2.6f,2.2f,2.4f)+vec3(9));r+=.000034f*(v2.f2-v2.f1);r+=.000060f*fbm(q*.8f,3);if(lips>.02f){float cr=std::sin(q.x*7.5f+2.2f*noise(q*vec3(.8f,.35f,.8f)));r+=lips*(.000055f*cr*(.5f+.5f*noise(q*vec3(1.3f,.4f,1)))+.00002f*fbm(q*3.f,2));}return (r-.00009f*crease)*(1-nail)+.00016f*nail;};
+      auto H1=[&](vec3 q){float r=0;Vor v=worley(q*1.55f);r-=pore*(.25f+.9f*v.id.x*v.id.x)*(1-smooth(.0f,.40f,v.f1));/* shallow, uneven pores: deep equal ones read as stubble */Vor v2=worley(q*vec3(2.6f,2.2f,2.4f)+vec3(9));r+=.000016f*(v2.f2-v2.f1);r+=.000032f*fbm(q*.8f,3);if(lips>.02f){float cr=std::sin(q.x*7.5f+2.2f*noise(q*vec3(.8f,.35f,.8f)));r+=lips*(.000055f*cr*(.5f+.5f*noise(q*vec3(1.3f,.4f,1)))+.00002f*fbm(q*3.f,2));}return (r-.00009f*crease)*(1-nail)+.00016f*nail;};
       float h0=H1(mm),hu=H1(mm+fr.t*eM),hv=H1(mm+fr.b*eM);s.n=normalize(h.ns-(fr.t*((hu-h0)/e)+fr.b*((hv-h0)/e))*kf);}
   };mat=w.s.mat(m);}
 static const int LID_UP[]={14772,14773,14774,14775,14794,14795,14791,14790,14789,14788,14787,14786},LID_LO[]={14776,14777,14778,14779,14780,14781,14782,14783,14784};

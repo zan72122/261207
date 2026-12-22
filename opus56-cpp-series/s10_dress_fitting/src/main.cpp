@@ -5,15 +5,18 @@
 #include <sys/stat.h>
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.63f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({.15f,1.46f,4.35f},{.03f,1.13f,0},30.5f,1920,1080,.003f),"全景"};
+  m["full"]={C({.15f,1.46f,4.35f},{.03f,1.07f,0},32.5f,1920,1080,.003f),"全景"};
   m["princess"]={C({.12f,1.50f,3.1f},{gStand.x,1.18f,.05f},27,1200,1500,.005f),"プリンセス寄り"};
   m["dress"]={C({.1f,1.25f,3.8f},{gStand.x,.80f,0},29,1200,1200,0),"dress test"};
   m["face"]={C({.10f,1.58f,2.2f},{gStand.x+.03f,1.545f,.10f},9.2f,1200,1500,.0045f),"顔"};
+  m["skirtL"]={C({.25f,1.0f,2.6f},{gStand.x+.12f,.62f,.25f},19,900,1100,0),"material lab: skirt"};
+  m["bodL"]={C({.12f,1.42f,2.3f},{gStand.x,1.24f,.05f},14.5f,900,1000,0),"material lab: bodice"};
   for(const char*n:{"headF","head34","headL","labF","lab34","labS","labE"})m[n]=m["face"];
   return m;}
 static void lights(World&w){Scene&s=w.s;auto L=[&](vec3 c,vec3 t,float hu,float hv,vec3 col,float spread,bool images=true){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hu,v*hv,col,false,spread);auto&q=s.quads.back();if(dot(q.n,d)<0){q.n=-q.n;std::swap(q.u,q.v);}q.images=images;};
   vec3 face=gStand+vec3(.05f,1.52f,.08f),waist=gStand+vec3(0,.95f,0);
   L({envF("KX",-1.45f),envF("KY",2.75f),envF("KZ",2.35f)},face,.42f,.42f,lightcol(.014f,70,envF("KI",20.f)),.45f);       // key: warm window-like softbox, camera left
+  L({-.55f,1.95f,3.3f},face,.30f,.30f,lightcol(.018f,62,envF("EI",15.f)),.10f,false);                                // beauty dish near the lens: only the face, no mirror images
   L({envF("FX",1.55f),1.9f,2.6f},waist,.8f,.7f,lightcol(.045f,300,envF("FI",.9f)),1.f);                                  // fill: lilac, camera right
   L({envF("RX",1.35f),2.95f,-.35f},face,.30f,.30f,lightcol(.038f,78,envF("RI",26.f)),.35f);                              // rim: gold, behind right
   L({envF("BX",-1.9f),2.75f,.45f},face,.28f,.28f,lightcol(.055f,285,envF("BL",14.f)),.35f);                              // kicker: violet, behind left

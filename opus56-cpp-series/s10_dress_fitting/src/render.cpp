@@ -130,7 +130,7 @@ struct Renderer {
 
   struct Aov { vec3 alb{0},nrm{0}; float depth=0; };
   vec3 trace(Ray ray,Sampler&sm,Aov&av){
-    int st=0,mirN=0,mirW=-1,mirTot=0;float chainD=0,seg0=0;/* dress state; mirror bounces since the last scattering vertex */
+    static const int ST0=getenv("STATE0")?atoi(getenv("STATE0")):0;/* material lab: look at another state's gown directly */int st=ST0,mirN=0,mirW=-1,mirTot=0;float chainD=0,seg0=0;/* dress state; mirror bounces since the last scattering vertex */
     vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1;float gl=1;bool avDone=false;vec3 avb(1);
     auto add=[&](vec3 c){c=c*beta;if(!(c.x>=0&&c.y>=0&&c.z>=0)||!std::isfinite(c.x+c.y+c.z))return;if(hadDiff){float m=maxc(c);if(m>clampV)c*=clampV/m;}else{float m=maxc(c);if(m>200)c*=200/m;}L+=c;};
     for(int depth=0;depth<maxDepth;){

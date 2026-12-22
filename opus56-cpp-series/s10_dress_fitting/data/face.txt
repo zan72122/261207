@@ -5,7 +5,7 @@ T head/head-invertedtriangular 0.12
 T head/head-age-decr .30
 T head/head-fat-decr 0.0
 T head/head-scale-horiz-decr 0.4
-T eyes/@-eye-scale-incr 0.55
+T eyes/@-eye-scale-incr 0.68
 T eyes/@-eye-corner2-up 0.05
 T eyes/@-eye-bag-decr .45
 T eyebrows/eyebrows-trans-up .15
@@ -34,10 +34,10 @@ T cheek/@-cheek-bones-incr .30
 T cheek/@-cheek-trans-up .20
 T ears/@-ear-scale-decr .35
 T ears/@-ear-wing-decr .45
-T face/mouthSmileLeft 0.55
-T face/mouthSmileRight 0.5
-T face/cheekSquintLeft .18
-T face/cheekSquintRight .18
+T face/mouthSmileLeft 0.66
+T face/mouthSmileRight 0.60
+T face/cheekSquintLeft .26
+T face/cheekSquintRight .26
 T face/browInnerUp .10
 T face/eyeWideLeft 0.42
 T face/eyeWideRight 0.42

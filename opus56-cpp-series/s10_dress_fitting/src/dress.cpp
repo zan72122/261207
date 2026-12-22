@@ -11,8 +11,8 @@ static float botLine(vec3 q){float ax=std::fabs(q.x);float f=smooth(-.1f,.5f,q.z
 vec3 gownColor(int st,float v){float t=smooth(0,1,v);switch(st){
   case 0:return mix(oklch(.885f,.034f,72),oklch(.925f,.024f,82),t);          // silk: champagne
   case 1:return mix(oklch(.23f,.090f,282),oklch(.33f,.135f,296),t);          // stardust: night indigo into violet
-  case 2:return mix(oklch(.62f,.150f,8),oklch(.72f,.120f,12),t);             // petals: rose
-  default:return mix(oklch(.86f,.036f,222),oklch(.92f,.026f,214),t);}}       // ice: pale glacier
+  case 2:return mix(oklch(.74f,.110f,8),oklch(.42f,.150f,8),t);             // petals: rose
+  default:return mix(oklch(.935f,.022f,215),oklch(.62f,.085f,246),smooth(.05f,1.05f,v));}}       // ice: pale glacier
 struct TorsoHit{vec3 p,n,q;};
 struct Torso{ PolyMesh pm; std::vector<vec3> Q,N; }; // subdivided posed torso w/ rest coords
 static Torso&torso(){static Torso*t=nullptr;if(t)return *t;t=new Torso;Human&H=princess().H;PolyMesh pm;pm.P=H.W;pm.V.assign(4,std::vector<float>(H.P.size()));std::vector<char> armB(H.B.size(),0);for(size_t i=0;i<H.B.size();i++){int k=i;while(k>=0){if(H.B[k].name.rfind("upperarm01",0)==0){armB[i]=1;break;}k=H.B[k].parent;}}
@@ -53,14 +53,14 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
   auto weave=[](vec2 q,float pix){ // satin weave micro relief, q in mm
     if(pix>.00045f)return 0.f;float a=std::sin(q.x*2*PI/.22f),b=std::sin(q.y*2*PI/.30f+(std::floor(q.x/.22f)*2.2f));return .000010f*(a*.6f+.4f*b);};
   Material sat_;sat_.name="satin";sat_.eval=[=](const Hit&h,Surf&s){float v=h.uv.y;vec3 p=h.p;float n=fbm(p*6.f,3);
-    vec3 c=gownColor(h.state,v);if(h.state==1){float a=h.uv.x*2*PI;vec3 q(std::cos(a)*1.4f,std::sin(a)*1.4f,v*2.6f);float ph=2*a*.5f*2+4.2f*v*2;float bd=std::pow(.5f+.5f*std::cos(ph+1.1f*noise(q)),2.2f)*smooth(.05f,.35f,v);float cl=sat(.5f+.7f*fbm(q*2.2f,4));c=mix(c,oklch(.52f,.170f,318),.70f*bd*cl);c=mix(c,oklch(.55f,.110f,245),.45f*bd*sat(fbm(q*3.1f+vec3(7),3)));}c*=1+.05f*n;s.base=c;s.rough=.36f;s.spec=1.3f;s.specTint=mix(vec3(1),c/std::max(.05f,maxc(c)),.35f);s.aniso=.55f;s.sheen=c*.22f;s.sheenRough=.38f;s.trans=c*.22f;
+    vec3 c=gownColor(h.state,v);if(h.state==1){float a=h.uv.x*2*PI;vec3 q(std::cos(a)*1.4f,std::sin(a)*1.4f,v*2.6f);float ph=2*a*.5f*2+4.2f*v*2;float bd=std::pow(.5f+.5f*std::cos(ph+1.1f*noise(q)),2.2f)*smooth(.05f,.35f,v);float cl=sat(.5f+.7f*fbm(q*2.2f,4));c=mix(c,oklch(.52f,.170f,318),.70f*bd*cl);c=mix(c,oklch(.55f,.110f,245),.45f*bd*sat(fbm(q*3.1f+vec3(7),3)));}c*=1+.05f*n;s.base=c;s.rough=.36f;s.spec=1.3f;s.specTint=mix(vec3(1),c/std::max(.05f,maxc(c)),.35f);s.aniso=.55f;s.sheen=c*.22f;s.sheenRough=.38f;s.trans=c*.22f;if(h.state==0){s.metal=envF("SILKM",.34f);s.rough=.30f;s.aniso=.65f;s.sheen=c*.12f;s.trans=c*.12f;}
     if(h.pix<.0012f){float L=1.1f;vec2 q(h.uv.x*3500.f,v*L*1000.f);Frame f(h.ns,h.T);float e=.03f;float h0=weave(q,h.pix),hu=weave({q.x+e,q.y},h.pix),hv=weave({q.x,q.y+e},h.pix);vec3 n1=normalize(h.ns-f.t*((hu-h0)/(e*.001f))-f.b*((hv-h0)/(e*.001f)));s.n=bump(n1,p,.004f,[](vec3 q){return .00045f*fbm(q*38.f,2);});}};
   int mSat=S.mat(sat_);
   Material bod=sat_;bod.name="bodiceSatin";auto Qs=std::make_shared<std::vector<vec3>>();auto Fs=std::make_shared<std::vector<std::array<uint32_t,3>>>();
   bod.eval=[=](const Hit&h,Surf&s){auto&f=(*Fs)[h.prim];vec3 q=(*Qs)[f[0]]*h.bary.x+(*Qs)[f[1]]*h.bary.y+(*Qs)[f[2]]*h.bary.z;float ax=std::fabs(q.x);
     // princess seams & centre front, boning channels with stitch rows
     float a=std::atan2(q.x,q.z-.3f);float seam=1e9f;for(float sa:{0.f,.52f,1.05f,1.75f,2.45f})seam=std::min(seam,std::fabs(std::fabs(a)-sa-.10f*std::sin((q.y-1.5f)*1.1f)*(sa>.1f?1:0))*std::max(.6f,length(vec2(q.x,q.z-.3f))));
-    s.base=gownColor(h.state,-.2f);s.base*=1+.05f*fbm(q*5.f,3);s.rough=.33f;s.spec=1.3f;s.specTint=mix(vec3(1),s.base/std::max(.05f,maxc(s.base)),.35f);s.aniso=-.5f;s.T=vec3(0,1,0);s.sheen=s.base*.2f;s.trans=vec3(0);(void)ax;
+    s.base=gownColor(h.state,-.2f);s.base*=1+.05f*fbm(q*5.f,3);s.rough=.33f;s.spec=1.3f;s.specTint=mix(vec3(1),s.base/std::max(.05f,maxc(s.base)),.35f);s.aniso=-.5f;s.T=vec3(0,1,0);s.sheen=s.base*.2f;s.trans=vec3(0);if(h.state==0){s.metal=.30f;s.rough=.30f;}(void)ax;
     auto hf=[&](float d,float y){float r=-.0011f*gauss(d,.012f)+.0009f*gauss(d-.055f,.022f);float st=.5f+.5f*std::sin(y*100*2*PI/2.2f);r-=.00035f*gauss(d-.10f,.0055f)*smooth(.25f,.6f,st);return r;};
     Frame fr(h.ns,vec3(0,1,0));float e=.004f;float ss=0;{float q2=0;(void)q2;}
     // derivative of seam distance w.r.t. horizontal is approx +-1 (dm -> 0.1 m)
@@ -70,7 +70,7 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
   Material pip=sat_;pip.name="piping";pip.eval=[](const Hit&h,Surf&s){s.base=gownColor(h.state,-.1f);s.rough=.34f;s.spec=1.3f;s.sheen=s.base*.2f;float tw=std::sin(h.uv.x*2600.f+h.uv.y*2*PI);Frame f(h.ns,h.T);s.n=normalize(h.ns+f.t*(.25f*tw));};int mPip=S.mat(pip);
   // tulle: hexagonal net; at distance becomes average opacity. glitter dots
   Material tul;tul.name="tulle";tul.thin=true;tul.eval=[](const Hit&h,Surf&s){float graz=std::fabs(dot(h.ns,h.wo));float a=.20f;vec2 q(h.uv.x*4200.f,h.uv.y*1180.f);if(h.pix<.00022f){vec2 g=q*(1/1.15f);float sx=1.7320508f;auto hexd=[&](vec2 p){vec2 r(1,sx),hh=r*.5f;auto md=[](float x,float m){return x-m*std::floor(x/m);};vec2 A(md(p.x,r.x)-hh.x,md(p.y,r.y)-hh.y),B(md(p.x-hh.x,r.x)-hh.x,md(p.y-hh.y,r.y)-hh.y);vec2 G=dot(A,A)<dot(B,B)?A:B;G.x=std::fabs(G.x);G.y=std::fabs(G.y);return .5f-std::max(G.x,G.x*.5f+G.y*(sx*.5f));};float d=hexd(g);float w=clampf(h.pix*1000/1.15f,.02f,.3f);a=mix(.20f,1-smooth(.055f,.055f+w,d),1-smooth(.00012f,.00022f,h.pix));}
-    s.alpha=1-std::pow(1-a,1/std::max(.22f,graz));s.alpha=sat(s.alpha);s.base=mix(gownColor(h.state,h.uv.y),oklch(.93f,.03f,300),.25f);s.trans=s.base*.55f;s.rough=.45f;s.spec=.8f;s.alphaTint=vec3(1);
+    s.alpha=1-std::pow(1-a,1/std::max(.22f,graz));s.alpha=sat(s.alpha);s.base=mix(gownColor(h.state,h.uv.y),oklch(.50f,.150f,292),.35f);s.trans=s.base*.55f;s.rough=.45f;s.spec=.8f;s.alphaTint=vec3(1);
     vec3 cid=hash3((int)std::floor(q.x/9),(int)std::floor(q.y/9),3);if(cid.x<.10f+.25f*h.uv.y){vec2 c((std::floor(q.x/9)+.2f+.6f*cid.y)*9,(std::floor(q.y/9)+.2f+.6f*cid.z)*9);float rr=length(q-c);if(rr<.85f){s.alpha=.85f;s.base=oklch(.955f,.028f,350);s.metal=.25f;s.rough=.14f;s.spec=1.f;vec3 r=hash3((int)(c.x*7),(int)(c.y*7),9)*2-1;s.n=normalize(h.ns+r*.42f);}}};
   int mTul=S.mat(tul);
   Material lac;lac.name="lace";lac.thin=true;lac.eval=[](const Hit&h,Surf&s){vec2 q(h.uv.x*1000,h.uv.y*17);float cell=6.2f;float x=q.x/cell;float cx=(x-std::floor(x)-.5f)*cell;float edge=15.2f+1.7f*std::cos(cx/cell*2*PI);float a=0;auto ln=[&](float d,float wd){a=std::max(a,1-smooth(wd,wd+.10f+h.pix*600,std::fabs(d)));};
@@ -95,6 +95,6 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
   // ---- skirts ----
   std::string wk;{uint32_t q=hashc((uint32_t)(envF("SPIN",2.9f)*1000+envF("DRAG",1.5f)*77),srcHash("src/cloth.h"));for(auto&p:waist)for(int k=0;k<3;k++)q=hashc(q,(uint32_t)(int)std::lround(p[k]*2000));wk="_"+std::to_string(q);}
   Mesh sk=cached("skirt8"+wk,[&]{Cloth c=simSkirt(waist,.0f,7.4f,2.2f,1.075f,1.16f,3,.10f);return c.mesh();});S.add(sk,mSat);
-  Mesh tl=cached("tulle8"+wk,[&]{Cloth c=simSkirt(waist,.022f,8.6f,2.5f,1.095f,1.19f,11,.05f);return c.mesh();});S.add(tl,mTul,14);gDress.tulle=tl;gDress.skirt=sk;
+  Mesh tl=cached("tulle8"+wk,[&]{Cloth c=simSkirt(waist,.022f,8.6f,2.5f,1.095f,1.19f,11,.05f);return c.mesh();});S.add(tl,mTul,2);gDress.tulle=tl;gDress.skirt=sk;
   for(auto*m:{&sk}){int U=0;while(U<(int)m->UV.size()&&m->UV[U].y==0)U++;std::vector<vec3> hp;hemPts(*m,U,hp,(int)(m->P.size()/U)-1);S.add(sweep(hp,[](float,float th){return vec2(.0024f*std::cos(th),.0024f*std::sin(th));},(int)hp.size(),8,true),mPip);}
 }
