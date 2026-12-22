@@ -30,7 +30,7 @@ void buildMaterials(World&w){Scene&s=w.s;
       float a=sat(F+dirt*(1-F));s.alpha=s.sh?sat(.09f+dirt*.7f):a;s.alphaTint=mix(tint,oklch(.93f,.03f,150),id.z*.35f);if(s.sh)return;
       if(F>.0f){float k=F/std::max(1e-4f,a);s.metal=k;}s.base=mix(oklch(.80f,.022f,110),oklch(.97f,.012f,200),s.metal);s.rough=mix(.7f,.03f,s.metal);s.trans=oklch(.88f,.02f,120)*(.5f*(1-s.metal));
       auto H=[&](float x,float y){vec3 q(x*3.1f+id.x*31,y*1.3f+id.y*17,id.z*7);return .0011f*fbm(q,2)+.00012f*noise(vec3(x*21,y*4.2f,id.x*9));};float e=.004f;float hx=(H(h.uv.x+e,h.uv.y)-H(h.uv.x-e,h.uv.y))/(2*e),hy=(H(h.uv.x,h.uv.y+e)-H(h.uv.x,h.uv.y-e))/(2*e);Frame f(h.ns,h.T);s.defl=(f.t*hx+f.b*hy)*(1.3f);s.n=normalize(h.ns-(f.t*hx+f.b*hy)*1.0f);};w.mPane=s.mat(m);}
-  {Material m;m.name="blown glass";m.kind=MK::DIELECTRIC;m.medium=w.dGlass;m.caustic=true;m.eval=[](const Hit&h,Surf&s){s.rough=0;if(!s.sh)s.n=bump(h.ns,h.po,.002f,[](vec3 q){return .00030f*fbm(q*vec3(9,26,9),2);});};w.mGlass=s.mat(m);}
+  {Material m;m.name="blown glass";m.glint=.06f;m.kind=MK::DIELECTRIC;m.medium=w.dGlass;m.caustic=true;m.eval=[](const Hit&h,Surf&s){s.rough=0;if(!s.sh)s.n=bump(h.ns,h.po,.002f,[](vec3 q){return .00030f*fbm(q*vec3(9,26,9),2);});};w.mGlass=s.mat(m);}
   {Material m;m.name="crystal";m.kind=MK::DIELECTRIC;m.medium=w.dCrystal;m.caustic=true;m.eval=[](const Hit&,Surf&s){s.rough=.0f;};w.mCrystal=s.mat(m);}
   {Material m;m.name="water";m.kind=MK::DIELECTRIC;m.medium=w.dWater;m.caustic=true;m.eval=[](const Hit&,Surf&s){s.rough=0;};w.mWater=s.mat(m);}
   // ---- painted cast iron: cream-sage gloss paint with brush relief, rust only in worn seams
