@@ -103,13 +103,14 @@ fn chiselled(h: &Hit, base: f32) -> (f32, f32) {
     let f = sat(f * (1.0 - 0.7 * groove) + 0.72 * edge);
     (f.max(cap * 0.93), (1.0 - patch) * (1.0 - edge))
 }
-/// 柱や飾りの彫った氷
-pub fn carved(s: &mut Scene, med: MedId, frost: f32) -> MatId {
+/// 柱や飾りの彫った氷。`least`=霜の下限（雪に近い白い氷にしたいとき）
+pub fn carved(s: &mut Scene, med: MedId, frost: f32, least: f32) -> MatId {
     s.mat(Material::Glass {
         surf: Box::new(move |h| {
             // ゆるい波打ちと、縦に流れて再び凍った筋、細かな鑿跡
             let n = relief(h, 1.0, 0.003, |p| 0.0013 * fbm(p * 24.0, 2) + 0.0016 * perlin(v3(p.x * 34.0, p.y * 2.6, p.z * 34.0)) + 0.0004 * perlin(p * 95.0));
             let (fr, wet) = chiselled(h, frost);
+            let fr = fr.max(least);
             Dielectric {
                 rough: lerp(lerp(0.13, 0.05, wet), 0.34, sat(fr * 1.4)),
                 ior: 1.31,

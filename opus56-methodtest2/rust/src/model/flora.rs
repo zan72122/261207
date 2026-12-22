@@ -327,12 +327,12 @@ pub fn plant() -> Vec<Plant> {
     for _ in 0..13000 {
         let (x, z) = (g.r(-2.3, 2.4), g.r(0.15, 5.6));
         let d = bed(x, z);
-        if !(0.03..0.92).contains(&d) {
+        if !(0.03..0.78).contains(&d) {
             continue;
         }
         // 群れて咲く
         let cl = fbm(v3(x * 1.9, 5.0, z * 1.9), 3) + 0.22;
-        if g.f() > sat(cl * 2.4 + 0.12) * sstep(0.92, 0.16, d) {
+        if g.f() > sat(cl * 2.4 + 0.12) * sstep(0.80, 0.16, d) {
             continue;
         }
         let open = 1.16 - d * 1.45 + g.r(-0.25, 0.15);
@@ -346,7 +346,17 @@ pub fn plant() -> Vec<Plant> {
         } else {
             (Kind::Primula, 0.044, g.r(1.15, 1.55))
         };
+        // 外側ほど芽吹いたばかりで背が低い。根元には必ず緑を添える（茎だけが雪から突き出ると棒に見える）
+        let s = s * lerp(1.0, 0.50, sstep(0.22, 0.72, d));
         put(&mut g, k, x, z, open, r, s, &mut o, &mut taken);
+        if d > 0.26 {
+            let (t, a, b) = (g.r(0.55, 0.85), g.r(-0.012, 0.012), g.r(-0.012, 0.012));
+            put(&mut g, Kind::Moss, x + a, z + b, 1.0, 0.0, t, &mut o, &mut taken);
+            for _ in 0..2 {
+                let (t, a, b) = (g.r(0.40, 0.62), g.r(-0.02, 0.02), g.r(-0.02, 0.02));
+                put(&mut g, Kind::Tuft, x + a, z + b, 1.0, 0.0, t, &mut o, &mut taken);
+            }
+        }
     }
     // 草と苔（花の足元を埋める）
     for _ in 0..24000 {

@@ -25,9 +25,9 @@ pub fn shots() -> Vec<Shot> {
     let face = PRINCESS + v3(0.08, 1.52, 0.05);
     let g = Grade::default();
     vec![
-        Shot { name: "hall", cam: cam(v3(-0.55, 1.66, 6.5), v3(0.16, 1.52, 0.0), 42.0, v3(0.0, 1.4, 0.0), 0.010), w: 2560, h: 1440, grade: g },
+        Shot { name: "hall", cam: cam(v3(-0.55, 1.66, 6.5), v3(0.16, 1.52, 0.0), 42.0, v3(0.0, 1.4, 0.0), 0.010), w: 2560, h: 1440, grade: Grade { ev: -0.10, contrast: 1.7, ..g } },
         Shot { name: "portrait", cam: cam(v3(1.15, 1.62, 2.1), face + v3(0.135, -0.105, 0.0), 20.0, face, 0.014), w: 1440, h: 1800, grade: Grade { ev: -0.55, ..g } },
-        Shot { name: "touch", cam: cam(v3(0.12, 1.66, 2.25), v3(0.02, 1.585, -0.25), 28.0, v3(-0.05, 1.6, -0.22), 0.010), w: 2160, h: 1440, grade: g },
+        Shot { name: "touch", cam: cam(v3(0.12, 1.66, 2.25), v3(0.02, 1.585, -0.25), 28.0, v3(-0.05, 1.6, -0.22), 0.010), w: 2160, h: 1440, grade: Grade { ev: -0.08, contrast: 1.6, ..g } },
         // 小川を手前に、花越しに二人を見上げる縦の一枚
         Shot { name: "story", cam: cam(v3(0.62, 0.62, 5.2), v3(0.06, 1.02, 0.0), 32.0, v3(-0.2, 0.9, 0.2), 0.010), w: 1440, h: 1800, grade: g },
         Shot { name: "bloom", cam: cam(v3(-0.98, 0.40, 3.55), v3(0.02, 0.21, 1.2), 34.0, v3(-0.45, 0.1, 2.35), 0.009), w: 2160, h: 1440, grade: g },
@@ -76,7 +76,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
         let crack = sstep(0.735, 0.80, tile().get(v3(p.x * 2.1 + p.y * 0.8, p.y * 1.0, p.z * 2.1 - p.y * 0.5))[1]);
         sat(0.045 + 0.24 * core * (0.6 + 1.2 * tile().get(p * 5.0)[0]) + 0.95 * crack)
     });
-    let col = ice::carved(&mut s, deep, 0.26);
+    let col = ice::carved(&mut s, deep, 0.26, 0.0);
     let c = d.cell(0.0075);
     let g = s.geom(Geom::mesh(cached("column", &[HALL], c, || edged(hall::column(c), 0.006))));
     for z in COL_Z {
@@ -86,7 +86,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
         }
     }
     let cloudy = ice::ice_medium(&mut s, oklch(0.87, 0.050, 220.0), 0.28, 4.0, |p| sat(0.35 + 0.9 * tile().get(p * 7.0)[0]));
-    let rib = ice::carved(&mut s, cloudy, 0.80);
+    let rib = ice::carved(&mut s, cloudy, 0.80, 0.74);
     let c = d.cell(0.0085);
     let g = s.geom(Geom::mesh(cached("rib", &[HALL], c, || edged(hall::rib(c), 0.006))));
     for z in hall::bays() {
@@ -115,7 +115,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     }
     // つらら
     let clear = ice::ice_medium(&mut s, oklch(0.92, 0.035, 215.0), 0.30, 1.0, |p| sat(0.2 + tile().get(p * 9.0)[0]));
-    let icm = ice::carved(&mut s, clear, 0.06);
+    let icm = ice::carved(&mut s, clear, 0.06, 0.0);
     let ics: Vec<GeomId> = (0..7).map(|k| s.geom(Geom::mesh(hall::icicle(k, 0.16 + 0.07 * k as f32, 0.013 + 0.003 * k as f32)))).collect();
     for z in hall::bays() {
         for sx in [-1.0f32, 1.0] {
@@ -130,7 +130,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     // ---- 台座とユニコーン ----
     let pmed = ice::ice_medium(&mut s, oklch(0.80, 0.085, 226.0), 0.55, 2.2, |p| sat(0.12 + 0.9 * tile().get(p * 3.2)[0] + 0.9 * (tile().get(p * 2.2)[1] - 0.58).max(0.0)));
     let ped = ice::pedestal(&mut s, pmed);
-    let stand = ice::carved(&mut s, pmed, 0.20);
+    let stand = ice::carved(&mut s, pmed, 0.20, 0.0);
     let c = d.cell(0.009);
     let g = s.geom(Geom::mesh(cached("pedestal", &[PROPS, LAYOUT], c, || edged(props::pedestal(c), 0.007))));
     s.add("台座", g, Xf::translate(PED), &[ped]);
@@ -163,7 +163,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     let ch = props::chandelier();
     let hang = v3(0.35, 4.75, -1.9);
     let hx = Xf::new(M3::scale(V3::splat(1.25)), hang);
-    let cm = ice::carved(&mut s, clear, 0.05);
+    let cm = ice::carved(&mut s, clear, 0.05, 0.0);
     s.add_mesh("灯架の氷", ch.ice.transformed(&hx), &[cm]);
     let wax = s.opaque(|h| {
         let mut m = Principled::matte(oklch(0.93, 0.035, 85.0).albedo(), h.ns);

@@ -602,9 +602,16 @@ impl<'a> Tracer<'a> {
                     }
                     let (uc, u) = (s.d1(), s.d2());
                     let Some(sm) = g.sample(wo, uc, u, eta) else { break };
-                    let wi = fr.to_world(sm.wi);
+                    let mut wi = fr.to_world(sm.wi);
                     if wi.dot(ng) * sm.wi.z <= 0.0 {
-                        break;
+                        if sm.transmit {
+                            break;
+                        }
+                        // さざ波の法線では反射が面の下へ向く浅い角度: 打ち切ると黒い点になるので、面そのもので反射させる
+                        wi = (ng * (2.0 * hit.wo.dot(ng)) - hit.wo).norm();
+                        if wi.dot(ng) <= 0.0 {
+                            break;
+                        }
                     }
                     beta *= sm.w;
                     own = match own {
