@@ -8,6 +8,7 @@ static float lobes(float x,const float (*L)[4],int n){float z=-1e9f;for(int i=0;
 static float frontZ(float x){static const float L[][4]={{-9,2.2f,1.1f,.9f},{-6.3f,1.7f,.9f,.8f},{-4.1f,1.4f,1.15f,.8f},{-2.25f,1.05f,.86f,.60f},{-.95f,.95f,1.16f,.62f},{.55f,1.10f,.93f,.55f},{2.05f,1.0f,1.22f,.62f},{3.6f,1.3f,.95f,.7f},{5.5f,1.5f,1.2f,.8f},{8.2f,2.1f,1.0f,.9f}};return lobes(x,L,10)+.022f*n2(x*3.1f,0,1)+.007f*n2(x*13,0,2);}
 static float bore2(float x){static const float L[][4]={{-7,2.5f,-1.2f,.9f},{-3.4f,1.7f,-.95f,.6f},{-1.0f,1.5f,-1.35f,.5f},{1.5f,1.6f,-.92f,.6f},{4.2f,1.9f,-1.3f,.7f},{8,2.5f,-1.0f,.9f}};return lobes(x,L,6)+.05f*n2(x*2.3f,0,3);}
 static float bore3(float x){static const float L[][4]={{-8,2.9f,-3.0f,.9f},{-3.9f,2.3f,-2.7f,.7f},{.2f,2.5f,-3.1f,.7f},{4.4f,2.6f,-2.75f,.8f},{9,3,-3.1f,.9f}};return lobes(x,L,5)+.08f*n2(x*1.7f,0,4);}
+static float boreOn2(float x){return smooth(-.35f,.15f,n2(x*.55f,0,44));}static float boreOn3(float x){return smooth(-.45f,.05f,n2(x*.38f,0,54));}
 // ---- footprints leading to her: heel, ball and toes pressed into the drained sand ----
 struct Foot{float x,z,a;int side;};static const Foot FEET[]={{1.42f,3.05f,.16f,1},{1.10f,2.62f,.20f,-1},{1.13f,2.10f,.24f,1},{.82f,1.72f,.26f,-1},{.86f,1.28f,.22f,1}};
 static float footprint(float x,float z){float h=0;for(auto&f:FEET){float c=std::cos(f.a),s=std::sin(f.a);float dx=x-f.x,dz=z-f.z;float u=dx*c-dz*s,v=dx*s+dz*c;/* v>0 = heel side (towards camera) */u*=f.side;if(std::fabs(u)>.12f||std::fabs(v)>.2f)continue;
@@ -21,9 +22,9 @@ static float ripple(float x,float z,float t){ // small capillary/gravity ripples
   float a=0;static const float K[][3]={{.31f,.95f,21},{-.42f,.90f,33},{.12f,1.f,47},{-.75f,.66f,64},{.62f,.78f,91},{-.18f,.98f,128}};float wx=x+.05f*n2(x*2.2f,z*2.2f,t+8),wz=z+.05f*n2(x*2.2f,z*2.2f,t+9);for(auto&k:K){float ph=(k[0]*wx+k[1]*wz)*k[2]+t;a+=std::sin(ph)*(7.f/k[2])*(.6f+.6f*n2(x*1.3f+k[2],z*1.3f,t));}return a;}
 static float waterAt(float x,float z,float*foamBreak=nullptr){float d=frontZ(x)-z;if(d<=0)return sandH(x,z)-.02f*sat(-d*8)-.002f;
   float th=.0050f*std::sqrt(1-std::exp(-d/.010f))+.0205f*smooth(0,2.3f,d);
-  float d2=bore2(x)-z,d3=bore3(x)-z;auto step=[&](float q,float H){return q>0?H*std::sqrt(1-std::exp(-q/.02f))*std::exp(-q/.55f):0.f;};th+=step(d2,.017f)+step(d3,.034f);
+  float d2=bore2(x)-z,d3=bore3(x)-z;auto step=[&](float q,float H){return q>0?H*std::sqrt(1-std::exp(-q/.02f))*std::exp(-q/.55f):0.f;};th+=step(d2,.013f*boreOn2(x))+step(d3,.026f*boreOn3(x));
   th+=ripple(x,z,1.3f)*.0021f*smooth(.02f,.9f,d);
-  float sheet=sandH(x,z)+th;float k=smooth(-1.2f,-3.0f,z);if(k<=0)return sheet;float sea=-.010f+step(d3,.030f)+ripple(x*.6f,z*.6f,2.f)*.004f;(void)foamBreak;return mix(sheet,sea,k);}
+  float sheet=sandH(x,z)+th;float k=smooth(-1.2f,-3.0f,z);if(k<=0)return sheet;float sea=-.010f+step(d3,.026f*boreOn3(x))+ripple(x*.6f,z*.6f,2.f)*.004f;(void)foamBreak;return mix(sheet,sea,k);}
 float waterY(float x,float z){return waterAt(x,z);}
 float waterDepth(float x,float z){return frontZ(x)-z>0?waterAt(x,z)-sandH(x,z):-1.f;}
 float filmAt(float x,float z){float d=z-frontZ(x);float dry=smooth(.35f,1.75f,d+.35f*f2(x*1.1f,z*1.6f,3,11)+.10f*n2(x*5,z*7,12));return 1-dry;}
@@ -48,8 +49,8 @@ float foamAt(float x,float z,float pix){float d=frontZ(x)-z;if(z<-4.5f)return 0;
   float gr=.5f+.5f*n2(x*95,z*95,20);float f=0;
   if(d>-.004f){float th=.017f+.014f*n2(x*4.2f,0,21)+.010f*n2(x*17,0,22);float edge=smooth(-.003f,.002f,d)*smooth(th,th*.55f,d-.006f*gr)*smooth(-.55f,-.1f,n2(x*2.6f,0,23)+.25f*n2(x*9,0,24)+.25f);f=std::max(f,edge);
     float env=.92f*std::exp(-d/.30f)+.42f*std::exp(-sqr((d-.70f)/.22f))*smooth(-.2f,.4f,n2(x*1.1f,0,25));f=std::max(f,lace(env,.085f,31));}
-  float d2=bore2(x)-z;if(d2>-.004f){float on=smooth(-.35f,.15f,n2(x*.55f,0,44));float th=.034f+.045f*n2(x*2.3f,0,41)+.018f*n2(x*11,0,45);float edge=smooth(-.003f,.003f,d2)*smooth(th,th*.4f,d2-.012f*gr-.02f*n2(x*24,z*24,46))*smooth(.004f,.02f,th);f=std::max(f,edge*on);f=std::max(f,on*lace(1.02f*std::exp(-d2/.42f),.12f,43));}
-  float d3=bore3(x)-z;if(d3>-.006f){float th=.10f+.11f*n2(x*1.3f,0,51)+.05f*n2(x*5,z*5,52);float edge=smooth(-.005f,.004f,d3)*smooth(th,th*.4f,d3-.012f*gr);f=std::max(f,edge);f=std::max(f,lace(1.12f*std::exp(-d3/.85f),.20f,53));}
+  float d2=bore2(x)-z;if(d2>-.004f){float on=boreOn2(x);float th=.060f+.060f*n2(x*2.3f,0,41)+.022f*n2(x*11,0,45);float edge=smooth(-.003f,.003f,d2)*smooth(th,th*.4f,d2-.012f*gr-.02f*n2(x*24,z*24,46))*smooth(.004f,.02f,th);f=std::max(f,edge*on);f=std::max(f,on*lace(1.02f*std::exp(-d2/.42f),.12f,43));}
+  float d3=bore3(x)-z;if(d3>-.006f){float on=boreOn3(x);float th=.16f+.15f*n2(x*1.3f,0,51)+.06f*n2(x*5,z*5,52);float edge=smooth(-.005f,.004f,d3)*smooth(th,th*.35f,d3-.012f*gr-.05f*f2(x*9,z*9,2,55));f=std::max(f,edge*on);f=std::max(f,on*lace(1.12f*std::exp(-d3/.85f),.20f,53));}
   // stranded line of the previous run-up on the drained sand
   if(d<0){float r=z-(frontZ(x*.9f+.7f)+.42f+.08f*n2(x*1.7f,0,61));float line=smooth(.011f,.003f,std::fabs(r+.012f*n2(x*9,0,62)))*smooth(.05f,.35f,n2(x*3.7f,0,63)+.18f);f=std::max(f,.8f*line*gr);}
   (void)pix;return sat(f);}
@@ -67,9 +68,11 @@ void buildShore(World&w){Scene&S=w.s;const bool lo=gDetail<.8f;
       s.coat=under?0:mix(.35f,1.f,film);s.coatRough=mix(.42f,.055f,smooth(.15f,.95f,film));s.coatIor=1.333f;
       float fo=under?0:foamAt(p.x,p.z,h.pix);if(fo>0){s.base=mix(s.base,oklch(.90f,.022f,70),fo);s.coat*=1-fo;s.rough=.5f;}};w.mSand=S.mat(m);}
   {Medium m;m.ior=1.335f;m.sigA=[]{vec3 T=oklch(.80f,.075f,195);float D=.85f;return vec3(-std::log(T.x)/D,-std::log(T.y)/D,-std::log(T.z)/D);}();w.dSea=S.medium(m);}
-  {Material m;m.name="sea";m.noCard=true;m.kind=MK::DIELECTRIC;m.medium=w.dSea;m.eval=[](const Hit&h,Surf&s){vec3 p=h.p;float far=length(vec2(p.x,p.z-3.7f));float foam=h.A.x;float rough=.0f;
+  {Material m;m.name="sea";m.noCard=true;m.kind=MK::DIELECTRIC;m.medium=w.dSea;m.eval=[](const Hit&h,Surf&s){vec3 p=h.p;float far=length(vec2(p.x,p.z-3.7f));float foam=h.A.x;float rough=.0f;if(h.A.y>.04f){// foam stretched up the face: thin ridged threads, a few of them, never patches
+    float wx=p.x*2.6f+.55f*f2(p.x*1.7f,p.y*3.f,3,95),wy=p.y*2.2f+.35f*f2(p.x*2.3f,p.y*4.f,3,96);float r1=std::fabs(n2(wx,wy,91)),r2=std::fabs(n2(wx*2.3f,wy*1.9f,97));
+    float thr=smooth(.055f,.0f,r1)+.55f*smooth(.05f,.0f,r2);float mask=smooth(-.10f,.35f,n2(p.x*.55f,p.y*.8f,92));foam=std::max(foam,.42f*std::min(1.f,thr)*mask*smooth(.05f,.25f,h.A.y)*smooth(1.f,.6f,h.A.y));}
       if(p.z>-4.6f)foam=std::max(foam,foamAt(p.x,p.z,h.pix));
-      if(far>4.2f&&!s.sh){float gx,gz,lost;float k=smooth(-2.4f,-6.f,p.z)*.9f+.10f;float minL=std::max(.10f,h.pix*3.2f);seaGrad(p.x,p.z,minL,gx,gz,lost);float gzv=smooth(.02f,.25f,std::fabs(h.wo.y))*.5f+.5f;s.n=normalize(h.ns-vec3(gx,0,gz)*(k*gzv));rough=std::sqrt(std::sqrt(sat(2*lost*k*k)));}
+      if(far>4.2f&&!s.sh){float gx,gz,lost;float k=smooth(-2.4f,-6.f,p.z)*.9f+.10f;float minL=std::max(.10f,h.pix*3.2f);seaGrad(p.x,p.z,minL,gx,gz,lost);float gzv=smooth(.02f,.25f,std::fabs(h.wo.y))*.5f+.5f;s.n=normalize(h.ns-vec3(gx,0,gz)*(k*gzv));if(h.A.y>.03f){float a=smooth(.03f,.3f,h.A.y);s.n=normalize(s.n+vec3(f2(p.x*5.5f,p.z*2+p.y*7,3,93),.6f*f2(p.x*3.f,p.y*16,3,94),0)*(.34f*a));}rough=std::sqrt(std::sqrt(sat(2*lost*k*k)));}
       else if(!s.sh&&h.pix<.004f){s.n=bump(h.ns,p,std::max(.0012f,h.pix),[](vec3 q){return .00016f*n2(q.x*31,q.z*37,81)+.00005f*n2(q.x*90,q.z*90,82);});}
       s.rough=std::max(.032f,std::min(.34f,rough));
       float br=1;if(foam>0){float md=n2(p.x*60,p.z*60,83)*.5f+.5f;foam=sat(foam*1.25f-.22f*md);if(h.pix<.0022f&&!s.sh){float c=1100/3.2f;Vor v=worley(vec3(p.x*c,.5f,p.z*c),.8f);Vor v2=worley(vec3(p.x*c*.42f,3.5f,p.z*c*.42f),.9f);vec3 q=normalize(vec3(v.c.x-p.x*c,.55f,v.c.z-p.z*c)*vec3(-1,1,-1));vec3 q2=normalize(vec3(v2.c.x-p.x*c*.42f,.6f,v2.c.z-p.z*c*.42f)*vec3(-1,1,-1));float k=(1-smooth(.0008f,.0022f,h.pix))*sat(foam*1.5f);s.n=normalize(mix(s.n,normalize(q+q2*.8f),.55f*k));br=1-.30f*k*smooth(.25f,.05f,v.f2-v.f1);}}
@@ -80,7 +83,7 @@ void buildShore(World&w){Scene&S=w.s;const bool lo=gDetail<.8f;
   {int NU=lo?520:1300,NV=lo?460:1150;Mesh m=gridMesh(NU,NV,[&](float u,float v){float a=u*2-1,b=v*2-1;float x=-.1f+2.1f*a+42*std::pow(std::fabs(a),7.f)*(a<0?-1:1);float z=1.35f+1.85f*b+(b<0?-46*std::pow(-b,6.f):28*std::pow(b,8.f));return vec3(x,sandH(x,z),z);});
     m.normals();for(auto&n:m.N)if(n.y<0)n=-n;for(auto&f:m.F)if(cross(m.P[f[1]]-m.P[f[0]],m.P[f[2]]-m.P[f[0]]).y<0)std::swap(f[1],f[2]);S.add(m,w.mSand);}
   // ---- water mesh: polar grid around the camera foot, rows spaced by projected distance ----
-  {Mesh m=cached("sea5",[&]{const int NA=lo?760:2000,NB=lo?620:1500,NZ=lo?90:260;Mesh m;const vec3 O(-.1f,0,3.72f);const float hc=.62f,A=78*PI/180;std::vector<float> rows; // z = const rows: even in projected height, with extra rows through every breaker
+  {Mesh m=cached("sea6",[&]{const int NA=lo?760:2000,NB=lo?620:1500,NZ=lo?90:260;Mesh m;const vec3 O(-.1f,0,3.72f);const float hc=.62f,A=78*PI/180;std::vector<float> rows; // z = const rows: even in projected height, with extra rows through every breaker
       {std::vector<float> R0;for(int j=0;j<=NB;j++){float ang=mix(24.f*PI/180,.012f*PI/180,std::pow(j/float(NB),.92f));R0.push_back(hc/std::tan(ang));}for(auto&b:BR){float c=O.z-b.z,hw=1.15f+b.H;for(int k=0;k<=NZ;k++)R0.push_back(c-hw+2*hw*k/NZ);}std::sort(R0.begin(),R0.end());for(float r:R0)if(rows.empty()||r-rows.back()>1e-3f)rows.push_back(r);}
       const int NR=rows.size()-1;m.P.resize((size_t)(NA+1)*(NR+1));m.A.resize(m.P.size());std::vector<char> ok(m.P.size(),1);
       pfor(NR+1,[&](size_t j){float r=rows[j];for(int i=0;i<=NA;i++){float a=(i/float(NA)*2-1);a=A*(.50f*a+.50f*a*a*a);float x=O.x+r*std::tan(a),z=O.z-r;size_t id=j*(NA+1)+i;float sp=std::max(r*A*2/NA*.6f,r*r/hc*(24.f*PI/180/NB));float fo=0,le=0,leS=0,cr=0;float y;
