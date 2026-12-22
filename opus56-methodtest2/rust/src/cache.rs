@@ -47,8 +47,9 @@ pub fn fnv(parts: &[&str], extra: &str) -> u64 {
     }
     h
 }
-/// すべての造形が依存する土台
-const BASE: [&str; 5] = [include_str!("math.rs"), include_str!("mesh.rs"), include_str!("noise.rs"), include_str!("rng.rs"), include_str!("sdf.rs")];
+/// すべての造形が依存する土台。
+/// （bvh_ray.rs を入れ忘れ、光線投射を直したのに古い髪を読み続けた事故のあと、土台は全部入れる）
+const BASE: [&str; 8] = [include_str!("bvh.rs"), include_str!("bvh_ray.rs"), include_str!("cloth.rs"), include_str!("math.rs"), include_str!("mesh.rs"), include_str!("noise.rs"), include_str!("rng.rs"), include_str!("sdf.rs")];
 
 pub fn cached<T: Blob>(name: &str, src: &[&str], param: f32, f: impl FnOnce() -> T) -> T {
     let mut all = BASE.to_vec();
@@ -64,7 +65,6 @@ pub fn cached<T: Blob>(name: &str, src: &[&str], param: f32, f: impl FnOnce() ->
     let t = Instant::now();
     let m = f();
     eprintln!("  造形 {name}: {:.1}s", t.elapsed().as_secs_f32());
-    // 同じ名前の古いものを消す
     let _ = std::fs::create_dir_all("cache");
     let tmp = format!("{path}.tmp{}", std::process::id());
     let ok = std::fs::File::create(&tmp).and_then(|fl| {

@@ -326,7 +326,7 @@ pub fn build(b: &Body, q: f32) -> Curves {
         })
         .collect();
     // ---- 上の髪: 分け目から編み込みへ梳く ----
-    let nt = (46_000.0 * q) as usize;
+    let nt = (62_000.0 * q) as usize;
     let top: Vec<Curves> = (0..64u64)
         .into_par_iter()
         .map(|w| {
@@ -341,6 +341,11 @@ pub fn build(b: &Body, q: f32) -> Curves {
                 let hl = hairline(a);
                 // 生え際は揺らぎつきで薄くなる
                 let edge = el - hl - 1.6 * perlin(v3(a * 0.21, 3.0, 0.0));
+                // 分け目のきわは密に植える（地肌が帯状に見えないように）
+                let near = bump(d.x - PART.to_radians().sin() * (1.0 - 0.3 * (el / 90.0)), 0.16);
+                if r.f() > 0.42 + 0.58 * near {
+                    continue;
+                }
                 if edge < 0.0 || r.f() > sat(0.25 + edge / 4.0) || el < braid_el(a) - 1.0 {
                     continue;
                 }
@@ -361,7 +366,7 @@ pub fn build(b: &Body, q: f32) -> Curves {
                 let om = d0.dot(d1).clamp(-1.0, 1.0).acos().max(1e-3);
                 let n = 20;
                 // 分け目の両脇が角のように盛り上がらないよう、分け目の近くは低く
-                let low = lerp(sstep(0.0, 0.42, (d.x - PART.to_radians().sin()).abs()), 1.0, behind.max(0.25));
+                let low = lerp(sstep(0.0, 0.34, (d.x - PART.to_radians().sin()).abs()), 1.0, behind.max(0.34));
                 let vol = (0.0055 + 0.0055 * cr + 0.0045 * r.f() * r.f()) * low + 0.0012;
                 let nd = r.r(0.0, 99.0);
                 let fly = if r.f() < 0.015 { r.r(0.002, 0.006) } else { 0.0 };
@@ -375,7 +380,7 @@ pub fn build(b: &Body, q: f32) -> Curves {
                         let s = (s + bow * (t * PI).sin() * om * 0.6).norm();
                         let (sa, se) = Scalp::ang(s);
                         // 根元で立ち上がり、編み込みへ滑り込む
-                        let h = 0.0006 + vol * sstep(0.0, 0.20, t) * (1.0 + 0.45 * (t * PI).sin()) * (1.0 - 0.55 * sstep(0.75, 1.0, t)) + fly * (t * PI).sin();
+                        let h = 0.0010 + vol * sstep(0.0, 0.13, t) * (1.0 + 0.45 * (t * PI).sin()) * (1.0 - 0.55 * sstep(0.75, 1.0, t)) + fly * (t * PI).sin();
                         let h = h + 0.0011 * perlin(v3(t * 5.0, nd, 0.0)) + 0.0018 * perlin(v3(t * 3.0, cr * 50.0, 2.0));
                         let p = sc.at(sa + 0.9 * perlin(v3(t * 4.0, nd, 3.0)), se, h);
                         [p.x, p.y, p.z, rr]

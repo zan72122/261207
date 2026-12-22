@@ -26,7 +26,7 @@ pub fn shots() -> Vec<Shot> {
     let g = Grade::default();
     vec![
         Shot { name: "hall", cam: cam(v3(-0.55, 1.66, 6.5), v3(0.16, 1.52, 0.0), 42.0, v3(0.0, 1.4, 0.0), 0.010), w: 2560, h: 1440, grade: g },
-        Shot { name: "portrait", cam: cam(v3(1.15, 1.62, 2.1), face + v3(0.10, -0.06, 0.0), 21.0, face, 0.010), w: 1440, h: 1800, grade: g },
+        Shot { name: "portrait", cam: cam(v3(1.15, 1.62, 2.1), face + v3(0.10, -0.06, 0.0), 21.0, face, 0.010), w: 1440, h: 1800, grade: Grade { ev: -0.35, ..g } },
         Shot { name: "touch", cam: cam(v3(-0.75, 1.75, 2.3), v3(0.02, 1.62, -0.25), 26.0, v3(-0.05, 1.6, -0.25), 0.012), w: 2160, h: 1440, grade: g },
         Shot { name: "bloom", cam: cam(v3(-0.45, 0.52, 4.1), v3(0.10, 0.12, 1.7), 34.0, v3(0.0, 0.05, 2.2), 0.012), w: 2160, h: 1440, grade: g },
     ]
@@ -123,9 +123,10 @@ pub fn build(d: Detail, a: &Args) -> Built {
     let c = d.cell(0.0042);
     let g = s.geom(Geom::mesh(cached("unicorn", &[UNI, LAYOUT], c, || unicorn::build(c))));
     s.add("ユニコーン", g, unicorn_xf(), &[um]);
+    s.add_mesh("角", unicorn::horn().transformed(&unicorn_xf()), &[um]);
     // ---- 白鳥 ----
-    let smed = ice::ice_medium(&mut s, oklch(0.90, 0.045, 222.0), 0.22, 7.0, |p| sat(0.35 + 0.8 * tile().get(p * 8.0)[0]));
-    let sm = ice::carved(&mut s, smed, 0.62);
+    let smed = ice::ice_medium(&mut s, oklch(0.93, 0.036, 222.0), 0.22, 5.0, |p| sat(0.35 + 0.8 * tile().get(p * 8.0)[0]));
+    let sm = ice::swan(&mut s, smed);
     let c = d.cell(0.0042);
     let g = s.geom(Geom::mesh(cached("swan", &[PROPS], c, || props::swan(c))));
     let pc = d.cell(0.008);
@@ -173,7 +174,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     // 直射日光
     let sun = s.light(Light {
         shape: LightShape::Sun { dir: sun_dir(), cos_max: 0.45f32.to_radians().cos() },
-        emit: oklch(0.90, 0.075, 72.0).light(a.num("sun", 13.0) / (TAU * (1.0 - 0.45f32.to_radians().cos()))),
+        emit: oklch(0.90, 0.075, 72.0).light(a.num("sun", 7.5) / (TAU * (1.0 - 0.45f32.to_radians().cos()))),
         tex: None,
         visible: false,
         glossy: 1.0,
@@ -189,7 +190,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     }
     // 左の壁龕の奥に仕込んだ淡い灯り（組紐を透かす）
     for z in [1.5, -1.5, -4.5] {
-        s.light(Light::quad(v3(-WALL_X - 0.33, 2.1, z), v3(0.0, 0.0, -1.3), v3(0.0, 2.0, 0.0), oklch(0.86, 0.075, 205.0).light(sky * 0.22)));
+        s.light(Light::quad(v3(-WALL_X - 0.33, 2.1, z), v3(0.0, 0.0, -1.3), v3(0.0, 2.0, 0.0), if z == -1.5 { oklch(0.80, 0.105, 300.0) } else { oklch(0.84, 0.095, 190.0) }.light(sky * 0.42)));
     }
     // 灯籠: 柱の根元の氷塊の中の火
     let lan = s.geom(Geom::mesh(TriMeshLantern::get()));
@@ -326,6 +327,24 @@ pub fn prepare(b: &mut Built, a: &Args) {
         b.s.photons = Some(pm);
     }
 }
+/// 蓄積ファイルから現像だけやり直す（色の追い込み用）
+pub fn redevelop(a: &Args) {
+    let name = a.get("shot").unwrap_or("hall");
+    let sh = shots().into_iter().find(|s| s.name == name).expect("--shot");
+    let f = Film::load(a.get("raw").expect("--raw")).expect("蓄積が読めない");
+    finish(&f, &sh, a);
+}
+/// 雑音除去→現像→書き出し
+fn finish(f: &Film, sh: &Shot, a: &Args) {
+    let t = Instant::now();
+    let img = if a.has("raw-look") { f.mean() } else { f.denoise(a.num("dn", 1.0), a.has("fast")) };
+    let d = &sh.grade;
+    let g = Grade { ev: d.ev + a.num("ev", 0.0), contrast: a.num("contrast", d.contrast), sat: a.num("sat", d.sat), tint: a.num("tint", d.tint), bloom: a.num("bloom", d.bloom), ..*d };
+    let px = develop(&img, &f.haze(), f.w, f.h, &g);
+    let out = a.get("out").map_or(format!("out/{}.png", sh.name), |s| s.to_string());
+    write_png(&out, f.w, f.h, &px).unwrap();
+    eprintln!("{out} 現像 {:.1}s", t.elapsed().as_secs_f32());
+}
 pub fn run(a: &Args) {
     let name = a.get("shot").unwrap_or("hall");
     let all = shots();
@@ -349,16 +368,28 @@ pub fn run(a: &Args) {
         (w, h) = ((q[2] * w as f32) as usize - x0, (q[3] * h as f32) as usize - y0);
     }
     let raw = a.get("raw").map(|s| s.to_string());
-    let mut f = raw.as_ref().filter(|p| std::path::Path::new(p).exists()).map_or_else(|| Film::new(w, h, 0), |p| Film::load(p).expect("蓄積が読めない"));
+    // 蓄積の再開は「同じ実行ファイル・同じ条件」のときだけ。違う絵どうしが混ざらない
+    let key = {
+        let exe = std::fs::read(std::env::current_exe().unwrap()).unwrap();
+        let mut k = 0xcbf2_9ce4_8422_2325u64;
+        for c in exe.chunks(8) {
+            let mut b = [0u8; 8];
+            b[..c.len()].copy_from_slice(c);
+            k = (k ^ u64::from_le_bytes(b)).wrapping_mul(0x0000_0100_0000_01b3).rotate_left(23);
+        }
+        fnv(&[name], &format!("{k:x} {w} {h} {} {:?}", a.num("detail", 1.0f32), a.get("crop")))
+    };
+    let mut f = match raw.as_ref().filter(|p| std::path::Path::new(p).exists()).map(|p| Film::load(p)) {
+        Some(Ok(f)) if f.key == key => f,
+        Some(_) => {
+            eprintln!("蓄積は別の条件で描かれたもの。最初から描く");
+            Film::new(w, h, key)
+        }
+        None => Film::new(w, h, key),
+    };
     let tr = Tracer { s: &b.s, o: Opts { max_depth: a.num("depth", 12), clamp: a.num("clamp", 12.0), sss: !a.has("nosss"), haze: !a.has("nohaze") } };
     let t = Instant::now();
     render(&mut f, &tr, &rig, a.num("spp", 16), a.num("limit", 1e9), raw.as_deref());
     eprintln!("描画 {:.1}s", t.elapsed().as_secs_f32());
-    let t = Instant::now();
-    let img = if a.has("raw-look") { f.mean() } else { f.denoise(a.num("dn", 1.0), a.has("fast")) };
-    let g = Grade { ev: sh.grade.ev + a.num("ev", 0.0), ..sh.grade };
-    let px = develop(&img, &f.haze(), w, h, &g);
-    let out = a.get("out").map_or(format!("out/{name}.png"), |s| s.to_string());
-    write_png(&out, w, h, &px).unwrap();
-    eprintln!("{out} 現像 {:.1}s", t.elapsed().as_secs_f32());
+    finish(&f, sh, a);
 }

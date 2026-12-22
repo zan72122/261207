@@ -267,8 +267,8 @@ fn tri8(b: &Tri8, o: V8, d: V8, tmin: f32, tmax: f32) -> (u32, F8, F8, F8, F8) {
     let qv = tv.cross(e1);
     let v = d.dot(qv) * inv;
     let t = e2.dot(qv) * inv;
-    let e = F8::splat(-1e-6);
-    let m = e.le(u) & e.le(v) & (u + v).le(F8::splat(1.000_001)) & F8::splat(tmin).lt(t) & t.lt(F8::splat(tmax));
+    let e = F8::splat(-1e-5);
+    let m = e.le(u) & e.le(v) & (u + v).le(F8::splat(1.000_01)) & F8::splat(tmin).lt(t) & t.lt(F8::splat(tmax));
     (m.mask(), t, u, v, det)
 }
 /// 光線と先細り線分の最接近。返り値 (命中, t, 線分上の係数, 断面オフセット h)

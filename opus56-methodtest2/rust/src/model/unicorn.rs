@@ -105,19 +105,24 @@ fn head_sd(q0: V3) -> f32 {
 /// 角（頭部座標の根元と先）
 const HORN_A: V3 = v3(0.075, 0.052, 0.0);
 const HORN_B: V3 = v3(0.255, 0.470, 0.0);
-fn horn_sd(q: V3) -> f32 {
+/// 角は細い先端まで正確に出したいので、格子を通さず直接メッシュにする。
+/// 2条の螺旋の彫り。根元は頭に埋まり、同じ氷どうしなので継ぎ目は見えない
+pub fn horn() -> TriMesh {
     let ax = (HORN_B - HORN_A).norm();
     let l = (HORN_B - HORN_A).len();
-    let p = q - HORN_A;
-    let h = p.dot(ax);
-    let r = p - ax * h;
+    let (nu, nv) = (64u32, 420u32);
+    let prof: Vec<(f32, f32)> = (0..=nv).map(|j| { let t = j as f32 / nv as f32; (t, -0.02 + (l + 0.02) * t) }).collect();
+    let mut m = TriMesh::lathe(&prof, nu as usize, |a, y, t| {
+        let w = ((a / TAU * 2.0 - y * 15.0).rem_euclid(1.0) - 0.5).abs() * 2.0;
+        // 先へ行くほど細く、最先端は丸める
+        let r = lerp(0.0285, 0.0030, t.powf(0.93)) * (1.0 - sstep(0.985, 1.0, t)).max(0.02).sqrt();
+        r * (0.84 + 0.22 * (1.0 - w * w * w))
+    });
     let f = Frame::from_n(ax);
-    let a = r.dot(f.v).atan2(r.dot(f.u));
-    let t = sat(h / l);
-    // 螺旋の溝
-    let w = ((a / TAU * 2.0 - h * 17.0).rem_euclid(1.0) - 0.5).abs() * 2.0;
-    let rad = lerp(0.0285, 0.0034, t) * (0.86 + 0.20 * (1.0 - w * w));
-    ((r.len() - rad) * 0.8).max(-h - 0.03).max(h - l)
+    let x = head_xf().mul(&Xf::new(M3 { c: [f.u, ax, f.u.cross(ax)] }, HORN_A));
+    m.transform(&x);
+    m.attr = vec![[0.0; 4]; m.v.len()];
+    m
 }
 struct Strand {
     pts: Vec<V3>,
@@ -298,7 +303,8 @@ pub fn sd(p: V3, strands: &[StrandSet]) -> f32 {
         m = smin(m, guarded(p, &s.bb, 0.012, || polytube(p, &s.pts, &s.r)), 0.0045);
     }
     d = smin(d, m, 0.010);
-    d = smin(d, horn_sd(q), 0.007);
+    // 角の根元の肉
+    d = smin(d, sphere(q, HORN_A + (HORN_B - HORN_A).norm() * 0.004, 0.030), 0.014);
     // 溶け: 表面が痩せて滑らかになり、流れ筋がつく
     let ml = melt(p);
     let rough = 0.0022 * fbm(p * 26.0, 2) + 0.0035 * fbm(p * 7.0, 2);

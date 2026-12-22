@@ -105,6 +105,19 @@ pub fn carved(s: &mut Scene, med: MedId, frost: f32) -> MatId {
         med,
     })
 }
+/// 白鳥: 体は澄んで厚みの青が見え、羽根は細工で白く霜がかる
+pub fn swan(s: &mut Scene, med: MedId) -> MatId {
+    s.mat(Material::Glass {
+        surf: Box::new(move |h| {
+            let w = h.attr[0];
+            let n = relief(h, 1.0, 0.003, |p| 0.0009 * fbm(p * 24.0, 2) * (1.0 - w));
+            let k = fbm(h.obj * 5.1, 3);
+            let fr = lerp(sat(0.24 + 0.5 * k + 0.22 * h.ns.y), 0.80, w);
+            Dielectric { rough: lerp(0.06, 0.28, fr), ior: 1.31, ns: n, frost: fr, frost_col: oklch(0.968, 0.010, 215.0).albedo(), frost_back: lerp(0.40, 0.48, w), tint: Rgb::ONE }
+        }),
+        med,
+    })
+}
 /// 台座: 上は彫刻と同じ白い雪氷が垂れかかり、下は澄んだ青い氷塊（参照写真）
 pub fn pedestal(s: &mut Scene, med: MedId) -> MatId {
     s.mat(Material::Glass {

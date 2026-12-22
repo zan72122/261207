@@ -101,6 +101,8 @@ pub fn swan(cell: f32) -> TriMesh {
     };
     let mut m = mesh(&f, Aabb { lo: v3(-0.70, -0.02, -0.30), hi: v3(0.60, 0.90, 0.30) }, cell, 1.3);
     m.rest.clear();
+    m.attr = vec![[0.0; 4]; m.v.len()];
+    let own = m.v.len();
     // 翼: 半ば掲げた羽根を3列
     let mut r = Rng::new(3);
     for side in [1.0f32, -1.0] {
@@ -108,10 +110,11 @@ pub fn swan(cell: f32) -> TriMesh {
             for i in 0..n {
                 let t = i as f32 / (n - 1) as f32;
                 // 翼の付け根の弧（肩→背）
-                let base = v3(lerp(-0.175, 0.045, t), lerp(0.245, 0.270, t) + 0.030 * (t * PI).sin(), side * (0.135 + 0.018 * (t * PI).sin() + lift * 0.6));
+                let base = v3(lerp(-0.190, 0.120, t), lerp(0.245, 0.270, t) + 0.030 * (t * PI).sin(), side * (0.135 + 0.018 * (t * PI).sin() + lift * 0.6));
                 // 前の羽根ほど立つ
-                let el = lerp(1.22, 0.34, t.powf(0.85)) + r.n() * 0.015;
-                let len = lerp(l0, l1, (t - 0.25).abs() * 1.15) * r.r(0.97, 1.03);
+                let el = lerp(1.38, 0.30, t.powf(0.9)) + r.n() * 0.015;
+                // 前は短く、後ろへ行くほど長い（掲げた翼の輪郭）
+                let len = lerp(l1 * 0.62, l0, t.powf(0.75)) * r.r(0.97, 1.03);
                 let dir = v3(el.cos(), el.sin(), side * (0.20 - 0.10 * t)).norm();
                 let nrm = v3(-0.10, 0.05, side).norm();
                 let fr = Frame::from_nt(nrm, dir);
@@ -128,6 +131,8 @@ pub fn swan(cell: f32) -> TriMesh {
         let fr = Frame::from_nt(v3(-0.42, 0.9, 0.), dir);
         m.append(&feather(0.20, 0.034, 0.10, 0.0045).transformed(&Xf::new(M3 { c: [fr.u, fr.v, fr.w] }, v3(0.33, 0.205 - 0.003 * i as f32, a * 0.10))));
     }
+    // 羽根の印（材質が霜を厚くする）
+    m.attr[own..].iter_mut().for_each(|a| a[0] = 1.0);
     m
 }
 /// 小ぶりの氷の台（白鳥・飾り用）

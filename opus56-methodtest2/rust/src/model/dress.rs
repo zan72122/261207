@@ -29,7 +29,7 @@ fn pattern(p: V3, arm: (V3, V3, V3)) -> f32 {
     let ax = p.x.abs();
     let front = sstep(-0.03, 0.03, p.z);
     // 襟ぐり: 前は鎖骨の下でゆるいハート形、後ろは浅い船底形
-    let f = 1.243 + 0.012 * bump(ax - 0.042, 0.030) + 0.20 * sstep(0.045, 0.150, ax).powf(1.25);
+    let f = 1.272 + 0.008 * bump(ax - 0.042, 0.030) + 0.17 * sstep(0.045, 0.150, ax).powf(1.25);
     let b = 1.285 + 0.17 * sstep(0.040, 0.150, ax).powf(1.2);
     let neck = lerp(b, f, front) - p.y;
     // 腰: 前中心が下がるバスク
@@ -335,7 +335,7 @@ pub fn build(b: &Body, q: f32) -> Dress {
     let act: Vec<usize> = (0..m.v.len()).filter(|&i| g[i] > -0.03).collect();
     // 下着で整えた形にする: 縮まない平滑化 (Taubin) で細かな起伏だけを消し、布の厚みぶん膨らませる
     let mut pos: Vec<V3> = m.v.clone();
-    for it in 0..260 {
+    for it in 0..420 {
         let k0 = if it % 2 == 0 { 0.62 } else { -0.635 };
         let np: Vec<V3> = act
             .par_iter()
@@ -395,7 +395,7 @@ pub fn build(b: &Body, q: f32) -> Dress {
         t.compute_normals();
         pos = t.v.par_iter().zip(&t.n).map(|(p, n)| *p + *n * 0.0050).collect();
         // 胸の谷を布が渡る: 前へ張り出す向きにだけ大きく均す
-        for _ in 0..90 {
+        for _ in 0..520 {
             let np: Vec<V3> = act
                 .par_iter()
                 .map(|&i| {
@@ -409,6 +409,56 @@ pub fn build(b: &Body, q: f32) -> Dress {
             for (i, p) in act.iter().zip(np) {
                 pos[*i] = p;
             }
+        }
+    }
+    // 芯地の入った身頃: 体の軸まわりの半径の表を大きくならし、凹凸を布が渡る形にする
+    {
+        const NA: usize = 144;
+        const NH: usize = 72;
+        let (y0, y1) = (WAIST - 0.09, 1.40);
+        let key = |p: V3| (((p.x.atan2(p.z + 0.004)) / TAU + 0.5) * NA as f32, sat((p.y - y0) / (y1 - y0)) * (NH - 1) as f32);
+        let torso: Vec<usize> = act.iter().copied().filter(|&i| m.rest[i].x.abs() < 0.19 && m.v[i].y < 1.42).collect();
+        let rad = |p: V3| v2(p.x, p.z + 0.004).len();
+        let (mut r, mut w) = (vec![0.0f32; NA * NH], vec![0.0f32; NA * NH]);
+        for &i in &torso {
+            let (a, h) = key(pos[i]);
+            let k = h as usize * NA + a as usize % NA;
+            r[k] += rad(pos[i]);
+            w[k] += 1.0;
+        }
+        for k in 0..NA * NH {
+            if w[k] > 0.0 { r[k] /= w[k] }
+        }
+        let relax = |r: &mut Vec<f32>, n: usize, fix: &dyn Fn(usize, f32, f32) -> f32| {
+            for _ in 0..n {
+                let s = r.clone();
+                for j in 0..NH {
+                    for i in 0..NA {
+                        let q = [s[j * NA + (i + 1) % NA], s[j * NA + (i + NA - 1) % NA], s[(j + 1).min(NH - 1) * NA + i], s[j.saturating_sub(1) * NA + i]];
+                        let (c, t) = q.iter().filter(|x| **x > 0.0).fold((0.0, 0.0), |(c, t), x| (c + 1.0, t + x));
+                        if c > 0.0 { r[j * NA + i] = fix(j * NA + i, s[j * NA + i], t / c) }
+                    }
+                }
+            }
+        };
+        // 空きを埋める
+        let have = w.clone();
+        relax(&mut r, 160, &|k, o, a| if have[k] > 0.0 { o } else { a });
+        let r0 = r.clone();
+        // 谷は渡し、山は少しだけ抑える
+        relax(&mut r, 46, &|k, o, a| if a > o { a } else { lerp(o, a, 0.30).max(r0[k] - 0.013) });
+        relax(&mut r, 5, &|_, o, a| 0.4 * o + 0.6 * a);
+        for &i in &torso {
+            let (a, h) = key(pos[i]);
+            let (a0, h0) = (a.floor(), (h as usize).min(NH - 2));
+            let g = |t: &[f32], di: usize, dj: usize| t[(h0 + dj) * NA + (a0 as usize + di) % NA];
+            let at = |t: &[f32]| lerp(lerp(g(t, 0, 0), g(t, 1, 0), a - a0), lerp(g(t, 0, 1), g(t, 1, 1), a - a0), h - h0 as f32);
+            let front = sstep(-0.03, 0.03, pos[i].z);
+            // 肩・襟ぐりの縁・背中は元の形に戻していく
+            let k = sstep(1.34, 1.28, pos[i].y) * front * sstep(0.002, 0.035, pattern(m.rest[i] + lift, arm));
+            let d = (at(&r) - at(&r0)) * k;
+            let u = v3(pos[i].x, 0.0, pos[i].z + 0.004).norm();
+            pos[i] += u * d;
         }
     }
     let mut bm = m.clone();

@@ -33,6 +33,9 @@ impl Stack {
     fn top(&self) -> Option<MedId> {
         (self.n > 0).then(|| self.m[self.n - 1])
     }
+    fn holds(&self, m: MedId) -> bool {
+        self.m[..self.n].contains(&m)
+    }
     fn push(&mut self, m: MedId) {
         if self.n < 6 {
             self.m[self.n] = m;
@@ -457,7 +460,8 @@ impl<'a> Tracer<'a> {
                             if c <= 0.0 { (Rgb::ZERO, 0.0) } else { (Rgb::splat(c / PI), c / PI) }
                         }));
                         if let Some(pm) = &self.s.photons {
-                            add!(pm.irradiance(xp, xn) * (1.0 / PI));
+                            // 光子の粗さが肌では色斑に見えるので控えめに
+                            add!(pm.irradiance(xp, xn) * (0.25 / PI));
                         }
                         let l = cos_hemi(s.d2());
                         let wi = Frame::from_n(xn).to_world(l);
@@ -468,6 +472,15 @@ impl<'a> Tracer<'a> {
                     }
                 }
                 Material::Glass { surf, med } => {
+                    // 同じ氷どうしが重なった内側の面は存在しないものとして素通しする
+                    let mut inner = st;
+                    if hit.front { inner.push(*med) } else { inner.remove(*med) }
+                    if st.holds(*med) && inner.holds(*med) {
+                        st = inner;
+                        ray = Ray::new(offset(hit.p, hit.ng, ray.d), ray.d);
+                        dist += h.t;
+                        continue;
+                    }
                     let mut g = surf(&hit);
                     dist += h.t;
                     g.rough = if g.rough < 0.035 && min_rough < 0.1 { g.rough } else { g.rough.max(min_rough) };

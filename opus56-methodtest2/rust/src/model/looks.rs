@@ -22,7 +22,7 @@ pub fn hair_mat(s: &mut Scene) -> MatId {
 pub fn gold(s: &mut Scene) -> MatId {
     s.opaque(|h| {
         let n = super::ice::relief(h, 1.0, 0.0004, |p| 0.00006 * perlin(p * 2600.0));
-        let mut m = Principled::matte(oklch(0.80, 0.098, 82.0).albedo(), n);
+        let mut m = Principled::matte(oklch(0.82, 0.095, 68.0).albedo(), n);
         m.metal = 1.0;
         m.rough = 0.26;
         // 撚りの筋
@@ -101,9 +101,10 @@ pub fn bodice(s: &mut Scene) -> MatId {
         let (x, y) = (h.attr[0], h.attr[1]);
         let front = sstep(-0.02, 0.05, h.attr[3]);
         let c = ROSE.mix(oklch(0.60, 0.140, 10.0), sat(y * 3.5));
-        let mut m = satin(h, c, 0.34);
+        let mut m = satin(h, c, 0.46);
+        m.spec = 0.8;
         let xx = if h.attr[3] > 0.0 { x.abs() } else { -x.abs() };
-        let (k, q, dep, _) = motif(xx, y, |cx, cy| front * (0.95 - 1.6 * cx.max(0.0) * 6.0 * 0.4).max(0.0) * sstep(0.25, 0.05, cy) + 0.12, 0.030);
+        let (k, q, dep, _) = motif(xx, y, |cx, cy| front * sstep(0.075, 0.018, cx.abs()) * 1.05 + 0.75 * sstep(0.045, 0.0, cy) + 0.07, 0.0185);
         let near = sstep(0.0012, 0.0004, h.foot);
         if k > 0 {
             let th = match k {
@@ -111,13 +112,13 @@ pub fn bodice(s: &mut Scene) -> MatId {
                 2 => q.len() * 40.0,
                 _ => (q.x + q.y.abs()) * 40.0,
             };
-            let col = if k == 2 { oklch(0.88, 0.07, 88.0) } else { oklch(0.80, 0.095, 82.0) };
+            let col = if k == 2 { oklch(0.92, 0.045, 60.0) } else { oklch(0.83, 0.080, 55.0) };
             let fr = Frame::from_n(h.ns);
             let ed = sstep(0.0, 0.12, dep);
             let n = (h.ns + fr.u * (th.sin() * 0.22 * near) + fr.v * ((1.0 - ed) * 0.25 * near)).norm();
             m = Principled::matte(col.albedo(), n);
-            m.metal = 0.85;
-            m.rough = 0.36;
+            m.metal = 0.75;
+            m.rough = 0.40;
         }
         // 縫い目: 前中心と切り替え線
         let seam = bump(x.abs() - (0.052 + 0.10 * (y - 0.05) * 0.4), 0.0007);
