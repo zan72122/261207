@@ -85,7 +85,7 @@ const palIx = c => ((c - floor(c)) * PAL) & (PAL - 1);
 
 /* 夜空の色の地図：場所ごとに色が決まっていて、線は通った場所の色をすくう。ゆっくり巡る */
 const skyColor = (nx, ny, t) => {
-  const c = .02 + .60 * nx + .13 * sin(ny * 3.1 + nx * 2.3) + .05 * sin(nx * 7.0 - ny * 4.0 + t * .05) + t / 260;
+  const c = .90 + .98 * nx + .16 * sin(ny * 3.1 + nx * 2.3) + .05 * sin(nx * 7.0 - ny * 4.0 + t * .05) + t / 220;
   return c - floor(c);
 };
 /* ============================================================================
@@ -593,7 +593,8 @@ function choosePlan(ln, F) {
       if (one.minor / one.major < .36) { F.fishMode = 'loop'; return 'fish'; }
       return 'jelly';
     }
-    if (g2.length <= 3 || F.aspect > .42) return F.dens > 1.9 && g2.length > 4 ? 'whale' : 'butterfly';
+    /* 輪がたくさん絡んでいて、2つの羽に分けられない線は、くじらの中の模様に */
+    if (g2.length <= 3 || F.aspect > .42) return F.loops.length > 4 && F.aspect > .36 && g2[0].P + g2[1].P < .66 * L ? 'whale' : 'butterfly';
     return 'dragon';
   }
   /* 開いた線。角が線の曲がりのほとんどを占め、ふれ幅が十分なら：ぎざぎざ */
@@ -1081,7 +1082,8 @@ const world = { near: 1 };
 const meets = []; let lastKid = -99, waited = 0, matchT = 0;
 const KIDMAX = 100;                              // これより多いと、新しい子は生まれず踊りだけになる（指の線はいつでも生き物になる）
 const radOf = c => c.B.rad * c.sc;
-const gapOf = (a, b) => ((a.B.aft - a.B.fore) * (a.plan === 'jelly' ? .62 : a.B.trail ? 1 : .86) + 14) * a.sc + (b.B.fore + 16) * b.sc;
+const faceOf = c => (c.B.trail ? c.B.hl * 1.1 : c.B.rad) * c.sc;                 // 体の前半分の大きさ
+const gapOf = (a, b) => max(((a.B.aft - a.B.fore) * (a.plan === 'jelly' ? .62 : a.B.trail ? 1 : .86) + 14) * a.sc + (b.B.fore + 16) * b.sc, a.B.trail ? a.B.len * a.sc + faceOf(b) : (faceOf(a) + faceOf(b)) * 1.18);   // 列の間隔：顔が隠れないだけ
 const aim = (c, x, y) => { c.goal.x = x; c.goal.y = y; c.set = true; };
 const distOf = (a, b) => len2(a.x - b.x, a.y - b.y);
 const kin = (a, b) => { const p = a.par, q = b.par, has = (r, i) => r && (r[0] === i || r[1] === i); return !!(has(p, b.id) || has(q, a.id) || (p && q && (has(q, p[0]) || has(q, p[1])))); };
@@ -1095,10 +1097,10 @@ function wander(c, dt) {
   }
   c.boost = damp(c.boost, 1, .8, dt);
   if (c.wt > 0 && c.set && len2(c.goal.x - c.x, c.goal.y - c.y) > 55) return;
-  let bx = W / 2, by = H / 2, bs = 1e9; const far = c.S.hover ? 330 : 640;
-  for (let k = 0; k < 6; k++) {
+  let bx = W / 2, by = H / 2, bs = 1e9; const far = c.S.hover ? 330 : 640, room = clamp(.5 * sqrt(W * H / all.length), 70, 270);
+  for (let k = 0; k < 8; k++) {
     const x = rnd(110, W - 110), y = rnd(100, H * .80), d = len2(x - c.x, y - c.y); let s = d > far ? (d - far) / 160 : d < 160 ? 1.2 : 0; s += abs(wrapA(atan2(y - c.y, x - c.x) - c.a)) * (c.S.hover ? 0 : .35);
-    for (let j = 0; j < all.length; j += 1 + (all.length >> 5)) { const o = all[j]; if (o !== c) { const q = len2(o.x - x, o.y - y) / 130; s += .9 * exp(-q * q); } } if (s < bs) { bs = s; bx = x; by = y; }
+    for (let j = 0; j < all.length; j += 1 + (all.length >> 5)) { const o = all[j]; if (o !== c) { const q = len2(o.x - x, o.y - y) / room; s += 1.7 * exp(-q * q); } } if (s < bs) { bs = s; bx = x; by = y; }
   }
   aim(c, bx, by); c.wt = rnd(4, 9) * (1.3 - .5 * c.E); c.look = random() < .35 ? all[floor(random() * all.length)] : null; if (c.look === c) c.look = null;
 }
@@ -1108,9 +1110,10 @@ function matchmake(dt) {
   waited += dt; matchT -= dt; if (matchT > 0) return; matchT = .25;
   if (meets.length >= min(4, 1 + floor(all.length / 7))) return;
   let A = null, C = null, bs = 250 + 45 * waited;
-  for (let i = 0; i < all.length; i++) {
+  const n = all.length, sk = 1 + (n >> 6), i0 = floor(random() * sk);                      // とても多いときは、まびいて探す
+  for (let i = i0; i < n; i += sk) {
     const a = all[i]; if (a.meet || a.age < 1.8 || a.cool > now) continue;
-    for (let j = i + 1; j < all.length; j++) {
+    for (let j = i + 1; j < n; j++) {
       const b = all[j]; if (b.meet || b.age < 1.8 || b.cool > now) continue;
       let s = distOf(a, b) - radOf(a) - radOf(b) + 420 * abs(a.z - b.z) + (kin(a, b) ? 260 : 0); if (a.mine && !a.met) s -= 170; if (b.mine && !b.met) s -= 170; if (s < bs) { bs = s; A = a; C = b; }
     }
@@ -1126,7 +1129,7 @@ const phase = (e, p) => { e.ph = p; e.t = 0; };
 function leave(c, rest) { c.meet = null; c.boost = 1.1; c.arrive = false; c.look = null; c.cool = now + rest; c.wt = 0; c.set = false; c.sway = 1; }
 
 /* 踊りの道：先頭の子の線の形を、なめらかなひと続きの輪にしたもの */
-function dancePath(ln, cx, cy) {
+function dancePath(ln, cx, cy, big) {
   const N = 120, X = new Float64Array(N), Y = new Float64Array(N), open = len2(ln.x[0] - ln.x[ln.n - 1], ln.y[0] - ln.y[ln.n - 1]) > .22 * ln.dg;
   if (open) {                                           // 開いた線は、行きと帰りで少しずれた、細長い輪に
     const q = resample(ln.x, ln.y, ln.t, ln.c, N / 2), w = max(.20 * ln.dg, 20);
@@ -1134,19 +1137,27 @@ function dancePath(ln, cx, cy) {
   } else { const q = resample(ln.x, ln.y, ln.t, ln.c, N); X.set(q.x); Y.set(q.y); }
   for (let r = 0; r < 26; r++) { const x = X.slice(), y = Y.slice(); for (let i = 0; i < N; i++) { const a = (i + N - 1) % N, b = (i + 1) % N; X[i] = (x[a] + 2 * x[i] + x[b]) / 4; Y[i] = (y[a] + 2 * y[i] + y[b]) / 4; } }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < N; i++) { x0 = min(x0, X[i]); x1 = max(x1, X[i]); y0 = min(y0, Y[i]); y1 = max(y1, Y[i]); }
-  const w = max(x1 - x0, 30), h = max(y1 - y0, 30), k = 1 / max(w, h), sx = clamp(560 * w * k, 380, 560) / w, sy = clamp(560 * h * k, 330, 480) / h;       // 細すぎる形も、みんなで回れる太さに
+  const w = max(x1 - x0, 30), h = max(y1 - y0, 30), k = 1 / max(w, h), sx = clamp(big * w * k, 400, big) / w, sy = clamp(big * h * k, 350, min(big * .88, H * .62)) / h;       // 細すぎる形も、みんなで回れる太さに
   cx = clamp(cx, 90 + w * sx / 2, W - 90 - w * sx / 2); cy = clamp(cy, 80 + h * sy / 2, H - 190 - h * sy / 2);
   for (let i = 0; i < N; i++) { X[i] = cx + (X[i] - (x0 + x1) / 2) * sx; Y[i] = cy + (Y[i] - (y0 + y1) / 2) * sy; }
-  return { X, Y, N, cx, cy };
+  let len = 0; for (let i = 0; i < N; i++) len += len2(X[(i + 1) % N] - X[i], Y[(i + 1) % N] - Y[i]);
+  return { X, Y, N, cx, cy, len };
 }
 const pathAt = (p, s) => { const f = ((s % p.N) + p.N) % p.N, i = floor(f), j = (i + 1) % p.N, t = f - i; mx = lerp(p.X[i], p.X[j], t); my = lerp(p.Y[i], p.Y[j], t); };
+/* 前の子の通った道で、まっすぐ測っても gap だけ離れている所。道がくねっていても、列がだんごにならない */
+function apart(c, gap) {
+  let i = c.th, x = c.x, y = c.y; for (let k = 0; k < c.tn; k++) { const qx = c.tx[i], qy = c.ty[i]; if (len2(qx - c.x, qy - c.y) >= gap) { const a = len2(x - c.x, y - c.y), b = len2(qx - c.x, qy - c.y), f = sat((gap - a) / max(1e-3, b - a)); bx_ = lerp(x, qx, f); by_ = lerp(y, qy, f); return; } x = qx; y = qy; i = i ? i - 1 : c.cap - 1; }
+  const d = len2(x - c.x, y - c.y) || 1; bx_ = c.x + (d > 5 ? (x - c.x) / d : -cos(c.a)) * gap; by_ = c.y + (d > 5 ? (y - c.y) / d : -sin(c.a)) * gap;
+}
 /* 前の子の通った道を、あとからたどる */
 function follow(c, lead, v, dt) {
-  behind(lead, gapOf(lead, c)); const gx = bx_, gy = by_, d = len2(gx - c.x, gy - c.y), fw = (gx - c.x) * cos(c.a) + (gy - c.y) * sin(c.a);
+  const gap = gapOf(lead, c); if (lead.B.trail) behind(lead, gap); else apart(lead, gap); const gx = bx_, gy = by_, d = len2(gx - c.x, gy - c.y), fw = (gx - c.x) * cos(c.a) + (gy - c.y) * sin(c.a);
   const f = min(1, 34 / max(d, 1)); aim(c, lerp(gx, lead.x, f * .45), lerp(gy, lead.y, f * .45));
   const want = v + clamp((c.S.hover || fw > -20 ? d : -d) * .95 - 14, -v * .62, v * 1.5); c.boost = damp(c.boost, clamp(want / max(12, c.v0), .25, c.S.hover ? 7 : 4), 4, dt); c.look = lead;
 }
 const cruise = (e, k, lo, hi) => { let s = 0; for (const c of e.list) s += Math.log(c.v0); return clamp(exp(s / e.list.length) * k, lo, hi); };
+
+const chainOf = L => { let s = 0; for (let i = 1; i < L.length; i++) s += gapOf(L[i - 1], L[i]); return s; };
 
 const ACT = {
   /* 呼びあって、近づく */
@@ -1171,10 +1182,10 @@ const ACT = {
   },
   /* 連なって踊る。光がひとりずつ順番に渡り、そのたびに声がひとつ鳴る */
   dance(e, dt) {
-    const L = e.list, a = L[0], v = cruise(e, 1.2, 105, 225), p = e.path; let g = 0; pathAt(p, e.s); while (len2(mx - a.x, my - a.y) < 96 && g++ < 60) { e.s += .5 * e.dir; pathAt(p, e.s); }
+    const L = e.list, a = L[0], v = cruise(e, 1.4, 135, 250), p = e.path; let g = 0; pathAt(p, e.s); while (len2(mx - a.x, my - a.y) < 96 && g++ < 60) { e.s += .5 * e.dir; pathAt(p, e.s); }
     aim(a, mx, my); a.boost = damp(a.boost, clamp(v / a.v0, .4, a.S.hover ? 6 : 2.6), 3, dt); a.look = null; a.sway = damp(a.sway, .55, 2, dt); for (let i = 1; i < L.length; i++) follow(L[i], L[i - 1], v, dt);
-    e.joinT -= dt; const cap = min(7, 3 + floor(all.length / 6)), tail = L[L.length - 1];
-    if (e.joinT < 0 && L.length < cap && e.t < e.T - 3) { e.joinT = .9; let bs = 440, b = null; for (const o of all) if (!o.meet && o.age > 2 && o.cool - 5 < now) { const d = distOf(o, tail) + 300 * o.z; if (d < bs) { bs = d; b = o; } } if (b) { L.push(b); b.meet = e; b.met++; b.fresh = now; b.hop = 1; b.happy = .8; puff(b, 4, 1); e.T += 1.1; } }
+    e.joinT -= dt; const cap = min(8, 3 + floor(all.length / 5)), tail = L[L.length - 1];
+    if (e.joinT < 0 && L.length < cap && e.t < e.T - 3) { e.joinT = .9; let bs = 440, b = null; for (const o of all) if (!o.meet && o.age > 2 && o.cool - 5 < now) { const d = distOf(o, tail) + 300 * o.z; if (d < bs && chainOf(L) + gapOf(tail, o) + (o.B.trail ? o.B.len * o.sc : 90) < .90 * p.len) { bs = d; b = o; } } if (b) { L.push(b); b.meet = e; b.met++; b.fresh = now; b.hop = 1; b.happy = .8; puff(b, 4, 1); e.T += 1.1; } }
     e.st -= dt; if (e.st < 0) { const P = e.beat; e.st += P; if (e.st < 0) e.st = P; const n = L.length, m = max(4, n + (n & 1)), q = e.k++ % m; if (q < n) { const c = L[q]; c.hop = 1; c.flash = max(c.flash, .55); c.fresh = now; pluck(c, 0, q ? .62 : .8); ripple(c, .5); } }
     if (e.t > e.T) { if (mayBear(e)) toTwirl(e); else { for (const c of L) { c.happy = 1.2; c.twirl = .85; c.tdir = random() < .5 ? 1 : -1; puff(c, 6, 2); } sing(a, { gain: .7 }); end(e, 7, 15); } }
   },
@@ -1197,17 +1208,21 @@ const ACT = {
   }
 };
 const sign = x => (x < 0 ? -1 : 1);
+/* ある場所の混みぐあい（自分たちの組は数えない） */
+const crowd = (x, y, r, e) => { let q = 0; for (const o of all) if (!o.meet || o.meet !== e) { const d = len2(o.x - x, o.y - y) / (r + radOf(o)); q += (1 - o.z * .6) * exp(-d * d); } return q; };
 function toDance(e) {
   if (e.b.mine && !e.a.mine) { const q = e.a; e.a = e.b; e.b = q; e.list = [e.a, e.b]; }        // 子どもが描いた線の形で踊る
-  const a = e.a; e.path = dancePath(a.ln, (e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2); let b = 1e9; for (let i = 0; i < e.path.N; i++) { const d = len2(e.path.X[i] - a.x, e.path.Y[i] - a.y); if (d < b) { b = d; e.s = i; } }
+  const a = e.a, ox = (e.a.x + e.b.x) / 2, oy = (e.a.y + e.b.y) / 2, big = clamp(500 + 26 * min(all.length, 12), 560, min(820, W - 240));
+  let bx = ox, by = oy, bs = 1e9; for (let i = 0; i < 14; i++) { const x = clamp(ox + (i ? rnd(-420, 420) : 0), big * .42, W - big * .42), y = clamp(oy + (i ? rnd(-260, 260) : 0), H * .34, H * .54), q = crowd(x, y, big * .42, e) + len2(x - ox, y - oy) / 330; if (q < bs) { bs = q; bx = x; by = y; } }      // 踊る場所も、すいている所へ
+  e.path = dancePath(a.ln, bx, by, big); let b = 1e9; for (let i = 0; i < e.path.N; i++) { const d = len2(e.path.X[i] - a.x, e.path.Y[i] - a.y); if (d < b) { b = d; e.s = i; } }
   { const i = floor(e.s), p = e.path, j = (i + 3) % p.N; e.dir = cos(atan2(p.Y[j] - p.Y[i], p.X[j] - p.X[i]) - a.a) >= 0 ? 1 : -1; }
-  e.beat = a.ln.beat; while (e.beat > .62) e.beat /= 2; e.beat = max(.27, e.beat); e.k = 0; e.st = .4; e.joinT = .8; phase(e, 'dance'); e.T = rnd(8.5, 11); sing(a, { gain: .7 });
+  e.beat = a.ln.beat; while (e.beat > .62) e.beat /= 2; e.beat = max(.27, e.beat); e.k = 0; e.st = .4; e.joinT = .8; phase(e, 'dance'); e.T = rnd(10, 12.5); sing(a, { gain: .7 });
 }
 const mayBear = e => all.length < KIDMAX && !kin(e.a, e.b) && now - lastKid > (all.length < 7 ? 4 : lerp(9, 34, sat(all.length / 70)));
 function toTwirl(e) {
   const m = mixLines(e.a.ln, e.b.ln, seeded((e.a.ln.seed ^ Math.imul(e.b.ln.seed, 31)) + (e.a.kids + e.b.kids) * 977)); for (let i = 0; i < m.n; i++) { m.x[i] -= m.cx; m.y[i] -= m.cy; } m.y0 -= m.cy; m.y1 -= m.cy; m.cx = m.cy = 0;
   const r = 190; let bs = 1e9; e.mix = m; const ox = (e.a.x + e.b.x) / 2, oy = (e.a.y + e.b.y) / 2;
-  for (let i = 0; i < 16; i++) { const x = clamp(ox + (i ? rnd(-330, 330) : 0), r + 60, W - r - 60), y = clamp(oy + (i ? rnd(-260, 260) : 0), r + 20, H * .80 - r * .7); let q = len2(x - ox, y - oy) / 260; for (const o of all) if (o.meet !== e) { const d = len2(o.x - x, o.y - y) / (r + radOf(o)); q += 1.6 * (1 - o.z * .6) * exp(-d * d); } if (q < bs) { bs = q; e.cx = x; e.cy = y; } }      // まわりがすいている所で
+  for (let i = 0; i < 16; i++) { const x = clamp(ox + (i ? rnd(-330, 330) : 0), r + 60, W - r - 60), y = clamp(oy + (i ? rnd(-260, 260) : 0), r + 20, H * .80 - r * .7); const q = len2(x - ox, y - oy) / 260 + 1.6 * crowd(x, y, r, e); if (q < bs) { bs = q; e.cx = x; e.cy = y; } }      // まわりがすいている所で
   e.eye = { x: e.cx, y: e.cy }; e.th = atan2(e.a.y - e.cy, e.a.x - e.cx); e.k = 0; e.st = 0; e.u = 0; for (const c of e.list) { c.happy = .8; c.sway = 1; } phase(e, 'twirl'); e.T = clamp(m.T, 1.5, 2.7);
 }
 function bear(e) {
@@ -1217,20 +1232,23 @@ function bear(e) {
 }
 function end(e, lo, hi) { for (const c of e.list) leave(c, rnd(lo, hi)); meets.splice(meets.indexOf(e), 1); }
 
-/* 近すぎる子どうしは、そっと離れる（顔が隠れないように） */
-let sepT = 0;
+/* 近すぎる子どうしは、そっと離れる（顔が隠れないように）。体の場所を円で表す。竜は長いので、体に沿って5つ */
+let sepT = 0; const oX = [], oY = [], oR = [], oC = [], oH = [];
 function spreadOut() {
-  if (++sepT % 3) return; const n = all.length; for (const c of all) { c.px *= .7; c.py *= .7; }
-  for (const e of meets) if (e.ph === 'twirl') for (const c of all) if (c.meet !== e) { const dx = c.x - e.cx, dy = c.y - e.cy, d = len2(dx, dy) + 1, R = 300 + radOf(c); if (d < R) { const k = 1.7 * (1 - d / R) / d; c.px += dx * k; c.py += dy * k; } }        // 子が生まれる場所は、みんなでゆずる
-  for (let i = 0; i < n; i++) { const a = all[i], ra = radOf(a); for (let j = i + 1; j < n; j++) {
-    const b = all[j], dx = a.x - b.x, dy = a.y - b.y, R = (ra + radOf(b)) * 1.05; if (dx > R || dx < -R || dy > R || dy < -R) continue; if (a.meet && a.meet === b.meet && a.meet.ph !== 'call') continue;
-    const d = len2(dx, dy) + .01; if (d < R) { const k = .42 * (1 - d / R) / d * (1 - .8 * abs(a.z - b.z)); a.px += dx * k; a.py += dy * k; b.px -= dx * k; b.py -= dy * k; }
+  if (++sepT % 3) return; let n = 0; const put = (x, y, r, c, h) => { oX[n] = x; oY[n] = y; oR[n] = r; oC[n] = c; oH[n++] = h; };
+  for (const c of all) {
+    c.px *= .7; c.py *= .7; if (c.B.trail) { const K = c.B.K; put(c.x, c.y, c.B.hl * 1.2 * c.sc, c, 1); for (let q = 1; q < 5; q++) { const j = Math.round(K * q * .21); put(c.qx[j], c.qy[j], c.B.wm * 2.6 * c.sc, c, 0); } } else put(c.x, c.y, c.B.rad * c.sc, c, 1);
+  }
+  for (const e of meets) if (e.ph === 'twirl' || e.ph === 'dance') { const tw = e.ph === 'twirl', cx = tw ? e.cx : e.path.cx, cy = tw ? e.cy : e.path.cy; for (const c of all) if (c.meet !== e && !(c.meet && c.meet.ph === 'twirl')) { const dx = c.x - cx, dy = c.y - cy, d = len2(dx, dy) + 1, R = (tw ? 300 : 250) + radOf(c); if (d < R) { const k = (tw ? 1.7 : .7) * (1 - d / R) / d * (1 - c.z * .7); c.px += dx * k; c.py += dy * k; } } }        // 踊る場所・生まれる場所は、みんなでゆずる
+  for (let i = 0; i < n; i++) { const a = oC[i], x = oX[i], y = oY[i], r = oR[i]; for (let j = i + 1; j < n; j++) {
+    const b = oC[j]; if (a === b) continue; const dx = x - oX[j], dy = y - oY[j], R = (r + oR[j]) * 1.12; if (dx > R || dx < -R || dy > R || dy < -R) continue; if (a.meet && a.meet === b.meet && a.meet.ph !== 'call') continue;
+    const d = len2(dx, dy) + .01; if (d < R) { const k = .80 * (1 - d / R) / d * (1 - .8 * abs(a.z - b.z)); if (oH[i]) { a.px += dx * k; a.py += dy * k; } if (oH[j]) { b.px -= dx * k; b.py -= dy * k; } }
   } }
 }
 /* 奥ゆき：最近生まれた子・さわった子・踊っている子が手前。ほかの子は、ゆっくり奥へ泳いでいく */
 let rankT = 0;
 function layers(dt) {
-  const n = all.length; world.near = damp(world.near, lerp(1, .74, sat((n - 9) / 40)), .3, dt); rankT -= dt; if (rankT > 0) return; rankT = .4;
+  const n = all.length; world.near = damp(world.near, lerp(1, .64, sat((n - 7) / 42)), .3, dt); rankT -= dt; if (rankT > 0) return; rankT = .4;
   all.slice().sort((a, b) => (b.fresh + (b.mine ? 25 : 0)) - (a.fresh + (a.mine ? 25 : 0))).forEach((c, i) => { c.zT = i < 11 ? i * .018 : .20 + .80 * (1 - exp(-(i - 11) / 34)); if (c.meet) c.zT = min(c.zT, .30); });
 }
 function social(dt) {
@@ -1357,7 +1375,7 @@ void main(){
     vec3 deep=vC.rgb*vC.rgb*.16+vec3(.010,.012,.045);
     vec3 col=deep*(.55+.6*dif)+vC.rgb*(.035+.16*dif*dif)+vC.rgb*rim*.55+vec3(.85,.93,1.)*spec*.26+vC.rgb*pat*vQ.z*.42;
     float edge=1.-smoothstep(1.-aa*1.5,1.,r);
-    o=vec4(col*I*edge*vC.a, vC.a*edge*(.72+.2*rim));
+    o=vec4(col*I*edge*vC.a, vC.a*edge*(.86+.1*rim));
   }else if(k==2){                             // ひれ・羽：うすい膜。根元から先へ筋が通る
     float r=abs(vU.y), aa=fwidth(vU.y)+1e-4, u=vU.x;
     float n=vQ.y*255.; float ray=n>0.?pow(abs(cos(vU.y*n*1.5708)),14.):0.;
@@ -1409,8 +1427,8 @@ void main(){
   vec2 n=vec2(u.x,1.-u.y), p=vec2(n.x*uA,n.y);
   vec3 c=mix(vec3(.0045,.0055,.026),vec3(.010,.010,.050),smoothstep(0.,.55,n.y));
   c=mix(c,vec3(.012,.030,.070),smoothstep(.45,1.,n.y));
-  float hue=.02+.60*n.x+.13*sin(n.y*3.1+n.x*2.3)+.05*sin(n.x*7.-n.y*4.+uT*.05)+uT/260.;
-  vec3 pc=texture(uPal,vec2(fract(hue),.5)).rgb;
+  float hue=.90+.98*n.x+.16*sin(n.y*3.1+n.x*2.3)+.05*sin(n.x*7.-n.y*4.+uT*.05)+uT/220.;
+  vec3 pc=texture(uPal,vec2(fract(hue),.5)).rgb; pc*=1.-.55*min(pc.r,pc.g)*(1.-pc.b);      // 黄色い雲は濁って見えるので、うすく
   vec2 q=p*1.55+vec2(uT*.007,-uT*.003), w=vec2(fb(q+3.1),fb(q+vec2(9.7,1.3)-uT*.004));
   float f=fb(q+1.7*w+.3), band=exp(-pow(dot(p-vec2(uA*.5,.42),vec2(.42,.907))/.27,2.));
   float neb=smoothstep(.42,.92,f+.20*band);
@@ -1576,15 +1594,15 @@ const SHAPE = (() => {                       // ひれの幅。根元 0 → 先 
   ];
   return F.map(f => Float32Array.from({ length: 41 }, (_, i) => f(i / 40)));
 })();
-let lod = 0, paleFin = false;
+let lod = 0, lodK = 1;                       // 絵の細かさ 0（近い）..3（とても遠い）。混んできたら lodK を上げて、遠い子から軽く描く
 /* ひれ・羽毛・たてがみ：根元(px,py)から向き(ax,ay)へのびる、しなやかな一枚 */
 function petal(px, py, ax, ay, L, w, bend, sway, ph, ca, cb, al, I, rays, shape, occ = .8) {
   if (L < 1.5 || !room(26)) return;
-  const N = lod > 1 ? 4 : L > 34 ? 12 : 8, S = SHAPE[shape]; let a = atan2(ay, ax), x = px, y = py, p = -1, u0 = 0;
+  const N = lod > 2 ? 3 : lod > 1 ? 4 : L > 34 ? 12 : 8, S = SHAPE[shape]; let a = atan2(ay, ax), x = px, y = py, p = -1, u0 = 0;
   for (let i = 0; i <= N; i++) {
     const u = 1 - pow(1 - i / N, 1.85), q = u * 40, j = min(39, q | 0), h = w * lerp(S[j], S[j + 1], q - j), an = a + bend * u + sway * u * sin(ph - u * 2.1), cx = cos(an), sy = sin(an), seg = (u - u0) * L; u0 = u;
     if (i) { x += cx * seg; y += sy * seg; }
-    const c = mixCyc(ca, cb, u); if (paleFin) colPale(c, al); else colC(c, al); par(FIN, rays / 255, occ, I * (1 - .25 * u)); const v = vtx(x + sy * h, y - cx * h, u, -1); vtx(x - sy * h, y + cx * h, u, 1);
+    colC(mixCyc(ca, cb, u), al); par(FIN, rays / 255, occ, I * (1 - .25 * u)); const v = vtx(x + sy * h, y - cx * h, u, -1); vtx(x - sy * h, y + cx * h, u, 1);
     if (p >= 0) { tri(p, p + 1, v); tri(p + 1, v + 1, v); } p = v;
   }
 }
@@ -1595,6 +1613,7 @@ function fin(c, d, v, side, ang, L, w, bend, sway, ph, ca, cb, al, I, rays, shap
 }
 /* 背骨に沿った体（さかな・りゅう・くじら・とりの胴） */
 function flesh(c, d0, d1, n, wf, pt, fr, st, al, I, pw = 1) {
+  if (lod > 2) n = max(4, n * .6 | 0);
   if (!room(n * 3 + 3)) return; const B = c.B; let p = -1;
   for (let i = 0; i <= n; i++) {
     const f = pw === 1 ? i / n : pow(i / n, pw), d = lerp(d0, d1, f), w = max(.4, wf(d, f)); mp(c, d, 0); const x = mx, y = my, nx = -mty, ny = mtx, h = w * c.sc;
@@ -1604,7 +1623,7 @@ function flesh(c, d0, d1, n, wf, pt, fr, st, al, I, pw = 1) {
 }
 /* 中心から広がる体（ほし・くらげ・エイ・かめ・ちょうちょの羽・頭） */
 function dome(c, dc, vc, r, sr, pt, st, al, I, cf, warped = true) {
-  const M = r.length, sk = lod > 1 ? 3 : lod ? 2 : 1; if (!room((M + 1) * 3)) return; const B = c.B; let p = -1;
+  const M = r.length, sk = lod > 2 ? max(3, M / 14 | 0) : lod > 1 ? 2 : 1; if (!room((M + 1) * 3)) return; const B = c.B; let p = -1;
   if (warped) warp(c, dc, vc); else { wd = dc; wv = vc; } mp(c, wd, wv); const X = mx, Y = my;
   for (let k = 0; ; k += sk) {
     if (k > M) k = M; const j = k % M, th = k / M * TAU, q = r[j] * sr, d = dc - cos(th) * q, v = vc + sin(th) * q;
@@ -1616,7 +1635,7 @@ function dome(c, dc, vc, r, sr, pt, st, al, I, cf, warped = true) {
 }
 /* 子どもの描いた線。指の通った速さのまま、光が線の上を走り続ける */
 function strand(c, I, mir = 1, a = 0, b = c.B.n - 1, extra) {
-  const B = c.B, m = ease(c.m), n = B.n, sk = lod > 1 ? 4 : lod ? 2 : 1, t = c.ln.t, run = c.run, wB = lerp(15, (c.ln.dot ? 6.6 : 9.4) * pow(c.sc, .72), m) * (B.thin ? .5 + .5 * B.thin : 1), sh = c.tr * 1.5 * c.sc; ribStart();
+  const B = c.B, m = ease(c.m), n = B.n, sk = lod > 2 ? max(3, n / 26 | 0) : lod > 1 ? max(2, n / 60 | 0) : lod && n > 90 ? 2 : 1, t = c.ln.t, run = c.run, wB = lerp(15, (c.ln.dot ? 6.6 : 9.4) * pow(c.sc, .72), m) * (B.thin ? .5 + .5 * B.thin : 1), sh = c.tr * 1.5 * c.sc; ribStart();
   for (let i = a; ; i += sk) {
     if (i > b) i = b; const d = lerp(B.d0[i], B.d1[i], m), v = lerp(B.v0[i], B.v1[i], m) * mir; if (extra) extra(i, d, v); else warp(c, d, v); mp(c, wd, wv);
     let x = mx, y = my; if (sh > .1) { const q = sh * sin(now * c.trF * TAU + i * 1.9); x += -mty * q; y += mtx * q; }
@@ -1654,7 +1673,7 @@ const DRAW = {
     const beat = .24 * c.flap, wa = d => envAt(B, d);
     fin(c, L * .95, 0, 1, .40, tl, tw, .10, .55, p - 5.2, ca, ca + .10, 1, 1.05, 7, 1); fin(c, L * .95, 0, -1, .40, tl, tw, .10, -.55, p - 5.2, ca, ca + .10, 1, 1.05, 7, 1);
     if (el > .42) fin(c, L * .97, 0, 1, 0, tl * .92, tw * .62, 0, .6, p - 5.4, ca + .03, ca + .14, .9, .85, 5, 0);
-    for (const s of [-1, 1]) {
+    if (lod < 3) for (const s of [-1, 1]) {
       const d2 = L * .64, d1 = L * .37;
       fin(c, d2, s * wa(d2) * .72, s, .72 - .3 * beat, L * lerp(.14, .24, el) * g, L * .050, -.2, .25, p - 2.2, cAt(B, d2), c1, .95, .85, 5, 0);
       fin(c, d1, s * wa(d1) * .80, s, 1.02 + 1.5 * beat, L * lerp(.23, .40, el) * g, L * lerp(.075, .095, el), -.55, .35, p - 1.1, cAt(B, d1), c1, 1, 1, 6, 1);
@@ -1666,23 +1685,23 @@ const DRAW = {
   dragon(c) {
     const B = c.B, L = B.len, w = B.wm, h = B.hl, g = max(0, c.g), el = 1 - c.E, p = c.ph * TAU, m = ease(c.m), sp = B.spikes, ct = cAt(B, L), len = lerp(c.ln.L, L, m);
     const wa = d => envAt(B, d * L / len);
-    for (let k = -2; k <= 2; k++) fin(c, len * .995 - 4, 0, 1, k * .34, w * lerp(2.3, 4.2, el) * g * (1 - .14 * abs(k)), w * .42, k * .10, .5, p - 6 + k * .5, ct, ct + .12, 1, 1.05, 3, 2);
-    const nf = lod > 1 ? 6 : clamp(Math.round(L / 38), 8, 26);
+    for (let k = lod > 2 ? -1 : -2; k <= (lod > 2 ? 1 : 2); k++) fin(c, len * .995 - 4, 0, 1, k * .34, w * lerp(2.3, 4.2, el) * g * (1 - .14 * abs(k)), w * .42, k * .10, .5, p - 6 + k * .5, ct, ct + .12, 1, 1.05, 3, 2);
+    const nf = lod > 2 ? 4 : lod > 1 ? 7 : clamp(Math.round(L / 38), 8, 26);
     for (let i = nf - 1; i >= 0; i--) {
       const u = (i + .6) / nf, d = lerp(h * 1.25, len * .955, u), e = wa(d), cc = cAt(B, d * L / len), a = lerp(.86, .62, u) + .20 * sin(p - i * .75), l = e * lerp(1.55, 2.5, el) * g * (1 + .35 * sp * (i & 1));
       for (const s of [-1, 1]) fin(c, d, s * e * .66, s, a, l, e * lerp(.62, .48, sp), -.45, .28, p - i * .6, cc, cc + .10, 1, .95, 3, 2);
     }
-    for (const u of [.25, .60]) for (const s of [-1, 1]) { const d = len * u, e = wa(d), cc = cAt(B, L * u); fin(c, d, s * e * .7, s, .98 + .42 * sin(p * .5 + (u > .4 ? PI : 0) + (s > 0 ? PI : 0)), w * 2.5 * g, w * .60, .35, .2, p, cc + .04, cc + .16, 1, 1.15, 3, 4); }
+    if (lod < 3) for (const u of [.25, .60]) for (const s of [-1, 1]) { const d = len * u, e = wa(d), cc = cAt(B, L * u); fin(c, d, s * e * .7, s, .98 + .42 * sin(p * .5 + (u > .4 ? PI : 0) + (s > 0 ? PI : 0)), w * 2.5 * g, w * .60, .35, .2, p, cc + .04, cc + .16, 1, 1.15, 3, 4); }
     flesh(c, h * .55, len, lod > 1 ? 18 : clamp(Math.round(L / 17), 24, 62), d => wa(d) * lerp(.4, 1, c.g_), 1, 15, .8, .95 * lerp(.0, 1, c.g_), 1.12);
     strand(c, 1.5);
     /* たてがみ・角・ひげ・頭 */
-    const hc = cAt(B, h * .5), sw = .35 * c.flap; for (let k = 3; k >= 0; k--) for (const s of [-1, 1]) fin(c, h * (.62 + .19 * k), s * h * (.30 - .02 * k), s, .62 - .07 * k + .10 * sin(p - k), h * (.86 + .12 * el - .06 * k) * g, h * .115, -.25, .42, p - k * .8, hc + .06, hc + .18, 1, 1.05, 2, 2);
-    fin(c, h * .74, 0, 1, .12, h * 1.0 * g, h * .13, 0, .4, p, hc + .06, hc + .18, 1, 1, 2, 2); fin(c, h * .74, 0, -1, .12, h * 1.0 * g, h * .13, 0, -.4, p, hc + .06, hc + .18, 1, 1, 2, 2);
-    for (const s of [-1, 1]) fin(c, h * .74, s * h * .40, s, 1.12 + .1 * c.flap, h * .46 * g, h * .12, -.35, .1, p, hc, hc + .08, 1, 1, 2, 0, 1);
+    const hc = cAt(B, h * .5), sw = .35 * c.flap; for (let k = lod > 2 ? 0 : lod > 1 ? 1 : 3; k >= 0; k--) for (const s of [-1, 1]) fin(c, h * (.62 + .19 * k), s * h * (.30 - .02 * k), s, .62 - .07 * k + .10 * sin(p - k), h * (.86 + .12 * el - .06 * k) * g, h * .115, -.25, .42, p - k * .8, hc + .06, hc + .18, 1, 1.05, 2, 2);
+    if (lod < 2) fin(c, h * .74, 0, 1, .12, h * 1.0 * g, h * .13, 0, .4, p, hc + .06, hc + .18, 1, 1, 2, 2); if (lod < 2) fin(c, h * .74, 0, -1, .12, h * 1.0 * g, h * .13, 0, -.4, p, hc + .06, hc + .18, 1, 1, 2, 2);
+    if (lod < 3) for (const s of [-1, 1]) fin(c, h * .74, s * h * .40, s, 1.12 + .1 * c.flap, h * .46 * g, h * .12, -.35, .1, p, hc, hc + .08, 1, 1, 2, 0, 1);
     dome(c, h * .53, 0, HEAD, h, 0, 0, .97 * c.g_, 1.25, hc, false);
     /* 角：えだ分かれした金色の光 */
-    for (const s of [-1, 1]) for (const [d, v, an, l, w, bd] of [[.84, .24, .42, 1.02, 10.5, .85], [1.17, .40, 1.25, .40, 7, -.9]]) {
-      ribStart(); mp(c, h * .84, s * h * .24); let a = atan2(mty * cos(.42) + mtx * s * sin(.42), mtx * cos(.42) - mty * s * sin(.42)), x = mx, y = my; const n = 9, q = h * c.sc * max(0, c.g);
+    if (lod < 3) for (const s of [-1, 1]) for (const [d, v, an, l, w, bd] of [[.84, .24, .42, 1.02, 10.5, .85], [1.17, .40, 1.25, .40, 7, -.9]]) {
+      ribStart(); mp(c, h * .84, s * h * .24); let a = atan2(mty * cos(.42) + mtx * s * sin(.42), mtx * cos(.42) - mty * s * sin(.42)), x = mx, y = my; const n = lod > 1 ? 4 : 9, q = h * c.sc * max(0, c.g);
       if (d > 1) { for (let i = 0; i < 4; i++) { a += s * .85 / 9; x += cos(a) * 1.02 / 9 * q; y += sin(a) * 1.02 / 9 * q; } a += s * .95; }
       for (let i = 0; i <= n; i++) { const u = i / n; rib(x, y, w * c.sc * (1 - .72 * u) + .8, .235 + .03 * u, 1.5); a += s * bd / n; x += cos(a) * l / n * q; y += sin(a) * l / n * q; } ribbon(.42, .75, .72);
     }
@@ -1696,9 +1715,10 @@ const DRAW = {
   jelly(c) {
     const B = c.B, g = c.g_, bot = B.bot, hw = B.hw, el = 1 - c.E, n = c.ropeN, p = c.ph * TAU, P = c.puff, R = c.ropes, s = c.sc;
     /* 足：外は細い光の糸、内は幅のあるひらひら。10個の節をなめらかな曲線でつなぐ */
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n; i += lod > 2 ? 2 : 1) {
       const o = i * 20, u = n > 1 ? i / (n - 1) * 2 - 1 : 0, cc = B.c0 + .10 + .10 * u, wide = abs(u) < .52 && lod < 2, sb = lod ? 1 : 3; ribStart();
-      for (let j = 0; j < 9; j++) for (let k = 0; k < sb + (j === 8); k++) {
+      if (lod > 1) for (let j = 0; j < 10; j += 3) { const t = j / 9; rib(R[o + j * 2], R[o + j * 2 + 1], lerp(5.6, 2.4, t) * pow(s, .8) * (.3 + .7 * g), mixCyc(cc, cc + .16, t), (.85 - .5 * t) * (.4 + .6 * g)); }
+      else for (let j = 0; j < 9; j++) for (let k = 0; k < sb + (j === 8); k++) {
         const f = k / sb, t = (j + f) / 9, A = max(0, j - 1) * 2 + o, C = j * 2 + o, D = C + 2, E = min(9, j + 2) * 2 + o, f2 = f * f, f3 = f2 * f, cr = q => .5 * (2 * R[C + q] + (R[D + q] - R[A + q]) * f + (2 * R[A + q] - 5 * R[C + q] + 4 * R[D + q] - R[E + q]) * f2 + (3 * R[C + q] - R[A + q] - 3 * R[D + q] + R[E + q]) * f3);
         rib(cr(0), cr(1), lerp(5.6, 2.4, t) * pow(s, .8) * (.3 + .7 * g), mixCyc(cc, cc + .16, t), (.85 - .5 * t) * (.4 + .6 * g) * (1 + .5 * sin(now * 2.2 - t * 8 + i)));
       }
@@ -1716,8 +1736,8 @@ const DRAW = {
   },
   ray(c) {
     const B = c.B, L = B.len, g = c.g_, p = c.ph * TAU, ct = cAt(B, L), hw = B.hw;
-    ribStart(); const N = lod > 1 ? 6 : 14, T = L * lerp(.75, 1.02, 1 - c.E); for (let i = 0; i <= N; i++) { const u = i / N; mp(c, L * .93 + T * u * g, 0); rib(mx, my, lerp(11, 3.4, u) * pow(c.sc, .8), mixCyc(ct, ct + .14, u), lerp(1.2, .7, u)); } ribbon(.34, .5, .5); mp(c, L * .93 + T * g, 0); spark(mx, my, 15 * c.sc, ct + .14, 1.2);
-    for (const s of [-1, 1]) { fin(c, L * .90, s * hw * .10, s, .55, L * .26 * g, L * .055, -.2, .3, p - 3, ct, ct + .1, 1, .9, 3, 0); fin(c, L * .085, s * hw * .13, s, 2.72, L * .15 * g, L * .038, .4, .15, p, B.c0, B.c0 + .1, 1, 1.1, 2, 4); }
+    ribStart(); const N = lod > 1 ? 4 : 14, T = L * lerp(.75, 1.02, 1 - c.E); for (let i = 0; i <= N; i++) { const u = i / N; mp(c, L * .93 + T * u * g, 0); rib(mx, my, lerp(11, 3.4, u) * pow(c.sc, .8), mixCyc(ct, ct + .14, u), lerp(1.2, .7, u)); } ribbon(.34, .5, .5); mp(c, L * .93 + T * g, 0); spark(mx, my, 15 * c.sc, ct + .14, 1.2);
+    if (lod < 3) for (const s of [-1, 1]) { fin(c, L * .90, s * hw * .10, s, .55, L * .26 * g, L * .055, -.2, .3, p - 3, ct, ct + .1, 1, .9, 3, 0); fin(c, L * .085, s * hw * .13, s, 2.72, L * .15 * g, L * .038, .4, .15, p, B.c0, B.c0 + .1, 1, 1.1, 2, 4); }
     dome(c, B.dc, 0, B.rim, 1, 4, .6, .94 * g, 1.12); strand(c, 1.55);
     const r = clamp(hw * .115, 7, 16), de = L * .27; for (const s of [-1, 1]) { eye(c, de, s * hw * .20, r); cheek(c, de + r * 1.2, s * hw * .33, r * .85); } smile(c, de + r * .8, 0, hw * .065);
   },
@@ -1725,8 +1745,8 @@ const DRAW = {
     const B = c.B, g = c.g_, hw = B.hw, dc = B.dc, p = c.ph * TAU, bl = B.len, m = ease(c.m), low = (d, v, s) => { const x = (d - dc) * .70 + abs(v) * .50, y = abs(v) * .70 - (d - dc) * .30; wd = dc + bl * .16 + x; wv = s * max(0, y) * lerp(.3, 1, g); };
     /* 下の羽は、上の羽（描いた線）を小さく写したもの */
     for (const q of B.wing) {
-      const M = q.r.length; if (!room(M * 3 + 3)) return; let a = -1, X = 0, Y = 0; const put = (d, v) => { low(d, v, q.s); const D = wd, V = wv; warp(c, D, V); mp(c, wd, wv); }; put(q.dc, q.vc); X = mx; Y = my;
-      const cl = B.c0 + .16 * q.s * .5 + .10; for (let k = 0; k <= M; k++) { const j = k % M, th = k / M * TAU, r = q.r[j] * 1.02; put(q.dc - cos(th) * r, q.vc + sin(th) * r); const dx = mx - X, dy = my - Y, l = len2(dx, dy) || 1; colC(cl + .06, .85 * g); par(BODY, 5 / 255, .6, .95); ext(dx / l, dy / l, 0, 0); const v = vtx(X, Y, th, 0); vtx(X + dx * .62, Y + dy * .62, th, .62); vtx(mx, my, th, 1); if (a >= 0) { tri(a, a + 1, v + 1); tri(a + 1, a + 2, v + 1); tri(a + 2, v + 2, v + 1); } a = v; }
+      const M = q.r.length, sk = lod > 2 ? 4 : lod > 1 ? 3 : 1; if (!room(M * 3 + 3)) return; let a = -1, X = 0, Y = 0; const put = (d, v) => { low(d, v, q.s); const D = wd, V = wv; warp(c, D, V); mp(c, wd, wv); }; put(q.dc, q.vc); X = mx; Y = my;
+      const cl = B.c0 + .16 * q.s * .5 + .10; for (let k = 0; ; k += sk) { if (k > M) k = M; const j = k % M, th = k / M * TAU, r = q.r[j] * 1.02; put(q.dc - cos(th) * r, q.vc + sin(th) * r); const dx = mx - X, dy = my - Y, l = len2(dx, dy) || 1; colC(cl + .06, .85 * g); par(BODY, 5 / 255, .6, .95); ext(dx / l, dy / l, 0, 0); const v = vtx(X, Y, th, 0); vtx(X + dx * .62, Y + dy * .62, th, .62); vtx(mx, my, th, 1); if (a >= 0) { tri(a, a + 1, v + 1); tri(a + 1, a + 2, v + 1); tri(a + 2, v + 2, v + 1); } a = v; if (k === M) break; }
     }
     if (lod < 2) strand(c, .60, 1, 0, B.n - 1, (i, d, v) => { low(d, v, v < 0 ? -1 : 1); const D = wd, V = wv; warp(c, D, V); });
     for (const q of B.wing) { dome(c, q.dc, q.vc, q.r, 1.0, 5, .7, .92 * g, 1.12); if (lod < 2) { warp(c, q.dc - hw * .02, q.vc * 1.12); mp(c, wd, wv); glow(mx, my, hw * .15 * c.sc, B.c0 + .45, .85 * g); warp(c, q.dc + hw * .14, q.vc * 1.30); mp(c, wd, wv); glow(mx, my, hw * .075 * c.sc, B.c0 + .45, .9 * g); } }
@@ -1749,21 +1769,21 @@ const DRAW = {
   },
   bird(c) {
     const B = c.B, g = c.g_, q = max(0, c.g), hw = B.hw, dc = B.dc, p = c.ph * TAU, el = 1 - c.E, bl = B.len, bw = clamp(hw * .115, 9, 19), c1 = B.c0 + .10;
-    for (let k = -2; k <= 2; k++) fin(c, dc + bl * .44, k * bw * .16, 1, k * .20, hw * lerp(.44, .72, el) * q * (1 - .06 * k * k), hw * .058, k * .10, .30, p - 2.4, c1, c1 + .12, 1, 1.05, 2, 1);
+    for (let k = lod > 2 ? 0 : -2; k <= (lod > 2 ? 0 : 2); k++) fin(c, dc + bl * .44, k * bw * .16, 1, k * .20, hw * lerp(.44, .72, el) * q * (1 - .06 * k * k), hw * .058, k * .10, .30, p - 2.4, c1, c1 + .12, 1, 1.05, 2, 1);
     for (const w of B.wing) {
       const N = w.N, s = w.s; if (!room(220)) return; const put = (d, u) => { warp(c, d, s * u * hw); mp(c, wd, wv); };
       const cw = u => mixCyc(B.c0, B.cg[clamp(Math.round((w.f[min(N - 1, (u * N) | 0)]) / bl * 15), 0, 15)], .6) + .10 * u;
       /* 羽毛：内がわは後ろへ、先は外へ */
-      for (let q_ = w.fe.length - 1; q_ >= 0; q_--) {
+      for (let q_ = w.fe.length - 1; q_ >= 0; q_ -= lod > 2 ? 2 : 1) {
         const u = w.fe[q_], z = u * (N - 1), j = min(N - 2, z | 0), bd = lerp(w.b[j], w.b[j + 1], z - j), fd = lerp(w.f[j], w.f[j + 1], z - j); put(lerp(fd, bd, .45), u * .97); const x = mx, y = my; put(bd + hw * .20, u + .02 + .16 * u * u); let ax = mx - x, ay = my - y; const l = len2(ax, ay) || 1;
         petal(x, y, ax / l, ay / l, (l + hw * lerp(.10, .22, el) * c.sc) * q, hw * lerp(.080, .066, u) * c.sc, -.16 * s, .15 * s, p - u * 2, cw(u) + .04, cw(u) + .17, 1, 1, 2, 0, 1);
       }
-      let a = -1; for (let j = 0; j < N; j += lod > 1 ? 3 : 1) { const u = j / (N - 1); put(w.f[j], u); const x0 = mx, y0 = my; put(w.b[j], u); const x1 = mx, y1 = my, dx = x1 - x0, dy = y1 - y0, m = len2(dx, dy) || 1; colC(cw(u), .95 * g); par(BODY, 0, 0, 1.05); ext(dx / m, dy / m, 0, 0); const v = vtx(x0, y0, u, -1); vtx((x0 + x1) / 2, (y0 + y1) / 2, u, 0); vtx(x1, y1, u, 1); if (a >= 0) { tri(a, a + 1, v); tri(a + 1, v + 1, v); tri(a + 1, a + 2, v + 1); tri(a + 2, v + 2, v + 1); } a = v; }
+      let a = -1; for (let j = 0; j < N; j += lod > 2 ? 6 : lod > 1 ? 3 : 1) { const u = j / (N - 1); put(w.f[j], u); const x0 = mx, y0 = my; put(w.b[j], u); const x1 = mx, y1 = my, dx = x1 - x0, dy = y1 - y0, m = len2(dx, dy) || 1; colC(cw(u), .95 * g); par(BODY, 0, 0, 1.05); ext(dx / m, dy / m, 0, 0); const v = vtx(x0, y0, u, -1); vtx((x0 + x1) / 2, (y0 + y1) / 2, u, 0); vtx(x1, y1, u, 1); if (a >= 0) { tri(a, a + 1, v); tri(a + 1, v + 1, v); tri(a + 1, a + 2, v + 1); tri(a + 2, v + 2, v + 1); } a = v; }
       if (lod < 2) { ribStart(); for (let j = 0; j < N; j++) { const u = j / (N - 1); put(w.f[j], u); rib(mx, my, lerp(7.5, 4, u) * pow(c.sc, .8), cw(u) + .05, .85 * g); } ribbon(.30, .5, .5); }
     }
     strand(c, 1.55);
     flesh(c, dc - bl * .42, dc + bl * .62, 10, (d, u) => bw * (.62 + .55 * sin(PI * pow(u, .75))) * (1 - .55 * smooth(.6, 1, u)) * g, 4, bw * .8, .4, .97 * g, 1.15);
-    const hd = dc - bl * .46, hr = bw * 1.22; for (let k = -1; k <= 1; k++) fin(c, hd + hr * .35, k * hr * .28, 1, k * .34, hr * (1.35 + .5 * el) * q, hr * .17, k * .2, .35, p + k, c1 + .06, c1 + .2, 1, 1.1, 0, 2);
+    const hd = dc - bl * .46, hr = bw * 1.22; if (lod < 3) for (let k = -1; k <= 1; k++) fin(c, hd + hr * .35, k * hr * .28, 1, k * .34, hr * (1.35 + .5 * el) * q, hr * .17, k * .2, .35, p + k, c1 + .06, c1 + .2, 1, 1.1, 0, 2);
     fin(c, hd - hr * .72, 0, 1, PI, hr * .80 * q, hr * .34, 0, 0, 0, .22, .26, 1, 1.7, 0, 2, 1); dome(c, hd, 0, BALL, hr, 0, 0, .97 * g, 1.3, B.c0 + .03, false);
     const r = hr * .42; eye(c, hd - hr * .16, -hr * .50, r); eye(c, hd - hr * .16, hr * .50, r); cheek(c, hd + hr * .36, -hr * .68, r * .75); cheek(c, hd + hr * .36, hr * .68, r * .75);
   },
@@ -1779,8 +1799,8 @@ const DRAW = {
   }
 };
 function drawCreature(c) {
-  const px = c.B.rad * c.sc; lod = px < 26 ? 2 : px < 46 ? 1 : 0; gain = lerp(1, .52, c.z); hzR = lerp(1, .66, c.z); hzG = lerp(1, .78, c.z); hzB = lerp(1, .98, c.z);
-  c.run += 0; DRAW[c.plan](c); if (!lod) jointStars(c); gain = hzR = hzG = hzB = 1;
+  const px = c.B.rad * c.sc; lod = px < min(30, 15 * lodK) ? 3 : px < min(58, 26 * lodK) ? 2 : px < 46 * lodK ? 1 : 0; if (c.z < .19 && lod > 1) lod = 1; gain = lerp(1, .52, c.z); hzR = lerp(1, .66, c.z); hzG = lerp(1, .78, c.z); hzB = lerp(1, .98, c.z);
+  DRAW[c.plan](c); if (!lod) jointStars(c); gain = hzR = hzG = hzB = 1;
 }
 /* ============================================================================
    7. 光の粒・ハート・波紋
@@ -1798,12 +1818,12 @@ function dustDraw() {
     if (k === 0) glow(dx_[i], dy_[i], s * (1 + u), dc_[i], 1.5 * a);
     else if (k === 1) spark(dx_[i], dy_[i], s * (1.6 + .6 * sin(u * 26 + i)), dc_[i], 2.1 * a, i);
     else if (k === 2) heart(dx_[i] + sin(u * 6 + i) * 6, dy_[i], s * backOut(min(1, u * 5)), dc_[i], 1.35 * min(1, (1 - u) * 2.2), .22 * sin(u * 7 + i * 1.7));
-    else ring(dx_[i], dy_[i], s * (.35 + 1.0 * sqrt(u)), dc_[i], .85 * (1 - u) * (1 - u));
+    else ring(dx_[i], dy_[i], s * (.35 + 1.0 * sqrt(u)), dc_[i], .62 * (1 - u) * (1 - u));
   }
 }
 const puff = (c, n, kind) => { const r = radOf(c) * .7; for (let i = 0; i < n; i++) { const a = rnd(0, TAU), q = rnd(.5, 1); dust(c.x + cos(a) * r * q, c.y + sin(a) * r * q, cos(a) * rnd(30, 110), sin(a) * rnd(30, 110), rnd(.6, 1.2), kind === 2 ? rnd(12, 19) * lerp(1, .6, c.z) : rnd(5, 11), kind === 2 ? rnd(.93, 1.04) : c.B.c0 + rnd(-.06, .10), kind); } };
 const hearts = (x, y, n) => { for (let i = 0; i < n; i++) { const a = rnd(0, TAU); dust(x + cos(a) * 22, y + sin(a) * 16, cos(a) * rnd(30, 120), sin(a) * rnd(20, 80) - 46, rnd(1.1, 2.0), rnd(13, 24), rnd(.94, 1.05), 2); } };
-const ripple = (c, k) => dust(c.x, c.y, 0, 0, .95, radOf(c) * (1.1 + .5 * k) + 22, c.B.c0 + .05, 3);
+const ripple = (c, k) => dust(c.x, c.y, 0, 0, .8, min(faceOf(c), 105) * (1.1 + .5 * k) + 16, c.B.c0 + .05, 3);
 function cheerUp(c, k) { const i = palIx(c), m = cheer.a / (cheer.a + k + 1e-6); cheer.r = lerp(palR[i], cheer.r, m); cheer.g = lerp(palG[i], cheer.g, m); cheer.b = lerp(palB[i], cheer.b, m); cheer.a = min(1.2, cheer.a + k); }
 /* ============================================================================
    8. 指
@@ -2085,9 +2105,12 @@ function draw() {
 /* なめらかさを見はり、重いときは絵の細かさだけを少し下げる */
 let last = 0, slow = 0, seenT = 0, nFr = 0;
 function watch(ms) { if (ms > 200) return; slow = damp(slow || ms, ms, .8, ms / 1000); seenT += ms; if (seenT < 2600) return; seenT = 0; if (slow > 21 && quality > .5) quality = max(.5, quality - .13); else if (slow < 17.4 && quality < 1 && nFr++ > 3) { quality = min(1, quality + .08); nFr = 0; } }
+let cpu = 4;
 function frame(t) {
-  requestAnimationFrame(frame); const ms = last ? t - last : 16; last = t; if (dev.pause) return; watch(ms); let left = clamp(ms / 1000, 0, .1); while (left > 1e-4) { const d = min(left, 1 / 30); step(d); left -= d; } draw();
+  requestAnimationFrame(frame); const ms = last ? t - last : 16; last = t; if (dev.pause) return; watch(ms); const t0 = performance.now(); let left = clamp(ms / 1000, 0, .1); while (left > 1e-4) { const d = min(left, 1 / 30); step(d); left -= d; } draw(); ease_(performance.now() - t0, ms / 1000);
 }
+/* 計算が重いとき・頂点が多いときは、小さく見える子から順に、軽い描き方へ */
+function ease_(ms, dt) { cpu = damp(cpu, min(ms, 60), 1.5, dt); const h = max(cpu / 9, nv / 120000); lodK = clamp(lodK * (h > 1 ? 1 + min(1.2, h - .7) * dt : h < .72 ? 1 - .12 * dt : 1), 1, 6); }
 const dev = { pause: false };
 resize(); if (!initGL()) { /* WebGL2 のない環境：静かな夜空だけでも出す */ canvas.style.background = 'radial-gradient(#141a4a,#05071a)'; }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); listen(); requestAnimationFrame(frame);
