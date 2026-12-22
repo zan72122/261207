@@ -54,6 +54,11 @@ pub fn build(b: *std.Build) void {
         const st = b.step(g[0], "束");
         for (g[1]) |o| st.dependOn(&b.top_level_steps.get(o).?.step);
     }
+    // 限界実験: 絵そのものをコンパイラが描く
+    {
+        const e = b.addExecutable(.{ .name = "ct_picture", .root_module = b.createModule(.{ .root_source_file = b.path("src/ct_picture.zig"), .target = target, .optimize = .ReleaseFast }) });
+        b.step("picture", "comptime だけで描いた絵を同梱した実行ファイル").dependOn(&b.addInstallArtifact(e, .{}).step);
+    }
     b.installArtifact(exe);
     b.step("render", "描画器だけ").dependOn(&b.addInstallArtifact(exe, .{}).step);
 }

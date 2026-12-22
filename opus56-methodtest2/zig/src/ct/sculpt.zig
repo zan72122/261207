@@ -142,7 +142,7 @@ const forelock: [6][5][4]f32 = blk: {
     };
     break :blk r;
 };
-fn uhead(comptime T: type, p: vm.P3(T)) T {
+pub fn uhead(comptime T: type, p: vm.P3(T)) T {
     const h0 = p.subc(poll).toLocal(hm); // z: 0(項) → 44(鼻先)
     const h = vm.P3(T).init(@abs(h0.x), h0.y, h0.z);
     var d = skull(T, h);
