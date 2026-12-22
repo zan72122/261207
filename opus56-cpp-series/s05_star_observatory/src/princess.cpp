@@ -99,7 +99,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
 static float alarGroove(vec3 q){float ax=std::fabs(q.x);if(ax<5||ax>20||q.y<-16||q.y>4||q.z>-5||q.z<-24)return 0;float u=(q.z+13.6f)/5.1f,v=(q.y+6.2f)/5.0f,rho=std::sqrt(u*u+v*v),th=std::atan2(v,u)*180/PI;if(th<-90)th+=360;return smooth(55,130,th)*smooth(232,195,th)*std::exp(-sqr((rho-1)*5.f/1.35f));}
 static float noseRelief(vec3 q){float r=0,ax=std::fabs(q.x);if(ax<20&&q.y>-28&&q.y<6&&q.z>-26){
     r-=.0062f*alarGroove(q);if(ax>5&&q.z<-4){float u=(q.z+13.2f)/4.6f,v=(q.y+6.8f)/4.4f;r+=.0070f*std::exp(-(u*u+v*v)*1.1f);}
-    float m=smooth(-25.f,-21.5f,q.y)*smooth(-13.5f,-16.5f,q.y)*smooth(-14.f,-12.f,q.z);r+=m*(-.0042f*std::exp(-sqr(q.x/1.8f))+.0028f*std::exp(-sqr((ax-3.7f)/1.25f)));}
+    float m=smooth(-26.f,-20.5f,q.y)*smooth(-11.5f,-18.5f,q.y)*smooth(-14.f,-12.f,q.z),rx=mix(3.9f,2.7f,smooth(-24.f,-14.f,q.y));r+=m*(-.0034f*std::exp(-sqr(q.x/2.1f))+.0021f*std::exp(-sqr((ax-rx)/1.5f)));}
   return r;}
 static vec3 noseTip(const Human&H){vec3 t(0,0,-1e9f);vec3 eL=const_cast<Human&>(H).jc("joint-l-eye");for(auto i:const_cast<Human&>(H).joint["body"]){vec3 p=H.P[i];if(p.y>eL.y-.45f&&p.y<eL.y&&std::fabs(p.x)<.1f&&p.z>t.z)t=p;}return t;}
 struct SkinData{std::vector<std::array<uint32_t,3>> F;std::vector<vec3> Q;std::vector<vec4> M;std::vector<vec3> L;/*distance (mm) to the upper / lower lash line, lid fold*/};
@@ -120,7 +120,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     auto G=[&](vec3 c,vec3 r){vec3 d=(Q-c)/r;return std::exp(-.5f*dot(d,d));};
     float cheek=0;for(int sg=-1;sg<=1;sg+=2)cheek+=G({sg*.50f,noseT.y+.01f,eL.z-.02f},{.21f,.15f,.36f});
     float nose=G(noseT,{.10f,.09f,.12f}),chin=G({0,lipC.y-.40f,lipC.z},{.16f,.12f,.2f});float eyeRing=0;for(int sg=-1;sg<=1;sg+=2)eyeRing+=G({sg*std::fabs(eL.x),eL.y+.02f,eL.z+.12f},{.21f,.13f,.25f});
-    float red=clampf(cheek*.50f+nose*.16f+chin*.18f+ear*.55f+lid*.25f,0,1);
+    float red=clampf(cheek*.50f+nose*.16f+chin*.18f+ear*.26f+lid*.25f,0,1);
     lab.x-=.050f*red;lab.y+=.040f*red;lab.z-=24*red;
     if(ax>3.2f&&Q.y<5.5f)for(auto&K:*kn){vec3 d=Q-K.c;float l2=dot(d,d);if(l2>sqr(K.r*3.2f))continue;float g=std::exp(-l2/sqr(K.r*(K.k==4?1.f:1.15f)));if(K.k==4)knr=std::max(knr,g*.75f);else{float dors=smooth(-.2f,.5f,dot(normalize(d),K.dn));knr=std::max(knr,g*(.35f+.65f*dors));if(K.k!=1){float u=dot(d,K.a);crease+=g*dors*(.5f+.5f*std::cos((u+.006f*noise(Q*40.f))*2*PI/.0165f));}}}
     lab.x-=.035f*knr;lab.y+=.026f*knr;lab.z-=14*knr;
@@ -144,7 +144,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     if(lips>0){s.rough=mix(s.rough,.30f,lips);s.coat=mix(s.coat,1.f,lips);s.coatRough=mix(s.coatRough,.19f,lips);s.coatIor=mix(s.coatIor,1.52f,lips);}if(nail>0){s.coat=mix(s.coat,1.f,nail);s.coatRough=mix(s.coatRough,.07f,nail);}
     // --- micro relief in rest space: pores, fine lines, lip creases
     if(h.pix<.0006f){float e=std::max(.00006f,h.pix*.6f);float kf=1-smooth(.0002f,.0006f,h.pix);float pore=.000062f*sat(.30f+tz+.8f*cheek);float eM=e*1000.f;Frame fr(h.ns);// map world tangent to rest space approx: use identity (pose rotation only affects pattern orientation)
-      auto H1=[&](vec3 q){float r=0;Vor v=worley(q*1.55f);r-=pore*(.25f+.9f*v.id.x*v.id.x)*(1-smooth(.0f,.40f,v.f1));/* shallow, uneven pores: deep equal ones read as stubble */Vor v2=worley(q*vec3(2.6f,2.2f,2.4f)+vec3(9));r+=.000018f*(v2.f2-v2.f1);r+=.000060f*fbm(q*.8f,3);if(lips>.02f){float cr=std::sin(q.x*7.5f+2.2f*noise(q*vec3(.8f,.35f,.8f)));r+=lips*(.000055f*cr*(.5f+.5f*noise(q*vec3(1.3f,.4f,1)))+.00002f*fbm(q*3.f,2));}return (r-.00009f*crease)*(1-nail)+.00016f*nail;};
+      /* chin and jaw: finer grain, or grazing star light turns it into speckle */float jaw=Q.y>5.f?smooth(lipC.y+.10f,lipC.y-.12f,Q.y)*smooth(.10f,.22f,ax):0;auto H1=[&](vec3 q){float r=0;Vor v=worley(q*1.55f);r-=pore*(.25f+.9f*v.id.x*v.id.x)*(1-smooth(.0f,.40f,v.f1));/* shallow, uneven pores: deep equal ones read as stubble */Vor v2=worley(q*vec3(2.6f,2.2f,2.4f)+vec3(9));r+=.000018f*(v2.f2-v2.f1);r+=.000060f*fbm(q*.8f,3);if(lips>.02f){float cr=std::sin(q.x*7.5f+2.2f*noise(q*vec3(.8f,.35f,.8f)));r+=lips*(.000055f*cr*(.5f+.5f*noise(q*vec3(1.3f,.4f,1)))+.00002f*fbm(q*3.f,2));}r*=1-.72f*jaw*(1-lips);return (r-.00009f*crease)*(1-nail)+.00016f*nail;};
       float h0=H1(mm),hu=H1(mm+fr.t*eM),hv=H1(mm+fr.b*eM);s.n=normalize(h.ns-(fr.t*((hu-h0)/e)+fr.b*((hv-h0)/e))*kf);}
   };mat=w.s.mat(m);}
 static float lidRelief(const Human&H,vec3 Q,float*fold=nullptr){ // fold above the upper lash line (rest space, dm); + = outward
@@ -187,11 +187,15 @@ static void buildEyes(World&w){Princess&P=princess();Scene&S=w.s;float R=P.eyeR;
   // corner tissue where the lids part from the globe: caruncle (inner) and lateral conjunctiva (outer), fixed to the head
   {Mesh cj;int n=48;for(int i=0;i<=32;i++)for(int j=0;j<n;j++){float a=PI*i/32,b=2*PI*j/n;vec3 q(std::sin(a)*std::cos(b),std::cos(a),std::sin(a)*std::sin(b));cj.P.push_back(q);}for(int i=0;i<32;i++)for(int j=0;j<n;j++){int j1=(j+1)%n;cj.quad(i*n+j,i*n+j1,(i+1)*n+j1,(i+1)*n+j);}cj.normals();
    Material m;m.name="canthus";m.eval=[](const Hit&h,Surf&s){float out=h.po.x;bool inner=h.ia.x<.5f;if(inner)s.base=mix(oklch(.82f,.035f,35),oklch(.70f,.085f,24),smooth(-.1f,.5f,out+.15f*noise(h.po*3.f)));else s.base=mix(oklch(.70f,.030f,35),oklch(.58f,.07f,26),smooth(-.2f,.6f,out));s.rough=.32f;s.spec=.6f;s.coat=1;s.coatRough=.05f;s.coatIor=1.38f;if(inner)s.n=bump(h.ns,h.p,.0002f,[](vec3 q){return .00012f*noise(q*1300.f);});};int mj=S.mat(m);int oj=S.object({Scene::G(cj,mj)});
+   // outer corner: the globe turns away before the lids meet; a sheet of conjunctiva leaves it tangentially and runs on to the canthus (mm, +x lateral)
+   Mesh cl;{const int NU=48,NV=40;float R=gEye["R"],RI=gEye["zout"]+.8f;for(int i=0;i<=NU;i++)for(int j=0;j<=NV;j++){float x=mix(8.2f,15.7f,i/float(NU)),t=(x-8.2f)/7.5f,v=mix(-1.f,1.f,j/float(NV)),y=gEye["exY"]*.95f*t+v*mix(6.2f,.85f,std::pow(t,.85f));float g=std::sqrt(std::max(0.f,R*R-x*x-y*y)),s=RI*std::sqrt(std::max(0.f,1-sqr(x/24.f)-sqr(y/13.f)));float d=std::max(0.f,1-std::fabs(g-s)/2.2f);float z=std::max(g,s)+d*d*2.2f*.25f+.05f*smooth(8.6f,10.f,x)-.03f-1.1f*std::pow(std::fabs(v),6.f)*t;cl.P.push_back(vec3(x,y,z)*.001f);cl.UV.push_back({x,y});}for(int i=0;i<NU;i++)for(int j=0;j<NV;j++){uint32_t a=i*(NV+1)+j;cl.quad(a,a+NV+1,a+NV+2,a+1);}cl.normals();}
+   auto loc=std::make_shared<std::array<std::array<vec3,3>,2>>(); // sheet axes seen from the turned globe, so that both share one shading
+   Material ml;ml.name="conjunctiva";ml.eval=[=](const Hit&h,Surf&s){auto&M=(*loc)[h.ia.y>.5f?1:0];vec3 p=M[0]*h.po.x+M[1]*h.po.y+M[2]*h.po.z;float x=h.uv.x,ang=std::atan2(std::sqrt(p.x*p.x+p.y*p.y),p.z);vec3 c=mix(oklch(.885f,.012f,245),oklch(.82f,.028f,30),smooth(.85f,1.40f,ang)*.5f);c=mix(c,oklch(.70f,.055f,27),smooth(12.2f,16.f,x+.4f*noise(p*900.f)));s.base=c*mix(vec3(1),oklch(.66f,.040f,20),lidShade(p));s.rough=.35f;s.spec=.6f;s.coat=1;s.coatRough=.05f;s.coatIor=1.38f;};int mo=S.mat(ml);int ol=S.object({Scene::G(cl,mo)});
    Human&H=P.H;Xf hd=H.world*H.B[H.b("head")].G;vec3 X=normalize(hd.c0),Y=normalize(hd.c1),Z=normalize(hd.c2);auto&E=gEye;
    for(int e=0;e<2;e++){float sg=e?-1.f:1.f;vec3 C=P.eyeC[e];auto at=[&](float dx,float y,float z){return C+X*(sg*dx*.001f)+Y*((y-E["cy"])*.001f)+Z*(z*.001f);};float hi=E["ipd"]*.5f;
      // local +x points to the canthus on both sides
      S.inst(oj,xfBasis(X*(-sg*.0046f),Y*.0040f,Z*(.0040f*(-sg<0?1.f:1.f)),at(E["en"]-hi+3.4f,E["enY"]-.3f,E["zin"]-4.9f)),vec4(0,0,0,0));
-     S.inst(oj,xfBasis(X*(sg*.0036f),Y*.0030f,Z*.0040f,at(E["ex"]-hi-3.8f,E["exY"]-.2f,E["zout"]-4.9f)),vec4(1,0,0,0));}}
+     {vec3 z=P.eyeAxis[e],x=normalize(cross(vec3(0,1,0),z)),y=cross(z,x);auto L=[&](vec3 v){return vec3(dot(v,x),dot(v,y),dot(v,z));};(*loc)[e]={L(X*sg),L(Y),L(Z)};S.inst(ol,xfBasis(X*sg,Y,Z,C),vec4(0,e?1.f:0.f,0,0));}}}
   // tear meniscus is approximated by the coat; caruncle by a small pink bead at the inner corner
   int ob=S.object({Scene::G(ball,msc),Scene::G(cap,mco)});
   for(int e=0;e<2;e++){vec3 z=P.eyeAxis[e],x=normalize(cross(vec3(0,1,0),z)),y=cross(z,x);S.inst(ob,xfBasis(x,y,z,P.eyeC[e]));}
