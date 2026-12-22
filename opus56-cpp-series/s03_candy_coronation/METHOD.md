@@ -54,6 +54,6 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 bash scripts/render_finals.sh 900
 ```
 
-- 引数は 1 枚あたりの秒数です。続けてカット名を書くと、その 1 枚だけ描けます（例 `scripts/render_finals.sh 900 portrait`）。カットは `full princess portrait crown palm sweets`。
+- 引数は 1 枚あたりの秒数です。続けてカット名を書くと、その 1 枚だけ描けます（例 `scripts/render_finals.sh 900 portrait`）。カットは `full princess portrait crown palm sweets cake`。
 - 下見は `./build/candy --shot full --detail .5 --scale .4 --spp 6 --out wip/preview` のように軽くできます。
 - 本番の形状キャッシュはソースの指紋ごとに別の場所へ作るので、古い形が紛れ込みません。

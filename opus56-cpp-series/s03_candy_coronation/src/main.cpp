@@ -10,7 +10,8 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;const vec
   m["portrait"]={C(P+vec3(.24f,1.60f,1.75f),P+vec3(.02f,1.545f,.06f),16.5f,1440,1800,.005f,.60f),"顔の寄り"};
   m["crown"]={C(P,P,9.5f,1800,1350,.0042f),"溶ける冠の寄り"};
   m["palm"]={C(P,P,10.5f,1500,1500,.0042f),"掌に落ちる飴"};
-  m["sweets"]={C({envF("CX",2.95f),envF("CY",.78f),envF("CZ",2.95f)},{envF("AX",1.62f),envF("AY",.40f),envF("AZ",1.05f)},envF("CF",32.f),1800,1200,.010f,.52f),"グミの近衛とチョコレートの段"};
+  m["sweets"]={C({envF("CX",-.10f),envF("CY",.65f),envF("CZ",2.08f)},{envF("AX",-2.24f),envF("AY",.50f),envF("AZ",.52f)},envF("CF",30.f),1800,1200,.009f,.56f),"グミの近衛"};
+  m["cake"]={C({1.25f,.62f,3.0f},{1.02f,.37f,1.0f},26.f,1800,1200,.008f,.56f),"ガナッシュの壇"};
   m["dress"]={C(P+vec3(-.2f,1.2f,3.6f),P+vec3(0,.80f,0),32,1000,1200,0),"dress test"};
   for(const char*n:{"headF","head34","headR","headP","headL"})m[n]=m["portrait"];
   return m;}

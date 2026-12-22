@@ -4,9 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 T=${1:-600}; shift || true
-SHOTS=("$@"); [ ${#SHOTS[@]} -eq 0 ] && SHOTS=(full princess portrait crown palm sweets)
-declare -A NAME=([full]=01_full [princess]=02_princess [portrait]=03_portrait [crown]=04_melting_crown [palm]=05_syrup_in_palm [sweets]=06_gummy_guard)
-declare -A PHR=([full]=.014 [princess]=.006 [portrait]=.003 [crown]=.003 [palm]=.0025 [sweets]=.010)
+SHOTS=("$@"); [ ${#SHOTS[@]} -eq 0 ] && SHOTS=(full princess portrait crown palm sweets cake)
+declare -A NAME=([full]=01_full [princess]=02_princess [portrait]=03_portrait [crown]=04_melting_crown [palm]=05_syrup_in_palm [sweets]=06_gummy_guard [cake]=07_chocolate_dais)
+declare -A PHR=([full]=.014 [princess]=.006 [portrait]=.003 [crown]=.003 [palm]=.0025 [sweets]=.008 [cake]=.010)
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build build -j"$(nproc)" >/dev/null
 KEY=$(cat src/* data/face.txt | sha1sum | cut -c1-10); C=cache/final_$KEY; mkdir -p "$C" shots wip/final
 find cache -maxdepth 1 -name 'final_*' ! -name "final_$KEY" -exec rm -rf {} +
