@@ -12,7 +12,7 @@ float fitHead(vec3 p){ vec3 a=vec3(abs(p.x),p.yz); float d,e;
   e=ell(a-vec3(0.,-.07179,-.03121),vec3(.03399,.04478,.04207)); d=smin(d,e,.02);
   e=ell(a-vec3(0.,-.083,-.08847),vec3(.04116,.1152,.044)); d=smin(d,e,.02);
   e=ell(a-vec3(.01783,-.01853,-.01352),vec3(.03781,.0605,.03241)); d=smin(d,e,.02);
-  gBase=d; if(d>.03) return d-.012; if(d<-.03) return d; float s=0.;
+  gBase=d; if(d>.045) return d-.012; if(d<-.03) return d; float s=0.;
   for(int i=0;i<26;i++){ vec4 c=Headc[i],k=Headd[i]; vec2 u=a.yz-c.xy; vec3 q=vec3(a.x,c.z*u.x+c.w*u.y,-c.w*u.x+c.z*u.y)*k.xyz; float w=max(1.-dot(q,q),0.); s+=k.w*w*w*w; }
   for(int i=0;i<60;i++){ vec3 c=Headm[i]; vec2 r=Headr[i]; vec4 k=Headn[i]; vec3 u=a-c; vec3 q=vec3(r.x*u.x+r.y*u.y,-r.y*u.x+r.x*u.y,u.z)*k.xyz; float w=max(1.-dot(q,q),0.); s+=k.w*w*w*w;
     u.x=-a.x-c.x; q=vec3(r.x*u.x+r.y*u.y,-r.y*u.x+r.x*u.y,u.z)*k.xyz; w=max(1.-dot(q,q),0.); s+=k.w*w*w*w; }
@@ -29,7 +29,7 @@ float fitBust(vec3 p){ vec3 a=vec3(abs(p.x),p.yz); float d,e;
   e=ell(a-vec3(0.,-.39239,-.05471),vec3(.11885,.13549,.09494)); d=smin(d,e,.03);
   e=ell(a-vec3(.07876,-.31375,-.00582),vec3(.04986,.0423,.05262)); d=smin(d,e,.03);
   e=ell(a-vec3(.12708,-.23527,-.1003),vec3(.10067,.07348,.05957)); d=smin(d,e,.03);
-  gBase=d; if(d>.03) return d-.012; if(d<-.03) return d; float s=0.;
+  gBase=d; if(d>.045) return d-.012; if(d<-.03) return d; float s=0.;
   for(int i=0;i<14;i++){ vec4 c=Bustc[i],k=Bustd[i]; vec2 u=a.yz-c.xy; vec3 q=vec3(a.x,c.z*u.x+c.w*u.y,-c.w*u.x+c.z*u.y)*k.xyz; float w=max(1.-dot(q,q),0.); s+=k.w*w*w*w; }
   for(int i=0;i<34;i++){ vec3 c=Bustm[i]; vec2 r=Bustr[i]; vec4 k=Bustn[i]; vec3 u=a-c; vec3 q=vec3(r.x*u.x+r.y*u.y,-r.y*u.x+r.x*u.y,u.z)*k.xyz; float w=max(1.-dot(q,q),0.); s+=k.w*w*w*w;
     u.x=-a.x-c.x; q=vec3(r.x*u.x+r.y*u.y,-r.y*u.x+r.x*u.y,u.z)*k.xyz; w=max(1.-dot(q,q),0.); s+=k.w*w*w*w; }

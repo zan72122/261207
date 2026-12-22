@@ -13,7 +13,7 @@ void map(vec3 p){
     if(gSkinOnly||(gMask&(O_BODY|O_HEAD))!=0){
       if(min(bb,hb-.17)<.10){
         float sk=1e3; float dH=hb>.19?hb-.165:skinHead(q); float lid=gLid;
-        float c=length(b-vec3(0,-.29,-.08))-.21; if(c<.03) c=max(fitBust(b),b.y+.105); sk=smin(dH,c,.022);
+        float c=length(b-vec3(0,-.29,-.08))-.21; if(c<.03) c=bust(b); sk=smin(dH,c,.022);
         float ra=min(seg(b,RS,RE).x,seg(b,RE,RW-vec3(.06,-.06,-.06)).x)-.10; if(ra<.03){ vec2 r=armR(b); gNail=r.y; ra=r.x; } else gNail=1.; float la=min(seg(b,LS,LE).x,seg(b,LE,LW+vec3(-.01,-.08,.05)).x)-.11; if(la<.03){ vec2 l=armL(b); gNail=min(gNail,l.y); la=l.x; }
         sk=smin(sk,min(ra,la),.028); oMin(sk*.85,SKIN,q,lid);
         if(!gSkinOnly){ if(gNail<gO+.0004){ oMin(min(gNail,gO),NAIL,q,0.); }

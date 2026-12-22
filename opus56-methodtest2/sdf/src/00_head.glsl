@@ -7,17 +7,21 @@
 // ============================================================================
 /*SHOTS
 {
- "_":       {"uCamP":[0.35,1.35,3.9],"uCamT":[-0.22,1.42,-1.6],"uFov":40,"uRoll":0,"uAper":0.002,"uFocus":5.2,"uExp":1.0,"uObj":65535,"uStudio":0,"uStrand":0.0016,"uBright":1.0},
- "hall":    {},
- "face":    {"uCamP":[-0.50,1.53,-0.10],"uCamT":[0.185,1.462,-1.055],"uFov":17,"uAper":0.0,"uFocus":1.15,"uObj":112,"uStudio":1,"uStrand":0.0008},
- "facefront":{"uCamP":[-0.72,1.50,-0.265],"uCamT":[0.185,1.462,-1.055],"uFov":17,"uAper":0.0,"uFocus":1.15,"uObj":112,"uStudio":1,"uStrand":0.0008},
- "faceside":{"uCamP":[0.96,1.50,-0.14],"uCamT":[0.185,1.462,-1.055],"uFov":17,"uAper":0.0,"uFocus":1.15,"uObj":112,"uStudio":1,"uStrand":0.0008},
- "eye":     {"uCamP":[-0.50,1.53,-0.10],"uCamT":[0.145,1.495,-1.02],"uFov":5.0,"uAper":0.0,"uFocus":1.15,"uObj":112,"uStudio":1,"uStrand":0.0008},
- "body":    {"uCamP":[-0.6,1.3,2.6],"uCamT":[0.1,0.85,-1.05],"uFov":28,"uAper":0.0,"uFocus":3.2,"uObj":112,"uStudio":1,"uStrand":0.0016},
- "unicorn": {"uCamP":[-0.3,1.35,2.4],"uCamT":[-0.85,0.85,-1.45],"uFov":32,"uAper":0.0,"uFocus":3.2,"uObj":65535},
- "portrait":{"uCamP":[-0.62,1.50,0.42],"uCamT":[0.05,1.40,-1.08],"uFov":24,"uAper":0.010,"uFocus":1.62,"uStrand":0.0008},
- "melt":    {"uCamP":[0.25,0.62,1.1],"uCamT":[-0.45,0.30,-1.0],"uFov":34,"uAper":0.004,"uFocus":1.9},
- "swan":    {"uCamP":[-1.2,1.15,2.8],"uCamT":[-1.95,0.75,0.4],"uFov":34,"uAper":0.004,"uFocus":2.5}
+ "_": {"uCamP": [0.35, 1.35, 3.9], "uCamT": [-0.22, 1.42, -1.6], "uFov": 40, "uRoll": 0, "uAper": 0.002, "uFocus": 5.2, "uExp": 1.0, "uObj": 65535, "uStudio": 0, "uStrand": 0.0016, "uBright": 1.0},
+ "hall": {},
+ "face": {"uCamP": [-0.9608, 1.4245, -1.0976], "uCamT": [0.1888, 1.4844, -1.0611], "uFov": 15, "uRoll": -0.032, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
+ "facefront": {"uCamP": [-0.7972, 1.4239, -0.472], "uCamT": [0.1888, 1.4844, -1.0611], "uFov": 15, "uRoll": -0.07, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
+ "faceside": {"uCamP": [0.7726, 1.5767, -0.0744], "uCamT": [0.2062, 1.4824, -1.0712], "uFov": 15, "uRoll": -0.0514, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
+ "eye": {"uCamP": [-0.6212, 1.4832, -0.4646], "uCamT": [0.2012, 1.5022, -1.0386], "uFov": 3.6, "uRoll": -0.0734, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
+ "body": {"uCamP": [-0.6, 1.3, 2.6], "uCamT": [0.1, 0.85, -1.05], "uFov": 28, "uAper": 0.0, "uFocus": 3.2, "uObj": 112, "uStudio": 1, "uStrand": 0.0016},
+ "unicorn": {"uCamP": [-0.3, 1.35, 2.4], "uCamT": [-0.85, 0.85, -1.45], "uFov": 32, "uAper": 0.0, "uFocus": 3.2, "uObj": 65535},
+ "portrait": {"uCamP": [-0.62, 1.5, 0.42], "uCamT": [0.05, 1.4, -1.08], "uFov": 24, "uAper": 0.01, "uFocus": 1.62, "uStrand": 0.0008},
+ "melt": {"uCamP": [0.25, 0.62, 1.1], "uCamT": [-0.45, 0.3, -1.0], "uFov": 34, "uAper": 0.004, "uFocus": 1.9},
+ "swan": {"uCamP": [-1.2, 1.15, 2.8], "uCamT": [-1.95, 0.75, 0.4], "uFov": 34, "uAper": 0.004, "uFocus": 2.5},
+ "face2": {"uCamP": [-0.3303, 1.5111, -0.0333], "uCamT": [0.1888, 1.4844, -1.0611], "uFov": 15, "uRoll": -0.0859, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
+ "eyes": {"uCamP": [-0.8413, 1.4463, -0.7391], "uCamT": [0.179, 1.4998, -1.0565], "uFov": 7, "uRoll": -0.0563, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
+ "lips": {"uCamP": [-0.8381, 1.4065, -0.7377], "uCamT": [0.1832, 1.446, -1.0546], "uFov": 6.5, "uRoll": -0.0563, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
+ "nose": {"uCamP": [-0.6929, 1.1948, -0.5152], "uCamT": [0.182, 1.461, -1.0552], "uFov": 6.5, "uRoll": -0.0722, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008}
 }
 SHOTS*/
 precision highp float;

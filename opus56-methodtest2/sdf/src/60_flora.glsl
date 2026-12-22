@@ -1,6 +1,4 @@
 // ------------------------------------------------------------ 6 水と花
-vec2 bez2(vec2 p,vec2 A,vec2 B,vec2 C){ vec2 a=B-A,b=A-2.*B+C,d=A-p; float t=0.,m=1e9; for(int i=0;i<3;i++){ float s=.15+.35*float(i); vec2 e=d+s*(2.*a+s*b); float q=dot(e,e); if(q<m){m=q;t=s;} }
-  for(int i=0;i<2;i++){ vec2 e=d+t*(2.*a+t*b),v=2.*(a+t*b); t=sat(t-dot(e,v)/max(dot(v,v),1e-9)); } return vec2(length(d+t*(2.*a+t*b)),t); }
 // 花びら1輪: N枚を極座標で繰り返す。C,T=側面から見た曲線の制御点と先端 W=幅 pt=先のとがり
 vec3 corolla(vec3 q,float N,float ph,vec2 C,vec2 T,float W,float pt,float th,float seed){
   float a=atan(q.x,q.z)+ph,sc=2.*PI/N,i=floor(a/sc+.5); a-=i*sc; float r=length(q.xz); float hs=h11(i*3.3+seed*19.7+ph); vec2 u=vec2(r*cos(a),q.y); float x=r*sin(a);
