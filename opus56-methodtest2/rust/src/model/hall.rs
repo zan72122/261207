@@ -21,7 +21,7 @@ const BAY: (f32, f32, f32) = (1.16, 4.05, 2.55);
 /// 奥の大窓
 pub const WIN: (f32, f32, f32) = (2.55, 2.15, 4.7);
 /// 右の高窓（日差しの入口）
-pub const SIDE: (f32, f32, f32) = (0.92, 4.4, 2.3);
+pub const SIDE: (f32, f32, f32) = (0.92, 4.5, 2.3);
 pub const SIDE_SILL: f32 = 2.3;
 pub fn bays() -> impl Iterator<Item = f32> {
     // 最後の柱間は奥壁の手前
@@ -70,7 +70,7 @@ pub fn shell(cell: f32) -> TriMesh {
         let _ = d2;
         d + 0.035 * fbm(p * 0.9, 3) + scoop + 0.006 * perlin(p * 14.0)
     };
-    let bb = Aabb { lo: v3(-7.4, -0.3, END_Z - 1.9), hi: v3(9.0, 11.2, 7.6) };
+    let bb = Aabb { lo: v3(-7.4, -0.3, END_Z - 1.9), hi: v3(7.3, 11.2, 7.6) };
     mesh(&f, bb, cell, 1.25)
 }
 /// 雪床。舞台のまわりほど細かい格子

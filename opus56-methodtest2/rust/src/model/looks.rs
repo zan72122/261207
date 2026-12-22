@@ -231,3 +231,84 @@ pub fn pearl(s: &mut Scene) -> MatId {
         m
     })
 }
+fn hash_u(i: u32) -> f32 {
+    let mut s = i.wrapping_mul(0x9E37_79B1) ^ 0x5bd1_e995;
+    s = (s ^ (s >> 15)).wrapping_mul(0x2C1B_3C6D);
+    s ^= s >> 13;
+    (s >> 8) as f32 / 16_777_216.0
+}
+/// 花の材質 [花弁, 緑, 花芯]
+pub fn flower(s: &mut Scene, k: super::flora::Kind) -> [MatId; 3] {
+    use super::flora::Kind::*;
+    let petal = s.opaque(move |h| {
+        let (t, sd) = (h.attr[0], h.attr[1]);
+        let r = hash_u(h.inst);
+        let vein = (0.5 + 0.5 * (sd * 26.0 + (t * 5.0).sin()).sin()).powf(3.0) * sstep(1.0, 0.3, t);
+        let (c, deep) = match k {
+            Snowdrop => {
+                let g = if h.attr[3] > 0.25 { bump(t - 0.80, 0.13) * bump(sd, 0.6) } else { 0.0 };
+                (oklch(0.955, 0.014, 115.0).mix(oklch(0.62, 0.13, 135.0), 0.9 * g), oklch(0.90, 0.03, 125.0))
+            }
+            Crocus => match (r * 10.0) as u32 {
+                0..=4 => (oklch(0.60, 0.150, 303.0).mix(oklch(0.80, 0.085, 308.0), sstep(0.2, 0.95, t)), oklch(0.44, 0.155, 300.0)),
+                5..=7 => (oklch(0.86, 0.145, 86.0), oklch(0.72, 0.140, 68.0)),
+                _ => (oklch(0.93, 0.028, 310.0), oklch(0.60, 0.120, 303.0)),
+            },
+            Anemone => match (r * 10.0) as u32 {
+                0..=3 => (oklch(0.93, 0.022, 350.0), oklch(0.80, 0.085, 355.0)),
+                4..=6 => (oklch(0.72, 0.150, 2.0), oklch(0.58, 0.180, 5.0)),
+                7..=8 => (oklch(0.66, 0.130, 285.0), oklch(0.50, 0.150, 285.0)),
+                _ => (oklch(0.75, 0.135, 25.0), oklch(0.62, 0.170, 22.0)),
+            },
+            _ => {
+                let eye = sstep(0.42, 0.22, t);
+                let c = match (r * 10.0) as u32 {
+                    0..=5 => oklch(0.935, 0.085, 102.0),
+                    6..=7 => oklch(0.80, 0.110, 355.0),
+                    _ => oklch(0.93, 0.025, 60.0),
+                };
+                (c.mix(oklch(0.84, 0.150, 82.0), eye), oklch(0.84, 0.13, 85.0))
+            }
+        };
+        let base = if matches!(k, Anemone) { sstep(0.42, 0.10, t) * 0.8 } else { sstep(0.35, 0.0, t) * 0.55 };
+        let c = c.mix(deep, sat(base + 0.42 * vein));
+        let mut m = Principled::matte(c.albedo(), h.ns);
+        m.rough = 0.42;
+        m.spec = 0.8;
+        m.back = Oklch { l: (c.l + 0.02).min(0.96), c: c.c * 1.15, h: c.h }.albedo();
+        m.back_w = 0.46;
+        m.sheen = 0.25;
+        m.sheen_col = c.mix(oklch(0.97, 0.01, 90.0), 0.5).albedo();
+        m
+    });
+    let green = s.opaque(move |h| {
+        let (t, sd, r) = (h.attr[0], h.attr[1], h.attr[2]);
+        let r = sat(0.6 * r + 0.4 * hash_u(h.inst));
+        let c = match k {
+            Moss => oklch(0.42, 0.090, 128.0).mix(oklch(0.70, 0.135, 122.0), t * (0.35 + 0.65 * r)),
+            Tuft => oklch(0.46, 0.095, 138.0).mix(oklch(0.72, 0.135, 126.0), sat(t * 0.8 + 0.35 * (r - 0.5))),
+            Snowdrop => oklch(0.55, 0.065, 158.0).mix(oklch(0.66, 0.075, 150.0), r),
+            Primula => oklch(0.52, 0.105, 132.0).mix(oklch(0.70, 0.115, 124.0), sat(0.4 * r + bump(sd, 0.12) + 0.3 * t)),
+            _ => oklch(0.48, 0.095, 142.0).mix(oklch(0.62, 0.105, 134.0), r),
+        };
+        let c = if h.attr[3] > 1.2 { oklch(0.90, 0.03, 120.0) } else { c };
+        // 葉脈
+        let c = c.mix(Oklch { l: c.l + 0.12, c: c.c * 0.8, h: c.h }, 0.5 * bump(sd, 0.10));
+        let mut m = Principled::matte(c.albedo(), h.ns);
+        m.rough = 0.38;
+        m.spec = 0.9;
+        m.back = Oklch { l: (c.l + 0.10).min(0.9), c: c.c * 1.25, h: c.h - 8.0 }.albedo();
+        m.back_w = 0.38;
+        m
+    });
+    let heart = s.opaque(move |h| {
+        let c = match k {
+            Anemone => oklch(0.27, 0.060, 290.0).mix(oklch(0.38, 0.09, 300.0), h.attr[0]),
+            _ => oklch(0.80, 0.155, 72.0),
+        };
+        let mut m = Principled::matte(c.albedo(), h.ns);
+        m.rough = 0.5;
+        m
+    });
+    [petal, green, heart]
+}

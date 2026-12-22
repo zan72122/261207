@@ -61,7 +61,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     let c = d.cell(0.0065);
     s.add_mesh("雪床", cached("floor", &[HALL, LAYOUT], c, || hall::floor(c)), &[fl]);
     // 氷柱: 芯が白く濁り、外が澄む
-    let deep = ice::ice_medium(&mut s, oklch(0.80, 0.085, 205.0), 0.34, 5.0, |p| {
+    let deep = ice::ice_medium(&mut s, oklch(0.82, 0.070, 222.0), 0.40, 5.0, |p| {
         let q = v3((p.x.abs() - COL_X) * 1.0, p.y, (p.z + 1.5).rem_euclid(3.0) - 1.5);
         let core = sstep(0.27, 0.05, v2(q.x, q.z).len());
         sat(0.10 + 0.75 * core * (0.5 + 1.0 * fbm(p * 5.0, 3)) + 0.5 * (ridge(p * 2.6, 3) - 0.55).max(0.0))
@@ -75,7 +75,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
             s.add("氷柱", g, Xf::new(k, v3(sx * COL_X, floor_h(sx * COL_X, z).min(0.05) - 0.03, z)), &[col]);
         }
     }
-    let cloudy = ice::ice_medium(&mut s, oklch(0.86, 0.065, 205.0), 0.28, 4.0, |p| sat(0.35 + 0.9 * fbm(p * 7.0, 3)));
+    let cloudy = ice::ice_medium(&mut s, oklch(0.87, 0.050, 220.0), 0.28, 4.0, |p| sat(0.35 + 0.9 * fbm(p * 7.0, 3)));
     let rib = ice::carved(&mut s, cloudy, 0.34);
     let c = d.cell(0.0085);
     let g = s.geom(Geom::mesh(cached("rib", &[HALL], c, || hall::rib(c))));
@@ -90,7 +90,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
         s.add("組紐", g, Xf::translate(v3(-WALL_X - 0.12, 2.05, z)), &[rib]);
     }
     // 奥の氷レンガ窓
-    let bmed = ice::ice_medium(&mut s, oklch(0.88, 0.060, 205.0), 0.34, 2.6, |p| sat(0.25 + 1.1 * fbm(p * 4.0, 3) + 0.6 * (ridge(p * 5.0, 2) - 0.6).max(0.0)));
+    let bmed = ice::ice_medium(&mut s, oklch(0.90, 0.045, 218.0), 0.34, 2.6, |p| sat(0.25 + 1.1 * fbm(p * 4.0, 3) + 0.6 * (ridge(p * 5.0, 2) - 0.6).max(0.0)));
     let bk = ice::brick(&mut s, bmed);
     let (kinds, place) = hall::bricks();
     let gs: Vec<GeomId> = kinds.into_iter().map(|m| s.geom(Geom::mesh(m))).collect();
@@ -98,7 +98,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
         s.add("氷レンガ", gs[k], x, &[bk]);
     }
     // つらら
-    let clear = ice::ice_medium(&mut s, oklch(0.90, 0.045, 205.0), 0.30, 1.0, |p| sat(0.2 + fbm(p * 9.0, 2)));
+    let clear = ice::ice_medium(&mut s, oklch(0.92, 0.035, 215.0), 0.30, 1.0, |p| sat(0.2 + fbm(p * 9.0, 2)));
     let icm = ice::carved(&mut s, clear, 0.06);
     let ics: Vec<GeomId> = (0..7).map(|k| s.geom(Geom::mesh(hall::icicle(k, 0.16 + 0.07 * k as f32, 0.013 + 0.003 * k as f32)))).collect();
     for z in hall::bays() {
@@ -112,18 +112,18 @@ pub fn build(d: Detail, a: &Args) -> Built {
         }
     }
     // ---- 台座とユニコーン ----
-    let pmed = ice::ice_medium(&mut s, oklch(0.82, 0.085, 212.0), 0.55, 2.2, |p| sat(0.12 + 0.9 * fbm(p * 3.2, 3) + 0.9 * (ridge(p * 2.2, 3) - 0.58).max(0.0)));
+    let pmed = ice::ice_medium(&mut s, oklch(0.80, 0.085, 226.0), 0.55, 2.2, |p| sat(0.12 + 0.9 * fbm(p * 3.2, 3) + 0.9 * (ridge(p * 2.2, 3) - 0.58).max(0.0)));
     let ped = ice::carved(&mut s, pmed, 0.14);
     let c = d.cell(0.009);
     let g = s.geom(Geom::mesh(cached("pedestal", &[PROPS, LAYOUT], c, || props::pedestal(c))));
     s.add("台座", g, Xf::translate(PED), &[ped]);
-    let umed = ice::ice_medium(&mut s, oklch(0.89, 0.050, 212.0), 0.30, 9.0, |p| sat(0.35 + 0.8 * fbm(p * 6.0, 3)));
+    let umed = ice::ice_medium(&mut s, oklch(0.91, 0.036, 224.0), 0.30, 9.0, |p| sat(0.35 + 0.8 * fbm(p * 6.0, 3)));
     let um = ice::unicorn_mat(&mut s, umed);
     let c = d.cell(0.0042);
     let g = s.geom(Geom::mesh(cached("unicorn", &[UNI], c, || unicorn::build(c))));
     s.add("ユニコーン", g, unicorn_xf(), &[um]);
     // ---- 白鳥 ----
-    let smed = ice::ice_medium(&mut s, oklch(0.87, 0.060, 210.0), 0.22, 7.0, |p| sat(0.35 + 0.8 * fbm(p * 8.0, 3)));
+    let smed = ice::ice_medium(&mut s, oklch(0.90, 0.045, 222.0), 0.22, 7.0, |p| sat(0.35 + 0.8 * fbm(p * 8.0, 3)));
     let sm = ice::carved(&mut s, smed, 0.42);
     let c = d.cell(0.0042);
     let g = s.geom(Geom::mesh(cached("swan", &[PROPS], c, || props::swan(c))));
@@ -163,6 +163,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     let c = d.cell(0.0045);
     s.add_mesh("水", cached("water", &[HALL, LAYOUT], c, || hall::water(c, &rings)), &[wm]);
 
+    flowers(&mut s);
     if !a.has("noprincess") {
         princess(&mut s, d, clear);
     }
@@ -183,7 +184,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     s.light(q);
     // 右の高窓の外の空
     for z in [1.5, -1.5, -4.5, -7.5] {
-        s.light(Light::quad(v3(WALL_X + 1.95, 4.2, z), v3(0.0, 0.0, 2.2), v3(0.0, 4.6, 0.0), oklch(0.93, 0.035, 230.0).light(sky * 1.15)));
+        s.light(Light::quad(v3(WALL_X + 1.35, 4.3, z), v3(0.0, 0.0, 2.2), v3(0.0, 4.6, 0.0), oklch(0.93, 0.035, 230.0).light(sky * 1.15)));
     }
     // 左の壁龕の奥に仕込んだ淡い灯り（組紐を透かす）
     for z in [1.5, -1.5, -4.5] {
@@ -229,6 +230,18 @@ pub fn build(d: Detail, a: &Args) -> Built {
         Aabb { lo: v3(-1.0, -0.05, 0.1), hi: v3(1.1, 0.0, 4.2) },
     ];
     Built { s, sun, caustic }
+}
+/// 花と草。咲き具合を6段に丸めて形を共有する
+fn flowers(s: &mut Scene) {
+    use std::collections::HashMap;
+    let mut mats: HashMap<flora::Kind, [MatId; 3]> = HashMap::new();
+    let mut geo: HashMap<(flora::Kind, u8, u64), GeomId> = HashMap::new();
+    for p in flora::plant() {
+        let m = *mats.entry(p.kind).or_insert_with(|| looks::flower(s, p.kind));
+        let q = (p.open * 5.0).round() as u8;
+        let g = *geo.entry((p.kind, q, p.seed)).or_insert_with(|| s.geom(Geom::mesh(flora::make(p.kind, q as f32 / 5.0, p.seed + 1))));
+        s.add("花", g, p.x, &m);
+    }
 }
 /// プリンセスを世界座標へ焼き込んで置く
 fn princess(s: &mut Scene, d: Detail, ice: MedId) {

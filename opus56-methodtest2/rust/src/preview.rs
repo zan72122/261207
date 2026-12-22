@@ -165,6 +165,22 @@ pub fn run(a: &Args) {
             studio(&mut s, c, 0.9);
             shoot(&mut s, a, c, a.num("r", 0.75), &out);
         }
+        // 花の見本帳: 段は種類、列は咲き具合
+        "flora" => {
+            use model::flora::Kind::*;
+            for (j, k) in [Snowdrop, Crocus, Anemone, Primula, Tuft, Moss].into_iter().enumerate() {
+                let m = model::looks::flower(&mut s, k);
+                for i in 0..5 {
+                    let g = s.geom(Geom::mesh(model::flora::make(k, i as f32 / 4.0, i + 1)));
+                    s.add("f", g, Xf::translate(v3(i as f32 * 0.09 - 0.18, 0.0, 0.25 - j as f32 * 0.10)), &m);
+                }
+            }
+            let k = clay(&mut s);
+            s.add_mesh("g", TriMesh::grid(2, 2, |u, v| v3((u - 0.5) * 2.0, 0.0, (v - 0.5) * 2.0)), &[k]);
+            let c = v3(0.0, 0.04, 0.0);
+            studio(&mut s, c, 0.4);
+            shoot(&mut s, a, c, a.num("r", 0.24), &out);
+        }
         // 造形だけを見る粘土表示
         "unicorn" | "swan" | "pedestal" | "column" | "rib" | "tracery" | "plinth" | "chandelier" => {
             let cell: f32 = a.num("cell", 0.008);

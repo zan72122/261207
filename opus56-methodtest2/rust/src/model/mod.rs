@@ -10,3 +10,4 @@ pub mod dress;
 pub mod hair;
 pub mod looks;
 pub mod jewels;
+pub mod flora;

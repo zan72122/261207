@@ -10,7 +10,7 @@ pub const WALL_X: f32 = 6.2;
 pub const END_Z: f32 = -9.6;
 /// 太陽の方向（光源へ向かう向き）
 pub fn sun_dir() -> V3 {
-    v3(0.80, 0.50, 0.17).norm()
+    v3(0.82, 0.42, 0.17).norm()
 }
 /// 台座（ユニコーン）の中心と半径（x,z）
 pub const PED: V3 = v3(0.98, 0.0, -0.30);
