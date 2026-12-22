@@ -60,24 +60,35 @@ fn shoulders(comptime T: type, p: vm.P3(T)) T {
     d = vm.smin(d, sd.ellipsoid(T, q.subc(.{ 5.5, 131.0, 1.0 }), .{ 7.6, 7.0, 7.2 }), 3.0);
     return d;
 }
+/// 腕: 肩→肘→手首を1本の管として通す。角は折れ点を3つに割って丸め、太さは滑らかな1本の曲線で決める
+/// (円柱どうしを大きな半径で継ぐと、継ぎ目が太って肘がこぶになる)
 fn arm(comptime T: type, p: vm.P3(T), comptime a: pose.Arm) T {
-    // 上腕: 三角筋の下で細り、肘頭へ
-    const um = comptime pose.mixp(a.sh, a.el, 0.45);
-    var d = sd.cone(T, p, a.sh, um, 3.75, 3.30);
-    d = vm.smin(d, sd.cone(T, p, um, a.el, 3.30, 2.50), 1.4);
-    // 前腕: 肘のすぐ先でふくらみ(腕橈骨筋)、手首へ長く細る。断面は手の甲の向きに平たい
-    const ax = comptime pose.norm(pose.sub(a.wr, a.el));
-    const out = comptime pose.norm(pose.sub(a.hand[1], pose.scl(ax, pose.dot(a.hand[1], ax))));
-    const m0 = comptime pose.add(pose.mixp(a.el, a.wr, 0.26), pose.scl(out, 0.35));
-    const m1 = comptime pose.mixp(a.el, a.wr, 0.62);
-    var f = sd.cone(T, p, a.el, m0, 2.45, 2.90);
-    f = vm.smin(f, sd.cone(T, p, m0, m1, 2.90, 2.28), 1.6);
-    f = vm.smin(f, sd.cone(T, p, m1, a.wr, 2.28, 1.80), 1.2);
-    // 肘の内側は広く、外側(肘頭)は小さな骨の角
-    d = vm.smin(d, f, 2.6);
+    const pts = comptime blk: {
+        @setEvalBranchQuota(100000);
+        const dir1 = pose.norm(pose.sub(a.el, a.sh));
+        const dir2 = pose.norm(pose.sub(a.wr, a.el));
+        const in = pose.norm(pose.sub(dir2, dir1)); // 曲がりの内側
+        const ax = dir2;
+        const out = pose.norm(pose.sub(a.hand[1], pose.scl(ax, pose.dot(a.hand[1], ax))));
+        break :blk [_]V3{
+            a.sh,
+            pose.mixp(a.sh, a.el, 0.30),
+            pose.mixp(a.sh, a.el, 0.62),
+            pose.sub(a.el, pose.scl(dir1, 3.4)),
+            pose.add(a.el, pose.scl(in, 0.75)),
+            pose.add(a.el, pose.scl(dir2, 3.4)),
+            pose.add(pose.mixp(a.el, a.wr, 0.32), pose.scl(out, 0.20)),
+            pose.mixp(a.el, a.wr, 0.58),
+            pose.mixp(a.el, a.wr, 0.80),
+            a.wr,
+        };
+    };
+    const rad = [_]f32{ 3.70, 3.55, 3.10, 2.58, 2.42, 2.52, 2.56, 2.26, 1.94, 1.74 };
+    var d = sd.cone(T, p, pts[0], pts[1], rad[0], rad[1]);
+    inline for (1..pts.len - 1) |i| d = vm.smin(d, sd.cone(T, p, pts[i], pts[i + 1], rad[i], rad[i + 1]), 0.55);
+    // 肘頭: 皮膚の下にわずかに触れる骨の角
     const back = comptime pose.norm(pose.sub(a.el, pose.scl(pose.add(a.sh, a.wr), 0.5)));
-    d = vm.smin(d, sd.ellipsoid(T, p.subc(comptime pose.add(a.el, pose.scl(back, 0.70))), .{ 1.35, 1.35, 1.35 }), 2.4);
-    return d;
+    return vm.smin(d, sd.ellipsoid(T, p.subc(comptime pose.add(a.el, pose.scl(back, 0.55))), .{ 1.15, 1.15, 1.15 }), 1.3);
 }
 
 // ---- 手 ----

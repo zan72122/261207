@@ -190,7 +190,7 @@ pub fn unieye(comptime T: type, p: vm.P3(T)) T {
     d = vm.smin(d, vm.smax(sd.ellipsoid(T, eb, .{ 1.76, 1.84, 2.80 }), line + sp(T, 0.10), 0.12), 0.05);
     // まつ毛の縁: 合わせ目に沿って張り出す薄い稜。目尻(後ろ)ほど厚い
     const rim = @abs(line - sp(T, 0.03)) - sp(T, 0.13);
-    const comb = vm.sin((eb.z + line * sp(T, 0.5)) * sp(T, 11.0)) * sp(T, 0.05);
+    const comb = vm.sin((eb.z + line * sp(T, 0.5)) * sp(T, 11.0)) * sp(T, 0.022);
     d = vm.smin(d, vm.smax(sd.ellipsoid(T, eb, .{ 2.26, 2.10, 3.12 }) + comb, rim, 0.06), 0.05);
     // 二重の溝
     const cr = line - sp(T, 1.75);
