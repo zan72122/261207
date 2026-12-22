@@ -1,8 +1,8 @@
 // main.cpp — scene assembly, lighting, shot list, CLI
+#include <filesystem>
 #include "world.h"
 #include "human.h"
 #include <map>
-#include <sys/stat.h>
 static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
 static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.90f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
   m["full"]=C({-.12f,.66f,3.75f},{-.14f,.47f,0},29.5f,1920,1080,.004f);
@@ -35,7 +35,7 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";
     if(a=="--shot")shot=nx();else if(a=="--parts")parts=nx();else if(a=="--spp")o.spp=atoi(nx().c_str());else if(a=="--scale")o.scale=atof(nx().c_str());else if(a=="--out")o.out=nx();else if(a=="--crop"){o.cx0=atof(nx().c_str());o.cy0=atof(nx().c_str());o.cx1=atof(nx().c_str());o.cy1=atof(nx().c_str());}
     else if(a=="--detail")gDetail=atof(nx().c_str());else if(a=="--exposure")ex=atof(nx().c_str());else if(a=="--time")o.timeLimit=atof(nx().c_str());else if(a=="--photons")o.photons=atof(nx().c_str());else if(a=="--photonr")o.photonR=atof(nx().c_str());else if(a=="--adaptive")o.adaptive=atof(nx().c_str());else if(a=="--cache")gCache=nx();else if(a=="--post")mode="post";else if(a=="--metrics")mode="metrics";else if(a=="--bloom")o.bloom=atof(nx().c_str());else if(a=="--depth")o.maxDepth=atoi(nx().c_str());else if(a=="--data")gData=nx();else if(a=="--nodenoise")o.denoise=false;else if(a=="--clamp")o.clamp=atof(nx().c_str());
     else {printf("unknown %s\n",a.c_str());return 1;}}
-  mkdir(gCache.c_str(),0755);auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot];if(ex>0)c.exposure=ex;bool studio=shot.rfind("head",0)==0;
+  std::filesystem::create_directories(gCache);{auto dir=std::filesystem::path(o.out).parent_path();if(!dir.empty())std::filesystem::create_directories(dir);}auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot];if(ex>0)c.exposure=ex;bool studio=shot.rfind("head",0)==0;
   if(getenv("CAM")){vec3 p,a;float f;if(sscanf(getenv("CAM"),"%f,%f,%f,%f,%f,%f,%f",&p.x,&p.y,&p.z,&a.x,&a.y,&a.z,&f)==7){c.pos=p;c.at=a;c.fov=f;c.focus=length(a-p);}}
   if(studio){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=shot=="headF"?0:(shot=="headL"?85:(shot=="headB"?150:-38));a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.1f;c.up=u;c.fov=E("HF",15.5f);c.w=900;c.h=1000;c.aperture=0;c.focus=1;}
   if(mode=="metrics"){void faceMetrics();faceMetrics();return 0;}

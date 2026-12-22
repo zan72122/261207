@@ -72,7 +72,7 @@ python3 scripts/audit_colors.py
 ```
 
 - `render_finals.sh portrait` のように1枚だけも描けます。初回は形と布と髪を生成して `cache/` に保存します。ソースが変われば別のキャッシュを使うので、古い形が混ざりません。
-- 下見は `./build/mermaid --shot full --detail 0.5 --scale 0.5 --spp 8 --out wip/look` のように軽くできます(合計十数秒)。`--parts sky,shore` で一部だけ、`--crop x0 y0 x1 y1` で一部分だけ描けます。
+- 下見は `./build/mermaid --shot full --detail 0.5 --scale 0.5 --spp 8 --out wip/look` のように軽くできます(形の生成が済んでいれば数十秒)。`--parts sky,shore` で一部だけ、`--crop x0 y0 x1 y1` で一部分だけ描けます。
 
 ### 仕上げ画像(4コアCPU、精細度1)
 
