@@ -760,6 +760,7 @@ Object.assign(Animal.prototype,{
   for(const c of crumbs)if(hyp(c.p[0]-this.p[0],c.p[2]-this.p[2])<2&&c.r)c.v[1]=rnd(1,2.6),c.r=0;
   this.lidT=.55;yield*wait(.09);this.lidT=0;yield*wait(.10);this.kw=13;this.kz=.38;this.earT=0;yield*wait(.30*pow)},
  *tableLife(){let n=0;for(;;){if(heldSweet()){yield*this.track();continue}
+   if(this.lured){if(this.lured.ok){this.aim(this.lured);this.fast=this.lured}this.lured=null}
    if(!this.tgt||!this.tgt.ok){this.aim(this.pickTarget())}const s=this.tgt;if(!s){yield*this.glance(1.2);if(n++>2)break;continue}
    const r=yield*this.stalk(s);if(!r)continue;const g=yield*this.pounce(s);if(g){yield*this.eat(s);n++;if(Math.random()<.62||n>1)break}else if(n++>4)break}
   yield*this.goHome()},
@@ -775,8 +776,8 @@ Object.assign(Animal.prototype,{
    this.phase='hide';this.pm='crouch';this.sp=0;this.setPose('crouch',8,.8);this.tl.t=0;const sd=Math.random()<.5?-1:1,y=Math.atan2(s.p[0]-this.p[0],s.p[2]-this.p[2]);this.earT=-.5;yield*wait(.35,()=>{this.turn(y,7);this.see([s.p[0],.5,s.p[2]])});
    this.setPose('stalk',7,.6);this.pose[4].t=1.0;this.hdx.t=sd*.62;this.hr.t=-sd*.3;this.earT=.5;this.pupT=.7;let bad=0;yield*wait(rnd(.6,1),()=>{if(s.held||!s.ok)bad=1});if(Math.random()<.6){this.see(CAM,.7);yield*wait(.55)}this.see([s.p[0],.5,s.p[2]]);yield*wait(.25);this.hdx.t=0;this.hr.t=0;if(bad)return false}
   return yield*this.walk(()=>[s.p[0],s.p[2]],s.r+2.9,s===this.fast?3.8:2.9,s)},
- *walk(to,stop,spd,s,run){this.phase=run?'run':'stalk';this.setPose(run?'stand':'stalk',9,.7);this.pm='walk';let T=11,b=rnd(.9,1.5),st=0;this.tl.t=run?1:.05;this.tAmp=run?.5:.16;this.tSp=run?9:4;this.earT=run?.2:-.25;
-  for(;;){T-=DT;const q=to(),dx=q[0]-this.p[0],dz=q[1]-this.p[2],d=hyp(dx,dz);if(s&&(s.held||!s.ok)){this.sp=0;return false}if(d<stop||T<0)break;
+ *walk(to,stop,spd,s,run){this.phase=run?'run':'stalk';this.setPose(run?'stand':'stalk',9,.7);this.pm='walk';let T=run?6:4.2,b=rnd(.9,1.5),st=0,best=1e9;this.tl.t=run?1:.05;this.tAmp=run?.5:.16;this.tSp=run?9:4;this.earT=run?.2:-.25;
+  for(;;){T-=DT;const q=to(),dx=q[0]-this.p[0],dz=q[1]-this.p[2],d=hyp(dx,dz);if(s&&(s.held||!s.ok||(this.lured&&this.lured!==s))){this.sp=0;return false}if(d<stop||T<0)break;if(d<best-.05){best=d;st=0}else if((st+=DT)>1.1)break; // 進めなくなったら、そこから跳ぶ
    let vx=dx/d,vz=dz/d;for(const o of[...PROPS,...sweets]){if(o===s||o.st==='drop')continue;const ex=this.p[0]-o.p[0],ez=this.p[2]-o.p[2],l=hyp(ex,ez)||.01,R=(o.h?o.r+.85:o.R*.8+.55);if(l<R+.7){const k=sstep(R+.7,R-.2,l)*1.7,sg=(ex*vz-ez*vx)>0?1:-1;vx+=ex/l*k+ez/l*sg*k*-.7*-1;vz+=ez/l*k-ex/l*sg*k*.7}}
    const l=hyp(vx,vz)||1;vx/=l;vz/=l;if(!run){b-=DT;if(b<-.38)b=rnd(.7,1.5)}const go=run||b>0?1:0,tg=spd*go*(d<stop+.8?.75:1);this.sp+=(tg-this.sp)*min(1,DT*(tg>this.sp?9:16));
    this.p[0]=clamp(this.p[0]+vx*this.sp*DT,-TX+.6,TX-.6);this.p[2]=clamp(this.p[2]+vz*this.sp*DT,TZ0+.6,TZ1-.6);if(go)this.turn(Math.atan2(vx,vz),9);
@@ -868,7 +869,7 @@ function up(id){const p=ptrs.get(id);if(!p)return;p.down=false;ptrs.delete(id);c
  if(s.held===p){s.held=null;s.kick(0,0,-6);AU.drop();puff(s.p,6,1.8);if(s.ok)lure(s)}
  else if(!p.mv){if(p.near)p.near.o.poke();else{s.kick(rnd(-2.5,2.5),rnd(-2.5,2.5),-7);s.lift.v+=3;s.k.soft>.4?AU.boing(1.2):AU.pop();sparkle([s.p[0],s.k.h,s.p[2]],5,1.6);attend([s.p[0],.6,s.p[2]],1.3)}}}
 // 指を離したお菓子へ、近くの子が 2 匹ほど動きだす
-function lure(s){const c=animals.filter(a=>a.phase==='home'&&a.pn!=='hide').map(a=>[hyp(a.p[0]-s.p[0],a.p[2]-s.p[2]),a]).sort((a,b)=>a[0]-b[0]);const near=animals.filter(a=>a.on&&(a.phase==='track'||a.phase==='stalk')&&hyp(a.p[0]-s.p[0],a.p[2]-s.p[2])<6.5).length;const n=near?1:2;for(let i=0;i<min(n,c.length);i++){c[i][1].call=s;c[i][1].callT=.15+i*1.1}}
+function lure(s){const c=animals.filter(a=>a.phase==='home'&&a.pn!=='hide').map(a=>[hyp(a.p[0]-s.p[0],a.p[2]-s.p[2]),a]).sort((a,b)=>a[0]-b[0]);const near=animals.filter(a=>a.on&&(a.phase==='track'||a.phase==='stalk')&&hyp(a.p[0]-s.p[0],a.p[2]-s.p[2])<6.5).length;const on=animals.filter(a=>a.on&&!a.gh&&(a.phase==='track'||a.phase==='stalk'||a.phase==='hide'||a.phase==='glance')).sort((a,b)=>hyp(a.p[0]-s.p[0],a.p[2]-s.p[2])-hyp(b.p[0]-s.p[0],b.p[2]-s.p[2]))[0];if(on)on.lured=s;const n=near?1:2;for(let i=0;i<min(n,c.length);i++){c[i][1].call=s;c[i][1].callT=.15+i*1.1}}
 const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}down(e.pointerId,...pt(e))});
 cv.addEventListener('pointermove',e=>{e.preventDefault();move(e.pointerId,...pt(e))});
