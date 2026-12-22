@@ -45,8 +45,8 @@ def PLs(P,t):
     D,m,w=fold(P,t); D2,w2=tip(P,[-.41,1.52,.0],[-.56,1.47,.0],t,.62,1.15,.35); n=1-.84*ss((t-.10)/.90); e=P[:,1]-.93; y=np.where(e>0,.93+e*n+(1-n)*.05*(1-np.exp(-np.maximum(e,0)/.05)),P[:,1]); D[:,1]+=(y-P[:,1])*(1-m); D+=D2*m[:,None] # 翼は背へ沈む
     return D,w*w2*(1+1.3*ss(t/.45)*.8*ss((P[:,1]-.98)/.2)*(1-m))
 def PLl(P,t): # 花びらは薄い板のまま細らせると破片になるので、中心へ引っこめながら厚みを増し、最後は丸いつぼみの形にする（下のがく＝葉は先に、上の杯はゆっくり）
-    q=P[:,[0,2]]; rr=np.linalg.norm(q,axis=1)+1e-9; low=1-ss((P[:,1]-.66)/.10); c=low*.80*ss((t-.04)/.42)+(1-low)*.42*ss((t-.10)/.75); k=c*ss((rr-.07)/.16); D=np.zeros_like(P); D[:,[0,2]]=-(k*(1-.09/np.maximum(rr,.09)))[:,None]*q; D[:,1]=low*ss((rr-.10)/.25)*(.66-P[:,1])*.35*ss(t/.5)
-    return D,1+(1.5+.9*low)*ss(t/.40)*ss((rr-.08)/.14)*ss((P[:,1]-.36)/.08)
+    q=P[:,[0,2]]; rr=np.linalg.norm(q,axis=1)+1e-9; low=1-ss((P[:,1]-.66)/.10); c=low*.80*ss((t-.04)/.42)+(1-low)*.56*ss((t-.10)/.70); k=c*ss((rr-.07)/.16); D=np.zeros_like(P); D[:,[0,2]]=-(k*(1-.09/np.maximum(rr,.09)))[:,None]*q; D[:,1]=low*ss((rr-.10)/.25)*(.66-P[:,1])*.35*ss(t/.5)
+    return D,1+(.62+.75*low)*ss(t/.40)*ss((rr-.08)/.14)*ss((P[:,1]-.36)/.08)*(1-.35*ss((rr-.20)/.22)*ss((t-.25)/.4))
 def soft(p,d,R): # 厚みは半径Rでならす: 目のくぼみやあごの段で急に変わると、透けた氷が切り紙のような継ぎはぎに見える
     from scipy.spatial import cKDTree
     u,iv=np.unique(np.round(p/(R*.22)).astype(int),axis=0,return_inverse=True); iv=iv.ravel(); c=np.bincount(iv); q=np.stack([np.bincount(iv,p[:,k])/c for k in range(3)],1); v=np.bincount(iv,d)/c; t=cKDTree(q); dd,ii=t.query(p,k=48,distance_upper_bound=R*2,workers=4); w=np.exp(-.5*(np.minimum(dd,9)/(R*.62))**2)*(ii<len(q)); return ((np.r_[v,0][ii]*w).sum(1)/w.sum(1)).astype('f4')
