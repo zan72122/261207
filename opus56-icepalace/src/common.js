@@ -35,7 +35,9 @@ float winMask(vec3 p){float t=(6.02-p.x)/uSun.x;if(t<0.)return 0.;vec3 q=p+uSun*
  return m*k*mix(.86,1.,row)*(.94+.22*ca);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(floor(p),vec2(.06711056,.00583715))));} // 交互勾配ノイズ: 隣の画素と散らばり方が補い合い、影のぼけが粒にならない（Jimenez 2014）
 /* 2x2画素で分担: 4画素が90度ずつ違う向きで影を読み、微分で互いの値を借りて平均する（読む回数は同じまま、実質4倍の点数になる） */
-#ifdef THIN
+#ifdef VERT
+/* 頂点で影を読む時: 画素の情報が無いので、回転なしの決まった並びで読む */vec2 qRot(float k){return vec2(.4+k,.5);}float qAvg(float s){return sat(s);}
+#elif defined(THIN)
 /* 毛のように画素ごとに面が変わる物: 隣の画素から値を借りない */vec2 qRot(float k){float a=ign(gl_FragCoord.xy+k);return vec2(a*6.283,fract(a*7.13+.5));}float qAvg(float s){return sat(s);}
 #else
 vec2 qRot(float k){vec2 f=floor(gl_FragCoord.xy),h=floor(f*.5),q=f-h*2.;float i=q.x+q.y*2.;return vec2((ign(h+k)+i*.25)*6.283,(i+.5)*.25);}float qAvg(float s){vec2 q=step(.5,fract(gl_FragCoord.xy*.5))-.5;s-=dFdx(s)*q.x;s-=dFdy(s)*q.y;return sat(s);}
@@ -70,7 +72,7 @@ const CEN = (s, q, on) => on ? s.replace(new RegExp('(^|[;}\\n])(\\s*)' + q + ' 
 export function mat(o) {
   const cen = !(o.defines && o.defines.FLOORM);
   const u = {}; for (const k in U) u[k] = U[k]; Object.assign(u, o.uniforms || {});
-  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: 'precision highp float;precision highp sampler2D;uniform float uTime;\n' + CEN(o.vs, 'out', cen), fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + ENC(CEN(o.fs, 'in', cen)), side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, blending: o.blending ?? T.NormalBlending, defines: o.defines || {} });
+  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: (o.vsun ? '#define VERT 1\n#define THIN 1\n' + COMMON : 'precision highp float;precision highp sampler2D;uniform float uTime;\n') + CEN(o.vs, 'out', cen), fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + ENC(CEN(o.fs, 'in', cen)), side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, blending: o.blending ?? T.NormalBlending, defines: o.defines || {} });
   m.uniformsNeedUpdate = true; return m;
 }
 export function makeNoise3() { // 周期 3Dノイズ 64^3 RGBA（R,G:滑らかな値ノイズ B:細かい A:点状の泡）

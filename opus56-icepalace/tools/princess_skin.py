@@ -262,7 +262,7 @@ nl=nv
 from scipy.interpolate import interp1d
 BY=np.array([.226,.244,.258,.260,.234,.180])
 def brow(s):
-    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=BY; wd=np.array([.017,.025,.025,.021,.014,.005])
+    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.39,.47,.540]); by=BY; wd=np.array([.017,.025,.025,.021,.014,.005])
     kx=np.linspace(0,1,6); fx=interp1d(kx,bx,'cubic'); fy=interp1d(kx,by,'cubic'); fw=interp1d(kx,wd,'linear'); T2=cKDTree(Y[hid][:,:2]); front=Y[hid][:,2]>c[2]-.55; H=hid[front]; T2=cKDTree(Y[H][:,:2])
     def surf(px,py):
         d,i=T2.query(np.column_stack([px,py]),k=6); w=1/(d+1e-3); w/=w.sum(1,keepdims=True); ii=H[i]; return (Y[ii]*w[...,None]).sum(1),(N[ii]*w[...,None]).sum(1),ii[:,0]
@@ -273,7 +273,7 @@ def brow(s):
         hd_=min(1,.55+t/.30); v=rng.uniform(-1,1); w=float(fw(t)); X=float(fx(t)); Yy=float(fy(t))+v*w; tx=float(fx(min(1,t+.02))-fx(max(0,t-.02))); ty=float(fy(min(1,t+.02))-fy(max(0,t-.02))); al=np.arctan2(ty,tx)
         lift=(.95*(1-t)**2.2+.08)-v*.32*(1-t*.5); a=al+lift*(.9 if v<.4 else .55); ln=rng.uniform(.058,.092)*(1-.40*t); m_=5
         S_=np.linspace(0,1,m_); aa=a-(a-al)*S_*.65; px=X+np.concatenate([[0],np.cumsum(np.cos(aa[:-1]))])*ln/(m_-1); py=Yy+np.concatenate([[0],np.cumsum(np.sin(aa[:-1]))])*ln/(m_-1)
-        P,Nn,ii=surf(c[0]*0+sg*px*1.0+0,cy+py); lift_=.004+.012*np.sin(np.pi*S_*.6)*rng.uniform(.6,1.2); path=P+Nn*lift_[:,None]; rad=.00125*hd_*rng.uniform(.65,1.15)*(1-S_**2*.88)
+        P,Nn,ii=surf(c[0]*0+sg*px*1.0+0,cy+py); lift_=(.004+.012*np.sin(np.pi*S_*.6)*rng.uniform(.6,1.2))*(1-.72*t); path=P+Nn*lift_[:,None]; rad=.00125*hd_*rng.uniform(.65,1.15)*(1-S_**2*.88)
         add(path,rad,{k:morphs[k][ii[0]] for k in morphs},1,3)
 for s in 'lr': brow(s)
 bm=np.zeros(len(Y)) # 眉の下のやわらかな影
