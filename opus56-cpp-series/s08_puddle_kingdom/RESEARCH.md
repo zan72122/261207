@@ -25,7 +25,7 @@
 
 ## 3. 水たまりの鏡像と構図
 
-- カメラを水面すれすれまで下げると小さな水たまりが湖のように見え、静かな水面ほど鏡像が強い → 全景は高さ 0.50 m、王国の寄りは 0.21 m から撮った。[Digital Photography School](https://digital-photography-school.com/?p=71997)、[500px ISO](https://iso.500px.com/6-photography-tips-making-puddles-look-epic)、[iPhone Photography School](https://iphonephotographyschool.com/puddle-water-reflections/)、[SLR Lounge](https://www.slrlounge.com/10-tips-for-better-water-reflection-photography/)
+- カメラを水面すれすれまで下げると小さな水たまりが湖のように見え、静かな水面ほど鏡像が強い → 全景は高さ 0.50 m、王国の寄りは 0.21 m から、城とプリンセスを少し見上げて撮った。[Digital Photography School](https://digital-photography-school.com/?p=71997)、[500px ISO](https://iso.500px.com/6-photography-tips-making-puddles-look-epic)、[iPhone Photography School](https://iphonephotographyschool.com/puddle-water-reflections/)、[SLR Lounge](https://www.slrlounge.com/10-tips-for-better-water-reflection-photography/)
 
 ## 4. 王国の城
 
