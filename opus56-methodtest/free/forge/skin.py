@@ -40,7 +40,8 @@ def build():
     # ---- 彫り：毛穴、肌理、唇の皺、手の甲の皺
     pz = front * (1 - lipm) * (1 - np.clip(lid * 1.4, 0, 1)); nose = g(0, -28, 15, 22) * front; cheek = g(30, -30, 24, 22) * front
     d1 = cell(P, 1 / .00115, 1); d2 = cell(P, 1 / .00062, 2); pore = -(1 - ss(.10, .42, d1[:, 0])) * (.35 + .65 * d1[:, 2]); fine = -(1 - ss(.0, .16, d2[:, 1] - d2[:, 0]))
-    dsp = pz * (pore * (.030 + .078 * cheek + .098 * nose) + fine * .0150) + (1 - head) * fine * .006 + head * (1 - front) * fine * .004
+    # dsp[0]＝見える肌、dsp[1]＝髪の苗床。毛根の抽選は苗床で行うので、毛穴を彫り直しても髪型は変わらない
+    dsp = np.stack([pz * (pore * (a_ + b_ * cheek + c_ * nose) + fine * d_) + (1 - head) * fine * .006 + head * (1 - front) * fine * .004 for a_, b_, c_, d_ in ((.030, .078, .098, .0150), (.018, .044, .058, .0085))])
     dsp += .035 * fbm(P, 1 / .012, 3, 5) * front * (1 - lipm)
     u_ = x + 1.6 * fbm(P, 1 / .006, 2, 11) * 1.0; lw = np.abs(((u_ / 1.25) % 1) - .5) * 2; lw2 = np.abs(((u_ / .55 + .3) % 1) - .5) * 2; amp = .5 + .5 * fbm(P, 1 / .004, 2, 12)
     dsp += lipm * (-(1 - ss(.0, .55, lw)) * .085 * (.4 + amp) - (1 - ss(0, .6, lw2)) * .030 * amp + .03 * fbm(P, 1 / .003, 2, 13))
@@ -63,8 +64,8 @@ def build():
             for e, am, off_ in ((2, 1.0, (-3.4, -1.9, -.5, 1.0, 2.5)), (3, .7, (-1.6, -.3, 1.0))):
                 j = JP(f'finger{q}-{e}.{s}'); t_ = norm(JP(f'finger{q}-{e}.{s}', 1) - j); x_ = (p_ - j) @ t_ * 1e3; lat = np.linalg.norm(flat(p_ - j) - ((p_ - j) @ t_)[:, None] * flat(t_), axis=1); win = np.exp(-(lat / .0068) ** 4) * dor; wob = .5 * fbm(p_, 1 / .004, 2, 40 + q)
                 dd_ += win * (.42 * am * np.exp(-(x_ / 4.6) ** 2) - .24 * am * sum(np.exp(-((x_ - o_ - wob - .10 * (lat * 1e3) ** 2 * np.sign(o_) * .1) / .42) ** 2) for o_ in off_)); kr += am * np.exp(-(x_ / 5.0) ** 2) * win
-        ed = np.exp(-((nail[hm] - .34) / .16) ** 2); dd_ += -.20 * ed + .10 * ss(.5, .8, nail[hm]); dsp[hm] += dd_; kn_red[hm] = np.clip(kr, 0, 1.2)
-    P = P + N * (dsp * 1e-3)[:, None]
+        ed = np.exp(-((nail[hm] - .34) / .16) ** 2); dd_ += -.20 * ed + .10 * ss(.5, .8, nail[hm]); dsp[0, hm] += dd_; kn_red[hm] = np.clip(kr, 0, 1.2)
+    P0 = P + N * (dsp[1] * 1e-3)[:, None]; P = P + N * (dsp[0] * 1e-3)[:, None]
     # ---- 色：OKLCH で血色・日陰・唇・爪
     n1 = fbm(P, 1 / .018, 4, 21); n2 = fbm(P, 1 / .0035, 3, 22); n3 = fbm(P, 1 / .0014, 3, 23); L = .812 + .014 * n1 + .017 * n2 + .013 * n3; C = .064 + .010 * n1 + .010 * n2 + .007 * n3; h = 41 + 5 * n1 - 5 * n2
     def tint(w, dL, dC, th):
@@ -85,7 +86,7 @@ def build():
     au = np.zeros((len(P), 4)); au[:, 0] = -.25 * lipm - .10 * nose - .22 * nm - .03 * g(0, 45, 40, 25) * front + .03 * cheek + .06 * (1 - head); au[:, 1] = .35 * lipm + .2 * nm; au[:, 3] = -.35 * lipm
     N = normals(P, I); T = a.reshape(-1, 3, 4); Pw = (T[:, :, :3] @ P[:, :, None])[:, :, 0] + T[:, :, 3]; mesh('body', Pw, I, C=col, A=au); D = dict(E=E, H=B['M']['head'], tip=B['tip'], tip3=B['tip3'], handL=B['handL']); H = B['M']['head'].copy(); H[:3, 3] *= .1
     fm = P[:, 1] > hy - .16; idx = np.full(len(P), -1); idx[fm] = np.arange(fm.sum()); fI = idx[I]; fI = fI[(fI >= 0).all(1)]
-    np.savez(os.path.join(CACHE, 'head.npz'), P=P[fm], N=N[fm], I=fI, lip=lipm[fm], lid=lid[fm], ear=ear[fm], E=E, H=H, ecl=ec['l'][0], ecr=ec['r'][0], er=ec['l'][1], upl=m_['l'][0], lol=m_['l'][1], upr=m_['r'][0], lor=m_['r'][1])
+    np.savez(os.path.join(CACHE, 'head.npz'), P=P[fm], N=N[fm], Q=P0[fm], QN=normals(P0, I)[fm], I=fI, lip=lipm[fm], lid=lid[fm], ear=ear[fm], E=E, H=H, ecl=ec['l'][0], ecr=ec['r'][0], er=ec['l'][1], upl=m_['l'][0], lol=m_['l'][1], upr=m_['r'][0], lor=m_['r'][1])
     k = 40000; sel = np.random.default_rng(0).permutation(len(Pw))[:0]; mesh('p_face', P[fm], fI)
     # 布の計算用：姿勢後の粗い体（顔と手を除く）
     v, f = B['v'], B['f']

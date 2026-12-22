@@ -69,7 +69,7 @@ def tw_dir(v): import_ = __import__('stance'); return np.asarray(v) @ rot([0, 1,
 def build(dens=1.0, seed=7):
     D = np.load(os.path.join(CACHE, 'head.npz')); B = np.load(os.path.join(CACHE, 'posed.npz')); H, E = D['H'], D['E']; rg = np.random.default_rng(seed); tr = lambda p: p @ H[:3, :3].T + H[:3, 3]; Rm = H[:3, :3]
     hw = tr(E - [0, -.03, .08]); f = field.bake(B['v'], B['I'], hw - [.26, .86, .26], hw + [.26, .22, .26], .005); g, o, h = f['g'], f['o'], f['h']
-    P, N = D['P'], D['N']; q = (P - E) * 1e3; x, y, z = q.T
+    P, N = D['Q'], D['QN']; q = (P - E) * 1e3; x, y, z = q.T
     # 生え際（目の中点からの mm）。額は丸く、こめかみで下がり、耳の後ろへ回って襟足へ
     phi = np.degrees(np.arctan2(np.abs(x), z + 78)); hl = np.interp(phi, [0, 14, 26, 38, 50, 62, 74, 86, 100, 120, 150, 180], [55.5, 54.5, 51.5, 44, 31, 11, -2, -6, -22, -52, -70, -72]) + 3 * fbm(P, 1 / .012, 3, 3)
     dn = ss(-2.5, 9, y - hl + 2.2 * fbm(P, 1 / .005, 2, 19)); ok = (y > hl - 2.5) & (D['ear'] < .3); I = D['I']; ar = np.linalg.norm(np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]), axis=1); vm = np.zeros(len(P)); np.add.at(vm, I[:, 0], ar); w = vm * dn * ok
