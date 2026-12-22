@@ -2,8 +2,8 @@
 #include "world.h"
 extern const vec3 gHandTarget;
 namespace U {
-const float YAW=18*PI/180; const float PH=.20f; // plinth height
-Xf place(){Xf r=xfR({0,1,0},-YAW);vec3 mz=r.vec({1.105f,0,0});return xfT({gHandTarget.x-.035f-mz.x,0,gHandTarget.z+.005f-mz.z})*r;}
+const float YAW=18*PI/180; const float PH=.17f,SC=.95f; // plinth height
+Xf place(){Xf r=xfR({0,1,0},-YAW);vec3 mz=r.vec(vec3(1.093f,0,.020f)*SC);return xfT({gHandTarget.x-mz.x,0,gHandTarget.z-mz.z})*r;}
 struct Sec{float t;vec3 c;float hu,hw;}; // section centre, half-depth (in-plane normal), half-width (z)
 struct Tube{std::vector<vec3> c;std::vector<float> hu,hw;std::vector<vec3> T,Nn;vec3 bc;float br;int n;
   void fin(){n=c.size();T.resize(n);Nn.resize(n);for(int i=0;i<n;i++){vec3 t=normalize(c[std::min(n-1,i+1)]-c[std::max(0,i-1)]);T[i]=t;Nn[i]=normalize(vec3(-t.y,t.x,0));}bc=vec3(0);for(auto&p:c)bc+=p/float(n);br=0;for(int i=0;i<n;i++)br=std::max(br,length(c[i]-bc)+std::max(hu[i],hw[i]));}
@@ -58,7 +58,7 @@ struct Model{ Tube torso,neck,head; std::vector<Lock> locks; std::vector<std::ar
     for(int s=-1;s<=1;s+=2){float o=s>0?.0f:-.16f,z=.135f*s;std::vector<vec4> c={{-.43f,.90f,z,.105f},{-.53f+o*.3f,.735f,z,.075f},{-.655f+o*.8f,.585f,z,.046f},{-.690f+o,.535f,z,.046f},{-.680f+o,.470f,z,.037f},{-.655f+o,.34f,z,.029f},{-.632f+o,.235f,z,.029f},{-.622f+o,.205f,z,.036f},{-.600f+o,.155f,z,.028f},{-.575f+o,.092f,z,.032f}};float l=legChain(p,c,kn);l=smin(l,sdCap(p,{-.560f+o*.5f,.76f,z},{-.735f+o,.590f,z},.022f,.017f),.022f);l=smin(l,sdCap(p,{-.735f+o,.592f,z},{-.690f+o,.45f,z},.018f,.012f),.02f);l=smin(l,sdCap(p,{-.690f+o,.42f,z},{-.655f+o,.24f,z},.012f,.014f),.012f);l=std::min(l,hoof(p,{-.570f+o,.080f,z},{1,0,0},normalize(vec3(-.36f,1,0))));d=smin(d,l,.04f);}
     return d;}
   float hair(vec3 p)const{float d=1e9f;for(auto&l:locks){float q=lockSD(l,p);if(q<.02f){float g=fbm(vec3(p.x*52,p.y*52,p.z*52)*vec3(1,.35f,1)+vec3(l.gr),2);q+=.0022f*g;}d=smin(d,q,.007f);}return d;}
-  float plinth(vec3 p)const{vec3 q=p-vec3(-.10f,-PH*.5f,.03f);float ax=q.x/1.08f,az=q.z/.50f;float r=std::pow(std::pow(std::fabs(ax),3.2f)+std::pow(std::fabs(az),3.2f),1/3.2f);float edge=(r-1)*.48f;float rough=.030f*fbm(vec3(p.x*3.3f,p.y*.9f,p.z*3.3f),4)+.012f*ridged(vec3(p.x*9,p.y*2.2f,p.z*9),3);float top=q.y-PH*.5f;float d=smax(edge+rough,top+.010f*fbm(p*6.f,3),.03f);
+  float plinth(vec3 p)const{vec3 q=p-vec3(-.20f,-PH*.5f,.03f);float ax=q.x/1.02f,az=q.z/.50f;float r=std::pow(std::pow(std::fabs(ax),3.2f)+std::pow(std::fabs(az),3.2f),1/3.2f);float edge=(r-1)*.48f;float rough=.030f*fbm(vec3(p.x*3.3f,p.y*.9f,p.z*3.3f),4)+.012f*ridged(vec3(p.x*9,p.y*2.2f,p.z*9),3);float top=q.y-PH*.5f;float d=smax(edge+rough,top+.010f*fbm(p*6.f,3),.03f);
     // front-right end melts into lobes running to the floor
     float m=smooth(.45f,1.05f,p.x+.35f*p.z);d+=m*(.075f+.05f*fbm(p*4.f,2)+.10f*smooth(-.18f,.02f,p.y));d=std::max(d,-(p.y+PH+.03f));return d*.8f;}
   float f(vec3 p)const{float bnd=std::max(std::fabs(p.x)-1.6f,std::max(p.y-1.95f,std::fabs(p.z)-.85f));if(bnd>.1f)return bnd;
@@ -73,8 +73,8 @@ struct Model{ Tube torso,neck,head; std::vector<Lock> locks; std::vector<std::ar
 };
 static Lock mkLock(std::vector<vec3> c,float r0,int m,float seed,float flat){(void)flat;Lock l;l.gr=seed;for(int i=0;i<m;i++){float t=i/float(m-1);float r=r0*std::pow(std::sin(PI*std::pow(mix(.10f,1.f,t),.62f)),.75f)+.0016f;l.p.push_back(vec4(catmull(c,t),r));}l.bc=vec3(0);for(auto&q:l.p)l.bc+=q.xyz()/float(m);l.br=0;for(auto&q:l.p)l.br=std::max(l.br,length(q.xyz()-l.bc)+q.w);return l;}
 static Model*M=nullptr;
-Model& model(){if(M)return *M;M=new Model;Model&u=*M;u.W=place()*xfT({0,PH,0});u.WI=xfInv(u.W);
-  u.torso=tube({{0,{.585f,1.02f,0},.075f,.070f},{0,{.50f,1.045f,0},.165f,.135f},{0,{.36f,1.09f,0},.245f,.170f},{0,{.18f,1.07f,0},.270f,.205f},{0,{-.04f,1.05f,0},.265f,.232f},{0,{-.26f,1.075f,0},.238f,.228f},{0,{-.46f,1.115f,0},.222f,.205f},{0,{-.64f,1.13f,0},.190f,.165f},{0,{-.78f,1.105f,0},.110f,.095f}},40);
+Model& model(){if(M)return *M;M=new Model;Model&u=*M;u.W=place()*xfT({0,PH,0})*xfS(SC);u.WI=xfInv(u.W);
+  u.torso=tube({{0,{.485f,1.05f,0},.150f,.120f},{0,{.36f,1.09f,0},.245f,.170f},{0,{.18f,1.07f,0},.270f,.205f},{0,{-.04f,1.05f,0},.265f,.232f},{0,{-.26f,1.075f,0},.238f,.228f},{0,{-.46f,1.115f,0},.222f,.205f},{0,{-.64f,1.13f,0},.190f,.165f},{0,{-.78f,1.105f,0},.110f,.095f}},40);
   u.neck=tube({{0,{.26f,1.17f,0},.170f,.100f},{0,{.42f,1.27f,0},.190f,.105f},{0,{.57f,1.42f,0},.162f,.088f},{0,{.69f,1.565f,0},.128f,.073f},{0,{.795f,1.655f,0},.104f,.064f},{0,{.89f,1.665f,0},.080f,.056f}},30);
   u.hO={.865f,1.690f,0};u.hA=normalize(vec3(.47f,-.88f,0));u.hB=normalize(vec3(.88f,.47f,0));
   auto hs=[&](float a,float v,float hu,float hw){return Sec{0,u.H(a,v,0),hu,hw};};u.head=tube({hs(-.02f,-.035f,.050f,.045f),hs(.05f,-.030f,.088f,.068f),hs(.14f,-.036f,.106f,.078f),hs(.22f,-.040f,.098f,.066f),hs(.31f,-.032f,.074f,.053f),hs(.40f,-.028f,.058f,.046f),hs(.47f,-.032f,.056f,.046f),hs(.525f,-.040f,.046f,.040f),hs(.555f,-.048f,.026f,.026f)},36);
@@ -87,7 +87,7 @@ Model& model(){if(M)return *M;M=new Model;Model&u=*M;u.W=place()*xfT({0,PH,0});u
   // tail
   for(int k=0;k<46;k++){float a=r.f(0,2*PI),q=std::sqrt(r.f());float L=r.f(.72f,1.10f);std::vector<vec3> p;float ph=r.f(-.6f,.6f);for(int i=0;i<=8;i++){float s=i/8.f;float sp=smooth(0,.55f,s)*(1-.45f*smooth(.7f,1,s));vec3 c(-.80f-.26f*std::sin(std::min(1.f,s*1.6f)*PI*.62f)-.10f*s-.05f*std::sin(s*5.2f),1.245f+.07f*std::sin(std::min(1.f,s*3)*PI*.7f)-L*(.12f*s+.96f*s*s*(1.25f-.25f*s)),.05f*std::sin(s*4.4f));p.push_back(c+vec3(std::cos(a)*q*.085f*sp+.02f*std::sin(s*7+ph),0,std::sin(a)*q*.095f*sp+.026f*std::sin(s*6+ph+1)));if(p.back().y<.03f){p.back().y=.03f+.01f*r.f();p.back().x-=.03f;}}p.insert(p.begin(),{-.70f,1.225f,0});u.locks.push_back(mkLock(p,r.f(.016f,.027f),24,r.f(0,50),1));}
   // melt: hanging drips under the muzzle, chin, jaw, raised knee/hoof, belly front ; runnels
-  auto drip=[&](vec3 a,float L,float rr){u.drips.push_back({vec4(a,rr),vec4(a+vec3(0,-L*.62f,0),rr*.42f)});u.drips.push_back({vec4(a+vec3(0,-L*.62f,0),rr*.42f),vec4(a+vec3(0,-L,0),rr*.30f)});u.drips.push_back({vec4(a+vec3(0,-L,0),rr*.52f),vec4(a+vec3(0,-L-rr*.15f,0),rr*.58f)});};
+  auto drip=[&](vec3 a,float L,float rr){ {float y=a.y-.11f;for(int i=0;i<90;i++,y+=.0025f)if(u.body({a.x,y,a.z})+.0085f*u.melt({a.x,y,a.z})<-.006f)break;a.y=y;}u.drips.push_back({vec4(a,rr),vec4(a+vec3(0,-L*.62f,0),rr*.42f)});u.drips.push_back({vec4(a+vec3(0,-L*.62f,0),rr*.42f),vec4(a+vec3(0,-L,0),rr*.30f)});u.drips.push_back({vec4(a+vec3(0,-L,0),rr*.52f),vec4(a+vec3(0,-L-rr*.15f,0),rr*.58f)});};
   drip(u.H(.545f,-.068f,.012f),.085f,.0095f);drip(u.H(.520f,-.105f,-.008f),.125f,.0105f);drip(u.H(.475f,-.108f,.018f),.055f,.0075f);drip(u.H(.36f,-.098f,.02f),.040f,.0065f);drip(u.H(.285f,-.160f,.03f),.065f,.0080f);
   drip({.675f,.770f,.150f},.085f,.0095f);drip({.715f,.795f,.135f},.050f,.0075f);drip({.600f,.480f,.150f},.060f,.0080f);drip({.455f,.385f,.150f},.120f,.0110f);drip({.420f,.405f,.135f},.055f,.0075f);drip({.500f,.800f,.090f},.055f,.0085f);drip({.560f,.905f,.02f},.050f,.0085f);drip({.28f,.785f,.10f},.045f,.0080f);
   auto runl=[&](std::vector<vec3> k,float rr){ // project onto surface
@@ -97,9 +97,10 @@ Model& model(){if(M)return *M;M=new Model;Model&u=*M;u.W=place()*xfT({0,PH,0});u
   return u;}
 }
 Xf unicornXf(){return U::model().W;}
-float unicornSDF(vec3 pw){auto&m=U::model();return m.f(m.WI.pt(pw));}
+float unicornSDF(vec3 pw){auto&m=U::model();return m.f(m.WI.pt(pw))*U::SC;}
+std::vector<vec3> unicornDripTips(){auto&m=U::model();std::vector<vec3> r;for(size_t i=2;i<m.drips.size();i+=3)r.push_back(m.W.pt(m.drips[i][1].xyz()));return r;}
 void buildUnicorn(World&w,bool){Scene&S=w.s;auto&M=U::model();float h=gDetail<.8f?.0062f:.0026f;
-  Mesh body=cached("unicorn1",[&]{Mesh m=meshSDF([&](vec3 p){return M.f(p)*.78f;},{-1.45f,-U::PH-.035f,-.62f},{1.32f,1.86f,.66f},h);m.A.resize(m.P.size());pfor(m.P.size(),[&](size_t i){m.A[i]=vec4(M.melt(m.P[i]),0,0,0);});return m;});
+  Mesh body=cached("unicorn3",[&]{Mesh m=meshSDF([&](vec3 p){return M.f(p)*.78f;},{-1.45f,-U::PH-.035f,-.62f},{1.32f,1.86f,.66f},h);m.A.resize(m.P.size());pfor(m.P.size(),[&](size_t i){m.A[i]=vec4(M.melt(m.P[i]),0,0,0);});return m;});
   Material m;m.name="iceUnicorn";m.kind=MK::DIELECTRIC;m.medium=w.dUni;m.caustic=true;m.eval=[](const Hit&h,Surf&s){vec3 p=h.po;float melt=h.A.x;float dry=1-melt;s.n=bump(h.ns,p,std::max(.0007f,h.pix*.7f),[&](vec3 q){float r=dry*(.0011f*fbm(q*22.f,3)+.00022f*fbm(q*95.f,2));r+=melt*.0009f*fbm(q*vec3(16,7,16),2);return r;});float f=fbm(p*6.f+vec3(11),4);s.rough=mix(.0f,.10f+.16f*smooth(-.2f,.7f,f),smooth(.05f,.6f,dry));s.frost=(.10f+.34f*smooth(-.1f,.7f,f))*smooth(.25f,.9f,dry);s.base=oklch(.95f,.014f,215);s.spec=.5f;};int mu=S.mat(m);
   int ob=S.object({Scene::G(body,mu)});S.inst(ob,M.W);
   // horn: clear spiral ice

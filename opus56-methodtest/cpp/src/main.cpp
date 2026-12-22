@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=1){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({.35f,1.42f,6.3f},{-.02f,1.36f,0},37,1920,1080,.006f),"全体像"};
+  m["full"]={C({.42f,1.40f,5.75f},{-.06f,1.33f,0},35,1920,1080,.006f),"全体像"};
   m["princess"]={C({-.35f,1.50f,3.1f},{.42f,1.18f,.1f},30,1200,1500,.008f),"プリンセス寄り"};
   m["dress"]={C({-.7f,1.25f,3.6f},{.52f,.78f,-.1f},32,1000,1200,0),"dress test"};
   m["uni"]={C({-.55f,1.25f,3.9f},{-1.05f,.95f,.05f},32,1100,1000,0),"unicorn"};
@@ -17,13 +17,13 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   for(const char*n:{"headF","head34","headL"})m[n]=m["face"];
   return m;}
 static void lights(World&w){Scene&s=w.s;
-  // KEY (warm): low morning sun through the left windows; soft warm bounce from the entrance, camera-left
-  s.sun.dir=normalize(vec3(-.80f,.50f,-.42f));s.sun.sinA=.012f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.075f,70,11.f);
-  s.quad({-4.3f,3.6f,5.4f},{.75f,0,.75f},{.0f,1.1f,-.35f},lightcol(.06f,68,5.f),false);
+  // KEY (warm): low morning sun raking in through the left windows (rim on hair, glow in the ice) + soft warm window bounce camera-left on the faces
+  s.sun.dir=normalize(vec3(-.80f,.272f,-.42f));s.sun.sinA=.012f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.080f,68,10.5f);
+  s.quad({-4.1f,3.3f,5.2f},{.80f,0,.80f},{.0f,1.0f,-.25f},lightcol(.055f,66,30.f),false,.22f);
   // FILL (cool): sky through the backlit ice wall, vault skylight, open entrance behind camera
-  s.quad({0,3.6f,HALL_ZB-1.55f},{4.2f,0,0},{0,4.0f,0},lightcol(.020f,215,2.6f),true);
-  s.quad({0,7.2f,-1.f},{1.4f,0,0},{0,0,4.6f},lightcol(.032f,225,.28f),false);
-  s.quad({3.2f,2.6f,8.2f},{1.6f,0,0},{0,1.6f,0},lightcol(.035f,250,.30f),false);
+  s.quad({0,3.6f,HALL_ZB-1.55f},{4.2f,0,0},{0,4.0f,0},lightcol(.022f,232,4.6f),true);
+  s.quad({0,7.2f,-1.f},{1.6f,0,0},{0,0,5.6f},lightcol(.034f,238,1.25f),false);
+  s.quad({2.8f,3.2f,8.4f},{2.4f,0,0},{0,2.0f,0},lightcol(.040f,246,1.15f),false);
   // flip normals to face the room
   for(auto&q:s.quads){vec3 c(0,1.3f,0);if(dot(c-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}}
   // sky (above) / snow field (below) seen through windows

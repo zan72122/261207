@@ -5,9 +5,9 @@ static vec3 absorb(vec3 T,float d){return {-std::log(T.x)/d,-std::log(T.y)/d,-st
 static float iceRelief(vec3 p,float pix){float h=0;h+=.0016f*fbm(p*9.f,3);if(pix<.004f)h+=.00035f*fbm(p*46.f+vec3(3),2);if(pix<.0012f)h+=.00006f*noise(p*260.f);return h;}
 void buildMaterials(World&w){Scene&s=w.s;
   // --- media ---
-  {Medium m;m.ior=1.31f;m.sigA=absorb(oklch(.80f,.085f,205),.55f);m.sigS=1.6f;m.g=.55f;m.dens=[](vec3 p){float n=fbm(vec3(p.x*2.1f,p.y*1.1f,p.z*2.1f)+vec3(7),3);float v=smooth(.12f,.75f,n);float streak=smooth(.55f,.9f,ridged(vec3(p.x*7,p.y*1.6f,p.z*7),2));return sat(.05f+.75f*v+.35f*streak*v);};w.dIce=s.medium(m);}
-  {Medium m;m.ior=1.31f;m.sigA=absorb(oklch(.86f,.055f,215),.5f);m.sigS=5.f;m.g=.5f;m.dens=[](vec3 p){float n=fbm(p*1.7f+vec3(3),3);return sat(.12f+.6f*smooth(-.2f,.7f,n));};w.dBlock=s.medium(m);}
-  {Medium m;m.ior=1.31f;m.sigA=absorb(oklch(.80f,.085f,208),.42f);m.sigS=11.f;m.g=.45f;m.dens=[](vec3 p){float n=fbm(p*vec3(3.1f,2.2f,3.1f)+vec3(1,5,2),3);return sat(.16f+.8f*smooth(-.05f,.7f,n));};w.dUni=s.medium(m);}
+  {Medium m;m.ior=1.31f;m.sigA=absorb(oklch(.82f,.080f,212),1.15f);m.sigS=2.2f;m.g=.55f;m.dens=[](vec3 p){float n=fbm(vec3(p.x*2.1f,p.y*1.1f,p.z*2.1f)+vec3(7),3);float v=smooth(.12f,.75f,n);float streak=smooth(.55f,.9f,ridged(vec3(p.x*7,p.y*1.6f,p.z*7),2));return sat(.05f+.75f*v+.35f*streak*v);};w.dIce=s.medium(m);}
+  {Medium m;m.ior=1.31f;m.sigA=absorb(oklch(.88f,.045f,222),.6f);m.sigS=5.f;m.g=.5f;m.dens=[](vec3 p){float n=fbm(p*1.7f+vec3(3),3);return sat(.12f+.6f*smooth(-.2f,.7f,n));};w.dBlock=s.medium(m);}
+  {Medium m;m.ior=1.31f;m.sigA=absorb(oklch(.80f,.085f,215),.62f);m.sigS=9.f;m.g=.45f;m.dens=[](vec3 p){float n=fbm(p*vec3(3.1f,2.2f,3.1f)+vec3(1,5,2),3);return sat(.16f+.8f*smooth(-.05f,.7f,n));};w.dUni=s.medium(m);}
   {Medium m;m.ior=1.33f;m.sigA=absorb(oklch(.86f,.05f,200),.35f);w.dWater=s.medium(m);}
   {Medium m;m.ior=1.52f;m.disp=.028f;m.sigA=absorb(oklch(.93f,.02f,215),.2f);w.dCrystal=s.medium(m);}
   {Medium m;m.ior=1.0f;w.dAir=s.medium(m);}

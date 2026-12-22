@@ -11,7 +11,7 @@ const VoxSDF& bodyField(){static VoxSDF*f=nullptr;if(f)return *f;f=new VoxSDF;Hu
 struct HeadFrame{Xf X,I;/* rest dm <-> world */};
 static HeadFrame&hf(){static HeadFrame*h=nullptr;if(h)return *h;h=new HeadFrame;Human&H=princess().H;H.solve();h->X=H.world*H.B[H.b("head")].G;h->I=xfInv(h->X);return *h;}
 static const vec3 HC(0,7.0f,.30f); // head centre in rest space
-float hairlineY(float phiDeg){static const float a[][2]={{0,7.44f},{18,7.45f},{36,7.36f},{52,7.12f},{64,6.90f},{74,6.70f},{84,6.72f},{96,6.86f},{108,6.80f},{120,6.55f},{138,6.22f},{160,6.05f},{181,6.02f}};int n=13;for(int i=0;i+1<n;i++)if(phiDeg<=a[i+1][0]){float t=(phiDeg-a[i][0])/(a[i+1][0]-a[i][0]);t=t*t*(3-2*t);return mix(a[i][1],a[i+1][1],t);}return a[n-1][1];}
+float hairlineY(float phiDeg){static const float a[][2]={{0,7.30f},{18,7.31f},{36,7.24f},{52,7.05f},{64,6.90f},{74,6.70f},{84,6.72f},{96,6.86f},{108,6.80f},{120,6.55f},{138,6.22f},{160,6.05f},{181,6.02f}};int n=13;for(int i=0;i+1<n;i++)if(phiDeg<=a[i+1][0]){float t=(phiDeg-a[i][0])/(a[i+1][0]-a[i][0]);t=t*t*(3-2*t);return mix(a[i][1],a[i+1][1],t);}return a[n-1][1];}
 float scalpMask(vec3 Q){if(Q.y<5.9f)return -1;float ph=std::atan2(std::fabs(Q.x),Q.z-.25f)*180/PI;return Q.y-hairlineY(ph);} // >0 inside, dm
 struct Path{std::vector<vec3> p;};
 constexpr float PART=-.10f; // parting offset (her right)
@@ -19,7 +19,7 @@ static Path march(vec3 root,vec3 n,vec3 Q,float len,int steps,float lift,Rng&r,b
   const VoxSDF&F=bodyField();HeadFrame&h=hf();float st=len/steps;Path o;vec3 p=root-n*.0015f;float s=Q.x>PART?1.f:-1.f;float jt=jitter?1.f:0.f;vec3 d=normalize(n*.7f+normalize(h.X.vec({s*.35f,.15f,-.75f})));float lay=.0045f+lift;o.p.push_back(p);
   for(int i=1;i<=steps;i++){float t=i*st;vec3 q=h.I.pt(p);float up=smooth(6.75f,7.75f,q.y);float zf=smooth(-.55f,.9f,q.z);
     // combing field in head space: back & away from the parting on top, sweeping down at the sides
-    vec3 c(s*(.55f*up+.10f)*smooth(-.1f,.5f,std::fabs(Q.x-PART)+t*3),-(1.02f-up)*1.05f-.04f,-(.95f*up+.72f*zf*(1-up)+.06f));
+    vec3 c(s*(.55f*up+.10f)*smooth(-.1f,.5f,std::fabs(Q.x-PART)+t*3),-(1.02f-up)*1.05f-.04f,-(.95f*up+.72f*zf*(1-up)+.02f)*smooth(-.95f,-.15f,q.z));
     if(q.y<6.5f){ // free fall : front locks stay ahead of the shoulder, the rest falls behind
       c=vec3(s*.06f,-1,mix(-.10f,.16f,frontness)*smooth(6.5f,5.7f,q.y));}
     vec3 cw=normalize(h.X.vec(c));vec3 grav(0,-1,0);float ff=smooth(.10f,.30f,t);vec3 want=normalize(mix(cw,grav,ff*.55f));
@@ -43,7 +43,7 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
   // hierarchical: 300 locks -> ~2600 sub-locks -> strands
   struct Sub{int c;vec3 off;float tw;float tone;};std::vector<Sub> sub;Rng rs(99);for(size_t i=0;i<cl.size();i++)for(int k=0;k<9;k++){Sub s;s.c=i;vec2 d=uniDisk({rs.f(),rs.f()});s.off=vec3(d.x,d.y,rs.f());s.tw=rs.f(-1,1);s.tone=rs.f();sub.push_back(s);}
   int NS=int(gDetail<.8f?34000:105000);float rad=gDetail<.8f?.000085f:.000052f;
-  Curves main=cachedC("hair1",[&]{std::vector<Curves> parts(64);pfor(64,[&](size_t b){Rng r(b*1291+17);Curves&C=parts[b];for(int k=0;k<NS/64;k++){vec3 p,n,Q;sample(r,p,n,Q);float lift,fr;params(Q,lift,fr);
+  Curves main=cachedC("hair4",[&]{std::vector<Curves> parts(64);pfor(64,[&](size_t b){Rng r(b*1291+17);Curves&C=parts[b];for(int k=0;k<NS/64;k++){vec3 p,n,Q;sample(r,p,n,Q);float lift,fr;params(Q,lift,fr);
         // nearest lock on the same side of the parting
         int bi=0;float bd=1e9f;for(size_t i=0;i<cl.size();i++){float d=length2(cl[i].p-p)*((cl[i].Q.x>PART)==(Q.x>PART)?1.f:9.f);if(d<bd){bd=d;bi=i;}}Clump&c=cl[bi];Sub&sb=sub[bi*9+r.i(9)];
         bool fly=r.f()<.045f;float len=c.len*r.f(.84f,1.03f)*(fly?r.f(.5f,1.f):1);Path own=march(p,n,Q,len,ST,lift*r.f(.3f,1.35f)+(fly?.004f:0),r,true,c.front);std::vector<vec3> pts;float ph=r.f(0,6.28f),fz=r.f(.5f,1.5f);vec2 jd=uniDisk({r.f(),r.f()});vec3 seed(r.f()*100,r.f()*100,r.f()*100);
@@ -53,7 +53,7 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
           float D=F(x);float mn=.0008f+.0035f*smooth(.02f,.08f,s);if(D<mn&&i>1)x+=F.grad(x)*(mn-D);pts.push_back(x);}
         float tone=sat(.5f*c.tone+.28f*sb.tone+.22f*r.f());C.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),tone);}});Curves o;for(auto&p:parts)o.append(p);return o;});
   // ---- braids: from each temple round to the back of the head, fibres laid along a 3-strand plait
-  Curves br=cachedC("braid1",[&]{Curves o;Rng r(5);for(int sg=-1;sg<=1;sg+=2){std::vector<vec3> ax,nn;std::vector<vec3> key={{.50f,7.42f,.86f},{.70f,7.30f,.50f},{.76f,7.12f,.10f},{.68f,6.96f,-.30f},{.44f,6.86f,-.62f},{.06f,6.80f,-.76f}};
+  Curves br=cachedC("braid4",[&]{Curves o;Rng r(5);for(int sg=-1;sg<=1;sg+=2){std::vector<vec3> ax,nn;std::vector<vec3> key={{.50f,7.42f,.86f},{.70f,7.30f,.50f},{.76f,7.12f,.10f},{.68f,6.96f,-.30f},{.44f,6.86f,-.62f},{.06f,6.80f,-.76f}};
       int n=120;for(int i=0;i<n;i++){vec3 q=catmull(key,i/float(n-1));q.x=q.x*sg+(sg<0?0:0);vec3 p=hfm.X.pt(q);for(int k=0;k<8;k++){float D=F(p);p-=F.grad(p)*(D-.0175f);}ax.push_back(p);}for(int k=0;k<3;k++){auto q=ax;for(int i=1;i+1<n;i++)ax[i]=(q[i-1]+q[i]*2+q[i+1])*.25f;}
       float L=0;for(int i=1;i<n;i++)L+=length(ax[i]-ax[i-1]);float per=.030f;int NF=gDetail<.8f?420:1100;for(int s=0;s<3;s++)for(int k=0;k<NF;k++){vec2 d=uniDisk({r.f(),r.f()});float tw=r.f(-.3f,.3f);vec3 sd(r.f()*50,r.f()*50,r.f()*50);std::vector<vec3> pts;int M=170;for(int i=0;i<=M;i++){float t=i/float(M);vec3 c=catmull(ax,t),T=normalize(catmull(ax,std::min(1.f,t+.01f))-catmull(ax,std::max(0.f,t-.01f)));vec3 N=F.grad(c);N=normalize(N-T*dot(N,T));vec3 B=cross(T,N);float ph=2*PI*(t*L/per+s/3.f);float sc=mix(1.f,.72f,t)*smooth(0,.05f,t+.02f);float bx=.0078f*std::sin(ph),nz=.0034f*std::sin(2*ph);float a=tw+t*4;vec2 q(d.x*std::cos(a)-d.y*std::sin(a),d.x*std::sin(a)+d.y*std::cos(a));vec3 p=c+(B*(bx+q.x*.0054f)+N*(nz+q.y*.0036f))*sc;p+=vec3(noise(vec3(t*30,0,0)+sd),noise(vec3(t*30,4,0)+sd),noise(vec3(t*30,0,4)+sd))*.0006f;pts.push_back(p);}o.strand(pts,[&](float){return rad*1.05f;},r.f(),.35f+.4f*r.f());}}return o;});
   // ---- face-framing wisps & baby hairs

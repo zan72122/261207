@@ -1,13 +1,13 @@
 // flora.cpp — melt water, ripples, falling drops, moss, grass and spring flowers that grow where the water ran
 #include "world.h"
-Xf unicornXf();float unicornSDF(vec3 pw);
-static const std::vector<vec3>& ringSrc(){static std::vector<vec3> v={{-.13f,.0f,.33f},{-.36f,.0f,.62f},{.16f,0,.86f},{-.02f,0,.60f}};return v;}
+Xf unicornXf();float unicornSDF(vec3 pw);std::vector<vec3> unicornDripTips();
+static const std::vector<vec3>& ringSrc(){static std::vector<vec3> v;if(v.empty()){auto t=unicornDripTips();for(int i:{1,8,0,9})v.push_back(t[i]);}return v;}
 static float waterY(float x,float z){float h=WATER_Y;int k=0;for(auto&c:ringSrc()){float r=length(vec2(x-c.x,z-c.z));float w=.030f+.006f*k;float R0=.05f+.035f*k;h+=.0011f*std::cos((r-R0)*2*PI/w)*std::exp(-sqr((r-R0)/.055f))*std::min(1.f,r/.01f);k++;}h+=.00035f*noise({x*14,1,z*14});float wet=puddleField(x,z);h-=.004f*(1-smooth(-.075f,-.03f,wet));return h;}
 static Mesh petal(int nu,int nv,const std::function<vec3(float,float)>&f){return gridMesh(nu,nv,f);} // u across [0,1], v along [0,1]
 void buildWaterFlowers(World&w){Scene&S=w.s;
   {float D=gDetail<.8f?260:620;Mesh m=gridMesh(D,D,[&](float u,float v){float x=mix(-1.35f,1.0f,u),z=mix(1.75f,-.25f,v);return vec3(x,waterY(x,z),z);});std::vector<std::array<uint32_t,3>> F;for(auto&f:m.F){vec3 c=(m.P[f[0]]+m.P[f[1]]+m.P[f[2]])/3.f;if(floorHeight(c.x,c.z)<c.y+.003f&&puddleField(c.x,c.z)>-.10f)F.push_back(f);}m.F=F;m.normals();S.add(m,w.mWater);}
   // falling drops + beads of water on the snow rim
-  {Mesh dp=lathe({{1e-5f,-.0042f},{.0022f,-.0037f},{.0037f,-.0020f},{.0041f,0},{.0036f,.0020f},{.0024f,.0040f},{.0012f,.0062f},{1e-5f,.0085f}},24);int od=S.object({Scene::G(dp,w.mWater)});Rng r(4);for(auto p:{vec3(-.115f,1.02f,.265f),vec3(-.118f,.66f,.266f),vec3(-.150f,.40f,.262f),vec3(-.40f,.42f,.42f),vec3(-.36f,.24f,.42f),vec3(-.55f,.52f,.40f)})S.inst(od,xfT(p)*xfS(r.f(.9f,1.4f)));
+  {Mesh dp=lathe({{1e-5f,-.0042f},{.0022f,-.0037f},{.0037f,-.0020f},{.0041f,0},{.0036f,.0020f},{.0024f,.0040f},{.0012f,.0062f},{1e-5f,.0085f}},24);int od=S.object({Scene::G(dp,w.mWater)});Rng r(4);auto tp=unicornDripTips();std::vector<vec3> fp;for(size_t i=0;i<tp.size();i++){fp.push_back(tp[i]-vec3(0,r.f(.05f,.5f),0));if(i<3||i==8)fp.push_back(tp[i]-vec3(0,r.f(.3f,.9f),0));}for(auto p:fp)if(p.y>.06f)S.inst(od,xfT(p)*xfS(r.f(.9f,1.4f)));
    Mesh bd=lathe({{.0f+1e-5f,.0021f},{.0022f,.0018f},{.0038f,.0009f},{.0042f,-.0003f},{.0036f,-.0014f},{1e-5f,-.0016f}},20);for(auto&f:bd.F)std::swap(f[1],f[2]);bd.normals();int ob=S.object({Scene::G(bd,w.mWater)});for(int k=0;k<420;k++){float x=r.f(-1.2f,.9f),z=r.f(.1f,1.6f);float wt=puddleField(x,z);if(wt<-.115f||wt>-.055f)continue;S.inst(ob,xfT({x,floorHeight(x,z)+.0012f,z})*xfS(vec3(r.f(.4f,1.5f))));}}
   // --- materials: petals (instance colour: hue class), leaves
   Material pm;pm.name="petal";pm.eval=[](const Hit&h,Surf&s){float u=h.uv.x*2-1,v=h.uv.y;int cls=(int)h.ia.x;float j=h.ia.y;vec3 a,b;if(cls==0){a=oklch(.90f,.065f,2+12*j);b=oklch(.70f,.155f,358+10*j);}else if(cls==1){a=oklch(.90f,.115f,95-8*j);b=oklch(.78f,.155f,72);}else if(cls==2){a=oklch(.66f,.135f,305+14*j);b=oklch(.86f,.055f,310);}else if(cls==3){a=oklch(.955f,.018f,95);b=oklch(.90f,.085f,112);}else{a=oklch(.70f,.115f,258+12*j);b=oklch(.93f,.045f,95);}
@@ -34,7 +34,7 @@ void buildWaterFlowers(World&w){Scene&S=w.s;
     int nl=cls==2?5:(cls==1?7:4);for(int k=0;k<nl;k++){float az=r.f(0,6.28f);if(cls==2)L.append(blade(r.f(.05f,.09f),.0022f,r.f(.3f,1.1f),az,{.002f,-.004f,0},1.5f));else if(cls==1)L.append(blade(r.f(.030f,.045f),.0085f,r.f(1.1f,1.6f),az,{.002f,-.002f,0},.6f));else L.append(blade(r.f(.022f,.04f),.0050f,r.f(.8f,1.5f),az,{.001f,-.002f,0},.8f));}
     kinds[cls].push_back({S.object({Scene::G(P,w.mPetal),Scene::G(L,w.mLeaf),Scene::G(T,w.mStamen)}),H});}
   // --- planting: along the shoreline and the melt path; density falls off away from water
-  auto inDress=[](float x,float z){return length(vec2(x-.66f,z+.20f))<.70f;};int nf=0;std::vector<vec3> placed;
+  auto inDress=[](float x,float z){return length(vec2(x-.50f,z+.09f))<.68f;};int nf=0;std::vector<vec3> placed;
   for(int k=0;k<60000&&nf<900;k++){float x=r.f(-1.55f,1.25f),z=r.f(-.30f,1.85f);float wt=puddleField(x,z);if(wt>-.012f||wt<-.150f||inDress(x,z))continue;float y=floorHeight(x,z);if(unicornSDF({x,y+.02f,z})<.006f)continue;float cl=smooth(-.15f,.45f,fbm({x*4.2f,7,z*4.2f},3));float pr=cl*mix(.10f,1.f,smooth(-.150f,-.055f,wt));if(r.f()>pr)continue;float g=smooth(-.150f,-.05f,wt);
      float sel=fbm({x*2.6f,31,z*2.6f},2)*.9f+.5f+r.f(-.22f,.22f);int cls=sel<.26f?2:(sel<.42f?3:(sel<.62f?0:(sel<.78f?1:4)));float sc=mix(.50f,1.22f,g)*r.f(.82f,1.18f);if(cls==0)sc*=1.15f;float md=.017f*sc;bool ok=true;for(auto&q:placed)if(length2(q-vec3(x,0,z))<md*md){ok=false;break;}if(!ok)continue;placed.push_back({x,0,z});
      int var=g<.35f?r.i(3):(r.f()<.2f?1+r.i(2):3+r.i(3));vec3 up=normalize(vec3(r.f(-.28f,.28f)-.10f,1,r.f(-.22f,.30f)+.06f));S.inst(kinds[cls][var].obj,xfAlign({x,y-.002f,z},up,sc,r.f(0,6.28f)),vec4(cls,r.f(),r.f(),0));nf++;}

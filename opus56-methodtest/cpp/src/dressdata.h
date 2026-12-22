@@ -1,0 +1,5 @@
+#pragma once
+#include "geom.h"
+#include <map>
+struct DressData{ Mesh bodice,tulle; std::vector<std::vector<vec3>> loops; float midY=0,topY=0,botY=0,tiaraLift=.0145f; vec3 axis,fw; int mSatin=0,mPiping=0,mLace=0,mThread=0; };
+extern DressData gDress;
