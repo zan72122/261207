@@ -67,7 +67,7 @@ scripts/render_finals.sh
 python3 scripts/audit_colors.py
 ```
 
-`look_finals.sh` は本番と同じ形状での粗い確認用、`render_finals.sh` が本番（4 コアで 1 枚 6〜15 分）。
+`look_finals.sh` は本番と同じ形状での粗い確認用、`render_finals.sh` が本番（4 コアで 1 枚 3〜15 分）。
 手早い下見は `./build/puddle --shot full --detail .5 --scale .5 --spp 8 --out wip/look` で、初回は 1 分ほど、2 回目からは形状キャッシュが効いて 30 秒前後。
 カットの名前は `full` `princess` `portrait` `ripple` `kingdom` `eyes`。
 顔の配合は `data/face_shape.txt` を書き換えるだけで試せる（再コンパイル不要）。
