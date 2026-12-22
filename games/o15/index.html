@@ -2065,15 +2065,21 @@ function* sampleRig(r, out) {
   const s = silNorm(rMD, RW, RH, RC, 0, out); s.vol = v * RC * RC * RZ; s.d = z1 - z0 + RZ; return s;
 }
 const TMPL = [];
+// ただの玉・山・四角・洋なし形とどれくらい似て見えるか（ぬりつぶしの多い子ばかり選ばれないように差し引く）
+const REFS = [(x, y) => hypot(x, y) - 1, (x, y) => hypot(x, (y + 1) * 0.5) - 1, (x, y) => pow(x ** 4 + y ** 4, 0.25) - 1, (x, y) => abs(x) - (y < 0 ? 0.98 : 0.98 - 0.42 * y) * sqrt(max(0, 1 - pow(abs(y), 3)))].map(f => { const o = new Float32Array(SN * SN); for (let b = 0; b < SN; b++) for (let a = 0; a < SN; a++) o[a + SN * b] = sat(0.5 - f((a + 0.5) / SN * 2 - 1, (b + 0.5) / SN * 2 - 1) * 4); return o; });
 function* templatesG() {
   for (const def of DEF) {
     const r = new Rig(1, 1, false); def.build(r); const sil = new Float32Array(SN * SN), s = yield* sampleRig(r, sil), m = new Float32Array(SN * SN);
     for (let b = 0; b < SN; b++) for (let a = 0; a < SN; a++) m[a + SN * b] = sil[SN - 1 - a + SN * b];
-    TMPL.push({ def, sil, silM: m, w: s.w, h: s.h, asp: s.w / s.h, vol: s.vol }); yield;
+    TMPL.push({ def, sil, silM: m, base: REFS.reduce((q, f) => q + max(iou(f, sil), iou(f, m)), 0) / REFS.length, w: s.w, h: s.h, asp: s.w / s.h, vol: s.vol }); yield;
   }
 }
 const iou = (a, b) => { let i = 0, u = 0; for (let n = 0; n < a.length; n++) { const x = a[n], y = b[n]; if (x < y) { i += x; u += y; } else { i += y; u += x; } } return i / (u + 1e-6); };
+// 選ばれやすさのならし（どのこね方でも、いろいろな子に会えるように）
+const LEAN = { fune: -0.13, heri: -0.06, kyoryu: -0.09, hari: -0.05, sensui: -0.06, ahiru: -0.03, kirin: 0.08, roketto: 0.12, pengin: 0.10, neko: 0.06, kuma: 0.10, usagi: 0.08, kisha: 0.08, basu: 0.08, kuruma: 0.07, wani: 0.08, inu: 0.05, tako: 0.03, zou: 0.02, chou: 0.04, hikoki: 0.02, kame: 0.02, sakana: 0.05, kujira: -0.01, unikon: 0.02 };
 const recent = [];                                      // 最近できた子（同じものが続かないように）
+let taste = null;                                       // その玉の「なりたいもの」の気分（玉ごとに変わる）
+const newTaste = a => { const first = !taste; taste = DEF.map(d => rr(-a, a) + (first && ['unikon', 'neko', 'usagi'].includes(d.id) ? 0.10 : 0)); };
 // cur=いまの目標, stick=いまの目標をひいきする強さ, counts=棚にいる数
 function chooseForm(cl, cur, stick, counts) {
   const s = claySil(cl, silA), q = s.w / max(0.1, s.h), lq = Math.log(q); let best = null;
@@ -2081,10 +2087,10 @@ function chooseForm(cl, cur, stick, counts) {
   for (const t of TMPL) {
     const d = t.def, a = Math.log(d.asp[0]), b = Math.log(d.asp[1]), hw = (b - a) / 2, off = abs(lq - (a + b) / 2) / hw;
     let v = off <= 1 ? 0.26 * (1 - off * off * 0.7) : 0.078 - 1.35 * (off - 1) * hw;
-    const i1 = iou(silA, t.sil), i2 = d.view ? iou(silA, t.silM) : 0; v += 1.15 * max(i1, i2);
+    const i1 = iou(silA, t.sil), i2 = d.view ? iou(silA, t.silM) : 0; v += 1.75 * (max(i1, i2) - t.base);
     const k = recent.lastIndexOf(d.n); if (k >= 0) v -= 0.34 * pow(0.80, recent.length - 1 - k);
-    v -= 0.10 * min(3, counts[d.n] || 0) + (d.kind === 0 && an >= 2 ? 0.05 : 0) + (d.kind === 1 && vh >= 2 ? 0.10 : 0); v += rr(-0.035, 0.035);
-    if (cur && cur.def === d) v += stick; if (!best || v > best.v) best = { v, t, def: d, mir: i2 > i1 + 0.01 || (abs(i2 - i1) <= 0.01 && rnd() < 0.5 && d.view !== 0) };
+    v -= 0.10 * min(3, counts[d.n] || 0) + (d.kind === 0 && an >= 2 ? 0.05 : 0) + (d.kind === 1 && vh >= 2 ? 0.10 : 0); v += rr(-0.03, 0.03) + (taste ? taste[d.n] : 0) + (LEAN[d.id] || 0);
+    if (chooseForm.log) chooseForm.log.push([d.id, v]); if (cur && cur.def === d) v += stick; if (!best || v > best.v) best = { v, t, def: d, mir: i2 > i1 + 0.01 || (abs(i2 - i1) <= 0.01 && rnd() < 0.5 && d.view !== 0) };
   }
   if (cur && best.def === cur.def) best.mir = cur.mir;
   const r = q / best.t.asp; best.L = clamp(pow(r, 0.62), 0.80, 1.50); best.T = clamp(pow(r, -0.38), 0.78, 1.42); best.q = q; return best;
@@ -2153,18 +2159,18 @@ function tickFx(dt) {
 const GR = 0.35;                                       // 指でつまむ範囲
 const stg = {
   cl: newClay(), A: null, mode: 'none', g: 0, gT: 0, T: mkTarget(), N: mkTarget(), cur: null, job: null, quiet: 9, idle: 9, sim: 0, vy: 0, t: 0, work: 0, big: 0, wait: 0.8, settle: 0, alive: 0, conv: 0,
-  grabs: [], slots: [null, null, null], evi: 0, by: 'auto', heat: 0, fr: 0, press: 0, roll: 0, rollT: 0, sound: 0, ghost: null, top: 1, touched: 0, stir: 0, foot: 0, dance: 0, mass: VOL0, done: false, balling: 0, due: false,
+  grabs: [], slots: [null, null, null], evi: 0, by: 'auto', heat: 0, fr: 0, press: 0, roll: 0, rollT: 0, sound: 0, ghost: null, top: 1, touched: 0, stir: 0, foot: 0, dance: 0, mass: VOL0, done: false, balling: 0, due: false, kn: 0,
 };
 const LUMPS = [[0, 5], [0, 1], [2, 3], [4, 0], [2, 5], [3, 1], [4, 2], [1, 5], [0, 4], [3, 5], [1, 0], [4, 5]]; let lumpN = (rnd() * 12) | 0;
 const stageW = p => M4.pt(stg.A.M, stg.A.soft(p));     // 体の座標 → 世界
 
 function newLump(from) {                                // 新しい玉が、ぽてっと落ちてくる
   const c = stg.cl, pr = LUMPS[lumpN++ % LUMPS.length], th = rnd() < 0.45 ? pick([0, 1, 2, 3, 4].filter(i => !pr.includes(i))) : -1, s = rr(0, 90), r = pow(VOL0 * 0.75 / PI, 1 / 3) * 1.0;
-  c.want = VOL0; stg.mass = VOL0; stg.done = false; stg.balling = 0; const ex = rr(0.95, 1.06);
+  newTaste(0.115); c.want = VOL0; stg.mass = VOL0; stg.done = false; stg.balling = 0; const ex = rr(0.95, 1.06);
   fillClay(c, (x, y, z) => { const u = x * 0.93 * ex, v = (y - r * 0.74) * (y < r * 0.74 ? 1.02 : 1.13), w = z * 0.95, d = hypot(u, v, w) - r * 1.02, b = hypot(hypot(u, w) - r * 0.44, y - 0.07) - 0.10, k = 0.20, h = max(k - abs(d - b), 0) / k; return min(d, b) - h * h * k * 0.25 + 0.024 * vnoise(x * 2.6 + s, y * 2.6, z * 2.6); }, (x, y, z, w) => { w.fill(0); const n = vnoise(x * 1.9 + s, y * 1.9 + s, z * 1.9), t = sstep(-0.30, 0.35, n + x * 0.55 * cos(s) + (y - 0.45) * 0.55 * sin(s)); w[pr[0]] = 1 - t; w[pr[1]] = t; if (th >= 0) { const q = sstep(0.18, 0.5, vnoise(x * 2.1 - s, y * 2.1, z * 2.1 + s)); for (let i = 0; i < 6; i++) w[i] *= 1 - q; w[th] += q; } });
   if (!stg.A) stg.A = new Actor(); const A = stg.A; if (!A.body) A.body = mkBody();
   Object.assign(A, { rig: null, acc: [], def: null, skin: 0, g: 0, sharp: 5.2, mix: 0, wet: 0.34, melt: 0, happy: 0, sleep: 0, walk: 0, fly: 0, ry: 0, rx: 0, rz: 0, sc: CS, pos: [STAGE[0], 2.75, STAGE[2]], seed: s, flow: 0, sq: 1.12, sqv: 0, lag: 0, shy: 0, glow: 0 }); A.pull.fill(0);
-  Object.assign(stg, { mode: 'drop', g: 0, gT: 0, cur: null, vy: 0, quiet: 0, idle: 0, work: 0, big: 0, settle: 0, conv: 0, evi: 0, by: 'auto', heat: 0, alive: 0, roll: 0, rollT: 0, ghost: null, stir: 0 });
+  Object.assign(stg, { mode: 'drop', g: 0, gT: 0, cur: null, vy: 0, quiet: 0, idle: 0, work: 0, big: 0, settle: 0, conv: 0, evi: 0, by: 'auto', heat: 0, alive: 0, roll: 0, rollT: 0, ghost: null, stir: 0, kn: 0 });
   if (stg.job) { stg.job.dead = true; stg.job = null; } stg.grabs.length = 0; stg.slots.fill(null);
   A.setPig(avgPig(c)); remesh(); sfx('whoosh', { v: 0.35 });
 }
@@ -2187,13 +2193,13 @@ function hitStage(ray, tol = 0.10) {                    // 指の下にねんど
 
 // --- つまむ ---
 function soften() {                                    // できあがった子に触ると、またやわらかくなる
-  if (stg.mode !== 'alive') return; stg.mode = 'knead'; stg.conv = 0; stg.gT = min(stg.gT, 0.93); stg.big = 0; stg.A.wet = min(1, stg.A.wet + 0.35);
+  if (stg.mode !== 'alive') return; stg.mode = 'knead'; stg.kn = 1; stg.conv = 0; stg.gT = min(stg.gT, 0.93); stg.big = 0; stg.A.wet = min(1, stg.A.wet + 0.35);
 }
 function grabStart(id, ray, R = GR) {
   const h = hitStage(ray); if (!h || stg.mode === 'drop') return null; const s = stg.slots.indexOf(null); if (s < 0) return null; soften();
   const p = V.sub(h.p, V.mul(h.n, 0.07)), f = V.norm(V.sub(CAM.at, CAM.eye));
   const G = { id, s, c: p.slice(), m: p.slice(), off: V.sub(p, h.p), R, tgt: p.slice(), pw: h.w, f, on: true, t: 0, path: 0, D: [0, 0, 0], V: [0, 0, 0], n: h.n, still: 0, dir: null, turn: 0, slip: 0 };
-  stg.slots[s] = G; stg.grabs.push(G); stg.quiet = 0; stg.idle = 0; stg.touched = 1; stg.A.shy = 1; sfx('squish', { x: h.w[0], v: 0.35, p: rr(0.9, 1.2) }); return G;
+  stg.slots[s] = G; stg.grabs.push(G); stg.quiet = 0; stg.idle = 0; stg.touched = 1; stg.A.shy = 1; if (id !== 'hand') stg.by = 'child'; sfx('squish', { x: h.w[0], v: 0.35, p: rr(0.9, 1.2) }); return G;
 }
 function grabMove(G, ray) {
   if (!G.on) return; const t = V.dot(V.sub(G.pw, ray.o), G.f) / V.dot(ray.d, G.f), w = V.add(ray.o, V.mul(ray.d, t)); M4.inv(stg.A.M, invM); const l = M4.pt(invM, w);
@@ -2277,7 +2283,7 @@ function tickStage(dt) {
   const tn = S.grabs.reduce((m, g) => g.on ? max(m, abs(g.turn)) : m, 0), ro = max(sstep(3.6, 6.2, tn), S.balling > 0 ? 1 : 0); S.roll = damp(S.roll, ro, ro > S.roll ? 5 : 3, dt);
   if (S.roll > 0.05) { const sg = Math.sign(S.grabs.reduce((m, g) => abs(g.turn) > abs(m) ? g.turn : m, 0)); A.flow += dt * 0.16 * S.roll; A.lxv += sin(S.t * 9) * 2.2 * S.roll * dt * 6; A.lzv += cos(S.t * 9) * 2.0 * S.roll * dt * 6; S.gT = min(0.72, S.gT + dt * 0.10 * S.roll); S.rollT += dt; S.big += dt * 0.55 * S.roll; S.quiet = 0; if (S.rollT > 0.42) { S.rollT = 0; sfx('roll', { v: 0.30, p: 0.9 + 0.1 * sg }); } }
   // こねた分だけ進む。手をはなしても、ゆっくり続きが生えてくる
-  if (w > 0) { S.work += w; S.big += w; S.heat = min(1, S.heat + w * 0.8); const lim = S.g > 0.85 ? 0.93 : 1; S.gT = clamp(S.gT + w * 0.30, 0, lim); A.wet = min(0.75, A.wet + w * 0.25); A.mix = min(0.30, A.mix + w * 0.012); S.sound += w; if (S.sound > 0.11) { S.sound = 0; sfx('stretch', { x: A.pos[0], v: 0.30, p: 0.8 + S.top * 0.35 }); } S.foot += w; if (S.foot > 0.12) { S.foot = 0; stainFoot(0.07); } }
+  if (w > 0) { S.work += w; if (S.grabs.some(q => q.on && q.id !== 'hand')) S.kn += w; S.big += w; S.heat = min(1, S.heat + w * 0.8); const lim = S.g > 0.85 ? 0.93 : 1; S.gT = clamp(S.gT + w * 0.30, 0, lim); A.wet = min(0.75, A.wet + w * 0.25); A.mix = min(0.30, A.mix + w * 0.012); S.sound += w; if (S.sound > 0.11) { S.sound = 0; sfx('stretch', { x: A.pos[0], v: 0.30, p: 0.8 + S.top * 0.35 }); } S.foot += w; if (S.foot > 0.12) { S.foot = 0; stainFoot(0.07); } }
   if (act) S.stir += dt; if (S.quiet > 0.16 && (S.work > 0.05 || S.stir > 0.4) && !S.job && S.settle < 0.32) { S.work = 0; S.stir = 0; rematch(); } else if (act && S.big > 0.75 && !S.job && S.work > 0.75) { S.work = 0; rematch(); }
   if (S.cur && !act && S.quiet > 0.7) S.gT = min(1, S.gT + dt * (S.gT > 0.85 ? 0.22 : 0.060 + 0.05 * sstep(3, 9, S.quiet)));
   if (!S.cur && S.quiet > 5 && S.touched) { S.touched = 0; rematch(); S.gT = max(S.gT, 0.15); }
@@ -2290,7 +2296,7 @@ function tickStage(dt) {
     if (S.settle > 0 || S.roll > 0.1) { const B = c.bb; relax(c.phi, B[0] - 3, B[1] + 3, B[2] - 2, B[3] + 3, B[4] - 3, B[5] + 3, 0.16); c.dirty = true; }
     if ((S.fr & 7) < 2 && c.dirty) { const B = c.bb; reinit(c.phi, B[0] - 5, B[1] + 5, B[2] - 3, B[3] + 5, B[4] - 5, B[5] + 5, 1); }
     if (S.settle > 0 && S.settle < 0.07) { dropIslands(c); S.settle = 0; }
-    if (S.fr % 5 === 0 && c.dirty) { settleAttr(c, 0.012); diffusePig(c, 0.05 + 0.10 * S.roll); }
+    if (S.fr % 5 === 0 && c.dirty) { settleAttr(c, 0.012); diffusePig(c, 0.13 + 0.20 * S.roll); }
     if (c.dirty) { measure(c); keepVolume(c, act ? 0.55 : 0.30); c.dirty = false; S.due = true; }
   }
   // 部品が生えるたびに、ぽん
@@ -2307,6 +2313,16 @@ function roundOff(cl, k) {
   const q = r + 0.15, x0 = max(1, min(B[0] - 6, floor((cx - q - OX) * IH))), x1 = min(NX - 2, max(B[1] + 6, Math.ceil((cx + q - OX) * IH))), y0 = 0, y1 = min(NY - 2, max(B[3] + 6, Math.ceil((cy + q - OY) * IH))), z0 = max(1, min(B[4] - 6, floor((cz - q - OZ) * IH))), z1 = min(NZ - 2, max(B[5] + 6, Math.ceil((cz + q - OZ) * IH)));
   for (let c = z0; c <= z1; c++) for (let b = y0; b <= y1; b++) { let n = x0 + NX * b + NXY * c; const y = OY + b * H, v = y - cy, w = OZ + c * H - cz, e = v * v + w * w; for (let a = x0; a <= x1; a++, n++) { const u = OX + a * H - cx, d = max(sqrt(u * u + e) - r, -y); f[n] += (d - f[n]) * k; } }
   B[0] = max(1, min(B[0], floor((cx - r - OX) * IH))); B[1] = min(NX - 2, max(B[1], Math.ceil((cx + r - OX) * IH))); B[3] = min(NY - 2, max(B[3], Math.ceil((cy + r - OY) * IH))); B[4] = max(1, min(B[4], floor((cz - r - OZ) * IH))); B[5] = min(NZ - 2, max(B[5], Math.ceil((cz + r - OZ) * IH))); cl.dirty = true;
+}
+// こねかけでない玉は、とろけて台にしみこみ、棚の子に場所をゆずる
+const sinks = [];
+function sinkLump() { const A = stg.A; if (!A) return; if (stg.job) { stg.job.dead = true; stg.job = null; } for (const G of stg.grabs) G.on = false; stg.grabs.length = 0; stg.slots.fill(null); A.pull.fill(0); stg.A = null; stg.cur = null; stg.ghost = null; sinks.push({ A, t: 0, n: 0, w: (A.box[1] - A.box[0]) * 0.5 * CS, d: 0.30 }); sfx('morph', { v: 0.4 }); }
+function tickSinks(dt) {
+  for (let i = sinks.length - 1; i >= 0; i--) {
+    const q = sinks[i], A = q.A; q.t += dt; const u = min(1, q.t / 0.62), e = u * u; A.melt = min(1, A.melt + dt * 2); A.sq = mix(1, 0.62, sstep(0, 0.6, u)); A.sqv = 0; A.sc = CS * (1 - 0.94 * e); A.tick(0.001);
+    while (q.n < u * 9) { q.n++; const a = rr(0, TAU), k = rr(0, 0.9) * (1 - 0.5 * u); stampTable(A.pos[0] + cos(a) * q.w * k, A.pos[2] + sin(a) * q.d * k, rr(0.12, 0.24), A.pal.body, 0.42, 0, rr(0, 6)); }
+    if (u >= 1) { freeBody(A.body); sinks.splice(i, 1); } else A.emit();
+  }
 }
 function becomeAlive() {
   const S = stg, A = S.A, c = S.cl; S.mode = 'alive'; S.done = true; S.alive = 0; S.dance = 0; S.hopV = 2.5; S.gT = S.g = A.g = 1;
@@ -2354,7 +2370,7 @@ class Item {
   touch(p) {                                            // 触ると、ぷるぷる・つやつやにもどる
     const A = this.A; A.jelly = 1; A.wet = 1; A.melt *= 0.35; A.happy = min(1.8, A.happy + 1.1); A.sleep = 0; A.sq = 0.84; A.sqv = 3.5; A.lxv += rr(-1.6, 1.6); A.glow = 0.7; A.sharp = min(5, A.sharp + 1.3); A.mix = max(0, A.mix - 0.22); this.wake = 5; this.taps++; this.tapT = 2.4; this.act = 2.5; this.age2 = 0;
     voice(A.def, { x: A.pos[0] }); const c = [A.pos[0], A.pos[1] + this.rec.box[3] * A.sc * 0.8, A.pos[2] + 0.15]; burst(c, 5, { v: 0.8, s: 0.75 });
-    if (this.taps >= 3 && this.slot >= 0 && canCall()) { this.taps = 0; callToStage(this, false); }
+    if (this.taps >= 3 && this.slot >= 0 && canCall() && (stg.mode !== 'knead' || stg.kn < KNF)) { this.taps = 0; callToStage(this, false); }
   }
 }
 // 目をさまさせる・乗せかえるなどの道のり
@@ -2389,26 +2405,28 @@ function goHome(it, far) {                              // 自分の棚の場所
 }
 function shelfThud(it) { const A = it.A, s = SLOTS[it.slot]; if (!s) return; stampBoard(s.tier, s.side, s.x, 0.25, 0.17, A.pal.body, 0.20, 1, rr(0, 6), false); for (const q of items) if (q !== it && q.slot >= 0 && SLOTS[q.slot].tier === s.tier && SLOTS[q.slot].side === s.side && q.st === 'sit') { q.vy = 0.55; q.A.bump(1.2); q.A.gazeT = [Math.sign(s.x - q.A.pos[0]) * 0.8, 0]; q.A.gzT = 1.4; q.A.happy = max(q.A.happy, 0.5); } }
 // --- 棚 → こね台 ---
+const KNF = 0.30;                                      // これより少ししかこねていない玉は、場所をゆずる
 const canCall = () => (stg.mode === 'alive' || stg.mode === 'knead' || stg.mode === 'none') && !stg.incoming && !stg.grabs.length;
 function callToStage(it, ball) {                        // 棚の子がこね台へ。いま台にいる子は入れかわりで棚へ
   if (stg.incoming) return; const old = it.slot; it.slot = -1; it.dr.forEach(d => { d.dry = 1; }); stg.incoming = it;
-  if (stg.mode === 'alive') { stg.quiet = 9; const s = old >= 0 && !slotOf(old) ? old : freeSlot(); if (s >= 0) leaveStage(s); } else if (stg.mode === 'knead') { absorb(it); return; }
+  if (stg.mode === 'alive') { stg.quiet = 9; const s = old >= 0 && !slotOf(old) ? old : freeSlot(); if (s >= 0) leaveStage(s); } else if (stg.mode === 'knead') { if (stg.kn >= KNF) { absorb(it); return; } sinkLump(); }
   stg.mode = 'wait'; it.T = null; const r = it.rec, o = { def: DEF[r.d], L: r.L, T: r.T, mir: r.mir, S: r.S, seed: r.seed }, tg = mkTarget(); addJob(targetG(tg, o, r.vol), T => { it.T = T; }, true);
   it.st = 'path'; it.q.length = 0; it.path = null; it.hop([STAGE[0], 0, STAGE[2]], CS, it.view(), { T: 0.85, h: 0.55, down: 1, ant: 0.2 + (it.delay || 0), fly: false, done: q => { q.st = 'load'; q.ball = ball; } }); it.delay = 0;
 }
 function loadStage(it) {                                // 着いたら、ねんどの格子にもどす
   if (!it.T) return; const S = stg, c = S.cl, A = it.A; const i = items.indexOf(it); if (i >= 0) items.splice(i, 1); S.incoming = null;
   c.phi.set(it.T.phi); c.bb = it.T.bb.slice(); paintFrom(c, it.rec.pig); measure(c, true); c.want = c.vol; S.mass = clamp(it.rec.vol, 0.36, 0.60); S.done = true; S.balling = 0; A.box = [OX + c.bb[0] * H, OX + c.bb[1] * H, 0, OY + c.bb[3] * H]; S.top = A.box[3]; S.T = it.T; S.cur = it.T.o; A.rig = it.T.rig; A.acc = A.rig.acc; A.seatAll(c.phi); A.pos = [STAGE[0], 0, STAGE[2]]; A.sc = CS; A.g = 1; A.melt = 0; A.nbL = A.nbR = null; A.bleed = [0, 0]; A.jelly = 0.6; A.wet = 0.9;
-  Object.assign(S, { A, mode: 'alive', g: 1, gT: 1, alive: 3, dance: 0, hopV: 0, quiet: 0, idle: S.idle, conv: 0, evi: it.T.ev.length, by: it.ball ? 'auto' : 'child', big: 0, work: 0, settle: 0, roll: 0, ghost: null, pig: it.rec.pig, stir: 0 }); S.grabs.length = 0; S.slots.fill(null); S.vy = 0; sfx('plop', { v: 0.7 }); for (let k = 0; k < 5; k++) stainFoot(0.2); if (it.ball) meltBack(); saveSoon();
+  Object.assign(S, { A, mode: 'alive', g: 1, gT: 1, alive: 3, dance: 0, hopV: 0, quiet: 0, idle: S.idle, conv: 0, evi: it.T.ev.length, by: it.ball ? 'auto' : 'child', big: 0, work: 0, settle: 0, roll: 0, ghost: null, pig: it.rec.pig, stir: 0 }); S.kn = 1; S.grabs.length = 0; S.slots.fill(null); S.vy = 0; sfx('plop', { v: 0.7 }); for (let k = 0; k < 5; k++) stainFoot(0.2); if (it.ball) meltBack(); saveSoon();
 }
 function meltBack() {                                   // とろんと丸まって、また玉にもどる
-  const S = stg, A = S.A; S.ghost = { acc: A.acc.map(a => ({ a, e: 1 })), rig: A.rig, pal: A.pal, t: 1 }; A.skin = 0; A.rig = null; A.acc = []; A.def = null; S.cur = null; S.g = S.gT = A.g = 0; S.mode = 'knead'; S.balling = 1.6; S.done = false; S.mass = VOL0; S.cl.want = VOL0; S.quiet = 0; S.by = 'auto'; A.jelly = 1; sfx('morph', { v: 0.5 });
+  const S = stg, A = S.A; S.ghost = { acc: A.acc.map(a => ({ a, e: 1 })), rig: A.rig, pal: A.pal, t: 1 }; A.skin = 0; A.rig = null; A.acc = []; A.def = null; S.cur = null; S.g = S.gT = A.g = 0; S.mode = 'knead'; S.balling = 1.6; S.done = false; S.mass = VOL0; S.cl.want = VOL0; S.quiet = 0; S.by = 'auto'; S.kn = 0; A.jelly = 1; sfx('morph', { v: 0.5 });
 }
 function absorb(it) {                                   // こねている玉に、棚の子がくっついて合体する
   it.st = 'path'; it.q.length = 0; it.path = null; it.hop([STAGE[0], stg.top * CS * 0.72, STAGE[2] + 0.05], it.fit * 0.8, it.view(), { T: 0.75, h: 0.5, down: 1, ant: 0.16, done: q => { mergeItem(q); } });
 }
 function mergeItem(it) {
-  stg.incoming = null; const w = Array.from(it.A.avg).map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]); remove(it); if (stg.mode !== 'knead') return; const y = stg.top * 0.80;
+  stg.incoming = null; if (stg.mode !== 'knead' && stg.mode !== 'alive') { it.slot = freeSlot(); if (it.slot < 0) remove(it); else goHome(it, false); return; }
+  const w = Array.from(it.A.avg).map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]); remove(it); const y = stg.top * 0.80;
   for (let k = 0; k < 2; k++) if (w[k][0] > 0.08) { const x = (k ? 1 : -1) * 0.17, h = rayClay(stg.cl, [x, 1.8, 0.12], [0, -1, 0]); mergeBall(h && h.hit ? h.p : [x, y, 0], w[k][1], 0.20); }
   sfx('plop', { v: 0.9 }); stg.by = 'child'; saveSoon();
 }
@@ -2422,7 +2440,7 @@ function tickItems(dt) {
     A.sharp = damp(A.sharp, 0.75, 0.0150, dt); A.mix = damp(A.mix, 0.90, 0.0100, dt); A.flow += dt * (0.0016 + 0.0022 * A.melt); A.wet = damp(A.wet, 0.12, 0.045, dt); if (it.st === 'sit') A.melt = damp(A.melt, 0.96, 0.0080 * (1 + world.hot), dt);
     if (it.st === 'path') tickPath(it, dt); else if (it.st === 'load') { A.walk = 0; A.fly = damp(A.fly, 0, 6, dt); A.rz = damp(A.rz, 0, 10, dt); loadStage(it); }
     else if (it.st === 'sit') {
-      A.walk = damp(A.walk, 0, 8, dt); A.fly = damp(A.fly, 0, 3, dt); A.lagT = 0; A.rz = damp(A.rz, 0, 10, dt); A.rx = damp(A.rx, 0, 10, dt);
+      A.walk = damp(A.walk, 0, 8, dt); A.fly = damp(A.fly, 0, 3, dt); A.lagT = world.party ? partySway(it) : 0; A.rz = damp(A.rz, 0, 10, dt); A.rx = damp(A.rx, 0, 10, dt);
       it.vy -= 8 * dt; A.pos[1] += it.vy * dt; if (A.pos[1] < it.home[1]) { if (it.vy < -0.5) A.bump(it.vy * 0.8); A.pos[1] = it.home[1]; it.vy = 0; } A.pos[0] = damp(A.pos[0], it.home[0], 8, dt); A.pos[2] = damp(A.pos[2], it.home[2], 8, dt); A.sc = damp(A.sc, it.fit, 8, dt); A.ry = damp(A.ry, it.view() + it.turn, 5, dt);
       const zz = world.night > 0.6 && it.wake <= 0 && !world.party ? 1 : 0; A.sleep = damp(A.sleep, zz, zz ? 0.9 : 4, dt); it.act -= dt; if (it.act < 0) idleAct(it);
       if (s) neighbours(it, s, dt), tickDrip(it, s, dt);
@@ -2480,7 +2498,7 @@ function ballTarget() {                                // ねんどの上の、�
   const b = stg.A && stg.A.box; if (!b || stg.mode === 'none' || stg.mode === 'wait') return null; const x = mix(b[0], b[1], rr(0.25, 0.75)), h = rayClay(stg.cl, [x, 1.82, 0.10], [0, -1, 0]); return h && h.hit ? h.p : [0, b[3] * 0.9, 0];
 }
 function throwBall(b) { const t = ballTarget(); if (!t || b.st !== 'rest') return false; b.st = 'fly'; b.t = -0.12; b.p0 = b.p.slice(); b.tl = t; b.sq = 0.8; sfx('hop', { x: b.x, v: 0.4 }); paintC = PIG[b.i]; return true; }
-function ballLand(b, p) { if (stg.mode === 'knead' || stg.mode === 'alive') { const l = p || b.tl; mergeBall(l, b.i, BR / CS * 1.02); sfx('plop', { v: 0.75, p: 1.15 }); b.st = 'gone'; b.t = 0; b.s = 0; if (handBusy() === false) stg.by = 'child'; } else { b.st = 'back'; b.p0 = b.p.slice(); b.t = 0; } }
+function ballLand(b, p) { if (stg.mode === 'knead' || stg.mode === 'alive') { const l = p || b.tl; mergeBall(l, b.i, BR / CS * 1.02); sfx('plop', { v: 0.75, p: 1.15 }); b.st = 'gone'; b.t = 0; b.s = 0; if (!b.auto) { stg.by = 'child'; stg.kn += 0.2; } } else { b.st = 'back'; b.p0 = b.p.slice(); b.t = 0; } }
 function tickBalls(dt) {
   for (const b of balls) {
     b.t += dt; b.sqv += (-(b.sq - 1) * 170 - b.sqv * 9) * dt; b.sq = clamp(b.sq + b.sqv * dt, 0.6, 1.4); const home = [b.x, ballY, b.z];
@@ -2598,6 +2616,37 @@ function worldTap(x, y, r) {
 function shake(a) { for (const q of items) if (q.st === 'sit') { q.vy += a * rr(0.35, 0.75); q.A.bump(a * 2); } for (const b of bulbs) b.sv += rr(-1, 1) * a * 1.6; for (const P of plants) P.sv += rr(-1, 1) * a; curt.lv += rr(-0.3, 0.3) * a; curt.rv += rr(-0.3, 0.3) * a; for (const b of balls) if (b.st === 'rest') { b.hop = max(b.hop || 0, a * rr(0.5, 1.1)); } }
 
 // =====================================================================
+//  15b. 夜の音楽会：月がのぼると、棚の子たちが「きらきら星」を順番に鳴らす
+//       （伝承曲。ひとりがひとつの音を受けもつので、棚の子がふえるほどにぎやか）
+// =====================================================================
+const TUNE = [0, 0, 4, 4, 5, 5, 4, -1, 3, 3, 2, 2, 1, 1, 0, -1, 4, 4, 3, 3, 2, 2, 1, -1, 4, 4, 3, 3, 2, 2, 1, -1, 0, 0, 4, 4, 5, 5, 4, -1, 3, 3, 2, 2, 1, 1, 0, -1];
+const DEGS = [60, 62, 64, 65, 67, 69], CHRD = [0, 0, 1, 0, 1, 0, 2, 0, 0, 1, 0, 2, 0, 1, 0, 2, 0, 0, 1, 0, 1, 0, 2, 0], CHN = [[48, 52, 55], [53, 57, 60], [55, 59, 62]], midi = n => 440 * pow(2, (n - 69) / 12);
+const party = { t: 0, k: 0, m: 0, at: 0, L: [], B: 0.44, on: 0 };
+function partyCast() { party.L = items.filter(q => q.slot >= 0).sort((a, b) => SLOTS[a.slot].x - SLOTS[b.slot].x || a.slot - b.slot); }
+const partySway = it => 0.34 * sin(PI * party.t / party.B + (SLOTS[it.slot] && SLOTS[it.slot].side ? 0 : PI)) * sat(party.t + 1);
+function tickParty(dt) {
+  const p = world.ph, P = party, end = TUNE.length, run = AU.on && AU.ctx && AU.ctx.state === 'running';
+  if (!world.party) {
+    if (p > 0.698 && p < 0.712 && P.day !== world.day && items.filter(q => q.slot >= 0 && q.st === 'sit').length > 1) {
+      P.day = world.day; world.party = 1; P.t = -1.5; P.k = P.m = 0; P.at = run ? AU.ctx.currentTime + 1.5 : 0; partyCast(); for (const q of P.L) { q.wake = 3; q.turn = 0; q.act = 40; q.A.gazeT = [-Math.sign(SLOTS[q.slot].x) * 0.7, 0]; q.A.gzT = 2.4; q.A.happy = 0.7; } sfx('twinkle', { v: 0.4 });
+    } return;
+  }
+  P.t += dt; if (run && P.at) { const a = AU.ctx.currentTime - P.at; if (abs(a - P.t) < 0.6) P.t += (a - P.t) * min(1, dt * 5); }
+  // 音は少し先まで予約して、拍がゆれないようにする
+  if (run && P.at) { while (P.m < end && P.m * P.B < P.t + 0.16) { const k = P.m++, t = max(AU.ctx.currentTime + LEAD, P.at + k * P.B), d = TUNE[k], c = CHN[CHRD[k >> 1]], x = d >= 0 ? partyX(d) : 0; if (d >= 0) { const f = midi(DEGS[d] + 12); pluck(f, t, 0.21, TUNE[k + 1] < 0 ? 1.9 : 1.1, AU.fx, x, 1); blob(f * 0.485, f * 0.5, t, 0.24, 0.10, x); } if (k % 2 === 0) pluck(midi(c[0]), t, 0.13, 1.3, AU.mu, -0.4); else { pluck(midi(c[1]), t, 0.055, 0.8, AU.mu, 0.4); pluck(midi(c[2]), t, 0.050, 0.8, AU.mu, 0.5); } } }
+  while (P.k < end && P.k * P.B < P.t) {
+    const k = P.k++, d = TUNE[k]; if (k % 8 === 0) partyCast(); const L = P.L; if (d < 0 || !L.length) { for (const q of L) if (q.st === 'sit') q.A.bump(1.6); continue; }
+    L.forEach((q, i) => { if (q.st !== 'sit' || q.slot < 0 || !partyHas(i, L.length, d)) return; const A = q.A; q.vy = max(q.vy, 1.15); A.bump(2.4); A.happy = max(A.happy, 0.9); A.sleep = 0; const c = [A.pos[0], A.pos[1] + q.rec.box[3] * A.sc + 0.05, A.pos[2] + 0.12]; spark(pick(['star', 'heart', 'star']), c, [rr(-0.12, 0.12), rr(0.32, 0.50), 0.05], FXC[d % FXC.length], { s: 0.034, g: 0.25, ty: 2, T: 1.5 }); });
+    for (let i = d; i < 15; i += 6) { bulbs[i].f = 1; bulbs[i].sv += rr(-1.4, 1.4); } if (k % 8 === 6) { world.mwink = 1; for (let i = 0; i < 4; i++) spark('star', [rr(-0.4, 0.4), rr(1.5, 2.2), WALL_Z + 0.15], [rr(-0.3, 0.3), rr(-0.1, 0.3), 0.15], FXC[0], { s: 0.022, em: 1.1, g: 0.4, T: 1.5 }); }
+    // 飛べる子は、月の前をひとまわり
+    if (k === 7 || k === 15 || k === 23 || k === 31) { const q = pick(L.filter(o => o.st === 'sit' && o.slot >= 0 && (o.A.def.move === 'fly' || o.A.def.move === 'swim'))); if (q) { const s = Math.sign(SLOTS[q.slot].x); q.dr.forEach(o => { o.dry = 1; }); q.hop([-s * 0.42, rr(1.45, 1.85), 0.30], q.fit * 1.05, q.view() - s * 0.5, { T: 2.5, h: 0.12, fly: true, ant: 0.18 }); goHome(q, true); } }
+  }
+  if (P.k >= end && P.t > end * P.B + 0.4 || p > 0.86 || p < 0.60) { world.party = 0; for (const q of P.L) { q.A.happy = 1.3; q.wake = rr(0.6, 4); q.act = rr(2, 8); } sfx('twinkle', { v: 0.35 }); }
+}
+const partyHas = (i, n, d) => n >= 6 ? floor(i * 6 / n) === d : i === floor(d * n / 6);
+const partyX = d => { const L = party.L, q = L.find((_, i) => partyHas(i, L.length, d)); return q ? q.A.pos[0] : 0; };
+
+// =====================================================================
 //  16. お手本の手：しばらく触らないと、ねんどの手袋がやって来てこねはじめる
 // =====================================================================
 const hand = { on: 0, A: null, st: 'off', t: 0, p: [2.6, 1.6, 1.6], g: [2.6, 1.6, 1.6], plan: null, i: 0, id: 'hand', press: 0, wait: 3.4, n: 0, tilt: 0, down: false, job: 0 };
@@ -2637,7 +2686,7 @@ function tickHand(dt) {
   const h = hand; if (!h.A) { if (!h.job && TMPL.length === DEF.length && !jobs.length) h.job = mkHand(); return; } h.t += dt; const idle = now - lastTouch;
   if (h.st === 'off') { if (idle > (everTouched ? 9 : 3.6) && (stg.mode === 'knead' || stg.mode === 'drop') && !world.party && ptr.size === 0) { h.st = 'come'; h.t = 0; h.p = [2.7, 1.5, 1.5]; h.x = CAM.W * 1.05; h.y = CAM.Hh * 0.40; h.plan = null; h.rest = 0.6; } else return; }
   if (h.st === 'come' || h.st === 'work') {
-    h.st = 'work'; if (!h.plan) { h.rest = (h.rest || 0) - dt; if (h.rest <= 0) { h.plan = handPlan(); h.i = 0; h.u = 0; if (!h.plan) { h.rest = 0.6; } else h.from = [h.x, h.y]; } else { const c = sc2(0.60 + 0.03 * sin(now * 0.9), max(1.12, (stg.top || 0.8) + 0.30) + 0.05 * sin(now * 1.6), 0.3); h.x = damp(h.x, c[0], 2.6, dt); h.y = damp(h.y, c[1], 2.6, dt); } }
+    h.st = 'work'; if (!h.plan) { h.rest = (h.rest || 0) - dt; if (h.rest <= 0) { h.plan = handPlan(); h.i = 0; h.u = 0; if (!h.plan) { h.rest = 0.6; } else h.from = [h.x, h.y]; } else { const c = sc2(max(0.86, (stg.A && stg.A.box ? stg.A.box[1] : 0.5) + 0.30) + 0.03 * sin(now * 0.9), 0.74 + 0.05 * sin(now * 1.6), 0.3); h.x = damp(h.x, c[0], 2.6, dt); h.y = damp(h.y, c[1], 2.6, dt); } }
     if (h.plan) {
       const s = h.plan[h.i]; h.u += dt; if (s.d && !h.down) { h.down = true; down(h.id, h.x, h.y, true); h.press = 1; } if (s.u && h.down) { h.down = false; up(h.id, h.x, h.y); }
       if (s.q) { const e = sstep(0, 1, sat(h.u / s.t)); h.x = mix(h.from[0], s.q[0], s.t < 0.1 ? sat(h.u / s.t) : e); h.y = mix(h.from[1], s.q[1], s.t < 0.1 ? sat(h.u / s.t) : e); if (h.down) move(h.id, h.x, h.y); }
@@ -2653,6 +2702,7 @@ function tickHand(dt) {
 //  17. 音：すべてその場で合成。木琴・オルゴール・やわらかい「ぷに」だけ
 // =====================================================================
 const AU = { ctx: null, on: false, last: {}, step: 0, next: 0, deg: 2, voices: 0 };
+const LEAD = 0.016;                                    // 少しだけ先の時刻に予約する（途中から鳴りだしてプチッとならないように）
 const SCALE = [0, 2, 4, 7, 9];                          // 5音だけ：どう重なっても濁らない
 const note = (n, base = 60) => 440 * pow(2, (base + 12 * floor(n / 5) + SCALE[((n % 5) + 5) % 5] - 69) / 12);
 // 残響と雑音の波は、起動のときに少しずつ作っておく（最初に触った瞬間に引っかからないように）
@@ -2663,31 +2713,31 @@ function* audioPrepG(sr) {
 }
 function audioInit() {
   const X = window.AudioContext || window.webkitAudioContext; if (!X) return; let c; try { c = new X({ latencyHint: 'interactive' }); } catch (_) { try { c = new X(); } catch (e) { return; } }
-  AU.ctx = c; const m = c.createGain(); m.gain.value = 0.0001; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6800; lp.Q.value = 0.3; const cp = c.createDynamicsCompressor(); cp.threshold.value = -20; cp.ratio.value = 5; cp.attack.value = 0.006; cp.release.value = 0.22; m.connect(lp); lp.connect(cp); cp.connect(c.destination); AU.m = m;
+  AU.ctx = c; const m = c.createGain(); m.gain.value = 0.0001; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6800; lp.Q.value = 0.3; const cp = c.createDynamicsCompressor(); cp.threshold.value = -24; cp.knee.value = 18; cp.ratio.value = 7; cp.attack.value = 0.002; cp.release.value = 0.24; const sh = c.createWaveShaper(), cv_ = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const q = i / 512 - 1; cv_[i] = Math.tanh(q * 1.15) * 0.62; } sh.curve = cv_; m.connect(lp); lp.connect(cp); cp.connect(sh); sh.connect(c.destination); AU.m = m;
   // 部屋の残響（短くやわらかい）
   if (!AU.pre || AU.pre.sr !== c.sampleRate) for (const _ of audioPrepG(c.sampleRate)); const Pp = AU.pre, b = c.createBuffer(2, Pp.L[0].length, c.sampleRate); for (let h = 0; h < 2; h++) b.getChannelData(h).set(Pp.L[h]); const cv = c.createConvolver(); cv.buffer = b; const rg = c.createGain(); rg.gain.value = 0.55; cv.connect(rg); rg.connect(m); AU.rv = cv;
-  AU.fx = c.createGain(); AU.fx.gain.value = 0.85; AU.fx.connect(m); const fs = c.createGain(); fs.gain.value = 0.32; AU.fx.connect(fs); fs.connect(cv);
-  AU.mu = c.createGain(); AU.mu.gain.value = 0.50; AU.mu.connect(m); const ms = c.createGain(); ms.gain.value = 0.60; AU.mu.connect(ms); ms.connect(cv);
+  AU.fx = c.createGain(); AU.fx.gain.value = 0.62; AU.fx.connect(m); const fs = c.createGain(); fs.gain.value = 0.32; AU.fx.connect(fs); fs.connect(cv);
+  AU.mu = c.createGain(); AU.mu.gain.value = 0.78; AU.mu.connect(m); const ms = c.createGain(); ms.gain.value = 0.60; AU.mu.connect(ms); ms.connect(cv);
   const nb = c.createBuffer(1, Pp.w.length, c.sampleRate); nb.getChannelData(0).set(Pp.w); AU.nb = nb; AU.pre = null;
   // 雨の音（とても小さく）
   const r = c.createBufferSource(); r.buffer = nb; r.loop = true; const rf = c.createBiquadFilter(); rf.type = 'bandpass'; rf.frequency.value = 2100; rf.Q.value = 0.35; const g = c.createGain(); g.gain.value = 0; r.connect(rf); rf.connect(g); g.connect(m); r.start(); AU.rain = g;
 }
 function audioWake() {                                  // 最初に触ったときに音を起こす（iPadのきまり）
   if (!AU.ctx) audioInit(); const c = AU.ctx; if (!c) return; if (c.state !== 'running' && c.resume) { const p = c.resume(); if (p && p.catch) p.catch(() => {}); }
-  if (!AU.on) { AU.on = true; const t = c.currentTime; AU.m.gain.cancelScheduledValues(t); AU.m.gain.setValueAtTime(0.0001, t); AU.m.gain.linearRampToValueAtTime(0.80, t + 0.8); AU.next = t + 0.35; }
+  if (!AU.on) { AU.on = true; const t = c.currentTime; AU.m.gain.cancelScheduledValues(t); AU.m.gain.setValueAtTime(0.0001, t); AU.m.gain.linearRampToValueAtTime(1.7, t + 0.8); AU.next = t + 0.35; }
 }
 const aOK = () => AU.on && AU.ctx && AU.ctx.state === 'running' && AU.voices < 46;
 function env(g, t, a, v, d) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(max(0.0002, v), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
 function outTo(bus, x) { const c = AU.ctx; if (c.createStereoPanner && x) { const p = c.createStereoPanner(); p.pan.value = clamp(x / 3.2, -0.7, 0.7); p.connect(bus); return p; } return bus; }
 function osc(type, f, t, d, dst) { const o = AU.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(max(20, f), t); o.connect(dst); o.start(t); o.stop(t + d + 0.05); AU.voices++; o.onended = () => { AU.voices--; try { dst.disconnect(); } catch (_) {} }; return o; }
 function pluck(f, t, v, d, bus, x, k = 0) {             // カリンバ／オルゴール
-  const c = AU.ctx, o = outTo(bus, x), g = c.createGain(); g.connect(o); env(g, t, 0.004, v, d); osc('sine', f, t, d, g); const h = c.createGain(); h.connect(o); env(h, t, 0.002, v * (k ? 0.34 : 0.16), d * 0.34); osc('sine', f * (k ? 4.0 : 3.0), t, d * 0.4, h); if (k) { const q = c.createGain(); q.connect(o); env(q, t, 0.002, v * 0.10, d * 0.16); osc('sine', f * 6.8, t, d * 0.2, q); }
+  const c = AU.ctx, o = outTo(bus, x), g = c.createGain(), hi = min(1, 820 / f); g.connect(o); env(g, t, 0.004, v, d); osc('sine', f, t, d, g); const h = c.createGain(); h.connect(o); env(h, t, 0.002, v * (k ? 0.34 : 0.16) * hi, d * 0.34); osc('sine', f * (k ? 4.0 : 3.0), t, d * 0.4, h); if (k && f < 1100) { const q = c.createGain(); q.connect(o); env(q, t, 0.002, v * 0.10 * hi, d * 0.16); osc('sine', f * 6.8, t, d * 0.2, q); }
 }
 function blob(f0, f1, t, d, v, x, type = 'sine') { const g = AU.ctx.createGain(); g.connect(outTo(AU.fx, x)); env(g, t, 0.008, v, d); const o = osc(type, f0, t, d + 0.05, g); o.frequency.exponentialRampToValueAtTime(max(20, f1), t + d * 0.85); return o; }
 function hush(f0, f1, q, t, d, v, x, a = 0.02) { const c = AU.ctx, s = c.createBufferSource(); s.buffer = AU.nb; s.loop = true; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(max(30, f1), t + d); const g = c.createGain(); s.connect(f); f.connect(g); g.connect(outTo(AU.fx, x)); env(g, t, a, v, d); s.start(t, Math.random()); s.stop(t + d + a + 0.05); AU.voices++; s.onended = () => { AU.voices--; }; }
 const GAP = { squish: 0.05, stretch: 0.09, pop: 0.045, drip: 0.05, land: 0.05, hop: 0.05, roll: 0.2, twinkle: 0.1 };
 function sfx(k, o = {}) {
-  AU.log = k; if (!aOK()) return; const c = AU.ctx, t = c.currentTime + 0.002; if (AU.last[k] && t - AU.last[k] < (GAP[k] || 0.03)) return; AU.last[k] = t; const v = o.v === undefined ? 0.5 : o.v, p = o.p || 1, x = o.x || 0;
+  AU.log = k; if (!aOK()) return; const c = AU.ctx, t = c.currentTime + LEAD; if (AU.last[k] && t - AU.last[k] < (GAP[k] || 0.03)) return; AU.last[k] = t; const v = o.v === undefined ? 0.5 : o.v, p = o.p || 1, x = o.x || 0;
   switch (k) {
     case 'squish': blob(190 * p, 108 * p, t, 0.13, v * 0.55, x); hush(620 * p, 300 * p, 1.2, t, 0.11, v * 0.42, x, 0.012); break;
     case 'stretch': { const o1 = blob(150 * p, 235 * p, t, 0.16, v * 0.42, x, 'triangle'); o1.detune && o1.detune.setValueAtTime(rr(-60, 60), t); hush(420 * p, 760 * p, 1.6, t, 0.14, v * 0.30, x, 0.03); break; }
@@ -2711,7 +2761,7 @@ function sfx(k, o = {}) {
 }
 // どうぶつ・のりものの、ちいさな声
 function voice(def, o = {}) {
-  if (!def || !aOK()) return; const c = AU.ctx, t = c.currentTime + (o.d || 0.002), v = (o.v === undefined ? 1 : o.v) * 0.34, x = o.x || 0, u = rr(0.94, 1.07); if (AU.last.voice && t - AU.last.voice < 0.09) return; AU.last.voice = t;
+  if (!def || !aOK()) return; const c = AU.ctx, t = c.currentTime + max(LEAD, o.d || 0), v = (o.v === undefined ? 1 : o.v) * 0.34, x = o.x || 0, u = rr(0.94, 1.07); if (AU.last.voice && t - AU.last.voice < 0.09) return; AU.last.voice = t;
   // 母音のような、まるい声：基音＋やわらかい倍音を口の形でなぞる
   const sing = (t0, d, fs, vv, f1, f2, type = 'triangle') => { const g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(f1, t0); f.frequency.linearRampToValueAtTime(f2, t0 + d); f.connect(g); g.connect(outTo(AU.fx, x)); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vv, t0 + min(0.035, d * 0.3)); g.gain.setValueAtTime(vv, t0 + d * 0.55); g.gain.linearRampToValueAtTime(0.0001, t0 + d); const s = osc(type, fs[0] * u, t0, d, f); for (let i = 1; i < fs.length; i++) s.frequency.linearRampToValueAtTime(fs[i] * u, t0 + d * i / (fs.length - 1)); };
   switch (def.voice) {
@@ -2741,7 +2791,7 @@ function voice(def, o = {}) {
 // 背景の音楽：時間帯でゆっくり表情が変わるオルゴール
 const PROG = [[0, 2, 4], [3, 5, 7], [1, 3, 5], [4, 6, 8], [0, 2, 4], [2, 4, 6], [3, 5, 7], [1, 4, 6]];
 function tickMusic() {
-  if (!AU.on || !AU.ctx || AU.ctx.state !== 'running') return; const c = AU.ctx, n = world.night, bpm = mix(92, 64, n), b = 60 / bpm / 2; AU.rain.gain.setTargetAtTime(world.rain * 0.055, c.currentTime, 0.8); if (AU.next < c.currentTime - 0.5) AU.next = c.currentTime + 0.05;
+  if (!AU.on || !AU.ctx || AU.ctx.state !== 'running') return; const c = AU.ctx, n = world.night, bpm = mix(92, 64, n), b = 60 / bpm / 2; AU.rain.gain.setTargetAtTime(world.rain * 0.055, c.currentTime, 0.8); if (world.party) { AU.next = c.currentTime + 0.7; return; } if (AU.next < c.currentTime + 0.012) AU.next = c.currentTime + 0.05;
   while (AU.next < c.currentTime + 0.22) {
     const s = AU.step++, t = AU.next, bar = (s >> 4) % 8, k = s % 16, ch = PROG[bar], v = mix(0.115, 0.080, n); AU.next += b * (k % 2 ? 0.94 : 1.06);
     if (k === 0) { pluck(note(ch[0], 48), t, v * 1.25, 2.2, AU.mu, -0.3); if (n > 0.4) pad(ch, t, b * 16, 0.020); } if (k === 8) pluck(note(ch[1], 48), t, v * 0.9, 1.8, AU.mu, 0.2); if (k % 4 === 2 && n < 0.6) pluck(note(ch[(k >> 2) % 3] + 5, 48), t, v * 0.50, 0.9, AU.mu, 0.5);
@@ -2766,12 +2816,12 @@ function pickItem(x, y) {
 function pickBall(x, y) { let b = null, bd = 74 * pxU(); for (const q of balls) { if (q.st !== 'rest') continue; const c = toScreen(q.p), d = hypot(x - c[0], y - c[1]); if (d < bd) { bd = d; b = q; } } return b; }
 
 function down(id, x, y, auto) {
-  if (!auto) { lastTouch = now; stg.idle = 0; everTouched = true; audioWake(); handOff(); if (stg.mode !== 'none') stg.by = 'child'; }
+  if (!auto) { lastTouch = now; stg.idle = 0; everTouched = true; audioWake(); handOff(); }
   const r = screenRay(x, y), P = { id, x, y, x0: x, y0: y, t: now, ray0: r, mode: 'air', moved: 0, auto }; ptr.set(id, P);
   const h = hitStage(r, 0.002), it = h ? null : pickItem(x, y), b = h || it ? null : pickBall(x, y), h2 = h || (!it && !b ? hitStage(r, 0.11) : null);
   if (h2) { P.w = h2.w; if (stg.mode === 'alive') P.mode = 'pet'; else { const G = grabStart(id, r); if (G) { P.mode = 'clay'; P.G = G; } } paintC = stg.A.pal.body; if (!auto) ring(h2.w, 0.5); return P; }
   if (it) { P.mode = 'item'; P.it = it; P.w = itemCenter(it); if (it.st === 'sit') { M4.inv(it.A.M, invM); const o = M4.pt(invM, r.o), d = M4.dir(invM, r.d); const c = [0, it.rec.box[3] * 0.55, 0.12], t = V.dot(V.sub(c, o), d) / V.dot(d, d); P.lc = [o[0] + d[0] * t, max(0.1, o[1] + d[1] * t), o[2] + d[2] * t]; it.A.jelly = 1; it.A.wet = max(it.A.wet, 0.8); it.A.shy = 1; it.A.sleep = min(it.A.sleep, 0.5); it.wake = 5; sfx('squish', { x: P.w[0], v: 0.3, p: 1.3 }); } paintC = it.A.pal.body; return P; }
-  if (b) { P.mode = 'ball'; P.b = b; b.sqv -= 3; paintC = PIG[b.i]; sfx('squish', { x: b.x, v: 0.25, p: 1.4 }); return P; }
+  if (b) { P.mode = 'ball'; P.b = b; b.auto = !!auto; b.sqv -= 3; paintC = PIG[b.i]; sfx('squish', { x: b.x, v: 0.25, p: 1.4 }); return P; }
   if (!auto && worldTap(x, y, r)) { P.mode = 'world'; return P; }
   const t = tableHit(r); if (t) { P.mode = 'paint'; P.w = t; stampTable(t[0], t[2], rr(0.055, 0.07), paintC, 0.26, 5, rr(0, 6)); if (!auto) sfx('drip', { x: t[0], v: 0.35, p: 1.2 }); for (let i = 0; i < 3; i++) spark('lite', [t[0], t[1] + 0.02, t[2]], [rr(-0.4, 0.4), rr(0.4, 0.8), rr(-0.3, 0.3)], paintC, { s: 0.012, g: 4, T: 0.4 }); }
   else if (!auto) { const w = planeZ(r, WALL_Z + 0.06); for (let i = 0; i < 4; i++) spark(pick(['star', 'heart', 'lite']), w, [rr(-0.4, 0.4), rr(0.1, 0.6), 0.2], pick(FXC), { s: 0.022, g: 0.8, ty: 2 }); sfx('twinkle', { x: w[0], v: 0.3 }); }
@@ -2855,10 +2905,10 @@ function bindSys() {
 //  20. はじまり
 // =====================================================================
 function update(dt) {
-  now += dt; runJobs(stg.grabs.length ? 3.5 : 5); tickWorld(dt); tickStage(dt); tickItems(dt); if (saveT > 0) { saveT -= dt; if (saveT <= 0) saveNow(); } if (now - lastSave > 20) { lastSave = now; if (items.length) saveNow(); } tickMusic();
+  now += dt; runJobs(stg.grabs.length ? 3.5 : 5); tickWorld(dt); tickParty(dt); tickStage(dt); tickItems(dt); if (saveT > 0) { saveT -= dt; if (saveT <= 0) saveNow(); } if (now - lastSave > 20) { lastSave = now; if (items.length) saveNow(); } tickMusic();
 }
 let lastSave = 0;
-function emitAll(dt) { tickHand(dt); emitStage(); for (const it of items) it.A.emit(); tickBalls(dt); drawDrips(dt); tickFx(dt); emitBulbs(dt); emitPlants(dt); emitMotes(dt); setOcc(); }
+function emitAll(dt) { tickHand(dt); emitStage(); tickSinks(dt); for (const it of items) it.A.emit(); tickBalls(dt); drawDrips(dt); tickFx(dt); emitBulbs(dt); emitPlants(dt); emitMotes(dt); setOcc(); }
 // 棚の子・こね台の子の足もとの影
 const occ = new Float32Array(48), occS = new Float32Array(4), occK = new Float32Array(4); frameU.uOcc = occ; frameU.uOccS = occS; frameU.uOccK = occK;
 const turnFt = (f, a, s) => { const c = cos(a), n = sin(a); return [(f[0] * c + f[1] * n) * s, (-f[0] * n + f[1] * c) * s, hypot(f[2] * c, f[3] * n) * s, hypot(f[2] * n, f[3] * c) * s]; };
@@ -2884,7 +2934,7 @@ const api = {
   state: () => ({ mode: stg.mode, g: stg.g, gT: stg.gT, cur: stg.cur && stg.cur.def.id, L: stg.cur && stg.cur.L, T: stg.cur && stg.cur.T, items: items.map(i => DEF[i.rec.d].id + ':' + i.slot + ':' + i.st), vol: stg.cl.vol, jobs: jobs.length, tmpl: TMPL.length, now, idle: now - lastTouch }),
   // 試験用：棚に好きな子を並べる
   make: (id, slot, by = 'child', L = 1, T = 1) => { const d = DEF.find(q => q.id === id), a = LUMPS[(slot * 5 + d.n) % 12], g = new Uint8Array(PGX * PGY * PGZ * 6); for (let k = 0, n = 0; k < PGZ; k++) for (let j = 0; j < PGY; j++) for (let i = 0; i < PGX; i++, n += 6) { const t = sstep(-0.3, 0.4, vnoise(i * 0.33 + d.n, j * 0.33, k * 0.33)); g[n + a[0]] = 255 * (1 - t); g[n + a[1]] = max(g[n + a[1]], 255 * t); } addJob(restoreG({ d: id, L, T, S: 0, m: 0, s: slot * 7 + 3, v: 0.42, y: by, a: 0, x: 0, h: 4.5, l: 0, q: slot, p: b64(g) })); },
-  step: (dt, n = 1, draw = false) => { for (let i = 0; i < n; i++) frame(dt, draw && i === n - 1); }, down, move, up, stg, items, balls, world, CAM, toScreen, SLOTS, DEF, stain, setRun: v => { running = v; }, shot: () => { gl.finish(); },
+  step: (dt, n = 1, draw = false) => { for (let i = 0; i < n; i++) frame(dt, draw && i === n - 1); }, down, move, up, chooseForm, stg, items, balls, world, CAM, toScreen, SLOTS, DEF, stain, setRun: v => { running = v; }, shot: () => { gl.finish(); },
 };
 // さきに「まるめ中」の玉を見せてから、準備をはじめる
 if (gl) requestAnimationFrame(() => setTimeout(boot, 30));
