@@ -56,7 +56,7 @@ float foamAt(float x,float z,float pix){float d=frontZ(x)-z;if(z<-4.5f)return 0;
 void buildShore(World&w){Scene&S=w.s;const bool lo=gDetail<.8f;
   // ---- materials ----
   {Material m;m.name="sand";m.noCard=true;m.eval=[](const Hit&h,Surf&s){vec3 p=h.p;float film=filmAt(p.x,p.z);bool under=frontZ(p.x)-p.z>0;if(under)film=0;float foot=p.z>1?std::fabs(footprint(p.x,p.z)):0;film=std::max(film,smooth(.004f,.012f,foot)*.9f);
-      float mot=f2(p.x*3.1f,p.z*4.3f,4,71);vec3 lab(.505f+.030f*mot,.052f,62.f);float dry=(1-film)*(under?0:1);lab.x+=.105f*dry;lab.y-=.006f*dry;
+      float mot=f2(p.x*3.1f,p.z*4.3f,4,71);vec3 lab(.495f+.048f*mot,.050f,60.f);float dry=(1-film)*(under?0:1);lab.x+=.105f*dry;lab.y-=.006f*dry;
       if(under){lab.x+=.06f;}
       if(h.pix<.0011f){float k=1-smooth(.0003f,.0011f,h.pix);vec3 q=vec3(p.x,p.y*.2f,p.z)*1500.f;vec3 id=hash3((int)std::floor(q.x),(int)std::floor(q.y),(int)std::floor(q.z));lab.x+=k*(.13f*(id.x-.5f)-(id.y>.93f?.16f:0.f)+(id.y<.05f?.13f:0.f));lab.z+=k*22*(id.z-.5f);}
       else lab.x+=.02f*n2(p.x*300,p.z*300,72);

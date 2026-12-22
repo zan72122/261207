@@ -66,7 +66,7 @@ void buildTail(World&w){Scene&S=w.s;auto&A=tailAxis();const bool lo=gDetail<.8f;
       s.film=.92f;s.filmLam=lam;s.filmN=1.50f;s.metal=.58f;s.base=filmColor(lam)*.42f;s.rough=.23f+.08f*rn2;s.aniso=.35f;s.coat=1;s.coatRough=.055f;s.coatIor=1.36f;s.trans=vec3(0);
       float rim=smooth(.80f,.97f,std::max(v,std::fabs(u)*.92f*smooth(.2f,.6f,v)));s.base=mix(s.base,filmColor(lam+40)*.95f,.55f*rim);s.base*=mix(.42f,1.f,smooth(.12f,.55f,v)); // recessed root darkens
       // growth rings and fanning radii of a cycloid scale
-      if(h.pix<.0012f){float k=1-smooth(.0004f,.0012f,h.pix);Frame f(h.ns,h.T);auto hf=[&](float U,float V){float a=std::atan2(U*.55f,V*1.3f+.35f),r=std::sqrt(sqr(U*.55f)+sqr(V*1.3f+.35f));return .5f*std::sin(a*46+rn*9)*smooth(.3f,.8f,V)+.45f*std::sin(r*70+rn*5);};float e=.012f;float h0=hf(u,v);float du=(hf(u+e,v)-h0)/e,dv=(hf(u,v+e)-h0)/e;s.n=normalize(h.ns-(f.t*du*.018f+f.b*dv*.014f)*k);}
+      if(h.pix<.0007f){float k=1-smooth(.0002f,.0007f,h.pix),k2=1-smooth(.00008f,.00020f,h.pix);Frame f(h.ns,h.T);auto hf=[&](float U,float V){float a=std::atan2(U*.55f,V*1.3f+.35f),r=std::sqrt(sqr(U*.55f)+sqr(V*1.3f+.35f));return .26f*std::sin(a*38+rn*9)*smooth(.3f,.8f,V)+k2*.07f*std::sin(r*230+rn*5+2*noise(vec3(U*3,V*3,rn*9)));};float e=.006f;float h0=hf(u,v);float du=(hf(u+e,v)-h0)/e,dv=(hf(u,v+e)-h0)/e;s.n=normalize(h.ns-(f.t*du*.018f+f.b*dv*.014f)*k);}
       s.n=normalize(s.n+vec3(noise(vec3(rn*91,1,3)),noise(vec3(rn*57,8,2)),noise(vec3(rn*33,5,9)))*.10f);
       if(g>0){vec3 c=filmColor(lam+20);s.emit=c*(g*(1.1f+1.8f*rim));s.nee=true;}};int msc=S.mat(sm);
   int os=S.object({Scene::G(scaleMesh(),msc)});
