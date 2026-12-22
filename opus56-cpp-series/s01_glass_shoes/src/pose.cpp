@@ -109,4 +109,10 @@ const Skirts& skirts(){static Skirts*s=nullptr;if(s)return *s;s=new Skirts;Human
     {float R=length(vec2(p.x-PLX,p.z-PLZ));d=std::min(d,length(vec2(std::max(R-PLR+.02f,0.f),std::max(p.y-PLH+.02f,0.f)))-.02f);}
     return std::min(d,p.y-floorHeight(p.x,p.z)-.001f);};
   std::string tag=std::to_string(int(1000*(kl.x+2*kl.y+3*kl.z+5*al.x+7*al.z+kr.x+3*ar.z)));auto run=[&](const char*nm,float off,float lf_,float ls,float lb,float full,float lift,uint32_t seed,float bend){return cached(std::string(nm)+tag,[&]{static Vox*vx=nullptr;if(!vx){vx=new Vox;vx->build(col,{-1.75f,-.05f,-1.75f},{1.85f,.95f,1.75f},.012f);}Cloth c=simSkirt(*vx,off,lf_,ls,lb,full,lift,seed,bend);return c.mesh();});};
-  s->satin=run("satinD",0,.84f,.98f,1.42f,1.10f,E("LIFT",.31f),3,.10f);s->tulle=run("tulleD",.016f,.86f,1.03f,1.52f,1.16f,E("LIFT",.24f)+.01f,11,.05f);return *s;}
+  s->satin=run("satinD",0,.84f,.98f,1.42f,1.10f,E("LIFT",.31f),3,.10f);s->tulle=run("tulleD",.016f,.86f,1.03f,1.52f,1.16f,E("LIFT",.24f)+.01f,11,.05f);
+  // where the hem lies on the floor it settles in low radiating ripples instead of a flat disc. The lift is a function of (x,z), fading with height,
+  // and rises slower than the height itself, so satin and tulle keep their order.
+  auto ripple=[&](Mesh&m){const vec3 c(.02f,0,-.06f);const float A=E("RIP",.020f);pfor(m.P.size(),[&](size_t i){vec3&p=m.P[i];float w=1-smooth(.025f,.17f,p.y);if(w<=0)return;vec3 q=p-c;float r=length(vec2(q.x,q.z)),t=std::atan2(q.z,q.x);vec3 g(q.x,0,q.z);
+      float a=t*15.f+2.6f*fbm(g*2.3f+vec3(3),2)+.9f*noise(g*7.f),b=t*31.f+2.2f*fbm(g*3.1f+vec3(8),2);float f=.72f*std::pow(.5f+.5f*std::sin(a),1.8f)*sat(.75f+.8f*noise(g*3.3f+vec3(5)))+.28f*std::pow(.5f+.5f*std::sin(b),1.5f)*smooth(.45f,.80f,r);
+      float R=length(vec2(p.x-PLX,p.z-PLZ));p.y+=A*w*f*smooth(.30f,.52f,r)*smooth(PLR,PLR+.10f,R);});m.normals();};
+  ripple(s->satin);ripple(s->tulle);return *s;}
