@@ -1,7 +1,7 @@
 // cliff.cpp — columnar basalt amphitheatre: irregular Voronoi prisms with cross joints, hanging columns above the plunge recess, stepped stubs at the foot
 #include "world.h"
 float cliffFront(float x){float dx=x-FALL_X;float l=std::max(0.f,-dx-2.2f),r=std::max(0.f,dx-2.2f);return -9.35f+.40f*std::pow(l,1.25f)+.40f*std::pow(r,1.28f)+.35f*noise({x*.55f,2.7f,0})+.12f*noise({x*1.7f,5.1f,0});}
-static float cliffTop(float x){float dx=x-FALL_X;float h=FALL_TOP+.02f;float l=smooth(1.9f,3.4f,-dx),r=smooth(1.9f,3.2f,dx);h+=l*(.75f+.5f*noise({x*.9f,0,3}))+r*(.35f-.33f*std::max(0.f,dx-3.0f)+.35f*noise({x*.8f,1,7}));return std::max(h,2.2f);}
+static float cliffTop(float x){float dx=x-FALL_X;float h=FALL_TOP+.02f;float l=smooth(1.9f,3.4f,-dx),r=smooth(1.9f,3.2f,dx);h+=l*(.55f+.5f*noise({x*.9f,0,3})-.35f*std::max(0.f,-dx-3.4f))+r*(.30f-.78f*std::max(0.f,dx-2.9f)+.45f*noise({x*.8f,1,7}));return std::max(h,1.55f+.35f*noise({x*.8f,4,7}));}
 std::vector<vec4>& ledgePoints(){static std::vector<vec4> v;return v;}
 struct Col{std::vector<vec2> poly;vec2 c;float y0,y1;uint32_t seed;};
 static std::vector<Col>& cols(){static std::vector<Col> v;return v;}

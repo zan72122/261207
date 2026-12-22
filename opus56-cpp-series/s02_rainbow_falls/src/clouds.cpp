@@ -12,9 +12,9 @@ static void raster(VolGrid&v,const std::vector<Puff>&ps,float soft,float nscale,
         s+=namp*(bil-.62f)*1.7f;dn=smooth(soft,-soft*1.4f,s)*(.70f+.30f*smooth(0.f,-4*soft,s));}
       dn=std::max(dn*(mask?mask(p):1),ex);v.d[w]=(uint8_t)clampf(dn*255+.5f,0,255);}});}
 // how much cloud lies on the water at (x,z): none in the lagoon around the princess, banks at the rims
-static float bank(float x,float z){float e=length(vec2((x-.10f)/2.25f,(z-.35f)/1.95f));float b=smooth(.92f,1.35f,e+.22f*noise({x*.9f,3,z*.9f}));return b;}
+static float bank(float x,float z){float e=length(vec2((x-.06f)/2.05f,(z-.25f)/1.62f));float b=smooth(.92f,1.35f,e+.22f*noise({x*.9f,3,z*.9f}));return b;}
 void buildClouds(World&w){Scene&S=w.s;
-  {auto v=std::make_shared<VolGrid>();if(!loadVol("near1",*v)){v->alloc("near1",{-7.6f,-.05f,-10.2f},{7.6f,2.9f,3.45f},gDetail<.8f?.046f:.025f);v->smax=26;v->g=.80f;Rng r(12);std::vector<Puff> ps;
+  {auto v=std::make_shared<VolGrid>();if(!loadVol("near2",*v)){v->alloc("near2",{-7.6f,-.05f,-10.2f},{7.6f,2.9f,3.45f},gDetail<.8f?.046f:.025f);v->smax=26;v->g=.80f;Rng r(12);std::vector<Puff> ps;
       auto put=[&](float x,float z,float rad,float y,float hue,float amt){Puff p{{x,y,z},rad,hue,amt};grow(ps,p,r,2,.85f);};
       int n=0;for(int k=0;k<9000&&n<150;k++){float x=r.f(-7.2f,7.2f),z=r.f(-9.6f,3.1f);float b=bank(x,z);float dF=length(vec2((x-FALL_X)*.7f,z-(FALL_Z+.6f)));if(b<.35f||r.f()>b*(.35f+.65f*smooth(-9.f,2.f,-z)))continue;if(z>1.2f&&std::fabs(x)<1.6f)continue;
         float rad=mix(.10f,.36f,smooth(.4f,1.f,b))*r.f(.6f,1.25f)*(1+.35f*smooth(1.f,-6.f,z));bool ok=true;for(auto&q:ps)if(q.r>.09f&&length(vec2(q.c.x-x,q.c.z-z))<.55f*(q.r+rad)&&q.amt>=0&&q.r>rad*.8f){ok=false;break;}if(!ok)continue;n++;
@@ -22,7 +22,7 @@ void buildClouds(World&w){Scene&S=w.s;
       // billows boiling up where the water lands
       for(int k=0;k<46;k++){float u=r.f(),x=FALL_X+FALL_W*1.12f*(u-.5f),z=FALL_Z+r.f(.15f,1.45f);float rad=r.f(.16f,.40f)*(1-.25f*std::fabs(u*2-1));put(x,z,rad,rad*r.f(.1f,.9f)+.1f*r.f(),u,.62f);}
       auto fog=[&](vec3 p){float b=bank(p.x,p.z);if(b<=0&&p.y>.3f)return 0.f;float t=std::max(0.f,p.y)/(.10f+.22f*b);float n1=fbm(vec3(p.x*1.7f,p.y*3.5f,p.z*1.7f)+vec3(5),3);return sat((.018f+.045f*n1)*(.10f+b)*std::exp(-t*t));};
-      raster(*v,ps,.030f,4.2f,.085f,fog,[](vec3 p){return smooth(-.03f,.02f,p.y);});saveVol("near1",*v);}
+      raster(*v,ps,.030f,4.2f,.085f,fog,[](vec3 p){return smooth(-.03f,.02f,p.y);});saveVol("near2",*v);}
     S.vols.push_back(v);}
   {auto v=std::make_shared<VolGrid>();if(!loadVol("far1",*v)){v->alloc("far1",{-75,2,-105},{75,46,-52},gDetail<.8f?.70f:.42f);v->smax=1.5f;v->g=.82f;Rng r(33);std::vector<Puff> ps;
       auto tower=[&](float x,float z,float y,float s){int n=5+r.i(4);for(int k=0;k<n;k++){float a=r.f(-1,1);Puff p{{x+a*s*1.7f,y+r.f(0,.55f)*s*(1-std::fabs(a)),z+r.f(-.5f,.5f)*s},s*r.f(.45f,.85f)*(1-.4f*std::fabs(a)),r.f(),.0f};grow(ps,p,r,2,.8f);}};
