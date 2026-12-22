@@ -339,6 +339,25 @@ const TOYBOX = (() => {
     q.fillStyle = wd; q.fillRect(BLEED.x, BLEED.y, BLEED.w, BLEED.h);
     const r = mulberry(33);
     for (let i = 0; i < 150; i++) { const y = BLEED.y + r() * BLEED.h, a = r() * 6; q.strokeStyle = r() < .5 ? 'rgba(120,70,30,.10)' : 'rgba(255,225,170,.12)'; q.lineWidth = 1 + r() * 3; q.beginPath(); for (let x = BLEED.x; x <= BLEED.x + BLEED.w; x += 60) q.lineTo(x, y + Math.sin(x * .004 + a) * 9); q.stroke(); }
+    // 箱のふち: ぬり分けた木のわくと、しんちゅうの角金具
+    const X0 = 8, Y0 = 6, X1 = W - 8, Y1 = H - 6, ring = (o, r, col) => { rr(q, X0 + o, Y0 + o, X1 - X0 - o * 2, Y1 - Y0 - o * 2, r); q.fillStyle = col; q.fill(); };
+    const out = q.createLinearGradient(0, 0, 0, H); out.addColorStop(0, '#8a5530'); out.addColorStop(1, '#5e371c');
+    q.fillStyle = out; q.fillRect(BLEED.x, BLEED.y, BLEED.w, BLEED.h);
+    for (let i = 0; i < 90; i++) { const y = BLEED.y + r() * BLEED.h, a = r() * 6; q.strokeStyle = r() < .5 ? 'rgba(50,24,8,.16)' : 'rgba(255,214,160,.08)'; q.lineWidth = 1 + r() * 3; q.beginPath(); for (let x = BLEED.x; x <= BLEED.x + BLEED.w; x += 60) q.lineTo(x, y + Math.sin(x * .005 + a) * 8); q.stroke(); }
+    for (let i = 5; i > 0; i--) { rr(q, X0 - i * 5, Y0 - i * 2 + 6, X1 - X0 + i * 10, Y1 - Y0 + i * 6, 56 + i * 4); q.fillStyle = 'rgba(40,18,4,.10)'; q.fill(); }
+    const rim = q.createLinearGradient(0, 0, W * .4, H); rim.addColorStop(0, '#ff9c86'); rim.addColorStop(.5, '#ee6f5e'); rim.addColorStop(1, '#cf5147');
+    ring(0, 52, rim); ring(4, 49, 'rgba(255,255,255,.28)'); ring(7, 47, rim); ring(22, 38, '#a63d36'); ring(25, 36, wd);
+    q.save(); rr(q, X0 + 25, Y0 + 25, X1 - X0 - 50, Y1 - Y0 - 50, 36); q.clip();
+    for (let i = 0; i < 130; i++) { const y = r() * H, a = r() * 6; q.strokeStyle = r() < .5 ? 'rgba(120,70,30,.10)' : 'rgba(255,225,170,.13)'; q.lineWidth = 1 + r() * 3; q.beginPath(); for (let x = 0; x <= W; x += 60) q.lineTo(x, y + Math.sin(x * .004 + a) * 9); q.stroke(); }
+    const sh = q.createLinearGradient(0, Y0 + 25, 0, Y0 + 75); sh.addColorStop(0, 'rgba(70,32,10,.38)'); sh.addColorStop(1, 'rgba(70,32,10,0)'); q.fillStyle = sh; q.fillRect(0, 0, W, 100);
+    const sl = q.createLinearGradient(X0 + 25, 0, X0 + 62, 0); sl.addColorStop(0, 'rgba(70,32,10,.32)'); sl.addColorStop(1, 'rgba(70,32,10,0)'); q.fillStyle = sl; q.fillRect(0, 0, 80, H); q.restore();
+    for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      q.save(); q.translate(sx ? X1 : X0, sy ? Y1 : Y0); q.scale(sx ? -1 : 1, sy ? -1 : 1);
+      const br = q.createLinearGradient(sx ? 90 : 0, sy ? 90 : 0, sx ? 0 : 90, sy ? 0 : 90); br.addColorStop(0, '#ffe9a6'); br.addColorStop(.5, '#e9b94c'); br.addColorStop(1, '#b98326');
+      q.fillStyle = br; q.beginPath(); q.moveTo(52, -3); q.lineTo(96, -3); q.quadraticCurveTo(104, 12, 96, 26); q.lineTo(56, 26); q.quadraticCurveTo(26, 28, 26, 56); q.lineTo(26, 96); q.quadraticCurveTo(12, 104, -3, 96); q.lineTo(-3, 52); q.quadraticCurveTo(-3, -3, 52, -3); q.fill();
+      for (const [cx, cy] of [[82, 11], [11, 82], [22, 22]]) { q.fillStyle = 'rgba(120,76,16,.55)'; q.beginPath(); q.arc(cx, cy, 6, 0, TAU); q.fill(); q.fillStyle = '#fff2c2'; q.beginPath(); q.arc(cx - (sx ? -1.5 : 1.5), cy - (sy ? -1.5 : 1.5), 3, 0, TAU); q.fill(); }
+      q.restore();
+    }
     for (let i = 0; i < 16; i++) {
       const b = cell(i);
       rr(q, b.x - 9, b.y - 9, b.w + 18, b.h + 18, 32); q.fillStyle = 'rgba(94,52,22,.38)'; q.fill();
