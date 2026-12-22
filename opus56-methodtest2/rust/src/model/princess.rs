@@ -116,7 +116,8 @@ fn settle(p: &mut Pose, side: &str, gap: &dyn Fn(V3) -> f32) {
                 p.rot(&b, ax, -1.0);
                 turned -= 1.0;
             }
-            while near(p) > 0.0012 && turned < 12.0 && turned >= 0.0 {
+            // 薬指と小指は鼻梁の向こうへ垂らさない（澄んだ氷越しに、指先だけが浮いて見える）
+            while f <= 3 && near(p) > 0.0012 && turned < 6.0 && turned >= 0.0 {
                 p.rot(&b, ax, 1.0);
                 turned += 1.0;
             }
@@ -165,7 +166,7 @@ fn stance(p: &mut Pose, lift: f32) {
             break;
         }
     }
-    curl(p, "L", [[4., 9., 7.], [7., 12., 8.], [9., 14., 9.], [10., 15., 10.]], [10., 6., 8.], 4.5);
+    curl(p, "L", [[4., 9., 7.], [5., 9., 7.], [3., 7., 6.], [0., 6., 6.]], [10., 6., 8.], 4.5);
     settle(p, "L", &gap);
     // 右腕: スカートの上にそっと添える
     p.rot("clavicle.R", V3::Z, 2.0);

@@ -577,7 +577,7 @@ pub fn build(b: &Body, q: f32) -> Dress {
     let tl = drape(8.0, 42.0, 2.5, 5.6, 0.075, 1.135, 0.40, &hit2, 6.0, 1.2e-6, 60);
     let tulle = tl.mesh(if q > 1.5 { 1 } else { 2 });
 
-    // 腰の帯（上下に細い金の縁）
+    // 腰の帯（上に細い金の縁。下は襞に埋もれて途切れ途切れに見えるので付けない）
     let sash = {
         let l: Vec<V3> = resample(&waist, 420, 14);
         let mut prof = vec![];
@@ -587,7 +587,7 @@ pub fn build(b: &Body, q: f32) -> Dress {
         }
         sweep(&l, &prof, |_| V3::Y)
     };
-    for y in [-0.0165, 0.0225] {
+    for y in [0.0225] {
         let l = resample(&waist, 420, 14);
         let c = l.iter().copied().sum::<V3>() / 420.0;
         trim.append(&piping(&l.iter().map(|p| *p + v3(p.x - c.x, 0., p.z - c.z).norm() * 0.0052 + v3(0., y, 0.)).collect::<Vec<_>>(), 0.0018));

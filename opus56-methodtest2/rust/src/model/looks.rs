@@ -215,10 +215,13 @@ pub fn organza(s: &mut Scene) -> MatId {
         m.sheen_col = oklch(0.95, 0.02, 20.0).albedo();
         m.opacity = veil(h, 0.40);
         let (d1, _, id) = worley(v3(h.attr[0] * 24.0, h.attr[1] * 22.0, 0.5));
-        if d1 < 0.085 && id % 3 == 0 {
-            m = Principled::matte(oklch(0.82, 0.095, 84.0).albedo(), h.ns);
-            m.metal = 0.9;
+        // 露のような小さな真珠（金だと影で暗く沈み、肌の染みに見えた）
+        if d1 < 0.062 && id % 3 == 0 {
+            m = Principled::matte(oklch(0.955, 0.020, 50.0).albedo(), h.ns);
             m.rough = 0.25;
+            m.coat = 0.8;
+            m.back = oklch(0.95, 0.03, 30.0).albedo();
+            m.back_w = 0.4;
         }
         m
     })
