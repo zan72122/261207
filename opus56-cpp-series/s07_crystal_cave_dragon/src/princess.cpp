@@ -156,7 +156,7 @@ static void buildLashes(World&w){Princess&P=princess();Human&H=P.H;Rng r(41);Cur
   {Material b;b.name="brow";b.kind=MK::HAIR;b.eval=[](const Hit&h,Surf&s){s.base=oklch(.45f,.05f,55);s.hairSigma=hairSig(oklch(.25f,.040f,50));s.hairBm=.35f;s.hairBn=.35f;};w.s.add(br,w.s.mat(b));}
   Material m;m.name="lash";m.kind=MK::HAIR;m.eval=[](const Hit&h,Surf&s){s.base=oklch(.24f,.03f,45);s.hairSigma=hairSig(oklch(.05f,.012f,40));s.hairBm=.45f;s.hairBn=.4f;};w.s.add(c,w.s.mat(m));}
 void buildDress(World&w);void buildHair(World&w);void buildOrnaments(World&w);
-void buildPrincess(World&w,int f){buildSkin(w);buildEyes(w);buildLashes(w);if(f&1){buildDress(w);buildOrnaments(w);}if(f&2)buildHair(w);
+void buildPrincess(World&w,int f){buildSkin(w);buildEyes(w);buildLashes(w);if(f&1){buildDress(w);buildOrnaments(w);}if((f&2)&&!getenv("NOHAIR"))buildHair(w);
   {Human&H=princess().H;for(const char*n:{"finger1-3.R","finger2-3.R","finger3-3.R","finger4-3.R","finger5-3.R"}){auto&b=H.B[H.b(n)];vec3 t=H.world.pt(b.G.pt(b.t));printf("%s tip %.3f %.3f %.3f\n",n,t.x,t.y,t.z);}}
 }
 void debugCatch(vec3 cam,vec3 L){Princess&P=princess();for(int e=0;e<2;e++){vec3 g=P.eyeAxis[e],x=normalize(cross(vec3(0,1,0),g)),y=cross(g,x),C=P.eyeC[e];float R=P.eyeR,ri=.533f*R,rc=ri*1.05f,bul=.0027f*R/.012f,Rc=(rc*rc+bul*bul)/(2*bul);float zc=std::sqrt(R*R-rc*rc)-.00012f;float best=1e9f;vec3 bl;for(int i=0;i<200;i++)for(int j=0;j<200;j++){float u=(i-100)/100.f*rc,v=(j-100)/100.f*rc;if(u*u+v*v>rc*rc)continue;float z=zc+std::sqrt(Rc*Rc-u*u-v*v)-(Rc-bul);vec3 p=C+x*u+y*v+g*z;vec3 n=normalize(x*u+y*v+g*std::sqrt(Rc*Rc-u*u-v*v));vec3 d=normalize(p-cam);vec3 r=reflect(d,n);float a=std::acos(clampf(dot(r,normalize(L-p)),-1,1))*180/PI;if(a<best){best=a;bl=vec3(u,v,z)/ri;}}
