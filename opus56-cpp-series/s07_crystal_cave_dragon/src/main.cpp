@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
 static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.62f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]=C({E("FX",.34f),E("FY",.90f),E("FZ",3.55f)},{E("FAX",.02f),E("FAY",.70f),0},E("FF",32),1800,1200,.008f);
+  m["full"]=C({E("FX",.34f),E("FY",.90f),E("FZ",3.55f)},{E("FAX",.02f),E("FAY",.64f),0},E("FF",33),1800,1200,.008f);
   m["wide"]=C({.45f,1.35f,6.2f},{0,1.35f,0},50,1920,1080,0);
   m["pair"]=C({.30f,1.02f,2.55f},{-.10f,.70f,.05f},29,1600,1200,.006f);
   {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;printf("eyes %.3f %.3f %.3f\n",e.x,e.y,e.z);m["face"]=C(e+vec3(E("PX",.74f),E("PY",.0f),E("PZ",1.10f)),e+vec3(E("PAX",.02f),E("PAY",-.075f),0),E("PF",18),1200,1500,.0035f);}
@@ -30,9 +30,11 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   // cool cave fill from the skylight openings, violet from the deep end
   aim(s,{0,4.4f,.6f},{0,0,.3f},1.6f,1.2f,lightcol(.075f,282,E("VI",1.5f)),1);
   aim(s,{.4f,1.9f,6.6f},{0,.9f,0},1.5f,1.0f,lightcol(.070f,300,E("CI",.75f)),1);
-  aim(s,{1.8f,2.4f,-9.6f},{.4f,1.2f,-3.f},1.4f,1.4f,lightcol(.090f,225,E("BI",16.f)),1);
+  aim(s,{1.8f,2.4f,-9.6f},{.4f,1.2f,-3.f},1.9f,1.9f,lightcol(.090f,225,E("BI",9.f)),1);
   aim(s,{-3.1f,3.4f,-5.8f},{-1.f,.6f,-2.f},.8f,.8f,lightcol(.100f,315,E("AI",12.f)),1);
   aim(s,{3.6f,.9f,-5.2f},{1.f,1.4f,-3.f},.7f,.7f,lightcol(.110f,340,E("PI1",8.f)),1);
+  // tall soft strips outside the frame: they add little light but draw long clean reflections down the crystal faces
+  aim(s,{-3.0f,1.5f,1.1f},{-1.4f,1.2f,-1.3f},.16f,1.25f,lightcol(.030f,250,E("ST",7.f)),1);aim(s,{.9f,3.3f,1.6f},{-1.3f,1.3f,-1.3f},.9f,.12f,lightcol(.040f,330,E("ST",7.f)),1);aim(s,{3.3f,1.4f,.9f},{1.4f,.6f,-1.2f},.16f,1.2f,lightcol(.040f,300,E("ST",7.f)),1);
   // light that lives inside the crystal clusters
   auto glow=[&](vec3 p,float C,float h,float I){s.pts.push_back({p,.02f,lightcol(C,h,I*E("GI",1.f))});};
   glow({2.45f,.42f,-1.0f},.13f,312,.55f);glow({-2.35f,.34f,.15f},.13f,300,.40f);glow({1.62f,.16f,.36f},.10f,200,.10f);glow({1.55f,.28f,-1.75f},.12f,5,.30f);glow({-.95f,.30f,-2.3f},.10f,210,.45f);glow({.35f,.3f,-2.9f},.08f,85,.40f);glow({-3.4f,1.5f,-1.5f},.13f,310,.7f);glow({3.8f,1.9f,-2.3f},.13f,320,.7f);glow({-1.62f,.10f,.95f},.12f,75,.05f);glow({-1.75f,.25f,2.75f},.13f,295,.12f);glow({2.3f,.2f,2.55f},.10f,205,.10f);

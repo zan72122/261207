@@ -14,13 +14,13 @@ void buildMaterials(World&w){Scene&s=w.s;
       float v=veil(p*(3.2f/std::max(.05f,ia.x*.45f)),ia.w);dn=sat(ia.z*(.85f*smooth(.52f,.0f,y)+.75f*v+.05f));};return s.medium(m);};
   // colour = transmittance after one "crystal width"; ia.y rescales it to each crystal's size
   w.dQuartz =crystalMedium(oklch(.93f,.020f,230),oklch(.94f,.015f,260),1.544f,.012f,60.f,0.f);
-  w.dHero   =crystalMedium(oklch(.96f,.010f,220),oklch(.96f,.010f,250),1.544f,.070f,22.f,0.f); // stylised: dispersion about 5x real quartz (0.0135) so that the fan opens within the cave
+  w.dHero   =crystalMedium(oklch(.96f,.010f,220),oklch(.96f,.010f,250),1.544f,.070f,6.f,0.f); // stylised: dispersion about 5x real quartz (0.0135) so that the fan opens within the cave
   w.dAmethyst=crystalMedium(oklch(.56f,.200f,304),oklch(.86f,.060f,320),1.544f,0,60.f,.75f);
   w.dRose   =crystalMedium(oklch(.72f,.130f,5),oklch(.85f,.070f,10),1.544f,0,60.f,.35f);
   w.dAqua   =crystalMedium(oklch(.75f,.115f,205),oklch(.88f,.060f,190),1.575f,0,60.f,.35f);
   w.dCitrine=crystalMedium(oklch(.80f,.140f,78),oklch(.92f,.060f,90),1.55f,0,60.f,.55f);
   {Medium m;m.ior=1.525f;m.sigS=26.f;vec3 a=absorb(oklch(.90f,.040f,225),.7f),b=absorb(oklch(.90f,.045f,300),.7f);m.loc=[=](vec3 p,vec4 ia,vec3&sa,float&dn){sa=mix(a,b,sat(ia.y));float f=.5f+.5f*noise(vec3(p.x*42,p.y*1.3f,p.z*42)+vec3(ia.w*40));float v=smooth(.05f,.7f,fbm(vec3(p.x*6,p.y*.9f,p.z*6)+vec3(ia.w*13),3));dn=sat(ia.z*(.10f+.75f*v+.30f*f*v));};w.dSelenite=s.medium(m);}
-  {Medium m;m.ior=1.33f;m.sigA=absorb(oklch(.80f,.075f,205),.55f);w.dWater=s.medium(m);}
+  {Medium m;m.ior=1.33f;m.sigA=absorb(oklch(.82f,.085f,200),.50f);w.dWater=s.medium(m);}
   {Medium m;m.ior=1.52f;m.disp=.020f;m.sigA=absorb(oklch(.93f,.02f,215),.2f);w.dCrystal=s.medium(m);}
   {Medium m;m.ior=1.6f;m.disp=.02f;m.sigA=absorb(oklch(.62f,.20f,10),.010f);w.dGem=s.medium(m);}
   {Medium m;m.ior=1.0f;w.dAir=s.medium(m);}
@@ -35,7 +35,7 @@ void buildMaterials(World&w){Scene&s=w.s;
       s.rough=.012f+.16f*smooth(.25f,.8f,patch)*frostK;s.frost=frostK*sat(.85f*smooth(.24f,-.02f,y)+.30f*smooth(.30f,.75f,patch));
       if(s.sh)return;s.base=frostCol;s.spec=.6f;s.trans=frostCol*.35f;};return s.mat(m);};
   w.mQuartz=crystal("quartz",w.dQuartz,oklch(.90f,.020f,280),1.f,.9f,true);
-  w.mHero=crystal("heroQuartz",w.dHero,oklch(.93f,.015f,260),.10f,.05f,true);
+  w.mHero=crystal("heroQuartz",w.dHero,oklch(.93f,.015f,260),.05f,.02f,true);
   w.mAmethyst=crystal("amethyst",w.dAmethyst,oklch(.72f,.105f,308),1.f,.8f,false);
   w.mRose=crystal("rose",w.dRose,oklch(.84f,.075f,5),.9f,.9f,false);
   w.mAqua=crystal("aqua",w.dAqua,oklch(.86f,.060f,200),.9f,.8f,false);
@@ -43,8 +43,8 @@ void buildMaterials(World&w){Scene&s=w.s;
   {Material m;m.name="selenite";m.kind=MK::DIELECTRIC;m.medium=w.dSelenite;m.eval=[](const Hit&h,Surf&s){vec3 p=h.po;float n=fbm(vec3(p.x*14,p.y*1.2f,p.z*14)+vec3(h.ia.w*31),3);if(!s.sh){Frame fr(h.no),w(h.ns);float e=std::max(.0012f,h.pix*.7f);auto H=[&](vec3 q){return .0010f*noise(vec3(q.x*60,q.y*2.f,q.z*60))+.0022f*fbm(vec3(q.x*9,q.y*2.4f,q.z*9),2);};float h0=H(p),hu=H(p+fr.t*e),hv=H(p+fr.b*e);s.n=normalize(h.ns-w.t*((hu-h0)/e)-w.b*((hv-h0)/e));}
       s.rough=.05f+.20f*smooth(-.1f,.6f,n);s.frost=.10f+.38f*smooth(.0f,.7f,n);if(s.sh)return;s.base=oklch(.90f,.022f,245);s.trans=oklch(.88f,.035f,240)*.55f;s.spec=.7f;};w.mSelenite=s.mat(m);}
   // ---------------- druse: small crystals that cover the rock, shaded as translucent surfaces. UV.y = height 0..1, A = (hue, tone, seed, size)
-  {Material m;m.name="druse";m.eval=[](const Hit&h,Surf&s){float y=sat(h.uv.y),hue=h.A.x,tone=h.A.y,sd=h.A.z;float C=mix(.05f,.150f,smooth(.05f,.8f,y))*(hue>40&&hue<120?.8f:1.f);
-      vec3 c=oklch(mix(.78f,.50f,smooth(.0f,.85f,y))+.10f*(tone-.5f),C,hue+14*(sd-.5f));vec3 milky=oklch(.86f,.035f,hue);c=mix(c,milky,.55f*smooth(.35f,.0f,y));
+  {Material m;m.name="druse";m.eval=[](const Hit&h,Surf&s){float y=sat(h.uv.y),hue=h.A.x,tone=h.A.y,sd=h.A.z;float C=mix(.05f,.125f,smooth(.05f,.8f,y))*(hue>40&&hue<120?.8f:1.f);
+      vec3 c=oklch(mix(.84f,.62f,smooth(.0f,.85f,y))+.10f*(tone-.5f),C,hue+14*(sd-.5f));vec3 milky=oklch(.86f,.035f,hue);c=mix(c,milky,.55f*smooth(.35f,.0f,y));
       s.base=c*.55f;s.trans=c*.75f;s.rough=.16f+.14f*sd;s.spec=1.25f;s.ior=1.544f;s.coat=1;s.coatRough=.035f+.05f*sd;s.coatIor=1.544f;
       if(h.pix<.0016f){vec3 p=h.po;s.n=bump(h.ns,p,std::max(.0004f,h.pix),[&](vec3 q){return .00022f*noise(q*vec3(170,170,170))+.0009f*fbm(q*34.f,2);});}};w.mDruse=s.mat(m);}
   // ---------------- cave rock and crystal sand
@@ -54,9 +54,9 @@ void buildMaterials(World&w){Scene&s=w.s;
       vec3 rock=mix(oklch(.36f,.040f,292),oklch(.50f,.045f,325),sat(.5f+.8f*v));rock=mix(rock,oklch(.62f,.060f,30),.35f*smooth(.25f,.7f,v2));
       {float b=std::fabs(noise(vec3(p*.9f)+vec3(v*.6f))*9);float bd=b-std::floor(b);rock=mix(rock,oklch(.72f,.045f,300),.22f*smooth(.55f,.72f,bd)*smooth(1.f,.86f,bd)*smooth(-.1f,.3f,v)*smooth(.8f,1.4f,length(p-gDragonSeat)));} // agate-like banding
       {float ds=length(p-gDragonSeat);float bo=smooth(.62f,.45f,ds);vec3 lil=mix(oklch(.60f,.050f,310),oklch(.76f,.050f,345),sat(.5f+.9f*v2));lil=mix(lil,oklch(.88f,.030f,320),.7f*smooth(.10f,.0f,std::fabs(noise(p*5.f+vec3(2*v2)))));rock=mix(rock,lil,bo);}
-      vec3 sand=mix(oklch(.70f,.038f,325),oklch(.82f,.030f,20),sat(.5f+.7f*v2));{Vor c=worley(p*150.f);sand=sand*(.80f+.40f*c.id.x);sand=mix(sand,oklch(.72f,.11f,mix(290.f,345.f,c.id.y)),c.id.z<.12f?.7f:0.f);}
-      s.base=mix(rock,sand,onF);s.rough=mix(.62f,.55f,onF);s.spec=.8f;s.coat=mix(.35f,0,onF);s.coatRough=.25f;if(wet>0){s.base=s.base*mix(1.f,.55f,wet);s.coat=wet;s.coatRough=.05f;}
-      sparkle(h,s,420.f,.010f+.02f*onF,.8f);};w.mRock=s.mat(m);}
+      vec3 sand=mix(oklch(.72f,.050f,298),oklch(.86f,.036f,335),sat(.5f+.7f*v2));{Vor c=worley(p*150.f);sand=sand*(.80f+.40f*c.id.x);sand=mix(sand,oklch(.72f,.11f,mix(290.f,345.f,c.id.y)),c.id.z<.16f?.8f:0.f);}
+      s.base=mix(rock,sand,onF);s.rough=mix(.62f,.55f,onF);s.spec=.8f;s.coat=mix(.35f,0,onF);s.coatRough=.25f;if(wet>0){s.base=s.base*mix(1.f,.72f,wet);s.coat=wet;s.coatRough=.05f;}
+      sparkle(h,s,420.f,.010f+.035f*onF,.8f);};w.mRock=s.mat(m);}
   {Material m;m.name="gravel";m.eval=[](const Hit&h,Surf&s){float hue=h.A.x,t=h.A.y;s.base=oklch(.55f+.28f*t,.03f+.09f*h.A.z,hue)*.6f;s.trans=s.base*.8f;s.rough=.25f+.3f*t;s.spec=1.1f;s.coat=.7f;s.coatRough=.08f;s.n=bump(h.ns,h.po,std::max(.0004f,h.pix),[&](vec3 q){return .0006f*fbm(q*120.f,2);});};w.mGravel=s.mat(m);}
   // ---------------- water, glass, metals
   {Material m;m.name="water";m.kind=MK::DIELECTRIC;m.medium=w.dWater;m.eval=[](const Hit&h,Surf&s){s.rough=0;if(h.ns.y>.5f&&!s.sh)s.n=bump(h.ns,h.p,std::max(.003f,h.pix),[](vec3 q){return .0010f*noise(q*vec3(7.f,1,11.f))+.00045f*noise(q*vec3(19.f,1,27.f));});};w.mWater=s.mat(m);}
