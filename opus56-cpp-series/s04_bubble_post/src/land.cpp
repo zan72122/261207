@@ -20,7 +20,7 @@ FloraMix floraAt(float x,float z){FloraMix f{0,0,0,0};float R=length(vec2(x,z-6)
   if(R<13){float n=noise({x*.34f+4,1,z*.34f})+.3f*noise({x*1.1f,6,z*1.1f}),m=noise({x*.7f,8,z*.7f});f.cls=n<-.30f?3:(n<-.10f?7:(n<.24f?0:(n<.42f?2:4)));f.cls2=m<-.2f?1:(m<.05f?7:(m<.3f?6:5));f.mix2=.45f;f.dens=dn*(.70f+.40f*smooth(-.4f,.3f,noise({x*.55f,3,z*.55f})));return f;}
   // a patchwork of meadows: each cell one species, green seams between; the slope across the river is planted in stripes (Biei / Furano style)
   static const int fam[4][4]={{0,1,2,0},{6,3,6,1},{5,4,7,5},{7,0,1,3}};
-  if(x>xr+16&&z<-26&&z>-215&&std::fabs(noise({x/70,5,z/70}))<.62f){int k=(int)std::floor(x/5.f);static const int st[]={6,6,1,0,2,8,5,5,4,8,7,3};int c=st[((k%12)+12)%12];float edge=smooth(16,21,x-xr)*smooth(-26,-34,z)*smooth(-215,-200,z);if(c==8){f.cls=7;f.cls2=7;f.dens=.03f;}else{f.cls=f.cls2=c;f.dens=dn*edge;}f.mix2=0;return f;}
+  if(x>xr+16&&z<-26&&z>-215&&std::fabs(noise({x/70,5,z/70}))<.62f){int k=(int)std::floor(x/5.f);static const int st[]={5,5,1,0,2,8,6,6,4,8,7,3};int c=st[((k%12)+12)%12];float edge=smooth(16,21,x-xr)*smooth(-26,-34,z)*smooth(-215,-200,z);if(c==8){f.cls=7;f.cls2=7;f.dens=.03f;}else{f.cls=f.cls2=c;f.dens=dn*edge;}f.mix2=0;return f;}
   vec3 wp(x/34+.35f*noise({x/21,2,z/21}),1.7f,z/58+.35f*noise({x/25,7,z/25}));Vor v=worley(wp);float reg=noise({x/120+3,4,z/160})+.25f*(v.id.x-.5f);int rg=reg<-.16f?1:(reg<.10f?0:(reg<.28f?3:2));f.cls=fam[rg][std::min(3,(int)(v.id.y*4))];f.cls2=fam[rg][std::min(3,(int)(v.id.z*4))];f.mix2=.22f;
   dn*=smooth(.03f,.13f,v.f2-v.f1);
   f.dens=dn*mix(.55f,1.f,smooth(-.35f,.05f,noise({x/23+9,4,z/37})));float h=landH(x,z);f.dens*=1-smooth(26,40,h);return f;}

@@ -97,9 +97,9 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
   // a vermilion ribbon sash where the bodice meets the skirt
   {Material rb=sat_;rb.name="sash";rb.eval=[=](const Hit&h,Surf&s){sat_.eval(h,s);s.base=oklch(.605f,.180f,29)*(1+.06f*fbm(h.p*9.f,3));s.specTint=oklch(.92f,.06f,30);s.sheen=oklch(.85f,.10f,30)*.2f;s.trans=vec3(0);};int mR=S.mat(rb);std::vector<vec3> r;vec3 cen(0);for(auto&p:waist)cen+=p/720.f;for(int i=0;i<720;i+=6){vec3 d=waist[i]-cen;d.y=0;r.push_back(waist[i]+normalize(d)*.0062f+vec3(0,.0065f,0));}S.add(sweep(r,[](float t,float th){float k=.0135f+.0012f*std::sin(t*40);return vec2(.0021f*std::cos(th)+.0007f*std::sin(th*5+t*30),k*std::sin(th));},720,28,true,vec3(0,1,0)),mR);}
   // ---- skirts: ivory satin pooling in the bowl of the bubble, a shorter veil of tulle over it ----
-  Mesh sk=cached("skirt12",[&]{Cloth c=simSkirt(waist,6.4f,2.3f,.84f,3,.10f,nullptr);return c.mesh();});S.add(sk,mSkirt);
+  Mesh sk=cached("skirt13",[&]{Cloth c=simSkirt(waist,4.9f,2.3f,.655f,3,.10f,nullptr);return c.mesh();});S.add(sk,mSkirt);
   VoxSDF us;{vec3 lo=BUB_C-vec3(1.05f,1.05f,1.05f),hi=BUB_C+vec3(1.05f,-.30f,1.05f);{/* the field must be positive above the cloth, whichever way the grid is wound */std::vector<vec3> N=sk.N;double up=0;for(size_t i=0;i<N.size();i++)if(sk.UV[i].y<.4f)up+=N[i].y;if(up<0)for(auto&n:N)n=-n;us.build(sk.P,N,lo,hi,gDetail<.8f?.012f:.009f);}}
-  Mesh tl=cached("tulle14",[&]{Cloth c=simSkirt(waist,4.5f,2.6f,.445f,11,.05f,&us);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
+  Mesh tl=cached("tulle15",[&]{Cloth c=simSkirt(waist,4.5f,2.6f,.445f,11,.05f,&us);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
   for(auto*m:{&sk,&tl}){vec3 cen(0);for(auto&p:waist)cen+=p/720.f;std::map<int,std::array<double,4>> R;for(size_t i=0;i<m->P.size();i++){int k=int(m->UV[i].y*8);vec3 d=m->P[i]-cen;auto&r=R[k];r[0]+=std::sqrt(d.x*d.x+d.z*d.z);r[1]+=d.y;r[2]+=1;}printf("[drape]");for(auto&e:R)printf(" %.2f/%.2f",e.second[0]/e.second[2],e.second[1]/e.second[2]);printf("\n");}
   for(auto*m:{&sk}){int U=0;while(U<(int)m->UV.size()&&m->UV[U].y==0)U++;std::vector<vec3> hp;hemPts(*m,U,hp,(int)(m->P.size()/U)-1);S.add(sweep(hp,[](float,float th){return vec2(.0022f*std::cos(th),.0022f*std::sin(th));},(int)hp.size(),8,true),w.mGold);}
 }
