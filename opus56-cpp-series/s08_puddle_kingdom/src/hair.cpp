@@ -54,14 +54,14 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
   // hierarchical: 300 locks -> ~2600 sub-locks -> strands
   struct Sub{int c;vec3 off;float tw;float tone;};std::vector<Sub> sub;Rng rs(99);for(size_t i=0;i<cl.size();i++)for(int k=0;k<9;k++){Sub s;s.c=i;vec2 d=uniDisk({rs.f(),rs.f()});s.off=vec3(d.x,d.y,rs.f());s.tw=rs.f(-1,1);s.tone=rs.f();sub.push_back(s);}
   int NS=int(gDetail<.8f?34000:105000);float rad=gDetail<.8f?.000085f:.000052f;
-  Curves main=cachedC("hair11"+poseKey(true),[&]{std::vector<Curves> parts(64);pfor(64,[&](size_t b){Rng r(b*1291+17);Curves&C=parts[b];for(int k=0;k<NS/64;k++){vec3 p,n,Q;sample(r,p,n,Q);float lift,fr;params(Q,lift,fr);
+  Curves main=cachedC("hair12"+poseKey(true),[&]{std::vector<Curves> parts(64);pfor(64,[&](size_t b){Rng r(b*1291+17);Curves&C=parts[b];for(int k=0;k<NS/64;k++){vec3 p,n,Q;sample(r,p,n,Q);float lift,fr;params(Q,lift,fr);
         // nearest lock on the same side of the parting
         int bi=0;float bd=1e9f;for(size_t i=0;i<cl.size();i++){float d=length2(cl[i].p-p)*((cl[i].Q.x>PART)==(Q.x>PART)?1.f:9.f);if(d<bd){bd=d;bi=i;}}Clump&c=cl[bi];Sub&sb=sub[bi*9+r.i(9)];
         bool onFace=false;const Xf&h_I=hfm.I;bool fly=r.f()<.045f;float len=c.len*r.f(.84f,1.03f)*(fly?r.f(.5f,1.f):1);Path own=march(p,n,Q,len,ST,lift*r.f(.3f,1.35f)+(fly?.004f:0),r,true,c.front);std::vector<vec3> pts;float ph=r.f(0,6.28f),fz=r.f(.5f,1.5f);vec2 jd=uniDisk({r.f(),r.f()});vec3 seed(r.f()*100,r.f()*100,r.f()*100);
         int M=ST;for(int i=0;i<=M;i++){float t=i/float(M),s=t*len;vec3 a=at(own,t);vec3 cw=wave(c.path,t*len/c.len>1?1:t*len/c.len,c.len,c.ph,c.amp,c.wl);vec3 T=normalize(at(c.path,std::min(1.f,t+.02f))-at(c.path,std::max(0.f,t-.02f)));Frame f(T,vec3(0,0,1));
           float R=.0120f*(1-.62f*smooth(.55f,1.f,t));float an=sb.tw*s*9.f;vec2 so(sb.off.x*std::cos(an)-sb.off.y*std::sin(an),sb.off.x*std::sin(an)+sb.off.y*std::cos(an));float rr=.0032f*(1-.7f*smooth(.5f,1.f,t))*(1+.4f*std::sin(s*40+sb.tone*6));vec3 q=cw+(f.t*so.x+f.b*so.y)*R+(f.t*jd.x+f.b*jd.y)*rr;
           float k1=smooth(.05f,.28f,s)*(fly?.55f:.93f);vec3 x=mix(a,q,k1);x+=vec3(noise(vec3(s*22,0,0)+seed),noise(vec3(s*22,5,0)+seed),noise(vec3(s*22,0,5)+seed))*(.0011f+(fly?.007f:0)*smooth(0,.2f,s))*smooth(0,.05f,s)*fz;(void)ph;
-          {vec3 q=h_I.pt(x);if(q.z>.80f&&q.y<7.02f&&q.y>5.6f&&std::fabs(q.x)<.60f)onFace=true;}float D=F(x);float mn=.0008f+.0035f*smooth(.02f,.08f,s);if(D<mn&&i>1)x+=F.grad(x)*(mn-D);pts.push_back(x);}
+          {vec3 q=h_I.pt(x);if(q.z>.80f&&q.y<7.02f&&q.y>5.6f&&std::fabs(q.x)<.60f)onFace=true;if(q.z>.25f&&q.y<6.1f&&q.y>4.2f&&std::fabs(q.x)<.46f)onFace=true;}float D=F(x);float mn=.0008f+.0035f*smooth(.02f,.08f,s);if(D<mn&&i>1)x+=F.grad(x)*(mn-D);pts.push_back(x);}
         if(onFace)continue;float tone=sat(.5f*c.tone+.28f*sb.tone+.22f*r.f());C.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),tone);}});Curves o;for(auto&p:parts)o.append(p);return o;});
   // ---- braids: from each temple round to the back of the head, fibres laid along a 3-strand plait
   Curves br=cachedC("braid10"+poseKey(true),[&]{Curves o;Rng r(5);for(int sg=-1;sg<=1;sg+=2){std::vector<vec3> ax,nn;std::vector<vec3> key={{.30f,7.46f,.86f},{.62f,7.38f,.56f},{.76f,7.12f,.10f},{.68f,6.96f,-.30f},{.44f,6.86f,-.62f},{.06f,6.80f,-.76f}};
