@@ -1,5 +1,5 @@
 #!/bin/bash
-# 何もない所から全部を作る（実測の目安：4コア CPU で形づくり約10分、本描画は render_all.sh の回数しだい）
+# 何もない所から全部を作る（実測：4コア CPU で形づくり約8分、本描画は render_all.sh の回数しだい）
 set -e; cd "$(dirname "$0")"; mkdir -p cache out shots
 [ -d witness ] || ./get_witness.sh
 (cd core && cargo build --release)
