@@ -13,7 +13,8 @@ struct Human{ std::vector<vec3> P;/*morphed rest, dm*/ std::vector<vec3> W;/*pos
   vec3 jpos(const std::string&bone); // posed joint head, body space (dm)
   std::string jointSpec; std::map<int,Xf> loc,glob; void skin(); vec3 toWorld(vec3 rest,const std::string&bone); };
 float sampleMask(const std::vector<uint8_t>&m,vec2 uv); std::vector<uint8_t> gunzip(const std::string&fn);
-struct Princess{ Human H; vec3 eyeC[2]; float eyeR; vec3 eyeAxis[2]; };
+struct Princess{ Human H; vec3 eyeC[2]; float eyeR; vec3 eyeAxis[2]; int look=0; /*0 blue-eyed blonde, 1 brown*/ void aim(vec3 target); };
+struct World; void buildPerson(World&w,Princess&P); // skin, eyes, lashes, brows
 Princess& princess(); // built once, shared by dress/hair/unicorn
 struct HandRest{vec3 fd,pn;}; void curl(Human&H,const std::string&s,int f,float a1,float a2,float a3,float spread=0); void armIK(Human&H,const std::string&s,vec3 wristT,vec3 pole,vec3 fd,vec3 pn); // body space (dm)
 void sculptPrincess(Human&H); void faceReport(Human&H);

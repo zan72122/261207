@@ -11,7 +11,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   m["princess"]={C(BUB_C+vec3(-1.05f,.18f,4.0f),BUB_C+vec3(.0f,.0f,0),25,1600,1600,.003f),"プリンセス寄り"};
   m["portrait"]={C(PELVIS+vec3(-.63f,.775f,1.65f),PELVIS+vec3(-.105f,.650f,.07f),17,1440,1800,.004f),"顔の寄り"};
   m["letter"]={C(MAIL_C+vec3(-.27f,.03f,.98f),MAIL_C+vec3(.075f,-.012f,0),22,1800,1200,.006f),"手紙のシャボン玉(薄膜と映り込み)"};m["letter"].c.nearCut=.60f;m["letter"].c.focus=.90f;
-  m["post"]={C({-1.4f,2.0f,.2f},{-2.85f,1.75f,-5.5f},26,1200,1000,0),"post-master"};
+  m["post"]={C({-1.4f,2.0f,.2f},{-2.72f,2.12f,-5.4f},30,1500,1500,0),"post-master"};
   m["portrait"].c.nearCut=1.0f;
   for(const char*n:{"headF","head34","headL"})m[n]=m["portrait"];
   return m;}
