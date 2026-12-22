@@ -7,26 +7,52 @@ extern "C" void* memcpy(void*d,const void*s,usz n){u8*a=(u8*)d;const u8*b=(const
 extern u8 __heap_base;static usz top=0;
 EX void* alloc(usz n){if(!top)top=((usz)&__heap_base+15)&~(usz)15;usz p=top;top=(top+n+15)&~(usz)15;usz need=(top+65535)>>16,cur=__builtin_wasm_memory_size(0);if(need>cur&&__builtin_wasm_memory_grow(0,need-cur)==(usz)-1)return 0;memset((void*)p,0,n);return (void*)p;}
 static inline float sq(float x){return __builtin_sqrtf(x);}static inline float fabsf_(float x){return __builtin_fabsf(x);}static inline float mn(float a,float b){return a<b?a:b;}static inline float mx(float a,float b){return a>b?a:b;}static inline float cl(float x){return mn(mx(x,0),1);}
+static const int KP=6;
 static inline float mix_(float m){return .0034f-.0026f*m;}static u32 seed=1;static inline float rnd(){seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;return (seed&0xffffff)/16777216.f;}
 // ---------- (1) 溶け
-struct Melt{int n,t;float*p0,*ps,*c,*D,*o;u32*ix;float*m,*pos,*nor,*wet;float sink,melted;int active;float maxY;float*tmp;float floorY,fig;};static Melt M[4];
+struct Melt{int n,t;float*p0,*ps,*c,*D,*o;u32*ix;float*m,*pos,*nor,*wet;float sink,melted;int active;float maxY;float*tmp;float floorY,fig;u32*nid;float*nf_;int nn;float*nt,*ns;float front;float*kq;signed char*km;float*bp;int*ki;int nk;};static Melt M[4];
 EX Melt* meltInit(int k,int n,int t){Melt&a=M[k];a.n=n;a.t=t;a.p0=(float*)alloc(n*12);a.ps=(float*)alloc(n*12);a.c=(float*)alloc(n*12);a.D=(float*)alloc(n*4);a.o=(float*)alloc(n*4);a.ix=(u32*)alloc(t*12);a.m=(float*)alloc(n*4);a.pos=(float*)alloc(n*12);a.nor=(float*)alloc(n*12);a.wet=(float*)alloc(n*8);a.tmp=(float*)alloc(n*4);a.sink=0;a.melted=0;a.active=0;return &a;}
+// 枝分かれの骨組み: nt[12] = {軸x,y,z, 親, Tin, Tout, 太さ, 接地, 残す, 座り込み, 平均半径, -}  ns[12] = {溶けた割合q, 外側に残る長さE, 溶けた長さC, 先端x,y,z, 子の最小q, -, いまの軸x,y,z, 縮み}
+EX Melt* meltTree(int k,int nn){Melt&a=M[k];a.nn=nn;a.nid=(u32*)alloc(a.n*4);a.nf_=(float*)alloc(a.n*4);a.nt=(float*)alloc(nn*48);a.ns=(float*)alloc(nn*48);a.front=0;return &a;}
+// 太い所の溶け姿: kq[姿K×頂点nk×3] 位置, km 法線(int8), ki[頂点]=姿の番号(-1=なし), bp[節×(K+1)×6] 枝の軸と収まり先
+EX Melt* meltPose(int k,int nk){Melt&a=M[k];a.nk=nk;a.kq=(float*)alloc(nk*3*KP*4);a.km=(signed char*)alloc(nk*3*KP);a.ki=(int*)alloc(a.n*4);a.bp=(float*)alloc(a.nn*(KP+1)*24);return &a;}
+static const float NH=.034f;
+struct Ax{float x,y,z;};static inline Ax axis(const float*A,const float*B,float g,float f){g*=.5f-f;return Ax{A[0]+(A[0]-B[0])*g,A[1]+(A[1]-B[1])*g,A[2]+(A[2]-B[2])*g};}
+static inline float gk(const float*nt,int a){const float*A=nt+a*12,*B=nt+(int)A[3]*12;float x=A[0]-B[0],y=A[1]-B[1],z=A[2]-B[2],l=sq(x*x+y*y+z*z)+1e-6f;return l<NH?1.f:NH/l;}
+static inline float tipR(const float*N,const float*A,float f){float on=cl((N[2]+N[0]*NH)*30.f);if(on<=0)return 1;float x=mx(N[1]+(f-N[0])*NH,0),t=1-cl(x/(A[6]*.95f+.004f)),k=cl(x/(A[6]*2.6f+.03f));return 1-on+on*sq(mx(1-t*t,0))*(.55f+.45f*k*(2-k));}
 // 熱源: hx[] = {x,y,z,半径,速さ(m/s)} 局所座標。返り値=今回溶けた量（体積の目安, m^3相当）
 EX float meltStep(int k,float dt,const float*hx,int nh,float ambient){Melt&a=M[k];float dv=0;double acc=0;int n=a.n;const float*p=a.pos;float*m=a.m;const float*D=a.D;
  for(int i=0;i<n;i++){float x=p[i*3],y=p[i*3+1],z=p[i*3+2];float r=ambient;for(int h=0;h<nh;h++){const float*H=hx+h*5;float dx=x-H[0],dy=y-H[1],dz=z-H[2];float d2=dx*dx+dy*dy*.7f+dz*dz,R=H[3];float q=1-d2/(R*R);q=mx(q,0);r+=H[4]*q*q*(3-2*q);}
   float lim=D[i]*1.02f+.004f;float o=m[i],v=mn(o+r*dt,lim);m[i]=v;dv+=(v-o);acc+=v/lim;}
  // 熱の伝わり: 溶け量の割合を隣どうしでならす（細い所だけ先に消えて棘になるのを防ぐ）。全体の平均から大きく遅れた所は追いつく
  {float*T=a.tmp;const u32*I=a.ix;for(int i=0;i<n;i++)T[i]=0;for(int i=0;i<n;i++)a.wet[i*2+1]=m[i]/D[i];const float*r=a.wet+1;float*o=a.o;if(o[0]==0){for(int t=0;t<a.t*3;t++)o[I[t]]+=2;for(int i=0;i<n;i++)o[i]=o[i]>0?1/o[i]:0;}for(int t=0;t<a.t;t++){u32 A=I[t*3],B=I[t*3+1],C=I[t*3+2];float x=r[A*2],y=r[B*2],z=r[C*2];T[A]+=y+z;T[B]+=x+z;T[C]+=x+y;}for(int i=0;i<n;i++){float v=T[i]*o[i];m[i]+=(v*D[i]-m[i])*.55f*(o[i]>0?1.f:0.f);float lo=(a.melted-.15f)*D[i];if(m[i]<lo)m[i]+=(lo-m[i])*mn(1.f,dt*2.5f);}}
- a.melted=(float)(acc/n);return dv*2.2e-4f;}
+ a.melted=(float)(acc/n);
+ // 溶けの前線: 細い先端から付け根へ。触れた熱の近くは先に進み、残りは全体の溶け具合に合わせて追いつく
+ if(a.nn){float fs=0;int nf=0;for(int i=0;i<n;i+=5)if(a.nid[i]){fs+=cl(m[i]/D[i]);nf++;}a.fig=nf?fs/nf:0;float ft=cl((a.fig-.010f)/.78f);ft=sq(ft)*sq(sq(ft))*1.14f;if(ft>a.front)a.front+=(ft-a.front)*mn(1.f,dt*5.f);
+  float*S=a.ns;const float*nt=a.nt;for(int j=0;j<a.nn;j++)S[j*12+6]=1;for(int j=a.nn-1;j>1;j--){float*N=S+j*12;const float*A=nt+j*12;if(A[8]>.5f){N[0]=0;continue;}float w=mx(A[5]-A[4],1e-4f);if(N[6]>=1&&N[0]<1){float r=0;for(int h=0;h<nh;h++){const float*H=hx+h*5;float dx=A[0]-H[0],dy=A[1]-H[1],dz=A[2]-H[2],q=1-(dx*dx+dy*dy+dz*dz)/(H[3]*H[3]*.6f);q=mx(q,0);r+=H[4]*q;}N[0]=mn(1.f,N[0]+dt*r*2.2f/w);}float g=cl((a.front*2.0f-.02f-A[4])/w);if(g>N[0])N[0]=g;int p=(int)A[3];if(N[0]<S[p*12+6])S[p*12+6]=N[0];}}
+ return dv*2.2e-4f;}
 // 形の更新: 細部→なめらか版→中軸 へ。全体は台座の溶けに合わせて沈む（浮いて見えない）
 EX void meltShape(int k){Melt&a=M[k];int n=a.n;float mb=0;int nb=0;for(int i=0;i<n;i+=7)if(a.p0[i*3+1]<a.maxY){mb+=cl(a.m[i]/(a.D[i]+.004f));nb++;}
  float b=nb?mb/nb:0;float tgt=cl((b-.12f)/.80f);tgt=tgt*tgt*(3-2*tgt)*.985f;a.sink+=(tgt-a.sink)*.12f;float sy=1-a.sink,wx=1+.16f*a.sink;float fl=cl((a.sink-.42f)/.55f);fl=fl*fl*(3-2*fl);
  const float*p0=a.p0,*ps=a.ps,*c=a.c;float*P=a.pos;
- // 台の上の像: 先端は付け根へ縮みながら、全体はろうのように台へ沈む（頂点ごとにばらばらに縮めると膜や板が残るため、沈み方は像でひとつ）
- const float F=a.floorY;float fs=0;int nf=0;for(int i=0;i<n;i+=5)if(p0[i*3+1]>F+.05f){fs+=cl(a.m[i]/a.D[i]);nf++;}float ft=nf?cl((fs/nf-.14f)/.80f):0;ft=ft*sq(ft);a.fig+=(ft-a.fig)*.15f;const float fg=a.fig;
- for(int i=0;i<n;i++){float s=cl(a.m[i]/a.D[i]);float q=cl(s*2.0f);q=q*q*(3-2*q);float e=s*s*(.45f+.55f*s);float u=1-q;float fk=cl((p0[i*3+1]-F)*7.f),ee=e+(s*(.30f+.28f*s)-e)*fk,xk=1-.42f*fg*fk;for(int j=0;j<3;j++){float v=p0[i*3+j]*u+ps[i*3+j]*q;v+=(c[i*3+j]-v)*ee;if(j==1){if(v>F)v=F-.05f*fg+(v-F)*(1-fg);}else v*=xk;P[i*3+j]=v*(j==1?sy:wx);}if(fl>0){float x=P[i*3],z=P[i*3+2],r=sq(x*x+z*z)+1e-5f,c=x/r,d=z/r;float w=1+.16f*(3*c-4*c*c*c)+.11f*(d*(16*d*d*d*d-20*d*d+5))+.07f*(2*c*d);float k=1-fl*(.30f+.16f*w)-fl*.22f*cl((r-.72f)*2.2f);P[i*3]=x*k*(1-fl*.10f*(1-w)*3);P[i*3+2]=z*k*(1+fl*.10f*(1-w)*3);}a.wet[i*2]=cl(a.m[i]*55.f);a.wet[i*2+1]=s;}
+ // 台の上の像: 細い枝（角・耳・脚・尾・羽根の先・花びら）は骨組みに沿って先端から消える。胴・首・頭は、あらかじめ計算した「なめらかに痩せて台の上の丸い山になる」姿をたどる
+ const float F=a.floorY,fr=a.front,S1=cl((fr-.60f)/.54f),RY=1-S1*S1*(3-2*S1),RX=.45f+.55f*sq(RY),Fc=F-.031f*cl(fr*4.f),tg=cl((fr-.03f)/.86f);float*S=a.ns;const float*nt=a.nt;const float cx=a.nn?nt[12]:0,cz=a.nn?nt[14]:0;const bool on=a.nn&&fr>0;
+ #define FIN(X,Y,Z) X=cx+(X-cx)*RX;Z=cz+(Z-cz)*RX;Y=F+(Y-F)*RY-.05f*(1-RY)
+ if(a.nn){const float xg=tg*KP;const int kg=xg>=KP?KP-1:(int)xg;const float ug=xg-kg;
+  for(int j=0;j<a.nn;j++){float*N=S+j*12;const float*B=a.bp+(j*(KP+1)+kg)*6;N[1]=N[2]=0;for(int d=0;d<3;d++){N[8+d]=B[d]+(B[6+d]-B[d])*ug;N[3+d]=B[3+d]+(B[9+d]-B[3+d])*ug;}FIN(N[8],N[9],N[10]);FIN(N[3],N[4],N[5]);if(nt[j*12+11]>.5f)N[4]=mn(N[4],Fc);N[11]=gk(nt,j);}
+  for(int j=a.nn-1;j>1;j--){float*N=S+j*12;int p=(int)nt[j*12+3];float e=(1-N[0])*NH+N[1],d=N[0]*NH+N[2];if(N[0]>=1)e=0;if(e>S[p*12+1])S[p*12+1]=e;if(d>S[p*12+2])S[p*12+2]=d;}
+  for(int j=2;j<a.nn;j++){float*N=S+j*12;const float*A=nt+j*12;int p=(int)A[3];if(A[8]>.5f||nt[p*12+8]>.5f)continue;const float*Q=S+p*12,*B=nt+p*12;if(A[7]>.5f){if(B[7]>.5f&&B[8]<.5f){N[3]=Q[3];N[5]=Q[5];}else{N[3]=N[8];N[5]=N[10];}N[4]=Fc;continue;}if(Q[0]>=1){N[3]=Q[3];N[4]=Q[4];N[5]=Q[5];continue;}
+   int pp=(int)B[3];if(Q[0]>0){Ax c1=axis(Q+8,S+pp*12+8,Q[11],Q[0]);N[3]=c1.x;N[4]=c1.y;N[5]=c1.z;continue;}
+   Ax o=axis(A,B,N[11],1);const float*G=nt+pp*12;float dx=B[0]-G[0],dy=B[1]-G[1],dz=B[2]-G[2],l=dx*dx+dy*dy+dz*dz+1e-6f;float f0=cl(.5f-((o.x-B[0])*dx+(o.y-B[1])*dy+(o.z-B[2])*dz)/(l*Q[11]));Ax c0=axis(B,G,Q[11],f0),c1=axis(Q+8,S+pp*12+8,Q[11],f0);float R=tipR(Q,B,f0)*.86f;N[3]=c1.x+(o.x-c0.x)*R;N[4]=c1.y+(o.y-c0.y)*R;N[5]=c1.z+(o.z-c0.z)*R;}}
+ for(int i=0;i<n;i++){float s=cl(a.m[i]/a.D[i]);const int nd=on?(int)a.nid[i]:0,ki=on?a.ki[i]:-1;
+  if(ki>=0){float t=cl(tg+.26f*(s-a.fig)*cl(fr*8.f)*(1-tg))*KP;int k0=t>=KP?KP-1:(int)t;float w=t-k0;const float*A=k0?a.kq+(k0-1)*a.nk*3+ki*3:p0+i*3,*B=a.kq+k0*a.nk*3+ki*3;float x=A[0]+(B[0]-A[0])*w,y=A[1]+(B[1]-A[1])*w,z=A[2]+(B[2]-A[2])*w;{float hs=1-cl((p0[i*3+1]-F-.006f)*18.f);if(hs>0){hs=hs*hs*(3-2*hs)*cl(fr*7.f);y+=(mn(y,Fc-.010f)-y)*hs;}}y=mx(y,F-.075f);FIN(x,y,z);P[i*3]=x*wx;P[i*3+1]=y*sy;P[i*3+2]=z*wx;}
+  else if(nd){const float*N=S+nd*12;if(N[0]>=1){P[i*3]=N[3]*wx;P[i*3+1]=N[4]*sy;P[i*3+2]=N[5]*wx;}else{float q=cl(s*2.0f);q=q*q*(3-2*q);float u=1-q;const float*A=nt+nd*12;int p=(int)A[3];float f=mx(a.nf_[i],N[0]);Ax c0=axis(A,nt+p*12,N[11],f),c1=axis(N+8,S+p*12+8,N[11],f);float R=tipR(N,A,f)*(1-.16f*s);if(N[1]<=0&&a.nf_[i]<N[0])R=0;float x=p0[i*3]*u+ps[i*3]*q-c0.x,y=p0[i*3+1]*u+ps[i*3+1]*q-c0.y,z=p0[i*3+2]*u+ps[i*3+2]*q-c0.z;P[i*3]=(c1.x+x*R)*wx;P[i*3+1]=mx(c1.y+y*R,Fc)*sy;P[i*3+2]=(c1.z+z*R)*wx;}}
+  else{float q=cl(s*2.0f);q=q*q*(3-2*q);float u=1-q,e=s*s*(.45f+.55f*s);for(int j=0;j<3;j++){float v=p0[i*3+j]*u+ps[i*3+j]*q;v+=(c[i*3+j]-v)*e;if(on&&j==1&&v>Fc)v=Fc;P[i*3+j]=v*(j==1?sy:wx);}}if(fl>0){float x=P[i*3],z=P[i*3+2],r=sq(x*x+z*z)+1e-5f,c=x/r,d=z/r;float w=1+.16f*(3*c-4*c*c*c)+.11f*(d*(16*d*d*d*d-20*d*d+5))+.07f*(2*c*d);float k=1-fl*(.30f+.16f*w)-fl*.22f*cl((r-.72f)*2.2f);P[i*3]=x*k*(1-fl*.10f*(1-w)*3);P[i*3+2]=z*k*(1+fl*.10f*(1-w)*3);}a.wet[i*2]=cl(a.m[i]*55.f);a.wet[i*2+1]=s;}
  float*N=a.nor;memset(N,0,n*12);const u32*I=a.ix;for(int t=0;t<a.t;t++){u32 A=I[t*3]*3,B=I[t*3+1]*3,C=I[t*3+2]*3;float ax=P[B]-P[A],ay=P[B+1]-P[A+1],az=P[B+2]-P[A+2],bx=P[C]-P[A],by=P[C+1]-P[A+1],bz=P[C+2]-P[A+2];float x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;N[A]+=x;N[A+1]+=y;N[A+2]+=z;N[B]+=x;N[B+1]+=y;N[B+2]+=z;N[C]+=x;N[C+1]+=y;N[C+2]+=z;}
- for(int i=0;i<n;i++){float x=N[i*3],y=N[i*3+1],z=N[i*3+2];float l=1/sq(x*x+y*y+z*z+1e-20f);N[i*3]=x*l;N[i*3+1]=y*l;N[i*3+2]=z*l;}}
+ for(int i=0;i<n;i++){float x=N[i*3],y=N[i*3+1],z=N[i*3+2];float l=1/sq(x*x+y*y+z*z+1e-20f);x*=l;y*=l;z*=l;
+  if(on&&a.ki[i]>=0){const float s=a.wet[i*2+1];float t=cl(tg+.26f*(s-a.fig)*cl(fr*8.f)*(1-tg))*KP;int k0=t>=KP?KP-1:(int)t;float w=t-k0;const signed char*B=a.km+k0*a.nk*3+a.ki[i]*3,*A=k0?B-a.nk*3:B;float g=k0?1:w*w*(3-2*w),X=(A[0]+(B[0]-A[0])*w)*RY/RX,Y=A[1]+(B[1]-A[1])*w,Z=(A[2]+(B[2]-A[2])*w)*RY/RX,L=g/(sq(X*X+Y*Y+Z*Z)+1e-6f);x=x*(1-g)+X*L;y=y*(1-g)+Y*L;z=z*(1-g)+Z*L;{float hs=1-cl((p0[i*3+1]-F-.006f)*18.f);hs=hs*hs*(3-2*hs)*cl(fr*7.f)*.95f;if(hs>0){x*=1-hs;z*=1-hs;y=y*(1-hs)+hs;}}float r=1/(sq(x*x+y*y+z*z)+1e-9f);x*=r;y*=r;z*=r;}
+  else if(on&&a.nid[i]){const float*N=S+a.nid[i]*12;if(N[0]>=1&&N[4]<=Fc+.002f){x=z=0;y=1;}}else if(on&&p0[i*3+1]>Fc-.004f){float hs=cl(fr*7.f);x*=1-hs;z*=1-hs;y=y*(1-hs)+hs;}
+  N[i*3]=x;N[i*3+1]=y;N[i*3+2]=z;}}
 // 光線に最も近い生きた頂点（幼児向けに当たりを太くする）。返り値=頂点番号 / 距離は out
 EX int meltPick(int k,float ox,float oy,float oz,float dx,float dy,float dz,float rad,float*out){Melt&a=M[k];float best=1e9;int bi=-1;for(int i=0;i<a.n;i++){if(a.wet[i*2+1]>.97f)continue;float x=a.pos[i*3]-ox,y=a.pos[i*3+1]-oy,z=a.pos[i*3+2]-oz;float t=x*dx+y*dy+z*dz;float d2=x*x+y*y+z*z-t*t;if(d2>rad*rad)continue;float s=t+sq(d2)*3.5f;if(s<best){best=s;bi=i;}}out[0]=best;return bi;}
 // 溶けている頂点を無作為に選ぶ（しずくの出所）
