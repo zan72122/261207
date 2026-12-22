@@ -44,7 +44,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  if(hand>.5){float z=(vM.z-.5)*.024+(vnoise(p*330.)-.5)*.0011;float dw=max(0.,vM.w-.5)*2.,pw=max(0.,.5-vM.w)*2.;float cr=0.;for(int i=0;i<6;i++){float o=-.0042+.00165*float(i)+.0004*sin(float(i)*4.7);float wd=.00030+.00012*sin(float(i)*2.3);cr+=exp(-pow((z-o)/wd,2.))*(.55+.45*vnoise(vec3(p.yz*260.,float(i)*9.)))*exp(-o*o/.000012);}
   float pc=exp(-pow(z/.00055,2.))+.5*exp(-pow((z-.0016)/.0004,2.));float hf=(1.-smoothstep(.0009,.0024,px))/max(fade,.05);h-=(cr*dw*.00034+pc*pw*.00055)*(1.-nail)*hf;alb*=1.-vec3(.13,.25,.27)*min(1.,cr*dw+pc*pw*1.2)*(1.-nail);
   vec2 c2=cell(p*820.);h+=(c2.y-c2.x)*.00005*(1.-nail);float vein=smoothstep(.10,.0,abs(fbm(p*vec3(26.,26.,26.)+4.,2)-.5))*(1.-dw)*(1.-pw);alb=mix(alb,alb*vec3(.93,.965,1.0),vein*.5);}
- N=bump(vW,N,h*fade*1.6);
+ N=bump(vW,N,h*fade*2.3);
  float rough=mix(.46,.36,tz*face)+.12*mot+.08*mot3;rough=mix(rough,.235+.10*vnoise(p*vec3(900.,200.,200.)),lip);rough=mix(rough,.18,nail);
  float wet=smoothstep(.0022,.0,abs(length((vec2(ax,p.y)-vec2(.0300,1.5449))/vec2(1.,.46))-.0118))*step(.118,p.z);rough=mix(rough,.2,wet*.6);
  // 2ローブ鏡面 + SSS 拡散
