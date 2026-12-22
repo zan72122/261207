@@ -2263,7 +2263,7 @@ function grabMove(G, ray) {
   G.tgt = [clamp(n[0], -1.10, 1.10), clamp(n[1], 0.06, 1.72), clamp(n[2], -0.66, 0.66)]; stg.quiet = 0; stg.idle = 0;
 }
 function grabEnd(G) {
-  if (!G.on) return; G.on = false; stg.settle = 0.45; if (G.path > 0.12) stg.hold = 0.9; const c = stg.A;
+  if (!G.on) return; G.on = false; stg.settle = 0.45; if (G.path > 0.12) stg.hold = 0.9; const c = stg.A; if (!c) return;
   c.lxv += clamp(G.V[0], -2, 2) * 0.9; c.bump(-0.6);
 }
 function pokeStage(ray, soft) {                         // ぽん、と押す
@@ -2392,7 +2392,7 @@ function tickSinks(dt) {
   }
 }
 const stageRec = () => ({ d: stg.A.def.n, L: stg.cur.L, T: stg.cur.T, S: stg.cur.S, mir: stg.cur.mir, seed: stg.cur.seed, pig: stg.pig, by: stg.by, age: 0, vol: stg.mass });
-function tidy() { const S = stg, c = S.cl; for (let i = 0; i < 3; i++) morphTo(c, S.T, 1, 14, 0.05); const B = c.bb; reinit(c.phi, B[0] - 5, B[1] + 5, B[2] - 3, B[3] + 5, B[4] - 5, B[5] + 5, 2); dropIslands(c); c.dirty = true; S.fin = 1; }     // さいごの整え（いのちが宿る少し前に）
+function tidy() { const S = stg, c = S.cl; for (let i = 0; i < 3; i++) morphTo(c, S.T, 1, 14, 0.05); const B = c.bb; reinit(c.phi, B[0] - 5, B[1] + 5, B[2] - 3, B[3] + 5, B[4] - 5, B[5] + 5, 2); dropIslands(c); for (let i = 0; i < 3; i++) diffusePig(c, 0.5); c.dirty = true; S.fin = 1; }     // さいごの整え（いのちが宿る少し前に）
 function becomeAlive() {
   const S = stg, A = S.A, c = S.cl; if (!S.fin) tidy(); S.mode = 'alive'; S.done = true; S.alive = 0; S.dance = 0; S.hopV = 2.5; S.gT = S.g = A.g = 1;
   S.fin = 0; measure(c, true); c.dirty = false; remesh(true); A.setPig(avgPig(c));
