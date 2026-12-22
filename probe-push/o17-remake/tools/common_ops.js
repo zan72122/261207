@@ -13,7 +13,7 @@ const H=require('./harness.js');
  const st=()=>g.ev(()=>({st:ST,sT,see:EYE_P.see,x:cat.px,z:cat.pz}));
  const wait=async(f,max)=>{for(let i=0;i<max;i+=4){const s=await st();if(f(s))return true;await g.step(4)}return false};
  const N=op==='shuttle'?4:6,films=[];
- for(let i=1;i<=N;i++){const l0=await g.ev(()=>LOG.length?LOG[LOG.length-1][0]:0),c0=await g.ev(()=>caught);const on=out&&(!sel||sel.includes(i));if(on)g.rec();
+ for(let i=1;i<=N;i++){const l0=await g.ev(()=>LOG.length?LOG[LOG.length-1][0]:0),c0=await g.ev(()=>caught);const on=out&&(!sel||sel.includes(i));if(on)g.rec(+(process.env.REC||5));
   const twist=i===N;
   if(op==='hide'){const R=[-1.0,.17,.2];await go(R,24);await wait(s=>s.see&&['watch','stalk','crouch','chase','bat'].includes(s.st)&&s.x>-1,300);await g.step(20);
    await go([-1.72,.17,-1.14],14);await g.step(90);await go(twist?R:[-2.45,.17,.12],8);await g.step(100)}
@@ -26,4 +26,4 @@ const H=require('./harness.js');
    if(!twist)await go([cl(P[0]+1.5,-2.8,2.8),.17,P[2]],10);await g.step(twist?200:80)}
   const r=await g.ev(([l0,c0])=>({流れ:LOG.filter(a=>a[0]>l0&&a[1].includes('>')).map(a=>a[1].split('>')[1]).join('>'),捕獲:caught-c0,猫:[cat.px,cat.pz].map(v=>+v.toFixed(2)).join()}),[l0,c0]);
   console.log(i+'回目'+(twist?'(裏をかく)':''),JSON.stringify(r));if(on){films.push(...g.frames);g.frames=null}}
- if(out)H.video(films,require('path').resolve(out),12);console.log('errors',g.errors.length,g.errors.slice(0,3));await g.close()})().catch(e=>{console.error(e);process.exit(1)});
+ if(out)H.video(films,require("path").resolve(out),60/(+(process.env.REC||5)));console.log('errors',g.errors.length,g.errors.slice(0,3));await g.close()})().catch(e=>{console.error(e);process.exit(1)});
