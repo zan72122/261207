@@ -29,7 +29,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   // right hand reaches the unicorn's cheek
   {vec3 nn=normalize(vec3(.80f,.45f,.40f));vec3 fd=normalize(vec3(-.55f,.80f,.02f));vec3 pn=normalize(-nn);fd=normalize(fd-pn*dot(fd,pn));vec3 wr=gHandTarget+nn*.030f-fd*.110f;armIK(H,".R",wi.pt(wr),wd({.30f,-.90f,.25f}),wd(fd),wd(pn));curl(H,".R",2,11,12,7,4);curl(H,".R",3,4,9,6,0);curl(H,".R",4,-5,6,5,-3);curl(H,".R",5,-14,4,4,-8);curl(H,".R",1,-4,4,8);/* fanned: index and middle rest on the ice, ring and little finger lift */}
   // left hand rests lightly on the skirt
-  {vec3 S=H.world.pt(H.jpos("upperarm01.L"));vec3 wr=S+vec3(.155f,-.455f,.20f);armIK(H,".L",wi.pt(wr),wd({.75f,-.1f,-.75f}),wd({.12f,-.62f,.62f}),wd({-.35f,-.70f,-.35f}));curl(H,".L",2,3,12,8,3);curl(H,".L",3,8,17,10,1);curl(H,".L",4,12,20,12,-1);curl(H,".L",5,8,18,12,-5);curl(H,".L",1,12,8,8);}
+  {vec3 S=H.world.pt(H.jpos("upperarm01.L"));vec3 wr=S+vec3(.155f,-.455f,.20f);armIK(H,".L",wi.pt(wr),wd({.75f,-.1f,-.75f}),wd({.12f,-.62f,.62f}),wd({-.35f,-.70f,-.35f}));curl(H,".L",2,3,12,8,3);curl(H,".L",3,8,17,10,1);curl(H,".L",4,12,20,12,-1);curl(H,".L",5,8,18,12,-5);curl(H,".L",1,12,10,10,-26);}
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}
