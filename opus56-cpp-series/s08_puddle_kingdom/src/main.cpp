@@ -18,8 +18,10 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
 static void lights(World&w){Scene&s=w.s;buildSky(s);
   s.sun.dir=SUNDIR;s.sun.sinA=.010f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.075f,66,E("SI",13.f));
   auto soft=[&](vec3 c,vec3 t,float hu,float hv,vec3 L,float sp){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hu,v*hv,L,false,sp);auto&q=s.quads.back();if(dot(t-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}};
-  soft({E("KX",-2.4f),E("KY",2.7f),E("KZ",3.6f)},{.60f,1.35f,.1f},.75f,.60f,lightcol(.040f,68,E("KI",9.f)),.30f);          // warm bounce from the sunlit square, camera left
-  if(E("EI",12.f)>0)soft({-.95f,1.75f,2.6f},{.57f,1.50f,.12f},.16f,.26f,lightcol(.018f,78,E("EI",12.f)),.14f);            // eye light
+  soft({E("KX",-2.4f),E("KY",2.7f),E("KZ",3.6f)},{.60f,1.35f,.1f},.85f,.70f,lightcol(.030f,66,E("KI",13.f)),.30f);          // warm bounce from the sunlit square, camera left
+  if(E("EI",12.f)>0)soft({-.95f,1.75f,2.6f},{.57f,1.50f,.12f},.24f,.34f,lightcol(.014f,70,E("EI",6.f)),.16f);
+  soft({-2.3f,1.35f,4.3f},KING+vec3(.05f,.20f,.1f),.40f,.30f,lightcol(.030f,72,E("FI",11.f)),.12f); // the same bounce light, reaching the little town
+  soft({3.3f,2.50f,-2.65f},{3.3f,1.0f,-2.70f},.95f,.55f,lightcol(.105f,66,E("II",7.f)),1.f); // lamps inside the shop            // eye light
   s.haze=E("HZ",.006f);s.hazeCol=oklch(.96f,.03f,75);s.fog=E("FG",.011f);
 }
 int main(int argc,char**argv){setvbuf(stdout,nullptr,_IOLBF,0);std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};

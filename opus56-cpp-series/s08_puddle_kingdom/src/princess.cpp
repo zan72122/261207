@@ -36,7 +36,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   // right arm floats out over the water for balance, hand open towards the kingdom
   {vec3 S=H.world.pt(H.jpos("upperarm01.R"));vec3 wr=S+vec3(-.395f,-.185f,.170f);armIK(H,".R",wi.pt(wr),wd({.05f,-.75f,-.65f}),wd({-.90f,.10f,.36f}),wd({-.10f,-.93f,.30f}));curl(H,".R",2,-4,6,4,5);curl(H,".R",3,4,10,6,1);curl(H,".R",4,8,13,8,-2);curl(H,".R",5,2,10,8,-8);curl(H,".R",1,6,8,6,-8);}
   // left hand lifts the skirt between thumb and fingertips
-  {vec3 S=H.world.pt(H.jpos("upperarm01.L"));vec3 wr=S+vec3(.215f,-.425f,.140f);vec3 fd=normalize(vec3(.38f,-.80f,.40f)),pn=normalize(vec3(-.70f,-.45f,-.15f));armIK(H,".L",wi.pt(wr),wd({.65f,.05f,-.85f}),wd(fd),wd(pn));curl(H,".L",2,34,38,18,2);curl(H,".L",3,38,40,20,0);curl(H,".L",4,34,36,20,-1);curl(H,".L",5,24,28,18,-4);curl(H,".L",1,26,16,18,-6);}
+  {vec3 S=H.world.pt(H.jpos("upperarm01.L"));vec3 wr=S+vec3(.275f,-.395f,.150f);vec3 fd=normalize(vec3(.38f,-.80f,.40f)),pn=normalize(vec3(-.70f,-.45f,-.15f));armIK(H,".L",wi.pt(wr),wd({.65f,.05f,-.85f}),wd(fd),wd(pn));curl(H,".L",2,34,38,18,2);curl(H,".L",3,38,40,20,0);curl(H,".L",4,34,36,20,-1);curl(H,".L",5,24,28,18,-4);curl(H,".L",1,26,16,18,-6);}
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}
@@ -79,7 +79,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     {float sm=smooth(-.02f,.14f,scalpMask(Q));col=mix(col,oklch(.50f,.075f,55),.75f*sm);}
     s.base=col;s.sss=true;s.sssW=mix(.60f,.80f,lips);s.sssMfp=mix(vec3(1.55f,.62f,.34f),vec3(1.2f,.4f,.3f),lips)*.001f;
     // --- specular: oilier T-zone, moist lips, lacquered nails
-    float tz=sat(nose+G({0,eL.y+.45f,eL.z+.3f},{.25f,.25f,.4f}));s.ior=1.44f;s.spec=1.35f;s.rough=.40f-.07f*tz-.05f*eyeRing-.05f*cheek+.08f*fine;s.coat=.62f+.38f*tz+.25f*sat(cheek);s.coatRough=.235f+.06f*fine;s.coatIor=1.4f;
+    float tz=sat(nose+G({0,eL.y+.45f,eL.z+.3f},{.25f,.25f,.4f}));s.ior=1.44f;s.spec=1.35f;s.rough=.40f-.07f*tz-.05f*eyeRing-.05f*cheek+.08f*fine;s.coat=.40f+.30f*tz+.15f*sat(cheek);s.coatRough=.29f+.06f*fine;s.coatIor=1.4f;
     if(lips>0){s.rough=mix(s.rough,.30f,lips);s.coat=mix(s.coat,1.f,lips);s.coatRough=mix(s.coatRough,.12f,lips);}if(nail>0){s.coat=mix(s.coat,1.f,nail);s.coatRough=mix(s.coatRough,.07f,nail);}
     // --- micro relief in rest space: pores, fine lines, lip creases
     if(h.pix<.0006f){float e=std::max(.00006f,h.pix*.6f);float kf=(1-smooth(.0002f,.0006f,h.pix))*.72f*smooth(.10f,.55f,std::fabs(dot(h.ns,h.wo)));float pore=.000062f*sat(.30f+tz+.8f*cheek);float eM=e*1000.f;Frame fr(h.ns);// map world tangent to rest space approx: use identity (pose rotation only affects pattern orientation)
