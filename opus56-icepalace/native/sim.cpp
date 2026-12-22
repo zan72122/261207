@@ -89,7 +89,7 @@ EX void clothStep(float dt,int sub,float rv,float floorY,const float*K,const flo
    float D=sq(rv*rv+(rw[r]+rw[r-1])*(rw[r]+rw[r-1])*.25f);for(int c=0;c<CC;c++){con(a+c,b+(c+1)%CC,D,aS,w0,1,false);con(b+c,a+(c+1)%CC,D,aS,1,w0,false);}
    for(int c=0;c<CC;c++)con(b+c,b+(c+3)%CC,L*3.f*.985f,aB*3.f,1,1,false);
    if(r>1)for(int c=0;c<CC;c++)con((r-2)*CC+c,b+c,rv*2,aBv,r==2?0.f:1.f,1,false);}
-  for(int i=CC;i<n;i++){float*p=cp+i*3;float t=cl((K[4]-p[1])/(K[4]-K[5]));float R=K[2]+(K[3]-K[2])*sq(t)*(.55f+.45f*t);float x=p[0]-K[0],z=(p[2]-K[1])/K[6];float d=sq(x*x+z*z)+1e-6f;if(d<R){float q=R/d;float nx=x*q,nz=z*q*K[6];float fr=.25f;p[0]+=(K[0]+nx-p[0]);p[2]+=(K[1]+nz-p[2]);p[1]+=(cx[i*3+1]-p[1])*fr*.3f;}
+  for(int i=CC;i<n;i++){float*p=cp+i*3;float t=cl((K[4]-p[1])/(K[4]-K[5]));float R=K[2]+(K[3]-K[2])*sq(t)*(.55f+.45f*t);float ox=K[0]+K[7]*t*t,oz=K[1]+K[8]*t*t;/*中の輪骨は裾ほど遅れて振れる*/float x=p[0]-ox,z=(p[2]-oz)/K[6];float d=sq(x*x+z*z)+1e-6f;if(d<R){float q=R/d;float nx=x*q,nz=z*q*K[6];float fr=.25f;p[0]=ox+nx;p[2]=oz+nz;p[1]+=(cx[i*3+1]-p[1])*fr*.3f;}
    for(int j=0;j<ns;j++){const float*S=sp+j*4;float a=p[0]-S[0],b=p[1]-S[1],c=p[2]-S[2];float l=sq(a*a+b*b+c*c)+1e-6f;if(l<S[3]){float q=(S[3]-l)/l;p[0]+=a*q;p[1]+=b*q;p[2]+=c*q;}}
    if(p[1]<floorY){p[1]=floorY;float f=.35f;p[0]+=(cx[i*3]-p[0])*f;p[2]+=(cx[i*3+2]-p[2])*f;}}
   // 折れ返り防止: どの段でも、腰から見た列の並び順（方位）を必ず保つ。逆転・詰まりは接線方向へ押し広げる
