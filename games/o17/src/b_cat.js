@@ -35,7 +35,7 @@ function sdf(p){const g=[9,9,9,9,9,9];for(const o of prims){const d=dPrim(p,o);g
  for(let i=1;i<6;i++)d=smin(d,g[i],i<5?.05:.04);
  if(p[2]>.55&&p[1]>.7)for(const s of[1,-1]){const e=ER_+.004-hypot(p[0]-EYE[0]*s,p[1]-BJ.hea[1]-EYE[1],p[2]-BJ.hea[2]-EYE[2]);d=-smin(-d,-e,.018)}return d}
 const nrmAt=(p,e=.004)=>norm([sdf([p[0]+e,p[1],p[2]])-sdf([p[0]-e,p[1],p[2]]),sdf([p[0],p[1]+e,p[2]])-sdf([p[0],p[1]-e,p[2]]),sdf([p[0],p[1],p[2]+e])-sdf([p[0],p[1],p[2]-e])]);
-function buildCat(){const s=.0165,o=[-.40,-.03,-1.16],n=[49,79,126],[nx,ny,nz]=n,V=new Float32Array(nx*ny*nz).fill(1),id=(i,j,k)=>i+nx*(j+ny*k),b=4;
+function buildCat(){const s=.0182,o=[-.40,-.035,-1.16],n=[45,71,114],[nx,ny,nz]=n,V=new Float32Array(nx*ny*nz).fill(1),id=(i,j,k)=>i+nx*(j+ny*k),b=4;
  for(let k=0;k<nz;k+=b)for(let j=0;j<ny;j+=b)for(let i=0;i<nx;i+=b){const d=sdf([o[0]+(i+1.5)*s,o[1]+(j+1.5)*s,o[2]+(k+1.5)*s]);if(abs(d)>s*b*1.5){for(let c=k;c<min(k+b,nz);c++)for(let e=j;e<min(j+b,ny);e++)for(let a=i;a<min(i+b,nx);a++)V[id(a,e,c)]=d;continue}
   for(let c=k;c<min(k+b,nz);c++)for(let e=j;e<min(j+b,ny);e++)for(let a=i;a<min(i+b,nx);a++)V[id(a,e,c)]=sdf([o[0]+a*s,o[1]+e*s,o[2]+c*s])}
  const vi=new Int32Array(nx*ny*nz).fill(-1),P=[],F=[];const ed=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];

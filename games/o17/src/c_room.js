@@ -51,8 +51,8 @@ function buildRoom(){const m=new Mesh();
  m.sph(POUF.c,POUF.r,[.98,.66,.70],5,48,26,.55,.85);m.tube(t=>{const a=t*TAU,s=(x,e)=>Math.sign(x)*Math.pow(abs(x),e);return[POUF.c[0]+.605*s(cos(a),.85),POUF.c[1],POUF.c[2]+.505*s(sin(a),.85)]},72,.018,[1,.93,.88]);
  m.sph([POUF.c[0],POUF.c[1]+.335,POUF.c[2]],[.05,.022,.05],[1,.93,.88]);
  // ひも飾りの電球
- const sag=x=>2.74-.16*abs(sin((x+3.6)*PI/1.8));m.tube(t=>{const x=lerp(-3.6,3.6,t);return[x,sag(x),WZ+.10]},90,.008,[.55,.45,.42],0,5);
- for(let i=0;i<8;i++){const x=-3.15+i*.9,y=sag(x)-.06;BULBS.push([x,y-.03,WZ+.12]);m.sph([x,y+.025,WZ+.12],[.018,.03,.018],[.5,.4,.36],0,8,6);m.sph([x,y-.03,WZ+.12],[.045,.055,.045],[.93,.88,.84],0,14,10)}
+ const sag=x=>2.56-.16*abs(sin((x+3.6)*PI/1.8));m.tube(t=>{const x=lerp(-3.6,3.6,t);return[x,sag(x),WZ+.28]},90,.008,[.55,.45,.42],0,5);
+ for(let i=0;i<8;i++){const x=-3.15+i*.9,y=sag(x)-.06;BULBS.push([x,y-.03,WZ+.30]);m.sph([x,y+.025,WZ+.30],[.018,.03,.018],[.5,.4,.36],0,8,6);m.sph([x,y-.03,WZ+.30],[.045,.055,.045],[.93,.88,.84],0,14,10)}
  return m.vao()}
 const OBJV=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 aC;layout(location=3)in float aM;uniform mat4 uM;uniform float uT2;
 vec3 place(){vec3 p=aP;if(aM>6.5&&aM<7.5){float k=smoothstep(3.,1.,p.y);p.z+=k*(.035*sin(uT2*1.1+p.x*5.)+.02*sin(uT2*1.9+p.y*4.));p.x+=k*.02*sin(uT2*.8+p.y*2.);}if(aM>8.5&&aM<9.5){p.x+=.03*sin(uT2*.9+p.y*3.)*p.y;}return (uM*vec4(p,1.)).xyz;}`;
@@ -64,7 +64,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uEye-vW);if(dot(N,V)<0.&&vM>.5)N=-N
  if(m==2){vec2 e=(q-vec2(0.,.12))/vec2(2.55,1.62);float r=length(e),a=atan(e.y,e.x);float n=vn(q*85.)*.6+vn(q*190.)*.4;
   float sc=.045*abs(sin(a*12.));vec3 k=vec3(.98,.93,.86);k=mix(k,vec3(.97,.76,.76),smoothstep(.93+.0,.94,r+sc-.02));k=mix(k,vec3(.70,.86,.85),smoothstep(.012,.0,abs(r-.80)-.018));
   k=mix(k,vec3(.99,.84,.62),smoothstep(.012,0.,abs(r-.73)-.008));vec2 f=vec2(fract(a*12./6.2832)-.5,(r-.60)*5.);float pt=length(f*vec2(1.,1.))-(.24+.09*cos(atan(f.y,f.x)*5.));k=mix(k,vec3(.96,.70,.74),smoothstep(.03,0.,pt)*step(.45,r));k=mix(k,vec3(1.,.90,.62),smoothstep(.03,0.,length(f)-.09)*step(.45,r));
-  c=pow(k,vec3(1.5))*(.72+.42*n);N=normalize(N+vec3(vn(q*85.+9.)-.5,0.,vn(q*85.+31.)-.5)*.5);}
+  c=pow(k,vec3(1.75))*(.64+.40*n);N=normalize(N+vec3(vn(q*85.+9.)-.5,0.,vn(q*85.+31.)-.5)*.5);}
  if(m==1||m==2){for(int i=0;i<7;i++){vec4 b=uAO[i];float d=length(q-b.xz);ao*=1.-b.w*exp(-d*d/(b.y*b.y));}
   vec2 b=q-vec2(${BOX.c[0]},${BOX.c[2]});float s=sin(${BOX.yaw}),k=cos(${BOX.yaw});b=vec2(b.x*k-b.y*s,b.x*s+b.y*k);float d=length(max(abs(b)-vec2(${BOX.h[0]},${BOX.h[2]}),0.));ao*=1.-.55*exp(-d*9.);
   float d2=length((q-vec2(${POUF.c[0]},${POUF.c[2]}))/vec2(.52,.42))-1.;ao*=1.-.6*exp(-max(0.,d2)*4.);ao*=1.-.4*exp(-(q.y-(${WZ}))*3.);}

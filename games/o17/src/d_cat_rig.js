@@ -65,7 +65,7 @@ function solve(V,R0,roll,bind){ // V: 数値の姿勢
  const nyw=V.hy*.42+V.bend*.5,nd=[sin(nyw)*cos(V.nek),sin(V.nek),cos(nyw)*cos(V.nek)],hea=add(nec,mul(D(nd),LN+V.nx));
  F[3]=frame(nec,D(nd),D([0,sin(V.nek)>.9?.3:1,-1]));
  const RH=roll?mm(R0,RZ(roll*.86)):R0;let hm=mm(RH,mm(RY(V.hy),mm(RX(-V.hp),RZ(V.ti))));hm=hm.slice();hm[12]=hea[0];hm[13]=hea[1];hm[14]=hea[2];F[4]=hm;
- F[5]=mm(hm,mm(T4(0,-.06,.03),RX(V.jaw*.42)));
+ F[5]=mm(hm,mm(T4(0,-.06,.03),RX(V.jaw*.62)));
  for(const s of[1,-1]){const i=s>0?0:1;F[6+i]=mm(hm,mm(T4(EARB[0]*s,EARB[1],EARB[2]),mm(RZ(-s*V[i?'eRo':'eLo']),mm(RY(s*V[i?'eRt':'eLt']),RX(-V.eb)))))}
  // しっぽ
  let p=bind?BJ.t0:A(F[0],bi[0],BJ.t0),side=D([1,0,0]),dy=V.tY*.25;for(let i=0;i<TN;i++){const el=V.tE+V.tC*i,sway=V.tY*.5+V.tW*sin(V.tP-i*.75)*(.25+.17*i)+dy*i;let d=D([sin(sway)*cos(el),sin(el),-cos(sway)*cos(el)]);
