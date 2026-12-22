@@ -10,7 +10,7 @@ hd=Y[:,1]>1.36; PT=np.vstack([Y[hd],bc[bc[:,1]<1.38]]); PN=np.vstack([N[hd],bn[b
 def sd(p,k=5):
     d,i=T.query(p,k=k); w=1/(d+2e-3)**2; w/=w.sum(-1,keepdims=True); n=(PN[i]*w[...,None]).sum(-2); n/=np.linalg.norm(n,axis=-1,keepdims=True); return (((p[...,None,:]-PT[i])*PN[i]).sum(-1)*w).sum(-1),n
 def ang(p): d=p-C; return np.degrees(np.arctan2(d[...,0],d[...,2])),np.degrees(np.arcsin(np.clip(d[...,1]/np.linalg.norm(d,axis=-1),-1,1)))
-HX=[0,18,38,56,70,82,96,112,135,180]; HY=[32.0,31.6,28.0,18.5,4.0,-9.5,-10,-24,-40,-44]
+HX=[0,18,38,56,70,82,96,112,135,180]; HY=[28.6,28.2,25.2,17.0,4.0,-9.5,-10,-24,-40,-44]
 def hairline(az): return np.interp(np.abs(az),HX,HY)
 def scalp(p): a,e=ang(p); return e-hairline(a)
 hq=Q[(Y[Q].mean(1)[:,1]>1.36)]; sv=scalp(Y); out={}
@@ -148,15 +148,15 @@ MF=22 # 分け目から耳の脇まで、1本も交差しない平行な流れ: 
 for s in (1,-1):
     for q in range(MF):
         o=q/(MF-1); j=lambda k:rng.normal(0,k); lerp=lambda a_,b_:a_+(b_-a_)*o; r_=.0035+.0016*((q*7)%3)/2
-        F=lambda az_q,x=0.: (hairline(az_q)+1.6)*(1-o)+(BRD(az_q)+1.5)*o+x; e0=F(3.); a0=np.degrees(np.arctan2((.0021 if s>0 else .0001)+j(.0005),.098*np.cos(np.radians(e0))))
+        F=lambda az_q,x=0.: (hairline(az_q)+1.6)*(1-o)+(BRD(az_q)+1.5)*o+x; e0=F(3.); a0=np.degrees(np.arctan2((.0017 if s>0 else .0006)+j(.0005),.098*np.cos(np.radians(e0))))
         on=[(a0,e0,.0010),(a0+5,F(9.)+.2,r_*.72),(19,F(19.),r_+.0012),(34,F(34.),r_+.0062),(lerp(48,52),F(lerp(48,52)),r_+.0108),(lerp(60,72),lerp(14.5,31),r_+.0135),(lerp(67,86),lerp(3,15),r_+.0140),(lerp(72,98),lerp(-8,1),r_+.0140)]
         if o<.42:
             v=o/.42; fr_=[(.0858+.0090*v+j(.001),1.402,.044-.024*v),(.0898+.0085*v,1.362,.046-.026*v),(.0868+.0020*v,1.316,.060-.012*v),(.0790+.0030*v,1.268+.004*v,.081-.012*v),(.0775+.0040*v+j(.003),1.215+.010*v,.095-.012*v),(.0730+.0050*v+j(.003),1.178+.018*v,.101-.012*v)]
             if q in(1,4,7): fr_=fr_[:3]+[(.0905,1.285+.016*v,.060-.012*v)]
-            lock(0,0,0,.0078-.0010*v,jst=.0085,strands=2,minis=14,fray=.0,cutm=.34,cutp=1.3,path=framed(s,on,fr_,50)[:5]+((40+35*v)*s,))
+            lock(0,0,0,.0078-.0010*v,jst=.0040,strands=2,minis=14,fray=.0,cutm=.34,cutp=1.3,path=framed(s,on,fr_,50)[:5]+((40+35*v)*s,))
         else:
             v=(o-.42)/.58; fr_=[(.0925+.002*v+j(.001),1.402,.004-.046*v),(.0945+.001*v,1.360,-.020-.040*v),(.0890+.003*v,1.310,-.050-.032*v),(.0915+.003*v,1.250,-.074-.026*v),(.0950+.003*v+j(.002),1.190+j(.01),-.088-.022*v),(.0970+j(.003),1.140+j(.015),-.094-.020*v)]
-            lock(0,0,0,.0080,jst=.0085,strands=2,minis=14,fray=.35,cutm=.26,cutp=1.2,path=framed(s,on,fr_,58)[:5]+((78+16*v)*s,))
+            lock(0,0,0,.0080,jst=.0040,strands=2,minis=14,fray=.35,cutm=.26,cutp=1.2,path=framed(s,on,fr_,58)[:5]+((78+16*v)*s,))
     for k in range(3): # ごく細い後れ毛
         on=[(38+9*k,33-7*k,.004),(46+9*k,25-7*k,.010),(57+7*k,12-6*k,.011),(64+6*k,-4-4*k,.011)]; fr_=[(.078+.002*k,1.405,.052-.006*k),(.083,1.36,.056),(.080,1.318+.01*k,.066)]
         lock(0,0,0,.0034,strands=4,minis=6,fray=0.,cutm=.35,cutp=1.,sc=.75,path=framed(s,on,fr_,46)[:5]+((60+8*k)*s,))
@@ -178,7 +178,7 @@ out['hcore']=fin(K_); out['hcore']['w']=np.concatenate(KW_)[:,None]; assert len(
 def side(p): # 額の生え際に沿って、分け目から耳へ下りる向き（前髪の流れと同じ。後ろ向きのままだと前髪を横切る針のような毛になる）
     a,e=ang(p); s=1. if p[0]>PART else -1.; ar,er=np.radians(a),np.radians(e); ea=np.array([np.cos(ar),0,-np.sin(ar)]); ee=np.array([-np.sin(ar)*np.sin(er),np.cos(er),-np.cos(ar)*np.sin(er)]); dh=(hairline(abs(a)+4)-hairline(abs(a)-4))/8; d=ea*s*np.cos(er)+ee*(dh+.10); return d/np.linalg.norm(d)
 edge=np.where((sv>-4.6)&(sv<4.5)&(Y[:,1]>1.40)&(np.abs(ang(Y)[0])<82))[0]
-for i in rng.choice(edge,3900,replace=True): # 端ほどまばら・細く・短く。うぶ毛のように向きもばらける
+for i in rng.choice(edge,2600,replace=True): # 端ほどまばら・細く・短く。うぶ毛のように向きもばらける
     ef_=np.clip((sv[i]+4.6)/5.6,0,1)
     if rng.random()>.10+.90*ef_**1.5: continue
     az=ang(Y[i])[0]; fro=float(np.clip((84-abs(az))/14,0,1)); fro=max(fro,.55*float(np.clip((128-abs(az))/24,0,1))); ln=rng.uniform(.010,.072-.040*fro)*(.45+.55*ef_)*rng.uniform(.7,1.15); n=8; p=Y[i]+N[i]*.0002+rng.normal(0,.0016,3); s0_,n0_=sd(p); p=p+n0_*(.0003-s0_); d=flow(Y[i][None],N[i][None])[0]*(1-fro)+side(Y[i])*fro+N[i]*rng.uniform(.03,.20-.15*fro)+rng.normal(0,.13-.09*ef_,3); d/=np.linalg.norm(d); Pq=[p]; cv_=rng.normal(0,.16-.10*ef_,3)

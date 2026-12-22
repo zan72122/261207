@@ -3,14 +3,14 @@ from mh import *
 def lr(k,w): return {f'l-{k}':w,f'r-{k}':w}
 CFG={'universal-female-young-averagemuscle-averageweight':.55,'universal-female-young-averagemuscle-minweight':.45,'female-young-averagemuscle-averageweight-idealproportions':.55,
  'caucasian-female-young':.62,'asian-female-young':.38,'measure-waist-circ-decr':.35,'measure-shoulder-dist-decr':.25,
- 'chin-width-decr':.72,'chin-bones-decr':.85,'chin-height-decr':.30,'chin-triangle':.22,'head-age-decr':.85,'head-oval':.62,'chin-jaw-drop-decr':.20,
- 'nose-scale-horiz-decr':.45,'nose-base-down':.60,'nose-nostrils-angle-up':.30,'nose-hump-decr':.35,'nose-width2-decr':.20,'nose-scale-vert-decr':.62,'nose-trans-up':.20,'nose-point-width-decr':.42,'nose-nostrils-width-decr':.10,
- 'mouth-angles-up':.25,'mouth-cupidsbow-incr':.30,'mouth-lowerlip-volume-incr':.12,'mouth-upperlip-volume-incr':.05,'mouth-trans-up':.42,'mouth-scale-horiz-decr':.56,'mouth-scale-vert-decr':.10,'mouth-laugh-lines-in':.10,
+ 'chin-width-decr':.72,'chin-bones-decr':.85,'chin-height-decr':.48,'chin-triangle':.22,'head-age-decr':.85,'head-oval':.62,'chin-jaw-drop-decr':.20,
+ 'nose-scale-horiz-decr':.45,'nose-base-down':.34,'nose-nostrils-angle-up':.30,'nose-hump-decr':.60,'nose-width2-decr':.20,'nose-scale-vert-decr':.80,'nose-trans-up':.20,'nose-point-width-decr':.18,'nose-nostrils-width-decr':.10,
+ 'mouth-angles-up':.25,'mouth-cupidsbow-incr':.30,'mouth-lowerlip-volume-incr':.0,'mouth-upperlip-volume-incr':.05,'mouth-trans-up':.42,'mouth-scale-horiz-decr':.40,'mouth-scale-vert-decr':.34,'mouth-laugh-lines-in':.10,
  'mouthSmileLeft':.30,'mouthSmileRight':.30,'cheekSquintLeft':.20,'cheekSquintRight':.20,
- **lr('eye-scale-incr',.80),**lr('eye-corner2-up',.40),**lr('eye-height1-incr',.42),**lr('eye-height2-incr',.62),**lr('eye-height3-incr',.48),**lr('eye-bag-decr',.55),**lr('eye-trans-down',.18),**lr('eye-eyefold-concave',.05),**lr('eye-trans-in',.12),
- **lr('cheek-volume-incr',.48),**lr('cheek-bones-decr',.25),**lr('cheek-inner-incr',.12),'eyebrows-trans-down':.30,'eyebrows-angle-down':.16,'eyebrows-trans-backward':.22,'forehead-nubian-incr':.08,'forehead-temple-decr':.35,'forehead-scale-vert-decr':.30,'head-scale-horiz-decr':.10,**lr('cheek-trans-up',.20),
+ **lr('eye-scale-incr',.80),**lr('eye-corner2-up',.40),**lr('eye-height1-incr',.56),**lr('eye-height2-incr',.88),**lr('eye-height3-incr',.66),**lr('eye-bag-decr',.55),**lr('eye-trans-down',.18),**lr('eye-eyefold-concave',.05),**lr('eye-trans-out',.0),
+ **lr('cheek-volume-incr',.56),**lr('cheek-bones-decr',.25),**lr('cheek-inner-incr',.12),'eyebrows-trans-down':.30,'eyebrows-angle-down':.16,'eyebrows-trans-backward':.22,'forehead-nubian-incr':.08,'forehead-temple-decr':.35,'forehead-scale-vert-decr':.30,'head-scale-horiz-decr':.34,**lr('cheek-trans-up',.20),
  **lr('ear-scale-decr',.62),**lr('ear-wing-decr',.95),**lr('ear-lobe-decr',.80),**lr('ear-rot-backward',.35),**lr('ear-trans-backward',.45),'neck-scale-horiz-decr':.35,'neck-scale-depth-decr':.25,'neck-double-decr':.3}
-EYE=1.40; NOSE=[.036,.025,.014]; CHIN=[.030,.040,.022]
+EYE=1.50; NOSE=[.036,.025,.014]; CHIN=[.030,.040,.022]
 def smooth(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 def eye_frame(x,g):
     o={}
@@ -69,6 +69,10 @@ def calm(y,g,eyes):
     b=NOSE[1]*np.exp(-((dy+.040)/.036)**2-((dz+.135)/.046)**2)*smooth((ox-.060)/.030)*smooth((.19-ox)/.06)
     e=np.hypot(dy+.040,dz+.135); th=np.arctan2(-(dz+.135),dy+.040); c_=NOSE[2]*np.exp(-((e-.062)/.017)**2)*smooth((th+.6)/.5)*smooth((2.0-th)/.5)*smooth((ox-.070)/.025)*smooth((.19-ox)/.05)
     z[:,0]+=sg*(b-c_)*.88; z[:,2]+=(b-c_)*.40
+    # 鼻筋の稜線と鼻先: 角ばった一本線の折れを、丸い背と小さな玉のような鼻先にする
+    X=np.abs(z[:,0]); wr=smooth((.105-X)/.055)*smooth((z[:,1]-tp[1]+.10)/.06)*smooth((cy+.10-z[:,1])/.20)*(z[:,2]>tp[2]-.42)
+    for _ in range(12): z=z+(A@z/dg[:,None]-z)*(.55*wr)[:,None]
+    bl=np.exp(-(z[:,0]/.062)**2-((z[:,1]-tp[1]-.004)/.062)**2)*(z[:,2]>tp[2]-.20); z[:,2]+=.030*bl; z[:,1]+=.012*bl; br=np.exp(-(z[:,0]/.045)**2)*smooth((z[:,1]-tp[1]-.05)/.10)*smooth((cy+.06-z[:,1])/.22)*(z[:,2]>tp[2]-.42); z[:,2]+=.012*br
     # 唇の下のくぼみ・丸いあご先・頬の高み: 口からあごまでが一枚の面に見えないように
     f=smooth((z[:,2]-M_[2]+.75)/.35); dy=z[:,1]-M_[1]; X=np.abs(z[:,0])
     h=CHIN[0]*np.exp(-(z[:,0]/.125)**2-((dy+.205)/.040)**2); k=CHIN[1]*np.exp(-(z[:,0]/.125)**2-((dy+.355)/.080)**2); p=CHIN[2]*np.exp(-((X-.315)/.115)**2-((dy-.135)/.105)**2)
