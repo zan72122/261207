@@ -117,7 +117,7 @@ struct Renderer {
 
   struct Aov { vec3 alb{0},nrm{0}; float depth=0; };
   vec3 trace(Ray ray,Sampler&sm,Aov&av){
-    vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0;bool avDone=false;vec3 avb(1);
+    vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1;float gl=1;bool avDone=false;vec3 avb(1);
     auto add=[&](vec3 c){c=c*beta;if(!(c.x>=0&&c.y>=0&&c.z>=0)||!std::isfinite(c.x+c.y+c.z))return;if(hadDiff){float m=maxc(c);if(m>clampV)c*=clampV/m;}else{float m=maxc(c);if(m>200)c*=200/m;}L+=c;};
     for(int depth=0;depth<maxDepth;){
       Hit h;h.t=INF;bool ok=isect(ray,h,INF,~0u);float tmax=ok?h.t:60.f;int med=ms.top();
@@ -132,7 +132,7 @@ struct Renderer {
         beta*=vexp(M.sigA*-std::min(tmax,20.f));}
       if(!ok){vec3 e=S.env?S.env(ray.d):vec3(0);add(e);if(spec&&!hadDiff&&dot(ray.d,S.sun.dir)>S.sun.cosA)add(S.sun.E/(PI*sqr(S.sun.sinA)));if(!avDone){av.alb=avb*vmin(e,vec3(1));}break;}
       if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0);if(c<=0||(prim&&!q.camVisible)){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
-        vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(!caus){float w=1;if(!spec){float pl=quadPdf(qi,lastP,lastN,hemi,length(h.p-lastP),c);w=lastPdf/(lastPdf+pl);}add(Le*w);}if(!avDone)av.alb=avb;break;}
+        vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(!caus){float w=1;if(!spec){float pl=quadPdf(qi,lastP,lastN,hemi,length(h.p-lastP),c);w=lastPdf/(lastPdf+pl);}if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
       auto&mt=S.mats[h.mat];Surf s;s.n=h.ns;s.T=h.T;if(mt.eval)mt.eval(h,s);
       if(mt.thin&&s.alpha<1&&sm.r()>=s.alpha){beta*=s.alphaTint;ray.o=h.p+ray.d*2e-5f;ray.tn=0;if(++pass>80)break;continue;}
       if(maxc(s.emit)>0&&!(s.nee&&hadDiff))add(s.emit);
@@ -148,7 +148,7 @@ struct Renderer {
         float ci=-dot(ray.d,hw),F=frDiel(ci,eta);if(hadDiff)caus=true;vec3 nd;bool refl=sm.d1()<F;
         if(refl){nd=reflect(ray.d,hw);if(dot(nd,gn)<=0){nd=reflect(ray.d,gn);}ray.o=h.p+gn*eps;if(rough){vec3 wi=fr.toLocal(nd);if(wi.z>0){vec3 hh=normalize(wol+wi);lastPdf=F*ggxVpdf(wol,hh,al,al)/(4*std::max(1e-5f,dot(wol,hh)));beta*=std::min(1.f,ggxG2(wol,wi,al,al)/ggxG1(wol,al,al));spec=!ent;hemi=true;lastN=n;lastP=h.p;}else spec=true;}else spec=true;}
         else{float s2=(1-ci*ci)/(eta*eta);nd=normalize(ray.d/eta+hw*(ci/eta-std::sqrt(std::max(0.f,1-s2))));if(dot(nd,gn)>=0){nd=normalize(nd-gn*(dot(nd,gn)+.01f));}ray.o=h.p-gn*eps;if(ent)ms.push(mt.medium);else ms.pop(mt.medium);spec=true;}
-        ray.d=nd;ray.tn=0;depth++;if(depth>10){float q=std::min(.95f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}
+        ray.d=nd;ray.tn=0;depth++;if(refl&&mt.glint!=1&&!hadDiff){gl=mt.glint;glD=depth;}if(depth>10){float q=std::min(.95f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}
       if(mt.kind==MK::HAIR){
         vec3 wo=-ray.d;Frame f;f.t=h.T;vec3 nn=wo-h.T*dot(wo,h.T);nn=normalize(nn);f.n=nn;f.b=cross(f.n,f.t);vec3 b=f.b; // local: x=T,y=b,z=n
         float hh=clampf(h.v,-.98f,.98f); auto toL=[&](vec3 v){return vec3(dot(v,h.T),dot(v,b),dot(v,nn));};
