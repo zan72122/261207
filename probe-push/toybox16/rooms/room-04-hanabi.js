@@ -200,7 +200,7 @@
         for (let i = 0; i < d.length; i += 4) { const q0 = R(); d[i + 3] = q0 < wipe ? 255 : q0 < wipe + dens ? Math.round((a0 + R() * (a1 - a0)) * 255) : 0; }
         q.putImageData(im, 0, 0); return gx.createPattern(c, 'repeat');
       };
-      fast.pat = mkFade(fast.g, 0.5, 0.08, 0.2, 0.014); slow.pat = mkFade(slow.g, 0.16, 0.1, 0.22, 0.007);
+      fast.pat = mkFade(fast.g, 0.72, 0.1, 0.28, 0.028); slow.pat = mkFade(slow.g, 0.3, 0.1, 0.23, 0.014);
       const buckets = []; for (let i = 0; i < 2 * 13 * 3 * 3; i++) buckets.push([]);
       const ALPHA = [0.35, 0.68, 1], WID = [1.7, 2.8, 4.2];
       const seg = (tr, c, a, w, x0, y0, x1, y1) => { buckets[(tr * 13 + c) * 9 + a * 3 + w].push(x0, y0, x1, y1); };
@@ -214,7 +214,7 @@
       function flushBuckets() {
         for (let i = 0; i < buckets.length; i++) {
           const b = buckets[i]; if (!b.length) continue;
-          const tr = i < 117 ? fast : slow, k = i % 117, g = tr.g; tr.live = i < 117 ? 150 : 420;
+          const tr = i < 117 ? fast : slow, k = i % 117, g = tr.g; tr.live = i < 117 ? 80 : 210;
           g.strokeStyle = PAL[Math.floor(k / 9)]; g.globalAlpha = ALPHA[Math.floor(k / 3) % 3]; g.lineWidth = WID[k % 3];
           g.beginPath(); for (let j = 0; j < b.length; j += 4) { g.moveTo(b[j], b[j + 1]); g.lineTo(b[j + 2], b[j + 3] + 0.01); } g.stroke(); b.length = 0;
         }
@@ -222,7 +222,7 @@
 
       /* ---------- 状態 ---------- */
       let t = 0, shots = 0, rush = 0, lastTap = -9, lastShape = -1, joy = 0, hop = 0, hopV = 0, cheer = 0, breeze = 0, dim = 0;
-      let amb = 0, lookX = 0, lookY = -0.4, tx = 600, ty = 300, fin = -1, finDone = 0, shoot = { t: -1, wait: 4, x: 0, y: 0 }, sparkler = 0, fallOn = 0, dragAcc = 0, dragWait = 0;
+      let tick = 0, amb = 0, lookX = 0, lookY = -0.4, tx = 600, ty = 300, fin = -1, finDone = 0, shoot = { t: -1, wait: 4, x: 0, y: 0 }, sparkler = 0, fallOn = 0, wasFall = 0, dragAcc = 0, dragWait = 0;
       const P = [], MAXP = 1700, shells = [], flashes = [], motes = [], pips = [], fountains = [], ripples = [], smoke = [], later = [];
       const boats = [174, 428, 683, 938, 1192].map((x, i) => ({ x, y: [742, 768, 750, 772, 744][i], c: i + 1, dy: 0, vy: 0, tilt: 0, vt: 0, ph: i * 1.7, glow: 0 }));
       const lanterns = []; for (let i = 0; i < NL; i++) { const x = CX + (i - (NL - 1) / 2) * 97; lanterns.push({ x, y: ropeY(x), on: 0, v: 0, c: 0, res: false, a: 0, va: 0, pop: 0, ph: i * 0.9 }); }
@@ -354,7 +354,7 @@
         const on = clamp((fin - 2.35) / 1.0, 0, 1) * 925, off = clamp((fin - 6.1) / 1.1, 0, 1) * 925;
         fallOn = on > off ? 1 : 0;
         if (fallOn) {
-          for (let i = 0; i < 10; i++) { const d = off + rand() * (on - off), s = rand() < 0.5 ? -1 : 1, x = CX + s * d, l = lanterns[clamp(Math.round((x - CX) / 97 + (NL - 1) / 2), 0, NL - 1)], q = rand(); star(x, ropeY(x) + 4, range(-7, 7), range(10, 90), { k: 0.55, g: 150, life: 2.4, c1: q < 0.5 ? l.c + 7 : 6, c2: q < 0.3 ? l.c : q < 0.7 ? 6 : 2, sw: range(0.4, 0.9), w: q > 0.9 ? 1 : 0, slow: i % 3 === 0, base: WL + 6 + rand() * 16, hot: 0.04, dimmer: i % 3 === 0 }); }
+          for (let i = 0, m = 2 + Math.round(8 * (on - off) / 925); i < m; i++) { const d = off + rand() * (on - off), s = rand() < 0.5 ? -1 : 1, x = CX + s * d, l = lanterns[clamp(Math.round((x - CX) / 97 + (NL - 1) / 2), 0, NL - 1)], q = rand(); star(x, ropeY(x) + 4, range(-7, 7), range(10, 90), { k: 0.55, g: 150, life: 2.4, c1: q < 0.5 ? l.c + 7 : 6, c2: q < 0.3 ? l.c : q < 0.7 ? 6 : 2, sw: range(0.4, 0.9), w: q > 0.9 ? 1 : 0, slow: i % 3 === 0, base: WL + 6 + rand() * 16, hot: 0.04, dimmer: i % 3 === 0 }); }
           if (on < 925) for (const s of [-1, 1]) for (let i = 0; i < 2; i++) star(CX + s * on, ropeY(CX + s * on), s * range(0, 190), range(-170, 60), { k: 1.6, g: 260, life: range(0.4, 0.8), c1: 6, c2: 2, sw: 0.25, w: i });
         }
         // しだれが落ちるころ、5そうの舟から色ちがいの菊がならんで開く
@@ -367,7 +367,7 @@
       /* ---------- 進める ---------- */
       function update(dt) {
         t += dt; dragWait = Math.max(0, dragWait - dt);
-        fadeTrail(fast); fadeTrail(slow);
+        tick ^= 1; fadeTrail(tick ? fast : slow); // 1コマおきに交互に消す（軽くするため）
         for (let i = shells.length - 1; i >= 0; i--) {
           const s = shells[i]; s.t += dt; const u = clamp(s.t / s.T, 0, 1); s.px = s.x; s.py = s.y;
           if (s.fin) { const e = u * u * (3 - 2 * u); s.x = lerp(s.x0, s.x1, e) + Math.sin(u * Math.PI) * s.bow; s.y = lerp(s.y0, s.y1, u * (2 - u)); }
@@ -403,7 +403,7 @@
         // 灯りがぜんぶともったら
         if (fin < 0) { dim = lerp(dim, 0, 0.05); fallOn = 0; let all = true; for (const l of lanterns) if (!l.on || l.pop > 0.35) all = false; if (all) fin = 0; }
         if (fin >= 0) finale(dt);
-        water.set({ vol: fallOn ? 0.055 : 0, f: 2400 + Math.sin(t * 2) * 300 });
+        if (fallOn || wasFall) water.set({ vol: fallOn ? 0.055 : 0, f: 2400 + Math.sin(t * 2) * 300 }); wasFall = fallOn;
 
         { let fl = 0; for (const q of flashes) if (q.r > 220) fl += q.i * Math.pow(1 - clamp(q.t / 1.6, 0, 1), 2.2); fl = Math.min(1, fl); amb += (fl - amb) * (fl > amb ? 0.22 : 0.045); }
         for (const q of flashes) q.t += dt; while (flashes.length && flashes[0].t > 1.6) flashes.shift();

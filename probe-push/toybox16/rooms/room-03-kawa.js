@@ -4,7 +4,7 @@
      砂場は手前へゆるく傾いている（plane）。水は毎コマ2回、隣との水面の差で流す。 */
   const NX = 400, NY = 250, PX = 3.1, CX = 200, CY = 125, CS = 6.2;
   const X0 = 63, Y0 = 188, X1 = X0 + NX * PX, Y1 = Y0 + NY * PX;
-  const SL = 0.085, K = 0.55, DMAX = 42, TAU = Math.PI * 2;
+  const SL = 0.055, K = 0.55, DMAX = 42, TAU = Math.PI * 2;
   const BX = 50, BY = 43;                                // 指の溝の半径
   const plane = y => (Y1 - y) * SL;
   const NOTE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
@@ -199,7 +199,8 @@
       const N = NX * NY, M = CX * CY;
       const r = new Float32Array(N), tgt = new Float32Array(N), old = new Float32Array(N), lim = new Float32Array(N), clay = new Float32Array(N), clayT = new Float32Array(N);
       const b = new Float32Array(M), d = new Float32Array(M), qx = new Float32Array(M), qy = new Float32Array(M), wet = new Float32Array(M), wetS = new Float32Array(M), S = new Float32Array(M), vx = new Float32Array(M), vy = new Float32Array(M);
-      const rock = new Uint8Array(M), basin = new Uint8Array(M), wm = new Uint8Array(M), wmP = new Uint8Array(M), dirty = new Uint8Array(M).fill(1), colD = new Uint8Array(NX).fill(1);
+      const rock = new Uint8Array(M), basin = new Uint8Array(M), wm = new Uint8Array(M), wmP = new Uint8Array(M), dirty = new Uint8Array(M).fill(1), colLo = new Int16Array(CX).fill(0), colHi = new Int16Array(CX).fill(CY - 1), rx0 = new Int16Array(CY).fill(0), rx1 = new Int16Array(CY).fill(CX - 1), ex0 = new Int16Array(CY), ex1 = new Int16Array(CY);
+      const touch = (x, y) => { if (y < colLo[x]) colLo[x] = y; if (y > colHi[x]) colHi[x] = y; };
       const sR = new Float32Array(N), sG = new Float32Array(N), sB = new Float32Array(N), sA = new Float32Array(N), sh = new Float32Array(N);
       const cR = new Float32Array(N), cG = new Float32Array(N), cB = new Float32Array(N), cA = new Float32Array(N), cE = new Float32Array(N);
       const PL = new Float32Array(NY), PC = new Float32Array(CY);
@@ -229,7 +230,7 @@
           const v = q < 1 ? A - P.depth * (1 - ss(.42, 1, q)) - PL[y] : mix(A - PL[y] + Math.sin((q - 1) / (R - 1) * Math.PI) * 3, 0, ss(1.05, R, q));
           arr[i] = Math.abs(v) > Math.abs(arr[i]) || q < 1 ? v : arr[i];
           if (q < 1.02) cl2[i] = kind === 1 ? .55 * (1 - ss(.55, 1.02, q)) + .25 : 1 - ss(.7, 1.02, q);
-          const sill = (kind === 1 ? A - 11 : A - 17) - PL[y]; lim[i] = q < 1.04 ? Math.min(v, sill) : mix(sill, -DMAX, ss(1.04, R, q));
+          const sill = (kind === 1 ? A - 13 : A - 17) - PL[y]; lim[i] = q < 1.04 ? Math.min(v, sill) : mix(sill, -DMAX, ss(1.04, R, q));
         }
       }
       function buildTarget(L) { // 次の砂の形・池・石
@@ -245,7 +246,6 @@
       function markRock() { rock.fill(0); for (const s of stones) if (s.s > .5 && s.on) for (let y = 0; y < CY; y++) for (let x = 0; x < CX; x++) if (Math.hypot((X0 + (x + .5) * CS - s.x) / (s.r * .98), (Y0 + (y + .5) * CS - s.y) / (s.r * .72)) < 1) rock[y * CX + x] = 1; bedRect(0, 0, CX - 1, CY - 1); }
       function bedRect(x0, y0, x1, y1) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = y * CX + x, i = y * 2 * NX + x * 2; b[c] = (r[i] + r[i + 1] + r[i + NX] + r[i + NX + 1]) * .25 + PC[y] + (rock[c] ? 60 : 0); } }
       function dirtyRect(x0, y0, x1, y1) { x0 = Math.max(0, x0 - 1); y0 = Math.max(0, y0 - 1); x1 = Math.min(CX - 1, x1 + 6); y1 = Math.min(CY - 1, y1 + 6); for (let y = y0; y <= y1; y++) dirty.fill(1, y * CX + x0, y * CX + x1 + 1); }
-      function wakeRect(x0, y0, x1, y1) { ax.x0 = Math.min(ax.x0, Math.max(0, x0 - 2)); ax.y0 = Math.min(ax.y0, Math.max(0, y0 - 2)); ax.x1 = Math.max(ax.x1, Math.min(CX - 1, x1 + 2)); ax.y1 = Math.max(ax.y1, Math.min(CY - 1, y1 + 2)); }
 
       const onStone = (x, y) => stones.some(s => Math.hypot(x - s.x, (y - s.y + s.r * .1) / .8) < s.r + 16);
       function newPlants() {
@@ -289,7 +289,7 @@
         }
         slump(x0, y0, x1, y1, false);
         const a = x0 >> 1, c = y0 >> 1, e = Math.min(CX - 1, (x1 >> 1) + 1), f = Math.min(CY - 1, (y1 >> 1) + 1);
-        bedRect(a, c, e, f); dirtyRect(a, c, e, f); wakeRect(a, c, e, f);
+        bedRect(a, c, e, f); dirtyRect(a, c, e, f);
         for (const p of pebs) { const u = Math.hypot((p.tx - x) / rx, (p.ty - y) / ry); if (u < 1.12) { const an = Math.atan2(p.ty - y, p.tx - x) , w = 1.2 + (p.k % 3) * .06; p.tx = clamp(x + Math.cos(an) * rx * w, X0 + 16, X1 - 16); p.ty = clamp(y + Math.sin(an) * ry * w, Y0 + 20, Y1 - 12); } }
         for (const p of plants) { const u = Math.hypot((p.tx - x) / rx, (p.ty - y) / ry); if (u < 1.16) { const an = Math.atan2(p.ty - y, p.tx - x); p.tx = clamp(x + Math.cos(an) * rx * 1.26, X0 + 16, X1 - 16); p.ty = clamp(y + Math.sin(an) * ry * 1.26, Y0 + 30, Y1 - 6); } }
       }
@@ -329,41 +329,50 @@
 
       /* ---------- 水 ---------- */
       const G = 135;
+      const edge = (q, sc, bc, e, dt) => { // となりとの水面の差で流れを速める（浅いほど重い）
+        const s2 = b[e] + d[e], top = sc > s2 ? sc : s2, bed = bc > b[e] ? bc : b[e], he = top - bed; if (he <= .05) return 0;
+        q += dt * G * he * (sc - s2); return q / (1 + dt * (1.5 + 2.4 / (he + .4) + .55 * (q < 0 ? -q : q) / (he * he + 6)));
+      };
       function flow(dt) {
-        const x0 = Math.max(0, ax.x0), x1 = Math.min(CX - 1, ax.x1), y0 = Math.max(0, ax.y0), y1 = Math.min(CY - 1, ax.y1);
-        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const y0 = Math.max(0, ax.y0), y1 = Math.min(CY - 1, ax.y1);
+        for (let y = y0; y <= y1; y++) { const down = y < CY - 1, z = rx1[y]; for (let x = rx0[y]; x <= z; x++) {
           const c = y * CX + x, dc = d[c], bc = b[c], sc = bc + dc;
-          if (x < CX - 1) { const e = c + 1; if (dc > 0 || d[e] > 0) { const s2 = b[e] + d[e], he = Math.max(sc, s2) - Math.max(bc, b[e]); if (he > .05) { const q = qx[c] + dt * G * he * (sc - s2); qx[c] = q / (1 + dt * (1.5 + 2.4 / (he + .4) + .55 * Math.abs(q) / (he * he + 6))); } else qx[c] = 0; } else qx[c] = 0; }
-          if (y < CY - 1) { const e = c + CX; if (dc > 0 || d[e] > 0) { const s2 = b[e] + d[e], he = Math.max(sc, s2) - Math.max(bc, b[e]); if (he > .05) { const q = qy[c] + dt * G * he * (sc - s2); qy[c] = q / (1 + dt * (1.5 + 2.4 / (he + .4) + .55 * Math.abs(q) / (he * he + 6))); } else qy[c] = 0; } else qy[c] = 0; }
-        }
-        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          qx[c] = x < CX - 1 && (dc > 0 || d[c + 1] > 0) ? edge(qx[c], sc, bc, c + 1, dt) : 0;
+          qy[c] = down && (dc > 0 || d[c + CX] > 0) ? edge(qy[c], sc, bc, c + CX, dt) : 0;
+        } }
+        for (let y = y0; y <= y1; y++) { const z = rx1[y]; for (let x = rx0[y]; x <= z; x++) {
           const c = y * CX + x, l = x > 0 ? qx[c - 1] : 0, u = y > 0 ? qy[c - CX] : 0, R = qx[c], D = qy[c];
           const o = ((R > 0 ? R : 0) + (D > 0 ? D : 0) - (l < 0 ? l : 0) - (u < 0 ? u : 0)) * dt;
           if (o > d[c] && o > 0) { const k = d[c] / o; if (R > 0) qx[c] = R * k; if (D > 0) qy[c] = D * k; if (l < 0) qx[c - 1] = l * k; if (u < 0) qy[c - CX] = u * k; }
-        }
-        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = y * CX + x; const v = d[c] + dt * ((x > 0 ? qx[c - 1] : 0) - qx[c] + (y > 0 ? qy[c - CX] : 0) - qy[c]); d[c] = v > 0 ? v : 0; }
+        } }
+        for (let y = y0; y <= y1; y++) { const z = rx1[y]; for (let x = rx0[y]; x <= z; x++) { const c = y * CX + x, v = d[c] + dt * ((x > 0 ? qx[c - 1] : 0) - qx[c] + (y > 0 ? qy[c - CX] : 0) - qy[c]); d[c] = v > 0 ? v : 0; } }
       }
       function water(dt) {
         // 湧き水: いずみの水面をいつも同じ高さに保とうとする
         let need = 0, cnt = 0; for (let y = 10; y < 28; y++) for (let x = 84; x < 118; x++) { const c = y * CX + x; if (basin[c] === 2) { const m = POOL.head - b[c] - d[c]; if (m > 0) need += m; cnt++; } }
-        const cap = 5000 * clamp((150000 - vol) / 40000, 0, 1) * dt, give = Math.min(need * .5, cap); flowOut = lerp(flowOut, give / dt, .05);
+        const cap = 4600 * clamp((150000 - vol) / 40000, 0, 1) * dt, give = Math.min(need * .5, cap); flowOut = lerp(flowOut, give / dt, .05);
         if (need > 0) for (let y = 10; y < 28; y++) for (let x = 84; x < 118; x++) { const c = y * CX + x; if (basin[c] === 2) { const m = POOL.head - b[c] - d[c]; if (m > 0) d[c] += m / need * give; } }
         const bc = cidx(POOL.x - 26, POOL.y - 30), bw = Math.sin(t * 9) * 1.3 + Math.sin(t * 5.3) * .8; for (let j = -1; j <= 2; j++) for (let i = -1; i <= 1; i++) if (d[bc + i + j * CX] > 4) d[bc + i + j * CX] += bw * .55;
         flow(dt / 2); flow(dt / 2);
         // しみこみ・ぬれた色・動いている範囲
-        let nx0 = CX, nx1 = -1, ny0 = CY, ny1 = -1; vol = 0;
-        for (let y = Math.max(0, ax.y0); y <= Math.min(CY - 1, ax.y1); y++) for (let x = Math.max(0, ax.x0); x <= Math.min(CX - 1, ax.x1); x++) {
-          const c = y * CX + x; let v = d[c]; if (v <= 0) { vx[c] = vy[c] = 0; continue; }
+        let nx0 = CX, nx1 = -1, ny0 = CY, ny1 = -1; vol = 0; // 行ごとに、水のある幅（+3マス）だけを計算する
+        ex0.fill(999); ex1.fill(-1);
+        for (let y = ax.y0; y <= ax.y1; y++) for (let x = rx0[y], z = rx1[y]; x <= z; x++) {
+          const c = y * CX + x; let v = d[c]; if (v <= 0) { vx[c] = vy[c] = qx[c] = qy[c] = 0; continue; }
           if (!basin[c]) { const high = b[c] - PC[y] > -7; v -= (high ? 3.2 + (1 - wet[c]) * 5 : .5 + (1 - wet[c]) * 2.4) * dt; }
           if (y >= CY - 2) v -= 26 * dt;
-          if (v < .03) v = 0; d[c] = v; vol += v;
+          if (v < .03) v = qx[c] = qy[c] = 0; d[c] = v; vol += v;
           if (v > 0) {
-            if (x < nx0) nx0 = x; if (x > nx1) nx1 = x; if (y < ny0) ny0 = y; if (y > ny1) ny1 = y;
+            if (x < ex0[y]) ex0[y] = x; if (x > ex1[y]) ex1[y] = x;
             const iv = .5 / (v + 1.2), a = ((x > 0 ? qx[c - 1] : 0) + qx[c]) * iv, e = ((y > 0 ? qy[c - CX] : 0) + qy[c]) * iv;
             vx[c] += (clamp(a, -34, 34) - vx[c]) * .3; vy[c] += (clamp(e, -34, 34) - vy[c]) * .3; if (v > .4) wet[c] += (1 - wet[c]) * .12;
           }
         }
-        ax.x0 = Math.max(0, nx0 - 3); ax.x1 = Math.min(CX - 1, nx1 + 3); ax.y0 = Math.max(0, ny0 - 3); ax.y1 = Math.min(CY - 1, ny1 + 3); if (nx1 < 0) { ax.x0 = ax.y0 = 0; ax.x1 = ax.y1 = 1; }
+        for (let y = 0; y < CY; y++) {
+          let l = 999, h = -1; for (let j = -2; j <= 2; j++) { const Y = y + j; if (Y < 0 || Y >= CY) continue; if (ex0[Y] < l) l = ex0[Y]; if (ex1[Y] > h) h = ex1[Y]; }
+          if (h < 0) { rx0[y] = 1; rx1[y] = 0; continue; } rx0[y] = Math.max(0, l - 3); rx1[y] = Math.min(CX - 1, h + 3); if (y < ny0) ny0 = y; ny1 = y; if (rx0[y] < nx0) nx0 = rx0[y]; if (rx1[y] > nx1) nx1 = rx1[y];
+        }
+        if (ny1 < 0) { ax.x0 = ax.y0 = 0; ax.x1 = ax.y1 = 1; } else { ax.x0 = nx0; ax.x1 = nx1; ax.y0 = ny0; ax.y1 = ny1; }
         for (let k = 0; k < 25; k++) { // ぬれは少しずつ広がって、かわく（1コマ25行ずつ）
           const y = wetRow = (wetRow + 1) % CY; if (y < 1 || y > CY - 2) continue;
           for (let x = 1; x < CX - 1; x++) { const c = y * CX + x; if (d[c] > .4) continue; const m = (wet[c - 1] + wet[c + 1] + wet[c - CX] + wet[c + CX]) * .25; if (m < .004 && wet[c] < .004) { wet[c] = 0; continue; } wet[c] += (m - wet[c]) * .8 - wet[c] * .009; if (Math.abs(wet[c] - wetS[c]) > .025) dirty[c] = 1; }
@@ -389,17 +398,21 @@
       const stoneNear = (x, y) => stones.some(s => s.on && Math.hypot(x - s.x, (y - s.y) / .78) < s.r + 44);
       const low = (x, y) => { const i = pidx(x, y); return r[i] < Math.max(-13, lim[i] + 4); };
       const isDug = (x, y) => low(x, y) || low(x - 22, y) || low(x + 22, y) || low(x, y - 18) || low(x, y + 18);
-      function digRoute(p) { return route(3, POOL.x, POOL.y + 34, p.x, p.y, (x, y) => { if (stoneNear(x, y)) return 14; if (ponds.some(o => o !== p && elq(o, x, y) < 1.4)) return 9; return low(x, y) ? .35 : isDug(x, y) ? .7 : 1.7; }); }
+      function digRoute(p, fresh) { return route(3, POOL.x, POOL.y + 34, p.x, p.y, (x, y) => { if (stoneNear(x, y)) return 14; if (ponds.some(o => o !== p && elq(o, x, y) < 1.4)) return 9; if (fresh) return isDug(x, y) ? 3.2 : 1; return low(x, y) ? .35 : isDug(x, y) ? .7 : 1.7; }); }
       const needDig = (q, p) => elq(POOL, q[0], q[1]) >= .98 && elq(p, q[0], q[1]) >= .85 && !isDug(q[0], q[1]);
       function cut(path, i0, maxL) { const o = [path[i0]]; let L = 0; for (let i = i0 + 1; i < path.length && L < maxL; i++) { L += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if ((i - i0) % 2 === 0 || i === path.length - 1 || L >= maxL) o.push(path[i]); } if (o.length < 2) o.push(path[Math.min(path.length - 1, i0 + 1)]); return { path: o.map(q => [Math.round(clamp(q[0], X0 + 34, X1 - 34)), Math.round(clamp(q[1], Y0 + 34, Y1 - 28))]), ms: Math.round(clamp(L * 3.6, 500, 3600)) }; }
+      function seedHint() { // 池がみんな満ちたら、まだ眠っている種へ水を引く
+        let D = 1e9, o = null; for (const p of plants) if (p.pond < 0 && !p.wet && !p.dead && !p.sleep) for (let y = 14; y < CY; y += 3) for (let x = 1; x < CX; x += 3) if (d[y * CX + x] > 5) { const X = X0 + x * CS, Y = Y0 + y * CS, q = Math.hypot(X - p.x, Y - p.y); if (q > 60 && q < D && !stoneNear((X + p.x) / 2, (Y + p.y) / 2)) { D = q; o = [[X, Y], [p.x, p.y]]; } }
+        return o && D < 420 ? { path: o.map(q => [Math.round(clamp(q[0], X0 + 34, X1 - 34)), Math.round(clamp(q[1], Y0 + 34, Y1 - 28))]), ms: Math.round(clamp(D * 4, 500, 1800)) } : null;
+      }
       function hint() {
-        if (sweep || finale > 0 && doneCount >= ponds.length) return null;
+        if (sweep) return null;
         const open = ponds.map((p, i) => ({ p, i, q: Math.hypot(p.x - POOL.x, p.y - POOL.y) - p.fill * 300 })).filter(o => !o.p.full).sort((a, c) => a.q - c.q);
-        if (!open.length) return null;
-        let again = null;
-        for (const o of open) { const path = digRoute(o.p); let k = path.findIndex(q => needDig(q, o.p)); if (k >= 0) return cut(path, Math.max(0, k - 2), 270); if (!again) again = path; }
-        if (waitT < 9 && open.some(o => o.p.rise > .004)) return null; // 水が池へ向かっている間は見守る
-        return cut(again, Math.floor(again.length * .25), 330);
+        if (!open.length) return seedHint();
+        for (const o of open) { const path = digRoute(o.p), k = path.findIndex(q => needDig(q, o.p)); if (k >= 0) return cut(path, Math.max(0, k - 2), 175); }
+        if (waitT < 5 || waitT < 9 && open.some(o => o.p.rise > .004)) return null; // 道はできた。水が池へ向かうのを見守る
+        const o = open.reduce((a, c) => c.p.rise < a.p.rise ? c : a), path = digRoute(o.p, true), k = path.findIndex(q => needDig(q, o.p)); // 届かない池へは新しい道
+        return cut(path, k < 0 ? Math.floor(path.length * .2) : Math.max(0, k - 2), 2000);
       }
 
       /* ---------- ごほうび ---------- */
@@ -431,7 +444,7 @@
         for (; s.col <= c1; s.col++) for (let y = 0; y < NY; y++) { const i = y * NX + s.col; old[i] = r[i]; }
         for (let x = c0; x <= c1; x++) { const u = clamp((f - X0 - x * PX) / w, 0, 1), e = ss(0, 1, u), bump = Math.sin(u * Math.PI) * 13; for (let y = 0; y < NY; y++) { const i = y * NX + x, edge = Math.min(1, y / 8, (NY - 1 - y) / 8), pl = lim[i] < -DMAX + .1 ? 1 : .35; r[i] = old[i] + (tgt[i] - old[i]) * e + bump * edge * pl; clay[i] += (clayT[i] - clay[i]) * (u >= 1 ? 1 : .12); } }
         const a = c0 >> 1, e = c1 >> 1;
-        if (e >= a) { bedRect(a, 0, e, CY - 1); dirtyRect(a, 0, e, CY - 1); wakeRect(a, 0, e, CY - 1); for (let y = 0; y < CY; y++) for (let x = a; x <= e; x++) { const c = y * CX + x; if (elq(POOL, X0 + (x + .5) * CS, Y0 + (y + .5) * CS) < 1.05) { d[c] = Math.min(d[c], Math.max(0, POOL.head + 1 - b[c])); continue; } d[c] *= .82; if (d[c] < .2) d[c] = 0; wet[c] *= .93; } }
+        if (e >= a) { bedRect(a, 0, e, CY - 1); dirtyRect(a, 0, e, CY - 1); for (let y = 0; y < CY; y++) for (let x = a; x <= e; x++) { const c = y * CX + x; if (elq(POOL, X0 + (x + .5) * CS, Y0 + (y + .5) * CS) < 1.05) { d[c] = Math.min(d[c], Math.max(0, POOL.head + 1 - b[c])); continue; } d[c] *= .82; if (d[c] < .2) d[c] = 0; wet[c] *= .93; } }
         for (const o of stones) { const isNew = T.stones.includes(o); if (isNew && !o.on && f - w * .6 > o.x) { o.on = true; o.s = .01; } if (!isNew && o.on && f - 30 > o.x) { o.on = false; } }
         for (const p of pebs) if (p.mv && f - 40 > p.x) { p.mv = false; p.tx = p.nx; p.ty = p.ny; p.vz = 260; p.z = 1; }
         for (const p of plants) { if (p.dead && f - 20 > p.x) p.fade = true; if (p.sleep && f - w > p.x) p.sleep = false; }
@@ -450,7 +463,7 @@
         fin.speed *= .86; digSnd.set({ vol: fin.on && fin.dig ? clamp(fin.speed / 9000, 0, .1) : 0, f: 700 + clamp(fin.speed, 0, 2400) * .35 }); runSnd.set({ vol: clamp((flowOut - 60) / 60000, 0, .05), f: 520 + Math.sin(t * 2.3) * 90 + Math.sin(t * 5.1) * 50 });
         // 池
         ponds.forEach((p, k) => {
-          if (sweep) return; let s = 0; for (const c of p.cells) s += clamp(d[c] / Math.max(4, p.A - 12.5 - b[c]), 0, 1); { const f = (s / p.cells.length - p.fill) * .1; p.fill += f; p.rise += (f * 60 - p.rise) * .05; }
+          if (sweep) return; let s = 0; for (const c of p.cells) s += clamp(d[c] / Math.max(4, p.A - 14.5 - b[c]), 0, 1); { const f = (s / p.cells.length - p.fill) * .1; p.fill += f; p.rise += (f * 60 - p.rise) * .05; }
           const st = Math.floor(p.fill * 6); if (st > p.note) { p.note = st; sfx.tone({ f: NOTE[Math.min(st, 5)] / 2, to: NOTE[Math.min(st, 5)], dur: .16, vol: .14 }); }
           if (!p.full && p.fill > .93) { p.full = true; bud.queue.push(k); joy = 1.4; }
           if (p.bloom > 0) p.bloom = Math.min(1, p.bloom + dt * .8);
@@ -549,45 +562,48 @@
       function paintField() {
         // 水のあるマスとその隣（岸の線をなめらかに出すため、隣のマスにも水面の高さを延ばす）
         for (let c = 0; c < M; c++) { wmP[c] = wm[c]; wm[c] = 0; }
-        const x0 = ax.x0, x1 = ax.x1, y0 = ax.y0, y1 = ax.y1;
-        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = y * CX + x; if (d[c] > .35) { wm[c] = 2; S[c] = b[c] + d[c]; } }
-        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const y0 = ax.y0, y1 = ax.y1;
+        for (let y = y0; y <= y1; y++) for (let x = rx0[y]; x <= rx1[y]; x++) { const c = y * CX + x; if (d[c] > .35) { wm[c] = 2; S[c] = b[c] + d[c]; } }
+        for (let y = y0; y <= y1; y++) for (let x = rx0[y]; x <= rx1[y]; x++) {
           const c = y * CX + x; if (wm[c]) continue; let s = 0, n = 0, ux = 0, uy = 0;
           for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= CX || Y >= CY) continue; const e = Y * CX + X; if (wm[e] === 2 && d[e] > .7) { s += S[e]; ux += vx[e]; uy += vy[e]; n++; } }
           if (n) { wm[c] = 1; S[c] = s / n; vx[c] = ux / n; vy[c] = uy / n; }
         }
-        for (let y = 0; y < CY; y++) for (let x = 0; x < CX; x++) { const c = y * CX + x; if (dirty[c]) { dirty[c] = 0; wetS[c] = wet[c]; shadeCell(x, y); colD[x * 2] = colD[x * 2 + 1] = 1; } else if (wmP[c] && !wm[c]) { for (let k = 0; k < 4; k++) { const i = (y * 2 + (k >> 1)) * NX + x * 2 + (k & 1); cR[i] = sR[i]; cG[i] = sG[i]; cB[i] = sB[i]; cA[i] = sA[i]; cE[i] = r[i] * K / PX; } colD[x * 2] = colD[x * 2 + 1] = 1; } }
-        const P1 = (t * 1.25) % 1, P2 = (t * 1.25 + .5) % 1, W1 = 1 - Math.abs(1 - 2 * P1), o1 = (P1 - .5) * 1.5, o2 = (P2 - .5) * 1.5, drift = t * 5;
-        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-          const c = y * CX + x; if (!wm[c]) continue; colD[x * 2] = colD[x * 2 + 1] = 1;
-          const inner = d[c] > 1.2 && x > 0 && x < CX - 1 && y > 0 && y < CY - 1 && wm[c - 1] === 2 && wm[c + 1] === 2 && wm[c - CX] === 2 && wm[c + CX] === 2;
+        for (let y = 0; y < CY; y++) for (let x = 0; x < CX; x++) { const c = y * CX + x; if (dirty[c]) { dirty[c] = 0; wetS[c] = wet[c]; shadeCell(x, y); touch(x, y); } else if (wmP[c] && !wm[c]) { for (let k = 0; k < 4; k++) { const i = (y * 2 + (k >> 1)) * NX + x * 2 + (k & 1); cR[i] = sR[i]; cG[i] = sG[i]; cB[i] = sB[i]; cA[i] = sA[i]; cE[i] = r[i] * K / PX; } touch(x, y); } }
+        const P1 = (t * 1.25) % 1, P2 = (t * 1.25 + .5) % 1, W1 = 1 - Math.abs(1 - 2 * P1), W2 = 1 - W1, o1 = (P1 - .5) * 4.5, o2 = (P2 - .5) * 4.5, drift = t * 5, kE = K / PX;
+        for (let y = y0; y <= y1; y++) for (let x = rx0[y]; x <= rx1[y]; x++) {
+          const c = y * CX + x; if (!wm[c]) continue; touch(x, y);
+          const dc = d[c], inner = dc > 1.2 && x > 0 && x < CX - 1 && y > 0 && y < CY - 1 && wm[c - 1] === 2 && wm[c + 1] === 2 && wm[c - CX] === 2 && wm[c + CX] === 2, Sc = S[c], ux0 = vx[c] * 9, uy0 = vy[c] * 9, v0 = dc > 1.43 ? 1 : dc * .7;
           for (let k = 0; k < 4; k++) {
-            const px = x * 2 + (k & 1), py = y * 2 + (k >> 1), i = py * NX + px, ox = k & 1 ? 1 : -1, oy = k >> 1 ? CX : -CX;
-            let c1 = c + ox, c2 = c + oy, c3; if (x + ox < 0 || x + ox >= CX || !wm[c1]) c1 = c; if (c2 < 0 || c2 >= M || !wm[c2]) c2 = c; c3 = c2 + (c1 - c); if (!wm[c3]) c3 = c;
-            const s = (S[c] * 9 + S[c1] * 3 + S[c2] * 3 + S[c3]) * .0625; let dep = s - PL[py] - r[i]; if (inner && dep < d[c] * .5) dep = d[c] * .5;
-            if (dep < .25) { cR[i] = sR[i]; cG[i] = sG[i]; cB[i] = sB[i]; cA[i] = sA[i]; cE[i] = r[i] * K / PX; continue; }
-            const ux = (vx[c] * 9 + vx[c1] * 3 + vx[c2] * 3 + vx[c3]) * .0625, uy = (vy[c] * 9 + vy[c1] * 3 + vy[c2] * 3 + vy[c3]) * .0625, sp = Math.sqrt(ux * ux + uy * uy);
-            const n1 = NZ[(((py * 2 - uy * 3 * o1 + drift) & 127) << 7) | ((px * 2 - ux * 3 * o1) & 127)], n2 = NZ[(((py * 2 - uy * 3 * o2 + 61) & 127) << 7) | ((px * 2 - ux * 3 * o2 + 37 + drift) & 127)], n = n1 * W1 + n2 * (1 - W1);
+            const px = x * 2 + (k & 1), py = y * 2 + (k >> 1), i = py * NX + px, ox = k & 1 ? 1 : -1, oy = k > 1 ? CX : -CX;
+            let c1 = c + ox, c2 = c + oy; if (x + ox < 0 || x + ox >= CX || wm[c1] === 0) c1 = c; if (c2 < 0 || c2 >= M || wm[c2] === 0) c2 = c; let c3 = c2 + (c1 - c); if (wm[c3] === 0) c3 = c;
+            const S1 = S[c1], S2 = S[c2], s = (Sc * 9 + S1 * 3 + S2 * 3 + S[c3]) * .0625, sd = r[i]; let dep = s - PL[py] - sd; if (inner && dep < dc * .5) dep = dc * .5;
+            if (dep < .25) { cR[i] = sR[i]; cG[i] = sG[i]; cB[i] = sB[i]; cA[i] = sA[i]; cE[i] = sd * kE; continue; }
+            const ux = (ux0 + vx[c1] * 3 + vx[c2] * 3 + vx[c3]) * .0625, uy = (uy0 + vy[c1] * 3 + vy[c2] * 3 + vy[c3]) * .0625, sp = Math.sqrt(ux * ux + uy * uy), shd = sh[i];
+            const n = NZ[(((py * 2 - uy * o1 + drift) & 127) << 7) | ((px * 2 - ux * o1) & 127)] * W1 + NZ[(((py * 2 - uy * o2 + 61) & 127) << 7) | ((px * 2 - ux * o2 + 37 + drift) & 127)] * W2;
             // 水面の傾き → 光
-            const tilt = (S[c1] - S[c]) * (ox) + (S[c2] - S[c]) * (oy > 0 ? 1 : -1);
-            let li = 1.02 + (n - .5) * .75 - sh[i] * .24 + clamp(tilt * .09, -.16, .2);
-            const j = (dep > 60 ? 240 : (dep * 4) | 0) * 4; let R = WC[j] * li, Gc = WC[j + 1] * li, B = WC[j + 2] * li, a = WC[j + 3] * Math.min(1, (dep - .25) * .9);
-            if (dep < 4) { const cv = (Math.min(1, d[c] * .7) * 9 + Math.min(1, d[c1] * .7) * 3 + Math.min(1, d[c2] * .7) * 3 + Math.min(1, d[c3] * .7)) * .0625, k2 = dep * .25; a *= cv + (1 - cv) * k2; }
+            let li = ((S1 - Sc) * ox + (oy > 0 ? S2 - Sc : Sc - S2)) * .09; li = (li < -.16 ? -.16 : li > .2 ? .2 : li) + 1.02 + (n - .5) * .75 - shd * .24;
+            const j = (dep > 60 ? 240 : (dep * 4) | 0) * 4; let R = WC[j] * li, Gc = WC[j + 1] * li, B = WC[j + 2] * li, a = WC[j + 3];
+            if (dep < 4) { const m = (v0 * 9 + (d[c1] > 1.43 ? 1 : d[c1] * .7) * 3 + (d[c2] > 1.43 ? 1 : d[c2] * .7) * 3 + (d[c3] > 1.43 ? 1 : d[c3] * .7)) * .0625; if (dep < 1.36) a *= (dep - .25) * .9; a *= m + (1 - m) * dep * .25; }
             // 白い光の筋と、岸や早瀬の泡
-            let f = ss(.56, .7, n) * (.2 + Math.min(.42, sp * .03)); const edge = dep < 3.2 ? (1 - Math.abs(dep - 1.5) / 1.7) : 0; if (edge > 0) f += edge * (.34 + n * .4); if (sp > 15) f += (sp - 15) * .03 * n; if (f > .85) f = .85; f *= 1 - sh[i] * .3;
-            R += (255 - R) * f; Gc += (255 - Gc) * f; B += (255 - B) * f; if (R > 255) R = 255; if (Gc > 255) Gc = 255; if (B > 255) B = 255; if (f > a) a = Math.min(.96, a + f * .5);
-            const q = 1 - a; cR[i] = sR[i] * q + R * a; cG[i] = sG[i] * q + Gc * a; cB[i] = sB[i] * q + B * a; cA[i] = sA[i] * q + a; cE[i] = (s - PL[py]) * K / PX;
+            let f = 0; if (n > .56) { f = n > .7 ? 1 : (n - .56) * 7.143; f = f * f * (3 - 2 * f) * (.2 + (sp > 14 ? .42 : sp * .03)); }
+            if (dep < 3.2) { const e = 1 - Math.abs(dep - 1.5) * .588; if (e > 0) f += e * (.34 + n * .4); } if (sp > 15) f += (sp - 15) * .03 * n;
+            if (f > 0) { if (f > .85) f = .85; f *= 1 - shd * .3; R += (255 - R) * f; Gc += (255 - Gc) * f; B += (255 - B) * f; if (f > a) { a += f * .5; if (a > .96) a = .96; } }
+            if (R > 255) R = 255; if (Gc > 255) Gc = 255; if (B > 255) B = 255;
+            const q = 1 - a; cR[i] = sR[i] * q + R * a; cG[i] = sG[i] * q + Gc * a; cB[i] = sB[i] * q + B * a; cA[i] = sA[i] * q + a; cE[i] = (s - PL[py]) * kE;
           }
         }
         // ななめ上から見た形に直す: 手前から奥へ、高さの分だけ上へずらして埋める
+        // （変わった行の前後だけ。斜面は slump でなだらかなので、行の順は入れかわらない）
         let lo = NX, hi = -1;
         for (let x = 0; x < NX; x++) {
-          if (!colD[x]) continue; colD[x] = 0; if (x < lo) lo = x; hi = x;
-          let i = (NY - 1) * NX + x, ya = NY - 1 - cE[i], ia = i, row = NY - 1;
+          const a0 = colLo[x >> 1], b0 = colHi[x >> 1]; if (b0 < a0) continue; if (x < lo) lo = x; hi = x;
+          const top = Math.max(0, a0 * 2 - 3), bot = Math.min(NY - 1, b0 * 2 + 4); let ia = bot * NX + x, ya = bot - cE[ia], row = bot === NY - 1 ? NY - 1 : Math.min(NY - 1, Math.floor(ya));
           while (row > ya && row >= 0) { put(row * NX + x, ia, ia, 0); row--; }
-          for (let y = NY - 2; y >= 0; y--) { i -= NX; const yb = y - cE[i]; while (row >= yb && row >= 0) { const u = ya - yb > .001 ? (ya - row) / (ya - yb) : 1; put(row * NX + x, ia, i, u < 0 ? 0 : u > 1 ? 1 : u); row--; } ya = yb; ia = i; }
-          while (row >= 0) { put(row * NX + x, ia, ia, 0); row--; }
+          for (let y = bot - 1; y >= top && row >= 0; y--) { const i = y * NX + x, yb = y - cE[i]; if (row >= yb) { const inv = ya - yb > .001 ? 1 / (ya - yb) : 1; do { const u = (ya - row) * inv; put(row * NX + x, ia, i, u < 0 ? 0 : u > 1 ? 1 : u); row--; } while (row >= yb && row >= 0); } ya = yb; ia = i; }
+          if (top === 0) while (row >= 0) { put(row * NX + x, ia, ia, 0); row--; }
         }
+        colLo.fill(999); colHi.fill(-1);
         if (hi >= lo) fg.putImageData(img, 0, 0, lo, 0, hi - lo + 1, NY);
       }
       function put(o, a, e, u) { const v = 1 - u, A = cA[a] * v + cA[e] * u; o *= 4; if (A < .004) { out[o + 3] = 0; return; } const k = 1 / A; out[o] = (cR[a] * v + cR[e] * u) * k; out[o + 1] = (cG[a] * v + cG[e] * u) * k; out[o + 2] = (cB[a] * v + cB[e] * u) * k; out[o + 3] = A * 255; }
