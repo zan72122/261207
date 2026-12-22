@@ -22,6 +22,8 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   aim(s,{-1.7f,2.3f,2.5f},pair,.50f,.50f,lightcol(E("KC",.040f),62,E("KI",20.f)),.4f);
   // second warm source from the dragon's side (light scattered by the rose crystals)
   aim(s,{1.75f,1.95f,1.75f},face,.42f,.42f,lightcol(.034f,60,E("RI",62.f)),.4f);
+  // EYE LIGHT: small bright card placed by the mirror law so that its reflection sits in the upper iris for the close-up camera
+  {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;float az=E("LA",8.f)*PI/180,el=E("LE",15.f)*PI/180;aim(s,e+vec3(std::cos(el)*std::cos(az),std::sin(el),std::cos(el)*std::sin(az))*2.1f,e,.27f,.33f,lightcol(.020f,75,E("EI",42.f)),.6f,true);}
   // RIM: skylight behind them, separates hair and wings from the dark cave
   aim(s,{-.9f,3.1f,-2.0f},{-.2f,.8f,0},.45f,.35f,lightcol(.045f,85,E("TI",34.f)),.4f);
   aim(s,{2.2f,2.4f,-2.0f},{.2f,.75f,0},.45f,.45f,lightcol(.085f,235,E("UI",20.f)),.4f);
