@@ -13,9 +13,11 @@ static void addBloom(std::vector<vec3>&c,int w,int h,float amt){if(amt<=0)return
   for(int l=0;l<5;l++){int f=1<<(l+1);int W=std::max(1,w/f),H=std::max(1,h/f);std::vector<vec3> d((size_t)W*H);pfor(H,[&](size_t y){for(int x=0;x<W;x++){vec3 s(0);int n=0;for(int j=0;j<f;j+=std::max(1,f/4))for(int i=0;i<f;i+=std::max(1,f/4)){vec3 q=c[(size_t)std::min(h-1,(int)y*f+j)*w+std::min(w-1,x*f+i)];float m=maxc(q);if(m>40)q*=40/m;s+=q;n++;}d[y*W+x]=s/float(n);}});
     blur(d,W,H,2.2f*std::max(.6f,base));pfor(h,[&](size_t y){for(int x=0;x<w;x++){float u=(x+.5f)/f-.5f,v=(y+.5f)/f-.5f;int i=std::floor(u),j=std::floor(v);float a=u-i,b=v-j;auto G=[&](int p,int q){return d[(size_t)std::clamp(q,0,H-1)*W+std::clamp(p,0,W-1)];};acc[y*w+x]+=mix(mix(G(i,j),G(i+1,j),a),mix(G(i,j+1),G(i+1,j+1),a),b)*wt[l];}});}
   for(size_t i=0;i<c.size();i++)c[i]=c[i]*(1-amt)+acc[i]*amt;}
+static float envf(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
+static const float gCon=envf("CON",1.45f),gSat=envf("SAT",1.36f);
 static vec3 agx(vec3 c){c=vmax(c,vec3(1e-8f));vec3 v(.842479062253094f*c.x+.0784335999999992f*c.y+.0792237451477643f*c.z,.0423282422610123f*c.x+.878468636469772f*c.y+.0791661274605434f*c.z,.0423756549057051f*c.x+.0784336f*c.y+.879142973793104f*c.z);
   auto T=[](float x){x=(clampf(std::log2(std::max(x,1e-10f)),-12.47393f,4.026069f)+12.47393f)/16.5f;float x2=x*x,x4=x2*x2;return 15.5f*x4*x2-40.14f*x4*x+31.96f*x4-6.868f*x2*x+.4298f*x2+.1191f*x-.00232f;};
-  v={T(v.x),T(v.y),T(v.z)};v=vmax(v,vec3(0));v={std::pow(v.x,1.22f),std::pow(v.y,1.22f),std::pow(v.z,1.22f)};float l=lum(v);v=mix(vec3(l),v,1.32f);
+  v={T(v.x),T(v.y),T(v.z)};v=vmax(v,vec3(0));v={std::pow(v.x,gCon),std::pow(v.y,gCon),std::pow(v.z,gCon)};float l=lum(v);v=mix(vec3(l),v,gSat);
   vec3 o(1.19687900512017f*v.x-.0980208811401368f*v.y-.0990297440797205f*v.z,-.0528968517574562f*v.x+1.15190312990417f*v.y-.0989611768448433f*v.z,-.0529716355144438f*v.x-.0980434501171241f*v.y+1.15107367264116f*v.z);
   o=vmax(o,vec3(0));return {std::pow(o.x,2.2f),std::pow(o.y,2.2f),std::pow(o.z,2.2f)};}
 void postProcess(const std::string&base,float ex,float bloom,const std::string&png){int w,h;std::vector<vec3> c;if(!readRaw(base+".raw",w,h,c)){printf("no raw\n");return;}addBloom(c,w,h,bloom);std::vector<uint8_t> o(c.size()*3);
