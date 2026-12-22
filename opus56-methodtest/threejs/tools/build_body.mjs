@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { loadObj, applyTargets, Rig, subdivide, triangulate, computeNormals, compact } from './lib/mh.mjs';
 import { writePack } from './lib/pack.mjs';
 import { targets, face, expression, closeLips } from './recipe.mjs';
-import { poseBody, gazeDirs } from './pose.mjs';
+import { poseBody, gazeDirs } from './pose.mjs'; import { asym } from './lib/asym.mjs';
 const { v, groups } = loadObj(); applyTargets(v, targets); applyTargets(v, face); applyTargets(v, expression);
 // 床を y=0 に
 let mn = 1e9; for (const f of groups.body) for (const i of f) mn = Math.min(mn, v[i * 3 + 1]); for (let i = 1; i < v.length; i += 3) v[i] -= mn;
 closeLips(v);
 const rig = new Rig(v, groups); console.log('height', Math.max(...groups.body.flat().map(i => v[i * 3 + 1])).toFixed(3));
 poseBody(rig); const p = rig.skin(v);
+{ const q = new THREE.Quaternion().setFromRotationMatrix(rig.G.head); for (let i = 0; i < v.length; i += 3) { const d = new THREE.Vector3(...asym(v[i], v[i + 1], v[i + 2])); if (d.lengthSq() < 1e-14) continue; d.applyQuaternion(q); p[i] += d.x; p[i + 1] += d.y; p[i + 2] += d.z; } }
 const sub = (faces, n) => { let c = compact([{ a: Float64Array.from(p), n: 3 }, { a: v, n: 3 }], faces); let chans = c.chans, F = c.faces; for (let i = 0; i < n; i++) ({ chans, faces: F } = subdivide(chans, F)); const idx = triangulate(F); const nn = computeNormals(chans[0].a, idx); return { pos: chans[0].a, rest: chans[1].a, nor: nn, idx }; };
 const toMesh = (m, meta = {}) => ({ attrs: { pos: { a: m.pos, n: 3, q: 'q16' }, rest: { a: m.rest, n: 3, q: 'q16' }, nor: { a: m.nor, n: 3, q: 'n16' }, ...(m.mask ? { mask: { a: m.mask, n: 4, q: 'u8' } } : {}), idx: { a: m.idx, q: 'u32' } }, meta });
 const gauss = (d, r) => Math.exp(-((d / r) ** 2)); const V3 = (a, i) => new THREE.Vector3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
