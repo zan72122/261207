@@ -42,7 +42,7 @@ static Cloth simSkirt(const std::vector<vec3>&waist,float off,float hemCirc,floa
   return c;}
 static void hemPts(const Mesh&m,int U,std::vector<vec3>&o,int row){for(int i=0;i<U-1;i++)o.push_back(m.P[(size_t)row*U+i]);}
 // twilight dye: rose-champagne at the neckline, lilac at the waist, night blue at the hem (v: -1 neckline .. 0 waist .. 1 hem)
-static vec3 twilight(float v,float dL=0){static const float st[8][4]={{-1.f,.880f,.045f,50},{-.55f,.840f,.050f,350},{0,.755f,.078f,315},{.16f,.690f,.098f,304},{.38f,.580f,.122f,291},{.62f,.460f,.128f,283},{.84f,.350f,.118f,273},{1.f,.290f,.100f,268}};int i=0;while(i<6&&v>st[i+1][0])i++;float t=smooth(0,1,sat((v-st[i][0])/(st[i+1][0]-st[i][0])))*.5f+.5f*sat((v-st[i][0])/(st[i+1][0]-st[i][0]));return mix(oklch(st[i][1]+dL,st[i][2],st[i][3]),oklch(st[i+1][1]+dL,st[i+1][2],st[i+1][3]),t);}
+static vec3 twilight(float v,float dL=0){static const float st[8][4]={{-1.f,.870f,.056f,330},{-.55f,.835f,.062f,330},{0,.755f,.078f,315},{.16f,.690f,.098f,304},{.38f,.580f,.122f,291},{.62f,.460f,.128f,283},{.84f,.350f,.118f,273},{1.f,.290f,.100f,268}};int i=0;while(i<6&&v>st[i+1][0])i++;float t=smooth(0,1,sat((v-st[i][0])/(st[i+1][0]-st[i][0])))*.5f+.5f*sat((v-st[i][0])/(st[i+1][0]-st[i][0]));return mix(oklch(st[i][1]+dL,st[i][2],st[i][3]),oklch(st[i+1][1]+dL,st[i+1][2],st[i+1][3]),t);}
 void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCol&bc=bcol();(void)bc;(void)H;
   // ---- materials ----
   auto weave=[](vec2 q,float pix){ // satin weave micro relief, q in mm
@@ -80,8 +80,10 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
   std::vector<vec3> waist;std::vector<std::vector<vec3>> bl;
   {Mesh m;m.P=T.pm.P;m.N=T.N;for(auto&f:T.pm.F)m.quad(f[0],f[1],f[2],f[3]);std::vector<vec3> Q=T.Q;
     std::vector<std::vector<uint32_t>> nb(m.P.size());for(auto&f:T.pm.F)for(int k=0;k<4;k++){nb[f[k]].push_back(f[(k+1)%4]);nb[f[k]].push_back(f[(k+3)%4]);}
-    std::vector<vec3> B0=m.P;for(size_t i=0;i<m.P.size();i++)m.P[i]+=m.N[i]*.0045f;
-    for(int it=0;it<90;it++){auto P=m.P;pfor(P.size(),[&](size_t i){if(nb[i].empty())return;vec3 s(0);for(auto n:nb[i])s+=P[n];s=s/float(nb[i].size());vec3 p=mix(P[i],s,.7f);float d=dot(p-B0[i],m.N[i]);float mn=.0028f;if(d<mn)p+=m.N[i]*(mn-d);m.P[i]=p;},512);}
+    // a boned, interlined bodice bridges small forms of the body: offset from a base that is low-passed at about 3.5 cm
+    std::vector<vec3> B0=m.P;{double h2=0;size_t nh=0;for(size_t i=0;i<nb.size();i++)for(auto n:nb[i]){h2+=length2(m.P[n]-m.P[i]);nh++;}h2/=std::max<size_t>(1,nh);int its=std::clamp(int(320e-6/(.5*h2/4)),2,400);for(int it=0;it<its;it++){auto P=B0;pfor(P.size(),[&](size_t i){if(nb[i].size()<4)return;vec3 s(0);for(auto n:nb[i])s+=P[n];B0[i]=mix(P[i],s/float(nb[i].size()),.5f);},512);}}
+    for(size_t i=0;i<m.P.size();i++)m.P[i]=B0[i]+m.N[i]*.0080f;
+    for(int it=0;it<90;it++){auto P=m.P;pfor(P.size(),[&](size_t i){if(nb[i].empty())return;vec3 s(0);for(auto n:nb[i])s+=P[n];s=s/float(nb[i].size());vec3 p=mix(P[i],s,.7f);float d=dot(p-B0[i],m.N[i]);float mn=.0068f;if(d<mn)p+=m.N[i]*(mn-d);m.P[i]=p;},512);}
     m.normals();std::vector<float> g(m.P.size());for(size_t i=0;i<g.size();i++)g[i]=std::min(topLine(Q[i])-Q[i].y,Q[i].y-botLine(Q[i]));std::vector<std::array<uint32_t,2>> cut;std::vector<vec3> Q2=Q;Mesh b=clipMesh(m,g,Q2,cut);bl=loops(b,cut);
     // skirt waist loop: a little above the bodice bottom edge, just inside
     std::vector<float> g2(m.P.size());for(size_t i=0;i<g2.size();i++)g2[i]=Q[i].y-(botLine(Q[i])+.10f);std::vector<std::array<uint32_t,2>> c2;std::vector<vec3> Q3=Q;std::vector<float> dummy;Mesh wm=clipMesh(m,g2,Q3,c2);auto wl=loops(wm,c2);size_t bi=0;for(size_t i=0;i<wl.size();i++)if(wl[i].size()>wl[bi].size())bi=i;waist=resample(wl[bi],720,true);smoothLoop(waist,30);
