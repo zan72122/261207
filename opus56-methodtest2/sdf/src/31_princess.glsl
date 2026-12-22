@@ -140,12 +140,14 @@ void hairHead(vec3 q){                                    // 頭部座標
     vec3 v=q-SC; vec3 ax=normalize(vec3(0,.10,-1.)); vec3 X=vec3(1,0,0),Y=cross(ax,X); vec2 c=vec2(dot(v,X),dot(v,Y)); float rho=length(c),lat=dot(v,ax);
     float az=atan(c.x,c.y); az+=.18*lat/.08*sign(c.x)*smoothstep(0.,.03,abs(c.x))*.35;
     float cl=az*26.; float ci=floor(cl),cf=fract(cl)-.5;    // くし目の束
-    float th=.0105*smoothstep(-.001,.022,z)+.0035*smoothstep(.02,.06,z);
+    float th=.0009*smoothstep(-.004,.003,z)+.0096*smoothstep(.002,.036,z)+.0035*smoothstep(.02,.06,z);
     th+=.0016*(vn(vec3(az*9.,lat*14.,1.))+.6*sin(PI*cf)*0.)-.0011*smoothstep(.25,.5,abs(cf))*smoothstep(.0,.03,z)*(.5+.5*sin(ci*2.3+lat*25.));
     float dep=bs-th;                                         // 髪の表面からの深さ
     float R=max(rho,.02),u=az*.080/g+.4*sin(lat*60.+ci)+ .6*vn1(lat*90.+ci*7.); float w=dep/(g*.9);
     float iu=floor(u),iw=floor(w); float h=h21(vec2(iu,iw)); vec2 f=vec2((fract(u)-.5)*g*R/.080,(fract(w)-.5)*g*.9); f+=g*.22*vec2(sin(lat*70.+h*40.),cos(lat*55.+h*30.));
-    float st=(length(f)-g*.41)*.7; float env=dep; float d=env>g?env*.7:(iw>=0.&&h>.35?max(env,g*.2):st); { float hz=h21(vec2(iu,iw+3.)); z-=.0125*hz*hz*smoothstep(.03,.0,z); }
+    float hz=h21(vec2(iu,iw+3.)); z-=.0170*pow(hz,1.4)*smoothstep(.034,.004,z);                                        // 生え際: 1本ずつ始まりが違い、
+    float root=smoothstep(-.001,.013,z);                                                                                // 根元は産毛のように細く、まばら
+    float st=(length(f)-g*mix(.17,.41,root))*.7; float env=dep; float d=env>g?env*.7:(h>(iw>=0.?.35:mix(.62,1.1,root))?max(env,g*.2):st);
     vec3 tg=normalize(ax-v*dot(v,ax)/max(dot(v,v),1e-5));
     d=max(d,-z*.8-.0005); if(bs<-.02) d=max(d,-(bs+.02)); gStr=h; hmin(d,tg,ci);
   }
@@ -157,16 +159,16 @@ void hairHead(vec3 q){                                    // 頭部座標
     else hmin(max(max(abs(w),abs(h))-.016,.006),vec3(1,0,0),0.); }
   // 3) 顔まわりの後れ毛
   float g2=g*.9;
-  for(int j=0;j<2;j++){ float m=j==0?1.:-1.; vec3 a=vec3(q.x*m,q.yz); float e=float(j)*.004; if(j==1) for(int k=0;k<1;k++){} float d0=gH.d; gRoot=.10;
-    lockY(a,vec2(.046,-.010),vec2(.0870,.013-e),vec2(.0700,.004),.061,-.142+e,.0032,.0046,1.+m,51.+m,g2); lockY(a,vec2(.049,-.016),vec2(.0885,-.004),vec2(.0745,-.012+e),.057,-.112-e*2.,.0026,.0040,3.6+m,57.+m,g2);
-    lockY(a,vec2(.044,-.006),vec2(.0840,.021),vec2(.0720,.014),.060,-.075+e*3.,.0013,.0032,5.1+m*2.,61.+m,g2);
+  for(int j=0;j<2;j++){ float m=j==0?1.:-1.; vec3 a=vec3(q.x*m,q.yz); float e=float(j)*.004,k0=j==0?.0060:0.; if(j==1) for(int k=0;k<1;k++){} float d0=gH.d; gRoot=.10;
+    lockY(a,vec2(.046,-.010),vec2(.0870-k0,.013-e-k0),vec2(.0700,.004),.048,-.142+e,.0025,.0046,1.+m,51.+m,g2); lockY(a,vec2(.049,-.016),vec2(.0885-k0,-.004-k0),vec2(.0745,-.012+e),.040,-.112-e*2.,.0019,.0040,3.6+m,57.+m,g2);
+    lockY(a,vec2(.044,-.006),vec2(.0840-k0*.6,.021-k0),vec2(.0720,.014),.060,-.075+e*3.,.0013,.0032,5.1+m*2.,61.+m,g2);
     gRoot=.6; if(gH.d<d0&&m<0.) gH.t.x=-gH.t.x; }
 }
 void hairLong(vec3 b){                                    // 身体座標: 背中と肩に落ちる長い髪
   float g=uStrand*1.1;
   for(int i=0;i<9;i++){ float f=float(i)/8.-.5,h=h11(float(i)+2.); float x=f*.135; float zb=-.150-.018*cos(f*3.)+.012*h;
     lockY(b,vec2(x*.72,-.122+.010*h),vec2(x*1.55,-.205-.02*h),vec2(x*2.2,-.195+.02*h),.026-.05*abs(f),-.60-.09*h,.031,.015,h*6.3+f*9.,float(i)+1.,g); }
-  lockY(b,vec2(.052,-.095),vec2(.125,-.085),vec2(.112,.062),-.015,-.50,.0235,.012,1.3,20.,g);
+  lockY(b,vec2(.052,-.095),vec2(.142,.010),vec2(.110,.066),-.015,-.50,.0235,.012,1.3,20.,g);
   lockY(b,vec2(.054,-.078),vec2(.112,-.030),vec2(.078,.082),-.02,-.545,.0215,.013,3.1,21.,g);
   lockY(b,vec2(.048,-.112),vec2(.138,-.165),vec2(.150,-.200),-.01,-.52,.0220,.012,5.0,22.,g);
   lockY(b,vec2(-.052,-.085),vec2(-.112,-.020),vec2(-.090,.080),-.02,-.44,.0170,.012,.4,23.,g);
@@ -189,7 +191,7 @@ vec2 hand(vec3 p,vec4 curl,vec3 th){     // curl: 人差し指〜小指の曲げ
   if(length(p-vec3(0,.085,0))>.16) return vec2(length(p-vec3(0,.085,0))-.12,1.);
   float n=1.; vec3 U=vec3(0,1,0),Z=vec3(0,0,1);
   float d=ell(p-vec3(.002,.052,.000),vec3(.0345,.046,.0125)); d=smin(d,rcone(p,vec3(.018,.030,-.002),vec3(.0225,.083,.0005),.0115,.0092),.012); d=smin(d,rcone(p,vec3(-.018,.022,-.003),vec3(-.0270,.072,-.001),.0110,.0082),.014);
-  d=smin(d,rcone(p*vec3(.92,1,1.14),vec3(0,-.040,0),vec3(0,.026,0),.0085,.0166),.018);
+  d=smin(d,rcone(p*vec3(.92,1,1.14),vec3(0,-.010,0),vec3(0,.026,0),.0138,.0166),.018);
   float f=finger(p,vec3(.0225,.086,0),normalize(vec3(.10,1,0)),Z,vec3(.0405,.0240,.0185),vec3(curl.x,curl.x*1.1+.10,curl.x*.6+.06),vec4(.0088,.0077,.0068,.0054),n);
   f=min(f,finger(p,vec3(.0050,.0905,.0008),normalize(vec3(.015,1,0)),Z,vec3(.0440,.0275,.0195),vec3(curl.y,curl.y*1.1+.10,curl.y*.6+.06),vec4(.0090,.0079,.0069,.0055),n));
   f=min(f,finger(p,vec3(-.0125,.0865,.0002),normalize(vec3(-.055,1,0)),Z,vec3(.0410,.0255,.0190),vec3(curl.z,curl.z*1.1+.10,curl.z*.6+.06),vec4(.0085,.0074,.0065,.0052),n));
@@ -202,13 +204,15 @@ vec2 hand(vec3 p,vec4 curl,vec3 th){     // curl: 人差し指〜小指の曲げ
 }
 const vec3 RS=vec3(-.1430,-.2260,-.0930),RE=vec3(-.3290,-.3041,.0216),RW=vec3(-.4508,-.1828,.1456);
 const vec3 LS=vec3(.1430,-.2360,-.0930),LE=vec3(.2090,-.4300,-.1000),LW=vec3(.2100,-.5800,.0520);
-float armBone(vec3 b,vec3 S,vec3 E,vec3 W){ vec2 u=seg(b,S,E),f=seg(b,E,W); float d=u.x-mix(.0365,.0252,smoothstep(0.,1.,u.y)), g=f.x-(mix(.0245,.0158,smoothstep(.05,1.,f.y))+.0030*exp(-pow((f.y-.24)/.17,2.)));
-  return smin(d,g,.012); }   // 上腕は肩から細まり、前腕は肘下でわずかにふくらんで手首へ
+float armBone(vec3 b,vec3 S,vec3 E,vec3 W){                // 上腕→ひじの丸み→前腕。骨の折れ目をそのまま見せない
+  vec3 A=mix(S,E,.84),B=mix(E,W,.18); vec2 u=seg(b,S,A),f=seg(b,B,W),k=bez(b,A,E,B); float y=mix(.18,1.,f.y);
+  float d=u.x-mix(.0365,.0262,smoothstep(0.,1.,u.y)), g=f.x-(mix(.0245,.0158,smoothstep(.05,1.,y))+.0032*exp(-pow((y-.27)/.17,2.))), m=k.x-mix(.0262,.0268,k.y)-.0012*exp(-pow((k.y-.5)/.2,2.));
+  return smin(smin(d,m,.002),g,.002); }
 mat3 frame(vec3 y,vec3 z){ y=normalize(y); vec3 x=normalize(cross(y,z)); return mat3(x,y,cross(x,y)); }
 vec2 armR(vec3 b){ float d=armBone(b,RS,RE,RW);
-  mat3 M=frame(vec3(-.7296,.6184,.2920),vec3(.7138,.6777,.1769)); vec3 h=(b-RW)*M; vec2 H=hand(h,vec4(.16,.12,.14,.20),vec3(.75,.35,.10)); return vec2(smin(d,H.x,.016),H.y); }
+  mat3 M=frame(vec3(-.7296,.6184,.2920),vec3(.7138,.6777,.1769)); vec3 h=(b-RW)*M; vec2 H=hand(h,vec4(.16,.12,.14,.20),vec3(.75,.35,.10)); return vec2(smin(d,H.x,.020),H.y); }
 vec2 armL(vec3 b){ float d=armBone(b,LS,LE,LW);
-  mat3 M=frame(vec3(-.12,-.85,.42),vec3(.85,-.05,.25)); vec3 h=(b-LW)*M; vec2 H=hand(h,vec4(.30,.36,.42,.50),vec3(.70,.55,.12)); return vec2(smin(d,H.x,.016),H.y); }
+  mat3 M=frame(vec3(-.12,-.85,.42),vec3(.85,-.05,.25)); vec3 h=(b-LW)*M; vec2 H=hand(h,vec4(.30,.36,.42,.50),vec3(.70,.55,.12)); return vec2(smin(d,H.x,.020),H.y); }
 
 float gNail;
 float bust(vec3 b){ return smax(smax(smax(fitBust(b),b.y+.085,.03),-.292-b.y,.012),abs(b.x)-.138,.045); }   // 首・肩・胸元だけ。衣の下に肌は作らない

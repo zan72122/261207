@@ -18,15 +18,17 @@ float uniHead(vec3 h,out float fr){                       // 頭部: a=額から
   d=smin(d,ell(m-vec3(.150,-.082,.030),vec3(.128,.112,.052)),.05);
   d=smin(d,rcone(h*vec3(1,1,1.12),vec3(.14,.022,0),vec3(.47,-.006,0),.072,.047),.05);
   d=smin(d,ell(m-vec3(.500,-.022,.014),vec3(.076,.058,.044)),.045);
+  d=smin(d,rcone(h,vec3(.24,-.082,0),vec3(.455,-.066,0),.046,.026),.050);                    // 下あごの線
   d=smin(d,ell(h-vec3(.468,-.078,0),vec3(.052,.030,.034)),.022);
   d=smin(d,rcone(m,vec3(.17,.055,.055),vec3(.36,.012,.040),.022,.012),.03);              // 頬から鼻への稜線
   d+=.010*exp(-pow((h.y+.056+.10*(h.x-.50))/.0045,2.))*smoothstep(.405,.440,h.x);         // 口
   d=smax(d,-ell((m-vec3(.540,.006,.043)),vec3(.020,.012,.014)),.010);                    // 鼻孔
   d-=.004*exp(-dot2((m-vec3(.525,.018,.046))/vec3(.03,.012,.02)));
+  gLash=max(.8*exp(-pow((h.y+.056+.10*(h.x-.50))/.0060,2.))*smoothstep(.405,.440,h.x),smoothstep(1.25,.85,length((m-vec3(.540,.006,.043))/vec3(.020,.012,.020))));   // 口と鼻孔の奥は青く沈む
   vec3 e=m-vec3(.150,.024,.078); e.xy=e.xy*rot2(-.10);
   // 触れられて安らいだ、閉じた目: まぶたのふくらみ、三日月形の線、下へ流れるまつ毛
   d=smax(d,-ell(e-vec3(.002,.020,.016),vec3(.040,.012,.018)),.022); d=smin(d,ell(e-vec3(0,-.002,-.004),vec3(.034,.026,.026)),.014);
-  { float yl=-.0125+11.*e.x*e.x-.10*e.x, v=e.y-yl, on=smoothstep(.037,.028,abs(e.x))*step(0.,e.z+.02); d+=on*.0075*exp(-pow(v/.0030,2.)); gLash=on*exp(-pow(v/.0044,2.)); d-=on*.0022*exp(-pow((v-.0055)/.0035,2.)); 
+  { float yl=-.0125+11.*e.x*e.x-.10*e.x, v=e.y-yl, on=smoothstep(.037,.028,abs(e.x))*step(0.,e.z+.02); d+=on*.0075*exp(-pow(v/.0030,2.)); gLash=max(gLash,on*exp(-pow(v/.0044,2.))); d-=on*.0022*exp(-pow((v-.0055)/.0035,2.)); 
     float P=.0086,sx=e.x+v*(e.x*9.),t=(fract(sx/P+.5)-.5)*P; float ln=.0150; float lw=mix(.0021,.0008,sat(-v/ln)); float c=smoothstep(lw*1.6,lw*.4,abs(t))*smoothstep(-ln,-ln+.004,v)*smoothstep(.0005,-.0012,v); d-=on*c*.0030; gLash=max(gLash,on*c); }
   // 耳: 先のとがった葉を凹ませる
   vec3 r=m-vec3(-.015,.090,.052); r.xy=r.xy*rot2(.30); r.yz=r.yz*rot2(-.22); float t=sat(r.y/.150); float w=.036*pow(sin(PI*pow(t,.65)*.97+.05),.75); float ea=length(vec3(r.x,min(r.y,0.)+max(r.y-.150,0.),r.z*1.25))-w; ea=smax(ea,-(length(vec3(r.x-.022,max(r.y-.12,0.),r.z*1.1-.006))-w*.88),.008); d=smin(d,ea*.7,.018);
