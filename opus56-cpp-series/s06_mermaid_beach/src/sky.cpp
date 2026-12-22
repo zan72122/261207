@@ -8,7 +8,7 @@ static vec3 clearSky(vec3 d){float el=std::asin(clampf(d.y,0,1));float g=std::ac
   // vertical hue ramp, sunward: gold -> apricot -> rose -> lilac -> periwinkle; anti-solar: slate-violet shadow band, pink belt, blue
   auto ramp=[&](const float K[][4],int n,float x){int i=0;while(i<n-2&&x>K[i+1][0])i++;float t=smooth(0,1,sat((x-K[i][0])/(K[i+1][0]-K[i][0])));float h0=K[i][2],h1=K[i+1][2];vec3 a=lchL(K[i][1],h0,K[i][3]),b=lchL(K[i+1][1],h1,K[i+1][3]);vec3 A=lin2oklab(a),B=lin2oklab(b);return vmax(oklab2lin(mix(A,B,t)),vec3(1e-4f));};
   static const float S[][4]={{0,.145f,60,1.00f},{.030f,.142f,55,.88f},{.060f,.120f,38,.62f},{.092f,.098f,10,.45f},{.125f,.086f,334,.36f},{.170f,.084f,304,.29f},{.30f,.090f,280,.23f},{1.0f,.085f,268,.175f},{1.58f,.085f,262,.15f}};
-  static const float A[][4]={{0,.045f,290,.24f},{.07f,.055f,310,.30f},{.17f,.062f,348,.35f},{.32f,.052f,312,.30f},{.55f,.058f,286,.25f},{1.0f,.074f,270,.20f},{1.58f,.080f,265,.17f}};
+  static const float A[][4]={{0,.060f,284,.46f},{.07f,.066f,300,.56f},{.17f,.066f,340,.62f},{.32f,.060f,305,.55f},{.55f,.070f,282,.46f},{1.0f,.085f,270,.34f},{1.58f,.088f,264,.26f}};
   vec3 c=mix(ramp(S,9,el),ramp(A,7,el),side);
   // aureole: forward scattering round the sun, flattened along the horizon by haze
   float gh=std::sqrt(sqr(az*.62f)+sqr((el-std::asin(SUN_DIR.y))*1.15f));c+=lchL(.125f,74,4.2f)*std::exp(-gh/.052f)+lchL(.138f,58,.62f)*std::exp(-gh/.15f)+lchL(.10f,82,16.f)*std::exp(-g/.020f);
@@ -27,7 +27,7 @@ static vec3 skyRay(vec3 d,uint32_t seed){vec3 c=clearSky(d);if(d.y<=.004f)return
       float far=smooth(9000,95000,t);vec3 sunC=mix(lchL(.125f,56,1.05f),lchL(.120f,14,.72f),smooth(.10f,.75f,ga));vec3 amb=mix(lchL(.066f,290,.150f),lchL(.064f,318,.20f),1-h);
       vec3 e=sunC*(lit*ph*(1.20f-.45f*h))+amb;e=mix(e,bg*.95f,far*.80f);acc+=e*(a*Tr);Tr*=1-a;}}
   return bg*Tr+acc;}
-void buildSky(World&w){Scene&s=w.s;const bool lo=gDetail<.8f;const int W=lo?1024:2048,H=lo?320:640,WW=lo?1700:4200,WH=lo?520:1250;Mesh cache;std::string key="sky11";
+void buildSky(World&w){Scene&s=w.s;const bool lo=gDetail<.8f;const int W=lo?1024:2048,H=lo?320:640,WW=lo?1700:4200,WH=lo?520:1250;Mesh cache;std::string key="sky12";
   size_t n0=(size_t)W*H,n1=(size_t)WW*WH;if(!(loadCache(key,cache)&&cache.P.size()==n0+n1)){printf("bake sky...\n");fflush(stdout);cache=Mesh();cache.P.resize(n0+n1);
     pfor(H,[&](size_t j){for(int i=0;i<W;i++)cache.P[j*W+i]=skyRay(SkyMap::dir((i+.5f)/W,j/float(H-1)),hashc(i*7+1,j*13+5));});
     pfor(WH,[&](size_t j){for(int i=0;i<WW;i++){float az=((i+.5f)/WW*2-1)*SkyMap::WA,el=j/float(WH-1)*SkyMap::WE;cache.P[n0+j*WW+i]=skyRay({std::sin(az)*std::cos(el),std::sin(el),-std::cos(az)*std::cos(el)},hashc(i*7+3,j*13+9));}});

@@ -24,7 +24,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.rig();
   H.world=xfT(PELVIS)*xfR({0,1,0},-27*PI/180)*xfR({0,0,1},-FE("LEAN",19.5f)*PI/180)*xfR({1,0,0},-3*PI/180)*xfS(.1f)*xfT(-H.jc("joint-pelvis"));
   // seated on her left hip, weight on the left arm; the spine curves back upright, the head turns towards the drops
-  H.rot("spine04",{0,0,1},1.5f);H.rot("spine03",{0,0,1},3.f);H.rot("spine02",{0,0,1},3.5f);H.rot("spine02",{1,0,0},1.5f);H.rot("spine01",{0,0,1},2.5f);H.rot("spine01",{1,0,0},1.5f);H.rot("spine01",{0,1,0},-3);H.rot("neck01",{1,0,0},5);H.rot("neck02",{0,1,0},-3);H.rot("neck03",{0,1,0},-3);H.rot("head",{0,1,0},-6);H.rot("neck02",{0,0,1},3.f);H.rot("head",{0,0,1},8.f);H.rot("head",{1,0,0},FE("HP",-5.f));
+  H.rot("spine04",{0,0,1},1.5f);H.rot("spine03",{0,0,1},3.f);H.rot("spine02",{0,0,1},3.5f);H.rot("spine02",{1,0,0},1.5f);H.rot("spine01",{0,0,1},2.5f);H.rot("spine01",{1,0,0},1.5f);H.rot("spine01",{0,1,0},-3);H.rot("neck01",{1,0,0},5);H.rot("neck02",{0,1,0},-3);H.rot("neck03",{0,1,0},-3);H.rot("head",{0,1,0},-6);H.rot("neck02",{0,0,1},3.f);H.rot("head",{0,0,1},8.f);H.rot("head",{1,0,0},FE("HP",-3.f));
   H.rot("clavicle.R",{0,0,1},-3);H.rot("clavicle.R",{0,1,0},8);H.rot("clavicle.L",{0,0,1},4);
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
   // right hand: open, palm up, receiving
@@ -34,7 +34,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}
-  vec3 look(-1.9f,.56f,3.0f);for(int e=0;e<2;e++){vec3 ax=normalize(look-p->eyeC[e]);vec3 upw=H.world.vec(H.B[H.b("head")].G.vec({0,1,0}));p->eyeAxis[e]=xfR(normalize(upw),(e?-1.f:1.f)*FE("KAP",4.5f)*PI/180).vec(ax);} // angle kappa: the optical axis sits a few degrees temporal of the line of sight
+  vec3 look(FE("LX",-.35f),FE("LY",.64f),FE("LZ",.95f));for(int e=0;e<2;e++){vec3 ax=normalize(look-p->eyeC[e]);vec3 upw=H.world.vec(H.B[H.b("head")].G.vec({0,1,0}));p->eyeAxis[e]=xfR(normalize(upw),(e?-1.f:1.f)*FE("KAP",4.5f)*PI/180).vec(ax);} // angle kappa: the optical axis sits a few degrees temporal of the line of sight
   return *p;}
 struct SkinData{std::vector<std::array<uint32_t,3>> F;std::vector<vec3> Q;std::vector<vec4> M;std::vector<vec2> L;}; // L: lash line, crease line
 float scalpMask(vec3 Q);
