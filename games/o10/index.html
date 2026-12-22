@@ -471,7 +471,7 @@ const T = {
   frog: 32, frogOpen: 33, whisker: 34, nostril: 35, nose: 36, blush: 37, wail: 38, grit: 39,
   dot: 40, star: 41, heart: 42, drop: 43, note: 44, petal: 45, ring: 46, leaf: 47,
   crown: 48, puff: 49, wing: 50, swirl: 51, bang: 52, sweat: 53, bubble: 54, note2: 55,
-  hand: 56, handDown: 57, flare: 58, streak: 59, bird: 60, birdW: 61
+  hand: 56, handDown: 57, flare: 58, streak: 59, bird: 60, wish: 61
 };
 const ATLAS_PX = 2048;
 function drawAtlas() {
@@ -517,6 +517,8 @@ function drawAtlas() {
   tile(T.dot, () => ell(0, 0, 1, 1, rad(1, [[0, 1], [.35, .8], [.7, .22], [1, 0]])));
   tile(T.star, () => { ell(0, 0, .8, .8, rad(.8, [[0, .5], [.4, .16], [1, 0]])); g.fillStyle = W(1); g.beginPath(); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; g.moveTo(Math.cos(a) * .98, Math.sin(a) * .98); g.quadraticCurveTo(0, 0, Math.cos(a + TAU / 4) * .98, Math.sin(a + TAU / 4) * .98); g.lineTo(0, 0); } g.fill(); ell(0, 0, .2, .2, W(1)); });
   tile(T.heart, () => { g.fillStyle = W(1); g.beginPath(); g.moveTo(0, .82); g.bezierCurveTo(-1.25, -.05, -.72, -.95, 0, -.34); g.bezierCurveTo(.72, -.95, 1.25, -.05, 0, .82); g.fill(); });
+  /* さそいのふきだし：中に小さな雨雲（まだ色のない子が出す） */
+  tile(T.wish, g => { const R = cssOf(.62, .09, 285), C = cssOf(.80, .045, 250), D = cssOf(.72, .06, 258); ell(0, -.14, .90, .74, R); ell(-.38, .68, .19, .17, R); ell(-.62, .88, .115, .10, R); ell(0, -.14, .84, .68, WH); ell(-.38, .68, .135, .115, WH); ell(-.62, .88, .065, .055, WH); ell(0, -.18, .50, .17, D); ell(-.29, -.25, .22, .20, D); ell(.31, -.25, .22, .20, D); ell(0, -.21, .47, .15, C); ell(-.28, -.30, .20, .19, C); ell(.01, -.43, .28, .27, C); ell(.31, -.30, .21, .19, C); ell(-.12, -.31, .035, .05, INK); ell(.13, -.31, .035, .05, INK); line(.032, INK, () => g.arc(.005, -.27, .05, .25, Math.PI - .25)); });
   tile(T.drop, () => { g.fillStyle = W(.95); g.beginPath(); g.moveTo(0, -.92); g.bezierCurveTo(.2, -.4, .62, 0, .62, .36); g.bezierCurveTo(.62, .72, .34, .92, 0, .92); g.bezierCurveTo(-.34, .92, -.62, .72, -.62, .36); g.bezierCurveTo(-.62, 0, -.2, -.4, 0, -.92); g.fill(); });
   const note = d => { g.fillStyle = g.strokeStyle = W(1); g.lineWidth = .15; if (d) { ell(-.5, .55, .26, .2, W(1), -.35); ell(.42, .40, .26, .2, W(1), -.35); g.beginPath(); g.moveTo(-.27, .5); g.lineTo(-.27, -.55); g.lineTo(.65, -.72); g.lineTo(.65, .35); g.stroke(); g.lineWidth = .26; g.beginPath(); g.moveTo(-.27, -.5); g.lineTo(.65, -.67); g.stroke(); } else { ell(-.18, .55, .32, .25, W(1), -.35); g.beginPath(); g.moveTo(.1, .5); g.lineTo(.1, -.75); g.bezierCurveTo(.2, -.4, .62, -.35, .5, .1); g.stroke(); } };
   tile(T.note, () => note(0)); tile(T.note2, () => note(1));
@@ -1024,7 +1026,7 @@ void main(){
   float bed=smoothstep(.35,.75,M.b); vec3 alb=mix(gr,di,path); alb=mix(alb,sa,sd); alb=mix(alb,uBed*(.8+.4*n3.r),bed);
   float er=smoothstep(.18,.55,C.a+(n2.g-.5)*.35); alb=mix(alb,uMud*(.8+.4*n3.r),er*(1.-sd*.6)*(1.-bed));
   /* 土にうつった色（しみ） */
-  vec3 st=C.rgb*1.35; float ss=max(st.r,max(st.g,st.b)); alb=mix(alb,(alb*.55+.30)*exp(-st*1.7),sat(ss*.55)*(.75+.5*(n2.r-.2)));
+  vec3 st=C.rgb*1.35; st-=.5*min(st.r,min(st.g,st.b)); float ss=max(st.r,max(st.g,st.b)); alb=mix(alb,(alb*.55+.30)*exp(-st*1.7),sat(ss*.55)*(.75+.5*(n2.r-.2)));
   float w=smoothstep(.05,.9,wet+(n2.r-.5)*.35*(1.-wet)); vec3 dryA=alb; float lum=dot(alb,vec3(.3,.6,.1)); alb=mix(alb,max(vec3(0),mix(vec3(lum),alb,1.2))*.52,w);
   float csh=cloudShade(vP), sh=sunShadow(vP,Ng)*csh; float nl=sat(dot(Ng,uSunDir));
   float ao=1.; for(int i=0;i<12;i++){ vec4 q=uBlob[i]; if(q.w>0.){ vec2 e=p-q.xy; ao*=1.-q.w*exp(-dot(e,e)/(q.z*q.z)); } }
@@ -1039,17 +1041,17 @@ void main(){
     vec2 fl=A.ba; vec2 rp=vec2(0); if(rn>.01) rp=drops(p,rn)*(.35+.5*rn);
     vec2 nn=(texture(tNoise,p*.55+uTime*vec2(.021,.013)-fl*.05).rg-texture(tNoise,p*.62-uTime*vec2(.017,.02)).rg)*(.055+length(fl)*.22);
     vec2 nx=Wn*1.05+rp+nn; vec3 N=normalize(vec3(nx.x,1.,nx.y));
-    vec2 wrp=(texture(tNoise,p*.35+uTime*.012).rg-.5)*.030; vec3 dy=texture(tB,uv+wrp*vec2(1.,1.4)).rgb*1.35;
+    vec2 wrp=(texture(tNoise,p*.35+uTime*.012).rg-.5)*.030; vec3 dy=texture(tB,uv+wrp*vec2(1.,1.4)).rgb*1.35; dy-=.72*min(dy.r,min(dy.g,dy.b));   /* いろいろ混ざっても、にごらせない */
     float dd=sat(d*11.); vec3 T=exp(-vec3(2.6,.62,.42)*(d*2.6)-dy*2.3*dd);
     float ca=texture(tNoise,p*.9+nx*.12+uTime*.03).b*texture(tNoise,p*.8-nx*.1-uTime*.025+.4).b; ca=smoothstep(.22,.62,ca)*1.5*uCaus;
     vec3 under=dryA*.72*(sun*(.75+ca*.7*sat(d*9.))+amb)*T; float dm=sat(max(dy.r,max(dy.g,dy.b))*1.25)*dd;
-    vec3 body=mix(uWater,exp(-dy*2.05)*.92,sat(dm*1.6))*(sun*.55+amb*.95); under=mix(under,body,sat(1.-exp(-d*5.5))*.42+dm*.46);
+    vec3 body=mix(uWater,exp(-dy*2.05)*.92,sat(dm*1.6))*(sun*.55+amb*.95); under=mix(under,body,sat(1.-exp(-d*5.5))*.50+dm*.42);
     vec4 q=uVP*vec4(vP.x,-(vP.y),vP.z,1.); vec2 ruv=q.xy/q.w*.5+.5; ruv+=nx*vec2(.055,.085)*vec2(1.,-1.); vec3 rf=texture(tRefl,clamp(ruv,.002,.998)).rgb;
     float nv=sat(dot(N,V)); float F=.10+.90*pow(1.-nv,2.35); F*=mix(.78,1.,dd); vec3 wc=mix(under,rf*mix(.82,1.,csh),F*.86);
     float sp=ggx(N,V,normalize(uSunDir+vec3(0,.0,-.55)),.11); wc+=uSunCol*sp*.16*csh;
     float rim=smoothstep(.0045,.012,d)*(1.-smoothstep(.014,.036,d)); wc+=rim*(uSkyCol*.22+uSunCol*sh*.08);
     float fo=C.a<0.?0.:sat(length(fl)*1.1-.32)*smoothstep(.45,.7,texture(tNoise,p*2.2-fl*uTime*.35).r+length(fl)*.25); wc=mix(wc,vec3(.95)*(sun*.6+amb),fo*.6);
-    wc*=mix(1.,ao,.6); col=mix(col,wc,wm);
+    wc=max(vec3(0),mix(vec3(dot(wc,vec3(.3,.6,.1))),wc,1.22)); wc*=mix(1.,ao,.6); col=mix(col,wc,wm);
   }
   /* 草のふちの丸み */
   o=vec4(fog(col,vP),1.);
@@ -1310,7 +1312,7 @@ const DAYS = (() => {
   return [
     { sd: [-.50, .78, .50], sun: m(oklch(.97, .055, 84), 1.62), sky: m(oklch(.82, .075, 248), .82), hor: m(oklch(.92, .035, 85), .60), gnd: m(oklch(.74, .10, 128), .50), s0: oklch(.71, .118, 246), s1: oklch(.85, .070, 232), s2: oklch(.955, .032, 70), s3: oklch(.985, .014, 75), glow: m(oklch(.96, .08, 88), .55), sp: [.10, 1.02], fog: oklch(.90, .045, 225), night: 0, water: oklch(.80, .085, 215) },
     { sd: [-.42, .86, .42], sun: m(oklch(.98, .035, 92), 1.72), sky: m(oklch(.84, .080, 245), .86), hor: m(oklch(.92, .030, 95), .62), gnd: m(oklch(.76, .11, 128), .52), s0: oklch(.68, .135, 248), s1: oklch(.83, .085, 232), s2: oklch(.94, .035, 200), s3: oklch(.99, .010, 90), glow: m(oklch(.98, .05, 95), .45), sp: [.14, 1.08], fog: oklch(.89, .055, 228), night: 0, water: oklch(.80, .090, 215) },
-    { sd: [-.66, .58, .50], sun: m(oklch(.93, .070, 74), 1.62), sky: m(oklch(.80, .070, 268), .86), hor: m(oklch(.88, .055, 40), .62), gnd: m(oklch(.72, .090, 112), .50), s0: oklch(.60, .120, 295), s1: oklch(.79, .115, 25), s2: oklch(.92, .095, 78), s3: oklch(.93, .080, 55), glow: m(oklch(.92, .13, 68), .80), sp: [.08, .86], fog: oklch(.86, .070, 45), night: 0, water: oklch(.80, .080, 40) },
+    { sd: [-.66, .58, .50], sun: m(oklch(.93, .070, 74), 1.62), sky: m(oklch(.80, .070, 268), .86), hor: m(oklch(.88, .055, 40), .62), gnd: m(oklch(.72, .090, 112), .50), s0: oklch(.60, .120, 295), s1: oklch(.79, .115, 25), s2: oklch(.92, .095, 78), s3: oklch(.93, .080, 55), glow: m(oklch(.92, .13, 68), .80), sp: [.08, .86], fog: oklch(.86, .070, 45), night: 0, water: oklch(.83, .105, 335) },
     { sd: [-.38, .84, .48], sun: m(oklch(.82, .060, 258), .66), sky: m(oklch(.55, .100, 268), .66), hor: m(oklch(.54, .085, 285), .54), gnd: m(oklch(.46, .060, 210), .40), s0: oklch(.27, .085, 275), s1: oklch(.38, .100, 275), s2: oklch(.55, .100, 295), s3: oklch(.60, .075, 280), glow: m(oklch(.85, .06, 250), .35), sp: [.13, .95], fog: oklch(.48, .090, 280), night: 1, water: oklch(.56, .090, 250) }];
 })();
 function setEnv(day) {
@@ -1522,11 +1524,12 @@ function burst(g, keepOne) {
 }
 /* 指の位置から、雲が向かう場所を決める。だれかに近ければ、その子の上に吸いつく */
 function dragTarget(g, px, py) {
-  const { o, d } = rayAt(px, py), H = RQ.ch; let best = null, bd = 1e9;
-  for (const c of CHARS) { if (c.st === 'ride' || c.st === 'held') continue; const a = project(c.x, c.y + .3, c.z), b = project(c.x, CH + .75, c.z), ax = (a[0] * .5 + .5) * RQ.cw, ay = (.5 - a[1] * .5) * H, by = (.5 - b[1] * .5) * H; const dy = py > ay ? py - ay : py < by ? by - py : 0, D = hyp(px - ax, dy * .9) / H - (g.lock === c ? .045 : 0) - (g.on === c ? .012 : 0); if (D < bd) { bd = D; best = c; } }
+  const { o, d } = rayAt(px, py), H = RQ.ch; let best = null, bd = 1e9, br = 1e9;
+  /* 前後に並んでいるときは、指のすぐ下に頭がある子をえらぶ。体を通りすぎたら、つぎ（手前）の子へ */
+  for (const c of CHARS) { if (c.st === 'ride' || c.st === 'held') continue; const a = project(c.x, c.y + .3, c.z), b = project(c.x, CH + .75, c.z), ax = (a[0] * .5 + .5) * RQ.cw, ay = (.5 - a[1] * .5) * H, by = (.5 - b[1] * .5) * H; const dy = py > ay ? py - ay : py < by ? by - py : 0, D = hyp(px - ax, dy * .9) / H - (g.lock === c ? .045 : 0) - (g.on === c ? .012 : 0), u = unitAt(a[2]), hy = ay - (c.def.h * SCL - .3) * u, r = D + (py > ay ? (py - ay) / H * 1.6 : py < hy ? (hy - py) / H * .12 : Math.abs(px - ax) < .62 * u ? -.035 : 0); if (r < br) { br = r; bd = D; best = c; } }
   /* ふつうの場所：高さ CH の平らな面。手前まで来たら下へさがる */
   let t = (CH - o[1]) / d[1], x, y = CH, z; if (d[1] < 0 && t > 0) { x = o[0] + d[0] * t; z = o[2] + d[2] * t; } else { x = o[0] + d[0] * 14; z = -9; } if (z > 3.0 || t < 0) { const q = (3.0 - o[2]) / d[2]; x = o[0] + d[0] * q; y = clamp(o[1] + d[1] * q, 1.3, CH + 1.5); z = 3.0; } if (z < -4.6) { const q = (-4.6 - o[2]) / d[2]; x = o[0] + d[0] * q; y = clamp(o[1] + d[1] * q, 1, CH + 2.6); z = -4.6; }
-  { const c = CTGT, a = project(c.x, c.y + .2, c.z), b = project(c.x, CH + .4, c.z), ax = (a[0] * .5 + .5) * RQ.cw, ay = (.5 - a[1] * .5) * H, by = (.5 - b[1] * .5) * H, dy = py > ay ? py - ay : py < by ? by - py : 0, D = hyp(px - ax, dy * .9) / H + .018 - (g.lock === c ? .03 : 0); if (D < bd) { bd = D; best = c; } }
+  { const c = CTGT, a = project(c.x, c.y + .2, c.z), b = project(c.x, CH + .4, c.z), ax = (a[0] * .5 + .5) * RQ.cw, ay = (.5 - a[1] * .5) * H, by = (.5 - b[1] * .5) * H, dy = py > ay ? py - ay : py < by ? by - py : 0, D = hyp(px - ax, dy * .9) / H + .018 - (g.lock === c ? .03 : 0); if (D < br) { bd = D; best = c; } }
   const LIM = .075; if (best && bd < LIM) { const w = smooth(LIM, LIM * .55, bd), q = (best.z - o[2]) / d[2], yy = clamp(o[1] + d[1] * q, best.y + best.def.h * 1.17 + 1.0, CH + .35); x = lerp(x, lerp(o[0] + d[0] * q, best.x, .75), w); y = lerp(y, yy, w); z = lerp(z, best.z, w); if (g.lock !== best) { g.lock = best; if (w > .3) SND.lock(); } } else g.lock = null;
   return [clamp(x, -7.6, 7.6), y, z];
 }
@@ -1658,9 +1661,9 @@ class Char {
     if (this.wet > .42 && r < .55 && this.id !== 'duck' && this.id !== 'frog') return this.next('shake', 1.0);
     if (CASTLE.broken && !CASTLE.job && CASTLE.dry > 9 && hyp(this.x - SAND.x, this.z - SAND.z) < 5.5) { CASTLE.job = this; return this.next('castle', 14); }
     if (night && r < .45) return this.next('sleep', rand(6, 12));
-    if (r < .40) { const p = findPuddle(this.x, this.z, 2.8); if (p) return this.next('puddle', 9, { x: p[0], z: p[1], n: 2 + (rand(3) | 0) }); }
-    if (r < .58) { let b = null, bd = 2.6; for (let i = 0; i < 26; i++) { const p = pick(FLOWERS.sites); if (p.g > .8) { const d = hyp(p.x - this.x, p.z - this.z); if (d < bd && d > .4 && freeSpot(p.x, p.z)) { bd = d; b = p; } } } if (b) return this.next('flower', 9, { x: b.x, z: b.z }); }
-    if (r < .70) { const o = pick(CHARS); if (o !== this && o.st === 'free' && hyp(o.x - this.x, o.z - this.z) < 3 && o.act.k !== 'sleep' && !CHARS.some(p => p !== o && p !== this && hyp(p.x - o.x, p.z - o.z) < 1.5)) return this.next('friend', 9, { o }); }
+    const home = (x, z) => hyp(x - this.zx, z - this.zz) < 1.75; if (r < .40) { const p = findPuddle(this.x, this.z, 2.8); if (p && home(p[0], p[1])) return this.next('puddle', 9, { x: p[0], z: p[1], n: 2 + (rand(3) | 0) }); }
+    if (r < .58) { let b = null, bd = 2.6; for (let i = 0; i < 26; i++) { const p = pick(FLOWERS.sites); if (p.g > .8) { const d = hyp(p.x - this.x, p.z - this.z); if (d < bd && d > .4 && home(p.x, p.z) && freeSpot(p.x, p.z)) { bd = d; b = p; } } } if (b) return this.next('flower', 9, { x: b.x, z: b.z }); }
+    if (r < .70) { const o = pick(CHARS); if (o !== this && o.st === 'free' && home(o.x, o.z) && hyp(o.x - this.x, o.z - this.z) < 3 && o.act.k !== 'sleep' && !CHARS.some(p => p !== o && p !== this && hyp(p.x - o.x, p.z - o.z) < 1.5)) return this.next('friend', 9, { o }); }
     if (r < .80) return this.next('dance', rand(3, 4.5));
     for (let i = 0; i < 12; i++) { const a = rand(TAU), d = rand(.5, 1.5), x = this.zx + Math.cos(a) * d * 1.2, z = this.zz + Math.sin(a) * d * .8; if (freeSpot(x, z)) return this.next('walk', 6, { x, z }); }
     this.next('stand', 1);
@@ -1680,6 +1683,7 @@ class Char {
       case 'flower': if (!a.in) { if (this.go(a.x + .0, a.z - .34, .8)) { a.in = 1; this.actT = 2.8; } else if (this.actT < 0) this.next('stand', 1); } else { this.look = [a.x, this.y - .2, a.z + .3]; q.nod = .35 + .1 * Math.sin(TIME * 3); q.cr = .5; this.mood = ['closed', 'smile']; if (!a.s && this.actT < 1.5) { a.s = 1; this.hearts(2); this.say('mm', .6); } if (this.actT < 0) this.next('stand', 1); } break;
       case 'friend': { const o = a.o; if (!a.in) { const s = this.x < o.x ? -1 : 1; this.mood = ['open', 'open']; if (o.st !== 'free') { this.next('stand', 1); break; } if (this.go(o.x + s * 1.02, o.z + .05, .95)) { a.in = 1; this.actT = 3; this.hearts(1); this.say('hi', .7); if (o.act.k === 'stand' || o.act.k === 'walk') o.next('dance', 2.8, { f: this }); } else if (this.actT < 0) this.next('stand', 1); } else { this.look = [o.x, o.y + .9, o.z]; this.boogie(); if (this.actT < 0) this.next('stand', 1); } break; }
       case 'dance': if (a.f) this.look = [a.f.x, a.f.y + .9, a.f.z]; this.boogie(); if (this.actT < 0) this.next('stand', 1); break;
+      case 'wish': this.mood = ['spark', 'open']; q.aR = .82 + .16 * Math.sin(TIME * 9); q.wag = 1; q.tilt = Math.sin(TIME * 4.5) * .05; this.look = [this.x + .3, this.y + 3.2, this.z + 1.5]; if (this.every(1.15)) this.hop(1.7); if (this.actT < 0) this.next('stand', .6); break;
       case 'shake': q.sh = 1; this.mood = ['squint', 'smile']; if (this.every(.05)) this.spray(3, 1.6); if (this.actT < .15 && !a.d) { a.d = 1; this.wet *= .45; SND.shake(.5); } if (this.actT < 0) { this.hop(1.4); this.next('stand', 1); } break;
       case 'sleep': q.cr = 1; q.nod = .3; this.mood = ['closed', 'smile']; if (this.every(1.7, this.seed)) { const h = this.head(.1); fx({ x: h[0] + .12, y: h[1], z: h[2] + .3, vy: .22, vx: .1, life: 2.2, s0: .03, s1: .12, tile: T.bubble, c: [.9, .95, 1], a: .8, sway: .2 }); } if (this.actT < 0) this.next('stand', 1); break;
       case 'castle': if (!a.in) { if (this.go(SAND.x + 1.15, SAND.z + .45, 1.1)) { a.in = 1; this.actT = 3.4; } else if (this.actT < 0) { CASTLE.job = null; this.next('stand', 1); } } else { this.look = [SAND.x, .3, SAND.z]; const b = Math.sin(this.actT * 13); q.fL = .5 + .5 * b; q.fR = .5 - .5 * b; q.cr = .35; this.mood = ['squint', 'smile']; if (this.every(.24)) { puffs(SAND.x + rand(-.4, .6), .2 + rand(.3), SAND.z + .4, 2, .2, [.98, .9, .74], .5, .8); SND.tap(); } CASTLE.melt = Math.min(CASTLE.melt, sat((this.actT - .2) / 3)); if (this.actT < 0) { CASTLE.melt = 0; CASTLE.broken = 0; CASTLE.job = null; CASTLE.sqv = 5; sparkle(SAND.x, .7, SAND.z, .7, 14, [1, .9, .6]); SND.tada(.5); this.hop(2.4); this.cheer = 1.4; this.next('stand', 1); } } break;
@@ -2048,6 +2052,19 @@ function updateAuto(dt) {
   const c = AUTO.ch; if ((c === CTGT && CASTLE.melt >= 1) || c.st === 'gag' || c.st === 'glow' || c.st === 'held') { AUTO.ch = null; AUTO.w = rand(3.5, 6); return; } const on = GROUPS.find(g => g.on === c), have = (on ? on.mem.length : 0) + GROUPS.reduce((a, g) => a + (!g.on && g.auto && g.auto.ch === c ? g.mem.length : 0), 0) + (HINT.g && !HINT.g.auto ? 1 : 0);
   if (AUTO.w < 0 && have < AUTO.max) { let b = null, bd = 99; for (const g of GROUPS) if (g.held === null && !g.on && !g.auto && !g.ride && !g.shy) { const d = hyp(g.x - c.x, (g.z - c.z) * .6); if (d < bd) { bd = d; b = g; } } if (b) { AUTO.w = 1.5; AUTO.n++; if (AUTO.n === 1 && !HINT.g) { HINT.g = b; HINT.ch = c; HINT.t = 0; HINT.up = 0; AUTO.w = 3.2; } else { b.auto = { ch: c }; b.face = 'happy'; b.faceT = 1.2; WIND.gust = 1; SND.whoosh(.6); } } }
 }
+/* まだ色のない子が「わたしにも、雨を」と、絵のふきだしでさそう */
+const WISH = { c: null, last: null, t: 0, w: 5, a: 0 };
+function updateWish(dt) {
+  const w = WISH, busy = GAME.mode !== 'play' || GAME.pend || STAR.length || PAINT.length || PTR.size || AUTO.ch;
+  if (w.c) { w.t += dt; if (busy || w.t > 3.5 || w.c.st !== 'free' || w.c.act.k !== 'wish') { w.c = null; w.w = rand(5, 8); } }
+  else if (!busy && (w.w -= dt) < 0) { w.w = 3; const L = CHARS.filter(c => c.st === 'free' && c !== w.last && BOW.fill[c.i] < 1 && c.cheer <= 0 && !['sleep', 'castle', 'apple', 'shake'].includes(c.act.k)); if (L.length) { const c = w.c = w.last = pick(L); w.t = 0; c.next('wish', 3.4); c.say('hi', .7); } }
+  w.a = damp(w.a, w.c ? 1 : 0, 9, dt);
+}
+function wishSprites() {
+  const w = WISH, c = w.last; if (!c || w.a < .02) return; const h = c.head(.5), s = .50 * easeOutBack(w.a), x = h[0] + .60, y = h[1] + .36 + Math.sin(TIME * 2.4) * .03, z = h[2] + .3;
+  for (let i = 0; i < 3; i++) { const k = (TIME * 1.1 + i * .37) % 1; spr(x + (i - 1) * .30 * s, y - (.02 + .40 * k) * s, z, .13 * s, T.drop, mix3(c.col, WATERC, .15), w.a * Math.sin(k * Math.PI), 0, 0, 1, 1); }
+  spr(x, y, z, s, T.wish, WHITE, Math.min(1, w.a * 1.4), 0, 0, 1, 1);   /* 手前に出す絵は、あとから足したものほど奥になる */
+}
 /* 手の絵で「こうするよ」 */
 function updateHint(dt) {
   const H = HINT, g = H.g; let on = 0; if (g && !g.dead && GROUPS.includes(g)) { H.t += dt; on = 1; if (H.t > 1.15 && !g.auto && !g.on && !H.up) { g.auto = { ch: H.ch }; g.face = 'held'; g.faceT = 3; g.sqv += 3; SND.grab(1); } const k = easeOut(H.t / 1.0), ox = lerp(1.1, .16, k), oy = lerp(-1.3, -.36, k); H.x = g.x + ox; H.y = g.y + oy; H.z = g.z + .6; H.dn = H.t > 1.0 && !g.on ? 1 : 0; if (g.on || H.up) { H.up += dt; if (H.up > .7) { H.g = null; } on = 0; } } else { if (g && g.g) H.g = null; H.g = null; }
@@ -2092,10 +2109,10 @@ const LILYS = [];
 /* 描く用の一覧をととのえる */
 function buildView() {
   V.bows.length = 0; V.bows.push(BOW, ...MINI.list); V.faces.length = 0; cloudFaces(V.faces); V.clouds.length = 0; cloudViews(V.clouds); V.blob.fill(0); let n = 0; for (const c of CHARS) { if (c.st === 'ride') continue; const k = 1 / (1 + c.h * 1.1); V.blob.set([c.x, c.z, (.36 + c.swell * .22) * SCL * (.8 + .3 * k), .60 * k], n * 4); n++; } for (const c of CHICKS) { V.blob.set([c.x, c.z, .16, .42 / (1 + c.h * 2)], n * 4); n++; }
-  paintSprites(); lifeSprites(); hintSprites(); let I = 0, x = 0, u = 0; for (const g of GROUPS) { I += g.I; x += g.x * g.I; const o = g.lock || g.on; if (o && o.id === 'girl' && o.umbOpen && o.flipT > 0) u = 1; } GAME.rainSum = I; GAME.rainX = I ? x / I : 0; SND.world(I, GAME.rainX, u, WIND.gust, NIGHT, TIME_DT); SND.music(GAME.count, NIGHT > .5, GAME.mode === 'finale' && GAME.t > 1.8 && GAME.t < 29, I);
+  paintSprites(); lifeSprites(); wishSprites(); hintSprites(); let I = 0, x = 0, u = 0; for (const g of GROUPS) { I += g.I; x += g.x * g.I; const o = g.lock || g.on; if (o && o.id === 'girl' && o.umbOpen && o.flipT > 0) u = 1; } GAME.rainSum = I; GAME.rainX = I ? x / I : 0; SND.world(I, GAME.rainX, u, WIND.gust, NIGHT, TIME_DT); SND.music(GAME.count, NIGHT > .5, GAME.mode === 'finale' && GAME.t > 1.8 && GAME.t < 29, I);
 }
 function updateGame(dt) {
-  TIME += dt; TIME_DT = dt; updateInput(dt); updateDay(dt); updateAuto(dt); updateHint(dt); updateClouds(dt); updateChars(dt); for (const c of CHICKS) c.update(dt); updateFinale(dt); updatePaint(dt); MINI.update(dt); updateFlowers(dt); updateCastle(dt); updateProps(dt); updateLife(dt); updateWorldBits(dt); GAME.acc = Math.min(GAME.acc + dt, .05) || dt; while (GAME.acc >= 1 / 60 - 1e-6) { GAME.acc -= 1 / 60; simStep(1 / 60); } updateFX(dt);
+  TIME += dt; TIME_DT = dt; updateInput(dt); updateDay(dt); updateAuto(dt); updateHint(dt); updateWish(dt); updateClouds(dt); updateChars(dt); for (const c of CHICKS) c.update(dt); updateFinale(dt); updatePaint(dt); MINI.update(dt); updateFlowers(dt); updateCastle(dt); updateProps(dt); updateLife(dt); updateWorldBits(dt); GAME.acc = Math.min(GAME.acc + dt, .05) || dt; while (GAME.acc >= 1 / 60 - 1e-6) { GAME.acc -= 1 / 60; simStep(1 / 60); } updateFX(dt);
 }
 GAME.acc = 0;
 
@@ -2181,7 +2198,7 @@ async function boot(keep) {
 }
 /* みんなをならべる */
 function setStage(DEF) {
-  for (const L of [CHARS, CHICKS, CLOUDS, TREES, APPLES, LILYS, FLYS, PAINT, V.models, FX.list, MINI.list, BIRDS.list]) L.length = 0; GROUPS.length = 0; PTR.clear(); BLOOM.grow.length = 0; BLOOM.n = 0; GAME.mode = 'play'; GAME.pend = 0; AUTO.ch = null; HINT.g = null; HINT.a = 0;
+  for (const L of [CHARS, CHICKS, CLOUDS, TREES, APPLES, LILYS, FLYS, PAINT, V.models, FX.list, MINI.list, BIRDS.list]) L.length = 0; GROUPS.length = 0; PTR.clear(); BLOOM.grow.length = 0; BLOOM.n = 0; GAME.mode = 'play'; GAME.pend = 0; AUTO.ch = null; HINT.g = null; HINT.a = 0; WISH.c = WISH.last = null; WISH.a = 0;
   V.hues = new Float32Array(HERO.flatMap(h => oklch(...h.hue))); const put = (d, x, z, yaw, sc = 1, dy = 0) => { const r = new Rig(d); r.pos = [x, groundY(x, z) + dy, z]; r.yaw = yaw; r.sc = sc; r.solve(); V.models.push(r); return r; };
   const tree = (d, t, yaw, sc, big) => { const r = put(d, t.x, t.z, yaw, sc); TREES.push({ rig: r, x: t.x, z: t.z, a: 0, v: 0, s: 0, sv: 0, big }); }; tree(DEF.tree, TREE, .3, 1, 1); tree(DEF.tree2, TREE2, 0, 1, 0); tree(DEF.tree2, TREE3, 1, .9, 0); for (let i = 0; i < 4; i++) APPLES.push({ b: 10 + i, st: 'tree', g: 1, t: 0, live: 0, k: 1 });
   HOME.rig = put(DEF.house, HOUSE.x, HOUSE.z, -.35); CASTLE.rig = put(DEF.castle, SAND.x - .15, SAND.z - .1, .3); CASTLE.rig.castle = 1; CASTLE.flag = put(DEF.flag, SAND.x - .15, SAND.z - .1, 0, .9); Object.assign(CASTLE, { melt: 0, broken: 0, dry: 0, job: null }); { const r = new Rig(DEF.decor); r.solve(); V.models.push(r); }
@@ -2192,7 +2209,7 @@ function setStage(DEF) {
 function frame(dt) { HOME.rig.u.uWet[3] = Math.max(NIGHT * .95, HOME.t < 3 ? .7 : 0); renderFrame(V, TIME, dt); }
 /* 重いときは、画質を少しずつ下げる（省電力で30コマに固定されているだけなら戻す） */
 const PERF = { n: 0, a: 0, skip: 30, last: 0, fails: 0, best: 1, stop: 0, fps: 60 };
-function perf(ms) { const P = PERF; if (ms > 250) return; if (P.skip > 0) { P.skip--; return; } P.a += ms; if (++P.n < 50) return; const m = P.a / P.n; P.n = P.a = 0; P.fps = 1000 / m; if (P.stop) return; if (m > 21) { if (P.last && P.last - m < 1.5) { if (++P.fails >= 2) { RQ.scale = P.best; P.stop = 1; resizeR(); return; } } else { P.fails = 0; P.best = RQ.scale; } if (RQ.scale > .46) { P.last = m; RQ.scale *= .86; P.skip = 12; resizeR(); } } else { P.last = 0; P.best = RQ.scale; P.fails = 0; } }
+function perf(ms) { const P = PERF; if (ms > 250) return; if (P.skip > 0) { P.skip--; return; } P.a += ms; if (++P.n < 36) return; const m = P.a / P.n; P.n = P.a = 0; P.fps = 1000 / m; if (P.stop) return; if (m > 20) { if (P.last && P.last - m < 1.5) { if (++P.fails >= 2) { RQ.scale = P.best; P.stop = 1; resizeR(); return; } } else { P.fails = 0; P.best = RQ.scale; } if (RQ.scale > .46) { P.last = m; RQ.scale = Math.max(.45, RQ.scale * clamp(Math.sqrt(16 / m), .68, .9)); P.skip = 10; resizeR(); } } else { P.last = 0; P.best = RQ.scale; P.fails = 0; } }
 let lastT = 0, sizeDirty = true;
 function loop(t) {
   if (!looping) return; requestAnimationFrame(loop); if (!GAME.ready || lost) return; const ms = Math.max(1, t - lastT); lastT = t; if (GAME.hold) return; perf(ms); let dt = clamp(ms / 1000, .004, .05); if (sizeDirty) { sizeDirty = false; resizeR(); updateCam(TIME); }
