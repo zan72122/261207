@@ -44,6 +44,40 @@
 4. **氷**は、屈折・吸収・内部の濁り・表面の霜を分けて持つ。白く霜の降りた彫刻と、濡れて透ける部分の差はこの配合で決まる。
 5. **色**はすべて OKLCH で書く（`lch(明るさ, 鮮やかさ, 色相)`）。最後の段で、純白と純黒にならないよう上下を色つきの値で止める。
 
+## 再現のしかた
+
+GPUも画面も要らない。Mesa のソフトウェア描画（llvmpipe、EGL）で動く。
+
+```bash
+pip install moderngl numpy pillow
+```
+
+```bash
+sh opus56-methodtest2/sdf/shoot.sh
+```
+
+1枚だけ、または軽く試すとき（標本数を25%にして `03_face` だけ描く）:
+
+```bash
+sh opus56-methodtest2/sdf/shoot.sh 25 03_face
+```
+
+拡大して調べるとき（全体を大きく描いたときの一部分だけを計算する）:
+
+```bash
+python3 opus56-methodtest2/sdf/render.py closeup --size 1400x1400 --crop .36,.22,.80,.66 --spp 6 --per 2 --out /tmp/face.png
+```
+
+形だけを見るには `--mode 1`（粘土表示）を付ける。Mesa が無い環境では `libegl1` と `libgl1-mesa-dri` を入れる。
+
+## ショット一覧
+
+カメラの値は `src/00_head.glsl` の先頭にある `SHOTS` にまとめてある。
+
+@@TABLE@@
+
+時間は4コアCPUでの実測。止めても `work/*.npz` から続きを足せる。
+
 ## 正直に書いておくこと
 
 - **顔の骨格は、手だけで決めた数字ではない。** 頭と胸の大きな起伏は、楕円体5個を smooth-min でつなぎ、
