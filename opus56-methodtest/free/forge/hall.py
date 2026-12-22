@@ -74,8 +74,20 @@ def smin_(a, b, k): h = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(
 def pillars():
     """手前の額縁：積み上げた透明な氷の角柱（原画ユニコーンの手前の柱）"""
     rg = np.random.default_rng(4); L = []; y = 0
-    for k in range(8): h = rg.uniform(.42, .62); p, i = rbox(.50, h - .004, .46, .014, 40); q = p + [k * 3.1, y, 0]; p = p + normals(p, i) * (.004 * fbm(q, 4, 4, 6) + .0016 * fbm(q * [1, .12, 1], 40, 2, 7))[:, None]; L.append((p @ rot([0, 1, 0], rg.normal(0, .7)).T + [rg.normal(0, .004), y + h / 2, rg.normal(0, .004)], i)); y += h
-    P, I = merge(L); N = normals(P, I); A = np.zeros((len(P), 4)); q = P * [1, .30, 1]; A[:, 1] = .60 * ss(.16, .55, fbm(q, 6, 5, 21)) + .7 * ss(.6, .95, N[:, 1]) + .45 * ss(.45, .62, np.abs(fbm(P * [1, .1, 1], 24, 2, 23))) * .5 - .02; mesh('hall_pillar', P, I, A=A)
+    for k in range(8): h = rg.uniform(.42, .62); p, i = rbox(.50, h - .004, .46, .014, 150); q = p + [k * 3.1, y, 0]; p = p + normals(p, i) * (.004 * fbm(q, 4, 4, 6) + .0016 * fbm(q * [1, .12, 1], 40, 2, 7))[:, None]; L.append((p @ rot([0, 1, 0], rg.normal(0, .7)).T + [rg.normal(0, .004), y + h / 2, rg.normal(0, .004)], i)); y += h
+    P, I = merge(L); N = normals(P, I); wet = np.zeros(len(P)); D = np.zeros(len(P))
+    # 融け水の筋：各面を伝って降り、途中で止まって玉になる（原画の氷柱の縦筋）
+    for ax, sg in ((0, 1), (0, -1), (2, 1), (2, -1)):
+        f = N[:, ax] * sg > .6; idx = np.where(f)[0]; t = P[idx, 2 - ax]; y_ = P[idx, 1]
+        for _ in range(26):
+            c = rg.uniform(-.23, .23); y1 = rg.uniform(1.0, 3.9); y0 = y1 - rg.uniform(.25, 1.9); w = rg.uniform(.0016, .0034); wob = c + .0050 * np.sin(y_ * rg.uniform(5, 9) + rg.uniform(0, 6)) + .0022 * np.sin(y_ * rg.uniform(19, 31) + rg.uniform(0, 6)); sp = ss(y0 - .004, y0 + .010, y_) * (1 - ss(y1 - .25, y1, y_)); end = np.exp(-((y_ - y0 - .012) / .013) ** 2); ww = w * (1 + 1.1 * end); g = np.exp(-((t - wob) / ww) ** 2) * np.maximum(sp, end * .9); np.maximum.at(D, idx, g * (.0011 + .0020 * end)); np.maximum.at(wet, idx, np.exp(-((t - wob) / (ww * 2.2)) ** 2) * sp)
+    P = P + N * D[:, None]; N = normals(P, I); A = np.zeros((len(P), 4)); q = P * [1, .30, 1]; A[:, 1] = .60 * ss(.16, .55, fbm(q, 6, 5, 21)) + .7 * ss(.6, .95, N[:, 1]) + .45 * ss(.45, .62, np.abs(fbm(P * [1, .1, 1], 24, 2, 23))) * .5 - .02; A[:, 1] = np.maximum(A[:, 1], .30 * ss(.05, .42, fbm(P * [1, .22, 1], 11, 5, 31)) + .10) * (1 - .95 * np.clip(wet, 0, 1)) - .02 * wet; mesh('hall_pillar', P, I, A=A)
+    # 氷の中：斜めに走る割れ（薄い空気の襞）と、層になって凍り込んだ気泡
+    n = 40; u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n), indexing='ij'); ed = np.clip(1 - np.hypot(u, v) ** 2, 0, 1); q = np.stack([u, 0 * u, v], -1).reshape(-1, 3); wv = .10 * fbm(q, 1.6, 3, 5) + .025 * fbm(q, 7, 3, 6); th = (.0045 * ed ** .5).reshape(-1); g = np.arange(n * n).reshape(n, n); q1 = np.stack([g[:-1, :-1], g[1:, 1:], g[1:, :-1], g[:-1, :-1], g[:-1, 1:], g[1:, 1:]], -1).reshape(-1, 3); k = (ed.reshape(-1)[q1] > 0).any(1); V = np.concatenate([q + np.stack([0 * wv, wv + th, 0 * wv], 1), q + np.stack([0 * wv, wv - th, 0 * wv], 1)]); mesh('veil', V, np.concatenate([q1[k], q1[k][:, ::-1] + n * n])); M = []; Mb = []
+    for cx, cz in ((-2.33, 1.55), (2.27, 1.35)):
+        for _ in range(9): s = rg.uniform(.05, .15); r = rot(norm(rg.normal(0, 1, 3)), rg.uniform(20, 70)) @ rot([0, 0, 1], 90 * (rg.uniform() < .5)); lim = .235 - s * 1.05; M.append(np.concatenate([r * [s, s, s * rg.uniform(.5, 1)], np.array([[cx + rg.uniform(-lim, lim)], [rg.uniform(.35, 3.4)], [cz + rg.uniform(-lim, lim) * .9]])], 1))
+        for _ in range(2600): s = rg.lognormal(np.log(.0011), .5); yb = rg.choice([.42, .95, 1.5, 1.95, 2.5]) + rg.normal(0, .07); Mb.append(np.concatenate([np.eye(3) * [s, s * rg.uniform(1, 3), s], np.array([[cx + rg.uniform(-.235, .235)], [yb], [cz + rg.uniform(-.215, .215)]])], 1))
+    insts('veil', M); insts('pbub', Mb)
 def swan():
     c = Clay(); Z = np.array([0, 0, 1.0])
     T = np.array([[.26, .20, .045, .7], [.18, .185, .095, .95], [.05, .175, .135, 1.12], [-.10, .175, .145, 1.12], [-.23, .195, .110, 1.05], [-.33, .235, .055, 1.1], [-.40, .275, .018, 1.3]]); c.loft(T[:, [0, 1, 1]] * [1, 1, 0], T[:, 2], Z, T[:, 3], 1, k=.03, n=30)

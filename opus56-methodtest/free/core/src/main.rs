@@ -126,13 +126,14 @@ impl World {
                     let ro = (m.rough + s.aux[0]).clamp(0.0, 1.0); let a = ro * ro; let (t, b) = onb(n); let l = v3(wo.dot(t), wo.dot(b), wo.dot(n).max(1e-4));
                     let hh = if a > 2e-3 { let q = vndf(l, a, a, r.f2()); (t * q.x + b * q.y + n * q.z).norm() } else { n };
                     let c = wo.dot(hh).max(1e-4); let f = fres(c, eta);
-                    let (w, refr) = if r.f() < f { (hh * (2.0 * c) - wo, false) } else { let e = 1.0 / eta; let k = 1.0 - e * e * (1.0 - c * c); if k < 0.0 { (hh * (2.0 * c) - wo, false) } else { (hh * (e * c - k.sqrt()) - wo * e, true) } };
+                    let pf = if bounce == 0 && f < 0.25 { 0.25 } else { f }; // 目から最初の鏡面：反射を選ぶ確率に下限を置き重みで戻す（瞳の光・水鏡が輝点抑えに削られない）
+                    let mut wt = 1.0; let (w, refr) = if r.f() < pf { wt = f / pf; (hh * (2.0 * c) - wo, false) } else { let e = 1.0 / eta; let k = 1.0 - e * e * (1.0 - c * c); if k < 0.0 { (hh * (2.0 * c) - wo, false) } else { if pf < 1.0 { wt = (1.0 - f) / (1.0 - pf); } (hh * (e * c - k.sqrt()) - wo * e, true) } };
                     let w = w.norm(); let gc = w.dot(ng);
                     if (gc > 0.0) == refr { // 微小面の向きが幾何と矛盾 → 幾何法線でやり直す
                         let c = wo.dot(ng).max(1e-4); let f = fres(c, eta); let e = 1.0 / eta; let k = 1.0 - e * e * (1.0 - c * c); let refr = r.f() >= f && k >= 0.0; d = if refr { (ng * (e * c - k.sqrt()) - wo * e).norm() } else { (ng * (2.0 * c) - wo).norm() };
                         o = self.off(&s, d); if refr { inside = if going_in { Some((s.m, s.inst)) } else { None }; }
                     } else {
-                        if a > 2e-3 { let z = w.dot(n).abs().max(1e-3); let t2 = (1.0 - z * z) / (z * z); beta *= 2.0 / (1.0 + (1.0 + a * a * t2).sqrt()); }
+                        beta *= wt; if a > 2e-3 { let z = w.dot(n).abs().max(1e-3); let t2 = (1.0 - z * z) / (z * z); beta *= 2.0 / (1.0 + (1.0 + a * a * t2).sqrt()); }
                         d = w; o = self.off(&s, d); if refr { inside = if going_in { Some((s.m, s.inst)) } else { None }; }
                     }
                     if !m.shadow_skip { pdf = 0.0; } bounce += 1; if !(m.shadow_skip && cam_ray && d.dot(wo) < 0.0 && d.dot(ng) < 0.0) { cam_ray = false; } first = false;

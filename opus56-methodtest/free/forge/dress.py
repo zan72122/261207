@@ -128,7 +128,7 @@ def undress(f):
         for k0, k1 in (('upperarm01_', 'lowerarm01_'), ('lowerarm01_', 'wrist_')): p, q = B['J_' + k0 + sd], B['J_' + k1 + sd]; p = p + (q - p) * (.32 if k0[0] == 'u' else 0); u = np.clip(((P - p) @ (q - p)) / ((q - p) @ (q - p)), 0, 1.4); arm = np.minimum(arm, np.linalg.norm(P - p - u[:, None] * (q - p), axis=1))
     hide = ((V > 0) & (top(th) - b[:, 1] > .034) & (r < R + .016) & (arm > .055)) | ((V <= 0) & (arm > .055) & (r < .30)); keep = ~hide[I].all(1); I = I[keep]; use = np.zeros(len(P), bool); use[I.ravel()] = True; idx = np.cumsum(use) - 1; print('body', len(P), '->', use.sum()); mesh('body_d', P[use], idx[I], N=m['N'][use], C=m['C'][use], A=m['A'][use])
 PINK = lambda L=.735, C=.108, h=4: lch(L, C, h)
-PARTS = [('dr_bodice', 'satin'), ('dr_satin', 'satin'), ('dr_net1', 'tulle'), ('dr_net2', 'tulle'), ('dr_emb', 'silk'), ('dr_emb_k', 'pearl'), ('dr_semb', 'silk'), ('dr_semb_k', 'pearl'), ('dr_sleeveL', 'organza'), ('dr_sleeveR', 'organza'), ('dr_trim', 'silk'), ('dr_trim_k', 'pearl'), ('dr_belt', 'silk'), ('dr_belt_k', 'pearl'), ('dr_cuff', 'silk'), ('dr_cuff_k', 'pearl')]
+PARTS = [('dr_bodice', 'satin'), ('dr_satin', 'satin'), ('dr_net1', 'tulle'), ('dr_net2', 'tulle'), ('dr_emb', 'silk'), ('dr_emb_k', 'pearl'), ('dr_semb', 'silk'), ('dr_semb_k', 'pearl'), ('dr_semf', 'silk'), ('dr_semf_k', 'pearl'), ('dr_sleeveL', 'organza'), ('dr_sleeveR', 'organza'), ('dr_trim', 'silk'), ('dr_trim_k', 'pearl'), ('dr_belt', 'silk'), ('dr_belt_k', 'pearl'), ('dr_cuff', 'silk'), ('dr_cuff_k', 'pearl')]
 MATS = dict(silk=dict(col=[1, 1, 1], rough=.42, f0=.055, aniso=.7, trans=.18, sheen=[.05, .05, .05]), pearl=dict(col=[1, 1, 1], rough=.24, f0=.075, spec=[1, .93, .95], sheen=[.10, .05, .08]), organza=dict(kind='hair', col=lcl(.86, .080, 5), beta_m=.26, beta_n=.5), tulle=dict(kind='hair', col=lcl(.87, .072, 5), beta_m=.35, beta_n=.6))
 def sew():
     f = bodyfield(); th, v, surf = bodice(f); nu, nv = 1800, 700; T, V = np.meshgrid(np.arange(nu) * 2 * np.pi / nu, np.linspace(0, 1, nv), indexing='ij'); lift = np.zeros_like(T); dg = wrapdeg(T); seam = np.zeros_like(T)
@@ -175,11 +175,19 @@ def sew():
         if any(abs(y - q[1]) < R and min(abs(a - q[2]), 1 - abs(a - q[2])) * Cc < R for q in pts): continue
         pts.append((x, y, a)); 
         if len(pts) > 700: break
+    # 花は襞に貼るとしわくちゃになる → 襞の山を探し、外の網の上へ立体のモチーフとして縫い止める。蔓だけは布に沿わせる
+    nf = Needle(10); FR = []; net2 = lambda a, b: S(a + .0004, b, .0015 + .012 * ss(0, .35, b) * (1 - .6 * ss(.85, 1, b)) * (1 + .7 * np.sin(a * 2 * np.pi * 26 + 3 * b)))
+    def motif(x, y, a, R, an):
+        b = np.clip(y / Lm, 0, .985); aa = (a + np.linspace(-.022, .022, 45)) % 1; q = net2(aa, np.full(45, b)); ring = S(np.linspace(0, 1, 90, endpoint=False), np.full(90, b), 0).mean(0); rd = np.hypot(q[:, 0] - ring[0], q[:, 2] - ring[2]); i = int(np.argmax(rd)); p0 = q[i]; rad = norm(np.array([p0[0] - ring[0], 0, p0[2] - ring[2]])); up = net2(aa[i:i + 1], np.array([max(b - .03, 0)]))[0] - net2(aa[i:i + 1], np.array([min(b + .03, .985)]))[0]; up = norm(up - rad * (up @ rad) * .15); U = norm(np.cross(up, rad)); Nn = norm(np.cross(U, up)); Nn = Nn if Nn @ rad > 0 else -Nn; k = len(FR); FR.append((p0 + Nn * .0009, U, up, Nn, R)); c = np.array([k * 10., 0.])
+        nf.flower(c, R, rg.integers(5, 8), cf if rg.uniform() < .6 else lch(.86, .07, 8), cc, rot0=an); [nf.leaf(c + .87 * R * np.array([np.cos(q), np.sin(q)]), q, R * .95, R * .26, cl if rg.uniform() < .7 else gl) for q in (an, an + 2.4)]
+    def SF(x, y, l):
+        x, y, l = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float), np.asarray(l, float)); k = np.round(x / 10).astype(int); u = x - k * 10; F = [np.array([f[j] for f in FR])[k] for j in range(4)]; R = np.array([f[4] for f in FR])[k]; r2 = u * u + y * y; return F[0] + F[1] * u[..., None] + F[2] * y[..., None] + F[3] * (l + .16 * r2 / R)[..., None]
     for x, y, a in pts:
-        u = rg.uniform(); an = rg.uniform(0, 6.28)
-        if u < .52: n.flower([x, y], rg.uniform(.0065, .0115), rg.integers(5, 8), cf if rg.uniform() < .6 else lch(.86, .07, 8), cc, rot0=an); [n.leaf(np.array([x, y]) + .010 * np.array([np.cos(q), np.sin(q)]), q, .011, .0030, cl) for q in (an, an + 2.4)]
-        else: n.spray([x, y], an, rg.uniform(.030, .050), cl if u < .8 else gl, cf, cc, 0, rg.choice([-1, 1]))
+        u = rg.uniform(); an = rg.uniform(0, 6.28); b = y / Lm
+        if u < .60 or b < .24: motif(x, y, a, rg.uniform(.0070, .0120) * (.72 + .28 * ss(.12, .40, b)), an)
+        else: n.spray([x, y], an, rg.uniform(.030, .050), cl if u < .82 else gl, cf, cc, 0, rg.choice([-1, 1]))
         for _ in range(3): n.pearl([x + rg.normal(0, .014), y + rg.normal(0, .014)], rg.uniform(.0006, .0011), cc)
+    nf.write('dr_semf', SF); print('motifs', len(FR))
     n.write('dr_semb', SM)
     cu = Needle(6); base = []
     for sd in 'LR':
