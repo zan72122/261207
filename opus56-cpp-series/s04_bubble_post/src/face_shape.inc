@@ -7,4 +7,4 @@
   T("chin/chin-width-decr",.35f);T("chin/chin-height-decr",.22f);T("chin/chin-prominent-incr",.08f);T("chin/chin-jaw-drop-decr",.25f);T("chin/chin-bones-decr",.30f);
   LR("cheek/@-cheek-volume-incr",.22f);LR("cheek/@-cheek-bones-incr",.18f);LR("cheek/@-cheek-trans-up",.15f);LR("ears/@-ear-scale-decr",.35f);LR("ears/@-ear-wing-decr",.35f);
   // expression units
-  T("face/mouthSmileLeft",.74f);T("face/mouthSmileRight",.70f);T("face/cheekSquintLeft",.28f);T("face/cheekSquintRight",.28f);T("face/eyeWideLeft",.30f);T("face/eyeWideRight",.30f);
+  T("face/mouthSmileLeft",.90f);T("face/mouthSmileRight",.86f);T("face/mouthDimpleLeft",.12f);T("face/mouthDimpleRight",.12f);T("face/cheekSquintLeft",.40f);T("face/cheekSquintRight",.40f);T("face/browOuterUpLeft",.12f);T("face/browOuterUpRight",.12f);T("face/eyeWideLeft",.30f);T("face/eyeWideRight",.30f);
