@@ -4,7 +4,7 @@ import { mat } from './common.js';
 import { SK } from './princess.js';
 import { O } from './color.js';
 const FAB = /* glsl */`
-const vec3 F_ROSE=${O(.735, .115, 5)},F_PINK=${O(.830, .078, 6)},F_PALE=${O(.905, .042, 15)},F_LILAC=${O(.835, .062, 335)},F_GOLD=${O(.775, .128, 72)},F_LEAF=${O(.66, .110, 138)},F_CREAM=${O(.93, .035, 75)};
+const vec3 F_ROSE=${O(.735, .115, 5)},F_PINK=${O(.830, .078, 6)},F_PALE=${O(.905, .042, 15)},F_LILAC=${O(.835, .062, 335)},F_GOLD=${O(.775, .128, 72)},F_LEAF=${O(.62, .078, 134)},F_CREAM=${O(.93, .035, 75)};
 // サテン: 回り込む拡散＋糸方向に伸びた二つの艶＋斜めで白む毛羽。tr=裏からの透け
 vec3 fabric(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 T,vec3 alb,float ao,float gloss,float tr){vec3 sl=sunLight(p+gn*.006,8.);float nl=dot(n,uSun);vec3 E=irr(p,n);
  vec3 aoc=pow(vec3(max(ao,.03)),vec3(.72,1.02,.92)); // 谷は布どうしの照り返しで赤紫に沈む
@@ -79,7 +79,7 @@ void main(){vec3 t,t2;float h,h2;vec3 p=pp(vec2(0.),t,h),n;{vec3 q;skirt(positio
  float vein=sin(e*34.+sin(vA.y*6.)*e*5.);vec3 S=normalize(cross(T,gn));vec3 n=normalize(gn+S*vein*.035*fd+(n3(vec3(vA.xy*vec2(5.,8.),vA.w*7.)).xyz-.5)*.14);
  vec3 a0=vA.z<.5?F_PINK:F_PALE,a1=vA.z<.5?F_PALE:F_CREAM;vec3 alb=mix(a0,a1,smoothstep(.15,.85,vA.y));alb=mix(alb,F_LILAC,vA.w*.30);float rim=smoothstep(.86,.98,max(abs(e),vA.y*1.02-.03));alb*=1.-.05*smoothstep(.2,1.,vein)*fd;
  float ao=mix(.52,1.,smoothstep(-1.1,.6,vH))*mix(.75,1.,smoothstep(.0,.12,vA.y));ao*=mix(1.,.6,bk);vec3 c=fabric(vP,n,gn,v,T,alb,ao,.85,.75);vec3 E=irr(vP,gn),sl=sunLight(vP+gn*.006,6.);
- c=mix(c,F_GOLD*(E*.6+sl*sat(dot(n,uSun))*.7)+envR(vP,reflect(-v,n),.35)*F_GOLD*.6,smoothstep(.95,.985,max(abs(e),vA.y))*.85);c+=sparkle(vec3(vA.xy*vec2(.5,.7),vA.w),n,v,sl,E,d)*.7;oC=vec4(c,1.);}` });
+ c=mix(c,F_GOLD*(E*.6+sl*sat(dot(n,uSun))*.7)+envR(vP,reflect(-v,n),.35)*F_GOLD*.6,smoothstep(.95,.985,max(abs(e),vA.y))*.85*smoothstep(.10,.32,vA.y)/* 腰の付け根では金の縁を消す（重なりの間から切れ端に見えるため） */);c+=sparkle(vec3(vA.xy*vec2(.5,.7),vA.w),n,v,sl,E,d)*.7;oC=vec4(c,1.);}` });
   const pt = new T.Mesh(pg, pm); pt.frustumCulled = false; parent.add(pt); P.shadow.push({ src: pt, mat: dm }); D.meshes = [sk, pt];
   // --- 靴
   const sg = pk.geo('shoe'); D.shoes = [1, -1].map(s => { const m = new T.Mesh(sg, mat({ vs: `out vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`, fs: FAB + `in vec3 vP,vN;void main(){vec3 v=normalize(cameraPosition-vP),n=normalize(vN);oC=vec4(fabric(vP,n,n,v,vec3(0.,0.,1.),F_LILAC,.45,1.2,0.),1.);}` })); m.frustumCulled = false; m.position.set(s * .075, 0, .05); m.matrixAutoUpdate = true; parent.add(m); return m; });
