@@ -39,8 +39,10 @@ fn feather(len: f32, wid: f32, curve: f32, th: f32) -> TriMesh {
         let y = s * w;
         let e = (1.0 - s * s).max(0.0).sqrt();
         let rib = 0.0035 * bump(s, 0.12) * (1.0 - t);
+        // 根元と先で表裏を合わせて閉じる（屈折体なので穴は許されない）
+        let cap = (t * 12.0).min((1.0 - t) * 16.0).clamp(0.0, 1.0).sqrt();
         let barb = 0.0007 * ((t * 60.0 + s.abs() * 9.0) * 1.0).sin() * e;
-        v3(len * t, y - 0.10 * wid * t, curve * len * t * t + side * (th * e * (1.0 - 0.6 * t) + rib + barb) - 0.25 * wid * s * s)
+        v3(len * t, y - 0.10 * wid * t, curve * len * t * t + side * cap * (th * e * (1.0 - 0.6 * t) + rib + barb) - 0.25 * wid * s * s)
     };
     for side in [1.0, -1.0] {
         let b = m.v.len() as u32;
@@ -189,6 +191,7 @@ pub fn prism(r: f32, l: f32, seg: usize) -> TriMesh {
             }
         }
     }
+    face(&rows[4]);
     m
 }
 pub struct Chandelier {
@@ -300,4 +303,33 @@ pub fn flame() -> TriMesh {
         })
         .collect();
     TriMesh::lathe(&prof, 20, |_, _, r| r)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn vol(m: &TriMesh) -> f32 {
+        m.tri.iter().map(|t| m.v[t[0] as usize].dot(m.v[t[1] as usize].cross(m.v[t[2] as usize])) / 6.0).sum()
+    }
+    /// 屈折体は「法線が外」でないと内外が逆転し、外側が氷で満たされてしまう
+    #[test]
+    fn glass_parts_face_outward() {
+        let c = chandelier();
+        for (n, m) in [("羽根", feather(0.4, 0.05, -0.1, 0.005)), ("雫", prism(0.01, 0.04, 6)), ("滴", drop(0.01, 0.8)), ("灯架", c.ice), ("つらら", super::super::hall::icicle(1, 0.3, 0.02))] {
+            assert!(vol(&m) > 0.0, "{n} が裏返し: {}", vol(&m));
+            // 閉じているか（位置で縫い合わせて稜を数える）
+            let mut id = std::collections::HashMap::new();
+            let k: Vec<u32> = m.v.iter().map(|p| { let l = id.len() as u32; *id.entry([(p.x * 1e5).round() as i32, (p.y * 1e5).round() as i32, (p.z * 1e5).round() as i32]).or_insert(l) }).collect();
+            let mut e = std::collections::HashMap::new();
+            for t in &m.tri {
+                let t = t.map(|i| k[i as usize]);
+                if t[0] == t[1] || t[1] == t[2] || t[0] == t[2] { continue; }
+                for j in 0..3 {
+                    let (a, b) = (t[j], t[(j + 1) % 3]);
+                    *e.entry((a.min(b), a.max(b))).or_insert(0) += if a < b { 1 } else { -1 };
+                }
+            }
+            let open = e.values().filter(|c| **c != 0).count();
+            assert!(open * 200 <= e.len(), "{n} に穴: {open}/{}", e.len());
+        }
+    }
 }

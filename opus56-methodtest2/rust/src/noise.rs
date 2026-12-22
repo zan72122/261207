@@ -80,3 +80,59 @@ pub fn worley(p: V3) -> (f32, f32, u32) {
     }
     (d1.sqrt(), d2.sqrt(), id)
 }
+
+/// 焼いておく周期ノイズ。氷の濁りは追跡中に何億回も引くので、三線形補間の表にする。
+/// (x: fbm 3段 / y: ridge 3段)
+pub struct Tile(Vec<[f32; 2]>);
+const TN: usize = 96;
+/// 1周期に入る格子の数
+const TP: f32 = 12.0;
+pub fn tile() -> &'static Tile {
+    static T: std::sync::OnceLock<Tile> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        use rayon::prelude::*;
+        let at = |p: V3| [fbm(p, 3), ridge(p, 3)];
+        Tile(
+            (0..TN * TN * TN)
+                .into_par_iter()
+                .map(|i| {
+                    let q = v3((i % TN) as f32, (i / TN % TN) as f32, (i / (TN * TN)) as f32) / TN as f32;
+                    // 端を混ぜて周期化
+                    let mut o = [0.0f32; 2];
+                    let e = 0.18;
+                    let w = |x: f32| [(1.0 - sstep(1.0 - e, 1.0, x)), sstep(1.0 - e, 1.0, x)];
+                    let (wx, wy, wz) = (w(q.x), w(q.y), w(q.z));
+                    for k in 0..8 {
+                        let (a, b, c) = (k & 1, k >> 1 & 1, k >> 2);
+                        let g = wx[a] * wy[b] * wz[c];
+                        if g > 0.0 {
+                            let v = at((q - v3(a as f32, b as f32, c as f32)) * TP);
+                            o[0] += g * v[0];
+                            o[1] += g * v[1];
+                        }
+                    }
+                    o
+                })
+                .collect(),
+        )
+    })
+}
+impl Tile {
+    #[inline]
+    pub fn get(&self, p: V3) -> [f32; 2] {
+        let q = p * (TN as f32 / TP);
+        let f = q.floor();
+        let d = q - f;
+        let n = TN as i32;
+        let w = |x: f32| (x as i32).rem_euclid(n) as usize;
+        let (i, j, k) = (w(f.x), w(f.y), w(f.z));
+        let (i1, j1, k1) = ((i + 1) % TN, (j + 1) % TN, (k + 1) % TN);
+        let at = |i: usize, j: usize, k: usize| self.0[i + TN * (j + TN * k)];
+        let l = |a: [f32; 2], b: [f32; 2], t: f32| [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+        l(
+            l(l(at(i, j, k), at(i1, j, k), d.x), l(at(i, j1, k), at(i1, j1, k), d.x), d.y),
+            l(l(at(i, j, k1), at(i1, j, k1), d.x), l(at(i, j1, k1), at(i1, j1, k1), d.x), d.y),
+            d.z,
+        )
+    }
+}

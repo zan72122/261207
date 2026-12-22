@@ -28,6 +28,15 @@ pub fn unicorn_xf() -> Xf {
     Xf::translate(PED + v3(0.0, PED_H - 0.006, 0.0))
 }
 
+/// 頭部の局所座標（原点=うなじ、x=鼻先方向、y=額側）→ 彫刻座標
+pub fn head_xf() -> Xf {
+    // 鼻先を左下へ。わずかに手前（+Z）へ首を回す
+    let dir = v3(-0.86, -0.50, 0.10).norm();
+    let up = v3(-0.50, 0.86, 0.05);
+    let z = dir.cross(up).norm();
+    let up = z.cross(dir);
+    Xf::new(M3 { c: [dir, up, z] }, v3(-0.735, 1.215, 0.03))
+}
 /// 溶け水の流れ: 台座の左前 → 池 → 手前へ蛇行
 pub const STREAM: [(f32, f32, f32); 9] = [
     // x, z, 半幅

@@ -1,7 +1,7 @@
 //! プリンセス全体の組み立て。人体座標: 足元が y=0、正面が +Z、左手が +X。
 use super::base::*;
 use super::face::*;
-use super::{layout, unicorn};
+use super::layout;
 use crate::bvh_ray::Caster;
 use crate::math::*;
 use crate::mesh::*;
@@ -113,7 +113,7 @@ fn stance(p: &mut Pose, lift: f32) {
     p.rot("head", V3::Z, 5.0);
     p.rot("head", V3::X, -5.0);
     let inv = layout::princess_xf().inverse().mul(&layout::unicorn_xf());
-    let hx = unicorn::head_xf();
+    let hx = layout::head_xf();
     let v = |a: V3| inv.v(hx.v(a)).norm();
     let q = |a: V3| inv.p(hx.p(a));
     // 左腕: 鼻梁に手のひらを添える

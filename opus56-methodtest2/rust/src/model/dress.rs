@@ -638,7 +638,7 @@ pub fn cached(b: &Body, q: f32) -> Dress {
         include_str!("princess.rs"),
         include_str!("base.rs"),
         include_str!("layout.rs"),
-        include_str!("unicorn.rs"),
+       
         include_str!("../cloth.rs"),
     ];
     let v = crate::cache::cached("dress", &src, q + b.mesh.v.len() as f32, || {

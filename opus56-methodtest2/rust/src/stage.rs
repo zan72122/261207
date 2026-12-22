@@ -25,7 +25,7 @@ pub fn shots() -> Vec<Shot> {
     let face = PRINCESS + v3(0.08, 1.52, 0.05);
     let g = Grade::default();
     vec![
-        Shot { name: "hall", cam: cam(v3(-0.35, 1.45, 6.3), v3(0.18, 1.78, 0.0), 38.0, v3(0.0, 1.4, 0.0), 0.012), w: 2560, h: 1440, grade: g },
+        Shot { name: "hall", cam: cam(v3(-0.55, 1.66, 6.5), v3(0.16, 1.52, 0.0), 42.0, v3(0.0, 1.4, 0.0), 0.010), w: 2560, h: 1440, grade: g },
         Shot { name: "portrait", cam: cam(v3(1.15, 1.62, 2.1), face + v3(0.10, -0.06, 0.0), 21.0, face, 0.010), w: 1440, h: 1800, grade: g },
         Shot { name: "touch", cam: cam(v3(-0.75, 1.75, 2.3), v3(0.02, 1.62, -0.25), 26.0, v3(-0.05, 1.6, -0.25), 0.012), w: 2160, h: 1440, grade: g },
         Shot { name: "bloom", cam: cam(v3(-0.45, 0.52, 4.1), v3(0.10, 0.12, 1.7), 34.0, v3(0.0, 0.05, 2.2), 0.012), w: 2160, h: 1440, grade: g },
@@ -64,7 +64,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     let deep = ice::ice_medium(&mut s, oklch(0.82, 0.070, 222.0), 0.40, 5.0, |p| {
         let q = v3((p.x.abs() - COL_X) * 1.0, p.y, (p.z + 1.5).rem_euclid(3.0) - 1.5);
         let core = sstep(0.27, 0.05, v2(q.x, q.z).len());
-        sat(0.10 + 0.75 * core * (0.5 + 1.0 * fbm(p * 5.0, 3)) + 0.5 * (ridge(p * 2.6, 3) - 0.55).max(0.0))
+        sat(0.10 + 0.75 * core * (0.5 + 1.0 * tile().get(p * 5.0)[0]) + 0.5 * (tile().get(p * 2.6)[1] - 0.55).max(0.0))
     });
     let col = ice::carved(&mut s, deep, 0.22);
     let c = d.cell(0.0075);
@@ -75,7 +75,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
             s.add("氷柱", g, Xf::new(k, v3(sx * COL_X, floor_h(sx * COL_X, z).min(0.05) - 0.03, z)), &[col]);
         }
     }
-    let cloudy = ice::ice_medium(&mut s, oklch(0.87, 0.050, 220.0), 0.28, 4.0, |p| sat(0.35 + 0.9 * fbm(p * 7.0, 3)));
+    let cloudy = ice::ice_medium(&mut s, oklch(0.87, 0.050, 220.0), 0.28, 4.0, |p| sat(0.35 + 0.9 * tile().get(p * 7.0)[0]));
     let rib = ice::carved(&mut s, cloudy, 0.34);
     let c = d.cell(0.0085);
     let g = s.geom(Geom::mesh(cached("rib", &[HALL], c, || hall::rib(c))));
@@ -90,7 +90,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
         s.add("組紐", g, Xf::translate(v3(-WALL_X - 0.12, 2.05, z)), &[rib]);
     }
     // 奥の氷レンガ窓
-    let bmed = ice::ice_medium(&mut s, oklch(0.90, 0.045, 218.0), 0.34, 2.6, |p| sat(0.25 + 1.1 * fbm(p * 4.0, 3) + 0.6 * (ridge(p * 5.0, 2) - 0.6).max(0.0)));
+    let bmed = ice::ice_medium(&mut s, oklch(0.90, 0.045, 218.0), 0.34, 2.6, |p| sat(0.25 + 1.1 * tile().get(p * 4.0)[0] + 0.6 * (tile().get(p * 5.0)[1] - 0.6).max(0.0)));
     let bk = ice::brick(&mut s, bmed);
     let (kinds, place) = hall::bricks();
     let gs: Vec<GeomId> = kinds.into_iter().map(|m| s.geom(Geom::mesh(m))).collect();
@@ -98,7 +98,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
         s.add("氷レンガ", gs[k], x, &[bk]);
     }
     // つらら
-    let clear = ice::ice_medium(&mut s, oklch(0.92, 0.035, 215.0), 0.30, 1.0, |p| sat(0.2 + fbm(p * 9.0, 2)));
+    let clear = ice::ice_medium(&mut s, oklch(0.92, 0.035, 215.0), 0.30, 1.0, |p| sat(0.2 + tile().get(p * 9.0)[0]));
     let icm = ice::carved(&mut s, clear, 0.06);
     let ics: Vec<GeomId> = (0..7).map(|k| s.geom(Geom::mesh(hall::icicle(k, 0.16 + 0.07 * k as f32, 0.013 + 0.003 * k as f32)))).collect();
     for z in hall::bays() {
@@ -112,19 +112,20 @@ pub fn build(d: Detail, a: &Args) -> Built {
         }
     }
     // ---- 台座とユニコーン ----
-    let pmed = ice::ice_medium(&mut s, oklch(0.80, 0.085, 226.0), 0.55, 2.2, |p| sat(0.12 + 0.9 * fbm(p * 3.2, 3) + 0.9 * (ridge(p * 2.2, 3) - 0.58).max(0.0)));
-    let ped = ice::carved(&mut s, pmed, 0.14);
+    let pmed = ice::ice_medium(&mut s, oklch(0.80, 0.085, 226.0), 0.55, 2.2, |p| sat(0.12 + 0.9 * tile().get(p * 3.2)[0] + 0.9 * (tile().get(p * 2.2)[1] - 0.58).max(0.0)));
+    let ped = ice::pedestal(&mut s, pmed);
+    let stand = ice::carved(&mut s, pmed, 0.20);
     let c = d.cell(0.009);
     let g = s.geom(Geom::mesh(cached("pedestal", &[PROPS, LAYOUT], c, || props::pedestal(c))));
     s.add("台座", g, Xf::translate(PED), &[ped]);
-    let umed = ice::ice_medium(&mut s, oklch(0.91, 0.036, 224.0), 0.30, 9.0, |p| sat(0.35 + 0.8 * fbm(p * 6.0, 3)));
+    let umed = ice::ice_medium(&mut s, oklch(0.91, 0.036, 224.0), 0.30, 9.0, |p| sat(0.35 + 0.8 * tile().get(p * 6.0)[0]));
     let um = ice::unicorn_mat(&mut s, umed);
     let c = d.cell(0.0042);
-    let g = s.geom(Geom::mesh(cached("unicorn", &[UNI], c, || unicorn::build(c))));
+    let g = s.geom(Geom::mesh(cached("unicorn", &[UNI, LAYOUT], c, || unicorn::build(c))));
     s.add("ユニコーン", g, unicorn_xf(), &[um]);
     // ---- 白鳥 ----
-    let smed = ice::ice_medium(&mut s, oklch(0.90, 0.045, 222.0), 0.22, 7.0, |p| sat(0.35 + 0.8 * fbm(p * 8.0, 3)));
-    let sm = ice::carved(&mut s, smed, 0.42);
+    let smed = ice::ice_medium(&mut s, oklch(0.90, 0.045, 222.0), 0.22, 7.0, |p| sat(0.35 + 0.8 * tile().get(p * 8.0)[0]));
+    let sm = ice::carved(&mut s, smed, 0.62);
     let c = d.cell(0.0042);
     let g = s.geom(Geom::mesh(cached("swan", &[PROPS], c, || props::swan(c))));
     let pc = d.cell(0.008);
@@ -134,7 +135,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     for (sx, rot) in [(1.0f32, 0.0f32), (-1.0, PI)] {
         let x = Xf::new(M3::rot(V3::Y, rot + 0.10), sc + v3(sx * 0.60, 0.93, 0.0));
         s.add("白鳥", g, x, &[sm]);
-        s.add("白鳥の台", pg, Xf::translate(sc + v3(sx * 0.60, 0.0, 0.0)), &[ped]);
+        s.add("白鳥の台", pg, Xf::translate(sc + v3(sx * 0.60, 0.0, 0.0)), &[stand]);
     }
     // ---- シャンデリア ----
     let ch = props::chandelier();
@@ -172,13 +173,13 @@ pub fn build(d: Detail, a: &Args) -> Built {
     // 直射日光
     let sun = s.light(Light {
         shape: LightShape::Sun { dir: sun_dir(), cos_max: 0.45f32.to_radians().cos() },
-        emit: oklch(0.90, 0.075, 72.0).light(a.num("sun", 11.0) / (TAU * (1.0 - 0.45f32.to_radians().cos()))),
+        emit: oklch(0.90, 0.075, 72.0).light(a.num("sun", 13.0) / (TAU * (1.0 - 0.45f32.to_radians().cos()))),
         tex: None,
         visible: false,
         glossy: 1.0,
     });
     // 奥の大窓の外の空（下ほど暖かい）
-    let sky = a.num("sky", 5.2f32);
+    let sky = a.num("sky", 3.4f32);
     let mut q = Light::quad(v3(0.0, 3.6, END_Z - 1.7), v3(6.4, 0.0, 0.0), v3(0.0, 7.6, 0.0), oklch(0.93, 0.045, 215.0).light(sky));
     q.tex = Some(Box::new(|u, v| 0.55 + 0.75 * bump(v - 0.40, 0.33) * bump(u - 0.56, 0.5)));
     s.light(q);
@@ -221,7 +222,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
         s.insts[i].shadow = false;
     }
     // 広間の手前（開口側）から入る空の回り込み
-    s.back = Some(Box::new(|d| oklch(0.86, 0.045, 235.0).mix(oklch(0.90, 0.03, 60.0), sat(0.3 - d.y)).light(0.42 + 0.25 * d.y.max(0.0))));
+    s.back = Some(Box::new(|d| oklch(0.86, 0.045, 235.0).mix(oklch(0.90, 0.03, 60.0), sat(0.3 - d.y)).light(0.20 + 0.14 * d.y.max(0.0))));
     s.haze = Some((a.num("haze", 0.010), oklch(0.97, 0.012, 80.0).light(1.0)));
     eprintln!("造形 {:.1}s", t.elapsed().as_secs_f32());
     let caustic = vec![
@@ -271,7 +272,7 @@ fn princess(s: &mut Scene, d: Detail, ice: MedId) {
     let em = face::eye_mats(s, r);
     let g = s.geom(Geom::mesh(face::eyeball(r)));
     let hx = w.mul(&b.head);
-    let gaze = hx.inverse().p(unicorn_xf().mul(&unicorn::head_xf()).p(v3(0.16, 0.0, 0.05)));
+    let gaze = hx.inverse().p(unicorn_xf().mul(&head_xf()).p(v3(0.16, 0.0, 0.05)));
     for e in &b.marks.eyes {
         let dir = (gaze - e.c).norm();
         eprintln!("    視線 左右 {:.0}° 上下 {:.0}°", dir.x.atan2(dir.z).to_degrees(), dir.y.asin().to_degrees());
@@ -338,7 +339,15 @@ pub fn run(a: &Args) {
         c.fov = v.parse().unwrap();
     }
     // 一時的な拡大確認: --zoom x,y,倍率（画面比 0..1）
-    let rig = c.rig(w, h);
+    // --crop x0,y0,x1,y1（画面比）: 本番と同じ画素の一部だけを描く
+    let mut rig = c.rig(w, h);
+    let (mut w, mut h) = (w, h);
+    if let Some(v) = a.get("crop") {
+        let q: Vec<f32> = v.split(',').map(|x| x.parse().expect("--crop")).collect();
+        let (x0, y0) = ((q[0] * w as f32) as usize, (q[1] * h as f32) as usize);
+        rig.origin = v2(x0 as f32, y0 as f32);
+        (w, h) = ((q[2] * w as f32) as usize - x0, (q[3] * h as f32) as usize - y0);
+    }
     let raw = a.get("raw").map(|s| s.to_string());
     let mut f = raw.as_ref().filter(|p| std::path::Path::new(p).exists()).map_or_else(|| Film::new(w, h, 0), |p| Film::load(p).expect("蓄積が読めない"));
     let tr = Tracer { s: &b.s, o: Opts { max_depth: a.num("depth", 12), clamp: a.num("clamp", 12.0), sss: !a.has("nosss"), haze: !a.has("nohaze") } };

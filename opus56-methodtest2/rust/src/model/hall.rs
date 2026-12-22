@@ -298,7 +298,7 @@ pub fn tracery(cell: f32) -> TriMesh {
 pub fn bricks() -> (Vec<TriMesh>, Vec<(usize, Xf)>) {
     let mut kinds = vec![];
     for k in 0..6 {
-        let mut b = TriMesh::bevel_box(v3(0.44, 0.158, 0.17), 0.012);
+        let mut b = TriMesh::bevel_box(v3(0.443, 0.1605, 0.17), 0.007);
         let _ = k;
         b.rest = b.v.clone();
         kinds.push(b);
@@ -309,11 +309,11 @@ pub fn bricks() -> (Vec<TriMesh>, Vec<(usize, Xf)>) {
     for j in 0..22 {
         let y = 0.16 + j as f32 * h;
         for i in -5..=5 {
-            let x = (i as f32 + if j % 2 == 0 { 0.0 } else { 0.5 }) * w + r.r(-0.004, 0.004);
+            let x = (i as f32 + if j % 2 == 0 { 0.0 } else { 0.5 }) * w + r.r(-0.001, 0.001);
             if arch(x, y, WIN.0 + 0.75, WIN.1, WIN.2 + 0.75) > 0.0 {
                 continue;
             }
-            let m = M3::rot(V3::Y, r.r(-0.012, 0.012)).mul(&M3::rot(V3::X, r.r(-0.010, 0.010)));
+            let m = M3::rot(V3::Y, r.r(-0.003, 0.003)).mul(&M3::rot(V3::X, r.r(-0.004, 0.004)));
             out.push((r.u() as usize % kinds.len(), Xf::new(m, v3(x, y, END_Z - 0.75 + r.r(-0.02, 0.02)))));
         }
     }

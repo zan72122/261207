@@ -1,10 +1,10 @@
 //! 雪と氷と水の材質。
 use super::layout::*;
-use super::unicorn;
 use crate::color::*;
 use crate::math::*;
 use crate::noise::*;
 use crate::render::{bsdf::*, scene::*};
+use crate::rng::*;
 
 /// 高さ関数の勾配で法線を起こす。`eps` は差分幅。画素が粗いところでは効きを落とす
 pub fn relief(h: &Hit, scale: f32, eps: f32, f: impl Fn(V3) -> f32) -> V3 {
@@ -105,15 +105,29 @@ pub fn carved(s: &mut Scene, med: MedId, frost: f32) -> MatId {
         med,
     })
 }
+/// 台座: 上は彫刻と同じ白い雪氷が垂れかかり、下は澄んだ青い氷塊（参照写真）
+pub fn pedestal(s: &mut Scene, med: MedId) -> MatId {
+    s.mat(Material::Glass {
+        surf: Box::new(move |h| {
+            let n = relief(h, 1.0, 0.003, |p| 0.0014 * fbm(p * 19.0, 2) + 0.0004 * perlin(p * 95.0));
+            let y = h.obj.y / PED_H;
+            let line = 0.60 + 0.16 * fbm(v3(h.obj.x * 3.1, 0.0, h.obj.z * 3.1), 3) + 0.05 * perlin(h.obj * 17.0);
+            let snow = sstep(line - 0.05, line + 0.07, y) * 0.92;
+            let fr = sat(snow + 0.10 + 0.5 * fbm(h.p * 3.1, 3).max(0.0));
+            Dielectric { rough: lerp(0.07, 0.32, fr), ior: 1.31, ns: n, frost: fr, frost_col: oklch(0.96, 0.012, 215.0).albedo(), frost_back: 0.35, tint: Rgb::ONE }
+        }),
+        med,
+    })
+}
 /// 奥の窓の氷レンガ
 pub fn brick(s: &mut Scene, med: MedId) -> MatId {
     s.mat(Material::Glass {
         surf: Box::new(|h| {
             let n = relief(h, 1.0, 0.004, |p| 0.0032 * fbm(p * 9.0 + h.p * 0.31, 3));
             // 角と縁は白く霜がつく
-            let e = [0.44 - h.rest.x.abs(), 0.158 - h.rest.y.abs()];
-            let edge = sstep(0.045, 0.004, e[0].min(e[1]) + 0.014 * perlin(h.p * 23.0));
-            let fr = sat(0.10 + 0.62 * edge + 0.22 * fbm(h.p * 2.3, 3));
+            let e = [0.443 - h.rest.x.abs(), 0.1605 - h.rest.y.abs()];
+            let edge = sstep(0.030, 0.002, e[0].min(e[1]) + 0.014 * perlin(h.p * 23.0));
+            let fr = sat(0.42 + 0.40 * edge + 0.35 * fbm(h.p * 2.3, 3) + 0.25 * (u2f(hash32(h.inst)) - 0.5));
             Dielectric { rough: 0.14 + 0.22 * edge, ior: 1.31, ns: n, frost: fr, frost_col: oklch(0.96, 0.014, 210.0).albedo(), frost_back: 0.55, tint: Rgb::ONE }
         }),
         med,
@@ -123,7 +137,7 @@ pub fn brick(s: &mut Scene, med: MedId) -> MatId {
 pub fn unicorn_mat(s: &mut Scene, med: MedId) -> MatId {
     s.mat(Material::Glass {
         surf: Box::new(|h| {
-            let ml = unicorn::melt(h.obj);
+            let ml = h.attr[0];
             let dry = 1.0 - ml;
             let n = relief(h, 0.25 + 0.75 * dry, 0.0022, |p| (0.0007 * fbm(p * 60.0, 2) + 0.0009 * perlin(p * 21.0)) * (0.2 + dry));
             let k = 0.55 + 0.45 * sat(0.5 + 0.9 * fbm(h.obj * 4.6, 3) + 0.25 * h.ns.y);

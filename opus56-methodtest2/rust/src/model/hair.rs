@@ -209,7 +209,7 @@ pub fn braid_line(sc: &Scalp, side: f32, m: usize) -> Vec<(V3, V3)> {
 /// 置き場つき
 pub fn cached(b: &Body, q: f32) -> Curves {
     let cfg = std::fs::read_to_string("src/model/face.cfg").unwrap();
-    let src = [include_str!("hair.rs"), include_str!("princess.rs"), include_str!("base.rs"), include_str!("face.rs"), include_str!("layout.rs"), include_str!("unicorn.rs"), &cfg];
+    let src = [include_str!("hair.rs"), include_str!("princess.rs"), include_str!("base.rs"), include_str!("face.rs"), include_str!("layout.rs"), &cfg];
     crate::cache::cached("hair", &src, q + b.mesh.v.len() as f32, || build(b, q))
 }
 /// `q`: 本数の倍率（1=仕上げ）

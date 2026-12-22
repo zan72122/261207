@@ -182,11 +182,12 @@ pub fn run(a: &Args) {
             shoot(&mut s, a, c, a.num("r", 0.24), &out);
         }
         // 造形だけを見る粘土表示
-        "unicorn" | "swan" | "pedestal" | "column" | "rib" | "tracery" | "plinth" | "chandelier" => {
+        "unicorn" | "unihead" | "swan" | "pedestal" | "column" | "rib" | "tracery" | "plinth" | "chandelier" => {
             let cell: f32 = a.num("cell", 0.008);
             let t = Instant::now();
             let m = match part.as_str() {
                 "unicorn" => model::unicorn::build(cell),
+                "unihead" => model::unicorn::build_in(cell, Aabb { lo: v3(-1.30, 0.62, -0.32), hi: v3(-0.05, 1.78, 0.42) }),
                 "swan" => model::props::swan(cell),
                 "pedestal" => model::props::pedestal(cell),
                 "column" => model::hall::column(cell),
