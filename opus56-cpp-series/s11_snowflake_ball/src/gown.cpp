@@ -27,7 +27,7 @@ static BodyCol&bcol(){static BodyCol*b=nullptr;if(b)return *b;b=new BodyCol;Huma
   auto C=[&](vec3 a,vec3 c,float r0,float r1){b->caps.push_back({vec4(a,r0),vec4(c,r1)});};C(J("upperarm01.L"),J("lowerarm01.L"),.042f,.036f);C(J("lowerarm01.L"),J("wrist.L"),.036f,.026f);C(J("wrist.L"),(J("finger3-1.L")+J("finger4-1.L"))*.5f,.020f,.020f);C(J("wrist.L"),J("finger2-1.L"),.018f,.014f);C(J("wrist.L"),J("finger5-1.L"),.018f,.012f);
   for(int f=1;f<=5;f++)for(int k=1;k<=3;k++){std::string n="finger"+std::to_string(f)+"-"+std::to_string(k)+".L";C(J(n.c_str()),Tl(n.c_str()),.0095f,.0085f);}
   b->wc=H.world.pt(H.B[H.b("spine04")].G.pt({0,1.45f,.45f}));b->wy=b->wc.y;b->fw=normalize(H.world.vec({0,0,1}));return *b;}
-static float bellR(float t){return .112f+.108f*(1-std::exp(-t*7.f))+.300f*std::pow(std::max(0.f,t),1.05f);} // petticoat profile
+static float bellR(float t){return .112f+.108f*(1-std::exp(-t*7.f))+.215f*std::pow(std::max(0.f,t),1.05f);} // petticoat profile
 static float bellSD(vec3 p,float off){BodyCol&b=bcol();float t=(b.wy-p.y)/b.wy;vec3 c=b.wc-b.fw*(.03f*smooth(.05f,1.f,t));vec2 d(p.x-c.x,p.z-c.z);float r=length(d);float R=bellR(std::max(0.f,t))+off;return t<-.02f?.05f:(r-R)*.88f;}
 struct SkirtSpec{float off,hem,gather,lenF,lenB,omega,drag,bend;uint32_t seed;int folds;};
 static Cloth simSkirt(const std::vector<vec3>&waist,const SkirtSpec&k){BodyCol&b=bcol();int NU=256,NV=76;Cloth c;int W=waist.size();vec3 cen(0);for(auto&p:waist)cen+=p;cen=cen/float(W);float wl=0;for(int i=0;i<W;i++)wl+=length(waist[(i+1)%W]-waist[i]);
@@ -89,9 +89,9 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
     for(auto&l:bl){auto p=resample(l,900,true);smoothLoop(p,14);S.add(sweep(p,[](float,float th){return vec2(.0021f*std::cos(th),.0021f*std::sin(th));},1400,14,true),mPip);} 
   }
   // ---- skirts: satin + two tulle layers, all turning
-  Mesh sk=cached("skirtA3",[&]{return simSkirt(waist,{.0f,7.4f,2.1f,1.16f,1.40f,3.0f,.55f,.10f,3,30}).mesh();});S.add(sk,mSat);
-  Mesh t1=cached("tulleA3",[&]{return simSkirt(waist,{.020f,8.8f,2.4f,1.17f,1.45f,3.25f,.85f,.05f,11,26}).mesh();});S.add(t1,mTul);
-  Mesh t2=cached("tulleB3",[&]{return simSkirt(waist,{.040f,9.4f,2.3f,1.13f,1.42f,3.5f,1.1f,.04f,23,22}).mesh();});S.add(t2,mTul);gDress.tulle=t2;gDress.skirt=sk;gDress.tulleIn=t1;
+  Mesh sk=cached("skirtA4",[&]{return simSkirt(waist,{.0f,6.6f,2.1f,1.10f,1.36f,2.35f,.65f,.10f,3,26}).mesh();});S.add(sk,mSat);
+  Mesh t1=cached("tulleA4",[&]{return simSkirt(waist,{.018f,7.8f,2.4f,1.10f,1.42f,2.65f,1.0f,.05f,11,24}).mesh();});S.add(t1,mTul);
+  Mesh t2=cached("tulleB4",[&]{return simSkirt(waist,{.034f,8.2f,2.3f,1.05f,1.38f,2.95f,1.3f,.04f,23,20}).mesh();});S.add(t2,mTul);gDress.tulle=t2;gDress.skirt=sk;gDress.tulleIn=t1;
   for(auto*m:{&sk,&t1,&t2}){int U=0;while(U<(int)m->UV.size()&&m->UV[U].y==0)U++;std::vector<vec3> hp;hemPts(*m,U,hp,(int)(m->P.size()/U)-1);float r=m==&sk?.0022f:.0011f;S.add(sweep(hp,[=](float,float th){return vec2(r*std::cos(th),r*std::sin(th));},(int)hp.size(),8,true),m==&sk?mPip:mThr);}
   gDress.mTulle=mTul;
 }
