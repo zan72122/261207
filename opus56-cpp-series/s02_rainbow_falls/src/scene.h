@@ -30,7 +30,7 @@ enum class MK { SURFACE, DIELECTRIC, HAIR };
 struct Medium { vec3 sigA{0}; float sigS=0,g=0,ior=1.31f,disp=0; bool noVol=false; /* clouds do not extend into this body */ std::function<float(vec3)> dens; /*0..1 multiplier*/ };
 struct Material { std::string name; MK kind=MK::SURFACE; std::function<void(const Hit&,Surf&)> eval; int medium=-1; bool caustic=false; bool thin=false; int sssGroup=-1; float glint=1; /* gain on mirror images of area lights (film-style eye light) */ };
 
-struct QuadLight { vec3 c,u,v,n; vec3 L; bool camVisible=true; float area; float spread=1; }; // emits along +n
+struct QuadLight { bool round=false; vec3 c,u,v,n; vec3 L; bool camVisible=true; float area; float spread=1; }; // emits along +n
 struct PointLight { vec3 p; float r; vec3 I; };           // small sphere, L=I/(pi r^2)
 struct Sun { vec3 dir{0,1,0}; vec3 E{0}; float cosA=.9999f,sinA=.01f; }; // dir = towards sun
 struct Geo { int type=0; Mesh mesh; Curves cur; Spheres sph; int mat=0; bool ribbon=true; };

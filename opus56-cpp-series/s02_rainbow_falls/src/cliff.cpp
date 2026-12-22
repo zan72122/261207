@@ -28,7 +28,7 @@ void buildCliff(World&w){Rng r(71);auto&C=cols();
       float k=sat(u/1.5f);float h=(inF>.3f)?r.f(-.25f,.12f)*(1-k):(2.9f*std::pow(1-k,2.6f)*r.f(.45f,1.1f)+.55f*(1-k)*r.f(0,1.f)-.06f);if(h<-.05f)return false;c.y1=h;return true;});
   Mesh M;for(auto&c:C)addColumn(M,c,.006f,.014f,.22f,2.3f);
   // foreground stubs: a small causeway at the left and right edges of the pool
-  size_t n0=C.size();region(-3.2f,-1.15f,-.3f,2.6f,.21f,[&](vec2 p,Rng&r,Col&c){float d=length(vec2((p.x+2.30f)*1.0f,(p.y-1.05f)*.72f));float h=.34f*(1-d/.80f)+r.f(-.05f,.05f);if(h<.02f)return false;c.y0=-1.f;c.y1=std::min(h,.42f);return true;});
+  size_t n0=C.size();region(-3.2f,-1.15f,-.3f,2.6f,.21f,[&](vec2 p,Rng&r,Col&c){float d=length(vec2((p.x+2.12f)*1.0f,(p.y-.95f)*.72f));float h=.42f*(1-d/.80f)+r.f(-.05f,.05f);if(h<.02f)return false;c.y0=-1.f;c.y1=std::min(h,.46f);return true;});
   region(1.2f,3.6f,-1.9f,1.9f,.23f,[&](vec2 p,Rng&r,Col&c){float d=length(vec2((p.x-2.45f)*1.05f,(p.y+.55f)*.62f));float h=.50f*(1-d/.90f)+r.f(-.07f,.07f);if(h<.02f)return false;c.y0=-1.f;c.y1=std::min(h,.60f);return true;});
   for(size_t i=n0;i<C.size();i++)addColumn(M,C[i],.004f,.013f,.07f,.34f);
   M.normals();

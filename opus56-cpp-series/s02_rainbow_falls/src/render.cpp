@@ -150,7 +150,7 @@ struct Renderer {
         float m=maxc(beta);if(m<.25f){if(sm.r()>m*3)break;beta=beta/(m*3);}continue;}
       if(!ok){vec3 e=S.env?S.env(ray.d):vec3(0);add(e);if(spec&&!hadDiff&&dot(ray.d,S.sun.dir)>S.sun.cosA)add(S.sun.E/(PI*sqr(S.sun.sinA)));if(!avDone){av.alb=avb*vmin(e,vec3(1));}break;}
       if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0);if(c<=0||(!q.camVisible&&(prim||(spec&&!hadDiff&&glD!=depth)))){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
-        vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(!caus){float w=1;if(!spec){float pl=quadPdf(qi,lastP,lastN,hemi,length(h.p-lastP),c);w=lastPdf/(lastPdf+pl);}if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
+        vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(q.round){vec3 e=h.p-q.c;float a=dot(e,q.u)/dot(q.u,q.u),b=dot(e,q.v)/dot(q.v,q.v);Le*=smooth(1.f,.86f,std::sqrt(a*a+b*b));}if(!caus){float w=1;if(!spec){float pl=quadPdf(qi,lastP,lastN,hemi,length(h.p-lastP),c);w=lastPdf/(lastPdf+pl);}if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
       auto&mt=S.mats[h.mat];Surf s;s.n=h.ns;s.T=h.T;if(mt.eval)mt.eval(h,s);
       if(mt.thin&&s.alpha<1&&sm.r()>=s.alpha){beta*=s.alphaTint;ray.o=h.p+ray.d*2e-5f;ray.tn=0;if(++pass>80)break;continue;}
       if(maxc(s.emit)>0&&!(s.nee&&hadDiff))add(s.emit);

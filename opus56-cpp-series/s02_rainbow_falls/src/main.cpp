@@ -10,7 +10,7 @@ const vec3 SUN_DIR=sunDir();
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.42f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
   vec3 cup=handCup().c,hd=(princess().eyeC[0]+princess().eyeC[1])*.5f;
-  m["full"]={C({.02f,1.02f,3.30f},{-.10f,1.01f,0},39,1920,1080,.004f,.46f),"whole scene"};
+  m["full"]={C({.02f,1.02f,3.30f},{-.10f,.985f,0},41,1920,1080,.004f,.46f),"whole scene"};
   m["princess"]={C({-.25f,.95f,2.35f},{.33f,.50f,.05f},32,1200,1500,.005f,.37f),"princess"};
   m["portrait"]={C({-.10f,hd.y-.03f,1.50f},{hd.x-.015f,hd.y-.050f,hd.z},17,1200,1500,.004f,.42f),"face"};
   m["hands"]={C({-.38f,cup.y+.42f,1.05f},{cup.x,cup.y+.01f,cup.z},25,1800,1200,.004f,.35f),"hands and fish"};
@@ -24,6 +24,8 @@ static void lights(World&w){Scene&s=w.s;
   s.sun.dir=SUN_DIR;s.sun.sinA=envF("SA",.020f);s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.045f,66,envF("SI",17.f));
   vec3 hd=(princess().eyeC[0]+princess().eyeC[1])*.5f;auto card=[&](vec3 c,vec3 t,float hu,float hv,vec3 L,float spread){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hu,v*hv,L,false,spread);auto&q=s.quads.back();if(dot(t-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}};
   if(envF("EI",1)>0)card(hd+vec3(-1.35f,.62f,1.55f),hd,.30f,.42f,lightcol(.025f,72,10.f*envF("EI",1)),.2f);      // eye light / soft reflector, camera left
+  // sparkle off the lagoon: a small card placed where the corneas mirror it into the lens, just above and left of the pupils (barely lights the skin)
+  if(envF("CI",1)>0){vec3 g=normalize(princess().eyeAxis[0]+princess().eyeAxis[1]),v=normalize(vec3(-.10f,hd.y-.03f,1.50f)-hd),rt=normalize(cross(vec3(0,1,0),g))*-1.f;if(rt.x>0)rt=-rt;vec3 up=normalize(cross(g,rt));if(up.y<0)up=-up;vec3 n=normalize(g+up*envF("CU",.24f)+rt*envF("CX",.23f));vec3 l=normalize(n*(2*dot(n,v))-v);printf("catchlight dir %.2f %.2f %.2f gaze %.2f %.2f %.2f\n",l.x,l.y,l.z,g.x,g.y,g.z);card(hd+l*.42f,hd,.080f,.115f,lightcol(.020f,215,envF("CI",1)*5.f),.25f);s.quads.back().round=true;}
   if(envF("RI",1)>0)card(hd+vec3(1.25f,.95f,-1.45f),hd+vec3(0,-.1f,0),.45f,.60f,lightcol(.050f,60,26.f*envF("RI",1)),.25f); // warm rim from behind right
 }
 int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;std::string cam;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};
