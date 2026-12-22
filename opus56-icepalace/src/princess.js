@@ -13,9 +13,9 @@ const vec3 S_BASE=${O(.855, .050, 50)},S_RED=${O(.745, .108, 16)},S_LIP=${O(.725
 // 擬似サブサーフェス: 波長ごとに回り込み幅を変え、影の縁に血色を残す
 vec3 sssN(float nl,float cv){vec3 w=vec3(.33,.17,.11)*cv;vec3 x=clamp((vec3(nl)+w)/(1.+w),0.,1.);return x*x*(1.6-.6*x)*.62+x*.38;}
 vec3 skinShade(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 alb,float ao,float rough,float cv,float spk,float oc){vec3 sl;{float m=winMask(p);sl=m>.001?uSunCol*m*shIce(p):vec3(0.);}float sh=shOpaque(p+gn*.004,7.);vec3 shc=pow(vec3(sh),vec3(.62,.92,1.0));
- float a2=ao*oc;vec3 aoc=pow(vec3(max(a2,.02)),vec3(.76,.93,1.00)); // 遮蔽部は血色を帯びる
+ float a2=mix(.30,1.,ao*oc);vec3 aoc=pow(vec3(max(a2,.02)),vec3(.76,.93,1.00)); // 遮蔽部は血色を帯びる
  vec3 E=vec3(irr(p,mix(n,gn,.8)).r*.5+irr(p,normalize(gn+v*.5)).r*.5,irr(p,n).g,irr(p,n).b);E=mix(E,lum(E)*vec3(1.12,.975,.918),.74); // 人物は寒色フィルを控えめに（肌の血色を保つ）
- vec3 c=alb*(E*aoc+sl*shc*sssN(dot(mix(n,gn,.5),uSun),cv));
+ sl*=smoothstep(.06,.42,ao);vec3 c=alb*(E*aoc+sl*shc*sssN(dot(mix(n,gn,.5),uSun),cv));
  float nv=sat(dot(n,v));vec3 rf=reflect(-v,n);float so=sat(a2*1.3-.1);float F=.022+.20*pow(1.-nv,5.);
  float dn=smoothstep(-.55,.25,n.y)*mix(.35,1.,smoothstep(-.2,.45,rf.y));{vec3 er=envR(p,rf,rough+.22)*.72+envR(p,rf,rough+.14)*.28;c+=er/(1.+.35*lum(er))*F*so*spk*dn;}
  c+=sl*sh*(specB(n,v,uSun,rough,.028)*.75+specB(n,v,uSun,rough*.62,.028)*.35)*spk;
@@ -44,7 +44,7 @@ export function buildPrincess(pk) {
  vec3 alb=S_BASE;float mo=n3(vO*7.).x-.5,mo2=n3(vO*19.).y-.5;alb*=1.+mo*.05+mo2*.035;alb=mix(alb,alb*vec3(1.05,.93,.90),sat(.35+mo*1.6)*.5);
  alb=mix(alb,S_RED,sat(vK.y)*.42);alb=mix(alb,S_RED,vK.w*.24);alb=mix(alb,alb*vec3(1.05,.95,.92),smoothstep(-.1,-.7,gn.y)*.8);
  alb=mix(alb,S_LID,sat(vK.z)*.30);
- float cr=sat((vK.x-.5)*2.);vec3 lc=mix(S_LIP,S_LIPD,pow(cr,6.)*.55);lc*=1.+ln*.18;alb=mix(alb,lc,lip*.72);
+ float cr=sat((vK.x-.5)*2.);vec3 lc=mix(S_LIP,S_LIPD,pow(cr,6.)*.55);lc*=1.+ln*.18;alb=mix(alb,abs(vO.x)>.12?${O(.845, .062, 18)}:lc,lip*(abs(vO.x)>.12?1.:.72));
  {float hs=smoothstep(.02,.95,vA.z+(n3(vec3(vO.x*150.,vO.y*22.,vO.z*22.)).x-.5)*.55*smoothstep(.0,.25,vA.z));alb=mix(alb,mix(H_ROOT,H_MID,.35),hs*.92);} // 頭皮: 生え際は毛流れに沿ってまだらに薄まる
  if(vHq.z>.05&&vHq.x>-.12&&vHq.x<1.25&&abs(vHq.y)<1.7&&abs(vHq.w)<.05){float a=vHq.x+(n3(vO*24.).x-.5)*.035,b=vHq.y+(n3(vO*24.).y-.5)*.05,lw=.010+fwidth(vHq.x)*.7;float h1=abs(a-(.70+.24*sq((b+1.)/1.45)))+.3*max(b-.45,0.)+.0*b,h2=abs(a-(.46+.26*pow(sat((b+.65)/1.65),.75)))+.3*max(-.62-b,0.),h3=abs(b-(.08+.85*sq((a-.20)/.48)))*.62+.3*max(a-.70,0.)+.4*max(.04-a,0.),h4=abs(a+.02-.03*b*b);float k=max(max(smoothstep(lw,.0,h1),smoothstep(lw,.0,h2)),max(smoothstep(lw,.0,h3),smoothstep(lw,.0,h4)*.6))*smoothstep(.05,.35,vHq.z);alb=mix(alb,alb*vec3(.86,.70,.65),k*.50);alb=mix(alb,S_RED,smoothstep(.1,.5,vHq.z)*.10*(1.-smoothstep(.2,.9,length(vec2(a-.45,b*.6)))*-1.)*.8);}
  float rough=mix(.52,.35,lip)-.05*vK.w;float oc=occl(vP,gn)*.0+1.;

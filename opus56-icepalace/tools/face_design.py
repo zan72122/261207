@@ -4,7 +4,7 @@ def lr(k,w): return {f'l-{k}':w,f'r-{k}':w}
 CFG={'universal-female-young-averagemuscle-averageweight':.55,'universal-female-young-averagemuscle-minweight':.45,'female-young-averagemuscle-averageweight-idealproportions':.55,
  'caucasian-female-young':.62,'asian-female-young':.38,'measure-waist-circ-decr':.35,'measure-shoulder-dist-decr':.25,
  'chin-width-decr':.50,'chin-bones-decr':.45,'chin-height-decr':.26,'chin-triangle':.10,'head-age-decr':.85,'head-oval':.34,
- 'nose-scale-horiz-decr':.42,'nose-volume-decr':.45,'nose-point-up':.30,'nose-hump-decr':.35,'nose-width2-decr':.20,'nose-scale-vert-decr':.72,'nose-trans-up':.20,'nose-point-width-decr':.42,'nose-nostrils-width-decr':.55,'nose-flaring-decr':.35,'nose-width3-decr':.30,
+ 'nose-scale-horiz-decr':.42,'nose-volume-decr':.45,'nose-point-up':.02,'nose-nostrils-angle-down':.30,'nose-hump-decr':.35,'nose-width2-decr':.20,'nose-scale-vert-decr':.62,'nose-trans-up':.20,'nose-point-width-decr':.42,'nose-nostrils-width-decr':.10,'nose-flaring-decr':.35,'nose-width3-decr':.30,
  'mouth-angles-up':.25,'mouth-cupidsbow-incr':.30,'mouth-lowerlip-volume-incr':.12,'mouth-upperlip-volume-incr':.05,'mouth-trans-up':.42,'mouth-scale-horiz-decr':.34,'mouth-scale-vert-decr':.10,'mouth-laugh-lines-in':.10,
  'mouthSmileLeft':.34,'mouthSmileRight':.34,'cheekSquintLeft':.03,'cheekSquintRight':.03,'eyeSquintLeft':.06,'eyeSquintRight':.06,
  **lr('eye-scale-incr',.80),**lr('eye-corner2-up',.40),**lr('eye-height1-incr',.15),**lr('eye-height2-incr',.30),**lr('eye-height3-incr',.25),**lr('eye-bag-decr',.55),**lr('eye-trans-down',.18),**lr('eye-eyefold-concave',.05),**lr('eye-trans-in',.12),

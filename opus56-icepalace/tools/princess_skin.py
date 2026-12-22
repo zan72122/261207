@@ -11,6 +11,11 @@ for b,l in W.items():
     if b2 in bones:
         a=np.array(l) if len(l) else np.zeros((0,2)); Wm[a[:,0].astype(int),bones.index(b2)]+=a[:,1]
 Wm/=np.maximum(Wm.sum(1,keepdims=True),1e-9)
+import scipy.sparse as sp_
+e_=np.vstack([q[:,[0,1]],q[:,[1,2]],q[:,[2,3]],q[:,[3,0]]]); A_=sp_.coo_matrix((np.ones(len(e_)*2),(np.r_[e_[:,0],e_[:,1]],np.r_[e_[:,1],e_[:,0]])),shape=(len(x),len(x))).tocsr(); A_.data[:]=1; dg_=np.maximum(np.asarray(A_.sum(1)).ravel(),1)
+wa_=Wm[:,[bones.index(b) for b in bones if b.split('_')[0] in('upperarm','lowerarm','hand','thumb','index','middle','ring','pinky')]].sum(1)
+for _ in range(6): Wm=Wm+(A_@Wm/dg_[:,None]-Wm)*(.60*np.clip(wa_*2,0,1))[:,None] # 腕と指の曲がり目をならす（段や折れ目を防ぐ）
+Wm/=np.maximum(Wm.sum(1,keepdims=True),1e-9)
 FL=[] # 指を1割ほど長く（素体は子どもの手のように短い）
 for s_ in 'lr':
     for f_ in ('index','middle','ring','pinky','thumb'):
@@ -134,6 +139,7 @@ up_=smooth((Y[:,1]-cy)/.05)
 for s in 'lr':
     c,r=eyes[s]; d=np.linalg.norm((Y-c)/[1.15,.95,1],axis=1)/r; m[:,2]+=np.exp(-((d-1.10)/.16)**2)*(.35+.65*(Y[:,1]>c[1]))*(Y[:,2]>c[2])
 ear=S@np.isin(np.arange(len(x)),np.unique(q[(abs(fc[:,0])>.62)&(abs(fc[:,1]-(cy-.12))<.45)&(fc[:,2]<.75)&(fc[:,2]>.0)])).astype(float); m[:,3]=np.clip(ear+ga(NT-[0,.05,.05],[.16,.10,.12])*.6,0,1)
+NA,NL,NW=.128,.088,.058 # 爪の中心（指先から）・半分の長さ・半分の幅
 # 手: 指先と関節の血色、爪（うすい桃色のつや）
 for sd_ in 'lr':
     h_=J['hand_'+sd_]; dn=np.cross(J['index_01_'+sd_]-h_,J['pinky_01_'+sd_]-h_); dn/=np.linalg.norm(dn); near_=np.where(np.linalg.norm(Y-J['middle_01_'+sd_],axis=1)<1.7)[0]
@@ -143,7 +149,7 @@ for sd_ in 'lr':
         T_=Jt[f'{f_}_03_{sd_}']; B_=J[f'{f_}_03_{sd_}']; d_=(T_-B_)/np.linalg.norm(T_-B_); nl_=dn-d_*(dn@d_); nl_/=np.linalg.norm(nl_)
         if f_=='thumb': s2_=np.cross(d_,nl_); nl_=nl_*.55+s2_*.84*(1 if s2_@(J['index_01_'+sd_]-T_)<0 else -1); nl_/=np.linalg.norm(nl_)
         m[:,3]+=.75*ga(T_,[.09]*3)+.35*ga(J[f'{f_}_02_{sd_}']+nl_*.06,[.07]*3)+.30*ga(J[f'{f_}_01_{sd_}']+nl_*.09,[.10]*3)
-        bx_=np.cross(d_,nl_); q_=Y-(T_-d_*.055); w_=np.sqrt(((q_@d_)/.062)**2+((q_@bx_)/.044)**2); m[:,0]=np.maximum(m[:,0],np.where((N@nl_>.35)&(np.abs(q_@nl_)<.12),.62*(1-smooth((w_-.75)/.4)),0))
+        bx_=np.cross(d_,nl_); q_=Y-(T_-d_*NA); w_=(np.abs((q_@d_)/NL)**3+np.abs((q_@bx_)/NW)**3)**(1/3); m[:,0]=np.maximum(m[:,0],np.where((N@nl_>.15)&(q_@nl_>-.01)&(q_@nl_<.16),.62*(1-smooth((w_-.82)/.3)),0))
 m[:,3]=np.clip(m[:,3],0,1)
 # --- まつげ（helperの根元列に沿って1本ずつ、反りのあるテーパー管）
 def tube(path,rad,sides=4,phase=0):
