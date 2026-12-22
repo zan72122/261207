@@ -96,7 +96,8 @@ def poses(p,node,tb,vox,cut,sched,K=5,f0=.42,sub=10,gx=GX,fat=None,tris=None,har
         for it in range(4):
             c=((X-lo)/gx-.5).T; v=mc(L,c); g=np.stack([mc(Gd[a],c) for a in range(3)],1); g2=(g*g).sum(1)+4.; st=((lt-v)/g2)[:,None]*g; ln=np.linalg.norm(st,axis=1,keepdims=True); X+=st*np.minimum(1,.022/(ln+1e-9))
         for b0,m_,kr,kl,ax_,rg in HD:
-            kt_=t if kl<.95 else float(ss(t/.62)); e=P1-b0; al=e@ax_; rd=e-al[:,None]*ax_; B=warp(b0[None],t)[1][0]+(X-S1)[rg].mean(0); H_=B-(0 if kl<.95 else .045*kt_)*ax_+(ax_*(al*(1-kl*kt_))[:,None]+rd*(1-kr*kt_))*q['sy']; me=m_*(1. if kl<.95 else 1-float(ss((kt_-.62)/.38))); X=X*(1-me[:,None])+H_*me[:,None]
+            J=(warp(b0+np.eye(3)*.012,t)[1]-warp(b0[None]-0.,t)[1])/.012; U_,_,V_=np.linalg.svd(J.T); Rh=U_@np.diag([1,1,np.sign(np.linalg.det(U_@V_))])@V_ # 頭が伏せる向きに、角と耳も回る
+            kt_=t if kl<.95 else float(ss(t/.62)); e=P1-b0; al=e@ax_; rd=e-al[:,None]*ax_; B=warp(b0[None],t)[1][0]+(X-S1)[rg].mean(0); H_=B-(0 if kl<.95 else .045*kt_)*(Rh@ax_)+((ax_*(al*(1-kl*kt_))[:,None]+rd*(1-kr*kt_))@Rh.T)*max(q['sy'],.62); me=m_*(1. if kl<.95 else 1-float(ss((kt_-.62)/.38))); X=X*(1-me[:,None])+H_*me[:,None]
         if (k+1)%sub==0:
             c=((X-lo)/gx-.5).T; g=np.stack([mc(Gd[a],c) for a in range(3)],1); g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-9
             for _ in range(4): g=W@g
