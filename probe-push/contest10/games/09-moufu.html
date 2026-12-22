@@ -4909,6 +4909,8 @@ function music(dt){if(!AC)return;melT-=dt;if(melT<=0){const m=MEL[melI%MEL.lengt
 /* ===== game state ===== */
 const G={phase:'play',t:0,round:-1,dream:0,night:0,dawn:0,follow:null,lastTouch:-99,time:0,quiet:0,fly:0,lampK:1,lampMode:0,sky:0,phaseMoon:.55,shoot:0};
 const play={touch:0,ripple:0,tickle:0,dragged:0,baa:0,tucked:0,night:0,sky:0,lamp:0,pompom:0,dream:0};
+/* a long round gets gentle help: sleepers wake less easily, the blanket finds the pillows sooner */
+const isLate=()=>G.phase==='play'&&G.t>42;
 const userHeld=()=>{for(const k of grabs.keys())if(typeof k==='number')return true;return false};
 const byUser=()=>userHeld()||G.time-G.lastTouch<4.5;
 const ROUNDS=[['bunny','bear','cat'],['fox','penguin','elephant'],['puppy','koala','mouse'],['panda','chick','lion']];
@@ -4940,7 +4942,7 @@ function baa(a,user){a.baaT=0;const h=headPos(a);sfx('baa',a.i);sparkle(h.x,h.y+
 function tickle(a){a.giggle=1.1;sfx('giggle',a.i);const h=headPos(a);for(let i=0;i<4;i++)glow(h.x+rand(-.4,.4),h.y+.4,h.z+.3,pick([0xff9fae,0xffc46b]),{vy:rand(.5,1),s:.22,life:1,sw:.4});if(a.eyes==='shut'){a.rolls=a.rolls>0?-.34:.34;a.giggle=.5}else if(Math.random()<.3&&a.st==='sit')a.yawn=1.5;a.wave=a.st==='sit'&&Math.random()<.5?1.4:0;play.tickle++}
 function onTuck(a){a.tucked=true;setSt(a,'lie');a.drowse=0;sfx('tuck',a.i*2);const h=headPos(a);sparkle(h.x,h.y+.35,h.z,9,[0xffe0a0,0xfff0d0]);a.yawn=0;a.yawnDue=.55;if(byUser())play.tucked++}
 function updLogic(dt){
-  let all=true;push.length=0;const held=userHeld();
+  let all=true;push.length=0;const held=userHeld(),late=isLate();
   for(const a of animals){coverage(a);const home=a.st==='sit'||a.st==='lie';
     if(a.upT>0)a.upT-=dt;
     if(a.st!=='hide'&&grabs.has('a'+a.i))grabs.delete('a'+a.i);
@@ -4962,14 +4964,14 @@ function updLogic(dt){
       const cov=a.cov>.35;if(!a.tucked&&!held&&!cloth.bT&&G.time-(G.assist||-9)<4.5){const te=topEdge(a.hx,.3);if(te>chin+.10&&te<.95)push.push({dir:-1,x:a.hx,z:chin-.05,edge:te,w:.8,v:2.2})}
       if(cov&&a.face<.35&&!a.tucked&&G.phase==='play'&&G.time-(G.dragT||-99)<9){a.tuckT+=dt;if(a.tuckT>.3)onTuck(a)}else a.tuckT=0;
       if(a.tucked){const te=topEdge(a.hx,.3);if(te>chin+.16&&a.cov>.15&&!held&&te<1.4)push.push({dir:-1,x:a.hx,z:chin,edge:te,w:.7,v:1.5});
-        a.drowse+=dt;if(a.yawnDue>0){a.yawnDue-=dt;if(a.yawnDue<=0){a.yawn=1.5;sfx('yawn',a.i)}}if(a.nau>0&&a.drowse>1.5&&G.phase==='play'&&!held&&!cloth.bT&&animals.every(b=>b===a||b.tucked)){a.nau--;a.eyes='open';a.tucked=false;a.low=1;a.taps=0;a.drowse=0;a.px=clamp(a.hx+(a.hx>.3?-1:a.hx<-.3?1:G.round&1?1:-1)*rand(.7,.95),-1.6,1.6);a.pz=rand(.32,.6);a.fx=a.c.x;a.fz=a.c.z;a.giggle=.9;setSt(a,'dive');sfx('giggle',a.i);all=false;continue}
-        if((G.phase==='play'||G.phase==='night')&&a.drowse>(a.nau>0?9:2.4)&&a.eyes==='open'&&a.yawn<=0){a.eyes='shut'}
-        if(a.cov<.25&&te>chin+.5&&G.phase==='play'){a.unT+=dt;if(a.unT>.45){a.unT=0;a.tucked=false;a.eyes='open';setSt(a,'sit');a.giggle=1.3;baa(a,byUser())}}else a.unT=0;
-        if(a.eyes!=='shut')all=false}
+        a.drowse+=dt;if(a.yawnDue>0){a.yawnDue-=dt;if(a.yawnDue<=0){a.yawn=1.5;sfx('yawn',a.i)}}if(a.nau>0&&!late&&a.drowse>1.5&&G.phase==='play'&&!held&&!cloth.bT&&animals.every(b=>b===a||b.tucked)){a.nau--;a.eyes='open';a.tucked=false;a.low=1;a.taps=0;a.drowse=0;a.px=clamp(a.hx+(a.hx>.3?-1:a.hx<-.3?1:G.round&1?1:-1)*rand(.7,.95),-1.6,1.6);a.pz=rand(.32,.6);a.fx=a.c.x;a.fz=a.c.z;a.giggle=.9;setSt(a,'dive');sfx('giggle',a.i);all=false;continue}
+        if((G.phase==='play'||G.phase==='night')&&a.drowse>(a.nau>0&&!late?9:2.4)&&a.eyes==='open'&&a.yawn<=0){a.eyes='shut'}
+        if(a.cov<.25&&te>chin+.5&&G.phase==='play'){a.unT+=dt;if(a.unT>(late?1.3:.45)){a.unT=0;a.tucked=false;a.eyes='open';setSt(a,'sit');a.giggle=1.3;baa(a,byUser())}}else a.unT=0;
+        if(a.nau>0&&!late)all=false}
       else all=false}}
   // awake friends hop, yawn or wave when nobody touches
   if(G.phase==='play'){G.hideT+=dt;if(G.hideT>9&&!held&&G.time-G.lastTouch>6){G.hideT=rand(4);const c=animals.filter(a=>a.st==='sit'&&!a.tucked&&a.cov<.2);if(c.length){const a=pick(c),q=Math.random();if(q<.5){a.px=a.hx;a.pz=a.homeZ+.12;setSt(a,'boo');sfx('giggle',a.i)}else if(q<.75){a.yawn=1.5;sfx('yawn',a.i)}else a.wave=1.8}}
-    if(all&&!held&&!cloth.bT){G.wantNight+=dt;if(G.wantNight>.5){G.phase='night';G.t=0;play.night++;sfx('night');G.breathT=0}}else G.wantNight=0}
+    if(all&&!held&&!cloth.bT){G.wantNight+=dt;if(G.wantNight>.8){G.phase='night';G.t=0;let mx=0;for(let i=0;i<N;i++)mx+=P[i*3];if(Math.abs(mx/N)>.3||animals.some(a=>a.cov<.9)){billow(.7,true);cloth.bT.x=0;G.assist=G.time+1;sfx('fluff')}play.night++;sfx('night');G.breathT=0}}else G.wantNight=0}
   if(G.neat&&!held&&G.phase==='play'){G.neat.t+=dt;if(G.neat.t>1.9){if(G.neat.n<2&&crumple()>.30&&!cloth.bT&&!animals.some(a=>a.st==='hide')){const{n,up}=G.neat;billow(.95,up);cloth.bT.x*=.4;if(up)G.assist=G.time+1;G.neat={t:0,n:n+1,up};sfx('fluff')}else G.neat=null}}
   // a kind gust brings a fallen blanket back to the foot of the bed
   if(G.phase==='play'&&!held&&!cloth.bT&&cloth.meanY<.62){G.fallT=(G.fallT||0)+dt;if(G.fallT>1.6){G.fallT=0;billow(1.15,false);cloth.bT.x=0;cloth.bT.z=1.7;cloth.bT.y=2.7;cloth.bT.up=.75;cloth.bT.dur=1.4;sfx('fluff')}}else G.fallT=0;
@@ -4978,7 +4980,7 @@ function updLogic(dt){
     if(Math.random()<dt*.12){const a=pick(animals);a.rolls=clamp(a.rolls+(Math.random()<.5?-.3:.3),-.34,.34)}}
 }
 function phases(dt){G.t+=dt;const p=G.phase,t=G.t;let nT=0,dT=0,wT=0;
-  if(p==='night'){nT=1;if(t>2.6){G.phase='dream';G.t=0;G.act=0;sfx('morn')}}
+  if(p==='night'){nT=1;if(t>3){G.phase='dream';G.t=0;G.act=0;for(const a of animals)a.eyes='shut';sfx('morn')}}
   if(p==='dream'){nT=1;dT=1;const lim=17+Math.min(14,G.act*1.1);if(t>lim&&!userHeld()){G.phase='dawn';G.t=0;sfx('morn')}}
   if(p==='dawn'){nT=1;dT=1;wT=1;if(t>3.2){G.phase='wake';G.t=0;for(const a of animals){a.eyes='open';a.giggle=0;a.yawn=1.5;a.rolls=0;setSt(a,'lie');sfx('yawn',a.i)}}}
   if(p==='wake'){nT=1;dT=1;wT=1;if(t>1.7&&!G.hop){G.hop=1;for(const a of animals){a.giggle=1;a.tucked=false;sfx('giggle',a.i)}}if(t>2.8){G.hop=0;G.phase='fly';G.t=0;G.swapped=false;grabs.clear();cloth.ripples.length=0;blanket.waves.length=0;cloth.noBody=1;cloth.fly={o:new V3(),rx:new V3(),ry:new V3(),rz:new V3(),sc:1,mix:0,k:2,t:0};sfx('fluff')}}
@@ -5027,7 +5029,7 @@ function move(id,x,y){const p=ptr.get(id);if(!p)return;const d=Math.hypot(x-p.x,
     if(G.dream>.5||p.kind==='sky'){const r=toRay(x,y);_v.copy(r.origin).addScaledVector(r.direction,8.5);glow(_v.x,_v.y,_v.z,pick([0xffe2a0,0xffb3c0,0xa9e0ff]),{vy:-.15,s:.3,life:1.1})}}}
 function lift_(id){const p=ptr.get(id);if(!p)return;ptr.delete(id);G.lastTouch=G.time;if(!ptr.size)G.follow=null;const g=grabs.get(id);if(!g)return;grabs.delete(id);
   if(p.mv<16){const[u,v]=uvOf(g.i);wavePaint(u,v);play.ripple++;sfx('ripple',play.ripple);sfx('pof');for(const a of animals){if((a.st==='hide'||a.tucked)&&Math.hypot(a.c.x-g.st.x,(a.c.z-g.st.z)*.7)<1.0){a.giggle=1.1;if(a.st==='hide')a.taps++;if(a.tucked&&a.eyes==='shut'){a.giggle=.45;a.rolls=a.rolls>0?-.3:.3}else sfx('giggle',a.i)}}}
-  else if(!cloth.fly){let cz=0;for(let i=0;i<N;i++)cz+=P[i*3+2];cz/=N;const up=g.T.z<.05||g.st.z-g.T.z>.75&&g.T.z<.75||cz<1.5&&g.T.z<1;if(g.dist>.35){G.dragT=G.time;billow(clamp(.55+g.dist*.25,.6,1.15),up);if(up)G.assist=G.time+1;G.neat={t:0,n:0,up};for(const a of animals)if(a.st==='hide')a.taps=2;sfx('fluff');cloth.bT.k*=(grabs.size?0.25:1)}}}
+  else if(!cloth.fly){let cz=0;for(let i=0;i<N;i++)cz+=P[i*3+2];cz/=N;const up=g.T.z<.05||g.st.z-g.T.z>.75&&g.T.z<.75||cz<1.5&&g.T.z<1||isLate()&&g.T.z<1.7;if(g.dist>.35){G.dragT=G.time;billow(clamp(.55+g.dist*.25,.6,1.15),up);if(up)G.assist=G.time+1;G.neat={t:0,n:0,up};for(const a of animals)if(a.st==='hide')a.taps=2;sfx('fluff');cloth.bT.k*=(grabs.size?0.25:1)}}}
 const ev=(n,f)=>cv.addEventListener(n,e=>{e.preventDefault();f(e)},{passive:false});const xy=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
 ev('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}if(ptr.size<5)press(e.pointerId,...xy(e))});ev('pointermove',e=>{if(ptr.has(e.pointerId))move(e.pointerId,...xy(e))});for(const n of['pointerup','pointercancel','lostpointercapture'])ev(n,e=>lift_(e.pointerId));
 for(const n of['touchstart','touchmove','touchend','gesturestart','gesturechange','contextmenu','selectstart','dblclick'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});

@@ -1,0 +1,511 @@
+{
+ "file": "01-koneko",
+ "date": "2026-12-22T19:59:39.458Z",
+ "quick": false,
+ "pass": true,
+ "results": [
+  {
+   "viewport": "1366x1024",
+   "kind": "idle35s",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0549
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0541
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0621
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0828
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0611
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0375
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.066
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "unrolled": 0,
+      "throws": 0,
+      "touched": 0,
+      "pets": 0,
+      "rounds": 0,
+      "rings": 0
+     },
+     "idle": {
+      "catX": 742,
+      "catHeadY": 809.36,
+      "tail": 0.0529,
+      "cloudX": 581.12,
+      "birdX": 602.58,
+      "pendulum": 0.0903
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "unrolled": 0,
+      "throws": 0,
+      "touched": 0,
+      "pets": 0,
+      "rounds": 0,
+      "rings": 0
+     },
+     "idle": {
+      "catX": 239.26,
+      "catHeadY": 826.14,
+      "tail": 0.8656,
+      "cloudX": 882.56,
+      "birdX": 1046.62,
+      "pendulum": 0.1943
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1366x1024",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0387
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "unrolled": 0,
+      "throws": 0,
+      "touched": 0,
+      "pets": 0,
+      "rounds": 0,
+      "rings": 0
+     },
+     "idle": {
+      "catX": 742,
+      "catHeadY": 802,
+      "tail": 0.1226,
+      "cloudX": 581.35,
+      "birdX": 603.72,
+      "pendulum": 0.1079
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "unrolled": 0,
+      "throws": 0,
+      "touched": 0,
+      "pets": 0,
+      "rounds": 0,
+      "rings": 0
+     },
+     "idle": {
+      "catX": 742,
+      "catHeadY": 809.43,
+      "tail": -0.2623,
+      "cloudX": 621.95,
+      "birdX": 800.89,
+      "pendulum": 0.151
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 330,
+       "y": 722
+      },
+      {
+       "x": 662,
+       "y": 770
+      },
+      {
+       "x": 492,
+       "y": 505
+      },
+      {
+       "x": 430,
+       "y": 868
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 430,
+        "y": 868
+       },
+       {
+        "x": 380,
+        "y": 662
+       },
+       {
+        "x": 330,
+        "y": 722
+       }
+      ],
+      [
+       {
+        "x": 430,
+        "y": 868
+       },
+       {
+        "x": 546,
+        "y": 710
+       },
+       {
+        "x": 662,
+        "y": 770
+       }
+      ],
+      [
+       {
+        "x": 430,
+        "y": 868
+       },
+       {
+        "x": 461,
+        "y": 445
+       },
+       {
+        "x": 492,
+        "y": 505
+       }
+      ],
+      [
+       {
+        "x": 430,
+        "y": 868
+       },
+       {
+        "x": 524,
+        "y": 480
+       },
+       {
+        "x": 618,
+        "y": 540
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 330,
+      "y": 722
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "unrolled": 11,
+     "throws": 1,
+     "touched": 1,
+     "pets": 0,
+     "rounds": 0,
+     "rings": 1
+    },
+    "tapDiff": 0.0843,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "unrolled": 52,
+     "throws": 2,
+     "touched": 2,
+     "pets": 0,
+     "rounds": 0,
+     "rings": 1
+    },
+    "dragDiff": 0.0801,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "unrolled": 964,
+     "throws": 34,
+     "touched": 23,
+     "pets": 4,
+     "rounds": 2,
+     "rings": 8
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "unrolled": 1010,
+      "throws": 35,
+      "touched": 23,
+      "pets": 8,
+      "rounds": 3,
+      "rings": 10
+     },
+     "idle": {
+      "catX": 342.01,
+      "catHeadY": 824.89,
+      "tail": -0.8117,
+      "cloudX": 818.9,
+      "birdX": 566.12,
+      "pendulum": 0.2515
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1194x834",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0702
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "unrolled": 0,
+      "throws": 0,
+      "touched": 0,
+      "pets": 0,
+      "rounds": 0,
+      "rings": 0
+     },
+     "idle": {
+      "catX": 742,
+      "catHeadY": 802,
+      "tail": -0.052,
+      "cloudX": 580.77,
+      "birdX": 600.88,
+      "pendulum": 0.063
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "unrolled": 0,
+      "throws": 0,
+      "touched": 0,
+      "pets": 0,
+      "rounds": 0,
+      "rings": 0
+     },
+     "idle": {
+      "catX": 582.2,
+      "catHeadY": 802.01,
+      "tail": -0.1212,
+      "cloudX": 618.33,
+      "birdX": 783.33,
+      "pendulum": -0.1285
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 288,
+       "y": 570
+      },
+      {
+       "x": 579,
+       "y": 612
+      },
+      {
+       "x": 430,
+       "y": 380
+      },
+      {
+       "x": 360,
+       "y": 698
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 360,
+        "y": 698
+       },
+       {
+        "x": 324,
+        "y": 518
+       },
+       {
+        "x": 288,
+        "y": 570
+       }
+      ],
+      [
+       {
+        "x": 360,
+        "y": 698
+       },
+       {
+        "x": 469,
+        "y": 560
+       },
+       {
+        "x": 579,
+        "y": 612
+       }
+      ],
+      [
+       {
+        "x": 360,
+        "y": 698
+       },
+       {
+        "x": 395,
+        "y": 328
+       },
+       {
+        "x": 430,
+        "y": 380
+       }
+      ],
+      [
+       {
+        "x": 360,
+        "y": 698
+       },
+       {
+        "x": 450,
+        "y": 358
+       },
+       {
+        "x": 540,
+        "y": 411
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 288,
+      "y": 570
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "unrolled": 6,
+     "throws": 1,
+     "touched": 1,
+     "pets": 0,
+     "rounds": 0,
+     "rings": 1
+    },
+    "tapDiff": 0.09,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "unrolled": 44,
+     "throws": 2,
+     "touched": 3,
+     "pets": 0,
+     "rounds": 0,
+     "rings": 1
+    },
+    "dragDiff": 0.1149,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "unrolled": 989,
+     "throws": 35,
+     "touched": 22,
+     "pets": 1,
+     "rounds": 2,
+     "rings": 6
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "unrolled": 1173,
+      "throws": 40,
+      "touched": 25,
+      "pets": 4,
+      "rounds": 3,
+      "rings": 8
+     },
+     "idle": {
+      "catX": 330.8,
+      "catHeadY": 627,
+      "tail": 0.9746,
+      "cloudX": 802.81,
+      "birdX": 488.5,
+      "pendulum": 0.1394
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  }
+ ]
+}

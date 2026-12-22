@@ -1,0 +1,465 @@
+{
+ "file": "07-hitofude",
+ "date": "2026-12-22T20:06:35.408Z",
+ "quick": false,
+ "pass": true,
+ "results": [
+  {
+   "viewport": "1366x1024",
+   "kind": "idle35s",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.085
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.1155
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0513
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0619
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0655
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0705
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.065
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "pull": 0,
+      "taps": 0,
+      "strums": 0,
+      "pats": 0,
+      "pictures": 0,
+      "flips": 0,
+      "stories": 0
+     },
+     "idle": {
+      "clock": 2.98,
+      "fluffX": 326.91,
+      "fluffY": 603.11,
+      "lineTopY": 535.64,
+      "friendX": 0
+     },
+     "info": {
+      "pullable": 1,
+      "unravelled": 0,
+      "built": 0
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "pull": 0,
+      "taps": 0,
+      "strums": 0,
+      "pats": 0,
+      "pictures": 0,
+      "flips": 0,
+      "stories": 0
+     },
+     "idle": {
+      "clock": 23.31,
+      "fluffX": 624.51,
+      "fluffY": 280.16,
+      "lineTopY": 535.51,
+      "friendX": 0
+     },
+     "info": {
+      "pullable": 1,
+      "unravelled": 0,
+      "built": 0
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1366x1024",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0916
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "pull": 0,
+      "taps": 0,
+      "strums": 0,
+      "pats": 0,
+      "pictures": 0,
+      "flips": 0,
+      "stories": 0
+     },
+     "idle": {
+      "clock": 2.77,
+      "fluffX": 1404.41,
+      "fluffY": 941.95,
+      "lineTopY": 535.63,
+      "friendX": 0
+     },
+     "info": {
+      "pullable": 1,
+      "unravelled": 0,
+      "built": 0
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "pull": 0,
+      "taps": 0,
+      "strums": 0,
+      "pats": 0,
+      "pictures": 0,
+      "flips": 0,
+      "stories": 0
+     },
+     "idle": {
+      "clock": 7.7,
+      "fluffX": 81.11,
+      "fluffY": 860.5,
+      "lineTopY": 534.85,
+      "friendX": 0
+     },
+     "info": {
+      "pullable": 1,
+      "unravelled": 0,
+      "built": 0
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 683,
+       "y": 886.2
+      },
+      {
+       "x": 357,
+       "y": 446
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 683,
+        "y": 886.2
+       },
+       {
+        "x": 915.2,
+        "y": 876
+       },
+       {
+        "x": 1133.8,
+        "y": 816
+       },
+       {
+        "x": 1229.4,
+        "y": 736
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 683,
+      "y": 886
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "pull": 420,
+     "taps": 1,
+     "strums": 0,
+     "pats": 0,
+     "pictures": 0,
+     "flips": 0,
+     "stories": 0
+    },
+    "tapDiff": 0.0774,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "pull": 1792,
+     "taps": 2,
+     "strums": 0,
+     "pats": 0,
+     "pictures": 0,
+     "flips": 0,
+     "stories": 0
+    },
+    "dragDiff": 0.2989,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "pull": 11177,
+     "taps": 38,
+     "strums": 47,
+     "pats": 156,
+     "pictures": 3,
+     "flips": 0,
+     "stories": 0
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "pull": 11177,
+      "taps": 51,
+      "strums": 54,
+      "pats": 194,
+      "pictures": 3,
+      "flips": 0,
+      "stories": 0
+     },
+     "idle": {
+      "clock": 105.78,
+      "fluffX": 563.01,
+      "fluffY": 897.53,
+      "lineTopY": 306.44,
+      "friendX": 0
+     },
+     "info": {
+      "pullable": 2,
+      "unravelled": 0,
+      "built": 0
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1194x834",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0794
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "pull": 0,
+      "taps": 0,
+      "strums": 0,
+      "pats": 0,
+      "pictures": 0,
+      "flips": 0,
+      "stories": 0
+     },
+     "idle": {
+      "clock": 3.13,
+      "fluffX": 364.34,
+      "fluffY": 745.86,
+      "lineTopY": 535.99,
+      "friendX": 0
+     },
+     "info": {
+      "pullable": 1,
+      "unravelled": 0,
+      "built": 0
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "pull": 0,
+      "taps": 0,
+      "strums": 0,
+      "pats": 0,
+      "pictures": 0,
+      "flips": 0,
+      "stories": 0
+     },
+     "idle": {
+      "clock": 8.12,
+      "fluffX": 410.95,
+      "fluffY": 631.66,
+      "lineTopY": 534.38,
+      "friendX": 0
+     },
+     "info": {
+      "pullable": 1,
+      "unravelled": 0,
+      "built": 0
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 597,
+       "y": 721.6
+      },
+      {
+       "x": 313.6,
+       "y": 363.2
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 597,
+        "y": 721.6
+       },
+       {
+        "x": 800,
+        "y": 713.5
+       },
+       {
+        "x": 991,
+        "y": 664.6
+       },
+       {
+        "x": 1074.6,
+        "y": 599.4
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 597,
+      "y": 712.8
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "pull": 420,
+     "taps": 1,
+     "strums": 0,
+     "pats": 0,
+     "pictures": 0,
+     "flips": 0,
+     "stories": 0
+    },
+    "tapDiff": 0.1196,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "pull": 1934,
+     "taps": 2,
+     "strums": 0,
+     "pats": 0,
+     "pictures": 0,
+     "flips": 0,
+     "stories": 0
+    },
+    "dragDiff": 0.2864,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "pull": 10867,
+     "taps": 38,
+     "strums": 54,
+     "pats": 132,
+     "pictures": 3,
+     "flips": 0,
+     "stories": 0
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "pull": 10867,
+      "taps": 62,
+      "strums": 55,
+      "pats": 157,
+      "pictures": 3,
+      "flips": 3,
+      "stories": 1
+     },
+     "idle": {
+      "clock": 91.41,
+      "fluffX": 234.09,
+      "fluffY": 114.49,
+      "lineTopY": 0,
+      "friendX": 197.91
+     },
+     "info": {
+      "pullable": 2,
+      "unravelled": 0,
+      "built": 0
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  }
+ ]
+}

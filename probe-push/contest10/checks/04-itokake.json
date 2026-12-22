@@ -1,0 +1,503 @@
+{
+ "file": "04-itokake",
+ "date": "2026-12-22T20:04:08.415Z",
+ "quick": false,
+ "pass": true,
+ "results": [
+  {
+   "viewport": "1366x1024",
+   "kind": "idle35s",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.1133
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.1011
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0966
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0897
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0758
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0707
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0912
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "threads": 0,
+      "strings": 0,
+      "layers": 0,
+      "boards": 0,
+      "lights": 0,
+      "plucks": 0,
+      "balls": 0,
+      "stars": 0,
+      "ornaments": 0,
+      "friends": 0
+     },
+     "idle": {
+      "birdX": 182.5,
+      "birdY": 954,
+      "flame": 0.9144,
+      "snowY": 707.1,
+      "moteX": 966.56,
+      "boardSway": 0.01167
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "threads": 0,
+      "strings": 0,
+      "layers": 0,
+      "boards": 0,
+      "lights": 0,
+      "plucks": 0,
+      "balls": 0,
+      "stars": 0,
+      "ornaments": 0,
+      "friends": 0
+     },
+     "idle": {
+      "birdX": 176.25,
+      "birdY": 954,
+      "flame": 0.9836,
+      "snowY": 251.02,
+      "moteX": 898.56,
+      "boardSway": 0.00263
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1366x1024",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0992
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "threads": 0,
+      "strings": 0,
+      "layers": 0,
+      "boards": 0,
+      "lights": 0,
+      "plucks": 0,
+      "balls": 0,
+      "stars": 0,
+      "ornaments": 0,
+      "friends": 0
+     },
+     "idle": {
+      "birdX": 182.5,
+      "birdY": 954,
+      "flame": 1.1389,
+      "snowY": 718.53,
+      "moteX": 962.19,
+      "boardSway": 0.00477
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "threads": 0,
+      "strings": 0,
+      "layers": 0,
+      "boards": 0,
+      "lights": 0,
+      "plucks": 0,
+      "balls": 0,
+      "stars": 0,
+      "ornaments": 0,
+      "friends": 0
+     },
+     "idle": {
+      "birdX": 182.5,
+      "birdY": 954,
+      "flame": 0.9995,
+      "snowY": 871.36,
+      "moteX": 912.16,
+      "boardSway": -0.0036
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 934,
+       "y": 269
+      },
+      {
+       "x": 519,
+       "y": 763
+      },
+      {
+       "x": 1151,
+       "y": 923
+      },
+      {
+       "x": 683,
+       "y": 479.232
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 847,
+        "y": 195
+       },
+       {
+        "x": 795,
+        "y": 787
+       }
+      ],
+      [
+       {
+        "x": 1011,
+        "y": 479
+       },
+       {
+        "x": 683,
+        "y": 807
+       },
+       {
+        "x": 519,
+        "y": 195
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 934,
+      "y": 269
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "threads": 0,
+     "strings": 0,
+     "layers": 0,
+     "boards": 0,
+     "lights": 1,
+     "plucks": 0,
+     "balls": 0,
+     "stars": 0,
+     "ornaments": 0,
+     "friends": 0
+    },
+    "tapDiff": 0.1173,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "threads": 1,
+     "strings": 36,
+     "layers": 1,
+     "boards": 0,
+     "lights": 1,
+     "plucks": 0,
+     "balls": 0,
+     "stars": 0,
+     "ornaments": 0,
+     "friends": 0
+    },
+    "dragDiff": 0.1384,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "threads": 11,
+     "strings": 582,
+     "layers": 7,
+     "boards": 2,
+     "lights": 13,
+     "plucks": 8,
+     "balls": 1,
+     "stars": 14,
+     "ornaments": 3,
+     "friends": 0
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "threads": 20,
+      "strings": 1110,
+      "layers": 10,
+      "boards": 3,
+      "lights": 18,
+      "plucks": 10,
+      "balls": 2,
+      "stars": 21,
+      "ornaments": 3,
+      "friends": 2
+     },
+     "idle": {
+      "birdX": 163.14,
+      "birdY": 954,
+      "flame": 0.9791,
+      "snowY": 447.56,
+      "moteX": 931.17,
+      "boardSway": 0.00176
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1194x834",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0747
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "threads": 0,
+      "strings": 0,
+      "layers": 0,
+      "boards": 0,
+      "lights": 0,
+      "plucks": 0,
+      "balls": 0,
+      "stars": 0,
+      "ornaments": 0,
+      "friends": 0
+     },
+     "idle": {
+      "birdX": 193.13,
+      "birdY": 770.93,
+      "flame": 1.049,
+      "snowY": 588.68,
+      "moteX": 839.61,
+      "boardSway": 0.0006
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "threads": 0,
+      "strings": 0,
+      "layers": 0,
+      "boards": 0,
+      "lights": 0,
+      "plucks": 0,
+      "balls": 0,
+      "stars": 0,
+      "ornaments": 0,
+      "friends": 0
+     },
+     "idle": {
+      "birdX": 238.94,
+      "birdY": 776.99,
+      "flame": 1.1008,
+      "snowY": 733.5,
+      "moteX": 792.06,
+      "boardSway": -0.00307
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 802,
+       "y": 218
+      },
+      {
+       "x": 463,
+       "y": 623
+      },
+      {
+       "x": 999,
+       "y": 751
+      },
+      {
+       "x": 597,
+       "y": 390.312
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 731,
+        "y": 158
+       },
+       {
+        "x": 689,
+        "y": 642
+       }
+      ],
+      [
+       {
+        "x": 865,
+        "y": 390
+       },
+       {
+        "x": 597,
+        "y": 659
+       },
+       {
+        "x": 463,
+        "y": 158
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 802,
+      "y": 218
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "threads": 0,
+     "strings": 0,
+     "layers": 0,
+     "boards": 0,
+     "lights": 1,
+     "plucks": 0,
+     "balls": 0,
+     "stars": 0,
+     "ornaments": 0,
+     "friends": 0
+    },
+    "tapDiff": 0.1069,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "threads": 1,
+     "strings": 36,
+     "layers": 1,
+     "boards": 0,
+     "lights": 1,
+     "plucks": 0,
+     "balls": 0,
+     "stars": 0,
+     "ornaments": 0,
+     "friends": 0
+    },
+    "dragDiff": 0.0884,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "threads": 24,
+     "strings": 786,
+     "layers": 7,
+     "boards": 2,
+     "lights": 13,
+     "plucks": 6,
+     "balls": 0,
+     "stars": 13,
+     "ornaments": 1,
+     "friends": 1
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "threads": 32,
+      "strings": 1170,
+      "layers": 10,
+      "boards": 3,
+      "lights": 14,
+      "plucks": 6,
+      "balls": 1,
+      "stars": 24,
+      "ornaments": 1,
+      "friends": 5
+     },
+     "idle": {
+      "birdX": 181.41,
+      "birdY": 776.99,
+      "flame": 0.9568,
+      "snowY": 342.4,
+      "moteX": 821.97,
+      "boardSway": 0.00301
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  }
+ ]
+}

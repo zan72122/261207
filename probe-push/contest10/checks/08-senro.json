@@ -1,0 +1,671 @@
+{
+ "file": "08-senro",
+ "date": "2026-12-22T20:08:33.021Z",
+ "quick": false,
+ "pass": true,
+ "results": [
+  {
+   "viewport": "1366x1024",
+   "kind": "idle35s",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0838
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.088
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.083
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0832
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0802
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0888
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0951
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "lines": 0,
+      "yarn": 0,
+      "taps": 0,
+      "toots": 0,
+      "lights": 0,
+      "pets": 0,
+      "fruit": 0,
+      "planted": 0,
+      "splash": 0,
+      "other": 0
+     },
+     "idle": {
+      "trainX": 459.1,
+      "trainY": 577.3,
+      "trains": 1,
+      "cloudX": 325.8,
+      "walkers": 8147.3,
+      "sheep": 3894.3,
+      "day": 7.39,
+      "delivered": 0,
+      "houseLevels": 0,
+      "season": 0
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "lines": 0,
+      "yarn": 0,
+      "taps": 0,
+      "toots": 0,
+      "lights": 0,
+      "pets": 0,
+      "fruit": 0,
+      "planted": 0,
+      "splash": 0,
+      "other": 0
+     },
+     "idle": {
+      "trainX": 218.5,
+      "trainY": 581.3,
+      "trains": 1,
+      "cloudX": 891.2,
+      "walkers": 8253.7,
+      "sheep": 3798.3,
+      "day": 37.84,
+      "delivered": 0,
+      "houseLevels": 0,
+      "season": 0
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1366x1024",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0801
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "lines": 0,
+      "yarn": 0,
+      "taps": 0,
+      "toots": 0,
+      "lights": 0,
+      "pets": 0,
+      "fruit": 0,
+      "planted": 0,
+      "splash": 0,
+      "other": 0
+     },
+     "idle": {
+      "trainX": 478,
+      "trainY": 574.7,
+      "trains": 1,
+      "cloudX": 324.3,
+      "walkers": 8147.3,
+      "sheep": 3894.3,
+      "day": 7.31,
+      "delivered": 0,
+      "houseLevels": 0,
+      "season": 0
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "lines": 0,
+      "yarn": 0,
+      "taps": 0,
+      "toots": 0,
+      "lights": 0,
+      "pets": 0,
+      "fruit": 0,
+      "planted": 0,
+      "splash": 0,
+      "other": 0
+     },
+     "idle": {
+      "trainX": 456.4,
+      "trainY": 571.2,
+      "trains": 1,
+      "cloudX": 397.3,
+      "walkers": 8023.6,
+      "sheep": 3844.2,
+      "day": 11.24,
+      "delivered": 0,
+      "houseLevels": 0,
+      "season": 0
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 205,
+       "y": 311
+      },
+      {
+       "x": 62,
+       "y": 197
+      },
+      {
+       "x": 278,
+       "y": 404
+      },
+      {
+       "x": 420,
+       "y": 520
+      },
+      {
+       "x": 92,
+       "y": 892
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 205,
+        "y": 407
+       },
+       {
+        "x": 314,
+        "y": 412
+       },
+       {
+        "x": 415,
+        "y": 395
+       },
+       {
+        "x": 505,
+        "y": 347
+       },
+       {
+        "x": 588,
+        "y": 277
+       }
+      ],
+      [
+       {
+        "x": 205,
+        "y": 407
+       },
+       {
+        "x": 271,
+        "y": 483
+       },
+       {
+        "x": 317,
+        "y": 567
+       },
+       {
+        "x": 334,
+        "y": 660
+       },
+       {
+        "x": 330,
+        "y": 762
+       }
+      ],
+      [
+       {
+        "x": 205,
+        "y": 407
+       },
+       {
+        "x": 426,
+        "y": 442
+       },
+       {
+        "x": 638,
+        "y": 500
+       },
+       {
+        "x": 838,
+        "y": 592
+       },
+       {
+        "x": 1030,
+        "y": 707
+       }
+      ],
+      [
+       {
+        "x": 205,
+        "y": 407
+       },
+       {
+        "x": 463,
+        "y": 414
+       },
+       {
+        "x": 717,
+        "y": 396
+       },
+       {
+        "x": 966,
+        "y": 344
+       },
+       {
+        "x": 1212,
+        "y": 267
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 205,
+      "y": 311
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "lines": 0,
+     "yarn": 0,
+     "taps": 0,
+     "toots": 0,
+     "lights": 1,
+     "pets": 0,
+     "fruit": 0,
+     "planted": 0,
+     "splash": 0,
+     "other": 0
+    },
+    "tapDiff": 0.0868,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "lines": 1,
+     "yarn": 681,
+     "taps": 0,
+     "toots": 0,
+     "lights": 1,
+     "pets": 0,
+     "fruit": 0,
+     "planted": 0,
+     "splash": 0,
+     "other": 0
+    },
+    "dragDiff": 0.1077,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "lines": 16,
+     "yarn": 15057,
+     "taps": 8,
+     "toots": 1,
+     "lights": 3,
+     "pets": 1,
+     "fruit": 2,
+     "planted": 5,
+     "splash": 3,
+     "other": 1
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "lines": 23,
+      "yarn": 21833,
+      "taps": 9,
+      "toots": 1,
+      "lights": 3,
+      "pets": 1,
+      "fruit": 2,
+      "planted": 8,
+      "splash": 3,
+      "other": 1
+     },
+     "idle": {
+      "trainX": 1066.5,
+      "trainY": 693.9,
+      "trains": 7,
+      "cloudX": -26.1,
+      "walkers": 8675.1,
+      "sheep": 3602,
+      "day": 78.16,
+      "delivered": 11,
+      "houseLevels": 10,
+      "season": 1
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1194x834",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.0938
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "lines": 0,
+      "yarn": 0,
+      "taps": 0,
+      "toots": 0,
+      "lights": 0,
+      "pets": 0,
+      "fruit": 0,
+      "planted": 0,
+      "splash": 0,
+      "other": 0
+     },
+     "idle": {
+      "trainX": 493.4,
+      "trainY": 572.4,
+      "trains": 1,
+      "cloudX": 322.8,
+      "walkers": 8147.3,
+      "sheep": 3894.3,
+      "day": 7.23,
+      "delivered": 0,
+      "houseLevels": 0,
+      "season": 0
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "lines": 0,
+      "yarn": 0,
+      "taps": 0,
+      "toots": 0,
+      "lights": 0,
+      "pets": 0,
+      "fruit": 0,
+      "planted": 0,
+      "splash": 0,
+      "other": 0
+     },
+     "idle": {
+      "trainX": 436.5,
+      "trainY": 575.6,
+      "trains": 1,
+      "cloudX": 395.1,
+      "walkers": 8178,
+      "sheep": 4021.5,
+      "day": 11.12,
+      "delivered": 0,
+      "houseLevels": 0,
+      "season": 0
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 179,
+       "y": 241
+      },
+      {
+       "x": 54,
+       "y": 142
+      },
+      {
+       "x": 245,
+       "y": 323
+      },
+      {
+       "x": 367,
+       "y": 424
+      },
+      {
+       "x": 80,
+       "y": 749
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 179,
+        "y": 325
+       },
+       {
+        "x": 274,
+        "y": 330
+       },
+       {
+        "x": 362,
+        "y": 315
+       },
+       {
+        "x": 442,
+        "y": 273
+       },
+       {
+        "x": 514,
+        "y": 211
+       }
+      ],
+      [
+       {
+        "x": 179,
+        "y": 325
+       },
+       {
+        "x": 237,
+        "y": 392
+       },
+       {
+        "x": 277,
+        "y": 465
+       },
+       {
+        "x": 292,
+        "y": 547
+       },
+       {
+        "x": 288,
+        "y": 635
+       }
+      ],
+      [
+       {
+        "x": 179,
+        "y": 325
+       },
+       {
+        "x": 372,
+        "y": 356
+       },
+       {
+        "x": 558,
+        "y": 407
+       },
+       {
+        "x": 733,
+        "y": 487
+       },
+       {
+        "x": 900,
+        "y": 587
+       }
+      ],
+      [
+       {
+        "x": 179,
+        "y": 325
+       },
+       {
+        "x": 404,
+        "y": 331
+       },
+       {
+        "x": 627,
+        "y": 316
+       },
+       {
+        "x": 844,
+        "y": 270
+       },
+       {
+        "x": 1059,
+        "y": 202
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 179,
+      "y": 241
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "lines": 0,
+     "yarn": 0,
+     "taps": 0,
+     "toots": 0,
+     "lights": 1,
+     "pets": 0,
+     "fruit": 0,
+     "planted": 0,
+     "splash": 0,
+     "other": 0
+    },
+    "tapDiff": 0.0725,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "lines": 1,
+     "yarn": 681,
+     "taps": 0,
+     "toots": 0,
+     "lights": 1,
+     "pets": 0,
+     "fruit": 0,
+     "planted": 0,
+     "splash": 0,
+     "other": 0
+    },
+    "dragDiff": 0.12,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "lines": 16,
+     "yarn": 17019,
+     "taps": 6,
+     "toots": 3,
+     "lights": 3,
+     "pets": 0,
+     "fruit": 2,
+     "planted": 6,
+     "splash": 3,
+     "other": 2
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "lines": 25,
+      "yarn": 26066,
+      "taps": 8,
+      "toots": 3,
+      "lights": 3,
+      "pets": 0,
+      "fruit": 3,
+      "planted": 9,
+      "splash": 3,
+      "other": 2
+     },
+     "idle": {
+      "trainX": 1086.4,
+      "trainY": 791.3,
+      "trains": 7,
+      "cloudX": -97.8,
+      "walkers": 10086.5,
+      "sheep": 3726.6,
+      "day": 74.29,
+      "delivered": 13,
+      "houseLevels": 11,
+      "season": 1
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  }
+ ]
+}

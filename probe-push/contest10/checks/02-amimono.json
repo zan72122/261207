@@ -1,0 +1,497 @@
+{
+ "file": "02-amimono",
+ "date": "2026-12-22T20:01:50.331Z",
+ "quick": false,
+ "pass": true,
+ "results": [
+  {
+   "viewport": "1366x1024",
+   "kind": "idle35s",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.2337
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.1476
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.1046
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.1676
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.1158
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.1505
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.1498
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "touches": 0,
+      "stitches": 0,
+      "rows": 0,
+      "colors": 0,
+      "motifs": 0,
+      "strokes": 0,
+      "gifts": 0
+     },
+     "idle": {
+      "snow": 837.2,
+      "cloud": 939.21,
+      "cloth": 7.11,
+      "animal": 1499.5,
+      "homes": 0
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "touches": 0,
+      "stitches": 0,
+      "rows": 0,
+      "colors": 0,
+      "motifs": 0,
+      "strokes": 0,
+      "gifts": 0
+     },
+     "idle": {
+      "snow": 880.6,
+      "cloud": 1171.47,
+      "cloth": -4.4,
+      "animal": 1105.67,
+      "homes": 0
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1366x1024",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.2512
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "touches": 0,
+      "stitches": 0,
+      "rows": 0,
+      "colors": 0,
+      "motifs": 0,
+      "strokes": 0,
+      "gifts": 0
+     },
+     "idle": {
+      "snow": 843.8,
+      "cloud": 940.61,
+      "cloth": 6.08,
+      "animal": 1451.27,
+      "homes": 0
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "touches": 0,
+      "stitches": 0,
+      "rows": 0,
+      "colors": 0,
+      "motifs": 0,
+      "strokes": 0,
+      "gifts": 0
+     },
+     "idle": {
+      "snow": 929.5,
+      "cloud": 958.81,
+      "cloth": -3.37,
+      "animal": 1104.53,
+      "homes": 0
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 191,
+       "y": 244
+      },
+      {
+       "x": 294,
+       "y": 354
+      },
+      {
+       "x": 406,
+       "y": 858
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 191,
+        "y": 244
+       },
+       {
+        "x": 771,
+        "y": 244
+       },
+       {
+        "x": 141,
+        "y": 244
+       },
+       {
+        "x": 771,
+        "y": 244
+       }
+      ],
+      [
+       {
+        "x": 191,
+        "y": 244
+       },
+       {
+        "x": 771,
+        "y": 244
+       },
+       {
+        "x": 141,
+        "y": 244
+       },
+       {
+        "x": 771,
+        "y": 244
+       },
+       {
+        "x": 141,
+        "y": 244
+       }
+      ],
+      [
+       {
+        "x": 191,
+        "y": 354
+       },
+       {
+        "x": 721,
+        "y": 354
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 191,
+      "y": 244
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "touches": 1,
+     "stitches": 24,
+     "rows": 0,
+     "colors": 0,
+     "motifs": 0,
+     "strokes": 0,
+     "gifts": 0
+    },
+    "tapDiff": 0.2119,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "touches": 2,
+     "stitches": 104,
+     "rows": 4,
+     "colors": 0,
+     "motifs": 0,
+     "strokes": 0,
+     "gifts": 0
+    },
+    "dragDiff": 0.2269,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "touches": 38,
+     "stitches": 1352,
+     "rows": 52,
+     "colors": 3,
+     "motifs": 20,
+     "strokes": 16,
+     "gifts": 3
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "touches": 46,
+      "stitches": 1454,
+      "rows": 55,
+      "colors": 3,
+      "motifs": 23,
+      "strokes": 20,
+      "gifts": 3
+     },
+     "idle": {
+      "snow": 508.4,
+      "cloud": -147.86,
+      "cloth": 0.35,
+      "animal": 1105.25,
+      "homes": 3
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1194x834",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.1852
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "touches": 0,
+      "stitches": 0,
+      "rows": 0,
+      "colors": 0,
+      "motifs": 0,
+      "strokes": 0,
+      "gifts": 0
+     },
+     "idle": {
+      "snow": 838.3,
+      "cloud": 939.44,
+      "cloth": 6.94,
+      "animal": 1534.31,
+      "homes": 0
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "touches": 0,
+      "stitches": 0,
+      "rows": 0,
+      "colors": 0,
+      "motifs": 0,
+      "strokes": 0,
+      "gifts": 0
+     },
+     "idle": {
+      "snow": 965.8,
+      "cloud": 966.51,
+      "cloth": -8.78,
+      "animal": 1102.21,
+      "homes": 0
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 196,
+       "y": 199
+      },
+      {
+       "x": 280,
+       "y": 288
+      },
+      {
+       "x": 371,
+       "y": 699
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 196,
+        "y": 199
+       },
+       {
+        "x": 669,
+        "y": 199
+       },
+       {
+        "x": 156,
+        "y": 199
+       },
+       {
+        "x": 669,
+        "y": 199
+       }
+      ],
+      [
+       {
+        "x": 196,
+        "y": 199
+       },
+       {
+        "x": 669,
+        "y": 199
+       },
+       {
+        "x": 156,
+        "y": 199
+       },
+       {
+        "x": 669,
+        "y": 199
+       },
+       {
+        "x": 156,
+        "y": 199
+       }
+      ],
+      [
+       {
+        "x": 196,
+        "y": 288
+       },
+       {
+        "x": 628,
+        "y": 288
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 196,
+      "y": 199
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "touches": 1,
+     "stitches": 24,
+     "rows": 0,
+     "colors": 0,
+     "motifs": 0,
+     "strokes": 0,
+     "gifts": 0
+    },
+    "tapDiff": 0.1949,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "touches": 2,
+     "stitches": 104,
+     "rows": 4,
+     "colors": 0,
+     "motifs": 0,
+     "strokes": 0,
+     "gifts": 0
+    },
+    "dragDiff": 0.1894,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "touches": 38,
+     "stitches": 1248,
+     "rows": 48,
+     "colors": 3,
+     "motifs": 16,
+     "strokes": 33,
+     "gifts": 2
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "touches": 63,
+      "stitches": 1582,
+      "rows": 61,
+      "colors": 4,
+      "motifs": 20,
+      "strokes": 42,
+      "gifts": 3
+     },
+     "idle": {
+      "snow": 582.6,
+      "cloud": -232.28,
+      "cloth": -8.57,
+      "animal": 1255.33,
+      "homes": 2
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  }
+ ]
+}
