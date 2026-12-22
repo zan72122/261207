@@ -39,7 +39,7 @@ struct Object { std::vector<std::shared_ptr<Geo>> g; RTCScene rs=nullptr; };
 struct Instance { int obj; Xf x,inv; vec4 a; };
 struct Scene {
   std::vector<Material> mats; std::vector<Medium> media; std::vector<std::shared_ptr<Geo>> geos; std::vector<Object> objs; std::vector<Instance> insts;
-  std::vector<QuadLight> quads; std::vector<PointLight> pts; Sun sun; std::function<vec3(vec3)> env,envSmooth; Fog fog; float haze=0; vec3 hazeCol{1}; float hazeTop=20;
+  std::vector<QuadLight> quads; std::vector<PointLight> pts; Sun sun; std::function<vec3(vec3)> env,envSmooth; Fog fog; float haze=0; vec3 hazeCol{1}; float hazeTop=20; vec3 eyeDir{0,1,0},eyeL{0}; /* catch-light: an enlarged mirror image of the lantern, seen only in wet eyes */
   std::vector<std::pair<vec3,float>> causticTargets; float causticY=-1e9f;
   int mat(const Material&m){mats.push_back(m);return mats.size()-1;} int medium(const Medium&m){media.push_back(m);return media.size()-1;}
   static std::shared_ptr<Geo> G(Mesh m,int mat){auto g=std::make_shared<Geo>();g->mesh=std::move(m);g->mat=mat;return g;}

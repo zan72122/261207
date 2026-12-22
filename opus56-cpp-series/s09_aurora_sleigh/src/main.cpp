@@ -1,6 +1,7 @@
 // main.cpp — scene assembly, lighting, shot list, CLI
 #include "world.h"
 #include "human.h"
+#include "sleigh.h"
 #include <map>
 #include <sys/stat.h>
 struct Shot{Camera c;float bloom;const char*desc;};
@@ -19,9 +20,9 @@ static std::map<std::string,Shot> shots(const std::string&want){std::map<std::st
     H("face",62,3,.95f,20,1200,1500,{0,-.035f,0},0,"face three-quarter");H("faceF",40,0,.95f,20,1200,1500,{0,-.035f,0},0,"face front");H("faceS",0,0,.95f,20,1200,1500,{0,-.035f,0},0,"profile");H("eyes",50,3,.60f,13,1500,1000,{0,0,0},0,"eyes");H("bust",50,4,1.9f,24,1200,1500,{0,-.17f,0},0,"bust");H("hand",30,20,1.0f,20,1200,1000,princess().palm[0]-(princess().eyeC[0]+princess().eyeC[1])*.5f,0,"hands");
   }
   return m;}
-static void lights(World&w,const Shot&sh){Scene&s=w.s;(void)sh;
+static void lights(World&w,const Shot&sh){Scene&s=w.s;{vec3 e(.044f,1.30f,-.41f),k=normalize(sleigh::LANTERN-e),v=normalize(sh.c.pos-e);k=normalize(k*.55f+v*.45f+vec3(0,.36f,0));s.eyeDir=k;s.eyeL=lightcol(.045f,75,env01("EL",1.1f));}
   // moon: high on the right, a little behind the camera — models the snow peaks and rims her hair and the fur
-  {float a=gAuroraAz+env01("MA",-200)*PI/180,e=env01("ME",27)*PI/180;s.sun.dir={std::cos(a)*std::cos(e),std::sin(e),std::sin(a)*std::cos(e)};s.sun.E=lightcol(.045f,255,env01("MI",2.2f));s.sun.sinA=.012f;s.sun.cosA=.99993f;}
+  {float a=gAuroraAz+env01("MA",-200)*PI/180,e=env01("ME",27)*PI/180;s.sun.dir={std::cos(a)*std::cos(e),std::sin(e),std::sin(a)*std::cos(e)};s.sun.E=lightcol(.045f,255,env01("MI",2.2f));s.sun.sinA=.035f;s.sun.cosA=std::sqrt(1-.035f*.035f);}
   if(getenv("STUDIO")){ // neutral soft daylight for judging form only
     s.env=s.envSmooth=[](vec3 d){float u=.5f+.5f*d.y;vec3 c=mix(oklch(.42f,.015f,250),oklch(.80f,.012f,250),u);return c*.55f;};s.fog=Fog();s.sun.dir=normalize(vec3(.35f,.62f,.85f));s.sun.E=lightcol(.03f,70,2.1f);s.sun.sinA=.12f;s.sun.cosA=std::sqrt(1-.12f*.12f);return;}
   s.fog.sig=env01("FS",.012f);s.fog.H=env01("FH",1.8f);s.fog.far=env01("FF",.000022f);s.fog.g=.55f;s.fog.lampGain=env01("LG",2.6f);s.fog.tint=oklch(.97f,.012f,230);
