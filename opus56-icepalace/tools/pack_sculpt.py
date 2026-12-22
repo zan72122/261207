@@ -12,7 +12,7 @@ CF={'unicorn':(.675,(.35,.86,0),.10,.072,lambda x,y,z:x<-.02 and y>1.05,lambda x
 # 溶け姿: 物理どおりだと細い首から先に消えて「首が取れた」形に見えるので、形をたもったまま全体が丸く小さくなり、最後に台の上の丸い粒になる順番にする。s=縮み, sig=丸め, vol=残す体積（縮んだ体積に対する割合）
 # 溶け姿は「全体の縮小」にしない: 背丈だけが沈み、首は胴へ短く沈み、彫りはぼやけ、横幅はほぼそのまま。終わりは台の上の低くなめらかな氷の山
 def sag(sy1,sx1,y0,nk,n0,g0,g1,g2,dn): return lambda t:(lambda y,x,n:dict(drop=dn*ss((t-.05)/.40),sy=y,sx=x,sz=x,sig=g0+g1*t+g2*ss((t-.40)/.60),vol=y*x*x*(1-.10*ss(t/.8)),neck=(y0,n)))(1-(1-sy1)*(.35*t+.65*ss(t/1.02)),1-(1-sx1)*ss(t),1-nk*ss((t-n0)/(1-n0)))
-SC={'unicorn':sag(.36,.86,1.12,.35,.30,.012,.012,.058,.12),'swan':sag(.40,.90,.93,.84,.10,.011,.014,.060,.0),'lily':sag(.42,.90,.62,.60,.10,.008,.014,.056,.0)}
+SC={'unicorn':sag(.36,.86,1.12,.35,.30,.012,.012,.058,.12),'swan':sag(.40,.90,1.9,.0,.10,.011,.014,.060,.0),'lily':sag(.42,.90,.62,.60,.10,.008,.014,.056,.0)}
 def tip(P,a,b,t,t0,t1,c1=.90): # aからbへ向かう出っぱり（鼻づら・くちばし）は、細くせずに短く縮めて頭の丸みへ（細らせると芯だけ針のように残る）。返り値=ずらす量, 重み
     a=np.array(a);d=np.array(b)-a; u=np.clip((P-a)@d/(d@d),0,1.4); r=np.linalg.norm(P-(a+u[:,None]*d),axis=1); c=c1*ss((t-t0)/(t1-t0))*(1-ss((r-.13)/.07)); return -(c*u)[:,None]*d,1-c*ss(u/.3)
 HN=(np.array([-.640,1.985,.052]),np.array([-.812,2.206,.146])) # 角の付け根と先
@@ -30,7 +30,20 @@ def HDu(P): # 角と、左右の耳: (付け根, 重み, 細り, 縮み, 軸)
     d=HN[1]-HN[0]; L=np.linalg.norm(d); d=d/L; u=(P-HN[0])@d; rh=np.linalg.norm(P-(HN[0]+u[:,None]*d),axis=1); hn=ss((.052-rh)/.010)*ss((u-.010)/.030); o=[(HN[0],hn,.92,.92,d)]
     for b,s in (([-.478,1.990,.082],(P[:,2]>.044)),([-.532,1.990,-.052],(P[:,2]<-.018))): o.append((np.array(b),ss((P[:,1]-1.994)/.018)*ss((-.440-P[:,0])/.012)*s*(1-hn),.55,.97,np.array([0,1.,0])))
     return o
-def PLs(P,t): D,w=tip(P,[-.41,1.52,.0],[-.56,1.47,.0],t,.05,.62,.62); return D,w*(1+1.3*ss(t/.45)*np.maximum(ss((-.10-P[:,0])/.15)*ss((P[:,1]-.95)/.15),.8*ss((P[:,1]-.98)/.2)*(P[:,0]>-.10)))
+def bs(K,n=61): # 首の芯（native/sculpt.cpp の initSwan と同じ3次Bスプライン）
+    K=np.asarray(K,float); m=len(K)-3; f=np.linspace(0,1,n)*m; i=np.minimum(f.astype(int),m-1); f=(f-i)[:,None]; return K[i]*((1-f)**3/6)+K[i+1]*((4-6*f**2+3*f**3)/6)+K[i+2]*((1+3*f+3*f**2-3*f**3)/6)+K[i+3]*(f**3/6)
+SO=np.array([.03,.58]); SK0=bs([(-.10,.13),(-.24,.17),(-.385,.265),(-.450,.42),(-.395,.575),(-.290,.705),(-.228,.835),(-.262,.965),(-.355,.985),(-.425,.925),(-.48,.90)])+SO
+SK1=bs([(-.10,.13),(-.23,.16),(-.345,.205),(-.420,.275),(-.385,.355),(-.265,.395),(-.150,.435),(-.170,.535),(-.275,.560),(-.350,.505),(-.405,.480)])+SO # 眠る白鳥: 首をたたみ、くちばしを胸の上に休める
+SR=np.interp(np.linspace(0,1,61),np.linspace(0,1,8),[.14,.12,.09,.068,.057,.052,.050,.052])
+def fold(P,t): # 首の太さと頭の形はそのまま、芯だけを低くたたむ。返り値=ずらす量, 首の割合, 首の重み
+    k=float(ss((t-.03)/.52)); q=P[:,:2]; C=SK0+(SK1-SK0)*k; T0=np.gradient(SK0,axis=0); T1=np.gradient(C,axis=0); l0=np.linalg.norm(T0,axis=1); l1=np.linalg.norm(T1,axis=1); a=np.unwrap(np.arctan2(T1[:,1],T1[:,0]))-np.unwrap(np.arctan2(T0[:,1],T0[:,0])); a[-14:]=a[-14:]*np.linspace(1,0,14)+np.linspace(0,1,14)*np.radians(6)*k
+    from scipy.spatial import cKDTree
+    d,i=cKDTree(SK0).query(q); g=SK0[1:]-SK0[:-1]; i=np.clip(i,1,59); f=((q-SK0[i-1])*(SK0[i+1]-SK0[i-1])).sum(1)/((SK0[i+1]-SK0[i-1])**2).sum(1)*2-1+i; f=np.clip(f,0,60); I=np.arange(61.); ip=lambda A:np.interp(f,I,A)
+    c0=np.stack([ip(SK0[:,0]),ip(SK0[:,1])],1); c1=np.stack([ip(C[:,0]),ip(C[:,1])],1); r=q-c0; g=ip(a); r1=np.stack([r[:,0]*np.cos(g)-r[:,1]*np.sin(g),r[:,0]*np.sin(g)+r[:,1]*np.cos(g)],1); d=np.hypot(np.linalg.norm(r,axis=1),P[:,2]*np.where(f<18,.6,1.))
+    dh,_=sgd(q,np.array([-.425,.930])+SO,np.array([-.575,.885])+SO); m=ss(f/60/.22)*np.maximum(1-ss((d/ip(SR)-1.15)/.45),(f>50)*(1-ss((np.hypot(dh,P[:,2])-.075)/.03))); D=np.zeros_like(P); D[:,:2]=(c1+r1-q)*m[:,None]; return D,m,1-(1-ip(l1/l0))*m*(f<52)*.8
+def PLs(P,t):
+    D,m,w=fold(P,t); D2,w2=tip(P,[-.41,1.52,.0],[-.56,1.47,.0],t,.62,1.15,.35); n=1-.84*ss((t-.10)/.90); e=P[:,1]-.93; y=np.where(e>0,.93+e*n+(1-n)*.05*(1-np.exp(-np.maximum(e,0)/.05)),P[:,1]); D[:,1]+=(y-P[:,1])*(1-m); D+=D2*m[:,None] # 翼は背へ沈む
+    return D,w*w2*(1+1.3*ss(t/.45)*.8*ss((P[:,1]-.98)/.2)*(1-m))
 def PLl(P,t): # 花びらは薄い板のまま細らせると破片になるので、中心へ引っこめながら厚みを増し、最後は丸いつぼみの形にする（下のがく＝葉は先に、上の杯はゆっくり）
     q=P[:,[0,2]]; rr=np.linalg.norm(q,axis=1)+1e-9; low=1-ss((P[:,1]-.66)/.10); c=low*.80*ss((t-.04)/.42)+(1-low)*.42*ss((t-.10)/.75); k=c*ss((rr-.07)/.16); D=np.zeros_like(P); D[:,[0,2]]=-(k*(1-.09/np.maximum(rr,.09)))[:,None]*q; D[:,1]=low*ss((rr-.10)/.25)*(.66-P[:,1])*.35*ss(t/.5)
     return D,1+(1.5+.9*low)*ss(t/.40)*ss((rr-.08)/.14)*ss((P[:,1]-.36)/.08)
