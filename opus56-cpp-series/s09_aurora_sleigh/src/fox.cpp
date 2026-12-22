@@ -19,7 +19,7 @@ struct Fox{ Pose P; std::vector<Bone2> bones; Xf head,headI; std::vector<vec3> t
       auto&K=hl[s];B(K.a,K.b,.125f,.074f,{0,-.9f,-.5f},.120f,.46f);B(K.b,K.c,.062f,.040f,{0,-1,-.35f},.062f,.44f);B(K.c,K.d,.038f,.038f,{0,-1,0},.036f,.40f);}
     head=xfT({0,.930f+bo*.6f,.585f})*xfR({0,1,0},P.yaw*PI/180)*xfR({1,0,0},P.pitch*PI/180)*xfR({0,0,1},P.roll*PI/180)*xfS(1.13f);headI=xfInv(head);
     // brush: streams behind in the slipstream
-    vec3 r(0,.75f+bo,-.575f);tail={r,r+vec3(P.tailSide*.10f,.03f+P.tailUp*.3f,-.20f),r+vec3(P.tailSide*.30f,.03f+P.tailUp*.62f,-.45f),r+vec3(P.tailSide*.45f,.0f+P.tailUp*.8f,-.74f),r+vec3(P.tailSide*.42f,-.06f+P.tailUp*.8f,-1.02f)};
+    vec3 r(0,.75f+bo,-.575f);tail={r,r+vec3(P.tailSide*.10f,.035f+P.tailUp*.35f,-.17f),r+vec3(P.tailSide*.32f,.015f+P.tailUp*.62f,-.38f),r+vec3(P.tailSide*.50f,-.075f+P.tailUp*.60f,-.62f),r+vec3(P.tailSide*.48f,-.120f+P.tailUp*.95f,-.86f)}; // S-curve: droops, then the tip lifts
     cC=vec3(0,.800f+bo*.8f,.455f);cN=normalize(vec3(0,.62f,.80f));}
   // head space: origin at the atlas, +z towards the nose
   static float mz(float z){return z>.24f?.24f+(z-.24f)*.80f:z;} // muzzle foreshortening (arctic fox: short, blunt)
@@ -35,7 +35,7 @@ struct Fox{ Pose P; std::vector<Bone2> bones; Xf head,headI; std::vector<vec3> t
   FurP fur(vec3 p,vec3 n)const{FurP o;vec3 h=headI.pt(p);float hd=headSD(h);float wh=smooth(.075f,.0f,hd)*smooth(-.06f,.06f,h.z+h.y*.3f);
     // body: blend the flows of the nearest bones
     vec3 F(0);float L=0,li=0,W=0;for(auto&b:bones){float d=std::max(0.f,sdCap(p,b.a,b.b,b.ra,b.rb));float w=std::exp(-d*d/(.040f*.040f))+1e-9f;F+=b.flow*w;L+=b.len*w;li+=b.lift*w;W+=w;}F=F/W;L/=W;li/=W;
-    vec3 T;float td;float tt=tailT(p,T,td);float wt=smooth(.10f,.055f,td)*smooth(.02f,.14f,tt);F=mix(F,T,wt);L=mix(L,.215f*(.55f+.45f*std::sin(PI*std::pow(tt,.75f)))*(1-.25f*smooth(.85f,1,tt)),wt);li=mix(li,.55f,wt);
+    vec3 T;float td;float tt=tailT(p,T,td);float wt=smooth(.10f,.055f,td)*smooth(.02f,.14f,tt);F=mix(F,T,wt);L=mix(L,.250f*(.55f+.45f*std::sin(PI*std::pow(tt,.75f)))*(1-.25f*smooth(.85f,1,tt)),wt);li=mix(li,.55f,wt);
     if(p.y<.15f&&wt<.1f)L*=mix(.55f,1,smooth(.03f,.15f,p.y)); // paws
     o.clump=mix(.62f,.72f,wt);
     if(wh>0){vec3 q=h;float ax=std::fabs(q.x);vec3 fl(q.x*2.6f,(q.y-.085f)*1.8f+.10f*smooth(.10f,.2f,q.z),-1.f);fl.y-=.35f*smooth(.03f,-.05f,q.y);vec3 fw=normalize(head.vec(fl));float l=mix(.150f,.044f,smooth(.02f,.17f,q.z)*smooth(.02f,.10f,q.y));l=mix(l,.115f,smooth(.05f,.10f,ax)*smooth(.10f,.03f,q.y)*smooth(.24f,.12f,q.z));l=mix(l,.0115f,smooth(.205f,.275f,q.z));l=mix(l,.0065f,smooth(.30f,.36f,q.z));F=mix(F,fw,wh);L=mix(L,l*1.1f,wh);li=mix(li,mix(.52f,.28f,smooth(.1f,.25f,q.z)),wh);o.clump=mix(o.clump,mix(.50f,.08f,smooth(.06f,.20f,q.z)),wh);
@@ -64,7 +64,7 @@ void buildFoxes(World&w){Scene&S=w.s;
   Mesh gold,strap;Spheres bells;
   const vec3 at[3]={{.40f,0,2.62f},{-.40f,0,2.50f},{.02f,0,4.62f}};const float yaw[3]={1.5f,-1.5f,3.f};
   int NF=gDetail<.8f?150000:560000;float rad=gDetail<.8f?.00150f:.00082f;
-  for(int k=0;k<3;k++){Fox F;F.P=poseOf(k);F.build();Xf X=xfT(at[k])*xfR({0,1,0},yaw[k]*PI/180)*xfS(FS*(k==2?1.03f:1.f));std::string id="fox8_"+std::to_string(k);
+  for(int k=0;k<3;k++){Fox F;F.P=poseOf(k);F.build();Xf X=xfT(at[k])*xfR({0,1,0},yaw[k]*PI/180)*xfS(FS*(k==2?1.03f:1.f));std::string id="fox9_"+std::to_string(k);
     Mesh body=cached(id+"_body",[&]{return meshSDF([&](vec3 p){return F.sd(p);},{-.45f,-.03f,-1.80f},{.45f,1.45f,1.25f},gDetail<.8f?.011f:.007f,1.f);});
     Mesh ears;for(int s=-1;s<=1;s+=2){Xf E=F.head*xfT({s*.082f,.205f,.105f})*xfR({0,1,0},s*24*PI/180)*xfR({0,0,1},-s*17*PI/180)*xfR({1,0,0},-10*PI/180);Mesh o=earMesh(s,false),i=earMesh(s,true);ears.append(o,E);Mesh ii;ii.append(i,E);Mesh wi;wi.append(ii,X);S.add(wi,mEar);}ears.normals();
     Curves fc=cachedC(id+"_fur",[&]{Curves c=growFur(body,NF,31+k,rad,.026f,[&](vec3 p,vec3 n,vec2){return F.fur(p,n);});
