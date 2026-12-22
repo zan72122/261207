@@ -13,3 +13,4 @@ struct RoomFrame{ vec3 K,A,B; vec3 at(float a,float b,float y)const{return K+A*a
 const RoomFrame& room();
 extern const vec3 gStand; extern const float gYaw; // where the princess stands / which way she faces
 float envF(const char*n,float d); // look-dev override
+extern vec3 gLook; // point her gaze rests on (set per shot before the figure is built)

@@ -38,7 +38,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo,hi;(void)g;eyeBox(e,lo,hi);p->eyeC[e]=H.toWorld((lo+hi)*.5f+vec3(0,0,eyeDz),"head");}
-  vec3 look(.16f,1.50f,4.3f); /* her own reflection in the near mirror, i.e. where we stand */for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);}
+  vec3 look=gLook; /* her own reflection in the near mirror, i.e. where we stand */for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);}
   return *p;}
 struct SkinData{std::vector<std::array<uint32_t,3>> F;std::vector<vec3> Q;std::vector<vec4> M;};
 float scalpMask(vec3 Q);
@@ -146,6 +146,7 @@ static void buildLashes(World&w){Princess&P=princess();Human&H=P.H;Rng r(41);Cur
 void buildDress(World&w);void buildHair(World&w);void buildOrnaments(World&w);
 void buildPrincess(World&w,int parts){if(parts&1){buildSkin(w);buildEyes(w);buildLashes(w);}if(parts&2){buildDress(w);buildOrnaments(w);}if(parts&4)buildHair(w);
 }
+vec3 gLook(.16f,1.50f,4.3f);
 uint32_t poseHash(){static uint32_t h=[]{uint32_t q=1;for(auto&p:princess().H.W)for(int k=0;k<3;k++)q=hashc(q,(uint32_t)(int)std::lround(p[k]*20000));return q;}();return h;}
 // anthropometry of the morphed head (rest space, mm) against published young-adult-female means: see RESEARCH.md
 void measureFace(){Human&H=princess().H;auto P=[&](int i){return H.P[i]*100.f;};int off=125;vec3 enL=P(LID_UP[0]),exL=P(LID_UP[11]),enR=P(LID_UP[0]+off),exR=P(LID_UP[11]+off);float up=-1e9f,lo=1e9f;for(int i:LID_UP)up=std::max(up,P(i).y);for(int i:LID_LO)lo=std::min(lo,P(i).y);

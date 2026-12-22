@@ -5,10 +5,17 @@
 #include <sys/stat.h>
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.80f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({.15f,1.46f,4.35f},{.03f,1.07f,0},32.5f,1920,1080,.003f),"全景"};
+  m["full"]={C({.17f,1.12f,4.05f},{.045f,1.00f,0},35.5f,1920,1080,.002f),"全景"};
   m["princess"]={C({.12f,1.50f,3.1f},{gStand.x,1.18f,.05f},27,1200,1500,.005f),"プリンセス寄り"};
   m["dress"]={C({.1f,1.25f,3.8f},{gStand.x,.80f,0},29,1200,1200,0),"dress test"};
   m["face"]={C({.10f,1.58f,2.2f},{gStand.x+.03f,1.545f,.10f},9.2f,1200,1500,.0045f),"顔"};
+  // telephoto views into the mirrors: sx,sy are image-plane tangents of this standing point
+  auto tele=[&](float sx,float sy,float fov,int w,int h){Camera b=C({.15f,1.46f,4.35f},{.03f,1.07f,0},32.5f,w,h,0);vec3 f=normalize(b.at-b.pos),r=normalize(cross(f,b.up)),u=cross(r,f);Camera c=b;c.at=b.pos+(f+r*sx+u*sy)*6.f;c.fov=fov;c.w=w;c.h=h;c.aperture=0;c.focus=6;return c;};
+  m["star"]={tele(-.300f,-.075f,14,1200,1500),"星屑(左の鏡)"};
+  m["petal"]={tele(.330f,-.060f,14,1200,1500),"花びら(右の鏡)"};
+  m["ice"]={tele(.075f,-.045f,12,1200,1500),"氷(二重反射)"};
+  m["hems"]={C({.62f,.62f,2.75f},{.10f,.50f,-.6f},44,1920,1080,.0f),"4素材の裾"};
+  if(getenv("CAM")){float v[8];if(sscanf(getenv("CAM"),"%f,%f,%f,%f,%f,%f,%f",v,v+1,v+2,v+3,v+4,v+5,v+6)==7)m["cam"]={C({v[0],v[1],v[2]},{v[3],v[4],v[5]},v[6],1920,1080,.002f),"trial camera"};}
   m["skirtL"]={C({.25f,1.0f,2.6f},{gStand.x+.12f,.62f,.25f},19,900,1100,0),"material lab: skirt"};
   m["bodL"]={C({.12f,1.42f,2.3f},{gStand.x,1.24f,.05f},14.5f,900,1000,0),"material lab: bodice"};
   for(const char*n:{"headF","head34","headL","labF","lab34","labS","labE"})m[n]=m["face"];
@@ -34,6 +41,7 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";
   mkdir(gCache.c_str(),0755);auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot].c;if(ex>0)c.exposure=ex;
   if(shot.rfind("head",0)==0||shot.rfind("lab",0)==0){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=(shot=="headF"||shot=="labF")?0:((shot=="headL"||shot=="labS")?85:35);if(shot=="labE")a=12;a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.1f;c.up=u;c.fov=shot=="labE"?5.2f:15.5f;c.w=900;c.h=shot=="labE"?500:1000;c.aperture=0;c.focus=1;}
   if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
+  if(shot=="full"||shot=="princess"||shot=="hems")gLook=c.pos+vec3(0,.10f,0); // she meets our eyes in the near mirror
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
   if(shot.rfind("lab",0)!=0&&has("room"))buildRoom(w);if(shot.rfind("lab",0)!=0&&has("chand"))buildChandelier(w);bool lab=shot.rfind("lab",0)==0;if(lab)buildPrincess(w,has("hair")?5:1);else if(has("prin"))buildPrincess(w,7);if(has("magic"))buildMagic(w);
   if(getenv("MEASURE")){extern void measureFace();measureFace();if(atoi(getenv("MEASURE"))>1)return 0;}
