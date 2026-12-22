@@ -5,7 +5,8 @@ cd "$(dirname "$0")/.."
 B=./build/mermaid; mkdir -p wip shots cache
 cmake --build build -j >/dev/null  # finals always use the current sources ...
 K=cache/final_$(cat src/* | sha256sum | cut -c1-12)  # ... and geometry built from exactly these sources, never a stale look-dev cache
-run(){ # name shot scale spp
+run(){ # name shot scale spp   (DRAFT=1: a third of the samples, kept in wip/ only)
+  if [ -n "${DRAFT:-}" ]; then $B --cache "$K" --shot "$2" --detail 1 --scale "$3" --spp $(($4/3)) --out "wip/draft_$1"; return; fi
   $B --cache "$K" --shot "$2" --detail 1 --scale "$3" --spp "$4" --out "wip/final_$1" && cp "wip/final_$1.png" "shots/$1.png"; }
 want(){ [ $# -eq 1 ] && return 0; local n=$1; shift; for a in "$@"; do [ "$a" = "$n" ] && return 0; done; return 1; }
 want full     "$@" && run 01_full      full     1.3334 72
