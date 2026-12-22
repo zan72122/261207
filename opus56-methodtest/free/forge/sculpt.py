@@ -1,6 +1,7 @@
 """場の彫刻：断面を並べた紐（ロフト）と楕円体を滑らかに足し引きし、狭帯域だけを細かく評価して網にする。氷像はすべてこれで彫る。"""
 from kit import *
 from kit import _h, _vn
+
 class Clay:
     def __init__(s): s.seg = []; s.grp = []
     def loft(s, P, r, side=(0, 0, 1), fs=1.0, fn=1.0, k=.02, op=0, n=None):

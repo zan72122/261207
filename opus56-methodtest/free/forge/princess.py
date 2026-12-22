@@ -9,7 +9,7 @@ SPEC = dict(
  rot={'root': Z(1.5), 'spine05': Z(-2.5) @ X(1), 'spine04': Z(-1.5) @ X(-1), 'spine03': X(2) @ Y(1), 'spine02': X(3) @ Y(2) @ Z(1), 'spine01': X(1) @ Y(1), 'neck01': X(8) @ Y(1), 'neck02': X(2) @ Y(1) @ Z(-1), 'neck03': Y(1) @ Z(-1), 'head': X(4) @ Y(3) @ Z(-3.5),
       'clavicle.R': Z(-5) @ Y(8), 'clavicle.L': Z(-3), 'shoulder01.R': Z(-4)},
  arm=dict(
-  R=dict(wrist=[-.245, 1.255, .452], pole=[-.75, -1, -.2], point=[-.10, .30, 1.0], back=[-.42, 1, -.25], curl=[(-4, -4, 2), (-6, -4, -2), (2, 2, 2), (9, 8, 5), (12, 12, 8)], spread=[-6, -5, 0, 5, 11]),
+  R=dict(wrist=[-.245, 1.335, .445], pole=[-.75, -1, -.2], point=[-.10, .30, 1.0], back=[-.42, 1, -.25], curl=[(-4, -4, 2), (-6, -4, -2), (2, 2, 2), (9, 8, 5), (12, 12, 8)], spread=[-6, -5, 0, 5, 11]),
   L=dict(wrist=[.315, .865, .17], pole=[.8, -.2, -1], point=[.15, -.85, .50], back=[.80, .25, .45], curl=[(8, 10, 12), (22, 26, 16), (28, 32, 20), (32, 36, 22), (34, 36, 22)], spread=[-4, -3, 0, 3, 7])))
 def posed(spec=SPEC, face=FACE, expr=SMILE):
     V = shape(face, expr); bones, w = rig(); 

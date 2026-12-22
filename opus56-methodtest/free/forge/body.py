@@ -21,5 +21,6 @@ def shape(face=FACE, expr=SMILE, base_only=False):
     if base_only: return V
     for k, w in face.items():
         for s in ('lr' if '@' in k else 'x'): add(V, k.replace('@', s), w)
+    for k in ('nipple-point-decr', 'nipple-size-decr'): add(V, 'breast/' + k, 1.0)
     for k, w in expr.items(): unit(V, k, w)
     return V

@@ -1,5 +1,6 @@
 """氷のユニコーン。馬の骨格寸法（体高=1 とした比）から断面を並べ、筋の束・顎の板・眼窩・鼻孔・鬣の房を彫る。"""
 from sculpt import *
+from sculpt import _smooth
 import sys
 # 局所座標：+X 前, +Y 上, +Z カメラ側（右半身）。体高 1.15m
 def horse():
