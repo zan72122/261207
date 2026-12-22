@@ -58,21 +58,22 @@ EX int meltPick(int k,float ox,float oy,float oz,float dx,float dy,float dz,floa
 // 溶けている頂点を無作為に選ぶ（しずくの出所）
 EX int meltDripSite(int k,u32 sd){Melt&a=M[k];seed=sd|1;for(int j=0;j<40;j++){int i=(int)(rnd()*a.n);float s=a.wet[i*2+1];if(a.wet[i*2]>.3f&&s<.93f&&a.pos[i*3+1]>.10f&&a.nor[i*3+1]<.25f)return i;}return -1;}
 // ---------- (2) 床の水（薄膜・毛管しきい値つき。N×N）
-static int W;static float*wh,*wd,*wm,*wq,*wv,*wsd;static float cell;
-EX float* waterInit(int n,float cs){W=n;cell=cs;wh=(float*)alloc(n*n*4);wd=(float*)alloc(n*n*4);wm=(float*)alloc(n*n*4);wq=(float*)alloc(n*n*4);wv=(float*)alloc(n*n*4);wsd=(float*)alloc(n*n*4);return wh;}
+static int W;static float*wh,*wd,*wm,*wq,*wv,*wsd,*wfx,*wfy;static float cell;
+EX float* waterInit(int n,float cs){W=n;cell=cs;wh=(float*)alloc(n*n*4);wd=(float*)alloc(n*n*4);wm=(float*)alloc(n*n*4);wq=(float*)alloc(n*n*4);wv=(float*)alloc(n*n*4);wsd=(float*)alloc(n*n*4);wfx=(float*)alloc(n*n*4);wfy=(float*)alloc(n*n*4);return wh;}
 EX float* waterD(){return wd;}EX float* waterM(){return wm;}EX float* waterV(){return wv;}EX float* waterS(){return wsd;}
 EX void waterAdd(float cx,float cy,float r,float vol){ // 体積[m^3]を円盤に
  int R=(int)(r)+1,ix=(int)cx,iy=(int)cy;float s=0;for(int p=0;p<2;p++)for(int j=-R;j<=R;j++)for(int i=-R;i<=R;i++){int x=ix+i,y=iy+j;if(x<2||y<2||x>=W-2||y>=W-2)continue;float q=1-(i*i+j*j)/(r*r);if(q<=0)continue;if(!p)s+=q;else wd[y*W+x]+=vol*q/s/(cell*cell);}}
 EX float waterStep(float dt){ // 8近傍へ水位差で流す。乾いた雪へは表面張力ぶんのしきい値 → 筋になって伸びる
  static const int ox[4]={1,0,1,-1},oy[4]={0,1,1,1};static const float il[4]={1,1,.7071f,.7071f};memset(wq,0,W*W*4);float tot=0;
  for(int y=2;y<W-2;y++)for(int x=2;x<W-2;x++){int i=y*W+x;float d=wd[i];float H=wh[i]+d-.008f*wm[i];
-  for(int k=0;k<4;k++){int j=i+oy[k]*W+ox[k];float e=wd[j];if(d<2e-5f&&e<2e-5f)continue;float Hj=wh[j]+e-.008f*wm[j];float df=H-Hj;int src=df>0?i:j,dst=df>0?j:i;float a=fabsf_(df),ds=wd[src];if(ds<2e-5f)continue;float th=wd[dst]>4e-4f?0.f:mix_(wm[dst]);if(a<=th)continue;float q=mn((a-th)*.22f*cl(ds*260.f)*il[k],ds*.115f);if(df>0){wq[i]-=q;wq[j]+=q;}else{wq[i]+=q;wq[j]-=q;}}}
- for(int i=0;i<W*W;i++){float q=wq[i];wv[i]=wv[i]*.93f+fabsf_(q)*.07f;float d=mx(wd[i]+q,0);if(d>0){wm[i]=mn(wm[i]+dt*(d>6e-4f?.55f:.10f)*cl(d*400.f),1.f);d-=dt*(.000012f+d*.0012f);if(d<0)d=0;}wd[i]=d;tot+=d;}
+  for(int k=0;k<4;k++){int j=i+oy[k]*W+ox[k];float e=wd[j];if(d<2e-5f&&e<2e-5f)continue;float Hj=wh[j]+e-.008f*wm[j];float df=H-Hj;int src=df>0?i:j,dst=df>0?j:i;float a=fabsf_(df),ds=wd[src];if(ds<2e-5f)continue;float th=wd[dst]>4e-4f?0.f:mix_(wm[dst]);if(a<=th)continue;float q=mn((a-th)*.22f*cl(ds*260.f)*il[k],ds*.115f);float g=q*il[k];if(df>0){wq[i]-=q;wq[j]+=q;}else{wq[i]+=q;wq[j]-=q;g=-g;}/* 流れの向きと速さ */ wfx[i]+=g*ox[k];wfy[i]+=g*oy[k];wfx[j]+=g*ox[k];wfy[j]+=g*oy[k];}}
+ for(int i=0;i<W*W;i++){float q=wq[i];wv[i]=wv[i]*.93f+fabsf_(q)*.07f;wfx[i]*=.95f;wfy[i]*=.95f;float d=mx(wd[i]+q,0);if(d>0){wm[i]=mn(wm[i]+dt*(d>6e-4f?.55f:.10f)*cl(d*400.f),1.f);d-=dt*(.000012f+d*.0012f);if(d<0)d=0;}wd[i]=d;tot+=d;}
  return tot*cell*cell;}
 EX void waterSoak(float dt){ // 湿りのにじみ（融けた地面の輪郭をなめらかに広げる）
  for(int y=2;y<W-2;y++)for(int x=2;x<W-2;x++){int i=y*W+x;float a=(wm[i-1]+wm[i+1]+wm[i-W]+wm[i+W])*.25f;if(a>wm[i])wm[i]+=(a-wm[i])*mn(dt*.9f,.5f);}}
 EX void toHalf(const float*a,int n,unsigned short*o){for(int i=0;i<n;i++){union{float f;u32 u;}v;v.f=a[i];int e=(int)(v.u>>23&255)-112;u32 m=v.u&0x7fffff,s=v.u>>16&0x8000;o[i]=e<=0?(e<-10?s:s|((m|0x800000)>>(14-e))):e>=31?s|0x7bff:s|(e<<10)|(m>>13);}}
 EX void packWater(unsigned short*o){for(int i=0;i<W*W;i++){int x=i%W,y=i/W;float d=wd[i];if(x&&y&&x<W-1&&y<W-1)d=d*.25f+(wd[i-1]+wd[i+1]+wd[i-W]+wd[i+W])*.125f+(wd[i-W-1]+wd[i-W+1]+wd[i+W-1]+wd[i+W+1])*.0625f;float v[4]={d,wm[i],mn(wv[i]*900.f,1.f),wsd[i]};toHalf(v,4,o+i*4);}}
+EX void packFlow(unsigned short*o){for(int y=1;y<W-1;y++)for(int x=1;x<W-1;x++){int i=y*W+x;float a=0,b=0,s=0;for(int m=-1;m<=1;m++)for(int l=-1;l<=1;l++){int j=i+m*W+l;float k=(m?1.f:2.f)*(l?1.f:2.f)*(wd[j]>1e-4f?1.f:0.f);s+=k;a+=wfx[j]*k;b+=wfy[j]*k;}float d=s>0?1.f/(s*(wd[i]*2.f+.003f)):0.f;float v[2]={a*d,b*d};float l=sq(v[0]*v[0]+v[1]*v[1]);if(l>1){v[0]/=l;v[1]/=l;}toHalf(v,2,o+i*2);}} // 流速（水深で割った流量。最大1）
 // ---------- (3) スカートの布: XPBD。列=周方向(環状) 行=縦。行0は腰に固定
 static int CC,CR;static float*cx,*cp,*cv,*rw,*rl_,*pinT;static float cdir=1;
 EX float* clothInit(int c,int r){CC=c;CR=r;cx=(float*)alloc(c*r*12);cp=(float*)alloc(c*r*12);cv=(float*)alloc(c*r*12);rw=(float*)alloc(r*4);rl_=(float*)alloc(4*16);pinT=(float*)alloc(c*12);return cx;}
