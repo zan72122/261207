@@ -30,6 +30,13 @@ joint0=lambda name:x[np.unique(g[name])].mean(0)
 jx=lambda b,P:flen(P,b.split('_')[0],b.split('_')[-1])
 J={b:jx(b,joint0(rig[b]['head']['cube_name'])) if rig[b]['head'].get('cube_name') else None for b in bones}
 Jt={b:jx(b,joint0(rig[b]['tail']['cube_name'])) if rig[b]['tail'].get('cube_name') else None for b in bones}
+# 指の骨の位置を大人の手の比へ直す: 素体は第2関節が水かきの所にあって指が短く、そこで段になる。水かきの先だけを伸ばし、関節と重みを新しい位置で決め直す
+FT={'index':(.10,-.04,.40,.655),'middle':(.04,-.10,.43,.72),'ring':(.06,-.07,.405,.67),'pinky':(.10,-.04,.33,.52)}; FC={} # 伸び, 始まり(第2関節から), 新しい第2・第3関節（付け根から, dm）
+for s_ in 'lr':
+    for f_,(E_,a_,T2,T3) in FT.items():
+        n1,n2,n3=[f'{f_}_0{i}_{s_}' for i in (1,2,3)]; p1,p2,p3,p4=J[n1],J[n2],J[n3],Jt[n3]; d_=(p4-p1)/np.linalg.norm(p4-p1); tp=np.array([(p-p1)@d_ for p in (p1,p2,p3,p4)]); off=np.array([p-p1-d_*((p-p1)@d_) for p in (p1,p2,p3,p4)]); D_=lambda t:E_*smooth((t-(tp[1]+a_))/.14); iF=[bones.index(n) for n in (n1,n2,n3)]
+        F_=Wm[:,iF].sum(1); t_=(x-p1)@d_; x+=d_*(D_(t_)*F_)[:,None]; td=np.linspace(0,tp[3],400); tn_=td+D_(td); at=lambda T:p1+d_*T+np.array([np.interp(np.interp(T,tn_,td),tp,off[:,k]) for k in range(3)])
+        J[n2],J[n3]=at(T2),at(T3); J[n1]=p1; Jt[n3]=at(tn_[-1]); Jt[n1]=J[n2]; Jt[n2]=J[n3]; t_=(x-p1)@d_; w2_=smooth((t_-T2+.055)/.11); w3_=smooth((t_-T3+.045)/.09); Wm[:,iF]=np.stack([F_*(1-w2_),F_*w2_*(1-w3_),F_*w3_],1); FC[f_,s_]=(np.array([at(T) for T in np.linspace(0,tn_[-1],160)]),tp[1]+a_,T2,T3,tn_[-1],d_)
 # --- モーフ（眼窩拡大に合わせて増幅）
 def morph(d):
     m=sum(w*target(k) for k,w in d.items()); f=np.ones(len(x))
@@ -111,6 +118,17 @@ for sd_ in 'lr':
     back=np.array([0,0,-1.]); back-=df*(back@df); back/=np.linalg.norm(back); lat=np.cross(df,back)
     for c_,s_,h_ in ((E_+back*.33-df*.10,(.17,.15),.040),(E_+lat*.32-df*.02,(.16,.15),.012),(E_-lat*.34-df*.02,(.16,.15),.018),(H_+(back*.55-lat*.75*side_)*.20-df*.16,(.12,.11),.050)):
         q_=Y-c_; along=q_@df; per=np.linalg.norm(q_-along[:,None]*df,axis=1); Y+=N*(h_*np.exp(-(along/s_[0])**2-(per/(s_[1]*1.6))**2)*inarm)[:,None]
+# 指の太さ: 軸から測った太さを、長さ方向4mm・まわり30度でならして段を消し、関節をわずかに太く、節の間をわずかに細くする
+WF_=S@Wm; eF_=np.vstack([quads[:,[0,1]],quads[:,[1,2]],quads[:,[2,3]],quads[:,[3,0]]]); AF_=sp_.coo_matrix((np.ones(len(eF_)*2),(np.r_[eF_[:,0],eF_[:,1]],np.r_[eF_[:,1],eF_[:,0]])),shape=(len(Y),)*2).tocsr(); AF_.data[:]=1; dF_=np.maximum(np.asarray(AF_.sum(1)).ravel(),1)[:,None]
+wF_=np.zeros(len(Y)) # 水かきのきわの段: 太さを保ったまま（Taubin）ならす
+for (f_,s_),(cv,web,T2,T3,LT,d_) in FC.items():
+    t_=(Y-cv[0])@d_; wF_=np.maximum(wF_,smooth((t_-web+.16)/.08)*smooth((web+.20-t_)/.08)*smooth((WF_[:,[bones.index(f'{f_}_0{i}_{s_}') for i in (1,2,3)]].sum(1)-.12)/.3))
+for _ in range(45):
+    for l_ in (.60,-.625): Y=Y+(AF_@Y/dF_-Y)*(l_*wF_)[:,None]
+for (f_,s_),(cv,web,T2,T3,LT,d_) in FC.items():
+    F_=WF_[:,[bones.index(f'{f_}_0{i}_{s_}') for i in (1,2,3)]].sum(1); id_=np.where(F_>.45)[0]; P_=Y[id_]; k_=cKDTree(cv).query(P_)[1]; tg=np.gradient(cv,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True); tg=tg[k_]; r_=P_-cv[k_]; al=(r_*tg).sum(1); s1_=k_/159*LT+al; r_=r_-tg*al[:,None]; R_=np.linalg.norm(r_,axis=1); b1=np.cross(tg,[.13,.9,.2]); b1/=np.linalg.norm(b1,axis=1,keepdims=True); b2=np.cross(tg,b1); th_=np.arctan2((r_*b2).sum(1),(r_*b1).sum(1))
+    K_=np.exp(-((s1_[:,None]-s1_[None])/.042)**2)*np.exp((np.cos(th_[:,None]-th_[None])-1)/.16)*(F_[id_][None]>.7); Rn=(K_@R_)/np.maximum(K_.sum(1),1e-9); Rn*=1+.045*np.exp(-((s1_-T2)/.055)**2)+.030*np.exp(-((s1_-T3)/.045)**2)-.030*np.exp(-((s1_-(T2+T3)/2)/.05)**2)
+    mk_=smooth((s1_-web+.05)/.08)*smooth((LT-.10-s1_)/.05)*smooth((F_[id_]-.45)/.30); print(f_,s_,'段の直し最大 %.2fmm'%(np.abs((Rn-R_)*mk_).max()*100)); Y[id_]=P_+r_*(((Rn/np.maximum(R_,1e-6)-1)*mk_+1)*(1-.26*np.clip((s1_-LT+.085)/.085,0,1)**2)-1)[:,None]
 FW={s:np.array([2*WRAP*eyes[s][0][0],0,1.])/np.hypot(1,2*WRAP*eyes[s][0][0]) for s in 'lr'} # 目の開きの正面（顔を丸く巻いたぶん外を向く）
 # まぶた: 縁を眼球へ密着させる（すき間から奥が見えないように）
 for s in 'lr':
@@ -192,7 +210,7 @@ up_=smooth((Y[:,1]-cy)/.05)
 for s in 'lr':
     c,r=eyes[s]; d=np.linalg.norm((Y-c)/[1.15,.95,1],axis=1)/r; m[:,2]+=np.exp(-((d-1.10)/.16)**2)*(.35+.65*smooth((Y[:,1]-c[1])/r/.60+.5))*smooth(((Y-c)@FW[s]/r-.05)/.55)
 ear=S@np.isin(np.arange(len(x)),np.unique(q[(abs(fc[:,0])>.62)&(abs(fc[:,1]-(cy-.12))<.45)&(fc[:,2]<.75)&(fc[:,2]>.0)])).astype(float); m[:,3]=np.clip(ear+ga(NT-[0,.05,.05],[.16,.10,.12])*.6,0,1)
-NA,NL,NW=.128,.088,.058 # 爪の中心（指先から）・半分の長さ・半分の幅
+NLc=np.full((len(Y),3),-3.); NLc[:,2]=-1 # 爪の座標（縦・横・甲の側を向く度合い）。形と色は実行時に描く
 # 手: 指先と関節の血色、爪（うすい桃色のつや）
 for sd_ in 'lr':
     h_=J['hand_'+sd_]; dn=np.cross(J['index_01_'+sd_]-h_,J['pinky_01_'+sd_]-h_); dn/=np.linalg.norm(dn); near_=np.where(np.linalg.norm(Y-J['middle_01_'+sd_],axis=1)<1.7)[0]
@@ -202,7 +220,7 @@ for sd_ in 'lr':
         T_=Jt[f'{f_}_03_{sd_}']; B_=J[f'{f_}_03_{sd_}']; d_=(T_-B_)/np.linalg.norm(T_-B_); nl_=dn-d_*(dn@d_); nl_/=np.linalg.norm(nl_)
         if f_=='thumb': s2_=np.cross(d_,nl_); nl_=nl_*.55+s2_*.84*(1 if s2_@(J['index_01_'+sd_]-T_)<0 else -1); nl_/=np.linalg.norm(nl_)
         m[:,3]+=.75*ga(T_,[.09]*3)+.35*ga(J[f'{f_}_02_{sd_}']+nl_*.06,[.07]*3)+.30*ga(J[f'{f_}_01_{sd_}']+nl_*.09,[.10]*3)
-        bx_=np.cross(d_,nl_); q_=Y-(T_-d_*NA); w_=(np.abs((q_@d_)/NL)**3+np.abs((q_@bx_)/NW)**3)**(1/3); m[:,0]=np.maximum(m[:,0],np.where((N@nl_>.15)&(q_@nl_>-.01)&(q_@nl_<.16),.62*(1-smooth((w_-.82)/.3)),0))
+        bx_=np.cross(d_,nl_); fi_=np.where((WF_[:,bones.index(f'{f_}_03_{sd_}')]>.4)&(np.linalg.norm(Y-T_,axis=1)<.32))[0]; q_=Y[fi_]-T_; tip_=(q_@d_).max(); hl_=.062 if f_!='pinky' else .052; hl_=.070 if f_=='thumb' else hl_; ce_=tip_-hl_*1.02; q_=q_-d_*ce_; hw_=np.abs(q_@bx_)[np.abs(q_@d_)<.03].max()*.80; NLc[fi_]=np.stack([np.clip(q_@d_/hl_,-3,3),np.clip(q_@bx_/hw_,-3,3),N[fi_]@nl_],1); print(f_,sd_,'爪の幅 %.1fmm 長さ %.1fmm'%(hw_*200,hl_*200))
 m[:,3]=np.clip(m[:,3],0,1)
 # --- まつげ（helperの根元列に沿って1本ずつ、反りのあるテーパー管）
 def tube(path,rad,sides=4,phase=0):
@@ -285,7 +303,7 @@ for s in 'lr':
 print('lash verts',nl,'brow verts',nv-nl)
 hair=dict(p=np.vstack(HP),t=np.vstack(HN),f=np.vstack(HF),k=np.vstack(HK),m={k:np.vstack(v) for k,v in HM.items()})
 def M(a): return (a+OFF)*SC
-out=dict(Y=M(Y),N=N,quads=quads,ji=top,jw=tw,mask=np.clip(m,0,1),browm=bm,lid=lidw,morph={k:v*SC for k,v in morphs.items()},fine=dict(p=M(hair['p']),t=hair['t'],f=hair['f'],k=hair['k'],m={k:v*SC for k,v in hair['m'].items()}),
+out=dict(Y=M(Y),N=N,quads=quads,ji=top,jw=tw,mask=np.clip(m,0,1),nail=NLc,browm=bm,lid=lidw,morph={k:v*SC for k,v in morphs.items()},fine=dict(p=M(hair['p']),t=hair['t'],f=hair['f'],k=hair['k'],m={k:v*SC for k,v in hair['m'].items()}),
  eyes={s:(M(c),r*SC) for s,(c,r) in eyes.items()},bones=bones,J={k:M(v) for k,v in J.items() if v is not None},Jt={k:M(v) for k,v in Jt.items() if v is not None},parent={b:rig[b]['parent'] for b in bones},
  base=M(x),baseN=normals(x,q),baseQ=q,baseW=Wm,tip=M(NT),helpers={k:np.unique(v) for k,v in g.items() if k.startswith('helper')},Hq={k:v for k,v in g.items() if k in('helper-hair','helper-skirt','helper-tights')})
 pickle.dump(out,open('build/skin.pkl','wb')); print('eye',out['eyes'],'neck',out['J']['neck_01'],'head',out['J']['head'],'waist',out['J']['spine_01'],'H',out['Y'][:,1].max())
