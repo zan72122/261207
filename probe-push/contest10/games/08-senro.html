@@ -221,7 +221,7 @@ function updTrain(T,dt){
   // 位置
   for(let i=T.v.length-1;i>=0;i--){ const v=T.v[i],q=slot(T,i); if(v.fl){ const f=v.fl;f.k+=dt/f.d;const k=Math.min(1,f.k),e=k*k*(3-2*k); v.x=lerp(f.x,q.x,e);v.y=lerp(f.y,q.y,e);v.z=lerp(f.z,q.z,e)+4*f.h*k*(1-k);v.a=f.a+angd(q.a,f.a)*e+(f.spin?0:0); if(k>=1){v.fl=null;if(i===0&&f.h>20){poke(T,3);puffs(v.x,v.y,4,4,.4)}} } else {v.x=q.x;v.y=q.y;v.z=q.z;v.a=q.a}
     v.el=elev(v.x,v.y); const tv=(v.want===0||(q.ex>8&&!v.fl))?0:1; v.vis+=cl(tv-v.vis,-dt*5,dt*5); if(v.want===0&&v.vis<=0)T.v.splice(i,1);
-    const hi=v.z>30?-99:hillIn(v.x,v.y); v.hid=sst(-4,20,hi);
+    const hi=v.fl&&v.fl.h>=80?-99:hillIn(v.x,v.y); v.hid=sst(-4,20,hi);
     // 出会ったら、ぴょんと飛びこえる
     let m=1e9; for(const O of trains){ if(O.id>=T.id&&!(T.kind==='truck'&&O.kind!=='truck'))continue; if(T.kind!=='truck'&&O.kind==='truck')continue; for(const w of O.v)if(w.vis>.5){const dd=hyp(w.x-v.x,w.y-v.y);if(dd<m)m=dd} } const L=46*(1-sst(30,70,m)); v.lift+=(L-v.lift)*Math.min(1,dt*9); }
   // けむり
@@ -386,7 +386,7 @@ function render(){ const x=cx; x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.glo
   for(const a of amen)D(a.k==='balloon'?a.y+120:a.y,dAmen,a); D(BASK.y,dBasket); for(const a of folk)if(a.vis&&a.st!=='ride'&&a.st!=='in'&&a.st!=='home')D(a.fl&&a.st!=='walk'?a.y+30:a.y,dFolk,a); for(const s of sheep)D(s.y,dSheep,s);
   for(const T of trains)T.v.forEach((v,i)=>{v.T=T;v.i=i;let y=v.y+(v.lift>4?26:0)+(v.fl&&v.fl.h>20?40:0);D(y,dVeh,v)}); for(const f of fruits)D(f.fl&&f.st!=='fall'?f.y+60:f.y,o=>spr('fruit'+o.k,o.x,pj(o.y,o.z),0,(o.s??1)*.95),f); for(const b of balls)D(b.z>20?b.y+60:b.y,dBall,b);
   for(const s of strokes){ for(const p of s.portals)D(Math.sin(p.a)>-.35?Math.max(HILL.y+.5,p.y-26):p.y,dPortal,p); for(const o of s.rails||[]){if(o.hide)continue;o.g=Math.min(1,s.t*2.2);D(Math.min(o.p[1],o.q[1])+(o.side>0?4:-4),dRail,o)} }
-  for(const n of nodes)if(n.E.size===1&&n.h<0){const e=[...n.E][0];if(e.a!==e.b){const a=headA(e,e.b===n?1:-1,true);n.pop=Math.min(1,n.pop+.05);const k=easeOutBack(n.pop)*(1.15+.07*Math.sin(time*4+n.id));D(n.y+Math.sin(a)*14,()=>spr('post',n.x+Math.cos(a)*14,pj(n.y+Math.sin(a)*14,elev(n.x,n.y)),e.st.col,k))}}
+  for(const n of nodes)if(n.E.size===1&&n.h<0&&hillIn(n.x,n.y)<2){const e=[...n.E][0];if(e.a!==e.b){const a=headA(e,e.b===n?1:-1,true);n.pop=Math.min(1,n.pop+.05);const k=easeOutBack(n.pop)*(1.15+.07*Math.sin(time*4+n.id));D(n.y+Math.sin(a)*14,()=>spr('post',n.x+Math.cos(a)*14,pj(n.y+Math.sin(a)*14,elev(n.x,n.y)),e.st.col,k))}}
   L.sort((a,b)=>a.y-b.y); for(const d of L)d.f(d.o); L=[];
   // ちょうちょ
   for(const f of flies){const w=.35+.65*Math.abs(Math.sin(time*9+f.ph)),y=pj(f.y,46+Math.sin(time*2+f.ph)*8);x.save();x.translate(f.x,y);x.rotate(Math.sin(f.a)*.4);spr('wing',0,0,f.c,w*.8,.8);spr('wing',0,0,f.c,-w*.8,.8);x.strokeStyle='#6b4a5e';x.lineWidth=2.4;x.lineCap='round';x.beginPath();x.moveTo(0,-6);x.lineTo(0,6);x.stroke();x.restore()}
