@@ -41,6 +41,7 @@ void addLetter(World&w,const Xf&x,int variant){letterObjects(w);w.s.inst(gLetter
 void buildBubbles(World&w){Scene&S=w.s;
   {Material m;m.name="filmBig";m.kind=MK::FILM;m.lut=std::make_shared<FilmLUT>(1.46f);m.thick=[](const Hit&h){return filmThickness(normalize(h.po),h.ia.x,h.ia.y);};w.mFilmBig=S.mat(m);m.name="filmSmall";m.lut=std::make_shared<FilmLUT>(1.60f);w.mFilmSmall=S.mat(m);}
   addBubble(w,BUB_C,BUB_R,3,.022f,1.f,true);
+  addBubble(w,MAIL_C,MAIL_R,11,.02f,.9f);addLetter(w,letterXf(MAIL_C+vec3(0,-.006f,0),vec3(-.30f,.10f,1),vec3(.16f,1,0),.178f),0);
   // the mail stream, laid out in the lead camera's frame: (u,v from top-left, distance, radius)
   const vec3 cam(0,2.25f,5.9f),at(.12f,2.02f,0);vec3 fw=normalize(at-cam),rt=normalize(cross(fw,{0,1,0})),up=cross(rt,fw);float th=std::tan(17*PI/180);auto scr=[&](float u,float v,float d){return cam+normalize(fw+rt*((u*2-1)*th*16/9)+up*((1-v*2)*th))*d;};
   static const float B[][4]={{.335f,.395f,10.6f,.30f},{.275f,.265f,10.0f,.36f},{.375f,.205f,10.4f,.42f},{.290f,.105f,9.f,.40f},{.455f,.115f,12.f,.44f},{.515f,.235f,17.f,.46f},{.565f,.085f,17.f,.50f},{.455f,.300f,27.f,.55f},{.90f,.085f,11.f,.40f},{.955f,.265f,15.f,.46f},{.545f,.330f,46.f,.6f},{.075f,.185f,5.0f,.37f},{.165f,.055f,13.f,.42f},{.93f,.60f,8.f,.24f},{.49f,.385f,80.f,.8f}};

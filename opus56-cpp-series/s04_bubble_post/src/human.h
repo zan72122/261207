@@ -15,3 +15,4 @@ struct Human{ std::vector<vec3> P;/*morphed rest, dm*/ std::vector<vec3> W;/*pos
 float sampleMask(const std::vector<uint8_t>&m,vec2 uv); std::vector<uint8_t> gunzip(const std::string&fn);
 struct Princess{ Human H; vec3 eyeC[2]; float eyeR; vec3 eyeAxis[2]; };
 Princess& princess(); // built once, shared by dress/hair/unicorn
+struct HandRest{vec3 fd,pn;}; void curl(Human&H,const std::string&s,int f,float a1,float a2,float a3,float spread=0); void armIK(Human&H,const std::string&s,vec3 wristT,vec3 pole,vec3 fd,vec3 pn); // body space (dm)
