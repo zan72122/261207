@@ -35,11 +35,11 @@ float winMask(vec3 p){float t=(6.02-p.x)/uSun.x;if(t<0.)return 0.;vec3 q=p+uSun*
  return m*k*mix(.86,1.,row)*(.94+.22*ca);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(floor(p),vec2(.06711056,.00583715))));} // 交互勾配ノイズ: 隣の画素と散らばり方が補い合い、影のぼけが粒にならない（Jimenez 2014）
 /* 2x2画素で分担: 4画素が90度ずつ違う向きで影を読み、微分で互いの値を借りて平均する（読む回数は同じまま、実質4倍の点数になる） */vec2 qRot(float k){vec2 f=floor(gl_FragCoord.xy),h=floor(f*.5),q=f-h*2.;float i=q.x+q.y*2.;return vec2((ign(h+k)+i*.25)*6.283,(i+.5)*.25);}float qAvg(float s){vec2 q=step(.5,fract(gl_FragCoord.xy*.5))-.5;s-=dFdx(s)*q.x;s-=dFdy(s)*q.y;return sat(s);}
-float shOpaque(vec3 p,float r){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;if(q.x<.002||q.y<.002||q.x>.998||q.y>.998)return 1.;vec2 qr=qRot(0.);float a=qr.x;float s=0.,iw=1./(.00010*r+.00004);
- for(int i=0;i<12;i++){float f=sqrt((float(i)+qr.y)/12.),g=a+float(i)*2.39996;vec2 o=vec2(cos(g),sin(g))*f*r*uShTexel;s+=sat((texture(uShOp,q.xy+o).r-(q.z-.0009-.0004*f*r*.3))*iw+1.);}return qAvg(s/12.);}
+float shOpaque(vec3 p,float r){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;bool in_=q.x>.002&&q.y>.002&&q.x<.998&&q.y<.998;/* 地図の外でも途中で抜けない: 隣の画素と値を貸し借りするので、抜けると境に線が出る */vec2 qr=qRot(0.);float a=qr.x;float s=0.,iw=1./(.00010*r+.00004);
+ if(in_)for(int i=0;i<12;i++){float f=sqrt((float(i)+qr.y)/12.),g=a+float(i)*2.39996;vec2 o=vec2(cos(g),sin(g))*f*r*uShTexel;s+=sat((textureLod(uShOp,q.xy+o,0.).r-(q.z-.0009-.0004*f*r*.3))*iw+1.);}else s=12.;return qAvg(s/12.);}
 // 氷の影: 光を通すので真っ暗にせず、青みを帯びて薄まり、縁に集光のすじ
-vec3 shIce(vec3 p){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;if(q.x<.01||q.y<.01||q.x>.99||q.y>.99)return vec3(1.);float z=c.z/c.w*14.;vec2 th=vec2(0.);vec2 qr=qRot(7.);float a=qr.x;
- for(int i=0;i<7;i++){float f=sqrt((float(i)+qr.y)/7.),g=a+float(i)*2.39996;vec2 t=texture(uShIce,q.xy+vec2(cos(g),sin(g))*f*3.5*uShTexel).rg;float near=-t.x;if(t.y>-90.&&z>near+.02)th+=vec2(max(min(t.y,z)-near,0.),1.);}
+vec3 shIce(vec3 p){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;bool in_=q.x>.01&&q.y>.01&&q.x<.99&&q.y<.99;float z=c.z/c.w*14.;vec2 th=vec2(0.);vec2 qr=qRot(7.);float a=qr.x;
+ if(in_)for(int i=0;i<7;i++){float f=sqrt((float(i)+qr.y)/7.),g=a+float(i)*2.39996;vec2 t=textureLod(uShIce,q.xy+vec2(cos(g),sin(g))*f*3.5*uShTexel,0.).rg;float near=-t.x;if(t.y>-90.&&z>near+.02)th+=vec2(max(min(t.y,z)-near,0.),1.);}
  {vec2 q=step(.5,fract(gl_FragCoord.xy*.5))-.5;th-=dFdx(th)*q.x;th-=dFdy(th)*q.y;th=max(th,vec2(0.));}float w=min(th.y/7.,1.);if(w<=0.)return vec3(1.);float d=th.x/7.;vec3 pw=p+(n3(p*.31+.2).xyz-.5)*.5;float bl=n3(pw*.43).y;vec3 pr=vec3(n3(pw*.9).x,n3(pw*.9+vec3(.004,.0025,.005)).x,n3(pw*.9+vec3(.008,.005,.010)).x);/* 凹凸のある氷を抜けた光: 幅も明るさも場所で変わる、やわらかな光だまり。色の分かれはごく淡く */ vec3 ca=pow(clamp(1.-abs(pr-.5)*mix(6.5,2.6,smoothstep(.35,.65,bl)),0.,1.),vec3(1.7));return mix(vec3(1.),exp(-d*vec3(1.15,.42,.36))*(.62+.92*ca*mix(1.1,.55,smoothstep(.35,.65,bl))),w);}
 vec3 sunLight(vec3 p,float r){float m=winMask(p);if(m<=.001)return vec3(0.);return uSunCol*m*shOpaque(p,r)*shIce(p);}
 // 動く物（プリンセス・彫刻）の接触影: 球近似の解析遮蔽。影色は暗い青紫へ寄せる
