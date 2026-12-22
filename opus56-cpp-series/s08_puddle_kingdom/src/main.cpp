@@ -6,11 +6,11 @@
 static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.63f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({E("CX",.02f),E("CY",.34f),E("CZ",4.95f)},{E("AX",-.06f),E("AY",.36f),1.0f},E("FV",34),1920,1080,.004f),"全景"};
-  m["princess"]={C({-.62f,.98f,3.0f},{.52f,.80f,.15f},33,1200,1500,.006f),"プリンセス寄り"};
+  m["full"]={C({E("CX",.02f),E("CY",.50f),E("CZ",4.95f)},{E("AX",-.06f),E("AY",.32f),1.0f},E("FV",35.5f),1920,1080,.004f),"全景"};
+  m["princess"]={C({-.70f,.86f,3.35f},{.47f,.66f,.20f},35,1200,1500,.006f),"プリンセス寄り"};
   m["portrait"]={C({-.12f,1.30f,1.75f},{.56f,1.47f,.12f},17.5f,1440,1800,.005f),"顔の寄り"};
   m["ripple"]={C({-.35f,.52f,1.55f},{.40f,.03f,.50f},30,1800,1200,.004f),"つま先と虹の波紋"};
-  m["kingdom"]={C({-1.02f,.19f,3.30f},{-.96f,.215f,2.0f},31,1800,1200,.0035f),"水たまりの王国"};
+  m["kingdom"]={C({-1.12f,.21f,3.75f},{-.93f,.235f,2.0f},31,1800,1200,.0035f),"水たまりの王国"};
   m["eyes"]={C({-.12f,1.30f,1.75f},{.56f,1.50f,.12f},5,1500,1000,.0025f),"瞳の寄り"};
   m["body"]={C({-.75f,1.0f,3.6f},{.55f,.80f,.1f},29,900,1200,0),"pose check"};
   for(const char*n:{"headF","head34","headL","headN"})m[n]=m["body"];
@@ -18,10 +18,10 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
 static void lights(World&w){Scene&s=w.s;buildSky(s);
   s.sun.dir=SUNDIR;s.sun.sinA=.010f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.075f,66,E("SI",13.f));
   auto soft=[&](vec3 c,vec3 t,float hu,float hv,vec3 L,float sp){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hu,v*hv,L,false,sp);auto&q=s.quads.back();if(dot(t-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}};
-  soft({E("KX",-2.4f),E("KY",2.7f),E("KZ",3.6f)},{.60f,1.35f,.1f},.85f,.70f,lightcol(.030f,66,E("KI",13.f)),.30f);          // warm bounce from the sunlit square, camera left
-  if(E("EI",12.f)>0)soft({-.95f,1.75f,2.6f},{.57f,1.50f,.12f},.24f,.34f,lightcol(.014f,70,E("EI",6.f)),.16f);
+  soft({E("KX",-2.4f),E("KY",2.7f),E("KZ",3.6f)},{.60f,1.35f,.1f},.85f,.70f,lightcol(.016f,55,E("KI",15.f)),.30f);          // warm bounce from the sunlit square, camera left
+  if(E("EI",12.f)>0)soft({-.95f,1.75f,2.6f},{.57f,1.50f,.12f},.24f,.34f,lightcol(.010f,60,E("EI",5.f)),.16f);
   soft({-2.3f,1.35f,4.3f},KING+vec3(.05f,.20f,.1f),.40f,.30f,lightcol(.030f,72,E("FI",11.f)),.12f); // the same bounce light, reaching the little town
-  soft({3.3f,2.50f,-2.65f},{3.3f,1.0f,-2.70f},.95f,.55f,lightcol(.105f,66,E("II",7.f)),1.f); // lamps inside the shop            // eye light
+  soft({3.3f,2.50f,-2.65f},{3.3f,1.0f,-2.70f},.95f,.55f,lightcol(.070f,72,E("II",6.f)),1.f); // lamps inside the shop            // eye light
   s.haze=E("HZ",.006f);s.hazeCol=oklch(.96f,.03f,75);s.fog=E("FG",.011f);
 }
 int main(int argc,char**argv){setvbuf(stdout,nullptr,_IOLBF,0);std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};

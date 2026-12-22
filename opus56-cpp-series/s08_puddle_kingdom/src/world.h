@@ -11,6 +11,7 @@ constexpr float CURB_Y=.105f;
 float puddleField(float x,float z);  // >0 inside the puddle (approx. metres from the shore)
 float curbSD(float x,float z);       // <0 on the pavement
 float terrain(float x,float z);      // cobble tops / pavement top
+float bedHeight(float x,float z);    // street bed under the setts, continued beneath the kerb
 float floorHeight(float x,float z);  // what cloth rests on
 struct Wave{float h;float ph;float r;float env;}; Wave stepWave(float x,float z); float waterH(float x,float z);
 void buildSky(Scene&s); vec3 skyColor(const Scene&s,vec3 d);
