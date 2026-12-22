@@ -473,7 +473,7 @@ pub fn lashes(mk: &Marks, cast: &Caster) -> Curves {
                 let fx = t - 0.30 * curl * t * t;
                 let uy = -0.10 * t + 0.80 * curl * t * t;
                 let p = base + f * (len * fx) + upv * (len * uy) + along * (clump * t * t + len * fan * 0.18 * t * t);
-                let rad = lerp(0.062, 0.010, t.powf(1.5)) * MM * r.r(0.97, 1.03);
+                let rad = lerp(0.080, 0.014, t.powf(1.4)) * MM * r.r(0.97, 1.03);
                 pts.push([p.x, p.y, p.z, rad]);
             }
             cv.push(&pts, [r.f(), 0.0, 0.0, 0.0]);

@@ -437,8 +437,11 @@ mod tests {
     fn edges_measure_curvature() {
         let mut s = TriMesh::sphere(V3::ZERO, 0.05, 64);
         s.bake_edges(3, 0.002);
-        let m = s.attr.iter().map(|a| a[3]).sum::<f32>() / s.attr.len() as f32;
-        assert!((m - 20.0).abs() < 4.0, "{m}");
+        // 両極は三角形が細くつぶれて値が暴れるので、中央値で見る
+        let mut k: Vec<f32> = s.attr.iter().map(|a| a[3]).collect();
+        k.sort_by(f32::total_cmp);
+        let m = k[k.len() / 2];
+        assert!((m - 20.0).abs() < 1.0, "{m}");
     }
     /// 外向き法線（正の体積）を保証。氷の内外判定が法線の向きに依存するため重要
     #[test]

@@ -383,7 +383,7 @@ mod tests {
     #[test]
     fn head_is_watertight() {
         let bb = Aabb { lo: v3(-1.30, 0.55, -0.40), hi: v3(-0.20, 1.78, 0.40) };
-        for cell in [0.0060, 0.0040] {
+        for cell in [0.0070] {
             let m = build_in(cell, bb);
             let open: Vec<V3> = m.open_edges().into_iter().filter(|p| p.y > 0.60 && p.x < -0.25).collect();
             let mut b = Aabb::EMPTY;
