@@ -63,7 +63,7 @@ int gemObject(World&w,int cut,int col,bool fruit,bool seed){int c0=col;if(fruit&
   return gObj[k]=w.s.object({Scene::G(cutMesh(cut),gMat[col]),Scene::G(seedMesh(cut),sm[c0])});}
 static vec3 qrot(vec4 q,vec3 v){vec3 u=q.xyz();return v+cross(u,cross(u,v)+v*q.w)*2.f;}
 Xf gemXf(const GemBody&b){return xfBasis(qrot(b.q,{1,0,0})*b.s,qrot(b.q,{0,1,0})*b.s,qrot(b.q,{0,0,1})*b.s,b.x);}
-int pickGemCol(Rng&r){static const float W[NGEM]={1.2f,1.0f,1.0f,1.1f,1.15f,1.3f,1.3f,1.7f,.7f,.8f,1.0f,.7f,0};float s=0;for(float x:W)s+=x;float u=r.f()*s;for(int i=0;i<NGEM;i++){if(u<W[i])return i;u-=W[i];}return DIAMOND;}
+int pickGemCol(Rng&r){static const float W[NGEM]={1.05f,.95f,.9f,1.1f,1.15f,1.6f,1.6f,2.7f,.7f,.75f,.9f,.7f,0};float s=0;for(float x:W)s+=x;float u=r.f()*s;for(int i=0;i<NGEM;i++){if(u<W[i])return i;u-=W[i];}return DIAMOND;}
 int pickGemCut(Rng&r){static const float W[NCUT]={2.2f,1.1f,1.0f,1.0f,.8f,.6f,2.0f,.4f,.5f,0};float s=0;for(float x:W)s+=x;float u=r.f()*s;for(int i=0;i<NCUT;i++){if(u<W[i])return i;u-=W[i];}return BRILLIANT;}
 // ------------------------------------------------------------------ settling: Jacobi XPBD, bodies = sphere compounds, statics = triangle meshes (closest-point queries)
 struct PQ{const Mesh*const*ms;vec3 best;bool hit=false;};

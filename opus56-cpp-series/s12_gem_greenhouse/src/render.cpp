@@ -12,6 +12,7 @@
 #endif
 namespace {
 enum { M_OPAQUE=1, M_TRANS=2, M_LIGHT=4 };
+static float envf(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
 struct Ray { vec3 o,d; float tn=0; };
 struct MedStack { int8_t s[6]; int n=0; int top()const{return n?s[n-1]:-1;} void push(int m){if(n<6)s[n++]=m;} void pop(int m){for(int i=n-1;i>=0;i--)if(s[i]==m){for(int j=i;j<n-1;j++)s[j]=s[j+1];n--;return;}} };
 struct Photon { vec3 p; vec3 f; vec3 wi; };
@@ -19,7 +20,7 @@ static thread_local float gTime=.5f; // shutter time of the current path
 
 struct Renderer {
   Scene&S; RTCDevice dev; RTCScene top; std::vector<Geo*> topGeo; std::vector<int> instOf; std::vector<RTCScene> sssScenes; float eps=2e-5f;
-  std::vector<Photon> ph; std::vector<uint32_t> cellStart; float cell=.01f; uint32_t hsize=0; float phR=.008f; bool usePh=false; float pixAng=.0005f; float clampV=12,o_glint=130; int maxDepth=24;
+  std::vector<Photon> ph; std::vector<uint32_t> cellStart; float cell=.01f; uint32_t hsize=0; float phR=.008f; bool usePh=false; float pixAng=.0005f; float clampV=12,o_glint=envf("GLT",150.f),o_gcos=std::cos(envf("GDG",2.2f)*PI/180); int maxDepth=24;
   RTCGeometry makeGeo(Geo*g,unsigned mask){
     RTCGeometry e;
     if(g->type==0){auto&m=g->mesh;if(m.N.size()!=m.P.size())m.normals();m.P.reserve(m.P.size()+2);e=rtcNewGeometry(dev,RTC_GEOMETRY_TYPE_TRIANGLE);rtcSetSharedGeometryBuffer(e,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,m.P.data(),0,12,m.P.size());rtcSetSharedGeometryBuffer(e,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT3,m.F.data(),0,12,m.F.size());}
@@ -131,7 +132,7 @@ struct Renderer {
             vec2 u=sm.d2();float g=M.g,c;if(std::fabs(g)<1e-3f)c=1-2*u.x;else{float q=(1-g*g)/(1-g+2*g*u.x);c=(1+g*g-q*q)/(2*g);}float s=std::sqrt(std::max(0.f,1-c*c));Frame f(ray.d);vec3 nd=f.toWorld({s*std::cos(2*PI*u.y),s*std::sin(2*PI*u.y),c});lastPdf=phase(c);lastP=p;hemi=false;spec=false;caus=false;ray={p,nd,0};depth++;
             if(depth>3){float q=std::min(.96f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}}
         beta*=vexp(M.sigA*-std::min(tmax,20.f));}
-      if(!ok){vec3 e=S.env?S.env(ray.d):vec3(0);add(e);if(spec&&!hadDiff){float c=dot(ray.d,S.sun.dir);if(depth==0){if(c>S.sun.cosA)add(S.sun.E/(PI*sqr(S.sun.sinA)));}else if(c>.99961f){/* glints: sun and aureole as a 1.6 degree disc of the same power */vec3 g=S.sun.E/(PI*7.8e-4f);float m=maxc(g*beta);add(g*(m>o_glint?o_glint/m:1.f));}}if(!avDone){av.alb=avb*vmin(e,vec3(1));}break;}
+      if(!ok){vec3 e=S.env?S.env(ray.d):vec3(0);add(e);if(spec&&!hadDiff){float c=dot(ray.d,S.sun.dir);if(depth==0){if(c>S.sun.cosA)add(S.sun.E/(PI*sqr(S.sun.sinA)));}else if(c>o_gcos){/* glints: sun and aureole as a wider disc of the same power, so that every heap has its share of flashes */vec3 g=S.sun.E/(PI*(1-o_gcos*o_gcos));float m=maxc(g*beta);add(g*(m>o_glint?o_glint/m:1.f));}}if(!avDone){av.alb=avb*vmin(e,vec3(1));}break;}
       if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0);if(c<=0||(prim&&!q.camVisible)){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
         vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(!caus){float w=1;if(!spec){float pl=quadPdf(qi,lastP,lastN,hemi,length(h.p-lastP),c);w=lastPdf/(lastPdf+pl);}if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
       auto&mt=S.mats[h.mat];Surf s;s.n=h.ns;s.T=h.T;if(mt.eval)mt.eval(h,s);
