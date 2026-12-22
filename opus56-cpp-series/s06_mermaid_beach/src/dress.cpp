@@ -1,4 +1,5 @@
 // dress.cpp — seaside gown: tailored bodice from the posed body, XPBD-simulated silk skirt + chiffon overskirt, trims
+#include <unordered_map>
 #include "world.h"
 #include "human.h"
 #include "cloth.h"
@@ -39,6 +40,12 @@ static Cloth simSkirt(const std::vector<vec3>&waist,float off,float gather,float
   c.wind=[ph](vec3 p,int){float a=noise(p*6.f+ph)*1.3f;return vec3(1.0f+a,.15f,-.10f-a*.6f);};c.thick=.0030f;c.fric=.55f;
   const float q=.6f;c.damp=.988f;c.run(150*q,12);c.damp=.965f;c.run(60*q,12);c=c.up();c.wind=nullptr;c.thick=.0024f;c.damp=.97f;c.run(60*q,12);if(gDetail>=.8f){c=c.up();c.damp=.5f;c.run(1,6);} // finals: only a smoother surface through the same folds
   return c;}
+// two separately draped layers can come to rest in exactly the same surface and flicker through each other: lift the outer one clear
+static void separateLayers(Mesh&outer,const Mesh&inner){const float c=.005f;auto key=[&](int x,int y,int z){return (uint64_t(uint32_t(x)&0x1fffff)<<42)|(uint64_t(uint32_t(y)&0x1fffff)<<21)|(uint32_t(z)&0x1fffff);};std::unordered_map<uint64_t,std::vector<uint32_t>> g;for(uint32_t i=0;i<inner.P.size();i++){vec3 p=inner.P[i]/c;g[key((int)std::floor(p.x),(int)std::floor(p.y),(int)std::floor(p.z))].push_back(i);}
+  std::vector<vec3> off(outer.P.size(),vec3(0));pfor(outer.P.size(),[&](size_t i){vec3 p=outer.P[i],q=p/c;int X=(int)std::floor(q.x),Y=(int)std::floor(q.y),Z=(int)std::floor(q.z);float bd=1e9f;int bi=-1;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)for(int e=-1;e<=1;e++){auto it=g.find(key(X+a,Y+b,Z+e));if(it==g.end())continue;for(auto v:it->second){float d=length2(inner.P[v]-p);if(d<bd){bd=d;bi=v;}}}
+    if(bi<0)return;vec3 n=normalize(inner.N[bi]);if(dot(n,outer.N[i])<0)n=-n;/* both meshes are wound the same way: +n is the outside */float d=dot(p-inner.P[bi],n);if(d<.0020f&&d>-.0046f)off[i]=n*((.0020f-d)*smooth(-.0046f,-.0020f,d));},4096);
+  for(size_t i=0;i<off.size();i++)outer.P[i]+=off[i];outer.normals();
+  size_t U=0;while(U<outer.UV.size()&&outer.UV[U].y==0)U++;for(size_t r=0;U>1&&r+U<=outer.N.size();r+=U)outer.N[r]=outer.N[r+U-1]=normalize(outer.N[r]+outer.N[r+U-1]);} // close the seam of the wrapped grid
 void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCol&bc=bcol();(void)bc;(void)H;
   // ---- materials ----
   auto weave=[](vec2 q,float pix){ // satin weave micro relief, q in mm
@@ -85,5 +92,5 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
   }
   // ---- skirts ----
   Mesh sk=cached("skirtB3",[&]{Cloth c=simSkirt(waist,.0f,1.6f,.94f,1.55f,3,.07f,.02f,.16f);return c.mesh();});S.add(sk,mSat);
-  Mesh tl=cached("chiffB3",[&]{Cloth c=simSkirt(waist,.006f,2.1f,1.18f,2.15f,11,.03f,.0f,.24f);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
+  Mesh tl=cached("chiffB4",[&]{Cloth c=simSkirt(waist,.006f,2.1f,1.18f,2.15f,11,.03f,.0f,.24f);Mesh m=c.mesh();separateLayers(m,sk);return m;});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
 }
