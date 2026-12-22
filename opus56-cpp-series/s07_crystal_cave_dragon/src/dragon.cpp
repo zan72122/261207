@@ -68,8 +68,8 @@ float dragonSDF(vec3 p){vec3 h=P().HdI.pt(p);float hd=(length(h-vec3(0,0,.02f))<
   float d=smin(hd,b,.030f);if(length(h)<.24f)d=smin(d,horn(h)*HS,.0045f);d=smin(d,plateSDF(p),.0045f);d=smin(d,claws(p),.0016f);return d;}
 void attrs(vec3 p,vec3 n,vec4&A,vec2&uv){vec3 h=P().HdI.pt(p);float hs=length(h)<.22f?headSDF(h)*HS:1.f,b=bodyOnly(p);bool head=hs<b;
   float hc=length(h)<.24f?horn(h)*HS:1.f,cl=claws(p),pl=plateSDF(p),base=std::min(hs,b);float hk=smooth(.0012f,-.0012f,std::min(hc,cl)-base),pk=smooth(.0016f,-.0016f,pl-base);
-  float belly=bellyMask(p);if(head){ // underside of jaw and muzzle in the belly colour, fading up on the cheeks
-    float dm=sdEll(vec3(std::fabs(h.x),h.y,h.z),{0,-.052f,.070f},{.068f,.044f,.084f});belly=smooth(.006f,-.006f,dm);}
+  float belly=bellyMask(p),hw=smooth(.010f,-.010f,hs-b);if(hw>0){ // underside of jaw and muzzle in the belly colour, fading up on the cheeks
+    float dm=sdEll(vec3(std::fabs(h.x),h.y,h.z),{0,-.052f,.070f},{.068f,.044f,.084f});belly=mix(belly,smooth(.007f,-.007f,dm),hw);}
   float blush=0;for(int s:{1,-1}){vec3 c(s*.0800f,-.024f,.056f);blush+=std::exp(-length2(h-c)/sqr(.0205f));}
   float in=smooth(.0012f,-.0010f,mouthCut(h))*(length(h)<.2f);float pad=0;for(int s:{1,-1}){pad=std::max(pad,smooth(.0190f,.0145f,length(p-vec3(s*.106f,.036f,.168f))));for(int k=-1;k<=1;k++)pad=std::max(pad,smooth(.0075f,.0050f,length(p-vec3(s*(.106f+k*.0195f),.0525f-.007f*std::abs(k),.1730f))));}
   A=vec4(belly,hk>pk?hk:-pk,sat(blush),in>.02f?-in:pad);float back=n.y*.5f+.5f;uv={back,head?1.f:0.f};(void)n;}
@@ -86,7 +86,7 @@ void buildDragon(World&w){Scene&S=w.s;Pose&o=P();Xf X=o.W,HX=o.W*o.Hd;
       vec3 cream=mix(oklch(.915f,.050f,82),oklch(.88f,.065f,58),sat(.4f+.6f*n));vec3 c=mix(mint,cream,smooth(.25f,.75f,belly+.10f*n2));c=mix(c,oklch(.74f,.135f,16),.62f*blush);
       c=mix(c,mix(oklch(.86f,.070f,75),oklch(.93f,.040f,90),sat(.5f+n)),horn);c=mix(c,mix(oklch(.74f,.130f,350),oklch(.82f,.095f,20),sat(.5f+n)),plate);c=mix(c,oklch(.80f,.095f,12),.8f*pad);c=mix(c,oklch(.62f,.135f,14),in);
       s.base=c;s.sss=true;s.sssW=.80f;s.sssMfp=mix(vec3(2.4f,1.7f,1.3f),vec3(3.0f,1.5f,1.0f),std::max(belly,in))*.001f;s.ior=1.45f;s.spec=1.1f;s.rough=.42f+.08f*n;s.coat=.30f+.5f*in+.3f*horn;s.coatRough=mix(.26f,.08f,std::max(in,.6f*horn));s.sheen=oklch(.86f,.07f,200)*.10f;
-      if(h.pix<.0022f){float k=(1-in)*(1-horn)*(1-.8f*pad);float e=std::max(.00025f,h.pix*.6f);float big=mix(1.f,.45f,belly);s.n=bump(h.ns,p,e,[&](vec3 q){Vor v=worley(q*vec3(210.f,235.f,210.f)+vec3(.4f*noise(q*60.f)),.80f);float r=.00075f*big*smooth(.0f,.34f,v.f2-v.f1)*(.65f+.5f*v.id.x);if(h.pix<.0007f)r+=.00006f*noise(q*900.f);return r*k+.0004f*horn*std::sin(q.y*700)+.00012f*in*noise(q*420.f);});}};
+      if(h.pix<.0022f){float k=(1-in)*(1-horn)*(1-.8f*pad);float e=std::max(.00025f,h.pix*.6f);float big=mix(1.f,.45f,belly);s.n=bump(h.ns,p,e,[&](vec3 q){/* gecko-like: soft round granules that meet in shallow valleys, a few larger ones, not cracked plates */Vor v=worley(q*vec3(225.f,250.f,225.f)+vec3(.35f*noise(q*60.f)),.72f);float R=.52f+.20f*v.id.x;float dome=std::max(0.f,1-sqr(v.f1/R));float r=.00062f*big*(.55f+.75f*v.id.y*v.id.y)*dome*(1+.35f*(1-dome))+.00010f*fbm(q*90.f,2);if(h.pix<.0007f)r+=.00006f*noise(q*900.f);return r*k+.0004f*horn*std::sin(q.y*700)+.00012f*in*noise(q*420.f);});}};
   int mSk=S.mat(sk);
   Material me;me.name="wingMembrane";me.eval=[](const Hit&h,Surf&s){vec2 u=h.uv;float n=fbm(h.po*24.f,3);vec3 a=oklch(.80f,.100f,355),b=oklch(.76f,.105f,320);vec3 c=mix(a,b,smooth(.2f,1.f,u.y+.2f*n));
       // veins: branch from the bones towards the trailing edge
