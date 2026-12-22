@@ -42,7 +42,7 @@ export function buildHall(pk) {
   const g = new T.Group(), snow = mat({ vs: VS, fs: SNOW + /* glsl */`in vec3 vP,vN;in vec4 vL;void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);float fd=smoothstep(19.,6.,d);float cv;vec3 n=chisel(vP,lumps(vP,gn,.8,fd),cv);
  // 手彫りの面取り（場所ごとに向きの違う浅い削り面）と、くぼみに残る青い影
  vec3 al=SNOWA*mix(vec3(.945,.975,.99),vec3(1.01),smoothstep(.3,.7,n3(vP*11.).z*.6+n3(vP*3.).y*.4));
- al*=mix(vec3(1.),vec3(.70,.80,.90),cv*.55);vec3 Lr=vL.rgb;Lr+=vec3(.052,.080,.094)*smoothstep(.16,.0,lum(Lr));/* 雪の壁を透けてくる光: 奥まった所も黒く潰さない */ oC=vec4(shadeSnow(vP,n,gn,Lr,max(vL.a,.10),al,v,d),1.);}` });
+ al*=mix(vec3(1.),vec3(.70,.80,.90),cv*.55);vec3 Lr=vL.rgb;Lr+=vec3(.052,.080,.094)*smoothstep(.16,.0,lum(Lr));/* 雪の壁を透けてくる光: 奥まった所も黒く潰さない */ {float lw=lum(Lr);Lr=mix(Lr,lw*vec3(.93,1.02,1.05),.35)*(1.+.95*smoothstep(.62,.06,lw));} oC=vec4(shadeSnow(vP,n,gn,Lr,max(vL.a,.10),al,v,d),1.);}` });
   const lods = [], coarse = (geo, c) => { const lo = lodIndex(geo, c), hi = geo.index; return on => geo.setIndex(on ? lo : hi); }; // 屈折用の下絵だけに使う粗い網目
   for (const k of ['hallBack', 'hallSide']) { const m = new T.Mesh(pk.geo(k, { l: 'aL' }), snow); m.frustumCulled = false; g.add(m); lods.push(coarse(m.geometry, .055)); }
   // 床
@@ -86,15 +86,15 @@ void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;vec3 gn=normalize(vN
  float nz=n3(vP*1.9).x*.5+n3(vP*5.1).z*.5+(n3(vP*12.7).y-.5)*.55+(n3(vP*23.3).x-.5)*.30;float melt=smoothstep(.34,.62,w.y+(nz-.5)*.42*step(.02,w.y));
  float ek=w.y>.02?smoothstep(.10,.40,w.y+(nz-.5)*.30)*(1.-smoothstep(.40,.85,w.y+(nz-.5)*.30)):0.;vec3 bn=normalize(gn+vec3(gm.x,0.,gm.y)*(.040+.070*ek)*(1.-melt*.6));float cv;vec3 n=rake(vP,lumps(vP,bn,.75,fr),fr*(1.-.45*smoothstep(.0,.25,w.y)),cv);
  float ao=L.a;vec3 E=L.rgb;float wetS=smoothstep(.02,.30,w.y);vec3 snowA=mix(FLOORA,${O(.84, .060, 205)},wetS*.85)*mix(vec3(1.),${O(.70, .085, 222)},ek*(1.-melt)*.80)*mix(vec3(1.),vec3(.78,.86,.94),cv*.42);
- float hd=max(length(vP.xz-uHem.xy)-uHem.z,0.),hemc=1.-uHem.w*(.60*exp(-hd/.045)+.22*exp(-hd/.20));vec3 c; // 裾のすぐ下の接触影
+ float hd=max(length(vP.xz-uHem.xy)-uHem.z,0.),hemc=1.-uHem.w*(.50*exp(-hd/.030)+.20*exp(-hd/.16));vec3 c; // 裾のすぐ下の接触影
  if(melt<.999){c=shadeSnow(vP,n,bn,E,ao,snowA,V,d);c*=mix(SHADOWC*1.5,vec3(1.),hemc);}
- /* 水の通り道（ある深さから先）は苔ではなく小石の小川。浅い所は濡れた苔のまま */ float chan=smoothstep(.0024,.0046,w.x+(n3(vP*7.3).x-.5)*.0022+(n3(vP*17.).y-.5)*.0010),mo=w.w*(1.-chan);
+ /* 水の通り道（ある深さから先）は苔ではなく小石の小川。浅い所は濡れた苔のまま */ float chan=smoothstep(.0046,.0074,w.x+(n3(vP*7.3).x-.5)*.0034+(n3(vP*17.).y-.5)*.0014),mo=w.w*(1.-chan);
  if(melt>.001){vec3 pp=vP;float dp=max(w.x,0.);vec3 T1=refract(-V,vec3(0.,1.,0.),.75);pp+=T1*dp*1.5;float grow=smoothstep(.015,.17,mo+.06*(n3(pp*6.3).y-.5)),bk=smoothstep(.0035,.012,w.x)*(1.-smoothstep(.04,.2,mo));float oc=occl(vP,gn)*hemc*mix(1.,.80,mo)*mix(.62,1.,smoothstep(.45,.80,w.y));vec3 sl=sunLight(vP+vec3(0.,.01,0.),5.);vec3 gc=vec3(0.);if(grow<.99&&bk<.99)gc=stream(vec3(vP.x,0.,vP.z),T1,.030+dp*1.1,E*ao*oc,sl,length(fwidth(vP.xz)));if(grow>.01){vec3 g=ground(pp,1.);float bmp=n3(pp*4.).x-n3((pp+vec3(.02,0.,.01))*4.).x;gc=mix(gc,g*(aoTint(E,ao*oc)+sl*max(uSun.y+bmp*1.8,0.)),grow);}c=mix(c,gc,melt);}
  // 水の層（厚みのある水面: フレネル反射＋吸収＋メニスカス）
  float dep=w.x;float wa=smoothstep(.0008,.0032,dep)*(1.-.94*smoothstep(.10,.45,mo));
  if(wa>.001){vec2 rp=vec2(0.);float t=uTime;vec4 r1=n3(vec3(vP.xz*.9+vec2(t*.013,-t*.017),t*.03)),r2=n3(vec3(vP.xz*2.3-vec2(t*.03,t*.02),t*.05));rp=(vec2(r1.x,r1.y)-.5)*.05+(vec2(r2.x,r2.y)-.5)*.035;for(int i=0;i<8;i++){vec4 q=uRip[i];float a=t-q.z;if(a>2.2||a<0.)continue;vec2 e=vP.xz-q.xy;float l=length(e),k=l-a*.16;rp+=e/(l+1e-4)*sin(k*150.)*exp(-sq(k*26.))*exp(-a*1.8)*.42*q.w;}{float mt=exp(-dep*170.);gw*=mt;float gl=length(gw);gw*=min(1.,.16/max(gl,1e-4));} // 水面は水平。傾くのは水際の薄い縁だけ
   vec3 wn=normalize(vec3(-gw.x+rp.x,1.,-gw.y+rp.y));if(dot(wn,V)<.08)wn=normalize(wn+V*(.09-dot(wn,V)));
-  float F=F_S(.02,sat(dot(wn,V)));vec3 R=reflect(-V,wn);R.y=abs(R.y);vec3 rf=mirror(vP,R);rf/=1.+.34*lum(rf);vec3 ab=exp(-dep*vec3(9.,2.2,2.0)*4.5);vec3 sl=sunLight(vP+vec3(0.,.01,0.),4.);
+  float F=F_S(.02,sat(dot(wn,V)));vec3 R=reflect(-V,wn);R.y=abs(R.y);vec3 rf=mirror(vP,R);rf/=1.+.62*lum(rf);vec3 ab=exp(-dep*vec3(9.,2.2,2.0)*4.5);vec3 sl=sunLight(vP+vec3(0.,.01,0.),4.);
   float bed=smoothstep(.0035,.012,dep)*(1.-smoothstep(.04,.2,mo));vec3 bp=vP+refract(-V,wn,.75)*(.034+dep*1.1);vec3 bedL;if(bed>.004){vec3 bE=E*ao*occl(vP,gn)*hemc;float pd=1.;for(int i=0;i<5;i++){vec4 q=uPad[i];if(q.w>0.)pd*=1.-.55*q.w*smoothstep(q.z*1.15,q.z*.45,length(bp.xz+vec2(.02,.01)-q.xy));}bE*=pd;bedL=stream(vec3(vP.x,0.,vP.z),refract(-V,wn,.75),.034+dep*1.1,bE,sl*pd,length(fwidth(vP.xz)));c=mix(c,bedL,bed);}vec3 body=c*ab+irrAvg(vP)*(1.-ab)*${O(.80, .095, 200)}*mix(.70,.35,smoothstep(.05,.3,mo));float ca=pow(sat(1.-abs(n3(vec3(bp.xz*1.5+wn.xz*1.2,t*.06)).x-.5)*7.),3.)+.7*pow(sat(1.-abs(n3(vec3(bp.xz*2.6-wn.xz,t*.08)).y-.5)*7.),3.);body+=c*(sl*.45+E*.55)*ca*bed;
   vec3 wc=body*(1.-F)+rf*F+specB(wn,V,uSun,.09,.02)*sl*2.;float men=smoothstep(.0006,.0022,dep)*smoothstep(.0075,.0030,dep)*(1.-smoothstep(.1,.4,mo));wc+=(irrAvg(vP)*.10+rf*.16)*men;c=mix(c*mix(1.,.72,smoothstep(.0,.0010,dep)),wc,wa);}
  oC=vec4(c,1.);}` });
