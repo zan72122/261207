@@ -121,7 +121,7 @@ struct Renderer {
     vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1,nfilm=0;float gl=1;bool avDone=false;vec3 avb(1);
     auto add=[&](vec3 c){c=c*beta;if(!(c.x>=0&&c.y>=0&&c.z>=0)||!std::isfinite(c.x+c.y+c.z))return;if(hadDiff){float m=maxc(c);if(m>clampV)c*=clampV/m;}else{float m=maxc(c);if(m>200)c*=200/m;}L+=c;};
     for(int depth=0;depth<maxDepth;){
-      Hit h;h.t=INF;bool ok=isect(ray,h,INF,~0u);float tmax=ok?h.t:60.f;int med=ms.top();
+      Hit h;h.t=INF;bool ok=isect(ray,h,INF,~0u);const float eps=ok?std::max(this->eps,1.5e-6f*(std::max({std::fabs(h.p.x),std::fabs(h.p.y),std::fabs(h.p.z)})+h.t)):this->eps;/* float precision shrinks with distance: far letters shadowed themselves */float tmax=ok?h.t:60.f;int med=ms.top();
       if(ok&&med<0&&S.fogCol){float y=ray.o.y,dy=ray.d.y*tmax,H=S.fogH;float a=std::exp(-std::max(y,-30.f)/H),k=std::fabs(dy)<1e-2f?1.f:(1-std::exp(-dy/H))/(dy/H);vec3 T=vexp(S.fogBeta*(-tmax*a*k));add(S.fogCol(ray.d)*(vec3(1)-T));beta*=T;}
       if(med>=0){auto&M=S.media[med];if(M.sigS>0){float t=0;bool sc=false;while(true){t-=std::log(std::max(1e-7f,1-sm.r()))/M.sigS;if(t>=tmax)break;if(!M.dens||sm.r()<M.dens(ray.o+ray.d*t)){sc=true;break;}}
           if(sc){beta*=vexp(M.sigA*-t);vec3 p=ray.o+ray.d*t;if(!avDone){avDone=true;av.alb=avb*oklch(.93f,.03f,215);av.nrm=-ray.d*.2f;}hadDiff=true;if(++ndiff>12)break;

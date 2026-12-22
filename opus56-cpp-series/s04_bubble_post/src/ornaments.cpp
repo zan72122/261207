@@ -36,6 +36,7 @@ void buildOrnaments(World&w){Scene&S=w.s;Human&H=princess().H;const VoxSDF&F=bod
     return n;};
   int nb=scatter(D.bodice,9000,5,[&](vec3 p,vec2,Rng&){vec3 d=p-D.axis;float side=dot(normalize(vec3(d.x,0,d.z)),D.fw);float t=(p.y-D.botY)/(D.topY-D.botY);float band=smooth(.72f,.98f,t)+gauss(t-(.55f+.35f*dot(normalize(vec3(d.x,0,d.z)),cross(D.fw,vec3(0,1,0)))),.13f)*.9f+smooth(.22f,.02f,t)*.8f;return sat(band)*smooth(-.3f,.3f,side)*.75f;},.82f,.0004f,.0125f);
   onSkirt=1;int ns=scatter(D.tulle,60000,6,[&](vec3 p,vec2 uv,Rng&){float v=uv.y;float n=.5f+.8f*fbm(vec3(p.x*5,p.y*3.5f,p.z*5),3);float top=smooth(.50f,.03f,v)*.75f;float hem=smooth(.60f,.93f,v)*.45f;float mid=.05f;return sat((top+hem+mid)*smooth(.38f,.72f,n))*(v>.985f||v<.03f?0.f:1.f)*.8f;},1.30f,.0006f,.019f);
+  ns+=scatter(D.skirt,30000,8,[&](vec3 p,vec2 uv,Rng&){float v=uv.y,n=.5f+.8f*fbm(vec3(p.x*6,p.y*4,p.z*6)+vec3(5),3);return smooth(.62f,.74f,v)*smooth(.90f,.84f,v)*smooth(.30f,.62f,n)*.6f;},1.15f,.0004f,.021f); // a garland on the satin below the veil
   printf("applique bodice %d skirt %d\n",nb,ns);
   // ---- tiara: silver band on the hair with ice crystals, scrolls and pearls ----
   {auto tp=[&](float th,float rise){float a=th*PI/180;vec3 Q(.80f*std::sin(a),7.62f+.30f*std::cos(a)-.10f*(1-std::cos(a)),.12f+.72f*std::cos(a));vec3 p=HX.pt(Q);for(int k=0;k<10;k++){float d=F(p);p-=F.grad(p)*(d-D.tiaraLift-.011f*sqr(th/78.f));}vec3 up=normalize(HX.vec(normalize(vec3(.12f*std::sin(a),.93f,.36f*std::cos(a)))));return p+up*rise;};
