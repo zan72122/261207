@@ -197,7 +197,7 @@ def build(N=45000, t=0.0, seed=20261222, n_lock=64, n_mid=760):
     Lp = grow(head, LR, lift_l, LL, t, None)
     # clumping: guides are attracted to their lock's own streamline after the release
     s = np.linspace(0, 1, STEPS)
-    a = .58 * ss(.18, .70, s) + .14 * ss(.8, 1, s)
+    a = .50 * ss(.18, .70, s) + .10 * ss(.8, 1, s)
     Gp = Gp + (Lp[m2l] - Gp) * a[None, :, None]
     # hairs
     dh, h2m = cKDTree(MR * A).query(roots * A + rng.normal(0, .0016, roots.shape))
@@ -221,7 +221,7 @@ def build(N=45000, t=0.0, seed=20261222, n_lock=64, n_mid=760):
     r = np.arange(N)[:, None]
     pos = pos[r, i0] * (1 - w) + pos[r, i0 + 1] * w
     # individual waviness, flyaways
-    fly = (rng.random(N) < .045)[:, None, None]
+    fly = (rng.random(N) < .085)[:, None, None]
     ph = rng.uniform(0, 6.28, (N, 3))[:, None]
     fr = rng.uniform(16, 30, (N, 1, 1))
     wav = np.sin(s[None, :, None] * fr + ph) * (.0011 + .0060 * fly) * ss(.08, .5, s)[None, :, None]
@@ -232,11 +232,11 @@ def build(N=45000, t=0.0, seed=20261222, n_lock=64, n_mid=760):
     q = pos[:, 1:k].reshape(-1, 3)
     sd, n = head.query(q)
     pos[:, 1:k] = (q + n * np.clip(.0016 - sd, 0, .02)[:, None]).reshape(N, k - 1, 3)
-    rad = (7.8e-5 * (1 - .22 * s) * (1 - ss(.72, 1, s) * .72))[None] * rng.uniform(.8, 1.2, (N, 1))
-    tint = np.clip(.5 + .22 * (rng.random(n_lock)[m2l[h2m]] - .5) * 2 + .18 * (rng.random(len(MR))[h2m] - .5) * 2 + rng.normal(0, .10, N), 0, 1)
+    rad = (6.6e-5 * (1 - .22 * s) * (1 - ss(.72, 1, s) * .72))[None] * rng.uniform(.65, 1.35, (N, 1))
+    tint = np.clip(.5 + .22 * (rng.random(n_lock)[m2l[h2m]] - .5) * 2 + .18 * (rng.random(len(MR))[h2m] - .5) * 2 + rng.normal(0, .19, N), 0, 1)
     out = dict(pos=pos, rad=rad, tint=tint)
     out.update(_baby(head, rng))
-    out["braids"], out["pearls"] = _braids(head, t, rng)
+    out["braids"], out["pearls"], out["combs"] = _braids(head, t, rng)
     out["wisps"] = _wisps(head, t, rng)
     return out
 
@@ -295,42 +295,47 @@ def _smooth(P, it):
 
 
 def _braids(head, t, rng):
-    """one three-strand plait on each side, from the temple round to the back, with small pearls woven in"""
-    out, pearls = [], []
+    """a slim two-strand twist on each side: it grows out of the hairline, hugs the head and ends under a shell comb"""
+    out, pearls, combs = [], [], []
+    k = 140
     for s in (1, -1):
-        c = _smooth(_scalp_path(head, (s * .062, -.094, 1.575), .185, 120, .0145, np.array([s * .05, 0, .02])), 30)
+        c = _smooth(_scalp_path(head, (s * .060, -.092, 1.578), .150, k, .0062, np.array([s * .05, 0, .05])), 40)
         T = unit(np.gradient(c, axis=0))
         _, n = head.query(c)
         B = np.cross(T, n)
-        u = np.linspace(0, 1, 120)
-        w = .0092 * (1 - .25 * u) * ss(0, .05, u) + .001
-        turns = 2 * np.pi * 5.2 * u
-        for j in range(3):
-            a = turns + j * 2 * np.pi / 3
-            path = c + B * (np.sin(a) * w)[:, None] + n * (np.sin(2 * a) * w * .42)[:, None]
-            out.append(_strand_bundle(path, .0049 * (1 - .25 * u), 620, rng))
-        for m in range(8, 112, 14):
-            pearls.append((*(c[m] + n[m] * .0075 + B[m] * .002 * (-1) ** m), .0036))
-    return out, np.array(pearls)
+        u = np.linspace(0, 1, k)
+        w = .0040 * ss(-.05, .30, u) + .0003
+        for j in range(2):
+            a = 2 * np.pi * 3.1 * u + j * np.pi
+            path = c + B * (np.cos(a) * w)[:, None] + n * (np.sin(a) * w * .62 + .0015 * ss(0, .3, u))[:, None]
+            out.append(_strand_bundle(path, .0010 + .0034 * ss(-.02, .32, u), 900, rng, frizz=.00018))
+        for m in range(30, 112, 16):
+            pearls.append((*(c[m] + n[m] * .0082), .0021 + .0009 * u[m]))
+        m = 128
+        combs.append((c[m] + n[m] * .0045, n[m], T[m]))
+    return out, np.array(pearls), combs
 
 
 def _wisps(head, t, rng):
-    """soft face-framing locks: each one is a few thin strands that separate and curl towards the tip"""
+    """soft face-framing locks: flat ribbons of many fine strands sharing one curl, opening towards the tip"""
     out = []
-    for s, z, y0, L, seed in ((1, 1.553, -.083, .27, 0), (-1, 1.550, -.085, .30, 1), (-1, 1.560, -.090, .20, 2), (1, 1.562, -.089, .17, 3)):
+    for s, z, y0, L, seed in ((1, 1.553, -.083, .26, 0), (-1, 1.550, -.085, .29, 1), (-1, 1.560, -.090, .18, 2), (1, 1.562, -.089, .16, 3)):
         k = 64
         u = np.linspace(0, 1, k)
-        for j in range(4):
-            r_ = np.random.default_rng(seed * 10 + j)
-            ph, sp = r_.uniform(0, 6.28), r_.uniform(.8, 1.2)
-            Lj = L * r_.uniform(.72, 1.06)
-            curl = .0045 + .013 * u
-            x = .0705 + .016 * u + curl * np.sin(u * 8.5 * sp + ph * .35 + seed * 1.7 - .5 * t) * ss(.03, .35, u)
-            y = y0 + .002 * j + .020 * u + .125 * u ** 2.2 + curl * np.cos(u * 8.5 * sp + ph * .35 + seed - .5 * t) * ss(.03, .35, u)
-            zz = z - .002 * j - Lj * .86 * u + .05 * u ** 3
-            path = np.stack([s * x, y, zz], -1) + (r_.normal(0, .0055, 3))[None] * ss(.1, .9, u)[:, None]
+        base = np.random.default_rng(seed + 40).uniform(0, 2.0)
+        for j in range(11):
+            r_ = np.random.default_rng(seed * 20 + j)
+            v = (j - 5) / 5                                                # position across the ribbon
+            Lj = L * (1 - .30 * abs(v) ** 1.5) * r_.uniform(.84, 1.06)
+            ph = base + r_.normal(0, .16) + .22 * v
+            curl = (.0035 + .0150 * u) * r_.uniform(.88, 1.12)
+            f = u * 7.6 + ph + seed * 1.7 - .5 * t
+            x = .0705 + .014 * u + curl * np.sin(f) * ss(.03, .35, u)
+            y = y0 + .0042 * v * (1 + 1.4 * u) + .018 * u + .120 * u ** 2.2 + curl * np.cos(f) * ss(.03, .35, u)
+            zz = z - .0012 * abs(v) - Lj * .88 * u + .045 * u ** 3
+            path = np.stack([s * x, y, zz], -1) + r_.normal(0, .0028, 3)[None] * ss(.15, 1, u)[:, None]
             sd, n = head.query(path)
-            path = _smooth(path + n * np.clip(.004 - sd, 0, .03)[:, None], 8)
-            r = .0014 * ss(0, .10, u) * (1 - .45 * u) + .0007 + .0022 * ss(.6, 1, u)
-            out.append(_strand_bundle(path, r, 105, rng, frizz=.0010))
+            path = _smooth(path + n * np.clip(.0035 - sd, 0, .03)[:, None], 8)
+            r = .0011 * ss(0, .08, u) + .0006 + .0011 * np.sin(np.pi * u) - .0009 * ss(.7, 1, u)
+            out.append(_strand_bundle(path, r, 62, rng, frizz=.0005))
     return out

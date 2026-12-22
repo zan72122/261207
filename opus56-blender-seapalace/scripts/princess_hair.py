@@ -64,10 +64,10 @@ def build(collection, head_M=None, lod="final", frame=0):
         import princess_pose as pp
         head_M = np.array(pp.PLACE, float) @ np.array(pp.HEAD_M, float)
     M = Matrix(np.asarray(head_M, float).tolist())
-    N = 46000 if lod == "final" else 16000
+    N = 64000 if lod == "final" else 16000
     H = hp.build(N=N, t=frame / FPS)
     mat = hair_material()
-    k = 1.0 if lod == "final" else 1.6
+    k = 1.0 if lod == "final" else 1.8
     rng = np.random.default_rng(3)
     _curves("princess_hair_main", H["pos"], H["rad"] * k, H["tint"], collection, mat, M)
     _curves("princess_hair_baby", H["fuzz_pos"], H["fuzz_rad"], .8, collection, mat, M)
@@ -88,4 +88,15 @@ def build(collection, head_M=None, lod="final", frame=0):
         o = bpy.data.objects.new(f"hair_pearl_{i}", me)
         collection.objects.link(o)
         o.matrix_world = M @ Matrix.Translation((x, y, z)) @ Matrix.Scale(r, 4)
+    for i, (p, n, tg) in enumerate(H["combs"]):
+        import princess_jewel as pj
+        R = np.array(M.to_3x3())
+        w = np.array(M) @ np.array([*(p + n * .003), 1.0])
+        up = tg * -.55 + np.array([0, 0, .85])
+        pj.shell_fan(f"hair_comb_{i}", w[:3], R @ n, R @ up, .026, collection, pj.shell_material())
+        for j, (dx, r) in enumerate(((0, .0058), (-.0085, .0040), (.0085, .0040))):
+            q = p + n * .0075 - up / np.linalg.norm(up) * .004 + np.cross(n, up) / np.linalg.norm(np.cross(n, up)) * dx
+            o = bpy.data.objects.new(f"hair_pearl_comb_{i}{j}", me)
+            collection.objects.link(o)
+            o.matrix_world = M @ Matrix.Translation(q) @ Matrix.Scale(r, 4)
     print(f"[hair] {N} hairs, {H['pos'].shape[1]} points", flush=True)

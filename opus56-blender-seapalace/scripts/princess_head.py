@@ -253,10 +253,10 @@ def build_brows(co, F, collection, rng=np.random.default_rng(11)):
     #  spine of the brow  (x, z) mm offsets measured on the final face
     sx = np.array([.0155, .022, .031, .041, .050, .0572])
     sz = np.array([1.5626, 1.5640, 1.5661, 1.5672, 1.5654, 1.5612])
-    wd = np.array([.0027, .0034, .0033, .0026, .0017, .0006])       # half width
+    wd = np.array([.0012, .0027, .0031, .0026, .0017, .0006])       # half width
     for s in (1, -1):
         N = 900
-        u = rng.beta(1.05, 1.75, N)
+        u = rng.beta(1.35, 1.75, N)
         X = np.interp(u, np.linspace(0, 1, 6), sx)
         Z = np.interp(u, np.linspace(0, 1, 6), sz)
         W = np.interp(u, np.linspace(0, 1, 6), wd)

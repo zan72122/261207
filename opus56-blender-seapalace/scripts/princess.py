@@ -17,11 +17,30 @@ def rest_head(level=2):
     return pf.deform(d["co"]), d["F"]
 
 
+def posed_skin(co, F, it=90):
+    """pose the body, then diffuse the displacement over the surface around neck, collar bones and shoulders:
+    the bone regions are assigned per limb, and without this their borders show as hairline creases"""
+    P0 = pp.slender(np.asarray(co, float))
+    D = pp.pose_points(co) - P0
+    x, z = np.abs(P0[:, 0]), P0[:, 2]
+    s = pf.sstep
+    w = s(1.10, 1.17, z) * (1 - s(1.40, 1.44, z)) * (1 - s(.17, .22, x))
+    act = w > 0
+    e = np.concatenate([F[:, [i, (i + 1) % F.shape[1]]] for i in range(F.shape[1])])
+    e = e[act[e].any(1)]
+    e = np.concatenate([e, e[:, ::-1]])
+    deg = np.bincount(e[:, 0], minlength=len(co)).astype(float)
+    for _ in range(it):
+        m = np.stack([np.bincount(e[:, 0], D[e[:, 1], k], minlength=len(co)) for k in range(3)], 1) / np.maximum(deg, 1)[:, None]
+        D = np.where(act[:, None], D + (m - D) * w[:, None], D)
+    return P0 + D
+
+
 def build_skin(collection, level=2):
     """fallback skin when the gown module is unavailable: posed body with the shared skin attributes"""
     co, F = rest_head(level)
     P = np.array(pp.PLACE, float)
-    w = pp.pose_points(co) @ P[:3, :3].T + P[:3, 3]
+    w = posed_skin(co, F) @ P[:3, :3].T + P[:3, 3]
     at = ph.skin_attributes(co)
     at["rest"] = co
     return sl.mesh_from("princess_skin", w, F, collection, attrs=at, material=ph.skin_material())

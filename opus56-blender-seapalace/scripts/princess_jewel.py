@@ -83,12 +83,13 @@ def shell_material():
 
 
 def _build_shell_material():
+    """carved mother-of-pearl: coral-pink crests over ivory grooves with a clear coat"""
     m, n = material("jewel_shell")
-    tc = n("ShaderNodeTexCoord")
-    w = n("ShaderNodeTexWave", Vector=tc.outputs["Object"], Scale=22.0, Distortion=.4)
-    c = n.mix(n.maprange(w.outputs[0], .3, .7), ok(.86, .05, 20, "装身具・貝桃"), ok(.92, .03, 80, "装身具・貝白"))
-    b = n("ShaderNodeBsdfPrincipled", Base_Color=c, Roughness=.28)
-    n.set(b, "Coat Weight", .4)
+    c = n.mix(n.maprange(n.attr("sh_rib"), .1, .9, 0, 1, True), ok(.93, .030, 75, "装身具・貝白"), ok(.82, .095, 22, "装身具・貝桃"))
+    c = n.mix(n.maprange(n.attr("sh_s"), .1, .6, .55, 0, True), c, ok(.80, .080, 330, "装身具・貝の付け根"))
+    b = n("ShaderNodeBsdfPrincipled", Base_Color=c, Roughness=.30)
+    n.set(b, "Coat Weight", .8); n.set(b, "Coat Roughness", .08)
+    n.set(b, "Subsurface Weight", .2); n.set(b, "Subsurface Scale", .001)
     n.out(b)
     return m
 
@@ -111,21 +112,14 @@ def gold_tube(name, path_world, radius, collection, mat, sides=8, cap=True):
 
 
 def shell_fan(name, co_world, normal, up, r, collection, mat, lobes=7):
-    """a small scalloped shell-fan disc, used as filigree accents."""
+    """a jewel-sized scallop: the same fluted, thick valve as the great shell.  up = direction the ribs fan towards"""
+    import clam_shell as cs
+    V, F, A = cs.valve(R=1.0, depth=.30, flute=.060, thick=.045, nt=301, ns=90, rim=7)
     n_ = np.asarray(normal, float); n_ /= np.linalg.norm(n_)
     u_ = np.asarray(up, float); u_ -= n_ * np.dot(u_, n_); u_ /= np.linalg.norm(u_)
-    s_ = np.cross(n_, u_)
-    rings = 7
-    th = np.linspace(-np.pi * .36, np.pi * .36, 2 * lobes + 1)
-    rr = np.linspace(0, 1, rings)
-    scallop = 1 - .08 * (np.cos(th * lobes) * .5 + .5)
-    R, T = np.meshgrid(rr, th, indexing="ij")
-    rad = R * r * np.broadcast_to(scallop, R.shape)
-    bulge = .18 * r * np.sin(R * np.pi) ** 1.3
-    P = co_world + rad[..., None] * (np.sin(T)[..., None] * s_ + -np.cos(T)[..., None] * u_) + bulge[..., None] * n_
-    V = P.reshape(-1, 3)
-    F = grid_faces(rings, len(th))
-    return mesh_from(name, V, F, collection, material=mat)
+    s_ = np.cross(u_, n_)
+    P = np.asarray(co_world) + r * (V[:, :1] * s_ + (V[:, 1:2] - .45) * u_ - V[:, 2:3] * n_)
+    return mesh_from(name, P, F[:, ::-1], collection, attrs=A, material=mat)
 
 
 def coral_sprig(name, co_world, up, side, collection, mat, height=.018, n_branch=3, rng=None):
@@ -201,13 +195,13 @@ def build_tiara(collection):
     m = len(ph) // 2
     p = to_world_head(B[m] + up[m] * .010 + d[m] * .004)
     nrm, u = to_world_head(d[m]) - to_world_head(np.zeros(3)), to_world_head(up[m]) - to_world_head(np.zeros(3))
-    shell_fan("tiara_fan", p - u * .002, nrm, -u, .019, collection, sm, lobes=9)
-    pearl("tiara_heart", p + nrm * .005, .0062, collection, pm)
+    shell_fan("tiara_fan", p + u * .004 + nrm * .003, nrm, u, .0165, collection, sm)
+    pearl("tiara_heart", p + nrm * .0085 - u * .003, .0046, collection, pm)
     return []
 
 
 # ------------------------------------------------------------------ earrings
-EAR_REST = {"L": np.array([.074, -.010, 1.478]), "R": np.array([-.074, -.010, 1.478])}
+EAR_REST = {"L": np.array([.0800, -.0365, 1.4885]), "R": np.array([-.0800, -.0365, 1.4885])}          # measured lobe
 
 
 def build_earrings(collection):
@@ -218,7 +212,7 @@ def build_earrings(collection):
         gold_tube(f"earring_hook_{side}", to_world_head(hook_path_rest), .0012, collection, gold, sides=6)
         drop_top = anchor + np.array([0, 0, -.007])
         for j, dz in enumerate((0, -.013)):
-            r = .0075 if j == 0 else .0105
+            r = .0042 if j == 0 else .0066
             pearl(f"earring_drop_{side}{j}", to_world_head(drop_top + np.array([0, 0, dz - r * .2])), r, collection,
                   pearl_m, squash=1.25)
     return []

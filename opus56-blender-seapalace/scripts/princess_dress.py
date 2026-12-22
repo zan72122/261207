@@ -35,7 +35,7 @@ def neckline(ph):
     """top edge height (rest z) over bearing ph, 0 = front.  Sweetheart in front, dipping softly at the back"""
     a = np.abs((ph + np.pi) % (2 * np.pi) - np.pi)
     peak = np.exp(-((a - .52) / .30) ** 2)
-    return 1.222 + .034 * peak + .010 * np.exp(-(a / .16) ** 2) * 0 - .040 * ss(1.7, 2.8, a)
+    return 1.196 + .026 * peak + .010 * np.exp(-(a / .16) ** 2) * 0 - .040 * ss(1.7, 2.8, a)
 
 
 def torso_field(nph=180, z0=.90, z1=1.30, nz=60):
@@ -128,7 +128,8 @@ class Skin:
     def __init__(self):
         from scipy.spatial import cKDTree
         d = np.load(f"{sl.CACHE}/body_L2.npz")
-        self.P, F = pp.pose_points(d["co"]), d["F"]
+        import princess
+        self.P, F = princess.posed_skin(d["co"], d["F"]), d["F"]
         q = self.P[F]
         fn = np.cross(q[:, 2] - q[:, 0], q[:, 3 if F.shape[1] == 4 else 1] - q[:, 1 if F.shape[1] == 4 else 0])
         n = np.zeros_like(self.P)
@@ -237,7 +238,7 @@ def necklace(c, skin, me, pj):
             p = C[0]
             n = to_world(p + np.array([0, -1, .35])) - to_world(p)
             up = to_world(p + np.array([0, 0, 1.0])) - to_world(p)
-            pj.shell_fan("necklace_shell", to_world(p + np.array([0, -.004, -.002])), n, up * -1, .017, c, pj.shell_material(), lobes=9)
+            pj.shell_fan("necklace_shell", to_world(p + np.array([0, -.004, -.002])), n, up * -1, .0125, c, pj.shell_material())
             instance(c, me, "necklace_drop", to_world(p + np.array([0, -.009, -.017])), .0062)
 
 
@@ -367,8 +368,8 @@ def satin(name, top, hem, petal=False):
     n.set(p, "Sheen Weight", .35); n.set(p, "Sheen Roughness", .3); n.set(p, "Sheen Tint", ok(.94, .030, 40))
     if petal:
         n.set(p, "Coat Weight", .5); n.set(p, "Coat Roughness", .18)
-    tr = n("ShaderNodeBsdfTranslucent", Color=c)
-    mx = n("ShaderNodeMixShader", Fac=.24)
+    tr = n("ShaderNodeBsdfTranslucent", Color=n.mix(.75, c, ok(.80, .070, 288, "布を透けた光")))      # keeps the shadow side blue-violet
+    mx = n("ShaderNodeMixShader", Fac=.20)
     n.link(p.outputs[0], mx.inputs[1]); n.link(tr.outputs[0], mx.inputs[2])
     n.out(mx.outputs[0])
     return m
@@ -383,7 +384,7 @@ def organza(name, top, hem, dens):
     c = n.mix(.30, c, n.ramp(face, [(.1, ok(.91, .055, 60)), (.5, ok(.89, .080, 340)), (.9, ok(.88, .080, 215))]))
     p = n("ShaderNodeBsdfPrincipled", Base_Color=c, Roughness=.32)
     n.set(p, "Specular IOR Level", .5); n.set(p, "Sheen Weight", .4); n.set(p, "Sheen Roughness", .25)
-    tl = n("ShaderNodeBsdfTranslucent", Color=c)
+    tl = n("ShaderNodeBsdfTranslucent", Color=n.mix(.6, c, ok(.84, .060, 288)))
     a = n("ShaderNodeMixShader", Fac=.45)
     n.link(p.outputs[0], a.inputs[1]); n.link(tl.outputs[0], a.inputs[2])
     hemline = n.maprange(t, .965, .985, 0, .4, True)

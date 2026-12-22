@@ -14,11 +14,11 @@ FPS = 24.0
 # kind, length (m), position, heading (deg, 0 = +X, 90 = away from the visitor), climb (deg), speed (m/s)
 SOLO = [("butterfly", .170, (.52, 1.02, 1.50), -14, -14, .05), ("clown", .120, (.02, .30, .46), 24, 10, .05), ("clown", .095, (.22, .22, .35), 32, 14, .05),
         ("tang", .230, (1.92, .72, 1.62), 196, -6, .08), ("tang", .200, (-1.55, 2.9, 1.95), 12, 4, .08), ("butterfly", .20, (-1.95, 3.9, 1.35), -8, 6, .07),
-        ("butterfly", .26, (-3.55, -2.7, 1.62), 28, 4, .09), ("tang", .30, (1.85, -2.55, 1.45), 163, 5, .10), ("tang", .26, (2.45, -1.9, 1.16), 158, 2, .10),
-        ("clown", .16, (-2.72, -3.7, 1.02), 20, -8, .06), ("butterfly", .34, (3.9, 4.6, 3.0), 176, 5, .1), ("butterfly", .30, (4.5, 5.3, 3.35), 172, 5, .1)]
+        ("butterfly", .24, (-4.15, -2.6, 2.25), 22, 4, .09), ("tang", .30, (1.85, -2.55, 1.45), 163, 5, .10), ("tang", .26, (2.45, -1.9, 1.16), 158, 2, .10),
+        ("clown", .16, (-2.72, -3.7, 1.02), 20, -8, .06), ("butterfly", .34, (-7.2, 4.0, 5.1), 8, 6, .1), ("butterfly", .30, (-7.7, 4.6, 4.6), 14, 3, .1)]
 # kind, count, length, centre, spread, heading, climb
 SCHOOLS = [("anthias", 30, .30, (-5.2, 7.2, 5.6), (2.5, 1.5, .85), 14, 10), ("anthias", 16, .26, (5.6, 9.4, 6.9), (1.7, 1.0, .55), 194, 6),
-           ("tang", 9, .38, (-7.6, 10.5, 3.2), (1.6, 1.2, .6), 8, 4), ("anthias", 9, .11, (-1.35, 4.6, 2.45), (.55, .5, .22), 10, 8)]
+           ("butterfly", 9, .42, (10.4, 8.0, 5.7), (1.5, 1.2, .9), 190, 5), ("anthias", 9, .11, (-1.35, 4.6, 2.45), (.55, .5, .22), 10, 8)]
 
 
 def aim(p, yaw, climb, roll=0.0):
@@ -33,18 +33,18 @@ def aim(p, yaw, climb, roll=0.0):
 def fish(c, frame, seed=3):
     rng = np.random.default_rng(seed)
     beat = 2 * math.pi * frame / FPS
-    pool = {k: [lf.mesh(k, beat * 1.5 + i * 2.1, f"fish_{k}_{i}") for i in range(3)] for k in lf.KINDS}
+    pool = {k: [lf.mesh(k, beat * 1.5 + i * 2.6, f"fish_{k}_{i}") for i in range(7)] for k in lf.KINDS}
     jobs = [(k, L, p, h, cl, v) for k, L, p, h, cl, v in SOLO]
     for kind, n, L, ctr, sp, h, cl in SCHOOLS:
         for i in range(n):
             q = rng.normal(0, .5, 3)
             p = np.array(ctr) + q * np.array(sp)
             p[2] += .22 * (p[0] - ctr[0]) * math.tan(math.radians(cl)) * (1 if abs(h) < 90 else -1)
-            jobs.append((kind, L * rng.uniform(.75, 1.15), tuple(p), h + rng.normal(0, 9), cl + rng.normal(0, 7), .16))
+            jobs.append((kind, L * rng.uniform(.75, 1.15), tuple(p), h + rng.normal(0, 17), cl + rng.normal(0, 11), .16))
     for i, (k, L, p, h, cl, v) in enumerate(jobs):
         M, d = aim(Vector(p), h, cl, rng.normal(0, 4))
         M.translation += d * v * (frame - 1) / FPS
-        o = bpy.data.objects.new(f"fish_{k}_{i:03d}", pool[k][i % 3])
+        o = bpy.data.objects.new(f"fish_{k}_{i:03d}", pool[k][(i * 5) % 7])
         o.matrix_world = M @ Matrix.Scale(L, 4)
         c.objects.link(o)
 
@@ -55,22 +55,32 @@ SOURCES = [(1.98, 2.10, .55, 34, 3.6, .019), (.30, 1.05, .30, 20, 2.4, .012), (-
            (-2.9, 12.3, 1.2, 40, 8.0, .062), (3.8, 12.3, 1.2, 40, 8.0, .062), (-.72, 2.55, 1.45, 18, 1.2, .009), (-.95, 1.65, .75, 14, 1.6, .011), (1.45, -.9, .1, 16, 2.4, .014)]
 
 
-def bubble_mesh():
-    a, b = np.linspace(0, 2 * np.pi, 48, endpoint=False), np.linspace(0, np.pi, 28)
-    A, B = np.meshgrid(a, b, indexing="ij")
-    V = np.stack([np.sin(B) * np.cos(A), np.sin(B) * np.sin(A), .82 * np.cos(B) - .10 * np.cos(B) ** 2], -1).reshape(-1, 3)
+def bubble_material():
+    """air in water: real refraction (ior 1/1.333), a mirror-bright rim where light is totally reflected, a soft sky glint"""
     m, n = material("bubble")
-    # air in water: clear in the middle, mirror-bright towards the rim (total internal reflection)
-    face = n("ShaderNodeLayerWeight", Blend=.5).outputs["Facing"]
-    rim = n.maprange(face, .38, .92, .04, .92, True)
-    g = n("ShaderNodeBsdfGlossy", Color=ok(.96, .020, 205, "泡・縁"), Roughness=.06)
-    e = n("ShaderNodeEmission", Color=ok(.90, .055, 205, "泡・光"), Strength=n.math("MULTIPLY", n.maprange(face, .55, 1.0, 0, 1, True), .55))
+    lw = n("ShaderNodeLayerWeight", Blend=.5).outputs["Facing"]
+    g = n("ShaderNodeBsdfGlass", Color=ok(.97, .012, 200, "泡"), Roughness=0.0, IOR=1 / 1.333)
+    nor = n("ShaderNodeNewGeometry").outputs["Normal"]
+    d = n("ShaderNodeVectorMath", operation="DOT_PRODUCT")
+    n.link(nor, d.inputs[0]); d.inputs[1].default_value = (-.42, -.62, .66)
+    d2 = n("ShaderNodeVectorMath", operation="DOT_PRODUCT")
+    n.link(nor, d2.inputs[0]); d2.inputs[1].default_value = (.45, -.62, -.64)
+    glint = n.math("ADD", n.maprange(d.outputs["Value"], .955, .985, 0, 1.6, True), n.maprange(d2.outputs["Value"], .90, .99, 0, .35, True))
+    rim = n.math("MULTIPLY", n.maprange(lw, .62, .97, 0, 1, True), .30)
+    e = n("ShaderNodeEmission", Color=ok(.93, .035, 205, "泡・光"), Strength=n.math("ADD", glint, rim))
     a = n("ShaderNodeAddShader")
     n.link(g.outputs[0], a.inputs[0]); n.link(e.outputs[0], a.inputs[1])
-    mx = n("ShaderNodeMixShader", Fac=rim)
-    n.link(n("ShaderNodeBsdfTransparent").outputs[0], mx.inputs[1]); n.link(a.outputs[0], mx.inputs[2])
-    n.out(mx.outputs[0])
-    o = sl.mesh_from("bubble", V, sl.grid_faces(48, 28, closed_u=True)[:, ::-1], None, material=m)
+    n.out(a.outputs[0])
+    return m
+
+
+def bubble_mesh(k, mat):
+    """k-th variant: small ones stay round, larger ones flatten and wobble while rising"""
+    a, b = np.linspace(0, 2 * np.pi, 56, endpoint=False), np.linspace(0, np.pi, 34)
+    A, B = np.meshgrid(a, b, indexing="ij")
+    r = 1 + .035 * k * np.sin(2 * A + k) * np.sin(B) ** 2 + .030 * k * np.cos(3 * B + k)
+    V = np.stack([r * np.sin(B) * np.cos(A), r * np.sin(B) * np.sin(A), r * np.cos(B) * (1 - .11 * k)], -1).reshape(-1, 3)
+    o = sl.mesh_from(f"bubble_{k}", V, sl.grid_faces(56, 34, closed_u=True)[:, ::-1], None, material=mat)
     me = o.data
     bpy.data.objects.remove(o, do_unlink=True)
     return me
@@ -78,7 +88,8 @@ def bubble_mesh():
 
 def bubbles(c, frame, seed=8):
     rng = np.random.default_rng(seed)
-    me = bubble_mesh()
+    mat = bubble_material()
+    shapes = [bubble_mesh(k, mat) for k in range(4)]
     t = (frame - 1) / FPS
     for (x, y, z, n, H, r0) in SOURCES:
         for _ in range(n):
@@ -87,7 +98,7 @@ def bubbles(c, frame, seed=8):
             a, w = rng.uniform(0, 6.28), rng.uniform(2.2, 4.0)
             off = (.05 + .16 * k) * (.6 + r0 * 30)
             p = (x + off * math.cos(a) + .03 * math.sin(w * k * H + a), y + off * math.sin(a) + .03 * math.cos(w * k * H + a), z + k * H)
-            o = bpy.data.objects.new("bubble", me)
+            o = bpy.data.objects.new("bubble", shapes[min(3, int(r / r0 * 1.7))])
             s = r * (.75 + .35 * k)
             o.matrix_world = Matrix.Translation(p) @ Matrix.Rotation(.25 * math.sin(w * k * H), 4, "X") @ Matrix.Scale(s, 4)
             o.visible_shadow = False

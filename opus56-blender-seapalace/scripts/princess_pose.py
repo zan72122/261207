@@ -321,11 +321,11 @@ _set("upperchest", (1, 0, 0), -2.0)       # ribcage eases back level, shoulders 
 _set("clavicle.L", (1, 0, 0), -6.0)
 _set("clavicle.R", (1, 0, 0), -4.0)
 # 改訂2026-12-22 09:55: PLACE の体の向きが浅くなった分、首でさらに真珠側(+X)を向く
-_set("neck", (0, 0, 1), 16.0)             # head turns toward the pearl (+X / her left side)
-_set("neck", (1, 0, 0), 4.0)              # chin dips (うつむき)
-_set("head", (0, 0, 1), 6.0)
-_set("head", (1, 0, 0), 3.0)
-_set("head", (0, 1, 0), 4.0)              # slight tilt
+_set("neck", (0, 0, 1), -3.0)             # head opens towards the visitor (3/4 view); the eyes carry the attention to the pearl
+_set("neck", (1, 0, 0), 2.0)              # chin dips (うつむき)
+_set("head", (0, 0, 1), -2.0)
+_set("head", (1, 0, 0), 2.0)
+_set("head", (0, 1, 0), 6.0)              # slight tilt
 
 # -- legs: ballerina floating underwater — both legs stay close together, only the
 # free (+X) knee softens a little, toes pointed; the skirt hides almost all of this.
@@ -398,7 +398,7 @@ _set("wrist.L", (0, 0, 1), -6.0)
 # -- hands: unclenched, soft — every joint bends 10-25°; index reaches a touch further,
 # middle & ring are drawn in close together.
 for side in ("L", "R"):
-    for name, curls in (("index", (10, 15, 11)), ("middle", (16, 22, 16)), ("ring", (17, 23, 17)), ("pinky", (14, 19, 14))):
+    for name, curls in (("index", (5, 9, 7)), ("middle", (17, 22, 14)), ("ring", (23, 28, 18)), ("pinky", (13, 20, 14))):
         for i, c in enumerate(curls, 1):
             _set(f"{name}{i}.{side}", (1, 0, 0), c + RNG.uniform(-2, 2))
     for i, c in enumerate((-4, 16, 11)):
