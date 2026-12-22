@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.63f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({.42f,1.40f,5.75f},{-.06f,1.275f,0},35,1920,1080,.006f),"全体像"};
+  m["full"]={C({.42f,1.40f,5.75f},{.02f,1.275f,0},35,1920,1080,.006f),"全体像"};
   m["princess"]={C({-.35f,1.50f,3.1f},{.42f,1.18f,.1f},30,1200,1500,.006f,.57f),"プリンセス寄り"};
   m["dress"]={C({-.7f,1.25f,3.6f},{.52f,.78f,-.1f},32,1000,1200,0),"dress test"};
   m["uni"]={C({-.55f,1.25f,3.9f},{-1.05f,.95f,.05f},32,1100,1000,0),"unicorn"};
