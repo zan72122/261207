@@ -610,7 +610,7 @@
         }
         g.restore();
         const gifts = c.take || (c.gifts.length ? c.gifts.filter(f => f.u >= 1).map(f => ({ k: f.k, x: f.gx, y: f.gyy, r: f.r * .66, rot: f.rot })) : null);
-        if (gifts) for (const f of gifts) drawFruit(g, f.k, f.x, f.y, f.rot * 0, .66, 0);
+        if (gifts) for (const f of gifts) drawFruit(g, f.k, f.x, f.y, 0, .66, 0);
         g.scale(s, s);
         for (const d of [-1, 1]) {
           const w = phase === 'party' && !hug ? Math.sin(t * 14 + d) * .18 : Math.sin(t * 2.1) * .03, a = hug ? .95 : lerp(.42, -2.45, smooth(arm)) + w;
@@ -681,7 +681,7 @@
         const onT = fruits.filter(f => f.st === 'table' && f.delay <= 0).sort((a, b) => a.gy - b.gy);
         for (const f of onT) {
           const h = clamp((f.gy - f.r - f.y) / 400, 0, 1), w = f.r * 2.25 * (1 - h * .35); g.globalAlpha = .95 - h * .7; img(g, shadow, f.x - w / 2 + f.r * .16, f.gy - f.r * .2, w, f.r * .5); g.globalAlpha = 1;
-          drawFruit(g, f.k, f.x, f.y + Math.sin(t * 1.7 + f.i) * .0, f.rot + Math.sin(t * 1.2 + f.i * 1.9) * .022, 1, f.sq);
+          drawFruit(g, f.k, f.x, f.y, f.rot + Math.sin(t * 1.2 + f.i * 1.9) * .022, 1, f.sq);
         }
         for (const f of fruits) if (f.st === 'air' && f.side < 0 && f.aim < 0) { const h = clamp((f.gy - f.r - f.y) / 600, 0, 1); g.globalAlpha = .7 - h * .5; img(g, shadow, f.x - f.r, f.gy - f.r * .2, f.r * 2, f.r * .45); g.globalAlpha = 1; drawFruit(g, f.k, f.x, f.y, f.rot, 1, f.sq); }
         // 日よけ

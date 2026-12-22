@@ -127,10 +127,10 @@
     g.beginPath(); g.moveTo(0, -214); g.bezierCurveTo(60, -214, 88, -170, 92, -110); g.bezierCurveTo(104, -40, 110, 0, 118, 30); g.lineTo(-118, 30); g.bezierCurveTo(-110, 0, -104, -40, -92, -110); g.bezierCurveTo(-88, -170, -60, -214, 0, -214); g.fill();
     // 下あご と 口の中
     g.fillStyle = lin(g, 0, -60, 0, 20, 0, c[1], 1, c[2]); ell(g, 0, -34 + m * 16, 98, 34 + m * 8);
-    if (m > .03) {
-      g.fillStyle = lin(g, 0, -110, 0, 10, 0, '#a83a62', 1, '#e0708f'); ell(g, 0, -60 + m * 6, 84, 10 + 44 * m);
-      g.fillStyle = '#ff9db4'; ell(g, 0, -38 + m * 22, 50, 8 + 15 * m);
-      g.fillStyle = '#fffaf0'; for (const d of [-1, 1]) { g.beginPath(); g.ellipse(d * 56, -38 + m * 18, 10, 13 * m + 2, 0, 0, TAU); g.fill(); }
+    if (m > .08) {
+      g.fillStyle = lin(g, 0, -110, 0, 10, 0, '#a83a62', 1, '#e0708f'); ell(g, 0, -52, 84, 4 + 46 * m);
+      g.fillStyle = '#ff9db4'; ell(g, 0, -47 + m * 32, 48, 14 * m);
+      g.fillStyle = '#fffaf0'; for (const d of [-1, 1]) ell(g, d * 52, -54 + m * 30, 9.5, 13 * m);
     }
     // 鼻づら
     const my = -90 - m * 40 + br * .5;
@@ -416,7 +416,7 @@
         m.sqv += 9 * k + 2; m.tv += clamp(lx / m.hw, -1, 1) * 2.6 * k; m.ring = 0; m.str = k; m.glow = 1; drumN++;
         api.sfx.tone({ f: m.f * 1.35, to: m.f, dur: .34, vol: .12 + .16 * k }); api.sfx.tone({ f: m.f * 2, dur: .3, type: 'triangle', vol: .05 + .08 * k }); api.sfx.noise({ f: 420, to: 160, dur: .06, kind: 'lowpass', vol: .1 + .1 * k });
         const c = Math.cos(m.tilt0), s = Math.sin(m.tilt0), y = -m.hh * .7;
-        for (let i = 0; i < 5 + k * 8; i++) { const u = range(-1, 1) * m.hw * .85; part('dust', m.x + u * c - y * s, m.y + u * s + y * c, u * .9 + range(-40, 40), -range(60, 130 + 170 * k), range(4, 9), range(.7, 1.5), i % 3 ? '#ffe9a0' : '#fffbe2'); }
+        for (let i = 0; i < 3 + k * 7; i++) { const u = range(-1, 1) * m.hw * .85; part('dust', m.x + u * c - y * s, m.y + u * s + y * c, u * .9 + range(-40, 40), -range(60, 130 + 170 * k), range(3, 7), range(.7, 1.5), i % 3 ? '#ffe9a0' : '#fffbe2'); }
       }
 
       /* ================= 物理 ================= */
@@ -455,7 +455,7 @@
         f.vy += G * h; f.vx *= 1 - .06 * h;
         if (pay.ph === 2 && Math.abs(f.x - COL) < 84 && f.y > 930 - 740 * pay.col && f.y < 890 && f.vy > -380) { f.vy -= (G + 2600) * h; f.vx += (f.x - COL) * 5 * h; f.fly = Math.max(f.fly, .2); }
         f.x += f.vx * h; f.y += f.vy * h; f.ang += f.av * h; f.fly = Math.max(0, f.fly - h);
-        if (f.x < f.r - 26 && f.vx < 0) { f.x = f.r - 26; wall(f, 1); } if (f.x > W + 26 - f.r && f.vx > 0) { f.x = W + 26 - f.r; wall(f, -1); }
+        if (f.x < f.r + 4 && f.vx < 0) { f.x = f.r + 4; wall(f, 1); } if (f.x > W - 4 - f.r && f.vx > 0) { f.x = W - 4 - f.r; wall(f, -1); }
         const rising = f.fly > 0 && f.vy < 0;
         if (!f.toss && !rising) {
           for (const m of mush) {
@@ -500,7 +500,7 @@
           for (const m of mush) if (Math.abs(f.x - m.x) < m.hw && Math.abs(f.y - m.y) < 150) drum(m, .7, 0);
         }
       }
-      function wall(f, d) { f.vx = d * Math.max(90, Math.abs(f.vx) * .6); leaves(f.x - d * f.r, f.y, 4, 150); api.sfx.noise({ f: 1800, to: 900, dur: .14, vol: .08 }); }
+      function wall(f, d) { f.vx = d * Math.max(250, Math.abs(f.vx) * .6); leaves(f.x - d * f.r, f.y, 4, 150); api.sfx.noise({ f: 1800, to: 900, dur: .14, vol: .08 }); }
       function pairs() {
         for (let i = 0; i < fruits.length; i++) for (let j = i + 1; j < fruits.length; j++) {
           const a = fruits[i], b = fruits[j]; if (a.held && b.held || a.eater || b.eater || a.fly > 0 || b.fly > 0) continue;

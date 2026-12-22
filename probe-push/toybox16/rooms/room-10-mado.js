@@ -523,14 +523,14 @@
           if (pt > 1.1 && pt - dt <= 1.1) { sfx.tone({ f: 659, dur: 0.3, type: 'triangle', vol: 0.08, attack: 0.03 }); sfx.tone({ f: 784, dur: 0.3, type: 'triangle', vol: 0.06, attack: 0.03 }); sfx.tone({ f: 659, dur: 0.7, type: 'triangle', vol: 0.08, attack: 0.03, delay: 0.42 }); sfx.tone({ f: 784, dur: 0.7, type: 'triangle', vol: 0.06, attack: 0.03, delay: 0.42 }); }
           if (!sparked && pt > 2.7) { sparked = true; api.spark(GX + GW / 2, GY + 190); [5, 7, 8, 10, 9, 8, 7, 5, 6, 7, 9, 10].forEach((n, i) => sfx.tone({ f: NOTE[n], dur: 0.8, type: 'sine', vol: 0.075, delay: 0.1 + i * 0.28, attack: 0.02 })); [0, 3, 1, 3].forEach((n, i) => sfx.tone({ f: NOTE[n], dur: 1.2, type: 'triangle', vol: 0.05, delay: 0.1 + i * 0.84, attack: 0.06 })); }
           joy = lerp(joy, pt > 0.9 ? 1 : 0.4, 0.12); if (pt > 1.2 && hop <= 0 && Math.floor(pt * 1.7) !== Math.floor((pt - dt) * 1.7)) hopV = 210;
-          if (pt > 8.1) { phase = 'breath'; pt = 0; cur = 1; to = 1; mix = 0; }
+          if (pt > 8.1) { phase = 'breath'; pt = 0; effort = 0; cur = 1; to = 1; mix = 0; }
         } else if (phase === 'breath') {
           pt += dt; aur = lerp(aur, 0, 0.02); joy = lerp(joy, 0, 0.08);
           if (pt > 0.45 && pt - dt <= 0.45) { breaths.push({ x: KX - GX - 84, y: KY - GY - 104, r: 10, vr: 760, rate: 2.2, sq: 1, life: 2.6 }); sfx.noise({ f: 700, to: 300, dur: 1.2, kind: 'lowpass', vol: 0.09, attack: 0.25 }); }
           if (pt > 0.45 && pt < 1.5 && steps % 4 === 0) puffs.push({ k: 1, x: KX - 62, y: KY - 92, vx: -170 - api.rand() * 150, vy: -70 - api.rand() * 120, r: 18, t: 0, d: 1.5 });
           if (pt > 1.3 && to === cur && mix === 0) { to = (shows) % 3; }
           if (to !== cur) { mix = Math.min(1, mix + dt / 2); if (mix >= 1) { cur = to; mix = 0; } }
-          if (pt > 1.4 && cur === shows % 3 && mix === 0 && (clear < 0.1 || pt > 5.5)) { phase = 'play'; pt = 0; effort = 0; cur = to; }
+          if (pt > 1.4 && cur === shows % 3 && mix === 0 && (clear < 0.1 || pt > 5.5)) { phase = 'play'; pt = 0; cur = to; }
         } else { joy = lerp(joy, 0, 0.05); aur = lerp(aur, 0, 0.02); }
         night = (cur === 1 ? 1 - (to === cur ? 0 : mix) : 0) + (to === 1 && cur !== 1 ? mix : 0);
       }
@@ -714,8 +714,8 @@
       }
       function drawCurtain(g, side) {
         const S = sway[side], k = curtain.height / BLEED.h; g.save(); if (side) { g.translate(W, 0); g.scale(-1, 1); }
-        g.globalAlpha = 0.2; g.fillStyle = '#4a1a1c'; g.globalAlpha = 1;
-        for (let y = 0; y < BLEED.h; y += 13) { const h = Math.min(13, BLEED.h - y), dd = Math.abs(y + BLEED.y - S.y), o = Math.sin(t * 0.8 + y * 0.004 + side * 2) * 4 * (y / 1000) + S.a * Math.sin(dd * 0.026 - S.t * 11) * Math.exp(-dd / 210 - S.t * 1.9) * 17; g.drawImage(curtain, 0, y * k, curtain.width, h * k, BLEED.x + o - 2, BLEED.y + y, 412, h + 0.7); }
+        const st = S.t < 2.2 ? 4 : 13; // 揺れている間だけ細かく切る
+        for (let y = 0; y < BLEED.h; y += st) { const h = Math.min(st, BLEED.h - y), dd = Math.abs(y + BLEED.y - S.y), o = Math.sin(t * 0.8 + y * 0.004 + side * 2) * 4 * (y / 1000) + S.a * Math.sin(dd * 0.02 - S.t * 11) * Math.exp(-dd / 230 - S.t * 1.9) * 15; g.drawImage(curtain, 0, y * k, curtain.width, h * k, BLEED.x + o - 2, BLEED.y + y, 412, h + 0.7); }
         g.restore();
       }
       const item = (g, c, x, y, w, h, ox, oy, b) => { const s = Math.sin(b * 11) * b * 0.14; g.save(); g.translate(x, y - Math.max(0, Math.sin(b * Math.PI)) * 14 * b); g.scale(1 + s, 1 - s); g.drawImage(c, -ox, -oy, w, h); g.restore(); };
@@ -743,7 +743,7 @@
           rubS.set({ f: 700 + Math.min(900, finger.rub * 5), vol: finger.on ? Math.min(0.055, finger.rub * 0.0006) : 0 });
           hop += hopV * dt; hopV -= 900 * dt; if (hop < 0) { hop = 0; hopV = 0; }
           if (steps % 6 === 0 && phase === 'show' && pt > 2 && glints.length < 14) glints.push({ x: api.rand() * GW, y: 20 + api.rand() * 250, t: 0, d: 0.7 + api.rand() * 0.6 });
-          if (phase === 'play' && effort > 0.3 && since < 1.2 && clear > lerp(0.6, 0.44, clamp((effort - 0.8) / 1.0, 0, 1))) startShow();
+          if (phase === 'play' && effort > (clear > 0.8 ? 0.05 : 0.3) && since < 1.2 && clear > lerp(0.6, 0.44, clamp((effort - 0.8) / 1.0, 0, 1))) startShow();
         },
         draw(g) {
           drawScene(); drawFog();

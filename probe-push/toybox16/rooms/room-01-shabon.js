@@ -573,9 +573,9 @@
       // 膜
       const el2 = () => { g.beginPath(); g.ellipse(ring.x, ring.y, a, R, ring.na, 0, TAU); };
       if (film.grow) {
-        measure(); outline(0, spine.L, 32, sl); skin(g, sl, Math.min(film.rad, 90), 1, true); streak(g, sl);
+        measure(); outline(0, spine.L, 32, sl); skin(g, sl, Math.min(film.rad, 90), clamp(spine.L / 50, 0, 1), true); streak(g, sl);
       }
-      g.save(); el2(); g.clip(); g.globalAlpha = (film.grow ? .26 : .52) * film.on; const wob = 1 + .05 * Math.sin(t * 3.1); g.translate(ring.x + film.bx * .5, ring.y + film.by * .5); g.rotate(ring.na * .5); g.drawImage(sheet, -R * 1.25 * wob, -R * 1.25, R * 2.5 * wob, R * 2.5); g.restore();
+      g.save(); el2(); g.clip(); g.globalAlpha = (film.grow ? mix(.52, .26, clamp(spine.L / 50, 0, 1)) : .52) * film.on; const wob = 1 + .05 * Math.sin(t * 3.1); g.translate(ring.x + film.bx * .5, ring.y + film.by * .5); g.rotate(ring.na * .5); g.drawImage(sheet, -R * 1.25 * wob, -R * 1.25, R * 2.5 * wob, R * 2.5); g.restore();
       if (!film.grow && film.on > .15) { // ぷるんとふくらんだ膜の照り
         g.save(); el2(); g.clip(); g.globalAlpha = film.on; const gx = ring.x + film.bx * 1.1, gy = ring.y + film.by * 1.1;
         g.fillStyle = rad(g, gx - R * .2, gy - R * .25, 4, R * 1.1, 'rgba(255,255,255,.36)', [.5, 'rgba(255,255,255,.06)'], [1, 'rgba(255,255,255,.30)']); g.fillRect(ring.x - R, ring.y - R, R * 2, R * 2);

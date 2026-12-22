@@ -143,7 +143,7 @@
       const w = Math.sin(t * 6) * a;
       const leg = (x, r, tone) => { g.save(); g.translate(x, 44); g.rotate(r); k.part(tone, () => { g.moveTo(-17, -6); g.lineTo(-17, 42); g.quadraticCurveTo(-17, 56, 0, 56); g.quadraticCurveTo(17, 56, 17, 42); g.lineTo(17, -6); g.closePath(); }); g.restore(); };
       k.line(() => { g.moveTo(98, 2); g.quadraticCurveTo(118, 16 + w * 8, 110 + w * 6, 40); }, 6);
-      leg(6, w * .25, -1.3); leg(86, -w * .25, -1.3); leg(-20, -w * .25, -.2); leg(60, w * .25, -.2);
+      leg(24, w * .22, -1.3); leg(84, -w * .22, -1.3); leg(-2, -w * .22, -.2); leg(60, w * .22, -.2);
       k.part(0, () => { g.ellipse(36, 6, 74, 58, 0, 0, TAU); });
       if (k.col && a > .3) { const h = a * (.8 + .2 * Math.sin(t * 9)); k.jet(() => { g.moveTo(-121, 2 + w * 6); g.bezierCurveTo(-120, -34 * h, -130, -58 * h, -150, -50 * h); g.moveTo(-121, 2 + w * 6); g.bezierCurveTo(-120, -40 * h, -112, -66 * h, -96, -72 * h); }, 9); }
       k.shine(44, -30, 34, 8, .1);
@@ -699,7 +699,7 @@
         // とびだした絵: 色のリボンをひいて泳ぐ
         if (show) { const s = show; const c = g.createRadialGradient(s.x, s.y, 20, s.x, s.y, 170 * s.s); c.addColorStop(0, 'rgba(255,255,255,.75)'); c.addColorStop(.6, 'rgba(255,255,255,.3)'); c.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = c; g.fillRect(s.x - 170 * s.s, s.y - 170 * s.s, 340 * s.s, 340 * s.s); }
         if (rib.length > 4) { const N = rib.length, B = strands.length;
-          const off = (n, k) => { const q = rib[n], u = n / N, sp = .35 + .65 * u; return q.y + (k - B / 2) * q.w * 1.05 * sp + Math.sin(n * .11 - t * 5) * 20 * (1.25 - u) + Math.sin(n * .05 + t * 2) * 16 * (1 - u); };
+          const off = (n, k) => { const q = rib[n], u = n / N, sp = (.35 + .65 * u) * (1 - .8 * smooth((u - .72) / .28)); return q.y + (k - B / 2) * q.w * 1.05 * sp + Math.sin(n * .11 - t * 5) * 20 * (1.25 - u) + Math.sin(n * .05 + t * 2) * 16 * (1 - u); };
           for (let b = 0; b < B; b++) { const path = (a, z) => { g.beginPath(); for (let n = 0; n < N; n += 3) g.lineTo(rib[n].x, off(n, b + a * Math.min(1, n / 26 + .1) + .5)); g.lineTo(rib[N - 1].x, off(N - 1, b + a + .5)); for (let n = N - 1; n >= 0; n -= 3) g.lineTo(rib[n].x, off(n, b + z * Math.min(1, n / 26 + .1) + .5)); g.closePath(); };
             path(-.53, .53); g.fillStyle = css(strands[b]); g.fill(); path(.22, .53); g.fillStyle = css(deep(strands[b], 1), .4); g.fill(); path(-.36, -.16); g.fillStyle = 'rgba(255,255,255,.5)'; g.fill(); } }
         const dropsDraw = o => { const a = clamp((o.life - o.t) * 4, 0, 1), st = clamp(Math.hypot(o.vx, o.vy) / 1100, 0, .5); g.save(); g.translate(o.x, o.y); g.rotate(Math.atan2(o.vy, o.vx)); g.fillStyle = css(o.c, a); ell(g, 0, 0, o.r * (1 + st), o.r * (1 - st * .6)); g.fill(); g.restore(); if (o.r > 4) { g.fillStyle = `rgba(255,255,255,${.7 * a})`; ell(g, o.x - o.r * .3, o.y - o.r * .35, o.r * .25, o.r * .25); g.fill(); } };

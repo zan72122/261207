@@ -416,7 +416,7 @@
       const SLOTS = [[232, 338], [886, 218], [1196, 262]], FAR = [[322, 452], [852, 470], [392, 402], [806, 408], [884, 336]];
       let t = 0, wind = 0, count = 0, joy = 0, hop = 0, hopV = 0, glow = 0, lamp = 0, seen = 0;
       // 取っ手
-      let hy = TOP, hv = 0, tgt = TOP, off = 0, held = false, rel = 0, push = 0, sq = 0, sqv = 0, grab = 0, acc = 0, peak = 0, drawn = 0, tapT = 0, moved = 0, autoT = 0, flex = 0, noz = 0, nozV = 0, gauge = 0;
+      let hy = TOP, hv = 0, tgt = TOP, off = 0, held = false, rel = 0, push = 0, sq = 0, sqv = 0, grab = 0, acc = 0, puffN = 0, peak = 0, drawn = 0, tapT = 0, moved = 0, autoT = 0, flex = 0, noz = 0, nozV = 0, gauge = 0;
       let fx = 0, fy = 0;
       const parcels = [];                                    // ホースの中の空気
       let mode = 'fill', mt = 0, vig = 0, lastK = -1, bag = [], cb = null;   // 今の風船
@@ -435,12 +435,12 @@
       for (let i = 0; i < 80; i++) { dyn(cb, 1 / 60, 0); } solve(cb, 160);
       const air = sfx.hold({ type: 'noise', kind: 'bandpass', q: 1.2, f: 600, vol: 0 }), waves = sfx.hold({ type: 'noise', kind: 'lowpass', q: .5, f: 420, vol: 0 });
 
-      const emit = v => { if (parcels.length > 46) return; const last = parcels[parcels.length - 1]; parcels.push({ s: Math.min(4, last ? last.s - 24 : 4), v, p: peak }); };
+      const emit = v => { if (parcels.length > 46) return; const last = parcels[parcels.length - 1]; parcels.push({ s: Math.min(4, last ? last.s - 40 : 4), v, p: peak }); };
       const arrive = q => {
         nozV += 130 * Math.min(1, q.v * 5);
         if (mode === 'fill') {
           const was = cb.fill; cb.fill = Math.min(1.12, cb.fill + q.v / STROKES); vig = lerp(vig, q.p, .16);
-          cb.pulses.push({ x: 0, y: 20, r: 20, a: 5200 * (.5 + q.p) * Math.min(1, q.v * 6 + .15) }); if (cb.pulses.length > 14) cb.pulses.shift();
+          cb.pulses.push({ x: 0, y: 20, r: 20, a: 5200 * (.5 + q.p) * Math.min(1.15, q.v * 4 + .15) }); if (cb.pulses.length > 14) cb.pulses.shift();
           cb.sv += (rnd() - .5) * (.4 + q.p) * .8; cb.bv += .9 * (1 - cb.fv); bk.vy -= 26 + 70 * q.p * cb.fill; bk.rv += (rnd() - .5) * .6 * q.p;
           if (Math.floor(was * 11) !== Math.floor(cb.fill * 11)) { const n = Math.floor(cb.fill * 11); sfx.tone({ f: note(n), to: note(n) * 1.1, dur: .24, vol: .15, attack: .02 }); sfx.tone({ f: note(n) * 2, dur: .16, vol: .04, attack: .03 }); hopV = Math.max(hopV, 120 + q.p * 100); }
           if (cb.fill >= 1) { mode = 'tie'; mt = 0; sfx.tone({ f: 520, to: 1180, dur: .16, vol: .12, delay: .24 }); sfx.tone({ f: note(10), dur: .3, type: 'triangle', vol: .1, delay: .42 }); }
@@ -506,12 +506,12 @@
           if (held || rel > 0 || autoT > 0) { rel -= dt; const k = .52 - .14 * (cb ? clamp(cb.fill, 0, 1) : 0); hy += clamp((tgt - hy) * k, -70, 70); hv = (hy - y0) / dt; }
           else { hv += (-(hy - TOP) * 52 - hv * 10.5) * dt; hv = Math.max(hv, -900); hy += hv * dt; if (hy < TOP) { hy = TOP; if (hv < -60) { sqv += 1.2; sfx.tone({ f: 196, to: 220, dur: .08, vol: .06 }); } hv = 0; } }
           const d = hy - y0, sp = d / dt; push = lerp(push, clamp(sp / 1500, -1, 1), .35); flex = lerp(flex, clamp(sp / 1300, -1, 1) * 15 + (held ? 5 : 0), .28);
-          if (d > .05) { acc += d / (BOT - TOP); peak = Math.max(peak * .97, clamp(sp / 2000, 0, 1)); while (acc >= .15) { emit(.15); acc -= .15; if (rnd() < .5) sfx.tone({ f: 150 + peak * 60, to: 240 + peak * 90, dur: .07, vol: .05 }); } if (hy > BOT - 5 && y0 <= BOT - 5) { sqv += 3.4 * (.4 + peak); hopV = Math.max(hopV, 60 + 130 * peak); sfx.tone({ f: 147, to: 98, dur: .13, vol: .09 + .1 * peak }); for (const s of [-1, 1]) puff(PX + s * 116, 906, { vx: s * 120, vy: -20, r: 8, gr: 26, d: .5, a: .5 }); } }
-          else { if (acc > .02) emit(acc); acc = 0; if (d > -.05) peak *= .96; }
+          if (d > .05) { acc += d / (BOT - TOP); peak = Math.max(peak * .97, clamp(sp / 2000, 0, 1)); for (let q; acc >= (q = puffN ? .27 : .1);) { emit(q); acc -= q; puffN++; sfx.tone({ f: 150 + peak * 60, to: 240 + peak * 90, dur: .07, vol: .05 }); } if (hy > BOT - 5 && y0 <= BOT - 5) { sqv += 3.4 * (.4 + peak); hopV = Math.max(hopV, 60 + 130 * peak); sfx.tone({ f: 147, to: 98, dur: .13, vol: .09 + .1 * peak }); for (const s of [-1, 1]) puff(PX + s * 116, 906, { vx: s * 120, vy: -20, r: 8, gr: 26, d: .5, a: .5 }); } }
+          else { if (acc > .02) emit(acc); acc = 0; if (d < -.05) puffN = 0; if (d > -.05) peak *= .96; }
           air.set({ f: sp > 0 ? 520 + 700 * Math.abs(push) : 900 + 500 * Math.abs(push), vol: Math.abs(push) > .03 ? (sp > 0 ? .085 : .04) * Math.min(1, Math.abs(push) * 2) : 0 });
           waves.set({ vol: .018 + .01 * Math.sin(t * .8), f: 380 + 90 * Math.sin(t * .8 + .5) });
           sqv += (-sq * 260 - sqv * 13) * dt; sq += sqv * dt;
-          for (let i = 0; i < parcels.length; i++) { const q = parcels[i], cap = i ? parcels[i - 1].s - 20 : 1e9; q.s = Math.min(cap, q.s + (900 + 700 * q.p) * dt); }
+          for (let i = 0; i < parcels.length; i++) { const q = parcels[i], cap = i ? parcels[i - 1].s - 36 : 1e9; q.s = Math.min(cap, q.s + (900 + 700 * q.p) * dt); }
           while (parcels.length && parcels[0].s >= HL) arrive(parcels.shift());
           nozV += (-noz * 190 - nozV * 11) * dt; noz += nozV * dt;
           gauge = lerp(gauge, cb ? clamp(cb.fv, 0, 1.05) : 0, .12);
@@ -628,7 +628,7 @@
         const st = clamp(-f.vy / 4200, -.08, .1) + f.bob * .12; g.scale(1 - st, 1 + st); drawBalloon(g, f.b, { wake: 1, pin: f.pin, joy: f.joy > 0 ? 1 : 0, blink: (t + f.ph) % 3.7 < .13, far }); g.restore();
       }
       function drawHose(g) {
-        const wd = HOSE.map(q => { let b = 0; for (const p of parcels) { const e = (q.s - p.s) / 24; if (e > -3 && e < 3) b += (4 + p.v * 74) * Math.exp(-e * e); } return 17 * b / (b + 7); });
+        const wd = HOSE.map(q => { let b = 0; for (const p of parcels) { const e = (q.s - p.s) / 24; if (e > -3 && e < 3) b += (5 + p.v * 90) * Math.exp(-e * e); } return 20 * b / (b + 9); });
         g.fillStyle = 'rgba(100,46,44,.28)'; g.beginPath(); for (let i = 4; i < 34; i++) { const q = HOSE[i]; g.lineTo(q.x + 8 + q.nx * (13 + wd[i]), q.y + 13 + q.ny * (10 + wd[i])); } for (let i = 33; i >= 4; i--) { const q = HOSE[i]; g.lineTo(q.x + 8 - q.nx * (13 + wd[i]), q.y + 13 - q.ny * (10 + wd[i])); } g.fill();
         const layer = (col, k, o) => { g.fillStyle = col; g.beginPath(); const L = (i, sg) => { const q = HOSE[i], w = (12.5 + wd[i]) * k; g.lineTo(q.x + sg * q.nx * w - o * (12 + wd[i]) * .6, q.y - wd[i] * .3 + sg * q.ny * w - o * (12 + wd[i])); }; for (let i = 0; i < HOSE.length; i++) L(i, 1); for (let i = HOSE.length - 1; i >= 0; i--) L(i, -1); g.closePath(); g.fill(); };
         layer('#0d6a72', 1, 0); layer('#1f9a9b', .82, .12); layer('#48c4bd', .52, .3); layer('#c9f6e8', .16, .52);
@@ -663,14 +663,14 @@
     },
 
     thumb(g, t) {
-      const L = (a, b, t) => a + (b - a) * t, u = (t % 4) / 4, p = u < .86 ? .25 + .75 * Math.min(1, u / .7) : 1 - (u - .86) / .14 * .75, s = L(.42, .96, p) * (1 + Math.sin(t * 9.4) * .025), h = 40 + (Math.sin(t * 9.4) * .5 + .5) * 32;
+      const L = (a, b, t) => a + (b - a) * t, u = (t % 4) / 4, p = u < .86 ? .25 + .75 * Math.min(1, u / .7) : 1 - (u - .86) / .14 * .75, s = L(.42, .88, p) * (1 + Math.sin(t * 9.4) * .025), h = 40 + (Math.sin(t * 9.4) * .5 + .5) * 32;
       let q = g.createLinearGradient(0, 0, 0, 130); q.addColorStop(0, '#8fd6d0'); q.addColorStop(.6, '#ffe9cb'); q.addColorStop(1, '#ffb79c'); g.fillStyle = q; g.fillRect(0, 0, 300, 132);
       g.fillStyle = '#2fa8a4'; g.fillRect(0, 124, 300, 50); g.fillStyle = '#8fdccf'; g.globalAlpha = .7; g.beginPath(); g.moveTo(0, 138); for (let i = 1; i <= 6; i++) g.quadraticCurveTo(i * 50 - 25, 128 + Math.sin(t * 2 + i) * 6, i * 50, 138); g.lineTo(300, 150); for (let i = 5; i >= 0; i--) g.quadraticCurveTo(i * 50 + 25, 142 + Math.sin(t * 2 + i + 1) * 5, i * 50, 150); g.fill(); g.globalAlpha = 1;
       g.fillStyle = '#e8b283'; g.fillRect(0, 166, 300, 44); g.fillStyle = '#ffdfb2'; g.fillRect(0, 164, 300, 5);
       // ホースと空気のこぶ
-      g.strokeStyle = '#14808a'; g.lineCap = 'round'; g.lineWidth = 11; g.beginPath(); g.moveTo(218, 184); g.quadraticCurveTo(160, 206, 112, 172); g.stroke(); const k = (t * 1.5) % 1, v = 1 - k; g.fillStyle = '#2fbdb6'; g.beginPath(); g.arc(v * v * 218 + 2 * v * k * 160 + k * k * 112, v * v * 184 + 2 * v * k * 206 + k * k * 172, 11, 0, TAU); g.fill();
+      g.strokeStyle = '#14808a'; g.lineCap = 'round'; g.lineWidth = 11; g.beginPath(); g.moveTo(218, 184); g.quadraticCurveTo(160, 210, 104, 172); g.stroke(); const k = (t * 1.5) % 1, v = 1 - k; g.fillStyle = '#2fbdb6'; g.beginPath(); g.arc(v * v * 218 + 2 * v * k * 160 + k * k * 104, v * v * 184 + 2 * v * k * 210 + k * k * 172, 11, 0, TAU); g.fill();
       // くじら
-      g.save(); g.translate(112, 172); g.rotate(Math.sin(t * 1.7) * .05); g.scale(s, s); q = g.createRadialGradient(-40, -100, 6, -6, -66, 140); q.addColorStop(0, '#ffe0d2'); q.addColorStop(.32, '#ff7e6e'); q.addColorStop(1, '#d24a50'); g.fillStyle = q;
+      g.save(); g.translate(104, 172); g.rotate(Math.sin(t * 1.7) * .05); g.scale(s, s); q = g.createRadialGradient(-40, -100, 6, -6, -66, 140); q.addColorStop(0, '#ffe0d2'); q.addColorStop(.32, '#ff7e6e'); q.addColorStop(1, '#d24a50'); g.fillStyle = q;
       g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-60, -4, -92, -34, -90, -70); g.bezierCurveTo(-88, -112, -50, -130, -14, -128); g.bezierCurveTo(28, -126, 44, -92, 60, -90); g.bezierCurveTo(72, -92, 70, -112, 52, -132); g.bezierCurveTo(72, -140, 80, -130, 84, -124); g.bezierCurveTo(92, -136, 104, -140, 118, -132); g.bezierCurveTo(100, -116, 98, -104, 96, -80); g.bezierCurveTo(90, -30, 50, 0, 0, 0); g.fill();
       g.fillStyle = 'rgba(255,240,226,.85)'; g.beginPath(); g.moveTo(-84, -44); g.quadraticCurveTo(0, -24, 78, -34); g.quadraticCurveTo(44, 0, 0, 0); g.quadraticCurveTo(-58, -4, -84, -44); g.fill();
       g.fillStyle = g.strokeStyle = '#41303f'; g.beginPath(); g.arc(-50, -68, 7, 0, TAU); g.fill(); g.lineWidth = 3.4; g.beginPath(); g.arc(-72, -62, 10, .5, 2.2); g.stroke(); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(-46, -104, 18, 8, -.5, 0, TAU); g.fill(); g.restore();

@@ -575,7 +575,7 @@
       function drawBody(g, night, u, nt) {
         const p = arc(u), act = (night ? T >= 1 : T < 1) && !auto, x = p[0] + (act ? lean[0] : 0), y = p[1] + (act ? lean[1] : 0) + (held ? 0 : Math.sin(t * 1.7) * 3), pop = 1 + sunPop * .22 * Math.cos(sunPop * 9) + (held && act ? .09 : 0);
         const low = 1 - sm(Math.sin(PI * clamp(u, 0, 1)) / .45);
-        g.globalCompositeOperation = 'lighter'; if (night) { halo(g, glowBlue, x, y, 230 * pop, .55); halo(g, glow, x, y, 105 * pop, .5); } else { halo(g, glowWarm, x, y, 250 + low * 190, .42 + low * .3); halo(g, glowGold, x, y, 150 * pop, .75); } g.globalCompositeOperation = 'source-over';
+        g.globalCompositeOperation = 'lighter'; if (night) { halo(g, glowBlue, x, y, 230 * pop, .55); halo(g, glow, x, y, 105 * pop, .5); } else { halo(g, glowWarm, x, y, 250 + low * 190, .4 + low * .22); halo(g, glowGold, x, y, 150 * pop, .52); } g.globalCompositeOperation = 'source-over';
         g.save(); g.translate(x, y); const sq = clamp(vel * .05, -.1, .1), dir = Math.atan2(Math.sin(PI * u) * ARC.rx, -Math.cos(PI * u) * ARC.ry) - PI / 2; g.rotate(-dir); g.scale((1 + Math.abs(sq)) * pop, (1 - Math.abs(sq)) * pop); g.rotate(dir);
         const lx = lookT > 0 || held ? clamp((fx - x) / 200, -1, 1) : clamp((BX - x) / 500, -.8, .8), ly = lookT > 0 || held ? clamp((fy - y) / 200, -1, 1) : .5;
         if (!night) { const k = 1 + Math.sin(t * 2.2) * .03 + sunPop * .2; g.save(); g.rotate(t * .22 + T * 6); g.scale(k, k); g.drawImage(rays, -120, -120, 240, 240); g.restore(); g.drawImage(sunDisc, -70, -70, 140, 140); } else g.drawImage(moonDisc, -75, -78, 150, 150);
@@ -698,7 +698,7 @@
 
     /* ---------- 小窓 ---------- */
     thumb(g, t) {
-      const T = (t * .2) % 2, u = T < 1 ? T : T - 1, C = dayColors(T), E = Math.sin(PI * T), nt = sm((-E + .02) / .26), D = slope(u), str = sm(Math.abs(E) / .2), tn = (c) => rgb(hex(c).map((v, i) => v * C.tint[i] / 255));
+      const T = (t * .2) % 2, u = T < 1 ? T : T - 1, C = dayColors(T), E = Math.sin(PI * T), nt = sm((-E + .02) / .26), D = slope(u), str = sm(Math.abs(E) / .2), tn = c => rgb(hex(c).map((v, i) => v * C.tint[i] / 255 + nt * [2, 11, 42][i]));
       let q = g.createLinearGradient(0, 0, 0, 120); q.addColorStop(0, rgb(C.top)); q.addColorStop(.6, rgb(C.mid)); q.addColorStop(1, rgb(C.low)); g.fillStyle = q; g.fillRect(0, 0, 300, 125);
       const dot = (x, y, a, b) => { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, TAU); g.fill(); };
       if (nt > .05) { g.fillStyle = `rgba(255,250,220,${nt.toFixed(2)})`; for (const [x, y] of [[40, 30], [92, 58], [150, 20], [214, 52], [262, 28], [182, 70]]) dot(x, y, 2.4, 2.4); }
@@ -708,13 +708,13 @@
       else { g.fillStyle = 'rgba(170,190,255,.28)'; dot(sx, sy, 32, 32); g.fillStyle = '#fdf2c0'; dot(sx, sy, 22, 22); g.fillStyle = 'rgba(214,186,130,.55)'; dot(sx + 7, sy + 6, 5, 4); dot(sx - 8, sy - 4, 4, 3); }
       q = g.createLinearGradient(0, 105, 0, 210); q.addColorStop(0, tn('#ffdca6')); q.addColorStop(1, tn('#e39c62')); g.fillStyle = q; g.beginPath(); g.moveTo(0, 210); g.lineTo(0, 118); g.quadraticCurveTo(80, 100, 160, 114); g.quadraticCurveTo(230, 124, 300, 108); g.lineTo(300, 210); g.closePath(); g.fill();
       // 影
-      const sh = (x, y, w, h) => { const dx = h * D * .95, dy = h * .36; g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x + w, y - 8); g.lineTo(x + w, y); g.lineTo(x + w + dx, y + dy); g.lineTo(x + dx, y + dy); g.lineTo(x, y); g.closePath(); g.fill(); };
-      g.fillStyle = `rgba(84,36,84,${(.5 * str).toFixed(3)})`; sh(96, 158, 84, 58); sh(196, 154, 30, 88);
+      const sh = (x, y, w, h) => { const dx = h * D * .95, dy = h * .36; g.moveTo(x, y - 8); g.lineTo(x + w, y - 8); g.lineTo(x + w, y); g.lineTo(x + w + dx, y + dy); g.lineTo(x + dx, y + dy); g.lineTo(x, y); g.closePath(); };
+      g.fillStyle = `rgba(84,36,84,${(.5 * str).toFixed(3)})`; g.beginPath(); sh(96, 158, 84, 58); sh(196, 154, 30, 88); g.fill();
       const lw = 1 - sm((u - .28) / .44), wall = (x, y, w, h) => { const wl = w * .55; g.fillStyle = tn(lw > .5 ? '#fff6e4' : '#d3a68c'); g.fillRect(x, y - h, wl, h); g.fillStyle = tn(lw > .5 ? '#d3a68c' : '#fff6e4'); g.fillRect(x + wl, y - h, w - wl, h); };
       wall(196, 154, 30, 88); g.fillStyle = tn('#4fb3b0'); g.beginPath(); g.ellipse(211, 66, 16, 18, 0, PI, TAU); g.fill();
       wall(96, 158, 84, 58); g.fillStyle = tn('#e2834f'); g.beginPath(); g.ellipse(138, 100, 26, 24, 0, PI, TAU); g.fill();
       g.fillStyle = tn('#3f9ea3'); g.beginPath(); g.moveTo(152, 158); g.lineTo(152, 134); g.arc(161, 134, 9, PI, 0); g.lineTo(170, 158); g.closePath(); g.fill();
-      if (nt > .3) { g.fillStyle = 'rgba(255,190,80,.35)'; dot(118, 128, 22, 22); dot(211, 92, 18, 18); } g.fillStyle = nt > .3 ? '#ffd873' : tn('#6b5276'); g.fillRect(110, 118, 16, 20); g.fillRect(205, 84, 12, 16);
+      if (nt > .3) { for (const [x, y, r] of [[118, 128, 34], [211, 92, 28]]) { q = g.createRadialGradient(x, y, 4, x, y, r); q.addColorStop(0, 'rgba(255,200,90,.6)'); q.addColorStop(1, 'rgba(255,170,70,0)'); g.fillStyle = q; dot(x, y, r, r); } } g.fillStyle = nt > .3 ? '#ffd873' : tn('#6b5276'); g.fillRect(110, 118, 16, 20); g.fillRect(205, 84, 12, 16);
     },
   });
 })();

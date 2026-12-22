@@ -35,7 +35,7 @@
   })();
   // 深さ→水の色（r,g,b,不透明度）
   const WC = (() => {
-    const s = [[0, 176, 238, 228, .42], [3, 128, 226, 234, .66], [9, 82, 204, 240, .84], [18, 50, 174, 236, .92], [34, 34, 138, 220, .96], [60, 26, 112, 200, .97]], o = new Float32Array(241 * 4);
+    const s = [[0, 138, 222, 240, .5], [3, 112, 220, 240, .74], [9, 82, 204, 240, .84], [18, 50, 174, 236, .92], [34, 34, 138, 220, .96], [60, 26, 112, 200, .97]], o = new Float32Array(241 * 4);
     for (let i = 0; i <= 240; i++) { const d = i / 4; let k = 0; while (k < s.length - 2 && d > s[k + 1][0]) k++; const u = cl((d - s[k][0]) / (s[k + 1][0] - s[k][0]), 0, 1); for (let c = 0; c < 4; c++) o[i * 4 + c] = mix(s[k][c + 1], s[k + 1][c + 1], u); }
     return o;
   })();
@@ -229,7 +229,7 @@
           const v = q < 1 ? A - P.depth * (1 - ss(.42, 1, q)) - PL[y] : mix(A - PL[y] + Math.sin((q - 1) / (R - 1) * Math.PI) * 3, 0, ss(1.05, R, q));
           arr[i] = Math.abs(v) > Math.abs(arr[i]) || q < 1 ? v : arr[i];
           if (q < 1.02) cl2[i] = kind === 1 ? .55 * (1 - ss(.55, 1.02, q)) + .25 : 1 - ss(.7, 1.02, q);
-          lim[i] = q < .85 ? v : mix((kind === 1 ? A - 11 : A - 19) - PL[y], -DMAX, ss(1.04, R, q));
+          const sill = (kind === 1 ? A - 11 : A - 17) - PL[y]; lim[i] = q < 1.04 ? Math.min(v, sill) : mix(sill, -DMAX, ss(1.04, R, q));
         }
       }
       function buildTarget(L) { // 次の砂の形・池・石
@@ -560,10 +560,11 @@
         const P1 = (t * 1.25) % 1, P2 = (t * 1.25 + .5) % 1, W1 = 1 - Math.abs(1 - 2 * P1), o1 = (P1 - .5) * 1.5, o2 = (P2 - .5) * 1.5, drift = t * 5;
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
           const c = y * CX + x; if (!wm[c]) continue; colD[x * 2] = colD[x * 2 + 1] = 1;
+          const inner = d[c] > 1.2 && x > 0 && x < CX - 1 && y > 0 && y < CY - 1 && wm[c - 1] === 2 && wm[c + 1] === 2 && wm[c - CX] === 2 && wm[c + CX] === 2;
           for (let k = 0; k < 4; k++) {
             const px = x * 2 + (k & 1), py = y * 2 + (k >> 1), i = py * NX + px, ox = k & 1 ? 1 : -1, oy = k >> 1 ? CX : -CX;
             let c1 = c + ox, c2 = c + oy, c3; if (x + ox < 0 || x + ox >= CX || !wm[c1]) c1 = c; if (c2 < 0 || c2 >= M || !wm[c2]) c2 = c; c3 = c2 + (c1 - c); if (!wm[c3]) c3 = c;
-            const s = (S[c] * 9 + S[c1] * 3 + S[c2] * 3 + S[c3]) * .0625; let dep = s - PL[py] - r[i]; if (d[c] > 1.6 && dep < d[c] * .5 && r[i] + PL[py] - b[c] < 2.4) dep = d[c] * .5;
+            const s = (S[c] * 9 + S[c1] * 3 + S[c2] * 3 + S[c3]) * .0625; let dep = s - PL[py] - r[i]; if (inner && dep < d[c] * .5) dep = d[c] * .5;
             if (dep < .25) { cR[i] = sR[i]; cG[i] = sG[i]; cB[i] = sB[i]; cA[i] = sA[i]; cE[i] = r[i] * K / PX; continue; }
             const ux = (vx[c] * 9 + vx[c1] * 3 + vx[c2] * 3 + vx[c3]) * .0625, uy = (vy[c] * 9 + vy[c1] * 3 + vy[c2] * 3 + vy[c3]) * .0625, sp = Math.sqrt(ux * ux + uy * uy);
             const n1 = NZ[(((py * 2 - uy * 3 * o1 + drift) & 127) << 7) | ((px * 2 - ux * 3 * o1) & 127)], n2 = NZ[(((py * 2 - uy * 3 * o2 + 61) & 127) << 7) | ((px * 2 - ux * 3 * o2 + 37 + drift) & 127)], n = n1 * W1 + n2 * (1 - W1);
@@ -571,6 +572,7 @@
             const tilt = (S[c1] - S[c]) * (ox) + (S[c2] - S[c]) * (oy > 0 ? 1 : -1);
             let li = 1.02 + (n - .5) * .75 - sh[i] * .24 + clamp(tilt * .09, -.16, .2);
             const j = (dep > 60 ? 240 : (dep * 4) | 0) * 4; let R = WC[j] * li, Gc = WC[j + 1] * li, B = WC[j + 2] * li, a = WC[j + 3] * Math.min(1, (dep - .25) * .9);
+            if (dep < 4) { const cv = (Math.min(1, d[c] * .7) * 9 + Math.min(1, d[c1] * .7) * 3 + Math.min(1, d[c2] * .7) * 3 + Math.min(1, d[c3] * .7)) * .0625, k2 = dep * .25; a *= cv + (1 - cv) * k2; }
             // 白い光の筋と、岸や早瀬の泡
             let f = ss(.56, .7, n) * (.2 + Math.min(.42, sp * .03)); const edge = dep < 3.2 ? (1 - Math.abs(dep - 1.5) / 1.7) : 0; if (edge > 0) f += edge * (.34 + n * .4); if (sp > 15) f += (sp - 15) * .03 * n; if (f > .85) f = .85; f *= 1 - sh[i] * .3;
             R += (255 - R) * f; Gc += (255 - Gc) * f; B += (255 - B) * f; if (R > 255) R = 255; if (Gc > 255) Gc = 255; if (B > 255) B = 255; if (f > a) a = Math.min(.96, a + f * .5);
