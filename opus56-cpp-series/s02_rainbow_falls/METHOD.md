@@ -66,4 +66,4 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j4
 scripts/render_finals.sh
 ```
 見た目の確認は `scripts/look.sh 出力.png "--detail .5 --scale .5 --spp 8" portrait hands` のように、低い密度で行う。
-最終画像は 1 枚あたり 40〜80 標本で、残ったノイズを Open Image Denoise で除いている。
+最終画像は 1 枚あたり 32〜56 標本で、残ったノイズを Open Image Denoise で除いている。
