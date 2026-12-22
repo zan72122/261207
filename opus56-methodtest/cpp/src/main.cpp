@@ -1,13 +1,16 @@
 // main.cpp — scene assembly, lighting, shot list, CLI
 #include "world.h"
+#include "human.h"
 #include <map>
 #include <sys/stat.h>
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=1){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
   m["full"]={C({.35f,1.42f,6.3f},{-.02f,1.36f,0},37,1920,1080,.006f),"全体像"};
   m["princess"]={C({-.35f,1.50f,3.1f},{.42f,1.18f,.1f},30,1200,1500,.008f),"プリンセス寄り"};
+  m["dress"]={C({-.7f,1.25f,3.6f},{.52f,.78f,-.1f},32,1000,1200,0),"dress test"};
   m["face"]={C({-.38f,1.62f,1.75f},{.42f,1.53f,.12f},17,1200,1500,.006f),"顔"};
   m["melt"]={C({.55f,.75f,2.9f},{-.25f,.18f,.55f},30,1500,1000,.008f),"水たまりと花"};
+  for(const char*n:{"headF","head34","headL"})m[n]=m["face"];
   return m;}
 static void lights(World&w){Scene&s=w.s;
   // KEY (warm): low morning sun through the left windows; soft warm bounce from the entrance, camera-left
@@ -28,10 +31,11 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";
     else if(a=="--detail")gDetail=atof(nx().c_str());else if(a=="--exposure")ex=atof(nx().c_str());else if(a=="--time")o.timeLimit=atof(nx().c_str());else if(a=="--photons")o.photons=atof(nx().c_str());else if(a=="--photonr")o.photonR=atof(nx().c_str());else if(a=="--adaptive")o.adaptive=atof(nx().c_str());else if(a=="--post")mode="post";else if(a=="--bloom")o.bloom=atof(nx().c_str());else if(a=="--depth")o.maxDepth=atoi(nx().c_str());else if(a=="--data")gData=nx();else if(a=="--cache")gCache=nx();else if(a=="--nodenoise")o.denoise=false;else if(a=="--clamp")o.clamp=atof(nx().c_str());
     else if(a=="--cam"){pset=true;}else {printf("unknown %s\n",a.c_str());return 1;}}
   (void)px;(void)py;(void)pz;(void)pset;mkdir(gCache.c_str(),0755);auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot].c;if(ex>0)c.exposure=ex;
+  if(shot.rfind("head",0)==0){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=shot=="headF"?0:(shot=="headL"?80:38);a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.1f;c.up=u;c.fov=15.5f;c.w=900;c.h=1000;c.aperture=0;c.focus=1;}
   if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
   if(has("hall"))buildHall(w);
-#ifdef FULL
-  if(has("chand"))buildChandelier(w);if(has("uni"))buildUnicorn(w,false);if(has("swan"))buildSwan(w);if(has("water"))buildWaterFlowers(w);if(has("prin"))buildPrincess(w,0);
+#if 1
+  if(has("prin"))buildPrincess(w,0);
 #endif
   lights(w);renderScene(w.s,c,o);return 0;}
