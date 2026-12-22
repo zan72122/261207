@@ -53,7 +53,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   vec3 fw=normalize(H.world.vec({0,0,1})),lf=normalize(H.world.vec({1,0,0}));
   // spine: upright, a slight lean towards what she looks at; neck and head follow
   H.rot("spine05",{1,0,0},-4);H.rot("spine04",{1,0,0},3);H.rot("spine03",{1,0,0},4);H.rot("spine02",{1,0,0},4);H.rot("spine01",{1,0,0},2);H.rot("spine02",{0,1,0},4);H.rot("spine01",{0,1,0},3);
-  H.rot("neck01",{1,0,0},4);H.rot("neck02",{0,1,0},2);H.rot("neck03",{0,1,0},2);H.rot("head",{0,1,0},E("HYAW",3));H.rot("head",{0,0,1},E("HROLL",5));H.rot("head",{1,0,0},E("HPITCH",-2));
+  H.rot("neck01",{1,0,0},4);H.rot("neck02",{0,1,0},2);H.rot("neck03",{0,1,0},2);H.rot("head",{0,1,0},E("HYAW",-8));H.rot("head",{0,0,1},E("HROLL",5));H.rot("head",{1,0,0},E("HPITCH",-2));
   H.rot("clavicle.R",{0,1,0},8);H.rot("clavicle.R",{0,0,1},-2);H.rot("clavicle.L",{0,1,0},-6);H.rot("clavicle.L",{0,0,1},1);
   // left leg forward into the crystal shoe, right foot drawn back under the gown
   gShoeWorn.left=1;{vec3 toe=normalize(fw*std::cos(.10f)+lf*std::sin(.10f));vec3 o=seat+fw*E("LEGF",.590f)+lf*.115f;o.y=PLH+.0001f;gShoeWorn.x=xfBasis(toe,{0,1,0},cross(toe,vec3(0,1,0)),o);}
@@ -64,7 +64,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   armIK(H,".R",wi.pt(wr),wd(vec3(-.25f,-1.f,-.15f)-lf*.35f),wd(fd),wd(pn));setCurl(H,".R",2,2,8,6,3);setCurl(H,".R",3,3,8,6,1);setCurl(H,".R",4,3,9,7,-2);setCurl(H,".R",5,0,10,8,-6);setCurl(H,".R",1,6,10,14);
   H.skin();settleHeld(H,wr+fd*E("HEEL",.036f)+pn*.01f,fd,pn);
   // eyes
-  auto eyes=[&]{for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}vec3 look=gShoeHeld.x.pt({.10f,.055f,0});for(int e=0;e<2;e++)p->eyeAxis[e]=normalize(look-p->eyeC[e]);};
+  auto eyes=[&]{for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}vec3 look=gShoeHeld.x.pt({E("LK",.03f),.055f,0});for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);if(getenv("DBG"))printf("eye %d c %.4f %.4f %.4f axis %.3f %.3f %.3f r %.4f\n",e,p->eyeC[e].x,p->eyeC[e].y,p->eyeC[e].z,p->eyeAxis[e].x,p->eyeAxis[e].y,p->eyeAxis[e].z,p->eyeR);}};
   eyes();
   // gown first, then the left hand comes to rest on it
   auto left=[&](float dy){vec3 kn=H.world.pt(H.jpos("lowerleg01.L")),hp=H.world.pt(H.jpos("upperleg01.L"));vec3 c=mix(hp,kn,E("LHT",.66f))+lf*E("LHS",.015f);vec3 f2=normalize(fw*.80f-lf*.42f+vec3(0,-.10f,0)),n2=normalize(vec3(0,-1,0)+lf*-.18f+fw*.05f);f2=normalize(f2-n2*dot(f2,n2));vec3 w2=c-f2*.075f;w2.y=kn.y+.125f+dy;armIK(H,".L",wi.pt(w2),wd(lf*.9f-fw*.55f+vec3(0,.05f,0)),wd(f2),wd(n2));setCurl(H,".L",2,5,12,7,4);setCurl(H,".L",3,9,14,9,1);setCurl(H,".L",4,11,17,10,-2);setCurl(H,".L",5,6,18,12,-7);setCurl(H,".L",1,-4,10,12);};

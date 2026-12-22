@@ -29,6 +29,8 @@ static void lights(World&w){Scene&s=w.s;
   // KEY: large soft north window behind the camera, left (off frame); FILL: dim room bounce, right
   area(s,{E("KX",-2.35f),E("KY",2.35f),E("KZ",3.3f)},{-.05f,1.05f,.1f},E("KS",1.0f),E("KT",1.0f),lightcol(E("KC",.010f),E("KH",70),E("KI",20.f)),E("KP",.6f));
   area(s,{2.6f,2.2f,4.6f},{0,.8f,0},1.1f,.9f,lightcol(.045f,288,E("CI",.50f)),1.f);
+  // EYE: a small lamp near the line of sight; weak on the skin, it puts the catchlight in the pupils
+  area(s,{E("EX",-1.73f),E("EY",1.50f),E("EZ",1.77f)},{-.08f,1.10f,.07f},.30f,.38f,lightcol(.012f,80,E("EL",18.f)),1.f);
   // TOP: small skylight high on the left; it draws the sheen band on the crown of the hair
   area(s,{E("TX",-.90f),3.02f,E("TZ",.50f)},{.0f,1.3f,.0f},.42f,.34f,lightcol(.030f,82,E("TI",42.f)),.8f);
   s.env=[](vec3 d){ // afternoon sky over receding hills and a tree line, all softened by distance haze
