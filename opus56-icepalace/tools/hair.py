@@ -85,13 +85,15 @@ def lock(i,length,lay,wd,front=False,amp=.013,sides=8,strands=3,phase=0,wl=.185,
 def az_(i): return ang(Y[i])
 G=poisson(.0118); MIN_=12; SP=[]
 for i in G:
-    a,e=az_(i); aa=abs(a); low=e<12; lay=.002+.016*np.clip((e+25)/90,0,1)+rng.uniform(0,.002)
+    a,e=az_(i); aa=abs(a); low=e<12
+    if aa<80 and e<np.interp(aa,[0,30,60,95],[57,53,42,27])+3: continue # 編み込みより前は、下の専用の流れだけで作る
+    lay=.002+.016*np.clip((e+25)/90,0,1)+rng.uniform(0,.002)
     if aa<62 and e<62: ln=rng.uniform(.50,.60)
     elif aa<100: ln=rng.uniform(.46,.60)
     else: ln=rng.uniform(.50,.62) if not low else rng.uniform(.40,.54)
     SP.append((i,ln,lay,low,a,e))
 # 隣り合う束の流れをそろえる: 毛根の近い束どうしで曲がり方を平均し、突き抜けや交差を無くす（ガイドヘア補間）
-RW=[growraw(i,ln,lay) for i,ln,lay,low,a,e in SP]; MR=48; RS=np.array([rs(np.column_stack([P,n_]),MR) for P,n_,_ in RW]); R0=Y[G]; AZ=np.array([q[4] for q in SP]); EL=np.array([q[5] for q in SP]); LN=np.array([q[1] for q in SP]); LY=np.array([q[2] for q in SP])
+G=np.array([q[0] for q in SP]); RW=[growraw(i,ln,lay) for i,ln,lay,low,a,e in SP]; MR=48; RS=np.array([rs(np.column_stack([P,n_]),MR) for P,n_,_ in RW]); R0=Y[G]; AZ=np.array([q[4] for q in SP]); EL=np.array([q[5] for q in SP]); LN=np.array([q[1] for q in SP]); LY=np.array([q[2] for q in SP])
 D2=((R0[:,None]-R0[None])**2).sum(-1); sd2=np.sign(R0[:,0]-PART); back_=np.clip((np.abs(AZ)-125)/35,0,1); mix_=np.where(sd2[:,None]==sd2[None],1.,np.minimum(back_[:,None],back_[None])); WM=np.exp(-D2/(2*.020**2))*mix_; WM/=WM.sum(1,keepdims=True)
 # 大きな房（巻き髪）: 毛根を約30の房に分け、下るほど房の芯へ寄せ、房ごとに位相をそろえて波打たせる
 cs=[0]
@@ -121,23 +123,23 @@ def framed(s,on,free_,n=46):
     L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; free=np.clip((1.43-P[:,1])/.16,0,1)
     if len(free_): B=np.cross(t,NN); ph=L/.118*2*np.pi+rng.uniform(-.3,.3)+(1.2 if s>0 else 2.6); wq=np.clip((1.485-P[:,1])/.10,0,1); P=P+B*(.0125*wq*np.sin(ph))[:,None]+NN*(.0080*wq*(np.cos(ph)+.5))[:,None]; t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); NN-=t*(NN*t).sum(1,keepdims=True); NN/=np.linalg.norm(NN,axis=1,keepdims=True)
     return P,NN,t,L,free,0.
+BRD=lambda a: np.interp(np.abs(a),[0,30,60,95,140,180],[57,53,42,27,17,13]) # 編み込みの冠の高さ
+MF=22 # 分け目から耳の脇まで、1本も交差しない平行な流れ: 前の列は額の端に沿って頬の外へ、後ろの列は編み込みの下をくぐって耳の後ろの長い髪へ合流する
 for s in (1,-1):
-    j=lambda k:rng.normal(0,k)
-    for k in range(7): # 前髪（分け目→こめかみ→頬の外側→胸元の手前でカール）
-        o=k/6; q=.004+.0035*(k%3); a0=2+9*o; 
-        on=[(a0*1.0+ (PART*0),58+5*o,.004+q*.5),(12+12*o,51+4*o,.010+q),(30+12*o,42+5*o,.013+q),(44+13*o,28+7*o,.013+q),(54+16*o,12+7*o,.011+q),(63+15*o,-5+5*o,.011+q)]
-        fr_=[(.0795+.008*o+j(.001),1.408,.040-.016*o),(.0835+.0075*o,1.365,.044-.016*o),(.0835+.006*o,1.318,.056-.014*o),(.0785+.008*o,1.270+.01*o,.080-.012*o),(.0850+.010*o+j(.003),1.225+.02*o,.093-.012*o)]
-        if k in(1,3,5): fr_=fr_[:3]+[(.091,1.285+.02*o,.062)]
-        lock(0,0,0,.0098-.0026*o,strands=7,minis=16,fray=.0,cutm=.34,cutp=1.3,path=framed(s,on,fr_)[:5]+((40+35*o)*s,))
+    for q in range(MF):
+        o=q/(MF-1); j=lambda k:rng.normal(0,k); lerp=lambda a_,b_:a_+(b_-a_)*o; r_=.0035+.0016*((q*7)%3)/2
+        F=lambda az_q,x=0.: (hairline(az_q)+1.6)*(1-o)+(BRD(az_q)+1.5)*o+x; e0=F(3.); a0=np.degrees(np.arctan2((.0052 if s>0 else -.0030)+j(.0003),.098*np.cos(np.radians(e0))))
+        on=[(a0,e0,.0010),(a0+5,F(9.)+.2,r_*.72),(19,F(19.),r_+.0012),(34,F(34.),r_+.0045),(lerp(48,52),F(lerp(48,52)),r_+.0070),(lerp(61,72),lerp(14.5,31),r_+.0078),(lerp(69,86),lerp(3,15),r_+.0076),(lerp(75,98),lerp(-8,1),r_+.0078)]
+        if o<.42:
+            v=o/.42; fr_=[(.0800+.0085*v+j(.001),1.402,.038-.020*v),(.0838+.0080*v,1.362,.042-.022*v),(.0840+.0068*v,1.316,.054-.022*v),(.0790+.0090*v,1.268+.008*v,.076-.024*v),(.0850+.0105*v+j(.003),1.222+.016*v,.088-.024*v)]
+            if q in(1,3,5,8): fr_=fr_[:3]+[(.0905,1.285+.016*v,.060-.012*v)]
+            lock(0,0,0,.0078-.0010*v,strands=6,minis=14,fray=.0,cutm=.34,cutp=1.3,path=framed(s,on,fr_,50)[:5]+((40+35*v)*s,))
+        else:
+            v=(o-.42)/.58; fr_=[(.0845+.004*v+j(.001),1.402,-.004-.040*v),(.0875+.003*v,1.360,-.026-.036*v),(.0890+.003*v,1.310,-.050-.032*v),(.0915+.003*v,1.250,-.074-.026*v),(.0950+.003*v+j(.002),1.190+j(.01),-.088-.022*v),(.0970+j(.003),1.140+j(.015),-.094-.020*v)]
+            lock(0,0,0,.0080,strands=6,minis=14,fray=.35,cutm=.26,cutp=1.2,path=framed(s,on,fr_,58)[:5]+((78+16*v)*s,))
     for k in range(3): # ごく細い後れ毛
         on=[(38+9*k,33-7*k,.004),(46+9*k,25-7*k,.010),(57+7*k,12-6*k,.011),(64+6*k,-4-4*k,.011)]; fr_=[(.078+.002*k,1.405,.052-.006*k),(.083,1.36,.056),(.080,1.318+.01*k,.066)]
         lock(0,0,0,.0034,strands=4,minis=6,fray=0.,cutm=.35,cutp=1.,sc=.75,path=framed(s,on,fr_,46)[:5]+((60+8*k)*s,))
-# 分け目: 額の生え際から編み込みまで、左右へ流れて前髪の下へ入る束を密に敷いて地肌を隠す
-for s in (1,-1):
-    for e in np.linspace(33.5,59,15):
-        k=(e-33.5)/25.5; j=lambda q:rng.normal(0,q); r_=.004+rng.uniform(0,.0025)
-        on=[(4.2 if s>0 else -1.8,e,.0012),(9,e-.3+j(.2),r_-.001),(18,e-1.6+j(.3),r_),(33,29.5+12.5*k+j(.4),r_+.001),(48,25.0+5.0*k,r_+.001),(62,15.5-1.*k,r_)]
-        lock(0,0,0,.0074,strands=8,minis=13,cutm=.05,path=framed(s,on,(),34)[:5]+(20.*s,))
 print('locks',len(guides),'lock v',L_['nv'],'strand v',F_['nv'])
 NCORE=K_['nv']
 # --- 編み込みの冠（3本編み）
