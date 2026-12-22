@@ -13,7 +13,7 @@ inline float floorHeight(float,float){return 0;}
 enum Cut { BRILLIANT, OVAL, CUSHION, EMERALD, HEART, MARQUISE, BRIOLETTE, BEAD, PEAR, CRYSTAL, NCUT };
 enum GemCol { RUBY, SAPPHIRE, EMERALD_G, CITRINE, AMETHYST, AQUA, MORGANITE, DIAMOND, PERIDOT, SPESS, SPINEL, TANZANITE, UNRIPE, NGEM };
 struct GemBody { vec3 x; vec4 q{0,0,0,1}; float s=.02f; uint8_t cut=0,col=0; float tag=0; };
-Mesh cutMesh(int cut); int gemObject(World&w,int cut,int col); Xf gemXf(const GemBody&b);
+Mesh cutMesh(int cut); int gemObject(World&w,int cut,int col,bool fruit=false); Xf gemXf(const GemBody&b);
 void settle(std::vector<GemBody>&b,const std::vector<const Mesh*>&statics,float seconds,float killY=-.5f);
 void buildGemMaterials(World&w); void buildGemRain(World&w); void buildDrifts(World&w,bool sim);
 extern const std::vector<vec4> gGemWeights;

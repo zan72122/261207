@@ -52,11 +52,11 @@ Mesh cutMesh(int c){auto one=[](float){return 1.f;};switch(c){
 struct GemDef{const char*n;float ior,disp;float L,C,h;float d;/*path (m) after which white light has turned into this colour*/};
 static const GemDef GD[NGEM]={ {"ruby",1.766f,.018f,.62f,.235f,14,.022f},{"sapphire",1.766f,.018f,.58f,.17f,262,.021f},{"emerald",1.580f,.014f,.72f,.17f,160,.022f},{"citrine",1.620f,.014f,.86f,.155f,88,.026f},{"amethyst",1.550f,.013f,.66f,.17f,306,.026f},{"aquamarine",1.580f,.014f,.86f,.095f,212,.028f},{"morganite",1.585f,.014f,.84f,.10f,8,.028f},{"diamond",2.417f,.044f,.965f,.018f,235,.030f},{"peridot",1.670f,.020f,.85f,.165f,122,.026f},{"spessartine",1.800f,.027f,.74f,.17f,54,.023f},{"spinel",1.718f,.020f,.72f,.195f,356,.024f},{"tanzanite",1.695f,.030f,.64f,.165f,284,.024f},{"unripe",1.560f,.010f,.88f,.075f,128,.030f} };
 static vec3 absorb(vec3 T,float d){return {-std::log(sat(T.x)*.998f+1e-4f)/d,-std::log(sat(T.y)*.998f+1e-4f)/d,-std::log(sat(T.z)*.998f+1e-4f)/d};}
-static int gMat[NGEM];static std::map<int,int> gObj;
-void buildGemMaterials(World&w){gObj.clear();for(int c=0;c<NGEM;c++){auto&g=GD[c];Medium m;m.ior=g.ior;m.disp=g.disp*.5f*1.6f;m.sigA=absorb(oklch(g.L,g.C,g.h),g.d*1.75f);if(c==UNRIPE){m.sigS=22;m.g=.35f;}int med=w.s.medium(m);
-    Material a;a.name=g.n;a.kind=MK::DIELECTRIC;a.medium=med;a.caustic=true;if(c==UNRIPE){a.eval=[](const Hit&h,Surf&s){s.rough=.16f;s.frost=.10f;s.base=oklch(.86f,.09f,128);s.spec=.5f;s.trans=s.base*.5f;(void)h;};a.caustic=false;}else a.eval=[](const Hit&,Surf&s){s.rough=0;};gMat[c]=w.s.mat(a);}
+static int gMat[NGEM*2]; /* second half: paler glass for fruit-sized stones */static std::map<int,int> gObj;
+void buildGemMaterials(World&w){gObj.clear();for(int ci=0;ci<NGEM*2;ci++){int c=ci%NGEM;auto&g=GD[c];Medium m;m.ior=g.ior;m.disp=g.disp*.5f*1.6f;m.sigA=absorb(oklch(g.L,g.C,g.h),g.d*(ci<NGEM?1.75f:4.2f));if(c==UNRIPE){m.sigS=22;m.g=.35f;}int med=w.s.medium(m);
+    Material a;a.name=g.n;a.kind=MK::DIELECTRIC;a.medium=med;a.caustic=true;if(c==UNRIPE){a.eval=[](const Hit&h,Surf&s){s.rough=.16f;s.frost=.10f;s.base=oklch(.86f,.09f,128);s.spec=.5f;s.trans=s.base*.5f;(void)h;};a.caustic=false;}else a.eval=[](const Hit&,Surf&s){s.rough=0;};gMat[ci]=w.s.mat(a);}
   w.mGem=gMat[SPINEL];}
-int gemObject(World&w,int cut,int col){int k=cut*100+col;auto it=gObj.find(k);if(it!=gObj.end())return it->second;return gObj[k]=w.s.object({Scene::G(cutMesh(cut),gMat[col])});}
+int gemObject(World&w,int cut,int col,bool fruit){if(fruit&&col!=UNRIPE)col+=NGEM;int k=cut*100+col;auto it=gObj.find(k);if(it!=gObj.end())return it->second;return gObj[k]=w.s.object({Scene::G(cutMesh(cut),gMat[col])});}
 static vec3 qrot(vec4 q,vec3 v){vec3 u=q.xyz();return v+cross(u,cross(u,v)+v*q.w)*2.f;}
 Xf gemXf(const GemBody&b){return xfBasis(qrot(b.q,{1,0,0})*b.s,qrot(b.q,{0,1,0})*b.s,qrot(b.q,{0,0,1})*b.s,b.x);}
 int pickGemCol(Rng&r){static const float W[NGEM]={1.2f,1.0f,1.0f,1.1f,1.15f,1.3f,1.3f,1.7f,.7f,.8f,1.0f,.7f,0};float s=0;for(float x:W)s+=x;float u=r.f()*s;for(int i=0;i<NGEM;i++){if(u<W[i])return i;u-=W[i];}return DIAMOND;}
