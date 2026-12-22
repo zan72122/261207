@@ -40,6 +40,8 @@ pub fn addGrid(gpa: std.mem.Allocator, m: *blob.Mesh, comptime S: type, flip0: b
     const flip = if (G.wrap_u) inward(m, base, G.nu, G.nv) else flip0;
     const cols: u32 = if (G.wrap_u) nu else nu - 1;
     for (0..G.nv - 1) |j| {
+        // block 行ごとに別の部品(花弁・草の葉・珠)。部品の境はつながない
+        if (@hasDecl(S, "block") and (j + 1) % S.block == 0) continue;
         for (0..cols) |ii| {
             const i: u32 = @intCast(ii);
             const jj: u32 = @intCast(j);

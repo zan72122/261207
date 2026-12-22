@@ -20,7 +20,7 @@ pub const Film = struct {
     }
 };
 
-pub const Grade = struct { ev: f32 = 0, contrast: f32 = 1.0, sat: f32 = 1.08, bloom: f32 = 0.05 };
+pub const Grade = struct { ev: f32 = 0, contrast: f32 = 1.35, sat: f32 = 1.14, bloom: f32 = 0.05 };
 
 fn agxCurve(x: f32) f32 {
     const x2 = x * x;

@@ -109,6 +109,8 @@ pub fn main(init: std.process.Init.Minimal) !void {
     var crop: [4]f32 = .{ 0, 0, 1, 1 };
     var clay = false;
     var hide: []const u8 = "";
+    var raw: []const u8 = ""; // 線形の結果を書き出す
+    var dev: []const u8 = ""; // 書き出した線形画像を現像だけする
     var ev: f32 = 0;
     var seed: u64 = 1;
     var dn: f32 = 1;
@@ -134,10 +136,21 @@ pub fn main(init: std.process.Init.Minimal) !void {
         if (std.mem.eql(u8, a, "-contrast")) g.contrast = num(f32, nx(args, &i));
         if (std.mem.eql(u8, a, "-nohaze")) opt.haze = false;
         if (std.mem.eql(u8, a, "-clay")) clay = true;
+        if (std.mem.eql(u8, a, "-raw")) raw = nx(args, &i);
+        if (std.mem.eql(u8, a, "-dev")) dev = nx(args, &i);
+        if (std.mem.eql(u8, a, "-sat")) g.sat = num(f32, nx(args, &i));
         if (std.mem.eql(u8, a, "-hide")) hide = nx(args, &i); // 検査用: 材質名の列を隠す
         if (std.mem.eql(u8, a, "-crop")) for (0..4) |k| {
             crop[k] = num(f32, nx(args, &i));
         };
+    }
+    if (dev.len > 0) {
+        const b = try sys.mapFile(dev);
+        const hd: *const [2]u32 = @ptrCast(b.ptr);
+        const src: [*]const V = @ptrCast(@alignCast(b.ptr + 64));
+        g.ev = ev;
+        const px = try film.develop(gpa, src[0 .. @as(usize, hd[0]) * hd[1]], hd[0], hd[1], g);
+        return film.writePng(gpa, out, hd[0], hd[1], px);
     }
     var t0 = sys.ms();
     var insts: std.ArrayList(sc.Inst) = .empty;
@@ -181,6 +194,13 @@ pub fn main(init: std.process.Init.Minimal) !void {
         t0 = sys.ms();
         src = try den.run(gpa, &f, dn);
         sys.print("denoise {d} ms\n", .{sys.ms() - t0});
+    }
+    if (raw.len > 0) {
+        const fo = try sys.File.create(raw);
+        defer fo.close();
+        const hd = [2]u32{ f.w, f.h };
+        try fo.writeAt(std.mem.asBytes(&hd), 0);
+        try fo.writeAt(std.mem.sliceAsBytes(src), 64);
     }
     const px = try film.develop(gpa, src, f.w, f.h, g);
     try film.writePng(gpa, out, f.w, f.h, px);

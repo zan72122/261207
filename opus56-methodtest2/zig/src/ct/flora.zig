@@ -67,6 +67,7 @@ pub fn Petals(comptime s: Spec) type {
     return struct {
         pub const nu = if (s.np > 30) 15 else 21;
         pub const nv = s.np * NV;
+        pub const block = NV;
         pub fn f(comptime T: type, u: T, v: T) Out(T) {
             const row = @floor(v * sp(T, @as(f32, nv - 1)) + sp(T, 0.5));
             const k = @floor((row + sp(T, 0.01)) * sp(T, 1.0 / @as(f32, NV)));
@@ -115,6 +116,7 @@ pub fn Center(comptime s: Spec) type {
     return struct {
         pub const nu = 10;
         pub const nv = s.center * 7;
+        pub const block = 7;
         pub const wrap_u = true;
         pub fn f(comptime T: type, u: T, v: T) Out(T) {
             const row = @floor(v * sp(T, @as(f32, nv - 1)) + sp(T, 0.5));
@@ -152,6 +154,7 @@ pub fn Leaves(comptime s: Spec) type {
         const NV = 18;
         pub const nu = 11;
         pub const nv = s.leaves * NV;
+        pub const block = NV;
         pub fn f(comptime T: type, u: T, v: T) Out(T) {
             const row = @floor(v * sp(T, @as(f32, nv - 1)) + sp(T, 0.5));
             const k = @floor((row + sp(T, 0.01)) * sp(T, 1.0 / @as(f32, NV)));
@@ -178,10 +181,11 @@ pub fn Leaves(comptime s: Spec) type {
 // ---------------- 草 ----------------
 /// 岸辺の草むら。1行 = 1枚の葉(先が尖る実体の帯)
 pub const Grass = struct {
-    pub const blades = 14000;
+    pub const blades = 26000;
     const NV = 6;
     pub const nu = 3;
     pub const nv = blades * NV;
+    pub const block = NV;
     pub fn f(comptime T: type, u: T, v: T) Out(T) {
         const row = @floor(v * sp(T, @as(f32, nv - 1)) + sp(T, 0.5));
         const k = @floor((row + sp(T, 0.01)) * sp(T, 1.0 / @as(f32, NV)));
@@ -195,18 +199,28 @@ pub const Grass = struct {
         const h4 = vm.hash(T, h3);
         const h5 = vm.hash(T, h4);
         const h6 = vm.hash(T, h5);
-        const x = sp(T, -190) + vm.rnd01(T, h1) * sp(T, 330);
-        const z = sp(T, 20) + vm.rnd01(T, h2) * sp(T, 520);
+        // 流れの両岸に沿って生やす
+        const st = vm.rnd01(T, h1) * sp(T, 8.6);
+        const c0 = arch.along(T, st);
+        const c1 = arch.along(T, st + sp(T, 0.05));
+        const tx = c1.x - c0.x;
+        const tz = c1.z - c0.z;
+        const il = sp(T, 1) / @sqrt(tx * tx + tz * tz + sp(T, 1e-6));
+        const o1 = vm.rnd01(T, h2) * sp(T, 2) - sp(T, 1);
+        const oo = c0.r - sp(T, 4) + @abs(o1) * @sqrt(@abs(o1)) * sp(T, 30);
+        const side = vm.sel(o1 < sp(T, 0), sp(T, -1), sp(T, 1));
+        const x = c0.x - tz * il * oo * side;
+        const z = c0.z + tx * il * oo * side;
         const d = arch.shore(T, x, z);
-        // 岸から離れるほど疎に。水の中・台座の下は長さ 0
-        const p1 = vm.exp(-@max(d, sp(T, 0)) * sp(T, 0.085)) * vm.smooth(-1.5, 1.0, d);
-        const patch = vm.smooth(-0.25, 0.35, vm.vnoise(T, P(T).init(x * sp(T, 0.045), sp(T, 0), z * sp(T, 0.045)), 631));
-        const live = vm.sel(vm.rnd01(T, h3) < p1 * patch * vm.smooth(560, 430, z), sp(T, 1), sp(T, 0));
-        const H = live * (sp(T, 2.6) + vm.rnd01(T, h4) * sp(T, 5.2)) * (sp(T, 0.55) + sp(T, 0.45) * patch);
+        const p1 = vm.exp(-@max(d - sp(T, 6), sp(T, 0)) * sp(T, 0.10)) * vm.smooth(-0.8, 0.8, d);
+        const bk = arch.bankK(T, x, z);
+        const tuft = sp(T, 0.62) + sp(T, 0.6) * vm.vnoise(T, P(T).init(x * sp(T, 0.16), sp(T, 0), z * sp(T, 0.16)), 631);
+        const live = vm.sel(vm.rnd01(T, h3) < p1 * bk * tuft, sp(T, 1), sp(T, 0));
+        const H = live * (sp(T, 2.8) + vm.rnd01(T, h4) * vm.rnd01(T, h4) * sp(T, 8.5)) * (sp(T, 0.35) + tuft);
         const az = vm.rnd01(T, h5) * sp(T, 2 * pi);
         const lean = sp(T, 0.25) + vm.rnd01(T, h6) * sp(T, 0.75);
         const across = u * sp(T, 2) - sp(T, 1);
-        const w = sp(T, 0.13) * live * (sp(T, 1) - t * t) * across;
+        const w = sp(T, 0.19) * live * (sp(T, 1) - t * t) * across;
         const bx = t * t * H * lean;
         const by = t * H * (sp(T, 1) - t * lean * sp(T, 0.30)) - sp(T, 0.5) * live + (live - sp(T, 1)) * sp(T, 9) + @abs(across) * live * sp(T, 0.03);
         const y0 = arch.floorY(T, x, z);
@@ -244,7 +258,7 @@ pub const plants: []const Plant = blk: {
         const pr = vm.exp(-(d - 1) * 0.075);
         if (rnd(i * 7 + 3) > pr) continue;
         // 台座とドレスの下を避ける
-        if (x < -38 and z < 66) continue;
+        if (x < -38 and z < 68) continue;
         const ex = x - foot[0];
         const ez = z - foot[1];
         if (ex * ex + ez * ez < 63 * 63) continue;
@@ -264,7 +278,7 @@ pub const plants: []const Plant = blk: {
         if (!ok) continue;
         const c = tints[kd][@min(3, @as(usize, @intFromFloat(rnd(i * 7 + 5) * 4)))];
         const sh = 0.86 + 0.20 * rnd(i * 7 + 8);
-        r[n] = .{ .sp = kd, .x = x, .y = arch.floorY(f32, x, z), .z = z, .yaw = 360 * rnd(i * 7 + 6), .s = (0.72 + 0.55 * rnd(i * 7 + 7)) * (0.75 + 0.25 * pr), .tint = .{ c[0] * sh, c[1] * sh, c[2] * sh }, .seed = rnd(i * 7 + 9), .lean = 14 * (rnd(i * 7 + 10) - 0.5) };
+        r[n] = .{ .sp = kd, .x = x, .y = arch.floorY(f32, x, z), .z = z, .yaw = 360 * rnd(i * 7 + 6), .s = (0.95 + 0.65 * rnd(i * 7 + 7)) * (0.78 + 0.22 * pr), .tint = .{ c[0] * sh, c[1] * sh, c[2] * sh }, .seed = rnd(i * 7 + 9), .lean = 14 * (rnd(i * 7 + 10) - 0.5) };
         n += 1;
     }
     const o = r[0..n].*;

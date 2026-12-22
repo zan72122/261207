@@ -219,6 +219,7 @@ pub fn Beads(comptime n: usize, comptime C: type) type {
     return struct {
         pub const nu = 14;
         pub const nv = n * 9;
+        pub const block = 9;
         pub const wrap_u = true;
         pub fn f(comptime T: type, u: T, v: T) Out(T) {
             const row = @floor(v * sp(T, @as(f32, nv - 1)) + sp(T, 0.5));

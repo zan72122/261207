@@ -234,7 +234,7 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
         };
         const in = &s.insts[h.inst];
         const g = mats.geom(s, &h, o, d);
-        const sf = if (in.mat == .ice_frost and ndiff == 0 and r.f() < mats.frostAmount(&g)) mats.frosted(&g, ndiff) else mats.shade(in, &g, d, ndiff);
+        const sf = if ((in.mat == .ice_frost or in.mat == .ice_col) and ndiff == 0 and r.f() < mats.frostAmount(&g, in.mat == .ice_col)) mats.frosted(&g, ndiff) else mats.shade(in, &g, ndiff);
         if (depth == 0) px.z = t;
         // 薄布の開口: 確率的に素通り
         if (sf.opacity < 1 and r.f() >= sf.opacity) {

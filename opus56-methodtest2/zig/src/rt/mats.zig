@@ -13,6 +13,7 @@ const L = @import("lights.zig");
 const bs = @import("bsdf.zig");
 const sc = @import("scene.zig");
 const P = vm.P3(f32);
+const pi = std.math.pi;
 
 pub const Mat = enum(u8) {
     snow,
@@ -50,7 +51,7 @@ pub const media = [_]Medium{
     .{ .ior = 1.0, .sa = .{ 0, 0, 0 }, .ss = 0, .g = 0 },
     .{ .ior = 1.31, .sa = col.absorb(pal.ice_through, 60), .ss = 0.0012, .g = 0.6 }, // 透明氷
     .{ .ior = 1.31, .sa = col.absorb(pal.ice_cloud, 60), .ss = 0.085, .g = 0.55 }, // 彫刻氷(白濁)
-    .{ .ior = 1.31, .sa = col.absorb(pal.ice_through, 70), .ss = 0.016, .g = 0.6 }, // 柱
+    .{ .ior = 1.31, .sa = col.absorb(pal.ice_through, 60), .ss = 0.0065, .g = 0.6 }, // 柱
     .{ .ior = 1.33, .sa = col.absorb(pal.water_through, 90), .ss = 0, .g = 0 }, // 水
     .{ .ior = 1.376, .sa = .{ 0, 0, 0 }, .ss = 0, .g = 0 }, // 角膜
     .{ .ior = 1.55, .sa = .{ 0, 0, 0 }, .ss = 0, .g = 0 }, // 宝石
@@ -190,7 +191,7 @@ fn gauss(x: f32, s: f32) f32 {
     return @exp(-(x * x) / (s * s));
 }
 
-pub fn shade(in: *const sc.Inst, g: *const Geom, d: V, bounce: u32) Surf {
+pub fn shade(in: *const sc.Inst, g: *const Geom, bounce: u32) Surf {
     var s: Surf = .{ .n = g.ns };
     const p = g.p;
     // 拡散反射のあとの光路では、濁った氷を「明るい半透明の面」に置き換える(内部散乱を何十回も追わない)
@@ -225,6 +226,26 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, d: V, bounce: u32) Surf {
             }
             const deep = v.lerp(pal.floor_ice, pal.floor_vein, sstep(0.1, 0.75, q.vein));
             s.op = .{ .base = v.lerp(deep, pal.snow, 0.55 * fr + 0.4 * q.joint), .f0 = v.s(0.028), .alpha = 0.012 + 0.16 * fr + 0.4 * q.joint };
+            // 岸: 氷が薄くなり、濡れた土と苔へ移る(距離と度合いは焼き込み済みの属性)
+            const sh = g.uv[0];
+            if (sh < 30 and sh > -14) {
+                const j = n3(p, 0.16, 28) * 4.5 + n3(p, 0.5, 29) * 1.6;
+                const gr = sstep(16, 8.5, sh + j) * sstep(-7, -1, sh + 0.3 * j) * std.math.clamp(g.uv[1] * 1.25, 0, 1);
+                if (gr > 0) {
+                    const mo = sstep(-0.25, 0.35, n3(p, 0.22, 31) + 0.5 * n3(p, 0.9, 32));
+                    const wetb = sstep(4, -1, sh); // 水ぎわは濡れて暗い
+                    var c = v.lerp(pal.soil, pal.moss, mo) * v.s(0.95 - 0.35 * wetb + 0.35 * n3(p, 2.2, 33));
+                    // 溶けかけの縁は、土の上に薄い氷がまだ残る
+                    c = v.lerp(c, pal.floor_ice, 0.35 * (1 - gr));
+                    s.op.base = v.lerp(s.op.base, c, gr);
+                    s.op.alpha = std.math.lerp(s.op.alpha, 0.55 - 0.4 * wetb, gr);
+                    if (bounce < 2) s.n = bump(s.n, p, 0.08, gr, struct {
+                        fn f(k: f32, x: V) f32 {
+                            return k * (0.22 * n3(x, 0.9, 34) + 0.10 * n3(x, 2.8, 35));
+                        }
+                    }.f);
+                }
+            }
         },
         .ground => s.op = .{ .base = v.lerp(pal.soil, pal.moss, sstep(-0.3, 0.5, n3(p, 0.2, 31))), .f0 = v.s(0.03), .alpha = 0.35 },
         .ice_clear, .ice_frost, .ice_col => {
@@ -298,7 +319,7 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, d: V, bounce: u32) Surf {
             s.base = c;
             s.sigma = bs.hairSigma(c, bn);
         },
-        .satin => shadeSatin(&s, in, g, d),
+        .satin => shadeSatin(&s, in, g, bounce),
         .tulle => {
             const c = @max(@abs(g.cosd), 0.08);
             s.opacity = 1 - std.math.pow(f32, 0.80, 1 / c);
@@ -332,10 +353,11 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, d: V, bounce: u32) Surf {
 }
 
 /// 彫刻の表面に吹いた霜。溶けて濡れた所は霜が消え、素の透明な氷になる
-pub fn frostAmount(g: *const Geom) f32 {
+pub fn frostAmount(g: *const Geom, col_: bool) f32 {
     const wet = std.math.clamp(g.uv[0], 0, 1);
     const cav = std.math.clamp(g.uv[1], -0.6, 1);
     const nz = n3(g.p, 0.10, 45);
+    if (col_) return std.math.clamp(0.34 + 0.30 * cav + 0.55 * n3(.{ g.p[0], g.p[1] * 0.45, g.p[2] }, 0.045, 48) + 0.25 * nz, 0.05, 0.85);
     return std.math.clamp(0.62 + 0.45 * cav + 0.14 * nz, 0.25, 0.95) * (1 - sstep(0.12, 0.62, wet + 0.10 * nz));
 }
 pub fn frosted(g: *const Geom, bounce: u32) Surf {
@@ -370,13 +392,136 @@ fn floorTile(p: V) Tile {
     return .{ .frost = frost, .vein = @abs(vein) * 1.6, .joint = joint };
 }
 
-fn shadeSatin(s: *Surf, in: *const sc.Inst, g: *const Geom, d: V) void {
-    _ = in;
-    _ = d;
+const Emb = struct { gold: f32 = 0, petal: f32 = 0, h: f32 = 0 };
+inline fn line(d: f32, w: f32) f32 {
+    return sstep(w, w * 0.45, @abs(d));
+}
+/// 唐草の刺繍: 周期 w、振幅 h の帯(単位 cm)。蔓・巻きひげ・葉・五弁花
+fn scroll(x: f32, y: f32, w: f32, h: f32, th: f32) Emb {
+    var e: Emb = .{};
+    const X = x / w;
+    const ix = @floor(X);
+    const f = X - ix;
+    const tau = 6.2831853;
+    // 主の蔓
+    const vy = h * 0.55 * @sin(tau * f);
+    const sl = h * 0.55 * tau / w * @cos(tau * f);
+    e.gold = line((y - vy) / @sqrt(1 + sl * sl), th);
+    // 巻きひげ: 山と谷の内側で渦を巻く
+    inline for (.{ 0.25, 0.75 }, .{ -1.0, 1.0 }) |cx, sg| {
+        const px = (f - cx) * w;
+        const py = (y - sg * h * 0.12) * sg;
+        const r = @sqrt(px * px + py * py);
+        const an = std.math.atan2(py, px);
+        const R = @min(w * 0.21, h * 0.62);
+        // 渦: 半径が角度とともに縮む
+        const k = r / R - (0.25 + 0.75 * (an + pi) / tau);
+        const inside = sstep(1.12, 0.98, r / R);
+        e.gold = @max(e.gold, line(k * R, th * 0.85) * inside);
+        // 花
+        const pet = 0.62 + 0.38 * @cos(5 * an + ix * 1.7);
+        const fr = R * 0.60 * pet;
+        const m = sstep(fr, fr - th * 0.9, r);
+        e.petal = @max(e.petal, m);
+        e.gold = @max(e.gold * (1 - m), sstep(R * 0.17, R * 0.10, r));
+        e.h = @max(e.h, m * (0.6 + 0.4 * @cos(r / R * 4)));
+    }
+    // 葉
+    inline for (.{ 0.02, 0.48, 0.52, 0.98 }, .{ 1.0, 1.0, -1.0, -1.0 }) |cx, sg| {
+        const px = (f - cx) * w;
+        const py = y - h * 0.55 * @sin(tau * cx) - sg * h * 0.42;
+        const u = px * 0.55 + py * 0.83 * sg;
+        const q = px * 0.83 - py * 0.55 * sg;
+        const lw = h * 0.40;
+        const d = (u * u) / (lw * lw) + (q * q) / (lw * lw * 0.12);
+        const lf = sstep(1.1, 0.75, d) * (1 - 0.7 * line(q, th * 0.35));
+        e.gold = @max(e.gold, lf * 0.9);
+    }
+    e.h = @max(e.h, e.gold);
+    return e;
+}
+inline fn emax(a: Emb, b: Emb, k: f32) Emb {
+    return .{ .gold = @max(a.gold, b.gold * k), .petal = @max(a.petal, b.petal * k), .h = @max(a.h, b.h * k) };
+}
+fn shadeSatin(s: *Surf, in: *const sc.Inst, g: *const Geom, bounce: u32) void {
     const y = g.q[1];
     const t = sstep(95, 5, y);
-    const c = v.lerp(pal.satin, pal.satin_low, t);
-    s.op = .{ .base = c * v.s(0.92), .trans = c * v.s(0.05), .f0 = v.s(0.06), .alpha = 0.26, .sheen = c * v.s(0.22) };
+    var c = v.lerp(pal.satin, pal.satin_low, t);
+    var e: Emb = .{};
+    const sec = g.uv[1];
+    if (bounce == 0) {
+        if (sec < 2) {
+            // 裾まわり。裾からの高さを布に沿う長さで近似
+            const R: f32 = 57;
+            const Y = (1 - sec) * 112;
+            const x = g.uv[0] * R;
+            const w = 6.2831853 * R / 22.0;
+            if (Y < 26) {
+                e = scroll(x, Y - 11.5, w, 6.2, 0.26);
+                e.gold = @max(e.gold, @max(line(Y - 2.4, 0.34), @max(line(Y - 3.5, 0.16), line(Y - 19.8 - 1.5 * @abs(@sin(x * 11.0 / R * 2)), 0.20))));
+                e.h = @max(e.h, e.gold);
+            } else if (Y < 84) {
+                // 散らし花: 上へ行くほど疎ら
+                const cs: f32 = 8.6;
+                const iy = @floor(Y / cs);
+                const nx = 6.2831853 * R / cs;
+                const xx = x / cs + 0.5 * @mod(iy, 2);
+                const ix = @floor(xx);
+                const id = @mod(ix, @floor(nx)) * 37 + iy * 911;
+                const hs = vm.rnd01(f32, vm.hash(f32, @bitCast(@as(i32, @intFromFloat(id)))));
+                if (hs < 0.95 - Y * 0.0095) {
+                    const px = (xx - ix - 0.5) * cs + (hs - 0.4) * 2.4;
+                    const py = (Y / cs - iy - 0.5) * cs;
+                    const r = @sqrt(px * px + py * py);
+                    const an = std.math.atan2(py, px);
+                    const fr = 0.95 * (0.62 + 0.38 * @cos(5 * an + hs * 40));
+                    e.petal = sstep(fr, fr - 0.2, r);
+                    e.gold = sstep(0.26, 0.16, r);
+                    const u = px * 0.7 + py * 0.7;
+                    const q = px * 0.7 - py * 0.7;
+                    e.gold = @max(e.gold, sstep(1.1, 0.7, (u + 1.7) * (u + 1.7) / 0.5 + q * q / 0.05) * 0.9);
+                    e.h = @max(e.petal, e.gold);
+                }
+            }
+        } else if (sec < 12) {
+            const vb = sec - 10;
+            const x = g.uv[0];
+            const a = if (x > pi) x - 2 * pi else x;
+            // 襟ぐりに沿う帯と、前中央を下りる帯
+            e = scroll(a * 12.6 + 40, (vb - 0.875) * 25, 5.27, 1.35, 0.075);
+            const cy = scroll(y, a * 12.0, 6.4, 1.9, 0.085);
+            e = emax(e, cy, sstep(2.6, 2.2, @abs(a * 12.0)) * sstep(0.80, 0.76, vb));
+            // 斜めに広がる細い枝
+            const bx = @abs(a) * 12.0;
+            const by = y - 107 - bx * 1.25;
+            const br = scroll(by * 0.8 + bx * 0.6 + 50, (@mod(by, 6.5) - 3.25), 3.6, 0.85, 0.055);
+            e = emax(e, br, sstep(2.4, 3.2, bx) * sstep(8.6, 6.4, bx) * sstep(0.72, 0.62, vb));
+        } else if (sec < 22) {
+            c = pal.satin_trim;
+        } else if (sec >= 40) {
+            c = pal.satin_trim;
+        }
+        // 繻子の織り目
+        const Ctx = struct { h: f32 };
+        s.n = bump(g.ns, g.q, 0.03, Ctx{ .h = 0 }, struct {
+            fn f(_: Ctx, x: V) f32 {
+                return 0.0022 * n3(.{ x[0], x[1] * 0.22, x[2] }, 7.0, 81) + 0.012 * n3(x, 0.55, 82);
+            }
+        }.f);
+    }
+    _ = in;
+    s.op = .{ .base = c * v.s(0.92), .trans = c * v.s(0.05), .f0 = v.s(0.055), .alpha = 0.24, .sheen = c * v.s(0.22) };
+    if (e.petal > 0) {
+        const pc = v.lerp(pal.petal_white, pal.petal_pink, 0.25 + 0.5 * e.h * 0.6);
+        s.op.base = v.lerp(s.op.base, pc, e.petal * 0.92);
+        s.op.alpha = std.math.lerp(s.op.alpha, 0.35, e.petal);
+    }
+    if (e.gold > 0) {
+        const tw = 0.85 + 0.30 * @sin((g.q[0] + g.q[1] + g.q[2]) * 34); // 撚り糸
+        s.op.base = v.lerp(s.op.base, @as(V, pal.gold) * v.s(0.50 * tw), e.gold);
+        s.op.f0 = v.lerp(s.op.f0, @as(V, pal.gold) * v.s(0.52 * tw), e.gold);
+        s.op.alpha = std.math.lerp(s.op.alpha, 0.24, e.gold);
+    }
 }
 
 fn shadeSkin(s: *Surf, g: *const Geom, bounce: u32) void {

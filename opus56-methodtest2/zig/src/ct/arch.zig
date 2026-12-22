@@ -50,6 +50,18 @@ pub fn shore(comptime T: type, x: T, z: T) T {
     const n2 = vm.vnoise(T, vm.P3(T).init(x * sp(T, 0.17), sp(T, 0.5), z * sp(T, 0.17)), 302);
     return d + n * sp(T, 5.0) + n2 * sp(T, 1.6);
 }
+/// 流れに沿う位置 s(0..10) → 中心線と半幅
+pub fn along(comptime T: type, s: T) struct { x: T, z: T, r: T } {
+    const kx = comptime key(0);
+    const kz = comptime key(1);
+    const kr = comptime key(2);
+    return .{ .x = vm.curve1(&kx, s), .z = vm.curve1(&kz, s), .r = vm.curve1(&kr, s) };
+}
+fn key(comptime k: usize) [stream.len][2]f32 {
+    var r: [stream.len][2]f32 = undefined;
+    for (&r, stream, 0..) |*o, q, i| o.* = .{ @floatFromInt(i), if (k == 0) q.x else if (k == 1) q.z else q.r };
+    return r;
+}
 pub const water_y: f32 = -1.3;
 /// 床の高さ: 溶けて掘れた水路と、柱の根元・壁ぎわの雪
 pub fn floorY(comptime T: type, x: T, z: T) T {
@@ -58,18 +70,26 @@ pub fn floorY(comptime T: type, x: T, z: T) T {
     const bed = (sp(T, -6.5) + n * sp(T, 1.6)) * (sp(T, 1) - vm.smooth(-13, 1.5, d));
     // 縁は表面張力でわずかに丸く盛り上がる
     const lip = sp(T, 0.35) * vm.exp(-(d - sp(T, 2.5)) * (d - sp(T, 2.5)) * sp(T, 0.12));
-    return bed + lip;
+    // 溶けた岸に顔を出す土の盛り上がり
+    const e = (d - sp(T, 7.0)) * sp(T, 1.0 / 6.5);
+    const mound = vm.exp(-e * e) * (sp(T, 1.1) + n * sp(T, 0.9)) * bankK(T, x, z);
+    return bed + lip + mound;
+}
+/// 春が届いている度合い(1=土と苔、0=まだ氷)。水路の途中から手前ほど強い
+pub fn bankK(comptime T: type, x: T, z: T) T {
+    const n = vm.vnoise(T, vm.P3(T).init(x * sp(T, 0.028), sp(T, 4.5), z * sp(T, 0.028)), 304);
+    return vm.smooth(-0.55, 0.05, n + vm.smooth(20, 170, z) * sp(T, 0.45) - sp(T, 0.12));
 }
 pub const Floor = struct {
-    pub const nu = 400;
-    pub const nv = 700;
+    pub const nu = 520;
+    pub const nv = 900;
     pub fn f(comptime T: type, u: T, v: T) Out(T) {
         // 中央・手前ほど細かい格子
         const a = u * sp(T, 2) - sp(T, 1);
         const x = (a * sp(T, 0.42) + a * a * a * sp(T, 0.58)) * sp(T, lay.hall_x + 20);
         const z = lin(&.{ .{ 0, 1150 }, .{ 0.04, 640 }, .{ 0.62, 40 }, .{ 0.80, -300 }, .{ 1, -1030 } }, v);
         // 属性に岸までの距離を焼いておく(材質が水辺の土と苔へ移る)
-        return out(T, x, floorY(T, x, z), z, shore(T, x, z), sp(T, 0));
+        return out(T, x, floorY(T, x, z), z, shore(T, x, z), bankK(T, x, z));
     }
 };
 /// カメラの背後を閉じる壁(ここが開いていると平板な正面光が入ってしまう)
@@ -78,7 +98,7 @@ pub const FrontWall = struct {
     pub const nv = 60;
     pub fn f(comptime T: type, u: T, v: T) Out(T) {
         const x = (u * sp(T, 2) - sp(T, 1)) * sp(T, 520);
-        const y = v * sp(T, 1130) - sp(T, 5);
+        const y = v * sp(T, 1250) - sp(T, 5);
         return out(T, x, y, sp(T, 1120) + snowRelief(T, x, y, 345), u, v);
     }
 };
@@ -199,7 +219,7 @@ pub const BackWall = struct {
     pub const nu = 384;
     pub const nv = 90;
     pub fn f(comptime T: type, u: T, v: T) Out(T) {
-        const q = archWall(T, u, v, lay.apse, 330, 500, 830, 332, 1.25);
+        const q = archWall(T, u, v, lay.apse, 330, 500, 920, 332, 1.25);
         const w = vm.smooth(0.62, 0.70, v);
         const r = snowRelief(T, q[0], q[1], 351) * w;
         return out(T, q[0], q[1], sp(T, -970) + q[2] + r, u, v);
@@ -243,14 +263,14 @@ pub const Column = struct {
         // 16 本の溝。わずかにねじれて上がる
         const sh = vm.smooth(44, 60, y) * (sp(T, 1) - vm.smooth(352, 370, y));
         const g = @abs(vm.sin(ph * sp(T, 8) + y * sp(T, 0.004)));
-        const flute = (sp(T, 1) - vm.sat(g * sp(T, 1.6))) * sp(T, -2.6) * sh;
+        const flute = (sp(T, 1) - vm.sat(g * sp(T, 1.5))) * sp(T, -3.4) * sh;
         // 柱頭の葉飾り
         const cp = vm.smooth(384, 402, y) * (sp(T, 1) - vm.smooth(414, 422, y));
         const lf = @abs(vm.sin(ph * sp(T, 4)));
         const leaf = (vm.sat(lf * sp(T, 1.8)) - sp(T, 0.5)) * sp(T, 6.0) * cp;
         const n = vm.vnoise(T, vm.P3(T).init(vm.cos(ph) * sp(T, 2.2), y * sp(T, 0.03), vm.sin(ph) * sp(T, 2.2)), 371) * sp(T, 0.7);
         const r = r0 + flute + leaf + n * vm.smooth(20, 60, y);
-        return out(T, r * vm.cos(ph), y, r * vm.sin(ph), sp(T, 0), v);
+        return out(T, r * vm.cos(ph), y, r * vm.sin(ph), sp(T, 0), flute * sp(T, -0.34) - leaf * sp(T, 0.10));
     }
 };
 pub const ColumnCap = struct { // 上面の蓋
@@ -295,9 +315,9 @@ pub const Rib = struct {
     pub const nv = 220;
     pub const wrap_u = true;
     pub fn f(comptime T: type, u: T, v: T) Out(T) {
-        const q = pointedArc(T, v, lay.col_x, 434, 640);
+        const q = pointedArc(T, v, lay.col_x, 434, 724);
         const p = ribProfile(T, u, 17, 15);
-        return out(T, q.x + q.nx * p[1], q.y + q.ny * p[1], p[0], sp(T, 0), v);
+        return out(T, q.x + q.nx * p[1], q.y + q.ny * p[1], p[0], sp(T, 0), sp(T, 0));
     }
 };
 /// 柱と柱を結ぶ縦アーチ
@@ -308,7 +328,7 @@ pub const Arcade = struct {
     pub fn f(comptime T: type, u: T, v: T) Out(T) {
         const q = pointedArc(T, v, lay.bay / 2, 434, 210);
         const p = ribProfile(T, u, 13, 12);
-        return out(T, p[0], q.y + q.ny * p[1], q.x + q.nx * p[1], sp(T, 0), v);
+        return out(T, p[0], q.y + q.ny * p[1], q.x + q.nx * p[1], sp(T, 0), sp(T, 0));
     }
 };
 /// 盲アーチの中の組紐(ケルト風の結び目)。原画 benchmark_hall の意匠
@@ -344,7 +364,7 @@ pub const Tracery = struct {
     pub fn f(comptime T: type, u: T, v: T) Out(T) {
         const q = pointedArc(T, v, 96, 330, 170);
         const p = ribProfile(T, u, 7, 7);
-        return out(T, q.x + q.nx * p[1], q.y + q.ny * p[1], p[0], sp(T, 0), v);
+        return out(T, q.x + q.nx * p[1], q.y + q.ny * p[1], p[0], sp(T, 0), sp(T, 0));
     }
 };
 pub const Mullion = struct {
@@ -355,7 +375,7 @@ pub const Mullion = struct {
         const p = ribProfile(T, u, 7, 7);
         const y = sp(T, 38) + v * sp(T, 296);
         const s = sp(T, 1) + sp(T, 0.5) * vm.exp(-(y - sp(T, 330)) * (y - sp(T, 330)) * sp(T, 0.02)) + sp(T, 0.5) * vm.exp(-(y - sp(T, 40)) * (y - sp(T, 40)) * sp(T, 0.01));
-        return out(T, p[0] * s, y, p[1] * s, sp(T, 0), v);
+        return out(T, p[0] * s, y, p[1] * s, sp(T, 0), sp(T, 0));
     }
 };
 pub const Ring = struct { // 円窓
@@ -367,6 +387,6 @@ pub const Ring = struct { // 円窓
         const p = ribProfile(T, u, 7, 7);
         const lobes = sp(T, 66) + sp(T, 7) * @abs(vm.cos(a * sp(T, 3)));
         const r = lobes + p[1];
-        return out(T, r * vm.cos(a), sp(T, 590) + r * vm.sin(a), p[0], sp(T, 0), v);
+        return out(T, r * vm.cos(a), sp(T, 590) + r * vm.sin(a), p[0], sp(T, 0), sp(T, 0));
     }
 };

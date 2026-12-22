@@ -34,7 +34,10 @@ pub fn Grid(comptime S: type) type {
         pub const table: [chunks]Chunk = blk: {
             @setEvalBranchQuota(4_000_000_000);
             var t: [chunks]Chunk = undefined;
-            for (&t, 0..) |*c, k| c.* = eval(LANES, @floatFromInt(k * LANES));
+            for (&t, 0..) |*c, k| {
+                const r = eval(LANES, @floatFromInt(k * LANES));
+                for (0..5) |q| c[q] = r[q];
+            }
             break :blk t;
         };
         /// 実行時評価(反復用)。同じ式なのでビット一致

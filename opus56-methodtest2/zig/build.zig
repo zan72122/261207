@@ -2,7 +2,7 @@
 //!   zig build            … 反復用(同じ格子関数をネイティブで評価し、結果は mmap)
 //!   zig build -Dfinal    … 最終版(格子は Sema が評価、全データを @embedFile で実行ファイルに同梱)
 const std = @import("std");
-const objs = [_][]const u8{ "head", "body", "eyes", "cornea", "lash", "brow", "hair", "unicorn", "pedestal", "swan", "swanbase", "brick", "floor", "water", "leftbay", "rightbay", "backwall", "vault", "column", "rib", "arcade", "knot", "tracery", "mullion", "ring", "bodice", "sash", "skirt", "tulle1", "tulle2", "pearls", "pendant", "crown", "grass", "chandelier", "cup", "chain", "flame", "crystal", "crystalbig", "fl0p", "fl0c", "fl0g", "fl1p", "fl1c", "fl1g", "fl2p", "fl2c", "fl2g", "fl3p", "fl3c", "fl3g", "fl4p", "fl4c", "fl4g", "fl5p", "fl5c", "fl5g" };
+const objs = [_][]const u8{ "head", "body", "eyes", "cornea", "lash", "brow", "hair", "unicorn", "pedestal", "swan", "swanbase", "brick", "floor", "water", "leftbay", "rightbay", "backwall", "vault", "column", "rib", "arcade", "knot", "tracery", "mullion", "ring", "bodice", "sash", "skirt", "tulle1", "tulle2", "pearls", "pendant", "crown", "grass", "chandelier", "cup", "chain", "flame", "crystal", "crystalbig" };
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const final = b.option(bool, "final", "comptime 焼き込み+同梱") orelse false;
@@ -23,6 +23,21 @@ pub fn build(b: *std.Build) void {
         const only = b.step(o, "この物体だけ焼く");
         only.dependOn(&inst.step);
         if (final) exe.root_module.addAnonymousImport(o, .{ .root_source_file = out });
+    }
+    // 花は焼き器1つを番号つきで18回走らせる
+    {
+        const e = b.addExecutable(.{ .name = "bake_flora", .root_module = b.createModule(.{ .root_source_file = b.path("src/bake_flora.zig"), .target = target, .optimize = .ReleaseFast }) });
+        e.root_module.addOptions("opt", opt);
+        for (0..18) |k| {
+            const nm = b.fmt("fl{d}{c}", .{ k / 3, "pcg"[k % 3] });
+            const run = b.addRunArtifact(e);
+            const out = run.addOutputFileArg(b.fmt("{s}.bin", .{nm}));
+            run.addArg(b.fmt("{d}", .{k}));
+            const inst = b.addInstallFile(out, b.fmt("bake/{s}.bin", .{nm}));
+            b.getInstallStep().dependOn(&inst.step);
+            b.step(nm, "花").dependOn(&inst.step);
+            if (final) exe.root_module.addAnonymousImport(nm, .{ .root_source_file = out });
+        }
     }
     // まとめて焼くための束
     const groups = [_]struct { []const u8, []const []const u8 }{

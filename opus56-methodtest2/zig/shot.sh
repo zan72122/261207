@@ -1,7 +1,7 @@
 #!/bin/bash
 # 使い方: shot.sh 出力.png 幅 spp cam1 cam2 ... (並べて1枚に)
 O=/tmp/claude-0/s/719048584426/scratchpad/o; out=$1; w=$2; s=$3; shift 3; L=""
-for c in "$@"; do timeout ${TMO:-100} ./zig-out/bin/icepalace -c $c -w $w -s $s -o $O/$c.png $X 2>&1 | grep -E "render|fault|焼|denoise"; L="$L $O/$c.png"; done
+for c in "$@"; do timeout ${TMO:-100} ./zig-out/bin/icepalace -c $c -w $w -s $s -o $O/$c.png -raw $O/$c.raw $X 2>&1 | grep -E "render|fault|焼|denoise"; L="$L $O/$c.png"; done
 python3 - $O/$out $L <<'P'
 import sys
 from PIL import Image

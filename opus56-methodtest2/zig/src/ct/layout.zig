@@ -6,7 +6,7 @@ const pal = @import("palette.zig");
 pub const hall_x: f32 = 480;
 pub const hall_z0: f32 = -1000;
 pub const hall_z1: f32 = 1100;
-pub const spring_y: f32 = 520;
+pub const spring_y: f32 = 604;
 pub const vault_r: f32 = 600;
 pub const vault_c: f32 = 120; // 尖頭ヴォールトの円中心オフセット
 pub const bay: f32 = 300;
@@ -28,7 +28,7 @@ pub const window_z: f32 = -1030;
 pub const sun_dir: [3]f32 = blk: {
     @setEvalBranchQuota(10000);
     const az: f32 = 27.0 * std.math.pi / 180.0;
-    const el: f32 = 29.0 * std.math.pi / 180.0;
+    const el: f32 = 26.0 * std.math.pi / 180.0;
     break :blk .{ -vm.cos(el) * vm.cos(az), vm.sin(el), vm.cos(el) * vm.sin(az) };
 };
 pub const sun_ang: f32 = 0.022; // 角半径(氷晶でにじんだ太陽)

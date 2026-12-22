@@ -6,16 +6,16 @@ pub const snow = c.lch(0.930, 0.014, 228);
 pub const snow_deep = c.lch(0.840, 0.040, 232);
 pub const floor_ice = c.lch(0.800, 0.045, 225);
 pub const floor_vein = c.lch(0.905, 0.022, 220);
-pub const moss = c.lch(0.480, 0.085, 128);
-pub const soil = c.lch(0.420, 0.045, 75);
+pub const moss = c.lch(0.470, 0.095, 128);
+pub const soil = c.lch(0.380, 0.045, 68);
 // ---- 光 ----
 pub const sun = c.light(0.930, 0.050, 82, 24.0);
 pub const sky_zenith = c.light(0.740, 0.095, 246, 2.2);
 pub const sky_horizon = c.light(0.905, 0.045, 225, 2.4);
 pub const sky_warm = c.light(0.870, 0.070, 70, 3.2);
-pub const win_top = c.light(0.800, 0.085, 240, 1.35);
-pub const win_mid = c.light(0.915, 0.045, 222, 1.7);
-pub const win_low = c.light(0.860, 0.075, 55, 2.3);
+pub const win_top = c.light(0.790, 0.100, 246, 2.1);
+pub const win_mid = c.light(0.905, 0.055, 225, 2.3);
+pub const win_low = c.light(0.850, 0.090, 50, 3.0);
 pub const candle = c.light(0.820, 0.110, 72, 84.0);
 pub const win_joint = c.lch(0.780, 0.060, 235);
 // ---- 氷の透過色(厚み→色) ----
@@ -53,12 +53,12 @@ pub const silver = c.lch(0.910, 0.014, 235);
 pub const pearl = c.lch(0.920, 0.022, 60);
 // ---- 春 ----
 pub const petal_pink = c.lch(0.800, 0.115, 0);
-pub const petal_rose = c.lch(0.680, 0.175, 8);
+pub const petal_rose = c.lch(0.700, 0.160, 4);
 pub const petal_yellow = c.lch(0.880, 0.155, 92);
 pub const petal_white = c.lch(0.950, 0.018, 95);
 pub const petal_violet = c.lch(0.620, 0.150, 300);
 pub const petal_blue = c.lch(0.680, 0.120, 262);
-pub const petal_coral = c.lch(0.760, 0.135, 38);
+pub const petal_coral = c.lch(0.800, 0.110, 42);
 pub const pollen = c.lch(0.800, 0.160, 80);
 pub const leaf = c.lch(0.560, 0.130, 135);
 pub const leaf_young = c.lch(0.720, 0.150, 125);

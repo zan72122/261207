@@ -39,6 +39,7 @@ fn Arms(comptime n: usize, comptime r0: f32, comptime y0: f32, comptime r1: f32,
         const NV = 40;
         pub const nu = 12;
         pub const nv = n * NV;
+        pub const block = NV;
         pub const wrap_u = true;
         pub fn f(comptime T: type, u: T, v: T) Out(T) {
             const row = @floor(v * sp(T, @as(f32, nv - 1)) + sp(T, 0.5));
@@ -115,7 +116,7 @@ pub const Chain = struct {
     pub const wrap_u = true;
     pub fn f(comptime T: type, u: T, v: T) Out(T) {
         const a = u * sp(T, 2 * pi);
-        const y = sp(T, 112) + v * sp(T, 620);
+        const y = sp(T, 112) + v * sp(T, 700);
         const r = sp(T, 0.7) + sp(T, 0.45) * vm.sin(y * sp(T, 0.9));
         return .{ .p = P(T).init(r * vm.cos(a), y, r * vm.sin(a)), .a = .{ sp(T, 0), v } };
     }
