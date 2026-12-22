@@ -23,6 +23,9 @@ vec3 snowShade(vec3 N,vec3 n,vec3 alb,float rough,float gl){vec3 V=normalize(uCa
 #endif
 
  float nl=dot(n,uKeyDir);float w=.22;float kv=dot(N,uKeyDir)>-.1&&keyOcc(vW+N*.004+uKeyDir*.004)<.004?1.:0.;vec3 k=uKeyCol*kv*vec3(max(nl,0.));k=mix(k,uKeyCol*kv*max((nl+w)/(1.+w),0.)/(1.+w)*vec3(1.,.93,.86),.35);k*=mix(vec3(1.),ct,.62);
+#ifdef FLOOR
+ k*=vec3(1.29,1.055,.985);/* 日なたの雪は生成り色へ: 寒色の反射率と打ち消し合って灰緑になるのを防ぐ */
+#endif
  vec3 c=alb*(e+k)/PI;float px=length(fwidth(vW));vec3 H=normalize(V+uKeyDir);c+=gl*glint(vW,H,px)*uKeyCol*kv*5.*smoothstep(.02,.004,px);
  vec3 He=normalize(V+uEnvDir[0]);c+=gl*glint(vW+7.,He,px)*vI*1.2*smoothstep(.012,.003,px);
  float nv=max(dot(n,V),0.);c+=(e/PI)*envBRDF(vec3(.03),rough,nv)*.9;c+=uKeyCol*kv*specGGX(n,V,uKeyDir,max(rough,.45),vec3(.03));return c;}
