@@ -8,6 +8,8 @@ struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.62f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
   m["full"]={C({.15f,1.28f,4.45f},{-.12f,.86f,0},32,1920,1080,.006f),"全景"};
   m["furn"]={C({.55f,1.25f,1.6f},{1.6f,1.0f,-1.2f},38,1000,900,0),"窯"};m["shelf"]={C({-.6f,1.6f,.6f},{-.75f,1.6f,-2.9f},36,1200,900,0),"棚"};m["bench"]={C({.9f,1.35f,2.5f},{1.9f,.70f,.95f},30,1200,900,0),"作業台"};m["floor"]={C({.35f,.62f,3.0f},{.45f,.03f,1.45f},26,1500,1000,.003f),"床の靴"};
+  m["pose"]={C({.15f,1.05f,3.3f},{-.10f,.66f,.05f},27,1100,1100,0),"姿勢"};m["poseR"]={C({-3.0f,1.1f,1.2f},{-.10f,.62f,.1f},27,1000,1000,0),"姿勢（正面側）"};m["poseT"]={C({-.6f,3.4f,1.4f},{-.10f,.55f,.1f},27,1000,1000,0),"姿勢（上）"};
+  m["hands"]={C({-.10f,1.12f,1.6f},{-.24f,1.02f,.33f},17,1000,900,0),"手と靴"};m["foot"]={C({-.10f,.42f,1.75f},{-.38f,.07f,.42f},17,1200,900,0),"履いた靴"};m["face"]={C({.10f,1.17f,1.9f},{-.055f,1.12f,.05f},11,1000,1200,0),"顔"};
   m["shoe"]={C({.42f,.42f,.95f},{.02f,.05f,.02f},24,1500,1000,.002f),"靴の試験"};
   return m;}
 // oriented area light helper: centre c, aimed at t, half extents hu x hv
