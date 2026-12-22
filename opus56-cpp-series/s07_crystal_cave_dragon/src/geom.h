@@ -27,3 +27,8 @@ extern std::string gCache,gData; extern float gDetail; // <1 for previews
 Mesh cached(const std::string&k,const std::function<Mesh()>&f); Curves cachedC(const std::string&k,const std::function<Curves()>&f);
 struct FVar{ std::vector<std::vector<vec2>> uv; }; // face-varying uv parallel to PolyMesh::F
 PolyMesh catmullClarkFV(const PolyMesh&m,FVar&fv);
+
+// look-dev cache keys follow the source file that builds the shape, and the character's pose where it matters
+inline std::string hkey(const char*stamp){uint32_t h=7;for(const char*c=stamp;*c;c++)h=hashc(h,(uint8_t)*c);char b[16];snprintf(b,16,"_%08x",h);return b;}
+#define CK(name) (std::string(name)+hkey(__TIMESTAMP__))
+std::string poseKey();

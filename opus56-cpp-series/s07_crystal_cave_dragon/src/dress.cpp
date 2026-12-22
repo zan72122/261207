@@ -91,7 +91,7 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
     for(auto&l:bl){auto p=resample(l,900,true);smoothLoop(p,14);S.add(sweep(p,[](float,float th){return vec2(.0021f*std::cos(th),.0021f*std::sin(th));},1400,14,true),mPip);} 
   }
   // ---- skirts ----
-  Mesh sk=cached("skirt1",[&]{Cloth c=simSkirt(waist,.0f,8.6f,2.3f,.0f,3,.10f);return c.mesh();});S.add(sk,mSat);
-  Mesh tl=cached("tulle1",[&]{Cloth c=simSkirt(waist,.024f,10.0f,2.6f,.05f,11,.05f);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
+  Mesh sk=cached(CK("skirt")+poseKey(),[&]{Cloth c=simSkirt(waist,.0f,8.6f,2.3f,.0f,3,.10f);return c.mesh();});S.add(sk,mSat);
+  Mesh tl=cached(CK("tulle")+poseKey(),[&]{Cloth c=simSkirt(waist,.024f,10.0f,2.6f,.05f,11,.05f);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
   for(auto*m:{&sk}){int U=0;while(U<(int)m->UV.size()&&m->UV[U].y==0)U++;std::vector<vec3> hp;hemPts(*m,U,hp,(int)(m->P.size()/U)-1);S.add(sweep(hp,[](float,float th){return vec2(.0024f*std::cos(th),.0024f*std::sin(th));},(int)hp.size(),8,true),mPip);}
 }

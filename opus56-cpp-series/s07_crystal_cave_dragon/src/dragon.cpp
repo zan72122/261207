@@ -89,7 +89,7 @@ void buildDragon(World&w){Scene&S=w.s;Pose&o=P();Xf X=o.W,HX=o.W*o.Hd;
   Material tt;tt.name="tooth";tt.eval=[](const Hit&h,Surf&s){s.base=oklch(.93f,.030f,90);s.rough=.25f;s.coat=1;s.coatRough=.05f;s.trans=oklch(.9f,.05f,70)*.2f;};int mTt=S.mat(tt);
   // ---------------- body ----------------
   float h=gDetail<.8f?.0030f:.0015f;
-  Mesh b=cached("dragon1",[&]{Mesh m=smoothMesh(dragonSDF,{-.21f,-.03f,-.25f},{.30f,.60f,.27f},h);m.A.resize(m.P.size());m.UV.resize(m.P.size());pfor(m.P.size(),[&](size_t i){attrs(m.P[i],m.N[i],m.A[i],m.UV[i]);},256);return m;});
+  Mesh b=cached(CK("dragon"),[&]{Mesh m=smoothMesh(dragonSDF,{-.21f,-.03f,-.25f},{.30f,.60f,.27f},h);m.A.resize(m.P.size());m.UV.resize(m.P.size());pfor(m.P.size(),[&](size_t i){attrs(m.P[i],m.N[i],m.A[i],m.UV[i]);},256);return m;});
   {Mesh q=b;for(auto&p:q.P)p=X.pt(p);for(auto&n:q.N)n=normalize(X.nrm(n));S.add(q,mSk);}
   // ---------------- tongue & teeth (head space) ----------------
   {auto tf=[](vec3 p){vec3 j=toJaw(p);float d=sdEll(j,{0,-.0385f,.080f},{.0245f,.0085f,.0420f});d=smin(d,sdEll(j,{0,-.0345f,.112f},{.0195f,.0068f,.0180f}),.012f);return d+.0022f*gauss(j.x,.0035f)*smooth(.05f,.09f,j.z);};Mesh t=smoothMesh(tf,{-.035f,-.09f,.02f},{.035f,.02f,.15f},gDetail<.8f?.0016f:.0009f);Mesh q;q.append(t,HX);S.add(q,mTo);

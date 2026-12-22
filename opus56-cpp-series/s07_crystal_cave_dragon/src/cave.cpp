@@ -17,11 +17,11 @@ float caveSDF(vec3 p){auto E=[&](vec3 c,vec3 r){return -sdEll(p,c,r);};
   for(auto&s:SH){float c=sdCap(p,s.at+gSunDir*1.2f,s.at+gSunDir*14.f,s.r0,s.r1*1.15f)+.05f*noise(p*2.7f);d=smax(d,-c,.10f);}
   return d;}
 void buildCave(World&w){Scene&S=w.s;
-  Mesh rock=cached("cave1",[&]{return meshSDF([](vec3 p){return caveSDF(p);},{-5.4f,-.75f,-11.f},{6.0f,6.6f,8.2f},gDetail<.8f?.055f:.030f,1.6f,true);});
-  Mesh seat=cached("seat1",[&]{vec3 c=gDragonSeat;return meshSDF(seatRock,c-vec3(.42f,.36f,.40f),c+vec3(.48f,.10f,.42f),gDetail<.8f?.006f:.003f,1.4f,true);});
+  Mesh rock=cached(CK("cave"),[&]{return meshSDF([](vec3 p){return caveSDF(p);},{-5.4f,-.75f,-11.f},{6.0f,6.6f,8.2f},gDetail<.8f?.055f:.030f,1.6f,true);});
+  Mesh seat=cached(CK("seat"),[&]{vec3 c=gDragonSeat;return meshSDF(seatRock,c-vec3(.42f,.36f,.40f),c+vec3(.48f,.10f,.42f),gDetail<.8f?.006f:.003f,1.4f,true);});
   S.add(seat,w.mRock);
   // ---- druse: thousands of small crystals rooted in the rock, sizes and hues in patches
-  Mesh dr=cached("druse1",[&]{Rng r(11);std::vector<Mesh> lib;for(int k=0;k<14;k++){float L=r.f(1.8f,4.6f);Mesh m=quartzMesh(L,1,400+k,.05f);for(auto&p:m.P)m.UV.push_back({0,sat(p.y/L)});lib.push_back(m);}
+  Mesh dr=cached(CK("druse"),[&]{Rng r(11);std::vector<Mesh> lib;for(int k=0;k<14;k++){float L=r.f(1.8f,4.6f);Mesh m=quartzMesh(L,1,400+k,.05f);for(auto&p:m.P)m.UV.push_back({0,sat(p.y/L)});lib.push_back(m);}
       std::vector<float> cdf;float A=0;for(auto&f:rock.F){A+=.5f*length(cross(rock.P[f[1]]-rock.P[f[0]],rock.P[f[2]]-rock.P[f[0]]));cdf.push_back(A);}
       Mesh o;int N=gDetail<.8f?60000:90000;for(int k=0;k<N;k++){size_t i=std::min(cdf.size()-1,(size_t)(std::lower_bound(cdf.begin(),cdf.end(),r.f()*A)-cdf.begin()));auto&f=rock.F[i];float a=std::sqrt(r.f()),b=r.f();vec3 p=rock.P[f[0]]*(1-a)+rock.P[f[1]]*(a*(1-b))+rock.P[f[2]]*(a*b),n=normalize(rock.N[f[0]]+rock.N[f[1]]+rock.N[f[2]]);
         float fl=p.y-floorHeight(p.x,p.z);bool floor=fl<.12f&&n.y>.5f;float pd=length(vec2(p.x+.05f,(p.z-.1f)*.9f));
@@ -34,7 +34,7 @@ void buildCave(World&w){Scene&S=w.s;
       return o;});
   S.add(rock,w.mRock);S.add(dr,w.mDruse);
   // ---- pebbles and crystal grit on the floor
-  Mesh gr=cached("grit1",[&]{Rng r(23);std::vector<Mesh> lib;for(int k=0;k<8;k++){std::vector<Plane> pl;for(int i=0;i<13;i++)pl.push_back({uniSphere({r.f(),r.f()}),r.f(.62f,1.f)});lib.push_back(convexMesh(pl,.10f));}Mesh o;int N=gDetail<.8f?9000:16000;for(int k=0;k<N;k++){float x=r.f(-2.6f,3.0f),z=r.f(-2.6f,2.9f);float cl=fbm(vec3(x*1.9f,5,z*1.9f),3);if(r.f()>smooth(-.25f,.45f,cl)*.9f+.05f)continue;float s=r.f();s=mix(.0016f,.0105f,s*s*s*s);float y=floorHeight(x,z);if(seatRock({x,y+.01f,z})<.0f)continue;vec4 at(r.f()<.55f?r.f(285,330):r.f()<.6f?r.f(0,40):r.f(190,230),r.f(),r.f(),s);uint32_t v0=o.P.size();o.append(lib[r.i(8)],xfT({x,y+s*.45f,z})*xfR(uniSphere({r.f(),r.f()}),r.f(0,6.28f))*xfS(vec3(s,s*r.f(.55f,.9f),s*r.f(.7f,1.f))));o.A.resize(o.P.size());for(size_t v=v0;v<o.P.size();v++)o.A[v]=at;}return o;});
+  Mesh gr=cached(CK("grit"),[&]{Rng r(23);std::vector<Mesh> lib;for(int k=0;k<8;k++){std::vector<Plane> pl;for(int i=0;i<13;i++)pl.push_back({uniSphere({r.f(),r.f()}),r.f(.62f,1.f)});lib.push_back(convexMesh(pl,.10f));}Mesh o;int N=gDetail<.8f?9000:16000;for(int k=0;k<N;k++){float x=r.f(-2.6f,3.0f),z=r.f(-2.6f,2.9f);float cl=fbm(vec3(x*1.9f,5,z*1.9f),3);if(r.f()>smooth(-.25f,.45f,cl)*.9f+.05f)continue;float s=r.f();s=mix(.0016f,.0105f,s*s*s*s);float y=floorHeight(x,z);if(seatRock({x,y+.01f,z})<.0f)continue;vec4 at(r.f()<.55f?r.f(285,330):r.f()<.6f?r.f(0,40):r.f(190,230),r.f(),r.f(),s);uint32_t v0=o.P.size();o.append(lib[r.i(8)],xfT({x,y+s*.45f,z})*xfR(uniSphere({r.f(),r.f()}),r.f(0,6.28f))*xfS(vec3(s,s*r.f(.55f,.9f),s*r.f(.7f,1.f))));o.A.resize(o.P.size());for(size_t v=v0;v<o.P.size();v++)o.A[v]=at;}return o;});
   S.add(gr,w.mGravel);
   // ---- pool: closed water body, top at WATER_Y
   {int nx=220,nz=140;float x0=-1.4f,x1=3.6f,z0=-.1f,z1=2.7f;Mesh m;auto in=[&](float x,float z){return floorHeight(x,z)<WATER_Y+.03f;};std::vector<int> id((nx+1)*(nz+1),-1);for(int j=0;j<=nz;j++)for(int i=0;i<=nx;i++){float x=mix(x0,x1,i/float(nx)),z=mix(z0,z1,j/float(nz));bool ok=false;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)ok|=in(x+a*(x1-x0)/nx,z+b*(z1-z0)/nz);if(ok){id[j*(nx+1)+i]=m.P.size();m.P.push_back({x,WATER_Y,z});m.N.push_back({0,1,0});}}

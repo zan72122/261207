@@ -48,7 +48,7 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";
   auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
   if(shot.rfind("head",0)==0){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=shot=="headF"?0:(shot=="headL"?88:38);a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a)*E("HS",1.f))*1.1f;c.up=u;c.fov=15.5f;c.w=900;c.h=1000;c.aperture=0;c.focus=1;}
   World w;buildMaterials(w);
-  if(has("cave"))buildCave(w);if(has("crys"))buildCrystals(w);if(has("drag"))buildDragon(w);if(has("candy"))buildCandy(w);if(has("prin"))buildPrincess(w,0);
+  if(has("cave"))buildCave(w);if(has("crys"))buildCrystals(w);if(has("drag"))buildDragon(w);if(has("candy"))buildCandy(w);if(has("prin"))buildPrincess(w,3);else if(has("head"))buildPrincess(w,has("hair")?2:0);
   lights(w);if(getenv("STUDIO")){extern void studio(Scene&);studio(w.s);}renderScene(w.s,c,o);return 0;}
 // neutral look-dev light box for judging forms (not used in the final pictures)
 void studio(Scene&s){s.quads.clear();s.pts.clear();s.sun.E=vec3(0);s.haze=0;s.volCell=0;vec3 t=(princess().eyeC[0]+princess().eyeC[1])*.5f;Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 f=normalize(hd.vec({0,0,1})),r=normalize(hd.vec({1,0,0})),u=normalize(hd.vec({0,1,0}));aim(s,t+f*1.6f+r*(-1.0f)+u*1.1f,t,.45f,.45f,lightcol(.02f,70,12.f),1);aim(s,t+f*1.2f+r*1.9f+u*.2f,t,.6f,.6f,lightcol(.03f,260,2.2f),1);aim(s,t-f*1.5f+r*.6f+u*1.2f,t,.4f,.4f,lightcol(.02f,80,10.f),1);s.env=[](vec3 d){return lightcol(.02f,270,.35f+.25f*d.y);};}
