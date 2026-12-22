@@ -107,9 +107,9 @@ for sd_ in 'lr':
     U_,E_,H_=J['upperarm_'+sd_],J['lowerarm_'+sd_],J['hand_'+sd_]; K_=J['middle_01_'+sd_]; av=E_-U_; fv=H_-E_; la=np.linalg.norm(av); lf=np.linalg.norm(fv); da,df=av/la,fv/lf
     side_=np.sign(U_[0]); inarm=(Y[:,0]*side_>abs(U_[0])*.95)
     tf=((Y-E_)@df)/lf; r_=Y-E_-df*(tf*lf)[:,None]; w_=inarm*(tf>-.25)*(tf<1.45)*(np.linalg.norm(r_,axis=1)<.9)
-    f_=1+.055*np.exp(-((tf-.24)/.17)**2)-.150*smooth((tf-.42)/.50)*(1-.62*smooth((tf-1.02)/.30)); Y+=r_*((f_-1)*w_)[:,None]
+    f_=1+.045*np.exp(-((tf-.24)/.17)**2)-.085*np.exp(-((tf-.0)/.13)**2)-.150*smooth((tf-.42)/.50)*(1-.62*smooth((tf-1.02)/.30)); Y+=r_*((f_-1)*w_)[:,None]
     back=np.array([0,0,-1.]); back-=df*(back@df); back/=np.linalg.norm(back); lat=np.cross(df,back)
-    for c_,s_,h_ in ((E_+back*.33-df*.10,(.20,.17),.055),(E_+lat*.32-df*.02,(.16,.15),.012),(E_-lat*.34-df*.02,(.16,.15),.018),(H_+(back*.55-lat*.75*side_)*.20-df*.16,(.12,.11),.050)):
+    for c_,s_,h_ in ((E_+back*.33-df*.10,(.17,.15),.040),(E_+lat*.32-df*.02,(.16,.15),.012),(E_-lat*.34-df*.02,(.16,.15),.018),(H_+(back*.55-lat*.75*side_)*.20-df*.16,(.12,.11),.050)):
         q_=Y-c_; along=q_@df; per=np.linalg.norm(q_-along[:,None]*df,axis=1); Y+=N*(h_*np.exp(-(along/s_[0])**2-(per/(s_[1]*1.6))**2)*inarm)[:,None]
 # まぶた: 縁を眼球へ密着させる（すき間から奥が見えないように）
 for s in 'lr':
@@ -117,7 +117,7 @@ for s in 'lr':
 for s in 'lr': # 上まぶたの二重の線: 縁から一定の高さに浅く柔らかい溝
     c,r=eyes[s]; dn_=np.linalg.norm(Y-c,axis=1)/r; N=normals(Y,quads); near=np.where((dn_<1.42)&(Y[:,2]>c[2]+r*.25)&(N[:,2]>.24)&(Y[:,1]>c[1]-.012))[0]; an_=np.arctan2((Y[:,0]-c[0])*np.sign(c[0]),Y[:,2]-c[2]); bi=np.linspace(an_[near].min()+.03,an_[near].max()-.02,22); ry=np.array([Y[near[np.abs(an_[near]-a)<.06]][:,1].min() if (np.abs(an_[near]-a)<.06).any() else c[1] for a in bi])
     for _ in range(3): ry[1:-1]=(ry[:-2]+2*ry[1:-1]+ry[2:])/4
-    dy_=(Y[:,1]-np.interp(an_,bi,ry))/r; t_=np.clip((an_-bi[0])/(bi[-1]-bi[0]),0,1); h_=.17+.20*np.sin(np.pi*np.clip(t_*.86+.10,0,1)); sel=(Y[:,2]>c[2]-r*.1)*(dn_<1.9); g_=np.exp(-((dy_-h_)/.075)**2)-.55*np.exp(-((dy_-h_-.17)/.10)**2); Y-=N*(r*.060*g_*sel*smooth(t_/.12)*smooth((1.02-t_)/.10))[:,None]
+    dy_=(Y[:,1]-np.interp(an_,bi,ry))/r; t_=np.clip((an_-bi[0])/(bi[-1]-bi[0]),0,1); h_=.17+.20*np.sin(np.pi*np.clip(t_*.86+.10,0,1)); sel=(Y[:,2]>c[2]-r*.1)*(dn_<1.9); g_=np.exp(-((dy_-h_)/.075)**2)-.55*np.exp(-((dy_-h_-.17)/.10)**2); Y-=N*(r*.045*g_*sel*smooth(t_/.12)*smooth((1.02-t_)/.10))[:,None]
 N=normals(Y,quads)
 print('skin verts',len(Y),'quads',len(quads))
 Ws=S@Wm; top=np.argsort(-Ws,1)[:,:4]; tw=np.take_along_axis(Ws,top,1); tw/=tw.sum(1,keepdims=True)

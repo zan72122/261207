@@ -98,10 +98,10 @@ cs=[0]
 while len(cs)<34: cs.append(int(np.argmax(np.min(D2[:,cs],1))))
 CL=np.argmin(D2[:,cs],1)
 for _ in range(6): cen_=np.array([R0[CL==k].mean(0) for k in range(len(cs))]); CL=np.argmin(((R0[:,None]-cen_[None])**2).sum(-1),1); CL=np.unique(CL,return_inverse=True)[1]; cs=cs[:CL.max()+1]
-CPH=rng.uniform(-.75,.75,CL.max()+1); CTW=rng.uniform(.88,1.14,CL.max()+1); CLN=rng.uniform(-.05,.05,CL.max()+1)
+CPH=rng.uniform(-.75,.75,CL.max()+1); CTW=rng.uniform(.88,1.14,CL.max()+1); CLN=rng.uniform(-.13,.07,CL.max()+1)
 DV=RS[...,:3]-RS[:,:1,:3]
 for _ in range(3): DV=np.einsum('ij,jkl->ikl',WM,DV)
-PP=R0[:,None]+N[G][:,None]*.002+DV; MC=np.array([PP[CL==k].mean(0) for k in range(CL.max()+1)]); uM=np.linspace(0,1,MR); pull=.50*sm_(uM,.30,.80)
+DV=DV+(DV-DV[:,int(MR*.55):int(MR*.55)+1])*(CLN[CL][:,None]*sm_(np.linspace(0,1,MR),.55,1.)[None])[...,None]; PP=R0[:,None]+N[G][:,None]*.002+DV; MC=np.array([PP[CL==k].mean(0) for k in range(CL.max()+1)]); uM=np.linspace(0,1,MR); pull=.46*sm_(uM,.30,.78)+.34*sm_(uM,.72,1.)
 PP=PP+(MC[CL]-PP)*pull[None,:,None]
 for q,(i,ln,lay,low,a,e) in enumerate(SP):
     P=PP[q].copy(); fr_=np.linspace(0,1,MR)

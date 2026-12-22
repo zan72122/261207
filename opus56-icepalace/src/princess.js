@@ -44,7 +44,7 @@ export function buildPrincess(pk) {
  vec3 alb=S_BASE;float mo=n3(vO*7.).x-.5,mo2=n3(vO*19.).y-.5;alb*=1.+mo*.05+mo2*.035;alb=mix(alb,alb*vec3(1.05,.93,.90),sat(.35+mo*1.6)*.5);
  alb=mix(alb,S_RED,sat(vK.y)*.42);alb=mix(alb,S_RED,vK.w*.24);alb=mix(alb,alb*vec3(1.05,.95,.92),smoothstep(-.1,-.7,gn.y)*.8);
  alb=mix(alb,S_LID,sat(vK.z)*.30);
- float cr=sat((vK.x-.5)*2.);vec3 lc=mix(S_LIP,S_LIPD,pow(cr,6.)*.55);lc*=1.+ln*.18;alb=mix(alb,abs(vO.x)>.12?${O(.845, .062, 18)}:lc,lip*(abs(vO.x)>.12?1.:.72));
+ float cr=sat((vK.x-.5)*2.);vec3 lc=mix(S_LIP,S_LIPD,pow(cr,6.)*.55);lc*=1.+ln*.18;alb=mix(alb,abs(vO.x)>.12?${O(.845, .062, 18)}:lc,lip*(abs(vO.x)>.12?1.:mix(.56,.72,fd)));
  {float hs=smoothstep(.02,.95,vA.z+(n3(vec3(vO.x*150.,vO.y*22.,vO.z*22.)).x-.5)*.55*smoothstep(.0,.25,vA.z));alb=mix(alb,mix(H_ROOT,H_MID,.35),hs*.92);} // 頭皮: 生え際は毛流れに沿ってまだらに薄まる
  if(vHq.z>.05&&vHq.x>-.12&&vHq.x<1.25&&abs(vHq.y)<1.7&&abs(vHq.w)<.05){float a=vHq.x+(n3(vO*24.).x-.5)*.035,b=vHq.y+(n3(vO*24.).y-.5)*.05,lw=.010+fwidth(vHq.x)*.7;float h1=abs(a-(.70+.24*sq((b+1.)/1.45)))+.3*max(b-.45,0.)+.0*b,h2=abs(a-(.46+.26*pow(sat((b+.65)/1.65),.75)))+.3*max(-.62-b,0.),h3=abs(b-(.08+.85*sq((a-.20)/.48)))*.62+.3*max(a-.70,0.)+.4*max(.04-a,0.),h4=abs(a+.02-.03*b*b);float k=max(max(smoothstep(lw,.0,h1),smoothstep(lw,.0,h2)),max(smoothstep(lw,.0,h3),smoothstep(lw,.0,h4)*.6))*smoothstep(.05,.35,vHq.z);alb=mix(alb,alb*vec3(.86,.70,.65),k*.50);alb=mix(alb,S_RED,smoothstep(.1,.5,vHq.z)*.10*(1.-smoothstep(.2,.9,length(vec2(a-.45,b*.6)))*-1.)*.8);}
  float rough=mix(.52,.35,lip)-.05*vK.w;float oc=occl(vP,gn)*.0+1.;
@@ -67,7 +67,7 @@ void main(){vec3 d=normalize(position);float c=smoothstep(.80,1.,d.z);vec3 q=d*(
  float col_=smoothstep(.05,.0,abs(ir-.60-(f2-.5)*.10));ic*=1.-.22*col_;ic*=mix(1.,.14,smoothstep(.72,1.,ir+(f1-.5)*.05));ic*=.66+.95*smoothstep(-.7,.9,dot(normalize(iu+1e-4),-normalize(vec2(.35,.90))))*smoothstep(.22,.8,ir);
  float pu=.32;ic=mix(ic,${O(.17, .03, 262)},smoothstep(pu+.05,pu-.03,ir));float im=smoothstep(1.04,.93,ir)*(fr?1.:0.);vec3 alb=mix(scl,ic,im);
  // まぶたの落とす影
- float up=vHd.y;float lidA=smoothstep(.40-uMo.x*.9,.10-uMo.x*.9,up+.07*sq(vHd.x*1.6))*.66+.34;lidA*=mix(1.,.62,smoothstep(.35,.95,abs(vL.x)));lidA*=smoothstep(-.75,-.30,up)*.35+.65;
+ float up=vHd.y;float lidA=smoothstep(.40-uMo.x*.9,.10-uMo.x*.9,up+.07*sq(vHd.x*1.6))*.66+.34;lidA=mix(lidA,1.,.35*smoothstep(1.6,5.,length(cameraPosition-vP)));lidA*=mix(1.,.62,smoothstep(.35,.95,abs(vL.x)));lidA*=smoothstep(-.75,-.30,up)*.35+.65;
  vec3 E=irr(vP,normalize(n+v*.6));float sh=shOpaque(vP+n*.003,6.);float wm=winMask(vP);vec3 sl=uSunCol*wm*sh;float nl=max(dot(n,uSun),0.);vec3 c=alb*(E*lidA*mix(1.05,1.12,im)+sl*(nl*.8+.12)*lidA*mix(1.,1.3,im));
  vec3 rf=reflect(-v,n);float F=F_S(.03,sat(dot(n,v)));c+=envR(vP,rf,.22)*F*mix(.5,1.1,im)*lidA;c+=sl*specB(n,v,uSun,.07,.04)*1.2;
  // 窓のキャッチライト（室内の大窓の映り込みを確実に出す）
@@ -87,7 +87,7 @@ void main(){vec3 d=normalize(position);float c=smoothstep(.80,1.,d.z);vec3 q=d*(
  ${fine ? '' : `float a=vA.w;vec3 q=vec3(a*1.1+rnd*17.,rnd*9.,u*.7);s1=n3(q).x;s2=n3(vec3(a*3.4+rnd*31.,rnd*5.,u*1.1)).z;s1=mix(s1,.5,far*.85);s2=mix(s2,.5,far*.85);float fd=smoothstep(6.,1.2,dist);vec3 b=normalize(cross(t,n));n=normalize(n+b*((s1-.5)*.7+(s2-.5)*.9)*fd);t=normalize(t+b*(s2-.5)*.10*fd+n*(s1-.5)*.10);float fq=a*13.,fr=a*4.6;float fw=sat(1.2-fwidth(fq)*1.6),fe=sat(1.25-fwidth(fr)*1.1);float s3=(n3(vec3(fq+rnd*51.,rnd*3.,u*1.7)).x-.5)*fw+(n3(vec3(fr+rnd*23.,rnd*7.,u*1.2)).y-.5)*fe*1.15;n=normalize(n+b*s3*1.1);t=normalize(t+n*s3*.12);float fbk=0.;
  if(uLk>.5){float x=a*7.,id=min(floor(x),6.),f=x-id-.5,fx=fwidth(x),k=smoothstep(.75,.30,fx);if(k>.01){float h1=hash1(vec2(id+.5,rnd*91.7)),h2=hash1(vec2(id+7.5,rnd*37.3)),e=abs(id-3.)/3.;float half_=mix(.62,.20,smoothstep(.10,1.05,u*(.75+.5*h1)+.18*e))+.10*sin(u*23.+h2*40.)*u;float end=.72+.34*h2-.16*e*h1;if(k>.45&&(abs(f)>half_||u>end))discard;n=normalize(n+b*f*1.7*k);fbk=(h1-.5)*k;}}
  else{float x=a*22.,id=floor(x),f=x-id-.5,k=smoothstep(.75,.25,fwidth(x)),h1=hash1(vec2(id+.5,rnd*91.7)),x2=a*7.+rnd*3.,k2=smoothstep(.9,.3,fwidth(x2)),h2=hash1(vec2(floor(x2),rnd*13.1));n=normalize(n+b*(f*1.5*k+(fract(x2)-.5)*1.3*k2));fbk=(h1-.5)*k+(h2-.5)*k2;}`}
- vec3 col=mix(H_ROOT,H_MID,smoothstep(0.,.8,root*.55+u*.7));col=mix(col,H_TIP,smoothstep(.30,1.,u)*.62);col*=mix(.90,.95,far)+mix(.18,.08,far)*mix(rnd,s1,${fine ? '0.' : '.25'});col=mix(col,col*vec3(1.05,.93,.82),smoothstep(.6,1.,fract(rnd*7.3))*mix(.6,.2,far));
+ vec3 col=mix(H_ROOT,H_MID,smoothstep(0.,.8,root*.55+u*.7));col=mix(col,H_TIP,smoothstep(.30,1.,u)*.62);col*=mix(.90,.95,far)+mix(.18,.20,far)*mix(rnd,s1,${fine ? '0.' : '.25'});col=mix(col,col*vec3(1.05,.93,.82),smoothstep(.6,1.,fract(rnd*7.3))*mix(.6,.2,far));
  ${fine ? '' : 'col*=(1.+s3*.55)*(1.+fbk*.42);'}
  float o=mix(mix(.54,.62,far),1.,smoothstep(.02,.80,ao))*mix(.74,1.,root)*${fine ? '1.' : 'mix(mix(.80,1.,smoothstep(.15,.45,s2)),.93,far)'};vec3 oc=pow(vec3(o),vec3(.72,.95,1.12));
  vec3 sl=sunLight(vP+n*.006,10.);vec3 E=irr(vP,normalize(n+v*.25));E=mix(E,lum(E)*vec3(1.12,.98,.92),.60);vec3 c=col*E*oc*1.12;

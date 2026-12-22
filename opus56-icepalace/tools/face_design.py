@@ -4,7 +4,7 @@ def lr(k,w): return {f'l-{k}':w,f'r-{k}':w}
 CFG={'universal-female-young-averagemuscle-averageweight':.55,'universal-female-young-averagemuscle-minweight':.45,'female-young-averagemuscle-averageweight-idealproportions':.55,
  'caucasian-female-young':.62,'asian-female-young':.38,'measure-waist-circ-decr':.35,'measure-shoulder-dist-decr':.25,
  'chin-width-decr':.50,'chin-bones-decr':.45,'chin-height-decr':.26,'chin-triangle':.10,'head-age-decr':.85,'head-oval':.34,
- 'nose-scale-horiz-decr':.42,'nose-volume-decr':.45,'nose-point-up':.02,'nose-nostrils-angle-down':.30,'nose-hump-decr':.35,'nose-width2-decr':.20,'nose-scale-vert-decr':.62,'nose-trans-up':.20,'nose-point-width-decr':.42,'nose-nostrils-width-decr':.10,'nose-flaring-decr':.35,'nose-width3-decr':.30,
+ 'nose-scale-horiz-decr':.20,'nose-volume-decr':.45,'nose-point-down':.25,'nose-base-up':.55,'nose-nostrils-angle-down':.30,'nose-hump-decr':.35,'nose-width2-decr':.20,'nose-scale-vert-decr':.62,'nose-trans-up':.20,'nose-point-width-decr':.42,'nose-nostrils-width-decr':.10,'nose-flaring-decr':.20,
  'mouth-angles-up':.25,'mouth-cupidsbow-incr':.30,'mouth-lowerlip-volume-incr':.12,'mouth-upperlip-volume-incr':.05,'mouth-trans-up':.42,'mouth-scale-horiz-decr':.34,'mouth-scale-vert-decr':.10,'mouth-laugh-lines-in':.10,
  'mouthSmileLeft':.34,'mouthSmileRight':.34,'cheekSquintLeft':.03,'cheekSquintRight':.03,'eyeSquintLeft':.06,'eyeSquintRight':.06,
  **lr('eye-scale-incr',.80),**lr('eye-corner2-up',.40),**lr('eye-height1-incr',.15),**lr('eye-height2-incr',.30),**lr('eye-height3-incr',.25),**lr('eye-bag-decr',.55),**lr('eye-trans-down',.18),**lr('eye-eyefold-concave',.05),**lr('eye-trans-in',.12),
@@ -38,6 +38,10 @@ def calm(y,g,eyes):
         c,r=eyes[s]; w*=smooth((np.linalg.norm(y-c,axis=1)/r-1.12)/.45)
     z=y.copy()
     for _ in range(9): z=z+(A@z/dg[:,None]-z)*(.62*w)[:,None]
+    # 鼻孔: 奥のくぼみを浅くならす（正面から黒い縦線に見えないように）
+    tp=y[max((i for i in np.unique(q) if abs(y[i,0])<1e-3 and cy-.7<y[i,1]<cy),key=lambda i:y[i,2])]
+    d=np.sqrt(((np.abs(y[:,0])-.068)/.045)**2+((y[:,1]-tp[1]+.075)/.060)**2+((y[:,2]-tp[2]+.135)/.085)**2); w=1-smooth((d-.55)/.5)
+    for _ in range(14): z=z+(A@z/dg[:,None]-z)*(.55*w)[:,None]
     # 目の下〜頬・口の脇: 涙袋の溝とほうれい線を、体積を保つならし（Taubin 1995）で消す
     M_=y[455]; w=np.zeros(n)
     for s in 'lr':
