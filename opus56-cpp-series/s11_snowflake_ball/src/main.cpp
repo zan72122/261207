@@ -39,7 +39,9 @@ static void lights(World&w){Scene&s=w.s;
     vec3 k=y<.10f?mix(a,b,smooth(.0f,.10f,y)):(y<.26f?mix(b,c,smooth(.10f,.26f,y)):mix(c,e,smooth(.26f,.62f,y)));float cl=smooth(.0f,.55f,fbm(vec3(d.x*3.f,d.y*16.f,d.z*3.f)+vec3(2,5,1),4))*smooth(.30f,.06f,y)*smooth(.0f,.04f,y);k=mix(k,lightcol(.10f,30,1.7f*(.3f+.7f*glow)),.55f*cl);
     if(y>.22f){vec3 q=d*140.f;vec3 i=hash3((int)std::floor(q.x),(int)std::floor(q.y),(int)std::floor(q.z));if(i.x<.012f){vec3 cc=vec3(std::floor(q.x),std::floor(q.y),std::floor(q.z))+vec3(.5f);float r=length(q-cc);k+=lightcol(.03f,250,3.f*i.y)*smooth(.35f,.1f,r)*smooth(.22f,.4f,y);}}
     return y<-.01f?lightcol(.05f,270,.35f):k;};
-  s.haze=E("HZ",.015f);s.hazeCol=oklch(.95f,.02f,262);
+  // dust shows only the shaft that enters through the left-back window: one clean beam instead of three overlapping ones
+  {vec3 sd=s.sun.dir;s.hazeDens=[sd](vec3 p){vec3 q=p-HALLC;vec3 n(-std::sin(PI/3),0,-std::cos(PI/3)),t(std::cos(PI/3),0,-std::sin(PI/3));float k=(HAP-dot(q,n))/dot(sd,n);return smooth(3.3f,2.7f,std::fabs(dot(q+sd*k,t)))*smooth(0.f,2.2f,HAP-dot(q,n));};}
+  s.haze=E("HZ",.017f);s.hazeCol=oklch(.95f,.02f,262);
 }
 int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};
     if(a=="--shot")shot=nx();else if(a=="--parts")parts=nx();else if(a=="--spp")o.spp=atoi(nx().c_str());else if(a=="--scale")o.scale=atof(nx().c_str());else if(a=="--out")o.out=nx();else if(a=="--crop"){o.cx0=atof(nx().c_str());o.cy0=atof(nx().c_str());o.cx1=atof(nx().c_str());o.cy1=atof(nx().c_str());}
