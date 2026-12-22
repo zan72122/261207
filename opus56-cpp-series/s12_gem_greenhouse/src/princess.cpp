@@ -11,7 +11,7 @@ static void armIK(Human&H,const std::string&s,vec3 wristT,vec3 pole,vec3 fd,vec3
   H.solve();auto&U=H.B[H.b("upperarm01"+s)];vec3 S=U.G.pt(U.h),E0=H.B[H.b("lowerarm01"+s)].h,W0=H.B[H.b("wrist"+s)].h,S0=U.h;float l1=length(E0-S0),l2=length(W0-E0);vec3 d=wristT-S;float L=std::min(length(d),(l1+l2)*.995f);d=normalize(d);float ca=clampf((l1*l1+L*L-l2*l2)/(2*l1*L),-1,1);vec3 pp=normalize(pole-d*dot(pole,d));vec3 E=S+d*(l1*ca)+pp*(l1*std::sqrt(1-ca*ca));vec3 W=S+d*L;
   vec3 back(0,0,-1);Xf R1=frameMap(E0-S0,back,E-S,pp),R2=frameMap(W0-E0,back,W-E,pp);H.rotG("upperarm01"+s,R1);H.rotG("upperarm02"+s,R1);H.rotG("lowerarm01"+s,R2);
   HandRest h=handRest(H,s);Xf RH=frameMap(h.fd,h.pn,fd,pn);vec3 ax=normalize(W-E);vec3 a=R2.vec(h.pn),b=RH.vec(h.pn);a=normalize(a-ax*dot(a,ax));b=normalize(b-ax*dot(b,ax));float ang=std::atan2(dot(cross(a,b),ax),dot(a,b));H.rotG("lowerarm01"+s,xfR(ax,ang*.25f)*R2);H.rotG("lowerarm02"+s,xfR(ax,ang*.65f)*R2);H.rotG("wrist"+s,RH);}
-vec3 gFruitAt(-.025f,1.632f,.468f); float gFruitR=.031f; // the fruit being picked
+vec3 gFruitAt(-.020f,1.625f,.385f); float gFruitR=.031f; // the fruit being picked
 static float EV(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
 static const int LID_UP[]={14772,14773,14774,14775,14794,14795,14791,14790,14789,14788,14787,14786},LID_LO[]={14776,14777,14778,14779,14780,14781,14782,14783,14784};
 static void measureFace(Human&H){auto P=[&](int i){return H.P[i];};vec3 a=P(LID_UP[0]),b=P(LID_UP[11]);float up=-1e9f,lo=1e9f;for(int i:LID_UP)up=std::max(up,P(i).y);for(int i:LID_LO)lo=std::min(lo,P(i).y);vec3 e=H.jc("joint-l-eye");float y0=1e9f,y1=-1e9f,wx=0,ch=0;for(auto i:H.joint["body"]){vec3 p=P(i);if(p.y>5.4f){y1=std::max(y1,p.y);if(p.z>.8f&&std::fabs(p.x)<.08f)y0=std::min(y0,p.y);if(std::fabs(p.y-e.y+.25f)<.06f&&p.z>.2f)wx=std::max(wx,std::fabs(p.x));if(std::fabs(p.y-e.y+.85f)<.05f&&p.z>.5f)ch=std::max(ch,std::fabs(p.x));}}
@@ -27,10 +27,10 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   #include "face_shape.inc"
   for(auto e:std::map<std::string,float>(ov)){if(e.first.find('@')!=std::string::npos)LR(e.first,e.second);else T(e.first,e.second);}
   measureFace(H);H.rig();
-  H.world=xfT({.400f,0,.02f})*xfR({0,1,0},-31*PI/180)*xfS(.1f);
+  H.world=xfT({.385f,0,.02f})*xfR({0,1,0},-37*PI/180)*xfS(.1f);
   float ymin=1e9f;for(auto i:H.joint["body"])ymin=std::min(ymin,H.P[i].y);H.world=H.world*xfT({0,-ymin+.45f,0});
   // pose: weight on one leg, chest lifted, face turned three-quarters to the camera and up to the fruit
-  H.rot("spine03",{0,1,0},-3);H.rot("spine03",{0,0,1},1.5f);H.rot("spine02",{1,0,0},1.5f);H.rot("spine01",{1,0,0},0);H.rot("neck01",{1,0,0},3);H.rot("neck02",{0,1,0},EV("HY1",-2));H.rot("neck03",{0,1,0},-2);H.rot("head",{0,1,0},EV("HY",-4));H.rot("head",{0,0,1},EV("HZ1",-6.0f));H.rot("head",{1,0,0},EV("HX",-3.5f));
+  H.rot("spine03",{0,1,0},-3);H.rot("spine03",{0,0,1},1.5f);H.rot("spine02",{1,0,0},1.5f);H.rot("spine01",{1,0,0},0);H.rot("neck01",{1,0,0},3);H.rot("neck02",{0,1,0},EV("HY1",-2));H.rot("neck03",{0,1,0},-2);H.rot("head",{0,1,0},EV("HY",-6));H.rot("head",{0,0,1},EV("HZ1",-6.0f));H.rot("head",{1,0,0},EV("HX",-3.5f));
   H.rot("clavicle.R",{0,0,1},-13);H.rot("clavicle.R",{0,1,0},9);H.rot("clavicle.L",{0,0,1},2);H.rot("clavicle.L",{0,1,0},-6);
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
   // right hand cradles the hanging fruit from below: finger pads behind it, thumb on the near side

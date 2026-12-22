@@ -10,26 +10,26 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   m["princess"]={C({-.12f,1.46f,3.05f},{.24f,1.26f,.15f},29,1200,1500,.007f),"プリンセスの寄り"};
   m["portrait"]={C({E("PX",-.20f),1.56f,1.75f},{E("PA",.30f),E("PB",1.535f),.10f},E("PF",14.5f),1440,1800,.005f),"顔の寄り"};
   m["eyes"]={C({-.20f,1.56f,1.75f},{.325f,1.545f,.13f},4.6f,1500,1000,.0025f),"瞳の寄り"};
-  m["hand"]={C({-.10f,1.60f,1.75f},{.02f,1.62f,.35f},17,1400,1100,.004f),"実を摘む手"};
+  m["hand"]={C({-.10f,1.60f,1.75f},{.03f,1.58f,.32f},19,1400,1100,.004f),"実を摘む手"};
   m["basket"]={C({.10f,1.42f,1.75f},{.36f,.90f,.42f},20,1500,1100,.005f),"籠"};
-  m["cloche"]={C({-.62f,1.18f,3.02f},{-1.52f,.98f,1.80f},24,1500,1100,.006f),"釣鐘ガラスと苗"};
+  m["cloche"]={C({-.20f,1.12f,3.10f},{-.80f,.93f,1.72f},23,1500,1100,.006f),"釣鐘ガラスと苗"};
   m["drift"]={C({-.10f,.52f,3.05f},{-.98f,.08f,1.55f},28,1600,1000,.004f),"吹きだまり"};
   m["body"]={C({.0f,1.3f,3.9f},{.35f,.95f,0},30,1000,1300,0),"pose check"};
   for(const char*n:{"headF","head34","headL","headP"})m[n]=m["portrait"];return m;}
 static void lights(World&w){Scene&s=w.s;
   // KEY: afternoon sun from the left and slightly behind — through roof glass, leaves and gems, grazing her face
-  s.sun.dir=normalize(vec3(-E("SX",.66f),E("SY",.62f),-E("SZ",.34f)));s.sun.sinA=.0075f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.055f,76,E("SI",17.f));
+  s.sun.dir=normalize(vec3(-E("SX",.66f),E("SY",.55f),-E("SZ",.34f)));s.sun.sinA=.0075f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.072f,72,E("SI",27.f));
   auto aim=[&](vec3 c,vec3 t,float hu,float hv,vec3 L,float spread){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hu,v*hv,L,false,spread);};
   // sky glow entering through the glazing (outside the glass so that ribs still cut it)
-  aim({-6.2f,4.6f,-1.2f},{0,1.0f,-1.2f},6.8f,2.6f,lightcol(.040f,236,E("LI",2.0f)),1);aim({6.2f,4.6f,-1.2f},{0,1.0f,-1.2f},6.8f,2.6f,lightcol(.045f,250,E("RI",1.1f)),1);
-  s.quad({0,7.4f,-1.6f},{2.6f,0,0},{0,0,7.0f},lightcol(.035f,240,E("TI",2.2f)),false);
+  aim({-6.2f,4.6f,-1.2f},{0,1.0f,-1.2f},6.8f,2.6f,lightcol(.040f,236,E("LI",1.35f)),1);aim({6.2f,4.6f,-1.2f},{0,1.0f,-1.2f},6.8f,2.6f,lightcol(.045f,250,E("RI",.70f)),1);
+  s.quad({0,7.4f,-1.6f},{2.6f,0,0},{0,0,7.0f},lightcol(.035f,240,E("TI",1.30f)),false);
   // photographer's side: a large soft warm reflector camera-left for the face, and a small window-shaped eye light
-  aim({-2.6f,2.9f,3.3f},{.30f,1.45f,.1f},.75f,.75f,lightcol(.030f,66,E("KI",13.f)),.4f);aim({-1.35f,1.98f,2.45f},{.31f,1.54f,.10f},.17f,.24f,lightcol(.022f,74,E("EI",34.f)),.16f);
-  aim({2.4f,2.5f,4.8f},{.2f,1.1f,0},1.3f,1.0f,lightcol(.045f,285,E("FI",.9f)),1);
+  aim({-2.6f,2.9f,3.3f},{.30f,1.45f,.1f},.75f,.75f,lightcol(.030f,66,E("KI",10.f)),.4f);aim({-1.35f,1.98f,2.45f},{.31f,1.54f,.10f},.17f,.24f,lightcol(.022f,74,E("EI",34.f)),.16f);
+  aim({2.4f,2.5f,4.8f},{.2f,1.1f,0},1.3f,1.0f,lightcol(.045f,285,E("FI",.55f)),1);
   for(auto&q:s.quads){vec3 c(0,1.3f,-.8f);if(dot(c-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}}
   // sky with soft cumulus; warm towards the sun
-  vec3 sd=s.sun.dir;s.env=[sd](vec3 d){float y=std::max(d.y,0.f);vec3 sky=mix(lightcol(.030f,215,3.4f),lightcol(.075f,246,1.9f),smooth(.0f,.75f,y));vec3 q=d/(.16f+y);float c=smooth(.02f,.55f,fbm(vec3(q.x*.75f,3.1f,q.z*.75f),5)+.10f);vec3 cl=mix(lightcol(.018f,80,5.2f),lightcol(.030f,262,2.6f),smooth(-.1f,.6f,fbm(vec3(q.x*.75f+.12f,3.4f,q.z*.75f),4)));sky=mix(sky,cl,c*smooth(.0f,.18f,y)*.85f);float g=std::max(0.f,dot(d,sd));sky+=lightcol(.045f,80,1.f)*(1.6f*std::pow(g,6.f)+7.f*std::pow(g,60.f));return mix(lightcol(.09f,130,.55f),sky,smooth(-.02f,.02f,d.y));};
-  s.haze=E("HZ",.010f);s.hazeCol=oklch(.97f,.012f,85);s.hazeTop=9;
+  vec3 sd=s.sun.dir;s.env=[sd](vec3 d){float y=std::max(d.y,0.f);vec3 sky=mix(lightcol(.034f,220,2.3f),lightcol(.080f,250,1.25f),smooth(.0f,.75f,y));vec3 q=d/(.16f+y);float c=smooth(.02f,.55f,fbm(vec3(q.x*.75f,3.1f,q.z*.75f),5)+.10f);vec3 cl=mix(lightcol(.030f,72,3.9f),lightcol(.040f,275,1.8f),smooth(-.1f,.6f,fbm(vec3(q.x*.75f+.12f,3.4f,q.z*.75f),4)));sky=mix(sky,cl,c*smooth(.0f,.18f,y)*.85f);float g=std::max(0.f,dot(d,sd));sky+=lightcol(.045f,80,1.f)*(1.6f*std::pow(g,6.f)+7.f*std::pow(g,60.f));return mix(lightcol(.09f,130,.55f),sky,smooth(-.02f,.02f,d.y));};
+  s.haze=E("HZ",.020f);s.hazeCol=oklch(.97f,.012f,85);s.hazeTop=9;
   s.causticTargets={{vec3(0,.9f,.6f),2.6f},{vec3(0,.9f,-3.2f),2.8f}};s.causticY=-.03f;}
 int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{if(i+1>=argc){printf("missing value for %s\n",a.c_str());exit(1);}return std::string(argv[++i]);};auto nf=[&]{return (float)atof(nx().c_str());};
     if(a=="--shot")shot=nx();else if(a=="--parts")parts=nx();else if(a=="--spp")o.spp=nf();else if(a=="--scale")o.scale=nf();else if(a=="--out")o.out=nx();else if(a=="--crop"){o.cx0=nf();o.cy0=nf();o.cx1=nf();o.cy1=nf();}
