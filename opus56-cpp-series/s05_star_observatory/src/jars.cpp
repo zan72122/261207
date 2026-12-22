@@ -34,8 +34,9 @@ static void fill(World&w,const Xf&x,int k,int col,int n,float rs,float gain,floa
   s.inst(K.dust,x*xfT({0,P.bodyY,0})*xfS(vec3(P.bodyR*.80f,(P.seatY-P.floorY)*.40f,P.bodyR*.80f)),vec4(col,gain*1.6f,r.f(),0));
   s.inst(K.glow,x*xfT(c)*xfS(vec3(P.bodyR*.92f,std::min(P.seatY-c.y,c.y-P.floorY)*1.0f,P.bodyR*.92f)),vec4(col,gain*3.2f,.5f,40.f));
   s.pts.push_back({x.pt(vec3(mean.x*.7f,mean.y,mean.z*.7f)),rs*.8f*length(x.c0),starLight(col,I),photon});}
-extern const vec3 HERO_LIGHT;
-void buildJars(World&w){Scene&s=w.s;Rng r(2024);int seg=std::max(40,int(96*std::min(1.f,gDetail)));
+static std::vector<int>&jarObjs(World&w){static std::vector<int> obj;if(obj.empty()){Scene&s=w.s;int seg=std::max(40,int(96*std::min(1.f,gDetail)));for(int k=0;k<5;k++)for(int c=0;c<3;c++){std::vector<std::shared_ptr<Geo>> g;g.push_back(Scene::G(shell(k,seg,4),w.mGlass));if(c==0)g.push_back(Scene::G(corkMesh(k,.010f),w.mCork));if(c==1)g.push_back(Scene::G(brassLid(k),w.mBrass));if(c==2)g.push_back(Scene::G(glassLid(k),w.mGlass));g.push_back(Scene::G(labelMesh(k),w.mLabel));if(c==0)g.push_back(Scene::G(twine(k,3),w.mRope));obj.push_back(s.object(g));}}return obj;}
+void starJar(World&w,const Xf&x,int k,int c,int col,int n,float rs,float gain,float I,uint32_t seed,bool photon){Rng r(seed);w.s.inst(jarObjs(w)[k*3+c],x,vec4(r.f(),r.f(),0,0));fill(w,x,k,col,n,rs,gain,I,r,photon,6);}
+void buildJars(World&w){Scene&s=w.s;Rng r(2024);
   // ---- hero jar: three captured stars, dust, light ----
   s.add([&]{Mesh m=shell(0,192),q;q.append(m,heroXf());return q;}(),w.mGlass);
   {Xf x=heroXf();StarKit K=kit(w);struct HS{vec3 p;float r;int c;float g;vec3 rot;};HS hs[4]={{{.004f,.066f,.012f},.0215f,0,1.15f,{-.25f,.35f,.2f}},{{-.020f,.103f,-.010f},.0135f,1,1.05f,{.2f,-.5f,-.35f}},{{.020f,.112f,.006f},.0105f,6,1.0f,{-.1f,.5f,.5f}},{{-.017f,.044f,.018f},.0100f,2,1.0f,{-.5f,.1f,.1f}}};
@@ -43,13 +44,15 @@ void buildJars(World&w){Scene&s=w.s;Rng r(2024);int seg=std::max(40,int(96*std::
    s.inst(K.dust,x*xfT({0,.082f,0})*xfS(vec3(.040f,.052f,.040f)),vec4(0,3.f,0,0));s.inst(K.dust,x*xfT({0,.078f,0})*xfR({0,1,0},1.3f)*xfS(vec3(.034f,.045f,.034f)),vec4(6,2.4f,0,0));
    s.inst(K.glow,x*xfT({0,.080f,0})*xfS(vec3(.047f,.052f,.047f)),vec4(0,11.f,.6f,45.f));for(auto&h:hs)s.inst(K.glow,x*xfT(h.p)*xfS(std::min(.046f-length(vec2(h.p.x,h.p.z)),h.r*1.9f)),vec4(h.c,16.f*.0215f/h.r,0,0));}
   // ---- shelves ----
-  std::vector<int> obj;std::vector<float> Rm;for(int k=0;k<5;k++)for(int c=0;c<3;c++){std::vector<std::shared_ptr<Geo>> g;g.push_back(Scene::G(shell(k,seg,4),w.mGlass));if(c==0)g.push_back(Scene::G(corkMesh(k,.010f),w.mCork));if(c==1)g.push_back(Scene::G(brassLid(k),w.mBrass));if(c==2)g.push_back(Scene::G(glassLid(k),w.mGlass));g.push_back(Scene::G(labelMesh(k),w.mLabel));if(c==0)g.push_back(Scene::G(twine(k,3),w.mRope));obj.push_back(s.object(g));}
+  auto&obj=jarObjs(w);
   std::vector<ShelfRow> rows;shelfLayout(rows);int nj=0;
-  for(auto&R:rows){if(R.bay==0)continue;if((R.bay==2&&R.lev==0)||(R.bay==6&&R.lev==1)||(R.bay==4&&R.lev==3))continue; // book rows are filled by props.cpp
-    float p=R.p0+.012f;float lean=r.f();(void)lean;while(true){int k=r.f()<.10f?0:1+r.i(4);float sc=r.f(.92f,1.22f)*(k==4?1.15f:1);int c=(k==3||k==0)?1+r.i(2):(k==2?0:(r.f()<.7f?0:1));float top=profs()[k].H+(c==0?.012f:(c==1?.05f:.066f));sc=std::min(sc,(R.h-.012f)/top);if(R.lev==0)sc=std::min(sc*1.15f,(R.h-.012f)/top);float rad=(k==2?.064f:(k==4?.057f:.050f))*sc;float dp=(rad+r.f(.008f,.045f))/(R.r0+.12f);p+=dp;if(p+rad/(R.r0+.1f)>R.p1-.004f)break;
-      vec3 q=cyl(p,R.r0+rad+r.f(.025f,.07f),R.y+.0003f);Xf x=xfT(q)*xfR({0,1,0},-p+r.f(-.45f,.45f))*xfS(sc);s.inst(obj[k*3+c],x,vec4(r.f(),r.f(),0,0));p+=rad/(R.r0+.12f);nj++;
+  for(auto&R:rows){if(R.bay==0)continue;if((R.bay==4&&R.lev==3)||(R.bay==7&&R.lev==2))continue;float pend=R.p1;float p0=R.p0;if(R.bay==6&&R.lev==1)p0=mix(R.p0,R.p1,.64f);float gapC=R.lev?-9:(R.bay==4?9*PI/180:(R.bay==2?-27*PI/180:-9)); // book rows are filled by props.cpp
+    float p=p0+.012f;(void)pend;float lean=r.f();(void)lean;while(true){int k=r.f()<.10f?0:1+r.i(4);float sc=r.f(1.28f,1.68f)*(k==4?1.15f:1);int c=(k==3||k==0)?1+r.i(2):(k==2?0:(r.f()<.7f?0:1));float top=profs()[k].H+(c==0?.012f:(c==1?.05f:.066f));sc=std::min(sc,(R.h-.012f)/top);if(R.lev==0)sc=std::min(sc*1.15f,(R.h-.012f)/top);float rad=(k==2?.064f:(k==4?.057f:.050f))*sc;float dp=(rad+r.f(.006f,.030f))/(R.r0+.12f);p+=dp;if(p+rad/(R.r0+.1f)>R.p1-.004f)break;
+      if(gapC>-8&&std::fabs(p-gapC)<.052f){p=gapC+.056f;continue;}vec3 q=cyl(p,R.r0+rad+r.f(.015f,.05f),R.y+.0003f);Xf x=xfT(q)*xfR({0,1,0},-p+r.f(-.45f,.45f))*xfS(sc);s.inst(obj[k*3+c],x,vec4(r.f(),r.f(),0,0));p+=rad/(R.r0+.12f);nj++;
       float e=r.f();if(e<.10f)continue;int col;float u=r.f();float warm=R.bay<=3?.78f:.50f;if(u<warm)col=u<warm*.55f?0:(u<warm*.85f?1:6);else{float v=(u-warm)/(1-warm);col=v<.36f?3:(v<.64f?4:(v<.84f?2:5));}
       int n=1+r.i(4);float g=r.f(.55f,1.05f);fill(w,x,k,col,n,n==1?r.f(.021f,.026f):r.f(.015f,.020f),g,g*r.f(.010f,.022f)*sc,r,false,r.f()<.3f?6:-1);}}
+  // small jars along the cornice: they light the painted dome from below
+  for(int i=0;i<46;i++){float ph=(-80+160*(i+.5f)/46+r.f(-.9f,.9f))*PI/180;int k=1+r.i(4);float sc=r.f(1.0f,1.25f);int col=r.f()<.62f?0:(r.f()<.5f?1:3+r.i(3));starJar(w,xfT(cyl(ph,ROOM_R-.335f,2.5605f))*xfR({0,1,0},-ph+r.f(-.4f,.4f))*xfS(sc),k,r.i(2),col,1+r.i(3),.019f,.9f,.040f,500+i,false);nj++;}
   printf("jars %d, point lights %zu\n",nj,s.pts.size());}
 // ---- the falling star: an S-curve from the dome slit round the telescope to the jar mouth ----
 std::vector<vec3> trailPath(){vec3 h=HERO_STAR;return {{3.10f,4.95f,-3.30f},{2.35f,4.05f,-2.45f},{1.35f,3.25f,-1.75f},{.10f,2.72f,-1.35f},{-1.00f,2.42f,-.95f},{-1.42f,2.14f,-.25f},{-1.05f,1.98f,.42f},{-.38f,1.93f,.72f},{h.x+.13f,1.78f,h.z+.10f},{h.x+.055f,1.56f,h.z+.03f},h};}
