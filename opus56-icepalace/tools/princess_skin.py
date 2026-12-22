@@ -35,7 +35,7 @@ def morph(d):
     m=sum(w*target(k) for k,w in d.items()); f=np.ones(len(x))
     for s in 'lr': f+= (EYE-1)*sculpt_w(x0,*eye_frame(x0,g)[s])
     return turned(m*f[:,None])
-MO={'blink':morph({'eyeBlinkLeft':.88,'eyeBlinkRight':.88}),'smile':morph({'mouthSmileLeft':.46,'mouthSmileRight':.46,'cheekSquintLeft':.44,'cheekSquintRight':.44,'eyeSquintLeft':.24,'eyeSquintRight':.24}),
+MO={'blink':morph({'eyeBlinkLeft':.88,'eyeBlinkRight':.88}),'smile':morph({'mouthSmileLeft':.46,'mouthSmileRight':.46,'cheekSquintLeft':.66,'cheekSquintRight':.66,'eyeSquintLeft':.46,'eyeSquintRight':.46}),
     'brow':morph({'browInnerUp':.10,'browOuterUpLeft':.42,'browOuterUpRight':.42,'eyeWideLeft':.35,'eyeWideRight':.35}),'open':morph({'jawOpen':.16,'mouthFunnel':.10})}
 # --- 唇の領域: 輪郭のエッジループを辿る
 adj={}
@@ -111,9 +111,13 @@ for sd_ in 'lr':
     back=np.array([0,0,-1.]); back-=df*(back@df); back/=np.linalg.norm(back); lat=np.cross(df,back)
     for c_,s_,h_ in ((E_+back*.33-df*.10,(.17,.15),.040),(E_+lat*.32-df*.02,(.16,.15),.012),(E_-lat*.34-df*.02,(.16,.15),.018),(H_+(back*.55-lat*.75*side_)*.20-df*.16,(.12,.11),.050)):
         q_=Y-c_; along=q_@df; per=np.linalg.norm(q_-along[:,None]*df,axis=1); Y+=N*(h_*np.exp(-(along/s_[0])**2-(per/(s_[1]*1.6))**2)*inarm)[:,None]
+FW={s:np.array([2*WRAP*eyes[s][0][0],0,1.])/np.hypot(1,2*WRAP*eyes[s][0][0]) for s in 'lr'} # 目の開きの正面（顔を丸く巻いたぶん外を向く）
 # まぶた: 縁を眼球へ密着させる（すき間から奥が見えないように）
 for s in 'lr':
-    c,r=eyes[s]; v_=Y-c; d_=np.linalg.norm(v_,axis=1)/r; f_=smooth((v_[:,2]/r-.02)/.28)*(d_>.97)*(d_<1.32); g_=.30+.70*smooth((d_-1.02)/.28); nd=np.maximum(1.014,1.014+(d_-1.014)*g_); Y+=v_*((nd/np.maximum(d_,1e-6)-1)*f_)[:,None]
+    c,r=eyes[s]; v_=Y-c; d_=np.linalg.norm(v_,axis=1)/r; ax_=np.arctan2(v_@np.array([FW[s][2],0,-FW[s][0]]),v_@FW[s])*np.sign(c[0]); wc_=smooth((np.abs(ax_)-.40)/.45)*smooth((1.05-np.abs(v_[:,1]/r))/.75)*(ax_>0); f_=smooth((v_@FW[s]/r+.25)/.35)*(d_>.97)*(d_<1.32+.60*wc_); g_=.30+.70*smooth((d_-1.02)/.28); g_=g_*(1-wc_)+(.10+.90*smooth((d_-1.12)/.74))*wc_; # 目尻と目頭は縁が離れやすいので、いっそう寄せる
+    nd=np.maximum(1.014,1.014+(d_-1.014)*g_); Y+=v_*((nd/np.maximum(d_,1e-6)-1)*f_)[:,None]
+    e2_=np.vstack([quads[:,[0,1]],quads[:,[1,2]],quads[:,[2,3]],quads[:,[3,0]]]); A2_=sp_.coo_matrix((np.ones(len(e2_)*2),(np.r_[e2_[:,0],e2_[:,1]],np.r_[e2_[:,1],e2_[:,0]])),shape=(len(Y),)*2).tocsr(); A2_.data[:]=1; dg2_=np.maximum(np.asarray(A2_.sum(1)).ravel(),1); sw_=smooth((ax_-.45)/.4)*smooth((d_-1.20)/.16)*smooth((2.5-d_)/.5)*(v_@FW[s]>-r)*(np.abs(v_[:,1])<r*1.5)*smooth((1.5-np.abs(v_[:,1]/r))/.4)
+    for _ in range(40): Y=Y+(A2_@Y/dg2_[:,None]-Y)*(.6*sw_)[:,None] # 寄せたぶんの段をならす
 for s in 'lr': # 上まぶたの二重の線: 縁から一定の高さに浅く柔らかい溝
     c,r=eyes[s]; dn_=np.linalg.norm(Y-c,axis=1)/r; N=normals(Y,quads); near=np.where((dn_<1.42)&(Y[:,2]>c[2]+r*.25)&(N[:,2]>.24)&(Y[:,1]>c[1]-.012))[0]; an_=np.arctan2((Y[:,0]-c[0])*np.sign(c[0]),Y[:,2]-c[2]); bi=np.linspace(an_[near].min()+.03,an_[near].max()-.02,22); ry=np.array([Y[near[np.abs(an_[near]-a)<.06]][:,1].min() if (np.abs(an_[near]-a)<.06).any() else c[1] for a in bi])
     for _ in range(3): ry[1:-1]=(ry[:-2]+2*ry[1:-1]+ry[2:])/4
@@ -177,7 +181,7 @@ for s in (1,-1): m[:,1]+=ga([s*(ex[0]+.12),cy-.40,ex[2]+.10],[.24,.17,.34])
 m[:,1]+=.55*ga(NT,[.10,.09,.12])+.25*ga([0,x[492,1]-.17,1.25],[.12,.08,.2])
 up_=smooth((Y[:,1]-cy)/.05)
 for s in 'lr':
-    c,r=eyes[s]; d=np.linalg.norm((Y-c)/[1.15,.95,1],axis=1)/r; m[:,2]+=np.exp(-((d-1.10)/.16)**2)*(.35+.65*(Y[:,1]>c[1]))*(Y[:,2]>c[2])
+    c,r=eyes[s]; d=np.linalg.norm((Y-c)/[1.15,.95,1],axis=1)/r; m[:,2]+=np.exp(-((d-1.10)/.16)**2)*(.35+.65*smooth((Y[:,1]-c[1])/r/.60+.5))*smooth(((Y-c)@FW[s]/r-.05)/.55)
 ear=S@np.isin(np.arange(len(x)),np.unique(q[(abs(fc[:,0])>.62)&(abs(fc[:,1]-(cy-.12))<.45)&(fc[:,2]<.75)&(fc[:,2]>.0)])).astype(float); m[:,3]=np.clip(ear+ga(NT-[0,.05,.05],[.16,.10,.12])*.6,0,1)
 NA,NL,NW=.128,.088,.058 # 爪の中心（指先から）・半分の長さ・半分の幅
 # 手: 指先と関節の血色、爪（うすい桃色のつや）

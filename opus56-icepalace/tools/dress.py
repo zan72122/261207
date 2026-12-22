@@ -116,11 +116,13 @@ for s_ in 'lr':
     hv=np.linspace(0,.45,90); at_=lambda M,vq:np.stack([[np.interp(vq,V,M[:,k,c]) for k in range(nu)] for c in range(3)],-1).transpose(1,0,2)
     W3=at_(P_,hv); Q_=W3.reshape(-1,3); q_,nq_=surf(Q_,0.); hgt=((Q_-q_)*nq_).sum(1).reshape(90,nu); inb=W3[...,1]<neck(W3[...,0],W3[...,2]); low_=hgt<.0012+.0030*inb; k0=np.array([(np.where(low_[:,k])[0].max()+1 if low_[:,k].any() else 0) for k in range(nu)]).clip(0,89); v0=hv[k0]
     for _ in range(26): v0=(np.roll(v0,1)+2*v0+np.roll(v0,-1))/4
-    P_=np.stack([np.stack([np.interp(v0[k]+(1-v0[k])*V,V,P_[:,k,c]) for c in range(3)],-1) for k in range(nu)],1); lp=smoothp(P_[0].copy(),3,True); jl_=wt(lp)
-    sweep(F,lp,.0024,*jl_,[0,.35,1.,0],8,True)
+    P_=np.stack([np.stack([np.interp(v0[k]+(1-v0[k])*V,V,P_[:,k,c]) for c in range(3)],-1) for k in range(nu)],1); lp=smoothp(P_[0].copy(),3,True); jl_=None
     i=np.arange(nu*nv_).reshape(nv_,nu); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); f=f[:,::-1] if np.cross(P_[0,1]-P_[0,0],P_[1,0]-P_[0,0])@(P_[0,0]-a0-ax*st)>0 else f; V_=P_.reshape(-1,3)
-    w=np.zeros((len(V_),len(bones))); bl=np.repeat(np.clip((V-.02)/.45,0,1),nu); w[:,bi(f'upperarm_{s_}')]=.35+.65*bl; w[:,bi(f'clavicle_{s_}')]=.65*(1-bl); n_=tnorm(V_,tri(f)); 
+    sm3_=lambda x:(lambda t:t*t*(3-2*t))(np.clip(x,0,1)); w0_=w2[cKDTree(p2).query(lp)[1]] # 付け根は縁どりと同じ重み（胴に縫いつく）、先へ行くほど上腕に従う
+    for _ in range(12): w0_=(np.roll(w0_,1,0)+2*w0_+np.roll(w0_,-1,0))/4
+    w0_/=w0_.sum(1,keepdims=True); wa_=np.zeros(len(bones)); wa_[bi(f'upperarm_{s_}')]=1; bl=sm3_(V/.62)[:,None,None]; w=(w0_[None]*(1-bl)+wa_[None,None]*bl).reshape(-1,len(bones)); n_=tnorm(V_,tri(f)); 
     if ((V_-(a0+ax*(st+Ls*.5)))*n_).sum(1).mean()<0: f=f[:,::-1]; n_=-n_
+    sweep(F,lp,.0024,*top4(w0_),[0,.35,1.,0],8,True)
     put(F,V_,n_,f,*top4(w),np.column_stack([np.tile(U/2/np.pi,nv_),np.repeat(V,nu),np.full(len(V_),1.),np.zeros(len(V_))]))
     # 袖口の帯＋小フリル
     c_=a0+ax*(st+Ls*1.0); w1_=np.zeros((1,len(bones))); w1_[0,bi(f'upperarm_{s_}')]=1; jj=top4(w1_); ring=c_+(e1[None]*np.cos(U)[:,None]+e2[None]*np.sin(U)[:,None])*.0475; sweep(F,ring[::2],.0042,*[np.repeat(z,100,0) for z in jj],[0,.5,2.,0],8,True,ref=np.repeat(ax[None],100,0),flat=.45)

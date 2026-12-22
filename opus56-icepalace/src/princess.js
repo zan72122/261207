@@ -15,15 +15,16 @@ vec3 sssN(float nl,float cv){vec3 w=vec3(.33,.17,.11)*cv;vec3 x=clamp((vec3(nl)+
 /* 毛穴ときめ: 1.1mm と 0.6mm の升に、くぼみを1つずつ。返り値 xyz=高さの傾き w=くぼみの深さ */
 vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 vec4 pores(vec3 p,float s,float r){vec3 x=p*s,i=floor(x-.5);vec4 o=vec4(0.);for(int k=0;k<8;k++){vec3 c=i+vec3(float(k&1),float(k>>1&1),float(k>>2)),h=h33(c);vec3 d=x-(c+.2+.6*h);float q=dot(d,d)/(r*r*(.5+.9*h.x));if(q>=1.)continue;float g=1.-q;o.xyz+=d*g*(2.6*h.y+.5);o.w+=g*g*h.y;}return o;}
+float gBW=1.; /* 奥の大窓が縁取る光。髪に囲まれた顔と首には届かない */
 vec3 skinShade(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 alb,float ao,float rough,float cv,float spk,float oc){vec3 sl;{float m=winMask(p);sl=m>.001?uSunCol*m*shIce(p):vec3(0.);}float sh=shOpaque(p+gn*.004,7.);vec3 shc=pow(vec3(sh),vec3(.62,.92,1.0));
  float a2=mix(.30,1.,ao*oc);vec3 aoc=pow(vec3(max(a2,.02)),vec3(.76,.93,1.00)); // 遮蔽部は血色を帯びる
- vec3 E=vec3(irr(p,mix(n,gn,.8)).r*.5+irr(p,normalize(gn+v*.5)).r*.5,irr(p,n).g,irr(p,n).b);E=mix(E,lum(E)*vec3(1.175,.965,.885),.78)*1.07; // 人物は寒色フィルを控えめに（肌の血色を保つ）
+ vec3 E=vec3(irr(p,mix(n,gn,.8)).r*.5+irr(p,normalize(gn+v*.5)).r*.5,irr(p,n).g,irr(p,n).b);E=mix(E,lum(E)*vec3(1.20,.955,.885),.80)*1.22; // 人物は寒色フィルを控えめに（肌の血色を保つ）
  sl*=smoothstep(.06,.42,ao);vec3 c=alb*(E*aoc+sl*shc*sssN(dot(mix(n,gn,.5),uSun),cv));
  float nv=sat(dot(n,v));vec3 rf=reflect(-v,n);float so=sat(a2*1.3-.1);float F=.022+.20*pow(1.-nv,5.);
- float dn=smoothstep(-.55,.25,n.y)*mix(.35,1.,smoothstep(-.2,.45,rf.y));{vec3 er=envR(p,rf,rough+.22)*.72+envR(p,rf,rough+.14)*.28;c+=er/(1.+.35*lum(er))*F*so*spk*dn;}
- {/* 窓の目地の濃淡を照りに写さない: まわり9cmで平均した光を使う */vec3 t1=normalize(cross(uSun,vec3(0.,1.,0.))),t2=cross(t1,uSun);float m=0.;for(int i=0;i<5;i++){vec2 o=i==0?vec2(0.):vec2(i<3?1.:-1.,(i&1)==0?1.:-1.)*.09;m+=winMask(p+t1*o.x+t2*o.y)*.2;}c+=uSunCol*m*smoothstep(.06,.42,ao)*sh*(specB(n,v,uSun,rough,.028)*.62+specB(normalize(mix(n,gn,.4)),v,uSun,rough*.70,.028)*.18)*spk;}
- c+=backWin(p,n,v)*mix(alb,vec3(lum(alb)),.35)*.60*smoothstep(.62,1.,1.-nv)*a2*spk; // 奥の大窓が輪郭を縁取る
- c+=irr(p,v)*alb*vec3(1.08,.96,.90)*pow(1.-nv,4.)*.20*a2*mix(.15,1.,dn); // 産毛の柔らかい縁
+ float dn=smoothstep(-.55,.25,n.y)*mix(.35,1.,smoothstep(-.2,.45,rf.y));{vec3 er=envR(p,rf,rough+.22)*.72+envR(p,rf,rough+.14)*.28;if(uDb!=1.)c+=er/(1.+.35*lum(er))*F*so*spk*dn;}
+ {/* 窓の目地の濃淡を照りに写さない: まわり9cmで平均した光を使う */vec3 t1=normalize(cross(uSun,vec3(0.,1.,0.))),t2=cross(t1,uSun);float m=0.;for(int i=0;i<5;i++){vec2 o=i==0?vec2(0.):vec2(i<3?1.:-1.,(i&1)==0?1.:-1.)*.09;m+=winMask(p+t1*o.x+t2*o.y)*.2;}if(uDb!=2.)c+=uSunCol*m*smoothstep(.06,.42,ao)*sh*(specB(n,v,uSun,rough,.028)*.62+specB(normalize(mix(n,gn,.4)),v,uSun,rough*.70,.028)*.18)*spk;}
+ c+=gBW*backWin(p,n,v)*mix(alb,vec3(lum(alb)),.35)*.60*smoothstep(.62,1.,1.-nv)*a2*spk; // 奥の大窓が輪郭を縁取る
+ if(uDb!=4.)c+=irr(p,v)*alb*vec3(1.08,.96,.90)*pow(1.-nv,4.)*.20*a2*mix(.15,1.,dn); // 産毛の柔らかい縁
  return c;}
 `;
 /* 近くで見る毛束: 節と節のあいだに曲線（Catmull-Rom）の点を2つずつ足し、折れ線を無くす（読み込み後に計算。配布ファイルは増えない） */
@@ -63,9 +64,10 @@ export function buildPrincess(pk) {
  {float hs=smoothstep(.02,.95,vA.z+(n3(vec3(vO.x*150.,vO.y*22.,vO.z*22.)).x-.5)*.55*smoothstep(.0,.25,vA.z));alb=mix(alb,mix(H_ROOT,H_MID,.35),hs*mix(.92,.05,smoothstep(.0060,.0026,abs(vO.x-.0011))*smoothstep(.0,.03,vO.z)));} // 頭皮: 生え際は毛流れに沿ってまだらに薄まる
  if(vHq.z>.05&&vHq.x>-.12&&vHq.x<1.25&&abs(vHq.y)<1.7&&abs(vHq.w)<.05){float a=vHq.x+(n3(vO*24.).x-.5)*.035,b=vHq.y+(n3(vO*24.).y-.5)*.05,lw=.010+fwidth(vHq.x)*.7;float h1=abs(a-(.70+.24*sq((b+1.)/1.45)))+.3*max(b-.45,0.)+.0*b,h2=abs(a-(.46+.26*pow(sat((b+.65)/1.65),.75)))+.3*max(-.62-b,0.),h3=abs(b-(.08+.85*sq((a-.20)/.48)))*.62+.3*max(a-.70,0.)+.4*max(.04-a,0.),h4=abs(a+.02-.03*b*b);float k=max(max(smoothstep(lw,.0,h1),smoothstep(lw,.0,h2)),max(smoothstep(lw,.0,h3),smoothstep(lw,.0,h4)*.6))*smoothstep(.05,.35,vHq.z);alb=mix(alb,alb*vec3(.86,.70,.65),k*.50);alb=mix(alb,S_RED,smoothstep(.1,.5,vHq.z)*.10*(1.-smoothstep(.2,.9,length(vec2(a-.45,b*.6)))*-1.)*.8);}
  /* 口からあごの読み: 下唇の影・あご先の明るみ・人中。口の中心は目の位置と大きさから決まる */ {vec3 q=(vO-vec3(0.,uEL.y-2.40*uEL.w,uEL.z+1.85*uEL.w))/uEL.w;if(q.z>-3.&&abs(q.y)<3.){float us=exp(-sq(q.x/.78)-sq((q.y+1.03-.16*q.x*q.x)/.17)),ch=exp(-sq(q.x/.62)-sq((q.y+1.78)/.36)),ph=exp(-sq(q.x/.13)-sq((q.y-.36)/.22));alb*=mix(vec3(1.),vec3(.80,.70,.67),us*.72*(1.-lip))*mix(vec3(1.),vec3(.92,.86,.84),ph*.5)*(1.+ch*.055);alb=mix(alb,alb*vec3(1.02,.95,.93),ch*.6);}}
+ gBW=1.-smoothstep(uEL.y-7.6*uEL.w,uEL.y-6.0*uEL.w,vO.y)*smoothstep(.16,.10,abs(vO.x));{/* まぶたの縁の内側: 濡れた赤みの影 */vec3 q=vO-vec3(sign(vO.x)*abs(uEL.x),uEL.y,uEL.z);float k=smoothstep(1.13,1.02,length(q)/uEL.w)*step(0.,q.z);alb=mix(alb,alb*vec3(.80,.56,.50),k*.75);}
  float rough=mix(.52,.35,lip)-.05*vK.w;float oc=occl(vP,gn)*.0+1.;
- float pm=smoothstep(.0075,.0035,abs(vO.x-.0011))*smoothstep(.0,.03,vO.z)*smoothstep(.02,.4,vA.z)*smoothstep(1.62,1.595,vO.y)*.85;/* 分け目の地肌: 髪の影で茶色く沈まないように */
- oC=vec4(skinShade(vP,n,gn,v,mix(alb,S_BASE*.93,pm),mix(vA.y*mix(1.,vA.y,.55),.9,pm),rough,1.,mix(1.,1.35,lip)*(1.-.92*smoothstep(.02,.4,vA.z)),mix(oc,1.,pm)),1.);}` });
+ float pm=smoothstep(.0050,.0012,abs(vO.x-.0011+(n3(vO*46.).x-.5)*.0022))*smoothstep(.0,.03,vO.z)*smoothstep(.02,.4,vA.z)*smoothstep(1.62,1.595,vO.y)*.85;/* 分け目の地肌: 髪の影で茶色く沈まないように */
+ oC=vec4(skinShade(vP,n,gn,v,mix(alb,mix(S_BASE,H_MID,.34)*.90,pm),mix(vA.y*mix(1.,vA.y,.55),.9,pm),rough,1.,mix(1.,1.35,lip)*(1.-.92*smoothstep(.02,.4,vA.z)),mix(oc,1.,pm)),1.);if(uDb==5.)oC=vec4(n*.5+.5,1.);if(uDb==11.){vec3 q=(vO-vec3(sign(vO.x)*abs(uEL.x),uEL.y,uEL.z))/uEL.w;float l=length(q);oC=vec4(l<1.02?vec3(1.,0.,0.):l<1.1?vec3(1.,.5,0.):l<1.2?vec3(1.,1.,0.):l<1.35?vec3(0.,1.,0.):vec3(0.,0.,1.),1.);if(q.z<.2)oC*=.4;}if(uDb==6.)oC=vec4(vA.y,vA.x,vA.z,1.);if(uDb==7.)oC=vec4(vK.xyz,1.);if(uDb==8.)oC=vec4(vec3(shOpaque(vP+gn*.004,7.)),1.);if(uDb==9.)oC=vec4(alb,1.);if(uDb==10.)oC=vec4(irr(vP,n),1.);}` });
   const DV = `${SK}${MORPH}${ELB}in vec3 aA;void main(){vec3 p=position,n=normal;elb(p,n);morph(p,aA.x);skin(p,n);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}`;
   P.skin = add(g, skinM, depthM(DV, mu));
   // まつげ・眉
@@ -73,7 +75,7 @@ export function buildPrincess(pk) {
     fs: /* glsl */`in vec3 vP,vT;in vec2 vK;void main(){vec3 v=normalize(cameraPosition-vP),t=normalize(vT);vec3 b=vK.x>.5?mix(${O(.52, .054, 54)},${O(.61, .060, 60)},vK.y):${O(.24, .040, 40)};vec3 n=normalize(v-t*dot(v,t));vec3 E=irr(vP,n);vec3 sl=sunLight(vP,4.);float th=dot(t,normalize(v+uSun));float sp=pow(sqrt(max(0.,1.-th*th)),60.);{float fz=smoothstep(1.6,5.,length(cameraPosition-vP));if(vK.x<.5&&vK.y>1.-.46*fz)discard;/* 引きでは毛先を省き、まぶたの濃い一本の線として読ませる */b=mix(b,vK.x>.5?${O(.62, .060, 54)}:${O(.40, .052, 40)},fz*.62);b=mix(b,${O(.70, .062, 48)},smoothstep(.45,1.,vK.y)*mix(.25,.75,fz));}oC=vec4(b*(E+sl*.6)+(sl*sp*.12+E*.02),1.);}` });
   P.fine = add(sg('fine', { ...M4, k: 'aK' }), fm);
   // 眼球: 角膜の膨らみ・虹彩の奥行き・縁の環・涙の反射
-  const eg = new T.SphereGeometry(1, 64, 48); eg.rotateX(Math.PI / 2); const eyeM = c => mat({ uniforms: { uE: { value: c }, uG: { value: P.gaze }, uMo: { value: P.mo }, uIvEye: { value: new T.Matrix3() } }, vs: `uniform vec4 uE;uniform vec2 uG;out vec3 vP,vN,vL,vHd,vE;mat3 rot(){float a=uG.x+sign(uE.x)*.030,b=uG.y;return mat3(cos(a),0.,-sin(a),0.,1.,0.,sin(a),0.,cos(a))*mat3(1.,0.,0.,0.,cos(b),-sin(b),0.,sin(b),cos(b));}
+  const eg = new T.SphereGeometry(1, 64, 48); eg.rotateX(Math.PI / 2); const eyeM = c => mat({ uniforms: { uE: { value: c }, uG: { value: P.gaze }, uMo: { value: P.mo }, uIvEye: { value: new T.Matrix3() } }, vs: `uniform vec4 uE;uniform vec2 uG;out vec3 vP,vN,vL,vHd,vE;mat3 rot(){float a=uG.x+sign(uE.x)*.120,b=uG.y;return mat3(cos(a),0.,-sin(a),0.,1.,0.,sin(a),0.,cos(a))*mat3(1.,0.,0.,0.,cos(b),-sin(b),0.,sin(b),cos(b));}
 void main(){vec3 d=normalize(position);float c=smoothstep(.80,1.,d.z);vec3 q=d*(1.+.055*c);vL=q;mat3 R=rot();vec3 p=uE.xyz+R*q*uE.w*.992;vHd=R*d;vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vE=transpose(mat3(modelMatrix)*R)*(cameraPosition-w.xyz);vN=mat3(modelMatrix)*(R*normalize(d+vec3(d.xy*1.1*smoothstep(.80,.93,d.z),0.)));gl_Position=projectionMatrix*viewMatrix*w;}`,
     fs: /* glsl */`uniform vec4 uE,uMo;uniform vec2 uG;in vec3 vP,vN,vL,vHd,vE;void main(){vec3 v=normalize(cameraPosition-vP),n=normalize(vN);
  vec3 ld=normalize(vL),lN=normalize(ld+vec3(ld.xy*1.1*smoothstep(.80,.93,ld.z),0.)),rl=refract(-normalize(vE),lN,.75);vec3 vq=ld*(1.+.055*smoothstep(.80,1.,ld.z));
