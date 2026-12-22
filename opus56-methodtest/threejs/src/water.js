@@ -11,15 +11,15 @@ export function buildWater(ctx) {
   const cu = { uSigA: { value: new THREE.Vector3(1.6, .45, .35) }, uSigS: { value: 0 }, uTouch: { value: new THREE.Vector3() }, uRoomC: { value: new THREE.Vector3(.4, 2, -1) }, uRoomR: { value: new THREE.Vector3(5.2, 3.6, 7) }, uProbe: E.probe };
   const mat = E.mat({ light: true, u: { ...cu, uDr: { value: DR.map(d => new THREE.Vector3(...d)) } }, pre: 'uniform vec3 uProbe;' + ICE, frag: /* glsl */`
 in vec3 vW,vN,vR;uniform sampler2D uRefl;uniform mat4 uReflVP;uniform vec3 uDr[4];out vec4 oC;
-float wh(vec2 p){float h=0.;for(int i=0;i<4;i++){vec2 d=p-uDr[i].xy;float r=length(d);h+=uDr[i].z*.0016*sin(r*165.-1.2)*exp(-r*9.)*smoothstep(.0,.02,r)/(1.+r*8.);}h+=(vnoise(vec3(p*5.,1.))-.5)*.0009+(vnoise(vec3(p*17.,3.))-.5)*.00022;return h;}
-float caus(vec2 p){vec2 q=p+.05*vec2(fbm(vec3(p*9.,1.),2),fbm(vec3(p*9.,5.),2));vec2 c=cell(vec3(q*vec2(9.,13.),p.x*2.));vec2 e=cell(vec3(q*vec2(17.,23.)+4.,p.y*3.));return pow(1.-smoothstep(0.,.45,c.y-c.x),2.4)*.55+pow(1.-smoothstep(0.,.4,e.y-e.x),2.4)*.35;}
+float wh(vec2 p){float h=0.;for(int i=0;i<4;i++){vec2 d=p-uDr[i].xy;float r=length(d);h+=uDr[i].z*.0026*sin(r*165.-1.2)*exp(-r*9.)*smoothstep(.0,.02,r)/(1.+r*8.);}h+=(vnoise(vec3(p*3.6,1.))-.5)*.00075+(vnoise(vec3(p*13.,3.))-.5)*.00012;return h;}
+float caus(vec2 p){vec2 q=p+.05*vec2(fbm(vec3(p*9.,1.),2),fbm(vec3(p*9.,5.),2));vec2 c=cell(vec3(q*vec2(9.,13.),p.x*2.));vec2 e=cell(vec3(q*vec2(17.,23.)+4.,p.y*3.));return pow(1.-smoothstep(0.,.45,c.y-c.x),4.5)*1.25+pow(1.-smoothstep(0.,.4,e.y-e.x),4.5)*.7;}
 void main(){seedRand();float z=-(uV*vec4(vW,1.)).z;vec4 s0=texelFetch(uScene,ivec2(gl_FragCoord.xy),0);if(s0.a>0.&&z>s0.a+.0035)discard;
  vec3 V=normalize(uCam-vW);vec2 p=vW.xz;float e=.0015;float h=wh(p);vec3 N=normalize(vec3(h-wh(p+vec2(e,0.)),e,h-wh(p+vec2(0.,e))));
  float th=(s0.a-z)/z*length(uCam-vW)*V.y;float edge=smoothstep(.0,.006,th);N=normalize(mix(vec3(0.,1.,0.)+vec3(rnd()-.5,0.,rnd()-.5)*.06,N,edge));
  float F=fresD(max(dot(N,V),0.),1.333);vec2 px=gl_FragCoord.xy;vec4 c=uReflVP*vec4(vW,1.);vec2 u=c.xy/c.w*.5+.5;u+=vec2(N.x,-N.z)*vec2(.9,1.6)*.45;vec3 R=reflect(-V,N);R.y=abs(R.y);
  vec4 rf=textureLod(uRefl,clamp(u,.001,.999),0.);vec3 refl=rf.a>0.?rf.rgb:envCubeP(vW,R,0.);
  vec2 uo=(px+vec2(N.x,-N.z)*uRes.y*.10*min(th*14.,1.))/uRes;vec4 s=textureLod(uScene,uo,0.);if(s.a<z)s=s0;float kv=keyOcc(vW+vec3(0.,.004,0.))<.006?1.:0.;
- vec3 body=s.rgb*exp(-uSigA*max(th,0.)*3.)*mix(1.,.90,edge)*(1.+caus(p)*kv*.9*smoothstep(.002,.02,th));body+=cloudAmb(vec3(0.,1.,0.))*vec3(.02,.055,.06)*smoothstep(.0,.03,th);
+ vec3 body=s.rgb*exp(-uSigA*max(th,0.)*5.)*mix(1.,.90,edge)*(1.+caus(p)*kv*.9*smoothstep(.002,.02,th));body+=cloudAmb(vec3(0.,1.,0.))*vec3(.006,.020,.024)*smoothstep(.0,.03,th);
  vec3 cL=mix(body,refl,F)+uKeyCol*specGGX(N,V,uKeyDir,.09,vec3(.02))*kv;vec3 o=mix(s0.rgb,cL,max(edge,.0));oC=vec4(min(o,vec3(60.)),z);}` });
   const m = new THREE.Mesh(g, mat); m.name = 'puddle'; E.water.add(m); E.waterY = WATER_Y;
   // 滴: 楕円体の解析的屈折

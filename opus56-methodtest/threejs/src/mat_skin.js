@@ -20,7 +20,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  // 色: 低周波のまだら + 血色 + そばかす程度の微細むら
  float mot=fbm(p*vec3(90.),3)-.44,mot2=vnoise(p*420.)-.5,mot3=fbm(p*28.+5.,3)-.45;
  vec3 alb=cBase*(1.+.09*mot+.05*mot2);alb=mix(alb,cDeep,clamp(.10+.20*mot3,0.,.3));
- float blush=gs(p,vec3(.046,1.506,.108),vec3(.022,.016,.05))*.40+gs(p,vec3(0.,1.508,.155),vec3(.010,.009,.012))*.24+gs(p,vec3(0.,1.455,.135),vec3(.014,.008,.02))*.14+gs(p,vec3(.030,1.558,.13),vec3(.017,.007,.03))*.24;
+ float blush=gs(p,vec3(.046,1.506,.108),vec3(.022,.016,.05))*.56+gs(p,vec3(0.,1.508,.155),vec3(.010,.009,.012))*.32+gs(p,vec3(0.,1.455,.135),vec3(.014,.008,.02))*.14+gs(p,vec3(.030,1.558,.13),vec3(.017,.007,.03))*.24;
  blush+=gs(p,vec3(.074,1.525,.035),vec3(.012,.034,.026))*.5;blush+=vM.x*.55+gs(p,vec3(0.,1.36,.09),vec3(.09,.05,.05))*.08;
  alb=mix(alb,cBlush,clamp(blush*(.85+mot),0.,.85));
  {float fk=smoothstep(.80,.90,vnoise(p*310.+3.)*(.75+.4*vnoise(p*40.)))*gs(p,vec3(.022,1.515,.13),vec3(.034,.018,.06));alb=mix(alb,alb*vec3(.80,.66,.54),fk*.55);alb*=1.-.04*smoothstep(.55,.8,vnoise(p*150.+9.))*face;}
@@ -35,11 +35,15 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  // 爪
  float nail=smoothstep(.4,.7,vM.y);alb=mix(alb,cNail,nail*.75);
  // 微細凹凸
- float fade=1.-smoothstep(.00042,.0013,px);float body=1.-lip;
+ float fade=max(1.-smoothstep(.00042,.0013,px),.02);float body=1.-lip;
  vec2 c1=cell(p*1050.);float tz=.55+.45*gs(p,vec3(0.,1.52,.15),vec3(.05,.05,.06));
  float h=(-smoothstep(.42,.05,c1.x)*.000046*tz*face+ (vnoise(p*2600.)-.5)*.000022+ (c1.y-c1.x)*.000016+(fbm(p*560.,2)-.5)*.000125+(vnoise(p*230.)-.5)*.00010*face)*body*(1.-nail);
  h+=lip*(-.00006*pow(abs(sin(p.x*2100.+3.*vnoise(p*vec3(300.,220.,200.)))),6.)+.00007*vnoise(p*vec3(1500.,350.,300.)))*1.3;
  float hand=step(.3,ax);h+=hand*(1.-nail)*(-.00004*pow(vnoise(p*vec3(900.,900.,2400.)),3.));
+ // 指の関節のしわ(背側は細い複数本、掌側は深い1本)と手の甲のきめ
+ if(hand>.5){float z=(vM.z-.5)*.024+(vnoise(p*330.)-.5)*.0011;float dw=max(0.,vM.w-.5)*2.,pw=max(0.,.5-vM.w)*2.;float cr=0.;for(int i=0;i<6;i++){float o=-.0042+.00165*float(i)+.0004*sin(float(i)*4.7);float wd=.00030+.00012*sin(float(i)*2.3);cr+=exp(-pow((z-o)/wd,2.))*(.55+.45*vnoise(vec3(p.yz*260.,float(i)*9.)))*exp(-o*o/.000012);}
+  float pc=exp(-pow(z/.00055,2.))+.5*exp(-pow((z-.0016)/.0004,2.));float hf=(1.-smoothstep(.0009,.0024,px))/max(fade,.05);h-=(cr*dw*.00034+pc*pw*.00055)*(1.-nail)*hf;alb*=1.-vec3(.13,.25,.27)*min(1.,cr*dw+pc*pw*1.2)*(1.-nail);
+  vec2 c2=cell(p*820.);h+=(c2.y-c2.x)*.00005*(1.-nail);float vein=smoothstep(.10,.0,abs(fbm(p*vec3(26.,26.,26.)+4.,2)-.5))*(1.-dw)*(1.-pw);alb=mix(alb,alb*vec3(.93,.965,1.0),vein*.5);}
  N=bump(vW,N,h*fade*1.6);
  float rough=mix(.46,.36,tz*face)+.12*mot+.08*mot3;rough=mix(rough,.235+.10*vnoise(p*vec3(900.,200.,200.)),lip);rough=mix(rough,.18,nail);
  float wet=smoothstep(.0022,.0,abs(length((vec2(ax,p.y)-vec2(.0300,1.5449))/vec2(1.,.46))-.0118))*step(.118,p.z);rough=mix(rough,.2,wet*.6);

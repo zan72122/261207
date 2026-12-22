@@ -32,7 +32,7 @@ void main(){vec3 N=normalize(vN);float px=length(fwidth(vW));seedRand();vec2 p=v
  float nz=fbm(vec3(p*14.,3.),4);float soil=smoothstep(.52,.80,sp+(nz-.5)*.9);float slush=smoothstep(.02,.5,sp+(nz-.5)*.3);
  vec3 alb=mix(cSnow,cSnow*vec3(.80,.92,.96),slush*.75);alb*=1.-.09*(1.-comb(p))*(1.-calm)*near;
  vec3 ground=mix(cSoil,cMoss,smoothstep(.36,.62,fbm(vec3(p*24.,9.),3)));ground*=.6+.8*vnoise(vec3(p*160.,2.));alb=mix(alb,ground,soil*.94);
- float wet=smoothstep(.40,.62,vS.y+(nz-.5)*.10);float bed=smoothstep(.47,.66,vS.y+(nz-.5)*.16);vec3 ib=mix(vec3(.27,.47,.52),vec3(.11,.28,.35),fbm(vec3(p*5.,4.),4));ib*=.8+.4*smoothstep(.3,.7,fbm(vec3(p*21.,6.),3));alb=mix(alb,ib,bed*.9);alb*=mix(1.,.66,wet*soil*(1.-bed));
+ float wet=smoothstep(.40,.62,vS.y+(nz-.5)*.10);float bed=smoothstep(.47,.66,vS.y+(nz-.5)*.16);vec3 ib=mix(vec3(.17,.35,.41),vec3(.055,.17,.24),fbm(vec3(p*5.,4.),4));ib*=.8+.4*smoothstep(.3,.7,fbm(vec3(p*21.,6.),3));alb=mix(alb,ib,bed*.9);alb*=mix(1.,.66,wet*soil*(1.-bed));
  vec3 c=snowShade(N,n,alb,mix(.65,.28,max(slush*.7,wet)),(1.-slush)*1.);emit(c,vW);}` : /* glsl */`
 void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float px=length(fwidth(vW));seedRand();float h=0.,cav=0.;
 #ifdef WALL
