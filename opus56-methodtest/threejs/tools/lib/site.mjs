@@ -17,7 +17,7 @@ export function floorH(x, z) { let h = vn2(x * .9, z * .9, 5) * .035 + vn2(x * 2
 // 春の気配(雪解けの土・草) 0..1
 export const spring = (x, z) => { const p = pud(x, z); return ss(-.40, -.05, p + vn2(x * 6, z * 6, 9) * .20) ; };
 // キー光の窓(ゴボ)
-export const KEY = { dir: (() => { const d = [.72, .62, .42], l = Math.hypot(...d); return d.map(v => v / l); })(), at: [.30, 1.05, .05], dist: 4.2, col: [3.3, 2.72, 2.05] };
+export const KEY = { dir: (() => { const d = [.86, .66, .16], l = Math.hypot(...d); return d.map(v => v / l); })(), at: [.30, 1.05, .05], dist: 5.2, col: [3.3, 2.72, 2.05] };
 export const LANCETS = [-1.72, 0, 1.72].map((c, i) => ({ c, w: .74, h0: -2.1, h1: i === 1 ? 2.35 : 1.9 }));
 export const goboOpen = (u, v) => LANCETS.some(l => { const a = Math.abs(u - l.c); if (a > l.w || v < l.h0) return false; const sp = l.h1 - l.w * 1.3; if (v < sp) return true; const t = (v - sp) / (l.w * 1.3); return t < 1 && a < l.w * (1 - Math.pow(t, 1.8)); });
 export const goboBasis = () => { const d = KEY.dir; const u = [d[2], 0, -d[0]]; const l = Math.hypot(...u); const U = u.map(v => v / l); const V = [d[1] * U[2] - d[2] * U[1], d[2] * U[0] - d[0] * U[2], d[0] * U[1] - d[1] * U[0]]; const C = KEY.at.map((v, i) => v + d[i] * KEY.dist); return { U, V: V[1] < 0 ? V.map(x => -x) : V, C }; };

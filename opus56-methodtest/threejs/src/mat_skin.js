@@ -3,7 +3,7 @@ import { oklch } from './color.js';
 export function skinMat(E, { clay, grid } = {}) {
   return E.opaque({
     defs: { HAS_REST: 1, HAS_MASK: 1, ...(grid ? { GRID: 1 } : {}), ...(clay ? { CLAY: 1 } : {}) },
-    u: { cBase: { value: oklch(.83, .048, 52) }, cDeep: { value: oklch(.72, .085, 40) }, cBlush: { value: oklch(.72, .115, 22) }, cLip: { value: oklch(.68, .105, 17) }, cLipD: { value: oklch(.54, .11, 18) }, cNail: { value: oklch(.80, .062, 18) } },
+    u: { cBase: { value: oklch(.805, .054, 54) }, cDeep: { value: oklch(.70, .088, 42) }, cBlush: { value: oklch(.72, .115, 22) }, cLip: { value: oklch(.635, .115, 16) }, cLipD: { value: oklch(.46, .11, 17) }, cNail: { value: oklch(.80, .062, 18) } },
     frag: /* glsl */`
 in vec3 vW,vN,vR;in vec4 vM;uniform vec3 cBase,cDeep,cBlush,cLip,cLipD,cNail;
 float gs(vec3 p,vec3 c,vec3 r){p.x=abs(p.x);vec3 d=(p-c)/r;return exp(-dot(d,d));}
@@ -20,9 +20,11 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  // 色: 低周波のまだら + 血色 + そばかす程度の微細むら
  float mot=fbm(p*vec3(90.),3)-.44,mot2=vnoise(p*420.)-.5,mot3=fbm(p*28.+5.,3)-.45;
  vec3 alb=cBase*(1.+.16*mot+.06*mot2);alb=mix(alb,cDeep,clamp(.10+.35*mot3,0.,.4));
- float blush=gs(p,vec3(.046,1.506,.108),vec3(.024,.017,.05))*.62+gs(p,vec3(0.,1.508,.155),vec3(.010,.009,.012))*.30+gs(p,vec3(0.,1.455,.135),vec3(.014,.008,.02))*.14+gs(p,vec3(.030,1.558,.13),vec3(.017,.007,.03))*.24;
+ float blush=gs(p,vec3(.046,1.506,.108),vec3(.022,.016,.05))*.40+gs(p,vec3(0.,1.508,.155),vec3(.010,.009,.012))*.24+gs(p,vec3(0.,1.455,.135),vec3(.014,.008,.02))*.14+gs(p,vec3(.030,1.558,.13),vec3(.017,.007,.03))*.24;
  blush+=gs(p,vec3(.074,1.525,.035),vec3(.012,.034,.026))*.5;blush+=vM.x*.55+gs(p,vec3(0.,1.36,.09),vec3(.09,.05,.05))*.08;
  alb=mix(alb,cBlush,clamp(blush*(.85+mot),0.,.85));
+ {float fk=smoothstep(.80,.90,vnoise(p*310.+3.)*(.75+.4*vnoise(p*40.)))*gs(p,vec3(.022,1.515,.13),vec3(.034,.018,.06));alb=mix(alb,alb*vec3(.80,.66,.54),fk*.55);alb*=1.-.10*smoothstep(.55,.8,vnoise(p*150.+9.))*face;}
+ {float ed=length((vec2(ax,p.y)-vec2(.0300,1.5449))/vec2(1.,.46))-.0118;float ln=smoothstep(.0020,.0002,abs(ed-.0004))*smoothstep(-.0005,.0022,p.y-1.5449)*step(.118,p.z);alb=mix(alb,vec3(.075,.045,.045),ln*.85);}
  // 目のくぼみ・まぶたの縁
  float lid=gs(p,vec3(.0300,1.5450,.140),vec3(.0165,.0085,.022));alb*=mix(vec3(1.),vec3(.93,.84,.84),lid*.55);
  // 唇
@@ -33,16 +35,16 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  // 爪
  float nail=smoothstep(.4,.7,vM.y);alb=mix(alb,cNail,nail*.75);
  // 微細凹凸
- float fade=1.-smoothstep(.00035,.0011,px);float body=1.-lip;
+ float fade=1.-smoothstep(.00042,.0013,px);float body=1.-lip;
  vec2 c1=cell(p*1050.);float tz=.55+.45*gs(p,vec3(0.,1.52,.15),vec3(.05,.05,.06));
- float h=(-smoothstep(.42,.05,c1.x)*.000028*tz*face+ (vnoise(p*2600.)-.5)*.000012+ (c1.y-c1.x)*.000016)*body*(1.-nail);
- h+=lip*(-.00006*pow(abs(sin(p.x*2100.+3.*vnoise(p*vec3(300.,220.,200.)))),6.)+.00005*vnoise(p*vec3(1500.,350.,300.)));
+ float h=(-smoothstep(.42,.05,c1.x)*.000028*tz*face+ (vnoise(p*2600.)-.5)*.000012+ (c1.y-c1.x)*.000016+(fbm(p*560.,2)-.5)*.000085+(vnoise(p*230.)-.5)*.00010*face)*body*(1.-nail);
+ h+=lip*(-.00006*pow(abs(sin(p.x*2100.+3.*vnoise(p*vec3(300.,220.,200.)))),6.)+.00007*vnoise(p*vec3(1500.,350.,300.)))*1.3;
  float hand=step(.3,ax);h+=hand*(1.-nail)*(-.00004*pow(vnoise(p*vec3(900.,900.,2400.)),3.));
- N=bump(vW,N,h*fade*1.15);
- float rough=mix(.47,.40,tz*face)+.05*mot;rough=mix(rough,.27,lip);rough=mix(rough,.18,nail);
+ N=bump(vW,N,h*fade*1.6);
+ float rough=mix(.46,.36,tz*face)+.12*mot+.08*mot3;rough=mix(rough,.235+.10*vnoise(p*vec3(900.,200.,200.)),lip);rough=mix(rough,.18,nail);
  float wet=smoothstep(.0022,.0,abs(length((vec2(ax,p.y)-vec2(.0300,1.5449))/vec2(1.,.46))-.0118))*step(.118,p.z);rough=mix(rough,.2,wet*.6);
  // 2ローブ鏡面 + SSS 拡散
- Lit a=lightStd(vW,N,Ng,V,rough,vec3(.028));vec3 sp2=vec3(0.);
+ Lit a=lightStd(vW,N,Ng,V,rough,mix(vec3(.030),vec3(.045),lip));vec3 sp2=vec3(0.);
  float kv=keyOcc(vW+Ng*.0015+uKeyDir*.0015)<.001?1.:0.;sp2=uKeyCol*specGGX(N,V,uKeyDir,rough*.62,vec3(.028))*kv*step(0.,dot(Ng,uKeyDir));
  vec3 spec=mix(a.spec,sp2,.18)+a.spec*nail*.5;
  // 産毛のにじみ(グレージング)
@@ -50,14 +52,14 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  // 透過: 耳・指・小鼻
  {float th=keyOcc(vW-Ng*.0022);float back=max(0.,-dot(N,uKeyDir)*.8+.2);vec3 T=exp(-th/vec3(.0062,.0021,.0012));diff+=uKeyCol/PI*back*T*.55;}
  for(int i=0;i<2;i++){float th=envOcc(i,vW-Ng*.0022);float back=max(0.,-dot(N,uEnvDir[i])*.8+.2);vec3 T=exp(-th/vec3(.0062,.0021,.0012));diff+=uEnvCol[i]/PI*back*T*.4;}
- emitSss(spec,diff,min(alb,vec3(.95)),1.-.55*nail,vW);
+ emitSss(spec,diff,min(alb,vec3(.95)),1.-.55*nail-.35*lip,vW);
 #endif
 }` });
 }
 // 眼球: 角膜で屈折して奥の虹彩を見る。vR は半径1の局所座標(+Z が視線)
 export function eyeMat(E, hue = 235) {
   return E.opaque({
-    defs: { HAS_REST: 1 }, u: { uQ: { value: new THREE.Matrix3() }, c1: { value: oklch(.52, .085, hue) }, c2: { value: oklch(.78, .06, hue - 30) }, c3: { value: oklch(.30, .06, hue + 15) }, c4: { value: oklch(.66, .09, 75) }, cS: { value: oklch(.90, .014, 60) }, cV: { value: oklch(.62, .13, 25) }, cP: { value: oklch(.12, .03, 290) } },
+    defs: { HAS_REST: 1 }, u: { uQ: { value: new THREE.Matrix3() }, c1: { value: oklch(.40, .058, hue) }, c2: { value: oklch(.64, .050, hue - 25) }, c3: { value: oklch(.21, .042, hue + 20) }, c4: { value: oklch(.56, .075, 72) }, cS: { value: oklch(.845, .017, 55) }, cV: { value: oklch(.62, .13, 25) }, cP: { value: oklch(.12, .03, 290) } },
     frag: /* glsl */`
 in vec3 vW,vN,vR;uniform mat3 uQ;uniform vec3 c1,c2,c3,c4,cS,cV,cP;
 const float RI=.445;
@@ -78,9 +80,9 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);vec3 Vl=normalize(V*uQ),Nl
  float hb=(vnoise(p*30.)-.5)*.0009+(vnoise(p*9.)-.5)*.002;vec3 Ns=normalize(mix(bump(vW,N,hb*.014*(1.-limb)),N,limb));
  Lit s=lightStd(vW,Ns,N,V,mix(.16,.045,limb),vec3(.028));
  vec3 irisN=uQ*normalize(vec3(-q*.25,1.));vec3 id=vec3(0.);float kv=keyOcc(vW+N*.002+uKeyDir*.002)<.001?1.:0.;id+=uKeyCol/PI*kv*max(0.,dot(irisN,uKeyDir))*ca;for(int i=0;i<2;i++){float v=envOcc(i,vW+N*.002+uEnvDir[i]*.002)<.003?1.:0.;id+=uEnvCol[i]/PI*v*max(0.,dot(irisN,uEnvDir[i]));}
- vec3 spec=s.spec*mix(.8,1.15,limb);
- vec3 irisOut=ir*id*1.25;
- emitSss(spec+irisOut*limb,s.diff*(1.-limb),alb,.7,vW);
+ float lidAO=mix(.34,1.,smoothstep(.62,.02,p.y))*mix(.75,1.,smoothstep(-.75,-.35,p.y));vec3 Rv=reflect(-V,N);vec3 spec=uKeyCol*specGGX(N,V,uKeyDir,.07,vec3(.028))*kv+textureLod(uEnvCube,Rv,mix(3.,.6,limb)).rgb*envBRDF(vec3(.028),.06,max(dot(N,V),0.))*mix(.5,1.5,limb)*lidAO;
+ vec3 irisOut=ir*id*1.05*lidAO;
+ emitSss(spec+irisOut*limb,s.diff*(1.-limb)*lidAO,alb,.7,vW);
  if(limb>.98)oSss=vec4(0.);
 }` });
 }

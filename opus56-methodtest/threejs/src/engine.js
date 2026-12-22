@@ -18,7 +18,7 @@ export class Engine {
     };
     this.probe = { value: new THREE.Vector3(.2, 1.35, .2) };
     this.key = { dir: new THREE.Vector3(.72, .62, .42).normalize(), col: new THREE.Vector3(3, 2.6, 2.1), ang: .035 };
-    this.dof = { aperture: 0, focus: 4 }; this.exposure = 1; this.bloom = .06; this.N = 0;
+    this.dof = { aperture: 0, focus: 4 }; this.exposure = 1; this.bloom = .045; this.N = 0;
     const mkD = (s) => { const t = new THREE.WebGLRenderTarget(s, s, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RedFormat, type: THREE.UnsignedByteType, generateMipmaps: false }); t.depthTexture = new THREE.DepthTexture(s, s, THREE.UnsignedIntType); t.depthTexture.minFilter = t.depthTexture.magFilter = THREE.NearestFilter; return t; };
     this.sm = { key: mkD(4096), keyB: mkD(2048), env0: mkD(2048), env1: mkD(2048) };
     this.U.uKeyMap.value = this.sm.key.depthTexture; this.U.uKeyBMap.value = this.sm.keyB.depthTexture; this.U.uEnvMap0.value = this.sm.env0.depthTexture; this.U.uEnvMap1.value = this.sm.env1.depthTexture;
@@ -49,7 +49,7 @@ export class Engine {
     this.mSss = M(`uniform sampler2D tC,tS,tA;uniform float uProj;out vec4 o;
     vec3 prof(float r,vec3 d){return (exp(-r/d)+exp(-r/(3.*d)))/(8.*PI*d*max(r,1e-6));}
     void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 c=texelFetch(tC,q,0);vec4 s=texelFetch(tS,q,0);if(s.a<=0.){o=c;return;}
-     vec3 alb=texelFetch(tA,q,0).rgb;vec3 d=vec3(2.3,.95,.5)*1e-3*s.a;float px=uProj*uRes.y*.5/c.a;float dm=d.r;
+     vec3 alb=texelFetch(tA,q,0).rgb;vec3 d=vec3(1.75,.72,.40)*1e-3*s.a;float px=uProj*uRes.y*.5/c.a;float dm=d.r;
      if(d.r*3.*px<.6){o=vec4(c.rgb+s.rgb*alb,c.a);return;}
      seedRand();vec3 sum=vec3(0.),ws=vec3(0.);
      for(int i=0;i<14;i++){float u=(float(i)+rnd())/14.;float ph=6.2831853*rnd();float r;float dd=rnd()<.5?d.r:d.g*1.2; // 2種の幅を混ぜて重点サンプル
@@ -71,7 +71,7 @@ export class Engine {
     void main(){vec4 a=texelFetch(tC,ivec2(gl_FragCoord.xy),0);vec3 c=a.rgb/max(a.a,1.);c=mix(c,textureLod(tB,vUv,0.).rgb,uBloom);
      c=ACESFilmicToneMapping(c*uExp);
      // OKLab 仕上げ: 純白・純黒・無彩色を避ける(明部は暖かい象牙/淡水色、暗部は青紫へ)
-     vec3 L=toLab(c);L.x=.115+L.x*(.972-.115);
+     vec3 L=toLab(c);L.x=mix(L.x,L.x*L.x*(3.-2.*L.x),.22);L.x=.078+L.x*(.972-.078);
      float hi=smoothstep(.86,.97,L.x),lo=1.-smoothstep(.12,.42,L.x);
      vec2 warm=vec2(-.002,.013),cool=vec2(-.012,-.018),viol=vec2(.012,-.035);
      L.yz+=lo*viol*.8;float ch=length(L.yz);vec2 t=mix(cool,warm,hi*step(0.,L.z+.004));float need=.011;if(ch<need)L.yz+=normalize(t+L.yz*.5)*(need-ch);
@@ -116,7 +116,7 @@ export class Engine {
   setCamera(cam) { this.cam = cam; cam.updateMatrixWorld(true); cam.updateProjectionMatrix(); this.base = { p: cam.position.clone(), q: cam.quaternion.clone(), P: cam.projectionMatrix.clone() }; this.reset(); }
   frame() {
     const r = this.r, i = this.N, U = this.U; const rn = (k) => ((i + 1) * k + .5) % 1;
-    const seq = [rn(.7548776662466927), rn(.5698402909980532), rn(.8191725133961645), rn(.6710436067037893), rn(.5497004779019703), rn(.8566748838545029), rn(.7338918566271260), rn(.6287067210378087)];
+    const K3 = i % 3 === 0, K6 = i % 6 === 0; const seq = [rn(.7548776662466927), rn(.5698402909980532), rn(.8191725133961645), rn(.6710436067037893), rn(.5497004779019703), rn(.8566748838545029), rn(.7338918566271260), rn(.6287067210378087)];
     if (this.heroRU) this.heroRU.value = this.hero.r; U.uFrame.value = i; const cam = this.cam;
     // 画素ジッタ + レンズ
     const gx = Math.sqrt(-2 * Math.log(1 - seq[0] * .985)) * .42, gp = seq[1] * 6.2831853; const jx = gx * Math.cos(gp), jy = gx * Math.sin(gp);
@@ -125,13 +125,13 @@ export class Engine {
     cam.position.copy(this.base.p).add(new THREE.Vector3(dx, dy, 0).applyQuaternion(this.base.q)); cam.updateMatrixWorld(true); cam.projectionMatrix.copy(P); cam.projectionMatrixInverse.copy(P).invert();
     U.uCam.value.copy(cam.position); U.uV.value.copy(cam.matrixWorldInverse); U.uVP.value.multiplyMatrices(P, cam.matrixWorldInverse);
     // 光源サンプル
-    const kd = this.key.dir, b1 = new THREE.Vector3(0, 1, 0).cross(kd).normalize(), b2 = kd.clone().cross(b1); const kr = Math.sqrt(seq[4]) * this.key.ang, kp = seq[5] * 6.2831853; U.uKeyDir.value.copy(kd).addScaledVector(b1, kr * Math.cos(kp)).addScaledVector(b2, kr * Math.sin(kp)).normalize(); U.uKeyCol.value.copy(this.key.col);
-    this.envSample(0, (i * G + .17) % 1 * .5); this.envSample(1, .5 + (i * G + .61) % 1 * .5); for (let k = 0; k < 2; k++) U.uEnvCol.value[k].multiplyScalar(.5);
+    const kd = this.key.dir, b1 = new THREE.Vector3(0, 1, 0).cross(kd).normalize(), b2 = kd.clone().cross(b1); const kr = Math.sqrt(seq[4]) * this.key.ang, kp = seq[5] * 6.2831853; if (K3) U.uKeyDir.value.copy(kd).addScaledVector(b1, kr * Math.cos(kp)).addScaledVector(b2, kr * Math.sin(kp)).normalize(); U.uKeyCol.value.copy(this.key.col);
+    const ie = i >> 1; const e0 = i % 2 === 0, e1 = i === 0 || i % 2 === 1; if (e0) { this.envSample(0, (ie * G + .17) % 1 * .5); U.uEnvCol.value[0].multiplyScalar(.5); } if (e1) { this.envSample(1, .5 + (ie * G + .61) % 1 * .5); U.uEnvCol.value[1].multiplyScalar(.5); }
     const jt = [Math.random(), Math.random()];
-    this.shadowPass(this.sm.key, U.uKeyDir.value, this.hero, U.uKeyM.value, U.uKeyRange, jt, 'hero'); this.shadowPass(this.sm.keyB, U.uKeyDir.value, this.hall, U.uKeyBM.value, U.uKeyBRange, jt, 'hall');
-    this.shadowPass(this.sm.env0, U.uEnvDir.value[0], this.hero, U.uEnvM.value[0], U.uEnvRange, jt, 'env'); this.shadowPass(this.sm.env1, U.uEnvDir.value[1], this.hero, U.uEnvM.value[1], U.uEnvRange, jt, 'env');
+    if (K3) this.shadowPass(this.sm.key, U.uKeyDir.value, this.hero, U.uKeyM.value, U.uKeyRange, jt, 'hero'); if (K6) this.shadowPass(this.sm.keyB, U.uKeyDir.value, this.hall, U.uKeyBM.value, U.uKeyBRange, jt, 'hall');
+    if (e0) this.shadowPass(this.sm.env0, U.uEnvDir.value[0], this.hero, U.uEnvM.value[0], U.uEnvRange, jt, 'env'); if (e1) this.shadowPass(this.sm.env1, U.uEnvDir.value[1], this.hero, U.uEnvM.value[1], U.uEnvRange, jt, 'env');
     // 平面反射(水面・濡れ床)
-    if (this.water.children.length && !this.noRefl) { const rc = this.rc = this.rc || new THREE.PerspectiveCamera(); const S = new THREE.Matrix4().makeScale(1, -1, 1); const y0 = this.waterY || 0; S.setPosition(0, 2 * y0, 0); const V = cam.matrixWorldInverse.clone().multiply(S); rc.matrixAutoUpdate = false; rc.matrixWorldAutoUpdate = false; rc.matrixWorldInverse.copy(V); rc.matrixWorld.copy(V).invert(); const PF = new THREE.Matrix4().makeScale(-1, 1, 1).multiply(P); rc.projectionMatrix.copy(PF); rc.projectionMatrixInverse.copy(PF).invert(); U.uReflVP.value.multiplyMatrices(PF, V); U.uV.value.copy(V); const oc = U.uCam.value.clone(); U.uCam.value.set(oc.x, 2 * y0 - oc.y, oc.z); r.setRenderTarget(this.refl); r.clear(); this.noRefl_(true); r.render(this.scene, rc); this.noRefl_(false); U.uCam.value.copy(oc); U.uV.value.copy(cam.matrixWorldInverse); U.uRefl.value = this.refl.textures[0]; }
+    if (this.water.children.length && !this.noRefl && K3) { const rc = this.rc = this.rc || new THREE.PerspectiveCamera(); const S = new THREE.Matrix4().makeScale(1, -1, 1); const y0 = this.waterY || 0; S.setPosition(0, 2 * y0, 0); const V = cam.matrixWorldInverse.clone().multiply(S); rc.matrixAutoUpdate = false; rc.matrixWorldAutoUpdate = false; rc.matrixWorldInverse.copy(V); rc.matrixWorld.copy(V).invert(); const PF = new THREE.Matrix4().makeScale(-1, 1, 1).multiply(P); rc.projectionMatrix.copy(PF); rc.projectionMatrixInverse.copy(PF).invert(); U.uReflVP.value.multiplyMatrices(PF, V); U.uV.value.copy(V); const oc = U.uCam.value.clone(); U.uCam.value.set(oc.x, 2 * y0 - oc.y, oc.z); r.setRenderTarget(this.refl); r.clear(); this.noRefl_(true); r.render(this.scene, rc); this.noRefl_(false); U.uCam.value.copy(oc); U.uV.value.copy(cam.matrixWorldInverse); U.uRefl.value = this.refl.textures[0]; }
     // 不透明 → SSS → 氷 → 水 → 蓄積
     r.setRenderTarget(this.g); r.clear(true, true, true); if (this.pre.children.length) r.render(this.pre, cam); r.render(this.scene, cam);
     this.pass(this.mSss, this.b, { tC: this.g.textures[0], tS: this.g.textures[1], tA: this.g.textures[2], uProj: P.elements[5] });
