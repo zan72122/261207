@@ -7,4 +7,4 @@ python3 forge/regions.py; python3 forge/eye.py; python3 forge/skin.py; python3 f
 python3 forge/dress.py drape; python3 forge/dress.py sew                                               # 衣装（布の力学→縫製）
 python3 forge/hair.py 1.0; python3 forge/hall.py; python3 forge/jewel.py                               # 髪・広間・飾り
 python3 forge/melt.py; python3 forge/ground.py                                                         # 融け・床・水・花
-echo "完了。下見: python3 forge/scene.py wide 960 600 8   本描画: ./render_all.sh 16 4 && python3 forge/final.py dev wide"
+echo "完了。下見: python3 forge/scene.py wide 960 600 8   本描画: ./render_all.sh 3 2 && python3 forge/final.py dev wide"
