@@ -1,0 +1,37 @@
+// main.cpp — scene assembly, lighting, shot list, CLI
+#include "world.h"
+#include <map>
+#include <sys/stat.h>
+struct Shot{Camera c;const char*desc;};
+static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=1){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
+  m["full"]={C({.35f,1.42f,6.3f},{-.02f,1.36f,0},37,1920,1080,.006f),"全体像"};
+  m["princess"]={C({-.35f,1.50f,3.1f},{.42f,1.18f,.1f},30,1200,1500,.008f),"プリンセス寄り"};
+  m["face"]={C({-.38f,1.62f,1.75f},{.42f,1.53f,.12f},17,1200,1500,.006f),"顔"};
+  m["melt"]={C({.55f,.75f,2.9f},{-.25f,.18f,.55f},30,1500,1000,.008f),"水たまりと花"};
+  return m;}
+static void lights(World&w){Scene&s=w.s;
+  // KEY (warm): low morning sun through the left windows; soft warm bounce from the entrance, camera-left
+  s.sun.dir=normalize(vec3(-.80f,.50f,-.42f));s.sun.sinA=.012f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.075f,70,11.f);
+  s.quad({-4.3f,3.6f,5.4f},{.75f,0,.75f},{.0f,1.1f,-.35f},lightcol(.06f,68,5.f),false);
+  // FILL (cool): sky through the backlit ice wall, vault skylight, open entrance behind camera
+  s.quad({0,3.6f,HALL_ZB-1.55f},{4.2f,0,0},{0,4.0f,0},lightcol(.020f,215,2.6f),true);
+  s.quad({0,7.2f,-1.f},{1.4f,0,0},{0,0,4.6f},lightcol(.032f,225,.28f),false);
+  s.quad({3.2f,2.6f,8.2f},{1.6f,0,0},{0,1.6f,0},lightcol(.035f,250,.30f),false);
+  // flip normals to face the room
+  for(auto&q:s.quads){vec3 c(0,1.3f,0);if(dot(c-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}}
+  // sky (above) / snow field (below) seen through windows
+  s.env=[](vec3 d){float t=smooth(-.05f,.7f,d.y);vec3 sky=mix(lightcol(.035f,75,2.2f),lightcol(.045f,235,1.1f),t);vec3 gr=lightcol(.02f,250,.6f);return mix(gr,sky,smooth(-.03f,.03f,d.y));};
+  s.haze=.010f;s.hazeCol=oklch(.97f,.01f,80);
+}
+int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;float px=0,py=0,pz=0;bool pset=false;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};
+    if(a=="--shot")shot=nx();else if(a=="--parts")parts=nx();else if(a=="--spp")o.spp=atoi(nx().c_str());else if(a=="--scale")o.scale=atof(nx().c_str());else if(a=="--out")o.out=nx();else if(a=="--crop"){o.cx0=atof(nx().c_str());o.cy0=atof(nx().c_str());o.cx1=atof(nx().c_str());o.cy1=atof(nx().c_str());}
+    else if(a=="--detail")gDetail=atof(nx().c_str());else if(a=="--exposure")ex=atof(nx().c_str());else if(a=="--time")o.timeLimit=atof(nx().c_str());else if(a=="--photons")o.photons=atof(nx().c_str());else if(a=="--photonr")o.photonR=atof(nx().c_str());else if(a=="--adaptive")o.adaptive=atof(nx().c_str());else if(a=="--post")mode="post";else if(a=="--bloom")o.bloom=atof(nx().c_str());else if(a=="--depth")o.maxDepth=atoi(nx().c_str());else if(a=="--data")gData=nx();else if(a=="--cache")gCache=nx();else if(a=="--nodenoise")o.denoise=false;else if(a=="--clamp")o.clamp=atof(nx().c_str());
+    else if(a=="--cam"){pset=true;}else {printf("unknown %s\n",a.c_str());return 1;}}
+  (void)px;(void)py;(void)pz;(void)pset;mkdir(gCache.c_str(),0755);auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot].c;if(ex>0)c.exposure=ex;
+  if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
+  World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
+  if(has("hall"))buildHall(w);
+#ifdef FULL
+  if(has("chand"))buildChandelier(w);if(has("uni"))buildUnicorn(w,false);if(has("swan"))buildSwan(w);if(has("water"))buildWaterFlowers(w);if(has("prin"))buildPrincess(w,0);
+#endif
+  lights(w);renderScene(w.s,c,o);return 0;}
