@@ -92,7 +92,7 @@ def denoise(img, strength=1.0):
     import oidn_run
     d = oidn_run.run(img[..., :3], np.clip(img[..., 3:6], 0, 1), img[..., 6:9])
     return d * strength + img[..., :3] * (1 - strength)
-GRADE = dict(ev=0.0, contrast=1.0, sat=1.08, sh=(0.018, -0.030), hi=(0.004, 0.006))
+GRADE = dict(ev=0.0, contrast=1.10, sat=1.10, sh=(0.018, -0.030), hi=(0.004, 0.006))
 def develop(c, **kw):
     """線形→表示。対数S字の粘りのある階調を OKLab 上で仕上げ、影は青紫、光は暖色へ。純白・純黒・無彩色を作らない"""
     g = dict(GRADE); g.update(kw); c = np.maximum(np.asarray(c, np.float64), 0) * 2.0 ** g['ev']

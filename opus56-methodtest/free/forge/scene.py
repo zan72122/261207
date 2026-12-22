@@ -1,6 +1,6 @@
 """場面：配置・物質・光・カメラを一か所で決める。光は 鍵=朝日の暖色 / 充填=氷窓の寒色 / 環境=天と地で色分け。"""
 from look import *
-import stance, cloth, dress, hair, sys, ground
+import stance, cloth, dress, hair, jewel, sys, ground
 YAWU = -14.0; SCU = .93; PL = .10
 def uni_place():
     """鼻梁の一点を指先に合わせる"""
@@ -20,7 +20,7 @@ MATS2 = dict(
  petal=dict(col=[1, 1, 1], rough=.50, f0=.025, trans=.42, trans_col=lcl(.97, .02, 60), sheen=[.05, .05, .05]), leaf=dict(col=[1, 1, 1], rough=.42, f0=.035, trans=.35, trans_col=lcl(.95, .06, 120)))
 def objects(parts):
     o = []; R, t = uni_place()
-    if 'princess' in parts: o += person() + [dict(file='hair', mat='hair')] + [dict(file=k, mat=m) for k, m in hair.PARTS]
+    if 'princess' in parts: o += person() + [dict(file='hair', mat='hair')] + [dict(file=k, mat=m) for k, m in hair.PARTS + jewel.PARTS]
     if 'dress' in parts: o += DRESS()
     if 'uni' in parts: o += UNI(R, t)
     if 'hall' in parts:
@@ -53,9 +53,9 @@ def gobo():
 def dawn():
     """窓の外の夜明け空：地平の淡い桃から天頂の青へ。氷レンガ越しににじんで見える発光面"""
     n = 160; x = np.linspace(-4.2, 3.6, n); y = np.linspace(-1, 6, n); X, Y = np.meshgrid(x, y, indexing='ij'); r = np.hypot((X - .75) / 1.9, (Y - .55) / 1.45); w = np.exp(-r ** 1.7)[..., None]; v = ss(.3, 4.6, Y)[..., None]
-    up, mid, low = light(.72, .095, 252, .62), light(.86, .060, 238, 1.05), light(.93, .070, 52, 2.7); C = (np.array(up) * v + np.array(mid) * (1 - v)) * (1 - w) + np.array(low) * w; P = np.stack([X, Y, 0 * X - 7.2], -1).reshape(-1, 3); q = np.arange(n * n).reshape(n, n); I = np.concatenate([np.stack([q[:-1, :-1], q[1:, :-1], q[1:, 1:]], -1).reshape(-1, 3), np.stack([q[:-1, :-1], q[1:, 1:], q[:-1, 1:]], -1).reshape(-1, 3)]); mesh('dawn', P, I, C=C.reshape(-1, 3))
+    up, mid, low = light(.72, .100, 252, .55), light(.86, .066, 238, .92), light(.93, .078, 52, 2.0); C = (np.array(up) * v + np.array(mid) * (1 - v)) * (1 - w) + np.array(low) * w; P = np.stack([X, Y, 0 * X - 7.2], -1).reshape(-1, 3); q = np.arange(n * n).reshape(n, n); I = np.concatenate([np.stack([q[:-1, :-1], q[1:, :-1], q[1:, 1:]], -1).reshape(-1, 3), np.stack([q[:-1, :-1], q[1:, 1:], q[:-1, 1:]], -1).reshape(-1, 3)]); mesh('dawn', P, I, C=C.reshape(-1, 3))
 def lights():
-    return [panel(SUN, AIM, .95, .95, light(.95, .070, 68, 520), cam=False, wide=6.5),                                  # 鍵：朝日（左手前の高窓を通る・暖色）
+    return [panel(SUN, AIM, .95, .95, light(.95, .070, 68, 600), cam=False, wide=6.5),                                  # 鍵：朝日（左手前の高窓を通る・暖色）
             dict(p=[-1.35, 2.35, .15], u=[.10, .42, 0], v=[.05, 0, .42], le=light(.95, .055, 70, 7.0), cam=False),         # 高窓の返し（顔と瞳の光）
             dict(p=[-2.6, 4.6, -4.8], u=[4.6, 0, 0], v=[0, 0, 5.4], le=light(.84, .072, 250, .62), cam=False),                # 天窓：雪の天井から降りる青い空
             dict(p=[3.4, 1.4, 3.2], u=[0, 2.0, 0], v=[-.9, 0, 1.4], le=light(.82, .075, 262, 1.6), cam=False),               # 充填：右手前からの寒色

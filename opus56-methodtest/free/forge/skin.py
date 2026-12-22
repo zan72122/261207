@@ -45,13 +45,19 @@ def build():
     u_ = x + 1.6 * fbm(P, 1 / .006, 2, 11) * 1.0; lw = np.abs(((u_ / 1.25) % 1) - .5) * 2; lw2 = np.abs(((u_ / .55 + .3) % 1) - .5) * 2; amp = .5 + .5 * fbm(P, 1 / .004, 2, 12)
     dsp += lipm * (-(1 - ss(.0, .55, lw)) * .085 * (.4 + amp) - (1 - ss(0, .6, lw2)) * .030 * amp + .03 * fbm(P, 1 / .003, 2, 13))
     dsp += np.clip(lid, 0, 1) * front * (-.016 * (1 - ss(.0, .5, np.abs(((y / .85 + .5 * fbm(P, 1 / .005, 2, 15)) % 1) - .5) * 2)))
+    # 鎖骨・胸鎖乳突筋・喉元：骨と筋の浅い稜線（mm）
+    for s in 'LR':
+        cl = B['J'].get(f'clavicle.{s}'); 
+        if cl is None: continue
+        a0, a1 = np.asarray(cl[0]) * .1, np.asarray(cl[1]) * .1; sx = np.sign(a1[0]); a0 = np.array([sx * .016, a0[1] - .004, 0]); a1 = np.array([a1[0] * .97, a1[1] + .012, 0]); q = P[:, :2]; u = ((q - a0[:2]) @ (a1 - a0)[:2]) / ((a1 - a0)[:2] @ (a1 - a0)[:2]); bow = -.006 * np.sin(np.clip(u, 0, 1) * np.pi * 1.6); yl = a0[1] + (a1[1] - a0[1]) * u + bow; dy = (P[:, 1] - yl) * 1e3; w = ss(-.06, .10, u) * (1 - ss(.72, 1.02, u)) * ss(.1, .55, N[:, 2]) * (1 - head); dsp += w * (2.9 * np.exp(-(dy / 4.6) ** 2) - 2.6 * np.exp(-((dy - 12) / 8) ** 2) - 1.2 * np.exp(-((dy + 11) / 7) ** 2))
+        e0 = np.array([sx * .058, hy - .055]); e1 = np.array([sx * .013, a0[1] + .004]); u = ((q - e0) @ (e1 - e0)) / ((e1 - e0) @ (e1 - e0)); dl_ = np.abs((q[:, 0] - e0[0]) * (e1 - e0)[1] - (q[:, 1] - e0[1]) * (e1 - e0)[0]) / np.linalg.norm(e1 - e0) * 1e3; dsp += 1.9 * np.exp(-(dl_ / 5.0) ** 2) * ss(.15, .55, u) * (1 - ss(.96, 1.06, u)) * ss(0, .4, N[:, 2])
     P = P + N * (dsp * 1e-3)[:, None]
     # ---- 色：OKLCH で血色・日陰・唇・爪
     n1 = fbm(P, 1 / .018, 4, 21); n2 = fbm(P, 1 / .0035, 3, 22); L = .815 + .010 * n1 + .012 * n2; C = .052 + .008 * n1 + .006 * n2; h = 54 + 5 * n1
     def tint(w, dL, dC, th):
         nonlocal L, C, h; L = L + dL * w; C = C + dC * w; h = h + (th - h) * np.clip(w, 0, 1) * .8
     tint(g(35, -28, 20, 14) * front, -.016, .017, 26); tint(g(24, -25, 14, 10) * front, -.006, .006, 30); tint(nose * ss(-45, -28, -y * -1) * 0 + g(0, -42, 11, 9) * front, -.028, .022, 28); tint(ss(.4, .8, ear) * head, -.03, .028, 28); tint(g(0, -98, 14, 9) * front, -.012, .012, 32)
-    tint((1 - ss(15, 27, near)) * front, -.030, .010, 28); tint(np.clip(lid, 0, 1) * front, -.050, .022, 22); tint(1 - head, -.006, .002, 58); tint(g(0, -52, 24, 7) * front * .5, .0, .008, 40)
+    tint((1 - ss(15, 27, near)) * front, -.030, .010, 28); tint(np.clip(lid, 0, 1) * front, -.050, .022, 22); tint(1 - head, .012, -.006, 56); tint(g(0, -52, 24, 7) * front * .5, .0, .008, 40)
     from scipy.spatial import cKDTree as KD   # 上瞼の縁：睫毛の生え際の淡い影色
     for s in 'lr': up = m_[s][0]; dl = KD(up).query(P)[0] * 1e3; pos = P[:, 1] - np.interp(P[:, 0], *np.sort(up[:, :2], 0).T * 1.0) if False else 0; wl_ = np.exp(-(dl / 1.05) ** 2) * front; tint(wl_, -.44, .000, 40); tint(np.exp(-(dl / 3.2) ** 2) * front * (P[:, 1] > up[:, 1].mean() - .001), -.045, .012, 34); lo_ = m_[s][1]; tint(np.exp(-(KD(lo_).query(P)[0] * 1e3 / .55) ** 2) * front, -.06, .014, 30)
     fk = cell(P, 1 / .0052, 31); fr = (1 - ss(.05, .16, fk[:, 0])) * (fk[:, 2] > .62) * (g(24, -24, 24, 14) + g(0, -18, 12, 12)) * front; tint(np.clip(fr, 0, 1), -.045, .022, 52)

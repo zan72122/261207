@@ -169,7 +169,7 @@ def sew():
     pts = []
     for k in range(9000):
         b = rg.beta(.9, 1.5) if k % 3 else 1 - rg.beta(1.0, 5) ; 
-        if b < .02 or b > .985: continue
+        if b < .13 or b > .985: continue
         Cc = np.interp(b, np.linspace(0, 1, len(C)), C); a = rg.uniform(0, 1); x, y = a * Cc, b * Lm; R = .030 + .045 * abs(b - .93) ** .0 * 0 + .034 * ss(.0, .5, b) * (1 - ss(.72, .95, b))
         if any(abs(y - q[1]) < R and min(abs(a - q[2]), 1 - abs(a - q[2])) * Cc < R for q in pts): continue
         pts.append((x, y, a)); 
