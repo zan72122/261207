@@ -276,9 +276,9 @@ function lgSolve() {
   // なめらかに（3×3）＋まわりの込みぐあい（環境光のとどきにくさ）
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const i0 = i > 0 ? i - 1 : 0, i1 = i < nx - 1 ? i + 1 : i, j0 = (j > 0 ? j - 1 : 0) * nx, j1 = (j < ny - 1 ? j + 1 : j) * nx, jj = j * nx;
-    T[jj + i] += ((tmp[jj + i] * 2 + tmp[jj + i0] + tmp[jj + i1] + tmp[j0 + i] + tmp[j1 + i]) / 6 - T[jj + i]) * 0.35;
+    T[jj + i] += ((tmp[jj + i] * 2 + tmp[jj + i0] + tmp[jj + i1] + tmp[j0 + i] + tmp[j1 + i]) / 6 - T[jj + i]) * 0.55;
     const den = (d[jj + i] * 2 + d[jj + i0] + d[jj + i1] + d[j0 + i] + d[j1 + i]) / 6 * inv;
-    A[jj + i] += (1 / (1 + den * 0.11) - A[jj + i]) * 0.35;
+    A[jj + i] += (1 / (1 + den * 0.11) - A[jj + i]) * 0.55;
   }
 }
 function lgSample(F, x, y) {
@@ -338,6 +338,7 @@ class Tree {
     F('phi ang px py tx ty z0 z1');             // 計算した姿勢（木の根もとが原点）
     F('Vw Vx Vy cx cy');                        // 空間速度・速度の積
     F('A B C D E H pw pu pv uw uu uv dd uq aw au av'); // 多関節体の計算用
+    F('lfc lfs lfl');                           // 葉の計算用：枝の向きと、光の方向
     F('m lm lt ca wnd fx fy sh ovx ovy');       // 質量・荷物・その位置・風うけ・風・外力・ゆさぶり
     F('vig lit eb age snow str wither la lmass litN aoN');  // 勢い・日当たり・わき芽の養分・節の齢・雪・ひずみの記憶・枯れこみ・葉面積・葉の重さ
     this.stop = new Uint8Array(N); this.bud = new Int8Array(N);
@@ -731,18 +732,19 @@ class Tree {
 const LEAF_STRIDE = 12;   // 1枚ぶんの描画データの数
 const LIDX = { x: 0, y: 1, a: 2, s: 3, roll: 4, T: 5, tone: 6, rnd: 7, cell: 8, z: 9, ao: 10, wet: 11 };
 
+const SINT = Float32Array.from({ length: 1024 }, (_, i) => sin(i / 1024 * TAU));
 class Foliage {
   constructor(cap, tree) {
     this.cap = cap; this.tree = tree; this.n = 0;
     this.node = new Int16Array(cap); this.type = new Uint8Array(cap); this.on = new Uint8Array(cap); this.cell = new Uint8Array(cap); this.dead = new Uint8Array(cap);
-    for (const k of ['t', 'off', 'da', 'z', 'size', 'r1', 'r2', 'grow', 'cool', 'psi', 'psv', 'dew', 'lt', 'ao', 'mag']) this[k] = new Float32Array(cap);
+    for (const k of ['t', 'off', 'da', 'z', 'size', 'r1', 'r2', 'grow', 'cool', 'psi', 'psv', 'dew', 'lt', 'ao', 'mag', 'cA']) this[k] = new Float32Array(cap);
     this.order = new Int16Array(cap); this.nBack = 0; this.sortT = 0; this.live = 0;
   }
   put(type, node, t, off, da, z, size, cell) {
     if (this.n >= this.cap) return -1;
     const i = this.n++;
     this.type[i] = type; this.node[i] = node; this.t[i] = t; this.off[i] = off; this.da[i] = da; this.z[i] = z; this.size[i] = size; this.cell[i] = cell;
-    this.r1[i] = rnd(); this.r2[i] = rnd(); this.grow[i] = 0; this.on[i] = 0; this.dead[i] = 0; this.cool[i] = type ? 0 : rr(0, 0.6); this.psi[i] = 0; this.psv[i] = 0; this.dew[i] = 0; this.lt[i] = 1; this.ao[i] = 1; this.mag[i] = 0;
+    this.r1[i] = rnd(); this.r2[i] = rnd(); this.grow[i] = 0; this.on[i] = 0; this.dead[i] = 0; this.cool[i] = type ? 0 : rr(0, 0.6); this.psi[i] = 0; this.psv[i] = 0; this.dew[i] = 0; this.lt[i] = 1; this.ao[i] = 1; this.mag[i] = 0; this.cA[i] = 0;
     return i;
   }
   // 新しい節に葉と花芽をつける
@@ -780,7 +782,7 @@ class Foliage {
     this.n = j; this.sortT = 0;
   }
   move(i, j) {
-    for (const k of ['node', 'type', 'on', 'cell', 'dead', 't', 'off', 'da', 'z', 'size', 'r1', 'r2', 'grow', 'cool', 'psi', 'psv', 'dew', 'lt', 'ao', 'mag']) this[k][j] = this[k][i];
+    for (const k of ['node', 'type', 'on', 'cell', 'dead', 't', 'off', 'da', 'z', 'size', 'r1', 'r2', 'grow', 'cool', 'psi', 'psv', 'dew', 'lt', 'ao', 'mag', 'cA']) this[k][j] = this[k][i];
   }
   // 太くなった枝の葉は落ち、描く順（奥→手前）を整える
   tidy() {
@@ -824,10 +826,10 @@ class Foliage {
     const dewUp = (0.012 + 0.10 * W.night + 0.9 * min(1, W.rain)) * dt, dewDn = (0.022 * W.day) * dt;
     const old = sstep(45, 170, T.n);              // 育った木は、花が先、葉があと
     const canGrow = s < 1.95, isFall = s > 2.28 || s < 0.02, late = s > 2.93;
-    for (let i = 0; i < T.n; i++) { la[i] = 0; lmass[i] = 0; }
+    const LxW = W.Lx, LyW = W.Ly, day = W.day, { lfc, lfs, lfl } = T, cA = this.cA;
+    for (let i = 0; i < T.n; i++) { la[i] = 0; lmass[i] = 0; const a = ang[i]; lfc[i] = cos(a); lfs[i] = sin(a); lfl[i] = atan2(LyW - by - ty[i], LxW - bx - tx[i]); }
     const nb = this.nBack;
     let cb = 0, w = at, dewN = 0, vis = 0;
-    const LxW = W.Lx, LyW = W.Ly, day = W.day;
     for (let oi = 0; oi < n; oi++) {
       if (oi === nb) cb = (w - at) / LEAF_STRIDE;
       const i = order[oi];
@@ -866,24 +868,24 @@ class Foliage {
       const wn = wnd[nd];
       let p = psi[i], pv = psv[i];
       const fq = 5 + 6 * R1;
-      pv += dt * (-70 * p - 6.5 * pv - Vw[nd] * 26 + wn * (2.6 + 4 * R2) * (0.35 + sin(tm * fq + R2 * 40)));
+      pv += dt * (-70 * p - 6.5 * pv - Vw[nd] * 26 + wn * (2.6 + 4 * R2) * (0.35 + SINT[(tm * fq + R2 * 40) * 162.97466 & 1023]));
       pv = pv > 14 ? 14 : pv < -14 ? -14 : pv; p += dt * pv; p = p > 1.3 ? 1.3 : p < -1.3 ? -1.3 : p;
       psi[i] = p; psv[i] = pv;
       // ── 位置と向き ──
-      const tt = t[i], a0 = ang[nd], ca = cos(a0), sa = sin(a0);
+      const tt = t[i], a0 = ang[nd], ca = lfc[nd], sa = lfs[nd];
       const ofs = off[i] * (0.4 + 0.6 * G);
       const X = bx + px[nd] + (tx[nd] - px[nd]) * tt - sa * ofs, Y = by + py[nd] + (ty[nd] - py[nd]) * tt + ca * ofs;
       if ((oi + fr) % 3 === 0) {
         const q = lgSample(LG.T, X, Y), o = lgSample(LG.A, X, Y);
-        lt[i] += (q - lt[i]) * 0.45; ao[i] += (o - ao[i]) * 0.45;
+        lt[i] += (q - lt[i]) * 0.45; ao[i] += (o - ao[i]) * 0.45; cA[i] = cos(a0 + da[i]);
       }
       const S = size[i] * G * (isB ? 1 : 0.9 + 0.1 * min(1, dew[i]));
       let A = a0 + da[i];
       // 葉のおもては光を追う
-      const dl = wrapPi(atan2(LyW - Y, LxW - X) - A);
+      const dl = wrapPi(lfl[nd] - A);
       A += (dl > 1.3 ? 1.3 : dl < -1.3 ? -1.3 : dl) * (isB ? 0.25 : 0.34) * (0.25 + 0.75 * day);
-      A += p + (isB ? 0 : -cos(A) * 0.16 * (1 - 0.3 * R1));     // 自分の重さで少したれる
-      const roll = (R2 - 0.5) * 1.5 + p * 1.1 + sin(tm * 1.1 + R1 * 30) * 0.10 * (1 + abs(wn) * 0.4);
+      A += p + (isB ? 0 : -cA[i] * 0.16 * (1 - 0.3 * R1));     // 自分の重さで少したれる
+      const roll = (R2 - 0.5) * 1.5 + p * 1.1 + SINT[(tm * 1.1 + R1 * 30) * 162.97466 & 1023] * 0.10 * (1 + abs(wn) * 0.4);
       // ── 露 ──
       if (!isB && R2 < 0.42) {
         let dw = dew[i] + dewUp * (0.6 + R1) - dewDn * lt[i];
@@ -1192,14 +1194,20 @@ function treeSpaceAt(x, q) {      // いちばん近い幹までの距離（奥�
 function plantTree(x, q, dna, mother) {
   const T = new Tree({
     x, q, dna, mother, cap: mother ? 430 : ri(120, 175), reach: mother ? 6.1 : rr(3.2, 4.4),
-    vigor: mother ? 1 : rr(1.0, 1.35), nodeScale: rr(0.78, 0.98),
+    vigor: mother ? 1 : rr(0.60, 0.90), nodeScale: rr(0.78, 0.98),
   });
   T.by = groundY(x, q); T.pi = trees.length;       // 色の番号（並べかえても変わらない）
   trees.push(T);
   trees.sort((a, b) => a.q - b.q);
   return T;
 }
+let wildYear = -1, wildN = [0, 0];
 function germinate(f) {
+  if (f.byHand !== true) {
+    if (wildYear !== W.year) { wildYear = W.year; wildN = [0, 0]; }
+    const k = f.byHand ? 1 : 0; if (wildN[k] >= (k || W.year < 1 ? 1 : 2)) { if (chance(0.55)) plantFlower(f.x, f.q); return null; }      // のこりは土にかえって、花のこやしに
+    wildN[k]++;
+  }
   // 近すぎるときは、すこしだけ場所をゆずる
   let x = f.x; const q = f.q;
   if (trees.length < TREE_MAX) {
@@ -1255,8 +1263,9 @@ function stepWorld(dt) {
   stepCamera(dt);
   const s = W.s;
   const sf = s < 2 ? 1 : s < 2.9 ? lerp(1, 0.18, sstep(2.0, 2.8, s)) : s > 3.85 ? 0.4 : 0;
-  const dg = (dt * lerp(0.34, 1, W.joy) * lerp(0.2, 1, W.day) + W.sun.warm * dt * 1.2) * sf + (W.dS || 0) * 9 * (s < 2.6 ? 1 : 0.15);
+  const dg = (dt * lerp(0.34, 1, W.joy) * lerp(0.2, 1, W.day) + W.sun.warm * dt * 1.2) * sf + (W.dS || 0) * 8 * (s < 2.6 ? 1 : 0.15), dgc = dg - (W.dS || 0) * 4.2 * (s < 2.6 ? 1 : 0.15);
   // 光
+  if (frameNo & 1 || W.t < 1) {
   lgBegin();
   for (const T of trees) {
     const F = T.fol, bx = T.x, by = T.by;
@@ -1264,6 +1273,7 @@ function stepWorld(dt) {
     for (let i = 0; i < T.n; i++) if (T.r[i] > 0.03) lgAdd(bx + (T.px[i] + T.tx[i]) * 0.5, by + (T.py[i] + T.ty[i]) * 0.5, T.r[i] * T.L[i] * 1.2);
   }
   lgSolve();
+  }
   // 木
   const sub = dt > 0.012 ? 2 : 1, h = dt / sub;
   for (const T of trees) {
@@ -1272,7 +1282,7 @@ function stepWorld(dt) {
     T.lm.fill(0, 0, T.n);
     for (const f of T.fruits) T.addLoad(f.node, f.t, fruitMassOf(f));
     loadPerches(T);
-    if (dg > 0) { T.gd = (T.gd || 0) + dg; T.gt = (T.gt || 0) + dt; if (T.gt > 0.05) { T.grow(T.gd, T.gt); T.gd = 0; T.gt = 0; } }
+    if (dg > 0) { T.gd = (T.gd || 0) + (T.mother ? dg : dgc); T.gt = (T.gt || 0) + dt; if (T.gt > 0.05) { T.grow(T.gd, T.gt); T.gd = 0; T.gt = 0; } }
     else { T.gt = (T.gt || 0) + dt; if (T.gt > 0.05) { T.grow(0, T.gt); T.gt = 0; } }
     stepSnow(T, dt);
     T.prep();
@@ -1308,7 +1318,7 @@ function stepSnow(T, dt) {
 }
 
 function newGame(dna) {
-  trees.length = 0; fallen.length = 0; flora.length = 0; seedlings.length = 0; LIT.n = 0; LIT.head = 0; soil.fill(0);
+  trees.length = 0; fallen.length = 0; flora.length = 0; seedlings.length = 0; LIT.n = 0; LIT.head = 0; soil.fill(0); wildYear = -1; wildN = [0, 0];
   while (PT.n) pKill(PT.n - 1);
   W.S = W.s = 0.06; W.year = 0; W.sPend = 0; W.snow = 0; W.wet = 0; W.rain = 0; W.forest = 0;
   V.viewH = 1.72;
@@ -1811,7 +1821,7 @@ void main(){ vec2 q=vec2(float(gl_VertexID&1),float(gl_VertexID>>1)); float cell
   vec3 al=lab2lin(lab); vec3 N=normalize(vec3(sa*sr,-ca*sr,cr)); if(uFl.x>.5) N=vec3(0.,.8,.6); vec2 d2=uSun.xy-a.xy; float dl=length(d2); vec3 L=normalize(vec3(d2,-.10*dl+.25)); float nl=dot(N,L); float front=N.z>0.?1.:-1.; float df=max(0.,nl*front),bk=max(0.,-nl*front); float near=1.+.55*exp(-dl*dl*.18);
   float dz=clamp(c.y,-1.,1.); float dep=.80+.20*smoothstep(-.7,.5,dz); vec3 sun=uSunC*near*(.10+.90*T);
   if(bl){ col=al*(uAmb*(1.02+.36*ao)+sun*(.36+.42*df+.34*bk)+uSunC*.10); tr=lab2lin(uBl[1])*(uAmb*(1.0+.4*ao)+sun*.62); }
-  else { col=al*dep*(uAmb*(.46+.62*ao)*(.90+.12*N.y)+sun*(.22+.86*df)); tr=al*vec3(1.16,1.24,.46)*sun*(.22+.78*bk)*dep; col+=sun*vec3(.20,.21,.17)*pow(df,7.)*.55; }
+  else { col=al*dep*(uAmb*(.62+.52*ao)*(.92+.12*N.y)+sun*(.24+.86*df)); tr=al*vec3(1.16,1.24,.46)*sun*(.22+.78*bk)*dep; col+=sun*vec3(.20,.21,.17)*pow(df,7.)*.55; }
   col=mix(col,vec3(.90,.94,1.)*(uAmb+uSunC*.5),uFl.y); tr*=1.-uFl.y; col=mix(col,uHaze,uDep.x); tr=mix(tr,vec3(0.),uDep.x*(bl?0.:1.)); if(bl) tr=mix(tr,uHaze,uDep.x); }`;
   compile('leaf', LF_VS, `in vec2 uv; in vec3 col; in vec3 tr; in vec2 ex; out vec4 o; uniform sampler2D uTex; uniform float uMode,uAl; uniform vec4 uSw;
 void main(){ vec4 t=texture(uTex,uv,-.5); if(uMode>.5){ if(t.a<.4) discard; o=uMode<1.5?vec4(uSw.z*.92):uMode<2.5?vec4(0.,0.,0.,1.):vec4(1.,0.,col.x,1.); return; }
@@ -1909,7 +1919,8 @@ function hillY(k, X) {      // 画面の高さに対する割合（上が0）
 
 // ── 準備 ──
 const LEAFMAX = 15000, BRMAX = 2600, SPMAX = 5200, BR_STRIDE = 16, SP_STRIDE = 16;
-const leafBuf = new Float32Array(LEAFMAX * LEAF_STRIDE), brBuf = new Float32Array(BRMAX * BR_STRIDE), spBuf = new Float32Array(SPMAX * SP_STRIDE);
+let leafBuf = new Float32Array(LEAFMAX * LEAF_STRIDE), leafPrev = new Float32Array(LEAFMAX * LEAF_STRIDE);      // 交互に使う
+const brBuf = new Float32Array(BRMAX * BR_STRIDE), spBuf = new Float32Array(SPMAX * SP_STRIDE);
 const B = {};      // GLバッファ
 let leafCanvas = null, spriteCanvas = null, grassN = 0, grassBand = [];
 const GRASSBANDS = 20, QMIN = -0.88, QMAX = 5.7;
@@ -2025,15 +2036,26 @@ function lightAt(x, y, amount = 1) {       // その場所の光（スプライ�
 
 // ── 1画面 ──
 const DL = [];     // 描く順の一覧
+let renderNo = 0;
 function render(dt) {
+  renderNo++;
   if (!GLOK || gl.isContextLost()) return;
   resize(); sizeFBOs(); stepColors();
   uV[0] = 2 * V.Z / V.W; uV[1] = 2 * V.Z / V.H; uV[2] = -V.x * 2 * V.Z / V.W; uV[3] = 1 - 2 * V.by / V.H;
   // 1) データを詰める
   dewN = 0;
-  let at = 0, bn = 0; spN = 0; DL.length = 0;
+  let at = 0, bn = 0; spN = 0; DL.length = 0; { const b = leafBuf; leafBuf = leafPrev; leafPrev = b; }
   for (const T of trees) {
-    T.lfA = at / LEAF_STRIDE; at = T.fol.update(dt, leafBuf, at); T.lfN = T.fol.cAll; T.lfB = T.fol.cBack;
+    // 子どもの木の葉は1コマおきに計算し、あいだのコマは前の結果を使う
+    const a = at / LEAF_STRIDE; T.fdt = (T.fdt || 0) + dt;
+    if (!T.mother && T.lfN > 0 && !T.grabs.length && (renderNo + T.pi & 1)) {
+      leafBuf.set(leafPrev.subarray(T.lfA * LEAF_STRIDE, (T.lfA + T.lfN) * LEAF_STRIDE), at); at += T.lfN * LEAF_STRIDE;
+      const n = min(T.dwN, 400 - dewN); if (n > 0) { dewA.set(T.dwA.subarray(0, n * 4), dewN * 4); dewN += n; }
+    } else {
+      const d0 = dewN; at = T.fol.update(min(T.fdt, 0.05), leafBuf, at); T.fdt = 0; T.lfN = T.fol.cAll; T.lfB = T.fol.cBack;
+      if (!T.mother) { T.dwN = dewN - d0; (T.dwA || (T.dwA = new Float32Array(1600))).set(dewA.subarray(d0 * 4, dewN * 4)); }
+    }
+    T.lfA = a;
     T.brA = bn; bn = packBranches(T, bn); T.brN = bn - T.brA;
   }
   at = packLooseLeaves(at); leafEnd = at / LEAF_STRIDE; brEnd = bn;
@@ -2455,7 +2477,7 @@ function stepClouds(dt) {
 // ═════════════════════════════════════════════════════════════
 const birds = [], sqs = [], owls = [], nests = [], bflies = [];
 W.rustleHit = 0;
-const CZ = () => lerp(0.60, 1, V.stage);                    // 若い木のそばでは、住人も小さく見せる
+const CZ = () => lerp(0.42, 1, V.stage);                    // 若い木のそばでは、住人も小さく見せる
 const loadK = T => lerp(3.0, 1, sstep(40, 230, T.n));       // 若木には、同じ鳥でもずしりと重い
 const SPEC = {
   mejiro: { m: 0.50, h: 0.92, tol: 0.20, high: 0.4, flock: 2, pit: 1.30 },
@@ -2731,7 +2753,7 @@ function stepSquirrel(s, dt) {
     if (s.next < 0) { if (s.nap && W.night > 0.6) { s.next = 3; } else { s.nap = 0; sqPlan(s); } }
   } else if (s.s === 'dig') {
     s.y = groundY(s.x, s.q); s.rot = -0.30 * s.dir + 0.12 * sin(s.st * 26) * s.dir; s.next -= dt; s.up = 0; if (chance(dt * 14)) { const j = spark(s.x + s.dir * l * 0.5, s.y + 0.04, -s.dir * rr(0.3, 1), rr(0.6, 1.3), 0.05, 0.5, 60, P_PUFF); void j; } if (chance(dt * 5)) sfxSoft(sx(s.x));
-    if (s.next < 0) { const f = s.f; s.f = null; if (f && fallen.indexOf(f) >= 0) { f.state = 'rest'; f.x = s.x + s.dir * l * 0.4; f.q = clamp(s.q + 0.04, CREST + 0.12, 2.4); f.sink = 0.42; f.claimed = null; f.byHand = true; f.t = 0; f.wait = rr(0.8, 2.5); } const M = pick(trees.filter(t => t.n > 60)) || mainTree(); s.s = 'sit'; s.up = 1; s.next = 0.9; s.T = null; s.gT = M; }
+    if (s.next < 0) { const f = s.f; s.f = null; if (f && fallen.indexOf(f) >= 0) { f.state = 'rest'; f.x = s.x + s.dir * l * 0.4; f.q = clamp(s.q + 0.04, CREST + 0.12, 2.4); f.sink = 0.42; f.claimed = null; f.byHand = 'sq'; f.t = 0; f.wait = rr(0.8, 2.5); } const M = pick(trees.filter(t => t.n > 60)) || mainTree(); s.s = 'sit'; s.up = 1; s.next = 0.9; s.T = null; s.gT = M; }
   } else if (s.s === 'home') {
     const T = s.T; if (!T || T.hollow === undefined || T.hollow < 0) { s.s = 'sit'; s.next = 1; return; } s.node = T.hollow; s.t = 0.5; s.x = T.wpx(s.node, 0.5); s.y = T.wpy(s.node, 0.5); s.rot = 0; s.next -= dt;
     const peek = (W.day > 0.5 && lgSample(LG.T, s.x, s.y) > 0.3) || s.woke > 0; s.woke = max(0, (s.woke || 0) - dt); if (s.next < 0 && peek && (W.s < 3.1 || W.s > 3.75 || chance(0.35))) { s.s = 'sit'; s.next = 0.3; sqPlan(s); } else if (s.next < 0) s.next = rr(3, 7);
@@ -3619,7 +3641,7 @@ function stepInput(dt) {
 
 // ── ことばのないお手本 ── すけた手が、ほんとうに太陽や枝を動かして見せる
 const hint = { on: null, t: 0, a: 0, x: 0, y: 0, press: 0, wait: 1.6, shown: 0, done: {}, sprite: true };
-function hintStop() { if (hint.on) { releaseAt(-1, true); hint.on = null; } hint.wait = 11; hint.shown = 0; }
+function hintStop() { if (hint.on) { releaseAt(-1, true); hint.on = null; } hint.wait = 13; hint.shown = min(hint.shown, 2); }
 function hintPick() {
   const S = W.sun, sunUp = W.elev > 0.08 && S.x > 60 && S.x < V.W - 60, M = trees.find(t => t.mother) || trees[0], big = M && M.n > 45;
   if (!sunUp && W.elev > -0.05) return null;
@@ -3664,7 +3686,8 @@ function stepHint(dt) {
   else if (H.on === 'pull') { const w = sstep(0.15, 1.3, u); x = H.x0 + H.dir * 46 * w; y = H.y0 + 135 * w; end = 1.75; }
   else { end = 1.6; }
   moveAt(-1, x, y); H.x = x; H.y = y;
-  if (u > end) { releaseAt(-1); H.on = null; H.press = 0; H.wait = H.shown < 4 ? 7 : 26; }
+  // お手本はだんだん間をあける。太陽はすぐ、ひとりでの旅にもどる（昼も夜もちゃんと来るように）
+  if (u > end) { releaseAt(-1); S.dragged = false; S.idle = max(S.idle, 4); H.on = null; H.press = 0; H.wait = H.shown < 3 ? 8 : H.shown < 5 ? 24 : 95; }
 }
 function drawHint() {
   const H = hint; if (H.a < 0.02) return;
