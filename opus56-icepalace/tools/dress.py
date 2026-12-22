@@ -131,8 +131,10 @@ for s in np.linspace(0,1,ns_):
     ph=4.2*s+.30*np.sin(an_*2+.6)+.13*np.sin(an_*5+s*4+1.)+.06*np.sin(an_*11+s*9); fp=ph%1.; fold=np.where(fp<.72,s3_(fp/.72)**.8,s3_((1-fp)/.28)); eg=np.sqrt(np.clip(min(s,1-s)/.07,0,1)); RV.append(ring(WY+dip+.0285-.0590*s,.0030+(.0044+.0040*fold+.0022*s)*eg+.0030*s*s))
 RV=np.array(RV); V_=RV.reshape(-1,3); i=np.arange(ns_*240).reshape(ns_,240); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); tn_=tnorm(V_,tri(f)); 
 if (tn_*(V_-V_.mean(0))*[1,0,1]).sum()<0: f=f[:,::-1]; tn_=tnorm(V_,tri(f))
-put(F,V_,tn_,f,np.tile(jb[0],(ns_,1)),np.tile(jb[1],(ns_,1)),[0,.5,2.,0])
-for dy in (.0290,): sweep(G,ring(WY+dip+dy,.0040),.0013,*jb,[0,.5,0,0],6,True)
+def rw(V,k): # 帯の動き: 上側は胴の布と同じ骨の重み、下側はスカートの付け根と同じ。腰をひねっても帯の上に中がのぞくすき間が開かない
+    d,i=cKDTree(bp).query(V,k=6); w=1/(d+2e-3)**2; w/=w.sum(1,keepdims=True); A=(w2[us][i]*w[...,None]).sum(1); k=np.broadcast_to(k,len(V))[:,None]; return top4(A*(1-k)+np.tile(jw_,(len(V)//240,1))*k)
+sb=rw(V_,np.repeat(s3_((np.linspace(0,1,ns_)-.30)/.70),240)); put(F,V_,tn_,f,*sb,[0,.5,2.,0])
+for dy in (.0290,): g_=ring(WY+dip+dy,.0040); sweep(G,g_,.0013,*rw(g_,0.),[0,.5,0,0],6,True)
 waist=ring(WY+dip-.022,.0028); e=ring(WY+dip,.0080); k0_=int(np.argmin(np.abs(an_-.98))); f0=e[k0_]; ft=e[(k0_+3)%240]-e[(k0_-3)%240]; ft[1]=0; ft/=np.linalg.norm(ft); fn_=np.cross(ft,[0,1.,0]); FW=lambda v: ft*v[0]+np.array([0,1.,0])*v[1]+fn_*v[2] # 花束は左の腰骨の上（前で重ねた手に隠れない所）。接線・上・外向きの枠で置く
 jo=(jb[0][:1],jb[1][:1])
 for dx,dy,r_,np_,tn in [(0,.004,.026,6,.0),(.034,-.004,.019,5,.35),(-.031,-.006,.020,5,.7),(.012,-.027,.016,5,.5),(-.014,.029,.014,5,.9),(-.050,.006,.013,5,.2)]:
