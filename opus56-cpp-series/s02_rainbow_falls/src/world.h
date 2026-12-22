@@ -2,8 +2,8 @@
 #pragma once
 #include "geom.h"
 struct World { Scene s;
-  int mWater=-1,mDrop=-1,mSheet=-1,mCrystal=-1,mGold=-1,mSilver=-1,mPearl=-1,mGem=-1,mMoss=-1,mLeaf=-1,mPetal=-1,mStamen=-1,mRock=-1,mBed=-1;
-  int dWater=-1,dDrop=-1,dSheet=-1,dCrystal=-1,dGem=-1,dAqua=-1; };
+  int mWater=-1,mDrop,mHeld=-1,mSheet=-1,mCrystal=-1,mGold=-1,mSilver=-1,mPearl=-1,mGem=-1,mMoss=-1,mLeaf=-1,mPetal=-1,mStamen=-1,mRock=-1,mBed=-1;
+  int dWater=-1,dDrop,dHeld=-1,dSheet=-1,dCrystal=-1,dGem=-1,dAqua=-1; };
 inline float envF(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
 extern const vec3 SUN_DIR;                 // towards the sun (behind the camera, to the left): puts the 42 degree bow in the right half of the frame
 constexpr float FALL_X=-2.35f, FALL_Z=-8.3f, FALL_TOP=4.7f, FALL_W=4.1f; // centre of the plunge line, lip height, width

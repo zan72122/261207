@@ -15,7 +15,7 @@ void buildFalls(World&w){Scene&S=w.s;float H=gDetail<.8f?.026f:.0155f;auto v=std
   std::vector<float> cdf;const int NQ=6000;{float s=0;for(int i=0;i<NQ;i++){s+=flow(FALL_X+FALL_W*((i+.5f)/NQ-.5f));cdf.push_back(s);}for(auto&c:cdf)c/=s;}
   auto pick=[&](Rng&r){float u=r.f();int i=std::lower_bound(cdf.begin(),cdf.end(),u)-cdf.begin();return FALL_X+FALL_W*((std::min(i,NQ-1)+r.f())/NQ-.5f);};
   const float TF=std::sqrt(2*(FALL_TOP+.05f)/G0);
-  if(!loadVol("falls9",*v)){v->alloc("falls4",{FALL_X-3.1f,-.08f,FALL_Z-1.3f},{FALL_X+3.1f,FALL_TOP+.35f,FALL_Z+1.75f},H);v->smax=78;v->g=.72f;Splat sp(*v);
+  if(!loadVol("falls10",*v)){v->alloc("falls4",{FALL_X-3.1f,-.08f,FALL_Z-1.3f},{FALL_X+3.1f,FALL_TOP+.35f,FALL_Z+1.75f},H);v->smax=78;v->g=.72f;Splat sp(*v);
     int NP=gDetail<.8f?60000:150000;const int B=256;pfor(B,[&](size_t b){Rng r(b*733+11);for(int n=0;n<NP/B;n++){float x0=pick(r),t0=std::pow(r.f(),.92f)*TF;float vz=lipV(x0)*(1+.10f*r.n()),vx=.05f*r.n();float hue=hueAt(x0)+.012f*r.n();
         // each parcel is a comet: a dense ragged head with strands that trail upwards
         float heavy=.62f;int K=10+r.i(14);float sx=.006f+.030f*t0*t0+.012f*t0,sz=.010f+.055f*t0;float big=r.f()<.18f?2.2f:1.f;for(int k=0;k<K;k++){float ox=r.n()*sx*big,oz=r.n()*sz*big,dt=r.f(0,.05f)*(.3f+t0)*big,len=r.f(.030f,.085f)*(.25f+t0)*big;float ph=r.f(0,40);int M=2+(int)(len*G0*(t0+.1f)/(H*.55f));float mass=1.f/(K*M)*big*heavy;
@@ -27,10 +27,13 @@ void buildFalls(World&w){Scene&S=w.s;float H=gDetail<.8f?.026f:.0155f;auto v=std
         vec3 p(x0+vx*t0+sx[k]*w*(1.05f-.35f*q)+j.x*r1,y,z0+vz*t+sz2[k]*w*1.2f+j.y*r1);float fq=.55f/w;vec3 nq=p*vec3(fq,fq*.35f,fq)+vec3(sd,0,0);float tb=w*(.15f+.40f*q);p.x+=tb*noise(nq);p.y+=tb*1.2f*noise(nq+vec3(7,3,1));p.z+=tb*noise(nq+vec3(1,9,5));sp.put(p,M/n,hue);}});}
     // spray veil: fine droplets torn off the curtain, drifting outwards and hanging in the lower half
     pfor(B,[&](size_t b){Rng r(b*331+7);for(int n=0;n<(gDetail<.8f?900:3600);n++){float x0=pick(r),t=std::sqrt(r.f())*TF;float y=FALL_TOP-.5f*G0*t*t;float s=.05f+.20f*t*t;vec3 p(x0+r.n()*s,y+r.n()*.12f,lipZ(x0)+lipV(x0)*t+std::fabs(r.n())*s*.9f);sp.put(p,.018f*(1+2.2f*t/TF),hueAt(x0));}});
+    // where the curtain lands it rebounds: ballistic plumes thrown up and forward above the cloud bank, each a ragged streak behind a dense head
+    {float NPn=gDetail<.8f?60000.f:150000.f;pfor((size_t)envF("NARC",520),[&](size_t c){Rng r(c*613+17);float x0=pick(r),u=r.f(-1,1);vec3 o(x0,.05f,lipZ(x0)+lipV(x0)*TF+r.f(-.1f,.25f)),vv(u*1.5f+.35f*r.n(),r.f(2.6f,5.9f),r.f(-.2f,1.9f));float T=r.f(.25f,.92f)*2*vv.y/G0,dT=r.f(.05f,.15f),w0=r.f(.012f,.038f);float hue=hueAt(x0);float vol=PI*w0*w0*dT*std::max(1.5f,vv.y*.6f)*.35f;float M=r.f(.5f,1.1f)/.30f*NPn*vol;int n=gDetail<.8f?500:1600;float sd=r.f(0,90);
+      for(int i=0;i<n;i++){float s=std::pow(r.f(),1.5f),t=T-dT*s;if(t<0)continue;vec3 p=o+vv*t-vec3(0,.5f*G0*t*t,0);float w=w0*(1.1f-.8f*s);vec3 j(r.n(),r.n(),r.n());p+=j*(w*.45f);vec3 nq=p*(.7f/w0)+vec3(sd);p+=vec3(noise(nq),noise(nq+vec3(7)),noise(nq+vec3(13)))*(w0*(.5f+.9f*s));sp.put(p,M/n,hue);}});}
     v->hue.resize(v->d.size());v->amt.resize(v->d.size());float norm=(gDetail<.8f?60000.f:150000.f)*(H*H*H);
     pfor(v->d.size(),[&](size_t i){float m=sp.m[i];if(m<=0)return;float hue=sp.hm[i]/m;float y=v->lo.y+((i/v->nx)%v->ny)*H;float dn=m/norm*.30f;dn=1-std::exp(-dn*1.05f);v->d[i]=(uint8_t)clampf(dn*255+.5f,0,255);v->hue[i]=(uint8_t)clampf(sat(hue)*255+.5f,0,255);v->amt[i]=(uint8_t)(255*mix(.42f,.92f,smooth(.05f,2.4f,y))*mix(1.f,envF("FW",.40f),smooth(envF("F0",.06f),envF("F1",.25f),dn)));},4096);
     if(getenv("FHIST"))for(float yy:{.5f,1.5f,2.5f,3.5f,4.5f}){int j=(yy-v->lo.y)/H;std::vector<int> a;for(int k=0;k<v->nz;k++)for(int i=0;i<v->nx;i++){int d=v->d[v->id(i,j,k)];if(d>2)a.push_back(d);}std::sort(a.begin(),a.end());printf("y %.1f n %zu p50 %d p80 %d p95 %d p99 %d max %d\n",yy,a.size(),a[a.size()/2],a[a.size()*8/10],a[a.size()*95/100],a[a.size()*99/100],a.back());}
-    saveVol("falls9",*v);}
+    saveVol("falls10",*v);}
   S.vols.push_back(v);
   // glassy sheet: water sliding over the lip, thin folds that tear open as it accelerates
   {int NU=gDetail<.8f?620:1500,NV=gDetail<.8f?130:300;auto mid=[&](float u,float vv,float&th)->vec3{float x=FALL_X+FALL_W*(u-.5f)*.995f;float s=vv*1.62f-.30f;float t=s>0?std::sqrt(2*s/G0)*1.0f:0;float vz=lipV(x);float y=FALL_TOP+.05f,z=lipZ(x);if(s<0){z+=s*1.6f;y+=.035f*smooth(0,-.30f,s);}else{y-=s;z+=vz*t;}
@@ -42,5 +45,7 @@ void buildFalls(World&w){Scene&S=w.s;float H=gDetail<.8f?.026f:.0155f;auto v=std
   // loose drops: around the curtain and bouncing off the plunge line
   Spheres dr;Rng r(5);int ND=gDetail<.8f?60000:260000;for(int k=0;k<ND;k++){float x0=pick(r),t=std::pow(r.f(),.7f)*TF;float s=.02f+.17f*t;vec3 p(x0+r.n()*s,FALL_TOP-.5f*G0*t*t,lipZ(x0)+lipV(x0)*t+std::fabs(r.n())*s*1.1f+.03f);if(p.y<.02f)continue;dr.P.push_back(vec4(p,.0012f+.0040f*std::pow(r.f(),3.f)));}
   for(int k=0;k<ND/3;k++){float x0=pick(r);vec3 p(x0,.02f,lipZ(x0)+lipV(x0)*TF+r.n()*.12f),vel(r.n()*.75f,std::fabs(r.n())*2.0f+.5f,r.f(-.3f,1.9f));float t=r.f(0,2*vel.y/G0);p+=vel*t;p.y-=.5f*G0*t*t;if(p.y<.02f)continue;dr.P.push_back(vec4(p,.0010f+.0038f*std::pow(r.f(),3.f)));}
+  // heavy drops flung out with the plumes, big enough to glint one by one
+  for(int k=0;k<(gDetail<.8f?5000:9000);k++){float x0=pick(r);vec3 p(x0,.05f,lipZ(x0)+lipV(x0)*TF),vel(r.n()*1.1f,r.f(2.2f,6.4f),r.f(-.2f,2.6f));float t=r.f(.12f,.95f)*2*vel.y/G0;p+=vel*t;p.y-=.5f*G0*t*t;if(p.y<.3f)continue;dr.P.push_back(vec4(p,.0025f+.0065f*std::pow(r.f(),2.5f)));}
   S.add(dr,w.mDrop);
 }
