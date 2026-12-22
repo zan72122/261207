@@ -114,8 +114,8 @@ const COVES = [{ th: 90, r0: 6.8 }, { th: 330, r0: 6.8 }].map(c => ({ ...c, c: M
 export const seaMask = (x, z) => { let m = 0; for (const c of COVES) { const u = x * c.c + z * c.s, v = -x * c.s + z * c.c, w = lerp(.45, 1.6, ss(c.r0, 9.6, u)) + ss(10.5, 12.5, u) * .7; m = Math.max(m, ss(c.r0 - .5, c.r0 + .5, u) * (1 - ss(w - .35, w + .45, Math.abs(v)))); } return m; };
 function base(x, z) {
   const r = Math.hypot(x, z), th = Math.atan2(z, x), rc = coast(th);
-  let h = lerp(-1.7, .84 + .16 * (noise(x * .5 + 9, z * .5 + 4) - .5), ss(rc + 1.1, rc - .9, r));
-  h += 2.25 * ss(3.95, 2.1, r + .25 * Math.sin(th * 5));
+  let h = lerp(-1.7, .84 + .16 * (noise(x * .5 + 9, z * .5 + 4) - .5), ss(rc + 1.2, rc - .8 - 2.1 * ss(.35, .9, .5 + .5 * Math.sin(th * 2 - 1.1 + Math.sin(th * 3))), r));
+  h += 2.25 * ss(4.1, 1.7, r + .2 * Math.sin(th * 5));
   return lerp(h, -1.5, seaMask(x, z));
 }
 function height(x, z) {

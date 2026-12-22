@@ -1,0 +1,13 @@
+import * as THREE from 'three';
+import { Stage } from './stage.js';
+import { U, merge } from './geo.js';
+import * as PR from './props.js';
+import { E } from './land.js';
+const C=PR.C;
+const t0=performance.now();
+const st = new Stage(document.getElementById('c')); PR.setStage(st);
+const hs = PR.buildHouses(st), g1 = PR.buildGate(E.a1, st, [C.red, C.orange, C.yellow]), g3 = PR.buildGate(E.a3, st, [C.blue, C.sky, C.white]), lv = PR.buildLever(st), tw = PR.tower(st), tr = PR.trees(st); [0,1,2].forEach(i=>PR.buildArrow(st,i));
+const sm = new THREE.Mesh(merge([g1.static, g3.static, PR.viaduct(), PR.lampPosts(st), PR.curbs(), tr.static]), st.clay); sm.castShadow = sm.receiveShadow = true; st.world.add(sm);
+console.log('build ms',performance.now()-t0);
+window.__st = st;
+window.__shot = (t, y, p = .62,d=50, v=[1,1],at=[0,.4,0]) => { g1.set(v[0]); g3.set(v[1]); st.setTime(t, true); U.uTime.value = 3; st.world.rotation.y = y; st.cam.position.set(at[0], at[1]+Math.sin(p) * d, at[2]+Math.cos(p) * d); st.cam.lookAt(...at); st.render(); return st.r.info.render; };
