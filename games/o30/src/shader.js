@@ -117,7 +117,7 @@ vec3 V=normalize(vViewPosition); float ndv=saturate(dot(normal,V)); gFres=pow(1.
 gEmit=vec3(0.);
 vec3 satc=pcol/max(.12,max(pcol.r,max(pcol.g,pcol.b)));
 float pulse=.82+.18*sin(uT*1.9+vO.y*3.);
-gEmit+=satc*vA.x*(.34+.5*(1.-ndv)+.3*gGel)*pulse*1.25;
+gEmit+=satc*satc*vA.x*(.34+.5*(1.-ndv)+.3*gGel)*pulse*1.1;
 gEmit+=vCol.rgb*vCol.rgb*vAux.z*uLit.x*(1.+.12*sin(uT*9.+vO.y*20.)*uLit.y)*.62;
 // あたたかさ：下からゆらゆらと赤く
 if(vA.w>.01){ float hy=clamp(vO.y*uLit.z,0.,1.); float em=vn(vec3(vO.x*7.*uKo.w,vO.y*6.*uKo.w-uT*1.1,vO.z*7.*uKo.w));
@@ -133,7 +133,7 @@ gEmit+=vec3(.55,.85,1.)*gFres*vA.z*.35;
 // 薬が広がっていく縁の光
 float ring=smoothstep(uHit.w-.20,uHit.w-.02,distance(vO,uHit.xyz))*vK*step(uHit.w,uPc.w); gEmit+=(uPc.rgb*1.1+.25)*ring*1.5;
 // 近くの光るものに照らされる
-for(int i=0;i<${NGL};i++){ vec3 L=uGp[i].xyz-vWp; float d2=dot(L,L); if(uGp[i].w>.001){ float w=saturate(dot(normal,(viewMatrix*vec4(L,0.)).xyz)*inversesqrt(d2+1e-4)*.6+.4); gEmit+=diffuseColor.rgb*uGc[i]*w*uGp[i].w/(.22+d2*1.5)*smoothstep(.02,.12,d2); } }
+for(int i=0;i<${NGL};i++){ vec3 L=uGp[i].xyz-vWp; float d2=dot(L,L); if(uGp[i].w>.001){ float w=saturate(dot(normal,(viewMatrix*vec4(L,0.)).xyz)*inversesqrt(d2+1e-4)*.6+.4); gEmit+=diffuseColor.rgb*uGc[i]*w*uGp[i].w/(.22+d2*1.5)*smoothstep(.02,.12,d2)*(1.-.75*vA.x); } }
 totalEmissiveRadiance=gEmit;
 `;
 
@@ -157,7 +157,7 @@ function patch(sh, u, frag = true) {
       diffuseColor.a=clamp(mix(1.,.10+.75*gFres+.5*dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.5)),cl)+vAux.z*.3,0.,1.);
       outgoingLight+=diffuseColor.rgb*.12*cl;
       #endif
-      outgoingLight=clamp(outgoingLight,vec3(0.),vec3(5.)); // 縁に出る光の点を防ぐ
+      outgoingLight=clamp(outgoingLight,vec3(0.),vec3(6.)); { float l=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)); if(l>1.05) outgoingLight*=(1.05+(l-1.05)*.36)/l; } // 白飛びと、縁に出る光の点を防ぐ
       #include <opaque_fragment>`);
 }
 
@@ -203,7 +203,7 @@ export function furMaterial(u, fu) {
       .replace('#include <begin_vertex>', 'vec3 transformed=dP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace(std, std + FHEAD + LAYERS + '\nvarying float vL; varying float vBare; uniform vec4 uFur;').replace('#include <color_fragment>', `
       if(vB.x<.02||vBare>.5) discard;
-      vec3 q=vO*uLit.w; vec3 id=floor(q),o=h33(id); float d=length(fract(q)-.5-.35*(o-.5));
+      vec3 q=mat3(.68,-.51,.53,.61,.79,-.02,-.41,.34,.85)*vO*uLit.w+.35*vec3(vn(vO*uLit.w*.31),vn(vO*uLit.w*.27+7.),0.); vec3 id=floor(q),o=h33(id); float d=length(fract(q)-.5-.5*(o-.5));
       if(d>.62*(1.-vL*.82)*(.75+.5*o.x) || o.y<vL*.55 || (vB.y>.05&&o.z<vB.y*.75)) discard;
       vec3 on=normalize(vON); float cg,ic,sn; vec3 cc=bodyColor(vO,on,cg,ic,sn);
       float ao=vCol.a; float shr=smoothstep(.05,.45,vB.x); diffuseColor.rgb=cc*mix(1.,.42+.72*vL,.25+.75*shr)*mix(1.,.88+.24*o.x,shr)*mix(vec3(.5,.42,.6),vec3(1.),ao);`)

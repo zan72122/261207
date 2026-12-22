@@ -26,6 +26,8 @@ export const NA = AX.length;
 export const I = Object.fromEntries(AX.map((k, i) => [k, i]));
 export const CAP = 2.6; // 重ねがけの上限（1つの性質あたり）
 
+export const SOAK = 5.5; // しみこめるまほうの総量
+
 export function vec(o = {}) {
   const v = new Float32Array(NA);
   for (const k in o) v[I[k]] = o[k];
@@ -136,7 +138,11 @@ export class Brew {
 export function pourInto(v, potion) {
   const out = new Float32Array(NA);
   if (potion.n < 0.01) return out; // ただの水：まほうが洗い流される
-  for (let i = 0; i < NA; i++) out[i] = Math.min(CAP, v[i] + potion.v[i]);
+  // しみこめる量には限りがある（なべと同じ規則）。古いまほうが少しずつうすまるので、新しい薬は必ず見える
+  let a = 0, b = 0;
+  for (let i = 0; i < NA - 1; i++) { a += v[i]; b += potion.v[i]; }
+  const k = a + b > SOAK ? Math.max(0, SOAK - b) / a : 1;
+  for (let i = 0; i < NA; i++) out[i] = Math.min(CAP, v[i] * k + potion.v[i]);
   return out;
 }
 

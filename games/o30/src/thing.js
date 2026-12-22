@@ -9,7 +9,7 @@ export const BOUNDS = { x: 3.35, z0: -2.35, z1: -0.25, ceil: 3.95 };
 const eyeG = new SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2); eyeG.rotateX(Math.PI / 2); // 前を向いた半球
 const smileG = new TorusGeometry(1, 0.17, 8, 20, Math.PI * 0.8); smileG.rotateZ(Math.PI * 1.1);
 const cheekG = new SphereGeometry(1, 14, 10);
-const smileM = new MeshStandardMaterial({ color: new Color(0.13, 0.05, 0.12), roughness: 0.4 });
+export const smileM = new MeshStandardMaterial({ color: new Color(0.13, 0.05, 0.12), roughness: 0.4 });
 const cheekM = new MeshBasicMaterial({ color: new Color(1.0, 0.42, 0.5), transparent: true, opacity: 0.6 });
 let SEED = 1;
 const rnd = () => { SEED = (SEED * 16807) % 2147483647; return SEED / 2147483647; };
@@ -196,6 +196,7 @@ export class Thing {
       const B = BOUNDS, r = Math.min(this.r * S, 1); if (this.pos.x < -B.x + r) { this.pos.x = -B.x + r; this.vel.x = Math.abs(this.vel.x) * 0.5; } if (this.pos.x > B.x - r) { this.pos.x = B.x - r; this.vel.x = -Math.abs(this.vel.x) * 0.5; }
       if (this.pos.z < B.z0 + r * 0.6) { this.pos.z = B.z0 + r * 0.6; this.vel.z = Math.abs(this.vel.z) * 0.5; } if (this.pos.z > B.z1) { this.vel.z -= (this.pos.z - B.z1) * 40 * dt; this.vel.z *= Math.exp(-dt * 4); }
     }
+    { const top = BOUNDS.ceil - this.H * S; if (!this.fly && !this.held && !wall && this.pos.y > top && top > 0) { this.pos.y = top; this.vel.y = Math.min(0, this.vel.y); } }
     this.dx = this.pos.x - px; this.dz = this.pos.z - pz;
     // ばね（ぷるぷる）
     const ax = clamp((this.vel.x - ovx) / dt, -60, 60), ay = clamp((this.vel.y - ovy) / dt, -60, 60), az = clamp((this.vel.z - ovz) / dt, -60, 60), cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), lx = cy * ax - sy * az, lz = sy * ax + cy * az;

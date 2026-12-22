@@ -1,5 +1,5 @@
 // 粒子・ちょうちょ・後処理（ブルームと色調整）
-import { InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, ShaderMaterial, CanvasTexture, DynamicDrawUsage, Group, MeshStandardMaterial, Shape, ShapeGeometry, DoubleSide, CapsuleGeometry, WebGLRenderTarget, HalfFloatType, LinearFilter, OrthographicCamera, Scene, PlaneGeometry, Vector2, Color, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, AddEquation, Quaternion, Vector3 } from 'three';
+import { InstancedBufferGeometry, InstancedBufferAttribute, BufferAttribute, Mesh, ShaderMaterial, CanvasTexture, DynamicDrawUsage, Group, MeshStandardMaterial, Shape, ShapeGeometry, DoubleSide, CapsuleGeometry, WebGLRenderTarget, HalfFloatType, UnsignedByteType, LinearFilter, OrthographicCamera, Scene, PlaneGeometry, Vector2, Color, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, AddEquation, Quaternion, Vector3 } from 'three';
 export const T = { puff: 0, spark: 1, heart: 2, note: 3, petal: 4, snow: 5, bubble: 6, drop: 7, dot: 8, star: 9, ring: 10, feather: 11, glow: 12, leaf: 13 };
 function atlas() {
   const S = 128, c = document.createElement('canvas'); c.width = c.height = S * 4; const g = c.getContext('2d'); const at = (i, f) => { g.save(); g.translate((i % 4) * S + S / 2, Math.floor(i / 4) * S + S / 2); g.beginPath(); g.rect(-S / 2 + 1, -S / 2 + 1, S - 2, S - 2); g.clip(); g.beginPath(); g.fillStyle = g.strokeStyle = '#fff'; g.lineJoin = g.lineCap = 'round'; f(); g.restore(); };
@@ -56,6 +56,8 @@ export class Post {
         c*=mix(vec3(1.),vec3(.86,.93,1.14),night); c=c*ex; vec3 m=aces(c); float l=dot(m,vec3(.3,.6,.1)); m=max(mix(vec3(l),m,1.32),0.); m=m*m*(3.-2.*m)*.28+m*.72;
         m=pow(clamp(m,0.,1.),vec3(1./2.2)); m+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(m,1.); }`, { b: { value: null }, bl: { value: 0.5 }, ex: { value: 1.0 }, night: { value: 0 }, t: { value: 0 } });
   }
+  // 端末が高精度の描画先を扱えないときは、質を1段ずつ下げる
+  check() { const r = this.r, gl = r.getContext(); for (const [type, n] of [[HalfFloatType, 4], [HalfFloatType, 0], [UnsignedByteType, 4], [UnsignedByteType, 0]]) { if (this.rt.texture.type !== type || this.rt.samples !== n) { this.rt.dispose(); this.rt = new WebGLRenderTarget(this.rt.width, this.rt.height, { type, samples: n }); if (type === UnsignedByteType) for (const t of [...this.L, ...this.U]) { t.dispose(); t.texture.type = type; } } r.setRenderTarget(this.rt); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; r.setRenderTarget(null); if (ok) return; } }
   size(w, h) { this.rt.setSize(w, h); let a = w, b = h; for (let i = 0; i < 6; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.L[i].setSize(a, b); if (i < 5) this.U[i].setSize(a, b); } }
   pass(m, dst) { this.q.material = m; this.r.setRenderTarget(dst); this.r.render(this.s, this.cam); }
   render(scene, cam) {

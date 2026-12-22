@@ -2,7 +2,7 @@ import { WebGLRenderer, Scene, PerspectiveCamera, Vector3, Vector2, Raycaster, P
 import { NA, I, AX, vec, ING, Brew, derive, lab2lin, sat, visible, pourInto, lch } from './rules.js';
 import { THINGS, INGM } from './models.js';
 import { make } from './worker.js';
-import { Thing, splatGeometry, anchorsOf, BOUNDS } from './thing.js';
+import { Thing, splatGeometry, anchorsOf, BOUNDS, smileM } from './thing.js';
 import { G, NGL } from './shader.js';
 import { Liquid, R as POTR } from './pot.js';
 import { Particles, Butterflies, Post, T } from './fx.js';
@@ -135,8 +135,8 @@ function splatAt(s, P) {
   t.lab = [...P.lab]; scene.add(t.root); t.root.position.copy(t.pos); t.root.updateMatrixWorld(true); if (t.wallQ) { t.root.quaternion.copy(t.wallQ); t.root.updateMatrixWorld(true); } splats.push(t); return t;
 }
 function liveSplat() {}
-function dropSplat(t) { const i = splats.indexOf(t); if (i < 0) return; splats.splice(i, 1); after(0.6, () => { scene.remove(t.root); t.geo.dispose(); }); t.dying = 0.6; dying.push(t); }
-const dying = [];
+function dropSplat(t) { const i = splats.indexOf(t); if (i < 0) return; splats.splice(i, 1); after(0.6, () => { scene.remove(t.root); t.root.traverse(o => { if (o.material && o.geometry && o.material.dispose && o.material.type !== 'MeshBasicMaterial' && !SHARED.has(o.material)) o.material.dispose(); if (o.customDepthMaterial) o.customDepthMaterial.dispose(); }); t.geo.dispose(); }); t.dying = 0.6; dying.push(t); }
+const dying = [], SHARED = new Set([smileM]);
 
 // ---------- なべにどぼん（家具だって材料になる） ----------
 function dunk(t) {
@@ -151,7 +151,7 @@ const W = {
   beat: 0, look: V(0, 1.4, 5), t: 0,
   support(a, S) {
     if (a.kind === 'ing' || a.kind === 'pot') return { y: a.home.y, thing: null }; let y = 0, th = null; if (a.def.fixed) return { y, thing: null };
-    for (const L of [things, splats]) for (const b of L) { const pl = b.def.plat; if (!pl || !pl.length || b === a || b.hide || b.sup === a || b.fly) continue; if (a.def.flat && b.kind !== 'splat') continue; const s = b.sc * b.size, dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z; for (const q of pl) { const R = (q.r || 0) * s; let inn; if (q.rx) { const c = Math.cos(b.yaw), n = Math.sin(b.yaw), lx = c * dx - n * dz, lz = n * dx + c * dz; inn = (lx / (q.rx * s)) ** 2 + (lz / (q.rz * s)) ** 2 < 1; } else inn = dx * dx + dz * dz < R * R; if (!inn) continue; const ty = b.pos.y + q.y * s * b.sq + (b.kind === 'splat' ? 0 : 0); if (ty > y && a.pos.y > ty - (a.sup === b ? 0.5 : 0.16)) { y = ty; th = b; } } }
+    for (const L of [things, splats]) for (const b of L) { const pl = b.def.plat; if (!pl || !pl.length || b === a || b.hide || b.sup === a || b.fly) continue; if (a.def.flat && b.kind !== 'splat') continue; const s = b.sc * b.size, dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z; for (const q of pl) { const R = (q.r || 0) * s; let inn; if (q.rx) { const c = Math.cos(b.yaw), n = Math.sin(b.yaw), lx = c * dx - n * dz, lz = n * dx + c * dz; inn = (lx / (q.rx * s)) ** 2 + (lz / (q.rz * s)) ** 2 < 1; } else inn = dx * dx + dz * dz < R * R; if (!inn) continue; const ty = b.pos.y + q.y * s * b.sq + (b.kind === 'splat' ? 0 : 0); if (ty > y && ty < BOUNDS.ceil - a.H * S - 0.2 && a.pos.y > ty - (a.sup === b ? 0.5 : 0.16)) { y = ty; th = b; } } }
     a.sup = th; return { y, thing: th };
   },
   land(a, v, S) { if (a.kind === 'ing' || a.kind === 'blob' || a.kind === 'pot') return; const D = a.D, m = Math.min(1, v * 0.22); if (v > 1.1) snd.voice(a.voice[0], a.voice[1], { ...D.voice, alive: 0, shimmer: 0, thud: Math.min(1, D.voice.thud + (m > 0.6 ? 0.15 : 0)) }, 0.09 * m + 0.03 * D.down); if (D.down > 0.12 && v > 1.4) { W.quake(a, D.quake * m); } if (v > 1.6) for (let i = 0; i < 5 + D.down * 9; i++) { const an = rnd() * 6.28; fx.emit({ type: T.puff, x: a.pos.x + Math.cos(an) * a.r * S, y: a.pos.y + 0.03, z: a.pos.z + Math.sin(an) * a.r * S, vx: Math.cos(an) * 0.8, vz: Math.sin(an) * 0.8, vy: 0.15, drag: 3, s: 0.05, s1: 0.16 + 0.1 * D.down, life: 0.6, c: [0.95, 0.86, 0.8], a: 0.32 }); } },
@@ -231,14 +231,14 @@ function move(id, x, y) {
 function up(id, x, y, cancel) {
   const p = ptr.get(id); if (!p) return; ptr.delete(id); idle = 0; snd.unlock();
   if (p.m === 'ing') useIngredient(p.o); else if (p.m === 'stir') { if (stirP === p) stirP = null; }
-  else if (p.m === 'ladle') { carry = null; scoop.hide = true; scoop.root.visible = false; if (cancel) return; const r = pickRoom(x, y); throwPotion(r, scoop.pos.clone()); }
-  else if (p.m === 'room') { const t = p.tg.thing; if (p.grab && t) { const held = t.held; t.held = null; if (inMouth(x, y, 1.1) || (held && onPot(x, y) && y < mouth.y + mouth.ry * 2)) { if (!(t.def.fixed && t.D.mass > 2)) return dunk(t); } if (!t.def.fixed) { t.vel.clampLength(0, 3.2); t.vel.z = clamp(t.vel.z, -1, 1); t.home.x = clamp(t.pos.x + t.vel.x * 0.25, -3, 3); t.home.z = clamp(t.pos.z, -2.0, -0.35); t.home.y = 0; } save(); return; } if (!cancel) throwPotion(p.tg.thing ? p.tg : p.mv > 24 * unit ? pickRoom(x, y) : p.tg); }
+  else if (p.m === 'ladle') { carry = null; scoop.hide = true; scoop.root.visible = false; if (cancel) return; userPours++; const r = pickRoom(x, y); throwPotion(r, scoop.pos.clone()); }
+  else if (p.m === 'room') { const t = p.tg.thing; if (p.grab && t) { const held = t.held; t.held = null; if (inMouth(x, y, 1.1) || (held && onPot(x, y) && y < mouth.y + mouth.ry * 2)) { if (!(t.def.fixed && t.D.mass > 2)) { userPours++; return dunk(t); } } if (!t.def.fixed) { t.vel.clampLength(0, 3.2); t.vel.z = clamp(t.vel.z, -1, 1); t.home.x = clamp(t.pos.x + t.vel.x * 0.25, -3, 3); t.home.z = clamp(t.pos.z, -2.0, -0.35); t.home.y = 0; } save(); return; } if (cancel) return; userPours++; throwPotion(p.tg.thing ? p.tg : p.mv > 24 * unit ? pickRoom(x, y) : p.tg); }
 }
 function stirMove(a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 1e-4) return; const n = Math.ceil(l / 0.1); for (let i = 0; i < n; i++) liquid.f.force(a[0] + dx * (i / n), a[1] + dy * (i / n), 0.26, (dx / n) * 16, (dy / n) * 16); liquid.f.dent(b[0], b[1], 0.16, -l * 9); stirSp = Math.min(1.6, stirSp + l * 1.1); stirA += l; if (stirA > 0.55) { stirA = 0; const N = potion.notes; if (snd.ok) snd.tone(261.63 * 2 * Math.pow(2, N[stirN % N.length] / 12) * PD.voice.pitch, snd.now, { type: 'triangle', g: 0.09, d: 0.5 * PD.voice.len, wob: PD.voice.wob, gl: PD.voice.gliss * 0.3, rv: 0.6, lp: PD.voice.muffle > 0.1 ? 1800 : 0 }); stirN++; } }
 let stirA = 0, stirN = 0;
 if (window.PointerEvent) { const o = { passive: false }; cv.addEventListener('pointerdown', e => { e.preventDefault(); if (ready && ptr.size < 6) down(e.pointerId, ...pos(e)); }, o); addEventListener('pointermove', e => { if (ptr.has(e.pointerId)) { e.preventDefault(); move(e.pointerId, ...pos(e)); } }, o); addEventListener('pointerup', e => up(e.pointerId, ...pos(e)), o); addEventListener('pointercancel', e => { const p = ptr.get(e.pointerId); if (p) up(e.pointerId, p.x, p.y, true); }, o); }
 for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-document.addEventListener('touchend', () => snd.unlock()); document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const [k, p] of [...ptr]) up(k, p.x, p.y, true); if (snd.c) snd.c.suspend().catch(() => {}); } else if (snd.c) snd.c.resume().catch(() => {}); last = 0; });
+for (const n of ['touchend', 'touchcancel']) document.addEventListener(n, e => { snd.unlock(); if (!e.touches.length) for (const [k, p] of [...ptr]) up(k, p.x, p.y, true); }); // 離れた指の取り残しを防ぐ document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const [k, p] of [...ptr]) up(k, p.x, p.y, true); if (snd.c) snd.c.suspend().catch(() => {}); } else if (snd.c) snd.c.resume().catch(() => {}); last = 0; });
 
 // ---------- 光の精：遊び方を、やって見せる ----------
 const wState = { auto: null, abort: false, t: 0, q: [], tg: V(1.4, 2.4, 0.8), n: 0 };
@@ -247,7 +247,7 @@ function wispStep(dt) {
   const t = vt, w = wisp.position; if (wState.abort) { wState.abort = false; wState.auto = null; wState.t = 0; }
   if (!wState.auto) { if (idle > (pours === 0 && wState.n === 0 ? 3.2 : 11)) { const [a, b] = DEMO[wState.n++ % DEMO.length]; wState.auto = { a: byId[a], b: byId[b], s: 0, t: 0, real: userPours === 0 }; } else { const q = t * 0.35; wState.tg.set(Math.sin(q) * 2.3, 2.3 + Math.sin(q * 2.3) * 0.5, 0.3 + Math.cos(q * 1.3) * 0.8); } }
   const A = wState.auto; if (A) { A.t += dt; const near = w.distanceTo(wState.tg) < 0.22; const ring = p => { fx.emit({ type: T.ring, x: p.x, y: p.y, z: p.z + 0.15, s: 0.05, s1: 0.3, life: 0.55, c: [1, 0.93, 0.6], add: 1, drag: 0 }); for (let i = 0; i < 6; i++) fx.emit({ type: T.spark, x: p.x, y: p.y, z: p.z + 0.15, vx: (rnd() - 0.5), vy: rnd() - 0.3, s: 0.04, life: 0.6, c: [1, 0.9, 0.55], add: 1, vr: 2 }); };
-    if (A.s === 0) { wState.tg.copy(A.a.home).add(V(0, 0.32, 0.1)); if (near) { ring(A.a.home.clone().add(V(0, 0.15, 0))); A.a.poke({ x: 0, z: 0 }, 1.4); if (A.real) useIngredient(A.a); else { A.a.kick(1.2); } A.s = 1; A.t = 0; } } else if (A.s === 1) { const q = t * 5; wState.tg.set(POT.x + Math.cos(q) * 0.45, POT.y + 0.28, POT.z + Math.sin(q) * 0.35); if (A.t > 0.9) { const uv = [Math.cos(q) * 0.55, Math.sin(q) * 0.55]; if (A.uv) stirMove(A.uv, uv); A.uv = uv; } if (A.t > 3.2) { A.s = 2; A.t = 0; } } else if (A.s === 2) { A.b.center(wState.tg); wState.tg.z += A.b.r + 0.15; if (near || A.t > 3) { const c = A.b.center(V()); c.z += A.b.r * 0.7; ring(c); A.b.poke({ x: 0.5, z: -0.5 }, 1); if (A.real) { throwPotion({ thing: A.b, hit: c }); userPours = 0; } A.s = 3; A.t = 0; } } else if (A.t > 2.5) { wState.auto = null; idle = 4; } }
+    if (A.s === 0) { wState.tg.copy(A.a.home).add(V(0, 0.32, 0.1)); if (near) { ring(A.a.home.clone().add(V(0, 0.15, 0))); A.a.poke({ x: 0, z: 0 }, 1.4); if (A.real) useIngredient(A.a); else { A.a.kick(1.2); } A.s = 1; A.t = 0; } } else if (A.s === 1) { const q = t * 5; wState.tg.set(POT.x + Math.cos(q) * 0.45, POT.y + 0.28, POT.z + Math.sin(q) * 0.35); if (A.t > 0.9) { const uv = [Math.cos(q) * 0.55, Math.sin(q) * 0.55]; if (A.uv) stirMove(A.uv, uv); A.uv = uv; } if (A.t > 3.2) { A.s = 2; A.t = 0; } } else if (A.s === 2) { A.b.center(wState.tg); wState.tg.z += A.b.r + 0.15; if (near || A.t > 3) { const c = A.b.center(V()); c.z += A.b.r * 0.7; ring(c); A.b.poke({ x: 0.5, z: -0.5 }, 1); if (A.real) { throwPotion({ thing: A.b, hit: c }); } A.s = 3; A.t = 0; } } else if (A.t > 2.5) { wState.auto = null; idle = 4; } }
   const d = PW.copy(wState.tg).sub(w), l = d.length(); w.addScaledVector(d, Math.min(1, dt * (A ? 3.4 : 1.2))); w.y += Math.sin(t * 3) * 0.0025; const fl = Math.sin(t * 26) * 0.7; wisp.wings[0].rotation.set(0.9, 0.3, fl); wisp.wings[1].rotation.set(0.9, -0.3, -fl); wispT.pos.copy(w); if (chance(9 + l * 22, dt)) fx.emit({ type: T.spark, x: w.x, y: w.y, z: w.z, vx: (rnd() - 0.5) * 0.15, vy: -0.12, s: 0.026, s1: 0, life: 0.9, c: [1, 0.88, 0.55], add: 1, vr: 1 }); fx.emit({ type: T.glow, x: w.x, y: w.y, z: w.z, s: 0.16, life: 0.09, c: [1, 0.85, 0.5], add: 1, a: 0.8, drag: 0 });
 }
 let userPours = 0;
@@ -283,7 +283,7 @@ function placeCam() { const s = camK.shake, asp = vw / vh; const f = asp < 1.333
 const CAM = { y: 4.25, z: 7.15, ty: 1.2, tz: 0, f: 39.5 };
 let dpr = 1.5;
 function resize() { vw = Math.max(1, innerWidth); vh = Math.max(1, innerHeight); unit = Math.min(vw / 1366, vh / 1024) * 0.35 + 0.65; const d = Math.min(devicePixelRatio || 1, dpr); renderer.setPixelRatio(1); renderer.setSize(Math.round(vw * d), Math.round(vh * d), false); post.size(Math.round(vw * d), Math.round(vh * d)); cam.aspect = vw / vh; cam.updateProjectionMatrix(); if (pot) placeCam(); }
-addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
+cv.addEventListener('webglcontextrestored', () => location.reload()); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
 
 // ---------- 覚えておく ----------
 let saveT = 0; const KEY = 'o30-magic-pot-v1';
@@ -299,7 +299,7 @@ function loop(t) {
   fT += real; if (++fN >= 45) { const m = fT / fN; fN = fT = 0; if (m > 0.0205 && dpr > 0.85) { dpr = Math.max(0.85, dpr - 0.15); kit.furN = Math.max(7, kit.furN - 1); good = 0; resize(); } else if (m < 0.0172) { if (++good > 8 && dpr < Math.min(devicePixelRatio || 1, 1.75)) { good = 0; dpr += 0.1; kit.furN = Math.min(14, kit.furN + 1); resize(); } } else good = 0; }
 }
 async function boot() {
-  resize(); const keys = ['thing/shelf', ...Object.keys(THINGS).filter(k => k !== 'shelf').map(k => 'thing/' + k), ...Object.keys(INGM).map(k => 'ing/' + k), 'st/blob', 'splat/0', 'splat/1', 'splat/2', 'splat/3']; await generate(keys); buildWorld(); refresh(); load(); resize();
+  resize(); post.check(); const keys = ['thing/shelf', ...Object.keys(THINGS).filter(k => k !== 'shelf').map(k => 'thing/' + k), ...Object.keys(INGM).map(k => 'ing/' + k), 'st/blob', 'splat/0', 'splat/1', 'splat/2', 'splat/3']; await generate(keys); buildWorld(); refresh(); load(); resize();
   // すべての見た目を先に一度つくっておく（初めての薬で引っかからないように）
   { const t = byId.cup, keep = [t.mat.transparent]; t.ensureDecor('flower'); t.ensureDecor('ice'); t.ensureDecor('drip'); t.ensureFace(); t.ensureFur(); t.nat[I.clear] = 1; t.natU(); t.dirty = true; ready = true; step(1 / 60); draw(); t.nat[I.clear] = 0; t.natU(); t.dirty = true; for (const k in t.deco) t.deco[k].k = 0; }
   for (let i = 0; i < 4; i++) step(1 / 60); draw(); const l = document.getElementById('load'); l.classList.add('off'); setTimeout(() => l.remove(), 900); requestAnimationFrame(loop);

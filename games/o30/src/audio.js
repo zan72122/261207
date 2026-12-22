@@ -16,7 +16,7 @@ export class Sound {
       const len = c.sampleRate * 1.9, ir = c.createBuffer(2, len, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let y = 0; for (let i = 0; i < len; i++) { const x = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); y += (x - y) * (0.55 - 0.4 * (i / len)); d[i] = y; } }
       this.rv = c.createConvolver(); this.rv.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.55; this.rv.connect(rg); rg.connect(this.out);
       const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; this.nb = nb;
-      this.music = c.createGain(); this.music.gain.value = 0.5; this.music.connect(this.out); this.music.connect(this.rv);
+      this.music = c.createGain(); this.music.gain.value = 1.15; this.music.connect(this.out); this.music.connect(this.rv);
       // かきまぜる水音（鳴りっぱなしで、音量と明るさだけ動かす）
       const s = c.createBufferSource(); s.buffer = nb; s.loop = true; this.sf = c.createBiquadFilter(); this.sf.type = 'bandpass'; this.sf.frequency.value = 500; this.sf.Q.value = 1.3; this.sg = c.createGain(); this.sg.gain.value = 0; s.connect(this.sf); this.sf.connect(this.sg); this.sg.connect(this.out); s.start();
       this.next = c.currentTime + 0.1; this.ok = true;
