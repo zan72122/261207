@@ -16,6 +16,7 @@ export class Engine {
       uKeyRange: { value: 1 }, uKeyBRange: { value: 1 }, uEnvRange: { value: 1 }, uPmrem: { value: null }, uEnvUp: { value: new THREE.Vector3() }, uEnvCube: { value: null },
       uScene: { value: null }, uRefl: { value: null }, uReflVP: { value: new THREE.Matrix4() }, uNoShadow: { value: 0 },
     };
+    this.probe = { value: new THREE.Vector3(.2, 1.35, .2) };
     this.key = { dir: new THREE.Vector3(.72, .62, .42).normalize(), col: new THREE.Vector3(3, 2.6, 2.1), ang: .035 };
     this.dof = { aperture: 0, focus: 4 }; this.exposure = 1; this.bloom = .06; this.N = 0;
     const mkD = (s) => { const t = new THREE.WebGLRenderTarget(s, s, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RedFormat, type: THREE.UnsignedByteType, generateMipmaps: false }); t.depthTexture = new THREE.DepthTexture(s, s, THREE.UnsignedIntType); t.depthTexture.minFilter = t.depthTexture.magFilter = THREE.NearestFilter; return t; };
@@ -80,9 +81,9 @@ export class Engine {
   pass(m, target, uni = {}, clear = false) { for (const k in uni) m.uniforms[k].value = uni[k]; this.fs.material = m; this.r.setRenderTarget(target); if (clear) this.r.clear(true, true, true); this.r.render(this.fsS, this.fsC); }
   // 環境: envScene(発光シェーダのみの空間)を立方体に撮り PMREM 化、さらに多光源サンプル表を作る
   captureEnv(envScene, pos, near = .05) {
-    const r = this.r; const cr = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const cc = new THREE.CubeCamera(near, 60, cr); cc.position.copy(pos); r.autoClear = true; cc.update(r, envScene);
-    this.envCube = cr; this.U.uEnvCube.value = cr.texture;
-    const pm = new THREE.PMREMGenerator(r); const e = pm.fromCubemap(cr.texture); this.U.uPmrem.value = e.texture; this.pm = e;
+    const r = this.r; const cr = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const cc = new THREE.CubeCamera(near, 60, cr); cc.position.copy(pos); this.probe.value.copy(pos); r.autoClear = true; cc.update(r, envScene);
+    this.envCube = cr; this.U.uEnvCube.value = cr.texture; const kp = envScene.userData.keyPatch; let crN = cr; if (kp) { kp.visible = false; crN = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const c3 = new THREE.CubeCamera(near, 60, crN); c3.position.copy(pos); c3.update(r, envScene); }
+    const pm = new THREE.PMREMGenerator(r); const e = pm.fromCubemap(crN.texture); this.U.uPmrem.value = e.texture; this.pm = e;
     // CPU 側: 各テクセルを方向光の候補に
     const S = 32, cr2 = new THREE.WebGLCubeRenderTarget(S * 2, { type: THREE.FloatType }); const c2 = new THREE.CubeCamera(near, 60, cr2); c2.position.copy(pos); c2.update(r, envScene); r.autoClear = false;
     const buf = new Float32Array(S * S * 16); const T = [];
@@ -116,7 +117,7 @@ export class Engine {
   frame() {
     const r = this.r, i = this.N, U = this.U; const rn = (k) => ((i + 1) * k + .5) % 1;
     const seq = [rn(.7548776662466927), rn(.5698402909980532), rn(.8191725133961645), rn(.6710436067037893), rn(.5497004779019703), rn(.8566748838545029), rn(.7338918566271260), rn(.6287067210378087)];
-    U.uFrame.value = i; const cam = this.cam;
+    if (this.heroRU) this.heroRU.value = this.hero.r; U.uFrame.value = i; const cam = this.cam;
     // 画素ジッタ + レンズ
     const gx = Math.sqrt(-2 * Math.log(1 - seq[0] * .985)) * .42, gp = seq[1] * 6.2831853; const jx = gx * Math.cos(gp), jy = gx * Math.sin(gp);
     const P = this.base.P.clone(); P.elements[8] += 2 * jx / this.w; P.elements[9] += 2 * jy / this.h; const lr = Math.sqrt(seq[2]) * this.dof.aperture, lp = seq[3] * 6.2831853; const dx = lr * Math.cos(lp), dy = lr * Math.sin(lp);

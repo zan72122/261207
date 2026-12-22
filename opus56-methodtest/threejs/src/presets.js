@@ -1,5 +1,7 @@
 // fov は垂直画角(度)。ap = レンズ半径(m)。anchor: プリンセスの関節基準(local なら体の向き基準)
 export const PRESETS = {
+  uni: { pos: [-.3, 1.2, 5.6], at: [1.05, .95, 0], fov: 24, exp: .55, hr: 1.7, hc: [1, 1, -.1] },
+  uhead: { pos: [.1, 1.45, 2.6], at: [.42, 1.38, .15], fov: 19, exp: .55, hr: 1.2, hc: [.6, 1.2, 0] },
   full: { pos: [0.1, 1.45, 6.2], at: [.35, 1.35, 0], fov: 34 },
   fF: { anchor: 'eye', local: true, pos: [0, .0, 1.0], at: [0, -.03, 0], fov: 17, hr: .8, exp: .55 },
   f3: { anchor: 'eye', local: true, pos: [-.62, .02, .8], at: [0, -.03, -.04], fov: 17, hr: .8, exp: .55 },
