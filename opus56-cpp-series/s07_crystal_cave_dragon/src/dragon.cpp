@@ -11,24 +11,25 @@ Pose&P(){static Pose*p=nullptr;if(p)return *p;p=new Pose;p->W=xfT(gDragonSeat)*x
   p->Hd=xfT(NECK)*xfR({0,1,0},-24*PI/180)*xfR({0,0,1},9*PI/180)*xfR({1,0,0},-13*PI/180)*xfT({0,.098f,.022f})*xfS(HS);p->HdI=xfInv(p->Hd);return *p;}
 vec3 eyeC(int s){return {s*.0545f,.006f,.0560f};} // head space
 Frame eyeF(int s){vec3 z=normalize(vec3(s*.52f,.06f,.85f));vec3 x=normalize(cross(vec3(0,1,0),z));Frame f;f.t=x;f.b=cross(z,x);f.n=z;return f;}
-const vec3 JH(0,-.030f,.012f); const float JA=21*PI/180; // jaw hinge and opening
-vec3 toJaw(vec3 p){return xfR({1,0,0},-JA).vec(p-JH)+JH;}
-float mouthCut(vec3 p){vec3 q=xfR({1,0,0},-JA*.5f).vec(p-JH)+JH;float d=sdEll(q,{0,-.0355f,.082f},{.0370f,.0145f,.0520f});return d;}
+const vec3 JH(0,-.030f,.012f); const float JA=15*PI/180; // jaw hinge and opening
+float grin(float x){return 9.5f*x*x;} // corners of the mouth curl up
+vec3 toJaw(vec3 p){p.y-=.55f*grin(p.x);return xfR({1,0,0},-JA).vec(p-JH)+JH;}
+float mouthCut(vec3 p){p.y-=grin(p.x);vec3 q=xfR({1,0,0},-JA*.5f).vec(p-JH)+JH;float d=sdEll(q,{0,-.0355f,.082f},{.0440f,.0140f,.0530f});return d;}
 // ---- head (head space)
 float headSDF(vec3 p){float ax=std::fabs(p.x);vec3 q(ax,p.y,p.z);
   float d=sdEll(p,{0,.018f,-.010f},{.101f,.092f,.096f});
   d=smin(d,sdEll(q,{.052f,-.032f,.036f},{.047f,.036f,.045f}),.040f);              // cheeks
   d=smin(d,sdEll(p,{0,-.019f,.074f},{.047f,.027f,.046f}),.030f);                   // muzzle
   d=smin(d,sdEll(q,{.0145f,-.006f,.107f},{.0155f,.013f,.015f}),.016f);               // nostril mounds
-  vec3 j=toJaw(p);float jw=sdEll(j,{0,-.048f,.058f},{.041f,.0160f,.053f});jw=smax(jw,-sdEll(j,{0,-.030f,.070f},{.0325f,.018f,.041f}),.006f);d=smin(d,jw,.016f);
+  vec3 j=toJaw(p);float jw=sdEll(j,{0,-.048f,.058f},{.044f,.0165f,.053f});jw=smax(jw,-sdEll(j,{0,-.030f,.070f},{.0325f,.018f,.041f}),.006f);d=smin(d,jw,.016f);
   float mc=mouthCut(p);d=smax(d,-mc,.007f);
   d=smax(d,-sdEll(q,{.0145f,.0005f,.1210f},{.0034f,.0026f,.0060f}),.004f);
   // eyes: socket, then lids as a thin shell opened by an almond-shaped window
   Frame f=eyeF(1);vec3 e=q-eyeC(1);float r=length(e);d=smax(d,-(r-ER-.0004f),.003f);
-  vec3 l=f.toLocal(e);float sx=l.x/ER,sy=(l.y-.0010f+.10f*l.x)/ER;float up=.72f-.24f*sx*sx+.08f*sx,lo=-.74f+.24f*sx*sx;float win=std::max(sy-up,lo-sy)*ER;win=smax(win,(std::fabs(sx)-.93f)*ER,.006f);if(l.z<0)win=.02f;
+  vec3 l=f.toLocal(e);float sx=l.x/ER,sy=(l.y-.0010f+.10f*l.x)/ER;float up=.72f-.24f*sx*sx+.08f*sx,lo=-.60f+.16f*sx*sx;float win=std::max(sy-up,lo-sy)*ER;win=smax(win,(std::fabs(sx)-.93f)*ER,.006f);if(l.z<0)win=.02f;
   float shell=std::fabs(r-ER-.0024f)-.0021f;float lid=smax(shell,-win,.0028f);d=smin(d,lid,.0100f);
   d+=-.0011f*gauss(r-ER-.0082f,.0014f)*smooth(.0f,.4f,l.z/ER)*smooth(.10f,.5f,sy); // upper lid fold
-  d=smin(d,sdCap(q,{.030f,.062f,.066f},{.074f,.054f,.038f},.0085f,.0065f),.020f);  // brow
+  d=smin(d,sdCap(q,{.028f,.066f,.064f},{.074f,.055f,.038f},.0085f,.0065f),.020f);  // brow
   return d;}
 float horn(vec3 p){vec3 q(std::fabs(p.x),p.y,p.z);vec3 a(.046f,.084f,-.012f),b(.060f,.118f,-.034f),c(.060f,.140f,-.066f);float d=smin(sdCap(q,a,b,.0150f,.0108f),sdCap(q,b,c,.0108f,.0036f),.006f);float t=dot(q-a,normalize(c-a));return d+.0007f*std::sin(t*900);}
 // ---- crest plates along the spine
@@ -62,7 +63,7 @@ float bodyOnly(vec3 p){float d=smin(torso(p),limbs(p),.024f);
   return d;}
 float scutes(vec3 p,float m){float y=p.y+.10f*p.x*p.x*8;float s=fract(y/.0215f)-.5f;return m*(-.0016f*std::exp(-sqr(s/.10f))+.0007f*std::cos(s*2*PI)*-1.f);}
 float bellyMask(vec3 p){ // shield-shaped, torso only: never spills onto the arms and thighs
-  float a=std::fabs(std::atan2(p.x,p.z+.020f))*180/PI;float w=mix(30.f,43.f,smooth(.0f,.10f,p.y))-12*smooth(.14f,.24f,p.y);float lm=smooth(-.002f,.008f,limbs(p)-torso(p)-.004f);return smooth(w+3,w-3,a)*smooth(.004f,.022f,p.y)*smooth(.030f,.055f,p.z)*lm;}
+  float a=std::fabs(std::atan2(p.x,p.z+.020f))*180/PI;float w=mix(30.f,43.f,smooth(.0f,.10f,p.y))-21*smooth(.12f,.225f,p.y);float lm=smooth(-.002f,.008f,limbs(p)-torso(p)-.004f);return smooth(w+3,w-3,a)*smooth(.004f,.022f,p.y)*smooth(.030f,.055f,p.z)*lm;}
 float dragonSDF(vec3 p){vec3 h=P().HdI.pt(p);float hd=(length(h-vec3(0,0,.02f))<.24f?headSDF(h):length(h)-.17f)*HS;float b=bodyOnly(p);{float m=bellyMask(p);if(m>0&&b<.02f&&std::fabs(p.x)<.110f)b+=scutes(p,m);}
   float d=smin(hd,b,.030f);if(length(h)<.24f)d=smin(d,horn(h)*HS,.0045f);d=smin(d,plateSDF(p),.0045f);d=smin(d,claws(p),.0016f);return d;}
 void attrs(vec3 p,vec3 n,vec4&A,vec2&uv){vec3 h=P().HdI.pt(p);float hs=length(h)<.22f?headSDF(h)*HS:1.f,b=bodyOnly(p);bool head=hs<b;
