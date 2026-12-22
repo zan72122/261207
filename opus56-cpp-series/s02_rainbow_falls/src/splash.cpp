@@ -31,7 +31,10 @@ struct Hold{static constexpr int N=176;static constexpr float R=.115f;std::vecto
 static float bowl(vec3 p){auto&H=handCup();const VoxSDF&F=handField();static Hold M(plan().lvl);vec3 q=p-H.c;float x=dot(q,H.rt),z=dot(q,H.fw),y=q.y;float f=F(p),e=M.at(M.edge,x,z,-.02f),b=M.at(M.base,x,z,-.04f);
   float film=.0052f*std::sqrt(std::max(0.f,1-sqr(1-std::min(1.f,std::max(0.f,e)/.0070f)))); // rounded edge of the held water
   float lv=std::min(plan().lvl,b+film+std::max(0.f,e-.004f)*.9f);lv+=.0020f*std::exp(-std::max(0.f,f)/.0030f)+.0009f*std::sin(x*210+z*90)+.0007f*std::sin(z*260-x*70+1);
-  float side=-e;float bot=(b-.0015f)-y;if(f<.004f&&y>b-.008f)bot=std::min(bot,-f);return smax(smax(smax(y-lv,side,.002f),bot,.003f),-(f+.0007f),.0012f)*.7f;}
+  float side=-e;float bot=(b-.0015f)-y;if(f<.004f&&y>b-.0035f)bot=std::min(bot,-f);float d=smax(smax(smax(y-lv,side,.002f),bot,.003f),-(f+.0007f),.0012f);
+  // around the rim the water only stays on skin that faces up; a sub-millimetre film on the steep flank would break into crumbs
+  if(f<.007f&&d<.004f&&(e<.014f||y<b)){float ny=F.grad(p).y,rim=y<b-.001f?.014f:.014f-std::max(e,0.f);d=smax(d,std::min({(.62f-ny)*.012f,.007f-f,rim}),.0015f);}
+  return d*.7f;}
 // a crown: thin wall flaring outwards, thick rim, cusps that stretch into ligaments and pinch off drops
 static void crown(Blobs&B,std::vector<vec4>&dr,Rng&r,vec3 c,float R,float Ht,int n,float th,float lean=0){float sd=r.f(0,90);float step=th*.75f;std::vector<float> ph(n),am(n);for(int i=0;i<n;i++){ph[i]=2*PI*(i+r.f(-.28f,.28f))/n;am[i]=r.f(.55f,1.25f);}
   auto rim=[&](float a){float h=.62f+.22f*noise({std::cos(a)*2.2f+sd,std::sin(a)*2.2f,1});for(int i=0;i<n;i++){float d=std::fabs(std::remainder(a-ph[i],2*PI));h+=.30f*am[i]*std::exp(-sqr(d*n/2.1f));}return h*(1+lean*std::cos(a-2.4f));};
