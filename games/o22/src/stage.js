@@ -6,10 +6,10 @@ import { TH, TN, TS, EL, E, HW, ground, onBridge, pathDist, CROSS, HOUSES, pol, 
 
 // ── 時間帯の色。0=昼 .45=夕方のはじめ .72=たそがれ 1=星空
 const KEY = [
-  { t: 0, top: ok(.70, .13, 245), mid: ok(.86, .075, 225), bot: ok(.95, .045, 95), sun: ok(.97, .055, 88), si: 3.3, ei: .82, dir: [-.6, .95, .55], night: 0, sea: ok(.70, .115, 215), deep: ok(.52, .12, 240), exp: .95 },
+  { t: 0, top: ok(.70, .13, 245), mid: ok(.86, .075, 225), bot: ok(.94, .055, 20), sun: ok(.97, .055, 88), si: 3.3, ei: .82, dir: [-.6, .95, .55], night: 0, sea: ok(.70, .115, 215), deep: ok(.52, .12, 240), exp: .95 },
   { t: .45, top: ok(.66, .11, 262), mid: ok(.82, .10, 45), bot: ok(.90, .085, 75), sun: ok(.86, .125, 66), si: 3.3, ei: .72, dir: [-.85, .62, .45], night: .15, sea: ok(.66, .10, 225), deep: ok(.46, .12, 262), exp: .98 },
-  { t: .72, top: ok(.38, .13, 288), mid: ok(.62, .16, 350), bot: ok(.76, .14, 45), sun: ok(.74, .15, 32), si: 1.7, ei: .62, dir: [-.95, .5, .35], night: .65, sea: ok(.48, .11, 262), deep: ok(.33, .12, 280), exp: 1.05 },
-  { t: 1, top: ok(.19, .075, 275), mid: ok(.31, .11, 285), bot: ok(.45, .12, 320), sun: ok(.80, .075, 262), si: 1.35, ei: .62, dir: [-.55, .9, .5], night: 1, sea: ok(.36, .10, 255), deep: ok(.24, .09, 270), exp: 1.12 },
+  { t: .72, top: ok(.38, .13, 288), mid: ok(.62, .16, 350), bot: ok(.76, .14, 45), sun: ok(.74, .15, 32), si: 1.8, ei: .8, dir: [-.95, .5, .35], night: .65, sea: ok(.48, .11, 262), deep: ok(.33, .12, 280), exp: 1.05 },
+  { t: 1, top: ok(.19, .075, 275), mid: ok(.31, .11, 285), bot: ok(.45, .12, 320), sun: ok(.80, .075, 262), si: 1.9, ei: .95, dir: [-.55, .9, .5], night: 1, sea: ok(.36, .10, 255), deep: ok(.24, .09, 270), exp: 1.12 },
 ];
 const VS = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}';
 const HASH = 'float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+7.1;a*=.5;}return s;}';
@@ -56,7 +56,7 @@ export class Stage {
     const c = (o, n) => o.copy(a[n]).lerp(b[n], k), S = this.skyU; c(S.top.value, 'top'); c(S.mid.value, 'mid'); c(S.bot.value, 'bot'); c(S.sunC.value, 'sun');
     c(this.sun.color, 'sun'); this.sun.intensity = lerp(a.si, b.si, k); this.scene.environmentIntensity = lerp(a.ei, b.ei, k); this.exposure = lerp(a.exp, b.exp, k); this.night = U.uNight.value = lerp(a.night, b.night, k);
     this.sun.position.set(...a.dir.map((v, j) => lerp(v, b.dir[j], k))).normalize().multiplyScalar(30); c(this.seaU.sea.value, 'sea'); c(this.seaU.deep.value, 'deep');
-    if (force || Math.abs(t - this.envT) > .05 || (t !== this.envT && (t === 0 || t === 1))) { this.envT = t; const q = this.envU; q.top.value.copy(S.top.value); q.mid.value.copy(S.mid.value); q.bot.value.copy(ok(.62, .07, 110)).lerp(S.bot.value, .45).multiplyScalar(lerp(1, .5, this.night)); q.sunC.value.copy(S.sunC.value); const old = this.envRT; this.envRT = this.pm.fromScene(this.envScene, .03, .1, 50, { size: 64 }); this.scene.environment = this.envRT.texture; old?.dispose(); }
+    if (force || Math.abs(t - this.envT) > .05 || (t !== this.envT && (t === 0 || t === 1))) { this.envT = t; const q = this.envU; q.top.value.copy(S.top.value); q.mid.value.copy(S.mid.value); q.bot.value.copy(ok(.74, .06, 80)).lerp(S.bot.value, .45).multiplyScalar(lerp(1, .5, this.night)); q.sunC.value.copy(S.sunC.value); const old = this.envRT; this.envRT = this.pm.fromScene(this.envScene, .03, .1, 50, { size: 64 }); this.scene.environment = this.envRT.texture; old?.dispose(); }
   }
   buildPost() {
     const mk = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false });
@@ -99,16 +99,16 @@ export class Stage {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vP;uniform float uTime,uNight;uniform sampler2D hm;uniform vec3 sea,deep,uFlash;${HASH}
         float wv(vec2 p){return sin(p.x*2.1+uTime*.9+1.7*sin(p.y*.9+uTime*.3))+sin(p.y*2.7-uTime*1.1+1.3*sin(p.x*1.3))+.7*vn(p*3.+uTime*.35)+.35*vn(p*8.-uTime*.6);}`)
         .replace('#include <color_fragment>', `float dep=.0-(texture2D(hm,vP/${(TS * 2).toFixed(1)}+.5).r*2.55-1.75);
-          float edge=smoothstep(12.,14.4,length(vP));dep=max(dep,edge*1.4);
+          float edge=smoothstep(11.6,13.4,length(vP));dep=max(dep,edge*1.4);
           vec3 w=mix(sea*1.25+vec3(.02,.06,.03),sea,smoothstep(.0,.6,dep));w=mix(w,deep,smoothstep(.5,1.6,dep)*.75);
           vec2 cu=vP*1.7+vec2(.3*sin(uTime*.5+vP.y),.3*cos(uTime*.4+vP.x));float ca=pow(1.-abs(2.*vn(cu+uTime*.12)-1.),5.)*.5+pow(1.-abs(2.*vn(cu*1.9-uTime*.1)-1.),6.)*.4;w+=sea*ca*.35*(1.-.5*uNight);
           float nz=vn(vP*4.+uTime*.2)*.13;float ph=dep*5.5-uTime*.55;float foam=smoothstep(.10,.03,dep-nz*.5)+smoothstep(.80,.97,sin(ph*2.)*.5+.5)*smoothstep(.75,.12,dep)*step(.42,vn(vP*3.2+floor(ph/3.14)*7.))*.65;
-          foam+=smoothstep(.12,.0,abs(length(vP)-14.34)-nz)*.6;
+          foam+=smoothstep(.12,.0,abs(length(vP)-13.34)-nz)*.6;
           diffuseColor.rgb=mix(w,vec3(.93,.97,1.),clamp(foam,0.,1.)*.8);`)
         .replace('#include <normal_fragment_maps>', 'float e0=wv(vP);vec2 gr=vec2(wv(vP+vec2(.05,0.))-e0,wv(vP+vec2(0.,.05))-e0);normal=normalize(normal+(viewMatrix*vec4(-gr.x*.55,0.,-gr.y*.55,0.)).xyz);')
-        .replace('#include <emissivemap_fragment>', 'float gl=pow(max(0.,vn(vP*9.+vec2(uTime*.7,-uTime*.5))*vn(vP*7.-uTime*.6)),9.)*26.;totalEmissiveRadiance+=mix(vec3(1.,.97,.85)*.7,vec3(.65,.78,1.),uNight)*gl+uFlash*.6;');
+        .replace('#include <emissivemap_fragment>', 'float gl=pow(max(0.,vn(vP*9.+vec2(uTime*.7,-uTime*.5))*vn(vP*7.-uTime*.6)),14.)*(46.-16.*uNight);totalEmissiveRadiance+=mix(vec3(1.,.97,.85)*.7,vec3(.65,.78,1.),uNight)*gl+uFlash*.6;');
     };
-    const g = new THREE.RingGeometry(.1, 14.45, 96, 40); g.rotateX(-Math.PI / 2); const s = new THREE.Mesh(g, m); s.receiveShadow = true; this.world.add(s); this.sea = s;
+    const g = new THREE.RingGeometry(.1, 13.45, 96, 32); g.rotateX(-Math.PI / 2); const s = new THREE.Mesh(g, m); s.receiveShadow = true; this.world.add(s); this.sea = s;
   }
   buildLand() {
     // 街灯の置き場所（夜の明かりだまりは頂点に焼き込む）
@@ -126,7 +126,7 @@ export class Stage {
       ao -= .3 * (1 - ss(.9, 1.7, Math.hypot(x, z))); { const d = Math.hypot(x - CROSS.x, z - CROSS.z); if (h < 1.4) ao -= .3 * (1 - ss(.8, 2, d)); }
       col.set([c.r, c.g, c.b], k * 3); fx.set([0, this.lampAt(x, h, z), clamp(ao, .3, 1)], k * 3); mt.set([h < .2 ? .55 : .92, 0], k * 2);
     }
-    const idx = []; for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) { const x = -TS + (i + .5) * cs, z = -TS + (j + .5) * cs; if (Math.hypot(x, z) > 14.3) continue; const a = i + j * n; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
+    const idx = []; for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) { const x = -TS + (i + .5) * cs, z = -TS + (j + .5) * cs; if (Math.hypot(x, z) > 13.3) continue; const a = i + j * n; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aFx', new THREE.BufferAttribute(fx, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(mt, 2)); g.setIndex(idx);
     this.clay = uber(); const m = new THREE.Mesh(g, this.clay); m.receiveShadow = true; m.castShadow = true; m.name = 'land'; this.world.add(m); this.land = m;
     this.buildPaths();
@@ -134,7 +134,7 @@ export class Stage {
   lampAt(x, y, z) { let s = 0; for (const l of this.lights) { const d2 = (l.x - x) ** 2 + (l.y - y) ** 2 * .8 + (l.z - z) ** 2; s += l.k * .62 / (1 + d2 * .75) * Math.max(0, 1 - d2 / 22); } return Math.min(1.4, s); }
   // 道：接地計算と同じサンプル列・同じ三角形で張る。まるい光の点が進む向きに流れる
   buildPaths() {
-    this.paths = {};
+    this.paths = {}; this.beatU = { value: 0 };
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const q = cv.getContext('2d'), R = rng(9); q.fillStyle = '#d8bfa4'; q.fillRect(0, 0, 256, 256);
     // 丸石の模様（継ぎ目なし）
     for (let r = 0; r < 6; r++) for (let k = 0; k < 5; k++) { const w = 256 / 5, h = 256 / 6, x = (k + (r % 2 ? .5 : 0)) * w, y = r * h, t = R(), L = 84 + R() * 11; for (const ox of [0, -256]) { q.fillStyle = `hsl(${30 + t * 16},${38 + t * 16}%,${L}%)`; q.beginPath(); q.roundRect(x + ox + 3.5, y + 3.5, w - 7, h - 7, 13); q.fill(); q.fillStyle = 'rgba(255,255,255,.28)'; q.beginPath(); q.roundRect(x + ox + 8, y + 6, w - 20, h * .3, 7); q.fill(); } }
@@ -146,12 +146,12 @@ export class Stage {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('lm', new THREE.Float32BufferAttribute(lm, 1)); g.setIndex(idx);
       const on = { value: 1 }, off = { value: 0 }, m = new THREE.MeshStandardMaterial({ roughness: .85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -.5 - ei * .25, polygonOffsetUnits: -1 - ei });
       m.onBeforeCompile = s => {
-        Object.assign(s.uniforms, { uOn: on, uOff: off, cob: { value: tx }, uTime: U.uTime, uNight: U.uNight, uLamp: U.uLamp, uBeat: this.beatU ||= { value: 0 } });
+        Object.assign(s.uniforms, { uOn: on, uOff: off, cob: { value: tx }, uTime: U.uTime, uNight: U.uNight, uLamp: U.uLamp, uBeat: this.beatU });
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float lm;varying vec2 vS;varying float vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=uv;vL=lm;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;varying float vL;uniform float uOn,uOff,uTime,uNight,uBeat;uniform vec3 uLamp;uniform sampler2D cob;')
           .replace('#include <color_fragment>', 'vec3 cb=texture2D(cob,vS*vec2(.8,.8)+.5).rgb;float ax=abs(vS.x);diffuseColor.rgb=mix(cb*vec3(1.,.93,.86),vec3(.93,.80,.62),smoothstep(.50,.53,ax));diffuseColor.rgb*=1.-.18*smoothstep(.47,.5,ax)*(1.-smoothstep(.5,.53,ax));')
-          .replace('#include <emissivemap_fragment>', `float st=vS.y+uOff;vec2 dq=vec2(vS.x,(fract(st/.8)-.5)*.8);float dd=smoothstep(.13,.09,length(dq));float pu=pow(.5+.5*cos(6.2832*(floor(st/.8)/6.-uBeat*.25)),5.);
-            diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.62,.55,.5),vec3(1.,.72,.22),uOn),dd*mix(.35,1.,uOn));totalEmissiveRadiance+=vec3(1.,.66,.18)*dd*uOn*(.25+pu*1.5)*(1.+uNight*.6)+diffuseColor.rgb*uLamp*vL*uNight*1.5;`);
+          .replace('#include <emissivemap_fragment>', `float st=vS.y+uOff;vec2 dq=vec2(vS.x,(fract(st/.8)-.5)*.8);float dd=smoothstep(.17,.12,length(dq));float pu=pow(.5+.5*cos(6.2832*(floor(st/.8)/6.-uBeat*.25)),5.);
+            diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.62,.55,.5),vec3(1.,.62,.12),uOn),dd*mix(.30,1.,uOn));totalEmissiveRadiance+=vec3(1.,.66,.18)*dd*uOn*(.3+pu*2.2)*(1.+uNight*.6)+diffuseColor.rgb*uLamp*vL*uNight*1.5;`);
       };
       m.customProgramCacheKey = () => 'path';
       const me = new THREE.Mesh(g, m); me.receiveShadow = true; me.name = 'path-' + e.id; this.world.add(me); this.paths[e.id] = { mesh: me, on, off };
@@ -161,15 +161,15 @@ export class Stage {
     // オルゴールの台座。真ちゅうの歯車のふちが、まわすための持ち手
     const wood = ok(.52, .10, 45), woodL = ok(.63, .11, 55), br = ok(.80, .13, 82), brD = ok(.68, .13, 72), l = [], stripe = (x, y, z) => { const a = Math.atan2(z, x), k = noise(a * 14 + 40, y * 9); return wood.clone().lerp(woodL, k); };
     l.push(P(G.lathe([[13.2, -3.1], [14.2, -3.0], [14.75, -2.5], [14.65, -1.5], [14.95, -.55], [15.15, -.2]], 96), stripe, { r: .5, ao: (x, y) => ss(-3.4, -1, y) * .5 + .5 }));
-    l.push(P(G.lathe([[14.62, -2.45], [14.92, -2.4], [14.96, -2.2], [14.66, -2.15]], 96), br, { r: .28, m: 1 }));
-    l.push(P(G.lathe([[14.8, -.36], [15.3, -.34], [15.5, -.22], [15.5, .18], [15.35, .30], [14.7, .34], [14.44, .3], [14.32, .16], [14.3, -.5]], 128), br, { r: .26, m: 1 }));
+    l.push(P(G.lathe([[14.62, -2.45], [14.92, -2.4], [14.96, -2.2], [14.66, -2.15]], 96), br, { r: .3, m: .55, l: .1 }));
+    l.push(P(G.lathe([[14.8, -.36], [15.3, -.34], [15.5, -.22], [15.5, .18], [15.35, .30], [14.7, .34], [14.44, .3], [14.32, .16], [14.3, -.5]], 128), br, { r: .3, m: .55, l: .1 }));
     l.push(P(G.lathe([[14.3, -3.3], [11, -3.4], [0, -3.4]], 48), wood, { r: .7, ao: () => .4 }));
-    for (let i = 0; i < 72; i++) { const a = i / 72 * TAU; l.push(P(G.box(.5, .42, .62, .09, 2), brD, { r: .3, m: 1, at: [Math.cos(a) * 15.62, -.03, Math.sin(a) * 15.62], rot: [0, -a, 0] })); }
+    for (let i = 0; i < 72; i++) { const a = i / 72 * TAU; l.push(P(G.box(.5, .42, .62, .09, 2), brD, { r: .34, m: .55, l: .1, at: [Math.cos(a) * 15.62, -.03, Math.sin(a) * 15.62], rot: [0, -a, 0] })); }
     for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * TAU; const x = Math.cos(a) * 14.86, z = Math.sin(a) * 14.86; l.push(P(G.ext(star(5, .22, .11), .07, .02), ok(.93, .08, 90), { r: .35, m: .2, at: [x, -1.05, z], rot: [0, Math.PI / 2 - a, 0] })); }
-    const m = new THREE.Mesh(merge(l), this.clay); m.castShadow = false; m.receiveShadow = true; m.name = 'tray'; this.world.add(m); this.tray = m;
+    const tg = merge(l), pa = tg.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i), r = Math.hypot(x, z), k = r > .01 ? (r - 1) / r : 1; pa.setX(i, x * k); pa.setZ(i, z * k); } const m = new THREE.Mesh(tg, this.clay); m.castShadow = false; m.receiveShadow = true; m.name = 'tray'; this.world.add(m); this.tray = m;
     // ふちの宝石＝16分音符。今の拍のところが光る
     const N = 32, jm = this.jewMat = uber(); const jg = P(G.sph(.17, 14, 8), new THREE.Color(1, 1, 1), { r: .12, m: .1, e: -.35, at: [0, 0, 0], s: [1, .55, 1] }), j = new THREE.InstancedMesh(jg, jm, N), M = new THREE.Matrix4();
-    this.jewC = []; for (let i = 0; i < N; i++) { const a = i / N * TAU; M.makeTranslation(Math.cos(a) * 14.98, .33, Math.sin(a) * 14.98); j.setMatrixAt(i, M); const c = ok(.74, .16, (i * 360 / 8 + 20) % 360); this.jewC.push(c); j.setColorAt(i, c); } j.frustumCulled = false; this.world.add(j); this.jewels = j; this.jewV = new Float32Array(N);
+    this.jewC = []; for (let i = 0; i < N; i++) { const a = i / N * TAU; M.makeTranslation(Math.cos(a) * 13.98, .33, Math.sin(a) * 13.98); j.setMatrixAt(i, M); const c = ok(.74, .16, (i * 360 / 8 + 20) % 360); this.jewC.push(c); j.setColorAt(i, c); } j.frustumCulled = false; this.world.add(j); this.jewels = j; this.jewV = new Float32Array(N);
   }
   jewelBeat(step, dt) { const c = new THREE.Color(); this.jewels.instanceColor.needsUpdate = true; const k = ((Math.floor(step) % 16) + 16) % 16; for (let i = 0; i < 32; i++) { this.jewV[i] = i % 16 === k ? 1 : Math.max(0, this.jewV[i] - dt * 3); c.copy(this.jewC[i]).multiplyScalar(.8 + this.jewV[i] * 2.4); this.jewels.setColorAt(i, c); } }
 }

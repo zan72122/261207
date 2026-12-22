@@ -7,7 +7,7 @@ export const C = {
   white: ok(.95, .02, 90), cream: ok(.93, .05, 85), red: ok(.62, .19, 25), pink: ok(.80, .12, 5), rose: ok(.72, .16, 10), orange: ok(.74, .16, 55), yellow: ok(.87, .15, 92), green: ok(.70, .16, 145), mint: ok(.86, .09, 165), teal: ok(.68, .11, 195), blue: ok(.62, .15, 250), sky: ok(.80, .09, 235), navy: ok(.36, .10, 265), purple: ok(.58, .17, 300), lilac: ok(.80, .09, 305),
   brass: ok(.82, .135, 84), wood: ok(.60, .10, 55), woodD: ok(.45, .08, 45), woodL: ok(.76, .09, 70), stone: ok(.82, .035, 75), stoneD: ok(.66, .04, 60), dark: ok(.27, .05, 300), glow: ok(.88, .14, 80), leaf: ok(.70, .15, 138),
 };
-const BR = { r: .24, m: 1 };
+const BR = { r: .26, m: .62, l: .35 };
 const door = (z, frame, leaf) => { // 入口の枠・暗がり・左右のとびら
   const arch = new THREE.Shape(); arch.moveTo(-.36, 0); arch.lineTo(-.36, .72); arch.absarc(0, .72, .36, Math.PI, 0, true); arch.lineTo(.36, 0);
   const hole = new THREE.Path(); hole.moveTo(-.27, 0); hole.lineTo(-.27, .72); hole.absarc(0, .72, .27, Math.PI, 0, true); hole.lineTo(.27, 0); const fr = arch.clone(); fr.holes.push(hole);
@@ -77,8 +77,8 @@ export function buildGate(e, stage, col) {
     for (let i = 0; i < N; i++) { e.at(s0 + (i + .5) * ds, 0, o); l.push(P(G.box(1.36, .09, ds * .95, .02, 1), i % 2 ? col[0] : col[1], { at: [o.x, o.y - .045, o.z], rot: [0, Math.atan2(o.tx, o.tz), 0], r: .6, l: .4 })); for (const sd of [-.7, .7]) { e.at(s0 + (i + .5) * ds, sd, o); l.push(P(G.box(.09, .1, ds * 1.06, .03, 1), col[2], { at: [o.x, o.y + .27, o.z], rot: [0, Math.atan2(o.tx, o.tz), 0], r: .5, l: .4 })); if (i % 3 === 1) l.push(P(G.box(.08, .36, .08, .02, 1), col[2], { at: [o.x, o.y + .1, o.z], l: .4 })); l.push(P(G.box(.12, .14, ds * 1.06, .02, 1), C.woodD, { at: [o.x - (sd > 0 ? 1 : -1) * -o.tz * .12, o.y - .15, o.z - (sd > 0 ? 1 : -1) * o.tx * .12], rot: [0, Math.atan2(o.tx, o.tz), 0] })); } }
     const m = new THREE.Mesh(merge(l).translate(-H.x, -H.y, -H.z), mat); m.position.copy(H); m.castShadow = m.receiveShadow = true; res.grp.add(m);
     const tipS = hs === s0 ? s1 - .25 : s0 + .25, tips = [-.7, .7].map(q => { e.at(tipS, q, o); return new THREE.Vector3(o.x - H.x, o.y + .3 - H.y, o.z - H.z); });
-    const posts = [-.98, .98].map(q => { e.at(hs - dir * .12, q, o); const y = o.y; st.push(P(G.box(.3, 2.55, .3, .06), C.stone, { at: [o.x, y + 1.05, o.z], rot: [0, Math.atan2(o.tx, o.tz), 0], l: .5, ao: aoY(1, .8) }), P(G.box(.4, .12, .4, .04), C.stoneD, { at: [o.x, y + 2.32, o.z], rot: [0, Math.atan2(o.tx, o.tz), 0] }), P(G.cone(.3, .42, 4), col[0], { at: [o.x, y + 2.6, o.z], rot: [0, Math.atan2(o.tx, o.tz) + Math.PI / 4, 0], r: .5 }), P(G.sph(.08, 10, 8), C.brass, { ...BR, at: [o.x, y + 2.84, o.z] }), P(G.sph(.13, 12, 10), C.glow, { e: 1.2, r: .3, at: [o.x + o.tx * -dir * .22, y + 1.6, o.z + o.tz * -dir * .22] })); return new THREE.Vector3(o.x, y + 2.22, o.z); });
-    e.at(hs - dir * .12, 0, o); st.push(P(G.box(1.96, .16, .16, .05), col[2], { at: [o.x, o.y + 2.32, o.z], rot: [0, Math.atan2(o.tx, o.tz), 0] }));
+    const posts = [-.98, .98].map(q => { e.at(hs - dir * .12, q, o); const y = o.y; st.push(P(G.box(.3, 2.95, .3, .06), C.stone, { at: [o.x, y + 1.25, o.z], rot: [0, Math.atan2(o.tx, o.tz), 0], l: .5, ao: aoY(1, .8) }), P(G.box(.4, .12, .4, .04), C.stoneD, { at: [o.x, y + 2.72, o.z], rot: [0, Math.atan2(o.tx, o.tz), 0] }), P(G.cone(.3, .42, 4), col[0], { at: [o.x, y + 3.0, o.z], rot: [0, Math.atan2(o.tx, o.tz) + Math.PI / 4, 0], r: .5 }), P(G.sph(.08, 10, 8), C.brass, { ...BR, at: [o.x, y + 3.24, o.z] }), P(G.sph(.13, 12, 10), C.glow, { e: 1.2, r: .3, at: [o.x + o.tx * -dir * .22, y + 1.6, o.z + o.tz * -dir * .22] })); return new THREE.Vector3(o.x, y + 2.62, o.z); });
+    e.at(hs - dir * .12, 0, o); st.push(P(G.box(1.96, .16, .16, .05), col[2], { at: [o.x, o.y + 2.72, o.z], rot: [0, Math.atan2(o.tx, o.tz), 0] }));
     const ch = posts.map(() => { const c = new THREE.Mesh(P(G.cyl(.028, .028, 1, 6), C.brass, BR), stage.clay); c.castShadow = true; res.grp.add(c); return c; });
     res.leaves.push({ m, ax, tips, posts, ch, H });
   };
@@ -97,15 +97,15 @@ export function buildLever(stage) {
 const e1 = E.a2, tmp = {};
 // 分かれ道の矢印
 export function buildArrow(stage, i) {
-  const nd = NODES[SW[i].node], g = new THREE.Group(), y = E.c1.y[0], mat = uber(); const s = new THREE.Shape(); s.moveTo(0, .40); s.lineTo(.32, .04); s.lineTo(.13, .04); s.lineTo(.13, -.34); s.lineTo(-.13, -.34); s.lineTo(-.13, .04); s.lineTo(-.32, .04); s.closePath();
+  const nd = NODES[SW[i].node], g = new THREE.Group(), y = E.c1.y[0], mat = uber(); const s = new THREE.Shape(); s.moveTo(0, .50); s.lineTo(.40, .04); s.lineTo(.17, .04); s.lineTo(.17, -.42); s.lineTo(-.17, -.42); s.lineTo(-.17, .04); s.lineTo(-.40, .04); s.closePath();
   const disc = new THREE.Mesh(merge([P(G.cyl(.56, .56, .03, 36), C.cream, { at: [0, -.008, 0], l: .4 }), P(G.tor(.53, .022, TAU, 40, 8), C.brass, { ...BR, rot: [Math.PI / 2, 0, 0], at: [0, .004, 0], s: [1, 1, .6] })]), stage.clay); disc.receiveShadow = true;
-  const ar = new THREE.Mesh(P(G.ext(s, .012, .008), C.orange, { rot: [Math.PI / 2, 0, 0], at: [0, .012, 0], e: -.35, r: .4 }), mat); g.add(disc, ar); g.position.set(nd.x, y + .004, nd.z); stage.world.add(g);
+  const ar = new THREE.Mesh(P(G.ext(s, .012, .008), C.rose, { rot: [Math.PI / 2, 0, 0], at: [0, .012, 0], e: -.4, r: .4 }), mat); g.add(disc, ar); g.position.set(nd.x, y + .004, nd.z); stage.world.add(g);
   const o = {}, ang = [SW[i].a, SW[i].b].map(e => { e.at(2.4, 0, o); return Math.atan2(o.x - nd.x, o.z - nd.z) + Math.PI; }); return { g, ar, mat, ang, cur: null };
 }
 // 石橋：下の道をまたぐアーチの本体。上面は道のメッシュ
 export function viaduct() {
   const e = E.a2, [s0, s1] = e.bridge, o = {}, N = 54, pos = [], idx = [], q = {}; let vi = 0; const col = [];
-  const under = (x, z, y) => { const d = E.b2.near(x, z).d; return d < 1.18 ? Math.min(y - .16, 1.35 + 1.28 * Math.sqrt(1 - (d / 1.18) ** 2)) : ground(x, z) - .3; };
+  const under = (x, z, y) => { const d = E.b2.near(x, z).d; return d < 1.18 ? Math.min(y - .16, 1.4 + 1.5 * Math.sqrt(1 - (d / 1.18) ** 2)) : ground(x, z) - .3; };
   const quad = (a, b, c, d, k) => { pos.push(...a, ...b, ...c, ...d); idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3); vi += 4; for (let i = 0; i < 4; i++) col.push(k); };
   const sec = i => { const s = lerp(s0, s1, i / N); return [-.76, .76].map(l => { e.at(s, l, o); return { t: [o.x, o.y - .012, o.z], b: [o.x, Math.min(o.y - .16, under(o.x, o.z, o.y)), o.z] }; }); };
   let p = sec(0); for (let i = 1; i <= N; i++) { const c = sec(i); quad(p[0].b, p[0].t, c[0].t, c[0].b, 0); quad(p[1].t, p[1].b, c[1].b, c[1].t, 0); quad(p[1].b, p[0].b, c[0].b, c[1].b, 1); quad(p[0].t, p[1].t, c[1].t, c[0].t, 0); p = c; }
@@ -127,13 +127,13 @@ export function lampPosts(stage) {
   const l = []; for (const q of stage.lamps) l.push(P(G.cyl(.035, .05, 1.25, 8), C.navy, { at: [q.x, q.y + .6, q.z], r: .4, l: .5 }), P(G.cyl(.12, .15, .08, 12), C.navy, { at: [q.x, q.y + .03, q.z], r: .4 }), P(G.sph(.17, 16, 12), C.glow, { e: 1.6, r: .3, at: [q.x, q.y + 1.36, q.z] }), P(G.cone(.17, .14, 12), C.navy, { at: [q.x, q.y + 1.55, q.z], r: .4 }), P(G.cyl(.1, .06, .07, 10), C.navy, { at: [q.x, q.y + 1.2, q.z], r: .4 })); return l;
 }
 export function curbs() { // 道のわきの丸い石
-  const l = [], o = {}, R = rng(8), g = G.sph(.105, 8, 6); for (const e of EL) for (const sd of [-1, 1]) for (let s = .2; s < e.len - .1; s += .3) { e.at(s, sd * (HW + .1), o); if (onBridge(e, s, .25) || pathDist(o.x, o.z, e) < HW + .12) continue; const k = .8 + R() * .5, gy = ground(o.x, o.z); if (gy < .3) continue; l.push(P(g, [C.stone, C.cream, ok(.78, .05, 50), ok(.84, .05, 30)][Math.floor(R() * 4)], { at: [o.x, Math.max(gy, o.y - .1) + .01, o.z], s: [k, .72 * k, k * 1.15], rot: [0, R() * 6, 0], l: stage0 ? stage0.lampAt(o.x, o.y, o.z) : 0 })); } return l;
+  const l = [], o = {}, R = rng(8), g = G.sph(.105, 7, 5); for (const e of EL) for (const sd of [-1, 1]) for (let s = .2; s < e.len - .1; s += .3) { e.at(s, sd * (HW + .1), o); if (onBridge(e, s, .25) || pathDist(o.x, o.z, e) < HW + .12) continue; const k = .8 + R() * .5, gy = ground(o.x, o.z); if (gy < .3) continue; l.push(P(g, [C.stone, C.cream, ok(.78, .05, 50), ok(.84, .05, 30)][Math.floor(R() * 4)], { at: [o.x, Math.max(gy, o.y - .1) + .01, o.z], s: [k, .72 * k, k * 1.15], rot: [0, R() * 6, 0], l: stage0 ? stage0.lampAt(o.x, o.y, o.z) : 0 })); } return l;
 }
-let stage0 = null; export const setStage = s => { stage0 = s; };
-export const freeSpot = (x, z, m = 0) => ground(x, z) > .62 && Math.hypot(x, z) > 1.9 + m && pathDist(x, z) > 1.05 + m && HOUSES.every(h => { h.edge.at(h.js, h.lat, tmp); return Math.hypot(h.x - x, h.z - z) > 1.35 + m && Math.hypot(tmp.x - x, tmp.z - z) > .8 + m; }) && Math.hypot(LEVER.x - x, LEVER.z - z) > 1.2 + m && stage0.lamps.every(l => Math.hypot(l.x - x, l.z - z) > .4 + m);
+let stage0 = null, arch = []; export const reserve = l => { arch = l; }; export const setStage = s => { stage0 = s; };
+export const freeSpot = (x, z, m = 0) => ground(x, z) > .62 && Math.hypot(x, z) > 1.9 + m && pathDist(x, z) > 1.05 + m && HOUSES.every(h => { h.edge.at(h.js, h.lat, tmp); return Math.hypot(h.x - x, h.z - z) > 1.35 + m && Math.hypot(tmp.x - x, tmp.z - z) > .8 + m; }) && Math.hypot(LEVER.x - x, LEVER.z - z) > 1.2 + m && stage0.lamps.every(l => Math.hypot(l.x - x, l.z - z) > .4 + m) && arch.every(a => [-1.1, 1.1].every(k => Math.hypot(a.x + Math.cos(a.yaw) * k - x, a.z - Math.sin(a.yaw) * k - z) > .55 + m));
 export function trees(stage) {
   const R = rng(21), g1 = ok(.68, .15, 140), g2 = ok(.76, .15, 125), pk = ok(.84, .10, 0), pk2 = ok(.90, .07, 10), tr = C.wood;
-  const blob = (a, b) => sculpt([{ a: [0, -.1, 0], b: [0, .7, 0], r: .1, r2: .07, c: tr, k: .05 }, { p: [0, .98, 0], r: .42, c: a, k: .05 }, { p: [.27, .84, .12], r: .27, c: b, k: .1 }, { p: [-.26, .88, -.08], r: .28, c: b, k: .1 }, { p: [.02, .86, -.28], r: .25, c: a, k: .1 }, { p: [-.05, 1.28, .05], r: .25, c: b, k: .1 }], { cell: .065, rough: .9 });
+  const blob = (a, b) => sculpt([{ a: [0, -.1, 0], b: [0, .7, 0], r: .1, r2: .07, c: tr, k: .05 }, { p: [0, .98, 0], r: .42, c: a, k: .05 }, { p: [.27, .84, .12], r: .27, c: b, k: .1 }, { p: [-.26, .88, -.08], r: .28, c: b, k: .1 }, { p: [.02, .86, -.28], r: .25, c: a, k: .1 }, { p: [-.05, 1.28, .05], r: .25, c: b, k: .1 }], { cell: .085, rough: .9 });
   const pine = merge([P(G.cyl(.07, .1, .5, 8), tr, { at: [0, .15, 0] }), [0, 1, 2].map(i => P(G.lathe([[.12, 0], [.44 - i * .1, .02], [.46 - i * .1, .07], [.1, .46], [0, .5]], 18), i % 2 ? ok(.60, .13, 160) : ok(.54, .12, 165), { at: [0, .32 + i * .32, 0], r: .85 }))]);
   const kinds = [{ g: blob(g1, g2), r: .55, n: 16 }, { g: blob(pk, pk2), r: .55, n: 10 }, { g: pine, r: .45, n: 18 }], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), out = [], used = [];
   for (const k of kinds) { const l = []; for (let t = 0; t < 4000 && l.length < k.n; t++) { const a = R() * TAU, r = Math.sqrt(R()) * 12, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!freeSpot(x, z, .28) || used.some(u => Math.hypot(u[0] - x, u[1] - z) < .85)) continue; used.push([x, z]); l.push([x, z, .72 + R() * .45, R() * 6]); }

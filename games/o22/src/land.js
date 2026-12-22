@@ -65,8 +65,8 @@ export const E = {
   a1: new Edge('a1', 'P1', 'M1', [[66, 9.7], [90, 10.1], [114, 9.7]], flat),
   b1: new Edge('b1', 'P1', 'M1', [[70, 5.2, 4], [90, 4.35, 4], [110, 5.2, 4]], [[0, H0], [.22, H0], [.5, 1.25], [.78, H0], [1, H0]]),
   c1: new Edge('c1', 'M1', 'P2', [[148, 7.85]], flat),
-  a2: new Edge('a2', 'P2', 'M2', [[178, 5.6, .5], [190, 4.95], [204, 5.8], [214, 7.75], [226, 9.5], [238, 10.0], [248, 9.4, .5]], [[0, H0], [.13, .98], [.2, 1.35], [.34, 2.4], [.43, 2.82], [.5, 2.88], [.58, 2.82], [.67, 2.4], [.81, 1.35], [.88, .98], [1, H0]]),
-  b2: new Edge('b2', 'P2', 'M2', [[176, 9.5, .5], [188, 10.0], [202, 9.3], [214, 7.55], [226, 5.8], [238, 5.3], [248, 5.9, .5]], [[0, H0], [.2, .82], [.5, .38], [.8, .82], [1, H0]]),
+  a2: new Edge('a2', 'P2', 'M2', [[178, 5.6, .5], [190, 4.95], [204, 5.8], [214, 7.75], [226, 9.5], [238, 10.0], [248, 9.4, .5]], [[0, H0], [.13, .98], [.2, 1.35], [.34, 2.6], [.43, 3.06], [.5, 3.12], [.58, 3.06], [.67, 2.6], [.81, 1.35], [.88, .98], [1, H0]]),
+  b2: new Edge('b2', 'P2', 'M2', [[176, 9.5, .5], [188, 10.0], [202, 9.3], [214, 7.55], [226, 5.8], [238, 5.3], [248, 5.9, .5]], [[0, H0], [.2, .82], [.5, .34], [.8, .82], [1, H0]]),
   c2: new Edge('c2', 'M2', 'P3', [[274, 7.85]], flat),
   a3: new Edge('a3', 'P3', 'M3', [[306, 9.7], [330, 10.1], [354, 9.7]], flat),
   b3: new Edge('b3', 'P3', 'M3', [[310, 5.2, 4], [330, 4.35, 4], [350, 5.2, 4]], [[0, H0], [.24, .95], [.5, 1.8], [.76, .95], [1, H0]]),
@@ -102,16 +102,16 @@ export const HOUSES = [
 for (const h of HOUSES) {
   let best = -1;
   for (const d of [1.45, -1.45, 1.7, -1.7, 1.2, -1.2]) for (const sd of [1, -1]) {
-    const s = h.s + d, lat = 1.15 * h.side * sd; if (s < .5 || s > h.edge.len - .5 || onBridge(h.edge, s, h.edge.gate ? 1.2 : .2)) continue; h.edge.at(s, lat, o);
+    const s = h.s + d, lat = 1.25 * h.side * sd; if (s < .5 || s > h.edge.len - .5 || onBridge(h.edge, s, h.edge.gate ? 1.2 : .2)) continue; h.edge.at(s, lat, o);
     let q = Math.min(1.35, ...EL.filter(e => e !== h.edge).map(e => e.near(o.x, o.z).d), ...HOUSES.map(k => Math.hypot(k.x - o.x, k.z - o.z))) - (sd < 0 ? .25 : 0) + (d > 0 ? .01 : 0);
     if (q > best) { best = q; h.js = s; h.lat = lat; h.clear = q; }
   }
 }
 export const LEVER = (() => { const [x, z] = pol(157, 10.0); return { x, z, y: .9 }; })();
 
-const coast = th => 12.0 + .5 * Math.sin(th * 3 + 1) + .3 * Math.sin(th * 5 + 2.2) + .15 * Math.sin(th * 11);
+const coast = th => 11.55 + .42 * Math.sin(th * 3 + 1) + .25 * Math.sin(th * 5 + 2.2) + .15 * Math.sin(th * 11);
 const COVES = [{ th: 90, r0: 6.8 }, { th: 330, r0: 6.8 }].map(c => ({ ...c, c: Math.cos(c.th * D), s: Math.sin(c.th * D) }));
-export const seaMask = (x, z) => { let m = 0; for (const c of COVES) { const u = x * c.c + z * c.s, v = -x * c.s + z * c.c, w = lerp(.45, 1.6, ss(c.r0, 9.6, u)) + ss(10.5, 12.5, u) * .7; m = Math.max(m, ss(c.r0 - .5, c.r0 + .5, u) * (1 - ss(w - .35, w + .45, Math.abs(v)))); } return m; };
+export const seaMask = (x, z) => { let m = 0; for (const c of COVES) { const u = x * c.c + z * c.s, v = -x * c.s + z * c.c, w = lerp(.45, 1.6, ss(c.r0, 9.6, u)) + ss(10.2, 11.9, u) * .7; m = Math.max(m, ss(c.r0 - .5, c.r0 + .5, u) * (1 - ss(w - .35, w + .45, Math.abs(v)))); } return m; };
 function base(x, z) {
   const r = Math.hypot(x, z), th = Math.atan2(z, x), rc = coast(th);
   let h = lerp(-1.7, .84 + .16 * (noise(x * .5 + 9, z * .5 + 4) - .5), ss(rc + 1.2, rc - .8 - 2.1 * ss(.35, .9, .5 + .5 * Math.sin(th * 2 - 1.1 + Math.sin(th * 3))), r));
@@ -132,7 +132,7 @@ function height(x, z) {
   if (A > 0) h = lerp(h, H / A - .05, W);
   return Math.min(h, cap);
 }
-export const TN = 168, TS = 14.4;       // 地形の格子
+export const TN = 156, TS = 13.4;       // 地形の格子
 const cell = 2 * TS / TN;
 export const TH = new Float32Array((TN + 1) * (TN + 1));
 for (let j = 0; j <= TN; j++) for (let i = 0; i <= TN; i++) TH[i + j * (TN + 1)] = height(-TS + i * cell, -TS + j * cell);

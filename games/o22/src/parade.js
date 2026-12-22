@@ -1,7 +1,7 @@
 // 行進の論理。描画から独立（長時間テストをそのまま回せる）
 import { E, SW, HOUSES, HW, onBridge, top } from './land.js';
 import { clamp, lerp, ss } from './util.js';
-export const STEP = .66, GAP = 1.55;    // 1拍で進む距離、隊列の間隔
+export const STEP = .66, GAP = 1.7;    // 1拍で進む距離、隊列の間隔
 const LOOK = 1.1;                       // 隊長がこの距離だけ手前で次の道を決める
 
 export class Parade {
@@ -11,7 +11,7 @@ export class Parade {
     this.trail.push({ e: E.b3, d: -E.b3.len }, { e: E.c3, d: 0 }); this.end = E.c3.len;
     this.add({ kind: 'bear', mode: 'march' }, .3);
   }
-  add(w, d) { Object.assign(w, { d, lat: 0, c: 1, out: 1, feet: [0, 1].map(i => ({ d, lat: i ? -.15 : .15, h: 0, fd: d, fl: 0, td: d, tl: 0, up: false })), yaw: null, joinB: this.beat }); this.members.push(w); return w; }
+  add(w, d) { Object.assign(w, { d, lat: 0, c: 1, out: 1, feet: [0, 1].map(i => ({ d, lat: i ? -.16 : .16, h: 0, fd: d, fl: 0, td: d, tl: 0, up: false })), yaw: null, joinB: this.beat }); this.members.push(w); return w; }
   gateOf(e) { return this.gates.find(g => g.e === e); }
   tail() { return Math.min(...this.members.map(m => m.d)); }
   // 橋をこれから渡る・渡っている仲間がいるか（道に入ると決めた時点から、最後尾が渡り終わるまで）
@@ -26,7 +26,7 @@ export class Parade {
     return o;
   }
   call(house) { // ぜんまいが巻けて動物が出てくる
-    const h = house, w = { kind: h.kind, home: h, mode: 'pop', d: h.js, lat: h.lat, c: 1, out: 0, feet: [0, 1].map(i => ({ d: h.js, lat: h.lat + (i ? -.15 : .15), h: 0, fd: h.js, fl: 0, td: h.js, tl: 0, up: false })), yaw: null, pop: 0 };
+    const h = house, w = { kind: h.kind, home: h, mode: 'pop', d: h.js, lat: h.lat, c: 1, out: 0, feet: [0, 1].map(i => ({ d: h.js, lat: h.lat + (i ? -.16 : .16), h: 0, fd: h.js, fl: 0, td: h.js, tl: 0, up: false })), yaw: null, pop: 0 };
     this.waiting.push(w); return w;
   }
   extend() { // 道の先を決める。橋が下りきるまでは進めない
@@ -78,7 +78,7 @@ export class Parade {
     const u = w.c === 2 ? beat * 2 % 1 : beat % 1, v = w.mode === 'wait' ? 0 : (w.v || 0) / w.c;
     w.feet.forEach((f, i) => {
       if (!f.up) return;
-      const side = (w.mode === 'wait' ? w.lat : w.lat * (1 - u)) + (i ? -.15 : .15); f.td = w.d + v * (1 - u) + v * .5; f.tl = side;
+      const side = (w.mode === 'wait' ? w.lat : w.lat * (1 - u)) + (i ? -.16 : .16); f.td = w.d + v * (1 - u) + v * .5; f.tl = side;
       const e = ss(0, 1, u); f.d = lerp(f.fd, f.td, e); f.lat = lerp(f.fl, f.tl, e); f.h = Math.sin(Math.PI * u) * (v > .1 ? .17 : .13);
     });
   }
