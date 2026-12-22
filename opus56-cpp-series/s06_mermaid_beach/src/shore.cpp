@@ -28,30 +28,34 @@ float waterY(float x,float z){return waterAt(x,z);}
 float waterDepth(float x,float z){return frontZ(x)-z>0?waterAt(x,z)-sandH(x,z):-1.f;}
 float filmAt(float x,float z){float d=z-frontZ(x);float dry=smooth(.35f,1.75f,d+.35f*f2(x*1.1f,z*1.6f,3,11)+.10f*n2(x*5,z*7,12));return 1-dry;}
 // ---- breakers further out ----
-struct Brk{float z,H,seed,thr;};static const Brk BR[]={{-5.6f,.13f,1.7f,-.35f},{-8.6f,.30f,5.1f,-.02f},{-13.2f,.42f,9.4f,.10f},{-20.5f,.46f,14.2f,.28f}};
-static float breaker(const Brk&b,float x,float z,float&foam,float&lean){float zc=b.z+.85f*n2(x*.13f,0,b.seed)+.16f*n2(x*.7f,0,b.seed+1);float e=smooth(-.45f,.25f,n2(x*.085f,0,b.seed+2)+.12f);float q=z-zc;float H=b.H*mix(.35f,1.f,e)*(1+.10f*n2(x*1.4f,0,b.seed+3));
-  float h=q>0?std::exp(-std::pow(q/(.55f*H+.05f),1.6f)):.75f*std::exp(q/(2.6f*H+.25f))+.25f*std::exp(-sqr(q/.12f));float br=smooth(b.thr,b.thr+.30f,n2(x*.19f,0,b.seed+4)+.35f*n2(x*.9f,0,b.seed+5));
-  float fr=br*smooth(-.10f,.0f,q+.03f*n2(x*6,z*6,b.seed))*smooth(1.35f*H+.55f,.12f,q+.2f*f2(x*3,z*3,3,b.seed));float trail=br*smooth(-1.3f,-.05f,q)*(q<0?1:0)*.55f;foam=std::max(foam,std::max(fr,trail));lean=H*h*h*.55f*(1-.5f*br);
-  float churn=fr*(.055f*std::fabs(n2(x*5.5f,z*7.5f,b.seed+6))+.028f*std::fabs(n2(x*15,z*17,b.seed+7)));return H*h+churn;}
+struct Brk{float z,H,seed,thr;};static const Brk BR[]={{-5.9f,.13f,1.7f,-.60f},{-9.8f,.34f,5.1f,-.02f},{-16.5f,.42f,9.4f,.16f},{-27.f,.50f,14.2f,.20f}};
+// long-crested shore break: the crest line wanders over many metres; sections of it have broken into white water
+static float breaker(const Brk&b,float x,float z,float&foam,float&lean,float&crest){float zc=b.z+.90f*n2(x*.085f,0,b.seed)+.10f*n2(x*.55f,0,b.seed+1);float q=z-zc;if(q<-6||q>3)return 0;float e=smooth(-.50f,.30f,n2(x*.060f,0,b.seed+2)+.10f);float H=b.H*mix(.55f,1.f,e)*(1+.05f*n2(x*.8f,0,b.seed+3)+.018f*n2(x*3.1f,z*2.f,b.seed+9));
+  float br=smooth(b.thr,b.thr+.22f,n2(x*.115f,0,b.seed+4)+.22f*n2(x*.6f,0,b.seed+5));float w=mix(.50f,.72f,br)*H+.03f;
+  float h=q>0?std::exp(-std::pow(q/w,1.7f)):.70f*std::exp(q/(2.4f*H+.2f))+.30f*std::exp(-sqr(q/(.45f*H+.03f)));
+  float ed=q+.05f*n2(x*4.f,z*4.f,b.seed)+.10f*f2(x*2.1f,z*2.6f,3,b.seed+11);float fr=br*smooth(-.16f,-.02f,ed)*smooth(1.9f*H+.40f,.6f*H,ed+.16f*f2(x*3,z*3,3,b.seed));float sp=smooth(.05f,.0f,std::fabs(q+.02f))*smooth(b.thr-.30f,b.thr,n2(x*.115f,0,b.seed+4)+.22f*n2(x*.6f,0,b.seed+5))*smooth(-.1f,.3f,n2(x*7,0,b.seed+12));
+  float tr=q<0?br*std::exp(q/.9f)*smooth(-.25f,.35f,f2(x*2.6f,z*5.f,3,b.seed+13)+.35f*std::exp(q/.35f)):0;foam=std::max(foam,std::max(std::max(fr,.75f*sp),.8f*tr));crest=std::max(crest,h*smooth(.05f,.2f,H));lean=H*h*h*(.75f-.35f*br);
+  float churn=fr*H*(.26f*std::fabs(n2(x*5.f,z*6.f,b.seed+6))+.16f*std::fabs(n2(x*12,z*14,b.seed+7))+.08f*std::fabs(n2(x*29,z*33,b.seed+8)));return H*h+churn;}
 // open-sea wave spectrum (deterministic set of travelling sines)
 struct Wv{float kx,kz,a,ph;};static const std::vector<Wv>&spec(){static const auto S=[]{std::vector<Wv> v;Rng r(77);for(int i=0;i<54;i++){float l=.16f*std::pow(9.f/.16f,i/53.f);float an=r.n()*.55f;float k=2*PI/l;v.push_back({k*std::sin(an),k*std::cos(an),l*.0070f*std::pow(l,-.12f),r.f(0,6.28f)});}return v;}();return S;}
 static void seaGrad(float x,float z,float minL,float&gx,float&gz,float&lost){gx=gz=lost=0;for(auto&w:spec()){float k2=w.kx*w.kx+w.kz*w.kz,l=2*PI/std::sqrt(k2);float vis=smooth(minL,2.2f*minL,l);float s2=w.a*w.a*k2*.5f;lost+=s2*(1-vis*vis);if(vis<=0)continue;float c=std::cos(w.kx*x+w.kz*z+w.ph)*w.a*vis;gx+=c*w.kx;gz+=c*w.kz;}}
 static float seaH(float x,float z,float minL){float h=0;for(auto&w:spec()){float l=2*PI/std::sqrt(w.kx*w.kx+w.kz*w.kz);float vis=smooth(minL,2*minL,l);if(vis>0)h+=std::sin(w.kx*x+w.kz*z+w.ph)*w.a*vis;}return h;}
 // ---- foam cover: bubble bead at every advancing edge, cellular lace stretched by the backwash behind it ----
 float foamAt(float x,float z,float pix){float d=frontZ(x)-z;if(z<-4.5f)return 0;
-  auto lace=[&](float env,float cell,float sd){if(env<=.02f)return 0.f;float wx=x+.16f*n2(x*1.5f,z*1.5f,sd)+.045f*n2(x*5.5f,z*5.5f,sd+1),wz=z+.16f*n2(x*1.5f,z*1.5f,sd+2)+.045f*n2(x*5.5f,z*5.5f,sd+3);Vor v=worley(vec3(wx/cell,.5f+sd,wz/(cell*1.55f)),.85f);float w=.03f+.17f*env*env;float wall=1-smooth(w*.55f,w+.05f,v.f2-v.f1);
-    Vor u=worley(vec3(wx/(cell*.36f),2.5f+sd,wz/(cell*.42f)),.9f);float fine=(1-smooth(.03f,.14f,u.f2-u.f1))*smooth(.45f,.85f,env);float brk=smooth(-.28f,.22f,f2(x*4.3f,z*3.1f,3,sd+5)+env*.75f-.30f);return sat(std::max(wall,.75f*fine)*brk);};
+  auto lace=[&](float env,float cell,float sd){if(env<=.02f)return 0.f;float c=cell,wx=x+c*(1.15f*n2(x/c*.42f,z/c*.42f,sd)+.42f*n2(x/c*1.5f,z/c*1.5f,sd+1)+.14f*n2(x/c*5,z/c*5,sd+6)),wz=z+c*(1.35f*n2(x/c*.42f,z/c*.42f,sd+2)+.50f*n2(x/c*1.5f,z/c*1.5f,sd+3)+.14f*n2(x/c*5,z/c*5,sd+7));
+    Vor v=worley(vec3(wx/c,.5f+sd,wz/(c*1.7f)),.95f),u=worley(vec3(wx/(c*.40f),2.5f+sd,wz/(c*.55f)),.95f);float cov=sat(env+.38f*f2(x/c*.55f,z/c*.35f,3,sd+5)); // cover: closed foam -> net of holes -> torn threads
+    float w=.015f+.30f*cov*cov;float wall=1-smooth(w*.6f,w+.05f+.05f*cov,v.f2-v.f1),fine=(1-smooth(.05f+.25f*cov*cov,.16f+.30f*cov*cov,u.f2-u.f1))*smooth(.38f,.75f,cov);float torn=smooth(-.30f,.15f,f2(x/c*1.9f,z/c*1.2f,3,sd+8)+1.2f*cov-.42f);return sat(std::max(wall,.85f*fine)*torn);};
   float gr=.5f+.5f*n2(x*95,z*95,20);float f=0;
   if(d>-.004f){float th=.017f+.014f*n2(x*4.2f,0,21)+.010f*n2(x*17,0,22);float edge=smooth(-.003f,.002f,d)*smooth(th,th*.55f,d-.006f*gr)*smooth(-.55f,-.1f,n2(x*2.6f,0,23)+.25f*n2(x*9,0,24)+.25f);f=std::max(f,edge);
-    float env=.95f*std::exp(-d/.26f)+.34f*std::exp(-sqr((d-.62f)/.17f))*smooth(-.2f,.4f,n2(x*1.1f,0,25));f=std::max(f,lace(env,.105f,31));}
-  float d2=bore2(x)-z;if(d2>-.004f){float th=.030f+.020f*n2(x*3.3f,0,41);float edge=smooth(-.003f,.003f,d2)*smooth(th,th*.5f,d2-.008f*gr);f=std::max(f,edge);f=std::max(f,lace(.95f*std::exp(-d2/.36f),.13f,43));}
-  float d3=bore3(x)-z;if(d3>-.006f){float th=.07f+.05f*n2(x*2.1f,0,51)+.03f*n2(x*7,z*5,52);float edge=smooth(-.005f,.004f,d3)*smooth(th,th*.4f,d3-.012f*gr);f=std::max(f,edge);f=std::max(f,lace(1.05f*std::exp(-d3/.65f),.19f,53));}
+    float env=.92f*std::exp(-d/.30f)+.42f*std::exp(-sqr((d-.70f)/.22f))*smooth(-.2f,.4f,n2(x*1.1f,0,25));f=std::max(f,lace(env,.085f,31));}
+  float d2=bore2(x)-z;if(d2>-.004f){float on=smooth(-.35f,.15f,n2(x*.55f,0,44));float th=.034f+.045f*n2(x*2.3f,0,41)+.018f*n2(x*11,0,45);float edge=smooth(-.003f,.003f,d2)*smooth(th,th*.4f,d2-.012f*gr-.02f*n2(x*24,z*24,46))*smooth(.004f,.02f,th);f=std::max(f,edge*on);f=std::max(f,on*lace(1.02f*std::exp(-d2/.42f),.12f,43));}
+  float d3=bore3(x)-z;if(d3>-.006f){float th=.10f+.11f*n2(x*1.3f,0,51)+.05f*n2(x*5,z*5,52);float edge=smooth(-.005f,.004f,d3)*smooth(th,th*.4f,d3-.012f*gr);f=std::max(f,edge);f=std::max(f,lace(1.12f*std::exp(-d3/.85f),.20f,53));}
   // stranded line of the previous run-up on the drained sand
   if(d<0){float r=z-(frontZ(x*.9f+.7f)+.42f+.08f*n2(x*1.7f,0,61));float line=smooth(.011f,.003f,std::fabs(r+.012f*n2(x*9,0,62)))*smooth(.05f,.35f,n2(x*3.7f,0,63)+.18f);f=std::max(f,.8f*line*gr);}
   (void)pix;return sat(f);}
 void buildShore(World&w){Scene&S=w.s;const bool lo=gDetail<.8f;
   // ---- materials ----
-  {Material m;m.name="sand";m.eval=[](const Hit&h,Surf&s){vec3 p=h.p;float film=filmAt(p.x,p.z);bool under=frontZ(p.x)-p.z>0;if(under)film=0;float foot=p.z>1?std::fabs(footprint(p.x,p.z)):0;film=std::max(film,smooth(.004f,.012f,foot)*.9f);
+  {Material m;m.name="sand";m.noCard=true;m.eval=[](const Hit&h,Surf&s){vec3 p=h.p;float film=filmAt(p.x,p.z);bool under=frontZ(p.x)-p.z>0;if(under)film=0;float foot=p.z>1?std::fabs(footprint(p.x,p.z)):0;film=std::max(film,smooth(.004f,.012f,foot)*.9f);
       float mot=f2(p.x*3.1f,p.z*4.3f,4,71);vec3 lab(.505f+.030f*mot,.052f,62.f);float dry=(1-film)*(under?0:1);lab.x+=.105f*dry;lab.y-=.006f*dry;
       if(under){lab.x+=.06f;}
       if(h.pix<.0011f){float k=1-smooth(.0003f,.0011f,h.pix);vec3 q=vec3(p.x,p.y*.2f,p.z)*1500.f;vec3 id=hash3((int)std::floor(q.x),(int)std::floor(q.y),(int)std::floor(q.z));lab.x+=k*(.13f*(id.x-.5f)-(id.y>.93f?.16f:0.f)+(id.y<.05f?.13f:0.f));lab.z+=k*22*(id.z-.5f);}
@@ -63,24 +67,26 @@ void buildShore(World&w){Scene&S=w.s;const bool lo=gDetail<.8f;
       s.coat=under?0:mix(.35f,1.f,film);s.coatRough=mix(.42f,.055f,smooth(.15f,.95f,film));s.coatIor=1.333f;
       float fo=under?0:foamAt(p.x,p.z,h.pix);if(fo>0){s.base=mix(s.base,oklch(.90f,.022f,70),fo);s.coat*=1-fo;s.rough=.5f;}};w.mSand=S.mat(m);}
   {Medium m;m.ior=1.335f;m.sigA=[]{vec3 T=oklch(.80f,.075f,195);float D=.85f;return vec3(-std::log(T.x)/D,-std::log(T.y)/D,-std::log(T.z)/D);}();w.dSea=S.medium(m);}
-  {Material m;m.name="sea";m.kind=MK::DIELECTRIC;m.medium=w.dSea;m.eval=[](const Hit&h,Surf&s){vec3 p=h.p;float far=length(vec2(p.x,p.z-3.7f));float foam=h.A.x;float rough=.0f;
+  {Material m;m.name="sea";m.noCard=true;m.kind=MK::DIELECTRIC;m.medium=w.dSea;m.eval=[](const Hit&h,Surf&s){vec3 p=h.p;float far=length(vec2(p.x,p.z-3.7f));float foam=h.A.x;float rough=.0f;
       if(p.z>-4.6f)foam=std::max(foam,foamAt(p.x,p.z,h.pix));
       if(far>4.2f&&!s.sh){float gx,gz,lost;float k=smooth(-2.4f,-6.f,p.z)*.9f+.10f;float minL=std::max(.10f,h.pix*3.2f);seaGrad(p.x,p.z,minL,gx,gz,lost);float gzv=smooth(.02f,.25f,std::fabs(h.wo.y))*.5f+.5f;s.n=normalize(h.ns-vec3(gx,0,gz)*(k*gzv));rough=std::sqrt(std::sqrt(sat(2*lost*k*k)));}
       else if(!s.sh&&h.pix<.004f){s.n=bump(h.ns,p,std::max(.0012f,h.pix),[](vec3 q){return .00016f*n2(q.x*31,q.z*37,81)+.00005f*n2(q.x*90,q.z*90,82);});}
       s.rough=std::max(.032f,std::min(.34f,rough));
       float br=1;if(foam>0){float md=n2(p.x*60,p.z*60,83)*.5f+.5f;foam=sat(foam*1.25f-.22f*md);if(h.pix<.0022f&&!s.sh){float c=1100/3.2f;Vor v=worley(vec3(p.x*c,.5f,p.z*c),.8f);Vor v2=worley(vec3(p.x*c*.42f,3.5f,p.z*c*.42f),.9f);vec3 q=normalize(vec3(v.c.x-p.x*c,.55f,v.c.z-p.z*c)*vec3(-1,1,-1));vec3 q2=normalize(vec3(v2.c.x-p.x*c*.42f,.6f,v2.c.z-p.z*c*.42f)*vec3(-1,1,-1));float k=(1-smooth(.0008f,.0022f,h.pix))*sat(foam*1.5f);s.n=normalize(mix(s.n,normalize(q+q2*.8f),.55f*k));br=1-.30f*k*smooth(.25f,.05f,v.f2-v.f1);}}
-      float deep=smooth(6.f,60.f,far)*.055f;s.frost=std::max(foam*.96f,deep);if(s.sh)return;
-      if(foam>deep){s.base=oklch(.93f,.018f,75)*br;s.trans=oklch(.90f,.035f,70)*.35f;s.spec=.9f;s.rough=.34f;}else{s.base=oklch(.50f,.055f,215);s.spec=.2f;s.rough=std::max(s.rough,.2f);}};w.mSea=S.mat(m);}
+      float cr=h.A.y;float deep=std::max(smooth(-4.2f,-8.f,p.z)*mix(.42f,.16f,smooth(20.f,70.f,far)),.66f*smooth(.05f,.75f,cr));s.frost=std::max(foam*.96f,deep);if(s.sh)return; // suspended bubbles and sand make the wave body milky: it glows where the sun shines through the crest
+      if(foam>deep){s.base=oklch(.93f,.018f,60)*(br*.80f);s.trans=oklch(.92f,.030f,60)*.62f;s.spec=.9f;s.rough=.34f;}else{s.base=oklch(.44f,.070f,mix(262.f,232.f,cr));s.trans=oklch(.74f,.055f,215)*(.62f*smooth(.45f,1.f,cr));s.spec=.9f;s.ior=1.34f;s.rough=std::max(s.rough,.16f);}};w.mSea=S.mat(m);}
   {Material m;m.name="bubble";m.thin=true;m.eval=[](const Hit&h,Surf&s){float c=std::fabs(dot(h.ns,h.wo));float F=frDiel(c,1.333f);float R=2*F/(1+F);s.alpha=std::min(.97f,R*1.15f+.03f);s.alphaTint=vec3(1);float t=480+190*noise(h.p*330.f)+120*h.ns.y;s.base=mix(oklch(.97f,.012f,80),filmColor(t*std::sqrt(1-(1-c*c)/1.77f)),.32f);s.metal=1;s.rough=.05f;};w.mFoamBubble=S.mat(m);}
   // ---- sand mesh: dense under the camera's view, stretched outwards ----
   {int NU=lo?520:1300,NV=lo?460:1150;Mesh m=gridMesh(NU,NV,[&](float u,float v){float a=u*2-1,b=v*2-1;float x=-.1f+2.1f*a+42*std::pow(std::fabs(a),7.f)*(a<0?-1:1);float z=1.35f+1.85f*b+(b<0?-46*std::pow(-b,6.f):28*std::pow(b,8.f));return vec3(x,sandH(x,z),z);});
     m.normals();for(auto&n:m.N)if(n.y<0)n=-n;for(auto&f:m.F)if(cross(m.P[f[1]]-m.P[f[0]],m.P[f[2]]-m.P[f[0]]).y<0)std::swap(f[1],f[2]);S.add(m,w.mSand);}
   // ---- water mesh: polar grid around the camera foot, rows spaced by projected distance ----
-  {Mesh m=cached("sea3",[&]{int NA=lo?760:2200,NR=lo?700:2000;Mesh m;const vec3 O(-.1f,0,3.72f);const float hc=.62f,A=80*PI/180;m.P.resize((size_t)(NA+1)*(NR+1));m.A.resize(m.P.size());std::vector<char> ok(m.P.size(),1);
-      pfor(NR+1,[&](size_t j){float t=j/float(NR);float ang=mix(24.f*PI/180,.012f*PI/180,std::pow(t,.92f));float r=hc/std::tan(ang);for(int i=0;i<=NA;i++){float a=(i/float(NA)*2-1);a=A*(.42f*a+.58f*a*a*a);float x=O.x+r*std::sin(a),z=O.z-r*std::cos(a);size_t id=j*(NA+1)+i;float sp=std::max(r*A*2/NA*.6f,r*r/hc*(24.f*PI/180/NR));float fo=0,le=0,leS=0;float y;
-          if(z>-1.0f){y=waterAt(x,z);if(frontZ(x)-z<-.03f)ok[id]=0;}else{y=waterAt(x,z);float k=smooth(-3.2f,-5.5f,z);if(k>0){float bh=0;for(auto&b:BR){float hb=breaker(b,x,z,fo,le);bh+=hb;leS+=le;}y+=k*(bh+seaH(x,z,std::max(.35f,sp*3))*smooth(-4,-14.f,z));}}
-          m.P[id]=vec3(x,y,z+leS);m.A[id]=vec4(fo,0,0,0);}});
-      auto T=[&](uint32_t a,uint32_t b,uint32_t c){if(ok[a]&&ok[b]&&ok[c]){if(cross(m.P[b]-m.P[a],m.P[c]-m.P[a]).y<0)std::swap(b,c);m.F.push_back({a,b,c});}};
+  {Mesh m=cached("sea5",[&]{const int NA=lo?760:2000,NB=lo?620:1500,NZ=lo?90:260;Mesh m;const vec3 O(-.1f,0,3.72f);const float hc=.62f,A=78*PI/180;std::vector<float> rows; // z = const rows: even in projected height, with extra rows through every breaker
+      {std::vector<float> R0;for(int j=0;j<=NB;j++){float ang=mix(24.f*PI/180,.012f*PI/180,std::pow(j/float(NB),.92f));R0.push_back(hc/std::tan(ang));}for(auto&b:BR){float c=O.z-b.z,hw=1.15f+b.H;for(int k=0;k<=NZ;k++)R0.push_back(c-hw+2*hw*k/NZ);}std::sort(R0.begin(),R0.end());for(float r:R0)if(rows.empty()||r-rows.back()>1e-3f)rows.push_back(r);}
+      const int NR=rows.size()-1;m.P.resize((size_t)(NA+1)*(NR+1));m.A.resize(m.P.size());std::vector<char> ok(m.P.size(),1);
+      pfor(NR+1,[&](size_t j){float r=rows[j];for(int i=0;i<=NA;i++){float a=(i/float(NA)*2-1);a=A*(.50f*a+.50f*a*a*a);float x=O.x+r*std::tan(a),z=O.z-r;size_t id=j*(NA+1)+i;float sp=std::max(r*A*2/NA*.6f,r*r/hc*(24.f*PI/180/NB));float fo=0,le=0,leS=0,cr=0;float y;
+          if(z>-1.0f){y=waterAt(x,z);if(frontZ(x)-z<-.03f)ok[id]=0;}else{y=waterAt(x,z);float k=smooth(-2.6f,-4.6f,z);if(k>0){float bh=0;for(auto&b:BR){le=0;float hb=breaker(b,x,z,fo,le,cr);bh+=hb;leS+=le;}y+=k*(bh+seaH(x,z,std::max(.30f,sp*3))*smooth(-3.5f,-12.f,z));}}
+          m.P[id]=vec3(x,y,z+leS);m.A[id]=vec4(fo,cr,0,0);}});
+      auto T=[&](uint32_t a,uint32_t b,uint32_t c){if(ok[a]&&ok[b]&&ok[c])m.F.push_back({a,b,c});};
       for(int j=0;j<NR;j++)for(int i=0;i<NA;i++){uint32_t a=j*(NA+1)+i;T(a,a+1,a+NA+2);T(a,a+NA+2,a+NA+1);}m.normals();return m;});S.add(m,w.mSea);}
   // ---- bubbles: hemispheres riding on the foam, packed by size ----
   {Spheres b;Rng r(9);float c=.0024f;const float X0=-2.0f,X1=2.0f,Z0=-.25f,Z1=1.45f;for(float z=Z0;z<Z1;z+=c)for(float x=X0;x<X1;x+=c){float px=x+r.f()*c,pz=z+r.f()*c;float d=frontZ(px)-pz;if(d<-.002f)continue;float f=foamAt(px,pz,0);if(f<.30f)continue;if(r.f()>f*(lo?.45f:.8f))continue;float R=.0009f*std::pow(std::max(.0025f,r.f()),-.33f);R=std::min(R,.0052f);if(R>.0022f&&r.f()<.45f)R*=.6f;b.P.push_back(vec4(px,waterAt(px,pz)+R*.30f,pz,R));}

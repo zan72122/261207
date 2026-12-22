@@ -27,16 +27,16 @@ struct Surf { vec3 base{.5f},emit{0},specTint{1},sheen{0},trans{0},alphaTint{1},
   vec3 hairSigma{0}; float hairBm=.3f,hairBn=.3f; float film=0,filmLam=560,filmN=1.55f; /* structural colour: strength, normal-incidence peak (nm), effective index */ };
 enum class MK { SURFACE, DIELECTRIC, HAIR };
 struct Medium { vec3 sigA{0}; float sigS=0,g=0,ior=1.31f,disp=0; std::function<float(vec3)> dens; /*0..1 multiplier*/ };
-struct Material { std::string name; MK kind=MK::SURFACE; std::function<void(const Hit&,Surf&)> eval; int medium=-1; bool caustic=false; bool thin=false; int sssGroup=-1; float glint=1; /* gain on mirror images of area lights (film-style eye light) */ };
+struct Material { std::string name; MK kind=MK::SURFACE; std::function<void(const Hit&,Surf&)> eval; int medium=-1; bool caustic=false; bool thin=false; int sssGroup=-1; bool noCard=false; /* studio cards neither light nor mirror in it (sand, sea) */ float glint=1; /* gain on mirror images of area lights (film-style eye light) */ };
 
 struct QuadLight { vec3 c,u,v,n; vec3 L; bool camVisible=true; float area; float spread=1; }; // emits along +n
 struct PointLight { vec3 p; float r; vec3 I; };           // small sphere, L=I/(pi r^2)
 struct Sun { vec3 dir{0,1,0}; vec3 E{0}; float cosA=.9999f,sinA=.01f; }; // dir = towards sun
 // procedural sky baked to a table (built by sky.cpp from a ray-marched cloud field); importance sampled by the renderer
-struct SkyMap { int w=0,h=0; std::vector<vec3> px; static constexpr int CU=192,CV=64; std::vector<float> cdf; float meanL=0;
+struct SkyMap { int w=0,h=0; std::vector<vec3> px; static constexpr int CU=192,CV=64; std::vector<float> cdf; float meanL=0; int ww=0,wh=0; std::vector<vec3> win; float gain=1; static constexpr float WA=.92f,WE=.50f; // sharp window round the sun: +-WA rad azimuth, 0..WE rad elevation
   static vec2 uv(vec3 d){float el=std::asin(clampf(d.y,-1,1));return {std::atan2(d.x,-d.z)/(2*PI)+.5f,std::sqrt(std::max(0.f,el)/(PI*.5f))};}
   static vec3 dir(float u,float v){float el=v*v*PI*.5f,a=(u-.5f)*2*PI;return {std::sin(a)*std::cos(el),std::sin(el),-std::cos(a)*std::cos(el)};}
-  vec3 eval(vec3 d)const{vec2 q=uv(d);float x=q.x*w-.5f,y=clampf(q.y*(h-1),0,h-1.001f);int i=(int)std::floor(x),j=(int)y;float a=x-i,b=y-j;auto G=[&](int p,int r){return px[(size_t)r*w+((p%w)+w)%w];};return mix(mix(G(i,j),G(i+1,j),a),mix(G(i,j+1),G(i+1,j+1),a),b);}
+  vec3 eval(vec3 d)const{if(ww){float az=std::atan2(d.x,-d.z),el=std::asin(clampf(d.y,-1,1));if(std::fabs(az)<WA*.999f&&el<WE*.999f){float x=(az/WA*.5f+.5f)*ww-.5f,y=std::max(0.f,el/WE)*(wh-1);int i=std::clamp((int)std::floor(x),0,ww-2),j=std::min(wh-2,(int)y);float a=sat(x-i),b=y-j;auto G=[&](int p,int r){return win[(size_t)r*ww+p];};return mix(mix(G(i,j),G(i+1,j),a),mix(G(i,j+1),G(i+1,j+1),a),b)*gain;}}vec2 q=uv(d);float x=q.x*w-.5f,y=clampf(q.y*(h-1),0,h-1.001f);int i=(int)std::floor(x),j=(int)y;float a=x-i,b=y-j;auto G=[&](int p,int r){return px[(size_t)r*w+((p%w)+w)%w];};return mix(mix(G(i,j),G(i+1,j),a),mix(G(i,j+1),G(i+1,j+1),a),b)*gain;}
   void build(){std::vector<float> f(CU*CV);cdf.assign(CU*CV+1,0);double s=0;for(int j=0;j<CV;j++)for(int i=0;i<CU;i++){float L=0;for(int k=0;k<9;k++){float y=(j+(k/3+.5f)/3)/CV,a=((i+(k%3+.5f)/3)/CU-.5f)*2*PI,r=std::sqrt(1-y*y);L+=lum(eval({std::sin(a)*r,y,-std::cos(a)*r}));}f[j*CU+i]=L/9+1e-4f;s+=f[j*CU+i];}meanL=s/(CU*CV);for(int i=0;i<CU*CV;i++)cdf[i+1]=cdf[i]+f[i]/s;}
   vec3 sample(float r,vec2 u,float&pdf)const{int k=std::min<int>(CU*CV-1,std::max<int>(0,int(std::upper_bound(cdf.begin(),cdf.end(),r)-cdf.begin())-1));int j=k/CU,i=k%CU;float y=(j+u.y)/CV,a=((i+u.x)/CU-.5f)*2*PI,q=std::sqrt(std::max(0.f,1-y*y));pdf=(cdf[k+1]-cdf[k])*CU*CV/(2*PI);return {std::sin(a)*q,y,-std::cos(a)*q};}
   float pdf(vec3 d)const{if(d.y<=0)return 0;int j=std::min(CV-1,int(d.y*CV)),i=std::clamp(int((std::atan2(d.x,-d.z)/(2*PI)+.5f)*CU),0,CU-1);int k=j*CU+i;return (cdf[k+1]-cdf[k])*CU*CV/(2*PI);} };

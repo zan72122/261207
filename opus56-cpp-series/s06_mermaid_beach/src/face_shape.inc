@@ -7,7 +7,7 @@
   T("chin/chin-width-decr",.25f);T("chin/chin-bones-decr",.20f);T("chin/chin-prominent-incr",.06f);
   LR("cheek/@-cheek-bones-incr",.22f);LR("cheek/@-cheek-trans-up",.20f);LR("ears/@-ear-scale-decr",.35f);LR("ears/@-ear-wing-decr",.45f);
   // expression units: wonder and a small smile
-  T("face/mouthSmileLeft",.40f);T("face/mouthSmileRight",.36f);T("face/cheekSquintLeft",.14f);T("face/cheekSquintRight",.14f);T("face/browInnerUp",.16f);T("face/eyeWideLeft",FE("WI",.45f));T("face/eyeWideRight",FE("WI",.45f));T("face/jawOpen",FE("JO",.0f));
+  T("face/mouthSmileLeft",FE("SM",.58f));T("face/mouthSmileRight",FE("SM",.58f)*.94f);T("face/cheekSquintLeft",.20f);T("face/cheekSquintRight",.20f);T("face/browInnerUp",.05f);T("face/browOuterUpLeft",.12f);T("face/browOuterUpRight",.12f);T("face/eyeWideLeft",FE("WI",.45f));T("face/eyeWideRight",FE("WI",.45f));T("face/jawOpen",FE("JO",.0f));
   // ---- own sculpt pass (rest space, dm) ----
   {vec3 eC[2];float eR=0;for(int e=0;e<2;e++){vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[e?"helper-r-eye":"helper-l-eye"])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}eC[e]=(lo+hi)*.5f;eR=(hi.x-lo.x)*.5f;}
    std::vector<char> eyeV(H.P.size(),0);for(auto&f:H.F)if(f.grp==H.gid["helper-r-eye"]||f.grp==H.gid["helper-l-eye"])for(auto v:f.v)eyeV[v]=1;

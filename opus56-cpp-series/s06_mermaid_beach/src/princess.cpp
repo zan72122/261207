@@ -24,7 +24,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.rig();
   H.world=xfT(PELVIS)*xfR({0,1,0},-27*PI/180)*xfR({0,0,1},-10*PI/180)*xfR({1,0,0},-3*PI/180)*xfS(.1f)*xfT(-H.jc("joint-pelvis"));
   // seated on her left hip, weight on the left arm; the spine curves back upright, the head turns towards the drops
-  H.rot("spine04",{0,0,1},4);H.rot("spine03",{0,0,1},4.5f);H.rot("spine02",{0,0,1},4);H.rot("spine02",{1,0,0},1.5f);H.rot("spine01",{0,0,1},2.5f);H.rot("spine01",{1,0,0},1.5f);H.rot("spine01",{0,1,0},-3);H.rot("neck01",{1,0,0},5);H.rot("neck02",{0,1,0},-3);H.rot("neck03",{0,1,0},-3);H.rot("head",{0,1,0},-6);H.rot("head",{0,0,1},4.5f);H.rot("head",{1,0,0},1);
+  H.rot("spine04",{0,0,1},4);H.rot("spine03",{0,0,1},4.5f);H.rot("spine02",{0,0,1},4);H.rot("spine02",{1,0,0},1.5f);H.rot("spine01",{0,0,1},2.5f);H.rot("spine01",{1,0,0},1.5f);H.rot("spine01",{0,1,0},-3);H.rot("neck01",{1,0,0},5);H.rot("neck02",{0,1,0},-3);H.rot("neck03",{0,1,0},-3);H.rot("head",{0,1,0},-6);H.rot("head",{0,0,1},4.5f);H.rot("head",{1,0,0},FE("HP",-5.f));
   H.rot("clavicle.R",{0,0,1},-3);H.rot("clavicle.R",{0,1,0},8);H.rot("clavicle.L",{0,0,1},9);
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
   // right hand: open, palm up, receiving
@@ -69,7 +69,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     vec3 col=oklch(lab.x,lab.y,lab.z);
     vec3 lipc=oklch(.635f+.03f*fine,.112f,20.f);{float seam=std::exp(-sqr((Q.y-lipC.y-.004f)/.022f));lipc=mix(lipc,oklch(.46f,.105f,20),.40f*seam);};col=mix(col,lipc,lips*.80f);
     nail=smooth(.35f,.65f,nail);vec3 nc=oklch(.775f,.090f,12.f);col=mix(col,nc,nail);
-    {float sm=smooth(-.02f,.14f,scalpMask(Q));col=mix(col,oklch(.50f,.075f,55),.75f*sm);}
+    {float sm=smooth(-.02f,.14f,scalpMask(Q));col=mix(col,oklch(.60f,.070f,60),.55f*sm);}
     {vec2 l=sd->L[f[0]]*h.bary.x+sd->L[f[1]]*h.bary.y+sd->L[f[2]]*h.bary.z;col=mix(col,oklch(.30f,.045f,42),.72f*sat(l.x));col=mix(col,oklch(.56f,.075f,38),.45f*sat(l.y));}
     s.base=col;s.sss=true;s.sssW=mix(.60f,.80f,lips);s.sssMfp=mix(vec3(1.55f,.62f,.34f),vec3(1.2f,.4f,.3f),lips)*.001f;
     // --- specular: oilier T-zone, moist lips, lacquered nails

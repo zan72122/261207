@@ -4,10 +4,10 @@
 #include <map>
 #include <sys/stat.h>
 static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
-static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.72f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
+static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.90f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
   m["full"]=C({-.12f,.66f,3.75f},{-.14f,.47f,0},29.5f,1920,1080,.004f);
   m["princess"]=C({-.10f,.78f,2.6f},{.30f,.60f,.05f},27,1200,1500,.006f);
-  m["portrait"]=C({-.42f,.86f,1.55f},{.355f,.795f,.02f},17,1440,1800,.006f);
+  m["portrait"]=C({-.50f,.76f,1.55f},{.355f,.775f,.02f},17,1440,1800,.006f);
   m["tail"]=C({-.42f,.62f,1.75f},{-.22f,.14f,.10f},26,1800,1200,.004f);
   m["fluke"]=C({-.95f,.62f,1.9f},{-1.0f,.52f,-.05f},24,1200,1200,.004f);
   m["knee"]=C({-.25f,.62f,1.25f},{-.05f,.20f,.18f},22,1500,1000,.004f);
@@ -23,6 +23,8 @@ static void lights(World&w,bool studio){Scene&s=w.s;vec3 hd=princess().eyeC[0]*.
   s.sun.sinA=.010f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.125f,58,E("SI",7.0f));
   // KEY on her: glow of the western cloud bank wrapped round from camera-left (soft, apricot), plus a small eye light
   card({E("KX",-2.3f),E("KY",1.75f),E("KZ",2.1f)},{.25f,.62f,.05f},.95f,.75f,lightcol(E("KC",.052f),E("KH",58),E("KI",2.5f)),.6f);
+  // FILL from the lavender eastern sky, camera right
+  if(E("FI",.8f)>0)card({E("FX",2.6f),1.5f,2.4f},{.35f,.62f,.05f},1.1f,.9f,lightcol(.045f,295,E("FI",.8f)),.8f);
   // RIM from behind left / right: stretches the sun's glow along hair, shoulder and cheek
   card({-1.9f,1.25f,-1.7f},{.33f,.72f,.0f},.45f,.55f,lightcol(.115f,56,E("RI",9.f)),.35f);
   card({2.1f,1.7f,-1.6f},{.45f,.70f,.0f},.45f,.55f,lightcol(.090f,28,E("RR",5.f)),.35f);

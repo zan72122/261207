@@ -68,20 +68,21 @@ struct Renderer {
       if(maxc(T)<1e-3f)return vec3(0);q.o=h.p+d*2e-5f;left-=h.t+2e-5f;if(left<=0)return T;}
     return vec3(0);}
   // ---- light selection ----
+  static bool&NC(){static thread_local bool b=false;return b;} // set by the last scattering vertex: cards off
   struct LSample { vec3 wi; float dist; vec3 L; float pdf; bool mis=false; bool sun=false; };
   float envW(vec3 n,bool hemi)const{return S.sky.w?S.sky.meanL*2*PI*(hemi?.35f+.3f*n.y:.5f):0;}
   float quadW(const QuadLight&q,vec3 p,vec3 n,bool hemi){vec3 d=q.c-p;float d2=length2(d);if(dot(p-q.c,q.n)<=1e-4f)return 0;float ext2=q.area*.25f;float dd=std::sqrt(d2);float cl=std::max(.15f,dot(-d,q.n)/std::max(dd,1e-6f));float cs=1;if(hemi){cs=dot(d,n)/dd+std::sqrt(ext2)/dd;if(cs<=0)return 0;cs=clampf(cs,.05f,1);}return lum(q.L)*q.area*cl*cs/(d2+ext2);}
   float ptwt(size_t i,vec3 p){return ptW[i]/(length2(S.pts[i].p-p)+.01f);}
   float sunW(vec3 n,bool hemi){return lum(S.sun.E)*(hemi?std::max(0.f,dot(n,S.sun.dir))*.9f+.05f:.5f);}
   bool sampleLight(vec3 p,vec3 n,bool hemi,Sampler&sm,LSample&o){
-    float w[98];int nq=S.quads.size(),np=std::min<int>(S.pts.size(),64);float sum=0;w[0]=sunW(n,hemi);sum=w[0];for(int i=0;i<nq;i++)sum+=w[1+i]=quadW(S.quads[i],p,n,hemi);for(int i=0;i<np;i++)sum+=w[1+nq+i]=ptwt(i,p);sum+=w[1+nq+np]=envW(n,hemi);
+    float w[98];int nq=NC()?0:S.quads.size(),np=std::min<int>(S.pts.size(),64);float sum=0;w[0]=sunW(n,hemi);sum=w[0];for(int i=0;i<nq;i++)sum+=w[1+i]=quadW(S.quads[i],p,n,hemi);for(int i=0;i<np;i++)sum+=w[1+nq+i]=ptwt(i,p);sum+=w[1+nq+np]=envW(n,hemi);
     if(sum<=0)return false;vec2 us=sm.d2(),u=sm.d2();float r=us.x*sum;int k=0,N=2+nq+np;for(;k<N-1;k++){if(r<w[k])break;r-=w[k];}while(w[k]<=0){if(--k<0)return false;}float ps=w[k]/sum;
     if(k==N-1){float pe;o.wi=S.sky.sample(clampf(us.y,0,.999999f),u,pe);if(hemi&&dot(o.wi,n)<=0)return false;o.dist=1e4f;o.L=S.env(o.wi);o.pdf=ps*pe;o.mis=true;return o.pdf>0;}
     if(k==0){Frame f(S.sun.dir);vec2 d=uniDisk(u)*S.sun.sinA;o.wi=normalize(S.sun.dir+f.t*d.x+f.b*d.y);o.dist=200;o.L=S.sun.E;o.pdf=ps;o.sun=true;return true;}
     if(k<=nq){auto&q=S.quads[k-1];vec3 x=q.c+q.u*(2*u.x-1)+q.v*(2*u.y-1);vec3 d=x-p;float d2=length2(d);o.dist=std::sqrt(d2);o.wi=d/o.dist;float c=dot(-o.wi,q.n);if(c<=1e-4f)return false;o.L=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);o.pdf=ps*d2/(c*q.area);o.dist*=.9999f;o.mis=true;return true;}
     auto&q=S.pts[k-1-nq];vec3 x=q.p+uniSphere(u)*q.r;vec3 d=x-p;float d2=length2(d);o.dist=std::sqrt(d2);o.wi=d/o.dist;o.dist=std::max(1e-4f,o.dist-q.r*2.5f);o.L=q.I/d2;o.pdf=ps;return true;}
-  float quadPdf(int i,vec3 p,vec3 n,bool hemi,float t,float c){int nq=S.quads.size(),np=std::min<int>(S.pts.size(),64);float sum=sunW(n,hemi),wi=0;for(int k=0;k<nq;k++){float w=quadW(S.quads[k],p,n,hemi);sum+=w;if(k==i)wi=w;}for(int k=0;k<np;k++)sum+=ptwt(k,p);sum+=envW(n,hemi);return sum>0?wi/sum*t*t/(c*S.quads[i].area):0;}
-  float envPdf(vec3 p,vec3 n,bool hemi,vec3 d){if(!S.sky.w)return 0;int nq=S.quads.size(),np=std::min<int>(S.pts.size(),64);float e=envW(n,hemi),sum=sunW(n,hemi)+e;for(int k=0;k<nq;k++)sum+=quadW(S.quads[k],p,n,hemi);for(int k=0;k<np;k++)sum+=ptwt(k,p);return e/sum*S.sky.pdf(d);}
+  float quadPdf(int i,vec3 p,vec3 n,bool hemi,float t,float c){int nq=NC()?0:S.quads.size(),np=std::min<int>(S.pts.size(),64);float sum=sunW(n,hemi),wi=0;for(int k=0;k<nq;k++){float w=quadW(S.quads[k],p,n,hemi);sum+=w;if(k==i)wi=w;}for(int k=0;k<np;k++)sum+=ptwt(k,p);sum+=envW(n,hemi);return sum>0?wi/sum*t*t/(c*S.quads[i].area):0;}
+  float envPdf(vec3 p,vec3 n,bool hemi,vec3 d){if(!S.sky.w)return 0;int nq=NC()?0:S.quads.size(),np=std::min<int>(S.pts.size(),64);float e=envW(n,hemi),sum=sunW(n,hemi)+e;for(int k=0;k<nq;k++)sum+=quadW(S.quads[k],p,n,hemi);for(int k=0;k<np;k++)sum+=ptwt(k,p);return e/sum*S.sky.pdf(d);}
   // ---- principled surface ----
   struct BS { Frame f; vec3 wo,F0,diff,trans,sheen; float ax,ay,coat,ca,cF0,sr; float pd,pt,ps,pc; float specI,film,fLam,fN;
     vec3 F0at(float c)const{if(film<=0)return F0;return mix(F0,filmColor(fLam*std::sqrt(std::max(.05f,1-(1-c*c)/(fN*fN)))),film);}
@@ -121,7 +122,7 @@ struct Renderer {
 
   struct Aov { vec3 alb{0},nrm{0}; float depth=0; };
   vec3 trace(Ray ray,Sampler&sm,Aov&av){
-    vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1;float gl=1;bool avDone=false;vec3 avb(1);
+    NC()=false;vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1;float gl=1;bool avDone=false;vec3 avb(1);
     auto add=[&](vec3 c){c=c*beta;if(!(c.x>=0&&c.y>=0&&c.z>=0)||!std::isfinite(c.x+c.y+c.z))return;if(hadDiff){float m=maxc(c);if(m>clampV)c*=clampV/m;}else{float m=maxc(c);if(m>200)c*=200/m;}L+=c;};
     for(int depth=0;depth<maxDepth;){
       Hit h;h.t=INF;bool ok=isect(ray,h,INF,~0u);float tmax=ok?h.t:60.f;int med=ms.top();
@@ -136,11 +137,12 @@ struct Renderer {
             if(depth>3){float q=std::min(.96f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}}
         beta*=vexp(M.sigA*-std::min(tmax,20.f));}
       if(!ok){vec3 e=S.env?S.env(ray.d):vec3(0);{float w=1;if(!spec&&!caus){float pl=envPdf(lastP,lastN,hemi,ray.d);w=lastPdf/(lastPdf+pl);}if(!(caus&&S.sky.w))add(e*w);} /* light through water after a diffuse bounce is already counted by the straight shadow ray */if(spec&&!hadDiff&&dot(ray.d,S.sun.dir)>S.sun.cosA)add(S.sun.E/(PI*sqr(S.sun.sinA)));if(!avDone){av.alb=avb*vmin(e,vec3(1));}break;}
-      if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0);if(c<=0||(prim&&!q.camVisible)){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
+      if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0);if(c<=0||(prim&&!q.camVisible)||NC()){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
         vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(!caus){float w=1;if(!spec){float pl=quadPdf(qi,lastP,lastN,hemi,length(h.p-lastP),c);w=lastPdf/(lastPdf+pl);}if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
       auto&mt=S.mats[h.mat];Surf s;s.n=h.ns;s.T=h.T;if(mt.eval)mt.eval(h,s);
       if(mt.thin&&s.alpha<1&&sm.r()>=s.alpha){beta*=s.alphaTint;ray.o=h.p+ray.d*2e-5f;ray.tn=0;if(++pass>80)break;continue;}
       if(maxc(s.emit)>0&&!(s.nee&&hadDiff))add(s.emit);
+      NC()=mt.noCard;
       if(mt.kind==MK::DIELECTRIC&&!(s.frost>0&&sm.r()<s.frost)){
         auto&M=S.media[mt.medium];bool ent=dot(ray.d,h.ng)<0;vec3 gn=ent?h.ng:-h.ng;vec3 n=s.n;if(dot(n,gn)<0)n=-n;if(dot(ray.d,n)>-1e-3f)n=normalize(n+gn*(1e-2f-dot(ray.d,n)*-1.f>0?.0f:0)+(-ray.d)*(dot(ray.d,n)+.02f));if(dot(ray.d,n)>=0)n=gn;
         float ior=M.ior;if(M.disp>0){if(chan<0){chan=std::min(2,int(sm.r()*3));vec3 c(0);c[chan]=beta[chan]*3;beta=c;}ior+=M.disp*(chan-1);}
