@@ -184,9 +184,9 @@ for r in range(R_):
     rr=rb+a_+a_*np.sin(ph*th+.6*np.sin(th*3)); P_=np.stack([cen[0]+np.sin(th)*rr,np.full(C_,max(.008,H-Ltot*t_*.985)),cen[2]+np.cos(th)*rr*.97],1); init.append(wp if r==0 else P_*1.0 if r>2 else wp*(1-r/3)+P_*(r/3))
 init=np.vstack(init); json.dump(dict(C=C_,R=R_,rv=rv,rw=rw.tolist(),pin=wp.ravel().tolist(),cone=cone,init=init.ravel().tolist()),open('build/cloth_in.json','w')); print(subprocess.run(['node','tools/settle.mjs'],capture_output=True,text=True))
 cl=np.fromfile('build/cloth_out.f4','f4').reshape(-1,3); out['cloth']=dict(x=cl,pin=wp,rw=rw[:,None],par=np.array([[C_,R_,rv,H]+cone]).T)
-# --- 花びらの重ね（布の (u,v,張り出し) 座標で持ち、布に追従）
+# --- 花びらの重ね（布の (u,v,張り出し) 座標で持ち、布に追従）。瓦のように右の縁が必ず隣の左の縁の上に来る傾きを付け、内側の縁が突き抜けないようにする
 pet=acc(); PV=[];PA=[];PI=[];nv=0
 for ly,(n_,L_,wd,off,ph_) in enumerate([(8,.66,.43,.009,.0),(8,.47,.38,.021,.5)]):
     for k in range(n_):
-        a=(k+ph_+.5)/n_; Lk=L_*(1+.07*np.sin(k*2.3)); U,V=np.meshgrid(np.linspace(-1,1,25),np.linspace(0,1,40)); w_=np.interp(V,[0,.12,.35,.6,.8,.92,1],[.80,.84,.98,1.,.78,.46,.03])*wd/n_*(1.55 if ly==0 else 1.45); vv=.004+V*Lk; uu=a+U*w_*(1-.10*V); of=(off+.0050*(k%2))*(.52+.48*s3_(V/.20))+.010*V+.012*V*(U**2)+.030*np.clip(V-.72,0,1)**1.5+.004*np.cos(U*5)*V; PV.append(np.stack([uu%1,vv,of],-1).reshape(-1,3)); PA.append(np.stack([U*.5+.5,V,np.full_like(U,ly),np.full_like(U,rng.random())],-1).reshape(-1,4)); i=np.arange(1000).reshape(40,25); PI.append(tri(np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4))+nv); nv+=1000
+        a=(k+ph_+.5)/n_; Lk=L_*(1+.07*np.sin(k*2.3)); U,V=np.meshgrid(np.linspace(-1,1,25),np.linspace(0,1,40)); w_=np.interp(V,[0,.12,.35,.6,.8,.92,1],[.80,.84,.98,1.,.78,.46,.03])*wd/n_*(1.55 if ly==0 else 1.45); vv=.004+V*Lk; uu=a+U*w_*(1-.10*V); of=off*(.52+.48*s3_(V/.20))+((.005,.015)[ly]+.0095*U)*s3_(V/.30)+.010*V+.012*V*(U**2)+.030*np.clip(V-.72,0,1)**1.5+.004*np.cos(U*5)*V; PV.append(np.stack([uu%1,vv,of],-1).reshape(-1,3)); PA.append(np.stack([U*.5+.5,V,np.full_like(U,ly),np.full_like(U,rng.random())],-1).reshape(-1,4)); i=np.arange(1000).reshape(40,25); PI.append(tri(np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4))+nv); nv+=1000
 out['petal']=dict(uv=np.vstack(PV),a=np.vstack(PA),i=np.vstack(PI)); print('petal',nv); pickle.dump(out,open('build/dress.pkl','wb'))

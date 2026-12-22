@@ -23,7 +23,7 @@ vec3 shadeIce(IceI s){
  float ph=.35+1.5*pow(sat(dot(-s.v,uSun)*.5+.5),2.);vec3 glow=(amb*1.18+sl*.42*ph)*mix(DEEP,ICEW,sat(.25+s.milk+inn.x+inn.y));
  vec3 c=mix(bg*ext,glow,sat(sc));{float rm=1.-smoothstep(.10,.62,sat(dot(s.n,s.v)));c*=mix(vec3(1.),vec3(.30,.60,.70),rm*rm*.85*s.melt);} // 明るい窓の前でも、縁は暗い広間を映して締まる
  // 表面の霜・彫り跡（乾いた稜線は白く散る）
- float fr=s.frost*(1.-s.melt);vec3 sN=normalize(N+(n3(s.p*9.).xyz-.5)*.20*s.snowy+(n3(s.p*23.).xyz-.5)*.18*s.snowy);{float g1=smoothstep(2.4,.6,length(fwidth(s.p))*620.);if(s.snowy*g1>.01){vec3 a=n3(s.p*88.).xyz-.5,b=n3(s.p*190.+.3).xyz-.5;sN=normalize(sN+(a*.55+b*.45)*s.snowy*g1);}}vec3 sE=mix(amb*1.05,irr(s.p,sN)*1.12+irr(s.p,-s.v)*.16,s.snowy);vec3 snow=mix(ICEW,SNOWW,s.snowy)*(aoTint(sE,mix(1.,s.ao,s.snowy))+sl*(max(dot(sN,uSun),0.)*.78+.16));c=mix(c,snow,sat(fr*.97));
+ float fr=s.frost*(1.-s.melt);vec3 sN=normalize(N+(n3(s.p*9.).xyz-.5)*.20*s.snowy+(n3(s.p*23.).xyz-.5)*.18*s.snowy);{float g1=smoothstep(2.4,.6,length(fwidth(s.p))*620.);if(s.snowy*g1>.01){/* 升目に沿うと布目に見えるので、斜めに回した座標で読む */const mat3 RA=mat3(.36,.48,-.80,-.80,.60,0.,.48,.64,.60),RB=mat3(.60,0.,.80,.64,.60,-.48,-.48,.80,.36);vec3 a=n3(RA*s.p*61.).xyz-.5,b=n3(RB*s.p*143.+.3).xyz-.5;sN=normalize(sN+(a*.55+b*.45)*s.snowy*g1);}}vec3 sE=mix(amb*1.05,irr(s.p,sN)*1.12+irr(s.p,-s.v)*.16,s.snowy);vec3 snow=mix(ICEW,SNOWW,s.snowy)*(aoTint(sE,mix(1.,s.ao,s.snowy))+sl*(max(dot(sN,uSun),0.)*.78+.16));c=mix(c,snow,sat(fr*.97));
  c*=mix(vec3(1.),SHADOWC*1.8,(1.-s.ao)*.65);
  float dryS=1.-.80*s.snowy*(1.-s.melt);F*=dryS;c=c*(1.-F)+envR(s.p,reflect(-s.v,N),rough)*F*mix(.5,1.,s.ao);
  c+=sl*dryS*(specB(N,s.v,uSun,max(rough,.09),.018)+specB(normalize(s.n+w*2.5),s.v,uSun,.05,.018)*.8);

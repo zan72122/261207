@@ -128,7 +128,7 @@ def face_forms(P,k=1.):
     for t in np.linspace(0,1,41):
         c_=A_*(1-t)**2+2*C_*t*(1-t)+B_*t*t; e=np.hypot(X-c_[0],P[:,1]-c_[1]); w=e<d_; g=2*(C_-A_)*(1-t)+2*(B_-C_)*t; g/=np.linalg.norm(g); d_[w]=e[w]; tt[w]=t; si[w]=(X[w]-c_[0])*-g[1]+(P[w,1]-c_[1])*g[0]
     fade=smooth(tt/.18)*smooth((1.-tt)/.22); D_+=N_*((-.0034*np.exp(-(d_/.034)**2)+.0060*np.exp(-((d_-.060)/.045)**2)*(si>0))*fade*fr*k)[:,None]
-    jaw=smooth((-dy+.10)/.40)*smooth((X-.12)/.25)*(P[:,1]>J['neck_01'][1]+.55); D_[:,0]-=sg*X*.050*jaw*smooth((P[:,2]-ex_[2]+1.05)/.5)*k
+    jaw=smooth((-dy+.10)/.40)*smooth((X-.12)/.25)*smooth((P[:,1]-J['neck_01'][1]-.20)/.65); D_[:,0]-=sg*X*.050*jaw*smooth((P[:,2]-ex_[2]+1.05)/.5)*k
     return P+D_
 Y=face_forms(Y); N=normals(Y,quads)
 # 唇: ほほえみの形で上下の唇のすき間を正面から測り（奥行き図）、寄せて閉じる（口角に暗いすき間を残さない）
