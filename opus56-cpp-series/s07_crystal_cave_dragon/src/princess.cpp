@@ -28,6 +28,7 @@ static void solvePinch(Human&H,const std::string&s,float gap,FingerPose&F){ // g
   Rng r(5);float cb=cost(best);for(int it=0;it<60000;it++){FingerPose q=best;float sc=20*std::pow(.02f,it/60000.f);int f=r.i(3),k=r.i(5);q.a[f][k]+=r.n()*sc;if(r.f()<.5f)q.a[r.i(3)][r.i(5)]+=r.n()*sc;float c=cost(q);if(c<cb){cb=c;best=q;}}F=best;
   vec3 c1,n1,c2,n2;fk(1,F.a[0],c1,n1);fk(2,F.a[1],c2,n2);printf("pinch cost %.4f gap %.3f dm\n",cb,length(c1-c2));for(int f=0;f<3;f++)printf("  f%d %.1f %.1f %.1f / %.1f tw %.1f\n",f+1,F.a[f][0],F.a[f][1],F.a[f][2],F.a[f][3],F.a[f][4]);vec3 dd=normalize(c2-c1);printf("  opposition %.2f %.2f\n",dot(n1,dd),-dot(n2,dd));}
 static vec3 padWorld(Human&H,const Pad&p){return H.world.pt(H.B[p.bone].G.pt(p.c));}
+static float E2(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
 Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Human&H=p->H;H.load();
   auto T=[&](const char*n,float w){H.target(n,w);};auto LR=[&](std::string n,float w){for(const char*s:{"l","r"}){std::string q=n;size_t k=q.find('@');q.replace(k,1,s);H.target(q,w);}};
   // body: slender adult proportions
@@ -38,8 +39,8 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   // kneeling: the pelvis is lowered, legs stay hidden under the gown. Body faces the dragon, turned about 50 deg from the camera axis.
   const float YAW=58;H.world=xfR({0,1,0},YAW*PI/180)*xfS(.1f);{vec3 pv=H.world.pt(H.jc("joint-pelvis"));H.world=xfT(vec3(gPrincessAt.x,.330f,gPrincessAt.z)-pv)*H.world;}
   auto LRr=[&](const char*b,vec3 ax,float d){H.rot(b,ax,d);};
-  LRr("spine05",{1,0,0},8);LRr("spine04",{1,0,0},6);LRr("spine03",{1,0,0},4);LRr("spine02",{1,0,0},2);LRr("spine01",{1,0,0},3);LRr("spine02",{0,1,0},-3);
-  LRr("neck01",{1,0,0},1);LRr("neck02",{0,1,0},-4);LRr("neck03",{0,1,0},-5);LRr("head",{0,1,0},-7);LRr("head",{0,0,1},6.5f);LRr("head",{1,0,0},11);
+  LRr("spine05",{1,0,0},8);LRr("spine04",{1,0,0},6);LRr("spine03",{1,0,0},4);LRr("spine02",{1,0,0},2);LRr("spine01",{1,0,0},3);
+  LRr("neck01",{1,0,0},-3);LRr("neck02",{0,1,0},-1);LRr("neck03",{1,0,0},-3);LRr("head",{0,1,0},E2("HY",8));LRr("head",{0,0,1},E2("HZ2",5));LRr("head",{1,0,0},E2("HX",-5));
   H.rot("clavicle.R",{0,0,1},-3);H.rot("clavicle.R",{0,1,0},16);H.rot("clavicle.L",{0,0,1},2);
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
   const bool test=getenv("STUDIO")!=nullptr; // form check: arms down, gaze straight
@@ -53,7 +54,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}
-  vec3 look=mix(dragonEyes(),gCandy,.35f);for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);if(test)p->eyeAxis[e]=normalize(H.world.vec(H.B[H.b("head")].G.vec({0,-.02f,1})));}
+  vec3 look=mix(dragonEyes(),gCandy,.35f);for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);if(test)p->eyeAxis[e]=normalize(H.world.vec(H.B[H.b("head")].G.vec({0,-.02f,1})));vec3 l=xfInv(H.world*H.B[H.b("head")].G).vec(p->eyeAxis[e]);l=normalize(l);printf("gaze in head: lateral %.1f vertical %.1f deg\n",std::atan2(l.x,l.z)*180/PI,std::asin(l.y)*180/PI);}
   return *p;}
 vec3 leftPalm(vec3&n){Human&H=princess().H;auto J=[&](const char*k){return H.world.pt(H.jpos(k));};HandRest r=handRest(H,".L");H.solve();n=normalize(H.world.vec(H.B[H.b("wrist.L")].G.vec(r.pn)));vec3 w=J("wrist.L"),k=(J("finger2-1.L")+J("finger5-1.L"))*.5f;return mix(w,k,.74f)+n*.013f;}
 std::string poseKey(){static std::string k;if(k.size())return k;uint32_t h=5;for(auto&p:princess().H.W){int q[3]={(int)(p.x*20000),(int)(p.y*20000),(int)(p.z*20000)};for(int v:q)h=hashc(h,v);}char b[16];snprintf(b,16,"p%08x",h);return k=b;}

@@ -53,6 +53,7 @@ void buildMaterials(World&w){Scene&s=w.s;
       float v=fbm(p*1.6f,4),v2=fbm(p*9.f+vec3(4),3);
       vec3 rock=mix(oklch(.36f,.040f,292),oklch(.50f,.045f,325),sat(.5f+.8f*v));rock=mix(rock,oklch(.62f,.060f,30),.35f*smooth(.25f,.7f,v2));
       {float b=std::fabs(noise(vec3(p*.9f)+vec3(v*.6f))*9);float bd=b-std::floor(b);rock=mix(rock,oklch(.72f,.045f,300),.22f*smooth(.55f,.72f,bd)*smooth(1.f,.86f,bd)*smooth(-.1f,.3f,v)*smooth(.8f,1.4f,length(p-gDragonSeat)));} // agate-like banding
+      {float ds=length(p-gDragonSeat);float bo=smooth(.62f,.45f,ds);vec3 lil=mix(oklch(.60f,.050f,310),oklch(.76f,.050f,345),sat(.5f+.9f*v2));lil=mix(lil,oklch(.88f,.030f,320),.7f*smooth(.10f,.0f,std::fabs(noise(p*5.f+vec3(2*v2)))));rock=mix(rock,lil,bo);}
       vec3 sand=mix(oklch(.70f,.038f,325),oklch(.82f,.030f,20),sat(.5f+.7f*v2));{Vor c=worley(p*150.f);sand=sand*(.80f+.40f*c.id.x);sand=mix(sand,oklch(.72f,.11f,mix(290.f,345.f,c.id.y)),c.id.z<.12f?.7f:0.f);}
       s.base=mix(rock,sand,onF);s.rough=mix(.62f,.55f,onF);s.spec=.8f;s.coat=mix(.35f,0,onF);s.coatRough=.25f;if(wet>0){s.base=s.base*mix(1.f,.55f,wet);s.coat=wet;s.coatRough=.05f;}
       sparkle(h,s,420.f,.010f+.02f*onF,.8f);};w.mRock=s.mat(m);}
