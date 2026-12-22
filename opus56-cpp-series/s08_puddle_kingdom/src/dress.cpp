@@ -48,7 +48,7 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
   auto weave=[](vec2 q,float pix){ // satin weave micro relief, q in mm
     if(pix>.00045f)return 0.f;float a=std::sin(q.x*2*PI/.22f),b=std::sin(q.y*2*PI/.30f+(std::floor(q.x/.22f)*2.2f));return .000010f*(a*.6f+.4f*b);};
   Material sat_;sat_.name="satin";sat_.eval=[=](const Hit&h,Surf&s){float v=h.uv.y;vec3 p=h.p;float n=fbm(p*6.f,3);
-    vec3 c=mix(oklch(.800f,.082f,306),oklch(.665f,.128f,276),smooth(.08f,.95f,v+.06f*n));c*=1+.05f*n;s.base=c;s.rough=.36f;s.spec=1.3f;s.specTint=oklch(.94f,.04f,300);s.aniso=.55f;s.sheen=oklch(.90f,.06f,325)*.24f;s.sheenRough=.38f;s.trans=c*.26f;
+    vec3 c=mix(oklch(.825f,.070f,310),oklch(.700f,.100f,281),smooth(.08f,.95f,v+.06f*n));c*=1+.05f*n;s.base=c;s.rough=.36f;s.spec=1.3f;s.specTint=oklch(.94f,.04f,300);s.aniso=.55f;s.sheen=oklch(.90f,.06f,325)*.24f;s.sheenRough=.38f;s.trans=c*.26f;
     if(h.pix<.0012f){float L=1.1f;vec2 q(h.uv.x*3500.f,v*L*1000.f);Frame f(h.ns,h.T);float e=.03f;float h0=weave(q,h.pix),hu=weave({q.x+e,q.y},h.pix),hv=weave({q.x,q.y+e},h.pix);vec3 n1=normalize(h.ns-f.t*((hu-h0)/(e*.001f))-f.b*((hv-h0)/(e*.001f)));s.n=bump(n1,p,.004f,[](vec3 q){return .00045f*fbm(q*38.f,2);});}};
   int mSat=S.mat(sat_);
   Material bod=sat_;bod.name="bodiceSatin";auto Qs=std::make_shared<std::vector<vec3>>();auto Fs=std::make_shared<std::vector<std::array<uint32_t,3>>>();

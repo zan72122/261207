@@ -17,7 +17,7 @@ static void streetMats(World&w){Scene&S=w.s;
       else if(k.kind==3){wet=1;L-=.03f;}
       else if(k.kind==4){s.metal=c==ZINC||c==BRASS?1:0;wet=.8f;if(h.pix<.002f)s.n=bump(h.ns,p,.001f,[&](vec3 q){return .00015f*fbm(q*60.f,2);});}
       else if(k.kind==5){vec3 b=oklch(L,C,k.h);s.base=b*.75f;s.trans=b*.35f;s.sheen=vec3(.05f);s.rough=.8f;return;}
-      else if(k.kind==6){float g=worley(p*95.f).id.x;L+=.10f*(g-.5f)+.02f*n;wet=1;L-=.09f;C+=.006f;s.n=bump(h.ns,p,std::max(.0008f,h.pix*.7f),[&](vec3 q){return .0006f*fbm(q*60.f,3);});}
+      else if(k.kind==6){float g=worley(p*170.f).id.x;L+=.075f*(g-.5f)*(1-smooth(.0015f,.005f,h.pix))+.02f*n;wet=1;L-=.09f;C+=.006f;s.n=bump(h.ns,p,std::max(.0008f,h.pix*.7f),[&](vec3 q){return .0006f*fbm(q*60.f,3);});}
       else if(k.kind==7){L+=.05f*f;s.n=bump(h.ns,p,.002f,[&](vec3 q){return .004f*fbm(q*60.f,3);});}
       s.base=oklch(sat(L),C,k.h+8*j);if(wet>0){s.coat=wet*(.55f+.45f*smooth(-.2f,.3f,n))*(c==GRANITE?smooth(.1f,.8f,h.ng.y)*.6f+.4f:1.f);s.coatRough=.09f+.12f*smooth(-.1f,.5f,noise(p*5.f));s.coatIor=1.33f;}};w.mPaint=S.mat(m);}
   {Material m;m.name="sett";m.eval=[](const Hit&h,Surf&s){vec3 p=h.po;float j=h.ia.x,t=h.ia.y;vec3 q=p+vec3(j*31,t*17,j*7);float n=fbm(q*9.f,4);float grain=worley(q*150.f).id.x-.5f;
@@ -28,7 +28,7 @@ static void streetMats(World&w){Scene&S=w.s;
       if(h.pix<.006f)s.n=bump(h.ns,p,std::max(.0007f,h.pix*.7f),[&](vec3 e){vec3 q=e+vec3(j*31,t*17,j*7);return .0011f*fbm(q*30.f,3)+(h.pix<.001f?.00016f*noise(q*240.f):0);});};w.mStone=S.mat(m);}
   {Material m;m.name="joint";m.eval=[](const Hit&h,Surf&s){vec3 p=h.p;float n=fbm(p*12.f,4);float mo=smooth(-.05f,.3f,fbm(p*3.f+vec3(4),3));vec3 c=mix(oklch(.30f+.05f*n,.025f,70),oklch(.42f+.06f*n,.085f,128),mo*.8f);float far=smooth(8.f,14.f,length(vec2(p.x,p.z)));if(far>0){float st=.5f+.5f*std::cos(p.x*60+3*std::sin(p.z*3))*std::cos(p.z*62);c=mix(c,oklch(.42f+.06f*st+.05f*n,.020f,270),far);}s.base=c;s.rough=.7f;s.coat=.8f;s.coatRough=.10f+.12f*smooth(-.2f,.4f,n);s.coatIor=1.33f;s.n=bump(h.ns,p,std::max(.002f,h.pix),[&](vec3 q){return .003f*fbm(q*40.f,3);});};w.mGround=S.mat(m);}
   {Material m;m.name="shopglass";m.thin=true;m.eval=[](const Hit&h,Surf&s){float c=std::fabs(dot(h.ns,h.wo));s.alpha=sat(.075f+.92f*std::pow(1-c,5.f));s.base=oklch(.96f,.012f,220);s.metal=1;s.rough=.015f;s.alphaTint=oklch(.985f,.008f,190);if(!s.sh)s.n=bump(h.ns,h.p,.01f,[](vec3 q){return .0006f*noise(q*3.f);});};w.mGlass=S.mat(m);}
-  {Material m;m.name="pane";m.eval=[](const Hit&h,Surf&s){s.base=oklch(.24f,.035f,245);s.rough=.5f;s.coat=1;s.coatIor=2.1f;s.coatRough=.03f;s.n=bump(h.ns,h.p,.01f,[](vec3 q){return .0010f*noise(q*4.f);});};w.mPane=S.mat(m);}
+  {Material m;m.name="pane";m.eval=[](const Hit&h,Surf&s){s.base=oklch(.24f,.035f,245);s.rough=.5f;s.coat=h.p.z<-20?.25f:1.f;s.coatIor=2.1f;s.coatRough=h.p.z<-20?.4f:.03f;s.n=bump(h.ns,h.p,.01f,[](vec3 q){return .0010f*noise(q*4.f);});};w.mPane=S.mat(m);}
   {Material m;m.name="glow";m.eval=[](const Hit&h,Surf&s){float n=fbm(h.p*2.1f,3);float v=smooth(.2f,2.3f,h.p.y);s.base=oklch(.80f,.08f,75);s.rough=.8f;s.emit=mix(lightcol(.12f,58,1.0f),lightcol(.095f,78,2.6f),sat(v+.3f*n))*h.A.x;};w.mGlow=S.mat(m);}
 }
 // window with stone surround, recessed frame, mullions, panes, sill, optional shutters. origin at bottom centre on the wall plane, +z outwards
