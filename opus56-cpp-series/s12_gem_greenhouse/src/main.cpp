@@ -6,7 +6,7 @@
 static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.63f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({E("CX",.10f),E("CY",1.42f),E("CZ",4.75f)},{E("AX",-.06f),E("AY",1.36f),0},E("CF",35),1920,1080,.006f),"全景"};
+  m["full"]={C({E("CX",.05f),E("CY",1.36f),E("CZ",4.20f)},{E("AX",-.06f),E("AY",1.20f),0},E("CF",35),1920,1080,.006f),"全景"};
   m["princess"]={C({-.12f,1.46f,3.05f},{.24f,1.26f,.15f},29,1200,1500,.007f),"プリンセスの寄り"};
   m["portrait"]={C({E("PX",-.20f),1.56f,1.75f},{E("PA",.30f),E("PB",1.535f),.10f},E("PF",14.5f),1440,1800,.005f),"顔の寄り"};
   m["eyes"]={C({-.20f,1.56f,1.75f},{.325f,1.545f,.13f},4.6f,1500,1000,.0025f),"瞳の寄り"};
@@ -15,7 +15,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   m["cloche"]={C({-.62f,1.18f,3.02f},{-1.52f,.98f,1.80f},24,1500,1100,.006f),"釣鐘ガラスと苗"};
   m["drift"]={C({-.10f,.52f,3.05f},{-.98f,.08f,1.55f},28,1600,1000,.004f),"吹きだまり"};
   m["body"]={C({.0f,1.3f,3.9f},{.35f,.95f,0},30,1000,1300,0),"pose check"};
-  for(const char*n:{"headF","head34","headL"})m[n]=m["portrait"];return m;}
+  for(const char*n:{"headF","head34","headL","headP"})m[n]=m["portrait"];return m;}
 static void lights(World&w){Scene&s=w.s;
   // KEY: afternoon sun from the left and slightly behind — through roof glass, leaves and gems, grazing her face
   s.sun.dir=normalize(vec3(-E("SX",.66f),E("SY",.62f),-E("SZ",.34f)));s.sun.sinA=.0075f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.055f,76,E("SI",17.f));
@@ -33,9 +33,9 @@ static void lights(World&w){Scene&s=w.s;
   s.causticTargets={{vec3(0,.9f,.6f),2.6f},{vec3(0,.9f,-3.2f),2.8f}};s.causticY=-.03f;}
 int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{if(i+1>=argc){printf("missing value for %s\n",a.c_str());exit(1);}return std::string(argv[++i]);};auto nf=[&]{return (float)atof(nx().c_str());};
     if(a=="--shot")shot=nx();else if(a=="--parts")parts=nx();else if(a=="--spp")o.spp=nf();else if(a=="--scale")o.scale=nf();else if(a=="--out")o.out=nx();else if(a=="--crop"){o.cx0=nf();o.cy0=nf();o.cx1=nf();o.cy1=nf();}
-    else if(a=="--detail")gDetail=nf();else if(a=="--exposure")ex=nf();else if(a=="--time")o.timeLimit=nf();else if(a=="--photons")o.photons=nf();else if(a=="--photonr")o.photonR=nf();else if(a=="--adaptive")o.adaptive=nf();else if(a=="--cache")gCache=nx();else if(a=="--post")mode="post";else if(a=="--bloom")o.bloom=nf();else if(a=="--depth")o.maxDepth=nf();else if(a=="--data")gData=nx();else if(a=="--nodenoise")o.denoise=false;else if(a=="--clamp")o.clamp=nf();else {printf("unknown %s\n",a.c_str());return 1;}}
+    else if(a=="--detail")gDetail=nf();else if(a=="--exposure")ex=nf();else if(a=="--time")o.timeLimit=nf();else if(a=="--photons")o.photons=nf();else if(a=="--photonr")o.photonR=nf();else if(a=="--adaptive")o.adaptive=nf();else if(a=="--cache")gCache=nx();else if(a=="--post")mode="post";else if(a=="--bloom")o.bloom=nf();else if(a=="--hairkeep")o.hairKeep=nf();else if(a=="--depth")o.maxDepth=nf();else if(a=="--data")gData=nx();else if(a=="--nodenoise")o.denoise=false;else if(a=="--clamp")o.clamp=nf();else {printf("unknown %s\n",a.c_str());return 1;}}
   mkdir(gCache.c_str(),0755);auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot].c;if(ex>0)c.exposure=ex;if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
-  if(shot.rfind("head",0)==0){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=shot=="headF"?0:(shot=="headL"?75:38);a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.1f;c.up=u;c.fov=15.5f;c.w=900;c.h=1000;c.aperture=0;c.focus=1;}
+  if(shot.rfind("head",0)==0){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=shot=="headF"?0:(shot=="headL"?75:38);a*=PI/180;c.at=cen;if(shot=="headP"){vec3 d=normalize(shots()["portrait"].c.pos-cen);c.pos=cen+d*1.1f;c.up={0,1,0};}else c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.1f;if(shot!="headP")c.up=u;c.fov=15.5f;c.w=900;c.h=1000;c.aperture=0;c.focus=1;}
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
-  if(has("prin"))buildPrincess(w,0);if(has("hall"))buildGreenhouse(w);if(has("garden"))buildGarden(w);if(has("tree"))buildFruitTree(w);if(has("plants"))buildPlants(w);if(has("props"))buildProps(w);if(has("basket"))buildBasket(w);if(has("drift"))buildDrifts(w,true);if(has("rain"))buildGemRain(w);
+  if(has("prin"))buildPrincess(w,0);else if(has("face"))buildPrincess(w,1);if(has("hall"))buildGreenhouse(w);if(has("garden"))buildGarden(w);if(has("tree"))buildFruitTree(w);if(has("plants"))buildPlants(w);if(has("props"))buildProps(w);if(has("basket"))buildBasket(w);if(has("drift"))buildDrifts(w,true);if(has("rain"))buildGemRain(w);
   lights(w);if(!has("hall"))w.s.causticTargets.clear();printf("instances %zu objects %zu mats %zu\n",w.s.insts.size(),w.s.objs.size(),w.s.mats.size());renderScene(w.s,c,o);return 0;}
