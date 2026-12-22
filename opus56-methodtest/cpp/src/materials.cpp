@@ -14,7 +14,7 @@ void buildMaterials(World&w){Scene&s=w.s;
   {Medium m;m.ior=1.6f;m.disp=.03f;m.sigA=absorb(oklch(.72f,.16f,5),.012f);w.dGem=s.medium(m);}
   // --- ice ---
   auto ice=[&](const char*n,int med,float frostAmt,float reliefK,float rmin){Material m;m.name=n;m.kind=MK::DIELECTRIC;m.medium=med;m.caustic=true;m.eval=[=](const Hit&h,Surf&s){vec3 p=h.po;s.n=bump(h.ns,p,std::max(.0008f,h.pix*.7f),[&](vec3 q){return reliefK*iceRelief(q,h.pix);});float f=fbm(p*5.f+vec3(11),4);float g=fbm(p*34.f,2);float fr=smooth(.15f,.8f,f+.35f*g);s.rough=rmin+.22f*fr;s.frost=frostAmt*smooth(.35f,.95f,f+.5f*g);s.base=oklch(.94f,.022f,215);s.spec=.4f;};return s.mat(m);};
-  w.mIce=ice("ice",w.dIce,.35f,1.f,.02f);w.mIceFrost=ice("iceFrost",w.dIce,.65f,1.4f,.12f);w.mIceMelt=ice("iceMelt",w.dIce,.0f,.45f,.0f);
+  w.mIce=ice("ice",w.dIce,.35f,1.f,.02f);w.mIceFrost=ice("iceFrost",w.dIce,.65f,1.4f,.12f);w.mIceMelt=ice("iceMelt",w.dIce,.0f,.45f,.0f);w.mIceUni=ice("iceSwan",w.dUni,.40f,.8f,.05f);
   {Material m;m.name="iceBlock";m.kind=MK::DIELECTRIC;m.medium=w.dBlock;m.caustic=false;m.eval=[](const Hit&h,Surf&s){vec3 p=h.po;s.n=bump(h.ns,p,std::max(.002f,h.pix),[&](vec3 q){return .003f*fbm(q*7.f,3)+.0012f*fbm(vec3(q.x*30,q.y*5,q.z*30),2);});s.rough=.22f+.15f*smooth(-.3f,.6f,fbm(p*3.f,3));s.frost=.22f+.3f*smooth(0,.7f,fbm(p*4.f+vec3(5),3));s.base=oklch(.95f,.018f,215);s.trans=oklch(.9f,.03f,215)*.6f;s.spec=.4f;};w.mIceBlock=s.mat(m);}
   {Material m;m.name="crystal";m.kind=MK::DIELECTRIC;m.medium=w.dCrystal;m.eval=[](const Hit&h,Surf&s){s.rough=.0f;};w.mCrystal=s.mat(m);}
   {Material m;m.name="gem";m.kind=MK::DIELECTRIC;m.medium=w.dGem;m.eval=[](const Hit&h,Surf&s){s.rough=.0f;};w.mGem=s.mat(m);}

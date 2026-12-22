@@ -8,6 +8,10 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   m["full"]={C({.35f,1.42f,6.3f},{-.02f,1.36f,0},37,1920,1080,.006f),"全体像"};
   m["princess"]={C({-.35f,1.50f,3.1f},{.42f,1.18f,.1f},30,1200,1500,.008f),"プリンセス寄り"};
   m["dress"]={C({-.7f,1.25f,3.6f},{.52f,.78f,-.1f},32,1000,1200,0),"dress test"};
+  m["uni"]={C({-.55f,1.25f,3.9f},{-1.05f,.95f,.05f},32,1100,1000,0),"unicorn"};
+  m["unihead"]={C({.10f,1.62f,1.75f},{-.32f,1.55f,.15f},26,1000,1000,0),"unicorn head"};
+  m["swan"]={C({1.2f,1.45f,1.2f},{2.30f,1.20f,-1.55f},28,900,900,0),"swan"};
+  m["chand"]={C({.1f,1.9f,1.6f},{.18f,2.98f,-1.55f},28,1000,900,0),"chandelier"};
   m["face"]={C({-.38f,1.62f,1.75f},{.42f,1.53f,.12f},17,1200,1500,.006f),"顔"};
   m["melt"]={C({.55f,.75f,2.9f},{-.25f,.18f,.55f},30,1500,1000,.008f),"水たまりと花"};
   for(const char*n:{"headF","head34","headL"})m[n]=m["face"];
@@ -36,6 +40,6 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
   if(has("hall"))buildHall(w);
 #if 1
-  if(has("prin"))buildPrincess(w,0);
+  if(has("chand"))buildChandelier(w);if(has("uni"))buildUnicorn(w,false);if(has("swan"))buildSwan(w);if(has("water"))buildWaterFlowers(w);if(has("prin"))buildPrincess(w,0);
 #endif
   lights(w);renderScene(w.s,c,o);return 0;}
