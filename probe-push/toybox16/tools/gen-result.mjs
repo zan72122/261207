@@ -5,6 +5,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), J
 const { rooms } = J('rooms.json'), man = J('dist/manifest.json'), v = J('dist/verify.json'), all = [...v.A, ...v.B, ...v.C], ok = l => l.filter(t => t.pass).length, B = 'probe-push/toybox16/';
 const c = v.C.filter(t => t.name.startsWith('12.9: ')), live = id => c.find(t => t.name.startsWith(`12.9: ${id} `)), suite = id => v.B.find(t => t.name.startsWith(id + ' '));
 const mark = t => t ? (t.pass ? '合格' : '**不合格**') : '未実施';
+const fr = v.C.map(t => +(/(\d+)fps/.exec(t.detail) || [])[1]).filter(Boolean), fps = [Math.min(...fr), Math.max(...fr)];
 const ng = all.filter(t => !t.pass);
 fs.writeFileSync(path.join(root, 'RESULT.md'), `# toybox16（おもちゃ箱型・16体）結果
 
@@ -19,7 +20,9 @@ fs.writeFileSync(path.join(root, 'RESULT.md'), `# toybox16（おもちゃ箱型�
 2. 親が16部屋の割り振りを \`rooms.json\` と \`ASSIGNMENT.md\` に記録し、コミットした。
 3. subagent 16体を並列に起動した。各体に渡したのは、枠組みの約束 \`FRAMEWORK.md\` と、自分の部屋の割り振り \`assign/NN.md\` だけ。
 4. 16部品がそろってから、親が \`tools/build.mjs\` で組み立てた。部品の中身を手で書き換えたり、文章でつないだりはしていない。
-5. 親が全部屋の絵を目で見た。部屋14だけ、しぼんだ風船の見た目が「グロテスクな描写なし」に触れかねなかったので、同じ担当者に直してもらった（新しい subagent は起動していない）。
+5. 親が全部屋の絵を目で見て、遊びの回数も測った。次の2つは、同じ担当者に直してもらった（新しい subagent は起動していない）。
+   - 部屋14: しぼんだ風船が赤くしわしわで、「グロテスクな描写なし」に触れかねなかった。水色のつるっとしたゴム風船に変えた。
+   - 部屋07: とてもゆっくり払う子の模擬で、ごほうびまで34回かかった。弱い払いも数えるようにして8回になった。
 
 ## 16部屋の割り振りと成果物
 
@@ -45,6 +48,7 @@ ${rooms.map(r => `| ${r.id} | ${r.name} | ${r.phenomenon} | ${r.gesture} | \`${B
 | B 対照実験 | 統合版の中で、同じ乱数・同じコマ数の部屋を2つ並べ、片方だけお手本どおりに触って差を比べた。1部屋19項目（放置2・15・60秒でも動く、触って0.2秒以内に反応、1回の操作で絵と状態が変わる、ごほうびが2回起きる、でたらめ操作260回で壊れない・詰まらない など） | ${ok(v.B)} / ${v.B.length} 部屋 |
 | C 実時間の巡回 | 本物のタッチ入力で、箱 → 部屋 → お手本の操作でごほうび → 箱へ戻る、を1回の起動のまま16部屋続けた（1366×1024）。11インチ相当（1194×834、2倍密度）でも4部屋。最後に30秒放置 | ${ok(v.C)} / ${v.C.length} |
 
+- **ゆっくりな子でも届くか**: お手本の2.5倍の時間で触り、毎回3秒休む模擬（\`tools/slowkid.mjs\`）で、全部屋とも12回以内の操作で最初のごほうびに届いた（部屋07は修正後の値）
 - **エラーなし**: ${mark(c.find(t => /エラー/.test(t.name)))}（例外・コンソールエラー・外部通信が0件）
 - **タップ/ドラッグで状態が変わる**: 16部屋とも B と C の両方で確認
 - **放置でも動き続ける**: 16部屋とも B で60秒後まで確認。箱の画面も C で確認
@@ -55,7 +59,7 @@ ${rooms.map(r => `| ${r.id} | ${r.name} | ${r.phenomenon} | ${r.gesture} | \`${B
 
 ## 確かめていないこと
 
-- **iPad 実機と Safari での動作と滑らかさ。** 検査環境にはGPUも Safari もない。1コマの塗り面積は最大で画面約10枚分、画素の読み戻しは0回なので、iPad Pro 2020 で動く見込みはあるが、測ってはいない。重いときは部屋ごとに画質を自動で下げる。
+- **iPad 実機と Safari での動作と滑らかさ。** 検査環境にはGPUも Safari もない。1コマの塗り面積は最大で画面約10枚分、画素の読み戻しは0回なので、iPad Pro 2020 で動く見込みはあるが、測ってはいない。GPUなしの検査環境では毎秒 ${fps[0]}〜${fps[1]} コマだった（4つの検証を同時に走らせた状態）。重いときは部屋ごとに画質を自動で下げる。
 - **音。** 鳴らす処理にエラーがないことだけ確認した。耳では聞いていない。
 - **5歳児が実際に遊んだときの反応。**
 
