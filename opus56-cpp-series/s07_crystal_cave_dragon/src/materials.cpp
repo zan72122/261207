@@ -34,12 +34,12 @@ void buildMaterials(World&w){Scene&s=w.s;
           s.n=normalize(h.ns+w.t*dot(d,fr.t)+w.b*dot(d,fr.b));}}
       s.rough=.012f+.16f*smooth(.25f,.8f,patch)*frostK;s.frost=frostK*sat(.85f*smooth(.24f,-.02f,y)+.30f*smooth(.30f,.75f,patch));
       if(s.sh)return;s.base=frostCol;s.spec=.6f;s.trans=frostCol*.35f;};return s.mat(m);};
-  w.mQuartz=crystal("quartz",w.dQuartz,oklch(.92f,.018f,280),.45f,.25f,true);
+  w.mQuartz=crystal("quartz",w.dQuartz,oklch(.92f,.018f,280),.20f,.25f,true);
   w.mHero=crystal("heroQuartz",w.dHero,oklch(.93f,.015f,260),.03f,.02f,true);
-  w.mAmethyst=crystal("amethyst",w.dAmethyst,oklch(.80f,.075f,308),.45f,.22f,false);
-  w.mRose=crystal("rose",w.dRose,oklch(.88f,.055f,5),.45f,.22f,false);
-  w.mAqua=crystal("aqua",w.dAqua,oklch(.90f,.045f,200),.45f,.20f,false);
-  w.mCitrine=crystal("citrine",w.dCitrine,oklch(.92f,.065f,85),.45f,.20f,false);
+  w.mAmethyst=crystal("amethyst",w.dAmethyst,oklch(.80f,.075f,308),.20f,.22f,false);
+  w.mRose=crystal("rose",w.dRose,oklch(.88f,.055f,5),.20f,.22f,false);
+  w.mAqua=crystal("aqua",w.dAqua,oklch(.90f,.045f,200),.20f,.20f,false);
+  w.mCitrine=crystal("citrine",w.dCitrine,oklch(.92f,.065f,85),.20f,.20f,false);
   {Material m;m.name="selenite";m.kind=MK::DIELECTRIC;m.medium=w.dSelenite;m.eval=[](const Hit&h,Surf&s){vec3 p=h.po;float n=fbm(vec3(p.x*14,p.y*1.2f,p.z*14)+vec3(h.ia.w*31),3);if(!s.sh){Frame fr(h.no),w(h.ns);float e=std::max(.0012f,h.pix*.7f);auto H=[&](vec3 q){return .0010f*noise(vec3(q.x*60,q.y*2.f,q.z*60))+.0022f*fbm(vec3(q.x*9,q.y*2.4f,q.z*9),2);};float h0=H(p),hu=H(p+fr.t*e),hv=H(p+fr.b*e);s.n=normalize(h.ns-w.t*((hu-h0)/e)-w.b*((hv-h0)/e));}
       s.rough=.03f+.12f*smooth(-.1f,.6f,n);s.frost=.03f+.16f*smooth(.05f,.7f,n);if(s.sh)return;s.base=oklch(.90f,.022f,245);s.trans=oklch(.88f,.035f,240)*.55f;s.spec=.7f;};w.mSelenite=s.mat(m);}
   // ---------------- druse: small crystals that cover the rock, shaded as translucent surfaces. UV.y = height 0..1, A = (hue, tone, seed, size)
@@ -54,7 +54,9 @@ void buildMaterials(World&w){Scene&s=w.s;
       vec3 rock=mix(oklch(.36f,.060f,298),oklch(.50f,.075f,325),sat(.5f+.8f*v));rock=mix(rock,oklch(.62f,.075f,345),.35f*smooth(.25f,.7f,v2));
       {float b=std::fabs(noise(vec3(p*.9f)+vec3(v*.6f))*9);float bd=b-std::floor(b);rock=mix(rock,oklch(.72f,.045f,300),.22f*smooth(.55f,.72f,bd)*smooth(1.f,.86f,bd)*smooth(-.1f,.3f,v)*smooth(.8f,1.4f,length(p-gDragonSeat)));} // agate-like banding
       {float ds=length(p-gDragonSeat);float bo=smooth(.62f,.45f,ds);vec3 lil=mix(oklch(.60f,.050f,310),oklch(.76f,.050f,345),sat(.5f+.9f*v2));lil=mix(lil,oklch(.88f,.030f,320),.30f*smooth(.08f,.0f,std::fabs(noise(p*3.f+vec3(1.2f*v2)))));rock=mix(rock,lil,bo);}
-      vec3 sand=mix(oklch(.72f,.050f,298),oklch(.86f,.036f,335),sat(.5f+.7f*v2));{Vor c=worley(p*150.f);sand=sand*(.80f+.40f*c.id.x);sand=mix(sand,oklch(.72f,.11f,mix(290.f,345.f,c.id.y)),c.id.z<.16f?.8f:0.f);}
+      vec3 sand=mix(oklch(.72f,.050f,298),oklch(.86f,.036f,335),sat(.5f+.7f*v2));{Vor c=worley(p*150.f);sand=sand*(.80f+.40f*c.id.x);float cf=c.id.z<.16f?.8f:0.f;
+        if(h.pix<.0009f){float k=smooth(.0009f,.0005f,h.pix);Vor g=worley(p*vec3(620.f,620.f,620.f)+vec3(2));vec3 fine=mix(oklch(.70f,.050f,300),oklch(.90f,.030f,338),g.id.x);if(g.id.y<.10f)fine=oklch(.70f,.115f,mix(285.f,350.f,g.id.z));fine=fine*(.72f+.28f*smooth(.62f,.25f,g.f1));vec3 coarse=mix(sand,oklch(.72f,.11f,mix(290.f,345.f,c.id.y)),cf*.45f);sand=mix(sand,mix(coarse,fine,.68f),k);cf*=1-k;} // close up: real grain size, about 1.6 mm
+        sand=mix(sand,oklch(.72f,.11f,mix(290.f,345.f,c.id.y)),cf);}
       s.base=mix(rock,sand,onF);s.rough=mix(.62f,.55f,onF);s.spec=.8f;s.coat=mix(.35f,0,onF);s.coatRough=.25f;if(wet>0){s.base=s.base*mix(1.f,.72f,wet);s.coat=wet;s.coatRough=.05f;}
       sparkle(h,s,420.f,.010f+.035f*onF,.8f);};w.mRock=s.mat(m);}
   {Material m;m.name="gravel";m.eval=[](const Hit&h,Surf&s){float hue=h.A.x,t=h.A.y;s.base=oklch(.55f+.28f*t,.03f+.09f*h.A.z,hue)*.6f;s.trans=s.base*.8f;s.rough=.25f+.3f*t;s.spec=1.1f;s.coat=.7f;s.coatRough=.08f;s.n=bump(h.ns,h.po,std::max(.0004f,h.pix),[&](vec3 q){return .0006f*fbm(q*120.f,2);});};w.mGravel=s.mat(m);}
