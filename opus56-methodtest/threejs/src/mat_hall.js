@@ -18,7 +18,7 @@ vec3 snowShade(vec3 N,vec3 n,vec3 alb,float rough,float gl){vec3 V=normalize(uCa
  vec3 He=normalize(V+uEnvDir[0]);c+=gl*glint(vW+7.,He,px)*vI*1.2*smoothstep(.012,.003,px);
  float nv=max(dot(n,V),0.);c+=(e/PI)*envBRDF(vec3(.03),rough,nv)*.9;c+=uKeyCol*kv*specGGX(n,V,uKeyDir,max(rough,.45),vec3(.03));return c;}
 `;
-export function hallU(E, extra = {}) { return { uHeroC: { value: E.hero.c }, uHeroR: E.heroRU = E.heroRU || { value: 2.35 }, cSnow: { value: oklch(.93, .026, 208) }, cDeep: { value: oklch(.80, .055, 205) }, ...extra }; }
+export function hallU(E, extra = {}) { return { uHeroC: { value: E.hero.c }, uHeroR: E.heroRU = E.heroRU || { value: 2.35 }, cSnow: { value: oklch(.945, .021, 210) }, cDeep: { value: oklch(.80, .055, 205) }, ...extra }; }
 export function snowMat(E, kind) {
   const floor = kind === 'floor'; const scale = kind === 'wall';
   return E.mat({
@@ -36,7 +36,8 @@ void main(){vec3 N=normalize(vN);float px=length(fwidth(vW));seedRand();vec2 p=v
  vec3 c=snowShade(N,n,alb,mix(.65,.28,max(slush*.7,wet)),(1.-slush)*1.);emit(c,vW);}` : /* glsl */`
 void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float px=length(fwidth(vW));seedRand();float h=0.,cav=0.;
 #ifdef WALL
- vec2 q=vUv+vec2(vnoise(vec3(vUv*1.3,2.)),vnoise(vec3(vUv*1.3,4.)))*.35;vec2 r=mat2(.86,-.5,.5,.86)*q;vec2 c=cell2(r/vec2(.150,.062));float edge=smoothstep(.0,.35,sqrt(c.y)-sqrt(c.x));float fd=smoothstep(.05,.012,px);h+=min(c.x,1.)*.026*fd;cav=(1.-edge)*fd;
+ vec2 q=vUv+vec2(vnoise(vec3(vUv*1.3,2.)),vnoise(vec3(vUv*1.3,4.)))*.35;vec2 r=mat2(.86,-.5,.5,.86)*q;float fd=smoothstep(.05,.012,px);{vec2 w2=r/vec2(.17,.052);float s1=0.,sw=0.;vec2 f0=floor(w2);for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){vec2 o=f0+vec2(a,b);vec2 d=o+.5+.8*(hash33(ivec3(ivec2(o),7)).xy-.5)-w2;float w=exp(-dot(d,d)*3.2);float th=hash33(ivec3(ivec2(o),13)).x;s1+=w*(d.y*.75+.35*(th-.5));sw+=w;}h+=s1/max(sw,1e-3)*.0125*fd;cav=smoothstep(.1,.5,s1/max(sw,1e-3))*.5*fd;}
+ h+=(vnoise(vec3(r*vec2(9.,38.),3.))-.5)*.0042*fd;
  h+=(fbm(vW*26.,3)-.5)*.010*smoothstep(.03,.01,px);
 #else
  h+=(fbm(vW*30.,3)-.5)*.0085*smoothstep(.025,.008,px);h+=(vnoise(vW*90.)-.5)*.0014*smoothstep(.008,.003,px);

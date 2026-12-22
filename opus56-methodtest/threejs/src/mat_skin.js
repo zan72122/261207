@@ -19,12 +19,12 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  vec3 p=vR;float ax=abs(p.x);float face=smoothstep(1.42,1.45,p.y)*smoothstep(.03,.07,p.z);float px=length(fwidth(p));
  // 色: 低周波のまだら + 血色 + そばかす程度の微細むら
  float mot=fbm(p*vec3(90.),3)-.44,mot2=vnoise(p*420.)-.5,mot3=fbm(p*28.+5.,3)-.45;
- vec3 alb=cBase*(1.+.16*mot+.06*mot2);alb=mix(alb,cDeep,clamp(.10+.35*mot3,0.,.4));
+ vec3 alb=cBase*(1.+.09*mot+.05*mot2);alb=mix(alb,cDeep,clamp(.10+.20*mot3,0.,.3));
  float blush=gs(p,vec3(.046,1.506,.108),vec3(.022,.016,.05))*.40+gs(p,vec3(0.,1.508,.155),vec3(.010,.009,.012))*.24+gs(p,vec3(0.,1.455,.135),vec3(.014,.008,.02))*.14+gs(p,vec3(.030,1.558,.13),vec3(.017,.007,.03))*.24;
  blush+=gs(p,vec3(.074,1.525,.035),vec3(.012,.034,.026))*.5;blush+=vM.x*.55+gs(p,vec3(0.,1.36,.09),vec3(.09,.05,.05))*.08;
  alb=mix(alb,cBlush,clamp(blush*(.85+mot),0.,.85));
- {float fk=smoothstep(.80,.90,vnoise(p*310.+3.)*(.75+.4*vnoise(p*40.)))*gs(p,vec3(.022,1.515,.13),vec3(.034,.018,.06));alb=mix(alb,alb*vec3(.80,.66,.54),fk*.55);alb*=1.-.10*smoothstep(.55,.8,vnoise(p*150.+9.))*face;}
- {float ed=length((vec2(ax,p.y)-vec2(.0300,1.5449))/vec2(1.,.46))-.0118;float ln=smoothstep(.0020,.0002,abs(ed-.0004))*smoothstep(-.0005,.0022,p.y-1.5449)*step(.118,p.z);alb=mix(alb,vec3(.075,.045,.045),ln*.85);}
+ {float fk=smoothstep(.80,.90,vnoise(p*310.+3.)*(.75+.4*vnoise(p*40.)))*gs(p,vec3(.022,1.515,.13),vec3(.034,.018,.06));alb=mix(alb,alb*vec3(.80,.66,.54),fk*.55);alb*=1.-.04*smoothstep(.55,.8,vnoise(p*150.+9.))*face;}
+ {float ed=length((vec2(ax,p.y)-vec2(.0300,1.5449))/vec2(1.,.46))-.0118;float ln=smoothstep(.0024,.0002,abs(ed-.0005))*smoothstep(-.0005,.0022,p.y-1.5449)*step(.118,p.z);alb=mix(alb,vec3(.075,.045,.045),ln*.92);}
  // 目のくぼみ・まぶたの縁
  float lid=gs(p,vec3(.0300,1.5450,.140),vec3(.0165,.0085,.022));alb*=mix(vec3(1.),vec3(.93,.84,.84),lid*.55);
  // 唇
