@@ -38,4 +38,5 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";
   planSplash();if(has("cliff"))buildCliff(w);if(has("pool"))buildPool(w);if(has("falls"))buildFalls(w);if(has("clouds"))buildClouds(w);
   buildPrincess(w,parts);
   if(has("fish"))buildFish(w);if(has("splash"))buildSplash(w);if(has("flora"))buildFlora(w);
+  if(has("pool")||has("splash")){w.s.causticTargets.push_back({handCup().c-vec3(0,.02f,0),.26f});w.s.causticTargets.push_back({vec3(-.35f,-.2f,.55f),1.9f});w.s.causticY=-5;}
   lights(w);for(auto&v:w.s.vols)v->finish(SUN_DIR);renderScene(w.s,c,o);return 0;}

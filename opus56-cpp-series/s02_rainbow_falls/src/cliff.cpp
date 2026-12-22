@@ -24,7 +24,7 @@ void buildCliff(World&w){Rng r(71);auto&C=cols();
   region(-10.5f,10.5f,-11.5f,-1.2f,.40f,[&](vec2 p,Rng&r,Col&c){float x=p.x,z=p.y,u=z-cliffFront(x);if(u<-1.7f||u>1.7f)return false;float dx=x-FALL_X;float inF=1-smooth(FALL_W*.5f-.1f,FALL_W*.5f+.35f,std::fabs(dx));float T=cliffTop(x)+r.f(-.16f,.16f)*(1-inF);c.y0=-1.2f;
       if(u<.0f){c.y1=T;if(inF>.5f&&u>-.95f){c.y0=T-r.f(.7f,1.6f)-1.1f*std::fabs(noise({x*1.6f,z,4}));c.y1=T;}return true;}
       if(inF>.5f&&u<.42f){c.y0=T-r.f(.35f,1.25f);c.y1=T;return true;} // hanging lip
-      float hang=noise({x*.7f,9,z*.5f});if(inF<.1f&&u<.45f&&hang>.05f){c.y1=T-r.f(0,.5f);c.y0=r.f(.9f,2.6f);return true;}
+      float hang=noise({x*.7f,9,z*.5f});if(inF<.1f&&u<.45f&&hang>.05f){c.y1=T-r.f(0,.5f);c.y0=r.f(.9f,2.6f);if(c.y1-c.y0<1.1f)c.y0=-1.2f;return true;}
       float k=sat(u/1.5f);float h=(inF>.3f)?r.f(-.25f,.12f)*(1-k):(2.9f*std::pow(1-k,2.6f)*r.f(.45f,1.1f)+.55f*(1-k)*r.f(0,1.f)-.06f);if(h<-.05f)return false;c.y1=h;return true;});
   Mesh M;for(auto&c:C)addColumn(M,c,.006f,.020f,.30f,.85f);
   // foreground stubs: a small causeway at the left and right edges of the pool
