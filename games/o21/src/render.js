@@ -108,10 +108,11 @@ vec2 dom(vec2 p){ return (p-uDom.xy)/uDom.zw; }
 float H(vec2 p){ return texture(uHT,dom(p)).r; }
 vec3 irr(int k, vec2 p){ vec2 q=(p-vec2(-680.,-330.))/vec2(1360.,680.); q=clamp(q,.004,.996); q.y=(q.y+float(2-k))/3.; return toLin(texture(uIrr,q).rgb)*(k==0?4.:k==1?2.:2.)/.8; }
 float shadow(vec3 p){ float oc=0.; for(int i=1;i<=9;i++){ float s=float(i)*float(i)*1.05+3.; vec3 q=p+SUN*s; if(q.z>58.) break; oc=max(oc,smoothstep(0.,5.+s*.12,H(q.xy)-q.z)); } return 1.-oc; }
-float flame(vec2 q){ // q: x -1..1, y 0..1.4
-  float n=fbm(vec2(q.x*2.6,q.y*1.9-uT*1.55)+3.7)*.75+fbm(vec2(q.x*5.5+7.,q.y*3.6-uT*2.7))*.45;
-  float env=1.-smoothstep(.15,1.02,abs(q.x)+q.y*.20); float tongues=.62+.38*sin(q.x*7.+1.7*sin(uT*1.3+q.x*3.))*sin(uT*.9+q.x*2.);
-  return smoothstep(.02,.62,(env*(1.02+uFlare*.45)*tongues+.18-q.y*.86)*1.05-(1.-n)*.62); }
+float flame(vec2 q){ // q: x -1..1, y 0..1.4  三つの炎の舌がゆらぐ
+  float r=0.; for(int i=0;i<4;i++){ float k=float(i), ph=k*2.1, x0=-.60+k*.40+.05*sin(uT*1.7+ph), h=(.62+.22*sin(uT*2.3+ph*1.7)+.12*sin(uT*5.1+ph))*(i==1||i==2?1.25:.85)*(1.+uFlare*.35);
+    float y=q.y/h, sway=(vn(vec2(q.y*2.2-uT*2.4,ph))-.5)*.34*y; float w=.36*pow(max(0.,1.-y),.62)*smoothstep(-.18,.22,y)*(1.+uFlare*.2);
+    float d=abs(q.x-x0-sway)/max(w,.001); r=max(r,(1.-smoothstep(.0,1.05,d))*step(y,1.)*smoothstep(-.16,.10,y)*(.78+.22*vn(vec2(q.x*6.+ph,q.y*4.-uT*3.4)))); }
+  return r; }
 void main(){
   vec2 uv=mix(uView.xy,uView.zw,vUv); vec3 msk=texture(uMask,uv).rgb;
   vec3 day=toLin(texture(uDay,uv).rgb)*2.5, fire=toLin(texture(uFire,uv).rgb)*1.6, lamp=toLin(texture(uLamp,uv).rgb)*2.5;
@@ -155,10 +156,10 @@ void main(){
     if(cov<.999){ vec2 oc2=texture(uOC,q0).rg; float sv=smoothstep(.42,.86,dot(irr(0,P.xy),vec3(.33))); float vis=oc2.g>.001||texture(uOC,dom(P.xy+SUN.xy*60.)).g>.001?shadow(P+vec3(0.,0.,.5)):1.;
       float k=msk.b>.02?1.-msk.b:1.; dayK=mix(vec3(1.),vec3(.40,.44,.54),sv*(1.-vis)*k); dimK=mix(vec3(1.),vec3(.50,.42,.42),sat(oc2.r*1.25)*k); }
   }
-  vec3 c=(day*uWd*dayK+fire*uWf+lamp*uWl)*dimK;
+  vec3 c=(day*uWd*dayK+fire*uWf*mix(1.,.50,msk.r)+lamp*uWl)*dimK;
   // 窯の中の炎
-  if(msk.r>.01){ float ty=(OVY_+78.-CAM.y)/d.y; vec3 F=CAM+d*ty; vec2 q=vec2((F.x-385.)/90.,(F.z-14.)/84.); float f=flame(q)*smoothstep(-.06,.16,q.y+.05*sin(q.x*9.+uT));
-    vec3 fc=mix(vec3(1.3,.20,.02),vec3(1.9,.80,.12),smoothstep(.15,.9,f)); fc=mix(fc,vec3(2.2,1.45,.50),smoothstep(.72,1.,f)*smoothstep(.65,.0,q.y)); c=mix(c,fc*(.72+uFlare*.35),f*msk.r*.90);
+  if(msk.r>.01){ float ty=(OVY_+78.-CAM.y)/d.y; vec3 F=CAM+d*ty; vec2 q=vec2((F.x-385.)/98.,(F.z-2.)/92.); float f=flame(q);
+    vec3 fc=mix(vec3(1.5,.26,.03),vec3(2.0,.85,.12),smoothstep(.15,.75,f)); fc=mix(fc,vec3(2.3,1.5,.50),smoothstep(.62,.98,f)*smoothstep(.75,.05,q.y)); c=mix(c,fc*(.80+uFlare*.35),smoothstep(.02,.42,f)*msk.r*.92);
     float gx=(P.x-385.)/80., gy=(P.y-392.)/34.; c+=vec3(1.0,.34,.05)*msk.r*exp(-gx*gx-gy*gy)*(.55+.4*uFlare)*(.75+.25*vn(vec2(P.x*.06,uT*2.5)));
     c+=vec3(1.1,.34,.06)*msk.r*(.10+.22*uFlare)*(.7+.3*vn(vec2(uT*5.,q.x))); }
   c=mix(c,dough,cov);
@@ -194,7 +195,7 @@ const FS_SPR = `#version 300 es
 ${GLSL}
 in vec2 q,uv,img; flat in vec4 v1,v3,v4,v5; out vec4 o; uniform sampler2D uAtl,uBrd,uMask,uIrr,uHT; uniform vec4 uDom; uniform vec3 uWd,uWf,uWl,uShelf; uniform float uT,uCap;
 vec3 irr(int k, vec2 p){ vec2 z=(p-vec2(-680.,-330.))/vec2(1360.,680.); z=clamp(z,.004,.996); z.y=(z.y+float(2-k))/3.; return toLin(texture(uIrr,z).rgb)*(k==0?4.:k==1?2.:2.)/.8; }
-vec3 light(){ if(uCap>.5) return vec3(1.); if(v5.w>1.5) return vec3(1.5,.80,.38)*uWf*.55+uShelf*.55; if(v5.w>.5) return uShelf; vec3 e=irr(0,v5.xy)*uWd; e=mix(vec3(dot(e,vec3(.36,.42,.22))),e,.45)*1.12+.05*uWd; return e+irr(1,v5.xy)*uWf*.9+irr(2,v5.xy)*uWl; }
+vec3 light(){ if(uCap>.5) return vec3(1.); if(v5.w>1.5) return vec3(1.5,.80,.40)*min(uWf,vec3(1.05))*.52+uShelf*.42; if(v5.w>.5) return uShelf; vec3 e=irr(0,v5.xy)*uWd; e=mix(vec3(dot(e,vec3(.36,.42,.22))),e,.45)*1.12+.05*uWd; return e+irr(1,v5.xy)*uWf*.9+irr(2,v5.xy)*uWl; }
 vec4 fin(vec3 c,float a){ if(uCap>.5) return vec4(pow(sat(c*.5),vec3(1./2.2))*a,a); return vec4(tone(c)*a,a); }
 void main(){ int k=int(v1.y+.5); vec4 r=vec4(0.);
   if(k==0||k==1){ // 0=具材・ひよこ 1=パン
