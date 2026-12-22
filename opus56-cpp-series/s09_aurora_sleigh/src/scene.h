@@ -33,7 +33,7 @@ struct QuadLight { vec3 c,u,v,n; vec3 L; bool camVisible=true; float area; float
 struct PointLight { vec3 p; float r; vec3 I; };           // small sphere, L=I/(pi r^2)
 struct Sun { vec3 dir{0,1,0}; vec3 E{0}; float cosA=.9999f,sinA=.01f; }; // dir = towards sun
 // night mist: exponential ground layer * noise + local powder-snow puffs + thin far haze. Single scattering of lamps, aurora glow and moon.
-struct Fog { float sig=0,H=1.2f,far=0,g=.45f,range=18; vec3 tint{1}; std::function<float(vec3)> dens,dust; int lampSamples=1; };
+struct Fog { float sig=0,H=1.2f,far=0,g=.45f,range=18; vec3 tint{1}; std::function<float(vec3)> dens,dust; int lampSamples=1; float lampGain=1; /* artistic gain on lamp light scattered by the mist */ };
 struct Geo { int type=0; Mesh mesh; Curves cur; Spheres sph; int mat=0; bool ribbon=true; };
 struct Object { std::vector<std::shared_ptr<Geo>> g; RTCScene rs=nullptr; };
 struct Instance { int obj; Xf x,inv; vec4 a; };
