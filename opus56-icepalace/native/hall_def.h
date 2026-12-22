@@ -12,7 +12,7 @@ inline float ribbon(V3 p,const std::vector<V3>&c,float w,float th,int seg=40){ /
 // 組紐（原画の壁龕の結び模様を画素から読んだもの）: 帯A=左右の脚を渡すアーチ / 帯B=右脚から上がって頂部で輪を描き左脚へ戻る。
 // 局所座標 u=横(迫元の半幅を1), y=迫元からの高さ(頂点を1), z手前。脚は B が A に寄り添い、下端 yb まで届く
 inline float knot(V3 p,float W,float H,float yb,float w,float th,float zs){
- static const std::vector<V3> A0={{-.86f,0,-.5f},{-.835f,.24f,-.6f},{-.70f,.50f,-1.f},{-.42f,.685f,-.8f},{0,.745f,1.f},{.42f,.685f,-.8f},{.70f,.50f,-1.f},{.835f,.24f,-.6f},{.86f,0,-.5f}};
+ static const std::vector<V3> A0={{-.92f,0,-.5f},{-.895f,.24f,-.6f},{-.70f,.50f,-1.f},{-.42f,.685f,-.8f},{0,.745f,1.f},{.42f,.685f,-.8f},{.70f,.50f,-1.f},{.895f,.24f,-.6f},{.92f,0,-.5f}};
  static const std::vector<V3> B0={{-.66f,0,.4f},{-.60f,.20f,.6f},{-.40f,.385f,1.f},{0,.565f,.9f},{.27f,.68f,-1.f},{.315f,.80f,-.9f},{.19f,.915f,0},{0,.945f,.3f},{-.19f,.915f,0},{-.315f,.80f,-.9f},{-.27f,.68f,-1.f},{0,.565f,-1.f},{.40f,.385f,1.f},{.60f,.20f,.6f},{.66f,0,.4f}};
  auto mk=[&](const std::vector<V3>&S,bool b){std::vector<V3> r;V3 e=S.front();auto leg=[&](float sx){std::vector<V3> l;float x=std::fabs(e.x)*W;if(b){l={{sx*.86f*W,std::max(yb-.05f,-.68f*H),-.4f*zs},{sx*.83f*W,-.42f*H,-.5f*zs},{sx*.71f*W,-.20f*H,.4f*zs}};}else{l={{sx*x,yb,-.3f*zs},{sx*x,yb*.66f,-.3f*zs},{sx*x,yb*.33f,-.4f*zs}};}return l;};
   for(auto&q:leg(-1))r.push_back(q);for(auto&q:S)r.push_back({q.x*W,q.y*H,q.z*zs});auto l=leg(1);for(int i=(int)l.size()-1;i>=0;i--)r.push_back(l[i]);return r;};
