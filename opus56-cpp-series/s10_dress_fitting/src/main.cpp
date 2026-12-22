@@ -24,7 +24,7 @@ static void lights(World&w){Scene&s=w.s;auto L=[&](vec3 c,vec3 t,float hu,float 
   vec3 face=gStand+vec3(.05f,1.52f,.08f),waist=gStand+vec3(0,.95f,0);
   L({envF("KX",-1.45f),envF("KY",2.75f),envF("KZ",2.35f)},face,.42f,.42f,lightcol(.014f,70,envF("KI",20.f)),.45f);       // key: warm window-like softbox, camera left
   L({-.55f,1.95f,3.3f},face,.30f,.30f,lightcol(.018f,62,envF("EI",15.f)),.10f,false);                                // beauty dish near the lens: only the face, no mirror images
-  L({envF("FX",1.55f),1.9f,2.6f},waist,.8f,.7f,lightcol(.045f,300,envF("FI",.9f)),1.f);                                  // fill: lilac, camera right
+  L({envF("FX",1.55f),1.9f,2.6f},waist,.8f,.7f,lightcol(.040f,envF("FH",345.f),envF("FI",.9f)),1.f);                                  // fill: lilac, camera right
   L({envF("RX",1.35f),2.95f,-.35f},face,.30f,.30f,lightcol(.038f,78,envF("RI",26.f)),.35f);                              // rim: gold, behind right
   L({envF("BX",-1.9f),2.75f,.45f},face,.28f,.28f,lightcol(.055f,285,envF("BL",14.f)),.35f);                              // kicker: violet, behind left
   s.quad(room().at(ROOM_S*.5f,ROOM_S*.5f,ROOM_H-.02f),{1.5f,0,0},{0,0,1.5f},lightcol(.035f,300,envF("TI",.55f)),false);{auto&q=s.quads.back();if(q.n.y>0){q.n=-q.n;std::swap(q.u,q.v);}}
