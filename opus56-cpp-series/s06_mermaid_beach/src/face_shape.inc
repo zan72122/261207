@@ -12,6 +12,8 @@
   {vec3 eC[2];float eR=0;for(int e=0;e<2;e++){vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[e?"helper-r-eye":"helper-l-eye"])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}eC[e]=(lo+hi)*.5f;eR=(hi.x-lo.x)*.5f;}
    std::vector<char> eyeV(H.P.size(),0);for(auto&f:H.F)if(f.grp==H.gid["helper-r-eye"]||f.grp==H.gid["helper-l-eye"])for(auto v:f.v)eyeV[v]=1;
    const float jaw=FE("JAW",.055f),wd=FE("EW",.17f),up=FE("EU",.22f),dn=FE("ED",.02f),tl=FE("ET",.045f),drop=FE("CH",-.006f);
+   // a slimmer, slightly hollowed neck between collarbones and jaw
+   {const float nk=FE("NK",.11f);vec3 c(0);int n=0;for(auto&p:H.P)if(p.y>5.05f&&p.y<5.25f&&std::fabs(p.x)<.8f){c+=p;n++;}c=c/float(std::max(1,n));for(size_t i=0;i<H.P.size();i++){vec3&p=H.P[i];if(p.y<4.6f||p.y>5.75f||std::fabs(p.x)>1.0f)continue;float w=smooth(4.72f,5.10f,p.y)*smooth(5.72f,5.42f,p.y+.22f*smooth(.35f,.95f,p.z-c.z))*smooth(1.0f,.75f,std::fabs(p.x));p.x-=(p.x-c.x)*nk*w;p.z-=(p.z-c.z)*nk*.6f*w;}}
    for(size_t i=0;i<H.P.size();i++){vec3&p=H.P[i];if(p.y<5.35f||eyeV[i])continue;
      // jaw line: narrow the face below the cheekbones, keep the neck
      float y=p.y;float w=smooth(6.62f,6.16f,y)*smooth(5.42f,5.72f,y+.25f*smooth(.6f,.2f,p.z))*smooth(-.35f,.45f,p.z);float ax=std::fabs(p.x);p.x*=1-jaw*w*smooth(.10f,.50f,ax);

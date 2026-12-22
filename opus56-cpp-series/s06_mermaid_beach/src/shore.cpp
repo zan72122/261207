@@ -66,8 +66,11 @@ void buildShore(World&w){Scene&S=w.s;const bool lo=gDetail<.8f;
       // dark heavy-mineral streaks left by the backwash
       float st=f2(p.x*2.2f,p.z*13.f,4,73);lab.x-=.055f*smooth(.12f,.55f,st)*(under?.4f:1);lab.z-=8*smooth(.1f,.5f,st);
       s.base=oklch(lab.x,lab.y,lab.z);s.rough=.62f;s.spec=.35f;
-      float rel=(1-film);s.n=bump(h.ns,p,std::max(.0004f,h.pix*.6f),[&](vec3 q){float r=.00012f*n2(q.x*24,q.z*38,74)+.00050f*n2(q.x*5.5f+.8f*n2(q.x*1.7f,q.z*2.1f,77),q.z*12.f,75)+.00010f*(1-std::fabs(n2(q.x*13+1.5f*n2(q.x*4,q.z*4,79),q.z*46,78)))*smooth(-.2f,.4f,n2(q.x*1.9f,q.z*2.7f,80));if(h.pix<.002f)r+=rel*.00016f*fbm(vec3(q.x*420,0,q.z*420),2);return r;});
+      float rel=(1-film)*(under?.22f:.6f);s.n=bump(h.ns,p,std::max(.0004f,h.pix*.6f),[&](vec3 q){float r=.00012f*n2(q.x*24,q.z*38,74)+.00050f*n2(q.x*5.5f+.8f*n2(q.x*1.7f,q.z*2.1f,77),q.z*12.f,75)+.00010f*(1-std::fabs(n2(q.x*13+1.5f*n2(q.x*4,q.z*4,79),q.z*46,78)))*smooth(-.2f,.4f,n2(q.x*1.9f,q.z*2.7f,80));if(h.pix<.002f)r+=rel*.00016f*fbm(vec3(q.x*420,0,q.z*420),2);return r;});
       s.coat=under?0:mix(.35f,1.f,film);s.coatRough=mix(.42f,.055f,smooth(.15f,.95f,film));s.coatIor=1.333f;
+      // grains that stand proud of the water film: each breaks the mirror with its own facet, dull quartz, dark mineral or a bright shell chip
+      if(!under&&!s.sh&&h.pix<.0008f){float k=1-smooth(.00022f,.0008f,h.pix);float dens=mix(.10f,.46f,smooth(-.35f,.45f,f2(p.x*9,p.z*14,3,76)))+.25f*rel;for(int o=0;o<2;o++){float c=o?2300.f:1150.f;Vor v=worley(vec3(p.x*c,.5f+3*o,p.z*c),.85f);vec3 id=v.id;if(id.x>dens)continue;float m=k*(1-smooth(.22f,.44f,v.f1));if(m<=0)continue;
+          s.coat*=1-.80f*m;s.n=normalize(s.n+vec3(id.y-.5f,0,id.z-.5f)*(1.1f*m));float q=fract(id.x*37.7f);vec3 g=q<.16f?oklch(.34f,.030f,40):q<.86f?oklch(.60f+.16f*id.y,.050f,52+26*id.z):oklch(.86f,.035f,70);s.base=mix(s.base,g,.85f*m);}}
       float fo=under?0:foamAt(p.x,p.z,h.pix);if(fo>0){s.base=mix(s.base,oklch(.90f,.022f,70),fo);s.coat*=1-fo;s.rough=.5f;}};w.mSand=S.mat(m);}
   {Medium m;m.ior=1.335f;m.sigA=[]{vec3 T=oklch(.80f,.075f,195);float D=.85f;return vec3(-std::log(T.x)/D,-std::log(T.y)/D,-std::log(T.z)/D);}();w.dSea=S.medium(m);}
   {Material m;m.name="sea";m.noCard=true;m.kind=MK::DIELECTRIC;m.medium=w.dSea;m.eval=[](const Hit&h,Surf&s){vec3 p=h.p;float far=length(vec2(p.x,p.z-3.7f));float foam=h.A.x;float rough=.0f;if(h.A.y>.04f){// foam stretched up the face: thin ridged threads, a few of them, never patches

@@ -1,4 +1,4 @@
-// dress.cpp — ball gown: tailored bodice from the posed body, XPBD-simulated satin skirt + tulle overskirt, puff sleeves, trims
+// dress.cpp — seaside gown: tailored bodice from the posed body, XPBD-simulated silk skirt + chiffon overskirt, trims
 #include "world.h"
 #include "human.h"
 #include "cloth.h"
@@ -39,7 +39,6 @@ static Cloth simSkirt(const std::vector<vec3>&waist,float off,float gather,float
   c.wind=[ph](vec3 p,int){float a=noise(p*6.f+ph)*1.3f;return vec3(1.0f+a,.15f,-.10f-a*.6f);};c.thick=.0030f;c.fric=.55f;
   const float q=.6f;c.damp=.988f;c.run(150*q,12);c.damp=.965f;c.run(60*q,12);c=c.up();c.wind=nullptr;c.thick=.0024f;c.damp=.97f;c.run(60*q,12);if(gDetail>=.8f){c=c.up();c.damp=.5f;c.run(1,6);} // finals: only a smoother surface through the same folds
   return c;}
-static void hemPts(const Mesh&m,int U,std::vector<vec3>&o,int row){for(int i=0;i<U-1;i++)o.push_back(m.P[(size_t)row*U+i]);}
 void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCol&bc=bcol();(void)bc;(void)H;
   // ---- materials ----
   auto weave=[](vec2 q,float pix){ // satin weave micro relief, q in mm
@@ -52,7 +51,7 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
   bod.eval=[=](const Hit&h,Surf&s){auto&f=(*Fs)[h.prim];vec3 q=(*Qs)[f[0]]*h.bary.x+(*Qs)[f[1]]*h.bary.y+(*Qs)[f[2]]*h.bary.z;float ax=std::fabs(q.x);
     // princess seams & centre front, boning channels with stitch rows
     float a=std::atan2(q.x,q.z-.3f);float seam=1e9f;for(float sa:{0.f,.52f,1.05f,1.75f,2.45f})seam=std::min(seam,std::fabs(std::fabs(a)-sa-.10f*std::sin((q.y-1.5f)*1.1f)*(sa>.1f?1:0))*std::max(.6f,length(vec2(q.x,q.z-.3f))));
-    s.base=mix(oklch(.835f,.052f,300),oklch(.875f,.040f,335),smooth(1.4f,3.2f,q.y));s.base*=1+.05f*fbm(q*5.f,3);s.rough=.32f;s.spec=1.5f;s.specTint=oklch(.95f,.03f,330);s.aniso=-.5f;s.T=vec3(0,1,0);s.sheen=oklch(.93f,.035f,320)*.18f;s.film=.12f;s.filmLam=590+60*fbm(q*2.f,2);s.trans=vec3(0);(void)ax;
+    s.base=mix(oklch(.835f,.052f,300),oklch(.875f,.040f,335),smooth(1.4f,3.2f,q.y));s.base*=1+.05f*fbm(q*5.f,3);s.rough=.45f;s.spec=1.1f;s.specTint=oklch(.95f,.03f,330);s.aniso=-.5f;s.T=vec3(0,1,0);s.sheen=oklch(.93f,.035f,320)*.18f;s.film=.12f;s.filmLam=590+60*fbm(q*2.f,2);s.trans=vec3(0);(void)ax;
     auto hf=[&](float d,float y){float r=-.0011f*gauss(d,.012f)+.0009f*gauss(d-.055f,.022f);float st=.5f+.5f*std::sin(y*100*2*PI/2.2f);r-=.00035f*gauss(d-.10f,.0055f)*smooth(.25f,.6f,st);return r;};
     Frame fr(h.ns,vec3(0,1,0));float e=.004f;float ss=0;{float q2=0;(void)q2;}
     // derivative of seam distance w.r.t. horizontal is approx +-1 (dm -> 0.1 m)
@@ -87,5 +86,4 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
   // ---- skirts ----
   Mesh sk=cached("skirtB3",[&]{Cloth c=simSkirt(waist,.0f,1.6f,.94f,1.55f,3,.07f,.02f,.16f);return c.mesh();});S.add(sk,mSat);
   Mesh tl=cached("chiffB3",[&]{Cloth c=simSkirt(waist,.006f,2.1f,1.18f,2.15f,11,.03f,.0f,.24f);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
-  if(0)for(auto*m:{&sk}){int U=0;while(U<(int)m->UV.size()&&m->UV[U].y==0)U++;std::vector<vec3> hp;hemPts(*m,U,hp,(int)(m->P.size()/U)-1);S.add(sweep(hp,[](float,float th){return vec2(.0024f*std::cos(th),.0024f*std::sin(th));},(int)hp.size(),8,true),mPip);}
 }

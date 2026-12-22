@@ -13,7 +13,7 @@ void buildProps(World&w){Scene&S=w.s;const bool lo=gDetail<.8f;Rng r(612);
   Mesh sc=scallop(lo?140:420,lo?40:120,17);int oSc=S.object({Scene::G(sc,w.mShell)});Mesh wh=whorl(6.2f,1.62f,1.75f,lo?700:1600,lo?72:128);int oWh=S.object({Scene::G(wh,w.mWhorl)});
   // every prop is lowered until it touches the bed, then sunk by `sink`
   auto place=[&](int o,const Mesh&m,float x,float z,float s,float yaw,float tilt,float roll,float sink,vec4 a){Xf R=xfT(vec3(x,0,z))*xfR({0,1,0},yaw*PI/180)*xfR({1,0,0},tilt*PI/180)*xfR({0,0,1},roll*PI/180)*xfS(s);float gap=1e9f;for(auto&p:m.P){vec3 q=R.pt(p);gap=std::min(gap,q.y-sandH(q.x,q.z));}S.inst(o,xfT(vec3(0,-gap-sink,0))*R,a);};
-  place(oStar,st,-1.12f,1.62f,.074f,20,3,-2,.0015f,vec4(.4f,0,0,0));
+  place(oStar,st,-1.03f,1.60f,.074f,20,3,-2,.0015f,vec4(.4f,0,0,0));
   place(oStar,st,.34f,1.335f,.040f,-31,-4,3,.0010f,vec4(.7f,0,0,0));
   // the hero still life at the edge of the swash: an open scallop with a pearl, one lying dome-up, a spiral shell
   place(oSc,sc,-.300f,1.215f,.050f,22,-3,4,.0030f,vec4(.15f,.3f,0,0));   // dome up, fan towards us
