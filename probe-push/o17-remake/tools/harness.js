@@ -19,7 +19,7 @@ async function open({file='/home/user/261207/games/o17/index.html',seed=1,w=1366
   const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
   const p=await b.newPage({viewport:{width:w,height:h}});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push('console: '+m.text())});
-  await p.addInitScript(s=>{let a=s>>>0||1;Math.random=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}},seed);
+  await p.addInitScript(s=>{/* 音は実時間で乱数の使い方を変えるので消す（同じ種で同じ結果にする。K03 の指摘） */try{delete window.AudioContext;delete window.webkitAudioContext}catch(_){}window.AudioContext=window.webkitAudioContext=undefined;let a=s>>>0||1;Math.random=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}},seed);
   await p.goto('file://'+file+hash);
   const g={page:p,browser:b,errors,w,h,t:0,fin:null,frames:null,acc:0,recEvery:5,scale,shells};
   if(hash==='#dbg'){await p.waitForFunction('window.G',null,{timeout:120000});await quality(scale,shells)}

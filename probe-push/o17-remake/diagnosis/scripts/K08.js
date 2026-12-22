@@ -3,8 +3,10 @@
         実マウス。誘う→飛んだ瞬間に逃がす→あれ?→また誘う、を繰り返す。pingpong=逃がした先で誘う / same=いつも最初の場所で誘う
    node K08.js hold <seed>          空振り後の誘い直し方の比較（振る / あれ?の最初から振る / 押したまま静止 / 指を離す）
    node K08.js sweep [seed]         ページ内で合成 PointerEvent。飛ばずに往復し続ける条件（距離×振り幅×周期、各20秒）
+   node K08.js sweep2 [seed]        crouch⇔chase 往復が出やすい帯（振り幅±130px）だけ細かく
+   node K08.js real <seed>          crouch⇔chase / crouch⇔bat 往復を、実マウスの空振りの直後から再現
    node K08.js sheet1 <out.jpg>     1回目と6回目の空振りを並べる
-   node K08.js sheet2 <out.jpg>     往復2種と、miss>=4 の遠い捕獲 */
+   node K08.js sheet2 <out.jpg>     1段目 crouch⇔chase、2段目 crouch⇔bat、3段目 miss>=4 の遠い捕獲 */
 const H=require('/home/user/261207/probe-push/o17-remake/tools/harness.js'),fs=require('fs'),os=require('os');
 const [,,mode,...a]=process.argv;
 /* 1フレームごとに見た目と判定の値を拾う */
@@ -58,11 +60,15 @@ const fast=({dist,amp,per,secs,stopOnPounce=true})=>{const cv=document.getElemen
  if(mode==='sweep'){const g=await begin(+a[0]||1),r=[];for(const dist of[1.0,1.3,1.6,1.9,2.2])for(const amp of[45,60,90,110,130,150,170])for(const per of[.5,.6,.7,.79,.9,1.05,1.3])r.push(await g.ev(fast,{dist,amp,per,secs:20}));
   for(const x of r)if(x.end===null||x.end>8)console.log(JSON.stringify(x));
   for(const d of[1.0,1.3,1.6,1.9,2.2]){const q=r.filter(x=>x.dist===d),v=q.map(x=>x.end??99).sort((x,y)=>x-y);console.log('dist',d,'n',q.length,'20秒飛ばず',q.filter(x=>x.end===null).length,'中央値',v[v.length>>1])}await g.close()}
+ if(mode==='sweep2'){const g=await begin(+a[0]||1);let n=0,bad=0;for(const amp of[110,130,150])for(let dist=1.4;dist<2.45;dist+=.1){let row='';for(const per of[.6,.65,.7,.75,.79,.85,.9,.95]){const x=await g.ev(fast,{dist,amp,per,secs:20});n++;if(x.cc>=5)bad++;row+=(x.end===null?'>20':String(x.end)).padStart(6)+'('+x.cc+')'}console.log('amp',amp,'dist',dist.toFixed(1),row)}console.log('往復5回以上',bad,'/',n);await g.close()}
+ const real=async(seed,c)=>{const g=await begin(seed),A=await spot(g,1);ph=0;await g.down(...A);await wig(g,A,45,1.05,25,()=>ST==='pounce');await g.step(3);let q=await spot(g,-1,1.9);await g.drag(...q,5);await g.until("ST!=='pounce'",80);const first=(await g.state()).st;await g.step(60);q=await spot(g,-1,c.d);await g.drag(...q,8);ph=0;return{g,q,first}};
+ const count=async g=>{const L=await g.log(300),n=k=>L.filter(l=>l.endsWith(' '+k)).length;return{cc:n('crouch>chase'),cb:n('crouch>bat'),飛んだ:n('crouch>pounce')-1,cat:(await g.state()).cat}};
+ if(mode==='real')for(const c of a[1]==='bat'?[{d:1.0,amp:110,per:.79},{d:1.0,amp:110,per:1.05}]:[{d:1.6,amp:130,per:.6},{d:1.9,amp:130,per:.9},{d:1.9,amp:130,per:.79},{d:1.7,amp:130,per:.85}]){const{g,q,first}=await real(+a[0]||1,c);const w=await wig(g,q,c.amp,c.per,20,()=>ST==='pounce'||ST==='play');console.log(JSON.stringify({...c,first,飛ぶまで:w,...await count(g)}));await g.close()}
  const tmp=fs.mkdtempSync(os.tmpdir()+'/k08-');let k=0;const shot=async g=>{const f=tmp+'/'+(k++)+'.jpg';await g.still(f,{scale:.45,shells:12});return fs.readFileSync(f)};
  if(mode==='sheet1'){const g=await begin(1),fr=[];const r=await repeat(g,{n:6,rea:.05,snap:async(i,l)=>{if(i===1||i===6){console.log(i,l,JSON.stringify(await g.state()));fr.push(await shot(g))}}});for(const x of r)console.log(JSON.stringify(x));H.sheet(fr,a[0],4,1600);await g.close()}
- if(mode==='sheet2'){const g=await begin(1),fr=[];
-  for(const c of[{dist:1.9,amp:130,per:.9},{dist:1.0,amp:110,per:1.05}])for(const secs of[4,8,12,16]){console.log(JSON.stringify(await g.ev(fast,{...c,secs,stopOnPounce:false})));await g.ev(()=>0);const f=await g.ev(()=>fin);g.fin=f;fr.push(await shot(g))}
-  g.fin=null;await g.close();
+ if(mode==='sheet2'){const fr=[],only=a[2]||'';
+  for(const c of[{d:1.9,amp:130,per:.9},{d:1.0,amp:110,per:1.05}]){if(only&&c.d<1.5)continue;const{g,q}=await real(1,c);for(let i=0;i<4;i++){await wig(g,q,c.amp,c.per,4.8,()=>false);console.log(JSON.stringify(c),(i+1)*4.8,JSON.stringify(await count(g)));fr.push(await shot(g))}await g.close()}
+  if(only){H.sheet(fr,a[0],4,1600);return}
   const h=await begin(1);await repeat(h,{n:6,rea:.12,stopAt:+(a[1]||6)});let prev=null;for(let i=0;i<60;i++){if(await h.ev(()=>!!cat.hold))break;const s=await h.ev(()=>ST);if(s!=='pounce')break;const f=await h.ev(()=>[sT,sD.T]);if(f[0]>.1+.30*f[1]&&!prev){prev=1;fr.push(await shot(h))}await h.step(1)}
   console.log('hit',JSON.stringify(await h.ev(()=>({st:ST,hold:cat.hold,hit:M.hit,miss,caught}))));fr.push(await shot(h));await h.step(3);fr.push(await shot(h));await h.step(12);fr.push(await shot(h));H.sheet(fr,a[0],4,1600);await h.close()}
  fs.rmSync(tmp,{recursive:true});

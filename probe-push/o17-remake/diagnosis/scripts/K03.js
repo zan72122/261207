@@ -1,19 +1,21 @@
 /* K03 羽根を箱の裏へ隠す — 診断スクリプト（o17-remake 工程1）
  使い方:
-   node K03.js stat   [B|P] [種,種] [回数] ["dx,dy;dx,dy"] [reset 0|1] [隠したまま振る px] [保存.json]
+   node K03.js stat   [B|P] [種,種] [回数] ["dx,dy;dx,dy"] [reset 0|1] [隠したまま振る px] [保存.json] [hid上限 秒]
         B=箱 P=クッション。dx,dy は「箱の絵の中心」から指をずらす px。reset=1 は毎回 猫を初期位置へ戻す対照。
+        hid上限 はゲームを変えずに「見失い時間 EYE_P.hid を頭打ちにしたら」を試す実験（ページ内だけの上書き）。
    node K03.js scan   1回目だけを 見せる場所5×隠す場所5×物2 で調べる
    node K03.js probe  materials/probe_j1.md の K03 と同じ入力（床(-1.1,.17,.7)を±.35で振り、0.3秒後に箱の中心へ）
-   node K03.js img    実マウスで 1回目と4回目を撮る（箱・種3・指は箱の中心の60px下）
-   node K03.js img2   実マウスで 箱の裏から出てこない例（種1）とクッション4回目（種1）を撮る
+   node K03.js img    箱・種4・指は箱の中心の60px下。1回目と6回目を実マウスで撮る
+   node K03.js img2   実マウスで 箱の裏から出てこない例（種2）とクッション4回目（種1）を撮る
  stat/scan/probe は canvas に PointerEvent を送る（本物の pointerdown/move の処理を通る）。実マウスとの一致は img/img2 の数値で確認する。
  記録: L=隠し始めから lost までの秒数。dur=lost から結果まで。clear=lost から視線が通るまで。hidE=結果の時に残っている EYE_P.hid。
        jump=sT が 10.4 へ飛んだ時刻（近づきすぎの短縮）。sweep=物のまわりを回った角度（符号=向き）。idleFor=idle に落ちた後 idle のままだった秒数（最大10）。 */
 const H=require('/home/user/261207/probe-push/o17-remake/tools/harness.js');
 const inp=()=>{
+ window.AudioContext=window.webkitAudioContext=undefined; // 音があると AU.mew が実時間で乱数の使い方を変え、同じ種でも結果がずれる
  const R=v=>v==null?null:Math.round(v*100)/100;
- const ev=(t,x,y)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:77,clientX:x,clientY:y,bubbles:true,cancelable:true}));
- let F=null;const T=window.T={};T.setF=(x,y)=>{F=[x,y]};
+ const ev=(t,x,y)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:T.id,clientX:x,clientY:y,bubbles:true,cancelable:true}));
+ let F=null;const T=window.T={id:77};T.setF=(x,y)=>{F=[x,y]};
  T.down=(x,y)=>{F=[x,y];ev('pointerdown',x,y)};T.move=(x,y)=>{F=[x,y];ev('pointermove',x,y)};T.up=()=>{ev('pointerup',...F);F=null};
  T.fin=()=>F;
  // 見せる：ワールドの床の点 w を画面へ写し、そこへ指を運んで左右に小さく振る（カメラが動いても絵の上の同じ場所）
@@ -39,10 +41,10 @@ const inp=()=>{
  T.reset=()=>{cat.px=0;cat.pz=.1;cat.yaw=.35;cat.yv=0;cat.spd=0;cat.hold=null;cat.air=null;cat.py=0;cat.sit=true;plantAll();EYE_P.hid=0;EYE_P.see=true;G.go('idle');};
 };
 const args=process.argv.slice(2),mode=args[0]||'stat';
-async function stat(){const [,obj='B',seeds='1',N=8,pl='0,0;0,60',reset=0,jit=0,out='']=args;const all=[];
+async function stat(){const [,obj='B',seeds='1',N=8,pl='0,0;0,60',reset=0,jit=0,out='',cap=0]=args;const all=[];
  for(const seed of seeds.split(',').map(Number))for(const p of pl.split(';')){const[dx,dy]=p.split(',').map(Number);const g=await H.open({seed});
-  try{await g.ev(inp);const r=await g.ev(([obj,N,dx,dy,reset,jit])=>{const o=[];G.step(6);const W=obj==='B'?[-.7,.17,.9]:[.7,.17,.9];for(let k=0;k<N;k++){if(reset&&k){T.up();T.reset();G.step(30)}
-    const s=T.show(W);if(s<0){o.push({k:k+1,end:'nowatch',st:ST});continue}const h=T.hide(obj,dx,dy,{jit});h.k=k+1;h.show=Math.round(s*100)/100;o.push(h);G.step(60)}return o},[obj,+N,dx,dy,+reset,+jit]);
+  try{await g.ev(inp);const r=await g.ev(([obj,N,dx,dy,reset,jit,cap])=>{const o=[];if(cap){const s0=G.step;G.step=(n,dt)=>{for(let i=0;i<n;i++){s0(1,dt);if(EYE_P.hid>cap)EYE_P.hid=cap}}}G.step(6);const W=obj==='B'?[-.7,.17,.9]:[.7,.17,.9];for(let k=0;k<N;k++){if(reset&&k){T.up();T.reset();G.step(30)}
+    const s=T.show(W);if(s<0){o.push({k:k+1,end:'nowatch',st:ST});continue}const h=T.hide(obj,dx,dy,{jit});h.k=k+1;h.show=Math.round(s*100)/100;o.push(h);G.step(60)}return o},[obj,+N,dx,dy,+reset,+jit,+cap]);
    r.forEach(q=>all.push({seed,obj,dx,dy,...q}))}finally{await g.close()}}
  if(out)require('fs').writeFileSync(out,JSON.stringify(all));for(const q of all){const{path,cat0,...s}=q;console.log(JSON.stringify(s))}}
 async function scan(){const g=await H.open({seed:5});try{await g.ev(inp);const r=await g.ev(()=>{const o=[];G.step(6);for(const obj of ['B','P'])for(const W of [[-.7,.9],[-1.1,.7],[-1.3,.2],[0,1.1],[-.3,1.4]])for(const [dx,dy] of [[0,0],[0,60],[-50,30],[60,30],[0,110]]){if(T.fin()){T.up();T.reset();G.step(30)}
@@ -60,12 +62,15 @@ async function mHide(g,obj,dx,dy,shots=[]){const fs=require('fs'),os=require('os
  const last=Math.max(0,...shots);let end=null,e=0;while(f<960&&!(end&&f>=last)){await g.step(1);f++;await shot();if(!end){const q=await g.ev(()=>ST);if(q==='found'||q==='idle'){end=q;e=f}}}
  return{im,end,t:+(e/60).toFixed(2),state:await g.state(),log:(await g.log(400)).filter(l=>+l.split(' ')[0]>=t0&&!/act|flick/.test(l)).join(' | ')}}
 const D='/home/user/261207/probe-push/o17-remake/diagnosis/img/';
-async function img(){const T5=[0,72,156,252,390];
- {const g=await H.open({seed:3});try{await g.ev(inp);await g.step(6);const rows=[];for(let k=1;k<=4;k++){const s=await mShow(g,[-.7,.17,.9]);const h=await mHide(g,'B',0,60,k===1||k===4?T5:[]);rows.push(...h.im);console.log('box k',k,'show',s.toFixed(2),h.end,h.t,JSON.stringify(h.state),h.log);
-   await g.ev(k=>{for(let i=0;i<600&&ST!=='play'&&k!==4;i++)G.step(1);G.step(60)},k)}H.sheet(rows,D+'K03_1_box_1st_vs_4th.jpg',5,1900)}finally{await g.close()}}}
-async function img2(){const im=[];{const g=await H.open({seed:1});try{await g.ev(inp);await g.step(6);await mShow(g,[-.7,.17,.9]);await mHide(g,'B',0,60);await g.ev(()=>{const c=caught;for(let i=0;i<600&&caught===c&&ST!=='idle';i++)G.step(1);G.step(60)});
-   const s=await mShow(g,[-.7,.17,.9],1200);const q=require('os').tmpdir()+'/k03s.jpg';await g.still(q);im.push(require('fs').readFileSync(q));console.log('固まる例 20秒振った後（-1=watch に戻らず）',s,JSON.stringify(await g.state()));}finally{await g.close()}}
- {const g=await H.open({seed:1});try{await g.ev(inp);await g.step(6);for(let k=1;k<=4;k++){const s=await mShow(g,[.7,.17,.9]);const h=await mHide(g,'P',0,60,k===4?[72,390]:[]);im.push(...h.im);console.log('pouf k',k,'show',s.toFixed(2),h.end,h.t,JSON.stringify(h.state),h.log);
-   await g.ev(()=>{for(let i=0;i<600&&ST!=='play'&&ST!=='idle';i++)G.step(1);G.step(60)})}}finally{await g.close()}}
+/* 撮影する回だけ実マウス、間の回は stat と同じページ内イベントで早送り（pointerId はマウスの 1 にそろえる） */
+const W_={B:[-.7,.17,.9],P:[.7,.17,.9]};
+async function start(seed){const g=await H.open({seed});await g.ev(inp);await g.ev(()=>{T.id=1});await g.step(6);return g}
+async function shoot(g,obj,k,dy,shots){const s=await mShow(g,W_[obj]);const c=await g.ev(()=>caught);const h=await mHide(g,obj,0,dy,shots);console.log(obj,'k',k,'show',s.toFixed(2),h.end,h.t,JSON.stringify(h.state),h.log);
+ await g.ev(([c,f])=>{T.setF(...f);for(let i=0;i<600&&caught===c&&ST!=='idle';i++)G.step(1);G.step(60)},[c,g.fin]);return h.im}
+async function skip(g,obj,n,dy){for(let i=0;i<n;i++)console.log('  早送り',await g.ev(([obj,dy,W])=>{const s=T.show(W);if(s<0)return'nowatch '+ST+' cat '+cat.px.toFixed(2)+','+cat.pz.toFixed(2);const h=T.hide(obj,0,dy);G.step(60);return h.end+' '+h.dur},[obj,dy,W_[obj]]));g.fin=await g.ev(()=>T.fin())}
+async function img(){const T5=[0,72,156,252,390];const g=await start(4);try{const a=await shoot(g,'B',1,60,T5);await skip(g,'B',4,60);const b=await shoot(g,'B',6,60,T5);H.sheet([...a,...b],D+'K03_1_box_1st_vs_6th.jpg',5,1900)}finally{await g.close()}}
+async function img2(){const fs=require('fs'),q=require('os').tmpdir()+'/k03s.jpg',im=[];let g=await start(2);
+ try{await shoot(g,'B',1,60,[]);const s=await mShow(g,W_.B);await g.still(q);im.push(fs.readFileSync(q));console.log('箱の裏から出てこない例: 20秒振った結果（-1=watch に戻らず）',s,JSON.stringify(await g.state()))}finally{await g.close()}
+ g=await start(1);try{await shoot(g,'P',1,60,[]);await skip(g,'P',2,60);im.push(...await shoot(g,'P',4,60,[90,390]))}finally{await g.close()}
  H.sheet(im,D+'K03_2_stuck_and_cushion.jpg',3,1900)}
 ({stat,scan,probe,img,img2})[mode]().catch(e=>{console.error(e);process.exit(1)});
