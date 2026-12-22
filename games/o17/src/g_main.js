@@ -32,6 +32,8 @@ function resize(){const w=innerWidth,h=innerHeight,d=min(window.devicePixelRatio
 Q.dpr=1.6;addEventListener('resize',resize);resize();
 function camUpd(dt){const calm=!FE.down&&['idle','nap','pet'].includes(ST),pl=['play','joy','pet'].includes(ST);camS.d.t=calm?4.25:pl?4.2:5.05;{ // 物のうしろへ隠している間は横に動かさない（指が止まっていても羽根がはみ出てしまうため）。隠す場所の近くで遊ぶ時は、出口が切れないよう少し寄る
   let x=cat.px*(calm||pl?.75:.50);const n=FE.down&&!pl?objNear(FE.p):null;if(n&&n.d<.75&&best('hide',n.o))x=lerp(x,OBJ[n.o].c[0]*.60,.7);if(!(TR.h&&FE.down))camS.x.t=clamp(x,-1.4,1.4);else{camS.x.t=camS.x.x;camS.x.v*=exp(-dt*8)}}camS.y.t=calm||pl?.80:1.02;if(FE.down&&!pl){camS.d.t=5.05}
+  // 子猫が手前へ来たら、少し引いて画面の中へ入れる（顔が画面の下で切れないように）。物のうしろへ隠している間は動かさない
+  if(TR.h&&FE.down){camS.y.t=camS.y.x;camS.d.t=camS.d.x}else{const nr=calm?0:sst(.45,1.15,cat.pz);camS.y.t-=nr*(pl?.10:.24);camS.d.t+=nr*(pl?.12:.18)}
  const n=max(1,floor(dt/.02));for(let i=0;i<n;i++)for(const s of[camS.d,camS.x,camS.y])s.u(dt/n);
  const x=camS.x.x+.03*sin(now*.23),d=camS.d.x;camS.t=[x,camS.y.x,-.05+(d<5?(5-d)*.4*cat.pz:0)];camS.p=[x*.82,camS.y.x-.22+.27*d+.02*sin(now*.31),d];camS.vp=mm(persp(camS.f,camS.asp,.3,40),look(camS.p,camS.t,[0,1,0]))}
 function yarn(dt){const f=[...feet.map((q,i)=>rig?[rig.toes[i][0],rig.toes[i][2]]:[9,9]),[cat.headW[0],cat.headW[1]<.5?cat.headW[2]:99],[cat.px,cat.pz],FE.p[1]<.4&&!cat.hold?[FE.p[0],FE.p[2]]:[99,99]];f.forEach((q,i)=>{const r=i===5?.38:i===4?.36:.2,dx=YA.p[0]-q[0],dz=YA.p[2]-q[1],d=hypot(dx,dz)||.01;if(d<r){YA.v[0]+=dx/d*(r-d)*(i===6?9:22)*dt*8;YA.v[1]+=dz/d*(r-d)*(i===6?9:22)*dt*8}});
@@ -46,25 +48,32 @@ function simulate(dt){if(FE.down&&fin&&pid!==null)FE.t=toWorld(fin[0],fin[1]-lif
  const n=max(1,Math.ceil(dt/.0125));for(let i=0;i<n;i++){feather(dt/n);brain(dt/n);yarn(dt/n)}particles(dt);camUpd(dt);frames(dt);cloudPos(dt);
  if(lit_!==lit){lit=lit_;if(lit%8===0)petals=6}const on=lit===0?0:((lit-1)%8)+1;for(let i=0;i<8;i++)bulb[i]+=((i<on?1:0)-bulb[i])*min(1,dt*4);
  if(noInput>40&&ST==='nap'){}}
-/* ---- 考えの雲の置き場所：頭の上。羽根と反対側へよけ、画面からはみ出さない ---- */
-function cloudPos(dt){const M=MIND;if(M.mode==='none'&&M.a.x<.03){M.p=null;return}const H=camS.H,W=camS.W,lv=clamp(M.lvS.x,.6,3),hx=H*lerp(.118,.176,clamp((lv-1)/2,0,1)),hy=hx*.80,h=project(cat.headW),pf=H*.5/Math.tan(camS.f/2)/h[2],ear=pf*(cat.headW[1]<.55?.26:.31),F=project(FE.p);F[1]-=H*.02;
- if(!M.p||!M.sd)M.sd=(cat.hold?h[0]>W/2:F[0]>h[0])?-1:1;const m=10;
- const at=sd=>{const x=clamp(h[0]+sd*hx*.50,hx+m,W-hx-m);let y=h[1]-ear-hy*.98-H*.030+4*sin(now*1.6);return[x,max(y,hy+m)]};
- const over=q=>!cat.hold&&abs(F[0]-q[0])<hx+H*.055&&abs(F[1]-q[1])<hy+H*.075;let q=at(M.sd);if(over(q)){const r=at(-M.sd);if(!over(r)&&(M.sw=(M.sw||0)+dt)>.12){M.sd*=-1;M.sw=0;q=r}else{q[0]=clamp(F[0]+(q[0]>F[0]?1:-1)*(hx+H*.06),hx+m,W-hx-m)}}else M.sw=0;
- const hop=ST==='pounce'&&M.p;if(hop)q[1]=max(q[1]-H*.05,hy+m);if(M.mode!=='hit'||!M.p||hop&&M.t<.45){if(!M.p){M.ox.x=q[0];M.oy.x=q[1]+H*.03;M.ox.v=M.oy.v=0}M.ox.t=q[0];M.oy.t=q[1];M.ox.w=5+8*sst(60,260,abs(q[0]-M.ox.x));M.oy.w=(hop?14:6)+8*sst(60,220,abs(q[1]-M.oy.x));if(hop)M.ox.w=14;const n=max(1,floor(dt/.02));for(let i=0;i<n;i++){M.ox.u(dt/n);M.oy.u(dt/n)}}
- const d=rayAt(M.ox.x,M.oy.x),f=norm(sub(camS.t,camS.p)),z=max(1.5,h[2]-.1);M.p=add(camS.p,mul(d,z/dot(d,f)));M.hw=hx/(H*.5/Math.tan(camS.f/2)/z);M.head=add(cat.headW,[0,(cat.headW[1]<.55?.24:.30),0])}
+/* ---- 考えの雲の置き場所：頭のまわりの候補から、体・羽根・指・額に重ならない所を選ぶ。画面からはみ出さない ---- */
+const CA=[1,1.45].flatMap((R,j)=>[62,118,90,34,146,10,170].map((d,i)=>[cos(d*PI/180)*R,sin(d*PI/180)*R,[0,0,.10,.18,.18,.36,.36][i]+j*.20]));
+function bodyPx(k){const P=[],a=(p,r,w)=>{const q=project(p);P.push([q[0],q[1],r*k/q[2],w])},h=rig.hm,at=(i,r,w,y=0)=>{const F=rig.F[i];a([F[12],F[13]+y,F[14]],r,w)};
+ a(mp(h,[0,.03,.05]),.25,7);a(mp(h,[.16,.20,0]),.10,5);a(mp(h,[-.16,.20,0]),.10,5);at(0,.23,7,.04);at(1,.22,7,.04);at(2,.20,7);at(10,.06,2.5);at(13,.06,2.5);return P}
+function cloudPos(dt){const M=MIND;if(M.a.x<.03&&M.a.t<=0||!rig){M.p=null;return}const H=camS.H,W=camS.W,pf=H*.5/Math.tan(camS.f/2),lv=clamp(M.lvS.x,.6,3),hx=H*lerp(.106,.146,clamp((lv-1)/2,0,1)),hy=hx*.78,h=project(cat.headW),rh=pf*.27/h[2],m=12,B=bodyPx(pf);
+ if(!cat.hold){const F=project(FE.p);B.push([F[0],F[1]-H*.01,H*.055,5]);if(FE.down&&fin)B.push([fin[0],fin[1],H*.05,2])}
+ if(TR.h){const e=project(objOut(TR.h.o,TR.h.o<0?0:M.th?.k==='hide'?M.th.s:0));B.push([e[0],e[1],H*.06,2])}
+ for(const f of FR){const q=project([f.x,f.y,WZ]);B.push([q[0],q[1],pf*.36/q[2],.8])}
+ let b=null,bc=1e9,cur=null;for(let i=0;i<CA.length;i++){const[c,s,w]=CA[i],x=clamp(h[0]+c*(rh+hx*1.02),hx+m,W-hx-m),y=clamp(h[1]-s*(rh*1.16+hy*1.04)-(ST==='pounce'?H*.05:0),hy+m,H*.80);let q=w-(i===M.ci?.30:0);
+   for(const o of B){const d=hypot((x-o[0])/(hx+o[2]),(y-o[1])/(hy+o[2]));if(d<1)q+=o[3]*(1-d)*(d<.8?1.3:1)}if(i===M.ci)cur=[x,y,q];if(q<bc){bc=q;b=[x,y,q,i]}}
+ if(!M.p||!cur)M.ci=b[3];else if(b[3]!==M.ci&&(M.sw=(M.sw||0)+dt)>.14){M.ci=b[3];M.sw=0}else{if(b[3]===M.ci)M.sw=0;b=cur}
+ const q=[b[0],b[1]+3.5*sin(now*1.6)],hop=ST==='pounce'&&M.p;if(M.mode!=='hit'||!M.p||hop&&M.t<.45){if(!M.p){M.ox.x=q[0];M.oy.x=q[1]+H*.02;M.ox.v=M.oy.v=0}M.ox.t=q[0];M.oy.t=q[1];M.ox.w=(hop?13:5)+7*sst(40,220,abs(q[0]-M.ox.x));M.oy.w=(hop?13:6)+7*sst(40,200,abs(q[1]-M.oy.x));const n=max(1,floor(dt/.02));for(let i=0;i<n;i++){M.ox.u(dt/n);M.oy.u(dt/n)}}
+ const d=rayAt(M.ox.x,M.oy.x),f=norm(sub(camS.t,camS.p)),z=max(1.5,h[2]-.1);M.p=add(camS.p,mul(d,z/dot(d,f)));M.hw=hx/(pf/z)}
 function drawCloud(VP){const M=MIND;if(!M.p||M.a.x<.03||!M.th)return;const f=norm(sub(camS.t,camS.p)),r=norm(cross(f,[0,1,0])),u=cross(r,f),lv=clamp(M.lvS.x,.6,3),q=clamp(lv-1,0,1),q2=clamp(lv-2,0,1);let c=M.p,k=M.hw*M.a.x,fly=0,al=1;
  if(M.mode==='hit'){k*=1+.16*sin(min(1,M.t/.4)*PI);fly=sst(.45,1.2,M.t);if(fly>0){const e=[M.to.x,M.to.y,-2.36];c=mix3(c,e,fly);c[1]+=.25*sin(PI*fly);k=lerp(k,.42,fly);al=1-sst(.55,1,fly)}}
- const B=(w,o=c)=>({o,r:mul(r,w),u:mul(u,w)}),put=(n,p,w,o)=>{PIC.B=B(1,p);PIC.put(n,0,0,w,o)};PIC.clip=null;PIC.bl=0;PIC.sat=1;PIC.gl=0;const dim=lerp(.92,1,q),gw=M.mode==='hit'?1:(M.glow||0);
- PIC.A=dim*al;if(M.mode!=='hit'&&M.mode!=='pop')for(let i=0;i<2;i++){const s=min(1,M.T*5-i*.7);if(s>0)put('puff',add(mix3(M.head,add(c,mul(u,-k*.72)),.22+.42*i),mul(r,(i?.03:-.02)+.012*sin(now*2+i))),M.hw*(.20+.11*i)*s*min(1,M.a.x))}
+ const B=(w,o=c)=>({o,r:mul(r,w),u:mul(u,w)}),put=(n,p,w,o)=>{PIC.B=B(1,p);PIC.put(n,0,0,w,o)};PIC.clip=null;PIC.bl=0;PIC.sat=1;PIC.gl=0;const dim=1,gw=M.mode==='hit'?1:(M.glow||0);
+ PIC.A=dim*al;if(M.mode!=='hit'&&M.mode!=='pop')for(let i=0;i<2;i++){const s=min(1,M.T*5-i*.7);if(s>0){const h0=add(cat.headW,[0,.04,0]),D=sub(c,h0),a=dot(D,r),b=dot(D,u),l=hypot(a,b)||1,e=hypot(a/l/1.0,b/l/.74),g0=.29,g1=max(g0+.02,l-k*.98/e),g=lerp(g0,g1,.25+.55*i); // 頭と雲のあいだに ぽつ、ぽつ
+   put('puff',add(h0,add(mul(r,a/l*g),mul(u,b/l*g+.010*sin(now*2+i)))),M.hw*(.17+.10*i)*s*min(1,M.a.x))}}
  if(gw>.02){PIC.A=gw*al;PIC.B=B(k);PIC.put('glow',0,0,3.3)}
  PIC.A=dim*al;PIC.B=B(k);PIC.put('cloud',0,0,2.22);
- PIC.A=lerp(.86,1,q)*(M.mode==='hit'?1-.25*sst(.8,1,fly):1);PIC.bl=lerp(2.5,0,q);PIC.sat=lerp(.16,1,q);PIC.gl=gw*.8;PIC.B=B(k*lerp(.82,.92,q2)*lerp(1,.80,fly),add(c,mul(u,k*.02)));if(M.mode==='dream'){PIC.sat=.55;PIC.bl=1;PIC.A=.8}scene(M.th.k,M.th.o,M.th.s,M.T);
+ PIC.A=(M.mode==='hit'?1-.25*sst(.8,1,fly):1);PIC.bl=lerp(.4,0,q);PIC.sat=q;PIC.gl=gw*.8;PIC.B=B(k*lerp(.98,1.02,q2)*lerp(1,.80,fly),add(c,mul(u,k*.02)));if(M.mode==='dream'){PIC.sat=.55;PIC.bl=1;PIC.A=.8}scene(M.th.k,M.th.o,M.th.s,M.T);
  gl.disable(gl.DEPTH_TEST);PIC.flush(VP,0);gl.enable(gl.DEPTH_TEST)}
 /* 額の中の絵 */
 const frM=f=>mm(T4(f.x,f.y,WZ+.02),mm(RZ(f.tilt.x),mm(RY(f.flip.x*PI),S4(f.big.x,f.big.x,1))));
 function drawFrames(VP){for(const f of FR){const M=frM(f);PIC.B={o:mp(M,[0,0,.060]),r:md(M,[.335,0,0]),u:md(M,[0,.335,0])};PIC.clip=[1.02,.80];PIC.A=1;PIC.bl=-.4;PIC.sat=1;PIC.gl=f.gl*.7;if(f.flip.x>.5||f.flip.x<-.5)continue;
-  if(!f.th){PIC.put(f.base,0,0,2.10);continue}PIC.put('paper',0,0,2.10);const l=frameLv(f);PIC.sat=l>=3?1:l>=2?.92:.30;PIC.bl=l>=2?-.4:1.2;PIC.A=l>=2?1:.8;PIC.B.o=mp(M,[0,-.005,.062]);PIC.B.r=mul(PIC.B.r,.92);PIC.B.u=mul(PIC.B.u,.92);scene(f.th.k,f.th.o,f.th.s,f.T*.8)}PIC.flush(VP,1,.94)}
+  if(!f.th){PIC.put(f.base,0,0,2.10);continue}PIC.put('paper',0,0,2.10);PIC.B.o=mp(M,[0,-.005,.062]);PIC.B.r=mul(PIC.B.r,.92);PIC.B.u=mul(PIC.B.u,.92);scene(f.th.k,f.th.o,f.th.s,f.T*.8)}PIC.flush(VP,1,.94)}
 const setU=(P,VP)=>{gl.useProgram(P.p);const u=P.u;if(u.uVP)gl.uniformMatrix4fv(u.uVP,false,VP);if(u.uLP)gl.uniformMatrix4fv(u.uLP,false,LP);if(u.uEye)gl.uniform3fv(u.uEye,camS.p);if(u.uT)gl.uniform1f(u.uT,now);if(u.uT2)gl.uniform1f(u.uT2,now);if(u.uSh)gl.uniform1i(u.uSh,0);if(u.uHair)gl.uniform1i(u.uHair,1)};
 const draw=(m,inst)=>{gl.bindVertexArray(m.a);inst?gl.drawElementsInstanced(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0,inst):gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
 const W3=[1,1,1];

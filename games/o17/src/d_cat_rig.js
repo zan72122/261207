@@ -69,8 +69,10 @@ function solve(V,R0,roll,bind){ // V: 数値の姿勢
  F[5]=mm(hm,mm(T4(0,-.06,.03),RX(V.jaw*.62)));
  for(const s of[1,-1]){const i=s>0?0:1;F[6+i]=mm(hm,mm(T4(EARB[0]*s,EARB[1],EARB[2]),mm(RZ(-s*V[i?'eRo':'eLo']),mm(RY(s*V[i?'eRt':'eLt']),RX(-V.eb)))))}
  // しっぽ
- let p=bind?BJ.t0:A(F[0],bi[0],BJ.t0),side=D([1,0,0]),dy=V.tY*.25;for(let i=0;i<TN;i++){const el=V.tE+V.tC*i,sway=V.tY*.5+V.tW*sin(V.tP-i*.75)*(.25+.17*i)+dy*i;let d=D([sin(sway)*cos(el),sin(el),-cos(sway)*cos(el)]);
-  if(!bind){if(abs(roll)>.3)d=norm([d[0],d[1]*.3,d[2]]);const lo=p[1]+d[1]*TL-.062;if(lo<0){d[1]-=lo/TL;d=norm(d)}}
+ let p=bind?BJ.t0:A(F[0],bi[0],BJ.t0),side=D([1,0,0]),tb=p,dy=V.tY*.25;for(let i=0;i<TN;i++){const el=V.tE+V.tC*i,sway=V.tY*.5+V.tW*sin(V.tP-i*.75)*(.25+.17*i)+dy*i;let d=D([sin(sway)*cos(el),sin(el),-cos(sway)*cos(el)]);
+  if(!bind){if(abs(roll)>.3)d=norm([d[0],d[1]*.3,d[2]]);const lo=p[1]+d[1]*TL-.062;if(lo<0){d[1]-=lo/TL;d=norm(d)}
+   // しっぽが箱・丸いすを突き抜けないよう、面にそわせる（付け根のある側の面へ）
+   for(const o of OBJ){const M=RY(o.yaw),l=mdT(M,sub(add(p,mul(d,TL)),o.c)),hw=o.w+.06,hd=o.d+.06;if(abs(l[0])<hw&&abs(l[2])<hd&&l[1]<o.h*.5+.05){const b=mdT(M,sub(tb,o.c)),q=abs(b[0])-hw>abs(b[2])-hd?0:2;l[q]=Math.sign(b[q])*(q?hd:hw);d=norm(sub(add(o.c,md(M,l)),p))}}}
   side=norm(sub(side,mul(d,dot(side,d))));F[8+i]=frame(p,d,cross(d,side));p=add(p,mul(d,TL))}
  // 足
  const sd=D([1,0,0]);const toes=[];

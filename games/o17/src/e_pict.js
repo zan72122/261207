@@ -1,6 +1,6 @@
 /* ============ 考えの絵：小さな絵を1枚のテクスチャに描いておき、板として動かす ============
  毎フレームの描き直し・転送はしない（iPad で軽い）。ぼんやり加減はミップの段で出す */
-const AT=1024,CELL={cloud:[0,0,512,392],box:[512,0,256,224],pouf:[768,0,256,192],fe:[512,224,184,272],cat:[696,224,328,272],paw:[0,392,176,240],puff:[176,392,128,128],shade:[304,392,208,96],pup:[176,520,96,96],glow:[304,488,144,144],paper:[0,640,300,244],fish:[300,640,300,244],fly:[600,640,300,244],tulip:[304,884,170,140]};
+const AT=1024,CELL={cloud:[0,0,512,392],box:[512,0,256,224],pouf:[768,0,256,192],fe:[512,224,184,272],cat:[696,224,328,272],paw:[0,392,176,240],puff:[176,392,128,128],shade:[304,392,208,96],pup:[176,520,96,96],glow:[304,488,144,144],paper:[0,640,300,244],fish:[300,640,300,244],fly:[600,640,300,244],tulip:[304,884,170,140],swish:[480,888,360,132]};
 const atlas=(()=>{const c=document.createElement('canvas');c.width=c.height=AT;const x=c.getContext('2d');
  const at=(n,f)=>{const[a,b,w,h]=CELL[n];x.save();x.beginPath();x.rect(a,b,w,h);x.clip();x.translate(a+w/2,b+h/2);x.lineJoin=x.lineCap='round';f(w,h);x.restore()};
  const el=(X,Y,a,b,r=0)=>{x.beginPath();x.ellipse(X,Y,a,b,r,0,7)},rr=(X,Y,w,h,r)=>{x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()};
@@ -34,6 +34,9 @@ const atlas=(()=>{const c=document.createElement('canvas');c.width=c.height=AT;c
  at('pup',()=>{el(0,0,33,37);fs('#17202c');el(-11,-13,12,12);fs('#fff');el(11,12,6,6);fs('rgba(255,255,255,.75)')});
  // 前足（上から ぺたん）
  at('paw',()=>{x.lineWidth=6;x.beginPath();x.moveTo(-38,-130);x.lineTo(-42,40);x.lineTo(42,40);x.lineTo(38,-130);x.closePath();fs('#f2ad66','#a95c27',6);x.strokeStyle='#c9702f';x.lineWidth=13;for(const y of[-86,-48,-10]){x.beginPath();x.moveTo(-34,y);x.quadraticCurveTo(0,y+14,34,y);x.stroke()}el(0,56,56,44);fs('#fffaf4','#a95c27',6);x.strokeStyle='#c8a08a';x.lineWidth=5;for(const a of[-18,18]){x.beginPath();x.moveTo(a,70);x.lineTo(a*1.1,92);x.stroke()}});
+ // ぴゅーん（左から右への弧。先が太く、矢じりつき）
+ at('swish',()=>{const B=t=>[lerp(lerp(-160,50,t),lerp(50,122,t),t),lerp(lerp(48,-104,t),lerp(-104,4,t),t)],L=[],R_=[];for(let i=0;i<=20;i++){const t=i/20,a=B(t),b=B(t+.01),dx=b[0]-a[0],dy=b[1]-a[1],l=hypot(dx,dy),w=3+12*t;L.push([a[0]-dy/l*w,a[1]+dx/l*w]);R_.unshift([a[0]+dy/l*w,a[1]-dx/l*w])}
+  const e=B(1),b=B(.97),l=hypot(e[0]-b[0],e[1]-b[1]),c=[(e[0]-b[0])/l,(e[1]-b[1])/l],h=[[e[0]+c[1]*36,e[1]-c[0]*36],[e[0]+c[0]*54,e[1]+c[1]*54],[e[0]-c[1]*36,e[1]+c[0]*36]];x.beginPath();[...L,h[2],h[1],h[0],...R_].forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();fs('#ffbf47','#e58f2a',7)});
  // 額の絵：はじめの3枚と、手口を描く紙
  const paper=(a,b,g)=>{rr(-140,-112,280,224,6);x.save();x.clip();x.fillStyle=lg(-112,112,[0,a],[.62,b],[.63,g],[1,g]);x.fillRect(-150,-122,300,244);x.restore()};
  at('paper',()=>paper('#fdf3ff','#fff7f2','#ffe3d2'));
@@ -44,7 +47,7 @@ const atlas=(()=>{const c=document.createElement('canvas');c.width=c.height=AT;c
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t})();
 const pPic=prog(`layout(location=0)in vec3 aP;layout(location=1)in vec2 aU;layout(location=2)in vec4 aK;layout(location=3)in vec2 aL;uniform mat4 uVP;out vec2 vU,vL;out vec4 vK;void main(){vU=aU;vK=aK;vL=aL;gl_Position=uVP*vec4(aP,1.);}`,
 `in vec2 vU,vL;in vec4 vK;uniform sampler2D uTex;uniform float uBox,uDim;out vec4 o;
-void main(){vec4 c=texture(uTex,vU,vK.y);vec3 g=c.a*vec3(.50,.43,.70)*(.72+.40*dot(c.rgb/max(c.a,.01),vec3(.3,.55,.15)));c.rgb=mix(g,c.rgb,vK.z);c.rgb+=c.a*vK.w*vec3(.35,.24,-.05)*(1.1-c.rgb);
+void main(){vec4 c=texture(uTex,vU,vK.y);float l=dot(c.rgb/max(c.a,.01),vec3(.3,.55,.15));vec3 g=c.a*mix(vec3(.44,.36,.64),vec3(.95,.93,.99),smoothstep(.42,.72,l));c.rgb=mix(g,c.rgb,vK.z);c.rgb+=c.a*vK.w*vec3(.35,.24,-.05)*(1.1-c.rgb);
  vec2 q=abs(vL);float m=mix(length(q),max(q.x,q.y),uBox);c*=vK.x*(1.-smoothstep(.93,1.,m));c.rgb*=uDim;if(c.a<.004)discard;o=c;}`);
 /* 板をためて一度に描く。B={o:原点, r:右, u:上, f:手前へ} の面に、幅±1 の座標で置く */
 const PIC=(()=>{const N=220*6*11,a=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,N*4,gl.DYNAMIC_DRAW);let o=0;[3,2,4,2].forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,44,o);o+=n*4});gl.bindVertexArray(null);
@@ -57,10 +60,11 @@ function scene(k,o,s,t){const p=PIC.put;
  if(k==='hide'){const T=1.9,u=t%T,bx=-s*.30,ou=ease((u-.42)/.20)*(1-ease((u-1.52)/.26)),wob=u<.42?.035*sin(u*34)*ease(u/.1):0;
   p('shade',bx,-.44,1.35);const up=s===0,ex=up?0:s*.96*ou,ey=up?-.12+.60*ou:-.12+.20*sin(PI*clamp(ou,0,1)),sw=ou>.98?.16*sin((u-.6)*13):s*-.35*(ou>0&&ou<1?1:0);
   if(!up)p('shade',bx+ex,-.44,.5,{a:ou});p('fe',bx+ex,ey,.60,{r:sw,a:ou>.02?1:0});p(o?'pouf':'box',bx,-.08+abs(wob)*.5,o?1.22:1.16,{r:wob})}
- else if(k==='dodge'){const T=2.1,u=t%T,go_=ease((u-.72)/.20),fx=-s*.74,x=lerp(fx,s*.76,go_),y=-.20+.62*sin(PI*go_),ap=ease(u/.14)*(1-ease((u-1.86)/.2)),w=u<.72?sin(u*30)*.02:0,look=clamp(x*1.4,-1,1);
-  p('shade',.06,-.52,1.35);p('cat',.05+w+s*.05*go_,.06,1.22,{fx:s>0?1:0,r:w*1.2-s*.05*go_});const hx=.05+(s>0?1:-1)*.052+w+s*.05*go_;for(const e of[-1,1])p('pup',hx+e*.156+look*.035,.004-.025*(1-abs(look))+(.02*sin(PI*go_)),.134);
-  if(go_>0&&u<1.3)for(let i=1;i<5;i++){const g=ease((u-i*.035-.72)/.20);p('fe',lerp(fx,s*.76,g),-.20+.62*sin(PI*g),.46,{a:.26*(1-i*.18)*(1-ease((u-1)/.25)),r:-s*.5})}
-  p('fe',x,y,.52,{a:ap,r:go_>0&&go_<1?-s*.55:.14*sin(u*11)})}
+ else if(k==='dodge'){ // 子猫の前から、羽根が ぴゅーんと s の側へ。行き先の側をあけて置き、矢印は残す（止まって見ても向きが分かる）
+  const T=2.4,u=t%T,go_=ease((u-.45)/.26),out=1-ease((u-2.1)/.2),ap=ease(u/.14)*out,x=lerp(-s*.10,s*.70,go_),y=-.26+.50*sin(PI*go_),cx=-s*.40,w=u<.45?sin(u*34)*.014:0;
+  p('shade',cx,-.50,1.0);p('shade',s*.66,-.50,.5,{a:go_*out});p('cat',cx+w,.0,.98,{fx:s>0?1:0,r:w*1.2-s*.05*go_});const hx=cx+w+(s>0?1:-1)*.042+s*.004*go_;for(const e of[-1,1])p('pup',hx+e*.125+s*.030*(.3+.7*go_),-.046+.02*sin(PI*go_),.108);
+  if(go_>0)p('swish',-s*.20,.32,1.0*max(.06,go_),{ax:.5,fx:s<0?1:0,a:out});
+  p('fe',x,y,.52,{a:ap,r:go_>0&&go_<1?-s*.7:go_>0?.18*sin(u*12):.10*sin(u*14)})}
  else{const f=2.1,a=.46,sx=q=>a*sin(q*TAU*f*.5+.3),x=sx(t),T=2.4,u=t%T,dn=ease((u-1.75)/.10)*(1-ease((u-2.1)/.25)),e=s||-1;p('shade',0,-.46,1.3);
   for(let i=5;i>0;i--){const q=sx(t-i*.045);p('fe',q,-.16+.10*abs(q)/a,.56,{a:.30-i*.045,r:-q*.7})}p('fe',x,-.16+.10*abs(x)/a,.64,{r:-x*.8});
-  p('paw',e*.62,.46-.36*dn+.03*sin(t*5)*(1-dn),.44,{r:-e*.16})}}
+  p('paw',e*.56,.38-.30*dn+.03*sin(t*5)*(1-dn),.44,{r:-e*.16})}}

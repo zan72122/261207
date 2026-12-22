@@ -187,12 +187,14 @@ perch:{in(d){d.c=(TR.place||FE.p).slice();d.ax=TR.ax||0;d.am=max(.22,(TR.amp||.2
    if(sD.sl===undefined){if(d<.80)X.speed=-.5;else if(d>1.12&&abs(ca)<.7)X.speed=.7;if(abs(ca)>.10)turnTo(cat.yaw+ca,3.4);if(d>.70&&d<1.3&&abs(ca)<.5)sD.w+=dt;
      const up=sst(.05,.35,sD.w);X.free[i]=[s*lerp(.12,.40,up),lerp(.05,.60,up)+.02*sin(sT*6)-.13*sst(.62,.80,sD.w%1.0)*sst(1,.86,sD.w%1.0)*sst(.9,1,sD.w),lerp(.32,.34,up)];X.ti=s*.24*up;X.gaze=[lerp(E[0],camS.p[0],.10),.40,lerp(E[2],camS.p[2],.10)];X.hy=-s*.10*up;X.lo=.8;X.cur=.5;{const q=sD.w%1.9;if(q>.55&&q<1.10){X.gaze=camS.p;X.cur=1;X.up=.78}}
      const far=hypot(FE.p[0]-c[0],FE.p[2]-c[2])>.60+sD.am,stop=sD.no>(sD.sw?.42:1.5)&&sD.w>.35;
-     if(far||stop){sD.sl=0;sD.ok=0;if(!sD.ax&&!far&&(FE.p[0]-c[0])*(E[0]-c[0])>.01)sD.am+=.12}
+     if(far||stop){sD.sl=0;sD.ok=0;sD.flee=!stop; // 往復したまま逃がした＝いつもの続き。ぴたっと止めた＝裏をかいた
+      if(!sD.ax&&!far&&(FE.p[0]-c[0])*(E[0]-c[0])>.01)sD.am+=.12}
      else if(sD.w>sD.T&&TR.swing){sD.sl=0;sD.ok=1}
      else if(sT>8)return go('watch')}
    else{sD.sl+=dt;const P=sD.ok?FE.p:E,k=cos(cat.yaw),q=sin(cat.yaw),dx=P[0]-cat.px,dz=P[2]-cat.pz;X.gaze=P;X.freeK=34;X.pit=-.10;X.free[i]=[clamp(dx*k-dz*q,-.42,.42),.04,clamp(dx*q+dz*k,.3,.84)];X.up=1.15;
      if(sD.sl>.17){AU.pof(.12);if(sD.ok){grab(16);MIND.hit(best('shut',0)||sD.th);return go('play',{proud:1})}
-       spark(E,6,0,[.9,.8,.7],.6,.14,.5,.1);weaken('shut',0);TR.quiet=6;TR.still=0;frameTilt('shut');MIND.pop();return go('gotcha',{paw:1,at:E,i})}}}},
+       spark(E,6,0,[.9,.8,.7],.6,.14,.5,.1);if(sD.flee){MIND.pop(.4);TR.quiet=2.5;TR.still=0;return go('missed',{i})}
+       weaken('shut',0);TR.quiet=6;TR.still=0;frameTilt('shut');MIND.pop();return go('gotcha',{paw:1,at:E,i})}}}},
 /* ---- 物ごしに見えている：回りこんで出てくる（箱のうしろに居ついて出てこないのを防ぐ） ---- */
 around:{in(){cat.sit=false;sD.p=EYE_P.see?FE.p.slice():EYE_P.last.slice()},u(){if(EYE_P.see||EYE_P.heard>.15)sD.p=FE.p.slice();const p=sD.p;X.gaze=EYE_P.see?EYE_P.p:p;X.earF=1;X.pup=.46;X.tW=.3;X.tF=5;X.pose=sT<.15?'crouch':'run';X.speed=sT<.15?0:1.9;turnTo(steer(p[0],p[2]),7);
    if(TR.h)return go('lost');if(sT>.5&&!wall(p)||hypot(p[0]-cat.px,p[2]-cat.pz)<1.0||sT>5){urge=max(urge,.6);go(EYE_P.see?'watch':'lost')}}},
@@ -263,6 +265,8 @@ function brain(dt){
  if(X.speed>cat.spd)cat.spd=min(X.speed,cat.spd+dt*(X.gait==='stalk'?2.2:6.5));else cat.spd=max(X.speed,cat.spd-dt*(X.brake?7:X.freeze?6:8));
  const ox=cat.px,oz=cat.pz;if(!cat.air){cat.px+=sin(cat.yaw)*cat.spd*dt;cat.pz+=cos(cat.yaw)*cat.spd*dt}
  for(const o of OBST){const dx=cat.px-o.x,dz=cat.pz-o.z,d=hypot(dx,dz)||.01;if(d<o.r){const k=(o.r-d)*min(1,dt*(cat.air?3:9));cat.px+=dx/d*k;cat.pz+=dz/d*k}}
+ // おしりが箱・丸いすに めりこまないよう、すっと離れる
+ if(!cat.air)for(const i of[0,1]){const q=l2w(0,-.28),o=OBJ[i],l=objL(i,[q[0],0,q[1]]),ex=o.w+.16-abs(l[0]),ez=o.d+.16-abs(l[2]);if(ex>0&&ez>0){const k=min(1,dt*7),v=md(RY(o.yaw),ex<ez?[Math.sign(l[0])*ex*k,0,0]:[0,0,Math.sign(l[2])*ez*k]);cat.px+=v[0];cat.pz+=v[2]}}
  cat.px=clamp(cat.px,-2.8,2.8);cat.pz=clamp(cat.pz,-1.8,1.2);cat.vx=cat.air?0:(cat.px-ox)/dt;cat.vz=cat.air?0:(cat.pz-oz)/dt;
  /* 姿勢ばね */
  const po=POSE[X.pose],mv=cat.moving&&!cat.air?1:0,v=cat.spd,ph=cat.phase*TAU,gal=cat.gait==='gallop'&&v>1?1:0;

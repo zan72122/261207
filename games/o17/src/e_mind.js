@@ -18,11 +18,14 @@ const TR={h:null,dg:null,z:[0,1].map(i=>({i,e:0,dir:0,t:-9,c:0,amp:0,n:0,tot:0})
  cancel(){TR.h=null;TR.dg=null;for(const z of TR.z)z.n=0}};
 /* 考えの雲。a=大きさ(ばね) */
 const MIND={mode:'none',th:null,t:0,a:new Sp(0,13,.62),lvS:new Sp(1,7,.9),ox:new Sp(0,5,.9),oy:new Sp(0,6,.9),p:[0,1.6,0],q:null,T:0,off:0,said:0,
+ vis:0,hush:0,seen:{},was:{}, // 考えていても、雲を見せるのは「考え始め」と「いざという時」だけ
  show(th,mode='think'){if(MIND.mode===mode&&MIND.th&&MIND.th.k===th.k&&MIND.th.o===th.o&&MIND.th.s===th.s){MIND.th.lv=th.lv;return}if(MIND.mode==='hit'||MIND.mode==='pop')return;
-  const fresh=MIND.a.x<.2;MIND.mode=mode;MIND.th={...th};MIND.t=0;MIND.off=0;if(fresh){MIND.lvS.x=MIND.lvS.t=th.lv;MIND.a.x=.05;MIND.a.v=0;MIND.p=null}else{MIND.a.x*=.55}MIND.T=0;if(now-MIND.said>1.2){MIND.said=now;AU.think(th.lv)}},
- is(k,o){return MIND.mode==='think'&&MIND.th.k===k&&(o===undefined||MIND.th.o===o)&&MIND.t>.12?MIND.th:null},
+  MIND.mode=mode;MIND.th={...th};MIND.t=0;MIND.off=0;if(MIND.a.x>.2){MIND.a.x*=.55;MIND.T=0;MIND.say()}},
+ say(){if(now-MIND.said>1.2){MIND.said=now;AU.think(MIND.th.lv)}},
  hit(th){const f=FR[th.k==='hide'?0:th.k==='dodge'?1:2];MIND.mode='none';MIND.show(th);MIND.mode='hit';MIND.t=0;MIND.a.x=max(MIND.a.x,.7);MIND.to=f;AU.yes();const p=MIND.p||add(cat.headW,[0,.7,0]);spark(p,14,1,[1,.86,.42],1.1,.10,.9,.2)},
- pop(){if(MIND.mode==='none'&&MIND.a.x<.05)return;if(MIND.mode==='hit')return;MIND.mode='pop';MIND.t=0},
+ /* k=1: 裏をかいた（ぱんっ、羽根が舞う） / k<1: 思いちがい・ただ逃がしただけ（ぷしゅっと しぼむ） */
+ pop(k=1){if(MIND.mode==='hit'||MIND.mode==='pop'||MIND.mode==='none'&&MIND.a.x<.05)return;
+  if(k<1){MIND.vis=MIND.keep=0;MIND.hush=1.2;if(MIND.a.x>.25)burst(MIND.p||cat.headW,k);return}MIND.mode='pop';MIND.t=0},
  nod(th){MIND.show(th,'think');MIND.glow=1;MIND.keep=1.1},
 };
 /* 壁の額：覚えた手口の絵が入る */
@@ -71,7 +74,7 @@ function outcome(k,o,s,s0=0){const cruise=awake()||ST==='pounce';if(!cruise||['i
  if(!pv){MIND.nod(th);return}
  const ok=pv.s===s;
  if(ok){if(pv.lv<2)MIND.nod(th);else{MIND.hit(th);if(k==='hide'&&!cat.air)go('pounce',{sure:1,quick:1});else if(k==='dodge'){if(ST==='pounce'){sD.sure=1}else if(!cat.air)go('pounce',{sure:1,quick:1})}}}
- else{if(pv.lv<2){MIND.pop();return}
+ else{if(pv.lv<2){MIND.pop(.4);return}
   frameTilt(k);if(k==='hide'){MIND.pop();if(!cat.air)go('gotcha',{at:null,fwd:th})}
   else{if(ST==='pounce')sD.guess=1;else if(!cat.air)go('pounce',{at:predPt(pv.s),guess:1,fwd:th})}}}
 const frameTilt=k=>{const f=FR[k==='hide'?0:k==='dodge'?1:2];if(f.th){f.tilt.t=(f.i&1?-1:1)*.13;f.tilt.v+=3}};
@@ -85,13 +88,18 @@ function foresee(){if(!kid()||cat.hold||petP||['play','pet','startle','gotcha','
  const n=objNear(FE.p),hi=best('hide',n.o),nr=hi&&(n.d<.62||TR.pre[n.o]&&hypot(FE.p[0]-TR.pre[n.o][0],FE.p[2]-TR.pre[n.o][2])<.45);
  let dg=null;if(ST==='crouch'||ST==='reaim'||(ST==='watch'||ST==='bat'||ST==='stalk')&&d<2.1&&urge>.3){const x=TR.dg&&!TR.dg.go?TR.dg.x:FE.p[0],s0=abs(x-cat.px)>.24?Math.sign(x-cat.px):0;dg=dodgeBest(s0);if(dg&&s0===dg.s)dg=null;if(TR.dg&&!TR.dg.go&&dg)TR.dg.pv={...dg};if(TR.cool>0)dg=null}
  if(nr&&(!dg||hi.lv>=dg.lv))return hi;return dg}
-function mind(dt){const M=MIND;M.t+=dt;M.T+=dt;M.glow=max(0,(M.glow||0)-dt*1.2);M.keep=max(0,(M.keep||0)-dt);let a=0;
- if(M.mode==='hit'){a=1;if(M.t>1.25){M.mode='none';M.a.x=0;M.a.v=0;a=0;const f=M.to;frameSet(f,M.th);spark([f.x,f.y,-2.25],10,1,[1,.86,.42],.7,.10,.9,.1);AU.bell(.05)}}
+/* いざという時：この間は雲を出しておく */
+const crit=()=>!!TR.h||['crouch','reaim','pounce','guard','perch','peek'].includes(ST);
+function mind(dt){const M=MIND;M.t+=dt;M.T+=dt;M.glow=max(0,(M.glow||0)-dt*1.2);for(const q of['keep','hush','vis'])M[q]=max(0,(M[q]||0)-dt);let a=0;const key=()=>M.th.k+M.th.o+M.th.s;
+ if(M.mode==='hit'){a=ST==='pounce'?.72:1;if(M.t>1.25){M.mode='none';M.a.x=0;M.a.v=0;a=0;const f=M.to;frameSet(f,M.th);spark([f.x,f.y,-2.25],10,1,[1,.86,.42],.7,.10,.9,.1);AU.bell(.05)}}
  else if(M.mode==='pop'){a=1.35;if(M.t>.13){M.mode='none';M.a.x=0;M.a.v=0;a=0;burst(M.p||cat.headW)}}
- else{const w=foresee();if(w){if(M.keep<=0||w.k===M.th?.k)M.show(w);M.off=0;a=1}
+ else{const w=foresee();if(w){if(M.keep<=0||w.k===M.th?.k)M.show(w);M.off=0;if(crit()||M.keep>0)M.vis=max(M.vis,.4);else if(M.vis<=0&&now-(M.seen[key()]??-99)>9)M.vis=1.9;
+    if(M.vis>0){a=ST==='pounce'?.5:1;M.seen[key()]=now}}
   else if(ST==='nap'&&sT>3&&sT<17){const l=['hide0','hide1','dodge0','shut0'].map(k=>best(k.slice(0,-1),+k.slice(-1))).filter(Boolean);if(l.length){const q=l[floor(now/6)%l.length];M.show({...q,lv:min(q.lv,1.6)},'dream');a=.8}}
-  else if(M.keep>0&&M.mode==='think')a=1;else if(M.mode!=='none'&&(M.off+=dt)<.25&&!['play','joy','pet','gotcha'].includes(ST))a=1;
-  if(!a&&M.a.x<.04){M.mode='none';M.a.x=0;M.a.v=0}}
+  else if(M.keep>0&&M.mode==='think')a=1;else if(M.mode!=='none'&&(M.off+=dt)<.25&&M.a.t>0&&!['play','joy','pet','gotcha'].includes(ST))a=1;
+  if(M.hush>0)a=0;if(!a&&M.a.x<.04){M.a.x=0;M.a.v=0;if(!w)M.mode='none'}}
+ if(a>0&&M.a.t<=0&&M.a.x<.12){M.T=0;M.p=null;M.a.x=.05;M.a.v=0;M.lvS.x=min(M.was[key()]??M.th.lv,M.th.lv);M.lvS.v=0;if(M.mode==='think')M.say()}if(a>0&&M.mode==='think')M.was[key()]=M.th.lv;
  M.a.t=a;M.a.u(dt);if(M.th)M.lvS.t=M.th.lv;M.lvS.u(dt)}
-function burst(p){AU.pop();for(let i=0;i<13&&parts.length<228;i++){const a=rnd(TAU);parts.push({p:add(p,[cos(a)*.34,sin(a)*.22,.05]),v:[cos(a)*rnd(.5,1.5),sin(a)*rnd(.4,1.1)+.35,rnd(-.2,.5)],k:5,c:[1,1,1],s:rnd(.07,.14),l:rnd(.55,.9),t:0,r:0,w:0,g:.1})}
+function burst(p,k=1){if(k<1){AU.noise(0,.14,.03,620,.8);for(let i=0;i<5&&parts.length<228;i++){const a=rnd(TAU);parts.push({p:add(p,[cos(a)*.16,sin(a)*.10,.05]),v:[cos(a)*rnd(.2,.5),rnd(.15,.45),rnd(-.1,.2)],k:5,c:[1,1,1],s:rnd(.05,.08),l:rnd(.4,.6),t:0,r:0,w:0,g:.05})}return}
+ AU.pop();for(let i=0;i<13&&parts.length<228;i++){const a=rnd(TAU);parts.push({p:add(p,[cos(a)*.34,sin(a)*.22,.05]),v:[cos(a)*rnd(.5,1.5),sin(a)*rnd(.4,1.1)+.35,rnd(-.2,.5)],k:5,c:[1,1,1],s:rnd(.07,.14),l:rnd(.55,.9),t:0,r:0,w:0,g:.1})}
  for(let i=0;i<22&&parts.length<228;i++){const a=rnd(TAU),f=i%2;parts.push({p:add(p,[cos(a)*.2,sin(a)*.15,.08]),v:[cos(a)*rnd(.5,1.7),rnd(.5,2.1),rnd(-.2,.7)],k:f?4:3,c:f?[[1,.45,.64],[.32,.78,.88],[1,.78,.32],[.74,.55,.95],[.54,.86,.56]][i%5]:[[1,.72,.80],[1,.86,.60],[.80,.88,1]][i%3],s:f?rnd(.09,.13):rnd(.05,.08),l:rnd(1.8,2.8),t:0,r:rnd(TAU),w:rnd(-3,3),g:1.15})}}
