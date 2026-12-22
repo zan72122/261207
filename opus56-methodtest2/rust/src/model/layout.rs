@@ -14,9 +14,19 @@ pub fn sun_dir() -> V3 {
 }
 /// 台座（ユニコーン）の中心と半径（x,z）
 pub const PED: V3 = v3(0.98, 0.0, -0.30);
-pub const PED_H: f32 = 0.52;
+pub const PED_H: f32 = 0.42;
 /// プリンセスの立ち位置
-pub const PRINCESS: V3 = v3(-0.82, 0.0, -0.22);
+pub const PRINCESS: V3 = v3(-0.63, 0.0, -0.20);
+/// 体の向き（+Z から +X へ回した角）
+pub const PRINCESS_YAW: f32 = 52.0;
+/// 人体座標（足元が y=0、正面が +Z）→ 世界
+pub fn princess_xf() -> Xf {
+    Xf::new(M3::rot(V3::Y, PRINCESS_YAW.to_radians()), PRINCESS)
+}
+/// 彫刻座標 → 世界
+pub fn unicorn_xf() -> Xf {
+    Xf::translate(PED + v3(0.0, PED_H - 0.006, 0.0))
+}
 
 /// 溶け水の流れ: 台座の左前 → 池 → 手前へ蛇行
 pub const STREAM: [(f32, f32, f32); 9] = [

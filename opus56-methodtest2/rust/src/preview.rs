@@ -26,24 +26,38 @@ pub fn clay(s: &mut Scene) -> MatId {
         m
     })
 }
+/// `--yaws 0,45,120` で何方向かを横に並べて1枚にする
 pub fn shoot(s: &mut Scene, a: &Args, c: V3, r: f32, out: &str) {
     s.commit();
     eprintln!("{}", s.stats());
     let (w, h) = (a.num("w", 700usize), a.num("h", 875usize));
-    let (yaw, pitch) = (a.num("yaw", 0.0f32).to_radians(), a.num("pitch", 0.0f32).to_radians());
-    let d = v3(yaw.sin() * pitch.cos(), pitch.sin(), yaw.cos() * pitch.cos());
+    let yaws: Vec<f32> = match a.get("yaws") {
+        Some(l) => l.split(',').map(|x| x.parse().expect("--yaws")).collect(),
+        None => vec![a.num("yaw", 0.0f32)],
+    };
+    let pitch = a.num("pitch", 0.0f32).to_radians();
     let fov: f32 = a.num("fov", 14.0);
     let dist = r / (fov.to_radians() * 0.5).tan();
-    let cam = Camera { pos: c + d * dist, look: c, fov, focus: dist, lens: 0.0, roll: 0.0 };
-    let rig = cam.rig(w, h);
-    let mut f = Film::new(w, h, 0);
     let tr = Tracer { s, o: Opts { max_depth: a.num("depth", 10), clamp: 10.0, sss: !a.has("nosss"), haze: false } };
     let t = Instant::now();
-    render(&mut f, &tr, &rig, a.num("spp", 16), 1e9, None);
-    let img = if a.has("raw") { f.mean() } else { f.denoise(1.0, true) };
-    let g = Grade { ev: a.num("ev", 0.0), vignette: 0.0, tint: 0.1, bloom: 0.02, ..Default::default() };
-    let px = develop(&img, &f.haze(), w, h, &g);
-    write_png(out, w, h, &px).unwrap();
+    let n = yaws.len();
+    let mut sheet = vec![[0u8; 3]; w * n * h];
+    for (k, yaw) in yaws.iter().enumerate() {
+        let yaw = yaw.to_radians();
+        let d = v3(yaw.sin() * pitch.cos(), pitch.sin(), yaw.cos() * pitch.cos());
+        let cam = Camera { pos: c + d * dist, look: c, fov, focus: dist, lens: 0.0, roll: 0.0 };
+        let rig = cam.rig(w, h);
+        let mut f = Film::new(w, h, 0);
+        render(&mut f, &tr, &rig, a.num("spp", 16), 1e9, None);
+        let img = if a.has("raw") { f.mean() } else { f.denoise(1.0, true) };
+        let g = Grade { ev: a.num("ev", 0.0), vignette: 0.0, tint: 0.1, bloom: 0.02, ..Default::default() };
+        let px = develop(&img, &f.haze(), w, h, &g);
+        for (row, src) in px.chunks_exact(w).enumerate() {
+            let o = row * w * n + k * w;
+            sheet[o..o + w].copy_from_slice(src);
+        }
+    }
+    write_png(out, w * n, h, &sheet).unwrap();
     eprintln!("{out}  {:.1}s", t.elapsed().as_secs_f32());
 }
 pub fn run(a: &Args) {
@@ -84,7 +98,7 @@ pub fn run(a: &Args) {
             shoot(&mut s, a, V3::ZERO, a.num("r", 0.014), &out);
         }
         "head" => {
-            let b = model::princess::build(3, |_| {});
+            let b = model::princess::build(3, false);
             let e = b.marks.eyes[0].c;
             let skin = model::face::skin_mat(&mut s, b.marks.clone());
             s.add_mesh("body", b.mesh, &[skin]);
@@ -106,6 +120,50 @@ pub fn run(a: &Args) {
             };
             studio(&mut s, v3(0.0, e.y - 0.02, e.z - 0.04), 0.5);
             shoot(&mut s, a, c, a.num("r", r), &out);
+        }
+        // 姿勢の確認（彫刻の頭つき）
+        "body" => {
+            let b = model::princess::build(a.num("level", 2), true);
+            eprintln!("体 {:?}", b.mesh.bounds());
+            for n in ["upperarm01.L", "lowerarm01.L", "wrist.L", "head", "upperarm01.R", "wrist.R", "neck01", "spine03", "upperleg01.L"] {
+                eprintln!("  {n} {:?}", b.pose.head(n));
+            }
+            let k = clay(&mut s);
+            let sk = if a.has("skin") { model::face::skin_mat(&mut s, b.marks.clone()) } else { k };
+            let t = Instant::now();
+            let d = model::dress::cached(&b, a.num("dq", 2.0));
+            eprintln!("衣装 {:.1}s", t.elapsed().as_secs_f32());
+            let dye = |s: &mut Scene, c: Oklch| s.opaque(move |h| { let mut m = Principled::matte(c.albedo(), h.ns); m.rough = 0.5; m });
+            let (c1, c2, c3) = (dye(&mut s, oklch(0.62, 0.13, 5.0)), dye(&mut s, oklch(0.80, 0.07, 10.0)), dye(&mut s, oklch(0.80, 0.09, 85.0)));
+            s.add_mesh("skin", d.skin, &[sk]);
+            s.add_mesh("bodice", d.bodice, &[c1]);
+            if !a.has("tulle") { s.add_mesh("skirt", d.skirt, &[c2]); } else { s.add_mesh("tulle", d.tulle, &[c2]); }
+            for m in d.sleeves { s.add_mesh("sleeve", m, &[c2]); }
+            s.add_mesh("trim", d.trim, &[c3]);
+            s.add_mesh("sash", d.sash, &[c1]);
+            if !a.has("nohair") {
+                let t = Instant::now();
+                let hd = model::hair::cached(&b, a.num("hq", 0.3));
+                eprintln!("髪 {:.1}s {} 本 {:.1}M 点", t.elapsed().as_secs_f32(), hd.strands(), hd.cp.len() as f32 / 1e6);
+                let hm = model::looks::hair_mat(&mut s);
+                let g = s.geom(Geom::curves(hd));
+                s.add("hair", g, Xf::ID, &[hm]);
+            }
+            let em = model::face::eye_mats(&mut s, b.marks.eyes[0].r);
+            let g = s.geom(Geom::mesh(model::face::eyeball(b.marks.eyes[0].r)));
+            for e in &b.marks.eyes {
+                s.add("eye", g, b.head.mul(&Xf::translate(e.c)), &em);
+            }
+            let lm = model::face::lash_mat(&mut s);
+            let g = s.geom(Geom::curves(b.lash));
+            s.add("lash", g, Xf::ID, &[lm]);
+            let u = crate::cache::cached("unicorn", &[include_str!("model/unicorn.rs")], 0.0105, || model::unicorn::build(0.0105));
+            let ux = model::layout::princess_xf().inverse().mul(&model::layout::unicorn_xf());
+            let g = s.geom(Geom::mesh(u));
+            if !a.has("nouni") { s.add("unicorn", g, ux, &[k]); }
+            let c = v3(a.num("cx", 0.1), a.num("cy", 1.1), a.num("cz", 0.1));
+            studio(&mut s, c, 0.9);
+            shoot(&mut s, a, c, a.num("r", 0.75), &out);
         }
         // 造形だけを見る粘土表示
         "unicorn" | "swan" | "pedestal" | "column" | "rib" | "tracery" | "plinth" | "chandelier" => {

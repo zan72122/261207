@@ -6,3 +6,7 @@ pub mod layout;
 pub mod props;
 pub mod unicorn;
 pub mod ice;
+pub mod dress;
+pub mod hair;
+pub mod looks;
+pub mod jewels;

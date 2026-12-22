@@ -44,10 +44,6 @@ const LAYOUT: &str = include_str!("model/layout.rs");
 const UNI: &str = include_str!("model/unicorn.rs");
 const PROPS: &str = include_str!("model/props.rs");
 
-/// ユニコーンの置き場所
-pub fn unicorn_xf() -> Xf {
-    Xf::translate(PED + v3(0.0, PED_H - 0.006, 0.0))
-}
 pub struct Built {
     pub s: Scene,
     pub sun: LightId,
@@ -167,6 +163,10 @@ pub fn build(d: Detail, a: &Args) -> Built {
     let c = d.cell(0.0045);
     s.add_mesh("水", cached("water", &[HALL, LAYOUT], c, || hall::water(c, &rings)), &[wm]);
 
+    if !a.has("noprincess") {
+        princess(&mut s, d, clear);
+    }
+
     // ---- 灯り ----
     // 直射日光
     let sun = s.light(Light {
@@ -229,6 +229,58 @@ pub fn build(d: Detail, a: &Args) -> Built {
         Aabb { lo: v3(-1.0, -0.05, 0.1), hi: v3(1.1, 0.0, 4.2) },
     ];
     Built { s, sun, caustic }
+}
+/// プリンセスを世界座標へ焼き込んで置く
+fn princess(s: &mut Scene, d: Detail, ice: MedId) {
+    let w = princess_xf();
+    let b = princess::build(3, true);
+    let draft = d.0 > 1.4;
+    let dr = dress::cached(&b, if draft { 2.0 } else { 1.0 });
+    let hair = hair::cached(&b, if draft { 0.35 } else { 1.0 });
+    let skin = face::skin_mat(s, b.marks.clone());
+    s.add_mesh("肌", dr.skin.transformed(&w), &[skin]);
+    let m = looks::bodice(s);
+    s.add_mesh("身頃", dr.bodice.transformed(&w), &[m]);
+    let m = looks::skirt(s);
+    s.add_mesh("スカート", dr.skirt.transformed(&w), &[m]);
+    let m = looks::tulle(s);
+    s.add_mesh("チュール", dr.tulle.transformed(&w), &[m]);
+    let m = looks::organza(s);
+    for sl in dr.sleeves {
+        s.add_mesh("袖", sl.transformed(&w), &[m]);
+    }
+    let gold = looks::gold(s);
+    s.add_mesh("金の縁", dr.trim.transformed(&w), &[gold]);
+    let m = looks::sash(s);
+    s.add_mesh("帯", dr.sash.transformed(&w), &[m]);
+    // 眼: ユニコーンの目を見る
+    let r = b.marks.eyes[0].r;
+    let em = face::eye_mats(s, r);
+    let g = s.geom(Geom::mesh(face::eyeball(r)));
+    let hx = w.mul(&b.head);
+    let gaze = hx.inverse().p(unicorn_xf().mul(&unicorn::head_xf()).p(v3(0.16, 0.0, 0.05)));
+    for e in &b.marks.eyes {
+        let dir = (gaze - e.c).norm();
+        eprintln!("    視線 左右 {:.0}° 上下 {:.0}°", dir.x.atan2(dir.z).to_degrees(), dir.y.asin().to_degrees());
+        let m = M3::rot_between(V3::Z, dir);
+        s.add("眼", g, hx.mul(&Xf::new(m, e.c)), &em);
+    }
+    let m = face::lash_mat(s);
+    let mut lash = b.lash.clone();
+    lash.transform(&w);
+    let g = s.geom(Geom::curves(lash));
+    s.add("まつ毛", g, Xf::ID, &[m]);
+    let mut hair = hair;
+    hair.transform(&w);
+    let m = looks::hair_mat(s);
+    let g = s.geom(Geom::curves(hair));
+    s.add("髪", g, Xf::ID, &[m]);
+    let j = jewels::build(&b);
+    s.add_mesh("飾りの金", j.metal.transformed(&w), &[gold]);
+    let m = looks::pearl(s);
+    s.add_mesh("真珠", j.pearl.transformed(&w), &[m]);
+    let m = ice::crystal(s, ice, 0.05, 0.0);
+    s.add_mesh("ティアラの氷", j.crystal.transformed(&w), &[m]);
 }
 /// 氷塊の灯籠（内側がくり抜かれた殻）
 struct TriMeshLantern;

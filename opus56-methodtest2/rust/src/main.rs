@@ -3,6 +3,7 @@
 mod bvh;
 mod bvh_ray;
 mod cache;
+mod cloth;
 mod color;
 mod math;
 mod mesh;
