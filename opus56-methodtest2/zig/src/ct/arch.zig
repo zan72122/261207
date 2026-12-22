@@ -187,7 +187,7 @@ pub const LeftBay = struct {
     pub const nu = 256;
     pub const nv = 72;
     pub fn f(comptime T: type, u: T, v: T) Out(T) {
-        const q = archWall(T, u, v, lay.left_win, 330, 150, lay.spring_y + 12 - 330, 332, 1.0);
+        const q = archWall(T, u, v, lay.left_win, 330, 157, lay.spring_y + 12 - 330, 352, 1.0);
         const w = vm.smooth(0.62, 0.72, v);
         const r = snowRelief(T, q[0], q[1], 321) * w * vm.smooth(1.0, 0.92, v);
         return out(T, sp(T, -lay.hall_x) + q[2] + r, q[1], q[0], u, v);
@@ -199,7 +199,7 @@ pub const RightBay = struct {
     pub const nv = 72;
     pub fn f(comptime T: type, u: T, v: T) Out(T) {
         const a: lay.Arch = .{ .cx = 0, .sill = 60, .spring = 380, .half = 88, .r = 180 };
-        const q = archWall(T, u, v, a, 290, 150, lay.spring_y + 12 - 290, 292, 0.8);
+        const q = archWall(T, u, v, a, 290, 157, lay.spring_y + 12 - 290, 312, 0.8);
         const w = vm.smooth(0.62, 0.72, v);
         const r = snowRelief(T, q[0], q[1], 331) * w * vm.smooth(1.0, 0.92, v);
         return out(T, sp(T, lay.hall_x) - q[2] - r, q[1], q[0], u, v);
@@ -219,7 +219,7 @@ pub const BackWall = struct {
     pub const nu = 384;
     pub const nv = 90;
     pub fn f(comptime T: type, u: T, v: T) Out(T) {
-        const q = archWall(T, u, v, lay.apse, 330, 500, 920, 332, 1.25);
+        const q = archWall(T, u, v, lay.apse, 330, 510, 920, 356, 1.25);
         const w = vm.smooth(0.62, 0.70, v);
         const r = snowRelief(T, q[0], q[1], 351) * w;
         return out(T, q[0], q[1], sp(T, -970) + q[2] + r, u, v);

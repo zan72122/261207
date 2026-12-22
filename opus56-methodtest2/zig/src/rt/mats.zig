@@ -224,8 +224,8 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, bounce: u32) Surf {
                     }
                 }.f);
             }
-            const deep = v.lerp(pal.floor_ice, pal.floor_vein, sstep(0.1, 0.75, q.vein));
-            s.op = .{ .base = v.lerp(deep, pal.snow, 0.55 * fr + 0.4 * q.joint), .f0 = v.s(0.028), .alpha = 0.012 + 0.16 * fr + 0.4 * q.joint };
+            const deep = v.lerp(v.lerp(v.lerp(pal.floor_ice, pal.floor_deep, 0.35 * q.tone), pal.floor_vein, 0.8 * sstep(0.1, 0.75, q.vein)), pal.floor_cab, q.cab);
+            s.op = .{ .base = v.lerp(deep, pal.snow, 0.50 * fr + 0.45 * q.joint), .f0 = v.s(0.028), .alpha = 0.008 + 0.15 * fr * fr + 0.4 * q.joint };
             // 岸: 氷が薄くなり、濡れた土と苔へ移る(距離と度合いは焼き込み済みの属性)
             const sh = g.uv[0];
             if (sh < 30 and sh > -14) {
@@ -290,13 +290,31 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, bounce: u32) Surf {
         },
         .brick => {
             s.light = .window;
-            // 煉瓦ごとの明暗と内部の曇り
+            // 湖の氷を挽いた煉瓦: 個体差・凍った層の縞・立ちのぼる気泡の筋・縁の屈折
             const e = L.window(p[0], p[1]);
             const id = in.seed;
-            const cl = n3(p, 0.05, 51) * 0.10 + n3(p, 0.25, 52) * 0.05;
+            const q = V{ g.q[0] + id * 400, g.q[1], g.q[2] };
+            const layer = n3(.{ q[0] * 0.018, q[1] * 0.42, 1.5 }, 1, 51);
+            const bub = @max(0, n3(.{ q[0] * 0.55, q[1] * 0.07, 2.5 }, 1, 52)) * sstep(-0.1, 0.5, n3(q, 0.06, 53));
+            const wav = n3(q, 0.10, 54);
             const nzv = @max(g.ns[2], 0);
-            const edge = 0.45 + 0.55 * sstep(0.25, 0.95, nzv);
-            s.emit = e * v.s((0.86 + 0.22 * (id - 0.5) + cl) * edge);
+            // 縁: 面取りで空の別の所が見え、すぐ内側に明るい線、目地は暗い青
+            const dx = 25.4 - @abs(g.q[0]);
+            const dy = 11.5 - @abs(g.q[1]);
+            const ed = @min(dx, dy) + 0.5 * wav;
+            const rim = gauss(ed - 1.5, 0.75);
+            const inner = 1 - 0.20 * gauss(ed, 3.4);
+            const lum = (0.74 + 0.46 * id) * (1 + 0.16 * layer + 0.55 * bub + 0.14 * wav) * inner + 0.42 * rim;
+            const edge = 0.30 + 0.70 * sstep(0.30, 0.95, nzv);
+            // 澄んだ煉瓦は青く、曇った煉瓦は白い
+            const clr = sstep(0.55, 0.15, id + 0.35 * wav);
+            const tc = v.lerp(v.s(1), v.lerp(v.s(1), pal.ice_through, 0.85), @max(clr, 1 - edge));
+            s.emit = e * tc * v.s(@max(lum, 0.1) * edge);
+            if (bounce == 0) s.n = bump(g.ns, q, 0.2, {}, struct {
+                fn f(_: void, x: V) f32 {
+                    return 0.10 * n3(x, 0.16, 55) + 0.02 * n3(x, 0.7, 56);
+                }
+            }.f);
             s.op = .{ .base = v.s(0.25) * @as(V, pal.win_joint), .f0 = v.s(0.02), .alpha = 0.12 };
         },
         .skin => shadeSkin(&s, g, bounce),
@@ -373,10 +391,10 @@ pub fn frosted(g: *const Geom, bounce: u32) Surf {
     s.op = .{ .base = c * v.s(0.80), .trans = c * v.s(0.16), .f0 = v.s(0.025), .alpha = 0.22 };
     return s;
 }
-const Tile = struct { frost: f32, vein: f32, joint: f32 };
+const Tile = struct { frost: f32, vein: f32, joint: f32, cab: f32, tone: f32 };
 /// 大判の氷タイル: 目地・霜・内部の筋
 fn floorTile(p: V) Tile {
-    const sz: f32 = 90;
+    const sz: f32 = 118;
     const fx = p[0] / sz + 0.5;
     const fz = p[2] / sz + 0.5;
     const ix = @floor(fx);
@@ -385,11 +403,17 @@ fn floorTile(p: V) Tile {
     const w = (fz - iz - 0.5) * sz;
     const e = sz * 0.5 - @max(@abs(u), @abs(w));
     const r = vm.rnd01(f32, vm.hash(f32, @bitCast(@as(i32, @intFromFloat(ix * 131 + iz * 977)))));
-    const joint = 1 - sstep(0.25, 0.7, e + 0.25 * n3(p, 0.4, 24));
+    // 大判の氷板と、四隅に嵌めた小さな菱形の濃い氷(カボション張り)
+    const cu = sz * 0.5 - @abs(u);
+    const cw = sz * 0.5 - @abs(w);
+    const dia = (cu + cw) * 0.7071 - 13.0;
+    const jn = 0.25 * n3(p, 0.4, 24);
+    const joint = 1 - sstep(0.35, 0.95, @min(if (dia > 0) e else 99, @abs(dia)) + jn);
+    const cab = sstep(0.4, -0.4, dia);
     const big = n3(p, 0.012, 25) * 0.6 + n3(p, 0.05, 26) * 0.4;
-    const frost = std.math.clamp(0.42 + 0.75 * big + 0.18 * (r - 0.5) + 0.5 * (1 - sstep(0, 9, e)), 0.04, 1);
+    const frost = std.math.clamp((0.26 + 0.62 * big + 0.34 * (r - 0.5) + 0.40 * (1 - sstep(0, 7, @min(e, @abs(dia))))) * (1 - 0.6 * cab), 0.03, 1);
     const vein = vm.fbm(f32, P.init(p[0] * 0.02 + r * 30, 0, p[2] * 0.02), 27, 4);
-    return .{ .frost = frost, .vein = @abs(vein) * 1.6, .joint = joint };
+    return .{ .frost = frost, .vein = @abs(vein) * 1.6, .joint = joint, .cab = cab, .tone = r };
 }
 
 const Emb = struct { gold: f32 = 0, petal: f32 = 0, h: f32 = 0 };

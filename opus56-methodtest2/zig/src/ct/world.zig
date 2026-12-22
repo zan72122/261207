@@ -173,8 +173,16 @@ const shell = blk: {
         Item{ .file = "column", .mat = .ice_col, .m = at(-lay.col_x, 0, z) },
         Item{ .file = "column", .mat = .ice_col, .m = at(lay.col_x, 0, z) },
         Item{ .file = "rib", .mat = .ice_col, .m = at(0, 0, z) },
-        Item{ .file = "arcade", .mat = .ice_col, .m = at(-lay.col_x, 0, z - 150) },
-        Item{ .file = "arcade", .mat = .ice_col, .m = at(lay.col_x, 0, z - 150) },
+    };
+    // 奥の壁までの最後の1間は 250cm。アーチを縮めて、壁に半ば埋まった付け柱で受ける
+    for (lay.col_z, 0..) |z, i| for ([_]f32{ -1, 1 }) |sx| {
+        const w: f32 = if (i + 1 == lay.col_z.len) 236 else lay.bay;
+        r = r ++ .{Item{ .file = "arcade", .mat = .ice_col, .m = .{ .{ 1, 0, 0, sx * lay.col_x }, .{ 0, 1, 0, 0 }, .{ 0, 0, w / lay.bay, z - w / 2 } } }};
+    };
+    r = r ++ .{
+        Item{ .file = "column", .mat = .ice_col, .m = at(-lay.col_x, 0, lay.col_z[lay.col_z.len - 1] - 236) },
+        Item{ .file = "column", .mat = .ice_col, .m = at(lay.col_x, 0, lay.col_z[lay.col_z.len - 1] - 236) },
+        Item{ .file = "rib", .mat = .ice_col, .m = at(0, 0, lay.col_z[lay.col_z.len - 1] - 236) },
     };
     break :blk r;
 };

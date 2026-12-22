@@ -6,6 +6,8 @@ pub const snow = c.lch(0.930, 0.014, 228);
 pub const snow_deep = c.lch(0.840, 0.040, 232);
 pub const floor_ice = c.lch(0.800, 0.045, 225);
 pub const floor_vein = c.lch(0.905, 0.022, 220);
+pub const floor_deep = c.lch(0.670, 0.075, 232);
+pub const floor_cab = c.lch(0.560, 0.095, 238);
 pub const moss = c.lch(0.470, 0.095, 128);
 pub const soil = c.lch(0.380, 0.045, 68);
 // ---- 光 ----
