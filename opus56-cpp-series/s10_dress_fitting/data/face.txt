@@ -4,8 +4,8 @@ T head/head-oval 0.6
 T head/head-invertedtriangular 0.35
 T head/head-age-decr .30
 T head/head-fat-decr 0.12
-T head/head-scale-horiz-decr 0.4
-T eyes/@-eye-scale-incr 0.95
+T head/head-scale-horiz-decr 0.64
+T eyes/@-eye-scale-incr 1.0
 T eyes/@-eye-corner2-up 0.05
 T eyes/@-eye-bag-decr .45
 T eyebrows/eyebrows-trans-up .15
@@ -23,8 +23,8 @@ T mouth/mouth-scale-horiz-decr 0.0
 T mouth/mouth-lowerlip-volume-incr 0.30
 T mouth/mouth-upperlip-volume-incr 0.4
 T mouth/mouth-upperlip-height-incr .10
-T mouth/mouth-cupidsbow-incr 0.15
-T mouth/mouth-angles-up 0.5
+T mouth/mouth-cupidsbow-incr 0.24
+T mouth/mouth-angles-up 0.75
 T mouth/mouth-trans-up 0.22
 T chin/chin-width-decr 0.62
 T chin/chin-prominent-incr .12
@@ -34,8 +34,8 @@ T cheek/@-cheek-bones-incr .30
 T cheek/@-cheek-trans-up .20
 T ears/@-ear-scale-decr .35
 T ears/@-ear-wing-decr .45
-T face/mouthSmileLeft 0.55
-T face/mouthSmileRight 0.55
+T face/mouthSmileLeft 0.52
+T face/mouthSmileRight 0.52
 T face/cheekSquintLeft 0.17
 T face/cheekSquintRight 0.17
 T face/browInnerUp 0.0
@@ -53,8 +53,9 @@ T eyes/@-eye-height2-incr 0.22
 T eyes/@-eye-height3-incr 0.12
 G .25 6.655 1.05  .20 .16 .30  .052 0 0
 S .30 6.655 1.05  .20 .15 .30  1.44 1.12 1.0
-EYE 1.0 0
+EYE 1.05 0
 T cheek/@-cheek-volume-decr 0.1
 T chin/chin-triangle .18
 T nose/nose-width1-decr .25
 T nose/nose-width3-decr .30
+T face/mouthPucker 0.06

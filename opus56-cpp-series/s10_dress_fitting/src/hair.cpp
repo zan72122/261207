@@ -71,8 +71,8 @@ void buildHair(World&w){std::string pk="_"+std::to_string(hashc(poseHash(),srcHa
   Curves fl=cachedC("flock2"+pk,[&]{Curves o;Rng r(1234);const VoxSDF&B=F;struct G{float side;std::vector<vec3> k;float len,ph,wl,amp,R;int n;float tone;};std::vector<G> gs;
       auto add=[&](float sg,std::vector<vec3> k,float len,float ph,float wl,float amp,float R,float n,float tone){for(auto&q:k)q.x=q.x*sg;gs.push_back({sg,k,len,ph,wl,amp,R,int(n*(gDetail<.8f?360:1100)),tone});};
       for(int sg=-1;sg<=1;sg+=2){float d=sg<0?.02f:0; // key points in head rest space (dm): root, crest, temple, cheekbone, jaw
-        add(sg,{{.20f,7.18f,1.04f},{.42f,7.27f,1.02f},{.66f,7.06f,.94f},{.81f,6.76f,.86f},{.845f,6.44f,.80f},{.80f,6.12f,.80f}},.36f,.4f+d*30,.090f,.0095f,.0052f,.40f,.62f);
-        add(sg,{{.34f,7.14f,.94f},{.54f,7.22f,.88f},{.77f,6.98f,.78f},{.885f,6.66f,.70f},{.89f,6.32f,.68f},{.84f,5.98f,.70f}},.44f,2.1f,.105f,.0115f,.0070f,.62f,.45f);
+        add(sg,{{.20f,7.18f,1.04f},{.42f,7.27f,1.02f},{.65f,7.06f,.97f},{.775f,6.78f,.93f},{.79f,6.46f,.92f},{.745f,6.12f,.93f}},.36f,.4f+d*30,.090f,.0095f,.0052f,.40f,.62f);
+        add(sg,{{.34f,7.14f,.94f},{.54f,7.22f,.88f},{.77f,6.98f,.80f},{.865f,6.66f,.76f},{.865f,6.32f,.76f},{.815f,5.98f,.78f}},.44f,2.1f,.105f,.0115f,.0070f,.62f,.45f);
         }
       for(auto&g:gs){int M=64;std::vector<vec3> ax;{int nk=26;for(int i=0;i<nk;i++)ax.push_back(hfm.X.pt(catmull(g.k,i/float(nk-1))));float L=0;for(int i=1;i<nk;i++)L+=length(ax[i]-ax[i-1]);vec3 p=ax.back(),d=normalize(p-ax[nk-3]);float st=.010f;while(L<g.len){d=normalize(mix(d,vec3(0,-1,0)+hfm.X.vec(vec3(g.side*.02f,0,.10f))+swirl(p,L*.8f),.16f));p+=d*st;float D=B(p),cl=.013f+.012f*overGown(p);if(D<cl){vec3 q=B.grad(p);p+=q*(cl-D);d=normalize(d-q*std::min(0.f,dot(d,q)));}ax.push_back(p);L+=st;}
           for(int k=0;k<4;k++){auto q=ax;for(size_t i=1;i+1<ax.size();i++)ax[i]=(q[i-1]+q[i]*2+q[i+1])*.25f;}g.len=L;}
