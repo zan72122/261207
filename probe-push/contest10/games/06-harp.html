@@ -78,7 +78,7 @@ void main(){
 }`;
 
 const FS_HILL=`precision highp float;in vec2 uv;out vec4 o;
-uniform vec2 uView;uniform int uMode;uniform float uPx;uniform sampler2D uFib;
+uniform vec2 uView;uniform int uMode;uniform float uPx;uniform sampler2D uFib;uniform vec3 uCa,uCb;
 vec3 stitch(vec2 c){vec2 f=fract(c)-.5;float sx=f.x<0.?-1.:1.;float xx=abs(f.x)-.25;vec3 b=vec3(0.);
   for(int k=-1;k<=1;k++){float yy=f.y-float(k);float a=xx+.27*yy;float e=a*a/.052+yy*yy/.50;float h=sqrt(max(0.,1.-e))-(float(k)*.05);if(h>b.x)b=vec3(h,sx*a/.23,yy/.7);}
   return b;}
@@ -107,9 +107,9 @@ vec4 hill(vec2 p,float H,vec2 st,vec3 ca,vec3 cb,float hz){
 void over(inout vec4 b,vec4 t){b=vec4(mix(b.rgb,t.rgb,t.a),t.a+b.a*(1.-t.a));}
 void main(){
   vec2 p=vec2(uv.x*uView.x,(1.-uv.y)*uView.y);vec4 c=vec4(0.);
-  if(uMode==0)c=hill(p,h1(p.x),vec2(12.,9.),vec3(.58,.84,.72),vec3(.44,.74,.68),.22);
-  else if(uMode==1)c=hill(p,h2(p.x),vec2(16.,12.),vec3(.60,.84,.50),vec3(.36,.68,.50),.06);
-  else c=hill(p,gyF(p.x),vec2(23.,17.),vec3(.62,.80,.40),vec3(.30,.58,.42),0.);
+  if(uMode==0)c=hill(p,h1(p.x),vec2(12.,9.),uCa,uCb,.22);
+  else if(uMode==1)c=hill(p,h2(p.x),vec2(16.,12.),uCa,uCb,.06);
+  else c=hill(p,gyF(p.x),vec2(23.,17.),uCa,uCb,0.);
   o=vec4(c.rgb*c.a,c.a);
 }`;
 
@@ -176,7 +176,7 @@ uv=mix(iUv.xy,iUv.zw,a*.5+.5);c=iC;k=iR.yz;gl_Position=vec4(p.x/uView.x*2.-1.,1.
 const FS_SPR=`precision mediump float;in vec2 uv;in vec4 c;in vec2 k;out vec4 o;uniform sampler2D uTex;uniform vec3 uLight;
 void main(){vec4 t=texture(uTex,uv);vec3 r=t.rgb*c.rgb*mix(uLight,vec3(1.),k.x);o=vec4(r*c.a,t.a*c.a*(1.-k.y));}`;
 
-const FS_LAYER=`precision highp float;in vec2 uv;out vec4 o;uniform sampler2D uTex;uniform vec2 uView,uShake;uniform vec3 uLight,uHaze;uniform float uT,uHz,uWarp;
+const FS_LAYER=`precision highp float;in vec2 uv;out vec4 o;uniform sampler2D uTex;uniform vec2 uView,uShake;uniform vec3 uLight,uHaze;uniform float uT,uHz,uWarp,uAl;
 ${G_RIP}
 void main(){vec2 p=vec2(uv.x*uView.x,(1.-uv.y)*uView.y);
   vec2 d=ripple(p)*6.;
@@ -184,7 +184,7 @@ void main(){vec2 p=vec2(uv.x*uView.x,(1.-uv.y)*uView.y);
     d+=w*vec2(3.6*sin(uT*.83+p.x*.011+p.y*.009)+1.6*sin(uT*2.1+p.x*.031),2.4*sin(uT*1.07+p.x*.017)+1.1*sin(uT*2.7+p.y*.04))
       +w*sh*vec2(sin(uT*21.+p.y*.035),.6*sin(uT*25.+p.x*.03));}
   vec2 q=p+d;vec4 t=texture(uTex,vec2(q.x/uView.x,1.-q.y/uView.y));
-  t.rgb*=uLight;t.rgb=mix(t.rgb,uHaze*t.a,uHz);o=t;}`;
+  t.rgb*=uLight;t.rgb=mix(t.rgb,uHaze*t.a,uHz);o=t*uAl;}`;
 
 const FS_OVER=`precision highp float;in vec2 uv;out vec4 o;uniform vec2 uView;uniform float uT,uRay,uNight;uniform vec3 uRayC,uVig;uniform vec2 uSun;uniform sampler2D uFib;
 void main(){vec2 p=vec2(uv.x*uView.x,(1.-uv.y)*uView.y);
@@ -366,6 +366,7 @@ function paintAtlas(){
   G.forEach((p,i)=>pom(g,200+400*i,200,178,p.map(hex),40+i));
   for(let i=0;i<3;i++)cloud(g,640*i+10,404,620,372,70+i);
   const W=[[.80,.76,.86],[.96,.94,.95],[1,1,1]];
+  pom(g,720,1260,178,[[.66,.62,.74],[.88,.86,.88],[1,1,1]],91);
   pom(g,80,880,62,W,5,.62);pom(g,240,880,62,W,6,.62);
   leaf(g,384,864,48,hex('#6aa257'),hex('#a9d078'),1);leaf(g,512,864,48,hex('#e08a3f'),hex('#f8c869'),2);leaf(g,640,864,48,hex('#cf6f7d'),hex('#f2aba0'),3);
   let q=g.createRadialGradient(768,864,0,768,864,62);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.16,'rgba(255,255,255,.62)');q.addColorStop(.42,'rgba(255,255,255,.20)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(704,800,128,128);
@@ -385,11 +386,12 @@ function paintAtlas(){
   // 毛糸のくさむら（輪になった毛糸）
   for(let k=0;k<2;k++){const r=RNG(60+k),bx=128+256*k,by=1300;g.lineCap='round';const L=[];for(let i=0;i<34;i++)L.push([(r()-.5)*170,60+r()*130,(r()-.5)*70,r()]);L.sort((a,b)=>b[1]-a[1]);
     for(const [x,h,ln,t] of L){const ca=mix3(hex('#4c9168'),hex('#a8cf6a'),t);for(const [lw,cc] of [[11,mix3(ca,[.25,.24,.48],.45)],[7.5,ca],[2.6,mix3(ca,[1,1,.85],.38)]]){g.strokeStyle=css(cc);g.lineWidth=lw;g.beginPath();const o=lw<4?-2:0;g.moveTo(bx+x*.62-5+o,by);g.bezierCurveTo(bx+x-9+ln+o,by-h*.7,bx+x-6+ln+o,by-h,bx+x+ln+o,by-h);g.bezierCurveTo(bx+x+8+ln+o,by-h,bx+x+9+ln*.7+o,by-h*.6,bx+x*.62+6+o,by);g.stroke();}}
-    g.globalCompositeOperation='source-atop';const gg=g.createLinearGradient(0,by-90,0,by);gg.addColorStop(0,'rgba(58,48,110,0)');gg.addColorStop(1,'rgba(58,48,110,.42)');g.fillStyle=gg;g.fillRect(bx-128,by-240,256,256);g.globalCompositeOperation='source-over';}
+    g.globalCompositeOperation='source-atop';const gg=g.createLinearGradient(0,by-90,0,by);gg.addColorStop(0,'rgba(58,48,110,0)');gg.addColorStop(1,'rgba(58,48,110,.42)');g.fillStyle=gg;g.fillRect(bx-128,by-240,256,256);
+    g.globalCompositeOperation='destination-out';const gf=g.createLinearGradient(0,by-34,0,by+2);gf.addColorStop(0,'rgba(0,0,0,0)');gf.addColorStop(1,'rgba(0,0,0,1)');g.fillStyle=gf;g.fillRect(bx-128,by-34,256,44);g.globalCompositeOperation='source-over';}
   return c;
 }
 const uvA=(x,y,w,h)=>[x/AW,y/AW,(x+w)/AW,(y+h)/AW];
-const UV={pom:[0,1,2,3,4].map(i=>uvA(400*i+1,1,398,398)),cloud:[0,1,2].map(i=>uvA(640*i+1,401,638,378)),berry:[uvA(1,801,158,158),uvA(161,801,158,158)],
+const UV={white:uvA(521,1061,398,398),pom:[0,1,2,3,4].map(i=>uvA(400*i+1,1,398,398)),cloud:[0,1,2].map(i=>uvA(640*i+1,401,638,378)),berry:[uvA(1,801,158,158),uvA(161,801,158,158)],
   leaf:[uvA(321,801,126,126),uvA(449,801,126,126),uvA(577,801,126,126)],glow:uvA(705,801,126,126),ring:uvA(833,801,254,254),fluff:[uvA(1089,801,94,94),uvA(1185,801,94,94)],
   star:uvA(1665,801,126,126),spark:uvA(1281,801,126,126),shadow:uvA(1409,801,254,126),grass:[uvA(1,1066,254,236),uvA(257,1066,254,236)]};
 
@@ -474,7 +476,7 @@ function drawRabbit(k,p){const c=hex('#f3dfcb'),w=hex('#fff7ea');body0(k,p);
   k.e(0,12,0,38,32,32,c,0,9.5);cheeks(k,38,32,32,25,1,7);eyes(k,p,38,32,32,16.5,14,7);snout(k,p,2,29,14,w,hex('#d9798a'));k.pop();
 }
 function drawSquirrel(k,p){const c=hex('#dd8f50'),w=C_.cream;body0(k,p);
-  const q=Math.sin(p.t*1.4)*.06+p.arms*.1;k.push().mv(20,18,-24).rz(-q);k.e(16,12,0,17,20,14,c,2);k.e(29,30,0,20,24,16,c,2);k.e(36,54,0,21,25,17,lite(c,.05),2);k.e(31,78,0,21,20,16,lite(c,.12),2);k.e(14,90,2,15,13,12,lite(c,.24),2);k.pop();
+  const q=Math.sin(p.t*1.4)*.06+p.arms*.1;k.push().mv(20,18,-24).rz(-q);k.e(19,22,0,19,31,15,c,2,9,0,0,-.42);k.e(34,58,0,25,38,19,lite(c,.05),2,9,0,0,.06);k.e(20,88,3,21,17,15,lite(c,.16),2,9,0,0,.35);k.pop();
   limbs(k,p,c,{fx:15,fz:14,fr:11,fl:16});k.e(0,40,0,28,33,25,c,0,9);k.e(0,36,8,19,25,20,w,2);
   arms(k,p,c,{x:22,y:55,l:22,r:8});
   k.push().mv(0,76,3).ry(p.hy).rx(-p.hp).rz(p.hr);
@@ -620,9 +622,9 @@ function auPad(au,midis,t,dur,vel){const c=au.ctx,g=auOut(au,0,.5);g.gain.setVal
   for(const m of midis)for(const d of [-3,3]){const o=c.createOscillator();o.type='sine';o.frequency.value=mtof(m);o.detune.value=d;const k=c.createGain();k.gain.value=.05;o.connect(k);k.connect(g);o.start(t);o.stop(t+dur+.6);}auVoice(au,g,t,t+dur+.6);}
 
 let AU=null,pendingUnlock=[];
-function unlockAudio(){
+function unlockAudio(sure){
   try{
-    if(!AU){const ua=navigator.userActivation;if(ua&&!ua.hasBeenActive)return;const X=window.AudioContext||window.webkitAudioContext;if(!X)return;AU=buildAudio(new X({latencyHint:'interactive'}));}
+    if(!AU){const ua=navigator.userActivation;if(!sure&&ua&&!ua.hasBeenActive)return;const X=window.AudioContext||window.webkitAudioContext;if(!X)return;AU=buildAudio(new X({latencyHint:'interactive'}));}
     if(AU.ctx.state!=='running'){const p=AU.ctx.resume();if(p&&p.then)p.then(flushPending,()=>{});}
     else flushPending();
   }catch(e){}
@@ -690,7 +692,7 @@ function layout(){
   flowerSlots.sort((a,b)=>a.y-b.y);
   if(old.length)old.filter(f=>f.c>=0).forEach(o=>{let b=null,bd=1e9;for(const f of flowerSlots)if(f.c<0){const d=Math.abs(f.x-o.x)+Math.abs(f.y-o.y);if(d<bd){bd=d;b=f;}}if(b)Object.assign(b,{c:o.c,ty:o.ty,g:o.g,n:o.n});});
   grassSpr=[];for(let i=0;i<26;i++){const x=r()*vw;grassSpr.push([x,gy(x)+10+r()*8,34+r()*26,r()<.5?0:1]);}
-  for(const [x,y,s] of [[20,vh+6,150],[120,vh-8,96],[vw-24,vh+6,150],[vw-128,vh-6,100],[cx-150,vh+14,84],[cx+130,vh+16,78]])grassSpr.push([x,y,s,r()<.5?0:1]);
+  for(const [x,y,s] of [[20,vh+16,155],[104,vh+20,104],[vw-24,vh+16,155],[vw-112,vh+20,106],[cx-150,vh+14,84],[cx+130,vh+16,78]])grassSpr.push([x,y,s,r()<.5?0:1]);
 }
 function trunkAt(k,y){const t=trunkTab[k];for(let i=1;i<t.length;i++)if(t[i][1]<=y){const a=t[i-1],b=t[i],f=(y-b[1])/(a[1]-b[1]||1);return{x:lerp(b[0],a[0],f),r:lerp(b[2],a[2],f)};}const e=t[t.length-1];return{x:e[0],r:e[2]};}
 function SLOTPOS(){return[{x:cx-318*Math.min(1.15,vw/1366),y:vh-66,g:1},{x:cx+318*Math.min(1.15,vw/1366),y:vh-62,g:1},{x:cx+6,y:vh-34,g:1},{x:cx-176,y:my(210)-13,g:0},{x:cx+186,y:my(198)-13,g:0}];}
@@ -726,9 +728,9 @@ function simStrings(dt){
       for(let j=1;j<N;j++){const lw=wp-2*w[j]+w[j+1];wp=w[j];w[j]=(w[j]+k*(y[j-1]-2*y[j]+y[j+1]))*dp+nu*lw;}
       for(const l of s.load){const j=clamp(l*N|0,2,N-2);w[j]+=.12*k;w[j-1]+=.05*k;w[j+1]+=.05*k;}
       for(let j=1;j<N;j++)y[j]+=w[j];
-      if(h){const g=clamp(h.u*N,3,N-3),j0=g|0;h.c+=(h.d-h.c)*.10;for(let j=j0-2;j<=j0+3;j++){const e=Math.abs(j-g);y[j]=lerp(y[j],h.c-Math.sign(h.c)*e*e*.25,e>2?.5:1);w[j]*=.2;}}
+      if(h){const g=clamp(h.u*N,4,N-5),j0=g|0;h.c+=(h.d-h.c)*.10;for(let j=j0-2;j<=j0+3;j++){const e=Math.abs(j-g);y[j]=lerp(y[j],h.c-Math.sign(h.c)*e*e*.25,e>2?.5:1);w[j]*=.2;}}
     }
-    s.glow*=Math.exp(-dt*2.2);
+    y[0]=y[N]=w[0]=w[N]=0;s.glow*=Math.exp(-dt*2.2);
   }
 }
 
@@ -838,6 +840,7 @@ class Bird{
 }
 // ---------- 住人 ----------
 const CAST=[[['rabbit',0],['squirrel',4],['hedgehog',1]],[['bear',1],['rabbit',0],['squirrel',4]],[['fox',0],['hedgehog',2],['bear',1]],[['owl',3],['fox',0],['rabbit',1]]];
+const CAST2=[[['fox',0],['squirrel',4],['bear',1]],[['hedgehog',0],['rabbit',2],['fox',1]],[['squirrel',4],['bear',0],['rabbit',1]],[['owl',3],['hedgehog',1],['squirrel',0]]]; // 2周目は顔ぶれが変わる
 const TONE={rabbit:1,squirrel:2,hedgehog:3,bear:0,fox:4,owl:2};
 let actors=[];
 class Actor{
@@ -869,7 +872,7 @@ class Actor{
     this.bl-=dt;if(this.bl<0)this.bl=2.2+R()*3.5;p.blink=(this.bl<.14||this.happy>.5)?1:0;
   }
 }
-function setCast(ph,snap){const want=CAST[ph&3];for(const a of actors)if(!want.some(w=>w[0]===a.type&&w[1]===a.slot))a.leave();
+function setCast(ph,snap){const want=((ph>>2)&1?CAST2:CAST)[ph&3];for(const a of actors)if(!want.some(w=>w[0]===a.type&&w[1]===a.slot))a.leave();
   want.forEach((w,i)=>{if(!actors.some(a=>a.type===w[0]&&a.slot===w[1]&&a.st!=='out')){if(snap)actors.push(new Actor(w[0],w[1],true));else at(T+.7+i*.45,()=>{actors.push(new Actor(w[0],w[1],false));});}});}
 
 // ---------- できごとの予約（音は AudioContext の時刻に合わせる） ----------
@@ -911,7 +914,7 @@ function startConcert(){
       if(k%4===0)confetti(4+rd*3);
     });}
   // 森の時間が進む：最後のひとめぐりのあいだに空が変わり、弦が並びかわる
-  at(t0+16*e*2.1,()=>{setCast(ph+1);});
+  at(t0+16*e*2.1,()=>{setCast(phase+1);});
   at(t0+tot,A=>{phase++;energy=0;prog=0;setLayout(phase&3);
     const s2=SCALES[phase&3];for(let i=0;i<NS;i++){at(T+.05+i*.085,B=>{if(B)auPluck(AU,i,s2[i],BRIGHT[phase&3],B,.5,panOf(strings[i].ax+strings[i].L*.5));visPluck(i,.5,18*(i&1?-1:1),1);},0);}
     for(const f of flowerSlots)if(f.c>=0)f.v+=4;confetti(18);ring(cx,my(470),[1,.95,.8],6);ripple(cx,my(500),1.8);sunPulse=1.5;});
@@ -953,7 +956,7 @@ function down(e){
   snd((a,t)=>auVoiceTone(a,'hedgehog',curMidi(i),t,.2,.35,panOf(x)));puff(x,y,c,10,170,0);sendNote(x,y,i);let b=0,bdv=1e9;for(const s of strings){const d=Math.abs(strNear(s,x,y).d);if(d<bdv){bdv=d;b=s.i;}}visPluck(b,.5,12,.4);
 }
 function grab(p,hs,first){if(hs.s.held)return;hs.s.held={u:hs.u,d:hs.d,c:strDisp(hs.s,hs.u),p};p.h=hs.s;p.first=first;}
-function release(p,sound){const s=p.h;if(!s)return;p.h=null;const h=s.held;s.held=null;const A=h?h.c:0;for(let j=0;j<=s.N;j++)s.w[j]*=.3;
+function release(p,sound){const s=p.h;if(!s)return;p.h=null;const h=s.held;s.held=null;if(!h)return;const A=h.c;for(let j=0;j<=s.N;j++)s.w[j]*=.3;
   if(!sound)return;const big=Math.abs(A);if(T-s.lastS<.11&&big<40){s.glow=1;return;}if(big<13&&p.first)return;
   childPluck(s.i,h.u,A,big>34?'pull':'strum');strokeN++;}
 function move(e){
@@ -1034,7 +1037,7 @@ function step(dt){
 let sunPos0=[0,0];
 
 // ---------- 描画 ----------
-let skyAt=-1,P={},TX={},quadB,fullVao,sprVao,sprBuf,tubeVao,tubeBuf,lost=false;
+let skyAt=-1,lastR=0,P={},TX={},quadB,fullVao,sprVao,sprBuf,tubeVao,tubeBuf,lost=false;
 const SMAX=900,SF=15,sd_=new Float32Array(SMAX*SF);let sn=0,sTex=null,sLight=[1,1,1];
 const TMAX=16000,TF=8,td=new Float32Array(TMAX*TF);let tn=0;
 const AB=2048,ABH=1024;
@@ -1060,7 +1063,7 @@ function initGL(){
   TX.fib=mkTex(512,512,fibCv,{repeat:true,mip:true});TX.fuz=mkTex(1024,64,fuzCv,{repeat:true,repeatS:true,mip:true});TX.A=mkTex(AW,AW,atlasCv,{mip:true});
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.DEPTH_TEST);
   bakeAtlasB();
-  charF=null;farF=null;frontF=null;skyF=null;overF=null;skyAt=-1;
+  charF=null;farF=null;frontF=null;skyF=null;overF=null;skyAt=-1;oldFar=oldFront=null;seaBaked=-1;
   return true;
 }
 function drawKit(box,x,y,w,h,upx){
@@ -1111,20 +1114,30 @@ function tFlush(light){
 function full(k){const p=P[k];gl.useProgram(p.p);gl.bindVertexArray(fullVao[k]);gl.uniform2f(p.u('uView'),vw,vh);gl.uniform4f(p.u('uRect'),0,0,1,1);return p;}
 function rect(p,x0,y0,x1,y1){gl.uniform4f(p.u('uRect'),x0/vw,1-y1/vh,x1/vw,1-y0/vh);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
 let skyF=null,overF=null,stars=[];
-function hill(m,px){const p=full('hill');gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TX.fib);gl.uniform1i(p.u('uFib'),0);gl.uniform1i(p.u('uMode'),m);gl.uniform1f(p.u('uPx'),px);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+function hill(m,px){const p=full('hill');gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TX.fib);gl.uniform1i(p.u('uFib'),0);gl.uniform1i(p.u('uMode'),m);gl.uniform1f(p.u('uPx'),px);const hc=SEASON[seasonOf()].h[m];gl.uniform3fv(p.u('uCa'),hc[0]);gl.uniform3fv(p.u('uCb'),hc[1]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
 
+// 朝→昼→夕→夜をひとまわりすると、森の毛糸の色（季節）が変わる
+const SEASON=[
+  {p:null,h:[['#94d6b8','#70bdae'],['#99d680','#5cae80'],['#9ecc66','#4d946b']]},
+  {p:['#e8964a','#d9694f','#f2b84f','#b85a55','#f6d36a'],h:[['#e2cf94','#cdb088'],['#e6c878','#c89a62'],['#d6c25c','#a28a48']]},
+  {p:['#dfeaf6','#b9cdea','#f4f1fa','#a4b8dc','#fff4e4'],h:[['#d4e6ee','#b4cfe4'],['#dcecf0','#b8d2e2'],['#e4f0f0','#a9c6dc']]},
+  {p:['#f4a9c0','#e588ab','#fbc9d2','#cf7da6','#fde2dc'],h:[['#a8dcc0','#86c8b4'],['#b2e08e','#76bf8a'],['#b0d970','#5ca673']]}];
+for(const s of SEASON){s.h=s.h.map(a=>a.map(hex));if(s.p)s.p=s.p.map(hex);}
+const seasonOf=()=>Math.floor(phase/4)&3;
+const pomUV=k=>SEASON[seasonOf()].p?UV.white:UV.pom[k],pomC=(k,t)=>{const p=SEASON[seasonOf()].p;return p?[p[k][0]*t[0]*1.06,p[k][1]*t[1]*1.06,p[k][2]*t[2]*1.06]:t;};
 const BARK=[hex('#7d5a4a'),hex('#c49a72')],BARK2=[hex('#6f5450'),hex('#b98f78')];
 function freeF(f){if(f){gl.deleteFramebuffer(f.f);gl.deleteTexture(f.tex);}}
 // 動かない景色は一度だけ描いて使い回す
+let oldFar=null,oldFront=null,seaT=1,seaBaked=-1;
 function bakeScene(){
-  freeF(farF);freeF(frontF);const one=[1,1,1],r=RNG(4);
+  freeF(oldFar);freeF(oldFront);oldFar=oldFront=null;if(seaBaked>=0&&seaBaked!==seasonOf()&&farF){oldFar=farF;oldFront=frontF;seaT=0;}else{freeF(farF);freeF(frontF);seaT=1;}seaBaked=seasonOf();const one=[1,1,1],r=RNG(4);
   const q=Math.min(2,Math.max(1,window.devicePixelRatio||1)),fw=Math.min(2732,Math.round(W*q)),fh=Math.round(fw*H/W);
   const od=dpr;dpr=fw/W;
   farF=mkFbo(Math.round(fw*.62),Math.round(fh*.62));gl.bindFramebuffer(gl.FRAMEBUFFER,farF.f);
   const px=1/(S*dpr*.62);
   const trees=(fn,n,s0,ks,off)=>{const L=[];for(let i=0;i<n;i++){const x=(i+.2+.6*r())/n*vw;L.push([x,fn(x)+4+r()*off,s0*(.7+.6*r()),ks[r()*ks.length|0]]);}L.sort((a,b)=>a[1]-b[1]);
     for(const [x,y,s] of L)tube([[x,y+4,s*.10],[x+s*.03,y-s*.5,s*.08],[x,y-s*.9,s*.06]],2,{mode:1,c:BARK[0],c2:BARK[1],pitch:4,seed:x*.01});tFlush(one);
-    sBegin(TX.A,one);for(const [x,y,s,k] of L){spr(x,y+2,s*.6,s*.13,0,UV.shadow,WHITE,.7);spr(x-s*.26,y-s*.92,s*.36,s*.36,r()*6,UV.pom[k],WHITE);spr(x+s*.27,y-s*.96,s*.37,s*.37,r()*6,UV.pom[k],WHITE);spr(x,y-s*1.26,s*.46,s*.46,r()*6,UV.pom[k],WHITE);}sFlush();};
+    sBegin(TX.A,one);for(const [x,y,s,k] of L){spr(x,y+2,s*.6,s*.13,0,UV.shadow,WHITE,.7);spr(x-s*.26,y-s*.92,s*.36,s*.36,r()*6,pomUV(k),pomC(k,WHITE));spr(x+s*.27,y-s*.96,s*.37,s*.37,r()*6,pomUV(k),pomC(k,WHITE));spr(x,y-s*1.26,s*.46,s*.46,r()*6,pomUV(k),pomC(k,WHITE));}sFlush();};
   hill(0,px);trees(h1,13,44,[1,3,1,0],22);hill(1,px);trees(h2,9,66,[0,1,2,3],26);
   frontF=mkFbo(fw,fh);gl.bindFramebuffer(gl.FRAMEBUFFER,frontF.f);
   const gs=(a)=>{sBegin(TX.A,one);for(const [x,y,s,k] of a)spr(x,y-s*.80,s*.92,s*.86,0,UV.grass[k],WHITE);sFlush();};
@@ -1132,7 +1145,7 @@ function bakeScene(){
   sBegin(TX.A,one);for(const k of [0,1]){const t=trunkAt(k,vh-60);spr(t.x+30,vh-26,190,54,0,UV.shadow,WHITE,1);}sFlush();
   // 枝 → 幹
   // 奥の葉
-  const pomS=z=>{for(const [x,y,R0,k,zz] of canopy){if(zz!==z)continue;sBegin(TX.A,one);spr(x+8,y+R0*.24,R0*1.22,R0*1.18,0,UV.glow,[.20,.17,.40],.62);spr(x,y,R0*1.08,R0*1.08,(x*7+y)%6*.12-.3,UV.pom[k],z===0?[.74,.76,.90]:z===1?[.90,.91,.97]:WHITE);sFlush();}};
+  const pomS=z=>{for(const [x,y,R0,k,zz] of canopy){if(zz!==z)continue;sBegin(TX.A,one);spr(x+8,y+R0*.24,R0*1.22,R0*1.18,0,UV.glow,[.20,.17,.40],.62);spr(x,y,R0*1.08,R0*1.08,(x*7+y)%6*.12-.3,pomUV(k),pomC(k,z===0?[.74,.76,.90]:z===1?[.90,.91,.97]:WHITE));sFlush();}};
   pomS(0);
   for(const k of [2,3])tube(branches[k],3,{mode:1,c:BARK2[0],c2:BARK2[1],pitch:15,seed:k*.7});
   for(const k of [0,1])tube(trunkTab[k],4,{mode:1,c:BARK[0],c2:BARK[1],pitch:21,seed:k*2.3+.2});
@@ -1150,9 +1163,9 @@ function resize(force){
   const nw=Math.max(320,innerWidth),nh=Math.max(240,innerHeight);const cap=[2,1.6,1.3,1][qual];const nd=Math.min(cap,window.devicePixelRatio||1);
   const geo=force||nw!==W||nh!==H;W=nw;H=nh;dpr=nd;
   const w=Math.round(W*dpr),h=Math.round(H*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}scr={w,h};
-  if(geo){layout();setLayout(phase&3,true);for(const a of actors){const q=SLOTPOS()[a.slot];a.x+=q.x-a.hx;a.hx=q.x;a.y=a.hy=q.y;}for(const p of pointers.values())p.h=null;for(const s of strings)s.held=null;}
+  if(geo){hint.off();layout();setLayout(phase&3,true);for(const a of actors){const q=SLOTPOS()[a.slot];a.x+=q.x-a.hx;a.hx=q.x;a.y=a.hy=q.y;}for(const p of pointers.values())p.h=null;for(const s of strings)s.held=null;}
   if(!gl||gl.isContextLost())return;
-  if(geo||!farF)bakeScene();
+  if(geo)seaBaked=-1;if(geo||!farF)bakeScene();
   const sw=Math.round(W*Math.max(.62,dpr*.5)),sh=Math.round(sw*H/W);if(!skyF||skyF.w!==sw||skyF.h!==sh){freeF(skyF);skyF=mkFbo(sw,sh);freeF(overF);overF=mkFbo(Math.round(W/3),Math.round(H/3));}
   if(geo||!stars.length){const r=RNG(21);stars=[];for(let i=0;i<900&&stars.length<74;i++){const x=r()*vw,y=my(r()*620),s=r()<.42?10+r()*5:4+r()*3;if(stars.some(q=>Math.hypot(q.x-x,q.y-y)<52))continue;stars.push({x,y,s,r:r()*6,ph:r()*6,c:mix3([1,.95,.78],[.82,.90,1],r())});}}
   const tp=Math.min(512,Math.max(96,Math.ceil(216*S*dpr/8)*8));if(!charF||tp!==TP){freeF(charF);TP=tp;charF=mkFbo(TP*4,TP*2);tiles.clear();}
@@ -1201,9 +1214,12 @@ function render(){
   sFlush();
   // 3) 遠い丘と手前の丘・木
   const lay=(tex,hz,wp,l)=>{p=full('layer');gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(p.u('uTex'),0);gl.uniform1f(p.u('uT'),T);gl.uniform1f(p.u('uHz'),hz);gl.uniform1f(p.u('uWarp'),wp);gl.uniform3fv(p.u('uHaze'),env.haze);gl.uniform3fv(p.u('uLight'),l);gl.uniform2f(p.u('uShake'),shake[0]*3.2,shake[1]*3.2);ripU(p);return p;};
-  p=lay(farF.tex,env.hz,0,L);rect(p,0,vh-545,vw,vh-150);
+  const farR=(tex,al)=>{p=lay(tex,env.hz,0,L);gl.uniform1f(p.u('uAl'),al);rect(p,0,vh-545,vw,vh-150);};
   // 手前の絵は、弦のあいだの何もない部分を描かない
-  p=lay(frontF.tex,0,1,L);{const y0=my(350),y1=vh-278,xa=trunkAt(0,y0).x+trunkAt(0,y0).r+14,xb=trunkAt(1,y0).x-trunkAt(1,y0).r-14;rect(p,0,0,vw,y0);rect(p,0,y0,xa,y1);rect(p,xb,y0,vw,y1);rect(p,0,y1,vw,vh);}
+  const frontR=(tex,al)=>{p=lay(tex,0,1,L);gl.uniform1f(p.u('uAl'),al);const y0=my(350),y1=vh-278,xa=trunkAt(0,y0).x+trunkAt(0,y0).r+14,xb=trunkAt(1,y0).x-trunkAt(1,y0).r-14;rect(p,0,0,vw,y0);rect(p,0,y0,xa,y1);rect(p,xb,y0,vw,y1);rect(p,0,y1,vw,vh);};
+  if(seaBaked!==seasonOf())bakeScene(),gl.viewport(0,0,scr.w,scr.h);
+  if(oldFar){seaT+=(T-lastR)/2.6;if(seaT>=1){freeF(oldFar);freeF(oldFront);oldFar=oldFront=null;}}lastR=T;
+  if(oldFar)farR(oldFar.tex,1);farR(farF.tex,oldFar?sst(0,1,seaT):1);if(oldFront)frontR(oldFront.tex,1);frontR(frontF.tex,oldFront?sst(0,1,seaT):1);
   // 節の毛玉かざり
   for(const g of garlands)if(g){const P0=[];for(let j=0;j<=28;j++){const q=garlandPt(g,j/28);P0.push([q[0],q[1],3.2]);}tube(P0,5,{mode:2,c:WHITE,al:.30,ox:3,oy:7},()=>1);tube(P0,6,{mode:0,c:hex('#e9cfa4'),c2:hex('#fff3dc'),seed:g.k*.3,em:gw*.3});}
   tFlush(L);
@@ -1264,24 +1280,26 @@ layout();
 setLayout(0,true);initScene();
 for(let k=0;k<3;k++)birds.push(new Bird(k));
 setCast(0,true);for(const b of birds){const q=strPt(strings[b.s],b.u);b.x=q[0];b.y=q[1];}
-let last=0,avg=.016,tick=0,slow=0,fast=0,ksQ=[];
+let last=0,avg=.016,before=0,locked=false,tick=0,slow=0,fast=0,ksQ=[];
 for(let p=0;p<4;p++)for(const m of SCALES[p])ksQ.push([m,BRIGHT[p]]);
 function loop(now){
   requestAnimationFrame(loop);
   const raw=(now-last)/1000;last=now;if(!(raw>0))return;const dt=Math.min(raw,.2),n=Math.ceil(dt/.034);for(let i=0;i<n;i++)step(dt/n);
-  avg+=(raw-avg)*.1;if(gl&&!lost&&!(qual===3&&avg>.09&&(tick++&1)))render(); // とても遅い端末では描画を間引き、指への反応を優先する
+  avg+=(raw-avg)*.1;if(gl&&!lost&&!(qual===3&&avg>.09&&(tick++%(avg>.25?3:2))))render(); // とても遅い端末では描画を間引き、指への反応を優先する
   if(ksQ.length&&frame%3===0){const q=ksQ.shift();ksGet(q[0],q[1]);} // 弦の音をすき間の時間に作っておく
   // 重いときは画質を自動で下げる
-  if(raw<2&&frame>40){if(raw>.0235)slow+=1;else slow=Math.max(0,slow-1.5);if(slow>75&&qual<3){qual++;slow=0;resize(false);}}
+  if(raw<2&&frame>40){if(raw>.0235)slow+=1;else slow=Math.max(0,slow-1.5);if(slow>75&&qual<3&&!locked){slow=0;
+      if(qual&&avg>.030&&avg<.0365&&avg>before*.93){qual=0;locked=true;} // 省電力で30fpsに固定されているだけなら画質を戻す
+      else{before=avg;qual++;}resize(false);}}
 }
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;});
 cv.addEventListener('webglcontextrestored',()=>{lost=false;tiles.clear();if(initGL())resize(true);});
 const stop=e=>{if(e.cancelable)e.preventDefault();};
 cv.addEventListener('pointerdown',e=>{stop(e);unlockAudio();try{cv.setPointerCapture(e.pointerId);}catch(_){}down(e);});
 cv.addEventListener('pointermove',e=>{stop(e);move(e);});
-cv.addEventListener('pointerup',e=>{stop(e);unlockAudio();up(e);});
+cv.addEventListener('pointerup',e=>{stop(e);unlockAudio(true);up(e);});
 cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
-for(const t of ['touchstart','touchmove','touchend','gesturestart','gesturechange','contextmenu','dblclick','selectstart','dragstart'])document.addEventListener(t,e=>{stop(e);if(t==='touchend')unlockAudio();},{passive:false});
+for(const t of ['touchstart','touchmove','touchend','gesturestart','gesturechange','contextmenu','dblclick','selectstart','dragstart'])document.addEventListener(t,e=>{stop(e);if(t==='touchend')unlockAudio(true);},{passive:false});
 addEventListener('resize',()=>resize(false));addEventListener('orientationchange',()=>setTimeout(()=>resize(false),250));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const id of [...pointers.keys()])up({pointerId:id});if(AU&&AU.ctx.state==='running')AU.ctx.suspend().catch(()=>{});}else{last=performance.now();if(AU)AU.ctx.resume().catch(()=>{});}});
 
