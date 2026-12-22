@@ -8,9 +8,9 @@ while read n shot size spp; do
   python3 render.py $shot --size $size --spp $((spp*P/200*2)) --per 2 --resume work/$n.npz --out shots/$n.png
 done <<L
 01_hall hall 1920x1080 32
-02_princess portrait 1800x1200 38
+02_princess portrait 1800x1200 32
 03_face closeup 1400x1400 32
-04_touch unicorn 1800x1350 36
+04_touch unicorn 1800x1350 28
 05_melt melt 1800x1200 28
-06_swan swan 1200x1300 32
+06_swan swan 1200x1300 28
 L

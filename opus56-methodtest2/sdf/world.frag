@@ -274,7 +274,7 @@ void hairHead(vec3 q){                                    // 頭部座標
     else hmin(max(max(abs(w),abs(h))-.016,.006),vec3(1,0,0),0.); }
   // 3) 顔まわりの後れ毛（窓の側だけ。反対側は後ろへ流した髪をそのまま見せる）
   float g2=g*.9;
-  for(int j=1;j<2;j++){ float m=j==0?1.:-1.; vec3 a=vec3(q.x*m,q.yz); float e=float(j)*.004,k0=j==0?.0060:0.,kr=j==0?.52:1.; if(j==1) for(int k=0;k<1;k++){} float d0=gH.d; gRoot=.10;
+  for(int j=1;j<2;j++){ float m=j==0?1.:-1.; vec3 a=vec3(q.x*m,q.yz); float e=float(j)*.004,k0=j==0?.0060:0.,kr=.52; if(j==1) for(int k=0;k<1;k++){} float d0=gH.d; gRoot=.10;
     lockY(a,vec2(.046,-.010-k0*1.8),vec2(.0870-k0,.013-e-k0*2.4),vec2(.0700,.004),.048,-.142+e,.0025*kr,.0046,1.+m,51.+m,g2); lockY(a,vec2(.049,-.016),vec2(.0885-k0,-.004-k0),vec2(.0745,-.012+e),.040,-.112-e*2.,.0019*kr,.0040,3.6+m,57.+m,g2);
     lockY(a,vec2(.044,-.006-k0*1.8),vec2(.0840-k0*.6,.021-k0*2.2),vec2(.0720,.014),.060,-.075+e*3.,.0013,.0032,5.1+m*2.,61.+m,g2);
     gRoot=.6; if(gH.d<d0&&m<0.) gH.t.x=-gH.t.x; }
@@ -549,7 +549,10 @@ float chandelier(vec3 p,out float fl,out float gd){ fl=1e3; gd=1e3; vec3 q=p-CO;
 vec3 corolla(vec3 q,float N,float ph,vec2 C,vec2 T,float W,float pt,float th,float seed){
   float a=atan(q.x,q.z)+ph,sc=2.*PI/N,i=floor(a/sc+.5); a-=i*sc; float r=length(q.xz); float hs=h11(mod(i+N,N)*3.3+seed*19.7+ph); vec2 u=vec2(r*cos(a),q.y); float x=r*sin(a);
   vec2 T2=T*(.92+.16*hs); u.y-=x*x/max(W,1e-4)*.35; vec2 z=bez2(u,vec2(.0015,0.),C,T2); float t=z.y; float w=W*pow(max(sin(PI*pow(t,.80+.25*pt)*(.90+.09*pt)+.10),0.),.62);
-  float d=length(vec2(max(abs(x)-w,0.),max(z.x-th,0.)))-th*.6; return vec3(d,t,x/max(w,1e-4)); }
+  float ax=max(abs(x)-w,0.);
+  if(pt<.4){ w=W*pow(sat(sin(PI*.60*pow(t,.85))),.70); float ww=max(w,1e-4),xn=abs(x)/ww,e=.42,k=(t-1.+e)/e; if(pt<0.) k+=.20*exp(-9.*xn*xn);   // 丸い花びら。桜草は先に切れ込み
+    ax=k>0.?max(pow(pow(xn,2.3)+pow(k,2.3),.435)-1.,0.)*min(ww,e*length(T2)):max(abs(x)-w,0.); }
+  float d=length(vec2(ax,max(z.x-th,0.)))-th*.6; return vec3(d,t,x/max(w,1e-4)); }
 // 種類 0アネモネ 1クロッカス 2チューリップ 3スノードロップ 4プリムラ
 float gPetT,gPetX;
 float flowerHead(vec3 q,int ty,float R,float seed,out int part){
@@ -589,9 +592,9 @@ void crown(vec3 q,inout float gD){
   if(aa<1.15){ vec3 k=vec3(0,h0-.0040,v.z-.0120); float w=length(k.yz-vec2(.0006*sin(a*90.),0))-.0010; float sc=.0062*abs(sin(PI*a/.140)); w=min(w,length(k.yz-vec2(sc+.0004,0))*.8-.00055); dressMin(gD,max(w,(aa-1.06)*rr),GOLD,k,2.);
     const float P=.140; float i=clamp(floor(a/P+.5),-7.,7.); k.x=(a-i*P)*rr; float hh=mix(.0270,.0085,pow(abs(i)/7.,.85))*(mod(i,2.)<.5?1.:.62),s=.0013+.105*hh; k.y-=.0012; float t=k.y/hh; float an=atan(k.x,k.z); an=abs(mod(an+PI/6.,PI/3.)-PI/6.); float hx=length(k.xz)*cos(an); float wd=s*(t<.38?mix(.30,1.,t/.38):(1.-t)/.62);
     float g=max((hx-wd)*.93,max(-k.y,k.y-hh)); dressMin(gD,g*.95,GEM,k,0.); dressMin(gD,length(k-vec3(0,-.0005,.0018))-.0019,PEARL,k,0.); dressMin(gD,length(vec3((a-(floor(a/P)+.5)*P)*rr,k.y+.0010,k.z-.0006))-.0012,PEARL,k,0.); }
-  { const float P=.205; float u=(aa-1.12)/P,j0=clamp(floor(u+.5),0.,3.); for(int s=0;s<2;s++){ float j=j0; if(s==1){ j+=u>j0?1.:-1.; if(j<0.||j>3.) continue; } float hs=h11(j*3.1+(a>0.?1.:8.)),hr=h11(j*5.7+(a>0.?3.:6.)); float RR=mix(.0155,.0105,hr)*(j<.5?.85:1.12); 
-      vec3 k=vec3((aa-1.12-j*P)*rr,h0-.0045,v.z-.006-.010*(hs-.5)); vec3 n=normalize(vec3(.35*(hs-.5),.62,.70)),x=normalize(cross(n,vec3(0,-.70,.62))),z=cross(x,n); vec3 l=vec3(dot(k,x),dot(k,n),dot(k,z)); int part; int ty=hr<.55?0:4; float d=flowerHead(l,ty,RR,hs*31.+j,part)*.85; if(d<gD){ gD=d; gId=part==1?STAMEN:(part==2?LEAF:PETAL); gQ=vec3(gPetX,gPetT,hs); gM=10.+float(ty); }
-      vec3 lf=corolla(l+vec3(0,.0025,0),3.,hr*6.,vec2(.6,.1)*RR,vec2(1.45,.10)*RR,.30*RR,.7,.0004,hs); dressMin(gD,lf.x*.8,LEAF,vec3(lf.y,lf.z,hr),1.); } }
+  { const float P=.232; float u=(aa-1.12)/P,j0=clamp(floor(u+.5),0.,3.); for(int s=0;s<2;s++){ float j=j0; if(s==1){ j+=u>j0?1.:-1.; if(j<0.||j>3.) continue; } float hs=h11(j*3.1+(a>0.?1.:8.)),hr=h11(j*5.7+(a>0.?3.:6.)); float RR=mix(.0155,.0105,hr)*(j<.5?.85:1.02); 
+      vec3 k=vec3((aa-1.12-j*P)*rr,h0-.0045,v.z-.006-.010*(hs-.5)); vec3 n=normalize(vec3(.35*(hs-.5),.62,.70)),x=normalize(cross(n,vec3(0,-.70,.62))),z=cross(x,n); vec3 l=vec3(dot(k,x),dot(k,n)-.0050-.0042*mod(j,2.),dot(k,z)); int part; int ty=hr<.55?0:4; float d=flowerHead(l,ty,RR,hs*31.+j,part)*.85; if(d<gD){ gD=d; gId=part==1?STAMEN:(part==2?LEAF:PETAL); gQ=vec3(gPetX,gPetT,hs); gM=10.+float(ty); }
+      vec3 lf=corolla(l+vec3(0,.0030+.0042*mod(j,2.),0),3.,hr*6.,vec2(.6,.1)*RR,vec2(1.45,.10)*RR,.30*RR,.7,.0004,hs); dressMin(gD,lf.x*.8,LEAF,vec3(lf.y,lf.z,hr),1.); } }
 }
 // ------------------------------------------------------------ 7 世界の合成
 const int O_HALL=1,O_CHAN=2,O_UNI=4,O_SWAN=8,O_HEAD=16,O_HAIR=32,O_BODY=64,O_FLORA=128,O_COL=256;
@@ -812,7 +815,7 @@ void main(){
         else {
           L+=thr*M.emi*(hid==SNOW||spec?1.:0.);
           if(hid==HAIR){ mode=3; nee=true; vec3 T=normalize(hT); float hj=fract(hm); M.alb=mix(lch(.70,.074,58.),lch(.77,.078,68.),h11(floor(hm)*7.7))*(.62+.72*hj)*(floor(hm)>49.?.84:1.);
-            if(length(hq-vec3(0,.02,-.03))<.14&&floor(hm)<49.) M.alb=mix(M.alb,lch(.86,.062,56.),.72*smoothstep(.013,-.001,hairZone(hq))*smoothstep(-.045,-.012,hq.y)*smoothstep(-.050,-.030,hq.z));   // 生え際の産毛は細く明るい
+            if(length(hq-vec3(0,.02,-.03))<.14&&floor(hm)<49.) M.alb=mix(M.alb,lch(.86,.062,56.),.72*smoothstep(.013,-.001,hairZone(hq))*smoothstep(-.080,-.050,hq.y)*smoothstep(.93,.75,abs(hT.y)));   // 生え際の産毛は細く明るい
             if(depth==0) A0=M.alb; hT=T; nrd=sphDir(); nth=thr*min(hairF(M.alb,T,v,nrd,0.)*4.*PI,vec3(1.1)); nro=hp; nfree=7e-4; depth++; ev++; }
           else { mode=1; nee=true; depth++; ev++; float nv=max(dot(n,v),.001); vec3 f0=mix(vec3(M.f0),M.alb,M.metal); vec3 Fv=schlick(f0,nv); float pf=clamp(max(Fv.x,max(Fv.y,Fv.z)),.04,1.); if(M.metal>.5) pf=1.; if(hid==SNOW) pf=.02;
             if(rnd()<pf){ float a=M.rough*M.rough; vec2 u=rnd2(); float c=sqrt((1.-u.x)/(1.+(a*a-1.)*u.x)),s=sqrt(max(1.-c*c,0.)); vec3 h=onb(n,vec3(s*cos(2.*PI*u.y),s*sin(2.*PI*u.y),c)); nrd=reflect(rd,h); if(dot(nrd,nG)<=0.) nrd=reflect(nrd,nG); nth=thr*schlick(f0,max(dot(v,h),0.))/pf*(hid==SNOW?.0:1.); nro=hp+nG*lift; nspec=M.rough<.25; }
