@@ -12,7 +12,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   vec3 cup=handCup().c,hd=(princess().eyeC[0]+princess().eyeC[1])*.5f;
   m["full"]={C({.02f,1.02f,3.30f},{-.10f,.985f,0},41,1920,1080,.004f,.46f),"whole scene"};
   m["princess"]={C({-.25f,.95f,2.35f},{.33f,.50f,.05f},32,1200,1500,.005f,.37f),"princess"};
-  m["portrait"]={C({-.10f,hd.y-.03f,1.50f},{hd.x-.015f,hd.y-.050f,hd.z},17,1200,1500,.004f,.42f),"face"};
+  m["portrait"]={C({-.10f,hd.y-.03f,1.50f},{hd.x-.012f,hd.y-.030f,hd.z},15.6f,1200,1500,.004f,.42f),"face"};
   m["hands"]={C({-.38f,cup.y+.42f,1.05f},{cup.x,cup.y+.01f,cup.z},25,1800,1200,.004f,.35f),"hands and fish"};
   m["falls"]={C({-.9f,1.1f,-1.6f},{FALL_X+.2f,2.45f,FALL_Z},45,1200,1500,0),"waterfall"};
   m["pool"]={C({-1.5f,.42f,1.75f},{-.35f,.02f,.0f},34,1800,1200,.004f),"pool"};

@@ -1,13 +1,13 @@
 # face morphs: target weight ('@' = both sides).  Start from the neutral base; only small, readable changes.
-eyes/@-eye-scale-incr .95
+eyes/@-eye-scale-incr 1.30
 eyes/@-eye-height2-incr .45
 eyes/@-eye-bag-decr .4
 face/eyeWideLeft .30
 face/eyeWideRight .30
 face/eyeLookDownLeft .34
 face/eyeLookDownRight .34
-face/mouthSmileLeft .50
-face/mouthSmileRight .52
+face/mouthSmileLeft .60
+face/mouthSmileRight .60
 face/browInnerUp .10
 face/cheekSquintLeft .10
 face/cheekSquintRight .10
