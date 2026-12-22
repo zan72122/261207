@@ -211,16 +211,16 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
   Renderer R(S);R.clampV=o.clamp;R.maxDepth=o.maxDepth;printf("bvh %.1fs\n",el());R.buildPhotons(o.photons,o.photonR);if(o.photons)printf("photon map %.1fs\n",el());
   int W=C.w*o.scale+.5f,H=C.h*o.scale+.5f;int x0=o.cx0*W,y0=o.cy0*H,x1=o.cx1*W,y1=o.cy1*H;int w=x1-x0,h=y1-y0;
   vec3 fw=normalize(C.at-C.pos),rt=normalize(cross(fw,C.up)),up=cross(rt,fw);float th=std::tan(C.fov*PI/360);R.pixAng=2*th/H;
-  std::vector<vec3> sum(w*h),alb(w*h),nrm(w*h);std::vector<float> cnt(w*h,0),l2(w*h,0);const int T=24;int tx=(w+T-1)/T,ty=(h+T-1)/T;std::vector<float> terr(tx*ty,1e9f);
+  std::vector<vec3> sum(w*h),alb(w*h),nrm(w*h);std::vector<float> cnt(w*h,0),l2(w*h,0),coc(w*h,0);const int T=24;int tx=(w+T-1)/T,ty=(h+T-1)/T;std::vector<float> terr(tx*ty,1e9f);
   auto finish=[&](bool last){std::vector<vec3> c(w*h),a(w*h),n(w*h),d;for(int i=0;i<w*h;i++){float k=1/std::max(1.f,cnt[i]);c[i]=sum[i]*k;a[i]=alb[i]*k;n[i]=nrm[i]*k;}
-    if(o.denoise)denoiseImg(w,h,c,a,n,d,o.spp<40);else d=c;float keep=o.denoise?.05f+.13f*sat((o.spp-60)/200.f):0;for(int i=0;i<w*h;i++){vec3 q=c[i];float m=maxc(q),md=maxc(d[i]);if(m>2*md+.05f)q=q*((2*md+.05f)/m);d[i]=mix(d[i],q,keep);}
+    std::vector<float> sharp(w*h,1);if(o.denoise){denoiseImg(w,h,c,a,n,d,true);if(o.spp>=40){std::vector<vec3> d2;denoiseImg(w,h,c,a,n,d2,false);/* in focus: raw guide images keep single hairs; out of focus: filtered guides, no grain */for(int i=0;i<w*h;i++){float k=coc[i]/std::max(1.f,cnt[i]);sharp[i]=1-smooth(1.2f,3.2f,k);d[i]=mix(d[i],d2[i],sharp[i]);}}}else d=c;float keep0=o.denoise?.04f+.10f*sat((o.spp-60)/200.f):0;for(int i=0;i<w*h;i++){float keep=keep0*sharp[i];vec3 q=c[i];float m=maxc(q),md=maxc(d[i]);if(m>2*md+.05f)q=q*((2*md+.05f)/m);d[i]=mix(d[i],q,keep);}
     writeRaw(o.out+".raw",w,h,d);writeRaw(o.out+".alb.raw",w,h,a);writeRaw(o.out+".nrm.raw",w,h,n);postProcess(o.out,C.exposure,o.bloom,o.out+".png");};
   double lastSave=el();int s=0;for(;s<o.spp;s++){std::atomic<int> act{0};
     pfor(tx*ty,[&](size_t ti){int tX=ti%tx,tY=ti/tx;if(o.adaptive>0&&s>=24&&terr[ti]<o.adaptive)return;act++;
       for(int y=tY*T;y<std::min(h,(tY+1)*T);y++)for(int x=tX*T;x<std::min(w,(tX+1)*T);x++){int px=x+x0,py=y+y0;Sampler sm(px,py,s,1);vec2 u=sm.d2(),l=sm.d2();
         auto tent=[](float v){return v<.5f?std::sqrt(2*v)-1:1-std::sqrt(2-2*v);};float fx=(px+.5f+tent(u.x)*.95f)/W*2-1,fy=1-(py+.5f+tent(u.y)*.95f)/H*2;vec3 d=normalize(fw+rt*(fx*th*W/H)+up*(fy*th));vec3 org=C.pos;
         if(C.aperture>0){vec3 fp=org+d*(C.focus/dot(d,fw));vec2 q=uniDisk(l)*C.aperture;org=org+rt*q.x+up*q.y;d=normalize(fp-org);}
-        Renderer::Aov av;vec3 c=R.trace({org,d,0},sm,av);int i=y*w+x;sum[i]+=c;alb[i]+=av.alb;nrm[i]+=av.nrm;cnt[i]+=1;float lm=lum(c);l2[i]+=lm*lm;}
+        Renderer::Aov av;vec3 c=R.trace({org,d,0},sm,av);int i=y*w+x;sum[i]+=c;alb[i]+=av.alb;nrm[i]+=av.nrm;cnt[i]+=1;if(C.aperture>0)coc[i]+=av.depth>0?std::min(50.f,C.aperture*std::fabs(1/C.focus-1/av.depth)/R.pixAng):50.f;float lm=lum(c);l2[i]+=lm*lm;}
       if(o.adaptive>0&&s>=23&&(s&7)==7){double e=0;int n=0;for(int y=tY*T;y<std::min(h,(tY+1)*T);y++)for(int x=tX*T;x<std::min(w,(tX+1)*T);x++){int i=y*w+x;float k=cnt[i],m=lum(sum[i])/k,v=std::max(0.f,l2[i]/k-m*m)/k;e+=std::sqrt(v)/(m+.05f);n++;}terr[ti]=e/n;}
     });
     double t=el();if(s==0||s==3||(s%32)==31){printf("spp %d  %.1fs  active %d/%d\n",s+1,t,(int)act,tx*ty);fflush(stdout);}

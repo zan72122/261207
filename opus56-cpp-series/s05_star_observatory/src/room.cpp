@@ -28,14 +28,24 @@ static void floorAndWalls(World&w){Scene&s=w.s;
       Mesh fld=arcSweep({{R1+.014f,.215f},{R1+.014f,.79f},{R1+.012f,.79f},{R1+.004f,.755f},{R1+.004f,.25f},{R1+.012f,.215f}},q0+.020f,q1-.020f,8,0);setA(fld,vec3(0,1,0),r.f());put(dark,fld);
       vec3 kp=cyl(k?q0+.009f:q1-.009f,R1-.0f,.53f),kn=-cyl(k?q0+.009f:q1-.009f,1,0);put(brass,latheOn({{.0001f,.026f},{.007f,.0255f},{.0115f,.021f},{.0125f,.016f},{.010f,.011f},{.006f,.007f},{.006f,.003f},{.012f,.0015f},{.0125f,-.001f}},28,kp,kn));}
   }
-  for(int b=0;b<=NBAY;b++){float p=bayPhi(b),hw=.022f; // fluted pilasters with brass base and cap
+  Mesh gilt;std::vector<float> capStar;
+  for(int b=0;b<=NBAY;b++){float p=bayPhi(b),hw=.022f; // fluted pilasters with gilded base and capital
     {std::vector<vec2> pf;Mesh m=gridMesh(33,1,[&](float u,float v){float a=mix(-hw,hw,u);float fl=std::fabs(std::sin(u*5*PI));float d=(u<.04f||u>.96f)?0:.007f*std::pow(fl,.7f);return cyl(p+a,D-.335f+d,mix(.95f,2.44f,v));});m.normals();if(dot(m.N[20],cyl(p,1,0))>0){for(auto&f:m.F)std::swap(f[1],f[2]);m.normals();}setA(m,{0,1,0},r.f());put(wood,m);}
     Mesh sd=arcSweep(rect(D-.333f,D-.02f,.94f,2.44f),p-hw,p+hw,2,0);setA(sd,{0,1,0},r.f());put(wood,sd);Mesh sl=arcSweep(rect(D-.44f,D-.02f,.0f,.90f),p-hw-.003f,p+hw+.003f,2,0);setA(sl,{0,1,0},r.f());put(wood,sl);
-    for(int e=0;e<2;e++){float y=e?2.375f:.945f,h=.055f;put(brass,arcSweep(rect(D-.350f,D-.30f,y,y+h),p-hw-.004f,p+hw+.004f,4,0));put(brass,arcSweep(rect(D-.358f,D-.30f,e?y+h-.014f:y,e?y+h:y+.014f),p-hw-.006f,p+hw+.006f,4,0));}}
+    // moulded capital with a star on its neck, and an attic base
+    const float F=D-.335f,W=D-.30f;auto arc=[&](std::vector<vec2> q,float e){put(gilt,arcSweep(q,p-hw-e,p+hw+e,6,0));};
+    arc({{W,2.292f},{F-.006f,2.292f},{F-.012f,2.296f},{F-.015f,2.303f},{F-.012f,2.310f},{F-.006f,2.314f},{W,2.314f}},.003f);
+    arc({{W,2.314f},{F-.004f,2.314f},{F-.004f,2.372f},{W,2.372f}},.0014f);
+    arc({{W,2.372f},{F-.007f,2.372f},{F-.009f,2.380f},{F-.014f,2.389f},{F-.022f,2.397f},{F-.031f,2.402f},{F-.033f,2.409f},{W,2.409f}},.0055f);
+    arc({{W,2.409f},{F-.040f,2.409f},{F-.043f,2.412f},{F-.043f,2.426f},{F-.048f,2.429f},{F-.048f,2.441f},{W,2.441f}},.0095f);
+    arc({{W,.900f},{F-.046f,.900f},{F-.048f,.902f},{F-.048f,.922f},{F-.046f,.924f},{W,.924f}},.0095f);
+    arc({{W,.924f},{F-.034f,.924f},{F-.041f,.929f},{F-.043f,.936f},{F-.041f,.943f},{F-.034f,.948f},{F-.024f,.950f},{F-.018f,.956f},{F-.016f,.963f},{F-.022f,.967f},{F-.023f,.973f},{F-.018f,.978f},{F-.006f,.980f},{W,.980f}},.0050f);
+    capStar.push_back(p);}
   // cornice and dome ring all the way round
   {std::vector<vec2> c={{D+.0f,2.44f},{D-.31f,2.44f},{D-.325f,2.452f},{D-.330f,2.468f},{D-.325f,2.480f},{D-.335f,2.488f},{D-.352f,2.505f},{D-.378f,2.524f},{D-.405f,2.533f},{D-.415f,2.540f},{D-.415f,2.560f},{D+.0f,2.560f}};put(wood,arcSweep(c,-PI,PI,240,.37f));
    std::vector<vec2> r2={{D-.10f,2.560f},{D-.250f,2.560f},{D-.256f,2.566f},{D-.256f,2.634f},{D-.250f,2.640f},{D-.10f,2.640f}};put(brass,arcSweep(r2,-PI,PI,240,0));}
   s.add(wood,w.mWood);s.add(dark,w.mWoodDark);s.add(blue,w.mDome);s.add(brass,w.mBrass);
+  s.add(gilt,w.mGold);{int o=s.object({Scene::G(reliefStar(1,.30f),w.mGold)});for(float p:capStar)s.inst(o,onWall(cyl(p,D-.3395f,2.343f),-cyl(p,1,0),.024f,0),vec4(.5f,0,0,0));}
   // rack teeth of the dome drive + small rivets, instanced
   {Mesh t=prism({{-.011f,0},{.011f,0},{.006f,.024f},{-.006f,.024f}},xfT({0,0,0}),.048f);int o=s.object({Scene::G(t,w.mBrassDark)});int N=560;for(int i=0;i<N;i++){float p=2*PI*i/N;vec3 in=-cyl(p,1,0),T(std::cos(p),0,std::sin(p));s.inst(o,xfBasis(T,in,vec3(0,1,0),cyl(p,D-.256f,2.576f)));}}
 }

@@ -80,9 +80,9 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};const vec3 up=HERO_JAR.up;
   { // right hand (camera side): a chalice hold under the foot of the jar, fingers spreading to the far side
     vec3 fd=normalize(kF*.80f+kL*.62f+up*.10f),pn=normalize(up*.96f+kL*.22f-kF*.10f);fd=normalize(fd-pn*dot(fd,pn));
-    vec3 palm=HERO_JAR.base-up*.025f-kL*.006f;vec3 wr=palm-fd*.092f;
+    vec3 palm=HERO_JAR.base-up*.0265f-kL*.006f;vec3 wr=palm-fd*.092f;
     armIK(H,".R",wi.pt(wr),wd(-kL*.55f-vec3(0,.9f,0)-kF*.35f),wd(fd),wd(pn));
-    const float o2[3]={-6,4,3},l2[3]={52,64,42};graspFinger(H,".R",2,o2,l2,5,.0076f);graspFinger(H,".R",3,o2,l2,1,.0078f);graspFinger(H,".R",4,o2,l2,-3,.0074f);const float o5[3]={-4,6,4},l5[3]={48,60,40};graspFinger(H,".R",5,o5,l5,-8,.0066f);
+    const float o1[3]={-20,2,1},o2[3]={-13,4,3},l2[3]={52,64,42};graspFinger(H,".R",2,o1,l2,5,.0076f);graspFinger(H,".R",3,o2,l2,1,.0078f);graspFinger(H,".R",4,o2,l2,-3,.0074f);const float o5[3]={-4,6,4},l5[3]={48,60,40};graspFinger(H,".R",5,o5,l5,-8,.0066f);
     curl(H,".R",1,14,6,6,-20);}
   { // left hand (far side): cupped under the foot from the far side, so that the body of the jar stays free against the dark
     vec3 pn=normalize(up*.78f-kL*.62f-kF*.06f),fd=normalize(kF*.86f-kL*.10f+up*.34f);fd=normalize(fd-pn*dot(fd,pn));
