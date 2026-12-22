@@ -182,12 +182,12 @@ def build_tiara(collection):
     up /= np.linalg.norm(up, axis=1, keepdims=True)
     gold_tube("tiara_band_a", to_world_head(B), .0017, collection, gold)
     gold_tube("tiara_band_b", to_world_head(B + up * .0075), .0011, collection, gold)
-    for i in range(8, len(ph) - 8, 5):
+    for i in range(40, len(ph) - 40, 5):
         pearl(f"tiara_seed_{i}", to_world_head(B[i] + up[i] * .0038), .0024, collection, pm)
     tips = []
-    for a in np.radians(np.linspace(-58, 58, 9)):
+    for a in np.radians(np.linspace(-46, 46, 9)):
         i = int(np.argmin(np.abs(ph - a)))
-        h = .012 + .030 * np.cos(a * 1.45) ** 1.5
+        h = .012 + .030 * np.cos(a * 1.75) ** 1.5
         root, tip = B[i] + up[i] * .0075, B[i] + up[i] * (.0075 + h)
         tips.append((root, tip, h))
         gold_tube(f"tiara_prong_{i}", to_world_head(np.linspace(root, tip, 6)), np.linspace(.0012, .0007, 6), collection, gold, sides=6)
@@ -262,5 +262,4 @@ def build(collection):
     objs = {}
     objs["tiara"] = build_tiara(collection)
     objs["earrings"] = build_earrings(collection)
-    objs["necklace"] = build_necklace(collection)
     return objs

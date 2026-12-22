@@ -15,7 +15,7 @@ import coral_grow as cg
 # ------------------------------------------------------------------ palettes (OKLCH) — white-light colours
 # "tissue" species (coral_mat, driven by the growth attrs tipd/rand/rim/mouth/axial/cavity/occ)
 PAL = {
-    "acro_yellow": dict(body=(.78, .145, 93), warm=(.72, .140, 84), pale=(.86, .115, 98), tip=(.955, .05, 97), rim=(.90, .10, 98), deep=(.47, .085, 72), dead=(.36, .045, 70)),
+    "acro_yellow": dict(body=(.82, .148, 86), warm=(.75, .148, 76), pale=(.88, .115, 90), tip=(.955, .05, 92), rim=(.91, .10, 90), deep=(.47, .085, 72), dead=(.36, .045, 70)),
     "acro_brown": dict(body=(.60, .090, 65), warm=(.54, .085, 58), pale=(.80, .065, 72), tip=(.88, .050, 75), rim=(.84, .060, 78), deep=(.40, .060, 55), dead=(.33, .035, 60)),
     "cauliflower_pink": dict(body=(.74, .120, 16), warm=(.68, .115, 8), pale=(.88, .055, 22), tip=(.93, .035, 24), rim=(.90, .050, 26), deep=(.50, .080, 10), dead=(.38, .040, 30)),
     "table_pink": dict(body=(.80, .055, 20), warm=(.74, .075, 340), pale=(.90, .035, 25), tip=(.94, .025, 28), rim=(.88, .045, 300), deep=(.55, .060, 310), dead=(.40, .030, 300)),

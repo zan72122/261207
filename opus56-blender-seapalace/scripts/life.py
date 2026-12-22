@@ -1,52 +1,152 @@
-"""life.py — the "living sea" accent layer: fish, bubbles and small courtyard life.
-Aggregates life_fish / life_bubbles / life_small under one collection and one call,
-as required by notes/PARTS.md (life).
+"""life.py — fish, rising bubbles, starfish.   build(collection, lod, frame)
 
-    from life import build; build(collection, lod="final", frame=0)
-CLI: scripts/bl.sh scripts/life.py [--shot wide|clam|face] [--lod preview] [--frame N] [--tag r01] [--save]
+CLI probe: scripts/bl.sh scripts/life.py tag        (one of each fish, close up, in the scene's light)
 """
-import bpy, sys, os
+import bpy, math, os, sys
+import numpy as np
+from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sealib as sl
-import life_fish
-import life_bubbles
-import life_small
+from sealib import ok, material
+import life_fish as lf
+
+FPS = 24.0
+# kind, length (m), position, heading (deg, 0 = +X, 90 = away from the visitor), climb (deg), speed (m/s)
+SOLO = [("butterfly", .170, (.52, 1.02, 1.50), -14, -14, .05), ("clown", .120, (.02, .30, .46), 24, 10, .05), ("clown", .095, (.22, .22, .35), 32, 14, .05),
+        ("tang", .230, (1.92, .72, 1.62), 196, -6, .08), ("tang", .200, (-1.55, 2.9, 1.95), 12, 4, .08), ("butterfly", .20, (-1.95, 3.9, 1.35), -8, 6, .07),
+        ("butterfly", .26, (-3.55, -2.7, 1.62), 28, 4, .09), ("tang", .30, (1.85, -2.55, 1.45), 163, 5, .10), ("tang", .26, (2.45, -1.9, 1.16), 158, 2, .10),
+        ("clown", .16, (-2.72, -3.7, 1.02), 20, -8, .06), ("butterfly", .34, (3.9, 4.6, 3.0), 176, 5, .1), ("butterfly", .30, (4.5, 5.3, 3.35), 172, 5, .1)]
+# kind, count, length, centre, spread, heading, climb
+SCHOOLS = [("anthias", 30, .30, (-5.2, 7.2, 5.6), (2.5, 1.5, .85), 14, 10), ("anthias", 16, .26, (5.6, 9.4, 6.9), (1.7, 1.0, .55), 194, 6),
+           ("tang", 9, .38, (-7.6, 10.5, 3.2), (1.6, 1.2, .6), 8, 4), ("anthias", 9, .11, (-1.35, 4.6, 2.45), (.55, .5, .22), 10, 8)]
 
 
-def build(collection=None, lod="final", frame=0):
-    col = collection or sl.coll("life")
-    fish_c = sl.coll("life_fish", col)
-    bub_c = sl.coll("life_bubbles", col)
-    small_c = sl.coll("life_small", col)
-    life_fish.build_fish(fish_c, lod, frame)
-    life_bubbles.build_bubbles(bub_c, lod, frame)
-    life_small.build_small(small_c, lod, frame)
-    n = sum(len(o.data.polygons) for o in col.all_objects if o.type == "MESH" and o.data)
-    uniq = len({o.data.name for o in col.all_objects if o.type == "MESH" and o.data})
-    print(f"[life] {len(col.all_objects)} objects, {uniq} unique meshes, instanced tris {n}, lod={lod}, frame={frame}", flush=True)
-    return col
+def aim(p, yaw, climb, roll=0.0):
+    a, e = math.radians(yaw), math.radians(climb)
+    x = Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e)))
+    y = Vector((0, 0, 1)).cross(x).normalized()
+    M = Matrix((x, y, x.cross(y))).transposed().to_4x4()
+    M.translation = p
+    return M @ Matrix.Rotation(math.radians(roll), 4, "X"), x
+
+
+def fish(c, frame, seed=3):
+    rng = np.random.default_rng(seed)
+    beat = 2 * math.pi * frame / FPS
+    pool = {k: [lf.mesh(k, beat * 1.5 + i * 2.1, f"fish_{k}_{i}") for i in range(3)] for k in lf.KINDS}
+    jobs = [(k, L, p, h, cl, v) for k, L, p, h, cl, v in SOLO]
+    for kind, n, L, ctr, sp, h, cl in SCHOOLS:
+        for i in range(n):
+            q = rng.normal(0, .5, 3)
+            p = np.array(ctr) + q * np.array(sp)
+            p[2] += .22 * (p[0] - ctr[0]) * math.tan(math.radians(cl)) * (1 if abs(h) < 90 else -1)
+            jobs.append((kind, L * rng.uniform(.75, 1.15), tuple(p), h + rng.normal(0, 9), cl + rng.normal(0, 7), .16))
+    for i, (k, L, p, h, cl, v) in enumerate(jobs):
+        M, d = aim(Vector(p), h, cl, rng.normal(0, 4))
+        M.translation += d * v * (frame - 1) / FPS
+        o = bpy.data.objects.new(f"fish_{k}_{i:03d}", pool[k][i % 3])
+        o.matrix_world = M @ Matrix.Scale(L, 4)
+        c.objects.link(o)
+
+
+# ------------------------------------------------------------------ bubbles
+# x, y, z of the source, how many in the column, column height, mean radius
+SOURCES = [(1.98, 2.10, .55, 34, 3.6, .019), (.30, 1.05, .30, 20, 2.4, .012), (-1.9, 1.7, .15, 34, 4.2, .020), (-3.3, .9, .4, 34, 5.0, .026), (3.6, .2, .5, 34, 5.5, .028),
+           (-2.9, 12.3, 1.2, 40, 8.0, .062), (3.8, 12.3, 1.2, 40, 8.0, .062), (-.72, 2.55, 1.45, 18, 1.2, .009), (-.95, 1.65, .75, 14, 1.6, .011), (1.45, -.9, .1, 16, 2.4, .014)]
+
+
+def bubble_mesh():
+    a, b = np.linspace(0, 2 * np.pi, 48, endpoint=False), np.linspace(0, np.pi, 28)
+    A, B = np.meshgrid(a, b, indexing="ij")
+    V = np.stack([np.sin(B) * np.cos(A), np.sin(B) * np.sin(A), .82 * np.cos(B) - .10 * np.cos(B) ** 2], -1).reshape(-1, 3)
+    m, n = material("bubble")
+    # air in water: clear in the middle, mirror-bright towards the rim (total internal reflection)
+    face = n("ShaderNodeLayerWeight", Blend=.5).outputs["Facing"]
+    rim = n.maprange(face, .38, .92, .04, .92, True)
+    g = n("ShaderNodeBsdfGlossy", Color=ok(.96, .020, 205, "泡・縁"), Roughness=.06)
+    e = n("ShaderNodeEmission", Color=ok(.90, .055, 205, "泡・光"), Strength=n.math("MULTIPLY", n.maprange(face, .55, 1.0, 0, 1, True), .55))
+    a = n("ShaderNodeAddShader")
+    n.link(g.outputs[0], a.inputs[0]); n.link(e.outputs[0], a.inputs[1])
+    mx = n("ShaderNodeMixShader", Fac=rim)
+    n.link(n("ShaderNodeBsdfTransparent").outputs[0], mx.inputs[1]); n.link(a.outputs[0], mx.inputs[2])
+    n.out(mx.outputs[0])
+    o = sl.mesh_from("bubble", V, sl.grid_faces(48, 28, closed_u=True)[:, ::-1], None, material=m)
+    me = o.data
+    bpy.data.objects.remove(o, do_unlink=True)
+    return me
+
+
+def bubbles(c, frame, seed=8):
+    rng = np.random.default_rng(seed)
+    me = bubble_mesh()
+    t = (frame - 1) / FPS
+    for (x, y, z, n, H, r0) in SOURCES:
+        for _ in range(n):
+            r = r0 * float(np.clip(rng.lognormal(-.25, .55), .25, 2.6))
+            k = (rng.uniform(0, 1) + t * (.24 + 6 * min(r, .03)) / H) % 1.0
+            a, w = rng.uniform(0, 6.28), rng.uniform(2.2, 4.0)
+            off = (.05 + .16 * k) * (.6 + r0 * 30)
+            p = (x + off * math.cos(a) + .03 * math.sin(w * k * H + a), y + off * math.sin(a) + .03 * math.cos(w * k * H + a), z + k * H)
+            o = bpy.data.objects.new("bubble", me)
+            s = r * (.75 + .35 * k)
+            o.matrix_world = Matrix.Translation(p) @ Matrix.Rotation(.25 * math.sin(w * k * H), 4, "X") @ Matrix.Scale(s, 4)
+            o.visible_shadow = False
+            c.objects.link(o)
+
+
+# ------------------------------------------------------------------ starfish
+STARS = [((-.62, -.55), .085, "coral"), ((1.95, -1.35), .080, "honey"), ((-2.05, -3.9), .11, "coral"), ((.25, -4.3), .10, "lilac"), ((-1.45, .35), .07, "honey")]
+STAR_COL = {"coral": ((.74, .150, 32), (.90, .070, 60)), "honey": ((.84, .130, 82), (.94, .050, 90)), "lilac": ((.74, .100, 305), (.90, .045, 330))}
+
+
+def star(c, xy, R, kind, rot, n=260, nr=60):
+    """plump five-armed star, beaded along the arms, resting on the sand"""
+    import env
+    a, r = np.linspace(0, 2 * np.pi, n, endpoint=False), np.linspace(0, 1, nr)
+    A, S = np.meshgrid(a, r, indexing="ij")
+    k = np.abs(((A * 5 / (2 * np.pi)) % 1) - .5) * 2                          # 1 on the arm axis
+    edge = .34 + .66 * k ** 2.3 * (1 - .10 * k ** 12)
+    x, y = R * edge * S * np.cos(A), R * edge * S * np.sin(A)
+    body = np.sqrt(np.clip(1 - S ** 2.4, 0, 1))
+    bead = np.maximum(0, np.cos(S * 34)) ** 3 * np.exp(-((1 - k) * S * 7) ** 2) + .5 * np.maximum(0, np.cos(A * 45) * np.cos(S * 26)) ** 3 * S
+    z = R * (.20 * body * (1 - .45 * S) + .018 * bead * body)
+    ca, sa = math.cos(rot), math.sin(rot)
+    X, Y = xy[0] + x * ca - y * sa, xy[1] + x * sa + y * ca
+    Z = env.sand_height(X, Y) * .3 + float(env.sand_height(np.array([xy[0]]), np.array([xy[1]]))[0]) * .7 + z - .004
+    m, nt = material(f"star_{kind}")
+    b, t = STAR_COL[kind]
+    col = nt.mix(nt.attr("bead"), ok(*b, f"ヒトデ・{kind}"), ok(*t, f"ヒトデ・{kind}・粒"))
+    p = nt("ShaderNodeBsdfPrincipled", Base_Color=col, Roughness=.5)
+    nt.set(p, "Subsurface Weight", .3); nt.set(p, "Subsurface Radius", (1, .5, .3)); nt.set(p, "Subsurface Scale", .006)
+    nt.out(p.outputs[0])
+    sl.mesh_from("starfish", np.stack([X, Y, Z], -1).reshape(-1, 3), sl.grid_faces(n, nr, closed_u=True), c, attrs=dict(bead=np.clip(bead, 0, 1).ravel()), material=m)
+
+
+def build(collection=None, lod="final", frame=1, **_):
+    c = collection or sl.coll("life")
+    fish(c, frame)
+    bubbles(c, frame)
+    for i, (xy, R, k) in enumerate(STARS):
+        star(c, xy, R, k, i * 1.3)
+    return c
 
 
 def main():
-    a = sl.args()
-    lod = a[a.index("--lod") + 1] if "--lod" in a else "final"
-    tag = a[a.index("--tag") + 1] if "--tag" in a else "life"
-    frame = int(a[a.index("--frame") + 1]) if "--frame" in a else 0
-    shot = a[a.index("--shot") + 1] if "--shot" in a else "clam"
+    import env, shots, grade
+    tag = sl.args()[0]
     sl.reset()
-    import env
-    import shots
-    c = sl.coll("env")
-    env.build(c, **shots.SHOTS[shot].get("env", {}))
-    life_c = sl.coll("life")
-    build(life_c, lod, frame)
-    sl.setup_cycles(960, 540, 48, exposure=shots.SHOTS[shot].get("exposure", 0))
-    cam = shots.camera(shots.SHOTS[shot], shot)
-    bpy.context.scene.camera = cam
-    shots.lights(shots.SHOTS[shot])
-    sl.render(os.path.join(sl.RENDERS, "dev", f"life_{tag}_{shot}.png"))
-    if "--save" in a:
-        sl.save_blend(sl.next_version("life", ".blend", os.path.join(sl.SCENE, "assets")))
+    s = sl.setup_cycles(1280, 720, 48, look=shots.LOOK)
+    env.build(sl.coll("env"))
+    c = sl.coll("probe")
+    for i, k in enumerate(lf.KINDS):
+        o = bpy.data.objects.new(k, lf.mesh(k, i * 1.4))
+        M, _ = aim(Vector((-.32 + .64 * (i % 2), 0, 1.42 - .42 * (i // 2))), 180 + 24 * (1 if i % 2 else -1), 4)
+        o.matrix_world = M @ Matrix.Scale(.5, 4)
+        c.objects.link(o)
+    star(c, (.0, -.75), .12, "coral", .3)
+    s.camera = sl.camera("cam", (0, -2.6, 1.3), (0, 0, 1.18), 58)
+    grade.setup(s, contrast=1.3, sat=1.15, exposure=-.2)
+    sl.render(os.path.join(sl.RENDERS, "dev", f"life_{tag}.png"))
 
 
 if __name__ == "__main__":

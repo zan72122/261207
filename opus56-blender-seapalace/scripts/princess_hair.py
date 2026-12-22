@@ -19,9 +19,9 @@ def hair_material(name="princess_hair"):
     hi = n("ShaderNodeHairInfo")
     v = n.attr("tint")
     along = hi.outputs["Intercept"]
-    c = n.ramp(along, [(.0, ok(.47, .105, 50, "髪・根元")), (.22, ok(.58, .118, 56, "髪・中")), (.65, ok(.69, .118, 66, "髪・中先")), (1.0, ok(.79, .100, 78, "髪・毛先"))])
-    c = n.mix(n.maprange(v, .15, .60, .65, 0), c, ok(.42, .105, 44, "髪・陰の房"))
-    c = n.mix(n.maprange(v, .58, 1.0, 0, .60), c, ok(.84, .095, 82, "髪・光の房"))
+    c = n.ramp(along, [(.0, ok(.46, .110, 47, "髪・根元")), (.22, ok(.585, .125, 52, "髪・中")), (.65, ok(.70, .125, 60, "髪・中先")), (1.0, ok(.81, .100, 68, "髪・毛先"))])
+    c = n.mix(n.maprange(v, .15, .60, .65, 0), c, ok(.40, .110, 36, "髪・陰の房"))
+    c = n.mix(n.maprange(v, .58, 1.0, 0, .60), c, ok(.85, .100, 68, "髪・光の房"))
     n.set(h, "Color", c)
     n.set(h, "Roughness", .27)
     n.set(h, "Radial Roughness", .38)

@@ -9,15 +9,20 @@ LOOK = "AgX - Punchy"
 WARM, PEARL, AQUA = (.95, .055, 72), (.93, .070, 62), (.86, .085, 215)          # key / pearl glow / rim (OKLCH)
 
 SHOTS = {
-    "wide": dict(loc=(-1.7, -7.4, 1.25), target=(.75, 10, 4.25), lens=23, fstop=8, focus=9.6, look=LOOK, env=dict(cau_contrast=.9)),
-    "clam": dict(loc=(.35, -3.4, 1.25), target=(.43, 1.9, 1.13), lens=44, fstop=2.8, focus_at=(-.2, 2.1, 1.45), look=LOOK, env=dict(cau_contrast=.7),
-                 lights=[dict(name="key_soft", loc=(-1.6, -.4, 3.4), target=(-.2, 2.1, 1.3), energy=85, color=WARM, size=.9),
-                         dict(name="rim_soft", loc=(-1.9, 4.6, 2.7), target=(-.3, 2.2, 1.4), energy=70, color=AQUA, size=1.1)]),
+    "wide": dict(loc=(-1.7, -7.4, 1.25), target=(.75, 10, 4.25), lens=23, fstop=8, focus=9.6, look=LOOK, env=dict(cau_contrast=.9), grade=dict(contrast=1.35, sat=1.20, exposure=-.15)),
+    "clam": dict(loc=(.35, -3.4, 1.25), target=(.43, 1.9, 1.165), lens=42.5, fstop=2.8, focus_at=(-.2, 2.1, 1.45), look=LOOK, env=dict(cau_contrast=.7), grade=dict(contrast=1.28, sat=1.10, exposure=-.38),
+                 lights=[dict(name="key_soft", loc=(-1.6, -.4, 3.4), target=(-.2, 2.1, 1.35), energy=125, color=(.94, .035, 60), size=1.1),
+                         dict(name="rim_soft", loc=(-1.9, 4.6, 2.7), target=(-.3, 2.2, 1.4), energy=42, color=(.90, .045, 220), size=1.1)]),
+    "film": dict(loc=(.05, -4.7, 1.45), target=(.42, 1.9, 1.16), lens=40, fstop=4.0, focus_at=(.2, 1.9, 1.3), look=LOOK, env=dict(cau_contrast=.8, res=1024),
+                 path=dict(loc=(.55, -2.95, 1.22), target=(.50, 1.9, 1.17)), grade=dict(contrast=1.28, sat=1.10, exposure=-.38),
+                 lights=[dict(name="key_soft", loc=(-1.6, -.4, 3.4), target=(-.2, 2.1, 1.35), energy=125, color=(.94, .035, 60), size=1.1),
+                         dict(name="rim_soft", loc=(-1.9, 4.6, 2.7), target=(-.3, 2.2, 1.4), energy=42, color=(.90, .045, 220), size=1.1)]),
     # camera given in the frame of the princess' head: azimuth (deg, + = her left), elevation, distance, aim offset
-    "face": dict(head=dict(az=-27, el=1.5, dist=1.32, aim=(.0, -.055, 1.500), shift=(-.045, .012)), lens=85, fstop=3.2, look=LOOK, env=dict(cau_contrast=.42),
+    "face": dict(head=dict(az=-27, el=1.5, dist=1.86, aim=(.0, -.055, 1.458), shift=(-.045, .012)), lens=85, fstop=2.8, look=LOOK, env=dict(cau_contrast=.42),
+                 grade=dict(contrast=1.08, sat=1.02, exposure=-.15, bloom=.25), princess=dict(gaze=(9, -2)),
                  lights=[dict(name="key_soft", head=(-.75, -1.15, 2.25), energy=15, color=WARM, size=.55),
                          dict(name="pearl_bounce", head=(.55, -.75, 1.02), energy=7, color=PEARL, size=.45),
-                         dict(name="rim_soft", head=(.35, .95, 2.05), energy=20, color=AQUA, size=.6),
+                         dict(name="rim_soft", head=(.35, .95, 2.05), energy=15, color=AQUA, size=.6),
                          dict(name="fill", head=(-1.2, -.5, 1.35), energy=2.5, color=(.90, .045, 240), size=.9)]),
 }
 

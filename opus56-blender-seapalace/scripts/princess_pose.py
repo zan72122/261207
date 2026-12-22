@@ -499,13 +499,23 @@ class _ChainTable:
 _CHAIN_TABLES = {c: _ChainTable(c) for c in CHAINS}
 
 
-def skin_weights(points, k=4):
+TORSO_Z = (.86, 1.0, 1.05, 1.10, 1.15, 1.20)
+TORSO_HALF = (.200, .155, .130, .130, .132, .130)      # middle of the measured gap between torso and arms (slender space)
+
+
+def skin_weights(points, k=4, torso_only=False):
     """points (n,3) in slender-rest space -> (global_owner_indices (n,k) int, weights (n,k)).
     Each point first picks its nearest limb chain as a whole, then blends only within it."""
     points = np.asarray(points, float)
     n = len(points)
     chain_best = {c: tbl.owner_dist(points) for c, tbl in _CHAIN_TABLES.items()}
     chain_min = np.stack([b.min(1) for b in chain_best.values()], 1)       # (n, n_chains)
+    # the relaxed forearms pass close to the waist: anything inside the measured torso silhouette is never arm
+    x, z = np.abs(points[:, 0]), points[:, 2]
+    torso = np.ones(n, bool) if torso_only else (z > TORSO_Z[0]) & (z < TORSO_Z[-1]) & (x < np.interp(z, TORSO_Z, TORSO_HALF))
+    for ci, c in enumerate(_CHAIN_TABLES):
+        if c.startswith("arm"):
+            chain_min[:, ci] += 1.0 * torso
     winner = np.argmin(chain_min, 1)
     idx = np.zeros((n, k), int)
     w = np.zeros((n, k))
@@ -541,11 +551,11 @@ def nearest_owner_names(co_rest):
     return np.array(_OWNERS, dtype=object)[idx[:, 0]]
 
 
-def pose_points(co_rest):
+def pose_points(co_rest, torso_only=False):
     """co_rest (n,3), rest space (post princess_face.deform) -> co_posed (n,3), princess-local
     (pre-PLACE) space. Dual-quaternion skin blend over the fixed pose above."""
     p0 = slender(np.asarray(co_rest, float))
-    idx, w = skin_weights(p0)
+    idx, w = skin_weights(p0, torso_only=torso_only)
     q0 = _Q0[idx]                                  # (n,k,4)
     qe = _QE[idx]
     ref = q0[:, :1]

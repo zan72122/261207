@@ -31,3 +31,12 @@ WebSearch ツールはこの環境では使えなかったため、公開ペー�
 - 顔の比率（大きな瞳、短い鼻、小さな顎）は長編アニメのヒロインの一般的な様式を参考にした**自分の判断**で、特定の作品の人物は写していない。
 
 各部品の詳しい資料と判断は `notes/*.md`。
+
+## 7. 作り直し（2026-12-22 11時台）で足した資料
+- 貝：シャコガイの写実より、ホタテ型の放射肋の扇のほうが「真珠の貝」と5歳児に一目で伝わる。ホタテ類は Pectinidae https://en.wikipedia.org/wiki/Scallop 、人物と扇形の貝の古典的な組み合わせはボッティチェリ「ヴィーナスの誕生」 https://en.wikipedia.org/wiki/The_Birth_of_Venus → `clam_shell.py`：放射肋15本、縁の波、外側だけに成長線。**二枚貝の実物の中身（外套膜・えら）は作らず、絹のフリルに置き換えた**（怖さ・気持ち悪さの排除を優先した自分の判断）。
+- 尖塔：タケノコガイ科は非常に高い螺塔と多数の螺層を持つ https://en.wikipedia.org/wiki/Terebridae → `palace_geo.spire`：螺層が先端へ等比で狭くなり、縫合に粒の列。
+- 玉ねぎ形ドーム：下の胴より径が大きく、高さが幅を上回ることが多く、先へなめらかに尖る https://en.wikipedia.org/wiki/Onion_dome → `palace_geo.ONION`。
+- 門：反曲線のアーチ https://en.wikipedia.org/wiki/Ogee 、尖頭アーチと狭間飾りの大窓 https://en.wikipedia.org/wiki/Gothic_architecture → 三重に後退する尖頭アーチ、貝の扇形の桟。
+- 衣装：オーガンザは薄く透ける平織りの絹 https://en.wikipedia.org/wiki/Organza → 斜めから見るほど糸が重なって濃く見える性質を `organza()` の不透明度に使用。
+- 魚：カクレクマノミ類の白い横帯 https://en.wikipedia.org/wiki/Clownfish 、ナンヨウハギ https://en.wikipedia.org/wiki/Paracanthurus 、ハナダイ類 https://en.wikipedia.org/wiki/Pseudanthias → 模様の配置だけ参考にし、目を大きく体を丸くした自分の様式化。特定種の忠実な再現ではない。
+- 泡：水中の空気は縁が全反射して鏡のように光る（スネルの窓と同じ理屈、§2） → 中央は透明、縁だけ明るい。

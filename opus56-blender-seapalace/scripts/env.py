@@ -25,7 +25,8 @@ def caustic_image(res=2048, frame=1):
     d = os.path.join(sl.CACHE, "caustics", f"r{res}")
     p = os.path.join(d, f"cau_{frame:04d}.exr")
     if not os.path.exists(p):
-        caustics.bake(frame, res, d)
+        W = caustics.spectrum()
+        caustics.write_exr(p, caustics.caustic(W, 1.3 + (frame - 1) / 24.0, res))          # loops after 8 s = 192 frames
     im = bpy.data.images.load(p, check_existing=True)
     im.colorspace_settings.name = "Non-Color"
     return im
@@ -191,13 +192,13 @@ def sand(collection=None, cam=(-2, -12), res=950, half=55):
     return sl.mesh_from("sea_sand", np.stack([X, Y, Z], -1).reshape(-1, 3), sl.grid_faces(res, res), collection, material=sand_material())
 
 
-def build(collection=None, sand_=True, vol=True, surf=True, cau_contrast=.85, sun_energy=4.6, fill=.20, res=2048, density=.42, frame=1, shafts=80.0):
+def build(collection=None, sand_=True, vol=True, surf=True, cau_contrast=.85, sun_energy=4.6, fill=.20, res=2048, density=.42, frame=1, shafts=48.0):
     c = collection or sl.coll("env")
-    E = {"sun": sun(energy=sun_energy, contrast=cau_contrast, collection=c, res=res), "world": world(fill)}
+    E = {"sun": sun(energy=sun_energy, contrast=cau_contrast, collection=c, res=res, image=caustic_image(res, frame)), "world": world(fill)}
     if sand_:
         E["sand"] = sand(c)
     if vol and shafts:
-        E["curtains"] = curtains(energy=shafts, collection=c)
+        E["curtains"] = curtains(energy=shafts, collection=c, frame_phase=.0035 * (frame - 1))
     if vol:
         E["volume"] = volume(c, density)
     if surf:

@@ -26,9 +26,9 @@ def build_part(name, lod, shot):
     elif name == "coral":
         importlib.import_module("coral_layout").build_reef(c, lod)
     elif name == "princess":
-        importlib.import_module("princess").build(c, lod)
+        importlib.import_module("princess").build(c, lod, **{**shot.get("princess", {}), "frame": shot.get("frame", 1)})
     else:
-        importlib.import_module(name).build(c, lod=lod)
+        importlib.import_module(name).build(c, lod=lod, frame=shot.get("frame", 1))
     print(f"[scene] {name} {time.time() - t:.1f}s", flush=True)
 
 
@@ -62,6 +62,12 @@ def main():
     s.camera = shots.camera(shot, name, opt(a, "--cam", None))
     n = sum(len(m.polygons) for m in bpy.data.meshes)
     print(f"[scene] unique polys {n / 1e6:.2f}M, objects {len(bpy.data.objects)}, failed {failed}", flush=True)
+    if "--exr" in a:                                   # scene-linear master for look development (grade.py --test)
+        s.render.image_settings.file_format = "OPEN_EXR"
+        sl.render(os.path.join(sl.CACHE, "exr", f"{tag}_{name}.exr"))
+        return
+    import grade
+    grade.setup(s, **shot.get("grade", {}))
     if "--save" in a:
         sl.save_blend(sl.next_version(opt(a, "--stem", "seapalace")))
     if "--norender" not in a:

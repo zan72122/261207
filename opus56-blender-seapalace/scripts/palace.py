@@ -134,7 +134,7 @@ def gate(k, m):
     a = math.radians(90 - 14)
     V = np.stack([V[:, 0], V[:, 1] * math.cos(a) - V[:, 2] * math.sin(a) * -1, V[:, 1] * math.sin(a) - V[:, 2] * math.cos(a) * -1], -1)
     import clam_materials as cm
-    k.add("pediment", (V, F), bpy.data.materials.get("clam_shell") or cm.shell(), (0, y - .95, TERRACE + 3.95), attrs=A)
+    k.add("pediment", (V, F), cm.shell("palace_pediment", .85), (0, y - .95, TERRACE + 3.95), attrs=A)
     k.pearl((0, y - 1.35, TERRACE + 4.30), .42)
 
 

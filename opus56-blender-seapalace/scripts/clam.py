@@ -117,7 +117,10 @@ COLONIES = [("acro_yellow_a", 238, .90, .02, .95), ("cauliflower_pink", 262, .84
             ("acro_lilac", 310, .96, .03, .80), ("table_pink", 336, 1.02, .10, .95), ("acro_brown_finger", 214, 1.00, .02, 1.0),
             ("cauliflower_aqua", 275, 1.16, -.02, .72), ("acro_peach", 250, 1.18, .0, .62), ("cauliflower_pink", 356, .92, .08, 1.1),
             ("fan_purple", 22, 1.00, .06, 1.6), ("acro_lilac", 194, 1.05, .0, .72), ("cauliflower_pink", 300, 1.22, -.01, .7),
-            ("acro_peach", 322, 1.24, .0, .72), ("fan_purple", 176, .92, .06, 1.2), ("tree_big", 40, 1.10, .0, 1.2)]
+            ("acro_peach", 322, 1.24, .0, .72), ("fan_purple", 176, .92, .06, 1.2), ("tree_big", 40, 1.10, .0, 1.2),
+            # second tier, growing on the rock itself just below the shell
+            ("cauliflower_aqua", 246, .60, .30, .62), ("acro_peach", 272, .62, .27, .58), ("cauliflower_pink", 222, .68, .24, .78),
+            ("acro_lilac", 294, .64, .27, .52), ("table_pink", 258, .70, .18, .42), ("cauliflower_pink", 316, .70, .24, .80), ("acro_yellow_b", 204, .74, .22, .55)]
 
 
 def knoll(c, cx, cy, gz, n=(420, 170), top=.50, r1=1.08):

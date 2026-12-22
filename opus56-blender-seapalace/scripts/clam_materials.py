@@ -15,8 +15,9 @@ def orient(n, base, strength=.55, scale=1.0, lum=.90, chroma=.075):
     return n.mix(strength, base, film)
 
 
-def shell():
-    m, n = material("clam_shell")
+def shell(name="clam_shell", deep=0.0):
+    """deep > 0 gives the more saturated coral version used on the palace pediment"""
+    m, n = material(name)
     s, out, rb, g = (n.attr(k) for k in ("sh_s", "sh_out", "sh_rib", "sh_grow"))
     pos = n("ShaderNodeTexCoord").outputs["Object"]
     mott = n("ShaderNodeTexNoise", Vector=pos, Scale=7, Detail=6, Roughness=.6).outputs[0]
@@ -29,6 +30,8 @@ def shell():
     # ---- inside: warm lip -> ivory -> cool nacre in the depth of the bowl
     ic = n.ramp(s, [(.0, ok(.80, .055, 300, "貝殻内・奥")), (.38, ok(.88, .035, 330, "貝殻内・中")), (.72, ok(.91, .040, 48, "貝殻内・象牙")), (.95, ok(.82, .090, 28, "貝殻内・縁"))])
     ic = orient(n, ic, .58, 1.0, .86, .10)
+    if deep:
+        ic = n.mix(deep, ic, n.ramp(rb, [(.0, ok(.62, .150, 20, "破風・溝")), (.55, ok(.80, .110, 32, "破風・肋")), (1.0, ok(.90, .060, 60, "破風・峰"))]))
     c = n.mix(n.maprange(out, .15, .85, 0, 1, True), ic, oc)
     rough = n.mix(out, (.26, .26, .26, 1), (.55, .55, .55, 1))
     rough = n.math("ADD", rough, n.maprange(fine, .3, .7, -.05, .07))
@@ -62,11 +65,11 @@ def satin():
     return m
 
 
-def pearl(name="clam_pearl", glow=1.7, warm=True):
+def pearl(name="clam_pearl", glow=.95, warm=True):
     """glowing pearl: deep soft body light, sharp coat highlight over a broad one, orient colours at the edge"""
     m, n = material(name)
     base = ok(.90, .038, 48, "真珠・地") if warm else ok(.89, .030, 70, "小真珠・地")
-    c = orient(n, base, .50, 1.4, .90, .095)
+    c = orient(n, base, .62, 1.6, .88, .11)
     p = n("ShaderNodeBsdfPrincipled", Base_Color=c, Roughness=.30)
     n.set(p, "Specular IOR Level", .6)
     n.set(p, "Coat Weight", 1.0); n.set(p, "Coat Roughness", .045); n.set(p, "Coat IOR", 1.55)

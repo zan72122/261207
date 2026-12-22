@@ -252,8 +252,8 @@ def build_brows(co, F, collection, rng=np.random.default_rng(11)):
     strands, radii = [], []
     #  spine of the brow  (x, z) mm offsets measured on the final face
     sx = np.array([.0155, .022, .031, .041, .050, .0572])
-    sz = np.array([1.5600, 1.5616, 1.5642, 1.5660, 1.5648, 1.5612])
-    wd = np.array([.0034, .0042, .0040, .0031, .0020, .0007])       # half width
+    sz = np.array([1.5626, 1.5640, 1.5661, 1.5672, 1.5654, 1.5612])
+    wd = np.array([.0027, .0034, .0033, .0026, .0017, .0006])       # half width
     for s in (1, -1):
         N = 900
         u = rng.beta(1.05, 1.75, N)
@@ -284,7 +284,7 @@ def build_brows(co, F, collection, rng=np.random.default_rng(11)):
             if len(pts) == m:
                 strands.append(np.array(pts))
                 radii.append(np.linspace(1, .15, m) * 4.2e-5 * rng.uniform(.8, 1.15) * np.interp(u[i], [0, .12, .9, 1], [.72, 1, 1, .8]))
-    mat = dark_fibre_material("princess_brow", .72, .62, .5)
+    mat = dark_fibre_material("princess_brow", .60, .78, .5)
     return curves_object("princess_brows", np.array(strands), np.array(radii), collection, mat)
 
 
