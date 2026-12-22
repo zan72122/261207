@@ -59,6 +59,9 @@ def drape(which='all'):
     else: X = np.load(os.path.join(CACHE, 'sk_satin.npz'))['X']
     len2 = lambda t: 1.035 + .022 * np.abs(np.sin(t * 7)); X2, _, _ = twolevel(surf, envelope(X, pf, .002), 'sk_tulle1', 520, 130, len2, 2.5, 6.0, .0030, .004, 2.0, .5, 4e-7, .009, 2, jitter=.018, flare=1.05)
 # ---------- 縫製：網・織・刺繍・真珠・布の花 ----------
+def rest(X, nu, nv, y0=.0042):
+    """襞の筒口を床へ寝かせる：裾の最後の 7cm で襞の高さを床まで下ろし、暗い口が開かないようにする"""
+    G = X.reshape(nu, nv, 3).copy(); sg = np.linalg.norm(np.diff(G, axis=1), axis=2); dh = np.concatenate([np.cumsum(sg[:, ::-1], axis=1)[:, ::-1], np.zeros((nu, 1))], 1); w = 1 - ss(.006, .070, dh); y = G[..., 1]; G[..., 1] = np.where(y > y0, y0 + (y - y0) * (1 - w), y); return G.reshape(X.shape)
 def tuck(X, surf):
     """胴着の V 字の下から布が現れるように、腰まわりの張り出しを圧縮する（襞の山谷の順序は保つ）"""
     p = tb(X.reshape(-1, 3)); c = cen(p[:, 1]); dx, dz = p[:, 0] - c[:, 0], p[:, 2] - c[:, 2]; a = np.arctan2(dx, dz); r = np.hypot(dx, dz); V = (p[:, 1] - bot(a)) / (top(a) - bot(a)); S = tb(surf(a, np.maximum(V, -.35), 0)); rs = np.hypot(S[:, 0] - c[:, 0], S[:, 2] - c[:, 2]); D = bot(a) - p[:, 1]; e = r - rs; dg = np.abs(wrapdeg(a))
@@ -167,8 +170,8 @@ def sew():
     for k in range(260): x = n.rg.normal(0, .060); y = n.rg.uniform(.01, Hh * .96); n.pearl([x, y], n.rg.uniform(.0005, .0010), cc if k % 3 else gl)
     n.write('dr_emb', BM2)
     # スカート地
-    d = np.load(os.path.join(CACHE, 'sk_satin.npz')); nu, nv = int(d['nu']), int(d['nv']); X, nu, nv = cloth.upsample(d['X'], nu, nv); X = tuck(np.asarray(X, float), surf); S = Sheet(X, nu, nv, sm=1); P = S.X; dv = norm(np.gradient(P, axis=1)); mesh('dr_satin', P.reshape(-1, 3), cloth.gridtris(nu, nv), T=dv.reshape(-1, 3))
-    d = np.load(os.path.join(CACHE, 'sk_tulle1.npz')); S = Sheet(tuck(np.asarray(d['X'], float), surf), int(d['nu']), int(d['nv']), sm=1); C, L = d['C'], d['L']; net('dr_net1', S, C, L, .00135, 7.0e-5); net('dr_net2', lambda a, b, l: S(a + .0004, b, l + .0015 + .012 * ss(0, .35, b) * (1 - .6 * ss(.85, 1, b)) * (1 + .7 * np.sin(a * 2 * np.pi * 26 + 3 * b))), C, L, .0017, 7.5e-5, b1=.985)
+    d = np.load(os.path.join(CACHE, 'sk_satin.npz')); nu, nv = int(d['nu']), int(d['nv']); X, nu, nv = cloth.upsample(d['X'], nu, nv); X = rest(tuck(np.asarray(X, float), surf), nu, nv); S = Sheet(X, nu, nv, sm=1); P = S.X; dv = norm(np.gradient(P, axis=1)); mesh('dr_satin', P.reshape(-1, 3), cloth.gridtris(nu, nv), T=dv.reshape(-1, 3))
+    d = np.load(os.path.join(CACHE, 'sk_tulle1.npz')); S = Sheet(rest(tuck(np.asarray(d['X'], float), surf), int(d['nu']), int(d['nv']), .0060), int(d['nu']), int(d['nv']), sm=1); C, L = d['C'], d['L']; net('dr_net1', S, C, L, .00135, 7.0e-5); net('dr_net2', lambda a, b, l: S(a + .0004, b, l + .0015 + .012 * ss(0, .35, b) * (1 - .6 * ss(.85, 1, b)) * (1 + .7 * np.sin(a * 2 * np.pi * 26 + 3 * b))), C, L, .0017, 7.5e-5, b1=.985)
     # 薄絹に縫い付けた花：腰から降り、裾へ向けてまばらに
     n = Needle(9); Lm = float(np.mean(L)); rg = np.random.default_rng(8); Cw = float(C[0]); 
     def SM(x, y, l): b = np.clip(np.asarray(y) / Lm, 0, 1); return S(np.asarray(x) / np.interp(b, np.linspace(0, 1, len(C)), C) + 0.0, b, l + .0005)

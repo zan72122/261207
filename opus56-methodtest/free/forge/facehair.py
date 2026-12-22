@@ -8,15 +8,15 @@ def build(seed=4):
     for s, c, up, lo in (('l', D['ecl'], D['upl'], D['lol']), ('r', D['ecr'], D['upr'], D['lor'])):
         sg = 1 if s == 'l' else -1; r = float(D['er'])
         for q, n, L0, up_ in ((up, 190, .0112, 1), (lo, 78, .0050, 0)):
-            t = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]); t /= t[-1]; cl = (np.arange(n) + .5) / n; k = 3; cl = cl + rg.normal(0, .12 / n, n)
+            t = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]); t /= t[-1]; cl = np.sort((np.arange(n) + .5) / n + rg.normal(0, (.42 if up_ else .60) / n, n)); gi = np.repeat(np.arange(n), rg.integers(1, 6 if up_ else 5, n))[:n]; gc = np.array([cl[gi == a].mean() if (gi == a).any() else 0 for a in range(n)]); gp = rg.uniform(.25, .95, n); gl = rg.uniform(.80, 1.12, n); gx = rg.normal(0, .0011, n)   # 睫毛は 1〜5 本ずつ寄り合い、束ごとに長さと向きが違う
             for i, u in enumerate(cl):
                 if u < .07 or u > .985: continue
-                u0 = u; b = np.array([np.interp(u0, t, q[:, a]) for a in range(3)]); out = norm(b - c); b = b + out * (.0009 if up_ else .0006) + np.array([0, .00015 if up_ else -.0001, 0]) + rg.normal(0, .00012, 3)
-                lat = np.interp(u, [0, .35, 1], [-.35, .10, .95]) * sg; ln = L0 * np.interp(u, [0, .12, .45, .8, 1], [.45, .68, 1.0, 1.22, .92]) * rg.uniform(.66, 1.12); g = (i // k) * k + 1; gu = (g + .5) / n; dv = (gu - u0) * .020 * sg + rg.normal(0, .0022)
+                u0 = u; b = np.array([np.interp(u0, t, q[:, a]) for a in range(3)]); out = norm(b - c); b = b + out * (.0009 if up_ else .0006) + np.array([0, .00015 if up_ else -.0001, 0]) + rg.normal(0, .00016, 3) + out * (rg.uniform(-.0004, .0004) if up_ else rg.uniform(-.00015, .0002))
+                lat = np.interp(u, [0, .35, 1], [-.35, .10, .95]) * sg; ln = L0 * np.interp(u, [0, .12, .45, .8, 1], [.45, .68, 1.0, 1.22, .92]) * gl[gi[i]] * (rg.uniform(.80, 1.08) if rg.random() > .16 else rg.uniform(.42, .72)); dv = (gc[gi[i]] - u0) * .030 * sg * gp[gi[i]] / ln * .0112 + gx[gi[i]] + rg.normal(0, .0010)
                 w = np.linspace(0, 1, 14)[:, None]
-                if up_: d0 = norm(np.array([lat * .55, -.30, 1.0])); cu = np.array([lat * .25 + dv * 40, 1.25, -.10])
-                else: d0 = norm(np.array([lat * .5, -.42, .9])); cu = np.array([lat * .3 + dv * 40, -.12, .15])
-                X = b + ln * (d0 * w + cu * w ** 2 * .52 + rg.normal(0, .02, 3) * w); st.append(taper(tr(H, X), (.000088 if up_ else .000046) * rg.uniform(.85, 1.15), .15))
+                if up_: d0 = norm(np.array([lat * .80, .10 + rg.normal(0, .06), 1.0])); cu = np.array([lat * .46 + dv * 62, rg.normal(.86, .12), -.10])
+                else: d0 = norm(np.array([lat * .62 + rg.normal(0, .07), -.40 + rg.normal(0, .06), .9])); cu = np.array([lat * .42 + dv * 80, rg.normal(.10, .12), .10])
+                X = b + ln * (d0 * w + cu * w ** 2 * .52 + rg.normal(0, .02, 3) * w); st.append(taper(tr(H, X), (.000084 if up_ else .000044) * rg.uniform(.72, 1.18), .10))
         # 涙の縁：下瞼と眼球の間に溜まる水の細い管
         q = lo[8:-8:6]; out = norm(q - c); ce = c + out * (r * 1.004) + [0, .00005, 0]; m = 10; ph = np.arange(m) * 2 * np.pi / m; T = norm(np.gradient(ce, axis=0)); B = norm(np.cross(T, out)); rr = .00017 * np.sin(np.linspace(.05, np.pi - .05, len(ce))) ** .4
         ring = ce[:, None] + rr[:, None, None] * (out[:, None] * np.cos(ph)[None, :, None] + B[:, None] * np.sin(ph)[None, :, None]); i = np.arange(len(ce) - 1)[:, None]; j = np.arange(m)[None]; Q = lambda i, j: i * m + j % m
