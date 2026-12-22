@@ -28,6 +28,7 @@ export function writePack(file, meshes) {
   }
   let js = Buffer.from(JSON.stringify(head)); const pad = (4 - ((js.length + 4) & 3)) & 3; js = Buffer.concat([js, Buffer.alloc(pad, 32)]);
   const l = Buffer.alloc(4); l.writeUInt32LE(js.length);
+  fs.mkdirSync(file.replace(/[^/]*$/, '') || '.', { recursive: true }); // 初回は .cache/ や public/ がまだ無い
   fs.writeFileSync(file, Buffer.concat([l, js, ...bufs]));
   console.log('pack', file, ((off + js.length) / 1e6).toFixed(2) + 'MB');
 }
