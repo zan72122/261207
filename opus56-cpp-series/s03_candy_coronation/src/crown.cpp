@@ -15,7 +15,7 @@ Rod rod(const std::vector<vec3>&k,int n,const std::function<float(float)>&r){Rod
 }
 void buildCrown(World&w){Scene&S=w.s;Human&H=princess().H;CrownFrame cf=crownFrame(H);const VoxSDF&F=bodyField();const int U=8;const float WD=2*PI/U;
   // hair surface seen from the crown axis: radius where the scalp distance reaches the hair thickness, table over (theta, y)
-  const int NT=96,NY=20;const float Y0=-.060f,Y1=.012f;std::vector<float> R(NT*NY);const float lift=.0205f;
+  const int NT=96,NY=40;const float Y0=-.135f,Y1=.012f;std::vector<float> R(NT*NY);const float lift=.0205f;
   for(int j=0;j<NY;j++)for(int i=0;i<NT;i++){float th=2*PI*i/NT,y=mix(Y0,Y1,j/float(NY-1));float r=.17f;for(int k=0;k<200&&r>.05f;k++){float d=F(cf.X.pt({std::sin(th)*r,y,std::cos(th)*r}))-lift;if(d<.0004f)break;r-=std::max(.0004f,d*.7f);}R[j*NT+i]=r;}
   for(auto&r:R)r=smax(r,.0735f,.012f);for(int it=0;it<3;it++){auto q=R;for(int j=0;j<NY;j++)for(int i=0;i<NT;i++)R[j*NT+i]=.25f*q[j*NT+(i+NT-1)%NT]+.5f*q[j*NT+i]+.25f*q[j*NT+(i+1)%NT];}
   auto rad=[&](float th,float y){float a=fract(th/(2*PI))*NT,b=clampf((y-Y0)/(Y1-Y0),0,1)*(NY-1);int i=(int)a%NT,j=std::min(NY-2,(int)b);float u=a-(int)a,v=b-j;auto G=[&](int x,int z){return R[z*NT+x%NT];};return mix(mix(G(i,j),G(i+1,j),u),mix(G(i,j+1),G(i+1,j+1),u),v);};
@@ -29,7 +29,9 @@ void buildCrown(World&w){Scene&S=w.s;Human&H=princess().H;CrownFrame cf=crownFra
   Rod stalk=rod({{0,.002f,0},{0,.0125f,.0006f},{0,.0215f,.0012f}},6,R1(.0026f,.0016f));
   auto hgt=[&](int u){float a=std::fabs(u<=U/2?u:u-U)*WD;return 1.34f-.10f*sat(a/PI*2)-.16f*smooth(1.f,3.f,a);}; // front flames are taller
   auto flare=[](float y){return .10f*y+1.5f*y*y;};
-  struct Drip{float th,len,r,b;};std::vector<Drip> dr;{Rng r(17);for(int i=0;i<30;i++){float th=(i+r.f(-.32f,.32f))*2*PI/30;float f=.35f+.65f*sqr(r.f());float side=.75f+.45f*std::cos(th-VINE_TH);dr.push_back({th,std::clamp(.034f*f*side,.005f,.044f),r.f(.0016f,.0023f),r.f(.0024f,.0034f)});}}
+  struct Drip{float th,len,r,b;};std::vector<Drip> dr;{Rng r(17);for(int i=0;i<30;i++){float th=(i+r.f(-.32f,.32f))*2*PI/30;float f=.35f+.65f*sqr(r.f());float side=.75f+.45f*std::cos(th-VINE_TH);dr.push_back({th,std::clamp(.034f*f*side,.005f,.044f),r.f(.0016f,.0023f),r.f(.0024f,.0034f)});}
+    // a few have already run far down over the hair at the temples
+    for(auto&q:{vec3(44,.074f,.0024f),vec3(57,.106f,.0027f),vec3(73,.060f,.0022f),vec3(-41,.058f,.0022f),vec3(-54,.088f,.0025f),vec3(-71,.066f,.0022f)})dr.push_back({q.x*PI/180,q.y,q.z,q.z*1.65f});}
   // --- vines: one has melted and strings down into her palm, its twin still holds its curl ---
   std::vector<vec3> v1;for(auto&q:VINE)v1.push_back(radial(VINE_TH,q));v1[0]=radial(VINE_TH,{ring(VINE_TH),.0f,0});v1[1]=radial(VINE_TH,{ring(VINE_TH)+.006f,.030f,.004f});
   Rod vine=rod(v1,44,[](float t){return mix(.0040f,.0024f,smooth(0,.8f,t))+.0022f*gauss(t-1.f,.045f);});
@@ -46,8 +48,7 @@ void buildCrown(World&w){Scene&S=w.s;Human&H=princess().H;CrownFrame cf=crownFra
   float thLo=pal.y-.02f;
   SDF f=[&](vec3 p)->float{ // world space
     float dt=1e9f;{float hx=length(vec2(p.x-tipW.x,p.z-tipW.z));if(p.y<tipW.y+.02f){float L=tipW.y-pal.y;int c=clampf((tipW.y-p.y)/L,0,1)*120;if(p.y>pal.y-.01f&&hx<.05f){for(int i=std::max(0,c-6);i<std::min(120,c+6);i++)dt=std::min(dt,sdCap(p,th[i].xyz(),th[i+1].xyz(),th[i].w,th[i+1].w));}else dt=std::max(hx-.006f,pal.y-p.y-.01f)*.7f;}
-      // pool in the hollow of the palm
-      vec3 q=p-(pal+vec3(0,-.0010f,0));float pr=.0165f+.0035f*noise(vec3(std::atan2(q.z,q.x)*1.3f,3,0));float pd=sdEll(q,vec3(0),{pr,.0052f,pr*1.10f});dt=smin(dt,pd,.006f);}
+      }
     vec3 l=cf.I.pt(p);float r=length(vec2(l.x,l.z));if(length(l-vec3(0,.02f,0))>.30f)return std::min(dt,length(l-vec3(0,.02f,0))-.26f);
     float t=std::atan2(l.x,l.z);float R0=rad(t,l.y);float d=1e9f;
     if(r>.03f){float R=ring(t);float y=l.y;float yy=std::max(0.f,y);float rho=r-(y>=0?R:R0)-flare(yy);
@@ -57,12 +58,17 @@ void buildCrown(World&w){Scene&S=w.s;Human&H=princess().H;CrownFrame cf=crownFra
         float m=1e9f;for(auto&o:mot)if(o.box(q)<std::min(m,.02f))m=smin(m,o.d(q),.0012f);
         vec3 fl=q-vec3(0,.0555f,.0024f);float bend=.0014f*std::sin(q.y*70+k);fl.x-=bend;float ty=sat((fl.y+.014f)/.030f);m=smin(m,(length(fl*vec3(1,.46f,1.45f))-.0068f*std::sqrt(std::max(0.f,1-ty*.55f)))*.6f,.002f);d=smin(d,m*h*.92f,.0022f);
         float s2=s-.5f*WD*R*(1);for(int e=0;e<2;e++){float sx=e?s+.5f*WD*R:s2;vec3 b(sx,y,rho);if(std::fabs(sx)<.02f){float g=smin(stalk.d(b),length(b-vec3(0,.0255f,.0020f))-.0046f,.001f);d=smin(d,g,.0018f);}}}
-      if(y<.012f)for(auto&D:dr){float a=t-D.th;while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;float s=a*r;if(std::fabs(s)>.02f)continue;float wob=.0009f*std::sin(y*160+D.th*9);vec3 q(s+wob*smooth(0,-.01f,y),y,rho+.0004f);float e=sdCap(q,{0,-.002f,0},{0,-D.len,0},D.r*1.35f,D.r*.72f);vec3 bb=q-vec3(0,-D.len,.0003f);bb.y*=bb.y>0?.55f:.95f;e=smin(e,length(bb)-D.b,.0022f);d=smin(d,e,.0034f);}
+      if(y<.012f)for(auto&D:dr){float a=t-D.th;while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;float s=a*r;if(std::fabs(s)>.02f)continue;float wob=.0009f*std::sin(y*160+D.th*9);vec3 q(s+wob*smooth(0,-.01f,y),y,rho+.0004f);float e=sdCap(q,{0,-.002f,0},{0,-D.len,0},D.r*1.35f,D.r*(D.len>.05f?.62f:.72f));vec3 bb=q-vec3(0,-D.len,.0003f);bb.y*=bb.y>0?.55f:.95f;e=smin(e,length(bb)-D.b,.0022f);d=smin(d,e,.0034f);}
       d*=.92f;}
     for(auto*o:{&vine,&vine2})if(o->box(l)<.03f)d=smin(d,o->d(l),.0024f);else d=std::min(d,o->box(l)*.9f+.002f);for(auto&o:side)if(o.box(l)<.03f)d=smin(d,o.d(l),.0018f);for(auto&o:lv)d=smin(d,leafD(o,l),.0016f);
     return smin(d,dt,.0015f);};
-  Mesh m=cached("crown5",[&]{vec3 c=cf.X.pt({0,.02f,0});vec3 lo=vmin(c-vec3(.175f,.13f,.16f),vec3(pal.x-.04f,thLo,pal.z-.04f)),hi=vmax(c+vec3(.24f,.13f,.24f),tipW+vec3(.03f));Mesh q=meshSDF(f,lo,hi,gDetail<.8f?.00100f:.00050f,1.0f);return q;});
+  Mesh m=cached("crown8",[&]{vec3 c=cf.X.pt({0,.02f,0});vec3 lo=vmin(c-vec3(.175f,.13f,.16f),vec3(pal.x-.04f,thLo,pal.z-.04f)),hi=vmax(c+vec3(.24f,.13f,.24f),tipW+vec3(.03f));Mesh q=meshSDF(f,lo,hi,gDetail<.8f?.00100f:.00050f,1.0f);return q;});
   S.add(m,w.M("bekko"));
+  // the pool in the hollow of the palm: a shallow dome that has spread between the fingers, with the thread folding into a small coil on top
+  SDF fp=[&](vec3 p)->float{vec3 q=p-pal;float an=std::atan2(q.z,q.x),pr=.0158f+.0042f*noise(vec3(std::cos(an)*1.1f,std::sin(an)*1.1f,3));float d=sdEll(q,vec3(0,-.0004f,0),{pr,.0044f,pr*1.12f});
+    float hx=length(vec2(q.x,q.z));for(int k=0;k<2;k++){float R=.0040f-.0014f*k,y=.0038f+.0014f*k;d=smin(d,length(vec2(length(vec2(q.x-.0004f*k,q.z+.0003f))-R,q.y-y))-.00125f,.0013f);}
+    float y=q.y-.004f;if(y>-.004f&&y<.030f)d=smin(d,(hx-(.00078f+.0021f*std::exp(-std::max(0.f,y)/.0045f)))*.8f,.0022f);return std::max(d,q.y-.013f)*.9f;};
+  S.add(cached("palmpool1",[&]{return meshSDF(fp,pal-vec3(.026f,.008f,.028f),pal+vec3(.026f,.016f,.028f),.00028f,1.f);}),w.M("palmSyrup"));
   // jewels: fruit-drop cabochons set in the band, sugar pearls on the stalks and flames, tiny air bubbles trapped in the candy
   Mesh cab=lathe({{1e-5f,-.35f},{.62f,-.33f},{.92f,-.20f},{1.f,0},{.93f,.30f},{.72f,.56f},{.40f,.72f},{1e-5f,.78f}},48);const char*jm[4]={"rose","mint","cherry","grape"};std::vector<int> oj;for(auto n:jm)oj.push_back(S.object({Scene::G(cab,w.M(n))}));Spheres pr,bub;
   auto place=[&](float th,float y,float rho){float R=ring(th)+flare(std::max(0.f,y))+rho;return cf.X.pt({std::sin(th)*R,y,std::cos(th)*R});};
