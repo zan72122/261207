@@ -68,7 +68,7 @@ const D=new Float32Array(NN),E=new Float32Array(NN);      // 水の深さ／水�
 const W=new Float32Array(NN),F=new Float32Array(NN),F2=new Float32Array(NN); // 湿り／泡
 const R=new Float32Array(NN);                             // 風紋の残りぐあい
 const QX=new Float32Array(NN),QZ=new Float32Array(NN);    // 水の流量
-const K=new Float32Array(NN),TL=new Float32Array(NN);
+const K=new Float32Array(NN).fill(1),TL=new Float32Array(NN);
 const UX=new Float32Array(NN),UZ=new Float32Array(NN);    // 水の速さ
 const PX=new Float32Array(NN),PZ=new Float32Array(NN);    // 溝を引いた向き
 const NATW=new Float32Array(NN);                          // 水ぎわの自然な湿り
@@ -157,19 +157,21 @@ function press(x,z,rad,dep){
 }
 
 /* ---- 波：沖で生まれて岸へ進む ---- */
-const waves=[];let waveT=.6,waveN=0,simT=0,surf=0,surfPan=0;
+// 各行で、水がある一番左の列（それより左は計算しない）
+const WL=new Int16Array(NZ),RL=new Int16Array(NZ);
+const waves=[];let waveT=.6,waveN=0,wtick=0,simT=0,surf=0,surfPan=0;
 const G=4.6,WSP=1.75;
 function spawnWave(){
   waveN++;
   const big=waveN%4===3;
-  waves.push({p:9.2,a:big?rnd(.50,.60):rnd(.24,.38),w:big?1.15:rnd(.75,1),b1:rnd(TAU),b2:rnd(TAU),tilt:rnd(-.07,.07)});
+  waves.push({p:9.2,a:big?rnd(.42,.50):rnd(.22,.34),w:big?1.15:rnd(.75,1),b1:rnd(TAU),b2:rnd(TAU),tilt:rnd(-.07,.07)});
   waveT=big?rnd(9,11):rnd(5.4,7.6);
 }
 function stepWater(dt){
   simT+=dt;waveT-=dt;if(waveT<=0)spawnWave();
   for(let i=waves.length-1;i>=0;i--){waves[i].p-=WSP*dt;if(waves[i].p<-3)waves.splice(i,1);}
   // 沖：波の形をあたえる（岸に近づくほど計算にまかせる）
-  for(let n=0;n<WC.length;n+=4){
+  if(++wtick&1)for(let n=0;n<WC.length;n+=4){
     const k=WC[n],s=WC[n+1],t=WC[n+2],w=WC[n+3];
     let e=.014*Math.sin(s*2.3+simT*2.1+t*.7)+.010*Math.sin(t*2.1-simT*1.3+s);
     for(const v of waves){
@@ -177,15 +179,24 @@ function stepWater(dt){
       u*=u<0?1.35:.8;                                  // 前が急、うしろがなだらか
       const q=1/(1+u*u);e+=v.a*(.86+.14*Math.sin(t*.9+v.b2))*q*q;
     }
-    const m=w*.16;
+    const m=w*.30;
     D[k]=Math.max(0,D[k]+(e-H[k]-D[k])*m);
     QX[k]+=(-SEAX*WSP*e-QX[k])*m;QZ[k]+=(-SEAZ*WSP*e-QZ[k])*m;
   }
-  for(let k=0;k<NN;k++)E[k]=H[k]+D[k];
+  for(let j=0;j<NZ;j++){
+    const r=j*NX;let i=0;while(i<NX-1&&D[r+i]===0)i++;
+    WL[j]=Math.max(0,i-1);
+  }
+  for(let j=0;j<NZ;j++){ // となりの行の水も考えて、1つ広くとる
+    const a=Math.min(WL[j],j?WL[j-1]:NX,j<NZ-1?WL[j+1]:NX);RL[j]=a;
+    for(let k=j*NX+a,e=(j+1)*NX;k<e;k++)E[k]=H[k]+D[k];
+  }
   const g=G*dt/CELL,cf=.022*dt;
   for(let j=0;j<NZ;j++){
-    const r=j*NX;
-    for(let i=0;i<NX;i++){
+    const r=j*NX,i0=j<NZ-1?Math.min(RL[j],RL[j+1]):RL[j];
+    if(i0<RL[j])for(let k=r+i0;k<r+RL[j];k++)E[k]=H[k]+D[k];
+    if(j<NZ-1&&i0<RL[j+1])for(let k=r+NX+i0;k<r+NX+RL[j+1];k++)E[k]=H[k]+D[k];
+    for(let i=i0;i<NX;i++){
       const k=r+i;
       if(i<NX-1){
         const d0=D[k],d1=D[k+1];
@@ -217,19 +228,19 @@ function stepWater(dt){
   }
   // 出ていく水が、ある水より多くならないように
   const c=dt/CELL;
-  for(let j=0,k=0;j<NZ;j++)for(let i=0;i<NX;i++,k++){
+  for(let j=0;j<NZ;j++)for(let i=RL[j],k=j*NX+i;i<NX;i++,k++){
     const d=D[k];
     let o=0;
     if(QX[k]>0)o+=QX[k];if(QZ[k]>0)o+=QZ[k];
     if(i>0&&QX[k-1]<0)o-=QX[k-1];if(j>0&&QZ[k-NX]<0)o-=QZ[k-NX];
     K[k]=o*c>d?d/(o*c):1;
   }
-  for(let j=0,k=0;j<NZ;j++)for(let i=0;i<NX;i++,k++){
+  for(let j=0;j<NZ;j++)for(let i=RL[j],k=j*NX+i;i<NX;i++,k++){
     if(i<NX-1){const q=QX[k];if(q>0)QX[k]=q*K[k];else if(q<0)QX[k]=q*K[k+1];}
     if(j<NZ-1){const q=QZ[k];if(q>0)QZ[k]=q*K[k];else if(q<0)QZ[k]=q*K[k+NX];}
   }
   let fs=0;
-  for(let j=0,k=0;j<NZ;j++)for(let i=0;i<NX;i++,k++){
+  for(let j=0;j<NZ;j++)for(let i=RL[j],k=j*NX+i;i<NX;i++,k++){
     const ql=i>0?QX[k-1]:0,qt=j>0?QZ[k-NX]:0,qr=i<NX-1?QX[k]:0,qb=j<NZ-1?QZ[k]:0;
     const dd=c*(ql-qr+qt-qb);
     if(dd===0&&D[k]===0){UX[k]=UZ[k]=0;continue;}
@@ -240,20 +251,20 @@ function stepWater(dt){
       // 波の先っぽと、はやい浅瀬に泡
       const rise=dd/dt,sp2=UX[k]*UX[k]+UZ[k]*UZ[k];
       let f=0;
-      if(rise>.16&&d<.75)f=(rise-.16)*5.5;
-      if(sp2>G*d*.55&&sp2>.3)f+=2.4;
+      if(rise>.26&&d<.8)f=Math.min(3.2,(rise-.26)*3.4);
+      if(sp2>G*d*.8&&sp2>.55)f+=.9;
       if(f>0){F[k]=Math.min(1,F[k]+f*dt*1.6);fs+=f;}
     }else UX[k]=UZ[k]=0;
     D[k]=d;
   }
-  surf+=(Math.min(1,fs/1500)-surf)*.06;
+  surf+=(Math.min(1,fs/900)-surf)*.06;
 }
 /* ---- 砂：しみこみ・けずれ・くずれ ---- */
 let sandTick=0;
 function stepSand(dt){
   sandTick++;
   F2.set(F);
-  const dry=dt/34,fd=Math.exp(-dt*.42),fdDry=Math.exp(-dt*.95),wind=dt/300,odd=sandTick&1;
+  const dry=dt/34,fd=Math.exp(-dt*.75),fdDry=Math.exp(-dt*1.5),wind=dt/300,odd=sandTick&1;
   for(let j=1;j<NZ-1;j++)for(let i=1;i<NX-1;i++){
     const k=j*NX+i,d=D[k];
     if(d>.0015){
@@ -263,8 +274,8 @@ function stepSand(dt){
       const u=UX[k],v=UZ[k],sp=Math.min(1.6,Math.sqrt(u*u+v*v));
       // 流れが砂をならす
       const l=(H[k-1]+H[k+1]+H[k-NX]+H[k+NX])*.25-H[k];
-      const m=dt*(.25+sp*2.6)*Math.min(1,d*22);
-      H[k]+=l*Math.min(.24,m)+(B[k]-H[k])*dt*(.012+sp*.13)*Math.min(1,d*14);
+      const m=dt*(.12+sp*1.2)*Math.min(1,d*18);
+      H[k]+=l*Math.min(.24,m)+(B[k]-H[k])*dt*(.008+sp*.065)*Math.min(1,d*14);
       // 泡は水にのって動く
       if(d>.006){
         const fx=clamp(i-u*dt/CELL,0,NX-1.01),fz=clamp(j-v*dt/CELL,0,NZ-1.01),a=fx|0,b=fz|0,p=fx-a,q=fz-b,n=b*NX+a;
@@ -275,6 +286,7 @@ function stepSand(dt){
     }else{
       if(F[k]>0){F[k]*=fdDry;if(F[k]<.004)F[k]=0;}
       const nw=NATW[k];
+      const wa=(W[k-1]+W[k+1]+W[k-NX]+W[k+NX])*.25;W[k]+=(wa-W[k])*.03;
       if(W[k]>nw)W[k]=Math.max(nw,W[k]-dry*(.35+W[k]*.65));
       const e=B[k]-H[k];
       H[k]+=e*wind;
@@ -282,6 +294,10 @@ function stepSand(dt){
       const w=W[k];
       TL[k]=(w<.6?.66+w*.7:1.08-(w-.6)*1.1)*CELL;   // 少し湿ると固まる、びしょびしょだとくずれる
     }
+  }
+  for(const A of [F,W,H]){
+    for(let i=0;i<NX;i++){A[i]=A[NX+i];A[NN-NX+i]=A[NN-NX*2+i];}
+    for(let j=0;j<NZ;j++){A[j*NX]=A[j*NX+1];A[j*NX+NX-1]=A[j*NX+NX-2];}
   }
   // 安息角をこえたら、となりへくずれる
   const dg=1.414;
@@ -852,20 +868,20 @@ void main(){
  ao=1.-clamp(ao*.125,0.,.7)*1.15;
  float os=objSh(vP),pl=palm(vP.xz);
  float lit=sh*os*pl;
- vec3 dry=mix(vec3(.86,.66,.40),vec3(.97,.80,.55),n2.g)*(.86+.28*n1.r);dry*=mix(.93,1.04,smoothstep(-1.,1.,sin(ph))*rl+.5*(1.-rl));
+ vec3 dry=mix(vec3(.80,.56,.30),vec3(.93,.71,.43),n2.g)*(.86+.28*n1.r);dry*=mix(.93,1.04,smoothstep(-1.,1.,sin(ph))*rl+.5*(1.-rl));
  dry=mix(dry,vec3(.62,.40,.26),smoothstep(.90,.97,n1.a)*.45);
- vec3 wc=mix(vec3(.40,.265,.155),vec3(.50,.345,.21),n2.g)*(.92+.14*n1.r);
+ vec3 wc=mix(vec3(.34,.22,.10),vec3(.44,.30,.15),n2.g)*(.92+.14*n1.r);
  vec3 al=mix(dry,wc,wet);
  float nl=clamp(dot(N,SUN),0.,1.);
- vec3 amb=mix(vec3(.50,.40,.33),vec3(.40,.50,.66),.5+.5*N.y)*.74*ao;
+ vec3 amb=mix(vec3(.54,.40,.30),vec3(.46,.48,.60),.5+.5*N.y)*.74*ao;
  vec3 c=al*(SUNC*nl*1.42*lit+amb+vec3(.22,.13,.06)*(1.-ao)*lit);
  // 水の中のゆらゆら光
- if(f.b>.015){float w=min(texture(uN,vP.xz*.16+uT*vec2(.021,.013)).b,texture(uN,vP.zx*.19-uT*vec2(.017,.02)).b);
-  c+=al*SUNC*smoothstep(.34,.62,w)*.9*lit*smoothstep(.015,.12,f.b)*exp(-f.b*1.6);}
+ if(f.b>.015){float w=min(texture(uN,vP.xz*.27+n3.g*.05+uT*vec2(.023,.014)).b,texture(uN,vP.zx*.33+n2.g*.06-uT*vec2(.019,.022)).b);
+  c+=al*SUNC*pow(smoothstep(.22,.80,w),1.6)*1.5*lit*smoothstep(.015,.12,f.b)*exp(-f.b*1.6);}
  // しめった砂は空をうつす
- vec3 Nw=normalize(mix(N,vec3(0,1,0),.55));vec3 rf=reflect(-Vw,Nw);float fr=.05+.6*pow(1.-max(dot(Nw,Vw),0.),4.);
+ vec3 Nw=normalize(mix(N,vec3(0,1,0),.55));vec3 rf=reflect(-Vw,Nw);float fr=.085+.7*pow(1.-max(dot(Nw,Vw),0.),4.);
  float sheen=smoothstep(.72,1.,f.g)*(1.-smoothstep(.0,.03,f.b)*.5);
- c+=skyc(rf)*fr*sheen*1.15*mix(.6,1.,lit);
+ c+=skyc(rf)*vec3(.92,1.,.98)*fr*sheen*1.15*mix(.6,1.,lit);
  c+=SUNC*pow(max(dot(rf,SUN),0.),60.)*sheen*1.1*lit;
  // 砂つぶのきらめき
  float gl=smoothstep(.93,1.,texture(uN,vP.xz*.62+.37).r)*pow(max(0.,sin(uT*.8+n1.a*60.)),6.);c+=SUNC*gl*.5*(1.-wet)*lit;
@@ -894,8 +910,8 @@ void main(){
  gr+=dg*2.4*smoothstep(.01,.3,d);
  vec3 N=normalize(vec3(-gr.x,1.,-gr.y)),Vw=normalize(uEye-vP);
  float sh=objSh(vP)*palm(vP.xz);
- float ab=1.-exp(-d*3.1);
- vec3 col=mix(vec3(.30,.78,.72),vec3(.015,.33,.50),smoothstep(.05,1.05,d))*(.55+.60*sh*clamp(dot(N,SUN)*1.3,.2,1.2));
+ float ab=1.-exp(-d*4.2);
+ vec3 col=mix(vec3(.26,.74,.72),vec3(.012,.27,.46),smoothstep(.08,1.0,d))*(.55+.60*sh*clamp(dot(N,SUN)*1.3,.2,1.2));
  // 波の背が透ける
  col+=vec3(.10,.42,.34)*smoothstep(.04,.5,h)*max(0.,dot(normalize(vec3(-gr.x,.4,-gr.y)),-normalize(vec3(SUN.x,-.3,SUN.z))))*.5;
  float fr=.02+.98*pow(1.-max(dot(N,Vw),0.),5.);vec3 rf=reflect(-Vw,N);
@@ -904,9 +920,9 @@ void main(){
  // 泡：レースのような穴あき
  float b0=mix(texture(uN,q0*.30).b,texture(uN,q1*.30).b,mx),b1=mix(texture(uN,q0*.83).b,texture(uN,q1*.83).b,mx);
  float ft=1.-(b0*.68+b1*.42);float fa=clamp(f.a*1.15,0.,1.);
- fa=max(fa,.85*smoothstep(.02,.004,d)*smoothstep(.12,.5,length(fl)));
- float fo=smoothstep(1.02-fa*.92,1.30-fa*.80,ft+.30*fa*fa+.12);fo*=smoothstep(.02,.2,fa);
- vec3 fc=vec3(.99,1.,.98)*(.62+.62*sh)*(.86+.14*ft);
+ fa=max(fa,.5*smoothstep(.022,.006,d)*smoothstep(.25,.7,length(fl)));
+ float fo=smoothstep(1.02-fa*.78,1.34-fa*.66,ft+.12*fa*fa+.12);fo*=smoothstep(.02,.25,fa)*(.62+.38*smoothstep(.35,.75,ft));
+ vec3 fc=mix(vec3(.74,.90,.92),vec3(1.,.99,.96),smoothstep(.3,.8,ft))*(.60+.55*sh)*(.92+.5*clamp(dot(gr,-normalize(SUN.xz))*-1.,-.25,.25));
  vec3 c=col*ab+skyc(rf)*fr*1.2+spec;float a=ab+fr*.8*(1.-ab);
  c=c*th;a*=th;
  c=mix(c,fc,fo*.93*th);a=mix(a,1.,fo*.93*th);
@@ -949,7 +965,7 @@ void main(){
   gls=.35;sss=.28;
  }else if(m<2.5){ // ひとみ
   gls=0.;vec3 c=vec3(.17,.065,.118*sign(vL.z));vec3 q=vL-c;al=vec3(.012,.012,.02)+vec3(.10,.055,.03)*smoothstep(.02,-.05,q.y);
- }else if(m>3.5&&m<4.5){al*=.88+.3*texture(uN,vL.xz*1.3).g;gls=.5;sss=.15;}
+ }else if(m>3.5&&m<4.5){al=pow(al,vec3(1.75))*(.88+.3*texture(uN,vL.xz*1.3).g);gls=.35;sss=.15;}
  else if(m>8.5){gls=.1;sss=.5;}
  al*=al*.35+.78;
  float wt=uWet*(m<2.5?1.:0.);al*=1.-.18*wt;
@@ -958,13 +974,13 @@ void main(){
  vec3 amb=mix(vec3(.62,.46,.30),vec3(.50,.62,.80),.5+.5*N.y)*.80;
  vec3 c=al*(SUNC*df*1.5*ps+amb);
  vec3 hv=normalize(SUN+Vw);float sp=pow(max(dot(N,hv),0.),mix(24.,90.,wt));c+=SUNC*sp*(gls*.55+wt*.6)*ps;
- float fr=pow(1.-max(dot(N,Vw),0.),3.5);c+=skyc(reflect(-Vw,N))*fr*(.22+.35*wt+gls*.2);
+ float fr=pow(1.-max(dot(N,Vw),0.),3.5);c+=skyc(reflect(-Vw,N))*fr*(m>3.5?.08:.22+.35*wt+gls*.2);
  if(m>1.5&&m<2.5){vec3 q=normalize(vNL);vec3 k1=normalize(vec3(.62,.62,.52*sign(vL.z)));c+=vec3(1.)*smoothstep(.90,.95,dot(q,k1))*1.6;c+=vec3(.7,.8,.9)*smoothstep(.94,.98,dot(q,normalize(vec3(.35,-.35,.85*sign(vL.z)))))*.5;}
  o=vec4(tone(c),1.);}`;
 SH.ptV=HEAD+`layout(location=5) in vec4 aQ;layout(location=6) in vec3 aR;uniform float uPx;out vec3 vR;
 void main(){vR=aR;gl_Position=uVP*vec4(aQ.xyz,1.);gl_PointSize=max(1.5,aQ.w*uPx/gl_Position.w);}`;
 SH.ptF=HEAD+`in vec3 vR;out vec4 o;void main(){vec2 p=gl_PointCoord*2.-1.;float r=length(p),a;vec3 c;
- if(vR.x<.5){a=smoothstep(1.,.7,r);c=mix(vec3(.45,.30,.18),vec3(.98,.80,.54),vR.y)*(1.15-.4*p.y);}
+ if(vR.x<.5){a=smoothstep(1.,.7,r);c=mix(vec3(.30,.17,.08),vec3(.88,.62,.34),vR.y)*(1.05-.3*p.y);}
  else if(vR.x<1.5){a=smoothstep(1.,.5,r)*.85;c=vec3(.95,1.02,1.05);}
  else{float t=atan(p.x,-p.y);float s=.55+.35*cos(t*5.);a=smoothstep(s,s-.18,r);c=vR.y<.33?vec3(1.3,.95,.35):vR.y<.66?vec3(1.3,.60,.62):vec3(.7,1.2,1.25);}
  a*=vR.z;if(a<.01)discard;o=vec4(tone(c)*a,a);}`;
@@ -1019,7 +1035,7 @@ function turtleMesh(){
   // こうら（ハート形ぎみのドーム＋ふち）
   const heart=p=>{const x=p[0];p[2]*=1-.17*sstep(.1,-1,x)+.03*x;return p;};
   m.ball(0,.175,0,.47,.30,.41,0,[1,1,1],0,44,26,p=>{p=heart(p);if(p[1]<0)p[1]*=.22;else{const r=Math.hypot(p[0],p[2]);p[1]=p[1]*(.92+.08*(1-r))+.0;if(p[1]<.12)p[1]*=.6;}return p;});
-  m.ball(0,.135,0,.42,.13,.355,0,[1.55,1.42,1.05],1,28,12,heart);          // おなか
+  m.ball(0,.135,0,.42,.13,.355,0,[1.55,1.42,1.0],1,28,12,heart);          // おなか
   m.ball(-.46,.10,0,.11,.04,.05,0,[1.1,1.1,.9],1,10,8);                     // しっぽ
   // くび・あたま
   m.ball(-.05,-.045,0,.20,.105,.115,1,[1.15,1.12,.95],1,16,10);
@@ -1149,7 +1165,7 @@ function stepProps(dt){
 let VPm,eye,dpr=1,cw=1,chh=1,pxS=1,LPm;
 let resScale=1;
 function resize(){
-  cw=Math.max(1,window.innerWidth);chh=Math.max(1,window.innerHeight);dpr=Math.min(2,window.devicePixelRatio||1)*resScale;
+  cw=Math.max(1,window.innerWidth);chh=Math.max(1,window.innerHeight);dpr=Math.min(1.75,window.devicePixelRatio||1)*resScale;
   cv.width=Math.round(cw*dpr);cv.height=Math.round(chh*dpr);
   const as=cw/chh,fy=.42,el=.98,tx=[-.15,0,-.25];
   const dist=Math.min(15.4/(2*Math.tan(fy/2)*as),11.6/(2*Math.tan(fy/2)));
@@ -1292,14 +1308,22 @@ function setup(){
   initProps();
   for(const t of turtles)t.update(1/60);crab.y=smp(H,crab.x,crab.z);crab.step(1/60);stepProps(1);
 }
-let last=0,acc=0,slow=0,fast=0;
+let last=0,acc=0,avgMs=16,resN=0,resOld=0,resOff=false;
 function frame(now){
   requestAnimationFrame(frame);
   const ms=Math.min(200,now-last);last=now;acc=Math.min(.05,acc+ms/1000);
   while(acc>=1/60-.0005){tick(1/60);acc=Math.max(0,acc-1/60);}
   render();Snd.frame(digV,pourOn);
   // 重いときは、そっと解像度を下げる
-  if(ms>21&&ms<120){if(++slow>70&&resScale>.5){resScale*=.84;resize();slow=0;}}else slow=Math.max(0,slow-.5);
+  // 下げても速くならないなら（省電力で30fpsのときなど）元にもどす
+  if(resOff||ms>120)return;
+  avgMs+=(ms-avgMs)*.03;
+  if(++resN>110){
+    if(resOld&&avgMs>resOld*.93){resScale=1;resOff=true;resize();}
+    else if(avgMs>20&&resScale>.5){resOld=avgMs;resScale*=.82;resize();}
+    else resOld=0;
+    resN=0;
+  }
 }
 if(gl){
   initGL();resize();setup();
