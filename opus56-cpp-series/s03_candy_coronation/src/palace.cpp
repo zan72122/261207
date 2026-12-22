@@ -22,7 +22,7 @@ static void dais(World&w){Scene&S=w.s;auto shell=S.object({Scene::G(pipedShell()
     float Rb=R+.030f,pit=.088f;int n=2*PI*Rb/pit;for(int j=0;j<n;j++){float a=2*PI*j/n;float yb=i<2?DAIS_Y-STEP*(i+1):0;vec3 c=DAIS_C+vec3(Rb*std::sin(a),yb-.001f,Rb*std::cos(a));if(c.z>DAIS_C.z&&std::fabs(c.x)<.54f)continue;vec3 z(std::cos(a),0,-std::sin(a));vec3 x(std::sin(a),0,std::cos(a));float s=.098f*(1+.07f*(h01(j,i)-.5f));S.inst((j%2)?shell:shellP,xfBasis(-x*s,vec3(0,s*.92f,0),z*s,c-z*(.5f*s)),vec4(h01(j,3),0,0,0));}}
 }
 // ------------------------------------------------------------------------------------------------ floor of chocolate tablets
-static void tileFloor(World&w){Scene&S=w.s;const float a=.262f;Mesh t=boxMesh({0,-.04f,0},{a-.0015f,.04f,a-.0015f},.016f);int o[3]={S.object({Scene::G(t,w.M("tileDark"))}),S.object({Scene::G(t,w.M("tileMilk"))}),S.object({Scene::G(t,w.M("chocRuby"))})};
+static void tileFloor(World&w){Scene&S=w.s;const float a=.262f;Mesh t=boxMesh({0,-.04f,0},{a-.0015f,.04f,a-.0015f},.016f);int o[3]={S.object({Scene::G(t,w.M("tileDark"))}),S.object({Scene::G(t,w.M("tileMilk"))}),S.object({Scene::G(t,w.M("tileRuby"))})};
   const float RF=5.35f;Rng r(4);for(int j=-22;j<=22;j++)for(int i=-22;i<=22;i++){vec3 c((i-j)*a*1.41421f,0,(i+j)*a*1.41421f);c.z+=DAIS_C.z;float rr=length(vec2(c.x,c.z-DAIS_C.z));if(rr>RF||rr<DAIS_R[2]-.45f)continue;int k=((i+j)&1)?1:0;if(((i-j)%4==0)&&((i+j)%4==0))k=2;
       Xf X=xfT(c+vec3(0,r.f(-.0012f,.0005f),0))*xfR(normalize(vec3(r.f(-1,1),.01f,r.f(-1,1))),r.f(-.0022f,.0022f))*xfR({0,1,0},PI/4);S.inst(o[k],X,vec4(r.f(),0,0,0));}
   S.add(lathe({{1e-4f,-.075f},{RF+.2f,-.075f},{RF+.2f,-.3f},{1e-4f,-.3f}},128),w.M("chocDark"));
