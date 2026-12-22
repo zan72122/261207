@@ -79,9 +79,22 @@ struct Sampler { uint32_t idx,seed; int dim=0; Rng rng; Sampler(uint32_t px,uint
 // ---- noise ----
 inline float hgrad(int x,int y,int z,float fx,float fy,float fz){uint32_t h=hash32((uint32_t)x*73856093u^(uint32_t)y*19349663u^(uint32_t)z*83492791u);
   static const float g[16][3]={{1,1,0},{-1,1,0},{1,-1,0},{-1,-1,0},{1,0,1},{-1,0,1},{1,0,-1},{-1,0,-1},{0,1,1},{0,-1,1},{0,1,-1},{0,-1,-1},{1,1,0},{-1,1,0},{0,-1,1},{0,-1,-1}}; const float*q=g[h&15];return q[0]*fx+q[1]*fy+q[2]*fz;}
+#ifdef __AVX512VL__
+#include <immintrin.h>
+inline float noise(vec3 p){ // same lattice noise as the scalar version below, 8 corners at once
+  int x=(int)std::floor(p.x),y=(int)std::floor(p.y),z=(int)std::floor(p.z);float fx=p.x-x,fy=p.y-y,fz=p.z-z;auto q=[](float t){return t*t*t*(t*(t*6-15)+10);};float u=q(fx),v=q(fy),w=q(fz);
+  const __m256i ox=_mm256_setr_epi32(0,1,0,1,0,1,0,1),oy=_mm256_setr_epi32(0,0,1,1,0,0,1,1),oz=_mm256_setr_epi32(0,0,0,0,1,1,1,1);
+  __m256i h=_mm256_xor_si256(_mm256_xor_si256(_mm256_mullo_epi32(_mm256_add_epi32(_mm256_set1_epi32(x),ox),_mm256_set1_epi32(73856093)),_mm256_mullo_epi32(_mm256_add_epi32(_mm256_set1_epi32(y),oy),_mm256_set1_epi32(19349663))),_mm256_mullo_epi32(_mm256_add_epi32(_mm256_set1_epi32(z),oz),_mm256_set1_epi32(83492791)));
+  h=_mm256_xor_si256(h,_mm256_srli_epi32(h,16));h=_mm256_mullo_epi32(h,_mm256_set1_epi32(0x7feb352d));h=_mm256_xor_si256(h,_mm256_srli_epi32(h,15));h=_mm256_mullo_epi32(h,_mm256_set1_epi32((int)0x846ca68bu));h=_mm256_xor_si256(h,_mm256_srli_epi32(h,16));
+  const __m256 gx0=_mm256_setr_ps(1,-1,1,-1,1,-1,1,-1),gx1=_mm256_setr_ps(0,0,0,0,1,-1,0,0),gy0=_mm256_setr_ps(1,1,-1,-1,0,0,0,0),gy1=_mm256_setr_ps(1,-1,1,-1,1,1,-1,-1),gz0=_mm256_setr_ps(0,0,0,0,1,1,-1,-1),gz1=_mm256_setr_ps(1,1,-1,-1,0,0,1,-1);
+  __m256 dx=_mm256_sub_ps(_mm256_set1_ps(fx),_mm256_cvtepi32_ps(ox)),dy=_mm256_sub_ps(_mm256_set1_ps(fy),_mm256_cvtepi32_ps(oy)),dz=_mm256_sub_ps(_mm256_set1_ps(fz),_mm256_cvtepi32_ps(oz));
+  __m256 g=_mm256_mul_ps(_mm256_permutex2var_ps(gx0,h,gx1),dx);g=_mm256_fmadd_ps(_mm256_permutex2var_ps(gy0,h,gy1),dy,g);g=_mm256_fmadd_ps(_mm256_permutex2var_ps(gz0,h,gz1),dz,g);
+  __m128 lo=_mm256_castps256_ps128(g),hi=_mm256_extractf128_ps(g,1);__m128 a=_mm_add_ps(lo,_mm_mul_ps(_mm_sub_ps(hi,lo),_mm_set1_ps(w)));__m128 c=_mm_movehl_ps(a,a);a=_mm_add_ps(a,_mm_mul_ps(_mm_sub_ps(c,a),_mm_set1_ps(v)));float r0=_mm_cvtss_f32(a),r1=_mm_cvtss_f32(_mm_shuffle_ps(a,a,1));return r0+(r1-r0)*u;}
+#else
 inline float noise(vec3 p){ int x=(int)std::floor(p.x),y=(int)std::floor(p.y),z=(int)std::floor(p.z);float fx=p.x-x,fy=p.y-y,fz=p.z-z;auto q=[](float t){return t*t*t*(t*(t*6-15)+10);};float u=q(fx),v=q(fy),w=q(fz);
   auto G=[&](int i,int j,int k){return hgrad(x+i,y+j,z+k,fx-i,fy-j,fz-k);};
   return mix(mix(mix(G(0,0,0),G(1,0,0),u),mix(G(0,1,0),G(1,1,0),u),v),mix(mix(G(0,0,1),G(1,0,1),u),mix(G(0,1,1),G(1,1,1),u),v),w);} // ~[-1,1]
+#endif
 inline float fbm(vec3 p,int o=4,float g=.5f){float a=1,s=0;for(int i=0;i<o;i++){s+=a*noise(p);p=p*2.03f+vec3(17.1f,3.7f,9.2f);a*=g;}return s;}
 inline float ridged(vec3 p,int o=4){float a=.5f,s=0;for(int i=0;i<o;i++){s+=a*(1-std::fabs(noise(p))*2);p=p*2.07f+vec3(5.3f,1.7f,8.8f);a*=.5f;}return s;}
 inline vec3 hash3(int x,int y,int z){uint32_t h=hash32((uint32_t)x*73856093u^(uint32_t)y*19349663u^(uint32_t)z*83492791u);uint32_t a=hash32(h+1),b=hash32(h+2);return {u2f(h),u2f(a),u2f(b)};}

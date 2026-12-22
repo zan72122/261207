@@ -4,16 +4,18 @@
 #include <map>
 #include <sys/stat.h>
 struct Shot{Camera c;const char*desc;};
-static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.78f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
+static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.63f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
   m["full"]={C({.42f,1.40f,5.75f},{-.06f,1.275f,0},35,1920,1080,.006f),"全体像"};
-  m["princess"]={C({-.35f,1.50f,3.1f},{.42f,1.18f,.1f},30,1200,1500,.006f,.70f),"プリンセス寄り"};
+  m["princess"]={C({-.35f,1.50f,3.1f},{.42f,1.18f,.1f},30,1200,1500,.006f,.57f),"プリンセス寄り"};
   m["dress"]={C({-.7f,1.25f,3.6f},{.52f,.78f,-.1f},32,1000,1200,0),"dress test"};
   m["uni"]={C({-.55f,1.25f,3.9f},{-1.05f,.95f,.05f},32,1100,1000,0),"unicorn"};
   m["unihead"]={C({.02f,1.62f,1.75f},{-.14f,1.50f,.15f},24,1200,1200,.004f),"unicorn head"};
   m["swan"]={C({1.2f,1.45f,1.2f},{2.30f,1.20f,-1.55f},28,900,900,0),"swan"};
   m["chand"]={C({.1f,1.9f,1.6f},{.18f,2.98f,-1.55f},28,1000,900,0),"chandelier"};
   m["face"]={C({-.38f,1.62f,1.75f},{.42f,1.53f,.12f},17,1200,1500,.006f),"顔"};
-  m["portrait"]={C({-.30f,1.60f,1.55f},{.365f,1.545f,.10f},14.5f,1440,1800,.005f,.72f),"顔の寄り"};
+  m["portrait"]={C({-.30f,1.60f,1.55f},{.365f,1.545f,.10f},14.5f,1440,1800,.005f,.58f),"顔の寄り"};
+  m["touch"]={C({-.02f,1.60f,2.45f},{.02f,1.495f,.12f},21.5f,1760,1100,.006f,.60f),"触れる手と二人の視線"};
+  m["eyes"]={C({-.30f,1.60f,1.55f},{.312f,1.492f,.085f},4.6f,1500,1000,.0025f,.58f),"瞳の寄り"};
   m["melt"]={C({.55f,.75f,2.9f},{-.25f,.18f,.55f},30,1500,1000,.008f),"水たまりと花"};
   for(const char*n:{"headF","head34","headL"})m[n]=m["face"];
   return m;}
