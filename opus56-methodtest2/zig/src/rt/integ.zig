@@ -12,7 +12,7 @@ const Rng = bs.Rng;
 const pi = std.math.pi;
 
 pub const Pixel = struct { c: V, albedo: V = @splat(0), n: V = @splat(0), z: f32 = 0 };
-pub const Opts = struct { max_depth: u32 = 40, max_diffuse: u32 = 7, clamp: f32 = 30, haze: bool = true };
+pub const Opts = struct { max_depth: u32 = 40, max_diffuse: u32 = 7, clamp: f32 = 14, haze: bool = true };
 
 const Stack = struct {
     m: [6]u8 = @splat(0),
@@ -175,6 +175,8 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
     var p_prev = o0;
     var ski: u32 = ac.EMPTY;
     var skp: u32 = ac.EMPTY;
+    // 影光線は氷や水を直進で抜けて光を数える。その頂点のあと、光路自身が屈折で抜けて光源に当たった分は二重計上になるので捨てる
+    var via: enum { cam, direct, thru, refl } = .cam;
     var ndiff: u32 = 0;
     var got_aov = false;
     var cmax: f32 = 1e9;
@@ -205,6 +207,7 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
                     o = p;
                     p_prev = p;
                     ski = ac.EMPTY;
+                    via = .direct;
                     spec = false;
                     spec_all = false;
                     cmax = opt.clamp;
@@ -223,7 +226,7 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
             if (hh != null) T *= v.vexp(-@as(V, M.sa) * v.s(t));
         }
         const h = hh orelse {
-            const w = if (spec) 1 else mis(pdf_prev, L.pdfPortal(p_prev, d));
+            const w = if (via == .thru) 0 else if (spec) 1 else mis(pdf_prev, L.pdfPortal(p_prev, d));
             px.c += cl(T * L.sky(d) * v.s(w), cmax);
             if (spec_all) px.c += cl(T * L.sunDisc(d), 400);
             if (!got_aov) px.albedo = v.s(1);
@@ -231,7 +234,7 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
         };
         const in = &s.insts[h.inst];
         const g = mats.geom(s, &h, o, d);
-        const sf = mats.shade(in, &g, d, ndiff);
+        const sf = if (in.mat == .ice_frost and ndiff == 0 and r.f() < mats.frostAmount(&g)) mats.frosted(&g, ndiff) else mats.shade(in, &g, d, ndiff);
         if (depth == 0) px.z = t;
         // 薄布の開口: 確率的に素通り
         if (sf.opacity < 1 and r.f() >= sf.opacity) {
@@ -243,7 +246,9 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
         }
         if (v.maxc(sf.emit) > 0) {
             var w: f32 = 1;
-            if (!spec) w = switch (sf.light) {
+            if (via == .thru) {
+                w = if (sf.light == .none) 1 else 0;
+            } else if (!spec) w = switch (sf.light) {
                 .window => mis(pdf_prev, L.pdfWindow(p_prev, d)),
                 .small => 0,
                 .none => 1,
@@ -275,9 +280,11 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
                 }
                 if (!de.smooth()) {
                     const sd: f32 = if (back) -1 else 1;
+                    // 屈折側の直接光は、まだどの頂点も影光線を飛ばしていないときだけ
+                    const tok = (via == .cam or via == .refl) and med != 5;
                     const sm = L.sampleSun(r);
                     const e0 = de.eval(w, f.to(sm.d));
-                    if (e0.pdf > 0) {
+                    if (e0.pdf > 0 and (tok or v.dot(sm.d, g.ng) * sd > 0) and !(med == 5 and back)) {
                         const same = v.dot(sm.d, g.ng) * sd > 0;
                         var s2 = st;
                         if (!same) if (back) s2.pop(med) else s2.push(med);
@@ -286,7 +293,7 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
                     }
                     if (L.sampleArea(g.p, r)) |q| {
                         const e1 = de.eval(w, f.to(q.d));
-                        if (e1.pdf > 0) {
+                        if (e1.pdf > 0 and (tok or v.dot(q.d, g.ng) * sd > 0) and !(med == 5 and back)) {
                             const same = v.dot(q.d, g.ng) * sd > 0;
                             var s2 = st;
                             if (!same) if (back) s2.pop(med) else s2.push(med);
@@ -301,6 +308,11 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
                 if (x.trans == (gs > 0)) break;
                 T *= x.f * sf.tint;
                 if (x.trans) if (back) st.pop(med) else st.push(med);
+                via = switch (via) {
+                    .cam => .cam,
+                    .direct, .thru => if (x.trans) .thru else .refl,
+                    .refl => .refl,
+                };
                 o = g.p + g.ng * v.s(if (v.dot(nd, g.ng) > 0) ep else -ep);
                 d = nd;
                 ski = ac.EMPTY;
@@ -346,6 +358,7 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
                 ski = h.inst;
                 skp = h.prim;
                 pdf_prev = x.pdf;
+                via = .direct;
                 spec = false;
                 spec_all = false;
                 cmax = opt.clamp;
@@ -383,6 +396,7 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
                         pdf_prev = x.pdf;
                         ski = h.inst;
                         skp = h.prim;
+                        via = .direct;
                         spec = false;
                         spec_all = false;
                         cmax = opt.clamp;
@@ -410,6 +424,7 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
                 pdf_prev = x.pdf;
                 ski = if (walked) ac.EMPTY else h.inst;
                 skp = h.prim;
+                via = .direct;
                 spec = false;
                 if (!(op.metal and op.alpha < 0.05)) spec_all = false;
                 cmax = opt.clamp;
@@ -418,8 +433,8 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
             },
         }
         // ロシアンルーレット
-        if (depth > 5) {
-            const q = @min(v.maxc(T) * 1.2, 0.98);
+        if (depth > 5 or ndiff > 1) {
+            const q = @min(v.maxc(T) * (if (ndiff > 1) @as(f32, 1.0) else 1.2), if (depth > 14) @as(f32, 0.85) else 0.97);
             if (r.f() > q) break;
             T /= v.s(q);
         }

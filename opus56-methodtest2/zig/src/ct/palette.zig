@@ -20,25 +20,28 @@ pub const candle = c.light(0.820, 0.110, 72, 84.0);
 pub const win_joint = c.lch(0.780, 0.060, 235);
 // ---- 氷の透過色(厚み→色) ----
 pub const ice_through = c.lch(0.860, 0.055, 222); // 60cm
+pub const frost = c.lch(0.950, 0.012, 220);
+pub const frost_deep = c.lch(0.720, 0.070, 235);
+pub const ice_far = c.lch(0.880, 0.040, 228);
 pub const ice_cloud = c.lch(0.880, 0.045, 230);
 pub const water_through = c.lch(0.800, 0.080, 205);
 // ---- 人物 ----
-pub const skin = c.lch(0.835, 0.052, 52);
+pub const skin = c.lch(0.815, 0.060, 53);
 pub const skin_blush = c.lch(0.735, 0.105, 25);
 pub const skin_shadow = c.lch(0.700, 0.080, 42);
-pub const lip = c.lch(0.625, 0.135, 18);
-pub const lip_in = c.lch(0.500, 0.130, 20);
+pub const lip = c.lch(0.570, 0.145, 17);
+pub const lip_in = c.lch(0.430, 0.125, 20);
 pub const nail = c.lch(0.800, 0.075, 20);
 pub const sclera = c.lch(0.895, 0.014, 70);
 pub const sclera_pink = c.lch(0.720, 0.085, 25);
-pub const iris_out = c.lch(0.400, 0.075, 238);
-pub const iris_mid = c.lch(0.600, 0.095, 225);
-pub const iris_in = c.lch(0.660, 0.085, 95);
+pub const iris_out = c.lch(0.330, 0.080, 250);
+pub const iris_mid = c.lch(0.520, 0.090, 238);
+pub const iris_in = c.lch(0.600, 0.070, 150);
 pub const pupil = c.lch(0.100, 0.015, 280);
 pub const limbal = c.lch(0.200, 0.040, 255);
 pub const hair = c.lch(0.560, 0.090, 62);
 pub const hair_light = c.lch(0.720, 0.100, 76);
-pub const brow = c.lch(0.400, 0.030, 60);
+pub const brow = c.lch(0.300, 0.028, 55);
 pub const lash = c.lch(0.120, 0.018, 45);
 // ---- 衣装 ----
 pub const satin = c.lch(0.860, 0.060, 5);

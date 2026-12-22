@@ -15,6 +15,6 @@ const S = struct {
 pub fn main(init: std.process.Init.Minimal) !void {
     var m: blob.Mesh = .{};
     const gpa = std.heap.smp_allocator;
-    try poly.build(gpa, S, .{ .lo = .{ -11, 144, -11.5 }, .hi = .{ 11, 172, 14.5 }, .h = opt.h_face, .lip = 1.8 }, &m);
+    try poly.build(gpa, S, .{ .lo = .{ -11, 141.6, -11.5 }, .hi = .{ 11, 172, 14.5 }, .h = opt.h_face, .lip = 1.8 }, &m);
     try m.save(gpa, com.outPath(init));
 }

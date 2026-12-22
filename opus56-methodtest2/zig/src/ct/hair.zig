@@ -19,7 +19,7 @@ pub fn proxy(comptime T: type, p: vm.P3(T)) T {
     const h = p.subc(pose.head_o).toLocal(pose.head);
     var d = sd.ellipsoid(T, h.subc(.{ 0, 2.2, -0.1 }), .{ 7.15, 8.95, 9.35 });
     d = @min(d, sd.ellipsoid(T, h.subc(.{ 0, -3.2, 2.6 }), .{ 5.9, 7.0, 6.2 }));
-    d = vm.smin(d, sd.cone(T, p, .{ 0, 138, -3.6 }, .{ 0, 153, -1.0 }, 5.0, 4.6), 1.5);
+    d = vm.smin(d, sd.cone(T, p, .{ 0, 138, -3.6 }, .{ 0, 153, -1.0 }, 4.7, 4.3), 1.5);
     const q = vm.P3(T).init(@abs(p.x), p.y, p.z);
     d = vm.smin(d, sd.cone(T, q, .{ 2.0, 141.8, -4.4 }, .{ 14.0, 136.6, -2.8 }, 3.4, 4.2), 2.5);
     d = vm.smin(d, sd.ellipsoid(T, q.subc(.{ 0, 124, 0 }), .{ 14.8, 20, 10.6 }), 2.5);

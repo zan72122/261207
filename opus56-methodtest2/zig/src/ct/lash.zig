@@ -38,7 +38,7 @@ pub fn lashes(gpa: std.mem.Allocator, c: *blob.Curves) !void {
     for ([_]f32{ 1, -1 }) |sgn| {
         const sd: u32 = if (sgn > 0) 0 else 50000;
         for ([_]bool{ true, false }) |upper| {
-            const n: u32 = if (upper) 135 else 70;
+            const n: u32 = if (upper) 175 else 80;
             for (0..n) |ii| {
                 const i: u32 = @intCast(ii);
                 const k = i + sd + @as(u32, if (upper) 0 else 9000);
@@ -51,13 +51,13 @@ pub fn lashes(gpa: std.mem.Allocator, c: *blob.Curves) !void {
                 const a = x / (face.eye_r[0] + 0.09);
                 const y0 = m + (if (upper) @as(f32, 0.015) else -0.015);
                 const b = y0 / (face.eye_r[1] + 0.09);
-                const z = (face.eye_r[2] + 0.115) * @sqrt(@max(0.02, 1 - a * a - b * b));
+                const z = (face.eye_r[2] + 0.095) * @sqrt(@max(0.02, 1 - a * a - b * b));
                 // 長さ: 上は目尻寄りで最長。束感のため隣同士の先を寄せる
                 const cl = @floor(t * 26.0);
                 const cc = (cl + 0.5) / 26.0;
                 const lat = u * 0.75 + (cc - t) * 5.0 + 0.16 * (rnd(k, 2) - 0.5);
                 const env = if (upper) vm.curve1(&.{ .{ -1, 0.45 }, .{ -0.5, 0.72 }, .{ 0.2, 0.95 }, .{ 0.75, 1.05 }, .{ 1.0, 0.85 } }, uc) else vm.curve1(&.{ .{ -0.75, 0.3 }, .{ 0.3, 0.42 }, .{ 0.75, 0.50 }, .{ 1.0, 0.42 } }, uc);
-                const L = env * (0.78 + 0.32 * rnd(k, 3)) * (if (upper) @as(f32, 0.92) else 0.88);
+                const L = env * (0.78 + 0.32 * rnd(k, 3)) * (if (upper) @as(f32, 1.12) else 0.84);
                 try c.begin(gpa, rnd(k, 4));
                 const N = 10;
                 var p = P.init(x, y0, z);
@@ -66,7 +66,7 @@ pub fn lashes(gpa: std.mem.Allocator, c: *blob.Curves) !void {
                     const s: f32 = @as(f32, @floatFromInt(j)) / (N - 1);
                     var h = p.toWorld(face.eye_m).addc(face.eye_c);
                     h.x *= sgn;
-                    const r0: f32 = if (upper) 0.0088 else 0.0058;
+                    const r0: f32 = if (upper) 0.0118 else 0.0062;
                     try put(gpa, c, h, r0 * (1 - 0.86 * s * s) + 0.0004);
                     const st = L / (N - 1);
                     const d = P.init(@sin(lat) * @cos(ang), @sin(ang), @cos(lat) * @cos(ang) + 0.05).norm();
@@ -84,7 +84,7 @@ pub fn brows(gpa: std.mem.Allocator, c: *blob.Curves) !void {
     const an: []const [2]f32 = &.{ .{ 0, 1.15 }, .{ 0.12, 0.72 }, .{ 0.4, 0.33 }, .{ 0.66, 0.02 }, .{ 1.0, -0.42 } };
     for ([_]f32{ 1, -1 }) |sgn| {
         const sd: u32 = if (sgn > 0) 0 else 70000;
-        const n = 900;
+        const n = 1050;
         for (0..n) |ii| {
             const k: u32 = @as(u32, @intCast(ii)) + sd;
             const t = std.math.pow(f32, (@as(f32, @floatFromInt(ii)) + rnd(k, 1)) / n, 0.93);
@@ -101,7 +101,7 @@ pub fn brows(gpa: std.mem.Allocator, c: *blob.Curves) !void {
                 const g = grad(p);
                 // 皮膚からの浮き
                 const q = p.add(g.mul(-0.01 + 0.075 * s * (1 - 0.4 * s)));
-                try put(gpa, c, P.init(q.x * sgn, q.y, q.z), 0.0050 * (1 - 0.8 * s * s) + 0.0004);
+                try put(gpa, c, P.init(q.x * sgn, q.y, q.z), 0.0068 * (1 - 0.8 * s * s) + 0.0004);
                 // 接平面に沿って進む
                 var d = P.init(@cos(a), @sin(a), 0);
                 d = d.sub(g.mul(d.dot(g))).norm();

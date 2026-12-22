@@ -54,7 +54,7 @@ pub const pedestal = struct {
     pub const half = [3]f32{ 118, 36, 56 }; // 半寸
 };
 pub const princess_pos = [3]f32{ 20, 0, 8 };
-pub const swan_pos = [3]f32{ 262, 0, -210 };
+pub const swan_pos = [3]f32{ 236, 0, -66 };
 pub const chandelier_pos = [3]f32{ 0, 446, -300 };
 
 /// シャンデリアの灯り(2段の輪)

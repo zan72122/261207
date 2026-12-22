@@ -6,10 +6,10 @@ const face = @import("face.zig");
 const sp = vm.sp;
 const V3 = pose.V3;
 
-pub const cut_y: f32 = 146.0; // 頭メッシュと胴メッシュの担当境界(両方 1.5cm 余分に作る)
+pub const cut_y: f32 = 143.8; // 頭メッシュと胴メッシュの担当境界(両方 1.5cm 余分に作る)
 
 pub fn toHead(comptime T: type, p: vm.P3(T)) vm.P3(T) {
-    return p.subc(pose.head_o).toLocal(pose.head);
+    return face.warp(T, p.subc(pose.head_o).toLocal(pose.head));
 }
 fn hw(comptime h: V3) V3 {
     return comptime blk: {
@@ -23,7 +23,7 @@ fn mirror(comptime a: V3) V3 {
 
 fn neck(comptime T: type, p: vm.P3(T)) T {
     const top = comptime hw(.{ 0, -3.5, -2.2 });
-    var d = sd.cone(T, p, .{ 0, 138, -3.6 }, top, 5.0, 4.45);
+    var d = sd.cone(T, p, .{ 0, 138, -3.6 }, top, 4.65, 4.15);
     // 胸鎖乳突筋(耳の後ろ→胸骨)
     const l = sd.cone(T, p, comptime hw(.{ 5.4, -4.6, -2.6 }), .{ 1.5, 140.6, 1.6 }, 1.25, 0.75);
     const r = sd.cone(T, p, comptime hw(.{ -5.4, -4.6, -2.6 }), .{ -1.5, 140.6, 1.6 }, 1.25, 0.75);
@@ -61,10 +61,10 @@ fn shoulders(comptime T: type, p: vm.P3(T)) T {
     return d;
 }
 fn arm(comptime T: type, p: vm.P3(T), comptime a: pose.Arm) T {
-    var d = sd.cone(T, p, a.sh, a.el, 3.95, 3.15);
+    var d = sd.cone(T, p, a.sh, a.el, 3.75, 2.85);
     const m = comptime pose.mixp(a.el, a.wr, 0.30);
-    d = vm.smin(d, sd.cone(T, p, a.el, m, 3.05, 3.12), 1.2);
-    d = vm.smin(d, sd.cone(T, p, m, a.wr, 3.1, 2.15), 1.4);
+    d = vm.smin(d, sd.cone(T, p, a.el, m, 2.75, 2.95), 1.6);
+    d = vm.smin(d, sd.cone(T, p, m, a.wr, 2.95, 1.98), 1.4);
     return d;
 }
 
@@ -90,30 +90,35 @@ fn fk(comptime f: Finger) FK {
         break :blk r;
     };
 }
+/// 指先の中心(検査用)
+pub fn fkPub(comptime f: Finger) V3 {
+    const k = fk(f);
+    return pose.sub(k.p[3], pose.scl(k.dir[2], f.r[3]));
+}
 fn finger(b: V3, s: f32, fl: [3]f32, l: f32, r: f32) Finger {
     return .{ .base = b, .spread = s, .flex = fl, .len = .{ l * 0.50, l * 0.29, l * 0.21 }, .r = .{ r, r * 0.90, r * 0.82, r * 0.70 } };
 }
 /// 触れる右手: 指先をそっと伸ばす
 pub const hand_r = [4]Finger{
-    finger(.{ 2.55, 0.05, 8.4 }, 5, .{ 4, 12, 8 }, 7.4, 0.80),
-    finger(.{ 0.80, 0.20, 8.8 }, 1, .{ 12, 14, 8 }, 8.2, 0.82),
-    finger(.{ -0.95, 0.10, 8.4 }, -4, .{ 20, 18, 10 }, 7.6, 0.78),
-    finger(.{ -2.50, -0.15, 7.6 }, -10, .{ 24, 22, 12 }, 6.0, 0.68),
+    finger(.{ 2.45, 0.05, 8.3 }, 5, .{ 20, 18, 9 }, 8.0, 0.74),
+    finger(.{ 0.78, 0.20, 8.7 }, 1, .{ 13, 16, 8 }, 8.8, 0.76),
+    finger(.{ -0.92, 0.10, 8.3 }, -4, .{ 9, 11, 6 }, 8.2, 0.72),
+    finger(.{ -2.38, -0.15, 7.5 }, -10, .{ 12, 18, 9 }, 6.6, 0.62),
 };
 pub const thumb_r = [4]V3{ .{ 2.0, -0.9, 1.8 }, .{ 4.1, -2.0, 4.7 }, .{ 4.9, -2.9, 7.6 }, .{ 5.0, -3.5, 9.9 } };
 /// 左手: 力を抜いてゆるく曲げる
 pub const hand_l = [4]Finger{
-    finger(.{ 2.55, 0.05, 8.4 }, 6, .{ 10, 20, 12 }, 7.4, 0.80),
-    finger(.{ 0.80, 0.20, 8.8 }, 1, .{ 20, 26, 14 }, 8.2, 0.82),
-    finger(.{ -0.95, 0.10, 8.4 }, -4, .{ 28, 30, 16 }, 7.6, 0.78),
-    finger(.{ -2.50, -0.15, 7.6 }, -9, .{ 32, 30, 18 }, 6.0, 0.68),
+    finger(.{ 2.45, 0.05, 8.3 }, 6, .{ 10, 20, 12 }, 8.0, 0.74),
+    finger(.{ 0.78, 0.20, 8.7 }, 1, .{ 20, 26, 14 }, 8.8, 0.76),
+    finger(.{ -0.92, 0.10, 8.3 }, -4, .{ 28, 30, 16 }, 8.2, 0.72),
+    finger(.{ -2.38, -0.15, 7.5 }, -9, .{ 32, 30, 18 }, 6.6, 0.62),
 };
 pub const thumb_l = [4]V3{ .{ 2.0, -0.9, 1.8 }, .{ 4.2, -1.9, 4.5 }, .{ 5.0, -2.9, 7.3 }, .{ 5.0, -3.8, 9.5 } };
 
 /// q は手局所(親指側が +x になるよう左手は鏡映して渡す)。y=手の甲、z=指先
 fn hand(comptime T: type, q: vm.P3(T), comptime fs: [4]Finger, comptime th: [4]V3) T {
     // 中手骨の束
-    var d = sd.cone(T, q, .{ 0.5, 0, -1.0 }, .{ 0.4, 0, 1.0 }, 2.0, 2.0);
+    var d = sd.cone(T, q, .{ 0.5, 0, -1.0 }, .{ 0.4, 0, 1.0 }, 1.88, 1.85);
     // 手首は横長: 厚みを削る
     inline for (fs) |f| {
         const root = V3{ f.base[0] * 0.55, f.base[1] - 0.15, 1.2 };
@@ -129,7 +134,8 @@ fn hand(comptime T: type, q: vm.P3(T), comptime fs: [4]Finger, comptime th: [4]V
         e = vm.smin(e, sd.cone(T, q, k.p[1], k.p[2], f.r[1], f.r[2]), 0.15);
         e = vm.smin(e, sd.cone(T, q, k.p[2], comptime pose.sub(k.p[3], pose.scl(k.dir[2], f.r[3])), f.r[2], f.r[3]), 0.12);
         // 関節のふくらみ
-        e = vm.smin(e, sd.sphere(T, q, comptime pose.add(k.p[1], pose.scl(k.up[0], 0.08)), f.r[1] * 1.03), 0.25);
+        e = vm.smin(e, sd.sphere(T, q, comptime pose.add(k.p[1], pose.scl(k.up[0], 0.10)), f.r[1] * 1.03), 0.25);
+        e = vm.smin(e, sd.sphere(T, q, comptime pose.add(k.p[2], pose.scl(k.up[1], 0.06)), f.r[2] * 1.02), 0.2);
         fd = @min(fd, e);
     }
     d = vm.smin(d, fd, 0.75);

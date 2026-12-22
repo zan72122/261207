@@ -193,6 +193,11 @@ fn gauss(x: f32, s: f32) f32 {
 pub fn shade(in: *const sc.Inst, g: *const Geom, d: V, bounce: u32) Surf {
     var s: Surf = .{ .n = g.ns };
     const p = g.p;
+    // 拡散反射のあとの光路では、濁った氷を「明るい半透明の面」に置き換える(内部散乱を何十回も追わない)
+    if (bounce > 0 and (in.mat == .ice_col or in.mat == .ice_frost)) {
+        s.op = .{ .base = @as(V, pal.ice_far) * v.s(0.80), .trans = @as(V, pal.ice_far) * v.s(0.12), .f0 = v.s(0.02), .alpha = 0.3 };
+        return s;
+    }
     switch (in.mat) {
         .clay => s.op = .{ .base = .{ 0.55, 0.5, 0.46 }, .f0 = v.s(0.03), .alpha = 0.4 },
         .snow => {
@@ -228,7 +233,7 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, d: V, bounce: u32) Surf {
             const wet = std.math.clamp(g.uv[0], 0, 1);
             var a: f32 = switch (in.mat) {
                 .ice_clear => 0.0,
-                .ice_frost => 0.24,
+                .ice_frost => 0.10,
                 else => 0.10,
             };
             const nz = 0.5 + 0.5 * n3(p, 0.09, 41);
@@ -255,6 +260,7 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, d: V, bounce: u32) Surf {
         .cornea => {
             s.kind = .dielectric;
             s.medium = 5;
+            s.alpha = 0.034; // 涙の膜。太陽の映り込みが瞳の光になる
         },
         .gem => {
             s.kind = .dielectric;
@@ -274,7 +280,7 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, d: V, bounce: u32) Surf {
         },
         .skin => shadeSkin(&s, g, bounce),
         .eye => shadeEye(&s, g),
-        .lash => s.op = .{ .base = pal.lash, .f0 = v.s(0.03), .alpha = 0.35 },
+        .lash => s.op = .{ .base = pal.lash, .f0 = v.s(0.006), .alpha = 0.45 },
         .hair, .brow, .fuzz => {
             s.kind = .hair;
             const bn: f32 = 0.30;
@@ -325,6 +331,26 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, d: V, bounce: u32) Surf {
     return s;
 }
 
+/// 彫刻の表面に吹いた霜。溶けて濡れた所は霜が消え、素の透明な氷になる
+pub fn frostAmount(g: *const Geom) f32 {
+    const wet = std.math.clamp(g.uv[0], 0, 1);
+    const cav = std.math.clamp(g.uv[1], -0.6, 1);
+    const nz = n3(g.p, 0.10, 45);
+    return std.math.clamp(0.62 + 0.45 * cav + 0.14 * nz, 0.25, 0.95) * (1 - sstep(0.12, 0.62, wet + 0.10 * nz));
+}
+pub fn frosted(g: *const Geom, bounce: u32) Surf {
+    var s: Surf = .{ .n = g.ns };
+    const cav = std.math.clamp(g.uv[1], -0.6, 1);
+    if (bounce < 2) s.n = bump(g.ns, g.p, 0.06, {}, struct {
+        fn f(_: void, x: V) f32 {
+            // のみの削り跡と、霜の粒
+            return 0.060 * @abs(n3(.{ x[0] * 0.8, x[1] * 1.3, x[2] * 0.8 }, 0.55, 46)) + 0.010 * n3(x, 5.0, 47);
+        }
+    }.f);
+    const c = v.lerp(pal.frost, pal.frost_deep, std.math.clamp(0.10 + 0.95 * cav, 0, 1));
+    s.op = .{ .base = c * v.s(0.80), .trans = c * v.s(0.16), .f0 = v.s(0.025), .alpha = 0.22 };
+    return s;
+}
 const Tile = struct { frost: f32, vein: f32, joint: f32 };
 /// 大判の氷タイル: 目地・霜・内部の筋
 fn floorTile(p: V) Tile {
@@ -386,10 +412,10 @@ fn shadeSkin(s: *Surf, g: *const Geom, bounce: u32) void {
             const e = face.eyeCoord(f32, h);
             const near = sstep(1.0, 0.0, @max(e.up, e.lo)) * sstep(1.5, 1.1, @abs(e.u));
             c = v.lerp(c, pal.skin_shadow, 0.20 * near);
-            const liner = gauss(e.up, 0.060) * sstep(1.12, 0.95, @abs(e.u));
-            c = v.lerp(c, pal.brow, 0.62 * liner);
-            const cr = gauss(e.cr, 0.045) * sstep(1.3, 1.0, @abs(e.u));
-            c = v.lerp(c, pal.skin_shadow, 0.40 * cr);
+            const liner = gauss(@max(e.up, 0), 0.058) * gauss(@min(e.up, 0), 0.2) * sstep(-1.08, -0.8, e.u) * sstep(1.14, 1.0, e.u);
+            c = v.lerp(c, pal.lash, 0.80 * liner);
+            const cr = gauss(e.cr, 0.050) * sstep(1.32, 1.0, @abs(e.u));
+            c = v.lerp(c, pal.skin_blush, 0.50 * cr);
             // 下まぶたの粘膜と涙丘
             const wl = gauss(@max(e.lo, 0) + @max(-e.lo, 0) * 0.35, 0.045);
             c = v.lerp(c, pal.sclera_pink, 0.65 * wl * sstep(1.0, 0.9, @abs(e.u)));
@@ -441,7 +467,7 @@ fn shadeSkin(s: *Surf, g: *const Geom, bounce: u32) void {
         s.n = bump(g.ns, g.q, 0.008, Ctx{ .p = pore, .l = lipm }, struct {
             fn f(k: Ctx, x: V) f32 {
                 // 毛穴(細)と皮丘(中)。唇は縦じわ
-                const a = 0.0011 * n3(x, 14, 64) + 0.0007 * n3(x, 31, 65);
+                const a = 0.0019 * n3(x, 13, 64) + 0.0012 * n3(x, 30, 65);
                 const b = 0.0045 * n3(.{ x[0] * 1.0, x[1] * 0.16, x[2] * 0.5 }, 9, 66);
                 return a * k.p + b * k.l;
             }
@@ -449,7 +475,7 @@ fn shadeSkin(s: *Surf, g: *const Geom, bounce: u32) void {
     }
     s.op = .{ .base = c, .f0 = v.s(f0 * spec), .alpha = alpha * alpha * 1.9 };
     s.base = c;
-    s.rad = .{ 0.115, 0.046, 0.026 };
+    s.rad = .{ 0.085, 0.038, 0.023 };
 }
 
 /// 眼球: uv[0] = 視軸からの角度(rad)、uv[1] = 周方向
@@ -466,8 +492,8 @@ fn shadeEye(s: *Surf, g: *const Geom) void {
         const fib = 0.55 * f1 + 0.45 * f2;
         const t = std.math.clamp(r + 0.05 * f3, 0, 1);
         c = v.lerp(pal.iris_in, pal.iris_mid, sstep(0.34, 0.58, t));
-        c = v.lerp(c, pal.iris_out, sstep(0.60, 0.98, t) * 0.85);
-        c = c * v.s(1.0 + 0.55 * fib);
+        c = v.lerp(c, pal.iris_out, sstep(0.55, 0.96, t) * 0.92);
+        c = c * v.s(@max(0.25, 1.0 + 0.95 * fib));
         c = v.lerp(c, pal.limbal, sstep(0.84, 0.99, r) * 0.9);
         const pu: f32 = 0.33;
         c = v.lerp(c, pal.pupil, 1 - sstep(pu - 0.02, pu + 0.03, r));

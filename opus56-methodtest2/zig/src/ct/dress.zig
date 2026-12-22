@@ -250,7 +250,7 @@ pub const NeckPearls = Beads(150, struct {
 pub fn necklaceAt(comptime T: type, a: T, comptime lift: f32) P(T) {
     const c = vm.cos(a);
     // 前は鎖骨の下、後ろは首の付け根
-    const y = sp(T, 138.6) - vm.smooth(-0.2, 1.0, c) * sp(T, 4.4) + (sp(T, 1) - vm.smooth(-1.0, 0.1, c)) * sp(T, 3.6);
+    const y = sp(T, 138.6) - vm.smooth(-0.2, 1.0, c) * sp(T, 4.4) + (sp(T, 1) - vm.smooth(-1.0, 0.1, c)) * sp(T, 3.6) - vm.exp(-(sp(T, 1) - c) * sp(T, 7.5)) * sp(T, 3.0) + sp(T, 1.5);
     const cz = sp(T, -3.2);
     var r = sp(T, 17);
     inline for (0..22) |_| {
@@ -284,7 +284,7 @@ pub fn Drop(comptime facets: f32, comptime len: f32, comptime rad: f32) type {
         }
     };
 }
-pub const Pendant = Drop(8, 1.9, 0.62);
+pub const Pendant = Drop(8, 2.3, 0.72);
 pub const pendant_at: pose.V3 = blk: {
     @setEvalBranchQuota(1000000);
     const p = necklaceAt(f32, 0, 0.45);

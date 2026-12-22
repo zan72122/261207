@@ -100,7 +100,7 @@ const chandelier = blk: {
 const sculptures = [_]Item{
     .{ .file = "unicorn", .mat = .ice_frost },
     .{ .file = "pedestal", .mat = .ice_clear },
-    .{ .file = "swan", .mat = .ice_frost, .m = atY(lay.swan_pos[0], 89, lay.swan_pos[2], -140, 1.0) },
+    .{ .file = "swan", .mat = .ice_frost, .m = atY(lay.swan_pos[0], 89, lay.swan_pos[2], -162, 1.0) },
     .{ .file = "swanbase", .mat = .ice_clear, .m = at(lay.swan_pos[0], 0, lay.swan_pos[2]) },
 };
 const shell = blk: {

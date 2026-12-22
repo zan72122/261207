@@ -108,6 +108,7 @@ pub fn main(init: std.process.Init.Minimal) !void {
     var out: []const u8 = "out.png";
     var crop: [4]f32 = .{ 0, 0, 1, 1 };
     var clay = false;
+    var hide: []const u8 = "";
     var ev: f32 = 0;
     var seed: u64 = 1;
     var dn: f32 = 1;
@@ -133,6 +134,7 @@ pub fn main(init: std.process.Init.Minimal) !void {
         if (std.mem.eql(u8, a, "-contrast")) g.contrast = num(f32, nx(args, &i));
         if (std.mem.eql(u8, a, "-nohaze")) opt.haze = false;
         if (std.mem.eql(u8, a, "-clay")) clay = true;
+        if (std.mem.eql(u8, a, "-hide")) hide = nx(args, &i); // 検査用: 材質名の列を隠す
         if (std.mem.eql(u8, a, "-crop")) for (0..4) |k| {
             crop[k] = num(f32, nx(args, &i));
         };
@@ -140,6 +142,15 @@ pub fn main(init: std.process.Init.Minimal) !void {
     var t0 = sys.ms();
     var insts: std.ArrayList(sc.Inst) = .empty;
     try store.load(gpa, &insts);
+    if (hide.len > 0) {
+        var n: usize = 0;
+        for (insts.items) |q| {
+            if (std.mem.indexOf(u8, hide, @tagName(q.mat)) != null) continue;
+            insts.items[n] = q;
+            n += 1;
+        }
+        insts.shrinkRetainingCapacity(n);
+    }
     if (clay) for (insts.items) |*q| {
         if (q.mat == .skin) q.mat = .clay;
     };
