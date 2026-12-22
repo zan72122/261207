@@ -33,10 +33,11 @@ float winMask(vec3 p){float t=(6.02-p.x)/uSun.x;if(t<0.)return 0.;vec3 q=p+uSun*
  float ry=fract(q.y/.29),row=smoothstep(0.,.10+.05*t,min(ry,1.-ry));float k=.55+.75*n3(vec3(q.z*.17,q.y*.55,.61)).x+.25*(n3(vec3(q.z*.6,q.y*1.3,.23)).y-.5);
  float ca=n3(vec3(q.yz*.21,.3)).x+n3(vec3(q.yz*.47,.7)).y;ca=pow(sat(1.-abs(ca-1.)*3.2),3.);
  return m*k*mix(.86,1.,row)*(.94+.22*ca);}
-float shOpaque(vec3 p,float r){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;if(q.x<.002||q.y<.002||q.x>.998||q.y>.998)return 1.;float a=hash1(gl_FragCoord.xy)*6.283;float s=0.;
- for(int i=0;i<12;i++){float f=sqrt((float(i)+.5)/12.),g=a+float(i)*2.39996;vec2 o=vec2(cos(g),sin(g))*f*r*uShTexel;s+=step(q.z-.0009-.0004*f*r*.3,texture(uShOp,q.xy+o).r);}return s/12.;}
+float ign(vec2 p){return fract(52.9829189*fract(dot(floor(p),vec2(.06711056,.00583715))));} // 交互勾配ノイズ: 隣の画素と散らばり方が補い合い、影のぼけが粒にならない（Jimenez 2014）
+float shOpaque(vec3 p,float r){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;if(q.x<.002||q.y<.002||q.x>.998||q.y>.998)return 1.;float a=ign(gl_FragCoord.xy)*6.283;float s=0.,iw=1./(.00010*r+.00004);
+ for(int i=0;i<12;i++){float f=sqrt((float(i)+.5)/12.),g=a+float(i)*2.39996;vec2 o=vec2(cos(g),sin(g))*f*r*uShTexel;s+=sat((texture(uShOp,q.xy+o).r-(q.z-.0009-.0004*f*r*.3))*iw+1.);}return s/12.;}
 // 氷の影: 光を通すので真っ暗にせず、青みを帯びて薄まり、縁に集光のすじ
-vec3 shIce(vec3 p){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;if(q.x<.01||q.y<.01||q.x>.99||q.y>.99)return vec3(1.);float z=c.z/c.w*14.;vec2 th=vec2(0.);float a=hash1(gl_FragCoord.xy+7.)*6.283;
+vec3 shIce(vec3 p){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;if(q.x<.01||q.y<.01||q.x>.99||q.y>.99)return vec3(1.);float z=c.z/c.w*14.;vec2 th=vec2(0.);float a=ign(gl_FragCoord.xy+7.)*6.283;
  for(int i=0;i<7;i++){float f=sqrt((float(i)+.5)/7.),g=a+float(i)*2.39996;vec2 t=texture(uShIce,q.xy+vec2(cos(g),sin(g))*f*3.5*uShTexel).rg;float near=-t.x;if(t.y>-90.&&z>near+.02)th+=vec2(max(min(t.y,z)-near,0.),1.);}
  float w=th.y/7.;if(w<=0.)return vec3(1.);float d=th.x/7.;vec3 pr=vec3(n3(p*.9).x,n3(p*.9+vec3(.010,.006,.012)).x,n3(p*.9+vec3(.020,.012,.024)).x);vec3 ca=pow(clamp(1.-abs(pr-.5)*7.,0.,1.),vec3(2.));return mix(vec3(1.),exp(-d*vec3(1.15,.42,.36))*(.50+1.25*ca),w);}
 vec3 sunLight(vec3 p,float r){float m=winMask(p);if(m<=.001)return vec3(0.);return uSunCol*m*shOpaque(p,r)*shIce(p);}

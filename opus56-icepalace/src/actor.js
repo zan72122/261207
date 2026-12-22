@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { U } from './common.js';
 import { SPOTS } from './melt.js';
-const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), cl = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); };
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), cl = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, sm = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); };
 // 歩く道（池を避けるつなぎ目）
 const NODE = { a: [1.30, .78], b: [-1.95, 1.50], c: [.95, -.55], d: [-.95, -.75], u: [.42, -2.05], s: [-1.92, -.62], l: [1.88, -.52] }, EDGE = { a: 'cl', b: 'ds', c: 'adul', d: 'bcus', u: 'cd', s: 'bd', l: 'ac' };
 const route = (f, t) => { const pr = { [f]: null }, q = [f]; while (q.length) { const n = q.shift(); if (n == t) break; for (const m of EDGE[n]) if (!(m in pr)) { pr[m] = n; q.push(m); } } const o = []; for (let n = t; n && n != f; n = pr[n]) o.unshift(n); return o; };
@@ -31,7 +31,7 @@ const POSE = [[[.082, .992, .222, .85, -.35, -.35, 0, 0, 0, .15], [-.088, .978, 
   for (const k of 'lr') { const r = frame(J['middle_01_' + k].clone().sub(J['hand_' + k]).normalize(), fing[k].n), ri = r.clone().invert(); arm[k].hqs = HF[k].map(h => Q().setFromRotationMatrix(frame(h[0].clone().normalize(), h[1]).multiply(ri))); arm[k].hq0 = arm[k].hqs[0].clone(); arm[k].hw = 0; arm[k].hq = Q(); }
   A.fing = fing;
   const hs = P.hc.map((_, i) => ({ p: V(), v: V(), rest: V(), init: false, c: i / 6 | 0, r: i % 6 }));
-  for (const h of hs) { const az = (h.c / 12) * 6.2832, t = h.r / 5; const r = .085 + .05 * t; h.rest.set(Math.sin(az) * r, 1.50 - .55 * t, -.01 + Math.cos(az) * r); h.out = V(Math.sin(az), 0, Math.cos(az)); }
+  for (const h of hs) { const az = (h.c / 12) * 6.2832 - 3.1416, t = h.r / 5; h.fr = sm((Math.cos(az) + .35) / .6);/* 列の方位は毛束の (方位+180)/360 と同じ並び */ const r = .085 + .05 * t; h.rest.set(Math.sin(az) * r, 1.50 - .55 * t, -.01 + Math.cos(az) * r); h.out = V(Math.sin(az), 0, Math.cos(az)); }
   A.place = () => { root.position.set(A.x, 0, A.z); root.quaternion.setFromAxisAngle(Y, A.yaw); root.updateMatrixWorld(true); const a = px.a; for (let i = 0; i < D.C * D.R; i++) { v.set(D.x0[i * 3], D.x0[i * 3 + 1], D.x0[i * 3 + 2]).applyMatrix4(root.matrixWorld); a[i * 3] = v.x; a[i * 3 + 1] = v.y; a[i * 3 + 2] = v.z; } cv.a.fill(0); rw.a.set(D.rw); pins(); };
   const im = new T.Matrix4().makeTranslation(-J.spine_01.x, -J.spine_01.y, -J.spine_01.z);
   const pins = () => { m4.multiplyMatrices(by.spine_01.matrixWorld, im); const a = pin.a; for (let i = 0; i < D.C; i++) { v.set(D.pin0[i * 3], D.pin0[i * 3 + 1], D.pin0[i * 3 + 2]).applyMatrix4(m4); a[i * 3] = v.x; a[i * 3 + 1] = v.y; a[i * 3 + 2] = v.z; } };
@@ -75,7 +75,8 @@ const POSE = [[[.082, .992, .222, .85, -.35, -.35, 0, 0, 0, .15], [-.088, .978, 
     D.shoes.forEach((m, i) => { const s = i ? -1 : 1, p = A.phase + (i ? Math.PI : 0); m.position.set(s * .072, Math.max(0, Math.cos(p)) * .045 * g + .002, .055 + Math.sin(p) * .21 * wk); m.rotation.set(Math.max(0, -Math.sin(p)) * .35 * wk, 0, 0); m.updateMatrixWorld(); });
     // 髪: 頭に付いた休め位置をばねで追う。胴へは入り込ませない
     const hm = by.head.matrixWorld, hr = J.head, hq = by.head.getWorldQuaternion(q1), hi = q2.copy(hq).invert(), wind = .010 * Math.sin(t * .9) + .006 * Math.sin(t * 2.3 + 1); const cq = by.spine_03.getWorldQuaternion(q3);
-    const ch = m4.multiplyMatrices(by.spine_03.matrixWorld, new T.Matrix4().makeTranslation(-J.spine_03.x, -J.spine_03.y, -J.spine_03.z)); for (const h of hs) { if (!h.r) continue; const k = h.r / 5; v.copy(h.rest).sub(hr).applyMatrix4(hm); const rw_ = v.clone(); v2.copy(h.rest).applyMatrix4(ch); v.lerp(v2, sm(k * 1.25 - .1) * .80); // 下ほど背中に沿う
+    const ch = m4.multiplyMatrices(by.spine_03.matrixWorld, new T.Matrix4().makeTranslation(-J.spine_03.x, -J.spine_03.y, -J.spine_03.z)); A.hv = (A.hv || V()).copy(root.position); if (A.h0) A.hv.sub(A.h0); else A.hv.set(0, 0, 0); (A.h0 = A.h0 || V()).copy(root.position); if (A.hv.lengthSq() > .04) A.hv.set(0, 0, 0); /* 髪は体と一緒に運ばれ、遅れるのは移動の3割弱だけ（強風のように流れない） */
+    for (const h of hs) { if (!h.r) continue; h.p.addScaledVector(A.hv, .72); const k = h.r / 5; v.copy(h.rest).sub(hr).applyMatrix4(hm); const rw_ = v.clone(); v2.copy(h.rest).applyMatrix4(ch); v.lerp(v2, mix(sm(k * 1.25 - .1) * .80, sm(k * 2.7 - .12) * .94, h.fr)); // 下ほど背中に沿う
       v.x += wind * k * k + .004 * Math.sin(t * 1.7 + h.c) * k; v.z += .006 * Math.sin(t * 1.2 + h.c * .7) * k; if (!h.init || h.p.distanceToSquared(v) > .25) { h.p.copy(v); h.v.set(0, 0, 0); h.init = true; } const st = 95 - 62 * k, dp = 9 - 4 * k, n = 2, e = dt / n; for (let i = 0; i < n; i++) { h.v.addScaledVector(v3.copy(v).sub(h.p), st * e).multiplyScalar(Math.exp(-dp * e)); h.p.addScaledVector(h.v, e); }
       const o = P.hc[h.c * 6 + h.r]; o.copy(h.p).sub(rw_); const mxl = .30 * k; if (o.length() > mxl) o.setLength(mxl); o.applyQuaternion(hi); const od = o.dot(h.out); if (od < -.004) o.addScaledVector(h.out, -.004 - od); }
     // 布

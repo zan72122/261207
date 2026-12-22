@@ -117,7 +117,7 @@ def headpt(a,e,off):
 from scipy.interpolate import CubicSpline
 def framed(s,on,free_,n=46):
     on=np.array(on,float); H=headpt(on[:,0]*s,on[:,1],on[:,2]); K=np.vstack([H]+([np.array(free_)*[s,1,1]] if len(free_) else [])); c=np.r_[0,np.cumsum(np.linalg.norm(np.diff(K,axis=0),axis=1))]; P=CubicSpline(c,K)(np.linspace(0,c[-1],n))
-    for _ in range(3): sd_,nn=sd(P); P+=nn*np.maximum(0,.0045-sd_)[:,None]; P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4
+    for _ in range(3 if len(free_)==0 else 9): sd_,nn=sd(P); P+=nn*np.maximum(0,.0045+(.0105*np.clip((1.405-P[:,1])/.03,0,1) if len(free_) else 0)-sd_)[:,None]; P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4
     t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); NN=sd(P)[1]; NN=NN*.6+np.array([.35*s,0,.6])*np.clip((1.45-P[:,1])/.10,0,1)[:,None]; NN-=t*(NN*t).sum(1,keepdims=True); NN/=np.linalg.norm(NN,axis=1,keepdims=True)
     for _ in range(5): NN[1:-1]=(NN[:-2]+NN[1:-1]*2+NN[2:])/4; NN/=np.linalg.norm(NN,axis=1,keepdims=True)
     L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; free=np.clip((1.43-P[:,1])/.16,0,1)
@@ -129,13 +129,13 @@ for s in (1,-1):
     for q in range(MF):
         o=q/(MF-1); j=lambda k:rng.normal(0,k); lerp=lambda a_,b_:a_+(b_-a_)*o; r_=.0035+.0016*((q*7)%3)/2
         F=lambda az_q,x=0.: (hairline(az_q)+1.6)*(1-o)+(BRD(az_q)+1.5)*o+x; e0=F(3.); a0=np.degrees(np.arctan2((.0052 if s>0 else -.0030)+j(.0003),.098*np.cos(np.radians(e0))))
-        on=[(a0,e0,.0010),(a0+5,F(9.)+.2,r_*.72),(19,F(19.),r_+.0012),(34,F(34.),r_+.0045),(lerp(48,52),F(lerp(48,52)),r_+.0070),(lerp(61,72),lerp(14.5,31),r_+.0078),(lerp(69,86),lerp(3,15),r_+.0076),(lerp(75,98),lerp(-8,1),r_+.0078)]
+        on=[(a0,e0,.0010),(a0+5,F(9.)+.2,r_*.72),(19,F(19.),r_+.0012),(34,F(34.),r_+.0062),(lerp(48,52),F(lerp(48,52)),r_+.0108),(lerp(60,72),lerp(14.5,31),r_+.0135),(lerp(67,86),lerp(3,15),r_+.0140),(lerp(72,98),lerp(-8,1),r_+.0140)]
         if o<.42:
-            v=o/.42; fr_=[(.0800+.0085*v+j(.001),1.402,.038-.020*v),(.0838+.0080*v,1.362,.042-.022*v),(.0840+.0068*v,1.316,.054-.022*v),(.0790+.0090*v,1.268+.008*v,.076-.024*v),(.0850+.0105*v+j(.003),1.222+.016*v,.088-.024*v)]
-            if q in(1,3,5,8): fr_=fr_[:3]+[(.0905,1.285+.016*v,.060-.012*v)]
+            v=o/.42; fr_=[(.0858+.0090*v+j(.001),1.402,.044-.024*v),(.0898+.0085*v,1.362,.046-.026*v),(.0868+.0020*v,1.316,.060-.012*v),(.0790+.0030*v,1.268+.004*v,.081-.012*v),(.0775+.0040*v+j(.003),1.215+.010*v,.095-.012*v),(.0730+.0050*v+j(.003),1.178+.018*v,.101-.012*v)]
+            if q in(1,4,7): fr_=fr_[:3]+[(.0905,1.285+.016*v,.060-.012*v)]
             lock(0,0,0,.0078-.0010*v,strands=6,minis=14,fray=.0,cutm=.34,cutp=1.3,path=framed(s,on,fr_,50)[:5]+((40+35*v)*s,))
         else:
-            v=(o-.42)/.58; fr_=[(.0845+.004*v+j(.001),1.402,-.004-.040*v),(.0875+.003*v,1.360,-.026-.036*v),(.0890+.003*v,1.310,-.050-.032*v),(.0915+.003*v,1.250,-.074-.026*v),(.0950+.003*v+j(.002),1.190+j(.01),-.088-.022*v),(.0970+j(.003),1.140+j(.015),-.094-.020*v)]
+            v=(o-.42)/.58; fr_=[(.0925+.002*v+j(.001),1.402,.004-.046*v),(.0945+.001*v,1.360,-.020-.040*v),(.0890+.003*v,1.310,-.050-.032*v),(.0915+.003*v,1.250,-.074-.026*v),(.0950+.003*v+j(.002),1.190+j(.01),-.088-.022*v),(.0970+j(.003),1.140+j(.015),-.094-.020*v)]
             lock(0,0,0,.0080,strands=6,minis=14,fray=.35,cutm=.26,cutp=1.2,path=framed(s,on,fr_,58)[:5]+((78+16*v)*s,))
     for k in range(3): # ごく細い後れ毛
         on=[(38+9*k,33-7*k,.004),(46+9*k,25-7*k,.010),(57+7*k,12-6*k,.011),(64+6*k,-4-4*k,.011)]; fr_=[(.078+.002*k,1.405,.052-.006*k),(.083,1.36,.056),(.080,1.318+.01*k,.066)]
@@ -160,11 +160,11 @@ for i in rng.choice(edge,2300,replace=True):
     ln=rng.uniform(.018,.075)*np.clip(.55+(sv[i]+3)/6,.5,1); n=8; p=Y[i]+N[i]*.0002+rng.normal(0,.0016,3); s0_,n0_=sd(p); p=p+n0_*(.0003-s0_); d=flow(Y[i][None],N[i][None])[0]+N[i]*rng.uniform(.10,.35)+rng.normal(0,.10,3); d/=np.linalg.norm(d); Pq=[p]
     for k in range(n-1):
         s_,nq=sd(p); f_=flow(p[None],nq[None])[0]; d=d*.7+f_*.3; d/=np.linalg.norm(d); p=p+d*ln/(n-1); s_,nq=sd(p); p=p+nq*max(0,.0010+.0045*k/n-s_); Pq.append(p)
-    Pq=np.array(Pq); tt=np.gradient(Pq,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); Hq=hull(Pq,sd(Pq)[1]); Hq-=tt*(Hq*tt).sum(1,keepdims=True); Hq/=np.linalg.norm(Hq,axis=1,keepdims=True); u=np.linspace(0,1,n); az=ang(Y[i])[0]; rad=np.interp(u,[0,.2,.8,1],[.5,1,.9,.3])*rng.uniform(.00016,.00036); tube(F_,Pq,Hq,tt,rad,rad,3,np.column_stack([np.full(n,(az+180)/360),np.zeros(n),np.full(n,rng.random()),np.zeros(n)]),np.column_stack([.35+.5*u,u*.2]))
+    Pq=np.array(Pq); tt=np.gradient(Pq,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); Hq=hull(Pq,sd(Pq)[1]); Hq-=tt*(Hq*tt).sum(1,keepdims=True); Hq/=np.linalg.norm(Hq,axis=1,keepdims=True); u=np.linspace(0,1,n); az=ang(Y[i])[0]; rad=np.interp(u,[0,.2,.8,1],[.5,1,.9,.3])*rng.uniform(.00012,.00026); tube(F_,Pq,Hq,tt,rad,rad,3,np.column_stack([np.full(n,(az+180)/360),np.zeros(n),np.full(n,rng.random()),np.zeros(n)]),np.column_stack([.70+.3*u,.25+u*.2]))
 # --- 産毛・はね毛
 for _ in range(150):
     i=cand[rng.integers(len(cand))]; a,e=az_(i)
-    if e>22 and rng.random()<.92: continue # 頭頂とティアラのまわりに針のような毛を立てない
+    if (e>22 and rng.random()<.92) or (abs(a)<80 and e>0): continue # 頭頂とティアラのまわりに針のような毛を立てない
     P,NN,t,L,free,az=grow(i,rng.uniform(.05,.13),rng.uniform(.007,.012),jit=.02,amp=.010,phase=rng.uniform(0,6)); u=L/L[-1]; rad=.00026*(1-u**2*.8); a=np.column_stack([np.full(len(P),(az+180)/360),free*np.clip(L/.55,0,1),np.full(len(P),rng.random()),np.zeros(len(P))]); b=np.column_stack([np.clip(L/.09,0,1),u]); e=np.unique(np.concatenate([np.arange(0,len(P),2),[len(P)-1]])); tube(F_,P[e],NN[e],t[e],rad[e],rad[e],3,a[e],b[e])
 out['hfine']=fin(F_)
 for k,v in out.items(): print(k,'v',len(v['p']),'tri',len(v['i']))
