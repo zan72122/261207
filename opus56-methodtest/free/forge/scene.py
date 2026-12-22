@@ -56,7 +56,7 @@ def dawn():
     up, mid, low = light(.72, .100, 252, .55), light(.86, .066, 238, .92), light(.93, .078, 52, 2.0); C = (np.array(up) * v + np.array(mid) * (1 - v)) * (1 - w) + np.array(low) * w; P = np.stack([X, Y, 0 * X - 7.2], -1).reshape(-1, 3); q = np.arange(n * n).reshape(n, n); I = np.concatenate([np.stack([q[:-1, :-1], q[1:, :-1], q[1:, 1:]], -1).reshape(-1, 3), np.stack([q[:-1, :-1], q[1:, 1:], q[:-1, 1:]], -1).reshape(-1, 3)]); mesh('dawn', P, I, C=C.reshape(-1, 3))
 def lights():
     return [panel(SUN, AIM, .95, .95, light(.95, .058, 64, 600), cam=False, wide=6.5),                                  # 鍵：朝日（左手前の高窓を通る・暖色）
-            panel([-2.15, 1.40, .95], [.58, 1.50, .10], .28, .42, light(.97, .038, 70, 34), cam=False, focus=5),             # 高窓の返し：瞳に映る小さな窓（位置は視線と画角の反射から逆算）
+            panel([-2.12, 1.22, 1.02], [.58, 1.50, .10], .52, .86, light(.97, .038, 70, 19), cam=False, focus=5),             # 高窓の返し：瞳に映る小さな窓（位置は視線と画角の反射から逆算）
             dict(p=[-2.6, 4.6, -4.8], u=[4.6, 0, 0], v=[0, 0, 5.4], le=light(.84, .072, 250, .62), cam=False),                # 天窓：雪の天井から降りる青い空
             dict(p=[3.4, 1.4, 3.2], u=[0, 2.0, 0], v=[-.9, 0, 1.4], le=light(.82, .075, 262, 1.6), cam=False),               # 充填：右手前からの寒色
             dict(p=[-3.1, .15, -4.6], u=[0, .5, 0], v=[0, 0, 2.6], le=light(.66, .13, 300, .8), cam=False)]                  # 側廊の足元に菫色（原画の広間の色）
