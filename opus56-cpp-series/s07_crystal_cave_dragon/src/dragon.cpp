@@ -100,7 +100,12 @@ void buildDragon(World&w){Scene&S=w.s;Pose&o=P();Xf X=o.W,HX=o.W*o.Hd;
   {Mesh q=b;for(auto&p:q.P)p=X.pt(p);for(auto&n:q.N)n=normalize(X.nrm(n));S.add(q,mSk);}
   // ---------------- tongue & teeth (head space) ----------------
   {auto tf=[](vec3 p){vec3 j=toJaw(p);float d=sdEll(j,{0,-.0385f,.076f},{.0225f,.0085f,.0400f});d=smin(d,sdEll(j,{0,-.0345f,.106f},{.0180f,.0068f,.0175f}),.012f);return d+.0022f*gauss(j.x,.0035f)*smooth(.05f,.09f,j.z);};Mesh t=smoothMesh(tf,{-.035f,-.09f,.02f},{.035f,.02f,.15f},gDetail<.8f?.0016f:.0009f);Mesh q;q.append(t,HX);S.add(q,mTo);
-   Mesh th=lathe({{1e-5f,-1.f},{.22f,-.86f},{.48f,-.45f},{.62f,.0f},{.64f,.5f}},18);Mesh all;for(int s:{1,-1}){all.append(th,HX*xfT({s*.0270f,-.0290f,.1130f})*xfR({0,0,1},s*.10f)*xfS(.0052f));all.append(th,HX*xfT({s*.0125f,-.0275f,.1250f})*xfS(.0030f));}S.add(all,mTt);}
+   Mesh th=lathe({{1e-5f,-1.f},{.22f,-.86f},{.48f,-.45f},{.62f,.0f},{.64f,.5f}},18);Mesh all;
+   // each tooth grows from just inside the upper lip: search the lip edge at its x (where the skin suddenly gives way to the open mouth)
+   auto hitZ=[&](float x,float y){float z=.20f;for(int i=0;i<400&&z>0;i++){float d=headSDF({x,y,z});if(d<.0002f)return z;z-=std::max(d*.6f,.0003f);}return 0.f;};
+   auto tooth=[&](float x,float r,float lean){float pz=hitZ(x,-.004f),y=-.004f;for(;y>-.075f;y-=.0004f){float z=hitZ(x,y);if(pz-z>.0055f)break;pz=z;}all.append(th,HX*xfT({x,y+r*.10f,pz-r*.64f-.0012f})*xfR({0,0,1},lean)*xfS(r));};
+   for(int s:{1,-1}){tooth(s*.0275f,.0056f,s*.10f);tooth(s*.0125f,.0034f,0);}
+   S.add(all,mTt);}
   // ---------------- eyes ----------------
   {const float R=ER,ri=.80f*R;float zl=std::sqrt(R*R-ri*ri);Medium cm;cm.ior=1.376f;cm.sigA=vec3(.5f,.4f,.4f);int dc=S.medium(cm);
    Material sc;sc.name="dragonIris";sc.eval=[=](const Hit&h,Surf&s){vec3 p=h.po;float r=std::sqrt(p.x*p.x+p.y*p.y),a=std::atan2(p.y,p.x);

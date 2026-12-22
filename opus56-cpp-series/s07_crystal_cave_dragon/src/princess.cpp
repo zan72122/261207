@@ -42,6 +42,12 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
     for(int it=0;it<IT;it++){auto P0=H.P;for(auto&[v,k]:z){vec3 m(0);for(auto n:nb[v])m+=P0[n];H.P[v]=mix(P0[v],m/float(nb[v].size()),k);}}
     printf("mouth corners %.3f %.3f %.3f / %.3f, %zu skin points relaxed\n",c[0].x,c[0].y,c[0].z,c[1].x,z.size());}
   H.rig();
+  { // fingertips: the slimming targets sharpen them into cones; give each last joint a round, softly padded end
+    const float K=E2("TIPK",1.f);int body=H.gid["body"];std::vector<char> in(H.P.size(),0);for(auto&f:H.F)if(f.grp==body)for(auto v:f.v)in[v]=1;
+    for(const char*sd:{".L",".R"})for(int f=1;f<=5;f++){int bi=H.b("finger"+std::to_string(f)+"-3"+sd);vec3 h=H.B[bi].h,d=normalize(H.B[bi].t-h);std::vector<std::array<float,3>> q;std::vector<uint32_t> id;float tm=0;
+      for(size_t v=0;v<H.P.size();v++)if(in[v]){float w=0;for(auto&e:H.wt[v])if(e.first==bi)w+=e.second;if(w<.35f)continue;vec3 r=H.P[v]-h;float t=dot(r,d);q.push_back({t,length(r-d*t),w});id.push_back(v);tm=std::max(tm,t);}
+      float R=0;int n=0;for(auto&e:q){float u=e[0]/tm;if(u>.30f&&u<.60f){R+=e[1];n++;}}if(!n)continue;R/=n;if(f==1&&getenv("TIPS")){printf("tip %s len %.3f R %.3f:",sd,tm,R);for(auto&e:q)printf(" %.2f/%.3f",e[0]/tm,e[1]);printf("\n");}
+      for(size_t k=0;k<q.size();k++){float u=q[k][0]/tm,r=q[k][1];if(u<.45f||r<.004f)continue;float x=sat((u-.45f)/.55f),want=R*.96f*std::pow(std::max(0.f,1-std::pow(x,3.2f)),.5f);if(want>r){float m=mix(1.f,want/r,K*smooth(.45f,.62f,u));m=std::min(m,1.7f);vec3 b=h+d*q[k][0];H.P[id[k]]=b+(H.P[id[k]]-b)*m;}}}}
   // kneeling: the pelvis is lowered, legs stay hidden under the gown. Body faces the dragon, turned about 50 deg from the camera axis.
   const float YAW=58;H.world=xfR({0,1,0},YAW*PI/180)*xfS(.1f);{vec3 pv=H.world.pt(H.jc("joint-pelvis"));H.world=xfT(vec3(gPrincessAt.x,.330f,gPrincessAt.z)-pv)*H.world;}
   auto LRr=[&](const char*b,vec3 ax,float d){H.rot(b,ax,d);};
