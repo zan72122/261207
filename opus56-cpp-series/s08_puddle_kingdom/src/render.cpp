@@ -161,7 +161,7 @@ struct Renderer {
       if(mt.kind==MK::HAIR){
         vec3 wo=-ray.d;Frame f;f.t=h.T;vec3 nn=wo-h.T*dot(wo,h.T);nn=normalize(nn);f.n=nn;f.b=cross(f.n,f.t);vec3 b=f.b; // local: x=T,y=b,z=n
         float hh=clampf(h.v,-.98f,.98f); auto toL=[&](vec3 v){return vec3(dot(v,h.T),dot(v,b),dot(v,nn));};
-        HairBSDF H(hh,s.hairSigma,s.hairBm,s.hairBn);vec3 wol=toL(wo);
+        HairBSDF H(hh,s.hairSigma,s.hairBm,s.hairBn);H.eta=1+.55f*s.spec;vec3 wol=toL(wo);
         if(!avDone){avDone=true;av.alb=avb*s.base;av.nrm=h.ns;av.depth=h.t;}
         hadDiff=true;float off=std::max(h.radius*2.2f,2e-5f);
         LSample ls;if(sampleLight(h.p,nn,false,sm,ls)){float pb;vec3 fv=H.eval(wol,toL(ls.wi),pb);if(maxc(fv)>0){vec3 T=shadow(h.p+ls.wi*off,ls.wi,ls.dist-off,ms,false,chan);if(maxc(T)>0){float w=ls.mis?ls.pdf/(ls.pdf+pb):1;add(T*ls.L*fv*(w/ls.pdf));}}}

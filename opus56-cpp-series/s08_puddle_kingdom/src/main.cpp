@@ -18,7 +18,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
 static void lights(World&w,vec3 cam){Scene&s=w.s;buildSky(s);
   s.sun.dir=SUNDIR;s.sun.sinA=.010f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.075f,66,E("SI",13.f));
   auto soft=[&](vec3 c,vec3 t,float hu,float hv,vec3 L,float sp){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hu,v*hv,L,false,sp);auto&q=s.quads.back();if(dot(t-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}};
-  soft({E("KX",-2.4f),E("KY",2.7f),E("KZ",3.6f)},{.60f,1.35f,.1f},.85f,.70f,lightcol(.016f,55,E("KI",19.f)),.30f);          // warm bounce from the sunlit square, camera left
+  soft({E("KX",-2.4f),E("KY",2.7f),E("KZ",3.6f)},{.60f,1.35f,.1f},.85f,.70f,lightcol(.016f,55,E("KI",25.f)),.30f);          // warm bounce from the sunlit square, camera left
   // eye light: the bright puddle mirrored in both irises. It is placed per camera so that its reflection sits high on the iris.
   if(E("EI",5.f)>0){Princess&P=princess();vec3 C=(P.eyeC[0]+P.eyeC[1])*.5f,g=normalize(P.eyeAxis[0]+P.eyeAxis[1]),x=normalize(cross(vec3(0,1,0),g)),y=cross(g,x),v=normalize(cam-C);float R=P.eyeR,rc=.525f*R,bul=.0027f*R/.012f,Rc=(rc*rc+bul*bul)/(2*bul),a=E("EU",-.16f)*.5f*R,b=E("EV",.40f)*.5f*R;vec3 n=normalize(x*a+y*b+g*std::sqrt(Rc*Rc-a*a-b*b)),d=n*(2*dot(v,n))-v;printf("eye light from %.2f %.2f %.2f\n",d.x,d.y,d.z);soft(C+d*1.9f,C,.29f,.36f,lightcol(.012f,70,E("EI",3.6f)),.16f);}
   soft({-2.3f,1.35f,4.3f},KING+vec3(.05f,.20f,.1f),.40f,.30f,lightcol(.030f,72,E("FI",11.f)),.12f); // the same bounce light, reaching the little town
