@@ -2,6 +2,8 @@
 #include "world.h"
 #include "bodysdf.h"
 #include "bsdf.h"
+#include "dressdata.h"
+#include <embree4/rtcore.h>
 void VoxSDF::build(const std::vector<vec3>&P,const std::vector<vec3>&N,vec3 l,vec3 u,float H){lo=l;h=H;nx=(u.x-l.x)/H+1;ny=(u.y-l.y)/H+1;nz=(u.z-l.z)/H+1;size_t n=(size_t)nx*ny*nz;std::vector<int> c(n,-1);std::vector<float> dd(n,1e9f);auto id=[&](int x,int y,int z){return (size_t)(z*ny+y)*nx+x;};auto cp=[&](int x,int y,int z){return lo+vec3(x,y,z)*h;};
   for(size_t v=0;v<P.size();v++){vec3 q=(P[v]-lo)/h;for(int k=0;k<2;k++)for(int j=0;j<2;j++)for(int i=0;i<2;i++){int x=(int)std::floor(q.x)+i,y=(int)std::floor(q.y)+j,z=(int)std::floor(q.z)+k;if(x<0||y<0||z<0||x>=nx||y>=ny||z>=nz)continue;float e=length2(cp(x,y,z)-P[v]);size_t w=id(x,y,z);if(e<dd[w]){dd[w]=e;c[w]=v;}}}
   for(int pass=0;pass<2;pass++)for(int s=0;s<8;s++){int sx=s&1?1:-1,sy=s&2?1:-1,sz=s&4?1:-1;for(int kk=0;kk<nz;kk++)for(int jj=0;jj<ny;jj++)for(int ii=0;ii<nx;ii++){int x=sx>0?ii:nx-1-ii,y=sy>0?jj:ny-1-jj,z=sz>0?kk:nz-1-kk;size_t w=id(x,y,z);vec3 p=cp(x,y,z);auto tr=[&](int a,int b,int e){if(a<0||b<0||e<0||a>=nx||b>=ny||e>=nz)return;int v=c[id(a,b,e)];if(v<0)return;float q=length2(p-P[v]);if(q<dd[w]){dd[w]=q;c[w]=v;}};tr(x-sx,y,z);tr(x,y-sy,z);tr(x,y,z-sz);}}
@@ -29,6 +31,10 @@ static Path march(vec3 root,vec3 n,vec3 Q,float len,int steps,float lift,Rng&r,b
     o.p.push_back(p);}
   (void)wisp;return o;}
 static vec3 at(const Path&p,float t){return catmull(p.p,t);}
+// hair that would pierce the puff sleeves is tucked under them: a strand ends where it first crosses the cloth
+static void tuckUnderSleeves(std::vector<Curves*> cs){if(gDress.sleeves.empty())return;RTCDevice dv=rtcNewDevice(nullptr);RTCScene sc=rtcNewScene(dv);for(auto&m:gDress.sleeves){RTCGeometry g=rtcNewGeometry(dv,RTC_GEOMETRY_TYPE_TRIANGLE);auto*v=(float*)rtcSetNewGeometryBuffer(g,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,12,m.P.size());for(size_t i=0;i<m.P.size();i++){v[i*3]=m.P[i].x;v[i*3+1]=m.P[i].y;v[i*3+2]=m.P[i].z;}auto*f=(unsigned*)rtcSetNewGeometryBuffer(g,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT3,12,m.F.size());for(size_t i=0;i<m.F.size();i++)for(int k=0;k<3;k++)f[i*3+k]=m.F[i][k];rtcCommitGeometry(g);rtcAttachGeometry(sc,g);rtcReleaseGeometry(g);}rtcCommitScene(sc);
+  for(auto*c:cs){std::vector<uint32_t> I;std::vector<vec4> A;bool cut=false;for(size_t i=0;i<c->I.size();i++){uint32_t s=c->I[i];if(i==0||s!=c->I[i-1]+1)cut=false;if(!cut){vec4 a=c->P[s+1],b=c->P[s+2];vec3 o(a.x,a.y,a.z),d=vec3(b.x,b.y,b.z)-o;RTCRay r{};r.org_x=o.x;r.org_y=o.y;r.org_z=o.z;r.dir_x=d.x;r.dir_y=d.y;r.dir_z=d.z;r.tnear=0;r.tfar=1;r.mask=~0u;rtcOccluded1(sc,&r);if(r.tfar<0)cut=true;}if(!cut){I.push_back(s);A.push_back(c->A[i]);}}c->I=I;c->A=A;}
+  rtcReleaseScene(sc);rtcReleaseDevice(dv);}
 void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();const VoxSDF&F=bodyField();
   // scalp triangles with rest coordinates
   PolyMesh pm;pm.P=H.W;pm.V.assign(3,std::vector<float>(H.P.size()));for(size_t i=0;i<H.P.size();i++)for(int c=0;c<3;c++)pm.V[c][i]=H.P[i][c];int body=H.gid["body"];for(auto&f:H.F)if(f.grp==body){bool k=false;for(auto v:f.v)if(H.P[v].y>5.7f&&scalpMask(H.P[v])>-.3f&&!(sampleMask(H.mEars,H.VT[f.t[0]])>.3f))k=true;if(k)pm.F.push_back(f.v);}pm=catmullClark(catmullClark(pm));Mesh sm=triangulate(pm);
@@ -85,5 +91,6 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
   Curves ws;{Rng r(77);for(int k=0;k<(gDetail<.8f?500:1300);k++){vec3 p,n,Q;int g=0;do{sample(r,p,n,Q);}while(!(scalpMask(Q)<.16f&&Q.z>.35f)&&++g<4000);bool lng=false;Rng rr(k/14+3);float L=lng?rr.f(.14f,.26f):r.f(.005f,.017f);float s=Q.x>PART?1:-1;std::vector<vec3> pts;vec3 x=p;vec3 d=normalize(n*.03f+hfm.X.vec(normalize(vec3(s*.45f,.25f,-.75f)))*.9f);float ph=rr.f(0,6.28f);int M=lng?26:9;for(int i=0;i<=M;i++){pts.push_back(x);float t=i/float(M);d=normalize(d+vec3(0,-1,0)*(lng?.16f:.05f)+hfm.X.vec(vec3(s*std::cos(t*9+ph),0,std::sin(t*9+ph)))*(lng?.10f:.02f)+vec3(r.n(),r.n(),r.n())*.035f);x+=d*(L/M);float D=F(x);float mn=lng?.004f:.0006f;if(!lng&&D>.0022f)x-=F.grad(x)*(D-.0022f);if(D<mn)x+=F.grad(x)*(mn-D);}ws.strand(pts,[&](float t){return rad*.8f*(1-.8f*t);},r.f(),.75f);}}
   // peach fuzz on cheeks/jaw/arms is far below pixel size except at grazing silhouettes: skip here
   Material m;m.name="hair";m.kind=MK::HAIR;m.eval=[](const Hit&h,Surf&s){float tone=h.A.w,r=h.A.z,t=h.uv.x;vec3 c=mix(oklch(.47f,.092f,50),oklch(.76f,.105f,70),sat(tone*.95f+.18f*(r-.5f)));c=mix(oklch(.36f,.070f,45),c,smooth(0.f,.18f,t));c=mix(c,oklch(.78f,.090f,72),.35f*smooth(.55f,1.f,t));s.base=c;s.hairSigma=hairSigmaFromColor(c,.3f);s.hairBm=.20f;s.hairBn=.28f;};int mh=S.mat(m);
+  tuckUnderSleeves({&main,&fl});
   S.add(main,mh);S.add(br,mh);S.add(fl,mh);S.add(ws,mh);printf("hair %zu segs\n",main.I.size()+br.I.size()+ws.I.size());
 }
