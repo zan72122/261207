@@ -113,7 +113,7 @@ export class Stage {
   buildLand() {
     // 街灯の置き場所（夜の明かりだまりは頂点に焼き込む）
     const o = {}, R = rng(5); this.lamps = [];
-    for (const e of EL) for (let s = 1.1; s < e.len - .8; s += .2) { const last = this.lamps.reduce((b, l) => Math.min(b, Math.hypot(l.x - (e.at(s, .98, o), o.x), l.z - o.z)), 99); if (last < 4.1) continue; for (const lat of [.98, -.98]) { e.at(s, lat, o); if (onBridge(e, s, .7) || pathDist(o.x, o.z, e) < .95 || HOUSES.some(h => Math.hypot(h.x - o.x, h.z - o.z) < 1.35 || (h.edge === e && Math.abs(h.js - s) < .9 && h.lat * lat > 0)) || ground(o.x, o.z) < .5 || Math.hypot(o.x - LEVER.x, o.z - LEVER.z) < 1.1) continue; this.lamps.push({ x: o.x, z: o.z, y: ground(o.x, o.z), s, e }); break; } }
+    for (const e of EL) for (let s = 1.1; s < e.len - .8; s += .2) { const last = this.lamps.reduce((b, l) => Math.min(b, Math.hypot(l.x - (e.at(s, .98, o), o.x), l.z - o.z)), 99); if (last < 4.1) continue; for (const lat of [.98, -.98]) { e.at(s, lat, o); if (onBridge(e, s, .7) || pathDist(o.x, o.z, e) < .95 || HOUSES.some(h => Math.hypot(h.x - o.x, h.z - o.z) < 1.35 || (h.edge === e && Math.abs(h.js - s) < .9 && h.lat * lat > 0)) || ground(o.x, o.z) < .5 || Math.abs(ground(o.x + .2, o.z) - ground(o.x - .2, o.z)) > .16 || Math.abs(ground(o.x, o.z + .2) - ground(o.x, o.z - .2)) > .16 || Math.hypot(o.x - LEVER.x, o.z - LEVER.z) < 1.1) continue; this.lamps.push({ x: o.x, z: o.z, y: ground(o.x, o.z), s, e }); break; } }
     this.lights = [...this.lamps.map(l => ({ x: l.x, y: l.y + 1.3, z: l.z, k: 1 })), ...HOUSES.map(h => ({ x: h.x + Math.sin(h.yaw) * 1.15, y: h.y + .7, z: h.z + Math.cos(h.yaw) * 1.15, k: .9 })), { x: 0, y: 4.6, z: 0, k: 2.4 }];
     const n = TN + 1, cs = 2 * TS / TN, pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), fx = new Float32Array(n * n * 3), mt = new Float32Array(n * n * 2), H = (i, j) => TH[clamp(i, 0, TN) + clamp(j, 0, TN) * n];
     const g1 = ok(.80, .145, 128), g2 = ok(.72, .14, 138), g3 = ok(.86, .13, 115), sand = ok(.90, .06, 85), wet = ok(.80, .06, 80), rock = ok(.70, .045, 60), rock2 = ok(.80, .05, 75), bed = ok(.72, .06, 190), c = new THREE.Color();
@@ -135,7 +135,7 @@ export class Stage {
   // 道：接地計算と同じサンプル列・同じ三角形で張る。まるい光の点が進む向きに流れる
   buildPaths() {
     this.paths = {}; this.beatU = { value: 0 };
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const q = cv.getContext('2d'), R = rng(9); q.fillStyle = '#d8bfa4'; q.fillRect(0, 0, 256, 256);
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const q = cv.getContext('2d'), R = rng(9); q.roundRect ||= q.rect; q.fillStyle = '#d8bfa4'; q.fillRect(0, 0, 256, 256);
     // 丸石の模様（継ぎ目なし）
     for (let r = 0; r < 6; r++) for (let k = 0; k < 5; k++) { const w = 256 / 5, h = 256 / 6, x = (k + (r % 2 ? .5 : 0)) * w, y = r * h, t = R(), L = 84 + R() * 11; for (const ox of [0, -256]) { q.fillStyle = `hsl(${30 + t * 16},${38 + t * 16}%,${L}%)`; q.beginPath(); q.roundRect(x + ox + 3.5, y + 3.5, w - 7, h - 7, 13); q.fill(); q.fillStyle = 'rgba(255,255,255,.28)'; q.beginPath(); q.roundRect(x + ox + 8, y + 6, w - 20, h * .3, 7); q.fill(); } }
     const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; const lat = [-HW - .05, -HW, -.21, .21, HW, HW + .05], o = {};
@@ -151,7 +151,7 @@ export class Stage {
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vS;varying float vL;uniform float uOn,uOff,uTime,uNight,uBeat;uniform vec3 uLamp;uniform sampler2D cob;')
           .replace('#include <color_fragment>', 'vec3 cb=texture2D(cob,vS*vec2(.8,.8)+.5).rgb;float ax=abs(vS.x);diffuseColor.rgb=mix(cb*vec3(1.,.93,.86),vec3(.93,.80,.62),smoothstep(.50,.53,ax));diffuseColor.rgb*=1.-.18*smoothstep(.47,.5,ax)*(1.-smoothstep(.5,.53,ax));')
           .replace('#include <emissivemap_fragment>', `float st=vS.y+uOff;vec2 dq=vec2(vS.x,(fract(st/.8)-.5)*.8);float dd=smoothstep(.17,.12,length(dq));float pu=pow(.5+.5*cos(6.2832*(floor(st/.8)/6.-uBeat*.25)),5.);
-            diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.62,.55,.5),vec3(1.,.62,.12),uOn),dd*mix(.30,1.,uOn));totalEmissiveRadiance+=vec3(1.,.66,.18)*dd*uOn*(.3+pu*2.2)*(1.+uNight*.6)+diffuseColor.rgb*uLamp*vL*uNight*1.5;`);
+            diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.62,.55,.5),vec3(1.,.62,.12),uOn),dd*mix(.30,1.,uOn));totalEmissiveRadiance+=vec3(1.,.66,.18)*dd*uOn*(.45+pu*2.6)*(1.+uNight*.6)+diffuseColor.rgb*uLamp*vL*uNight*1.5;`);
       };
       m.customProgramCacheKey = () => 'path';
       const me = new THREE.Mesh(g, m); me.receiveShadow = true; me.name = 'path-' + e.id; this.world.add(me); this.paths[e.id] = { mesh: me, on, off };

@@ -61,8 +61,8 @@ export class Sound {
     let b = bk[0]; for (const q of bk) if (Math.abs(q[0] - m) < Math.abs(b[0] - m)) b = q;
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), V = VOICE[voice], t = Math.max(time, c.currentTime); s.buffer = b[1]; s.playbackRate.value = 2 ** ((m - b[0]) / 12);
     const a = V.g * vel; g.gain.setValueAtTime(a, t);
-    if (V.sus) { const e = t + Math.min(dur * SPB, b[1].duration / s.playbackRate.value - .12) * .94; g.gain.setValueAtTime(a, e); g.gain.linearRampToValueAtTime(0, e + .09); s.stop(e + .12); }
-    s.connect(g); g.connect(this.part[bus].g); s.start(t); this.voices++; this.maxV = Math.max(this.maxV, this.voices);
+    if (V.sus) { const e = t + Math.min(dur * SPB, b[1].duration / s.playbackRate.value - .12) * .94; g.gain.setValueAtTime(a, e); g.gain.linearRampToValueAtTime(0, e + .09); V.end = e + .12; }
+    s.connect(g); g.connect(this.part[bus].g); s.start(t); if (V.sus) s.stop(V.end); this.voices++; this.maxV = Math.max(this.maxV, this.voices);
     s.onended = () => { this.voices--; s.disconnect(); g.disconnect(); };
     return true;
   }

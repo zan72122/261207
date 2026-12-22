@@ -26,8 +26,12 @@ const clock = {
   audioBeat() { return this.anchor && snd.on ? this.anchor.beat + (snd.ctx.currentTime - this.anchor.ct) / SPB : null; },
   timeOf(step) { return this.anchor.ct + (step / 4 - this.anchor.beat) * SPB; },
   advance(dt) {
-    const p = this.beat; this.beat += dt / SPB;
-    if (snd.on) { if (!this.anchor) this.anchor = { ct: snd.ctx.currentTime + .05, beat: p }; const lat = Math.min(.25, (snd.ctx.outputLatency || snd.ctx.baseLatency || 0)), tg = this.audioBeat() - lat / SPB, er = tg - this.beat; if (er > .7) this.beat = tg; else this.beat = Math.max(p, this.beat + er * Math.min(1, dt * 4)); }
+    const p = this.beat;
+    // 画面を離れて戻った直後など、音がまた動き出すまで少しだけ待つ（同じ基準のまま続ける）
+    if (!snd.on && this.anchor && (this.grace = (this.grace || 0) + dt) < .8) return 0;
+    if (snd.on) this.grace = 0;
+    this.beat += dt / SPB;
+    if (snd.on) { if (!this.anchor) this.anchor = { ct: snd.ctx.currentTime + .05, beat: p }; const lat = Math.min(.25, (snd.ctx.outputLatency || snd.ctx.baseLatency || 0)), tg = this.audioBeat() - lat / SPB, er = tg - this.beat; if (er > .5) this.beat = tg; else this.beat = Math.max(p, this.beat + er * Math.min(1, dt * 4)); }
     else if (!document.hidden) this.anchor = null;
     return this.beat - p;
   },
@@ -38,7 +42,7 @@ function conduct() { // 先読みして音を予約（描画が重くてもず�
   if (document.hidden) return; const ab = clock.audioBeat() ?? clock.beat;
   score.run(ab, .55, (e, step) => {
     const w = e.part === 'box' ? 1 : band[e.part]?.w, live = e.part === 'box' || (w && w.mode !== 'pop'); if (!live) return;
-    if (clock.anchor && snd.on) { const t = clock.timeOf(step); if (snd.play(e.part, e.m, t, e.dur, e.vel)) { stat.notes[e.part] = (stat.notes[e.part] || 0) + 1; const g = (t - clock.anchor.ct) / SPB * 4 + clock.anchor.beat * 4; stat.maxErr = Math.max(stat.maxErr, Math.abs(g - Math.round(g))); } }
+    if (clock.anchor && snd.on) { const t = clock.timeOf(step); if (snd.play(e.part, e.m, t, e.dur, e.v)) { stat.notes[e.part] = (stat.notes[e.part] || 0) + 1; const g = (t - clock.anchor.ct) / SPB * 4 + clock.anchor.beat * 4; stat.maxErr = Math.max(stat.maxErr, Math.abs(g - Math.round(g))); } }
     if (e.part !== 'box') band[e.part].a.note(step / 4, e.m); showQ.push([step / 4, e.part, e.m]);
   });
 }
@@ -52,7 +56,10 @@ const parade = new Parade({
   join(w, n) { const a = zoo[w.kind]; snd.level(a.part, 1, .25); a.hop(3.4); parade.surf(w, w.d, w.lat, O); confetti.burst(O.x, O.y + 1.8, O.z, 46, 3.4); sparks.twinkle(O.x, O.y + 1.4, O.z, 22, 2.6); [0, 1, 2, 3, 4].forEach((k, i) => snd.fx('box', chordNote(k + 2), .7, i * .07)); parade.members.forEach((m, i) => setTimeout(() => zoo[m.kind]?.hop(2.3), i * 90)); joinT = 2.5; },
   land(g) { const q = gates[parade.gates.indexOf(g)]; snd.fx('thud', 60, .9); sparks.puff(q.c.x, q.c.y, q.c.z, 8, 1.3); sparks.twinkle(q.c.x, q.c.y + .3, q.c.z, 12, 2); },
 });
-const addAnimal = (kind, w) => { const a = new Animal(kind, st); zoo[kind] = a; band[a.part] = { a, w }; a.w = w; return a; };
+// 動物は遊んでいる裏で先に1体ずつ作っておき、登場の瞬間にひっかからないようにする
+const stock = {}, show = (a, v) => { for (const m of [a.g, ...a.feet, ...a.legs]) m.visible = v; };
+function stockUp() { const h = houses.find(h => !stock[h.kind] && !zoo[h.kind]); if (h) show(stock[h.kind] = new Animal(h.kind, st), false); }
+const addAnimal = (kind, w) => { const a = stock[kind] || new Animal(kind, st); show(a, true); zoo[kind] = a; band[a.part] = { a, w }; a.w = w; return a; };
 addAnimal('bear', parade.members[0]); snd.level('drum', 1);
 { // 起動時の道あと：くまが歩いてきたところに少しだけ花
   for (const s of [E.b3, E.c3]) garden.pass(s, s === E.b3 ? s.len - 5 : 0, s === E.b3 ? 1e9 : .3); }
@@ -65,7 +72,7 @@ function windHouse(h, amt = 1) {
   if (h.wind >= 3 - 1e-6) release(h);
 }
 function release(h) {
-  h.wind = 0; h.busy = 2.2; h.openT = 1; h.unwind = 2.2; h.sqV += 3; snd.fx('pop', 60, .9, .12); [0, 1, 2, 3].forEach(i => snd.fx('box', chordNote(3 + i), .8, .12 + i * .08));
+  helper.first = false; h.wind = 0; h.busy = 2.2; h.openT = 1; h.unwind = 2.2; h.sqV += 3; snd.fx('pop', 60, .9, .12); [0, 1, 2, 3].forEach(i => snd.fx('box', chordNote(3 + i), .8, .12 + i * .08));
   if (h.state === 0) { h.state = 1; const w = parade.call(h.def); if (!zoo[h.kind]) addAnimal(h.kind, w); }
   else { const a = zoo[h.kind]; for (let i = 0; i < 3; i++) setTimeout(() => sparks.balloon(h.x + (i - 1) * .3, h.y + h.keyY + .5, h.z, PARTY[(h.i + i * 2) % 7]), i * 260); confetti.burst(h.x + Math.sin(h.yaw) * 1.2, h.y + 1.1, h.z + Math.cos(h.yaw) * 1.2, 46, 3.6); if (a.w.mode === 'march') { a.twirl = true; a.hop(4.6); } a.solo = 8; snd.level(a.part, 1.55, .1); day.push += 6; }
 }
@@ -134,7 +141,7 @@ const px = (p) => { loc2ndc(p, W); return [(W.x * .5 + .5) * st.w, (-W.y * .5 + 
 
 // ── さわる：ぜんまい・橋・レバーは「仕掛け」、ほかは全部「島を回す」。押した瞬間にどちらかへ決め、最後まで混ざらない
 const ptr = new Map(), ray = { o: new THREE.Vector3(), d: new THREE.Vector3() };
-function setRay(x, y) { st.world.updateMatrixWorld(); V.set(x / st.w * 2 - 1, 1 - y / st.h * 2, .5).unproject(st.cam); ray.o.copy(st.cam.position); ray.d.copy(V).sub(ray.o).normalize(); const inv = W, m = MI.copy(st.world.matrixWorld).invert(); ray.o.applyMatrix4(m); ray.d.transformDirection(m); return inv; }
+function setRay(x, y) { st.world.rotation.y = cam.yaw; st.world.updateMatrixWorld(); V.set(x / st.w * 2 - 1, 1 - y / st.h * 2, .5).unproject(st.cam); ray.o.copy(st.cam.position); ray.d.copy(V).sub(ray.o).normalize(); const inv = W, m = MI.copy(st.world.matrixWorld).invert(); ray.o.applyMatrix4(m); ray.d.transformDirection(m); return inv; }
 const MI = new THREE.Matrix4();
 const seaHit = () => { const t = (.2 - ray.o.y) / ray.d.y; return ray.d.y < -.02 ? [ray.o.x + ray.d.x * t, ray.o.z + ray.d.z * t] : null; };
 function landT() { for (let t = cam.D - 20; t < cam.D + 26; t += .12) { const x = ray.o.x + ray.d.x * t, y = ray.o.y + ray.d.y * t, z = ray.o.z + ray.d.z * t; if (Math.abs(x) < TS && Math.abs(z) < TS && y < Math.max(0, ground(x, z))) return t; if (y < -1) return t; } return 1e9; }
@@ -203,8 +210,8 @@ const helper = {
 
 // ── 毎こま
 let T0 = performance.now(), time = 0, slow = 0, frames = 0, panT = 0;
-function logic(dt) {
-  time += dt; idle += dt; const p = clock.beat, db0 = clock.advance(dt); let left = db0, b = p; const n = Math.max(1, Math.min(60, Math.ceil(db0 / .2)));
+function logic(dt, raw = dt) {
+  time += dt; idle += dt; const p = clock.beat, db0 = clock.advance(Math.min(raw, 1)); let left = db0, b = p; const n = Math.max(1, Math.min(60, Math.ceil(db0 / .2)));
   for (let i = 0; i < n; i++) { const db = left / (n - i); left -= db; b += db; const h = dt / n; parade.update(b, db, h); for (const k in zoo) { const a = zoo[k]; a.update(a.w, parade, b, h, O); if (a.solo > 0) { a.solo -= db; if (a.solo <= 0) snd.level(a.part, 1, .4); } } }
   updateHouses(dt, time); updateDay(dt, time); garden.update(dt, time); confetti.update(dt); joinT = Math.max(0, joinT - dt);
   while (showQ.length && showQ[0][0] <= clock.beat) { const [bt, part, m] = showQ.shift(); if (clock.beat - bt > .5) continue; if (part === 'box') { tower.kick = Math.max(tower.kick || 0, .25); if (Math.floor(bt * 4) % 16 === 0) sparks.note(.6 * Math.sin(bt), tower.y + 2.2, .6 * Math.cos(bt), NCOL.box); continue; } const a = band[part]?.a; if (!a || a.w.mode === 'pop') continue; if (bt - (a.lastN ?? -9) >= (a.solo > 0 ? .5 : 1.9)) { a.lastN = bt; const q = a.g.position; sparks.note(q.x, q.y + 2.05, q.z, NCOL[part]); } }
@@ -216,11 +223,11 @@ function visuals(dt) {
   for (const T of trees.list) if (T.shake) { const s = T.shake; s.t += dt; const [x, z, sc, r] = s.q, k = Math.sin(s.t * 26) * Math.exp(-s.t * 5) * .16; T.m.getMatrixAt(s.i, MI); MI.compose(V.set(x, ground(x, z) - .04, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(k, r, k * .6, 'YXZ')), W.setScalar(sc)); T.m.setMatrixAt(s.i, MI); T.m.instanceMatrix.needsUpdate = true; if (s.t > 1.2) T.shake = null; }
   panT -= dt; if (panT < 0 && snd.on) { panT = .2; for (const k in band) { loc2ndc(band[k].a.g.position, W); snd.pan(k, W.x); } }
 }
-let auto = true, ema = 16;
+let auto = true, ema = 16, tick = 0;
 function frame(now) {
-  requestAnimationFrame(frame); if (!auto) return; const raw = (now - T0) / 1000; T0 = now; const dt = clamp(raw, .001, .1); prepare(snd.on ? 5 : 9);
+  requestAnimationFrame(frame); if (!auto) return; const raw = (now - T0) / 1000; T0 = now; const dt = clamp(raw, .001, .1); prepare(snd.on ? 5 : 9); if (++tick % 14 === 0) stockUp();
   if (st.w !== window.innerWidth || st.h !== window.innerHeight) st.resize();
-  conduct(); logic(dt); visuals(dt); st.render();
+  conduct(); logic(dt, raw); visuals(dt); st.render();
   // 重い端末では解像度を少しずつ下げる
   if (raw < .2) { ema = lerp(ema, raw * 1000, .04); if (++frames > 90) { if (ema > 23 && st.pr > 1) { st.pr = Math.max(1, st.pr - .25); st.resize(); frames = 0; } else if (ema > 30 && !slow) { slow = 1; st.sun.shadow.mapSize.set(1024, 1024); st.sun.shadow.map?.dispose(); st.sun.shadow.map = null; frames = 0; } } }
 }
@@ -235,5 +242,10 @@ window.__game = {
   screen: n => { const h = houses.find(h => h.kind === n); if (h) return px(new THREE.Vector3(h.x, h.y + h.keyY + .25, h.z)); if (n === 'lever') return px(new THREE.Vector3(LEVER.x, lever.g.position.y + .4, LEVER.z)); if (n[0] === 'g') { const g = gates[+n[1]], L = g.leaves[0]; return px(L.tips[0].clone().multiplyScalar(.6).applyQuaternion(L.m.quaternion).add(L.H)); } if (zoo[n]) return px(zoo[n].g.position.clone().setY(zoo[n].g.position.y + .9)); },
   pick: (x, y) => { const k = pick(x, y); return { g: k.g && (k.g.kind + (k.g.key ? '' : k.g.i)), rim: k.rim }; },
   auto: v => { auto = v; T0 = performance.now(); }, step: (sec, h = 1 / 30) => { for (let t = 0; t < sec; t += h) { conduct(); logic(h); visuals(h); } st.render(); }, look: (n, a, d, h = .4, up = .7) => { const p = typeof n === 'string' ? (zoo[n] ? zoo[n].g.position : houses.find(q => q.kind === n)) : n, c = st.cam; W.set(p.x, p.y + up, p.z); st.world.updateMatrixWorld(); W.applyMatrix4(st.world.matrixWorld); c.near = .5; c.position.set(W.x + Math.sin(a) * d, W.y + h * d, W.z + Math.cos(a) * d); c.lookAt(W); c.updateProjectionMatrix(); c.updateMatrixWorld(); st.render(); cam.key = ''; }, view: (y, p) => { cam.yaw = y; cam.pt = cam.pitch = p ?? cam.pt; cam.v = 0; },
+  // 実際に描かれている面へ真上から線を落として、靴底とのすき間を測る
+  footGaps: () => { switches.forEach(s => s.model?.set(s.gate.v)); st.world.updateMatrixWorld(true); const rc = new THREE.Raycaster(), t = [st.land, ...Object.values(st.paths).map(p => p.mesh), ...gates.flatMap(g => g.leaves.map(l => l.m)), st.world.getObjectByName('static')], out = [], up = new THREE.Vector3(0, -1, 0); for (const k in zoo) { const a = zoo[k]; if (a.w.mode === 'pop') continue; a.w.feet.forEach((f, i) => { if (f.up || a.jump > 0) return; const p = a.feet[i].getWorldPosition(new THREE.Vector3()); rc.set(p.clone().setY(p.y + .5), up); rc.far = 3; const h = rc.intersectObjects(t, false)[0]; out.push([k, h ? +(p.y - h.point.y).toFixed(4) : 9, a.w.mode, +(a.w.d - (a.w.home ? 0 : parade.loc(a.w.d).d)).toFixed(2), a.w.home ? a.w.home.edge.id : parade.loc(a.w.d).e.id]); }); } return out; },
+  clearance: () => { st.world.updateMatrixWorld(true); const rc = new THREE.Raycaster(), t = [st.land, ...Object.values(st.paths).map(p => p.mesh), st.world.getObjectByName('static'), ...houses.map(h => h.mesh)], up = new THREE.Vector3(0, 1, 0), out = []; for (const e of EL) for (let s = .1; s < e.len; s += .25) for (const l of [-.55, 0, .55]) { e.at(s, l, O); V.set(O.x, O.y + .12, O.z).applyMatrix4(st.world.matrixWorld); rc.set(V, up); rc.far = 6; const h = rc.intersectObjects(t, false)[0]; if (h) out.push([e.id, +s.toFixed(1), l, +(h.distance + .12).toFixed(2), h.object === st.world.getObjectByName('static') ? 'static' : houses.find(q => q.mesh === h.object)?.kind || h.object.name, ...h.point.toArray().map(v => +v.toFixed(2))]); } return out; },
+  march: (sec, h = .05) => { for (let i = 0; i < sec / h; i++) { const p = clock.beat, db = clock.advance(h); parade.update(clock.beat, db, h); } for (const k in zoo) zoo[k].update(zoo[k].w, parade, clock.beat, .02, O); },
+  sim: (sec, h, each) => { const sh = st.setTime; for (let i = 0; i < sec / h; i++) { conduct(); logic(h); each?.(i); } },
   wind: n => { const h = houses.find(h => h.kind === n); for (let i = 0; i < 3; i++) windHouse(h); }, flip: i => flip(switches[i]), quiet: v => { idle = v; }, setDay: (t, ph) => { day.t = t; if (ph) day.phase = ph; }, _: { st, parade, zoo, garden, confetti, clock, snd, score, houses, switches, gates, top, helper, bird, sparks, life, cam },
 };

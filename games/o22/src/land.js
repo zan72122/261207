@@ -95,8 +95,8 @@ const house = (kind, e, deg, r) => {
   return { kind, edge: E[e], s: q.s, side, x, z, y: o.y, off: q.d, yaw: Math.atan2(o.x - x, o.z - z), lat: 1.2 * side };
 };
 export const HOUSES = [
-  house('rabbit', 'c3', 30, 5.3), house('duck', 'a1', 69.5, 7.32), house('cat', 'b1', 110.5, 7.52), house('penguin', 'a2', 191, 7.5),
-  house('elephant', 'b2', 239, 7.7), house('frog', 'a3', 309.5, 7.32), house('fox', 'b3', 350.5, 7.52),
+  house('rabbit', 'c3', 30, 5.3), house('duck', 'a1', 69.5, 7.52), house('cat', 'b1', 110.5, 7.52), house('penguin', 'a2', 191, 7.5),
+  house('elephant', 'b2', 239, 7.7), house('frog', 'a3', 309.5, 7.66), house('fox', 'b3', 350.5, 7.52),
 ];
 // 待つ場所：家の横、道のわき。別の道・海・家にかからない側を選ぶ
 for (const h of HOUSES) {
