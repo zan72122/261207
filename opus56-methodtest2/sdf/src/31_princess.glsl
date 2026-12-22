@@ -121,7 +121,7 @@ void lockY(vec3 p,vec2 c0,vec2 c1,vec2 c2,float y0,float y1,float r0,float amp,f
   if(length(q)*cs>r+.03){ hmin(length(q)*cs-r-.002,vec3(0,1,0),0.); return; }
   // 扁平なリボン状の断面＋ねじれ
   float tw=ph+s*9.; vec2 k=q*rot2(tw); k*=vec2(.80,1.32); 
-  gTip=smoothstep(.60,1.03,t); hmin(max(strands(k,r,r0,s,g,seed,.42)*cs*.80,(t-1.02)*(y0-y1)),normalize(vec3(-dc.x,1.,-dc.y)),seed); gTip=0.;
+  gTip=smoothstep(.60,1.03,t); hmin(max(strands(k,r,r0,s,g,seed,.26)*cs*.80,(t-1.02)*(y0-y1)),normalize(vec3(-dc.x,1.,-dc.y)),seed); gTip=0.;
 }
 void lockB(vec3 p,vec3 A,vec3 B,vec3 C,float r0,float seed,float g){
   vec2 z=bez(p,A,B,C); if(z.x>r0+.03){ hmin(z.x-r0-.002,vec3(0,1,0),0.); return; }

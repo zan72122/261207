@@ -43,7 +43,7 @@ Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
 
 // 肌の下地の色（化粧込み）。q=頭部座標
 vec3 skinCol(vec3 q,vec3 p,float lid){
-  vec3 c=lch(.845,.052,46.); float ax=abs(q.x); vec3 a=vec3(ax,q.yz);
+  vec3 c=lch(.845,.054,38.); float ax=abs(q.x); vec3 a=vec3(ax,q.yz);
   c=mix(c,lch(.79,.085,28.),.55*exp(-(pow((ax-.040)/.017,2.)+pow((q.y+.031)/.013,2.)))*step(-.01,q.z));     // 頬の血色
   c=mix(c,lch(.80,.075,32.),.35*exp(-dot2((a-vec3(0,-.029,.038))/vec3(.009,.008,.012))));                     // 鼻先
   c=mix(c,lch(.80,.065,35.),.25*exp(-pow((q.y+.092)/.010,2.))*step(0.,q.z)*exp(-ax*ax/2e-4));
@@ -78,5 +78,5 @@ vec3 bsdfCos(Mat M,vec3 n,vec3 v,vec3 l,bool specOK){
 float gM1(float x,float b){ return exp(-.5*x*x/(b*b))/(b*2.5066); }
 vec3 hairF(vec3 col,vec3 T,vec3 v,vec3 l,float jit){
   float si=clamp(dot(l,T),-1.,1.),so=clamp(dot(v,T),-1.,1.),ci=sqrt(1.-si*si),co=sqrt(1.-so*so); float cp=dot(l-si*T,v-so*T)/max(ci*co,1e-3); float x=asin(si)+asin(so)+jit*.10;
-  vec3 r=vec3(.075)*gM1(x+.12,.13)*.25*sqrt(sat(.5+.5*cp)); vec3 c1=sqrt(col); r+=c1*.85*gM1(x-.06,.16)*exp(-2.6*(1.+cp))*.42; r+=col*c1*.62*gM1(x-.18,.22)*exp(-2.0*(1.-cp))*.24; r+=col*(.66/PI)*(.62+.38*cp)*ci*.8; return r*ci; }
+  vec3 r=vec3(.075)*gM1(x+.12,.13)*.25*sqrt(sat(.5+.5*cp)); vec3 c1=sqrt(col); r+=c1*.85*gM1(x-.06,.16)*exp(-2.6*(1.+cp))*.42; r+=col*c1*.62*gM1(x-.18,.22)*exp(-2.0*(1.-cp))*.24; r+=col*(.46/PI)*(.62+.38*cp)*ci*.8; return r*ci; }
 #endif

@@ -236,7 +236,7 @@ void lockY(vec3 p,vec2 c0,vec2 c1,vec2 c2,float y0,float y1,float r0,float amp,f
   if(length(q)*cs>r+.03){ hmin(length(q)*cs-r-.002,vec3(0,1,0),0.); return; }
   // 扁平なリボン状の断面＋ねじれ
   float tw=ph+s*9.; vec2 k=q*rot2(tw); k*=vec2(.80,1.32); 
-  gTip=smoothstep(.60,1.03,t); hmin(max(strands(k,r,r0,s,g,seed,.42)*cs*.80,(t-1.02)*(y0-y1)),normalize(vec3(-dc.x,1.,-dc.y)),seed); gTip=0.;
+  gTip=smoothstep(.60,1.03,t); hmin(max(strands(k,r,r0,s,g,seed,.26)*cs*.80,(t-1.02)*(y0-y1)),normalize(vec3(-dc.x,1.,-dc.y)),seed); gTip=0.;
 }
 void lockB(vec3 p,vec3 A,vec3 B,vec3 C,float r0,float seed,float g){
   vec2 z=bez(p,A,B,C); if(z.x>r0+.03){ hmin(z.x-r0-.002,vec3(0,1,0),0.); return; }
@@ -687,7 +687,7 @@ Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
 
 // 肌の下地の色（化粧込み）。q=頭部座標
 vec3 skinCol(vec3 q,vec3 p,float lid){
-  vec3 c=lch(.845,.052,46.); float ax=abs(q.x); vec3 a=vec3(ax,q.yz);
+  vec3 c=lch(.845,.054,38.); float ax=abs(q.x); vec3 a=vec3(ax,q.yz);
   c=mix(c,lch(.79,.085,28.),.55*exp(-(pow((ax-.040)/.017,2.)+pow((q.y+.031)/.013,2.)))*step(-.01,q.z));     // 頬の血色
   c=mix(c,lch(.80,.075,32.),.35*exp(-dot2((a-vec3(0,-.029,.038))/vec3(.009,.008,.012))));                     // 鼻先
   c=mix(c,lch(.80,.065,35.),.25*exp(-pow((q.y+.092)/.010,2.))*step(0.,q.z)*exp(-ax*ax/2e-4));
@@ -722,7 +722,7 @@ vec3 bsdfCos(Mat M,vec3 n,vec3 v,vec3 l,bool specOK){
 float gM1(float x,float b){ return exp(-.5*x*x/(b*b))/(b*2.5066); }
 vec3 hairF(vec3 col,vec3 T,vec3 v,vec3 l,float jit){
   float si=clamp(dot(l,T),-1.,1.),so=clamp(dot(v,T),-1.,1.),ci=sqrt(1.-si*si),co=sqrt(1.-so*so); float cp=dot(l-si*T,v-so*T)/max(ci*co,1e-3); float x=asin(si)+asin(so)+jit*.10;
-  vec3 r=vec3(.075)*gM1(x+.12,.13)*.25*sqrt(sat(.5+.5*cp)); vec3 c1=sqrt(col); r+=c1*.85*gM1(x-.06,.16)*exp(-2.6*(1.+cp))*.42; r+=col*c1*.62*gM1(x-.18,.22)*exp(-2.0*(1.-cp))*.24; r+=col*(.66/PI)*(.62+.38*cp)*ci*.8; return r*ci; }
+  vec3 r=vec3(.075)*gM1(x+.12,.13)*.25*sqrt(sat(.5+.5*cp)); vec3 c1=sqrt(col); r+=c1*.85*gM1(x-.06,.16)*exp(-2.6*(1.+cp))*.42; r+=col*c1*.62*gM1(x-.18,.22)*exp(-2.0*(1.-cp))*.24; r+=col*(.46/PI)*(.62+.38*cp)*ci*.8; return r*ci; }
 #endif
 // ------------------------------------------------------------ 9 経路追跡の状態機械
 // map() の呼び出しは1か所だけ。行進・法線・影・皮下/氷中の散乱を、画素ごとに「状態」として回す
@@ -777,6 +777,7 @@ void main(){
     } else {                                              // 影: 氷と水は薄く色づけて通す
       float d=min(gO,abs(gI)); float e=2.2e-4;
       if(st<sfree){ st+=max(abs(d),2e-4); }
+      else if(gO<e&&gId==HAIR){ sC*=vec3(.60,.47,.33); st+=max(uStrand*.9,6e-4); }         // 明るい髪は光を透かす: 1本ごとに色づきながら弱まる
       else if(gO<e&&!(gId==PANEL)){ sC=vec3(0); st=1e9; }
       else { float stp=max(d*.95,gI<0.?.0022:6e-4); stp=max(stp,st*2e-4); if(gId==PANEL&&gO<.02) stp=max(stp,.03); if(gI<0.) sC*=exp(-(vec3(1.55,.40,.24)*.8*gAb+min(gCloud,6.)*.16)*stp)*(abs(gI)<.004?.985:1.); st+=stp; }
       if(st>=sm||max(sC.x,max(sC.y,sC.z))<1e-3){ L+=ev==0&&depth==0?min(sC,vec3(60)):min(sC,vec3(5)); state=after; if(after==MARCH){ if(ndone) finish=true; else { ro=nro; rd=nrd; thr=nth; med=nmed; spec=nspec; tfree=nfree; tlen+=t; t=0.; steps=0; mask=cull(ro,rd,FAR); od=0.; tau=med==ICE?-log(max(rnd(),1e-6)):(med==FLESH?-log(max(rnd(),1e-6))*.00060:1e9); } } }

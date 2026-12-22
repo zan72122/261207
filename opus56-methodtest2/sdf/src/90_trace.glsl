@@ -51,6 +51,7 @@ void main(){
     } else {                                              // 影: 氷と水は薄く色づけて通す
       float d=min(gO,abs(gI)); float e=2.2e-4;
       if(st<sfree){ st+=max(abs(d),2e-4); }
+      else if(gO<e&&gId==HAIR){ sC*=vec3(.60,.47,.33); st+=max(uStrand*.9,6e-4); }         // 明るい髪は光を透かす: 1本ごとに色づきながら弱まる
       else if(gO<e&&!(gId==PANEL)){ sC=vec3(0); st=1e9; }
       else { float stp=max(d*.95,gI<0.?.0022:6e-4); stp=max(stp,st*2e-4); if(gId==PANEL&&gO<.02) stp=max(stp,.03); if(gI<0.) sC*=exp(-(vec3(1.55,.40,.24)*.8*gAb+min(gCloud,6.)*.16)*stp)*(abs(gI)<.004?.985:1.); st+=stp; }
       if(st>=sm||max(sC.x,max(sC.y,sC.z))<1e-3){ L+=ev==0&&depth==0?min(sC,vec3(60)):min(sC,vec3(5)); state=after; if(after==MARCH){ if(ndone) finish=true; else { ro=nro; rd=nrd; thr=nth; med=nmed; spec=nspec; tfree=nfree; tlen+=t; t=0.; steps=0; mask=cull(ro,rd,FAR); od=0.; tau=med==ICE?-log(max(rnd(),1e-6)):(med==FLESH?-log(max(rnd(),1e-6))*.00060:1e9); } } }
