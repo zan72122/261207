@@ -62,5 +62,18 @@
 
 いずれも要旨と手法の骨子を参照して自作した。論文の式をそのまま再現したという保証はない。水面の平面反射、ガイドの毛から束を補間する髪は、広く知られた手法を資料に当たらず実装した
 
+## 7c. 作り直しの周回で追加した資料（3回目の検索。検索結果の抜粋で確認した範囲）
+| 要点 | 出典 | 使った所 |
+|---|---|---|
+| 画素座標から作る安い縞状ノイズを、渦巻き状の標本点と組み合わせて影の半影をなめらかにする（交互勾配ノイズ） | [Jimenez 2014](https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare/) ／ [demofox の解説](https://blog.demofox.org/2022/01/01/interleaved-gradient-noise-a-different-kind-of-low-discrepancy-sequence/) | 影のにじみ（`src/common.js`）。**隣り合う2×2画素で分担して読み、値を平均する部分は自作** |
+| 流れの向きの地図で波の模様を流し、半周期ずらした2層を混ぜて巻き戻りを隠す | [Vlachos 2010 Water Flow in Portal 2](https://www.advances.realtimerendering.com/s2010/Vlachos-Waterflow(SIGGRAPH%202010%20Advanced%20RealTime%20Rendering%20Course).pdf) | 小川の水面。向きの地図は手描きではなく、WASMの水の計算が出す速度を使う |
+| 氷の芯の白濁は、外から凍るとき空気と不純物が中心へ追いやられて残った気泡。一方向に凍らせると透明になる | [Purdue 大学](https://engineering.purdue.edu/MSE/aboutus/gotmaterials/Other/yoder.html) ／ [Hackaday 透明氷](https://hackaday.com/2023/05/24/the-art-and-science-of-making-beautiful-transparent-ice) | 氷の柱：透明な外側と、芯の細い気泡。**縦に伸びた糸のような気泡の並びは出典が見つからず想像** |
+| 誘電体の反射率と全反射。臨界角は sinθ=n₂/n₁。氷(1.31)→空気では約49.8度（計算値） | [HyperPhysics フレネルの式](https://hyperphysics.gsu.edu/hbase/phyopt/freseq.html) ／ [テキサス大学 全反射](https://farside.ph.utexas.edu/teaching/315/Waveshtml/node60.html) | 氷の裏面で「抜ける光」と「跳ね返る光」を角度でなめらかに混ぜる |
+| 本物の笑顔（デュシェンヌ）は、口角を上げる筋肉に、頬を持ち上げて目を細める筋肉が加わる | [Etcoff ほか 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7835207) ／ [Healthline](https://healthline.com/health/duchenne-smile) | 笑うとき、頬と下まぶたを一緒に上げる |
+| 睡蓮の葉は丸く、中心まで届くV字の切れ込みがあり、中心から6〜27本の薄い脈が放射状に走る。裏は紫がかる | [Go Botany](https://gobotany.nativeplanttrust.org/species/nymphaea/odorata/) ／ [ミズーリ州自然保護局](https://mdc.mo.gov/discover-nature/field-guide/water-lilies) | 池の葉の形・切れ込み・脈・縁の色 |
+| 傾いた面のしずくは、前側の接触角が大きく後ろ側が小さい。この差がある間はとどまり、超えると動きだす | [Frenkel の論文の英訳](https://arxiv.org/pdf/physics/0503051) | 彫刻を伝うしずくの、丸い頭と細い尾。**寸法と速さは想像** |
+
+自作（出典なし）：彫刻の溶け姿（溶ける順を決める骨組みの木と、部品の切り口のふた）、薄れる台のレンズ形、雪の溶け縁と岸の小石、苔のこぶ、水際の濡れ色、石をよける浅い水、桜の樹皮の凹凸。馬の**伏せ姿勢の脚のたたみ方は、2回検索しても直接の資料が見つからず**、原画の写真と一般的な骨格から起こした
+
 ## 8. 資料なし（想像で作ったもの）
 広間全体の間取り、ダイヤモンドダストの量、花の咲く間隔、プリンセスの経路、髪飾り、氷柱の並び
