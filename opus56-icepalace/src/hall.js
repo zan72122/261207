@@ -123,19 +123,26 @@ void main(){vec3 V=cameraPosition-vP;float d=length(V);V/=d;vec3 gn=normalize(vN
     const { W, H } = pg.userData, lo = new Uint32Array(((W - 1) >> 1) * ((H - 1) >> 1) * 6 + 6); let q = 0; for (let j = 0; j + 2 < H; j += 2) for (let i = 0; i + 2 < W; i += 2) { const a = j * W + i; lo.set([a, a + 2 * W, a + 2, a + 2, a + 2 * W, a + 2 * W + 2], q); q += 6; } const li = new T.BufferAttribute(lo.subarray(0, q), 1), hi = pg.index; g.userData.lod = on => { pg.setIndex(on ? li : hi); lods.forEach(f => f(on)); }; }
   // 氷レンガの窓（内部に奥行きのある半透明ブロック）
   const wm = mat({ vs: `in vec4 aB;out vec3 vP,vN;out vec4 vB;void main(){vP=position;vN=normal;vB=aB;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-    fs: /* glsl */`in vec3 vP,vN;in vec4 vB;void main(){vec3 V=normalize(cameraPosition-vP),n=normalize(vN);float id=vB.x;bool bk=vB.w>1.5;vec3 off=vec3(id*7.,id*3.,id*5.);
+    fs: /* glsl */`in vec3 vP,vN;in vec4 vB;void main(){vec3 V=normalize(cameraPosition-vP),n=normalize(vN);float id=vB.x,wi=floor(vB.w+.001),hw=(vB.w-wi)/.9;bool bk=wi>1.5;float far=length(cameraPosition-vP);vec3 off=vec3(id*7.,id*3.,id*5.);float id2=fract(id*7.31),id3=fract(id*13.7),id4=fract(id*29.3),id5=fract(id*53.9);float al=bk?vP.x:vP.z,h=vP.y;
  vec3 T1=refract(-V,normalize(n+(n3(vP*1.3+off).xyz-.5)*.5+(n3(vP*4.1+off).xyz-.5)*.18),.763);float cl=0.,bb=0.;for(int i=0;i<4;i++){vec3 q=vP+T1*(.03+.06*float(i));vec4 a=n3(q*1.7+off);vec4 b=n3(q*4.3+off*2.);cl+=smoothstep(.40,.80,a.x*.7+b.y*.3);bb+=smoothstep(.45,1.,b.w);}cl*=.25;bb*=.25;
- float h=vP.y,id2=fract(id*7.31),id3=fract(id*13.7);vec3 tone=id2<.5?${O(.93, .030, 215)}:id2<.8?${O(.95, .020, 200)}:${O(.95, .026, 90)};vec3 cool=mix(bk?${O(.925, .034, 215)}:${O(.92, .034, 205)},tone,.45)*(bk?3.25:2.8);vec3 warm=${O(.92, .075, 78)}*3.4;
- float gl=bk?exp(-sq(vP.x*.40)-sq((h-2.9)*.40)):exp(-sq((vP.z+1.2)*.30)-sq((h-3.0)*.34));vec3 L=mix(cool*(.62+.13*h),warm,bk?gl*.16:gl*.78);L*=bk?(.52+.55*gl):(.62+.66*gl);
+ vec3 tone=id2<.55?${O(.94, .018, 240)}:id2<.8?${O(.95, .018, 210)}:${O(.955, .022, 85)};vec3 cool=mix(bk?${O(.925, .034, 215)}:${O(.92, .034, 205)},tone,.60)*(bk?3.05:2.7);vec3 warm=${O(.92, .075, 78)}*3.4;
+ float gl=bk?exp(-sq(vP.x*.40)-sq((h-2.9)*.40)):exp(-sq((vP.z+1.2)*.30)-sq((h-3.0)*.34));vec3 L=mix(cool*(.62+.13*h),warm,bk?gl*.16:gl*.78);L*=bk?(.56+.46*gl):(.62+.66*gl);
  // アーチに近い縁は厚い雪が光を遮り、水色に沈む
  float ad=bk?arch2(vP.x,vP.y,2.25,1.45,.9):min(arch2(vP.z+2.95,vP.y,2.35,1.55,1.),arch2(vP.z-3.05,vP.y,2.35,1.55,1.));float rim=smoothstep(-.75,.05,ad+(n3(vP*1.6).x-.5)*.35);L*=mix(vec3(1.),${O(.80, .085, 205)},rim*.80);
- // 奥にもう一層のブロックが透ける（ずれた目地が、にじんで見える）
- {vec3 q=vP+T1*.30;vec2 u=vec2(bk?q.x:q.z,q.y)/vec2(.74,.29)+vec2(.37,.21);u.x+=.5*mod(floor(u.y),2.)+hash1(vec2(floor(u.y),2.))*.6;vec2 f=abs(fract(u)-.5);float jn=max(smoothstep(.40,.5,f.x)*.6,smoothstep(.34,.5,f.y));L*=1.-.10*jn+.10*(hash1(floor(u)+.3)-.5);}
- // ブロックごとの厚み・縦に凍った筋・気泡
- float str=n3(vec3(vP.x*2.6+vP.z*2.6,vP.y*.8,id*9.)).x,str2=n3(vec3(vP.x*.8+vP.z*.8,vP.y*3.1,id*5.)).y;L*=mix(.93,1.06,id3)*mix(.93,1.07,str)*mix(.94,1.06,str2)*mix(1.04,.84,cl)*(1.+.30*bb);
- // 縁: 面取りが光を拾い、目地は薄い水色のにじみ。太さと濃さは場所でばらつく
- float ex=(1.-abs(vB.y))*1.9,ey=1.-abs(vB.z),wj=.10+.13*n3(vec3(vP.x*1.9+vP.z*1.9,vP.y*3.,id)).x,jm=smoothstep(.22,.62,n3(vec3(vP.x*.9+vP.z*.9,vP.y*1.6,3.1)).y);float jt=max(smoothstep(wj,.0,ex)*.55,smoothstep(wj,.0,ey))*(.35+.65*jm);L*=mix(vec3(1.),${O(.74, .070, 215)}*1.06,jt*.62);L*=1.+.12*smoothstep(.28,.10,1.-vB.z)*(1.-jt);
- float nl=.5+.5*dot(n,normalize(vec3(.2,.75,.6)));L*=mix(.90,1.08,nl);
+ vec3 lil=${O(.80, .038, 275)}*1.18;/* 目地と厚みに沈む、うすい藤色 */
+ // れんがの端に見える厚みの帯: 隣との合わせ面が透けて、片側だけ灰藤に沈む。境目はまっすぐでなく欠ける
+ {vec3 q=vP+T1*.10;float wo=(n3(vec3(al*.7,h*2.6,id*11.)).x-.5)*.07+(n3(vec3(al*.9,h*3.7,id*3.)).y-.5)*.018;float xl=(1.+vB.y)*hw,xr=(1.-vB.y)*hw;float wl=.05+.20*id4*id4,wr=.04+.16*id5*id5;float e1=smoothstep(wl+.012,wl-.030,xl+wo)*step(.35,id5),e2=smoothstep(wr+.012,wr-.030,xr+wo)*step(.45,id3);float ed=max(e1*(.55+.45*smoothstep(0.,wl,xl)),e2*(.55+.45*smoothstep(0.,wr,xr)));L*=mix(vec3(1.),lil,ed*mix(.28,.68,id2));
+  // 奥の層のれんがが、ずれた大きさでぼんやり透ける
+  vec2 u=vec2(al+T1.x*.3*(bk?1.:0.)+T1.z*.3*(bk?0.:1.),h+T1.y*.3)/vec2(.93,.33)+vec2(.37,.21);u.x+=hash1(vec2(floor(u.y),2.))*1.7;vec2 f=abs(fract(u)-.5);float jn=max(smoothstep(.36,.5,f.x)*.7,smoothstep(.26,.5,f.y));float on=smoothstep(.45,.75,n3(vec3(al*.35,h*.5,7.)).z);L*=mix(vec3(1.),lil,jn*.38*on);L*=1.+.12*(hash1(floor(u)+.3)-.5);}
+ // れんがごとの濁り（白く曇った物、青く澄んだ物）
+ float clr=smoothstep(.72,.95,id4);L*=mix(vec3(mix(.90,1.05,id3)),${O(.86, .050, 215)},clr*.42);
+ // 切り出したときの縦の引っかき跡と霜: 所々にだけ付く
+ {float px=max(length(fwidth(vP)),1e-5);float pt=smoothstep(.42,.68,n3(vec3(al*.55,h*.8,id*6.)).w);float s1=n3(vec3(al*17.,h*1.3,id*8.)).x-.5,s2=n3(vec3(al*6.3,h*5.1,id*4.)).y-.5,s3=n3(vec3(al*23.,h*21.,id)).z-.5;L*=1.+pt*(s1*.20*smoothstep(.030,.008,px)+s3*.16*smoothstep(.020,.005,px))+s2*.10;}
+ L*=mix(1.035,.87,cl)*(1.+.26*bb);
+ // 目地: 上から雪が詰まり、下の縁に影がたまる。線は太さも濃さもまちまちで、所々で消える
+ {float dy=(1.-abs(vB.z))*.145,dx=(1.-abs(vB.y))*hw;float ja=n3(vec3(al*1.1,h*1.7,3.1)).y,jb=n3(vec3(al*4.7,h*6.,5.7)).x;float jw=mix(.004,.020,smoothstep(.3,.75,ja))*(.6+.8*jb),js=mix(.20,1.,smoothstep(.25,.65,ja));float ln=max(smoothstep(jw+.006,jw*.4,dy),smoothstep(jw+.005,jw*.35,dx)*.85)*js;
+  float un=smoothstep(.075,.0,dy)*step(vB.z,0.)*.42*smoothstep(.2,.7,jb+ja*.4)+smoothstep(.045,.0,dy)*step(0.,vB.z)*.14;L*=mix(vec3(1.),lil,un);L*=mix(vec3(1.),lil*${O(.90, .030, 255)},ln*.62);}
+ float nl=.5+.5*dot(n,normalize(vec3(.2,.75,.6)));L*=mix(.95,1.045,nl);
  float F=F_S(.018,sat(dot(n,V)));vec3 c=L*(1.-F)+envR(vP,reflect(-V,n),.12)*F;oC=vec4(c,1.);}` });
   const wg = pk.geo('windows', { a: 'aB' }); const wmsh = new T.Mesh(wg, wm); wmsh.frustumCulled = false; g.add(wmsh);
   // 目地の奥の光（レンガの背後の氷の層）
