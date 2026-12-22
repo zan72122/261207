@@ -53,7 +53,7 @@
 ## 5. 色の管理
 
 - 色はすべて `oklch()` と `lightcol()`（OKLCH の色相・彩度で書く光の色）で書いています。
-- 現像の最後に明度を約 .115〜.983 に収め、彩度が下限を割る画素はわずかに寒色へ寄せるので、純白・純黒・無彩色の灰が出ません。`scripts/audit_colors.py` で確かめます（結果は 7 章）。
+- 現像の最後に明度を約 .115〜.985 に収め、彩度が下限を割る画素はわずかに寒色へ寄せるので、純白・純黒・無彩色の灰が出ません。`scripts/audit_colors.py` で確かめます（結果は 7 章）。
 
 ## 6. 再現手順
 
@@ -79,12 +79,14 @@ bash scripts/render_finals.sh
 
 | ファイル | 内容 | 画素 | 1 画素あたりの光線 | 時間 |
 |---|---|---|---|---|
-| `shots/01_full.png` | 全景 | 2560×1440 | 64 本 | 25 分 |
+| `shots/01_full.png` | 全景 | 2560×1440 | 64 本 | 28 分 |
 | `shots/02_princess.png` | 玉に乗るプリンセスの全身 | 1600×1600 | 64 本 | 35 分 |
 | `shots/03_portrait.png` | プリンセスの寄り | 1700×1800 | 72 本 | 72 分 |
 | `shots/04_film.png` | 素材の見せ場：輪から生まれかけの玉 | 1640×1640 | 64 本 | 21 分 |
 | `shots/05_face.png` | 瞳・まつ毛・肌の寄り | 1650×1320 | 56 本 | 36 分 |
 | `shots/06_postwoman.png` | 郵便屋さん | 1500×1500 | 48 本 | 8 分 |
+
+`02`〜`05` は、最後に行った郵便屋さんの制服の直しより前のソースで描いています（`04` はさらに、分け目とティアラの直しの前）。直した部分はそれぞれの画面に写っていないため、描き直していません。
 
 `shots/_draft_01_rough.png` は、最初に端から端まで通した粗い版の記録です。
 
@@ -92,7 +94,16 @@ bash scripts/render_finals.sh
 
 `scripts/audit_colors.py` を完成画像の全画素にかけた結果です。
 
-@@AUDIT@@
+```
+shots/01_full.png: 2560x1440  L 0.181..0.985  Cmin 0.0051  white 0 black 0 grey 0
+shots/02_princess.png: 1600x1600  L 0.230..0.984  Cmin 0.0055  white 0 black 0 grey 0
+shots/03_portrait.png: 1700x1800  L 0.160..0.979  Cmin 0.0056  white 0 black 0 grey 0
+shots/04_film.png: 1640x1640  L 0.327..0.985  Cmin 0.0055  white 0 black 0 grey 0
+shots/05_face.png: 1650x1320  L 0.144..0.960  Cmin 0.0059  white 0 black 0 grey 0
+shots/06_postwoman.png: 1500x1500  L 0.145..0.984  Cmin 0.0050  white 0 black 0 grey 0
+```
+
+L は OKLab の明度（最小..最大）、Cmin は彩度の最小値。純白・純黒・無彩色の灰（R=G=B）の画素は、6 枚とも 0 でした。彩度の下限は小さいので、雲の明るい所などは「ほとんど白に近い、わずかに色のついた明るさ」です。
 
 ### 残っている弱点
 
