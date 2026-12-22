@@ -8,15 +8,15 @@ void skin(inout vec3 p,inout vec3 n){vec4 v=bindMatrix*vec4(p,1.);vec4 k=skinWei
 `;
 const MORPH = `in vec3 mB,mS,mW,mO;uniform vec4 uMo;uniform vec4 uEL,uER;void morph(inout vec3 p,float lid){vec3 d=mB*uMo.x+mS*uMo.y+mW*uMo.z+mO*uMo.w;p+=d;if(lid>.02){vec4 e=p.x>0.?uEL:uER;vec3 q=p-e.xyz;float l=length(q),r=e.w*1.045;if(l<r&&uMo.x>.02)p=e.xyz+q/l*r;}}`;
 export const SKINF = /* glsl */`
-const vec3 H_ROOT=${O(.605, .076, 62)},H_MID=${O(.690, .086, 66)},H_TIP=${O(.785, .086, 74)};
-const vec3 S_BASE=${O(.835, .052, 60)},S_RED=${O(.70, .120, 25)},S_LIP=${O(.735, .112, 17)},S_LIPD=${O(.52, .10, 20)},S_LID=${O(.60, .058, 32)};
+const vec3 H_ROOT=${O(.640, .070, 58)},H_MID=${O(.735, .080, 64)},H_TIP=${O(.835, .074, 73)};
+const vec3 S_BASE=${O(.855, .050, 50)},S_RED=${O(.745, .108, 16)},S_LIP=${O(.725, .108, 12)},S_LIPD=${O(.54, .095, 15)},S_LID=${O(.70, .056, 30)};
 // 擬似サブサーフェス: 波長ごとに回り込み幅を変え、影の縁に血色を残す
-vec3 sssN(float nl,float cv){vec3 w=vec3(.42,.17,.10)*cv;vec3 x=clamp((vec3(nl)+w)/(1.+w),0.,1.);return x*x*(1.6-.6*x)*.62+x*.38;}
+vec3 sssN(float nl,float cv){vec3 w=vec3(.33,.17,.11)*cv;vec3 x=clamp((vec3(nl)+w)/(1.+w),0.,1.);return x*x*(1.6-.6*x)*.62+x*.38;}
 vec3 skinShade(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 alb,float ao,float rough,float cv,float spk,float oc){vec3 sl;{float m=winMask(p);sl=m>.001?uSunCol*m*shIce(p):vec3(0.);}float sh=shOpaque(p+gn*.004,7.);vec3 shc=pow(vec3(sh),vec3(.62,.92,1.0));
- float a2=ao*oc;vec3 aoc=pow(vec3(max(a2,.02)),vec3(.62,.92,1.05)); // 遮蔽部は血色を帯びる
+ float a2=ao*oc;vec3 aoc=pow(vec3(max(a2,.02)),vec3(.76,.93,1.00)); // 遮蔽部は血色を帯びる
  vec3 E=vec3(irr(p,mix(n,gn,.8)).r*.5+irr(p,normalize(gn+v*.5)).r*.5,irr(p,n).g,irr(p,n).b);E=mix(E,lum(E)*vec3(1.12,.975,.918),.74); // 人物は寒色フィルを控えめに（肌の血色を保つ）
  vec3 c=alb*(E*aoc+sl*shc*sssN(dot(mix(n,gn,.5),uSun),cv));
- float nv=sat(dot(n,v));vec3 rf=reflect(-v,n);float so=sat(a2*1.3-.1);float F=.022+.34*pow(1.-nv,5.);
+ float nv=sat(dot(n,v));vec3 rf=reflect(-v,n);float so=sat(a2*1.3-.1);float F=.022+.20*pow(1.-nv,5.);
  float dn=smoothstep(-.55,.25,n.y)*mix(.35,1.,smoothstep(-.2,.45,rf.y));{vec3 er=envR(p,rf,rough+.22)*.72+envR(p,rf,rough+.14)*.28;c+=er/(1.+.35*lum(er))*F*so*spk*dn;}
  c+=sl*sh*(specB(n,v,uSun,rough,.028)*.75+specB(n,v,uSun,rough*.62,.028)*.35)*spk;
  c+=backWin(p,n,v)*mix(alb,vec3(lum(alb)),.35)*.95*a2*spk; // 奥の大窓が輪郭を縁取る
@@ -40,11 +40,11 @@ export function buildPrincess(pk) {
   const svs = `uniform vec4 uHa[8];out vec4 vHq;in vec4 aK;in vec3 aA;out vec3 vP,vN,vO;out vec4 vK;out vec3 vA;${SK}${MORPH}void main(){vec3 p=position,n=normal;vO=p;{int k=p.x>0.?0:4;vec3 q=p-uHa[k].xyz;vHq=vec4(dot(q,uHa[k+1].xyz)/uHa[k].w,dot(q,uHa[k+2].xyz)/uHa[k+1].w,dot(n,uHa[k+3].xyz),dot(q,uHa[k+3].xyz));}vK=aK;vA=aA;morph(p,aA.x);skin(p,n);vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=mat3(modelMatrix)*n;gl_Position=projectionMatrix*viewMatrix*w;}`;
   const skinM = mat({ uniforms: mu, vs: svs, fs: SKINF + /* glsl */`in vec3 vP,vN,vO;in vec4 vK,vHq;in vec3 vA;void main(){vec3 v=normalize(cameraPosition-vP),gn=normalize(vN);vec3 n=gn;float d=length(cameraPosition-vP);float fd=smoothstep(3.2,.8,d);
  // 毛穴・きめ
- vec3 po=(n3(vO*118.).xyz-.5)*.20+(n3(vO*61.).xyz-.5)*.15+(n3(vO*21.).xyz-.5)*.05;float lip=smoothstep(.30,.62,vK.x);float ln=n3(vec3(vO.x*130.,vO.y*9.,vO.z*30.)).x-.5;n=normalize(n+po*fd*(1.-lip)+vec3(ln*.30,0.,0.)*lip*fd);
+ vec3 po=(n3(vO*118.).xyz-.5)*.12+(n3(vO*61.).xyz-.5)*.07;float lip=smoothstep(.30,.62,vK.x);float ln=n3(vec3(vO.x*130.,vO.y*9.,vO.z*30.)).x-.5;n=normalize(n+po*fd*(1.-lip)+vec3(ln*.30,0.,0.)*lip*fd);
  vec3 alb=S_BASE;float mo=n3(vO*7.).x-.5,mo2=n3(vO*19.).y-.5;alb*=1.+mo*.05+mo2*.035;alb=mix(alb,alb*vec3(1.05,.93,.90),sat(.35+mo*1.6)*.5);
- alb=mix(alb,S_RED,sat(vK.y)*.50);alb=mix(alb,S_RED,vK.w*.24);alb=mix(alb,alb*vec3(1.05,.95,.92),smoothstep(-.1,-.7,gn.y)*.8);
+ alb=mix(alb,S_RED,sat(vK.y)*.42);alb=mix(alb,S_RED,vK.w*.24);alb=mix(alb,alb*vec3(1.05,.95,.92),smoothstep(-.1,-.7,gn.y)*.8);
  alb=mix(alb,S_LID,sat(vK.z)*.30);
- float cr=sat((vK.x-.5)*2.);vec3 lc=mix(S_LIP,S_LIPD,pow(cr,6.)*.55);lc*=1.+ln*.18;alb=mix(alb,lc,lip*.80);
+ float cr=sat((vK.x-.5)*2.);vec3 lc=mix(S_LIP,S_LIPD,pow(cr,6.)*.55);lc*=1.+ln*.18;alb=mix(alb,lc,lip*.72);
  {float hs=smoothstep(.02,.95,vA.z+(n3(vec3(vO.x*150.,vO.y*22.,vO.z*22.)).x-.5)*.55*smoothstep(.0,.25,vA.z));alb=mix(alb,mix(H_ROOT,H_MID,.35),hs*.92);} // 頭皮: 生え際は毛流れに沿ってまだらに薄まる
  if(vHq.z>.05&&vHq.x>-.12&&vHq.x<1.25&&abs(vHq.y)<1.7&&abs(vHq.w)<.05){float a=vHq.x+(n3(vO*24.).x-.5)*.035,b=vHq.y+(n3(vO*24.).y-.5)*.05,lw=.010+fwidth(vHq.x)*.7;float h1=abs(a-(.70+.24*sq((b+1.)/1.45)))+.3*max(b-.45,0.)+.0*b,h2=abs(a-(.46+.26*pow(sat((b+.65)/1.65),.75)))+.3*max(-.62-b,0.),h3=abs(b-(.08+.85*sq((a-.20)/.48)))*.62+.3*max(a-.70,0.)+.4*max(.04-a,0.),h4=abs(a+.02-.03*b*b);float k=max(max(smoothstep(lw,.0,h1),smoothstep(lw,.0,h2)),max(smoothstep(lw,.0,h3),smoothstep(lw,.0,h4)*.6))*smoothstep(.05,.35,vHq.z);alb=mix(alb,alb*vec3(.86,.70,.65),k*.50);alb=mix(alb,S_RED,smoothstep(.1,.5,vHq.z)*.10*(1.-smoothstep(.2,.9,length(vec2(a-.45,b*.6)))*-1.)*.8);}
  float rough=mix(.52,.35,lip)-.05*vK.w;float oc=occl(vP,gn)*.0+1.;
@@ -53,25 +53,25 @@ export function buildPrincess(pk) {
   P.skin = add(g, skinM, depthM(DV, mu));
   // まつげ・眉
   const fm = mat({ uniforms: mu, vs: `in vec2 aK;out vec3 vP,vT;out vec2 vK;${SK}${MORPH}void main(){vec3 p=position,n=normal;vK=aK;morph(p,0.);skin(p,n);vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vT=mat3(modelMatrix)*n;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fs: /* glsl */`in vec3 vP,vT;in vec2 vK;void main(){vec3 v=normalize(cameraPosition-vP),t=normalize(vT);vec3 b=vK.x>.5?mix(${O(.47, .056, 52)},${O(.56, .062, 58)},vK.y):${O(.24, .040, 40)};vec3 n=normalize(v-t*dot(v,t));vec3 E=irr(vP,n);vec3 sl=sunLight(vP,4.);float th=dot(t,normalize(v+uSun));float sp=pow(sqrt(max(0.,1.-th*th)),60.);{float fz=smoothstep(1.6,6.,length(cameraPosition-vP));b=mix(b,vK.x>.5?${O(.62, .060, 54)}:${O(.40, .052, 40)},fz*.62);b=mix(b,${O(.70, .062, 48)},smoothstep(.45,1.,vK.y)*mix(.25,.75,fz));}oC=vec4(b*(E+sl*.6)+(sl*sp*.12+E*.02),1.);}` });
+    fs: /* glsl */`in vec3 vP,vT;in vec2 vK;void main(){vec3 v=normalize(cameraPosition-vP),t=normalize(vT);vec3 b=vK.x>.5?mix(${O(.52, .054, 54)},${O(.61, .060, 60)},vK.y):${O(.24, .040, 40)};vec3 n=normalize(v-t*dot(v,t));vec3 E=irr(vP,n);vec3 sl=sunLight(vP,4.);float th=dot(t,normalize(v+uSun));float sp=pow(sqrt(max(0.,1.-th*th)),60.);{float fz=smoothstep(1.6,6.,length(cameraPosition-vP));b=mix(b,vK.x>.5?${O(.62, .060, 54)}:${O(.40, .052, 40)},fz*.62);b=mix(b,${O(.70, .062, 48)},smoothstep(.45,1.,vK.y)*mix(.25,.75,fz));}oC=vec4(b*(E+sl*.6)+(sl*sp*.12+E*.02),1.);}` });
   P.fine = add(sg('fine', { ...M4, k: 'aK' }), fm);
   // 眼球: 角膜の膨らみ・虹彩の奥行き・縁の環・涙の反射
   const eg = new T.SphereGeometry(1, 64, 48); eg.rotateX(Math.PI / 2); const eyeM = c => mat({ uniforms: { uE: { value: c }, uG: { value: P.gaze }, uMo: { value: P.mo }, uIvEye: { value: new T.Matrix3() } }, vs: `uniform vec4 uE;uniform vec2 uG;out vec3 vP,vN,vL,vHd,vE;mat3 rot(){float a=uG.x,b=uG.y;return mat3(cos(a),0.,-sin(a),0.,1.,0.,sin(a),0.,cos(a))*mat3(1.,0.,0.,0.,cos(b),-sin(b),0.,sin(b),cos(b));}
 void main(){vec3 d=normalize(position);float c=smoothstep(.80,1.,d.z);vec3 q=d*(1.+.055*c);vL=q;mat3 R=rot();vec3 p=uE.xyz+R*q*uE.w*.992;vHd=R*d;vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vE=transpose(mat3(modelMatrix)*R)*(cameraPosition-w.xyz);vN=mat3(modelMatrix)*(R*normalize(d+vec3(d.xy*1.1*smoothstep(.80,.93,d.z),0.)));gl_Position=projectionMatrix*viewMatrix*w;}`,
     fs: /* glsl */`uniform vec4 uE,uMo;uniform vec2 uG;in vec3 vP,vN,vL,vHd,vE;void main(){vec3 v=normalize(cameraPosition-vP),n=normalize(vN);
  vec3 ld=normalize(vL),lN=normalize(ld+vec3(ld.xy*1.1*smoothstep(.80,.93,ld.z),0.)),rl=refract(-normalize(vE),lN,.75);vec3 vq=ld*(1.+.055*smoothstep(.80,1.,ld.z));
- float depth=max(vq.z-.835,0.);vec3 q=vq+rl*depth/max(-rl.z,.25);bool fr=vq.z>.78;vec2 iu=q.xy/.575;float ir=length(iu);float an=atan(iu.y,iu.x);
- vec3 scl=mix(${O(.915, .014, 70)},${O(.80, .045, 22)},smoothstep(.60,.98,abs(vL.x))*.32);float ve=n3(vec3(vL.xy*2.2,.3)).x;scl=mix(scl,${O(.72, .09, 25)},smoothstep(.10,.0,abs(ve-.5))*.10*smoothstep(.45,.9,abs(vL.x)));
+ float depth=max(vq.z-.835,0.);vec3 q=vq+rl*depth/max(-rl.z,.25);bool fr=vq.z>.78;vec2 iu=q.xy/.605;float ir=length(iu);float an=atan(iu.y,iu.x);
+ vec3 scl=mix(${O(.885, .012, 70)},${O(.77, .045, 22)},smoothstep(.60,.98,abs(vL.x))*.32);float ve=n3(vec3(vL.xy*2.2,.3)).x;scl=mix(scl,${O(.72, .09, 25)},smoothstep(.10,.0,abs(ve-.5))*.10*smoothstep(.45,.9,abs(vL.x)));
  float f1=n3(vec3(cos(an)*.9,sin(an)*.9,ir*.10)).x,f2=n3(vec3(cos(an)*2.6,sin(an)*2.6,ir*.22+.4)).z,f3=n3(vec3(cos(an)*5.5,sin(an)*5.5,ir*.3)).y;float fb=f1*.4+f2*.35+f3*.35;
- vec3 ic=mix(${O(.33, .078, 226)},${O(.68, .088, 210)},smoothstep(.28,.78,fb)*mix(.75,1.15,smoothstep(.95,.45,ir)));ic=mix(ic,${O(.78, .105, 92)},smoothstep(.66,.44,ir+(fb-.5)*.30)*.30);
+ vec3 ic=mix(${O(.34, .072, 246)},${O(.68, .074, 236)},smoothstep(.28,.78,fb)*mix(.75,1.15,smoothstep(.95,.45,ir)));ic=mix(ic,${O(.78, .105, 92)},smoothstep(.66,.44,ir+(fb-.5)*.30)*.30);
  float col_=smoothstep(.05,.0,abs(ir-.60-(f2-.5)*.10));ic*=1.-.22*col_;ic*=mix(1.,.14,smoothstep(.72,1.,ir+(f1-.5)*.05));ic*=.66+.95*smoothstep(-.7,.9,dot(normalize(iu+1e-4),-normalize(vec2(.35,.90))))*smoothstep(.22,.8,ir);
- float pu=.44;ic=mix(ic,${O(.10, .02, 290)},smoothstep(pu+.05,pu-.03,ir));float im=smoothstep(1.04,.93,ir)*(fr?1.:0.);vec3 alb=mix(scl,ic,im);
+ float pu=.32;ic=mix(ic,${O(.17, .03, 262)},smoothstep(pu+.05,pu-.03,ir));float im=smoothstep(1.04,.93,ir)*(fr?1.:0.);vec3 alb=mix(scl,ic,im);
  // まぶたの落とす影
- float up=vHd.y;float lidA=smoothstep(.46-uMo.x*.9,.02-uMo.x*.9,up)*.62+.38;lidA*=mix(1.,.62,smoothstep(.35,.95,abs(vL.x)));lidA*=smoothstep(-.75,-.30,up)*.35+.65;
+ float up=vHd.y;float lidA=smoothstep(.40-uMo.x*.9,.10-uMo.x*.9,up+.07*sq(vHd.x*1.6))*.66+.34;lidA*=mix(1.,.62,smoothstep(.35,.95,abs(vL.x)));lidA*=smoothstep(-.75,-.30,up)*.35+.65;
  vec3 E=irr(vP,normalize(n+v*.6));float sh=shOpaque(vP+n*.003,6.);float wm=winMask(vP);vec3 sl=uSunCol*wm*sh;float nl=max(dot(n,uSun),0.);vec3 c=alb*(E*lidA*mix(1.05,1.12,im)+sl*(nl*.8+.12)*lidA*mix(1.,1.3,im));
- vec3 rf=reflect(-v,n);float F=F_S(.03,sat(dot(n,v)));c+=envR(vP,rf,.06)*F*mix(.5,1.35,im)*lidA;c+=sl*specB(n,v,uSun,.07,.04)*1.2;
+ vec3 rf=reflect(-v,n);float F=F_S(.03,sat(dot(n,v)));c+=envR(vP,rf,.22)*F*mix(.5,1.1,im)*lidA;c+=sl*specB(n,v,uSun,.07,.04)*1.2;
  // 窓のキャッチライト（室内の大窓の映り込みを確実に出す）
- vec3 Lc=normalize(v+vec3(0.,.55,0.)+normalize(cross(vec3(0.,1.,0.),v))*.42);vec3 hv=normalize(v+Lc);vec3 e1=normalize(cross(vec3(0.,1.,0.),hv)),e2=cross(hv,e1);vec2 cu=vec2(dot(n,e1),dot(n,e2));float cl=smoothstep(.082,.050,length(cu*vec2(1.12,.88)))*step(0.,dot(n,hv));c+=cl*(E*.95+.45)*(fr?1.:.25);
+ vec3 Lc=normalize(v+vec3(0.,.55,0.)+normalize(cross(vec3(0.,1.,0.),v))*.42);vec3 hv=normalize(v+Lc);vec3 e1=normalize(cross(vec3(0.,1.,0.),hv)),e2=cross(hv,e1);vec2 cu=vec2(dot(n,e1),dot(n,e2));vec2 cq=abs(cu*vec2(1.12,.86));float cl=smoothstep(.108,.070,pow(cq.x*cq.x*cq.x+cq.y*cq.y*cq.y,.3333))*step(0.,dot(n,hv));c+=cl*(E*.95+.45)*(fr?1.:.25);
  float cl2=smoothstep(.05,.0,length(cu-vec2(-.20,-.22)));c+=cl2*E*.45*(fr?1.:0.);{float dl=length(iu-vec2(.0,-.52));c+=ic*E*smoothstep(.60,.0,dl)*im*.28;}
  // 下まぶたの縁の涙のすじ
  {float tl=smoothstep(.055,.0,abs(vHd.y+.335-.10*sq(vHd.x)));c+=E*tl*.16;}
@@ -87,9 +87,9 @@ void main(){vec3 d=normalize(position);float c=smoothstep(.80,1.,d.z);vec3 q=d*(
  ${fine ? '' : `float a=vA.w;vec3 q=vec3(a*1.1+rnd*17.,rnd*9.,u*.7);s1=n3(q).x;s2=n3(vec3(a*3.4+rnd*31.,rnd*5.,u*1.1)).z;s1=mix(s1,.5,far*.85);s2=mix(s2,.5,far*.85);float fd=smoothstep(6.,1.2,dist);vec3 b=normalize(cross(t,n));n=normalize(n+b*((s1-.5)*.7+(s2-.5)*.9)*fd);t=normalize(t+b*(s2-.5)*.10*fd+n*(s1-.5)*.10);float fq=a*13.,fr=a*4.6;float fw=sat(1.2-fwidth(fq)*1.6),fe=sat(1.25-fwidth(fr)*1.1);float s3=(n3(vec3(fq+rnd*51.,rnd*3.,u*1.7)).x-.5)*fw+(n3(vec3(fr+rnd*23.,rnd*7.,u*1.2)).y-.5)*fe*1.15;n=normalize(n+b*s3*1.1);t=normalize(t+n*s3*.12);float fbk=0.;
  if(uLk>.5){float x=a*7.,id=min(floor(x),6.),f=x-id-.5,fx=fwidth(x),k=smoothstep(.75,.30,fx);if(k>.01){float h1=hash1(vec2(id+.5,rnd*91.7)),h2=hash1(vec2(id+7.5,rnd*37.3)),e=abs(id-3.)/3.;float half_=mix(.62,.20,smoothstep(.10,1.05,u*(.75+.5*h1)+.18*e))+.10*sin(u*23.+h2*40.)*u;float end=.72+.34*h2-.16*e*h1;if(k>.45&&(abs(f)>half_||u>end))discard;n=normalize(n+b*f*1.7*k);fbk=(h1-.5)*k;}}
  else{float x=a*22.,id=floor(x),f=x-id-.5,k=smoothstep(.75,.25,fwidth(x)),h1=hash1(vec2(id+.5,rnd*91.7)),x2=a*7.+rnd*3.,k2=smoothstep(.9,.3,fwidth(x2)),h2=hash1(vec2(floor(x2),rnd*13.1));n=normalize(n+b*(f*1.5*k+(fract(x2)-.5)*1.3*k2));fbk=(h1-.5)*k+(h2-.5)*k2;}`}
- vec3 col=mix(H_ROOT,H_MID,smoothstep(0.,.8,root*.55+u*.7));col=mix(col,H_TIP,smoothstep(.30,1.,u)*.62);col*=mix(.79,.94,far)+mix(.40,.10,far)*mix(rnd,s1,${fine ? '0.' : '.25'});col=mix(col,col*vec3(1.05,.93,.82),smoothstep(.6,1.,fract(rnd*7.3))*mix(.6,.2,far));
+ vec3 col=mix(H_ROOT,H_MID,smoothstep(0.,.8,root*.55+u*.7));col=mix(col,H_TIP,smoothstep(.30,1.,u)*.62);col*=mix(.90,.95,far)+mix(.18,.08,far)*mix(rnd,s1,${fine ? '0.' : '.25'});col=mix(col,col*vec3(1.05,.93,.82),smoothstep(.6,1.,fract(rnd*7.3))*mix(.6,.2,far));
  ${fine ? '' : 'col*=(1.+s3*.55)*(1.+fbk*.42);'}
- float o=mix(mix(.44,.62,far),1.,smoothstep(.02,.80,ao))*mix(.74,1.,root)*${fine ? '1.' : 'mix(mix(.80,1.,smoothstep(.15,.45,s2)),.93,far)'};vec3 oc=pow(vec3(o),vec3(.72,.95,1.12));
+ float o=mix(mix(.54,.62,far),1.,smoothstep(.02,.80,ao))*mix(.74,1.,root)*${fine ? '1.' : 'mix(mix(.80,1.,smoothstep(.15,.45,s2)),.93,far)'};vec3 oc=pow(vec3(o),vec3(.72,.95,1.12));
  vec3 sl=sunLight(vP+n*.006,10.);vec3 E=irr(vP,normalize(n+v*.25));E=mix(E,lum(E)*vec3(1.12,.98,.92),.60);vec3 c=col*E*oc*1.12;
  float tl=dot(t,uSun),sn=sqrt(max(0.,1.-tl*tl));float nl=dot(n,uSun);c+=col*sl*sn*sat(nl*.65+.35)*.62*o;
  vec3 h=normalize(v+uSun);vec3 t1=normalize(t+n*(.09+(s1-.5)*.10)),t2=normalize(t-n*(.12+(s2-.5)*.14));float d1=dot(t1,h),d2=dot(t2,h);float k1=pow(sqrt(max(0.,1.-d1*d1)),90.),k2=pow(sqrt(max(0.,1.-d2*d2)),22.);

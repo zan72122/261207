@@ -3,14 +3,14 @@ from mh import *
 def lr(k,w): return {f'l-{k}':w,f'r-{k}':w}
 CFG={'universal-female-young-averagemuscle-averageweight':.55,'universal-female-young-averagemuscle-minweight':.45,'female-young-averagemuscle-averageweight-idealproportions':.55,
  'caucasian-female-young':.62,'asian-female-young':.38,'measure-waist-circ-decr':.35,'measure-shoulder-dist-decr':.25,
- 'chin-width-decr':.42,'chin-bones-decr':.45,'chin-height-decr':.26,'chin-triangle':.10,'head-age-decr':.50,'head-oval':.30,'head-fat-incr':.06,
- 'nose-scale-horiz-decr':.40,'nose-volume-decr':.32,'nose-point-up':.30,'nose-hump-decr':.35,'nose-width2-decr':.20,'nose-scale-vert-decr':.46,'nose-trans-up':.12,'nose-point-width-decr':.20,'nose-nostrils-width-decr':.2,
- 'mouth-angles-up':.25,'mouth-cupidsbow-incr':.30,'mouth-lowerlip-volume-incr':.30,'mouth-upperlip-volume-incr':.22,'mouth-upperlip-height-incr':.12,'mouth-trans-up':.24,
+ 'chin-width-decr':.50,'chin-bones-decr':.45,'chin-height-decr':.26,'chin-triangle':.10,'head-age-decr':.85,'head-oval':.34,
+ 'nose-scale-horiz-decr':.42,'nose-volume-decr':.45,'nose-point-up':.30,'nose-hump-decr':.35,'nose-width2-decr':.20,'nose-scale-vert-decr':.72,'nose-trans-up':.20,'nose-point-width-decr':.42,'nose-nostrils-width-decr':.55,'nose-flaring-decr':.35,'nose-width3-decr':.30,
+ 'mouth-angles-up':.25,'mouth-cupidsbow-incr':.30,'mouth-lowerlip-volume-incr':.12,'mouth-upperlip-volume-incr':.05,'mouth-trans-up':.42,'mouth-scale-horiz-decr':.34,'mouth-scale-vert-decr':.10,'mouth-laugh-lines-in':.10,
  'mouthSmileLeft':.34,'mouthSmileRight':.34,'cheekSquintLeft':.03,'cheekSquintRight':.03,'eyeSquintLeft':.06,'eyeSquintRight':.06,
- **lr('eye-scale-incr',.80),**lr('eye-corner2-up',.40),**lr('eye-height1-incr',.15),**lr('eye-height2-incr',.42),**lr('eye-height3-incr',.25),**lr('eye-bag-decr',.80),**lr('eye-eyefold-concave',.40),**lr('eye-trans-in',.12),
- **lr('cheek-volume-incr',.30),**lr('cheek-bones-decr',.25),**lr('cheek-inner-incr',.12),'eyebrows-trans-down':.26,'eyebrows-angle-down':.10,'forehead-nubian-incr':.08,'forehead-temple-decr':.35,'forehead-scale-vert-decr':.30,'head-scale-horiz-decr':.10,**lr('cheek-trans-up',.20),
+ **lr('eye-scale-incr',.80),**lr('eye-corner2-up',.40),**lr('eye-height1-incr',.15),**lr('eye-height2-incr',.30),**lr('eye-height3-incr',.25),**lr('eye-bag-decr',.55),**lr('eye-trans-down',.18),**lr('eye-eyefold-concave',.05),**lr('eye-trans-in',.12),
+ **lr('cheek-volume-incr',.48),**lr('cheek-bones-decr',.25),**lr('cheek-inner-incr',.12),'eyebrows-trans-down':.30,'eyebrows-angle-down':.16,'eyebrows-trans-backward':.22,'forehead-nubian-incr':.08,'forehead-temple-decr':.35,'forehead-scale-vert-decr':.30,'head-scale-horiz-decr':.10,**lr('cheek-trans-up',.20),
  **lr('ear-scale-decr',.45),**lr('ear-wing-decr',.45),'neck-scale-horiz-decr':.35,'neck-scale-depth-decr':.25,'neck-double-decr':.3}
-EYE=1.30
+EYE=1.40
 def smooth(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 def eye_frame(x,g):
     o={}
@@ -18,12 +18,12 @@ def eye_frame(x,g):
         e=x[np.unique(g[f'helper-{s}-eye'])]; o[s]=((e.max(0)+e.min(0))/2,np.ptp(e,0)[0]/2)
     return o
 def sculpt_w(x,c,r):
-    d=x-c; dist=np.sqrt((d[:,0]/1.35)**2+d[:,1]**2+(d[:,2]/1.6)**2); w=1-smooth((dist-r*1.25)/(r*1.6)); s=np.sign(c[0]); return w*smooth((x[:,0]*s-.03)/.13)
+    d=x-c; dist=np.sqrt((d[:,0]/1.35)**2+d[:,1]**2+(d[:,2]/1.6)**2); w=1-smooth((dist-r*1.15)/(r*2.3)); s=np.sign(c[0]); return w*smooth((x[:,0]*s-.03)/.13)
 def sculpt(x,g,E=EYE):
     """眼窩ごと拡大（眼球も同率）。眼球中心を基準に周囲を連続的に伸ばす"""
     y=x.copy(); ef=eye_frame(x,g); eyes={}
     for s in 'lr':
-        c,r=ef[s]; w=sculpt_w(x,c,r); y+=(x-c)*(E-1)*w[:,None]; eyes[s]=(c,r*E)
+        c,r=ef[s]; w=sculpt_w(x,c,r); b_=np.array([0,0,-.62*r*(E-1)]); y+=((x-c)*(E-1)+b_)*w[:,None]; eyes[s]=(c+b_,r*E) # 前へ膨らまないよう、広げた分だけ眼球ごと奥へ
     return y,eyes
 def build():
     v,g=load_base(); x=v.copy()
@@ -38,4 +38,11 @@ def calm(y,g,eyes):
         c,r=eyes[s]; w*=smooth((np.linalg.norm(y-c,axis=1)/r-1.12)/.45)
     z=y.copy()
     for _ in range(9): z=z+(A@z/dg[:,None]-z)*(.62*w)[:,None]
+    # 目の下〜頬・口の脇: 涙袋の溝とほうれい線を、体積を保つならし（Taubin 1995）で消す
+    M_=y[455]; w=np.zeros(n)
+    for s in 'lr':
+        c,r=eyes[s]; sg=np.sign(c[0]); X=y[:,0]*sg; d=np.sqrt(((X-abs(c[0])+.02)/.34)**2+((y[:,1]-(cy-.36))/.31)**2); w=np.maximum(w,(1-smooth((d-.74)/.42))*smooth((X-.085)/.09)*(y[:,2]>c[2]-.55)*smooth((np.linalg.norm(y-c,axis=1)/r-1.08)/.24))
+    lipd=np.sqrt((y[:,0]/.29)**2+((y[:,1]-M_[1]+.02)/.125)**2); w*=smooth((lipd-1.)/.35)
+    for _ in range(44):
+        z=z+(A@z/dg[:,None]-z)*(.60*w)[:,None]; z=z-(A@z/dg[:,None]-z)*(.56*w)[:,None]
     return z
