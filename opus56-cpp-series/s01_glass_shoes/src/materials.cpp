@@ -11,12 +11,15 @@ static float woodRelief(vec3 q,float&ring,float&fib){ // q in metres, grain alon
   vec3 w=q+vec3(0,.012f*fbm(vec3(q.x*1.7f,q.y*4,q.z*4),2),.012f*fbm(vec3(q.x*1.9f+9,q.y*4,q.z*4),2));float r=length(vec2(w.y+.06f,w.z+.045f))*130.f+.8f*noise(vec3(q.x*2.f,q.y*9,q.z*9));ring=r-std::floor(r);ring=ring<.82f?ring/.82f:(1-ring)/.18f;fib=fbm(vec3(q.x*14,q.y*420,q.z*420),2);return ring;}
 void buildMaterials(World&w){Scene&s=w.s;
   // ---- glass ----
-  {Medium m;m.ior=1.560f;m.disp=.040f;m.sigA=absorb(oklch(.955f,.014f,215),.10f);w.dCrystal=s.medium(m);} // lead crystal; dispersion opened ~2.2x (real: ~.018 over this band) so the spectrum reads at still-image scale
+  {Medium m;m.ior=1.560f;m.disp=getenv("CD")?atof(getenv("CD")):.070f;m.sigA=absorb(oklch(.955f,.014f,215),.10f);w.dCrystal=s.medium(m);} // lead crystal; dispersion opened ~2.2x (real: ~.018 over this band) so the spectrum reads at still-image scale
   {const float C[8][3]={{.80f,.115f,8},{.86f,.075f,205},{.86f,.110f,82},{.79f,.105f,312},{.88f,.085f,160},{.74f,.110f,258},{.95f,.020f,200},{.90f,.030f,95}};for(int i=0;i<8;i++){Medium m;m.ior=1.525f;m.disp=.026f;m.sigA=absorb(oklch(C[i][0],C[i][1],C[i][2]),i<6?.0075f:.03f);w.dGlass[i]=s.medium(m);}}
   {Medium m;m.ior=1.62f;m.disp=.045f;m.sigA=absorb(oklch(.74f,.12f,305),.010f);w.dGem=s.medium(m);}
   {Medium m;m.ior=1.52f;m.sigA=absorb(oklch(.80f,.12f,60),.05f);w.dHot=s.medium(m);}
   auto clear=[&](const char*n,int med){Material m;m.name=n;m.kind=MK::DIELECTRIC;m.medium=med;m.caustic=true;m.eval=[](const Hit&h,Surf&s){s.rough=0;if(!s.sh)s.n=bump(h.ns,h.po,.0012f,[](vec3 q){return .0000085f*fbm(q*95.f,2);});};return s.mat(m);}; // the last trace of waviness that hand-polished glass keeps
-  w.mCrystal=clear("crystal",w.dCrystal);for(int i=0;i<8;i++)w.mGlass[i]=clear("glass",w.dGlass[i]);
+  w.mCrystal=clear("crystal",w.dCrystal);
+  s.mats[w.mCrystal].eval=[](const Hit&h,Surf&s){s.rough=0;s.film=mix(150.f,330.f,sat(.5f+.9f*fbm(h.po*14.f+vec3(3.1f,0,7),3)+.35f*(h.po.y-.05f)/.05f));if(!s.sh)s.n=bump(h.ns,h.po,.0012f,[](vec3 q){return .0000085f*fbm(q*95.f,2);});}; // crystal with an interference finish whose thickness drifts over the shoe
+  for(int i=0;i<8;i++)w.mGlass[i]=clear("glass",w.dGlass[i]);
+  {Material m;m.name="marble";m.eval=[](const Hit&h,Surf&s){vec3 p=h.p*5.f;vec3 w=p+vec3(fbm(p*.9f,4),fbm(p*.9f+vec3(7),4),fbm(p*.9f+vec3(3),4))*1.1f;float v=std::fabs(fbm(w*.8f,4)),v2=std::fabs(noise(w*2.6f+vec3(5)));float a=1-smooth(.0f,.055f,v),b=.45f*(1-smooth(.0f,.07f,v2));vec3 c=mix(oklch(.800f,.018f,75),oklch(.765f,.022f,48),sat(.5f+1.3f*fbm(p*.6f,3)));c=mix(c,oklch(.64f,.030f,42),sat(.50f*a+.28f*b));s.base=c;s.rough=.38f;s.spec=1;s.ior=1.5f;s.coat=.75f;s.coatRough=.075f+.03f*sat(fbm(h.p*22.f,2));s.coatIor=1.5f;};w.mPlinth=s.mat(m);}
   {Material m;m.name="gem";m.kind=MK::DIELECTRIC;m.medium=w.dGem;m.caustic=true;m.eval=[](const Hit&,Surf&s){s.rough=0;};w.mGem=s.mat(m);}
   {Material m;m.name="hotglass";m.eval=[](const Hit&h,Surf&s){float t=h.ia.x>0?h.ia.x:sat(h.uv.y);float n=fbm(h.po*30.f,3);vec3 hot=lightcol(.150f,mix(44.f,66.f,sat(.6f*t+.4f)),1.f);float f=std::fabs(dot(h.ns,h.wo));s.emit=hot*(9.f*(.45f+.55f*f)*(1+.18f*n));s.base=oklch(.75f,.13f,55);s.rough=.12f;s.coat=1;s.coatRough=.03f;s.nee=true;};w.mHot=s.mat(m);}
   // ---- stone, plaster, brick ----

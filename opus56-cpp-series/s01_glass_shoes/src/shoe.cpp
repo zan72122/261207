@@ -9,7 +9,7 @@ static double dsmin(double a,double b,double k){double h=std::max(k-std::fabs(a-
 static double tri(double x){x-=std::floor(x);return 1-std::fabs(2*x-1);} // 0 at integers, 1 half way
 
 Shoe::Shoe(const ShoeStyle&s):st(s){
-  const double g=.0036;/* sole lift: leaves a thick lens of glass under the ball */double k=s.heel/.075;auto b=[&](double x,double y)->std::pair<double,double>{return {x,g+.0050+(y-.0050)*(x<.166?k:1)};};
+  const double g=.0062;/* sole lift: a solid slab of crystal under the ball, the main lens of the shoe */double k=s.heel/.075;auto b=[&](double x,double y)->std::pair<double,double>{return {x,g+.0050+(y-.0050)*(x<.166?k:1)};};
   B=Cubic({b(-.012,.0816),b(.008,.0803),b(.030,.0778),b(.052,.0720),b(.075,.0610),b(.098,.0455),b(.120,.0292),b(.140,.0160),b(.158,.0082),{.176,g+.0052},{.196,g+.0056},{.214,g+.0076},{.232,g+.0112}});
   W=Cubic({{-.01,.0268},{.02,.0276},{.045,.0276},{.075,.0262},{.100,.0268},{.125,.0318},{.148,.0374},{.166,.0390},{.182,.0378},{.200,.0338},{.225,.0265}});
   H=Cubic({{-.01,.170},{.06,.170},{.100,.150},{.120,.105},{.137,.0710},{.152,.0510},{.168,.0390},{.185,.0310},{.205,.0260},{.230,.0230}});
@@ -18,22 +18,22 @@ Shoe::Shoe(const ShoeStyle&s):st(s){
   double hb=g+.0050+.0753*k;Top=Cubic({{-.012,hb+.058},{.004,hb+.0555},{.028,hb+.0440},{.055,hb+.0275},{.085,g+.0050+(.0930-.0050)*k+.014*(1-k)},{.115,g+.0050+.0690*(.35+.65*k)+.0030},{.142,g+.0635*(.55+.45*k)+.001},{.165,g+.0530*(.7+.3*k)},{.23,g+.030}});
   Shift=Cubic({{-.01,.0062},{.004,.0030},{.014,.0006},{.024,0},{.040,.0024},{.056,.0072},{.075,.0130}});
   // heel: {height fraction, centre x, radius}; straight segments between keys = flat cut facets
-  double q=s.heelK;heelProf={{0,.0225,.0102*q},{.055,.0225,.0102*q},{.10,.0221,.0086*q},{.34,.0213,.0080*q},{.60,.0222,.0112*q},{.80,.0250,.0172*q},{.97,.0290,.0262},{1.25,.0300,.0275}};}
+  double q=s.heelK;heelProf={{0,.0225,.0120*q},{.05,.0225,.0120*q},{.11,.0221,.0098*q},{.34,.0213,.0094*q},{.60,.0222,.0124*q},{.80,.0250,.0180*q},{.97,.0290,.0262},{1.25,.0300,.0275}};}
 
 double Shoe::G(double x,double y,double z)const{
-  double h=y-B(x);double rear=1-ss(.026,.085,x);double xs=x-rear*Shift(std::clamp(h,-.01,.075));double Wx=W(xs)*(1-rear*1.7*std::clamp(h-.018,0.,.06));
-  double Hx=std::max(.012,H(xs)),m=std::max(2.,M(xs));double r=1;const double xa=.031,xb=.150;if(xs<xa){double t=(xa-xs)/xa;r=1-std::pow(t,2.6);}else if(xs>xb){double t=(xs-xb)/(st.toeLen-xb);r=1-std::pow(t,st.toePow);}
-  double u=std::fabs(z-C(xs))/Wx;return std::pow(u,2.35)+std::pow(std::max(h,0.)/Hx,m)-r;}
+  double h=y-B(x);double rear=1-ss(.026,.085,x);double xs=x-rear*Shift(std::clamp(h,-.01,.075));double xq=xs<.180?xs:.180+.026*(1-std::exp(-(xs-.180)/.026));/* section stops shrinking ahead of the toes, so the tip closes as one smooth almond */double Wx=W(xq)*(1-rear*1.7*std::clamp(h-.018,0.,.06));
+  double Hx=std::max(.012,H(xq)),m=std::max(2.,M(xq));double r=1;const double xa=.031,xb=.150;if(xs<xa){double t=(xa-xs)/xa;r=1-std::pow(t,2.6);}else if(xs>xb){double t=(xs-xb)/(st.toeLen-xb);r=1-std::pow(t,st.toePow);}
+  double u=std::fabs(z-C(xq))/Wx;double S=std::pow(u,2.35)+std::pow(std::max(h,0.)/Hx,m)+(1-r);return std::pow(std::max(S,1e-9),1/2.3)-1;} // degree-one gauge: offsets stay parallel all the way round the toe
 double Shoe::last(double x,double y,double z)const{const double e=2e-5;double g=G(x,y,z);double gx=(G(x+e,y,z)-G(x-e,y,z))/(2*e),gy=(G(x,y+e,z)-G(x,y-e,z))/(2*e),gz=(G(x,y,z+e)-G(x,y,z-e))/(2*e);
-  double side=g/std::max(9.,std::sqrt(gx*gx+gy*gy+gz*gz));double bp=B.d(x);double base=(B(x)-y)/std::sqrt(1+bp*bp);return dsmax(side,base,.0125);}
+  double side=g/std::max(6.,std::sqrt(gx*gx+gy*gy+gz*gz));double xb=std::min(x,.232);double bp=B.d(xb);double base=(B(xb)-y)/std::sqrt(1+bp*bp);return dsmax(side,base,.0125);}
 double Shoe::topCut(double x,double y,double z)const{double zc=z-C(x);double heart=st.heart*std::exp(-zc*zc/(2*.0055*.0055))*ss(.115,.140,x);/* sweetheart dip at the throat */double t=Top(x)-heart;double s=Top.d(x);return (y-t)/std::sqrt(1+s*s);}
 double Shoe::sdf(double x,double y,double z)const{
   double L=last(x,y,z),c=topCut(x,y,z),h=y-B(x);
-  double w=st.wall+.0030*(1-ss(-.004,.030,h))+.0030*(1-ss(-.006,.003,h))+.0045*ss(.198,.226,x); // walls swell towards the sole and the toe: a lens, not a window pane
+  double w=st.wall+.0030*(1-ss(-.004,.030,h))+(.0030+.0036*ss(.105,.150,x))*(1-ss(-.006,.003,h))+.0022*ss(.198,.226,x); // walls swell towards the sole and the toe: a lens, not a window pane
   w+=.0011*std::exp(-(c+.0024)*(c+.0024)/(2*.0017*.0017));           // fire-polished rolled lip
   // wheel cutting: s runs along the outline (wrapping round the counter), h up the wall
-  if(st.cut!=Cut::SMOOTH&&std::fabs(L-w)<.007){double zc=z-C(x);double s=x<.031?.031-.0290*std::atan2(.031-x,std::max(1e-6,std::fabs(zc)))*1.0:x;
-    if(st.cut==Cut::DIAMOND){double pit=.0094;double t=std::min(tri((s+h*.86)/pit),tri((s-h*.86)/pit));double up=.0265-.0135*ss(.02,.15,x)+.0022*std::cos(s*2*M_PI/(2*pit));double band=ss(-.0005,.0012,h-.0015)*(1-ss(-.0006,.0008,h-up));double toe=1-ss(.176,.186,x);w+=.00135*(t-.35)*band*toe;
+  if(st.cut!=Cut::SMOOTH&&std::fabs(L-w)<.009){double zc=z-C(x);double s=x<.031?.031-.0290*std::atan2(.031-x,std::max(1e-6,std::fabs(zc)))*1.0:x;
+    if(st.cut==Cut::DIAMOND){double pit=.0128;double t=std::min(tri((s+h*.86)/pit),tri((s-h*.86)/pit));double up=(.0270-.0135*ss(.02,.15,x)+.0030*std::cos(s*2*M_PI/(2*pit)));double band=ss(-.0005,.0012,h-.0015)*(1-ss(-.0006,.0008,h-up));double toe=1-ss(.176,.186,x);w+=.00195*(t-.35)*band*toe;
       double rim=std::fabs(h-up-.0017);w-=.00055*std::max(0.,1-rim/.0011)*toe*ss(.0,.0012,h);} // single mitre line above the diamonds
     else if(st.cut==Cut::FLUTE){double pit=.0066;double t=tri(s/pit);w+=.0011*(std::sqrt(std::max(0.,1-(1-t)*(1-t)))-.5)*ss(.0005,.0035,h)*(1-ss(-.010,-.004,c));}
     else {double pit=.0125;double t=tri((s+h*1.25)/pit);w+=.0009*(t*t*(3-2*t)-.5)*ss(.0005,.0035,h)*(1-ss(-.008,-.003,c));}}

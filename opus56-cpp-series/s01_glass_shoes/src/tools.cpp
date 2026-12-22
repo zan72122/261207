@@ -1,7 +1,7 @@
 // tools.cpp — glassblower's equipment (blowpipes, bench, marver, jacks, shears, blocks ...) and the finished shoes on display
 #include "world.h"
 #include "human.h"
-ShoePlace gShoeWorn{xfT({-.46f,0,.44f})*xfR({0,1,0},-2.33f),1},gShoeHeld{xfT({-.52f,1.12f,.30f})*xfR({0,1,0},-2.7f),0};
+ShoePlace gShoeWorn{xfBasis({-.5915f,0,.8063f},{0,1,0},{-.8063f,0,-.5915f},{-.253f,PLH,.4145f}),1},gShoeHeld{xfT({-.17f,1.02f,.30f})*xfR({0,1,0},-2.65f),0}; // replaced by the solved pose when she is built
 const Shoe& heroShoe(){static Shoe s;return s;}
 static Rng R0(909); static vec4 rid(){return {R0.f(),R0.f(),R0.f(),R0.f()};}
 static auto circ(float r){return [r](float,float t){return vec2(r*std::cos(t),r*std::sin(t));};}
@@ -30,7 +30,7 @@ static Xf mirrorZ(){return xfS(vec3(1,1,-1));}
 static void putShoe(World&w,int oShoe,const Shoe&sh,int oFl,const Xf&x,bool mirror){Xf X=mirror?x*mirrorZ():x;w.s.inst(oShoe,X,rid());if(oFl>=0){vec3 n;float zc=.0f;vec3 p=sh.vampPoint(.1705,zc,n);Xf L=xfAlign(p+n*.0006f,n,1,0);vec3 fx=normalize(vec3(1,0,0)-n*n.x);L=xfBasis(fx,n,cross(fx,n),p+n*.0007f);w.s.inst(oFl,X*L,rid());}}
 void buildShoes(World&w){Scene&S=w.s;float h=gDetail<.8f?.0010f:.00052f,h2=gDetail<.8f?.0014f:.0009f;
   std::vector<ShoeStyle> st(6);st[1].heel=.060;st[1].cut=Cut::FLUTE;st[1].toePow=2.6;st[1].toeLen=.221;st[2].heel=.086;st[2].cut=Cut::SWIRL;st[2].toePow=1.75;st[2].toeLen=.234;st[2].heelK=.86;st[3].heel=.045;st[3].cut=Cut::SMOOTH;st[3].toePow=2.7;st[3].toeLen=.219;st[3].heelK=1.25;st[4].heel=.055;st[4].cut=Cut::DIAMOND;st[4].heelK=1.15;st[4].toePow=1.9;st[5].heel=.090;st[5].cut=Cut::FLUTE;st[5].heelK=.8;
-  std::vector<Shoe> sh;for(auto&s:st)sh.emplace_back(s);std::vector<Mesh> ms(6);for(int i=0;i<6;i++)ms[i]=cached("shoe"+std::to_string(i),[&]{return sh[i].mesh(i?h2:h);});
+  std::vector<Shoe> sh;for(auto&s:st)sh.emplace_back(s);std::vector<Mesh> ms(6);for(int i=0;i<6;i++)ms[i]=cached("shoeE"+std::to_string(i),[&]{return sh[i].mesh(i?h2:h);});
   int oFl=flowerObj(w,1.f,w.mCrystal);w.oFlower=oFl;int hero=S.object({Scene::G(ms[0],w.mCrystal)});
   putShoe(w,hero,sh[0],oFl,gShoeWorn.x,gShoeWorn.left);putShoe(w,hero,sh[0],oFl,gShoeHeld.x,gShoeHeld.left); // the canonical form is a right shoe
   std::map<std::pair<int,int>,int> cache;auto obj=[&](int m,int g){auto k=std::make_pair(m,g);if(cache.count(k))return cache[k];return cache[k]=S.object({Scene::G(ms[m],g<0?w.mCrystal:w.mGlass[g])});};

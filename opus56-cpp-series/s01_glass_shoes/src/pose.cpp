@@ -56,7 +56,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.rot("neck01",{1,0,0},4);H.rot("neck02",{0,1,0},2);H.rot("neck03",{0,1,0},2);H.rot("head",{0,1,0},E("HYAW",3));H.rot("head",{0,0,1},E("HROLL",5));H.rot("head",{1,0,0},E("HPITCH",-2));
   H.rot("clavicle.R",{0,1,0},8);H.rot("clavicle.R",{0,0,1},-2);H.rot("clavicle.L",{0,1,0},-6);H.rot("clavicle.L",{0,0,1},1);
   // left leg forward into the crystal shoe, right foot drawn back under the gown
-  gShoeWorn.left=1;{vec3 toe=normalize(fw*std::cos(.10f)+lf*std::sin(.10f));vec3 o=seat+fw*E("LEGF",.535f)+lf*.115f;o.y=floorHeight(o.x,o.z)+.0002f;gShoeWorn.x=xfBasis(toe,{0,1,0},cross(toe,vec3(0,1,0)),o);}
+  gShoeWorn.left=1;{vec3 toe=normalize(fw*std::cos(.10f)+lf*std::sin(.10f));vec3 o=seat+fw*E("LEGF",.535f)+lf*.115f;o.y=PLH+.0001f;gShoeWorn.x=xfBasis(toe,{0,1,0},cross(toe,vec3(0,1,0)),o);}
   {vec3 an=wearShoe(H,".L",wi);float r=legIK(H,".L",an,wd(vec3(0,1,0)+fw*.9f+lf*.12f));printf("left leg reach %.2f\n",r);}
   {vec3 a=seat+fw*.20f-lf*.10f;a.y=.11f;legIK(H,".R",wi.pt(a),wd(vec3(0,.6f,0)+fw-lf*.15f));}
   // right hand: open palm carrying the other shoe
@@ -106,6 +106,7 @@ const Skirts& skirts(){static Skirts*s=nullptr;if(s)return *s;s=new Skirts;Human
     vec3 q=p-vec3(.02f,0,-.06f);float r=length(vec2(q.x,q.z));float st=length(vec2(std::max(r-.225f,0.f),std::max(std::fabs(p.y-.30f)-.055f,0.f)))-.045f;d=smin(d,st,.05f);
     {vec3 c=q+fw*.05f;float R=length(vec2(c.x,c.z));float y=sat(p.y/.44f);float cone=(R-mix(.44f,.24f,std::pow(y,.8f)))*.86f;cone=std::max(cone,p.y-.40f);float fr=dot(vec3(c.x,0,c.z),fw);cone=smax(cone,fr-.13f,.08f);d=smin(d,cone,.07f);} // petticoats behind and beside the stool, open in front
     {vec3 s=sh.pt(p);d=std::min(d,sdCap(s,{.02f,.05f,0},{.15f,.03f,0},.042f,.044f));}
+    {float R=length(vec2(p.x-PLX,p.z-PLZ));d=std::min(d,length(vec2(std::max(R-PLR+.02f,0.f),std::max(p.y-PLH+.02f,0.f)))-.02f);}
     return std::min(d,p.y-floorHeight(p.x,p.z)-.001f);};
   std::string tag=std::to_string(int(1000*(kl.x+2*kl.y+3*kl.z+5*al.x+7*al.z+kr.x+3*ar.z)));auto run=[&](const char*nm,float off,float lf_,float ls,float lb,float full,float lift,uint32_t seed,float bend){return cached(std::string(nm)+tag,[&]{static Vox*vx=nullptr;if(!vx){vx=new Vox;vx->build(col,{-1.75f,-.05f,-1.75f},{1.85f,.95f,1.75f},.012f);}Cloth c=simSkirt(*vx,off,lf_,ls,lb,full,lift,seed,bend);return c.mesh();});};
   s->satin=run("satinB",0,.84f,.98f,1.42f,1.10f,E("LIFT",.24f),3,.10f);s->tulle=run("tulleB",.016f,.86f,1.03f,1.52f,1.16f,E("LIFT",.24f)+.01f,11,.05f);return *s;}

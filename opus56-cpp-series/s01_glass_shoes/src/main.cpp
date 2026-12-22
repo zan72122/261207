@@ -10,7 +10,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   m["furn"]={C({.55f,1.25f,1.6f},{1.6f,1.0f,-1.2f},38,1000,900,0),"窯"};m["shelf"]={C({-.6f,1.6f,.6f},{-.75f,1.6f,-2.9f},36,1200,900,0),"棚"};m["bench"]={C({.9f,1.35f,2.5f},{1.9f,.70f,.95f},30,1200,900,0),"作業台"};m["floor"]={C({.35f,.62f,3.0f},{.45f,.03f,1.45f},26,1500,1000,.003f),"床の靴"};
   m["pose"]={C({.15f,1.05f,3.3f},{-.10f,.66f,.05f},27,1100,1100,0),"姿勢"};m["poseR"]={C({-3.0f,1.1f,1.2f},{-.10f,.62f,.1f},27,1000,1000,0),"姿勢（正面側）"};m["poseT"]={C({-.6f,3.4f,1.4f},{-.10f,.55f,.1f},27,1000,1000,0),"姿勢（上）"};
   m["hands"]={C({-.10f,1.12f,1.6f},{-.24f,1.02f,.33f},17,1000,900,0),"手と靴"};m["foot"]={C({-.10f,.42f,1.75f},{-.38f,.07f,.42f},17,1200,900,0),"履いた靴"};m["face"]={C({.10f,1.17f,1.9f},{-.055f,1.12f,.05f},11,1000,1200,0),"顔"};
-  m["shoe"]={C({.42f,.42f,.95f},{.02f,.05f,.02f},24,1500,1000,.002f),"靴の試験"};
+  m["shoe"]={C({-.10f,.50f,1.25f},{-.36f,.06f,.44f},15,1200,900,0),"靴の試験"};m["toe"]={C({-.95f,.16f,1.15f},{-.38f,.05f,.46f},13,1000,700,0),"靴の試験（つま先側）"};
   return m;}
 // oriented area light helper: centre c, aimed at t, half extents hu x hv
 static QuadLight& area(Scene&s,vec3 c,vec3 t,float hu,float hv,vec3 L,float spread){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);auto&q=s.quad(c,u*hu,v*hv,L,false,spread);if(dot(q.n,d)<0){q.n=-q.n;std::swap(q.u,q.v);}return q;}

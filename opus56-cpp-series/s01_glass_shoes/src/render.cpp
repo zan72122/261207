@@ -20,6 +20,9 @@ struct Photon { vec3 p; vec3 f; vec3 wi; };
 struct Spectral { static constexpr int N=256; vec3 w[N]; Spectral(){vec3 m(0);for(int i=0;i<N;i++){float u=(i+.5f)/N;w[i]={gauss(u-.15f,.115f)+.16f*gauss(u-.98f,.055f),gauss(u-.47f,.115f),gauss(u-.81f,.120f)};m+=w[i]/float(N);}for(auto&x:w)x=x/m;}
   vec3 operator()(float u)const{return w[std::min(N-1,int(u*N))];} static float iorShift(float u){float l=.690f-.280f*u;return (1/(l*l)-1/(.5461f*.5461f))/(1/(.41f*.41f)-1/(.69f*.69f));} }; // Cauchy, total spread over 410-690 nm = 1
 static const Spectral gSpec;
+// Fresnel reflectance of glass carrying a thin high-index film (the vacuum-deposited "aurora borealis" finish of crystal makers): Airy sum of the two interfaces, mean of s and p
+static float frFilm(float c1,float n1,float n3,float d,float u){const float n2=2.25f,lamb=645-235*u;float s1=1-c1*c1,s2=s1*sqr(n1/n2),s3=s1*sqr(n1/n3);if(s3>=1)return 1;float c2=std::sqrt(std::max(0.f,1-s2)),c3=std::sqrt(1-s3);float cd=std::cos(4*PI*n2*d*c2/lamb);
+  auto R=[&](float a,float b){return (a*a+b*b+2*a*b*cd)/(1+a*a*b*b+2*a*b*cd);};float rs=R((n1*c1-n2*c2)/(n1*c1+n2*c2),(n2*c2-n3*c3)/(n2*c2+n3*c3)),rp=R((n2*c1-n1*c2)/(n2*c1+n1*c2),(n3*c2-n2*c3)/(n3*c2+n2*c3));return sat(.5f*(rs+rp));}
 struct Renderer {
   Scene&S; RTCDevice dev; RTCScene top; std::vector<Geo*> topGeo; std::vector<int> instOf; std::vector<RTCScene> sssScenes; float eps=2e-5f;
   std::vector<Photon> ph; std::vector<uint32_t> cellStart; float cell=.01f; uint32_t hsize=0; float phR=.008f; bool usePh=false; float pixAng=.0005f; float clampV=12; int maxDepth=24;
@@ -118,7 +121,7 @@ struct Renderer {
         float oi=1;if(ent){int t=ms.top();oi=t>=0?S.media[t].ior:1;if(t==mt.medium)oi=ior;}else{MedStack q=ms;q.pop(mt.medium);int t=q.top();oi=t>=0?S.media[t].ior:1;if(t==mt.medium)oi=ior;}
         float eta=ent?ior/oi:oi/ior;
         if(s.rough>.02f){Frame fr(n);vec3 wl=fr.toLocal(-r.d);float al=s.rough*s.rough;vec3 hh=ggxVNDF(wl,al,al,{rng.f(),rng.f()});n=fr.toWorld(hh);if(dot(r.d,n)>=0)return;}
-        float ci=-dot(r.d,n),F=frDiel(ci,eta);
+        float ci=-dot(r.d,n),F=s.film>0&&ch>=0?frFilm(ci,ent?oi:ior,ent?ior:oi,s.film,ch):frDiel(ci,eta);
         if(rng.f()<F){r.d=reflect(r.d,n);r.o=h.p+(ent?h.ng:-h.ng)*eps;}
         else{float s2=(1-ci*ci)/(eta*eta);if(s2>=1)return;r.d=normalize(r.d/eta+n*(ci/eta-std::sqrt(1-s2)));r.o=h.p-(ent?h.ng:-h.ng)*eps;if(ent)ms.push(mt.medium);else ms.pop(mt.medium);}
         continue;}
@@ -177,7 +180,7 @@ struct Renderer {
         if(rough){wol=fr.toLocal(-ray.d);wol.z=std::max(wol.z,1e-3f);wol=normalize(wol);
           if(ent&&depth<6){LSample ls;if(sampleLight(h.p,n,true,sm,ls)){vec3 wi=fr.toLocal(ls.wi);if(wi.z>0&&dot(ls.wi,gn)>0){vec3 hh=normalize(wol+wi);float F=frDiel(dot(wol,hh),eta);float v=F*ggxD(hh,al,al)*ggxG2(wol,wi,al,al)/(4*wol.z);float pb=F*ggxVpdf(wol,hh,al,al)/(4*std::max(1e-5f,dot(wol,hh)));vec3 T=shadow(h.p+gn*eps,ls.wi,ls.dist,ms,false,chan);if(maxc(T)>0){float w=ls.mis?ls.pdf/(ls.pdf+pb):1;bool sd=hadDiff;add(T*ls.L*(v*w/ls.pdf));hadDiff=sd;}}}}
           vec3 hl=ggxVNDF(wol,al,al,sm.d2());hw=fr.toWorld(hl);if(dot(ray.d,hw)>=0)hw=n;}
-        float ci=-dot(ray.d,hw),F=frDiel(ci,eta);if(hadDiff)caus=true;vec3 nd;bool refl=sm.d1()<F;
+        float ci=-dot(ray.d,hw),F=s.film>0&&lam>=0?frFilm(ci,ent?oi:ior,ent?ior:oi,s.film,lam):frDiel(ci,eta);if(hadDiff)caus=true;vec3 nd;bool refl=sm.d1()<F;
         if(refl){nd=reflect(ray.d,hw);if(dot(nd,gn)<=0){nd=reflect(ray.d,gn);}ray.o=h.p+gn*eps;if(rough){vec3 wi=fr.toLocal(nd);if(wi.z>0){vec3 hh=normalize(wol+wi);lastPdf=F*ggxVpdf(wol,hh,al,al)/(4*std::max(1e-5f,dot(wol,hh)));beta*=std::min(1.f,ggxG2(wol,wi,al,al)/ggxG1(wol,al,al));spec=!ent;hemi=true;lastN=n;lastP=h.p;}else spec=true;}else spec=true;}
         else{float s2=(1-ci*ci)/(eta*eta);nd=normalize(ray.d/eta+hw*(ci/eta-std::sqrt(std::max(0.f,1-s2))));if(dot(nd,gn)>=0){nd=normalize(nd-gn*(dot(nd,gn)+.01f));}ray.o=h.p-gn*eps;if(ent)ms.push(mt.medium);else ms.pop(mt.medium);spec=true;}
         ray.d=nd;ray.tn=0;depth++;if(refl&&mt.glint!=1&&!hadDiff){gl=mt.glint;glD=depth;}if(depth>10){float q=std::min(.95f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}
