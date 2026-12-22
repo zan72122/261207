@@ -11,7 +11,7 @@
 
 | 資料 | 読み取ったこと | 使った所 |
 |---|---|---|
-| `opus56-icepalace/reference/benchmark_hall.jpg` | 雪壁の細かい鱗状の削り跡、尖頭アーチの中の組紐、柱頭の歯飾り、青緑に透ける厚い氷、白く光る氷煉瓦の大壁(段ごとに明るさが違い、目地は細く暗い) | `arch.zig` の `archWall`/`Knot`/`snowRelief`、`mats.zig` の `.snow` と `.brick`、奥の大窓 |
+| `opus56-icepalace/reference/benchmark_hall.jpg` | 雪壁の細かい鱗状の削り跡、尖頭アーチの中の組紐、柱頭の歯飾り、青緑に透ける厚い氷、白く光る氷煉瓦の大壁(段ごとに明るさが違い、目地は細く暗い。窓は画面で一番明るい) | `arch.zig` の `archWall`/`Knot`/`snowRelief`、`mats.zig` の `.snow` と `.brick`、奥の大窓 |
 | `opus56-icepalace/reference/benchmark_unicorn.jpg` | 白く曇った伏せ姿のユニコーン、彫り残した岩状の座、その下の透明で青い氷塊 | `sculpt.zig` の `unicorn`/`rock`/`pedestal`。曇った彫刻と澄んだ台座の対比 |
 
 原画は比較のためだけに見ており、画素を取り込んだ所はありません。
