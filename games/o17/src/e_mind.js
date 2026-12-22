@@ -22,7 +22,7 @@ const MIND={mode:'none',th:null,t:0,a:new Sp(0,13,.62),lvS:new Sp(1,7,.9),ox:new
  show(th,mode='think'){if(MIND.mode===mode&&MIND.th&&MIND.th.k===th.k&&MIND.th.o===th.o&&MIND.th.s===th.s){MIND.th.lv=th.lv;return}if(MIND.mode==='hit'||MIND.mode==='pop')return;
   MIND.mode=mode;MIND.th={...th};MIND.t=0;MIND.off=0;if(MIND.a.x>.2){MIND.a.x*=.55;MIND.T=0;MIND.say()}},
  say(){if(now-MIND.said>1.2){MIND.said=now;AU.think(MIND.th.lv)}},
- hit(th){const f=FR[th.k==='hide'?0:th.k==='dodge'?1:2];MIND.mode='none';MIND.show(th);MIND.mode='hit';MIND.t=0;MIND.a.x=max(MIND.a.x,.7);MIND.to=f;AU.yes();const p=MIND.p||add(cat.headW,[0,.7,0]);spark(p,14,1,[1,.86,.42],1.1,.10,.9,.2)},
+ hit(th){const f=FR[th.k==='hide'?0:th.k==='dodge'?1:2];MIND.mode='none';MIND.show(th);MIND.mode='hit';MIND.t=0;MIND.T=th.k==='hide'?.44:th.k==='dodge'?.62:MIND.T; /* 当たった時は「出てきた・逃げた」場面から見せる */MIND.a.x=max(MIND.a.x,.7);MIND.to=f;AU.yes();const p=MIND.p||add(cat.headW,[0,.7,0]);spark(p,14,1,[1,.86,.42],1.1,.10,.9,.2)},
  /* k=1: 裏をかいた（ぱんっ、羽根が舞う） / k<1: 思いちがい・ただ逃がしただけ（ぷしゅっと しぼむ） */
  pop(k=1){if(MIND.mode==='hit'||MIND.mode==='pop'||MIND.mode==='none'&&MIND.a.x<.05)return;
   if(k<1){MIND.vis=MIND.keep=0;MIND.hush=1.2;if(MIND.a.x>.25)burst(MIND.p||cat.headW,k);return}MIND.mode='pop';MIND.t=0},

@@ -18,7 +18,7 @@ STATUS: IN PROGRESS
 - [ ] RESULT.md に最終結果をまとめる
 
 ## 現在地
-A〜E を実装し、種7の共通操作で計測（`tools/common_ops.js` に `MEAS=1`・`near`・`still` を追加、`tools/measure_hook.js` を新設）。次は動画で動きの見え方を確認し、残りを微調整してから全体の再確認へ進む。
+A〜E を実装し、種7の共通操作で計測（`tools/common_ops.js` に `MEAS=1`・`near`・`still` を追加、`tools/measure_hook.js` を新設）。動画で確認し、雲が体を横切る動き・当たった時の絵の場面・しっぽ先の飛びも直した。いまは種を増やした全体の再確認中。
 
 | 種7 | 直す前 | いま |
 |---|---|---|

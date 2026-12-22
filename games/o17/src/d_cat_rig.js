@@ -55,6 +55,7 @@ function updFeet(dt,X){const v=hypot(cat.vx,cat.vz);let far=0;for(const f of fee
 function ik(a,c,l1,l2,pole){let d=sub(c,a),D=len(d);const mx=(l1+l2)*.998;if(D>mx){c=add(a,mul(d,mx/D));d=sub(c,a);D=mx}D=max(D,abs(l1-l2)+.01);const u=norm(d);let p=sub(pole,mul(u,dot(pole,u)));p=norm(p);const x=(l1*l1-l2*l2+D*D)/(2*D),h=sqrt(max(0,l1*l1-x*x));return[add(add(a,mul(u,x)),mul(p,h)),c]}
 const frS=(p,d,side)=>frame(p,d,cross(norm(d),side));
 let bindInv=null;
+const tailC=new Array(TN).fill([0,0,0]);
 function solve(V,R0,roll,bind){ // V: 数値の姿勢
  const F=new Array(NB),RR=roll?mm(R0,mm(T4(0,V.hip,0),mm(RZ(roll),T4(0,-V.hip,0)))):R0;
  const ya=-V.bend*.5-V.sw*1.78,yb=V.bend*.5-V.sw*1.78,pa=V.pit+V.arc+.10673,pb=V.pit-V.arc-.10673;
@@ -70,9 +71,10 @@ function solve(V,R0,roll,bind){ // V: 数値の姿勢
  for(const s of[1,-1]){const i=s>0?0:1;F[6+i]=mm(hm,mm(T4(EARB[0]*s,EARB[1],EARB[2]),mm(RZ(-s*V[i?'eRo':'eLo']),mm(RY(s*V[i?'eRt':'eLt']),RX(-V.eb)))))}
  // しっぽ
  let p=bind?BJ.t0:A(F[0],bi[0],BJ.t0),side=D([1,0,0]),tb=p,dy=V.tY*.25;for(let i=0;i<TN;i++){const el=V.tE+V.tC*i,sway=V.tY*.5+V.tW*sin(V.tP-i*.75)*(.25+.17*i)+dy*i;let d=D([sin(sway)*cos(el),sin(el),-cos(sway)*cos(el)]);
-  if(!bind){if(abs(roll)>.3)d=norm([d[0],d[1]*.3,d[2]]);const lo=p[1]+d[1]*TL-.062;if(lo<0){d[1]-=lo/TL;d=norm(d)}
+  if(!bind){{const w=sst(.05,1.0,abs(roll));if(w>0)d=norm([d[0],d[1]*lerp(1,.3,w),d[2]])}const lo=p[1]+d[1]*TL-.062;if(lo<0){d[1]-=lo/TL;d=norm(d)}
    // しっぽが箱・丸いすを突き抜けないよう、面にそわせる（付け根のある側の面へ）
-   for(const o of OBJ){const M=RY(o.yaw),l=mdT(M,sub(add(p,mul(d,TL)),o.c)),hw=o.w+.06,hd=o.d+.06;if(abs(l[0])<hw&&abs(l[2])<hd&&l[1]<o.h*.5+.05){const b=mdT(M,sub(tb,o.c)),q=abs(b[0])-hw>abs(b[2])-hd?0:2;l[q]=Math.sign(b[q])*(q?hd:hw);d=norm(sub(add(o.c,md(M,l)),p))}}}
+   let g=d;for(const o of OBJ){const M=RY(o.yaw),l=mdT(M,sub(add(p,mul(d,TL)),o.c)),hw=o.w+.06,hd=o.d+.06;if(abs(l[0])<hw&&abs(l[2])<hd&&l[1]<o.h*.5+.05){const b=mdT(M,sub(tb,o.c)),q=abs(b[0])-hw>abs(b[2])-hd?0:2;l[q]=Math.sign(b[q])*(q?hd:hw);g=norm(sub(add(o.c,md(M,l)),p))}}
+   const e=tailC[i]=mix3(tailC[i],sub(g,d),.09);if(len(e)>1e-4)d=norm(add(d,e))}
   side=norm(sub(side,mul(d,dot(side,d))));F[8+i]=frame(p,d,cross(d,side));p=add(p,mul(d,TL))}
  // 足
  const sd=D([1,0,0]);const toes=[];

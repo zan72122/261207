@@ -1,0 +1,10 @@
+/* 仕上げ用の耐久確認: node soak.js <index.html> <idle|mash|box> [種]
+ idle=5分さわらない / mash=1分の乱打・乱ドラッグ / box=箱・丸いすのまわりで1分遊ぶ
+ NaN・エラー・しっぽの箱抜け・しっぽ先と体の「1step での飛び」を見る */
+const H=require('./harness.js');(async()=>{const[,,file,mode,sd='5']=process.argv,g=await H.open({file:require('path').resolve(file),seed:+sd});await require('./measure_hook.js')(g);
+await g.ev(()=>{const J=window.__j={tail:0,tailN:0,cat:0,catN:0,at:[]};let a=null,b=null;const s0=simulate;simulate=function(dt){s0(dt);const F=rig.F[13],c=mdT(RY(cat.yaw),sub([F[12],F[13],F[14]],[cat.px,cat.py,cat.pz])),q=[cat.px,cat.pz];if(a){const d=len(sub(c,a)),e=hypot(q[0]-b[0],q[1]-b[1]);J.tail=max(J.tail,d);if(d>.09){J.tailN++;if(J.at.length<6)J.at.push(now.toFixed(1)+ST)}if(!cat.air&&cat.spd<.05){J.cat=max(J.cat,e);if(e>.012)J.catN++}}a=c;b=q}});
+const bad=()=>g.ev(()=>[cat.px,cat.pz,cat.yaw,...FE.p,...cat.headW].some(v=>!isFinite(v)));let nan=0;const states={};const note=async()=>{const s=await g.state();states[s.st]=(states[s.st]||0)+1;if(await bad())nan++;return s};
+if(mode==='idle')for(let i=0;i<300;i++){await g.step(60);await note()}
+else{let r=12345+7919*(+sd);const R=()=>(r=(r*1103515245+12345)&0x7fffffff)/0x7fffffff,P=()=>{if(mode==='mash')return[R()*1366,R()*1024];const L=R()<.5;return[(L?180:1190)+(R()-.5)*420,560+(R()-.5)*380]};
+ for(let t=0;t<3600;){if(!g.fin)await g.down(...P());const n=5+Math.floor(R()*(mode==='box'?30:40));await g.drag(...P(),n);t+=n;if(R()<(mode==='box'?.1:.35)){await g.up();const k=Math.floor(R()*50);await g.step(k+1);t+=k}else if(mode==='box'&&R()<.5){const k=20+Math.floor(R()*120);await g.step(k);t+=k}if(R()<.3)await note()}}
+const m=await require('./measure_hook.js').read(g),j=await g.ev(()=>__j);console.log(mode,sd,'NaN',nan,'errors',g.errors.length,g.errors[0]||'','尾抜け秒',m['尾抜け秒'],'顔切れ秒',m['顔切れ秒'],'体重なり%',m['体重なり%'],'大/小はじけ',m['大はじけ']+'/'+m['小はじけ'],'しっぽ先の最大とび',j.tail.toFixed(3),'(>.09:',j.tailN+')',j.at.join(' '),'止まっている体の最大ずれ',j.cat.toFixed(3),'(>.012:',j.catN+')','状態',JSON.stringify(states));await g.close()})()
