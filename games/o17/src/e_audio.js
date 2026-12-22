@@ -17,6 +17,9 @@ const AU={c:null,out:null,purr:0,
  bell(v=.03){this.tone(2637*rnd(.98,1.03),0,.35,v,'sine',.5);this.tone(3951,.012,.25,v*.5,'sine',.5)},
  step(v){this.noise(0,.05,.018+v*.012,300,.8,'lowpass')},pof(v=.2){this.noise(0,.2,v,210,.7,'lowpass');this.tone(96,0,.16,v*.5,'sine',0)},
  swish(){this.noise(0,.22,.05,1500,.7)},rustle(){this.noise(0,.07,.045,3200,1.2);this.noise(.06,.06,.03,2500,1.2)},
+ think(l=1){const f=[659,784,988][clamp(floor(l)-1,0,2)];this.tone(f,0,.5,.022,'sine',.9);this.tone(f*1.335,.09,.6,.020,'sine',.9)},
+ yes(){[988,1319,1760].forEach((f,i)=>this.tone(f,i*.07,.8,.035,'sine',.8))},
+ pop(){this.noise(0,.10,.16,900,.8);this.tone(740,0,.14,.07,'triangle',.4);this.tone(392,.10,.22,.05,'triangle',.5);[1568,1319,1175].forEach((f,i)=>this.tone(f,.22+i*.11,.5,.018,'sine',.9))},
  win(n){[523,659,784,1047,1319].forEach((f,i)=>this.tone(f*(n%2?1:1.1225),i*.085,.9,.055,'triangle'))},
  upd(){const c=this.c;if(!c||!this.pg)return;const br=.62+.38*sin(c.currentTime*3.1);this.pg.gain.setTargetAtTime(this.purr*br*.75,c.currentTime,.09);this.lf.frequency.setTargetAtTime(br>.62?25:22,c.currentTime,.1);
   // しずかなオルゴール

@@ -1,0 +1,7 @@
+1回目 {"流れ":"notice>startle>watch>crouch>reaim>crouch>lost>found>watch>stalk","捕獲":0,"猫":"-0.34,-0.08"}
+2回目 {"流れ":"chase>crouch>bat>lost>found>crouch","捕獲":0,"猫":"-0.82,-0.01"}
+3回目 {"流れ":"pounce>play>joy>watch>amb>crouch>pounce>play","捕獲":2,"猫":"-2.15,0.24"}
+4回目 {"流れ":"joy>watch>amb>pounce>play","捕獲":1,"猫":"-1.63,0.21"}
+5回目 {"流れ":"joy>watch>bat>reaim>amb>pounce>play","捕獲":1,"猫":"-1.61,0.22"}
+6回目(裏をかく) {"流れ":"joy>watch>bat>reaim>amb>pounce>fooled","捕獲":0,"猫":"-2.11,0.15"}
+errors 0 []

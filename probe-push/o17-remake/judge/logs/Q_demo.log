@@ -1,0 +1,15 @@
+箱1 idle>notice notice>watch watch>bat bat>crouch crouch>lost mem:hide箱-1=1 lost>found found>watch
+箱2 found>watch watch>chase chase>crouch crouch>reaim reaim>crouch crouch>lost mem:hide箱-1=2 lost>found found>crouch
+箱3 lost>found found>crouch crouch>chase chase>crouch crouch>reaim reaim>amb mem:hide箱-1=3 amb>crouch crouch>pounce
+箱4 amb>crouch crouch>pounce pounce>play play>joy joy>watch watch>amb mem:hide箱-1=3 amb>pounce pounce>play
+箱5 amb>pounce pounce>play play>joy joy>watch watch>amb mem:hide箱1=1 amb>pounce pounce>fooled fooled>crouch
+逃がす1 amb>pounce pounce>fooled fooled>crouch mem:dodgeR=1 crouch>chase chase>crouch crouch>pounce mem:dodgeL=1 pounce>missed
+逃がす2 chase>crouch crouch>pounce mem:dodgeL=1 pounce>missed missed>watch watch>crouch crouch>reaim mem:dodgeL=2 reaim>crouch
+逃がす3 mem:dodgeL=2 reaim>crouch crouch>pounce pounce>missed missed>watch watch>crouch crouch>reaim mem:dodgeL=3 reaim>crouch
+逃がす4 mem:dodgeL=3 reaim>crouch crouch>pounce pounce>missed missed>watch watch>crouch crouch>pounce mem:dodgeL=3 pounce>play
+逃がす5 crouch>pounce mem:dodgeL=3 pounce>play play>joy joy>watch watch>crouch crouch>pounce mem:dodgeL=3 pounce>play
+逃がす6 crouch>pounce mem:dodgeL=3 pounce>play play>joy joy>watch watch>crouch crouch>pounce pounce>fooled mem:dodgeL=2
+往復 mem:shuttle=2 bat>wait wait>bat mem:shuttle=3 bat>play play>joy joy>watch watch>wait wait>pin
+往復（覚えた） joy>watch watch>wait wait>pin pin>play play>joy joy>watch watch>bat bat>wait wait>pin
+ぴたっ pin>play play>joy joy>watch watch>wait wait>pounce pounce>fooled mem:shuttle=2 fooled>crouch crouch>bat
+コマ 415 秒 34.6 エラー 0 {"hide":[{"0":0,"1":1,"-1":2},{"0":0,"1":0,"-1":0}],"dodge":{"L":3,"R":0,"N":0,"F":0},"dv":{"L":[-1.3952735039768553,0.010225830705134834],"R":[2.149319152131643,0.07549987180714715],"N":[0,1],"F":[0,-1]},"shut":2}

@@ -1,0 +1,5 @@
+1回目 {"流れ":"notice>watch>bat>watch>bat>watch>bat>watch>bat>crouch>pounce","捕獲":0,"猫":"0.51,0.14"}
+2回目 {"流れ":"play>joy>watch>bat>watch>bat>watch>bat>crouch>pounce","捕獲":1,"猫":"1.08,0.36"}
+3回目 {"流れ":"play>joy>watch>bat>watch>bat>watch>bat>crouch>pounce","捕獲":1,"猫":"1.52,0.5"}
+4回目(裏をかく) {"流れ":"play>joy>watch>bat>watch>bat","捕獲":1,"猫":"2.12,0.63"}
+errors 0 []

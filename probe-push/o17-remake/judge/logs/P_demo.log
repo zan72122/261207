@@ -1,0 +1,11 @@
+hide1 [3.2,"ponder",1,0,0]
+hide2 [7.1,"aha",2,0,0]
+hide3 [11.2,"pounce",3,0,0]
+pay [11.6,"sign",3,0,0]
+caught1 [17.5,"got",3,0,0]
+dodge1 [24.5,"bat",3,1,0]
+dodge2 [33.9,"bat",3,2,0]
+pay2 [35,"sign",3,2,0]
+caught2 [38.8,"got",3,2,0]
+秒 41.3 errors 0
+0.14 idle>notice | 0.74 notice>watch | 1.34 watch>chase | 1.54 chase>lost | 1.62 lost>watch | 1.89 watch>lost | 2.43 learn:hide0 side-1 n1 hit | 2.75 lost>found | 3.18 found>ponder | 4.94 ponder>watch | 5.39 watch>lost | 6.33 learn:hide0 side-1 n2 hit | 6.64 lost>found | 7.06 found>aha | 8.32 aha>crouch | 8.5 crouch>reaim | 8.97 reaim>crouch | 9.1 crouch>ambush | 10.5 learn:hide0 side-1 n3 hit | 10.63 ambush>pounce | 11.25 pounce>play | 11.58 play>sign | 12.74 sign>mHide | 17.49 mHide>got | 17.49 got | 19.55 got>joy | 20.51 joy>watch | 22.58 watch>crouch | 23.62 learn:dodge0 side-1 n1 hit | 23.7 crouch>bat | 24.97 bat>play | 27.58 play>joy | 28.18 joy>ponder | 29.94 ponder>watch | 31.99 watch>crouch | 33 learn:dodge0 side-1 n2 hit | 33.16 crouch>bat | 34.43 bat>play | 34.75 play>sign | 35.91 sign>mDodge | 38.71 mDodge>got | 38.71 got | 40.77 got>joy

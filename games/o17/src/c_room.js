@@ -29,9 +29,7 @@ function buildRoom(){const m=new Mesh();
  for(const s of[1,-1])m.grid((u,v)=>{const y=lerp(wy-wh-.42,wy+wh+.16,v),g=lerp(1,.62,Math.pow(sst(.1,.55,1-abs(v-.38)*1.6),1)),x=wx+s*(ww+.32-(u)*.62*g);return[x,y,WZ+.17+.045*sin(u*26)]},56,18,[.99,.72,.74],7,0,s>0);
  m.tube(t=>[wx+lerp(-1.65,1.65,t),wy+wh+.19,WZ+.17],2,.022,[.86,.66,.45]);
  m.sph([wx-1.67,wy+wh+.19,WZ+.17],[.05,.05,.05],[.95,.78,.5]);m.sph([wx+1.67,wy+wh+.19,WZ+.17],[.05,.05,.05],[.95,.78,.5]);
- // 額（さかな）
- const px=-2.0,py=2.05;m.box([px,py,WZ+.04],[.42,.34,.03],.02,[.84,.62,.42]);m.box([px,py,WZ+.058],[.35,.27,.02],.008,[.80,.92,.95]);
- m.sph([px-.03,py,WZ+.085],[.16,.095,.02],[1,.60,.42]);m.grid((u,v)=>[px+.10+u*.13,py+(v-.5)*.20*u,WZ+.09],3,3,[1,.60,.42],0);m.sph([px-.12,py+.02,WZ+.105],[.017,.017,.01],[.12,.08,.1]);
+ // 額は動くので別に描く（e_mind.js の FR）
  // 棚とぬいぐるみ
  const sx=2.55,sy=1.62;m.box([sx,sy,WZ+.16],[.52,.03,.15],.014,[.87,.67,.46]);
  const pl=[.80,.72,.92];m.sph([sx-.22,sy+.15,WZ+.16],[.12,.13,.10],pl);m.sph([sx-.22,sy+.34,WZ+.18],[.105,.10,.09],pl);for(const s of[1,-1]){m.sph([sx-.22+s*.05,sy+.50,WZ+.17],[.03,.10,.022],pl);m.sph([sx-.22+s*.036,sy+.35,WZ+.268],[.012,.015,.008],[.1,.06,.1])}
@@ -100,5 +98,7 @@ const pPt=prog(`layout(location=0)in vec4 aP;layout(location=1)in vec4 aC;layout
 `in vec4 vC;flat in vec2 vK;out vec4 o;void main(){vec2 p=(gl_PointCoord*2.-1.)*vec2(1.,-1.);float s=sin(vK.y),c=cos(vK.y);p=mat2(c,s,-s,c)*p;float a=0.;int k=int(vK.x+.5);
  if(k==0){a=exp(-dot(p,p)*4.5)-.011;}else if(k==1){vec2 q=abs(p);float d=pow(q.x,.55)+pow(q.y,.55);a=smoothstep(1.,.75,d)+.35*exp(-dot(p,p)*8.);}
  else if(k==2){p.y+=.15;p*=1.15;float x=abs(p.x);float d=length(vec2(x,p.y-.75*sqrt(x)*.85))-.72;a=smoothstep(.05,-.03,d);}
- else{vec2 q=p*vec2(1.6,1.);float d=length(q-vec2(0,.0))-.8+.2*p.y;a=smoothstep(.05,-.03,d);}
+ else if(k==3){vec2 q=p*vec2(1.6,1.);float d=length(q-vec2(0,.0))-.8+.2*p.y;a=smoothstep(.05,-.03,d);}
+ else if(k==4){float t=p.y*.5+.5,w=.34*sin(3.1416*pow(clamp(t,0.,1.),.7));float x=abs(p.x);a=smoothstep(.03,-.03,x-w)*step(.02,t);vec3 c2=mix(vC.rgb,vec3(1.),smoothstep(.07,.03,x)*.8);a*=vC.a;if(a<.004)discard;o=vec4(c2*a,a);return;}
+ else{float d=length(p)-.82;a=smoothstep(.10,-.05,d);a=clamp(a,0.,1.)*vC.a;if(a<.004)discard;o=vec4(mix(vec3(.86,.81,.94),vec3(1.),smoothstep(.0,-.28,d+.12*p.y))*a,a);return;}
  a=clamp(a,0.,1.)*vC.a;if(a<.004)discard;float ad=k<2?.0:1.;o=vec4(vC.rgb*a,a*ad);}`);

@@ -24,6 +24,7 @@ const BINDP=[.50,-.30,0,0,atan2(BJ.hea[1]-BJ.nec[1],BJ.hea[2]-BJ.nec[2]),.13,-.2
 const S={};PK.forEach((k,i)=>S[k]=new Sp(POSE.sit[i],9));
 for(const[k,x,w,z]of[['roll',0,7,.9],['bend',0,8,1],['sw',0,34,1],['prl',0,26,1],['hy',0,11,.82],['hp',0,11,.85],['ti',0,8,.8],['mou',0,16,1],['ton',0,20,1],['jaw',0,16,1],['up',1,30,1],['lo',1,24,1],['cur',-1,20,1],['pup',.34,9,.9],
  ['ey',0,42,.9],['ep',0,42,.9],['eLo',0,16,.6],['eRo',0,16,.6],['eLt',0,14,.65],['eRt',0,14,.65],['eb',0,14,.8],['tY',0,6,.8],['puf',0,12,.7],['lift',0,14,.8],['nx',0,10,.9],['spit',0,16,.9]])S[k]=new Sp(x,w,z);
+S.big=new Sp(0,20,.55);
 const cat={px:0,pz:.1,py:0,yaw:.35,yv:0,spd:0,vx:0,vz:0,air:null,phase:0,gait:'walk',hold:null,F:null,noseW:[0,.8,.5],headW:[0,.83,.53],pawW:[0,.05,.4],eyeW:[0,.85,.6]};
 /* 足：0,1=前  2,3=後 ／ 偶数=+x側 */
 const feet=[0,1,2,3].map(i=>({s:i&1?-1:1,h:i>=2,x:0,y:0,z:0,sw:false,sx:0,sz:0,u:0,w:0,loc:[0,0,0],yaw:0,pt:0,tw:0}));
