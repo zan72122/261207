@@ -1977,12 +1977,13 @@ function fbo(name, w, h) {
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   FB[name] = { t, f, w, h };
 }
+function makeAssets() { if (!leafCanvas) { leafCanvas = buildLeafAtlas(); spriteCanvas = buildSpriteAtlas(); for (let i = 0; i < 257; i++) n1tab[i] = rnd(); n1tab[256] = n1tab[0]; B.grassData = makeGrass(); } }
 function initGL() {
   gl = cv.getContext('webgl2', { antialias: true, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   if (!gl) return false;
   for (const k in FB) delete FB[k];
   buildPrograms();
-  if (!leafCanvas) { leafCanvas = buildLeafAtlas(); spriteCanvas = buildSpriteAtlas(); for (let i = 0; i < 257; i++) n1tab[i] = rnd(); n1tab[256] = n1tab[0]; B.grassData = makeGrass(); }
+  makeAssets();
   TX.leaf = tex(leafCanvas, true); TX.spr = tex(spriteCanvas, true);
   const dyn = (arr) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr.byteLength, gl.DYNAMIC_DRAW); return b; };
   B.leaf = dyn(leafBuf); B.br = dyn(brBuf); B.sp = dyn(spBuf);
@@ -2058,12 +2059,8 @@ function lightAt(x, y, amount = 1) {       // その場所の光（スプライ�
 // ── 1画面 ──
 const DL = [];     // 描く順の一覧
 let renderNo = 0;
-function render(dt) {
-  renderNo++;
-  if (!GLOK || gl.isContextLost()) return;
-  resize(); sizeFBOs(); stepColors();
-  uV[0] = 2 * V.Z / V.W; uV[1] = 2 * V.Z / V.H; uV[2] = -V.x * 2 * V.Z / V.W; uV[3] = 1 - 2 * V.by / V.H;
-  // 1) データを詰める
+// 1コマぶんのデータを詰めて、描く順の一覧を作る（どの描き方でも同じ）
+function buildFrame(dt) {
   dewN = 0;
   let at = 0, bn = 0; spN = 0; DL.length = 0; { const b = leafBuf; leafBuf = leafPrev; leafPrev = b; }
   for (const T of trees) {
@@ -2081,6 +2078,13 @@ function render(dt) {
   }
   at = packLooseLeaves(at); leafEnd = at / LEAF_STRIDE; brEnd = bn;
   sceneList();
+}
+function render(dt) {
+  if (!GLOK || gl.isContextLost()) { lostT += dt; if (!gl || lostT > 2) renderFlat(dt); return; }
+  lostT = 0; if (flat) flatStop();
+  renderNo++; resize(); sizeFBOs(); stepColors();
+  uV[0] = 2 * V.Z / V.W; uV[1] = 2 * V.Z / V.H; uV[2] = -V.x * 2 * V.Z / V.W; uV[3] = 1 - 2 * V.by / V.H;
+  buildFrame(dt); const at = leafEnd * LEAF_STRIDE, bn = brEnd;
   gl.bindVertexArray(B.vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, B.leaf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, leafBuf, 0, at);
   gl.bindBuffer(gl.ARRAY_BUFFER, B.br); gl.bufferSubData(gl.ARRAY_BUFFER, 0, brBuf, 0, bn * BR_STRIDE);
@@ -2464,6 +2468,148 @@ function sceneList() {
   from = flush(0, from);
   drawVoyage(); drawHint();
   if (spN > from) DL.push({ t: 5, a: from, b: spN - from });
+}
+// ═════════════════════════════════════════════════════════════
+//  予備の描き方：WebGL2 が使えない・とちゅうで失われたときは、
+//  同じ計算と同じ一覧（DL）を、ふつうのキャンバスに簡単な絵で描く
+// ═════════════════════════════════════════════════════════════
+let flat = null, lostT = 0;
+const tints = new Map();
+const enc1 = c => { const h = c > 0.72 ? 0.72 + 0.28 * (1 - exp(-(c - 0.72) / 0.28)) : max(0, c); return pow(h, 1 / 2.2); };
+const css3 = (c, a = 1) => rgb(enc1(c[0]), enc1(c[1]), enc1(c[2]), a);
+function flatStart() {
+  makeAssets();
+  const c = mkCanvas(2, 2); c.style.pointerEvents = 'none'; cv.after(c);
+  // 葉の素材を、明るさだけの絵に直しておく（あとで木ごとの色をかける）
+  const N = 96 * 8, lf = mkCanvas(N, N), g = lf.getContext('2d'); g.drawImage(leafCanvas, 0, 0, N, N);
+  const im = g.getImageData(0, 0, N, N), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const cell = floor((i >> 2) / N / 96) * 8 + floor(((i >> 2) % N) / 96), v = cell > 13 ? min(255, 40 + d[i] * 0.9) : min(255, 60 + d[i] * 0.92 + d[i + 2] * 0.25), y = cell > 13 && d[i + 2] > 130; d[i] = v; d[i + 1] = y ? v * 0.84 : v; d[i + 2] = y ? v * 0.40 : v; }
+  g.putImageData(im, 0, 0); flat = { c, g: c.getContext('2d'), leaf: lf, lut: new Map(), n: 0 };
+}
+function flatStop() { if (flat) { flat.c.remove(); flat = null; tints.clear(); } }
+function tinted(src, id, x, y, w, h, W0, H0, r, g, b) {
+  const key = (((id * 2048 + round(x)) * 2048 + round(y)) * 32 + r) * 1024 + g * 32 + b; let c = tints.get(key);
+  if (!c) {
+    if (tints.size > 1100) tints.clear();
+    c = mkCanvas(max(2, W0), max(2, H0)); const q = c.getContext('2d'); q.drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
+    q.globalCompositeOperation = 'multiply'; q.fillStyle = rgb(r / 20, g / 20, b / 20); q.fillRect(0, 0, c.width, c.height);
+    q.globalCompositeOperation = 'destination-in'; q.drawImage(src, x, y, w, h, 0, 0, c.width, c.height); tints.set(key, c);
+  }
+  return c;
+}
+const q20 = v => round(sat(v) * 20);
+function flatSprites(g, k, a, n, px) {
+  const d = spBuf, Z = V.Z;
+  for (let i = a; i < a + n; i++) {
+    const o = i * SP_STRIDE, al = min(1, d[o + 13]); if (al < 0.012) continue;
+    const s = px ? 1 : Z, f = px ? 1 : -1, X = px ? d[o] : sx(d[o]), Y = px ? d[o + 1] : sy(d[o + 1]);
+    const u = d[o + 6] * AT, v = d[o + 7] * AT, w = d[o + 8] * AT, h = d[o + 9] * AT, r = q20(d[o + 10]), gg = q20(d[o + 11]), b = q20(d[o + 12]);
+    g.setTransform(k * d[o + 2] * s, k * d[o + 3] * s * f, k * d[o + 4] * s, k * d[o + 5] * s * f, k * X, k * Y);
+    g.globalAlpha = al; g.globalCompositeOperation = d[o + 14] > 0.5 ? 'lighter' : 'source-over';
+    if (r + gg + b >= 58) g.drawImage(spriteCanvas, u, v, w, h, 0, 0, 1, 1); else g.drawImage(tinted(spriteCanvas, 1, u, v, w, h, ceil(w * 0.5), ceil(h * 0.5), r, gg, b), 0, 0, 1, 1);
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.setTransform(k, 0, 0, k, 0, 0);
+}
+function flatLut(T) {      // 木ごとの葉の色：葉の年ごろ13段 × 光6段、花6段
+  let L = flat.lut.get(T); if (L && flat.n - L.at < 12) return L;
+  if (!L) flat.lut.set(T, L = { c: new Uint8Array(19 * 6 * 3) }); L.at = flat.n + T.pi % 5;
+  const P = treePalette(T), hz = treeHaze(T);
+  for (let i = 0; i < 14; i++) for (let j = 0; j < 6; j++) {
+    const t = i / 4, m = min(2, floor(t)), f = t - m, A = m * 3; let lab, k1, k2; const bl = i === 13;
+    if (bl) { lab = [P.bloom[0], P.bloom[1], P.bloom[2]]; k1 = 1.15; k2 = 0.62; } else { lab = [0, 1, 2].map(q => lerp(P.leaf[A + q], P.leaf[A + 3 + q], sat(f))); k1 = 0.86; k2 = 0.80; }
+    const al = labToLin(lab), li = j / 5; for (let q = 0; q < 3; q++) L.c[(i * 6 + j) * 3 + q] = q20(enc1(lerp(al[q] * (C.amb[q] * k1 + C.sunC[q] * (0.12 + 0.95 * li) * k2), C.haze[q], hz)));
+  }
+  return L;
+}
+function flatLeaves(g, k, T, a, n, lying) {
+  const d = leafBuf, st = flat.skip, big = st > 1 ? sqrt(st) * 0.92 : 1, L = flatLut(T).c, sq = lying ? 0.30 + 0.55 * V.tilt : 1, Z = V.Z;
+  g.globalAlpha = lying ? 1 - 0.62 * W.snow : 1;
+  for (let i = a; i < a + n; i += st) {
+    const o = i * LEAF_STRIDE, S = d[o + 3] * Z * big; if (S < 1.5) continue;
+    const cell = d[o + 8] | 0, bl = cell > 13, cr = lying ? 1 : max(0.3, abs(cos(d[o + 4]))), ca = cos(d[o + 2]), sa = sin(d[o + 2]), ti = bl ? 13 : min(12, round(d[o + 6] * 4)), li = min(5, round(d[o + 5] * 5));
+    const e = (ti * 6 + li) * 3, im = tinted(flat.leaf, 2, (cell & 7) * 96, (cell >> 3) * 96, 96, 96, 72, 72, L[e], L[e + 1], L[e + 2]);
+    g.setTransform(k * S * ca, -k * S * sa * sq, k * S * sa * cr, k * S * ca * cr * sq, k * sx(d[o]), k * sy(d[o + 1]));
+    if (bl) g.drawImage(im, -0.62, -0.62, 1.25, 1.25); else g.drawImage(im, -0.14, -0.58, 1.16, 1.16);
+  }
+  g.globalAlpha = 1; g.setTransform(k, 0, 0, k, 0, 0);
+}
+function flatBranches(g, T) {
+  const d = brBuf, P = treePalette(T), hz = treeHaze(T), Z = V.Z, cols = [], hi = [], yng = [];
+  for (let j = 0; j < 5; j++) { const l = j / 4, f = (al, m) => css3([0, 1, 2].map(q => lerp(al[q] * (C.amb[q] * 0.85 + C.sunC[q] * (0.10 + 0.62 * l)) * m, C.haze[q], hz))); const bk = mix3(P.bk2, P.bk, 0.55); cols.push(f(bk, 0.92)); hi.push(f(P.bk, 1.25)); yng.push(f(P.young, 0.95)); }
+  const side = W.Lx < T.x ? -1 : 1; g.lineCap = 'round';
+  for (let j = T.brA; j < T.brA + T.brN; j++) {
+    const o = j * BR_STRIDE, x0 = d[o], y0 = d[o + 1], x1 = d[o + 2], y1 = d[o + 3], l = hypot(x1 - x0, y1 - y0) / 3, ca = cos(d[o + 4]), sa = sin(d[o + 4]), cb = cos(d[o + 5]), sb = sin(d[o + 5]), fl = 1 + 0.8 * exp(-d[o + 11] / (T.r[0] * 1.5 + 0.01)), r0 = d[o + 6] * fl, r1 = d[o + 7];
+    const li = min(4, round((d[o + 8] + d[o + 9]) * 2)), young = floor(d[o + 13]) / 255 + (d[o + 13] % 1) > 0.9;
+    const X0 = sx(x0), Y0 = sy(y0), X1 = sx(x1), Y1 = sy(y1), ax = sx(x0 + ca * l), ay = sy(y0 + sa * l), bx = sx(x1 - cb * l), by = sy(y1 - sb * l);
+    if ((r0 + r1) * Z < 7) { g.strokeStyle = (young ? yng : cols)[li]; g.lineWidth = max(1, (r0 + r1) * Z); g.beginPath(); g.moveTo(X0, Y0); g.bezierCurveTo(ax, ay, bx, by, X1, Y1); g.stroke(); }
+    else {
+      const w0 = r0 * Z, w1 = r1 * Z, band = (p, q, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(X0 + sa * w0 * p, Y0 + ca * w0 * p); g.bezierCurveTo(ax + sa * w0 * p, ay + ca * w0 * p, bx + sb * w1 * p, by + cb * w1 * p, X1 + sb * w1 * p, Y1 + cb * w1 * p); g.lineTo(X1 + sb * w1 * q, Y1 + cb * w1 * q); g.bezierCurveTo(bx + sb * w1 * q, by + cb * w1 * q, ax + sa * w0 * q, ay + ca * w0 * q, X0 + sa * w0 * q, Y0 + ca * w0 * q); g.fill(); };
+      band(-1, 1, cols[li]); const s = (sa > 0 ? 1 : -1) * side; band(s * 0.15, s * 0.8, hi[li]); g.fillStyle = cols[li]; g.beginPath(); g.arc(X1, Y1, w1 * 0.98, 0, TAU); g.fill();
+    }
+    if (d[o + 12] > 0.15) { const s = ca < 0 ? 1 : -1, w = (r0 + r1) * 0.5 * Z; g.strokeStyle = css3(mul3(add3(C.amb, mul3(C.sunC, 0.5)), 0.95)); g.lineWidth = max(1, w * 0.7 * min(1, d[o + 12] * 1.6)) * sat(abs(ca) * 1.6); if (g.lineWidth > 0.8 && abs(ca) > 0.2) { g.beginPath(); g.moveTo(X0 + s * sa * w * 0.7, Y0 + s * ca * w * 0.7); g.bezierCurveTo(ax + s * sa * w * 0.7, ay + s * ca * w * 0.7, bx + s * sb * w * 0.7, by + s * cb * w * 0.7, X1 + s * sb * w * 0.7, Y1 + s * cb * w * 0.7); g.stroke(); } }
+  }
+}
+function flatSun(g, a) {
+  const S = W.sun, F = sunFace, o = W.gold; if (S.y - S.r * 3 > V.H || W.elev < -0.32 || a < 0.02) return;
+  const c1 = mix3([1.0, 0.965, 0.72], [1.0, 0.86, 0.52], o), c2 = mix3([1.0, 0.835, 0.36], [1.0, 0.62, 0.30], o), r = S.r * (1 + 0.06 * S.warm), C1 = al => rgb(c2[0], c2[1], c2[2], al);
+  g.save(); g.globalAlpha = a; g.translate(S.x, S.y); const gl_ = g.createRadialGradient(0, 0, r * 0.9, 0, 0, r * 3); gl_.addColorStop(0, C1(0.42)); gl_.addColorStop(1, C1(0)); g.fillStyle = gl_; g.fillRect(-r * 3, -r * 3, r * 6, r * 6);
+  g.fillStyle = C1(0.85); for (let i = 0; i < 11; i++) { const t = i / 11 * TAU + W.t * 0.03, len = r * (0.17 + 0.05 * sin(i * 2.4 + W.t * 0.9) + 0.05 * S.warm); g.save(); g.rotate(t); g.beginPath(); g.ellipse(r * 1.20 + len, 0, len, r * 0.13, 0, 0, TAU); g.fill(); g.restore(); }
+  const d = g.createRadialGradient(-r * 0.2, -r * 0.25, r * 0.1, 0, 0, r * 1.05); d.addColorStop(0, rgb(...c1)); d.addColorStop(1, rgb(...c2)); g.fillStyle = d; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+  const lx = F.x * 0.11 * r, ly = -F.y * 0.11 * r; g.globalAlpha = a * F.a; g.fillStyle = g.strokeStyle = 'rgba(190,96,40,0.85)'; g.lineWidth = r * 0.055; g.lineCap = 'round';
+  for (const s of [-1, 1]) { const x = lx + s * 0.33 * r, y = ly - 0.06 * r; g.beginPath(); if (F.blink > 0.25) { g.ellipse(x, y, r * 0.085, r * 0.105 * max(0.2, F.blink), 0, 0, TAU); g.fill(); } else { g.arc(x, y + r * 0.03, r * 0.11, PI * 1.1, PI * 1.9); g.stroke(); } const ck = g.createRadialGradient(lx + s * 0.56 * r, ly + 0.14 * r, 0, lx + s * 0.56 * r, ly + 0.14 * r, r * 0.2); ck.addColorStop(0, 'rgba(255,130,100,0.45)'); ck.addColorStop(1, 'rgba(255,130,100,0)'); g.fillStyle = ck; g.fillRect(lx + s * 0.56 * r - r * 0.2, ly - r * 0.06, r * 0.4, r * 0.4); g.fillStyle = 'rgba(190,96,40,0.85)'; }
+  g.beginPath(); g.arc(lx, ly + 0.02 * r, r * 0.26, PI * 0.22, PI * 0.78); g.stroke(); g.restore();
+}
+function flatSky(g) {
+  const Wd = V.W, H = V.H, n = C.nightK, s = C.sky.map(labToLin), gr = g.createLinearGradient(0, 0, 0, V.hy); gr.addColorStop(0, css3(s[0])); gr.addColorStop(0.58, css3(s[1])); gr.addColorStop(1, css3(s[2])); g.fillStyle = gr; g.fillRect(0, 0, Wd, H);
+  if (n > 0.2) for (let i = 0; i < 110; i++) { g.globalAlpha = (n - 0.2) * (0.35 + 0.6 * pow(0.5 + 0.5 * sin(W.t * (0.8 + n1tab[i] * 2) + i), 2)); g.fillStyle = 'rgb(236,240,255)'; const r = 0.8 + 1.3 * n1tab[i + 60]; g.fillRect(((n1tab[i] * 7.3) % 1) * Wd, ((n1tab[i + 1] * 5.7) % 1) * V.hy * 0.96, r, r); }
+  g.globalAlpha = 1; const au = n * trap(W.s, 3.0, 3.3, 3.7, 4.0);
+  if (au > 0.02) for (let i = 0; i < 96; i++) { const x = floor(i / 96 * Wd), xe = floor((i + 1) / 96 * Wd), y = H * (0.34 + 0.10 * sin(i * 0.055 + W.t * 0.13) + 0.03 * sin(i * 0.155 - W.t * 0.2)), h = H * 0.24, q = g.createLinearGradient(0, y - h, 0, y + 14); q.addColorStop(0, 'rgba(150,110,220,0)'); q.addColorStop(0.75, `rgba(90,210,180,${0.42 * au})`); q.addColorStop(1, 'rgba(90,210,180,0)'); g.fillStyle = q; g.fillRect(x, y - h, xe - x, h + 14); }
+  if (W.rainbow > 0.02) { const cx = Wd - W.sun.x * 0.6 - Wd * 0.2, cy = V.hy + H * 0.16; g.lineWidth = H * 0.011; for (let i = 0; i < 7; i++) { const c = oklch(0.82, 0.13, 25 + i * 47); g.strokeStyle = rgb(c[0], c[1], c[2], 0.42 * W.rainbow); g.beginPath(); g.arc(cx, cy, H * (0.78 - i * 0.0105), PI, TAU); g.stroke(); } }
+  const M = W.moon; if (n > 0.02 && M.y < V.hy + 80) { g.save(); g.globalAlpha = n; g.translate(M.x, M.y); const q = g.createRadialGradient(0, 0, 40, 0, 0, 120); q.addColorStop(0, 'rgba(180,195,250,0.40)'); q.addColorStop(1, 'rgba(180,195,250,0)'); g.fillStyle = q; g.fillRect(-120, -120, 240, 240); g.fillStyle = 'rgb(252,247,226)'; g.beginPath(); g.arc(0, 0, 46, 0, TAU); g.fill(); g.strokeStyle = 'rgba(150,140,160,0.7)'; g.lineWidth = 2.4; g.lineCap = 'round'; for (const x of [-15, 15]) { g.beginPath(); g.arc(x, 0, 6, 0.2, PI - 0.2); g.stroke(); } g.beginPath(); g.arc(0, 10, 5, 0.3, PI - 0.3); g.stroke(); g.restore(); }
+  const o = W.gold, lit = mix3(mix3([1.0, 0.985, 0.955], [1.0, 0.86, 0.74], o * 0.85), [0.46, 0.50, 0.68], n), sh = mix3(mix3([0.76, 0.82, 0.92], [0.78, 0.60, 0.70], o * 0.85), [0.20, 0.22, 0.38], n);
+  // 雲の位置と大きさは、画面の高さを1とした数
+  for (const c of clouds) { const R = c.R * H, pts = c.p.map(q => [c.x * H + q[0] * R, c.y * H + q[1] * R * (1 - 0.18 * c.sq), q[2] * R]); g.globalAlpha = sat(c.a > 1 ? c.a - 1 : c.a); for (const [col, dy, m] of [[mix3(sh, lit, 0.35), R * 0.05, 1], [lit, -R * 0.03, 0.93]]) { g.fillStyle = rgb(...col); g.beginPath(); for (const p of pts) { g.moveTo(p[0] + p[2] * m, p[1] + dy); g.arc(p[0], p[1] + dy, p[2] * m, 0, TAU); } g.fill(); } }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (const [tr, w] of [[W.sun.trail, 40], ...trails.map(t => [t.it, 18])]) for (let i = 1; i < tr.length; i++) { const p = tr[i], a = tr[i - 1]; if (p.a <= 0.02) continue; g.strokeStyle = rgb(p.c[0], p.c[1], p.c[2], 0.30 * p.a); g.lineWidth = w * p.a + 1; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(p.x, p.y); g.stroke(); }
+  g.globalCompositeOperation = 'source-over';
+}
+function flatLand(g) {
+  const Wd = V.W, H = V.H, L = add3(C.amb, mul3(C.sunC, 0.55)), snow = [0.80, 0.87, 1.0], fc = farCols(), lf = farLeaf(), wood = [0.20, 0.14, 0.10];
+  for (let k = 0; k < 3; k++) {
+    const hz = HILLS[k].haze, tone = c => css3(mix3(had(mix3(c, snow, W.snow * 0.85), L), C.haze, hz)); g.fillStyle = tone(mix3(C.hill[0], C.hill[1], 0.4)); g.beginPath(); g.moveTo(0, V.hy + H * 0.24);
+    for (let i = 0; i <= 48; i++) g.lineTo(i / 48 * Wd, hillY(k, hillX(k, i / 48)) * H); g.lineTo(Wd, V.hy + H * 0.24); g.fill();
+    for (const f of farTrees) if (f.k === k) {
+      const u = hillU(k, f.X); if (u < -0.08 || u > 1.08) continue; const x = u * Wd, y = (hillY(k, f.X) + f.dy + 0.004) * H, s = f.s * f.g * lerp(1.35, 1, V.stage) * H, lean = (f.r - 0.5) * s * 0.3;
+      g.strokeStyle = css3(mix3(had(wood, L), C.haze, hz * 0.72)); g.lineWidth = max(1, s * 0.055); g.beginPath(); g.moveTo(x, y); g.lineTo(x + lean, y - s * 0.55); if (lf < 0.5) for (const q of [-1, 1]) { g.moveTo(x + lean * 0.7, y - s * 0.35); g.lineTo(x + lean + q * s * 0.26, y - s * 0.78); } g.stroke();
+      if (lf > 0.05) { g.globalAlpha = lf; g.fillStyle = css3(mix3(had(mix3(fc[0], fc[1], (f.r * 7.3) % 1), L), C.haze, hz * 0.72)); g.beginPath(); for (const [dx, dy, r] of [[-0.20, 0.52, 0.20], [0.19, 0.56, 0.21], [0.0, 0.78, 0.22]]) { const cx = x + lean + dx * s * (f.flip || 1), cy = y - dy * s; g.moveTo(cx + r * s, cy); g.arc(cx, cy, r * s, 0, TAU); } g.fill(); g.globalAlpha = 1; }
+    }
+  }
+  const Lg = add3(C.amb, mul3(C.sunC, 0.72)), top = sy(groundY(V.x, CREST)) - 20, q = g.createLinearGradient(0, top, 0, H); C.grass.forEach((c, i) => q.addColorStop(i * 0.5, css3(had(mix3(c, snow, W.snow * 0.92), Lg)))); g.fillStyle = q; g.beginPath(); g.moveTo(0, H);
+  for (let i = 0; i <= 60; i++) { const x = i / 60 * Wd; g.lineTo(x, sy(groundY(wx(x), CREST))); } g.lineTo(Wd, H); g.fill();
+  g.fillStyle = rgb(0.08, 0.16, 0.20, 0.20 * (0.25 + 0.75 * W.day)); for (const T of trees) { const w = (T.xmax - T.xmin) * 0.42 * V.Z, dx = clamp((T.x - W.Lx) * 0.18, -0.6, 0.6) * V.Z; g.beginPath(); g.ellipse(sx(T.x) + dx, sy(T.by) + w * 0.10, max(6, w), max(3, w * 0.24), 0, 0, TAU); g.fill(); }
+  const gk = (1 - 0.25 * trap(W.s, 2.7, 3.2, 3.8, 4.15)) * lerp(0.62, 1, sstep(0, 0.5, V.stage)) * (1 - 0.55 * W.snow); flat.gk = gk; flat.gc = []; for (let b = 0; b < GRASSBANDS; b++) { const t = b / (GRASSBANDS - 1) * 2, m = min(1, floor(t)); flat.gc.push(css3(had(mix3(mix3(C.grass[m], C.grass[m + 1], t - m), snow, W.snow * 0.7), mul3(Lg, 1.12)))); }
+}
+function flatGrass(g, b) {
+  const a = grassBand[b], e = grassBand[b + 1], d = B.grassData, Z = V.Z, x0 = wx(-20), x1 = wx(V.W + 20), w = max(1, 0.011 * Z * lerp(0.75, 1.35, V.stage)); g.fillStyle = flat.gc[b]; g.beginPath();
+  for (let i = a; i < e; i += 5) { const o = i * 8, x = d[o]; if (x < x0 || x > x1) continue; const h = d[o + 2] * flat.gk * 1.15, y = groundY(x, d[o + 1]), bn = (d[o + 3] * 0.5 + windAt(x, 0, W.t) * 0.4) * h, X = sx(x), Y = sy(y) + 1, tx_ = sx(x + bn), ty_ = sy(y + h); g.moveTo(X - w, Y); g.quadraticCurveTo(X - w * 0.6, (Y + ty_) / 2, tx_, ty_); g.quadraticCurveTo(X + w * 0.6, (Y + ty_) / 2, X + w, Y); }
+  g.fill();
+}
+function renderFlat(dt) {
+  if (!flat) flatStart();
+  renderNo++; flat.n++; resize(); stepColors(); buildFrame(dt);
+  const c = flat.c, g = flat.g, k = min(1.5, devicePixelRatio || 1) * quality.scale, w = round(V.W * k), h = round(V.H * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  flat.skip = quality.scale > 0.85 ? 1 : quality.scale > 0.7 ? 2 : 3; if (flat.lut.size > 24) flat.lut.clear();
+  g.setTransform(k, 0, 0, k, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  flatSky(g); flatSun(g, 1); flatLand(g);
+  for (const it of DL) {
+    if (it.t === 0) flatSprites(g, k, it.a, it.b, false);
+    else if (it.t === 1) { const T = it.T; flatLeaves(g, k, T, T.lfA, T.lfB, false); flatBranches(g, T); if (T.spM) flatSprites(g, k, T.spA, T.spM, false); flatLeaves(g, k, T, T.lfA + T.lfB, T.lfN - T.lfB, false); if (T.spN) flatSprites(g, k, T.spB, T.spN, false); }
+    else if (it.t === 2) flatGrass(g, it.a);
+    else if (it.t === 3) flatLeaves(g, k, it.T, it.a, it.b, it.flat);
+    else if (it.t === 4) flatSprites(g, k, it.a, it.b, true);
+  }
+  sunFront += ((W.sun.held ? 0.96 : 0.82) - sunFront) * 0.09; if (W.sun.y <= V.hy + 20) flatSun(g, sunFront * 0.9);
+  for (const it of DL) if (it.t === 5) flatSprites(g, k, it.a, it.b, true);
 }
 // ── 雲 ── さわると雨。葉がぬれて重くなり、しずくが光り、足もとに花が咲く
 function makeCloud(x) {
@@ -3841,21 +3987,17 @@ function frame(now) {
   if ((saveT -= dt) < 0) { saveT = 25; saveGame(); }
 }
 function start() {
-  if (!initGL()) { fallback(); return; }
+  try { if (!initGL()) gl = null; } catch (e) { console.error(e); GLOK = false; gl = null; }       // だめなら renderFlat が受けもつ
   resize(); W.sun.x = V.W * 0.27; W.sun.y = V.H * 0.27;
   if (loadGame()) frame.fresh = false; else { newGame(); frame.fresh = true; }
   stepCamera(0.016, true); bindInput();
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); GLOK = false; });
-  cv.addEventListener('webglcontextrestored', () => { impSlots.length = 0; if (initGL()) queueImps(); });
+  cv.addEventListener('webglcontextrestored', () => { impSlots.length = 0; try { if (initGL()) queueImps(); } catch (e) { console.error(e); GLOK = false; gl = null; } });
   addEventListener('resize', onResize); addEventListener('orientationchange', () => setTimeout(onResize, 250));
   addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); lastT = performance.now(); });
   if (!QS.get('test')) { lastT = performance.now(); requestAnimationFrame(frame); }
 }
 function onResize() { resize(); }
-// WebGL2 がない古い機械でも、まっ黒にはしない（空と丘と太陽の一枚絵）
-function fallback() {
-  const c = cv.getContext('2d'); if (!c) return; const d = () => { const w = cv.width = innerWidth * 2, h = cv.height = innerHeight * 2, g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, cssOK(0.72, 0.1, 240)); g.addColorStop(1, cssOK(0.95, 0.04, 80)); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = cssOK(0.9, 0.15, 90); c.beginPath(); c.arc(w * 0.3, h * 0.28, h * 0.07, 0, TAU); c.fill(); c.fillStyle = cssOK(0.75, 0.15, 135); c.beginPath(); c.ellipse(w / 2, h * 1.35, w * 0.9, h * 0.6, 0, 0, TAU); c.fill(); }; d(); addEventListener('resize', d);
-}
 if (QS.get('test')) window.__g = { W, V, trees, fallen, flora, PT, LIT, LG, C, AU,  farTrees, clouds, impSlots, FOREST, birds, sqs, owls, nests, bflies, ffs, SP, spr, hint, TOUCH, ptrs, orbit, quality, seedlings,
   press: pressAt, move: moveAt, up: releaseAt, save: saveGame, load: loadGame, step, frame,
   run(sec, fn) { const dt = 1 / 60, N = round(sec / dt), t0 = performance.now(); for (let i = 0; i < N; i++) { if (fn) fn(i * dt); step(dt); if (i < N - 1) { let at = 0; for (const T of trees) at = T.fol.update(dt, leafBuf, at); } dewN = 0; } return (performance.now() - t0) / N; },
