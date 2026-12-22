@@ -27,3 +27,4 @@ extern std::string gCache,gData; extern float gDetail; // <1 for previews
 Mesh cached(const std::string&k,const std::function<Mesh()>&f); Curves cachedC(const std::string&k,const std::function<Curves()>&f);
 struct FVar{ std::vector<std::vector<vec2>> uv; }; // face-varying uv parallel to PolyMesh::F
 PolyMesh catmullClarkFV(const PolyMesh&m,FVar&fv);
+uint32_t srcHash(const std::string&fn);

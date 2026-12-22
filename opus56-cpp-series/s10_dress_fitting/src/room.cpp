@@ -12,7 +12,7 @@ static Mesh orient(Mesh m,vec3 want){ // make face windings / normals face `want
   if(m.F.empty())return m;vec3 n(0);for(auto&f:m.F)n+=cross(m.P[f[1]]-m.P[f[0]],m.P[f[2]]-m.P[f[0]]);if(dot(n,want)<0){for(auto&f:m.F)std::swap(f[1],f[2]);}m.normals();return m;}
 void buildRoom(World&w){Scene&S=w.s;auto&R=room();float L=ROOM_S,H=ROOM_H;auto WF=wallFrames();
   // ---- mirrors: silvered low-iron glass. a, a' walls advance the gown by one turn, b, b' walls by two
-  for(int i=0;i<4;i++){Wall W;W.c=WF[i].o;W.n=WF[i].n;W.adv=(i%2)?2:1;W.R=oklch(.972f,.012f,165);S.walls.push_back(W);
+  for(int i=0;i<4;i++){Wall W;W.c=WF[i].o;W.n=WF[i].n;W.adv=(i%2)?2:1;W.R=oklch(.975f,.006f,165);S.walls.push_back(W);
     Material m;m.name="mirror"+std::to_string(i);m.kind=MK::MIRROR;m.wall=i;WallFrame F=WF[i];
     m.eval=[=](const Hit&h,Surf&s){vec3 p=h.p;float x=dot(p-F.o,F.u);int bay=(int)std::floor(x/(L/BAYS));vec3 j=hash3(bay,i,77)*2-1; // each sheet hangs a hair out of true, and old glass undulates very slightly
       vec3 q(x*1.1f,p.y*.9f,i*7.f+bay*3.f);float e=.05f;auto f=[&](vec3 a){return .00016f*noise(a)+.00005f*noise(a*2.7f);};float gx=(f(q+vec3(e*1.1f,0,0))-f(q))/e,gy=(f(q+vec3(0,e*.9f,0))-f(q))/e;

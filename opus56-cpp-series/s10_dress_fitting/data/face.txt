@@ -1,0 +1,51 @@
+# face of the princess.  T target weight (@ = both sides) | G cx cy cz  rx ry rz  dx dy dz : gaussian push | S c.. r.. sx sy sz : gaussian local scale
+# rest space, 1 unit = 10 cm, x mirrored automatically for G and S
+T head/head-oval 0.6
+T head/head-invertedtriangular 0.12
+T head/head-age-decr .30
+T head/head-fat-decr 0.0
+T head/head-scale-horiz-decr 0.4
+T eyes/@-eye-scale-incr 0.55
+T eyes/@-eye-corner2-up 0.05
+T eyes/@-eye-bag-decr .45
+T eyebrows/eyebrows-trans-up .15
+T forehead/forehead-trans-backward .10
+T forehead/forehead-temple-incr .15
+T nose/nose-scale-horiz-decr .45
+T nose/nose-point-width-decr .45
+T nose/nose-width2-decr .35
+T nose/nose-base-up .10
+T nose/nose-point-up .20
+T nose/nose-flaring-decr .40
+T nose/nose-hump-decr .30
+T nose/nose-scale-depth-decr .10
+T mouth/mouth-scale-horiz-decr 0.0
+T mouth/mouth-lowerlip-volume-incr 0.18
+T mouth/mouth-upperlip-volume-incr 0.15
+T mouth/mouth-upperlip-height-incr .10
+T mouth/mouth-cupidsbow-incr .30
+T mouth/mouth-angles-up .30
+T mouth/mouth-trans-up 0.35
+T chin/chin-width-decr 0.22
+T chin/chin-prominent-incr .12
+T chin/chin-jaw-drop-decr .25
+T chin/chin-bones-decr 0.15
+T cheek/@-cheek-bones-incr .30
+T cheek/@-cheek-trans-up .20
+T ears/@-ear-scale-decr .35
+T ears/@-ear-wing-decr .45
+T face/mouthSmileLeft 0.55
+T face/mouthSmileRight 0.5
+T face/cheekSquintLeft .18
+T face/cheekSquintRight .18
+T face/browInnerUp .10
+T face/eyeWideLeft 0.42
+T face/eyeWideRight 0.42
+T head/head-round 0.1
+T chin/chin-height-decr 0.1
+T eyes/@-eye-corner1-up 0.62
+T eyes/@-eye-height2-incr 0.22
+T eyes/@-eye-height3-incr 0.12
+G .25 6.655 1.05  .20 .16 .30  .052 0 0
+S .30 6.655 1.05  .20 .15 .30  1.44 1.12 1.0
+EYE 1.0 0
