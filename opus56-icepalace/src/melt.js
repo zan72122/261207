@@ -62,6 +62,7 @@ export function buildMelt(pk, sim, hall, G) {
   M.drip = (x, y, z, r, vx = 0, vy = 0, vz = 0) => { const d = drops[dn = (dn + 1) % ND]; Object.assign(d, { x, y, z, r: 0, R: r, vx, vy, vz, hang: vy ? 0 : .22 + rnd() * .3, t: 0 }); };
   const rip = U.uRip.value; let rn = 0; M.ripple = (x, z, a = 1) => { rip[rn = (rn + 1) % 8].set(x, z, G.time, a); };
   const toG = (x, z) => [(x - SIM.X0) / cell, (z - SIM.Z0) / cell]; M.toG = toG; M.wm = wm; M.wd = wd; M.wh = wh; M.ws = ws; M.cell = cell; M.N = N;
+  M.deep = (x, z) => { const [a, b] = toG(x, z), i = a | 0, j = b | 0; return i < 1 || j < 1 || i >= N - 1 || j >= N - 1 ? 0 : wm.a[j * N + i] < .30 ? 0 : wd.a[j * N + i]; };
   M.wet = (x, z) => { const [a, b] = toG(x, z), i = a | 0, j = b | 0; return i < 1 || j < 1 || i >= N - 1 || j >= N - 1 ? 0 : wm.a[j * N + i]; };
   M.stampWet = (x, z, r, v) => { const [a, b] = toG(x, z), R = r / cell; for (let j = Math.max(2, b - R | 0); j < Math.min(N - 2, b + R + 1); j++) for (let i = Math.max(2, a - R | 0); i < Math.min(N - 2, a + R + 1); i++) { const dx = i + .5 - a, dy = j + .5 - b, an = Math.atan2(dy, dx), q = 1 - Math.hypot(dx, dy) / (R * (.86 + .13 * Math.sin(an * 3 + a) + .09 * Math.sin(an * 5 + b * 1.7))); if (q > 0) wm.a[j * N + i] = Math.min(1, Math.max(wm.a[j * N + i], wm.a[j * N + i] + v * Math.min(1, q * 2.2))); } };
   M.pour = (x, z, vol, r = 1.8) => { const [a, b] = toG(x, z); if (a > 3 && b > 3 && a < N - 3 && b < N - 3) { E.waterAdd(a, b, r, vol); M.volume += vol; } };
