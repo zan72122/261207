@@ -23,7 +23,7 @@ function ok(L, Ch, h) {
 const MT = { PAINT: 0, BRASS: 1, WOOD: 2, TIN: 3, PORC: 4, CLOTH: 5, GLOW: 6, STEEL: 7, JEWEL: 8, SKIN: 9 };
 /* 共通の色 */
 const COL = {
-  brass: ok(.755, .128, 78), brassD: ok(.58, .11, 68), rose: ok(.80, .09, 45), steel: ok(.78, .02, 240), blued: ok(.42, .13, 262),
+  brass: ok(.755, .128, 78), brassD: ok(.58, .11, 68), rose: ok(.80, .09, 45), steel: ok(.68, .022, 245), blued: ok(.42, .13, 262),
   ivory: ok(.94, .03, 85), cream: ok(.91, .045, 80), pink: ok(.76, .13, 5), hotpink: ok(.66, .19, 5), red: ok(.58, .20, 25), ruby: ok(.50, .20, 15),
   mint: ok(.83, .09, 170), teal: ok(.58, .10, 195), sky: ok(.76, .10, 235), navy: ok(.32, .08, 265), lilac: ok(.76, .11, 305), violet: ok(.52, .16, 300),
   yellow: ok(.87, .14, 90), orange: ok(.74, .16, 55), leaf: ok(.62, .13, 145), green: ok(.52, .11, 150),

@@ -1,6 +1,7 @@
 /* ============================================================
    50-audio  音：波形はすべて計算で作り、位置と種類から旋律が決まる
    ============================================================ */
+const h31 = q => { const s = sin(q * 12.9898) * 43758.5453; return s - Math.floor(s); };
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const SR = 32000;
 /* 減衰する倍音の足し合わせ（漸化式で高速に） */
@@ -20,13 +21,13 @@ const INST = {
   tine: { v: .42, f: q => additive(q, 1.9, [[1, .75, .62], [1, .25, .9, .7], [2.0, .16, .30], [3.01, .07, .16], [6.27, .10, .055]], .0015, .05) },
   glass: { v: .30, f: q => additive(q, 2.6, [[1, .70, .95], [1, .30, 1.2, 1.1], [2.32, .16, .42], [4.25, .09, .20], [6.63, .03, .08]], .004) },
   marimba: { v: .62, f: q => additive(q, .95, [[1, .9, .24], [3.93, .20, .065], [9.4, .06, .022]], .002, .14) },
-  harp: { v: .40, f: q => additive(q, 1.7, [[1, .7, .55], [2, .32, .34], [3, .15, .22], [4, .09, .14], [5, .05, .09], [6, .03, .06]], .002, .04) },
+  harp: { v: .45, f: q => additive(q, 1.7, [[1, .7, .55], [2, .32, .34], [3, .15, .22], [4, .09, .14], [5, .05, .09], [6, .03, .06]], .002, .04) },
   bass: { v: .55, f: q => additive(q, 1.5, [[1, .85, .50], [2, .28, .28], [3, .10, .15]], .008, .03) },
   bell: { v: .40, f: q => additive(q, 3.4, [[.5, .30, 1.5], [1, .62, 1.2], [1, .2, 1.3, .6], [2, .30, .75], [2.51, .13, .48], [3.01, .12, .38], [4.1, .07, .22], [5.4, .04, .12]], .004, .04) },
   ocarina: { v: .26, f: q => sung(q, .62, [1, .10, .05], { atk: .045, rel: .28, br: .10, vib: .005 }) },
-  whistle: { v: .22, f: q => sung(q, .50, [1, .18, .10], { atk: .03, rel: .22, br: .22, vib: .004, bend: t => -1.2 * exp(-t * 26) }) },
+  whistle: { v: .29, f: q => sung(q, .50, [1, .18, .10], { atk: .03, rel: .22, br: .22, vib: .004, bend: t => -1.2 * exp(-t * 26) }) },
   bow: { v: .25, f: q => sung(q, 1.35, [1, .34, .20, .10, .05], { atk: .11, rel: .60, vib: .0075, vf: 5.3 }) },
-  chirp: { v: .26, f: q => sung(q, .44, [1, .06], { atk: .012, rel: .20, br: .03, vib: .004, bend: t => t < .07 ? 5 * sin(PI * t / .07) : t < .14 ? 4 * sin(PI * (t - .07) / .07) : 0 }) },
+  chirp: { v: .37, f: q => sung(q, .44, [1, .06], { atk: .012, rel: .20, br: .03, vib: .004, bend: t => t < .07 ? 5 * sin(PI * t / .07) : t < .14 ? 4 * sin(PI * (t - .07) / .07) : 0 }) },
   pad: { v: .13, f: q => { const a = sung(q, 2.4, [1, .42, .24, .12, .06], { atk: .38, rel: 1.25, vib: .003, vf: 4.4 }), b = sung(q * 1.0035, 2.4, [1, .35, .18, .08], { atk: .45, rel: 1.2, vib: .003, vf: 3.9 }); for (let i = 0; i < a.length; i++) a[i] = (a[i] + b[i]) * .6; return a; } },
   ting: { v: .16, f: q => additive(q, .8, [[1, .5, .20], [2.76, .3, .12], [5.4, .18, .06]], .001) },
   chuff: { v: .20, f: () => { const n = SR * .14 | 0, o = new Float32Array(n), r = mulberry(5); let a = 0, b = 0; for (let i = 0; i < n; i++) { const t = i / n; a += ((r() * 2 - 1) - a) * .28; b += (a - b) * .5; o[i] = b * sstep(0, .12, t) * (1 - t) ** 2 * 1.7; } return o; }, fix: 60 },
@@ -51,18 +52,18 @@ const Music = {
   hue(lane, step) { return 25 + clamp((CONTOUR[lane][step] + 7) / 19) * 300; },
   /* 1つの置き物が、針の通過で奏でるフレーズ */
   phrase(kind, lane, step, rot, T, sd, dens, pan) {
-    const ch = this.chord(step, rot), d = this.deg(lane, step, rot), n = this.midi(d), up = (k) => this.midi(this.snap(d + k, ch, true)), acc = step % 6 === 0 ? 1.12 : step % 2 === 0 ? 1 : .86, v = acc * dens, P = (i, m, t, q, s) => Snd.play(i, m, T + t * sd, q * v, pan, s), hi = m => m > 91 ? m - 12 : m, lo = m => { while (m > 58) m -= 12; while (m < 38) m += 12; return m; };
+    const ch = this.chord(step, rot), d = this.deg(lane, step, rot), n = this.midi(d), up = (k) => this.midi(this.snap(d + k, ch, true)), acc = step % 6 === 0 ? 1.12 : step % 2 === 0 ? 1 : .86, v = acc * dens, alt = mod(rot + step, 4) === 3, hz = (h) => (h31(step * 7.3 + rot * 3.1 + lane + h) - .5), P = (i, m, t, q, s) => Snd.play(i, m, max(T, T + t * sd + hz(t) * .010), q * v * (1 + hz(t + 5) * .16), pan, s), hi = m => m > 91 ? m - 12 : m, lo = m => { while (m > 58) m -= 12; while (m < 38) m += 12; return m; };
     switch (kind) {
-      case 'horse': P('marimba', n, 0, .95); P('marimba', up(2), .5, .38); P('marimba', n, .75, .26); break;
-      case 'flower': P('glass', hi(n + 12), 0, .85, .55); P('glass', hi(up(4) + 12), .5, .34, .6); break;
+      case 'horse': P('marimba', n, 0, .95); P('marimba', up(alt ? 4 : 2), .5, .38); P('marimba', alt ? up(2) : n, .75, .26); break;
+      case 'flower': P('glass', hi(n + 12), 0, .85, .55); P('glass', hi(up(alt ? 2 : 4) + 12), .5, .34, .6); break;
       case 'train': P('whistle', hi(n), 0, .62); P('whistle', this.midi(this.snap(d - 2, ch, true)), 0, .46); for (let k = 0; k < 6; k++) P('chuff', 60, k * .5, .75 * (1 - k * .13) * (k % 2 ? .6 : 1)); break;
-      case 'ferris': P('tine', n, 0, .75); P('tine', up(2), .5, .50); P('tine', up(4), 1, .46); if (dens > .55) P('tine', up(7), 1.5, .40); break;
+      case 'ferris': P('tine', n, 0, .75); P('tine', up(alt ? 4 : 2), .5, .50); P('tine', up(alt ? 2 : 4), 1, .46); if (dens > .55) P('tine', up(7), 1.5, .40); break;
       case 'dancer': P('bow', hi(n), 0, .82, .5); P('tine', hi(n + 12), 0, .26); break;
-      case 'cup': P('harp', n, 0, .80); P('ting', hi(n + 12), 0, .55); P('harp', up(-2), 1, .36); break;
+      case 'cup': P('harp', n, 0, .80); P('ting', hi(n + 12), 0, .55); P('harp', up(alt ? 2 : -2), 1, .36); break;
       case 'bird': P('chirp', hi(n + 12), 0, .72); P('chirp', hi(up(2) + 12), 1.5, .34); break;
       case 'balloon': P('pad', n - 12, 0, .8, .5); P('pad', up(2) - 12, 0, .6, .5); P('pad', up(4) - 12, .15, .55, .5); P('glass', n, 0, .20); break;
       case 'tower': P('bell', lo(this.midi(this.snap(d - 7, ch, true))), 0, .85, .45); P('tine', hi(n + 12), 0, .15); break;
-      case 'swing': for (let k = 0; k < (dens > .6 ? 5 : 3); k++) P('harp', up(6 - k * 2), k * .5, .56 - k * .06); break;
+      case 'swing': for (let k = 0; k < (dens > .6 ? 5 : 3); k++) P('harp', up(alt ? k * 2 - 2 : 6 - k * 2), k * .5, .56 - k * .06); break;
     }
   },
   /* 伴奏：置いた数に応じて少しずつ厚くなる低音と和音 */
@@ -91,7 +92,7 @@ const Snd = {
     this.ctx = c; {
       const out = this.out = c.createGain(); out.gain.value = 0; const sh = c.createBiquadFilter(); sh.type = 'highshelf'; sh.frequency.value = 4800; sh.gain.value = -5; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 38; const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.knee.value = 18; cp.ratio.value = 3.2; cp.attack.value = .006; cp.release.value = .22; out.connect(sh); sh.connect(hp); hp.connect(cp); const fin = c.createGain(); fin.gain.value = .92; cp.connect(fin); fin.connect(c.destination);
       this.bus = c.createGain(); this.bus.connect(out); this.wet = c.createGain(); this.wet.gain.value = .85; const cv = c.createConvolver(), sr = c.sampleRate, L = 2.3 * sr | 0, ir = c.createBuffer(2, L, sr), r = mulberry(77); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < L; i++) { const t = i / sr, cut = lerp(.55, .06, clamp(t / 1.6)) * 32000 / sr; lp += ((r() * 2 - 1) - lp) * cut; d[i] = lp * exp(-t / .52) * sstep(0, .012, t) * (cut < .3 ? 1.4 : 1); } for (const [t, a] of [[.013, .5], [.021, .35], [.034, .3], [.047, .22]]) d[(t + k * .003) * sr | 0] += a * (k ? -1 : 1); } cv.buffer = ir; this.wet.connect(cv); const wg = c.createGain(); wg.gain.value = .32; cv.connect(wg); wg.connect(out);
-      out.gain.setValueAtTime(0, c.currentTime); out.gain.linearRampToValueAtTime(.80, c.currentTime + .5);
+      out.gain.setValueAtTime(0, c.currentTime); out.gain.linearRampToValueAtTime(.98, c.currentTime + .5);
     }
   },
   get on() { return this.ctx && (this.ctx.state === 'running' || this.force); },

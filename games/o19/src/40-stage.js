@@ -74,7 +74,7 @@ const Stage = {
     new Part('keyRatchet', merge(flat(extr((() => { const o = []; for (let k = 0; k < 18; k++) { const a = TAU * k / 18; o.push([.52 * cos(a), .52 * sin(a)], [.43 * cos(a + .02), .43 * sin(a + .02)]); } return o; })(), [], .07, .012)).move(0, .40, 0).paint(COL.steel, MT.STEEL), lathe([[0, .46], [.24, .46], [.24, .52], [.16, .56], [.13, .66], [0, .66]], 26).paint(B, MT.BRASS)), 1);
     const kk = keyShape(2.55).paint(COL.hotpink, MT.PAINT); for (const s of [1, -1]) kk.add(torus(.195, .030, 26, 8).rx(HPI).scale(1.12, .92, 1).move(s * .459, .51, .085).paint(B, MT.BRASS), torus(.195, .030, 26, 8).rx(HPI).scale(1.12, .92, 1).move(s * .459, .51, -.085).paint(B, MT.BRASS)); kk.add(lathe([[0, -.10], [.17, -.10], [.17, -.02], [.12, .03], [0, .03]], 24).paint(B, MT.BRASS)); for (const s of [1, -1]) kk.add(extr(heartPts(.085), [], .03, .010).scale(1, 1, s).move(0, .36, s * .10).paint(COL.ruby, MT.JEWEL)); kk.scale(1.12); bakeAO([kk], .5, false); new Part('key', kk, 1);
     /* 左手前：増速輪列と調速機（風切り羽根） */
-    const mm = 1 / 15, g1 = W('gA', { from: RIM, N: 33, phi: deg(224), y: -.02 }, merge(gear(33, .13, { spokes: 5, curve: .35 }), cyl(.16, .14, .34, 20, .02).move(0, 0, 0).paint(B, MT.BRASS))); const g1b = W('gAb', { on: g1, N: 36, m: mm, y: .20 }, gear(36, .09, { m: mm, drill: [6, .68, .20], col: ok(.58, .10, 40), bore: .13 }));
+    const mm = 1 / 15, g1 = W('gA', { from: RIM, N: 33, phi: deg(224), y: -.02 }, merge(gear(33, .13, { spokes: 5, curve: .35 }), cyl(.16, .14, .34, 20, .02).move(0, 0, 0).paint(B, MT.BRASS))); const g1b = W('gAb', { on: g1, N: 36, m: mm, y: .20 }, gear(36, .09, { m: mm, drill: [6, .68, .20], col: ok(.52, .10, 38), bore: .13 }));
     const g2 = W('gB', { from: g1b, N: 12, phi: deg(128), m: mm, y: .20 }, merge(gear(12, .12, { m: mm, col: COL.steel, mat: MT.STEEL }), cyl(.07, .07, .30, 14).move(0, -.25, 0).paint(COL.steel, MT.STEEL))); const g2b = W('gBb', { on: g2, N: 34, m: mm, y: .02 }, gear(34, .08, { m: mm, spokes: 5, r0: .24, r1: .88, w: .10 }));
     const g3 = W('gC', { from: g2b, N: 12, phi: deg(97), m: mm, y: .02 }, merge(gear(12, .10, { m: mm, col: COL.steel, mat: MT.STEEL }), cyl(.055, .05, .62, 14).paint(COL.steel, MT.STEEL)));
     { const f = new G(); f.add(cyl(.10, .085, .10, 16, .012).paint(B, MT.BRASS), ball(.075, 14, 9, .05).move(0, .115, 0).paint(COL.ruby, MT.JEWEL)); f.add(radial(4, k => extr(curvePts([[.06, -.02], [.34, -.13], [.62, -.12], [.68, .03], [.55, .12], [.24, .09]], 4, true), [], .022, .008, { back: true }).rx(-HPI + .75).move(0, .06, 0).paint(k % 2 ? COL.pink : COL.mint, MT.PAINT))); new Part('fan', f, 1); } this.fanW = g3;
@@ -118,7 +118,7 @@ const Stage = {
     /* 床の光だまり（鳴った物の足元が光る） */
     const pg = new G(); pg.v(-1, 0, -1, 0, 1, 0); pg.v(1, 0, -1, 0, 1, 0); pg.v(1, 0, 1, 0, 1, 0); pg.v(-1, 0, 1, 0, 1, 0); pg.quad(0, 3, 2, 1);
     const gm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute vec3 iC1; attribute vec4 iFx; varying vec3 c; varying vec4 f; varying vec2 p; void main(){ c=iC1; f=iFx; p=position.xz; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec3 c; varying vec4 f; varying vec2 p; void main(){ float r=length(p); float s=max(0.,1.-r); float ring=f.y>.5?exp(-pow((r-f.z)*16.,2.))*1.2:0.; gl_FragColor=vec4(c*(s*s*.9*step(f.y,.5)+ring)*f.x,1.); }' });
-    new Part('pool', pg, 90, { mat: gm, shadow: false }); Parts.pool.mesh.receiveShadow = false; Parts.pool.mesh.renderOrder = 3;
+    new Part('pool', pg, 190, { mat: gm, shadow: false }); Parts.pool.mesh.receiveShadow = false; Parts.pool.mesh.renderOrder = 3;
     /* 接地の陰 */
     const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, vertexShader: 'attribute vec4 iFx; varying vec2 p; varying float a; void main(){ p=position.xz; a=iFx.x; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 p; varying float a; void main(){ float r=length(p); float k=smoothstep(1.,.45,r)*a; gl_FragColor=vec4(mix(vec3(1.),vec3(.30,.22,.38),k),1.); }' });
     const pg2 = new G(); pg2.v(-1, 0, -1, 0, 1, 0); pg2.v(1, 0, -1, 0, 1, 0); pg2.v(1, 0, 1, 0, 1, 0); pg2.v(-1, 0, 1, 0, 1, 0); pg2.quad(0, 3, 2, 1); new Part('shade', pg2, 90, { mat: sm, shadow: false }); Parts.shade.mesh.receiveShadow = false; Parts.shade.mesh.renderOrder = 1;
@@ -142,7 +142,7 @@ const Stage = {
     for (const p of S2.pins) { x.id().t(C.x, C.y, C.z).rx(th).t(C.x0 - C.x - .08 - (p.tooth + .5) * (C.len - .16) / 18, 0, 0).rx(HPI + p.a).t(0, C.r - .01, 0); Parts.pin.put(x.m, p.c, W1, p.g); }
     for (let i = 0; i < 18; i++) { const q = this.comb[i]; x.id().t(C.x0 - .08 - (i + .5) * (C.len - .16) / 18, C.y - .02, this.combZ).rx(q.y).s(1, 1, 1 - i * .012); one('tooth'); }
     const d = this.skyW; x.id().t(d.x, d.y, d.z).ry(S2.skyA); one('dial');
-    x.id().ry(U.uNd.value).t(5.95, .40 + .02 * sin(S2.T * 5), 0); one('comet', .9 + S2.beat);
+    x.id().ry(U.uNd.value).t(5.95, .74 + .03 * sin(S2.T * 5), 0); one('comet', .9 + S2.beat);
     this.beam.rotation.y = U.uNd.value;
   },
   cylAng(ta) { // 傘歯車：駆動20枚 → 従動42枚。接点は駆動側の−X方向／従動側の真下

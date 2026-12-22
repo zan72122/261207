@@ -4,10 +4,11 @@
 const G2 = {
   items: [], shelf: [], fly: [], segs: [], next: 0, ev: [], energy: .55, tod: .15, dayLen: 260, T: 0, idle: 0, n: 0, tierN: 0, ptr: new Map(), vis: [], pins: [], hopT: 3, seedN: 1, target: null, everTouched: false, hintT: 5
 };
+const WARM = ok(.80, .13, 65);
 const S2 = { tier: [1, 0, 0, 0, 0, 0], hub: .8, beat: 0, key: 0, keyHop: 0, keyV: 0, skyA: 0, pins: G2.pins, T: 0 };
 const NOW = () => performance.now() / 1000 + (G2.warp || 0);
 const x = new X();
-let renderer, scene, camera, sunL, hemi, camBase, DPR = 1.5;
+let renderer, scene, camera, sunL, hemi, camBase, DPR = 1.35;
 
 /* ---------- 時計：段の位置 pos(t) は区間ごとに一定の速さ ---------- */
 const segAt = t => { const s = G2.segs; let k = s.length - 1; while (k > 0 && s[k].t > t) k--; return s[k]; };
@@ -40,7 +41,7 @@ function firework() { const a = rnd() * TAU, r = 1.5 + rnd() * 3.5, X0 = r * cos
 /* ---------- 置き物 ---------- */
 function mkItem(k, v) { const V = KINDS[k].vars[mod(v, KINDS[k].vars.length)]; return { k, vn: v, c1: V[0], c2: V[1], h: 9, flash: 0, seed: G2.seedN++, mode: 'shelf', x: 0, y: 0, z: 0, lane: 0, step: 0, sc: 1, sq: 0, tx: 0, tz: 0, pin: 0, yaw: 0, op: .3 }; }
 const forward = { horse: 1, train: 0, bird: 1 };
-function yawFor(it) { const id = KINDS[it.k].id; if (it.mode === 'shelf') return id === 'horse' || id === 'bird' ? -.35 : 0; const a = Math.atan2(-it.z, it.x); if (forward[id]) { const dx = sin(a) >= 0 ? 1 : -1, dz = .42 * abs(cos(a)) + .12; return Math.atan2(-dz, dx); } return -.10 * it.x * .6; }
+function yawFor(it) { const id = KINDS[it.k].id; if (it.mode === 'shelf') return id === 'horse' ? .10 : id === 'bird' ? -.25 : 0; const a = Math.atan2(-it.z, it.x); if (forward[id]) { const dx = sin(a) >= 0 ? 1 : -1, dz = .42 * abs(cos(a)) + .12; return Math.atan2(-dz, dx); } return -.10 * it.x * .6; }
 const SEP = [3, 2, 1];
 const free = (lane, step, ig) => !G2.items.some(i => i !== ig && i.res && i.lane === lane && min(mod(i.step - step, STEPS), mod(step - i.step, STEPS)) < SEP[lane]);
 function nearFree(px, pz, ig, maxD = 99) { let b = null, bd = maxD; for (let l = 0; l < 3; l++) for (let s = 0; s < STEPS; s++) { const [a, c] = slotPos(l, s), d = Math.hypot(a - px, c - pz); if (d < bd && free(l, s, ig)) { bd = d; b = { lane: l, step: s, x: a, z: c }; } } return b; }
@@ -50,6 +51,8 @@ function autoSlot(k) {
   for (let l = 0; l < 3; l++) for (let s = 0; s < STEPS; s++) { if (!free(l, s)) continue; const [a, c] = slotPos(l, s); let d = 9; for (const i of G2.items) if (i.res) { const q = LANE_R[i.lane], [e, f] = slotPos(i.lane, i.step); d = min(d, Math.hypot(e - a, f - c)); if (i.k === k) d = min(d, Math.hypot(e - a, f - c) * .75); } let sc = pl[l] * 1.3 + min(d, 3.2) * 1.0 + (s % 6 === 0 ? .5 : s % 2 === 0 ? .35 : -.25) + rnd() * .9 - (l === 0 && (s < 3 || s > 21) ? 1.4 : 0) - (G2.items.some(i => i.res && i.step === s) ? .5 : 0); if (sc > bs) { bs = sc; b = { lane: l, step: s, x: a, z: c }; } }
   return b;
 }
+/* 連打されても必ず次が出る */
+function spawn(s) { if (s.it) return; s.it = mkItem(s.k, s.v); Object.assign(s.it, { mode: 'shelf', x: s.x, z: s.z, y: SHELF.y + .07 }); s.rise = -1.2; s.v_rise = 0; s.it.pin = G2.T * 1.5 + s.k; }
 function refill(s) { s.v++; s.it = null; s.wait = .32; }
 function flyTo(it, sl) { if (!sl) { let v = null, bd = 99; for (const i of G2.items) if (i.mode === 'disc') { const d = Math.hypot(i.x - it.x, i.z - it.z); if (d < bd) { bd = d; v = i; } } if (!v) return; sl = { lane: v.lane, step: v.step, x: v.x, z: v.z }; goHome(v); } Object.assign(it, { mode: 'fly', res: true, lane: sl.lane, step: sl.step, f: 0, x0: it.x, y0: it.y, z0: it.z, x1: sl.x, z1: sl.z, dur: .30 + min(.40, Math.hypot(sl.x - it.x, sl.z - it.z) * .045) }); if (!G2.items.includes(it)) G2.items.push(it); }
 function goHome(it) { const s = G2.shelf[it.k]; Object.assign(it, { mode: 'home', res: false, f: 0, x0: it.x, y0: it.y, z0: it.z, x1: s.x, z1: s.z, dur: .5 }); refreshPins(); Snd.now('harp', Music.midi(4), .4, 0); Snd.now('harp', Music.midi(0), .35, 0, .09); }
@@ -76,7 +79,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify({ i: G2.items.f
 function load() {
   let d = null; try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } const L = d && Array.isArray(d.i) && d.i.length ? d.i : [['horse', 1, 3, 0], ['flower', 2, 8, 0], ['train', 2, 14, 0]]; // 最初から三つだけ置いてあり、すぐに核の動きが見える
   if (d) { if (d.t >= 0) G2.tod = d.t; if (Array.isArray(d.v)) d.v.forEach((v, i) => { if (G2.shelf[i]) G2.shelf[i].v = v | 0; }); }
-  for (const [id, l, s, v] of L) { const k = KI[id]; if (k === undefined || !(l >= 0 && l < 3) || !(s >= 0 && s < STEPS) || !free(l, s)) continue; const it = mkItem(k, v | 0); it.mode = 'disc'; it.res = true; it.lane = l; it.step = s;[it.x, it.z] = slotPos(l, s); it.sc = 0; it.wait = .3 + G2.items.length * .12; G2.items.push(it); }
+  for (const [id, l, s, v] of L) { const k = KI[id]; if (k === undefined || !(l >= 0 && l < 3) || !(s >= 0 && s < STEPS) || !free(l, s)) continue; const it = mkItem(k, v | 0); it.mode = 'disc'; it.res = true; it.lane = l; it.step = s;[it.x, it.z] = slotPos(l, s); it.sc = 0; it.wait = .15 + G2.items.length * .12; G2.items.push(it); }
 }
 
 /* ---------- 指 ---------- */
@@ -86,14 +89,14 @@ function toPlane(px, py, y = 0) { const v = new THREE.Vector3(px / innerWidth * 
 function toScreen(a, b, c) { const v = new THREE.Vector3(a, b, c).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
 function pick(px, py) {
   const u = innerHeight / 1024; let best = null, bd = 1e9; const tryAt = (o, a, b, c, r, w = 1) => { const [sx, sy] = toScreen(a, b, c), d = Math.hypot(sx - px, (sy - py) * .82) * w; if (d < r * u && d < bd) { bd = d; best = o; } };
-  const sy = toScreen(0, SHELF.y, SHELF.z - .95)[1]; if (py > sy - 34 * u) { for (const s of G2.shelf) if (s.it && s.it.mode === 'shelf') tryAt({ t: 'shelf', s }, s.x, SHELF.y + .55, s.z, 105); if (best) return best; }
+  const sy = toScreen(0, SHELF.y, SHELF.z - .95)[1]; if (py > sy - 34 * u) { for (const s of G2.shelf) tryAt({ t: 'shelf', s }, s.x, SHELF.y + .55, s.z, 125); if (best) return best; }
   for (const it of G2.items) if (it.mode === 'disc') tryAt({ t: 'item', it }, it.x, KINDS[it.k].top * .42, it.z, 62);
   const w = Stage.keyW, d = Stage.skyW; tryAt({ t: 'key' }, w.x, .7, w.z, 125, .9); tryAt({ t: 'sky' }, d.x, .2, d.z, 120, .9); tryAt({ t: 'hub' }, 0, .7, 0, 62); const C = Stage.cyl; tryAt({ t: 'comb' }, C.x0 - C.len / 2, .6, Stage.combZ - .3, 112, .95); if (best) return best; for (const v of G2.vis) if (v.w) tryAt({ t: 'vis', v }, v.w[0], .45, v.w[1], 40); if (best) return best;
   const [a, b] = toPlane(px, py, .02); return { t: 'floor', x: a, z: b };
 }
 function down(e) {
   e.preventDefault(); Snd.start(); G2.idle = 0; G2.everTouched = true; if (G2.ptr.size > 3) return; const o = pick(e.clientX, e.clientY), p = { o, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, t: NOW() }; G2.ptr.set(e.pointerId, p); try { cv.setPointerCapture(e.pointerId); } catch (_) { }
-  if (o.t === 'shelf') { const it = o.s.it; it.v_sq = 4; it.h = 0; Snd.sync(NOW()); Music.phrase(KINDS[it.k].id, 1, 0, 0, NOW() + .01, .3, .7, it.x * .05); }
+  if (o.t === 'shelf') { spawn(o.s); const it = o.s.it; it.v_sq = 4; it.h = 0; Snd.sync(NOW()); Music.phrase(KINDS[it.k].id, 1, 0, 0, NOW() + .01, .3, .7, it.x * .05); }
   else if (o.t === 'item') { o.it.v_sq = -4; }
   else if (o.t === 'key') { wind(1); p.a = Math.atan2(e.clientY - toScreen(Stage.keyW.x, .6, Stage.keyW.z)[1], e.clientX - toScreen(Stage.keyW.x, .6, Stage.keyW.z)[0]); }
   else if (o.t === 'sky') nextSky();
@@ -111,7 +114,7 @@ function move(e) {
   else if (p.moved && !p.it && (o.t === 'shelf' || o.t === 'item')) { const it = o.t === 'shelf' ? o.s.it : o.it; if (!it || (it.mode !== 'shelf' && it.mode !== 'disc')) { p.o = { t: 'none' }; return; } p.it = it; p.from = o.t; if (o.t === 'shelf') refill(o.s); it.mode = 'drag'; it.res = false; it.p = p; if (!G2.items.includes(it)) G2.items.push(it); refreshPins(); Snd.now('harp', Music.midi(7), .3); }
 }
 function up(e) {
-  const p = G2.ptr.get(e.pointerId); if (!p) return; G2.ptr.delete(e.pointerId); const o = p.o; if (p.it) { const it = p.it; it.p = null; const sy = toScreen(0, SHELF.y, SHELF.z - 1.05)[1]; if (p.y > sy && (p.from === 'item' || p.out)) { goHome(it); save(); } else { const tg = p.out ? (p.tg && free(p.tg.lane, p.tg.step, it) ? p.tg : nearFree(it.x, it.z, it)) : autoSlot(it.k); flyTo(it, tg); refreshPins(); } G2.target = null; return; }
+  Snd.start(); const p = G2.ptr.get(e.pointerId); if (!p) return; G2.ptr.delete(e.pointerId); const o = p.o; if (p.it) { const it = p.it; it.p = null; const sy = toScreen(0, SHELF.y, SHELF.z - 1.05)[1]; if (p.y > sy && (p.from === 'item' || p.out)) { goHome(it); save(); } else { const tg = p.out ? (p.tg && free(p.tg.lane, p.tg.step, it) ? p.tg : nearFree(it.x, it.z, it)) : autoSlot(it.k); flyTo(it, tg); refreshPins(); } G2.target = null; return; }
   if (o.t === 'shelf' && o.s.it && o.s.it.mode === 'shelf') { const it = o.s.it; refill(o.s); flyTo(it, autoSlot(it.k)); refreshPins(); }
   else if (o.t === 'item' && o.it.mode === 'disc') { perform(o.it, 2); Music.phrase(KINDS[o.it.k].id, o.it.lane, o.it.step, Math.floor(posAt(NOW()) / STEPS), NOW() + .01, .28, .8, o.it.x * .085); }
 }
@@ -134,9 +137,10 @@ function update(now, dt) {
   const pos = posAt(now), phi = HPI - pos * STEP_A; G2.phi = phi; Train.calc(phi); U.uNd.value = mod(phi, TAU); U.uT.value = G2.T % 1000; S2.beat *= exp(-dt * 5.5);
   if (G2.todT !== undefined) { G2.tod += clamp((G2.todT - G2.tod) * 2.2, 0, 1.6) * dt; if (G2.todT - G2.tod < .02) { G2.todT = undefined; } } else G2.tod += dt * 4 / G2.dayLen; S2.skyA = G2.tod * HPI;
   G2.energy = max(.12, G2.energy - dt * .0125); S2.keyV *= exp(-dt * 3.2); S2.key += -S2.keyV * dt + dt * .10 * (.4 + G2.energy); spr(S2, 'keyHop', 0, 160, 12, dt); if (S2.keyHopV) { S2.v_keyHop = S2.keyHopV; S2.keyHopV = 0; }
+  if (G2.energy < .22) { G2.keyT = (G2.keyT ?? 1) - dt; if (G2.keyT < 0) { G2.keyT = 5.5; S2.keyHopV = 1.7; S2.keyV += 1.2; const w = Stage.keyW; FX.burst(w.x, 1.1, w.z, 7, 1.0, [COL.pink, ok(.94, .11, 88)], { size: .16, life: .9, g: .2 }); } } // ゆるんできたら、ねじが小さく跳ねて誘う
   for (let k = 1; k < 6; k++) spr(S2.tier, k, G2.tierN >= k ? 1 : 0, 26, 6.2, dt); Stage.comber(dt); for (const p of G2.pins) p.g *= exp(-dt * 4);
   /* 棚 */
-  for (const s of G2.shelf) { if (!s.it) { s.wait -= dt; if (s.wait <= 0) { s.it = mkItem(s.k, s.v); Object.assign(s.it, { mode: 'shelf', x: s.x, z: s.z, y: SHELF.y + .07 }); s.rise = -1.7; s.v_rise = 0; s.it.pin = G2.T * 1.5 + s.k; } } spr(s, 'rise', 0, 60, 8.5, dt); if (s.it && s.it.mode === 'shelf') { s.it.y = SHELF.y + .07 + s.rise; s.it.pin += dt * 1.6; } }
+  for (const s of G2.shelf) { if (!s.it) { s.wait -= dt; if (s.wait <= 0) spawn(s); } spr(s, 'rise', 0, 60, 8.5, dt); if (s.it && s.it.mode === 'shelf') { s.it.y = SHELF.y + .07 + s.rise; s.it.pin += dt * 1.6; } }
   G2.target = null; const all = G2.items.concat(G2.shelf.map(s => s.it).filter(Boolean));
   for (const it of all) {
     it.h += dt; it.flash *= exp(-dt * 3.0); if (it.wait > 0) { it.wait -= dt; if (it.wait <= 0) { it.v_sc = 3; G2.ring(it.x, it.z, it.c1, 1); } } const want = it.wait > 0 ? 0 : it.mode === 'drag' ? 1.12 : it.mode === 'shelf' ? .98 : it.mode === 'home' ? lerp(1, .5, clamp(it.f)) : 1; spr(it, 'sc', want, 130, 13, dt); spr(it, 'sq', 0, 210, 10, dt); it.sq = clamp(it.sq, -.45, .45);
@@ -155,11 +159,12 @@ function update(now, dt) {
   G2.hopT -= dt; if (G2.hopT < 0) { G2.hopT = G2.idle > 6 ? 1.6 : 5; const s = G2.shelf[rnd() * 10 | 0]; if (s && s.it && G2.idle > 2.5) { s.v_rise = 4.2; s.it.h = 0; } }
   G2.hintT -= dt; if (G2.hintT < 0) { G2.hintT = 7.5; if (G2.idle > 6 && G2.n < 24) { const s = G2.shelf[rnd() * 10 | 0], g = autoSlot(s.k); if (g) { G2.hint = { t: 0, x0: s.x, z0: s.z, g, c: s.it ? s.it.c1 : COL.pink }; s.v_rise = 5; } } }
   if (G2.hint) { const h = G2.hint; h.t += dt / 1.5; const e = sstep(0, 1, h.t); FX.emit(lerp(h.x0, h.g.x, e) + (rnd() - .5) * .1, lerp(.4, .12, e) + 1.7 * sin(PI * e), lerp(h.z0, h.g.z, e) + (rnd() - .5) * .1, (rnd() - .5) * .2, -.1, (rnd() - .5) * .2, .9, .24, rnd() < .4 ? ok(.96, .08, 90) : h.c); if (h.t >= 1) { G2.ring(h.g.x, h.g.z, h.c, 1.2); G2.hint = null; } }
-  { const a = U.uNd.value; if (rnd() < dt * 26) FX.emit(5.95 * cos(a) + (rnd() - .5) * .15, .45, -5.95 * sin(a) + (rnd() - .5) * .15, (rnd() - .5) * .3, .15 + rnd() * .3, (rnd() - .5) * .3, .8, .15, rnd() < .5 ? ok(.95, .1, 88) : ok(.85, .13, rnd() * 360), 0, .3); }
+  { const a = U.uNd.value; if (rnd() < dt * 26) FX.emit(5.95 * cos(a) + (rnd() - .5) * .15, .74, -5.95 * sin(a) + (rnd() - .5) * .15, (rnd() - .5) * .3, .15 + rnd() * .3, (rnd() - .5) * .3, .8, .15, rnd() < .5 ? ok(.95, .1, 88) : ok(.85, .13, rnd() * 360), 0, .3); }
   if (nightness() > .4 && rnd() < dt * 3) { const a = rnd() * TAU, r = 2 + rnd() * 5; FX.emit(r * cos(a), .6 + rnd() * 1.2, r * sin(a), .1, .06, .05, 2.4, .10, ok(.92, .12, 100), 0, -.02, .2); }
   FX.step(dt); for (const r of G2.rings) r.t += dt; G2.rings = G2.rings.filter(r => r.t < .9); for (let k = 0; k < 72; k++) G2.studG[k] *= exp(-dt * 3.5); sky();
 }
 function drawAll() {
+  G2.fr = (G2.fr || 0) + 1; if (G2.manual || G2.n < 14 || G2.fr & 1) renderer.shadowMap.needsUpdate = true; // 混んできたら影は一コマおき
   Stage.draw(x, S2); const pos = posAt(G2.now), W1 = WHITE;
   const each = it => { if (it.sc < .01) return; const s = it.sc, q = it.sq; x.id().t(it.x, it.y, it.z); if (it.tx || it.tz) x.rz(it.tx || 0).rx(it.tz || 0); x.s(s * (1 - q * .4), s * (1 + q), s * (1 - q * .4)); x.push().ry(it.pin); put('pinion', x, it); x.pop(); put('puck', x, it); if (it.mode === 'disc' || it.mode === 'drag' || it.mode === 'fly') { x.push(); const m = x.m, y = it.y; x.pop(); const o = x.m.slice(); x.id().t(it.x, .012, it.z).s(.78 + y * .25); Parts.shade.put(x.m, W1, W1, .62 / (1 + y * 1.6)); x.m.set(o); } x.ry(it.yaw); KINDS[it.k].pose(x, it); };
   for (const it of G2.items) each(it); for (const s of G2.shelf) { x.id().t(s.x, SHELF.y, s.z); Parts.pad.put(x.m, s.c, W1, 0, 0, s.it ? s.it.flash : 0); if (s.it && s.rise > -1.6) each(s.it); }
@@ -169,7 +174,8 @@ function drawAll() {
   if (G2.markA > .02) for (let l = 0; l < 3; l++) for (let s = 0; s < STEPS; s++) { if (!free(l, s, G2.tgIt)) continue; const id = l * STEPS + s, [a, c] = G2.slots[id], t = G2.target && G2.target.lane === l && G2.target.step === s; x.id().t(a, .06, c).s(t ? 1.12 + .06 * sin(G2.T * 9) : .30 + .03 * sin(G2.T * 5 - s)); Parts.mark.put(x.m, G2.slotC[id], W1, (t ? 1.0 : .30) * G2.markA); if (t) { x.id().t(a, .03, c).s(1.35); Parts.pool.put(x.m, G2.slotC[id], W1, .8 * G2.markA, 0); } }
   for (const r of G2.rings) { const t = r.t / .9; x.id().t(r.x, .035, r.z).s(1.5 * min(r.s, 2) * (r.s > 3 ? 2.4 : 1)); Parts.pool.put(x.m, r.c, W1, (1 - t) * (1 - t) * .55, 1, .15 + t * .8); if (r.s <= 3) { x.s(.8); Parts.pool.put(x.m, r.c, W1, (1 - t) * (1 - t) * .55, 0); } }
   /* 縁の電球（置いた数だけ灯る）とお客さん */
-  const lit = min(40, Math.round(G2.n * 1.35)); for (let k = 0; k < 40; k++) { const a = TAU * k / 40, o = mod(k * 7, 40) < lit, tw = .72 + .28 * sin(G2.T * 3 + k * 2.4); x.id().ry(Train.out + a).t(6.38, 0, 0); Parts.lamp.put(x.m, W1, W1, o ? (.34 + S2.lampG * .75) * tw + S2.beat * .25 * (k % 2) : .03); }
+  const lit = min(40, Math.round(G2.n * 1.35)); for (let k = 0; k < 40; k++) { const a = TAU * k / 40, o = mod(k * 7, 40) < lit, tw = .72 + .28 * sin(G2.T * 3 + k * 2.4); x.id().ry(Train.out + a).t(6.38, 0, 0); Parts.lamp.put(x.m, W1, W1, o ? (.34 + S2.lampG * .75) * tw + S2.beat * .25 * (k % 2) : .03); if (o) { const q = Train.out + a; x.id().t(6.30 * cos(q), .166, -6.30 * sin(q)).s(.62); Parts.pool.put(x.m, WARM, W1, S2.lampG * .20 * tw, 0); } }
+  if (S2.lampG > .3) { for (const it of G2.items) if (it.mode === 'disc' && it.g > .15) { x.id().t(it.x, .03, it.z).s(1.05); Parts.pool.put(x.m, WARM, W1, (S2.lampG - .3) * .16 * (.5 + it.g), 0); } x.id().t(0, .03, 0).s(3.1); Parts.pool.put(x.m, WARM, W1, S2.lampG * .16, 0); }
   for (const v of G2.vis) { if (v.d > 0 || v.s <= 0) continue; const R = v.inner ? 4.25 : 5.93, th = v.inner ? Train.r2 : Train.out; x.id().ry(th + v.a).t(R, (v.inner ? .150 : .157) + v.y, 0); const wa = th + v.a; v.w = [R * cos(wa), -R * sin(wa)]; x.ry(-wa + (v.inner ? 0 : .25) * cos(wa)); const sq = v.y > .01 ? 1.06 : 1 - .04 * S2.beat; x.rz(.10 * sin(G2.T * 2.2 + v.g)).s(1.02 * v.s / sqrt(sq), 1.02 * v.s * sq, 1.02 * v.s / sqrt(sq)); Parts.peg.put(x.m, v.c1, v.c2, 0); Parts['hat' + v.hat].put(x.m, v.c1, v.c2, 0); }
   for (const k in Parts) Parts[k].flush();
 }
@@ -183,21 +189,21 @@ function fit() {
 function setRes() { const w = Math.round(innerWidth * DPR), h = Math.round(innerHeight * DPR); renderer.setSize(w, h, false); Post.size(w, h); FX.m.uniforms.sc.value = h / (2 * Math.tan(camera.fov * PI / 360)); }
 function sway() { const c = camBase, a = .016 * sin(G2.T * .21), e = c.el + .010 * sin(G2.T * .17 + 1); camera.position.set(c.D * cos(e) * sin(a), c.D * sin(e), c.cz + c.D * cos(e) * cos(a)); camera.lookAt(0, 0, c.cz); camera.updateMatrixWorld(); }
 /* 端末の速さに合わせて解像度を調整 */
-const Perf = { a: 16, t: 0, cool: 3, maxD: 1.75, tick(ms, dt) { if (G2.manual || ms > 200) return; this.a += (ms - this.a) * .05; this.cool -= dt; if (this.cool > 0) return; if (this.a > 21 && DPR > .85) { DPR = max(.85, DPR * .88); this.maxD = DPR; setRes(); this.cool = 3; } else if (this.a < 14.5 && DPR < min(this.maxD, devicePixelRatio || 1)) { DPR = min(this.maxD, devicePixelRatio, DPR * 1.08); setRes(); this.cool = 4; } } };
+const Perf = { a: 16, t: 0, cool: 3, maxD: 1.75, tick(ms, dt) { if (G2.manual || ms > 1500) return; this.a += (min(ms, 100) - this.a) * .05; this.cool -= dt; if (this.cool > 0) return; if (this.a > 21 && DPR > .85) { DPR = max(.85, DPR * .88); this.maxD = DPR; setRes(); this.cool = 3; } else if (this.a < 14.5 && DPR < min(this.maxD, devicePixelRatio || 1)) { DPR = min(this.maxD, devicePixelRatio, DPR * 1.08); setRes(); this.cool = 4; } } };
 
 /* ---------- 起動 ---------- */
 const cv = document.getElementById('c');
 function frame(ms) {
-  if (!G2.manual) requestAnimationFrame(frame); const now = NOW(), raw = now - (G2.now || now), dt = min(raw, .05); G2.now = now; if (document.hidden) return; update(now, dt); sway(); drawAll(); Post.render(scene, camera); Perf.tick(raw * 1000, dt); Snd.idle(2.5);
+  if (!G2.manual) requestAnimationFrame(frame); const now = NOW(), raw = now - (G2.now || now), dt = min(raw, .1); G2.now = now; if (document.hidden) return; update(now, dt); sway(); drawAll(); renderer.info.reset(); Post.render(scene, camera); Perf.tick(raw * 1000, dt); Snd.idle(2.5);
 }
 async function boot() {
-  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = true; renderer.setClearColor(col3(ok(.18, .03, 300)), 1); renderer.info.autoReset = false;
+  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }); renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; renderer.setClearColor(col3(ok(.18, .03, 300)), 1); renderer.info.autoReset = false;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(27, 4 / 3, 4, 60); const rest = () => new Promise(r => setTimeout(r, 0)); await rest();
   scene.environment = makeEnv(renderer); hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, .5); scene.add(hemi); sunL = new THREE.DirectionalLight(0xffffff, 2.5); sunL.position.set(-8.5, 17, 5.5); sunL.target.position.set(0, 0, .6); scene.add(sunL, sunL.target); sunL.castShadow = true; const sc = sunL.shadow; sc.mapSize.set(2048, 2048); Object.assign(sc.camera, { left: -11, right: 11, top: 10.5, bottom: -10.5, near: 4, far: 36 }); sc.bias = -.0006; sc.normalBias = .022; sc.radius = 2.4;
   await rest(); for (const f of KIND_BUILD) { f(); await rest(); } Train.calc(HPI); Stage.build(scene); Stage.pinA = []; for (let s = 0; s < STEPS; s++) Stage.pinA.push(Stage.pinAng(s)); await rest();
   for (const k in Parts) scene.add(Parts[k].mesh); FX.init(scene); Post.init(renderer);
   G2.slots = []; G2.slotC = []; G2.studG = new Float32Array(72); for (let l = 0; l < 3; l++) for (let s = 0; s < STEPS; s++) { G2.slots.push(slotPos(l, s)); G2.slotC.push(ok(.74, .17, Music.hue(l, s))); }
-  const padC = [COL.pink, COL.mint, COL.sky, COL.yellow, COL.lilac]; KINDS.forEach((k, i) => G2.shelf.push({ k: i, v: 1, x: (i - 4.5) * SHELF.dx, z: SHELF.z, it: null, wait: .5 + i * .09, rise: -1.7, c: padC[i % 5] })); load(); refreshPins(); grow(true); G2.tierN = 0; { let t = 0; TIERS.forEach((q, i) => { if (G2.n >= q) t = i; }); G2.tierN = t; }
+  const padC = [COL.pink, COL.mint, COL.sky, COL.yellow, COL.lilac]; KINDS.forEach((k, i) => G2.shelf.push({ k: i, v: 1, x: (i - 4.5) * SHELF.dx, z: SHELF.z, it: null, wait: .12 + i * .06, rise: -1.7, c: padC[i % 5] })); load(); refreshPins(); grow(true); G2.tierN = 0; { let t = 0; TIERS.forEach((q, i) => { if (G2.n >= q) t = i; }); G2.tierN = t; }
   fit(); addEventListener('resize', fit); cv.addEventListener('pointerdown', down, { passive: false }); cv.addEventListener('pointermove', move, { passive: false }); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); for (const e of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(e, q => q.preventDefault(), { passive: false });
   const wake = () => { if (Snd.ctx && !document.hidden) Snd.ctx.resume().catch(() => { }); }; document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (Snd.ctx) Snd.ctx.suspend().catch(() => { }); } else wake(); }); addEventListener('pageshow', wake); addEventListener('pagehide', save); addEventListener('touchend', () => Snd.start()); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); save(); setTimeout(() => location.reload(), 300); }); setInterval(save, 15000); Snd.prepare();
   G2.now = NOW(); document.body.classList.add('ready'); if (!G2.manual) requestAnimationFrame(frame); G2.ready = true;
