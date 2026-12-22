@@ -27,7 +27,7 @@ static void lights(World&w){Scene&s=w.s;
   aim({1.9f,3.5f,-2.0f},{0,1.35f,0},.45f,.35f,lightcol(.050f,72,E("RI",70.f)),.20f);
   // a cold spot from the vault that only grazes the hanging crystals: rims and ridges light up, the room stays dark
   aim({E("GX",-3.6f),E("GY",7.4f),E("GZ",1.6f)},{.35f,4.6f,-2.75f},.55f,.55f,lightcol(.040f,232,E("GI",55.f)),.035f);
-  aim({3.6f,7.0f,-6.6f},{.35f,4.8f,-2.75f},.5f,.5f,lightcol(.045f,250,E("GI",55.f)*.8f),.04f);
+  aim({3.6f,7.0f,-6.6f},{.35f,4.8f,-2.75f},.5f,.5f,lightcol(.045f,250,E("GI",55.f)*.16f),.04f);
   // cool twilight through the three far windows, soft violet fill from the hall behind the camera
   for(int k:{0,1,5}){float a=PI/3*k;vec3 c=HALLC+vec3(-std::sin(a),0,-std::cos(a))*(HAP-.45f)+vec3(0,3.6f,0);aim(c,vec3(0,1.2f,0),2.2f,2.5f,lightcol(k==0?.060f:.055f,k==0?330.f:268.f,E("BI",1.15f)),1.f);}
   aim({2.6f,3.4f,6.0f},{0,1.2f,0},2.0f,1.5f,lightcol(.050f,282,E("CI",.45f)),1.f);
