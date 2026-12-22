@@ -38,7 +38,7 @@ static float landH(float x,float z){float r=std::sqrt(x*x+z*z),a=std::atan2(z,x)
   float skyline=.72f+.38f*noise(vec3(std::cos(a)*3.1f,std::sin(a)*3.1f,9))+.55f*std::exp(-sqr((d+.42f)/.20f))+.32f*std::exp(-sqr((d-.30f)/.22f))-.22f*std::exp(-sqr((d-.02f)/.12f)); // two massifs, saddle behind the princess
   return low+rise*(60+560*rg*skyline*smooth(0,1,rise));}
 void buildLand(World&w){Scene&S=w.s;
-  Material m;m.name="mountain";m.eval=[](const Hit&h,Surf&s){vec3 p=h.p;s.n=bump(h.ns,p,std::max(1.2f,h.pix),[](vec3 q){return 5.5f*fbm(q*.021f,3)+1.4f*ridged(q*.10f,3);});float sl=s.n.y;float n=fbm(p*.012f,4);float snow=smooth(.50f,.72f,sl+.22f*n);s.base=mix(oklch(.27f,.030f,268)*(1+.4f*n),oklch(.865f,.022f,250),snow);s.rough=.8f;s.spec=.25f;};int mm=S.mat(m);
+  Material m;m.name="mountain";m.eval=[](const Hit&h,Surf&s){vec3 p=h.p;s.n=bump(h.ns,p,std::max(1.2f,h.pix),[](vec3 q){return 5.5f*fbm(q*.021f,3)+1.4f*ridged(q*.10f,3);});float sl=s.n.y;float n=fbm(p*.012f,4);float snow=smooth(.50f,.72f,sl+.22f*n);s.base=mix(oklch(.27f,.030f,268)*(1+.4f*n),oklch(.815f,.026f,252),snow);s.rough=.8f;s.spec=.25f;};int mm=S.mat(m);
   float q=gDetail<.8f?.6f:1.f;int NA=2600*q,NR=360*q;
   Mesh g;auto rad=[&](float u){return 260+5400*std::pow(u,1.55f);};std::vector<float> az(NA);{ // twice the angular density inside the camera window
     float d=-PI;for(int i=0;i<NA;i++){az[i]=d;d+=2*PI/NA*(std::fabs(d)<.95f?.55f:1.22f)*1.0f;}float k=2*PI/(d+PI);for(auto&a:az)a=-PI+(a+PI)*k;}

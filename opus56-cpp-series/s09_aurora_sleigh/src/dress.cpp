@@ -24,7 +24,7 @@ static void smoothLoop(std::vector<vec3>&p,int it){int n=p.size();for(int k=0;k<
 // the seated skirt: starts as a disc held out at the waist, then falls over thighs, cushion and the low waist of the hull
 static Cloth simLap(const std::vector<vec3>&waist,float grow,float gather,float full,float extra,uint32_t seed,float bend){int NU=240,NV=64;Cloth c;int W=waist.size();vec3 cen(0);for(auto&p:waist)cen+=p/float(W);float wl=0;for(int i=0;i<W;i++)wl+=length(waist[(i+1)%W]-waist[i]);
   auto wp=[&](float u){float s=fract(u)*W;int i=(int)s%W;return mix(waist[i],waist[(i+1)%W],s-(int)s);};auto dir=[&](float u){vec3 d=wp(u)-cen;d.y=0;return normalize(d);};
-  auto len=[&](float u){vec3 d=dir(u);return extra+mix(mix(.66f,.86f,smooth(.2f,.9f,d.z)),.50f,smooth(-.2f,-.8f,d.z));};c.bend=bend;
+  auto len=[&](float u){vec3 d=dir(u);return extra+mix(mix(.60f,.86f,smooth(.2f,.9f,d.z)),.43f,smooth(.12f,-.30f,d.z));};c.bend=bend;
   c.init(NU,NV,[&](float u,float v){vec3 p=wp(u),d=dir(u);float L=len(u)*v;float lim=9;if(d.z<-.05f)lim=std::max(.02f,(p.z+.80f)/-d.z);float r=std::min(L,lim),ex=L-r;float pl=std::sin(u*2*PI*34+1.7f*std::sin(u*2*PI*3+seed))*.5f+.5f*std::sin(u*2*PI*21+seed*1.3f+2*std::sin(u*2*PI*5));float a=.006f*smooth(0,.03f,v)+.055f*v;return p+d*r+vec3(0,.085f*smooth(0,.25f,v)+grow*2+ex*.9f+pl*a,0);},
     [&](float v){return mix(wl*gather,2*PI*.78f*full,std::pow(v,.95f));},len,2);
   Rng r(seed);vec3 ph(r.f()*9,r.f()*9,r.f()*9);
@@ -78,7 +78,7 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();vec3 b
     for(auto&l:bl){auto p=resample(l,900,true);smoothLoop(p,14);S.add(sweep(p,[](float,float th){return vec2(.0021f*std::cos(th),.0021f*std::sin(th));},1400,14,true),mPip);} 
   }
   // ---- skirts ----
-  Mesh sk=cached("lapA2",[&]{Cloth c=simLap(waist,.0f,2.0f,1.30f,0,3,.10f);return c.mesh();});S.add(sk,mSat);
-  Mesh tl=cached("tulA2",[&]{Cloth c=simLap(waist,.007f,2.3f,1.42f,.05f,11,.05f);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
+  Mesh sk=cached("lapA3",[&]{Cloth c=simLap(waist,.0f,2.0f,1.30f,0,3,.10f);return c.mesh();});S.add(sk,mSat);
+  Mesh tl=cached("tulA3",[&]{Cloth c=simLap(waist,.007f,2.3f,1.42f,.05f,11,.05f);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
   for(auto*m:{&sk}){int U=0;while(U<(int)m->UV.size()&&m->UV[U].y==0)U++;std::vector<vec3> hp;hemPts(*m,U,hp,(int)(m->P.size()/U)-1);S.add(sweep(hp,[](float,float th){return vec2(.0024f*std::cos(th),.0024f*std::sin(th));},(int)hp.size(),8,true),mPip);}
 }
