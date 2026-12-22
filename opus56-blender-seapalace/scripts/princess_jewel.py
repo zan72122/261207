@@ -28,7 +28,26 @@ def to_world_body(p):
 
 
 # ------------------------------------------------------------------ materials
+# tiara/earrings/necklace/waistband each call these independently; sealib.material()
+# removes-and-recreates any existing datablock of the same name, which would strip the
+# material off objects built earlier in the same run (e.g. the tiara) once a later call
+# ran. Cache by name within this process so every caller shares one live datablock.
+_MAT_CACHE = {}
+
+
+def _cached_material(name, build_fn):
+    mat = _MAT_CACHE.get(name)
+    if mat is None:
+        mat = build_fn()
+        _MAT_CACHE[name] = mat
+    return mat
+
+
 def gold_material():
+    return _cached_material("jewel_gold", _build_gold_material)
+
+
+def _build_gold_material():
     m, n = material("jewel_gold")
     tc = n("ShaderNodeTexCoord")
     v = n("ShaderNodeTexNoise", Vector=tc.outputs["Object"], Scale=180.0, Detail=3.0, Roughness=.55)
@@ -40,6 +59,10 @@ def gold_material():
 
 
 def pearl_small_material():
+    return _cached_material("jewel_pearl", _build_pearl_small_material)
+
+
+def _build_pearl_small_material():
     m, n = material("jewel_pearl")
     fr = n("ShaderNodeFresnel", IOR=1.53)
     rim = n.ramp(fr.outputs[0], [(.0, ok(.90, .025, 75, "装身具・真珠")), (.6, ok(.88, .05, 20, "装身具・真珠桃")),
@@ -56,6 +79,10 @@ def pearl_small_material():
 
 
 def shell_material():
+    return _cached_material("jewel_shell", _build_shell_material)
+
+
+def _build_shell_material():
     m, n = material("jewel_shell")
     tc = n("ShaderNodeTexCoord")
     w = n("ShaderNodeTexWave", Vector=tc.outputs["Object"], Scale=22.0, Distortion=.4)
@@ -124,44 +151,59 @@ def coral_sprig(name, co_world, up, side, collection, mat, height=.018, n_branch
 # hairline/apex arc measured on the *rest* head (princess_face.deform space): the hair
 # module reads this back from notes/gown.md. z rises from the temples to a modest peak
 # above the centre of the forehead, hugging the skull just behind the hairline.
-TIARA_BASE_Z = 1.608
-TIARA_PEAK_Z = 1.648
-TIARA_Y = -0.145
+# Sized to read as an actual small crown (not a single spike) from the "clam" mid-shot:
+# full width 12cm, centre height (base arc to tallest prong tip) 4.5cm.
+TIARA_LIFT = .0125             # hair thickness between scalp and band
+TIARA_HALF = np.radians(82)
 
 
-def _tiara_arc(n=41):
-    th = np.linspace(-62, 62, n)
-    r = .073
-    x = r * np.sin(np.radians(th))
-    y = TIARA_Y + .010 * (1 - np.cos(np.radians(th)))
-    peak = np.cos(np.radians(th * .82)) ** 2
-    z = TIARA_BASE_Z + (TIARA_PEAK_Z - TIARA_BASE_Z) * peak
-    return np.stack([x, y, z], -1)
+def _tiara_band(n=181):
+    """band following the measured skull: high above the brow, sinking into the hair behind the temples"""
+    import princess as pr
+    co, _ = pr.rest_head(2)
+    c = np.array([0, -.005, 1.530])
+    q = co[co[:, 2] > 1.45] - c
+    r = np.linalg.norm(q, axis=1)
+    q = q / r[:, None]
+    ph = np.linspace(-TIARA_HALF, TIARA_HALF, n)
+    el = np.radians(47 - 25 * (np.abs(ph) / TIARA_HALF) ** 1.7)
+    d = np.stack([np.sin(ph) * np.cos(el), -np.cos(ph) * np.cos(el), np.sin(el)], -1)
+    R = np.array([r[np.argsort(-(q @ v))[:12]].mean() for v in d])
+    k = np.exp(-np.linspace(-2, 2, 21) ** 2)
+    R = np.convolve(np.pad(R, 10, mode="edge"), k / k.sum(), "valid")
+    return ph, c + d * (R + TIARA_LIFT)[:, None], d
 
 
 def build_tiara(collection):
-    gold, pearl_m, shell_m, coral_m = gold_material(), pearl_small_material(), shell_material(), gold_material()
-    arc_rest = _tiara_arc()
-    arc_world = to_world_head(arc_rest)
-    objs = [gold_tube("tiara_band", arc_world, .0028, collection, gold, sides=8)]
-    prong_idx = [6, 14, 20, 26, 34]
-    for k, i in enumerate(prong_idx):
-        base = arc_rest[i]
-        up = np.array([0, .25, 1.0]); up /= np.linalg.norm(up)
-        peak_h = .034 if i == 20 else .020 + .006 * (1 - abs(k - 2) / 2)
-        tip = base + up * peak_h
-        path = to_world_head(np.stack([base, base * .3 + tip * .7, tip]))
-        gold_tube(f"tiara_prong{k}", path, .0016, collection, gold, sides=6)
-        pr = .0060 if i == 20 else .0040
-        pearl(f"tiara_pearl{k}", to_world_head(tip + up * pr * .7), pr, collection, pearl_m)
-        if k in (0, 4):
-            coral_sprig(f"tiara_coral{k}", to_world_head(base), to_world_head(up + base) - to_world_head(base),
-                        to_world_head(np.array([1.0, 0, 0]) + base) - to_world_head(base), collection, coral_m)
-    for i in (2, 38):
-        base = arc_rest[i]
-        shell_fan(f"tiara_shell{i}", to_world_head(base), to_world_head(np.array([0, -1, .3]) + base) - to_world_head(base),
-                  to_world_head(np.array([0, 0, 1]) + base) - to_world_head(base), .016, collection, shell_m)
-    return objs
+    """slim double band, nine graded pearl prongs joined by gold arcs, a scallop fan at the centre"""
+    gold, pm, sm = gold_material(), pearl_small_material(), shell_material()
+    ph, B, d = _tiara_band()
+    up = np.array([0, .10, 1.0]) + .25 * d
+    up /= np.linalg.norm(up, axis=1, keepdims=True)
+    gold_tube("tiara_band_a", to_world_head(B), .0017, collection, gold)
+    gold_tube("tiara_band_b", to_world_head(B + up * .0075), .0011, collection, gold)
+    for i in range(8, len(ph) - 8, 5):
+        pearl(f"tiara_seed_{i}", to_world_head(B[i] + up[i] * .0038), .0024, collection, pm)
+    tips = []
+    for a in np.radians(np.linspace(-58, 58, 9)):
+        i = int(np.argmin(np.abs(ph - a)))
+        h = .012 + .030 * np.cos(a * 1.45) ** 1.5
+        root, tip = B[i] + up[i] * .0075, B[i] + up[i] * (.0075 + h)
+        tips.append((root, tip, h))
+        gold_tube(f"tiara_prong_{i}", to_world_head(np.linspace(root, tip, 6)), np.linspace(.0012, .0007, 6), collection, gold, sides=6)
+        r = .0030 + .055 * h
+        pearl(f"tiara_pearl_{i}", to_world_head(tip + up[i] * r * .8), r, collection, pm)
+    for k in range(len(tips) - 1):                                              # swags between prongs
+        (r0, t0, h0), (r1, t1, h1) = tips[k], tips[k + 1]
+        s = np.linspace(0, 1, 14)[:, None]
+        a, b = r0 + (t0 - r0) * .72, r1 + (t1 - r1) * .72
+        gold_tube(f"tiara_swag_{k}", to_world_head(a + (b - a) * s - np.array([0, 0, 1]) * (.45 * min(h0, h1)) * 4 * s * (1 - s)), .0008, collection, gold, sides=6)
+    m = len(ph) // 2
+    p = to_world_head(B[m] + up[m] * .010 + d[m] * .004)
+    nrm, u = to_world_head(d[m]) - to_world_head(np.zeros(3)), to_world_head(up[m]) - to_world_head(np.zeros(3))
+    shell_fan("tiara_fan", p - u * .002, nrm, -u, .019, collection, sm, lobes=9)
+    pearl("tiara_heart", p + nrm * .005, .0062, collection, pm)
+    return []
 
 
 # ------------------------------------------------------------------ earrings
@@ -221,5 +263,4 @@ def build(collection):
     objs["tiara"] = build_tiara(collection)
     objs["earrings"] = build_earrings(collection)
     objs["necklace"] = build_necklace(collection)
-    objs["waist"] = build_waistband(collection)
     return objs

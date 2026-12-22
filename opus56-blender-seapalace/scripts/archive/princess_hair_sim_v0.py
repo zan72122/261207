@@ -61,12 +61,18 @@ def curl_noise(p, seed=0, eps=1e-2, oct=2):
 
 
 # ------------------------------------------------------------------ initial "combed" guide shape
-def build_initial(roots, normals, length, wave_amp, wave_freq, wave_phase, twist, curl_sign, bend_out, n_pts=20):
+def build_initial(roots, normals, length, wave_amp, wave_freq, wave_phase, twist, curl_sign, bend_out,
+                   n_pts=20, fall_dir=None):
     """roots/normals (G,3); the rest, (G,) -> initial polylines (G,n_pts,3), scalp-hugging near
-    the root, drifting into a wavy lock further down (the relax() pass does the real bending)."""
+    the root, drifting into a wavy lock further down (the relax() pass does the real bending).
+    `wave_amp` is a *fraction of each guide's own length* (not metres) so short wisps and long
+    locks keep the same relative waviness instead of the short ones coiling like a slinky.
+    `fall_dir` (G,3): the direction combed hair settles towards before any current moves it
+    (plain "down" almost everywhere, swept sideways near the parting/front hairline so the
+    comb does not run bangs straight across the face); defaults to world-down."""
     G = len(roots)
-    down = np.array([0.0, 0.0, -1.0])
-    t0 = unit(normals * bend_out[:, None] + down[None, :] * (1 - bend_out[:, None]))
+    down = fall_dir if fall_dir is not None else np.tile(np.array([0.0, 0.0, -1.0]), (G, 1))
+    t0 = unit(normals * bend_out[:, None] + down * (1 - bend_out[:, None]))
     ref = np.tile(np.array([0.0, 1.0, 0.0]), (G, 1))
     flat = np.abs(t0[:, 2]) >= 0.9
     ref[flat] = np.array([1.0, 0.0, 0.0])
@@ -76,7 +82,7 @@ def build_initial(roots, normals, length, wave_amp, wave_freq, wave_phase, twist
     pos = roots[:, None, :] + s[None, :, None] * length[:, None, None] * t0[:, None, :]
     ang = wave_freq[:, None] * s[None, :] * 2 * math.pi + wave_phase[:, None]
     helical = twist[:, None] * s[None, :] * 2 * math.pi * 0.5
-    radial = wave_amp[:, None] * (s[None, :] ** 0.7)
+    radial = (wave_amp * length)[:, None] * (s[None, :] ** 0.7)
     c, sn = np.cos(ang + helical), np.sin(ang + helical)
     offset = radial[:, :, None] * (c[:, :, None] * u[:, None, :] + (curl_sign[:, None] * sn)[:, :, None] * v[:, None, :])
     return pos + offset, t0
@@ -160,8 +166,8 @@ def own_head_keepout(X, head_c, root_dist, strength=1.0):
 
 
 # ------------------------------------------------------------------ relax: buoyancy+current+curl+PBD length+collide
-def relax(X0, roots, t0, rest_len=None, flow_dir=(-0.80, 0.35, 0.35), flow_gain=0.012, curl_gain=0.018,
-          curl_scale=5.5, bend_w=0.16, steps=48, constraint_passes=10, collide=(), root_stiff=(0.20, 0.55),
+def relax(X0, roots, t0, rest_len=None, flow_dir=(-0.80, 0.35, 0.35), flow_gain=0.0035, curl_gain=0.0026,
+          curl_scale=5.5, bend_w=0.16, steps=60, constraint_passes=4, collide=(), root_stiff=(0.20, 0.55),
           seed=0, head_c=None, head_root_dist=None):
     """X0 (G,n,3) initial guide polylines (rest/head-local frame) -> relaxed (G,n,3).
 
@@ -183,46 +189,39 @@ def relax(X0, roots, t0, rest_len=None, flow_dir=(-0.80, 0.35, 0.35), flow_gain=
         w[:, 1] = root_stiff[0]
     if n > 2:
         w[:, 2] = root_stiff[1]
+    # a uniform, absolute nudge would crumple short guides (sideburns, face-framing wisps)
+    # whose segments are a fraction of a long crown lock's -- scale the per-step forcing by
+    # each guide's own discretisation so every strand is perturbed gently relative to itself.
+    seg_scale = np.clip(rest_len.mean(axis=1, keepdims=True) / 0.046, 0.4, 1.3)[:, :, None]
     rng = np.random.default_rng(seed)
     phase = rng.uniform(0, 50, (G, 1, 1))
     for it in range(steps):
         fall_in = min(1.0, (it + 1) / (steps * 0.4))        # ease the current in, instead of a day-one gale
         wp = X / curl_scale + phase + it * 0.02
-        turb = curl_noise(wp, seed=seed + 1) * curl_gain
-        nudge = (flow[None, None, :] + turb) * fall_in
+        turb = curl_noise(wp, seed=seed + 1)
+        turb = turb / np.maximum(np.linalg.norm(turb, axis=-1, keepdims=True), 1.0) * curl_gain
+        nudge = (flow[None, None, :] + turb) * fall_in * seg_scale
         nudge[:, 0, :] = 0.0
         X = X + nudge * w[:, :, None]
         X[:, 0, :] = roots
         if n > 1:
             X[:, 1, :] = (1 - w[:, 1:2]) * X[:, 1, :] + w[:, 1:2] * (roots + t0 * rest_len[:, 0:1])
-        for _pass in range(constraint_passes):
-            d = X[:, 1:, :] - X[:, :-1, :]
-            dist = np.linalg.norm(d, axis=-1)
-            dirn = d / np.maximum(dist, 1e-7)[..., None]
-            C = dist - rest_len
-            wi, wj = w[:, :-1], w[:, 1:]
-            denom = np.maximum(wi + wj, 1e-9)
-            mag = C / denom
-            X[:, :-1, :] += (wi * mag)[..., None] * dirn
-            X[:, 1:, :] -= (wj * mag)[..., None] * dirn
-            X[:, 0, :] = roots
+        X = _project_lengths(X, roots, rest_len, w, passes=constraint_passes)
         if n > 4:
             lap = 0.5 * (X[:, :-2, :] + X[:, 2:, :])
             X[:, 1:-1, :] = X[:, 1:-1, :] * (1 - bend_w) + lap * bend_w
-            for _pass in range(3):
-                d = X[:, 1:, :] - X[:, :-1, :]
-                dist = np.linalg.norm(d, axis=-1)
-                dirn = d / np.maximum(dist, 1e-7)[..., None]
-                C = dist - rest_len
-                wi, wj = w[:, :-1], w[:, 1:]
-                denom = np.maximum(wi + wj, 1e-9)
-                mag = C / denom
-                X[:, :-1, :] += (wi * mag)[..., None] * dirn
-                X[:, 1:, :] -= (wj * mag)[..., None] * dirn
-                X[:, 0, :] = roots
+            X = _project_lengths(X, roots, rest_len, w, passes=2)
         if head_c is not None:
             X = own_head_keepout(X, head_c, head_root_dist)
         for fn in collide:
             X = fn(X)
         X[:, 0, :] = roots
+    # final cleanup: squeeze out whatever residual stretch the forced iterations left behind,
+    # with no new forcing, so inextensibility holds even for the chains that bent the most.
+    X = _project_lengths(X, roots, rest_len, w, passes=40)
+    if head_c is not None:
+        X = own_head_keepout(X, head_c, head_root_dist)
+    for fn in collide:
+        X = fn(X)
+    X = _project_lengths(X, roots, rest_len, w, passes=10)
     return X

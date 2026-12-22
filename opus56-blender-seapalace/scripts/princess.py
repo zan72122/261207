@@ -58,15 +58,15 @@ def build_face(collection, look_at=None, gaze=None, limit=(24, 14)):
     return root
 
 
-def build(collection, lod="final", frame=0, look_at=(1.75, 1.75, 1.1), hair=True, dress=True):
+def build(collection, lod="final", frame=1, look_at=(1.10, 1.52, 1.05), hair=True, dress=True):
     done = []
     if dress and importlib.util.find_spec("princess_dress"):
-        importlib.import_module("princess_dress").build(collection, lod=lod)
+        importlib.import_module("princess_dress").build(collection, lod=lod, frame=frame)
         done.append("dress")
     else:
         build_skin(collection)
     build_face(collection, look_at)
     if hair and importlib.util.find_spec("princess_hair"):
-        importlib.import_module("princess_hair").build(collection, head_M=head_world(), lod=lod)
+        importlib.import_module("princess_hair").build(collection, head_M=head_world(), lod=lod, frame=frame)
         done.append("hair")
     print("[princess] built with", done, flush=True)

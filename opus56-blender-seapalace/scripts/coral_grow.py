@@ -160,7 +160,9 @@ def digitate(name, seed, n_tip=270, R=(0.30, 0.30, 0.30), polar=108, zc=0.07, le
             if dirs[lvl] is None: dirs[lvl] = np.zeros_like(pos[lvl])
             dirs[lvl][i] = t1
             P = hermite(p0, unit(t0 * .5 + unit(p1 - p0) * .7), p1, t1, 6)
-            T.add(P, np.linspace(rA, nr[lvl][i], 6), .10 + .05 * lvl, rng.random(), order=lvl, corallites=(lvl == 1), flat=flat, axis=flat_axis)
+            # the supporting trunk hierarchy stays round & solid even when flat>1 (only the spreading crown is
+            # squashed) — a flattened pedestal would leave the fused crown resting on a too-thin, gap-prone core.
+            T.add(P, np.linspace(rA, nr[lvl][i], 6), .10 + .05 * lvl, rng.random(), order=lvl, corallites=(lvl == 1))
     Cs = []
     ax = []
     for i in range(n_tip):
@@ -202,7 +204,7 @@ def digitate(name, seed, n_tip=270, R=(0.30, 0.30, 0.30), polar=108, zc=0.07, le
     a = np.arange(nbp) * GA; rr = np.sqrt((np.arange(nbp) + .5) / nbp) * hub * R[0] * .62
     for j in range(nbp):
         p = np.array([math.cos(a[j]) * rr[j], math.sin(a[j]) * rr[j], .012 - .02 * (rr[j] / (hub * R[0])) + rng.normal(0, .006)])
-        T.add(np.stack([p, p + [0, 0, .012]]), rng.uniform(.026, .044) * (R[0] / .3), .30, rng.random(), order=5, corallites=False, alive=0, flat=flat, axis=flat_axis)
+        T.add(np.stack([p, p + [0, 0, .012]]), rng.uniform(.026, .044) * (R[0] / .3), .30, rng.random(), order=5, corallites=False, alive=0)
     S, G, M = T.arrays()
     f = cc.Field(S, G, vox, k=kblend, noise=((.0009, 90), (.0004, 260)), reach=.0045, seed=seed)
     # radial corallites
@@ -232,8 +234,9 @@ def digitate(name, seed, n_tip=270, R=(0.30, 0.30, 0.30), polar=108, zc=0.07, le
 
 
 # ------------------------------------------------------------------ tree-form (thick erect branching colony)
-def treeform(name, seed, trunk_h=.22, trunk_r0=.036, levels=4, fork=(2, 3), spread=30, len_decay=.72, r_decay=.66,
-             grav=.10, jit=.20, min_r=.007, cor=None, vox=.0018, target=340_000, flat=1.0, flat_axis=(0, 0, 1), prev_frac=1 / 6):
+def treeform(name, seed, trunk_h=.20, trunk_r0=.040, levels=6, fork=(2, 4), spread=28, len_decay=.74, r_decay=.72,
+             grav=.10, jit=.18, min_r=.009, cor=None, vox=.0018, target=340_000, flat=1.0, flat_axis=(0, 0, 1),
+             prev_frac=1 / 6, n_trunks=1, trunk_spread=18):
     """recursive forking tree (staghorn/robust-branch style): few thick erect branches, not a corymbose dome."""
     rng = np.random.default_rng(seed)
     cor = dict(dict(spacing=.0115, L=.0036, r0=.0034, r1=.0027, cup=.0017, cupd=.0014, k=.0021), **(cor or {}))
@@ -256,7 +259,14 @@ def treeform(name, seed, trunk_h=.22, trunk_r0=.036, levels=4, fork=(2, 3), spre
             Nn = unit(np.cross(d1, ref)); Bn = np.cross(d1, Nn)
             nd = unit(math.cos(ang) * d1 + math.sin(ang) * (math.cos(az) * Nn + math.sin(az) * Bn))
             grow(p1, nd, r1, length * len_decay * rng.uniform(.85, 1.12), lvl - 1, order + 1)
-    grow(np.array([0., 0., .015]), np.array([0., 0., 1.]), trunk_r0, trunk_h, levels, 0)
+    for ti in range(n_trunks):
+        if n_trunks == 1:
+            d0 = np.array([0., 0., 1.])
+        else:
+            ang = math.radians(trunk_spread * (.4 + .7 * rng.random()))
+            az = (ti / n_trunks) * 2 * math.pi + rng.uniform(-.4, .4)
+            d0 = unit(np.array([math.sin(ang) * math.cos(az), math.sin(ang) * math.sin(az), math.cos(ang)]))
+        grow(np.array([0., 0., .015]), d0, trunk_r0 * rng.uniform(.9, 1.0), trunk_h * rng.uniform(.9, 1.08), levels, 0)
     nbp = 12
     for j in range(nbp):
         a = j * GA; rr = math.sqrt((j + .5) / nbp) * trunk_r0 * 3.0
@@ -335,8 +345,10 @@ def boulder(name, seed, R=(.14, .11, .09), subdiv=5, big=.16, mid=.0, fine=.02, 
     return {"final": out, "preview": prev}
 
 
-def brain_boulder(name, seed, R=(.17, .14, .115), subdiv=5, ridge_amp=.0078, ridge_freq=5.4, warp_amp=1.25,
-                   groove_round=.60, flatten_bottom=.4, _preview=False):
+def brain_boulder(name, seed, R=(.17, .14, .115), subdiv=7, ridge_amp=.0062, ridge_freq=2.3, warp_amp=1.8,
+                   groove_round=.68, flatten_bottom=.4, _preview=False):
+    # subdiv must stay high enough to sample the ridge wavelength smoothly (coarse facets read as a hole-grid,
+    # exactly the tripophobia-adjacent look that is banned) — keep roughly >=10 vertices per groove period.
     rng = np.random.default_rng(seed)
     D, F = cc.icosphere(subdiv if not _preview else max(2, subdiv - 2))
     lumps = cc.fbm(D * 1.6 + seed * 5.1, 1.3, 3, seed)
@@ -345,12 +357,12 @@ def brain_boulder(name, seed, R=(.17, .14, .115), subdiv=5, ridge_amp=.0078, rid
     z0 = -R[2] * flatten_bottom
     low = V[:, 2] < z0
     V[low, 2] = z0 + (V[low, 2] - z0) * .22
-    phi = cc.fbm(D * .95 + seed * 2.3, 1.0, 3, seed + 11) * warp_amp
-    u = (D[:, 0] * .7 + D[:, 1] * .5 + D[:, 2] * .3) * ridge_freq * 2 * math.pi + phi * 6.0
+    phi = cc.fbm(D * 1.3 + seed * 2.3, 1.0, 4, seed + 11) * warp_amp
+    u = (D[:, 0] * .7 + D[:, 1] * .5 + D[:, 2] * .3) * ridge_freq * 2 * math.pi + phi * 7.0
     ridge = np.abs(np.sin(u))
     groove = np.clip(1 - ridge / groove_round, 0, 1) ** 2
     N0 = cc.vnormals(V, F)
-    disp = -ridge_amp * groove + .35 * ridge_amp * cc.fbm(D * 11 + seed * 7, 1.0, 3, seed + 5)
+    disp = -ridge_amp * groove + .22 * ridge_amp * cc.fbm(D * 9 + seed * 7, 1.0, 3, seed + 5)
     V = V + N0 * disp[:, None]
     V[:, 2] -= V[:, 2].min()
     N, rand, occ, cav = _mesh_attrs(V, F, seed, max(R) * .05, (max(R) * .18, max(R) * .4), (max(R) * .045, max(R) * .1))
@@ -460,19 +472,21 @@ SPECIES = {
         trunk_r=.013, hub=.60, kblend=.0055, wob=.005,
         cor=dict(spacing=.0034, L=.0012, r0=.0011, r1=.0009, cup=.0005, cupd=.0004, k=.0008), target=200_000),
     "table_pink": lambda: digitate(
-        "table_pink", 55, 330, R=(.42, .42, .085), polar=96, zc=.05, levels=((34, .30), (110, .60)),
-        r_tip=.0075, r_mid=.0105, r_base=.013, upbias=.05, rough=.055, jit=.045, twin=.10, bud=.12,
-        trunk_r=.038, hub=.86, kblend=.016, wob=.002, flat=2.7, flat_axis=(0, 0, 1),
-        cor=dict(spacing=.0078, L=.0024, r0=.0023, r1=.0018, cup=.0011, cupd=.0009, k=.0014), target=260_000),
+        "table_pink", 55, 460, R=(.40, .40, .080), polar=96, zc=.05, levels=((34, .30), (110, .60)),
+        r_tip=.0090, r_mid=.0125, r_base=.015, upbias=.03, rough=.05, jit=.04, twin=.08, bud=.10,
+        trunk_r=.042, hub=.90, kblend=.026, wob=.0015, flat=2.4, flat_axis=(0, 0, 1),
+        cor=dict(spacing=.0082, L=.0024, r0=.0023, r1=.0018, cup=.0011, cupd=.0009, k=.0014), target=260_000),
     "leaf_common": lambda: digitate(
-        "leaf_common", 66, 300, R=(.30, .09, .33), polar=140, zc=.06, levels=((30, .32), (100, .60)),
-        r_tip=.0065, r_mid=.0090, r_base=.0115, upbias=.22, rough=.09, jit=.07, twin=.14, bud=.18,
-        trunk_r=.030, hub=.80, kblend=.014, wob=.004, flat=2.3, flat_axis=(0, 1, 0), target=200_000),
+        # broad separate flattened blades (not fully fused into one sheet — real foliose colonies are several
+        # overlapping leaf-plates, not one disc), so this keeps kblend/hub near the dome-species defaults.
+        "leaf_common", 66, 230, R=(.26, .15, .29), polar=135, zc=.06, levels=((22, .32), (72, .60)),
+        r_tip=.0095, r_mid=.0135, r_base=.017, upbias=.20, rough=.10, jit=.08, twin=.18, bud=.22,
+        trunk_r=.030, hub=.62, kblend=.009, wob=.004, flat=1.45, flat_axis=(0, 1, 0), target=170_000),
     "fan_purple": lambda: digitate(
         "fan_purple", 77, 420, R=(.33, .045, .30), polar=165, zc=.05, levels=((45, .30), (150, .58)),
         r_tip=.0028, r_mid=.0042, r_base=.0062, upbias=.10, rough=.08, jit=.06, twin=.22, bud=.10,
         trunk_r=.016, hub=.35, kblend=.0040, target=160_000),
-    "tree_big": lambda: treeform("tree_big", 88),
+    "tree_big": lambda: treeform("tree_big", 88, n_trunks=3, trunk_spread=22),
     # --- simple solid shapes (displaced icosphere, own materials) ---------------------------------------------
     "brain_green": lambda: brain_boulder("brain_green", 101),
     "soft_pink": lambda: soft_coral("soft_pink", 111),

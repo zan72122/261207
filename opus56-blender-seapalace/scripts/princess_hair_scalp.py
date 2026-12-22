@@ -30,8 +30,8 @@ def direction(theta_deg, phi_deg):
 
 # ------------------------------------------------------------------ hairline envelope
 # (phi 0..180 degrees, theta_max degrees) control points for one side; mirrored for the other.
-_HL_PHI = np.array([0, 15, 30, 45, 60, 72, 84, 95, 112, 130, 150, 165, 180])
-_HL_TH = np.array([57, 55, 59, 67, 79, 90, 88, 84, 92, 116, 134, 144, 149])
+_HL_PHI = np.array([0, 14, 28, 42, 55, 66, 76, 86, 98, 114, 130, 150, 165, 180])
+_HL_TH = np.array([36.5, 35.5, 36.5, 38.5, 43, 52, 65, 80, 85, 93, 110, 131, 141, 147])
 
 
 def _hairline_base(phi_abs):
@@ -41,8 +41,7 @@ def _hairline_base(phi_abs):
 def _asym(phi_signed, seed=0):
     """low-frequency wobble so the hairline is not a lathe-perfect surface of revolution."""
     p = np.radians(phi_signed)
-    w = (np.sin(p * 2.3 + 1.0 + seed) * 2.2 + np.sin(p * 5.1 - 0.7 + seed) * 1.1
-         + np.sin(p * 0.7 + 2.4 + seed) * 2.6)
+    w = np.sin(p * 2.3 + 1.0 + seed) * .8 + np.sin(p * 5.1 - 0.7 + seed) * .7 + np.sin(p * 11 + 2.4 + seed) * .5
     return w
 
 
@@ -56,13 +55,13 @@ def sideburn_patch(theta, phi_signed):
     """extra density (0..1) for the narrow front-of-ear strip that the main envelope excludes
     (a plain theta cutoff cannot express "comes back down again next to the ear")."""
     phi_a = np.abs(phi_signed)
-    in_phi = np.exp(-(((phi_a - 90) / 11.0) ** 2))
-    in_th = np.clip((theta - 90) / (124 - 90), 0, 1) * np.clip((132 - theta) / (132 - 124), 0, 1)
-    in_th = np.where(theta < 90, np.clip((theta - 84) / 6.0, 0, 1), in_th)
+    in_phi = np.exp(-(((phi_a - 81) / 7.0) ** 2))
+    in_th = np.clip((106 - theta) / 12.0, 0, 1)
+    in_th = np.where(theta < 60, 0, in_th)
     return np.clip(in_phi, 0, 1) * np.clip(in_th, 0, 1)
 
 
-def density(theta, phi_signed, edge=9.0):
+def density(theta, phi_signed, edge=5.0):
     """0..1 scalp-hair density field: 1 well inside the hairline, soft 0 past it, plus the
     sideburn patch and a fine-fuzz halo a little beyond the main boundary (vellus hairs)."""
     tmax = hairline_theta_max(phi_signed)
@@ -127,6 +126,23 @@ def sample_fuzz(n_target=160, seed=71):
     return T, P, d
 
 
+def sweep_field(theta, phi_signed, part_phi=PART_PHI):
+    """a comb would not send forehead hair straight down across the face: near the part and
+    the front hairline it is swept sideways first. Returns (sweep_dir (n,3) horizontal unit
+    vectors tangent to the scalp's azimuthal circles, weight 0..1) to blend into the initial
+    "down" fall direction; weight fades out towards the sides/back where hair simply falls."""
+    th = np.radians(theta)
+    ph = np.radians(phi_signed)
+    tang = np.stack([np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph), np.zeros_like(th)], -1)
+    tang = tang / (np.linalg.norm(tang, axis=-1, keepdims=True) + 1e-12)
+    rel = phi_signed - part_phi
+    side = np.sign(np.where(np.abs(rel) < 1e-6, 1.0, rel))
+    front = np.exp(-((np.clip(theta, 0, None)) / 58.0) ** 2)
+    part_fall = np.exp(-(rel / 46.0) ** 2) * 0.6 + 0.4
+    w = np.clip(front * part_fall, 0, 1)
+    return tang * side[:, None], w
+
+
 def braid_seed_phi():
     """the two side-twist locks start just behind the temple, one per side."""
     return 78.0, -78.0
@@ -152,12 +168,12 @@ def bundle_params(theta, phi_signed, rng):
     length = 0.86 - 0.10 * back - 0.30 * (rb[:, 0] - .5) * (1 - crown * .5)
     length = np.clip(length, 0.40, 0.95)
     length = np.where(temple_frame, 0.24 + 0.30 * rb[:, 1], length)
-    wave_amp = 0.028 + 0.030 * rb[:, 2] + 0.012 * crown
+    wave_amp = 0.016 + 0.022 * rb[:, 2] + 0.010 * crown   # fraction of each guide's own length
     wave_freq = 2.0 + 2.6 * rb[:, 3]
     wave_phase = rb[:, 4] * 2 * np.pi
     twist = (rb[:, 5] - .5) * 2.2
     curl_sign = np.where(rng.uniform(0, 1, n) < 0.5, 1.0, -1.0)
-    bend_out = 0.30 + 0.25 * crown
+    bend_out = 0.10 + 0.10 * crown
     flyaway = rb[:, 0] > 0.93
     return dict(length=length, wave_amp=wave_amp, wave_freq=wave_freq, wave_phase=wave_phase,
                 twist=twist, curl_sign=curl_sign, bend_out=bend_out, bundle_id=inv, flyaway=flyaway,

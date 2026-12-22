@@ -3,7 +3,7 @@
 # THIS production run at once (other production sessions share the same GPU).
 # usage: scripts/bl.sh script.py [args...]      (args available after "--")
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SLOTS=${SEA_SLOTS:-3}
+SLOTS=${SEA_SLOTS:-2}
 LOCKDIR="$ROOT/cache/locks"; mkdir -p "$LOCKDIR"
 SCRIPT="$1"; shift
 MYSLOT=""
@@ -22,7 +22,7 @@ trap 'rm -rf "$MYSLOT"' EXIT INT TERM
 # 16 GB machine: do not start another Blender while memory is nearly exhausted
 for k in $(seq 1 40); do
   FREE=$(memory_pressure 2>/dev/null | awk -F': ' '/free percentage/{gsub("%","",$2); print $2}')
-  [ -z "$FREE" ] || [ "$FREE" -ge 15 ] && break
+  [ -z "$FREE" ] || [ "$FREE" -ge 22 ] && break
   sleep 5
 done
 export PYTHONPATH="$ROOT/scripts:$ROOT/ext/pylib"

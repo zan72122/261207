@@ -87,7 +87,7 @@ def gpu():
     bpy.context.scene.cycles.device = "GPU"
 
 
-def setup_cycles(w=960, h=540, spp=64, denoise=True, look="AgX - Medium High Contrast", exposure=0.0,
+def setup_cycles(w=960, h=540, spp=64, denoise=True, look="AgX - Punchy", exposure=0.0,
                  bounces=8, clamp_indirect=6.0):
     s = bpy.context.scene
     s.render.engine = "CYCLES"

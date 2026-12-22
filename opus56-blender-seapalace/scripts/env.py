@@ -81,7 +81,7 @@ def curtains(name="curtains", energy=1.0, col=(.93, .060, 200), collection=None,
     return o
 
 
-def world(strength=1.0, up=(.80, .095, 225), mid=(.47, .125, 246), low=(.40, .075, 250)):
+def world(strength=1.0, up=(.80, .095, 225), mid=(.42, .130, 247), low=(.36, .080, 252)):
     w = bpy.data.worlds.new("sea_world")
     bpy.context.scene.world = w
     n = NT(w)
@@ -95,8 +95,8 @@ def world(strength=1.0, up=(.80, .095, 225), mid=(.47, .125, 246), low=(.40, .07
 
 
 # extinction per metre (R, G, B): red dies first
-SCATTER = (.0045, .0095, .0170)
-ABSORB = (.0310, .0100, .0030)
+SCATTER = (.0048, .0092, .0170)
+ABSORB = (.0215, .0085, .0030)
 
 
 def volume(collection=None, density=1.0, size=70, g=.35):
@@ -115,7 +115,7 @@ def volume(collection=None, density=1.0, size=70, g=.35):
     return o
 
 
-def water_surface(collection=None, t=1.3, amp=1.0, size=64, res=900):
+def water_surface(collection=None, t=1.3, amp=1.0, size=64, res=640):
     """undulating interface seen from below; real refraction / total internal reflection for camera rays"""
     W = caustics.spectrum(seed=8, tile=size / 2, lo=.7, hi=9.0, n=170, slope_rms=.13 * amp)
     x = np.linspace(-size, size, res)
@@ -168,8 +168,8 @@ def sand_material():
     a = n("ShaderNodeTexNoise", Vector=g, Scale=700, Detail=3, Roughness=.7).outputs[0]
     v = n("ShaderNodeTexVoronoi", Vector=g, Scale=420, feature="F1")
     b = n("ShaderNodeTexNoise", Vector=g, Scale=2.2, Detail=5).outputs[0]
-    c = n.mix(n.maprange(a, .35, .70), ok(.915, .022, 88, "砂・明"), ok(.80, .040, 78, "砂・暗"))
-    c = n.mix(n.maprange(b, .42, .70, 0, .45, True), c, ok(.83, .035, 72, "砂・湿り"))
+    c = n.mix(n.maprange(a, .35, .70), ok(.86, .030, 86, "砂・明"), ok(.74, .046, 76, "砂・暗"))
+    c = n.mix(n.maprange(b, .42, .70, 0, .45, True), c, ok(.76, .044, 70, "砂・湿り"))
     sp = n("ShaderNodeSeparateColor", Color=v.outputs["Color"])
     c = n.mix(n.math("MULTIPLY", n.math("GREATER_THAN", sp.outputs[0], .93), .7), c, ok(.72, .07, 40, "砂・貝片"))
     c = n.mix(n.math("MULTIPLY", n.math("LESS_THAN", sp.outputs[1], .05), .6), c, ok(.55, .05, 70, "砂・暗粒"))
@@ -180,7 +180,7 @@ def sand_material():
     return m
 
 
-def sand(collection=None, cam=(-2, -12), res=1300, half=55):
+def sand(collection=None, cam=(-2, -12), res=950, half=55):
     """one continuous sheet, vertex density concentrated towards the camera / courtyard"""
     k = np.linspace(-1, 1, res)
     f = np.sign(k) * (.10 * np.abs(k) + .90 * np.abs(k) ** 2.7)
@@ -191,7 +191,7 @@ def sand(collection=None, cam=(-2, -12), res=1300, half=55):
     return sl.mesh_from("sea_sand", np.stack([X, Y, Z], -1).reshape(-1, 3), sl.grid_faces(res, res), collection, material=sand_material())
 
 
-def build(collection=None, sand_=True, vol=True, surf=True, cau_contrast=.85, sun_energy=3.6, fill=.34, res=2048, density=1.0, frame=1, shafts=42.0):
+def build(collection=None, sand_=True, vol=True, surf=True, cau_contrast=.85, sun_energy=4.6, fill=.20, res=2048, density=.42, frame=1, shafts=80.0):
     c = collection or sl.coll("env")
     E = {"sun": sun(energy=sun_energy, contrast=cau_contrast, collection=c, res=res), "world": world(fill)}
     if sand_:

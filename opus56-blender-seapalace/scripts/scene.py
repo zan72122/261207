@@ -48,7 +48,11 @@ def build(parts, lod, shot):
 def main():
     a = sl.args()
     name = opt(a, "--shot", "wide")
-    shot = shots.SHOTS[name]
+    shot = dict(shots.SHOTS[name])
+    if "--env" in a:                                   # quick look-dev overrides: --env density=.7,fill=.3
+        shot["env"] = {**shot.get("env", {}), **{k: float(v) for k, v in (q.split("=") for q in opt(a, "--env", "").split(","))}}
+    shot["exposure"] = float(opt(a, "--ev", shot.get("exposure", 0)))
+    shot["look"] = opt(a, "--look", shot.get("look", "AgX - Medium High Contrast"))
     parts = opt(a, "--parts", ",".join(ALL)).split(",")
     w, h = (int(x) for x in opt(a, "--size", "960x540").split("x"))
     tag, lod = opt(a, "--tag", "test"), opt(a, "--lod", "final")

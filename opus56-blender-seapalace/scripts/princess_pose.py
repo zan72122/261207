@@ -143,16 +143,21 @@ _RAW = {
     "knee.R": ("hip.R", (-0.095, 0.000, 0.470)),
     "ankle.R": ("hip.R".replace("hip.R", "ankle.R"), (-0.095, -0.020, 0.075)),  # fixed below
     "toe.R": ("ankle.R", (-0.090, -0.150, 0.020)),
-    "clavicle.L": ("upperchest", (0.045, -0.005, 1.335)),
-    "shoulder.L": ("clavicle.L", (0.130, -0.010, 1.315)),
-    "elbow.L": ("shoulder.L", (0.155, 0.035, 1.030)),
-    "wrist.L": ("elbow.L", (0.170, 0.065, 0.790)),
-    "palm.L": ("wrist.L", (0.175, 0.095, 0.715)),
-    "clavicle.R": ("upperchest", (-0.045, -0.005, 1.335)),
-    "shoulder.R": ("clavicle.R", (-0.130, -0.010, 1.315)),
-    "elbow.R": ("shoulder.R", (-0.155, 0.035, 1.030)),
-    "wrist.R": ("elbow.R", (-0.170, 0.065, 0.790)),
-    "palm.R": ("wrist.R", (-0.175, 0.095, 0.715)),
+    # measured off the real A-pose mesh (scan of body_L2 cross-sections at x>0.12,
+    # see notes/gown.md): the arm hangs essentially straight, angled out and back from
+    # the shoulder, reaching to x~0.40 at the hand — not tucked in close to the ribs as
+    # the first hand-guessed rig assumed (that mismatch let the reaching arm's rotation
+    # drag real hand/finger vertices through a wide, "clawed" arc).
+    "clavicle.L": ("upperchest", (0.078, -0.010, 1.330)),
+    "shoulder.L": ("clavicle.L", (0.160, -0.005, 1.335)),
+    "elbow.L": ("shoulder.L", (0.232, 0.015, 1.080)),
+    "wrist.L": ("elbow.L", (0.345, -0.060, 0.820)),
+    "palm.L": ("wrist.L", (0.390, -0.075, 0.750)),
+    "clavicle.R": ("upperchest", (-0.078, -0.010, 1.330)),
+    "shoulder.R": ("clavicle.R", (-0.160, -0.005, 1.335)),
+    "elbow.R": ("shoulder.R", (-0.232, 0.015, 1.080)),
+    "wrist.R": ("elbow.R", (-0.345, -0.060, 0.820)),
+    "palm.R": ("wrist.R", (-0.390, -0.075, 0.750)),
 }
 _RAW["ankle.R"] = ("knee.R", (-0.095, -0.020, 0.075))
 _RAW["toe.L"] = ("ankle.L", (0.090, -0.150, 0.020))
@@ -253,6 +258,14 @@ def _chain_of(name):
     return "spine"
 
 
+# Chains always carry the *whole* spine (pelvis..head) alongside exactly one limb, so a
+# point's weighting is never forced to pick spine vs. limb — it just naturally falls off
+# with distance, the way the original (buggy) global scheme did — while still making it
+# impossible for a leg bone and an arm bone to ever share a vertex's blend (the actual
+# bug: an A-pose hand rests right beside the thigh, so raw nearest-bone skinning let the
+# reaching arm drag thigh vertices along with it).
+LIMB_CHAINS = ("leg.L", "leg.R", "arm.L", "arm.R")
+
 SEGMENTS = []   # (owner_joint, a, b, sigma, chain)
 for n in JOINT_ORDER:
     # a segment's chain follows its *distal* end (the child it reaches towards), so a
@@ -264,7 +277,9 @@ for n in JOINT_ORDER:
             tails.append((REST[c], _chain_of(c)))
     sigma = 0.012 if "." in n and n.split(".")[0] not in ("hip", "knee", "ankle", "toe", "shoulder", "elbow", "wrist", "clavicle") else 0.09
     for t, chain in tails:
-        SEGMENTS.append((n, REST[n], np.asarray(t), sigma, chain))
+        chains = LIMB_CHAINS if chain == "spine" else (chain,)
+        for ch in chains:
+            SEGMENTS.append((n, REST[n], np.asarray(t), sigma, ch))
 
 # ------------------------------------------------------------------ 3) the fixed pose (local quaternions)
 POSE_LOCAL = {n: np.array([1.0, 0, 0, 0]) for n in JOINT_ORDER}
@@ -361,8 +376,24 @@ _mid, _d1, _d2 = _two_bone_ik(_LSH, _ltarget, np.linalg.norm(_LEL - _LSH), np.li
                               pole=np.array([0.2, -0.4, -1.0]))
 _aim("shoulder.L", REST["elbow.L"] - REST["shoulder.L"], _d1)
 _aim("elbow.L", REST["wrist.L"] - REST["elbow.L"], _d2)
-_set("wrist.L", (1, 0, 0), -2.0)
-_set("wrist.L", (0, 1, 0), 95.0)          # turn the forearm so the palm opens upward
+
+
+def _twist(joint, axis_world, deg):
+    """roll `joint` by `deg` about its *own current bone direction* (axis_world), in the
+    global frame, then store it back as a local quat. Using a fixed world axis like
+    (0,1,0) here would be wrong — the forearm doesn't point along world Y — and would
+    swing the whole hand through a wide arc instead of rolling it about its own axis."""
+    parent_R = _accum_rot(PARENT[joint])
+    cur_global = parent_R @ qmat(POSE_LOCAL[joint])
+    new_global = rotmat(axis_world, deg) @ cur_global
+    POSE_LOCAL[joint] = qfrom_mat(parent_R.T @ new_global)
+
+
+# a soft, open offer — not a flat "stop" palm: a little supination, the wrist arched
+# back gently (extension), nowhere near a full 90° twist.
+_twist("wrist.L", _d2, 28.0)
+_set("wrist.L", (1, 0, 0), 14.0)
+_set("wrist.L", (0, 0, 1), -6.0)
 
 # -- hands: unclenched, soft — every joint bends 10-25°; index reaches a touch further,
 # middle & ring are drawn in close together.
@@ -491,11 +522,23 @@ def skin_weights(points, k=4):
         lw /= np.clip(lw.sum(1, keepdims=True), 1e-9, None)
         gi = tbl.global_idx[local_idx]
         if kk < k:
-            gi = np.pad(gi, ((0, 0), (0, k - kk)), constant_values=gi[:, :1])
-            lw = np.pad(lw, ((0, 0), (0, k - kk)))
+            pad_n = k - kk
+            gi = np.concatenate([gi, np.repeat(gi[:, :1], pad_n, axis=1)], axis=1)
+            lw = np.concatenate([lw, np.zeros((lw.shape[0], pad_n))], axis=1)
         idx[sel] = gi
         w[sel] = lw
     return idx, w
+
+
+def nearest_owner_names(co_rest):
+    """co_rest (n,3), same raw rest space as pose_points' input -> (n,) array of the single
+    nearest-owner joint name per point, using the same chain-gated classification pose_points
+    itself relies on. Lets other gown modules pick an anatomical region (e.g. "torso surface,
+    never arm/leg") without re-deriving geometry or risking the cross-limb leakage a naive
+    Euclidean cut would have."""
+    p0 = slender(np.asarray(co_rest, float))
+    idx, _ = skin_weights(p0, k=1)
+    return np.array(_OWNERS, dtype=object)[idx[:, 0]]
 
 
 def pose_points(co_rest):

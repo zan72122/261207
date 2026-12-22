@@ -1,397 +1,185 @@
-"""palace_geo — pure numpy geometry generators for the undersea palace (no bpy, no sealib;
-testable fast with scripts/dev_coral_py.sh). All shapes are built in a canonical LOCAL frame
-(usually +Z up, origin at a sensible pivot) — world placement (location/rotation/scale) is the
-job of the bpy-side caller (scripts/palace.py), so that identical mesh data can be shared between
-many object instances (columns, beads, trims) per SPEC's "unique polygon" budget.
-
-Every function returns (V, F): V float32 (n,3), F int64 (m,4) quads (a few tris encoded as
-degenerate quads [a,b,c,c]).
-"""
-import math
+"""palace_geo.py — pure numpy building blocks of the palace: lathed shafts, whorled spires, scaled domes, pointed arches, arcades."""
 import numpy as np
+import sealib as sl
 
-# ------------------------------------------------------------------ generic building blocks
-
-def grid_faces(nu, nv, closed_u=False, closed_v=False):
-    iu = np.arange(nu if closed_u else nu - 1)
-    jv = np.arange(nv if closed_v else nv - 1)
-    I, J = np.meshgrid(iu, jv, indexing="ij")
-    I2, J2 = (I + 1) % nu, (J + 1) % nv
-    return np.stack([I * nv + J, I2 * nv + J, I2 * nv + J2, I * nv + J2], -1).reshape(-1, 4)
+TAU = 2 * np.pi
 
 
-def join(parts):
-    """[(V,F), ...] (F may be quads or tris-as-degenerate-quads) -> single (V,F)"""
-    vs, fs, o = [], [], 0
-    for v, f in parts:
-        v = np.asarray(v, np.float32)
-        f = np.asarray(f, np.int64)
-        if len(v) == 0 or len(f) == 0:
-            o += len(v)
-            continue
-        vs.append(v)
-        fs.append(f + o)
-        o += len(v)
-    if not vs:
-        return np.zeros((0, 3), np.float32), np.zeros((0, 4), np.int64)
-    return np.concatenate(vs), np.concatenate(fs)
+def pchip(xs, ys, x):
+    from scipy.interpolate import PchipInterpolator
+    return PchipInterpolator(xs, ys)(x)
 
 
-def wobble(theta, t, seed=0, amp=0.02, n=4, f_th=(1, 5), f_t=(0.4, 3)):
-    """cheap deterministic multi-sine irregularity in [-amp,amp]; breaks up perfect symmetry."""
-    rng = np.random.default_rng(seed)
-    out = np.zeros(np.broadcast_shapes(np.shape(theta), np.shape(t)))
-    for _ in range(n):
-        a, b, ph = rng.uniform(*f_th), rng.uniform(*f_t), rng.uniform(0, 2 * np.pi)
-        out = out + np.sin(a * theta + b * t * 2 * np.pi + ph)
-    return amp * out / n
+def ss(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
 
 
-def revolve(t, nth, radius_fn, z_fn, cap_bottom=False, cap_top=False, bottom_r_eps=None):
-    """surface of revolution. t: (nt,) profile parameter 0..1 (bottom->top).
-    radius_fn(Tgrid,Thgrid)->R, z_fn(t)->Z(t) (nt,). theta closed loop."""
-    nt = len(t)
-    theta = np.linspace(0, 2 * np.pi, nth, endpoint=False)
-    Tg, Th = np.meshgrid(t, theta, indexing="ij")
-    R = radius_fn(Tg, Th)
-    Zc = z_fn(t)
-    Z = np.broadcast_to(Zc[:, None], Tg.shape)
-    X, Y = R * np.cos(Th), R * np.sin(Th)
-    V = np.stack([X, Y, Z], -1).reshape(-1, 3).astype(np.float32)
-    F = grid_faces(nt, nth, closed_u=False, closed_v=True)
-    Vs, Fs, off = [V], [F], len(V)
-    if cap_bottom:
-        c = np.array([[0, 0, Zc[0]]], np.float32)
-        j = np.arange(nth); j2 = (j + 1) % nth
-        Vs.append(c); Fs.append(np.stack([np.full(nth, off), j2, j, j], -1)); off += 1
-    if cap_top:
-        c = np.array([[0, 0, Zc[-1]]], np.float32)
-        base = (nt - 1) * nth
-        j = np.arange(nth); j2 = (j + 1) % nth
-        Vs.append(c); Fs.append(np.stack([np.full(nth, off), base + j, base + j2, base + j2], -1)); off += 1
-    return np.concatenate(Vs), np.concatenate(Fs).astype(np.int64)
+def lathe(z, r, nphi=160, disp=None):
+    """z, r (n,) -> grid; disp(PH, T) radial displacement with T in 0..1 up the profile. attrs: v (height 0..1), cv (cavity)"""
+    ph = np.linspace(0, TAU, nphi, endpoint=False)
+    P, J = np.meshgrid(ph, np.arange(len(z)), indexing="ij")
+    T = J / (len(z) - 1)
+    R = r[J]
+    D = np.zeros_like(R) if disp is None else disp(P, T) * np.maximum(R, 1e-3)
+    q = R + D
+    V = np.stack([q * np.cos(P), q * np.sin(P), z[J]], -1).reshape(-1, 3)
+    lo = D.min() if disp is not None else 0
+    cv = (D - lo) / (np.ptp(D) + 1e-9) if disp is not None else np.ones_like(D)
+    return V, sl.grid_faces(nphi, len(z), closed_u=True), dict(v=T.ravel(), cv=cv.ravel())
 
 
-def tube_mesh(path, radius, sides=10, cap_start=True, cap_end=True, up=None):
-    """swept tube with parallel transport (pure numpy, no mathutils). path (n,3)."""
-    P = np.asarray(path, float)
-    n = len(P)
-    r = np.broadcast_to(np.asarray(radius, float), (n,))
-    T = np.gradient(P, axis=0)
-    T = T / (np.linalg.norm(T, axis=1, keepdims=True) + 1e-12)
-    ref = np.array(up if up is not None else ([0, 0, 1] if abs(T[0][2]) < 0.9 else [1, 0, 0]), float)
-    N = np.zeros_like(P)
-    N[0] = np.cross(T[0], np.cross(ref, T[0]))
-    N[0] /= np.linalg.norm(N[0]) + 1e-12
-    for i in range(1, n):
-        v = N[i - 1] - T[i] * np.dot(N[i - 1], T[i])
-        N[i] = v / (np.linalg.norm(v) + 1e-12)
-    B = np.cross(T, N)
-    a = np.linspace(0, 2 * np.pi, sides, endpoint=False)
-    V = P[:, None] + r[:, None, None] * (np.cos(a)[None, :, None] * N[:, None] + np.sin(a)[None, :, None] * B[:, None])
-    V = V.reshape(-1, 3).astype(np.float32)
-    F = grid_faces(n, sides, closed_v=True)
-    Vs, Fs, off = [V], [F], len(V)
-    if cap_start:
-        j = np.arange(sides); j2 = (j + 1) % sides
-        Vs.append(P[0:1].astype(np.float32)); Fs.append(np.stack([np.full(sides, off), j2, j, j], -1)); off += 1
-    if cap_end:
-        base = (n - 1) * sides
-        j = np.arange(sides); j2 = (j + 1) % sides
-        Vs.append(P[-1:].astype(np.float32)); Fs.append(np.stack([np.full(sides, off), base + j, base + j2, base + j2], -1)); off += 1
-    return np.concatenate(Vs), np.concatenate(Fs).astype(np.int64)
+def spire(R, H, whorls=9, nphi=150, nz=420, lean=.0):
+    """auger-shell spire: whorls shrink geometrically towards the tip, a rounded bead rides the suture"""
+    t = np.linspace(0, 1, nz)
+    r = R * (1 - t) ** .92 * (1 + .10 * np.sin(np.pi * t) ** 1.5) + .012 * R
+    a = 1.75
+    W = whorls * (1 - np.exp(-a * t)) / (1 - np.exp(-a))
+
+    def disp(P, T):
+        w = whorls * (1 - np.exp(-a * T)) / (1 - np.exp(-a)) - P / TAU
+        f = w % 1.0
+        body = np.sin(np.pi * f) ** .55
+        bead = np.exp(-((f - .16) / .07) ** 2) * (.5 + .5 * np.cos(P * 14))
+        rib = .035 * np.cos(P * 28 + 3 * w) * body
+        return .20 * (body - .75) + .055 * bead + rib
+    V, F, A = lathe(t * H, r, nphi, disp)
+    A["band"] = ((W[None, :] - np.linspace(0, 1, nphi, endpoint=False)[:, None]) % 1.0).ravel()
+    return V, F, A
 
 
-def bezier3(p0, p1, p2, n):
-    u = np.linspace(0, 1, n)[:, None]
-    p0, p1, p2 = (np.asarray(p, float) for p in (p0, p1, p2))
-    return (1 - u) ** 2 * p0 + 2 * (1 - u) * u * p1 + u ** 2 * p2
+ONION = ([0, .06, .18, .34, .50, .66, .80, .90, .96, 1], [.86, 1.0, 1.10, 1.08, .92, .62, .32, .13, .055, .02])
 
 
-def uv_sphere(radius=1.0, segs=16, rings=10, squash=1.0):
-    """shared low-ish-poly ball used (scaled per-instance) for pearls, beads, finial knobs."""
-    v_ = np.linspace(-np.pi / 2, np.pi / 2, rings + 1)
-    u_ = np.linspace(0, 2 * np.pi, segs, endpoint=False)
-    Vg, Ug = np.meshgrid(v_, u_, indexing="ij")
-    X = radius * np.cos(Vg) * np.cos(Ug)
-    Y = radius * np.cos(Vg) * np.sin(Ug)
-    Z = radius * np.sin(Vg) * squash
-    V = np.stack([X, Y, Z], -1).reshape(-1, 3).astype(np.float32)
-    F = grid_faces(rings + 1, segs, closed_u=False, closed_v=True)
-    return V, F
+def dome(R, H, flutes=16, scales=True, nphi=420, nz=300):
+    """onion dome with melon ribs and overlapping fish-scale tiles"""
+    t = np.linspace(0, 1, nz)
+    r = R * pchip(*ONION, t)
+
+    def disp(P, T):
+        k = np.abs(np.cos(P * flutes / 2))
+        rib = .060 * (k ** .6 - .5) * (1 - ss(.75, 1, T))
+        if not scales:
+            return rib
+        rows = 26 * (1 - (1 - T) ** 1.15)
+        j = np.floor(rows)
+        f = rows - j
+        u = (P / TAU * flutes * 4 + .5 * (j % 2)) % 1.0 - .5
+        edge = f - (1 - np.sqrt(np.clip(1 - (2 * u) ** 2, 0, 1))) * .55
+        tile = .018 * np.where(edge > 0, 1 - edge, .15) * (1 - ss(.70, .9, T))
+        return rib + tile
+    return lathe(t * H, r, nphi, disp)
 
 
-# ------------------------------------------------------------------ spires (Turritella)
+def shaft(R, H, nphi=132, flutes=18, belts=(.33, .66), nz=360):
+    """slender fluted tower body with flared foot, pearl-moulding belts and a trumpet cornice"""
+    t = np.linspace(0, 1, nz)
+    r = R * (1.0 - .14 * t + .30 * np.exp(-t * 16) + .34 * ss(.93, .995, t) ** 1.6)
+    for b in belts:
+        r = r + R * .085 * np.exp(-((t - b) * H / (.10 * R + .05)) ** 2) + R * .045 * np.exp(-((t - b - .02) * H / (.05 * R + .03)) ** 2)
 
-def spiral_spire(height, r_base, turns=6.2, taper_pow=1.65, nth=36, nt=220, suture=0.11,
-                  suture_sharp=2.6, apex_r=0.03, seed=0, wob=0.018):
-    """tall spiral turret: a logarithmic cone with one stepped 'shoulder' per whorl
-    (suture line) and a gentle organic wobble so it never reads as a lathe-perfect cone."""
-    t = np.linspace(0, 1, nt)
-
-    def z_fn(tt):
-        return height * tt
-
-    def radius_fn(tt, th):
-        env = r_base * (1 - tt) ** taper_pow + apex_r
-        phase = th - 2 * math.pi * turns * tt
-        frac = (phase / (2 * math.pi)) % 1.0
-        shoulder = frac ** suture_sharp
-        mod = 1.0 - suture * (1 - shoulder)
-        w = wobble(th, tt, seed, amp=wob, n=5)
-        return env * mod * (1 + w)
-
-    return revolve(t, nth, radius_fn, z_fn, cap_bottom=True, cap_top=True)
+    def disp(P, T):
+        plain = np.ones_like(T)
+        for b in belts:
+            plain = plain * (1 - np.exp(-((T - b) * H / (.22 * R + .08)) ** 2))
+        return -.045 * np.abs(np.sin(P * flutes / 2)) ** 3 * plain * ss(.03, .08, T) * (1 - ss(.88, .93, T))
+    return lathe(t * H, r, nphi, disp)
 
 
-# ------------------------------------------------------------------ domes
-
-def ribbed_dome(radius, height, n_ribs=18, rib_depth=0.16, rib_sharp=1.6, nth=128, nt=56,
-                 seed=0, profile_pow=0.85, apex_flat=0.05, wob=0.02):
-    """scallop/giant-clam style dome: bold radial ribs running pole->rim, wavy rim."""
-    t = np.linspace(0, 1 - apex_flat, nt)
-
-    def z_fn(tt):
-        return height * np.sin(tt * math.pi / 2)
-
-    def radius_fn(tt, th):
-        env = radius * np.cos(tt * math.pi / 2) ** profile_pow
-        c = np.cos(n_ribs * th)
-        ribs = 1 + rib_depth * np.sign(c) * np.abs(c) ** (1.0 / rib_sharp)
-        w = wobble(th, tt, seed, amp=wob, n=4)
-        return env * ribs * (1 + w)
-
-    return revolve(t, nth, radius_fn, z_fn, cap_bottom=False, cap_top=True)
+def ring(R, h, w, nphi=160, scallop=0, nsec=14):
+    """cornice / balcony ring with an optional scalloped edge"""
+    a = np.linspace(0, TAU, nsec, endpoint=False)
+    ph = np.linspace(0, TAU, nphi, endpoint=False)
+    P, S = np.meshgrid(ph, a, indexing="ij")
+    k = 1 + (.10 * np.abs(np.cos(P * scallop / 2)) ** .6 if scallop else 0)
+    ca, sa = np.cos(S), np.sin(S)
+    r = (R + w * np.sign(ca) * np.abs(ca) ** .6) * np.where(ca > 0, k, 1)
+    V = np.stack([r * np.cos(P), r * np.sin(P), h * np.sign(sa) * np.abs(sa) ** .6], -1).reshape(-1, 3)
+    return V, sl.grid_faces(nphi, nsec, closed_u=True, closed_v=True)
 
 
-def pearl_dome(radius, height, nth=72, nt=40, seed=0, bulge=1.18, wob=0.012):
-    """smooth 'pearl hemisphere' dome (for the smaller domes, topped with a gold crown)."""
-    t = np.linspace(0, 1, nt)
-
-    def z_fn(tt):
-        return height * np.sin(tt * math.pi / 2) ** 0.9
-
-    def radius_fn(tt, th):
-        ang = np.clip(tt * math.pi / 2 * bulge, 0, math.pi / 2)
-        env = radius * np.cos(ang) ** 0.9
-        w = wobble(th, tt, seed, amp=wob, n=3)
-        return env * (1 + w)
-
-    return revolve(t, nth, radius_fn, z_fn, cap_bottom=False, cap_top=True)
+# ------------------------------------------------------------------ arches
+def arch(w, h, n=48, spring=.52, ogee=.16):
+    """pointed (slightly ogee) arch outline, from bottom-left over the apex to bottom-right.  (n*2+..,2)"""
+    hs = h * spring
+    u = np.linspace(0, 1, n)
+    x = -w / 2 * np.cos(u * np.pi / 2) ** (.92)
+    z = hs + (h - hs) * (np.sin(u * np.pi / 2) ** 1.0 * (1 - ogee) + ogee * u ** 5)
+    left = np.concatenate([np.stack([np.full(12, -w / 2), np.linspace(0, hs, 12, endpoint=False)], 1), np.stack([x, z], 1)])
+    right = left[::-1][1:] * np.array([-1, 1])
+    return np.concatenate([left, right])
 
 
-def drum(radius, height, n_flutes=16, flute_depth=0.07, nth=96, nt=12, seed=0, taper=0.0, twist=0.0):
-    """fluted cylindrical/octagonal base under a dome or spire, or a column pedestal."""
-    t = np.linspace(0, 1, nt)
-
-    def z_fn(tt):
-        return height * tt
-
-    def radius_fn(tt, th):
-        env = radius * (1 - taper * tt)
-        ph = n_flutes * th + twist * tt
-        flute = 1 - flute_depth * (0.5 + 0.5 * np.cos(ph))
-        w = wobble(th, tt, seed, amp=0.006, n=3)
-        return env * flute * (1 + w)
-
-    return revolve(t, nth, radius_fn, z_fn, cap_bottom=True, cap_top=False)
+def bend(xz, y, R):
+    """wrap flat (x, z) points at depth y onto a cylinder of radius R centred on the origin, facing -Y.  R None = flat"""
+    x, z = xz[..., 0], xz[..., 1]
+    if R is None:
+        return np.stack([x, -np.broadcast_to(y, x.shape), z], -1)
+    a = x / R
+    return np.stack([(R + y) * np.sin(a), -(R + y) * np.cos(a), z], -1)
 
 
-# ------------------------------------------------------------------ tree-branching column
-# (Sagrada-Familia style: fluted trunk, bulbous node, branches fanning to flattened capitals)
-
-def tree_column(trunk_h, trunk_r0=0.26, trunk_r1=0.22, n_branches=3, branch_len=1.4,
-                branch_rise=1.0, branch_spread=1.15, n_flutes=10, flute_depth=0.085,
-                twist=2.0, sides=10, seed=0, bulge=0.4):
-    rng = np.random.default_rng(seed)
-    nt = 70
-    t = np.linspace(0, 1, nt)
-
-    def z_fn(tt):
-        return trunk_h * tt
-
-    def radius_fn(tt, th):
-        env = trunk_r0 * (1 - tt) + trunk_r1 * tt
-        ph = n_flutes * th + twist * tt
-        flute = 1 - flute_depth * (0.5 + 0.5 * np.cos(ph))
-        node = 1 + bulge * np.clip((tt - 0.78) / 0.22, 0, 1) ** 1.6
-        w = wobble(th, tt, seed, amp=0.01, n=3)
-        return env * flute * node * (1 + w)
-
-    trunk = revolve(t, sides * 3, radius_fn, z_fn, cap_bottom=True, cap_top=False)
-    parts = [trunk]
-    tip_frames = []
-    bulge_pt = np.array([0, 0, trunk_h])
-    r_branch0 = trunk_r1 * (1 + bulge) * 0.92
-    base_ang = rng.uniform(0, 2 * math.pi)
-    for i in range(n_branches):
-        ang = base_ang + i * (2 * math.pi / n_branches) + rng.uniform(-0.18, 0.18)
-        out_r = branch_spread * (0.85 + 0.3 * rng.random())
-        rise = branch_rise * (0.85 + 0.3 * rng.random())
-        p2 = bulge_pt + np.array([out_r * math.cos(ang), out_r * math.sin(ang), rise])
-        p1 = bulge_pt + np.array([out_r * 0.45 * math.cos(ang), out_r * 0.45 * math.sin(ang), rise * 0.55])
-        path = bezier3(bulge_pt, p1, p2, 26)
-        u = np.linspace(0, 1, 26)
-        r0, r1 = r_branch0, r_branch0 * 0.46
-        rad = r0 * (1 - u) + r1 * u
-        rad *= 1 + 0.75 * np.clip((u - 0.82) / 0.18, 0, 1) ** 1.3          # flared capital pad
-        br = tube_mesh(path, rad, sides=sides, cap_start=False, cap_end=True)
-        parts.append(br)
-        tangent = path[-1] - path[-2]
-        tangent /= np.linalg.norm(tangent) + 1e-12
-        tip_frames.append((path[-1].astype(np.float32), tangent.astype(np.float32)))
-    V, F = join(parts)
-    return V, F, tip_frames
+def arch_frame(w, h, bar, R, depth=None):
+    """moulded frame: rounded-rectangular section swept along the arch"""
+    c = arch(w, h)
+    d = np.gradient(c, axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    nrm = np.stack([-d[:, 1], d[:, 0]], 1)
+    a = np.linspace(0, TAU, 14, endpoint=False)
+    dep = depth or bar
+    pts = c[:, None] + nrm[:, None] * (bar * .5 * np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .7)[None, :, None]
+    y = dep * (.35 + .65 * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .7)
+    return bend(pts, y[None, :], R).reshape(-1, 3), sl.grid_faces(len(c), 14, closed_v=True)
 
 
-# ------------------------------------------------------------------ grand fan staircase
-
-def annulus_sector(r0, r1, z, a0, a1, nr=3, na=24):
-    r = np.linspace(r0, r1, nr)
-    a = np.linspace(a0, a1, na)
-    R, A = np.meshgrid(r, a, indexing="ij")
-    X, Y = R * np.cos(A), R * np.sin(A)
-    V = np.stack([X, Y, np.full_like(X, z)], -1).reshape(-1, 3)
-    F = grid_faces(nr, na)
-    return V, F
-
-
-def cyl_sector(r, z0, z1, a0, a1, na=24):
-    a = np.linspace(a0, a1, na)
-    z = np.array([z0, z1])
-    Zg, Ag = np.meshgrid(z, a, indexing="ij")
-    X, Y = r * np.cos(Ag), r * np.sin(Ag)
-    V = np.stack([X, Y, Zg], -1).reshape(-1, 3)
-    F = grid_faces(2, na)
-    return V, F
+def arch_panel(w, h, y, R, nx=33):
+    """the pane behind the frame, as a grid; uv-like attrs px (-1..1) and pz (0..1)"""
+    c = arch(w, h)
+    m = len(c) // 2 + 1
+    zt = np.interp(np.linspace(0, 1, nx // 2 + 1), 2 * (c[:m, 0] + w / 2) / w, c[:m, 1])
+    top = np.concatenate([zt, zt[::-1][1:]])
+    top[0] = top[-1] = max(top[1] * .9, .01)
+    x = np.linspace(-w / 2, w / 2, len(top))
+    s = np.linspace(0, 1, 40)
+    X, S = np.meshgrid(x, s, indexing="ij")
+    Z = S * top[:, None]
+    V = bend(np.stack([X, Z], -1), y, R).reshape(-1, 3)
+    return V, sl.grid_faces(len(x), 40), dict(px=(X / (w / 2)).ravel(), pz=(Z / h).ravel())
 
 
-def grand_stair(n_steps, r_top, dr, dh, a0, a1, na=56, focus_z=0.0, seed=0):
-    """fan staircase opening toward +X from a virtual focus at the local origin.
-    Step k=0 is the BOTTOM step: largest radius (widest, shell-like fan opening), z=focus_z
-    (ground level). Step k=n_steps-1 is the TOP step, smallest radius r_top, at the landing
-    z = focus_z + n_steps*dh (the door sill). Each riser sits at the inner edge of its tread,
-    exactly where the next step up begins, so the flight is watertight.
-    Returns (V, F, nosing) where `nosing` (n_steps, na, 3) is the outer front edge of every
-    tread (handrail / newel-post reference)."""
-    rng = np.random.default_rng(seed)
+def arcade(path, H, bay, spring_h, thick, pier=.26):
+    """a wall that follows path (n,2) and is pierced by a row of pointed arches down to the ground"""
+    d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))])
+    nb = max(1, int(round(d[-1] / bay)))
+    bw = d[-1] / nb
+    u = np.linspace(0, d[-1], nb * 40 + 1)
+    x = np.stack([np.interp(u, d, path[:, k]) for k in (0, 1)], 1)
+    tg = np.gradient(x, axis=0)
+    tg /= np.linalg.norm(tg, axis=1, keepdims=True)
+    nr = np.stack([tg[:, 1], -tg[:, 0]], 1)
+    nr *= -np.sign(nr[:, 1].mean())                                           # the pierced front always faces the visitor
+    f = np.abs(((u / bw) % 1.0) - .5) * 2                                     # 0 mid-bay, 1 at the pier
+    o = np.clip(1 - f / (1 - pier), 0, 1)
+    z0 = np.where(o > 0, spring_h + (H * .86 - spring_h) * np.clip(1 - (1 - o) ** 2, 0, 1) ** .5 * (.88 + .12 * o ** 4), 0)
+    front, back = x + nr * thick / 2, x - nr * thick / 2
+    rows = [np.column_stack([back, np.full(len(u), H)]), np.column_stack([back, z0]), np.column_stack([front, z0]),
+            np.column_stack([front, z0 * .45 + H * .55]), np.column_stack([front, np.full(len(u), H)]), np.column_stack([back, np.full(len(u), H)])]
+    V = np.stack(rows, 1)
+    piers = [(np.interp(b * bw, u, x[:, 0]), np.interp(b * bw, u, x[:, 1]), np.interp(b * bw, u, nr[:, 0]), np.interp(b * bw, u, nr[:, 1])) for b in range(nb + 1)]
+    return V.reshape(-1, 3), sl.grid_faces(len(u), len(rows)), piers, (x, nr, u, bw)
+
+
+def fan_steps(n, r0, r1, h, half=np.radians(62), lobes=9):
+    """grand stair as nested scallop fans; step 0 is the lowest and widest"""
     parts = []
-    nosing = []
-    for k in range(n_steps):
-        r_out = r_top + (n_steps - 1 - k) * dr + rng.uniform(-0.01, 0.01) * dr
-        r_in = r_out - dr
-        z0 = focus_z + k * dh
-        parts.append(annulus_sector(r_in, r_out, z0, a0, a1, nr=3, na=na))
-        parts.append(cyl_sector(r_in, z0, z0 + dh, a0, a1, na=na))
-        a_e = np.linspace(a0, a1, na)
-        nosing.append(np.stack([r_out * np.cos(a_e), r_out * np.sin(a_e), np.full(na, z0)], -1))
-    V, F = join(parts)
-    nosing = np.stack(nosing)
-    return V, F, nosing
-
-
-def wavy_path(p0, p1, amp, periods, n=60, up=(0, 0, 1), seed=0):
-    """gentle sinusoidal ribbon path between two points (handrails)."""
-    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
-    up = np.asarray(up, float)
-    u = np.linspace(0, 1, n)
-    base = p0[None] * (1 - u[:, None]) + p1[None] * u[:, None]
-    fwd = p1 - p0
-    fwd /= np.linalg.norm(fwd) + 1e-12
-    side = np.cross(up, fwd)
-    side /= np.linalg.norm(side) + 1e-12
-    env = np.sin(u * math.pi)[:, None]                                 # zero at the ends, (n,1)
-    wobble_s = 0.3 * np.sin(u * periods * 1.7 * 2 * math.pi + seed)
-    offset = amp * env * (np.sin(u * periods * 2 * math.pi) + wobble_s)[:, None] * side[None]
-    lift = 0.35 * amp * env * np.sin(u[:, None] * periods * 2 * math.pi * 0.5) * up[None]
-    return base + offset + lift
-
-
-# ------------------------------------------------------------------ shell-fan window tracery
-
-def shell_outline(width, height, n_lobes=7, sill_frac=0.16, n=160):
-    """closed-ish polyline (u,v) local to a window: flat sill, scalloped fan-shell arch on top."""
-    hw = width / 2
-    sill_y = height * sill_frac
-    top_u = np.linspace(-hw, hw, n)
-    span = np.pi * (top_u / hw).clip(-1, 1)
-    lobe = np.cos(n_lobes * np.arcsin(np.clip(top_u / hw, -1, 1)))
-    arch = sill_y + (height - sill_y) * (0.55 + 0.45 * np.cos(span / 2)) * (0.82 + 0.18 * np.abs(lobe))
-    arch = np.minimum(arch, height)
-    pts_top = np.stack([top_u, arch], -1)
-    pts = np.concatenate([
-        np.array([[-hw, sill_y]]), pts_top, np.array([[hw, sill_y]]),
-    ])
-    return pts
-
-
-def fan_bars(outline, n_bars=9, focus_v=-0.35):
-    """radial mullion paths (u,v) from a focus below the sill up to the arch outline, plus one
-    transom. outline: (n,2) closed-ish polyline from shell_outline()."""
-    top = outline[1:-1]
-    idx = np.linspace(0, len(top) - 1, n_bars).astype(int)
-    bars = []
-    for i in idx:
-        u, v = top[i]
-        n_pt = 14
-        s = np.linspace(0, 1, n_pt)[:, None]
-        p0 = np.array([0.0, focus_v])
-        p1 = np.array([u, v])
-        bars.append(p0 * (1 - s) + p1 * s)
-    return bars
-
-
-# ------------------------------------------------------------------ simple solid box (walls, cutters, recesses)
-
-def box(w, d, h, x0=None, y0=0.0, z0=0.0):
-    """axis-aligned solid box, width w (X) x depth d (Y) x height h (Z).
-    x0 centers on X by default; y0/z0 are the *minimum* corner (so z0=0 sits on the ground)."""
-    x0 = -w / 2 if x0 is None else x0
-    V = np.array([(x, y, z) for x in (x0, x0 + w) for y in (y0, y0 + d) for z in (z0, z0 + h)], np.float32)
-    F = np.array([
-        (0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3),
-    ], np.int64)
-    return V, F
-
-
-def wavy_slab(width, height, thick, nu=36, nv=22, amp=0.035, scale=0.5, seed=0, y0=0.0):
-    """wall panel, width (X) x height (Z), front face near local Y=y0 (outward normal -Y),
-    back face at y0+thick. Gentle multi-sine undulation of the surface along Y (real
-    geometry, not a bump map) gives the nacre wall its soft, grown-not-built waviness."""
-    x = np.linspace(-width / 2, width / 2, nu)
-    z = np.linspace(0, height, nv)
-    X, Z = np.meshgrid(x, z, indexing="ij")
-    w = wobble(X * scale, Z * scale, seed, amp=1.0, n=5, f_th=(.25, 1.8), f_t=(.25, 1.8))
-    Yf = y0 + amp * w
-    front = np.stack([X, Yf, Z], -1)
-    back = np.stack([X, Yf + thick, Z], -1)
-    Vf, Vb = front.reshape(-1, 3).astype(np.float32), back.reshape(-1, 3).astype(np.float32)
-    Ff = grid_faces(nu, nv)[:, ::-1]
-    Fb = grid_faces(nu, nv)
-
-    def strip(ef, eb, flip):
-        n = len(ef)
-        V = np.concatenate([ef, eb])
-        F = grid_faces(2, n)
-        return V, (F[:, ::-1] if flip else F)
-
-    parts = [(Vf, Ff), (Vb, Fb),
-              strip(front[0], back[0], True), strip(front[-1], back[-1], False),
-              strip(front[:, 0], back[:, 0], False), strip(front[:, -1], back[:, -1], True)]
-    return join(parts)
-
-
-def catenary(p0, p1, sag, n=30):
-    """hanging-chain curve between two points (pearl chain swags / necklace drapes)."""
-    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
-    u = np.linspace(0, 1, n)
-    straight = p0[None] * (1 - u[:, None]) + p1[None] * u[:, None]
-    droop = sag * 4 * u * (1 - u)
-    return straight - np.array([0, 0, 1.0]) * droop[:, None]
-
-
-def bead_sizes(n, r0, r1, pattern="taper"):
-    u = np.linspace(0, 1, n)
-    if pattern == "taper":
-        return r0 + (r1 - r0) * np.sin(u * math.pi)
-    return np.full(n, r0)
+    a = np.linspace(-half, half, 260)
+    for i in range(n):
+        R = r1 + (r0 - r1) * (1 - i / (n - 1)) ** 1.05
+        r = R * (1 + .035 * np.abs(np.cos(a / half * np.pi / 2 * lobes)) ** .6)
+        z1, z0 = h * (i + 1) / n, h * i / n - .02
+        e = np.stack([np.sin(a), -np.cos(a)], 1)
+        nose = .035
+        prof = [(0.0, z1), (1 - .02 / R, z1), (1.0, z1 - .012), (1.0, z1 - .05), (1 - nose / R, z1 - .06), (1 - nose / R, z0)]
+        V = np.stack([np.column_stack([e * (r * k)[:, None], np.full(len(a), z)]) for k, z in prof], 1)
+        parts.append((V.reshape(-1, 3), sl.grid_faces(len(a), len(prof))[:, ::-1]))
+    return sl.join_np(parts)

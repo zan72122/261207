@@ -25,6 +25,13 @@ PAL = {
 }
 
 
+PAL["acro_lilac"] = dict(body=(.72, .100, 300), warm=(.66, .110, 312), pale=(.84, .065, 295), tip=(.93, .035, 285), rim=(.88, .050, 295), deep=(.47, .080, 305), dead=(.36, .040, 320))
+PAL["acro_peach"] = dict(body=(.77, .125, 45), warm=(.70, .130, 34), pale=(.87, .080, 55), tip=(.945, .040, 70), rim=(.89, .070, 55), deep=(.49, .095, 32), dead=(.37, .045, 50))
+PAL["cauliflower_aqua"] = dict(body=(.74, .090, 190), warm=(.66, .090, 205), pale=(.87, .055, 180), tip=(.94, .035, 170), rim=(.89, .050, 180), deep=(.48, .070, 215), dead=(.36, .035, 200))
+# same skeleton, different living colour (real reefs do this too)
+VARIANT = {"acro_lilac": "acro_yellow_b", "acro_peach": "acro_yellow_a", "cauliflower_aqua": "cauliflower_pink"}
+
+
 def coral_mat(name, pal, tip_len=.020, tip_pow=1.0, rim=.55, mouth=.25, var=.5, deep_occ=(.20, .62), dead_len=(.10, .19), sss=.22, sss_mm=(3.2, 1.9, .9),
               rough=.62, grain=1.0, grain_mm=.55, hue_noise=9.0, cav=.55, spec=.32, sheen=.12):
     """procedural living-coral shader driven by the vertex attributes tipd, rand, rim, mouth, axial, cavity, occ, alive"""
@@ -132,6 +139,9 @@ def brain_mat(name, base, groove, rim, rough=.5, sss=.20):
 
 
 MATS = {
+    "acro_lilac": lambda: coral_mat("acro_lilac", PAL["acro_lilac"]),
+    "acro_peach": lambda: coral_mat("acro_peach", PAL["acro_peach"]),
+    "cauliflower_aqua": lambda: coral_mat("cauliflower_aqua", PAL["cauliflower_aqua"], tip_len=.012, grain_mm=.35, rough=.58, sss=.28),
     "acro_yellow": lambda: coral_mat("acro_yellow", PAL["acro_yellow"]),
     "acro_brown": lambda: coral_mat("acro_brown", PAL["acro_brown"], tip_len=.028, grain_mm=.8, rough=.68),
     "cauliflower_pink": lambda: coral_mat("cauliflower_pink", PAL["cauliflower_pink"], tip_len=.012, grain_mm=.35, rough=.58, sss=.28),
@@ -153,6 +163,7 @@ MATS = {
     "pebble_b": lambda: mineral_mat("pebble_b", (.58, .030, 50), (.54, .03, 40), (.52, .025, 70), (.78, .02, 70), rough=.72, patch_scale=18),
 }
 MAT_OF = {
+    "acro_lilac": "acro_lilac", "acro_peach": "acro_peach", "cauliflower_aqua": "cauliflower_aqua",
     "acro_yellow_a": "acro_yellow", "acro_yellow_b": "acro_yellow", "acro_brown_finger": "acro_brown",
     "cauliflower_pink": "cauliflower_pink", "table_pink": "table_pink", "leaf_common": "leaf_common",
     "fan_purple": "fan_purple", "tree_big": "tree_big", "brain_green": "brain_green",
@@ -172,9 +183,23 @@ def get_mat(key):
 def make(name, parent=None, lod="final"):
     """collection coral_<name> with its hero mesh (lod "final" or "preview", see coral_grow.cached)"""
     c = sl.coll("coral_" + name, parent)
-    d = cg.cached(name, lod)
+    d = cg.cached(VARIANT.get(name, name), lod)
     o = sl.mesh_from("coral_" + name, d["V"], d["F"], c, attrs=d["attrs"], material=get_mat(MAT_OF[name]))
     return c, o
+
+
+_shared = {}
+
+
+def shared_mesh(name, lod="final"):
+    """mesh datablock only (instanced by every reef builder in the scene)"""
+    k = (name, lod)
+    if k not in _shared or _shared[k].name not in bpy.data.meshes:
+        c, o = make(name, None, lod)
+        _shared[k] = o.data
+        bpy.data.objects.remove(o, do_unlink=True)
+        bpy.data.collections.remove(c)
+    return _shared[k]
 
 
 ALL = list(MAT_OF)
