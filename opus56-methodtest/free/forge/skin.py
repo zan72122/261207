@@ -50,16 +50,18 @@ def build():
     n1 = fbm(P, 1 / .018, 4, 21); n2 = fbm(P, 1 / .0035, 3, 22); L = .815 + .010 * n1 + .012 * n2; C = .052 + .008 * n1 + .006 * n2; h = 54 + 5 * n1
     def tint(w, dL, dC, th):
         nonlocal L, C, h; L = L + dL * w; C = C + dC * w; h = h + (th - h) * np.clip(w, 0, 1) * .8
-    tint(g(34, -30, 19, 15) * front, -.040, .034, 24); tint(g(24, -25, 14, 10) * front, -.01, .010, 26); tint(nose * ss(-45, -28, -y * -1) * 0 + g(0, -42, 11, 9) * front, -.028, .022, 28); tint(ss(.4, .8, ear) * head, -.03, .028, 28); tint(g(0, -98, 14, 9) * front, -.012, .012, 32)
+    tint(g(35, -28, 20, 14) * front, -.016, .017, 26); tint(g(24, -25, 14, 10) * front, -.006, .006, 30); tint(nose * ss(-45, -28, -y * -1) * 0 + g(0, -42, 11, 9) * front, -.028, .022, 28); tint(ss(.4, .8, ear) * head, -.03, .028, 28); tint(g(0, -98, 14, 9) * front, -.012, .012, 32)
     tint((1 - ss(15, 27, near)) * front, -.030, .010, 28); tint(np.clip(lid, 0, 1) * front, -.050, .022, 22); tint(1 - head, -.006, .002, 58); tint(g(0, -52, 24, 7) * front * .5, .0, .008, 40)
+    from scipy.spatial import cKDTree as KD   # 上瞼の縁：睫毛の生え際の淡い影色
+    for s in 'lr': up = m_[s][0]; dl = KD(up).query(P)[0] * 1e3; pos = P[:, 1] - np.interp(P[:, 0], *np.sort(up[:, :2], 0).T * 1.0) if False else 0; wl_ = np.exp(-(dl / .75) ** 2) * front; tint(wl_, -.30, .004, 40); tint(np.exp(-(dl / 3.2) ** 2) * front * (P[:, 1] > up[:, 1].mean() - .001), -.045, .012, 34); lo_ = m_[s][1]; tint(np.exp(-(KD(lo_).query(P)[0] * 1e3 / .55) ** 2) * front, -.06, .014, 30)
     fk = cell(P, 1 / .0052, 31); fr = (1 - ss(.05, .16, fk[:, 0])) * (fk[:, 2] > .62) * (g(24, -24, 24, 14) + g(0, -18, 12, 12)) * front; tint(np.clip(fr, 0, 1), -.045, .022, 52)
-    inner = ss(.55, 1.0, lip); Ll = .640 - .055 * inner + .03 * n2; lipc = np.stack([Ll, .128 + .012 * inner + .012 * n1, 17 + 4 * n1], 1)
+    inner = ss(.55, 1.0, lip); Ll = .690 - .050 * inner + .03 * n2; lipc = np.stack([Ll, .088 + .024 * inner + .010 * n1, 15 + 4 * n1], 1)
     for s, k in (('L', 'finger'), ('R', 'finger')):  # 指先と関節の赤み
         for q in range(1, 6):
             for e, w, r in ((f'{k}{q}-3.{s}', 1, .010), (f'{k}{q}-2.{s}', 0, .008), (f'{k}{q}-1.{s}', 0, .010)): c = B['J'][e][w] * .1; dd = np.linalg.norm(P - c, axis=1); tint(np.exp(-(dd / r) ** 2) * .8, -.022, .026, 26)
     nm = ss(.45, .62, nail) * (1 - head); tint(nm, .02, .03, 18)
     col = lch(np.clip(L, .2, .93), np.clip(C, .01, .2), h) * (1 - lipm[:, None]) + lch(*lipc.T) * lipm[:, None]; mouth = ss(.3, .7, inm) * (1 - lipm) * head; col = col * (1 - mouth[:, None]) + lch(.42, .10, 20) * mouth[:, None]
-    au = np.zeros((len(P), 4)); au[:, 0] = -.10 * lipm - .10 * nose - .22 * nm - .03 * g(0, 45, 40, 25) * front + .03 * cheek + .06 * (1 - head); au[:, 1] = .15 * lipm + .2 * nm; au[:, 3] = -.35 * lipm
+    au = np.zeros((len(P), 4)); au[:, 0] = -.17 * lipm - .10 * nose - .22 * nm - .03 * g(0, 45, 40, 25) * front + .03 * cheek + .06 * (1 - head); au[:, 1] = .35 * lipm + .2 * nm; au[:, 3] = -.35 * lipm
     N = normals(P, I); T = a.reshape(-1, 3, 4); Pw = (T[:, :, :3] @ P[:, :, None])[:, :, 0] + T[:, :, 3]; mesh('body', Pw, I, C=col, A=au); D = dict(E=E, H=B['M']['head'], tip=B['tip'], tip3=B['tip3'], handL=B['handL']); H = B['M']['head'].copy(); H[:3, 3] *= .1
     fm = P[:, 1] > hy - .16; idx = np.full(len(P), -1); idx[fm] = np.arange(fm.sum()); fI = idx[I]; fI = fI[(fI >= 0).all(1)]
     np.savez(os.path.join(CACHE, 'head.npz'), P=P[fm], N=N[fm], I=fI, lip=lipm[fm], lid=lid[fm], ear=ear[fm], E=E, H=H, ecl=ec['l'][0], ecr=ec['r'][0], er=ec['l'][1], upl=m_['l'][0], lol=m_['l'][1], upr=m_['r'][0], lor=m_['r'][1])

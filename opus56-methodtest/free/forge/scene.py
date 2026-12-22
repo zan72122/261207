@@ -14,7 +14,7 @@ MATS2 = dict(
  unicorn=dict(ICE, rough=.14, sig_s=26, g=.6, cloud=.85, cloud_f=7, sig_a=[1.5, .36, .24]), swan=dict(ICE, rough=.12, sig_s=16, g=.6, cloud=.8, cloud_f=9, sig_a=[1.6, .38, .24]), plinth=dict(ICE, rough=.05, sig_s=2.5, sig_a=[4.2, 1.0, .5]),
  chand=dict(ICE, rough=.05, sig_s=3, sig_a=[1.2, .3, .2]), crystal=dict(kind='glass', ior=1.45, disp=.05, sig_a=[.6, .15, .1]),
  flame=dict(col=[0, 0, 0], f0=0, emit=light(.90, .10, 72, 26)),
- satin=dict(col=lcl(.735, .108, 4), rough=.40, f0=.055, spec=[1.0, .80, .82], sheen=[.10, .06, .07], sheen_rough=.35, aniso=.35), tulle=dict(col=lcl(.86, .062, 8), rough=.6, trans=.5, f0=.03),
+ satin=dict(col=lcl(.775, .098, 5), rough=.50, f0=.050, spec=[1.0, .82, .84], sheen=[.16, .09, .10], sheen_rough=.35, aniso=.55), tulle=dict(col=lcl(.86, .062, 8), rough=.6, trans=.5, f0=.03),
  petal=dict(col=[1, 1, 1], rough=.50, f0=.025, trans=.42, trans_col=lcl(.97, .02, 60), sheen=[.05, .05, .05]), leaf=dict(col=[1, 1, 1], rough=.42, f0=.035, trans=.35, trans_col=lcl(.95, .06, 120)))
 def objects(parts):
     o = []; R, t = uni_place()

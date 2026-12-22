@@ -39,7 +39,7 @@ struct Out { c: V3, alb: V3, n: V3, z: f32, m: f32, }
 
 fn cloud(m: &Mat, p: V3, seed: f32) -> f32 { // 氷の内部の白濁（微小気泡の濃度）。芯ほど濃い筋状
     if m.cloud <= 0.0 { return 1.0; } let q = v3(p.x, p.y * m.cloud_y, p.z) * m.cloud_f + v3(seed * 37.1, seed * 11.3, seed * 5.9);
-    let w = noise::fbm(q * 0.6, 2); let n = noise::fbm(q + v3(w, w, w) * 1.6, 4); let k = smooth(-0.08, 0.38, n); (1.0 - m.cloud) + m.cloud * k * k * 3.2
+    let w = noise::fbm(q * 0.6, 2); let n = noise::fbm(q + v3(w, w, w) * 1.6, 4); let k = smooth(-0.08, 0.38, n); let c = if m.clear[3] > 0.0 { smooth(m.clear[3] * 0.35, m.clear[3], (p - v3(m.clear[0], m.clear[1], m.clear[2])).len()) } else { 1.0 }; ((1.0 - m.cloud) + m.cloud * k * k * 3.2) * (0.04 + 0.96 * c)
 }
 fn hg(c: f32, g: f32) -> f32 { (1.0 - g * g) / (4.0 * PI * (1.0 + g * g - 2.0 * g * c).max(1e-6).powf(1.5)) }
 fn hg_s(d: V3, g: f32, u: (f32, f32)) -> V3 { let c = if g.abs() < 1e-3 { 1.0 - 2.0 * u.0 } else { let s = (1.0 - g * g) / (1.0 - g + 2.0 * g * u.0); (1.0 + g * g - s * s) / (2.0 * g) }; let s = (1.0 - c * c).max(0.0).sqrt(); let (x, y) = onb(d); let (a, b) = (2.0 * PI * u.1).sin_cos(); (x * (s * b) + y * (s * a) + d * c).norm() }
