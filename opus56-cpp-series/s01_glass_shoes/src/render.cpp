@@ -136,14 +136,14 @@ struct Renderer {
     float a2=0;for(auto&t:TG)a2+=t.second*t.second;float share=em.size()>1?.7f:1.f;
     pfor(blocks,[&](size_t b){Rng rng(b*977+5);std::vector<Photon> loc;
       for(int e:em){double Ne=e<0||em[0]>=0?N*(e<0?share:1.0/em.size()):N*(1-share)/(em.size()-1);
-        for(size_t j=0;j<TG.size();j++){vec3 C=TG[j].first;float rad=TG[j].second;int64_t n=int64_t(Ne*(rad*rad/a2)/blocks);if(n<1)continue;double inv=1.0/(double(n)*blocks);
+        for(size_t j=0;j<TG.size();j++){vec3 C=TG[j].first;float rad=TG[j].second,tw=j<S.causticW.size()?S.causticW[j]:1.f;int64_t n=int64_t(Ne*(rad*rad/a2)/blocks);if(n<1)continue;double inv=1.0/(double(n)*blocks);
           for(int64_t i=0;i<n;i++){vec2 d=uniDisk({rng.f(),rng.f()})*rad;Ray r;vec3 pw;
             if(e<0){Frame f(S.sun.dir);vec2 a=uniDisk({rng.f(),rng.f()})*S.sun.sinA;vec3 dir=-normalize(S.sun.dir+f.t*a.x+f.b*a.y);vec3 tp=C+f.t*d.x+f.b*d.y;pw=S.sun.E*float(PI*rad*rad*inv);r={tp-dir*60.f,dir,0};
               bool own=true;for(size_t k=0;k<j&&own;k++){vec3 q=TG[k].first-tp;q=q-f.n*dot(q,f.n);if(length2(q)<sqr(TG[k].second))own=false;}if(!own)continue;}
             else{auto&q=S.quads[e];vec3 x=q.c+q.u*(2*rng.f()-1)+q.v*(2*rng.f()-1);vec3 w=C-x;float D=length(w);Frame f(w/D);vec3 y=C+f.t*d.x+f.b*d.y;vec3 dir=y-x;float d2=length2(dir);dir=dir/std::sqrt(d2);float c=dot(dir,q.n);if(c<=1e-3f)continue;
               bool own=true;for(size_t k=0;k<j&&own;k++){vec3 v=TG[k].first-x;float l=length(v);v=v/l;float cd=dot(dir,v);if(cd>0&&length2(x+dir*(l/cd)-TG[k].first)<sqr(TG[k].second))own=false;}if(!own)continue;
               pw=q.L*((q.spread<1?std::pow(c,1/q.spread-1):1.f)*c*q.area*dot(dir,f.n)/d2)*float(PI*rad*rad*inv);r={x+dir*1e-3f,dir,0};}
-            tracePhoton(r,pw,rng,loc);}}}
+            tracePhoton(r,pw*tw,rng,loc);}}}
       std::lock_guard<std::mutex> l(mu);ph.insert(ph.end(),loc.begin(),loc.end());});
     cell=R;hsize=std::max<uint32_t>(1024,ph.size());cellStart.assign(hsize+1,0);std::vector<uint32_t> hh(ph.size());for(size_t i=0;i<ph.size();i++){auto&p=ph[i].p;hh[i]=cellh((int)std::floor(p.x/cell),(int)std::floor(p.y/cell),(int)std::floor(p.z/cell));cellStart[hh[i]+1]++;}for(uint32_t i=0;i<hsize;i++)cellStart[i+1]+=cellStart[i];std::vector<Photon> s2(ph.size());auto cs=cellStart;for(size_t i=0;i<ph.size();i++)s2[cs[hh[i]]++]=ph[i];ph.swap(s2);buildCoarse();usePh=true;printf("photons stored: %zu\n",ph.size());}
   // coarse index over the same photons (cell and radius CO times larger), used where the fine disc holds too few of them
