@@ -14,4 +14,5 @@ struct Human{ std::vector<vec3> P;/*morphed rest, dm*/ std::vector<vec3> W;/*pos
   std::string jointSpec; std::map<int,Xf> loc,glob; void skin(); vec3 toWorld(vec3 rest,const std::string&bone); };
 float sampleMask(const std::vector<uint8_t>&m,vec2 uv); std::vector<uint8_t> gunzip(const std::string&fn);
 struct Princess{ Human H; vec3 eyeC[2]; float eyeR; vec3 eyeAxis[2]; };
+std::string poseKey(bool head); // cache suffix that changes with the pose (and, for the hair, with the face)
 Princess& princess(); // built once, shared by dress/hair/unicorn

@@ -88,8 +88,8 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
     for(auto&l:bl){auto p=resample(l,900,true);smoothLoop(p,14);S.add(sweep(p,[](float,float th){return vec2(.0021f*std::cos(th),.0021f*std::sin(th));},1400,14,true),mPip);} 
   }
   // ---- skirts ----
-  Mesh sk=cached("skirt8",[&]{Cloth c=simSkirt(waist,.0f,4.9f,1.9f,.735f,.790f,3,.10f);return c.mesh();});S.add(sk,mSat);
-  Mesh tl=cached("tulle8",[&]{Cloth c=simSkirt(waist,.020f,5.8f,2.2f,.760f,.820f,11,.05f);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
+  Mesh sk=cached("skirt8"+poseKey(false),[&]{Cloth c=simSkirt(waist,.0f,4.9f,1.9f,.735f,.790f,3,.10f);return c.mesh();});S.add(sk,mSat);
+  Mesh tl=cached("tulle8"+poseKey(false),[&]{Cloth c=simSkirt(waist,.020f,5.8f,2.2f,.760f,.820f,11,.05f);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
   {Material pe;pe.name="petticoat";pe.eval=[](const Hit&h,Surf&s){float n=fbm(h.p*30.f,2);vec3 c=oklch(.92f+.02f*n,.030f,305);s.base=c*.62f;s.trans=c*.42f;s.rough=.6f;s.sheen=vec3(.06f);};int mPe=S.mat(pe);int U0=0;while(U0<(int)sk.UV.size()&&sk.UV[U0].y==0)U0++;int V0=sk.P.size()/U0;vec3 wc=bc.wc;
    for(int l=0;l<4;l++){float k=.93f-.17f*l;Mesh p=gridMesh(1200,40,[&](float u,float v){float q=mix(.35f,.965f-.035f*l,v)*(V0-1);int j=std::min(V0-2,(int)q);float x=fract(u)*(U0-1);int i=std::min(U0-2,(int)x);float a=x-i,b=q-j;auto G=[&](int ii,int jj){return sk.P[(size_t)jj*U0+ii];};vec3 P=mix(mix(G(i,j),G(i+1,j),a),mix(G(i,j+1),G(i+1,j+1),a),b);vec3 c(wc.x,P.y,wc.z);vec3 d=P-c;float fr=smooth(.45f,1.f,v);float ph=u*2*PI*(74+9*l)+2.2f*std::sin(u*2*PI*7+l);return c+d*k+normalize(d)*(.012f*fr*std::sin(ph)+.004f*fr*std::sin(ph*2.3f+v*5))+vec3(0,.006f*fr*std::cos(ph*.5f),0);},true);S.add(p,mPe);}}
   for(auto*m:{&sk}){int U=0;while(U<(int)m->UV.size()&&m->UV[U].y==0)U++;std::vector<vec3> hp;hemPts(*m,U,hp,(int)(m->P.size()/U)-1);S.add(sweep(hp,[](float,float th){return vec2(.0024f*std::cos(th),.0024f*std::sin(th));},(int)hp.size(),8,true),mPip);}

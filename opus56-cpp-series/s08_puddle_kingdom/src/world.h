@@ -4,7 +4,7 @@
 struct World { Scene s;
   int mWater=-1,mStone=-1,mPaint=-1,mGlass=-1,mPane=-1,mGlow=-1,mGold=-1,mSilver=-1,mPearl=-1,mCrystal=-1,mGem=-1,mLeaf=-1,mPetal=-1,mStamen=-1,mGrass=-1,mGround=-1,mKStone=-1,mKRoof=-1,mRock=-1,mKPaint=-1,mBead=-1;
   int dWater=-1,dCrystal=-1,dGem=-1,dGlass=-1,dDrop=-1; };
-const vec3 STEP(.450f,0,.470f);     // where the princess' toes enter the puddle
+const vec3 STEP(.455f,0,.425f);     // where the princess' toes enter the puddle
 const vec3 KING(-.98f,0,2.02f);     // centre of the little kingdom
 const vec3 SUNDIR=normalize(vec3(-.47f,.385f,-.80f)); // low sun after the shower, behind the scene on the left
 constexpr float CURB_Y=.105f;

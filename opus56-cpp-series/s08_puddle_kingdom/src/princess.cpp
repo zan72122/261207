@@ -25,8 +25,8 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   T("neck/neck-scale-horiz-decr",.35f);T("neck/neck-scale-vert-incr",.35f);T("neck/measure-neck-circ-decr",.30f);T("torso/measure-waist-circ-decr",.45f);T("torso/measure-shoulder-dist-decr",.25f);LR("hands/@-hand-fingers-length-incr",.35f);LR("hands/@-hand-fingers-diameter-decr",.45f);LR("arms/@-upperarm-fat-decr",.3f);
   {const char*fn=getenv("FACE");std::ifstream in(fn?std::string(fn):gData+"/face_shape.txt");std::string l;if(!in)printf("missing face_shape.txt\n");while(std::getline(in,l)){char n[128];float w;if(l.empty()||l[0]=='#')continue;if(sscanf(l.c_str(),"%127s %f",n,&w)==2){if(strchr(n,'@'))LR(n,w);else T(n,w);}}}
   H.rig();
-  const vec3 BASE(.660f,CURB_Y,.045f);const float YAW=-31*PI/180;H.world=xfT(BASE)*xfR({0,1,0},YAW)*xfS(.1f);
-  float ymin=1e9f;for(auto i:H.joint["body"])ymin=std::min(ymin,H.P[i].y);const float DROP=.52f;H.world=H.world*xfT({0,-ymin-DROP,0}); // DROP: soft bend of the standing knee (dm)
+  const vec3 BASE(.660f,CURB_Y,.080f);const float YAW=-31*PI/180;H.world=xfT(BASE)*xfR({0,1,0},YAW)*xfS(.1f);
+  float ymin=1e9f;for(auto i:H.joint["body"])ymin=std::min(ymin,H.P[i].y);const float DROP=.78f;H.world=H.world*xfT({0,-ymin-DROP,0}); // DROP: soft bend of the standing knee (dm)
   // torso: weight on the left leg, chest turned towards the kingdom, head bowed to look at the rings
   H.rot("spine05",{0,0,1},2.0f);H.rot("spine03",{0,1,0},-5);H.rot("spine02",{1,0,0},3.0f);H.rot("spine01",{1,0,0},2.5f);H.rot("spine02",{0,0,1},-2.5f);H.rot("neck01",{1,0,0},5);H.rot("neck02",{0,1,0},-3);H.rot("neck03",{1,0,0},3);H.rot("head",{0,1,0},-6);H.rot("head",{0,0,1},5.0f);H.rot("head",{1,0,0},7);
   H.rot("clavicle.R",{0,0,1},4);H.rot("clavicle.L",{0,0,1},3);
@@ -43,6 +43,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.solve();{auto&t=H.B[H.b("finger1-3.L")];auto&i=H.B[H.b("finger2-3.L")];gPinch=(H.world.pt(t.G.pt(t.t))+H.world.pt(i.G.pt(i.t)))*.5f;auto&b=H.B[H.b("toe1-2.R")];gFootTip=H.world.pt(b.G.pt(b.t));vec3 e=H.world.pt(H.jpos("head"));printf("pinch %.3f %.3f %.3f  toe %.3f %.3f %.3f  head %.3f %.3f %.3f\n",gPinch.x,gPinch.y,gPinch.z,gFootTip.x,gFootTip.y,gFootTip.z,e.x,e.y,e.z);}
   vec3 look=KING+vec3(.42f,.12f,.12f);for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);}
   return *p;}
+std::string poseKey(bool head){Human&H=princess().H;uint32_t h=2166136261u;for(size_t i=0;i<H.P.size();i+=7){if(!head&&H.P[i].y>5.6f)continue;for(int c=0;c<3;c++){int q=(int)std::lround(H.W[i][c]*2e4f);h=(h^(uint32_t)q)*16777619u;}}char b[16];snprintf(b,16,"_%08x",h);return b;}
 struct SkinData{std::vector<std::array<uint32_t,3>> F;std::vector<vec3> Q;std::vector<vec4> M;};
 float scalpMask(vec3 Q);
 static float lidLine(const Human&H,vec3 Q);

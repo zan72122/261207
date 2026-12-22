@@ -1,7 +1,7 @@
 // kingdom.cpp — a kingdom small enough to live in a puddle. Local unit: 1 = 1 cm. Everything (blocks, scales on the roofs, sails, leaves) is geometry.
 #include "world.h"
 #include <map>
-static const float U=.01f; static const Xf KX=xfT(KING)*xfS(U);
+static const float U=.012f; static const Xf KX=xfT(KING)*xfS(U);
 static float ell(float x,float z,float cx,float cz,float rx,float rz,float j,float s){return 1-length(vec2((x-cx)/rx,(z-cz)/rz))+j*fbm(vec3(x*s,cx,z*s),3);}
 static float isleH(float x,float z){float h=-7;
   h=std::max(h,mix(-7.f,3.2f,smooth(-.02f,.085f,ell(x,z,-1,1.5f,34,19.5f,.10f,.07f))));
@@ -66,7 +66,7 @@ struct Bld{World&w;Kit st,pt;Mesh glow;int oTile=-1;Rng r{31};
 };
 void buildKingdom(World&w){Scene&S=w.s;flowerKit(w);mats(w);Bld B{w};Rng r(5);
   {Mesh t=gridMesh(6,6,[](float u,float v){float x=(u-.5f),y=v;float w=y<.45f?std::sqrt(std::max(0.f,1-sqr((.45f-y)/.45f))):1;w=std::max(w,.06f);return vec3(x*w*1.02f,y-.42f,.06f+.05f*(1-4*x*x)-.05f*y);});Mesh b=t;for(auto&p:b.P)p.z-=.07f;for(auto&f:b.F)std::swap(f[1],f[2]);b.normals();t.append(b);B.oTile=S.object({Scene::G(t,w.mKRoof)});} // roof scale
-  S.add(cached("isle3",[&]{Mesh m=meshSDF(isleSDF,{-64,-3.5f,-22},{64,17,32},gDetail<.8f?.42f:.20f,2.2f);Mesh o;o.append(m,KX);return o;}),w.mRock);
+  S.add(cached("isle4",[&]{Mesh m=meshSDF(isleSDF,{-64,-3.5f,-22},{64,17,32},gDetail<.8f?.42f:.20f,2.2f);Mesh o;o.append(m,KX);return o;}),w.mRock);
   const float M=13.f,T1=7.6f,T0=3.2f;
   // ---- castle on the rock
   B.hall(xfT({0,M,-6.5f}),13.5f,8.6f,12.5f,7.5f,0,0);                                            // palas
