@@ -1,7 +1,7 @@
 /* ===================================================================
    ゲーム本体
    =================================================================== */
-const PAL = { pink: [1.0, 0.66, 0.74], lemon: [1.0, 0.90, 0.56], mint: [0.66, 0.92, 0.80], lav: [0.79, 0.72, 0.98], peach: [1.0, 0.78, 0.60], sky: [0.62, 0.84, 0.98], milk: [1.0, 0.95, 0.87] };
+const PAL = { pink: [1.0, 0.66, 0.74], lemon: [1.0, 0.86, 0.50], mint: [0.66, 0.92, 0.80], lav: [0.79, 0.72, 0.98], peach: [1.0, 0.78, 0.60], sky: [0.62, 0.84, 0.98], milk: [1.0, 0.95, 0.87] };
 const PKEY = Object.keys(PAL);
 const TOPS = {
   straw: { r: 19, v: [0, 1, 2, 3], bowl: 0 }, choco: { r: 12, v: [7, 8, 9], bowl: 1 }, orange: { r: 21, v: [16, 17], bowl: 2 },
@@ -16,7 +16,7 @@ const FACE_R = 0.36;
 class Game {
   constructor(cv, imgs) {
     this.cv = cv; this.R = new Renderer(cv); this.R.setImages(imgs); this.snd = new Sound(); this.rng = makeRng((Date.now() ^ 0x5bd1e995) >>> 0);
-    const bounds = { x0: -575, x1: 575, y0: -262, y1: 268, xa: 486, xk: 0.285 };
+    const bounds = { x0: -575, x1: 575, y0: -262, y1: 268, edge: [[-228, 300], [-100, 366], [38, 410], [130, 498], [268, 560]] };
     this.D = new Dough({ bounds, seed: 5, obstacles: BOWLS.map(b => ({ x: b[0], y: b[1], r: 74 })) });
     this.F = new Field(bounds); this.time = 0; this.clock = 20; this.acc = 0; this.last = 0; this.ptr = new Map(); this.parts = []; this.breads = []; this.oven = []; this.fly = []; this.falls = []; this.freeSlots = []; this.slotN = 0; this.flare = 0; this.flareT = 0; this.idle = 0; this.dropT = 0; this.nextCol = 0; this.baked = 0; this.scaleQ = 1; this.ft = 16; this.fN = 0; this.touchXY = null; this.shelfC = 7; this.uiT = 0; this.smoke = 0;
     this.chick = { x: 120, y: 205, a: 0, t: 1, st: 'idle', hop: 0, vx: 0, vy: 0, pose: 0, z: 0, blink: 2, cheer: 0 };
@@ -58,7 +58,7 @@ class Game {
   nearDough(T, r) { return this.D.nearest(T.x, T.y, r + 12) >= 0; }
   move(id, px, py) {
     const P = this.ptr.get(id); if (!P) return; P.moved += Math.hypot(px - P.px, py - P.py); P.px = px; P.py = py; this.idle = 0; const T = this.table(px, py, 0); this.touchXY = { x: T.x, y: T.y, t: 3 };
-    if (P.kind === 'dough') { const Th = this.table(px, py, 22); this.D.moveGrab(id, clamp(Th.x, -640, 640), clamp(Th.y, -300, 300)); P.wantOven = this.ovenNear(px, py, Th); }
+    if (P.kind === 'dough') { const Th = this.table(px, py, 22); const gy = clamp(Th.y, -285, 292), gl = this.D.xlim(gy) + 16; this.D.moveGrab(id, clamp(Th.x, -gl, gl), gy); P.wantOven = this.ovenNear(px, py, Th); }
     else if (P.kind === 'top') { if (P.top) this.dragTop(P, px, py); }
     else if (P.kind === 'air' && P.moved > 60) { P.moved = 0; this.puff(T.x, T.y, 2, 0.35); const b = this.hitBread(px, py); if (b && b !== P.lb) { P.lb = b; this.tapBread(b); } }
     else if (P.kind === 'bread') { const b = this.hitBread(px, py); if (b && b !== P.lb) { P.lb = b; this.tapBread(b); } }
@@ -108,7 +108,7 @@ class Game {
     for (const t of D.tops) if (t.type === 'face') {
       const b = D.byId.get(t.blob); if (!b || b.n < CRUMB) t.die = 1; if (t.die) { t.grow -= dt * 6; continue; } t.grow = Math.min(1, t.grow + dt * 3.2);
       const wantR = clamp(Math.sqrt(4 * Math.max(b.mu || 400, 60)) * 0.62, 13, 46) ; t.fr = (t.fr || wantR) + (wantR - (t.fr || wantR)) * Math.min(1, dt * 5); t.r = t.fr * 0.72;
-      const mx = b.mx === undefined ? b.x : b.mx, my = (b.my === undefined ? b.y : b.my) - t.fr * 0.12, k = Math.min(1, dt * (b.grabbed ? 1.6 : 3)); t.x += (mx - t.x) * k; t.y += (my - t.y) * k;
+      const mx = b.mx === undefined ? b.x : b.mx, my = (b.my === undefined ? b.y : b.my) - t.fr * 0.12, k = Math.min(1, dt * (b.grabbed ? 1.6 : 3)); t.look = (t.look || 0) - dt; if (t.look <= 0) { t.look = 0.35; this.faceSpot(t, b, mx, my); } t.x += (mx + (t.ox || 0) - t.x) * k; t.y += (my + (t.oy || 0) - t.y) * k;
       // 表情
       const pull = b.pull || 0, st = clamp(pull / 420, 0, 1); t.surprise = Math.max(0, (t.surprise || 0) - dt); b.happy = Math.max(0, (b.happy || 0) - dt); b.sleep = this.idle > 26 || (night > 0.7 && this.idle > 9) ? Math.min(1, (b.sleep || 0) + dt * 0.5) : Math.max(0, (b.sleep || 0) - dt * 3);
       t.blink -= dt; if (t.blink < -0.15) t.blink = 1.4 + this.rng() * 4; let bl = t.blink < 0 ? 1 - Math.abs(t.blink + 0.075) / 0.075 : 0; if (b.sleep > 0.5) bl = 1; const mo = Math.max(st, t.surprise > 0 ? 0.7 : 0, b.sleep > .5 ? 0.13 + 0.07 * Math.sin(this.time * 1.7 + b.phase) : 0); t.mo = (t.mo || 0) + (mo - (t.mo || 0)) * Math.min(1, dt * 14);
@@ -116,6 +116,17 @@ class Game {
       const el = clamp((b.elong - 1.15) * 0.32, 0, 0.42), ca = Math.cos(2 * (b.ang || 0)); const sx = 1 + el * ca + b.q1 * 0.25, sy = 1 - el * ca * 0.75 - b.q1 * 0.25 + st * 0.06; t.sx = (t.sx || 1) + (sx - (t.sx || 1)) * Math.min(1, dt * 9); t.sy = (t.sy || 1) + (sy - (t.sy || 1)) * Math.min(1, dt * 9);
     }
     D.tops = D.tops.filter(t => !(t.type === 'face' && t.die && t.grow <= 0)); if (tp) tp.t -= dt;
+  }
+  faceSpot(t, b, mx, my) {           // 顔は、具材に隠れない ふっくらした場所を探して そっと動く
+    const near = this.D.tops.filter(q => q.blob === b.id && q.type !== 'face'); if (!near.length) { t.ox = t.oy = 0; return; }
+    const r = t.fr, full = this.F.height(mx, my), Q = Math.sqrt(4 * Math.max(b.mu || 400, 60)); let best = 1e9, bx = 0, by = 0;
+    for (let i = 0; i < 25; i++) {
+      const q = i === 0 ? 0 : i < 9 ? 0.26 : i < 17 ? 0.44 : 0.60, a = i * 0.7854 + (i >= 9 && i < 17 ? 0.39 : 0), ox = Math.cos(a) * q * Q, oy = Math.sin(a) * q * Q * 0.85, X = mx + ox, Y = my + oy;
+      const h = Math.min(this.F.height(X, Y), this.F.height(X - r * .62, Y), this.F.height(X + r * .62, Y)); let c = q * 0.8 + 3 * Math.max(0, 0.72 - h / Math.max(full, 4)) + 0.25 * Math.hypot(ox - (t.ox || 0), oy - (t.oy || 0)) / Q + (Y > my ? 0.12 : 0);
+      for (const g of near) { const d = Math.hypot((g.x - X) / (r * 0.72 + g.r), (g.y + g.r * 0.3 - Y) / (r * 0.55 + g.r)); if (d < 1) c += 1.5 * (1 - d) + 0.25; }
+      if (c < best) { best = c; bx = ox; by = oy; }
+    }
+    t.ox = bx; t.oy = by;
   }
   /* ---------- 石窯とパン ---------- */
   allocSlot() { if (this.freeSlots.length) return this.freeSlots.pop(); let s = this.slotN++; if ((s >> 6) >= this.R.pages.length) this.R.addPage(); return s; }
@@ -153,7 +164,7 @@ class Game {
     this.oven.forEach((r, i) => {
       r.t += dt; r.px = r.px === undefined ? 0 : r.px; const n = this.oven.length, tx = (i - (n - 1) / 2) * (n > 1 ? 62 : 0); r.px += (tx - r.px) * Math.min(1, dt * 6);
       if (r.st === 'in') { if (r.t > 0.55) { r.st = 'bake'; r.t = 0; this.snd.land(); this.flareT = 0.7; } }
-      else if (r.st === 'bake') { baking = 1; const k = clamp(r.t / 4.0, 0, 1); r.bake = sstep(0, 1, k); r.puff = 1 + 0.24 * sstep(0, 0.8, k) + 0.02 * Math.sin(r.t * 9) * (1 - k); this.R.capture(r, r.bake, r.puff, this.L); if (this.rng() < 0.12) this.flareT = Math.max(this.flareT, 0.35); if (k >= 1) { r.st = 'out'; r.t = 0; r.puff = 1.24; this.snd.ding(); this.launch(r); } }
+      else if (r.st === 'bake') { baking = 1; const k = clamp(r.t / 4.0, 0, 1); r.bake = sstep(0, 1, k); r.puff = 1 + 0.24 * sstep(0, 0.8, k) + 0.02 * Math.sin(r.t * 9) * (1 - k); if (k >= 1 || this.frameNo % (this.lite || 2) === 0) this.R.capture(r, r.bake, r.puff, this.L); if (this.rng() < 0.12) this.flareT = Math.max(this.flareT, 0.35); if (k >= 1) { r.st = 'out'; r.t = 0; r.puff = 1.24; this.snd.ding(); this.launch(r); } }
     });
     this.oven = this.oven.filter(r => r.st === 'in' || r.st === 'bake'); this.baking = baking; this.flareT = Math.max(baking * 0.35, this.flareT - dt * 0.8); this.flare += (this.flareT - this.flare) * Math.min(1, dt * 6);
   }
@@ -162,7 +173,7 @@ class Game {
     const N = this.breads.length, v = this.R.view; const c = Math.max(7, Math.ceil(N / 3)); this.shelfC = c;
     this.breads.forEach((r, i) => { const tr = c === 7 && N <= 21 ? (i / 7 | 0) : (i / c | 0), k = c === 7 && N <= 21 ? i % 7 : i % c, T = TIERS[Math.min(tr, 2)]; const L = unprojectAt(v[0], T), left = L + 26, right = SHELF_R, wd = (right - left) / c; r.tier = Math.min(tr, 2); r.tx = right - (k + 0.5) * wd; r.sw = wd; r.k = this.breadK(r, wd); });
   }
-  breadK(r, wd) { const vis = Math.max(wd, 62); return Math.min(vis * 1.02 / r.w, 76 / (r.top - r.bot), 0.86); }
+  breadK(r, wd) { const vis = Math.max(wd, 62); return Math.min(vis * 1.06 / r.w, 88 / (r.top - r.bot), 0.95); }
   tapBread(r) { r.w1 += 9; r.happy = 1.2; this.snd.shelf(r.i); this.burst(r.sx, r.sy, 7, [1, .9, .55], 110); for (const o of this.breads) if (o !== r && o.tier === r.tier && Math.abs(o.tx - r.tx) < o.sw * 1.6) o.w1 += 3; }
   updBreads(dt) {
     this.breads.forEach((r, i) => { r.i = i; r.t += dt; r.age += dt; r.w1 += (-r.w0 * 260 - r.w1 * 7) * dt; r.w0 += r.w1 * dt; r.w0 = clamp(r.w0, -0.35, 0.35); r.happy = Math.max(0, (r.happy || 0) - dt); r.cx_ = r.cx_ === undefined ? r.tx : r.cx_ + (r.tx - r.cx_) * Math.min(1, dt * 5); r.kk = r.kk === undefined ? r.k : r.kk + (r.k - r.kk) * Math.min(1, dt * 5); r.blink -= dt; if (r.blink < -0.15) r.blink = 2 + this.rng() * 5; if (r.st === 'fly' && r.t > 1.15) { r.st = 'shelf'; r.w1 = -11; this.snd.shelf(i); for (const o of this.breads) if (o !== r && o.tier === r.tier) o.w1 += 4 * Math.exp(-Math.abs(o.tx - r.tx) / 90); this.burst(r.sx || 0, r.sy || 0, 10, [1, .9, .6], 130); } });
@@ -195,7 +206,7 @@ class Game {
     else if (c.st === 'peck') { c.pose = Math.sin(c.t * 16) > 0 ? 3 : 0; }
     if (c.cheer > 0) { const j = c.cheer * 2.6 % 1; c.z = Math.sin(j * Math.PI) * 34; c.pose = 2; c.a *= 0.9; }
     for (const o of BOWLS) { const dx = c.x - o[0], dy = c.y - o[1], d = Math.hypot(dx, dy); if (d < 96) { c.x = o[0] + dx / d * 96; c.y = o[1] + dy / d * 96; } }
-    c.y = clamp(c.y, b.y0 + 10, 250); const xl = b.xa + b.xk * c.y - 30; c.x = clamp(c.x, -xl, xl);
+    c.y = clamp(c.y, b.y0 + 10, 250); const xl = D.xlim(c.y) - 26; c.x = clamp(c.x, -xl, xl);
   }
   /* ---------- 粒 ---------- */
   burst(sx, sy, n, col, v) { const q = this.uv(sx, sy); for (let i = 0; i < n && this.parts.length < 420; i++) { const a = this.rng() * 6.28, s = v * (0.35 + this.rng() * 0.8) / this.vh; this.parts.push({ k: 3, u: q.u, v: q.v, vu: Math.cos(a) * s / ASP, vv: Math.sin(a) * s + 0.05, g: -0.10, l: 0.7 + this.rng() * 0.6, L: 1.2, s: (0.006 + this.rng() * 0.010), col: [col[0] * (0.8 + this.rng() * .4), col[1] * (0.8 + this.rng() * .4), col[2] * (0.8 + this.rng() * .6)], star: 1 }); } }
@@ -204,12 +215,12 @@ class Game {
   updParts(dt) {
     for (const p of this.parts) { p.l -= dt; p.vv += (p.g || 0) * dt; p.u += p.vu * dt; p.v += p.vv * dt; p.vu *= 1 - dt * 1.6; p.vv *= 1 - dt * 1.6; if (p.gr) p.s += p.gr * dt; } this.parts = this.parts.filter(p => p.l > 0);
     // 窓の光に舞う ほこりと、焼きたての湯気
-    const L = this.L; if (L && this.rng() < 0.16 * L.day + 0.05 && this.parts.length < 300) this.parts.push({ k: 3, u: this.rng(), v: 0.1 + this.rng() * 0.8, vu: 0.006 + this.rng() * 0.012, vv: (this.rng() - .5) * 0.012, l: 5, L: 5, s: 0.0035 + this.rng() * 0.004, col: L.day > .4 ? [1, .92, .7] : [1, .75, .4], a: 0.55, dust: 1, sd: this.rng() * 6 });
+    const L = this.L; if (L && this.rng() < 0.09 * L.day + 0.04 && this.parts.length < 300) this.parts.push({ k: 3, u: this.rng(), v: 0.1 + this.rng() * 0.8, vu: 0.006 + this.rng() * 0.012, vv: (this.rng() - .5) * 0.012, l: 5, L: 5, s: 0.0025 + this.rng() * 0.0032, col: L.day > .4 ? [1, .92, .7] : [1, .75, .4], a: 0.42, dust: 1, sd: this.rng() * 6 });
     for (const r of this.breads) if (r.st === 'shelf' && r.age < 26 && this.rng() < 0.05 && r.su) this.parts.push({ k: 5, u: r.su + (this.rng() - .5) * 0.02, v: r.sv + 0.02, vu: (this.rng() - .5) * 0.006, vv: 0.03, l: 2, L: 2, s: 0.012, gr: 0.012, col: [1, 1, 1], a: 0.13, light: 1, sd: this.rng() * 50 });
   }
   /* ---------- 1/60 秒 ---------- */
   step() {
-    const dt = 1 / 60, D = this.D; this.time += dt; this.clock += dt; this.idle += dt; for (const P of this.ptr.values()) P.t += dt;
+    const dt = 1 / 60, D = this.D; this.frameNo = (this.frameNo || 0) + 1; this.time += dt; this.clock += dt; this.idle += dt; for (const P of this.ptr.values()) P.t += dt;
     D.step(); const ev = D.events; D.events = [];
     for (const e of ev) {
       if (e.type === 'merge' || e.type === 'crumb') this.F.onMerge(e.a, e.b);
@@ -269,17 +280,17 @@ class Game {
   drawBread(r, flush) {
     flush(r.slot >> 6); const T = TIERS[r.tier], p = project(r.cx_, T.y, T.z), sx = 1 - r.w0 * 0.8, sy = 1 + r.w0, R = this.R, night = this.L.night; let k = r.kk * p.s;
     const bl = r.happy > 0 ? 3 : (r.i * 7 + 3) % 5 === 0 || night > 0.75 ? 1 : r.blink < 0 ? 1 - Math.abs(r.blink + .075) / .075 : 0;
-    if (r.st === 'fly') { const t = clamp(r.t / 1.15, 0, 1), a = project(OVEN.x, OVEN.y + 60, 10), e = t * t * (3 - 2 * t), k0 = this.ovenK(r) * a.s, u = lerp(a.u, p.u, e), v = lerp(a.v, p.v, e) + 0.30 * 4 * t * (1 - t) * (1 - 0.35 * t); k = lerp(k0, k, e) * (1 + 0.35 * Math.sin(t * Math.PI)); const q = this.putBread(r, u, v, k, { rot: Math.sin(t * Math.PI * 2) * 0.35, light: 1, bl: 3, add: 0.10 * (1 - t) }); if (this.rng() < 0.8) { const s = this.vh, vv = R.view; this.burst((q.u - vv[0]) / (vv[2] - vv[0]) * this.vw, (vv[3] - q.v) / (vv[3] - vv[1]) * s, 1, [1, .85, .5], 40); } return; }
+    if (r.st === 'fly') { const t = clamp(r.t / 1.15, 0, 1), a = project(OVEN.x, OVEN.y + 22, 6), e = t * t * (3 - 2 * t), k0 = this.ovenK(r) * a.s, u = lerp(a.u, p.u, e), v = lerp(a.v, p.v, e) + Math.min(0.30, 0.86 - Math.max(a.v, p.v)) * 4 * t * (1 - t) * (1 - 0.35 * t); k = lerp(k0, k, e) * (1 + 0.35 * Math.sin(t * Math.PI)); const q = this.putBread(r, u, v, k, { rot: Math.sin(t * Math.PI * 2) * 0.35, light: 1, bl: 3, add: 0.10 * (1 - t) }); if (this.rng() < 0.8) { const s = this.vh, vv = R.view; this.burst((q.u - vv[0]) / (vv[2] - vv[0]) * this.vw, (vv[3] - q.v) / (vv[3] - vv[1]) * s, 1, [1, .85, .5], 40); } return; }
     const q = this.putBread(r, p.u, p.v, k, { sx, sy, light: 1, shade: 1, bl, lx: Math.sin(this.time * .4 + r.i), ly: 0 }); const s = R.view; r.su = q.u; r.sv = q.v; r.sx = (q.u - s[0]) / (s[2] - s[0]) * this.vw; r.sy = (s[3] - q.v) / (s[3] - s[1]) * this.vh; r.sr = Math.max(r.w * 0.5, 30) * k * this.vh / (s[3] - s[1]);
   }
   ovenK(r) { const n = this.oven.length; return Math.min((n > 1 ? 88 : 128) / r.w, 74 / (r.top - r.bot), 0.9); }
   drawOven(r, flush) {
-    flush(r.slot >> 6); const g = project(OVEN.x + r.px, OVEN.y + 62, 2); let k = this.ovenK(r) * g.s;
+    flush(r.slot >> 6); const g = project(OVEN.x + r.px, OVEN.y + 22, 2); let k = this.ovenK(r) * g.s;
     if (r.st === 'in') { const t = clamp(r.t / 0.55, 0, 1), a = project(r.x0, r.y0, 0), e = t * t; const st = Math.sin(t * Math.PI); const base = a.v + r.bot * a.s; this.putBread(r, lerp(a.u + r.cx * a.s / ASP, g.u, e), lerp(base, g.v, e) + 0.06 * st, lerp(a.s, k, e), { sx: 1 - 0.18 * st, sy: 1 + 0.25 * st, light: t < .5 ? 0 : 2, x: lerp(r.x0, OVEN.x, e), y: lerp(r.y0, OVEN.y, e), bl: 3, mo: 0 }); return; }
     const w = Math.sin(r.t * 10) * 0.015 * (1 - r.bake); this.putBread(r, g.u, g.v, k, { shade: 0.7, sx: 1 + w, sy: 1 - w, light: 2, mask: 2, bl: r.t < .6 ? 0 : 1, mo: r.bake > .3 ? 0.14 + 0.05 * Math.sin(r.t * 4) : 0, add: 0.03 + 0.03 * Math.sin(this.time * 9) });
   }
   drawFall(f, flush) { flush(f.slot >> 6); const t = f.t / 0.72, z = 900 * (1 - t * t), p = project(f.x, f.y, z), g = project(f.x, f.y, 0); this.R.add(g.u + .004, g.v, 95 * g.s * (0.5 + 0.5 * t), 62 * g.s * (0.5 + .5 * t), 4, { a: 0.55 * t, x: f.x, y: f.y }); this.putBread(f, p.u, p.v + f.bot * p.s, p.s, { sx: 1 - 0.10 * t, sy: 1 + 0.16 * t, light: 0, x: f.x, y: f.y, mo: 0.8 }); }
-  drawChick() { const c = this.chick, R = this.R, p = project(c.x, c.y, c.z), g = project(c.x, c.y, 0), a = Math.atan2(Math.sin(c.a), Math.cos(c.a)), d = Math.min(4, Math.round(Math.abs(a) / (Math.PI / 4))), h = 1.5 * 47 * p.s, br = 1 + 0.02 * Math.sin(this.time * 3); R.add(g.u + 0.003, g.v, 40 * g.s, 23 * g.s, 4, { a: 0.5 - c.z * 0.006, x: c.x, y: c.y, mask: 1 }); R.add(p.u, p.v + h * 0.51, h / br, h * br, 0, { uv: this.chickUV(d, c.pose), flip: a < 0, x: c.x, y: c.y, mask: 1 }); }
+  drawChick() { const c = this.chick, R = this.R, p = project(c.x, c.y, c.z), g = project(c.x, c.y, 0), a = Math.atan2(Math.sin(c.a), Math.cos(c.a)), d = Math.min(4, Math.round(Math.abs(a) / (Math.PI / 4))), h = 1.5 * 47 * p.s, br = 1 + 0.02 * Math.sin(this.time * 3); R.add(g.u + 0.003, g.v, 40 * g.s, 23 * g.s, 4, { a: 0.5 - c.z * 0.006, x: c.x, y: c.y, mask: 1 }); R.add(p.u, p.v + h * 0.51, h / br, h * br, 0, { uv: this.chickUV(d, c.pose), flip: a < 0, col: [1.10, 0.86, 1.0], p: [.02, .012, .02, 0], x: c.x, y: c.y, mask: 1 }); }
   /* ---------- くり返し ---------- */
   frame(ts) {
     requestAnimationFrame(t => this.frame(t)); if (this.manual) return; if (!this.last) this.last = ts; let dt = Math.min(0.1, (ts - this.last) / 1000); this.last = ts; this.tickFrame(dt);
@@ -288,7 +299,12 @@ class Game {
     if (!this.L) this.light(); this.acc += dt; let n = 0; const t0 = performance.now(); while (this.acc >= 1 / 60 - 1e-4 && n < 3) { this.step(); this.acc -= 1 / 60; n++; } if (this.acc > 0.05) this.acc = 0; this.simMs = lerp(this.simMs || 5, performance.now() - t0, 0.05);
     this.snd.tick(this.baking ? 1 : 0); this.draw();
     // 重いときは解像度を下げて なめらかさを優先
-    if (dt > 0.001) { this.ft = lerp(this.ft, dt * 1000, 0.04); this.fN++; if (this.fN > 90 && !this.manual) { if (this.ft > 21 && this.scaleQ > 0.5) { this.scaleQ = Math.max(0.5, this.scaleQ * 0.85); this.fN = 0; this.ft = 16; this.resize(); } } }
+    if (dt > 0.001) { this.ft = lerp(this.ft, dt * 1000, 0.04); this.fN++; }
+    if (this.fN > 90 && this.ft > 21 && !this.qLock && this.scaleQ > 0.5) {
+      if (this.scaleQ === 1) this.ft0 = this.ft; const nx = this.scaleQ * 0.85;
+      if (nx < 0.65 && this.ft > this.ft0 * 0.93) { this.scaleQ = 1; this.qLock = true; } else this.scaleQ = Math.max(0.5, nx);   // 下げても速くならないなら元の画質へ戻す
+      this.ft = 16; this.fN = 0; this.resize();
+    }
   }
   /* ---------- 並んだパンを覚えておく ---------- */
   save() { try { const q = a => { let s = ''; for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }; const list = this.breads.slice(-60).map(r => { if (r.pk) return r.pk; const N = r.G * r.G, b = new Uint8Array(N * 2); for (let o = 0; o < N; o++) { b[o] = clamp(Math.round(r.A[o * 4] / 3 * 255), 0, 255); b[N + o] = clamp(Math.round(Math.sqrt(r.A[o * 4 + 1]) * 4), 0, 255); } const c = new Uint8Array(32 * 32 * 3); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) for (let k = 0; k < 3; k++) c[(y * 32 + x) * 3 + k] = r.C[((y * 2) * 64 + x * 2) * 4 + k]; r.pk = { L: +r.L.toFixed(2), a: rle(b), c: q(c), t: r.tops.map(t => [Math.round(t.x), Math.round(t.y), Math.round(t.h), +t.q.toFixed(1), t.vi === undefined ? this.uvIdx(t.uv) : t.vi, t.flip ? 1 : 0]), f: [r.face.x, r.face.y, r.face.h, r.face.r].map(v => Math.round(v)), n: r.n }; return r.pk; }); localStorage.setItem('o21.breads', JSON.stringify(list)); } catch (e) { /* 保存できない環境でも遊びは続く */ } }

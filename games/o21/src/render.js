@@ -45,7 +45,7 @@ vec3 shadeDough(vec3 alb, vec3 N, vec3 V, vec3 Esun, vec3 Esky, vec3 Efire, vec3
   }
   float ndl=dot(N,SUN), wr=mix(.40,.20,bake);
   float ds=max(0.,(ndl+wr)/(1.+wr))/((SUN.z+wr)/(1.+wr));
-  vec3 deep=alb*alb*1.25+alb*.04;                               // 影側は色が濃く透ける（やわらかな表面下散乱）
+  vec3 deep=(alb*alb*1.25+alb*.04)*vec3(1.10,.95,.96);                               // 影側は色が濃く透ける（やわらかな表面下散乱）
   vec3 sssT=mix(deep/max(alb,vec3(.02)),vec3(1.),sat(ds*.85+.12)); sssT=mix(sssT,vec3(1.),bake*.55);
   float hemi=.52+.48*nz;
   vec3 bounce=vec3(.62,.42,.25);
@@ -138,10 +138,11 @@ void main(){
         vec2 e2=vec2(7.,0.); vec2 gr2=vec2(H(p.xy+e2.xy)-H(p.xy-e2.xy),H(p.xy+e2.yx)-H(p.xy-e2.yx))/(2.*e2.x);
         gr=mix(gr,gr2,.45); vec3 N=normalize(vec3(-gr*1.15,1.)); vec3 V=-d; if(dot(N,V)<.02) N=normalize(N+V*(.02-dot(N,V)+.05));
         vec3 alb=texture(uB,dom(p.xy)).rgb; alb=toLin(alb);
-        vec3 E=irr(0,p.xy)*uWd; float lum=dot(irr(0,p.xy),vec3(.33)); float sv=smoothstep(.42,.86,lum); vec3 Esky=min(E,irr(0,p.xy)*0.+vec3(.40,.42,.47)*uWd), Esun=max(E-Esky,vec3(0.))*sv;
+        vec3 E=irr(0,p.xy)*uWd; float lum=dot(irr(0,p.xy),vec3(.33)); float sv=smoothstep(.42,.86,lum); vec3 Esky=min(E,vec3(.40,.42,.47)*uWd), Esun=max(E-Esky,vec3(0.))*sv;
         vec3 Lf=normalize(vec3(vec2(385.,322.)-p.xy,40.));
         float ao=1.-.55*ht.a; float edge=smoothstep(0.,16.,p.z); ao*=mix(.62,1.,edge);
         float vis=shadow(p+N*3.); vis*=1.-.35*ht.a;
+        Esky=mix(Esky,vec3(dot(Esky,vec3(.38,.4,.22)))*vec3(1.12,.98,.92),.75);
         dough=shadeDough(alb,N,V,Esun,Esky,irr(1,p.xy)*uWf,irr(2,p.xy)*uWl,Lf,vis,p.z,0.,ao,p.xy,1.);
         dough+=alb*ht.b*(.16+.5*pow(1.-sat(dot(N,V)),2.))*(uWd+uWl*.6+vec3(.1));
         cov=al*(1.-(objY<p.y-12.?msk.b:0.));
@@ -194,7 +195,7 @@ vec3 light(){ if(uCap>.5) return vec3(1.); if(v5.w>1.5) return vec3(1.5,.80,.38)
 vec4 fin(vec3 c,float a){ if(uCap>.5) return vec4(pow(sat(c*.5),vec3(1./2.2))*a,a); return vec4(tone(c)*a,a); }
 void main(){ int k=int(v1.y+.5); vec4 r=vec4(0.);
   if(k==0||k==1){ // 0=具材・ひよこ 1=パン
-    vec4 t=k==0?texture(uAtl,uv,-.4):texture(uBrd,uv,-.3); if(t.a<.004) discard; vec3 c=t.rgb/t.a; c=toLin(c); if(k==1) c*=2.; else c*=1.05;
+    vec4 t=k==0?texture(uAtl,uv,-.4):texture(uBrd,uv,-.3); if(t.a<.004) discard; vec3 c=t.rgb/t.a; c=toLin(c); if(k==1) c*=2.; else { float y=dot(c,vec3(.3,.55,.15)); c=max(vec3(0.),mix(vec3(y),c,1.10))*.80; }
     float a=t.a; if(v1.w>0.){ float cut=-1.+v1.w*1.1; a*=smoothstep(cut-.05,cut+.07,q.y+q.x*q.x*.35*v1.w); c*=mix(.62,1.,smoothstep(cut,cut+.5,q.y)); }
     c*=light()*v3.rgb; c+=v4.rgb; r=fin(c,a*v3.a);
   } else if(k==2){ // 顔

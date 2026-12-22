@@ -473,7 +473,7 @@ class Dough {
   walls() {
     const n = this.n, x = this.x, y = this.y, b = this.bounds, ob = this.obst;
     for (let i = 0; i < n; i++) {
-      const xl = b.xk === undefined ? b.x1 : b.xa + b.xk * y[i];
+      const xl = this.xlim(y[i]);
       if (x[i] < -xl) x[i] += (-xl - x[i]) * 0.5; else if (x[i] > xl) x[i] += (xl - x[i]) * 0.5;
       if (y[i] < b.y0) y[i] += (b.y0 - y[i]) * 0.5; else if (y[i] > b.y1) y[i] += (b.y1 - y[i]) * 0.5;
       x[i] = clamp(x[i], b.x0 - 30, b.x1 + 30); y[i] = clamp(y[i], b.y0 - 30, b.y1 + 30);
@@ -482,6 +482,12 @@ class Dough {
         if (r2 < o.r * o.r) { const r = Math.sqrt(r2) || 1, k = (o.r - r) * 0.5 / r; x[i] += dx * k; y[i] += dy * k; }
       }
     }
+  }
+
+  xlim(y) {                             // 台の横幅（奥行きごとの折れ線）。ボウルの裏へ回り込まない
+    const e = this.bounds.edge; if (!e) return this.bounds.x1; if (y <= e[0][0]) return e[0][1];
+    for (let k = 1; k < e.length; k++) if (y <= e[k][0]) { const a = e[k - 1], b = e[k]; return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]); }
+    return e[e.length - 1][1];
   }
 
   /* ---- リンク：塑性流動・切断・生成 ---- */
@@ -660,7 +666,7 @@ class Dough {
         t.vx *= 0.955; t.vy *= 0.955; t.x += t.vx / 60; t.y += t.vy / 60;
         t.rot += (t.vx - t.vy) / 60 / t.r * 0.7; t.sink *= 0.9;
         const b = this.bounds;
-        const xl = (b.xk === undefined ? b.x1 : b.xa + b.xk * t.y) - t.r;
+        const xl = this.xlim(t.y) - t.r;
         if (t.x < -xl) { t.x = -xl; t.vx = Math.abs(t.vx) * 0.6; } if (t.x > xl) { t.x = xl; t.vx = -Math.abs(t.vx) * 0.6; }
         if (t.y < b.y0 + t.r) { t.y = b.y0 + t.r; t.vy = Math.abs(t.vy) * 0.6; } if (t.y > b.y1 - t.r) { t.y = b.y1 - t.r; t.vy = -Math.abs(t.vy) * 0.6; }
         for (const o of this.obst) { const ex = t.x - o.x, ey = t.y - o.y, d = Math.hypot(ex, ey) || 1, m = o.r + t.r; if (d < m) { t.x = o.x + ex / d * m; t.y = o.y + ey / d * m; const vn = (t.vx * ex + t.vy * ey) / d; if (vn < 0) { t.vx -= 1.6 * vn * ex / d; t.vy -= 1.6 * vn * ey / d; } } }
