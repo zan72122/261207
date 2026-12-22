@@ -13,7 +13,7 @@ static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto 
   m["princess"]=C({E("WX",.66f),E("WY",.93f),E("WZ",2.05f)},{E("WAX",-.20f),E("WAY",.80f),.06f},E("WF",27),1200,1500,.009f);
   m["dragon"]=C({E("GX",.16f),E("GY",.80f),E("GZ",1.45f)},{.20f,.735f,.06f},E("GF",24),1500,1200,.007f);
   m["candy"]=C({E("DX",-.15f),E("DY",1.02f),E("DZ",1.02f)},gCandy+vec3(E("DAX",.046f),-.004f,0),E("DF",17.5f),1500,1000,.004f);
-  m["crystal"]=C({E("QX",1.42f),E("QY",.38f),E("QZ",1.62f)},{E("QAX",.98f),E("QAY",.155f),.0f},E("QF",25),1500,1200,.006f);
+  m["crystal"]=C({E("QX",1.44f),E("QY",.38f),E("QZ",1.62f)},{E("QAX",1.03f),E("QAY",.155f),.0f},E("QF",23.5f),1500,1200,.006f);
   m["hero"]=C({-.2f,1.15f,2.0f},gHeroC,42,1200,1200,0);
   for(const char*n:{"headF","head34","headL"})m[n]=m["face"];
   return m;}
