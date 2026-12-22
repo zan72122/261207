@@ -1,6 +1,7 @@
 // main.cpp — scene assembly, lighting, shot list, CLI
 #include "world.h"
 #include "human.h"
+#include "dragon.h"
 #include <map>
 #include <sys/stat.h>
 static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
@@ -9,8 +10,9 @@ static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto 
   m["wide"]=C({.45f,1.35f,6.2f},{0,1.35f,0},50,1920,1080,0);
   m["pair"]=C({.30f,1.02f,2.55f},{-.10f,.70f,.05f},29,1600,1200,.006f);
   {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;printf("eyes %.3f %.3f %.3f\n",e.x,e.y,e.z);m["face"]=C(e+vec3(E("PX",.74f),E("PY",.0f),E("PZ",1.10f)),e+vec3(E("PAX",.02f),E("PAY",-.075f),0),E("PF",18),1200,1500,.0035f);}
-  m["dragon"]=C({-.35f,.86f,1.30f},{.30f,.55f,.06f},25,1500,1200,.004f);
-  m["candy"]=C({E("DX",.02f),E("DY",.86f),E("DZ",1.05f)},gCandy+vec3(-.02f,0,0),E("DF",14),1500,1000,.004f);
+  m["princess"]=C({E("WX",.66f),E("WY",.93f),E("WZ",2.05f)},{E("WAX",-.20f),E("WAY",.80f),.06f},E("WF",27),1200,1500,.005f);
+  m["dragon"]=C({E("GX",.16f),E("GY",.80f),E("GZ",1.45f)},{.20f,.735f,.06f},E("GF",24),1500,1200,.004f);
+  m["candy"]=C({E("DX",.10f),E("DY",.86f),E("DZ",1.10f)},gCandy+vec3(-.02f,0,0),E("DF",14),1500,1000,.004f);
   m["hero"]=C({-.2f,1.15f,2.0f},gHeroC,42,1200,1200,0);
   for(const char*n:{"headF","head34","headL"})m[n]=m["face"];
   return m;}
@@ -24,12 +26,15 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   aim(s,{1.75f,1.95f,1.75f},face,.42f,.42f,lightcol(.034f,60,E("RI",62.f)),.4f);
   // EYE LIGHT: small bright card placed by the mirror law so that its reflection sits in the upper iris for the close-up camera
   {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;float az=E("LA",8.f)*PI/180,el=E("LE",15.f)*PI/180;aim(s,e+vec3(std::cos(el)*std::cos(az),std::sin(el),std::cos(el)*std::sin(az))*2.1f,e,.27f,.33f,lightcol(.020f,75,E("EI",42.f)),.6f,true);}
+  {vec3 e=dragonEyes();aim(s,e+normalize(vec3(E("DLX",-.45f),.40f,.80f))*1.9f,e,.15f,.17f,lightcol(.030f,80,E("DI",60.f)),.6f,true);}
+  // BOUNCE: light coming back up from the pool, opens the shadows under chins and sleeves
+  aim(s,{.35f,.06f,2.3f},{-.1f,.65f,.1f},.9f,.22f,lightcol(.045f,330,E("PO",5.f)),1);
   // RIM: skylight behind them, separates hair and wings from the dark cave
   aim(s,{-.9f,3.1f,-2.0f},{-.2f,.8f,0},.45f,.35f,lightcol(.045f,85,E("TI",34.f)),.4f);
   aim(s,{2.2f,2.4f,-2.0f},{.2f,.75f,0},.45f,.45f,lightcol(.085f,235,E("UI",20.f)),.4f);
   // cool cave fill from the skylight openings, violet from the deep end
-  aim(s,{0,4.4f,.6f},{0,0,.3f},1.6f,1.2f,lightcol(.075f,282,E("VI",1.5f)),1);
-  aim(s,{.4f,1.9f,6.6f},{0,.9f,0},1.5f,1.0f,lightcol(.070f,300,E("CI",.75f)),1);
+  aim(s,{0,4.4f,.6f},{0,0,.3f},1.6f,1.2f,lightcol(.075f,282,E("VI",1.1f)),1);
+  aim(s,{.4f,1.9f,6.6f},{0,.9f,0},1.5f,1.0f,lightcol(.070f,300,E("CI",.50f)),1);
   aim(s,{1.8f,2.4f,-9.6f},{.4f,1.2f,-3.f},1.9f,1.9f,lightcol(.090f,225,E("BI",9.f)),1);
   aim(s,{-3.1f,3.4f,-5.8f},{-1.f,.6f,-2.f},.8f,.8f,lightcol(.100f,315,E("AI",12.f)),1);
   aim(s,{3.6f,.9f,-5.2f},{1.f,1.4f,-3.f},.7f,.7f,lightcol(.110f,340,E("PI1",8.f)),1);

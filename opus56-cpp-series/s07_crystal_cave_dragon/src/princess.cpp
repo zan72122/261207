@@ -45,9 +45,9 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
   const bool test=getenv("STUDIO")!=nullptr; // form check: arms down, gaze straight
   // right hand (camera side) offers the candy between thumb and index finger
-  if(!test){FingerPose fp={{{16,14,16,14},{44,38,16,2},{48,36,16,0},{40,34,20,-3},{34,30,18,-9}}};solvePinch(H,".R",.300f,fp);Pad pt=fingerPad(H,".R",1),pi=fingerPad(H,".R",2),pm=fingerPad(H,".R",3);
+  if(!test){FingerPose fp={{{16,14,16,14},{44,38,16,2},{48,36,16,0},{40,34,20,-3},{34,30,18,-9}}};solvePinch(H,".R",.355f,fp);Pad pt=fingerPad(H,".R",1),pi=fingerPad(H,".R",2),pm=fingerPad(H,".R",3);
     for(int f=1;f<=5;f++)curl(H,".R",f,fp.a[f-1][0],fp.a[f-1][1],fp.a[f-1][2],fp.a[f-1][3],fp.a[f-1][4]);
-    vec3 fd=normalize(vec3(.95f,-.10f,.12f)),pn=normalize(vec3(.0f,.40f,-.86f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr=gCandy-fd*.13f;
+    vec3 fd=normalize(vec3(.86f,.36f,.10f)),pn=normalize(vec3(.0f,.46f,-.82f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr=gCandy-fd*.13f;
     for(int it=0;it<6;it++){armIK(H,".R",wi.pt(wr),wd({-.25f,-.85f,.45f}),wd(fd),wd(pn));H.solve();vec3 c=padWorld(H,pt)*.5f+(padWorld(H,pi)+padWorld(H,pm))*.25f;wr+=gCandy-c;if(it==5)printf("pinch centre error %.4f m\n",length(c-gCandy));}}
   // left hand: open palm in her lap, holding the other sweets
   if(!test){vec3 fd=normalize(vec3(.80f,.10f,.42f));vec3 pn=normalize(vec3(-.10f,.96f,.10f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr(-.245f,.500f,-.015f);armIK(H,".L",wi.pt(wr),wd({-.30f,-.55f,-.75f}),wd(fd),wd(pn));curl(H,".L",2,14,20,14,3);curl(H,".L",3,16,20,14,0);curl(H,".L",4,20,22,14,-2);curl(H,".L",5,24,24,14,-5);curl(H,".L",1,6,8,10,14);}
