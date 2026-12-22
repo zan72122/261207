@@ -27,7 +27,7 @@ struct Surf { vec3 base{.5f},emit{0},specTint{1},sheen{0},trans{0},alphaTint{1},
   vec3 hairSigma{0}; float hairBm=.3f,hairBn=.3f; };
 enum class MK { SURFACE, DIELECTRIC, HAIR };
 struct Medium { vec3 sigA{0}; float sigS=0,g=0,ior=1.31f,disp=0; std::function<float(vec3)> dens; /*0..1 multiplier*/ };
-struct Material { std::string name; MK kind=MK::SURFACE; std::function<void(const Hit&,Surf&)> eval; int medium=-1; bool caustic=false; bool thin=false; int sssGroup=-1; float glint=1; /* gain on mirror images of area lights (film-style eye light) */ };
+struct Material { std::string name; MK kind=MK::SURFACE; std::function<void(const Hit&,Surf&)> eval; int medium=-1; bool caustic=false; bool noShadow=false; /*casts light but no shadow*/ bool thin=false; int sssGroup=-1; float glint=1; /* gain on mirror images of area lights (film-style eye light) */ };
 
 struct QuadLight { vec3 c,u,v,n; vec3 L; bool camVisible=true; float area; float spread=1; bool caustic=false; /*emits photons*/ bool proxy=false; /*stands in for real glowing geometry: mirrors and glass see the geometry instead*/ }; // emits along +n
 struct PointLight { vec3 p; float r; vec3 I; };           // small sphere, L=I/(pi r^2)

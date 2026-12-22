@@ -70,6 +70,7 @@ struct Renderer {
     vec3 T(1);Ray q{p,d,1e-5f};float left=dist;
     for(int i=0;i<40;i++){Hit h;h.t=INF;bool ok=isect(q,h,left,M_TRANS);float seg=ok?h.t:std::min(left,50.f);int m=ms.top();if(m>=0){auto&M=S.media[m];T*=vexp((M.sigA+vec3(M.sigS*.22f*(M.dens?.5f:1.f)))*-seg);}
       if(!ok)return T;auto&mt=S.mats[h.mat];
+      if(mt.noShadow){q.o=h.p+d*2e-5f;left-=h.t+2e-5f;if(left<=0)return T;continue;}
       if(mt.kind==MK::DIELECTRIC){if(killCaustic&&usePh&&mt.caustic)return vec3(0);bool ent=dot(d,h.ng)<0;float ci=absdot(d,h.ns);float ior=S.media[mt.medium].ior;T*=1-frDiel(ent?ci:std::max(ci,.8f),ior);Surf s;s.n=h.ns;s.sh=true;mt.eval(h,s);T*=1-s.frost*.7f;if(ent)ms.push(mt.medium);else ms.pop(mt.medium);}
       else{Surf s;s.n=h.ns;s.T=h.T;mt.eval(h,s);T*=s.alphaTint*(1-s.alpha);}
       if(maxc(T)<1e-3f)return vec3(0);q.o=h.p+d*2e-5f;left-=h.t+2e-5f;if(left<=0)return T;}

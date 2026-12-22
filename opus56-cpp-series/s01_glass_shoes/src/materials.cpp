@@ -16,7 +16,7 @@ void buildMaterials(World&w){Scene&s=w.s;
   {Medium m;m.ior=1.62f;m.disp=.045f;m.sigA=absorb(oklch(.74f,.12f,305),.010f);w.dGem=s.medium(m);}
   {Medium m;m.ior=1.52f;m.sigA=absorb(oklch(.80f,.12f,60),.05f);w.dHot=s.medium(m);}
   auto clear=[&](const char*n,int med){Material m;m.name=n;m.kind=MK::DIELECTRIC;m.medium=med;m.caustic=true;m.eval=[](const Hit&h,Surf&s){s.rough=0;if(!s.sh)s.n=bump(h.ns,h.po,.0012f,[](vec3 q){return .0000085f*fbm(q*95.f,2);});};return s.mat(m);}; // the last trace of waviness that hand-polished glass keeps
-  w.mCrystal=clear("crystal",w.dCrystal);w.mPrism=clear("prism",w.dCrystal);
+  w.mCrystal=clear("crystal",w.dCrystal);w.mPrism=clear("prism",w.dCrystal);s.mats[w.mPrism].noShadow=true;/* out of frame: an unexplained shadow would only puzzle the viewer */
   s.mats[w.mCrystal].eval=[](const Hit&h,Surf&s){s.rough=0;s.film=mix(150.f,330.f,sat(.5f+.9f*fbm(h.po*14.f+vec3(3.1f,0,7),3)+.35f*(h.po.y-.05f)/.05f));if(!s.sh)s.n=bump(h.ns,h.po,.0012f,[](vec3 q){return .0000085f*fbm(q*95.f,2);});}; // crystal with an interference finish whose thickness drifts over the shoe
   for(int i=0;i<8;i++)w.mGlass[i]=clear("glass",w.dGlass[i]);
   {Material m;m.name="marble";m.eval=[](const Hit&h,Surf&s){vec3 p=h.p*5.f;vec3 w=p+vec3(fbm(p*.9f,4),fbm(p*.9f+vec3(7),4),fbm(p*.9f+vec3(3),4))*1.1f;float v=std::fabs(fbm(w*.8f,4)),v2=std::fabs(noise(w*2.6f+vec3(5)));float a=1-smooth(.0f,.055f,v),b=.45f*(1-smooth(.0f,.07f,v2));vec3 c=mix(oklch(.500f,.052f,288),oklch(.430f,.056f,276),sat(.5f+1.3f*fbm(p*.6f,3)));c=mix(c,oklch(.68f,.036f,330),sat(.24f*a+.03f*b));s.base=c;s.rough=.38f;s.spec=1;s.ior=1.5f;s.coat=.75f;s.coatRough=.075f+.03f*sat(fbm(h.p*22.f,2));s.coatIor=1.5f;};w.mPlinth=s.mat(m);}
