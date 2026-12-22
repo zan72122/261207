@@ -41,3 +41,9 @@
 | coral | Leaf_plate_montipora_gk_jpg.jpg | Montipora plate coral | https://commons.wikimedia.org/wiki/File:Leaf_plate_montipora.gk.jpg | Grendelkhan | CC BY-SA 3.0 |
 | coral | Vi_Montipora_capricornis_1_jpg.jpg | Montipora plate coral | https://commons.wikimedia.org/wiki/File:Vi_-_Montipora_capricornis_-_1.jpg | Emőke Dénes | CC BY-SA 4.0 |
 | coral | Seattle_aquarium_tank_JPG.jpg | Montipora plate coral | https://commons.wikimedia.org/wiki/File:Seattle_aquarium_tank.JPG | The High Fin Sperm Whale | CC BY-SA 3.0 |
+| pearl | Tridacna_gigas_02_jpg.jpg | Tridacna gigas shell | https://commons.wikimedia.org/wiki/File:Tridacna_gigas_02.jpg | H. Zell | CC BY-SA 3.0 |
+| pearl | Tridacna_gigas_01_jpg.jpg | Tridacna gigas shell | https://commons.wikimedia.org/wiki/File:Tridacna_gigas_01.jpg | H. Zell | CC BY-SA 3.0 |
+| pearl | Tridacna_gigas_001_png.jpg | Tridacna gigas shell | https://commons.wikimedia.org/wiki/File:Tridacna_gigas_001.png | British Museum | Public domain |
+| hair_cloth | Mermaid_Parade_2008_Hair_Spray_2608006108_jpg.jpg | mermaid hair photo | https://commons.wikimedia.org/wiki/File:Mermaid_Parade_2008_-_Hair_Spray_(2608006108).jpg | Paul Stein from New Jersey, USA | CC BY-SA 2.0 |
+| hair_cloth | The_Mermaid_of_Zennor_jpg.jpg | mermaid hair photo | https://commons.wikimedia.org/wiki/File:The_Mermaid_of_Zennor.jpg | John Reinhard Weguelin | Public domain |
+| hair_cloth | Teal_Cardigan_Blue_Hair_Bow_Pink_Little_Mermaid.jpg | mermaid hair photo | https://commons.wikimedia.org/wiki/File:Teal_Cardigan,_Blue_Hair_Bow,_Pink_Little_Mermaid_Shirt.jpg | Jamie | CC BY-SA 2.0 |

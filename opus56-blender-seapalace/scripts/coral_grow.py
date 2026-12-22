@@ -217,18 +217,23 @@ def digitate(name, seed, n_tip=270, R=(0.30, 0.30, 0.30), polar=108, zc=0.07, le
     # axial corallite: a small rounded tube at every growing tip
     A = np.array([np.concatenate([p - t * .004, p + t * .0026 * q, [r_tip * .62 * q, r_tip * .46 * q, r_tip * .21 * q, .0010, .0018]]) for p, t, q in ax])
     f.splat(A)
-    V, F, N = f.mesh()
-    inner = np.linalg.norm((V - c0) / R, axis=1)
+    Vh, Fh, N = f.mesh()
+    inner = np.linalg.norm((Vh - c0) / R, axis=1)
     W = np.clip((inner - .50) / .25, .04, 1) ** 2
-    W *= np.where(V[:, 2] < .0, .1, 1)
-    V, F = cc.decimate(V, F, target, W, vox)
-    print(f"  {name}: {len(F)} tris, {len(C)} corallites, {len(ax)} tips", flush=True)
-    return finish(V, F, f, M, dict(C=C, A=A), S)
+    W *= np.where(Vh[:, 2] < .0, .1, 1)
+    # decimate straight from the high-res surface-nets mesh for *both* lods (chaining a second pass off the
+    # already-decimated "final" mesh plateaus well short of target — its remaining edges are the hard ones).
+    V, F = cc.decimate(Vh, Fh, target, W, vox)
+    out = finish(V, F, f, M, dict(C=C, A=A), S)
+    Vp, Fp = cc.decimate(Vh, Fh, max(1500, int(target * prev_frac)), W, vox, maxiter=260)
+    prev = finish(Vp, Fp, f, M, dict(C=C, A=A), S)
+    print(f"  {name}: {len(F)} tris (preview {len(Fp)}), {len(C)} corallites, {len(ax)} tips", flush=True)
+    return {"final": out, "preview": prev}
 
 
 # ------------------------------------------------------------------ tree-form (thick erect branching colony)
 def treeform(name, seed, trunk_h=.22, trunk_r0=.036, levels=4, fork=(2, 3), spread=30, len_decay=.72, r_decay=.66,
-             grav=.10, jit=.20, min_r=.007, cor=None, vox=.0018, target=340_000, flat=1.0, flat_axis=(0, 0, 1)):
+             grav=.10, jit=.20, min_r=.007, cor=None, vox=.0018, target=340_000, flat=1.0, flat_axis=(0, 0, 1), prev_frac=1 / 6):
     """recursive forking tree (staghorn/robust-branch style): few thick erect branches, not a corymbose dome."""
     rng = np.random.default_rng(seed)
     cor = dict(dict(spacing=.0115, L=.0036, r0=.0034, r1=.0027, cup=.0017, cupd=.0014, k=.0021), **(cor or {}))
@@ -275,10 +280,14 @@ def treeform(name, seed, trunk_h=.22, trunk_r0=.036, levels=4, fork=(2, 3), spre
     A = np.array([np.concatenate([p - d * .011, p + d * .007 * 1.0, [r * .56, r * .40, r * .18, .0018, .0030]]) for p, d, r in tips]) if tips else np.zeros((0, 11))
     if len(A):
         f.splat(A)
-    V, F, N = f.mesh()
-    V, F = cc.decimate(V, F, target, np.ones(len(V)), vox)
-    print(f"  {name}: {len(F)} tris, {len(tips)} tips tree", flush=True)
-    return finish(V, F, f, M, dict(C=C, A=A), S)
+    Vh, Fh, N = f.mesh()
+    Wt = np.ones(len(Vh))
+    V, F = cc.decimate(Vh, Fh, target, Wt, vox)
+    out = finish(V, F, f, M, dict(C=C, A=A), S)
+    Vp, Fp = cc.decimate(Vh, Fh, max(1500, int(target * prev_frac)), Wt, vox, maxiter=260)
+    prev = finish(Vp, Fp, f, M, dict(C=C, A=A), S)
+    print(f"  {name}: {len(F)} tris (preview {len(Fp)}), {len(tips)} tips tree", flush=True)
+    return {"final": out, "preview": prev}
 
 
 # ------------------------------------------------------------------ simple displaced-icosphere shapes (rocks, pebbles,
@@ -300,10 +309,10 @@ def join2(Va, Fa, Vb, Fb):
     return np.vstack([Va, Vb]), np.vstack([Fa, Fb + len(Va)])
 
 
-def boulder(name, seed, R=(.14, .11, .09), subdiv=5, big=.16, mid=.0, fine=.02, ribs=0, flatten=0.0):
+def boulder(name, seed, R=(.14, .11, .09), subdiv=5, big=.16, mid=.0, fine=.02, ribs=0, flatten=0.0, _preview=False):
     """generic displaced icosphere — rocks, pebbles, shell fragments (with ribs+flatten)."""
     rng = np.random.default_rng(seed)
-    D, F = cc.icosphere(subdiv)
+    D, F = cc.icosphere(subdiv if not _preview else max(2, subdiv - 2))
     b = cc.fbm(D * 1.1 + seed * 4.4, 1.2, 3, seed)
     m = cc.fbm(D * 3.4 + seed * 1.7, 1.0, 3, seed + 9)
     fi = cc.fbm(D * 14 + seed * 0.3, 1.0, 3, seed + 17)
@@ -318,14 +327,18 @@ def boulder(name, seed, R=(.14, .11, .09), subdiv=5, big=.16, mid=.0, fine=.02, 
     V[:, 2] -= V[:, 2].min()
     N, rand, occ, cav = _mesh_attrs(V, F, seed, max(R) * .06, (max(R) * .22, max(R) * .5), (max(R) * .05, max(R) * .11))
     h = ((V[:, 2]) / (V[:, 2].max() + 1e-6)).astype(np.float32)
-    print(f"  {name}: {len(F)} tris boulder", flush=True)
-    return dict(V=V.astype(np.float32), F=F.astype(np.int32), attrs=dict(rand=rand, occ=occ, cavity=cav, h=h))
+    out = dict(V=V.astype(np.float32), F=F.astype(np.int32), attrs=dict(rand=rand, occ=occ, cavity=cav, h=h))
+    if _preview:
+        return out
+    prev = boulder(name, seed, R, subdiv, big, mid, fine, ribs, flatten, _preview=True)
+    print(f"  {name}: {len(F)} tris boulder (preview {len(prev['F'])})", flush=True)
+    return {"final": out, "preview": prev}
 
 
 def brain_boulder(name, seed, R=(.17, .14, .115), subdiv=5, ridge_amp=.0078, ridge_freq=5.4, warp_amp=1.25,
-                   groove_round=.60, flatten_bottom=.4):
+                   groove_round=.60, flatten_bottom=.4, _preview=False):
     rng = np.random.default_rng(seed)
-    D, F = cc.icosphere(subdiv)
+    D, F = cc.icosphere(subdiv if not _preview else max(2, subdiv - 2))
     lumps = cc.fbm(D * 1.6 + seed * 5.1, 1.3, 3, seed)
     rad = 1 + 0.085 * lumps
     V = D * np.array(R) * rad[:, None]
@@ -342,15 +355,19 @@ def brain_boulder(name, seed, R=(.17, .14, .115), subdiv=5, ridge_amp=.0078, rid
     V[:, 2] -= V[:, 2].min()
     N, rand, occ, cav = _mesh_attrs(V, F, seed, max(R) * .05, (max(R) * .18, max(R) * .4), (max(R) * .045, max(R) * .1))
     h = ((V[:, 2]) / (V[:, 2].max() + 1e-6)).astype(np.float32)
-    print(f"  {name}: {len(F)} tris brain", flush=True)
-    return dict(V=V.astype(np.float32), F=F.astype(np.int32),
-                attrs=dict(rand=rand, occ=occ, cavity=cav, groove=groove.astype(np.float32), h=h))
+    out = dict(V=V.astype(np.float32), F=F.astype(np.int32),
+               attrs=dict(rand=rand, occ=occ, cavity=cav, groove=groove.astype(np.float32), h=h))
+    if _preview:
+        return out
+    prev = brain_boulder(name, seed, R, subdiv, ridge_amp, ridge_freq, warp_amp, groove_round, flatten_bottom, _preview=True)
+    print(f"  {name}: {len(F)} tris brain (preview {len(prev['F'])})", flush=True)
+    return {"final": out, "preview": prev}
 
 
 def soft_coral(name, seed, cap_R=(.09, .09, .05), stalk_h=.055, stalk_r=(.020, .013), subdiv=4, lobes=6,
-               lobe_amp=.022, rim_wave=.012, puff=.012):
+               lobe_amp=.022, rim_wave=.012, puff=.012, _preview=False):
     rng = np.random.default_rng(seed)
-    D, Fc = cc.icosphere(subdiv)
+    D, Fc = cc.icosphere(subdiv if not _preview else max(2, subdiv - 2))
     V = D * np.array(cap_R)
     ang = np.arctan2(D[:, 1], D[:, 0])
     r_xy = np.linalg.norm(D[:, :2], axis=1) + 1e-6
@@ -371,13 +388,17 @@ def soft_coral(name, seed, cap_R=(.09, .09, .05), stalk_h=.055, stalk_r=(.020, .
     V[:, 2] -= V[:, 2].min()
     N, rand, occ, cav = _mesh_attrs(V, F, seed, max(cap_R) * .06, (max(cap_R) * .22, max(cap_R) * .5), (max(cap_R) * .05, max(cap_R) * .12))
     h = ((V[:, 2]) / (V[:, 2].max() + 1e-6)).astype(np.float32)
-    print(f"  {name}: {len(F)} tris soft-coral", flush=True)
-    return dict(V=V.astype(np.float32), F=F.astype(np.int32), attrs=dict(rand=rand, occ=occ, cavity=cav, h=h))
+    out = dict(V=V.astype(np.float32), F=F.astype(np.int32), attrs=dict(rand=rand, occ=occ, cavity=cav, h=h))
+    if _preview:
+        return out
+    prev = soft_coral(name, seed, cap_R, stalk_h, stalk_r, subdiv, lobes, lobe_amp, rim_wave, puff, _preview=True)
+    print(f"  {name}: {len(F)} tris soft-coral (preview {len(prev['F'])})", flush=True)
+    return {"final": out, "preview": prev}
 
 
-def sponge(name, seed, R=(.05, .05, .078), subdiv=4, crater=.5, rim_wave=.012):
+def sponge(name, seed, R=(.05, .05, .078), subdiv=4, crater=.5, rim_wave=.012, _preview=False):
     rng = np.random.default_rng(seed)
-    D, F = cc.icosphere(subdiv)
+    D, F = cc.icosphere(subdiv if not _preview else max(2, subdiv - 2))
     V = D * np.array(R)
     top = np.clip((D[:, 2] - .1) / .9, 0, 1)
     crat = np.clip(1 - np.linalg.norm(D[:, :2], axis=1) / .55, 0, 1) * top
@@ -388,8 +409,12 @@ def sponge(name, seed, R=(.05, .05, .078), subdiv=4, crater=.5, rim_wave=.012):
     V[:, 2] -= V[:, 2].min()
     N, rand, occ, cav = _mesh_attrs(V, F, seed, max(R) * .07, (max(R) * .22, max(R) * .5), (max(R) * .05, max(R) * .12))
     h = ((V[:, 2]) / (V[:, 2].max() + 1e-6)).astype(np.float32)
-    print(f"  {name}: {len(F)} tris sponge", flush=True)
-    return dict(V=V.astype(np.float32), F=F.astype(np.int32), attrs=dict(rand=rand, occ=occ, cavity=cav, h=h))
+    out = dict(V=V.astype(np.float32), F=F.astype(np.int32), attrs=dict(rand=rand, occ=occ, cavity=cav, h=h))
+    if _preview:
+        return out
+    prev = sponge(name, seed, R, subdiv, crater, rim_wave, _preview=True)
+    print(f"  {name}: {len(F)} tris sponge (preview {len(prev['F'])})", flush=True)
+    return {"final": out, "preview": prev}
 
 
 def finish(V, F, f, M, cor, S, occ_scales=(.012, .03, .06), ao=(.0015, .003), cell=.008):
@@ -420,20 +445,76 @@ def finish(V, F, f, M, cor, S, occ_scales=(.012, .03, .06), ao=(.0015, .003), ce
 
 
 SPECIES = {
-    "acro_yellow_a": lambda: digitate("acro_yellow_a", 11, 285, R=(.31, .29, .31), polar=106, zc=.075),
+    # --- Acropora dome/finger family (SDF growth, shared coral_mat skin) -------------------------------------
+    "acro_yellow_a": lambda: digitate("acro_yellow_a", 11, 285, R=(.31, .29, .31), polar=106, zc=.075, target=300_000),
+    "acro_yellow_b": lambda: digitate("acro_yellow_b", 23, 255, R=(.27, .33, .28), polar=114, zc=.065, jit=.075,
+                                       levels=((26, .32), (88, .60)), target=270_000),
+    "acro_brown_finger": lambda: digitate(
+        "acro_brown_finger", 31, 150, R=(.27, .25, .21), polar=94, zc=.05, levels=((16, .32), (48, .60)),
+        r_tip=.0105, r_mid=.0158, r_base=.0195, upbias=.32, rough=.17, jit=.09, twin=.34, bud=.58,
+        trunk_r=.032, hub=.64, kblend=.009, wob=.004,
+        cor=dict(spacing=.0105, L=.0035, r0=.0034, r1=.0027, cup=.0016, cupd=.0013, k=.0019), target=330_000),
+    "cauliflower_pink": lambda: digitate(
+        "cauliflower_pink", 42, 380, R=(.165, .165, .145), polar=150, zc=.04, levels=((38, .34), (125, .62)),
+        r_tip=.0038, r_mid=.0055, r_base=.0072, upbias=.12, rough=.22, jit=.12, twin=.44, bud=.62,
+        trunk_r=.013, hub=.60, kblend=.0055, wob=.005,
+        cor=dict(spacing=.0034, L=.0012, r0=.0011, r1=.0009, cup=.0005, cupd=.0004, k=.0008), target=200_000),
+    "table_pink": lambda: digitate(
+        "table_pink", 55, 330, R=(.42, .42, .085), polar=96, zc=.05, levels=((34, .30), (110, .60)),
+        r_tip=.0075, r_mid=.0105, r_base=.013, upbias=.05, rough=.055, jit=.045, twin=.10, bud=.12,
+        trunk_r=.038, hub=.86, kblend=.016, wob=.002, flat=2.7, flat_axis=(0, 0, 1),
+        cor=dict(spacing=.0078, L=.0024, r0=.0023, r1=.0018, cup=.0011, cupd=.0009, k=.0014), target=260_000),
+    "leaf_common": lambda: digitate(
+        "leaf_common", 66, 300, R=(.30, .09, .33), polar=140, zc=.06, levels=((30, .32), (100, .60)),
+        r_tip=.0065, r_mid=.0090, r_base=.0115, upbias=.22, rough=.09, jit=.07, twin=.14, bud=.18,
+        trunk_r=.030, hub=.80, kblend=.014, wob=.004, flat=2.3, flat_axis=(0, 1, 0), target=200_000),
+    "fan_purple": lambda: digitate(
+        "fan_purple", 77, 420, R=(.33, .045, .30), polar=165, zc=.05, levels=((45, .30), (150, .58)),
+        r_tip=.0028, r_mid=.0042, r_base=.0062, upbias=.10, rough=.08, jit=.06, twin=.22, bud=.10,
+        trunk_r=.016, hub=.35, kblend=.0040, target=160_000),
+    "tree_big": lambda: treeform("tree_big", 88),
+    # --- simple solid shapes (displaced icosphere, own materials) ---------------------------------------------
+    "brain_green": lambda: brain_boulder("brain_green", 101),
+    "soft_pink": lambda: soft_coral("soft_pink", 111),
+    "soft_cream": lambda: soft_coral("soft_cream", 113, cap_R=(.072, .072, .040), lobes=5, rim_wave=.016),
+    "sponge_barrel": lambda: sponge("sponge_barrel", 121),
+    "sponge_tube": lambda: sponge("sponge_tube", 123, R=(.030, .030, .098), crater=.65, rim_wave=.02),
+    "rock_angular": lambda: boulder("rock_angular", 131, R=(.16, .13, .10), subdiv=5, big=.17, mid=.10, fine=.025),
+    "rock_round": lambda: boulder("rock_round", 132, R=(.13, .12, .10), subdiv=5, big=.10, mid=.0, fine=.015),
+    "rock_slab": lambda: boulder("rock_slab", 133, R=(.19, .15, .07), subdiv=5, big=.08, fine=.02, flatten=.5),
+    "shell_frag_a": lambda: boulder("shell_frag_a", 141, R=(.045, .035, .016), subdiv=3, big=.05, ribs=9, flatten=.6),
+    "shell_frag_b": lambda: boulder("shell_frag_b", 143, R=(.030, .027, .012), subdiv=3, big=.04, ribs=7, flatten=.55),
+    "pebble_a": lambda: boulder("pebble_a", 151, R=(.022, .018, .015), subdiv=3, big=.06, fine=.01),
+    "pebble_b": lambda: boulder("pebble_b", 153, R=(.016, .014, .012), subdiv=2, big=.08, fine=.01),
 }
 
+# species whose material treats them as "living coral tissue" (coral.coral_mat, attrs tipd/rand/rim/mouth/occ/cavity)
+TISSUE = ("acro_yellow_a", "acro_yellow_b", "acro_brown_finger", "cauliflower_pink", "table_pink", "leaf_common",
+          "fan_purple", "tree_big")
 
-def cached(name, force=False):
+
+def cached(name, lod="final", force=False):
+    """returns dict(V,F,attrs) for the requested lod ("final" or "preview"); grows + caches both at once."""
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cache", "coral", name + ".npz")
     if force or not os.path.exists(p):
-        t = time.time(); d = SPECIES[name](); os.makedirs(os.path.dirname(p), exist_ok=True)
-        np.savez(p, V=d["V"], F=d["F"], **{"a_" + k: v for k, v in d["attrs"].items()})
-        print(f"[grow] {name} {time.time() - t:.1f}s tris={len(d['F'])}", flush=True)
+        t = time.time()
+        d = SPECIES[name]()
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        payload = {}
+        for k in ("final", "preview"):
+            sub = d[k]
+            payload[f"{k}_V"] = sub["V"]
+            payload[f"{k}_F"] = sub["F"]
+            for ak, av in sub["attrs"].items():
+                payload[f"{k}_a_{ak}"] = av
+        np.savez(p, **payload)
+        print(f"[grow] {name} {time.time() - t:.1f}s final={len(d['final']['F'])}tris preview={len(d['preview']['F'])}tris", flush=True)
     z = np.load(p)
-    return dict(V=z["V"], F=z["F"], attrs={k[2:]: z[k] for k in z.files if k.startswith("a_")})
+    pre = f"{lod}_a_"
+    return dict(V=z[f"{lod}_V"], F=z[f"{lod}_F"], attrs={k[len(pre):]: z[k] for k in z.files if k.startswith(pre)})
 
 
 if __name__ == "__main__":
-    for n in sys.argv[1:]:
-        cached(n, True)
+    only = [a for a in sys.argv[1:] if not a.startswith("--")]
+    for n in only or SPECIES:
+        cached(n, force=True)

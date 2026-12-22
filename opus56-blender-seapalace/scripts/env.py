@@ -31,7 +31,7 @@ def caustic_image(res=2048, frame=1):
     return im
 
 
-def sun(name="sun", energy=1.0, contrast=1.0, col=(.965, .045, 88), res=2048, collection=None, radius=.03, image=None):
+def sun(name="sun", energy=1.0, contrast=1.0, col=(.955, .060, 78), res=2048, collection=None, radius=.03, image=None, dapple=.45):
     """parallel-ish projector: a far spot whose emission is modulated by the caustic map"""
     ld = bpy.data.lights.new(name, "SPOT")
     o = bpy.data.objects.new(name, ld)
@@ -53,13 +53,35 @@ def sun(name="sun", energy=1.0, contrast=1.0, col=(.965, .045, 88), res=2048, co
     im.image = image or caustic_image(res)
     white = (1, 1, 1, 1)                                                                # neutral multiplier, tinted below
     g = n.mix(contrast, white, im.outputs[0])
-    e = n("ShaderNodeEmission", Color=n.mix(1.0, ok(*col, f"光・{name}"), g, "MULTIPLY"), Strength=1.0)
+    big = n("ShaderNodeTexNoise", Vector=uv.outputs[0], Scale=3.1, Detail=2.0, Roughness=.5, Distortion=.6).outputs[0]
+    e = n("ShaderNodeEmission", Color=n.mix(1.0, ok(*col, f"光・{name}"), g, "MULTIPLY"),
+          Strength=n.maprange(big, .34, .66, 1 - dapple, 1 + dapple, True))
     out = n.t.nodes.new("ShaderNodeOutputLight")
     n.link(e.outputs[0], out.inputs[0])
     return o
 
 
-def world(strength=1.0, up=(.80, .095, 215), mid=(.50, .115, 240), low=(.36, .085, 250)):
+def curtains(name="curtains", energy=1.0, col=(.93, .060, 200), collection=None, contrast=3.2, scale=1.0, frame_phase=0.0):
+    """light curtains: a second projector that only lights the water itself (large-scale focusing by the long waves)"""
+    o = sun(name, energy, 1.0, col, collection=collection, radius=.12)
+    n = NT(o.data)
+    c = n("ShaderNodeTexCoord")
+    s = n("ShaderNodeSeparateXYZ", Vector=c.outputs["Normal"])
+    u = n.math("MULTIPLY", n.math("DIVIDE", s.outputs[0], s.outputs[2]), SUN_D * scale)
+    v = n.math("MULTIPLY", n.math("DIVIDE", s.outputs[1], s.outputs[2]), SUN_D * scale)
+    a = n("ShaderNodeTexNoise", Vector=n("ShaderNodeCombineXYZ", X=u, Y=n.math("MULTIPLY", v, .55), Z=frame_phase).outputs[0], Scale=.42, Detail=1.5, Roughness=.45, Distortion=.9)
+    b = n("ShaderNodeTexNoise", Vector=n("ShaderNodeCombineXYZ", X=u, Y=v, Z=frame_phase + 7).outputs[0], Scale=1.7, Detail=2.0, Roughness=.5, Distortion=.4)
+    ra = n.math("POWER", n.maprange(n.math("ABSOLUTE", n.math("SUBTRACT", a.outputs[0], .5)), .0, .16, 1, 0, True), contrast)
+    rb = n.maprange(b.outputs[0], .40, .66, .25, 1, True)
+    e = n("ShaderNodeEmission", Color=ok(*col, "光のカーテン"), Strength=n.math("MULTIPLY", ra, rb))
+    out = n.t.nodes.new("ShaderNodeOutputLight")
+    n.link(e.outputs[0], out.inputs[0])
+    o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
+    o.visible_volume_scatter = True
+    return o
+
+
+def world(strength=1.0, up=(.80, .095, 225), mid=(.47, .125, 246), low=(.40, .075, 250)):
     w = bpy.data.worlds.new("sea_world")
     bpy.context.scene.world = w
     n = NT(w)
@@ -73,8 +95,8 @@ def world(strength=1.0, up=(.80, .095, 215), mid=(.50, .115, 240), low=(.36, .08
 
 
 # extinction per metre (R, G, B): red dies first
-SCATTER = (.0050, .0105, .0165)
-ABSORB = (.0360, .0095, .0040)
+SCATTER = (.0045, .0095, .0170)
+ABSORB = (.0310, .0100, .0030)
 
 
 def volume(collection=None, density=1.0, size=70, g=.35):
@@ -169,11 +191,13 @@ def sand(collection=None, cam=(-2, -12), res=1300, half=55):
     return sl.mesh_from("sea_sand", np.stack([X, Y, Z], -1).reshape(-1, 3), sl.grid_faces(res, res), collection, material=sand_material())
 
 
-def build(collection=None, sand_=True, vol=True, surf=True, cau_contrast=.85, sun_energy=4.2, fill=.55, res=2048, density=1.0, frame=1):
+def build(collection=None, sand_=True, vol=True, surf=True, cau_contrast=.85, sun_energy=3.6, fill=.34, res=2048, density=1.0, frame=1, shafts=42.0):
     c = collection or sl.coll("env")
     E = {"sun": sun(energy=sun_energy, contrast=cau_contrast, collection=c, res=res), "world": world(fill)}
     if sand_:
         E["sand"] = sand(c)
+    if vol and shafts:
+        E["curtains"] = curtains(energy=shafts, collection=c)
     if vol:
         E["volume"] = volume(c, density)
     if surf:

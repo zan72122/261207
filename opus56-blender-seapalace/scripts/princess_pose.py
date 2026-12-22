@@ -239,15 +239,32 @@ def _slender_table(table):
 REST = _slender_table({k: v[1] for k, v in _RAW_JOINTS.items()})
 TAIL = _slender_table(_RAW_TAILS)
 
-SEGMENTS = []   # (owner_joint, a, b, sigma)
+def _chain_of(name):
+    """which limb a joint belongs to, for skinning isolation (see CHAIN_MEMBERS below):
+    an A-pose hand rests right beside the thigh in *space*, so naive nearest-bone
+    skinning lets the reaching arm drag thigh vertices along with it. Gating candidate
+    bones by chain first (then by distance within the chain) avoids that cross-talk."""
+    base = name.split(".")[0]
+    if base in ("hip", "knee", "ankle", "toe"):
+        return "leg." + name[-1]
+    if base in ("clavicle", "shoulder", "elbow", "wrist", "palm") or base[-1:].isdigit() or base in (
+            "thumb1", "thumb2", "thumb3"):
+        return "arm." + name[-1]
+    return "spine"
+
+
+SEGMENTS = []   # (owner_joint, a, b, sigma, chain)
 for n in JOINT_ORDER:
-    child_tails = [TAIL[n]] if n in TAIL else []
+    # a segment's chain follows its *distal* end (the child it reaches towards), so a
+    # shared proximal joint like "pelvis" or "upperchest" naturally becomes a valid,
+    # smoothly-blending candidate bone in each of the limb chains it bridges into.
+    tails = [(TAIL[n], _chain_of(n))] if n in TAIL else []
     for c in JOINT_ORDER:
         if PARENT.get(c) == n:
-            child_tails.append(REST[c])
+            tails.append((REST[c], _chain_of(c)))
     sigma = 0.012 if "." in n and n.split(".")[0] not in ("hip", "knee", "ankle", "toe", "shoulder", "elbow", "wrist", "clavicle") else 0.09
-    for t in child_tails:
-        SEGMENTS.append((n, REST[n], np.asarray(t), sigma))
+    for t, chain in tails:
+        SEGMENTS.append((n, REST[n], np.asarray(t), sigma, chain))
 
 # ------------------------------------------------------------------ 3) the fixed pose (local quaternions)
 POSE_LOCAL = {n: np.array([1.0, 0, 0, 0]) for n in JOINT_ORDER}
@@ -279,67 +296,81 @@ def _two_bone_ik(root, target, len1, len2, pole):
 
 
 # -- pelvis / spine: gentle underwater S-curve, weight hinted to the right (−X) foot
-_set("pelvis", (0, 1, 0), 3.0)            # tiny forward/back list
-_set("pelvis", (1, 0, 0), -4.0)           # hip hiked a touch on the standing (−X) side
-_set("spine1", (1, 0, 0), 4.0)            # counter-curve back up through the waist
-_set("spine1", (0, 0, 1), 4.0)
-_set("chest", (1, 0, 0), 3.0)
-_set("chest", (0, 0, 1), 6.0)
+_set("pelvis", (0, 1, 0), 2.0)            # tiny forward/back list
+_set("pelvis", (1, 0, 0), -3.0)           # hip hiked a touch on the standing (−X) side
+_set("spine1", (1, 0, 0), 3.0)            # counter-curve back up through the waist
+_set("spine1", (0, 0, 1), 3.0)
+_set("chest", (1, 0, 0), 2.0)
+_set("chest", (0, 0, 1), 5.0)
 _set("upperchest", (1, 0, 0), -2.0)       # ribcage eases back level, shoulders settle
 _set("clavicle.L", (1, 0, 0), -6.0)
 _set("clavicle.R", (1, 0, 0), -4.0)
-_set("neck", (0, 0, 1), 10.0)             # head turns toward the pearl (+X / left side)
-_set("neck", (1, 0, 0), 6.0)              # chin dips (うつむき)
+# 改訂2026-12-22 09:55: PLACE の体の向きが浅くなった分、首でさらに真珠側(+X)を向く
+_set("neck", (0, 0, 1), 16.0)             # head turns toward the pearl (+X / her left side)
+_set("neck", (1, 0, 0), 4.0)              # chin dips (うつむき)
 _set("head", (0, 0, 1), 6.0)
-_set("head", (1, 0, 0), 5.0)
-_set("head", (0, 1, 0), 2.0)
+_set("head", (1, 0, 0), 3.0)
+_set("head", (0, 1, 0), 4.0)              # slight tilt
 
-# -- legs: close together, gently pointed, afloat; right (−X) leg takes the weight
-_set("hip.R", (1, 0, 0), -2.0)
-_set("knee.R", (1, 0, 0), 4.0)
-_set("ankle.R", (1, 0, 0), 10.0)          # pointed toe
-_set("hip.L", (1, 0, 0), 6.0)
-_set("hip.L", (0, 0, 1), -4.0)
-_set("knee.L", (1, 0, 0), 10.0)
-_set("ankle.L", (1, 0, 0), 16.0)
+# -- legs: ballerina floating underwater — both legs stay close together, only the
+# free (+X) knee softens a little, toes pointed; the skirt hides almost all of this.
+_set("hip.R", (1, 0, 0), -1.0)
+_set("knee.R", (1, 0, 0), 3.0)
+_set("ankle.R", (1, 0, 0), 12.0)          # pointed toe
+_set("hip.L", (1, 0, 0), 2.0)
+_set("knee.L", (1, 0, 0), 20.0)           # the one lightly bent knee (15-25°)
+_set("ankle.L", (1, 0, 0), 14.0)
 
-# -- right arm: relaxed, drifting a little away from the body, fingers soft
+def _accum_rot(joint):
+    """global rotation of `joint` (inclusive), composed from the *current* POSE_LOCAL."""
+    chain = []
+    j = joint
+    while j is not None:
+        chain.append(j)
+        j = PARENT[j]
+    R = np.eye(3)
+    for j in reversed(chain):
+        R = R @ qmat(POSE_LOCAL[j])
+    return R
+
+
+def _aim(joint, rest_dir_world, target_dir_world):
+    """set POSE_LOCAL[joint] so that its *global* direction (inherited parent rotation
+    included) points along target_dir_world, given its un-rotated rest direction."""
+    parent_R = _accum_rot(PARENT[joint])
+    want_global = qmat(qfrom_to(rest_dir_world, target_dir_world))
+    POSE_LOCAL[joint] = qfrom_mat(parent_R.T @ want_global)
+
+
+# -- right arm: held 20-30° away from the body, hand relaxed open on the skirt
 _RSH, _REL, _RWR = REST["shoulder.R"], REST["elbow.R"], REST["wrist.R"]
-_rtarget = _RSH + np.array([-0.17, 0.10, -0.46])
-_mid, _d1, _d2 = _two_bone_ik(_RSH, _rtarget, np.linalg.norm(_REL - _RSH), np.linalg.norm(_RWR - _REL),
-                              pole=np.array([0.3, -1.0, 0.0]))
-POSE_LOCAL["shoulder.R"] = qfrom_to(REST["elbow.R"] - REST["shoulder.R"], _d1)
-POSE_LOCAL["elbow.R"] = qfrom_to(REST["wrist.R"] - REST["elbow.R"], _d2)
-_set("wrist.R", (1, 0, 0), -8.0)
-_set("wrist.R", (0, 0, 1), 4.0)
+_d1 = np.array([-0.42, -0.07, -0.90]); _d1 /= np.linalg.norm(_d1)       # ~25° abducted, slight forward
+_d2 = np.array([-0.30, -0.34, -0.89]); _d2 /= np.linalg.norm(_d2)       # soft elbow bend, drifts forward
+_aim("shoulder.R", REST["elbow.R"] - REST["shoulder.R"], _d1)
+_aim("elbow.R", REST["wrist.R"] - REST["elbow.R"], _d2)
+_set("wrist.R", (1, 0, 0), -6.0)
+_set("wrist.R", (0, 0, 1), 3.0)
 
-# -- left arm (far from camera): soft, mostly-extended reach toward the pearl
-PEARL_WORLD = np.array([1.75, 1.75, 0.45])     # approx.; clam.py owns the exact pearl height
-
-
-def _world_to_local(p):
-    """inverse of PLACE, for aiming at a world-space target from princess-local space."""
-    t = np.array([-0.20, 1.20, 0.10])
-    R = rotz(60.0)
-    return R.T @ (np.asarray(p, float) - t)
-
+# -- left arm (far from camera): a soft, loosely-bent offer toward the pearl, held a
+# little below shoulder height rather than a full stretched reach.
+PEARL_WORLD = np.array([1.75, 1.75, 1.1])      # SPEC改訂09:55: 胸〜腰の高さ
 
 _LSH, _LEL, _LWR = REST["shoulder.L"], REST["elbow.L"], REST["wrist.L"]
-_reach_dir = _world_to_local(PEARL_WORLD) - _LSH
-_reach_dir /= np.linalg.norm(_reach_dir)
-_ltarget = _LSH + _reach_dir * (np.linalg.norm(_LEL - _LSH) + np.linalg.norm(_LWR - _LEL)) * 0.94
+_ltarget = _LSH + np.array([0.15, -0.38, -0.10])
 _mid, _d1, _d2 = _two_bone_ik(_LSH, _ltarget, np.linalg.norm(_LEL - _LSH), np.linalg.norm(_LWR - _LEL),
                               pole=np.array([0.2, -0.4, -1.0]))
-POSE_LOCAL["shoulder.L"] = qfrom_to(REST["elbow.L"] - REST["shoulder.L"], _d1)
-POSE_LOCAL["elbow.L"] = qfrom_to(REST["wrist.L"] - REST["elbow.L"], _d2)
-_set("wrist.L", (1, 0, 0), -4.0)
+_aim("shoulder.L", REST["elbow.L"] - REST["shoulder.L"], _d1)
+_aim("elbow.L", REST["wrist.L"] - REST["elbow.L"], _d2)
+_set("wrist.L", (1, 0, 0), -2.0)
+_set("wrist.L", (0, 1, 0), 95.0)          # turn the forearm so the palm opens upward
 
-# -- hands: unclenched "ballet hand" — a soft, uneven curl per finger, thumb gently opposed
+# -- hands: unclenched, soft — every joint bends 10-25°; index reaches a touch further,
+# middle & ring are drawn in close together.
 for side in ("L", "R"):
-    for name, curls in (("index", (10, 14, 10)), ("middle", (14, 18, 12)), ("ring", (16, 20, 14)), ("pinky", (18, 22, 16))):
+    for name, curls in (("index", (10, 15, 11)), ("middle", (16, 22, 16)), ("ring", (17, 23, 17)), ("pinky", (14, 19, 14))):
         for i, c in enumerate(curls, 1):
-            _set(f"{name}{i}.{side}", (1, 0, 0), c + (RNG.uniform(-2, 2)))
-    for i, c in enumerate((-6, 18, 12)):
+            _set(f"{name}{i}.{side}", (1, 0, 0), c + RNG.uniform(-2, 2))
+    for i, c in enumerate((-4, 16, 11)):
         _set(f"thumb{i + 1}.{side}", (1, 0, 0), c)
 
 # ------------------------------------------------------------------ 4) forward kinematics (once, fixed pose)
@@ -354,6 +385,15 @@ for n in JOINT_ORDER:
     GLOBAL_POS[n] = parent_t + parent_R @ offset
     GLOBAL_ROT[n] = parent_R @ local_R
 
+# ground clearance: shift the whole fixed pose up so the pointed toes clear the sand
+# (local space, pre-PLACE) by a small margin, however the leg lengthening/foot-point
+# angles above happen to land — keeps "足先は...砂からわずかに浮く" true without
+# hand-tuning magic numbers every time the leg pose changes.
+_toe_tip = {s: GLOBAL_ROT[f"toe.{s}"] @ (TAIL[f"toe.{s}"] - REST[f"toe.{s}"]) + GLOBAL_POS[f"toe.{s}"] for s in "LR"}
+GROUND_LIFT = max(0.0, 0.015 - min(v[2] for v in _toe_tip.values()))
+for n in JOINT_ORDER:
+    GLOBAL_POS[n] = GLOBAL_POS[n] + np.array([0, 0, GROUND_LIFT])
+
 # per-joint rigid "rest -> posed" transform, as (R, t) and as a dual quaternion
 BONE_R, BONE_T, BONE_DQ = {}, {}, {}
 for n in JOINT_ORDER:
@@ -364,31 +404,32 @@ for n in JOINT_ORDER:
     qe = 0.5 * qmul(np.array([0.0, *t]), q0)
     BONE_DQ[n] = (q0, qe)
 
+# HEAD_M maps a rest-space point rigidly attached to the head onto princess-local space
+# (pre-PLACE): HEAD_M @ [p,1] == BONE_R['head'] @ p + BONE_T['head'].
 HEAD_M = np.eye(4)
 HEAD_M[:3, :3] = BONE_R["head"]
-HEAD_M[:3, 3] = BONE_T["head"] + BONE_R["head"] @ REST["head"] - BONE_R["head"] @ REST["head"]
-HEAD_M[:3, 3] = GLOBAL_POS["head"] - BONE_R["head"] @ REST["head"] + BONE_R["head"] @ REST["head"]
-HEAD_M[:3, 3] = GLOBAL_POS["head"] - BONE_R["head"] @ REST["head"]
-# (HEAD_M maps a rest-space point rigidly attached to the head onto princess-local space:
-#  HEAD_M @ [p,1] == BONE_R['head'] @ p + BONE_T['head'])
+HEAD_M[:3, 3] = BONE_T["head"]
 assert np.allclose(HEAD_M[:3, :3] @ REST["head"] + HEAD_M[:3, 3], GLOBAL_POS["head"])
 
+# SPEC改訂 2026-12-22 09:55: 構図テストの結果、立ち位置とZ回りを変更（体は(0.57,-0.82)を向く＝カメラへ開く）。
+# 地面の高さは env.sand_height(-0.30, 2.25) ≈ 0.0311 を一度だけ数値で取り込んだもの（このモジュールは
+# bpy/env に依存しないため定数化。env.py を変える人がいれば、値のズレは次の反復で合わせ直す）。
+_GROUND_Z = 0.0311
 PLACE = np.eye(4)
-PLACE[:3, :3] = rotz(60.0)
-PLACE[:3, 3] = (-0.20, 1.20, 0.10)
+PLACE[:3, :3] = rotz(35.0)
+PLACE[:3, 3] = (-0.30, 2.25, _GROUND_Z + 0.10)
 
 LANDMARKS_REST = {n: REST[n].copy() for n in JOINT_ORDER}
 LANDMARKS_POSED = {n: GLOBAL_POS[n].copy() for n in JOINT_ORDER}
 
-# ------------------------------------------------------------------ 5) skinning: distance -> top-K -> DQS
-_SEG_OWNER = np.array([s[0] for s in SEGMENTS])
-_SEG_A = np.array([s[1] for s in SEGMENTS])
-_SEG_B = np.array([s[2] for s in SEGMENTS])
-_SEG_SIGMA = np.array([s[3] for s in SEGMENTS])
-_OWNERS = sorted(set(_SEG_OWNER.tolist()), key=JOINT_ORDER.index)
+# ------------------------------------------------------------------ 5) skinning: chain -> distance -> top-K -> DQS
+# All owners across every chain (a shared bridge joint like "pelvis" appears once here,
+# even though it is a candidate inside several chains below).
+_OWNERS = sorted({s[0] for s in SEGMENTS}, key=JOINT_ORDER.index)
 _OWNER_IDX = {o: i for i, o in enumerate(_OWNERS)}
 _Q0 = np.stack([BONE_DQ[o][0] for o in _OWNERS])
 _QE = np.stack([BONE_DQ[o][1] for o in _OWNERS])
+CHAINS = sorted({s[4] for s in SEGMENTS})
 
 
 def _point_segment_dist(p, a, b):
@@ -400,20 +441,60 @@ def _point_segment_dist(p, a, b):
     return np.linalg.norm(p[:, None, :] - closest, axis=-1)
 
 
+class _ChainTable:
+    """pre-split, per-chain segment tables, so a point is only ever skinned against the
+    bones of the one limb it geometrically belongs to (see `_chain_of`'s docstring)."""
+
+    def __init__(self, chain):
+        segs = [s for s in SEGMENTS if s[4] == chain]
+        self.owners = sorted({s[0] for s in segs}, key=JOINT_ORDER.index)
+        self.owner_idx = {o: i for i, o in enumerate(self.owners)}
+        self.a = np.array([s[1] for s in segs])
+        self.b = np.array([s[2] for s in segs])
+        self.seg_owner = [s[0] for s in segs]
+        sig_by_owner = {s[0]: s[3] for s in segs}       # one sigma per owner (a palm, say, owns several)
+        self.sigma = np.array([sig_by_owner[o] for o in self.owners])
+        self.global_idx = np.array([_OWNER_IDX[o] for o in self.owners])   # -> index into _OWNERS/_Q0/_QE
+
+    def owner_dist(self, points):
+        d = _point_segment_dist(points, self.a, self.b)                    # (n, n_seg_in_chain)
+        best = np.full((len(points), len(self.owners)), np.inf)
+        for s, owner in enumerate(self.seg_owner):
+            oi = self.owner_idx[owner]
+            np.minimum(best[:, oi], d[:, s], out=best[:, oi])
+        return best
+
+
+_CHAIN_TABLES = {c: _ChainTable(c) for c in CHAINS}
+
+
 def skin_weights(points, k=4):
-    """points (n,3) in slender-rest space -> (owner_indices (n,k) int, weights (n,k))."""
-    d = _point_segment_dist(np.asarray(points, float), _SEG_A, _SEG_B)      # (n, n_seg)
-    n_owner = len(_OWNERS)
-    best = np.full((len(points), n_owner), np.inf)
-    for s in range(len(SEGMENTS)):
-        oi = _OWNER_IDX[_SEG_OWNER[s]]
-        np.minimum(best[:, oi], d[:, s], out=best[:, oi])
-    sigma = np.array([_SEG_SIGMA[np.where(_SEG_OWNER == o)[0][0]] for o in _OWNERS])
-    g = np.exp(-(best / sigma) ** 2)
-    kk = min(k, n_owner)
-    idx = np.argpartition(-g, kk - 1, axis=1)[:, :kk]
-    w = np.take_along_axis(g, idx, axis=1)
-    w /= np.clip(w.sum(1, keepdims=True), 1e-9, None)
+    """points (n,3) in slender-rest space -> (global_owner_indices (n,k) int, weights (n,k)).
+    Each point first picks its nearest limb chain as a whole, then blends only within it."""
+    points = np.asarray(points, float)
+    n = len(points)
+    chain_best = {c: tbl.owner_dist(points) for c, tbl in _CHAIN_TABLES.items()}
+    chain_min = np.stack([b.min(1) for b in chain_best.values()], 1)       # (n, n_chains)
+    winner = np.argmin(chain_min, 1)
+    idx = np.zeros((n, k), int)
+    w = np.zeros((n, k))
+    for ci, c in enumerate(CHAINS):
+        sel = winner == ci
+        if not sel.any():
+            continue
+        tbl = _CHAIN_TABLES[c]
+        best = chain_best[c][sel]
+        g = np.exp(-(best / tbl.sigma) ** 2)
+        kk = min(k, len(tbl.owners))
+        local_idx = np.argpartition(-g, kk - 1, axis=1)[:, :kk]
+        lw = np.take_along_axis(g, local_idx, axis=1)
+        lw /= np.clip(lw.sum(1, keepdims=True), 1e-9, None)
+        gi = tbl.global_idx[local_idx]
+        if kk < k:
+            gi = np.pad(gi, ((0, 0), (0, k - kk)), constant_values=gi[:, :1])
+            lw = np.pad(lw, ((0, 0), (0, k - kk)))
+        idx[sel] = gi
+        w[sel] = lw
     return idx, w
 
 
@@ -440,8 +521,13 @@ def pose_points(co_rest):
 
 if __name__ == "__main__":
     print("joints:", len(JOINT_ORDER), "segments:", len(SEGMENTS))
+    print("ground lift:", GROUND_LIFT, "toe tips(local):", _toe_tip)
     print("PLACE=\n", PLACE)
     print("HEAD_M=\n", HEAD_M)
     print("head posed (local):", GLOBAL_POS["head"], "world:", (PLACE[:3, :3] @ GLOBAL_POS["head"] + PLACE[:3, 3]))
+    for name in ("shoulder.L", "elbow.L", "wrist.L", "shoulder.R", "elbow.R", "wrist.R", "hip.L", "knee.L", "ankle.L", "toe.L"):
+        print(f"{name:12s} rest={REST[name]} posed={GLOBAL_POS[name]}")
     test = np.array([REST["wrist.L"], REST["wrist.R"], REST["toe.L"], REST["head"]])
     print("sample posed:", pose_points(test))
+    print("arm span L (shoulder->wrist):", np.linalg.norm(GLOBAL_POS["wrist.L"] - GLOBAL_POS["shoulder.L"]),
+          "rest:", np.linalg.norm(REST["wrist.L"] - REST["shoulder.L"]))

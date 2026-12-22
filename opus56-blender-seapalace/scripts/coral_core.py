@@ -538,15 +538,16 @@ def _decimate(V, T, W, target, maxiter):
     return keep[:k]
 
 
-def decimate(V, F, target, weight=None, scale=1.0):
-    """V (n,3) metres, F quads or tris -> decimated triangles. scale = voxel size (normalises error)."""
+def decimate(V, F, target, weight=None, scale=1.0, maxiter=200):
+    """V (n,3) metres, F quads or tris -> decimated triangles. scale = voxel size (normalises error).
+    Re-run with a larger maxiter (and/or call again on the result) if it stops short of target."""
     T = np.concatenate([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]) if F.shape[1] == 4 else F.copy()
     if len(T) <= target:
         return V, T.astype(np.int32)
     c = V.mean(0)
     P = ((V - c) / scale).astype(np.float64)
     W = np.ones(len(V)) if weight is None else np.asarray(weight, float)
-    T = _decimate(P, T.astype(np.int64), W, int(target), 200)
+    T = _decimate(P, T.astype(np.int64), W, int(target), maxiter)
     used = np.zeros(len(P), bool); used[T.ravel()] = True
     mp = np.cumsum(used) - 1
     return (P[used] * scale + c).astype(np.float32), mp[T].astype(np.int32)

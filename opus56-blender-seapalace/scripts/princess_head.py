@@ -40,7 +40,7 @@ def skin_material():
     A = n.attr
     n1 = n("ShaderNodeTexNoise", Vector=P, Scale=55.0, Detail=4.0, Roughness=.6)
     n2 = n("ShaderNodeTexNoise", Vector=P, Scale=420.0, Detail=3.0, Roughness=.6)
-    base = n.mix(n.maprange(n1.outputs[0], .35, .65), ok(.765, .078, 52, "肌・地"), ok(.800, .076, 58, "肌・明"))
+    base = n.mix(n.maprange(n1.outputs[0], .35, .65), ok(.762, .090, 48, "肌・地"), ok(.800, .084, 54, "肌・明"))
     base = n.mix(n.math("MULTIPLY", n.maprange(n2.outputs[0], .52, .75), .30), base, ok(.710, .105, 38, "肌・血色ムラ"))
     base = n.mix(n.math("MULTIPLY", A("warm"), .45), base, ok(.80, .080, 66, "額の黄み"))
     base = n.mix(n.math("MULTIPLY", A("under"), .30), base, ok(.72, .060, 25, "目の下"))

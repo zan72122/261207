@@ -3,7 +3,7 @@ import bpy, sys, time
 from sealib import *
 import env
 a=args(); tag=a[0]; w,h,spp=(int(a[1]),int(a[2]),int(a[3])) if len(a)>3 else (960,540,48); vol=(a[4]!='0') if len(a)>4 else True
-t=time.time(); reset(); setup_cycles(w,h,spp); env.build(vol=vol); print('build',time.time()-t)
+t=time.time(); reset(); setup_cycles(w,h,spp,look=(a[5] if len(a)>5 else 'AgX - Medium High Contrast')); env.build(vol=vol); print('build',time.time()-t)
 C=coll('standin')
 def mat(nm,c,r=.4,**k):
     m,n=material(nm); p=n('ShaderNodeBsdfPrincipled',Base_Color=c,Roughness=r); n.out(p); return m
