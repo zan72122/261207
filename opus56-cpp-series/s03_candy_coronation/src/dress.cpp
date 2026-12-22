@@ -1,4 +1,4 @@
-// dress.cpp — ball gown: tailored bodice from the posed body, XPBD-simulated satin skirt + tulle overskirt, puff sleeves, trims
+// dress.cpp — ball gown: tailored bodice from the posed body, position-based-simulated satin skirt + tulle overskirt, puff sleeves, trims
 #include "world.h"
 #include "human.h"
 #include "cloth.h"

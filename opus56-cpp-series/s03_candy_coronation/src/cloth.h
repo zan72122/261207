@@ -1,4 +1,4 @@
-// cloth.h — small-step XPBD grid cloth (row-parallel Gauss-Seidel), SDF colliders, multi-resolution upsampling
+// cloth.h — small-step position-based grid cloth (row-parallel Gauss-Seidel), SDF colliders, multi-resolution upsampling
 #pragma once
 #include "geom.h"
 struct Cloth{ int nu,nv; bool wrap=true; std::vector<vec3> x,xp; std::vector<float> inv; std::vector<float> lu,lv; // lu[j]: rest spacing in row j ; lv[i]: rest spacing in column i

@@ -37,5 +37,5 @@ Wikimedia・Flickr・Unsplash はこの制作環境のネットワーク設定�
 
 レンダラーは手法比較テスト（C++ 担当）の自作実装を引き継いでいます。基礎になっている公開手法は次のとおりです。
 
-- 多重重点サンプリング（Veach）、マイクロファセット反射 GGX と可視法線サンプリング（Heitz）、毛髪 BSDF（Chiang ほか 2016）、ランダムウォーク SSS、デルタ追跡、フォトンマップ（Jensen）、XPBD（Macklin ほか）、Catmull-Clark 細分割、Surface Nets。
+- 多重重点サンプリング（Veach）、マイクロファセット反射 GGX と可視法線サンプリング（Heitz）、毛髪 BSDF（Chiang ほか 2016）、ランダムウォーク SSS、デルタ追跡、フォトンマップ（Jensen）、位置ベースの布（PBD、Müller ほか）と細かい時間刻み（Macklin ほか）、Catmull-Clark 細分割、Surface Nets。
 - 今回追加した雲の多重散乱では、4 回目以降の散乱を「等方散乱＋弱めた密度」に置き換える相似則の近似を使っています。
