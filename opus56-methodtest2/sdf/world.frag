@@ -812,7 +812,7 @@ void main(){
         else {
           L+=thr*M.emi*(hid==SNOW||spec?1.:0.);
           if(hid==HAIR){ mode=3; nee=true; vec3 T=normalize(hT); float hj=fract(hm); M.alb=mix(lch(.70,.074,58.),lch(.77,.078,68.),h11(floor(hm)*7.7))*(.62+.72*hj)*(floor(hm)>49.?.84:1.);
-            if(length(hq-vec3(0,.02,-.03))<.14&&floor(hm)<49.) M.alb=mix(M.alb,lch(.86,.062,56.),.72*smoothstep(.013,-.001,hairZone(hq)));   // 生え際の産毛は細く明るい
+            if(length(hq-vec3(0,.02,-.03))<.14&&floor(hm)<49.) M.alb=mix(M.alb,lch(.86,.062,56.),.72*smoothstep(.013,-.001,hairZone(hq))*smoothstep(-.045,-.012,hq.y)*smoothstep(-.050,-.030,hq.z));   // 生え際の産毛は細く明るい
             if(depth==0) A0=M.alb; hT=T; nrd=sphDir(); nth=thr*min(hairF(M.alb,T,v,nrd,0.)*4.*PI,vec3(1.1)); nro=hp; nfree=7e-4; depth++; ev++; }
           else { mode=1; nee=true; depth++; ev++; float nv=max(dot(n,v),.001); vec3 f0=mix(vec3(M.f0),M.alb,M.metal); vec3 Fv=schlick(f0,nv); float pf=clamp(max(Fv.x,max(Fv.y,Fv.z)),.04,1.); if(M.metal>.5) pf=1.; if(hid==SNOW) pf=.02;
             if(rnd()<pf){ float a=M.rough*M.rough; vec2 u=rnd2(); float c=sqrt((1.-u.x)/(1.+(a*a-1.)*u.x)),s=sqrt(max(1.-c*c,0.)); vec3 h=onb(n,vec3(s*cos(2.*PI*u.y),s*sin(2.*PI*u.y),c)); nrd=reflect(rd,h); if(dot(nrd,nG)<=0.) nrd=reflect(nrd,nG); nth=thr*schlick(f0,max(dot(v,h),0.))/pf*(hid==SNOW?.0:1.); nro=hp+nG*lift; nspec=M.rough<.25; }
