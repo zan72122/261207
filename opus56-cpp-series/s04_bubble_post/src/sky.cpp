@@ -8,12 +8,12 @@ static vec3 skyBase(vec3 d){ // clear sky radiance
   static const vec3 glow=lightcol(.075f,72,1.f);float a=std::acos(clampf(c,-1,1));s+=glow*(1.5f*std::exp(-a*7.f)+.55f*std::exp(-a*2.4f));return s;}
 static float cloudDens(vec3 p){ // metres
   const float B=1000,T=2700;if(p.y<B||p.y>T)return 0;float h=(p.y-B)/(T-B);vec3 q=p*(1/2300.f);float cov=noise(vec3(q.x,0,q.z)+vec3(13.7f,4.2f,2.9f))+.45f*noise(vec3(q.x*2.3f,3,q.z*2.3f));
-  float shape=cov*1.30f-.13f-1.05f*std::pow(h,1.25f)*(1-.5f*sat(cov));if(shape<-.45f)return 0;vec3 r=p*(1/420.f);float d=shape+.52f*noise(r)+.27f*noise(r*2.1f+vec3(4))+.15f*noise(r*4.3f+vec3(9))+.08f*noise(r*8.9f+vec3(2));
+  float shape=cov*1.45f-.30f-1.05f*std::pow(h,1.25f)*(1-.5f*sat(cov));if(shape<-.45f)return 0;vec3 r=p*(1/420.f);float d=shape+.52f*noise(r)+.27f*noise(r*2.1f+vec3(4))+.15f*noise(r*4.3f+vec3(9))+.08f*noise(r*8.9f+vec3(2));
   d-=.55f*(1-smooth(0,.07f,h));return sat(d*3.2f);}
 static vec4 cloudMarch(vec3 d,float jit){ // rgb radiance, a = transmittance
   const float B=1000,T=2700,EXT=.012f;if(d.y<.012f)return {0,0,0,1};float t0=B/d.y,t1=std::min(T/d.y,30000.f);if(t0>30000)return {0,0,0,1};t1=std::min(t1,t0+9000);
   int N=(int)clampf((t1-t0)/70.f,24,110);float dt=(t1-t0)/N;float c=dot(d,gSunDir);auto HG=[](float g,float c){return (1-g*g)/(4*PI*std::pow(1+g*g-2*g*c,1.5f));};float ph=.62f*HG(.72f,c)+.38f*HG(-.18f,c);
-  static const vec3 sunC=lightcol(.050f,66,1.f),ambT=lightcol(.050f,250,1.f),ambB=lightcol(.040f,320,1.f);vec3 L(0);float Tr=1;
+  static const vec3 sunC=lightcol(.050f,66,1.f),ambT=lightcol(.050f,250,1.f),ambB=lightcol(.050f,275,1.f);vec3 L(0);float Tr=1;
   for(int i=0;i<N&&Tr>.01f;i++){float t=t0+(i+jit)*dt;vec3 p=d*t;float de=cloudDens(p);if(de<=.002f)continue;float od=0,st=45;vec3 q=p;for(int k=0;k<6;k++){q+=gSunDir*st;od+=cloudDens(q)*st;st*=1.7f;}
     float s=de*EXT;float a=1-std::exp(-s*dt);float h=(p.y-B)/(T-B);
     // three octaves of attenuated/broadened scattering stand in for multiple scattering
@@ -23,7 +23,7 @@ static vec4 cloudMarch(vec3 d,float jit){ // rgb radiance, a = transmittance
 struct SkyMap{int W,H;std::vector<vec3> c;};static SkyMap gSky;
 static vec3 dirOf(float u,float v){float az=(u-.5f)*2*PI,el=v*v*PI*.5f;return {std::sin(az)*std::cos(el),std::sin(el),-std::cos(az)*std::cos(el)};}
 static vec3 skyLookup(vec3 d){if(d.y<0){d.y=0;d=normalize(d);}float u=std::atan2(d.x,-d.z)/(2*PI)+.5f,v=std::sqrt(std::asin(clampf(d.y,0,1))/(PI*.5f));float x=u*gSky.W-.5f,y=v*(gSky.H-1);int i=(int)std::floor(x),j=std::min(gSky.H-2,(int)y);float a=x-i,b=y-j;auto G=[&](int p,int q){p=(p%gSky.W+gSky.W)%gSky.W;return gSky.c[(size_t)q*gSky.W+p];};return mix(mix(G(i,j),G(i+1,j),a),mix(G(i,j+1),G(i+1,j+1),a),b);}
-void buildSky(World&w){Scene&s=w.s;gSky.W=gDetail<.8f?2048:8192;gSky.H=gDetail<.8f?640:2048;std::string fn=gCache+"/sky3_"+std::to_string(gSky.W)+".bin";
+void buildSky(World&w){Scene&s=w.s;gSky.W=gDetail<.8f?2048:8192;gSky.H=gDetail<.8f?640:2048;std::string fn=gCache+"/sky4_"+std::to_string(gSky.W)+".bin";
   if(FILE*f=fopen(fn.c_str(),"rb")){gSky.c.resize((size_t)gSky.W*gSky.H);size_t n=fread(gSky.c.data(),12,gSky.c.size(),f);fclose(f);if(n!=gSky.c.size())gSky.c.clear();}
   if(gSky.c.empty()){printf("build sky\n");fflush(stdout);gSky.c.resize((size_t)gSky.W*gSky.H);pfor(gSky.H,[&](size_t j){for(int i=0;i<gSky.W;i++){vec3 d=dirOf((i+.5f)/gSky.W,j/float(gSky.H-1));vec4 c=cloudMarch(d,u2f(hashc(i,j)));gSky.c[j*gSky.W+i]=skyBase(d)*c.w+c.xyz();}});if(FILE*f=fopen(fn.c_str(),"wb")){fwrite(gSky.c.data(),12,gSky.c.size(),f);fclose(f);}}
   s.env=skyLookup;s.fogH=420;s.fogBeta=vec3(.00020f,.00027f,.00040f)*1.25f;
