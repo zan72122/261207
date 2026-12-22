@@ -81,10 +81,10 @@ void buildCrown(World&w){Scene&S=w.s;Human&H=princess().H;CrownFrame cf=crownFra
   Mesh m=cached("crown10",[&]{vec3 c=cf.X.pt({0,.02f,0});vec3 lo=vmin(c-vec3(.175f,.13f,.16f),vec3(pal.x-.04f,thLo,pal.z-.04f)),hi=vmax(c+vec3(.24f,.13f,.24f),tipW+vec3(.03f));Mesh q=meshSDF(f,lo,hi,gDetail<.8f?.00100f:.00050f,1.0f);return q;});
   S.add(m,w.M("bekko"));
   // the pool in the hollow of the palm: a shallow dome that has spread between the fingers, with the thread folding into a small coil on top
-  SDF fp=[&](vec3 p)->float{vec3 q=p-pal;float an=std::atan2(q.z,q.x),pr=.0158f+.0042f*noise(vec3(std::cos(an)*1.1f,std::sin(an)*1.1f,3));float d=sdEll(q,vec3(0,-.0004f,0),{pr,.0044f,pr*1.12f});
-    float hx=length(vec2(q.x,q.z));for(int k=0;k<2;k++){float R=.0040f-.0014f*k,y=.0038f+.0014f*k;d=smin(d,length(vec2(length(vec2(q.x-.0004f*k,q.z+.0003f))-R,q.y-y))-.00125f,.0013f);}
-    float y=q.y-.004f;if(y>-.004f&&y<.030f)d=smin(d,(hx-(.00078f+.0021f*std::exp(-std::max(0.f,y)/.0045f)))*.8f,.0022f);return std::max(d,q.y-.013f)*.9f;};
-  S.add(cached("palmpool1",[&]{return meshSDF(fp,pal-vec3(.026f,.008f,.028f),pal+vec3(.026f,.016f,.028f),.00028f,1.f);}),w.M("palmSyrup"));
+  SDF fp=[&](vec3 p)->float{vec3 q=p-pal;float an=std::atan2(q.z,q.x),pr=.0148f+.0011f*std::sin(2*an+.7f)+.0007f*std::sin(3*an+2.1f);static const float dh=envF("DH",.0066f);float d=sdEll(q,vec3(0,-.0008f,0),{pr,dh,pr*1.10f});
+    float hx=length(vec2(q.x,q.z));for(int k=0;k<2;k++){float R=.0040f-.0014f*k,y=dh-.0012f+.0014f*k;d=smin(d,length(vec2(length(vec2(q.x-.0004f*k,q.z+.0003f))-R,q.y-y))-.00125f,.0013f);}
+    float y=q.y-dh+.0010f;if(y>-.004f&&y<.030f)d=smin(d,(hx-(.00078f+.0021f*std::exp(-std::max(0.f,y)/.0045f)))*.8f,.0022f);return std::max(d,q.y-.0145f)*.9f;};
+  S.add(cached("palmpool2",[&]{return meshSDF(fp,pal-vec3(.026f,.008f,.028f),pal+vec3(.026f,.016f,.028f),.00028f,1.f);}),w.M("palmSyrup"));
   // jewels: fruit-drop cabochons set in the band, sugar pearls on the stalks and flames, tiny air bubbles trapped in the candy
   Mesh cab=lathe({{1e-5f,-.35f},{.62f,-.33f},{.92f,-.20f},{1.f,0},{.93f,.30f},{.72f,.56f},{.40f,.72f},{1e-5f,.78f}},48);const char*jm[4]={"rose","mint","cherry","grape"};std::vector<int> oj;for(auto n:jm)oj.push_back(S.object({Scene::G(cab,w.M(n))}));Spheres pr,bub;
   auto place=[&](float th,float y,float rho){float R=ring(th)+flare(std::max(0.f,y))+rho;return cf.X.pt({std::sin(th)*R,y,std::cos(th)*R});};

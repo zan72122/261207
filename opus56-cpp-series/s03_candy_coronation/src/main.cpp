@@ -47,4 +47,6 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render",
   if(has("palace"))buildPalace(w);if(has("candy"))buildCandy(w);if(has("castle"))buildCastle(w);if(has("clouds"))buildClouds(w);if(has("chand"))buildChandelier(w);
   if(has("prin")||has("face")||has("hair")||has("dress")||has("crown"))buildPrincess(w,parts);
   if(o.photons>0){Xf X=princess().H.world*princess().H.B[princess().H.b("head")].G;vec3 cr=(princess().eyeC[0]+princess().eyeC[1])*.5f+normalize(X.vec({0,1,0}))*.12f;w.s.causticTargets={{cr,.21f},{palmPoint()+vec3(0,.05f,0),.09f}};if(shot=="full"||shot=="sweets")for(vec3 g:{vec3(2.02f,.3f,1.42f),vec3(-2.42f,.3f,1.02f),vec3(-3.02f,.3f,.05f),vec3(2.98f,.3f,.08f)})w.s.causticTargets.push_back({g,.40f});}
+  // a small strip box over the hand gives the syrup its crisp window highlight; and lifts the shaded palm a little
+  if(shot=="palm"){vec3 t=palmPoint();aim(w.s,t+vec3(envF("SBX",-.10f),.92f,envF("SBZ",.30f)),t,envF("SBW",.10f),.045f,lightcol(.020f,72,envF("SBI",60.f)),.8f);aim(w.s,t+vec3(-.42f,.80f,.02f),t,.03f,.12f,lightcol(.030f,64,envF("SBJ",40.f)),.8f);}
   lights(w,look);renderScene(w.s,c,o);return 0;}
