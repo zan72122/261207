@@ -22,9 +22,9 @@ static float ripple(float x,float z,float t){ // small capillary/gravity ripples
   float a=0;static const float K[][3]={{.31f,.95f,21},{-.42f,.90f,33},{.12f,1.f,47},{-.75f,.66f,64},{.62f,.78f,91},{-.18f,.98f,128}};float wx=x+.05f*n2(x*2.2f,z*2.2f,t+8),wz=z+.05f*n2(x*2.2f,z*2.2f,t+9);for(auto&k:K){float ph=(k[0]*wx+k[1]*wz)*k[2]+t;a+=std::sin(ph)*(7.f/k[2])*(.6f+.6f*n2(x*1.3f+k[2],z*1.3f,t));}return a;}
 static float waterAt(float x,float z,float*foamBreak=nullptr){float d=frontZ(x)-z;if(d<=0)return sandH(x,z)-.02f*sat(-d*8)-.002f;
   float th=.0050f*std::sqrt(1-std::exp(-d/.010f))+.0205f*smooth(0,2.3f,d);
-  float d2=bore2(x)-z,d3=bore3(x)-z;auto step=[&](float q,float H){return q>0?H*std::sqrt(1-std::exp(-q/.02f))*std::exp(-q/.55f):0.f;};th+=step(d2,.013f*boreOn2(x))+step(d3,.026f*boreOn3(x));
+  float d2=bore2(x)-z,d3=bore3(x)-z;auto step=[&](float q,float H,float w){return q>0?H*smooth(0.f,w,q)*std::exp(-q/.55f):0.f;};th+=step(d2,.013f*boreOn2(x),.045f)+step(d3,.026f*boreOn3(x),.15f); /* rounded fronts: wider than the mesh rows, or they alias into saw teeth */
   th+=ripple(x,z,1.3f)*.0021f*smooth(.02f,.9f,d);
-  float sheet=sandH(x,z)+th;float k=smooth(-1.2f,-3.0f,z);if(k<=0)return sheet;float sea=-.010f+step(d3,.026f*boreOn3(x))+ripple(x*.6f,z*.6f,2.f)*.004f;(void)foamBreak;return mix(sheet,sea,k);}
+  float sheet=sandH(x,z)+th;float k=smooth(-1.2f,-3.0f,z);if(k<=0)return sheet;float sea=-.010f+step(d3,.026f*boreOn3(x),.15f)+ripple(x*.6f,z*.6f,2.f)*.004f;(void)foamBreak;return mix(sheet,sea,k);}
 float waterY(float x,float z){return waterAt(x,z);}
 float waterDepth(float x,float z){return frontZ(x)-z>0?waterAt(x,z)-sandH(x,z):-1.f;}
 float filmAt(float x,float z){float d=z-frontZ(x);float dry=smooth(.35f,1.75f,d+.35f*f2(x*1.1f,z*1.6f,3,11)+.10f*n2(x*5,z*7,12));return 1-dry;}
@@ -85,7 +85,7 @@ void buildShore(World&w){Scene&S=w.s;const bool lo=gDetail<.8f;
   {int NU=lo?520:1300,NV=lo?460:1150;Mesh m=gridMesh(NU,NV,[&](float u,float v){float a=u*2-1,b=v*2-1;float x=-.1f+2.1f*a+42*std::pow(std::fabs(a),7.f)*(a<0?-1:1);float z=1.35f+1.85f*b+(b<0?-46*std::pow(-b,6.f):28*std::pow(b,8.f));return vec3(x,sandH(x,z),z);});
     m.normals();for(auto&n:m.N)if(n.y<0)n=-n;for(auto&f:m.F)if(cross(m.P[f[1]]-m.P[f[0]],m.P[f[2]]-m.P[f[0]]).y<0)std::swap(f[1],f[2]);S.add(m,w.mSand);}
   // ---- water mesh: polar grid around the camera foot, rows spaced by projected distance ----
-  {Mesh m=cached("sea8",[&]{const int NA=lo?760:2000,NB=lo?620:1500,NZ=lo?90:260;Mesh m;const vec3 O(-.1f,0,3.72f);const float hc=.62f,A=78*PI/180;std::vector<float> rows; // z = const rows: even in projected height, with extra rows through every breaker
+  {Mesh m=cached("sea9",[&]{const int NA=lo?760:2000,NB=lo?620:1500,NZ=lo?90:260;Mesh m;const vec3 O(-.1f,0,3.72f);const float hc=.62f,A=78*PI/180;std::vector<float> rows; // z = const rows: even in projected height, with extra rows through every breaker
       {std::vector<float> R0;for(int j=0;j<=NB;j++){float ang=mix(24.f*PI/180,.012f*PI/180,std::pow(j/float(NB),.92f));R0.push_back(hc/std::tan(ang));}for(auto&b:BR){float c=O.z-b.z,hw=1.15f+b.H;for(int k=0;k<=NZ;k++)R0.push_back(c-hw+2*hw*k/NZ);}std::sort(R0.begin(),R0.end());for(float r:R0)if(rows.empty()||r-rows.back()>1e-3f)rows.push_back(r);}
       const int NR=rows.size()-1;m.P.resize((size_t)(NA+1)*(NR+1));m.A.resize(m.P.size());std::vector<char> ok(m.P.size(),1);
       pfor(NR+1,[&](size_t j){float r=rows[j];for(int i=0;i<=NA;i++){float a=(i/float(NA)*2-1);a=A*(.50f*a+.50f*a*a*a);float x=O.x+r*std::tan(a),z=O.z-r;size_t id=j*(NA+1)+i;float sp=std::max(r*A*2/NA*.6f,r*r/hc*(24.f*PI/180/NB));float fo=0,le=0,leS=0,cr=0;float y;
