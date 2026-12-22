@@ -99,6 +99,13 @@ def poses(p,node,tb,vox,cut,sched,K=5,sub=10,gx=GX,fat=None,tris=None,hard=None,
             for _ in range(4): g=W@g
             g=-g/(np.linalg.norm(g,axis=1,keepdims=True)+1e-9)
             if HD: g=g*(1-HM[:,None])+nrm[idx]*HM[:,None]; g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-9
+            tv=tr[(tr>=0).all(1)]; b0_=None # 裏返った三角形をほどく: 羽根どうしの谷がつぶれて面が折り重なると、白黒の荒い点に見える
+            for it in range(60):
+                nt=np.cross(X[tv[:,1]]-X[tv[:,0]],X[tv[:,2]]-X[tv[:,0]]); bad=((nt*(g[tv].sum(1))).sum(1)<.25*np.linalg.norm(nt,axis=1)*np.linalg.norm(g[tv].sum(1),axis=1)); z=np.zeros(nx); z[tv[bad].ravel()]=1; b0_=b0_ or int(bad.sum())
+                if not bad.any(): break
+                for _ in range(2): z=np.maximum(z,(W@z>0)*1.)
+                z=z*(1-HM); X=X+(W@X-X)*(z*.8)[:,None]; c=((X-lo)/gx-.5).T; v=mc(L,c); gg=np.stack([mc(Gd[a],c) for a in range(3)],1); st=((lt-v)/((gg*gg).sum(1)+4.))[:,None]*gg; ln=np.linalg.norm(st,axis=1,keepdims=True); X=X+st*np.minimum(1,.010/(ln+1e-9))*z[:,None]
+            print('     裏返り',b0_,'→',int(bad.sum()))
             O=p.copy(); O[idx]=X; N=np.zeros_like(p); N[idx]=g; out.append(O);nor.append(N); print('   姿',(k+1)//sub,'台より下 %.2f 底 %.3f'%((X[:,1]<cut+.004).mean(),np.percentile(X[:,1],2)-cut),'高さ %.2f 幅 %.2f 残差 %.3f'%(X[:,1].max()-cut,np.ptp(X[:,0]),np.abs((lt-v)/np.sqrt(g2)).mean()))
     return np.array(out),np.array(nor),idx
 
