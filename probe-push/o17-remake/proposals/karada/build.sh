@@ -21,5 +21,5 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:blo
 <canvas id="c"></canvas>
 <script>
 H
-cat src/*.js
+LC_ALL=C; export LC_ALL; cat src/*.js
 printf '</script>\n</body>\n</html>\n'; } > index.html

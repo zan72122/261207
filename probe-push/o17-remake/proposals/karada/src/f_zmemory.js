@@ -7,7 +7,7 @@ const MEM={hide:[{'-1':0,'0':0,'1':0},{'-1':0,'0':0,'1':0}],dodge:{L:0,R:0,N:0,F
 const memo=s=>LOG.push([+now.toFixed(2),'mem:'+s]);
 const HID={o:null,t:0,out:0,s:0,ev:null,used:false};           // 物の裏（子どもの目線で）
 let EP={on:false,p0:null,esc:0,pd:0,pen:0};                    // 1回の「構え」
-const SH={e:null,u:null,n:0,tl:-9,E:[null,null],on:false,d:0,acc:0,iv:.2,cd:0}; // 小さな往復
+const SH={e:null,u:null,n:0,tl:-9,E:[null,null],on:false,d:0,run:0,acc:0,iv:.2,cd:0}; // 小さな往復
 let finCut=0,finStill=9; // 指が切れた印／指が止まってからの秒数（カメラの動きで羽根がずれる分を、指の動きと間違えない）
 const best=o=>{let k=null;for(const q in o)if(o[q]>0&&(k===null||o[q]>o[k]))k=q;return k===null?null:{k,n:o[k]}};
 const bump=(o,k,soft)=>{for(const q in o)if(q!==String(k)&&o[q]>0&&!soft)o[q]--;o[k]=min(3,o[k]+1)};
@@ -30,7 +30,7 @@ function learn(dt){const on=FE.down&&!petP;
  if(HID.ev&&now-HID.ev.t>.4)HID.ev=null;
  let h=null;if(on&&!cat.hold&&FE.p[2]<-.5){h=objOf(blocked([Math.sign(FE.p[0])*.8,1.75,5],FE.p))}
  if(h){if(HID.o!==h){HID.o=h;HID.t=0;HID.used=false}HID.t+=dt;HID.out=0}
- else if(HID.o){if(!on||cat.hold)HID.o=null;else{const o=HID.o;if(!HID.out){const dx=FE.p[0]-o.c[0];HID.s=FE.p[1]>o.top-.05&&abs(dx)<o.w*.95?0:dx<0?-1:1}HID.out+=dt;
+ else if(HID.o){if(!on||cat.hold)HID.o=null;else{const o=HID.o;if(!HID.out){const dx=FE.p[0]-o.c[0];HID.s=FE.p[1]>.42&&abs(dx)<o.w*.95?0:dx<0?-1:1}HID.out+=dt;
    if(HID.out>.04){if(HID.t>.35){const m=MEM.hide[OBJ.indexOf(o)];bump(m,HID.s);HID.ev={o,s:HID.s,t:now};memo('hide'+(o===OBJ[0]?'箱':'丸')+HID.s+'='+m[HID.s])}HID.o=null}}}
  /* 構えたら逃がす：1回の構えにつき、最初の1回だけ */
  const aim=ST==='crouch'||ST==='reaim'||ST==='pounce';
@@ -43,10 +43,10 @@ function learn(dt){const on=FE.down&&!petP;
   if(!SH.u){const l=hypot(p[0]-SH.e[0],p[1]-SH.e[1]);if(l>.05){SH.u=[(p[0]-SH.e[0])/l,(p[1]-SH.e[1])/l];SH.e=p}}
   else{const x=p[0]-SH.e[0],z=p[1]-SH.e[1],pr=x*SH.u[0]+z*SH.u[1];if(pr>0)SH.e=p;else if(pr<-.05){const a=SH.E[0]?hypot(SH.e[0]-SH.E[0][0],SH.e[1]-SH.E[0][1]):9,iv=now-SH.tl,ok=a>.08&&a<.62&&iv<.62;SH.n=ok?SH.n+1:1;if(ok)SH.iv=lerp(SH.iv,iv,.4);SH.E=[SH.e,SH.E[0]];SH.tl=now;const l=hypot(x,z);SH.u=[x/l,z/l];SH.e=p}}
   if(now-SH.tl>.62)SH.n=0}
- SH.on=SH.n>=4;SH.d=SH.on?SH.d+dt:0;
- if(SH.on&&EYE_P.see&&!cat.hold&&!aim&&!['joy','pet','play'].includes(ST)&&shNear()&&(SH.acc+=dt)>1.7){SH.acc=0;if(MEM.shut<3){MEM.shut++;memo('shuttle='+MEM.shut)}}}
+ SH.on=SH.n>=4;SH.d=SH.on?SH.d+dt:0;SH.run=!on||EP.esc&&EP.on||HID.o?0:SH.run+(SH.on?dt:0);
+ if(SH.on&&EYE_P.see&&!cat.hold&&!aim&&!['joy','pet','play'].includes(ST)&&shNear()&&(SH.acc+=dt)>1.45){SH.acc=0;if(MEM.shut<3){MEM.shut++;memo('shuttle='+MEM.shut)}}}
 const shC=()=>[(SH.E[0][0]+SH.E[1][0])/2,(SH.E[0][1]+SH.E[1][1])/2];
-const shNear=()=>{const c=shC(),b=best(MEM.dodge);if(b&&b.n>1&&b.n>=MEM.shut&&SH.d<4)return false; // 「構えたら逃がす」の前ぶれのゆらしは、往復とは見ない
+const shNear=()=>{const c=shC(),b=best(MEM.dodge);if(b&&b.n>1&&b.n>=MEM.shut&&SH.run<3.2)return false; // 「構えたら逃がす」の前ぶれのゆらしは、往復とは見ない
  return hypot(c[0]-cat.px,c[1]-cat.pz)<1.12||SH.d>2.6};
 /* 羽根が動かず終わった構え：予想は1つ浅く */
 const forget=w=>{if(w==='shut'){if(MEM.shut>0){MEM.shut--;memo('shuttle='+MEM.shut)}SH.acc=0}else if(w==='dodge'&&!EP.pen){EP.pen=1;if(!EP.esc||EP.pd>0){const b=best(MEM.dodge);if(b){MEM.dodge[b.k]--;memo('dodge'+b.k+'='+MEM.dodge[b.k])}}}};

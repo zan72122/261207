@@ -54,7 +54,7 @@ function track(dt){
  T.cool=max(0,(T.cool||0)-dt);
  /* 3) 小さく往復：折り返しの数と幅。飛び移り・大ふりは数えない */
  T.quiet=max(0,T.quiet-dt);let sw=false;
- if(FE.down&&held&&!cat.hold&&!petP&&ho<0){T.still=FE.spd<.12?T.still+dt:0;
+ if(FE.down&&held&&!cat.hold&&!petP&&ho<0&&ST!=='gotcha'){T.still=FE.spd<.12?T.still+dt:0;
   for(const z of T.z){const x=FE.t[z.i*2];if(abs(x-z.e)>1.2){z.e=x;z.n=0}
    if(z.dir*(x-z.e)>0||!z.dir){z.dir=z.dir||(x>z.e?1:-1);z.e=x}else if(abs(x-z.e)>.055){const am=abs(z.e-(z.pe??z.e)),iv=now-z.t,c=(z.e+(z.pe??z.e))/2;const ok=am>.09&&am<.85&&iv>.06&&iv<.55&&(z.n<2||abs(c-z.c)<.4);z.n=ok?z.n+1:0;z.c=z.n<2?c:lerp(z.c,c,.3);z.amp=z.n<2?am:lerp(z.amp,am,.3);z.pe=z.e;z.e=x;z.dir*=-1;z.t=now}
    if(now-z.t>.6)z.n=0;if(z.n>=3){sw=true;T.ax=z.i;T.amp=z.amp;T.sc=[FE.t[0],.17,FE.t[2]];T.sc[z.i*2]=z.c}}

@@ -101,9 +101,10 @@ crouch:{in(d){d.nb=d.nb||loopN>=2;if(reN>=2)d.T=.62;d.T=d.T||(d.fast?rnd(.72,.9)
   if(!EYE_P.see&&EYE_P.hid>.45)return go('lost');
   /* 「つぎは あっちへ にげるでしょ」：色つきの予想が出たら、体をそちらへ ひねって ちらちら見る。待ちきれないと 予想の場所へ とぶ */
   const pv=MIND.mode==='think'?MIND.th:null;if(pv&&pv.lv>=2&&pv.k==='shut'&&MIND.t>.3&&d<1.2)return go('perch');
-  if(pv&&pv.lv>=2&&pv.k==='dodge'&&FE.down&&MIND.keep<=0&&TR.dg&&!TR.dg.done){if(sD.d0===undefined){sD.d0=sT;sD.T=max(T,sT+(pv.lv>=3?1.45:1.6))}
-   const P=predPt(pv.s),u=sT-sD.d0,L=sD.T-sD.d0,pa=atan2(P[0]-cat.px,P[2]-cat.pz),fa=atan2(EYE_P.p[0]-cat.px,EYE_P.p[2]-cat.pz),lk=u>.22&&u<.80||u>L-.32;
-   X.pose=sT>sD.T-.12?'crouch':'ready';X.gaze=lk?P:EYE_P.p;turnTo(fa+angd(pa-fa)*(pv.lv>=3?.55:.42),3);X.bend=pv.s*(lk?.35:.15);X.eLt=X.eRt=lk?.1:0;X.cur=lk?-1:.2;
+  if(pv&&pv.lv>=2&&pv.k==='dodge'&&FE.down&&MIND.keep<=0&&TR.dg&&!TR.dg.done){if(sD.d0===undefined){sD.d0=sT;sD.T=max(T,sT+(pv.lv>=3?1.8:1.9))}
+   const P=predPt(pv.s),u=sT-sD.d0,L=sD.T-sD.d0,pa=atan2(P[0]-cat.px,P[2]-cat.pz),fa=atan2(EYE_P.p[0]-cat.px,EYE_P.p[2]-cat.pz),lk=u%1>.22&&u%1<.80||u>L-.32;
+   X.pose=sT>sD.T-.12?'crouch':'ready';const far=d>1.35&&sT>.5&&sT<4.6;X.gaze=lk?P:EYE_P.p;turnTo(fa+(far?0:angd(pa-fa)*(pv.lv>=3?.55:.42)),far?4:3);X.bend=pv.s*(lk?.35:.15);X.eLt=X.eRt=lk?.1:0;X.cur=lk?-1:.2;
+   if(far){X.pose=X.gait='stalk';X.speed=abs(a)<.7?.6:0;X.wig=0;sD.T=max(sD.T,sT+.9)} // まだ遠い：ふせたまま にじりよる
    if(sT>sD.T)return go('pounce',{at:P,guess:1});if(d>2.5)return go('chase');return}
   if(abs(a)>.16)turnTo(cat.yaw+a,reN>=2?6:1.6);
   if(sT>.18&&abs(a)>(reN>=2?9:.52)&&d>.3)return go('reaim',{T:max(.55,T-sT*.6),n:(sD.n||0)+1});
@@ -201,7 +202,7 @@ peek:{u(dt){const h=TR.h;X.gaze=EYE_P.p;X.earF=1.2;X.pup=.5;X.up=1.12;X.nek=.10;
    else if(sT>1.3){X.pose='run';X.speed=1.5;turnTo(steer(g[0],g[1]),6)}
    else X.freeze=1;if(sT>7){h.tired=1;return go('lost')}}},
 /* ---- 裏をかかれた！：雲がぽんっ、目がまんまる。空っぽの手もとを見て、羽根を見て、「やられた〜」 ---- */
-gotcha:{in(d){TR.cool=2.4;cat.sit=false;AU.mew('q');MIND.pop();d.a=d.paw?.50:.26},u(){const t=sT,q=sD.a,shock=t>q&&t<q+.95;X.quickHead=1;X.earF=1.25;X.up=1.3;X.lo=1.25;X.pup=.55;X.big=shock?1.3:1;X.tW=.1;X.tE=.45;X.puf=sst(1.1,.6,t);X.mou=.27*sst(.05,.2,t)*sst(q+.95,q+.75,t);
+gotcha:{in(d){TR.cool=2.4;TR.bout=0;for(const z of TR.z)z.n=0;cat.sit=false;AU.mew('q');MIND.pop();d.a=d.paw?.50:.26},u(){const t=sT,q=sD.a,shock=t>q&&t<q+.95;X.quickHead=1;X.earF=1.25;X.up=1.3;X.lo=1.25;X.pup=.55;X.big=shock?1.3:1;X.tW=.1;X.tE=.45;X.puf=sst(1.1,.6,t);X.mou=.27*sst(.05,.2,t)*sst(q+.95,q+.75,t);
    if(t<.30){X.pose='alert';X.arc=.22;cat.air=cat.air||{};const u=t/.30;cat.py=.70*u*(1-u);X.free=[0,1,2,3].map(i=>[(i&1?-1:1)*.15,.05,i<2?.38:-.30]);X.freeK=22;cat.spd=0}
    else if(cat.air){cat.air=null;cat.py=0;plantLand();AU.step(3)}
    if(t>=.30){X.pose='alert';X.arc=.10;X.freeze=1}
