@@ -13,12 +13,12 @@ const VoxSDF& bodyField(){static VoxSDF*f=nullptr;if(f)return *f;f=new VoxSDF;Hu
 struct HeadFrame{Xf X,I;/* rest dm <-> world */};
 static HeadFrame&hf(){static HeadFrame*h=nullptr;if(h)return *h;h=new HeadFrame;Human&H=princess().H;H.solve();h->X=H.world*H.B[H.b("head")].G;h->I=xfInv(h->X);return *h;}
 static const vec3 HC(0,7.0f,.30f); // head centre in rest space
-float hairlineY(float phiDeg){static const float a[][2]={{0,7.24f},{18,7.25f},{36,7.17f},{52,6.97f},{64,6.76f},{74,6.52f},{84,6.62f},{96,6.86f},{108,6.80f},{120,6.55f},{138,6.22f},{160,6.05f},{181,6.02f}};int n=13;for(int i=0;i+1<n;i++)if(phiDeg<=a[i+1][0]){float t=(phiDeg-a[i][0])/(a[i+1][0]-a[i][0]);t=t*t*(3-2*t);return mix(a[i][1],a[i+1][1],t);}return a[n-1][1];}
+float hairlineY(float phiDeg){static const float a[][2]={{0,7.19f},{18,7.21f},{36,7.13f},{52,6.95f},{64,6.76f},{74,6.52f},{84,6.62f},{96,6.86f},{108,6.80f},{120,6.55f},{138,6.22f},{160,6.05f},{181,6.02f}};int n=13;for(int i=0;i+1<n;i++)if(phiDeg<=a[i+1][0]){float t=(phiDeg-a[i][0])/(a[i+1][0]-a[i][0]);t=t*t*(3-2*t);return mix(a[i][1],a[i+1][1],t);}return a[n-1][1];}
 float scalpMask(vec3 Q){if(Q.y<5.9f)return -1;float ph=std::atan2(std::fabs(Q.x),Q.z-.25f)*180/PI;return Q.y-hairlineY(ph);} // >0 inside, dm
 struct Path{std::vector<vec3> p;};
 constexpr float PART=-.10f; // parting offset (her right)
 static Path march(vec3 root,vec3 n,vec3 Q,float len,int steps,float lift,Rng&r,bool jitter,float frontness,bool wisp=false){ // world space
-  const VoxSDF&F=bodyField();HeadFrame&h=hf();float st=len/steps;Path o;vec3 p=root-n*.0015f;float s=Q.x>PART?1.f:-1.f;float jt=jitter?1.f:0.f;vec3 d=normalize(n*.7f+normalize(h.X.vec({s*.35f,.15f,-.75f})));float lay=.0045f+lift;o.p.push_back(p);
+  const VoxSDF&F=bodyField();HeadFrame&h=hf();float st=len/steps;Path o;vec3 p=root-n*.0015f;float s=Q.x>PART?1.f:-1.f;float jt=jitter?1.f:0.f;if(jitter&&std::fabs(Q.x-PART)<.045f&&r.f()<.45f)s=-s;vec3 d=normalize(n*.7f+normalize(h.X.vec({s*.35f,.15f,-.75f})));float lay=.0045f+lift;o.p.push_back(p);
   for(int i=1;i<=steps;i++){float t=i*st;vec3 q=h.I.pt(p);float up=smooth(6.75f,7.75f,q.y);float zf=smooth(-.55f,.9f,q.z);
     // combing field in head space: back & away from the parting on top, sweeping down at the sides
     vec3 c(s*(.60f*up+.06f)*smooth(-.1f,.5f,std::fabs(Q.x-PART)+t*3),-(1.02f-up)*1.05f-.04f,-(.95f*up+.62f*zf*(1-up)+.02f)*smooth(-.55f,.15f,q.z));
@@ -76,7 +76,9 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
         add(sg,{{.36f,7.26f,.86f},{.58f,7.34f,.78f},{.80f,7.02f,.68f},{.92f,6.66f,.62f},{.92f,6.30f,.60f},{.86f,5.95f,.64f}},.50f,3.9f,.118f,.0125f,.0105f,1.3f,.75f);
         add(sg,{{.46f,7.16f,.76f},{.66f,7.20f,.66f},{.86f,6.94f,.52f},{.955f,6.58f,.46f},{.96f,6.22f,.44f},{.90f,5.88f,.46f}},.52f,1.2f,.120f,.0120f,.0120f,1.5f,.55f);
         add(sg,{{.55f,6.98f,.68f},{.74f,6.98f,.56f},{.90f,6.74f,.40f},{.97f,6.42f,.32f},{.97f,6.10f,.30f},{.90f,5.80f,.32f}},.50f,4.6f,.122f,.0115f,.0125f,1.3f,.40f);
-        add(sg,{{.18f,7.27f,1.00f},{.30f,7.36f,1.10f},{.52f,7.12f,1.10f},{.68f,6.82f,1.02f},{.74f,6.52f,.96f},{.70f,6.26f,.96f}},.27f,5.2f,.078f,.0085f,.0030f,.16f,.8f);}
+        add(sg,{{.18f,7.27f,1.00f},{.30f,7.36f,1.10f},{.52f,7.12f,1.10f},{.68f,6.82f,1.02f},{.74f,6.52f,.96f},{.70f,6.26f,.96f}},.27f,5.2f,.078f,.0085f,.0030f,.16f,.8f);
+        add(sg,{{.12f,7.20f,1.05f},{.23f,7.29f,1.17f},{.45f,7.05f,1.19f},{.61f,6.77f,1.10f},{.665f,6.48f,1.04f},{.62f,6.26f,1.01f}},sg<0?.17f:.215f,1.3f+d*40,.085f,.0070f,.0019f,.055f,.75f);
+        add(sg,{{.30f,7.20f,.94f},{.43f,7.24f,1.02f},{.63f,6.98f,1.02f},{.745f,6.74f,.95f},{.765f,6.50f,.90f},{.72f,6.34f,.90f}},sg<0?.135f:.105f,3.1f+d*20,.066f,.0060f,.0015f,.040f,.65f);}
       for(auto&g:gs){int M=64;std::vector<vec3> ax;{int nk=26;for(int i=0;i<nk;i++)ax.push_back(hfm.X.pt(catmull(g.k,i/float(nk-1))));float L=0;for(int i=1;i<nk;i++)L+=length(ax[i]-ax[i-1]);vec3 p=ax.back(),d=normalize(p-ax[nk-3]);float st=.010f;while(L<g.len){d=normalize(mix(d,vec3(0,-1,0)+hfm.X.vec(vec3(g.side*.02f,0,.10f)),.16f));p+=d*st;float D=B(p);if(D<.013f){vec3 q=B.grad(p);p+=q*(.013f-D);d=normalize(d-q*std::min(0.f,dot(d,q)));}ax.push_back(p);L+=st;}
           for(int k=0;k<4;k++){auto q=ax;for(size_t i=1;i+1<ax.size();i++)ax[i]=(q[i-1]+q[i]*2+q[i+1])*.25f;}g.len=L;}
         vec3 rt=ax[0];(void)rt;Rng rs2(int(g.ph*100)+(g.side>0?7:0));std::vector<vec4> sb;for(int k=0;k<12;k++){vec2 d=uniDisk({rs2.f(),rs2.f()});sb.push_back({d.x,d.y,rs2.f(-1,1),rs2.f()});}
@@ -88,7 +90,7 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
           o.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),sat(.6f*g.tone+.25f*sc.w+.15f*r.f()));}}
       return o;});
   // ---- face-framing wisps & baby hairs
-  Curves ws;{Rng r(77);for(int k=0;k<(gDetail<.8f?500:1300);k++){vec3 p,n,Q;int g=0;do{sample(r,p,n,Q);}while(!(scalpMask(Q)<.16f&&Q.z>.35f)&&++g<4000);bool lng=false;Rng rr(k/14+3);float L=lng?rr.f(.14f,.26f):r.f(.005f,.017f);float s=Q.x>PART?1:-1;std::vector<vec3> pts;vec3 x=p;vec3 d=normalize(n*.03f+hfm.X.vec(normalize(vec3(s*.45f,.25f,-.75f)))*.9f);float ph=rr.f(0,6.28f);int M=lng?26:9;for(int i=0;i<=M;i++){pts.push_back(x);float t=i/float(M);d=normalize(d+vec3(0,-1,0)*(lng?.16f:.05f)+hfm.X.vec(vec3(s*std::cos(t*9+ph),0,std::sin(t*9+ph)))*(lng?.10f:.02f)+vec3(r.n(),r.n(),r.n())*.035f);x+=d*(L/M);float D=F(x);float mn=lng?.004f:.0006f;if(!lng&&D>.0022f)x-=F.grad(x)*(D-.0022f);if(D<mn)x+=F.grad(x)*(mn-D);}ws.strand(pts,[&](float t){return rad*.8f*(1-.8f*t);},r.f(),.75f);}}
+  Curves ws;{Rng r(77);for(int k=0;k<(gDetail<.8f?500:1300);k++){vec3 p,n,Q;int g=0;do{sample(r,p,n,Q);}while(!(scalpMask(Q)<.16f&&Q.z>.35f)&&++g<4000);bool lng=false;Rng rr(k/14+3);float L=lng?rr.f(.14f,.26f):r.f(.006f,.017f)*(r.f()<.25f?1.9f:1.f);float s=Q.x>PART?1:-1;std::vector<vec3> pts;vec3 x=p;vec3 d=normalize(n*.03f+hfm.X.vec(normalize(vec3(s*.45f,.25f,-.75f)))*.9f);float ph=rr.f(0,6.28f);int M=lng?26:9;for(int i=0;i<=M;i++){pts.push_back(x);float t=i/float(M);d=normalize(d+vec3(0,-1,0)*(lng?.16f:.05f)+hfm.X.vec(vec3(s*std::cos(t*9+ph),0,std::sin(t*9+ph)))*(lng?.10f:.02f)+vec3(r.n(),r.n(),r.n())*.035f);x+=d*(L/M);float D=F(x);float mn=lng?.004f:.0006f;if(!lng&&D>.0022f)x-=F.grad(x)*(D-.0022f);if(D<mn)x+=F.grad(x)*(mn-D);}ws.strand(pts,[&](float t){return rad*.8f*(1-.8f*t);},r.f(),.75f);}}
   // peach fuzz on cheeks/jaw/arms is far below pixel size except at grazing silhouettes: skip here
   Material m;m.name="hair";m.kind=MK::HAIR;m.eval=[](const Hit&h,Surf&s){float tone=h.A.w,r=h.A.z,t=h.uv.x;vec3 c=mix(oklch(.33f,.058f,42),oklch(.56f,.088f,56),sat(tone*.95f+.30f*(r-.5f)));c=mix(oklch(.29f,.050f,40),c,smooth(0.f,.14f,t));c=mix(c,oklch(.63f,.092f,60),.40f*smooth(.45f,1.f,t));s.base=c;s.hairSigma=hairSigmaFromColor(c,.3f);s.hairBm=.20f;s.hairBn=.28f;};int mh=S.mat(m);
   tuckUnderSleeves({&main,&fl});

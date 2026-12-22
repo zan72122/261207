@@ -36,3 +36,5 @@ face/mouthSmileRight 0.38
 face/cheekSquintLeft 0.12
 face/cheekSquintRight 0.12
 face/browInnerUp 0.10
+face/eyeWideLeft 0.14
+face/eyeWideRight 0.14
