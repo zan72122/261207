@@ -33,7 +33,7 @@ inline float frDielApprox(float c,float n=1.52f){float s2=(1-c*c)/(n*n);float t=
 inline float worleyEdge(vec3 p){Vor v=worley(p);return smooth(.0f,.22f,v.f2-v.f1);}
 // bump from a height function of the surface parameters (height in metres)
 template<class F> inline vec3 bumpUV(const Hit&h,F f){float e=.004f;vec3 T=h.T;if(length2(T)<1e-12f)return h.ns;Frame fr(h.ns,T);float lu=std::max(1e-5f,length(T));float h0=f(h.uv.x,h.uv.y),hu=(f(h.uv.x+e,h.uv.y)-h0)/(e*lu),hv=(f(h.uv.x,h.uv.y+e)-h0)/(e*lu*2.2f);return normalize(h.ns-fr.t*clampf(hu,-.6f,.6f)-fr.b*clampf(hv,-.6f,.6f));}
-struct QuadLight { vec3 c,u,v,n; vec3 L; bool camVisible=true; float area; float spread=1; }; // emits along +n
+struct QuadLight { vec3 c,u,v,n; vec3 L; bool camVisible=true, eyesOnly=false; /* seen only as a reflection in the corneas */ float area; float spread=1; }; // emits along +n
 struct PointLight { vec3 p; float r; vec3 I; };           // small sphere, L=I/(pi r^2)
 struct Sun { vec3 dir{0,1,0}; vec3 E{0}; float cosA=.9999f,sinA=.01f; }; // dir = towards sun
 struct Geo { int type=0; Mesh mesh; Curves cur; Spheres sph; int mat=0; bool ribbon=true; };

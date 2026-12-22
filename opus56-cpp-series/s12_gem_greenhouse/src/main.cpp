@@ -24,7 +24,7 @@ static void lights(World&w){Scene&s=w.s;
   aim({-6.2f,4.6f,-1.2f},{0,1.0f,-1.2f},6.8f,2.6f,lightcol(.055f,240,E("LI",1.25f)),1);aim({6.2f,4.6f,-1.2f},{0,1.0f,-1.2f},6.8f,2.6f,lightcol(.060f,252,E("RI",.95f)),1);
   s.quad({0,7.4f,-1.6f},{2.6f,0,0},{0,0,7.0f},lightcol(.050f,245,E("TI",1.2f)),false);
   // photographer's side: a large soft warm reflector camera-left for the face, and a small window-shaped eye light
-  aim({-2.6f,2.9f,3.3f},{.30f,1.45f,.1f},.75f,.75f,lightcol(.012f,55,E("KI",28.f)),.4f);aim({-1.35f,1.98f,2.45f},{.31f,1.54f,.10f},.17f,.24f,lightcol(.012f,70,E("EI",34.f)),.16f);
+  aim({-2.6f,2.9f,3.3f},{.30f,1.45f,.1f},.75f,.75f,lightcol(.012f,55,E("KI",30.f)),.4f);aim({-1.35f,1.98f,2.45f},{.31f,1.54f,.10f},.17f,.24f,lightcol(.012f,70,E("EI",34.f)),.16f);s.quads.back().eyesOnly=true;
   aim({2.4f,2.5f,4.8f},{.2f,1.1f,0},1.3f,1.0f,lightcol(.045f,285,E("FI",.55f)),1);
   // a low reflector to the right of the camera: catches the harvest in the basket and the skirt folds
   aim({1.55f,2.35f,2.55f},{.46f,.92f,.40f},.42f,.42f,lightcol(.018f,68,E("BI",15.f)),.22f);

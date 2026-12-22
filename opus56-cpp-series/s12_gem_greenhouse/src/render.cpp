@@ -71,7 +71,7 @@ struct Renderer {
     return vec3(0);}
   // ---- light selection ----
   struct LSample { vec3 wi; float dist; vec3 L; float pdf; bool mis=false; bool sun=false; };
-  float quadW(const QuadLight&q,vec3 p,vec3 n,bool hemi){vec3 d=q.c-p;float d2=length2(d);if(dot(p-q.c,q.n)<=1e-4f)return 0;float ext2=q.area*.25f;float dd=std::sqrt(d2);float cl=std::max(.15f,dot(-d,q.n)/std::max(dd,1e-6f));float cs=1;if(hemi){cs=dot(d,n)/dd+std::sqrt(ext2)/dd;if(cs<=0)return 0;cs=clampf(cs,.05f,1);}return lum(q.L)*q.area*cl*cs/(d2+ext2);}
+  float quadW(const QuadLight&q,vec3 p,vec3 n,bool hemi){if(q.eyesOnly)return 0;vec3 d=q.c-p;float d2=length2(d);if(dot(p-q.c,q.n)<=1e-4f)return 0;float ext2=q.area*.25f;float dd=std::sqrt(d2);float cl=std::max(.15f,dot(-d,q.n)/std::max(dd,1e-6f));float cs=1;if(hemi){cs=dot(d,n)/dd+std::sqrt(ext2)/dd;if(cs<=0)return 0;cs=clampf(cs,.05f,1);}return lum(q.L)*q.area*cl*cs/(d2+ext2);}
   float ptwt(size_t i,vec3 p){return ptW[i]/(length2(S.pts[i].p-p)+.01f);}
   float sunW(vec3 n,bool hemi){return lum(S.sun.E)*(hemi?std::max(0.f,dot(n,S.sun.dir))*.9f+.05f:.5f);}
   bool sampleLight(vec3 p,vec3 n,bool hemi,Sampler&sm,LSample&o){
@@ -133,7 +133,7 @@ struct Renderer {
             if(depth>3){float q=std::min(.96f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}}
         beta*=vexp(M.sigA*-std::min(tmax,20.f));}
       if(!ok){vec3 e=S.env?S.env(ray.d):vec3(0);add(e);if(spec&&!hadDiff){float c=dot(ray.d,S.sun.dir);if(depth==0){if(c>S.sun.cosA)add(S.sun.E/(PI*sqr(S.sun.sinA)));}else if(c>o_gcos){/* glints: sun and aureole as a wider disc of the same power, so that every heap has its share of flashes */vec3 g=S.sun.E/(PI*(1-o_gcos*o_gcos));float m=maxc(g*beta);add(g*(m>o_glint?o_glint/m:1.f));}}if(!avDone){av.alb=avb*vmin(e,vec3(1));}break;}
-      if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0);if(c<=0||(prim&&!q.camVisible)){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
+      if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0);if(c<=0||(prim&&!q.camVisible)||(q.eyesOnly&&!(gl!=1&&glD==depth))){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
         vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(!caus){float w=1;if(!spec){float pl=quadPdf(qi,lastP,lastN,hemi,length(h.p-lastP),c);w=lastPdf/(lastPdf+pl);}if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
       auto&mt=S.mats[h.mat];Surf s;s.n=h.ns;s.T=h.T;if(mt.eval)mt.eval(h,s);
       if(mt.thin&&s.alpha<1&&sm.r()>=s.alpha){beta*=s.alphaTint;if(!hadDiff&&length2(s.defl)>0)ray.d=normalize(ray.d+s.defl);ray.o=h.p+ray.d*2e-5f;ray.tn=0;if(++pass>80)break;continue;}
