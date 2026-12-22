@@ -607,7 +607,7 @@ pub fn write_png(path: &str, w: usize, h: usize, px: &[[u8; 3]]) -> std::io::Res
     let mut e = png::Encoder::new(f, w as u32, h as u32);
     e.set_color(png::ColorType::Rgb);
     e.set_depth(png::BitDepth::Eight);
-    e.set_srgb(png::SrgbRenderingIntent::Perceptual);
+    e.set_source_srgb(png::SrgbRenderingIntent::Perceptual);
     e.set_compression(png::Compression::Best);
     let mut wr = e.write_header().map_err(std::io::Error::other)?;
     let flat: Vec<u8> = px.iter().flatten().copied().collect();

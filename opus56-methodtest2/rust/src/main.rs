@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 #![allow(clippy::needless_range_loop, clippy::too_many_arguments, clippy::type_complexity)]
 mod bvh;
+mod bvh_ray;
 mod color;
 mod math;
 mod mesh;

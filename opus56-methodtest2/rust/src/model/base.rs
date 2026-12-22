@@ -177,6 +177,7 @@ impl Human {
             q: self.quads.iter().map(|q| q.0).collect(),
             quv: self.quads.iter().map(|q| q.1).collect(),
             w: self.skin[..self.used()].to_vec(),
+            rest: self.v[..self.used()].to_vec(),
         }
     }
     fn used(&self) -> usize {
@@ -242,7 +243,10 @@ pub struct QuadMesh {
     pub uv: Vec<V2>,
     pub q: Vec<[u32; 4]>,
     pub quv: Vec<[u32; 4]>,
+    /// 骨の重み。空にすれば以後の細分割で運ばない
     pub w: Vec<Vec<(u32, f32)>>,
+    /// v と同じ規則で細分割される別の座標（変形前の位置）
+    pub rest: Vec<V3>,
 }
 impl QuadMesh {
     /// 1段細分割。頂点の骨重みも同じ重みで配る
@@ -264,7 +268,49 @@ impl QuadMesh {
                 e.2 += 1;
             }
         }
-        let fp: Vec<V3> = self.q.iter().map(|q| q.iter().map(|&i| self.v[i as usize]).sum::<V3>() * 0.25).collect();
+        let smooth = |sv: &[V3]| -> Vec<V3> {
+            let fp: Vec<V3> = self.q.iter().map(|q| q.iter().map(|&i| sv[i as usize]).sum::<V3>() * 0.25).collect();
+            let mut fsum = vec![(V3::ZERO, 0u32); nv];
+            for (fi, q) in self.q.iter().enumerate() {
+                for &i in q {
+                    fsum[i as usize].0 += fp[fi];
+                    fsum[i as usize].1 += 1;
+                }
+            }
+            let mut esum = vec![(V3::ZERO, 0u32); nv];
+            let mut bsum = vec![(V3::ZERO, 0u32); nv];
+            for &(a, b) in &elist {
+                let m = (sv[a as usize] + sv[b as usize]) * 0.5;
+                let edge_n = edge[&(a, b)].2;
+                for i in [a, b] {
+                    esum[i as usize].0 += m;
+                    esum[i as usize].1 += 1;
+                    if edge_n == 1 {
+                        bsum[i as usize].0 += m;
+                        bsum[i as usize].1 += 1;
+                    }
+                }
+            }
+            let mut v = Vec::with_capacity(nv + elist.len() + nf);
+            for i in 0..nv {
+                let p = sv[i];
+                let n = fsum[i].1 as f32;
+                v.push(if fsum[i].1 == 0 {
+                    p
+                } else if bsum[i].1 >= 2 {
+                    p * 0.5 + bsum[i].0 / bsum[i].1 as f32 * 0.5
+                } else {
+                    (fsum[i].0 / n + esum[i].0 / esum[i].1 as f32 * 2.0 + p * (n - 3.0)) / n
+                });
+            }
+            v.extend(elist.iter().map(|&(a, b)| {
+                let e = &edge[&(a, b)];
+                let m = sv[a as usize] + sv[b as usize];
+                if e.2 == 2 { (m + fp[e.1[0] as usize] + fp[e.1[1] as usize]) * 0.25 } else { m * 0.5 }
+            }));
+            v.extend_from_slice(&fp);
+            v
+        };
         let mix = |ids: &[(u32, f32)]| -> Vec<(u32, f32)> {
             let mut o: Vec<(u32, f32)> = vec![];
             for &(i, k) in ids {
@@ -280,57 +326,16 @@ impl QuadMesh {
             }
             o
         };
-        // 頂点の周り
-        let mut fsum = vec![(V3::ZERO, 0u32); nv];
-        for (fi, q) in self.q.iter().enumerate() {
-            for &i in q {
-                fsum[i as usize].0 += fp[fi];
-                fsum[i as usize].1 += 1;
-            }
-        }
-        let mut esum = vec![(V3::ZERO, 0u32); nv];
-        let mut bsum = vec![(V3::ZERO, 0u32); nv];
-        for (&(a, b), e) in &edge {
-            let m = (self.v[a as usize] + self.v[b as usize]) * 0.5;
-            for i in [a, b] {
-                esum[i as usize].0 += m;
-                esum[i as usize].1 += 1;
-                if e.2 == 1 {
-                    bsum[i as usize].0 += m;
-                    bsum[i as usize].1 += 1;
-                }
-            }
-        }
-        let mut v = Vec::with_capacity(nv + elist.len() + nf);
-        let mut w = Vec::with_capacity(v.capacity());
-        for i in 0..nv {
-            let p = self.v[i];
-            let n = fsum[i].1 as f32;
-            v.push(if fsum[i].1 == 0 {
-                p
-            } else if bsum[i].1 >= 2 {
-                p * 0.5 + bsum[i].0 / bsum[i].1 as f32 * 0.5
-            } else {
-                (fsum[i].0 / n + esum[i].0 / esum[i].1 as f32 * 2.0 + p * (n - 3.0)) / n
-            });
-            w.push(self.w[i].clone());
-        }
-        let ew: Vec<(V3, Vec<(u32, f32)>)> = elist
-            .par_iter()
-            .map(|&(a, b)| {
-                let e = &edge[&(a, b)];
-                let m = self.v[a as usize] + self.v[b as usize];
-                let p = if e.2 == 2 { (m + fp[e.1[0] as usize] + fp[e.1[1] as usize]) * 0.25 } else { m * 0.5 };
-                (p, mix(&[(a, 0.5), (b, 0.5)]))
-            })
-            .collect();
-        for (p, x) in ew {
-            v.push(p);
-            w.push(x);
-        }
-        let fw: Vec<Vec<(u32, f32)>> = self.q.par_iter().map(|q| mix(&q.map(|i| (i, 0.25)))).collect();
-        v.extend_from_slice(&fp);
-        w.extend(fw);
+        let v = smooth(&self.v);
+        let rest = if self.rest.is_empty() { vec![] } else { smooth(&self.rest) };
+        let w = if self.w.is_empty() {
+            vec![]
+        } else {
+            let mut w = self.w.clone();
+            w.par_extend(elist.par_iter().map(|&(a, b)| mix(&[(a, 0.5), (b, 0.5)])));
+            w.par_extend(self.q.par_iter().map(|q| mix(&q.map(|i| (i, 0.25)))));
+            w
+        };
         // uv は面ごとに線形
         let mut uv = self.uv.clone();
         let mut euv: HashMap<(u32, u32), u32> = HashMap::new();
@@ -357,7 +362,7 @@ impl QuadMesh {
                 quv.push([t[k], et[k], ct, et[(k + 3) % 4]]);
             }
         }
-        QuadMesh { v, uv, q, quv, w }
+        QuadMesh { v, uv, q, quv, w, rest }
     }
     pub fn normals(&self) -> Vec<V3> {
         let mut n = vec![V3::ZERO; self.v.len()];
@@ -371,24 +376,26 @@ impl QuadMesh {
         n.par_iter_mut().for_each(|x| *x = x.norm());
         n
     }
-    /// 頂点に UV を1つずつ割り当てる（縫い目は最後の値）
-    pub fn vertex_uv(&self) -> Vec<V2> {
-        let mut o = vec![v2(0., 0.); self.v.len()];
-        for (q, t) in self.q.iter().zip(&self.quv) {
-            for k in 0..4 {
-                o[q[k] as usize] = self.uv[t[k] as usize];
-            }
-        }
-        o
-    }
+    /// 三角形化。UV の縫い目では頂点を複製し、attr[0..2]=uv、rest=変形前座標を付ける
     pub fn tris(&self) -> TriMesh {
+        let n = self.normals();
         let mut m = TriMesh::new();
-        m.v = self.v.clone();
-        m.n = self.normals();
-        m.tri = self.q.iter().flat_map(|&[a, b, c, d]| {
-            let v = |i: u32| self.v[i as usize];
-            if (v(a) - v(c)).len2() < (v(b) - v(d)).len2() { [[a, b, c], [a, c, d]] } else { [[a, b, d], [b, c, d]] }
-        }).collect();
+        let mut id: HashMap<(u32, u32), u32> = HashMap::with_capacity(self.v.len());
+        for (q, t) in self.q.iter().zip(&self.quv) {
+            let c: [u32; 4] = std::array::from_fn(|k| {
+                *id.entry((q[k], t[k])).or_insert_with(|| {
+                    m.v.push(self.v[q[k] as usize]);
+                    m.n.push(n[q[k] as usize]);
+                    m.rest.push(self.rest[q[k] as usize]);
+                    let u = self.uv[t[k] as usize];
+                    m.attr.push([u.x, u.y, 0.0, 0.0]);
+                    m.v.len() as u32 - 1
+                })
+            });
+            let v = |i: u32| m.v[i as usize];
+            let [a, b, c, d] = c;
+            if (v(a) - v(c)).len2() < (v(b) - v(d)).len2() { m.tri.extend([[a, b, c], [a, c, d]]) } else { m.tri.extend([[a, b, d], [b, c, d]]) }
+        }
         m
     }
 }

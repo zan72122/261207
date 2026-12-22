@@ -62,7 +62,7 @@ fn build2(ps: &mut [Prim], base: u32, max_leaf: usize) -> N2 {
         }
     }
     let n = ps.len();
-    if n <= 2 {
+    if n <= max_leaf.min(2) {
         return N2::Leaf(bb, base, n as u32);
     }
     let ext = cb.hi - cb.lo;
