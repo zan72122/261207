@@ -202,8 +202,18 @@ for r in range(R_):
 init=np.vstack(init); json.dump(dict(C=C_,R=R_,rv=rv,rw=rw.tolist(),pin=wp.ravel().tolist(),cone=cone,init=init.ravel().tolist()),open('build/cloth_in.json','w')); print(subprocess.run(['node','tools/settle.mjs'],capture_output=True,text=True))
 cl=np.fromfile('build/cloth_out.f4','f4').reshape(-1,3); out['cloth']=dict(x=cl,pin=wp,rw=rw[:,None],par=np.array([[C_,R_,rv,H]+cone]).T)
 # --- 花びらの重ね（布の (u,v,張り出し) 座標で持ち、布に追従）。瓦のように右の縁が必ず隣の左の縁の上に来る傾きを付け、内側の縁が突き抜けないようにする
-pet=acc(); PV=[];PA=[];PI=[];nv=0
+from scipy.spatial import cKDTree
+PV=[];PA=[];PI=[];nv=0; NR,NC=54,33
 for ly,(n_,L_,wd,off,ph_) in enumerate([(8,.66,.43,.009,.0),(8,.47,.38,.021,.5)]):
+    # 輪郭の幅。先は丸く、かすかにとがる
+    wf=lambda V: np.interp(V,[0,.12,.35,.6],[1.06,1.07,1.05,1.])*np.maximum(1-np.clip((V-.55)/.45,0,1)**1.8,0)**.70*wd/n_*(1.55 if ly==0 else 1.45)
     for k in range(n_):
-        a=(k+ph_+.5)/n_; Lk=L_*(1+.07*np.sin(k*2.3)); U,V=np.meshgrid(np.linspace(-1,1,33),np.linspace(0,1,40)**.80); w_=np.interp(V,[0,.12,.35,.6],[1.06,1.07,1.05,1.])*np.maximum(1-np.clip((V-.55)/.45,0,1)**1.8,0)**.85*wd/n_*(1.55 if ly==0 else 1.45); vv=.004+V*Lk; uu=a+U*w_*(1-.10*V); of=off*(.52+.48*s3_(V/.20))+(.0105,.0265)[ly]*s3_(V/.30)+.0098*U*(.36+.64*s3_(V/.30))+.0012+.010*V+.012*V*(U**2)+.030*np.clip(V-.72,0,1)**1.5+.004*np.cos(U*5)*V; PV.append(np.stack([uu%1,vv,of],-1).reshape(-1,3)); PA.append(np.stack([U*.5+.5,V,np.full_like(U,ly),np.full_like(U,rng.random())],-1).reshape(-1,4)); i=np.arange(1320).reshape(40,33); PI.append(tri(np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4))+nv); nv+=1320
+        a=(k+ph_+.5)/n_; Lk=L_*(1+.07*np.sin(k*2.3))
+        # 段は輪郭の長さで等間隔（先の丸みが角張らない）。縁までの距離も実寸で測って持たせる（金の縁の幅が先でも変わらない）
+        Vd=np.linspace(0,1,4001); mv=lambda V:(.004+V*Lk)*Ltot; mu_=lambda V,U:U*wf(V)*(1-.10*V)*np.interp((.004+V*Lk),np.linspace(0,1,len(circ)),circ)
+        X_=mu_(Vd,1.); Y_=mv(Vd); al=np.r_[0,np.cumsum(np.hypot(np.diff(X_),np.diff(Y_)))]; al=al/al[-1]*.62+Vd*.38; Vs=np.interp(np.linspace(0,1,NR),al,Vd); Vs[-1]=1.
+        Us=np.linspace(-1,1,NC); Us=Us*(1.18-.18*Us**2); U,V=np.meshgrid(Us,Vs); w_=wf(V)
+        T_=cKDTree(np.vstack([np.c_[X_,Y_],np.c_[-X_,Y_]])); ed_=T_.query(np.c_[mu_(V,U).ravel(),mv(V).ravel()])[0].reshape(V.shape); ed_[:,[0,-1]]=0; ed_[-1]=0; ed_=np.minimum(ed_,.03)
+        vv=.004+V*Lk; uu=a+U*w_*(1-.10*V); of=off*(.52+.48*s3_(V/.20))+(.0105,.0265)[ly]*s3_(V/.30)+.0098*U*(.36+.64*s3_(V/.30))+.0012+.010*V+.012*V*(U**2)+.030*np.clip(V-.72,0,1)**1.5+.004*np.cos(U*5)*V; rk=rng.random()
+        PV.append(np.stack([uu%1,vv,of],-1).reshape(-1,3)); PA.append(np.stack([U*.5+.5,V,np.full_like(U,ly+rk*.9),ed_],-1).reshape(-1,4)); i=np.arange(NR*NC).reshape(NR,NC); PI.append(tri(np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4))+nv); nv+=NR*NC
 out['petal']=dict(uv=np.vstack(PV),a=np.vstack(PA),i=np.vstack(PI)); print('petal',nv); pickle.dump(out,open('build/dress.pkl','wb'))

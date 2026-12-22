@@ -23,7 +23,7 @@ if os.path.exists('build/dress.pkl'):
         if n=='cloth':
             for k,v in m.items(): P.quant('cloth.'+k,v)
             continue
-        if n=='petal': P.quant('petal.p',m['uv']); P.quant('petal.a',m['a'],8); P.index('petal.i',m['i']); continue
+        if n=='petal': P.quant('petal.p',m['uv']); P.quant('petal.a',m['a'],16); P.index('petal.i',m['i']); continue
         order,i=reorder(m['p'],m['i']); P.quant(n+'.p',m['p'][order]); P.snorm(n+'.n',m['n'][order],16); P.index(n+'.i',i)
         P.raw(n+'.ji',m['ji'][order].astype('u1')); P.raw(n+'.jw',np.round(m['jw'][order]*255).astype('u1'),q=255)
         for k in ('a','b'):
