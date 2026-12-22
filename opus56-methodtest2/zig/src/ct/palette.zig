@@ -1,0 +1,62 @@
+//! 全色の宣言(OKLCH)。ここ以外に色の数値を書かない。
+const c = @import("../base/color.zig");
+pub const RGB = c.RGB;
+// ---- 建築 ----
+pub const snow = c.lch(0.930, 0.014, 228);
+pub const snow_deep = c.lch(0.840, 0.040, 232);
+pub const floor_ice = c.lch(0.800, 0.045, 225);
+pub const floor_vein = c.lch(0.905, 0.022, 220);
+pub const moss = c.lch(0.480, 0.085, 128);
+pub const soil = c.lch(0.420, 0.045, 75);
+// ---- 光 ----
+pub const sun = c.light(0.930, 0.050, 82, 18.5);
+pub const sky_zenith = c.light(0.740, 0.095, 246, 2.6);
+pub const sky_horizon = c.light(0.905, 0.045, 225, 3.2);
+pub const sky_warm = c.light(0.870, 0.070, 70, 4.2);
+pub const win_top = c.light(0.880, 0.060, 236, 3.0);
+pub const win_mid = c.light(0.945, 0.030, 220, 4.2);
+pub const win_low = c.light(0.875, 0.058, 58, 5.0);
+pub const candle = c.light(0.820, 0.110, 72, 84.0);
+pub const win_joint = c.lch(0.780, 0.060, 235);
+// ---- 氷の透過色(厚み→色) ----
+pub const ice_through = c.lch(0.780, 0.085, 218); // 60cm
+pub const ice_cloud = c.lch(0.830, 0.070, 226);
+pub const water_through = c.lch(0.800, 0.080, 205);
+// ---- 人物 ----
+pub const skin = c.lch(0.835, 0.052, 52);
+pub const skin_blush = c.lch(0.735, 0.105, 25);
+pub const skin_shadow = c.lch(0.700, 0.080, 42);
+pub const lip = c.lch(0.625, 0.135, 18);
+pub const lip_in = c.lch(0.500, 0.130, 20);
+pub const nail = c.lch(0.800, 0.075, 20);
+pub const sclera = c.lch(0.895, 0.014, 70);
+pub const sclera_pink = c.lch(0.720, 0.085, 25);
+pub const iris_out = c.lch(0.400, 0.075, 238);
+pub const iris_mid = c.lch(0.600, 0.095, 225);
+pub const iris_in = c.lch(0.660, 0.085, 95);
+pub const pupil = c.lch(0.100, 0.015, 280);
+pub const limbal = c.lch(0.200, 0.040, 255);
+pub const hair = c.lch(0.560, 0.090, 62);
+pub const hair_light = c.lch(0.720, 0.100, 76);
+pub const brow = c.lch(0.400, 0.030, 60);
+pub const lash = c.lch(0.120, 0.018, 45);
+// ---- 衣装 ----
+pub const satin = c.lch(0.860, 0.060, 5);
+pub const satin_low = c.lch(0.800, 0.088, 350);
+pub const satin_trim = c.lch(0.905, 0.040, 85);
+pub const tulle = c.lch(0.920, 0.032, 350);
+pub const gold = c.lch(0.840, 0.090, 78);
+pub const silver = c.lch(0.910, 0.014, 235);
+pub const pearl = c.lch(0.920, 0.022, 60);
+// ---- 春 ----
+pub const petal_pink = c.lch(0.800, 0.115, 0);
+pub const petal_rose = c.lch(0.680, 0.175, 8);
+pub const petal_yellow = c.lch(0.880, 0.155, 92);
+pub const petal_white = c.lch(0.950, 0.018, 95);
+pub const petal_violet = c.lch(0.620, 0.150, 300);
+pub const petal_blue = c.lch(0.680, 0.120, 262);
+pub const petal_coral = c.lch(0.760, 0.135, 38);
+pub const pollen = c.lch(0.800, 0.160, 80);
+pub const leaf = c.lch(0.560, 0.130, 135);
+pub const leaf_young = c.lch(0.720, 0.150, 125);
+pub const stem = c.lch(0.600, 0.120, 128);

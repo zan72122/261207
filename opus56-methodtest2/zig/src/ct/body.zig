@@ -1,0 +1,186 @@
+//! 首・肩・腕・手。プリンセス局所座標(cm)
+const vm = @import("../base/vm.zig");
+const sd = @import("sdf.zig");
+const pose = @import("pose.zig");
+const face = @import("face.zig");
+const sp = vm.sp;
+const V3 = pose.V3;
+
+pub const cut_y: f32 = 146.0; // 頭メッシュと胴メッシュの担当境界(両方 1.5cm 余分に作る)
+
+pub fn toHead(comptime T: type, p: vm.P3(T)) vm.P3(T) {
+    return p.subc(pose.head_o).toLocal(pose.head);
+}
+fn hw(comptime h: V3) V3 {
+    return comptime blk: {
+        @setEvalBranchQuota(10000);
+        break :blk pose.add(pose.head_o, pose.toWorld(pose.head, h));
+    };
+}
+fn mirror(comptime a: V3) V3 {
+    return .{ -a[0], a[1], a[2] };
+}
+
+fn neck(comptime T: type, p: vm.P3(T)) T {
+    const top = comptime hw(.{ 0, -3.5, -2.2 });
+    var d = sd.cone(T, p, .{ 0, 138, -3.6 }, top, 5.0, 4.45);
+    // 胸鎖乳突筋(耳の後ろ→胸骨)
+    const l = sd.cone(T, p, comptime hw(.{ 5.4, -4.6, -2.6 }), .{ 1.5, 140.6, 1.6 }, 1.25, 0.75);
+    const r = sd.cone(T, p, comptime hw(.{ -5.4, -4.6, -2.6 }), .{ -1.5, 140.6, 1.6 }, 1.25, 0.75);
+    d = vm.smin(d, @min(l, r), 1.5);
+    return d;
+}
+/// 胴の断面(ドレスの身頃もこの関数から作る)。y→半幅・前・後
+pub const tw: []const [2]f32 = &.{ .{ 86, 17.2 }, .{ 97, 16.9 }, .{ 104, 13.2 }, .{ 109, 11.7 }, .{ 114, 12.2 }, .{ 122, 13.9 }, .{ 129, 14.6 }, .{ 134, 14.2 }, .{ 138, 12.5 } };
+pub const tf: []const [2]f32 = &.{ .{ 86, 10.5 }, .{ 97, 10.4 }, .{ 104, 9.6 }, .{ 109, 9.0 }, .{ 114, 9.6 }, .{ 119, 11.4 }, .{ 124, 12.6 }, .{ 129, 10.8 }, .{ 134, 7.6 }, .{ 138, 4.8 } };
+pub const tb: []const [2]f32 = &.{ .{ 86, 12.4 }, .{ 97, 11.6 }, .{ 104, 8.2 }, .{ 109, 7.6 }, .{ 118, 8.8 }, .{ 128, 9.6 }, .{ 134, 9.2 }, .{ 138, 8.0 } };
+fn torso(comptime T: type, p: vm.P3(T)) T {
+    const y = vm.clamp(p.y, 86, 138);
+    const w = vm.curve1(tw, y);
+    const f = vm.curve1(tf, y);
+    const b = vm.curve1(tb, y);
+    const rz = vm.sel(p.z > sp(T, 0), f, b);
+    const a = p.x / w;
+    const c = p.z / rz;
+    const r = @sqrt(a * a + c * c);
+    const l = @sqrt(p.x * p.x + p.z * p.z);
+    const rad = l / @max(r, sp(T, 1e-3));
+    const over = @abs(p.y - y);
+    const d = (l - rad) * sp(T, 0.92);
+    return vm.sel(over > sp(T, 0), @sqrt(@max(d, sp(T, 0)) * @max(d, sp(T, 0)) + over * over) + @min(d, sp(T, 0)) * sp(T, 0), d);
+}
+fn shoulders(comptime T: type, p: vm.P3(T)) T {
+    const q = vm.P3(T).init(@abs(p.x), p.y, p.z);
+    // 僧帽筋〜三角筋
+    var d = sd.cone(T, q, .{ 2.5, 142.2, -4.4 }, .{ 11.5, 137.8, -3.4 }, 3.3, 2.7);
+    d = vm.smin(d, sd.ellipsoid(T, q.subc(.{ 14.6, 135.6, -2.2 }), .{ 4.2, 4.6, 4.4 }), 3.0);
+    // 鎖骨
+    d = vm.smin(d, sd.cone(T, q, .{ 1.6, 139.6, 3.0 }, .{ 12.6, 139.4, 0.2 }, 0.62, 0.55), 1.7);
+    // 胸の上部をなだらかに
+    d = vm.smin(d, sd.ellipsoid(T, q.subc(.{ 5.5, 131.0, 1.0 }), .{ 7.6, 7.0, 7.2 }), 3.0);
+    return d;
+}
+fn arm(comptime T: type, p: vm.P3(T), comptime a: pose.Arm) T {
+    var d = sd.cone(T, p, a.sh, a.el, 3.95, 3.15);
+    const m = comptime pose.mixp(a.el, a.wr, 0.30);
+    d = vm.smin(d, sd.cone(T, p, a.el, m, 3.05, 3.12), 1.2);
+    d = vm.smin(d, sd.cone(T, p, m, a.wr, 3.1, 2.15), 1.4);
+    return d;
+}
+
+// ---- 手 ----
+pub const Finger = struct { base: V3, spread: f32, flex: [3]f32, len: [3]f32, r: [4]f32 };
+const FK = struct { p: [4]V3, dir: [3]V3, up: [3]V3 };
+fn fk(comptime f: Finger) FK {
+    return comptime blk: {
+        @setEvalBranchQuota(100000);
+        var r: FK = undefined;
+        r.p[0] = f.base;
+        var ang: f32 = 0;
+        const k = 3.14159265 / 180.0;
+        for (0..3) |i| {
+            ang += f.flex[i] * k;
+            const cs = vm.cos(f.spread * k);
+            const sn = vm.sin(f.spread * k);
+            const dir: V3 = .{ sn * vm.cos(ang), -vm.sin(ang), cs * vm.cos(ang) };
+            r.dir[i] = dir;
+            r.up[i] = .{ sn * vm.sin(ang), vm.cos(ang), cs * vm.sin(ang) };
+            r.p[i + 1] = pose.add(r.p[i], pose.scl(dir, f.len[i]));
+        }
+        break :blk r;
+    };
+}
+fn finger(b: V3, s: f32, fl: [3]f32, l: f32, r: f32) Finger {
+    return .{ .base = b, .spread = s, .flex = fl, .len = .{ l * 0.50, l * 0.29, l * 0.21 }, .r = .{ r, r * 0.90, r * 0.82, r * 0.70 } };
+}
+/// 触れる右手: 指先をそっと伸ばす
+pub const hand_r = [4]Finger{
+    finger(.{ 2.55, 0.05, 8.4 }, 5, .{ 4, 12, 8 }, 7.4, 0.80),
+    finger(.{ 0.80, 0.20, 8.8 }, 1, .{ 12, 14, 8 }, 8.2, 0.82),
+    finger(.{ -0.95, 0.10, 8.4 }, -4, .{ 20, 18, 10 }, 7.6, 0.78),
+    finger(.{ -2.50, -0.15, 7.6 }, -10, .{ 24, 22, 12 }, 6.0, 0.68),
+};
+pub const thumb_r = [4]V3{ .{ 2.0, -0.9, 1.8 }, .{ 4.1, -2.0, 4.7 }, .{ 4.9, -2.9, 7.6 }, .{ 5.0, -3.5, 9.9 } };
+/// 左手: 力を抜いてゆるく曲げる
+pub const hand_l = [4]Finger{
+    finger(.{ 2.55, 0.05, 8.4 }, 6, .{ 10, 20, 12 }, 7.4, 0.80),
+    finger(.{ 0.80, 0.20, 8.8 }, 1, .{ 20, 26, 14 }, 8.2, 0.82),
+    finger(.{ -0.95, 0.10, 8.4 }, -4, .{ 28, 30, 16 }, 7.6, 0.78),
+    finger(.{ -2.50, -0.15, 7.6 }, -9, .{ 32, 30, 18 }, 6.0, 0.68),
+};
+pub const thumb_l = [4]V3{ .{ 2.0, -0.9, 1.8 }, .{ 4.2, -1.9, 4.5 }, .{ 5.0, -2.9, 7.3 }, .{ 5.0, -3.8, 9.5 } };
+
+/// q は手局所(親指側が +x になるよう左手は鏡映して渡す)。y=手の甲、z=指先
+fn hand(comptime T: type, q: vm.P3(T), comptime fs: [4]Finger, comptime th: [4]V3) T {
+    // 中手骨の束
+    var d = sd.cone(T, q, .{ 0.5, 0, -1.0 }, .{ 0.4, 0, 1.0 }, 2.0, 2.0);
+    // 手首は横長: 厚みを削る
+    inline for (fs) |f| {
+        const root = V3{ f.base[0] * 0.55, f.base[1] - 0.15, 1.2 };
+        d = vm.smin(d, sd.cone(T, q, root, .{ f.base[0], f.base[1] - 0.25, f.base[2] - 0.2 }, 1.15, 0.98), 0.9);
+    }
+    // 母指球・小指球
+    d = vm.smin(d, sd.ellipsoid(T, q.subc(.{ 1.9, -1.0, 3.6 }), .{ 1.35, 1.0, 2.5 }), 0.9);
+    d = vm.smin(d, sd.ellipsoid(T, q.subc(.{ -1.7, -0.9, 3.8 }), .{ 1.0, 0.9, 2.7 }), 0.8);
+    var fd = sp(T, 1e3);
+    inline for (fs) |f| {
+        const k = comptime fk(f);
+        var e = sd.cone(T, q, k.p[0], k.p[1], f.r[0], f.r[1]);
+        e = vm.smin(e, sd.cone(T, q, k.p[1], k.p[2], f.r[1], f.r[2]), 0.15);
+        e = vm.smin(e, sd.cone(T, q, k.p[2], comptime pose.sub(k.p[3], pose.scl(k.dir[2], f.r[3])), f.r[2], f.r[3]), 0.12);
+        // 関節のふくらみ
+        e = vm.smin(e, sd.sphere(T, q, comptime pose.add(k.p[1], pose.scl(k.up[0], 0.08)), f.r[1] * 1.03), 0.25);
+        fd = @min(fd, e);
+    }
+    d = vm.smin(d, fd, 0.75);
+    var t = sd.cone(T, q, th[0], th[1], 1.25, 0.98);
+    t = vm.smin(t, sd.cone(T, q, th[1], th[2], 0.92, 0.82), 0.35);
+    t = vm.smin(t, sd.cone(T, q, th[2], th[3], 0.80, 0.62), 0.2);
+    d = vm.smin(d, t, 0.85);
+    // 爪
+    d = @min(d, nails(T, q, fs, th));
+    return d;
+}
+fn nailFrame(comptime tip: V3, comptime dir: V3, comptime up: V3, comptime r: f32) struct { c: V3, m: pose.M3 } {
+    return comptime blk: {
+        const z = pose.norm(dir);
+        const x = pose.norm(pose.cross(up, z));
+        const y = pose.cross(z, x);
+        break :blk .{ .c = pose.add(pose.sub(tip, pose.scl(z, r * 0.62)), pose.scl(y, r * 0.60)), .m = .{ x, y, z } };
+    };
+}
+pub fn nails(comptime T: type, q: vm.P3(T), comptime fs: [4]Finger, comptime th: [4]V3) T {
+    @setEvalBranchQuota(100000);
+    var d = sp(T, 1e3);
+    inline for (fs) |f| {
+        const k = comptime fk(f);
+        const n = comptime nailFrame(k.p[3], k.dir[2], k.up[2], f.r[3]);
+        d = @min(d, sd.ellipsoidAt(T, q, n.c, n.m, .{ f.r[3] * 0.72, f.r[3] * 0.44, f.r[3] * 1.12 }));
+    }
+    const n = comptime nailFrame(pose.add(th[3], pose.scl(pose.norm(pose.sub(th[3], th[2])), 0.62)), pose.sub(th[3], th[2]), .{ 0.75, 0.65, 0.1 }, 0.62);
+    d = @min(d, sd.ellipsoidAt(T, q, n.c, n.m, .{ 0.50, 0.30, 0.78 }));
+    return d;
+}
+pub fn handLocalR(comptime T: type, p: vm.P3(T)) vm.P3(T) {
+    return p.subc(pose.arm_r.wr).toLocal(pose.arm_r.hand);
+}
+pub fn handLocalL(comptime T: type, p: vm.P3(T)) vm.P3(T) {
+    const q = p.subc(pose.arm_l.wr).toLocal(pose.arm_l.hand);
+    return vm.P3(T).init(-q.x, q.y, q.z);
+}
+pub fn trunk(comptime T: type, p: vm.P3(T)) T {
+    const d = vm.smin(face.skin(T, toHead(T, p)), neck(T, p), 1.7);
+    const b = vm.smin(torso(T, p), shoulders(T, p), 2.6);
+    return vm.smin(d, b, 2.8);
+}
+pub fn skinHead(comptime T: type, p: vm.P3(T)) T {
+    return @max(trunk(T, p), sp(T, cut_y - 1.5) - p.y);
+}
+pub fn skinBody(comptime T: type, p: vm.P3(T)) T {
+    var d = trunk(T, p); // 境界で頭側と同じ関数 = 継ぎ目の形が一致
+    var b = vm.smin(arm(T, p, pose.arm_r), hand(T, handLocalR(T, p), hand_r, thumb_r), 1.1);
+    d = vm.smin(d, b, 2.2);
+    b = vm.smin(arm(T, p, pose.arm_l), hand(T, handLocalL(T, p), hand_l, thumb_l), 1.1);
+    d = vm.smin(d, b, 2.2);
+    return @max(d, p.y - sp(T, cut_y + 1.5));
+}

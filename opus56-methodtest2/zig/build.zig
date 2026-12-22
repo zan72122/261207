@@ -1,0 +1,29 @@
+//! 焼成グラフ: 1物体 = 1焼き器。形を1つ直せば、その物体の焼き器だけが再コンパイル・再実行される。
+//!   zig build            … 反復用(同じ格子関数をネイティブで評価し、結果は mmap)
+//!   zig build -Dfinal    … 最終版(格子は Sema が評価、全データを @embedFile で実行ファイルに同梱)
+const std = @import("std");
+const objs = [_][]const u8{ "head", "body", "eyes", "cornea", "lash", "brow", "hair" };
+pub fn build(b: *std.Build) void {
+    const target = b.standardTargetOptions(.{});
+    const final = b.option(bool, "final", "comptime 焼き込み+同梱") orelse false;
+    const hf = b.option(f32, "hface", "顔の多角形化の格子(cm)") orelse 0.045;
+    const opt = b.addOptions();
+    opt.addOption(bool, "comptime_bake", final);
+    opt.addOption(bool, "embed", final);
+    opt.addOption(f32, "h_face", hf);
+    const exe = b.addExecutable(.{ .name = "icepalace", .root_module = b.createModule(.{ .root_source_file = b.path("src/main.zig"), .target = target, .optimize = .ReleaseFast }) });
+    exe.root_module.addOptions("opt", opt);
+    for (objs) |o| {
+        const e = b.addExecutable(.{ .name = b.fmt("bake_{s}", .{o}), .root_module = b.createModule(.{ .root_source_file = b.path(b.fmt("src/bake_{s}.zig", .{o})), .target = target, .optimize = .ReleaseFast }) });
+        e.root_module.addOptions("opt", opt);
+        const run = b.addRunArtifact(e);
+        const out = run.addOutputFileArg(b.fmt("{s}.bin", .{o}));
+        const inst = b.addInstallFile(out, b.fmt("bake/{s}.bin", .{o}));
+        b.getInstallStep().dependOn(&inst.step);
+        const only = b.step(o, "この物体だけ焼く");
+        only.dependOn(&inst.step);
+        if (final) exe.root_module.addAnonymousImport(o, .{ .root_source_file = out });
+    }
+    b.installArtifact(exe);
+    b.step("render", "描画器だけ").dependOn(&b.addInstallArtifact(exe, .{}).step);
+}
