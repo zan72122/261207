@@ -53,9 +53,12 @@ float specB(vec3 n,vec3 v,vec3 l,float rough,float f0){vec3 h=normalize(v+l);flo
 `;
 // 本描画だけ c/(1+max) に可逆圧縮して書き、MSAA の平均後に post で戻す（明るい窓を背にした輪郭がギザつかない）
 const ENC = f => f.replace(/void main\(\)/, 'void shade_()') + '\nvoid main(){shade_();if(uEnc>.5){vec3 c=max(oC.rgb,vec3(0.));oC.rgb=c/(1.+max(c.r,max(c.g,c.b)));}}';
+// 受け渡す値はすべて centroid 補間にする: 縁の画素で三角形の外へはみ出した値（ひだの縁の白黒の点線）を防ぐ。床だけは微分の滑らかさを優先して普通の補間
+const CEN = (s, q, on) => on ? s.replace(new RegExp('(^|[;}\\n])(\\s*)' + q + ' (vec[234]|float) ', 'g'), '$1$2centroid ' + q + ' $3 ') : s;
 export function mat(o) {
+  const cen = !(o.defines && o.defines.FLOORM);
   const u = {}; for (const k in U) u[k] = U[k]; Object.assign(u, o.uniforms || {});
-  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: 'precision highp float;precision highp sampler2D;uniform float uTime;\n' + o.vs, fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + ENC(o.fs), side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, defines: o.defines || {} });
+  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: 'precision highp float;precision highp sampler2D;uniform float uTime;\n' + CEN(o.vs, 'out', cen), fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + ENC(CEN(o.fs, 'in', cen)), side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, defines: o.defines || {} });
   m.uniformsNeedUpdate = true; return m;
 }
 export function makeNoise3() { // 周期 3Dノイズ 64^3 RGBA（R,G:滑らかな値ノイズ B:細かい A:点状の泡）

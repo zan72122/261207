@@ -59,26 +59,26 @@ export function buildDress(pk, P, parent) {
   for (let j = 0; j < NV - 1; j++) for (let i = 0; i < NU; i++) { const o = j * (NU + 1) + i; ix.set([o, o + NU + 1, o + 1, o + 1, o + NU + 1, o + NU + 2], q); q += 6; }
   g.setAttribute('position', new T.BufferAttribute(a, 4)); g.setIndex(new T.BufferAttribute(ix, 1));
   const u = { uCl: { value: tex } }, SV = SKIRT(C, R), sm = mat({ uniforms: u, side: T.DoubleSide, vs: SV.replace('uniform', 'out vec3 vP,vN,vT;out vec2 vU;out float vH;uniform') + `void main(){vec3 p,n,t;float h;skirt(position.xy,0.,1.,p,n,t,h);vP=p;vN=n;vT=t;vU=position.xy;vH=h;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fs: FAB + /* glsl */`in vec3 vP,vN,vT;in vec2 vU;in float vH;void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);bool bk=dot(gn,v)<0.;if(bk)gn=-gn;vec3 T=normalize(vT);float fd=smoothstep(3.5,1.,d);vec2 q=vec2(vU.x*3.0,vU.y);vec3 nq=vec3(q*vec2(8.,5.),1.);vec3 n=normalize(gn+(n3(nq).xyz-.5)*.10+(n3(nq*5.).xyz-.5)*.05*fd);
- float ao=mix(.34,1.,smoothstep(-1.15,.75,vH))*mix(.70,1.,smoothstep(0.,.10,vU.y));if(bk)ao*=.35;
+    fs: FAB + /* glsl */`in vec3 vP,vN,vT;in vec2 vU;in float vH;void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);float bk=smoothstep(.42,.62,-dot(gn,v));if(bk>.0)gn=-gn;{float k=dot(gn,v);if(k<.20)gn=normalize(gn+v*(.20-k)*.9);}/* 裏とみなすのは、はっきり裏を向いた所だけ。ひだの縁すれすれを裏扱いにすると、暗い点が並ぶ */ vec3 T=normalize(vT);float fd=smoothstep(3.5,1.,d);vec2 q=vec2(vU.x*3.0,vU.y);vec3 nq=vec3(q*vec2(8.,5.),1.);vec3 n=normalize(gn+(n3(nq).xyz-.5)*.10+(n3(nq*5.).xyz-.5)*.05*fd);
+ float ao=mix(.34,1.,smoothstep(-1.15,.75,vH))*mix(.70,1.,smoothstep(0.,.10,vU.y));ao*=mix(1.,.35,bk);
  vec3 alb=mix(F_ROSE,F_PINK,smoothstep(.0,.55,vU.y));alb=mix(alb,F_PALE,smoothstep(.45,1.,vU.y)*.8);
  // 裾の金糸の蔓と縁どり
  float x=vU.x*44.,y=(vU.y-.900)/.040;float w=fwidth(y)*.9+.01;float sn=sin(x*6.2832);float vine=abs(y-.42*sn);float em=smoothstep(.075+w,.02,vine);
  for(int k=0;k<2;k++){float c0=floor(x*2.+float(k)*.5)+.5-float(k)*.5;vec2 e=vec2(x*2.-c0,y-(.42*sin(c0*3.1416)+(k==0?.0:.0)));float sg=mod(floor(c0),2.)<.5?1.:-1.;vec2 l=vec2(e.x*.62,e.y+sg*.52);l=mat2(.8,.6*sg,-.6*sg,.8)*l;float lf=length(l*vec2(1.,2.1));em=max(em,smoothstep(.30+w,.22,lf)*.85);float r=length(vec2(e.x*.62,e.y-sg*.30));em=max(em,smoothstep(.10+w,.06,r));}
  em=max(em,smoothstep(.0045,.0015,abs(vU.y-.952)));em=max(em,smoothstep(.0085,.004,abs(vU.y-.975)));em*=smoothstep(.845,.86,vU.y);
- vec3 c=fabric(vP,n,gn,v,T,alb,ao,1.1,bk?.0:.12);vec3 sl=sunLight(vP+gn*.006,6.),E=irr(vP,gn);
+ vec3 c=fabric(vP,n,gn,v,T,alb,ao,1.1,.12*(1.-bk));vec3 sl=sunLight(vP+gn*.006,6.),E=irr(vP,gn);
  if(em>.01){vec3 gc=F_GOLD*E*.55*ao+envR(vP,reflect(-v,n),.35)*F_GOLD*.65*ao+sl*F_GOLD*(sat(dot(n,uSun))*.6+specB(n,v,uSun,.35,.7)*.6);c=mix(c,gc,em);}
- c+=sparkle(vec3(vU.x*3.1,vU.y*1.02,.3),n,v,sl,E,d)*smoothstep(.15,.9,vU.y)*(bk?0.:1.);oC=vec4(c,1.);}` });
+ c+=sparkle(vec3(vU.x*3.1,vU.y*1.02,.3),n,v,sl,E,d)*smoothstep(.15,.9,vU.y)*(1.-bk);oC=vec4(c,1.);}` });
   const dm = P.depthM(SV + 'void main(){vec3 p,n,t;float h;skirt(position.xy,position.z,1.,p,n,t,h);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}', u);
   const sk = new T.Mesh(g, sm); sk.frustumCulled = false; parent.add(sk); P.shadow.push({ src: sk, mat: dm });
   // --- 花びらの重ね
   const pg = new T.BufferGeometry(); { const p = pk.f32('petal.p'), n = p.length / 3, o = new Float32Array(n * 4); for (let i = 0; i < n; i++) { o[i * 4] = p[i * 3]; o[i * 4 + 1] = p[i * 3 + 1]; o[i * 4 + 2] = p[i * 3 + 2]; } pg.setAttribute('position', new T.BufferAttribute(o, 4)); pg.setAttribute('aA', new T.BufferAttribute(pk.f32('petal.a'), 4)); pg.setIndex(new T.BufferAttribute(pk.arr('petal.i'), 1)); }
   const PVS = SV.replace('uniform', 'in vec4 aA;out vec3 vP,vN,vT;out vec4 vA;out float vH;uniform') + `vec3 pp(vec2 d,out vec3 t,out float h){vec3 p,n;vec2 q=position.xy+d;float e=(aA.x*2.-1.);skirt(q,position.z+.006*sin(q.y*9.+aA.w*20.)*smoothstep(.3,1.,abs(e)),.72,p,n,t,h);return p;}
 void main(){vec3 t,t2;float h,h2;vec3 p=pp(vec2(0.),t,h),n;{vec3 q;skirt(position.xy,position.z,.72,q,n,t2,h2);}float e=aA.x*2.-1.;vec3 S=normalize(cross(t,n));n=normalize(n-S*e*.34*smoothstep(.1,.9,aA.y)+t*.28*smoothstep(.75,1.,aA.y)*-1.);vP=p;vN=n;vT=t;vA=aA;vH=h;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
-  const pm = mat({ uniforms: u, side: T.DoubleSide, vs: PVS, fs: FAB + /* glsl */`in vec3 vP,vN,vT;in vec4 vA;in float vH;void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);bool bk=!gl_FrontFacing;if(dot(gn,v)<0.)gn=-gn;vec3 T=normalize(vT);float e=vA.x*2.-1.,fd=smoothstep(3.5,1.,d);
+  const pm = mat({ uniforms: u, side: T.DoubleSide, vs: PVS, fs: FAB + /* glsl */`in vec3 vP,vN,vT;in vec4 vA;in float vH;void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);float bk=smoothstep(.42,.62,-dot(gn,v));if(bk>.0)gn=-gn;{float k=dot(gn,v);if(k<.20)gn=normalize(gn+v*(.20-k)*.9);}vec3 T=normalize(vT);float e=vA.x*2.-1.,fd=smoothstep(3.5,1.,d);
  float vein=sin(e*34.+sin(vA.y*6.)*e*5.);vec3 S=normalize(cross(T,gn));vec3 n=normalize(gn+S*vein*.035*fd+(n3(vec3(vA.xy*vec2(5.,8.),vA.w*7.)).xyz-.5)*.14);
  vec3 a0=vA.z<.5?F_PINK:F_PALE,a1=vA.z<.5?F_PALE:F_CREAM;vec3 alb=mix(a0,a1,smoothstep(.15,.85,vA.y));alb=mix(alb,F_LILAC,vA.w*.30);float rim=smoothstep(.86,.98,max(abs(e),vA.y*1.02-.03));alb*=1.-.05*smoothstep(.2,1.,vein)*fd;
- float ao=mix(.52,1.,smoothstep(-1.1,.6,vH))*mix(.75,1.,smoothstep(.0,.12,vA.y));if(bk)ao*=.6;vec3 c=fabric(vP,n,gn,v,T,alb,ao,.85,.75);vec3 E=irr(vP,gn),sl=sunLight(vP+gn*.006,6.);
+ float ao=mix(.52,1.,smoothstep(-1.1,.6,vH))*mix(.75,1.,smoothstep(.0,.12,vA.y));ao*=mix(1.,.6,bk);vec3 c=fabric(vP,n,gn,v,T,alb,ao,.85,.75);vec3 E=irr(vP,gn),sl=sunLight(vP+gn*.006,6.);
  c=mix(c,F_GOLD*(E*.6+sl*sat(dot(n,uSun))*.7)+envR(vP,reflect(-v,n),.35)*F_GOLD*.6,smoothstep(.95,.985,max(abs(e),vA.y))*.85);c+=sparkle(vec3(vA.xy*vec2(.5,.7),vA.w),n,v,sl,E,d)*.7;oC=vec4(c,1.);}` });
   const pt = new T.Mesh(pg, pm); pt.frustumCulled = false; parent.add(pt); P.shadow.push({ src: pt, mat: dm }); D.meshes = [sk, pt];
   // --- 靴
