@@ -303,12 +303,15 @@ function rhythm(ln) {
   if (up && (hi - lo > .26 || !peaks.length)) peaks.push(hiI);
   /* 1周期：長い線は、はじめの 4 秒ぶんを使う（指の本当の速さのまま） */
   const win = min(1, 4 / ln.T), pk = peaks.filter(p => p / NT <= win);
-  const nb = max(1, pk.length), cyc = clamp(ln.T * win, .42, 4.2);
+  const nb = max(1, pk.length);
+  /* 拍の並び（長い・短い）は指のまま。全体のテンポは指の速さに沿わせる：
+     角が多い線は山も多いので、そのままだと「ゆっくり描いたのに、せわしない」が起きる。速さから決まるテンポの前後 1.4 倍の中へ、なめらかに収める */
+  const calm = .32 * pow(10.6, ln.E), cyc = nb / (calm * exp(.32 * Math.tanh(Math.log(nb / max(.05, ln.T * win) / calm) / .32)));
   const g = new Float32Array(GAIT); let sum = 0;
   for (let i = 0; i < GAIT; i++) { g[i] = clamp(w[min(NT - 1, floor(i / GAIT * win * NT))], .05, 3); sum += g[i]; }
   for (let i = 0; i < GAIT; i++) g[i] = g[i] * GAIT / sum;
   ln.gait = g; ln.cyc = cyc; ln.beats = nb; ln.beatAt = pk.length ? pk.map(p => p / NT / win) : [.5];
-  ln.beat = clamp(cyc / nb, .24, 3.6);                          // 一拍の長さ（秒）
+  ln.beat = cyc / nb;                          // 一拍の長さ（秒）
   /* 一動作（谷から谷）ごとの区切り → 声の一音 */
   const cut = [0];
   for (let j = 0; j + 1 < peaks.length; j++) {
@@ -900,24 +903,28 @@ function readTune(ln) {
     const g = lerp(.24, .085, sat(ln.E / .62)), P = [0, .58, 1.0];
     return { notes: P.map((p, i) => ({ t: i * g, d: i < 2 ? g : g * 2.4, p: p, v: 1 })), span: g * 4 };
   }
-  const T = ln.T, fold = clamp(T / 3.2, 1, 1.7), N = 160, n = ln.n, raw = new Float64Array(N + 1);
+  const n = ln.n, N = 160, fold = clamp(ln.T / 3.2, 1, 1.7), T = ln.T / fold, raw = new Float64Array(N + 1);      // T=歌にかける時間
+  const unit = clamp(1.25 * pow(10.6, -ln.E), .13, .95);     // この速さにふさわしい一音の長さ（秒）。泳ぎの一拍の、およそ 4 割
   let k = 0; for (let i = 0; i <= N; i++) { const q = i / N; while (k < n - 2 && ln.t[k + 1] < q) k++; const d = ln.t[k + 1] - ln.t[k]; raw[i] = lerp(ln.y[k], ln.y[k + 1], d > 1e-9 ? sat((q - ln.t[k]) / d) : 1); }
-  const y = blur(raw, clamp(.035 / T * N, .8, 5)), th = max(18, .11 * (ln.y1 - ln.y0)), key = [];
+  const y = blur(raw, clamp(.018 / ln.T * N, .8, 3)), th = max(14, .11 * (ln.y1 - ln.y0)), key = [];
   let hi = y[0], lo = y[0], hiI = 0, loI = 0, dir = 0;
   for (let i = 1; i <= N; i++) {
     if (y[i] > hi) { hi = y[i]; hiI = i; } if (y[i] < lo) { lo = y[i]; loI = i; }
     if (dir >= 0 && hi - y[i] > th) { if (hiI > 3) key.push(hiI); dir = -1; lo = y[i]; loI = i; }
     else if (dir <= 0 && y[i] - lo > th) { if (loI > 3) key.push(loI); dir = 1; hi = y[i]; hiI = i; }
   }
-  for (const s of ln.syl) key.push(Math.round(s.t / T * N));      // 指が動きなおした所でも、音を言いなおす
+  for (const s of ln.syl) key.push(Math.round(s.t / ln.T * N));   // 指が動きなおした所でも、音を言いなおす
   key.push(0, N); key.sort((a, b) => a - b);
-  const gap = max(4, .085 * fold / T * N), at = [];
+  const gap = max(3, .5 * unit / T * N), at = [];
   for (const q of key) if (!at.length || q - at[at.length - 1] >= gap) at.push(q); else if (q === N && at.length > 1) at[at.length - 1] = N;
-  const notes = [], stretch = max(1, .115 * (at.length - 1) / (T / fold)), sp = T / fold * stretch;      // 一瞬の線でも、聞きとれる速さまでは伸ばす
-  for (let i = 0; i < at.length && notes.length < 10; i++) {
-    const t = at[i] / N * sp, end = i + 1 < at.length ? at[i + 1] / N * sp : t + clamp(.30 * sp, .16, .62); if (t > 3.5 && notes.length > 1) break;
-    let v = 1; const s = ln.syl.find(s => at[i] / N * T >= s.t - .01 && at[i] / N * T < s.t + s.d); if (s) v = clamp(s.v, .5, 2);
-    notes.push({ t, d: end - t, p: clamp((ln.cy - y[at[i]]) / 1000 * 2.7, -1.15, 1.15), v });
+  if (at.length < 2) at.push(N);                             // ぴっ、と一瞬の線も、始まりと終わりの2音。上へはらえば上がり、下へはらえば下がる
+  /* 長い坂は、この速さにふさわしい長さの音に分けて登る。ゆっくりなら のびのび、速ければ ころころ */
+  const st = []; for (let i = 0; i + 1 < at.length; i++) { const m = clamp(Math.round((at[i + 1] - at[i]) / N * T / (1.25 * unit)), 1, 5); for (let j = 0; j < m; j++) st.push(Math.round(lerp(at[i], at[i + 1], j / m))); } st.push(N);
+  const mean = T / (st.length - 1), one = max(.115, unit * exp(.30 * Math.tanh(Math.log(mean / unit) / .30))), sp = one * (st.length - 1), notes = [];   // 一瞬の線でも、聞きとれる速さまでは伸ばす
+  for (let i = 0; i < st.length && notes.length < 10; i++) {
+    const t = st[i] / N * sp, end = i + 1 < st.length ? st[i + 1] / N * sp : t + clamp(1.25 * one, .16, .95); if (t > 3.5 && notes.length > 1) break;
+    const q = st[i] / N * ln.T, s = ln.syl.find(s => q >= s.t - .01 && q < s.t + s.d), v = s ? clamp(s.v, .5, 2) : 1;
+    notes.push({ t, d: end - t, p: clamp((ln.cy - y[st[i]]) / 1000 * 2.7, -1.15, 1.15), v });
   }
   return { notes, span: sp };
 }
