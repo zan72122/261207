@@ -8,3 +8,4 @@ void buildMaterials(World&w);
 void buildSky(World&w); void buildLake(World&w); void buildLand(World&w); void buildFrost(World&w,vec3 cam,vec3 look);
 void buildSleigh(World&w); void buildFoxes(World&w); void buildPrincess(World&w,int parts); void buildAir(World&w);
 inline float env01(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides, never set in final renders
+constexpr float TRACE_Y=.425f,TRACE_Z=1.225f; // cross-bar between the runner volutes: the traces are tied here

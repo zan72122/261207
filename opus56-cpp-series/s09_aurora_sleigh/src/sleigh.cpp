@@ -53,6 +53,11 @@ void buildSleigh(World&w){Scene&S=w.s;
       for(int e=-1;e<=1;e+=2){std::vector<vec3> s;for(int i=0;i<=26;i++){float t=i/26.f;float a=(e>0?0:PI)+e*(-.6f+t*2*PI*.95f);float R=.075f*std::pow(.28f,t);s.push_back({mix(x,sg*.31f,t*.6f),.155f+.045f*t+R*std::sin(a),z+e*(.095f+.0f)-(e)*.02f*t+R*std::cos(a)});}G.append(tube(s,[](float t){return .0072f*(1-.4f*t);},70,10));}}
     }
   for(float z:{-.62f,-.04f,.52f}){G.append(tube({{-.36f,.105f,z},{-.18f,.135f,z},{0,.145f,z},{.18f,.135f,z},{.36f,.105f,z}},[](float){return .0095f;},60,12));}
+  // turned bar joining the eyes of the two volutes; every trace ends in a ring on it
+  {G.append(tube({{-.372f,TRACE_Y,TRACE_Z},{-.18f,TRACE_Y,TRACE_Z},{0,TRACE_Y,TRACE_Z},{.18f,TRACE_Y,TRACE_Z},{.372f,TRACE_Y,TRACE_Z}},[](float t){float x=std::fabs(t*2-1);return .0082f+.0045f*std::exp(-sqr(x/.05f))+.0030f*std::exp(-sqr((x-.92f)/.035f));},240,16));
+   Mesh knob=lathe({{.0085f,-.012f},{.0140f,-.009f},{.0165f,-.003f},{.0140f,.004f},{.0190f,.010f},{.0215f,.018f},{.0180f,.027f},{.0090f,.033f},{1e-4f,.035f}},28),col=lathe({{.0082f,-.0075f},{.0125f,-.0055f},{.0125f,.0055f},{.0082f,.0075f}},24);
+   for(int sg=-1;sg<=1;sg+=2)G.append(knob,xfAlign({sg*.366f,TRACE_Y,TRACE_Z},{(float)sg,0,0},1.f,0));
+   for(float x:{-.285f,-.115f,-.045f,.045f,.115f,.285f}){for(int e=-1;e<=1;e+=2)G.append(col,xfAlign({x+e*.0125f,TRACE_Y,TRACE_Z},{1,0,0},1.f,0));std::vector<vec3> r;for(int i=0;i<24;i++){float a=2*PI*i/24;r.push_back({x,TRACE_Y+.0155f*std::sin(a),TRACE_Z+.0045f+.0175f*std::cos(a)});}G.append(sweep(r,[](float,float th){return vec2(.0030f*std::cos(th),.0030f*std::sin(th));},60,10,true));}}
   S.add(St,mStl);
   // seat cushion
   {Mesh c=gridMesh(70,60,[](float u,float v){float x=(u*2-1),z=(v*2-1);float ed=std::pow(std::max(0.f,1-std::pow(std::fabs(x),6.f)),.35f)*std::pow(std::max(0.f,1-std::pow(std::fabs(z),6.f)),.35f);float tf=std::pow(std::fabs(std::sin(u*PI*5)*std::sin(v*PI*4)),.4f);float zb=ZC-hab(SEAT)*.955f,Z=mix(zb,-.06f,.5f*(z+1)),X=x*std::max(.004f,sideX(Z,SEAT)-.030f);return vec3(X,SEAT-.09f+ed*(.085f+.022f*tf),Z);});c.normals();if(c.N[c.N.size()/2].y<0){for(auto&f:c.F)std::swap(f[1],f[2]);c.normals();}S.add(c,mVel);}

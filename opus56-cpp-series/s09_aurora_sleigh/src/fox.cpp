@@ -96,7 +96,7 @@ void buildFoxes(World&w){Scene&S=w.s;
   }
   // traces: from the girth rings back to the sleigh; the leader pulls between the pair
   auto rope=[&](vec3 a,vec3 b,float sag,float r){std::vector<vec3> p;for(int i=0;i<=16;i++){float t=i/16.f;p.push_back(mix(a,b,t)-vec3(0,sag*4*t*(1-t),0));}strap.append(sweep(p,[=](float t,float th){float q=r*(1+.10f*std::sin(th*2+t*900));return vec2(q*std::cos(th),q*std::sin(th));},700,8));};
-  for(int k=0;k<2;k++)for(int s=0;s<2;s++)rope(gFoxRing[k][s],{(k?-.20f:.20f)+(s?-.10f:.10f),.40f,1.02f},.03f,.0042f);
-  rope(gFoxRing[2][0],{.10f,.40f,1.03f},.05f,.0042f);rope(gFoxRing[2][1],{-.10f,.40f,1.03f},.05f,.0042f);
+  for(int k=0;k<2;k++)for(int s=0;s<2;s++)rope(gFoxRing[k][s],{(k?-.20f:.20f)+(s?-.085f:.085f),TRACE_Y,TRACE_Z+.012f},.03f,.0042f);
+  rope(gFoxRing[2][0],{.045f,TRACE_Y,TRACE_Z+.012f},.05f,.0042f);rope(gFoxRing[2][1],{-.045f,TRACE_Y,TRACE_Z+.012f},.05f,.0042f);
   S.add(strap,mLea);S.add(gold,w.mGold);printf("foxes done\n");
 }
