@@ -28,8 +28,8 @@ fn hash3(p: V3) -> [f32; 4] {
         (s >> 8) as f32 / 16_777_216.0
     })
 }
-/// 雪粒のきらめき: 升ごとに、たまたま鏡のように向いた結晶面
-fn with_glint(s: &mut Scene, base: MatId, cell: f32, rate: f32) -> MatId {
+/// 雪粒のきらめき: 升ごとに、たまたま鏡のように向いた結晶面。`dry` が偽の所（濡れた岸や水の底）には無い
+fn with_glint(s: &mut Scene, base: MatId, cell: f32, rate: f32, dry: fn(&Hit) -> bool) -> MatId {
     let g = s.opaque(move |h| {
         let r = hash3(h.p / cell);
         let f = Frame::from_n(h.ns);
@@ -39,7 +39,7 @@ fn with_glint(s: &mut Scene, base: MatId, cell: f32, rate: f32) -> MatId {
         m.metal = 0.9;
         m
     });
-    s.mat(Material::Blend(Box::new(move |h| if h.foot < cell * 1.6 && hash3(h.p / cell)[0] < rate { 1.0 } else { 0.0 }), g, base))
+    s.mat(Material::Blend(Box::new(move |h| if h.foot < cell * 1.6 && dry(h) && hash3(h.p / cell)[0] < rate { 1.0 } else { 0.0 }), g, base))
 }
 /// 雪の壁
 pub fn snow_wall(s: &mut Scene) -> MatId {
@@ -55,7 +55,7 @@ pub fn snow_wall(s: &mut Scene) -> MatId {
         m.sheen_col = oklch(0.95, 0.02, 220.0).albedo();
         m
     });
-    with_glint(s, b, 0.0024, 0.006)
+    with_glint(s, b, 0.0024, 0.006, |_| true)
 }
 /// 雪床。水際は濡れて灰青の氷に、流れの底は小石混じり
 pub fn snow_floor(s: &mut Scene) -> MatId {
@@ -78,7 +78,7 @@ pub fn snow_floor(s: &mut Scene) -> MatId {
         m.spec = lerp(0.5, 1.0, wet);
         m
     });
-    with_glint(s, b, 0.0022, 0.010)
+    with_glint(s, b, 0.0022, 0.010, |h| h.attr[0] > 0.17)
 }
 /// 氷塊の内部。`cloud`=濁りの強さ
 pub fn ice_medium(s: &mut Scene, tint: Oklch, depth: f32, scatter: f32, dens: impl Fn(V3) -> f32 + Send + Sync + 'static) -> MedId {

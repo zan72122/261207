@@ -416,6 +416,7 @@ pub fn run(a: &Args) {
     if let Some(v) = a.get("pick") {
         for v in v.split(';') {
             let q: Vec<f32> = v.split(',').map(|x| x.parse().expect("--pick")).collect();
+            assert!(q.len() == 2 && q.iter().all(|x| (0.0..=1.0).contains(x)), "--pick は画面比（0〜1）で x,y: {v}");
             println!("== {v}");
             let mut r = rig.ray(q[0] * w as f32, q[1] * h as f32, v2(0.5, 0.5));
             for _ in 0..8 {
