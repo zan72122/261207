@@ -11,7 +11,8 @@ P.h['rig']=dict(bones=d['bones'],J=[d['J'][b].tolist() for b in d['bones']],Jt=[
 if os.path.exists('build/hair.pkl'):
     h=pickle.load(open('build/hair.pkl','rb'))
     for n,m in h.items():
-        order,i=reorder(m['p'],m['i']); P.quant(n+'.p',m['p'][order]); P.snorm(n+'.n',m['n'][order],8); P.index(n+'.i',i)
+        order,i=reorder(m['p'],m['i']) if n!='hlock' else (np.arange(len(m['p'])),m['i']) # 毛束は「3点×節」の並びのまま（実行時に節を間引くため）
+        P.quant(n+'.p',m['p'][order]); P.snorm(n+'.n',m['n'][order],8); P.index(n+'.i',i)
         for k in ('t',): 
             if k in m: P.snorm(n+'.t',m['t'][order],8)
         for k in ('a','b','c','w'):
