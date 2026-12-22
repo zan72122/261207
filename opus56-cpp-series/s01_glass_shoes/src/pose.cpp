@@ -60,7 +60,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   {vec3 an=wearShoe(H,".L",wi);float r=legIK(H,".L",an,wd(vec3(0,1,0)+fw*.9f+lf*.12f));printf("left leg reach %.2f\n",r);}
   {vec3 a=seat+fw*.20f-lf*.10f;a.y=.11f;legIK(H,".R",wi.pt(a),wd(vec3(0,.6f,0)+fw-lf*.15f));}
   // right hand: open palm carrying the other shoe
-  const vec3 pn=normalize(vec3(E("PNX",.10f),1,E("PNZ",.10f)));vec3 fd(E("FDX",-.88f),E("FDY",.06f),E("FDZ",.47f));fd=normalize(fd-pn*dot(fd,pn));const vec3 wr(E("WRX",-.185f),E("WRY",.985f),E("WRZ",.300f));
+  const vec3 pn=normalize(vec3(E("PNX",.10f),1,E("PNZ",.10f)));vec3 fd(E("FDX",-.88f),E("FDY",.06f),E("FDZ",.47f));fd=normalize(fd-pn*dot(fd,pn));const vec3 wr(E("WRX",-.272f),E("WRY",.965f),E("WRZ",.250f));
   armIK(H,".R",wi.pt(wr),wd(vec3(-.25f,-1.f,-.15f)-lf*.35f),wd(fd),wd(pn));setCurl(H,".R",2,2,8,6,3);setCurl(H,".R",3,3,8,6,1);setCurl(H,".R",4,3,9,7,-2);setCurl(H,".R",5,0,10,8,-6);setCurl(H,".R",1,6,10,14);
   H.skin();settleHeld(H,wr+fd*E("HEEL",.036f)+pn*.01f,fd,pn);
   // eyes
