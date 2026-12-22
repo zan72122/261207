@@ -3,6 +3,7 @@
 mod bvh;
 mod bvh_ray;
 mod cache;
+mod check;
 mod cloth;
 mod color;
 mod math;
@@ -36,6 +37,7 @@ fn main() {
     match cmd.as_str() {
         "preview" => preview::run(&args),
         "render" => stage::run(&args),
+        "check" => check::run(&args),
         "develop" => stage::redevelop(&args),
         _ => eprintln!("使い方: icepalace preview --part head|... [--w 800 --h 1000 --spp 16 --yaw 0]"),
     }

@@ -170,14 +170,6 @@ pub fn column(cell: f32) -> TriMesh {
         let sh = v2(p.x - c.x, p.z - c.z).len() - 0.078;
         let core = r - 0.225;
         let mut d = smax(smin(sh, core, 0.02), (p.y - 2.0).abs() - 2.05, 0.02);
-        // 蔓のように巻く細い帯
-        let tw = {
-            let ph = a - p.y * 2.1;
-            let w = (ph / TAU * 2.0).rem_euclid(1.0) - 0.5;
-            let arc = w * TAU / 2.0 * 0.29 * 0.55;
-            v2(arc, r - 0.292).len() - 0.022
-        };
-        d = smin(d, tw.max((p.y - 2.0).abs() - 1.42), 0.015);
         // 台座
         let sqd = |h: f32, y: f32, hh: f32, b: f32| boxr(p - v3(0., y, 0.), v3(h, hh, h), b);
         d = smin(d, sqd(0.40, 0.10, 0.10, 0.015), 0.01);

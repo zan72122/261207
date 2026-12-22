@@ -103,26 +103,34 @@ pub fn swan(cell: f32) -> TriMesh {
     m.rest.clear();
     m.attr = vec![[0.0; 4]; m.v.len()];
     let own = m.v.len();
-    // 翼: 半ば掲げた羽根を3列
+    // 翼: 肩から背へ掲げ、羽根は後ろへ流れて重なる（前縁の骨に沿って3列）
     let mut r = Rng::new(3);
     for side in [1.0f32, -1.0] {
-        for (row, n, l0, l1, w, lift) in [(0, 13, 0.50, 0.34, 0.050, 0.0), (1, 12, 0.35, 0.24, 0.046, 0.022), (2, 10, 0.21, 0.15, 0.040, 0.040)] {
+        // 前縁: 肩 → 持ち上がった手首 → 後ろへ折れる翼先
+        let lead = [v3(-0.215, 0.205, 0.130), v3(-0.205, 0.330, 0.172), v3(-0.120, 0.435, 0.190), v3(0.000, 0.470, 0.180), v3(0.110, 0.455, 0.160)];
+        let lead: Vec<V3> = lead.iter().map(|p| v3(p.x, p.y, p.z * side)).collect();
+        // (枚数, 長さ前, 長さ後, 幅, 外への浮き, 沈み込み)
+        for (row, n, l0, l1, w, lift) in [(0, 15, 0.30, 0.50, 0.047, 0.0), (1, 14, 0.20, 0.33, 0.043, 0.011), (2, 13, 0.12, 0.19, 0.037, 0.021)] {
             for i in 0..n {
                 let t = i as f32 / (n - 1) as f32;
-                // 翼の付け根の弧（肩→背）
-                let base = v3(lerp(-0.190, 0.120, t), lerp(0.245, 0.270, t) + 0.030 * (t * PI).sin(), side * (0.135 + 0.018 * (t * PI).sin() + lift * 0.6));
-                // 前の羽根ほど立つ
-                let el = lerp(1.38, 0.30, t.powf(0.9)) + r.n() * 0.015;
-                // 前は短く、後ろへ行くほど長い（掲げた翼の輪郭）
-                let len = lerp(l1 * 0.62, l0, t.powf(0.75)) * r.r(0.97, 1.03);
-                let dir = v3(el.cos(), el.sin(), side * (0.20 - 0.10 * t)).norm();
-                let nrm = v3(-0.10, 0.05, side).norm();
+                let base = catmull(&lead, lerp(0.02, 0.98, t)) + v3(0.0, 0.0, side * lift);
+                // 根元の羽根は体に沿って低く、翼先ほど上へ反る
+                let el = lerp(-0.42, 0.36, t.powf(0.8)) + r.n() * 0.012;
+                let len = lerp(l0, l1, t.powf(0.7)) * r.r(0.97, 1.03);
+                let dir = v3(el.cos(), el.sin(), side * lerp(-0.02, -0.16, t)).norm();
+                let nrm = v3(0.02, 0.16, side).norm();
                 let fr = Frame::from_nt(nrm, dir);
-                let x = Xf::new(M3 { c: [fr.u, fr.v, fr.w] }, base + v3(0., 0., side * lift));
-                m.append(&feather(len, w, -0.10, 0.0050).transformed(&x));
+                let x = Xf::new(M3 { c: [fr.u, fr.v, fr.w] }, base);
+                m.append(&feather(len, w, -0.06, 0.0046).transformed(&x));
             }
             let _ = row;
         }
+        // 前縁の丸い肩羽
+        let pts: Vec<V3> = (0..=30).map(|k| catmull(&lead, k as f32 / 30.0)).collect();
+        let rad: Vec<f32> = (0..=30).map(|k| { let t = k as f32 / 30.0; 0.030 * (1.0 - 0.72 * t) + 0.004 }).collect();
+        let mut arm = TriMesh::tube(&pts, &rad, 20);
+        arm.attr = vec![[0.0; 4]; arm.v.len()];
+        m.append(&arm);
     }
     // 尾羽
     for i in 0..9 {

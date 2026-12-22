@@ -25,12 +25,12 @@ pub fn melt_path() -> Vec<V3> {
 /// 溶け具合 0..1（彫刻座標）。形・霜・濡れの全部がこれを使う
 pub fn melt(p: V3) -> f32 {
     let path = melt_path();
-    let n = 0.05 * fbm(p * 9.0, 3);
+    let n = 0.055 * fbm(p * 11.0, 3);
     let mut m = 0.0f32;
     for i in 0..path.len() - 1 {
         let (t, d) = seg_closest(p, path[i], path[i + 1]);
         let s = (i as f32 + t) / (path.len() - 1) as f32;
-        let w = lerp(0.20, 0.115, s);
+        let w = lerp(0.125, 0.060, s);
         m = m.max(1.0 - sstep(w * 0.45, w * 1.25, d + n));
     }
     m
@@ -345,6 +345,11 @@ pub fn build_in(cell: f32, bb: Aabb) -> TriMesh {
     let mut m = mesh(&f, bb, cell, 1.5);
     m.attr = m.v.par_iter().map(|p| [melt(*p), 0.0, 0.0, 0.0]).collect();
     m
+}
+/// 目の位置（彫刻座標）と半径。濃い青の氷の珠をはめる
+pub fn eyes() -> [(V3, f32); 2] {
+    let x = head_xf();
+    [1.0f32, -1.0].map(|s| (x.p(v3(0.128 - 0.0, 0.001, s * 0.0735)), 0.0232))
 }
 /// 垂れかけの滴の根元と長さ・太さ（彫刻座標）
 pub fn drips() -> Vec<(V3, f32, f32)> {

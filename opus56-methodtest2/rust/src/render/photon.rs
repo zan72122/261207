@@ -33,14 +33,15 @@ pub fn spectrum(t: f32) -> Rgb {
     rgb(r / 0.7796, gr / 0.8099, b / 0.8165)
 }
 impl PhotonMap {
-    /// 太陽から `target` の箱へ向けて n 個打つ。`spread` は分散の誇張率
-    pub fn shoot(s: &Scene, sun: LightId, targets: &[Aabb], n: usize, radius: f32, spread: f32) -> PhotonMap {
+    /// 太陽から `targets` の箱へ向けて n 個ずつ打つ。箱ごとの数は分散の誇張率（0 なら色に分けない）
+    pub fn shoot(s: &Scene, sun: LightId, targets: &[(Aabb, f32)], n: usize, radius: f32) -> PhotonMap {
         let l = &s.lights[sun.0 as usize];
         let LightShape::Sun { dir, cos_max } = l.shape else { panic!("太陽ではない") };
         let irr = l.emit.get() * (TAU * (1.0 - cos_max));
         let f = Frame::from_n(dir);
         let mut ph: Vec<Photon> = vec![];
-        for (ti, bb) in targets.iter().enumerate() {
+        for (ti, (bb, spread)) in targets.iter().enumerate() {
+            let spread = *spread;
             // 箱を太陽方向へ投影した長方形
             let (mut lo, mut hi) = (v2(1e9, 1e9), v2(-1e9, -1e9));
             for k in 0..8 {
@@ -156,6 +157,9 @@ fn trace_one(s: &Scene, o: V3, d: V3, mut w: Rgb, spread: f32, r: &mut Rng) -> O
                     }
                 }
                 let l = *lam.get_or_insert_with(|| {
+                    if spread == 0.0 {
+                        return 0.45;
+                    }
                     let l = r.f();
                     w = w * spectrum(l);
                     l

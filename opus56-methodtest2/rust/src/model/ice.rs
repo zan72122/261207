@@ -160,7 +160,7 @@ pub fn unicorn_mat(s: &mut Scene, med: MedId) -> MatId {
                 rough: lerp(0.015, 0.34, dry),
                 ior: 1.31,
                 ns: n,
-                frost: 0.66 * k * sstep(0.02, 0.9, dry),
+                frost: 0.60 * k * sstep(0.02, 0.9, dry),
                 frost_col: oklch(0.965, 0.012, 215.0).albedo(),
                 frost_back: 0.5,
                 tint: Rgb::ONE,

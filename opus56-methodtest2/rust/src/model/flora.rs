@@ -277,7 +277,7 @@ pub fn plant() -> Vec<Plant> {
     let mut o = vec![];
     let mut taken: Vec<(V2, f32)> = vec![];
     let foot = v2(PRINCESS.x, PRINCESS.z);
-    let mut put = |g: &mut Rng, kind: Kind, x: f32, z: f32, open: f32, r: f32, sc: f32, o: &mut Vec<Plant>, taken: &mut Vec<(V2, f32)>| {
+    let put = |g: &mut Rng, kind: Kind, x: f32, z: f32, open: f32, r: f32, sc: f32, o: &mut Vec<Plant>, taken: &mut Vec<(V2, f32)>| {
         let p = v2(x, z);
         // 台座と裾の下には生やさない
         if (x - PED.x).abs() < 1.27 && (z - PED.z).abs() < 0.75 || (p - foot).len() < 0.66 {

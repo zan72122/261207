@@ -27,8 +27,8 @@ pub fn shots() -> Vec<Shot> {
     vec![
         Shot { name: "hall", cam: cam(v3(-0.55, 1.66, 6.5), v3(0.16, 1.52, 0.0), 42.0, v3(0.0, 1.4, 0.0), 0.010), w: 2560, h: 1440, grade: g },
         Shot { name: "portrait", cam: cam(v3(1.15, 1.62, 2.1), face + v3(0.155, -0.075, 0.0), 22.5, face, 0.010), w: 1440, h: 1800, grade: Grade { ev: -0.35, ..g } },
-        Shot { name: "touch", cam: cam(v3(-0.75, 1.75, 2.3), v3(0.02, 1.62, -0.25), 26.0, v3(-0.05, 1.6, -0.25), 0.012), w: 2160, h: 1440, grade: g },
-        Shot { name: "bloom", cam: cam(v3(-0.45, 0.52, 4.1), v3(0.10, 0.12, 1.7), 34.0, v3(0.0, 0.05, 2.2), 0.012), w: 2160, h: 1440, grade: g },
+        Shot { name: "touch", cam: cam(v3(0.12, 1.66, 2.25), v3(0.02, 1.585, -0.25), 28.0, v3(-0.05, 1.6, -0.22), 0.010), w: 2160, h: 1440, grade: g },
+        Shot { name: "bloom", cam: cam(v3(-0.98, 0.40, 3.55), v3(0.02, 0.21, 1.2), 34.0, v3(-0.45, 0.1, 2.35), 0.009), w: 2160, h: 1440, grade: g },
     ]
 }
 /// 造形の細かさ。1.0 が仕上げ
@@ -47,7 +47,8 @@ const PROPS: &str = include_str!("model/props.rs");
 pub struct Built {
     pub s: Scene,
     pub sun: LightId,
-    pub caustic: Vec<Aabb>,
+    /// 集光を打つ箱と、分散の誇張率
+    pub caustic: Vec<(Aabb, f32)>,
 }
 pub fn build(d: Detail, a: &Args) -> Built {
     let mut s = Scene::default();
@@ -88,6 +89,12 @@ pub fn build(d: Detail, a: &Args) -> Built {
     let g = s.geom(Geom::mesh(cached("tracery", &[HALL], c, || hall::tracery(c))));
     for z in hall::bays() {
         s.add("組紐", g, Xf::translate(v3(-WALL_X - 0.12, 2.05, z)), &[rib]);
+        // 右の高窓の桟。王女に日差しを落とす手前の窓だけは空けておく
+        if z < 1.0 {
+            let k = M3::scale(V3::splat(1.30));
+            s.add("窓の組紐", g, Xf::new(k, v3(WALL_X + 0.35, 3.55, z)), &[rib]);
+            s.add("窓の組紐", g, Xf::new(M3::scale(v3(1.1, 0.82, 1.12)), v3(WALL_X + 0.35, 5.45, z)), &[rib]);
+        }
     }
     // 奥の氷レンガ窓
     let bmed = ice::ice_medium(&mut s, oklch(0.90, 0.045, 218.0), 0.34, 2.6, |p| sat(0.25 + 1.1 * tile().get(p * 4.0)[0] + 0.6 * (tile().get(p * 5.0)[1] - 0.6).max(0.0)));
@@ -118,11 +125,16 @@ pub fn build(d: Detail, a: &Args) -> Built {
     let c = d.cell(0.009);
     let g = s.geom(Geom::mesh(cached("pedestal", &[PROPS, LAYOUT], c, || props::pedestal(c))));
     s.add("台座", g, Xf::translate(PED), &[ped]);
-    let umed = ice::ice_medium(&mut s, oklch(0.91, 0.036, 224.0), 0.30, 9.0, |p| sat(0.35 + 0.8 * tile().get(p * 6.0)[0]));
+    let umed = ice::ice_medium(&mut s, oklch(0.84, 0.068, 228.0), 0.30, 7.0, |p| sat(0.35 + 0.8 * tile().get(p * 6.0)[0]));
     let um = ice::unicorn_mat(&mut s, umed);
     let c = d.cell(0.0042);
     let g = s.geom(Geom::mesh(cached("unicorn", &[UNI, LAYOUT], c, || unicorn::build(c))));
     s.add("ユニコーン", g, unicorn_xf(), &[um]);
+    let emed = ice::ice_medium(&mut s, oklch(0.42, 0.120, 255.0), 0.030, 0.0, |_| 0.0);
+    let em = ice::crystal(&mut s, emed, 0.0, 0.02);
+    for (c, r) in unicorn::eyes() {
+        s.add_mesh("彫刻の目", crate::mesh::TriMesh::sphere(unicorn_xf().p(c), r, 48), &[em]);
+    }
     s.add_mesh("角", unicorn::horn().transformed(&unicorn_xf()), &[um]);
     // ---- 白鳥 ----
     let smed = ice::ice_medium(&mut s, oklch(0.93, 0.036, 222.0), 0.22, 5.0, |p| sat(0.35 + 0.8 * tile().get(p * 8.0)[0]));
@@ -181,7 +193,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     });
     // 奥の大窓の外の空（下ほど暖かい）
     let sky = a.num("sky", 3.4f32);
-    let mut q = Light::quad(v3(0.0, 3.6, END_Z - 1.7), v3(6.4, 0.0, 0.0), v3(0.0, 7.6, 0.0), oklch(0.93, 0.045, 215.0).light(sky));
+    let mut q = Light::quad(v3(0.0, 3.6, END_Z - 1.7), v3(6.4, 0.0, 0.0), v3(0.0, 7.6, 0.0), oklch(0.92, 0.055, 222.0).light(sky * 0.70));
     q.tex = Some(Box::new(|u, v| 0.55 + 0.75 * bump(v - 0.40, 0.33) * bump(u - 0.56, 0.5)));
     s.light(q);
     // 右の高窓の外の空
@@ -227,9 +239,9 @@ pub fn build(d: Detail, a: &Args) -> Built {
     s.haze = Some((a.num("haze", 0.016), oklch(0.97, 0.012, 80.0).light(1.0)));
     eprintln!("造形 {:.1}s", t.elapsed().as_secs_f32());
     let caustic = vec![
-        Aabb { lo: PED + v3(-1.3, 0.0, -0.8), hi: PED + v3(1.3, 0.62, 0.8) },
-        Aabb { lo: PED + v3(-1.25, 0.5, -0.45), hi: PED + v3(1.15, 2.05, 0.60) },
-        Aabb { lo: v3(-1.0, -0.05, 0.1), hi: v3(1.1, 0.0, 4.2) },
+        (Aabb { lo: PED + v3(-1.3, 0.0, -0.8), hi: PED + v3(1.3, 0.62, 0.8) }, 0.35),
+        (Aabb { lo: PED + v3(-1.25, 0.5, -0.45), hi: PED + v3(1.15, 2.05, 0.60) }, 0.35),
+        (Aabb { lo: v3(-1.0, -0.05, 0.1), hi: v3(1.1, 0.0, 5.4) }, 0.0),
     ];
     Built { s, sun, caustic }
 }
@@ -322,7 +334,7 @@ pub fn prepare(b: &mut Built, a: &Args) {
     if !a.has("nophoton") {
         let t = Instant::now();
         let n = (a.num("photons", 1.5f32) * 1e6) as usize;
-        let pm = PhotonMap::shoot(&b.s, b.sun, &b.caustic, n, a.num("pradius", 0.012), 0.6);
+        let pm = PhotonMap::shoot(&b.s, b.sun, &b.caustic, n, a.num("pradius", 0.012));
         eprintln!("光子 {:.2}M  {:.1}s", pm.len() as f32 / 1e6, t.elapsed().as_secs_f32());
         b.s.photons = Some(pm);
     }
