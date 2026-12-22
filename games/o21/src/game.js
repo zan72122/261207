@@ -23,6 +23,7 @@ class Game {
     const start = [[-190, 90, 200, 'pink', null], [30, -60, 230, 'lemon', 'peach'], [215, 95, 190, 'mint', null], [-150, -120, 170, 'lav', 'milk']];
     for (const s of start) this.D.spawn(s[0], s[1], s[2], PAL[s[3]], s[4] ? PAL[s[4]] : null);
     for (const [k, b] of [['straw', 0], ['blue', 1], ['straw', 0], ['konp', 2]]) { const q = this.D.blobs[b]; this.newTop(k, q.x + (this.rng() - 0.5) * 70, q.y + (this.rng() - 0.2) * 60); }
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; this.save(); }); cv.addEventListener('webglcontextrestored', () => location.reload());
     this.resize(); this.bind(); this.R.setField(this.F); this.F.update(this.D, 1 / 60); this.load();
     for (let i = 0; i < 20; i++) this.step();
   }
@@ -110,7 +111,7 @@ class Game {
       const wantR = clamp(Math.sqrt(4 * Math.max(b.mu || 400, 60)) * 0.62, 13, 46) ; t.fr = (t.fr || wantR) + (wantR - (t.fr || wantR)) * Math.min(1, dt * 5); t.r = t.fr * 0.72;
       const mx = b.mx === undefined ? b.x : b.mx, my = (b.my === undefined ? b.y : b.my) - t.fr * 0.12, k = Math.min(1, dt * (b.grabbed ? 1.6 : 3)); t.look = (t.look || 0) - dt; if (t.look <= 0) { t.look = 0.35; this.faceSpot(t, b, mx, my); } t.x += (mx + (t.ox || 0) - t.x) * k; t.y += (my + (t.oy || 0) - t.y) * k;
       // 表情
-      const pull = b.pull || 0, st = clamp(pull / 420, 0, 1); t.surprise = Math.max(0, (t.surprise || 0) - dt); b.happy = Math.max(0, (b.happy || 0) - dt); b.sleep = this.idle > 26 || (night > 0.7 && this.idle > 9) ? Math.min(1, (b.sleep || 0) + dt * 0.5) : Math.max(0, (b.sleep || 0) - dt * 3);
+      const pull = b.pull || 0, st = clamp(pull / 420, 0, 1); t.surprise = Math.max(0, (t.surprise || 0) - dt); b.happy = Math.max(0, (b.happy || 0) - dt); b.sleep = !b.grabbed && !(b.happy > 0) && (this.idle > 26 || (night > 0.7 && this.idle > 9)) ? Math.min(1, (b.sleep || 0) + dt * 0.5) : Math.max(0, (b.sleep || 0) - dt * 3);
       t.blink -= dt; if (t.blink < -0.15) t.blink = 1.4 + this.rng() * 4; let bl = t.blink < 0 ? 1 - Math.abs(t.blink + 0.075) / 0.075 : 0; if (b.sleep > 0.5) bl = 1; const mo = Math.max(st, t.surprise > 0 ? 0.7 : 0, b.sleep > .5 ? 0.13 + 0.07 * Math.sin(this.time * 1.7 + b.phase) : 0); t.mo = (t.mo || 0) + (mo - (t.mo || 0)) * Math.min(1, dt * 14);
       t.bl = b.happy > 0 && st < 0.25 ? 3 : bl; let lx = Math.sin(this.time * 0.5 + b.phase * 3) * 0.7, ly = Math.sin(this.time * 0.37 + b.phase) * 0.4; if (tp && tp.t > 0) { const dx = tp.x - t.x, dy = tp.y - t.y, d = Math.hypot(dx, dy) + 40; lx = dx / d; ly = dy / d; } t.lx = (t.lx || 0) + (lx - (t.lx || 0)) * Math.min(1, dt * 7); t.ly = (t.ly || 0) + (ly - (t.ly || 0)) * Math.min(1, dt * 7);
       const el = clamp((b.elong - 1.15) * 0.32, 0, 0.42), ca = Math.cos(2 * (b.ang || 0)); const sx = 1 + el * ca + b.q1 * 0.25, sy = 1 - el * ca * 0.75 - b.q1 * 0.25 + st * 0.06; t.sx = (t.sx || 1) + (sx - (t.sx || 1)) * Math.min(1, dt * 9); t.sy = (t.sy || 1) + (sy - (t.sy || 1)) * Math.min(1, dt * 9);
@@ -196,7 +197,8 @@ class Game {
   /* ---------- ひよこ ---------- */
   updChick(dt) {
     const c = this.chick, D = this.D; c.t -= dt; c.blink -= dt; if (c.blink < -0.13) c.blink = 1.5 + this.rng() * 3.5; c.cheer = Math.max(0, c.cheer - dt); const b = D.bounds;
-    const i = D.nearest(c.x, c.y, 70); if (i >= 0) { const dx = c.x - D.x[i], dy = c.y - D.y[i], d = Math.hypot(dx, dy) || 1; c.x += dx / d * 220 * dt; c.y += dy / d * 220 * dt; if (c.st !== 'walk' && c.t > 0.2) c.t = 0; c.push = (c.push || 0) + dt; if (c.push > 0.5) { c.push = -1.5; this.snd.chirp(1); } }
+    if (c.pull && (c.st !== 'pull' || c.t <= 0)) { const q = D.byId.get(c.pull); D.release(-7); this.snd.endStretch(-7); c.pull = 0; if (q) { this.snd.boing(q.R); q.happy = 1.3; q.round = Math.max(q.round, 1); } c.st = 'idle'; c.t = 1.2; c.cheer = 0.8; }
+    const i = c.pull ? -1 : D.nearest(c.x, c.y, 70); if (i >= 0) { const dx = c.x - D.x[i], dy = c.y - D.y[i], d = Math.hypot(dx, dy) || 1; c.x += dx / d * 220 * dt; c.y += dy / d * 220 * dt; if (c.st !== 'walk' && c.t > 0.2) c.t = 0; c.push = (c.push || 0) + dt; if (c.push > 0.5) { c.push = -1.5; this.snd.chirp(1); } }
     if (c.t <= 0) {
       const loose = D.tops.filter(t => t.type !== 'face' && !t.blob && !t.held && !t.arc && !(t.fly > 0) && t.looseT > 5); let k = this.rng();
       if (loose.length) { const t = loose[0]; c.gx = t.x; c.gy = t.y; c.eat = t; c.st = 'walk'; c.t = 6; }
@@ -206,7 +208,10 @@ class Game {
     }
     c.pose = c.blink < 0 ? 1 : 0; c.z = 0;
     if (c.st === 'walk') { const dx = c.gx - c.x, dy = c.gy - c.y, d = Math.hypot(dx, dy); c.hop += dt * 3.4; const ph = c.hop % 1; c.z = Math.sin(ph * Math.PI) * 16; if (ph < 0.8) { const v = 120; c.x += dx / (d + 1) * v * dt; c.y += dy / (d + 1) * v * dt; } if (d > 8) { const a = Math.atan2(dx, -dy); let e = a - c.a; while (e > Math.PI) e -= 6.283; while (e < -Math.PI) e += 6.283; c.a += e * Math.min(1, dt * 9); } if (c.z > 7) c.pose = 2;
-      if (d < 14 || c.t < 0.05) { if (c.eat && !c.eat.blob && D.tops.includes(c.eat) && d < 30) { this.eatTop(c.eat); c.st = 'peck'; c.t = 0.8; this.snd.chirp(1); } else if (c.poke) { const q = D.byId.get(c.poke); if (q && Math.hypot(q.x - c.x, q.y - c.y) < q.R + 70) { D.poke(q, c.x, c.y); q.round = Math.max(q.round, .6); this.snd.boing(q.R); q.happy = 1.2; c.a = Math.atan2(q.x - c.x, -(q.y - c.y)); c.st = 'peck'; c.t = 0.7; } else c.t = 0; } else c.t = 0; c.eat = null; c.poke = 0; } }
+      if (d < 14 || c.t < 0.05) { if (c.eat && !c.eat.blob && D.tops.includes(c.eat) && d < 30) { this.eatTop(c.eat); c.st = 'peck'; c.t = 0.8; this.snd.chirp(1); } else if (c.poke) { const q = D.byId.get(c.poke); if (q && !q.grabbed && !q.suck && Math.hypot(q.x - c.x, q.y - c.y) < q.R + 80 && this.rng() < 0.6 && D.nearest(c.x, c.y, 110) >= 0) {   // 生地をくわえて びよーん（遊び方の お手本）
+          const j = D.nearest(c.x, c.y, 110); D.grab(-7, D.x[j], D.y[j], 46); c.pull = q.id; c.st = 'pull'; c.t = 1.5; c.pa = Math.atan2(c.y - q.y, c.x - q.x); if (Math.abs(c.x + Math.cos(c.pa) * 130) > D.xlim(c.y) - 30) c.pa += Math.cos(c.pa) * Math.sin(c.pa) > 0 ? 0.9 : -0.9; c.a = Math.atan2(q.x - c.x, -(q.y - c.y)); this.snd.chirp(1);
+        } else if (q && Math.hypot(q.x - c.x, q.y - c.y) < q.R + 70) { D.poke(q, c.x, c.y); q.round = Math.max(q.round, .6); this.snd.boing(q.R); q.happy = 1.2; c.a = Math.atan2(q.x - c.x, -(q.y - c.y)); c.st = 'peck'; c.t = 0.7; } else c.t = 0; } else c.t = 0; c.eat = null; c.poke = 0; } }
+    else if (c.st === 'pull') { const v = 105 * Math.min(1, c.t * 2.5); c.x += Math.cos(c.pa) * v * dt; c.y += Math.sin(c.pa) * v * dt; c.hop += dt * 5; c.z = Math.abs(Math.sin(c.hop * Math.PI)) * 5; c.pose = 3; D.moveGrab(-7, c.x - Math.cos(c.pa) * 30, c.y - Math.sin(c.pa) * 30); const g = D.grabs.find(q => q.pid === -7); if (g) this.snd.stretch(-7, g.sp * 0.7, g.ext || 0, 0); else c.t = 0; }
     else if (c.st === 'peck') { c.pose = Math.sin(c.t * 16) > 0 ? 3 : 0; }
     if (c.cheer > 0) { const j = c.cheer * 2.6 % 1; c.z = Math.sin(j * Math.PI) * 34; c.pose = 2; c.a *= 0.9; }
     for (const o of BOWLS) { const dx = c.x - o[0], dy = c.y - o[1], d = Math.hypot(dx, dy); if (d < 96) { c.x = o[0] + dx / d * 96; c.y = o[1] + dy / d * 96; } }
@@ -297,7 +302,7 @@ class Game {
   drawChick() { const c = this.chick, R = this.R, p = project(c.x, c.y, c.z), g = project(c.x, c.y, 0), a = Math.atan2(Math.sin(c.a), Math.cos(c.a)), d = Math.min(4, Math.round(Math.abs(a) / (Math.PI / 4))), h = 1.5 * 47 * p.s, br = 1 + 0.02 * Math.sin(this.time * 3); R.add(g.u + 0.003, g.v, 40 * g.s, 23 * g.s, 4, { a: 0.5 - c.z * 0.006, x: c.x, y: c.y, mask: 1 }); R.add(p.u, p.v + h * 0.51, h / br, h * br, 0, { uv: this.chickUV(d, c.pose), flip: a < 0, col: [1.10, 0.86, 1.0], p: [.02, .012, .02, 0], x: c.x, y: c.y, mask: c.z > 24 ? 1 : 1.2 }); }
   /* ---------- くり返し ---------- */
   frame(ts) {
-    requestAnimationFrame(t => this.frame(t)); if (this.manual) return; if (!this.last) this.last = ts; let dt = Math.min(0.1, (ts - this.last) / 1000); this.last = ts; this.tickFrame(dt);
+    requestAnimationFrame(t => this.frame(t)); if (this.manual || this.lost) return; if (!this.last) this.last = ts; let dt = Math.min(0.1, (ts - this.last) / 1000); this.last = ts; this.tickFrame(dt);
   }
   tickFrame(dt) {
     if (!this.L) this.light(); this.acc += dt; let n = 0; const t0 = performance.now(); while (this.acc >= 1 / 60 - 1e-4 && n < 3) { this.step(); this.acc -= 1 / 60; n++; } if (this.acc > 0.05) this.acc = 0; this.simMs = lerp(this.simMs || 5, performance.now() - t0, 0.05);
