@@ -26,7 +26,7 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   aim(s,{1.75f,1.95f,1.75f},face,.42f,.42f,lightcol(.034f,60,E("RI",62.f)),.4f);
   // EYE LIGHT: small bright card placed by the mirror law so that its reflection sits in the upper iris for the close-up camera
   {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;float az=E("LA",8.f)*PI/180,el=E("LE",15.f)*PI/180;aim(s,e+vec3(std::cos(el)*std::cos(az),std::sin(el),std::cos(el)*std::sin(az))*2.1f,e,.27f,.33f,lightcol(.020f,75,E("EI",42.f)),.6f,true);}
-  {vec3 e=dragonEyes();aim(s,e+normalize(vec3(E("DLX",-.45f),.40f,.80f))*1.9f,e,.15f,.17f,lightcol(.030f,80,E("DI",60.f)),.6f,true);}
+  {vec3 e=dragonEyes();aim(s,e+normalize(vec3(E("DLX",-.70f),.43f,.58f))*1.9f,e,.20f,.24f,lightcol(.030f,80,E("DI",70.f)),.6f,true);}
   // BOUNCE: light coming back up from the pool, opens the shadows under chins and sleeves
   aim(s,{.35f,.06f,2.3f},{-.1f,.65f,.1f},.9f,.22f,lightcol(.045f,330,E("PO",5.f)),1);
   // RIM: skylight behind them, separates hair and wings from the dark cave
@@ -43,9 +43,10 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   // light that lives inside the crystal clusters
   auto glow=[&](vec3 p,float C,float h,float I){s.pts.push_back({p,.02f,lightcol(C,h,I*E("GI",1.f))});};
   glow({.02f,.62f,.40f},.045f,60,E("PL",.14f)); /* fills the shadowed palm of sweets */
+  glow({-1.95f,1.05f,-2.15f},.12f,285,.9f);glow({-1.05f,.55f,-2.05f},.10f,215,.45f); /* behind the clear crystals */
   glow({2.45f,.42f,-1.0f},.13f,312,.55f);glow({-2.35f,.34f,.15f},.13f,300,.40f);glow({1.62f,.16f,.36f},.10f,200,.10f);glow({1.55f,.28f,-1.75f},.12f,5,.30f);glow({-.95f,.30f,-2.3f},.10f,210,.45f);glow({.35f,.3f,-2.9f},.08f,85,.40f);glow({-3.4f,1.5f,-1.5f},.13f,310,.7f);glow({3.8f,1.9f,-2.3f},.13f,320,.7f);glow({-1.62f,.10f,.95f},.12f,75,.05f);glow({-1.75f,.25f,2.75f},.13f,295,.12f);glow({2.3f,.2f,2.55f},.10f,205,.10f);
   s.env=[](vec3 d){return mix(lightcol(.030f,85,2.5f),lightcol(.050f,245,4.5f),smooth(.1f,.9f,d.y));};
-  s.haze=E("HZ",.10f);s.hazeCol=oklch(.93f,.022f,300);s.hazeTop=9;s.beamGain=E("BG",7.f);
+  s.haze=E("HZ",.10f);s.hazeCol=oklch(.93f,.022f,300);s.hazeTop=9;s.beamGain=E("BG",11.f);
   s.volLo={-4.6f,-.3f,-6.5f};s.volHi={4.6f,4.6f,3.6f};s.volCell=E("VC",.030f);
   s.causticTargets={{gHeroHit,.13f}};s.causticY=-.3f;
 }

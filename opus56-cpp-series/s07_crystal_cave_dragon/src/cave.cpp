@@ -7,8 +7,8 @@ static const Shaft SH[]={{gHeroHit,.170f,.175f},{{1.9f,.9f,-4.2f},.20f,.22f},{{.
 static float pool(float x,float z){ // >0 inside the pool
   auto e=[&](float cx,float cz,float a,float b){return 1-std::sqrt(sqr((x-cx)/a)+sqr((z-cz)/b));};float d=std::max(e(.95f,1.02f,1.42f,.60f),e(2.15f,.80f,1.0f,.80f));return d+.16f*noise(vec3(x*1.7f,0,z*1.7f))+.05f*noise(vec3(x*5.f,3,z*5.f));}
 float floorHeight(float x,float z){float n=.05f*noise(vec3(x*.7f,1,z*.7f))+.020f*noise(vec3(x*2.3f,4,z*2.3f))+.006f*noise(vec3(x*7.f,2,z*7.f));float r=std::sqrt(sqr(x)+sqr((z+.2f)*.9f));float calm=1-smooth(.9f,1.9f,r);n*=mix(1.f,.22f,calm);
-  float rise=.10f*sqr(std::max(0.f,std::fabs(x)-1.6f))+.035f*sqr(std::max(0.f,-z-1.5f));float p=pool(x,z);return n+rise-.24f*smooth(-.10f,.55f,p);}
-float seatRock(vec3 p){vec3 c=gDragonSeat;vec3 q=p-vec3(c.x+.035f,0,c.z-.015f);float d=sdEll(q,{0,.06f,0},{.300f,c.y-.030f,.265f});d=smax(d,p.y-c.y,.030f);d=smin(d,sdEll(q,{.20f,.0f,.10f},{.22f,.22f,.19f}),.06f);d+=.012f*fbm(p*9.f,3)+.010f*(worley(p*7.f).f1-.5f)*smooth(.0f,-.05f,p.y-c.y);return d;}
+  float rise=.10f*sqr(std::max(0.f,std::fabs(x)-1.6f))+.035f*sqr(std::max(0.f,-z-1.5f));float p=pool(x,z);return n+rise-.10f*smooth(-.10f,.12f,p)-.38f*smooth(.05f,.55f,p);}
+float seatRock(vec3 p){vec3 c=gDragonSeat;vec3 q=p-vec3(c.x+.035f,0,c.z-.015f);float d=sdEll(q,{0,.06f,0},{.262f,c.y-.030f,.240f});d=smax(d,p.y-c.y,.030f);d=smin(d,sdEll(q,{.19f,.0f,.08f},{.20f,.20f,.18f}),.06f);d+=.012f*fbm(p*9.f,3)+.010f*(worley(p*7.f).f1-.5f)*smooth(.0f,-.05f,p.y-c.y);return d;}
 float caveSDF(vec3 p){auto E=[&](vec3 c,vec3 r){return -sdEll(p,c,r);};
   float d=E({.2f,1.15f,-1.9f},{4.3f,3.7f,5.0f});d=smax(d,E({1.6f,1.6f,-7.2f},{2.3f,2.4f,4.f}),1.2f);d=smax(d,E({.35f,1.35f,4.6f},{2.9f,2.6f,3.9f}),1.2f);
   float big=.55f*fbm(p*.45f+vec3(3,8,1),3);float fac=ridged(p*.95f+vec3(5),3);d+=big*.9f-.42f*(fac-.55f);
@@ -71,7 +71,11 @@ void buildCrystals(World&w){Scene&S=w.s;Rng r(3);
   cluster(Ro,{-3.3f,.5f,-3.6f},{.6f,.8f,.4f},1.2f,.5f,12,1.0f,.5f);
   cluster(Am,{.6f,4.35f,-3.4f},{.0f,-1,.18f},1.1f,.70f,17,1.1f,.4f);
   // around the boulder: tiny druse that makes the dragon's nest
-  for(int i=0;i<60;i++){float a=r.f(0,6.28f),R=r.f(.31f,.42f);vec3 p(gDragonSeat.x+.03f+std::cos(a)*R*1.05f,0,gDragonSeat.z-.02f+std::sin(a)*R*.92f);if(std::sin(a)>.45f&&std::cos(a)<.35f)continue;/*keep the front clear*/p.y=floorHeight(p.x,p.z);float L=r.f(.05f,.17f);Lib&l=i%5==0?Ro:i%7==0?Aq:i%11==0?Ci:Am;put(l,r.i(4),p-vec3(0,L*.15f,0),normalize(vec3(std::cos(a)*.55f,1,std::sin(a)*.55f)+vec3(r.n(),0,r.n())*.12f),L,1.1f,.35f);}
+  for(int i=0;i<60;i++){float a=r.f(0,6.28f),R=r.f(.27f,.38f);vec3 p(gDragonSeat.x+.03f+std::cos(a)*R*1.05f,0,gDragonSeat.z-.02f+std::sin(a)*R*.92f);if(std::sin(a)>.45f&&std::cos(a)<.35f)continue;/*keep the front clear*/p.y=floorHeight(p.x,p.z);float L=r.f(.05f,.17f);Lib&l=i%5==0?Ro:i%7==0?Aq:i%11==0?Ci:Am;put(l,r.i(4),p-vec3(0,L*.15f,0),normalize(vec3(std::cos(a)*.55f,1,std::sin(a)*.55f)+vec3(r.n(),0,r.n())*.12f),L,1.1f,.35f);}
+  // the boulder is a broken geode: points have grown out of its flanks in patches, longest low down
+  {int n=0;for(int k=0;k<9000&&n<150;k++){float a=r.f(0,6.28f),y=r.f(.03f,gDragonSeat.y-.035f);vec3 d(std::cos(a),0,std::sin(a));vec3 p=vec3(gDragonSeat.x+.035f,y,gDragonSeat.z-.015f)+d*.6f;bool ok=false;for(int i=0;i<60;i++){float D=seatRock(p);if(D<.0008f){ok=true;break;}p-=d*D*.8f;}if(!ok)continue;
+     float pt=fbm(p*5.5f+vec3(2,7,1),3)+.28f*(1-y/gDragonSeat.y)-.10f;if(r.f()>smooth(.05f,.30f,pt))continue;if(d.x<-.35f&&d.z>-.1f)continue;/* the gown rests here */
+     float e=.004f;vec3 N=normalize(vec3(seatRock(p+vec3(e,0,0))-seatRock(p-vec3(e,0,0)),seatRock(p+vec3(0,e,0))-seatRock(p-vec3(0,e,0)),seatRock(p+vec3(0,0,e))-seatRock(p-vec3(0,0,e))));float L=mix(.016f,.075f,std::pow(r.f(),2.2f))*(1.25f-.6f*y/gDragonSeat.y);Lib&l=pt>.22f?Am:(r.f()<.5f?Ro:Qz);put(l,r.i(4),p-N*(L*.22f),normalize(N+vec3(0,.25f,0)+vec3(r.n(),r.n(),r.n())*.16f),L,1.0f,.4f);n++;}}
   // small companions scattered in families across the floor, larger towards the walls
   {struct K{float x,z,L;int l;};Lib*ls[]={&Am,&Ro,&Aq,&Ci,&Qz};for(K k:{K{-1.95f,.55f,.24f,1},{-1.55f,-.30f,.20f,3},{-.62f,-1.35f,.26f,0},{-.15f,-1.75f,.34f,4},{.62f,-1.15f,.22f,1},{.95f,-.95f,.30f,0},{1.55f,-.55f,.24f,3},{1.95f,.30f,.30f,0},{1.62f,.62f,.17f,1},{-.30f,-2.5f,.46f,0},{1.05f,-2.5f,.50f,2},{2.6f,-1.9f,.6f,3},{1.05f,1.22f,.20f,2},{.30f,1.42f,.13f,0},{-1.30f,.62f,.12f,2}})cluster(*ls[k.l],{k.x,floorHeight(k.x,k.z)-.012f,k.z},{r.f(-.25f,.25f),1,r.f(0,.3f)},k.L,k.L*.48f,8+r.i(5),1.0f,.3f);}
   // foreground, out of focus, frames the picture
