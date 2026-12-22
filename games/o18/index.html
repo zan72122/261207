@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#05071a">
+<title>せんのいきもの</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #05071a; overscroll-behavior: none; touch-action: none; }
+  #sky { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-label="せんのいきもの"></canvas>
+<script>
+(() => {
+'use strict';
+/* ============================================================================
+   0. 共通の道具
+   単位：画面の短い辺を 1000 とする「世界の単位」。座標は x 右向き、y 下向き。
+   ========================================================================== */
+const PI = Math.PI, TAU = PI * 2;
+const { sin, cos, sqrt, abs, min, max, floor, atan2, exp, pow, random } = Math;
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const sat = x => (x < 0 ? 0 : x > 1 ? 1 : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { x = sat((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const wrapA = a => { a = (a + PI) % TAU; if (a < 0) a += TAU; return a - PI; };
+const len2 = (x, y) => sqrt(x * x + y * y);
+const ease = x => { x = sat(x); return x * x * (3 - 2 * x); };
+const backOut = (x, s = 1.9) => { x = sat(x) - 1; return x * x * ((s + 1) * x + s) + 1; };
+const damp = (cur, goal, rate, dt) => cur + (goal - cur) * (1 - exp(-rate * dt));
+const num = (x, d) => (Number.isFinite(x) ? x : d);
+const rnd = (a, b) => a + (b - a) * random();
+
+/* 種つき乱数：同じ線からは、いつも同じ生き物が生まれるようにするため */
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* 0..1 で一周する値（色）の、近い方まわりの混ぜ合わせ */
+const mixCyc = (a, b, t) => { let d = b - a; d -= Math.round(d); const r = a + d * t; return r - floor(r); };
+
+/* ---- 色：OKLCH で決めて、光の計算ができる線形 sRGB に直す ---- */
+function oklch(L, C, hDeg) {
+  const h = hDeg * PI / 180, a = C * cos(h), b = C * sin(h);
+  const l = pow(L + .3963377774 * a + .2158037573 * b, 3);
+  const m = pow(L - .1055613458 * a - .0638541728 * b, 3);
+  const s = pow(L - .0894841775 * a - 1.2914855480 * b, 3);
+  return [
+    max(0, 4.0767416621 * l - 3.3077115913 * m + .2309699292 * s),
+    max(0, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s),
+    max(0, -.0041960863 * l - .7034186147 * m + 1.7076147010 * s)
+  ];
+}
+/* 色の輪（0..1）。きれいに光る色相をほぼ等間隔に並べ、濁って見えやすい黄緑は短くする */
+const HUES = [352, 18, 48, 78, 128, 162, 196, 232, 272, 312];
+const PAL = 256;
+const palR = new Float32Array(PAL), palG = new Float32Array(PAL), palB = new Float32Array(PAL);   // 光の色
+const paleR = new Float32Array(PAL), paleG = new Float32Array(PAL), paleB = new Float32Array(PAL); // 白っぽい光
+const deepR = new Float32Array(PAL), deepG = new Float32Array(PAL), deepB = new Float32Array(PAL); // 深い色（体の中）
+(function buildPalette() {
+  for (let i = 0; i < PAL; i++) {
+    const f = i / PAL * HUES.length, k = floor(f), t = f - k;
+    const h0 = HUES[k % HUES.length]; let h1 = HUES[(k + 1) % HUES.length];
+    if (h1 < h0 - 180) h1 += 360; if (h1 > h0 + 180) h1 -= 360;
+    const h = h0 + (h1 - h0) * t;
+    const put = (R, G, B, c) => { const m = max(c[0], c[1], c[2], 1e-4); R[i] = c[0] / m; G[i] = c[1] / m; B[i] = c[2] / m; };
+    put(palR, palG, palB, oklch(.76, .165, h));
+    put(paleR, paleG, paleB, oklch(.90, .075, h));
+    put(deepR, deepG, deepB, oklch(.52, .175, h + 14));
+  }
+})();
+const palIx = c => ((c - floor(c)) * PAL) & (PAL - 1);
+
+/* 夜空の色の地図：場所ごとに色が決まっていて、線は通った場所の色をすくう。ゆっくり巡る */
+const skyColor = (nx, ny, t) => {
+  const c = .02 + .60 * nx + .13 * sin(ny * 3.1 + nx * 2.3) + .05 * sin(nx * 7.0 - ny * 4.0 + t * .05) + t / 260;
+  return c - floor(c);
+};
+/* ============================================================================
+   1. 線を読む
+   指の点の列を「かたち」「ふるえ」「はやさ」の3つに分ける。
+   返す Line は、指の線でも、流れ星の線でも、2匹の線を混ぜた子の線でも同じ形。
+   ========================================================================== */
+const DOT = 26;                  // これより小さい動きは「点」
+const GAIT = 48;                 // 指の速さの波（1周期ぶん）の細かさ
+
+/* 折れ線を等間隔に取り直す。t（時間）と c（色）も一緒に運ぶ */
+function resample(X, Y, T, C, n) {
+  const m = X.length, S = new Float64Array(m);
+  for (let i = 1; i < m; i++) S[i] = S[i - 1] + len2(X[i] - X[i - 1], Y[i] - Y[i - 1]);
+  const L = S[m - 1], x = new Float32Array(n), y = new Float32Array(n), t = new Float32Array(n), c = new Float32Array(n);
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    const s = L * i / (n - 1);
+    while (k < m - 2 && S[k + 1] < s) k++;
+    const d = S[k + 1] - S[k], f = d > 1e-9 ? sat((s - S[k]) / d) : 0;
+    x[i] = lerp(X[k], X[k + 1], f); y[i] = lerp(Y[k], Y[k + 1], f);
+    t[i] = lerp(T[k], T[k + 1], f); c[i] = mixCyc(C[k], C[k + 1], f);
+  }
+  return { x, y, t, c, L, n };
+}
+
+/* 端が縮まないガウスぼかし（端の点を軸に折り返して続ける） */
+function blur(A, sig) {
+  const n = A.length, out = new Float64Array(n);
+  if (sig < .3) { out.set(A); return out; }
+  const r = min(n - 1, Math.ceil(sig * 2.6)), w = [];
+  let sum = 0;
+  for (let k = -r; k <= r; k++) { const g = exp(-k * k / (2 * sig * sig)); w.push(g); sum += g; }
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    for (let k = -r; k <= r; k++) {
+      const j = i + k;
+      s += w[k + r] * (j < 0 ? 2 * A[0] - A[min(n - 1, -j)] : j >= n ? 2 * A[n - 1] - A[max(0, 2 * (n - 1) - j)] : A[j]);
+    }
+    out[i] = s / sum;
+  }
+  return out;
+}
+
+/* 点（タップ）は「小さな星の線」とみなす。長く押すほど大きい。あとは他の線と同じ道を通る */
+function dotLine(cx, cy, hold, color) {
+  const R = 27 + 46 * (1 - exp(-max(0, hold - .12) / .9)), n = 60, X = [], Y = [], T = [], C = [];
+  for (let i = 0; i <= n; i++) {
+    const a = i / n, q = -PI / 2 + a * TAU, w = .5 + .5 * cos(5 * a * TAU);
+    const r = R * (.60 + .40 * pow(w, 1.25));
+    X.push(cx + cos(q) * r); Y.push(cy + sin(q) * r); T.push(a * clamp(hold, .25, 2.4)); C.push(color + .10 * sin(a * TAU));
+  }
+  const ln = finishLine(resample(X, Y, T, C, n), 0, 0);
+  ln.dot = true;
+  ln.E = clamp(.62 - .45 * smooth(.15, 1.6, hold), .12, .7);     // ぽんと叩けば元気、じっと押せばおっとり
+  return ln;
+}
+
+function readStroke(raw, W, H) {
+  /* (1) こわれた点・逆もどりした時刻・画面のはるか外を片づける */
+  const px = [], py = [], pt = [], pc = [];
+  let lt = -1e9, far = 0;
+  for (const q of raw) {
+    if (!isFinite(q.x) || !isFinite(q.y)) continue;
+    const x = clamp(q.x, -40, W + 40), y = clamp(q.y, -40, H + 40), t = max(num(q.t, lt + .008), lt + 1e-4), c = num(q.c, 0);
+    lt = t;
+    const k = px.length;
+    if (k && len2(x - px[k - 1], y - py[k - 1]) < .9) { continue; }
+    px.push(x); py.push(y); pt.push(t); pc.push(c - floor(c));
+    if (k) far = max(far, len2(x - px[0], y - py[0]));
+  }
+  if (!px.length) return null;
+  const hold = max(0, lt - pt[0]);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, Lr = 0;
+  for (let i = 0; i < px.length; i++) {
+    x0 = min(x0, px[i]); x1 = max(x1, px[i]); y0 = min(y0, py[i]); y1 = max(y1, py[i]);
+    if (i) Lr += len2(px[i] - px[i - 1], py[i] - py[i - 1]);
+  }
+  const dg = len2(x1 - x0, y1 - y0);
+  if (px.length < 2 || dg < DOT) return dotLine((x0 + x1) / 2, (y0 + y1) / 2, hold, pc[0]);
+
+  /* (2) 指が止まっていた時間は短くつめる（リズムは「動いていた時間」で読む） */
+  const T = [0];
+  for (let i = 1; i < px.length; i++) {
+    const d = len2(px[i] - px[i - 1], py[i] - py[i - 1]);
+    let dt = pt[i] - pt[i - 1];
+    if (d / dt < 40 && dt > .16) dt = .16;
+    T.push(T[i - 1] + max(dt, d / 9000));
+  }
+
+  /* (3) すきまを曲線（Catmull-Rom）で埋めて、細かい等間隔の列にする。速いひと払いで点が3つしかなくても滑らか */
+  const h = max(2.5, Lr / 2400), X = [px[0]], Y = [py[0]], TT = [0], C = [pc[0]];
+  for (let i = 0; i < px.length - 1; i++) {
+    const a = max(0, i - 1), d = min(px.length - 1, i + 2), j = i + 1;
+    const seg = len2(px[j] - px[i], py[j] - py[i]), m = clamp(Math.ceil(seg / h), 1, 60);
+    const tA = max(1e-3, pow(len2(px[i] - px[a], py[i] - py[a]), .5)), tB = max(1e-3, pow(seg, .5)), tC = max(1e-3, pow(len2(px[d] - px[j], py[d] - py[j]), .5));
+    const tan = (P) => {
+      const v0 = (P[i] - P[a]) / tA - (P[j] - P[a]) / (tA + tB) + (P[j] - P[i]) / tB;
+      const v1 = (P[j] - P[i]) / tB - (P[d] - P[i]) / (tB + tC) + (P[d] - P[j]) / tC;
+      return [a === i ? (P[j] - P[i]) : v0 * tB, d === j ? (P[j] - P[i]) : v1 * tB];
+    };
+    const [ax, bx] = tan(px), [ay, by] = tan(py);
+    for (let k = 1; k <= m; k++) {
+      const u = k / m, u2 = u * u, u3 = u2 * u, h0 = 2 * u3 - 3 * u2 + 1, h1 = u3 - 2 * u2 + u, h2 = -2 * u3 + 3 * u2, h3 = u3 - u2;
+      X.push(h0 * px[i] + h1 * ax + h2 * px[j] + h3 * bx); Y.push(h0 * py[i] + h1 * ay + h2 * py[j] + h3 * by);
+      TT.push(lerp(T[i], T[j], u)); C.push(mixCyc(pc[i], pc[j], u));
+    }
+  }
+  const D = resample(X, Y, TT, C, clamp(Math.ceil(Lr / h) + 1, 12, 2500));
+  const step = D.L / (D.n - 1);
+
+  /* (4) かたち＝大きなうねり、ふるえ＝その上に乗った細かい揺れ。
+         ぼかしで動かす量に上限(eps)をつけるので、角や小さな輪は消えず、細かい揺れだけがならされる */
+  const sig = clamp(.045 * dg, 6, 21) / step, eps = clamp(.02 * dg, 2.5, 13);
+  const gx = blur(D.x, sig), gy = blur(D.y, sig), sx = new Float64Array(D.n), sy = new Float64Array(D.n);
+  for (let i = 0; i < D.n; i++) {
+    const ex = gx[i] - D.x[i], ey = gy[i] - D.y[i], e = len2(ex, ey), k = e > eps ? eps / e : 1;
+    sx[i] = D.x[i] + ex * k; sy[i] = D.y[i] + ey * k;
+  }
+  const s2 = clamp(.010 * dg, 2, 6.5) / step, fx = blur(sx, s2), fy = blur(sy, s2);
+  const tr = readTremor(D, gx, gy, fx, fy);
+  const S = resample(fx, fy, D.t, D.c, clamp(Math.round(D.L / 9), 28, 200));
+  return finishLine(S, tr.a, tr.f);
+}
+
+/* ふるえ：ならした線の左右へ、細かく行ったり来たりした分だけを数える（角の丸まりは数えない） */
+function readTremor(D, gx, gy, fx, fy) {
+  const n = D.n, tm = D.t; let cover = 0, sum = 0, cnt = 0, dur = 0;
+  let sg = 0, peak = 0, i0 = 0;
+  const close = i => {
+    const d = tm[i] - tm[i0];
+    if (sg && peak > .75 && peak < 17 && d > .022 && d < .30) {
+      const a = max(1, i0), b = min(n - 2, i);
+      const t0 = atan2(fy[a] - fy[a - 1], fx[a] - fx[a - 1]), t1 = atan2(fy[b + 1] - fy[b], fx[b + 1] - fx[b]);
+      if (abs(wrapA(t1 - t0)) < .62) { cover += d; sum += peak; cnt++; dur += d; }
+    }
+  };
+  for (let i = 1; i < n - 1; i++) {
+    const tx = gx[i + 1] - gx[i - 1], ty = gy[i + 1] - gy[i - 1], m = len2(tx, ty) || 1;
+    const e = ((D.x[i] - gx[i]) * -ty + (D.y[i] - gy[i]) * tx) / m, s = e > .2 ? 1 : e < -.2 ? -1 : sg;
+    if (s !== sg) { close(i); sg = s; peak = 0; i0 = i; }
+    peak = max(peak, abs(e));
+  }
+  close(n - 1);
+  if (cnt < 4) return { a: 0, f: 0 };
+  const amp = sum / cnt, cov = cover / max(.05, tm[n - 1]);
+  return { a: sat(smooth(1.1, 7.5, amp) * smooth(.22, .6, cov) + .0), f: clamp(cnt / (2 * dur), 2.5, 12) };
+}
+
+/* 線の仕上げ：長さ・速さ・元気さ・リズム・一動作ごとの区切り（声の一音になる） */
+function finishLine(S, tremor, tremF) {
+  const n = S.n, t = S.t, t0 = t[0], T = max(.04, t[n - 1] - t0);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, h = 7;
+  for (let i = 0; i < n; i++) {
+    t[i] = (t[i] - t0) / T;
+    x0 = min(x0, S.x[i]); x1 = max(x1, S.x[i]); y0 = min(y0, S.y[i]); y1 = max(y1, S.y[i]);
+    h = (Math.imul(h, 31) + Math.round(S.x[i] - S.x[0]) * 7 + Math.round(S.y[i] - S.y[0])) | 0;
+  }
+  const v = S.L / T;
+  let e = n - 1; while (e > 1 && t[e] > .90) e--;
+  const ln = {
+    n, x: S.x, y: S.y, t, c: S.c, L: S.L, T, v,
+    dg: len2(x1 - x0, y1 - y0), cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, y0, y1,
+    E: sat(Math.log(v / 150) / Math.log(2600 / 150)),           // 元気さ 0（ゆっくり）..1（はやい）
+    tr: sat(tremor), trF: tremF || 0,                            // ふるえの強さと速さ
+    vEnd: (n - 1 - e) / (n - 1) * S.L / max(.012, (1 - t[e]) * T),   // 指が離れた瞬間の速さ。生まれた直後の勢いになる
+    seed: h >>> 0, dot: false
+  };
+  rhythm(ln);
+  return ln;
+}
+
+/* 指の速さの波。山の数が拍の数、山の時刻がそのまま羽ばたき・尾びれ・声の時刻になる */
+function rhythm(ln) {
+  const n = ln.n, NT = 240, v = new Float64Array(NT), s = new Float64Array(NT + 1);
+  let k = 0;
+  for (let i = 0; i <= NT; i++) {
+    const q = i / NT; while (k < n - 2 && ln.t[k + 1] < q) k++;
+    const d = ln.t[k + 1] - ln.t[k]; s[i] = (k + (d > 1e-9 ? sat((q - ln.t[k]) / d) : 1)) / (n - 1);
+  }
+  for (let i = 0; i < NT; i++) v[i] = (s[i + 1] - s[i]) * NT;
+  const w = blur(v, clamp(.045 / ln.T * NT, 2, 26));
+  /* 山を探す：前後の谷より、平均の 1/4 以上高いものだけ */
+  const peaks = []; let lo = w[0], hi = w[0], hiI = 0, up = true;
+  for (let i = 1; i < NT; i++) {
+    if (up) { if (w[i] > hi) { hi = w[i]; hiI = i; } else if (w[i] < hi - .26) { peaks.push(hiI); up = false; lo = w[i]; } }
+    else if (w[i] < lo) lo = w[i];
+    else if (w[i] > lo + .26) { up = true; hi = w[i]; hiI = i; }
+  }
+  if (up && (hi - lo > .26 || !peaks.length)) peaks.push(hiI);
+  /* 1周期：長い線は、はじめの 4 秒ぶんを使う（指の本当の速さのまま） */
+  const win = min(1, 4 / ln.T), pk = peaks.filter(p => p / NT <= win);
+  const nb = max(1, pk.length), cyc = clamp(ln.T * win, .42, 4.2);
+  const g = new Float32Array(GAIT); let sum = 0;
+  for (let i = 0; i < GAIT; i++) { g[i] = clamp(w[min(NT - 1, floor(i / GAIT * win * NT))], .05, 3); sum += g[i]; }
+  for (let i = 0; i < GAIT; i++) g[i] = g[i] * GAIT / sum;
+  ln.gait = g; ln.cyc = cyc; ln.beats = nb; ln.beatAt = pk.length ? pk.map(p => p / NT / win) : [.5];
+  ln.beat = clamp(cyc / nb, .24, 3.6);                          // 一拍の長さ（秒）
+  /* 一動作（谷から谷）ごとの区切り → 声の一音 */
+  const cut = [0];
+  for (let j = 0; j + 1 < peaks.length; j++) {
+    let b = peaks[j]; for (let i = peaks[j]; i <= peaks[j + 1]; i++) if (w[i] < w[b]) b = i;
+    cut.push(b);
+  }
+  cut.push(NT - 1);
+  const at = i => { const f = clamp(s[i], 0, 1) * (n - 1), a = min(n - 2, floor(f)); return lerp(ln.y[a], ln.y[a + 1], f - a); };
+  ln.syl = [];
+  for (let j = 0; j + 1 < cut.length; j++) {
+    const a = cut[j], b = cut[j + 1]; if (b - a < 2) continue;
+    let vp = 0; for (let i = a; i < b; i++) vp = max(vp, w[i]);
+    ln.syl.push({ t: a / NT * ln.T, d: (b - a) / NT * ln.T, y0: at(a), y1: at((a + b) >> 1), y2: at(b), v: vp });
+  }
+}
+
+/* 混ぜた線：曲がり方・速さ・色・ふるえを、線の途中で一方から他方へ受け渡す。
+   できあがるのは普通の Line なので、子も親とまったく同じ規則で生き物になる */
+function mixLines(A, B, rand) {
+  const n = clamp(max(A.n, B.n), 48, 150);
+  const a = resample(A.x, A.y, A.t, A.c, n), b = resample(B.x, B.y, B.t, B.c, n);
+  const turn = q => {
+    const k = new Float64Array(n); let p = atan2(q.y[1] - q.y[0], q.x[1] - q.x[0]), s = 0;
+    for (let i = 1; i < n - 1; i++) { const d = atan2(q.y[i + 1] - q.y[i], q.x[i + 1] - q.x[i]); k[i] = wrapA(d - p); s += k[i]; p = d; }
+    return { k, s };
+  };
+  const ka = turn(a), kb = turn(b);
+  const flip = (abs(ka.s) > 2.4 && abs(kb.s) > 2.4 && ka.s * kb.s < 0) ? -1 : 1;   // 右まわりと左まわりが打ち消し合わないように
+  const mid = lerp(.36, .64, rand()), wd = lerp(.07, .26, rand()), layered = rand() < .3;
+  const lowA = blur(ka.k, 5), lowB = blur(kb.k, 5);
+  const L = clamp(sqrt(A.L * B.L) * .62, 130, 760), h = L / (n - 1);
+  const X = new Float64Array(n), Y = new Float64Array(n), T = new Float64Array(n), C = new Float64Array(n);
+  let th = atan2(a.y[1] - a.y[0], a.x[1] - a.x[0]);
+  C[0] = a.c[0];
+  for (let i = 1; i < n; i++) {
+    const m = smooth(mid - wd, mid + wd, i / (n - 1));
+    if (i < n - 1 || true) { X[i] = X[i - 1] + cos(th) * h; Y[i] = Y[i - 1] + sin(th) * h; }
+    th += layered ? lowA[i] + (kb.k[i] - lowB[i]) * flip : lerp(ka.k[i], kb.k[i] * flip, m);
+    T[i] = T[i - 1] + max(1e-4, lerp((a.t[i] - a.t[i - 1]) * A.T / A.L, (b.t[i] - b.t[i - 1]) * B.T / B.L, m)) * L;
+    C[i] = mixCyc(a.c[i], b.c[i], smooth(mid - wd - .15, mid + wd + .15, i / (n - 1)));
+  }
+  /* 親がどちらも閉じた形なら、子も閉じさせる（端のずれを線全体に薄く配る） */
+  const gap = q => 1 - sat(len2(q.x[n - 1] - q.x[0], q.y[n - 1] - q.y[0]) / max(1, q.L) / .16);
+  const cl = smooth(.35, .8, (gap(a) + gap(b)) / 2), ex = X[n - 1] - X[0], ey = Y[n - 1] - Y[0];
+  if (cl > 0) for (let i = 0; i < n; i++) { X[i] -= ex * cl * i / (n - 1); Y[i] -= ey * cl * i / (n - 1); }
+  return finishLine(resample(X, Y, T, C, n), lerp(A.tr, B.tr, .5), A.trF && B.trF ? (A.trF + B.trF) / 2 : A.trF || B.trF);
+}
+/* ============================================================================
+   2. 形を読む
+   どんな線も「輪の集まり＋一本の道」に分けられる。輪の数と並び、角の数、長さ、
+   込み具合を数えて、体のつくり（plan）を1つに決める。最後の受け皿は「さかな」。
+   ========================================================================== */
+function hullOf(x, y, n) {
+  const id = Array.from({ length: n }, (_, i) => i).sort((a, b) => x[a] - x[b] || y[a] - y[b]);
+  const cr = (o, a, b) => (x[a] - x[o]) * (y[b] - y[o]) - (y[a] - y[o]) * (x[b] - x[o]), lo = [], up = [];
+  for (const i of id) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], i) <= 0) lo.pop(); lo.push(i); }
+  for (let q = n - 1; q >= 0; q--) { const i = id[q]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], i) <= 0) up.pop(); up.push(i); }
+  const H = lo.slice(0, -1).concat(up.slice(0, -1)); let A = 0, P = 0;
+  for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length]; A += x[a] * y[b] - x[b] * y[a]; P += len2(x[a] - x[b], y[a] - y[b]); }
+  return { A: abs(A) / 2, P: max(P, 1) };
+}
+
+function pcaOf(x, y, n) {
+  let mx = 0, my = 0; for (let i = 0; i < n; i++) { mx += x[i]; my += y[i]; } mx /= n; my /= n;
+  let a = 0, b = 0, c = 0; for (let i = 0; i < n; i++) { const u = x[i] - mx, v = y[i] - my; a += u * u; b += u * v; c += v * v; }
+  const ang = .5 * atan2(2 * b, a - c), ux = cos(ang), uy = sin(ang);
+  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+  for (let i = 0; i < n; i++) { const u = (x[i] - mx) * ux + (y[i] - my) * uy, v = -(x[i] - mx) * uy + (y[i] - my) * ux; u0 = min(u0, u); u1 = max(u1, u); v0 = min(v0, v); v1 = max(v1, v); }
+  return { mx, my, ang, u0, u1, v0, v1, major: max(u1 - u0, 1), minor: max(v1 - v0, .01) };
+}
+
+/* 多角形（輪）の面積・まわりの長さ・重心・まるさ */
+function polyOf(X, Y, K) {
+  const n = X.length; let A = 0, cx = 0, cy = 0, P = 0;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, c = X[i] * Y[j] - X[j] * Y[i];
+    A += c; cx += (X[i] + X[j]) * c; cy += (Y[i] + Y[j]) * c; P += len2(X[j] - X[i], Y[j] - Y[i]);
+  }
+  A /= 2;
+  if (abs(A) > 1e-3) { cx /= 6 * A; cy /= 6 * A; } else { cx = X.reduce((a, b) => a + b, 0) / n; cy = Y.reduce((a, b) => a + b, 0) / n; }
+  const area = abs(A);
+  return { X, Y, K, n, A: area, cx, cy, P: max(P, 1e-3), Q: 4 * PI * area / max(P * P, 1e-6), r: sqrt(area / PI) };
+}
+
+/* 線をたどり、自分の跡にぶつかるたびに輪を切り離す。残りは交わりのない一本の道になる */
+function unloop(ln) {
+  const n = ln.n, x = ln.x, y = ln.y; let X = [x[0]], Y = [y[0]], K = [0]; const loops = [];
+  for (let i = 1; i < n; i++) {
+    const qx = x[i], qy = y[i];
+    for (let guard = 0; guard < 30; guard++) {
+      const m = X.length, px = X[m - 1], py = Y[m - 1], rx = qx - px, ry = qy - py;
+      const bx0 = min(px, qx), bx1 = max(px, qx), by0 = min(py, qy), by1 = max(py, qy);
+      let best = 2, bj = -1;
+      for (let j = m - 3; j >= 0; j--) {
+        const ax = X[j], ay = Y[j], cx = X[j + 1], cy = Y[j + 1];
+        if (max(ax, cx) < bx0 || min(ax, cx) > bx1 || max(ay, cy) < by0 || min(ay, cy) > by1) continue;
+        const sx = cx - ax, sy = cy - ay, den = rx * sy - ry * sx; if (abs(den) < 1e-9) continue;
+        const u = ((ax - px) * sy - (ay - py) * sx) / den, w = ((ax - px) * ry - (ay - py) * rx) / den;
+        if (u > 1e-5 && u <= 1 && w >= 0 && w <= 1 && u < best) { best = u; bj = j; }
+      }
+      if (bj < 0) break;
+      const cx = px + rx * best, cy = py + ry * best;
+      loops.push(polyOf([cx].concat(X.slice(bj + 1)), [cy].concat(Y.slice(bj + 1)), [K[bj]].concat(K.slice(bj + 1))));
+      X.length = Y.length = K.length = bj + 1; X.push(cx); Y.push(cy); K.push(i - 1 + best);
+    }
+    X.push(qx); Y.push(qy); K.push(i);
+  }
+  /* 閉じかけの輪も輪とみなす。子どもの丸は、たいてい端がぴったり合わない */
+  let arc = [0];
+  const tryClose = (a, b) => {
+    if (b - a < 6) return false;
+    const p = arc[b] - arc[a], g = len2(X[b] - X[a], Y[b] - Y[a]) / max(p, 1);
+    if (g > .20) return false;
+    const L = polyOf(X.slice(a, b + 1), Y.slice(a, b + 1), K.slice(a, b + 1));
+    if (L.Q < .24 || L.P < 60) return false;
+    L.gap = g; loops.push(L); X = X.slice(0, a + 1).concat(X.slice(b)); Y = Y.slice(0, a + 1).concat(Y.slice(b)); K = K.slice(0, a + 1).concat(K.slice(b));
+    return true;
+  };
+  for (let guard = 0; guard < 5 && X.length > 6; guard++) {
+    arc = [0]; for (let i = 1; i < X.length; i++) arc.push(arc[i - 1] + len2(X[i] - X[i - 1], Y[i] - Y[i - 1]));
+    const m = X.length, R = arc[m - 1];
+    if (tryClose(0, m - 1)) continue;
+    /* 線の端が、もっと前の自分の線に近づいて終わっている所（6 や 9 や「の」の形）を、近い順に試す */
+    const cand = [];
+    for (let i = 0; i < m; i++) {
+      const p = R - arc[i], d = len2(X[i] - X[m - 1], Y[i] - Y[m - 1]) / max(p, 1); if (p > max(90, .3 * R) && d < .12) cand.push([d, i, m - 1]);
+      const e = len2(X[i] - X[0], Y[i] - Y[0]) / max(arc[i], 1); if (arc[i] > max(90, .3 * R) && e < .12) cand.push([e, 0, i]);
+    }
+    cand.sort((a, b) => a[0] - b[0]);
+    if (cand.some(c => tryClose(c[1], c[2]))) continue;
+    break;
+  }
+  /* 残った道の長さと、曲がりの合計 */
+  let rest = 0, turn = 0, tabs = 0, p = 0;
+  for (let i = 1; i < X.length; i++) {
+    const dx = X[i] - X[i - 1], dy = Y[i] - Y[i - 1], d = len2(dx, dy); if (d < 1) continue;
+    const a = atan2(dy, dx); if (rest > 0) { const w = wrapA(a - p); turn += w; tabs += abs(w); } p = a; rest += d;
+  }
+  return { loops, X, Y, K, rest, turn, tabs };
+}
+
+/* 角：曲がりが短い区間に集まっている所。区間の長さは、その弧の大きさに合わせて決める */
+function cornersOpen(k, h, n) {
+  const kk = blur(k, .8); let arcs = [], i0 = 0, s = 0, sg = 0;
+  for (let i = 0; i < n; i++) {
+    const q = kk[i] > 1e-4 ? 1 : kk[i] < -1e-4 ? -1 : sg;
+    if (sg && q !== sg) { arcs.push({ a: i0, b: i, t: s }); i0 = i; s = 0; }
+    sg = q; s += kk[i];
+  }
+  arcs.push({ a: i0, b: n, t: s });
+  for (;;) {
+    if (arcs.length < 2) break;
+    let w = 0; for (let j = 1; j < arcs.length; j++) if (abs(arcs[j].t) < abs(arcs[w].t)) w = j;
+    if (abs(arcs[w].t) > .24) break;
+    const l = arcs[w - 1], r = arcs[w + 1], c = arcs[w];
+    const mg = { a: l ? l.a : c.a, b: r ? r.b : c.b, t: (l ? l.t : 0) + c.t + (r ? r.t : 0) };
+    arcs.splice(l ? w - 1 : w, (l ? 1 : 0) + 1 + (r ? 1 : 0), mg);
+  }
+  const out = []; let tot = 0;
+  for (const A of arcs) tot += abs(A.t);
+  for (const A of arcs) {
+    const m = A.b - A.a, w = max(2, Math.round(m * min(.24, .46 / max(abs(A.t), .01)))), sgA = A.t < 0 ? -1 : 1, W = [];
+    const sum = (i, r) => { let q = 0; for (let z = max(A.a, i - r); z <= min(A.b - 1, i + r); z++) q += k[z] * sgA; return q; };
+    const r1 = max(1, w >> 1), r2 = r1 + max(1, Math.round(r1 * 1.1)), V = [];
+    for (let i = A.a; i < A.b; i++) { const c = sum(i, r1); V.push(c); W.push(c - .72 * max(0, sum(i, r2) - c)); }
+    for (;;) {
+      let b = 0; for (let i = 1; i < W.length; i++) if (W[i] > W[b]) b = i;
+      if (!(W[b] > .60) || V[b] < .80) break;
+      out.push({ i: A.a + b, ang: V[b], sg: sgA });
+      for (let i = max(0, b - w - 1); i <= min(W.length - 1, b + w + 1); i++) W[i] = 0;
+    }
+  }
+  out.sort((a, b) => a.i - b.i);
+  let cs = 0; for (const c of out) cs += c.ang;
+  return { list: out, ratio: cs / max(tot, .35), arcs, tot };
+}
+function cornersClosed(X, Y) {
+  const m = 96, n0 = X.length, z = new Float32Array(n0), q = resample(X, Y, z, z, m + 1);
+  const ex = q.x[m] - q.x[0], ey = q.y[m] - q.y[0];
+  for (let i = 0; i <= m; i++) { const f = i / m - .5; q.x[i] -= ex * f; q.y[i] -= ey * f; }
+  { const gx = q.x.slice(), gy = q.y.slice(); for (let i = 0; i < m; i++) { const a = (i + m - 1) % m, b = (i + 1) % m; q.x[i] = .5 * gx[i] + .25 * (gx[a] + gx[b]); q.y[i] = .5 * gy[i] + .25 * (gy[a] + gy[b]); } }
+  const k = new Float64Array(m); let tot = 0;
+  for (let i = 0; i < m; i++) {
+    const a = (i + m - 1) % m, b = (i + 1) % m;
+    k[i] = wrapA(atan2(q.y[b] - q.y[i], q.x[b] - q.x[i]) - atan2(q.y[i] - q.y[a], q.x[i] - q.x[a])); 
+  }
+  /* 角らしさ＝せまい窓の曲がり − 両脇の曲がり。円やだえんの先はなだらかなので 0 に近く、本物の角だけが残る */
+  const W = new Float64Array(m), V = new Float64Array(m), out = [];
+  for (let i = 0; i < m; i++) {
+    let c = 0, f = 0;
+    for (let j = -3; j <= 3; j++) c += k[(i + j + m) % m];
+    for (let j = 4; j <= 7; j++) f += k[(i + j) % m] + k[(i - j + m) % m];
+    const g = c < 0 ? -1 : 1; V[i] = abs(c); W[i] = abs(c) - .72 * max(0, f * g);
+  }
+  for (let i = 0; i < m; i++) { let s = 0; for (let j = 0; j < 3; j++) s += k[(i + j) % m]; tot += abs(s) / 3; }
+  for (;;) {
+    let b = 0; for (let i = 1; i < m; i++) if (W[i] > W[b]) b = i;
+    if (W[b] < .62) break;
+    let c = 0; for (let j = -3; j <= 3; j++) c += k[(b + j + m) % m];
+    out.push({ i: b, ang: V[b], sg: c < 0 ? -1 : 1, x: q.x[b], y: q.y[b] });
+    for (let j = -5; j <= 5; j++) W[(b + j + m) % m] = 0;
+  }
+  let cs = 0; for (const c of out) cs += c.ang;
+  out.sort((a, b) => a.i - b.i);
+  return { list: out, ratio: cs / max(tot, 1), tot };
+}
+
+function readShape(ln) {
+  const n = ln.n, x = ln.x, y = ln.y, h = ln.L / (n - 1), F = {};
+  const k = new Float64Array(n); let sS = 0, p = atan2(y[1] - y[0], x[1] - x[0]), S2x = 0, S2y = 0;
+  const cum = new Float64Array(n);
+  for (let i = 1; i < n - 1; i++) {
+    const d = atan2(y[i + 1] - y[i], x[i + 1] - x[i]); k[i] = wrapA(d - p); p = d; sS += k[i]; cum[i] = sS; S2x += cos(2 * d); S2y += sin(2 * d);
+  }
+  cum[n - 1] = sS;
+  const co = cornersOpen(k, h, n), hull = hullOf(x, y, n), pca = pcaOf(x, y, n), un = unloop(ln);
+  const chord = len2(x[n - 1] - x[0], y[n - 1] - y[0]);
+  F.turn = sS / TAU; F.W = abs(sS) / TAU; F.mono = abs(sS) / max(co.tot, .3); F.dens = ln.L / hull.P; F.nem = len2(S2x, S2y) / max(1, n - 2);
+  F.hull = hull; F.pca = pca; F.corners = co.list; F.cornerRatio = co.ratio; F.chord = chord; F.aspect = pca.minor / pca.major;
+
+  /* 意味のある輪だけを残し、重なり合う輪は1つの組にまとめる */
+  let big = 0; for (const l of un.loops) if (l.Q > .16) big = max(big, l.A);
+  const loops = un.loops.filter(l => l.Q > .16 && l.P > 60 && l.A > .07 * big).sort((a, b) => b.A - a.A), cl = [];
+  let inLoop = 0;
+  for (const l of loops) {
+    inLoop += l.P;
+    const c = cl.find(c => len2(c.m.cx - l.cx, c.m.cy - l.cy) < .85 * c.m.r); if (c) { c.P += l.P; c.all.push(l); } else cl.push({ m: l, P: l.P, all: [l] });
+  }
+  F.loops = loops; F.groups = cl; F.inLoop = min(1, inLoop / ln.L); F.rest = un.rest;
+  F.restW = abs(un.turn) / TAU; F.restMono = abs(un.turn) / max(un.tabs, .3);
+  for (const c of cl) { c.same = 0; for (const l of c.all) if (l.A > .42 * c.m.A) c.same += l.P; }
+
+  /* 何周もまわった線：一周ごとの中心が動かなければ「うずまき」、動いていけば「くるくるの連なり」 */
+  F.drift = 9; F.turnR = 0;
+  if (F.W > 1.45) {
+    const sgn = sS < 0 ? -1 : 1, cs = [];
+    for (let q = 0; q * PI + TAU <= abs(sS) + .5; q++) {
+      let a = 0; while (a < n - 1 && cum[a] * sgn < q * PI) a++; let b = a; while (b < n - 1 && cum[b] * sgn < q * PI + TAU) b++;
+      if (b - a < 4) continue;
+      let X = 0, Y = 0; for (let i = a; i < b; i++) { X += x[i]; Y += y[i]; } X /= b - a; Y /= b - a;
+      let r = 0; for (let i = a; i < b; i++) r += len2(x[i] - X, y[i] - Y); cs.push([X, Y, r / (b - a)]);
+    }
+    if (cs.length > 1) {
+      let r = 0; for (const c of cs) r = max(r, c[2]);
+      let d = 0; for (let i = 1; i < cs.length; i++) d += len2(cs[i][0] - cs[i - 1][0], cs[i][1] - cs[i - 1][1]) / (cs.length - 1);
+      F.drift = max(d / r, .45 * len2(cs[cs.length - 1][0] - cs[0][0], cs[cs.length - 1][1] - cs[0][1]) / r); F.turnR = r;
+    }
+  }
+  F.plan = choosePlan(ln, F);
+  return F;
+}
+
+function choosePlan(ln, F) {
+  const L = ln.L, g = F.groups, near = F.chord < .17 * ln.dg;
+  if (ln.dot) return 'star';
+  const g2 = g.filter(c => c.m.A > .20 * g[0].m.A), solo = g2.length === 1 && g[0].m.P > .78 * L;
+  /* 端の合った1つの輪に、とがった角が5つ以上：星形。一筆がきの星（交わりながら2周する）も同じ */
+  if (solo) F.poly = cornersClosed(g[0].m.X, g[0].m.Y);
+  else if (near && F.W > 1.4 && F.mono > .8 && F.dens < 2.2) F.poly = cornersClosed(Array.from(ln.x), Array.from(ln.y));
+  if (F.poly && F.poly.list.length >= 5 && F.poly.ratio > .60) return 'star';
+  /* 同じところを何周も：うずまき */
+  if (F.W > 1.55 && F.mono > .68 && F.drift < .42) return 'turtle';
+  /* よく似た大きさの輪が2つ並んで、線のほとんどを占める：8の字 */
+  if (g2.length === 2 && g2[0].same + g2[1].same > .74 * L) return 'butterfly';
+  /* 込み入っている：ぐちゃぐちゃ。ただし向きのそろった往復は、ぎざぎざ */
+  if (F.dens > 2.15 && F.mono < .62) return F.nem > .60 && F.corners.length > 3 ? 'bird' : 'whale';
+  if (F.dens > 2.9) return F.drift < .8 ? 'turtle' : 'whale';
+  if (F.inLoop > .44) {
+    if (g2.length === 1) {
+      const m = g[0].m, one = pcaOf(m.X, m.Y, m.n);
+      /* 輪のはしから線が2本、同じ側へ出ている：一筆がきの魚 */
+      const a = m.K[0], b = m.K[m.n - 1], hh = L / (ln.n - 1), tA = max(0, a) * hh, tB = max(0, ln.n - 1 - b) * hh;
+      if (!m.gap && F.loops.length === 1 && min(tA, tB) > .07 * m.P && max(tA, tB) < 1.0 * m.P && min(tA, tB) > .28 * max(tA, tB)) {
+        const ox = m.X[0] - m.cx, oy = m.Y[0] - m.cy, ol = len2(ox, oy) || 1;
+        const ta = ((ln.x[0] - m.X[0]) * ox + (ln.y[0] - m.Y[0]) * oy) / ol / tA, tb = ((ln.x[ln.n - 1] - m.X[0]) * ox + (ln.y[ln.n - 1] - m.Y[0]) * oy) / ol / tB;
+        if (ta > .22 && tb > .22) { F.fishMode = 'loop'; return 'fish'; }
+      }
+      const c = F.poly || (F.poly = cornersClosed(m.X, m.Y)), nc = c.list.length;
+      if (c.ratio > .60 && nc >= 5) return 'star';
+      if (c.ratio > .66 && (nc === 3 || nc === 4)) return 'ray';
+      if (one.minor / one.major < .36) { F.fishMode = 'loop'; return 'fish'; }
+      return 'jelly';
+    }
+    if (g2.length <= 3 || F.aspect > .42) return F.dens > 1.9 && g2.length > 4 ? 'whale' : 'butterfly';
+    return 'dragon';
+  }
+  /* 開いた線。角が線の曲がりのほとんどを占め、ふれ幅が十分なら：ぎざぎざ */
+  const c = F.corners.filter(c => c.i > .10 * ln.n && c.i < .90 * ln.n);
+  if (c.length && F.cornerRatio > .66 && F.aspect > (c.length > 1 ? .085 : .16)) return 'bird';
+  /* 丸っこい弧は魚、長い線は竜（途中の小さな輪は数えず、残った道で見る） */
+  F.round = F.restMono > .70 ? smooth(.30, .46, F.restW) * (1 - smooth(1300, 2000, L)) : 0;
+  return smooth(300, 560, L) * (1 - .92 * F.round) >= .5 ? 'dragon' : 'fish';
+}
+/* ============================================================================
+   3. 骨を通す
+   体の軸を1本決め、線の全部の点を「鼻先からの距離 d」と「軸からの左右のずれ v」に
+   書き直す。(d0,v0) は描いたままの姿、(d1,v1) は大人の姿。生まれるときに前者から
+   後者へゆっくり移る。どんな線にも軸は必ずあるので、体にならない線はない。
+   ========================================================================== */
+const EN = 24;                                                             // 体の太さの刻み
+const sizeOf = (raw, lo, add, tau) => lo + add * (1 - exp(-raw / tau));     // 小さな線は少し大きく、巨大な線はほどほどに
+
+/* 線の全点を (d,v) に。o=軸の上の一点、a=頭の向き */
+function toAxis(ln, ox, oy, a) {
+  const n = ln.n, d = new Float32Array(n), v = new Float32Array(n), ca = cos(a), sa = sin(a);
+  let d0 = 1e9, d1 = -1e9, vm = 0;
+  for (let i = 0; i < n; i++) {
+    const x = ln.x[i] - ox, y = ln.y[i] - oy; d[i] = -(x * ca + y * sa); v[i] = -x * sa + y * ca;
+    d0 = min(d0, d[i]); d1 = max(d1, d[i]); vm = max(vm, abs(v[i]));
+  }
+  return { d, v, d0, d1, vm, ox, oy, a, ca, sa };
+}
+/* 太さの曲線：線が左右にどこまで張り出しているか */
+function spread(d, v, n, len, use) {
+  const e = new Float32Array(EN + 1); let any = false;
+  for (let i = 0; i < n; i++) {
+    if (use && !use[i]) continue;
+    const j = i + 1 < n && (!use || use[i + 1]) ? i + 1 : i, m = 1 + floor(abs(d[j] - d[i]) / len * EN * 1.5);
+    for (let k = 0; k <= m; k++) { const u = lerp(d[i], d[j], k / m) / len * EN, q = Math.round(u); if (q >= 0 && q <= EN) { e[q] = max(e[q], abs(lerp(v[i], v[j], k / m))); any = true; } }
+  }
+  if (!any) return e;
+  for (let i = 1; i < EN; i++) if (!e[i]) { let a = i - 1, b = i + 1; while (b < EN && !e[b]) b++; e[i] = lerp(e[a], e[b], (i - a) / (b - a)); }
+  return Float32Array.from(blur(e, 1.1), q => max(0, q));
+}
+/* 中心から見た輪郭（角度→半径）。th=0 が前。くぼみは埋まるので、裏返った面はできない */
+function rimOf(d, v, n, dc, vc, M, use) {
+  const r = new Float32Array(M);
+  for (let i = 0; i < n; i++) {
+    if (use && !use[i]) continue;
+    const j = i + 1 < n && (!use || use[i + 1]) ? i + 1 : i, m = 1 + floor(len2(d[j] - d[i], v[j] - v[i]) / 7);
+    for (let k = 0; k <= m; k++) {
+      const x = dc - lerp(d[i], d[j], k / m), y = lerp(v[i], v[j], k / m) - vc, q = ((Math.round(atan2(y, x) / TAU * M) % M) + M) % M; r[q] = max(r[q], len2(x, y));
+    }
+  }
+  let mean = 0, c = 0; for (const q of r) if (q) { mean += q; c++; } mean = c ? mean / c : 1;
+  for (let i = 0; i < M; i++) if (!r[i]) { let a = 1, b = 1; while (a < M && !r[(i - a + M) % M]) a++; while (b < M && !r[(i + b) % M]) b++; r[i] = a >= M ? mean : -lerp(abs(r[(i - a + M) % M]), abs(r[(i + b) % M]), a / (a + b)); }
+  for (let i = 0; i < M; i++) r[i] = abs(r[i]);
+  return r;
+}
+const smoothRim = (r, k) => { let a = r; for (let q = 0; q < k; q++) { const b = a.slice(), M = a.length; for (let i = 0; i < M; i++) b[i] = .5 * a[i] + .25 * (a[(i + 1) % M] + a[(i + M - 1) % M]); a = b; } return a; };
+/* いちばん左右対称に見える向きを探す（ハートなら切れこみが上、三角なら頂点が前） */
+function bestAxis(rim, want, wide, pull) {
+  const M = rim.length; let best = 0, bs = 1e9, sum = 0; for (const q of rim) sum += q;
+  for (let i = 0; i < M; i++) {
+    const a = i / M * TAU, off = abs(wrapA(a - want)); if (off > wide) continue;
+    let e = 0; for (let j = 1; j < M / 2; j++) e += abs(rim[(i + j) % M] - rim[(i - j + M) % M]);
+    const s = 2 * e / sum + pull * (off / PI) - .10 * rim[i] / (sum / M); if (s < bs) { bs = s; best = a; }
+  }
+  return best;
+}
+/* 線の上の点が、どの輪に属しているか */
+function ownOf(ln, polys) {
+  const use = new Uint8Array(ln.n); polys.forEach((p, q) => { let a = 1e9, b = -1; for (const k of p.K) { a = min(a, k); b = max(b, k); } for (let i = max(0, Math.ceil(a - .5)); i <= min(ln.n - 1, floor(b + .5)); i++) use[i] = q + 1; }); return use;
+}
+
+const BUILD = {
+  /* ほし：輪郭が線そのもの。まんなかに顔 */
+  star(B, ln, F) {
+    const cx = ln.dot ? ln.cx : (F.poly && F.loops[0] ? F.loops[0].cx : ln.cx), cy = ln.dot ? ln.cy : (F.poly && F.loops[0] ? F.loops[0].cy : ln.cy);
+    let A = toAxis(ln, cx, cy, 0); const rim = rimOf(A.d, A.v, ln.n, 0, 0, 72), up = bestAxis(rim, -PI / 2, .75, .25);
+    A = toAxis(ln, cx, cy, up); let R = 0; for (const q of rim) R = max(R, q);
+    const Ra = ln.dot ? R : sizeOf(R, 42, 96, 190), k = Ra / R;
+    B.setup(A, k, -Ra / k, Ra); B.len = 2 * Ra; B.rad = Ra; B.dc = Ra;
+    for (let i = 0; i < ln.n; i++) { B.d1[i] = B.d0[i]; B.v1[i] = B.v0[i]; }
+    B.rim = smoothRim(rimOf(B.d1, B.v1, ln.n, B.dc, 0, 60), 1); B.rigid = 1e9; B.aft = 2 * Ra; B.ins = Ra * (ln.dot ? .60 : .5);
+    let lo = 1e9; for (const q of B.rim) lo = min(lo, q); B.ins = clamp(lo, Ra * .38, Ra * .8);
+  },
+  /* さかな：弧は背中の輪郭になり、鏡写しで反対側ができる。輪の魚は輪郭をそのまま使う */
+  fish(B, ln, F) {
+    const n = ln.n, x = ln.x, y = ln.y; let ox, oy, a, use = null, two = false;
+    if (F.fishMode === 'loop') {
+      const m = F.groups[0].m; two = true;
+      if (F.tailA > 0 && F.tailB > 0 && !m.gap && min(F.tailA, F.tailB) > .07 * m.P) { ox = m.X[0]; oy = m.Y[0]; a = atan2(m.cy - oy, m.cx - ox); use = ownOf(ln, [m]); }
+      else { const p = pcaOf(m.X, m.Y, m.n); a = p.ang; if ((x[n - 1] - x[max(0, n - 6)]) * cos(a) + (y[n - 1] - y[max(0, n - 6)]) * sin(a) < 0) a += PI; ox = p.mx; oy = p.my; }
+    } else if (F.round > .5 && F.restW > .62) {               // 深い弧：すきまが尾のつけ根
+      ox = (x[0] + x[n - 1]) / 2; oy = (y[0] + y[n - 1]) / 2; let mx = 0, my = 0; for (let i = 0; i < n; i++) { mx += x[i] / n; my += y[i] / n; } a = atan2(my - oy, mx - ox); two = true;
+    } else {
+      a = atan2(y[n - 1] - y[0], x[n - 1] - x[0]); ox = x[0]; oy = y[0];
+      if (F.chord < .55 * F.pca.major) { a = F.pca.ang; if ((x[n - 1] - F.pca.mx) * cos(a) + (y[n - 1] - F.pca.my) * sin(a) < 0) a += PI; ox = F.pca.mx; oy = F.pca.my; }
+    }
+    const A = toAxis(ln, ox, oy, a); let lo = 1e9, hi = -1e9, vm = 0, vs = 0;
+    for (let i = 0; i < n; i++) if (!use || use[i]) { lo = min(lo, A.d[i]); hi = max(hi, A.d[i]); vm = max(vm, abs(A.v[i])); vs += A.v[i]; }
+    if (two) { let v0 = 1e9, v1 = -1e9; for (let i = 0; i < n; i++) if (!use || use[i]) { v0 = min(v0, A.v[i]); v1 = max(v1, A.v[i]); } const c = (v0 + v1) / 2; for (let i = 0; i < n; i++) A.v[i] -= c; A.ox += -sin(a) * c; A.oy += cos(a) * c; vm = (v1 - v0) / 2; }
+    const raw = max(hi - lo, 20), L = sizeOf(raw, 74, 226, 300), k = L / raw;
+    B.setup(A, k, lo, L * .34); B.len = L; B.two = two;
+    const kv = min(1, .37 * L / max(vm * k, 1e-3)), base = L * lerp(.185, .150, ln.E);
+    const taper = u => 1 - .62 * smooth(.66, 1, u);
+    for (let i = 0; i < n; i++) { B.d1[i] = B.d0[i]; const u = B.d0[i] / L; B.v1[i] = B.v0[i] * kv * (u <= 1 ? taper(u) : .38 + .5 * min(1, (u - 1) * 2)); }
+    const e = spread(B.d1, B.v1, n, L, use); B.env = new Float32Array(EN + 1); let wm = 0;
+    for (let i = 0; i <= EN; i++) { const u = i / EN, f = pow(sin(PI * pow(u, .66)), .8); B.env[i] = max(base * f, e[i] * 1.03 * smooth(0, .07, u), u > .5 ? base * .20 : 0); }
+    B.env = Float32Array.from(blur(B.env, .9), q => max(0, q)); B.env[0] = base * .10; for (const q of B.env) wm = max(wm, q);
+    B.wm = wm; B.rigid = L * .30; B.aft = L * 1.02; B.rad = L * .5; B.mirror = two ? 0 : 1; B.flex = .30;
+  },
+  /* りゅう：線がそのまま背骨。頭は指を離したところ */
+  dragon(B, ln, F) {
+    const n = ln.n, L = clamp(ln.L, 300, 1080), a = atan2(ln.y[n - 1] - ln.y[n - 3], ln.x[n - 1] - ln.x[n - 3]);
+    B.a = a; B.nx = ln.x[n - 1]; B.ny = ln.y[n - 1]; B.k = 1; B.fore = 0; B.len = L;
+    for (let i = 0; i < n; i++) { const f = 1 - i / (n - 1); B.d0[i] = f * ln.L; B.d1[i] = f * L; B.v0[i] = B.v1[i] = 0; }
+    const w = clamp(.026 * L + 10, 17, 34) * lerp(1.16, .86, ln.E); B.wm = w; B.hl = w * 2.9;
+    B.env = new Float32Array(EN + 1); for (let i = 0; i <= EN; i++) { const u = i / EN; B.env[i] = w * (.78 + .22 * sin(PI * min(1, u * 1.5 + .12))) * pow(1 - smooth(.35, 1.02, u), .8) * 1 + w * .10; }
+    /* 頭が描き直す「うねり」：線の向きの変化から、ゆるやかな流れを引いたもの */
+    const N = 64, th = new Float64Array(N); const q = resample(ln.x, ln.y, ln.t, ln.c, N + 1); let p = 0;
+    for (let i = 0; i < N; i++) { const t = atan2(q.y[i + 1] - q.y[i], q.x[i + 1] - q.x[i]); p = i ? p + wrapA(t - p) : t; th[i] = p; }
+    const tr = blur(th, 15), sw = new Float32Array(N), bw = lerp(1, 2, sat((L - 430) / 900)), am = lerp(.42, .26, ln.E); let rms = 0;
+    for (let i = 0; i < N; i++) { const e = th[i] - tr[i]; sw[i] = 1.05 * Math.tanh(e * .85) * sin(PI * (i + .5) / N); rms += sw[i] * sw[i] / N; }
+    const fill = 1 - smooth(.05, .35, sqrt(rms)); for (let i = 0; i < N; i++) sw[i] += am * (.35 + .65 * fill) * sin(TAU * Math.round(bw + .5) * i / N);
+    let mean = 0; for (const s of sw) mean += s / N; for (let i = 0; i < N; i++) sw[i] -= mean;
+    B.swing = sw; B.rigid = 0; B.aft = L; B.rad = min(150, L * .25); B.trail = true;
+    B.spikes = clamp(F.corners.length / 6, 0, 1);
+  },
+  /* くらげ：輪がかさ。輪からはみ出した線は、いちばん長い足になる */
+  jelly(B, ln, F) {
+    const m = F.groups[0] ? F.groups[0].m : polyOf(Array.from(ln.x), Array.from(ln.y), Array.from(ln.x, (_, i) => i)), n = ln.n, use = ownOf(ln, [m]);
+    let rest = 0, mx = 0, my = 0; const h = ln.L / (n - 1); for (let i = 0; i < n; i++) if (!use[i]) { rest += h; mx += ln.x[i]; my += ln.y[i]; }
+    let up = -PI / 2; const r = m.r;
+    if (rest > .20 * m.P) { const c = rest / h; up = atan2(m.cy - my / c, m.cx - mx / c); }
+    else { const A = toAxis(ln, m.cx, m.cy, 0); up = bestAxis(smoothRim(rimOf(A.d, A.v, n, 0, 0, 72, use), 2), -PI / 2, .72, .5); }
+    const A = toAxis(ln, m.cx, m.cy, up); let v0 = 1e9, v1 = -1e9, lo = 1e9, hi = -1e9;
+    for (let i = 0; i < n; i++) if (use[i]) { v0 = min(v0, A.v[i]); v1 = max(v1, A.v[i]); lo = min(lo, A.d[i]); hi = max(hi, A.d[i]); }
+    const c = (v0 + v1) / 2; for (let i = 0; i < n; i++) A.v[i] -= c; A.ox += -sin(up) * c; A.oy += cos(up) * c;
+    const Ra = sizeOf(r, 36, 92, 165), k = Ra / r, Hk = (hi - lo) * k, hw = (v1 - v0) / 2 * k; B.setup(A, k, lo, Hk * .42);
+    /* 丸を「かさ」の形へ：下の方を平たくする。横長・縦長すぎる輪は、ほどよく整える */
+    const kv = clamp(1, .52 * Hk / hw, 1.05 * Hk / hw), fl = .56, sq = .50; let far = 0;
+    for (let i = 0; i < n; i++) if (!use[i]) far = max(far, B.d0[i] - Hk);
+    const kt = far > 0 ? min(1, 2.0 * Hk / far) : 1, bot = Hk * (fl + (1 - fl) * sq);
+    for (let i = 0; i < n; i++) {
+      const a = B.d0[i] / Hk; B.d1[i] = a < fl ? B.d0[i] : a < 1 ? Hk * (fl + (a - fl) * sq) : bot + (B.d0[i] - Hk) * kt;
+      B.v1[i] = B.v0[i] * kv * (use[i] || a < 1 ? 1 : .55);
+    }
+    B.len = bot; B.hw = hw * kv; B.bot = bot; B.dc = bot * .55; B.rim = smoothRim(rimOf(B.d1, B.v1, n, B.dc, 0, 48, use), 1);
+    B.rad = max(B.hw, bot * .6); B.rigid = bot; B.aft = bot + max(bot * 1.5, far * kt * 1.05); B.flex = .42; B.chain = true; B.use = use;
+    B.nt = clamp(Math.round(4 + B.hw / 13), 5, 9); B.pol = 1;
+  },
+  /* エイ：角のある輪が、そのまま体と羽の輪郭 */
+  ray(B, ln, F) {
+    const m = F.groups[0].m, n = ln.n, use = ownOf(ln, [m]); let A = toAxis(ln, m.cx, m.cy, 0);
+    const rim = smoothRim(rimOf(A.d, A.v, n, 0, 0, 72, use), 1), a = bestAxis(rim, atan2(ln.y[n - 1] - m.cy, ln.x[n - 1] - m.cx), 9, .12);
+    A = toAxis(ln, m.cx, m.cy, a); let v0 = 1e9, v1 = -1e9, lo = 1e9, hi = -1e9;
+    for (let i = 0; i < n; i++) if (use[i]) { v0 = min(v0, A.v[i]); v1 = max(v1, A.v[i]); lo = min(lo, A.d[i]); hi = max(hi, A.d[i]); }
+    const c = (v0 + v1) / 2; for (let i = 0; i < n; i++) A.v[i] -= c; A.ox += -sin(a) * c; A.oy += cos(a) * c;
+    const raw = max(v1 - v0, hi - lo), S = sizeOf(raw, 92, 214, 330), k = S / raw, sp = clamp((v1 - v0) * k, .74 * S, S), L = clamp((hi - lo) * k, .62 * sp, .96 * sp);
+    const kd = L / ((hi - lo) * k), kv = sp / ((v1 - v0) * k);          // 平たすぎ・細すぎる形は、泳げる形へ整える
+    B.setup(A, k, lo, L * .45);
+    for (let i = 0; i < n; i++) { B.d1[i] = B.d0[i] * kd; B.v1[i] = B.v0[i] * kv; if (!use[i]) { B.d1[i] = clamp(B.d1[i], -.05 * L, 1.7 * L); B.v1[i] = clamp(B.v1[i], -.5 * sp, .5 * sp); } }
+    B.len = L; B.hw = sp / 2; B.dc = L * .5; B.rim = rimOf(B.d1, B.v1, n, B.dc, 0, 48, use); B.rad = max(L, sp) * .5; B.rigid = L * .62; B.aft = L * 2.05; B.chain = true; B.flex = .38; B.use = use;
+  },
+  /* ちょうちょ：2つの輪が左右の羽 */
+  butterfly(B, ln, F) {
+    const n = ln.n, g = F.groups; const a0 = g[0] ? g[0].m : { cx: F.pca.mx - 40, cy: F.pca.my, r: 40 }, b0 = g[1] ? g[1].m : { cx: F.pca.mx + 40, cy: F.pca.my, r: 40 };
+    const f = a0.r / (a0.r + b0.r), ox = lerp(a0.cx, b0.cx, f), oy = lerp(a0.cy, b0.cy, f); let a = atan2(b0.cy - a0.cy, b0.cx - a0.cx) - PI / 2;
+    const ex = ln.x[n - 1] - ln.x[max(0, n - 5)], ey = ln.y[n - 1] - ln.y[max(0, n - 5)], em = len2(ex, ey) || 1;
+    if (-sin(a) * 1.0 + (cos(a) * ex + sin(a) * ey) / em * .35 < 0) a += PI;
+    const A = toAxis(ln, ox, oy, a); let vl = 1, vr = 1, lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) { if (A.v[i] < 0) vl = max(vl, -A.v[i]); else vr = max(vr, A.v[i]); lo = min(lo, A.d[i]); hi = max(hi, A.d[i]); }
+    const S = sizeOf(vl + vr, 96, 196, 380), k = S / (vl + vr), hs = S / 2, kd = min(1, .92 * S / ((hi - lo) * k)), dc = max(S * .20, -lo * k * kd);
+    B.setup(A, k, -dc / k, dc); B.dc = dc; B.hw = hs; B.len = S * .40;
+    for (let i = 0; i < n; i++) { const v = B.v0[i], s = v < 0 ? -1 : 1, q = abs(v) / k * (hs / (v < 0 ? vl : vr)); B.v1[i] = s * q; B.d1[i] = dc + (B.d0[i] - dc) * kd - q * .20; }
+    /* 上の羽（線の輪）と、それを小さく写した下の羽 */
+    B.wing = [];
+    for (const s of [-1, 1]) {
+      const use = new Uint8Array(n); let c = 0, cd = 0, cv = 0; for (let i = 0; i < n; i++) if (B.v1[i] * s > hs * .06) { use[i] = 1; c++; cd += B.d1[i]; cv += B.v1[i]; }
+      if (c < 4) { const M = 28, r = new Float32Array(M).fill(hs * .36); B.wing.push({ s, dc: dc - hs * .1, vc: s * hs * .5, r }); continue; }
+      cd /= c; cv /= c; B.wing.push({ s, dc: cd, vc: cv, r: smoothRim(rimOf(B.d1, B.v1, n, cd, cv, 28, use), 1) });
+    }
+    B.rad = S * .46; B.rigid = 1e9; B.aft = dc + S * .5;
+  },
+  /* かめ：うずまきが甲羅の模様。頭は線の外側のはしから出る */
+  turtle(B, ln, F) {
+    const n = ln.n, cx = (ln.cx + F.pca.mx) / 2, cy = (ln.cy + F.pca.my) / 2, de = len2(ln.x[n - 1] - cx, ln.y[n - 1] - cy), ds = len2(ln.x[0] - cx, ln.y[0] - cy);
+    const q = de > ds * .8 ? n - 1 : 0, a = atan2(ln.y[q] - cy, ln.x[q] - cx), A = toAxis(ln, cx, cy, a), rr = smoothRim(rimOf(A.d, A.v, n, 0, 0, 48), 3); let r = 0; for (const z of rr) r += z / 48;
+    const Ra = sizeOf(r, 38, 78, 150), k = Ra / r, head = Ra * .66; B.dc = head + Ra * 1.08; B.setup(A, k, -B.dc / k, B.dc);
+    B.rim = new Float32Array(48); for (let i = 0; i < 48; i++) { const t = i / 48 * TAU, el = Ra * 1.05 / sqrt(pow(cos(t) / 1.10, 2) + pow(sin(t) / .97, 2)); B.rim[i] = lerp(rr[i] * k, el, .72); }
+    for (let i = 0; i < n; i++) { const x = B.dc - B.d0[i], y = B.v0[i], t = ((atan2(y, x) / TAU * 48) + 48) % 48, i0 = floor(t) % 48, i1 = (i0 + 1) % 48, s = lerp(B.rim[i0], B.rim[i1], t - floor(t)) / max(1, lerp(rr[i0], rr[i1], t - floor(t)) * k) * .95; B.d1[i] = B.dc - x * s; B.v1[i] = y * s; }
+    B.Ra = Ra; B.len = B.dc + Ra * 1.1; B.hw = Ra; B.rad = Ra * 1.25; B.rigid = 1e9; B.aft = B.len;
+  },
+  /* とり：線の真ん中が体。左右の半分がそれぞれ羽になり、角から羽毛がのびる */
+  bird(B, ln, F) {
+    const n = ln.n, x = ln.x, y = ln.y, cs = F.corners.filter(c => c.i > .10 * n && c.i < .90 * n); let la, m;
+    if (cs.length === 1) { m = clamp(cs[0].i, 2, n - 3); la = atan2(y[n - 1] - y[0], x[n - 1] - x[0]); }
+    else {
+      la = F.pca.ang; const cl = cos(la), sl = sin(la), mid = (F.pca.u0 + F.pca.u1) / 2, sp = F.pca.major; let bs = 1e9; m = n >> 1;
+      for (let i = 2; i < n - 2; i++) { const u = (x[i] - F.pca.mx) * cl + (y[i] - F.pca.my) * sl; let s = abs(u - mid) / sp + .55 * abs(i / (n - 1) - .5); if (cs.some(c => abs(c.i - i) < 1.5)) s -= .10; if (s < bs) { bs = s; m = i; } }
+      if ((x[n - 1] - x[0]) * cl + (y[n - 1] - y[0]) * sl < 0) la += PI;
+    }
+    /* 頭の向き：とがった方、指が離れていった方、空の上の方、の順に重く見る */
+    let a = la - PI / 2; const fx = cos(a), fy = sin(a), apex = ((x[m] - (x[0] + x[n - 1]) / 2) * fx + (y[m] - (y[0] + y[n - 1]) / 2) * fy) / max(20, F.pca.major);
+    const ex = x[n - 1] - x[max(0, n - 6)], ey = y[n - 1] - y[max(0, n - 6)], em = len2(ex, ey) || 1;
+    if (clamp(apex * 3, -1, 1) * .7 + (ex * fx + ey * fy) / em * .4 - fy * .25 < 0) a += PI;
+    const A = toAxis(ln, x[m], y[m], a), left = A.v[0] + A.v[floor(m / 2)] < A.v[n - 1] + A.v[(m + n) >> 1] ? -1 : 1;
+    const ext = [1, 1]; for (let i = 0; i < n; i++) { const h = i <= m ? 0 : 1, s = h ? -left : left; ext[h] = max(ext[h], A.v[i] * s); }
+    const raw = ext[0] + ext[1], S = sizeOf(max(raw, F.pca.major * .8), 118, 252, 420), k = S / max(raw, 1), hs = S / 2, dc = S * .17;
+    B.setup(A, k, -dc / k, dc); B.dc = dc; B.hw = hs; B.len = S * .40; B.side = new Int8Array(n);
+    /* 羽の傾きは、描いた線の傾きを残しつつ飛べる角度へ */
+    const sl = [0, 0]; for (let h = 0; h < 2; h++) { let sx = 0, sy = 0; for (let i = h ? m : 0; i <= (h ? n - 1 : m); i++) { const q = abs(A.v[i]); sx += q * q; sy += q * A.d[i]; } sl[h] = sx > 1 ? sy / sx : 0; }
+    const kd = min(1, .30 * hs / max(1e-3, F.pca.minor * k * .5));
+    for (let i = 0; i < n; i++) {
+      const h = i < m ? 0 : 1, s = h ? -left : left, q = max(0, A.v[i] * s) / ext[h] * hs, dev = (A.d[i] - sl[h] * abs(A.v[i])) * k; B.side[i] = s;
+      const std = clamp(sl[h] * .55, -.10, .62) + .06; B.v1[i] = s * q; B.d1[i] = dc + clamp(dev * kd, -.36 * hs, .36 * hs) * smooth(0, .18, q / hs) + std * q + q * q / hs * .10;
+    }
+    /* 羽の前ふち・後ろふちと、角から生える羽毛 */
+    B.wing = [];
+    for (const s of [-1, 1]) {
+      const N = 11, f = new Float32Array(N).fill(1e9), b = new Float32Array(N).fill(-1e9);
+      for (let i = 0; i < n - 1; i++) if (B.side[i] === s && B.side[i + 1] === s) for (let j = 0; j <= 6; j++) { const q = Math.round(abs(lerp(B.v1[i], B.v1[i + 1], j / 6)) / hs * (N - 1)), d = lerp(B.d1[i], B.d1[i + 1], j / 6); if (q >= 0 && q < N) { f[q] = min(f[q], d); b[q] = max(b[q], d); } }
+      let l = -1; for (let i = 0; i < N; i++) if (f[i] < 1e8) { if (l < i - 1) for (let j = l + 1; j < i; j++) { const t = l < 0 ? 1 : (j - l) / (i - l); f[j] = l < 0 ? f[i] : lerp(f[l], f[i], t); b[j] = l < 0 ? b[i] : lerp(b[l], b[i], t); } l = i; }
+      for (let j = l + 1; j < N; j++) { f[j] = l < 0 ? dc : f[l]; b[j] = l < 0 ? dc : b[l]; }
+      const ff = Float32Array.from(blur(f, 1.3)), bb = Float32Array.from(blur(b, 1.1));
+      for (let j = 0; j < N; j++) { const u = j / (N - 1), c = hs * (.20 * (1 - u * u) + .035); const mid = (ff[j] + bb[j]) / 2; ff[j] = min(ff[j] - hs * .03, mid - c * .55); bb[j] = max(bb[j], mid + c * .55); if (j === N - 1) { const z = (ff[j] + bb[j]) / 2; ff[j] = lerp(ff[j], z, .6); bb[j] = lerp(bb[j], z, .6); } }
+      const fe = []; for (const c of cs) { const i = clamp(c.i, 0, n - 1); if (B.side[i] === s && abs(B.v1[i]) > .10 * hs && abs(B.v1[i]) < .985 * hs) { const u = abs(B.v1[i]) / hs, z = u * (N - 1), j = min(N - 2, floor(z)); if (B.d1[i] > lerp((ff[j] + bb[j]) / 2, (ff[j + 1] + bb[j + 1]) / 2, z - j)) fe.push(u); } }
+      const need = 5; if (fe.length < need) for (let q = 0; q < need; q++) { const u = .24 + .72 * q / (need - 1); if (!fe.some(z => abs(z - u) < .11)) fe.push(u); }
+      fe.sort((p, q) => p - q); while (fe.length > 9) fe.splice(1 + floor(fe.length / 2), 1);
+      B.wing.push({ s, f: ff, b: bb, N, fe });
+    }
+    B.rad = S * .36; B.rigid = 1e9; B.aft = dc + S * .42; B.sharp = sat(F.cornerRatio);
+  },
+  /* くじら：ぐちゃぐちゃの線は、大きな体の中の模様になる */
+  whale(B, ln, F) {
+    const n = ln.n, p = F.pca; let a = p.ang; const e = (ln.x[n - 1] - p.mx) * cos(a) + (ln.y[n - 1] - p.my) * sin(a);
+    if (abs(e) > .06 * p.major ? e < 0 : cos(a) < 0) a += PI;
+    const A = toAxis(ln, p.mx, p.my, a), vc = { lo: 1e9, hi: -1e9 }; for (let i = 0; i < n; i++) { vc.lo = min(vc.lo, A.v[i]); vc.hi = max(vc.hi, A.v[i]); }
+    const c = (vc.lo + vc.hi) / 2; for (let i = 0; i < n; i++) A.v[i] -= c; A.ox += -sin(a) * c; A.oy += cos(a) * c;
+    const raw = max(A.d1 - A.d0, 20), L = sizeOf(raw, 138, 240, 430), k = L / raw; B.setup(A, k, A.d0, L * .36);
+    B.len = L; const fat = clamp((vc.hi - vc.lo) / raw, .5, .95) * .255 * L, e0 = spread(B.d0, B.v0, n, L); B.env = new Float32Array(EN + 1);
+    const pr = u => (u < .30 ? pow(1 - pow(1 - u / .30, 2.3), .52) : 1 - .86 * pow((u - .30) / .70, 1.55)) * (1 + .03 * sin(u * 5)); for (let i = 0; i <= EN; i++) B.env[i] = max(fat * .12, fat * pr(i / EN)); B.env[0] = fat * .30;
+    for (let i = 0; i < n; i++) {
+      const u = clamp(B.d0[i] / L, 0, 1), q = u * EN, j = min(EN - 1, floor(q)), t = q - j, w0 = max(4, lerp(e0[j], e0[j + 1], t)), u1 = .055 + u * .83, q1 = u1 * EN, j1 = min(EN - 1, floor(q1)); const w1 = lerp(B.env[j1], B.env[j1 + 1], q1 - j1);
+      B.d1[i] = u1 * L; B.v1[i] = clamp(B.v0[i] / w0, -1, 1) * w1 * .84;
+    }
+    B.wm = fat; B.hw = fat; B.rigid = L * .42; B.aft = L * 1.03; B.rad = L * .42; B.flex = .16;
+  }
+};
+
+function buildBody(ln, F) {
+  const n = ln.n, B = { plan: F.plan, ln, n, d0: new Float32Array(n), v0: new Float32Array(n), d1: new Float32Array(n), v1: new Float32Array(n), w: new Float32Array(n), a: 0, nx: 0, ny: 0, k: 1, fore: 0, len: 100, aft: 100, rigid: 0, flex: .3, rad: 50, mirror: 0 };
+  /* A=軸の座標、k=大人の大きさ/描いた大きさ、lo=鼻先の d、fore=鼻先から「動きの中心」までの距離 */
+  B.setup = (A, k, lo, fore) => { B.a = A.a; B.k = k; B.nx = A.ox - A.ca * lo; B.ny = A.oy - A.sa * lo; B.fore = fore; for (let i = 0; i < n; i++) { B.d0[i] = (A.d[i] - lo) * k; B.v0[i] = A.v[i] * k; } };
+  BUILD[F.plan](B, ln, F);
+  delete B.setup;
+  for (const A of [B.d0, B.v0, B.d1, B.v1]) for (let i = 0; i < n; i++) A[i] = num(A[i], 0);
+  /* 線の太さ：ゆっくり動かした所ほど太い */
+  const q = new Float64Array(n); for (let i = 0; i < n; i++) { const a = max(0, i - 1), b = min(n - 1, i + 1), dt = max(1e-5, ln.t[b] - ln.t[a]); q[i] = clamp((b - a) / (n - 1) / dt, .2, 3); }
+  const s = blur(q, 2.2); for (let i = 0; i < n; i++) B.w[i] = clamp(1.32 - .32 * s[i], .66, 1.36);
+  /* 体に沿った色：線の色を、体の前後に写す */
+  const N = 16, sx = new Float64Array(N), sy = new Float64Array(N); let mx = 0, my = 0;
+  for (let i = 0; i < n; i++) { const j = clamp(floor(B.d1[i] / max(B.len, 1) * N), 0, N - 1), c = ln.c[i] * TAU; sx[j] += cos(c); sy[j] += sin(c); mx += cos(c); my += sin(c); }
+  B.c0 = atan2(my, mx) / TAU; B.c0 -= floor(B.c0); B.cg = new Float32Array(N);
+  for (let j = 0; j < N; j++) { let X = 0, Y = 0; for (let q = 0; q < N; q++) { const g = exp(-(q - j) * (q - j) / 5) + 1e-3; X += sx[q] * g; Y += sy[q] * g; } const c = atan2(Y, X) / TAU; B.cg[j] = c - floor(c); }
+  /* 骨の数 */
+  B.K = B.rigid > 1e8 ? 6 : clamp(Math.round(B.aft / (B.trail ? 17 : 15)), 8, 64); B.step = B.aft / B.K; B.inv = 1 / B.step;
+  /* 骨のつなぎ目の星：線のはし・角・いちばん曲がった所 */
+  const J = [0, n - 1]; for (const c of F.corners.slice().sort((a, b) => b.ang - a.ang)) if (J.length < 8 && J.every(j => abs(j - c.i) > n * .07)) J.push(clamp(c.i, 0, n - 1));
+  for (let g = 0; J.length < 5 && g < 8; g++) { const i = Math.round(n * [.5, .25, .75, .38, .62, .12, .88, .44][g]); if (J.every(j => abs(j - i) > n * .10)) J.push(i); } B.joints = J;
+  const r = seeded(ln.seed ^ 0x2f6e2b1); B.rnd = Array.from({ length: 24 }, r);
+  return B;
+}
+const cAt = (B, d) => { const q = clamp(d / B.len, 0, 1) * 15, j = min(14, floor(q)); return mixCyc(B.cg[j], B.cg[j + 1], q - j); };
+const envAt = (B, d) => { const q = clamp(d / B.len, 0, 1) * EN, j = min(EN - 1, floor(q)); return lerp(B.env[j], B.env[j + 1], q - j); };
+/* ============================================================================
+   4. 泳がせる
+   指の速さの山＝一拍。拍ごとに尾を振り、羽ばたき、かさを縮める。
+   ゆっくり描いた線は大きくゆったり、速く描いた線はきびきび、ふるえた線はぷるぷる。
+   ========================================================================== */
+const SWIM = {            // 巡航速度(元気さ0..1) / 曲がる速さ / 一拍あたりの動きの回数 / 浮かぶ型か
+  star: { v: [18, 78], w: 2.0, b: 1.0, hover: true }, fish: { v: [44, 225], w: 2.5, b: 1.7 }, dragon: { v: [66, 235], w: 1.35, b: .8 },
+  jelly: { v: [24, 96], w: 1.6, b: 1.0, hover: true }, ray: { v: [46, 175], w: 1.25, b: .85 }, butterfly: { v: [44, 150], w: 2.6, b: 1.7 },
+  turtle: { v: [28, 112], w: 1.15, b: 1.0 }, bird: { v: [78, 275], w: 1.7, b: 1.15 }, whale: { v: [30, 104], w: .62, b: .55 }
+};
+const all = []; let uid = 1, now = 0;
+const depthScale = z => lerp(1, .40, z);
+
+function makeCreature(ln, o = {}) {
+  const F = readShape(ln), B = buildBody(ln, F), s0 = 1 / B.k, S = SWIM[B.plan], E = ln.E;
+  const c = {
+    id: uid++, ln, B, plan: B.plan, S, E, tr: ln.tr, trF: ln.trF || 6, a: B.a, w: 0, x: B.nx - cos(B.a) * B.fore * s0, y: B.ny - sin(B.a) * B.fore * s0,
+    sc: s0, s0, m: 0, age: 0, kid: o.kid || 1, kidT: o.kid ? 0 : 1, z: o.z || 0, zT: o.z || 0, fresh: 1, gen: o.gen || 0,
+    v0: lerp(S.v[0], S.v[1], pow(E, 1.15)), v: 0, vx: 0, vy: 0, cyc: 0, ph: .0, rate: 1 / ln.beat, gait: 1, dist: 0, flap: 0, puff: 0,
+    wx: 0, wy: 0, wt: 0, goal: null, boost: 1, lx: 0, ly: 0, look: null, blink: rnd(1, 4), blinkT: 0, happy: 0, spin: 0, hop: 0, flash: 1, tickle: 0,
+    px: 0, py: 0, sway: 1, arrive: false, g: 0, g_: 0, open: 0, run: 0, jig: 0,
+    mood: 'free', enc: null, cool: now + 4, sung: now, kids: 0, seen: 0, near: null, r1: random(), r2: random()
+  };
+  const v = clamp(ln.vEnd * .62, 0, 640); c.v = v; const ex = ln.x[ln.n - 1] - ln.x[max(0, ln.n - 4)], ey = ln.y[ln.n - 1] - ln.y[max(0, ln.n - 4)], em = len2(ex, ey) || 1; c.vx = ex / em * v * .5; c.vy = ey / em * v * .5;
+  const K = B.K; for (const k of ['qx', 'qy', 'sx', 'sy', 'nx', 'ny']) c[k] = new Float32Array(K + 1);
+  /* 通った道。竜の体はこの道の上を進み、踊りの列では後ろの子がこの道をたどる */
+  const L = B.trail ? ln.L : 0; c.ds = 6; c.cap = max(150, Math.ceil(L / c.ds) + 60); c.tx = new Float32Array(c.cap); c.ty = new Float32Array(c.cap); c.th = -1; c.tn = 0;
+  if (B.trail) { const q = resample(ln.x, ln.y, ln.t, ln.c, max(2, Math.ceil(ln.L / c.ds))); for (let i = 0; i < q.n; i++) pushTrail(c, q.x[i], q.y[i]); }
+  else for (let i = 40; i >= 0; i--) pushTrail(c, c.x - cos(c.a) * i * 8, c.y - sin(c.a) * i * 8);
+  for (let i = 0; i <= K; i++) { const s = (i * B.step - B.fore) * c.sc; c.qx[i] = c.x - cos(c.a) * s; c.qy[i] = c.y - sin(c.a) * s; }
+  if (B.plan === 'jelly') { const nr = B.nt; c.ropes = new Float32Array(nr * 10 * 2); c.ropeN = nr; c.ropeInit = false; }
+  pose(c, 0);
+  return c;
+}
+function pushTrail(c, x, y) { c.th = (c.th + 1) % c.cap; c.tx[c.th] = x; c.ty[c.th] = y; if (c.tn < c.cap) c.tn++; }
+/* 通った道を dist だけ戻った所 */
+let bx_ = 0, by_ = 0;
+function behind(c, dist) {
+  let x = c.x, y = c.y, i = c.th, left = dist;
+  for (let k = 0; k < c.tn; k++) { const qx = c.tx[i], qy = c.ty[i], d = len2(qx - x, qy - y); if (d >= left && d > 1e-6) { const f = left / d; bx_ = lerp(x, qx, f); by_ = lerp(y, qy, f); return; } left -= d; x = qx; y = qy; i = i ? i - 1 : c.cap - 1; }
+  bx_ = x; by_ = y;
+}
+
+/* 骨の位置を決める。どの体も「前は固く、後ろはしなやかに付いてくる」 */
+function pose(c, dt) {
+  const B = c.B, K = B.K, st = B.step * c.sc, f0 = B.fore * c.sc, qx = c.qx, qy = c.qy, L = B.len;
+  if (B.trail) {
+    let x = c.x, y = c.y, i = c.th, left = 0, k = 0, tx = -cos(c.a), ty = -sin(c.a); qx[0] = x; qy[0] = y;
+    for (let j = 1; j <= K; j++) {
+      left = st;
+      for (;;) {
+        if (k >= c.tn) { x += tx * left; y += ty * left; break; }
+        const px = c.tx[i], py = c.ty[i], d = len2(px - x, py - y);
+        if (d >= left) { const f = left / d; tx = (px - x) / d; ty = (py - y) / d; x += tx * left; y += ty * left; break; }
+        if (d > 1e-6) { tx = (px - x) / d; ty = (py - y) / d; } left -= d; x = px; y = py; k++; i = i ? i - 1 : c.cap - 1;
+      }
+      qx[j] = x; qy[j] = y;
+    }
+  } else {
+    const ca = cos(c.a), sa = sin(c.a); let pdx = -ca, pdy = -sa; const cf = cos(B.flex), sf = sin(B.flex);
+    for (let j = 0; j <= K; j++) {
+      const d = j * B.step, s = d * c.sc - f0;
+      if (d <= B.rigid || j === 0) { qx[j] = c.x - ca * s; qy[j] = c.y - sa * s; }
+      else {
+        let dx = qx[j] - qx[j - 1], dy = qy[j] - qy[j - 1]; if (c.plan === 'jelly') dy += (.9 + 2.2 * dt * 60) * st * .05; const m = len2(dx, dy) || 1; dx /= m; dy /= m;
+        const k = min(1, dt * (B.chain ? .9 : 2.4)); dx += pdx * k; dy += pdy * k; const m2 = len2(dx, dy) || 1; dx /= m2; dy /= m2;
+        const dot = dx * pdx + dy * pdy, crs = pdx * dy - pdy * dx; if (dot < cf) { const s = crs < 0 ? -sf : sf; dx = pdx * cf - pdy * s; dy = pdy * cf + pdx * s; }
+        qx[j] = qx[j - 1] + dx * st; qy[j] = qy[j - 1] + dy * st; pdx = dx; pdy = dy;
+      }
+    }
+  }
+  /* 波：尾へ行くほど大きく。ふるえは体全体の細かな揺れになる */
+  const sx = c.sx, sy = c.sy, nx = c.nx, ny = c.ny, p = c.ph * TAU, go = .45 + .55 * sat(c.v / (c.v0 + 1)), el = 1 - c.E;
+  let A = 0, wv = 1; if (c.plan === 'fish') { A = L * lerp(.060, .100, el); wv = lerp(.95, .75, el); } else if (c.plan === 'dragon') { A = L * .010 + 3; wv = 2.4; } else if (c.plan === 'whale') { A = L * .040; wv = .55; } else if (c.plan === 'ray') { A = L * .10; wv = .9; } else if (c.plan === 'jelly') { A = L * .10; wv = .8; }
+  const sh = c.tr * 3.4 * c.sc, shp = now * c.trF * TAU; A *= go * c.sc * (.2 + .8 * c.g_);
+  const r0 = B.rigid < 1e8 ? B.rigid * .55 : 1e9;
+  for (let j = 0; j <= K; j++) {
+    const a = max(0, j - 1), b = min(K, j + 1); let tx = qx[b] - qx[a], ty = qy[b] - qy[a]; const m = len2(tx, ty) || 1; tx /= m; ty /= m;
+    const d = j * B.step, u = d / L, e = B.trail ? .25 + .75 * u : d < r0 ? 0 : pow(min(1.6, (d - r0) / (L - r0 * .9)), 1.35);
+    const o = A * e * sin(p - u * wv * TAU) + sh * (.35 + .65 * min(1.3, u)) * sin(shp - u * 9);
+    sx[j] = qx[j] - ty * o; sy[j] = qy[j] + tx * o;
+  }
+  for (let j = 0; j <= K; j++) { const a = max(0, j - 1), b = min(K, j + 1); const tx = sx[b] - sx[a], ty = sy[b] - sy[a], m = len2(tx, ty) || 1; nx[j] = -ty / m; ny[j] = tx / m; }
+}
+/* 体の座標 (d,v) → 世界の位置。mtx,mty は尾へ向かう向き */
+let mx = 0, my = 0, mtx = 0, mty = 0;
+function mp(c, d, v) {
+  const B = c.B, f = d * B.inv, K = B.K; let i = f | 0; if (f < 0) i = 0; else if (i >= K) i = K - 1; const t = f - i, q = t < 0 ? 0 : t > 1 ? 1 : t;
+  const sx = c.sx, sy = c.sy, nx = c.nx, ny = c.ny, NX = nx[i] + (nx[i + 1] - nx[i]) * q, NY = ny[i] + (ny[i + 1] - ny[i]) * q, s = v * c.sc;
+  mx = sx[i] + (sx[i + 1] - sx[i]) * t + NX * s; my = sy[i] + (sy[i + 1] - sy[i]) * t + NY * s; mtx = NY; mty = -NX;
+}
+
+/* 指のリズムを進める */
+function beatStep(c, dt) {
+  const l = c.ln, hurry = clamp(.75 + .25 * c.boost, .8, 1.5), n = l.beatAt.length; c.cyc += dt / l.cyc * hurry; if (c.cyc >= 1) c.cyc -= floor(c.cyc);
+  const q = c.cyc * GAIT, i = floor(q) % GAIT; c.gait = lerp(l.gait[i], l.gait[(i + 1) % GAIT], q - floor(q));
+  let gap = 1; if (n > 1) { let j = n - 1; for (let k = 0; k < n; k++) if (l.beatAt[k] > c.cyc) { j = k - 1; break; } if (j < 0) j = n - 1; const a = l.beatAt[j], b = j + 1 < n ? l.beatAt[j + 1] : l.beatAt[0] + 1; gap = b - a; }
+  const want = clamp(1 / max(.05, gap * l.cyc), .30, 3.7); c.rate = damp(c.rate, want, 5, dt); c.ph += dt * c.rate * c.S.b * hurry;
+  const f = c.ph - floor(c.ph); c.flap = sin(c.ph * TAU); c.puff = f < .30 ? ease(f / .30) : 1 - ease((f - .30) / .70);
+}
+/* 進む。goal（行きたい所）へ、体の型ごとの泳ぎ方で向かう */
+function swim(c, dt) {
+  const S = c.S, B = c.B; c.age += dt; beatStep(c, dt);
+  c.m = min(1, c.age / .95); c.g = backOut((c.age - .06) / .75, 1.5); c.g_ = sat(c.g); if (c.kidT < 1) c.kidT = min(1, c.kidT + dt / 75);
+  c.z = damp(c.z, c.zT, .55, dt); const ds = depthScale(c.z) * lerp(c.kid, 1, ease(c.kidT)) * world.near; c.sc = lerp(c.s0, ds, ease(c.m)) * (1 + .07 * sin(min(1, c.hop) * PI)); if (c.hop > 0) c.hop = max(0, c.hop - dt * 2.6);
+  c.flash = max(0, c.flash - dt * 1.7); c.happy = max(0, c.happy - dt); c.tickle = max(0, c.tickle - dt * 1.5);
+  const dp = depthScale(c.z), gx = c.goal ? c.goal.x : c.x + cos(c.a) * 100, gy = c.goal ? c.goal.y : c.y + sin(c.a) * 100, dx = gx - c.x, dy = gy - c.y, dist = len2(dx, dy) + 1e-3;
+  /* 画面のふちに近づいたら、そっと内がわへ */
+  const mg = 70 * dp + 20, ex = smooth(mg * 1.8, mg * .3, c.x) - smooth(W - mg * 1.8, W - mg * .3, c.x), ey = smooth(mg * 1.8, mg * .3, c.y) - smooth(H - mg * 2.0, H - mg * .5, c.y);
+  let ux = dx / dist + ex * 1.8 + c.px, uy = dy / dist + ey * 1.8 + c.py; const um = len2(ux, uy) || 1; ux /= um; uy /= um;
+  const v0 = c.v0 * (.55 + .45 * dp) * c.boost, slow = c.arrive ? sat(dist / 90) : 1, thr = .30 + .70 * min(2.2, c.gait);
+  if (S.hover) {
+    const push = c.plan === 'jelly' ? .25 + 1.9 * (c.puff > .02 && c.ph - floor(c.ph) < .34 ? 1 : 0) : thr;
+    c.vx += (ux * v0 * slow * push - c.vx) * (1 - exp(-1.9 * dt)); c.vy += (uy * v0 * slow * push - c.vy) * (1 - exp(-1.9 * dt)); if (c.plan === 'jelly') c.vy += 5 * dt; c.v = len2(c.vx, c.vy);
+    const tilt = clamp(wrapA(atan2(c.vy, c.vx) + PI / 2), -1.25, 1.25) * sat(c.v / 90) * (c.plan === 'star' ? .28 : .85), aim = -PI / 2 + tilt + (c.plan === 'star' ? .16 * c.flap : 0) + c.spin;
+    c.w = damp(c.w, clamp(wrapA(aim - c.a) * 2.2, -S.w, S.w), 5, dt); c.a += c.w * dt; c.x += c.vx * dt; c.y += c.vy * dt;
+  } else {
+    const lim = S.w * (.75 + .5 * c.E) * clamp(.6 + .4 * c.boost, .6, 1.7) / sqrt(dp), turn = clamp(wrapA(atan2(uy, ux) - c.a) * 2.4, -lim, lim);
+    c.w = damp(c.w, turn, 6, dt); c.a += c.w * dt; if (c.spin) { c.a += c.spin * dt; }
+    const want = v0 * slow * thr; c.v += (want - c.v) * (1 - exp(-(want > c.v ? 3.2 : 1.35) * dt)); let a = c.a;
+    if (B.trail) { const q = (c.dist / (B.len * c.sc) % 1) * 64, i = floor(q) % 64; a += lerp(B.swing[i], B.swing[(i + 1) % 64], q - floor(q)) * c.sway; c.a_ = a; }
+    if (c.plan === 'butterfly') { c.y += cos(c.ph * TAU) * 16 * dt * dp; }
+    c.x += cos(a) * c.v * dt; c.y += sin(a) * c.v * dt; c.dist += c.v * dt;
+  }
+  c.x = clamp(num(c.x, W / 2), -80, W + 80); c.y = clamp(num(c.y, H / 2), -80, H + 80); c.a = num(c.a, 0);
+  const lx = c.tx[c.th], ly = c.ty[c.th]; if ((c.x - lx) * (c.x - lx) + (c.y - ly) * (c.y - ly) > c.ds * c.ds * (B.trail ? .7 : 2.4)) pushTrail(c, c.x, c.y);
+  if (B.trail) { const k = c.a; c.a = c.a_ || k; pose(c, dt); c.a = k; } else pose(c, dt);
+  if (c.ropes) ropes(c, dt);
+  gaze(c, dt);
+}
+/* くらげの足：つけ根に引かれて、遅れてついてくる */
+function ropes(c, dt) {
+  const B = c.B, n = c.ropeN, R = c.ropes, sg = B.bot * lerp(.15, .235, 1 - c.E) * c.sc * (.15 + .85 * c.g_);
+  for (let i = 0; i < n; i++) {
+    const u = n > 1 ? i / (n - 1) * 2 - 1 : 0, l = 1 - .35 * u * u * (i % 2 ? 1 : .4); warp(c, B.bot * (.985 - .06 * u * u), u * B.hw * .74); mp(c, wd, wv); let px = mx, py = my, o = i * 20;
+    if (!c.ropeInit) for (let j = 0; j < 10; j++) { R[o + j * 2] = px + mtx * j * sg; R[o + j * 2 + 1] = py + mty * j * sg; }
+    R[o] = px; R[o + 1] = py; let pdx = mtx, pdy = mty;
+    for (let j = 1; j < 10; j++) {
+      const q = o + j * 2; let dx = R[q] - px, dy = R[q + 1] - py; const sw = sin(now * (1.1 + 1.6 * c.E) + i * 1.7 - j * .55) * .20;
+      dx += (-pdy * sw + pdx * .10) * sg; dy += (pdx * sw + pdy * .10 + .10) * sg; const m = len2(dx, dy) || 1; dx /= m; dy /= m;
+      const dt_ = dx * pdx + dy * pdy; if (dt_ < .72) { const s = pdx * dy - pdy * dx < 0 ? -.694 : .694; const ax = pdx * .72 - pdy * s, ay = pdy * .72 + pdx * s; dx = ax; dy = ay; }
+      px += dx * sg * l; py += dy * sg * l; R[q] = px; R[q + 1] = py; pdx = dx; pdy = dy;
+    }
+  }
+  c.ropeInit = true;
+}
+/* 目：気になる相手や指を見る。ときどき、まばたき */
+function gaze(c, dt) {
+  let gx = cos(c.a), gy = sin(c.a); if (c.look) { const dx = c.look.x - c.x, dy = c.look.y - c.y, d = len2(dx, dy) || 1, k = min(1, d / 50); gx = dx / d * k; gy = dy / d * k; }
+  c.lx = damp(c.lx, gx, 7, dt); c.ly = damp(c.ly, gy, 7, dt); c.blink -= dt; if (c.blink < 0) { c.blink = random() < .18 ? .22 : rnd(1.6, 5.5); c.blinkT = .17; } c.blinkT = max(0, c.blinkT - dt);
+  const pop = smooth(.16, .30, c.age), b = c.blinkT > 0 ? abs(c.blinkT / .17 * 2 - 1) : 1; c.open = pop * lerp(.05, 1, b);
+}
+
+/* 羽ばたき・かさの伸び縮み。体の座標を、動きに合わせてずらす */
+let wd = 0, wv = 0;
+function warp(c, d, v) {
+  const B = c.B, p = c.plan;
+  if (p === 'jelly') {
+    const u = clamp(d / B.bot, 0, 1.0), P = c.puff * lerp(.85, 1.12, c.E), a = u * u * (3 - 2 * u); wv = v * (1 + (.09 - .34 * P) * a + .03 * P * (1 - a)); wd = d <= B.bot ? d * (1 + .13 * P) - B.bot * .06 * P : d + B.bot * (.07 * P);
+  } else if (p === 'butterfly' || p === 'bird') {
+    const q = abs(v) / B.hw, ph = c.ph * TAU - q * (p === 'bird' ? 1.05 : .5), up = p === 'bird' ? .5 + .5 * sin(ph) : .5 + .5 * sin(ph), g = lerp(.12, 1, c.g_);
+    const cl = p === 'bird' ? lerp(1.0, .60, up * smooth(.0, .9, q)) : lerp(1.0, .26, up * up); wv = v * cl * lerp(1, g, c.m < 1 ? 1 - c.m : 0); wd = d + abs(v) * (p === 'bird' ? lerp(-.13, .26, up) : lerp(-.05, .14, up)) * c.m;
+  } else if (p === 'ray') {
+    const q = abs(v) / B.hw, s = sin(c.ph * TAU - q * 1.2 - (d / B.len) * 1.5); wv = v * (1 - .20 * q * (.5 + .5 * s) * c.m); wd = d + B.len * .085 * q * q * s * c.m;
+  } else if (p === 'star') {
+    const x = B.dc - d, r = len2(x, v), t = atan2(v, x), R = B.rad, f = r / R, b = .085 * f * f * sin(c.ph * TAU + t * 2) + .05 * f * c.flap, k = 1 + .05 * f * sin(c.ph * TAU * 1 + 1.3) + c.tr * .02 * sin(now * c.trF * TAU + t * 5); wd = B.dc - cos(t + b) * r * k; wv = sin(t + b) * r * k;
+  } else { wd = d; wv = v; }
+}
+const world = { near: 1 };
+/* ============================================================================
+   5. 光を描く（WebGL2・HDR）
+   生き物・粒・指の線は、すべて1本の頂点バッファに積んで1回で描く。
+   線は明るい芯と淡いにじみ、体はガラスのランタンのような半透明の膜。
+   ========================================================================== */
+const canvas = document.getElementById('sky');
+let W = 1432, H = 1000, cssW = 1194, cssH = 834, scr = 1000 / 834;       // 世界の大きさと、画面→世界の倍率
+const MAXV = 230000, STRIDE = 7;
+const vbuf = new ArrayBuffer(MAXV * STRIDE * 4), vf = new Float32Array(vbuf), vi = new Uint32Array(vbuf);
+const ib = new Uint32Array(MAXV * 3);
+let nv = 0, ni = 0;
+
+/* 質感の種類（シェーダーの分岐と同じ番号） */
+const LINE = 0, BODY = 1, FIN = 2, EYE = 3, GLOW = 4, SPARK = 5, BLUSH = 6, RING = 7;
+
+let _c = 0, _p = 0, _e = 0x80808080, gain = 1, hzR = 1, hzG = 1, hzB = 1, solid = 1;   // solid：背後を隠す強さ
+const b8 = x => (x <= 0 ? 0 : x >= 1 ? 255 : (x * 255 + .5) | 0);
+const col = (r, g, b, a) => { _c = (b8(r * hzR) | b8(g * hzG) << 8 | b8(b * hzB) << 16 | b8(a * solid) << 24) >>> 0; };
+const colC = (c, a) => { const i = palIx(c); col(palR[i], palG[i], palB[i], a); };
+const colPale = (c, a) => { const i = palIx(c); col(paleR[i], paleG[i], paleB[i], a); };
+const colDeep = (c, a) => { const i = palIx(c); col(deepR[i], deepG[i], deepB[i], a); };
+const par = (kind, a, b, I) => { _p = (kind | b8(a) << 8 | b8(b) << 16 | b8(I * gain / 8) << 24) >>> 0; };
+const ext = (x, y, z, w) => { _e = (b8(x * .5 + .5) | b8(y * .5 + .5) << 8 | b8(z * .5 + .5) << 16 | b8(w * .5 + .5) << 24) >>> 0; };
+function vtx(x, y, u, v) {
+  const o = nv * STRIDE; vf[o] = x; vf[o + 1] = y; vf[o + 2] = u; vf[o + 3] = v; vi[o + 4] = _c; vi[o + 5] = _p; vi[o + 6] = _e; return nv++;
+}
+const tri = (a, b, c) => { ib[ni++] = a; ib[ni++] = b; ib[ni++] = c; };
+const room = n => nv + n < MAXV && ni + n * 3 < ib.length;
+
+/* 四角い板（光の玉・きらめき・目など）。a は回転 */
+function board(x, y, r, a = 0, ry = r) {
+  if (!room(4)) return;
+  const c = cos(a), s = sin(a), ax = c * r, ay = s * r, bx = -s * ry, by = c * ry;
+  const v = vtx(x - ax - bx, y - ay - by, -1, -1); vtx(x + ax - bx, y + ay - by, 1, -1); vtx(x - ax + bx, y - ay + by, -1, 1); vtx(x + ax + bx, y + ay + by, 1, 1);
+  tri(v, v + 1, v + 2); tri(v + 1, v + 3, v + 2);
+}
+const glow = (x, y, r, c, I) => { colC(c, 0); par(GLOW, 0, 0, I); board(x, y, r); };
+const spark = (x, y, r, c, I, a = 0) => { colPale(c, 0); par(SPARK, 0, 0, I); board(x, y, r, a); };
+
+/* 光の線。点を rib() で並べて、ribbon() で帯にする */
+const RMAX = 1400, rx = new Float32Array(RMAX), ry = new Float32Array(RMAX), rw = new Float32Array(RMAX), rI = new Float32Array(RMAX), rc = new Float32Array(RMAX);
+let rn = 0;
+const ribStart = () => { rn = 0; };
+const rib = (x, y, w, c, I) => { if (rn < RMAX) { rx[rn] = x; ry[rn] = y; rw[rn] = w; rc[rn] = c; rI[rn] = I; rn++; } };
+function ribbon(core = .26, occ = .0, white = .6, closed = false) {
+  const n = rn; if (n < 2 || !room(n * 2 + 8)) return;
+  let prev = -1, first = -1, tx = 1, ty = 0;
+  const put = (x, y, nx, ny, w, u, i) => { colC(rc[i], occ); par(LINE, core, white, rI[i]); const v = vtx(x - nx * w, y - ny * w, u, -1); vtx(x + nx * w, y + ny * w, u, 1); if (prev >= 0) { tri(prev, prev + 1, v); tri(prev + 1, v + 1, v); } prev = v; return v; };
+  for (let i = 0; i < n; i++) {
+    const a = i ? i - 1 : closed ? n - 1 : 0, b = i < n - 1 ? i + 1 : closed ? 0 : n - 1;
+    let ax = rx[i] - rx[a], ay = ry[i] - ry[a], bx = rx[b] - rx[i], by = ry[b] - ry[i];
+    const la = len2(ax, ay), lb = len2(bx, by);
+    if (la > 1e-5) { ax /= la; ay /= la; } else if (lb > 1e-5) { ax = bx / lb; ay = by / lb; } else { ax = tx; ay = ty; }
+    if (lb > 1e-5) { bx /= lb; by /= lb; } else { bx = ax; by = ay; }
+    let mx = ax + bx, my = ay + by; const m = len2(mx, my);
+    if (m > .25) { mx /= m; my /= m; } else { mx = ax; my = ay; }
+    tx = mx; ty = my;
+    const k = min(1.35, 1 / max(.5, mx * ax + my * ay)), w = rw[i];
+    if (i === 0 && !closed) put(rx[0] - mx * w, ry[0] - my * w, -my, mx, w, -1, 0);
+    const v = put(rx[i], ry[i], -my * k, mx * k, w, 0, i); if (i === 0) first = v;
+    if (i === n - 1 && !closed) put(rx[i] + mx * w, ry[i] + my * w, -my, mx, w, 1, i);
+  }
+  if (closed && first >= 0) { tri(prev, prev + 1, first); tri(prev + 1, first + 1, first); }
+}
+
+/* ---- シェーダー ---- */
+const VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aP; layout(location=1) in vec2 aU; layout(location=2) in vec4 aC; layout(location=3) in vec4 aQ; layout(location=4) in vec4 aE;
+uniform vec2 uW; out vec2 vU; out vec4 vC; out vec4 vQ; out vec4 vE;
+void main(){ vU=aU; vC=aC; vQ=aQ; vE=aE*2.-1.; gl_Position=vec4(aP.x/uW.x*2.-1., 1.-aP.y/uW.y*2., 0., 1.); }`;
+const FS = `#version 300 es
+precision highp float;
+in vec2 vU; in vec4 vC; in vec4 vQ; in vec4 vE; out vec4 o; uniform float uT;
+float hash(vec2 p){ p=fract(p*vec2(127.1,311.7)); p+=dot(p,p+34.5); return fract(p.x*p.y); }
+void main(){
+  int k=int(vQ.x*255.+.5); float I=vQ.w*8.;
+  if(k==0){                                   // 光の線：芯＋にじみ
+    float q=length(vU), aa=fwidth(q)+1e-4, c=vQ.y;
+    float core=1.-smoothstep(c-aa,c+aa,q);
+    float halo=max(0.,exp(-q*q*4.2)-.015);
+    vec3 hot=mix(vC.rgb,vec3(1.),vQ.z*(1.-.7*smoothstep(0.,c,q)));
+    o=vec4((vC.rgb*halo*.42+hot*core)*I, core*vC.a);
+  }else if(k==1){                             // 体：ガラスのランタン。vE.xy=横むきの法線、vQ.y=模様、vQ.z=模様の濃さ
+    float r=abs(vU.y), aa=fwidth(vU.y)+1e-4, z=sqrt(max(0.,1.-min(r*r,1.)));
+    vec3 N=normalize(vec3(vE.xy*vU.y,z+.05)), Lg=normalize(vec3(-.45,-.62,.64));
+    float dif=max(0.,dot(N,Lg)), spec=pow(max(0.,dot(N,normalize(Lg+vec3(0.,0.,1.)))),26.);
+    float rim=pow(r,3.6);
+    int pt=int(vQ.y*255.+.5); float pat=0., u=vU.x, v=vU.y;
+    if(pt==1){                                // うろこ
+      float row=floor(u); vec2 g=vec2(fract(u)-.0, v*3.6+mod(row,2.)*.5); float cx=fract(g.y)-.5;
+      float d=length(vec2((g.x-.15)*1.0,cx*1.15)); pat=smoothstep(.50,.58,d)*smoothstep(.80,.62,d)*(1.-rim)*.9;
+    }else if(pt==2){                          // なめらかな横しま
+      pat=.5+.5*cos(u*6.2832); pat=pat*pat*.55*(1.-.6*r);
+    }else if(pt==3){                          // こうら
+      float a=abs(fract(u*.159155*9.)-.5); pat=(smoothstep(.06,.0,a)*smoothstep(.45,.6,r)+smoothstep(.05,.0,abs(r-.62))*.8)*.55;
+    }else if(pt==4){                          // 水玉
+      vec2 g=vec2(u,v*2.6); vec2 c=floor(g); vec2 f=fract(g)-.5; float h=hash(c); pat=smoothstep(.34,.20,length(f-vec2(h-.5,fract(h*7.)-.5)*.4))*step(.35,h)*.8*(1.-rim);
+    }else if(pt==5){                          // 放射の筋（くらげのかさ・羽の脈）
+      float a=abs(fract(u*.159155*12.)-.5); pat=smoothstep(.13,.0,a)*smoothstep(.15,.85,r)*.5;
+    }
+    vec3 deep=vC.rgb*vC.rgb*.30+vec3(.012,.014,.05);
+    vec3 col=mix(deep,vC.rgb,.10+.24*dif)*(.42+.5*dif)+vC.rgb*rim*.85+vec3(.8,.9,1.)*spec*.32+vC.rgb*pat*vQ.z;
+    float edge=1.-smoothstep(1.-aa*1.5,1.,r);
+    o=vec4(col*I*edge*vC.a, vC.a*edge*(.60+.3*rim));
+  }else if(k==2){                             // ひれ・羽：うすい膜。根元から先へ筋が通る
+    float r=abs(vU.y), aa=fwidth(vU.y)+1e-4, u=vU.x;
+    float n=vQ.y*255.; float ray=n>0.?pow(abs(cos(vU.y*n*1.5708)),14.):0.;
+    float line=smoothstep(1.-max(aa*2.6,.13),1.-aa*.8,r)*(1.-smoothstep(1.-aa*.9,1.,r));
+    float body=(.16+.26*(1.-u)+.30*r*r)*(1.-smoothstep(1.-aa,1.,r));
+    vec3 col=vC.rgb*(body+ray*.34*(1.-r*.6)+line*1.25)+vec3(1.)*line*.22;
+    o=vec4(col*I*vC.a, vC.a*body*.62*vQ.z);
+  }else if(k==3){                             // 目
+    vec2 p=vU*1.12; float aa=fwidth(p.x)*1.2+1e-4, op=vQ.y, hp=vQ.z;
+    if(op<.16||hp>.5){                        // とじた目・にっこりした目
+      vec2 c=hp>.5?vec2(0.,.34):vec2(0.,-.42); float d=abs(length(p-c)-.66);
+      float m=hp>.5?smoothstep(.22,.08,p.y):smoothstep(-.12,.02,p.y); m*=smoothstep(.72,.60,abs(p.x));
+      float a=(1.-smoothstep(.13-aa,.13+aa,d))*m; float g=exp(-d*d*22.)*m*.35;
+      o=vec4((vec3(1.,.97,.93)*a+vC.rgb*g)*1.25, a*.9);
+    }else{
+      float e=length(vec2(p.x,p.y/mix(.12,1.,op))); float w=1.-smoothstep(.97-aa,.97+aa,e);
+      vec2 l=vE.xy*.25; vec2 q=p-l; float d=length(q);
+      vec3 c=mix(vec3(1.,.985,.97),vC.rgb,.10+.35*smoothstep(.55,1.,e));
+      vec3 iris=mix(vC.rgb*vC.rgb*.55+vec3(.02,.03,.10),vec3(.012,.012,.05),1.-smoothstep(.34,.66,d));
+      iris+=vC.rgb*.42*smoothstep(.1,.62,q.y)*smoothstep(.70,.5,d);
+      c=mix(c,iris,1.-smoothstep(.70-aa,.70+aa,d));
+      vec2 h=vec2(vE.z*-.27+vE.w*-.31, -vE.w*-.27+vE.z*-.31);
+      c=mix(c,vec3(1.5),1.-smoothstep(.235-aa,.235+aa,length(p-l*.6-h)));
+      c=mix(c,vec3(1.15),(1.-smoothstep(.10-aa,.10+aa,length(p-l*.6+h*.85)))*.85);
+      float ln=smoothstep(.80,.97,e)*w; c=mix(c,vC.rgb*.30+vec3(.02,.02,.09),ln*.55);
+      o=vec4(c*w,w);
+    }
+  }else if(k==4){ float d=dot(vU,vU); float a=max(0.,1.-d); o=vec4(vC.rgb*a*a*a*I,0.); }
+  else if(k==5){                              // きらめき
+    vec2 p=abs(vU); float s=max(0.,1.-length(vU)); float c=exp(-dot(vU,vU)*60.); float r=s*s*(.012/(p.x*p.y+.012)); 
+    o=vec4((vC.rgb*r*.8+vec3(1.)*c)*I,0.);
+  }else if(k==6){ float a=max(0.,1.-dot(vU,vU)); a=a*a*vC.a; o=vec4(vC.rgb*a*I,a*.35); }
+  else { float q=length(vU), b=vQ.y; float a=smoothstep(b,0.,abs(q-1.+b)); o=vec4(vC.rgb*a*I,0.); }
+}`;
+const VQ = `#version 300 es
+precision highp float; out vec2 u; void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2)); u=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
+/* 夜空：深い藍から、下へいくほど青緑に。色の雲は skyColor と同じ地図なので、線はその場所の雲の色になる */
+const FSKY = `#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform float uT; uniform float uA; uniform vec4 uCheer; uniform sampler2D uPal;
+float h(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*91.17); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+float fb(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=mat2(1.62,1.18,-1.18,1.62)*p+3.7; a*=.5; } return s; }
+void main(){
+  vec2 n=vec2(u.x,1.-u.y), p=vec2(n.x*uA,n.y);
+  vec3 c=mix(vec3(.0045,.0055,.026),vec3(.010,.010,.050),smoothstep(0.,.55,n.y));
+  c=mix(c,vec3(.012,.030,.070),smoothstep(.45,1.,n.y));
+  float hue=.02+.60*n.x+.13*sin(n.y*3.1+n.x*2.3)+.05*sin(n.x*7.-n.y*4.+uT*.05)+uT/260.;
+  vec3 pc=texture(uPal,vec2(fract(hue),.5)).rgb;
+  vec2 q=p*1.55+vec2(uT*.007,-uT*.003), w=vec2(fb(q+3.1),fb(q+vec2(9.7,1.3)-uT*.004));
+  float f=fb(q+1.7*w+.3), band=exp(-pow(dot(p-vec2(uA*.5,.42),vec2(.42,.907))/.27,2.));
+  float neb=smoothstep(.42,.92,f+.20*band);
+  c+=pc*pc*neb*(.050+.075*band);
+  c+=mix(pc,vec3(.75,.8,1.),.55)*band*(.010+.020*smoothstep(.45,.75,fb(p*5.+w*2.)));
+  float ax=p.x*2.1+fb(vec2(p.x*1.3,uT*.03))*1.6; float cu=vn(vec2(ax*2.2,uT*.05)); // 光のカーテン
+  float hh=.20+.13*sin(ax*1.3+uT*.04)+.05*sin(ax*3.1); float d=n.y-hh; float cur=(d<0.?exp(d*22.):exp(-d*5.2))*smoothstep(.25,.85,cu)*(.65+.35*vn(vec2(ax*17.,uT*.11)));
+  vec3 ac=texture(uPal,vec2(fract(hue+.10+.25*d),.5)).rgb; c+=ac*cur*(.040+.09*uCheer.w);
+  c+=uCheer.rgb*uCheer.w*.030*(1.-n.y);
+  o=vec4(c,0.);
+}`;
+const FCOPY = `#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D uS; void main(){ o=vec4(texture(uS,u).rgb,0.); }`;
+const VSTAR = `#version 300 es
+precision highp float; layout(location=0) in vec4 aS; uniform vec2 uW; uniform float uT; uniform float uP; out float vB; out float vC;
+void main(){ float tw=.62+.38*sin(uT*(.5+aS.w*2.1)+aS.w*61.); vB=tw*(.35+aS.z); vC=fract(aS.w*17.); gl_Position=vec4(aS.x*2.-1.,1.-aS.y*2.,0.,1.); gl_PointSize=max(2.,(1.6+aS.z*4.2)*uP); }`;
+const FSTAR = `#version 300 es
+precision highp float; in float vB; in float vC; out vec4 o; void main(){ vec2 p=gl_PointCoord*2.-1.; float d=dot(p,p); float a=exp(-d*7.); vec3 c=mix(vec3(.72,.84,1.),vec3(1.,.86,.72),smoothstep(.72,1.,vC)); o=vec4(c*a*vB*.85,0.); }`;
+const FDOWN = `#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D uS; uniform vec2 uH; uniform float uK;
+vec3 t(vec2 p){ vec3 c=texture(uS,p).rgb; float l=max(c.r,max(c.g,c.b)); return min(c*smoothstep(uK*.35,uK,l+1e-4),vec3(24.)); }
+vec3 s(vec2 p){ return uK>0.?t(p):texture(uS,p).rgb; }
+void main(){ o=vec4((s(u)*4.+s(u-uH)+s(u+uH)+s(u+vec2(uH.x,-uH.y))+s(u-vec2(uH.x,-uH.y)))*.125,1.); }`;
+const FUP = `#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D uS; uniform vec2 uH; uniform float uK;
+void main(){ vec3 c=texture(uS,u+vec2(-uH.x*2.,0.)).rgb+texture(uS,u+vec2(uH.x*2.,0.)).rgb+texture(uS,u+vec2(0.,uH.y*2.)).rgb+texture(uS,u+vec2(0.,-uH.y*2.)).rgb;
+  c+=2.*(texture(uS,u+uH).rgb+texture(uS,u-uH).rgb+texture(uS,u+vec2(uH.x,-uH.y)).rgb+texture(uS,u-vec2(uH.x,-uH.y)).rgb); o=vec4(c/12.*uK,1.); }`;
+/* 仕上げ：にじみを足し、湖に映し、明るさをまとめる */
+const FEND = `#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D uS; uniform sampler2D uB; uniform float uT; uniform vec2 uR; uniform float uA; uniform float uFade;
+float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+void main(){
+  vec4 s=texture(uS,u); vec3 b=texture(uB,u).rgb; vec3 c=s.rgb; float y=u.y, x=u.x*uA;
+  const float HZ=.115;
+  float far=HZ+.020+.030*vn(vec2(x*3.1,4.))+.012*vn(vec2(x*9.,8.)), nearH=HZ+.004+.026*vn(vec2(x*1.7+7.,2.))*smoothstep(.1,.9,abs(u.x-.5)*2.)+.0035*vn(vec2(x*60.,1.));
+  float cov=1.-s.a*.85;
+  float mf=smoothstep(far+.0015,far-.0015,y), mn=smoothstep(nearH+.0012,nearH-.0012,y), wt=smoothstep(HZ+.001,HZ-.001,y);
+  c=mix(c,vec3(.010,.020,.055)+b*.035,mf*cov*.92);
+  c=mix(c,vec3(.0035,.007,.022)+b*.022,mn*cov);
+  if(wt>0.){                                  // 湖：上の世界を映す
+    float d=(HZ-y)/HZ; float per=1./(d*1.0+.06);
+    float r=(vn(vec2(x*9.*per*.35+uT*.12,d*46.-uT*.9))-.5)+(vn(vec2(x*26.*per*.3-uT*.2,d*90.+uT*1.3))-.5)*.6;
+    vec2 m=vec2(u.x+r*(.0035+.016*d),HZ+(HZ-y)*3.1+r*.045*(.3+d));
+    vec3 rf=texture(uS,m).rgb*.42+texture(uB,m).rgb*.42; 
+    vec3 wa=vec3(.004,.011,.030)+rf*(.62-.30*d)+vec3(.10,.16,.24)*smoothstep(.30,.5,r)*.08*(1.-d);
+    c=mix(c,wa,wt*cov);
+    c+=vec3(.20,.32,.42)*exp(-pow((y-HZ)/.0016,2.))*.05*cov;
+  }
+  c+=b*.34;
+  vec2 v=u-.5; c*=1.-.42*dot(v,v);
+  c=1.-exp(-c*1.55);
+  c=pow(max(c,0.),vec3(.4545));
+  c+=(h(gl_FragCoord.xy+fract(uT)*61.)+h(gl_FragCoord.xy*1.31+7.+fract(uT)*37.)-1.)/255.;
+  o=vec4(c*uFade,1.);
+}`;
+
+let gl = null, G = null, quality = 1, lost = false;
+function initGL() {
+  gl = gl || canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+  if (!gl) return false;
+  const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+  gl.getExtension('OES_texture_half_float_linear');
+  const prog = (v, f, names) => {
+    const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(o), s.slice(0, 80)); return o; };
+    const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, v)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p);
+    const q = { p }; for (const n of names) q[n] = gl.getUniformLocation(p, n); return q;
+  };
+  G = {
+    hdr,
+    main: prog(VS, FS, ['uW', 'uT']), sky: prog(VQ, FSKY, ['uT', 'uA', 'uCheer', 'uPal']), copy: prog(VQ, FCOPY, ['uS']), star: prog(VSTAR, FSTAR, ['uW', 'uT', 'uP']),
+    down: prog(VQ, FDOWN, ['uS', 'uH', 'uK']), up: prog(VQ, FUP, ['uS', 'uH', 'uK']), end: prog(VQ, FEND, ['uS', 'uB', 'uT', 'uR', 'uA', 'uFade']),
+    vao: [], vbo: [], ibo: [], flip: 0, skyAge: 99
+  };
+  for (let i = 0; i < 3; i++) {                 // 3枚を順番に使い、描画待ちで止まらないようにする
+    const va = gl.createVertexArray(), vb = gl.createBuffer(), eb = gl.createBuffer(); gl.bindVertexArray(va);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, vbuf.byteLength, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ib.byteLength, gl.DYNAMIC_DRAW);
+    const S = STRIDE * 4; for (let a = 0; a < 5; a++) gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, S, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, S, 8);
+    for (let a = 0; a < 3; a++) gl.vertexAttribPointer(2 + a, 4, gl.UNSIGNED_BYTE, true, S, 16 + a * 4);
+    G.vao.push(va); G.vbo.push(vb); G.ibo.push(eb);
+  }
+  G.empty = gl.createVertexArray();
+  /* 星 */
+  const R = seeded(20261222), ST = 460, st = new Float32Array(ST * 4);
+  for (let i = 0; i < ST; i++) {
+    let x = R(), y = R(); if (i % 3) { const u = R() * 1.3 - .15, b = (R() + R() + R() - 1.5) * .24; x = u; y = .42 - (u - .5) * 1.43 * .463 + b; }
+    st[i * 4] = x; st[i * 4 + 1] = y; st[i * 4 + 2] = pow(R(), 5); st[i * 4 + 3] = R();
+  }
+  G.starN = ST; G.starV = gl.createVertexArray(); gl.bindVertexArray(G.starV); const sb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, st, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0); gl.bindVertexArray(null);
+  /* 色の輪 */
+  const pt = new Uint8Array(PAL * 4); for (let i = 0; i < PAL; i++) { pt[i * 4] = b8(palR[i]); pt[i * 4 + 1] = b8(palG[i]); pt[i * 4 + 2] = b8(palB[i]); pt[i * 4 + 3] = 255; }
+  G.pal = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, G.pal); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, PAL, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, pt);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  G.w = G.h = 0;
+  return true;
+}
+function target(w, h) {
+  const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t);
+  if (G.hdr) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  if (G.hdr && gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost()) { gl.deleteTexture(t); gl.deleteFramebuffer(f); G.hdr = false; return target(w, h); }
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  return { t, f, w, h };
+}
+function sizeGL() {
+  const cw = canvas.width, ch = canvas.height, w = max(64, Math.round(cw * quality)), h = max(64, Math.round(ch * quality));
+  if (G.w === w && G.h === h) return;
+  for (const t of [G.scene, G.skyT].concat(G.bl || [])) if (t) { gl.deleteTexture(t.t); gl.deleteFramebuffer(t.f); }
+  G.w = w; G.h = h; G.scene = target(w, h); G.skyT = target(max(32, Math.round(cssW / 2.6)), max(32, Math.round(cssH / 2.6))); G.skyAge = 99; G.bl = [];
+  let bw = w >> 1, bh = h >> 1; for (let i = 0; i < 6 && bw > 6 && bh > 6; i++) { G.bl.push(target(bw, bh)); bw >>= 1; bh >>= 1; }
+}
+function pass(P, dst, tex, w, h) {
+  gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.f : null); gl.viewport(0, 0, dst ? dst.w : w, dst ? dst.h : h);
+  if (tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.t || tex); if (P.uS) gl.uniform1i(P.uS, 0); }
+}
+const cheer = { r: 0, g: 0, b: 0, a: 0 };
+function renderGL(time, fade) {
+  if (!gl || lost || gl.isContextLost()) return;
+  sizeGL(); gl.disable(gl.BLEND); gl.bindVertexArray(G.empty);
+  if (++G.skyAge > 3) {
+    G.skyAge = 0; pass(G.sky, G.skyT, G.pal); gl.uniform1i(G.sky.uPal, 0); gl.uniform1f(G.sky.uT, time); gl.uniform1f(G.sky.uA, W / H); gl.uniform4f(G.sky.uCheer, cheer.r, cheer.g, cheer.b, cheer.a); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  pass(G.copy, G.scene, G.skyT); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(G.star.p); gl.uniform1f(G.star.uT, time); gl.uniform1f(G.star.uP, G.h / 834); gl.bindVertexArray(G.starV); gl.drawArrays(gl.POINTS, 0, G.starN);
+  if (ni) {
+    const k = G.flip = (G.flip + 1) % 3; gl.useProgram(G.main.p); gl.uniform2f(G.main.uW, W, H); gl.uniform1f(G.main.uT, time);
+    gl.bindVertexArray(G.vao[k]); gl.bindBuffer(gl.ARRAY_BUFFER, G.vbo[k]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, vf, 0, nv * STRIDE);
+    gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, ib, 0, ni); gl.drawElements(gl.TRIANGLES, ni, gl.UNSIGNED_INT, 0);
+  }
+  gl.disable(gl.BLEND); gl.bindVertexArray(G.empty);
+  let src = G.scene;
+  for (let i = 0; i < G.bl.length; i++) { pass(G.down, G.bl[i], src); gl.uniform2f(G.down.uH, .5 / G.bl[i].w, .5 / G.bl[i].h); gl.uniform1f(G.down.uK, i ? 0 : .30); gl.drawArrays(gl.TRIANGLES, 0, 3); src = G.bl[i]; }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  for (let i = G.bl.length - 1; i > 0; i--) { pass(G.up, G.bl[i - 1], G.bl[i]); gl.uniform2f(G.up.uH, .5 / G.bl[i].w, .5 / G.bl[i].h); gl.uniform1f(G.up.uK, .78); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  gl.disable(gl.BLEND);
+  pass(G.end, null, G.scene, canvas.width, canvas.height); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.bl[0].t); gl.uniform1i(G.end.uB, 1);
+  gl.uniform1f(G.end.uT, time); gl.uniform1f(G.end.uA, W / H); gl.uniform2f(G.end.uR, canvas.width, canvas.height); gl.uniform1f(G.end.uFade, fade); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(null);
+}
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
+canvas.addEventListener('webglcontextrestored', () => { lost = false; G = null; initGL(); });
+/* ============================================================================
+   6. 生き物の姿
+   部品は「線（子どもの描いた線）」「膜（体）」「ひれ」「目」の4つだけ。
+   どの体でも、描いた線がいちばん明るい。
+   ========================================================================== */
+const SHAPE = [
+  [.20, .66, .94, 1.0, .88, .55, .02],      // 0 葉
+  [.14, .36, .60, .82, 1.0, .94, .10],      // 1 扇（先が広い）
+  [.50, .92, 1.0, .82, .55, .26, .02],      // 2 炎（根元が広く、先がとがる）
+  [.62, .56, .48, .39, .28, .16, .02],      // 3 角・とげ
+  [.30, .80, 1.0, .98, .86, .66, .30]       // 4 へら（亀や竜の足びれ）
+];
+let lod = 0;
+/* ひれ・羽毛・たてがみ：根元(px,py)から向き(ax,ay)へのびる、しなやかな一枚 */
+function petal(px, py, ax, ay, L, w, bend, sway, ph, ca, cb, al, I, rays, shape, occ = .8) {
+  if (L < 1.5 || !room(16)) return;
+  const N = lod > 1 ? 3 : 6, S = SHAPE[shape], seg = L / N; let a = atan2(ay, ax), x = px, y = py, p = -1;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, q = u * 6, j = min(5, q | 0), h = w * lerp(S[j], S[j + 1], q - j), an = a + bend * u + sway * u * sin(ph - u * 2.1), cx = cos(an), sy = sin(an);
+    if (i) { x += cx * seg; y += sy * seg; }
+    const c = mixCyc(ca, cb, u); colC(c, al); par(FIN, rays / 255, occ, I * (1 - .25 * u)); const v = vtx(x + sy * h, y - cx * h, u, -1); vtx(x - sy * h, y + cx * h, u, 1);
+    if (p >= 0) { tri(p, p + 1, v); tri(p + 1, v + 1, v); } p = v;
+  }
+}
+/* 体の座標 (d,v) から、角度 ang（0=真うしろ、π/2=真横）で生える一枚 */
+function fin(c, d, v, side, ang, L, w, bend, sway, ph, ca, cb, al, I, rays, shape, occ) {
+  mp(c, d, v); const nx = -mty * side, ny = mtx * side, ca_ = cos(ang), sa = sin(ang), s = c.sc;
+  petal(mx, my, mtx * ca_ + nx * sa, mty * ca_ + ny * sa, L * s, w * s, bend * side, sway * side, ph, ca, cb, al, I, rays, shape, occ);
+}
+/* 背骨に沿った体（さかな・りゅう・くじら・とりの胴） */
+function flesh(c, d0, d1, n, wf, pt, fr, st, al, I) {
+  if (!room(n * 3 + 3)) return; const B = c.B; let p = -1;
+  for (let i = 0; i <= n; i++) {
+    const d = lerp(d0, d1, i / n), w = max(.4, wf(d, i / n)); mp(c, d, 0); const x = mx, y = my, nx = -mty, ny = mtx, h = w * c.sc;
+    colC(cAt(B, d), al); par(BODY, pt / 255, st, I); ext(nx, ny, 0, 0); const u = d / fr, v = vtx(x - nx * h, y - ny * h, u, -1); vtx(x, y, u, 0); vtx(x + nx * h, y + ny * h, u, 1);
+    if (p >= 0) { tri(p, p + 1, v); tri(p + 1, v + 1, v); tri(p + 1, p + 2, v + 1); tri(p + 2, v + 2, v + 1); } p = v;
+  }
+}
+/* 中心から広がる体（ほし・くらげ・エイ・かめ・ちょうちょの羽・頭） */
+function dome(c, dc, vc, r, sr, pt, st, al, I, cf, warped = true) {
+  const M = r.length, sk = lod > 1 ? 3 : lod ? 2 : 1; if (!room((M + 1) * 3)) return; const B = c.B; let p = -1;
+  if (warped) warp(c, dc, vc); else { wd = dc; wv = vc; } mp(c, wd, wv); const X = mx, Y = my;
+  for (let k = 0; ; k += sk) {
+    if (k > M) k = M; const j = k % M, th = k / M * TAU, q = r[j] * sr, d = dc - cos(th) * q, v = vc + sin(th) * q;
+    if (warped) warp(c, d, v); else { wd = d; wv = v; } mp(c, wd, wv); const x = mx, y = my, dx = x - X, dy = y - Y, m = len2(dx, dy) || 1;
+    colC(cf === undefined ? cAt(B, d) : cf, al); par(BODY, pt / 255, st, I); ext(dx / m, dy / m, 0, 0);
+    const a = vtx(X, Y, th, 0); vtx(X + dx * .62, Y + dy * .62, th, .62); vtx(x, y, th, 1);
+    if (p >= 0) { tri(p, p + 1, a + 1); tri(p + 1, p + 2, a + 1); tri(p + 2, a + 2, a + 1); } p = a; if (k === M) break;
+  }
+}
+/* 子どもの描いた線。指の通った速さのまま、光が線の上を走り続ける */
+function strand(c, I, mir = 1, a = 0, b = c.B.n - 1, extra) {
+  const B = c.B, m = ease(c.m), n = B.n, sk = lod > 1 ? 4 : lod ? 2 : 1, t = c.ln.t, run = c.run, wB = lerp(15, 9.4 * pow(c.sc, .72), m), sh = c.tr * 1.5 * c.sc; ribStart();
+  for (let i = a; ; i += sk) {
+    if (i > b) i = b; const d = lerp(B.d0[i], B.d1[i], m), v = lerp(B.v0[i], B.v1[i], m) * mir; if (extra) extra(i, d, v); else warp(c, d, v); mp(c, wd, wv);
+    let x = mx, y = my; if (sh > .1) { const q = sh * sin(now * c.trF * TAU + i * 1.9); x += -mty * q; y += mtx * q; }
+    const e = (t[i] - run) * 9, pul = exp(-e * e), end = min(1, .45 + min(i - a, b - i) * .14);
+    rib(x, y, wB * B.w[i] * end * (1 + .25 * pul), c.ln.c[i], I * (1 + 1.5 * pul + 2.6 * c.flash)); if (i === b) break;
+  }
+  ribbon(.25, .55, .62);
+}
+/* 目。顔の上は「進む向き」。にっこり・まばたき・見つめる */
+function eye(c, d, v, r, wide = 1) {
+  mp(c, d, v); const s = c.sc * r * lerp(.2, 1, backOut((c.age - .05) / .3, 3)); if (s < 1.6) { col(1, 1, 1, .9); par(GLOW, 0, 0, 1.6); board(mx, my, 2.2); return; }
+  const fx = -mtx, fy = -mty, a = atan2(fx, -fy), ca = cos(a), sa = sin(a), lx = c.lx * ca + c.ly * sa, ly = -c.lx * sa + c.ly * ca, hp = c.happy > 0 || c.tickle > .25 ? 1 : 0;
+  colC(c.B.c0 + .08, 1); par(EYE, c.open, hp, 1 / gain); ext(lx, ly, ca, sa); board(mx, my, s, a);
+}
+const cheek = (c, d, v, r) => { mp(c, d, v); _c = (255 | 92 << 8 | 120 << 16 | b8(.55 * c.g_) << 24) >>> 0; par(BLUSH, 0, 0, .55 + .45 * min(1, c.happy)); board(mx, my, r * c.sc); };
+function smile(c, d, v, w, o = .5) {
+  if (lod) return; ribStart(); const k = c.happy > 0 ? 1.5 : 1; for (let i = 0; i <= 6; i++) { const t = i / 3 - 1; mp(c, d + w * o * k * (1 - t * t), v + t * w); rib(mx, my, 3.0 * c.sc * (1 - .35 * t * t), c.B.c0, .95 * c.g_); } ribbon(.42, .5, .95);
+}
+/* 骨のつなぎ目に光る星。生き物が星座でもあるしるし */
+function jointStars(c) {
+  if (lod > 1) return; const B = c.B, m = ease(c.m), t = now * 1.7;
+  B.joints.forEach((i, k) => { const d = lerp(B.d0[i], B.d1[i], m), v = lerp(B.v0[i], B.v1[i], m); warp(c, d, v); mp(c, wd, wv); const tw = .55 + .45 * sin(t + k * 2.4 + c.id); spark(mx, my, (9 + 8 * tw) * pow(c.sc, .7), c.ln.c[i], .55 + .9 * tw + 2 * c.flash, .2 + k); });
+}
+const HEAD = (() => { const M = 32, r = new Float32Array(M); for (let i = 0; i < M; i++) { const t = abs(wrapA(i / M * TAU)); r[i] = t < .5 ? .60 - .10 * smooth(0, .5, t) : t < 1.15 ? lerp(.50, .435, smooth(.5, 1.15, t)) : t < 2.1 ? lerp(.435, .475, smooth(1.15, 1.9, t)) : lerp(.475, .50, smooth(2.1, PI, t)); } return r; })();
+const BALL = new Float32Array(24).fill(1);
+
+const DRAW = {
+  star(c) {
+    const B = c.B, R = B.rad, g = c.g_, q = B.ins; dome(c, B.dc, 0, B.rim, 1, 0, 0, .95 * g, 1.15, undefined);
+    strand(c, 1.5); if (lod < 2) for (let k = 0; k < 5; k++) { const i = floor((k + (c.ln.dot ? 0 : .5)) / 5 * (B.n - 1)); warp(c, lerp(B.d0[i], B.d1[i], 1), B.v1[i]); mp(c, wd, wv); spark(mx, my, R * .22 * c.sc, c.ln.c[i], .5 + .5 * sin(now * 2.3 + k * 1.9 + c.id)); }
+    const e = clamp(q * .30, 5, 19); eye(c, B.dc - q * .06, -q * .38, e); eye(c, B.dc - q * .06, q * .38, e); cheek(c, B.dc + q * .30, -q * .66, e * .85); cheek(c, B.dc + q * .30, q * .66, e * .85); smile(c, B.dc + q * .28, 0, q * .15);
+  },
+  fish(c) {
+    const B = c.B, L = B.len, g = max(0, c.g), el = 1 - c.E, p = c.ph * TAU, ca = cAt(B, L), tl = L * lerp(.34, .66, el) * g, tw = tl * lerp(.30, .27, el), c1 = B.c0 + .10;
+    const beat = .24 * c.flap, wa = d => envAt(B, d);
+    fin(c, L * .95, 0, 1, .40, tl, tw, .10, .55, p - 5.2, ca, ca + .10, 1, 1.05, 7, 1); fin(c, L * .95, 0, -1, .40, tl, tw, .10, -.55, p - 5.2, ca, ca + .10, 1, 1.05, 7, 1);
+    if (el > .42) fin(c, L * .97, 0, 1, 0, tl * .92, tw * .62, 0, .6, p - 5.4, ca + .03, ca + .14, .9, .85, 5, 0);
+    for (const s of [-1, 1]) {
+      const d2 = L * .64, d1 = L * .37;
+      fin(c, d2, s * wa(d2) * .72, s, .72 - .3 * beat, L * lerp(.14, .24, el) * g, L * .050, -.2, .25, p - 2.2, cAt(B, d2), c1, .95, .85, 5, 0);
+      fin(c, d1, s * wa(d1) * .80, s, 1.02 + 1.5 * beat, L * lerp(.23, .40, el) * g, L * lerp(.075, .095, el), -.55, .35, p - 1.1, cAt(B, d1), c1, 1, 1, 6, 1);
+    }
+    flesh(c, 0, L, lod > 1 ? 8 : 18, d => wa(d) * lerp(.35, 1, c.g_), 1, L * .062, .75, .94 * c.g_, 1.15);
+    if (B.mirror && lod < 2) strand(c, .55, -1); strand(c, 1.55);
+    const de = L * .185, r = clamp(L * .058, 6.5, 15), ve = max(wa(de) * .70, r * .95); eye(c, de, -ve, r); eye(c, de, ve, r); cheek(c, de + r * 1.35, -ve * 1.05, r * .8); cheek(c, de + r * 1.35, ve * 1.05, r * .8);
+  },
+  dragon(c) {
+    const B = c.B, L = B.len, w = B.wm, h = B.hl, g = max(0, c.g), el = 1 - c.E, p = c.ph * TAU, m = ease(c.m), sp = B.spikes, ct = cAt(B, L), len = lerp(c.ln.L, L, m);
+    const wa = d => envAt(B, d * L / len);
+    for (let k = -2; k <= 2; k++) fin(c, len * .995 - 4, 0, 1, k * .34, w * lerp(2.3, 4.2, el) * g * (1 - .14 * abs(k)), w * .42, k * .10, .5, p - 6 + k * .5, ct, ct + .12, 1, 1.05, 3, 2);
+    const nf = lod > 1 ? 6 : clamp(Math.round(L / 38), 8, 26);
+    for (let i = nf - 1; i >= 0; i--) {
+      const u = (i + .6) / nf, d = lerp(h * 1.25, len * .955, u), e = wa(d), cc = cAt(B, d * L / len), a = lerp(.86, .62, u) + .20 * sin(p - i * .75), l = e * lerp(1.55, 2.5, el) * g * (1 + .35 * sp * (i & 1));
+      for (const s of [-1, 1]) fin(c, d, s * e * .66, s, a, l, e * lerp(.62, .48, sp), -.45, .28, p - i * .6, cc, cc + .10, 1, .95, 3, 2);
+    }
+    for (const u of [.25, .60]) for (const s of [-1, 1]) { const d = len * u, e = wa(d), cc = cAt(B, L * u); fin(c, d, s * e * .7, s, .98 + .42 * sin(p * .5 + (u > .4 ? PI : 0) + (s > 0 ? PI : 0)), w * 2.5 * g, w * .60, .35, .2, p, cc + .04, cc + .16, 1, 1.15, 3, 4); }
+    flesh(c, h * .55, len, lod > 1 ? 18 : clamp(Math.round(L / 17), 24, 62), d => wa(d) * lerp(.4, 1, c.g_), 1, 15, .8, .95 * lerp(.0, 1, c.g_), 1.12);
+    strand(c, 1.5);
+    /* たてがみ・角・ひげ・頭 */
+    const hc = cAt(B, h * .5), sw = .35 * c.flap; for (let k = 3; k >= 0; k--) for (const s of [-1, 1]) fin(c, h * (.62 + .19 * k), s * h * (.30 - .02 * k), s, .62 - .07 * k + .10 * sin(p - k), h * (.86 + .12 * el - .06 * k) * g, h * .115, -.25, .42, p - k * .8, hc + .06, hc + .18, 1, 1.05, 2, 2);
+    fin(c, h * .74, 0, 1, .12, h * 1.0 * g, h * .13, 0, .4, p, hc + .06, hc + .18, 1, 1, 2, 2); fin(c, h * .74, 0, -1, .12, h * 1.0 * g, h * .13, 0, -.4, p, hc + .06, hc + .18, 1, 1, 2, 2);
+    for (const s of [-1, 1]) {
+      fin(c, h * .58, s * h * .20, s, .40, h * .82 * g, h * .062, .30, .03, p, .25, .30, 1, 1.35, 0, 3, 1); fin(c, h * .80, s * h * .315, s, .95, h * .30 * g, h * .040, -.5, .03, p, .25, .30, 1, 1.3, 0, 3, 1);
+      fin(c, h * .74, s * h * .40, s, 1.12 + .1 * c.flap, h * .42 * g, h * .11, -.35, .1, p, hc, hc + .08, 1, 1, 2, 0, 1);
+    }
+    dome(c, h * .53, 0, HEAD, h, 0, 0, .97 * c.g_, 1.25, hc, false);
+    if (lod < 2) for (const s of [-1, 1]) {
+      ribStart(); mp(c, h * .20, s * h * .22); let x = mx, y = my, an = atan2(mty + mtx * s * 1.7, mtx - mty * s * 1.7); const l = h * (1.5 + .9 * el) * g * c.sc / 12, bx = atan2(mty, mtx);
+      for (let i = 0; i <= 12; i++) { const u = i / 12; rib(x, y, lerp(5.2, 2.2, u) * c.sc, .24 + .06 * u, 1.15 * (1 - .4 * u)); an += wrapA(bx - an) * .20; const a = an + .55 * s * u * sin(p * .9 - i * .55 + s); x += cos(a) * l; y += sin(a) * l; } ribbon(.34, .3, .7);
+      mp(c, h * .115, s * h * .105); col(.12, .05, .18, .8); par(BLUSH, 0, 0, .25); board(mx, my, h * .045 * c.sc);
+    }
+    const r = clamp(h * .150, 7, 16); eye(c, h * .46, -h * .235, r); eye(c, h * .46, h * .235, r); cheek(c, h * .30, -h * .33, r * .85); cheek(c, h * .30, h * .33, r * .85);
+  },
+  jelly(c) {
+    const B = c.B, g = c.g_, bot = B.bot, hw = B.hw, el = 1 - c.E, n = c.ropeN, p = c.ph * TAU, P = c.puff, R = c.ropes, s = c.sc;
+    /* 足：外は細い光の糸、内は幅のあるひらひら */
+    for (let i = 0; i < n; i++) {
+      const o = i * 20, u = n > 1 ? i / (n - 1) * 2 - 1 : 0, cc = B.c0 + .10 + .10 * u; const wide = abs(u) < .52 && lod < 2;
+      if (wide) { let q = -1; if (!room(24)) break; for (let j = 0; j < 10; j++) { const t = j / 9, a = max(0, j - 1) * 2 + o, b = min(9, j + 1) * 2 + o; let tx = R[b] - R[a], ty = R[b + 1] - R[a + 1]; const m = len2(tx, ty) || 1; tx /= m; ty /= m; const h = hw * .135 * s * g * (1 - t * .80) * (1 + .42 * sin(j * 2.2 + p * .8 + i)), x = R[o + j * 2], y = R[o + j * 2 + 1]; colC(mixCyc(cc, cc + .14, t), 1); par(FIN, 3 / 255, .5, .80 * (1 - .55 * t)); const v = vtx(x - ty * h, y + tx * h, t, -1); vtx(x + ty * h, y - tx * h, t, 1); if (q >= 0) { tri(q, q + 1, v); tri(q + 1, v + 1, v); } q = v; } }
+      ribStart(); for (let j = 0; j < 10; j++) { const t = j / 9; rib(R[o + j * 2], R[o + j * 2 + 1], lerp(5.6, 2.4, t) * pow(s, .8) * (.3 + .7 * g), mixCyc(cc, cc + .16, t), (.85 - .5 * t) * (.4 + .6 * g) * (1 + .5 * sin(now * 2.2 - j * .9 + i))); } ribbon(.30, .1, .5);
+      if (!lod) { const j = 9; glow(R[o + j * 2], R[o + j * 2 + 1], 8 * s, cc + .16, .9 * g); }
+    }
+    dome(c, B.dc, 0, B.rim, 1, 5, .55, .90 * g, 1.10);
+    warp(c, bot * .46, 0); mp(c, wd, wv); glow(mx, my, hw * .95 * s, B.c0 + .05, .20 + .22 * P);
+    /* かさのすそのフリル */
+    if (lod < 2) { ribStart(); for (let i = 0; i <= 28; i++) { const u = i / 14 - 1, k = sqrt(max(0, 1 - u * u)); warp(c, bot * (.80 + .115 * k) + bot * .028 * cos(i * PI * .5) * k, u * hw * .90); mp(c, wd, wv); rib(mx, my, 6.5 * s, B.c0 + .12 + .06 * u, .75 * g); } ribbon(.30, .3, .55); }
+    strand(c, 1.55);
+    const r = clamp(hw * .165, 7, 18), de = bot * .54; const E = (d, v, f) => { warp(c, d, v); const a = wd, b = wv; f(a, b); };
+    E(de, -hw * .33, (a, b) => eye(c, a, b, r)); E(de, hw * .33, (a, b) => eye(c, a, b, r)); E(de + r * 1.15, -hw * .56, (a, b) => cheek(c, a, b, r * .9)); E(de + r * 1.15, hw * .56, (a, b) => cheek(c, a, b, r * .9)); E(de + r * .95, 0, (a, b) => smile(c, a, b, hw * .10));
+  },
+  ray(c) {
+    const B = c.B, L = B.len, g = c.g_, p = c.ph * TAU, ct = cAt(B, L), hw = B.hw;
+    ribStart(); const N = lod > 1 ? 6 : 14, T = L * lerp(.75, 1.02, 1 - c.E); for (let i = 0; i <= N; i++) { const u = i / N; mp(c, L * .93 + T * u * g, 0); rib(mx, my, lerp(11, 3.4, u) * pow(c.sc, .8), mixCyc(ct, ct + .14, u), lerp(1.2, .7, u)); } ribbon(.34, .5, .5); mp(c, L * .93 + T * g, 0); spark(mx, my, 15 * c.sc, ct + .14, 1.2);
+    for (const s of [-1, 1]) { fin(c, L * .90, s * hw * .10, s, .55, L * .26 * g, L * .055, -.2, .3, p - 3, ct, ct + .1, 1, .9, 3, 0); fin(c, L * .085, s * hw * .13, s, 2.72, L * .15 * g, L * .038, .4, .15, p, B.c0, B.c0 + .1, 1, 1.1, 2, 4); }
+    dome(c, B.dc, 0, B.rim, 1, 4, .6, .94 * g, 1.12); strand(c, 1.55);
+    const r = clamp(hw * .115, 7, 16), de = L * .27; for (const s of [-1, 1]) { eye(c, de, s * hw * .20, r); cheek(c, de + r * 1.2, s * hw * .33, r * .85); } smile(c, de + r * .8, 0, hw * .065);
+  },
+  butterfly(c) {
+    const B = c.B, g = c.g_, hw = B.hw, dc = B.dc, p = c.ph * TAU, bl = B.len, m = ease(c.m), low = (d, v, s) => { const x = (d - dc) * .70 + abs(v) * .50, y = abs(v) * .70 - (d - dc) * .30; wd = dc + bl * .16 + x; wv = s * max(0, y) * lerp(.3, 1, g); };
+    /* 下の羽は、上の羽（描いた線）を小さく写したもの */
+    for (const q of B.wing) {
+      const M = q.r.length; if (!room(M * 3 + 3)) return; let a = -1, X = 0, Y = 0; const put = (d, v) => { low(d, v, q.s); const D = wd, V = wv; warp(c, D, V); mp(c, wd, wv); }; put(q.dc, q.vc); X = mx; Y = my;
+      const cl = B.c0 + .16 * q.s * .5 + .10; for (let k = 0; k <= M; k++) { const j = k % M, th = k / M * TAU, r = q.r[j] * 1.02; put(q.dc - cos(th) * r, q.vc + sin(th) * r); const dx = mx - X, dy = my - Y, l = len2(dx, dy) || 1; colC(cl + .06, .85 * g); par(BODY, 5 / 255, .6, .95); ext(dx / l, dy / l, 0, 0); const v = vtx(X, Y, th, 0); vtx(X + dx * .62, Y + dy * .62, th, .62); vtx(mx, my, th, 1); if (a >= 0) { tri(a, a + 1, v + 1); tri(a + 1, a + 2, v + 1); tri(a + 2, v + 2, v + 1); } a = v; }
+    }
+    if (lod < 2) strand(c, .60, 1, 0, B.n - 1, (i, d, v) => { low(d, v, v < 0 ? -1 : 1); const D = wd, V = wv; warp(c, D, V); });
+    for (const q of B.wing) { dome(c, q.dc, q.vc, q.r, 1.0, 5, .7, .92 * g, 1.12); if (lod < 2) { warp(c, q.dc - hw * .02, q.vc * 1.12); mp(c, wd, wv); glow(mx, my, hw * .15 * c.sc, B.c0 + .45, .85 * g); warp(c, q.dc + hw * .14, q.vc * 1.30); mp(c, wd, wv); glow(mx, my, hw * .075 * c.sc, B.c0 + .45, .9 * g); } }
+    strand(c, 1.55);
+    const w = clamp(hw * .070, 6, 12), h = w * 2.15, d0 = dc - bl * .34; if (lod < 2) for (const s of [-1, 1]) { ribStart(); mp(c, d0 - h * .5, s * h * .32); let x = mx, y = my, a = atan2(-mty + mtx * s * .62, -mtx - mty * s * .62); for (let i = 0; i <= 9; i++) { const u = i / 9; rib(x, y, lerp(4.6, 3.0, u) * c.sc, B.c0 + .1, 1); a += s * (u * u) * .34 + .06 * sin(p + s); x += cos(a) * bl * .062 * g * c.sc; y += sin(a) * bl * .062 * g * c.sc; } ribbon(.36, .4, .7); glow(x, y, 11 * c.sc, B.c0 + .1, 1.7 * g); }
+    flesh(c, d0, dc + bl * .62, 8, (d, u) => w * (.55 + .75 * sin(PI * pow(u, .7))) * g, 2, w * 1.25, .6, .97 * g, 1.2); 
+    c.B.len_ = 0; dome(c, d0, 0, BALL, h, 0, 0, .97 * g, 1.3, B.c0 + .04, false); const r = h * .44; eye(c, d0 - h * .10, -h * .46, r); eye(c, d0 - h * .10, h * .46, r); cheek(c, d0 + h * .42, -h * .70, r * .75); cheek(c, d0 + h * .42, h * .70, r * .75);
+  },
+  turtle(c) {
+    const B = c.B, R = B.Ra, g = c.g_, p = c.ph * TAU, dc = B.dc, fl = sin(p), fl2 = sin(p - 1.1), cc = B.c0 + .10, el = 1 - c.E, q = max(0, c.g);
+    fin(c, dc + R * 1.0, 0, 1, 0, R * .34 * q, R * .085, 0, .3, p, cc, cc + .06, 1, 1, 0, 2, 1);
+    for (const s of [-1, 1]) {
+      fin(c, dc + R * .72, s * R * .56, s, .74 + .22 * fl2, R * .62 * q, R * .15, -.3, .15, p, cc, cc + .10, 1, 1.05, 4, 4, 1);
+      fin(c, dc - R * .60, s * R * .62, s, 1.42 + .52 * fl, R * lerp(1.02, 1.30, el) * q, R * .185, -.80 - .3 * fl2, .18, p - .6, cc, cc + .12, 1, 1.1, 5, 4, 1);
+    }
+    const hd = dc - R * 1.16, hr = R * .42; flesh(c, hd, dc - R * .5, 5, () => hr * .62 * g, 0, 20, 0, .95 * g, 1.1); dome(c, hd - hr * .10, 0, HEAD, hr * 2.05, 0, 0, .97 * g, 1.25, cc, false);
+    dome(c, dc, 0, B.rim, 1.03, 3, .55, .97 * g, 1.0); strand(c, 1.5);
+    if (lod < 2) { ribStart(); for (let k = 0; k < 48; k++) { const t = k / 48 * TAU, r = B.rim[k] * 1.03; mp(c, dc - cos(t) * r, sin(t) * r); rib(mx, my, 7 * pow(c.sc, .8), cAt(B, dc - cos(t) * r) + .05, .75 * g); } ribbon(.28, .5, .5, true); }
+    const r = clamp(hr * .36, 6.5, 15); eye(c, hd - hr * .12, -hr * .47, r); eye(c, hd - hr * .12, hr * .47, r); cheek(c, hd + hr * .30, -hr * .72, r * .8); cheek(c, hd + hr * .30, hr * .72, r * .8);
+  },
+  bird(c) {
+    const B = c.B, g = c.g_, q = max(0, c.g), hw = B.hw, dc = B.dc, p = c.ph * TAU, el = 1 - c.E, bl = B.len, bw = clamp(hw * .115, 9, 19), c1 = B.c0 + .10;
+    for (let k = -2; k <= 2; k++) fin(c, dc + bl * .44, k * bw * .16, 1, k * .20, hw * lerp(.44, .72, el) * q * (1 - .06 * k * k), hw * .058, k * .10, .30, p - 2.4, c1, c1 + .12, 1, 1.05, 2, 1);
+    for (const w of B.wing) {
+      const N = w.N, s = w.s; if (!room(200)) return; const put = (d, u) => { warp(c, d, s * u * hw); mp(c, wd, wv); };
+      for (const u of w.fe.slice().reverse()) { const z = u * (N - 1), j = min(N - 2, z | 0), bd = lerp(w.b[j], w.b[j + 1], z - j); put(bd - hw * .05, u); const x = mx, y = my; put(bd + hw * .16, u + .035 + .05 * u); let ax = mx - x, ay = my - y; const l = len2(ax, ay) || 1; petal(x, y, ax / l, ay / l, hw * lerp(.24, .36, sin(PI * min(1, u * .9 + .1))) * lerp(.9, 1.25, el) * q * c.sc, hw * .062 * c.sc, -.12 * s, .16 * s, p - u * 2, cAt(B, bd) + .05, cAt(B, bd) + .16, 1, 1, 2, 0); }
+      let a = -1; for (let j = 0; j < N; j++) { const u = j / (N - 1); put(w.f[j], u); const x0 = mx, y0 = my; put(w.b[j], u); const x1 = mx, y1 = my, dx = x1 - x0, dy = y1 - y0, m = len2(dx, dy) || 1; colC(cAt(B, dc) * 0 + c.B.cg[clamp(Math.round((w.f[j] + w.b[j]) / 2 / bl * 15), 0, 15)], .92 * g); par(BODY, 0, 0, 1.02); ext(dx / m, dy / m, 0, 0); const v = vtx(x0, y0, u, -1); vtx((x0 + x1) / 2, (y0 + y1) / 2, u, 0); vtx(x1, y1, u, 1); if (a >= 0) { tri(a, a + 1, v); tri(a + 1, v + 1, v); tri(a + 1, a + 2, v + 1); tri(a + 2, v + 2, v + 1); } a = v; }
+    }
+    strand(c, 1.55);
+    flesh(c, dc - bl * .42, dc + bl * .62, 10, (d, u) => bw * (.62 + .55 * sin(PI * pow(u, .75))) * (1 - .55 * smooth(.6, 1, u)) * g, 4, bw * .8, .4, .97 * g, 1.15);
+    const hd = dc - bl * .46, hr = bw * 1.22; for (let k = -1; k <= 1; k++) fin(c, hd + hr * .35, k * hr * .28, 1, k * .34, hr * (1.35 + .5 * el) * q, hr * .17, k * .2, .35, p + k, c1 + .06, c1 + .2, 1, 1.1, 0, 2);
+    fin(c, hd - hr * .72, 0, 1, PI, hr * .80 * q, hr * .34, 0, 0, 0, .22, .26, 1, 1.7, 0, 2, 1); dome(c, hd, 0, BALL, hr, 0, 0, .97 * g, 1.3, B.c0 + .03, false);
+    const r = hr * .42; eye(c, hd - hr * .16, -hr * .50, r); eye(c, hd - hr * .16, hr * .50, r); cheek(c, hd + hr * .36, -hr * .68, r * .75); cheek(c, hd + hr * .36, hr * .68, r * .75);
+  },
+  whale(c) {
+    const B = c.B, L = B.len, w = B.wm, g = c.g_, q = max(0, c.g), p = c.ph * TAU, fl = .5 + .5 * c.flap, cc = cAt(B, L), c1 = B.c0 + .08;
+    for (const s of [-1, 1]) {
+      fin(c, L * .955, 0, s, 1.02 - .12 * c.flap, L * lerp(.25, .20, fl) * q, L * .062, -.55, .10, p - 3, cc, cc + .10, 1, 1.1, 5, 0, 1);
+      fin(c, L * .36, s * envAt(B, L * .36) * .82, s, .98 + .22 * sin(p - 1.4), L * .27 * q, L * .052, -.45, .12, p - 1, cAt(B, L * .36), c1 + .08, 1, 1.05, 4, 4, 1);
+    }
+    flesh(c, 0, L, lod > 1 ? 9 : 22, d => envAt(B, d) * lerp(.4, 1, g), 0, 30, 0, .96 * g, 1.08); strand(c, 1.15);
+    if (lod < 2) for (const s of [-1, 1]) { ribStart(); for (let i = 0; i <= 8; i++) { const u = i / 8, d = L * lerp(.035, .27, u); mp(c, d, s * envAt(B, d) * lerp(.50, .965, pow(u, .6))); rib(mx, my, 4.6 * c.sc, c1, .75 * g * (1 - .3 * u)); } ribbon(.34, .4, .8); }
+    const r = clamp(L * .036, 7.5, 13), de = L * .235, ve = envAt(B, de) * .80; for (const s of [-1, 1]) { eye(c, de, s * ve, r); cheek(c, de + r * 1.7, s * ve * 1.0, r * .95); }
+  }
+};
+function drawCreature(c) {
+  const px = c.B.rad * c.sc; lod = px < 26 ? 2 : px < 46 ? 1 : 0; gain = lerp(1, .52, c.z); hzR = lerp(1, .66, c.z); hzG = lerp(1, .78, c.z); hzB = lerp(1, .98, c.z);
+  c.run += 0; DRAW[c.plan](c); if (!lod) jointStars(c); gain = hzR = hzG = hzB = 1;
+}
+/* ============================================================================
+   9. 進行
+   ========================================================================== */
+function resize() {
+  cssW = max(200, window.innerWidth || 1194); cssH = max(200, window.innerHeight || 834);
+  const oW = W, oH = H; scr = 1000 / min(cssW, cssH); W = cssW * scr; H = cssH * scr;
+  const d = clamp(window.devicePixelRatio || 1, 1, 2); canvas.width = Math.round(cssW * d); canvas.height = Math.round(cssH * d);
+  if (oW !== W || oH !== H) for (const c of all) { c.x *= W / oW; c.y *= H / oH; }
+}
+function step(dt) {
+  now += dt;
+  for (const c of all) {
+    c.run += dt / clamp(c.ln.T, .5, 6); if (c.run > 1.25) c.run = -.12;
+    c.wt -= dt; if (!c.goal || c.wt < 0 || len2(c.goal.x - c.x, c.goal.y - c.y) < 60) { c.goal = { x: rnd(120, W - 120), y: rnd(120, H - 220) }; c.wt = rnd(5, 10); }
+    if (!world.hold) swim(c, dt); else { c.age += dt; c.m = min(1, c.age / .95); c.g = backOut((c.age - .06) / .75, 1.5); c.g_ = sat(c.g); beatStep(c, dt); c.sc = lerp(c.s0, depthScale(c.z), ease(c.m)); c.v = c.v0; if (c.ropes) ropes(c, dt); c.flash = max(0, c.flash - dt * 1.7); if (B_trail(c)) { c.a_ = c.a; } pose(c, dt); gaze(c, dt); }
+  }
+}
+const B_trail = c => c.B.trail;
+function draw() { nv = ni = 0; for (const c of all) drawCreature(c); renderGL(now, 1); }
+let last = 0;
+function frame(t) { requestAnimationFrame(frame); const dt = clamp((t - last) / 1000, 0, .05); last = t; if (!world.pause) { step(dt); draw(); } }
+resize(); initGL(); addEventListener('resize', resize);
+window.__o18 = { all, world, readStroke, readShape, makeCreature, mixLines, seeded, step, draw, skyColor, get W() { return W; }, get H() { return H; }, get now() { return now; }, stats: () => ({ nv, ni }) };
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
