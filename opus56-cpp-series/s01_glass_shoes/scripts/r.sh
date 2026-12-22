@@ -1,0 +1,3 @@
+#!/bin/bash
+# quick look-dev render: scripts/r.sh name args...
+n=$1;shift;timeout ${T:-110} ./build/glassshoes --parts ${P:-prin,shoe,room} --photons ${PH:-0} --out wip/$n "$@" 2>&1 | grep -E "${G:-done}"
