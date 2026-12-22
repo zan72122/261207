@@ -380,6 +380,66 @@ pub fn eye_mats(s: &mut Scene, scale: f32) -> Vec<MatId> {
     vec![sclera, cornea, iris, pupil, limbus]
 }
 
+/// 涙丘と半月ひだ（目頭の桃色のふくらみ）。上下のまぶたの縁のあいだに張り、
+/// 目尻側へ行くほど眼球の下へ潜る。これが無いと目頭の奥に眼窩の中が見える
+pub fn caruncle(e: &Eye) -> TriMesh {
+    let (ns, nt) = (36usize, 20usize);
+    let mut m = TriMesh::new();
+    for i in 0..=ns {
+        let s = i as f32 / ns as f32 * 0.17;
+        let (a, b) = (catmull(&e.upper, s), catmull(&e.lower, s));
+        for j in 0..=nt {
+            // 縁より少し先まで伸ばして、まぶたの裏へ差し込む
+            let t = lerp(-0.16, 1.16, j as f32 / nt as f32);
+            let p = a.lerp(b, t) + (b - a).norm() * ((t - 0.5) * 0.9 * MM * (1.0 - s * 2.0));
+            let d = p - e.c;
+            let k = sat(t * (1.0 - t) * 4.0);
+            let edge = d.len() - 0.9 * MM;
+            // 目頭だけわずかにふくらみ、すぐ眼球の面の下へ沈む（隙間からだけ見える）
+            let puff = 0.45 * bump(s - 0.015, 0.035) * MM * k.sqrt();
+            let r = lerp(edge.min(e.r + 0.25 * MM), edge.min(e.r - 0.6 * MM), sstep(0.015, 0.075, s)) + puff;
+            m.v.push(e.c + d.norm() * r);
+        }
+    }
+    let w = nt as u32 + 1;
+    for i in 0..ns as u32 {
+        for j in 0..nt as u32 {
+            let q = [i * w + j, (i + 1) * w + j, (i + 1) * w + j + 1, i * w + j + 1];
+            // 表が顔の外を向く巻き
+            let o = if e.side > 0.0 { [[q[0], q[2], q[1]], [q[0], q[3], q[2]]] } else { [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] };
+            m.tri.extend(o);
+        }
+    }
+    // まぶたの縁の厚み: 縁から眼球に触れるまでの粘膜の壁を一周張る
+    let (nl, nr) = (72u32, 6u32);
+    let o = m.v.len() as u32;
+    for i in 0..=nl * 2 {
+        let p = if i <= nl { catmull(&e.upper, i as f32 / nl as f32) } else { catmull(&e.lower, (2 * nl - i) as f32 / nl as f32) };
+        let q = p - e.c;
+        // 縁の線よりわずかに外（まぶたの肉の側）を通す
+        let q = q + v3(q.x, q.y, 0.0).norm() * (0.30 * MM);
+        for j in 0..=nr {
+            m.v.push(e.c + q.norm() * lerp(q.len() - 0.35 * MM, (e.r - 0.6 * MM).min(q.len() - 0.35 * MM), j as f32 / nr as f32));
+        }
+    }
+    for i in 0..nl * 2 {
+        for j in 0..nr {
+            let (a, b) = (o + i * (nr + 1) + j, o + (i + 1) * (nr + 1) + j);
+            m.tri.extend([[a, b, a + 1], [a + 1, b, b + 1]]);
+        }
+    }
+    m.compute_normals();
+    m
+}
+pub fn caruncle_mat(s: &mut Scene) -> MatId {
+    s.opaque(|h| {
+        let mut m = Principled::matte(oklch(0.885, 0.034, 32.0).mix(oklch(0.845, 0.046, 28.0), sat(0.5 + perlin(h.obj * 1500.0))).albedo(), h.ns);
+        m.rough = 0.35;
+        m.coat = 1.0;
+        m.coat_rough = 0.10;
+        m
+    })
+}
 /// まつ毛と眉（変形前座標）
 pub fn lashes(mk: &Marks, cast: &Caster) -> Curves {
     let mut cv = Curves::default();

@@ -138,8 +138,8 @@ fn stance(p: &mut Pose, lift: f32) {
     p.rot("spine01", V3::Y, 5.0);
     // 首と頭: 相手の目を見上げ、少しかしげる
     p.rot("neck01", V3::X, 3.0);
-    p.rot("neck02", V3::Y, 9.0);
-    p.rot("head", V3::Y, 13.0);
+    p.rot("neck02", V3::Y, 11.0);
+    p.rot("head", V3::Y, 16.0);
     p.rot("head", V3::Z, 5.0);
     p.rot("head", V3::X, -5.0);
     let inv = layout::princess_xf().inverse().mul(&layout::unicorn_xf());

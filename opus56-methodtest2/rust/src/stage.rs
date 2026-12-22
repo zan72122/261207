@@ -207,7 +207,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     // 直射日光
     let sun = s.light(Light {
         shape: LightShape::Sun { dir: sun_dir(), cos_max: 0.45f32.to_radians().cos() },
-        emit: oklch(0.90, 0.062, 66.0).light(a.num("sun", 5.4) / (TAU * (1.0 - 0.45f32.to_radians().cos()))),
+        emit: oklch(0.90, 0.062, 66.0).light(a.num("sun", 4.9) / (TAU * (1.0 - 0.45f32.to_radians().cos()))),
         tex: None,
         visible: false,
         glossy: 1.0,
@@ -311,8 +311,11 @@ fn princess(s: &mut Scene, d: Detail, ice: MedId) {
     let g = s.geom(Geom::mesh(face::eyeball(r)));
     let hx = w.mul(&b.head);
     let gaze = hx.inverse().p(unicorn_xf().mul(&head_xf()).p(v3(0.16, 0.0, 0.05)));
+    let cm = face::caruncle_mat(s);
     for e in &b.marks.eyes {
-        let dir = (gaze - e.c).norm();
+        s.add_mesh("涙丘", face::caruncle(e).transformed(&hx), &[cm]);
+        // 目だけで横を見る角度は15°ほどに留める（残りは頭が向く）。振りすぎると角膜が目頭に食い込む
+        let dir = V3::Z.lerp((gaze - e.c).norm(), 0.86).norm();
         eprintln!("    視線 左右 {:.0}° 上下 {:.0}°", dir.x.atan2(dir.z).to_degrees(), dir.y.asin().to_degrees());
         let m = M3::rot_between(V3::Z, dir);
         s.add("眼", g, hx.mul(&Xf::new(m, e.c)), &em);
@@ -408,6 +411,24 @@ pub fn run(a: &Args) {
         let (x0, y0) = ((q[0] * w as f32) as usize, (q[1] * h as f32) as usize);
         rig.origin = v2(x0 as f32, y0 as f32);
         (w, h) = ((q[2] * w as f32) as usize - x0, (q[3] * h as f32) as usize - y0);
+    }
+    // --pick x,y（画面比）: その画素の先にある面を手前から順に書き出す（屈折は無視してまっすぐ）
+    if let Some(v) = a.get("pick") {
+        for v in v.split(';') {
+            let q: Vec<f32> = v.split(',').map(|x| x.parse().expect("--pick")).collect();
+            println!("== {v}");
+            let mut r = rig.ray(q[0] * w as f32, q[1] * h as f32, v2(0.5, 0.5));
+            for _ in 0..8 {
+                let k = b.s.trace(&r, true);
+                if !k.ok() {
+                    break;
+                }
+                let hit = b.s.resolve(&r, &k, 1.0);
+                println!("{:>9.2}mm {} prim {} {} 局所 {:?}", k.t * 1000.0, b.s.names[k.inst as usize], k.prim, if hit.ng.dot(r.d) < 0.0 { "表" } else { "裏" }, hit.rest);
+                r = Ray::new(r.at(k.t + 2e-5), r.d);
+            }
+        }
+        return;
     }
     let raw = a.get("raw").map(|s| s.to_string());
     // 蓄積の再開は「同じ実行ファイル・同じ条件」のときだけ。違う絵どうしが混ざらない
