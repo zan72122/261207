@@ -12,14 +12,20 @@ void buildOrnaments(World&w){Scene&S=w.s;Human&H=princess().H;const VoxSDF&F=bod
   Spheres pearls,tiny;Mesh gem=facet(8,.0036f,.0042f);int oG=S.object({Scene::G(gem,w.mCrystal)});Mesh gemP=facet(10,.0052f,.0060f);int oGP=S.object({Scene::G(gemP,w.mGem)});
   // ---- sleeves ----
   auto J=[&](const std::string&n){return H.world.pt(H.jpos(n));};
-  for(const char*sd:{".L",".R"}){std::string s=sd;vec3 a=J("upperarm01"+s),b=J("lowerarm01"+s),ax=normalize(b-a);float L=length(b-a);Xf U=H.world*H.B[H.b("upperarm01"+s)].G;(void)U;
-    vec3 c0=a+ax*(L*.10f),c1=a+ax*(L*.62f);Frame f(ax,vec3(0,1,0));
-    auto ringR=[&](vec3 c,vec3 dir){float t=.02f;for(int i=0;i<80;i++){if(F(c+dir*t)>.0005f)break;t+=.0015f;}return std::min(t,.062f);};
-    auto ringP=[&](float u,bool lo){float an=2*PI*u;vec3 d=f.t*std::cos(an)+f.b*std::sin(an);vec3 c=lo?c1:c0;float R=0;int n=0;for(int k=-3;k<=3;k++){float a2=an+k*.09f;R+=ringR(c,f.t*std::cos(a2)+f.b*std::sin(a2));n++;}return c+d*(R/n+.0022f);};
-    Mesh m=cached("sleeve4"+s,[&]{Cloth c;float circ=0;for(int i=0;i<64;i++)circ+=length(ringP((i+1)/64.f,false)-ringP(i/64.f,false));c.bend=.10f;c.init(168,34,[&](float u,float v){vec3 p=mix(ringP(u,false),ringP(u,true),v);vec3 q=mix(c0,c1,v);vec3 d=normalize(p-q);float pl=.0035f*std::sin(u*2*PI*24+2*std::sin(u*2*PI*5));return p+d*(pl+.030f*std::sin(PI*v)+.001f);},[&](float v){return circ*mix(2.5f,2.2f,v);},[&](float){return length(c1-c0)*1.95f;},1,1);
-        c.sdf=[&](vec3 p){float d=sdCap(p,a-ax*.02f,b,.043f,.036f);return std::min(d,F(p));};c.pressure=8.5f;c.damp=.985f;c.thick=.0022f;c.run(gDetail<.8f?40:110,12);c=c.up();c.damp=.965f;c.run(gDetail<.8f?14:50,12);c=c.up();if(gDetail>=.8f)c.run(14,12);return c.mesh();});
-    S.add(m,D.mSatin);D.sleeves.push_back(m);
-    for(int e=0;e<2;e++){std::vector<vec3> r;for(int i=0;i<90;i++){vec3 p=ringP(i/90.f,e);r.push_back(p+normalize(p-(e?c1:c0))*.0014f);}Mesh band=sweep(r,[](float,float th){return vec2(.0026f*std::cos(th),.0046f*std::sin(th));},220,14,true,ax);S.add(band,D.mPiping);for(auto&p:resampleC(r,.0072f,true))pearls.P.push_back(vec4(p+normalize(p-(e?c1:c0))*.0030f,.0021f));}}
+  Mesh cuffs;for(const char*sd:{".L",".R"}){std::string s=sd;vec3 a=J("upperarm01"+s),b=J("lowerarm01"+s),c=J("wrist"+s);vec3 u=normalize(b-a),v=normalize(c-b);std::vector<vec3> key={a+u*.012f,mix(a,b,.33f),mix(a,b,.66f),b-u*.030f+v*.012f,b+v*.045f-u*.004f,mix(b,c,.45f),mix(b,c,.72f),c-v*.012f};
+    std::vector<vec3> cen;{int n=60;std::vector<vec3> q;for(int i=0;i<=200;i++)q.push_back(catmull(key,i/200.f));cen=resampleC(q,1e-3f,false);std::vector<vec3> t;for(int i=0;i<n;i++)t.push_back(cen[i*(cen.size()-1)/(n-1)]);cen=t;}
+    std::vector<Frame> fr;{vec3 T=normalize(cen[1]-cen[0]);vec3 t=normalize(cross(T,vec3(0,0,1)));for(size_t i=0;i<cen.size();i++){T=normalize(cen[std::min(i+1,cen.size()-1)]-cen[i?i-1:0]);t=normalize(t-T*dot(t,T));Frame f(T);f.t=t;f.b=cross(T,t);fr.push_back(f);}}
+    auto at=[&](float v,vec3&C,Frame&f){float x=sat(v)*(cen.size()-1);int i=std::min((int)cen.size()-2,(int)x);C=mix(cen[i],cen[i+1],x-i);f=fr[(int)(x+.5f)];};
+    auto rad=[&](vec3 C,vec3 d,float cap){float t=.012f;for(int i=0;i<60;i++){if(F(C+d*t)>.0004f)break;t+=.0012f;}return std::min(t,cap);};
+    auto ringP=[&](float uu,float v){vec3 C;Frame f(vec3(0,1,0));at(v,C,f);float an=2*PI*uu;float R=0,cap=mix(.058f,.036f,smooth(0,.8f,v));for(int k=-3;k<=3;k++){float a2=an+k*.10f;R+=rad(C,f.t*std::cos(a2)+f.b*std::sin(a2),cap)/7;}return C+(f.t*std::cos(an)+f.b*std::sin(an))*(R+.0030f);};
+    float LA=0;for(size_t i=1;i<cen.size();i++)LA+=length(cen[i]-cen[i-1]);auto circ=[&](float v){float q=0;for(int i=0;i<32;i++)q+=length(ringP((i+1)/32.f,v)-ringP(i/32.f,v));return q;};
+    Mesh m=cached("slvA1"+s,[&]{Cloth cl;cl.bend=.16f;std::vector<float> cc;for(int i=0;i<=20;i++)cc.push_back(circ(i/20.f));cl.init(112,120,[&](float uu,float v){vec3 p=ringP(uu,v);vec3 C;Frame f(vec3(0,1,0));at(v,C,f);vec3 d=normalize(p-C);return p+d*(.010f*std::sin(PI*v)+.0022f*std::sin(v*55+2*std::sin(uu*6.28f+v*9)));},[&](float v){float x=v*20;int i=std::min(19,(int)x);return mix(cc[i],cc[i+1],x-i)*mix(1.34f,1.42f,v);},[&](float){return LA*1.17f;},1,1);
+        cl.sdf=[&](vec3 p){float d=std::min(sdCap(p,a,b,.040f,.034f),sdCap(p,b,c,.034f,.024f));return std::min(d,F(p));};cl.pressure=2.2f;cl.damp=.985f;cl.thick=.0022f;cl.run(gDetail<.8f?40:90,12);cl=cl.up();cl.damp=.965f;cl.run(gDetail<.8f?12:40,12);if(gDetail>=.8f){cl=cl.up();cl.run(10,12);}return cl.mesh();});
+    S.add(m,D.mVelvet);D.sleeves.push_back(m);
+    // fur cuff
+    {vec3 C;Frame f(vec3(0,1,0));at(.965f,C,f);Mesh t=gridMesh(72,20,[&](float uu,float vv){vec3 p=ringP(uu,.965f);vec3 d=normalize(p-C);vec3 c0=p+d*.006f;float th=2*PI*vv;return c0+d*(.0125f*std::cos(th))+f.n*(.021f*std::sin(th));},true);t.normals();{vec3 q=t.P[5]-(ringP(5/float(20*1),.965f));(void)q;}cuffs.append(t);D.cuffC.push_back(C);D.cuffT.push_back(f.n);}
+  }
+  D.cuffs=cuffs;
   // ---- lace ruffle along the neckline, pearls on both bodice edges ----
   for(auto&lp:D.loops){vec3 c(0);float y0=1e9f;for(auto&p:lp){c+=p/float(lp.size());y0=std::min(y0,p.y);}bool top=c.y>D.midY;auto q=resampleC(lp,.0058f,true);for(auto&p:q){vec3 d=p-c;d.y=0;d=normalize(d);pearls.P.push_back(vec4(p+d*.0026f+vec3(0,top?-.0052f:.0040f,0),.00235f));}
     if(top){auto k=resampleC(lp,.0016f,true);int n=k.size();std::vector<vec3> sm=k;for(int it=0;it<12;it++){auto t=sm;for(int i=0;i<n;i++)sm[i]=(t[(i+n-1)%n]+t[i]*2+t[(i+1)%n])*.25f;}float per=0;for(int i=0;i<n;i++)per+=length(k[(i+1)%n]-k[i]);int NW=(int)(per/.0125f);
