@@ -220,10 +220,14 @@ impl<'a> Tracer<'a> {
                     let t = tm * s.d1();
                     let p = ray.at(t);
                     let d = ray.d;
-                    let e = self.nee(p, s, true, |_| p, |wi| {
-                        let ph = 0.65 * hg(d.dot(wi), 0.55) + 0.35 * hg(d.dot(wi), -0.1);
-                        (Rgb::splat(ph), ph)
-                    });
+                    let phase = |wi: V3| 0.65 * hg(d.dot(wi), 0.55) + 0.35 * hg(d.dot(wi), -0.1);
+                    // 全体の霞は控えめに、太陽の光条だけをはっきり見せる
+                    let mut e = self.nee(p, s, true, |_| p, |wi| (Rgb::splat(phase(wi)), phase(wi))) * 0.45;
+                    let u = s.d2();
+                    if let Some(ls) = self.s.lights.iter().find(|l| matches!(l.shape, LightShape::Sun { .. })).and_then(|l| l.sample(p, u)) {
+                        let r = Ray { o: p, d: ls.wi, tmin: 0.0, tmax: ls.dist * 0.9999 };
+                        e += ls.le * self.s.transmit(&r) * (phase(ls.wi) * 2.2 / ls.pdf);
+                    }
                     let e = e * tint.get() * (*sig * tm);
                     if e.is_finite() {
                         let m = e.max_e();

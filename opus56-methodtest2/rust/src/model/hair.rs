@@ -95,6 +95,11 @@ struct Hull<'a> {
     sc: &'a Scalp,
 }
 impl Hull<'_> {
+    /// 頭皮から少なくとも gap だけ浮かせる
+    fn lift(&self, p: V3, gap: f32) -> V3 {
+        let d = self.body.get(p);
+        if d < gap { p + self.body.grad(p) * (gap - d) } else { p }
+    }
     fn push(&self, p: V3, gap: f32) -> V3 {
         let mut p = p;
         for _ in 0..2 {
@@ -340,13 +345,13 @@ pub fn build(b: &Body, q: f32) -> Curves {
                 let (a, el) = Scalp::ang(d);
                 let hl = hairline(a);
                 // 生え際は揺らぎつきで薄くなる
-                let edge = el - hl - 1.6 * perlin(v3(a * 0.21, 3.0, 0.0));
+                let edge = el - hl - 1.9 * perlin(v3(a * 0.21, 3.0, 0.0)) - 1.1 * perlin(v3(a * 0.83, 7.0, 0.0));
                 // 分け目のきわは密に植える（地肌が帯状に見えないように）
                 let near = bump(d.x - PART.to_radians().sin() * (1.0 - 0.3 * (el / 90.0)), 0.16);
                 if r.f() > 0.42 + 0.58 * near {
                     continue;
                 }
-                if edge < 0.0 || r.f() > sat(0.25 + edge / 4.0) || el < braid_el(a) - 1.0 {
+                if edge < 0.0 || r.f() > sat(0.10 + edge / 5.5) || el < braid_el(a) - 1.0 {
                     continue;
                 }
                 // 分け目の左右
@@ -383,6 +388,8 @@ pub fn build(b: &Body, q: f32) -> Curves {
                         let h = 0.0010 + vol * sstep(0.0, 0.13, t) * (1.0 + 0.45 * (t * PI).sin()) * (1.0 - 0.55 * sstep(0.75, 1.0, t)) + fly * (t * PI).sin();
                         let h = h + 0.0011 * perlin(v3(t * 5.0, nd, 0.0)) + 0.0018 * perlin(v3(t * 3.0, cr * 50.0, 2.0));
                         let p = sc.at(sa + 0.9 * perlin(v3(t * 4.0, nd, 3.0)), se, h);
+                        // 頭の近似半径は1mmほどずれるので、実際の頭皮の外へ必ず出す（生え際が帯状に消えていた）
+                        let p = hull.lift(p, 0.0004 + 0.55 * h);
                         [p.x, p.y, p.z, rr]
                     })
                     .collect();
@@ -391,7 +398,7 @@ pub fn build(b: &Body, q: f32) -> Curves {
             // 生え際の産毛
             for _ in 0..(14.0 * q) as usize + 4 {
                 let a = r.r(-66.0, 66.0);
-                let el = hairline(a) + r.r(-1.2, 1.5);
+                let el = hairline(a) + r.r(-1.8, 3.0);
                 let l = r.r(0.008, 0.024);
                 let sw = r.r(-0.5, 0.5) + 0.8 * a.signum();
                 let nd = r.r(0.0, 99.0);
@@ -399,7 +406,8 @@ pub fn build(b: &Body, q: f32) -> Curves {
                     .map(|k| {
                         let t = k as f32 / 7.0;
                         let s = t * l / 0.095 * 57.3;
-                        let p = sc.at(a + sw * s * (0.4 + t), el + s * (0.9 - 1.1 * t), 0.0003 + 0.0045 * t * (1.0 - 0.4 * t) + 0.001 * perlin(v3(t * 3.0, nd, 0.)));
+                        let g = 0.0003 + 0.0035 * t * (1.0 - 0.4 * t);
+                        let p = hull.lift(sc.at(a + sw * s * (0.4 + t), el + s * (0.9 - 1.1 * t), g + 0.001 * perlin(v3(t * 3.0, nd, 0.))), g);
                         [p.x, p.y, p.z, 0.000026 * (1.0 - 0.7 * t)]
                     })
                     .collect();

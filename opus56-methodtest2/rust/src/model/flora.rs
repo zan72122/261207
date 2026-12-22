@@ -220,6 +220,32 @@ pub fn primula(o: f32, seed: u64) -> TriMesh {
     }
     m
 }
+/// 髪に挿す小花（花の中心が原点、+Y へ開く）。葉を2枚添える
+pub fn blossom(seed: u64) -> TriMesh {
+    let mut g = Rng::new(seed + 70);
+    let mut m = TriMesh::new();
+    let o = g.r(0.75, 1.0);
+    whorl(&mut m, 5, lerp(0.5, 1.32, o), g.f(), 0.0010, 0.0, |i| {
+        let mut p = petal(0.0100, 0.0054, 0.22, -0.10, 0.0, 14, i as f32 * 0.2 + g_frac(seed));
+        for (v, a) in p.v.iter_mut().zip(&p.attr) {
+            v.y -= 0.0021 * bump(a[1], 0.28) * sstep(0.6, 1.0, a[0]);
+        }
+        p.compute_normals();
+        p
+    });
+    stamens(&mut m, 7, 0.0022, 0.00042, 0.5, 0.0, &mut g);
+    for k in 0..2 {
+        let l = g.r(0.011, 0.016);
+        let mut b = petal(l, l * 0.26, 0.5, -0.3, 0.8, 14, g.f());
+        b.attr.iter_mut().for_each(|a| a[3] = 1.0);
+        let b = b.with_mat(GREEN);
+        b_place(&mut m, &b, g.r(0.0, 3.0) + k as f32 * PI, 1.45, v3(0.0, -0.0022, 0.0));
+    }
+    m
+}
+fn g_frac(s: u64) -> f32 {
+    (s as f32 * 0.618).fract()
+}
 fn b_place(m: &mut TriMesh, b: &TriMesh, a: f32, open: f32, p: V3) {
     let r = M3::rot(V3::Y, a).mul(&M3::rot(V3::X, open)).mul(&M3::rot(V3::Y, PI));
     m.append(&b.clone().transformed(&Xf::new(r, p)));

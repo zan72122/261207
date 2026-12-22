@@ -26,8 +26,10 @@ pub fn shots() -> Vec<Shot> {
     let g = Grade::default();
     vec![
         Shot { name: "hall", cam: cam(v3(-0.55, 1.66, 6.5), v3(0.16, 1.52, 0.0), 42.0, v3(0.0, 1.4, 0.0), 0.010), w: 2560, h: 1440, grade: g },
-        Shot { name: "portrait", cam: cam(v3(1.15, 1.62, 2.1), face + v3(0.155, -0.075, 0.0), 22.5, face, 0.010), w: 1440, h: 1800, grade: Grade { ev: -0.35, ..g } },
+        Shot { name: "portrait", cam: cam(v3(1.15, 1.62, 2.1), face + v3(0.135, -0.105, 0.0), 20.0, face, 0.014), w: 1440, h: 1800, grade: Grade { ev: -0.55, ..g } },
         Shot { name: "touch", cam: cam(v3(0.12, 1.66, 2.25), v3(0.02, 1.585, -0.25), 28.0, v3(-0.05, 1.6, -0.22), 0.010), w: 2160, h: 1440, grade: g },
+        // 小川を手前に、花越しに二人を見上げる縦の一枚
+        Shot { name: "story", cam: cam(v3(0.62, 0.62, 5.2), v3(0.06, 1.02, 0.0), 32.0, v3(-0.2, 0.9, 0.2), 0.010), w: 1440, h: 1800, grade: g },
         Shot { name: "bloom", cam: cam(v3(-0.98, 0.40, 3.55), v3(0.02, 0.21, 1.2), 34.0, v3(-0.45, 0.1, 2.35), 0.009), w: 2160, h: 1440, grade: g },
     ]
 }
@@ -302,6 +304,11 @@ fn princess(s: &mut Scene, d: Detail, ice: MedId) {
     let m = looks::hair_mat(s);
     let g = s.geom(Geom::curves(hair));
     s.add("髪", g, Xf::ID, &[m]);
+    let pm = looks::flower(s, flora::Kind::Primula);
+    let gs: Vec<GeomId> = (0..5).map(|k| s.geom(Geom::mesh(flora::blossom(k)))).collect();
+    for (k, x) in jewels::posies(&b) {
+        s.add("髪の花", gs[k as usize], w.mul(&x), &pm);
+    }
     let j = jewels::build(&b);
     s.add_mesh("飾りの金", j.metal.transformed(&w), &[gold]);
     let m = looks::pearl(s);

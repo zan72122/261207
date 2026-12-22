@@ -655,7 +655,8 @@ impl Scene {
                 let hit = self.resolve(r, h, 1.0);
                 Rgb::splat(1.0 - f(&hit).opacity)
             }
-            Material::Glass { .. } if solid => Rgb::ZERO,
+            // 光子が受け持つのは色の付いた氷と水だけ。無色の角膜は素通しで直に照らす
+            Material::Glass { med: m, .. } if solid && !(self.meds[m.0 as usize].absorb.is_zero() && self.meds[m.0 as usize].scatter.is_zero()) => Rgb::ZERO,
             Material::Glass { surf, med: m } => {
                 let hit = self.resolve(r, h, 1.0);
                 let s = surf(&hit);

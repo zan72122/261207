@@ -372,7 +372,7 @@ pub fn eye_mats(s: &mut Scene, scale: f32) -> Vec<MatId> {
     let limbus = s.mat(Material::Blend(
         Box::new(move |h| {
             let rho = (h.rest.x * h.rest.x + h.rest.y * h.rest.y).sqrt();
-            sstep(limb - 0.75 * MM * k, limb + 0.3 * MM * k, rho)
+            sstep(limb - 0.95 * MM * k, limb - 0.08 * MM * k, rho)
         }),
         sclera,
         cornea,
@@ -442,7 +442,7 @@ pub fn lashes(mk: &Marks, cast: &Caster) -> Curves {
         // 目中心からの (外向き x, 上 y) [mm]
         let mid = [v3(-15.5, 17.6, 0.), v3(-9.0, 19.8, 0.), v3(-1.0, 21.8, 0.), v3(7.5, 22.8, 0.), v3(14.5, 21.0, 0.), v3(21.5, 16.8, 0.)];
         let wid = [(0.0, 2.4), (0.12, 3.3), (0.4, 3.4), (0.62, 2.7), (0.82, 1.6), (1.0, 0.45)];
-        for _ in 0..520 {
+        for _ in 0..780 {
             let s = r.f().powf(0.92);
             let w = r.r(-1.0, 1.0);
             // 縁ほどまばらに
@@ -588,7 +588,7 @@ pub fn lash_mat(s: &mut Scene) -> MatId {
     s.mat(Material::Hair(Box::new(|h| {
         let brow = h.attr[1] > 0.6;
         let c = if brow {
-            oklch(0.24, 0.035, 50.0).mix(oklch(0.33, 0.05, 58.0), h.attr[0])
+            oklch(0.23, 0.036, 50.0).mix(oklch(0.33, 0.050, 57.0), h.attr[0])
         } else {
             oklch(0.13, 0.012, 40.0).mix(oklch(0.17, 0.018, 45.0), h.attr[0])
         };

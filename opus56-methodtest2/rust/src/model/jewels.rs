@@ -102,3 +102,29 @@ pub fn build(b: &Body) -> Jewels {
     j.crystal.append(&prism(0.0052, 0.0185, 8).transformed(&Xf::translate(hang + sn * 0.0035)));
     j
 }
+/// 編み込みに挿す小花の置き場（人体座標）と、花の番号
+pub fn posies(b: &Body) -> Vec<(u64, Xf)> {
+    let sc = Scalp::new(b, &Caster::new(&b.mesh));
+    let mut r = Rng::new(61);
+    let mut o = vec![];
+    for side in [-1.0f32, 1.0] {
+        let m = 200;
+        let l = braid_line(&sc, side, m);
+        let mut i = 18.0;
+        while i < 190.0 {
+            // 2〜3輪ずつ寄せて、間を空ける
+            for k in 0..(2 + r.u() % 2) {
+                let j = ((i + k as f32 * 5.5) as usize).min(m - 1);
+                let (p, n) = l[j];
+                let t = (l[j + 1].0 - l[j - 1].0).norm();
+                let across = n.cross(t).norm();
+                let w = r.r(-0.007, 0.007);
+                let up = (n + across * (w * 45.0) + t * r.r(-0.25, 0.25)).norm();
+                let x = M3::rot_between(V3::Y, up).mul(&M3::rot(V3::Y, r.r(0.0, TAU))).mul(&M3::scale(V3::splat(r.r(0.78, 1.18))));
+                o.push((r.u() as u64 % 5, Xf::new(x, p + n * 0.0135 + across * w)));
+            }
+            i += r.r(20.0, 32.0);
+        }
+    }
+    o
+}
