@@ -328,7 +328,7 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, bounce: u32) Surf {
             s.alpha2 = bn;
             const c: V = switch (in.mat) {
                 .hair => blk: {
-                    const k = sstep(0.25, 1.0, g.along) * 0.55 + 0.45 * g.seed;
+                    const k = sstep(0.25, 1.0, g.along) * 0.40 + 0.78 * g.seed - 0.10;
                     break :blk v.lerp(pal.hair, pal.hair_light, std.math.clamp(k, 0, 1));
                 },
                 .brow => pal.brow,

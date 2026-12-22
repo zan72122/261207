@@ -14,6 +14,7 @@ const opt = @import("opt");
 const F16 = @Vector(16, f32);
 
 const KIDS = 62;
+const SUB = 10;
 const N = hair.N;
 fn rnd(k: u32, s: u32) f32 {
     return vm.rnd01(f32, vm.hash(f32, k *% 2654435761 +% s *% 104729 +% 31));
@@ -56,7 +57,13 @@ fn worker(c: *Ctx) void {
             const n0 = v.norm(gd(t, g, 1) - gd(t, g, 0));
             const f0 = v.Frame.of(n0);
             const R: f32 = 0.80;
-            const ro = f0.t * v.s(R * rr * @cos(a)) + f0.b * v.s(R * rr * @sin(a));
+            const ri = f0.t * v.s(R * rr * @cos(a)) + f0.b * v.s(R * rr * @sin(a));
+            // 6本ほどずつの細い束。根元は頭皮を覆うよう散り、下るほど束へ寄る(束ごとの明暗が髪の筋になる)
+            const sb: u32 = @intCast(7_000_000 + g * SUB + ki % SUB);
+            const sa = 6.2831853 * rnd(sb, 1);
+            const sr = R * 1.02 * @sqrt(rnd(sb, 2));
+            const jr = 0.075 * @sqrt(rnd(id, 12));
+            const rs = f0.t * v.s(sr * @cos(sa) + jr * @cos(a)) + f0.b * v.s(sr * @sin(sa) + jr * @sin(a));
             const fly = rnd(id, 3) < 0.05;
             const fz: f32 = if (fly) 1.0 else 0.22;
             const endk = 1.0 - 0.20 * rnd(id, 4) - (if (fly) 0.25 * rnd(id, 5) else 0);
@@ -88,6 +95,8 @@ fn worker(c: *Ctx) void {
                 // 束: 根元は広がり、中ほどで寄り、毛先で少しほどける
                 const cl = 1 - 0.45 * vm.smooth(4, 26, s) + 0.75 * vm.smooth(38, 68, s);
                 // 根元のずれを毛の向きに合わせて運ぶ
+                const gather: f32 = if (fly) 0.25 else 0.92;
+                const ro = v.lerp(ri, rs, gather * vm.smooth(1.5, 11, s));
                 const o1 = v.dot(ro, side);
                 const o2 = v.dot(ro, outw) + 0.0;
                 const o3 = v.dot(ro, tg);
@@ -96,7 +105,7 @@ fn worker(c: *Ctx) void {
                 // うねり
                 const am = 1.55 * vm.smooth(9, 34, s) * (0.75 + 0.5 * t.ph[g]);
                 const wl = 10.5 + 3.0 * layer;
-                const q = 6.2831853 * s / wl + ph + 0.35 * (rnd(id, 6) - 0.5);
+                const q = 6.2831853 * s / wl + ph + 0.95 * (rnd(sb, 6) - 0.5) + 0.12 * (rnd(id, 6) - 0.5);
                 p += side * v.s(am * @cos(q)) + outw * v.s(0.75 * am * @sin(q));
                 // 細かな乱れ
                 const nf = vm.P3(f32).init(s * 0.16 + rnd(id, 7) * 90, rnd(id, 8) * 90, 0.5);
@@ -186,11 +195,19 @@ fn tendril(gpa: std.mem.Allocator, c: *blob.Curves, sgn: f32, key: u32, n: usize
     }
     for (0..n) |fi| {
         const id: u32 = @intCast(2000000 + @as(usize, key) * 5000 + fi);
-        const a = 6.2831853 * rnd(id, 1);
-        const r = rad * @sqrt(rnd(id, 2));
+        // 12本ずつの細い束
+        const sb: u32 = @intCast(6_000_000 + @as(usize, key) * 1000 + fi / 12);
+        const ac = 6.2831853 * rnd(sb, 1);
+        const rc = rad * @sqrt(rnd(sb, 2));
+        const ai = 6.2831853 * rnd(id, 1);
+        const jr = 0.05 * @sqrt(rnd(id, 2));
+        const ox = rc * @cos(ac) + jr * @cos(ai);
+        const oy = rc * @sin(ac) + jr * @sin(ai);
+        const a = std.math.atan2(oy, ox);
+        const r = @sqrt(ox * ox + oy * oy);
         const stop: usize = @intFromFloat(@as(f32, M) * (0.72 + 0.28 * rnd(id, 4)));
         const loose = 1 + 1.3 * rnd(id, 5) * rnd(id, 5);
-        try c.begin(gpa, 0.35 + 0.65 * rnd(id, 3));
+        try c.begin(gpa, 0.10 + 0.70 * rnd(sb, 3) + 0.20 * rnd(id, 3));
         var s: f32 = 0;
         for (0..stop) |i| {
             if (i > 0) s += v.len(ctr[i] - ctr[i - 1]);
@@ -224,7 +241,8 @@ pub fn main(init: std.process.Init.Minimal) !void {
     worker(&cx);
     for (th) |q| q.join();
     for (out, 0..) |*o, i| {
-        try c.begin(gpa, rnd(@intCast(i), 11) * 0.45 + 0.55 * t.ph[i / KIDS]);
+        const sb: u32 = @intCast(7_000_000 + (i / KIDS) * SUB + (i % KIDS) % SUB);
+        try c.begin(gpa, 0.22 * rnd(@intCast(i), 11) + 0.53 * rnd(sb, 13) + 0.25 * t.ph[i / KIDS]);
         try c.pts.appendSlice(gpa, o);
     }
     try braid(gpa, &c, 1);

@@ -46,8 +46,8 @@ pub const iris_mid = c.lch(0.520, 0.090, 238);
 pub const iris_in = c.lch(0.600, 0.070, 150);
 pub const pupil = c.lch(0.100, 0.015, 280);
 pub const limbal = c.lch(0.200, 0.040, 255);
-pub const hair = c.lch(0.500, 0.078, 62);
-pub const hair_light = c.lch(0.730, 0.088, 77);
+pub const hair = c.lch(0.450, 0.078, 60);
+pub const hair_light = c.lch(0.780, 0.090, 80);
 pub const brow = c.lch(0.400, 0.045, 62);
 pub const lash = c.lch(0.120, 0.018, 45);
 // ---- 衣装 ----

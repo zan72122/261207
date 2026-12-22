@@ -90,6 +90,9 @@ const Job = struct {
             };
         }
     }
+    fn workerIf(j: *Job) void {
+        if (j.spp > 0) j.worker();
+    }
     fn tri(u: f32) f32 {
         return if (u < 0.5) @sqrt(2 * u) - 1 else 1 - @sqrt(2 - 2 * u);
     }
@@ -110,6 +113,7 @@ pub fn main(init: std.process.Init.Minimal) !void {
     var clay = false;
     var hide: []const u8 = "";
     var raw: []const u8 = ""; // 線形の結果を書き出す
+    var keep: []const u8 = ""; // フィルム(平均・分散・特徴量)を保存し、同じ名で呼ぶたびに足し込む
     var dev: []const u8 = ""; // 書き出した線形画像を現像だけする
     var ev: f32 = 0;
     var seed: u64 = 1;
@@ -137,6 +141,7 @@ pub fn main(init: std.process.Init.Minimal) !void {
         if (std.mem.eql(u8, a, "-nohaze")) opt.haze = false;
         if (std.mem.eql(u8, a, "-clay")) clay = true;
         if (std.mem.eql(u8, a, "-raw")) raw = nx(args, &i);
+        if (std.mem.eql(u8, a, "-film")) keep = nx(args, &i);
         if (std.mem.eql(u8, a, "-dev")) dev = nx(args, &i);
         if (std.mem.eql(u8, a, "-sat")) g.sat = num(f32, nx(args, &i));
         if (std.mem.eql(u8, a, "-hide")) hide = nx(args, &i); // 検査用: 材質名の列を隠す
@@ -180,14 +185,20 @@ pub fn main(init: std.process.Init.Minimal) !void {
     const x1: u32 = @intFromFloat(crop[2] * fw);
     const y1: u32 = @intFromFloat(crop[3] * fh);
     var f = try film.Film.init(gpa, x1 - x0, y1 - y0);
+    var have: u32 = 0;
+    const old: ?film.Film = if (keep.len > 0) film.Film.load(keep, f.w, f.h, &have) else null;
+    seed +%= have; // 続きは別の乱数列で
     var job: Job = .{ .s = &s, .cam = cam, .f = &f, .fw = w, .fh = h, .x0 = x0, .y0 = y0, .spp = spp, .seed = seed, .opt = opt };
     t0 = sys.ms();
     var th: [3]std.Thread = undefined;
-    for (&th) |*t| t.* = try std.Thread.spawn(.{ .stack_size = 64 << 20 }, Job.worker, .{&job});
-    job.worker();
+    for (&th) |*t| t.* = try std.Thread.spawn(.{ .stack_size = 64 << 20 }, Job.workerIf, .{&job});
+    if (spp > 0) job.worker();
     for (th) |t| t.join();
     const ms = sys.ms() - t0;
     sys.print("render {s} {d}x{d} {d}spp: {d}.{d:0>3} s\n", .{ name, f.w, f.h, spp, @divTrunc(ms, 1000), @as(u64, @intCast(@mod(ms, 1000))) });
+    if (old) |q| f.merge(q, have, spp);
+    if (keep.len > 0 and spp > 0) try f.save(keep, have + spp);
+    if (keep.len > 0) sys.print("film {d}spp\n", .{have + spp});
     g.ev = cam.ev + ev;
     var src: []const V = f.c;
     if (dn > 0) {

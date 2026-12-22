@@ -18,9 +18,60 @@ pub const Film = struct {
         const n = w * h;
         return .{ .w = w, .h = h, .c = try gpa.alloc(V, n), .vr = try gpa.alloc(V, n), .alb = try gpa.alloc(V, n), .nrm = try gpa.alloc(V, n), .z = try gpa.alloc(f32, n) };
     }
+    fn parts(f: *const Film) [5][]const u8 {
+        return .{ std.mem.sliceAsBytes(f.c), std.mem.sliceAsBytes(f.vr), std.mem.sliceAsBytes(f.alb), std.mem.sliceAsBytes(f.nrm), std.mem.sliceAsBytes(f.z) };
+    }
+    pub fn save(f: *const Film, path: []const u8, spp: u32) !void {
+        const o = try sys.File.create(path);
+        defer o.close();
+        const hd = [3]u32{ f.w, f.h, spp };
+        try o.writeAt(std.mem.asBytes(&hd), 0);
+        var at: u64 = 64;
+        for (f.parts()) |b| {
+            // 1回の write の上限(2GB)に当たらないよう刻む
+            var i: usize = 0;
+            while (i < b.len) : (i += 1 << 26) try o.writeAt(b[i..@min(b.len, i + (1 << 26))], at + i);
+            at += b.len;
+        }
+    }
+    pub fn load(path: []const u8, w: u32, h: u32, spp: *u32) ?Film {
+        const b = sys.mapFile(path) catch return null;
+        const hd: *const [3]u32 = @ptrCast(b.ptr);
+        if (hd[0] != w or hd[1] != h) return null;
+        spp.* = hd[2];
+        const n: usize = @as(usize, w) * h;
+        const p = @constCast(b.ptr);
+        const S = @sizeOf(V) * n;
+        const q = struct {
+            fn f(x: [*]u8, k: usize) []V {
+                return @as([*]V, @ptrCast(@alignCast(x)))[0..k];
+            }
+        }.f;
+        return .{ .w = w, .h = h, .c = q(p + 64, n), .vr = q(p + 64 + S, n), .alb = q(p + 64 + 2 * S, n), .nrm = q(p + 64 + 3 * S, n), .z = @as([*]f32, @ptrCast(@alignCast(p + 64 + 4 * S)))[0..n] };
+    }
+    /// 標本数で重みづけて足し合わせる(o は読むだけ)
+    pub fn merge(f: *Film, o: Film, no: u32, ns: u32) void {
+        const a = @as(f32, @floatFromInt(no)) / @as(f32, @floatFromInt(no + ns));
+        const b = 1 - a;
+        for (0..f.c.len) |i| {
+            if (ns == 0) {
+                f.c[i] = o.c[i];
+                f.vr[i] = o.vr[i];
+                f.alb[i] = o.alb[i];
+                f.nrm[i] = o.nrm[i];
+                f.z[i] = o.z[i];
+                continue;
+            }
+            f.c[i] = o.c[i] * v.s(a) + f.c[i] * v.s(b);
+            f.vr[i] = o.vr[i] * v.s(a * a) + f.vr[i] * v.s(b * b);
+            f.alb[i] = o.alb[i] * v.s(a) + f.alb[i] * v.s(b);
+            f.nrm[i] = o.nrm[i] * v.s(a) + f.nrm[i] * v.s(b);
+            f.z[i] = o.z[i] * a + f.z[i] * b;
+        }
+    }
 };
 
-pub const Grade = struct { ev: f32 = 0, contrast: f32 = 1.35, sat: f32 = 1.14, bloom: f32 = 0.05 };
+pub const Grade = struct { ev: f32 = 0, contrast: f32 = 1.45, sat: f32 = 1.16, bloom: f32 = 0.05 };
 
 fn agxCurve(x: f32) f32 {
     const x2 = x * x;
