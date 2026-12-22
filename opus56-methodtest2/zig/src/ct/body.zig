@@ -60,6 +60,32 @@ fn shoulders(comptime T: type, p: vm.P3(T)) T {
     d = vm.smin(d, sd.ellipsoid(T, q.subc(.{ 5.5, 131.0, 1.0 }), .{ 7.6, 7.0, 7.2 }), 3.0);
     return d;
 }
+fn Tube(comptime n: usize) type {
+    return struct { p: [n]V3, r: [n]f32 };
+}
+fn chaikin(comptime t: anytype) Tube(2 * t.p.len - 2) {
+    @setEvalBranchQuota(100000);
+    const n = t.p.len;
+    var o: Tube(2 * n - 2) = undefined;
+    o.p[0] = t.p[0];
+    o.r[0] = t.r[0];
+    o.p[2 * n - 3] = t.p[n - 1];
+    o.r[2 * n - 3] = t.r[n - 1];
+    var k: usize = 1;
+    for (0..n - 1) |i| {
+        if (i > 0) {
+            o.p[k] = pose.mixp(t.p[i], t.p[i + 1], 0.25);
+            o.r[k] = t.r[i] * 0.75 + t.r[i + 1] * 0.25;
+            k += 1;
+        }
+        if (i < n - 2) {
+            o.p[k] = pose.mixp(t.p[i], t.p[i + 1], 0.75);
+            o.r[k] = t.r[i] * 0.25 + t.r[i + 1] * 0.75;
+            k += 1;
+        }
+    }
+    return o;
+}
 /// 腕: 肩→肘→手首を1本の管として通す。角は折れ点を3つに割って丸め、太さは滑らかな1本の曲線で決める
 /// (円柱どうしを大きな半径で継ぐと、継ぎ目が太って肘がこぶになる)
 fn arm(comptime T: type, p: vm.P3(T), comptime a: pose.Arm) T {
@@ -83,12 +109,15 @@ fn arm(comptime T: type, p: vm.P3(T), comptime a: pose.Arm) T {
             a.wr,
         };
     };
-    const rad = [_]f32{ 3.70, 3.55, 3.10, 2.58, 2.42, 2.52, 2.56, 2.26, 1.94, 1.74 };
-    var d = sd.cone(T, p, pts[0], pts[1], rad[0], rad[1]);
-    inline for (1..pts.len - 1) |i| d = vm.smin(d, sd.cone(T, p, pts[i], pts[i + 1], rad[i], rad[i + 1]), 0.55);
+    const rad = [_]f32{ 3.70, 3.50, 3.02, 2.56, 2.40, 2.46, 2.50, 2.22, 1.92, 1.74 };
+    // 角切りを2回かけて折れ線を B スプラインに近づけ、細かい管を単純な最小値で継ぐ。
+    // (滑らか結合で継ぐと折れ点ごとに少しずつ太り、輪郭が波打つ)
+    const c = comptime chaikin(chaikin(Tube(pts.len){ .p = pts, .r = rad }));
+    var d = sd.cone(T, p, c.p[0], c.p[1], c.r[0], c.r[1]);
+    inline for (1..c.p.len - 1) |i| d = @min(d, sd.cone(T, p, c.p[i], c.p[i + 1], c.r[i], c.r[i + 1]));
     // 肘頭: 皮膚の下にわずかに触れる骨の角
     const back = comptime pose.norm(pose.sub(a.el, pose.scl(pose.add(a.sh, a.wr), 0.5)));
-    return vm.smin(d, sd.ellipsoid(T, p.subc(comptime pose.add(a.el, pose.scl(back, 0.55))), .{ 1.15, 1.15, 1.15 }), 1.3);
+    return vm.smin(d, sd.ellipsoid(T, p.subc(comptime pose.add(a.el, pose.scl(back, 0.40))), .{ 1.1, 1.1, 1.1 }), 1.6);
 }
 
 // ---- 手 ----

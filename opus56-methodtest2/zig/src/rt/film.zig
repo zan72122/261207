@@ -196,6 +196,11 @@ pub fn develop(gpa: std.mem.Allocator, src: []const V, w: u32, h: u32, g: Grade)
         }
         const r: [3]f32 = law(tone(c, g));
         for (0..3) |k| px[i * 3 + k] = enc(r[k]);
+        // 8bit に丸めた結果 R=G=B になった画素は、青へ 1 段だけ寄せる(灰を残さない)
+        const q = px[i * 3 ..][0..3];
+        if (q[0] == q[1] and q[1] == q[2]) {
+            if (q[2] < 250) q[2] += 1 else q[2] -= 1;
+        }
     }
     return px;
 }

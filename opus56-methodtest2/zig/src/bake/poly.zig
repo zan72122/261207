@@ -10,7 +10,7 @@ const P = vm.P3(F);
 const B = 8;
 const NONE: u32 = 0xffffffff;
 
-pub const Region = struct { lo: [3]f32, hi: [3]f32, h: f32, lip: f32 = 1.35, newton: u32 = 3, ncurv: f32 = 0.5 };
+pub const Region = struct { lo: [3]f32, hi: [3]f32, h: f32, lip: f32 = 1.35, newton: u32 = 3, ncurv: f32 = 0.5, open: []const u8 = "" };
 
 fn parFor(n: usize, ctx: anytype, comptime f: fn (@TypeOf(ctx), usize) void) void {
     const W = struct {
@@ -273,4 +273,17 @@ pub fn build(gpa: Gpa, comptime Sdf: type, reg: Region, out: *blob.Mesh) !void {
             }
         }
     }
+    try clipped(reg, nb, out.pos.items[base0..]);
+}
+/// 検査: 形が格子の端で切られていないか。わざと開けた面は open に "x-" "y+" などと書いて除く
+fn clipped(reg: Region, nb: [3]usize, pos: []const [3]f32) !void {
+    for (0..3) |a| for ([_]bool{ false, true }) |up| {
+        const name = [2]u8{ "xyz"[a], if (up) '+' else '-' };
+        if (std.mem.indexOf(u8, reg.open, &name) != null) continue;
+        const edge = if (up) reg.lo[a] + @as(f32, @floatFromInt(nb[a] * B)) * reg.h else reg.lo[a];
+        for (pos) |p| if (@abs(p[a] - edge) < 1.6 * reg.h) {
+            std.debug.print("形が格子の端 {s} (= {d}) で切れている: ({d}, {d}, {d})\n", .{ name, edge, p[0], p[1], p[2] });
+            return error.Clipped;
+        };
+    };
 }
