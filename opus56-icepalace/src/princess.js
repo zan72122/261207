@@ -65,9 +65,11 @@ export function buildPrincess(pk) {
  if(vHq.z>.05&&vHq.x>-.12&&vHq.x<1.25&&abs(vHq.y)<1.7&&abs(vHq.w)<.05){float a=vHq.x+(n3(vO*24.).x-.5)*.035,b=vHq.y+(n3(vO*24.).y-.5)*.05,lw=.010+fwidth(vHq.x)*.7;float h1=abs(a-(.70+.24*sq((b+1.)/1.45)))+.3*max(b-.45,0.)+.0*b,h2=abs(a-(.46+.26*pow(sat((b+.65)/1.65),.75)))+.3*max(-.62-b,0.),h3=abs(b-(.08+.85*sq((a-.20)/.48)))*.62+.3*max(a-.70,0.)+.4*max(.04-a,0.),h4=abs(a+.02-.03*b*b);float k=max(max(smoothstep(lw,.0,h1),smoothstep(lw,.0,h2)),max(smoothstep(lw,.0,h3),smoothstep(lw,.0,h4)*.6))*smoothstep(.05,.35,vHq.z);alb=mix(alb,alb*vec3(.86,.70,.65),k*.50);alb=mix(alb,S_RED,smoothstep(.1,.5,vHq.z)*.10*(1.-smoothstep(.2,.9,length(vec2(a-.45,b*.6)))*-1.)*.8);}
  /* 口からあごの読み: 下唇の影・あご先の明るみ・人中。口の中心は目の位置と大きさから決まる */ {vec3 q=(vO-vec3(0.,uEL.y-2.40*uEL.w,uEL.z+1.85*uEL.w))/uEL.w;if(q.z>-3.&&abs(q.y)<3.){float us=exp(-sq(q.x/.78)-sq((q.y+1.03-.16*q.x*q.x)/.17)),ch=exp(-sq(q.x/.62)-sq((q.y+1.78)/.36)),ph=exp(-sq(q.x/.13)-sq((q.y-.36)/.22));alb*=mix(vec3(1.),vec3(.80,.70,.67),us*.72*(1.-lip))*mix(vec3(1.),vec3(.92,.86,.84),ph*.5)*(1.+ch*.055);alb=mix(alb,alb*vec3(1.02,.95,.93),ch*.6);}}
  gBW=1.-smoothstep(uEL.y-7.6*uEL.w,uEL.y-6.0*uEL.w,vO.y)*smoothstep(.16,.10,abs(vO.x));{/* まぶたの縁の内側: 濡れた赤みの影 */vec3 q=vO-vec3(sign(vO.x)*abs(uEL.x),uEL.y,uEL.z);float k=smoothstep(1.13,1.02,length(q)/uEL.w)*step(0.,q.z);alb=mix(alb,alb*vec3(.80,.56,.50),k*.75);}
+ {/* 鼻の穴: 下を向いた小さな陰 */vec2 q=vec2(abs(fq.x)-.36,fq.y+1.86);q=mat2(.92,.39,-.39,.92)*q;float ns=exp(-sq(q.x/.150)-sq(q.y/.085))*smoothstep(.25,-.35,gn.y)*face*smoothstep(1.4,2.0,fq.z);alb*=mix(vec3(1.),vec3(.40,.24,.21),ns*.85);}
+ {/* まぶたの内側の縁: 赤くしすぎず、白目へ静かにつなぐ */float dE=length(vec3(abs(vO.x)-abs(uEL.x),vO.yz-uEL.yz))/uEL.w,k=smoothstep(1.17,1.05,dE)*(1.-lip);alb=mix(alb,${O(.80, .040, 40)}*.92,k*.85);}
  float rough=mix(.52,.35,lip)-.05*vK.w;float oc=occl(vP,gn)*.0+1.;
  float pm=smoothstep(.0036,.0004,abs(vO.x-.0011+(n3(vO*46.).x-.5)*.0022))*smoothstep(.0,.03,vO.z)*smoothstep(.02,.4,vA.z)*smoothstep(1.62,1.595,vO.y)*.62;/* 分け目の地肌: 髪の影で茶色く沈まないように */
- oC=vec4(skinShade(vP,n,gn,v,mix(alb,mix(S_BASE,H_MID,.58)*.92,pm),mix(vA.y*mix(1.,vA.y,.55),.9,pm),rough,1.,mix(1.,1.35,lip)*(1.-.92*smoothstep(.02,.4,vA.z)),mix(oc,1.,pm)),1.);}` });
+ oC=vec4(skinShade(vP,n,gn,v,mix(alb,${O(.875, .036, 58)},pm),mix(vA.y*mix(1.,vA.y,.55),.9,pm),rough,1.,mix(1.,1.35,lip)*(1.-.92*smoothstep(.02,.4,vA.z)),mix(oc,1.,pm)),1.);}` });
   const DV = `${SK}${MORPH}${ELB}in vec3 aA;void main(){vec3 p=position,n=normal;elb(p,n);morph(p,aA.x);skin(p,n);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}`;
   P.skin = add(g, skinM, depthM(DV, mu));
   // まつげ・眉
@@ -79,7 +81,7 @@ export function buildPrincess(pk) {
 void main(){vec3 d=normalize(position);float c=smoothstep(.80,1.,d.z);vec3 q=d*(1.+.055*c);vL=q;mat3 R=rot();vec3 p=uE.xyz+R*q*uE.w*.992;vHd=R*d;vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vE=transpose(mat3(modelMatrix)*R)*(cameraPosition-w.xyz);vN=mat3(modelMatrix)*(R*normalize(d+vec3(d.xy*1.1*smoothstep(.80,.93,d.z),0.)));gl_Position=projectionMatrix*viewMatrix*w;}`,
     fs: /* glsl */`uniform vec4 uE,uMo;uniform vec2 uG;in vec3 vP,vN,vL,vHd,vE;void main(){vec3 v=normalize(cameraPosition-vP),n=normalize(vN);
  vec3 ld=normalize(vL),lN=normalize(ld+vec3(ld.xy*1.1*smoothstep(.80,.93,ld.z),0.)),rl=refract(-normalize(vE),lN,.75);vec3 vq=ld*(1.+.055*smoothstep(.80,1.,ld.z));
- float depth=max(vq.z-.835,0.);vec3 q=vq+rl*depth/max(-rl.z,.25);bool fr=vq.z>.78;vec2 iu=q.xy/.572;float ir=length(iu);float an=atan(iu.y,iu.x);
+ float depth=max(vq.z-.850,0.);vec3 q=vq+rl*depth/max(-rl.z,.25);bool fr=vq.z>.78;vec2 iu=q.xy/.530;float ir=length(iu);float an=atan(iu.y,iu.x);
  vec3 scl=mix(${O(.885, .012, 70)},${O(.77, .045, 22)},smoothstep(.60,.98,abs(vL.x))*.32);float ve=n3(vec3(vL.xy*2.2,.3)).x;/* 涙丘: 目頭のうす桃色のふくらみ */float cqx=-vHd.x*sign(uE.x)-sq((vHd.y+.09)*1.9),crn=smoothstep(.62,.68,cqx);scl=mix(scl,${O(.72, .09, 25)},smoothstep(.10,.0,abs(ve-.5))*.10*smoothstep(.45,.9,abs(vL.x)));
  float f1=n3(vec3(cos(an)*.9,sin(an)*.9,ir*.10)).x,f2=n3(vec3(cos(an)*2.6,sin(an)*2.6,ir*.22+.4)).z,f3=n3(vec3(cos(an)*5.5,sin(an)*5.5,ir*.3)).y;float fb=f1*.4+f2*.35+f3*.35;
  vec3 ic=mix(${O(.34, .072, 246)},${O(.68, .074, 236)},smoothstep(.28,.78,fb)*mix(.75,1.15,smoothstep(.95,.45,ir)));ic=mix(ic,${O(.78, .105, 92)},smoothstep(.66,.44,ir+(fb-.5)*.30)*.30);

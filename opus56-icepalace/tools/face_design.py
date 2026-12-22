@@ -3,13 +3,13 @@ from mh import *
 def lr(k,w): return {f'l-{k}':w,f'r-{k}':w}
 CFG={'universal-female-young-averagemuscle-averageweight':.55,'universal-female-young-averagemuscle-minweight':.45,'female-young-averagemuscle-averageweight-idealproportions':.55,
  'caucasian-female-young':.62,'asian-female-young':.38,'measure-waist-circ-decr':.35,'measure-shoulder-dist-decr':.25,
- 'chin-width-decr':.50,'chin-bones-decr':.45,'chin-height-decr':.26,'chin-triangle':.10,'head-age-decr':.85,'head-oval':.34,
+ 'chin-width-decr':.72,'chin-bones-decr':.85,'chin-height-decr':.30,'chin-triangle':.22,'head-age-decr':.85,'head-oval':.62,'chin-jaw-drop-decr':.20,
  'nose-scale-horiz-decr':.45,'nose-base-down':.60,'nose-nostrils-angle-up':.30,'nose-hump-decr':.35,'nose-width2-decr':.20,'nose-scale-vert-decr':.62,'nose-trans-up':.20,'nose-point-width-decr':.42,'nose-nostrils-width-decr':.10,
- 'mouth-angles-up':.25,'mouth-cupidsbow-incr':.30,'mouth-lowerlip-volume-incr':.12,'mouth-upperlip-volume-incr':.05,'mouth-trans-up':.42,'mouth-scale-horiz-decr':.34,'mouth-scale-vert-decr':.10,'mouth-laugh-lines-in':.10,
- 'mouthSmileLeft':.34,'mouthSmileRight':.34,'cheekSquintLeft':.17,'cheekSquintRight':.17,'eyeSquintLeft':.06,'eyeSquintRight':.06,
- **lr('eye-scale-incr',.80),**lr('eye-corner2-up',.40),**lr('eye-height1-incr',.15),**lr('eye-height2-incr',.30),**lr('eye-height3-incr',.25),**lr('eye-bag-decr',.55),**lr('eye-trans-down',.18),**lr('eye-eyefold-concave',.05),**lr('eye-trans-in',.12),
+ 'mouth-angles-up':.25,'mouth-cupidsbow-incr':.30,'mouth-lowerlip-volume-incr':.12,'mouth-upperlip-volume-incr':.05,'mouth-trans-up':.42,'mouth-scale-horiz-decr':.56,'mouth-scale-vert-decr':.10,'mouth-laugh-lines-in':.10,
+ 'mouthSmileLeft':.30,'mouthSmileRight':.30,'cheekSquintLeft':.20,'cheekSquintRight':.20,
+ **lr('eye-scale-incr',.80),**lr('eye-corner2-up',.40),**lr('eye-height1-incr',.42),**lr('eye-height2-incr',.62),**lr('eye-height3-incr',.48),**lr('eye-bag-decr',.55),**lr('eye-trans-down',.18),**lr('eye-eyefold-concave',.05),**lr('eye-trans-in',.12),
  **lr('cheek-volume-incr',.48),**lr('cheek-bones-decr',.25),**lr('cheek-inner-incr',.12),'eyebrows-trans-down':.30,'eyebrows-angle-down':.16,'eyebrows-trans-backward':.22,'forehead-nubian-incr':.08,'forehead-temple-decr':.35,'forehead-scale-vert-decr':.30,'head-scale-horiz-decr':.10,**lr('cheek-trans-up',.20),
- **lr('ear-scale-decr',.45),**lr('ear-wing-decr',.45),'neck-scale-horiz-decr':.35,'neck-scale-depth-decr':.25,'neck-double-decr':.3}
+ **lr('ear-scale-decr',.62),**lr('ear-wing-decr',.95),**lr('ear-lobe-decr',.80),**lr('ear-rot-backward',.35),**lr('ear-trans-backward',.45),'neck-scale-horiz-decr':.35,'neck-scale-depth-decr':.25,'neck-double-decr':.3}
 EYE=1.40; NOSE=[.036,.025,.014]; CHIN=[.030,.040,.022]
 def smooth(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 def eye_frame(x,g):
@@ -73,4 +73,11 @@ def calm(y,g,eyes):
     f=smooth((z[:,2]-M_[2]+.75)/.35); dy=z[:,1]-M_[1]; X=np.abs(z[:,0])
     h=CHIN[0]*np.exp(-(z[:,0]/.125)**2-((dy+.205)/.040)**2); k=CHIN[1]*np.exp(-(z[:,0]/.125)**2-((dy+.355)/.080)**2); p=CHIN[2]*np.exp(-((X-.315)/.115)**2-((dy-.135)/.105)**2)
     z[:,2]+=(k-h+p*.8)*f; z[:,1]-=k*.25*f; z[:,0]+=sg*p*.5*f
+    # 頬から耳の手前へ回り込む所: 素体の角が、仮面の縁のような細い照りの線になるので丸める
+    X=np.abs(z[:,0]); w=smooth((X-.44)/.08)*smooth((z[:,2]-.46)/.16)*smooth((1.16-z[:,2])/.14)*smooth((z[:,1]-cy+.72)/.20)*smooth((cy+.92-z[:,1])/.25)
+    for s in 'lr': c,r=eyes[s]; w*=smooth((np.linalg.norm(z-c,axis=1)/r-1.55)/.6)
+    for _ in range(60): z=z+(A@z/dg[:,None]-z)*(.60*w)[:,None]; z=z-(A@z/dg[:,None]-z)*(.50*w)[:,None]
+    # 唇の輪郭のすぐ外: 型抜きしたような白い縁の段をならす
+    mc=(y[455]+y[492])/2; ld_=np.sqrt((z[:,0]/.255)**2+((z[:,1]-mc[1]-.005)/.125)**2); w=smooth((ld_-.86)/.12)*smooth((1.42-ld_)/.22)*(z[:,2]>mc[2]-.5)*smooth((z[:,1]-mc[1]-.02)/.03)
+    for _ in range(7): z=z+(A@z/dg[:,None]-z)*(.50*w)[:,None]
     return z

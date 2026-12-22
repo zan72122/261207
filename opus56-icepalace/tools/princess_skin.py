@@ -35,7 +35,7 @@ def morph(d):
     m=sum(w*target(k) for k,w in d.items()); f=np.ones(len(x))
     for s in 'lr': f+= (EYE-1)*sculpt_w(x0,*eye_frame(x0,g)[s])
     return turned(m*f[:,None])
-MO={'blink':morph({'eyeBlinkLeft':.88,'eyeBlinkRight':.88}),'smile':morph({'mouthSmileLeft':.46,'mouthSmileRight':.46,'cheekSquintLeft':.66,'cheekSquintRight':.66,'eyeSquintLeft':.46,'eyeSquintRight':.46}),
+MO={'blink':morph({'eyeBlinkLeft':.88,'eyeBlinkRight':.88}),'smile':morph({'mouthSmileLeft':.44,'mouthSmileRight':.44,'cheekSquintLeft':.78,'cheekSquintRight':.78,'eyeSquintLeft':.22,'eyeSquintRight':.22}),
     'brow':morph({'browInnerUp':.10,'browOuterUpLeft':.42,'browOuterUpRight':.42,'eyeWideLeft':.35,'eyeWideRight':.35}),'open':morph({'jawOpen':.16,'mouthFunnel':.10})}
 # --- 唇の領域: 輪郭のエッジループを辿る
 adj={}
