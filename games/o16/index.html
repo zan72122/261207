@@ -488,7 +488,7 @@ const sweet = () => Math.max(0, persona.look), wild = () => Math.max(0, -persona
 
 /* ---------- 5. 演技 ---------- */
 let time = 0;
-const mood = { tickle: 0, calm: 0, joy: 0, asleep: false, night: 0, sinceTouch: 0, tFloor: 6, tBed: 0, wish: 0, tries: 0, lastAct: '', dizzy: 0 };
+const mood = { tickle: 0, calm: 0, joy: 0, asleep: false, night: 0, sinceTouch: 0, sinceNap: 0, tFloor: 6, tBed: 0, wish: 0, tries: 0, lastAct: '', dizzy: 0 };
 const osc = { giggle: 0, shake: 0, tremble: 0, kickf: 0, kickP: 0, sway: 1, breath: 1, brRate: 0.42, brAmp: 1, ph: 0, brHold: 0 };
 const stroke = { on: 0, amt: 0, x: 0, y: 0, z: 0, vx: 0, speed: 0, still: 9 };
 const attn = { on: false, x: 0, y: 0, z: 0, age: 9, moved: 0, fresh: false };
@@ -516,7 +516,7 @@ const base = (over = {}, f = 2, z = 0.6) => {
     cx: -0.01 - 0.035 * w, dx: 0.01 + 0.035 * w, cy: 0.04, dy: 0.04, cz: 0.05, dz: 0.05
   }, over), f * tempo(), z);
 };
-const yawTo = (x, k = 0.72) => clamp(Math.atan2(x - cm.x, 0.55) * k, -1.15, 1.15);
+const yawTo = (x, k = 0.92) => clamp(Math.atan2(x - cm.x, 0.55) * k, -1.15, 1.15);
 /* 世界の向き(dx,dz)へからだを曲げる → まくらの前後・左右の曲げに直す */
 const bendTo = (dx, dz, amt) => { const c = Math.cos(des.yaw), s = Math.sin(des.yaw); return { bf: amt * (dx * s + dz * c), bs: amt * (dx * c - dz * s) }; };
 
@@ -527,7 +527,7 @@ function* notice(x, y, hold = 0.35, loud = true) {
   yield 0.13 / w;
   const dir = Math.sign(x - cm.x) || 1, far = clamp(Math.abs(x - cm.x) * 2, 0, 1), up = clamp((y - cm.y) * 0.9, -0.5, 0.5);
   des.yaw = yawTo(x); ctl.of = 2.3; ctl.oz = 0.62;
-  pose({ lx: dir * 0.13 * far, nod: 0.1 - up * 0.9, sq: 1.05 + 0.07 * Math.max(0, up * 2), tilt: 0.1 * dir }, 3.2, 0.55);
+  pose({ lx: dir * 0.21 * far, nod: 0.28 - up * 1.2, bf: 0.12, sq: 1.08 + 0.08 * Math.max(0, up * 2), az: 0.05, bz: 0.05 }, 3.2, 0.5);
   yield (0.28 + hold) / w; osc.brHold = 0;
 }
 /* こっち（子ども）を見る */
@@ -565,9 +565,9 @@ function* waddle(x, z, o = {}) {
     des.yaw = clamp(Math.atan2(ux, Math.max(0.35, uz + 0.5)) * 0.85, -1.1, 1.1); ctl.of = 2; ctl.fric = 0.16;
     const L = side > 0;
     // 体重を片方へ → 反対のかどが前へ
-    pose({ tilt: -side * 0.12, bs: side * 0.12, tw: side * 0.22, sq: 0.97, lx: ux * 0.1 + side * 0.1 * Math.cos(des.yaw), lz: uz * 0.08, nod: 0.06, cy: L ? 0.075 : 0, cz: L ? 0.1 : -0.03, dy: L ? 0 : 0.075, dz: L ? -0.03 : 0.1, ay: L ? 0.02 : -0.02, by: L ? -0.02 : 0.02 }, 3.6 * w, 0.62);
+    pose({ tilt: -side * 0.2, bs: side * 0.17, tw: side * 0.28, sq: 1.0, lx: ux * 0.1 + side * 0.15 * Math.cos(des.yaw), lz: uz * 0.08, nod: 0.06, cy: L ? 0.075 : 0, cz: L ? 0.1 : -0.03, dy: L ? 0 : 0.075, dz: L ? -0.03 : 0.1, ay: L ? 0.02 : -0.02, by: L ? -0.02 : 0.02 }, 3.6 * w, 0.62);
     yield 0.1 / w; des.x += ux * st; des.z += uz * st; yield 0.11 / w;
-    pose({ cy: 0, dy: 0, sq: 0.93 }, 5 * w, 0.7); snd.step(0.7 + 0.5 * wild()); yield 0.07 / w; side = -side;
+    pose({ cy: 0, dy: 0, sq: 0.9 }, 5 * w, 0.7); snd.step(0.7 + 0.5 * wild()); yield 0.07 / w; side = -side;
   }
   ctl.fric = 0.72; base({}, 2.4, 0.5); yield 0.2;
 }
@@ -596,7 +596,7 @@ function* aAttend(x, y, z) {                                      // 指がさ�
   const bed = onBed(), tb = x > BED.x0 && y > BED.top - 0.12;
   if (!bed && tb) { attn.fresh = false; yield* climb(); return; }
   if (bed && x < BED.x0 - 0.05) { yield* leaveBed(); return; }
-  const gx = clamp(x, bed ? BED.x0 + 0.24 : world.xmin + 0.05, bed ? world.xmax - 0.05 : BED.x0 - 0.3), gz = clamp(z, world.zmin + 0.05, bed ? 0.15 : world.zmax - 0.1);
+  const gx = clamp(x, bed ? BED.x0 + 0.34 : world.xmin + 0.05, bed ? world.xmax - 0.05 : BED.x0 - 0.3), gz = clamp(z, world.zmin + 0.05, bed ? 0.15 : world.zmax - 0.1);
   if (Math.abs(gx - cm.x) > 0.1) {
     if (wild() > 0.25 && Math.abs(gx - cm.x) < 0.75) yield* hop(gx - cm.x, gz - cm.z, 0.15, { wiggle: 1 }); else yield* travel(gx, gz);
   }
@@ -606,14 +606,14 @@ function* aAttend(x, y, z) {                                      // 指がさ�
 }
 function* aBeg() {                                               // 手前にきて「ねえねえ」
   yield* lookAtYou(0.4); const b = onBed();
-  yield* waddle(clamp(cm.x * 0.6 + (b ? 0.3 : -0.18), b ? BED.x0 + 0.25 : world.xmin + 0.1, b ? 1 : BED.x0 - 0.34), b ? 0.14 : 0.42);
+  yield* waddle(clamp(cm.x * 0.6 + (b ? 0.3 : -0.18), b ? BED.x0 + 0.34 : world.xmin + 0.1, b ? 1 : BED.x0 - 0.34), b ? 0.14 : 0.42);
   des.yaw = 0; ctl.of = 2;
   for (let i = 0; i < 2; i++) { const s = i ? 1 : -1; pose({ tilt: 0.36 * s, bs: 0.14 * s, lz: 0.16, nod: -0.16, sq: 1.03, ay: s > 0 ? 0.05 : 0, by: s < 0 ? 0.05 : 0 }, 2, 0.55); snd.ask(); yield 0.95; }
   pose({ sq: 0.86, lz: 0.05, tilt: 0 }, 3.2, 0.7); yield 0.22; base({ sq: 1.07, lz: 0.14 }, 3, 0.4); yield 0.5; base(); yield rnd(0.5, 1.2);
 }
 function* aPlay() {                                              // やんちゃ：ひとりでぴょんぴょん、くるっ
   const n = 1 + (rnd(1.4) + wild() * 1.6 | 0); const b = onBed();
-  for (let i = 0; i < n; i++) { const lo = b ? BED.x0 + 0.26 : world.xmin + 0.1, hi = b ? world.xmax - 0.1 : BED.x0 - 0.34; let d = rnd(0.12, 0.3) * (rnd() < 0.5 ? -1 : 1); if (cm.x + d < lo || cm.x + d > hi) d = -d; yield* hop(clamp(cm.x + d, lo, hi) - cm.x, 0.08 - cm.z, 0.12 + 0.09 * wild(), { chain: i < n - 1, pre: i ? 0.12 : 0 }); }
+  for (let i = 0; i < n; i++) { const lo = b ? BED.x0 + 0.34 : world.xmin + 0.1, hi = b ? world.xmax - 0.1 : BED.x0 - 0.34; let d = rnd(0.12, 0.3) * (rnd() < 0.5 ? -1 : 1); if (cm.x + d < lo || cm.x + d > hi) d = -d; yield* hop(clamp(cm.x + d, lo, hi) - cm.x, 0.08 - cm.z, 0.12 + 0.09 * wild(), { chain: i < n - 1, pre: i ? 0.12 : 0 }); }
   osc.shake = 0.6; snd.joy(); yield 0.45; osc.shake = 0; yield* lookAtYou(0.8); base(); yield 0.3;
 }
 
@@ -671,12 +671,11 @@ function* climb(o = {}) {
       // えいっ：からだを引き上げて、ころん
       snd.effort(1.3); osc.kickf = 1; ctl.tone = 0.07; pose({ sq: 0.8, bf: 0.7, tw: 0, bs: 0, lx: 0.9 }, 3, 0.65);
       ctl.drive = { x: BED.x0 + 0.06, y: BED.top + 0.12, k: 60, c: 9, max: 24 }; yield 0.38; osc.kickf = 0.4;
-      for (const p of pins) p.k = 0.02;
-      ctl.drive = { x: BED.x0 + 0.3, y: BED.top + 0.2, k: 55, c: 9, max: 24 }; pose({ lx: 1.25, bf: 0.25, nod: 0.1, sq: 1 }, 2.4, 0.7); yield 0.5;
-      pins.length = 0; osc.kickf = 0; ctl.drive = null; climbState.hang = false; des.x = BED.x0 + 0.36; des.z = clamp(cm.z, -0.1, 0.12); ctl.tone = 0.02; ctl.bal = 0.5; ctl.fric = 0.4;
+      pins.length = 0; ctl.fric = 0.04;
+      ctl.drive = { x: BED.x0 + 0.46, y: BED.top + 0.19, k: 60, c: 11, max: 24 }; pose({ lx: 1.25, bf: 0.25, nod: 0.1, sq: 1 }, 2.4, 0.7); yield 0.35; yield [() => cm.x > BED.x0 + 0.36, 1.2]; osc.kickf = 0; ctl.drive = null; climbState.hang = false; des.x = Math.max(cm.x, BED.x0 + 0.38); des.z = clamp(cm.z, -0.1, 0.12); ctl.tone = 0.02; ctl.bal = 0.5; ctl.fric = 0.55;
       pose({ lx: 1.45, bf: 0, sq: 0.95, ay: 0, by: 0, az: 0, bz: 0 }, 2.4, 0.8); yield 0.35; snd.sigh(); osc.brRate = 1.5; osc.brAmp = 1.8; yield 1.1; osc.brRate = 0.42; osc.brAmp = 1;   // ぺたん、はあはあ
       done = true; mood.tries = 0; mood.tFloor = 0; mood.tBed = 0;
-      ctl.tone = 0.055; ctl.bal = 1; ctl.fric = 0.5; ctl.of = 1.1; ctl.oz = 0.7; des.yaw = 0; base({ lx: 0 }, 1.8, 0.7); snd.rustle(1); yield 0.75;
+      yield* rise(); snd.rustle(1); yield 0.2;
       // やった！
       yield* lookAtYou(0.45); snd.joy(); const h = 0.1 + 0.05 * wild(); yield* hop(0.05, 0, h, { chain: 1 }); yield* hop(0.03, 0, h * 0.8, { chain: 1, pre: 0.1 }); base({ sq: 1.06 }, 2.6, 0.4); yield 0.5; base(); yield 0.5;
     }
@@ -684,7 +683,7 @@ function* climb(o = {}) {
 }
 function* aClimb() { yield* climb(); }
 function* leaveBed() {
-  const edge = BED.x0 + 0.2; if (cm.x > edge + 0.06) yield* travel(edge, clamp(cm.z, -0.1, 0.12));
+  const edge = BED.x0 + 0.29; if (cm.x > edge + 0.06) yield* travel(edge, clamp(cm.z, -0.1, 0.12));
   des.yaw = -0.95; ctl.of = 2; pose({ lx: -0.2, bf: 0.45, nod: 0.5, sq: 1.05, ay: -0.02, by: -0.02, tilt: 0 }, 1.8, 0.7); osc.brHold = 1; yield 0.8 - 0.35 * wild(); osc.brHold = 0; // のぞきこむ
   if (wild() < 0.3) { pose({ lx: 0.12, sq: 0.9, bf: 0.1, nod: 0 }, 5, 0.6); yield 0.35; yield* lookAtYou(0.6); des.yaw = -0.95; yield 0.25; }   // ひゃっ、高い
   yield* hop(-(cm.x - BED.x0) - 0.42, 0.05, 0.12 + 0.12 * wild(), { wiggle: 1, extra: 0.17, spin: 0 });
@@ -703,7 +702,7 @@ function* aTickled(px, py, first) {
   pose({ sq: 0.98, bs: 0, lx: 0, tilt: 0, nod: 0, tw: 0, ay: 0, by: 0, cy: 0, dy: 0 }, 3, 0.5);
   while (t < T) {
     const s = i++ % 2 ? 1 : -1; pose({ sq: s > 0 ? 1.08 : 0.88, bs: s * 0.2 * a, ay: s > 0 ? 0.05 : -0.03, by: s > 0 ? -0.03 : 0.05 }, 5, 0.5);
-    if (!lie && contact.n > 14 && rnd() < 0.3 + 0.5 * mood.tickle) { kick(rnd(-0.25, 0.25) + dir * 0.1, 0.55 + 0.6 * a, 0); }
+    if (!lie && contact.n > 14 && rnd() < 0.3 + 0.5 * mood.tickle) { kick(rnd(-0.25, 0.25) + dir * 0.1, 0.45 + 0.4 * a - Math.max(0, cm.vy), 0); }
     if (i % 3 === 0) snd.giggle(2 + rnd(3) | 0, rnd(0.95, 1.12)); const d = 0.17; t += d; yield d; des.x = clamp(cm.x, world.xmin + 0.1, world.xmax);
   }
   osc.giggle = 0;
@@ -759,16 +758,18 @@ function* rise(quick) {
   chooseSym(); ctl.bal = 0; const w = tempo() * (quick ? 1.4 : 1); des.x = cm.x; des.z = cm.z; ctl.hold = 0.4; ctl.fric = 0.6; ctl.tone = 0.035;
   pose({ ...REST0, by: 0.07, bz: 0.05 }, 7, 0.35); snd.rustle(0.6); yield 0.16 / w; pose({ by: 0, bz: 0 }, 6, 0.4); yield 0.22 / w;
   const m = qMat(qFit), fr = m[5] >= 0 ? 1 : -1;                                                               // 表が上なら腹筋、下ならのけぞり
-  pose({ bf: 0.55 * fr, nod: 0.35 * fr, sq: 0.92, pear: 0.5, cx: -0.04, dx: 0.04 }, 2.6, 0.7); ctl.tone = 0.055; yield 0.3 / w;
+  pose({ bf: 0.3 * fr, nod: 0.3 * fr, sq: 0.98, pear: 0.5, cx: -0.04, dx: 0.04 }, 2.6, 0.7); ctl.tone = 0.055; yield 0.3 / w;
   qCmd = qFit.slice(); wCmd.fill(0); des.pitch = 0; des.yaw = clamp(des.yaw, -0.5, 0.5) * 0.3; ctl.bal = 1; ctl.of = 0.85 * w; ctl.oz = 0.72; ctl.hold = 0.8; ctl.fric = 0.35;
-  pose({ lx: 0, lz: 0, sq: 0.9 }, 2, 0.7); snd.effort(0.95); yield [() => upness() > 0.9, 1.3 / w];
+  pose({ lx: 0, lz: 0, sq: 0.9 }, 2, 0.7); snd.effort(0.95);
+  if (onBed()) { des.x = clamp(cm.x, BED.x0 + 0.38, world.xmax - 0.05); ctl.drive = { x: des.x, z: clamp(cm.z, -0.1, 0.12), k: 70, c: 14, max: 16 }; }   // ふちから落ちないように
+  yield [() => upness() > 0.9, 1.3 / w]; yield 0.12; ctl.drive = null;
   ctl.of = 1.5; base({ sq: 1.04 }, 2.6, 0.45); ctl.tone = 0.055; ctl.fric = 0.72; yield 0.28 / w;
 }
-function* aSleep() {
+function* aSleep(nap) {
   mood.calm = 1; mood.asleep = true; if (upness() > 0.45) yield* liedown(rnd() < 0.5 ? 1 : -1);
   ctl.tone = 0.016; ctl.fric = 0.75; ctl.hold = 0.3; osc.brRate = 0.2; osc.brAmp = 3; osc.sway = 0;
   pose({ ...REST0, sq: 0.97, bf: 0.1 }, 0.8, 0.9);
-  const n = 3 + (rnd(3) | 0);
+  const n = nap ? 1 + (rnd(2) | 0) : 3 + (rnd(3) | 0); mood.sinceNap = 0;
   for (let i = 0; i < n; i++) {
     yield rnd(4.5, 7); const r = rnd();
     if (r < 0.45) { pose({ by: 0.05, bz: 0.05 }, 7, 0.35); yield 0.12; pose({ by: 0, bz: 0 }, 5, 0.4); yield 0.2; pose({ cy: -0.04, cz: 0.05 }, 6, 0.4); yield 0.12; pose({ cy: 0, cz: 0 }, 3, 0.6); }   // ゆめでぴくっ
@@ -813,7 +814,7 @@ function* aFall() {
     if (wild() > 0.2 || rnd() < 0.4) { snd.joy(); yield* hop(0, 0.05, 0.12 + 0.08 * wild(), { chain: 0 }); }
     else { pose({ sq: 0.88, nod: 0.3, ay: -0.04, by: -0.04, az: 0.05, bz: 0.05 }, 2, 0.8); yield 0.6; }
   } else { // そっとおろしてもらえた
-    yield 0.35; remember(0.035); if (mood.calm > 0.55) { start('sleep', aSleep); return; }
+    yield 0.35; if (imp < 1.4) remember(0.02); if (mood.calm > 0.55) { start('sleep', aSleep); return; }
     yield* rise(); pose({ bs: 0.16, sq: 0.94 }, 3, 0.5); yield 0.16; pose({ bs: -0.16 }, 3, 0.5); yield 0.16; pose({ bs: 0, sq: 1.04, lz: 0.14, tilt: 0.2, nod: -0.05 }, 2.2, 0.55); snd.ask(); yield 0.8;
   }
   if (onBed() && mood.tBed < 6) { mood.tFloor = 0; snd.joy(); yield* hop(0, 0, 0.13, { chain: 1 }); yield* hop(0, 0, 0.1, { chain: 1, pre: 0.1 }); }
@@ -845,17 +846,18 @@ const think = () => {
   if (!bed && cm.x > BED.x0 + 0.05 && cm.y < BED.top - 0.06) return start('edge', aEdge);
   if (upness() < 0.6) return start('rise', aRise);
   if (attn.fresh) { attn.fresh = false; return start('attend', aAttend, attn.x, attn.y, attn.z); }
-  const L = bed ? { idle: 2, play: 0.8 + 3 * w, beg: s * 3 * ss(4, 12, mood.sinceTouch), nap: 2.2 * ss(9, 26, mood.sinceTouch) * (1 - 0.5 * w) + s * 0.4, leave: 2.5 * ss(8, 25, mood.tBed) * (0.6 + w) }
-                : { idle: 1.6, play: 0.5 + 2.5 * w, beg: 0.4 + s * 3 * ss(4, 12, mood.sinceTouch), climb: 5 * ss(3, 15, mood.tFloor), nap: 1.2 * ss(35, 80, mood.sinceTouch) };
+  const L = bed ? { idle: 2, play: 0.8 + 3 * w, beg: s * 3 * ss(4, 12, mood.sinceTouch), nap: 2 * ss(9, 26, mood.sinceTouch) * ss(30, 75, mood.sinceNap) * (1 - 0.5 * w), leave: 2.5 * ss(8, 25, mood.tBed) * (0.6 + w) }
+                : { idle: 1.6, play: 0.5 + 2.5 * w, beg: 0.4 + s * 3 * ss(4, 12, mood.sinceTouch), climb: 5 * ss(3, 15, mood.tFloor), nap: 1.2 * ss(35, 80, mood.sinceTouch) * ss(40, 100, mood.sinceNap) };
   if (L[lastPick]) L[lastPick] *= lastPick === 'idle' ? 0.5 : 0.1;
   let sum = 0; for (const k in L) sum += L[k]; let r = rnd(sum), pick = 'idle'; for (const k in L) { r -= L[k]; if (r <= 0) { pick = k; break; } }
   lastPick = pick;
-  start(pick, { idle: aIdle, play: aPlay, beg: aBeg, climb: aClimb, nap: aSleep, leave: leaveBed }[pick]);
+  if (pick === 'nap') return start('sleep', aSleep, true);
+  start(pick, { idle: aIdle, play: aPlay, beg: aBeg, climb: aClimb, leave: leaveBed }[pick]);
 };
 const BUSY = { climb: 1, held: 1, fall: 1, tickled: 1, stroked: 1, sleep: 1, edge: 1, startle: 1, stir: 1, intro: 1, attend: 1, leave: 1 };
 
 const moodStep = dt => {
-  time += dt; mood.sinceTouch += dt; if (onBed()) { mood.tBed += dt; mood.tFloor = 0; } else mood.tFloor += dt;
+  time += dt; mood.sinceTouch += dt; if (!mood.asleep) mood.sinceNap += dt; if (onBed()) { mood.tBed += dt; mood.tFloor = 0; } else mood.tFloor += dt;
   mood.tickle = Math.max(0, mood.tickle - dt * 0.17);
   stroke.still += dt; stroke.amt = lerp(stroke.amt, stroke.on, 1 - Math.exp(-dt * 6)); stroke.on *= Math.exp(-dt * 4);
   if (stroke.still < 0.25 && !grabs.size) mood.calm = Math.min(1, mood.calm + dt * 0.13); else if (!mood.asleep) mood.calm = Math.max(0, mood.calm - dt * 0.035);
@@ -890,7 +892,7 @@ const moodStep = dt => {
 const onLand = v => {
   snd.thump(clamp(v / 4.2, 0.08, 1)); drop.speed = Math.max(drop.speed, v);
   if (contact.bed > contact.floor) bedDent.v += v * 0.22;
-  if (act && act.name === 'fall' && !drop.fell) { drop.fell = true; if (v > 2.5) remember(-0.07 - 0.03 * (v - 2.5)); }
+  if (act && act.name === 'fall' && !drop.fell) { drop.fell = true; if (v > 2) remember(-0.07 - 0.05 * (v - 2)); }
 };
 
 /* ---------- 6. 指 ---------- */
@@ -973,13 +975,13 @@ const fingerStep = dt => {
       if (d > 0.0015) { const l = Math.hypot(f.dirx, f.diry) || 1; if (f.path > 0.05 && (dx * f.dirx + dy * f.diry) / (l * d) < -0.3) { f.rev++; f.dirx = dx * 3; f.diry = dy * 3; } f.dirx = lerp(f.dirx, dx / d, 0.2); f.diry = lerp(f.diry, dy / d, 0.2); }
       const h = pick(f.r); f.hit = h; const net = Math.hypot(p[0] - f.w0x, p[1] - f.w0y), rise = p[1] - f.w0y;
       if (f.t > 0.42 && f.path < 0.05) f.long = true;
-      const away = h.out > (f.rev > 1 ? 0.2 : 0.085), straightUp = f.rev === 0 && rise > 0.25 && f.path < 0.5, pull = f.long && net > 0.06;
+      const away = h.out > (f.rev > 1 ? 0.2 : 0.085), straightUp = f.rev === 0 && rise > 0.2 && f.path < 0.45, pull = f.long && net > 0.06;
       if (climbState.hang && f.t > 0.12 && !climbState.boost) { climbState.boost = 1; snd.poke(0.8); kick(0.1, 0.6, 0); f.path = 1; }
       if (!climbState.hang && (away || straightUp || pull)) { grab(f); continue; }
       f.f = Math.min(1, f.f + dt * 9);
       if (f.sp > 0.05 && f.path > 0.05 && h.out < 0.06) {
-        if (f.sp < 2.4) { stroke.on = 1; stroke.still = 0; stroke.x = p[0]; stroke.y = p[1]; stroke.speed = f.sp; remember(dt * 0.018 * (f.sp < 1.2 ? 1 : 0.3)); f.fast = 0; }
-        else { f.fast = (f.fast || 0) + dt; if (f.fast > 0.35) { f.fast = 0; remember(-0.02); mood.calm = 0; mood.tickle = Math.min(1, mood.tickle + 0.3); if (act && act.name !== 'tickled' && !mood.asleep) start('tickled', aTickled, h.x, h.y, true); } }  // ごしごし→くすぐったい
+        if (f.sp < 2.4) { stroke.on = 1; stroke.still = 0; stroke.x = p[0]; stroke.y = p[1]; stroke.speed = f.sp; remember(dt * 0.013 * (f.sp < 1.2 ? 1 : 0.3)); f.fast = 0; }
+        else { f.fast = (f.fast || 0) + dt; if (f.fast > 0.35) { f.fast = 0; remember(-0.03); mood.calm = 0; mood.tickle = Math.min(1, mood.tickle + 0.3); if (act && act.name !== 'tickled' && !mood.asleep) start('tickled', aTickled, h.x, h.y, true); } }  // ごしごし→くすぐったい
       }
       press.on = f.long && f.path < 0.09; press.x = h.x; press.y = h.y;
       if (press.on && act && !['hands', 'sleep', 'stir', 'stroked', 'fall'].includes(act.name) && !climbState.hang) start('hands', aHands);
@@ -992,7 +994,7 @@ const fingerStep = dt => {
       if (tx > BED.x0 - 0.12) { const n = ss(BED.x0 - 0.12, BED.x0 + 0.1, tx); ty = Math.max(ty, lerp(0.1, BED.top + 0.16, n)); tz = lerp(tz, Math.min(tz, 0.1), n); }
       const a = 1 - Math.exp(-dt * lerp(8, 26, f.lift)), ox = g.x, oy = g.y; let mx = (tx - g.x) * a, my = (ty - g.y) * a, mz = (tz - g.z) * a; const l = Math.hypot(mx, my, mz), mxs = 6 * dt; if (l > mxs) { mx *= mxs / l; my *= mxs / l; mz *= mxs / l; }
       g.x += mx; g.y += my; g.z += mz; const v = Math.hypot(g.x - ox, g.y - oy) / dt; g.sp = lerp(g.sp, v, 0.1);
-      if (g.sp > 2.6) { f.rough += dt; if (f.rough > 0.5) { f.rough = 0; remember(-0.045); if (wild() > 0.1) snd.giggle(3); } }          // ぶんぶん
+      if (g.sp > 2.6) { f.rough += dt; if (f.rough > 0.5) { f.rough = 0; remember(-0.06); if (wild() > 0.1) snd.giggle(3); } }          // ぶんぶん
     }
   }
   glow.a = lerp(glow.a, glow.on ? 1 : 0, 1 - Math.exp(-dt * (glow.on ? 14 : 3)));
@@ -1029,9 +1031,9 @@ float shadow(vec3 p,vec3 n,float pen){
   for(int i=0;i<14;i++){float k=sqrt((float(i)+.5)/14.);float t=float(i)*2.39996+a;r+=texture(uSh,vec3(s.xy+vec2(cos(t),sin(t))*k*pen,s.z-.0018-.006*k*pen*20.));}
   return r/14.;}
 float ballAO(vec3 p,vec3 n){float o=1.;for(int i=0;i<12;i++){vec3 d=uS[i].xyz-p;float l=length(d)+1e-4,r=uS[i].w;float c=clamp(dot(n,d/l)*.85+.15,0.,1.);o*=1.-.62*c*min(1.,r*r/(l*l));}return o;}
-vec3 KEY(){return mix(vec3(1.95,1.78,1.52),vec3(.34,.4,.58),uNight);}
-vec3 SKY(){return mix(vec3(.70,.76,.86),vec3(.25,.29,.44),uNight);}
-vec3 BNC(){return mix(vec3(.62,.52,.45),vec3(.22,.19,.24),uNight);}
+vec3 KEY(){return mix(vec3(1.95,1.78,1.52),vec3(.86,.64,.50),uNight);}
+vec3 SKY(){return mix(vec3(.70,.76,.86),vec3(.30,.34,.52),uNight);}
+vec3 BNC(){return mix(vec3(.62,.52,.45),vec3(.30,.23,.24),uNight);}
 vec3 finish(vec3 c){c*=1.02;c=c*(1.+c*.12)/(1.+c*.42);c=pow(max(c,0.),vec3(1./2.2));c+=(ign(gl_FragCoord.xy+7.)-.5)/255.*1.5;return c;}
 `;
 const VS_S = `#version 300 es
@@ -1224,7 +1226,7 @@ const draw = () => {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.tex);
   let low = 9; for (let i = 0; i < N; i += 7) low = Math.min(low, X[i * 3 + 1] - support(X[i * 3], X[i * 3 + 2])); low = Math.max(0, low);
   for (const p of [R.room, R.pil]) {
-    gl.useProgram(p.p); const u = p.u; gl.uniform1i(u.uSh, 0); gl.uniformMatrix4fv(u.uLVP, false, LVP); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uL, LDIR); gl.uniform3f(u.uCam, cam.x, cam.y, cam.z); gl.uniform1f(u.uNight, mood.night * 0.82);
+    gl.useProgram(p.p); const u = p.u; gl.uniform1i(u.uSh, 0); gl.uniformMatrix4fv(u.uLVP, false, LVP); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uL, LDIR); gl.uniform3f(u.uCam, cam.x, cam.y, cam.z); gl.uniform1f(u.uNight, mood.night * 0.95);
     if (u.uPen) gl.uniform1f(u.uPen, 0.011 + 0.045 * clamp(low, 0, 0.9)); if (u.uS) gl.uniform4fv(u.uS, balls); if (u.uGlow) gl.uniform4f(u.uGlow, glow.x, glow.y, glow.z, glow.a);
     if (u.uDent) { gl.uniform4fv(u.uDent, dn); gl.uniform4fv(u.uTap, tp); } if (u.uPer) gl.uniform2f(u.uPer, ss(0, 1, sweet()), ss(0, 1, wild()));
     if (p === R.room) { gl.bindVertexArray(R.va); gl.drawElements(gl.TRIANGLES, R.n, gl.UNSIGNED_INT, 0); } else { gl.bindVertexArray(R.vp); gl.drawElements(gl.TRIANGLES, mesh.idx.length, gl.UNSIGNED_SHORT, 0); }
