@@ -9,9 +9,9 @@ const v = @import("rt/v.zig");
 const sys = @import("base/sys.zig");
 
 const names = blk: {
-    @setEvalBranchQuota(1000000);
+    @setEvalBranchQuota(100_000_000);
     var n: usize = 0;
-    var list: [64][]const u8 = undefined;
+    var list: [128][]const u8 = undefined;
     for (world.items) |it| {
         for (list[0..n]) |q| {
             if (std.mem.eql(u8, q, it.file)) break;

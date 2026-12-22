@@ -6,7 +6,7 @@ fn hp(comptime d: [3]f32) [3]f32 {
     return pose.worldOf(pose.add(pose.head_o, pose.toWorld(pose.head, d)));
 }
 pub const cams = [_]Cam{
-    .{ .name = "hall", .eye = .{ 46, 150, 640 }, .at = .{ -22, 196, -60 }, .fov = 41, .aspect = 1.6, .ev = 0 },
+    .{ .name = "hall", .eye = .{ 58, 168, 760 }, .at = .{ -14, 176, -60 }, .fov = 38, .aspect = 1.6, .ev = 0 },
     .{ .name = "portrait", .eye = hp(.{ 38, 1.5, 78 }), .at = hp(.{ 0, -4.0, 3 }), .fov = 24, .aspect = 0.8, .aper = 0.5, .ev = 0 },
     // 検査用
     .{ .name = "front", .eye = hp(.{ 0, -1, 90 }), .at = hp(.{ 0, -1, 0 }), .fov = 17, .aspect = 0.8 },
@@ -19,5 +19,10 @@ pub const cams = [_]Cam{
     .{ .name = "eye", .eye = hp(.{ 12, 1, 60 }), .at = hp(.{ 3.1, 0.2, 7 }), .fov = 7, .aspect = 1.5 },
     .{ .name = "mouth", .eye = hp(.{ 12, -4, 60 }), .at = hp(.{ 0, -5, 8 }), .fov = 9, .aspect = 1.2 },
     .{ .name = "body", .eye = .{ 0, 140, 330 }, .at = .{ 10, 92, 0 }, .fov = 34, .aspect = 0.8 },
+    .{ .name = "dress", .eye = .{ -10, 130, 420 }, .at = .{ 22, 88, 0 }, .fov = 29, .aspect = 0.85 },
+    .{ .name = "flowers", .eye = .{ 20, 60, 330 }, .at = .{ -40, 12, 120 }, .fov = 34, .aspect = 1.5 },
+    .{ .name = "lamp", .eye = .{ 60, 330, 160 }, .at = .{ 0, 452, -300 }, .fov = 30, .aspect = 1.3 },
+    .{ .name = "swan", .eye = .{ 120, 150, 60 }, .at = .{ 262, 120, -210 }, .fov = 26, .aspect = 1.0 },
+    .{ .name = "uni", .eye = .{ -60, 175, 330 }, .at = .{ -150, 125, 10 }, .fov = 34, .aspect = 1.4 },
     .{ .name = "hand", .eye = .{ -70, 175, 110 }, .at = .{ -28, 138, 24 }, .fov = 20, .aspect = 1.3 },
 };

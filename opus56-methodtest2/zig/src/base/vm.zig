@@ -27,6 +27,13 @@ pub inline fn clamp(x: anytype, lo: f32, hi: f32) @TypeOf(x) {
     const T = @TypeOf(x);
     return @min(@max(x, sp(T, lo)), sp(T, hi));
 }
+pub inline fn sqrt0(comptime T: type, x: T) T {
+    return @sqrt(@max(x, sp(T, 0)));
+}
+/// 0,1,0,1,… (偶奇)
+pub inline fn mod2(comptime T: type, k: T) T {
+    return k - @floor((k + sp(T, 0.01)) * sp(T, 0.5)) * sp(T, 2);
+}
 pub inline fn sat(x: anytype) @TypeOf(x) {
     return clamp(x, 0, 1);
 }

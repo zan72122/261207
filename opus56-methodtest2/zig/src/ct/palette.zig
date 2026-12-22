@@ -60,3 +60,5 @@ pub const pollen = c.lch(0.800, 0.160, 80);
 pub const leaf = c.lch(0.560, 0.130, 135);
 pub const leaf_young = c.lch(0.720, 0.150, 125);
 pub const stem = c.lch(0.600, 0.120, 128);
+pub const crystal = c.lch(0.965, 0.012, 215);
+pub const win_mid_tint = c.lch(0.880, 0.080, 210);

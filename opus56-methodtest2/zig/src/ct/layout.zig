@@ -55,7 +55,7 @@ pub const pedestal = struct {
 };
 pub const princess_pos = [3]f32{ 20, 0, 8 };
 pub const swan_pos = [3]f32{ 262, 0, -210 };
-pub const chandelier_pos = [3]f32{ 0, 520, -140 };
+pub const chandelier_pos = [3]f32{ 0, 446, -300 };
 
 /// シャンデリアの灯り(2段の輪)
 pub const n_lamp = 18;

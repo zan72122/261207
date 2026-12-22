@@ -173,6 +173,13 @@ pub fn trunk(comptime T: type, p: vm.P3(T)) T {
     const b = vm.smin(torso(T, p), shoulders(T, p), 2.6);
     return vm.smin(d, b, 2.8);
 }
+/// 衣装を沿わせるための腕なしの胴
+pub fn bust(comptime T: type, p: vm.P3(T)) T {
+    return vm.smin(torso(T, p), shoulders(T, p), 2.6);
+}
+pub fn bustNeck(comptime T: type, p: vm.P3(T)) T {
+    return vm.smin(neck(T, p), bust(T, p), 2.8);
+}
 pub fn skinHead(comptime T: type, p: vm.P3(T)) T {
     return @max(trunk(T, p), sp(T, cut_y - 1.5) - p.y);
 }

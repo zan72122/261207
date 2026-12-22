@@ -2,7 +2,7 @@
 //!   zig build            … 反復用(同じ格子関数をネイティブで評価し、結果は mmap)
 //!   zig build -Dfinal    … 最終版(格子は Sema が評価、全データを @embedFile で実行ファイルに同梱)
 const std = @import("std");
-const objs = [_][]const u8{ "head", "body", "eyes", "cornea", "lash", "brow", "hair", "unicorn", "pedestal", "swan", "swanbase", "brick", "floor", "water", "leftbay", "rightbay", "backwall", "vault", "column", "rib", "arcade", "knot", "tracery", "mullion", "ring" };
+const objs = [_][]const u8{ "head", "body", "eyes", "cornea", "lash", "brow", "hair", "unicorn", "pedestal", "swan", "swanbase", "brick", "floor", "water", "leftbay", "rightbay", "backwall", "vault", "column", "rib", "arcade", "knot", "tracery", "mullion", "ring", "bodice", "sash", "skirt", "tulle1", "tulle2", "pearls", "pendant", "crown", "grass", "chandelier", "cup", "chain", "flame", "crystal", "crystalbig", "fl0p", "fl0c", "fl0g", "fl1p", "fl1c", "fl1g", "fl2p", "fl2c", "fl2g", "fl3p", "fl3c", "fl3g", "fl4p", "fl4c", "fl4g", "fl5p", "fl5c", "fl5g" };
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const final = b.option(bool, "final", "comptime 焼き込み+同梱") orelse false;
@@ -23,6 +23,17 @@ pub fn build(b: *std.Build) void {
         const only = b.step(o, "この物体だけ焼く");
         only.dependOn(&inst.step);
         if (final) exe.root_module.addAnonymousImport(o, .{ .root_source_file = out });
+    }
+    // まとめて焼くための束
+    const groups = [_]struct { []const u8, []const []const u8 }{
+        .{ "dress", &.{ "bodice", "sash", "skirt", "tulle1", "tulle2", "pearls", "pendant", "crown" } },
+        .{ "lamp", &.{ "chandelier", "cup", "chain", "flame", "crystal", "crystalbig" } },
+        .{ "flowers", &.{ "fl0p", "fl0c", "fl0g", "fl1p", "fl1c", "fl1g", "fl2p", "fl2c", "fl2g", "fl3p", "fl3c", "fl3g", "fl4p", "fl4c", "fl4g", "fl5p", "fl5c", "fl5g" } },
+        .{ "arch", &.{ "floor", "water", "leftbay", "rightbay", "backwall", "vault", "column", "rib", "arcade", "knot", "tracery", "mullion", "ring", "brick" } },
+    };
+    for (groups) |g| {
+        const st = b.step(g[0], "束");
+        for (g[1]) |o| st.dependOn(&b.top_level_steps.get(o).?.step);
     }
     b.installArtifact(exe);
     b.step("render", "描画器だけ").dependOn(&b.addInstallArtifact(exe, .{}).step);
