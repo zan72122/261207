@@ -9,7 +9,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   auto foc=[](Camera c,vec3 f){c.focus=dot(f-c.pos,normalize(c.at-c.pos));return c;};const vec3 fc(-.10f,1.56f,.10f);
   m["full"]={foc(C({E("FX",.05f),E("FY",1.08f),E("FZ",5.25f)},{E("FA",.12f),E("FB",1.53f),0},E("FF",59.f),1920,1200,.007f),fc),"全景"};
   m["poster"]={foc(C({.0f,.92f,6.2f},{.05f,1.26f,0},72.5f,1200,1800,.007f),fc),"縦の全景"};
-  m["princess"]={foc(C({-.55f,1.28f,3.9f},{.05f,1.02f,0},31.5f,1200,1500,.008f),fc),"プリンセス全身"};
+  m["princess"]={foc(C({-.55f,1.28f,3.9f},{.05f,.84f,0},35.f,1200,1500,.008f),fc),"プリンセス全身"};
   m["portrait"]={foc(C({E("PX",-.42f),E("PY",1.52f),E("PZ",1.75f)},{E("PA",-.045f),E("PB",1.535f),.06f},E("PF",17.f),1440,1800,E("PAP",.0014f),E("PEX",.52f)),fc+vec3(-.03f,.02f,.06f)),"顔の寄り"};
   m["crystal"]={C({E("CX",-.75f),E("CY",2.75f),E("CZ",2.0f)},{E("CA",.30f),E("CB",4.35f),-2.55f},E("CF",42.f),1600,1200,.006f),"結晶のシャンデリア"};
   m["floor"]={C({-1.5f,.62f,2.6f},{.15f,.10f,.25f},32,1600,1100,.006f),"裾と氷の床"};
