@@ -228,7 +228,7 @@ void measureFace(){Human&H=princess().H;auto P=[&](int i){return H.P[i]*100.f;};
   vec3 eL=H.jc("joint-l-eye")*100.f;float ym=eL.y;
   float zy=0,go=0;for(auto&f:H.F)if(f.grp==body)for(size_t k=0;k<f.v.size();k++){vec3 p=P(f.v[k]);if(sampleMask(H.mEars,H.VT[f.t[k]])>.2f)continue;if(std::fabs(p.y-(ym-22))<8&&p.z>eL.z-55)zy=std::max(zy,p.x);if(std::fabs(p.y-lo.y)<6&&p.z>eL.z-75)go=std::max(go,p.x);}
   float al=0;vec3 prn(0,0,-1e9f);float gn=1e9f;for(auto&f:H.F)if(f.grp==body)for(auto v:f.v){vec3 p=P(v);if(std::fabs(p.x)<4&&p.y>hi.y+4&&p.y<ym&&p.z>prn.z)prn=p;}
-  for(auto&f:H.F)if(f.grp==body)for(auto v:f.v){vec3 p=P(v);if(p.y>hi.y+7&&p.y<prn.y+8&&p.z>prn.z-22&&p.x<30)al=std::max(al,p.x);if(std::fabs(p.x)<3&&p.y<lo.y&&p.y>lo.y-45&&p.z>lo.z-22)gn=std::min(gn,p.y);}
+  for(auto&f:H.F)if(f.grp==body)for(auto v:f.v){vec3 p=P(v);if(p.y>prn.y-10.5f&&p.y<prn.y-2&&p.z>prn.z-15.5f&&p.z<prn.z-10)al=std::max(al,p.x);if(std::fabs(p.x)<3&&p.y<lo.y&&p.y>lo.y-45&&p.z>lo.z-22)gn=std::min(gn,p.y);}
   if(getenv("NOSE")){std::set<int> vs;for(auto&f:H.F)if(f.grp==body)for(auto v:f.v)vs.insert(v);for(int v:vs){vec3 p=P(v);if(p.x>-1&&p.x<24&&p.y>prn.y-22&&p.y<prn.y+6&&p.z>prn.z-30)printf("nv %d  x %.1f  y %.1f  z %.1f\n",v,p.x,p.y-prn.y,p.z-prn.z);}}
   float crown=-1e9f;for(auto i:H.joint["body"])crown=std::max(crown,P(i).y);
   printf("en-en %.1f  en-ex %.1f  ex-ex %.1f  fissure-h %.1f\n",enL.x-enR.x,length(exL-enL),2*exL.x,uy-ly);
