@@ -31,7 +31,8 @@ Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
   else if(id==HAIR){ M.alb=lch(.62,.105,58.); }
   else if(id==CLOTH){ if(m<1.5) M.alb=q.x>.5?lch(.88,.085,85.):lch(.84,.085,6.); else { float v=q.y; M.alb=mix(lch(.90,.055,10.),lch(.95,.030,75.),smoothstep(.1,.7,v)); M.alb=mix(M.alb,lch(.90,.070,135.),smoothstep(.72,1.02,v)); } M.rough=.62; M.trans=.18; M.sheen=lch(.95,.04,20.)*.25; }
   else if(id==SHEER){ float t=q.y; M.alb=mix(lch(.80,.115,5.),lch(.93,.055,15.),smoothstep(0.,.95,t)); M.alb*=.93+.07*cos(q.x*22.+t*3.); M.rough=.45; M.trans=.38; M.f0=.035; M.sheen=vec3(.12); }
-  else if(id==PETAL){ if(m<9.){ M.alb=mix(lch(.80,.125,5.),lch(.95,.035,30.),smoothstep(.05,.95,q.y)); M.alb*=.95+.05*cos(q.x*14.); } else M.alb=petalCol(m-10.,q.z,q.y,q.x); M.rough=.5; M.trans=.42; M.f0=.03; }
+  else if(id==PETAL){ if(m<9.){ M.alb=mix(lch(.80,.125,5.),lch(.95,.035,30.),smoothstep(.05,.95,q.y)); M.alb*=.95+.05*cos(q.x*14.); } else { M.alb=petalCol(floor(m-10.),q.z,q.y,q.x); float z=fract(m-10.)/.9; M.alb=mix(M.alb,lch(.92,.035,225.),.80*z*smoothstep(-.3,.7,z+.7*q.y-.35)); }   // 氷から本物へ: 縁ほど遅くまで凍っている
+     M.rough=.5; M.trans=.42; M.f0=.03; }
   else if(id==LEAF){ M.alb=mix(lch(.60,.13,135.),lch(.76,.16,122.),sat(q.x)*.7+.3*q.z); M.rough=.42; M.trans=.38; M.f0=.035; }
   else if(id==STAMEN){ M.alb=lch(.84,.165,88.); M.rough=.6; M.trans=.1; }
   else if(id==GOLD){ M.alb=lch(.84,.095,82.); M.rough=.24; M.metal=1.; }
@@ -75,5 +76,5 @@ vec3 bsdfCos(Mat M,vec3 n,vec3 v,vec3 l,bool specOK){
 float gM1(float x,float b){ return exp(-.5*x*x/(b*b))/(b*2.5066); }
 vec3 hairF(vec3 col,vec3 T,vec3 v,vec3 l,float jit){
   float si=clamp(dot(l,T),-1.,1.),so=clamp(dot(v,T),-1.,1.),ci=sqrt(1.-si*si),co=sqrt(1.-so*so); float cp=dot(l-si*T,v-so*T)/max(ci*co,1e-3); float x=asin(si)+asin(so)+jit*.10;
-  vec3 r=vec3(.075)*gM1(x+.12,.13)*.25*sqrt(sat(.5+.5*cp)); vec3 c1=sqrt(col); r+=c1*.85*gM1(x-.06,.16)*exp(-2.6*(1.+cp))*.42; r+=col*c1*.62*gM1(x-.18,.22)*exp(-2.0*(1.-cp))*.24; r+=col*(.52/PI)*(.62+.38*cp)*ci*.8; return r*ci; }
+  vec3 r=vec3(.075)*gM1(x+.12,.13)*.25*sqrt(sat(.5+.5*cp)); vec3 c1=sqrt(col); r+=c1*.85*gM1(x-.06,.16)*exp(-2.6*(1.+cp))*.42; r+=col*c1*.62*gM1(x-.18,.22)*exp(-2.0*(1.-cp))*.24; r+=col*(.66/PI)*(.62+.38*cp)*ci*.8; return r*ci; }
 #endif

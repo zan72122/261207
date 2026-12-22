@@ -97,19 +97,19 @@ float brows(vec3 q,float ds){
 
 // ---- 髪 ----  束の断面を細かい格子に区切り、1マス1本の毛を立てる（領域反復）。毛は実際の立体
 // q2: 束の断面座標[m] R: 束の半径 s: 流れ方向の長さ g: 毛の間隔 seed: 束の番号
-float gRoot=.6; float gTip=0.;   // 毛先へ向かう割合: 外側の毛から1本ずつ終わる
+float gRoot=.6,gStr=0.; float gTip=0.;   // 毛先へ向かう割合: 外側の毛から1本ずつ終わる
 float strands(vec2 q2,float R,float R0,float s,float g,float seed,float fr){
   float env=length(q2)-R; if(env>.004) return env-.0015;
   vec2 n=q2/max(R,1e-4)*R0;                 // 毛先で束ごと細くなる
-  vec2 id=floor(n/g),f=n-(id+.5)*g; float h=h21(id+seed*17.3),h2=h21(id.yx+seed*5.1+3.);
+  vec2 id=floor(n/g),f=n-(id+.5)*g; float h=h21(id+seed*17.3),h2=h21(id.yx+seed*5.1+3.); gStr=h;
   f+=g*.26*vec2(sin(s*mix(30.,90.,h)+h2*40.),cos(s*mix(25.,80.,h2)+h*40.));
   float keep=length((id+.5)*g)/R0*(1.-.5*gTip)+fr*(h-.5)+gTip*(.85+1.3*h2);
-  float k=R/R0; if(keep>1.) return max(env,max(g*k*.35,uStrand*.55));
+  float k=R/R0; if(keep>1.) return max(env,max(g*k*.35,uStrand*1.05));
   return (length(f)-g*.40)*k*.75;
 }
 struct Hr{ float d; vec3 t; float m; };
 Hr gH;
-void hmin(float d,vec3 t,float m){ if(d<gH.d){ gH.d=d; gH.t=t; gH.m=m; } }
+void hmin(float d,vec3 t,float m){ if(d<gH.d){ gH.d=d; gH.t=t; gH.m=floor(m)+.98*gStr; } }   // 整数部=束 小数部=その毛の個性
 // 縦に流れる波打つ束: 中心線を高さ y の関数で与える
 void lockY(vec3 p,vec2 c0,vec2 c1,vec2 c2,float y0,float y1,float r0,float amp,float ph,float seed,float g){
   float t=(y0-p.y)/(y0-y1); if(t<-.10||t>1.06){ return; } float tt=sat(t);
@@ -147,7 +147,7 @@ void hairHead(vec3 q){                                    // 頭部座標
     float iu=floor(u),iw=floor(w); float h=h21(vec2(iu,iw)); vec2 f=vec2((fract(u)-.5)*g*R/.080,(fract(w)-.5)*g*.9); f+=g*.22*vec2(sin(lat*70.+h*40.),cos(lat*55.+h*30.));
     float st=(length(f)-g*.41)*.7; float env=dep; float d=env>g?env*.7:(iw>=0.&&h>.35?max(env,g*.2):st); { float hz=h21(vec2(iu,iw+3.)); z-=.0125*hz*hz*smoothstep(.03,.0,z); }
     vec3 tg=normalize(ax-v*dot(v,ax)/max(dot(v,v),1e-5));
-    d=max(d,-z*.8-.0005); if(bs<-.02) d=max(d,-(bs+.02)); hmin(d,tg,ci);
+    d=max(d,-z*.8-.0005); if(bs<-.02) d=max(d,-(bs+.02)); gStr=h; hmin(d,tg,ci);
   }
   // 2) 三つ編みの冠: 3本の束が正弦で互い違いにくぐる
   { vec3 v=q-vec3(0,.036,-.044); v.yz=v.yz*rot2(-.50); vec2 c=v.xy*vec2(1.02,.98); float R=.0865,rr=length(c); float w=v.z,h=rr-R; 
@@ -211,7 +211,7 @@ vec2 armL(vec3 b){ float d=armBone(b,LS,LE,LW);
   mat3 M=frame(vec3(-.12,-.85,.42),vec3(.85,-.05,.25)); vec3 h=(b-LW)*M; vec2 H=hand(h,vec4(.30,.36,.42,.50),vec3(.70,.55,.12)); return vec2(smin(d,H.x,.016),H.y); }
 
 float gNail;
-float bust(vec3 b){ return smax(smax(smax(fitBust(b),b.y+.085,.03),-.325-b.y,.02),abs(b.x)-.138,.045); }   // 首・肩・胸元だけ。衣の下に肌は作らない
+float bust(vec3 b){ return smax(smax(smax(fitBust(b),b.y+.085,.03),-.292-b.y,.012),abs(b.x)-.138,.045); }   // 首・肩・胸元だけ。衣の下に肌は作らない
 float skinBody(vec3 b,vec3 q){                              // 皮膚全体（頭＋首＋胸＋腕）を一つにつなぐ
   float d=skinHead(q); float lid=gLid;
   float c=bust(b); d=smin(d,c,.022);
@@ -228,7 +228,7 @@ void dressMin(inout float D,float d,int id,vec3 q,float m){ if(d<D){ D=d; gId=id
 void dress(vec3 b,inout float D){
   // 胴着: 楕円体2つの滑らかな胴。上端をハート形に切り、縫い目・蔓草の刺繍・真珠の縁取り
   if(b.y<-.24&&b.y>-.56&&length(b.xz-vec2(0,-.08))<.22){ float th=atan(b.x,b.z+.085); float c=ell(b-vec3(0,-.338,-.058),vec3(.1330,.098,.0990)); c=smin(c,ell(b-vec3(0,-.455,-.085),vec3(.1050,.125,.0800)),.050);
-    float top=-.300-.016*exp(-pow(b.x/.020,2.))+.010*exp(-pow((abs(b.x)-.052)/.030,2.))+.018*smoothstep(.08,.14,abs(b.x)); float c0=c; c=smax(abs(c+.004)-.0040,b.y-top,.004); c=max(c,-.54-b.y);
+    float top=-.290-.016*exp(-pow(b.x/.020,2.))+.010*exp(-pow((abs(b.x)-.052)/.030,2.))+.018*smoothstep(.08,.14,abs(b.x)); float c0=c; c=smax(abs(c+.004)-.0040,b.y-top,.004); c=max(c,-.54-b.y);
     float bz=.0; { float sx=abs(th)-.55; bz+=.0009*exp(-pow(sx/.012,2.))-.0; vec2 u=vec2(abs(th)*.105,b.y+.44); float vine=abs(u.x-.030-.016*sin(u.y*62.)-.05*u.y); bz-=.0011*smoothstep(.0016,.0004,vine); vec2 lf=vec2(u.x-.030-.05*u.y,mod(u.y,.0253)-.0127); lf.x-=.013*(mod(floor(u.y/.0253),2.)*2.-1.)*.9; lf*=rot2(.7*(mod(floor(u.y/.0253),2.)*2.-1.)); bz-=.0011*smoothstep(.0012,.0,length(lf*vec2(1.,.42))-.0032); }
     c+=bz; dressMin(D,c*.8,CLOTH,vec3(bz<-.0004?1.:0.,b.y,th),1.);
     float hi=th*36.,ti=floor(hi)+.5; float ed=length(vec3((hi-ti)/36.*.112,b.y-top-.0005,c0-.0002))-.00255; dressMin(D,ed*.8,PEARL,b,0.); }
