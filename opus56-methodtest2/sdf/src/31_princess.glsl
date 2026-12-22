@@ -240,7 +240,8 @@ void dress(vec3 b,inout float D){
   float v=-.440-b.y; vec2 xz=b.xz-vec2(0,-.085-.06*sat(v)); float r0=length(xz);
   if(v>-.02&&r0-skirtR(v)<.14){ float a=atan(xz.x,xz.y),sx=mix(1.27,1.05,smoothstep(0.,.55,v)),r=length(xz*vec2(1.,sx)),R=skirtR(v); float slope=1./sqrt(1.+pow(.30/pow(v+.05,.16),2.));
     float ph=a*9.+.9*sin(a*2.+.7)+.55*sin(a*5.+1.9)+.25*sin(v*4.+a*3.); float sp=sin(ph); float f=sqrt(sp*sp+.035)-.60+.22*sin(a*31.+2.*sin(a*4.)+v*2.)+.10*sin(a*67.); float A=.0045+.040*smoothstep(.0,.9,v);
-    float d=(r-R-A*f+.014)*slope*.56; d=max(d,-v); float hem=1.035+.010*sin(a*9.*2.+1.)-.0; d=max(d,(v-hem)*.8); dressMin(D,d,CLOTH,vec3(a,v,f),2.);
+    float dph=9.+1.8*cos(a*2.+.7)+2.75*cos(a*5.+1.9)+.75*cos(v*4.+a*3.), fa=sp*cos(ph)/sqrt(sp*sp+.035)*dph+.22*cos(a*31.+2.*sin(a*4.)+v*2.)*(31.+8.*cos(a*4.))+6.7*cos(a*67.);   // 襞の傾き
+    float gr=A*fa/max(r,.08),d=(r-R-A*f+.014)*slope/sqrt(1.+gr*gr); d*=d>.02?.48:.62; d=max(d,-v); float hem=1.035+.010*sin(a*9.*2.+1.)-.0; d=max(d,(v-hem)*.8); dressMin(D,d,CLOTH,vec3(a,v,f),2.);
     // 上掛け: 伏せた花のように三重に重なる大きな花びら
     for(int l=0;l<3;l++){ float N=6.,fl=float(l),L=.33+.215*fl,o=fl*.37; float ia=floor((a-o)/(2.*PI)*N+.5); for(int k=0;k<2;k++){ float i=ia+(k==0?0.:sign(a-o-ia*2.*PI/N)); float da=a-o-i*2.*PI/N; da-=2.*PI*floor(da/(2.*PI)+.5); float hs=h11(i+7.*fl+2.); float Li=L*(.94+.12*hs);
         float t=sat(v/Li); float Rr=R+(.034-.0095*fl)*(.12+.88*smoothstep(0.,.22,v))+.030*t*t*t+.004*sin(t*9.+hs*6.); float la=da*Rr; float w=(PI/N)*Rr*1.22*pow(max(sin(PI*pow(t*.5+.5,1.55)*1.0),0.),.52); w*=1.+.03*sin(t*31.+hs*20.);
