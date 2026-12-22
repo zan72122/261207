@@ -49,7 +49,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
 std::string poseKey(bool head){Human&H=princess().H;uint32_t h=2166136261u;for(size_t i=0;i<H.P.size();i+=7){if(!head&&H.P[i].y>5.6f)continue;for(int c=0;c<3;c++){int q=(int)std::lround(H.W[i][c]*2e4f);h=(h^(uint32_t)q)*16777619u;}}char b[16];snprintf(b,16,"_%08x",h);return b;}
 struct SkinData{std::vector<std::array<uint32_t,3>> F;std::vector<vec3> Q;std::vector<vec4> M;};
 float scalpMask(vec3 Q);
-static float lidLine(const Human&H,vec3 Q);
+static float lidLine(const Human&H,vec3 Q);static float lidWet(const Human&H,vec3 Q);
 static float browY(float ey,float t){return ey+.214f+.040f*std::sin(sat(t*1.12f)*PI*.60f)-.120f*sqr(smooth(.50f,1.06f,t));}
 static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
   Human&H=princess().H;auto V=[&](int i){return H.P[i];};
@@ -78,10 +78,10 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     if(h.pix<.0005f){float k=1-smooth(.00018f,.0005f,h.pix);Vor v=worley(mm*1.55f);float po=(1-smooth(.05f,.36f,v.f1))*sat(.35f+nose+.8f*sat(cheek)+.4f*chin);lab.x-=.040f*po*k;lab.y+=.012f*po*k;float ln=noise(mm*vec3(1.9f,2.6f,2.1f));lab.x+=.012f*ln*k;}
     vec3 col=oklch(lab.x,lab.y,lab.z);
     vec3 lipc=oklch(.640f+.03f*fine,.105f,16.f);{float seam=std::exp(-sqr((Q.y-lipC.y-.004f)/.022f));lipc=mix(lipc,oklch(.42f,.12f,16),.40f*seam);};col=mix(col,lipc,lips*.80f);
-    if(Q.z>.6f&&std::fabs(Q.y-eL.y)<.3f){float ll=lidLine(princess().H,Q);col=mix(col,oklch(.33f,.045f,30),.80f*ll);}
+    if(Q.z>.6f&&std::fabs(Q.y-eL.y)<.3f){float ll=lidLine(princess().H,Q);col=mix(col,oklch(.33f,.045f,30),.80f*ll);col=mix(col,oklch(.70f,.078f,30),.72f*lidWet(princess().H,Q)*(1-ll));}
     if(Q.z>.6f&&Q.y>eL.y+.08f&&Q.y<eL.y+.40f){float t=(ax-std::fabs(eL.x)+.165f)/.427f;if(t>-.1f&&t<1.05f){float th=mix(.036f,.012f,smooth(.28f,1.f,t));float g=std::exp(-1.1f*sqr((Q.y-browY(eL.y,t))/th))*smooth(-.04f,.22f,t)*smooth(1.02f,.80f,t);col=mix(col,oklch(.46f,.060f,45),.40f*g);}} // brow shadow under the hairs
     nail=smooth(.35f,.65f,nail);vec3 nc=oklch(.775f,.090f,12.f);col=mix(col,nc,nail);
-    {float sm=smooth(-.02f,.14f,scalpMask(Q));col=mix(col,oklch(.42f,.070f,45),.80f*sm);}
+    {float sm=smooth(-.02f,.14f,scalpMask(Q));col=mix(col,oklch(.36f,.075f,47),.90f*sm);}
     s.base=col;s.sss=true;s.sssW=mix(.60f,.80f,lips);s.sssMfp=mix(vec3(1.55f,.62f,.34f),vec3(1.2f,.4f,.3f),lips)*.001f;
     // --- specular: oilier T-zone, moist lips, lacquered nails
     float tz=sat(nose+G({0,eL.y+.45f,eL.z+.3f},{.25f,.25f,.4f}));s.ior=1.44f;s.spec=1.35f;s.rough=.40f-.07f*tz-.05f*eyeRing-.05f*cheek+.08f*fine;s.coat=(.38f+.14f*tz+.12f*sat(cheek))*(1-.60f*sat(eyeRing));s.coatRough=.29f+.06f*fine;s.coatIor=1.4f;
@@ -92,6 +92,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
       float h0=H1(mm),hu=H1(mm+fr.t*eM),hv=H1(mm+fr.b*eM);s.n=normalize(h.ns-(fr.t*((hu-h0)/e)+fr.b*((hv-h0)/e))*kf);}
   };mat=w.s.mat(m);}
 static const int LID_UP[]={14772,14773,14774,14775,14794,14795,14791,14790,14789,14788,14787,14786},LID_LO[]={14776,14777,14778,14779,14780,14781,14782,14783,14784};
+static float lidWet(const Human&H,vec3 Q){const int off=Q.x>0?0:125;float ax=std::fabs(Q.x),x0=std::fabs(H.P[LID_LO[0]+off].x),x1=std::fabs(H.P[LID_LO[8]+off].x);if(ax<x0-.02f||ax>x1+.03f)return 0;float best=1e9f;for(int i=0;i<8;i++){vec3 p=H.P[LID_LO[i]+off],q=H.P[LID_LO[i+1]+off],d=q-p;float t=sat(dot(Q-p,d)/dot(d,d));best=std::min(best,length(Q-p-d*t));}return std::exp(-sqr(best/.017f));} // pink rim of the lower lid
 static float lidLine(const Human&H,vec3 Q){int e=Q.x>0?0:1;float ax=std::fabs(Q.x);const int off=e?125:0;vec3 a=H.P[LID_UP[0]+off],b=H.P[LID_UP[11]+off];float x0=std::fabs(a.x),x1=std::fabs(b.x);if(ax<x0||ax>x1+.03f||Q.z<b.z-.06f)return 0;float best=1e9f;for(int i=0;i<11;i++){vec3 p=H.P[LID_UP[i]+off],q=H.P[LID_UP[i+1]+off],d=q-p;float t=sat(dot(Q-p,d)/dot(d,d));best=std::min(best,length(Q-p-d*t));}float t=(ax-x0)/(x1-x0);return std::exp(-sqr(best/.0155f))*smooth(.05f,.45f,t);} // tight dark line where the lashes root
 static float lidRelief(const Human&H,vec3 Q){ // fold above the upper lash line (rest space, dm); + = outward
   int e=Q.x>0?0:1;float ax=std::fabs(Q.x);const int off=e?125:0;vec3 a=H.P[LID_UP[0]+off],b=H.P[LID_UP[11]+off];float x0=std::fabs(a.x),x1=std::fabs(b.x);if(std::fabs(Q.y-a.y)>.35f||ax<x0-.08f||ax>x1+.12f||Q.z<b.z-.10f)return 0;
