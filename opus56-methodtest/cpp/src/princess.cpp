@@ -35,6 +35,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   vec3 look(-.16f,1.46f,.30f);for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);}
   return *p;}
 struct SkinData{std::vector<std::array<uint32_t,3>> F;std::vector<vec3> Q;std::vector<vec4> M;};
+float scalpMask(vec3 Q);
 static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
   Human&H=princess().H;auto V=[&](int i){return H.P[i];};
   vec3 lipC=(V(1)*0);{int n=0;vec3 s(0);for(auto&f:H.F)if(f.grp==H.gid["body"])for(size_t k=0;k<f.v.size();k++)if(sampleMask(H.mLips,H.VT[f.t[k]])>.5f){s+=H.P[f.v[k]];n++;}lipC=s/float(std::max(1,n));}
@@ -59,6 +60,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     vec3 col=oklch(lab.x,lab.y,lab.z);
     vec3 lipc=oklch(.655f+.03f*fine,.128f,14.f);col=mix(col,lipc,lips*.88f);
     vec3 nc=oklch(.86f,.055f,25.f);col=mix(col,nc,nail);
+    {float sm=smooth(-.02f,.14f,scalpMask(Q));col=mix(col,oklch(.50f,.075f,55),.75f*sm);}
     s.base=col;s.sss=true;s.sssMfp=mix(vec3(1.55f,.62f,.34f),vec3(1.2f,.4f,.3f),lips)*.001f;
     // --- specular: oilier T-zone, moist lips, lacquered nails
     float tz=sat(nose+G({0,eL.y+.45f,eL.z+.3f},{.25f,.25f,.4f}));s.ior=1.42f;s.spec=.95f;s.rough=.47f-.09f*tz-.05f*eyeRing+.05f*fine;s.coat=.22f+.2f*tz;s.coatRough=.33f;s.coatIor=1.4f;
@@ -110,5 +112,5 @@ static void buildLashes(World&w){Princess&P=princess();Human&H=P.H;Rng r(41);Cur
       vec3 X=normalize(hd.vec({(float)sg,0,0})),Y=normalize(hd.vec({0,1,0}));float up=mix(1.1f,.12f,smooth(0,.35f,t))-.55f*w*smooth(.2f,.6f,t)-.25f*smooth(.6f,1,t);vec3 d=normalize(X+Y*up+vec3(r.n(),r.n(),r.n())*.08f);d=normalize(d-n*dot(d,n)+n*.22f);float len=mix(.0052f,.0078f,smooth(0,.3f,t))*(1-.35f*smooth(.7f,1,t))*r.f(.7f,1.15f);std::vector<vec3> st;vec3 q=p-n*.0003f;for(int i=0;i<6;i++){st.push_back(q);q+=d*(len/5);d=normalize(d-n*.075f-Y*.02f);}br.strand(st,[&](float x){return .000042f*(1-x*.9f);},r.f());}
   {Material b;b.name="brow";b.kind=MK::HAIR;b.eval=[](const Hit&h,Surf&s){s.base=oklch(.45f,.05f,55);s.hairSigma=hairSig(oklch(.40f,.055f,55));s.hairBm=.35f;s.hairBn=.35f;};w.s.add(br,w.s.mat(b));}
   Material m;m.name="lash";m.kind=MK::HAIR;m.eval=[](const Hit&h,Surf&s){s.base=oklch(.24f,.03f,45);s.hairSigma=hairSig(oklch(.10f,.02f,40));s.hairBm=.25f;s.hairBn=.3f;};w.s.add(c,w.s.mat(m));}
-void buildDress(World&w);
-void buildPrincess(World&w,int){buildSkin(w);buildEyes(w);buildLashes(w);buildDress(w);}
+void buildDress(World&w);void buildHair(World&w);
+void buildPrincess(World&w,int){buildSkin(w);buildEyes(w);buildLashes(w);buildDress(w);buildHair(w);}
