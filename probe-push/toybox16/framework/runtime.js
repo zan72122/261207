@@ -249,14 +249,14 @@ const TOYBOX = (() => {
     cv.style.width = w + 'px'; cv.style.height = h + 'px';
     S = Math.min(cv.width / W, cv.height / H);
     view = { x: (W - cv.width / S) / 2, y: (H - cv.height / S) / 2, w: cv.width / S, h: cv.height / S };
-    hub.layer = null;
+    if (hub.layerK !== Math.min(S / quality, 1.5)) hub.layer = null;
   }
   const toStage = (cx, cy) => { const k = cv.width / window.innerWidth; return [cx * k / S + view.x, cy * k / S + view.y]; };
   const toScreen = (x, y) => { const k = cv.width / window.innerWidth; return [(x - view.x) * S / k, (y - view.y) * S / k]; };
 
   function enter(i) {
     if (scene !== 'hub' || i < 0 || i >= defs.length) return;
-    curIdx = i; cur = makeRoom(defs[i], (Date.now() ^ (i * 7919)) >>> 0, 'live', S);
+    curIdx = i; cur = makeRoom(defs[i], (Date.now() ^ (i * 7919)) >>> 0, 'live', S / quality);
     cur.onSpark = (x, y) => { lit.add(defs[i].id); if (stars.length < 60) for (let k = 0; k < 14; k++) stars.push({ x, y, vx: (hubRand() - .5) * 560, vy: -hubRand() * 520 - 60, t: 0, d: hubRand() * .25, h: hubRand() }); };
     scene = 'enter'; tr = 0; idle = 0; ghost = null; touched = false;
     if (hubSfx) hubSfx.tone({ f: note(i), to: note(i) * 2, dur: .5, type: 'triangle', vol: .16 });
@@ -333,7 +333,7 @@ const TOYBOX = (() => {
 
   const CONF = ['#ff7b6b', '#ffd05a', '#6ecb8b', '#62b6f0', '#b48cf0', '#ff9ec7'];
   function paintHubLayer() {
-    const k = Math.min(S, 1.5), c = document.createElement('canvas'); c.width = Math.ceil(BLEED.w * k); c.height = Math.ceil(BLEED.h * k);
+    const k = hub.layerK = Math.min(S / quality, 1.5), c = document.createElement('canvas'); c.width = Math.ceil(BLEED.w * k); c.height = Math.ceil(BLEED.h * k);
     const q = c.getContext('2d'); q.scale(k, k); q.translate(-BLEED.x, -BLEED.y);
     const wd = q.createLinearGradient(0, 0, 0, H); wd.addColorStop(0, '#d9a469'); wd.addColorStop(1, '#b67a45');
     q.fillStyle = wd; q.fillRect(BLEED.x, BLEED.y, BLEED.w, BLEED.h);
@@ -369,7 +369,7 @@ const TOYBOX = (() => {
   function drawHub() {
     if (!hub.layer) paintHubLayer();
     g.drawImage(hub.layer, BLEED.x, BLEED.y, BLEED.w, BLEED.h);
-    const tk = Math.min(S, 1.5);
+    const tk = Math.min(S / quality, 1.5);
     for (let n = 0; n < Math.min(4, defs.length); n++) { const i = hub.next++ % defs.length; drawThumb(i, tk); }
     for (let i = 0; i < defs.length; i++) {
       if (scene !== 'hub' && i === curIdx && tr > .02) continue;
@@ -463,7 +463,7 @@ const TOYBOX = (() => {
     window.addEventListener('pointerup', end(false)); window.addEventListener('pointercancel', end(true));
     for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); if (n === 'touchend') audioUnlock(); }, { passive: false });
     document.addEventListener('visibilitychange', () => { if (audio.ctx) { if (document.hidden) audio.ctx.suspend(); else audio.ctx.resume(); } last = 0; });
-    let last = 0, acc = 0, slow = 0, frames = 0, lastErr = 0;
+    let last = 0, acc = 0, slow = 0, frames = 0, lastErr = 0, qKey = 'hub'; const qs = {}, qOf = k => qs[k] || (qs[k] = { q: 1, before: 0 });
     const frame = ts => {
       requestAnimationFrame(frame);
       const dt = last ? Math.min(.1, (ts - last) / 1000) : DT; last = ts; acc += dt;
@@ -472,7 +472,14 @@ const TOYBOX = (() => {
         render();
       } catch (e) { if (ts - lastErr > 1000) { lastErr = ts; fail('shell', e); } }
       stats.frames++; frames++; slow += dt;
-      if (frames >= 90) { const avg = slow / frames; stats.avg = avg; if (avg > .024 && quality > .5) { quality = Math.max(.5, quality * .8); resize(); } frames = 0; slow = 0; }
+      // 画質は場所ごとに自動調整。下げても速くならなければ（低電力モードの30コマ固定など）元へ戻して以後さわらない
+      const key = scene === 'room' ? defs[curIdx].id : 'hub'; if (key !== qKey && scene !== 'enter' && scene !== 'exit') { qKey = key; frames = 0; slow = 0; const q = qOf(key).q; if (q !== quality) { quality = q; resize(); } }
+      if (frames >= 90) {
+        const avg = slow / frames, m = qOf(qKey); stats.avg = avg; frames = 0; slow = 0;
+        if (m.before && avg > m.before * .92) { m.q = m.prev; m.before = 0; m.fixed = true; quality = m.q; resize(); }
+        else if (!m.fixed && avg > .024 && m.q > .5) { m.before = avg; m.prev = m.q; m.q = quality = Math.max(.5, m.q * .8); resize(); }
+        else m.before = 0;
+      }
     };
     requestAnimationFrame(frame);
   }
@@ -490,14 +497,15 @@ const TOYBOX = (() => {
     kill(h) { T[h].kill(); },
     step(h, n) { for (let i = 0; i < n; i++) T[h].step(); },
     // 指を1本動かす。各コマ: 速度推定 → 入力 → update（本番と同じ順）
-    gesture(h, hint, onStep) {
+    gesture(h, hint, onStep, stepper) {
       const r = T[h], n = Math.max(2, Math.round(hintMs(hint) / 1000 / DT)), p0 = hint.path[0]; let c = 0;
-      const tick = () => { r.step(); c++; if (onStep) onStep(c); };
+      const tick = () => { if (stepper) stepper(); else r.step(); c++; if (onStep) onStep(c); };
       r.feed('down', p0[0], p0[1]); tick();
       for (let i = 1; i <= n; i++) { const q = along(hint.path, i / n); r.velocity(q[0], q[1], DT); if (hint.path.length > 1) r.feed('move', q[0], q[1]); tick(); }
       const e = hint.path[hint.path.length - 1]; r.velocity(e[0], e[1], DT); r.feed('up', e[0], e[1], false); tick();
       return c;
     },
+    gestureWith: (h, hint, stepper) => test.gesture(h, hint, null, stepper), drawOn: (h, q) => T[h].draw(q, V0),
     hint: h => { const q = T[h].hint(); return hintValid(q) ? { path: q.path, ms: hintMs(q) } : null; },
     state: h => T[h].state(), sparks: h => T[h].sparks, dead: h => T[h].dead, layerPixels: h => T[h].layerPixels(),
     px, pdiff, diff: (a, b) => pdiff(px(a), px(b)),
