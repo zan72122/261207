@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import { readPack, writePack } from './lib/pack.mjs'; import { cached, meshSDF } from './lib/sdf.mjs'; import { sim, upsample, gridMesh } from './lib/cloth.mjs';
+import * as THREE from 'three'; import { readPack, writePack } from './lib/pack.mjs'; import { cached, meshSDF } from './lib/sdf.mjs'; import { sim, upsample, gridMesh } from './lib/cloth.mjs'; import { hemSkirt } from './hem.mjs';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), D = Math.PI / 180, TAU = Math.PI * 2; const ss = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 let seed = 5; const R = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const FAST = process.argv.includes('fast'), T0 = Date.now(), log = (s) => console.log(((Date.now() - T0) / 1e3).toFixed(1) + 's', s);
@@ -74,4 +74,5 @@ if (want('ruffle')) { const nu = 1500, nv = 22, X = new Float64Array(nu * nv * 3
   const col = (x, y, z, o) => { let d = S.s(x, y, z) - .003, hit = false; o[3] = 0; if (d < 0) { S.grad(x, y, z, g); o[0] = g[0]; o[1] = g[1]; o[2] = g[2]; o[3] = -d; hit = true; } const dx = x - cx(y), dz = z - cz(y), r = Math.hypot(dx, dz), th = Math.atan2(dx, dz); if (y < topY(th)) { const e = bodR(th, y) + .0025 - r; if (e > o[3] && e < .05) { o[0] = dx / r; o[1] = 0; o[2] = dz / r; o[3] = e; hit = true; } } return hit; };
   sim({ nu, nv, closed: true, X, lu: () => LU, lv: () => LV, pin: (i, j) => j === 0, collide: col, steps: FAST ? 10 : 60, iters: 9, bend: .08, damp: .9, shear: .1, g: 4 }); put('ruffle', gridMesh(X, nu, nv, true, LU, LV, false)); log('ruffle'); }
 if (PART.length) { const { readPack } = await import('./lib/pack.mjs'); const old = readPack('public/dress.bin'); const Q = { pos: 'q16', nor: 'n8', tang: 'n8', uv: 'q16', idx: 'u32' }; for (const [k, m] of Object.entries(old)) if (!out[k]) { out[k] = { attrs: Object.fromEntries(Object.entries(m.attrs).map(([a, v]) => [a, { ...v, q: Q[a] }])), meta: m.meta }; } }
+if (out.skirt && (want('skirt') || PART.includes('hem'))) { const uv = out.skirt.attrs.uv.a; let W = 0; while (Math.abs(uv[W * 2 + 1] - uv[1]) < 1e-7) W++; hemSkirt(out.skirt, W); }
 writePack('public/dress.bin', out);
