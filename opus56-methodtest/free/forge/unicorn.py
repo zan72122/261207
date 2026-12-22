@@ -69,8 +69,6 @@ def mane(c, H, a, n, seed=5):
     for i in range(24):  # 尾
         u = i / 23; g = rg.normal(0, 1, 3) * [.012, .010, .020]; sp = rg.normal(0, .22); L = rg.uniform(.72, .98)
         lock(np.array([-.775, 1.045, 0]) + g * .8, [[-1, .55, sp * .3], [-1, .05, sp * .7], [-.55, -.9, sp + .10], [-.25, -1, sp * .6 + .08], [-.30, -1, .1 + sp * .2], [-.85, -.55, .25 + sp]], L, rg.uniform(.016, .024), rg.uniform(.8, 1.3), Z, k=.010, m=13, nn=38)
-    for x, z in ((-.795, .108), (-.705, -.108), (.100, -.108)):  # 距毛
-        for i in range(9): an = rg.uniform(.35, 1.65) * np.pi; lock([x + .02 * np.cos(an) - .008, .165, z + .02 * np.sin(an)], [[np.cos(an) * .8 - .3, -.2, np.sin(an) * .8], [np.cos(an) * .4 - .3, -1, np.sin(an) * .4], [np.cos(an) * .9 - .4, -.8, np.sin(an) * .9]], rg.uniform(.055, .085), .0085, .5, Z, m=6, nn=12, k=.008)
     return c
 if __name__ == '__main__':
     h = float(sys.argv[1]) if len(sys.argv) > 1 else .005; c, H, a, n, tip = horse(); mane(c, H, a, n); print(len(c.seg), 'segments'); f = bake(c, [-1.35, -.02, -.42], [.95, 1.95, .42], h); P, I = polygonize(f); print(len(P), len(I)); mesh('t_uni', P, I, N=fnormals(f, P))
