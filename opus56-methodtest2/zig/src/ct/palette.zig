@@ -30,8 +30,8 @@ pub const ice_far = c.lch(0.880, 0.040, 228);
 pub const ice_cloud = c.lch(0.880, 0.045, 230);
 pub const water_through = c.lch(0.800, 0.080, 205);
 // ---- 人物 ----
-pub const skin = c.lch(0.815, 0.060, 53);
-pub const skin_blush = c.lch(0.735, 0.105, 25);
+pub const skin = c.lch(0.840, 0.046, 50);
+pub const skin_blush = c.lch(0.745, 0.098, 22);
 pub const skin_shadow = c.lch(0.700, 0.080, 42);
 pub const lid_line = c.lch(0.480, 0.085, 32);
 pub const liner = c.lch(0.260, 0.030, 40);

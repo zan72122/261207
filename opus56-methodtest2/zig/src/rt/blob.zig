@@ -195,6 +195,7 @@ pub const Mesh = struct {
         for (oct, m.nrm.items) |*o, q| o.* = v.octEnc(v.norm(q));
         const nn = bd.n_nodes.load(.monotonic);
         const nb = em.n.load(.monotonic);
+        try ac.canon(ac.TriBlock, gpa, nodes[0..nn], blocks[0..nb]);
         var h: Header = .{ .kind = .tri, .nprim = @intCast(nt), .nvert = @intCast(m.pos.items.len), .nnode = nn, .nblock = nb, .lo = all.lo, .hi = all.hi };
         h.o_node = al(@sizeOf(Header));
         h.o_block = al(h.o_node + nn * @sizeOf(ac.Node));
@@ -284,6 +285,7 @@ pub const Curves = struct {
         try bd.run(4);
         const nn = bd.n_nodes.load(.monotonic);
         const nb = em.n.load(.monotonic);
+        try ac.canon(ac.SegBlock, gpa, nodes[0..nn], blocks[0..nb]);
         var h: Header = .{ .kind = .seg, .nprim = @intCast(nt), .nvert = @intCast(c.pts.items.len), .nnode = nn, .nblock = nb, .lo = all.lo, .hi = all.hi };
         h.o_node = al(@sizeOf(Header));
         h.o_block = al(h.o_node + nn * @sizeOf(ac.Node));

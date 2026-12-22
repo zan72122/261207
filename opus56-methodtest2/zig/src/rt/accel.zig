@@ -220,6 +220,43 @@ pub fn Builder(comptime Emit: type, comptime leaf_max: u32) type {
     };
 }
 
+/// 並列構築は木の形こそ同じだが、番号がスレッドの到着順になる。
+/// 根から辿って番号を振り直し、焼くたびに同じバイト列にする(兄弟が隣り合うので走査にも良い)。
+pub fn canon(comptime Blk: type, gpa: std.mem.Allocator, nodes: []Node, blocks: []Blk) !void {
+    const on = try gpa.dupe(Node, nodes);
+    defer gpa.free(on);
+    const ob = try gpa.dupe(Blk, blocks);
+    defer gpa.free(ob);
+    const st = try gpa.alloc([2]u32, nodes.len);
+    defer gpa.free(st);
+    var sp: usize = 1;
+    st[0] = .{ 0, 0 };
+    var nn: u32 = 1;
+    var nb: u32 = 0;
+    while (sp > 0) {
+        sp -= 1;
+        const q = st[sp];
+        var nd = on[q[0]];
+        nd.pad = @splat(0);
+        for (&nd.child) |*c| {
+            if (c.* == EMPTY) continue;
+            if (c.* & LEAF != 0) {
+                blocks[nb] = ob[c.* & ~LEAF];
+                if (@hasField(Blk, "pad")) blocks[nb].pad = @splat(0);
+                c.* = LEAF | nb;
+                nb += 1;
+            } else {
+                st[sp] = .{ c.*, nn };
+                sp += 1;
+                c.* = nn;
+                nn += 1;
+            }
+        }
+        nodes[q[1]] = nd;
+    }
+    std.debug.assert(nn == nodes.len and nb == blocks.len);
+}
+
 pub const Ray = struct {
     o: V,
     d: V,

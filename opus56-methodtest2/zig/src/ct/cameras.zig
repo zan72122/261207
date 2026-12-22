@@ -7,7 +7,8 @@ fn hp(comptime d: [3]f32) [3]f32 {
 }
 pub const cams = [_]Cam{
     .{ .name = "hall", .eye = .{ 58, 168, 760 }, .at = .{ -14, 176, -60 }, .fov = 38, .aspect = 1.6, .ev = 0 },
-    .{ .name = "portrait", .eye = hp(.{ 38, 1.5, 78 }), .at = hp(.{ -1.5, -7.0, 3 }), .fov = 28, .aspect = 0.8, .aper = 0.5, .ev = 0 },
+    .{ .name = "portrait", .eye = hp(.{ 38, 1.5, 78 }), .at = hp(.{ -1.5, -7.0, 3 }), .fov = 28, .aspect = 0.8, .aper = 0.28, .ev = 0 },
+    .{ .name = "meet", .eye = .{ -12, 138, 420 }, .at = .{ -4, 141, 12 }, .fov = 19.5, .aspect = 1.5, .aper = 0.35, .ev = 0 },
     // 検査用
     .{ .name = "front", .eye = hp(.{ 0, -1, 90 }), .at = hp(.{ 0, -1, 0 }), .fov = 17, .aspect = 0.8 },
     .{ .name = "side", .eye = hp(.{ 90, -1, 2 }), .at = hp(.{ 0, -1, 2 }), .fov = 17, .aspect = 0.8 },

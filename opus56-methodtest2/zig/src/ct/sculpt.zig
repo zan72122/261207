@@ -149,7 +149,7 @@ pub fn uhead(comptime T: type, p: vm.P3(T)) T {
     // 顔の稜(頬骨の線)
     d = vm.smin(d, sd.cone(T, h, .{ 5.0, -3.4, 14 }, .{ 3.3, -3.9, 27 }, 1.15, 0.6), 1.0);
     // 眼: くぼみ・まぶた・眼球
-    d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 6.8, -0.8, 12.0 }), .{ 1.9, 2.1, 3.3 }), 0.8);
+    d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 7.0, -0.8, 12.0 }), .{ 1.35, 1.7, 2.9 }), 1.2);
     d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 5.0, -1.0, 12.0 }), .{ 1.45, 1.50, 2.25 }), 0.3);
     // 眉の稜
     d = vm.smin(d, sd.cone(T, h, .{ 5.1, 1.2, 8.8 }, .{ 5.95, 1.55, 12.2 }, 0.75, 0.72), 0.6);
@@ -189,10 +189,10 @@ pub fn unieye(comptime T: type, p: vm.P3(T)) T {
     d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 6.72, -0.92, 12.95 }), .{ 0.28, 0.20, 0.24 }), 0.04);
     // 伏し目: 一回り大きな殻を、弓なりの面で切って上下のまぶたにする
     const bow = eb.z * eb.z * sp(T, 0.085);
-    const cutu = eb.y + bow - eb.z * sp(T, 0.10) - sp(T, 0.52);
-    const cutl = -eb.y + bow + eb.z * sp(T, 0.05) - sp(T, 0.98);
-    d = vm.smin(d, vm.smax(sd.ellipsoid(T, eb, .{ 2.02, 2.05, 2.95 }), -cutu, 0.10), 0.05);
-    d = vm.smin(d, vm.smax(sd.ellipsoid(T, eb, .{ 1.90, 1.92, 2.80 }), -cutl, 0.10), 0.05);
+    const cutu = eb.y + bow - eb.z * sp(T, 0.12) - sp(T, 0.22);
+    const cutl = -eb.y + bow + eb.z * sp(T, 0.05) - sp(T, 0.90);
+    d = vm.smin(d, vm.smax(sd.ellipsoid(T, eb, .{ 1.92, 2.00, 2.95 }), -cutu, 0.10), 0.05);
+    d = vm.smin(d, vm.smax(sd.ellipsoid(T, eb, .{ 1.76, 1.80, 2.70 }), -cutl, 0.10), 0.05);
     // 二重の溝
     const cr = @abs(cutu - sp(T, 0.62));
     d += vm.exp(-cr * cr * sp(T, 90)) * sp(T, 0.10);

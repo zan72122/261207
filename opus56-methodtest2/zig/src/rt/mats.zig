@@ -304,9 +304,9 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, bounce: u32) Surf {
             const dy = 11.5 - @abs(g.q[1]);
             const ed = @min(dx, dy) + 0.5 * wav;
             const rim = gauss(ed - 1.5, 0.75);
-            const inner = 1 - 0.20 * gauss(ed, 3.4);
+            const inner = 1 - 0.12 * gauss(ed, 3.4);
             const lum = (0.98 + 0.24 * id) * (1 + 0.16 * layer + 0.55 * bub + 0.14 * wav) * inner + 0.34 * rim;
-            const edge = 0.30 + 0.70 * sstep(0.30, 0.95, nzv);
+            const edge = 0.58 + 0.42 * sstep(0.30, 0.95, nzv);
             // 澄んだ煉瓦は青く、曇った煉瓦は白い
             const clr = 0.55 * sstep(0.50, 0.05, id + 0.20 * wav);
             const tc = v.lerp(v.s(1), v.lerp(v.s(1), pal.ice_through, 0.85), @max(clr, 1 - edge));
@@ -649,7 +649,7 @@ fn shadeSkin(s: *Surf, g: *const Geom, bounce: u32) void {
     }
     s.op = .{ .base = c, .f0 = v.s(f0 * spec), .alpha = alpha * alpha * 1.9, .sheen = @as(V, pal.skin) * v.s(0.07 * pore) };
     s.base = c;
-    s.rad = .{ 0.068, 0.034, 0.022 };
+    s.rad = .{ 0.058, 0.033, 0.023 };
 }
 
 /// 眼球: uv[0] = 視軸からの角度(rad)、uv[1] = 周方向
