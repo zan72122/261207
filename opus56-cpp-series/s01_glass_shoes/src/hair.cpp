@@ -63,11 +63,6 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
           float k1=smooth(.05f,.28f,s)*(fly?.55f:.93f);vec3 x=mix(a,q,k1);x+=vec3(noise(vec3(s*22,0,0)+seed),noise(vec3(s*22,5,0)+seed),noise(vec3(s*22,0,5)+seed))*(.0011f+(fly?.007f:0)*smooth(0,.2f,s))*smooth(0,.05f,s)*fz;(void)ph;
           float D=F(x);float mn=.0008f+.0035f*smooth(.02f,.08f,s);if(D<mn&&i>1)x+=F.grad(x)*(mn-D);pts.push_back(x);}
         float tone=sat(.5f*c.tone+.28f*sb.tone+.22f*r.f());C.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),tone);}});Curves o;for(auto&p:parts)o.append(p);return o;});
-  // ---- braids: from each temple round to the back of the head, fibres laid along a 3-strand plait
-  Curves br=cachedC("rope2",[&]{Curves o;Rng r(5);for(int sg=-1;sg<=1;sg+=2){std::vector<vec3> ax;std::vector<vec3> key={{.42f,7.42f,.74f},{.64f,7.36f,.50f},{.78f,7.20f,.14f},{.73f,7.06f,-.28f},{.48f,6.96f,-.62f},{.04f,6.90f,-.78f}};
-      int n=120;for(int i=0;i<n;i++){vec3 q=catmull(key,i/float(n-1));q.x*=sg;vec3 p=hfm.X.pt(q);float u=i/float(n-1);for(int k=0;k<8;k++){float D=F(p);p-=F.grad(p)*(D-mix(.010f,.0290f,smooth(0.f,.24f,u)));}ax.push_back(p);}for(int k=0;k<4;k++){auto q=ax;for(int i=1;i+1<n;i++)ax[i]=(q[i-1]+q[i]*2+q[i+1])*.25f;}
-      float L=0;for(int i=1;i<n;i++)L+=length(ax[i]-ax[i-1]);float per=.047f;int NF=gDetail<.8f?1800:5600;for(int s=0;s<2;s++)for(int k=0;k<NF;k++){vec2 d=uniDisk({r.f(),r.f()});float own=r.f(-.25f,.25f);vec3 sd(r.f()*50,r.f()*50,r.f()*50);bool fly=r.f()<.03f;std::vector<vec3> pts;int M=150;for(int i=0;i<=M;i++){float t=i/float(M);vec3 c=catmull(ax,t),T=normalize(catmull(ax,std::min(1.f,t+.01f))-catmull(ax,std::max(0.f,t-.01f)));vec3 N=F.grad(c);N=normalize(N-T*dot(N,T));vec3 B=cross(T,N);float ph=2*PI*(t*L/per)+PI*s;float g=smooth(-.02f,.30f,t);float R=.0082f*mix(.50f,1.f,g)*mix(1.f,.82f,t);
-            float spread=1+1.6f*(1-smooth(0,.16f,t));float a=own+t*L/per*3.6f;vec2 q(d.x*std::cos(a)-d.y*std::sin(a),d.x*std::sin(a)+d.y*std::cos(a));vec3 p=c+B*((std::cos(ph)*R+q.x*R*.98f)*spread)+N*(std::sin(ph)*R*.86f*g+q.y*R*.90f*mix(.45f,1.f,g));p+=vec3(noise(vec3(t*26,0,0)+sd),noise(vec3(t*26,4,0)+sd),noise(vec3(t*26,0,4)+sd))*(fly?.0042f:.0009f);pts.push_back(p);}o.strand(pts,[&](float){return rad*1.02f;},r.f(),.30f+.45f*r.f());}}return o;});
   // ---- side-swept front locks framing the face, curling onto the chest
   Curves fl=cachedC("flock4",[&]{Curves o;Rng r(1234);const VoxSDF&B=F;struct G{float side;std::vector<vec3> k;float len,ph,wl,amp,R;int n;float tone;};std::vector<G> gs;
       auto add=[&](float sg,std::vector<vec3> k,float len,float ph,float wl,float amp,float R,float n,float tone){for(auto&q:k)q.x=q.x*sg;gs.push_back({sg,k,len,ph,wl,amp,R,int(n*(gDetail<.8f?360:1100)),tone});};
@@ -95,5 +90,5 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
   // peach fuzz on cheeks/jaw/arms is far below pixel size except at grazing silhouettes: skip here
   Material m;m.name="hair";m.kind=MK::HAIR;m.eval=[](const Hit&h,Surf&s){float tone=h.A.w,r=h.A.z,t=h.uv.x;vec3 c=mix(oklch(.36f,.052f,54),oklch(.60f,.078f,68),sat(tone*.95f+.18f*(r-.5f)));c=mix(oklch(.31f,.042f,50),c,smooth(0.f,.18f,t));c=mix(c,oklch(.68f,.082f,72),.35f*smooth(.55f,1.f,t));s.base=c;s.hairSigma=hairSigmaFromColor(c,.3f);s.hairBm=.20f;s.hairBn=.28f;};int mh=S.mat(m);
   tuckUnderSleeves({&main,&fl});
-  S.add(main,mh);S.add(br,mh);S.add(fl,mh);S.add(ws,mh);printf("hair %zu segs\n",main.I.size()+br.I.size()+ws.I.size());
+  S.add(main,mh);S.add(fl,mh);S.add(ws,mh);printf("hair %zu segs\n",main.I.size()+ws.I.size());
 }
