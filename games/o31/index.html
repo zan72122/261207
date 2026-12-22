@@ -325,6 +325,7 @@ function childDNA(p) {
 const GRAV = 9.8, WOOD = 620, KE = 2.7e7, R0 = 0.0125, PIPE = 1.95;
 const GOLD = 2.39996;
 
+let TRUNK = 3;
 class Tree {
   constructor(o) {
     const N = this.N = o.cap + 24;
@@ -333,7 +334,7 @@ class Tree {
     this.n = 0; this.gAge = 0; this.born = W.t; this.by = 0;
     const F = k => { for (const s of k.split(' ')) this[s] = new Float64Array(N); };
     const I = k => { for (const s of k.split(' ')) this[s] = new Int16Array(N); };
-    I('par kM kL ord');                         // 親・つづきの枝・わき枝・枝の次数
+    I('par kM kL ord sn sd');                   // 親・つづきの枝・わき枝・枝の次数・生えたときの木の大きさと葉の種（葉をそっくり生やしなおせる）
     F('a0 c0 dz g he th w L LT LF r rT k');         // 休みの角度・面内の割合・奥行き・成長曲がり・しなり・その速さ・長さ・目標・最終・太さ・目標・ばね
     F('phi ang px py tx ty z0 z1');             // 計算した姿勢（木の根もとが原点）
     F('Vw Vx Vy cx cy');                        // 空間速度・速度の積
@@ -374,7 +375,7 @@ class Tree {
     this.bud[i] = 1;
     this.px[i] = this.tx[i] = p < 0 ? 0 : this.tx[p]; this.py[i] = this.ty[i] = p < 0 ? 0 : this.ty[p];
     this.z0[i] = this.z1[i] = p < 0 ? 0 : this.z1[p];
-    this.fol.sprout(i, this.n);
+    this.sn[i] = this.n; this.sd[i] = floor(rnd() * 32767); this.fol.sprout(i);
     this.dirty = true;
     return i;
   }
@@ -567,7 +568,7 @@ class Tree {
     const keep = i => !(this.wither[i] >= 2 && this.kM[i] < 0 && this.kL[i] < 0);
     for (let i = 0; i < n; i++) map[i] = keep(i) ? j++ : -1;
     if (j === n) return;
-    const arrs = ['par', 'kM', 'kL', 'ord', 'a0', 'c0', 'dz', 'g', 'he', 'th', 'w', 'L', 'LT', 'LF', 'r', 'rT', 'k', 'phi', 'ang', 'px', 'py', 'tx', 'ty', 'z0', 'z1', 'Vw', 'Vx', 'Vy', 'cx', 'cy', 'dd', 'm', 'lm', 'lt', 'ca', 'wnd', 'fx', 'fy', 'sh', 'ovx', 'ovy', 'vig', 'lit', 'eb', 'age', 'snow', 'str', 'wither', 'la', 'lmass', 'litN', 'aoN', 'stop', 'bud'];
+    const arrs = ['par', 'kM', 'kL', 'ord', 'sn', 'sd', 'a0', 'c0', 'dz', 'g', 'he', 'th', 'w', 'L', 'LT', 'LF', 'r', 'rT', 'k', 'phi', 'ang', 'px', 'py', 'tx', 'ty', 'z0', 'z1', 'Vw', 'Vx', 'Vy', 'cx', 'cy', 'dd', 'm', 'lm', 'lt', 'ca', 'wnd', 'fx', 'fy', 'sh', 'ovx', 'ovy', 'vig', 'lit', 'eb', 'age', 'snow', 'str', 'wither', 'la', 'lmass', 'litN', 'aoN', 'stop', 'bud'];
     for (const a of arrs) { const A = this[a]; for (let i = 0; i < n; i++) if (map[i] >= 0) A[map[i]] = A[i]; }
     for (let i = 0; i < j; i++) {
       if (this.par[i] >= 0) this.par[i] = map[this.par[i]];
@@ -586,11 +587,11 @@ class Tree {
   //  ばねと減衰・風の抵抗・指のばねは陰的に入れるので、かたい幹と細い小枝が混ざっても破綻しない。
   prep() {     // 1フレームに1回：質量・ばね・風
     const { n, m, L, r, k, ca, wnd, tx, ty, la, lmass, lm, snow, c0 } = this;
-    const E = KE / this.dna.flex / pow(this.yf || 0.52, 3.7);      // 見た目はほっそりでも、若木はしっかり立つ
+    const ir = 1 / max(r[0], 0.01), E = KE / this.dna.flex / pow(this.yf || 0.52, 3.7);      // 見た目はほっそりでも、若木はしっかり立つ
     for (let i = 0; i < n; i++) {
       const R = r[i], l = max(L[i], 0.03);
       m[i] = WOOD * PI * R * R * l + lmass[i] + snow[i] * (0.10 + 5.5 * R) * l * 2.2;
-      let ki = E * R * R * R * R / max(l, 0.06);
+      let ki = E * R * R * R * R / max(l, 0.06) * (1 + TRUNK * sstep(0.30, 0.80, R * ir));      // 幹と太い枝は、としをとった木の芯でかたい
       if (this.n < 30) ki *= lerp(2.4, 1, this.n / 30);
       if (i === 0) ki *= 2.5;
       k[i] = ki + 0.02;
@@ -748,7 +749,11 @@ class Foliage {
     return i;
   }
   // 新しい節に葉と花芽をつける
-  sprout(node, n) {
+  sprout(node) {          // おなじ種からは、いつでもおなじ葉が生える
+    const T = this.tree, keep = rngState; rngState = (Math.imul(T.sd[node] + 1, 0x9E3779B1) ^ T.sn[node]) >>> 0;
+    this.sprout1(node, T.sn[node]); rngState = keep;
+  }
+  sprout1(node, n) {
     const T = this.tree, d = T.dna, small = T.mother ? 1 : 1.0;
     const ls = d.leafSize * lerp(0.125, 0.315, sstep(3, 130, n)) * small;
     const base = d.leafKind * 2;
@@ -783,6 +788,16 @@ class Foliage {
   }
   move(i, j) {
     for (const k of ['node', 'type', 'on', 'cell', 'dead', 't', 'off', 'da', 'z', 'size', 'r1', 'r2', 'grow', 'cool', 'psi', 'psv', 'dew', 'lt', 'ao', 'mag', 'cA']) this[k][j] = this[k][i];
+  }
+  // つづきから始めるとき：葉と花を、その季節のひらきぐあいに
+  wake(s) {
+    const old = sstep(45, 170, this.tree.n);
+    for (let i = 0; i < this.n; i++) {
+      const a = this.r1[i], b = this.r2[i];
+      const o = this.type[i] ? s > 0.05 + a * 0.20 && s < 0.66 + b * 0.32 : s > 0.02 + (0.12 + a * 0.46) * old && s < 2.38 + b * 0.55 || this.tree.n < 8;
+      this.on[i] = o ? 1 : 0; this.grow[i] = o ? 1 : 0; this.cool[i] = 0;
+      if (this.tree.r[this.node[i]] > 0.040 + 0.02 * b) { this.dead[i] = 2; this.on[i] = this.grow[i] = 0; }
+    }
   }
   // 太くなった枝の葉は落ち、描く順（奥→手前）を整える
   tidy() {
@@ -1471,9 +1486,11 @@ const INK = (a = 1) => cssOK(0.27, 0.045, 300, a);
 function drawBirdSprites(id, o) {
   const back = (d = 0, a = 1) => cssOK(o.back[0] + d, o.back[1], o.back[2], a), bel = (d = 0, a = 1) => cssOK(o.belly[0] + d, o.belly[1], o.belly[2], a);
   // 体：足もとが原点、右むき。1単位＝鳥の背たけ
-  sprite(id + 'B', 150, 140, 0.5, 0.92, 118, g => {
+  sprite(id + 'L', 40, 36, 0.40, 0.14, 118, g => {        // 足：つけ根が原点
     g.strokeStyle = cssOK(0.45, 0.05, 40); g.lineWidth = 0.035;
-    for (const x of [-0.02, 0.09]) { g.beginPath(); g.moveTo(x, -0.16); g.lineTo(x + 0.02, 0.0); g.stroke(); g.beginPath(); g.moveTo(x + 0.08, 0.005); g.lineTo(x - 0.03, 0.005); g.stroke(); }
+    for (const x of [-0.055, 0.055]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 0.02, 0.18); g.stroke(); g.beginPath(); g.moveTo(x + 0.08, 0.185); g.lineTo(x - 0.03, 0.185); g.stroke(); }
+  });
+  sprite(id + 'B', 150, 140, 0.5, 0.92, 118, g => {
     const f = o.fat || 1;
     g.save(); g.translate(0.0, -0.43); g.rotate(-0.42);
     const gr = g.createLinearGradient(-0.05, -0.32, 0.06, 0.34); gr.addColorStop(0, back(0.05)); gr.addColorStop(0.42, back()); gr.addColorStop(0.60, bel(-0.02)); gr.addColorStop(1, bel(-0.10));
@@ -2955,15 +2972,16 @@ function part(c, name, px, py, a, k, kx = 1, ky = 1, L = litAt, al = 1) {
 function pose(c, x, y, r, d) { c._x = x; c._y = y; c._r = r; c._d = d; c._c = cos(r); c._s = sin(r); }
 function drawBird(b) {
   const h = birdH(b) * b.z * (1 + 0.05 * b.fluff), k = b.k, air = b.flap > 0.35, L0 = lightAt(b.x, b.y + h * 0.5, 1.15), L = [L0[0], L0[1], L0[2]], D = [L[0] * 0.78, L[1] * 0.80, L[2] * 0.86];
-  const fly = b.s === 'fly' && !b.test, bob = b.sleep ? 0.015 * sin(W.t * 1.7 + b.pit * 9) : 0, pitch = fly ? clamp(b.vy * 0.10, -0.35, 0.35) * b.dir : 0;
+  const fly = b.s === 'fly' && !b.test, bob = b.sleep ? 0.015 * sin(W.t * 1.7 + b.pit * 9) : 0, cr = b.cr = (b.cr || 0) + ((fly ? sat((hypot(b.vx, b.vy) - 0.35) / 1.3) : 0) - (b.cr || 0)) * 0.14, pitch = fly ? (clamp(b.vy * 0.10, -0.35, 0.35) - 0.40 * cr) * b.dir : 0;     // 飛ぶあいだは体をねかせて、足をたたむ
   const rot = fly ? pitch : b.ba * 0.30 + b.lean - b.eat * 0.24 * b.dir;
   pose(b, b.x, b.y, rot, b.dir);
   const wv = sin(b.ph), wy_ = lerp(-0.75, 1.05, 0.5 + 0.5 * wv);
   part(b, k + 'T', -0.30, 0.30 + bob, 0.32 + b.tail * 0.6 - (fly ? 0.38 : 0), h, 1, fly ? 1.5 : 1, L);
   if (air) part(b, k + 'O', 0.10, 0.60, -0.25, h, 0.95, wy_, D, sat(b.flap * 2));
+  part(b, k + 'L', 0.04, 0.18, -0.9 * cr, h, 1, 1 - 0.78 * cr, L);
   part(b, k + 'B', 0, 0, 0, h, 1 + 0.10 * b.sleep, 1 + bob - 0.03 * b.sleep, L);
   const hx = 0.20 - 0.05 * b.sleep + 0.09 * b.eat, hy = 0.70 - 0.06 * b.sleep + bob + 0.03 * b.chirp - 0.15 * b.eat;
-  part(b, k + (b.sleep > 0.5 ? 'S' : 'H'), hx, hy, b.head + 0.32 * b.chirp - 0.95 * b.eat, h, 1, 1, L);
+  part(b, k + (b.sleep > 0.5 ? 'S' : 'H'), hx + 0.05 * cr, hy - 0.02 * cr, b.head + 0.32 * b.chirp - 0.95 * b.eat + 0.36 * cr, h, 1, 1, L);
   if (b.carry === 1) spr('fstem', b._x + b._d * h * 0.62, b._y + h * 0.72, PI / 2 * b._d + 0.2, h * 0.7, h * 0.7, 0.62 * L[0], 0.42 * L[1], 0.28 * L[2]);
   else if (b.carry === 2) spr('f2b', b._x + b._d * h * 0.62, b._y + h * 0.70, 0, h * 0.13, h * 0.13, 0.95 * L[0], 0.28 * L[1], 0.25 * L[2]);
   if (air) part(b, k + 'O', 0.04, 0.56, 0, h, 1, wy_, L, sat(b.flap * 2)); else part(b, k + 'W', 0.10, 0.53 + bob, 0.06 + 0.10 * b.fluff, h, 1, 1, L);
@@ -3714,26 +3732,34 @@ function bindInput() {
 //  13. おぼえておく ── とじても、つづきの森へ帰ってこられる
 // ═════════════════════════════════════════════════════════════
 const SAVE_KEY = 'ohisama-ippon-no-ki-v1', SAVE_ON = !QS.get('seed') && !QS.get('test') || !!QS.get('save');
-const SV_F = ['a0', 'c0', 'dz', 'g', 'he', 'L', 'LT', 'LF', 'r', 'rT', 'vig', 'lit', 'eb', 'age', 'str'], SV_I = ['par', 'kM', 'kL', 'ord', 'stop', 'bud'];
+const SV_F = ['a0', 'c0', 'dz', 'g', 'he', 'L', 'LT', 'LF', 'r', 'rT', 'vig', 'lit', 'eb', 'age', 'str', 'th'], SV_I = ['par', 'kM', 'kL', 'ord', 'stop', 'bud', 'sn', 'sd'];
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); };
 const unb64 = t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
 const r4 = v => round(v * 1e4) / 1e4;
 function packTree(T) {
   const n = T.n, f = new Float32Array(n * SV_F.length), q = new Int16Array(n * SV_I.length);
   SV_F.forEach((k, j) => { for (let i = 0; i < n; i++) f[j * n + i] = T[k][i]; }); SV_I.forEach((k, j) => { for (let i = 0; i < n; i++) q[j * n + i] = T[k][i]; });
-  return { n, x: T.x, q: T.q, dna: T.dna, cap: T.cap, m: T.mother ? 1 : 0, reach: T.reach, vig: T.vigor, ns: T.nodeScale, pi: T.pi, ga: T.gAge, h: T.hollow, f: b64(new Uint8Array(f.buffer)), i: b64(new Uint8Array(q.buffer)) };
+  return { n, x: T.x, q: T.q, dna: T.dna, cap: T.cap, m: T.mother ? 1 : 0, reach: T.reach, vig: T.vigor, ns: T.nodeScale, pi: T.pi, ga: T.gAge, h: T.hollow, f: b64(new Uint8Array(f.buffer)), i: b64(new Uint8Array(q.buffer)),
+    fr: T.fruits.filter(f => !f.gold).map(f => [f.node, r4(f.t), r4(f.len), r4(f.grow), r4(f.rip), r4(f.size), r4(f.rate), r4(f.dropAt), r4(f.hue), W.year - f.year]) };
 }
-function unpackTree(s) {
+// S をわたすと、その季節の葉と実をつけた姿で帰ってくる
+function unpackTree(s, S) {
   const n = s.n; if (!(n > 0 && n <= s.cap + 24 && s.cap <= 430)) throw new Error('tree');
   const U = new Tree({ x: s.x, q: s.q, dna: s.dna, mother: !!s.m, cap: s.cap, reach: s.reach, vigor: s.vig, nodeScale: s.ns });
   U.pi = s.pi; U.gAge = s.ga; U.by = groundY(s.x, s.q); if (s.h !== undefined && s.h !== null) U.hollow = s.h;
-  const f = new Float32Array(unb64(s.f).buffer), q = new Int16Array(unb64(s.i).buffer); if (f.length !== n * SV_F.length || q.length !== n * SV_I.length) throw new Error('size');
-  SV_F.forEach((k, j) => { for (let i = 0; i < n; i++) { const v = f[j * n + i]; if (!isFinite(v)) throw new Error('nan'); U[k][i] = v; } });
-  SV_I.forEach((k, j) => { for (let i = 0; i < n; i++) U[k][i] = q[j * n + i]; });
+  const f = new Float32Array(unb64(s.f).buffer), q = new Int16Array(unb64(s.i).buffer); const nf = f.length / n, nq = q.length / n; if (nf < SV_F.length - 1 || nq < SV_I.length - 2) throw new Error('size');
+  SV_F.forEach((k, j) => { if (j >= nf) return; for (let i = 0; i < n; i++) { const v = f[j * n + i]; if (!isFinite(v)) throw new Error('nan'); U[k][i] = v; } });
+  SV_I.forEach((k, j) => { for (let i = 0; i < n; i++) U[k][i] = j < nq ? q[j * n + i] : k === 'sn' ? i + 1 : i * 7919 % 32767; });
   for (let i = 0; i < n; i++) if (U.par[i] >= i || U.kM[i] >= n || U.kL[i] >= n) throw new Error('order');
-  U.n = n; for (let i = 0; i < n; i++) { U.th[i] = U.w[i] = U.snow[i] = U.lm[i] = U.sh[i] = U.wither[i] = 0; U.lt[i] = 1; U.litN[i] = U.aoN[i] = 1; }
-  U.fol.n = 0; for (let i = 0; i < n; i++) U.fol.sprout(i, i + 1); U.prep(); U.step(1 / 240); U.step(1 / 240);
+  U.n = n; U.yf = lerp(0.52, 1, sstep(2, 170, n)); for (let i = 0; i < n; i++) { U.w[i] = U.snow[i] = U.lm[i] = U.sh[i] = U.wither[i] = 0; U.lt[i] = 1; U.litN[i] = U.aoN[i] = 1; }
+  U.fol.n = 0; for (let i = 0; i < n; i++) U.fol.sprout(i);
+  const th0 = U.th.slice(0, n); U.k.fill(1); U.step(1e-5); U.th.set(th0); U.w.fill(0); U.step(1e-5); U.th.set(th0); U.w.fill(0); U.fx.fill(0); U.fy.fill(0);      // 姿勢だけを計算しなおす
   let top = 0.1, a = 0, b = 0; for (let i = 0; i < n; i++) { top = max(top, U.ty[i]); a = min(a, U.tx[i]); b = max(b, U.tx[i]); } U.top = top; U.xmin = a; U.xmax = b; U.cym = top * 0.5;
+  if (!isFinite(top + a + b + U.tx[n - 1] + U.ty[n - 1]) || s.dna.hSpring === undefined) throw new Error('shape');
+  if (S !== undefined) {
+    U.fol.wake(S - floor(S / 4) * 4); U.fol.tidy(); U.fol.update(1 / 60, new Float32Array(U.fol.cap * LEAF_STRIDE + LEAF_STRIDE), 0); U.prep();      // 葉の重さも最初から
+    for (const f of s.fr || []) if (f[0] < n && f.every(isFinite)) U.fruits.push({ node: f[0], t: f[1], len: f[2], a: 0, v: 0, grow: f[3], rip: f[4], sun: U.lit[f[0]], size: f[5], rate: f[6], dropAt: f[7], hue: f[8], x: U.wpx(f[0], f[1]), y: U.wpy(f[0], f[1]), avx: 0, avy: 0, year: floor(S / 4) - f[9], claimed: null });
+  }
   return U;
 }
 // ひとつの丘ぜんぶ（木・花・芽・遠くの木・巣・季節）
@@ -3746,11 +3772,12 @@ function packLand() {
   };
 }
 function unpackLand(o) {
-  const L = o.trees.map(unpackTree); if (!L.length) throw new Error('empty');
+  const S0 = +o.S || 0.06; W.year = floor(S0 / 4); W.s = S0 - W.year * 4; W.dS = 0;      // 葉と実は季節を見て決まるので、先に季節を合わせる
+  const L = o.trees.map(t => unpackTree(t, S0)); if (!L.length) throw new Error('empty');
   newGame(L[0].dna); trees.length = 0; for (const T of L) trees.push(T); trees.sort((a, b) => a.q - b.q);
   FOREST.land = o.land || 0; setLand(FOREST.land); FOREST.full = o.full ? 1 : 0; FOREST.fest = 0; FOREST.goldT = 5;
-  W.S = +o.S || 0.06; W.year = floor(W.S / 4); W.s = W.S - W.year * 4; W.forest = +o.forest || 0; W.snow = +o.snow || 0; V.viewH = clamp(+o.vh || 1.72, 1.72, 10.2);
-  W.sun.x = clamp(o.sx, 0.05, 0.95) * V.W; W.sun.y = clamp(o.sy, 0.05, 0.6) * V.H; W.sun.px = W.sun.x; W.sun.py = W.sun.y;
+  W.S = S0; W.year = floor(W.S / 4); W.s = W.S - W.year * 4; W.forest = +o.forest || 0; W.snow = +o.snow || 0; V.viewH = clamp(+o.vh || 1.72, 1.72, 10.2);
+  W.sun.x = clamp(+o.sx || 0.3, 0.05, 0.95) * V.W; W.sun.y = clamp(+o.sy || 0.25, 0.05, 0.6) * V.H; W.sun.px = W.sun.x; W.sun.py = W.sun.y;
   for (const f of o.flora || []) flora.push({ x: f[0], q: f[1], kind: f[2], size: f[3], hue: f[4], g: 0, ph: rr(0, TAU), rnd: rnd(), b: 0, bv: 0 }); flora.sort((a, b) => a.q - b.q);
   for (const s of o.seed || []) seedlings.push({ x: s.x, q: s.q, dna: s.dna, g: 0.5, h: rr(0.28, 0.5), ph: 0, b: 0, bv: 0, rnd: rnd(), age: 9 });
   farTrees.length = 0; for (const f of o.far || []) farTrees.push({ k: f[0], X: f[1], s: f[2], slot: f[3], g: f[4], r: f[5], flip: f[6], dy: f[7], rate: f[8], old: f[9], home: f[10] }); farSort();
