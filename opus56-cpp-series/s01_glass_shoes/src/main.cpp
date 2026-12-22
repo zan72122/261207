@@ -1,0 +1,43 @@
+// main.cpp — scene assembly, lighting, shot list, CLI
+#include "world.h"
+#include "human.h"
+#include <map>
+#include <sys/stat.h>
+static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
+struct Shot{Camera c;const char*desc;};
+static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.62f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
+  m["full"]={C({.15f,1.28f,4.45f},{-.12f,.86f,0},32,1920,1080,.006f),"全景"};
+  m["furn"]={C({.55f,1.25f,1.6f},{1.6f,1.0f,-1.2f},38,1000,900,0),"窯"};m["shelf"]={C({-.6f,1.6f,.6f},{-.75f,1.6f,-2.9f},36,1200,900,0),"棚"};m["bench"]={C({.9f,1.35f,2.5f},{1.9f,.70f,.95f},30,1200,900,0),"作業台"};m["floor"]={C({.35f,.62f,3.0f},{.45f,.03f,1.45f},26,1500,1000,.003f),"床の靴"};
+  m["shoe"]={C({.42f,.42f,.95f},{.02f,.05f,.02f},24,1500,1000,.002f),"靴の試験"};
+  return m;}
+// oriented area light helper: centre c, aimed at t, half extents hu x hv
+static QuadLight& area(Scene&s,vec3 c,vec3 t,float hu,float hv,vec3 L,float spread){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);auto&q=s.quad(c,u*hu,v*hv,L,false,spread);if(dot(q.n,d)<0){q.n=-q.n;std::swap(q.u,q.v);}return q;}
+static void lights(World&w){Scene&s=w.s;
+  // SUN: low afternoon light through the arched window, back left -> rim light, and the rays that the crystal bends onto the floor
+  s.sun.dir=normalize(vec3(-E("SX",.62f),E("SY",.44f),-E("SZ",.52f)));s.sun.sinA=.0052f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.050f,74,E("SI",15.f));
+  // window sky portals (cool)
+  s.quad({ROOM_L-.40f,1.95f,-1.60f},{0,0,-.98f},{0,1.10f,0},lightcol(.030f,240,E("WI",2.6f)),false);
+  s.quad({-1.02f,1.85f,ROOM_ZB-.42f},{.88f,0,0},{0,.98f,0},lightcol(.030f,236,E("BI",2.2f)),false);
+  // furnace mouths: proxies for the glowing chamber (mirrors and glass see the real chamber)
+  const vec3 FC(1.92f,0,-1.72f),FF=normalize(vec3(-.46f,0,.89f)),FS=normalize(cross(vec3(0,1,0),FF));
+  {auto&q=s.quad(FC+vec3(0,1.15f,0)+FF*.90f,FS*.20f,vec3(0,.18f,0),lightcol(.135f,58,E("FI",34.f)),false);if(dot(q.n,FF)<0){q.n=-q.n;std::swap(q.u,q.v);}q.proxy=true;q.caustic=true;}
+  {auto&q=s.quad(FC+vec3(0,.40f,0)+FF*.95f,FS*.22f,vec3(0,.18f,0),lightcol(.145f,54,E("GI",15.f)),false);if(dot(q.n,FF)<0){q.n=-q.n;std::swap(q.u,q.v);}q.proxy=true;}
+  // KEY: large soft north window behind the camera, left (off frame); FILL: dim room bounce, right
+  area(s,{E("KX",-2.35f),E("KY",2.35f),E("KZ",3.3f)},{-.05f,1.05f,.1f},E("KS",.62f),.80f,lightcol(E("KC",.018f),E("KH",70),E("KI",9.f)),.6f);
+  area(s,{2.6f,2.2f,4.6f},{0,.8f,0},1.1f,.9f,lightcol(.045f,288,E("CI",.50f)),1.f);
+  s.env=[](vec3 d){vec3 sky=mix(lightcol(.028f,82,3.4f),lightcol(.045f,240,2.3f),smooth(-.02f,.35f,d.y));vec3 gr=lightcol(.045f,140,.9f);return mix(gr,sky,smooth(-.06f,.05f,d.y));};
+  s.haze=E("HZ",.010f);s.hazeCol=oklch(.96f,.02f,80);s.hazeTop=6;
+  auto T=[&](vec3 c,float r){s.causticTargets.push_back({c,r});};T(gShoeWorn.x.pt({.11f,.06f,0}),.155f);T(gShoeHeld.x.pt({.11f,.06f,0}),.155f);
+  for(vec3 c:{vec3(.40f,.07f,1.48f),vec3(.78f,.07f,1.70f),vec3(1.16f,.07f,1.40f),vec3(-.10f,.07f,1.86f)})T(c,.19f);
+}
+int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;o.maxDepth=40;float ex=-1;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};
+    if(a=="--shot")shot=nx();else if(a=="--parts")parts=nx();else if(a=="--spp")o.spp=atoi(nx().c_str());else if(a=="--scale")o.scale=atof(nx().c_str());else if(a=="--out")o.out=nx();else if(a=="--crop"){o.cx0=atof(nx().c_str());o.cy0=atof(nx().c_str());o.cx1=atof(nx().c_str());o.cy1=atof(nx().c_str());}
+    else if(a=="--detail")gDetail=atof(nx().c_str());else if(a=="--exposure")ex=atof(nx().c_str());else if(a=="--time")o.timeLimit=atof(nx().c_str());else if(a=="--photons")o.photons=atof(nx().c_str());else if(a=="--photonr")o.photonR=atof(nx().c_str());else if(a=="--adaptive")o.adaptive=atof(nx().c_str());else if(a=="--cache")gCache=nx();else if(a=="--post")mode="post";else if(a=="--bloom")o.bloom=atof(nx().c_str());else if(a=="--depth")o.maxDepth=atoi(nx().c_str());else if(a=="--data")gData=nx();else if(a=="--nodenoise")o.denoise=false;else if(a=="--clamp")o.clamp=atof(nx().c_str());
+    else {printf("unknown %s\n",a.c_str());return 1;}}
+  mkdir(gCache.c_str(),0755);auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot].c;if(ex>0)c.exposure=ex;
+  if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
+  World w;buildMaterials(w);
+  auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
+  if(has("prin"))buildPrincess(w,0);
+  if(has("room"))buildWorkshop(w);if(has("tool"))buildTools(w);if(has("shoe"))buildShoes(w);
+  lights(w);renderScene(w.s,c,o);return 0;}
