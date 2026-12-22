@@ -56,7 +56,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
     vec3 fd=normalize(vec3(.86f,.36f,.10f)),pn=normalize(vec3(.0f,.46f,-.82f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr=gCandy-fd*.13f;
     for(int it=0;it<6;it++){armIK(H,".R",wi.pt(wr),wd({-.25f,-.85f,.45f}),wd(fd),wd(pn));H.solve();vec3 c=padWorld(H,pt)*.5f+(padWorld(H,pi)+padWorld(H,pm))*.25f;wr+=gCandy-c;if(it==5)printf("pinch centre error %.4f m\n",length(c-gCandy));}}
   // left hand: open palm in her lap, holding the other sweets
-  if(!test){vec3 fd=normalize(vec3(.86f,.06f,.26f));vec3 pn=normalize(vec3(-.08f,.90f,.44f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr(-.205f,.535f,.045f);armIK(H,".L",wi.pt(wr),wd({-.30f,-.55f,-.75f}),wd(fd),wd(pn));curl(H,".L",2,14,20,12,3);curl(H,".L",3,16,22,13,0);curl(H,".L",4,18,24,14,-2);curl(H,".L",5,20,26,15,-5);curl(H,".L",1,25,10,8,-10);}
+  if(!test){vec3 fd=normalize(vec3(.86f,.06f,.26f));vec3 pn=normalize(vec3(-.08f,.90f,.44f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr(-.205f,.535f,.045f);armIK(H,".L",wi.pt(wr),wd({-.30f,-.55f,-.75f}),wd(fd),wd(pn));curl(H,".L",2,14,20,12,3);curl(H,".L",3,16,22,13,0);curl(H,".L",4,18,24,14,-2);curl(H,".L",5,20,26,15,-5);curl(H,".L",1,-10,10,8,-30);}
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}

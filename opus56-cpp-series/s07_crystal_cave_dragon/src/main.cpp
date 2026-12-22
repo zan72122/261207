@@ -26,7 +26,7 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   // second warm source from the dragon's side (light scattered by the rose crystals)
   aim(s,{1.75f,1.95f,1.75f},face,.42f,.42f,lightcol(.034f,60,E("RI",57.f)),.4f);
   // a small warm card for the open hand of sweets, which her own sleeve and arm shade from the key
-  aim(s,{1.2f,1.45f,1.9f},{-.09f,.57f,.07f},.22f,.22f,lightcol(.022f,330,E("HI",95.f)),.18f);
+  aim(s,{1.2f,1.45f,1.9f},{-.09f,.57f,.07f},.22f,.22f,lightcol(.022f,330,E("HI",130.f)),.18f);
   // EYE LIGHT: small bright card placed by the mirror law so that its reflection sits in the upper iris for the close-up camera
   {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;float az=E("LA",8.f)*PI/180,el=E("LE",8.f)*PI/180;aim(s,e+vec3(std::cos(el)*std::cos(az),std::sin(el),std::cos(el)*std::sin(az))*2.1f,e,.32f,.40f,lightcol(.020f,75,E("EI",44.f)),.6f,true);}
   {vec3 e=dragonEyes();aim(s,e+normalize(vec3(E("DLX",-.70f),.43f,.58f))*1.9f,e,.20f,.24f,lightcol(.030f,80,E("DI",70.f)),.6f,true);}
@@ -46,7 +46,7 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   glow({1.8f,2.6f,-9.2f},.090f,225,E("BI",26.f));glow({-3.0f,3.3f,-5.7f},.100f,315,E("AI",20.f));glow({3.5f,1.0f,-5.2f},.110f,340,E("PI1",7.f));
   glow({1.3f,1.1f,-6.6f},.10f,205,1.6f);glow({-1.0f,.7f,-5.6f},.10f,330,.8f); /* depth */
   glow({gCandy.x-.035f,gCandy.y+.075f,gCandy.z+.085f},.050f,75,.030f); /* a spark of light on the sweet */
-  glow({.07f,.70f,.50f},.030f,75,E("PL",.20f)); /* fills the shadowed palm of sweets */
+  glow({.07f,.70f,.50f},.030f,75,E("PL",.40f)); /* fills the shadowed palm of sweets */
   glow({-1.95f,1.05f,-2.15f},.12f,285,.9f);glow({-1.05f,.55f,-2.05f},.10f,215,.45f); /* behind the clear crystals */
   glow({2.45f,.42f,-1.0f},.13f,312,.55f);glow({-2.35f,.34f,.15f},.13f,300,.40f);glow({1.02f,.10f,-.12f},.06f,190,.035f);glow({1.55f,.28f,-1.75f},.08f,15,.13f);glow({-.95f,.30f,-2.3f},.10f,210,.45f);glow({.35f,.3f,-2.9f},.08f,85,.40f);glow({-3.4f,1.5f,-1.5f},.13f,310,.7f);glow({3.8f,1.9f,-2.3f},.13f,320,.7f);glow({-1.62f,.10f,.95f},.12f,75,.05f);glow({-1.75f,.25f,2.75f},.13f,295,.12f);glow({2.3f,.2f,2.55f},.10f,205,.10f);
   s.env=[](vec3 d){return mix(lightcol(.030f,85,2.5f),lightcol(.050f,245,4.5f),smooth(.1f,.9f,d.y));};
