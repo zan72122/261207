@@ -53,7 +53,7 @@ void buildWraps(World&w){Scene&S=w.s;Princess&P=princess();Human&H=P.H;DressData
         vec2 f(fract(q.x/.025f)-.5f,fract(q.y/.025f+.5f*((int)std::floor(q.x/.025f)&1))-.5f);d=std::min(d,length(f)*.025f-.0011f);}
       if(e<.078f)d=1e9f;{float w=.0050f*std::sin((q.x+q.y)*2*PI/.034f);d=std::min(d,std::fabs(e-.086f-w)-.0012f);d=std::min(d,std::fabs(e-.086f+w)-.0012f);d=std::min(d,std::fabs(e-.0745f)-.0014f);d=std::min(d,std::fabs(e-.0975f)-.0008f);}
       float px=h.pix;float g=smooth(px*.6f+.0002f,-px*.4f-.0002f,d);
-      s.base=oklch(.335f+.03f*nn,.078f,212);s.rough=.75f;s.spec=.25f;s.sheen=oklch(.74f,.085f,205)*(.85f+.35f*nn);s.sheenRough=.26f;s.n=bump(h.ns,h.po,.0012f,[](vec3 v){return .00016f*fbm(v*240.f,2);});
+      s.base=oklch(.335f+.03f*nn,.078f,212);s.rough=.75f;s.spec=.25f;s.sheen=oklch(.74f,.085f,205)*(.85f+.35f*nn);s.sheenRough=.26f;s.n=bump(h.ns,h.po,.0012f,[](vec3 v){return .00005f*fbm(v*420.f,2);});
       if(g>0){float th=.75f+.25f*std::sin((q.x*std::cos(ang)+q.y*std::sin(ang))*2*PI/.0011f*(px<.0004f?1:0));s.base=mix(s.base,oklch(.84f,.105f,84)*th,g);s.metal=.45f*g;s.rough=mix(s.rough,.36f,g);s.sheen=s.sheen*(1-g);s.spec=mix(s.spec,1.f,g);}};
     S.add(th,S.mat(tv));S.add(under,mLin);
     plant("throwfurA6",th,1100000,11,.042f,.62f,[&](vec3 p,vec3 n,vec2 uv){vec3 e=vec3((uv.x-.5f)*1.6f,-.9f,(uv.y-.5f)*1.2f);(void)n;return normalize(e+vec3(fbm(p*9.f,2),0,fbm(p*9.f+vec3(5),2))*.9f);},[](vec3 p,vec2 uv){float e=std::min(std::min(uv.x,1-uv.x)*1.36f,std::min(uv.y,1-uv.y)*.74f);e+=.006f*fbm(p*40.f,2);return e>.062f?0.f:mix(1.f,.55f,smooth(.03f,.062f,e));});}
