@@ -25,12 +25,14 @@
 ## 3. 顔（目・まぶた・まつ毛・髪）
 | 採用したこと | 出典 |
 |---|---|
-| 瞼裂の長さ約 23–28mm、高さ約 8–12mm、MRD1 3.5±0.8mm。本作は計測値で幅 27.4mm・高さ 12.1mm（上端は資料の上限付近） | [PMC10371930](https://pmc.ncbi.nlm.nih.gov/articles/PMC10371930/) / [PMC5586704](https://pmc.ncbi.nlm.nih.gov/articles/PMC5586704/) |
+| 瞼裂の長さ約 23–28mm、高さ約 8–12mm、MRD1 3.5±0.8mm。本作は計測値で幅 27.4mm・高さ 12.1mm（高さは資料の上限をわずかに超える） | [PMC10371930](https://pmc.ncbi.nlm.nih.gov/articles/PMC10371930/) / [PMC5586704](https://pmc.ncbi.nlm.nih.gov/articles/PMC5586704/) |
 | 二重の幅：正面視で見えるまぶたの板（pretarsal show）は平均 2.3〜4.0mm、二重線の高さ 4〜7mm 程度（民族差・測定法の差が大きい） | [PMC4536062](https://pmc.ncbi.nlm.nih.gov/articles/PMC4536062/) / [PMC5665901](https://pmc.ncbi.nlm.nih.gov/articles/PMC5665901) / [Univ. Malaya の3D計測](https://eprints.um.edu.my/18989/1/The_Prevalence_of_Double_Eyelid_and_the_3D_Measurement_of_Orbital_Soft_Tissue_in_Malays_and_Chinese.pdf) |
 | まつ毛：上 90–160本（5–6列）、下 75–80本（3–4列）、上 7–8mm、下 5–6mm | [NCBI Bookshelf NBK537278](https://www.ncbi.nlm.nih.gov/books/NBK537278/) / [Wikipedia: Eyelash](https://en.wikipedia.org/wiki/Eyelash) |
 | 頭髪：平均約 223本/cm²（175–300）、太さ 80µm 台（集団により差） | [PubMed 6626463](https://pubmed.ncbi.nlm.nih.gov/6626463) / [BioNumbers 116431](https://bionumbers.hms.harvard.edu/bionumber.aspx?id=116431) / [PMC7035527](https://pmc.ncbi.nlm.nih.gov/articles/PMC7035527) |
+| 目頭の作り：涙丘は目頭にある小さな桃色のふくらみ、その外側に結膜の三日月形のひだ（半月ひだ） | [Wikipedia: Lacrimal caruncle](https://en.wikipedia.org/wiki/Lacrimal_caruncle) / [Wikipedia: Plica semilunaris](https://en.wikipedia.org/wiki/Plica_semilunaris_of_conjunctiva) / [Univ. of Michigan Kellogg Eye Center](https://kellogg.umich.edu/theeyeshaveit/anatomy/external-eye.html) |
+| まぶたの縁は厚さ約 2mm で、内側の角が眼球に触れている（本作では縁の裏から結膜の膜を張って眼球につないだ） | [PMC3077527](https://pmc.ncbi.nlm.nih.gov/articles/PMC3077527) / [NCBI Bookshelf NBK482304](https://www.ncbi.nlm.nih.gov/books/NBK482304/) |
 
-虹彩径 11.8mm 相当という比率は未確認。上まつ毛の本数は 230 本を3本ずつの束で生やし、実物より多い（化粧をした目の見え方に合わせた）。頭髪は約10万本（編み込みと小房を含めて曲線 676 万線分）で、9本ずつの細い束（ウィスプ）→副束→房という階層。
+涙丘の寸法（約 3mm）、眼球と角膜の曲率、虹彩径 11.8mm 相当という比率は未確認。まつ毛は最長 10.2mm で資料より長い（演出）。上まつ毛の本数は 230 本を3本ずつの束で生やし、実物より多い（化粧をした目の見え方に合わせた）。頭髪は約10万本（編み込みと小房を含めて曲線 676 万線分）で、9本ずつの細い束（ウィスプ）→副束→房という階層。
 
 ## 4. 籠
 | 採用したこと | 出典 |
