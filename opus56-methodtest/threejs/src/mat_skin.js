@@ -49,7 +49,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  float wet=smoothstep(.0022,.0,abs(length((vec2(ax,p.y)-vec2(.0300,1.5449))/vec2(1.,.46))-.0118))*step(.118,p.z);rough=mix(rough,.2,wet*.6);
  // 2ローブ鏡面 + SSS 拡散
  Lit a=lightStd(vW,N,Ng,V,rough,mix(vec3(.030),vec3(.045),lip));vec3 sp2=vec3(0.);
- float kv=keyOcc(vW+Ng*.0015+uKeyDir*.0015)<.001?1.:0.;sp2=uKeyCol*specGGX(N,V,uKeyDir,rough*.62,vec3(.028))*kv*step(0.,dot(Ng,uKeyDir));
+ float ko=keyOcc(vW+Ng*.0015+uKeyDir*.0015),kv=ko<.001?1.:0.;{float hw=max(smoothstep(.045,.068,ax),smoothstep(1.462,1.445,p.y))*step(ax,.2);a.diff+=step(.001,ko)*step(0.,dot(Ng,uKeyDir))*uKeyCol/PI*max(dot(N,uKeyDir),0.)*hw*exp(-pow(ko/.009,2.))*.55;}sp2=uKeyCol*specGGX(N,V,uKeyDir,rough*.62,vec3(.028))*kv*step(0.,dot(Ng,uKeyDir));
  vec3 spec=mix(a.spec,sp2,.18)+a.spec*nail*.5;
  // 産毛のにじみ(グレージング)
  float nv=max(dot(N,V),0.);vec3 diff=a.diff*(1.-.028);spec+=a.diff*pow5(1.-nv)*.10*vec3(1.,.93,.86)*(1.-lip);
@@ -58,7 +58,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  {float th=keyOcc(vW-Ng*.0022);float back=max(0.,-dot(N,uKeyDir)*.8+.2);vec3 T=exp(-th/vec3(.0062,.0021,.0012));diff+=uKeyCol/PI*back*T*.55*thin;}
  for(int i=0;i<2;i++){float th=envOcc(i,vW-Ng*.0022);float back=max(0.,-dot(N,uEnvDir[i])*.8+.2);vec3 T=exp(-th/vec3(.0062,.0021,.0012));diff+=uEnvCol[i]/PI*back*T*.4*thin;
   // 塞がれた方向から来るのは闇ではなく、照らされた肌・髪・布の照り返し(暖色)
-  float nl=max(dot(N,uEnvDir[i]),0.);float oc=envOcc(i,vW+Ng*.003+uEnvDir[i]*.003);diff+=uEnvCol[i].g/PI*nl*step(.003,oc)*vec3(.62,.36,.27)*(1.-thin*.5);}
+  float nl=max(dot(N,uEnvDir[i]),0.);float oc=envOcc(i,vW+Ng*.0015+uEnvDir[i]*.003);float hw=max(smoothstep(.045,.068,ax),smoothstep(1.462,1.445,p.y))*step(ax,.2);float tr=hw*exp(-pow(oc/.022,2.))*.94;/* 肌に沿う数本の髪は光を通す */diff+=step(.003,oc)*nl/PI*mix(uEnvCol[i].g*vec3(.60,.38,.30)*(1.-thin*.5),uEnvCol[i]*vec3(1.,.90,.80),tr);}
  {float dn=clamp(.42-.62*N.y,0.,1.)*smoothstep(1.62,1.40,p.y);diff+=uKeyCol/PI*vec3(.120,.070,.052)*dn;}
  emitSss(spec,diff,min(alb,vec3(.95)),1.-.55*nail-.35*lip,vW);
 #endif
