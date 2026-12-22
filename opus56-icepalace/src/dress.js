@@ -27,7 +27,7 @@ void surfS(vec2 uv,out vec3 P,out vec3 U,out vec3 V){float x=uv.x*${C}.-.5,y=cla
 // ギャザーのひだ: 腰で細かく、裾へ向かって大きく合流する。返り値=(高さ, d/du, d/dv)
 float ph(vec2 q){return 6.28318*(19.*q.x)+1.3*sin(6.28318*3.*q.x+.8)+.9*sin(6.28318*5.*q.x+2.1)+.55*sin(q.y*3.4+6.28318*2.*q.x)*q.y;}
 float fold(vec2 q){float p=ph(q),am=.62+.38*sin(6.28318*4.*q.x+1.7);float big=(cos(p)+.26*cos(2.*p+.9*sin(q.y*2.+q.x*25.)))*mix(.0030,.0215,smoothstep(0.,1.,pow(q.y,.75)))*mix(.7,am+.25,q.y);float sm=cos(p*2.+1.9*sin(6.28318*7.*q.x))*.0042*smoothstep(.62,.02,q.y)*smoothstep(0.,.03,q.y);return big+sm;}
-void skirt(vec2 uv,float off,float fk,out vec3 P,out vec3 N,out vec3 Tn,out float h){vec3 U,V;surfS(uv,P,U,V);N=normalize(cross(V,U));h=fold(uv);float eu=.0008,ev=.004;float hu=(fold(uv+vec2(eu,0.))-fold(uv-vec2(eu,0.)))/(2.*eu),hv=(fold(uv+vec2(0.,ev))-fold(uv-vec2(0.,ev)))/(2.*ev);float d=h*fk+off;P+=N*d;U+=N*hu*fk;V+=N*hv*fk;N=normalize(cross(V,U));Tn=normalize(V);h=h/mix(.0062,.024,smoothstep(0.,1.,uv.y));}
+void skirt(vec2 uv,float off,float fk,out vec3 P,out vec3 N,out vec3 Tn,out float h){vec3 U,V;surfS(uv,P,U,V);N=normalize(cross(V,U));h=fold(uv);float eu=.0008,ev=.004;float hu=(fold(uv+vec2(eu,0.))-fold(uv-vec2(eu,0.)))/(2.*eu),hv=(fold(uv+vec2(0.,ev))-fold(uv-vec2(0.,ev)))/(2.*ev);float tp=smoothstep(.006,.075,uv.y),d=h*fk*tp+off*mix(.45,1.,tp);hu*=tp;P+=N*d;P.y-=.0045*exp(-uv.y*uv.y*900.);/* 付け根では重なりもひだも帯の下へ収まる */U+=N*hu*fk;V+=N*hv*fk;N=normalize(cross(V,U));Tn=normalize(V);h=h/mix(.0062,.024,smoothstep(0.,1.,uv.y));}
 `;
 export function buildDress(pk, P, parent) {
   const cp = pk.f32('cloth.par'), C = Math.round(cp[0]), R = Math.round(cp[1]), rv = cp[2], H = cp[3], cone = cp.slice(4, 11), x0 = pk.f32('cloth.x'), pin0 = pk.f32('cloth.pin'), rw = pk.f32('cloth.rw');
