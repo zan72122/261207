@@ -17,11 +17,11 @@ float hairlineY(float phiDeg){static const float a[][2]={{0,7.17f},{18,7.155f},{
 float scalpMask(vec3 Q){if(Q.y<5.9f)return -1;float ph=std::atan2(std::fabs(Q.x),Q.z-.25f)*180/PI;return Q.y-hairlineY(ph);} // >0 inside, dm
 struct Path{std::vector<vec3> p;};
 constexpr float PART=-.10f; // parting offset (her right)
-static Path march(vec3 root,vec3 n,vec3 Q,float len,int steps,float lift,Rng&r,bool jitter,float frontness,bool wisp=false){ // world space
-  const VoxSDF&F=bodyField();HeadFrame&h=hf();float st=len/steps;Path o;vec3 p=root-n*.0015f;float s=Q.x>PART?1.f:-1.f;float jt=jitter?1.f:0.f;vec3 d=normalize(n*.7f+normalize(h.X.vec({s*.35f,.15f,-.75f})));float lay=.0045f+lift;o.p.push_back(p);
+static Path march(vec3 root,vec3 n,vec3 Q,float len,int steps,float lift,Rng&r,bool jitter,float frontness,float split=1){ // world space
+  const VoxSDF&F=bodyField();HeadFrame&h=hf();float st=len/steps;Path o;vec3 p=root-n*.0015f;float s=Q.x>PART?1.f:-1.f;float jt=jitter?1.f:0.f;vec3 d=normalize(n*.7f+normalize(h.X.vec({s*split*.35f,.15f,-.75f})));float lay=.0045f+lift;o.p.push_back(p);
   for(int i=1;i<=steps;i++){float t=i*st;vec3 q=h.I.pt(p);float up=smooth(6.75f,7.75f,q.y);float zf=smooth(-.55f,.9f,q.z);
     // combing field in head space: back & away from the parting on top, sweeping down at the sides
-    vec3 c(s*(.60f*up+.06f)*smooth(-.1f,.5f,std::fabs(Q.x-PART)+t*3),-(1.02f-up)*1.05f-.04f,-(.95f*up+.62f*zf*(1-up)+.02f)*smooth(-.55f,.15f,q.z));
+    vec3 c(s*split*(.60f*up+.06f)*smooth(-.1f,.5f,std::fabs(Q.x-PART)+t*3),-(1.02f-up)*1.05f-.04f,-(.95f*up+.62f*zf*(1-up)+.02f)*smooth(-.55f,.15f,q.z));
     if(q.y<6.5f){ // free fall : front locks stay ahead of the shoulder, the rest falls behind
       c=vec3(s*.05f,-1,mix(-.06f,.20f,frontness)*smooth(6.5f,5.7f,q.y));}
     float D0=F(p);vec3 g0=F.grad(p);float ex=std::max(0.f,D0-lay-.004f);vec3 hug=g0*(-std::min(.85f,ex*42.f)*smooth(5.0f,6.3f,q.y));
@@ -29,7 +29,7 @@ static Path march(vec3 root,vec3 n,vec3 Q,float len,int steps,float lift,Rng&r,b
     d=normalize(mix(d,want,q.y>6.4f?.50f:.26f)+vec3(r.n(),r.n(),r.n())*(.012f*jt));p+=d*st;
     float L=lay*smooth(0,.045f,t)+.0012f;float D=F(p);if(D<L){vec3 g=F.grad(p);p+=g*(L-D);d=normalize(d-g*std::min(0.f,dot(d,g))*.9f);}
     o.p.push_back(p);}
-  (void)wisp;return o;}
+  return o;}
 static vec3 at(const Path&p,float t){return catmull(p.p,t);}
 // hair that would pierce the puff sleeves is tucked under them: a strand ends where it first crosses the cloth
 static void tuckUnderSleeves(std::vector<Curves*> cs){if(gDress.sleeves.empty())return;RTCDevice dv=rtcNewDevice(nullptr);RTCScene sc=rtcNewScene(dv);for(auto&m:gDress.sleeves){RTCGeometry g=rtcNewGeometry(dv,RTC_GEOMETRY_TYPE_TRIANGLE);auto*v=(float*)rtcSetNewGeometryBuffer(g,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,12,m.P.size());for(size_t i=0;i<m.P.size();i++){v[i*3]=m.P[i].x;v[i*3+1]=m.P[i].y;v[i*3+2]=m.P[i].z;}auto*f=(unsigned*)rtcSetNewGeometryBuffer(g,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT3,12,m.F.size());for(size_t i=0;i<m.F.size();i++)for(int k=0;k<3;k++)f[i*3+k]=m.F[i][k];rtcCommitGeometry(g);rtcAttachGeometry(sc,g);rtcReleaseGeometry(g);}rtcCommitScene(sc);
@@ -91,8 +91,12 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
   Curves ws;{Rng r(77);for(int k=0;k<(gDetail<.8f?500:1300);k++){vec3 p,n,Q;int g=0;do{sample(r,p,n,Q);}while(!(scalpMask(Q)<.16f&&Q.z>.35f)&&++g<4000);bool lng=false;Rng rr(k/14+3);float L=lng?rr.f(.14f,.26f):r.f(.005f,.017f);float s=Q.x>PART?1:-1;std::vector<vec3> pts;vec3 x=p;vec3 d=normalize(n*.03f+hfm.X.vec(normalize(vec3(s*.45f,.25f,-.75f)))*.9f);float ph=rr.f(0,6.28f);int M=lng?26:9;for(int i=0;i<=M;i++){pts.push_back(x);float t=i/float(M);d=normalize(d+vec3(0,-1,0)*(lng?.16f:.05f)+hfm.X.vec(vec3(s*std::cos(t*9+ph),0,std::sin(t*9+ph)))*(lng?.10f:.02f)+vec3(r.n(),r.n(),r.n())*.035f);x+=d*(L/M);float D=F(x);float mn=lng?.004f:.0006f;if(!lng&&D>.0022f)x-=F.grad(x)*(D-.0022f);if(D<mn)x+=F.grad(x)*(mn-D);}ws.strand(pts,[&](float t){return rad*.8f*(1-.8f*t);},r.f(),.75f);}}
   // the parting: extra roots close to the line so that only a thin thread of scalp shows
   {Rng r(311);int N=gDetail<.8f?6000:20000;for(int k=0;k<N;k++){vec3 p,n,Q;int g=0;do{sample(r,p,n,Q);}while(!(std::fabs(Q.x-PART)<.085f&&std::fabs(Q.x-PART)>.006f&&Q.y>7.02f&&Q.z>-.35f)&&++g<9000);if(g>=9000)break;float L=r.f(.045f,.100f);Path pa=march(p,n,Q,L,14,.0012f*r.f(.5f,1.6f),r,true,0);ws.strand(pa.p,[&](float t){return rad*(1-.7f*smooth(.6f,1.f,t));},r.f(),.45f+.3f*r.f());}}
+  // the parting ends at the diadem: behind it the crown is combed straight back in one rounded layer, so no cleft shows in the silhouette
+  Curves cap;{int N=gDetail<.8f?6000:20000;std::vector<Curves> parts(32);pfor(32,[&](size_t b){Rng r(b*733+19);for(int k=0;k<N/32;k++){vec3 p,n,Q;int g=0;do{sample(r,p,n,Q);}while(!(std::fabs(Q.x-PART)<.62f&&Q.z<.74f&&Q.z>-.30f&&Q.y>7.0f)&&++g<9000);if(g>=9000)break;
+        float dx=std::fabs(Q.x-PART)/.62f;if(r.f()<dx*dx)continue;float L=r.f(.13f,.20f),tuck=envF("CAPL",.0170f)*(1-.45f*dx*dx)*r.f(.55f,1.12f);Path pa=march(p,n,Q,L,24,tuck,r,true,0,.45f*dx);float ph=r.f(0,6.28f);std::vector<vec3> pts=pa.p;for(size_t i=2;i<pts.size();i++)pts[i]+=hfm.X.vec(vec3(1,0,0))*(.0009f*std::sin(i*.55f+ph)*smooth(0,8,float(i)));
+        parts[b].strand(pts,[&](float t){return rad*(1-.7f*smooth(.6f,1.f,t));},r.f(),sat(.42f+.22f*noise(vec3(Q.x*9,2,0))+.22f*r.f()));}});for(auto&q:parts)cap.append(q);}
   // peach fuzz on cheeks/jaw/arms is far below pixel size except at grazing silhouettes: skip here
   Material m;m.name="hair";m.kind=MK::HAIR;m.eval=[](const Hit&h,Surf&s){float tone=h.A.w,r=h.A.z,t=h.uv.x;vec3 c=mix(oklch(.47f,.100f,43),oklch(.77f,.112f,59),sat(tone*.95f+.18f*(r-.5f)));c=mix(oklch(.43f,.085f,48),c,smooth(0.f,.12f,t));c=mix(c,oklch(.80f,.095f,62),.35f*smooth(.55f,1.f,t));s.base=c;s.hairSigma=hairSigmaFromColor(c,.3f);s.hairBm=.20f;s.hairBn=.28f;};int mh=S.mat(m);
   tuckUnderSleeves({&main,&fl});
-  S.add(main,mh);S.add(br,mh);S.add(fl,mh);S.add(ws,mh);printf("hair %zu segs\n",main.I.size()+br.I.size()+ws.I.size());
+  S.add(main,mh);S.add(br,mh);S.add(fl,mh);S.add(ws,mh);S.add(cap,mh);printf("hair %zu segs\n",main.I.size()+br.I.size()+ws.I.size());
 }
