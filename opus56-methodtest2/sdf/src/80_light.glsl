@@ -43,7 +43,7 @@ Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
 
 // 肌の下地の色（化粧込み）。q=頭部座標
 vec3 skinCol(vec3 q,vec3 p,float lid){
-  vec3 c=lch(.845,.052,52.); float ax=abs(q.x); vec3 a=vec3(ax,q.yz);
+  vec3 c=lch(.845,.052,46.); float ax=abs(q.x); vec3 a=vec3(ax,q.yz);
   c=mix(c,lch(.79,.085,28.),.55*exp(-(pow((ax-.040)/.017,2.)+pow((q.y+.031)/.013,2.)))*step(-.01,q.z));     // 頬の血色
   c=mix(c,lch(.80,.075,32.),.35*exp(-dot2((a-vec3(0,-.029,.038))/vec3(.009,.008,.012))));                     // 鼻先
   c=mix(c,lch(.80,.065,35.),.25*exp(-pow((q.y+.092)/.010,2.))*step(0.,q.z)*exp(-ax*ax/2e-4));
