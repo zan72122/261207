@@ -8,7 +8,7 @@ struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){
   std::map<std::string,Shot> m;
   auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({E("FX",.16f),E("FY",1.40f),E("FZ",4.25f)},{E("AX",.18f),E("AY",1.315f),0},E("FF",42),1920,1080,.004f,2.2f),"全景"};m["room"]=m["full"];m["scope"]={C({E("SX",2.05f),E("SY",2.02f),E("SZ",.62f)},{E("TX",1.47f),E("TY",1.99f),E("TZ",-.68f)},E("SF",34),1500,1200,.006f,2.2f),"真鍮の望遠鏡の寄り"};
+  m["full"]={C({E("FX",.16f),E("FY",1.40f),E("FZ",4.25f)},{E("AX",.18f),E("AY",1.315f),0},E("FF",42),1920,1080,.0012f,2.2f),"全景"};m["room"]=m["full"];m["scope"]={C({E("SX",2.05f),E("SY",2.02f),E("SZ",.62f)},{E("TX",1.47f),E("TY",1.99f),E("TZ",-.68f)},E("SF",34),1500,1200,.006f,2.2f),"真鍮の望遠鏡の寄り"};
   {vec3 c=PRINCESS_POS+vec3(.082f,1.502f,.060f);float a=E("QAZ",33)*PI/180;m["face"]={C(c+vec3(std::sin(a)*1.05f,E("QY",.0f),std::cos(a)*1.05f),c,E("QF",17.5f),1500,1500,.007f,2.2f),"顔の寄り"};m["face"].c.focus=.98f;}m["desk"]={C({-.9f,1.45f,1.6f},{-2.1f,.95f,-.6f},36,1200,900,0,2.2f),""};m["crate"]={C({.75f,.75f,2.3f},{.95f,.18f,.55f},30,1200,900,0,2.2f),""};m["shelf"]={C({-1.f,1.6f,-1.6f},{-1.4f,1.6f,-4.4f},40,1200,900,0,2.2f),""};
   // portrait of the princess with the jar; camera direction is given relative to her
   {vec3 c=PRINCESS_POS+vec3(.150f,1.43f,.10f);float a=E("PAZ",21)*PI/180;m["prin"]={C(c+vec3(std::sin(a)*1.95f,E("PY",.05f),std::cos(a)*1.95f),c,E("PF",24),1200,1500,.010f,2.2f),"プリンセスの寄り"};m["prin"].c.focus=1.90f;}

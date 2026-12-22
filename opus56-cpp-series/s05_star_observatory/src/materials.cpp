@@ -33,8 +33,8 @@ void buildMaterials(World&w){Scene&s=w.s;
   auto brass=[&](const char*n,float L,float C,float hue,float rough,float tarn){Material m;m.name=n;m.eval=[=](const Hit&h,Surf&s){vec3 p=h.po;
       float t=smooth(-.05f,.75f,fbm(p*7.f+vec3(h.ia.x*13),4)+.25f*fbm(p*31.f,2));float sm=fbm(p*vec3(19,11,19)+vec3(4),3);
       vec3 clean=oklch(L,C,hue),old=oklch(L-.16f,C*.90f,hue-9);s.base=mix(clean,old,sat(t*tarn));s.metal=1;s.specTint=vec3(1);
-      s.rough=clampf(rough+.10f*t*tarn+.05f*sm,.08f,.7f);s.aniso=.35f;
-      s.coat=.35f*(1-t*tarn);s.coatRough=.10f+.05f*sm;s.coatIor=1.45f;
+      s.rough=clampf(rough+.07f*t*tarn+.018f*sm,.08f,.7f);s.aniso=.35f;
+      s.coat=.35f*(1-t*tarn);s.coatRough=.10f+.02f*sm;s.coatIor=1.45f;
       if(h.pix<.0009f){float k=1-smooth(.0003f,.0009f,h.pix);s.n=bump(h.ns,p,std::max(.0001f,h.pix*.7f),[&](vec3 q){float r=.000022f*k*noise(q*900.f);float sc=noise(q*vec3(210,37,190)+vec3(9))-.62f;if(sc>0)r-=.00012f*k*sc;return r;});}};return s.mat(m);};
   w.mBrass=brass("brass",.865f,.100f,93,.180f,.42f);w.mBrassDark=brass("brassDark",.60f,.078f,82,.34f,.9f);
   {Material m;m.name="gold";m.eval=[](const Hit&h,Surf&s){s.base=oklch(.845f,.118f,84);s.metal=1;s.rough=.17f+.07f*fbm(h.po*90.f,2);};w.mGold=s.mat(m);}
