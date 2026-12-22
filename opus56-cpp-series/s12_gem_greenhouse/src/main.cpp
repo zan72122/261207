@@ -26,6 +26,8 @@ static void lights(World&w){Scene&s=w.s;
   // photographer's side: a large soft warm reflector camera-left for the face, and a small window-shaped eye light
   aim({-2.6f,2.9f,3.3f},{.30f,1.45f,.1f},.75f,.75f,lightcol(.012f,55,E("KI",24.f)),.4f);aim({-1.35f,1.98f,2.45f},{.31f,1.54f,.10f},.17f,.24f,lightcol(.012f,70,E("EI",55.f)),.16f);
   aim({2.4f,2.5f,4.8f},{.2f,1.1f,0},1.3f,1.0f,lightcol(.045f,285,E("FI",.55f)),1);
+  // a low reflector to the right of the camera: catches the harvest in the basket and the skirt folds
+  aim({1.55f,2.35f,2.55f},{.46f,.92f,.40f},.42f,.42f,lightcol(.018f,68,E("BI",15.f)),.22f);
   for(auto&q:s.quads){vec3 c(0,1.3f,-.8f);if(dot(c-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}}
   // sky with soft cumulus; warm towards the sun
   vec3 sd=s.sun.dir;s.env=[sd](vec3 d){float y=std::max(d.y,0.f);vec3 sky=mix(lightcol(.034f,220,2.3f),lightcol(.080f,250,1.25f),smooth(.0f,.75f,y));vec3 q=d/(.16f+y);float c=smooth(.02f,.55f,fbm(vec3(q.x*.75f,3.1f,q.z*.75f),5)+.10f);vec3 cl=mix(lightcol(.030f,72,3.9f),lightcol(.040f,275,1.8f),smooth(-.1f,.6f,fbm(vec3(q.x*.75f+.12f,3.4f,q.z*.75f),4)));sky=mix(sky,cl,c*smooth(.0f,.18f,y)*.85f);float g=std::max(0.f,dot(d,sd));sky+=lightcol(.045f,80,1.f)*(1.6f*std::pow(g,6.f)+7.f*std::pow(g,60.f));return mix(lightcol(.09f,130,.55f),sky,smooth(-.02f,.02f,d.y));};
