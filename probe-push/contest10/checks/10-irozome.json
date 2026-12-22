@@ -1,0 +1,754 @@
+{
+ "file": "10-irozome",
+ "date": "2026-12-22T20:23:12.254Z",
+ "quick": false,
+ "pass": true,
+ "results": [
+  {
+   "viewport": "1366x1024",
+   "kind": "idle35s",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3116
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.2999
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.2521
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.2964
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3009
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.257
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.2847
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "drops": 0,
+      "stir": 0,
+      "grabs": 0,
+      "dips": 0,
+      "hangs": 0,
+      "pats": 0,
+      "gusts": 0,
+      "pours": 0,
+      "knocks": 0,
+      "pulls": 0
+     },
+     "idle": {
+      "t": 0.849,
+      "sheep": 0.711,
+      "lamb": 0.281,
+      "duck": 0.312,
+      "cloud": 0.053,
+      "petal": 0.244,
+      "wave": 0.049,
+      "wind": 0.55
+     },
+     "world": {
+      "round": 0,
+      "season": 0,
+      "sky": 0,
+      "items": 0,
+      "hanks": [
+       [
+        "line",
+        0,
+        0
+       ],
+       [
+        "line",
+        0,
+        0
+       ]
+      ],
+      "float": 2,
+      "q": 0,
+      "ink": 0
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "drops": 0,
+      "stir": 0,
+      "grabs": 0,
+      "dips": 0,
+      "hangs": 0,
+      "pats": 0,
+      "gusts": 0,
+      "pours": 0,
+      "knocks": 0,
+      "pulls": 0
+     },
+     "idle": {
+      "t": 23.339,
+      "sheep": 0.736,
+      "lamb": 0.387,
+      "duck": 0.627,
+      "cloud": 0.143,
+      "petal": 0.154,
+      "wave": 0.061,
+      "wind": 0.274
+     },
+     "world": {
+      "round": 0,
+      "season": 0,
+      "sky": 0,
+      "items": 0,
+      "hanks": [
+       [
+        "line",
+        0,
+        0
+       ],
+       [
+        "line",
+        0,
+        0
+       ]
+      ],
+      "float": 2,
+      "q": 3,
+      "ink": 0
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1366x1024",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3145
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "drops": 0,
+      "stir": 0,
+      "grabs": 0,
+      "dips": 0,
+      "hangs": 0,
+      "pats": 0,
+      "gusts": 0,
+      "pours": 0,
+      "knocks": 0,
+      "pulls": 0
+     },
+     "idle": {
+      "t": 1.074,
+      "sheep": 0.709,
+      "lamb": 0.284,
+      "duck": 0.315,
+      "cloud": 0.054,
+      "petal": 0.032,
+      "wave": 0.035,
+      "wind": 0.547
+     },
+     "world": {
+      "round": 0,
+      "season": 0,
+      "sky": 0,
+      "items": 0,
+      "hanks": [
+       [
+        "line",
+        0,
+        0
+       ],
+       [
+        "line",
+        0,
+        0
+       ]
+      ],
+      "float": 2,
+      "q": 3,
+      "ink": 0
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "drops": 0,
+      "stir": 0,
+      "grabs": 0,
+      "dips": 0,
+      "hangs": 0,
+      "pats": 0,
+      "gusts": 0,
+      "pours": 0,
+      "knocks": 0,
+      "pulls": 0
+     },
+     "idle": {
+      "t": 4.714,
+      "sheep": 0.689,
+      "lamb": 0.332,
+      "duck": 0.366,
+      "cloud": 0.069,
+      "petal": 0.102,
+      "wave": 0.139,
+      "wind": 0.58
+     },
+     "world": {
+      "round": 0,
+      "season": 0,
+      "sky": 0,
+      "items": 0,
+      "hanks": [
+       [
+        "line",
+        0,
+        0
+       ],
+       [
+        "line",
+        0,
+        0
+       ]
+      ],
+      "float": 2,
+      "q": 3,
+      "ink": 0
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 325,
+       "y": 479
+      },
+      {
+       "x": 584,
+       "y": 475
+      },
+      {
+       "x": 824,
+       "y": 476
+      },
+      {
+       "x": 1083,
+       "y": 480
+      },
+      {
+       "x": 941,
+       "y": 385
+      },
+      {
+       "x": 158,
+       "y": 519
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 555,
+        "y": 144
+       },
+       {
+        "x": 553,
+        "y": 566
+       },
+       {
+        "x": 553,
+        "y": 626
+       }
+      ],
+      [
+       {
+        "x": 584,
+        "y": 475
+       },
+       {
+        "x": 614,
+        "y": 666
+       },
+       {
+        "x": 820,
+        "y": 766
+       }
+      ],
+      [
+       {
+        "x": 342,
+        "y": 768
+       },
+       {
+        "x": 615,
+        "y": 666
+       },
+       {
+        "x": 888,
+        "y": 819
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 324,
+      "y": 475
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "drops": 1,
+     "stir": 0,
+     "grabs": 0,
+     "dips": 0,
+     "hangs": 0,
+     "pats": 0,
+     "gusts": 0,
+     "pours": 0,
+     "knocks": 0,
+     "pulls": 0
+    },
+    "tapDiff": 0.2258,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "drops": 1,
+     "stir": 0,
+     "grabs": 1,
+     "dips": 1,
+     "hangs": 0,
+     "pats": 0,
+     "gusts": 0,
+     "pours": 0,
+     "knocks": 0,
+     "pulls": 0
+    },
+    "dragDiff": 0.4215,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "drops": 12,
+     "stir": 4782,
+     "grabs": 9,
+     "dips": 5,
+     "hangs": 4,
+     "pats": 1,
+     "gusts": 29,
+     "pours": 1,
+     "knocks": 1,
+     "pulls": 2
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "drops": 12,
+      "stir": 5399,
+      "grabs": 9,
+      "dips": 5,
+      "hangs": 4,
+      "pats": 1,
+      "gusts": 31,
+      "pours": 1,
+      "knocks": 3,
+      "pulls": 2
+     },
+     "idle": {
+      "t": 199.907,
+      "sheep": 0.608,
+      "lamb": 0.22,
+      "duck": 0.176,
+      "cloud": 1.05,
+      "petal": 0.176,
+      "wave": 0.066,
+      "wind": -0.034
+     },
+     "world": {
+      "round": 1,
+      "season": 1,
+      "sky": 1,
+      "items": 2,
+      "hanks": [
+       [
+        "line",
+        0.631,
+        0
+       ],
+       [
+        "water",
+        0.544,
+        1
+       ],
+       [
+        "line",
+        0,
+        0
+       ]
+      ],
+      "float": 2,
+      "q": 3,
+      "ink": 5.232
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1194x834",
+   "kind": "play",
+   "errors": [],
+   "warnings": [
+    "[.WebGL-0x249400371c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x249400371c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x249400371c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x249400371c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+   ],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3018
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "drops": 0,
+      "stir": 0,
+      "grabs": 0,
+      "dips": 0,
+      "hangs": 0,
+      "pats": 0,
+      "gusts": 0,
+      "pours": 0,
+      "knocks": 0,
+      "pulls": 0
+     },
+     "idle": {
+      "t": 1.062,
+      "sheep": 0.709,
+      "lamb": 0.284,
+      "duck": 0.315,
+      "cloud": 0.054,
+      "petal": 0.525,
+      "wave": 0.032,
+      "wind": 0.548
+     },
+     "world": {
+      "round": 0,
+      "season": 0,
+      "sky": 0,
+      "items": 0,
+      "hanks": [
+       [
+        "line",
+        0,
+        0
+       ],
+       [
+        "line",
+        0,
+        0
+       ]
+      ],
+      "float": 2,
+      "q": 0,
+      "ink": 0
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "drops": 0,
+      "stir": 0,
+      "grabs": 0,
+      "dips": 0,
+      "hangs": 0,
+      "pats": 0,
+      "gusts": 0,
+      "pours": 0,
+      "knocks": 0,
+      "pulls": 0
+     },
+     "idle": {
+      "t": 4.572,
+      "sheep": 0.689,
+      "lamb": 0.33,
+      "duck": 0.364,
+      "cloud": 0.068,
+      "petal": 0.065,
+      "wave": 0.021,
+      "wind": 0.575
+     },
+     "world": {
+      "round": 0,
+      "season": 0,
+      "sky": 0,
+      "items": 0,
+      "hanks": [
+       [
+        "line",
+        0,
+        0
+       ],
+       [
+        "line",
+        0,
+        0
+       ]
+      ],
+      "float": 2,
+      "q": 3,
+      "ink": 0
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 283,
+       "y": 390
+      },
+      {
+       "x": 511,
+       "y": 387
+      },
+      {
+       "x": 721,
+       "y": 388
+      },
+      {
+       "x": 946,
+       "y": 390
+      },
+      {
+       "x": 822,
+       "y": 314
+      },
+      {
+       "x": 141,
+       "y": 423
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 486,
+        "y": 117
+       },
+       {
+        "x": 484,
+        "y": 461
+       },
+       {
+        "x": 484,
+        "y": 510
+       }
+      ],
+      [
+       {
+        "x": 511,
+        "y": 387
+       },
+       {
+        "x": 535,
+        "y": 542
+       },
+       {
+        "x": 716,
+        "y": 624
+       }
+      ],
+      [
+       {
+        "x": 299,
+        "y": 626
+       },
+       {
+        "x": 537,
+        "y": 542
+       },
+       {
+        "x": 776,
+        "y": 667
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 283,
+      "y": 388
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "drops": 1,
+     "stir": 0,
+     "grabs": 0,
+     "dips": 0,
+     "hangs": 0,
+     "pats": 0,
+     "gusts": 0,
+     "pours": 0,
+     "knocks": 0,
+     "pulls": 0
+    },
+    "tapDiff": 0.2199,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "drops": 1,
+     "stir": 0,
+     "grabs": 1,
+     "dips": 1,
+     "hangs": 0,
+     "pats": 0,
+     "gusts": 0,
+     "pours": 0,
+     "knocks": 0,
+     "pulls": 0
+    },
+    "dragDiff": 0.3849,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "drops": 11,
+     "stir": 4374,
+     "grabs": 9,
+     "dips": 4,
+     "hangs": 4,
+     "pats": 2,
+     "gusts": 76,
+     "pours": 1,
+     "knocks": 0,
+     "pulls": 2
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "drops": 11,
+      "stir": 6725,
+      "grabs": 9,
+      "dips": 4,
+      "hangs": 4,
+      "pats": 2,
+      "gusts": 77,
+      "pours": 1,
+      "knocks": 0,
+      "pulls": 2
+     },
+     "idle": {
+      "t": 195.071,
+      "sheep": 0.836,
+      "lamb": 0.337,
+      "duck": 0.23,
+      "cloud": 1.031,
+      "petal": 0.052,
+      "wave": 0.006,
+      "wind": 0.233
+     },
+     "world": {
+      "round": 1,
+      "season": 1,
+      "sky": 1,
+      "items": 2,
+      "hanks": [
+       [
+        "line",
+        0,
+        0
+       ],
+       [
+        "line",
+        0,
+        0
+       ],
+       [
+        "line",
+        0,
+        0
+       ]
+      ],
+      "float": 2,
+      "q": 3,
+      "ink": 3
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  }
+ ]
+}

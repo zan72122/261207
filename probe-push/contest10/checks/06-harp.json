@@ -1,0 +1,686 @@
+{
+ "file": "06-harp",
+ "date": "2026-12-22T20:17:40.615Z",
+ "quick": false,
+ "pass": true,
+ "results": [
+  {
+   "viewport": "1366x1024",
+   "kind": "idle35s",
+   "errors": [],
+   "warnings": [
+    "[.WebGL-0x18cc00385e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x18cc00385e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+   ],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3068
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.2932
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.2877
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.2904
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3334
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3471
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3102
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "touches": 0,
+      "plucks": 0,
+      "pulls": 0,
+      "notesSent": 0,
+      "energySum": 0,
+      "songs": 0
+     },
+     "idle": {
+      "birdX": [
+       532.87,
+       806.69,
+       930.18
+      ],
+      "birdY": [
+       298.53,
+       451.02,
+       366.35
+      ],
+      "cloudX": [
+       166.83,
+       536.9,
+       903.64,
+       1273.71
+      ],
+      "leafY": [
+       266.3,
+       444.8,
+       311.6,
+       728.1
+      ],
+      "head": [
+       0.054,
+       0.19,
+       0.291
+      ],
+      "wind": -1.678
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "touches": 0,
+      "plucks": 0,
+      "pulls": 0,
+      "notesSent": 0,
+      "energySum": 0,
+      "songs": 0
+     },
+     "idle": {
+      "birdX": [
+       687.33,
+       507.48,
+       503.45
+      ],
+      "birdY": [
+       611.35,
+       606,
+       533.64
+      ],
+      "cloudX": [
+       355.83,
+       806.9,
+       1038.64,
+       1489.71
+      ],
+      "leafY": [
+       956.6,
+       956.6,
+       668.6,
+       505.9
+      ],
+      "head": [
+       -0.134,
+       0.359,
+       0.425
+      ],
+      "wind": -0.836
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1366x1024",
+   "kind": "play",
+   "errors": [],
+   "warnings": [
+    "[.WebGL-0x18cc003a5e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+   ],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3048
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "touches": 0,
+      "plucks": 0,
+      "pulls": 0,
+      "notesSent": 0,
+      "energySum": 0,
+      "songs": 0
+     },
+     "idle": {
+      "birdX": [
+       532.88,
+       806.67,
+       930.22
+      ],
+      "birdY": [
+       301.34,
+       453.74,
+       368.67
+      ],
+      "cloudX": [
+       165.43,
+       534.9,
+       902.64,
+       1272.11
+      ],
+      "leafY": [
+       593.2,
+       348.9,
+       220.3,
+       785.1
+      ],
+      "head": [
+       0.02,
+       0.165,
+       0.239
+      ],
+      "wind": -1.166
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "touches": 0,
+      "plucks": 0,
+      "pulls": 0,
+      "notesSent": 0,
+      "energySum": 0,
+      "songs": 0
+     },
+     "idle": {
+      "birdX": [
+       522.71,
+       806.68,
+       943.91
+      ],
+      "birdY": [
+       298.1,
+       453.11,
+       365.55
+      ],
+      "cloudX": [
+       189.23,
+       568.9,
+       919.64,
+       1299.31
+      ],
+      "leafY": [
+       746.5,
+       553.8,
+       418.1,
+       952.5
+      ],
+      "head": [
+       0.448,
+       -0.359,
+       -0.257
+      ],
+      "wind": 0.679
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 683,
+       "y": 531
+      },
+      {
+       "x": 561,
+       "y": 381
+      },
+      {
+       "x": 806,
+       "y": 685
+      },
+      {
+       "x": 725,
+       "y": 304
+      },
+      {
+       "x": 495,
+       "y": 605
+      },
+      {
+       "x": 635,
+       "y": 762
+      },
+      {
+       "x": 859,
+       "y": 457
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 687,
+        "y": 263
+       },
+       {
+        "x": 686,
+        "y": 792
+       }
+      ],
+      [
+       {
+        "x": 483,
+        "y": 787
+       },
+       {
+        "x": 533,
+        "y": 263
+       }
+      ],
+      [
+       {
+        "x": 685,
+        "y": 457
+       },
+       {
+        "x": 685,
+        "y": 552
+       }
+      ],
+      [
+       {
+        "x": 841,
+        "y": 260
+       },
+       {
+        "x": 889,
+        "y": 793
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 683,
+      "y": 586
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "touches": 1,
+     "plucks": 2,
+     "pulls": 0,
+     "notesSent": 2,
+     "energySum": 1.8,
+     "songs": 0
+    },
+    "tapDiff": 0.3635,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "touches": 2,
+     "plucks": 9,
+     "pulls": 5,
+     "notesSent": 18,
+     "energySum": 11.12,
+     "songs": 0
+    },
+    "dragDiff": 0.4203,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "touches": 38,
+     "plucks": 127,
+     "pulls": 78,
+     "notesSent": 248,
+     "energySum": 168.5,
+     "songs": 3
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "touches": 47,
+      "plucks": 138,
+      "pulls": 85,
+      "notesSent": 279,
+      "energySum": 186.8,
+      "songs": 4
+     },
+     "idle": {
+      "birdX": [
+       628.26,
+       926.98,
+       589.35
+      ],
+      "birdY": [
+       610.12,
+       521.18,
+       196.73
+      ],
+      "cloudX": [
+       1108.46,
+       136,
+       -169.92,
+       603.75
+      ],
+      "leafY": [
+       869.5,
+       778.8,
+       658.2,
+       569.9
+      ],
+      "head": [
+       -0.14,
+       -0.164,
+       0.003
+      ],
+      "wind": 0.598
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1194x834",
+   "kind": "play",
+   "errors": [],
+   "warnings": [
+    "[.WebGL-0x18cc00395e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+   ],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.2882
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "touches": 0,
+      "plucks": 0,
+      "pulls": 0,
+      "notesSent": 0,
+      "energySum": 0,
+      "songs": 0
+     },
+     "idle": {
+      "birdX": [
+       572.67,
+       867.43,
+       999.31
+      ],
+      "birdY": [
+       301.34,
+       453.74,
+       368.67
+      ],
+      "cloudX": [
+       165.43,
+       534.9,
+       902.64,
+       1272.11
+      ],
+      "leafY": [
+       691,
+       488.4,
+       687.6,
+       509.1
+      ],
+      "head": [
+       0.02,
+       0.165,
+       0.239
+      ],
+      "wind": -1.166
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "touches": 0,
+      "plucks": 0,
+      "pulls": 0,
+      "notesSent": 0,
+      "energySum": 0,
+      "songs": 0
+     },
+     "idle": {
+      "birdX": [
+       572.66,
+       867.44,
+       1003.34
+      ],
+      "birdY": [
+       297.4,
+       453.23,
+       366.08
+      ],
+      "cloudX": [
+       189.23,
+       568.9,
+       919.64,
+       1299.31
+      ],
+      "leafY": [
+       827,
+       624.6,
+       843.2,
+       647.9
+      ],
+      "head": [
+       0.448,
+       -0.359,
+       -0.257
+      ],
+      "wind": 0.679
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 597,
+       "y": 433
+      },
+      {
+       "x": 490,
+       "y": 315
+      },
+      {
+       "x": 706,
+       "y": 558
+      },
+      {
+       "x": 634,
+       "y": 247
+      },
+      {
+       "x": 430,
+       "y": 492
+      },
+      {
+       "x": 554,
+       "y": 620
+      },
+      {
+       "x": 753,
+       "y": 372
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 601,
+        "y": 213
+       },
+       {
+        "x": 599,
+        "y": 645
+       }
+      ],
+      [
+       {
+        "x": 418,
+        "y": 641
+       },
+       {
+        "x": 466,
+        "y": 212
+       }
+      ],
+      [
+       {
+        "x": 599,
+        "y": 372
+       },
+       {
+        "x": 599,
+        "y": 450
+       }
+      ],
+      [
+       {
+        "x": 735,
+        "y": 211
+       },
+       {
+        "x": 780,
+        "y": 646
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 597,
+      "y": 477
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "touches": 1,
+     "plucks": 2,
+     "pulls": 0,
+     "notesSent": 2,
+     "energySum": 1.8,
+     "songs": 0
+    },
+    "tapDiff": 0.3227,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "touches": 2,
+     "plucks": 9,
+     "pulls": 5,
+     "notesSent": 16,
+     "energySum": 11.12,
+     "songs": 0
+    },
+    "dragDiff": 0.37,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "touches": 38,
+     "plucks": 140,
+     "pulls": 92,
+     "notesSent": 283,
+     "energySum": 191.08,
+     "songs": 4
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "touches": 43,
+      "plucks": 150,
+      "pulls": 93,
+      "notesSent": 296,
+      "energySum": 199.68,
+      "songs": 4
+     },
+     "idle": {
+      "birdX": [
+       511.29,
+       420.85,
+       1110.69
+      ],
+      "birdY": [
+       598.52,
+       375.75,
+       516.35
+      ],
+      "cloudX": [
+       1095.25,
+       17.17,
+       1566.8,
+       488.65
+      ],
+      "leafY": [
+       883,
+       735.3,
+       875.8,
+       935.3
+      ],
+      "head": [
+       0.455,
+       -0.073,
+       -0.276
+      ],
+      "wind": 0.224
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  }
+ ]
+}
