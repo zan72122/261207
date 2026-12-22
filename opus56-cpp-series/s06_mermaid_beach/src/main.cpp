@@ -12,7 +12,7 @@ static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto 
   m["fluke"]=C({-.95f,.62f,1.9f},{-1.0f,.52f,-.05f},24,1200,1200,.004f);
   m["knee"]=C({-.25f,.62f,1.25f},{-.05f,.20f,.18f},22,1500,1000,.004f);
   m["scales"]=C({-.50f,.44f,1.15f},{-.225f,.160f,.18f},21,1500,1000,.0045f);
-  m["foam"]=C({-.46f,.215f,2.02f},{-.31f,.045f,1.20f},25,1500,1000,.0032f);
+  m["foam"]=C({-.405f,.165f,1.80f},{-.305f,.034f,1.235f},27,1500,1000,.0028f);
   m["hand"]=C({-.25f,.80f,1.3f},{.0f,.54f,.34f},16,1200,900,.003f);
   m["dress"]=C({.15f,.75f,2.2f},{.42f,.36f,.0f},26,1200,1200,0);
   for(const char*n:{"headF","head34","headL","headB"}){m[n]=m["portrait"];m[n].exposure=1.15f;}

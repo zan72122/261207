@@ -2,7 +2,7 @@
 #pragma once
 #include "geom.h"
 struct World { Scene s;
-  int mSand,mSea,mFoamBubble,mDrop,mPearl,mSilver,mGold,mCrystal,mGem,mShell,mStar,mSpark;
+  int mSand,mSea,mFoamBubble,mDrop,mPearl,mSilver,mGold,mCrystal,mGem,mShell,mWhorl,mStar,mSpark;
   int dSea,dDrop,dCrystal,dGem,dAir; };
 // --- layout (metres). +x = camera right, +y = up, sea lies towards -z, camera sits on the wet sand at +z ---
 extern const vec3 SUN_DIR;               // towards the sun
