@@ -2,6 +2,7 @@
 const std = @import("std");
 const v = @import("v.zig");
 const V = v.V;
+const vm = @import("../base/vm.zig");
 const lay = @import("../ct/layout.zig");
 const pal = @import("../ct/palette.zig");
 const Rng = @import("bsdf.zig").Rng;
@@ -35,7 +36,26 @@ pub fn sky(d: V) V {
     const m = @max(0, v.dot(d, lay.sun_dir));
     const m4 = m * m * m * m;
     c = v.lerp(c, pal.sky_warm, 0.75 * m4);
-    if (d[1] < 0) c = v.lerp(pal.sky_horizon, pal.snow_deep, @min(1, -d[1] * 3));
+    // 窓の外の雪嶺(方位→稜線の高さ、3重)。遠いほど空の色に溶ける
+    const hz = @sqrt(d[0] * d[0] + d[2] * d[2]) + 1e-4;
+    const el = d[1] / hz;
+    if (el < 0.42) {
+        const cx = d[0] / hz;
+        const cz = d[2] / hz;
+        inline for (.{ 0.255, 0.165, 0.075 }, .{ 0.62, 0.40, 0.16 }, .{ 5.0, 8.0, 13.0 }, 0..) |hh, fog, fq, k| {
+            const q = vm.P3(f32).init(cx * fq, cz * fq, 7.3 * @as(f32, @floatFromInt(k)));
+            const n = vm.fbm(f32, q, 91 + k, 4);
+            const ridge = hh * (1 + 0.85 * n) + 0.03 * (1 - @abs(vm.vnoise(f32, vm.P3(f32).init(q.x * 2.7, q.y * 2.7, q.z), 95 + k)));
+            if (el < ridge) {
+                // 稜線から落ちる斜面の陰影: 太陽の側は暖かく、反対側は青い
+                const f = vm.vnoise(f32, vm.P3(f32).init(q.x * 3.1 + el * 16, q.y * 3.1, q.z + el * 9), 97 + k);
+                const lit = std.math.clamp(0.5 + 1.1 * f, 0, 1);
+                const mt = v.lerp(pal.ridge_shade, pal.ridge_lit, lit * std.math.clamp(0.35 + (el / ridge), 0, 1));
+                c = v.lerp(mt, c, fog + 0.25 * std.math.clamp(1 - el / hh, 0, 1) * (1 - fog));
+            }
+        }
+    }
+    if (d[1] < 0) c = v.lerp(c, pal.ridge_lit, @min(1, -d[1] * 6));
     return c;
 }
 /// 奥の窓の発光分布(朝焼けの桃色→淡青)。x,y は世界座標

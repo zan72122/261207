@@ -195,7 +195,8 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, bounce: u32) Surf {
     var s: Surf = .{ .n = g.ns };
     const p = g.p;
     // 拡散反射のあとの光路では、濁った氷を「明るい半透明の面」に置き換える(内部散乱を何十回も追わない)
-    if (bounce > 0 and (in.mat == .ice_col or in.mat == .ice_frost)) {
+    // ただし氷の内側から見た面はそのまま(ふさぐと、壁に埋まった付け柱の中で光が閉じ込められて黒ずむ)
+    if (bounce > 0 and g.cosd < 0 and (in.mat == .ice_col or in.mat == .ice_frost)) {
         s.op = .{ .base = @as(V, pal.ice_far) * v.s(0.80), .trans = @as(V, pal.ice_far) * v.s(0.12), .f0 = v.s(0.02), .alpha = 0.3 };
         return s;
     }
