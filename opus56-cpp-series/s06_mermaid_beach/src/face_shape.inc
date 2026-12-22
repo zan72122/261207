@@ -11,11 +11,12 @@
   // ---- own sculpt pass (rest space, dm) ----
   {vec3 eC[2];float eR=0;for(int e=0;e<2;e++){vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[e?"helper-r-eye":"helper-l-eye"])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}eC[e]=(lo+hi)*.5f;eR=(hi.x-lo.x)*.5f;}
    std::vector<char> eyeV(H.P.size(),0);for(auto&f:H.F)if(f.grp==H.gid["helper-r-eye"]||f.grp==H.gid["helper-l-eye"])for(auto v:f.v)eyeV[v]=1;
-   const float jaw=FE("JAW",.025f),wd=FE("EW",.17f),up=FE("EU",.22f),dn=FE("ED",.02f),tl=FE("ET",.045f),drop=FE("CH",.012f);
+   const float jaw=FE("JAW",.055f),wd=FE("EW",.17f),up=FE("EU",.22f),dn=FE("ED",.02f),tl=FE("ET",.045f),drop=FE("CH",-.006f);
    for(size_t i=0;i<H.P.size();i++){vec3&p=H.P[i];if(p.y<5.35f||eyeV[i])continue;
      // jaw line: narrow the face below the cheekbones, keep the neck
      float y=p.y;float w=smooth(6.62f,6.16f,y)*smooth(5.42f,5.72f,y+.25f*smooth(.6f,.2f,p.z))*smooth(-.35f,.45f,p.z);float ax=std::fabs(p.x);p.x*=1-jaw*w*smooth(.10f,.50f,ax);
      // slightly longer lower face, gently pointed chin
+     p.x*=1-FE("CHW",.10f)*smooth(5.95f,5.72f,y)*smooth(5.30f,5.50f,y)*smooth(.55f,1.0f,p.z);
      p.y-=drop*smooth(6.25f,5.85f,y)*smooth(.2f,.7f,p.z);
      // lids: warp in the angular space of the eyeball so that they keep gliding on it
      for(int e=0;e<2;e++){float sg=e?-1.f:1.f;vec3 q=p-eC[e];q.x*=sg;float r=length(q);float k=smooth(2.55f*eR,1.25f*eR,r)*smooth(-.2f,.35f,q.z/r);if(k<=0)continue;float az=std::atan2(q.x,q.z),el=std::asin(clampf(q.y/r,-1,1));const float ai=-.72f;float t=(az-ai);
