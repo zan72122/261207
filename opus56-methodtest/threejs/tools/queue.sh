@@ -1,0 +1,3 @@
+#!/bin/sh
+# 連続撮影: tools/queue.sh "名前 プリセット 幅 高さ 枚数" ...
+. ./.cache.env; for j in "$@"; do set -- $j; node tools/shoot.mjs "$S/$1.png" --p "$2" --w "$3" --h "$4" --n "$5" --t 3000; done; echo ALLDONE

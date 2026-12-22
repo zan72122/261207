@@ -58,6 +58,11 @@ export class Engine {
       ivec2 t=q+ivec2(floor(vec2(cos(ph),sin(ph))*r*px+vec2(rnd(),rnd())));vec4 ts=texelFetch(tS,t,0);if(ts.a<=0.)continue;float dz=texelFetch(tC,t,0).a-c.a;float rr=sqrt(r*r+dz*dz);
       vec3 w=prof(rr,d)/pdf;sum+=ts.rgb*w;ws+=w;}
      vec3 irr=ws.r>0.?sum/max(ws,vec3(1e-5)):s.rgb;irr=mix(s.rgb,irr,step(1e-4,ws));o=vec4(c.rgb+irr*alb,c.a);}`, { tC: { value: null }, tS: { value: null }, tA: { value: null }, uProj: { value: 1 } });
+    // 冷えた霧に落ちる光芒: 視線上の1点を選びキー光の可視性を見る(蓄積で滑らかに)
+    this.mFog = M(`uniform sampler2D tC;uniform vec3 uCF,uCR,uCU;out vec4 o;float shD(sampler2D m,mat4 M,vec3 P){vec4 c=M*vec4(P,1.);vec3 q=c.xyz*.5+.5;if(q.x<=0.||q.y<=0.||q.x>=1.||q.y>=1.)return 0.;return textureLod(m,q.xy,0.).r<q.z-.0008?0.:1.;}
+    void main(){vec4 c=texelFetch(tC,ivec2(gl_FragCoord.xy),0);seedRand();gSeed^=7919u;vec2 n=vUv*2.-1.;vec3 d=uCF+uCR*n.x+uCU*n.y;float zs=c.a>0.?min(c.a,13.):13.;float zn=max(.0,min(uCam.z+.55,zs));float L=zs-zn;if(L<=.01){o=vec4(0.);return;}float t=zn+L*rnd();vec3 P=uCam+d*t;
+     float dn=(.35+1.3*smoothstep(.35,.75,fbm(P*vec3(1.1,1.6,1.1)+3.,3)))*exp(-max(P.y-.2,0.)*.16);float v=shD(uKeyBMap,uKeyBM,P)*shD(uKeyMap,uKeyM,P)+(0.);vec4 qq=uKeyM*vec4(P,1.);if(any(greaterThan(abs(qq.xyz),vec3(1.))))v=shD(uKeyBMap,uKeyBM,P);float cs=dot(normalize(d),uKeyDir);float ph=mix(.08,.08*(1.-.36)/pow(1.36-1.2*cs,1.5),.6);o=vec4(uKeyCol*v*ph*dn*L*uFog,0.);}`.replace('uniform sampler2D tC;', 'uniform sampler2D tC;uniform float uFog;'), { tC: { value: null }, uFog: { value: .05 }, uCF: { value: new THREE.Vector3() }, uCR: { value: new THREE.Vector3() }, uCU: { value: new THREE.Vector3() } }, { blending: THREE.CustomBlending });
+    Object.assign(this.mFog, { blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
     this.mCopy = M('uniform sampler2D tC;out vec4 o;void main(){o=texelFetch(tC,ivec2(gl_FragCoord.xy),0);}', { tC: { value: null } });
     this.mAcc = M('uniform sampler2D tC;out vec4 o;void main(){vec3 c=texelFetch(tC,ivec2(gl_FragCoord.xy),0).rgb;if(any(isnan(c))||any(isinf(c)))c=vec3(0.);o=vec4(min(c,vec3(24.)),1.);}', { tC: { value: null } }, { blending: THREE.CustomBlending });
     Object.assign(this.mAcc, { blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true });
@@ -71,7 +76,7 @@ export class Engine {
     void main(){vec4 a=texelFetch(tC,ivec2(gl_FragCoord.xy),0);vec3 c=a.rgb/max(a.a,1.);c=mix(c,textureLod(tB,vUv,0.).rgb,uBloom);
      {vec2 q=(vUv-.5)*vec2(uRes.x/uRes.y,1.);c*=mix(1.,.72,smoothstep(.35,1.15,length(q)));}c=ACESFilmicToneMapping(c*uExp);
      // OKLab 仕上げ: 純白・純黒・無彩色を避ける(明部は暖かい象牙/淡水色、暗部は青紫へ)
-     vec3 L=toLab(c);L.x=mix(L.x,L.x*L.x*(3.-2.*L.x),.22);L.x=.078+L.x*(.972-.078);
+     vec3 L=toLab(c);{const float pv=.72;L.x=L.x<pv?pv*pow(max(L.x,0.)/pv,1.42):1.-(1.-pv)*pow(max(1.-L.x,0.)/(1.-pv),1.18);L.yz*=1.10;}L.x=.070+L.x*(.972-.070);
      float hi=smoothstep(.86,.97,L.x),lo=1.-smoothstep(.12,.42,L.x);
      vec2 warm=vec2(-.002,.013),cool=vec2(-.012,-.018),viol=vec2(.012,-.035);
      L.yz+=lo*viol*.8;float ch=length(L.yz);vec2 t=mix(cool,warm,hi*step(0.,L.z+.004));float need=.011;if(ch<need)L.yz+=normalize(t+L.yz*.5)*(need-ch);
@@ -139,7 +144,7 @@ export class Engine {
     if (!this.noIce) for (const L of [...this.iceLayers, this.water]) { if (!L.children.length) continue; if (cur === this.b) { this.pass(this.mCopy, this.a, { tC: this.b.texture }); }
       else this.pass(this.mCopy, this.b, { tC: this.a.texture }); U.uScene.value = this.b.texture; r.setRenderTarget(this.a); r.clearDepth(); r.render(L, cam); cur = this.a; }
     this.lastFrameTex = cur.texture; if (this.needClear) { r.setRenderTarget(this.acc); r.setClearColor(0, 0); r.clear(true, false, false); this.needClear = false; }
-    this.pass(this.mAcc, this.acc, { tC: cur.texture }); this.N++;
+    this.pass(this.mAcc, this.acc, { tC: cur.texture }); { const e = cam.matrixWorld.elements, u = this.mFog.uniforms, ty = 1 / P.elements[5], tx = 1 / P.elements[0]; u.uCF.value.set(-e[8], -e[9], -e[10]); u.uCR.value.set(e[0], e[1], e[2]).multiplyScalar(tx); u.uCU.value.set(e[4], e[5], e[6]).multiplyScalar(ty); this.pass(this.mFog, this.acc, { tC: cur.texture }); } this.N++;
     cam.position.copy(this.base.p); cam.projectionMatrix.copy(this.base.P);
   }
   noRefl_(on) { this.scene.traverse(o => { if (o.userData.noRefl) o.visible = !on; if (o.userData.reflOnly) o.visible = on; }); }

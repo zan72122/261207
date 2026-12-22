@@ -31,7 +31,7 @@ float roughnessToMip(float r){r=clamp(r,0.,1.);return ENVMAP_MAX_LOD*r*(2.-r);}
 vec3 envL(vec3 d,float rough){return textureLod(uPmrem,uFlip*d,roughnessToMip(rough)).rgb;}
 vec3 envIrr(vec3 n){return textureLod(uPmrem,uFlip*n,ENVMAP_MAX_LOD).rgb*PI;}
 // 影: 戻り値 = 光の手前にある厚み(m)。0なら直射
-float shDepth(sampler2D m,mat4 M,vec3 P,float range){vec4 c=M*vec4(P,1.);vec3 q=c.xyz*.5+.5;if(q.x<=0.||q.y<=0.||q.x>=1.||q.y>=1.||q.z>=1.)return -1.;return max(0.,(q.z-textureLod(m,q.xy,0.).r)*range);}
+float shDepth(sampler2D m,mat4 M,vec3 P,float range){vec4 c=M*vec4(P,1.);vec3 q=c.xyz*.5+.5;if(q.x<=0.||q.y<=0.||q.x>=1.||q.y>=1.||q.z>=1.)return -1.;vec2 tj=(vec2(rnd(),rnd())-.5)*2.2/vec2(textureSize(m,0));return max(0.,(q.z-textureLod(m,q.xy+tj,0.).r)*range);}
 float keyOcc(vec3 P){float d=shDepth(uKeyMap,uKeyM,P,uKeyRange);float b=shDepth(uKeyBMap,uKeyBM,P,uKeyBRange);return max(d,b>.02?b:0.);}
 float envOcc(int i,vec3 P){return max(0.,i==0?shDepth(uEnvMap0,uEnvM[0],P,uEnvRange):shDepth(uEnvMap1,uEnvM[1],P,uEnvRange));}
 float D_GGX(float nh,float a){float a2=a*a;float d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}

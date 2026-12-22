@@ -21,14 +21,22 @@ const PRE = 'uniform vec3 uProbe;' + ICE;
 // 体積SDFを持つ氷彫刻
 export function iceVolMat(E, tex, vol, o = {}) {
   return E.mat({
-    light: true, u: { ...common(E, o), uVol: { value: tex }, uLo: { value: new THREE.Vector3(...vol.lo) }, uNn: { value: new THREE.Vector3(...vol.n) }, uH: { value: vol.h }, uInv: { value: new THREE.Matrix4() }, uFwd: { value: new THREE.Matrix3() }, uRgh: { value: o.rough ?? .05 }, uFrost: { value: o.frost ?? .3 }, uChis: { value: o.chisel ?? 1 } }, defs: o.defs || {},
-    pre: PRE + /* glsl */`uniform sampler3D uVol;uniform vec3 uLo,uNn;uniform float uH,uRgh,uFrost,uChis;uniform mat4 uInv;uniform mat3 uFwd;
+    light: true, u: { ...common(E, o), uVol: { value: tex }, uLo: { value: new THREE.Vector3(...vol.lo) }, uNn: { value: new THREE.Vector3(...vol.n) }, uH: { value: vol.h }, uInv: { value: new THREE.Matrix4() }, uFwd: { value: new THREE.Matrix3() }, uClearY: { value: o.clearY ?? 0 }, uRgh: { value: o.rough ?? .05 }, uFrost: { value: o.frost ?? .3 }, uChis: { value: o.chisel ?? 1 } }, defs: o.defs || {},
+    pre: PRE + /* glsl */`uniform sampler3D uVol;uniform vec3 uLo,uNn;uniform float uClearY;uniform float uH,uRgh,uFrost,uChis;uniform mat4 uInv;uniform mat3 uFwd;
 float sd(vec3 p){return textureLod(uVol,((p-uLo)/uH+.5)/uNn,0.).r;}
-vec3 sg(vec3 p){float e=uH*.9;return vec3(sd(p+vec3(e,0,0))-sd(p-vec3(e,0,0)),sd(p+vec3(0,e,0))-sd(p-vec3(0,e,0)),sd(p+vec3(0,0,e))-sd(p-vec3(0,0,e)));}
+vec3 sgF(vec3 p){float e=uH;return vec3(sd(p+vec3(e,0,0))-sd(p-vec3(e,0,0)),sd(p+vec3(0,e,0))-sd(p-vec3(0,e,0)),sd(p+vec3(0,0,e))-sd(p-vec3(0,0,e)));}
+// 3次Bスプラインの解析勾配(24タップ): 三線形補間の折れ目が屈折像に等高線として出るのを防ぐ
+vec3 sg(vec3 p){vec3 q=(p-uLo)/uH,f=floor(q),a=q-f,b=1.-a;vec3 w0=b*b*b/6.,w1=(4.-6.*a*a+3.*a*a*a)/6.,w3=a*a*a/6.,w2=1.-w0-w1-w3;vec3 g0=w0+w1,g1=w2+w3,h0=f-1.+w1/g0+.5,h1=f+1.+w3/g1+.5;
+ vec3 e0=-.5*b*b,e1=1.5*a*a-2.*a,e3=.5*a*a,G=e0+e1,k0=f-1.+e1/min(G,-1e-5)+.5,k1=f+1.+e3/max(-G,1e-5)+.5;vec3 n=1./uNn;h0*=n;h1*=n;k0*=n;k1*=n;
+ #define S3(x,y,z) textureLod(uVol,vec3(x,y,z),0.).r
+ #define Q2(A,B,C,D,u0,u1,v0,v1) (u0*(v0*A+v1*B)+u1*(v0*C+v1*D))
+ float X=Q2((S3(k1.x,h0.y,h0.z)-S3(k0.x,h0.y,h0.z)),(S3(k1.x,h0.y,h1.z)-S3(k0.x,h0.y,h1.z)),(S3(k1.x,h1.y,h0.z)-S3(k0.x,h1.y,h0.z)),(S3(k1.x,h1.y,h1.z)-S3(k0.x,h1.y,h1.z)),g0.y,g1.y,g0.z,g1.z)*-G.x;
+ float Y=Q2((S3(h0.x,k1.y,h0.z)-S3(h0.x,k0.y,h0.z)),(S3(h0.x,k1.y,h1.z)-S3(h0.x,k0.y,h1.z)),(S3(h1.x,k1.y,h0.z)-S3(h1.x,k0.y,h0.z)),(S3(h1.x,k1.y,h1.z)-S3(h1.x,k0.y,h1.z)),g0.x,g1.x,g0.z,g1.z)*-G.y;
+ float Z=Q2((S3(h0.x,h0.y,k1.z)-S3(h0.x,h0.y,k0.z)),(S3(h0.x,h1.y,k1.z)-S3(h0.x,h1.y,k0.z)),(S3(h1.x,h0.y,k1.z)-S3(h1.x,h0.y,k0.z)),(S3(h1.x,h1.y,k1.z)-S3(h1.x,h1.y,k0.z)),g0.x,g1.x,g0.y,g1.y)*-G.z;return vec3(X,Y,Z);}
 bool inBox(vec3 p){vec3 a=(p-uLo)/uH;return all(greaterThan(a,vec3(0.)))&&all(lessThan(a,uNn-1.));}
 // 気泡・白濁・内部のひび(薄い面)の散乱密度(1/m)
 float dens(vec3 p){float c=smoothstep(.50,.80,fbm(p*vec3(5.,3.,5.)+3.7,3));float core=smoothstep(.02,.11,-sd(p));float s=uSigS*(.35+3.6*c*core);
- float k=fbm(p*vec3(3.1,2.3,3.1)+11.,3)-.5;s+=smoothstep(.006,.0,abs(k))*smoothstep(.45,.62,vnoise(p*7.+4.))*9.*uSigS;
+ float k=fbm(p*vec3(3.1,2.3,3.1)+11.,3)-.5;s+=smoothstep(.012,.0,abs(k))*smoothstep(.55,.75,vnoise(p*7.+4.))*3.*uSigS;
  vec3 q=p*vec3(85.,60.,85.);vec3 f=floor(q);vec3 r=hash33(ivec3(f));if(r.x>.965){float d=length(q-f-.5-(r-.5)*.4);s+=smoothstep(.34,.26,d)*55.*uSigS;}return s;}
 vec3 scat(vec3 p,vec3 dl){vec3 W=(vec4(p,1.)).xyz;return W;}
 `, frag: /* glsl */`
@@ -38,13 +46,13 @@ void main(){seedRand();vec3 V=normalize(uCam-vW),Ng=normalize(vN);float z=-(uV*v
  // のみ跡 + 霜の微細なむら
  float h=0.;{vec2 c=cell(lp*vec3(26.,19.,26.));h+=(c.x*c.x)*.0030*uChis*(1.-wet);h+=(fbm(lp*210.,2)-.5)*.0006*(1.-wet)*uFrost;h+=(vnoise(lp*vec3(55.,20.,55.))-.5)*.0022*(.4+wet);}
  vec3 N=bump(vW,Ng,h);if(dot(N,V)<.04)N=normalize(N+V*(.04-dot(N,V)+.02));
- float fr=clamp(uFrost*(smoothstep(.36,.72,fbm(lp*vec3(9.,6.,9.)+2.,4))*.75+.30)*(1.-wet),0.,1.);float rg=mix(uRgh,.36,fr*.8)*(1.-.7*wet);
+ float fr=clamp(uFrost*(smoothstep(.36,.72,fbm(lp*vec3(9.,6.,9.)+2.,4))*.75+.30)*(1.-wet),0.,1.);fr*=mix(1.,smoothstep(-.012,.05,lp.y),uClearY);float rg=mix(uRgh,.36,fr*.8)*(1.-.7*wet);
  vec3 H=basis(N)*vec3(0.,0.,1.);{float a=rg*rg;float u=rnd(),p=6.2831853*rnd();float ct=sqrt((1.-u)/(1.+(a*a-1.)*u));float st=sqrt(max(0.,1.-ct*ct));H=basis(N)*vec3(st*cos(p),st*sin(p),ct);if(dot(H,V)<.02)H=N;}
  float F=fresD(dot(H,V),IOR);vec3 R=reflect(-V,H);if(dot(R,Ng)<0.)R=reflect(R,Ng);
  float kv=keyOcc(vW+Ng*.004);vec3 kT=exp(-uSigA*max(kv-.004,0.)*.9)*(kv>.004?.55:1.);
  vec3 col=F*outRay(vW+Ng*.004,R,rg*5.)+uKeyCol*specGGX(N,V,uKeyDir,max(rg,.10),vec3(.02))*(kv<.006?1.:0.);
  // 屈折して内部へ
- {float fa=fr*.62;vec3 dn=N;vec3 irr=envIrr(dn)*.9;float nk=max(dot(dn,uKeyDir),0.);vec3 fd=vec3(.86,.93,.95)*(irr+uKeyCol*nk*(kv<.006?1.:.35))/PI;if(rnd()<fa){oC=vec4(min(fd+col*.7,vec3(60.)),z);return;}}
+ {float fa=fr*.50;vec3 dn=N;vec3 irr=envIrr(dn)*.9;float nk=max(dot(dn,uKeyDir),0.);vec3 fd=vec3(.86,.93,.95)*(irr+uKeyCol*nk*(kv<.006?1.:.35))/PI;if(rnd()<fa){oC=vec4(min(fd+col*.7,vec3(60.)),z);return;}}
  vec3 rot=vec3(0.);vec3 D=refract(-V,H,1./IOR);mat3 toL=transpose(uFwd);vec3 d=toL*D,p=lp-toL*Ng*.004;vec3 T=vec3(1.-F);float inside=1.;vec3 sum=vec3(0.);float tot=0.;
  {float s0=sd(p);if(s0>-.0005)p-=toL*Ng*(s0+.0015);}
  int bounces=0;bool done=false;
@@ -52,12 +60,12 @@ void main(){seedRand();vec3 V=normalize(uCam-vW),Ng=normalize(vN);float z=-(uV*v
   float t=0.;float s=0.;bool left=false;
   for(int i=0;i<26;i++){s=sd(p+d*t)*inside;if(s>-.0006)break;t+=max(-s*.96,.0011);if(!inBox(p+d*t)){left=true;break;}}
   if(inside>0.){ // 吸収と散乱
-   float u=rnd();vec3 q=p+d*t*u;float ss=dens(q);vec3 qw=vW+uFwd*(q-lp);vec3 gn=uFwd*normalize(sg(q)+1e-5);
+   float u=rnd();vec3 q=p+d*t*u;float ss=dens(q);vec3 qw=vW+uFwd*(q-lp);vec3 gn=uFwd*normalize(sgF(q)+1e-5);
    float kd=max(keyOcc(qw),0.);vec3 Lk=uKeyCol*exp(-uSigA*min(kd,.6)*1.0)*.16;vec3 La=mix(cloudAmb(gn),cloudAmb(uFwd*d),.4);
    sum+=T*exp(-uSigA*t*u)*ss*t*exp(-ss*t*.5)*(Lk+La);T*=exp(-uSigA*t-ss*t*.8);tot+=t;}
   if(left||max(T.r,max(T.g,T.b))<.02)break;
   p+=d*t;vec3 g=normalize(sg(p)+1e-6);vec3 gw=uFwd*g;
-  if(inside>0.){float hh=(vnoise(p*vec3(34.,24.,34.))-.5);g=normalize(g+(hash33(ivec3(floor(p*60.)))-.5)*.05*uChis+hh*.08*uChis);float c=dot(d,g);if(c<.0)c=.02;float Fi=fresD(c,1./IOR);vec3 r=refract(d,-g,IOR);
+  if(inside>0.){float hh=(vnoise(p*vec3(34.,24.,34.))-.5);g=normalize(g+(vec3(vnoise(p*52.+7.),vnoise(p*52.+19.),vnoise(p*52.+31.))-.5)*.07*uChis+hh*.08*uChis);float c=dot(d,g);if(c<.0)c=.02;float Fi=fresD(c,1./IOR);vec3 r=refract(d,-g,IOR);
    if(rnd()<Fi||dot(r,r)<.1){d=reflect(d,g);if(dot(d,g)>0.)d=-d;p-=g*.0022;bounces++;}
    else{d=normalize(r);p+=g*.0022;inside=-1.;}}
   else{vec3 g2=g;float c=-dot(d,g2);if(c<0.){p+=d*.004;continue;}float Fo=fresD(c,IOR);if(rnd()<Fo){d=reflect(d,g2);p+=g2*.002;}else{d=normalize(refract(d,g2,1./IOR));p-=g2*.0022;inside=1.;}}

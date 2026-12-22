@@ -24,13 +24,13 @@ export function snowMat(E, kind) {
   return E.mat({
     light: true, out: true, vert: HV(floor), side: THREE.DoubleSide, defs: { HAS_UV: 1, [kind.toUpperCase()]: 1 }, u: hallU(E, { cSoil: { value: oklch(.36, .045, 75) }, cMoss: { value: oklch(.50, .105, 128) } }), pre: SNOWLIB + `in vec2 vUv;${floor ? 'in vec2 vS;uniform vec3 cSoil,cMoss;' : ''}`,
     frag: floor ? /* glsl */`
-float comb(vec2 p){vec2 w=vec2(vnoise(vec3(p*1.1,1.)),vnoise(vec3(p*1.1,2.)))-.5;float reg=vnoise(vec3(p*.7,5.));float a=(reg-.5)*1.1;float c=cos(a),s=sin(a);vec2 q=mat2(c,-s,s,c)*(p+w*.22);float ph=q.y+.012*sin(q.x*9.+w.x*8.)+.006*sin(q.x*31.);float g=abs(fract(ph/.036)-.5)*2.;float br=smoothstep(.30,.62,vnoise(vec3(q.x*2.6,q.y*9.,8.)));return g*g*(3.-2.*g)*br;}
+float comb(vec2 p){vec2 w=vec2(vnoise(vec3(p*1.1,1.)),vnoise(vec3(p*1.1,2.)))-.5;float reg=vnoise(vec3(p*.7,5.));float a=(reg-.5)*1.1;float c=cos(a),s=sin(a);vec2 q=mat2(c,-s,s,c)*(p+w*.22);float ph=q.y+.016*sin(q.x*7.+w.x*8.)+.007*sin(q.x*27.);float g=abs(fract(ph/.050)-.5)*2.;float br=smoothstep(.30,.62,vnoise(vec3(q.x*2.6,q.y*9.,8.)));return g*g*(3.-2.*g)*br;}
 void main(){vec3 N=normalize(vN);float px=length(fwidth(vW));seedRand();vec2 p=vW.xz;float sp=vS.x;
- float calm=smoothstep(.0,.35,sp);float near=smoothstep(.022,.006,px);
- float h=0.;h+=comb(p)*.0062*(1.-calm)*near;h+=(fbm(vW*vec3(38.,38.,38.),3)-.5)*.010*(1.-.6*calm)*smoothstep(.03,.008,px);h+=(vnoise(vW*260.)-.5)*.0016*smoothstep(.004,.001,px);h+=(fbm(vW*7.,3)-.5)*.020;
+ float calm=smoothstep(.0,.35,sp);float near=smoothstep(.050,.012,px);
+ float h=0.;h+=comb(p)*.0105*(1.-calm)*near;h+=(fbm(vec3(p*3.1,2.),3)-.5)*.045*smoothstep(.10,.03,px);h+=(fbm(vW*vec3(38.,38.,38.),3)-.5)*.010*(1.-.6*calm)*smoothstep(.03,.008,px);h+=(vnoise(vW*260.)-.5)*.0016*smoothstep(.004,.001,px);h+=(fbm(vW*7.,3)-.5)*.020;
  vec3 n=bump(vW,N,h);
  float nz=fbm(vec3(p*14.,3.),4);float soil=smoothstep(.52,.80,sp+(nz-.5)*.9);float slush=smoothstep(.02,.5,sp+(nz-.5)*.3);
- vec3 alb=mix(cSnow,cSnow*vec3(.80,.92,.96),slush*.75);alb*=1.-.05*(1.-comb(p))*(1.-calm)*near;
+ vec3 alb=mix(cSnow,cSnow*vec3(.80,.92,.96),slush*.75);alb*=1.-.09*(1.-comb(p))*(1.-calm)*near;
  vec3 ground=mix(cSoil,cMoss,smoothstep(.36,.62,fbm(vec3(p*24.,9.),3)));ground*=.6+.8*vnoise(vec3(p*160.,2.));alb=mix(alb,ground,soil*.94);
  float wet=smoothstep(.40,.62,vS.y+(nz-.5)*.10);float bed=smoothstep(.47,.66,vS.y+(nz-.5)*.16);vec3 ib=mix(vec3(.27,.47,.52),vec3(.11,.28,.35),fbm(vec3(p*5.,4.),4));ib*=.8+.4*smoothstep(.3,.7,fbm(vec3(p*21.,6.),3));alb=mix(alb,ib,bed*.9);alb*=mix(1.,.66,wet*soil*(1.-bed));
  vec3 c=snowShade(N,n,alb,mix(.65,.28,max(slush*.7,wet)),(1.-slush)*1.);emit(c,vW);}` : /* glsl */`
