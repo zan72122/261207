@@ -130,7 +130,7 @@ struct Renderer {
             vec2 u=sm.d2();float g=M.g,c;if(std::fabs(g)<1e-3f)c=1-2*u.x;else{float q=(1-g*g)/(1-g+2*g*u.x);c=(1+g*g-q*q)/(2*g);}float s=std::sqrt(std::max(0.f,1-c*c));Frame f(ray.d);vec3 nd=f.toWorld({s*std::cos(2*PI*u.y),s*std::sin(2*PI*u.y),c});lastPdf=phase(c);lastP=p;hemi=false;spec=false;caus=false;ray={p,nd,0};depth++;
             if(depth>3){float q=std::min(.96f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}}
         beta*=vexp(M.sigA*-std::min(tmax,20.f));}
-      if(!ok){vec3 e=S.env?S.env(ray.d):vec3(0);add(e);if(spec&&!hadDiff&&dot(ray.d,S.sun.dir)>S.sun.cosA)add(S.sun.E/(PI*sqr(S.sun.sinA)));if(!avDone){av.alb=avb*vmin(e,vec3(1));}break;}
+      if(!ok){vec3 e=S.env?S.env(ray.d):vec3(0);add(e);if(spec&&!hadDiff){float big=nfilm>0?2.2f:1.f;/* glints on the film are drawn a little larger than life so they survive as sparkles */if(dot(ray.d,S.sun.dir)>1-(1-S.sun.cosA)*big*big)add(S.sun.E/(PI*sqr(S.sun.sinA*big)));}if(!avDone){av.alb=avb*vmin(e,vec3(1));}break;}
       if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0);if(c<=0||(prim&&!q.camVisible)){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
         vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(!caus){float w=1;if(!spec){float pl=quadPdf(qi,lastP,lastN,hemi,length(h.p-lastP),c);w=lastPdf/(lastPdf+pl);}if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
       auto&mt=S.mats[h.mat];

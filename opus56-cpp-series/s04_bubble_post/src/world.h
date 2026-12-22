@@ -1,7 +1,7 @@
 // world.h — shared build context: material ids, layout constants, builders
 #pragma once
 #include "geom.h"
-struct World { Scene s; int mCrystal=0,mGem=0,mGold=0,mSilver=0,mPearl=0,mPetal=0,mLeaf=0,mStamen=0,mGrass=0,mPaper=0,mWax=0,mLeather=0,mRed=0,mNavy=0,mCream=0,mBrass=0,mWood=0,mFilmBig=0,mFilmSmall=0,mBark=0,mFoliage=0,mBloom=0; };
+struct World { Scene s; int mCrystal=0,mGem=0,mGold=0,mSilver=0,mPearl=0,mPetal=0,mLeaf=0,mStamen=0,mGrass=0,mPaper=0,mWax=0,mLeather=0,mRed=0,mNavy=0,mCream=0,mBrass=0,mWood=0,mFilmBig=0,mFilmSmall=0,mFilmHero=0,mBark=0,mFoliage=0,mBloom=0; };
 // ---- layout (metres, y up; the lead camera looks towards -z) ----
 const vec3 CAM_POS(0,2.25f,5.9f),CAM_AT(.10f,2.07f,0); constexpr float CAM_FOV=29; // lead camera
 const vec3 BUB_C(.95f,2.05f,.90f); constexpr float BUB_R=.86f;      // the princess' bubble

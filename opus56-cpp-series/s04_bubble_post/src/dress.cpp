@@ -50,7 +50,8 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
   int mSat=S.mat(sat_);
   Material skm=sat_;skm.name="ivorySatin";skm.eval=[=](const Hit&h,Surf&s){sat_.eval(h,s);float v=h.uv.y;vec3 c=mix(oklch(.845f,.058f,242),oklch(.935f,.030f,78),smooth(.04f,.62f,v));c*=1+.04f*fbm(h.p*6.f,3);
     if(v>.905f&&v<.968f){float t=fract((h.uv.x*6.4f+(v-.93f)*.93f)/.150f),aa=.02f;auto band=[&](float a,float b){return smooth(a-aa,a+aa,t)*(1-smooth(b-aa,b+aa,t));};c=mix(c,oklch(.955f,.020f,85),.8f);c=mix(c,oklch(.60f,.195f,28),band(.05f,.38f));c=mix(c,oklch(.53f,.130f,252),band(.55f,.88f));}
-    s.base=c;s.specTint=oklch(.95f,.03f,60);s.sheen=oklch(.93f,.03f,50)*.20f;s.trans=c*.40f;s.base=c*.76f;};int mSkirt=S.mat(skm);
+    s.base=c;{vec3 o=h.p-BUB_C;vec3 n=h.ns*(dot(h.ns,h.wo)>0?1.f:-1.f);if(dot(n,o)>0){vec3 lin=oklch(.82f,.070f,240);c=mix(c,mix(lin,c,smooth(.90f,.915f,v)*.85f),smooth(.875f,.94f,length(o)/BUB_R)*smooth(.25f,.55f,-n.y));}}
+    s.specTint=oklch(.95f,.03f,60);s.sheen=oklch(.93f,.03f,50)*.20f;s.base=c;s.trans=c*.40f;s.base=c*.76f;};int mSkirt=S.mat(skm);
   Material bod=sat_;bod.name="bodiceSatin";auto Qs=std::make_shared<std::vector<vec3>>();auto Fs=std::make_shared<std::vector<std::array<uint32_t,3>>>();
   bod.eval=[=](const Hit&h,Surf&s){auto&f=(*Fs)[h.prim];vec3 q=(*Qs)[f[0]]*h.bary.x+(*Qs)[f[1]]*h.bary.y+(*Qs)[f[2]]*h.bary.z;float ax=std::fabs(q.x);
     // princess seams & centre front, boning channels with stitch rows
