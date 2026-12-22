@@ -88,7 +88,9 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);vec3 Vl=normalize(V*uQ),Nl
  float hb=(vnoise(p*30.)-.5)*.0009+(vnoise(p*9.)-.5)*.002;vec3 Ns=normalize(mix(bump(vW,N,hb*.014*(1.-limb)),N,limb));
  Lit s=lightStd(vW,Ns,N,V,mix(.16,.045,limb),vec3(.028));
  vec3 irisN=uQ*normalize(vec3(-q*.25,1.));vec3 id=vec3(0.);float kv=keyOcc(vW+N*.002+uKeyDir*.002)<.001?1.:0.;id+=uKeyCol/PI*kv*max(0.,dot(irisN,uKeyDir))*ca;for(int i=0;i<2;i++){float v=envOcc(i,vW+N*.002+uEnvDir[i]*.002)<.003?1.:0.;id+=uEnvCol[i]/PI*v*max(0.,dot(irisN,uEnvDir[i]));}
- float lidAO=mix(.34,1.,smoothstep(.62,.02,p.y))*mix(.75,1.,smoothstep(-.75,-.35,p.y));vec3 Rv=reflect(-V,N);vec3 spec=uKeyCol*specGGX(N,V,uKeyDir,.07,vec3(.028))*kv+textureLod(uEnvCube,Rv,mix(3.,.6,limb)).rgb*envBRDF(vec3(.028),.06,max(dot(N,V),0.))*mix(.5,1.5,limb)*lidAO;
+ float lidAO=mix(.34,1.,smoothstep(.62,.02,p.y))*mix(.75,1.,smoothstep(-.75,-.35,p.y));vec3 Rv=reflect(-V,N);/* まつげの隙間から届く窓明かり: 影は半分だけ効かせる */vec3 spec=uKeyCol*specGGX(N,V,normalize(uKeyDir+(vec3(rnd(),rnd(),rnd())-.5)*vec3(.10,.22,.10)),.085,vec3(.030))*max(kv,.6)*2.2+textureLod(uEnvCube,Rv,mix(3.,.6,limb)).rgb*envBRDF(vec3(.028),.06,max(dot(N,V),0.))*mix(.5,1.5,limb)*lidAO;
+ // アイライト: 撮影用に置いた小さな尖頭窓。角膜の丸みで実際に反射させる(向きは空間に固定)
+ {const vec3 V0=vec3(.53,.03,.847);vec3 Nc=normalize(uQ*vec3(.02,.215,1.)+V0*.12),L0=reflect(-V0,Nc),Rr=reflect(-V,normalize(N+(vec3(rnd(),rnd(),rnd())-.5)*.015));vec3 X=normalize(cross(vec3(0.,1.,0.),L0)),Y=cross(L0,X);float k=dot(Rr,L0);if(k>.3){vec2 w=vec2(dot(Rr,X),dot(Rr,Y))/k;float hw=.17*(w.y>.06?max(0.,1.-pow((w.y-.06)/.26,1.6)):1.);float m=step(abs(w.x),hw)*step(-.27,w.y)*step(.018,abs(w.x))*step(.016,abs(w.y+.07));spec+=vec3(4.7,4.0,3.2)*m*envBRDF(vec3(.028),.05,max(dot(N,V),0.))*7.5*limb;}}
  vec3 irisOut=ir*id*1.05*lidAO;
  emitSss(spec+irisOut*limb,s.diff*(1.-limb)*lidAO,alb,.7,vW);
  if(limb>.98)oSss=vec4(0.);
