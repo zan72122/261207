@@ -1,0 +1,103 @@
+{
+  "output": "dist/toybox16.html",
+  "sha256": "81e411041415b276",
+  "bytes": 1343976,
+  "parts": [
+    {
+      "id": "01",
+      "file": "rooms/room-01-shabon.js",
+      "sha256": "af180651d639b2fe",
+      "bytes": 68291
+    },
+    {
+      "id": "02",
+      "file": "rooms/room-02-jishaku.js",
+      "sha256": "d5a86750d19359a7",
+      "bytes": 74234
+    },
+    {
+      "id": "03",
+      "file": "rooms/room-03-kawa.js",
+      "sha256": "03a490cd61111aa2",
+      "bytes": 87297
+    },
+    {
+      "id": "04",
+      "file": "rooms/room-04-hanabi.js",
+      "sha256": "039985e826ed29af",
+      "bytes": 62233
+    },
+    {
+      "id": "05",
+      "file": "rooms/room-05-kagami.js",
+      "sha256": "fc705c33ad8d96fe",
+      "bytes": 70480
+    },
+    {
+      "id": "06",
+      "file": "rooms/room-06-haguruma.js",
+      "sha256": "0fe88e47322bb496",
+      "bytes": 73622
+    },
+    {
+      "id": "07",
+      "file": "rooms/room-07-wataga.js",
+      "sha256": "1cbb892a848fcd85",
+      "bytes": 75323
+    },
+    {
+      "id": "08",
+      "file": "rooms/room-08-iromizu.js",
+      "sha256": "26b24b452e215017",
+      "bytes": 90391
+    },
+    {
+      "id": "09",
+      "file": "rooms/room-09-tenbin.js",
+      "sha256": "70e8eeabacd41c2c",
+      "bytes": 82496
+    },
+    {
+      "id": "10",
+      "file": "rooms/room-10-mado.js",
+      "sha256": "e8eb049f992b964b",
+      "bytes": 95367
+    },
+    {
+      "id": "11",
+      "file": "rooms/room-11-tsuru.js",
+      "sha256": "d2c7c4943c479a8b",
+      "bytes": 92192
+    },
+    {
+      "id": "12",
+      "file": "rooms/room-12-denki.js",
+      "sha256": "ada71605b1f93741",
+      "bytes": 84412
+    },
+    {
+      "id": "13",
+      "file": "rooms/room-13-yuki.js",
+      "sha256": "5ae266f37d60f17c",
+      "bytes": 93803
+    },
+    {
+      "id": "14",
+      "file": "rooms/room-14-fusen.js",
+      "sha256": "b2af2fdc7cd5ee6e",
+      "bytes": 94508
+    },
+    {
+      "id": "15",
+      "file": "rooms/room-15-kage.js",
+      "sha256": "d903c6e8536bf2e5",
+      "bytes": 86549
+    },
+    {
+      "id": "16",
+      "file": "rooms/room-16-gen.js",
+      "sha256": "5c10fa39620292c6",
+      "bytes": 72982
+    }
+  ]
+}

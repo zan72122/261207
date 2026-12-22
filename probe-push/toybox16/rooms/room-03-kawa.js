@@ -35,7 +35,7 @@
   })();
   // 深さ→水の色（r,g,b,不透明度）
   const WC = (() => {
-    const s = [[0, 138, 222, 240, .5], [3, 112, 220, 240, .74], [9, 82, 204, 240, .84], [18, 50, 174, 236, .92], [34, 34, 138, 220, .96], [60, 26, 112, 200, .97]], o = new Float32Array(241 * 4);
+    const s = [[0, 140, 226, 244, .6], [3, 112, 220, 242, .8], [9, 82, 204, 240, .84], [18, 50, 174, 236, .92], [34, 34, 138, 220, .96], [60, 26, 112, 200, .97]], o = new Float32Array(241 * 4);
     for (let i = 0; i <= 240; i++) { const d = i / 4; let k = 0; while (k < s.length - 2 && d > s[k + 1][0]) k++; const u = cl((d - s[k][0]) / (s[k + 1][0] - s[k][0]), 0, 1); for (let c = 0; c < 4; c++) o[i * 4 + c] = mix(s[k][c + 1], s[k + 1][c + 1], u); }
     return o;
   })();
@@ -188,7 +188,7 @@
       const BOAT = PAPER.map(c => spr(120, 88, 60, 64, g => paintBoat(g, c, true)));
       const HULL = spr(120, 88, 60, 64, g => paintBoat(g, PAPER[0], false));
       const SHADE = api.layer(760, 520, g => { const R = mul(21); g.fillStyle = '#7a4c1a'; g.strokeStyle = '#7a4c1a'; g.lineCap = 'round';
-        for (const [a0, n] of [[3.02, 11], [2.72, 11], [2.42, 9], [2.1, 7]]) { let x = 800, y = -10, a = a0; for (let i = 0; i < n; i++) { const px = x, py = y; a += (R() - .5) * .2; x += Math.cos(a) * 58; y += Math.sin(a) * 50; g.lineWidth = 8 - i * .5; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); if (i > 0) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) { const q = a + s * (.7 + k * .5), l = 27 - i * .7; g.beginPath(); g.ellipse(x + Math.cos(q) * l, y + Math.sin(q) * l * .8, l, l * .4, q, 0, TAU); g.fill(); } } } }, .25);
+        for (const [a0, n] of [[3.02, 11], [2.72, 11], [2.42, 9], [2.1, 7]]) { let x = 800, y = 46, a = a0; for (let i = 0; i < n; i++) { const px = x, py = y; a += (R() - .5) * .2; x += Math.cos(a) * 58; y += Math.sin(a) * 50; g.lineWidth = 8 - i * .5; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); if (i > 0) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) { const q = a + s * (.7 + k * .5), l = 27 - i * .7; g.beginPath(); g.ellipse(x + Math.cos(q) * l, y + Math.sin(q) * l * .8, l, l * .4, q, 0, TAU); g.fill(); } } } }, .25);
       const LEAF = api.layer(420, 260, g => {
         const R = mul(9); for (let i = 0; i < 26; i++) { const x = 20 + R() * 380, a = (R() - .5) * 1.5, l = 90 + R() * 130, w = 10 + R() * 12; g.save(); g.translate(x, 262); g.rotate(a); const q = g.createLinearGradient(0, 0, 0, -l); q.addColorStop(0, '#3f7c3a'); q.addColorStop(1, R() < .5 ? '#9ed067' : '#78b750'); g.fillStyle = q; g.beginPath(); g.moveTo(-w * .5, 0); g.quadraticCurveTo(-w, -l * .6, 0, -l); g.quadraticCurveTo(w, -l * .5, w * .5, 0); g.fill(); g.strokeStyle = 'rgba(230,255,190,.3)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -l * .85); g.stroke(); g.restore(); }
         for (const [x, y, k] of [[96, 122, 1], [214, 92, 2], [318, 140, 4]]) { g.save(); g.translate(x, y); g.scale(1.15, 1.05); paintFlower(g, k); g.restore(); }
@@ -199,7 +199,7 @@
       const N = NX * NY, M = CX * CY;
       const r = new Float32Array(N), tgt = new Float32Array(N), old = new Float32Array(N), lim = new Float32Array(N), clay = new Float32Array(N), clayT = new Float32Array(N);
       const b = new Float32Array(M), d = new Float32Array(M), qx = new Float32Array(M), qy = new Float32Array(M), wet = new Float32Array(M), wetS = new Float32Array(M), S = new Float32Array(M), vx = new Float32Array(M), vy = new Float32Array(M);
-      const rock = new Uint8Array(M), basin = new Uint8Array(M), wm = new Uint8Array(M), wmP = new Uint8Array(M), dirty = new Uint8Array(M).fill(1), colLo = new Int16Array(CX).fill(0), colHi = new Int16Array(CX).fill(CY - 1), rx0 = new Int16Array(CY).fill(0), rx1 = new Int16Array(CY).fill(CX - 1), ex0 = new Int16Array(CY), ex1 = new Int16Array(CY);
+      const rock = new Uint8Array(M), basin = new Uint8Array(M), wm = new Uint8Array(M), dugT = new Float32Array(M).fill(-99), wmP = new Uint8Array(M), dirty = new Uint8Array(M).fill(1), colLo = new Int16Array(CX).fill(0), colHi = new Int16Array(CX).fill(CY - 1), rx0 = new Int16Array(CY).fill(0), rx1 = new Int16Array(CY).fill(CX - 1), ex0 = new Int16Array(CY), ex1 = new Int16Array(CY);
       const touch = (x, y) => { if (y < colLo[x]) colLo[x] = y; if (y > colHi[x]) colHi[x] = y; };
       const sR = new Float32Array(N), sG = new Float32Array(N), sB = new Float32Array(N), sA = new Float32Array(N), sh = new Float32Array(N);
       const cR = new Float32Array(N), cG = new Float32Array(N), cB = new Float32Array(N), cA = new Float32Array(N), cE = new Float32Array(N);
@@ -215,7 +215,7 @@
 
       let t = 0, layoutNo = 0, ponds = [], stones = [], bridge = { x: 0, y: 0, x0: 0, y0: 0, u: 1, open: 0, wob: 0 }, plants = [], pebs = [], boats = [], flies = [];
       const grains = [], drops = [], flecks = [], glints = [];
-      let vol = 0, flowOut = 0, dug = 0, touchIdle = 0, disturbed = false, doneCount = 0, sweep = null, rounds = 0, joy = 0, finale = 0, boatT = 0, wetRow = 0, slumpRow = 0, waitT = 0;
+      let vol = 0, flowOut = 0, dug = 0, touchIdle = 0, disturbed = false, doneCount = 0, sweep = null, rounds = 0, joy = 0, finale = 0, boatT = 0, wetRow = 0, slumpRow = 0, waitT = 0, healRow = 0, dugPart = 0, dugCnt = 0;
       const fin = { on: false, x: 683, y: 600, vx: 0, vy: 0, speed: 0, dig: false, last: null, stone: -1, ang: 0, stroke: 0 };
       const ax = { x0: 0, x1: CX - 1, y0: 0, y1: CY - 1 };
       const bud = { mode: 'home', x: POOL.x + 26, y: POOL.y + 12, t: 0, s: 0, path: null, len: 0, pond: -1, joy: 0, jump: 0, boat: 1, lx: 0, ly: 1, tilt: 0, queue: [] };
@@ -250,9 +250,9 @@
       const onStone = (x, y) => stones.some(s => Math.hypot(x - s.x, (y - s.y + s.r * .1) / .8) < s.r + 16);
       function newPlants() {
         ponds.forEach((p, k) => {
-          const n = 15; for (let i = 0; i < n; i++) { const a = i / n * TAU + range(-.12, .12), q = range(1.16, 1.42), x = p.x + Math.cos(a) * p.rx * q, y = p.y + Math.sin(a) * p.ry * q; if (x < X0 + 24 || x > X1 - 24 || y < Y0 + 40 || y > Y1 - 6 || onStone(x, y)) continue; plants.push({ x, y, tx: x, ty: y, pond: k, kind: p.kinds[i % 3 === 2 ? 1 : 0], g: 0, b: 0, bv: 0, h: range(34, 58) * (Math.sin(a) > .3 ? .8 : 1.1), ord: range(0, 1), ph: rnd() * 6, dead: false, round: rounds, wait: 0 }); }
+          const n = 15; for (let i = 0; i < n; i++) { const a = i / n * TAU + range(-.12, .12), q = range(1.16, 1.42), x = p.x + Math.cos(a) * p.rx * q, y = p.y + Math.sin(a) * p.ry * q; if (x < X0 + 24 || x > X1 - 24 || y < Y0 + 40 || y > Y1 - 6 || onStone(x, y)) continue; plants.push({ x, y, tx: x, ty: y, hx: x, hy: y, pond: k, kind: p.kinds[i % 3 === 2 ? 1 : 0], g: 0, b: 0, bv: 0, h: range(34, 58) * (Math.sin(a) > .3 ? .8 : 1.1), ord: range(0, 1), ph: rnd() * 6, dead: false, round: rounds, wait: 0 }); }
         });
-        for (let i = 0; i < 34; i++) { const x = range(X0 + 50, X1 - 50), y = range(Y0 + 190, Y1 - 24); if (onStone(x, y) || ponds.some(p => elq(p, x, y) < 1.5) || elq(POOL, x, y) < 1.5 || Math.hypot(x - bridge.x, y - bridge.y) < 90) continue; plants.push({ x, y, tx: x, ty: y, pond: -1, kind: Math.floor(rnd() * 6), g: 0, b: 0, bv: 0, h: range(24, 40), ord: 0, ph: rnd() * 6, dead: false, round: rounds, wait: 0 }); }
+        for (let i = 0; i < 34; i++) { const x = range(X0 + 50, X1 - 50), y = range(Y0 + 190, Y1 - 24); if (onStone(x, y) || ponds.some(p => elq(p, x, y) < 1.5) || elq(POOL, x, y) < 1.5 || Math.hypot(x - bridge.x, y - bridge.y) < 90) continue; plants.push({ x, y, tx: x, ty: y, hx: x, hy: y, pond: -1, kind: Math.floor(rnd() * 6), g: 0, b: 0, bv: 0, h: range(24, 40), ord: 0, ph: rnd() * 6, dead: false, round: rounds, wait: 0 }); }
       }
       function pebSpots() {
         const o = [];
@@ -266,7 +266,7 @@
         const n = buildTarget(LAYOUTS[0]); ponds = n.ponds; stones = n.stones; for (const s of stones) { s.s = 1; s.on = true; }
         r.set(tgt); clay.set(clayT); bridge.x = bridge.x0 = n.bridge[0]; bridge.y = bridge.y0 = n.bridge[1];
         markBasin(); markRock(); newPlants();
-        for (const [x, y, k] of pebSpots()) pebs.push({ x, y, tx: x, ty: y, k, z: 0, vz: 0, nx: 0, ny: 0, mv: false });
+        for (const [x, y, k] of pebSpots()) pebs.push({ x, y, tx: x, ty: y, hx: x, hy: y, k, z: 0, vz: 0, nx: 0, ny: 0, mv: false });
         for (let c = 0; c < M; c++) if (basin[c] === 2) { d[c] = Math.max(0, POOL.head - b[c]); wet[c] = 1; }
         for (let k = 0; k < 90; k++) for (let y = 1; y < CY - 1; y++) for (let x = 1; x < CX - 1; x++) { const c = y * CX + x; if (d[c] < .3 && y > 8 && y < 40 && x > 70 && x < 130) wet[c] += ((wet[c - 1] + wet[c + 1] + wet[c - CX] + wet[c + CX]) * .25 - wet[c]) * .5 - wet[c] * .03; }
         for (let i = 0; i < 3; i++) flies.push({ x: range(200, 1200), y: range(300, 800), vx: 0, vy: 0, tx: 683, ty: 500, w: 0, c: i, ph: rnd() * 6 });
@@ -282,7 +282,7 @@
           const dy = (Y0 + (j + .5) * PX - y) / ry;
           for (let i = x0; i <= x1; i++) {
             const dx = (X0 + (i + .5) * PX - x) / rx, n = j * NX + i, nz = NZ[((j * 3) & 127) * 128 + ((i * 3) & 127)], q = Math.sqrt(dx * dx + dy * dy) + (nz - .5) * .16;
-            if (q > Q) continue;
+            if (q > Q) continue; if (q < 1.3) dugT[(j >> 1) * CX + (i >> 1)] = t;
             if (q < 1) { const p = 1 - ss(.4, 1, q); let v = Math.min(r[n], -dep * p) - .28 * p; if (v < lim[n]) v = Math.min(r[n], lim[n]); if (v < r[n]) r[n] = v; }
             else if (r[n] > -4) { const v = 11 * Math.sin((q - 1) / (Q - 1) * Math.PI) * (.55 + nz * .9); if (v > r[n] && clay[n] < .1) r[n] += (v - r[n]) * .4; }
           }
@@ -290,8 +290,8 @@
         slump(x0, y0, x1, y1, false);
         const a = x0 >> 1, c = y0 >> 1, e = Math.min(CX - 1, (x1 >> 1) + 1), f = Math.min(CY - 1, (y1 >> 1) + 1);
         bedRect(a, c, e, f); dirtyRect(a, c, e, f);
-        for (const p of pebs) { const u = Math.hypot((p.tx - x) / rx, (p.ty - y) / ry); if (u < 1.12) { const an = Math.atan2(p.ty - y, p.tx - x) , w = 1.2 + (p.k % 3) * .06; p.tx = clamp(x + Math.cos(an) * rx * w, X0 + 16, X1 - 16); p.ty = clamp(y + Math.sin(an) * ry * w, Y0 + 20, Y1 - 12); } }
-        for (const p of plants) { const u = Math.hypot((p.tx - x) / rx, (p.ty - y) / ry); if (u < 1.16) { const an = Math.atan2(p.ty - y, p.tx - x); p.tx = clamp(x + Math.cos(an) * rx * 1.26, X0 + 16, X1 - 16); p.ty = clamp(y + Math.sin(an) * ry * 1.26, Y0 + 30, Y1 - 6); } }
+        for (const p of pebs) { const u = Math.hypot((p.tx - x) / rx, (p.ty - y) / ry); if (u < 1.12) { const an = Math.atan2(p.ty - y, p.tx - x) , w = 1.2 + (p.k % 3) * .06; p.tx = clamp(x + Math.cos(an) * rx * w, X0 + 16, X1 - 16); p.ty = clamp(y + Math.sin(an) * ry * w, Y0 + 20, Y1 - 12); p.away = true; } }
+        for (const p of plants) { const u = Math.hypot((p.tx - x) / rx, (p.ty - y) / ry); if (u < 1.16) { const an = Math.atan2(p.ty - y, p.tx - x); p.tx = clamp(x + Math.cos(an) * rx * 1.26, X0 + 16, X1 - 16); p.ty = clamp(y + Math.sin(an) * ry * 1.26, Y0 + 30, Y1 - 6); p.away = true; for (const o of ponds) { const q = elq(o, p.tx, p.ty); if (q < 1.14) { const m = 1.16 / Math.max(.05, q); p.tx = clamp(o.x + (p.tx - o.x) * m, X0 + 16, X1 - 16); p.ty = clamp(o.y + (p.ty - o.y) * m, Y0 + 30, Y1 - 6); } } } }
       }
       // 急すぎる斜面はさらさらくずれる
       function slump(x0, y0, x1, y1, mark) {
@@ -301,6 +301,18 @@
           if (e > mx || e < -mx) { m = (e > 0 ? e - mx : e + mx) * .3; const lo = m > 0 ? n : n + 1; if (r[lo] - Math.abs(m) > lim[lo]) { r[n] -= m; r[n + 1] += m; hit = Math.abs(m); } }
           e = r[n] - r[n + NX]; if (e > my || e < -my) { m = (e > 0 ? e - my : e + my) * .3; const lo = m > 0 ? n : n + NX; if (r[lo] - Math.abs(m) > lim[lo]) { r[n] -= m; r[n + NX] += m; hit += Math.abs(m); } }
           if (mark && hit > .06) { const a = x >> 1, b2 = y >> 1; bedRect(a, b2, Math.min(CX - 1, a + 1), Math.min(CY - 1, b2 + 1)); dirty.fill(1, b2 * CX + a, b2 * CX + Math.min(CX - 1, a + 2) + 1); if (b2 < CY - 2) { dirty.fill(1, (b2 + 1) * CX + a, (b2 + 1) * CX + Math.min(CX - 1, a + 2) + 1); } }
+        }
+      }
+      // 流れのない溝には、砂がゆっくりもどる。流れている川は残る。掘りつくすほど早くもどるので、いつでもまた遊べる
+      function settle() {
+        const wait = lerp(15, 2.5, Math.min(1, dugPart * 1.5)), rate = lerp(1, 7, Math.min(1, dugPart * 1.5)) * 16 / 60, keep = 70 + 700 * Math.max(0, dugPart - .3);
+        for (let k = 0; k < 8; k++) {
+          const y = healRow; healRow = (healRow + 1) % CY; if (healRow === 0) { dugPart = dugCnt / M; dugCnt = 0; }
+          for (let x = 0; x < CX; x++) {
+            const c = y * CX + x, i = y * 2 * NX + x * 2, m = r[i] - tgt[i]; if (m < -9) dugCnt++; if (m > -.6 && m < 1 && (x + y & 7) !== 0 || m > -.4 && m < .7 || t - dugT[c] < wait || Math.abs(qx[c]) + Math.abs(qy[c]) > keep) continue;
+            for (let k2 = 0; k2 < 4; k2++) { const n = i + (k2 & 1) + (k2 >> 1) * NX, e = tgt[n] - r[n], av = (r[Math.max(0, n - 1)] + r[Math.min(N - 1, n + 1)] + r[n < NX ? n : n - NX] + r[n >= N - NX ? n : n + NX]) * .25; r[n] += (e > 0 ? Math.min(e, rate) : Math.max(e, -rate * .5)) + (av - r[n]) * .3; }
+            b[c] = (r[i] + r[i + 1] + r[i + NX] + r[i + NX + 1]) * .25 + PC[y] + (rock[c] ? 60 : 0); dirty[c] = 1;
+          }
         }
       }
       // 石に当たったら、ふちに沿ってまわりこむ
@@ -323,7 +335,7 @@
         }
       }
       function carveLine(x0, y0, x1, y1, dep, k) { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / 11)); for (let i = 1; i <= n; i++) { const x = lerp(x0, x1, i / n), y = lerp(y0, y1, i / n); if (inSand(x, y)) carve(x, y, dep, k); else fin.stone = -1; } }
-      function throwSand(x, y, n, vx0, vy0) { for (let i = 0; i < n && grains.length < 130; i++) { const a = rnd() * TAU, s = range(30, 130); grains.push({ x: x + Math.cos(a) * 26, y: y + Math.sin(a) * 18, z: 4, vx: Math.cos(a) * s + vx0 * .12, vy: Math.sin(a) * s * .6 + vy0 * .1, vz: range(90, 230), r: range(1.6, 4.2), c: Math.floor(rnd() * 3), t: 0 }); } }
+      function throwSand(x, y, n, vx0, vy0, leaf) { for (let i = 0; i < n && grains.length < 130; i++) { const a = rnd() * TAU, s = range(30, 130); grains.push({ x: x + Math.cos(a) * 26, y: y + Math.sin(a) * 18, z: 4, vx: Math.cos(a) * s + vx0 * .12, vy: Math.sin(a) * s * .6 + vy0 * .1, vz: range(90, 230), r: range(1.6, 4.2) * (leaf ? 1.5 : 1), c: Math.floor(rnd() * 3) + (leaf || 0), t: 0 }); } }
       function splash(x, y, n, pow) { for (let i = 0; i < n && drops.length < 110; i++) { const a = rnd() * TAU, s = range(20, 120) * pow; drops.push({ x, y, z: 3, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, vz: range(100, 260) * Math.sqrt(pow), r: range(2.2, 5.5), t: 0 }); } }
       function ripple(x, y, amp, R) { const c = Math.floor((x - X0) / CS), e = Math.floor((y - Y0) / CS); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const X = c + i, Y = e + j; if (X < 1 || Y < 1 || X > CX - 2 || Y > CY - 2) continue; const n = Y * CX + X, q = Math.hypot(i, j) / R; if (q > 1 || d[n] < 2) continue; d[n] = Math.max(.5, d[n] + amp * Math.cos(q * Math.PI)); } }
 
@@ -408,9 +420,9 @@
       function hint() {
         if (sweep) return null;
         const open = ponds.map((p, i) => ({ p, i, q: Math.hypot(p.x - POOL.x, p.y - POOL.y) - p.fill * 300 })).filter(o => !o.p.full).sort((a, c) => a.q - c.q);
-        if (!open.length) return seedHint();
+        if (!open.length) { const p = ponds[bud.mode === 'party' && bud.pond === 0 ? 1 : 0]; return seedHint() || { path: [[p.x - 64, p.y - 10], [p.x, p.y + 14], [p.x + 64, p.y - 10]].map(q => [Math.round(q[0]), Math.round(q[1])]), ms: 700 }; } // 種もなければ、池の水をぱしゃぱしゃ
         for (const o of open) { const path = digRoute(o.p), k = path.findIndex(q => needDig(q, o.p)); if (k >= 0) return cut(path, Math.max(0, k - 2), 175); }
-        if (waitT < 5 || waitT < 9 && open.some(o => o.p.rise > .004)) return null; // 道はできた。水が池へ向かうのを見守る
+        if (waitT < 4 || waitT < 7 && open.some(o => o.p.rise > .004)) return null; // 道はできた。水が池へ向かうのを見守る
         const o = open.reduce((a, c) => c.p.rise < a.p.rise ? c : a), path = digRoute(o.p, true), k = path.findIndex(q => needDig(q, o.p)); // 届かない池へは新しい道
         return cut(path, k < 0 ? Math.floor(path.length * .2) : Math.max(0, k - 2), 2000);
       }
@@ -444,9 +456,9 @@
         for (; s.col <= c1; s.col++) for (let y = 0; y < NY; y++) { const i = y * NX + s.col; old[i] = r[i]; }
         for (let x = c0; x <= c1; x++) { const u = clamp((f - X0 - x * PX) / w, 0, 1), e = ss(0, 1, u), bump = Math.sin(u * Math.PI) * 13; for (let y = 0; y < NY; y++) { const i = y * NX + x, edge = Math.min(1, y / 8, (NY - 1 - y) / 8), pl = lim[i] < -DMAX + .1 ? 1 : .35; r[i] = old[i] + (tgt[i] - old[i]) * e + bump * edge * pl; clay[i] += (clayT[i] - clay[i]) * (u >= 1 ? 1 : .12); } }
         const a = c0 >> 1, e = c1 >> 1;
-        if (e >= a) { bedRect(a, 0, e, CY - 1); dirtyRect(a, 0, e, CY - 1); for (let y = 0; y < CY; y++) for (let x = a; x <= e; x++) { const c = y * CX + x; if (elq(POOL, X0 + (x + .5) * CS, Y0 + (y + .5) * CS) < 1.05) { d[c] = Math.min(d[c], Math.max(0, POOL.head + 1 - b[c])); continue; } d[c] *= .82; if (d[c] < .2) d[c] = 0; wet[c] *= .93; } }
+        if (e >= a) { bedRect(a, 0, e, CY - 1); dirtyRect(a, 0, e, CY - 1); for (let y = 0; y < CY; y++) for (let x = a; x <= e; x++) { const c = y * CX + x; if (elq(POOL, X0 + (x + .5) * CS, Y0 + (y + .5) * CS) < 1.05) { d[c] = Math.min(d[c], Math.max(0, POOL.head + 1 - b[c])); continue; } d[c] *= .7; if (d[c] < .3) d[c] = 0; wet[c] *= .93; } }
         for (const o of stones) { const isNew = T.stones.includes(o); if (isNew && !o.on && f - w * .6 > o.x) { o.on = true; o.s = .01; } if (!isNew && o.on && f - 30 > o.x) { o.on = false; } }
-        for (const p of pebs) if (p.mv && f - 40 > p.x) { p.mv = false; p.tx = p.nx; p.ty = p.ny; p.vz = 260; p.z = 1; }
+        for (const p of pebs) if (p.mv && f - 40 > p.x) { p.mv = false; p.away = false; p.tx = p.hx = p.nx; p.ty = p.hy = p.ny; p.vz = 260; p.z = 1; }
         for (const p of plants) { if (p.dead && f - 20 > p.x) p.fade = true; if (p.sleep && f - w > p.x) p.sleep = false; }
         for (const o of boats) if (f - 30 > o.x) o.fade = true;
         if (rnd() < .8) { const y = range(Y0 + 30, Y1 - 20); if (f - 50 > X0 && f < X1) throwSand(f - 60, y, 2, 240, 0); }
@@ -458,7 +470,7 @@
         t += dt; touchIdle = fin.on ? 0 : touchIdle + dt; waitT = fin.on ? 0 : waitT + dt; joy = Math.max(0, joy - dt); finale = Math.max(0, finale - dt);
         if (sweep) stepSweep(dt);
         water(dt);
-        if (disturbed && !sweep) { slump(0, slumpRow, NX - 1, Math.min(NY - 1, slumpRow + 25), true); slumpRow = (slumpRow + 25) % NY; }
+        if (disturbed && !sweep) { slump(0, slumpRow, NX - 1, Math.min(NY - 1, slumpRow + 25), true); slumpRow = (slumpRow + 25) % NY; settle(); }
         // 指の音
         fin.speed *= .86; digSnd.set({ vol: fin.on && fin.dig ? clamp(fin.speed / 9000, 0, .1) : 0, f: 700 + clamp(fin.speed, 0, 2400) * .35 }); runSnd.set({ vol: clamp((flowOut - 60) / 60000, 0, .05), f: 520 + Math.sin(t * 2.3) * 90 + Math.sin(t * 5.1) * 50 });
         // 池
@@ -480,6 +492,7 @@
         }
         if (!sweep) plants = plants.filter(p => !(p.fade && p.g <= 0));
         for (const p of pebs) { const k = p.z > 0 ? .07 : .28; p.x += (p.tx - p.x) * k; p.y += (p.ty - p.y) * k; if (p.z > 0 || p.vz > 0) { p.vz -= 760 * dt; p.z += p.vz * dt; if (p.z <= 0) { p.z = 0; p.vz = 0; } } }
+        if (!sweep) for (const L of [plants, pebs]) for (const p of L) if (p.away) { const i = pidx(p.hx, p.hy); if (r[i] > tgt[i] - 4 && t - dugT[cidx(p.hx, p.hy)] > 3) { p.away = false; p.tx = p.hx; p.ty = p.hy; } } // 溝が消えたら元の場所へ
         for (const s of stones) { s.wob = Math.max(0, s.wob - dt * 1.8); const a = s.on ? 1 : 0; if (s.s !== a) { const was = s.s > .5; s.s = clamp(s.s + (a - s.s) * .1 + (a ? .004 : -.004), 0, 1); if ((s.s > .5) !== was) markRock(); } }
         if (bridge.u < 1) { bridge.u = Math.min(1, bridge.u + dt / 2.4); const u = api.smooth(bridge.u); bridge.x = lerp(bridge.x0, bridge.nx, u); bridge.y = lerp(bridge.y0, bridge.ny, u); }
         bridge.wob = Math.max(0, bridge.wob - dt * 1.5);
@@ -584,9 +597,10 @@
             // 水面の傾き → 光
             let li = ((S1 - Sc) * ox + (oy > 0 ? S2 - Sc : Sc - S2)) * .09; li = (li < -.16 ? -.16 : li > .2 ? .2 : li) + 1.02 + (n - .5) * .75 - shd * .24;
             const j = (dep > 60 ? 240 : (dep * 4) | 0) * 4; let R = WC[j] * li, Gc = WC[j + 1] * li, B = WC[j + 2] * li, a = WC[j + 3];
+            if (inner && a < .84) a += (.84 - a) * Math.min(1, (dc - 1.2) * .4);
             if (dep < 4) { const m = (v0 * 9 + (d[c1] > 1.43 ? 1 : d[c1] * .7) * 3 + (d[c2] > 1.43 ? 1 : d[c2] * .7) * 3 + (d[c3] > 1.43 ? 1 : d[c3] * .7)) * .0625; if (dep < 1.36) a *= (dep - .25) * .9; a *= m + (1 - m) * dep * .25; }
             // 白い光の筋と、岸や早瀬の泡
-            let f = 0; if (n > .56) { f = n > .7 ? 1 : (n - .56) * 7.143; f = f * f * (3 - 2 * f) * (.2 + (sp > 14 ? .42 : sp * .03)); }
+            const fall = Math.abs(S1 - Sc) + Math.abs(S2 - Sc); let f = fall > 1.2 ? Math.min(.55, (fall - 1.2) * .16) * (.45 + n) : 0; if (n > .56) { const e = n > .7 ? 1 : (n - .56) * 7.143; f += e * e * (3 - 2 * e) * (.2 + (sp > 14 ? .42 : sp * .03)); }
             if (dep < 3.2) { const e = 1 - Math.abs(dep - 1.5) * .588; if (e > 0) f += e * (.34 + n * .4); } if (sp > 15) f += (sp - 15) * .03 * n;
             if (f > 0) { if (f > .85) f = .85; f *= 1 - shd * .3; R += (255 - R) * f; Gc += (255 - Gc) * f; B += (255 - B) * f; if (f > a) { a += f * .5; if (a > .96) a = .96; } }
             if (R > 255) R = 255; if (Gc > 255) Gc = 255; if (B > 255) B = 255;
@@ -657,10 +671,10 @@
           else { const y = lift(o.x, o.y) + Math.sin(t * 2.6 + o.k) * 1.6 - Math.sin(o.hop * Math.PI) * 34; g.fillStyle = 'rgba(10,60,110,.2)'; g.beginPath(); g.ellipse(o.x + 3, y + 7 * o.s, 44 * o.s, 10 * o.s, 0, 0, TAU); g.fill(); drawBoat(g, o.moor >= 0 ? HULL : BOAT[o.k], o.x, y, Math.max(.01, o.s), o.tilt); }
         }
         for (const o of glints) { const a = Math.sin(o.t * Math.PI), s = o.s * a, y = lift(o.x, o.y); g.fillStyle = `rgba(255,255,255,${(a * .95).toFixed(2)})`; g.beginPath(); g.moveTo(o.x, y - s); g.quadraticCurveTo(o.x, y, o.x + s, y); g.quadraticCurveTo(o.x, y, o.x, y + s); g.quadraticCurveTo(o.x, y, o.x - s, y); g.quadraticCurveTo(o.x, y, o.x, y - s); g.fill(); }
-        const gc = ['#f7dca0', '#dba65a', '#fff0c8']; for (const o of grains) { g.fillStyle = gc[o.c]; g.beginPath(); g.arc(o.x, o.y - o.z, o.r, 0, TAU); g.fill(); }
+        const gc = ['#f7dca0', '#dba65a', '#fff0c8', '#b7e37c', '#ffc3d9', '#6fb04a']; for (const o of grains) { g.fillStyle = gc[o.c]; g.beginPath(); g.arc(o.x, o.y - o.z, o.r, 0, TAU); g.fill(); }
         for (const o of drops) { g.fillStyle = o.r > 3.6 ? '#7fd3f5' : '#e6f8ff'; g.beginPath(); g.arc(o.x, lift(o.x, o.y) - o.z, o.r, 0, TAU); g.fill(); }
         for (const f of flies) drawFly(g, f);
-        g.save(); g.globalAlpha = .17; g.drawImage(SHADE, 840 + Math.sin(t * .5) * 9, 136 + Math.sin(t * .37) * 6, 760, 520); g.restore();
+        g.save(); g.globalAlpha = .17; g.drawImage(SHADE, 840 + Math.sin(t * .5) * 9, 92 + Math.sin(t * .37) * 6, 760, 520); g.restore();
         for (const s of [-1, 1]) { g.save(); g.translate(s < 0 ? Math.max(view.x, BLEED.x) - 50 : Math.min(view.x + view.w, BLEED.x + BLEED.w) + 50, 1076); g.rotate(Math.sin(t * .9 + s) * .02 + s * -.05); g.scale(s * -.62, .62); g.drawImage(LEAF, -40, -260, 420, 260); g.restore(); }
       }
 
@@ -673,7 +687,7 @@
         update, draw, hint,
         down(p) {
           fin.on = true; fin.x = p.x; fin.y = p.y; fin.speed = 0; fin.stone = -1; fin.dig = false; touchIdle = 0; fin.stroke = 0;
-          if (!inSand(p.x, p.y)) { const top = p.y < 136 || p.x < 20 || p.x > 1346; sfx.tone({ f: top ? 784 : 262, dur: .16, type: 'triangle', vol: .12 }); if (top) { for (const f of flies) { f.tx = p.x + range(-60, 60); f.ty = Math.max(40, p.y - 30); f.w = 2.4; f.vy -= 60; } for (let i = 0; i < 7; i++) drops.length < 110 && 0; } throwSand(p.x, p.y, 7, 0, 0); return; }
+          if (!inSand(p.x, p.y)) { const top = p.y < 136 || p.x < 20 || p.x > 1346; sfx.tone({ f: top ? 784 : 262, dur: .16, type: 'triangle', vol: .12 }); if (top) { for (const f of flies) { f.tx = p.x + range(-60, 60); f.ty = Math.max(40, p.y - 30); f.w = 2.4; f.vy -= 60; } } throwSand(p.x, p.y, 8, 0, 0, top ? 3 : 0); return; }
           for (const o of boats) if (Math.hypot(p.x - o.x, p.y - o.y + 14) < 52) { o.hop = 1; splash(o.x, o.y + 6, 6, .6); sfx.tone({ f: 660, to: 880, dur: .14, vol: .12 }); }
           for (const s of stones) if (s.on && Math.hypot(p.x - s.x, (p.y - s.y + s.r * .25) / .86) < s.r) { s.wob = 1; throwSand(p.x, p.y, 6, 0, 0); sfx.tone({ f: 220, to: 165, dur: .12, type: 'triangle', vol: .16 }); return; }
           if (bud.mode === 'home' && Math.hypot(p.x - bud.x, p.y - bud.y + 40) < 62) { bud.jump = 1; joy = 1.2; ripple(bud.x, bud.y, 3, 6); splash(bud.x, bud.y + 8, 8, .7); sfx.tone({ f: 784, to: 1046, dur: .16, vol: .14 }); return; }
@@ -694,14 +708,18 @@
       };
     },
     thumb(g, t) {
-      const TA = Math.PI * 2, q = g.createLinearGradient(0, 0, 300, 210); q.addColorStop(0, '#fbdf9f'); q.addColorStop(1, '#e0ac58'); g.fillStyle = q; g.fillRect(0, 0, 300, 210);
-      const X = y => 150 + Math.sin(y * .026 + .5) * 62, river = (w, c, dx, dy) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); for (let y = -30; y <= 240; y += 18) g.lineTo(X(y) + dx, y + dy); g.stroke(); };
-      river(104, '#fff0c4', 4, 4); river(94, '#b9793a', 0, 0); river(76, '#2f9fe0', 2, 5); river(50, '#4fc0f0', 0, 5);
-      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 5; for (let k = 0; k < 6; k++) { const y = ((t * 62 + k * 45) % 270) - 30, o = ((k * 37) % 44) - 22; g.beginPath(); g.moveTo(X(y) + o, y); g.lineTo(X(y + 16) + o, y + 16); g.stroke(); }
-      for (const [x, y, r, c] of [[40, 160, 24, '#a9b4bd'], [262, 58, 28, '#c4a898']]) { g.fillStyle = 'rgba(110,64,24,.3)'; g.beginPath(); g.ellipse(x + 6, y + 9, r * 1.1, r * .7, 0, 0, TA); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, r * .8, 0, 0, TA); g.fill(); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.ellipse(x - r * .3, y - r * .35, r * .35, r * .18, -.4, 0, TA); g.fill(); }
-      const y = ((t * 42) % 300) - 40, x = X(y); g.save(); g.translate(x, y); g.rotate(Math.sin(t * 3) * .12); g.scale(1.05, 1.05);
-      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-24, -10); g.lineTo(0, -54); g.lineTo(3, -8); g.fill(); g.fillStyle = '#d7e0ec'; g.beginPath(); g.moveTo(0, -54); g.lineTo(26, -10); g.lineTo(3, -8); g.fill();
-      g.fillStyle = '#ff7f6b'; g.beginPath(); g.moveTo(-50, -22); g.lineTo(0, -8); g.lineTo(50, -22); g.lineTo(31, 14); g.lineTo(-31, 14); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(-50, -22); g.lineTo(0, -8); g.lineTo(-31, 14); g.fill(); g.restore();
+      const TA = Math.PI * 2; let q = g.createLinearGradient(0, 0, 300, 210); q.addColorStop(0, '#ffe7ad'); q.addColorStop(1, '#dfaa55'); g.fillStyle = q; g.fillRect(0, 0, 300, 210);
+      g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(176,116,48,.2)'; g.beginPath(); for (const [x, y] of [[6, 40], [18, 96], [222, 128], [214, 184]]) { g.moveTo(x, y); g.quadraticCurveTo(x + 34, y - 9, x + 68, y + 2); } g.stroke();
+      const X = y => 150 + Math.sin(y * .021 + .5) * 34, river = (w, c, dx, dy) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let y = -30; y <= 240; y += 15) g.lineTo(X(y) + dx, y + dy); g.stroke(); };
+      river(112, '#fff3cc', 3, 3); river(102, '#a9672f', 0, 0); river(88, '#c98a48', 5, 5); q = g.createLinearGradient(90, 0, 210, 0); q.addColorStop(0, '#1f86d2'); q.addColorStop(.35, '#45b8f0'); q.addColorStop(1, '#7fe0f2'); river(78, '#d9f7ff', 3, 6); river(72, q, 3, 6);
+      g.lineWidth = 6; for (let k = 0; k < 7; k++) { const y = ((t * 70 + k * 41) % 287) - 36, o = ((k * 37) % 48) - 22; g.strokeStyle = k % 2 ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(X(y) + o, y); g.lineTo(X(y + 18) + o, y + 18); g.stroke(); }
+      for (const [x, y, r, a, b] of [[36, 164, 27, '#eef1f2', '#7f8894'], [266, 50, 30, '#fbe6da', '#a37a68']]) { g.fillStyle = 'rgba(110,64,24,.35)'; g.beginPath(); g.ellipse(x + 7, y + 9, r * 1.1, r * .75, 0, 0, TA); g.fill(); q = g.createRadialGradient(x - r * .4, y - r * .45, 2, x, y, r * 1.1); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.beginPath(); g.ellipse(x, y, r, r * .82, 0, 0, TA); g.fill(); }
+      const fl = (x, y, c, s) => { g.fillStyle = c; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * TA + s; g.moveTo(x, y); g.arc(x + Math.cos(a) * 10, y + Math.sin(a) * 10, 7.5, 0, TA); } g.fill(); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(x, y, 6.5, 0, TA); g.fill(); };
+      fl(40, 52, '#ff7fa3', Math.sin(t * 1.5) * .3); fl(262, 160, '#ffffff', Math.sin(t * 1.5 + 1) * .3);
+      const y = ((t * 40) % 290) - 30; g.save(); g.translate(X(y) + 2, y + 8); g.rotate(Math.sin(t * 3) * .12); g.scale(1.08, 1.08);
+      g.fillStyle = 'rgba(8,60,120,.28)'; g.beginPath(); g.ellipse(4, 14, 40, 9, 0, 0, TA); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(-25, -12); g.lineTo(0, -56); g.lineTo(3, -8); g.fill(); g.fillStyle = '#cfdae8'; g.beginPath(); g.moveTo(0, -56); g.lineTo(27, -12); g.lineTo(3, -8); g.fill();
+      g.fillStyle = '#ff7361'; g.beginPath(); g.moveTo(-50, -24); g.lineTo(0, -8); g.lineTo(50, -24); g.lineTo(31, 14); g.lineTo(-31, 14); g.fill(); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.moveTo(-50, -24); g.lineTo(0, -8); g.lineTo(-31, 14); g.fill(); g.restore();
     },
   });
 })();
