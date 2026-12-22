@@ -88,7 +88,7 @@ function pick(px, py) {
   const u = innerHeight / 1024; let best = null, bd = 1e9; const tryAt = (o, a, b, c, r, w = 1) => { const [sx, sy] = toScreen(a, b, c), d = Math.hypot(sx - px, (sy - py) * .82) * w; if (d < r * u && d < bd) { bd = d; best = o; } };
   const sy = toScreen(0, SHELF.y, SHELF.z - .95)[1]; if (py > sy - 34 * u) { for (const s of G2.shelf) if (s.it && s.it.mode === 'shelf') tryAt({ t: 'shelf', s }, s.x, SHELF.y + .55, s.z, 105); if (best) return best; }
   for (const it of G2.items) if (it.mode === 'disc') tryAt({ t: 'item', it }, it.x, KINDS[it.k].top * .42, it.z, 62);
-  const w = Stage.keyW, d = Stage.skyW; tryAt({ t: 'key' }, w.x, .7, w.z, 125, .9); tryAt({ t: 'sky' }, d.x, .2, d.z, 120, .9); tryAt({ t: 'hub' }, 0, .7, 0, 62); if (best) return best;
+  const w = Stage.keyW, d = Stage.skyW; tryAt({ t: 'key' }, w.x, .7, w.z, 125, .9); tryAt({ t: 'sky' }, d.x, .2, d.z, 120, .9); tryAt({ t: 'hub' }, 0, .7, 0, 62); const C = Stage.cyl; tryAt({ t: 'comb' }, C.x0 - C.len / 2, .6, Stage.combZ - .3, 112, .95); if (best) return best; for (const v of G2.vis) if (v.w) tryAt({ t: 'vis', v }, v.w[0], .45, v.w[1], 40); if (best) return best;
   const [a, b] = toPlane(px, py, .02); return { t: 'floor', x: a, z: b };
 }
 function down(e) {
@@ -97,6 +97,8 @@ function down(e) {
   else if (o.t === 'item') { o.it.v_sq = -4; }
   else if (o.t === 'key') { wind(1); p.a = Math.atan2(e.clientY - toScreen(Stage.keyW.x, .6, Stage.keyW.z)[1], e.clientX - toScreen(Stage.keyW.x, .6, Stage.keyW.z)[0]); }
   else if (o.t === 'sky') nextSky();
+  else if (o.t === 'comb') { const c = Stage.cyl; for (let k = 0; k < 18; k++) { Snd.now('tine', Music.midi(Music.snap(k - 3, Music.chord(G2.next % STEPS, Math.floor(G2.next / STEPS)), true)), .34, -.45, k * .045, .5); G2.ev.push([NOW() + k * .045, () => { Stage.comb[17 - k].v = 8; FX.emit(c.x0 - .08 - (17.5 - k) * (c.len - .16) / 18, c.y + .15, c.z + .55, 0, .9, .2, .7, .16, ok(.86, .14, k * 20)); }]); } }
+  else if (o.t === 'vis') { const v = o.v; v.vy = 3; const m = Music.midi(Music.snap(7 + v.g % 5, 0, true)); Snd.now('chirp', m, .5, v.w[0] * .08); Snd.now('chirp', m + 5, .42, v.w[0] * .08, .13); FX.burst(v.w[0], .6, v.w[1], 6, 1.2, [v.c1, COL.pink], { size: .14, life: .7 }); }
   else if (o.t === 'hub') { S2.beat = 1.5; for (let k = 0; k < 5; k++) Snd.now('tine', Music.midi(Music.snap(k * 2 + 2, 0, true)), .4, 0, k * .08, .5); FX.burst(0, 1.4, 0, 22, 2.6, [ok(.95, .1, 88), COL.pink, COL.sky], { size: .18, life: 1 }); }
   else touchFloor(p, o.x, o.z);
 }
@@ -118,7 +120,7 @@ function up(e) {
 const SKY = [
   { key: ok(.97, .035, 85), ki: 2.5, hs: ok(.86, .05, 235), hg: ok(.60, .06, 45), hi: .55, env: .80, lamp: .10, hub: .5, nd: .85, nc: ok(.93, .10, 85), ex: 1.00, nt: .0 },
   { key: ok(.84, .13, 50), ki: 2.2, hs: ok(.66, .10, 330), hg: ok(.50, .08, 40), hi: .50, env: .60, lamp: .75, hub: 1.3, nd: 1.3, nc: ok(.90, .12, 70), ex: 1.02, nt: .35 },
-  { key: ok(.72, .09, 262), ki: 1.05, hs: ok(.50, .12, 275), hg: ok(.36, .07, 320), hi: .55, env: .34, lamp: 1.35, hub: 2.1, nd: 1.9, nc: ok(.93, .09, 90), ex: 1.12, nt: 1 },
+  { key: ok(.72, .09, 262), ki: .72, hs: ok(.48, .13, 275), hg: ok(.36, .08, 320), hi: .50, env: .27, lamp: 1.9, hub: 2.6, nd: 2.1, nc: ok(.93, .09, 90), ex: 1.12, nt: 1 },
   { key: ok(.90, .07, 20), ki: 2.0, hs: ok(.80, .07, 300), hg: ok(.58, .07, 60), hi: .55, env: .64, lamp: .40, hub: .9, nd: 1.1, nc: ok(.93, .09, 60), ex: 1.02, nt: .2 }];
 SKY.forEach(s => { for (const k of ['key', 'hs', 'hg', 'nc']) s[k] = s[k].map(v => v); });
 function sky() {
@@ -168,13 +170,13 @@ function drawAll() {
   for (const r of G2.rings) { const t = r.t / .9; x.id().t(r.x, .035, r.z).s(1.5 * min(r.s, 2) * (r.s > 3 ? 2.4 : 1)); Parts.pool.put(x.m, r.c, W1, (1 - t) * (1 - t) * .55, 1, .15 + t * .8); if (r.s <= 3) { x.s(.8); Parts.pool.put(x.m, r.c, W1, (1 - t) * (1 - t) * .55, 0); } }
   /* 縁の電球（置いた数だけ灯る）とお客さん */
   const lit = min(40, Math.round(G2.n * 1.35)); for (let k = 0; k < 40; k++) { const a = TAU * k / 40, o = mod(k * 7, 40) < lit, tw = .72 + .28 * sin(G2.T * 3 + k * 2.4); x.id().ry(Train.out + a).t(6.38, 0, 0); Parts.lamp.put(x.m, W1, W1, o ? (.34 + S2.lampG * .75) * tw + S2.beat * .25 * (k % 2) : .03); }
-  for (const v of G2.vis) { if (v.d > 0 || v.s <= 0) continue; const R = v.inner ? 4.25 : 5.93, th = v.inner ? Train.r2 : Train.out; x.id().ry(th + v.a).t(R, (v.inner ? .150 : .157) + v.y, 0); const wa = th + v.a; x.ry(-wa + (v.inner ? 0 : .25) * cos(wa)); const sq = v.y > .01 ? 1.06 : 1 - .04 * S2.beat; x.rz(.10 * sin(G2.T * 2.2 + v.g)).s(1.02 * v.s / sqrt(sq), 1.02 * v.s * sq, 1.02 * v.s / sqrt(sq)); Parts.peg.put(x.m, v.c1, v.c2, 0); Parts['hat' + v.hat].put(x.m, v.c1, v.c2, 0); }
+  for (const v of G2.vis) { if (v.d > 0 || v.s <= 0) continue; const R = v.inner ? 4.25 : 5.93, th = v.inner ? Train.r2 : Train.out; x.id().ry(th + v.a).t(R, (v.inner ? .150 : .157) + v.y, 0); const wa = th + v.a; v.w = [R * cos(wa), -R * sin(wa)]; x.ry(-wa + (v.inner ? 0 : .25) * cos(wa)); const sq = v.y > .01 ? 1.06 : 1 - .04 * S2.beat; x.rz(.10 * sin(G2.T * 2.2 + v.g)).s(1.02 * v.s / sqrt(sq), 1.02 * v.s * sq, 1.02 * v.s / sqrt(sq)); Parts.peg.put(x.m, v.c1, v.c2, 0); Parts['hat' + v.hat].put(x.m, v.c1, v.c2, 0); }
   for (const k in Parts) Parts[k].flush();
 }
 
 /* ---------- 画角：盤と棚がどんな横長の画面でも収まるように ---------- */
 function fit() {
-  const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.fov = 27; camera.updateProjectionMatrix(); const el = 53 * PI / 180; let D = 24, cz = .9; const P = [[-6.75, .1, 0], [6.75, .1, 0], [0, 1.15, -6.35], [-5.4, .9, -4.6], [5.4, .9, -4.6], [-7.0, SHELF.y, SHELF.z], [7.0, SHELF.y, SHELF.z], [0, SHELF.y - .1, SHELF.z + .74]];
+  const w = innerWidth, h = innerHeight; camera.aspect = w / h; camera.fov = 27; camera.updateProjectionMatrix(); const el = 45 * PI / 180; let D = 24, cz = .9; const P = [[-7.0, .1, 0], [7.0, .1, 0], [0, 1.3, -6.5], [-6.0, 1.7, -6.6], [7.0, .2, 5.4], [-7.6, .1, 4.4], [-6.25, SHELF.y, SHELF.z], [6.25, SHELF.y, SHELF.z], [0, SHELF.y - .1, SHELF.z + .78]];
   for (let k = 0; k < 40; k++) { camera.position.set(0, D * sin(el), cz + D * cos(el)); camera.lookAt(0, 0, cz); camera.updateMatrixWorld(); let x1 = 0, y0 = 9, y1 = -9; for (const p of P) { const v = new THREE.Vector3(...p).project(camera); x1 = max(x1, abs(v.x)); y0 = min(y0, v.y); y1 = max(y1, v.y); } cz -= (y0 + y1) / 2 * D * .30; const m = max(x1 / .985, (y1 - y0) / 2 / .992); D *= lerp(1, m, .8); }
   camBase = { D, cz, el }; renderer.setPixelRatio(1); renderer.setSize(w, h, false); setRes();
 }

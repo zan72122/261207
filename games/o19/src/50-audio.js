@@ -83,14 +83,18 @@ const Snd = {
   start() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
-      let c; try { c = new AC({ latencyHint: 'interactive' }); } catch (e) { return; } this.ctx = c;
-      const out = this.out = c.createGain(); out.gain.value = 0; const sh = c.createBiquadFilter(); sh.type = 'highshelf'; sh.frequency.value = 4800; sh.gain.value = -5; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 38; const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.knee.value = 18; cp.ratio.value = 3.2; cp.attack.value = .006; cp.release.value = .22; out.connect(sh); sh.connect(hp); hp.connect(cp); const fin = c.createGain(); fin.gain.value = .92; cp.connect(fin); fin.connect(c.destination);
-      this.bus = c.createGain(); this.bus.connect(out); this.wet = c.createGain(); this.wet.gain.value = .85; const cv = c.createConvolver(), L = 2.3 * SR | 0, ir = c.createBuffer(2, L, SR), r = mulberry(77); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < L; i++) { const t = i / SR, cut = lerp(.55, .06, clamp(t / 1.6)); lp += ((r() * 2 - 1) - lp) * cut; d[i] = lp * exp(-t / .52) * sstep(0, .012, t) * (cut < .3 ? 1.4 : 1); } for (const [t, a] of [[.013, .5], [.021, .35], [.034, .3], [.047, .22]]) d[(t + k * .003) * SR | 0] += a * (k ? -1 : 1); } cv.buffer = ir; this.wet.connect(cv); const wg = c.createGain(); wg.gain.value = .32; cv.connect(wg); wg.connect(out);
-      out.gain.setValueAtTime(0, c.currentTime); out.gain.linearRampToValueAtTime(.80, c.currentTime + .5);
+      let c; try { c = new AC({ latencyHint: 'interactive' }); } catch (e) { return; } this.graph(c);
     }
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { });
   },
-  get on() { return this.ctx && this.ctx.state === 'running'; },
+  graph(c) {
+    this.ctx = c; {
+      const out = this.out = c.createGain(); out.gain.value = 0; const sh = c.createBiquadFilter(); sh.type = 'highshelf'; sh.frequency.value = 4800; sh.gain.value = -5; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 38; const cp = c.createDynamicsCompressor(); cp.threshold.value = -16; cp.knee.value = 18; cp.ratio.value = 3.2; cp.attack.value = .006; cp.release.value = .22; out.connect(sh); sh.connect(hp); hp.connect(cp); const fin = c.createGain(); fin.gain.value = .92; cp.connect(fin); fin.connect(c.destination);
+      this.bus = c.createGain(); this.bus.connect(out); this.wet = c.createGain(); this.wet.gain.value = .85; const cv = c.createConvolver(), sr = c.sampleRate, L = 2.3 * sr | 0, ir = c.createBuffer(2, L, sr), r = mulberry(77); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < L; i++) { const t = i / sr, cut = lerp(.55, .06, clamp(t / 1.6)) * 32000 / sr; lp += ((r() * 2 - 1) - lp) * cut; d[i] = lp * exp(-t / .52) * sstep(0, .012, t) * (cut < .3 ? 1.4 : 1); } for (const [t, a] of [[.013, .5], [.021, .35], [.034, .3], [.047, .22]]) d[(t + k * .003) * sr | 0] += a * (k ? -1 : 1); } cv.buffer = ir; this.wet.connect(cv); const wg = c.createGain(); wg.gain.value = .32; cv.connect(wg); wg.connect(out);
+      out.gain.setValueAtTime(0, c.currentTime); out.gain.linearRampToValueAtTime(.80, c.currentTime + .5);
+    }
+  },
+  get on() { return this.ctx && (this.ctx.state === 'running' || this.force); },
   /* 画面の時計（秒）→ 音の時計 */
   sync(now) { if (!this.on) { this.off = null; return; } const o = this.ctx.currentTime - now; if (this.off === null || abs(o - this.off) > .06) this.off = o; else this.off += (o - this.off) * .02; },
   play(i, m, T, vel, pan = 0, send = .32) {

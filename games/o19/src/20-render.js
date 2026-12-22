@@ -59,13 +59,14 @@ const matUber = parkify(new THREE.MeshStandardMaterial({ vertexColors: true, rou
   key: 'uber', inst: true,
   color: /* glsl */`
   mid=int(vMid+.5); occ=vAO; vec3 q=vL; float gr=0.;
-  if(mid==1){ float n=vn(q*9.); diffuseColor.rgb*=mix(vec3(.50,.36,.30),vec3(1.),smoothstep(.15,.95,occ))*(.93+.12*n); gr=n; }
+  if(mid==1){ float n=vn(q*vec3(38.,38.,38.)); diffuseColor.rgb*=mix(vec3(.50,.36,.30),vec3(1.),smoothstep(.15,.95,occ))*(.975+.05*n); gr=n; }
   else if(mid==2){ float w=vn(q*vec3(2.,7.,7.))*4.; float g1=.5+.5*sin((q.y*34.+q.z*20.)+w*2.2); float g2=vn(q*vec3(7.,110.,110.)); gr=g1*.6+g2*.4; float fw=clamp(1.4-length(fwidth(q))*16.,0.,1.); diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.70,.60,.50),vec3(1.08,1.05,1.),gr),fw*.75+.12); bmp=gr*.0022*fw; }
   else if(mid==3){ float n=vn(q*26.); gr=n; diffuseColor.rgb*=.94+.1*n; bmp=vn(q*7.)*.004; }
   else if(mid==5){ diffuseColor.rgb*=.95+.08*vn(q*40.); }
+  else if(mid==6){ diffuseColor.rgb*=.22+.7*min(1.,vFx.x); }
   else if(mid==7){ diffuseColor.rgb*=.92+.1*vn(q*vec3(4.,60.,4.)); }`,
   rough: /* glsl */`
-  if(mid==0) roughnessFactor=.24; else if(mid==1) roughnessFactor=.21+.10*gr; else if(mid==2) roughnessFactor=.36+.14*(1.-gr); else if(mid==3) roughnessFactor=.27+.12*gr; else if(mid==4) roughnessFactor=.10; else if(mid==5) roughnessFactor=.88; else if(mid==7) roughnessFactor=.26; else if(mid==8) roughnessFactor=.06; else if(mid==9) roughnessFactor=.42;`,
+  if(mid==0) roughnessFactor=.24; else if(mid==1) roughnessFactor=.225+.035*gr; else if(mid==2) roughnessFactor=.36+.14*(1.-gr); else if(mid==3) roughnessFactor=.27+.12*gr; else if(mid==4) roughnessFactor=.10; else if(mid==5) roughnessFactor=.88; else if(mid==7) roughnessFactor=.26; else if(mid==8) roughnessFactor=.06; else if(mid==9) roughnessFactor=.42;`,
   metal: `if(mid==1||mid==7) metalnessFactor=1.; else if(mid==3) metalnessFactor=.62;`,
   normal: `if(bmp!=0.) normal=bumpN(normal,-vViewPosition,bmp);`,
   emit: /* glsl */`
@@ -86,9 +87,9 @@ const matGlass = parkify(new THREE.MeshStandardMaterial({ vertexColors: true, ro
       env=textureLod(envMap,envMapRotation*Rd,1.4).rgb*envMapIntensity;
     #endif
     vec3 tint=vColor.rgb; vec3 deep=tint*tint*1.15+tint*.06;
-    vec3 body=env*tint*1.05 + mix(tint*.30,deep*.55,ed)*(reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.02))*.55+.30);
+    vec3 body=env*tint*1.2 + mix(tint*.30,deep*.55,ed)*(reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.02))*.55+.30);
     body += tint*vFx.x*(.55+1.5*ed) + tint*vFx.z*.6;
-    float a=clamp(mix(.34,.93,ed)+vFx.x*.12,0.,1.)*vFx.w;
+    float a=clamp(mix(.46,.95,ed)+vFx.x*.12,0.,1.)*vFx.w;
     vec3 spec=reflectedLight.directSpecular*1.6+reflectedLight.indirectSpecular*1.5;
     gl_FragColor=vec4(body*a+spec*vFx.w+totalEmissiveRadiance, a); }`
 });
@@ -99,14 +100,14 @@ const matFloor = parkify(new THREE.MeshStandardMaterial({ roughness: .3, metalne
   key: 'floor', pars: 'uniform vec3 uE[3];', uniforms: { uE: { value: [col3(ok(.60, .15, 5)), col3(ok(.60, .10, 190)), col3(ok(.55, .13, 292))] } },
   color: /* glsl */`
   float r=length(vW.xz), a=atan(-vW.z,vW.x); int lane = r<2.75?0:(r<4.25?1:2); vec3 base=uE[0]; if(lane==1) base=uE[1]; if(lane==2) base=uE[2];
-  float rc = lane==0?2.:(lane==1?3.5:5.), n = lane==0?48.:(lane==1?84.:120.);
-  float wav=sin(a*n+sin((r-rc)*13.)*2.4), wv2=cos((r-rc)*46.+cos(a*n*.5)*1.6);
+  float rc = lane==0?2.:(lane==1?3.5:5.), n = lane==0?72.:(lane==1?126.:180.);
+  float wav=sin(a*n+sin((r-rc)*25.1327)*1.05), wv2=cos((r-rc)*50.2655);
   float fw=clamp(1.3-fwidth(a*n)*.55,0.,1.)*step(abs(a),3.12);
   float edge=smoothstep(.49,.455,abs(r-rc));
-  float tone=.5+.5*wav; diffuseColor.rgb=base*(.70+.36*tone*fw+.12*wv2*fw)*mix(.5,1.,edge);
+  float tone=.5+.5*wav; diffuseColor.rgb=base*(.62+.13*tone*fw+.07*wv2*fw)*mix(.5,1.,edge);
   float line=smoothstep(.018,.008,abs(abs(r-rc)-.44));
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.66,.25),line);
-  bmp=(wav*.0042+wv2*.0014)*fw*edge*(1.-line);
+  bmp=wav*.0015*fw*edge*(1.-line);
   { float be=mod(a-uNd,6.2831853); vec2 nd=vec2(cos(uNd),-sin(uNd)); float al=dot(vW.xz,nd), pd=abs(vW.x*nd.y-vW.z*nd.x);
     float ln=step(0.,al)*(exp(-pd*pd*900.)*1.5+exp(-pd*pd*50.)*.30);
     float fan=exp(-be*2.6)*.26*smoothstep(.9,2.,r);
@@ -120,7 +121,7 @@ const matPlate = parkify(new THREE.MeshStandardMaterial({ roughness: .4, metalne
     for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 id=floor(g)+vec2(i,j); vec2 c=id+.5+vec2(mod(id.y,2.)*.5-.25,0.); float d=length(g-c); float ord=id.y*100.+id.x; if(d<.80&&ord>best){ best=ord; cc=g-c; } }
     float rr=length(cc); float fw=clamp(1.2-fwidth(g.x)*3.,0.,1.); bmp=(sin(rr*52.)*.0016*fw+smoothstep(.80,.70,rr)*.004);
     float r=length(vW.xz); vec3 c1=${'vec3(.030,.058,.118)'}, c2=vec3(.052,.035,.105);
-    diffuseColor.rgb=mix(c1,c2,smoothstep(-6.,7.,vW.x))*(1.5+.5*sin(rr*26.)*fw);
+    diffuseColor.rgb=mix(c1,c2,smoothstep(-6.,7.,vW.x))*(1.05+.35*sin(rr*26.)*fw);
     occ=.55+.45*smoothstep(6.5,7.5,r); }`,
   rough: 'roughnessFactor=.36;', metal: 'metalnessFactor=.8;', normal: 'normal=bumpN(normal,-vViewPosition,bmp);'
 });
@@ -183,7 +184,7 @@ const Post = {
         vec2 q=(uv0-.5)*vec2(asp,1.)*.9; float v=dot(q,q); c*=1.-v*mix(.42,.62,night);
         c=tm(c*1.12); c=pow(c,vec3(1./2.2)); float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.10); c=c*(1.-lift)+lift; 
         gl_FragColor=vec4(c+(h(uv0*917.)-.5)/255.,1.); }`,
-      { t: { value: null }, b: { value: null }, s1: { value: null }, s2: { value: null }, exposure: { value: 1 }, bloom: { value: .15 }, asp: { value: 1.33 }, night: { value: 0 }, tl: { value: .80 }, lift: { value: new THREE.Color(.020, .014, .030) } });
+      { t: { value: null }, b: { value: null }, s1: { value: null }, s2: { value: null }, exposure: { value: 1 }, bloom: { value: .15 }, asp: { value: 1.33 }, night: { value: 0 }, tl: { value: .885 }, lift: { value: new THREE.Color(.020, .014, .030) } });
   },
   size(w, h) {
     for (const t of this.all || []) t.dispose(); const o = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
