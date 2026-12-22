@@ -594,6 +594,7 @@ class Tree {
       k[i] = ki + 0.02;
       ca[i] = 0.42 * la[i] + 0.55 * R * l * c0[i];
       wnd[i] = windAt(this.x + tx[i], ty[i], W.t);
+      if (i > 2 && ty[i] < 0.5) { const gy = groundY(this.x + tx[i], this.q) - this.by + 0.10; if (ty[i] < gy) this.fy[i] += min(9, (gy - ty[i]) * 40) - this.Vy[i] * 0.05; }
       void lm;
     }
   }
@@ -1166,7 +1167,7 @@ function stepFallen(dt) {
       if (abs(f.vx) < 0.06 && f.t > 0.8 || f.t > 6) { f.state = 'rest'; f.t = 0; f.vx = 0; }
     } else if (f.state === 'rest') {
       f.y = groundY(f.x, f.q) + R * (0.86 - 1.3 * f.sink);
-      if (f.t > (f.wait || (f.wait = rr(4.5, 8))) && W.snow < 0.35 && W.s < 3.05 && !f.claimed) {
+      if ((f.t > (f.wait || (f.wait = rr(4.5, 8))) && W.snow < 0.35 && W.s < 3.05 && !f.claimed) || (i < fallen.length - 34 && !f.claimed)) {
         f.sink += dt * 0.55;
         if (f.sink >= 1) { fallen.splice(i, 1); germinate(f); }
       }
@@ -1281,7 +1282,7 @@ function stepWorld(dt) {
   stepParticles(dt);
   stepGround(dt);
   for (const sd of seedlings) { sd.age += dt; sd.g += (1 - sd.g) * damp(0.5, dt); const w = windAt(sd.x, 0.3, W.t); sd.bv += dt * (-40 * sd.b - 3.4 * sd.bv + w * 6); sd.b = clamp(sd.b + dt * sd.bv, -1, 1); }
-  stepClouds(dt); stepLife(dt);
+  stepClouds(dt); stepLife(dt); stepForest(dt);
 }
 
 // 枝の雪：つもると重くなり、ゆすると落ち、日がさすとしずくになる
@@ -2023,7 +2024,7 @@ function render(dt) {
     T.lfA = at / LEAF_STRIDE; at = T.fol.update(dt, leafBuf, at); T.lfN = T.fol.cAll; T.lfB = T.fol.cBack;
     T.brA = bn; bn = packBranches(T, bn); T.brN = bn - T.brA;
   }
-  at = packLooseLeaves(at);
+  at = packLooseLeaves(at); leafEnd = at / LEAF_STRIDE;
   sceneList();
   gl.bindVertexArray(B.vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, B.leaf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, leafBuf, 0, at);
@@ -2047,6 +2048,7 @@ function render(dt) {
     else if (it.t === 3) drawLeaves(it.T, it.a, it.b, it.flat ? 1 : 0, 1);
     else if (it.t === 4) drawSprites(it.a, it.b, true);
   }
+  drawSun(true);
   if (quality.rays) drawRays();
   drawVignette();
   for (const it of DL) if (it.t === 5) drawSprites(it.a, it.b, true);
@@ -2155,13 +2157,13 @@ function drawRays() {
 function drawVignette() { const u = use('vig'); gl.uniform3fv(u.uC, mix3([0.30, 0.34, 0.50], [0.05, 0.05, 0.16], C.nightK)); full(); }
 // 育てた木の姿を小さく写して、遠くの丘に植える
 const impSlots = [];     // slot → {done, dna}
-let impT = 0;
+let impT = 0, leafEnd = 0;
 function passImpostor() {
   impT -= 1 / 60;
   if (impT > 0 && !impClean) return;
   impClean = false; impT = 2.2;
   let T = null;
-  for (const c of trees) { if (c.n < 26 || c.pi > 7) continue; const st = impSlots[c.pi]; const live = c.fol.live > 40 && W.s > 0.75 && W.s < 2.7; if (!live) continue; if (!st || c.n > st.n * 1.12 || W.t - st.t > 45) { T = c; break; } }
+  for (const c of trees) { if (c.n < 26 || c.pi > 7) continue; const st = impSlots[c.pi]; if (!st || c.n > st.n * 1.12 || W.t - st.t > 60) { T = c; break; } }
   if (!T) return;
   const F = FB.imp, sl = T.pi, x0 = (sl % 4) * 256, y0 = floor(sl / 4) * 256;
   gl.bindFramebuffer(gl.FRAMEBUFFER, F.f); gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, y0, 256, 256); gl.viewport(x0, y0, 256, 256); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -2169,7 +2171,14 @@ function passImpostor() {
   uV[0] = 2 / hgt; uV[1] = 2 / hgt; uV[2] = -cx * 2 / hgt; uV[3] = -1 - (T.by - 0.02) * 2 / hgt;
   gl.enable(gl.BLEND); gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE);
   let u = use('branch'); gl.uniform1f(u.uMode, 3); gl.uniform4f(u.uSb, 0, 0, 0, T.r[0]); branchAttr(T.brA); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, T.brN);
-  u = use('leaf'); gl.uniform1f(u.uMode, 3); gl.uniform4f(u.uFl, 0, 0, 0, 0); gl.uniform1f(u.uAl, 1); bindTex(0, TX.leaf, u.uTex); leafAttr(T.lfA); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, T.lfN);
+  // 葉は、季節にかかわらずぜんぶひらいた姿で
+  const Fo = T.fol, room = LEAFMAX - leafEnd, d = leafBuf; let w = leafEnd * LEAF_STRIDE, cnt = 0;
+  for (let i = 0; i < Fo.n && cnt < room; i++) if (!Fo.type[i] && !Fo.dead[i]) {
+    const nd = Fo.node[i], tt = Fo.t[i], A = T.ang[nd], X = T.wpx(nd, tt) - sin(A) * Fo.off[i], Y = T.wpy(nd, tt) + cos(A) * Fo.off[i];
+    d[w] = X; d[w + 1] = Y; d[w + 2] = A + Fo.da[i]; d[w + 3] = Fo.size[i] * 1.05; d[w + 4] = 0; d[w + 5] = 0.25 + 0.75 * sat((Y - T.by) / max(0.4, T.top)) * (0.75 + 0.25 * Fo.r1[i]); d[w + 6] = 1; d[w + 7] = Fo.r1[i]; d[w + 8] = Fo.cell[i]; d[w + 9] = 0; d[w + 10] = 1; d[w + 11] = 0; w += LEAF_STRIDE; cnt++;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, B.leaf); gl.bufferSubData(gl.ARRAY_BUFFER, leafEnd * LEAF_STRIDE * 4, d, leafEnd * LEAF_STRIDE, cnt * LEAF_STRIDE);
+  u = use('leaf'); gl.uniform1f(u.uMode, 3); gl.uniform4f(u.uFl, 0, 0, 0, 0); gl.uniform1f(u.uAl, 1); bindTex(0, TX.leaf, u.uTex); leafAttr(leafEnd); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cnt);
   gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
   for (let i = 0; i < 4; i++) uV[i] = sv[i];
   impSlots[sl] = { n: T.n, t: W.t, dna: T.dna, h: hgt };
@@ -2184,10 +2193,12 @@ function drawSky() {
   gl.uniform4f(u.uS, S.x, S.y, up * (0.55 + 0.35 * W.gold) * (1 - W.rain * 0.5) + W.sun.warm * 0.15, W.gold * 0.8); gl.uniform1f(u.uHy, V.hy); gl.uniform1f(u.uStar, sstep(0.25, 0.95, C.nightK)); gl.uniform1f(u.uRain, W.rainbow); gl.uniform2f(u.uAnti, V.W - W.sun.x * 0.6 - V.W * 0.2, V.hy + V.H * 0.16);
   gl.uniform1f(u.uAur, C.nightK * trap(W.s, 3.0, 3.3, 3.7, 4.0)); gl.uniform3fv(u.uGlowC, C.glow); full();
 }
-function drawSun() {
+let sunFront = 0;          // にぎっているあいだは葉の手前に、はなすと葉のむこうへ
+function drawSun(front) {
   const S = W.sun, F = sunFace;
   if (S.y - S.r * 3.2 > V.H || W.elev < -0.32) return;
-  const u = use('orb'), g = W.gold; gl.uniform1f(u.uA, 1);
+  if (front) { sunFront += ((S.held ? 0.94 : 0.30) - sunFront) * 0.09; if (S.y > V.hy + 20) return; }
+  const u = use('orb'), g = W.gold; gl.uniform1f(u.uA, front ? sunFront : 1);
   gl.uniform4f(u.uO, S.x, S.y, S.r * (1 + 0.06 * S.warm + 0.05 * (S.pop || 0)), S.held ? 1 : S.warm); gl.uniform1f(u.uMode, 0); gl.uniform4f(u.uFace, F.x, F.y, F.blink, F.a);
   gl.uniform3fv(u.uC1, mix3([1.0, 0.965, 0.72], [1.0, 0.86, 0.52], g)); gl.uniform3fv(u.uC2, mix3([1.0, 0.835, 0.36], [1.0, 0.62, 0.30], g)); gl.uniform3fv(u.uC3, mix3([1.0, 0.86, 0.50], [1.0, 0.56, 0.30], g));
   attr([], 0, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -2200,13 +2211,14 @@ function drawMoon() {
 }
 const sunFace = { x: 0, y: 0, blink: 1, a: 1, t: 2 };
 function drawClouds() { const u = use('blit'); gl.uniform4f(u.uMul, 1, 1, 1, 1); bindTex(0, FB.cloud.t, u.uTex); full(); }
-function drawTrail() {
-  const tr = W.sun.trail; if (tr.length < 3) return;
+function drawTrail() { drawTrail1(W.sun.trail, 24); for (const t of trails) drawTrail1(t.it, 11); }
+function drawTrail1(tr, W0) {
+  if (tr.length < 3) return;
   const d = B.trA; let o = 0, n = 0;
   for (let i = 0; i < tr.length; i++) {
     const p = tr[i], a = tr[max(0, i - 1)], b = tr[min(tr.length - 1, i + 1)]; let dx = b.x - a.x, dy = b.y - a.y; const L = hypot(dx, dy) || 1; dx /= L; dy /= L;
-    const w = 24 * p.a * sstep(0, 0.3, i / tr.length) + 2;
-    for (const s of [-1, 1]) { d[o++] = p.x - dy * w * s; d[o++] = p.y + dx * w * s; d[o++] = s; d[o++] = 0; d[o++] = p.c[0]; d[o++] = p.c[1]; d[o++] = p.c[2]; d[o++] = p.a * 0.75; n++; }
+    const al = max(0, p.a), w = W0 * al * sstep(0, 0.3, i / tr.length) + 2;
+    for (const s of [-1, 1]) { d[o++] = p.x - dy * w * s; d[o++] = p.y + dx * w * s; d[o++] = s; d[o++] = 0; d[o++] = p.c[0]; d[o++] = p.c[1]; d[o++] = p.c[2]; d[o++] = al * 0.75; n++; }
     if (n >= 256) break;
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, B.tr); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, o);
@@ -2239,12 +2251,13 @@ function farCols() {
 }
 const farTrees = [];      // {k,X,s,slot,g,r,flip}
 function packFar() {
-  const d = B.farA, R = []; let n = 0;
+  const d = B.farA, R = []; let n = 0, any = -1; for (let i = 0; i < 8; i++) if (impSlots[i]) { any = i; break; }
+  if (any < 0) return [[0, 0], [0, 0], [0, 0]];
   for (let k = 0; k < 3; k++) {
     const a = n;
-    for (const f of farTrees) if (f.k === k && n < 400 && impSlots[f.slot]) {
+    for (const f of farTrees) if (f.k === k && n < 400) {
       const u = hillU(k, f.X); if (u < -0.08 || u > 1.08) continue;
-      const o = n * 8, s = f.s * f.g * lerp(1.35, 1, V.stage); d[o] = u * V.W / V.H; d[o + 1] = hillY(k, f.X) + f.dy + 0.004; d[o + 2] = s; d[o + 3] = 0; d[o + 4] = f.slot; d[o + 5] = f.r; d[o + 6] = 0; d[o + 7] = f.flip; n++;
+      const o = n * 8, s = f.s * f.g * lerp(1.35, 1, V.stage); d[o] = u * V.W / V.H; d[o + 1] = hillY(k, f.X) + f.dy + 0.004; d[o + 2] = s; d[o + 3] = 0; d[o + 4] = impSlots[f.slot] ? f.slot : any; d[o + 5] = f.r; d[o + 6] = 0; d[o + 7] = f.flip; n++;
     }
     R.push([a, n - a]);
   }
@@ -2416,21 +2429,1064 @@ function stepClouds(dt) {
   const nS = W.snowfall * dt * 46 * lerp(0.5, 1, V.stage), hw = V.W / V.Z * 0.56, topY = wy(-20);
   for (let k = 0; k < nS || (k === 0 && chance(nS)); k++) { if (k >= nS && nS >= 1) break; const j = pNew(P_FLAKE); if (j < 0) break; const s = rr(0.022, 0.05) * lerp(0.55, 1, V.stage); PT.x[j] = V.x + rr(-hw, hw); PT.y[j] = topY; PT.vx[j] = 0; PT.vy[j] = -rr(0.45, 0.95) * lerp(0.5, 1.1, V.stage); PT.size[j] = s; PT.life[j] = 18; PT.q[j] = rr(-0.8, 3.5); }
 }
+// ═════════════════════════════════════════════════════════════
+//  10. 住人 ── 自分の重さで枝がどれだけ下がるかを見つもり、枝をえらぶ
+// ═════════════════════════════════════════════════════════════
+const birds = [], sqs = [], owls = [], nests = [], bflies = [];
 W.rustleHit = 0;
-function seatsOf() { return []; } function remapPerches() { } function loadPerches() { } function stepLife() { }
-function onFruitDrop() { } function onFruitLand() { } function onDropLand() { } function onFlower() { } function onSproutTree() { } function onSeason() { }
-function groundCritters() { return []; } function drawCritter() { } function drawTreeLifeMid() { } function drawTreeLife() { } function drawFlyers() { } function drawHint() { }
-// （途中版の操作：太陽を動かすだけ）
-initGL(); newGame(); resize(); stepCamera(0.016, true);
-{
-  let on = false;
-  cv.addEventListener('pointerdown', e => { if (hypot(e.clientX - W.sun.x, e.clientY - W.sun.y) < 120) { on = true; W.sun.held = W.sun.dragged = true; } e.preventDefault(); });
-  cv.addEventListener('pointermove', e => { if (on) { W.sPend += orbitMove(e.clientX, e.clientY); W.sun.x = e.clientX; W.sun.y = e.clientY; } });
-  const up = () => { on = false; W.sun.held = false; orbit.init = false; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  let last = performance.now();
-  const loop = t => { const dt = clamp((t - last) / 1000, 0.001, 0.034); last = t; stepWorld(dt); render(dt); requestAnimationFrame(loop); };
-  requestAnimationFrame(loop);
+const CZ = () => lerp(0.60, 1, V.stage);                    // 若い木のそばでは、住人も小さく見せる
+const loadK = T => lerp(3.0, 1, sstep(40, 230, T.n));       // 若木には、同じ鳥でもずしりと重い
+const SPEC = {
+  mejiro: { m: 0.50, h: 0.92, tol: 0.20, high: 0.4, flock: 2, pit: 1.30 },
+  ao: { m: 0.64, h: 1.02, tol: 0.15, high: 1.3, flock: 1, pit: 1.0 },
+  koma: { m: 0.64, h: 1.00, tol: 0.16, high: -0.5, flock: 1, pit: 1.12 },
+  enaga: { m: 0.36, h: 0.84, tol: 0.24, high: 0.2, flock: 5, pit: 1.62 },
+  kii: { m: 0.58, h: 0.98, tol: 0.17, high: 0.7, flock: 3, pit: 0.86 },
+};
+let flockSeq = 1;
+
+// ── 枝の上の位置 ──
+function seatPos(c) {
+  const T = c.T, i = c.node, a = T.ang[i]; let nx = -sin(a), ny = cos(a); if (ny < 0) { nx = -nx; ny = -ny; }
+  const R = T.r[i] * 1.04;
+  c.x = T.wpx(i, c.t) + nx * R; c.y = T.wpy(i, c.t) + ny * R;
+  let b = wrapPi(a); if (b > PI / 2) b -= PI; else if (b < -PI / 2) b += PI; c.ba = b;
 }
+// 枝にそって d だけ先（＋）／根もと（−）へ
+function walkAlong(T, i, t, d) {
+  for (let k = 0; k < 30; k++) {
+    const l = max(0.02, T.L[i]), nt = t + d / l;
+    if (nt > 1) { if (T.kM[i] < 0) return { node: i, t: 0.96 }; d -= (1 - t) * l; i = T.kM[i]; t = 0; }
+    else if (nt < 0) { if (T.par[i] < 1) return { node: i, t: 0.05 }; d += t * l; i = T.par[i]; t = 1; }
+    else return { node: i, t: nt };
+  }
+  return { node: i, t: clamp(t, 0, 1) };
+}
+// ある木の、節 a から節 b への道すじ
+function treePath(T, a, ta, b, tb) {
+  const seen = new Set(), A = [], Bp = []; let i = a; while (i >= 0) { seen.add(i); A.push(i); i = T.par[i]; }
+  let j = b; while (j >= 0 && !seen.has(j)) { Bp.push(j); j = T.par[j]; }
+  if (j < 0) return [[b, 0, tb]];
+  const seg = [];
+  if (j === a) { if (!Bp.length) return [[a, ta, tb]]; seg.push([a, ta, 1]); }
+  else { seg.push([a, ta, 0]); for (const n of A) { if (n === a) continue; if (n === j) break; seg.push([n, 1, 0]); } if (!Bp.length) { seg.push([b, 1, tb]); return seg; } }
+  for (let k = Bp.length - 1; k >= 0; k--) seg.push([Bp[k], 0, k ? 1 : tb]);
+  return seg;
+}
+
+// ── 枝をえらぶ ── 候補の枝ごとに「のったら何センチ下がるか」を見つもる。
+//  見つもりには、その子の未熟さ（naive）だけ誤差がまじる。だから細い枝にとまってしまい、えらび直す。
+function choosePerch(b, o = {}) {
+  let best = null, bs = -1e9;
+  const s = W.s, cold = s > 2.75 || s < 0.12, hot = s > 1 && s < 1.9, day = W.day, h = birdH(b);
+  let tot = 0; for (const T of trees) tot += T.n > 16 ? T.n : 0; if (!tot) return null;
+  const N = o.n || 44;
+  for (let k = 0; k < N; k++) {
+    let u = rnd() * tot, T = trees[0]; for (const c of trees) { if (c.n <= 16) continue; T = c; u -= c.n; if (u <= 0) break; }
+    if (o.T && chance(0.8)) T = o.T;
+    const i = 1 + floor(rnd() * (T.n - 1)), t = rr(0.25, 1); if (T.wither[i] > 0 || T.L[i] < 0.08) continue;
+    const c = abs(cos(T.ang[i])); if (c < (o.flat || 0.34)) continue;
+    const X = T.wpx(i, t), Y = T.wpy(i, t), px = sx(X), py = sy(Y); if (px < 30 || px > V.W - 30 || py < 24) continue;
+    const g = T.sag(i, t, b.m * GRAV * loadK(T)), est = g.drop * exp(gauss() * 1.5 * (o.naive === undefined ? b.naive : o.naive)), tol = b.tol * CZ();
+    let q = -3.2 * sstep(tol * 0.45, tol * 1.5, est) - 1.2 * sstep(0.25, 0.7, g.tilt) + 0.5 * c + rnd() * 0.7;
+    q += b.high * (Y / max(1, T.top) - 0.5);
+    const L = lgSample(LG.T, X, Y);
+    if (day > 0.4) q += cold ? 1.5 * L : hot ? -0.7 * L : 0.4 * L;
+    if (o.roost) q += 1.1 * sstep(0.012, 0.035, T.r[i]) - 0.5 * abs(X - T.x) / 3;
+    else q += 0.45 * sstep(0.2, 0.9, abs(X - T.x - T.cxm) / (0.5 + 0.35 * T.top));           // 外がわの、見わたせる枝
+    let dn = 1e9, same = 0;
+    for (const e of birds) if (e !== b && (e.s === 'perch' || e.s === 'fly' && e.g && e.g.T)) { const d = hypot(e.x - X, e.y - Y); if (d < dn) dn = d; if (e.fl === b.fl && d < 1.3) same = 1; }
+    if (dn < h * 0.85) q -= 3; q += same * (o.roost || cold ? 1.2 : 0.35);
+    for (const e of owls) if (hypot(e.x - X, e.y - Y) < 1.1) q -= 2;
+    if (b.bad && b.bad.T === T && abs(b.bad.i - i) < 2) q -= 4;
+    if (sx(X) > W.sun.x - 70 && sx(X) < W.sun.x + 70 && abs(sy(Y) - W.sun.y) < 70) q -= 1.2;
+    if (q > bs) { bs = q; best = { T, node: i, t }; }
+  }
+  return best;
+}
+const birdH = b => 0.315 * CZ() * SPEC[b.k].h * (b.young > 0 ? 0.74 : 1);
+
+function newBird(k, x, y, fl, young) {
+  const S = SPEC[k], b = { type: 'bird', k, m: S.m * (young ? 0.6 : 1), tol: S.tol, high: S.high, fl: fl || flockSeq++, young: young || 0, naive: young ? 1.3 : rr(0.35, 1.0), x, y, vx: 0, vy: 0, s: 'fly', st: 0, g: null, T: null, node: 0, t: 0.5, dir: 1, ph: rr(0, TAU), wing: 1, lean: 0, lw: 0, tail: 0, tw: 0, head: 0, ht: 0, next: rr(1, 4), pit: S.pit * rr(0.94, 1.07), ba: 0, z: 1, hop: 0, q: 0, lift: 0, sleep: 0, seed: null, chirp: 0, fluff: 0, age: 0, eat: 0, flap: 1 };
+  birds.push(b); return b;
+}
+function goTo(b, g) { b.g = g; b.s = 'fly'; b.st = 0; b.T = null; b.test = false; b.sleep = 0; b.D0 = 0; }
+function flyToPerch(b, o) { const g = choosePerch(b, o); if (g) goTo(b, g); return !!g; }
+function takeOff(b, spook) {
+  const T = b.T; if (T) { T.fy[b.node] -= b.m * loadK(T) * 1.4 * 60 * 0.5; }      // けって飛びたつと、枝がはねる
+  if (b.s !== 'fly') sfxFlap(sx(b.x), 0.5);
+  b.vy = 1.4 + rnd(); b.vx = b.dir * rr(0.4, 1.4); b.s = 'fly'; b.T = null; b.st = 0; b.test = false; b.sleep = 0;
+  if (spook) b.g = { x: b.x + rr(-1.6, 1.6), y: b.y + rr(0.6, 1.5), hover: rr(0.5, 1.6) };
+}
+
+function stepBird(b, dt) {
+  b.st += dt; b.age += dt; const h = birdH(b), vs = 1.5 + 0.34 * V.viewH;
+  if (b.young > 0) b.young -= dt / 70; if (b.young <= 0 && b.m < SPEC[b.k].m) b.m = SPEC[b.k].m;
+  b.chirp = max(0, b.chirp - dt * 3.2); b.eat = max(0, b.eat - dt * 4);
+  b.tw += dt * (-70 * b.tail - 8 * b.tw); b.tail += dt * b.tw;
+  b.head += (b.ht - b.head) * damp(12, dt);
+  if (b.s === 'fly') {
+    const g = b.g; if (!g) { if (!flyToPerch(b)) b.g = { x: b.x + b.dir * 30, y: b.y + 4, exit: 1 }; return; }
+    let gx, gy;
+    if (g.T) { if (g.node >= g.T.n) { b.g = null; return; } const s = { T: g.T, node: g.node, t: g.t }; seatPos(s); gx = s.x; gy = s.y; }
+    else { gx = g.x; gy = g.ground ? groundY(g.x, g.q) : g.y; }
+    const dx = gx - b.x, dy = gy - b.y, D = hypot(dx, dy) + 1e-5; if (!b.D0) b.D0 = D;
+    const sp = min(vs * (g.exit ? 1.15 : 1), 0.55 + D * 2.3), ap = min(0.55, D * 0.32);        // すこし上から近づく
+    const tx = dx / D * sp, ty = (dy + ap) / D * sp;
+    const m = damp(g.hover ? 2.6 : 5.2, dt); b.vx += (tx - b.vx) * m; b.vy += (ty - b.vy) * m;
+    b.x += b.vx * dt; b.y += b.vy * dt + sin(b.ph) * 0.004;
+    if (abs(b.vx) > 0.25) b.dir = b.vx > 0 ? 1 : -1;
+    // 羽ばたき：登るとき・止まるときは速く、水平ではときどき滑空
+    const need = b.vy > -0.2 || D < 0.9 || sin(W.t * 2.1 + b.pit * 30) > -0.3; b.flap += ((need ? 1 : 0) - b.flap) * damp(9, dt); b.ph += dt * (need ? 44 : 14);
+    b.z += ((g.far ? lerp(1, 0.30, sat(1 - D / b.D0)) : 1) - b.z) * damp(4, dt);
+    b.lift = 1;
+    if (g.exit && (D < 0.6 || sx(b.x) < -90 || sx(b.x) > V.W + 90 || sy(b.y) < -90)) { b.gone = true; return; }
+    if (g.far && D < 0.25) { seedFar(g.far.k, g.far.X, g.far.slot); b.gone = true; return; }
+    if (g.hover) { g.hover -= dt; if (g.hover <= 0) { b.g = null; if (!flyToPerch(b, { naive: b.naive * 0.7 })) b.g = { x: b.x, y: b.y + 0.4, hover: 1 }; } return; }
+    if (D < 0.075 + h * 0.10 || (D < 0.22 && b.st > 5)) {
+      if (g.T) landBird(b); else if (g.ground) { b.s = 'ground'; b.q = g.q; b.y = groundY(b.x, b.q); b.st = 0; b.next = rr(0.3, 0.8); b.stay = rr(5, 11); b.food = g.food; b.lift = 0; }
+      else { b.g = null; }
+    }
+  } else if (b.s === 'perch') perchBird(b, dt, h);
+  else if (b.s === 'ground') {
+    b.y = groundY(b.x, b.q); b.next -= dt; b.lift = 0; b.flap = 0; b.ba = 0; b.lean *= exp(-dt * 6);
+    if (b.hop > 0) { b.hop = max(0, b.hop - dt * 4.6); b.x += b.vx * dt * (b.hop > 0 ? 1 : 0); b.y += sin(b.hop * PI) * h * 0.45; }
+    else if (b.next < 0) {
+      b.next = rr(0.35, 1.1); const f = b.food;
+      if (f && fallen.indexOf(f) >= 0 && f.sink < 0.3 && f.state !== 'held') {
+        const dx = f.x - b.x, R = fruitR(f) + h * 0.42; b.q += clamp(f.q + 0.05 - b.q, -0.2, 0.2);
+        if (abs(dx) > R + 0.06) { b.dir = sign(dx); b.vx = b.dir * min(1.5, (abs(dx) - R) * 5); b.hop = 1; }
+        else { b.dir = sign(dx) || 1; b.eat = 1; f.vr = 0; f.rot += rr(-0.12, 0.12); sfxPeck(sx(b.x)); if (chance(0.3)) b.seed = f; if (chance(0.3)) spark(f.x, f.y + 0.1, rr(-0.4, 0.4), 0.7, 0.05, 0.6, 60); }
+      } else if (chance(0.35)) { b.dir *= -1; b.vx = b.dir * rr(0.5, 1.2); b.hop = 1; } else if (chance(0.5)) { b.eat = 1; } else { b.chirp = 1; sfxChirp(b.k, b.pit, sx(b.x), 0.5); }
+    }
+    let scare = false; for (const p of ptrs.values()) if (!p.ghost && p.mode === 'ground' && hypot(p.x - sx(b.x), p.y - sy(b.y)) < 60) scare = true;
+    if (b.st > b.stay || scare || W.night > 0.7) { b.vy = 1.6; if (b.seed && farRoom()) leaveWithSeed(b); else { b.seed = null; flyToPerch(b); } sfxFlap(sx(b.x), 0.4); }
+  }
+}
+function landBird(b) {
+  const g = b.g, T = g.T; b.T = T; b.node = g.node; b.t = g.t; seatPos(b);
+  b.y0 = b.y; b.ba0 = b.ba; b.s = 'perch'; b.st = 0; b.test = true; b.flut = 0; b.next = rr(1.4, 3.5); b.lift = 0.2;
+  T.fy[b.node] += clamp(b.vy, -3, 0) * b.m * loadK(T) * 34; T.fx[b.node] += clamp(b.vx, -3, 3) * b.m * loadK(T) * 26;     // とまった勢いが枝にうつる
+  b.lw += b.vx * 1.6; b.tw += 7; b.pvx = T.ovx[b.node]; b.vx = b.vy = 0; sfxLand(sx(b.x), b.m);
+}
+function perchBird(b, dt, h) {
+  const T = b.T, i = b.node; if (!T || i >= T.n || T.wither[i] > 0) { takeOff(b); return; }
+  if (b.slide) { const d = clamp(b.slide, -dt * 0.9, dt * 0.9); b.slide -= d; const w = walkAlong(T, b.node, b.t, d); b.node = w.node; b.t = w.t; if (abs(b.slide) < 0.004) b.slide = 0; b.hop = max(b.hop, abs(b.slide) > 0.02 ? 0.4 : 0); }
+  seatPos(b); b.hop = max(0, b.hop - dt * 5); b.y += sin(b.hop * PI) * h * 0.32;
+  // つりあい：枝がゆれると、体は反対にかたむいて立てなおす
+  const ax = clamp((T.ovx[b.node] - (b.pvx || 0)) / max(dt, 0.008), -40, 40); b.pvx = T.ovx[b.node];
+  b.lw += dt * (-85 * b.lean - 9 * b.lw - ax * 1.4 + T.wnd[b.node] * 1.2); b.lean = clamp(b.lean + dt * b.lw, -0.75, 0.75); b.tw += dt * (ax * 1.6 + b.lw * 5);
+  const shk = T.sh[b.node];
+  let grabbed = false; for (const G_ of T.grabs) grabbed = true;
+  // しがみつく→羽ばたく→とびたつ
+  const hold = b.sleep ? 60 : grabbed ? 48 : 30;
+  if (shk > hold && b.st > 0.5) { if (chance(dt * (shk - hold) * 0.10)) { b.naive = min(b.naive, 0.6); takeOff(b, true); return; } b.flut = max(b.flut || 0, 0.25); }
+  if (b.test) {
+    const drop = b.y0 - b.y, tol = b.tol * CZ();
+    if (b.st > 0.22 && (drop > tol * 1.15 || abs(b.ba - b.ba0) > 0.55)) { b.flut = max(b.flut || 0, 0.12); b.sink = (b.sink || 0) + dt; b.ht = -0.35; }     // 「おっとっと」
+    if ((b.sink || 0) > 0.75) { b.sink = 0; b.bad = { T, i: b.node }; b.naive *= 0.42; const g = choosePerch(b, { T, naive: b.naive }); if (g) { sfxOops(b.pit, sx(b.x)); T.fy[b.node] -= b.m * loadK(T) * 26; b.vy = 1.7; b.vx = b.dir * 0.4; goTo(b, g); return; } }
+    if (b.st > 1.25 && drop <= tol * 1.15) { b.test = false; b.sink = 0; b.fluff = 1; b.bad = null; if (chance(0.6)) { b.chirp = 1; sfxChirp(b.k, b.pit, sx(b.x), 0.6); } }
+  }
+  if (b.flut > 0) { b.flut -= dt; b.flap += (1 - b.flap) * damp(20, dt); b.ph += dt * 52; b.lift += (0.55 - b.lift) * damp(10, dt); } else { b.flap *= exp(-dt * 12); b.lift *= exp(-dt * 8); }
+  b.fluff *= exp(-dt * 0.9);
+  // 夜はよりそって眠る
+  const night = W.night > 0.75;
+  if (night && !b.test) { if (!b.sleep && b.st > 2.5) { if (!b.roost) { b.roost = true; if (chance(0.75) && flyToPerch(b, { roost: 1, naive: 0.1, flat: 0.6 })) return; } b.sleep = min(1, b.sleep + 0.02); } if (b.sleep) b.sleep = min(1, b.sleep + dt * 0.7); b.ht = -0.12; return; }
+  if (b.sleep && W.day > 0.4) { b.sleep = 0; b.roost = false; b.fluff = 1; b.next = rr(0.2, 2.5); b.chirp = 1; sfxChirp(b.k, b.pit, sx(b.x), 0.7); }
+  if (!night) b.roost = false;
+  b.next -= dt; if (b.next > 0 || b.test) return;
+  b.next = rr(0.9, 3.4);
+  const s = W.s, L = lgSample(LG.T, b.x, b.y), cold = s > 2.75 || s < 0.12, u = rnd();
+  if (cold && W.day > 0.5 && L < 0.42 && u < 0.5) { flyToPerch(b, { naive: 0.2 }); return; }       // 寒い日は、ひなたへ
+  if (s > 1.05 && s < 1.9 && W.day > 0.7 && L > 0.85 && u < 0.12) { flyToPerch(b); return; }       // 暑い日は、木かげへ
+  // うれた実をつつく
+  if (u < 0.30 && s > 1.6) { let bf = null, bd = 1.0; for (const f of T.fruits) if (f.rip > 0.6 && !f.held) { const d = hypot(f.x - b.x, f.y - b.y); if (d < bd) { bd = d; bf = f; } } if (bf) { if (bd < h * 1.25) { b.dir = sign(bf.x - b.x) || 1; b.eat = 1; bf.v += rr(-3.5, 3.5); sfxPeck(sx(b.x)); b.seed = b.seed || (chance(0.4) ? bf : null); if (chance(0.10)) dropFruit(T, bf); b.next = rr(0.35, 0.9); } else goTo(b, { T, node: bf.node, t: clamp(bf.t - 0.15, 0.1, 1) }); return; } }
+  if (b.seed && u < 0.55 && farRoom() && b.age > 25) { leaveWithSeed(b); return; }
+  if (u < 0.42) { b.dir *= -1; b.tw += rr(-5, 5); }
+  else if (u < 0.60) { b.slide = rr(0.08, 0.22) * (chance(0.5) ? 1 : -1); b.hop = 1; }
+  else if (u < 0.78) { b.chirp = 1; b.tw += 6; sfxChirp(b.k, b.pit, sx(b.x), 0.55); for (const e of birds) if (e !== b && e.fl === b.fl && e.s === 'perch' && chance(0.6)) e.next = rr(0.25, 0.7); }
+  else if (u < 0.86) { b.ht = rr(-0.5, 0.2); }
+  else if (u < 0.90 && s < 3) { const f = fallen.find(f => (f.state === 'rest') && f.sink < 0.1 && abs(f.x - b.x) < 5); if (f) goTo(b, { x: f.x + (chance(0.5) ? 1 : -1) * 0.5, q: f.q + 0.05, ground: 1, food: f }); else if (W.snow < 0.3 && chance(0.4)) goTo(b, { x: T.x + rr(-2, 2) * CZ(), q: rr(-0.3, 1.2), ground: 1 }); }
+  else if (u < 0.97) flyToPerch(b);
+  if (b.ht && chance(0.5)) b.ht = 0;
+}
+function leaveWithSeed(b) {
+  const p = b.seed.parent, slot = p && p.pi !== undefined ? min(7, p.pi) : 0, k = farPick(); b.seed = null;
+  if (!k) { flyToPerch(b); return; }
+  goTo(b, { x: wx(hillU(k.k, k.X) * V.W), y: wy(hillY(k.k, k.X) * V.H), far: { k: k.k, X: k.X, slot } }); b.D0 = 0;
+}
+
+// ── りす ── 枝の道を走り、つぎの一歩で枝がしなりすぎると立ちどまり、道をえらび直す
+const sqLen = s => 0.46 * CZ() * s.size;
+function newSquirrel() {
+  const d = chance(0.5) ? 1 : -1, s = { type: 'sq', m: 1.25, tol: 0.17, naive: 0.9, size: rr(0.92, 1.06), s: 'gnd', x: wx(d > 0 ? -60 : V.W + 60), y: 0, q: rr(-0.3, 0.9), T: null, node: 0, t: 0, dir: d, rot: 0, ph: 0, st: 0, go: 1, v: 0, segs: null, k: 0, then: 'climb', f: null, next: 1, up: 0, tail: [], look: 0, hop: 0, seat: 0 };
+  s.gT = mainTree(); s.gx = s.gT ? s.gT.x : 0; s.gq = s.gT ? s.gT.q : 0; for (let i = 0; i < 7; i++) s.tail.push({ a: PI, w: 0 });
+  sqs.push(s); return s;
+}
+const mainTree = () => { let b = null; for (const T of trees) if (!b || T.r[0] > b.r[0]) b = T; return b; };
+function sqGround(s, x, q, then, T) { s.s = 'gnd'; s.T = null; s.gx = x; s.gq = q; s.then = then; s.gT = T || null; s.st = 0; s.up = 0; }
+function sqPath(s, node, t, then) { s.segs = treePath(s.T, s.node, s.t, node, t); s.k = 0; s.s = 'run'; s.then = then; s.st = 0; s.up = 0; }
+function sqDown(s, then, x, q) { s.dx = x; s.dq = q; s.after = then; sqPath(s, 0, 0.02, 'down'); }
+function sqSeat(s, naive) {      // すわる枝
+  const T = s.T; let best = -1, bs = -1e9, bt = 0.5; const F = s.m * GRAV * loadK(T);
+  for (let k = 0; k < 40; k++) {
+    const i = 1 + floor(rnd() * (T.n - 1)), t = rr(0.2, 0.9); if (T.wither[i] > 0 || T.L[i] < 0.1) continue; const c = abs(cos(T.ang[i])); if (c < 0.4) continue;
+    const est = T.sag(i, t, F).drop * exp(gauss() * 1.5 * naive), Y = T.ty[i]; if (Y < T.top * 0.22) continue;
+    const q = -3 * sstep(s.tol * 0.4, s.tol * 1.4, est) + 0.7 * c + 0.7 * abs(T.tx[i] - T.cxm) / (1 + T.top * 0.4) + rnd() * 0.8 + (W.s > 2.8 || W.s < 0.2 ? 1.1 * lgSample(LG.T, T.wpx(i, t), T.wpy(i, t)) : 0);
+    if (q > bs) { bs = q; best = i; bt = t; }
+  }
+  return best < 0 ? null : [best, bt];
+}
+function sqPlan(s) {
+  const T = s.T, S = W.s;
+  if (!T) { const M = pick(trees.filter(t => t.n > 60)) || mainTree(); sqGround(s, M.x, M.q, 'climb', M); return; }
+  if (s.f) { buryTrip(s); return; }
+  if (W.night > 0.7 || (S > 3.1 && S < 3.9 && chance(0.5))) { if (T.hollow === undefined && T.r[0] > 0.10) makeHollow(T); if (T.hollow >= 0) { sqPath(s, T.hollow, 0.5, 'home'); return; } const p = sqSeat(s, 0.1); if (p) { sqPath(s, p[0], p[1], 'nap'); return; } }
+  // 秋は実あつめ
+  if (S > 1.9 && S < 3.15) {
+    const g = fallen.filter(f => f.state === 'rest' && !f.claimed && !f.byHand && f.sink < 0.1 && abs(f.x) < V.W / V.Z * 0.47);
+    if (g.length && chance(0.55)) { const f = pick(g); f.claimed = s; s.want = f; sqDown(s, 'take', f.x, f.q); return; }
+    const F = (s.m + 0.5) * GRAV * loadK(T); let best = null, bs = -1e9;
+    for (const f of T.fruits) if (f.rip > 0.55 && !f.held) { const est = T.sag(f.node, f.t, F).drop * exp(gauss() * 1.4 * s.naive), q = -3 * sstep(s.tol * 0.6, s.tol * 1.8, est) + rnd(); if (q > bs) { bs = q; best = f; } }
+    if (best && chance(0.75)) { s.want = best; sqPath(s, best.node, clamp(best.t - 0.1, 0.05, 1), 'pick'); return; }
+  }
+  if (trees.length > 1 && chance(0.22)) { const M = pick(trees); if (M !== T && M.n > 50) { s.gT = M; sqDown(s, 'climb', M.x, M.q); return; } }
+  const p = sqSeat(s, s.naive); if (p) sqPath(s, p[0], p[1], 'sit'); else { s.s = 'sit'; s.next = 2; }
+}
+// うめに行く：木のない、日あたりのいい場所へ
+function buryTrip(s) {
+  let bx = 0, bq = 0, bs = -1e9; const hw = V.W / V.Z * 0.44;
+  for (let k = 0; k < 22; k++) { const x = rr(-hw, hw) + V.x, q = rr(CREST + 0.25, 2.2), d = treeSpaceAt(x, q), v = min(d, 2.4) + rnd() * 0.6 - abs(q) * 0.15; if (v > bs) { bs = v; bx = x; bq = q; } }
+  if (s.T) sqDown(s, 'bury', bx, bq); else sqGround(s, bx, bq, 'bury');
+}
+function makeHollow(T) { T.hollow = -1; for (let i = 1; i < min(T.n, 40); i++) if (T.ord[i] === 0 && T.r[i] > 0.075 && T.ty[i] > T.top * 0.20 && T.ty[i] < T.top * 0.55) { T.hollow = i; break; } }
+function sqArrive(s) {
+  const T = s.T, w = s.then; s.then = null;
+  if (w === 'climb') { const M = s.gT && trees.indexOf(s.gT) >= 0 ? s.gT : mainTree(); s.T = M; s.node = 0; s.t = 0.05; s.k = 0; sqPlan(s); return; }
+  if (w === 'down') { const T0 = s.T; s.T = null; s.x = T0.x; s.q = T0.q; sqGround(s, s.dx, s.dq, s.after, s.gT); return; }
+  if (w === 'take') { const f = s.want; if (f && fallen.indexOf(f) >= 0 && f.state === 'rest' && f.claimed === s) { f.state = 'carried'; s.f = f; s.s = 'sit'; s.up = 1; s.next = 0.8; s.st = 0; sfxPick(); s.then2 = 'plan'; } else { s.want = null; sqPlan(s); } return; }
+  if (w === 'pick') {
+    const f = s.want; s.want = null;
+    if (f && T.fruits.indexOf(f) >= 0 && !f.held) { const o = dropFruit(T, f); o.state = 'carried'; s.f = o; T.sh[f.node] = max(T.sh[f.node], 20); s.s = 'sit'; s.up = 1; s.next = rr(0.9, 1.6); s.st = 0; sfxPop(0.8); return; }
+    sqPlan(s); return;
+  }
+  if (w === 'bury') { s.s = 'dig'; s.st = 0; s.next = 1.5; s.up = 0; return; }
+  if (w === 'home') { s.s = 'home'; s.st = 0; s.next = rr(5, 12); return; }
+  if (w === 'nap') { s.s = 'sit'; s.up = 1; s.next = rr(6, 10); s.nap = 1; s.st = 0; return; }
+  s.s = 'sit'; s.up = 1; s.next = rr(2.2, 6); s.st = 0;
+}
+function stepSquirrel(s, dt) {
+  s.st += dt; const l = sqLen(s), sp = (1.1 + 0.22 * V.viewH) * (s.f ? 0.85 : 1);
+  s.go -= dt; if (s.go < -0.0) { s.run = !s.run; s.go = s.run ? rr(0.45, 1.5) : rr(0.12, 0.42); if (!s.run) s.look = rr(-0.3, 0.3); }
+  if (s.s === 'gnd') {
+    if (s.want && s.then === 'take' && (fallen.indexOf(s.want) < 0 || s.want.state !== 'rest')) { s.want = null; const M = mainTree(); sqGround(s, M.x, M.q, 'climb', M); }
+    const dx = s.gx - s.x, dq = s.gq - s.q, D = hypot(dx, dq * 0.5);
+    s.v += ((s.run ? sp * 1.25 : 0) - s.v) * damp(9, dt);
+    if (D > 0.05) { const st = min(D, s.v * dt); s.x += dx / D * st; s.q += dq / D * st; if (abs(dx) > 0.05) s.dir = sign(dx); }
+    s.ph += dt * s.v * 9 / l * 0.42; s.y = groundY(s.x, s.q) + abs(sin(s.ph * 0.5)) * l * 0.20 * min(1, s.v); s.rot = atan(dG(s.x)) * 1 + sin(s.ph) * 0.12 * min(1, s.v); s.up = 0;
+    if (s.f) { s.f.q = s.q + 0.01; }
+    if (D < 0.09) sqArrive(s);
+  } else if (s.s === 'run') {
+    const T = s.T, g = s.segs && s.segs[s.k]; if (!g) { sqArrive(s); return; }
+    const [i, t0, t1] = g, out = t1 > t0; if (s.node !== i) { s.node = i; s.t = t0; s.fresh = true; }
+    // つぎの枝が、自分の重さにたえられるか、足をかけてたしかめる
+    if (out && s.fresh && T.par[i] >= 0) { s.fresh = false; const d = T.sag(i, 1, (s.m + (s.f ? 0.4 : 0)) * GRAV * loadK(T)).drop; if (d > s.tol * CZ() * 1.7 && s.then !== 'home') { s.s = 'doubt'; s.st = 0; s.want = null; return; } }
+    s.v += ((s.run ? sp : 0) - s.v) * damp(10, dt); const len = max(T.L[i], 0.03), dl = s.v * dt / len; s.ph += dt * s.v * 9 / l * 0.42;
+    if (out) { s.t += dl; if (s.t >= t1) { s.t = t1; s.k++; } } else { s.t -= dl; if (s.t <= t1) { s.t = t1; s.k++; } }
+    sqSeatPos(s, out ? 0 : PI, l);
+    if (abs(T.w[i]) < 6) T.fy[i] -= sin(s.ph) * s.m * 2.2;
+    if (s.k >= s.segs.length) sqArrive(s);
+  } else if (s.s === 'doubt') {      // しなる枝の手前で、しっぽをぴくぴく。ひきかえす
+    sqSeatPos(s, 0, l); s.v = 0; s.look = sin(s.st * 9) * 0.25; for (const q of s.tail) q.w += rr(-1, 1) * 9 * dt * 10; if (s.st > 0.95) { s.naive *= 0.5; sfxSquirrel(sx(s.x), 0.4); const p = sqSeat(s, s.naive); if (s.f) buryTrip(s); else if (p) sqPath(s, p[0], p[1], 'sit'); else sqPlan(s); }
+  } else if (s.s === 'sit') {
+    if (s.T) { if (s.node >= s.T.n) { s.T = null; return; } sqSeatPos(s, null, l); const T = s.T; if (T.sh[s.node] > 26) s.cling = 1; } else { s.y = groundY(s.x, s.q); s.rot = 0; }
+    s.up += (1 - s.up) * damp(8, dt); s.cling = max(0, (s.cling || 0) - dt * 0.7); s.v = 0; s.next -= dt; if (chance(dt * 0.7)) s.look = rr(-0.35, 0.25); if (chance(dt * 0.35) && !s.nap) s.dir *= -1;
+    if (s.next < 0) { if (s.nap && W.night > 0.6) { s.next = 3; } else { s.nap = 0; sqPlan(s); } }
+  } else if (s.s === 'dig') {
+    s.y = groundY(s.x, s.q); s.rot = -0.30 * s.dir + 0.12 * sin(s.st * 26) * s.dir; s.next -= dt; s.up = 0; if (chance(dt * 14)) { const j = spark(s.x + s.dir * l * 0.5, s.y + 0.04, -s.dir * rr(0.3, 1), rr(0.6, 1.3), 0.05, 0.5, 60, P_PUFF); void j; } if (chance(dt * 5)) sfxSoft(sx(s.x));
+    if (s.next < 0) { const f = s.f; s.f = null; if (f && fallen.indexOf(f) >= 0) { f.state = 'rest'; f.x = s.x + s.dir * l * 0.4; f.q = clamp(s.q + 0.04, CREST + 0.12, 2.4); f.sink = 0.42; f.claimed = null; f.byHand = true; f.t = 0; f.wait = rr(0.8, 2.5); } const M = pick(trees.filter(t => t.n > 60)) || mainTree(); s.s = 'sit'; s.up = 1; s.next = 0.9; s.T = null; s.gT = M; }
+  } else if (s.s === 'home') {
+    const T = s.T; if (!T || T.hollow === undefined || T.hollow < 0) { s.s = 'sit'; s.next = 1; return; } s.node = T.hollow; s.t = 0.5; s.x = T.wpx(s.node, 0.5); s.y = T.wpy(s.node, 0.5); s.rot = 0; s.next -= dt;
+    const peek = (W.day > 0.5 && lgSample(LG.T, s.x, s.y) > 0.3) || s.woke > 0; s.woke = max(0, (s.woke || 0) - dt); if (s.next < 0 && peek && (W.s < 3.1 || W.s > 3.75 || chance(0.35))) { s.s = 'sit'; s.next = 0.3; sqPlan(s); } else if (s.next < 0) s.next = rr(3, 7);
+  }
+  if (s.f) { const c = cos(s.rot), n = sin(s.rot), px = (s.up > 0.5 ? 0.20 : 0.60) * l * s.dir, py = (s.up > 0.5 ? 0.42 : 0.24) * l; s.f.x = s.x + c * px - n * py; s.f.y = s.y + n * px + c * py; s.f.rot = s.rot; }
+  // しっぽ：毛玉のくさり。体のうごきにおくれて、ふわりとついてくる
+  const base = (s.up > 0.5 ? 1.35 : 2.45), ax = clamp((s.x - (s.lx === undefined ? s.x : s.lx)) / max(dt, 0.004), -6, 6); s.lx = s.x; const run = min(1, s.v || 0);
+  for (let i = 0; i < 7; i++) { const q = s.tail[i], tgt = i === 0 ? base + 0.35 * run : s.tail[i - 1].a + (s.up > 0.5 ? (i < 4 ? 0.20 : -0.62) : lerp(i < 4 ? -0.30 : 0.34, 0.03, run)); q.w += dt * (-120 * (q.a - tgt) - 13 * q.w + sin(W.t * 1.7 + i * 0.5) * 2 + ax * s.dir * 0.5 * i); q.a += dt * q.w; q.a = clamp(q.a, tgt - 0.9, tgt + 0.9); }
+}
+const atan = Math.atan;
+function sqSeatPos(s, trav, l) {
+  const T = s.T, i = s.node, a = T.ang[i]; let nx = -sin(a), ny = cos(a); if (ny < 0) { nx = -nx; ny = -ny; }
+  const hz = abs(cos(a)), R = T.r[i]; const off = R * sstep(0.15, 0.6, hz), sd = (1 - sstep(0.15, 0.6, hz)) * R * 0.25;
+  s.x = T.wpx(i, s.t) + nx * off + sd * s.dir; s.y = T.wpy(i, s.t) + ny * off;
+  if (trav === null) { let b = wrapPi(a); if (b > PI / 2) b -= PI; else if (b < -PI / 2) b += PI; s.rot += (b * 0.45 - s.rot) * 0.2; return; }
+  const th = a + trav, c = cos(th); if (abs(c) > 0.18) s.dir = c > 0 ? 1 : -1; const r = wrapPi(s.dir > 0 ? th : th - PI); s.rot += wrapPi(r - s.rot) * 0.35; void l;
+}
+
+// ── ふくろう ── じゅうぶん太く、横に張った枝がないと住まない
+const owH = () => 0.47 * CZ();
+function owlSeat(naive) {
+  let best = null, bs = -1e9;
+  for (const T of trees) for (let i = 2; i < T.n; i++) {
+    const c = abs(cos(T.ang[i])); if (T.r[i] < 0.020 || c < 0.45 || T.ty[i] < T.top * 0.28 || T.ty[i] > T.top * 0.86) continue;
+    const d = T.sag(i, 0.6, 3.0 * GRAV * loadK(T)).drop, q = -4 * sstep(0.10, 0.36, d * exp(gauss() * naive)) + 0.9 * c + 0.5 * rnd() + 0.6 * sstep(0.25, 1.1, abs(T.tx[i] - T.cxm));
+    if (q > bs) { bs = q; best = { T, node: i, t: 0.6, d }; }
+  }
+  return best;
+}
+function newOwl() { const g = owlSeat(0.9); if (!g) return; const d = chance(0.5) ? 1 : -1; owls.push({ type: 'owl', m: 3.0, s: 'fly', x: wx(d > 0 ? -120 : V.W + 120), y: wy(V.H * rr(0.12, 0.3)), vx: d * 2, vy: 0, dir: d, g, T: null, node: 0, t: 0.6, ph: 0, st: 0, flap: 1, tilt: 0, tt: 0, open: 1, next: 3, lift: 1, tries: 0, lean: 0, lw: 0, age: 0, ba: 0 }); }
+function stepOwl(o, dt) {
+  o.st += dt; o.age += dt; o.next -= dt;
+  if (o.s === 'fly') {
+    let gx, gy; const g = o.g; if (g.T) { if (g.node >= g.T.n) { o.g = owlSeat(0.2) || { x: o.x + 20 * o.dir, y: o.y + 4, exit: 1 }; return; } const s = { T: g.T, node: g.node, t: g.t }; seatPos(s); gx = s.x; gy = s.y; } else { gx = g.x; gy = g.y; }
+    const dx = gx - o.x, dy = gy - o.y, D = hypot(dx, dy) + 1e-5, sp = min(1.2 + 0.24 * V.viewH, 0.4 + D * 1.5), m = damp(3, dt);
+    o.vx += (dx / D * sp - o.vx) * m; o.vy += ((dy + min(0.7, D * 0.3)) / D * sp - o.vy) * m; o.x += o.vx * dt; o.y += o.vy * dt; if (abs(o.vx) > 0.2) o.dir = sign(o.vx); o.ph += dt * (D < 1.4 || o.vy > 0.2 ? 17 : 8); o.flap = 1; o.lift = 1; o.open = 1;
+    if (g.exit && (sx(o.x) < -140 || sx(o.x) > V.W + 140 || sy(o.y) < -140)) { o.gone = true; return; }
+    if (g.T && D < 0.12) { o.T = g.T; o.node = g.node; o.t = g.t; seatPos(o); o.y0 = o.y; o.s = 'perch'; o.st = 0; o.test = true; o.T.fy[o.node] += clamp(o.vy, -2, 0) * o.m * 26; sfxLand(sx(o.x), 1.4); }
+    return;
+  }
+  const T = o.T; if (!T || o.node >= T.n) { o.s = 'fly'; o.g = owlSeat(0.1) || { x: o.x + 20 * o.dir, y: o.y + 4, exit: 1 }; o.T = null; return; }
+  seatPos(o); o.lift *= exp(-dt * 5); const ax = clamp((T.ovx[o.node] - (o.pvx || 0)) / max(dt, 0.008), -40, 40); o.pvx = T.ovx[o.node]; o.lw += dt * (-60 * o.lean - 8 * o.lw - ax * 0.8); o.lean = clamp(o.lean + dt * o.lw, -0.5, 0.5);
+  const drop = o.y0 - o.y, weak = drop > 0.34 * CZ();
+  if (o.test && o.st > 0.5) { if (weak) { o.flap += (1 - o.flap) * damp(12, dt); o.ph += dt * 26; o.lift = 0.35; if (o.st > 1.7) { o.tries++; const g = o.tries < 3 ? owlSeat(0.1) : null; o.vy = 1.6; o.T = null; o.s = 'fly'; o.st = 0; const ok = g && T.sag(0, 1, 1) && g.d < 0.30 * CZ(); o.g = ok ? g : { x: o.x + 22 * o.dir, y: o.y + 5, exit: 1 }; sfxHoot(sx(o.x), 0.6); return; } } else if (o.st > 1.6) { o.test = false; } }
+  if (!(o.test && weak)) o.flap *= exp(-dt * 6);
+  if (T.sh[o.node] > 70 && chance(dt * 3)) { o.T = null; o.s = 'fly'; o.st = 0; o.vy = 1.5; o.g = owlSeat(0.1) || { x: o.x + 20, y: o.y + 5, exit: 1 }; sfxHoot(sx(o.x), 0.5); return; }
+  const wake = W.night > 0.45 || o.woke > 0 || o.test; o.woke = max(0, (o.woke || 0) - dt); o.open += ((wake ? 1 : 0) - o.open) * damp(5, dt);
+  let look = null; for (const p of ptrs.values()) if (!p.ghost) look = p;
+  if (wake && look) { o.tt = clamp((look.x - sx(o.x)) / 260, -0.55, 0.55); }
+  else if (o.next < 0 && wake) { o.next = rr(2.5, 7); o.tt = chance(0.6) ? rr(-0.7, 0.7) : 0; if (chance(0.45)) { sfxHoot(sx(o.x), 0.75); o.puff = 1; } }
+  o.puff = max(0, (o.puff || 0) - dt * 1.2); o.tilt += (o.tt - o.tilt) * damp(6, dt); if (!wake) o.tt = 0.12;
+  if (o.age > 90 && W.day > 0.6 && W.s < 0.8 && chance(dt * 0.02)) { o.s = 'fly'; o.T = null; o.g = { x: o.x + 22 * o.dir, y: o.y + 5, exit: 1 }; }
+}
+
+// ── 巣 ── じょうぶな枝わかれを見つけた二羽が、小枝をはこんで作る
+function findFork() {
+  let best = null, bs = -1e9;
+  for (const T of trees) { if (T.n < 120 || nests.some(n => n.T === T)) continue; for (let i = 2; i < T.n; i++) { if (T.kL[i] < 0 || T.r[i] < 0.024 || T.r[i] > 0.075 || T.ty[i] < T.top * 0.38) continue; const d = T.sag(i, 1, 9).drop, q = -4 * sstep(0.03, 0.2, d) + 0.6 * sstep(0.2, 1.2, abs(T.tx[i] - T.cxm)) + rnd() * 0.7; if (q > bs) { bs = q; best = { T, node: i }; } } }
+  return best;
+}
+function newNest(a, b) { const f = findFork(); if (!f) return null; const n = { type: 'nest', T: f.T, node: f.node, t: 1, k: a.k, prog: 0, stage: 0, st: 0, who: [a, b], x: 0, y: 0, ba: 0, cheep: 0, feed: 0, eggs: ri(2, 3), born: W.year }; nests.push(n); a.nest = b.nest = n; a.role = 0; b.role = 1; return n; }
+function stepNest(n, dt) {
+  n.st += dt + (W.dS || 0) * 26; if (n.node >= n.T.n) { n.gone = true; return; } seatPos(n); n.cheep = max(0, n.cheep - dt * 0.8);
+  const alive = n.who.filter(b => birds.indexOf(b) >= 0);
+  if (n.stage === 0 && alive.length && n.prog >= 1) { n.stage = 1; n.st = 0; ring(n.x, n.y + 0.1, 0.5, 0.8, 80); sfxBloom(sx(n.x)); }
+  else if (n.stage === 1 && n.st > 16) { n.stage = 2; n.st = 0; n.cheep = 1; burst(n.x, n.y + 0.12, 8, 0.7, 0.10, 70); sfxChick(sx(n.x), 1); }
+  else if (n.stage === 2) { if (chance(dt * 0.22)) { n.cheep = 1; sfxChick(sx(n.x), 0.35); } if (n.st > 34 || W.s > 2) { n.stage = 3; for (let i = 0; i < n.eggs; i++) { const b = newBird(n.k, n.x + (i - 1) * 0.05, n.y + 0.12, alive.length ? alive[0].fl : 0, 1); b.vy = 1.4; b.vx = rr(-0.7, 0.7); b.st = 0; b.g = choosePerch(b, { T: n.T, naive: 1.6 }); } sfxChick(sx(n.x), 1); for (const b of alive) b.nest = null; n.who = []; } }
+  else if (n.stage === 3 && W.s < 0.9 && W.year > n.born) { const p = birds.filter(b => b.k === n.k && !b.nest && b.young <= 0); if (p.length > 1) { n.stage = 0; n.prog = 0.75; n.born = W.year; n.who = [p[0], p[1]]; p[0].nest = p[1].nest = n; p[0].role = 0; p[1].role = 1; n.eggs = ri(2, 3); } }
+  if (n.stage < 3 && !alive.length) { n.stage = 3; }
+  if (n.stage < 1) n.prog += (W.dS || 0) * 1.2;
+}
+// 巣の仕事：とんで行って、くわえて、もどってくる
+function nestJob(b, dt) {
+  const n = b.nest; if (!n || n.stage > 2 || W.night > 0.7) return false;
+  if (b.s === 'fly' && b.g && b.g.job) { const g = b.g, D = hypot(g.x - b.x, (g.ground ? groundY(g.x, g.q) : g.y) - b.y); if (g.job === 'home') { g.x = n.x + (b.role ? 0.10 : -0.10) * CZ(); g.y = n.y + 0.16 * CZ(); if (D < 0.16) { if (n.stage === 0) { n.prog += 0.115; n.T.sh[n.node] = max(n.T.sh[n.node], 8); sfxSoft(sx(b.x)); } else if (n.stage === 2) { n.cheep = 1; n.feed = 1; sfxChick(sx(n.x), 0.7); } b.carry = 0; b.hold = rr(0.7, 1.6) * (n.stage === 1 ? 5 : 1); b.s = 'nest'; b.st = 0; } } return false; }
+  if (b.s === 'nest') { b.st += dt; b.x = n.x + (b.role ? 0.13 : -0.13) * CZ() * (n.stage === 1 && !b.role ? 0 : 1); b.y = n.y + (n.stage === 1 && !b.role ? 0.06 : 0.10) * CZ(); b.dir = b.role ? -1 : 1; b.flap *= exp(-dt * 12); b.lift = 0; b.ba = 0; b.lean *= 0.9; b.chirp = max(0, b.chirp - dt * 3); b.eat = b.st < 0.6 ? 1 - b.st / 0.6 : 0; if (b.st > b.hold) { b.vy = 1.5; const T = n.T; goTo(b, { x: T.x + rr(-2.4, 2.4) * CZ(), q: rr(-0.4, 1.4), ground: 1, job: 'out' }); b.carry = 0; } return true; }
+  if (b.s === 'ground') { b.st += dt; b.y = groundY(b.x, b.q); b.eat = 0.5 + 0.5 * sin(b.st * 9); b.flap = 0; b.lift = 0; b.lean *= 0.9; if (b.st > 1.1) { b.carry = n.stage === 0 ? 1 : n.stage === 2 ? 2 : 0; b.vy = 1.6; goTo(b, { x: n.x, y: n.y, job: 'home' }); } return true; }
+  if (b.s === 'perch' && !b.test && b.st > 2.5) { b.vy = 1.2; goTo(b, n.stage === 1 && !b.role ? { x: n.x, y: n.y, job: 'home' } : { x: n.T.x + rr(-2.4, 2.4) * CZ(), q: rr(-0.4, 1.4), ground: 1, job: 'out' }); return true; }
+  return false;
+}
+
+// ── ちょうとほたる ──
+function stepSmall(dt) {
+  const s = W.s, day = W.day, warm = s > 0.12 && s < 1.95;
+  const want = warm && day > 0.5 && W.rain < 0.2 ? min(8, floor(flora.length / 7) + (s < 0.95 && trees[0] && mainTree().n > 40 ? 3 : 0)) : 0;
+  if (bflies.length < want && chance(dt * 0.5)) { const d = chance(0.5); bflies.push({ type: 'bf', c: ri(0, 3), x: wx(d ? -30 : V.W + 30), y: rr(0.4, 2), vx: 0, vy: 0, g: null, s: 0, ph: rr(0, 9), sz: rr(0.85, 1.15), a: 0, rest: 0 }); }
+  for (let i = bflies.length - 1; i >= 0; i--) {
+    const b = bflies[i]; b.ph += dt * (b.rest > 0 ? 2.2 : 15);
+    if (b.rest > 0) { b.rest -= dt; if (b.gf) { b.x = b.gf.x - b.gf.b * 0.06; b.y = groundY(b.gf.x, b.gf.q) + 0.19 * b.gf.size * b.gf.g; } if (W.gusts.some(g => abs(g.x - b.x) < g.w && g.amp > 2.4)) b.rest = 0; if (b.rest <= 0) { b.g = null; b.gf = null; } continue; }
+    if (!b.g || b.gt < 0) {
+      b.gt = rr(3, 8); const leave = bflies.length > want; b.gf = null;
+      if (leave) b.g = { x: b.x + (b.x > V.x ? 20 : -20), y: b.y + 5, out: 1 }; else if (flora.length && chance(0.7)) { const f = pick(flora); b.gf = f; b.g = { x: f.x, y: groundY(f.x, f.q) + 0.2 }; }
+      else { const T = pick(trees), i2 = floor(rnd() * T.n); b.g = { x: T.wpx(i2, 1), y: T.wpy(i2, 1) }; }
+    }
+    b.gt -= dt; const dx = b.g.x - b.x, dy = b.g.y - b.y, D = hypot(dx, dy) + 1e-4, sp = min(1.5, 0.3 + D * 0.9), wnd = windAt(b.x, b.y, W.t);
+    b.vx += (dx / D * sp + wnd * 0.25 - b.vx) * damp(2.4, dt); b.vy += (dy / D * sp + 1.1 * sin(b.ph * 0.41) - b.vy) * damp(3.2, dt); b.x += b.vx * dt; b.y += b.vy * dt; b.y = max(b.y, G(b.x) - 1.2);
+    if (D < 0.12) { if (b.gf) b.rest = rr(2.5, 8); else b.g = null; }
+    if (abs(sx(b.x) - V.W / 2) > V.W * 0.62 || b.y > 14 || (b.g && b.g.out && b.gt < 0)) bflies.splice(i, 1);
+  }
+  // ほたる：夏の夜
+  const fw = s > 0.95 && s < 2.05 && W.night > 0.6 ? 16 : 0;
+  if (ffs.length < fw && chance(dt * 3)) ffs.push({ x: V.x + rr(-0.5, 0.5) * V.W / V.Z, y: 0, h: rr(0.2, 1.8) * CZ(), q: rr(-0.6, 3), ph: rr(0, 9), a: 0, life: rr(14, 30), vx: rr(-0.2, 0.2) });
+  for (let i = ffs.length - 1; i >= 0; i--) { const f = ffs[i]; f.life -= dt; f.ph += dt; const on = f.life > 0 && fw; f.a += ((on ? 1 : 0) - f.a) * damp(1.2, dt); f.vx += dt * (sin(f.ph * 0.7 + f.q * 9) * 0.3 - f.vx * 0.4); f.x += f.vx * dt; f.h += dt * 0.12 * sin(f.ph * 0.9 + f.q); f.y = groundY(f.x, f.q) + max(0.08, f.h); if (!on && f.a < 0.03) ffs.splice(i, 1); }
+}
+const ffs = [];
+
+// ── だれが来るか ── 木の姿（高さ・広がり・小枝の多さ・花・実）で、来る鳥がかわる
+let popT = 0; const GUEST = { owlT: 12, sqT: 6 };
+function pickKind() {
+  const T = mainTree(), s = W.s, w = {}, tall = T.top / max(0.6, T.xmax - T.xmin), fr = T.fruits.length;
+  w.mejiro = 1 + (s < 0.9 ? 1.6 : 0) + (T.dna.fruitKind === 1 || T.dna.fruitKind === 2 ? 0.8 : 0);
+  w.ao = 0.7 + 2.2 * sstep(1.0, 1.7, tall) + (s > 1 && s < 2 ? 0.8 : 0);
+  w.koma = 0.7 + 2.0 * sstep(1.05, 0.6, tall) + (s < 0.5 || s > 3 ? 0.6 : 0);
+  w.enaga = 0.4 + 1.6 * sstep(60, 160, T.nTips) + (s > 2.7 ? 2.4 : 0);
+  w.kii = 0.5 + 0.14 * fr + (s > 1.8 && s < 2.8 ? 0.9 : 0);
+  let sum = 0; for (const k in w) { w[k] = max(0, w[k]); sum += w[k]; } let u = rnd() * sum; for (const k in w) { u -= w[k]; if (u <= 0) return k; } return 'mejiro';
+}
+function stepPopulation(dt) {
+  popT -= dt; if (popT > 0) return; popT = 1.1;
+  const M = mainTree(); if (!M) return;
+  let room = 0; for (const T of trees) room += clamp((T.n - 14) / 58, 0, T.mother ? 5 : 1.4); room = min(12, round(room)); if (M.n > 22) room = max(room, 1);
+  const adults = birds.filter(b => !b.g || !b.g.exit);
+  if (adults.length < room && W.night < 0.6 && chance(0.40)) {
+    const k = pickKind(), n = min(SPEC[k].flock, max(1, room - adults.length)), d = chance(0.5) ? 1 : -1, fl = flockSeq++, y0 = M.top * rr(0.5, 1.0) + 0.5;
+    for (let i = 0; i < n; i++) { const b = newBird(k, wx(d > 0 ? -50 - i * 34 : V.W + 50 + i * 34), y0 + rr(-0.3, 0.3), fl); b.vx = d * 2.4; b.dir = d; }
+  } else if (adults.length > room + 2) { const b = pick(adults); if (b.s === 'perch' && !b.nest && !b.sleep) goTo(b, { x: b.x + b.dir * 26, y: b.y + 5, exit: 1 }); }
+  // りす：幹がしっかりしたら
+  const ns = M.r[0] > 0.155 && trees.length > 2 ? 2 : M.r[0] > 0.082 && M.n > 120 ? 1 : 0; GUEST.sqT -= 1.1;
+  if (sqs.length < ns && GUEST.sqT < 0 && W.night < 0.5) { newSquirrel(); GUEST.sqT = 30; }
+  // ふくろう：夕方から夜に、たいらで太い枝をさがしに来る
+  GUEST.owlT -= 1.1; if (!owls.length && M.n > 110 && GUEST.owlT < 0 && W.elev < 0.10) { newOwl(); GUEST.owlT = 46; }
+  // 巣づくり
+  if (nests.length < min(3, trees.length) && W.s > 0.10 && W.s < 1.25 && W.day > 0.5 && chance(0.3)) { const p = birds.filter(b => b.s === 'perch' && !b.nest && b.young <= 0 && !b.test && b.k !== 'enaga'); for (const a of p) { const c = p.find(e => e !== a && e.k === a.k); if (c) { newNest(a, c); break; } } if (p.length === 1 && birds.length < room) { const c = newBird(p[0].k, wx(-50), M.top * 0.7, p[0].fl); c.vx = 2; } }
+}
+
+function stepLife(dt) {
+  stepPopulation(dt);
+  for (const n of nests) stepNest(n, dt); for (let i = nests.length - 1; i >= 0; i--) if (nests[i].gone || trees.indexOf(nests[i].T) < 0) nests.splice(i, 1);
+  for (const b of birds) if (!nestJob(b, dt)) stepBird(b, dt);
+  for (let i = birds.length - 1; i >= 0; i--) if (birds[i].gone || !isFinite(birds[i].x)) birds.splice(i, 1);
+  for (const s of sqs) stepSquirrel(s, dt);
+  for (const o of owls) stepOwl(o, dt); for (let i = owls.length - 1; i >= 0; i--) if (owls[i].gone) owls.splice(i, 1);
+  stepSmall(dt);
+}
+// 住人の重さを枝へ
+function loadPerches(T) {
+  const k = loadK(T);
+  for (const b of birds) if (b.T === T && b.s === 'perch' && b.node < T.n) T.addLoad(b.node, b.t, b.m * k * (1 - b.lift));
+  for (const s of sqs) if (s.T === T && s.node < T.n && s.s !== 'home') T.addLoad(s.node, clamp(s.t, 0.02, 1), (s.m + (s.f ? 0.4 : 0)) * k);
+  for (const o of owls) if (o.T === T && o.s === 'perch' && o.node < T.n) T.addLoad(o.node, o.t, o.m * k * (1 - o.lift));
+  for (const n of nests) if (n.T === T && n.node < T.n) T.addLoad(n.node, 1, 0.05 + 0.4 * min(1, n.prog) * k);
+}
+function remapPerches(T, map) {
+  const lost = c => { c.T = null; };
+  for (const b of birds) { if (b.T === T) { const m = map[b.node]; if (m < 0) { b.s = 'fly'; b.g = null; lost(b); } else b.node = m; } if (b.g && b.g.T === T) { const m = map[b.g.node]; if (m < 0) b.g = null; else b.g.node = m; } b.bad = null; }
+  for (const s of sqs) if (s.T === T) { const m = map[s.node]; if (m < 0) { const p = 0; s.node = p; s.t = 0.5; } else s.node = m; if (s.segs) { let ok = true; for (const g of s.segs) { const q = map[g[0]]; if (q < 0) ok = false; else g[0] = q; } if (!ok) { s.segs = null; s.s = 'sit'; s.next = 0.4; } } }
+  for (const o of owls) { if (o.T === T) { const m = map[o.node]; if (m < 0) { o.s = 'fly'; o.g = null; lost(o); o.g = owlSeat(0.1) || { x: o.x + 20, y: o.y + 4, exit: 1 }; } else o.node = m; } if (o.g && o.g.T === T) { const m = map[o.g.node]; if (m < 0) o.g = owlSeat(0.1) || { x: o.x + 20, y: o.y + 4, exit: 1 }; else o.g.node = m; } }
+  for (const n of nests) if (n.T === T) { const m = map[n.node]; if (m < 0) n.gone = true; else n.node = m; }
+  if (T.hollow > 0) { const m = map[T.hollow]; T.hollow = m < 0 ? undefined : m; }
+}
+// 住人の前にかかる葉をうしろへ回すための場所
+function seatsOf(T) {
+  const a = [], h = CZ();
+  for (const b of birds) if (b.T === T && b.s === 'perch') a.push({ x: b.x, y: b.y + 0.15 * h, r: 0.19 * h });
+  for (const s of sqs) if (s.T === T) a.push({ x: s.x, y: s.y + 0.15 * h, r: 0.32 * h });
+  for (const o of owls) if (o.T === T) a.push({ x: o.x, y: o.y + 0.32 * h, r: 0.42 * h });
+  for (const n of nests) if (n.T === T) a.push({ x: n.x, y: n.y + 0.08 * h, r: 0.36 * h });
+  return a;
+}
+
+// ── さわられた ──
+function critterAt(px, py) {
+  let best = null, bd = 1e9; const h = CZ() * V.Z;
+  const t = (c, dy, R) => { const d = hypot(sx(c.x) - px, sy(c.y + dy) - py) - R; if (d < bd) { bd = d; best = c; } };
+  for (const b of birds) if (b.s !== 'fly' || !b.g || !b.g.exit) t(b, 0.15 * CZ(), 0.16 * h);
+  for (const s of sqs) t(s, 0.18 * CZ(), 0.22 * h); for (const o of owls) t(o, 0.3 * CZ(), 0.30 * h); for (const n of nests) if (n.stage > 0) t(n, 0.05 * CZ(), 0.22 * h); for (const b of bflies) t(b, 0, 4);
+  return best && bd < 24 ? best : null;
+}
+function pokeCritter(c) {
+  const X = sx(c.x);
+  if (c.type === 'bird') { c.chirp = 1; c.fluff = 1; c.sleep = 0; c.next = rr(1, 2); sfxChirp(c.k, c.pit, X, 1); for (const e of birds) if (e !== c && e.s === 'perch' && !e.sleep) e.next = min(e.next, rr(0.3, 1.4)); if (c.s === 'perch' && !c.nest) { c.naive = max(c.naive, 0.55); const g = choosePerch(c, { T: c.T }); if (g) { const T = c.T; T.fy[c.node] -= c.m * loadK(T) * 30; c.vy = 1.8; goTo(c, g); } } }
+  else if (c.type === 'sq') { sfxSquirrel(X, 1); for (const q of c.tail) q.w += rr(-14, 14); c.woke = 6; if (c.s === 'sit' || c.s === 'home') { c.nap = 0; c.next = 0.12; c.s = 'sit'; } if (c.f && c.s === 'sit' && c.T) { } }
+  else if (c.type === 'owl') { c.woke = 6; c.tt = chance(0.5) ? 0.9 : -0.9; c.next = 1.2; c.puff = 1; sfxHoot(X, 1); if (c.T) c.T.fy[c.node] -= 30; }
+  else if (c.type === 'nest') { c.cheep = 1; sfxChick(X, 1); burst(c.x, c.y + 0.14, 5, 0.5, 0.09, 70); }
+  else if (c.type === 'bf') { c.rest = 0; c.g = null; c.vy = 1.6; for (let i = 0; i < 4; i++) spark(c.x, c.y, rr(-0.4, 0.4), rr(0, 0.6), 0.06, 0.8, 50 + c.c * 80); sfxFlower(X); }
+}
+function knockTree(T) { for (const b of birds) if (b.T === T && b.s === 'perch' && chance(0.85)) takeOff(b, true); for (const s of sqs) if (s.T === T) { for (const q of s.tail) q.w += rr(-12, 12); if (s.s === 'home') s.woke = 3; else s.cling = 1; } for (const o of owls) if (o.T === T) { o.woke = 4; o.tt = rr(-0.8, 0.8); } }
+function onFruitDrop() { } function onSeason(k) { sfxSeason(k); }
+function onFruitLand(f, hit) { if (hit > 1) sfxThud(sx(f.x), min(1, hit / 6), f.kind); }
+function onDropLand(x) { sfxDrip(sx(x)); }
+function onFlower(x) { if (chance(0.5)) sfxFlower(sx(x)); }
+
+// ── えがく ──
+function part(c, name, px, py, a, k, kx = 1, ky = 1, L = litAt, al = 1) {
+  const co = c._c, si = c._s, d = c._d, x = c._x + co * d * px * k - si * py * k, y = c._y + si * d * px * k + co * py * k;
+  spr(name, x, y, c._r + d * a, d * k * kx, k * ky, L[0], L[1], L[2], al);
+}
+function pose(c, x, y, r, d) { c._x = x; c._y = y; c._r = r; c._d = d; c._c = cos(r); c._s = sin(r); }
+function drawBird(b) {
+  const h = birdH(b) * b.z * (1 + 0.05 * b.fluff), k = b.k, air = b.flap > 0.35, L0 = lightAt(b.x, b.y + h * 0.5, 1.15), L = [L0[0], L0[1], L0[2]], D = [L[0] * 0.78, L[1] * 0.80, L[2] * 0.86];
+  const fly = b.s === 'fly' && !b.test, bob = b.sleep ? 0.015 * sin(W.t * 1.7 + b.pit * 9) : 0, pitch = fly ? clamp(b.vy * 0.10, -0.35, 0.35) * b.dir : 0;
+  const rot = fly ? pitch : b.ba * 0.30 + b.lean - b.eat * 0.75 * b.dir;
+  pose(b, b.x, b.y, rot, b.dir);
+  const wv = sin(b.ph), wy_ = lerp(-0.75, 1.05, 0.5 + 0.5 * wv);
+  part(b, k + 'T', -0.30, 0.30 + bob, 0.32 + b.tail * 0.6 - (fly ? 0.38 : 0), h, 1, fly ? 1.5 : 1, L);
+  if (air) part(b, k + 'O', 0.10, 0.60, -0.25, h, 0.95, wy_, D, sat(b.flap * 2));
+  part(b, k + 'B', 0, 0, 0, h, 1 + 0.10 * b.sleep, 1 + bob - 0.03 * b.sleep, L);
+  const hx = 0.20 - 0.05 * b.sleep, hy = 0.70 - 0.06 * b.sleep + bob + 0.03 * b.chirp;
+  part(b, k + (b.sleep > 0.5 ? 'S' : 'H'), hx, hy, b.head + 0.32 * b.chirp - 0.55 * b.eat, h, 1, 1, L);
+  if (b.carry === 1) spr('fstem', b._x + b._d * h * 0.62, b._y + h * 0.72, PI / 2 * b._d + 0.2, h * 0.7, h * 0.7, 0.62 * L[0], 0.42 * L[1], 0.28 * L[2]);
+  else if (b.carry === 2) spr('f2b', b._x + b._d * h * 0.62, b._y + h * 0.70, 0, h * 0.13, h * 0.13, 0.95 * L[0], 0.28 * L[1], 0.25 * L[2]);
+  if (air) part(b, k + 'O', 0.04, 0.56, 0, h, 1, wy_, L, sat(b.flap * 2)); else part(b, k + 'W', 0.10, 0.53 + bob, 0.06 + 0.10 * b.fluff, h, 1, 1, L);
+}
+function drawSquirrel(s) {
+  const l = sqLen(s); const L0 = lightAt(s.x, s.y + l * 0.4, 1.15), L = [L0[0], L0[1], L0[2]], D = [L[0] * 0.80, L[1] * 0.80, L[2] * 0.84];
+  if (s.s === 'home') {
+    const T = s.T, R = T.r[T.hollow], peek = s.woke > 0 || (W.day > 0.5 && W.s < 3.1) ? 1 : 0; s.pk = (s.pk || 0) + (peek - (s.pk || 0)) * 0.06;
+    pose(s, s.x, s.y - R * 0.55, 0, s.dir); part(s, s.pk > 0.4 ? 'sqH' : 'sqS', 0, 0.05 + 0.10 * s.pk, 0.08 * sin(W.t * 1.3), min(l * 0.9, R * 2.6), 1, 1, L); return;
+  }
+  const up = s.up > 0.5, br = 0.012 * sin(W.t * 2.2); pose(s, s.x, s.y, s.rot, s.dir);
+  // しっぽ
+  let x = up ? -0.24 : -0.40, y = up ? 0.13 : 0.24; const n = 7; for (let i = 0; i < n; i++) { const a = s.tail[i].a, st = 0.118; x += cos(a) * st; y += sin(a) * st; const r = (0.105 + 0.100 * sin((i + 1) / n * PI * 0.86)) * l, X = s._d * x * l, Y = y * l; spr('sqT', s._x + s._c * X - s._s * Y, s._y + s._s * X + s._c * Y, s._r + i, r, r, L[0], L[1], L[2]); }
+  if (up) {
+    part(s, 'sqU', 0, 0, 0, l, 1, 1 + br, L); part(s, s.nap ? 'sqS' : 'sqH', 0.03, 0.63 + br, s.look * 0.6 + (s.f ? -0.15 : 0), l, 1, 1, L);
+    if (s.f) { s.f.kind = s.f.dna.fruitKind; drawFruit(s.f, s.f.x, s.f.y, s.f.rot, 0.85); }
+    part(s, 'sqL', 0.12, 0.46 + br, 0.9 + (s.f ? 0.25 : 0.05 * sin(W.t * 3)), l, 0.9, 0.85, L);
+  } else {
+    const w = sin(s.ph), w2 = sin(s.ph + 1.0), am = 0.75 * min(1, s.v); part(s, 'sqL', 0.24, 0.17, w2 * am, l, 1, 0.9, D); part(s, 'sqL', -0.24, 0.17, -w * am, l, 1, 0.9, D);
+    part(s, 'sqB', 0, 0.02 * abs(w) * am, 0, l, 1, 1, L); part(s, 'sqL', 0.28, 0.17, w * am, l, 1, 0.9, L); part(s, 'sqL', -0.20, 0.17, -w2 * am, l, 1, 0.9, L);
+    if (s.f) { s.f.kind = s.f.dna.fruitKind; drawFruit(s.f, s.f.x, s.f.y, s.f.rot, 0.85); } part(s, 'sqH', 0.34, 0.36, -0.05 + s.look * 0.5 - s.rot * s.dir * 0.35, l, 1, 1, L);
+  }
+}
+function drawOwl(o) {
+  const h = owH() * (1 + 0.04 * (o.puff || 0)), L0 = lightAt(o.x, o.y + h * 0.5, 1.2), L = [min(1.1, L0[0] + 0.04), min(1.1, L0[1] + 0.04), min(1.1, L0[2] + 0.05)], D = [L[0] * 0.8, L[1] * 0.8, L[2] * 0.86], br = 0.012 * sin(W.t * 1.4);
+  pose(o, o.x, o.y, o.s === 'fly' ? clamp(-o.vx * 0.05, -0.2, 0.2) : o.ba * 0.15 + o.lean * 0.6, 1); const wy_ = lerp(-0.6, 1, 0.5 + 0.5 * sin(o.ph)), air = o.flap > 0.3;
+  if (air) { part(o, 'owO', -0.14, 0.66, 0, h, 1, wy_, L); part(o, 'owO', 0.14, 0.66, 0, h, -1, wy_, L); }
+  part(o, 'owB', 0, 0, 0, h, 1, 1 + br, L); if (!air) { part(o, 'owW', -0.33, 0.72 + br, 0.05, h, 1, 1, L); part(o, 'owW', 0.33, 0.72 + br, -0.05, h, -1, 1, L); }
+  part(o, o.open > 0.5 ? 'owH' : 'owS', 0.02, 0.86 + br * 2, o.tilt * 0.8, h, 1, 1, L); void D;
+}
+function drawNest(n) {
+  const k = CZ(), g = min(1, n.prog), w = 0.27 * k * lerp(0.35, 1, g), L0 = lightAt(n.x, n.y + 0.1, 1.1), L = [L0[0], L0[1], L0[2]], y = n.y - 0.02 * k, r = n.ba * 0.25; if (g < 0.05) return;
+  if (g > 0.5) spr('nestIn', n.x, y + 0.075 * k, r, w * 0.95, w, L[0], L[1], L[2]);
+  if (n.stage === 1) for (let i = 0; i < n.eggs; i++) spr('egg', n.x + (i - (n.eggs - 1) / 2) * 0.10 * k, y + 0.085 * k, (i - 1) * 0.2, 0.066 * k, 0.066 * k, L[0], L[1], L[2]);
+  if (n.stage === 2) for (let i = 0; i < n.eggs; i++) { const up = 0.35 + 0.65 * sat(n.cheep * 1.4) , o = n.cheep > 0.15 && sin(W.t * 17 + i * 2) > -0.3 ? 1 : 0; spr('chick' + o, n.x + (i - (n.eggs - 1) / 2) * 0.125 * k, y + (0.02 + 0.045 * up + 0.012 * sin(W.t * 9 + i * 2) * n.cheep) * k, (i - 1) * -0.10 + 0.08 * sin(W.t * 2 + i), 0.135 * k, 0.135 * k * (0.8 + 0.2 * up), L[0], L[1], L[2]); }
+  spr('nest', n.x, y + 0.02 * k, r, w, w, L[0], L[1], L[2]);
+  if (W.snow > 0.3 && n.stage === 3) spr('puff', n.x, y + 0.08 * k, 0, w * 0.75, w * 0.24, L[0], L[1], L[2], W.snow);
+}
+function drawTreeLifeMid(T) {
+  if (T.hollow > 0 && T.hollow < T.n) { const i = T.hollow, R = T.r[i], L = lightAt(T.wpx(i, 0.5), T.wpy(i, 0.5)); spr('hollow', T.wpx(i, 0.5), T.wpy(i, 0.5), T.ang[i] - PI / 2, R * 0.72, R * 0.80, L[0], L[1], L[2]); }
+}
+function drawTreeLife(T) {
+  for (const n of nests) if (n.T === T) { for (const b of n.who) if (b.s === 'nest' && n.stage === 1 && !b.role) drawBird(b); drawNest(n); for (const b of n.who) if (b.s === 'nest' && !(n.stage === 1 && !b.role)) drawBird(b); }
+  for (const s of sqs) if (s.T === T) drawSquirrel(s);
+  for (const o of owls) if (o.T === T && o.s === 'perch') drawOwl(o);
+  for (const b of birds) if (b.T === T && b.s === 'perch') drawBird(b);
+}
+function groundCritters() { const a = []; for (const s of sqs) if (!s.T) a.push(s); for (const b of birds) if (b.s === 'ground') a.push(b); for (const f of ffs) if (f.q < 1) a.push(f); return a; }
+function drawCritter(c) { if (c.type === 'sq') drawSquirrel(c); else if (c.type === 'bird') drawBird(c); else drawFF(c); }
+function drawFF(f) { const p = pow(0.5 + 0.5 * sin(f.ph * 1.9 + f.q * 20), 2) * f.a, s = 0.10 * CZ(); spr('dot', f.x, f.y, 0, s * 1.9, s * 1.9, 0.72, 0.95, 0.30, p * 0.55, 1); spr('dot', f.x, f.y, 0, s * 0.42, s * 0.42, 1, 1, 0.75, p, 1); }
+function drawFlyers() {
+  for (const b of birds) if (b.s === 'fly') drawBird(b); for (const o of owls) if (o.s === 'fly') drawOwl(o);
+  for (const f of ffs) if (f.q >= 1) drawFF(f);
+  for (const b of bflies) { const k = 0.135 * b.sz * lerp(0.72, 1, V.stage), w = b.rest > 0 ? 0.35 + 0.65 * abs(sin(b.ph)) : abs(cos(b.ph)) * 0.92 + 0.08, L = lightAt(b.x, b.y, 1.2), t = b.rest > 0 ? 0.2 : clamp(b.vx * 0.3, -0.5, 0.5); spr('bf' + b.c, b.x, b.y, 0.25 - t, k * w, k, L[0], L[1], L[2]); spr('bf' + b.c, b.x, b.y, -0.25 - t, -k * w, k, L[0] * 0.92, L[1] * 0.92, L[2] * 0.92); }
+}
+
+const SFXLOG = []; const _s = n => (...a) => { if (SFXLOG.length < 500) SFXLOG.push([n, ...a]); };
+const sfxSunGrab=_s('grab'),sfxMoon=_s('moon'),sfxPick=_s('pick'),sfxCloud=_s('cloud'),sfxTouchLeaf=_s('leaf'),sfxSunLaugh=_s('laugh'),sfxSunCome=_s('come'),sfxStar=_s('star'),sfxRustle=_s('rustle'),sfxRelease=_s('release'),sfxKnock=_s('knock'),sfxPop=_s('pop'),sfxSnow=_s('snow'),sfxFlower=_s('flower'),sfxSpin=_s('spin'),sfxCreak=_s('creak'),sfxWind=_s('wind'),sfxBloom=_s('bloom'),sfxPlant=_s('plant'),sfxFlap=_s('flap'),sfxPeck=_s('peck'),sfxChirp=_s('chirp'),sfxLand=_s('land'),sfxOops=_s('oops'),sfxSquirrel=_s('sq'),sfxSoft=_s('soft'),sfxHoot=_s('hoot'),sfxChick=_s('chick'),sfxSeason=_s('season'),sfxThud=_s('thud'),sfxDrip=_s('drip'),sfxFest=_s('fest'),sfxSprout=_s('sprout');
+function audioWake() { }
+function stepAudio() { }
+// ═════════════════════════════════════════════════════════════
+//  11. 森がひろがる ── 鳥のはこんだ種、風でとんだ種が、遠くの丘でも育つ
+// ═════════════════════════════════════════════════════════════
+const FAR_MAX = 132, farGap = [0.075, 0.105, 0.150];
+const farRoom = () => farTrees.length < FAR_MAX;
+function farFree(k, X) { for (const f of farTrees) if (f.k === k && abs(f.X - X) < farGap[k] * 0.8) return false; return true; }
+function farPick(near) {          // すでに生えている木の近くほど選ばれやすい＝森は群れでひろがる
+  for (let t = 0; t < 40; t++) {
+    const k = chance(0.42) ? 2 : chance(0.6) ? 1 : 0, src = near || (farTrees.length && chance(0.72) ? pick(farTrees) : null);
+    const X = src && src.k === k ? src.X + gauss() * 0.42 : hillX(k, rr(0.03, 0.97)); const u = hillU(k, X);
+    if (u > 0.01 && u < 0.99 && farFree(k, X)) return { k, X };
+  }
+  return null;
+}
+function seedFar(k, X, slot) {
+  if (!farRoom()) return null;
+  const f = { k, X, s: [0.030, 0.043, 0.062][k] * rr(0.78, 1.28), slot, g: 0.02, r: rnd(), flip: chance(0.5) ? 1 : -1, dy: rr(0, 0.006), rate: rr(0.7, 1.4) };
+  farTrees.push(f); farTrees.sort((a, b) => a.k - b.k || b.dy - a.dy);
+  const x = wx(hillU(k, X) * V.W), y = wy(hillY(k, X) * V.H), z = 1 / V.Z; spark(x, y + 6 * z, 0, 12 * z, 20 * z, 1.1, 90); ring(x, y + 4 * z, 26 * z, 0.9, 95);
+  return f;
+}
+let spreadT = 8, FOREST = { full: 0, fest: 0, festT: 0, gold: null };
+function stepForest(dt) {
+  const grow = dt * 0.020 * (0.35 + 0.65 * W.day) * (W.s < 2.8 ? 1 : 0.2) + (W.dS || 0) * 0.34;
+  for (const f of farTrees) if (f.g < 1) f.g = min(1, f.g + grow * f.rate);
+  // 大きくなった木は、秋に自分でも種をとばす。森は、しだいに勝手にひろがっていく
+  spreadT -= dt * (W.s > 1.8 && W.s < 3 ? 1.6 : 0.5) + (W.dS || 0) * 16;
+  if (spreadT < 0) {
+    const big = trees.filter(t => t.n > 90), fr = farTrees.filter(f => f.g > 0.75);
+    spreadT = 26 / (1 + big.length * 0.55 + fr.length * 0.09);
+    if (big.length > 1 || fr.length > 3) { const src = fr.length && chance(0.8) ? pick(fr) : null, p = farPick(src); if (p) seedFar(p.k, p.X, src ? src.slot : min(7, pick(big).pi)); }
+  }
+  const near = trees.reduce((a, t) => a + (t.mother ? 0 : sstep(8, 70, t.n)), 0) / (TREE_MAX - 1);
+  const goal = sat(0.62 * near + 0.38 * min(1, farTrees.length / 70)); W.forest += (goal - W.forest) * damp(0.5, dt);
+  if (W.forest > 0.93 && !FOREST.full) { FOREST.full = 1; FOREST.fest = 1; FOREST.festT = 0; sfxFest(); }
+  if (FOREST.fest) stepFest(dt);
+}
+// 森ができあがったお祝い：ぜんぶの木に花がさき、鳥がまい、虹がかかる
+function stepFest(dt) {
+  const F = FOREST; F.festT += dt; const t = F.festT;
+  if (t < 9) { for (const T of trees) { const f = T.fol; for (let k = 0; k < 14; k++) { const i = floor(rnd() * f.n); if (f.type[i] && !f.dead[i] && T.wpx(f.node[i], 0) - V.x < (t / 5 - 0.8) * V.W / V.Z) { f.cool[i] = 0; f.mag[i] = rr(9, 16); } } } W.rainbow = max(W.rainbow, sstep(1, 4, t) * 0.95 * W.day); if (chance(dt * 9)) burst(V.x + rr(-0.45, 0.45) * V.W / V.Z, rr(1, 7), 4, 0.8, 0.16, rr(0, 360), 60); }
+  if (t > 1 && t < 1 + dt * 1.5) for (const b of birds) if (b.s === 'perch' && !b.nest) takeOff(b, true);
+  if (t > 10) { F.fest = 0; }
+}
+function onSproutTree(T) { const X = T.x, Y = T.by; ring(X, Y + 0.1, 0.55, 1.1, 110); burst(X, Y + 0.15, 9, 0.9, 0.12, 100); sfxSprout(sx(X)); T.sproutT = W.t; }
+// ═════════════════════════════════════════════════════════════
+//  12. さわる：太陽・月・枝・実・どうぶつ・雲・地面・空
+// ═════════════════════════════════════════════════════════════
+const ptrs = new Map();
+const TOUCH = { last: -99, n: 0, sun: 0, spin: 0, pull: 0, rain: 0, sweep: 0 };
+const trails = [];          // 風のすじ {it:[{x,y,a,c}], c}
+
+const pickSun = (x, y) => W.sun.y < V.hy + 74 && hypot(x - W.sun.x, y - W.sun.y) < 116;
+const pickMoon = (x, y) => C.nightK > 0.35 && W.moon.y < V.hy + 30 && hypot(x - W.moon.x, y - W.moon.y) < 100;
+function pickFruit(x, y) {
+  let best = null, bd = 1e9;
+  for (const T of trees) for (const f of T.fruits) {
+    if (f.grow < 0.3) continue;
+    const d = hypot(sx(f.x) - x, sy(f.y) - y) - fruitR(f) * V.Z;
+    if (d < bd) { bd = d; best = { f, T, d }; }
+  }
+  for (const f of fallen) {
+    if (f.state === 'carried' || f.state === 'held' || f.sink > 0.45) continue;
+    const d = hypot(sx(f.x) - x, sy(f.y) - y) - fruitR(f) * V.Z - 8;
+    if (d < bd) { bd = d; best = { f, T: null, d }; }
+  }
+  return best && bd < 24 ? best : null;
+}
+// いちばん近い枝。葉のしげみのどこをさわっても、しなる枝がつかめるように、やわらかい枝をすこし優先する
+function pickBranch(px, py, R) {
+  const X = wx(px), Y = wy(py); let best = null, bs = 1e9;
+  for (const T of trees) {
+    const x = X - T.x, y = Y - T.by, P = T.px, Q = T.py, U = T.tx, N = T.ty, r = T.r;
+    if (x < T.xmin - 1 || x > T.xmax + 1 || y > T.top + 1) continue;
+    for (let i = 0; i < T.n; i++) {
+      if (T.wither[i] > 0) continue;
+      const ax = P[i], ay = Q[i], bx = U[i] - ax, by = N[i] - ay;
+      const t = clamp(((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by + 1e-9), 0, 1);
+      const d = max(0, hypot(ax + bx * t - x, ay + by * t - y) - r[i]) * V.Z;
+      if (d > R) continue;
+      const sc = d + 46 * sstep(0.03, 0.14, r[i]) - T.q * 3;
+      if (sc < bs) { bs = sc; best = { T, i, t, d }; }
+    }
+  }
+  return best;
+}
+function pickCloud(x, y) {
+  let best = null, bd = 1e9;
+  for (const c of clouds) {
+    const dx = abs(x - c.x * V.H) / (c.R * V.H * 2.6 + 14), dy = abs(y - c.y * V.H) / (c.R * V.H * 1.15 + 18), d = dx * dx + dy * dy;
+    if (d < 1 && d < bd) { bd = d; best = c; }
+  }
+  return best;
+}
+
+// 子どもの手の力。細い枝は大きくしない、太い幹は少しだけ動く
+function makeGrab(T, i, t, px, py) {
+  const c = T.comp(i, t);
+  const g = { node: i, t, x: wx(px) - T.x, y: wy(py) - T.by, K: 9 / c, F: min(1.9 / c, 95), fx: 0, fy: 0, px: 0, py: 0, c };
+  g.ox = T.px[i] + (T.tx[i] - T.px[i]) * t - g.x; g.oy = T.py[i] + (T.ty[i] - T.py[i]) * t - g.y;
+  T.grabs.push(g);
+  return g;
+}
+function dropGrab(T, g) { const k = T.grabs.indexOf(g); if (k >= 0) T.grabs.splice(k, 1); }
+
+// ── おす ──
+function pressAt(id, x, y, ghost) {
+  const p = { id, x, y, x0: x, y0: y, px: x, py: y, vx: 0, vy: 0, t: 0, moved: 0, mode: 'sky', ghost: !!ghost, far: 0 };
+  ptrs.set(id, p);
+  if (!ghost) { TOUCH.last = W.t; TOUCH.n++; hintStop(); }
+  const S = W.sun;
+  if (!S.held && pickSun(x, y)) {
+    p.mode = 'sun'; p.ox = S.x - x; p.oy = S.y - y; S.held = S.dragged = true; S.fly = null; orbit.init = false; S.pop = 1; sfxSunGrab();
+    return p;
+  }
+  if (!S.held && pickMoon(x, y)) { p.mode = 'moon'; p.ox = W.moon.x - x; p.oy = W.moon.y - y; S.held = S.dragged = true; S.fly = null; orbit.init = false; sfxMoon(); return p; }
+  const cr = critterAt(x, y); if (cr) { p.cr = cr; p.mode = 'critter'; return p; }
+  const fr = pickFruit(x, y);
+  if (fr) {
+    p.mode = 'fruit'; p.f = fr.f; p.T = fr.T;
+    if (fr.T) { p.f.held = true; p.g = makeGrab(fr.T, fr.f.node, fr.f.t, x, y); p.g.K *= 0.5; p.g.ox = p.g.oy = 0; p.g.x = fr.T.px[fr.f.node] + (fr.T.tx[fr.f.node] - fr.T.px[fr.f.node]) * fr.f.t; p.g.y = fr.T.py[fr.f.node] + (fr.T.ty[fr.f.node] - fr.T.py[fr.f.node]) * fr.f.t; p.gx0 = p.g.x; p.gy0 = p.g.y; }
+    else { p.f.state = 'held'; p.f.claimed = null; p.f.vx = p.f.vy = 0; sfxPick(); }
+    return p;
+  }
+  const ground = y > sy(groundY(wx(x), CREST)) + 6;
+  let br = pickBranch(x, y, 30);
+  const cl = br ? null : pickCloud(x, y);
+  if (cl) { p.mode = 'cloud'; p.c = cl; p.ox = cl.x * V.H - x; p.oy = cl.y * V.H - y; cl.held = true; sfxCloud(); return p; }
+  if (!br) br = pickBranch(x, y, ground ? 40 : 72);
+  if (br) { startBranch(p, br); return p; }
+  p.mode = ground ? 'ground' : 'sky';
+  if (p.mode === 'ground') touchGround(p, true);
+  return p;
+}
+function startBranch(p, br) {
+  p.mode = 'branch'; p.T = br.T; p.g = makeGrab(br.T, br.i, br.t, p.x, p.y); p.i0 = br.i; p.thick = br.T.r[br.i];
+  sfxTouchLeaf(p.x, br.T.sh[br.i]);
+}
+
+// ── はなす ──
+function releaseAt(id, cancel) {
+  const p = ptrs.get(id); if (!p) return;
+  ptrs.delete(id);
+  const tap = !cancel && p.moved < 16 && p.t < 0.5, S = W.sun;
+  if (p.mode === 'sun' || p.mode === 'moon') {
+    S.held = false; orbit.init = false;
+    if (tap) { if (p.mode === 'sun') sunLaugh(); else { S.hurry = 1; sfxMoon(true); ring(wx(W.moon.x), wy(W.moon.y), 90 / V.Z, 0.9, 95); } }
+    else if (!p.ghost) { TOUCH.sun++; }
+  } else if (p.mode === 'critter') { if (!cancel) pokeCritter(p.cr); }
+  else if (p.mode === 'fruit') releaseFruit(p, tap);
+  else if (p.mode === 'cloud') { p.c.held = false; p.c.rain = max(p.c.rain, tap ? 4.2 : 2.4); if (!p.ghost) TOUCH.rain++; }
+  else if (p.mode === 'branch') releaseBranch(p, tap);
+  else if (p.mode === 'sky' && tap) tapSky(p);
+  if (!p.ghost) TOUCH.last = W.t;
+}
+
+function sunLaugh() {
+  const S = W.sun; S.warm = 1; S.pop = 2.4; S.tapT = W.t; sfxSunLaugh();
+  const X = wx(S.x), Y = wy(S.y), k = 1 / V.Z;
+  ring(X, Y, 190 * k, 0.9, 80); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; spark(X + cos(a) * 60 * k, Y + sin(a) * 60 * k, cos(a) * 190 * k, sin(a) * 190 * k, 22 * k, rr(0.7, 1.2), rr(60, 100)); }
+  // 笑うと、いちばん若い枝先がぴくんと喜ぶ
+  for (const T of trees) for (let i = 0; i < T.n; i++) if (T.kM[i] < 0) { T.w[i] += rr(-1, 1) * 2.4; T.sh[i] = max(T.sh[i], 6); }
+}
+
+// 空をさわる：昼は、太陽がそこへあそびに来る。夜は、流れ星
+function tapSky(p) {
+  if (W.night > 0.6) { shootStar(p.x, p.y); return; }
+  if (p.y > V.hy - 20) return;
+  W.sun.fly = { x: clamp(p.x, 40, V.W - 40), y: clamp(p.y, 40, V.hy - 30), t: 0 }; W.sun.dragged = true; W.sun.idle = 0; sfxSunCome();
+}
+const stars = [];
+function shootStar(x, y) {
+  if (stars.length > 5) return;
+  const a = rr(0.25, 0.7) * (x > V.W * 0.5 ? -1 : 1); stars.push({ x, y, vx: 620 * sign(a) * cos(a), vy: 620 * abs(sin(a)), t: 0, it: [] }); sfxStar(x);
+}
+
+function releaseBranch(p, tap) {
+  const T = p.T, g = p.g, i = g.node; dropGrab(T, g);
+  const f = hypot(g.fx, g.fy), d = min(1.6, f * g.c);        // どれだけしなっていたか
+  if (tap) {      // つつく：枝がゆれて、少しだけ葉が鳴る
+    const dir = p.x < sx(T.wpx(i, 0.5)) ? 1 : -1, k = 0.9 / (1 + 40 * T.r[i]);
+    for (let j = i, w = 1; j >= 0 && w > 0.08; j = T.par[j], w *= 0.62) T.w[j] += dir * k * w * 2.2;
+    shakeSub(T, i, 13); sfxRustle(0.35, p.x);
+    if (T.r[i] > 0.07) knock(T, p.x, p.y);
+    return;
+  }
+  if (!p.ghost) TOUCH.pull++;
+  if (d < 0.05) return;
+  shakeSub(T, i, 18 + 62 * min(1, d));
+  // 露：引いた枝の葉先から、いっせいにとぶ
+  let nd = round(5 + 20 * min(1, d)); const F = T.fol, sub = T.subM || [];
+  const vx = clamp(-g.fx * g.c * 1.6, -3, 3), vy = clamp(-g.fy * g.c * 1.6, -2, 3.5);
+  for (let k = 0; k < 60 && nd > 0 && F.n; k++) { const q = floor(rnd() * F.n); if (F.type[q] || !sub[F.node[q]] || F.grow[q] < 0.3) continue; spawnDrop(T.wpx(F.node[q], F.t[q]), T.wpy(F.node[q], F.t[q]), vx * rr(0.3, 1.1) + rr(-0.6, 0.6), vy * rr(0.3, 1.1) + rr(0, 1.4), T.q); nd--; }
+  // 葉（花の季節は花びら）も、手をはなしたことがわかるくらい散る
+  let nl = round(2 + 11 * min(1, d));
+  for (let k = 0; k < 90 && nl > 0 && F.n; k++) {
+    const q = floor(rnd() * F.n); if (!sub[F.node[q]] || F.grow[q] < 0.5 || F.dead[q]) continue;
+    const c = PT.n; if (F.type[q]) shedPetals(T, q, 4); else shedLeaf(T, q, F.grow[q], false);
+    for (let j = c; j < PT.n; j++) { PT.vx[j] += vx * rr(0.3, 1.2); PT.vy[j] += vy * rr(0.2, 0.9) + rr(0.2, 1.5); }
+    F.on[q] = 0; F.grow[q] = 0; F.cool[q] = F.type[q] ? rr(5, 12) : rr(2.5, 7); nl--;
+  }
+  addGust(p.g.px + T.x, vx >= 0 ? 1 : -1, 1.2 + 2.2 * min(1, d), 0.9, 1.6);
+  sfxRelease(min(1, d), p.x, T.r[i]);
+}
+// その枝と、すぐ下の枝から先をまとめてゆする
+function shakeSub(T, i, v) {
+  const m = T.subM || (T.subM = new Uint8Array(T.N)); m.fill(0);
+  let a = i; for (let k = 0; k < 3 && T.par[a] >= 0 && T.r[T.par[a]] < 0.06; k++) a = T.par[a];
+  m[a] = 1; for (let j = a + 1; j < T.n; j++) if (T.par[j] >= 0 && m[T.par[j]]) m[j] = 1;
+  for (let j = a; j < T.n; j++) if (m[j]) T.sh[j] = max(T.sh[j], v * rr(0.6, 1.1));
+}
+// 幹をとんとん：木ぜんたいがふるえて、うれた実が落ちる
+function knock(T, x, y) {
+  const s = x < sx(T.x) ? 1 : -1;
+  for (let j = 0; j < T.n; j++) { T.w[j] += s * rr(0.3, 1.1) * (T.ord[j] === 0 ? 0.10 : 0.55) * exp(-T.r[j] * 14); T.sh[j] = max(T.sh[j], rr(8, 30)); }
+  puff(wx(x), wy(y), 30 / V.Z, 0.5); sfxKnock(T.r[0], x); knockTree(T);
+}
+
+// 実：枝ごとついてきて、ひっぱると「ぽん」ととれる
+function popFruit(p) {
+  const T = p.T, f = p.f; dropGrab(T, p.g); f.held = false;
+  const o = dropFruit(T, f, 0, 0); o.state = 'held'; p.f = o; p.T = null; p.g = null;
+  shakeSub(T, f.node, 34); T.w[f.node] += rr(-2, 2);
+  burst(o.x, o.y, 7, 70 / V.Z, 15 / V.Z, 80, 50); sfxPop(o.rip); if (!p.ghost) TOUCH.fruit = (TOUCH.fruit || 0) + 1;
+}
+function releaseFruit(p, tap) {
+  const f = p.f;
+  if (p.T) {     // まだ枝についている
+    dropGrab(p.T, p.g); f.held = false; f.v += rr(-3, 3); shakeSub(p.T, f.node, 14); sfxRustle(0.25, p.x);
+    if (tap && f.rip > 0.35) { const o = dropFruit(p.T, f); o.vy = 0.4; sfxPop(o.rip); }
+    return;
+  }
+  if (f.state !== 'held') return;
+  const k = 1 / V.Z, R = fruitR(f), x = clamp(f.x, V.x - V.W * k * 0.46, V.x + V.W * k * 0.46), qy = (G(x) - (f.y - R * 0.86)) / V.tilt;
+  f.x = x; f.t = 0; f.sink = 0; f.wait = rr(1.6, 2.6); f.state = 'fall'; f.byHand = true;
+  if (qy > CREST + 0.1) { f.q = clamp(qy, CREST + 0.12, 2.6); f.vx = f.vy = 0; if (abs(p.vx) < 260) { f.state = 'rest'; puff(f.x, groundY(f.x, f.q) + 0.03, 26 * k, 0.5); sfxPlant(p.x); } else f.vx = clamp(p.vx * k * 0.35, -1.5, 1.5); }
+  else { f.q = clamp(f.q, CREST + 0.2, 1.6); f.vx = clamp(p.vx * k * 0.8, -5, 5); f.vy = clamp(-p.vy * k * 0.8, -4, 6); f.vr = -f.vx * 3; }
+}
+
+// 地面をなでる：春夏は花、秋は落ち葉、冬は雪けむり
+function touchGround(p, first) {
+  const X = wx(p.x), q = clamp((G(X) - wy(p.y)) / V.tilt, CREST + 0.1, 5.2), Y = groundY(X, q), k = 1 / V.Z;
+  addGust(X, p.vx < 0 ? -1 : 1, first ? 1.6 : 2.6, 46 * k, p.vx * k * 0.3); W.gusts[W.gusts.length - 1].life = 0.9;
+  let hit = false;
+  for (const f of flora) if (abs(f.x - X) < 60 * k && abs(f.q - q) < 0.9) { f.bv += rr(4, 9) * (p.vx < 0 ? 1 : -1); hit = true; if (first && f.g > 0.6) { spark(f.x, groundY(f.x, f.q) + 0.18, rr(-0.1, 0.1), 0.3, 0.06, 0.9, f.hue * 360); } }
+  if (W.snow > 0.35) { for (let i = 0; i < 5; i++) spawnClump(X + rr(-18, 18) * k, Y + 0.02, rr(-60, 60) * k, rr(90, 190) * k, q, rr(4, 8) * k); sfxSnow(p.x); }
+  else if (W.s < 2.0 && !hit) {
+    if (flora.length >= FLORA_MAX) flora.splice(floor(rnd() * 20), 1);
+    let ok = true; for (const f of flora) if (abs(f.x - X) < 0.10 && abs(f.q - q) < 0.25) ok = false;
+    if (ok) { plantFlower(X, min(q, 4.6)); sfxFlower(p.x); }
+  } else {
+    let c = 0; for (let i = LIT.n - 1; i >= 0 && c < 5; i--) if (abs(LIT.x[i] - X) < 50 * k && LIT.fade[i] > 0.3) {
+      const j = pNew(LIT.type[i] ? P_PETAL : P_LEAF); if (j < 0) break; c++;
+      PT.x[j] = LIT.x[i]; PT.y[j] = groundY(LIT.x[i], LIT.q[i]) + 0.03; PT.vx[j] = rr(-0.8, 0.8) + p.vx * k * 0.4; PT.vy[j] = rr(1.6, 3.6); PT.a[j] = LIT.a[i]; PT.va[j] = rr(-9, 9); PT.roll[j] = rr(-1, 1); PT.vr[j] = rr(-6, 6); PT.size[j] = LIT.size[i]; PT.tone[j] = LIT.tone[i]; PT.rnd[j] = LIT.rnd[i]; PT.cell[j] = LIT.cell[i]; PT.pal[j] = LIT.pal[i]; PT.life[j] = 24; PT.q[j] = LIT.q[i]; PT.kn[j] = rr(0.8, 1.4); LIT.fade[i] = 0.005;
+    }
+    if (first && !c) puff(X, Y + 0.03, 26 * k, 0.5); sfxRustle(0.25, p.x);
+  }
+  if (first && !hit) spark(X, Y + 0.05, 0, 40 * k, 20 * k, 0.7, 90);
+}
+
+const seasonGlow = () => { const s = W.s, h = [[1.0, 0.62, 0.78], [0.62, 0.92, 0.55], [1.0, 0.62, 0.25], [0.62, 0.80, 1.0]]; const i = floor(s) & 3, t = sstep(0.55, 1, s % 1); return mix3(h[i], h[(i + 1) & 3], t); };
+
+// ── 毎コマ ──
+let moteT = 0, spinAcc = 0, bloomT = 0;
+function stepInput(dt) {
+  const S = W.sun, k = 1 / V.Z;
+  S.pop = (S.pop || 0) * exp(-dt * 4);
+  for (const p of ptrs.values()) {
+    p.t += dt;
+    const ux = (p.x - p.px) / dt, uy = (p.y - p.py) / dt, m = damp(16, dt);
+    p.vx += (ux - p.vx) * m; p.vy += (uy - p.vy) * m; p.px = p.x; p.py = p.y;
+    if (p.mode === 'critter' && p.moved > 16) { const br = pickBranch(p.x0, p.y0, 60); if (br) startBranch(p, br); else p.mode = 'sky'; }
+    if (p.mode === 'sun' || p.mode === 'moon') {
+      const o = exp(-dt * 5); p.ox *= o; p.oy *= o;
+      let X = p.x + p.ox, Y = p.y + p.oy;
+      if (p.mode === 'moon') { X = V.W - X; Y = 2 * V.hy - Y - V.H * 0.06; }
+      const adv = orbitMove(X, Y); W.sPend += adv; S.x = X; S.y = Y; S.idle = 0;
+      if (adv > 0) { spinAcc += adv; if (spinAcc > 0.125) { spinAcc -= 0.125; sfxSpin(W.s + W.sPend); if (!p.ghost) TOUCH.spin += 0.125; const a = rr(0, TAU); for (let i = 0; i < 3; i++) spark(wx(X + cos(a + i * 2) * 62), wy(Y + sin(a + i * 2) * 62), rr(-40, 40) * k, rr(-10, 60) * k, 17 * k, rr(0.8, 1.4), [350, 130, 60, 230][floor(W.s)] + rr(-20, 20)); } }
+      const tr = S.trail, l = tr[tr.length - 1];
+      if (!l || hypot(l.x - X, l.y - Y) > 7) { tr.push({ x: X, y: Y, a: 0.35 + 0.65 * sstep(0.4, 2, abs(orbit.run)), c: seasonGlow() }); if (tr.length > 120) tr.shift(); }
+      if (abs(p.vx) > 1300 && W.gusts.length < 5) addGust(wx(X), sign(p.vx), min(5, abs(p.vx) / 420), 150 * k, p.vx * k * 0.35);
+    } else if (p.mode === 'branch') {
+      const g = p.g, o = exp(-dt * 7); g.ox *= o; g.oy *= o;
+      g.x = wx(p.x) + g.ox - p.T.x; g.y = wy(p.y) + g.oy - p.T.by;
+      const st = min(1.5, hypot(g.fx, g.fy) * g.c); p.st = st;
+      if (st > p.far + 0.10) { p.far = st; sfxCreak(st, p.x, p.thick); } else p.far -= dt * 0.25; if (p.far < 0) p.far = 0;
+    } else if (p.mode === 'fruit') {
+      const f = p.f;
+      if (p.T) {
+        const T = p.T, g = p.g; if (T.fruits.indexOf(f) < 0) { dropGrab(T, g); p.mode = 'sky'; p.moved = 99; continue; }
+        g.x = p.gx0 + (p.x - p.x0) * k; g.y = p.gy0 + (p.y - p.y0) * k;
+        if (hypot(p.x - p.x0, p.y - p.y0) > lerp(110, 44, f.rip)) popFruit(p);
+      } else if (f.state === 'held') {
+        const X = wx(p.x), Y = wy(p.y) + fruitR(f) * 0.5, r = damp(20, dt); f.x += (X - f.x) * r; f.y += (Y - f.y) * r; f.rot += (clamp(-p.vx * 0.0016, -0.9, 0.9) - f.rot) * damp(7, dt); f.t = 0;
+      } else { p.mode = 'sky'; p.moved = 99; }
+    } else if (p.mode === 'cloud') {
+      const c = p.c, r = damp(9, dt); c.x += ((p.x + p.ox) / V.H - c.x) * r; c.y += (clamp((p.y + p.oy) / V.H, 0.06, 0.62) - c.y) * r; c.sq += (1 - c.sq) * damp(6, dt); if (p.t > 0.25) c.rain = max(c.rain, 0.9);
+    } else if (p.mode === 'ground') {
+      if (hypot(p.x - (p.lx === undefined ? p.x0 : p.lx), p.y - (p.ly === undefined ? p.y0 : p.ly)) > 52) { p.lx = p.x; p.ly = p.y; touchGround(p, false); }
+    } else if (p.mode === 'sky') {
+      // 空をなでると風になる
+      const v = abs(p.vx) + abs(p.vy) * 0.4;
+      if (p.moved > 26 && v > 90) {
+        if (!p.gu || W.gusts.indexOf(p.gu) < 0) { addGust(wx(p.x), p.vx < 0 ? -1 : 1, 0, 150 * k, 0); p.gu = W.gusts[W.gusts.length - 1]; p.gu.life = 6; p.gu.age = 0.3; p.gu.env = 1; if (!p.ghost) TOUCH.sweep++; }
+        const g = p.gu; g.x = wx(p.x); g.w = 170 * k; g.age = min(g.age, 1); g.spd = clamp(v * k * 0.55, 0.4, 4.5) * V.viewH / 6 + 0.3; if (abs(p.vx) > 60) g.dir = sign(p.vx); g.amp += (clamp(v / 210, 0.8, 7.5) - g.amp) * damp(9, dt);
+        if (!p.tr || p.tr.dead) { p.tr = { it: [], c: [0.80, 0.92, 1.0] }; trails.push(p.tr); if (trails.length > 6) trails.shift(); }
+        const L = p.tr.it, l = L[L.length - 1]; if (!l || hypot(l.x - p.x, l.y - p.y) > 9) { L.push({ x: p.x, y: p.y, a: 0.55, c: p.tr.c }); if (L.length > 90) L.shift(); }
+        p.wind = (p.wind || 0) - dt; if (p.wind <= 0) { p.wind = 0.5; sfxWind(min(1, v / 1200), p.x); }
+        if (chance(dt * 5)) { const j = pNew(P_FLUFF); if (j >= 0) { PT.x[j] = wx(p.x + rr(-30, 30)); PT.y[j] = wy(p.y + rr(-30, 30)); PT.vx[j] = p.vx * k * 0.5; PT.vy[j] = 0.2; PT.size[j] = 13 * k; PT.life[j] = rr(4, 8); } }
+      }
+    }
+  }
+  for (const c of clouds) if (!c.held) c.sq *= exp(-dt * 4);
+  // すじの消えかた
+  for (const L of [S.trail, ...trails.map(t => t.it)]) { for (const q of L) q.a -= dt * 0.62; while (L.length && L[0].a <= 0.01) L.shift(); }
+  for (let i = trails.length - 1; i >= 0; i--) if (!trails[i].it.length) { trails[i].dead = true; trails.splice(i, 1); }
+  // 流れ星
+  for (let i = stars.length - 1; i >= 0; i--) { const q = stars[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t < 0.8) { if (!q.tr) { q.tr = { it: [], c: [0.9, 0.92, 1] }; trails.push(q.tr); } q.tr.dead = false; if (trails.indexOf(q.tr) < 0) trails.push(q.tr); q.tr.it.push({ x: q.x, y: q.y, a: 0.62, c: q.tr.c }); if (chance(dt * 24)) spark(wx(q.x), wy(q.y), rr(-20, 20) * k, rr(-30, 10) * k, 13 * k, 0.8, rr(40, 260)); } else stars.splice(i, 1); }
+  // 太陽が、さわった空へとんでくる
+  if (S.fly && !S.held) {
+    const f = S.fly; f.t += dt; const r = damp(4.2 * sstep(0, 0.35, f.t) + 0.6, dt), ox = S.x, oy = S.y; S.x += (f.x - S.x) * r; S.y += (f.y - S.y) * r; S.idle = 0; W.joy = min(0.8, W.joy + dt);
+    const l = S.trail[S.trail.length - 1]; if (hypot(ox - S.x, oy - S.y) > 2 && (!l || hypot(l.x - S.x, l.y - S.y) > 8)) S.trail.push({ x: S.x, y: S.y, a: 0.5, c: seasonGlow() });
+    if (hypot(f.x - S.x, f.y - S.y) < 3 || f.t > 4) S.fly = null;
+  }
+  // 月をつつくと、朝がはやく来る
+  if (S.hurry > 0) { if (S.held || W.elev > 0.16) S.hurry = 0; else { const cx = V.W * 0.5, rx = V.W * 0.40, ry = min(V.H * 0.60, V.hy * 0.80); let a = atan2((V.hy - S.y) / ry, (S.x - cx) / rx) - dt * 1.5; S.x = cx + rx * cos(a); S.y = V.hy - ry * sin(a); W.sPend += dt * 1.5 / TAU; S.idle = 6; } }
+
+  // 光のつぶが、太陽から伸びている枝先へ
+  if (S.held && W.day > 0.4 && W.s < 2.9) {
+    moteT -= dt;
+    if (moteT <= 0) {
+      moteT = 0.085; const T = chance(0.7) ? trees.find(t => t.mother) || trees[0] : pick(trees);
+      for (let c = 0; c < 8; c++) { const i = floor(rnd() * T.n); if (T.kM[i] >= 0 || T.lit[i] < 0.3 || T.wither[i] > 0) continue; const a = rr(0, TAU), X = wx(S.x + cos(a) * 44), Y = wy(S.y + sin(a) * 44), life = rr(0.8, 1.3), j = spark(X, Y, (T.wpx(i, 1) - X) / life, (T.wpy(i, 1) - Y) / life, rr(7, 12) * k, life, rr(70, 105), P_MOTE); if (j >= 0) { PT.va[j] = 0; PT.vr[j] = 0; } if (chance(0.5)) spark(T.wpx(i, 1), T.wpy(i, 1), 0, 14 * k, 15 * k, 0.6, 105); break; }
+    }
+  }
+  // 太陽が枝にふれると、そこに花がひらく（冬でも）
+  if (S.held && W.day > 0.5) {
+    const X = wx(S.x), Y = wy(S.y), R = S.r * 1.55 * k, R2 = R * R; bloomT -= dt; let got = 0;
+    for (const T of trees) { const F = T.fol; for (let i = frameNo % 3; i < F.n; i += 3) if (F.type[i] && F.dead[i] === 0) { const x = T.wpx(F.node[i], F.t[i]) - X, y = T.wpy(F.node[i], F.t[i]) - Y; if (x * x + y * y < R2) { if (F.mag[i] <= 0 && !F.on[i]) { got++; F.cool[i] = 0; } F.mag[i] = rr(6, 10); } }
+      for (let i = frameNo % 2; i < T.n; i += 2) if (T.snow[i] > 0.05) { const x = T.wpx(i, 0.5) - X, y = T.wpy(i, 0.5) - Y; if (x * x + y * y < R2 * 1.6) { T.snow[i] *= 0.90; if (chance(0.10)) spawnDrop(T.wpx(i, rnd()), T.wpy(i, 0.5), 0, 0, T.q); } } }
+    if (got && bloomT <= 0) { bloomT = 0.07; sfxBloom(S.x); }
+  }
+  // 顔：さわっているもの、または木を見る。ときどきまばたき
+  const F = sunFace; F.t -= dt; if (F.t < 0) { F.t = rr(1.8, 5); F.b = 0.16; } F.b = max(0, (F.b || 0) - dt);
+  let lx = V.W * 0.5, ly = V.by - V.H * 0.3; for (const p of ptrs.values()) if (p.mode !== 'sun' && !p.ghost) { lx = p.x; ly = p.y; }
+  const gx = lx - S.x, gy = -(ly - S.y), gl_ = hypot(gx, gy) + 40; const kF = damp(5, dt);
+  F.x += (gx / gl_ - F.x) * kF; F.y += (gy / gl_ - F.y) * kF;
+  const lid = W.elev < 0.04 ? 0.35 : 1, tb = F.b > 0 ? 0.05 : S.warm > 0.35 ? 0.05 : lid; F.blink += (tb - F.blink) * damp(26, dt);
+  stepHint(dt);
+}
+
+// ── ことばのないお手本 ── すけた手が、ほんとうに太陽や枝を動かして見せる
+const hint = { on: null, t: 0, a: 0, x: 0, y: 0, press: 0, wait: 1.6, shown: 0, done: {}, sprite: true };
+function hintStop() { if (hint.on) { releaseAt(-1, true); hint.on = null; } hint.wait = 11; hint.shown = 0; }
+function hintPick() {
+  const S = W.sun, sunUp = W.elev > 0.08 && S.x > 60 && S.x < V.W - 60, M = trees.find(t => t.mother) || trees[0], big = M && M.n > 45;
+  if (!sunUp && W.elev > -0.05) return null;
+  if (sunUp && TOUCH.sun < 2) return 'sun';
+  if (big && TOUCH.pull < 2) return 'pull';
+  if (sunUp && M && M.n > 70 && TOUCH.spin < 0.8) return 'spin';
+  if (TOUCH.rain < 1 && clouds.length && W.s < 2.6 && M && M.n > 90) return 'cloud';
+  return pick(sunUp ? ['sun', 'pull', 'spin', 'cloud'] : ['pull', 'cloud']);
+}
+function stepHint(dt) {
+  const H = hint;
+  let busy = false; for (const p of ptrs.values()) if (!p.ghost) busy = true;
+  if (!H.on) {
+    H.a = max(0, H.a - dt * 2.5);
+    if (busy) { H.wait = 11; return; }
+    H.wait -= dt; if (H.wait > 0) return;
+    const k = hintPick(); if (!k) { H.wait = 3; return; }
+    H.on = k; H.t = 0; H.down = false; H.shown++;
+    const S = W.sun;
+    if (k === 'sun' || k === 'spin') { H.x0 = S.x + 8; H.y0 = S.y + 14; }
+    else if (k === 'cloud') { const c = clouds.reduce((a, b) => abs(b.x * V.H - V.W / 2) < abs(a.x * V.H - V.W / 2) ? b : a); H.c = c; H.x0 = clamp(c.x * V.H, 60, V.W - 60); H.y0 = c.y * V.H + 8; }
+    else { const T = trees.find(t => t.mother) || trees[0]; let b = -1, bs = -1; for (let i = 0; i < T.n; i++) { const s = (T.r[i] > 0.014 && T.r[i] < 0.035 ? 1 : 0) * abs(T.tx[i] - T.cxm) * (T.ty[i] > T.top * 0.35 ? 1 : 0.4) * rr(0.7, 1); if (s > bs) { bs = s; b = i; } } if (b < 0) { H.on = null; H.wait = 6; return; } H.T = T; H.i = b; H.x0 = sx(T.wpx(b, 0.8)); H.y0 = sy(T.wpy(b, 0.8)); H.dir = T.tx[b] > T.cxm ? 1 : -1; }
+    return;
+  }
+  H.t += dt; const t = H.t; H.a = min(1, H.a + dt * 2.2);
+  const near = 0.8, S = W.sun;
+  let x = H.x0, y = H.y0, end = 0;
+  if (H.on === 'pull' && !H.down && H.i < H.T.n) { x = H.x0 = sx(H.T.wpx(H.i, 0.8)); y = H.y0 = sy(H.T.wpy(H.i, 0.8)); }
+  if (H.on === 'cloud' && !H.down) { x = H.x0 = clamp(H.c.x * V.H, 60, V.W - 60); }
+  const ap = sstep(0, near, t);
+  if (t < near) { H.x = x + (1 - ap) * 90; H.y = y + (1 - ap) * 120; H.press = 0; return; }
+  if (!H.down) { H.down = true; pressAt(-1, x, y, true); }
+  H.press = min(1, H.press + dt * 7);
+  const u = t - near;
+  if (H.on === 'sun') { const w = sstep(0.25, 3.2, u), d = H.x0 < V.W * 0.5 ? 1 : -1, X1 = V.W * (0.5 + 0.26 * d); x = lerp(H.x0, X1, w); y = H.y0 + (V.H * 0.25 - H.y0) * w - sin(w * PI) * V.H * 0.07; end = 3.7; }
+  else if (H.on === 'spin') { const w = sstep(0.2, 4.4, u) * TAU * 1.45, R = V.H * 0.17, cx = H.x0, cy = H.y0 < V.H * 0.36 ? H.y0 + R : H.y0 - R, s = cy > H.y0 ? -PI / 2 : PI / 2; x = cx + R * cos(s + w); y = cy + R * sin(s + w); end = 4.8; }
+  else if (H.on === 'pull') { const w = sstep(0.15, 1.3, u); x = H.x0 + H.dir * 46 * w; y = H.y0 + 135 * w; end = 1.75; }
+  else { end = 1.6; }
+  moveAt(-1, x, y); H.x = x; H.y = y;
+  if (u > end) { releaseAt(-1); H.on = null; H.press = 0; H.wait = H.shown < 4 ? 7 : 26; }
+}
+function drawHint() {
+  const H = hint; if (H.a < 0.02) return;
+  const s = 66 * (1 - 0.10 * H.press), a = H.a * 0.88;
+  if (H.press > 0.1) spr('ring', H.x, H.y, 0, 46 + 8 * sin(W.t * 7), -(46 + 8 * sin(W.t * 7)), 1, 0.95, 0.8, 0.5 * H.press * H.a, 1);
+  spr('hand', H.x, H.y, 0.12, s, -s, 1, 1, 1, a);
+}
+
+function moveAt(id, x, y) { const p = ptrs.get(id); if (!p) return; p.moved += hypot(x - p.x, y - p.y); p.x = x; p.y = y; if (!p.ghost) TOUCH.last = W.t; }
+
+function bindInput() {
+  const ev = (n, f, o) => cv.addEventListener(n, f, o || { passive: false }), pd = e => { if (e.cancelable) e.preventDefault(); };
+  ev('pointerdown', e => { pd(e); try { cv.setPointerCapture(e.pointerId); } catch (_) { } audioWake(); if (ptrs.has(e.pointerId)) releaseAt(e.pointerId, true); if (e.button > 0) return; pressAt(e.pointerId, e.clientX, e.clientY); });
+  ev('pointermove', e => { pd(e); if (!ptrs.has(e.pointerId)) return; const L = e.getCoalescedEvents ? e.getCoalescedEvents() : null; if (L && L.length > 1 && ptrs.get(e.pointerId).mode === 'sun') for (const c of L) moveAt(e.pointerId, c.clientX, c.clientY); else moveAt(e.pointerId, e.clientX, e.clientY); });
+  ev('pointerup', e => { pd(e); audioWake(); releaseAt(e.pointerId); });
+  ev('pointercancel', e => releaseAt(e.pointerId, true));
+  ev('lostpointercapture', e => { if (ptrs.has(e.pointerId)) releaseAt(e.pointerId); });
+  for (const n of ['touchstart', 'touchmove', 'touchend']) ev(n, pd);
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'dblclick', 'selectstart', 'dragstart']) document.addEventListener(n, pd, { passive: false });
+  const all = () => { for (const id of [...ptrs.keys()]) releaseAt(id, true); };
+  addEventListener('blur', all); document.addEventListener('visibilitychange', () => { if (document.hidden) all(); });
+}
+// ═════════════════════════════════════════════════════════════
+//  13. おぼえておく ── とじても、つづきの森へ帰ってこられる
+// ═════════════════════════════════════════════════════════════
+const SAVE_KEY = 'ohisama-ippon-no-ki-v1', SAVE_ON = !QS.get('seed') && !QS.get('test') || !!QS.get('save');
+const SV_F = ['a0', 'c0', 'dz', 'g', 'he', 'L', 'LT', 'LF', 'r', 'rT', 'vig', 'lit', 'eb', 'age', 'str'], SV_I = ['par', 'kM', 'kL', 'ord', 'stop', 'bud'];
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); };
+const unb64 = t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+const r4 = v => round(v * 1e4) / 1e4;
+function saveGame() {
+  if (!SAVE_ON || !trees.length) return false;
+  try {
+    const o = { v: 1, S: W.S, year: W.year, sx: W.sun.x / V.W, sy: W.sun.y / V.H, vh: V.viewH, full: FOREST.full, forest: W.forest, land: FOREST.land || 0, touch: [TOUCH.sun, TOUCH.pull, TOUCH.spin, TOUCH.rain], snow: W.snow };
+    o.trees = trees.map(T => {
+      const n = T.n, f = new Float32Array(n * SV_F.length), q = new Int16Array(n * SV_I.length);
+      SV_F.forEach((k, j) => { for (let i = 0; i < n; i++) f[j * n + i] = T[k][i]; }); SV_I.forEach((k, j) => { for (let i = 0; i < n; i++) q[j * n + i] = T[k][i]; });
+      return { n, x: T.x, q: T.q, dna: T.dna, cap: T.cap, m: T.mother ? 1 : 0, reach: T.reach, vig: T.vigor, ns: T.nodeScale, pi: T.pi, ga: T.gAge, h: T.hollow, f: b64(new Uint8Array(f.buffer)), i: b64(new Uint8Array(q.buffer)) };
+    });
+    o.flora = flora.map(f => [r4(f.x), r4(f.q), f.kind, r4(f.size), r4(f.hue)]);
+    o.seed = seedlings.map(s => ({ x: r4(s.x), q: r4(s.q), dna: s.dna }));
+    o.far = farTrees.map(f => [f.k, r4(f.X), r4(f.s), f.slot, r4(f.g), r4(f.r), f.flip, r4(f.dy), r4(f.rate || 1), f.old ? 1 : 0]);
+    o.nests = nests.map(n => [trees.indexOf(n.T), n.node, n.k, n.eggs]);
+    localStorage.setItem(SAVE_KEY, JSON.stringify(o));
+    return true;
+  } catch (e) { return false; }
+}
+function loadGame() {
+  if (!SAVE_ON) return false;
+  try {
+    const t = localStorage.getItem(SAVE_KEY); if (!t) return false;
+    const o = JSON.parse(t); if (o.v !== 1 || !o.trees || !o.trees.length) return false;
+    newGame(o.trees.find(t => t.m) ? o.trees.find(t => t.m).dna : undefined); trees.length = 0;
+    W.S = +o.S || 0.06; W.year = floor(W.S / 4); W.s = W.S - W.year * 4; W.forest = +o.forest || 0; W.snow = +o.snow || 0; V.viewH = clamp(+o.vh || 1.72, 1.72, 10.2); FOREST.full = o.full ? 1 : 0; FOREST.land = o.land || 0;
+    W.sun.x = clamp(o.sx, 0.05, 0.95) * V.W; W.sun.y = clamp(o.sy, 0.05, 0.6) * V.H;
+    for (const s of o.trees) {
+      const n = s.n; if (!(n > 0 && n <= s.cap + 24)) throw 0;
+      const T = plantTree(s.x, s.q, s.dna, !!s.m); const N = s.cap + 24;
+      if (T.cap !== s.cap) { trees.splice(trees.indexOf(T), 1); }
+      const U = T.cap === s.cap ? T : new Tree({ x: s.x, q: s.q, dna: s.dna, mother: !!s.m, cap: s.cap, reach: s.reach, vigor: s.vig, nodeScale: s.ns }); if (U !== T) trees.push(U);
+      U.reach = s.reach; U.vigor = s.vig; U.nodeScale = s.ns; U.pi = s.pi; U.gAge = s.ga; U.by = groundY(s.x, s.q); if (s.h !== undefined && s.h !== null) U.hollow = s.h; void N;
+      const f = new Float32Array(unb64(s.f).buffer), q = new Int16Array(unb64(s.i).buffer); if (f.length !== n * SV_F.length || q.length !== n * SV_I.length) throw 0;
+      SV_F.forEach((k, j) => { for (let i = 0; i < n; i++) { const v = f[j * n + i]; if (!isFinite(v)) throw 0; U[k][i] = v; } }); SV_I.forEach((k, j) => { for (let i = 0; i < n; i++) U[k][i] = q[j * n + i]; });
+      U.n = n; for (let i = 0; i < n; i++) { U.th[i] = U.w[i] = U.snow[i] = U.lm[i] = U.sh[i] = U.wither[i] = 0; U.lt[i] = 1; }
+      U.fol.n = 0; for (let i = 0; i < n; i++) U.fol.sprout(i, i + 1); U.prep(); U.step(1 / 240); U.step(1 / 240);
+      let top = 0, a = 0, b = 0; for (let i = 0; i < n; i++) { top = max(top, U.ty[i]); a = min(a, U.tx[i]); b = max(b, U.tx[i]); } U.top = top; U.xmin = a; U.xmax = b; U.cym = top * 0.5;
+    }
+    trees.sort((a, b) => a.q - b.q);
+    for (const f of o.flora || []) flora.push({ x: f[0], q: f[1], kind: f[2], size: f[3], hue: f[4], g: 0, ph: rr(0, TAU), rnd: rnd(), b: 0, bv: 0 }); flora.sort((a, b) => a.q - b.q);
+    for (const s of o.seed || []) seedlings.push({ x: s.x, q: s.q, dna: s.dna, g: 0.5, h: rr(0.28, 0.5), ph: 0, b: 0, bv: 0, rnd: rnd(), age: 9 });
+    farTrees.length = 0; for (const f of o.far || []) farTrees.push({ k: f[0], X: f[1], s: f[2], slot: f[3], g: f[4], r: f[5], flip: f[6], dy: f[7], rate: f[8], old: f[9] });
+    for (const n of o.nests || []) { const T = trees[n[0]]; if (T && n[1] < T.n && SPEC[n[2]]) nests.push({ type: 'nest', T, node: n[1], t: 1, k: n[2], prog: 1.1, stage: 3, st: 0, who: [], x: 0, y: 0, ba: 0, cheep: 0, feed: 0, eggs: n[3], born: W.year - 1 }); }
+    if (o.touch) { TOUCH.sun = o.touch[0]; TOUCH.pull = o.touch[1]; TOUCH.spin = o.touch[2]; TOUCH.rain = o.touch[3]; }
+    hint.wait = 9; stepCamera(0.016, true); return true;
+  } catch (e) { try { localStorage.removeItem(SAVE_KEY); } catch (_) { } return false; }
+}
+// ═════════════════════════════════════════════════════════════
+//  14. はじまり
+// ═════════════════════════════════════════════════════════════
+let lastT = 0, saveT = 12, acc = 0;
+function step(dt) { stepInput(dt); stepWorld(dt); stepAudio(dt); }
+function adapt(ms) {       // 重いときは、気づかれない順に画質を下げる
+  const q = quality; q.n++; q.t += ms;
+  if (q.n < 80) return; const a = q.t / q.n; q.n = q.t = 0;
+  if (a > 21.5) { q.slow++; if (q.slow > 1) { if (q.scale > 0.62) q.scale = max(0.6, q.scale - 0.12); else q.rays = false; q.slow = 0; q.good = 0; } }
+  else { q.slow = 0; q.good = (q.good || 0) + 1; if (a < 17.2 && q.good > 14 && q.scale < 1) { q.scale = min(1, q.scale + 0.06); q.good = 0; } }
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (document.hidden) { lastT = now; return; }
+  let ms = now - lastT; if (ms < 11.5) return;            // 120Hz の画面でも 1/60 秒ずつ進める
+  lastT = now; adapt(min(ms, 60));
+  const dt = clamp(ms / 1000, 0.004, 0.034);
+  try { step(dt); render(dt); } catch (e) { if (!frame.err) { frame.err = e; console.error(e); } }
+  if ((saveT -= dt) < 0) { saveT = 25; saveGame(); }
+}
+function start() {
+  if (!initGL()) { fallback(); return; }
+  resize(); W.sun.x = V.W * 0.27; W.sun.y = V.H * 0.27;
+  if (!loadGame()) newGame();
+  stepCamera(0.016, true); bindInput();
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); GLOK = false; });
+  cv.addEventListener('webglcontextrestored', () => { impSlots.length = 0; initGL(); });
+  addEventListener('resize', onResize); addEventListener('orientationchange', () => setTimeout(onResize, 250));
+  addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); lastT = performance.now(); });
+  if (!QS.get('test')) { lastT = performance.now(); requestAnimationFrame(frame); }
+}
+function onResize() { const w = V.W, h = V.H; resize(); W.sun.x *= V.W / w; W.sun.y *= V.H / h; stepCamera(0.016, true); }
+// WebGL2 がない古い機械でも、まっ黒にはしない（空と丘と太陽の一枚絵）
+function fallback() {
+  const c = cv.getContext('2d'); if (!c) return; const d = () => { const w = cv.width = innerWidth * 2, h = cv.height = innerHeight * 2, g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, cssOK(0.72, 0.1, 240)); g.addColorStop(1, cssOK(0.95, 0.04, 80)); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = cssOK(0.9, 0.15, 90); c.beginPath(); c.arc(w * 0.3, h * 0.28, h * 0.07, 0, TAU); c.fill(); c.fillStyle = cssOK(0.75, 0.15, 135); c.beginPath(); c.ellipse(w / 2, h * 1.35, w * 0.9, h * 0.6, 0, 0, TAU); c.fill(); }; d(); addEventListener('resize', d);
+}
+if (QS.get('test')) window.__g = { W, V, trees, fallen, flora, PT, LIT, LG, C, farTrees, clouds, impSlots, FOREST, birds, sqs, owls, nests, bflies, ffs, SP, spr, hint, TOUCH, ptrs, orbit, quality, seedlings,
+  press: pressAt, move: moveAt, up: releaseAt, save: saveGame, load: loadGame, step, frame,
+  run(sec, fn) { const dt = 1 / 60, N = round(sec / dt), t0 = performance.now(); for (let i = 0; i < N; i++) { if (fn) fn(i * dt); step(dt); if (i < N - 1) { let at = 0; for (const T of trees) at = T.fol.update(dt, leafBuf, at); } dewN = 0; } return (performance.now() - t0) / N; },
+  render() { render(1 / 60); },
+  sun(x, y) { W.sun.held = true; W.sun.dragged = true; W.sun.idle = 0; W.sPend += orbitMove(x * V.W, y * V.H); W.sun.x = x * V.W; W.sun.y = y * V.H; W.sun.px = W.sun.x; W.sun.py = W.sun.y; },
+  release() { W.sun.held = false; orbit.init = false; }, ev(s) { return eval(s); } };
+start();
 })();
 </script>
 </body>
