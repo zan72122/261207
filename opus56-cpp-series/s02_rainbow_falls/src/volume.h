@@ -4,7 +4,7 @@
 #include "core.h"
 #include <array>
 struct VolGrid { std::string name; vec3 lo; float h=.02f; int nx=0,ny=0,nz=0; std::vector<uint8_t> d,hue,amt; // density, rainbow coordinate, tint strength
-  float smax=30,g=.8f; static constexpr int M=8; int mx=0,my=0,mz=0; std::vector<uint8_t> mj; int sx=0,sy=0,sz=0; float sh=0; std::vector<float> tau; vec3 white{.997f,.9975f,.998f}; std::array<vec3,256> lut{},lutR{};
+  float smax=30,g=.8f; static constexpr int M=8; int mx=0,my=0,mz=0; std::vector<uint8_t> mj; int sx=0,sy=0,sz=0; float sh=0; std::vector<float> tau; vec3 white{.997f,.9975f,.998f}; int pal=0;/* 0 spectrum, 1 cloud pastels */ std::array<vec3,256> lut{},lutR{};
   size_t id(int i,int j,int k)const{return ((size_t)k*ny+j)*nx+i;}
   vec3 hi()const{return lo+vec3(nx-1,ny-1,nz-1)*h;} vec3 at(int i,int j,int k)const{return lo+vec3(i,j,k)*h;}
   void alloc(const std::string&n,vec3 l,vec3 u,float H){name=n;lo=l;h=H;nx=int((u.x-l.x)/H)+2;ny=int((u.y-l.y)/H)+2;nz=int((u.z-l.z)/H)+2;d.assign((size_t)nx*ny*nz,0);}
@@ -25,5 +25,6 @@ struct VolGrid { std::string name; vec3 lo; float h=.02f; int nx=0,ny=0,nz=0; st
   void finish(vec3 sun);
 };
 vec3 rainbowReflect(float u); // u 0 red .. 1 violet, authored in OKLCH
+vec3 cloudReflect(float u); // the same order in milky pastels: stays clean in shade
 vec3 albedoFromReflect(vec3 A); // single-scattering albedo that gives diffuse reflectance A
 bool loadVol(const std::string&k,VolGrid&v); void saveVol(const std::string&k,const VolGrid&v);

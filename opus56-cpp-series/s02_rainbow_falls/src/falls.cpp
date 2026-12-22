@@ -6,7 +6,7 @@ constexpr float G0=9.81f;
 struct Lane{float x0,x1,yTop,zLip;float hue0,hue1;float vz;float q;}; // stream across the lip
 static const std::vector<Lane>& lanes(){static const std::vector<Lane> L={{FALL_X-FALL_W*.5f,FALL_X+FALL_W*.5f,FALL_TOP+.05f,FALL_Z-.62f,0.f,1.f,.95f,1.f}};return L;}
 static float hueAt(float x){return sat((x-(FALL_X-FALL_W*.5f))/FALL_W);}
-static float flow(float x){float u=hueAt(x);float e=smooth(0.f,.05f,u)*smooth(1.f,.95f,u);float a=.52f+.55f*noise({x*2.1f,3.3f,0})+.42f*noise({x*5.6f,1.3f,0})+.22f*noise({x*13.f,7.7f,0})+.42f*noise({x*31.f,2.7f,0})+.30f*noise({x*67.f,4.1f,0});return e*std::max(.03f,a)*(.55f+.9f*a*a);} // water carried per metre of lip
+static float flow(float x){float u=hueAt(x);float e=smooth(0.f,.05f,u)*smooth(1.f,.95f,u);float a=.52f+.55f*noise({x*2.1f,3.3f,0})+.42f*noise({x*5.6f,1.3f,0})+.22f*noise({x*13.f,7.7f,0})+.42f*noise({x*31.f,2.7f,0})+.30f*noise({x*67.f,4.1f,0});a=std::max(a,mix(.34f,.03f,smooth(.18f,.46f,u)));return e*a*(.55f+.9f*a*a);} // water carried per metre of lip
 static float lipZ(float x){return FALL_Z-.62f+.16f*noise({x*1.3f,6,0})+.05f*noise({x*4.f,2,0});}
 static float lipV(float x){return 1.0f+.28f*noise({x*1.9f,8,0});}
 struct Splat{std::vector<std::atomic<float>> m,hm;VolGrid&v;Splat(VolGrid&g):m(g.d.size()),hm(g.d.size()),v(g){}
@@ -15,7 +15,7 @@ void buildFalls(World&w){Scene&S=w.s;float H=gDetail<.8f?.026f:.0125f;auto v=std
   std::vector<float> cdf;const int NQ=6000;{float s=0;for(int i=0;i<NQ;i++){s+=flow(FALL_X+FALL_W*((i+.5f)/NQ-.5f));cdf.push_back(s);}for(auto&c:cdf)c/=s;}
   auto pick=[&](Rng&r){float u=r.f();int i=std::lower_bound(cdf.begin(),cdf.end(),u)-cdf.begin();return FALL_X+FALL_W*((std::min(i,NQ-1)+r.f())/NQ-.5f);};
   const float TF=std::sqrt(2*(FALL_TOP+.05f)/G0);
-  if(!loadVol("falls13",*v)){v->alloc("falls4",{FALL_X-3.1f,-.08f,FALL_Z-1.3f},{FALL_X+3.1f,FALL_TOP+.35f,FALL_Z+1.75f},H);v->smax=78;v->g=.72f;Splat sp(*v);
+  if(!loadVol("falls14",*v)){v->alloc("falls4",{FALL_X-3.1f,-.08f,FALL_Z-1.3f},{FALL_X+3.1f,FALL_TOP+.35f,FALL_Z+1.75f},H);v->smax=78;v->g=.72f;Splat sp(*v);
     int NP=gDetail<.8f?60000:150000;const int B=256;pfor(B,[&](size_t b){Rng r(b*733+11);for(int n=0;n<NP/B;n++){float x0=pick(r),t0=std::pow(r.f(),.92f)*TF;float vz=lipV(x0)*(1+.10f*r.n()),vx=.05f*r.n();float hue=hueAt(x0)+.012f*r.n();
         // each parcel is a comet: a dense ragged head with strands that trail upwards
         float heavy=.62f;int K=10+r.i(14);float sx=.006f+.030f*t0*t0+.012f*t0,sz=.010f+.055f*t0;float big=r.f()<.18f?2.2f:1.f;for(int k=0;k<K;k++){float ox=r.n()*sx*big,oz=r.n()*sz*big,dt=r.f(0,.05f)*(.3f+t0)*big,len=r.f(.030f,.085f)*(.25f+t0)*big;float ph=r.f(0,40);int M=2+(int)(len*G0*(t0+.1f)/(H*.55f));float mass=1.f/(K*M)*big*heavy;
@@ -35,7 +35,7 @@ void buildFalls(World&w){Scene&S=w.s;float H=gDetail<.8f?.026f:.0125f;auto v=std
     v->hue.resize(v->d.size());v->amt.resize(v->d.size());float norm=(gDetail<.8f?60000.f:150000.f)*(H*H*H);
     pfor(v->d.size(),[&](size_t i){float m=sp.m[i];if(m<=0)return;float hue=sp.hm[i]/m;float y=v->lo.y+((i/v->nx)%v->ny)*H;float dn=m/norm*.30f;dn=1-std::exp(-dn*1.05f);v->d[i]=(uint8_t)clampf(dn*255+.5f,0,255);v->hue[i]=(uint8_t)clampf(sat(hue)*255+.5f,0,255);v->amt[i]=(uint8_t)(255*mix(.42f,.92f,smooth(.05f,2.4f,y))*mix(1.f,envF("FW",.40f),smooth(envF("F0",.06f),envF("F1",.25f),dn)));},4096);
     if(getenv("FHIST"))for(float yy:{.5f,1.5f,2.5f,3.5f,4.5f}){int j=(yy-v->lo.y)/H;std::vector<int> a;for(int k=0;k<v->nz;k++)for(int i=0;i<v->nx;i++){int d=v->d[v->id(i,j,k)];if(d>2)a.push_back(d);}std::sort(a.begin(),a.end());printf("y %.1f n %zu p50 %d p80 %d p95 %d p99 %d max %d\n",yy,a.size(),a[a.size()/2],a[a.size()*8/10],a[a.size()*95/100],a[a.size()*99/100],a.back());}
-    saveVol("falls13",*v);}
+    saveVol("falls14",*v);}
   S.vols.push_back(v);
   // glassy sheet: water sliding over the lip, thin folds that tear open as it accelerates
   {int NU=gDetail<.8f?620:1500,NV=gDetail<.8f?130:300;auto mid=[&](float u,float vv,float&th)->vec3{float x=FALL_X+FALL_W*(u-.5f)*.995f;float s=vv*1.62f-.30f;float t=s>0?std::sqrt(2*s/G0)*1.0f:0;float vz=lipV(x);float y=FALL_TOP+.05f,z=lipZ(x);if(s<0){z+=s*1.6f;y+=.035f*smooth(0,-.30f,s);}else{y-=s;z+=vz*t;}

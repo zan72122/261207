@@ -1,10 +1,11 @@
 #include "volume.h"
 #include "geom.h"
 vec3 rainbowReflect(float u){ // even OKLCH lightness across the hues so that no band jumps forward; yellow slightly lighter, violet slightly deeper as in the eye
-  static const float K[8][3]={{.735f,.150f,12},{.785f,.140f,48},{.875f,.130f,92},{.850f,.135f,148},{.830f,.115f,196},{.755f,.125f,242},{.690f,.140f,284},{.710f,.150f,322}};float x=sat(u)*7;int i=std::min(6,(int)x);float t=x-i;float L=mix(K[i][0],K[i+1][0],t),C=mix(K[i][1],K[i+1][1],t),h=mix(K[i][2],K[i+1][2],t);return oklch(L,C,h);}
+  static const float K[8][3]={{.755f,.158f,13},{.820f,.142f,50},{.892f,.130f,92},{.870f,.128f,150},{.830f,.115f,196},{.755f,.125f,242},{.690f,.140f,284},{.710f,.150f,322}};float x=sat(u)*7;int i=std::min(6,(int)x);float t=x-i;float L=mix(K[i][0],K[i+1][0],t),C=mix(K[i][1],K[i+1][1],t),h=mix(K[i][2],K[i+1][2],t);return oklch(L,C,h);}
+vec3 cloudReflect(float u){static const float K[8][3]={{.890f,.118f,2},{.920f,.098f,40},{.955f,.075f,82},{.940f,.066f,165},{.922f,.072f,208},{.902f,.080f,248},{.865f,.112f,295},{.880f,.112f,330}};float x=sat(u)*7;int i=std::min(6,(int)x);float t=x-i;if(i==2){vec3 a=oklch(K[2][0],K[2][1],K[2][2]),b=oklch(K[3][0],K[3][1],K[3][2]);return mix(a,b,t);}return oklch(mix(K[i][0],K[i+1][0],t),mix(K[i][1],K[i+1][1],t),mix(K[i][2],K[i+1][2],t));}
 vec3 albedoFromReflect(vec3 A){vec3 r;for(int i=0;i<3;i++){float a=clampf(A[i],.02f,.99f);r[i]=1-std::exp(-5.09406f*a+2.61188f*a*a-4.31805f*a*a*a);}return r;}
 void VolGrid::finish(vec3 sun){
-  for(int i=0;i<256;i++){lutR[i]=rainbowReflect(i/255.f);lut[i]=albedoFromReflect(lutR[i]);}
+  for(int i=0;i<256;i++){lutR[i]=pal?cloudReflect(i/255.f):rainbowReflect(i/255.f);lut[i]=albedoFromReflect(lutR[i]);}
   mx=(nx-1+M-1)/M;my=(ny-1+M-1)/M;mz=(nz-1+M-1)/M;mj.assign((size_t)mx*my*mz,0);
   pfor(mz,[&](size_t c){for(int b=0;b<my;b++)for(int a=0;a<mx;a++){int m=0;for(int k=c*M;k<=std::min(nz-1,(int)c*M+M);k++)for(int j=b*M;j<=std::min(ny-1,b*M+M);j++){const uint8_t*D=&d[id(a*M,j,k)];int n=std::min(nx-1,a*M+M)-a*M;for(int i=0;i<=n;i++)m=std::max(m,(int)D[i]);}mj[((size_t)c*my+b)*mx+a]=m;}});
   sh=2*h;sx=nx/2+2;sy=ny/2+2;sz=nz/2+2;tau.assign((size_t)sx*sy*sz,0);
