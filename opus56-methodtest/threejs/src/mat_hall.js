@@ -11,7 +11,7 @@ vec2 cell2(vec2 x){vec2 f=floor(x);vec2 u=x-f;float d1=9.,d2=9.;for(int a=-1;a<2
 vec3 dirIrr(vec3 n,vec3 N){float a=dot(n,vD),b=max(dot(N,vD),.12);return vI*clamp(mix(1.,a/b,.8),.12,2.4);}
 // 雪粒のきらめき
 float glint(vec3 P,vec3 H,float px){float s=max(px*1.6,.0016);s=exp2(ceil(log2(s)));vec3 q=P/s;ivec3 iq=ivec3(floor(q));vec3 r=hash33(iq);vec3 m=normalize(r*2.-1.);float a=abs(dot(m,H));vec3 f=fract(q)-.5-(hash33(iq+91)-.5)*.5;float d=length(f)*s;float rr=max(.00045,px*.30);return smoothstep(.9950,.9992,a)*smoothstep(rr*1.4,rr*.6,d);}
-float heroAO(vec3 P,vec3 N,vec3 n){if(length(P-uHeroC)>uHeroR*.97)return 1.;float il=dot(max(envIrr(N),vec3(1e-4)),vec3(.3333)),ao=0.;for(int i=0;i<2;i++){float c=max(dot(N,uEnvDir[i]),0.);if(c<=0.)continue;ao+=dot(uEnvCol[i],vec3(.3333))*c*(envOcc(i,P+N*.003+uEnvDir[i]*.004)<.004?1.:0.)/il;}return ao;}
+float heroAO(vec3 P,vec3 N,vec3 n){if(length(P-uHeroC)>uHeroR*.97)return 1.;float il=dot(max(envIrr(N),vec3(1e-4)),vec3(.3333)),ao=0.;for(int i=0;i<2;i++){float c=max(dot(N,uEnvDir[i]),0.);if(c<=0.)continue;ao+=dot(uEnvCol[i],vec3(.3333))*c*(envOcc(i,P+N*.003+uEnvDir[i]*.004)<.004?1.:0.)/il;}return mix(pow(clamp(ao,0.,1.1),1.35),1.,smoothstep(.62,.95,length(P-uHeroC)/uHeroR));}
 vec3 snowShade(vec3 N,vec3 n,vec3 alb,float rough,float gl){vec3 V=normalize(uCam-vW);float ao=heroAO(vW,N,n);vec3 e=dirIrr(n,N)*mix(vec3(.10,.13,.2)*0.+ao,vec3(1.),0.);
  float nl=dot(n,uKeyDir);float w=.22;float kv=dot(N,uKeyDir)>-.1&&keyOcc(vW+N*.004+uKeyDir*.004)<.004?1.:0.;vec3 k=uKeyCol*kv*vec3(max(nl,0.));k=mix(k,uKeyCol*kv*max((nl+w)/(1.+w),0.)/(1.+w)*vec3(1.,.93,.86),.35);
  vec3 c=alb*(e+k)/PI;float px=length(fwidth(vW));vec3 H=normalize(V+uKeyDir);c+=gl*glint(vW,H,px)*uKeyCol*kv*5.*smoothstep(.02,.004,px);
@@ -36,21 +36,21 @@ void main(){vec3 N=normalize(vN);float px=length(fwidth(vW));seedRand();vec2 p=v
  vec3 c=snowShade(N,n,alb,mix(.65,.28,max(slush*.7,wet)),(1.-slush)*1.);emit(c,vW);}` : /* glsl */`
 void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float px=length(fwidth(vW));seedRand();float h=0.,cav=0.;
 #ifdef WALL
- vec2 q=vUv+vec2(vnoise(vec3(vUv*1.3,2.)),vnoise(vec3(vUv*1.3,4.)))*.35;vec2 r=mat2(.86,-.5,.5,.86)*q;float fd=smoothstep(.05,.012,px);{vec2 w2=r/vec2(.17,.052);float s1=0.,sw=0.;vec2 f0=floor(w2);for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){vec2 o=f0+vec2(a,b);vec2 d=o+.5+.8*(hash33(ivec3(ivec2(o),7)).xy-.5)-w2;float w=exp(-dot(d,d)*3.2);float th=hash33(ivec3(ivec2(o),13)).x;s1+=w*(d.y*.75+.35*(th-.5));sw+=w;}h+=s1/max(sw,1e-3)*.0125*fd;cav=smoothstep(.1,.5,s1/max(sw,1e-3))*.5*fd;}
+ vec2 q=vUv+vec2(vnoise(vec3(vUv*1.3,2.)),vnoise(vec3(vUv*1.3,4.)))*.35;vec2 r=mat2(.86,-.5,.5,.86)*q;float fd=smoothstep(.05,.012,px);{vec2 w2=r/vec2(.120,.046);float s1=0.,sw=0.;vec2 f0=floor(w2);for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){vec2 o=f0+vec2(a,b);vec2 d=o+.5+.8*(hash33(ivec3(ivec2(o),7)).xy-.5)-w2;float w=exp(-dot(d,d)*8.5);float th=hash33(ivec3(ivec2(o),13)).x;s1+=w*(d.y*.75+.35*(th-.5));sw+=w;}float sv=s1/max(sw,1e-3);h+=sv*.0145*fd;cav=smoothstep(.15,-.45,sv)*fd;}
  h+=(vnoise(vec3(r*vec2(9.,38.),3.))-.5)*.0042*fd;
  h+=(fbm(vW*26.,3)-.5)*.010*smoothstep(.03,.01,px);
 #else
  h+=(fbm(vW*30.,3)-.5)*.0085*smoothstep(.025,.008,px);h+=(vnoise(vW*90.)-.5)*.0014*smoothstep(.008,.003,px);
 #endif
  h+=(vnoise(vW*230.)-.5)*.0012*smoothstep(.004,.001,px);
- vec3 n=bump(vW,N,h);vec3 alb=cSnow*mix(vec3(1.),vec3(.90,.95,.97),fbm(vW*2.3,3))*(1.-.10*cav)*mix(1.03,.90,smoothstep(.0,.55,fbm(vW*.9+3.,3)));emit(snowShade(N,n,alb,.62,.7),vW);}` });
+ vec3 n=bump(vW,N,h);vec3 alb=cSnow*mix(vec3(1.),vec3(.90,.95,.97),fbm(vW*2.3,3))*mix(vec3(1.),vec3(.70,.82,.87),cav*.34)*mix(1.03,.90,smoothstep(.0,.55,fbm(vW*.9+3.,3)));emit(snowShade(N,n,alb,.62,.7),vW);}` });
 }
 export function brickMat(E) {
   return E.mat({ light: true, out: true, vert: HV(false).replace('void main(){', 'in vec4 mask;out vec4 vM;void main(){vM=mask;'), u: { cSky: { value: new THREE.Vector3(1.12, 1.62, 1.78) }, cE: { value: oklch(.80, .085, 205) } }, frag: /* glsl */`
-in vec3 vW,vN,vI,vD;in vec4 vM;uniform vec3 cSky,cE;void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);float id=vM.z;vec2 q=vec2(min(vM.x,1.-vM.x)*vM.w*2.,min(vM.y,1.-vM.y)*.285);float e=min(q.x,q.y);
+in vec3 vW,vN,vI,vD;in vec4 vM;uniform vec3 cSky,cE;void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);float id=vM.z;vec2 q=vec2(min(vM.x,1.-vM.x)*vM.w*2.,min(vM.y,1.-vM.y)*.285);float e=min(q.x,q.y)+(fbm(vec3(vW.xy*13.,id*17.),3)-.5)*.010;
  float y=smoothstep(0.,3.6,vW.y);float g=mix(.70,1.14,fract(id*7.31))*mix(.74,1.10,y);float cl=fbm(vec3(vW.x*2.2,vW.y*7.,id*40.),4);g*=mix(.80,1.14,smoothstep(.28,.72,cl));float st=vnoise(vec3(vW.x*3.,vW.y*90.,id*9.));g*=.93+.14*st;
  float fr=smoothstep(.55,.8,fbm(vec3(vW.xy*16.,id*30.),3));g*=1.-.16*fr;{vec2 w=(vW.xy-vec2(.62,2.35))/vec2(2.3,2.6);g*=mix(1.12,.58,smoothstep(.15,1.15,length(w)));}
- vec3 t=mix(vec3(1.),cE*1.12,mix(.10,.62,fract(id*13.7)*fract(id*3.3+.2)+.18*(1.-y)));float jn=smoothstep(.016,.002,e),jw=exp(-e/.030);t=mix(t,cE*vec3(.74,.95,1.),jw*.55);g*=1.-.52*jn;
+ vec3 t=mix(vec3(1.),cE*1.12,mix(.10,.62,fract(id*13.7)*fract(id*3.3+.2)+.18*(1.-y)));float jn=smoothstep(.011,.000,e),jw=exp(-max(e,0.)/.026);t=mix(t,cE*vec3(.80,.97,1.),jw*.38);g*=(1.-.30*jn*(.55+.9*vnoise(vec3(vW.xy*5.,id*3.))))*(1.+.10*smoothstep(.008,.024,e)*exp(-max(e,0.)/.035));
  vec3 n=bump(vW,N,(fbm(vW*vec3(9.,20.,9.),3)-.5)*.02);vec3 c=cSky*g*t;c+=envL(reflect(-V,n),.35)*envBRDF(vec3(.02),.35,max(dot(n,V),0.))*.4;emit(c,vW);}` });
 }
 // 環境キャプチャ用: 焼き込み済みの放射輝度をそのまま発光で描く

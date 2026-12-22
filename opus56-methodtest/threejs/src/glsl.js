@@ -2,7 +2,7 @@ export const NOISE = /* glsl */`
 uint uhash(uint x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;x^=x>>16;return x;}
 uint gSeed;
 void seedRand(){gSeed=uhash(uint(gl_FragCoord.x)+uhash(uint(gl_FragCoord.y)+uhash(uint(uFrame)*7919u+13u)));}
-float rnd(){gSeed=uhash(gSeed+0x9e3779b9u);return float(gSeed>>8)*(1./16777216.);}
+float rnd(){if(gSeed==0u)seedRand();gSeed=uhash(gSeed+0x9e3779b9u);return float(gSeed>>8)*(1./16777216.);}
 uint h3(ivec3 p){return uhash(uint(p.x)*73856093u^uint(p.y)*19349663u^uint(p.z)*83492791u);}
 float hf(uint h){return float(h>>8)*(1./16777216.);}
 vec3 hash33(ivec3 p){uint h=h3(p);uint a=uhash(h+1u),b=uhash(h+2u);return vec3(hf(h),hf(a),hf(b));}
@@ -31,8 +31,9 @@ float roughnessToMip(float r){r=clamp(r,0.,1.);return ENVMAP_MAX_LOD*r*(2.-r);}
 vec3 envL(vec3 d,float rough){return textureLod(uPmrem,uFlip*d,roughnessToMip(rough)).rgb;}
 vec3 envIrr(vec3 n){return textureLod(uPmrem,uFlip*n,ENVMAP_MAX_LOD).rgb*PI;}
 // 影: 戻り値 = 光の手前にある厚み(m)。0なら直射
-float shDepth(sampler2D m,mat4 M,vec3 P,float range){vec4 c=M*vec4(P,1.);vec3 q=c.xyz*.5+.5;if(q.x<=0.||q.y<=0.||q.x>=1.||q.y>=1.||q.z>=1.)return -1.;vec2 tj=(vec2(rnd(),rnd())-.5)*2.2/vec2(textureSize(m,0));return max(0.,(q.z-textureLod(m,q.xy+tj,0.).r)*range);}
-float keyOcc(vec3 P){float d=shDepth(uKeyMap,uKeyM,P,uKeyRange);float b=shDepth(uKeyBMap,uKeyBM,P,uKeyBRange);return max(d,b>.02?b:0.);}
+float shDepthR(sampler2D m,mat4 M,vec3 P,float range,float R){vec4 c=M*vec4(P,1.);vec3 q=c.xyz*.5+.5;if(q.x<=0.||q.y<=0.||q.x>=1.||q.y>=1.||q.z>=1.)return -1.;vec2 tj=(vec2(rnd(),rnd())-.5)*R/vec2(textureSize(m,0));return max(0.,(q.z-textureLod(m,q.xy+tj,0.).r)*range);}
+float shDepth(sampler2D m,mat4 M,vec3 P,float range){return shDepthR(m,M,P,range,2.2);}
+float keyOcc(vec3 P){float d=shDepth(uKeyMap,uKeyM,P,uKeyRange);float b=shDepthR(uKeyBMap,uKeyBM,P,uKeyBRange,9.);return max(d,b>.02?b:0.);}
 float envOcc(int i,vec3 P){return max(0.,i==0?shDepth(uEnvMap0,uEnvM[0],P,uEnvRange):shDepth(uEnvMap1,uEnvM[1],P,uEnvRange));}
 float D_GGX(float nh,float a){float a2=a*a;float d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
 float V_Smith(float nv,float nl,float a){float a2=a*a;return .5/max(1e-5,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));}

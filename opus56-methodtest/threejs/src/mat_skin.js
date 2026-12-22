@@ -37,7 +37,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  // 微細凹凸
  float fade=1.-smoothstep(.00042,.0013,px);float body=1.-lip;
  vec2 c1=cell(p*1050.);float tz=.55+.45*gs(p,vec3(0.,1.52,.15),vec3(.05,.05,.06));
- float h=(-smoothstep(.42,.05,c1.x)*.000028*tz*face+ (vnoise(p*2600.)-.5)*.000012+ (c1.y-c1.x)*.000016+(fbm(p*560.,2)-.5)*.000085+(vnoise(p*230.)-.5)*.00010*face)*body*(1.-nail);
+ float h=(-smoothstep(.42,.05,c1.x)*.000046*tz*face+ (vnoise(p*2600.)-.5)*.000022+ (c1.y-c1.x)*.000016+(fbm(p*560.,2)-.5)*.000125+(vnoise(p*230.)-.5)*.00010*face)*body*(1.-nail);
  h+=lip*(-.00006*pow(abs(sin(p.x*2100.+3.*vnoise(p*vec3(300.,220.,200.)))),6.)+.00007*vnoise(p*vec3(1500.,350.,300.)))*1.3;
  float hand=step(.3,ax);h+=hand*(1.-nail)*(-.00004*pow(vnoise(p*vec3(900.,900.,2400.)),3.));
  N=bump(vW,N,h*fade*1.6);
@@ -50,8 +50,12 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  // 産毛のにじみ(グレージング)
  float nv=max(dot(N,V),0.);vec3 diff=a.diff*(1.-.028);spec+=a.diff*pow5(1.-nv)*.10*vec3(1.,.93,.86)*(1.-lip);
  // 透過: 耳・指・小鼻
- {float th=keyOcc(vW-Ng*.0022);float back=max(0.,-dot(N,uKeyDir)*.8+.2);vec3 T=exp(-th/vec3(.0062,.0021,.0012));diff+=uKeyCol/PI*back*T*.55;}
- for(int i=0;i<2;i++){float th=envOcc(i,vW-Ng*.0022);float back=max(0.,-dot(N,uEnvDir[i])*.8+.2);vec3 T=exp(-th/vec3(.0062,.0021,.0012));diff+=uEnvCol[i]/PI*back*T*.4;}
+ float thin=clamp(gs(p,vec3(.074,1.525,.010),vec3(.014,.040,.030))*1.6+gs(p,vec3(.012,1.508,.145),vec3(.010,.010,.02))+smoothstep(.25,.35,ax),0.,1.);
+ {float th=keyOcc(vW-Ng*.0022);float back=max(0.,-dot(N,uKeyDir)*.8+.2);vec3 T=exp(-th/vec3(.0062,.0021,.0012));diff+=uKeyCol/PI*back*T*.55*thin;}
+ for(int i=0;i<2;i++){float th=envOcc(i,vW-Ng*.0022);float back=max(0.,-dot(N,uEnvDir[i])*.8+.2);vec3 T=exp(-th/vec3(.0062,.0021,.0012));diff+=uEnvCol[i]/PI*back*T*.4*thin;
+  // 塞がれた方向から来るのは闇ではなく、照らされた肌・髪・布の照り返し(暖色)
+  float nl=max(dot(N,uEnvDir[i]),0.);float oc=envOcc(i,vW+Ng*.003+uEnvDir[i]*.003);diff+=uEnvCol[i].g/PI*nl*step(.003,oc)*vec3(.62,.36,.27)*(1.-thin*.5);}
+ {float dn=clamp(.42-.62*N.y,0.,1.)*smoothstep(1.62,1.40,p.y);diff+=uKeyCol/PI*vec3(.120,.070,.052)*dn;}
  emitSss(spec,diff,min(alb,vec3(.95)),1.-.55*nail-.35*lip,vW);
 #endif
 }` });
