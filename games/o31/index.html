@@ -72,7 +72,7 @@ const cssOK = (L, C, H, a = 1) => { const c = oklch(L, C, H); return `rgba(${rou
 // ═════════════════════════════════════════════════════════════
 
 // 画面（CSSピクセル）と世界（木の高さが約6になる単位）の対応
-const V = { W: 1194, H: 834, dpr: 2, x: 0, Z: 430, by: 640, tilt: 0.1, hy: 600, viewH: 1.9, stage: 0 };
+const V = { W: 1194, H: 834, dpr: 2, x: 0, bx: 0, pan: 0, Z: 430, by: 640, tilt: 0.1, hy: 600, viewH: 1.9, stage: 0 };
 const sx = x => V.W * 0.5 + (x - V.x) * V.Z;
 const sy = y => V.by - y * V.Z;
 const wx = px => (px - V.W * 0.5) / V.Z + V.x;
@@ -408,6 +408,7 @@ class Tree {
     let c = 1 - (1 - this.c0[i]) * 0.72; c = clamp(c + rr(-0.06, 0.06), 0.55, 1);
     const j = this.add(i, a, c, clamp(this.dz[i] * 0.8 + rr(-0.12, 0.12), -0.7, 0.7), this.vig[i] * 0.995);
     this.kM[i] = j;
+    sfxGrow(sx(this.x + X), (this.by + Y) / max(2.2, 0.72 * V.viewH));
     if (this.n > 3 && chance(d.lat * (this.ord[i] > 3 ? 0.6 : 1) * (0.5 + 0.6 * this.lit[i]))) this.branch(i);
     return true;
   }
@@ -922,13 +923,13 @@ function setFruit(T, node, t) {
   for (const f of T.fruits) if (f.node === node) return;
   T.fruits.push({ node, t: clamp(t, 0.35, 1), len: rr(0.05, 0.09), a: rr(-0.2, 0.2), v: 0, grow: 0, rip: 0, sun: T.lit[node], size: rr(0.9, 1.12), rate: rr(0.85, 1.2), dropAt: 2.42 + pow(rnd(), 0.8) * 0.58, hue: rr(-6, 6), x: 0, y: 0, avx: 0, avy: 0, year: W.year, claimed: null });
 }
-const fruitR = f => 0.128 * f.size * (0.25 + 0.75 * f.grow);
-const fruitMassOf = f => FRUIT_MASS * f.size * f.size * pow(0.12 + 0.88 * f.grow, 2.2);
+const fruitR = f => 0.128 * f.size * (0.25 + 0.75 * f.grow) * (f.gold ? 1.35 : 1);
+const fruitMassOf = f => FRUIT_MASS * f.size * f.size * pow(0.12 + 0.88 * f.grow, 2.2) * (f.gold ? 2.6 : 1);
 function stepFruits(T, dt) {
   const s = W.s, dS = W.dS || 0;
   for (let i = T.fruits.length - 1; i >= 0; i--) {
     const f = T.fruits[i];
-    const g = s > 0.5 && s < 3.4 ? sstep(0.72, 2.05, s * f.rate) : 1;
+    const g = f.gold ? 1 : s > 0.5 && s < 3.4 ? sstep(0.72, 2.05, s * f.rate) : 1;
     f.grow += clamp(g - f.grow, -1, dt * 0.25 + dS * 1.2); f.grow = max(f.grow, 0.02);
     f.rip += clamp(sstep(1.75, 2.35, s + 0.18 * (f.sun - 0.5)) - f.rip, 0, dt * 0.5 + dS * 2);
     f.sun += (T.lit[f.node] - f.sun) * dt * 0.05;
@@ -948,6 +949,7 @@ function stepFruits(T, dt) {
     if (f.rip > 0.55 && shk > 24 && chance(dt * min(6, (shk - 24) * 0.09))) fall = true;
     if (f.rip <= 0.55 && shk > 90 && chance(dt * 1.0)) fall = true;
     if (s < 0.5 && f.year < W.year) fall = true;
+    if (f.gold) { fall = false; f.rip = 1; f.year = W.year; }
     if (fall && !f.held) dropFruit(T, f);
   }
 }
@@ -955,7 +957,7 @@ function dropFruit(T, f, vx, vy) {
   const i = T.fruits.indexOf(f);
   if (i >= 0) T.fruits.splice(i, 1);
   const q = clamp(T.q + (chance(0.42) ? rr(-0.62, -0.18) : rr(0.18, 1.1)), CREST + 0.12, 2.3);
-  const o = { x: f.x, y: f.y, vx: vx !== undefined ? vx : T.ovx[f.node] * 0.5 + rr(-0.25, 0.25), vy: vy !== undefined ? vy : T.ovy[f.node] * 0.35, q, rot: f.a, vr: rr(-3, 3), size: f.size, grow: max(f.grow, 0.35), rip: f.rip, sun: f.sun, hue: f.hue, kind: T.dna.fruitKind, dna: T.dna, state: 'fall', t: 0, parent: T, claimed: null, sink: 0 };
+  const o = { x: f.x, y: f.y, vx: vx !== undefined ? vx : T.ovx[f.node] * 0.5 + rr(-0.25, 0.25), vy: vy !== undefined ? vy : T.ovy[f.node] * 0.35, q, rot: f.a, vr: rr(-3, 3), size: f.size, grow: max(f.grow, 0.35), rip: f.rip, sun: f.sun, hue: f.hue, kind: T.dna.fruitKind, dna: T.dna, gold: f.gold, state: 'fall', t: 0, parent: T, claimed: null, sink: 0 };
   fallen.push(o);
   T.sh[f.node] = max(T.sh[f.node], 10);
   onFruitDrop(o);
@@ -1232,11 +1234,11 @@ function stepCamera(dt, snap) {
   }
   need = max(need, (max(-xl, xr) * 2 * 0.90 + 0.4) / asp);
   need = min(need, 10.2);
-  const k = snap ? 1 : damp(need > V.viewH ? 0.42 : 0.2, dt);
+  const k = snap ? 1 : damp(FOREST.voy ? 1.4 : need > V.viewH ? 0.42 : 0.2, dt);
   V.viewH += (need - V.viewH) * k;
   const M = trees.find(t => t.mother) || trees[0];
   const cxw = M ? clamp((M.xmin + M.xmax) * 0.5 * 0.22, -0.9, 0.9) : 0;
-  V.x += (cxw - V.x) * (snap ? 1 : damp(0.25, dt));
+  V.bx += (cxw - V.bx) * (snap ? 1 : damp(0.25, dt)); V.x = V.bx + V.pan;
   V.Z = V.H / V.viewH;
   V.stage = sstep(1.9, 8.8, V.viewH);
   V.tilt = lerp(0.10, 0.40, V.stage);
@@ -1612,8 +1614,18 @@ function buildSpriteAtlas() {
   const BF = [[0.82, 0.13, 350], [0.88, 0.13, 92], [0.76, 0.11, 265], [0.95, 0.02, 95]];
   for (let i = 0; i < 4; i++) sprite('bf' + i, 90, 110, 0.04, 0.5, 84, g => { const [L, C, H] = BF[i]; for (const [dy, s] of [[-1, 1], [1, 0.74]]) { const q = g.createRadialGradient(0.1, 0, 0.05, 0.5, dy * 0.25, 0.75); q.addColorStop(0, cssOK(min(0.98, L + 0.08), C * 0.6, H)); q.addColorStop(0.7, cssOK(L, C, H)); q.addColorStop(1, cssOK(L - 0.18, C * 1.1, H)); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(0.20 * s, dy * 0.55 * s, 0.86 * s, dy * 0.72 * s, 0.96 * s, dy * 0.34 * s); g.bezierCurveTo(0.98 * s, dy * 0.10 * s, 0.5 * s, 0.0, 0, 0); g.fill(); g.fillStyle = cssOK(0.98, 0.02, 95, 0.85); el(g, 0.70 * s, dy * 0.40 * s, 0.075, 0.075); g.fill(); } });
   // 巣・たまご・ひな・うろ
-  sprite('nest', 170, 100, 0.5, 0.75, 78, g => { orb(g, 0, 0, 0.98, 0.36, 0, 0.50, 0.065, 62); g.lineWidth = 0.045; for (let i = 0; i < 60; i++) { const a = -0.2 + i * 0.37, x = 0.92 * cos(a), y = 0.30 * sin(a) * (sin(a) > 0 ? 1 : 0.55); g.strokeStyle = cssOK(0.50 + 0.18 * abs(sin(i * 1.7)), 0.07, 66 + 10 * sin(i)); g.beginPath(); g.moveTo(x - 0.20, y + 0.05 * sin(i * 2.1)); g.quadraticCurveTo(x, y - 0.06, x + 0.22, y + 0.05 * cos(i * 1.3)); g.stroke(); } });
-  sprite('nestIn', 150, 50, 0.5, 0.5, 78, g => { g.fillStyle = cssOK(0.36, 0.045, 55); el(g, 0, 0, 0.78, 0.18); g.fill(); });
+  sprite('nest', 184, 74, 0.5, 0.10, 80, g => {
+    const rim = x => 0.13 * sqrt(max(0, 1 - x * x)), bot = x => 0.13 + 0.56 * pow(max(0, 1 - x * x * 0.98), 0.62);
+    const path = () => { g.beginPath(); g.moveTo(-0.98, 0); for (let i = 0; i <= 24; i++) { const x = -0.98 + 1.96 * i / 24; g.lineTo(x, rim(x)); } for (let i = 24; i >= 0; i--) { const x = -0.98 + 1.96 * i / 24; g.lineTo(x, max(rim(x) + 0.05, bot(x))); } g.closePath(); };
+    g.save(); path(); const q = g.createLinearGradient(0, 0, 0, 0.70); q.addColorStop(0, cssOK(0.70, 0.080, 78)); q.addColorStop(0.55, cssOK(0.58, 0.075, 68)); q.addColorStop(1, cssOK(0.42, 0.060, 55)); g.fillStyle = q; g.fill(); g.clip();
+    for (let i = 0; i < 96; i++) { const v = ((i * 0.618) % 1), x0 = -1.1 + 2.0 * ((i * 0.377) % 1), len = 0.42 + 0.35 * ((i * 0.73) % 1), y = x => lerp(rim(x), bot(x), v), l = 0.80 - 0.30 * v + 0.12 * sin(i * 2.3); g.strokeStyle = cssOK(l, 0.075, 72 + 14 * sin(i * 1.3), 0.85); g.lineWidth = 0.030 + 0.012 * ((i * 0.29) % 1); g.beginPath(); g.moveTo(x0, y(x0) + 0.05 * sin(i)); g.quadraticCurveTo(x0 + len / 2, y(x0 + len / 2) + 0.03, x0 + len, y(x0 + len) - 0.05 * cos(i)); g.stroke(); }
+    g.restore();
+    g.lineWidth = 0.034; for (let i = 0; i < 9; i++) { const x = -0.92 + 1.84 * i / 8, s = x < 0 ? -1 : 1; g.strokeStyle = cssOK(0.74 - 0.10 * (i & 1), 0.080, 76); g.beginPath(); g.moveTo(x - s * 0.18, rim(x * 0.8) + 0.07); g.lineTo(x + s * 0.09, rim(x) - 0.035 * ((i & 1) + 0.4)); g.stroke(); }
+  });
+  sprite('nestIn', 184, 48, 0.5, 0.62, 80, g => {
+    g.fillStyle = cssOK(0.60, 0.075, 70); el(g, 0, 0, 0.98, 0.165); g.fill(); g.fillStyle = cssOK(0.40, 0.055, 55); el(g, 0, 0.025, 0.86, 0.120); g.fill();
+    g.lineWidth = 0.030; for (let i = 0; i < 16; i++) { const a = PI + (i + 0.5) / 16 * PI; g.strokeStyle = cssOK(0.64 + 0.14 * sin(i * 1.9), 0.078, 74); g.beginPath(); g.moveTo(cos(a - 0.10) * 0.97, sin(a - 0.10) * 0.155); g.lineTo(cos(a + 0.12) * 0.93, sin(a + 0.12) * 0.175); g.stroke(); }
+  });
   sprite('egg', 40, 48, 0.5, 0.6, 30, g => { orb(g, 0, 0, 0.52, 0.66, 0, 0.90, 0.045, 215, 0.07, 0.12); g.fillStyle = cssOK(0.70, 0.05, 230, 0.6); for (const [x, y] of [[-0.2, -0.1], [0.15, 0.2], [0.1, -0.35], [-0.1, 0.35]]) { el(g, x, y, 0.05, 0.05); g.fill(); } });
   for (const o of [0, 1]) sprite('chick' + o, 70, 80, 0.5, 0.86, 52, g => {
     orb(g, 0, -0.52, 0.46, 0.46, 0, 0.90, 0.09, 92, 0.06, 0.12); g.strokeStyle = cssOK(0.90, 0.09, 92); g.lineWidth = 0.05; for (const a of [-0.3, 0, 0.3]) { g.beginPath(); g.moveTo(0, -0.94); g.lineTo(sin(a) * 0.22, -1.14); g.stroke(); }
@@ -1696,10 +1708,10 @@ void main(){ vec2 px=vec2(uv.x,1.-uv.y)*uRes; float asp=uRes.x/uRes.y; float h=c
   if(uStar>.01){ for(int k=0;k<2;k++){ float sc=k==0?46.:92.; vec2 g=vec2(uv.x*asp,uv.y)*sc; vec2 id=floor(g); float n=hash(id+float(k)*17.3); if(n>.90){ vec2 q=fract(g)-.5-(vec2(hash(id+3.1),hash(id+7.7))-.5)*.6; float tw=.55+.45*sin(uT*(1.2+3.*hash(id+1.7))+n*90.); float s=exp(-dot(q,q)*(k==0?190.:120.)); rgb+=vec3(.95,.96,1.)*s*tw*uStar*smoothstep(.02,.35,h)*(k==0?1.1:.6)*(.4+.6*fract(n*77.)); } }
     float mw=exp(-pow((uv.y-.62-(uv.x-.5)*.55)*4.2,2.)); rgb+=vec3(.20,.20,.34)*mw*uStar*(.35+.65*noise(uv*vec2(asp,1.)*7.))*.22; }
   if(uAur>.01){ float x=uv.x*asp; float w=.10*sin(x*2.1+uT*.12)+.06*sin(x*4.7-uT*.19)+.03*sin(x*9.+uT*.3); float y=uv.y-.60-w; float ray=.55+.45*noise(vec2(x*22.+uT*.35,uT*.12)); float a=exp(-max(y,0.)*(6.+3.*ray))*smoothstep(-.03,.02,y)*ray; vec3 ac=mix(vec3(.10,.75,.45),vec3(.50,.25,.80),smoothstep(0.,.30,y)); rgb+=ac*a*uAur*.55; }
-  if(uRain>.005){ vec2 q=(px-uAnti)/uRes.y; float R=length(q*vec2(1.,1.02)); float t=(R-.60)/.085; float t2=(R-.79)/.12; vec3 rc=vec3(0.);
-    if(t>0.&&t<1.){ vec3 s=clamp(vec3(1.6-abs(t-1.02)*3.4,1.5-abs(t-.55)*3.6,1.5-abs(t-.14)*4.2),0.,1.); rc=s*smoothstep(0.,.14,t)*smoothstep(1.,.86,t)*.40; }
-    if(t2>0.&&t2<1.){ vec3 s=clamp(vec3(1.6-abs(t2+.02)*3.4,1.5-abs(t2-.45)*3.6,1.5-abs(t2-.86)*4.2),0.,1.); rc+=s*smoothstep(0.,.2,t2)*smoothstep(1.,.8,t2)*.11; }
-    rgb+=rc*uRain*smoothstep(0.,.10,h); }
+  if(uRain>.005){ vec2 q=(px-uAnti)/uRes.y; float R=length(q*vec2(1.,1.02)); float t=(R-.60)/.085; float t2=(R-.79)/.12; float kk=uRain*smoothstep(0.,.10,h);
+    if(t>0.&&t<1.){ float H=mix(5.35,.42,t); float a=smoothstep(0.,.20,t)*smoothstep(1.,.82,t)*kk; rgb=mix(rgb,lab2lin(vec3(.82,.135*cos(H),.135*sin(H))),a*.55)+rgb*a*.10; }
+    if(t2>0.&&t2<1.){ float H=mix(.42,5.35,t2); float a=smoothstep(0.,.25,t2)*smoothstep(1.,.75,t2)*kk; rgb=mix(rgb,lab2lin(vec3(.82,.12*cos(H),.12*sin(H))),a*.16); }
+    rgb+=rgb*smoothstep(.62,.45,R)*kk*.07; }
   o=vec4(enc(rgb)+(hash(px+fract(uT)*13.)-.5)/160.,1.); }`);
 
   // お日さま・お月さま
@@ -1744,7 +1756,7 @@ void main(){ vec2 p=vec2(uv.x*uAsp,1.-uv.y); vec4 acc=vec4(0.);
     `in vec4 v; out vec4 o; uniform vec3 uA,uB; uniform vec4 uP; void main(){ float d=v.z; vec3 c=mix(uA,uB,smoothstep(0.,.22,d)); float n=noise(vec2(v.w*uP.x,d*uP.x*2.6)); float n2=noise(vec2(v.w*uP.x*3.1+9.,d*uP.x*7.)); c*=.93+.10*n+.06*n2; c+=uSunC*exp(-d*38.)*.07*uP.y; c=mix(c,vec3(.80,.86,.96)*(uAmb+uSunC*.55),uGr.y*(.75+.25*n)*uP.w); c=mix(c,uHaze,uP.z+(.25*smoothstep(.0,.25,d))*(1.-uP.z)*.5); o=vec4(enc(c),1.); }`);
 
   // 遠くの森：この木たちの姿を写しとった小さな絵（R:葉 G:枝 B:明るさ）
-  compile('far', `layout(location=0) in vec4 a; layout(location=1) in vec4 b; out vec2 q; out vec4 vb; uniform vec4 uAt; void main(){ vec2 c=vec2(float(gl_VertexID&1),float(gl_VertexID>>1)); float slot=b.x; float sw=sin(uT*1.1+a.x*40.+b.y*9.)*.010*c.y*a.z; vec2 p=vec2(a.x+(c.x-.5)*a.z*uAt.z*(b.w>0.?1.:-1.)+sw,a.y-c.y*a.z); q=(vec2(mod(slot,4.),floor(slot/4.))+vec2(c.x*.96+.02,c.y*.96+.02))/vec2(4.,2.); vb=b; gl_Position=vec4(p.x/uAt.w*2.-1.,1.-p.y*2.,0.,1.); }`,
+  compile('far', `layout(location=0) in vec4 a; layout(location=1) in vec4 b; out vec2 q; out vec4 vb; uniform vec4 uAt; void main(){ vec2 c=vec2(float(gl_VertexID&1),float(gl_VertexID>>1)); float slot=b.x; float sw=sin(uT*1.1+a.x*40.+b.y*9.)*.010*c.y*a.z; vec2 p=vec2(a.x+(c.x-.5)*a.z*uAt.z*(b.w>0.?1.:-1.)+sw,a.y-c.y*a.z); q=(vec2(mod(slot,4.),floor(slot/4.))+vec2(c.x*.96+.02,c.y*.96+.02))/vec2(4.,4.); vb=b; gl_Position=vec4(p.x/uAt.w*2.-1.,1.-p.y*2.,0.,1.); }`,
     `in vec2 q; in vec4 vb; out vec4 o; uniform sampler2D uTex; uniform vec3 uL0,uL1,uW; uniform vec4 uP; void main(){ vec4 t=texture(uTex,q,-.6); float lf=t.r*uP.x; float a=max(lf,t.g*.85); if(a<.02) discard; vec3 lc=mix(uL0,uL1,fract(vb.y*7.3)); lc*=.72+.55*t.b; vec3 c=mix(uW,lc,clamp(lf*1.25,0.,1.)); c=c*(uAmb*.80+uSunC*(.30+.55*t.b)); c=mix(c,vec3(.82,.88,.97)*(uAmb+uSunC*.5),uGr.y*.55*t.b); c=mix(c,uHaze,uP.y); o=vec4(enc(c)*a,a); }`);
 
   // 手前の丘
@@ -1948,12 +1960,12 @@ function initGL() {
   B.leaf = dyn(leafBuf); B.br = dyn(brBuf); B.sp = dyn(spBuf);
   B.grass = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B.grass); gl.bufferData(gl.ARRAY_BUFFER, B.grassData, gl.STATIC_DRAW);
   B.hillA = new Float32Array(3 * 98 * 2 * 4); B.hill = dyn(B.hillA);
-  const gv = []; for (let i = 0; i <= 160; i++) { const x = -10 + 20 * i / 160; gv.push(x, 0, 0, x, 1, 0); } B.gndN = gv.length / 3;
+  const gv = []; for (let i = 0; i <= 440; i++) { const x = -27.5 + 55 * i / 440; gv.push(x, 0, 0, x, 1, 0); } B.gndN = gv.length / 3;
   B.gnd = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B.gnd); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(gv), gl.STATIC_DRAW);
   B.farA = new Float32Array(400 * 8); B.far = dyn(B.farA);
   B.trA = new Float32Array(130 * 2 * 8); B.tr = dyn(B.trA);
   B.vao = gl.createVertexArray(); gl.bindVertexArray(B.vao);
-  fbo('imp', 1024, 512); impClean = true;
+  fbo('imp', 1024, 1024); impClean = true;
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND);
   GLOK = true;
   return true;
@@ -2024,7 +2036,7 @@ function render(dt) {
     T.lfA = at / LEAF_STRIDE; at = T.fol.update(dt, leafBuf, at); T.lfN = T.fol.cAll; T.lfB = T.fol.cBack;
     T.brA = bn; bn = packBranches(T, bn); T.brN = bn - T.brA;
   }
-  at = packLooseLeaves(at); leafEnd = at / LEAF_STRIDE;
+  at = packLooseLeaves(at); leafEnd = at / LEAF_STRIDE; brEnd = bn;
   sceneList();
   gl.bindVertexArray(B.vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, B.leaf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, leafBuf, 0, at);
@@ -2157,15 +2169,16 @@ function drawRays() {
 function drawVignette() { const u = use('vig'); gl.uniform3fv(u.uC, mix3([0.30, 0.34, 0.50], [0.05, 0.05, 0.16], C.nightK)); full(); }
 // 育てた木の姿を小さく写して、遠くの丘に植える
 const impSlots = [];     // slot → {done, dna}
-let impT = 0, leafEnd = 0;
+const impQ = [];         // いますぐ写す木 {T, sl}
+let impT = 0, leafEnd = 0, brEnd = 0;
 function passImpostor() {
-  impT -= 1 / 60;
-  if (impT > 0 && !impClean) return;
-  impClean = false; impT = 2.2;
-  let T = null;
-  for (const c of trees) { if (c.n < 26 || c.pi > 7) continue; const st = impSlots[c.pi]; if (!st || c.n > st.n * 1.12 || W.t - st.t > 60) { T = c; break; } }
+  impT -= 1 / 60; const job = impQ.shift();
+  if (!job && impT > 0 && !impClean) return;
+  let T = null; if (job) T = job.T; else { impClean = false; impT = 2.2; }
+  if (!T) for (const c of trees) { if (c.n < 26 || c.pi > 7) continue; const st = impSlots[c.pi]; if (!st || c.n > st.n * 1.12 || W.t - st.t > 60) { T = c; break; } }
   if (!T) return;
-  const F = FB.imp, sl = T.pi, x0 = (sl % 4) * 256, y0 = floor(sl / 4) * 256;
+  if (job) { T.brA = brEnd; T.brN = packBranches(T, brEnd) - brEnd; gl.bindBuffer(gl.ARRAY_BUFFER, B.br); gl.bufferSubData(gl.ARRAY_BUFFER, brEnd * BR_STRIDE * 4, brBuf, brEnd * BR_STRIDE, T.brN * BR_STRIDE); }
+  const F = FB.imp, sl = job ? job.sl : T.pi, x0 = (sl % 4) * 256, y0 = floor(sl / 4) * 256;
   gl.bindFramebuffer(gl.FRAMEBUFFER, F.f); gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, y0, 256, 256); gl.viewport(x0, y0, 256, 256); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   const hgt = max(T.top * 1.10, (T.xmax - T.xmin) * 1.08), cx = T.x + (T.xmin + T.xmax) / 2, sv = uV.slice();
   uV[0] = 2 / hgt; uV[1] = 2 / hgt; uV[2] = -cx * 2 / hgt; uV[3] = -1 - (T.by - 0.02) * 2 / hgt;
@@ -2242,16 +2255,16 @@ function drawHills() {
   }
 }
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], had = (a, b) => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
-const farLeaf = () => trap(W.s, 0.05, 0.7, 2.55, 2.98);
+const farLeaf = () => trap(W.s, -0.16, 0.22, 2.55, 2.98);
 function farCols() {
-  const s = W.s;
-  if (s < 0.75) { const b = trap(s, 0.08, 0.3, 0.55, 0.8); return [labToLin(mixLab(lch(0.80, 0.15, 122), lch(0.90, 0.07, 355), b)), labToLin(mixLab(lch(0.76, 0.15, 130), lch(0.88, 0.09, 350), b * 0.8))]; }
+  const s = W.s > 3.4 ? W.s - 4 : W.s;
+  if (s < 0.75) { const b = 1 - sstep(0.50, 0.78, s); return [labToLin(mixLab(lch(0.80, 0.15, 122), lch(0.90, 0.07, 355), b)), labToLin(mixLab(lch(0.76, 0.15, 130), lch(0.88, 0.09, 350), b * 0.8))]; }
   if (s < 1.9) return [labToLin(lch(0.66, 0.15, 134)), labToLin(lch(0.60, 0.145, 145))];
   const t = sstep(1.95, 2.5, s); return [labToLin(mixLab(lch(0.66, 0.15, 134), lch(0.78, 0.155, 75), t)), labToLin(mixLab(lch(0.60, 0.145, 145), lch(0.64, 0.175, 42), t))];
 }
 const farTrees = [];      // {k,X,s,slot,g,r,flip}
 function packFar() {
-  const d = B.farA, R = []; let n = 0, any = -1; for (let i = 0; i < 8; i++) if (impSlots[i]) { any = i; break; }
+  const d = B.farA, R = []; let n = 0, any = -1; for (let i = 0; i < 16; i++) if (impSlots[i]) { any = i; break; }
   if (any < 0) return [[0, 0], [0, 0], [0, 0]];
   for (let k = 0; k < 3; k++) {
     const a = n;
@@ -2309,10 +2322,17 @@ function fruitColor(f) {
   return labToRGB([L, r[1] * c - r[2] * s, r[1] * s + r[2] * c]);
 }
 function drawFruit(f, x, y, rot, sc = 1) {
+  if (f.gold) { drawGold(x, y, rot, fruitR(f) * sc, 1); return; }
   const R = fruitR(f) * sc, L = lightAt(x, y, 1.15), c = fruitColor(f), k = f.kind * 1;
   const dl = clamp((W.Lx - x) * 0.02, -0.12, 0.12); void dl;
   spr('f' + k + 'b', x, y, rot, R, R, c[0] * L[0] * 1.08, c[1] * L[1] * 1.08, c[2] * L[2] * 1.08);
   spr('f' + k + 'd', x, y, rot, R, R, L[0], L[1], L[2]);
+}
+// 金の実：じぶんで光る。dir は縦の向き（画面座標で描くときは -1）
+function drawGold(x, y, rot, R, dir) {
+  const p = 0.5 + 0.5 * sin(W.t * 2.3); spr('dot', x, y, 0, R * (5.0 + p), R * (5.0 + p) * dir, 1, 0.90, 0.46, 0.80); spr('dot', x, y, 0, R * (4.2 + p), R * (4.2 + p) * dir, 1, 0.80, 0.34, 0.45 + 0.25 * p, 1);
+  for (let i = 0; i < 2; i++) spr('spark', x, y, W.t * (i ? -0.35 : 0.25) + i * 0.78, R * (3.0 + 0.5 * p), R * (3.0 + 0.5 * p) * dir, 1, 0.86, 0.48, 0.42, 1);
+  spr('f0b', x, y, rot, R, R * dir, 1.42, 1.12, 0.36); spr('f0d', x, y, rot, R, R * dir, 1, 1, 0.92);
 }
 function drawFlora(f) {
   const x = f.x, y = groundY(x, f.q), g = f.g; if (g < 0.02) return;
@@ -2343,13 +2363,14 @@ function sceneList() {
     DL.push({ t: 2, a: b, b: b + 1 });
     const it = bandItems[b]; if (it.length > 1) it.sort((p, q) => p.q - q.q);
     for (const e of it) {
+      if (e.k === 0 && e.o.hidden) continue;
       if (e.k === 0) {
         from = flush(0, from);
         const T = e.o; T.spA = spN;
-        for (const f of T.fruits) if (f.node % 3 === 0) { f.kind = T.dna.fruitKind; drawFruit(f, f.x, f.y, f.a); }
+        for (const f of T.fruits) if (f.node % 3 === 0 && !f.gold) { f.kind = T.dna.fruitKind; drawFruit(f, f.x, f.y, f.a); }
         drawTreeLifeMid(T);
         T.spM = spN - T.spA; T.spB = spN;
-        for (const f of T.fruits) if (f.node % 3 !== 0) { f.kind = T.dna.fruitKind; drawFruit(f, f.x, f.y, f.a); }
+        for (const f of T.fruits) if (f.node % 3 !== 0 || f.gold) { f.kind = T.dna.fruitKind; drawFruit(f, f.x, f.y, f.a); }
         drawTreeLife(T);
         T.spN = spN - T.spB; from = spN;
         DL.push({ t: 1, T });
@@ -2387,7 +2408,7 @@ function sceneList() {
     else if (ty === P_RING) { const c = HUE(PT.hue[i]); spr('ring', x, y, 0, s * (0.3 + k), s * (0.3 + k), c[0], c[1], c[2], (1 - k) * 0.7, 1); }
   }
   from = flush(0, from);
-  drawHint();
+  drawVoyage(); drawHint();
   if (spN > from) DL.push({ t: 5, a: from, b: spN - from });
 }
 // ── 雲 ── さわると雨。葉がぬれて重くなり、しずくが光り、足もとに花が咲く
@@ -2498,6 +2519,8 @@ function choosePerch(b, o = {}) {
     for (const e of birds) if (e !== b && (e.s === 'perch' || e.s === 'fly' && e.g && e.g.T)) { const d = hypot(e.x - X, e.y - Y); if (d < dn) dn = d; if (e.fl === b.fl && d < 1.3) same = 1; }
     if (dn < h * 0.85) q -= 3; q += same * (o.roost || cold ? 1.2 : 0.35);
     for (const e of owls) if (hypot(e.x - X, e.y - Y) < 1.1) q -= 2;
+    for (const e of sqs) if (e.T === T && e.s !== 'home' && hypot(e.x - X, e.y - Y) < 0.48 * CZ()) q -= 2.5;
+    for (const e of nests) if (e !== b.nest && e.T === T && hypot(e.x - X, e.y - Y) < 0.42 * CZ()) q -= 2.5;
     if (b.bad && b.bad.T === T && abs(b.bad.i - i) < 2) q -= 4;
     if (sx(X) > W.sun.x - 70 && sx(X) < W.sun.x + 70 && abs(sy(Y) - W.sun.y) < 70) q -= 1.2;
     if (q > bs) { bs = q; best = { T, node: i, t }; }
@@ -2600,7 +2623,7 @@ function perchBird(b, dt, h) {
   if (cold && W.day > 0.5 && L < 0.42 && u < 0.5) { flyToPerch(b, { naive: 0.2 }); return; }       // 寒い日は、ひなたへ
   if (s > 1.05 && s < 1.9 && W.day > 0.7 && L > 0.85 && u < 0.12) { flyToPerch(b); return; }       // 暑い日は、木かげへ
   // うれた実をつつく
-  if (u < 0.30 && s > 1.6) { let bf = null, bd = 1.0; for (const f of T.fruits) if (f.rip > 0.6 && !f.held) { const d = hypot(f.x - b.x, f.y - b.y); if (d < bd) { bd = d; bf = f; } } if (bf) { if (bd < h * 1.25) { b.dir = sign(bf.x - b.x) || 1; b.eat = 1; bf.v += rr(-3.5, 3.5); sfxPeck(sx(b.x)); b.seed = b.seed || (chance(0.4) ? bf : null); if (chance(0.10)) dropFruit(T, bf); b.next = rr(0.35, 0.9); } else goTo(b, { T, node: bf.node, t: clamp(bf.t - 0.15, 0.1, 1) }); return; } }
+  if (u < 0.30 && s > 1.6) { let bf = null, bd = 1.0; for (const f of T.fruits) if (f.rip > 0.6 && !f.held && !f.gold) { const d = hypot(f.x - b.x, f.y - b.y); if (d < bd) { bd = d; bf = f; } } if (bf) { if (bd < h * 1.25) { b.dir = sign(bf.x - b.x) || 1; b.eat = 1; bf.v += rr(-3.5, 3.5); sfxPeck(sx(b.x)); b.seed = b.seed || (chance(0.4) ? bf : null); if (chance(0.10)) dropFruit(T, bf); b.next = rr(0.35, 0.9); } else goTo(b, { T, node: bf.node, t: clamp(bf.t - 0.15, 0.1, 1) }); return; } }
   if (b.seed && u < 0.55 && farRoom() && b.age > 25) { leaveWithSeed(b); return; }
   if (u < 0.42) { b.dir *= -1; b.tw += rr(-5, 5); }
   else if (u < 0.60) { b.slide = rr(0.08, 0.22) * (chance(0.5) ? 1 : -1); b.hop = 1; }
@@ -2633,7 +2656,10 @@ function sqSeat(s, naive) {      // すわる枝
     const i = 1 + floor(rnd() * (T.n - 1)), t = rr(0.2, 0.9); if (T.wither[i] > 0 || T.L[i] < 0.1) continue; const c = abs(cos(T.ang[i])); if (c < 0.4) continue;
     const est = T.sag(i, t, F).drop * exp(gauss() * 1.5 * naive), Y = T.ty[i]; if (Y < T.top * 0.22) continue;
     const q = -3 * sstep(s.tol * 0.4, s.tol * 1.4, est) + 0.7 * c + 0.7 * abs(T.tx[i] - T.cxm) / (1 + T.top * 0.4) + rnd() * 0.8 + (W.s > 2.8 || W.s < 0.2 ? 1.1 * lgSample(LG.T, T.wpx(i, t), T.wpy(i, t)) : 0);
-    if (q > bs) { bs = q; best = i; bt = t; }
+    const X = T.wpx(i, t), Yw = T.wpy(i, t), z = CZ(); let q2 = q;
+    for (const e of birds) if (e.T === T && hypot(e.x - X, e.y - Yw) < 0.45 * z) q2 -= 1.2; for (const e of owls) if (hypot(e.x - X, e.y - Yw) < 0.85 * z) q2 -= 3;
+    for (const e of nests) if (e.T === T && hypot(e.x - X, e.y - Yw) < 0.5 * z) q2 -= 3; for (const e of sqs) if (e !== s && e.T === T && hypot(e.x - X, e.y - Yw) < 0.6 * z) q2 -= 3;
+    if (q2 > bs) { bs = q2; best = i; bt = t; }
   }
   return best < 0 ? null : [best, bt];
 }
@@ -2647,7 +2673,7 @@ function sqPlan(s) {
     const g = fallen.filter(f => f.state === 'rest' && !f.claimed && !f.byHand && f.sink < 0.1 && abs(f.x) < V.W / V.Z * 0.47);
     if (g.length && chance(0.55)) { const f = pick(g); f.claimed = s; s.want = f; sqDown(s, 'take', f.x, f.q); return; }
     const F = (s.m + 0.5) * GRAV * loadK(T); let best = null, bs = -1e9;
-    for (const f of T.fruits) if (f.rip > 0.55 && !f.held) { const est = T.sag(f.node, f.t, F).drop * exp(gauss() * 1.4 * s.naive), q = -3 * sstep(s.tol * 0.6, s.tol * 1.8, est) + rnd(); if (q > bs) { bs = q; best = f; } }
+    for (const f of T.fruits) if (f.rip > 0.55 && !f.held && !f.gold) { const est = T.sag(f.node, f.t, F).drop * exp(gauss() * 1.4 * s.naive), q = -3 * sstep(s.tol * 0.6, s.tol * 1.8, est) + rnd(); if (q > bs) { bs = q; best = f; } }
     if (best && chance(0.75)) { s.want = best; sqPath(s, best.node, clamp(best.t - 0.1, 0.05, 1), 'pick'); return; }
   }
   if (trees.length > 1 && chance(0.22)) { const M = pick(trees); if (M !== T && M.n > 50) { s.gT = M; sqDown(s, 'climb', M.x, M.q); return; } }
@@ -2676,6 +2702,7 @@ function sqArrive(s) {
   s.s = 'sit'; s.up = 1; s.next = rr(2.2, 6); s.st = 0;
 }
 function stepSquirrel(s, dt) {
+  if (s.T && (s.s === 'run' || s.s === 'sit')) for (const b of birds) if (b.T === s.T && b.s === 'perch' && b.st > 0.6 && !b.nest && hypot(b.x - s.x, b.y - s.y) < 0.33 * CZ() && chance(dt * 7)) { b.fluff = 1; if (flyToPerch(b, { T: b.T, naive: 0.3 })) { b.vy = 1.5; b.vx = (b.x < s.x ? -1 : 1) * 0.8; b.chirp = 1; sfxFlap(sx(b.x), 0.5); } }
   s.st += dt; const l = sqLen(s), sp = (1.1 + 0.22 * V.viewH) * (s.f ? 0.85 : 1);
   s.go -= dt; if (s.go < -0.0) { s.run = !s.run; s.go = s.run ? rr(0.45, 1.5) : rr(0.12, 0.42); if (!s.run) s.look = rr(-0.3, 0.3); }
   if (s.s === 'gnd') {
@@ -2720,7 +2747,8 @@ function sqSeatPos(s, trav, l) {
   const hz = abs(cos(a)), R = T.r[i]; const off = R * sstep(0.15, 0.6, hz), sd = (1 - sstep(0.15, 0.6, hz)) * R * 0.25;
   s.x = T.wpx(i, s.t) + nx * off + sd * s.dir; s.y = T.wpy(i, s.t) + ny * off;
   if (trav === null) { let b = wrapPi(a); if (b > PI / 2) b -= PI; else if (b < -PI / 2) b += PI; s.rot += (b * 0.45 - s.rot) * 0.2; return; }
-  const th = a + trav, c = cos(th); if (abs(c) > 0.18) s.dir = c > 0 ? 1 : -1; const r = wrapPi(s.dir > 0 ? th : th - PI); s.rot += wrapPi(r - s.rot) * 0.35; void l;
+  const th = a + trav, c = cos(th), nd = abs(c) > 0.18 ? (c > 0 ? 1 : -1) : s.dir; if (nd !== s.dir) { s.dir = nd; s.rot = wrapPi(s.rot + PI); }
+  const r = wrapPi(s.dir > 0 ? th : th - PI); s.rot = wrapPi(s.rot + wrapPi(r - s.rot) * 0.35); void l;
 }
 
 // ── ふくろう ── じゅうぶん太く、横に張った枝がないと住まない
@@ -2767,7 +2795,7 @@ function findFork() {
 }
 function newNest(a, b) { const f = findFork(); if (!f) return null; const n = { type: 'nest', T: f.T, node: f.node, t: 1, k: a.k, prog: 0, stage: 0, st: 0, who: [a, b], x: 0, y: 0, ba: 0, cheep: 0, feed: 0, eggs: ri(2, 3), born: W.year }; nests.push(n); a.nest = b.nest = n; a.role = 0; b.role = 1; return n; }
 function stepNest(n, dt) {
-  n.st += dt + (W.dS || 0) * 26; if (n.node >= n.T.n) { n.gone = true; return; } seatPos(n); n.cheep = max(0, n.cheep - dt * 0.8);
+  n.st += dt + (W.dS || 0) * 26; if (n.node >= n.T.n) { n.gone = true; return; } seatPos(n); n.ry = n.y + 0.155 * CZ() * lerp(0.4, 1, min(1, n.prog)); n.cheep = max(0, n.cheep - dt * 0.8);
   const alive = n.who.filter(b => birds.indexOf(b) >= 0);
   if (n.stage === 0 && alive.length && n.prog >= 1) { n.stage = 1; n.st = 0; ring(n.x, n.y + 0.1, 0.5, 0.8, 80); sfxBloom(sx(n.x)); }
   else if (n.stage === 1 && n.st > 16) { n.stage = 2; n.st = 0; n.cheep = 1; burst(n.x, n.y + 0.12, 8, 0.7, 0.10, 70); sfxChick(sx(n.x), 1); }
@@ -2779,8 +2807,8 @@ function stepNest(n, dt) {
 // 巣の仕事：とんで行って、くわえて、もどってくる
 function nestJob(b, dt) {
   const n = b.nest; if (!n || n.stage > 2 || W.night > 0.7) return false;
-  if (b.s === 'fly' && b.g && b.g.job) { const g = b.g, D = hypot(g.x - b.x, (g.ground ? groundY(g.x, g.q) : g.y) - b.y); if (g.job === 'home') { g.x = n.x + (b.role ? 0.10 : -0.10) * CZ(); g.y = n.y + 0.16 * CZ(); if (D < 0.16) { if (n.stage === 0) { n.prog += 0.115; n.T.sh[n.node] = max(n.T.sh[n.node], 8); sfxSoft(sx(b.x)); } else if (n.stage === 2) { n.cheep = 1; n.feed = 1; sfxChick(sx(n.x), 0.7); } b.carry = 0; b.hold = rr(0.7, 1.6) * (n.stage === 1 ? 5 : 1); b.s = 'nest'; b.st = 0; } } return false; }
-  if (b.s === 'nest') { b.st += dt; b.x = n.x + (b.role ? 0.13 : -0.13) * CZ() * (n.stage === 1 && !b.role ? 0 : 1); b.y = n.y + (n.stage === 1 && !b.role ? 0.06 : 0.10) * CZ(); b.dir = b.role ? -1 : 1; b.flap *= exp(-dt * 12); b.lift = 0; b.ba = 0; b.lean *= 0.9; b.chirp = max(0, b.chirp - dt * 3); b.eat = b.st < 0.6 ? 1 - b.st / 0.6 : 0; if (b.st > b.hold) { b.vy = 1.5; const T = n.T; goTo(b, { x: T.x + rr(-2.4, 2.4) * CZ(), q: rr(-0.4, 1.4), ground: 1, job: 'out' }); b.carry = 0; } return true; }
+  if (b.s === 'fly' && b.g && b.g.job) { const g = b.g, D = hypot(g.x - b.x, (g.ground ? groundY(g.x, g.q) : g.y) - b.y); if (g.job === 'home') { g.x = n.x + (b.role ? 0.10 : -0.10) * CZ(); g.y = n.ry + 0.03 * CZ(); if (D < 0.16) { if (n.stage === 0) { n.prog += 0.115; n.T.sh[n.node] = max(n.T.sh[n.node], 8); sfxSoft(sx(b.x)); } else if (n.stage === 2) { n.cheep = 1; n.feed = 1; sfxChick(sx(n.x), 0.7); } b.carry = 0; b.hold = rr(0.7, 1.6) * (n.stage === 1 ? 5 : 1); b.s = 'nest'; b.st = 0; } } return false; }
+  if (b.s === 'nest') { b.st += dt; b.x = n.x + (b.role ? 0.13 : -0.13) * CZ() * (n.stage === 1 && !b.role ? 0 : 1); b.y = n.ry + (n.stage === 1 && !b.role ? -0.055 : 0.012) * CZ(); b.dir = b.role ? -1 : 1; b.flap *= exp(-dt * 12); b.lift = 0; b.ba = 0; b.lean *= 0.9; b.chirp = max(0, b.chirp - dt * 3); b.eat = b.st < 0.6 ? 1 - b.st / 0.6 : 0; if (b.st > b.hold) { b.vy = 1.5; const T = n.T; goTo(b, { x: T.x + rr(-2.4, 2.4) * CZ(), q: rr(-0.4, 1.4), ground: 1, job: 'out' }); b.carry = 0; } return true; }
   if (b.s === 'ground') { b.st += dt; b.y = groundY(b.x, b.q); b.eat = 0.5 + 0.5 * sin(b.st * 9); b.flap = 0; b.lift = 0; b.lean *= 0.9; if (b.st > 1.1) { b.carry = n.stage === 0 ? 1 : n.stage === 2 ? 2 : 0; b.vy = 1.6; goTo(b, { x: n.x, y: n.y, job: 'home' }); } return true; }
   if (b.s === 'perch' && !b.test && b.st > 2.5) { b.vy = 1.2; goTo(b, n.stage === 1 && !b.role ? { x: n.x, y: n.y, job: 'home' } : { x: n.T.x + rr(-2.4, 2.4) * CZ(), q: rr(-0.4, 1.4), ground: 1, job: 'out' }); return true; }
   return false;
@@ -2906,14 +2934,14 @@ function pose(c, x, y, r, d) { c._x = x; c._y = y; c._r = r; c._d = d; c._c = co
 function drawBird(b) {
   const h = birdH(b) * b.z * (1 + 0.05 * b.fluff), k = b.k, air = b.flap > 0.35, L0 = lightAt(b.x, b.y + h * 0.5, 1.15), L = [L0[0], L0[1], L0[2]], D = [L[0] * 0.78, L[1] * 0.80, L[2] * 0.86];
   const fly = b.s === 'fly' && !b.test, bob = b.sleep ? 0.015 * sin(W.t * 1.7 + b.pit * 9) : 0, pitch = fly ? clamp(b.vy * 0.10, -0.35, 0.35) * b.dir : 0;
-  const rot = fly ? pitch : b.ba * 0.30 + b.lean - b.eat * 0.75 * b.dir;
+  const rot = fly ? pitch : b.ba * 0.30 + b.lean - b.eat * 0.24 * b.dir;
   pose(b, b.x, b.y, rot, b.dir);
   const wv = sin(b.ph), wy_ = lerp(-0.75, 1.05, 0.5 + 0.5 * wv);
   part(b, k + 'T', -0.30, 0.30 + bob, 0.32 + b.tail * 0.6 - (fly ? 0.38 : 0), h, 1, fly ? 1.5 : 1, L);
   if (air) part(b, k + 'O', 0.10, 0.60, -0.25, h, 0.95, wy_, D, sat(b.flap * 2));
   part(b, k + 'B', 0, 0, 0, h, 1 + 0.10 * b.sleep, 1 + bob - 0.03 * b.sleep, L);
-  const hx = 0.20 - 0.05 * b.sleep, hy = 0.70 - 0.06 * b.sleep + bob + 0.03 * b.chirp;
-  part(b, k + (b.sleep > 0.5 ? 'S' : 'H'), hx, hy, b.head + 0.32 * b.chirp - 0.55 * b.eat, h, 1, 1, L);
+  const hx = 0.20 - 0.05 * b.sleep + 0.09 * b.eat, hy = 0.70 - 0.06 * b.sleep + bob + 0.03 * b.chirp - 0.15 * b.eat;
+  part(b, k + (b.sleep > 0.5 ? 'S' : 'H'), hx, hy, b.head + 0.32 * b.chirp - 0.95 * b.eat, h, 1, 1, L);
   if (b.carry === 1) spr('fstem', b._x + b._d * h * 0.62, b._y + h * 0.72, PI / 2 * b._d + 0.2, h * 0.7, h * 0.7, 0.62 * L[0], 0.42 * L[1], 0.28 * L[2]);
   else if (b.carry === 2) spr('f2b', b._x + b._d * h * 0.62, b._y + h * 0.70, 0, h * 0.13, h * 0.13, 0.95 * L[0], 0.28 * L[1], 0.25 * L[2]);
   if (air) part(b, k + 'O', 0.04, 0.56, 0, h, 1, wy_, L, sat(b.flap * 2)); else part(b, k + 'W', 0.10, 0.53 + bob, 0.06 + 0.10 * b.fluff, h, 1, 1, L);
@@ -2945,18 +2973,21 @@ function drawOwl(o) {
   part(o, o.open > 0.5 ? 'owH' : 'owS', 0.02, 0.86 + br * 2, o.tilt * 0.8, h, 1, 1, L); void D;
 }
 function drawNest(n) {
-  const k = CZ(), g = min(1, n.prog), w = 0.27 * k * lerp(0.35, 1, g), L0 = lightAt(n.x, n.y + 0.1, 1.1), L = [L0[0], L0[1], L0[2]], y = n.y - 0.02 * k, r = n.ba * 0.25; if (g < 0.05) return;
-  if (g > 0.5) spr('nestIn', n.x, y + 0.075 * k, r, w * 0.95, w, L[0], L[1], L[2]);
-  if (n.stage === 1) for (let i = 0; i < n.eggs; i++) spr('egg', n.x + (i - (n.eggs - 1) / 2) * 0.10 * k, y + 0.085 * k, (i - 1) * 0.2, 0.066 * k, 0.066 * k, L[0], L[1], L[2]);
-  if (n.stage === 2) for (let i = 0; i < n.eggs; i++) { const up = 0.35 + 0.65 * sat(n.cheep * 1.4) , o = n.cheep > 0.15 && sin(W.t * 17 + i * 2) > -0.3 ? 1 : 0; spr('chick' + o, n.x + (i - (n.eggs - 1) / 2) * 0.125 * k, y + (0.02 + 0.045 * up + 0.012 * sin(W.t * 9 + i * 2) * n.cheep) * k, (i - 1) * -0.10 + 0.08 * sin(W.t * 2 + i), 0.135 * k, 0.135 * k * (0.8 + 0.2 * up), L[0], L[1], L[2]); }
-  spr('nest', n.x, y + 0.02 * k, r, w, w, L[0], L[1], L[2]);
-  if (W.snow > 0.3 && n.stage === 3) spr('puff', n.x, y + 0.08 * k, 0, w * 0.75, w * 0.24, L[0], L[1], L[2], W.snow);
+  const k = CZ(), g = min(1, n.prog), w = 0.255 * k * lerp(0.35, 1, g), L0 = lightAt(n.x, n.y + 0.1, 1.2), L = [L0[0], L0[1], L0[2]], y = n.ry || n.y, r = clamp(n.ba, -1, 1) * 0.07; if (g < 0.05) return;
+  spr('nestIn', n.x, y, r, w, w * lerp(0.4, 1, g), L[0], L[1], L[2]);
+  if (n.stage === 1) for (let i = 0; i < n.eggs; i++) spr('egg', n.x + (i - (n.eggs - 1) / 2) * 0.105 * k, y + 0.012 * k, (i - 1) * 0.2, 0.074 * k, 0.074 * k, L[0], L[1], L[2]);
+  if (n.stage === 2) for (let i = 0; i < n.eggs; i++) { const up = 0.35 + 0.65 * sat(n.cheep * 1.4), o = n.cheep > 0.15 && sin(W.t * 17 + i * 2) > -0.3 ? 1 : 0; spr('chick' + o, n.x + (i - (n.eggs - 1) / 2) * 0.125 * k, y + (-0.045 + 0.045 * up + 0.012 * sin(W.t * 9 + i * 2) * n.cheep) * k, (i - 1) * -0.10 + 0.08 * sin(W.t * 2 + i), 0.135 * k, 0.135 * k * (0.8 + 0.2 * up), L[0], L[1], L[2]); }
+}
+function drawNestFront(n) {
+  const k = CZ(), g = min(1, n.prog), w = 0.255 * k * lerp(0.35, 1, g), L = lightAt(n.x, n.y + 0.1, 1.2), y = n.ry || n.y, r = clamp(n.ba, -1, 1) * 0.07; if (g < 0.05) return;
+  spr('nest', n.x, y, r, w, w * lerp(0.4, 1, g), L[0], L[1], L[2]);
+  if (W.snow > 0.3 && n.stage === 3) spr('puff', n.x, y + 0.01 * k, 0, w * 0.85, w * 0.24, L[0], L[1], L[2], W.snow);
 }
 function drawTreeLifeMid(T) {
   if (T.hollow > 0 && T.hollow < T.n) { const i = T.hollow, R = T.r[i], L = lightAt(T.wpx(i, 0.5), T.wpy(i, 0.5)); spr('hollow', T.wpx(i, 0.5), T.wpy(i, 0.5), T.ang[i] - PI / 2, R * 0.72, R * 0.80, L[0], L[1], L[2]); }
 }
 function drawTreeLife(T) {
-  for (const n of nests) if (n.T === T) { for (const b of n.who) if (b.s === 'nest' && n.stage === 1 && !b.role) drawBird(b); drawNest(n); for (const b of n.who) if (b.s === 'nest' && !(n.stage === 1 && !b.role)) drawBird(b); }
+  for (const n of nests) if (n.T === T) { drawNest(n); for (const b of n.who) if (b.s === 'nest' && n.stage === 1 && !b.role) drawBird(b); drawNestFront(n); for (const b of n.who) if (b.s === 'nest' && !(n.stage === 1 && !b.role)) drawBird(b); }
   for (const s of sqs) if (s.T === T) drawSquirrel(s);
   for (const o of owls) if (o.T === T && o.s === 'perch') drawOwl(o);
   for (const b of birds) if (b.T === T && b.s === 'perch') drawBird(b);
@@ -2969,17 +3000,163 @@ function drawFlyers() {
   for (const f of ffs) if (f.q >= 1) drawFF(f);
   for (const b of bflies) { const k = 0.135 * b.sz * lerp(0.72, 1, V.stage), w = b.rest > 0 ? 0.35 + 0.65 * abs(sin(b.ph)) : abs(cos(b.ph)) * 0.92 + 0.08, L = lightAt(b.x, b.y, 1.2), t = b.rest > 0 ? 0.2 : clamp(b.vx * 0.3, -0.5, 0.5); spr('bf' + b.c, b.x, b.y, 0.25 - t, k * w, k, L[0], L[1], L[2]); spr('bf' + b.c, b.x, b.y, -0.25 - t, -k * w, k, L[0] * 0.92, L[1] * 0.92, L[2] * 0.92); }
 }
+// ═════════════════════════════════════════════════════════════
+//  9. 音 ── その場で合成する、やさしい音
+// ═════════════════════════════════════════════════════════════
+//  風が通ると、枝先が左から右へ順に鳴る。音の高さは枝先の高さ。だから、木ごとに曲がちがう。
+const AU = { c: null, skew: 0, n: 0, last: {}, tick: 0 };
+const PENT = [[60, [0, 2, 4, 7, 9]], [55, [0, 2, 4, 7, 9]], [57, [0, 3, 5, 7, 10]], [64, [0, 3, 5, 7, 10]]];
+const CHORD = [[48, 55, 62, 64], [43, 55, 59, 64], [45, 52, 60, 67], [40, 55, 59, 62]];
+const mtof = m => 440 * pow(2, (m - 69) / 12);
+const degF = (d, S) => { const [b, p] = PENT[floor(S === undefined ? W.s : S) & 3]; const o = floor(d / 5); return mtof(b + 12 * o + p[d - o * 5]); };
 
-const SFXLOG = []; const _s = n => (...a) => { if (SFXLOG.length < 500) SFXLOG.push([n, ...a]); };
-const sfxSunGrab=_s('grab'),sfxMoon=_s('moon'),sfxPick=_s('pick'),sfxCloud=_s('cloud'),sfxTouchLeaf=_s('leaf'),sfxSunLaugh=_s('laugh'),sfxSunCome=_s('come'),sfxStar=_s('star'),sfxRustle=_s('rustle'),sfxRelease=_s('release'),sfxKnock=_s('knock'),sfxPop=_s('pop'),sfxSnow=_s('snow'),sfxFlower=_s('flower'),sfxSpin=_s('spin'),sfxCreak=_s('creak'),sfxWind=_s('wind'),sfxBloom=_s('bloom'),sfxPlant=_s('plant'),sfxFlap=_s('flap'),sfxPeck=_s('peck'),sfxChirp=_s('chirp'),sfxLand=_s('land'),sfxOops=_s('oops'),sfxSquirrel=_s('sq'),sfxSoft=_s('soft'),sfxHoot=_s('hoot'),sfxChick=_s('chick'),sfxSeason=_s('season'),sfxThud=_s('thud'),sfxDrip=_s('drip'),sfxFest=_s('fest'),sfxSprout=_s('sprout');
-function audioWake() { }
-function stepAudio() { }
+function audioWake() {
+  if (!AU.c) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    try { buildAudio(new C({ latencyHint: 'interactive' })); } catch (e) { AU.c = null; return; }
+  }
+  if (AU.c.state !== 'running' && AU.c.resume) { const p = AU.c.resume(); if (p && p.catch) p.catch(() => { }); }
+}
+function buildAudio(c) {
+  AU.c = c; const g = v => { const n = c.createGain(); n.gain.value = v; return n; };
+  AU.out = g(0.85); const cmp = c.createDynamicsCompressor(); cmp.threshold.value = -20; cmp.knee.value = 18; cmp.ratio.value = 5; cmp.attack.value = 0.004; cmp.release.value = 0.22;
+  const top = c.createBiquadFilter(); top.type = 'lowpass'; top.frequency.value = 9000; top.Q.value = 0.3;
+  AU.out.connect(top); top.connect(cmp); cmp.connect(c.destination);
+  // ひびき：なだらかに消える雑音から作る
+  const sr = c.sampleRate, L = floor(sr * 2.6), ir = c.createBuffer(2, L, sr);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < L; i++) { const t = i / sr, k = 0.30 + 0.62 * min(1, t * 1.1); lp = lp * k + (Math.random() * 2 - 1) * (1 - k); d[i] = lp * pow(1 - i / L, 2.6) * min(1, t * 90); } }
+  AU.rev = c.createConvolver(); AU.rev.buffer = ir; const rg = g(1.5); AU.rev.connect(rg); rg.connect(AU.out);
+  // 雑音の輪：風・葉・雨
+  const nb = c.createBuffer(1, sr * 3, sr), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; AU.noise = nb;
+  const src = c.createBufferSource(); src.buffer = nb; src.loop = true;
+  const br = (type, f, q, f2) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; src.connect(b); let e = b; if (f2) { const l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = f2; b.connect(l); e = l; } const k = g(0); e.connect(k); k.connect(AU.out); return { b, k }; };
+  AU.wind = br('bandpass', 420, 0.7); AU.leaf = br('highpass', 2200, 0.4, 6500); AU.rain = br('highpass', 900, 0.3, 5200); src.start();
+  // 季節の和音：ごく小さく鳴りつづける
+  AU.padF = c.createBiquadFilter(); AU.padF.type = 'lowpass'; AU.padF.frequency.value = 500; AU.padF.Q.value = 0.4; AU.pad = g(0); AU.padF.connect(AU.pad); AU.pad.connect(AU.out); const ps = g(0.5); AU.pad.connect(ps); ps.connect(AU.rev);
+  AU.pv = CHORD[floor(W.s) & 3].map((m, i) => [-3, 4].map(dt => { const o = c.createOscillator(); o.type = i ? 'triangle' : 'sine'; o.frequency.value = mtof(m); o.detune.value = dt; const k = g(i ? 0.20 : 0.34); o.connect(k); k.connect(AU.padF); o.start(); return o; }));
+  AU.season = floor(W.s) & 3;
+}
+const aNow = () => AU.c.currentTime + AU.skew;
+function gap(name, s) { if (!AU.c) return false; const t = aNow(), l = AU.last[name]; if (l !== undefined && t - l < s && t >= l) return false; AU.last[name] = t; return true; }
+function out(x, vol, send) {       // 左右の位置とひびき
+  const c = AU.c, g = c.createGain(); g.gain.value = vol; let e = g;
+  if (c.createStereoPanner && x !== undefined) { const p = c.createStereoPanner(); p.pan.value = clamp((x / V.W - 0.5) * 1.3, -0.75, 0.75); g.connect(p); e = p; }
+  e.connect(AU.out); if (send) { const s = c.createGain(); s.gain.value = send; e.connect(s); s.connect(AU.rev); }
+  return g;
+}
+function osc(type, f, t, dur, vol, dst, a = 0.004, f2, ft) {
+  if (AU.n > 64) return null;
+  f = min(f, 11000); const c = AU.c, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(max(20, f2), t + (ft || dur));
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dur);
+  o.connect(g); g.connect(dst); o.start(t); o.stop(t + a + dur + 0.03); AU.n++; o.onended = () => { AU.n--; o.disconnect(); g.disconnect(); };
+  return o;
+}
+function hiss(t, dur, vol, dst, type, f, q, a = 0.01, f2) {
+  if (AU.n > 64) return;
+  const c = AU.c, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = AU.noise; b.type = type; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + dur); b.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dur); s.connect(b); b.connect(g); g.connect(dst); s.start(t, Math.random() * 2, dur + a + 0.05); AU.n++; s.onended = () => { AU.n--; s.disconnect(); b.disconnect(); g.disconnect(); };
+}
+// 季節の楽器：春は親指ピアノ、夏は木琴、秋は琴、冬はオルゴール
+function pluck(f, t, vol, x, S) {
+  if (!AU.c || AU.n > 52) return; const k = floor(S === undefined ? W.s : S) & 3, d = clamp(sqrt(420 / f), 0.55, 1.5), o = out(x, vol, k === 3 ? 0.75 : 0.5);
+  if (k === 0) { osc('sine', f, t, 1.15 * d, 1, o); osc('sine', f * 2.002, t, 0.45 * d, 0.22, o); osc('sine', f * 5.42, t, 0.06, 0.16, o, 0.002); }
+  else if (k === 1) { osc('sine', f, t, 0.62 * d, 1, o, 0.003); osc('sine', f * 3.93, t, 0.16 * d, 0.20, o, 0.002); osc('triangle', f * 0.5, t, 0.30, 0.10, o); }
+  else if (k === 2) { osc('triangle', f, t, 1.3 * d, 0.85, o); osc('sine', f * 2.0, t, 0.8 * d, 0.26, o); osc('sine', f * 3.01, t, 0.35 * d, 0.10, o); }
+  else { osc('sine', f * 2, t, 1.6 * d, 0.62, o, 0.002); osc('sine', f * 4.01, t, 0.9 * d, 0.16, o, 0.002); osc('sine', f * 6.8, t, 0.10, 0.08, o, 0.002); osc('sine', f, t, 0.9 * d, 0.30, o); }
+}
+const chime = (f, t, vol, x) => { const o = out(x, vol, 0.9); osc('sine', f, t, 1.5, 1, o, 0.003); osc('sine', f * 2.76, t, 0.55, 0.16, o, 0.002); };
+
+// ── できごとの音 ──
+function sfxSunGrab() { if (!gap('sun', 0.15)) return; const t = aNow(); pluck(degF(5), t, 0.10, W.sun.x); pluck(degF(7), t + 0.07, 0.09, W.sun.x); pluck(degF(9), t + 0.14, 0.07, W.sun.x); }
+function sfxSunLaugh() { if (!gap('laugh', 0.2)) return; const t = aNow(); [7, 9, 8, 10, 12].forEach((d, i) => pluck(degF(d), t + i * 0.085, 0.10, W.sun.x)); const o = out(W.sun.x, 0.035, 0.6); osc('triangle', 520, t, 0.14, 1, o, 0.02, 760); osc('triangle', 600, t + 0.17, 0.16, 1, o, 0.02, 900); }
+function sfxSunCome() { if (!gap('come', 0.2)) return; const t = aNow(); pluck(degF(5), t, 0.07); pluck(degF(8), t + 0.10, 0.07); }
+function sfxMoon(rise) { if (!gap('moon', 0.2)) return; const t = aNow(); (rise ? [2, 5, 7, 9, 12] : [9, 7]).forEach((d, i) => chime(degF(d), t + i * 0.14, 0.055, W.moon.x)); }
+function sfxStar(x) { if (!gap('star', 0.12)) return; const t = aNow(); for (let i = 0; i < 7; i++) chime(degF(16 - i), t + i * 0.06, 0.030 * (1 - i * 0.08), x + i * 40); }
+function sfxSpin(S) { if (!gap('spin', 0.05)) return; const n = floor(((S % 4 + 4) % 1) * 8); pluck(degF(5 + n, S % 4), aNow(), 0.10, W.sun.x, S % 4); }
+function sfxSeason(k) {
+  if (!AU.c) return; const t = aNow() + 0.02, m = [[5, 7, 9, 12], [9, 12, 10, 14], [12, 10, 9, 7], [10, 12, 14, 17]][k]; m.forEach((d, i) => pluck(degF(d, k), t + i * 0.17, 0.085, V.W * (0.35 + 0.1 * i), k));
+  AU.season = k; CHORD[k].forEach((c, i) => AU.pv[i].forEach(o => o.frequency.setTargetAtTime(mtof(c), t, 0.5)));
+}
+function sfxTouchLeaf(x) { if (!gap('leaf', 0.08)) return; hiss(aNow(), 0.16, 0.05, out(x, 1, 0.2), 'bandpass', 4200, 0.7, 0.02); }
+function sfxRustle(v, x) { if (!gap('rus', 0.07)) return; const t = aNow(), o = out(x, 0.13 * v, 0.25); for (let i = 0; i < 4; i++) hiss(t + i * 0.045 * rr(0.7, 1.3), rr(0.05, 0.12), rr(0.5, 1), o, 'bandpass', rr(2600, 5600), 0.9); }
+function sfxCreak(st, x, r) { if (!gap('creak', 0.045)) return; pluck(degF(clamp(floor(st * 9) - (r > 0.05 ? 3 : 0), -3, 14)), aNow(), 0.055, x); }       // 引くほど高くなる
+function sfxRelease(d, x, r) {
+  if (!AU.c) return; const t = aNow(), n = 4 + floor(d * 9), top = 6 + floor(d * 8) - (r > 0.05 ? 3 : 0); hiss(t, 0.30 + 0.25 * d, 0.10 * (0.4 + d), out(x, 1, 0.35), 'bandpass', 1500, 0.6, 0.03, 5200);
+  for (let i = 0; i < n; i++) pluck(degF(top - i + (i & 1 ? 2 : 0)), t + 0.02 + i * 0.052, 0.085 * (1 - i / n * 0.6), x + rr(-120, 120)); const o = out(x, 0.09, 0.4); for (let i = 0; i < 7; i++) hiss(t + 0.08 + i * 0.07, 0.10, 1 - i / 8, o, 'bandpass', rr(2800, 5600), 0.8);
+}
+function sfxKnock(r, x) { if (!gap('knock', 0.08)) return; const t = aNow(), f = 260 - 520 * min(0.22, r), o = out(x, 0.28, 0.3); osc('sine', f, t, 0.13, 1, o, 0.002, f * 0.72); osc('sine', f * 2.6, t, 0.05, 0.3, o, 0.001); osc('sine', f, t + 0.13, 0.12, 0.7, o, 0.002, f * 0.72); }
+function sfxPop(rip) { if (!gap('pop', 0.05)) return; const t = aNow(), o = out(undefined, 0.22, 0.35), f = 330 + 220 * rip; osc('sine', f, t, 0.16, 1, o, 0.003, f * 2.1, 0.07); pluck(degF(9), t + 0.06, 0.08); pluck(degF(12), t + 0.13, 0.07); }
+function sfxPick() { if (!gap('pick', 0.08)) return; const o = out(undefined, 0.10, 0.2); osc('sine', 420, aNow(), 0.10, 1, o, 0.004, 640, 0.06); }
+function sfxThud(x, v, k) { if (!gap('thud', 0.05)) return; const t = aNow(), f = 150 - (k || 0) * 6, o = out(x, 0.20 * (0.35 + v), 0.2); osc('sine', f, t, 0.16, 1, o, 0.004, f * 0.55); hiss(t, 0.05, 0.10, o, 'lowpass', 900, 0.4); }
+function sfxPlant(x) { if (!gap('plant', 0.1)) return; const t = aNow(); hiss(t, 0.14, 0.10, out(x, 1, 0.1), 'lowpass', 700, 0.4, 0.02); pluck(degF(2), t + 0.05, 0.10, x); pluck(degF(5), t + 0.18, 0.09, x); }
+function sfxSprout(x) { if (!gap('sprout', 0.2)) return; const t = aNow(); [0, 2, 4, 5, 7, 9, 12].forEach((d, i) => pluck(degF(d), t + i * 0.075, 0.095, x)); const o = out(x, 0.10, 0.4); osc('sine', 260, t, 0.28, 1, o, 0.03, 780, 0.22); }
+function sfxGrow(x, h) { if (!gap('grow', 0.24)) return; pluck(degF(clamp(floor(h * 12) + 1, 0, 14)), aNow(), 0.026, x); }
+function sfxBloom(x) { if (!gap('bloom', 0.09)) return; AU.bl = ((AU.bl || 0) + pick([1, 2, 2, 3])) % 8; chime(degF(9 + AU.bl), aNow(), 0.032, x); }
+function sfxFlower(x) { if (!gap('flower', 0.10)) return; chime(degF(10 + floor(rnd() * 6)), aNow(), 0.030, x); }
+function sfxDrip(x) { if (!gap('drip', 0.055)) return; const t = aNow(), f = degF(15 + floor(rnd() * 5)), o = out(x, 0.020, 0.8); osc('sine', f, t, 0.22, 1, o, 0.002, f * 1.12, 0.05); }
+function sfxCloud() { if (!gap('cloud', 0.15)) return; const t = aNow(), o = out(undefined, 0.11, 0.4); osc('sine', 300, t, 0.22, 1, o, 0.03, 210); osc('sine', 380, t + 0.11, 0.24, 0.8, o, 0.03, 260); }
+function sfxSnow(x) { if (!gap('snow', 0.08)) return; const t = aNow(); hiss(t, 0.09, 0.09, out(x, 1, 0.15), 'bandpass', 1700, 0.8, 0.01, 900); if (chance(0.4)) chime(degF(12 + floor(rnd() * 4)), t, 0.018, x); }
+function sfxWind(v, x) { if (!gap('swish', 0.35)) return; hiss(aNow(), 0.55 + 0.5 * v, 0.07 + 0.09 * v, out(x, 1, 0.35), 'bandpass', 380, 0.8, 0.18, 900 + 700 * v); }
+// ── 住人の声 ──
+const quiet = () => (W.night > 0.7 ? 0.45 : 1);
+function note(o, f0, f1, t, d, v) { const q = osc('sine', f0, t, d, v, o, 0.010, f1, d * 0.9); void q; }
+function sfxChirp(k, p, x, v) {
+  if (!gap('chirp', 0.10)) return; const t = aNow() + 0.01, o = out(x, 0.050 * v * quiet(), 0.55), b = 1900 * p; AU.cv = (AU.cv || 0) + 1; const z = AU.cv % 3;
+  if (k === 'mejiro') { for (let i = 0; i < 4 + z; i++) note(o, b * (1.10 + 0.16 * (i & 1)), b * (0.92 + 0.10 * (i & 1)), t + i * 0.085, 0.07, 0.8); note(o, b * 1.05, b * 1.35, t + 0.42 + z * 0.08, 0.13, 0.9); }
+  else if (k === 'ao') { [1.45, 1.22, 1.0, 1.12].slice(0, 3 + (z > 0)).forEach((m, i) => note(o, b * m, b * m * 0.94, t + i * 0.19, 0.17, 0.9)); }
+  else if (k === 'koma') { note(o, b * 1.30, b * 1.28, t, 0.20, 0.7); for (let i = 0; i < 9; i++) note(o, b * (0.96 + 0.06 * (i & 1)), b * (0.90 + 0.06 * (i & 1)), t + 0.24 + i * 0.045, 0.038, 0.75); }
+  else if (k === 'enaga') { for (let i = 0; i < 3 + z; i++) note(o, b * 0.98, b * 1.12, t + i * 0.105, 0.055, 0.6); note(o, b * 1.14, b * 0.95, t + 0.36 + z * 0.1, 0.10, 0.6); }
+  else { for (let i = 0; i < 5; i++) note(o, b * 1.25, b * 1.42, t + i * 0.10, 0.06, 0.8); note(o, b * 1.42, b * 1.05, t + 0.52, 0.20, 0.8); }
+}
+function sfxOops(p, x) { if (!gap('oops', 0.15)) return; const t = aNow(), o = out(x, 0.055, 0.4); note(o, 2300 * p, 1350 * p, t, 0.16, 1); note(o, 1500 * p, 2400 * p, t + 0.18, 0.12, 0.9); sfxFlap(x, 0.9); }
+function sfxChick(x, v) { if (!gap('chick', 0.14)) return; const t = aNow(), o = out(x, 0.034 * v, 0.4); for (let i = 0; i < 5; i++) note(o, 2900 + 260 * (i % 3), 3400 + 200 * (i % 3), t + i * 0.085 * rr(0.8, 1.2), 0.05, 0.8); }
+function sfxFlap(x, v) { if (!gap('flap', 0.09)) return; const t = aNow(), o = out(x, 0.09 * v, 0.15); for (let i = 0; i < 4; i++) hiss(t + i * 0.055, 0.035, 1 - i * 0.18, o, 'bandpass', 900 + 160 * i, 0.7, 0.012); }
+function sfxLand(x, m) { if (!gap('land', 0.06)) return; const o = out(x, 0.045, 0.3), f = 300 / (0.7 + 0.5 * m); osc('sine', f * 1.3, aNow(), 0.09, 1, o, 0.003, f); hiss(aNow(), 0.07, 0.5, o, 'bandpass', 3400, 0.8, 0.01); }
+function sfxPeck(x) { if (!gap('peck', 0.10)) return; const t = aNow(), o = out(x, 0.055, 0.2); osc('sine', 980, t, 0.035, 1, o, 0.001, 700); osc('sine', 900, t + 0.09, 0.035, 0.8, o, 0.001, 660); }
+function sfxSoft(x) { if (!gap('soft', 0.12)) return; hiss(aNow(), 0.07, 0.05, out(x, 1, 0.1), 'bandpass', 1500, 0.8, 0.02); }
+function sfxSquirrel(x, v) { if (!gap('sq', 0.15)) return; const t = aNow(), o = out(x, 0.075 * v, 0.25); for (let i = 0; i < 4; i++) osc('triangle', 760 + 90 * (i & 1), t + i * 0.085, 0.045, 1, o, 0.004, 1120 + 60 * i, 0.03); }
+function sfxHoot(x, v) { if (!gap('hoot', 0.5)) return; const t = aNow(), o = out(x, 0.13 * v, 0.7), h = (a, d, f) => { osc('sine', f * 0.94, t + a, d, 1, o, 0.07, f * 1.03, 0.10); osc('triangle', f * 0.94, t + a, d, 0.10, o, 0.07, f * 1.03, 0.10); }; h(0, 0.22, 330); h(0.42, 0.18, 330); h(0.66, 0.55, 312); }
+function sfxFest() { if (!AU.c) return; const t = aNow() + 0.1; [0, 2, 4, 5, 7, 9, 10, 12, 14, 12, 14, 17].forEach((d, i) => { pluck(degF(d), t + i * 0.16, 0.12, V.W * (0.15 + 0.06 * i)); if (i % 3 === 0) chime(degF(d + 5), t + i * 0.16, 0.05); }); [0, 5, 7, 9, 12].forEach(d => pluck(degF(d), t + 2.15, 0.09)); }
+
+function sfxGold(x, v) { if (!gap('gold', 0.3)) return; const t = aNow(); [9, 12, 14, 17].forEach((d, i) => chime(degF(d), t + i * 0.11, 0.040 * v, x)); }
+function sfxVoyage(back) { if (!AU.c) return; const t = aNow(); for (let i = 0; i < 18; i++) { const u = i / 17, d = back ? 15 - floor(u * 10) + (i & 1) * 2 : 1 + floor(u * 12) + (i & 1) * 2; pluck(degF(d), t + 0.15 + i * 0.155, 0.075 * (0.6 + 0.4 * sin(u * PI)), V.W * (back ? 0.8 - 0.6 * u : 0.2 + 0.6 * u)); } hiss(t + 1.4, 2.4, 0.085, out(undefined, 1, 0.5), 'bandpass', 420, 0.7, 1.4, 1300); [9, 12, 14, 16].forEach((d, i) => chime(degF(d, 0), t + 3.5 + i * 0.16, 0.040, V.W * (0.35 + 0.1 * i))); }
+
+// ── 毎コマ：風・葉ずれ・雨・虫の音・枝先のオルゴール ──
+function stepAudio(dt) {
+  if (!AU.c || AU.c.state === 'suspended' && !AU.test) { W.rustleHit = 0; return; }
+  // 突風の先頭が枝先を通りすぎるとき、その枝先が鳴る
+  for (const g of W.gusts) if (g.env > 0.15 && g.amp > 1.2 && g.life > 1) for (const T of trees) {
+    if (T.n < 8) continue; if (!T.chT || W.t - T.chT > 3) pickChimes(T);
+    for (const c of T.chimes) { if (c.i >= T.n) continue; const X = T.x + T.tx[c.i]; if ((g.px - X) * (g.x - X) <= 0 && g.px !== g.x && W.t - c.t > 0.5) { c.t = W.t; pluck(degF(clamp(1 + floor(12 * (T.by + T.ty[c.i]) / max(2.2, 0.72 * V.viewH)), 0, 15)), aNow(), min(0.085, 0.022 + 0.016 * g.amp) * (T.mother ? 1 : 0.6), sx(X)); } }
+  }
+  AU.e = (AU.e || 0) + W.rustleHit; W.rustleHit = 0;
+  if ((AU.tick = (AU.tick + 1) % 4)) return;
+  const t = aNow(), set = (p, v, k) => p.setTargetAtTime(v, t, k);
+  let e = 0, c = 0; for (const T of trees) { const S = W.s > 2.95 && W.s < 3.95 ? 0.12 : 1; for (let i = (frameNo >> 2) % 6; i < T.n; i += 6) { e += min(4, abs(T.Vw[i])) * S; c++; } }
+  e = c ? e / c : 0; const leaf = min(0.075, max(0, e - 0.05) * 0.055 * min(1, c / 40) + min(0.05, AU.e * 0.018)); AU.e *= 0.72;
+  set(AU.leaf.k.gain, leaf * (0.75 + 0.5 * rnd()), 0.06);
+  const w = abs(windAt(V.x, 3, W.t)); set(AU.wind.k.gain, 0.010 + 0.040 * sstep(0.4, 6, w), 0.25); set(AU.wind.b.frequency, 300 + 90 * min(6, w), 0.3); set(AU.rain.k.gain, 0.040 * W.rain, 0.2);
+  set(AU.pad.gain, 0.055 + 0.020 * W.joy - 0.020 * W.night, 1.2); set(AU.padF.frequency, 380 + 900 * W.joy + 260 * W.day, 0.6);
+  // 夏と秋の夜は虫の音、冬の夜は星の音
+  if (W.night > 0.75) {
+    AU.bug = (AU.bug || 0) - dt * 4; if (AU.bug < 0) { if (W.s > 0.9 && W.s < 2.7) { AU.bug = rr(1.1, 2.6); const o = out(rr(0.1, 0.9) * V.W, 0.0095, 0.4), f = pick([2750, 3100, 3450]), n = ri(5, 9); for (let i = 0; i < n; i++) osc('sine', f, t + i * 0.062, 0.042, 1, o, 0.012); } else { AU.bug = rr(2, 5); chime(degF(12 + floor(rnd() * 6)), t, 0.014, rr(0.1, 0.9) * V.W); } }
+  }
+}
+// 木の輪かくから、鳴る枝先を左右のます目ごとにひとつずつえらぶ
+function pickChimes(T) {
+  const B = T.mother ? 11 : 5, w = max(0.2, T.xmax - T.xmin), b = new Array(B).fill(-1); T.chT = W.t;
+  for (let i = 0; i < T.n; i++) if (T.kM[i] < 0) { const k = clamp(floor((T.tx[i] - T.xmin) / w * B), 0, B - 1); if (b[k] < 0 || T.ty[i] > T.ty[b[k]]) b[k] = i; }
+  T.chimes = b.filter(i => i >= 0).map(i => ({ i, t: -9 }));
+}
+document.addEventListener('visibilitychange', () => { if (!AU.c) return; if (document.hidden) { if (AU.c.suspend) AU.c.suspend(); } else if (AU.c.resume) { const p = AU.c.resume(); if (p && p.catch) p.catch(() => { }); } });
 // ═════════════════════════════════════════════════════════════
 //  11. 森がひろがる ── 鳥のはこんだ種、風でとんだ種が、遠くの丘でも育つ
 // ═════════════════════════════════════════════════════════════
 const FAR_MAX = 132, farGap = [0.075, 0.105, 0.150];
+const FOREST = { full: 0, fest: 0, festT: 0, gold: null, goldT: 5, goldAge: 0, voy: null, other: null, land: 0, lands: 1 };
 const farRoom = () => farTrees.length < FAR_MAX;
-function farFree(k, X) { for (const f of farTrees) if (f.k === k && abs(f.X - X) < farGap[k] * 0.8) return false; return true; }
+const farSort = () => farTrees.sort((a, b) => a.k - b.k || a.dy - b.dy);
+function farFree(k, X) { for (const f of farTrees) if (f.k === k && abs(f.X - X) < farGap[k] * (f.home ? 0.5 : 0.8)) return false; return true; }
 function farPick(near) {          // すでに生えている木の近くほど選ばれやすい＝森は群れでひろがる
   for (let t = 0; t < 40; t++) {
     const k = chance(0.42) ? 2 : chance(0.6) ? 1 : 0, src = near || (farTrees.length && chance(0.72) ? pick(farTrees) : null);
@@ -2991,34 +3168,140 @@ function farPick(near) {          // すでに生えている木の近くほど�
 function seedFar(k, X, slot) {
   if (!farRoom()) return null;
   const f = { k, X, s: [0.030, 0.043, 0.062][k] * rr(0.78, 1.28), slot, g: 0.02, r: rnd(), flip: chance(0.5) ? 1 : -1, dy: rr(0, 0.006), rate: rr(0.7, 1.4) };
-  farTrees.push(f); farTrees.sort((a, b) => a.k - b.k || b.dy - a.dy);
+  farTrees.push(f); farSort();
   const x = wx(hillU(k, X) * V.W), y = wy(hillY(k, X) * V.H), z = 1 / V.Z; spark(x, y + 6 * z, 0, 12 * z, 20 * z, 1.1, 90); ring(x, y + 4 * z, 26 * z, 0.9, 95);
   return f;
 }
-let spreadT = 8, FOREST = { full: 0, fest: 0, festT: 0, gold: null };
+let spreadT = 8;
 function stepForest(dt) {
   const grow = dt * 0.020 * (0.35 + 0.65 * W.day) * (W.s < 2.8 ? 1 : 0.2) + (W.dS || 0) * 0.34;
   for (const f of farTrees) if (f.g < 1) f.g = min(1, f.g + grow * f.rate);
   // 大きくなった木は、秋に自分でも種をとばす。森は、しだいに勝手にひろがっていく
   spreadT -= dt * (W.s > 1.8 && W.s < 3 ? 1.6 : 0.5) + (W.dS || 0) * 16;
   if (spreadT < 0) {
-    const big = trees.filter(t => t.n > 90), fr = farTrees.filter(f => f.g > 0.75);
+    const big = trees.filter(t => t.n > 90), fr = farTrees.filter(f => f.g > 0.75 && !f.old);
     spreadT = 26 / (1 + big.length * 0.55 + fr.length * 0.09);
     if (big.length > 1 || fr.length > 3) { const src = fr.length && chance(0.8) ? pick(fr) : null, p = farPick(src); if (p) seedFar(p.k, p.X, src ? src.slot : min(7, pick(big).pi)); }
   }
-  const near = trees.reduce((a, t) => a + (t.mother ? 0 : sstep(8, 70, t.n)), 0) / (TREE_MAX - 1);
-  const goal = sat(0.62 * near + 0.38 * min(1, farTrees.length / 70)); W.forest += (goal - W.forest) * damp(0.5, dt);
-  if (W.forest > 0.93 && !FOREST.full) { FOREST.full = 1; FOREST.fest = 1; FOREST.festT = 0; sfxFest(); }
+  const near = trees.reduce((a, t) => a + (t.mother ? 0 : sstep(8, 70, t.n)), 0) / (TREE_MAX - 1), mine = farTrees.reduce((a, f) => a + (f.old ? 0 : 1), 0);
+  const goal = sat(0.62 * near + 0.38 * min(1, mine / (FOREST.land ? 44 : 64))); W.forest += (goal - W.forest) * damp(0.5, dt);
+  if (W.forest > 0.93 && !FOREST.full && !FOREST.voy) { FOREST.full = 1; FOREST.fest = 1; FOREST.festT = 0; FOREST.goldT = 5; sfxFest(); }
   if (FOREST.fest) stepFest(dt);
+  // 旅立ってきた森は、遠くでときどききらりと光る
+  if (FOREST.other && !FOREST.voy && chance(dt * 0.30)) { const h = farTrees.filter(f => f.home); if (h.length) { const f = pick(h), z = 1 / V.Z, s = farSize(f) * V.H; spark(wx(hillU(f.k, f.X) * V.W + rr(-0.3, 0.3) * s), wy(hillY(f.k, f.X) * V.H - s * rr(0.4, 0.9)), 0, 8 * z, 17 * z, 1.2, rr(50, 100)); } }
+  if (FOREST.voy) stepVoyage(dt); else stepGold(dt);
 }
 // 森ができあがったお祝い：ぜんぶの木に花がさき、鳥がまい、虹がかかる
 function stepFest(dt) {
   const F = FOREST; F.festT += dt; const t = F.festT;
-  if (t < 9) { for (const T of trees) { const f = T.fol; for (let k = 0; k < 14; k++) { const i = floor(rnd() * f.n); if (f.type[i] && !f.dead[i] && T.wpx(f.node[i], 0) - V.x < (t / 5 - 0.8) * V.W / V.Z) { f.cool[i] = 0; f.mag[i] = rr(9, 16); } } } W.rainbow = max(W.rainbow, sstep(1, 4, t) * 0.95 * W.day); if (chance(dt * 9)) burst(V.x + rr(-0.45, 0.45) * V.W / V.Z, rr(1, 7), 4, 0.8, 0.16, rr(0, 360), 60); }
-  if (t > 1 && t < 1 + dt * 1.5) for (const b of birds) if (b.s === 'perch' && !b.nest) takeOff(b, true);
-  if (t > 10) { F.fest = 0; }
+  if (t < 9) {
+    for (const T of trees) { const f = T.fol; for (let k = 0; k < 14; k++) { const i = floor(rnd() * f.n); if (f.type[i] && !f.dead[i] && T.wpx(f.node[i], 0) - V.x < (t / 5 - 0.8) * V.W / V.Z) { f.cool[i] = 0; f.mag[i] = rr(9, 16); } } }
+    W.rainbow = max(W.rainbow, sstep(1, 4, t) * 0.95 * W.day); if (chance(dt * 9)) burst(V.x + rr(-0.45, 0.45) * V.W / V.Z, rr(1, 7), 4, 0.8, 0.16, rr(0, 360), 60);
+  }
+  if (t > 1 && !F.flew) { F.flew = 1; for (const b of birds) if (b.s === 'perch' && !b.nest) takeOff(b, true); }
+  if (t > 10) { F.fest = 0; F.flew = 0; }
 }
 function onSproutTree(T) { const X = T.x, Y = T.by; ring(X, Y + 0.1, 0.55, 1.1, 110); burst(X, Y + 0.15, 9, 0.9, 0.12, 100); sfxSprout(sx(X)); T.sproutT = W.t; }
+
+// ── 金の実 ── 森ができあがると、親の木にひとつだけ実る。重いので、枝がぐっと下がる
+function goldPlace() {
+  const T = trees.find(t => t.mother) || mainTree(); if (!T || T.n < 60) return null; let b = -1, bs = -1e9;
+  for (let i = 2; i < T.n; i++) {
+    if (T.r[i] < 0.0075 || T.r[i] > 0.022 || T.wither[i] > 0) continue;
+    const x = sx(T.wpx(i, 0.9)), y = sy(T.wpy(i, 0.9)); if (x < 80 || x > V.W - 80 || y < 70) continue;
+    const d = T.sag(i, 0.9, 1.7 * GRAV).drop, q = -2.2 * abs(d - 0.30) - 1.4 * abs(T.ty[i] / T.top - 0.52) + 0.6 * abs(T.tx[i] - T.cxm) / (0.4 + T.top * 0.3) + rnd() * 0.5 - (hypot(x - W.sun.x, y - W.sun.y) < 140 ? 1.5 : 0);
+    if (q > bs) { bs = q; b = i; }
+  }
+  return b < 0 ? null : { T, i: b };
+}
+function stepGold(dt) {
+  const F = FOREST; if (!F.full || F.fest) return;
+  if (F.gold) {
+    const f = F.gold; F.goldAge += dt; let on = f.held || fallen.indexOf(f) >= 0; for (const T of trees) if (T.fruits.indexOf(f) >= 0) on = true;
+    if (!on) { const g = fallen.find(e => e.gold); if (g) F.gold = g; else { F.gold = null; F.goldT = 3; } return; }
+    if (chance(dt * 3.2)) { const a = rr(0, TAU), R = fruitR(f) * rr(1.2, 2.4); spark(f.x + cos(a) * R, f.y + sin(a) * R, 0, rr(0.05, 0.3), rr(0.06, 0.12), rr(0.7, 1.3), rr(65, 95)); }
+    F.goldS = (F.goldS || 2) - dt; if (F.goldS < 0) { F.goldS = rr(5, 8); ring(f.x, f.y, 0.7 * CZ(), 1.3, 85); sfxGold(sx(f.x), 0.5); }
+    return;
+  }
+  if ((F.goldT -= dt) > 0 || W.day < 0.4) return;
+  const p = goldPlace(); if (!p) { F.goldT = 3; return; }
+  const T = p.T, f = { node: p.i, t: 0.9, len: 0.08, a: 0, v: 0, grow: 0.05, rip: 1, sun: 1, size: 1.12, rate: 1, dropAt: 99, hue: 0, x: T.wpx(p.i, 0.9), y: T.wpy(p.i, 0.9), avx: 0, avy: 0, year: W.year, claimed: null, gold: true };
+  T.fruits.push(f); F.gold = f; F.goldAge = 0; F.goldS = 1.5; burst(f.x, f.y, 16, 1.0, 0.16, 85, 30); ring(f.x, f.y, 0.9, 1.2, 85); sfxGold(sx(f.x), 1);
+}
+
+// ── 種の旅 ── 金の実は、わたげにのって新しい丘へ。育てた森は、遠くの丘に同じ姿で見えている。さわれば帰れる
+const PANW = 9.5, V_PAN = 1.5, V_SWAP = 3.1, V_LAND = 5.4, V_END = 6.6;
+const farSize = f => f.s * f.g * lerp(1.35, 1, V.stage);
+function pickHome(x, y) {
+  if (!FOREST.other) return false; let d = 1e9;
+  for (const f of farTrees) if (f.home) { const s = farSize(f) * V.H; d = min(d, hypot(hillU(f.k, f.X) * V.W - x, hillY(f.k, f.X) * V.H - s * 0.45 - y) - s * 0.5); }
+  return d < 34;
+}
+function startVoyage(f, back) {
+  const F = FOREST; if (F.voy || back && !F.other) return;
+  for (const id of [...ptrs.keys()]) releaseAt(id, true); hintStop();
+  let x = V.W * 0.5, y = V.H * 0.55; if (f) { x = sx(f.x); y = sy(f.y); const i = fallen.indexOf(f); if (i >= 0) fallen.splice(i, 1); }
+  for (const T of trees) T.fruits = T.fruits.filter(e => !e.gold); F.gold = null; F.goldAge = 0;
+  F.voy = { t: 0, back: !!back, x, y, vx: 0, vy: -60, dna: f ? f.dna : null, dir: back ? -1 : 1, swapped: false, landed: false, tr: null, sc: f ? 1 : 0 };
+  for (const b of birds) if (!b.nest) { if (b.s === 'perch') takeOff(b); b.sleep = 0; b.vy = 1.6; goTo(b, { x: b.x + 30 * F.voy.dir, y: b.y + rr(1, 3), exit: 1 }); }
+  sfxVoyage(!!back);
+}
+const veilOf = v => (v.t < V_SWAP ? sstep(V_SWAP - 0.95, V_SWAP - 0.12, v.t) : 1 - sstep(V_SWAP + 0.25, V_SWAP + 1.35, v.t));
+function stepVoyage(dt) {
+  const v = FOREST.voy, t = (v.t += dt); W.joy = 1; W.sun.idle = min(W.sun.idle, 4);
+  V.pan = v.dir * PANW * (t < V_SWAP ? pow(sat((t - V_PAN) / (V_SWAP - V_PAN)), 2.2) : -pow(1 - sat((t - V_SWAP) / (V_LAND - 0.6 - V_SWAP)), 2.4));
+  if (!v.swapped && t >= V_SWAP) { v.swapped = true; swapLand(v.back, v.dna); }
+  // 種は空をまい、丘の上へおりる
+  const land = t > V_LAND - 1.25, gx = land ? sx(0) : V.W * (0.5 + 0.06 * sin(t * 1.3)), gy = land ? sy(groundY(0, 0)) - 10 : V.H * (0.36 + 0.05 * sin(t * 1.9)), k = land ? 5.2 : 2.6 * sstep(0, 1.0, t) + 0.3;
+  v.vx += ((gx - v.x) * k - v.vx) * damp(5, dt); v.vy += ((gy - v.y) * k - v.vy) * damp(5, dt); v.x += v.vx * dt; v.y += v.vy * dt;
+  if (!v.landed && v.sc) {
+    if (!v.tr || v.tr.dead) { v.tr = { it: [], c: [1.0, 0.84, 0.42] }; trails.push(v.tr); }
+    const L = v.tr.it, l = L[L.length - 1], sh = -V.W * 0.9 * v.dir * dt * (t > V_PAN && t < V_LAND - 1 ? 1 : 0.12); for (const q of L) q.x += sh; if (!l || hypot(l.x - v.x, l.y - v.y) > 6) { L.push({ x: v.x, y: v.y, a: 0.7, c: v.tr.c }); if (L.length > 70) L.shift(); }
+    if (chance(dt * 26)) { const z = 1 / V.Z; spark(wx(v.x + rr(-14, 14)), wy(v.y + rr(-14, 14)), rr(-60, 20) * z * v.dir, rr(-50, 20) * z, rr(9, 18) * z, rr(0.6, 1.1), rr(60, 100)); }
+  }
+  if (!v.landed && t >= V_LAND) { v.landed = true; const M = trees.find(T => T.hidden); if (M) { M.hidden = false; onSproutTree(M); puff(M.x, M.by + 0.03, 0.25, 0.6); } else sfxSprout(V.W / 2); }
+  if (t > V_END) { V.pan = 0; FOREST.voy = null; saveGame(); }
+}
+// いまの森をしまって、つぎの丘（または、あずけてある森）と入れかえる
+function swapLand(back, dna) {
+  const F = FOREST, cur = packLand(), X0 = homeSpot(), H = homeCluster(X0), far = farTrees.filter(f => !f.home).map(f => Object.assign({}, f, { slot: f.slot & 7 | 8, old: 1, g: max(f.g, 0.3) }));
+  impQ.length = 0; for (const T of trees) if (T.pi < 8 && T.n > 12) impQ.push({ T, sl: 8 + T.pi });
+  for (let i = 0; i < 8; i++) { impSlots[i + 8] = impSlots[i]; impSlots[i] = undefined; }
+  clearLife(); const to = F.other;
+  if (back && to) { unpackLand(to); for (let i = farTrees.length - 1; i >= 0; i--) if (farTrees[i].home) farTrees.splice(i, 1); for (const T of trees) impQ.push({ T, sl: T.pi }); }
+  else {
+    F.lands++; F.land = F.lands - 1; setLand(F.land); newGame(dna ? childDNA(dna) : undefined); trees[0].hidden = true;
+    farTrees.length = 0; for (const f of far) if (f.k < 2 && chance(0.62)) farTrees.push(f);
+    F.full = 0; F.fest = 0;
+    if (W.elev < 0.16) { W.sun.x = V.W * 0.27; W.sun.y = V.H * 0.27; W.sun.px = W.sun.x; W.sun.py = W.sun.y; }
+    TOUCH.sun = min(TOUCH.sun, 1);
+  }
+  const X1 = homeSpot(); for (const h of H) { h.X += X1 - X0; farTrees.push(h); } farSort(); F.other = cur; F.gold = null; F.goldT = 6;
+  V.viewH = min(10.2, V.viewH * 1.35);
+}
+const HILL_PH = HILLS.map(h => h.ph);
+function setLand(id) { HILLS.forEach((h, k) => { h.ph = HILL_PH[k] + id * [1.7, 2.3, 1.13][k]; }); }
+// 旅立ってきた森が見える場所：いちばん手前の丘の、こんもりした所
+function homeSpot() { let b = 0.8, by = 9; for (let i = 0; i < 24; i++) { const X = (i & 1 ? 1 : -1) * (0.55 + 0.042 * i), y = hillY(2, X); if (y < by) { by = y; b = X; } } return b; }
+function homeCluster(X0) {
+  const M = trees.find(t => t.mother) || trees[0], hm = max(0.6, M.top), out = [];
+  for (const T of trees) { if (T.pi > 7 || T.n < 8) continue; const hgt = max(T.top * 1.10, (T.xmax - T.xmin) * 1.08); out.push({ k: 2, X: X0 + T.x * 0.062, s: clamp(0.150 * hgt / hm, 0.03, 0.19) * lerp(0.35, 1, sstep(10, 200, M.n)), slot: 8 + T.pi, g: 1, r: T.dna.hAut1 / 97 % 1, flip: 1, dy: 0.004 + (T.q + 1) * 0.004, rate: 1, old: 1, home: 1 }); }
+  if (!out.length) out.push({ k: 2, X: X0, s: 0.045, slot: 8, g: 1, r: 0.5, flip: 1, dy: 0.004, rate: 1, old: 1, home: 1 });
+  return out;
+}
+function clearLife() { birds.length = sqs.length = owls.length = nests.length = bflies.length = 0; for (const p of ptrs.values()) p.mode = 'none'; }
+// 雲をくぐりぬけるあいだに、丘が入れかわる（画面座標で描く）
+function drawVoyage() {
+  const v = FOREST.voy; if (!v) return; const a = veilOf(v), g = W.gold, n = C.nightK, c = mix3(mix3([1.0, 0.985, 0.955], [1.0, 0.88, 0.78], g * 0.85), [0.46, 0.50, 0.68], n);
+  if (a > 0.004) {
+    const it = []; for (let i = 0; i < 15; i++) {
+      const R = V.H * (0.34 + 0.20 * n1tab[i * 7 + 3]), sp = 1.5 + 0.9 * n1tab[i * 5 + 1], u = ((i * 0.618 + (v.t - V_SWAP) * sp * 0.5) % 1 + 1) % 1, x = v.dir > 0 ? V.W + R - u * (V.W + 2 * R) : -R + u * (V.W + 2 * R), y = V.H * (0.02 + 0.98 * ((i * 0.377 + 0.2) % 1)); it.push([x, y, i, R]);
+    }
+    const R = V.W * 1.5; for (const q of it) spr('puff', q[0], q[1], q[2], q[3] * 1.5, -q[3], c[0], c[1], c[2], min(1, a * 1.6));
+    spr('snow', V.W / 2, V.H * 0.42, 0, R, -R, c[0] * 0.90, c[1] * 0.94, c[2] * 1.0, sstep(0.35, 1, a)); for (const q of it) spr('puff', q[0], q[1] + V.H * 0.1, q[2] + 1, q[3] * 1.7, -q[3] * 1.1, c[0], c[1], c[2], sstep(0.5, 1, a) * 0.95);
+  }
+  if (v.sc && !v.landed) { const s = 21 * (1 + 0.05 * sin(v.t * 5)), tilt = clamp(v.vx * 0.0012, -0.35, 0.35); spr('fluff', v.x, v.y - s * 1.1, tilt, 58, -58, 1, 0.97, 0.86, sstep(0.2, 0.9, v.t)); drawGold(v.x, v.y, tilt, s, -1); }
+}
 // ═════════════════════════════════════════════════════════════
 //  12. さわる：太陽・月・枝・実・どうぶつ・雲・地面・空
 // ═════════════════════════════════════════════════════════════
@@ -3032,7 +3315,7 @@ function pickFruit(x, y) {
   let best = null, bd = 1e9;
   for (const T of trees) for (const f of T.fruits) {
     if (f.grow < 0.3) continue;
-    const d = hypot(sx(f.x) - x, sy(f.y) - y) - fruitR(f) * V.Z;
+    const d = hypot(sx(f.x) - x, sy(f.y) - y) - fruitR(f) * V.Z - (f.gold ? 26 : 0);
     if (d < bd) { bd = d; best = { f, T, d }; }
   }
   for (const f of fallen) {
@@ -3085,6 +3368,8 @@ function pressAt(id, x, y, ghost) {
   ptrs.set(id, p);
   if (!ghost) { TOUCH.last = W.t; TOUCH.n++; hintStop(); }
   const S = W.sun;
+  if (FOREST.voy) { p.mode = 'none'; return p; }
+  if (FOREST.gold) { const g = pickFruit(x, y); if (g && g.f.gold) { p.mode = 'fruit'; p.f = g.f; p.T = g.T; if (g.T) grabFruit(p, g, x, y); else p.f.state = 'held'; return p; } }
   if (!S.held && pickSun(x, y)) {
     p.mode = 'sun'; p.ox = S.x - x; p.oy = S.y - y; S.held = S.dragged = true; S.fly = null; orbit.init = false; S.pop = 1; sfxSunGrab();
     return p;
@@ -3094,12 +3379,13 @@ function pressAt(id, x, y, ghost) {
   const fr = pickFruit(x, y);
   if (fr) {
     p.mode = 'fruit'; p.f = fr.f; p.T = fr.T;
-    if (fr.T) { p.f.held = true; p.g = makeGrab(fr.T, fr.f.node, fr.f.t, x, y); p.g.K *= 0.5; p.g.ox = p.g.oy = 0; p.g.x = fr.T.px[fr.f.node] + (fr.T.tx[fr.f.node] - fr.T.px[fr.f.node]) * fr.f.t; p.g.y = fr.T.py[fr.f.node] + (fr.T.ty[fr.f.node] - fr.T.py[fr.f.node]) * fr.f.t; p.gx0 = p.g.x; p.gy0 = p.g.y; }
+    if (fr.T) grabFruit(p, fr, x, y);
     else { p.f.state = 'held'; p.f.claimed = null; p.f.vx = p.f.vy = 0; sfxPick(); }
     return p;
   }
   const ground = y > sy(groundY(wx(x), CREST)) + 6;
   let br = pickBranch(x, y, 30);
+  if (!br && pickHome(x, y)) { p.mode = 'home'; return p; }
   const cl = br ? null : pickCloud(x, y);
   if (cl) { p.mode = 'cloud'; p.c = cl; p.ox = cl.x * V.H - x; p.oy = cl.y * V.H - y; cl.held = true; sfxCloud(); return p; }
   if (!br) br = pickBranch(x, y, ground ? 40 : 72);
@@ -3107,6 +3393,10 @@ function pressAt(id, x, y, ghost) {
   p.mode = ground ? 'ground' : 'sky';
   if (p.mode === 'ground') touchGround(p, true);
   return p;
+}
+function grabFruit(p, fr, x, y) {
+  const T = fr.T, i = fr.f.node, t = fr.f.t; p.f.held = true; const g = p.g = makeGrab(T, i, t, x, y);
+  g.K *= 0.5; g.ox = g.oy = 0; p.gx0 = g.x = T.px[i] + (T.tx[i] - T.px[i]) * t; p.gy0 = g.y = T.py[i] + (T.ty[i] - T.py[i]) * t;
 }
 function startBranch(p, br) {
   p.mode = 'branch'; p.T = br.T; p.g = makeGrab(br.T, br.i, br.t, p.x, p.y); p.i0 = br.i; p.thick = br.T.r[br.i];
@@ -3126,6 +3416,7 @@ function releaseAt(id, cancel) {
   else if (p.mode === 'fruit') releaseFruit(p, tap);
   else if (p.mode === 'cloud') { p.c.held = false; p.c.rain = max(p.c.rain, tap ? 4.2 : 2.4); if (!p.ghost) TOUCH.rain++; }
   else if (p.mode === 'branch') releaseBranch(p, tap);
+  else if (p.mode === 'home') { if (!cancel && p.moved < 40) startVoyage(null, true); }
   else if (p.mode === 'sky' && tap) tapSky(p);
   if (!p.ghost) TOUCH.last = W.t;
 }
@@ -3197,16 +3488,17 @@ function popFruit(p) {
   const T = p.T, f = p.f; dropGrab(T, p.g); f.held = false;
   const o = dropFruit(T, f, 0, 0); o.state = 'held'; p.f = o; p.T = null; p.g = null;
   shakeSub(T, f.node, 34); T.w[f.node] += rr(-2, 2);
-  burst(o.x, o.y, 7, 70 / V.Z, 15 / V.Z, 80, 50); sfxPop(o.rip); if (!p.ghost) TOUCH.fruit = (TOUCH.fruit || 0) + 1;
+  burst(o.x, o.y, o.gold ? 18 : 7, 70 / V.Z, 15 / V.Z, 80, 50); sfxPop(o.rip); if (o.gold) { startVoyage(o); return; } if (!p.ghost) TOUCH.fruit = (TOUCH.fruit || 0) + 1;
 }
 function releaseFruit(p, tap) {
   const f = p.f;
   if (p.T) {     // まだ枝についている
     dropGrab(p.T, p.g); f.held = false; f.v += rr(-3, 3); shakeSub(p.T, f.node, 14); sfxRustle(0.25, p.x);
-    if (tap && f.rip > 0.35) { const o = dropFruit(p.T, f); o.vy = 0.4; sfxPop(o.rip); }
+    if (tap && f.rip > 0.35) { const o = dropFruit(p.T, f); o.vy = 0.4; sfxPop(o.rip); if (o.gold) startVoyage(o); }
     return;
   }
   if (f.state !== 'held') return;
+  if (f.gold) { startVoyage(f); return; }
   const k = 1 / V.Z, R = fruitR(f), x = clamp(f.x, V.x - V.W * k * 0.46, V.x + V.W * k * 0.46), qy = (G(x) - (f.y - R * 0.86)) / V.tilt;
   f.x = x; f.t = 0; f.sink = 0; f.wait = rr(1.6, 2.6); f.state = 'fall'; f.byHand = true;
   if (qy > CREST + 0.1) { f.q = clamp(qy, CREST + 0.12, 2.6); f.vx = f.vy = 0; if (abs(p.vx) < 260) { f.state = 'rest'; puff(f.x, groundY(f.x, f.q) + 0.03, 26 * k, 0.5); sfxPlant(p.x); } else f.vx = clamp(p.vx * k * 0.35, -1.5, 1.5); }
@@ -3331,6 +3623,7 @@ function hintStop() { if (hint.on) { releaseAt(-1, true); hint.on = null; } hint
 function hintPick() {
   const S = W.sun, sunUp = W.elev > 0.08 && S.x > 60 && S.x < V.W - 60, M = trees.find(t => t.mother) || trees[0], big = M && M.n > 45;
   if (!sunUp && W.elev > -0.05) return null;
+  if (FOREST.gold && FOREST.goldAge > 9) return 'gold';
   if (sunUp && TOUCH.sun < 2) return 'sun';
   if (big && TOUCH.pull < 2) return 'pull';
   if (sunUp && M && M.n > 70 && TOUCH.spin < 0.8) return 'spin';
@@ -3339,6 +3632,7 @@ function hintPick() {
 }
 function stepHint(dt) {
   const H = hint;
+  if (FOREST.voy) { H.a = max(0, H.a - dt * 2.5); H.wait = 8; return; }
   let busy = false; for (const p of ptrs.values()) if (!p.ghost) busy = true;
   if (!H.on) {
     H.a = max(0, H.a - dt * 2.5);
@@ -3348,6 +3642,7 @@ function stepHint(dt) {
     H.on = k; H.t = 0; H.down = false; H.shown++;
     const S = W.sun;
     if (k === 'sun' || k === 'spin') { H.x0 = S.x + 8; H.y0 = S.y + 14; }
+    else if (k === 'gold') { const f = FOREST.gold; H.x0 = sx(f.x); H.y0 = sy(f.y); H.dir = 1; }
     else if (k === 'cloud') { const c = clouds.reduce((a, b) => abs(b.x * V.H - V.W / 2) < abs(a.x * V.H - V.W / 2) ? b : a); H.c = c; H.x0 = clamp(c.x * V.H, 60, V.W - 60); H.y0 = c.y * V.H + 8; }
     else { const T = trees.find(t => t.mother) || trees[0]; let b = -1, bs = -1; for (let i = 0; i < T.n; i++) { const s = (T.r[i] > 0.014 && T.r[i] < 0.035 ? 1 : 0) * abs(T.tx[i] - T.cxm) * (T.ty[i] > T.top * 0.35 ? 1 : 0.4) * rr(0.7, 1); if (s > bs) { bs = s; b = i; } } if (b < 0) { H.on = null; H.wait = 6; return; } H.T = T; H.i = b; H.x0 = sx(T.wpx(b, 0.8)); H.y0 = sy(T.wpy(b, 0.8)); H.dir = T.tx[b] > T.cxm ? 1 : -1; }
     return;
@@ -3356,6 +3651,7 @@ function stepHint(dt) {
   const near = 0.8, S = W.sun;
   let x = H.x0, y = H.y0, end = 0;
   if (H.on === 'pull' && !H.down && H.i < H.T.n) { x = H.x0 = sx(H.T.wpx(H.i, 0.8)); y = H.y0 = sy(H.T.wpy(H.i, 0.8)); }
+  if (H.on === 'gold') { const f = FOREST.gold; if (!f) { hintStop(); return; } if (!H.down) { x = H.x0 = sx(f.x); y = H.y0 = sy(f.y); } }
   if (H.on === 'cloud' && !H.down) { x = H.x0 = clamp(H.c.x * V.H, 60, V.W - 60); }
   const ap = sstep(0, near, t);
   if (t < near) { H.x = x + (1 - ap) * 90; H.y = y + (1 - ap) * 120; H.press = 0; return; }
@@ -3364,6 +3660,7 @@ function stepHint(dt) {
   const u = t - near;
   if (H.on === 'sun') { const w = sstep(0.25, 3.2, u), d = H.x0 < V.W * 0.5 ? 1 : -1, X1 = V.W * (0.5 + 0.26 * d); x = lerp(H.x0, X1, w); y = H.y0 + (V.H * 0.25 - H.y0) * w - sin(w * PI) * V.H * 0.07; end = 3.7; }
   else if (H.on === 'spin') { const w = sstep(0.2, 4.4, u) * TAU * 1.45, R = V.H * 0.17, cx = H.x0, cy = H.y0 < V.H * 0.36 ? H.y0 + R : H.y0 - R, s = cy > H.y0 ? -PI / 2 : PI / 2; x = cx + R * cos(s + w); y = cy + R * sin(s + w); end = 4.8; }
+  else if (H.on === 'gold') { y = H.y0 + 30 * sin(u * 3.2) * sin(u * 3.2); end = 2.4; }
   else if (H.on === 'pull') { const w = sstep(0.15, 1.3, u); x = H.x0 + H.dir * 46 * w; y = H.y0 + 135 * w; end = 1.75; }
   else { end = 1.6; }
   moveAt(-1, x, y); H.x = x; H.y = y;
@@ -3398,51 +3695,61 @@ const SV_F = ['a0', 'c0', 'dz', 'g', 'he', 'L', 'LT', 'LF', 'r', 'rT', 'vig', 'l
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); };
 const unb64 = t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
 const r4 = v => round(v * 1e4) / 1e4;
-function saveGame() {
-  if (!SAVE_ON || !trees.length) return false;
-  try {
-    const o = { v: 1, S: W.S, year: W.year, sx: W.sun.x / V.W, sy: W.sun.y / V.H, vh: V.viewH, full: FOREST.full, forest: W.forest, land: FOREST.land || 0, touch: [TOUCH.sun, TOUCH.pull, TOUCH.spin, TOUCH.rain], snow: W.snow };
-    o.trees = trees.map(T => {
-      const n = T.n, f = new Float32Array(n * SV_F.length), q = new Int16Array(n * SV_I.length);
-      SV_F.forEach((k, j) => { for (let i = 0; i < n; i++) f[j * n + i] = T[k][i]; }); SV_I.forEach((k, j) => { for (let i = 0; i < n; i++) q[j * n + i] = T[k][i]; });
-      return { n, x: T.x, q: T.q, dna: T.dna, cap: T.cap, m: T.mother ? 1 : 0, reach: T.reach, vig: T.vigor, ns: T.nodeScale, pi: T.pi, ga: T.gAge, h: T.hollow, f: b64(new Uint8Array(f.buffer)), i: b64(new Uint8Array(q.buffer)) };
-    });
-    o.flora = flora.map(f => [r4(f.x), r4(f.q), f.kind, r4(f.size), r4(f.hue)]);
-    o.seed = seedlings.map(s => ({ x: r4(s.x), q: r4(s.q), dna: s.dna }));
-    o.far = farTrees.map(f => [f.k, r4(f.X), r4(f.s), f.slot, r4(f.g), r4(f.r), f.flip, r4(f.dy), r4(f.rate || 1), f.old ? 1 : 0]);
-    o.nests = nests.map(n => [trees.indexOf(n.T), n.node, n.k, n.eggs]);
-    localStorage.setItem(SAVE_KEY, JSON.stringify(o));
-    return true;
-  } catch (e) { return false; }
+function packTree(T) {
+  const n = T.n, f = new Float32Array(n * SV_F.length), q = new Int16Array(n * SV_I.length);
+  SV_F.forEach((k, j) => { for (let i = 0; i < n; i++) f[j * n + i] = T[k][i]; }); SV_I.forEach((k, j) => { for (let i = 0; i < n; i++) q[j * n + i] = T[k][i]; });
+  return { n, x: T.x, q: T.q, dna: T.dna, cap: T.cap, m: T.mother ? 1 : 0, reach: T.reach, vig: T.vigor, ns: T.nodeScale, pi: T.pi, ga: T.gAge, h: T.hollow, f: b64(new Uint8Array(f.buffer)), i: b64(new Uint8Array(q.buffer)) };
 }
+function unpackTree(s) {
+  const n = s.n; if (!(n > 0 && n <= s.cap + 24 && s.cap <= 430)) throw new Error('tree');
+  const U = new Tree({ x: s.x, q: s.q, dna: s.dna, mother: !!s.m, cap: s.cap, reach: s.reach, vigor: s.vig, nodeScale: s.ns });
+  U.pi = s.pi; U.gAge = s.ga; U.by = groundY(s.x, s.q); if (s.h !== undefined && s.h !== null) U.hollow = s.h;
+  const f = new Float32Array(unb64(s.f).buffer), q = new Int16Array(unb64(s.i).buffer); if (f.length !== n * SV_F.length || q.length !== n * SV_I.length) throw new Error('size');
+  SV_F.forEach((k, j) => { for (let i = 0; i < n; i++) { const v = f[j * n + i]; if (!isFinite(v)) throw new Error('nan'); U[k][i] = v; } });
+  SV_I.forEach((k, j) => { for (let i = 0; i < n; i++) U[k][i] = q[j * n + i]; });
+  for (let i = 0; i < n; i++) if (U.par[i] >= i || U.kM[i] >= n || U.kL[i] >= n) throw new Error('order');
+  U.n = n; for (let i = 0; i < n; i++) { U.th[i] = U.w[i] = U.snow[i] = U.lm[i] = U.sh[i] = U.wither[i] = 0; U.lt[i] = 1; U.litN[i] = U.aoN[i] = 1; }
+  U.fol.n = 0; for (let i = 0; i < n; i++) U.fol.sprout(i, i + 1); U.prep(); U.step(1 / 240); U.step(1 / 240);
+  let top = 0.1, a = 0, b = 0; for (let i = 0; i < n; i++) { top = max(top, U.ty[i]); a = min(a, U.tx[i]); b = max(b, U.tx[i]); } U.top = top; U.xmin = a; U.xmax = b; U.cym = top * 0.5;
+  return U;
+}
+// ひとつの丘ぜんぶ（木・花・芽・遠くの木・巣・季節）
+function packLand() {
+  return {
+    S: W.S, sx: W.sun.x / V.W, sy: W.sun.y / V.H, vh: V.viewH, full: FOREST.full, forest: W.forest, land: FOREST.land, snow: W.snow, trees: trees.map(packTree),
+    flora: flora.map(f => [r4(f.x), r4(f.q), f.kind, r4(f.size), r4(f.hue)]), seed: seedlings.map(s => ({ x: r4(s.x), q: r4(s.q), dna: s.dna })),
+    far: farTrees.map(f => [f.k, r4(f.X), r4(f.s), f.slot, r4(f.g), r4(f.r), f.flip, r4(f.dy), r4(f.rate || 1), f.old ? 1 : 0, f.home ? 1 : 0]),
+    nests: nests.map(n => [trees.indexOf(n.T), n.node, n.k, n.eggs]),
+  };
+}
+function unpackLand(o) {
+  const L = o.trees.map(unpackTree); if (!L.length) throw new Error('empty');
+  newGame(L[0].dna); trees.length = 0; for (const T of L) trees.push(T); trees.sort((a, b) => a.q - b.q);
+  FOREST.land = o.land || 0; setLand(FOREST.land); FOREST.full = o.full ? 1 : 0; FOREST.fest = 0; FOREST.goldT = 5;
+  W.S = +o.S || 0.06; W.year = floor(W.S / 4); W.s = W.S - W.year * 4; W.forest = +o.forest || 0; W.snow = +o.snow || 0; V.viewH = clamp(+o.vh || 1.72, 1.72, 10.2);
+  W.sun.x = clamp(o.sx, 0.05, 0.95) * V.W; W.sun.y = clamp(o.sy, 0.05, 0.6) * V.H; W.sun.px = W.sun.x; W.sun.py = W.sun.y;
+  for (const f of o.flora || []) flora.push({ x: f[0], q: f[1], kind: f[2], size: f[3], hue: f[4], g: 0, ph: rr(0, TAU), rnd: rnd(), b: 0, bv: 0 }); flora.sort((a, b) => a.q - b.q);
+  for (const s of o.seed || []) seedlings.push({ x: s.x, q: s.q, dna: s.dna, g: 0.5, h: rr(0.28, 0.5), ph: 0, b: 0, bv: 0, rnd: rnd(), age: 9 });
+  farTrees.length = 0; for (const f of o.far || []) farTrees.push({ k: f[0], X: f[1], s: f[2], slot: f[3], g: f[4], r: f[5], flip: f[6], dy: f[7], rate: f[8], old: f[9], home: f[10] }); farSort();
+  for (const n of o.nests || []) { const T = trees[n[0]]; if (T && n[1] < T.n && SPEC[n[2]]) nests.push({ type: 'nest', T, node: n[1], t: 1, k: n[2], prog: 1.1, stage: 3, st: 0, who: [], x: 0, y: 0, ba: 0, cheep: 0, feed: 0, eggs: n[3], born: W.year - 1 }); }
+}
+function saveGame() {
+  if (!SAVE_ON || !trees.length || FOREST.voy) return false;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, cur: packLand(), other: FOREST.other, lands: FOREST.lands, touch: [TOUCH.sun, TOUCH.pull, TOUCH.spin, TOUCH.rain] })); return true; } catch (e) { return false; }
+}
+// 遠くの木の写しを、ぜんぶ撮りなおす
+function queueImps() { impQ.length = 0; for (const T of trees) if (T.pi < 8 && T.n > 12) impQ.push({ T, sl: T.pi }); if (FOREST.other) for (const s of FOREST.other.trees) if (s.pi < 8 && s.n > 12) impQ.push({ T: unpackTree(s), sl: 8 + s.pi }); }
+function forgetGame() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
 function loadGame() {
   if (!SAVE_ON) return false;
   try {
     const t = localStorage.getItem(SAVE_KEY); if (!t) return false;
-    const o = JSON.parse(t); if (o.v !== 1 || !o.trees || !o.trees.length) return false;
-    newGame(o.trees.find(t => t.m) ? o.trees.find(t => t.m).dna : undefined); trees.length = 0;
-    W.S = +o.S || 0.06; W.year = floor(W.S / 4); W.s = W.S - W.year * 4; W.forest = +o.forest || 0; W.snow = +o.snow || 0; V.viewH = clamp(+o.vh || 1.72, 1.72, 10.2); FOREST.full = o.full ? 1 : 0; FOREST.land = o.land || 0;
-    W.sun.x = clamp(o.sx, 0.05, 0.95) * V.W; W.sun.y = clamp(o.sy, 0.05, 0.6) * V.H;
-    for (const s of o.trees) {
-      const n = s.n; if (!(n > 0 && n <= s.cap + 24)) throw 0;
-      const T = plantTree(s.x, s.q, s.dna, !!s.m); const N = s.cap + 24;
-      if (T.cap !== s.cap) { trees.splice(trees.indexOf(T), 1); }
-      const U = T.cap === s.cap ? T : new Tree({ x: s.x, q: s.q, dna: s.dna, mother: !!s.m, cap: s.cap, reach: s.reach, vigor: s.vig, nodeScale: s.ns }); if (U !== T) trees.push(U);
-      U.reach = s.reach; U.vigor = s.vig; U.nodeScale = s.ns; U.pi = s.pi; U.gAge = s.ga; U.by = groundY(s.x, s.q); if (s.h !== undefined && s.h !== null) U.hollow = s.h; void N;
-      const f = new Float32Array(unb64(s.f).buffer), q = new Int16Array(unb64(s.i).buffer); if (f.length !== n * SV_F.length || q.length !== n * SV_I.length) throw 0;
-      SV_F.forEach((k, j) => { for (let i = 0; i < n; i++) { const v = f[j * n + i]; if (!isFinite(v)) throw 0; U[k][i] = v; } }); SV_I.forEach((k, j) => { for (let i = 0; i < n; i++) U[k][i] = q[j * n + i]; });
-      U.n = n; for (let i = 0; i < n; i++) { U.th[i] = U.w[i] = U.snow[i] = U.lm[i] = U.sh[i] = U.wither[i] = 0; U.lt[i] = 1; }
-      U.fol.n = 0; for (let i = 0; i < n; i++) U.fol.sprout(i, i + 1); U.prep(); U.step(1 / 240); U.step(1 / 240);
-      let top = 0, a = 0, b = 0; for (let i = 0; i < n; i++) { top = max(top, U.ty[i]); a = min(a, U.tx[i]); b = max(b, U.tx[i]); } U.top = top; U.xmin = a; U.xmax = b; U.cym = top * 0.5;
-    }
-    trees.sort((a, b) => a.q - b.q);
-    for (const f of o.flora || []) flora.push({ x: f[0], q: f[1], kind: f[2], size: f[3], hue: f[4], g: 0, ph: rr(0, TAU), rnd: rnd(), b: 0, bv: 0 }); flora.sort((a, b) => a.q - b.q);
-    for (const s of o.seed || []) seedlings.push({ x: s.x, q: s.q, dna: s.dna, g: 0.5, h: rr(0.28, 0.5), ph: 0, b: 0, bv: 0, rnd: rnd(), age: 9 });
-    farTrees.length = 0; for (const f of o.far || []) farTrees.push({ k: f[0], X: f[1], s: f[2], slot: f[3], g: f[4], r: f[5], flip: f[6], dy: f[7], rate: f[8], old: f[9] });
-    for (const n of o.nests || []) { const T = trees[n[0]]; if (T && n[1] < T.n && SPEC[n[2]]) nests.push({ type: 'nest', T, node: n[1], t: 1, k: n[2], prog: 1.1, stage: 3, st: 0, who: [], x: 0, y: 0, ba: 0, cheep: 0, feed: 0, eggs: n[3], born: W.year - 1 }); }
+    const o = JSON.parse(t); if (o.v !== 1) return false;
+    unpackLand(o.cur); FOREST.lands = o.lands || 1; FOREST.other = o.other || null;
+    queueImps();
     if (o.touch) { TOUCH.sun = o.touch[0]; TOUCH.pull = o.touch[1]; TOUCH.spin = o.touch[2]; TOUCH.rain = o.touch[3]; }
     hint.wait = 9; stepCamera(0.016, true); return true;
-  } catch (e) { try { localStorage.removeItem(SAVE_KEY); } catch (_) { } return false; }
+  } catch (e) { forgetGame(); FOREST.other = null; FOREST.full = 0; setLand(FOREST.land = 0); farTrees.length = 0; nests.length = 0; impQ.length = 0; return false; }
 }
 // ═════════════════════════════════════════════════════════════
 //  14. はじまり
@@ -3461,16 +3768,20 @@ function frame(now) {
   let ms = now - lastT; if (ms < 11.5) return;            // 120Hz の画面でも 1/60 秒ずつ進める
   lastT = now; adapt(min(ms, 60));
   const dt = clamp(ms / 1000, 0.004, 0.034);
-  try { step(dt); render(dt); } catch (e) { if (!frame.err) { frame.err = e; console.error(e); } }
+  try { step(dt); render(dt); } catch (e) {
+    if (!frame.err) console.error(e); frame.err = (frame.err || 0) + 1;
+    // 万一こわれても、まっ暗のままにはしない：新しい種から、もういちど
+    if (frame.err === 3) { forgetGame(); ptrs.clear(); clearLife(); FOREST.voy = FOREST.other = FOREST.gold = null; FOREST.full = FOREST.fest = 0; V.pan = 0; farTrees.length = 0; newGame(); }
+  }
   if ((saveT -= dt) < 0) { saveT = 25; saveGame(); }
 }
 function start() {
   if (!initGL()) { fallback(); return; }
   resize(); W.sun.x = V.W * 0.27; W.sun.y = V.H * 0.27;
-  if (!loadGame()) newGame();
+  if (loadGame()) frame.fresh = false; else { newGame(); frame.fresh = true; }
   stepCamera(0.016, true); bindInput();
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); GLOK = false; });
-  cv.addEventListener('webglcontextrestored', () => { impSlots.length = 0; initGL(); });
+  cv.addEventListener('webglcontextrestored', () => { impSlots.length = 0; if (initGL()) queueImps(); });
   addEventListener('resize', onResize); addEventListener('orientationchange', () => setTimeout(onResize, 250));
   addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); lastT = performance.now(); });
   if (!QS.get('test')) { lastT = performance.now(); requestAnimationFrame(frame); }
@@ -3480,7 +3791,7 @@ function onResize() { const w = V.W, h = V.H; resize(); W.sun.x *= V.W / w; W.su
 function fallback() {
   const c = cv.getContext('2d'); if (!c) return; const d = () => { const w = cv.width = innerWidth * 2, h = cv.height = innerHeight * 2, g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, cssOK(0.72, 0.1, 240)); g.addColorStop(1, cssOK(0.95, 0.04, 80)); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = cssOK(0.9, 0.15, 90); c.beginPath(); c.arc(w * 0.3, h * 0.28, h * 0.07, 0, TAU); c.fill(); c.fillStyle = cssOK(0.75, 0.15, 135); c.beginPath(); c.ellipse(w / 2, h * 1.35, w * 0.9, h * 0.6, 0, 0, TAU); c.fill(); }; d(); addEventListener('resize', d);
 }
-if (QS.get('test')) window.__g = { W, V, trees, fallen, flora, PT, LIT, LG, C, farTrees, clouds, impSlots, FOREST, birds, sqs, owls, nests, bflies, ffs, SP, spr, hint, TOUCH, ptrs, orbit, quality, seedlings,
+if (QS.get('test')) window.__g = { W, V, trees, fallen, flora, PT, LIT, LG, C, AU,  farTrees, clouds, impSlots, FOREST, birds, sqs, owls, nests, bflies, ffs, SP, spr, hint, TOUCH, ptrs, orbit, quality, seedlings,
   press: pressAt, move: moveAt, up: releaseAt, save: saveGame, load: loadGame, step, frame,
   run(sec, fn) { const dt = 1 / 60, N = round(sec / dt), t0 = performance.now(); for (let i = 0; i < N; i++) { if (fn) fn(i * dt); step(dt); if (i < N - 1) { let at = 0; for (const T of trees) at = T.fol.update(dt, leafBuf, at); } dewN = 0; } return (performance.now() - t0) / N; },
   render() { render(1 / 60); },
