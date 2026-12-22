@@ -88,8 +88,8 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
     for(auto&l:bl){auto p=resample(l,900,true);smoothLoop(p,14);S.add(sweep(p,[](float,float th){return vec2(.0021f*std::cos(th),.0021f*std::sin(th));},1400,14,true),mPip);} 
   }
   // ---- skirts: ivory satin pooling in the bowl of the bubble, a shorter veil of tulle over it ----
-  Mesh sk=cached("skirt9",[&]{Cloth c=simSkirt(waist,6.4f,2.3f,.93f,3,.10f,nullptr);return c.mesh();});S.add(sk,mSkirt);
+  Mesh sk=cached("skirt10",[&]{Cloth c=simSkirt(waist,6.4f,2.3f,.84f,3,.10f,nullptr);return c.mesh();});S.add(sk,mSkirt);
   VoxSDF us;{vec3 lo=BUB_C-vec3(1.05f,1.05f,1.05f),hi=BUB_C+vec3(1.05f,-.30f,1.05f);us.build(sk.P,sk.N,lo,hi,gDetail<.8f?.012f:.009f);}
-  Mesh tl=cached("tulle9",[&]{Cloth c=simSkirt(waist,6.9f,2.7f,.80f,11,.05f,&us);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
+  Mesh tl=cached("tulle10",[&]{Cloth c=simSkirt(waist,6.9f,2.7f,.72f,11,.05f,&us);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
   for(auto*m:{&sk}){int U=0;while(U<(int)m->UV.size()&&m->UV[U].y==0)U++;std::vector<vec3> hp;hemPts(*m,U,hp,(int)(m->P.size()/U)-1);S.add(sweep(hp,[](float,float th){return vec2(.0022f*std::cos(th),.0022f*std::sin(th));},(int)hp.size(),8,true),w.mGold);}
 }

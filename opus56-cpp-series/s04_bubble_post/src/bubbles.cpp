@@ -43,7 +43,7 @@ void buildBubbles(World&w){Scene&S=w.s;
   addBubble(w,BUB_C,BUB_R,3,.022f,1.f,true);
   addBubble(w,MAIL_C,MAIL_R,11,.02f,.9f);addLetter(w,letterXf(MAIL_C+vec3(0,-.006f,0),vec3(-.30f,.10f,1),vec3(.16f,1,0),.178f),0);
   // the mail stream, laid out in the lead camera's frame: (u,v from top-left, distance, radius)
-  const vec3 cam(0,2.25f,5.9f),at(.12f,2.02f,0);vec3 fw=normalize(at-cam),rt=normalize(cross(fw,{0,1,0})),up=cross(rt,fw);float th=std::tan(17*PI/180);auto scr=[&](float u,float v,float d){return cam+normalize(fw+rt*((u*2-1)*th*16/9)+up*((1-v*2)*th))*d;};
-  static const float B[][4]={{.335f,.395f,10.6f,.30f},{.275f,.265f,10.0f,.36f},{.375f,.205f,10.4f,.42f},{.290f,.105f,9.f,.40f},{.455f,.115f,12.f,.44f},{.515f,.235f,17.f,.46f},{.565f,.085f,17.f,.50f},{.455f,.300f,27.f,.55f},{.90f,.085f,11.f,.40f},{.955f,.265f,15.f,.46f},{.545f,.330f,46.f,.6f},{.075f,.185f,5.0f,.37f},{.165f,.055f,13.f,.42f},{.93f,.60f,8.f,.24f},{.49f,.385f,80.f,.8f}};
+  const vec3 cam=CAM_POS;vec3 fw=normalize(CAM_AT-cam),rt=normalize(cross(fw,{0,1,0})),up=cross(rt,fw);float th=std::tan(CAM_FOV*.5f*PI/180);auto scr=[&](float u,float v,float d){return cam+normalize(fw+rt*((u*2-1)*th*16/9)+up*((1-v*2)*th))*d;};
+  static const float B[][4]={{.350f,.130f,9.8f,.40f},{.445f,.085f,11.f,.36f},{.545f,.115f,14.f,.38f},{.225f,.105f,13.f,.36f},{.640f,.080f,19.f,.42f},{.735f,.095f,25.f,.44f},{.825f,.120f,34.f,.48f},{.900f,.175f,46.f,.52f},{.945f,.255f,62.f,.56f},{.080f,.165f,5.2f,.36f},{.925f,.620f,7.6f,.21f},{.475f,.300f,44.f,.55f},{.345f,.335f,30.f,.46f},{.965f,.070f,9.f,.27f}};
   Rng r(77);int k=0;for(auto&b:B){vec3 c=scr(b[0],b[1],b[2]);addBubble(w,c,b[3],20+k,.05f,r.f(.8f,1.25f));vec3 toCam=normalize(cam-c);vec3 f=normalize(toCam+vec3(r.f(-.8f,.8f),r.f(-.35f,.35f),r.f(-.2f,.2f)));if(k%3==1)f=normalize(f*vec3(-1,1,-1)+vec3(0,0,.1f));addLetter(w,letterXf(c+vec3(0,-.10f*b[3],0),f,normalize(vec3(r.f(-.35f,.35f),1,r.f(-.2f,.2f))),b[3]*1.02f),k);k++;}
 }

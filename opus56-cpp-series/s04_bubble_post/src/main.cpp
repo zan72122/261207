@@ -6,16 +6,16 @@
 static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=1.f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({0,2.25f,5.9f},{.12f,2.02f,0},34,1920,1080,.004f),"全景"};
+  m["full"]={C(CAM_POS,CAM_AT,CAM_FOV,1920,1080,.004f),"全景"};
   m["wide180"]={C({0,2.25f,5.9f},{0,2.25f,12.f},60,1600,900,0),"camera-reverse check"};
-  m["princess"]={C({-.05f,2.02f,4.2f},{1.02f,1.72f,0},25,1200,1500,.003f),"プリンセス寄り"};
-  m["portrait"]={C({.50f,1.97f,1.60f},{.985f,1.850f,.02f},17,1440,1800,.004f),"顔の寄り"};
-  m["post"]={C({-1.9f,2.0f,.2f},{-3.35f,1.65f,-5.5f},26,1200,1000,0),"post-master"};
+  m["princess"]={C(PELVIS+vec3(-1.05f,.83f,4.0f),PELVIS+vec3(-.10f,.42f,.05f),23,1200,1500,.003f),"プリンセス寄り"};
+  m["portrait"]={C(PELVIS+vec3(-.63f,.775f,1.65f),PELVIS+vec3(-.145f,.655f,.07f),17,1440,1800,.004f),"顔の寄り"};
+  m["post"]={C({-1.4f,2.0f,.2f},{-2.85f,1.75f,-5.5f},26,1200,1000,0),"post-master"};
   for(const char*n:{"headF","head34","headL"})m[n]=m["portrait"];
   return m;}
 static void lights(World&w){Scene&s=w.s;s.sun.dir=gSunDir;s.sun.sinA=.0085f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.062f,68,E("SI",13.f));
   auto soft=[&](vec3 c,vec3 t,float hx,float hy,vec3 L,float spread){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hx,v*hy,L,false,spread);if(dot(t-c,s.quads.back().n)<0)s.quads.back().n=-s.quads.back().n;};
-  const vec3 F(.99f,1.86f,.02f); // the princess' face
+  const vec3 F=PELVIS+vec3(-.14f,.665f,.07f); // the princess' face
   soft(F+vec3(-1.75f,1.25f,2.3f),F,.62f,.62f,lightcol(.030f,64,E("KI",15.f)),.30f);   // key: a sunlit cloud, camera left
   soft(F+vec3(2.2f,.6f,2.2f),F,.8f,.8f,lightcol(.045f,262,E("FI",3.2f)),.35f);        // fill: open sky, camera right
   soft(F+vec3(1.3f,1.25f,-1.5f),F+vec3(0,-.05f,0),.35f,.45f,lightcol(.060f,75,E("RI",22.f)),.22f);} // rim on the far side of the hair
