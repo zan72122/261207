@@ -169,7 +169,7 @@ for dk,r_ in [(7,.0030),(-7,.0030),(13,.0024),(-13,.0024)]: gem(G,Pn[k0+dk]+nn[k
 # --- 耳飾り
 for s in (1,-1):
     ear=D['Y'][(np.sign(D['Y'][:,0])==s)&(D['Y'][:,1]>1.40)&(D['Y'][:,1]<1.455)&(np.abs(D['Y'][:,0])>.058)]; 
-    if len(ear): lo=ear[np.argmin(ear[:,1]+0*np.abs(ear[:,0]))]; lo=ear[np.argmax(np.abs(ear[:,0])-((ear[:,1]-1.432)/.02)**2*.004)]; c_=lo+np.array([s*.002,-.004,.002]); s1,f1=sphere(c_,.0024,10,8); put(G,s1,(s1-c_)/.0024,f1,hd,None,[0,.8,0,0]); gem(G,c_+np.array([s*.0005,-.0095,.001]),np.array([s*.6,0,.8]),.0036,1.5,hd,None,.35)
+    if len(ear): lo=ear[np.argmin(ear[:,1]+0*np.abs(ear[:,0]))]; lb=ear[(ear[:,1]>1.4288)&(ear[:,1]<1.4325)&(ear[:,2]<.045)]; lo=lb[np.argmax(np.abs(lb[:,0]))]; c_=lo+np.array([s*.0007,-.0006,.0008]); # 玉は耳たぶに半分うもれる位置 s1,f1=sphere(c_,.0024,10,8); put(G,s1,(s1-c_)/.0024,f1,hd,None,[0,.8,0,0]); gem(G,c_+np.array([s*.0005,-.0095,.001]),np.array([s*.6,0,.8]),.0036,1.5,hd,None,.35)
 # --- 髪花とティアラ
 br=pickle.load(open('build/braid.pkl','rb')); 
 for a,r_,tn in [(-62,.0165,.0),(-78,.0125,.7),(-49,.0115,.35),(-93,.0105,.2),(66,.0150,.35),(80,.0115,.0),(54,.0105,.8),(100,.0120,.5)]:
