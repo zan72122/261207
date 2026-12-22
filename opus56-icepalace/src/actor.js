@@ -4,7 +4,7 @@ import { U } from './common.js';
 import { SPOTS } from './melt.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), cl = (x, a, b) => Math.max(a, Math.min(b, x)), sm = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); };
 // 歩く道（池を避けるつなぎ目）
-const NODE = { a: [1.42, 1.55], b: [-1.95, 1.50], c: [.95, -.55], d: [-.95, -.75], u: [.42, -2.05], s: [-1.92, -.62], l: [1.88, -.52] }, EDGE = { a: 'cl', b: 'ds', c: 'adul', d: 'bcus', u: 'cd', s: 'bd', l: 'ac' };
+const NODE = { a: [1.30, .78], b: [-1.95, 1.50], c: [.95, -.55], d: [-.95, -.75], u: [.42, -2.05], s: [-1.92, -.62], l: [1.88, -.52] }, EDGE = { a: 'cl', b: 'ds', c: 'adul', d: 'bcus', u: 'cd', s: 'bd', l: 'ac' };
 const route = (f, t) => { const pr = { [f]: null }, q = [f]; while (q.length) { const n = q.shift(); if (n == t) break; for (const m of EDGE[n]) if (!(m in pr)) { pr[m] = n; q.push(m); } } const o = []; for (let n = t; n && n != f; n = pr[n]) o.unshift(n); return o; };
 export function buildActor(P, D, sim, melt, hall, G) {
   const E = sim.E, by = P.by, R = P.R, J = {}; R.bones.forEach((n, i) => J[n] = V(...R.J[i])); const root = P.root, A = { x: NODE.a[0], z: NODE.a[1], yaw: -.35, at: 'a', path: [], speed: 0, act: 'idle', tAct: 0, smile: .62, smileT: .66, look: V(.2, 1.5, 7), lookT: V(.2, 1.5, 7), lookHold: 3.4, joy: 0, phase: 0, reach: 0, reachT: 0, hand: V(), wave: 0, waveT: 0, melts: 0, pose: 0, ps: [1, 0, 0, 0], poseHold: 5, side: 1, sd: 1 };

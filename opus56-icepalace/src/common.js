@@ -73,8 +73,13 @@ export function halfTex(a, w, h) { const t = new T.DataTexture(a, w, h, T.RGBAFo
 
 // 格子 c ごとに頂点を1つの代表へまとめた粗い索引（影・裏面・屈折の下絵用。頂点データは共有）
 export function lodIndex(geo, c) {
-  const p = geo.attributes.position.array, ix = geo.index.array, map = new Map(), rep = new Uint32Array(p.length / 3), o = [];
+  const p = geo.attributes.position.array, ix = geo.index.array, N = geo.attributes.normal && geo.attributes.normal.array, map = new Map(), rep = new Uint32Array(p.length / 3), o = [];
   for (let i = 0; i < rep.length; i++) { const k = (Math.floor(p[i * 3] / c) + 2048) * 16777216 + (Math.floor(p[i * 3 + 1] / c) + 2048) * 4096 + Math.floor(p[i * 3 + 2] / c) + 2048, r = map.get(k); if (r === undefined) { map.set(k, i); rep[i] = i; } else rep[i] = r; }
-  for (let t = 0; t < ix.length; t += 3) { const a = rep[ix[t]], b = rep[ix[t + 1]], d = rep[ix[t + 2]]; if (a != b && b != d && d != a) o.push(a, b, d); }
+  for (let t = 0; t < ix.length; t += 3) { const a = rep[ix[t]], b = rep[ix[t + 1]], d = rep[ix[t + 2]]; if (a == b || b == d || d == a) continue;
+    if (N) { // まとめた結果、裏返ってしまった三角形は向きを直す（氷の裏面に点々と穴が出るのを防ぐ）
+      const A = a * 3, B = b * 3, C = d * 3, ux = p[B] - p[A], uy = p[B + 1] - p[A + 1], uz = p[B + 2] - p[A + 2], vx = p[C] - p[A], vy = p[C + 1] - p[A + 1], vz = p[C + 2] - p[A + 2];
+      if ((uy * vz - uz * vy) * (N[A] + N[B] + N[C]) + (uz * vx - ux * vz) * (N[A + 1] + N[B + 1] + N[C + 1]) + (ux * vy - uy * vx) * (N[A + 2] + N[B + 2] + N[C + 2]) < 0) { o.push(a, d, b); continue; }
+    }
+    o.push(a, b, d); }
   return new T.BufferAttribute(new Uint32Array(o), 1);
 }

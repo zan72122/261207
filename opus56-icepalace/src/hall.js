@@ -18,7 +18,7 @@ vec3 nd(vec2 x){vec2 i=floor(x),f=fract(x),u=f*f*f*(f*(f*6.-15.)+10.),d=30.*f*f*
 float archD(vec2 q,bool back){return back?min(arch2(abs(q.x)-3.93,q.y,1.16,1.55,.42),arch2(q.x,q.y,2.62,1.45,.9)):min(arch2(q.x+2.95,q.y,2.62,1.55,1.),arch2(q.x-3.05,q.y,2.62,1.55,1.));}
 vec3 chisel(vec3 p,vec3 n,out float cav){cav=0.;vec3 a=abs(n);if(a.y>.75)return n;bool back=a.z>a.x;vec2 q=back?p.xy:p.zy;q+=(n3(vec3(q*.6,.3)).xy-.5)*.10;float e=.01,D=archD(q,back);vec2 g=vec2(archD(q+vec2(e,0.),back)-D,archD(q+vec2(0.,e),back)-D)/e;float gl=length(g);if(gl<.3)return n;g/=gl;vec2 t=vec2(-g.y,g.x);
  float v=D/.052,row=floor(v),fy=v-row;float al=dot(q,t)*.35+atan(q.y-1.5,abs(back?(abs(q.x)>2.6?abs(q.x)-3.93:q.x):abs(q.x+(q.x<.05?2.95:-3.05)))+.9)*1.9;float r1=hash1(vec2(row,3.7)),u=al/.115+r1*7.,cu=floor(u),fx=u-cu;float h=hash1(vec2(row,cu)+.5),h2=hash1(vec2(cu,row)+9.3);
- float aa=smoothstep(.75,.25,fwidth(D)/.052);float cover=smoothstep(.0,.05,D)*smoothstep(1.7,.25,D+(n3(vec3(q*.9,.7)).x-.5)*1.4)*smoothstep(.25,.45,h+.18);float k=aa*cover*(.45+.75*h2);if(k<.01)return n;
+ float aa=smoothstep(.75,.25,fwidth(D)/.052);float cover=smoothstep(.0,.05,D)*smoothstep(1.7,.25,D+(n3(vec3(q*.9,.7)).x-.5)*1.4)*smoothstep(.25,.45,h+.18);cover*=smoothstep(1.15,1.75,q.y);float k=aa*cover*(.45+.75*h2);if(k<.01)return n; /* 柱脚の細い側面には彫り跡を入れない */ 
  float yb=.10+.08*h,sy=fy<yb?-(1.-fy/yb)*1.15:.30*(1.-(fy-yb)/(1.-yb)),sx=(fx-.5)*.42*smoothstep(0.,.3,fy);cav=k*smoothstep(yb*1.8,0.,fy);vec2 s2=(g*sy+t*sx)*k;vec3 w=back?vec3(s2,0.):vec3(0.,s2.y,s2.x);w-=n*dot(w,n);return normalize(n-w*.62);}
 // 床の櫛目: 幅の広い櫛を一定の向きに引いた帯の並び。浅い削り目が数珠のように途切れ、踏まれた所では消える
 vec3 rake(vec3 p,vec3 n,float fade,out float cav){cav=0.;if(fade<.01)return n;vec2 q=p.xz*mat2(.956,.292,-.292,.956);vec4 w0=n3(vec3(q*.23,.4)),w1=n3(vec3(q*.9,.7));q+=(w0.xy-.5)*.22;float B=q.y/.52+.35*(w0.z-.5),b=floor(B),fb=B-b;float an=(hash1(vec2(b,2.7))-.5)*.34;vec2 dv=normalize(vec2(sin(an)+.10*(q.x-.5*q.y)*.2,cos(an)));vec2 uv=vec2(dot(q,vec2(dv.y,-dv.x)),dot(q,dv));
@@ -42,7 +42,7 @@ export function buildHall(pk) {
   const g = new T.Group(), snow = mat({ vs: VS, fs: SNOW + /* glsl */`in vec3 vP,vN;in vec4 vL;void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);float fd=smoothstep(19.,6.,d);float cv;vec3 n=chisel(vP,lumps(vP,gn,.8,fd),cv);
  // 手彫りの面取り（場所ごとに向きの違う浅い削り面）と、くぼみに残る青い影
  vec3 al=SNOWA*mix(vec3(.945,.975,.99),vec3(1.01),smoothstep(.3,.7,n3(vP*11.).z*.6+n3(vP*3.).y*.4));
- al*=mix(vec3(1.),vec3(.70,.80,.90),cv*.55);oC=vec4(shadeSnow(vP,n,gn,vL.rgb,vL.a,al,v,d),1.);}` });
+ al*=mix(vec3(1.),vec3(.70,.80,.90),cv*.55);vec3 Lr=vL.rgb;Lr+=vec3(.052,.080,.094)*smoothstep(.16,.0,lum(Lr));/* 雪の壁を透けてくる光: 奥まった所も黒く潰さない */ oC=vec4(shadeSnow(vP,n,gn,Lr,max(vL.a,.10),al,v,d),1.);}` });
   const lods = [], coarse = (geo, c) => { const lo = lodIndex(geo, c), hi = geo.index; return on => geo.setIndex(on ? lo : hi); }; // 屈折用の下絵だけに使う粗い網目
   for (const k of ['hallBack', 'hallSide']) { const m = new T.Mesh(pk.geo(k, { l: 'aL' }), snow); m.frustumCulled = false; g.add(m); lods.push(coarse(m.geometry, .055)); }
   // 床

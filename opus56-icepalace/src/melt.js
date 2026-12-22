@@ -34,9 +34,9 @@ export function buildMelt(pk, sim, hall, G) {
  s.melt=vW.x;s.ao=vK.y*mix(1.,.86+.14*sin(vK.w*34.+vL.y*5.),sk*.8*smoothstep(1.8,.4,fwidth(vK.w*34.)));s.E=irr(vP,s.n)*.6+irr(vP,s.v)*.4;
  // 描き分け（原画と同じ）: 像は白い雪、台の天面は雪の冠、台の胴は青い透明氷。溶けると像も透き通る
  float figure=smoothstep(uBaseY-.02,uBaseY+.06,vL.y),dry=1.-smoothstep(.0,.55,vW.x)*.82;float cap=smoothstep(uBaseY-.16-.05*gr,uBaseY-.10,vL.y)*(1.-figure);
- float line=smoothstep(.10,.30,-cv);
+ float line=smoothstep(.10,.30,-cv);{float pt=n3(vL*4.1).z*.62+n3(vL*11.).y*.38+.34*s.n.y;float br=smoothstep(.22,.92,pt);line*=mix(.14,1.,br);edge*=mix(.30,1.,br);}/* 霜は上を向いた稜線に厚く、ところどころ途切れる（均一な縁取りにしない） */
  s.frost=sat(line*.80+edge*.25+groove*.35*(.4+gr)+smoothstep(.62,.9,n3(vL*1.3).y)*.14+smoothstep(.14,.0,vL.y)*.6*(.5+gr)+cap*(.45+.5*uSnow)+figure*uSnow*.98)*dry;
- s.dens=mix(2.3,1.05,figure);s.milk=mix(.04+.10*smoothstep(.5,.85,n3(vL*.8+.2).x),.10+.34*uSnow,figure)*(1.-.45*vW.x);s.snowy=figure*uSnow*dry;
+ s.dens=mix(2.3,1.05,figure);s.milk=mix(.04+.10*smoothstep(.5,.85,n3(vL*.8+.2).x),.10+.34*uSnow,figure)*(1.-.45*vW.x);s.snowy=max(figure*uSnow,line*.60)*dry;
  // 溶け水の細い流れ: 面を下へ走る筋（法線をゆらす）
  vec3 q=vec3(vL.x*7.,vL.y*1.3+uTime*.16,vL.z*7.);float r0=n3(q).x,r1=n3(q+vec3(.05,0.,0.)).x,r2=n3(q+vec3(0.,0.,.05)).x;float st=vW.x*smoothstep(.3,-.2,s.n.y-.4);s.n=normalize(s.n+vec3(r0-r1,0.,r0-r2)*st*1.5);
  vec3 cc=shadeIce(s);{float k=smoothstep(.16,.03,vL.y)*smoothstep(.72,.95,vW.y);if(uPass>.5&&k>0.){vec2 u=gl_FragCoord.xy/uRes+s.n.xz*.012;float F=F_S(.02,sat(dot(normalize(vN),s.v)));cc=mix(cc,textureLod(uRefr,u,.4).rgb*vec3(.90,.97,.97)*(1.-F)+envR(vP,reflect(-s.v,normalize(vN)),.05)*F*.7,k*.92);}} // 溶け残りは澄んだ水の膜になる
