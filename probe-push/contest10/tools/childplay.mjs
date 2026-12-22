@@ -1,8 +1,8 @@
-// 使い方: node childplay.mjs <html> --out <dir>   5歳児を模した60秒の操作（半分はお手本どおり、半分は雑）を行い、10秒ごとの画面・play値・fpsを記録
+// 使い方: node childplay.mjs <html> --out <dir> [--vp 640x480]   5歳児を模した60秒の操作（半分はお手本どおり、半分は雑）を行い、10秒ごとの画面・play値・fpsを記録
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { pathToFileURL } from 'url';
 let pw; try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRequire('/opt/node22/lib/node_modules/')('playwright'); }
 const a = process.argv.slice(2), file = path.resolve(a[0]), out = path.resolve(a[a.indexOf('--out') + 1]); fs.mkdirSync(out, { recursive: true });
-const name = path.basename(file, '.html'), W = 1366, H = 1024, sleep = ms => new Promise(r => setTimeout(r, ms));
+const name = path.basename(file, '.html'), VP = (a[a.indexOf('--vp') + 1] || '').match(/^(\d+)x(\d+)$/), W = VP ? +VP[1] : 1366, H = VP ? +VP[2] : 1024, sleep = ms => new Promise(r => setTimeout(r, ms));
 let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const b = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: true }); const page = await ctx.newPage();
