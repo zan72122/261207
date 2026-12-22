@@ -2,6 +2,7 @@
 #include "world.h"
 #include "human.h"
 #include "bsdf.h"
+#include "dragon.h"
 #define hairSig hairSigmaFromColor
 
 static Xf frameMap(vec3 x0,vec3 y0,vec3 x1,vec3 y1){auto mk=[](vec3 x,vec3 y){x=normalize(x);y=normalize(y-x*dot(x,y));vec3 z=cross(x,y);return xfBasis(x,y,z,vec3(0));};return mk(x1,y1)*xfInv(mk(x0,y0));}
@@ -12,7 +13,7 @@ static void armIK(Human&H,const std::string&s,vec3 wristT,vec3 pole,vec3 fd,vec3
   H.solve();auto&U=H.B[H.b("upperarm01"+s)];vec3 S=U.G.pt(U.h),E0=H.B[H.b("lowerarm01"+s)].h,W0=H.B[H.b("wrist"+s)].h,S0=U.h;float l1=length(E0-S0),l2=length(W0-E0);vec3 d=wristT-S;float L=std::min(length(d),(l1+l2)*.995f);d=normalize(d);float ca=clampf((l1*l1+L*L-l2*l2)/(2*l1*L),-1,1);vec3 pp=normalize(pole-d*dot(pole,d));vec3 E=S+d*(l1*ca)+pp*(l1*std::sqrt(1-ca*ca));vec3 W=S+d*L;
   vec3 back(0,0,-1);Xf R1=frameMap(E0-S0,back,E-S,pp),R2=frameMap(W0-E0,back,W-E,pp);H.rotG("upperarm01"+s,R1);H.rotG("upperarm02"+s,R1);H.rotG("lowerarm01"+s,R2);
   HandRest h=handRest(H,s);Xf RH=frameMap(h.fd,h.pn,fd,pn);vec3 ax=normalize(W-E);vec3 a=R2.vec(h.pn),b=RH.vec(h.pn);a=normalize(a-ax*dot(a,ax));b=normalize(b-ax*dot(b,ax));float ang=std::atan2(dot(cross(a,b),ax),dot(a,b));H.rotG("lowerarm01"+s,xfR(ax,ang*.25f)*R2);H.rotG("lowerarm02"+s,xfR(ax,ang*.65f)*R2);H.rotG("wrist"+s,RH);}
-static const vec3 gHandTarget=gCandy;
+
 Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Human&H=p->H;H.load();
   auto T=[&](const char*n,float w){H.target(n,w);};auto LR=[&](std::string n,float w){for(const char*s:{"l","r"}){std::string q=n;size_t k=q.find('@');q.replace(k,1,s);H.target(q,w);}};
   // body: slender adult proportions
@@ -20,21 +21,23 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   T("neck/neck-scale-horiz-decr",.35f);T("neck/neck-scale-vert-incr",.35f);T("neck/measure-neck-circ-decr",.30f);T("torso/measure-waist-circ-decr",.45f);T("torso/measure-shoulder-dist-decr",.25f);LR("hands/@-hand-fingers-length-incr",.35f);LR("hands/@-hand-fingers-diameter-decr",.45f);LR("arms/@-upperarm-fat-decr",.3f);
   #include "face_shape.inc"
   H.rig();
-  H.world=xfT({.430f,0,-.015f})*xfR({0,1,0},-40*PI/180)*xfS(.1f);
-  float ymin=1e9f;for(auto i:H.joint["body"])ymin=std::min(ymin,H.P[i].y);H.world=H.world*xfT({0,-ymin+.45f,0});
-  // pose
-  H.rot("spine03",{0,1,0},-4);H.rot("spine02",{1,0,0},2.5f);H.rot("spine01",{1,0,0},2);H.rot("neck01",{1,0,0},4);H.rot("neck02",{0,1,0},-7);H.rot("neck03",{0,1,0},-6);H.rot("head",{0,1,0},-13);H.rot("head",{0,0,1},-4.5f);H.rot("head",{1,0,0},0);
-  H.rot("clavicle.R",{0,0,1},-4);H.rot("clavicle.R",{0,1,0},10);H.rot("clavicle.L",{0,0,1},3);
+  // kneeling: the pelvis is lowered, legs stay hidden under the gown. Body faces the dragon, turned about 50 deg from the camera axis.
+  const float YAW=56;H.world=xfR({0,1,0},YAW*PI/180)*xfS(.1f);{vec3 pv=H.world.pt(H.jc("joint-pelvis"));H.world=xfT(vec3(gPrincessAt.x,.330f,gPrincessAt.z)-pv)*H.world;}
+  auto LRr=[&](const char*b,vec3 ax,float d){H.rot(b,ax,d);};
+  LRr("spine05",{1,0,0},5);LRr("spine04",{1,0,0},4);LRr("spine03",{1,0,0},3);LRr("spine02",{1,0,0},2);LRr("spine01",{1,0,0},3);LRr("spine02",{0,1,0},-3);
+  LRr("neck01",{1,0,0},6);LRr("neck02",{0,1,0},-4);LRr("neck03",{0,1,0},-5);LRr("head",{0,1,0},-7);LRr("head",{0,0,1},6.5f);LRr("head",{1,0,0},5);
+  H.rot("clavicle.R",{0,0,1},-3);H.rot("clavicle.R",{0,1,0},9);H.rot("clavicle.L",{0,0,1},2);
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
-  // right hand reaches the unicorn's cheek
-  {vec3 nn=normalize(vec3(.80f,.45f,.40f));vec3 fd=normalize(vec3(-.55f,.80f,.02f));vec3 pn=normalize(-nn);fd=normalize(fd-pn*dot(fd,pn));vec3 wr=gHandTarget+nn*.030f-fd*.110f;armIK(H,".R",wi.pt(wr),wd({.30f,-.90f,.25f}),wd(fd),wd(pn));curl(H,".R",2,11,12,7,4);curl(H,".R",3,4,9,6,0);curl(H,".R",4,-5,6,5,-3);curl(H,".R",5,-14,4,4,-8);curl(H,".R",1,-4,4,8);/* fanned: index and middle rest on the ice, ring and little finger lift */}
-  // left hand rests lightly on the skirt
-  {vec3 S=H.world.pt(H.jpos("upperarm01.L"));vec3 wr=S+vec3(.155f,-.455f,.20f);armIK(H,".L",wi.pt(wr),wd({.75f,-.1f,-.75f}),wd({.12f,-.62f,.62f}),wd({-.35f,-.70f,-.35f}));curl(H,".L",2,3,12,8,3);curl(H,".L",3,8,17,10,1);curl(H,".L",4,12,20,12,-1);curl(H,".L",5,8,18,12,-5);curl(H,".L",1,12,10,10,-26);}
+  // right hand (camera side) offers the candy between thumb and index finger
+  {vec3 fd=normalize(vec3(.88f,.18f,.05f));vec3 pn=normalize(vec3(.12f,-.62f,-.55f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr=gCandy-fd*.128f-pn*.040f;armIK(H,".R",wi.pt(wr),wd({-.25f,-.85f,.45f}),wd(fd),wd(pn));curl(H,".R",2,34,40,18,2);curl(H,".R",3,26,34,20,0);curl(H,".R",4,20,28,18,-3);curl(H,".R",5,10,24,16,-8);curl(H,".R",1,18,14,12,16);}
+  // left hand: open palm in her lap, holding the other sweets
+  {vec3 fd=normalize(vec3(.80f,.10f,.42f));vec3 pn=normalize(vec3(-.10f,.96f,.10f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr(-.245f,.500f,-.015f);armIK(H,".L",wi.pt(wr),wd({-.30f,-.55f,-.75f}),wd(fd),wd(pn));curl(H,".L",2,14,20,14,3);curl(H,".L",3,16,20,14,0);curl(H,".L",4,20,22,14,-2);curl(H,".L",5,24,24,14,-5);curl(H,".L",1,6,8,10,14);}
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}
-  vec3 look(-.36f,1.515f,.30f);for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);}
+  vec3 look=mix(dragonMouth(),gCandy,.45f)+vec3(0,.03f,0);for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);}
   return *p;}
+vec3 leftPalm(vec3&n){Human&H=princess().H;auto J=[&](const char*k){return H.world.pt(H.jpos(k));};HandRest r=handRest(H,".L");H.solve();n=normalize(H.world.vec(H.B[H.b("wrist.L")].G.vec(r.pn)));vec3 w=J("wrist.L"),k=(J("finger2-1.L")+J("finger5-1.L"))*.5f;return mix(w,k,.74f)+n*.013f;}
 struct SkinData{std::vector<std::array<uint32_t,3>> F;std::vector<vec3> Q;std::vector<vec4> M;};
 float scalpMask(vec3 Q);
 static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){

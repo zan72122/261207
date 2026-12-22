@@ -1,6 +1,6 @@
 // cave.cpp — chamber, skylight shafts, floor, pool, boulder, druse carpet, giant selenite beams, crystal clusters
 #include "world.h"
-const vec3 gPrincessAt(-.52f,0,-.06f), gDragonSeat(.335f,.285f,-.02f), gCandy(.035f,.735f,.275f);
+const vec3 gPrincessAt(-.52f,0,-.06f), gDragonSeat(.247f,.285f,.068f), gCandy(.082f,.738f,.228f);
 const vec3 gSunDir=normalize(vec3(-.52f,.80f,-.36f)), gHeroC(-1.62f,1.30f,-1.35f);
 struct Shaft{vec3 at;float r0,r1;};
 static const Shaft SH[]={{gHeroC,.36f,.46f},{{.10f,.55f,-.25f},.16f,.17f},{{1.55f,.30f,-2.6f},.17f,.22f},{{-3.0f,.6f,-3.4f},.20f,.28f}};
