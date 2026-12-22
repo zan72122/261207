@@ -12,5 +12,5 @@ done <<L
 03_face closeup 1400x1400 32
 04_touch unicorn 1800x1350 28
 05_melt melt 1800x1200 28
-06_swan swan 1200x1500 24
+06_swan swan 1200x1300 24
 L

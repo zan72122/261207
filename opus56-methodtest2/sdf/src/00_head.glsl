@@ -18,7 +18,7 @@
  "portrait": {"uCamP": [-0.1, 1.5, 0.58], "uCamT": [-0.02, 1.375, -1.08], "uFov": 25, "uAper": 0.0045, "uFocus": 1.66, "uStrand": 0.0007, "uExp": 1.08},
  "closeup": {"uCamP": [-0.16, 1.505, 0.10], "uCamT": [0.165, 1.468, -1.05], "uFov": 17.5, "uAper": 0.007, "uFocus": 1.19, "uStrand": 0.0006, "uExp": 0.98},
  "melt": {"uCamP": [0.16, 0.52, 0.78], "uCamT": [-0.60, 0.06, -0.90], "uFov": 35, "uAper": 0.004, "uFocus": 1.55, "uExp": 1.02},
- "swan": {"uCamP": [0.55, 1.25, 0.55], "uCamT": [1.27, 0.82, -1.75], "uFov": 30, "uAper": 0.004, "uFocus": 2.4},
+ "swan": {"uCamP": [0.55, 1.25, 0.55], "uCamT": [1.29, 0.925, -1.75], "uFov": 26.5, "uAper": 0.004, "uFocus": 2.4, "uExp": 1.10},
  "face2": {"uCamP": [0.0205, 1.5172, 0.0853], "uCamT": [0.1916, 1.4843, -1.0531], "uFov": 15, "uRoll": -0.0943, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
  "eyes": {"uCamP": [-0.6854, 1.4437, -0.4244], "uCamT": [0.1835, 1.4998, -1.0458], "uFov": 7, "uRoll": -0.0661, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
  "lips": {"uCamP": [-0.6817, 1.4039, -0.4238], "uCamT": [0.1886, 1.446, -1.045], "uFov": 6.5, "uRoll": -0.066, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
