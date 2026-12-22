@@ -10,13 +10,13 @@ pub const Film = struct {
     w: u32,
     h: u32,
     c: []V, // 平均
-    ca: []V, // 偶数サンプルの平均(分散見積もり用)
+    vr: []V, // 平均の分散
     alb: []V,
     nrm: []V,
     z: []f32,
     pub fn init(gpa: std.mem.Allocator, w: u32, h: u32) !Film {
         const n = w * h;
-        return .{ .w = w, .h = h, .c = try gpa.alloc(V, n), .ca = try gpa.alloc(V, n), .alb = try gpa.alloc(V, n), .nrm = try gpa.alloc(V, n), .z = try gpa.alloc(f32, n) };
+        return .{ .w = w, .h = h, .c = try gpa.alloc(V, n), .vr = try gpa.alloc(V, n), .alb = try gpa.alloc(V, n), .nrm = try gpa.alloc(V, n), .z = try gpa.alloc(f32, n) };
     }
 };
 

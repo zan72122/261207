@@ -9,18 +9,18 @@ pub const floor_vein = c.lch(0.905, 0.022, 220);
 pub const moss = c.lch(0.480, 0.085, 128);
 pub const soil = c.lch(0.420, 0.045, 75);
 // ---- 光 ----
-pub const sun = c.light(0.930, 0.050, 82, 18.5);
-pub const sky_zenith = c.light(0.740, 0.095, 246, 2.6);
-pub const sky_horizon = c.light(0.905, 0.045, 225, 3.2);
-pub const sky_warm = c.light(0.870, 0.070, 70, 4.2);
-pub const win_top = c.light(0.880, 0.060, 236, 3.0);
-pub const win_mid = c.light(0.945, 0.030, 220, 4.2);
-pub const win_low = c.light(0.875, 0.058, 58, 5.0);
+pub const sun = c.light(0.930, 0.050, 82, 24.0);
+pub const sky_zenith = c.light(0.740, 0.095, 246, 2.2);
+pub const sky_horizon = c.light(0.905, 0.045, 225, 2.4);
+pub const sky_warm = c.light(0.870, 0.070, 70, 3.2);
+pub const win_top = c.light(0.800, 0.085, 240, 1.35);
+pub const win_mid = c.light(0.915, 0.045, 222, 1.7);
+pub const win_low = c.light(0.860, 0.075, 55, 2.3);
 pub const candle = c.light(0.820, 0.110, 72, 84.0);
 pub const win_joint = c.lch(0.780, 0.060, 235);
 // ---- 氷の透過色(厚み→色) ----
-pub const ice_through = c.lch(0.780, 0.085, 218); // 60cm
-pub const ice_cloud = c.lch(0.830, 0.070, 226);
+pub const ice_through = c.lch(0.860, 0.055, 222); // 60cm
+pub const ice_cloud = c.lch(0.880, 0.045, 230);
 pub const water_through = c.lch(0.800, 0.080, 205);
 // ---- 人物 ----
 pub const skin = c.lch(0.835, 0.052, 52);

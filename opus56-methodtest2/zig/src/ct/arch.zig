@@ -67,8 +67,19 @@ pub const Floor = struct {
         // 中央・手前ほど細かい格子
         const a = u * sp(T, 2) - sp(T, 1);
         const x = (a * sp(T, 0.42) + a * a * a * sp(T, 0.58)) * sp(T, lay.hall_x + 20);
-        const z = sp(T, 700) - (v * sp(T, 0.55) + v * v * v * sp(T, 0.45)) * sp(T, 700 - lay.hall_z0 + 30);
-        return out(T, x, floorY(T, x, z), z, x, z);
+        const z = lin(&.{ .{ 0, 1150 }, .{ 0.04, 640 }, .{ 0.62, 40 }, .{ 0.80, -300 }, .{ 1, -1030 } }, v);
+        // 属性に岸までの距離を焼いておく(材質が水辺の土と苔へ移る)
+        return out(T, x, floorY(T, x, z), z, shore(T, x, z), sp(T, 0));
+    }
+};
+/// カメラの背後を閉じる壁(ここが開いていると平板な正面光が入ってしまう)
+pub const FrontWall = struct {
+    pub const nu = 60;
+    pub const nv = 60;
+    pub fn f(comptime T: type, u: T, v: T) Out(T) {
+        const x = (u * sp(T, 2) - sp(T, 1)) * sp(T, 520);
+        const y = v * sp(T, 1130) - sp(T, 5);
+        return out(T, x, y, sp(T, 1120) + snowRelief(T, x, y, 345), u, v);
     }
 };
 pub const Water = struct {
@@ -207,7 +218,7 @@ pub const Vault = struct {
         };
         const a = u * sp(T, 2) - sp(T, 1); // -1..1
         const th = (sp(T, 1) - @abs(a)) * sp(T, top);
-        const z = sp(T, 760) - v * sp(T, 1750);
+        const z = sp(T, 1160) - v * sp(T, 2150);
         const arc = a * sp(T, 900);
         const n = snowRelief(T, arc, z, 361);
         const rr = sp(T, r) + n * vm.smooth(0.0, 0.05, sp(T, 1) - @abs(a));

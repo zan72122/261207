@@ -51,7 +51,7 @@ const Job = struct {
                 var r = bs.Rng.init(j.seed *% 0x5851F42D4C957F2D +% (y + j.y0) * 65536 + x + j.x0, i);
                 const off: [2]f32 = .{ r.f(), r.f() };
                 var c = v.s(0);
-                var ca = v.s(0);
+                var c2 = v.s(0);
                 var alb = v.s(0);
                 var nr = v.s(0);
                 var z: f32 = 0;
@@ -75,14 +75,15 @@ const Job = struct {
                     }
                     const p = integ.trace(j.s, o, d, &r, j.opt);
                     c += p.c;
-                    if (q % 2 == 0) ca += p.c;
+                    c2 += p.c * p.c;
                     alb += p.albedo;
                     nr += p.n;
                     z += p.z;
                 }
                 const n: f32 = @floatFromInt(j.spp);
                 j.f.c[i] = c / v.s(n);
-                j.f.ca[i] = ca / v.s(@floatFromInt((j.spp + 1) / 2));
+                const m = c / v.s(n);
+                j.f.vr[i] = @max(c2 / v.s(n) - m * m, v.s(0)) / v.s(@max(n - 1, 1));
                 j.f.alb[i] = alb / v.s(n);
                 j.f.nrm[i] = nr / v.s(n);
                 j.f.z[i] = z / n;
@@ -109,7 +110,7 @@ pub fn main(init: std.process.Init.Minimal) !void {
     var clay = false;
     var ev: f32 = 0;
     var seed: u64 = 1;
-    var dn: f32 = 0;
+    var dn: f32 = 1;
     var g: film.Grade = .{};
     var opt: integ.Opts = .{};
     var i: usize = 1;

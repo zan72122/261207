@@ -4,5 +4,5 @@ pub const std_options: std.Options = .{ .enable_segfault_handler = false };
 const obj = @import("bake/obj.zig");
 const a = @import("ct/arch.zig");
 pub fn main(init: std.process.Init.Minimal) !void {
-    try obj.grids(init, .{ a.BackWall });
+    try obj.grids(init, .{ a.BackWall, a.FrontWall });
 }
