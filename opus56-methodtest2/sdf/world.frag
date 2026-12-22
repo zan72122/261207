@@ -7,7 +7,7 @@
 // ============================================================================
 /*SHOTS
 {
- "_": {"uCamP": [0.48, 1.6, 3.7], "uCamT": [0.10, 1.42, -1.6], "uFov": 50, "uRoll": 0, "uAper": 0.002, "uFocus": 4.8, "uExp": 1.04, "uObj": 65535, "uStudio": 0, "uStrand": 0.0016, "uBright": 1.0},
+ "_": {"uCamP": [0.48, 1.6, 3.7], "uCamT": [0.10, 1.49, -1.6], "uFov": 50, "uRoll": 0, "uAper": 0.002, "uFocus": 4.8, "uExp": 1.04, "uObj": 65535, "uStudio": 0, "uStrand": 0.0016, "uBright": 1.0},
  "hall": {},
  "face": {"uCamP": [-0.9111, 1.4182, -0.7272], "uCamT": [0.1916, 1.4843, -1.0531], "uFov": 15, "uRoll": -0.0404, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
  "facefront": {"uCamP": [-0.5597, 1.4239, -0.1845], "uCamT": [0.1916, 1.4843, -1.0531], "uFov": 15, "uRoll": -0.08, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
@@ -17,7 +17,7 @@
  "unicorn": {"uCamP": [-0.35, 1.25, 2.3], "uCamT": [-0.69, 0.88, -1.45], "uFov": 36, "uAper": 0.003, "uFocus": 3.7, "uExp": 1.08, "uStrand": 0.0010},
  "portrait": {"uCamP": [-0.1, 1.5, 0.58], "uCamT": [-0.02, 1.375, -1.08], "uFov": 25, "uAper": 0.0045, "uFocus": 1.66, "uStrand": 0.0007, "uExp": 1.08},
  "closeup": {"uCamP": [-0.16, 1.505, 0.10], "uCamT": [0.165, 1.468, -1.05], "uFov": 17.5, "uAper": 0.007, "uFocus": 1.19, "uStrand": 0.0006, "uExp": 0.98},
- "melt": {"uCamP": [0.30, 0.40, 0.55], "uCamT": [-0.45, 0.14, -1.00], "uFov": 33, "uAper": 0.004, "uFocus": 1.55, "uExp": 1.08},
+ "melt": {"uCamP": [0.16, 0.52, 0.78], "uCamT": [-0.60, 0.06, -0.90], "uFov": 35, "uAper": 0.004, "uFocus": 1.55, "uExp": 1.02},
  "swan": {"uCamP": [0.55, 1.25, 0.55], "uCamT": [1.27, 0.82, -1.75], "uFov": 30, "uAper": 0.004, "uFocus": 2.4},
  "face2": {"uCamP": [0.0205, 1.5172, 0.0853], "uCamT": [0.1916, 1.4843, -1.0531], "uFov": 15, "uRoll": -0.0943, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
  "eyes": {"uCamP": [-0.6854, 1.4437, -0.4244], "uCamT": [0.1835, 1.4998, -1.0458], "uFov": 7, "uRoll": -0.0661, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
@@ -566,7 +566,7 @@ Fl flora(vec3 p,float shore){
   Fl f; f.dO=1e3; f.dI=1e3; f.id=LEAF; f.q=vec3(0); f.m=0.;
   if(shore>.80||shore<-.10){ f.dO=max(shore-.72,-.03-shore); f.dO=max(f.dO,.03); return f; } if(p.y>.33){ f.dO=p.y-.29; return f; }
   f.dO=.034; const float C=.100;
-  for(int k=0;k<8;k++){ float ly=float(k>>2); vec2 b=floor(p.xz/C-.5+ly*.5); vec2 id=b+vec2(k&1,(k>>1)&1)-ly*.5+ly*vec2(0,64.); vec2 r=h22(id+3.7),r2=h22(id*1.7+91.3); vec2 c=(id-ly*vec2(0,64.)+.5+.62*(r-.5))*C; vec3 o=vec3(p.x-c.x,p.y,p.z-c.y); float lo=dot(o.xz,o.xz); if(lo>.0100) continue; { vec2 cu=toUni(vec3(c.x,0,c.y)).xz-vec2(-.17,.02); if(max(abs(cu.x)-1.13,abs(cu.y)-.63)<0.||length(c-vec2(.289,-1.164))<.40) continue; } float s=streamD(c); float dens=smoothstep(.010,.040,s)*exp(-max(s-.18,0.)/.24); if(h21(id+.77)>dens) continue;
+  for(int k=0;k<8;k++){ float ly=float(k>>2); vec2 b=floor(p.xz/C-.5+ly*.5); vec2 id=b+vec2(k&1,(k>>1)&1)-ly*.5+ly*vec2(0,64.); vec2 r=h22(id+3.7),r2=h22(id*1.7+91.3); vec2 c=(id-ly*vec2(0,64.)+.5+.62*(r-.5))*C; vec3 o=vec3(p.x-c.x,p.y,p.z-c.y); float lo=dot(o.xz,o.xz); if(lo>.0100) continue; { vec2 cu=toUni(vec3(c.x,0,c.y)).xz-vec2(-.17,.02); if(max(abs(cu.x)-1.13,abs(cu.y)-.63)<0.||length(c-vec2(.289,-1.164))<.515) continue; } float s=streamD(c); float dens=smoothstep(.010,.040,s)*exp(-max(s-.18,0.)/.24); if(h21(id+.77)>dens) continue;
     float gr=smoothstep(.85,.15,s+.25*r2.x); float ice=smoothstep(1.04,.10,length((c-vec2(-.62,-.80))*vec2(.8,1.))+.36*(r2.y-.5));
     float cl=vn2(id*.31+4.)*1.3+.45*(r.x-.5); int ty=cl<-.45?1:(cl<-.28?3:(cl<.18?0:(cl<.42?4:2))); float H=(ty==4?.055:(ty==3?.115:(ty==1?.075:(ty==2?.200:.150))))*(.75+.55*r2.x)*(.55+.45*gr)*(1.15-.40*ly); float R=(ty==0?.032:(ty==1?.0185:(ty==2?.0215:(ty==3?.0150:.0185))))*(.85+.35*r2.y)*(.65+.35*gr)*1.62;
     { float lb=max(sqrt(lo)-.24*H-R*1.3-.004,p.y-H-R*1.9-.004); if(lb>.010){ if(ice>.5) f.dI=min(f.dI,lb); else f.dO=min(f.dO,lb); continue; } } vec3 top=vec3((r.x-.5)*.35*H,H,(r.y-.42)*.40*H); vec3 mid=vec3(-top.x*.25,H*.62,-top.z*.2); float hd=1e3; int part=0; vec3 nn=normalize(vec3((r.x-.5)*.8,1.,.30+.5*(r2.x-.2))); vec3 hx=normalize(cross(nn,vec3(.0,.3,1.))),hz=cross(hx,nn); vec3 stemEnd=top; if(ty==3){ stemEnd=top+vec3(.018,-.006,.004); }
