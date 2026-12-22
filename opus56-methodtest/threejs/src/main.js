@@ -20,7 +20,7 @@ const state = { ready: false, N: 0 };
     await buildPrincess(ctx);
     E.captureEnv(envScene, new THREE.Vector3(.2, 1.35, .2));
     ctxHair = ctx.hairMats || []; ctxLash = ctx.lashMats || []; E.buildShadowScenes();
-    setPreset(Q.get('p') || 'full'); state.ready = true; document.title = 'ready';
+    setPreset(Q.get('p') || 'full'); state.ready = true;
   } catch (e) { console.error('BOOT ' + e.stack); state.error = String(e); }
 })();
 let camP = null, ctxHair = [], ctxLash = [];
