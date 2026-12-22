@@ -1,6 +1,8 @@
 // palace.cpp — chocolate pavilion: bar-tablet floor, layered-cake dais with running ganache, twisted couverture columns, candy arches, throne, jelly carpet
 #include "sweets.h"
 float floorHeight(float x,float z){float r=length(vec2(x-DAIS_C.x,z-DAIS_C.z));for(int i=0;i<3;i++)if(r<DAIS_R[i])return DAIS_Y-STEP*i;return 0;}
+float daisSDF(vec3 p){float r=length(vec2(p.x-DAIS_C.x,p.z-DAIS_C.z)),d=p.y;for(int i=0;i<3;i++){float top=DAIS_Y-STEP*i,bot=top-STEP;float a=r-(DAIS_R[i]+.020f-.014f),b=p.y-(top-.014f+.001f);
+    float box=length(vec2(std::max(a,0.f),std::max(b,0.f)))+std::min(std::max(a,b),0.f)-.014f;float cream=length(vec2(r-(DAIS_R[i]+.032f),p.y-(bot+.026f)))-.043f;d=std::min(d,smin(box,cream,.02f));}return d;}
 Mesh rope(const std::vector<vec3>&path,float R,int lobes,float turns,float depth,int nu,int nv,bool closed,float uvT){Mesh m=sweep(path,[&](float t,float a){float r=R*ridge((a-2*PI*turns*t)*.5f,lobes,depth);return vec2(r*std::cos(a),r*std::sin(a));},nu,nv,closed);for(auto&u:m.UV)u.x*=uvT;return m;}
 Mesh icoSphere(int n){return lathe([&]{std::vector<vec2> p;for(int i=0;i<=n;i++){float a=PI*(i/float(n)-.5f);p.push_back({std::max(1e-5f,std::cos(a)),std::sin(a)});}return p;}(),2*n);}
 static float ridged8(float a,int n,float dep){float c=std::fabs(std::sin(a*n*.5f));return 1-dep*(1-std::pow(c,.55f));}
