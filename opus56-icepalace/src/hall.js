@@ -19,7 +19,7 @@ vec2 wv(vec2 x){vec2 i=floor(x),f=fract(x),u=f*f*f*(f*(f*6.-15.)+10.),d=30.*f*f*
 // 壁の鑿跡: 原画のように、アーチを囲む同心円の列に短い削り目が並ぶ。縁の法線の傾きを直接返す
 float archD(vec2 q,bool back){return back?min(arch2(abs(q.x)-3.93,q.y,1.16,1.55,.42),arch2(q.x,q.y,2.62,1.45,.9)):min(arch2(q.x+2.95,q.y,2.62,1.55,1.),arch2(q.x-3.05,q.y,2.62,1.55,1.));}
 vec3 chisel(vec3 p,vec3 n,out float cav){cav=0.;vec3 a=abs(n);if(a.y>.75)return n;bool back=a.z>a.x;vec2 q=back?p.xy:p.zy;q+=(n3(vec3(q*.6,.3)).xy-.5)*.10;float e=.01,D=archD(q,back);vec2 g=vec2(archD(q+vec2(e,0.),back)-D,archD(q+vec2(0.,e),back)-D)/e;float gl=length(g);if(gl<.3)return n;g/=gl;vec2 t=vec2(-g.y,g.x);
- /* 手斧の跡: 列に沿ってびっしり並ぶ浅い皿。皿と皿の境は細い稜になり、うろこのように見える（原画の壁） */ float al=dot(q,t)*.35+atan(q.y-1.5,abs(back?(abs(q.x)>2.6?abs(q.x)-3.93:q.x):abs(q.x+(q.x<.05?2.95:-3.05)))+.9)*1.9;vec2 c=vec2(al/.098,D/.050),o;float aa=smoothstep(.62,.22,fwidth(D)/.050);
+ /* 手斧の跡: 列に沿ってびっしり並ぶ浅い皿。皿と皿の境は細い稜になり、うろこのように見える（原画の壁） */ float al=dot(q,t)*.35+atan(q.y-1.5,abs(back?(abs(q.x)>2.6?abs(q.x)-3.93:q.x):abs(q.x+(q.x<.05?2.95:-3.05)))+.9)*1.9;vec2 c=vec2(al/.062,D/.030),o;float aa=smoothstep(.70,.26,fwidth(D)/.030);
  float nz=n3(vec3(q*.31,.7)).x+n3(vec3(q*.83,.2)).y*.5-.75,cover=smoothstep(.0,.05,D)*mix(.58,1.,smoothstep(1.9,.5,D+nz*2.2))*smoothstep(.95,1.7,q.y+nz*.8)*smoothstep(.78,.55,a.y);float k=aa*cover;if(k<.01)return n;
  vec3 e3=cells(c,o);k*=.55+.6*e3.y;float r2=dot(o,o);vec2 s2=(t*o.x*.42+g*(o.y*1.0+.16*smoothstep(.10,.0,e3.x)))*k*.62;cav=k*(smoothstep(.42,.0,r2)*.42+.30*smoothstep(-.05,.45,o.y));vec3 w=back?vec3(s2,0.):vec3(0.,s2.y,s2.x);w-=n*dot(w,n);return normalize(n+w);}
 // 床の櫛目: 幅の広い櫛を一定の向きに引いた帯の並び。浅い削り目が数珠のように途切れ、踏まれた所では消える
