@@ -24,9 +24,9 @@ static Path march(vec3 root,vec3 n,vec3 Q,float len,int steps,float lift,Rng&r,b
     // combing field in head space: back & away from the parting on top, sweeping down at the sides
     vec3 c(s*(.60f*up+.06f)*smooth(-.1f,.5f,std::fabs(Q.x-PART)+t*3),-(1.02f-up)*1.05f-.04f,-(.95f*up+.62f*zf*(1-up)+.02f)*smooth(-.55f,.15f,q.z));
     if(q.y<6.5f){ // free fall : front locks stay ahead of the shoulder, the rest falls behind
-      c=vec3(s*mix(-.26f*smooth(.35f,.8f,std::fabs(q.x)),.05f,frontness),-1,mix(-.46f,.20f,frontness)*smooth(6.5f,5.7f,q.y));}
+      c=vec3(s*mix(-1.5f*smooth(.50f,1.0f,std::fabs(q.x)),.05f,frontness),-1,mix(-.46f,.20f,frontness)*smooth(6.5f,5.7f,q.y));}
     float D0=F(p);vec3 g0=F.grad(p);float ex=std::max(0.f,D0-lay-.004f);vec3 hug=g0*(-std::min(.85f,ex*42.f)*smooth(5.0f,6.3f,q.y));
-    vec3 cw=normalize(h.X.vec(c));vec3 grav(0,-1,0);float ff=smooth(.08f,.24f,t);vec3 want=normalize(mix(cw,grav,ff*.60f)+hug);
+    vec3 cw=normalize(h.X.vec(c));vec3 grav(0,-1,0);float ff=smooth(.08f,.24f,t);vec3 want=normalize(mix(cw,grav,ff*.60f)+hug);{float on=smooth(.045f,.014f,D0)*smooth(6.35f,5.95f,q.y)*smooth(.45f,.85f,std::fabs(q.x));want=normalize(want+h.X.vec(vec3(-s*mix(2.0f,1.0f,frontness),0,mix(-1.7f,1.5f,frontness)))*on);} /* slides off the shoulder instead of piling up on it */ 
     d=normalize(mix(d,want,q.y>6.4f?.50f:.26f)+vec3(r.n(),r.n(),r.n())*(.012f*jt));p+=d*st;
     float L=lay*smooth(0,.045f,t)+.0012f;float D=F(p);if(D<L){vec3 g=F.grad(p);p+=g*(L-D);d=normalize(d-g*std::min(0.f,dot(d,g))*.9f);}
     o.p.push_back(p);}
@@ -55,9 +55,9 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
   // hierarchical: 300 locks -> ~2600 sub-locks -> strands
   struct Sub{int c;vec3 off;float tw;float tone;};std::vector<Sub> sub;Rng rs(99);for(size_t i=0;i<cl.size();i++)for(int k=0;k<9;k++){Sub s;s.c=i;vec2 d=uniDisk({rs.f(),rs.f()});s.off=vec3(d.x,d.y,rs.f());s.tw=rs.f(-1,1);s.tone=rs.f();sub.push_back(s);}
   // the locks frame the face; a single strand lying across an eye or cheek reads as a scratch, so none is grown there
-  vec3 eyeQ=H.jc("joint-l-eye")+gHeadShift;auto overFace=[&](const std::vector<vec3>&pts){float hs=std::fabs(pts[1].x*7919.f+pts[1].z*6271.f);float edge=mix(.525f,.625f,hs*13.f-std::floor(hs*13.f)); /* soft edge */ for(auto&x:pts){vec3 q=hfm.I.pt(x);if(q.z>.55f&&std::fabs(q.x)<edge&&q.y<eyeQ.y+.46f&&q.y>eyeQ.y-1.05f)return true;}return false;};
+  vec3 eyeQ=H.jc("joint-l-eye")+gHeadShift;auto overFace=[&](const std::vector<vec3>&pts){float hs=std::fabs(pts[1].x*7919.f+pts[1].z*6271.f);float edge=mix(.525f,.625f,hs*13.f-std::floor(hs*13.f)); /* soft edge */ for(auto&x:pts){vec3 q=hfm.I.pt(x);if(std::fabs(q.x)>1.16f+edge*.4f&&q.y>4.95f)return true; /* nor out along the top of a shoulder */ if(q.z>.55f&&std::fabs(q.x)<edge&&q.y<eyeQ.y+.46f&&q.y>eyeQ.y-1.05f)return true;}return false;};
   int NS=int(gDetail<.8f?34000:105000);float rad=gDetail<.8f?.000085f:.000052f;
-  Curves main=cachedC("hair13",[&]{std::vector<Curves> parts(64);pfor(64,[&](size_t b){Rng r(b*1291+17);Curves&C=parts[b];for(int k=0;k<NS/64;k++){vec3 p,n,Q;sample(r,p,n,Q);{float ph0=std::atan2(std::fabs(Q.x),Q.z-.25f)*180/PI;if(ph0>22&&ph0<82&&scalpMask(Q)<.075f&&r.f()<.93f){k--;continue;}} /* no lone strands across the temples */float lift,fr;params(Q,lift,fr);
+  Curves main=cachedC("hair17",[&]{std::vector<Curves> parts(64);pfor(64,[&](size_t b){Rng r(b*1291+17);Curves&C=parts[b];for(int k=0;k<NS/64;k++){vec3 p,n,Q;sample(r,p,n,Q);{float ph0=std::atan2(std::fabs(Q.x),Q.z-.25f)*180/PI;if(ph0>22&&ph0<82&&scalpMask(Q)<.075f&&r.f()<.93f){k--;continue;}} /* no lone strands across the temples */float lift,fr;params(Q,lift,fr);
         // nearest lock on the same side of the parting
         int bi=0;float bd=1e9f;for(size_t i=0;i<cl.size();i++){float d=length2(cl[i].p-p)*((cl[i].Q.x>PART)==(Q.x>PART)?1.f:9.f);if(d<bd){bd=d;bi=i;}}Clump&c=cl[bi];Sub&sb=sub[bi*9+r.i(9)];
         bool fly=r.f()<.045f;float len=c.len*r.f(.84f,1.03f)*(fly?r.f(.5f,1.f):1);Path own=march(p,n,Q,len,ST,lift*r.f(.3f,1.35f)+(fly?.004f:0),r,true,c.front);std::vector<vec3> pts;float ph=r.f(0,6.28f),fz=r.f(.5f,1.5f);vec2 jd=uniDisk({r.f(),r.f()});vec3 seed(r.f()*100,r.f()*100,r.f()*100);
@@ -71,7 +71,7 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
       int n=120;for(int i=0;i<n;i++){vec3 q=catmull(key,i/float(n-1));q.x=q.x*sg+(sg<0?0:0);vec3 p=hfm.X.pt(q);for(int k=0;k<8;k++){float D=F(p);p-=F.grad(p)*(D-mix(.016f,.0315f,smooth(0.f,.20f,i/float(n-1))));}ax.push_back(p);}for(int k=0;k<3;k++){auto q=ax;for(int i=1;i+1<n;i++)ax[i]=(q[i-1]+q[i]*2+q[i+1])*.25f;}
       float L=0;for(int i=1;i<n;i++)L+=length(ax[i]-ax[i-1]);float per=.038f;int NF=gDetail<.8f?900:2600;for(int s=0;s<3;s++)for(int k=0;k<NF;k++){vec2 d=uniDisk({r.f(),r.f()});float tw=r.f(-.3f,.3f);vec3 sd(r.f()*50,r.f()*50,r.f()*50);std::vector<vec3> pts;int M=170;for(int i=0;i<=M;i++){float t=i/float(M);vec3 c=catmull(ax,t),T=normalize(catmull(ax,std::min(1.f,t+.01f))-catmull(ax,std::max(0.f,t-.01f)));vec3 N=F.grad(c);N=normalize(N-T*dot(N,T));vec3 B=cross(T,N);float ph=2*PI*(t*L/per+s/3.f);float sc=.80f*mix(1.f,.80f,t)*smooth(-.03f,.22f,t);float bx=.0125f*std::sin(ph),nz=.0056f*std::sin(2*ph);float a=tw+t*4;vec2 q(d.x*std::cos(a)-d.y*std::sin(a),d.x*std::sin(a)+d.y*std::cos(a));vec3 p=c+(B*(bx+q.x*.0088f)+N*(nz+q.y*.0060f))*sc;p+=vec3(noise(vec3(t*30,0,0)+sd),noise(vec3(t*30,4,0)+sd),noise(vec3(t*30,0,4)+sd))*.0011f;pts.push_back(p);}o.strand(pts,[&](float){return rad*1.05f;},r.f(),.35f+.4f*r.f());}}return o;});
   // ---- side-swept front locks framing the face, curling onto the chest
-  Curves fl=cachedC("flock8",[&]{Curves o;Rng r(1234);const VoxSDF&B=F;struct G{float side;std::vector<vec3> k;float len,ph,wl,amp,R;int n;float tone;};std::vector<G> gs;
+  Curves fl=cachedC("flock10",[&]{Curves o;Rng r(1234);const VoxSDF&B=F;struct G{float side;std::vector<vec3> k;float len,ph,wl,amp,R;int n;float tone;};std::vector<G> gs;
       auto add=[&](float sg,std::vector<vec3> k,float len,float ph,float wl,float amp,float R,float n,float tone){for(auto&q:k)q.x=q.x*sg;gs.push_back({sg,k,len,ph,wl,amp,R,int(n*(gDetail<.8f?360:1100)),tone});};
       for(int sg=-1;sg<=1;sg+=2){float d=sg<0?.02f:0; // key points in head rest space (dm): root, crest, temple, cheekbone, jaw
         add(sg,{{.13f,7.30f,1.02f},{.34f,7.47f,1.05f},{.62f,7.22f,.96f},{.80f,6.86f,.86f},{.83f,6.50f,.80f},{.76f,6.14f,.82f}},.40f,.4f+d*30,.100f,.0105f,.0085f,1.0f,.62f);

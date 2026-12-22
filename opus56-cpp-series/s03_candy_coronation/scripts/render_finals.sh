@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-
 # Render the finished stills into shots/. Usage: scripts/render_finals.sh [seconds per shot] [shot ...]
 # Geometry is cached per source revision, so a stale mesh can never reach a final.
 set -euo pipefail
