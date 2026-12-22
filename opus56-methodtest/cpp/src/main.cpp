@@ -6,14 +6,14 @@
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.74f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
   m["full"]={C({.42f,1.40f,5.75f},{-.06f,1.33f,0},35,1920,1080,.006f),"全体像"};
-  m["princess"]={C({-.35f,1.50f,3.1f},{.42f,1.18f,.1f},30,1200,1500,.008f),"プリンセス寄り"};
+  m["princess"]={C({-.35f,1.50f,3.1f},{.42f,1.18f,.1f},30,1200,1500,.006f,.62f),"プリンセス寄り"};
   m["dress"]={C({-.7f,1.25f,3.6f},{.52f,.78f,-.1f},32,1000,1200,0),"dress test"};
   m["uni"]={C({-.55f,1.25f,3.9f},{-1.05f,.95f,.05f},32,1100,1000,0),"unicorn"};
   m["unihead"]={C({.02f,1.62f,1.75f},{-.14f,1.50f,.15f},24,1200,1200,.004f),"unicorn head"};
   m["swan"]={C({1.2f,1.45f,1.2f},{2.30f,1.20f,-1.55f},28,900,900,0),"swan"};
   m["chand"]={C({.1f,1.9f,1.6f},{.18f,2.98f,-1.55f},28,1000,900,0),"chandelier"};
   m["face"]={C({-.38f,1.62f,1.75f},{.42f,1.53f,.12f},17,1200,1500,.006f),"顔"};
-  m["portrait"]={C({-.30f,1.60f,1.55f},{.365f,1.545f,.10f},14.5f,1440,1800,.005f),"顔の寄り"};
+  m["portrait"]={C({-.30f,1.60f,1.55f},{.365f,1.545f,.10f},14.5f,1440,1800,.005f,.66f),"顔の寄り"};
   m["melt"]={C({.55f,.75f,2.9f},{-.25f,.18f,.55f},30,1500,1000,.008f),"水たまりと花"};
   for(const char*n:{"headF","head34","headL"})m[n]=m["face"];
   return m;}
@@ -21,7 +21,7 @@ static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
 static void lights(World&w){Scene&s=w.s;
   // KEY (warm): low morning sun raking in through the left windows (rim on hair, glow in the ice) + soft warm window bounce camera-left on the faces
   s.sun.dir=normalize(vec3(-.80f,.272f,-.42f));s.sun.sinA=.012f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.062f,62,E("SI",32.f));
-  {vec3 c(E("KX",-4.2f),E("KY",4.0f),E("KZ",2.5f)),t(.25f,1.25f,.1f);vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);float hs=E("KS",1.0f);s.quad(c,u*hs,v*hs,lightcol(E("KC",.030f),58,E("KI",78.f)),false,E("KW",.35f));}
+  {vec3 c(E("KX",-4.2f),E("KY",4.0f),E("KZ",1.4f)),t(.25f,1.25f,.1f);vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);float hs=E("KS",1.0f);s.quad(c,u*hs,v*hs,lightcol(E("KC",.030f),58,E("KI",92.f)),false,E("KW",.35f));}
   if(E("EI",70.f)>0){vec3 c(-2.30f,2.12f,1.62f),t(.31f,1.51f,.07f);vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*.26f,v*.36f,lightcol(.022f,70,E("EI",70.f)),false,.16f);} // small eye light: window-shaped catchlight + cheekbone sheen
   // FILL (cool): sky through the backlit ice wall, vault skylight, open entrance behind camera
   s.quad({0,3.6f,HALL_ZB-1.55f},{4.2f,0,0},{0,4.0f,0},lightcol(.030f,248,E("BI",3.6f)),true);
@@ -30,7 +30,7 @@ static void lights(World&w){Scene&s=w.s;
   // flip normals to face the room
   for(auto&q:s.quads){vec3 c(0,1.3f,0);if(dot(c-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}}
   // sky (above) / snow field (below) seen through windows
-  s.env=[](vec3 d){vec3 sky=mix(lightcol(.030f,70,3.6f),lightcol(.050f,238,2.4f),smooth(-.02f,.22f,d.y));vec3 gr=lightcol(.026f,60,1.5f);return mix(gr,sky,smooth(-.03f,.03f,d.y));};
+  s.env=[](vec3 d){vec3 sky=mix(lightcol(.030f,70,3.6f),lightcol(.050f,238,1.9f),smooth(-.02f,.22f,d.y));vec3 gr=lightcol(.026f,60,1.5f);return mix(gr,sky,smooth(-.03f,.03f,d.y));};
   s.haze=E("HZ",.004f);s.hazeCol=oklch(.97f,.01f,80);
 }
 int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;float px=0,py=0,pz=0;bool pset=false;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};

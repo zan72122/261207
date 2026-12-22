@@ -161,7 +161,7 @@ struct Renderer {
       bool back=dot(ray.d,h.ng)>0;vec3 gn=back?-h.ng:h.ng,n=s.n;if(dot(n,gn)<0)n=-n;if(dot(n,-ray.d)<.02f)n=normalize(n+(-ray.d)*(.03f-dot(n,-ray.d)));
       BS B(s,-ray.d,n);
       if(!avDone){avDone=true;av.alb=avb*vmin(vec3(1),s.base+s.trans*.5f+s.sheen*.2f+vec3(.04f));av.nrm=n;av.depth=h.t;}
-      bool doSSS=s.sss&&mt.sssGroup>=0&&ndiff<3; // subsurface replaces the diffuse lobe
+      bool doSSS=s.sss&&mt.sssGroup>=0&&ndiff<3&&sm.r()<s.sssW; // subsurface replaces the diffuse lobe
       float ul=sm.d1();vec3 p=h.p;
       if(doSSS&&ul<B.pd&&!back){vec3 w,pp=p,pn=gn;vec3 A=s.base;hadDiff=true;ndiff++;caus=false;if(!walk(sssScenes[mt.sssGroup],pp,pn,A,s.sssMfp,sm,w))break;beta*=w*(vec3(1)*(lum(B.diff)/std::max(1e-4f,lum(A))))/B.pd;
         // direct light at exit point (white lambert)
