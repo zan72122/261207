@@ -61,11 +61,11 @@ pub fn lashes(gpa: std.mem.Allocator, c: *blob.Curves) !void {
                 const loose: f32 = if (rnd(k, 5) < 0.30) 0.15 else 1;
                 const lat = u * 0.75 + (cc - tw) * 7.0 * loose + 0.24 * (rnd(kc, 6) - 0.5) + 0.20 * (rnd(k, 2) - 0.5);
                 const env = if (upper) vm.curve1(&.{ .{ -1, 0.45 }, .{ -0.5, 0.72 }, .{ 0.2, 0.95 }, .{ 0.75, 1.05 }, .{ 1.0, 0.85 } }, uc) else vm.curve1(&.{ .{ -0.75, 0.3 }, .{ 0.3, 0.42 }, .{ 0.75, 0.50 }, .{ 1.0, 0.42 } }, uc);
-                const L = env * (0.66 + 0.28 * rnd(k, 3) + 0.24 * rnd(kc, 7)) * (if (upper) @as(f32, 1.12) else 0.84);
+                const L = env * (0.66 + 0.28 * rnd(k, 3) + 0.24 * rnd(kc, 7)) * (if (upper) @as(f32, 1.12) else 0.84) * (if (upper) @as(f32, 0.94) else 1);
                 try c.begin(gpa, rnd(k, 4));
                 const N = 10;
                 var p = P.init(x, y0, z);
-                var ang: f32 = if (upper) 0.02 else -0.35; // 仰角
+                var ang: f32 = if (upper) -0.10 else -0.35; // 仰角
                 for (0..N) |j| {
                     const s: f32 = @as(f32, @floatFromInt(j)) / (N - 1);
                     var h = p.toWorld(face.eye_m).addc(face.eye_c);
