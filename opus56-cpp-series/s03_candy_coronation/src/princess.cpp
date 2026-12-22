@@ -2,6 +2,7 @@
 #include "world.h"
 #include "human.h"
 #include "bsdf.h"
+#include "crown.h"
 #define hairSig hairSigmaFromColor
 static Xf frameMap(vec3 x0,vec3 y0,vec3 x1,vec3 y1){auto mk=[](vec3 x,vec3 y){x=normalize(x);y=normalize(y-x*dot(x,y));vec3 z=cross(x,y);return xfBasis(x,y,z,vec3(0));};return mk(x1,y1)*xfInv(mk(x0,y0));}
 struct HandRest{vec3 fd,pn;};
@@ -11,8 +12,7 @@ static void armIK(Human&H,const std::string&s,vec3 wristT,vec3 pole,vec3 fd,vec3
   H.solve();auto&U=H.B[H.b("upperarm01"+s)];vec3 S=U.G.pt(U.h),E0=H.B[H.b("lowerarm01"+s)].h,W0=H.B[H.b("wrist"+s)].h,S0=U.h;float l1=length(E0-S0),l2=length(W0-E0);vec3 d=wristT-S;float L=std::min(length(d),(l1+l2)*.995f);d=normalize(d);float ca=clampf((l1*l1+L*L-l2*l2)/(2*l1*L),-1,1);vec3 pp=normalize(pole-d*dot(pole,d));vec3 E=S+d*(l1*ca)+pp*(l1*std::sqrt(1-ca*ca));vec3 W=S+d*L;
   vec3 back(0,0,-1);Xf R1=frameMap(E0-S0,back,E-S,pp),R2=frameMap(W0-E0,back,W-E,pp);H.rotG("upperarm01"+s,R1);H.rotG("upperarm02"+s,R1);H.rotG("lowerarm01"+s,R2);
   HandRest h=handRest(H,s);Xf RH=frameMap(h.fd,h.pn,fd,pn);vec3 ax=normalize(W-E);vec3 a=R2.vec(h.pn),b=RH.vec(h.pn);a=normalize(a-ax*dot(a,ax));b=normalize(b-ax*dot(b,ax));float ang=std::atan2(dot(cross(a,b),ax),dot(a,b));H.rotG("lowerarm01"+s,xfR(ax,ang*.25f)*R2);H.rotG("lowerarm02"+s,xfR(ax,ang*.65f)*R2);H.rotG("wrist"+s,RH);}
-const vec3 PALM=PRINCESS_POS+vec3(.300f,1.275f,.285f); // where the melting candy lands (world)
-vec3 palmPoint(){return PALM;}
+static vec3 PALM;vec3 palmPoint(){return PALM;} // where the melting candy lands (world): straight below the tip of the sagging vine
 // free-form sculpting on top of the morph recipe (rest space, dm). Every brush is a smooth weighted move, mirrored left / right.
 static void sculptFace(Human&H,std::map<std::string,float>&x){auto g=[&](const char*n){auto i=x.find(n);return i==x.end()?0.f:i->second;};
   auto brush=[&](const std::function<vec3(vec3)>&f){pfor(H.P.size(),[&](size_t i){if(H.P[i].y>5.2f)H.P[i]=f(H.P[i]);},512);};
@@ -53,6 +53,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.rot("spine03",{0,1,0},3);H.rot("spine02",{1,0,0},1.5f);H.rot("spine01",{1,0,0},1);H.rot("neck01",{1,0,0},3);H.rot("neck02",{0,1,0},6);H.rot("neck03",{0,1,0},6);H.rot("head",{0,1,0},9);H.rot("head",{0,0,1},-4.f);H.rot("head",{1,0,0},2.5f);
   H.rot("clavicle.L",{0,0,1},5);H.rot("clavicle.L",{0,1,0},-8);H.rot("clavicle.R",{0,0,1},-3);
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
+  PALM=crownFrame(H).X.pt(vineTipLocal());PALM.y=DAIS_Y+1.262f;printf("palm %.3f %.3f %.3f\n",PALM.x,PALM.y,PALM.z);
   // left hand: open palm, held up at chest height to catch the drop
   {vec3 pn=normalize(vec3(-.10f,.94f,.22f));vec3 fd=normalize(vec3(.30f,.10f,.95f));fd=normalize(fd-pn*dot(fd,pn));vec3 wr=PALM-pn*.020f-fd*.088f;armIK(H,".L",wi.pt(wr),wd({.55f,-.80f,-.35f}),wd(fd),wd(pn));curl(H,".L",2,12,14,10,4);curl(H,".L",3,16,16,12,1);curl(H,".L",4,20,18,12,-3);curl(H,".L",5,22,18,12,-9);curl(H,".L",1,6,8,10,-6);}
   // right hand rests lightly on the skirt
@@ -60,7 +61,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}
-  {Xf hd=H.world*H.B[H.b("head")].G;vec3 c=(p->eyeC[0]+p->eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1}));float gz=envF("GAZE",0);vec3 look=gz>0?c+normalize(f+normalize(hd.vec({1,0,0}))*envF("GX",0)+normalize(hd.vec({0,1,0}))*envF("GY",0))*.9f:mix(PALM,c+f*.42f,.35f);for(int e=0;e<2;e++)p->eyeAxis[e]=normalize(look-p->eyeC[e]);}
+  {Xf hd=H.world*H.B[H.b("head")].G;vec3 c=(p->eyeC[0]+p->eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1}));float gz=envF("GAZE",0);vec3 look=gz>0?c+normalize(f+normalize(hd.vec({1,0,0}))*envF("GX",0)+normalize(hd.vec({0,1,0}))*envF("GY",0))*.9f:PRINCESS_POS+vec3(envF("GX",.62f),envF("GY",1.50f),4.f);(void)PALM;for(int e=0;e<2;e++)p->eyeAxis[e]=normalize(look-p->eyeC[e]);}
   return *p;}
 struct SkinData{std::vector<std::array<uint32_t,3>> F;std::vector<vec3> Q;std::vector<vec4> M;};
 float scalpMask(vec3 Q);
