@@ -6,12 +6,12 @@ cd "$(dirname "$0")/.."; K=${1:-100}; Z=${2:-100}; shift || true; shift || true;
 mkdir -p wip shots
 for v in "${S[@]}"; do ph=""
   case $v in
-    full)  s=1.3334; n=128; o=01_full;;
-    prin)  s=1.2; n=160; o=02_princess;;
-    face)  s=1; n=192; o=03_face;;
-    jar)   s=1.2; n=160; o=04_catching_the_star; ph="--photons 12e6 --photonr .003";;
-    sugar) s=1.2; n=160; o=05_star_sugar; ph="--photons 12e6 --photonr .003";;
-    scope) s=1.2; n=128; o=06_telescope;;
+    full)  s=1.3334; n=96; o=01_full;;
+    prin)  s=1.2; n=128; o=02_princess;;
+    face)  s=1; n=128; o=03_face;;
+    jar)   s=1.2; n=128; o=04_catching_the_star; ph="--photons 12e6 --photonr .003";;
+    sugar) s=1.2; n=112; o=05_star_sugar; ph="--photons 12e6 --photonr .003";;
+    scope) s=1.2; n=96; o=06_telescope;;
     *) echo "unknown shot $v"; exit 1;;
   esac
   a="--scale $(awk "BEGIN{print $s*$Z/100}") --spp $((n*K/100)) $ph"; t0=$(date +%s)

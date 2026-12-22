@@ -136,7 +136,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     vec3 lipc=oklch(.67f+.03f*fine,.110f,6.f);{float seam=std::exp(-sqr((Q.y-lipC.y-.004f)/.022f));lipc=mix(lipc,oklch(.45f,.12f,14),.40f*seam);};col=mix(col,lipc,lips*.86f);
     if(Q.y>eL.y-.4f&&Q.y<eL.y+.4f&&Q.z>.4f){vec3 a2=sd->L[f[0]]*h.bary.x+sd->L[f[1]]*h.bary.y+sd->L[f[2]]*h.bary.z;col=mix(col,oklch(.46f,.085f,30),.62f*sat(a2.z));float lu=1-smooth(.30f,1.45f,a2.x+.25f*noise(mm*1.9f)),ll=1-smooth(.2f,1.1f,a2.y);col=mix(col,oklch(.70f,.075f,22),.7f*ll);col=mix(col,oklch(.27f,.045f,38),.86f*lu);}
     nail=smooth(.35f,.65f,nail);vec3 nc=oklch(.775f,.090f,12.f);col=mix(col,nc,nail);
-    {float sm=smooth(-.02f,.14f,scalpMask(Q)+.09f*std::exp(-sqr((Q.x+.10f)/.05f)));col=mix(col,oklch(.40f,.060f,48),.90f*sm);if(sm>.5f){lips=0;}}
+    {float sm=smooth(-.02f,.14f,scalpMask(Q)+.09f*std::exp(-sqr((Q.x+.10f)/.05f)));col=mix(col,oklch(.30f,.045f,48),.92f*sm);if(sm>.5f){lips=0;}}
     s.base=col;s.sss=true;s.sssW=mix(.60f,.80f,lips);s.sssMfp=mix(vec3(1.55f,.62f,.34f),vec3(1.2f,.4f,.3f),lips)*.001f;
     // --- specular: oilier T-zone, moist lips, lacquered nails
     float tz=sat(nose+G({0,eL.y+.45f,eL.z+.3f},{.25f,.25f,.4f}));s.ior=1.44f;s.spec=1.35f;s.rough=.40f-.07f*tz-.05f*eyeRing-.05f*cheek+.08f*fine;s.coat=.58f+.38f*tz+.06f*sat(cheek);s.coatRough=.265f+.06f*fine;s.coatIor=1.4f;
@@ -173,11 +173,11 @@ static void buildEyes(World&w){Princess&P=princess();Scene&S=w.s;float R=P.eyeR;
   auto lidShade=[](vec3 p){float x=p.x/.0150f,top=.0056f*(1-x*x),bot=-.0060f*(1-x*x);return sat(.85f*smooth(top-.0032f,top+.0004f,p.y)+.35f*smooth(bot+.0014f,bot-.0004f,p.y)+.40f*smooth(.0075f,.0135f,std::fabs(p.x)));};
   Material sc;sc.name="sclera";sc.eval=[=](const Hit&h,Surf&s){vec3 p=h.po;float r=std::sqrt(p.x*p.x+p.y*p.y),a=std::atan2(p.y,p.x);
     if(p.z>zl-.0036f&&r<ri*1.004f&&h.uv.y>.5f){ // iris: radial fibres, collarette, limbal ring
-      float t=r/ri;float fib=fbm(vec3(std::cos(a)*9,std::sin(a)*9,t*1.6f),4),fib2=noise(vec3(std::cos(a)*34,std::sin(a)*34,t*2.4f));float pup=.38f;float col=smooth(pup-.02f,pup+.20f,t+.09f*fib+.04f*fib2);
-      vec3 inner=oklch(.62f,.075f,78),mid=oklch(.58f+.19f*fib+.13f*fib2,.112f,260),outer=oklch(.25f,.085f,266);vec3 c=mix(inner,mid,col);c=mix(c,outer,smooth(.66f,.99f,t+.06f*fib));c=c*(1+.55f*fib2*(1-smooth(.8f,1.f,t)));c=vmax(c,vec3(.004f));c=mix(oklch(.12f,.02f,285),c,smooth(pup-.012f,pup+.018f,t+.012f*fib));
-      s.base=c*(1-.50f*lidShade(p));s.rough=.6f;s.spec=.3f;return;}
+      float t=r/ri;float fib=fbm(vec3(std::cos(a)*9,std::sin(a)*9,t*1.6f),4),fib2=noise(vec3(std::cos(a)*34,std::sin(a)*34,t*2.4f));float pup=.38f;float ang8=fbm(vec3(std::cos(a)*2.6f+5,std::sin(a)*2.6f,3),3);float col=smooth(pup-.05f,pup+.17f,t+.16f*fib+.06f*fib2+.12f*ang8);
+      vec3 inner=oklch(.58f,.055f,95),mid=oklch(.58f+.19f*fib+.13f*fib2,.112f,260),outer=oklch(.25f,.085f,266);vec3 c=mix(inner,mid,col);c=mix(c,outer,.92f*smooth(.60f,1.0f,t+.07f*fib));c=c*(1+.55f*fib2*(1-smooth(.8f,1.f,t)));c=vmax(c,vec3(.004f));c=mix(oklch(.12f,.02f,285),c,smooth(pup-.012f,pup+.018f,t+.012f*fib));
+      s.base=c*(1-.68f*lidShade(p));s.rough=.6f;s.spec=.3f;return;}
     float ang=std::atan2(r,p.z);float v=std::fabs(noise(vec3(p.x*620,p.y*620,p.z*220)+vec3(3*fbm(p*300.f,2))));float vein=(1-smooth(.0f,.05f,v))*smooth(.62f,1.35f,ang);vec3 c=mix(oklch(.885f,.012f,245),oklch(.82f,.028f,30),smooth(.85f,1.40f,ang)*.5f);c=mix(c,oklch(.66f,.10f,25),vein*.30f);c=mix(oklch(.62f,.03f,240),c,smooth(ri*1.0f,ri*1.09f,r));s.base=c*mix(vec3(1),oklch(.66f,.040f,20),lidShade(p));s.rough=.35f;s.spec=.6f;s.coat=1;s.coatRough=.035f;s.coatIor=1.38f;s.n=bump(h.ns,p,.0002f,[](vec3 q){return .000018f*fbm(q*420.f,2);});};int msc=S.mat(sc);
-  Material co;co.name="cornea";co.kind=MK::DIELECTRIC;co.medium=dc;co.glint=getenv("GL")?atof(getenv("GL")):14.f;co.eval=[](const Hit&h,Surf&s){s.rough=0;};int mco=S.mat(co);
+  Material co;co.name="cornea";co.kind=MK::DIELECTRIC;co.medium=dc;co.glint=getenv("GL")?atof(getenv("GL")):26.f;co.eval=[](const Hit&h,Surf&s){s.rough=0;};int mco=S.mat(co);
   // eyeball: sclera sphere, sunk iris bowl. local +z = gaze
   auto prof=[&](std::vector<vec2> pr,std::vector<float> tag){Mesh m;int n=160,k=pr.size();for(int i=0;i<k;i++)for(int j=0;j<n;j++){float a=2*PI*j/n;m.P.push_back({pr[i].x*std::cos(a),pr[i].x*std::sin(a),pr[i].y});m.UV.push_back({j/float(n),tag[i]});}for(int i=0;i+1<k;i++)for(int j=0;j<n;j++){int j1=(j+1)%n;m.quad(i*n+j,i*n+j1,(i+1)*n+j1,(i+1)*n+j);}m.normals();return m;};
   std::vector<vec2> p1;std::vector<float> t1;float a0=std::asin(ri/R);for(int i=0;i<=70;i++){float a=PI-(PI-a0)*i/70.f;p1.push_back({std::max(1e-6f,R*std::sin(a)),R*std::cos(a)});t1.push_back(0);}for(int i=1;i<=40;i++){float t=i/40.f;float r=ri*(1-t);float z=zl-.0016f*smooth(0,.12f,t)-.0009f*smooth(.1f,.66f,t);p1.push_back({std::max(1e-6f,r),z});t1.push_back(1);}Mesh ball=prof(p1,t1);

@@ -51,13 +51,13 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
   pfor(cl.size(),[&](size_t i){auto&c=cl[i];Rng r(i*31+5);c.fwd=fwdOf(c.Q);c.len=LEN*r.f(.86f,1.05f)*(c.fwd>.5f?.80f:1.f);c.path=march(c.p,c.n,c.Q,c.len,ST,lay(c.Q)*r.f(.55f,1.25f),c.fwd,nullptr);vec3 q=c.p;c.ph=3.0f*noise(q*5.f+vec3(3,1,7))+(c.Q.x>PART?.0f:1.9f)+r.f(-.40f,.40f);c.amp=r.f(.0085f,.0140f);c.wl=r.f(.125f,.150f);c.tone=r.f();c.wid=r.f(.0075f,.0125f);});
   struct Sub{vec2 o;float tw,tone,len;};const int SUB=11;std::vector<Sub> sub;Rng rs(99);for(size_t i=0;i<cl.size()*SUB;i++){vec2 d=uniDisk({rs.f(),rs.f()});sub.push_back({d,rs.f(-1,1),rs.f(),rs.f(.86f,1.04f)});}
   int NS=int(gDetail<.8f?38000:125000);float rad=gDetail<.8f?.000082f:.000047f;
-  Curves main=cachedC("hairA6",[&]{std::vector<Curves> parts(64);pfor(64,[&](size_t b){Rng r(b*1291+17);Curves&C=parts[b];for(int k=0;k<NS/64;k++){vec3 p,n,Q;sample(r,p,n,Q);
+  Curves main=cachedC("hairA7",[&]{std::vector<Curves> parts(64);pfor(64,[&](size_t b){Rng r(b*1291+17);Curves&C=parts[b];for(int k=0;k<NS/64;k++){vec3 p,n,Q;sample(r,p,n,Q);
         int bi=0;float bd=1e9f;for(size_t i=0;i<cl.size();i++){float d=length2(cl[i].p-p)*((cl[i].Q.x>PART)==(Q.x>PART)?1.f:9.f);if(d<bd){bd=d;bi=i;}}Clump&c=cl[bi];Sub&sb=sub[bi*SUB+r.i(SUB)];
         float fz=r.f();bool fly=fz<.050f;float len=c.len*sb.len*r.f(.90f,1.03f)*(fly?r.f(.45f,1.f):1);Path own=march(p,n,Q,len,ST,lay(Q)*r.f(.25f,1.35f)+(fly?.0035f:0),c.fwd,&r);std::vector<vec3> pts;vec2 jd=uniDisk({r.f(),r.f()});vec3 seed(r.f()*100,r.f()*100,r.f()*100);float gather=fly?.45f:r.f(.80f,.96f);float ps=c.ph+.22f*r.n();
         int M=ST;for(int i=0;i<=M;i++){float t=i/float(M),s=t*len;vec3 a=at(own,t);float tc=std::min(1.f,s/c.len);vec3 g=at(c.path,tc);vec3 T=normalize(at(c.path,std::min(1.f,tc+.02f))-at(c.path,std::max(0.f,tc-.02f)));vec3 N=F.grad(g);N=normalize(N-T*dot(N,T));vec3 B=cross(T,N);
           float an=sb.tw*(.6f+s*3.2f);vec2 so(sb.o.x*std::cos(an)-sb.o.y*std::sin(an),sb.o.x*std::sin(an)+sb.o.y*std::cos(an));float R=c.wid*(1-.45f*smooth(.55f,1.f,t));float rr=.0026f*(1-.55f*smooth(.5f,1.f,t))*(1+.35f*std::sin(s*36+sb.tone*6));
           vec3 q=g+B*(so.x*R*1.55f+jd.x*rr)+N*(so.y*R*.62f+jd.y*rr*.8f);float k1=smooth(.03f,.30f,s)*gather;vec3 x=mix(a,q,k1)+wave(T,N,s,ps,c.amp,c.wl);
-          x+=vec3(noise(vec3(s*20,0,0)+seed),noise(vec3(s*20,5,0)+seed),noise(vec3(s*20,0,5)+seed))*((.0011f+(fly?.0085f:0)*smooth(0,.22f,s))*smooth(0,.05f,s)*(.5f+fz));
+          x+=vec3(noise(vec3(s*20,0,0)+seed),noise(vec3(s*20,5,0)+seed),noise(vec3(s*20,0,5)+seed))*((.0011f+(fly?mix(.0085f,.0022f,smooth(.10f,.45f,Q.z)):0)*smooth(0,.22f,s))*smooth(0,.05f,s)*(.5f+fz));
           float D=F(x);float mn=.0008f+.0030f*smooth(.02f,.08f,s);if(D<mn&&i>1)x+=F.grad(x)*(mn-D);pts.push_back(x);}
         float tone=sat(.42f*c.tone+.33f*sb.tone+.25f*r.f());C.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),tone);}});Curves o;for(auto&p:parts)o.append(p);return o;});
   // ---- side-swept front locks framing the face, curling onto the chest

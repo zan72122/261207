@@ -2,7 +2,7 @@
 #include "world.h"
 static vec3 absorb(vec3 T,float d){return {-std::log(T.x)/d,-std::log(T.y)/d,-std::log(T.z)/d};}
 const StarCol STAR_COL[7]={{.105f,86,"gold"},{.075f,72,"amber"},{.095f,12,"rose"},{.080f,232,"ice"},{.090f,300,"violet"},{.085f,168,"mint"},{.045f,95,"pearl"}};
-vec3 starLight(int c,float power){return lightcol(STAR_COL[c].C*(c==0?.78f:1.f),STAR_COL[c].h-(c==0?12:0),power);} // the light of the golden stars is a touch peachier than their surface: kinder to skin
+vec3 starLight(int c,float power){return lightcol(STAR_COL[c].C*(c==0?.56f:(c==1?.80f:1.f)),STAR_COL[c].h-(c==0?12:0),power);} // the light of the golden stars is a touch peachier than their surface: kinder to skin
 // ---- wood: growth rings + fibres + pores around a pith line parallel to `ax`; p in metres ----
 struct WoodS{float ring,fib,pore;};
 static WoodS wood(vec3 p,vec3 ax,float seed,float pix){
