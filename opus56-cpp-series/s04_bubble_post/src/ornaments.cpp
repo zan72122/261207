@@ -39,7 +39,7 @@ void buildOrnaments(World&w){Scene&S=w.s;Human&H=princess().H;const VoxSDF&F=bod
   ns+=scatter(D.skirt,30000,8,[&](vec3 p,vec2 uv,Rng&){float v=uv.y,n=.5f+.8f*fbm(vec3(p.x*6,p.y*4,p.z*6)+vec3(5),3);return smooth(.62f,.74f,v)*smooth(.90f,.84f,v)*smooth(.30f,.62f,n)*.6f;},1.15f,.0004f,.021f); // a garland on the satin below the veil
   printf("applique bodice %d skirt %d\n",nb,ns);
   // ---- tiara: silver band on the hair with ice crystals, scrolls and pearls ----
-  {auto tp=[&](float th,float rise){float a=th*PI/180;vec3 Q(.80f*std::sin(a),7.62f+.30f*std::cos(a)-.10f*(1-std::cos(a)),.12f+.72f*std::cos(a));vec3 p=HX.pt(Q);for(int k=0;k<10;k++){float d=F(p);p-=F.grad(p)*(d-D.tiaraLift-.011f*sqr(th/78.f));}vec3 up=normalize(HX.vec(normalize(vec3(.12f*std::sin(a),.93f,.36f*std::cos(a)))));return p+up*rise;};
+  {auto tp=[&](float th,float rise){float a=th*PI/180;vec3 Q(.80f*std::sin(a),7.62f+.30f*std::cos(a)-.10f*(1-std::cos(a)),.12f+.72f*std::cos(a));vec3 p=HX.pt(Q);for(int k=0;k<10;k++){float d=F(p);p-=F.grad(p)*(d-D.tiaraLift-.0150f*sqr(th/78.f)+.0034f*smooth(2.f,22.f,-th)*smooth(80.f,55.f,-th)+.0008f);}vec3 up=normalize(HX.vec(normalize(vec3(.12f*std::sin(a),.93f,.36f*std::cos(a)))));return p+up*rise;};
    // gold wire scrolls that hold a row of little soap bubbles, and a winged letter in the middle
    auto rod=[](float r){return [=](float,float th){return vec2(r*std::cos(th),r*std::sin(th));};};
    auto outN=[&](float th){return normalize(HX.vec({std::sin(th*PI/180),.10f,std::cos(th*PI/180)}));};
