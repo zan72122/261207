@@ -50805,8 +50805,8 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  // \u5507
  float m=lipLine(p.x);float up=1.4908+.0009*smoothstep(.0,.0045,ax)-.0021*smoothstep(.006,.0245,ax)*smoothstep(.006,.0245,ax);float lo=1.4722+.0165*pow(clamp(ax/.0245,0.,1.),2.6);
  float wob=(vnoise(p*vec3(700.,300.,300.))-.5)*.0008;float inF=step(.118,p.z)*step(1.462,p.y)*step(p.y,1.5);
- float lip=smoothstep(-.0009,.0007,min(up-p.y,p.y-lo)+wob)*(1.-smoothstep(.0225,.0262,ax))*inF;float seam=exp(-pow((p.y-m)/.0014,2.))*lip;
- vec3 lc=mix(cLip,cLipD,clamp(.35*vnoise(p*vec3(1100.,160.,200.))+seam*.8,0.,1.));alb=mix(alb,lc,lip*.86);
+ float lip=smoothstep(-.0009,.0007,min(up-p.y,p.y-lo)+wob)*(1.-smoothstep(.0225,.0262,ax))*inF;float seam=exp(-pow((p.y-m)/.0014,2.))*lip;float lipC=smoothstep(-.0017,.0019,min(up-p.y,p.y-lo)+wob*1.6)*(1.-smoothstep(.0205,.0270,ax))*inF;
+ vec3 lc=mix(cLip,cLipD,clamp(.35*vnoise(p*vec3(1100.,160.,200.))+seam*.8,0.,1.));lc=mix(lc,lc*vec3(1.20,1.16,1.13),gs(p,vec3(0.,1.4785,.14),vec3(.012,.0038,.05))*.8);lc=mix(lc,lc*vec3(.86,.76,.78),smoothstep(.012,.024,ax)*.6);alb=mix(alb,lc,lipC*.86);
  // \u722A
  float nail=smoothstep(.4,.7,vM.y);alb=mix(alb,cNail,nail*.75);
  // \u5FAE\u7D30\u51F9\u51F8
@@ -50820,14 +50820,14 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
   float pc=exp(-pow(z/.00055,2.))+.5*exp(-pow((z-.0016)/.0004,2.));float hf=(1.-smoothstep(.0009,.0024,px))/max(fade,.05);h-=(cr*dw*.00034+pc*pw*.00055)*(1.-nail)*hf;alb*=1.-vec3(.13,.25,.27)*min(1.,cr*dw+pc*pw*1.2)*(1.-nail);
   vec2 c2=cell(p*820.);h+=(c2.y-c2.x)*.00005*(1.-nail);float vein=smoothstep(.10,.0,abs(fbm(p*vec3(26.,26.,26.)+4.,2)-.5))*(1.-dw)*(1.-pw);alb=mix(alb,alb*vec3(.93,.965,1.0),vein*.5);}
  N=bump(vW,N,h*fade*2.3);
- float rough=mix(.46,.36,tz*face)+.12*mot+.08*mot3;rough=mix(rough,.235+.10*vnoise(p*vec3(900.,200.,200.)),lip);rough=mix(rough,.18,nail);
+ float rough=mix(.46,.36,tz*face)+.12*mot+.08*mot3;rough=mix(rough,.285+.10*vnoise(p*vec3(900.,200.,200.)),lip);rough=mix(rough,.18,nail);
  float wet=smoothstep(.0022,.0,abs(length((vec2(ax,p.y)-vec2(.0300,1.5449))/vec2(1.,.46))-.0118))*step(.118,p.z);rough=mix(rough,.2,wet*.6);
  // 2\u30ED\u30FC\u30D6\u93E1\u9762 + SSS \u62E1\u6563
  Lit a=lightStd(vW,N,Ng,V,rough,mix(vec3(.030),vec3(.045),lip));vec3 sp2=vec3(0.);
  float ko=keyOcc(vW+Ng*.0015+uKeyDir*.0015),kv=ko<.001?1.:0.;{float hw=max(smoothstep(.045,.068,ax),smoothstep(1.462,1.445,p.y))*step(ax,.2);a.diff+=step(.001,ko)*step(0.,dot(Ng,uKeyDir))*uKeyCol/PI*max(dot(N,uKeyDir),0.)*hw*exp(-pow(ko/.009,2.))*.55;}sp2=uKeyCol*specGGX(N,V,uKeyDir,rough*.62,vec3(.028))*kv*step(0.,dot(Ng,uKeyDir));
  vec3 spec=mix(a.spec,sp2,.18)+a.spec*nail*.5;
  // \u7523\u6BDB\u306E\u306B\u3058\u307F(\u30B0\u30EC\u30FC\u30B8\u30F3\u30B0)
- float nv=max(dot(N,V),0.);vec3 diff=a.diff*(1.-.028);spec+=a.diff*pow5(1.-nv)*.10*vec3(1.,.93,.86)*(1.-lip);
+ float nv=max(dot(N,V),0.);vec3 kd=uKeyCol/PI*max(dot(N,uKeyDir),0.)*kv;/* \u5F71\u5074: \u8840\u306E\u8272\u3092\u901A\u3063\u305F\u6563\u4E71\u3067\u5BD2\u8272\u306E\u74B0\u5883\u5149\u304C\u4E2D\u548C\u3055\u308C\u308B */vec3 diff=(a.diff+max(a.diff-kd,vec3(0.))*vec3(.13,-.03,-.11))*(1.-.028);spec+=a.diff*pow5(1.-nv)*.10*vec3(1.,.93,.86)*(1.-lip);
  // \u900F\u904E: \u8033\u30FB\u6307\u30FB\u5C0F\u9F3B
  float thin=clamp(gs(p,vec3(.074,1.525,.010),vec3(.014,.040,.030))*1.6+gs(p,vec3(.012,1.508,.145),vec3(.010,.010,.02))+smoothstep(.25,.35,ax),0.,1.);
  {float th=keyOcc(vW-Ng*.0022);float back=max(0.,-dot(N,uKeyDir)*.8+.2);vec3 T=exp(-th/vec3(.0062,.0021,.0012));diff+=uKeyCol/PI*back*T*.55*thin;}
@@ -50937,8 +50937,10 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);vec3 Vl=normalize(V*uQ),Nl
       const H = await load("lash");
       const a = hairMat(E2, { root: oklch(0.31, 0.048, 52), mid: oklch(0.37, 0.052, 54), tip: oklch(0.44, 0.058, 58), rad: 4e-5, spec: 0.5, rough: 0.45, dens: 0.25, fat: true }), b = hairMat(E2, { root: oklch(0.13, 0.025, 40), mid: oklch(0.14, 0.025, 40), tip: oklch(0.17, 0.028, 40), rad: 105e-6, rough: 0.4, dens: 1.2, spec: 0.18, fat: true });
       for (const m of [a, b]) m.uniforms.uTaper.value = 1.3;
+      const v = hairMat(E2, { root: oklch(0.8, 0.05, 66), mid: oklch(0.84, 0.052, 70), tip: oklch(0.88, 0.048, 74), rad: 85e-7, px: 0, spec: 1, rough: 0.34, dens: 0.05, fat: true });
+      v.uniforms.uTaper.value = 1;
       ctx.lashMats = [a, b];
-      g.add(hairMesh(E2, H.lash, { mat: a, kinds: [0], shStep: 1, shRad: 5e-5 }), hairMesh(E2, H.lash, { mat: b, kinds: [1], shStep: 1, shRad: 6e-5 }));
+      g.add(hairMesh(E2, H.lash, { mat: v, kinds: [2], noShadow: true }), hairMesh(E2, H.lash, { mat: a, kinds: [0], shStep: 1, shRad: 5e-5 }), hairMesh(E2, H.lash, { mat: b, kinds: [1], shStep: 1, shRad: 6e-5 }));
     }
     if (has2("hair")) {
       const H = await load("hair");
@@ -51483,7 +51485,7 @@ o=vec4(c,1.);}` });
     E.hero.c.set(...p.hc || [0.35, 1.15, 0]);
     E.hero.r = p.hr || 2.35;
     for (const m of ctxHair) m.uniforms.uPx.value = 0.3 * Math.tan(p.fov * Math.PI / 360) / (E.h / 2);
-    for (const m of ctxLash) m.uniforms.uPx.value = 0.12 * Math.tan(p.fov * Math.PI / 360) / (E.h / 2);
+    for (const m of ctxLash) m.uniforms.uPx.value = m.userData.px ? 0 : 0.12 * Math.tan(p.fov * Math.PI / 360) / (E.h / 2);
     E.setCamera(c);
   }
   window.__shot = { state: () => ({ ...state, N: E.N }), preset: setPreset, step(n) {

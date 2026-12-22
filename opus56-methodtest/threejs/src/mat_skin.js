@@ -30,8 +30,8 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
  // 唇
  float m=lipLine(p.x);float up=1.4908+.0009*smoothstep(.0,.0045,ax)-.0021*smoothstep(.006,.0245,ax)*smoothstep(.006,.0245,ax);float lo=1.4722+.0165*pow(clamp(ax/.0245,0.,1.),2.6);
  float wob=(vnoise(p*vec3(700.,300.,300.))-.5)*.0008;float inF=step(.118,p.z)*step(1.462,p.y)*step(p.y,1.5);
- float lip=smoothstep(-.0009,.0007,min(up-p.y,p.y-lo)+wob)*(1.-smoothstep(.0225,.0262,ax))*inF;float seam=exp(-pow((p.y-m)/.0014,2.))*lip;
- vec3 lc=mix(cLip,cLipD,clamp(.35*vnoise(p*vec3(1100.,160.,200.))+seam*.8,0.,1.));alb=mix(alb,lc,lip*.86);
+ float lip=smoothstep(-.0009,.0007,min(up-p.y,p.y-lo)+wob)*(1.-smoothstep(.0225,.0262,ax))*inF;float seam=exp(-pow((p.y-m)/.0014,2.))*lip;float lipC=smoothstep(-.0017,.0019,min(up-p.y,p.y-lo)+wob*1.6)*(1.-smoothstep(.0205,.0270,ax))*inF;
+ vec3 lc=mix(cLip,cLipD,clamp(.35*vnoise(p*vec3(1100.,160.,200.))+seam*.8,0.,1.));lc=mix(lc,lc*vec3(1.20,1.16,1.13),gs(p,vec3(0.,1.4785,.14),vec3(.012,.0038,.05))*.8);lc=mix(lc,lc*vec3(.86,.76,.78),smoothstep(.012,.024,ax)*.6);alb=mix(alb,lc,lipC*.86);
  // 爪
  float nail=smoothstep(.4,.7,vM.y);alb=mix(alb,cNail,nail*.75);
  // 微細凹凸
@@ -45,14 +45,14 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
   float pc=exp(-pow(z/.00055,2.))+.5*exp(-pow((z-.0016)/.0004,2.));float hf=(1.-smoothstep(.0009,.0024,px))/max(fade,.05);h-=(cr*dw*.00034+pc*pw*.00055)*(1.-nail)*hf;alb*=1.-vec3(.13,.25,.27)*min(1.,cr*dw+pc*pw*1.2)*(1.-nail);
   vec2 c2=cell(p*820.);h+=(c2.y-c2.x)*.00005*(1.-nail);float vein=smoothstep(.10,.0,abs(fbm(p*vec3(26.,26.,26.)+4.,2)-.5))*(1.-dw)*(1.-pw);alb=mix(alb,alb*vec3(.93,.965,1.0),vein*.5);}
  N=bump(vW,N,h*fade*2.3);
- float rough=mix(.46,.36,tz*face)+.12*mot+.08*mot3;rough=mix(rough,.235+.10*vnoise(p*vec3(900.,200.,200.)),lip);rough=mix(rough,.18,nail);
+ float rough=mix(.46,.36,tz*face)+.12*mot+.08*mot3;rough=mix(rough,.285+.10*vnoise(p*vec3(900.,200.,200.)),lip);rough=mix(rough,.18,nail);
  float wet=smoothstep(.0022,.0,abs(length((vec2(ax,p.y)-vec2(.0300,1.5449))/vec2(1.,.46))-.0118))*step(.118,p.z);rough=mix(rough,.2,wet*.6);
  // 2ローブ鏡面 + SSS 拡散
  Lit a=lightStd(vW,N,Ng,V,rough,mix(vec3(.030),vec3(.045),lip));vec3 sp2=vec3(0.);
  float ko=keyOcc(vW+Ng*.0015+uKeyDir*.0015),kv=ko<.001?1.:0.;{float hw=max(smoothstep(.045,.068,ax),smoothstep(1.462,1.445,p.y))*step(ax,.2);a.diff+=step(.001,ko)*step(0.,dot(Ng,uKeyDir))*uKeyCol/PI*max(dot(N,uKeyDir),0.)*hw*exp(-pow(ko/.009,2.))*.55;}sp2=uKeyCol*specGGX(N,V,uKeyDir,rough*.62,vec3(.028))*kv*step(0.,dot(Ng,uKeyDir));
  vec3 spec=mix(a.spec,sp2,.18)+a.spec*nail*.5;
  // 産毛のにじみ(グレージング)
- float nv=max(dot(N,V),0.);vec3 diff=a.diff*(1.-.028);spec+=a.diff*pow5(1.-nv)*.10*vec3(1.,.93,.86)*(1.-lip);
+ float nv=max(dot(N,V),0.);vec3 kd=uKeyCol/PI*max(dot(N,uKeyDir),0.)*kv;/* 影側: 血の色を通った散乱で寒色の環境光が中和される */vec3 diff=(a.diff+max(a.diff-kd,vec3(0.))*vec3(.13,-.03,-.11))*(1.-.028);spec+=a.diff*pow5(1.-nv)*.10*vec3(1.,.93,.86)*(1.-lip);
  // 透過: 耳・指・小鼻
  float thin=clamp(gs(p,vec3(.074,1.525,.010),vec3(.014,.040,.030))*1.6+gs(p,vec3(.012,1.508,.145),vec3(.010,.010,.02))+smoothstep(.25,.35,ax),0.,1.);
  {float th=keyOcc(vW-Ng*.0022);float back=max(0.,-dot(N,uKeyDir)*.8+.2);vec3 T=exp(-th/vec3(.0062,.0021,.0012));diff+=uKeyCol/PI*back*T*.55*thin;}
