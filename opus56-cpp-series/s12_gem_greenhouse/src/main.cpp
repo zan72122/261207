@@ -18,11 +18,11 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   for(const char*n:{"headF","head34","headL","headP"})m[n]=m["portrait"];return m;}
 static void lights(World&w){Scene&s=w.s;
   // KEY: afternoon sun from the left and slightly behind — through roof glass, leaves and gems, grazing her face
-  s.sun.dir=normalize(vec3(-E("SX",.52f),E("SY",.90f),-E("SZ",.62f)));s.sun.sinA=.0075f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.072f,72,E("SI",30.f));
+  s.sun.dir=normalize(vec3(-E("SX",.52f),E("SY",.90f),-E("SZ",.62f)));s.sun.sinA=.0075f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.058f,72,E("SI",31.f));
   auto aim=[&](vec3 c,vec3 t,float hu,float hv,vec3 L,float spread){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hu,v*hv,L,false,spread);};
   // sky glow entering through the glazing (outside the glass so that ribs still cut it)
-  aim({-6.2f,4.6f,-1.2f},{0,1.0f,-1.2f},6.8f,2.6f,lightcol(.040f,236,E("LI",1.0f)),1);aim({6.2f,4.6f,-1.2f},{0,1.0f,-1.2f},6.8f,2.6f,lightcol(.045f,250,E("RI",.70f)),1);
-  s.quad({0,7.4f,-1.6f},{2.6f,0,0},{0,0,7.0f},lightcol(.035f,240,E("TI",1.0f)),false);
+  aim({-6.2f,4.6f,-1.2f},{0,1.0f,-1.2f},6.8f,2.6f,lightcol(.055f,240,E("LI",1.25f)),1);aim({6.2f,4.6f,-1.2f},{0,1.0f,-1.2f},6.8f,2.6f,lightcol(.060f,252,E("RI",.95f)),1);
+  s.quad({0,7.4f,-1.6f},{2.6f,0,0},{0,0,7.0f},lightcol(.050f,245,E("TI",1.2f)),false);
   // photographer's side: a large soft warm reflector camera-left for the face, and a small window-shaped eye light
   aim({-2.6f,2.9f,3.3f},{.30f,1.45f,.1f},.75f,.75f,lightcol(.012f,55,E("KI",24.f)),.4f);aim({-1.35f,1.98f,2.45f},{.31f,1.54f,.10f},.17f,.24f,lightcol(.012f,70,E("EI",55.f)),.16f);
   aim({2.4f,2.5f,4.8f},{.2f,1.1f,0},1.3f,1.0f,lightcol(.045f,285,E("FI",.55f)),1);
