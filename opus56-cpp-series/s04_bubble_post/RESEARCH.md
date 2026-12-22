@@ -15,7 +15,7 @@
 
 | 分かったこと | 出典 | 使った場所 |
 |---|---|---|
-| 成人女性の瞼裂（目の横幅）はおよそ 23〜30 mm、縦は 8〜11 mm 台。二重の若い女性の例で 25.5 mm × 9.9 mm | [PMC5586704](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5586704/)、[PMC10371930](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10371930/)、[PubMed 10365046](https://pubmed.ncbi.nlm.nih.gov/10365046/) | `sculpt.cpp`：実寸で測る関数を作り、横約 30 mm・縦約 12.5 mm に決めた。実測の上限を少しだけ超える「おとぎ話の人物としての大きさ」で、人形のような極端な拡大はしない |
+| 成人女性の瞼裂（目の横幅）はおよそ 23〜30 mm、縦は 8〜11 mm 台。二重の若い女性の例で 25.5 mm × 9.9 mm | [PMC5586704](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5586704/)、[PMC10371930](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10371930/)、[PubMed 10365046](https://pubmed.ncbi.nlm.nih.gov/10365046/) | `sculpt.cpp`：実寸で測る関数を作り、横約 30 mm・縦約 11.6 mm に決めた。実測の上限を少しだけ超える「おとぎ話の人物としての大きさ」で、人形のような極端な拡大はしない |
 | 二重の線はまつ毛の生え際の数 mm 上に、目頭から目尻へ弧を描く溝としてできる | 同上の瞼の計測研究 | `princess.cpp lidRelief()`：線の溝・上下のふくらみを頂点で彫る（絵ではない） |
 | 髪の色は繊維内部の吸収と、反射・透過・内部反射の 3 種の光路で決まる。吸収係数は「見せたい色」と方位角方向の粗さから逆算できる | [Chiang ほか 2016, A Practical and Controllable Hair and Fur Model for Production Path Tracing](https://disneyanimation.com/publications/a-practical-and-controllable-hair-and-fur-model-for-production-path-tracing)（[DOI 10.1111/cgf.12830](https://diglib.eg.org/handle/10.1111/cgf12830)） | `bsdf.h` の髪・まつ毛・眉 |
 
