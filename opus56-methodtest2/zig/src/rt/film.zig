@@ -71,7 +71,7 @@ pub const Film = struct {
     }
 };
 
-pub const Grade = struct { ev: f32 = 0, contrast: f32 = 1.45, sat: f32 = 1.16, bloom: f32 = 0.05 };
+pub const Grade = struct { ev: f32 = 0, contrast: f32 = 1.60, sat: f32 = 1.27, bloom: f32 = 0.05 };
 
 fn agxCurve(x: f32) f32 {
     const x2 = x * x;
@@ -91,7 +91,11 @@ pub fn tone(c0: V, g: Grade) V {
         a[i] = agxCurve(e);
     }
     // 見た目の調整(傾き・彩度)
-    inline for (0..3) |i| a[i] = std.math.pow(f32, @max(a[i], 0), g.contrast);
+    // 傾きを成分ごとに掛けると、暗部ほど彩度が跳ね上がり、肌の陰が茶色く濁る。
+    // 半分は明るさだけに掛け(色の比を保つ)、平均する
+    const l0 = @max(v.lum(a), 1e-6);
+    const keep = a * v.s(std.math.pow(f32, l0, g.contrast - 1));
+    inline for (0..3) |i| a[i] = 0.40 * std.math.pow(f32, @max(a[i], 0), g.contrast) + 0.60 * keep[i];
     const l = v.lum(a);
     a = v.s(l) + (a - v.s(l)) * v.s(g.sat);
     const o: V = .{

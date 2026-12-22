@@ -38,7 +38,7 @@ pub fn lashes(gpa: std.mem.Allocator, c: *blob.Curves) !void {
     for ([_]f32{ 1, -1 }) |sgn| {
         const sd: u32 = if (sgn > 0) 0 else 50000;
         for ([_]bool{ true, false }) |upper| {
-            const n: u32 = if (upper) 230 else 90;
+            const n: u32 = if (upper) 270 else 90;
             for (0..n) |ii| {
                 const i: u32 = @intCast(ii);
                 const k = i + sd + @as(u32, if (upper) 0 else 9000);
@@ -53,11 +53,15 @@ pub fn lashes(gpa: std.mem.Allocator, c: *blob.Curves) !void {
                 const b = y0 / (face.eye_r[1] + 0.09);
                 const z = (face.eye_r[2] + 0.095) * @sqrt(@max(0.02, 1 - a * a - b * b));
                 // 長さ: 上は目尻寄りで最長。束感のため隣同士の先を寄せる
-                const cl = @floor(t * 26.0);
-                const cc = (cl + 0.5) / 26.0;
-                const lat = u * 0.75 + (cc - t) * 5.0 + 0.16 * (rnd(k, 2) - 0.5);
+                // 束の幅は不揃いにし、3割は束に入れない(櫛の歯に見せない)
+                const tw = t + 0.016 * vm.vnoise(f32, P.init(t * 21, 0.5, @floatFromInt(sd)), 171);
+                const cl = @floor(tw * 31.0);
+                const cc = (cl + 0.5) / 31.0;
+                const kc: u32 = @as(u32, @intFromFloat(@max(cl, 0))) + sd + 777;
+                const loose: f32 = if (rnd(k, 5) < 0.30) 0.15 else 1;
+                const lat = u * 0.75 + (cc - tw) * 7.0 * loose + 0.24 * (rnd(kc, 6) - 0.5) + 0.20 * (rnd(k, 2) - 0.5);
                 const env = if (upper) vm.curve1(&.{ .{ -1, 0.45 }, .{ -0.5, 0.72 }, .{ 0.2, 0.95 }, .{ 0.75, 1.05 }, .{ 1.0, 0.85 } }, uc) else vm.curve1(&.{ .{ -0.75, 0.3 }, .{ 0.3, 0.42 }, .{ 0.75, 0.50 }, .{ 1.0, 0.42 } }, uc);
-                const L = env * (0.78 + 0.32 * rnd(k, 3)) * (if (upper) @as(f32, 1.12) else 0.84);
+                const L = env * (0.66 + 0.28 * rnd(k, 3) + 0.24 * rnd(kc, 7)) * (if (upper) @as(f32, 1.12) else 0.84);
                 try c.begin(gpa, rnd(k, 4));
                 const N = 10;
                 var p = P.init(x, y0, z);

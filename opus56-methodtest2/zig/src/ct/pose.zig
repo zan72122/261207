@@ -95,7 +95,7 @@ fn ik(sh: V3, wr: V3, la: f32, lb: f32, pole: V3) V3 {
     return add(add(sh, scl(u, a)), scl(pe, h));
 }
 /// 触れる点(プリンセス局所)と、触れる手の向き
-pub const touch: V3 = .{ -13, 139, 58 };
+pub const touch: V3 = .{ -13, 139, 62.6 };
 pub const arm_r: Arm = blk: {
     @setEvalBranchQuota(100000);
     // 手: z=指先方向、y=手の甲の向き

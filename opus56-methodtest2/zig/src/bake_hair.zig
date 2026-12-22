@@ -22,12 +22,29 @@ fn rnd(k: u32, s: u32) f32 {
 fn gd(t: *const hair.Table, g: usize, i: usize) V {
     return .{ t.p[i][0][g], t.p[i][1][g], t.p[i][2][g] };
 }
-const Ctx = struct { t: *const hair.Table, out: [][N][4]f32, next: std.atomic.Value(u32) = .init(0) };
+/// 毛流れの座標: 櫛目に沿って流れる毛は、耳の高さの輪を通る方位が同じになる。
+/// その輪の上の位置で束の明暗・高さ・うねりの位相を決めると、根が違う毛どうしも同じ房として揃う
+fn strandField(az: f32, fq: f32, seed: u32) f32 {
+    const x = 8.3 * fq;
+    return vm.vnoise(f32, .{ .x = x * @sin(az), .y = x * @cos(az), .z = 0.37 }, seed);
+}
+const Ctx = struct { t: *const hair.Table, out: [][N][4]f32, tone: []f32, az: []f32, s0: []f32, lock: []u16, cen: [][BINS][4]f32, stage: u32 = 0, next: std.atomic.Value(u32) = .init(0) };
+/// 房: 耳の高さの輪を不揃いな幅に区切り、前へ流す毛/後ろの毛、内側/外側で分ける
+const CELLS = 40;
+const LOCKS = CELLS * 4;
+const BINS = 84; // 房の中心線の点数(1.25cm 刻み。耳の高さが BIN0 番)
+const BIN0 = 20;
+fn lockOf(az: f32, front: bool, outer: bool) u16 {
+    const w = az * 8.3 + 1.5 * strandField(az, 0.45, 196);
+    const cw: f32 = if (front) 1.45 else 1.75;
+    const k: i32 = @intFromFloat(@floor(w / cw + CELLS / 2.0));
+    return @intCast(std.math.clamp(k, 0, CELLS - 1) * 4 + @as(i32, @intFromBool(front)) * 2 + @intFromBool(outer));
+}
 
-fn sdf16(x: *[16]f32, y: *[16]f32, z: *[16]f32, lim: *const [16]f32) void {
+fn sdf16(x: *[16]f32, y: *[16]f32, z: *[16]f32, lim: *const [16]f32, lift: *const [16]f32) void {
     // 本物の皮膚の外へ押し出す
     var p = vm.P3(F16).init(x.*, y.*, z.*);
-    for (0..2) |_| {
+    for (0..2) |it| {
         const e: f32 = 0.04;
         const k = vm.sp(F16, e);
         const d = body.trunk(F16, p);
@@ -35,7 +52,8 @@ fn sdf16(x: *[16]f32, y: *[16]f32, z: *[16]f32, lim: *const [16]f32) void {
         const b = body.trunk(F16, vm.P3(F16).init(p.x, p.y + k, p.z)) - d;
         const c = body.trunk(F16, vm.P3(F16).init(p.x, p.y, p.z + k)) - d;
         const g = vm.P3(F16).init(a, b, c).norm();
-        const push = @max(@as(F16, lim.*) - d, vm.sp(F16, 0));
+        var push = @max(@as(F16, lim.*) - d, vm.sp(F16, 0));
+        if (it == 0) push += @as(F16, lift.*);
         p = p.add(g.mul(push));
     }
     x.* = p.x;
@@ -62,16 +80,12 @@ fn worker(c: *Ctx) void {
             const sb: u32 = @intCast(7_000_000 + g * SUB + ki % SUB);
             const sa = 6.2831853 * rnd(sb, 1);
             const sr = R * 1.02 * @sqrt(rnd(sb, 2));
-            const jr = 0.075 * @sqrt(rnd(id, 12));
+            const jr = 0.042 * @sqrt(rnd(id, 12));
             const rs = f0.t * v.s(sr * @cos(sa) + jr * @cos(a)) + f0.b * v.s(sr * @sin(sa) + jr * @sin(a));
             const fly = rnd(id, 3) < 0.05;
-            const fz: f32 = if (fly) 1.0 else 0.22;
             const endk = 1.0 - 0.20 * rnd(id, 4) - (if (fly) 0.25 * rnd(id, 5) else 0);
-            const ph = 6.2831853 * t.ph[g];
-            var px: [N]f32 = undefined;
-            var py: [N]f32 = undefined;
-            var pz: [N]f32 = undefined;
-            var lim: [N]f32 = undefined;
+            var base: [N]V = undefined;
+            var sl: [N]f32 = undefined;
             for (0..N) |i| {
                 const u = @as(f32, @floatFromInt(i)) / (N - 1) * endk;
                 const fi = u * (N - 1);
@@ -102,10 +116,102 @@ fn worker(c: *Ctx) void {
                 const o3 = v.dot(ro, tg);
                 const keep = 1 - vm.smooth(0, 5, s);
                 p += side * v.s((o1 + o3 * (1 - keep) * 0.6) * cl) + outw * v.s(o2 * cl * 0.8) + tg * v.s(o3 * keep);
+                base[i] = p;
+                sl[i] = if (i == 0) 0 else sl[i - 1] + v.len(p - base[i - 1]);
+            }
+            // 耳の高さの輪を横切る所を探す
+            var az: f32 = 0;
+            var s0: f32 = 0;
+            for (0..N) |i| {
+                const h = vm.P3(f32).init(base[i][0], base[i][1], base[i][2]).subc(pose.head_o).toLocal(pose.head);
+                az = std.math.atan2(h.x, h.z);
+                s0 = sl[i];
+                if (h.y < 1.5) break;
+            }
+            c.az[id] = az;
+            c.s0[id] = s0;
+            c.lock[id] = lockOf(az, t.front[g] > 0.5, layer > 0.45);
+            for (0..N) |i| c.out[id][i] = .{ base[i][0], base[i][1], base[i][2], sl[i] };
+        }
+    }
+}
+/// 房の中心線: 耳の高さからの弧長で揃えて平均する
+fn centers(c: *Ctx) void {
+    for (c.cen) |*q| q.* = @splat(@splat(0));
+    for (c.out, 0..) |*o, id| for (o) |q| {
+        const b = (q[3] - c.s0[id]) / 1.25 + BIN0;
+        if (b < 0 or b >= BINS - 1) continue;
+        const k: usize = @intFromFloat(b);
+        const w = b - @floor(b);
+        for ([_]usize{ k, k + 1 }, [_]f32{ 1 - w, w }) |j, u| {
+            for (0..3) |a| c.cen[c.lock[id]][j][a] += q[a] * u;
+            c.cen[c.lock[id]][j][3] += u;
+        }
+    };
+    for (c.cen) |*q| for (q) |*e| if (e[3] > 0.5) {
+        for (0..3) |a| e[a] /= e[3];
+    };
+}
+fn finish(c: *Ctx) void {
+    while (true) {
+        const g = c.next.fetchAdd(1, .monotonic);
+        if (g >= hair.G) return;
+        const t = c.t;
+        const layer = t.layer[g];
+        for (0..KIDS) |ki| {
+            const id = g * KIDS + @as(u32, @intCast(ki));
+            const sb: u32 = @intCast(7_000_000 + g * SUB + ki % SUB);
+            const fly = rnd(id, 3) < 0.05;
+            const fz: f32 = if (fly) 0.9 else 0.07;
+            const az = c.az[id];
+            const s0 = c.s0[id];
+            const lk = c.lock[id];
+            const lr = rnd(lk, 21);
+            const fine = strandField(az, 1.9, 192); // 幅 0.5cm ほどの筋
+            const thin = strandField(az, 4.6, 195);
+            const ph = 6.2831853 * (1.5 * strandField(az, 0.20, 193) + 0.22 * lr);
+            const wl = 9.5 + 2.6 * rnd(lk, 22);
+            c.tone[id] = std.math.clamp(0.16 + 0.62 * rnd(lk, 23) + 1.5 * fine + 1.1 * thin, 0, 1);
+            const pull = (0.60 + 0.24 * rnd(lk, 24)) * (if (fly) @as(f32, 0.35) else 1);
+            const spin = (if (rnd(lk, 25) < 0.5) @as(f32, -1) else 1) * (0.07 + 0.07 * lr);
+            const src = c.out[id];
+            var px: [N]f32 = undefined;
+            var py: [N]f32 = undefined;
+            var pz: [N]f32 = undefined;
+            var lim: [N]f32 = undefined;
+            var lift: [N]f32 = undefined;
+            for (0..N) |i| {
+                const s = src[i][3];
+                const sr = s - s0;
+                var p = V{ src[i][0], src[i][1], src[i][2] };
+                const e0 = src[if (i > 0) i - 1 else 0];
+                const e1 = src[@min(i + 1, N - 1)];
+                const tg = v.norm(V{ e1[0] - e0[0], e1[1] - e0[1], e1[2] - e0[2] });
+                var side = v.cross(tg, V{ 0, 0, 1 });
+                if (v.len(side) < 0.1) side = V{ 1, 0, 0 };
+                side = v.norm(side);
+                const outw = v.cross(side, tg);
+                // 房の中心線へ寄せ、撚る
+                const fb = std.math.clamp(sr / 1.25 + BIN0, 0, BINS - 2);
+                const k: usize = @intFromFloat(fb);
+                const w = fb - @floor(fb);
+                const q0 = c.cen[lk][k];
+                const q1 = c.cen[lk][k + 1];
+                if (q0[3] > 60 and q1[3] > 60) {
+                    const m = v.lerp(V{ q0[0], q0[1], q0[2] }, V{ q1[0], q1[1], q1[2] }, w);
+                    const off = p - m;
+                    const gk = pull * vm.smooth(1, 22, sr) * (1 - 0.35 * vm.smooth(34, 56, sr));
+                    const an = spin * @max(sr - 3, 0);
+                    const oa = v.dot(off, side);
+                    const ob = v.dot(off, outw);
+                    const oc = v.dot(off, tg);
+                    const ca = @cos(an);
+                    const sa = @sin(an);
+                    p = m + (side * v.s(oa * ca - ob * sa) + outw * v.s(oa * sa + ob * ca)) * v.s(1 - gk) + tg * v.s(oc);
+                }
                 // うねり
-                const am = 1.55 * vm.smooth(9, 34, s) * (0.75 + 0.5 * t.ph[g]);
-                const wl = 10.5 + 3.0 * layer;
-                const q = 6.2831853 * s / wl + ph + 0.95 * (rnd(sb, 6) - 0.5) + 0.12 * (rnd(id, 6) - 0.5);
+                const am = (1.45 + 1.05 * rnd(lk, 26)) * vm.smooth(9, 34, s);
+                const q = 6.2831853 * sr / wl + ph + 0.40 * (rnd(sb, 6) - 0.5) + 0.05 * (rnd(id, 6) - 0.5);
                 p += side * v.s(am * @cos(q)) + outw * v.s(0.75 * am * @sin(q));
                 // 細かな乱れ
                 const nf = vm.P3(f32).init(s * 0.16 + rnd(id, 7) * 90, rnd(id, 8) * 90, 0.5);
@@ -115,13 +221,16 @@ fn worker(c: *Ctx) void {
                 py[i] = p[1];
                 pz[i] = p[2];
                 lim[i] = if (i == 0) -0.12 else 0.05 + 0.10 * layer;
+                lift[i] = vm.smooth(0.8, 5, s) * (0.45 * (rnd(lk, 27) - 0.3) + 0.60 * fine + 0.10);
             }
             var j: usize = 1;
             while (j + 16 <= N + 15) : (j += 16) {
                 const b = @min(j, N - 16);
-                sdf16(px[b..][0..16], py[b..][0..16], pz[b..][0..16], lim[b..][0..16]);
+                sdf16(px[b..][0..16], py[b..][0..16], pz[b..][0..16], lim[b..][0..16], lift[b..][0..16]);
+                @memset(lift[b..][0..16], 0); // 端の重なりで二度持ち上げない
+                if (b != j) break;
             }
-            const r0: f32 = 0.0056 * (0.85 + 0.3 * rnd(id, 9));
+            const r0: f32 = 0.0088 * (0.85 + 0.3 * rnd(id, 9));
             for (0..N) |i| {
                 const s = @as(f32, @floatFromInt(i)) / (N - 1);
                 c.out[id][i] = .{ px[i], py[i], pz[i], r0 * (1 - 0.75 * s * s * s) };
@@ -166,7 +275,7 @@ fn braid(gpa: std.mem.Allocator, c: *blob.Curves, sgn: f32) !void {
                 const rot = a + 0.25 * s;
                 const q: f32 = 1.15 * taper;
                 const p = ctr[i] + b * v.s(bx + q * r * @cos(rot) + fz * vm.vnoise(f32, .{ .x = s * 0.7 + rnd(id, 6) * 50, .y = 0.5, .z = 1.5 }, 83)) + n * v.s(by + q * r * 0.85 * @sin(rot) + fz * vm.vnoise(f32, .{ .x = s * 0.7 + rnd(id, 7) * 50, .y = 0.5, .z = 1.5 }, 84));
-                try c.pts.append(gpa, .{ p[0], p[1], p[2], 0.0056 });
+                try c.pts.append(gpa, .{ p[0], p[1], p[2], 0.0076 });
             }
         }
     }
@@ -222,9 +331,16 @@ fn tendril(gpa: std.mem.Allocator, c: *blob.Curves, sgn: f32, key: u32, n: usize
             const o1 = cr * @cos(ph) + r * spread * loose * @cos(a) + nz * vm.vnoise(f32, .{ .x = s * 0.35 + rnd(id, 7) * 50, .y = 0.5, .z = 1.5 }, 85);
             const o2 = cr * @sin(ph) + r * spread * loose * @sin(a) + nz * vm.vnoise(f32, .{ .x = s * 0.35 + rnd(id, 8) * 50, .y = 0.5, .z = 1.5 }, 86);
             const p = ctr[i] + f.t * v.s(o1) + f.b * v.s(o2);
-            try c.pts.append(gpa, .{ p[0], p[1], p[2], 0.0056 * (1 - 0.7 * t * t) });
+            try c.pts.append(gpa, .{ p[0], p[1], p[2], 0.0078 * (1 - 0.7 * t * t) });
         }
     }
+}
+fn par(comptime f: fn (*Ctx) void, c: *Ctx) !void {
+    c.next = .init(0);
+    var th: [3]std.Thread = undefined;
+    for (&th) |*q| q.* = try std.Thread.spawn(.{ .stack_size = 16 << 20 }, f, .{c});
+    f(c);
+    for (th) |q| q.join();
 }
 pub fn main(init: std.process.Init.Minimal) !void {
     const gpa = std.heap.smp_allocator;
@@ -235,14 +351,14 @@ pub fn main(init: std.process.Init.Minimal) !void {
         break :blk q;
     };
     const out = try gpa.alloc([N][4]f32, hair.G * KIDS);
-    var cx: Ctx = .{ .t = t, .out = out };
-    var th: [3]std.Thread = undefined;
-    for (&th) |*q| q.* = try std.Thread.spawn(.{ .stack_size = 16 << 20 }, worker, .{&cx});
-    worker(&cx);
-    for (th) |q| q.join();
+    var cx: Ctx = .{ .t = t, .out = out, .tone = try gpa.alloc(f32, out.len), .az = try gpa.alloc(f32, out.len), .s0 = try gpa.alloc(f32, out.len), .lock = try gpa.alloc(u16, out.len), .cen = try gpa.alloc([BINS][4]f32, LOCKS) };
+    try par(worker, &cx);
+    centers(&cx);
+    try par(finish, &cx);
+    const tn = cx.tone;
     for (out, 0..) |*o, i| {
         const sb: u32 = @intCast(7_000_000 + (i / KIDS) * SUB + (i % KIDS) % SUB);
-        try c.begin(gpa, 0.22 * rnd(@intCast(i), 11) + 0.53 * rnd(sb, 13) + 0.25 * t.ph[i / KIDS]);
+        try c.begin(gpa, 0.08 * rnd(@intCast(i), 11) + 0.42 * rnd(sb, 13) + 0.50 * tn[i]);
         try c.pts.appendSlice(gpa, o);
     }
     try braid(gpa, &c, 1);

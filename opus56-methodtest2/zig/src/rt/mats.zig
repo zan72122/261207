@@ -320,7 +320,7 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, bounce: u32) Surf {
         },
         .skin => shadeSkin(&s, g, bounce),
         .eye => shadeEye(&s, g),
-        .lash => s.op = .{ .base = pal.lash, .f0 = v.s(0.006), .alpha = 0.45 },
+        .lash => s.op = .{ .base = pal.lash, .f0 = v.s(0.0016), .alpha = 0.40 },
         .hair, .brow, .fuzz => {
             s.kind = .hair;
             const bn: f32 = 0.30;
@@ -576,13 +576,13 @@ fn shadeSkin(s: *Surf, g: *const Geom, bounce: u32) void {
         const cheek = e2(ax, h.y, h.z, .{ 4.35, -2.7, 7.0 }, .{ 1.75, 1.25, 2.6 });
         const ntip = e2(ax, h.y, h.z, .{ 0, -3.2, 10.6 }, .{ 0.9, 0.7, 0.9 });
         const chin = e2(ax, h.y, h.z, .{ 0, -9.2, 8.8 }, .{ 1.2, 0.8, 1.2 });
-        c = v.lerp(c, pal.skin_blush, std.math.clamp(0.44 * cheek + 0.22 * ntip + 0.10 * chin, 0, 1));
+        c = v.lerp(c, pal.skin_blush, std.math.clamp(0.52 * cheek + 0.26 * ntip + 0.10 * chin, 0, 1));
         // 目もと
         if (h.z > 4) {
             const e = face.eyeCoord(f32, h);
             const near = sstep(1.0, 0.0, @max(e.up, e.lo)) * sstep(1.5, 1.1, @abs(e.u));
             c = v.lerp(c, pal.skin_shadow, 0.20 * near);
-            const liner = gauss(@max(e.up, 0), 0.062 + 0.045 * sstep(-0.4, 0.8, e.u)) * gauss(@min(e.up, 0), 0.2) * sstep(-1.08, -0.8, e.u) * sstep(1.14, 1.0, e.u);
+            const liner = gauss(@max(e.up, 0), 0.090 + 0.075 * sstep(-0.4, 0.8, e.u)) * gauss(@min(e.up, 0), 0.2) * sstep(-1.08, -0.8, e.u) * sstep(1.14, 1.0, e.u);
             s.tint = v.lerp(v.s(1), pal.liner, 0.93 * liner);
             const cr = gauss(e.cr, 0.042) * sstep(1.32, 1.0, @abs(e.u));
             s.tint = s.tint * v.lerp(v.s(1), pal.lid_line, 0.62 * cr);

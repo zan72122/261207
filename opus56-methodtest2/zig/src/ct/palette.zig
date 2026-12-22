@@ -30,8 +30,8 @@ pub const ice_far = c.lch(0.880, 0.040, 228);
 pub const ice_cloud = c.lch(0.880, 0.045, 230);
 pub const water_through = c.lch(0.800, 0.080, 205);
 // ---- 人物 ----
-pub const skin = c.lch(0.840, 0.046, 50);
-pub const skin_blush = c.lch(0.745, 0.098, 22);
+pub const skin = c.lch(0.835, 0.054, 48);
+pub const skin_blush = c.lch(0.735, 0.112, 20);
 pub const skin_shadow = c.lch(0.700, 0.080, 42);
 pub const lid_line = c.lch(0.480, 0.085, 32);
 pub const liner = c.lch(0.260, 0.030, 40);
@@ -46,8 +46,8 @@ pub const iris_mid = c.lch(0.520, 0.090, 238);
 pub const iris_in = c.lch(0.600, 0.070, 150);
 pub const pupil = c.lch(0.100, 0.015, 280);
 pub const limbal = c.lch(0.200, 0.040, 255);
-pub const hair = c.lch(0.450, 0.078, 60);
-pub const hair_light = c.lch(0.780, 0.090, 80);
+pub const hair = c.lch(0.530, 0.086, 64);
+pub const hair_light = c.lch(0.815, 0.092, 82);
 pub const brow = c.lch(0.400, 0.045, 62);
 pub const lash = c.lch(0.120, 0.018, 45);
 // ---- 衣装 ----
