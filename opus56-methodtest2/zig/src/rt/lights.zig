@@ -44,12 +44,15 @@ pub fn sky(d: V) V {
         const cz = d[2] / hz;
         inline for (.{ 0.255, 0.165, 0.075 }, .{ 0.62, 0.40, 0.16 }, .{ 5.0, 8.0, 13.0 }, 0..) |hh, fog, fq, k| {
             const q = vm.P3(f32).init(cx * fq, cz * fq, 7.3 * @as(f32, @floatFromInt(k)));
-            const n = vm.fbm(f32, q, 91 + k, 4);
+            const n = vm.fbm(f32, q, 91 + k, 6);
             const ridge = hh * (1 + 0.85 * n) + 0.03 * (1 - @abs(vm.vnoise(f32, vm.P3(f32).init(q.x * 2.7, q.y * 2.7, q.z), 95 + k)));
             if (el < ridge) {
                 // 稜線から落ちる斜面の陰影: 太陽の側は暖かく、反対側は青い
-                const f = vm.vnoise(f32, vm.P3(f32).init(q.x * 3.1 + el * 16, q.y * 3.1, q.z + el * 9), 97 + k);
-                const lit = std.math.clamp(0.5 + 1.1 * f, 0, 1);
+                // 尾根は下るほど横へ枝分かれする: 高さで座標をずらした折れ目(|雑音|)を重ねる
+                const f1 = @abs(vm.vnoise(f32, vm.P3(f32).init(q.x * 3.0 + el * 6, q.y * 3.0, q.z + el * 5), 97 + k));
+                const f2 = @abs(vm.vnoise(f32, vm.P3(f32).init(q.x * 8.0 - el * 22, q.y * 8.0, q.z + el * 16), 98 + k));
+                const f3 = vm.vnoise(f32, vm.P3(f32).init(q.x * 22.0 + el * 60, q.y * 22.0, q.z + el * 50), 99 + k);
+                const lit = std.math.clamp(0.10 + 1.7 * f1 + 0.9 * f2 + 0.30 * f3, 0, 1);
                 const mt = v.lerp(pal.ridge_shade, pal.ridge_lit, lit * std.math.clamp(0.35 + (el / ridge), 0, 1));
                 c = v.lerp(mt, c, fog + 0.25 * std.math.clamp(1 - el / hh, 0, 1) * (1 - fog));
             }

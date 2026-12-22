@@ -194,6 +194,10 @@ const shell = blk: {
         Item{ .file = "column", .mat = .ice_col, .m = at(lay.col_x, 0, z) },
         Item{ .file = "rib", .mat = .ice_col, .m = at(0, 0, z) },
     };
+    // 側壁の付け柱: ベイの継ぎ目を隠し、壁に縦のリズムを作る(柱を細く縮めて半ば埋める)
+    for (lay.col_z) |z| for ([_]f32{ -1, 1 }) |sx| {
+        r = r ++ .{Item{ .file = "column", .mat = .ice_col, .m = .{ .{ 0.46, 0, 0, sx * (lay.hall_x - 1) }, .{ 0, 1, 0, 0 }, .{ 0, 0, 0.46, z } } }};
+    };
     // 奥の壁までの最後の1間は 250cm。アーチを縮めて、壁に半ば埋まった付け柱で受ける
     for (lay.col_z, 0..) |z, i| for ([_]f32{ -1, 1 }) |sx| {
         const w: f32 = if (i + 1 == lay.col_z.len) 222 else lay.bay;

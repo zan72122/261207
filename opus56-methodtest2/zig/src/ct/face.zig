@@ -141,7 +141,7 @@ fn nose(comptime T: type, q: vm.P3(T)) T {
     // q.x は |x|
     var d = sd.cone(T, q, .{ 0, 1.3, 8.05 }, .{ 0, -2.42, 9.52 }, 0.50, 0.52);
     d = vm.smin(d, sd.ellipsoid(T, q.subc(.{ 0, -2.80, 9.82 }), .{ 0.67, 0.60, 0.72 }), 0.50); // 鼻先
-    d = vm.smin(d, sd.ellipsoidAt(T, q, .{ 0.87, -3.25, 9.05 }, ala_m, .{ 0.41, 0.48, 0.74 }), 0.30); // 小鼻
+    d = vm.smin(d, sd.ellipsoidAt(T, q, .{ 0.87, -3.25, 9.05 }, ala_m, .{ 0.40, 0.46, 0.74 }), 0.48); // 小鼻
     d = vm.smin(d, sd.cone(T, q, .{ 0, -3.42, 9.92 }, .{ 0, -3.93, 9.10 }, 0.30, 0.36), 0.30); // 鼻柱
     return d;
 }

@@ -6,7 +6,7 @@ fn hp(comptime d: [3]f32) [3]f32 {
     return pose.worldOf(pose.add(pose.head_o, pose.toWorld(pose.head, d)));
 }
 pub const cams = [_]Cam{
-    .{ .name = "hall", .eye = .{ 58, 168, 760 }, .at = .{ -14, 176, -60 }, .fov = 38, .aspect = 1.6, .ev = 0 },
+    .{ .name = "hall", .eye = .{ 58, 168, 760 }, .at = .{ -24, 176, -60 }, .fov = 38, .aspect = 1.6, .ev = 0 },
     .{ .name = "portrait", .eye = hp(.{ 38, 1.5, 78 }), .at = hp(.{ -1.5, -7.0, 3 }), .fov = 28, .aspect = 0.8, .aper = 0.28, .ev = 0 },
     .{ .name = "meet", .eye = .{ -12, 138, 420 }, .at = .{ -4, 141, 12 }, .fov = 19.5, .aspect = 1.5, .aper = 0.35, .ev = 0 },
     // 検査用

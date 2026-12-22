@@ -76,7 +76,7 @@ fn arm(comptime T: type, p: vm.P3(T), comptime a: pose.Arm) T {
     // 肘の内側は広く、外側(肘頭)は小さな骨の角
     d = vm.smin(d, f, 2.6);
     const back = comptime pose.norm(pose.sub(a.el, pose.scl(pose.add(a.sh, a.wr), 0.5)));
-    d = vm.smin(d, sd.ellipsoid(T, p.subc(comptime pose.add(a.el, pose.scl(back, 1.25))), .{ 1.25, 1.25, 1.25 }), 1.6);
+    d = vm.smin(d, sd.ellipsoid(T, p.subc(comptime pose.add(a.el, pose.scl(back, 0.85))), .{ 1.35, 1.35, 1.35 }), 2.2);
     return d;
 }
 
