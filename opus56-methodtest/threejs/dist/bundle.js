@@ -44788,10 +44788,12 @@ void main() {
       const k = e.target.dataset?.k;
       if (k) from(k);
     });
-    addEventListener("resize", () => {
-      E2.resize(innerWidth, innerHeight);
+    let sc = 1, t0 = 0, slow = 0;
+    const fit = () => {
+      E2.resize(Math.round(innerWidth * sc), Math.round(innerHeight * sc));
       if (P) dirty = true;
-    });
+    };
+    addEventListener("resize", fit);
     const n = bar.querySelector("#n");
     const loop = () => {
       requestAnimationFrame(loop);
@@ -44808,6 +44810,18 @@ void main() {
         apply();
         dirty = false;
       }
+      const t1 = performance.now();
+      if (t0 && E2.N > 1 && E2.N < 400 && !document.hidden) {
+        slow = t1 - t0 > 220 ? slow + 1 : 0;
+        if (slow > 3 && sc > 0.4) {
+          sc *= 0.72;
+          slow = 0;
+          fit();
+          apply();
+          dirty = false;
+        }
+      }
+      t0 = t1;
       if (E2.N < 400) {
         E2.frame();
         E2.present();
@@ -50626,8 +50640,23 @@ void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 V=normalize(uCam-v
         fl[k].push(new Matrix4().compose(p.clone().addScaledVector(o, 6e-4), q, V(s, s, s)));
         sph(p.clone().addScaledVector(o, 24e-4 * s), 14e-4 * s);
       }, 3);
-      const wy = 1.005;
-      for (let i = 0; i < 0; i++) {
+      {
+        const hem = { p: [], n: [], i: [] };
+        for (const [k, r] of [["ruffle", 95e-5], ["cuffL", 9e-4], ["cuffR", 9e-4]]) {
+          const m = DR2[k];
+          if (!m) continue;
+          const q = m.attrs.pos.a, uv = m.attrs.uv.a;
+          let mx = 0;
+          for (let i = 1; i < uv.length; i += 2) mx = Math.max(mx, uv[i]);
+          const P = [];
+          for (let i = 0; i < uv.length / 2; i++) if (mx - uv[i * 2 + 1] < 1e-4) P.push(V(q[i * 3], q[i * 3 + 1], q[i * 3 + 2]));
+          if (P[0].distanceTo(P[P.length - 1]) < 4e-3) P.pop();
+          let Q2 = P;
+          for (let it = 0; it < 2; it++) Q2 = Q2.map((p, i) => p.clone().multiplyScalar(2).add(Q2[(i + 1) % Q2.length]).add(Q2[(i + Q2.length - 1) % Q2.length]).multiplyScalar(0.25));
+          tube(hem, Q2, r, 6, true);
+          if (k === "ruffle") along(Q2, 0.0135, (p) => beads.push([p.clone().add(V(0, -14e-4, 0)).addScaledVector(outw(p, V(p.x - cen.x, 0, p.z - cen.z).normalize()), 6e-4), 145e-5]));
+        }
+        if (hem.p.length) add(new Mesh(geoOf(hem), pearlMat(E2, oklch(0.8, 0.095, 4))));
       }
       console.log("beads", beads.length, seq.length, "appl", fl.map((a) => a.length).join());
     }
@@ -50844,14 +50873,15 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);vec3 Vl=normalize(V*uQ),Nl
     if (has2("dress")) {
       const DR2 = ctx.DR = await load("dress");
       if (DR2) {
-        const pk = oklch(0.745, 0.115, 2), pk2 = oklch(0.8, 0.092, 8), lt = oklch(0.87, 0.062, 0), ro = oklch(0.7, 0.13, 6);
-        const satin = clothMat(E2, { col: pk, col2: pk2, rough: [0.3, 0.52] }), satinB = clothMat(E2, { col: pk, col2: ro, rough: [0.32, 0.5] }), tulle = clothMat(E2, { col: lt, kind: "tulle", alpha: 0.17, net: 16e-4, lace: 1, rough: [0.4, 0.5], trans: 0.5 }), organza = clothMat(E2, { col: lt, kind: "organza", alpha: 0.56, rough: [0.3, 0.34], trans: 0.6, sheen: 0.3 }), ruff = clothMat(E2, { col: lt, kind: "organza", alpha: 0.5, rough: [0.3, 0.36], trans: 0.6, sheen: 0.3 }), pip = clothMat(E2, { col: oklch(0.66, 0.13, 5), col2: ro, rough: [0.24, 0.3] });
+        const pk = oklch(0.745, 0.115, 2), pk2 = oklch(0.8, 0.092, 8), lt = oklch(0.87, 0.08, 3), ro = oklch(0.7, 0.13, 6);
+        const satin = clothMat(E2, { col: pk, col2: pk2, rough: [0.3, 0.52] }), satinB = clothMat(E2, { col: pk, col2: ro, rough: [0.32, 0.5] }), tulle = clothMat(E2, { col: lt, kind: "tulle", alpha: 0.17, net: 16e-4, lace: 1, rough: [0.4, 0.5], trans: 0.5 }), organza = clothMat(E2, { col: lt, kind: "organza", alpha: 0.82, rough: [0.3, 0.34], trans: 0.6, sheen: 0.3 }), ruff = clothMat(E2, { col: lt, kind: "organza", alpha: 0.74, rough: [0.3, 0.36], trans: 0.6, sheen: 0.3 }), pip = clothMat(E2, { col: oklch(0.66, 0.13, 5), col2: ro, rough: [0.24, 0.3] });
         const M = { bodice: satinB, piping: pip, piping2: pip, skirt: satin, tulle, puffL: organza, puffR: organza, cuffL: ruff, cuffR: ruff, bandL: pip, bandR: pip, bandTL: pip, bandTR: pip, ruffle: ruff };
+        ctx.pip = clothMat(E2, { col: oklch(0.8, 0.1, 4), col2: ro, rough: [0.24, 0.3] });
         for (const [k, m] of Object.entries(DR2)) {
           if (!M[k]) continue;
           const me = new Mesh(geo(m), M[k]);
           me.userData.shadow = ["hero", "env"];
-          const al = { tulle: 0.24, puffL: 0.5, puffR: 0.5, cuffL: 0.55, cuffR: 0.55, ruffle: 0.55 }[k];
+          const al = { tulle: 0.24, puffL: 0.7, puffR: 0.7, cuffL: 0.55, cuffR: 0.55, ruffle: 0.55 }[k];
           if (al) me.userData.shadowMat = E2.shadowMat(al);
           g.add(me);
         }
