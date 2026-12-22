@@ -25,7 +25,7 @@
 cargo build --profile final
 ```
 ```bash
-target/final/icepalace render --shot hall --detail 1.0 --spp 128 --raw out/hall.raw --out shots/01_hall.png
+target/final/icepalace render --shot hall --detail 1.0 --spp 40 --photons 14 --pradius 0.005 --dn 0.5 --raw out/final_hall.raw --out shots/01_hall.png
 ```
 
 `--shot` は `hall` / `portrait` / `touch` / `story` / `bloom`。`--raw` を付けると途中経過を保存し、同じ実行ファイル・同じ条件のときだけ続きから描く。色だけを変えるときは `icepalace develop --shot hall --raw out/hall.raw` で、描き直さずに現像し直せる。
@@ -105,11 +105,11 @@ target/final/icepalace render --shot hall --detail 1.0 --spp 128 --raw out/hall.
 |---|---|---|
 | 光線と形の交差 | Embree 4 | 自作の8分岐 BVH |
 | 雑音除去 | Open Image Denoise | 自作の局所線形回帰 |
-| 日差しの集光 | 太陽の光子（3,000万個） | 太陽の光子（同じ考え方。@PH@） |
-| 全景 2560×1440 の1標本あたり | 約29秒（48標本で約23分。C++ 版の記録から計算） | @HALL@ |
+| 日差しの集光 | 太陽の光子（記録では3,000万） | 太陽の光子（1,400万を打ち出し、約370万を記録。集める半径は5mm） |
+| 全景 2560×1440 の1標本あたり | 約29秒（48標本で約23分。C++ 版の記録から計算） | 約74秒（40標本で約49分） |
 | 色の規則 | `oklch()` で書く約束＋出口で調整 | 型で強制（生の RGB は書けない）＋出口で調整 |
 
-自作の交差判定は Embree より遅く、自作の雑音除去は OIDN より甘い。その分は1画素あたりの標本数（56〜72、C++ 版の全景は48）で補った。場面の中身が違うので、時間の差は交差判定だけの差ではない。
+1標本あたりの時間は C++ 版の約2.5倍かかった。処理中に割り込んで調べると、働いているスレッドの約7割が光線の追跡（本線と影）で、特定の重い1か所は無かった。ただし場面の中身が違うので、この差の全部が「自作の交差判定だから」とは言えない。
 
 ## 7. 分かっている弱点
 
