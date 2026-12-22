@@ -3,28 +3,29 @@
 #include "world.h"
 #include "dragon.h"
 namespace {
-const vec3 NECK(0,.322f,.022f);           // head pivot, body space
+const vec3 NECK(0,.224f,.026f);           // head pivot, body space
+constexpr float HS=1.20f;                  // baby schema: the head is enlarged against the body
 constexpr float ER=.0345f;                 // eyeball radius
 struct Pose{Xf W,WI,Hd,HdI;};              // dragon->world, head->dragon
-Pose&P(){static Pose*p=nullptr;if(p)return *p;p=new Pose;p->W=xfT(gDragonSeat)*xfR({0,1,0},-22*PI/180)*xfS(1.12f);p->WI=xfInv(p->W);
-  p->Hd=xfT(NECK)*xfR({0,1,0},-24*PI/180)*xfR({0,0,1},7*PI/180)*xfR({1,0,0},-13*PI/180)*xfT({0,.088f,.020f});p->HdI=xfInv(p->Hd);return *p;}
+Pose&P(){static Pose*p=nullptr;if(p)return *p;p=new Pose;p->W=xfT(gDragonSeat)*xfR({0,1,0},-20*PI/180)*xfS(1.20f);p->WI=xfInv(p->W);
+  p->Hd=xfT(NECK)*xfR({0,1,0},-24*PI/180)*xfR({0,0,1},9*PI/180)*xfR({1,0,0},-13*PI/180)*xfT({0,.098f,.022f})*xfS(HS);p->HdI=xfInv(p->Hd);return *p;}
 vec3 eyeC(int s){return {s*.0545f,.006f,.0560f};} // head space
 Frame eyeF(int s){vec3 z=normalize(vec3(s*.52f,.06f,.85f));vec3 x=normalize(cross(vec3(0,1,0),z));Frame f;f.t=x;f.b=cross(z,x);f.n=z;return f;}
 const vec3 JH(0,-.030f,.012f); const float JA=21*PI/180; // jaw hinge and opening
 vec3 toJaw(vec3 p){return xfR({1,0,0},-JA).vec(p-JH)+JH;}
-float mouthCut(vec3 p){vec3 q=xfR({1,0,0},-JA*.5f).vec(p-JH)+JH;float d=sdEll(q,{0,-.036f,.086f},{.0415f,.0150f,.0560f});return d;}
+float mouthCut(vec3 p){vec3 q=xfR({1,0,0},-JA*.5f).vec(p-JH)+JH;float d=sdEll(q,{0,-.0355f,.082f},{.0370f,.0145f,.0520f});return d;}
 // ---- head (head space)
 float headSDF(vec3 p){float ax=std::fabs(p.x);vec3 q(ax,p.y,p.z);
-  float d=sdEll(p,{0,.016f,-.008f},{.100f,.090f,.096f});
-  d=smin(d,sdEll(q,{.054f,-.030f,.034f},{.048f,.039f,.046f}),.040f);              // cheeks
-  d=smin(d,sdEll(p,{0,-.018f,.078f},{.054f,.030f,.050f}),.030f);                   // muzzle
-  d=smin(d,sdEll(q,{.017f,-.006f,.114f},{.018f,.015f,.017f}),.018f);               // nostril mounds
-  vec3 j=toJaw(p);float jw=sdEll(j,{0,-.049f,.062f},{.046f,.0165f,.056f});jw=smax(jw,-sdEll(j,{0,-.030f,.075f},{.036f,.018f,.044f}),.006f);d=smin(d,jw,.016f);
+  float d=sdEll(p,{0,.018f,-.010f},{.101f,.092f,.096f});
+  d=smin(d,sdEll(q,{.052f,-.032f,.036f},{.047f,.036f,.045f}),.040f);              // cheeks
+  d=smin(d,sdEll(p,{0,-.019f,.074f},{.047f,.027f,.046f}),.030f);                   // muzzle
+  d=smin(d,sdEll(q,{.0145f,-.006f,.107f},{.0155f,.013f,.015f}),.016f);               // nostril mounds
+  vec3 j=toJaw(p);float jw=sdEll(j,{0,-.048f,.058f},{.041f,.0160f,.053f});jw=smax(jw,-sdEll(j,{0,-.030f,.070f},{.0325f,.018f,.041f}),.006f);d=smin(d,jw,.016f);
   float mc=mouthCut(p);d=smax(d,-mc,.007f);
-  d=smax(d,-sdEll(q,{.0165f,.0005f,.1300f},{.0040f,.0030f,.0060f}),.004f);
+  d=smax(d,-sdEll(q,{.0145f,.0005f,.1210f},{.0034f,.0026f,.0060f}),.004f);
   // eyes: socket, then lids as a thin shell opened by an almond-shaped window
   Frame f=eyeF(1);vec3 e=q-eyeC(1);float r=length(e);d=smax(d,-(r-ER-.0004f),.003f);
-  vec3 l=f.toLocal(e);float sx=l.x/ER,sy=(l.y-.0010f+.10f*l.x)/ER;float up=.80f-.26f*sx*sx+.10f*sx,lo=-.70f+.20f*sx*sx;float win=std::max(sy-up,lo-sy)*ER;win=smax(win,(std::fabs(sx)-.93f)*ER,.006f);if(l.z<0)win=.02f;
+  vec3 l=f.toLocal(e);float sx=l.x/ER,sy=(l.y-.0010f+.10f*l.x)/ER;float up=.72f-.24f*sx*sx+.08f*sx,lo=-.74f+.24f*sx*sx;float win=std::max(sy-up,lo-sy)*ER;win=smax(win,(std::fabs(sx)-.93f)*ER,.006f);if(l.z<0)win=.02f;
   float shell=std::fabs(r-ER-.0024f)-.0021f;float lid=smax(shell,-win,.0028f);d=smin(d,lid,.0100f);
   d+=-.0011f*gauss(r-ER-.0082f,.0014f)*smooth(.0f,.4f,l.z/ER)*smooth(.10f,.5f,sy); // upper lid fold
   d=smin(d,sdCap(q,{.030f,.062f,.066f},{.074f,.054f,.038f},.0085f,.0065f),.020f);  // brow
@@ -32,44 +33,48 @@ float headSDF(vec3 p){float ax=std::fabs(p.x);vec3 q(ax,p.y,p.z);
 float horn(vec3 p){vec3 q(std::fabs(p.x),p.y,p.z);vec3 a(.046f,.084f,-.012f),b(.060f,.118f,-.034f),c(.060f,.140f,-.066f);float d=smin(sdCap(q,a,b,.0150f,.0108f),sdCap(q,b,c,.0108f,.0036f),.006f);float t=dot(q-a,normalize(c-a));return d+.0007f*std::sin(t*900);}
 // ---- crest plates along the spine
 struct Pl{vec3 p,n,t;float s;};
-std::vector<vec3>&tailPts(){static std::vector<vec3> t={{0,.062f,-.070f},{.030f,.040f,-.135f},{.105f,.026f,-.178f},{.190f,.021f,-.135f},{.232f,.020f,-.045f},{.226f,.022f,.045f},{.180f,.030f,.112f}};return t;}
-float tailR(float t){return mix(.050f,.0095f,std::pow(t,.72f));}
+std::vector<vec3>&tailPts(){static std::vector<vec3> t={{0,.062f,-.062f},{.034f,.044f,-.130f},{.112f,.030f,-.166f},{.192f,.024f,-.118f},{.226f,.020f,-.030f},{.218f,.022f,.058f},{.176f,.036f,.122f}};return t;}
+float tailR(float t){return mix(.058f,.0105f,std::pow(t,.72f));}
+float bodyOnly(vec3 p);
 std::vector<Pl>&plates(){static std::vector<Pl> v;if(v.size())return v;Pose&o=P();auto add=[&](vec3 p,vec3 n,vec3 t,float s){v.push_back({p,normalize(n),normalize(t),s});};
   for(int i=0;i<4;i++){float a=mix(.50f,2.05f,i/3.f);vec3 h(0,.016f+.092f*std::sin(a),-.008f+.098f*std::cos(a));vec3 n(0,std::sin(a),std::cos(a));add(o.Hd.pt(h),o.Hd.vec(n),o.Hd.vec({0,std::cos(a),-std::sin(a)}),(i==0?.55f:i==1?.85f:1.f));}
-  std::vector<vec3> sp={{0,.290f,-.045f},{0,.235f,-.072f},{0,.180f,-.092f},{0,.125f,-.100f}};for(size_t i=0;i<sp.size();i++)add(sp[i],{0,.25f,-1},{0,-1,-.2f},1.05f-.08f*i);
+  for(int i=0;i<4;i++){float y=.215f-.045f*i,z=-.20f;for(int k=0;k<40;k++)z+=bodyOnly({0,y,z})*.8f;add({0,y,z+.004f},{0,.30f,-1},{0,-1,-.2f},1.0f-.06f*i);}
   for(int i=1;i<8;i++){float t=i/8.f*.86f;vec3 p=catmull(tailPts(),t),q=catmull(tailPts(),t+.02f);add(p+vec3(0,tailR(t)*.92f,0),{0,1,0},q-p,.85f-.55f*t);}return v;}
 float plateSDF(vec3 p){float d=1e9f;for(auto&a:plates()){vec3 q=p-a.p;float R=.030f*a.s;if(length2(q)>sqr(R*1.8f)){d=std::min(d,length(q)-R*1.2f);continue;}vec3 b=cross(a.n,a.t);vec3 l(dot(q,b),dot(q,a.n),dot(q,a.t));l.z-=.30f*std::max(0.f,l.y);float w=sdEll(l,{0,.002f,0},{.0070f*a.s+.0015f,.0225f*a.s,.0165f*a.s});d=std::min(d,w);}return d;}
 // ---- limbs
 struct Limb{vec3 a,b,c;float r0,r1,r2;};
 struct HandD{vec3 c;vec3 tip[4];};
-HandD hand(int s){vec3 c=s>0?vec3(.066f,.262f,.152f):vec3(-.104f,.292f,.150f);vec3 fw=normalize(s>0?vec3(-.35f,.62f,.62f):vec3(-.35f,.66f,.55f)),sd=normalize(cross(fw,vec3(0,.3f,1)));HandD h;h.c=c;for(int k=0;k<3;k++)h.tip[k]=c+normalize(fw+sd*((k-1)*.62f))*.0360f;h.tip[3]=c+normalize(fw*.25f+sd*(s>0?1.f:-1.f)*1.0f+vec3(0,.1f,.35f))*.0290f;return h;}
+HandD hand(int s){vec3 c=s>0?vec3(.058f,.166f,.146f):vec3(-.122f,.206f,.150f);vec3 fw=normalize(s>0?vec3(-.45f,.60f,.55f):vec3(-.30f,.74f,.52f)),sd=normalize(cross(fw,vec3(0,.3f,1)));HandD h;h.c=c;for(int k=0;k<3;k++)h.tip[k]=c+normalize(fw+sd*((k-1)*.66f))*.0335f;h.tip[3]=c+normalize(fw*.25f+sd*(s>0?1.f:-1.f)*1.0f+vec3(0,.1f,.35f))*.0275f;return h;}
 float claws(vec3 p){float d=1e9f;for(int s:{1,-1}){auto h=hand(s);if(length2(p-h.c)<.0064f)for(int k=0;k<4;k++){vec3 u=normalize(h.tip[k]-h.c);d=std::min(d,sdCap(p,h.tip[k]+u*.004f,h.tip[k]+u*.0155f+vec3(0,-.002f,0),.0046f,.0008f));}
-    for(int k=-1;k<=1;k++){vec3 t(s*(.100f+k*.0175f),.046f-.006f*std::abs(k),.160f);d=std::min(d,sdCap(p,t+vec3(0,.006f,.006f),t+vec3(s*k*.002f,.0085f,.0170f),.0050f,.0010f));}}return d;}
+    for(int k=-1;k<=1;k++){vec3 t(s*(.106f+k*.0190f),.049f-.006f*std::abs(k),.160f);d=std::min(d,sdCap(p,t+vec3(0,.006f,.006f),t+vec3(s*k*.002f,.0085f,.0170f),.0050f,.0010f));}}return d;}
 struct Part{float d;float belly,horn,blush,pad;};
-float bodyOnly(vec3 p){vec3 q(std::fabs(p.x),p.y,p.z);
-  float d=sdEll(p,{0,.112f,.010f},{.112f,.114f,.104f});d=smin(d,sdEll(p,{0,.215f,.010f},{.078f,.088f,.070f}),.070f);d=smin(d,sdCap(p,{0,.250f,.010f},NECK+vec3(0,.030f,.004f),.056f,.058f),.040f);
-  d=smin(d,sdEllO(q,{.092f,.060f,.052f},{.047f,.055f,.076f},Frame(normalize(vec3(.35f,0,1)),vec3(1,0,0))),.032f); // thighs
-  d=smin(d,sdCap(q,{.100f,.036f,.090f},{.100f,.040f,.138f},.030f,.029f),.020f); // feet, soles towards the viewer
-  for(int k=-1;k<=1;k++)d=smin(d,sdEll(q,{.100f+k*.0185f,.050f-.007f*std::abs(k),.158f},{.0112f,.0125f,.0145f}),.007f);
-  for(int s:{1,-1}){auto h=hand(s);vec3 sh(s*.066f,.236f,.022f),el=s>0?vec3(.112f,.206f,.085f):vec3(-.126f,.232f,.080f);d=smin(d,smin(sdCap(p,sh,el,.028f,.0225f),sdCap(p,el,h.c,.0225f,.0185f),.012f),.022f);float hd=sdEll(p,h.c,vec3(.0205f));if(hd<.05f){for(int k=0;k<4;k++)hd=smin(hd,sdCap(p,h.c,h.tip[k],.0108f,.0082f),.006f);}d=smin(d,hd,.010f);}
+float torso(vec3 p){float d=sdEll(p,{0,.098f,.008f},{.120f,.106f,.112f});d=smin(d,sdEll(p,{0,.178f,.012f},{.084f,.070f,.074f}),.060f);d=smin(d,sdEll(p,{0,.222f,.018f},{.062f,.050f,.056f}),.045f);return d;} // egg-shaped belly, hardly any neck
+float limbs(vec3 p){vec3 q(std::fabs(p.x),p.y,p.z);
+  float d=sdEllO(q,{.096f,.056f,.050f},{.050f,.056f,.076f},Frame(normalize(vec3(.35f,0,1)),vec3(1,0,0))); // thighs
+  d=smin(d,sdCap(q,{.104f,.036f,.090f},{.106f,.040f,.136f},.032f,.032f),.020f); // feet, soles towards the viewer
+  for(int k=-1;k<=1;k++)d=smin(d,sdEll(q,{.106f+k*.0195f,.052f-.007f*std::abs(k),.158f},{.0120f,.0132f,.0148f}),.007f);
+  for(int s:{1,-1}){auto h=hand(s);vec3 sh(s*.070f,.190f,.024f),el=s>0?vec3(.116f,.150f,.082f):vec3(-.136f,.158f,.082f);d=std::min(d,smin(sdCap(p,sh,el,.0275f,.0245f),sdCap(p,el,h.c,.0245f,.0200f),.012f));float hd=sdEll(p,h.c,vec3(.0215f));if(hd<.05f){for(int k=0;k<4;k++)hd=smin(hd,sdCap(p,h.c,h.tip[k],.0112f,.0088f),.006f);}d=smin(d,hd,.010f);}
+  return d;}
+float bodyOnly(vec3 p){float d=smin(torso(p),limbs(p),.024f);
   // tail
-  {auto&T=tailPts();if(p.y<.18f){float b=1e9f;const int N=46;static std::vector<vec4> C;static bool init=[]{for(int i=0;i<=N;i++){float t=i/float(N);C.push_back(vec4(catmull(tailPts(),t),tailR(t)));}return true;}();(void)init;(void)T;for(int i=0;i<N;i++)b=std::min(b,sdCap(p,C[i].xyz(),C[i+1].xyz(),C[i].w,C[i+1].w));d=smin(d,b,.026f);
-     vec3 e=C[N].xyz(),u=normalize(e-C[N-3].xyz());vec3 sd=normalize(cross(vec3(0,1,0),u));vec3 l=p-e;vec3 ql(dot(l,sd),l.y,dot(l,u));float hx=std::fabs(ql.x);float heart=sdEllO(vec3(hx,ql.y,ql.z),{.0165f,.004f,.016f},{.0195f,.0068f,.0300f},Frame(normalize(vec3(.45f,0,1)),vec3(1,0,0)));d=smin(d,heart,.008f);}}
+  if(p.y<.18f){float b=1e9f;const int N=46;static std::vector<vec4> C;static bool init=[]{for(int i=0;i<=N;i++){float t=i/float(N);C.push_back(vec4(catmull(tailPts(),t),tailR(t)));}return true;}();(void)init;for(int i=0;i<N;i++)b=std::min(b,sdCap(p,C[i].xyz(),C[i+1].xyz(),C[i].w,C[i+1].w));d=smin(d,b,.030f);
+     vec3 e=C[N].xyz(),u=normalize(e-C[N-3].xyz());vec3 sd=normalize(cross(vec3(0,1,0),u));vec3 l=p-e;vec3 ql(dot(l,sd),l.y,dot(l,u));float hx=std::fabs(ql.x);float heart=sdEllO(vec3(hx,ql.y,ql.z),{.0185f,.004f,.018f},{.0215f,.0078f,.0330f},Frame(normalize(vec3(.45f,0,1)),vec3(1,0,0)));d=smin(d,heart,.008f);}
   return d;}
 float scutes(vec3 p,float m){float y=p.y+.10f*p.x*p.x*8;float s=fract(y/.0215f)-.5f;return m*(-.0016f*std::exp(-sqr(s/.10f))+.0007f*std::cos(s*2*PI)*-1.f);}
-float bellyMask(vec3 p){float a=std::fabs(std::atan2(p.x,p.z+.010f))*180/PI;float w=mix(40.f,54.f,smooth(.03f,.14f,p.y))-14*smooth(.20f,.32f,p.y);return smooth(w+4,w-4,a)*smooth(.012f,.035f,p.y)*smooth(.360f,.330f,p.y)*smooth(.030f,.055f,p.z);}
-float dragonSDF(vec3 p){vec3 h=P().HdI.pt(p);float hd=length(h-vec3(0,0,.02f))<.24f?headSDF(h):length(h)-.17f;float b=bodyOnly(p);{float m=bellyMask(p);if(m>0&&b<.02f&&std::fabs(p.x)<.095f)b+=scutes(p,m*smooth(.095f,.075f,std::fabs(p.x)));}
-  float d=smin(hd,b,.030f);if(length(h)<.24f)d=smin(d,horn(h),.0045f);d=smin(d,plateSDF(p),.0045f);d=smin(d,claws(p),.0016f);return d;}
-void attrs(vec3 p,vec3 n,vec4&A,vec2&uv){vec3 h=P().HdI.pt(p);float hs=length(h)<.22f?headSDF(h):1.f,b=bodyOnly(p);bool head=hs<b;
-  float hc=length(h)<.24f?horn(h):1.f,cl=claws(p),pl=plateSDF(p),base=std::min(hs,b);float hk=smooth(.0012f,-.0012f,std::min(hc,cl)-base),pk=smooth(.0016f,-.0016f,pl-base);
+float bellyMask(vec3 p){ // shield-shaped, torso only: never spills onto the arms and thighs
+  float a=std::fabs(std::atan2(p.x,p.z+.020f))*180/PI;float w=mix(30.f,43.f,smooth(.0f,.10f,p.y))-12*smooth(.14f,.24f,p.y);float lm=smooth(-.002f,.008f,limbs(p)-torso(p)-.004f);return smooth(w+3,w-3,a)*smooth(.004f,.022f,p.y)*smooth(.030f,.055f,p.z)*lm;}
+float dragonSDF(vec3 p){vec3 h=P().HdI.pt(p);float hd=(length(h-vec3(0,0,.02f))<.24f?headSDF(h):length(h)-.17f)*HS;float b=bodyOnly(p);{float m=bellyMask(p);if(m>0&&b<.02f&&std::fabs(p.x)<.110f)b+=scutes(p,m);}
+  float d=smin(hd,b,.030f);if(length(h)<.24f)d=smin(d,horn(h)*HS,.0045f);d=smin(d,plateSDF(p),.0045f);d=smin(d,claws(p),.0016f);return d;}
+void attrs(vec3 p,vec3 n,vec4&A,vec2&uv){vec3 h=P().HdI.pt(p);float hs=length(h)<.22f?headSDF(h)*HS:1.f,b=bodyOnly(p);bool head=hs<b;
+  float hc=length(h)<.24f?horn(h)*HS:1.f,cl=claws(p),pl=plateSDF(p),base=std::min(hs,b);float hk=smooth(.0012f,-.0012f,std::min(hc,cl)-base),pk=smooth(.0016f,-.0016f,pl-base);
   float belly=bellyMask(p);if(head){ // underside of jaw and muzzle in the belly colour, fading up on the cheeks
-    float under=smooth(-.020f,-.046f,h.y+.10f*std::fabs(h.x));float muz=smooth(.012f,-.014f,h.y-.12f*(h.z-.08f))*smooth(.060f,.105f,h.z);belly=std::max(under*smooth(-.03f,.02f,h.z),.85f*muz);}
-  float blush=0;for(int s:{1,-1}){vec3 c(s*.077f,-.030f,.058f);blush+=std::exp(-length2(h-c)/sqr(.023f));}
-  float in=smooth(.0012f,-.0010f,mouthCut(h))*(length(h)<.2f);float pad=0;for(int s:{1,-1}){pad=std::max(pad,smooth(.0190f,.0145f,length(p-vec3(s*.100f,.036f,.168f))));for(int k=-1;k<=1;k++)pad=std::max(pad,smooth(.0075f,.0050f,length(p-vec3(s*(.100f+k*.0185f),.0505f-.007f*std::abs(k),.1725f))));}
+    float dm=sdEll(vec3(std::fabs(h.x),h.y,h.z),{0,-.052f,.070f},{.068f,.044f,.084f});belly=smooth(.006f,-.006f,dm);}
+  float blush=0;for(int s:{1,-1}){vec3 c(s*.0800f,-.024f,.056f);blush+=std::exp(-length2(h-c)/sqr(.0205f));}
+  float in=smooth(.0012f,-.0010f,mouthCut(h))*(length(h)<.2f);float pad=0;for(int s:{1,-1}){pad=std::max(pad,smooth(.0190f,.0145f,length(p-vec3(s*.106f,.036f,.168f))));for(int k=-1;k<=1;k++)pad=std::max(pad,smooth(.0075f,.0050f,length(p-vec3(s*(.106f+k*.0195f),.0525f-.007f*std::abs(k),.1730f))));}
   A=vec4(belly,hk>pk?hk:-pk,sat(blush),in>.02f?-in:pad);float back=n.y*.5f+.5f;uv={back,head?1.f:0.f};(void)n;}
 }
 Xf dragonWorld(){return P().W;} Xf dragonHead(){return P().W*P().Hd;}
-vec3 dragonMouth(){return dragonHead().pt({0,-.034f,.125f});}
+vec3 dragonMouth(){return dragonHead().pt({0,-.034f,.118f});}
 static Mesh smoothMesh(const SDF&f,vec3 lo,vec3 hi,float h){return meshSDF(f,lo,hi,h,1.25f,true);}
 void buildDragon(World&w){Scene&S=w.s;Pose&o=P();Xf X=o.W,HX=o.W*o.Hd;
   // ---------------- materials ----------------
@@ -89,15 +94,15 @@ void buildDragon(World&w){Scene&S=w.s;Pose&o=P();Xf X=o.W,HX=o.W*o.Hd;
   Material tt;tt.name="tooth";tt.eval=[](const Hit&h,Surf&s){s.base=oklch(.93f,.030f,90);s.rough=.25f;s.coat=1;s.coatRough=.05f;s.trans=oklch(.9f,.05f,70)*.2f;};int mTt=S.mat(tt);
   // ---------------- body ----------------
   float h=gDetail<.8f?.0030f:.0015f;
-  Mesh b=cached(CK("dragon"),[&]{Mesh m=smoothMesh(dragonSDF,{-.21f,-.03f,-.25f},{.30f,.60f,.27f},h);m.A.resize(m.P.size());m.UV.resize(m.P.size());pfor(m.P.size(),[&](size_t i){attrs(m.P[i],m.N[i],m.A[i],m.UV[i]);},256);return m;});
+  Mesh b=cached(CK("dragon"),[&]{Mesh m=smoothMesh(dragonSDF,{-.23f,-.05f,-.26f},{.30f,.56f,.29f},h);m.A.resize(m.P.size());m.UV.resize(m.P.size());pfor(m.P.size(),[&](size_t i){attrs(m.P[i],m.N[i],m.A[i],m.UV[i]);},256);return m;});
   {Mesh q=b;for(auto&p:q.P)p=X.pt(p);for(auto&n:q.N)n=normalize(X.nrm(n));S.add(q,mSk);}
   // ---------------- tongue & teeth (head space) ----------------
-  {auto tf=[](vec3 p){vec3 j=toJaw(p);float d=sdEll(j,{0,-.0385f,.080f},{.0245f,.0085f,.0420f});d=smin(d,sdEll(j,{0,-.0345f,.112f},{.0195f,.0068f,.0180f}),.012f);return d+.0022f*gauss(j.x,.0035f)*smooth(.05f,.09f,j.z);};Mesh t=smoothMesh(tf,{-.035f,-.09f,.02f},{.035f,.02f,.15f},gDetail<.8f?.0016f:.0009f);Mesh q;q.append(t,HX);S.add(q,mTo);
+  {auto tf=[](vec3 p){vec3 j=toJaw(p);float d=sdEll(j,{0,-.0385f,.076f},{.0225f,.0085f,.0400f});d=smin(d,sdEll(j,{0,-.0345f,.106f},{.0180f,.0068f,.0175f}),.012f);return d+.0022f*gauss(j.x,.0035f)*smooth(.05f,.09f,j.z);};Mesh t=smoothMesh(tf,{-.035f,-.09f,.02f},{.035f,.02f,.15f},gDetail<.8f?.0016f:.0009f);Mesh q;q.append(t,HX);S.add(q,mTo);
    Mesh th=lathe({{1e-5f,-1.f},{.22f,-.86f},{.48f,-.45f},{.62f,.0f},{.64f,.5f}},18);Mesh all;for(int s:{1,-1}){all.append(th,HX*xfT({s*.0270f,-.0290f,.1130f})*xfR({0,0,1},s*.10f)*xfS(.0052f));all.append(th,HX*xfT({s*.0125f,-.0275f,.1250f})*xfS(.0030f));}S.add(all,mTt);}
   // ---------------- eyes ----------------
   {const float R=ER,ri=.80f*R;float zl=std::sqrt(R*R-ri*ri);Medium cm;cm.ior=1.376f;cm.sigA=vec3(.5f,.4f,.4f);int dc=S.medium(cm);
    Material sc;sc.name="dragonIris";sc.eval=[=](const Hit&h,Surf&s){vec3 p=h.po;float r=std::sqrt(p.x*p.x+p.y*p.y),a=std::atan2(p.y,p.x);
-     if(h.uv.y>.5f){float t=r/ri;float f1=fbm(vec3(std::cos(a)*7,std::sin(a)*7,t*2),4),f2=noise(vec3(std::cos(a)*30,std::sin(a)*30,t*3));float pr=.50f*(1+.0f*a);vec3 in=oklch(.80f,.155f,85),mid=oklch(.70f+.10f*f1,.165f,58),out=oklch(.42f,.135f,20);vec3 c=mix(in,mid,smooth(pr,pr+.22f,t+.08f*f1));c=mix(c,out,smooth(.72f,.99f,t+.05f*f1));c=c*(1+.6f*f2*(1-smooth(.85f,1.f,t)))*mix(.75f,1.55f,smooth(.35f,-.75f,p.y/ri));c=vmax(c,vec3(.004f));c=mix(oklch(.14f,.035f,320),c,smooth(pr-.015f,pr+.022f,t+.010f*f1));s.base=c;s.rough=.55f;s.spec=.3f;return;}
+     if(h.uv.y>.5f){float t=r/ri;float f1=fbm(vec3(std::cos(a)*7,std::sin(a)*7,t*2),4),f2=noise(vec3(std::cos(a)*30,std::sin(a)*30,t*3));float pr=.56f*(1+.0f*a);vec3 in=oklch(.80f,.155f,85),mid=oklch(.70f+.10f*f1,.165f,58),out=oklch(.42f,.135f,20);vec3 c=mix(in,mid,smooth(pr,pr+.22f,t+.08f*f1));c=mix(c,out,smooth(.72f,.99f,t+.05f*f1));c=c*(1+.6f*f2*(1-smooth(.85f,1.f,t)))*mix(.75f,1.55f,smooth(.35f,-.75f,p.y/ri));c=vmax(c,vec3(.004f));c=mix(oklch(.14f,.035f,320),c,smooth(pr-.015f,pr+.022f,t+.010f*f1));s.base=c;s.rough=.55f;s.spec=.3f;return;}
      float ang=std::atan2(r,p.z);s.base=mix(oklch(.34f,.090f,25),oklch(.90f,.030f,70),smooth(ri*1.0f,ri*1.12f,r))*(1-.3f*smooth(1.1f,1.5f,ang));s.rough=.3f;s.spec=.6f;s.coat=1;s.coatRough=.03f;s.coatIor=1.38f;};int msc=S.mat(sc);
    Material co;co.name="dragonCornea";co.kind=MK::DIELECTRIC;co.medium=dc;co.glint=6;co.eval=[](const Hit&,Surf&s){s.rough=0;};int mco=S.mat(co);
    auto prof=[&](std::vector<vec2> pr,std::vector<float> tag){Mesh m;int n=160,k=pr.size();for(int i=0;i<k;i++)for(int j=0;j<n;j++){float a=2*PI*j/n;m.P.push_back({pr[i].x*std::cos(a),pr[i].x*std::sin(a),pr[i].y});m.UV.push_back({j/float(n),tag[i]});}for(int i=0;i+1<k;i++)for(int j=0;j<n;j++){int j1=(j+1)%n;m.quad(i*n+j,i*n+j1,(i+1)*n+j1,(i+1)*n+j);}m.normals();return m;};
@@ -111,7 +116,7 @@ void buildDragon(World&w){Scene&S=w.s;Pose&o=P();Xf X=o.W,HX=o.W*o.Hd;
      vec3 n=normalize(cross(tips[0]-wr,tips.back()-wr));for(size_t i=0;i+1<tips.size();i++){int nu=26,nv=30;Mesh m=gridMesh(nu,nv,[&](float u,float v){float r=mix(.02f,1.f,v)*(1-scal[i]*std::sin(PI*u)*smooth(.25f,1.f,v)*v);vec3 a=catmull(fin[i],r),b=catmull(fin[i+1],r);return mix(a,b,u)+n*(cup*std::sin(PI*u)*v*(1-.35f*v));});m.A.assign(m.P.size(),vec4(sd+i*.37f,0,0,0));mem.append(m,T);}
      auto bf=[&](vec3 p){float d=1e9f;for(size_t i=0;i+1<root.size();i++)d=smin(d,sdCap(p,root[i],root[i+1],rb*(1.35f-.18f*i),rb*(1.2f-.2f*i)),rb*.6f);for(auto&f:fin){for(int k=0;k<9;k++){float a=k/9.f,b2=(k+1)/9.f;d=smin(d,sdCap(p,catmull(f,a),catmull(f,b2),rb*mix(.72f,.24f,a),rb*mix(.72f,.24f,b2)),rb*.35f);}}return d;};
      vec3 lo(1e9f),hi(-1e9f);for(auto&f:fin)for(auto&p:f){lo=vmin(lo,p);hi=vmax(hi,p);}for(auto&p:root){lo=vmin(lo,p);hi=vmax(hi,p);}Mesh bm=smoothMesh(bf,lo-vec3(.02f),hi+vec3(.02f),gDetail<.8f?.0022f:.0012f);bm.A.assign(bm.P.size(),vec4(0,0,0,0));bm.UV.assign(bm.P.size(),vec2(.62f,0));bone.append(bm,T);};
-   for(int s:{1,-1}){Xf M=X*xfS(vec3((float)s,1,1));bool n=s>0;(void)n;vec3 R(.040f,.246f,-.058f),El(.098f,.292f,-.118f),Wr(.150f,.392f,-.112f);
+   for(int s:{1,-1}){Xf M=X*xfT({0,-.055f,-.004f})*xfS(vec3((float)s,1,1));vec3 R(.040f,.246f,-.058f),El(.098f,.292f,-.118f),Wr(.150f,.392f,-.112f);
      wing(M,{R,El,Wr},Wr,{{.262f,.505f,-.118f},{.318f,.410f,-.150f},{.288f,.300f,-.170f},{.180f,.215f,-.150f},{.060f,.170f,-.088f}},{.16f,.20f,.22f,.20f},-.016f,.0092f,.1f+(s>0?.0f:.5f));
      // inner membrane: elbow - wrist - body
      Mesh m=gridMesh(14,14,[&](float u,float v){vec3 a=mix(El,Wr,v),b=mix(R+vec3(.004f,-.030f,-.012f),vec3(.060f,.170f,-.088f),v);return mix(a,b,u)+vec3(0,0,-.012f)*std::sin(PI*u)*v;});m.A.assign(m.P.size(),vec4(.77f,0,0,0));mem.append(m,M);

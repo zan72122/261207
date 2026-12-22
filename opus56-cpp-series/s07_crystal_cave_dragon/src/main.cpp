@@ -10,7 +10,7 @@ static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto 
   m["pair"]=C({.30f,1.02f,2.55f},{-.10f,.70f,.05f},29,1600,1200,.006f);
   m["face"]=C({E("PX",.55f),E("PY",1.02f),E("PZ",1.45f)},{-.40f,.93f,.08f},E("PF",19),1200,1500,.004f);
   m["dragon"]=C({-.35f,.86f,1.30f},{.30f,.55f,.06f},25,1500,1200,.004f);
-  m["candy"]=C({.02f,.86f,1.05f},gCandy,14,1500,1000,.004f);
+  m["candy"]=C({E("DX",.02f),E("DY",.86f),E("DZ",1.05f)},gCandy+vec3(-.02f,0,0),E("DF",14),1500,1000,.004f);
   m["hero"]=C({-.2f,1.15f,2.0f},gHeroC,42,1200,1200,0);
   for(const char*n:{"headF","head34","headL"})m[n]=m["face"];
   return m;}

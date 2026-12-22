@@ -8,12 +8,26 @@
 static Xf frameMap(vec3 x0,vec3 y0,vec3 x1,vec3 y1){auto mk=[](vec3 x,vec3 y){x=normalize(x);y=normalize(y-x*dot(x,y));vec3 z=cross(x,y);return xfBasis(x,y,z,vec3(0));};return mk(x1,y1)*xfInv(mk(x0,y0));}
 struct HandRest{vec3 fd,pn;};
 static HandRest handRest(Human&H,const std::string&s){auto J=[&](const char*n){return H.B[H.b(std::string(n)+s)].h;};auto Tt=[&](const char*n){return H.B[H.b(std::string(n)+s)].t;};HandRest r;vec3 w=J("wrist");r.fd=normalize((J("finger3-1")+J("finger4-1"))*.5f-w);vec3 n=normalize(cross(J("finger2-1")-w,J("finger5-1")-w));vec3 d1=normalize(J("finger3-2")-J("finger3-1")),d2=normalize(Tt("finger3-3")-J("finger3-3"));if(dot(d2-d1,n)<0)n=-n;r.pn=normalize(n-r.fd*dot(n,r.fd));return r;}
-static void curl(Human&H,const std::string&s,int f,float a1,float a2,float a3,float spread=0){HandRest h=handRest(H,s);for(int k=1;k<=3;k++){std::string n="finger"+std::to_string(f)+"-"+std::to_string(k)+s;auto&b=H.B[H.b(n)];vec3 d=normalize(b.t-b.h);vec3 ax=normalize(cross(d,h.pn));float a=k==1?a1:(k==2?a2:a3);H.rot(n,ax,a);if(k==1&&spread!=0)H.rot(n,h.pn,spread);}}
+static void curl(Human&H,const std::string&s,int f,float a1,float a2,float a3,float spread=0,float twist=0){HandRest h=handRest(H,s);for(int k=1;k<=3;k++){std::string n="finger"+std::to_string(f)+"-"+std::to_string(k)+s;auto&b=H.B[H.b(n)];vec3 d=normalize(b.t-b.h);vec3 ax=normalize(cross(d,h.pn));float a=k==1?a1:(k==2?a2:a3);if(k==1&&twist!=0)H.rot(n,d,twist);H.rot(n,ax,a);if(k==1&&spread!=0)H.rot(n,h.pn,spread);}}
 static void armIK(Human&H,const std::string&s,vec3 wristT,vec3 pole,vec3 fd,vec3 pn){ // all body space
   H.solve();auto&U=H.B[H.b("upperarm01"+s)];vec3 S=U.G.pt(U.h),E0=H.B[H.b("lowerarm01"+s)].h,W0=H.B[H.b("wrist"+s)].h,S0=U.h;float l1=length(E0-S0),l2=length(W0-E0);vec3 d=wristT-S;float L=std::min(length(d),(l1+l2)*.995f);d=normalize(d);float ca=clampf((l1*l1+L*L-l2*l2)/(2*l1*L),-1,1);vec3 pp=normalize(pole-d*dot(pole,d));vec3 E=S+d*(l1*ca)+pp*(l1*std::sqrt(1-ca*ca));vec3 W=S+d*L;
   vec3 back(0,0,-1);Xf R1=frameMap(E0-S0,back,E-S,pp),R2=frameMap(W0-E0,back,W-E,pp);H.rotG("upperarm01"+s,R1);H.rotG("upperarm02"+s,R1);H.rotG("lowerarm01"+s,R2);
   HandRest h=handRest(H,s);Xf RH=frameMap(h.fd,h.pn,fd,pn);vec3 ax=normalize(W-E);vec3 a=R2.vec(h.pn),b=RH.vec(h.pn);a=normalize(a-ax*dot(a,ax));b=normalize(b-ax*dot(b,ax));float ang=std::atan2(dot(cross(a,b),ax),dot(a,b));H.rotG("lowerarm01"+s,xfR(ax,ang*.25f)*R2);H.rotG("lowerarm02"+s,xfR(ax,ang*.65f)*R2);H.rotG("wrist"+s,RH);}
 
+// Fingertip pads found from the nail mask: the pad faces away from the nail. Solved numerically so that thumb and two fingers really touch the sweet.
+struct Pad{int bone;vec3 c,n;};
+static Pad fingerPad(Human&H,const std::string&s,int f){Pad p;p.bone=H.b("finger"+std::to_string(f)+"-3"+s);auto&b=H.B[p.bone];vec3 d=normalize(b.t-b.h);vec3 nl(0);int k=0;int body=H.gid["body"];for(auto&fc:H.F)if(fc.grp==body)for(size_t i=0;i<fc.v.size();i++){vec3 q=H.P[fc.v[i]]-b.h;float t=dot(q,d);if(length2(q)>.16f||t<0||length2(q-d*t)>sqr(.12f))continue;if(sampleMask(H.mNails,H.VT[fc.t[i]])>.5f){nl+=q-d*t;k++;}}
+  p.n=-normalize(nl);vec3 q=b.h+d*(length(b.t-b.h)*.62f);float e=0;for(auto&fc:H.F)if(fc.grp==body)for(auto v:fc.v){vec3 r=H.P[v]-q;if(length2(r)<sqr(.13f)&&std::fabs(dot(r,d))<.05f)e=std::max(e,dot(r,p.n));}p.c=q+p.n*e;return p;}
+struct FingerPose{float a[5][5];}; // flexion 1..3, spread, twist of the first joint (thumb opposition)
+static void solvePinch(Human&H,const std::string&s,float gap,FingerPose&F){ // gap: thumb pad to finger pads, dm
+  Pad pt=fingerPad(H,s,1),pi=fingerPad(H,s,2),pm=fingerPad(H,s,3);HandRest hr=handRest(H,s);std::vector<Bone> B0=H.B;std::array<vec3,5> d1;for(int f=0;f<5;f++){auto&b=H.B[H.b("finger"+std::to_string(f+1)+"-1"+s)];d1[f]=normalize(b.t-b.h);}(void)d1;
+  auto fk=[&](int f,const float*a,vec3&c,vec3&n){ // forward kinematics in the rest frame of the hand
+    Xf G;Pad&p=f==1?pt:f==2?pi:pm;for(int k=1;k<=3;k++){auto&b=B0[H.b("finger"+std::to_string(f)+"-"+std::to_string(k)+s)];vec3 d=normalize(b.t-b.h);vec3 ax=normalize(cross(d,hr.pn));Xf R=xfR(ax,a[k-1]*PI/180);if(k==1)R=xfR(hr.pn,a[3]*PI/180)*R*xfR(d,a[4]*PI/180);G=G*xfT(b.h)*R*xfT(b.h*-1.f);}c=G.pt(p.c);n=normalize(G.vec(p.n));};
+  FingerPose best=F;const FingerPose rest=F;auto cost=[&](const FingerPose&q){vec3 c1,n1,c2,n2,c3,n3;fk(1,q.a[0],c1,n1);fk(2,q.a[1],c2,n2);fk(3,q.a[2],c3,n3);vec3 m=(c2+c3)*.5f;vec3 d=m-c1;float l=length(d);d=d/std::max(1e-5f,l);float e=sqr((l-gap)*14)+sqr((length(c3-c2)-.175f)*9)+(1-dot(n1,d))*1.1f+(1+dot(n2,d))*.9f+(1+dot(n3,d))*.7f;
+    for(int f=0;f<3;f++)for(int k=0;k<5;k++){float w=k==3?.0016f:k==4?(f?.02f:.0004f):.00022f;e+=w*sqr(q.a[f][k]-rest.a[f][k])*(f?1.f:.35f);if(k<3)e+=.01f*sqr(std::max(0.f,-2-q.a[f][k]));}return e;};
+  Rng r(5);float cb=cost(best);for(int it=0;it<60000;it++){FingerPose q=best;float sc=20*std::pow(.02f,it/60000.f);int f=r.i(3),k=r.i(5);q.a[f][k]+=r.n()*sc;if(r.f()<.5f)q.a[r.i(3)][r.i(5)]+=r.n()*sc;float c=cost(q);if(c<cb){cb=c;best=q;}}F=best;
+  vec3 c1,n1,c2,n2;fk(1,F.a[0],c1,n1);fk(2,F.a[1],c2,n2);printf("pinch cost %.4f gap %.3f dm\n",cb,length(c1-c2));for(int f=0;f<3;f++)printf("  f%d %.1f %.1f %.1f / %.1f tw %.1f\n",f+1,F.a[f][0],F.a[f][1],F.a[f][2],F.a[f][3],F.a[f][4]);vec3 dd=normalize(c2-c1);printf("  opposition %.2f %.2f\n",dot(n1,dd),-dot(n2,dd));}
+static vec3 padWorld(Human&H,const Pad&p){return H.world.pt(H.B[p.bone].G.pt(p.c));}
 Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Human&H=p->H;H.load();
   auto T=[&](const char*n,float w){H.target(n,w);};auto LR=[&](std::string n,float w){for(const char*s:{"l","r"}){std::string q=n;size_t k=q.find('@');q.replace(k,1,s);H.target(q,w);}};
   // body: slender adult proportions
@@ -22,15 +36,18 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   {const char*fn=getenv("FACE");FILE*f=fopen(fn?fn:(gData+"/face_shape.txt").c_str(),"r");char l[256];while(f&&fgets(l,256,f)){char n[200];float v;if(l[0]=='#'||sscanf(l,"%199s %f",n,&v)!=2)continue;std::string q=n;if(q.find('@')!=std::string::npos)LR(q,v);else T(n,v);}if(f)fclose(f);}
   H.rig();
   // kneeling: the pelvis is lowered, legs stay hidden under the gown. Body faces the dragon, turned about 50 deg from the camera axis.
-  const float YAW=56;H.world=xfR({0,1,0},YAW*PI/180)*xfS(.1f);{vec3 pv=H.world.pt(H.jc("joint-pelvis"));H.world=xfT(vec3(gPrincessAt.x,.330f,gPrincessAt.z)-pv)*H.world;}
+  const float YAW=58;H.world=xfR({0,1,0},YAW*PI/180)*xfS(.1f);{vec3 pv=H.world.pt(H.jc("joint-pelvis"));H.world=xfT(vec3(gPrincessAt.x,.330f,gPrincessAt.z)-pv)*H.world;}
   auto LRr=[&](const char*b,vec3 ax,float d){H.rot(b,ax,d);};
-  LRr("spine05",{1,0,0},5);LRr("spine04",{1,0,0},4);LRr("spine03",{1,0,0},3);LRr("spine02",{1,0,0},2);LRr("spine01",{1,0,0},3);LRr("spine02",{0,1,0},-3);
-  LRr("neck01",{1,0,0},6);LRr("neck02",{0,1,0},-4);LRr("neck03",{0,1,0},-5);LRr("head",{0,1,0},-7);LRr("head",{0,0,1},6.5f);LRr("head",{1,0,0},5);
-  H.rot("clavicle.R",{0,0,1},-3);H.rot("clavicle.R",{0,1,0},9);H.rot("clavicle.L",{0,0,1},2);
+  LRr("spine05",{1,0,0},8);LRr("spine04",{1,0,0},6);LRr("spine03",{1,0,0},4);LRr("spine02",{1,0,0},2);LRr("spine01",{1,0,0},3);LRr("spine02",{0,1,0},-3);
+  LRr("neck01",{1,0,0},1);LRr("neck02",{0,1,0},-4);LRr("neck03",{0,1,0},-5);LRr("head",{0,1,0},-7);LRr("head",{0,0,1},6.5f);LRr("head",{1,0,0},5);
+  H.rot("clavicle.R",{0,0,1},-3);H.rot("clavicle.R",{0,1,0},16);H.rot("clavicle.L",{0,0,1},2);
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
   const bool test=getenv("STUDIO")!=nullptr; // form check: arms down, gaze straight
   // right hand (camera side) offers the candy between thumb and index finger
-  if(!test){vec3 fd=normalize(vec3(.88f,.18f,.05f));vec3 pn=normalize(vec3(.12f,-.62f,-.55f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr=gCandy-fd*.128f-pn*.040f;armIK(H,".R",wi.pt(wr),wd({-.25f,-.85f,.45f}),wd(fd),wd(pn));curl(H,".R",2,34,40,18,2);curl(H,".R",3,26,34,20,0);curl(H,".R",4,20,28,18,-3);curl(H,".R",5,10,24,16,-8);curl(H,".R",1,18,14,12,16);}
+  if(!test){FingerPose fp={{{16,14,16,14},{44,38,16,2},{48,36,16,0},{40,34,20,-3},{34,30,18,-9}}};solvePinch(H,".R",.300f,fp);Pad pt=fingerPad(H,".R",1),pi=fingerPad(H,".R",2),pm=fingerPad(H,".R",3);
+    for(int f=1;f<=5;f++)curl(H,".R",f,fp.a[f-1][0],fp.a[f-1][1],fp.a[f-1][2],fp.a[f-1][3],fp.a[f-1][4]);
+    vec3 fd=normalize(vec3(.95f,-.10f,.12f)),pn=normalize(vec3(.0f,.40f,-.86f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr=gCandy-fd*.13f;
+    for(int it=0;it<6;it++){armIK(H,".R",wi.pt(wr),wd({-.25f,-.85f,.45f}),wd(fd),wd(pn));H.solve();vec3 c=padWorld(H,pt)*.5f+(padWorld(H,pi)+padWorld(H,pm))*.25f;wr+=gCandy-c;if(it==5)printf("pinch centre error %.4f m\n",length(c-gCandy));}}
   // left hand: open palm in her lap, holding the other sweets
   if(!test){vec3 fd=normalize(vec3(.80f,.10f,.42f));vec3 pn=normalize(vec3(-.10f,.96f,.10f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr(-.245f,.500f,-.015f);armIK(H,".L",wi.pt(wr),wd({-.30f,-.55f,-.75f}),wd(fd),wd(pn));curl(H,".L",2,14,20,14,3);curl(H,".L",3,16,20,14,0);curl(H,".L",4,20,22,14,-2);curl(H,".L",5,24,24,14,-5);curl(H,".L",1,6,8,10,14);}
   H.skin();

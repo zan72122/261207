@@ -1,6 +1,6 @@
 // cave.cpp — chamber, skylight shafts, floor, pool, boulder, druse carpet, giant selenite beams, crystal clusters
 #include "world.h"
-const vec3 gPrincessAt(-.52f,0,-.06f), gDragonSeat(.247f,.285f,.068f), gCandy(.082f,.738f,.228f);
+const vec3 gPrincessAt(-.50f,0,-.06f), gDragonSeat(.232f,.350f,.060f), gCandy(.016f,.748f,.236f);
 const vec3 gSunDir=normalize(vec3(-.52f,.80f,-.36f)), gHeroC(-1.62f,1.30f,-1.35f);
 struct Shaft{vec3 at;float r0,r1;};
 static const Shaft SH[]={{gHeroC,.36f,.46f},{{.10f,.55f,-.25f},.16f,.17f},{{1.55f,.30f,-2.6f},.17f,.22f},{{-3.0f,.6f,-3.4f},.20f,.28f}};
@@ -8,7 +8,7 @@ static float pool(float x,float z){ // >0 inside the pool
   auto e=[&](float cx,float cz,float a,float b){return 1-std::sqrt(sqr((x-cx)/a)+sqr((z-cz)/b));};float d=std::max(e(.95f,1.72f,1.45f,.50f),e(2.25f,1.05f,.95f,.80f));return d+.16f*noise(vec3(x*1.7f,0,z*1.7f))+.05f*noise(vec3(x*5.f,3,z*5.f));}
 float floorHeight(float x,float z){float n=.05f*noise(vec3(x*.7f,1,z*.7f))+.020f*noise(vec3(x*2.3f,4,z*2.3f))+.006f*noise(vec3(x*7.f,2,z*7.f));float r=std::sqrt(sqr(x)+sqr((z+.2f)*.9f));float calm=1-smooth(.9f,1.9f,r);n*=mix(1.f,.22f,calm);
   float rise=.10f*sqr(std::max(0.f,std::fabs(x)-1.6f))+.035f*sqr(std::max(0.f,-z-1.5f));float p=pool(x,z);return n+rise-.24f*smooth(-.10f,.55f,p);}
-float seatRock(vec3 p){vec3 c=gDragonSeat;vec3 q=p-vec3(c.x+.035f,0,c.z-.03f);float d=sdEll(q,{0,.06f,0},{.275f,.232f,.235f});d=smax(d,p.y-c.y,.035f);d=smin(d,sdEll(q,{.16f,.0f,.10f},{.20f,.14f,.17f}),.06f);d+=.012f*fbm(p*9.f,3)+.010f*(worley(p*7.f).f1-.5f)*smooth(.0f,-.05f,p.y-c.y);return d;}
+float seatRock(vec3 p){vec3 c=gDragonSeat;vec3 q=p-vec3(c.x+.035f,0,c.z-.015f);float d=sdEll(q,{0,.06f,0},{.325f,c.y-.030f,.285f});d=smax(d,p.y-c.y,.030f);d=smin(d,sdEll(q,{.20f,.0f,.12f},{.21f,.16f,.18f}),.06f);d+=.012f*fbm(p*9.f,3)+.010f*(worley(p*7.f).f1-.5f)*smooth(.0f,-.05f,p.y-c.y);return d;}
 float caveSDF(vec3 p){auto E=[&](vec3 c,vec3 r){return -sdEll(p,c,r);};
   float d=E({.2f,1.15f,-1.9f},{4.3f,3.7f,5.0f});d=smax(d,E({1.6f,1.6f,-7.2f},{2.3f,2.4f,4.f}),1.2f);d=smax(d,E({.35f,1.35f,4.6f},{2.9f,2.6f,3.9f}),1.2f);
   float big=.55f*fbm(p*.45f+vec3(3,8,1),3);float fac=ridged(p*.95f+vec3(5),3);d+=big*.9f-.42f*(fac-.55f);
@@ -18,7 +18,7 @@ float caveSDF(vec3 p){auto E=[&](vec3 c,vec3 r){return -sdEll(p,c,r);};
   return d;}
 void buildCave(World&w){Scene&S=w.s;
   Mesh rock=cached(CK("cave"),[&]{return meshSDF([](vec3 p){return caveSDF(p);},{-5.4f,-.75f,-11.f},{6.0f,6.6f,8.2f},gDetail<.8f?.055f:.030f,1.6f,true);});
-  Mesh seat=cached(CK("seat"),[&]{vec3 c=gDragonSeat;return meshSDF(seatRock,c-vec3(.42f,.36f,.40f),c+vec3(.48f,.10f,.42f),gDetail<.8f?.006f:.003f,1.4f,true);});
+  Mesh seat=cached(CK("seat"),[&]{vec3 c=gDragonSeat;return meshSDF(seatRock,c-vec3(.46f,.42f,.42f),c+vec3(.52f,.10f,.44f),gDetail<.8f?.006f:.003f,1.4f,true);});
   S.add(seat,w.mRock);
   // ---- druse: thousands of small crystals rooted in the rock, sizes and hues in patches
   Mesh dr=cached(CK("druse"),[&]{Rng r(11);std::vector<Mesh> lib;for(int k=0;k<14;k++){float L=r.f(1.8f,4.6f);Mesh m=quartzMesh(L,1,400+k,.05f);for(auto&p:m.P)m.UV.push_back({0,sat(p.y/L)});lib.push_back(m);}
