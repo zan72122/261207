@@ -59,7 +59,7 @@ node tools/build_body.mjs && node tools/build_sdf.mjs && node tools/build_hair.m
 node tools/build_unicorn.mjs && for k in arch col swan chand; do node tools/build_ice.mjs $k; done
 ```
 ```bash
-node tools/build_niche.mjs && node tools/build_hall.mjs
+node tools/build_niche.mjs .016 && node tools/build_hall.mjs
 ```
 ```bash
 ./build.sh && node tools/pack_dist.mjs check
@@ -68,13 +68,28 @@ node tools/build_niche.mjs && node tools/build_hall.mjs
 node tools/shoot.mjs shots/01_full.png --p full --w 1920 --h 1080 --n 80 --t 6000
 ```
 
+この手順は、別フォルダへの複製から最初に通して確認した（4 コアの CPU で部品の生成が約 10 分）。人体・まつげ・氷の部材・ユニコーンは成果物と完全に同じデータになった。髪は毛の位置が平均 0.36mm（最大 29mm）ずれる。成果物の髪は、顔立ちの最終調整より前の体の距離場を使って生やしたため。ドレスのずれは最大 0.1mm。低い枚数で全景と肖像を撮り比べ、目で見て分かる違いは無かった。
+
 `tools/shoot.mjs` は Playwright でページを開き、検証フック `window.__shot`（`preset` / `step` / `present`）を使って指定枚数を蓄積してから保存する。視点の一覧は `src/presets.js`。
+
+### 静止画（`shots/`）
+| ファイル | 内容 | 視点名・蓄積枚数 |
+|---|---|---|
+| 01_full.png | 全体像 | full・80 |
+| 02_unicorn_and_princess.png | ユニコーンとプリンセス | uni・72 |
+| 03_princess_portrait.png | プリンセスの肖像 | port・80 |
+| 04_princess_face.png | 顔の寄り | face・72 |
+| 05_touch_melting.png | 触れた所から溶ける氷 | touch・72 |
+| 06_puddle_and_flowers.png | 水たまりと花 | garden・72 |
+| 07_ice_swan.png | 白鳥の氷彫刻 | swan・72 |
+| 08_chandelier.png | シャンデリア | chand・72 |
+| 09_dress.png | ドレス全体 | body・72 |
 
 ## 4. 実感した強みと弱み
 ### 強み
 - **氷が最も得意**。体積の中を光線が実際に進むので、厚みによる色の変化、奥の手やドレスが歪んで映る様子、滴のレンズ効果が、描き込みではなく計算の結果として出る。触れている指先の寄りはこの方法の一番の見せ場になった。
 - **髪・布・装身具を本物の形で持てる**。約 5 万本の髪、縫い付けたビーズ、布の花が全て立体なので、どこまで寄っても、横や後ろへ回っても破綻しにくい。
-- **直す速さ**。確認用の低い枚数なら 10 秒〜1 分で撮れるので、「撮る→拡大→直す」を多く回せた。欠点の原因を数値や色分け表示で突き止められるのも大きい。
+- **直す速さ**。確認用の低い枚数なら 10 秒〜2 分ほどで撮れるので、「撮る→拡大→直す」を多く回せた。欠点の原因を数値や色分け表示で突き止められるのも大きい。
 - **配布が簡単**。画像ファイル 0 枚、約 50MB のフォルダを開くだけで、同じ場面を自由な角度から見られる。
 
 ### 弱み
