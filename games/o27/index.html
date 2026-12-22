@@ -834,6 +834,7 @@ void main(){
   if(aP.y>1.){ float s=(aP.y-1.)/.4; vec3 lh=normalize(vec3(L.x,0.,L.z)); P=er*f.z+vec3(0.,H,0.)+lh*(s*2.*f.z*max(cos(th-ph),0.)); med=2; }
   else { vec3 N=wallN(P,1.,ed); float cs=dot(N,-L); if(cs<.03){ N=normalize(N-L*(.03-cs)); cs=.03; } float fr=1.-cs; fr=.04+.96*fr*fr*fr*fr*fr; c*=1.-fr; vec3 g=refract(L,N,1./(ng+dn)); if(y<yb){ med=0; d=g; } else { bool lq=has&&y<surfY(P.xz); vec3 Ni=innerN(P); d=refract(g,Ni,(ng+dn)/(lq?nl+dn:1.)); if(dot(d,d)<.5) d=g; med=lq?1:2; P.xz*=f.z/max(f.x*k,.02); } }
   bool liq=false;
+  if(med==2&&has&&uLq.y>.01&&uLv.w+uLq.y-dot(uLv.xyz,P)>0.) c*=mix(1.,.22,smoothstep(.01,.10,uLq.y));
   if(med==2){ float tw=exitT(P,d,1.); if(has){ float nd=dot(uLv.xyz,d); float ts=nd<-1e-3?(uLv.w+uLq.y-dot(uLv.xyz,P))/nd:1e3; if(ts>0.&&ts<tw){ hitItems(P,d,ts,c); P+=d*ts; vec4 w=wave(P.xz); vec3 Ns=normalize(uLv.xyz/uLv.y+vec3(-w.y,0.,-w.z)*1.5); d=refract(d,Ns,1./(nl+dn)); c*=.95*mix(1.,.45,smoothstep(.0,.10,uLq.y)); med=1; P.y-=uLq.y+.002; } }
     if(med==2){ hitItems(P,d,tw,c); P+=d*tw; } }
   if(med==1){ liq=true; float tw=exitT(P,d,1.); float tb=d.y<-1e-3?(yb-P.y)/d.y:1e3; float t=max(min(tw,tb),0.); 
@@ -842,7 +843,7 @@ void main(){
     vec3 rgb=dyeRGB((dye(P+d*t*.2)+dye(P+d*t*.55)+dye(P+d*t*.88))/3.); hitItems(P,d,t,c); { vec3 q=pow(rgb,vec3(t/REF*uAbs)); q*=mix(1.,1./max(max(q.r,max(q.g,q.b)),.05),.75); c*=q; } P+=d*t; if(tb<tw){ med=0; } }
   if(med==0&&P.y<yb+.01){ float to=exitT(P,d,0.); float tb=d.y<-1e-3?-P.y/d.y:1e3; P+=d*max(min(to,tb),0.); c*=.92; if(to<tb){ vec3 N=wallN(P,.9,ed); vec3 r=refract(d,-N,ng+dn); if(dot(r,r)<.5){ c*=.15; r=d; } d=r; } }
   else { vec3 Ni=innerN(P); vec3 g=refract(d,-Ni,(med==1?nl+dn:1.)/(ng+dn)); if(dot(g,g)<.5) g=d; vec4 pf=prof(P.y); P.xz*=pf.x/max(pf.z,.02); vec3 N=wallN(P,.85,ed); vec3 r=refract(g,-N,ng+dn); if(dot(r,r)<.5){ c*=.12; r=d; } c*=.95; d=r; }
-  { float sn=sunAt((uM*vec4(P,1.)).xyz); c*=liq?mix(.42,1.,sn):sn*uClr; }
+  { float sn=sunAt((uM*vec4(P,1.)).xyz); c*=liq?mix(.42,1.,sn):sn*uClr*smoothstep(1.,.86,min(aP.y,1.)*step(aP.y,1.)); }
   vec3 Pw=(uM*vec4(P,1.)).xyz, Dw=normalize((uM*vec4(d,0.)).xyz); vec3 u=normalize(cross(uL,vec3(0.,1.,0.))),v=cross(u,uL);
   vec3 P1; { float y1=min(aP.y,1.)*H; vec4 f1=prof(y1); float k1=secK(th,y1,dk); P1=er*f1.x*k1+vec3(0.,y1,0.); if(aP.y>1.){ float s=(aP.y-1.)/.4; vec3 lh=normalize(vec3(L.x,0.,L.z)); P1=er*f1.x*k1+vec3(0.,H,0.)+lh*(s*2.*f1.x*max(cos(th-ph),0.)); } }
   vec3 Pi=P1*uSc; vec3 Li=L; vec3 ul=normalize(cross(Li,vec3(0.,1.,0.))),vl=cross(ul,Li); vO=vec2(dot(Pi,ul),dot(Pi,vl));
@@ -852,8 +853,8 @@ void main(){
 }`;
 const FS_CAU = `in vec2 vO; in vec3 vC; in float vZs; in vec2 vN2; out vec4 o; uniform vec3 uL; uniform float uPl,uOnSill,uGain; void main(){ if(uPl>.1){ if(vN2.y>${F(SF)}) discard; } else if(uOnSill>.5&&vZs<${F(SF)}) discard; else if(vN2.y<${F(SF)}) discard; vec2 a=dFdx(vO),b=dFdy(vO),e=dFdx(vN2),f=dFdy(vN2); float A=abs(a.x*b.y-a.y*b.x),B=max(abs(e.x*f.y-e.y*f.x),1e-9); float I=min(A/(B*max(-uL.y,.1)),9.); o=vec4(vC*I*uGain,1.); }`;
 /* 影：いろいろな形を光の向きに平らに投影する。R=影 G=接地の暗さ */
-const VS_SHD = `in vec3 aP; uniform mat4 uM; uniform vec3 uL; uniform float uPl; out float vZs; out vec2 vQ; void main(){ vec3 p=(uM*vec4(aP,1.)).xyz; float t=(p.y-uPl)/max(-uL.y,.1); vec2 q=p.xz+uL.xz*max(t,0.); vZs=p.z+uL.z*max((p.y-${F(SY)})/max(-uL.y,.1),0.); vQ=q; gl_Position=vec4((q.x-(${F(CX0)}))/${F(CX1 - CX0)}*2.-1.,(q.y-(${F(CZ0)}))/${F(CZ1 - CZ0)}*2.-1.,0.,1.); }`;
-const FS_SHD = `in float vZs; in vec2 vQ; out vec4 o; uniform float uPl,uOnSill,uV; void main(){ if(uPl>.1){ if(vQ.y>${F(SF)}) discard; } else { if(vQ.y<${F(SF)}) discard; if(uOnSill>.5&&vZs<${F(SF)}) discard; } o=vec4(uV,0.,0.,uV); }`;
+const VS_SHD = `in vec3 aP; uniform mat4 uM; uniform vec3 uL; uniform float uPl; out float vZs,vY; out vec2 vQ; void main(){ vY=aP.y; vec3 p=(uM*vec4(aP,1.)).xyz; float t=(p.y-uPl)/max(-uL.y,.1); vec2 q=p.xz+uL.xz*max(t,0.); vZs=p.z+uL.z*max((p.y-${F(SY)})/max(-uL.y,.1),0.); vQ=q; gl_Position=vec4((q.x-(${F(CX0)}))/${F(CX1 - CX0)}*2.-1.,(q.y-(${F(CZ0)}))/${F(CZ1 - CZ0)}*2.-1.,0.,1.); }`;
+const FS_SHD = `in float vZs,vY; in vec2 vQ; out vec4 o; uniform float uPl,uOnSill,uV,uLvY; void main(){ if(uPl>.1){ if(vQ.y>${F(SF)}) discard; } else { if(vQ.y<${F(SF)}) discard; if(uOnSill>.5&&vZs<${F(SF)}) discard; } float k=uV*mix(1.,.36,smoothstep(uLvY-.01,uLvY+.02,vY)); o=vec4(k,0.,0.,k); }`;
 const VS_AO = `in vec3 aP; in vec4 aI0; out vec2 vE; out float vK; void main(){ vE=aP.xy; vK=aI0.w; vec2 q=aI0.xy+aP.xy*aI0.z; gl_Position=vec4((q.x-(${F(CX0)}))/${F(CX1 - CX0)}*2.-1.,(q.y-(${F(CZ0)}))/${F(CZ1 - CZ0)}*2.-1.,0.,1.); }`;
 const FS_AO = `in vec2 vE; in float vK; out vec4 o; void main(){ float r=length(vE); if(r>1.) discard; float a=pow(1.-r,1.6)*vK; o=vec4(0.,a,0.,0.); }`;
 const FS_BLUR = `in vec2 vU; out vec4 o; uniform sampler2D uTx; uniform vec2 uDir; void main(){ o=texture(uTx,vU)*.227+(texture(uTx,vU+uDir*1.385)+texture(uTx,vU-uDir*1.385))*.316+(texture(uTx,vU+uDir*3.231)+texture(uTx,vU-uDir*3.231))*.0703; }`;
@@ -1177,12 +1178,12 @@ function stepBubbles(g, dt) {
       if (b[i + 6] <= 0) { pops++; if (random() < 0.10 || r > 0.02) popAt(g, b[i], b[i + 1], b[i + 2], r); g.nb--; if (k < g.nb) { b.copyWithin(i, g.nb * 8, g.nb * 8 + 8); k--; } } continue; }
     const vt = 0.26 + r * 27; b[i + 4] += (vt - b[i + 4]) * min(1, dt * 9); let vx = cos(ph) * 0.07 - b[i + 2] * g.spin, vz = sin(ph * 0.93) * 0.07 + b[i] * g.spin, vy = b[i + 4]; if (flow) { vx += FL.at(g, b[i], b[i + 1], 0) * 0.8; vy += FL.at(g, b[i], b[i + 1], 1) * 0.6; }
     b[i] += vx * dt; b[i + 1] += vy * dt; b[i + 2] += vz * dt; r = b[i + 3] = min(0.034, r + dt * 0.0035);
-    for (let q = 0; q < g.items.length; q++) { const a = g.items[q], dx = b[i] - a.x, dy = b[i + 1] - a.y, dz = b[i + 2] - a.z, R = a.r * a.k * 0.86 + r, d2 = dx * dx + dy * dy + dz * dz; if (d2 < R * R && d2 > 1e-8) { const d = sqrt(d2), m = (R - d) / d; b[i] += dx * m; b[i + 1] += dy * m * 0.6; b[i + 2] += dz * m; a.vy += dt * r * 14; if (a.T.grip) a.b = min(1, a.b + dt * a.T.grip * 0.5); } }
+    for (let q = 0; q < g.items.length; q++) { const a = g.items[q], dx = b[i] - a.x, dy = b[i + 1] - a.y, dz = b[i + 2] - a.z, R = a.r * a.k * 0.86 + r, d2 = dx * dx + dy * dy + dz * dz; if (d2 < R * R && d2 > 1e-8) { const d = sqrt(d2), m = (R - d) / d; b[i] += dx * m; b[i + 1] += dy * m * 0.6; b[i + 2] += dz * m; if (!a.T.fizz) a.vy += dt * r * 14; if (a.T.grip) a.b = min(1, a.b + dt * a.T.grip * 0.5); } }
     const ro = hypot(b[i], b[i + 2]), R = s.ri(clamp(b[i + 1], s.yb + 0.03, H)) - r - 0.004; if (ro > R) { b[i] *= R / ro; b[i + 2] *= R / ro; }
     if (flow && (k & 3) === 0) FL.push(nX(g, b[i]), nY(g, b[i + 1]), 0, 2.4 + r * 160, 1.6);
     if (b[i + 1] >= sy) { foamIn += r * r * r; b[i + 6] = g.foam > 0.03 ? rnd(0.02, 0.12) : rnd(0.12, 0.9) * (r > 0.02 ? 1.3 : 0.8); }
   }
-  g.pops = pops; const area = PI * g._rl * g._rl; g.foamV += foamIn * 4.2 * 30 * sat(g.fizz * 1.6 - 0.10) * (act ? 1 : 0.35); g.foamV *= exp(-dt * (0.10 + 0.25 * g.foamV + 0.62 * sat(0.55 - g.fizz) / 0.55));
+  g.pops = pops; const area = PI * g._rl * g._rl; g.foamV += foamIn * 4.2 * 13 * sat(g.fizz * 1.6 - 0.10) * (act ? 1 : 0.35); g.foamV *= exp(-dt * (0.10 + 0.25 * g.foamV + 0.62 * sat(0.55 - g.fizz) / 0.55));
   g.foam = damp(g.foam, g.foamV / area, 9, dt);
   if (pops && random() < min(1, pops * 0.35)) g.ripple(rnd(-0.7, 0.7) * g._rl, rnd(-0.7, 0.7) * g._rl, 0.05 + 0.08 * g.fizz, 1.8);
 }
@@ -1232,7 +1233,7 @@ function stepSpark(dt) { const S0 = W.spark; for (let i = S0.length - 1; i >= 0;
 const puddleQ = []; function puddle(x, z, r, a, c) { if (puddleQ.length < 90) puddleQ.push(x, z, r, a, c[0], c[1], c[2], 0); }
 
 /* 星の炭酸粒：底で無数の泡を出しながら、だんだん小さくなって溶ける */
-function stepStars(g, dt) { let e = 0; for (let i = g.items.length - 1; i >= 0; i--) { const a = g.items[i]; if (!a.T.fizz) continue; if (a.sub > 0.3) { a.life += dt / 12.5; const pw = a.life < 0.06 ? a.life / 0.06 : pow(max(0, 1 - a.life), 0.45); e += pw; a.k = lerp(1.05, 0.30, pow(a.life, 1.3)); const rate = (g === W.active ? 210 : 60) * pw; a.em = (a.em || 0) + rate * dt; while (a.em > 1) { a.em -= 1; const v = vnorm([rnd(-1, 1), rnd(-0.6, 1), rnd(-1, 1)]), r = a.r * a.k * 0.9; addBub(g, a.x + v[0] * r, a.y + v[1] * r * 0.6, a.z + v[2] * r, pow(random(), 2.2) * 0.013 + 0.0055); } a.vy += dt * (0.8 + 2.0 * a.life) * sin(W.t * 5 + a.seed * 20); a.wx += rnd(-9, 9) * dt * pw; a.wy += rnd(-9, 9) * dt * pw; a.wz += rnd(-9, 9) * dt * pw; if (a.life >= 1) { const p = g.world(a.x, a.y, a.z); sparkle(p[0], p[1], p[2], 5, 0.5); g.items.splice(i, 1); g.starDone = (g.starDone || 0) + 1; } } } g.fizz = damp(g.fizz, min(1, e * 0.62 + (g.vol > 1e-4 ? 0.035 : 0)), e > g.fizz ? 1.8 : 0.55, dt); return e; }
+function stepStars(g, dt) { let e = 0; for (let i = g.items.length - 1; i >= 0; i--) { const a = g.items[i]; if (!a.T.fizz) continue; if (a.sub > 0.3) { a.life += dt / 12.5; const pw = a.life < 0.06 ? a.life / 0.06 : pow(max(0, 1 - a.life), 0.45); e += pw; a.k = lerp(1.05, 0.30, pow(a.life, 1.3)); a.dd = lerp(0.32, -0.24, sstep(0.68, 0.97, a.life)); const rate = (g === W.active ? (W.lite > 2 ? 300 : 430) : 80) * pw; a.em = (a.em || 0) + rate * dt; while (a.em > 1) { a.em -= 1; const v = vnorm([rnd(-1, 1), rnd(-0.6, 1), rnd(-1, 1)]), r = a.r * a.k * 0.9; addBub(g, a.x + v[0] * r, a.y + v[1] * r * 0.6, a.z + v[2] * r, pow(random(), 2.6) * 0.017 + 0.0052); } a.vy += dt * (0.8 + 2.0 * a.life) * sin(W.t * 5 + a.seed * 20); a.wx += rnd(-9, 9) * dt * pw; a.wy += rnd(-9, 9) * dt * pw; a.wz += rnd(-9, 9) * dt * pw; if (a.life >= 1) { const p = g.world(a.x, a.y, a.z); sparkle(p[0], p[1], p[2], 5, 0.5); g.items.splice(i, 1); g.starDone = (g.starDone || 0) + 1; } } } g.fizz = damp(g.fizz, min(1, e * 0.62 + (g.vol > 1e-4 ? 0.035 : 0)), e > g.fizz ? 1.8 : 0.55, dt); return e; }
 
 function stepVessel(g, dt) {
   stepSlosh(g, dt); g.spinT += dt; g.spin = damp(g.spin, 0.34 * wob(g.spinT * 0.21, g.seed * 40) + 0.10 * (g.seed > 0.5 ? 1 : -1) + g.fizz * 0.5 * sin(g.spinT * 0.6), 0.7, dt);
@@ -1307,8 +1308,8 @@ function lightPass() {
   gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.disable(gl.CULL_FACE); bindRT(R.shd, [0, 0, 0, 0]); use(P.shd); set({ uL: TOD.L });
   const all = [...W.glasses, ...W.bottles];
   gl.blendEquation(gl.MAX);
-  for (const g of all) { set({ uM: g.M, uOnSill: g.p[1] > SY - 0.05 ? 1 : 0, uV: 0.94 }); if (g.p[1] > SY - 0.05) { set({ uPl: SY }); drawMesh(g.s.mesh); } set({ uPl: 0 }); drawMesh(g.s.mesh); }
-  if (W.drawShadowCasters) W.drawShadowCasters();
+  for (const g of all) { set({ uM: g.M, uOnSill: g.p[1] > SY - 0.05 ? 1 : 0, uV: 0.94, uLvY: g.vol > 1e-4 ? g.level + g.foam : -1 }); if (g.p[1] > SY - 0.05) { set({ uPl: SY }); drawMesh(g.s.mesh); } set({ uPl: 0 }); drawMesh(g.s.mesh); }
+  set({ uLvY: 99 }); if (W.drawShadowCasters) W.drawShadowCasters();
   gl.blendEquation(gl.FUNC_ADD);
   let n = 0; const A = MS.ao.data; for (const g of all) { if (n > 60) break; const hh = g.p[1] - (g.p[2] < SF ? SY : 0); if (hh > 0.8) continue; const r = g.s.ro(0.02) * g.sc, k = 1 - sat(hh / 0.8); A.set([g.p[0], g.p[2] + 0.02, r * 1.75, 0.85 * k], n++ * 4); } for (const b of W.aoList || []) { if (n > 62) break; A.set(b, n++ * 4); }
   uploadInst(MS.ao, n); use(P.ao); drawInst(MS.ao, n);
@@ -1318,7 +1319,7 @@ function lightPass() {
   const inst = m => { gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.cnt, m.ity, 0, 3); };
   for (const g of all) { set(glassU(g)); const it = caustItems(g), hi = sat(g.p[1] / SY), lit = g.lit || 1, big = g === W.active && !(W.lite > 1) ? MS.cau : MS.cauM; set({ uIt: it.a, uItC: it.b, uItN: it.n, uOnSill: g.p[1] > SY - 0.05 ? 1 : 0 });
     // (1) 屈折してきらきら集まる光　(2) ステンドグラスのようにまっすぐ抜ける色の光
-    for (let k = 0; k < 2; k++) { set(k ? { uGain: lerp(0.80, 2.10, hi) * lit, uLens: 0.02, uCutK: 0.10, uAbs: 1.45, uClr: 0.08 } : { uGain: lerp(0.95, 0.80, hi) * lit, uLens: lerp(0.85, 0.24, hi), uCutK: lerp(1, 0.55, hi), uAbs: 1.25, uClr: 0.52 }); if (g.p[1] > SY - 0.05) { set({ uPl: SY }); inst(k ? MS.cau2 : big); } set({ uPl: 0 }); inst(k ? MS.cau2 : big); } }
+    for (let k = 0; k < 2; k++) { set(k ? { uGain: lerp(0.80, 2.10, hi) * lit, uLens: 0.02, uCutK: 0.10, uAbs: 1.45, uClr: 0 } : { uGain: lerp(0.95, 0.80, hi) * lit, uLens: lerp(0.85, 0.24, hi), uCutK: lerp(1, 0.55, hi), uAbs: 1.25, uClr: 0.26 }); if (g.p[1] > SY - 0.05) { set({ uPl: SY }); inst(k ? MS.cau2 : big); } set({ uPl: 0 }); inst(k ? MS.cau2 : big); } }
   if (W.drawRainbow) W.drawRainbow();
   gl.disable(gl.BLEND);
 }
@@ -1449,7 +1450,7 @@ const BOWLS = [
 for (const b of BOWLS) {
   const R1 = mulberry(100 + b.i * 7); let c = 0;
   b.n.forEach((m, lv) => { for (let j = 0; j < m; j++) { const id = b.ids[c % b.ids.length], T = IT[id], a = j / m * TAU + lv * 0.6 + b.i, rr = b.fan ? 0 : (m === 1 ? 0 : (b.n.length === 3 ? [0.205, 0.110][lv] : lv ? 0.075 : 0.172)); let o, q;
-      if (b.tw) { const u = j / (m - 1) - 0.5; o = [u * (lv ? 0.40 : 0.46), lv ? 0.225 : 0.330 - 0.03 * abs(u), lv ? 0.115 - 0.05 * abs(u) : -0.075]; q = Q.mul(Q.axis([0, 0, 1], -u * 0.55), Q.mul(Q.axis([1, 0, 0], lv ? 0.92 : 1.22), Q.axis([0, 1, 0], j * 0.35 + lv * 0.6))); }
+      if (b.tw) { const u = j / (m - 1) - 0.5; o = [u * (lv ? 0.335 : 0.40), lv ? 0.262 : 0.352 - 0.03 * abs(u), lv ? 0.085 - 0.05 * abs(u) : -0.075]; q = Q.mul(Q.axis([0, 0, 1], -u * 0.55), Q.mul(Q.axis([1, 0, 0], lv ? 0.92 : 1.22), Q.axis([0, 1, 0], j * 0.35 + lv * 0.6))); }
       else if (b.fan) { const u = j / (m - 1) - 0.5; o = [u * 0.40, 0.235 + 0.02 * cos(j * 2.3), -0.06 + 0.10 * (j % 2) + 0.03 * cos(j * 5)]; q = Q.mul(Q.axis([0, 1, 0], u * 0.7), Q.mul(Q.axis([1, 0, 0], 1.08 + 0.12 * sin(j * 3)), Q.axis([0, 1, 0], j * 1.1))); }
       else { const y = b.n.length === 3 ? [0.185, 0.255, 0.315][lv] : (lv ? 0.365 : 0.215) - (b.tw ? 0.025 + lv * 0.02 : 0); o = [cos(a) * rr, y + 0.012 * R1(), sin(a) * rr]; q = b.tw ? Q.mul(Q.axis([0, 1, 0], a), Q.mul(Q.axis([0, 0, 1], -0.35 - 0.25 * R1()), Q.mul(Q.axis([1, 0, 0], lv ? 0.9 : 0.55), Q.axis([0, 1, 0], R1() * 6)))) : id === 'straw' ? Q.mul(Q.axis([cos(a + 1.57), 0, sin(a + 1.57)], -0.55 - R1() * 0.4), Q.axis([0, 1, 0], R1() * 6)) : id === 'cherry' ? Q.mul(Q.axis([0, 0, 1], (R1() - 0.5) * 1.0), Q.axis([0, 1, 0], R1() * 6)) : Q.mul(Q.axis([0, 1, 0], R1() * 6), Q.axis([1, 0, 0], (R1() - 0.5) * 0.9)); }
       const it = mkItem(id, { q, k: 1 }); it.o = o; it.k0 = b.k * (0.95 + 0.1 * R1()); it.grow = 1; it.wq = q; if (b.tw) it.col = STARCOL[c % STARCOL.length]; b.heap.push(it); c++; } });
