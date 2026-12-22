@@ -63,8 +63,10 @@ void buildSleigh(World&w){Scene&S=w.s;
    // chain
    for(int k=0;k<4;k++){std::vector<vec3> r;for(int i=0;i<20;i++){float a=2*PI*i/20;vec3 d=(k&1)?vec3(std::cos(a)*.0075f,std::sin(a)*.011f,0):vec3(0,std::sin(a)*.011f,std::cos(a)*.0075f);r.push_back(L+vec3(0,.180f+k*.0175f,0)+d);}G.append(sweep(r,[](float,float th){return vec2(.0021f*std::cos(th),.0021f*std::sin(th));},30,8,true));}
    // body: roof, base, finial (solid gilt lathes)
-   Mesh roof=lathe({{.001f,.172f},{.010f,.168f},{.012f,.160f},{.006f,.153f},{.010f,.146f},{.030f,.138f},{.034f,.130f},{.030f,.126f}},48);G.append(roof,xfT(L));
-   Mesh ring1=lathe({{.070f,.072f},{.088f,.074f},{.092f,.068f},{.086f,.062f},{.070f,.064f},{.070f,.072f}},64),ring2=lathe({{.060f,-.070f},{.082f,-.068f},{.088f,-.076f},{.080f,-.086f},{.050f,-.098f},{.020f,-.108f},{.016f,-.120f},{.022f,-.130f},{.014f,-.142f},{.001f,-.150f}},64);G.append(ring1,xfT(L));G.append(ring2,xfT(L));
+   auto turned=[](std::vector<vec2> p){std::vector<vec3> q;for(auto&v:p)q.push_back({v.x,v.y,0});std::vector<vec2> o;int n=p.size()*7;for(int i=0;i<=n;i++){vec3 v=catmull(q,i/float(n));o.push_back({std::max(.0008f,v.x),v.y});}return o;}; // smooth turned profile
+   Mesh roof=lathe(turned({{.001f,.172f},{.010f,.168f},{.012f,.160f},{.006f,.153f},{.010f,.146f},{.030f,.138f},{.034f,.130f},{.030f,.126f}}),72);G.append(roof,xfT(L));
+   Mesh ring1=lathe(turned({{.070f,.072f},{.088f,.074f},{.092f,.068f},{.086f,.062f},{.070f,.064f},{.070f,.072f}}),96),ring2=lathe(turned({{.060f,-.070f},{.082f,-.068f},{.088f,-.076f},{.080f,-.086f},{.050f,-.098f},{.020f,-.108f},{.016f,-.120f},{.022f,-.130f},{.014f,-.142f},{.001f,-.150f}}),96);G.append(ring1,xfT(L));G.append(ring2,xfT(L));
+   {Spheres be;for(int k=0;k<44;k++){float a=2*PI*k/44;be.P.push_back(vec4(L+vec3(std::cos(a)*.0885f,-.0685f,std::sin(a)*.0885f),.0036f));be.P.push_back(vec4(L+vec3(std::cos(a)*.0915f,.0755f,std::sin(a)*.0915f),.0032f));}S.add(be,w.mGold);} // beaded rims
    for(int k=0;k<8;k++){float a=2*PI*(k+.5f)/8;vec3 d(std::cos(a)*.080f,0,std::sin(a)*.080f);G.append(tube({L+d+vec3(0,-.070f,0),L+d*1.03f,L+d+vec3(0,.066f,0)},[](float){return .0032f;},20,10));}
    // pierced shell: stars and dots cut through gilt sheet; the pane facing the princess is clear glass
    Material pr;pr.name="pierced";pr.thin=true;pr.eval=[](const Hit&h,Surf&s){float u=h.uv.x,v=h.uv.y;int part=int(h.A.x+.5f);bool hole=false;
