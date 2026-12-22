@@ -51,6 +51,16 @@ pub fn fnv(parts: &[&str], extra: &str) -> u64 {
 /// （bvh_ray.rs を入れ忘れ、光線投射を直したのに古い髪を読み続けた事故のあと、土台は全部入れる）
 const BASE: [&str; 8] = [include_str!("bvh.rs"), include_str!("bvh_ray.rs"), include_str!("cloth.rs"), include_str!("math.rs"), include_str!("mesh.rs"), include_str!("noise.rs"), include_str!("rng.rs"), include_str!("sdf.rs")];
 
+/// 入力そのものの指紋。ソースを列挙するより確実なので、上流の形に依存する造形はこれを鍵に入れる
+pub fn digest(v: &[crate::math::V3]) -> String {
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    for p in v {
+        for c in [p.x, p.y, p.z] {
+            h = (h ^ u64::from(c.to_bits())).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    format!("{h:016x}")
+}
 pub fn cached<T: Blob>(name: &str, src: &[&str], param: f32, f: impl FnOnce() -> T) -> T {
     let mut all = BASE.to_vec();
     all.extend_from_slice(src);

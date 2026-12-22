@@ -214,7 +214,8 @@ pub fn braid_line(sc: &Scalp, side: f32, m: usize) -> Vec<(V3, V3)> {
 /// 置き場つき
 pub fn cached(b: &Body, q: f32) -> Curves {
     let cfg = std::fs::read_to_string("src/model/face.cfg").unwrap();
-    let src = [include_str!("hair.rs"), include_str!("princess.rs"), include_str!("base.rs"), include_str!("face.rs"), include_str!("layout.rs"), &cfg];
+    let body = crate::cache::digest(&b.mesh.v);
+    let src = [&body, include_str!("hair.rs"), include_str!("princess.rs"), include_str!("base.rs"), include_str!("face.rs"), include_str!("layout.rs"), &cfg];
     crate::cache::cached("hair", &src, q + b.mesh.v.len() as f32, || build(b, q))
 }
 /// `q`: 本数の倍率（1=仕上げ）
@@ -351,10 +352,10 @@ pub fn build(b: &Body, q: f32) -> Curves {
                 if r.f() > 0.42 + 0.58 * near {
                     continue;
                 }
-                if edge < 0.0 || r.f() > sat(0.10 + edge / 5.5) || el < braid_el(a) - 1.0 {
+                if edge < 0.0 || r.f() > sat(0.10 + edge / 4.0) || el < lerp(hl - 9.0, braid_el(a) - 1.0, sstep(34.0, 47.0, a.abs())) {
                     continue;
                 }
-                // 分け目の左右
+                // 分け目の左右（編み込みは方位44°から。それより前は生え際からじかに梳き上げる）
                 let side = if d.x > (PART.to_radians()).sin() * (1.0 - 0.3 * (el / 90.0)) + 0.012 * perlin(v3(el * 0.2, 1.0, 1.0)) { 1.0 } else { -1.0 };
                 // 近い毛どうしで同じ房に入る
                 let clump = worley(v3(a.to_radians().sin() * (90.0 - el) * 0.12, a.to_radians().cos() * (90.0 - el) * 0.12, side)).2;

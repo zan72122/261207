@@ -1,7 +1,7 @@
 //! プリンセス全体の組み立て。人体座標: 足元が y=0、正面が +Z、左手が +X。
 use super::base::*;
 use super::face::*;
-use super::layout;
+use super::{layout, unicorn};
 use crate::bvh_ray::Caster;
 use crate::math::*;
 use crate::mesh::*;
@@ -96,6 +96,36 @@ fn curl(p: &mut Pose, side: &str, c: [[f32; 3]; 4], th: [f32; 3], spread: f32) {
         p.rot(&b, d.cross(to).norm(), *deg);
     }
 }
+/// 指の節を根元から順に、腹が面にちょうど乗る角度へ直す。`gap`=面までの距離
+fn settle(p: &mut Pose, side: &str, gap: &dyn Fn(V3) -> f32) {
+    let w = p.head(&format!("wrist.{side}"));
+    let fd = (p.head(&format!("finger3-1.{side}")) - w).norm();
+    let ac = (p.head(&format!("finger2-1.{side}")) - p.head(&format!("finger5-1.{side}"))).norm();
+    let palm = if side == "R" { ac.cross(fd) } else { fd.cross(ac) }.norm();
+    for f in 1..=5 {
+        for (j, r) in [0.0088f32, 0.0078, 0.0068].into_iter().enumerate() {
+            let b = format!("finger{f}-{}.{side}", j + 1);
+            let near = |p: &Pose| {
+                let (a, e) = (p.head(&b), p.tail(&b));
+                [0.35, 0.7, 1.0].iter().map(|t| gap(a.lerp(e, *t))).fold(f32::INFINITY, f32::min) - r
+            };
+            let d = (p.tail(&b) - p.head(&b)).norm();
+            let ax = d.cross(palm).norm();
+            let mut turned = 0.0f32;
+            while near(p) < 0.0 && turned > -38.0 {
+                p.rot(&b, ax, -1.0);
+                turned -= 1.0;
+            }
+            while near(p) > 0.0012 && turned < 12.0 && turned >= 0.0 {
+                p.rot(&b, ax, 1.0);
+                turned += 1.0;
+            }
+            if near(p) < -0.002 {
+                eprintln!("指 {b} が面に {:.1}mm 食い込む", -near(p) * 1000.0);
+            }
+        }
+    }
+}
 /// ヒールの高さ（足元は裾に隠れる）
 const HEEL: f32 = 0.055;
 /// 彫刻に触れる姿勢。`lift`: 足裏を y=0 にする平行移動
@@ -121,13 +151,26 @@ fn stance(p: &mut Pose, lift: f32) {
     p.rot("clavicle.L", V3::Y, -8.0);
     let fd = v(v3(-0.97, 0.10, 0.16));
     let up = v(v3(0.12, 0.97, 0.22));
+    // 彫刻の表面までの距離（人体座標）
+    let inv_h = inv.mul(&hx).inverse();
+    let gap = |a: V3| unicorn::head_sd(inv_h.p(a));
     let c = q(v3(0.355, 0.028, 0.004));
-    reach(p, "L", &Reach { wrist: c - fd * 0.088 + up * 0.026, fd, palm: -up, pole: v3(0.35, -1.0, -0.25) });
+    // 手のひらが面に食い込まない高さまで手首を持ち上げる
+    let palm = ["finger2-1.L", "finger3-1.L", "finger4-1.L", "finger5-1.L", "wrist.L"];
+    let free = p.clone();
+    for k in 0..16 {
+        *p = free.clone();
+        reach(p, "L", &Reach { wrist: c - fd * 0.088 + up * (0.020 + 0.003 * k as f32), fd, palm: -up, pole: v3(0.35, -1.0, -0.25) });
+        if palm.iter().all(|b| gap(p.head(b)) > 0.0125) {
+            break;
+        }
+    }
     curl(p, "L", [[4., 9., 7.], [7., 12., 8.], [9., 14., 9.], [10., 15., 10.]], [10., 6., 8.], 4.5);
+    settle(p, "L", &gap);
     // 右腕: スカートの上にそっと添える
     p.rot("clavicle.R", V3::Z, 2.0);
     let s = p.head("upperarm01.R");
-    reach(p, "R", &Reach { wrist: s + v3(-0.205, -0.395, 0.075), fd: v3(-0.18, -0.90, 0.38), palm: v3(0.86, -0.10, 0.20), pole: v3(-0.45, 0.1, -1.0) });
+    reach(p, "R", &Reach { wrist: s + v3(-0.200, -0.384, 0.073), fd: v3(-0.18, -0.90, 0.38), palm: v3(0.86, -0.10, 0.20), pole: v3(-0.45, 0.1, -1.0) });
     curl(p, "R", [[14., 18., 12.], [20., 24., 14.], [26., 28., 16.], [30., 30., 18.]], [16., 14., 14.], 4.0);
 }
 pub fn build(level: usize, posed: bool) -> Body {

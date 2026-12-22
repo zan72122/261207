@@ -177,7 +177,7 @@ pub fn unicorn_mat(s: &mut Scene, med: MedId) -> MatId {
                 ior: 1.31,
                 ns: n,
                 // 稜は白く、筋の谷は青く沈む
-                frost: sat(0.52 * k + 0.55 * sstep(8.0, 75.0, h.attr[3]) - 0.30 * sstep(-5.0, -60.0, h.attr[3])) * sstep(0.02, 0.9, dry),
+                frost: (sat(0.52 * k + 0.55 * sstep(8.0, 75.0, h.attr[3]) - 0.30 * sstep(-5.0, -60.0, h.attr[3])) * sstep(0.02, 0.9, dry)).max(0.86 * h.attr[1]), // attr[1]=目のまわり: 彫りを白く読ませる
                 frost_col: oklch(0.965, 0.012, 215.0).albedo(),
                 frost_back: 0.5,
                 tint: Rgb::ONE,

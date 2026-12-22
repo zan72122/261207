@@ -55,6 +55,17 @@ impl TriMesh {
             *n = n.norm();
         }
     }
+    /// 閉じていない稜（2枚の三角形で共有されていない稜）の中点。空なら穴が無い
+    pub fn open_edges(&self) -> Vec<V3> {
+        let mut c: std::collections::HashMap<(u32, u32), i32> = std::collections::HashMap::with_capacity(self.tri.len() * 3 / 2);
+        for t in &self.tri {
+            for j in 0..3 {
+                let (a, b) = (t[j], t[(j + 1) % 3]);
+                *c.entry((a.min(b), a.max(b))).or_default() += if a < b { 1 } else { -1 };
+            }
+        }
+        c.into_iter().filter(|(_, n)| *n != 0).map(|((a, b), _)| (self.v[a as usize] + self.v[b as usize]) * 0.5).collect()
+    }
     /// 稜の鋭さ（凸で正、凹で負。単位 1/m）を頂点の attr[slot] に焼く。
     /// 彫刻の霜は出っぱりに付き、溝は澄む。その手がかりにする。`reach`=ならす幅[m]
     pub fn bake_edges(&mut self, slot: usize, reach: f32) {

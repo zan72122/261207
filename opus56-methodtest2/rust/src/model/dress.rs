@@ -681,8 +681,10 @@ pub fn build(b: &Body, q: f32) -> Dress {
 /// 置き場つき。体の姿勢・顔・衣装・地面のどのソースが変わっても作り直す
 pub fn cached(b: &Body, q: f32) -> Dress {
     let cfg = std::fs::read_to_string("src/model/face.cfg").unwrap();
+    let body = crate::cache::digest(&b.mesh.v);
     let src = [
         &cfg,
+        &body,
         include_str!("face.rs"),
         include_str!("dress.rs"),
         include_str!("princess.rs"),

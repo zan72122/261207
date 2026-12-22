@@ -215,7 +215,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     });
     // 奥の大窓の外の空（下ほど暖かい）
     let sky = a.num("sky", 3.4f32);
-    let mut q = Light::quad(v3(0.0, 3.6, END_Z - 1.7), v3(6.4, 0.0, 0.0), v3(0.0, 7.6, 0.0), oklch(0.92, 0.055, 222.0).light(sky * 0.70));
+    let mut q = Light::quad(v3(0.0, 3.6, END_Z - 1.7), v3(6.4, 0.0, 0.0), v3(0.0, 7.6, 0.0), oklch(0.92, 0.055, 222.0).light(sky * 0.58));
     q.tex = Some(Box::new(|u, v| 0.55 + 0.75 * bump(v - 0.40, 0.33) * bump(u - 0.56, 0.5)));
     s.light(q);
     // 右の高窓の外の空

@@ -226,7 +226,7 @@ impl<'a> Tracer<'a> {
                     let u = s.d2();
                     if let Some(ls) = self.s.lights.iter().find(|l| matches!(l.shape, LightShape::Sun { .. })).and_then(|l| l.sample(p, u)) {
                         let r = Ray { o: p, d: ls.wi, tmin: 0.0, tmax: ls.dist * 0.9999 };
-                        e += ls.le * self.s.transmit(&r) * (phase(ls.wi) * 5.5 / ls.pdf);
+                        e += ls.le * self.s.transmit(&r) * (phase(ls.wi) * 3.0 / ls.pdf);
                     }
                     let e = e * tint.get() * (*sig * tm);
                     if e.is_finite() {
