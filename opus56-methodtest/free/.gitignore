@@ -1,0 +1,5 @@
+core/target/
+cache/
+out/
+witness/
+__pycache__/
