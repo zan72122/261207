@@ -19,20 +19,20 @@ float flowerHead(vec3 q,int ty,float R,float seed,out int part){
 struct Fl{ float dO,dI; int id; vec3 q; float m; };
 Fl flora(vec3 p,float shore){
   Fl f; f.dO=1e3; f.dI=1e3; f.id=LEAF; f.q=vec3(0); f.m=0.;
-  if(shore>.62||shore<-.10){ f.dO=max(shore-.55,-.03-shore); f.dO=max(f.dO,.03); return f; } if(p.y>.33){ f.dO=p.y-.29; return f; }
+  if(shore>.80||shore<-.10){ f.dO=max(shore-.72,-.03-shore); f.dO=max(f.dO,.03); return f; } if(p.y>.33){ f.dO=p.y-.29; return f; }
   f.dO=.034; const float C=.100; vec2 g=p.xz/C; vec2 b=floor(g-.5);
-  for(int k=0;k<4;k++){ vec2 id=b+vec2(k&1,k>>1); vec2 r=h22(id+3.7),r2=h22(id*1.7+91.3); vec2 c=(id+.5+.62*(r-.5))*C; float s=streamD(c); float dens=smoothstep(.015,.05,s)*exp(-max(s-.07,0.)/.17)*.95; if(h21(id+.77)>dens) continue;
-    vec3 o=vec3(p.x-c.x,p.y,p.z-c.y); if(dot(o.xz,o.xz)>.0081) continue; float gr=smoothstep(.62,.10,s+.25*r2.x); float ice=smoothstep(.95,.25,length(c-vec2(-.42,-.62))+.45*(r2.y-.5));
-    float cl=vn2(id*.31+4.)*1.3+.35*(r.x-.5); int ty=cl<-.42?1:(cl<-.10?3:(cl<.22?0:(cl<.50?4:2))); float H=(ty==4?.055:(ty==3?.115:(ty==1?.075:(ty==2?.200:.150))))*(.65+.5*r2.x)*(.55+.45*gr); float R=(ty==0?.032:(ty==1?.0185:(ty==2?.0215:(ty==3?.0150:.0185))))*(.80+.35*r2.y)*(.6+.4*gr);
+  for(int k=0;k<4;k++){ vec2 id=b+vec2(k&1,k>>1); vec2 r=h22(id+3.7),r2=h22(id*1.7+91.3); vec2 c=(id+.5+.62*(r-.5))*C; float s=streamD(c); float dens=smoothstep(.015,.05,s)*exp(-max(s-.10,0.)/.24)*.97; if(h21(id+.77)>dens) continue;
+    vec3 o=vec3(p.x-c.x,p.y,p.z-c.y); if(dot(o.xz,o.xz)>.0100) continue; float gr=smoothstep(.85,.15,s+.25*r2.x); float ice=smoothstep(1.00,.30,length((c-vec2(-.62,-.72))*vec2(.8,1.))+.45*(r2.y-.5));
+    float cl=vn2(id*.31+4.)*1.3+.45*(r.x-.5); int ty=cl<-.45?1:(cl<-.28?3:(cl<.18?0:(cl<.42?4:2))); float H=(ty==4?.055:(ty==3?.115:(ty==1?.075:(ty==2?.200:.150))))*(.75+.55*r2.x)*(.55+.45*gr)*1.15; float R=(ty==0?.032:(ty==1?.0185:(ty==2?.0215:(ty==3?.0150:.0185))))*(.85+.35*r2.y)*(.6+.4*gr)*1.30;
     vec3 top=vec3((r.x-.5)*.35*H,H,(r.y-.42)*.40*H); vec3 mid=vec3(-top.x*.25,H*.62,-top.z*.2); float hd=1e3; int part=0; vec3 nn=normalize(vec3((r.x-.5)*.8,1.,.30+.5*(r2.x-.2))); vec3 hx=normalize(cross(nn,vec3(.0,.3,1.))),hz=cross(hx,nn); vec3 stemEnd=top; if(ty==3){ stemEnd=top+vec3(.018,-.006,.004); }
     vec3 h=o-stemEnd; float d; float stem=bez(o,vec3(0,-.01,0),mid,top).x-.0014-.0004; if(ty==3) stem=min(stem,bez(o,top-vec3(.0,.004,0),top+vec3(.012,.012,.002),stemEnd).x-.0009);
     int mid_=LEAF; vec3 mq=vec3(o.y/H,0,r.x); float mm=0.; d=stem;
-    if(dot(h,h)<.0060){ vec3 hq=ty==3?h:vec3(dot(h,hx),dot(h,nn),dot(h,hz)); hd=flowerHead(hq,ty,R,r.x*37.+r.y,part)*.85; if(hd<d){ d=hd; mid_=part==1?STAMEN:(part==2?LEAF:PETAL); mq=vec3(gPetX,gPetT,h21(id+5.)); mm=10.+float(ty); } } else d=min(d,length(h)-.055);
+    if(dot(h,h)<.0085){ vec3 hq=ty==3?h:vec3(dot(h,hx),dot(h,nn),dot(h,hz)); hd=flowerHead(hq,ty,R,r.x*37.+r.y,part)*.85; if(hd<d){ d=hd; mid_=part==1?STAMEN:(part==2?LEAF:PETAL); mq=vec3(gPetX,gPetT,h21(id+5.)); mm=10.+float(ty); } } else d=min(d,length(h)-.070);
     { vec3 l=corolla(o,3.,r2.x*6.,vec2(.10,.62)*H,vec2(.42,.80+.2*r2.y)*H,ty==4?.011:.0055,.8,.0005,r.y); l.x*=.8; if(l.x<d){ d=l.x; mid_=LEAF; mq=vec3(l.y,l.z,r.y); mm=1.; } }
     if(ice>.5){ f.dI=min(f.dI,d-.0012); } else if(d<f.dO){ f.dO=d; f.id=mid_; f.q=mq; f.m=mm; } }
   // 若草
   if(p.y<.085){ const float G=.021; vec2 gg=p.xz/G,bb=floor(gg-.5); for(int k=0;k<4;k++){ vec2 id=bb+vec2(k&1,k>>1); vec2 r=h22(id+11.),r2=h22(id+77.); vec2 c=(id+.5+.8*(r-.5))*G; float s=shore; if(h21(id+.3)>smoothstep(.0,.05,s)*exp(-max(s-.05,0.)/.13)*.9) continue; float H=(.022+.050*r2.x*r2.x)*smoothstep(.45,.05,s); vec3 o=vec3(p.x-c.x,p.y,p.z-c.y); vec2 l=(r2-.5)*1.3; vec2 z=bez(o,vec3(0,-.01,0),vec3(l.x*.15*H,H*.7,l.y*.15*H),vec3(l.x*H,H,l.y*H)); float d=(z.x-mix(.0011,.0002,z.y))*.85; if(d<f.dO){ f.dO=d; f.id=LEAF; f.q=vec3(z.y,0,r.x); f.m=2.; } } }
   return f; }
 float gWet;
-float water(vec3 p,float shore){ float w=max(p.y+.0135,shore-.07); if(p.y>.03) return max(p.y,shore-.07); vec2 q=p.xz; float r=0.; { float l=length(q-vec2(-.30,-.98)); r+=.0011*sin(l*150.)*exp(-l*4.5); l=length(q-vec2(-.10,-.35)); r+=.0009*sin(l*170.+1.)*exp(-l*6.); l=length(q-vec2(.22,1.9)); r+=.0009*sin(l*150.)*exp(-l*6.); }
-  r+=.0007*vn2(q*vec2(16.,9.)+3.)+.0004*vn2(q*41.); return max(p.y+.0135-r,shore-.07); }
+float water(vec3 p,float shore){ float w=max(p.y+.0135,shore-.07); if(p.y>.03) return max(p.y,shore-.07); vec2 q=p.xz; float r=0.; { float l=length(q-vec2(-.274,-1.248)); r+=.00042*sin(l*120.)*exp(-l*3.); l=length(q-vec2(-.52,-.72)); r+=.00036*sin(l*130.+1.)*exp(-l*5.); l=length(q-vec2(.10,.35)); r+=.00030*sin(l*120.)*exp(-l*5.); }
+  r+=.00045*vn2(q*vec2(13.,7.)+3.)+.00010*vn2(q*37.); return max(p.y+.0135-r,shore-.07); }

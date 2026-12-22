@@ -7,10 +7,12 @@ uniform sampler2D tCol; layout(location=0) out vec4 o; void main(){ o=vec4(pow(m
 uniform sampler2D tCol,tAlb,tNrm,tRaw; layout(location=0) out vec4 o;
 float lum(vec3 c){ return dot(c,vec3(.25,.6,.15)); }
 void main(){ ivec2 c=ivec2(gl_FragCoord.xy),S=textureSize(tCol,0); vec4 a=texelFetch(tAlb,c,0); vec3 n=texelFetch(tNrm,c,0).xyz; vec3 cc=texelFetch(tCol,c,0).rgb; float spp=max(texelFetch(tRaw,c,0).a,1.); vec3 ac=a.rgb+.03;
-  float m=0.,m2=0.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ float l=log(1.+lum(texelFetch(tCol,clamp(c+ivec2(x,y)*uStep,ivec2(0),S-1),0).rgb)); m+=l; m2+=l*l; } m/=9.; float sd=sqrt(max(m2/9.-m*m,0.));
-  vec3 s=vec3(0); float w=0.; float lc=log(1.+lum(cc)); float sg=mix(.9,.25,clamp((log2(spp)-3.)/6.,0.,1.))*sd+.02/sqrt(spp)*4.;
-  for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++){ ivec2 q=clamp(c+ivec2(x,y)*uStep,ivec2(0),S-1); vec4 b=texelFetch(tAlb,q,0); vec3 m_=texelFetch(tNrm,q,0).xyz; vec3 k=texelFetch(tCol,q,0).rgb; vec3 da=b.rgb-a.rgb,dn=m_-n; float dz=abs(b.a-a.a)/(a.a*.02+.004); float dl=(log(1.+lum(k))-lc)/sg;
-    float g=exp(-.5*float(x*x+y*y)/1.6-dot(da,da)*220.-dot(dn,dn)*9.-dz*dz*.25-dl*dl*.5); s+=g*k/(b.rgb+.03); w+=g; }
+  float m=0.,m2=0.,mx=0.; for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++){ if(x==0&&y==0) continue; float l=log(1.+4.*lum(texelFetch(tCol,clamp(c+ivec2(x,y),ivec2(0),S-1),0).rgb/(texelFetch(tAlb,clamp(c+ivec2(x,y),ivec2(0),S-1),0).rgb+.03))); m+=l; m2+=l*l; if(max(abs(x),abs(y))<2) mx=max(mx,l); } m/=24.; float sd=sqrt(max(m2/24.-m*m,0.));
+  float l0=log(1.+4.*lum(cc/ac)); float lim=max(m+2.2*sd,min(mx,m+4.*sd)); if(uStep==1&&l0>lim){ cc*=(exp(lim)-1.)/(exp(l0)-1.); l0=lim; }          // 孤立した輝点を周囲並みに抑える
+  float q0=clamp((log2(spp)-3.)/5.,0.,1.); float sg=mix(3.0,1.3,q0)*sd/float(uStep==1?1:(uStep==2?1.5:2.2))+.05/sqrt(spp)+.004; float wn=mix(5.,14.,q0),wa=mix(120.,400.,q0);
+  vec3 s=vec3(0); float w=0.;
+  for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++){ ivec2 q=clamp(c+ivec2(x,y)*uStep,ivec2(0),S-1); vec4 b=texelFetch(tAlb,q,0); vec3 m_=texelFetch(tNrm,q,0).xyz; vec3 k=(x==0&&y==0?cc:texelFetch(tCol,q,0).rgb)/(b.rgb+.03); vec3 da=b.rgb-a.rgb,dn=m_-n; float dz=abs(b.a-a.a)/(a.a*.02+.004); float lk=min(log(1.+4.*lum(k)),lim+sd); float dl=(lk-l0)/sg;
+    float g=exp(-.5*float(x*x+y*y)/1.8-dot(da,da)*wa-dot(dn,dn)*wn-dz*dz*.25-dl*dl*.5); s+=g*k*(exp(lk)-1.)/max(4.*lum(k),1e-5); w+=g; }
   o=vec4(s/w*ac,1); }
 #endif
 #ifdef PASS_FINAL

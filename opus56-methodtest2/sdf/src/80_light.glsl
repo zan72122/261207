@@ -1,14 +1,14 @@
 // ------------------------------------------------------------ 8 光と材質（色はすべて OKLCH で定義）
 #ifdef PASS_TRACE
-const vec3 SUND=vec3(-.9405,.3230,.1060);                  // 朝の低い太陽（高度約19度）。左の窓から差す
-#define SUNC (lch(.92,.085,72.)*13.)
-#define AMB  (lch(.80,.045,215.)*.50)
+const vec3 SUND=vec3(-.9660,.1830,.1830);                  // 朝の低い太陽（高度約10.5度）。左の窓から差す
+#define SUNC (lch(.92,.085,72.)*11.)
+#define AMB  (lch(.86,.045,215.)*.72)
 vec3 brick(vec2 q,vec2 sz,out float v,out float seam){ q/=sz; float r=floor(q.y); q.x+=.5*mod(r,2.)+.13*sin(r*2.7); vec2 id=vec2(floor(q.x),r),f=q-id; vec2 e=min(f,1.-f)*sz; seam=smoothstep(.0,.014,min(e.x,e.y)); v=h21(id+.5); return vec3(f,0); }
 // 光る氷煉瓦（原画2点に共通する、外光が透ける壁）
 vec3 panelE(vec3 p,float w){
   float v,s; vec2 q=w<2.5?p.zy:p.xy; brick(q,w<2.5?vec2(.52,.27):vec2(.66,.30),v,s); float cl=vn(vec3(q*3.1,w*7.))*.10+vn(vec3(q*vec2(11.,23.),w))*.06; float a=(.80+.26*v+cl)*mix(.72,1.,s);
-  if(w<1.5) return lch(.95,.045,82.)*a*4.6; if(w<2.5) return lch(.86,.070,228.)*a*1.15; if(w<3.5) return lch(.94,.032,212.)*a*2.1*(.80+.25*smoothstep(0.,3.,p.y)); return lch(.92,.026,235.)*a*1.6; }
-bool inWin(vec3 p,float w){ if(w<2.5) return p.y>WSILL&&p.z>ZB&&p.z<ZF&&arch2(vec2(bayZ(p.z),p.y),WW,WS0,.62)<0.; if(w<3.5) return arch2(p.xy,2.15,2.7,.55)<0.; return arch2(p.xy,2.72,3.35,.62)<0.; }
+  if(w<1.5) return lch(.95,.045,82.)*a*4.8; if(w<2.5) return lch(.88,.065,222.)*a*2.1; if(w<3.5) return mix(lch(.86,.060,222.),lch(.95,.030,200.),smoothstep(.2,5.,p.y))*a*2.3; return lch(.92,.026,235.)*a*1.6; }
+bool inWin(vec3 p,float w){ if(w<2.5) return p.y>WSILL&&p.z>ZB&&p.z<ZF&&arch2(vec2(bayZ(p.z),p.y),WW,WS0,.62)<0.; if(w<3.5) return p.y>.34&&arch2(p.xy,2.15,2.7,.55)<0.; return arch2(p.xy,2.72,3.35,.62)<0.; }
 // 太陽が窓を通るか。通るなら窓までの距離と、氷煉瓦を通った色
 bool sunWin(vec3 p,vec3 d,out float tm,out vec3 c){ if(uStudio>.5){ tm=4.; c=vec3(1.); return true; } tm=(-XW-.18-p.x)/d.x; vec3 q=p+d*tm; if(tm<=0.||!inWin(q,1.)) return false; float v,s; brick(q.zy,vec2(.52,.27),v,s); c=vec3(1)*(.55+.45*v)*mix(.35,1.,s); return true; }
 
@@ -22,7 +22,7 @@ vec3 petalCol(float ty,float r,float t,float x){
   return a; }
 Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
   Mat M; M.alb=lch(.95,.012,215.); M.rough=.75; M.f0=.02; M.trans=0.; M.metal=0.; M.emi=vec3(0); M.sheen=vec3(0);
-  if(id==SNOW){ M.alb=mix(lch(.955,.014,220.),lch(.90,.035,205.),.5+.5*vn(p*2.1)); if(m>1.5){ float s=gShore; vec3 wet=lch(.80,.055,190.); M.alb=mix(wet,M.alb,smoothstep(-.02,.10,s)); vec3 moss=mix(lch(.52,.10,130.),lch(.66,.13,122.),.5+.5*vn(p*vec3(31.,1.,31.))); float g=smoothstep(.02,.06,s)*smoothstep(.26,.09,s+.09*vn(p*vec3(9.,1.,9.))); M.alb=mix(M.alb,moss,g*.85); M.rough=mix(.45,.8,smoothstep(0.,.1,s)); } }
+  if(id==SNOW){ M.alb=mix(lch(.955,.014,220.),lch(.90,.035,205.),.5+.5*vn(p*2.1)); if(m<1.5) M.emi=lch(.80,.060,212.)*.13*smoothstep(0.,2.,p.y); if(m>1.5){ float s=gShore; vec3 wet=lch(.80,.055,190.); M.alb=mix(wet,M.alb,smoothstep(-.02,.10,s)); vec3 moss=mix(lch(.52,.10,130.),lch(.66,.13,122.),.5+.5*vn(p*vec3(31.,1.,31.))); float g=smoothstep(.02,.06,s)*smoothstep(.26,.09,s+.09*vn(p*vec3(9.,1.,9.))); M.alb=mix(M.alb,moss,g*.85); M.rough=mix(.45,.8,smoothstep(0.,.1,s)); } }
   else if(id==CARVED){ M.alb=lch(.93,.030,205.); M.rough=.30; M.f0=.03; M.trans=.25; }
   else if(id==SKIN){ M.rough=.42; M.f0=.028; }
   else if(id==NAIL){ M.alb=lch(.80,.065,20.); M.rough=.16; M.f0=.05; }
@@ -36,7 +36,7 @@ Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
   else if(id==STAMEN){ M.alb=lch(.84,.165,88.); M.rough=.6; M.trans=.1; }
   else if(id==GOLD){ M.alb=lch(.84,.095,82.); M.rough=.24; M.metal=1.; }
   else if(id==PEARL){ M.alb=lch(.93,.022,60.); M.rough=.22; M.f0=.06; }
-  else if(id==FLAME){ M.emi=lch(.92,.09,75.)*9.; }
+  else if(id==FLAME){ M.emi=lch(.92,.085,75.)*16.; }
   return M; }
 
 // 肌の下地の色（化粧込み）。q=頭部座標

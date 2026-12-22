@@ -1,18 +1,18 @@
 // ---- 身体の置き方（世界→身体→頭） ----
 const vec3 BO=vec3(.20,1.50,-1.05);                       // 両目の中点の世界座標
-const vec3 BF=vec3(-.766,0,.643),BL=vec3(.643,0,.766);     // 前・左
+const vec3 BF=vec3(-.6157,0,.7880),BL=vec3(.7880,0,.6157);     // 前・左
 vec3 toBody(vec3 p){ p-=BO; return vec3(dot(p,BL),p.y,dot(p,BF)); }
 vec3 fromBodyV(vec3 v){ return v.x*BL+vec3(0,v.y,0)+v.z*BF; }
 const vec3 NP=vec3(0,-.075,-.068);                         // 首の付け根（頭の回転中心）
 // 頭の向き: 触れている手の方へ少し振り、うなずき、かしげる
-const float HY=-.16,HX=.05,HZ=.07;
+const float HY=-.05,HX=.05,HZ=.08;
 mat3 headM(){ float a=HY,b=HX,c=HZ; mat3 Y=mat3(cos(a),0,-sin(a),0,1,0,sin(a),0,cos(a)),X=mat3(1,0,0,0,cos(b),sin(b),0,-sin(b),cos(b)),Z=mat3(cos(c),sin(c),0,-sin(c),cos(c),0,0,0,1); return Y*X*Z; }
 vec3 toHead(vec3 b){ return (b-NP)*headM()+NP; }           // v*M = transpose(M)*v
 vec3 fromHeadV(vec3 v){ return headM()*v; }
 
 const int SNOW=1,PANEL=2,SKIN=3,EYE=4,LASH=5,HAIR=6,CLOTH=7,PETAL=8,LEAF=9,GOLD=10,FLAME=11,GEM=12,STAMEN=13,SHEER=14,PEARL=15,NAIL=16,CARVED=17;
 const vec3 EC=vec3(.0268,.0002,.0008); const float ER=.0140;   // 眼球の中心と半径
-const vec3 GAZE=vec3(-.16,-.060,1.);                           // 視線（頭部座標、正規化前）
+const vec3 GAZE=vec3(-.20,-.050,1.);                           // 視線（頭部座標、正規化前）
 
 // まぶたの縁: 正面から見た曲線 y(t)。t: 0=目頭 1=目尻（幅 25.6mm＝顔幅の約1/4.9）
 const float LX0=.0137,LX1=.0397;
@@ -199,13 +199,13 @@ vec2 hand(vec3 p,vec4 curl,vec3 th){     // curl: 人差し指〜小指の曲げ
   d+=.0012*exp(-pow((p.y-.090)/.006,2.))*0.;
   return vec2(d,n);
 }
-const vec3 RS=vec3(-.1430,-.2260,-.0930),RE=vec3(-.2700,-.3080,.0950),RW=vec3(-.3920,-.1800,.2230);
-const vec3 LS=vec3(.1430,-.2280,-.0930),LE=vec3(.1950,-.4350,-.0850),LW=vec3(.1900,-.5700,.0800);
+const vec3 RS=vec3(-.1430,-.2260,-.0930),RE=vec3(-.3290,-.3041,.0216),RW=vec3(-.4508,-.1828,.1456);
+const vec3 LS=vec3(.1430,-.2280,-.0930),LE=vec3(.2050,-.4300,-.1000),LW=vec3(.2100,-.5800,.0520);
 float armBone(vec3 b,vec3 S,vec3 E,vec3 W){ float d=rcone(b,S,E,.0375,.0268); d=smin(d,rcone(b,E,W,.0262,.0172),.012); vec3 u=normalize(W-E); 
   d=smin(d,rcone(b,E+(W-E)*.12,E+(W-E)*.52,.0265,.0205),.018); return d; }
 mat3 frame(vec3 y,vec3 z){ y=normalize(y); vec3 x=normalize(cross(y,z)); return mat3(x,y,cross(x,y)); }
 vec2 armR(vec3 b){ float d=armBone(b,RS,RE,RW);
-  mat3 M=frame(vec3(-.40,.62,.42),vec3(.55,.55,-.20)); vec3 h=(b-RW)*M; vec2 H=hand(h,vec4(.16,.12,.14,.20),vec3(.75,.35,.10)); return vec2(smin(d,H.x,.005),H.y); }
+  mat3 M=frame(vec3(-.7296,.6184,.2920),vec3(.7138,.6777,.1769)); vec3 h=(b-RW)*M; vec2 H=hand(h,vec4(.16,.12,.14,.20),vec3(.75,.35,.10)); return vec2(smin(d,H.x,.005),H.y); }
 vec2 armL(vec3 b){ float d=armBone(b,LS,LE,LW);
   mat3 M=frame(vec3(-.12,-.85,.42),vec3(.85,-.05,.25)); vec3 h=(b-LW)*M; vec2 H=hand(h,vec4(.30,.36,.42,.50),vec3(.70,.55,.12)); return vec2(smin(d,H.x,.005),H.y); }
 

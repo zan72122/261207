@@ -2,33 +2,44 @@
 const float XC=3.05,XW=4.75,BAY=3.0,Z0=-.50,ZB=-9.2,ZF=6.6;   // 列柱・外壁・柱間・窓の中心・奥の壁・手前の壁
 const float WW=.80,WS0=2.75,WSILL=.55;                          // 窓: 半幅・起拱点・腰壁
 float bayZ(float z){ return z-Z0-BAY*floor((z-Z0)/BAY+.5); }     // 窓を中心とする柱間座標（柱は±1.5）
-// 組紐模様: 原画の椅子と壁龕にある、上へ伸びて交差する帯
-float knot(vec2 p,float s,out float ov){ p/=s; float x=abs(p.x); vec2 a=vec2(x,p.y);
-  float c1=abs(length(a-vec2(-.52,.30))-1.02),c2=abs(length(a-vec2(0,1.02))-.26),c3=abs(length(p-vec2(sign(p.x)*.38,-.35))-.42); float d=c1; ov=sin(atan(a.y-.3,a.x+.52)*6.)*.5; if(c2<d){d=c2;ov=-ov;} d=min(d,c3); return d*s; }
+// 窓の桟（2D）: 雪の結晶の円花窓＋小尖頭アーチ＋原画の組紐。戻り値=帯の芯からの距離−半幅、ov=前後の重なり
+float flake(vec2 p,float r){ float a=atan(p.x,p.y); a=abs(mod(a+PI/6.,PI/3.)-PI/6.); vec2 q=length(p)*vec2(sin(a),cos(a))/r; float d=max(abs(q.x),q.y-.94); for(int i=0;i<3;i++){ float y=.30+.21*float(i),L=(i==1?.27:.19); vec2 k=q-vec2(0,y); float h=clamp(dot(k,vec2(.80,.60)),0.,L); d=min(d,length(k-vec2(.80,.60)*h)); } d=min(d,abs(max(q.x*.866+q.y*.5,q.y)-.17)); return d*r; }
+float band(float y,float p,float A){ return A*cos(y*p); }
+float tracery(vec2 p,float S,out float ov){ ov=0.; vec2 a=vec2(abs(p.x),p.y); float d;
+  if(S>1.){ d=abs(length(p-vec2(0,4.03))-.80)-.052; d=min(d,abs(length(p-vec2(0,4.03))-.655)-.018); if(length(p-vec2(0,4.03))<.66) d=min(d,flake(p-vec2(0,4.03),.64)-.021);
+    vec2 l=vec2(abs(a.x-1.05),p.y); d=min(d,abs(arch2(l,.92,2.08,.62))-.042); d=min(d,abs(length(a-vec2(1.05,2.88))-.235)-.026); d=min(d,abs(length(a-vec2(1.50,3.42))-.27)-.028); d=min(d,max(a.x-.048,p.y-3.25)); d=min(d,flake(a-vec2(1.05,2.88),.22)-.012);
+    float x=a.x-1.05,w=.46*sin((p.y-.42)*1.72); if(p.y<2.62){ float s1=abs(x-w)*.80-.024,s2=abs(x+w)*.80-.024; float m=min(s1,s2); if(m<d){ d=m; ov=(s1<s2?1.:-1.)*cos((p.y-.42)*.86*2.); } } d=min(d,max(abs(x)-.0,p.y-0.)*0.+1e3); }
+  else { d=abs(length(p-vec2(0,3.22))-.315)-.026; if(length(p-vec2(0,3.22))<.31) d=min(d,flake(p-vec2(0,3.22),.30)-.013); d=min(d,abs(arch2(vec2(abs(a.x-.395),p.y),.365,2.30,.55))-.024); d=min(d,max(a.x-.026,p.y-2.92)); d=min(d,abs(p.y-1.62)-.020); 
+    float x=a.x-.395,w=.19*sin((p.y-1.62)*4.4); if(p.y<2.55&&p.y>1.62){ float s1=abs(x-w)*.78-.012,s2=abs(x+w)*.78-.012; float m=min(s1,s2); if(m<d){ d=m; ov=(s1<s2?1.:-1.)*cos((p.y-1.62)*4.4); } } }
+  return d; }
 float hallSnow(vec3 p,out int id,out float m){
   id=SNOW; m=0.; float z=bayZ(p.z),ax=abs(p.x);
   // 部屋の「中空」を組み合わせ、その裏返しを雪の躯体とする
-  float nave=arch2(p.xy,2.72,3.35,.62), aisle=arch2(vec2(ax-3.95,p.y),.84,3.55,.45), arc=max(arch2(vec2(z,p.y),1.02,2.75,.55),abs(ax-3.0)-.9);
+  float nave=arch2(p.xy,2.72,3.35,.62), aisle=arch2(vec2(ax-3.95,p.y),.84,3.55,.45), arc=max(min(arch2(vec2(z,p.y),1.27,2.80,.45),p.y-2.80),abs(ax-3.0)-.9);
   float win=max(arch2(vec2(z,p.y),WW,WS0,.62),max(WSILL-p.y,abs(ax-XW)-.34));
   float in_=min(min(nave,aisle),min(arc,win)); float body=-in_; float dz=max(ZB-p.z,p.z-ZF); body=min(body,-dz);
-  float bk=max(arch2(p.xy,2.15,2.7,.55),abs(p.z-ZB)-.35); body=max(body,min(bk,1e3)>0.?-1e3:body); if(bk<0.) body=max(body,-bk); 
+  float bk=max(max(arch2(p.xy,2.15,2.7,.55),.34-p.y),abs(p.z-ZB)-.35); body=max(body,min(bk,1e3)>0.?-1e3:body); if(bk<0.) body=max(body,-bk); 
   float d=body;
   // 横断アーチの肋と窓枠（雪氷の彫り物）
   float zc=abs(z)-1.5; float rib=max(abs(arch2(p.xy,2.72,3.35,.62)+.10)-.12,abs(zc)-.15); rib=max(rib,3.25-p.y); rib-=.012*sin(length(p.xy-vec2(0,3.35))*0.); 
   float fr=max(abs(arch2(vec2(z,p.y),WW,WS0,.62)-.075)-.07,abs(ax-4.76)-.09); fr=max(fr,WSILL-.05-p.y); fr=min(fr,max(abs(arch2(vec2(z,p.y),WW,WS0,.62)-.075)-.028,abs(ax-4.72)-.10));
-  float afr=max(abs(arch2(vec2(z,p.y),1.02,2.75,.55)-.09)-.085,abs(ax-2.72)-.07); afr=max(afr,2.65-p.y);
+  float av=arch2(vec2(z,p.y),1.27,2.80,.45); float afr=max(abs(av-.075)-.07,abs(ax-2.72)-.07); afr=min(afr,max(abs(av-.05)-.03,abs(ax-2.72)-.10)); afr=max(afr,2.80-p.y);
   float bf=min(max(abs(arch2(p.xy,2.15,2.7,.55)-.14)-.13,p.z-ZB-.20),max(abs(arch2(p.xy,2.15,2.7,.55)-.14)-.045,p.z-ZB-.27));
   float sill=box(vec3(ax-4.70,p.y-.50,z),vec3(.16,.045,.95))-.01; float base=max(ax-9.,0.);
   float o=smin(min(min(rib,fr),min(afr,bf)),sill,.02); d=smin(d,o,.035);
   if(d<.08) d-=.010*vn(p*vec3(5.,6.,5.))+.0045*vn(p*17.)+.0018*vn(p*46.);           // 手で押し固めた雪肌
-  // 組紐の飾り: 外壁の窓の上半分と奥の壁
-  { float ov; float k=knot(vec2(z,p.y-2.55),.74,ov); vec2 e=vec2(k-.034,abs(ax-4.60-.028*ov)-.040); float t=length(max(e,0.))+min(max(e.x,e.y),0.)-.012; t=max(t,arch2(vec2(z,p.y),WW,WS0,.62)-.03); t=min(t,max(max(abs(z)-.030,abs(ax-4.60)-.035),max(p.y-2.0,WSILL-p.y))-.01);
-    t=min(t,max(max(abs(p.y-1.62)-.028,abs(ax-4.60)-.035),abs(z)-.82)-.01); if(t<d){ d=t; id=CARVED; } }
-  { float ov; float k=knot(vec2(p.x,p.y-2.35),1.95,ov); vec2 e=vec2(k-.075,abs(p.z-ZB-.17-.06*ov)-.075); float t=length(max(e,0.))+min(max(e.x,e.y),0.)-.02; t=max(t,arch2(p.xy,2.15,2.7,.55)); if(t<d){ d=t; id=CARVED; } }
+  // 窓の桟
+  if(ax>4.2){ float ov; float k=tracery(vec2(z,p.y),.8,ov); vec2 e=vec2(k,abs(ax-4.62-.022*ov)-.032); float t=length(max(e,0.))+min(max(e.x,e.y),0.)-.010; t=max(t,arch2(vec2(z,p.y),WW,WS0,.62)-.03); if(t<d){ d=t; id=CARVED; } }
+  if(p.z<ZB+1.){ float ov; float k=tracery(p.xy,2.,ov); vec2 e=vec2(k,abs(p.z-ZB-.15-.045*ov)-.060); float t=length(max(e,0.))+min(max(e.x,e.y),0.)-.016; t=max(t,arch2(p.xy,2.15,2.7,.55)); if(t<d){ d=t; id=CARVED; } 
+    t=box(p-vec3(0,.16,ZB+.02),vec3(2.7,.20,.42))-.02; if(t<d){ d=t; id=SNOW; } }
   return d; }
+// つらら: 列柱のアーチの下端に、長さの不揃いな円錐を並べる
+float icicles(vec3 p){ float z=bayZ(p.z),ax=abs(p.x)-2.72; if(abs(ax)>.30||p.y<2.5||abs(z)>1.35||p.z<ZB+1.||p.z>ZF-1.) return max(max(abs(ax)-.12,2.75-p.y),.12); const float P=.075; float i=floor(p.z/P); float d=.12; 
+  for(int k=0;k<2;k++){ float j=i+(fract(p.z/P)>.5?float(k):-float(k)); float zc=(j+.5)*P,h=h11(j*1.3+(p.x>0.?50.:0.)),h2=h11(j*2.9+7.); float zz=bayZ(zc+.4*P*(h2-.5)); if(abs(zz)>1.22) continue; float c=.45*1.27,R=1.27+c; float top=2.80+sqrt(max(R*R-(abs(zz)+c)*(abs(zz)+c),0.)); float L=.05+.30*h*h*h; vec3 q=vec3(ax-.05*(h2-.5),p.y-top-.01,z-zz); float t=sat(-q.y/L); float r=.016*(1.-t*.92)*(.6+.6*h); r+=.0014*sin(q.y*95.)*(1.-t); float e=length(vec3(q.x,q.y+t*L,q.z))-r; d=min(d,e); }
+  return d*.9; }
 // 床の雪: 熊手の目（原画の広間の床）＋水の通り道をえぐる
 float streamX(float z){ return -.10+.30*sin(z*1.25+.25)+.10*sin(z*2.9+1.); }
-float streamD(vec2 q){ float w=.17+.05*sin(q.y*3.1)+.03*sin(q.y*7.7+q.x*4.); float s=abs(q.x-streamX(q.y))*.88-w; s=max(s,-.55-q.y); float pd=length((q-vec2(-.18,-.62))*vec2(.80,1.12))-.52-.05*sin(atan(q.y+.62,q.x+.18)*5.+1.); s=smin(s,pd,.28);
+float streamD(vec2 q){ float w=.17+.05*sin(q.y*3.1)+.03*sin(q.y*7.7+q.x*4.); float s=abs(q.x-streamX(q.y))*.88-w; s=max(s,-.55-q.y); float pd=length((q-vec2(-.30,-.62))*vec2(.84,1.12))-.50-.05*sin(atan(q.y+.62,q.x+.30)*5.+1.); pd=smin(pd,length(q-vec2(-.31,-1.20))-.12,.20); s=smin(s,pd,.28);
   float p2=length((q-vec2(.30,2.35))*vec2(.62,1.))-.40; s=smin(s,p2,.35); float p3=length((q-vec2(-1.75,.70))*vec2(.85,1.))-.42; s=smin(s,p3,.30); return s; }   // 水際からの距離（負が水）
 float gShore;
 float floorSnow(vec3 p){ gShore=1e3; float d=p.y; if(d>.10) return d-.05; vec2 q=p.xz; float s=1.; if(abs(q.x)<3.2&&q.y>-2.&&q.y<4.8) s=streamD(q); gShore=s;
@@ -37,11 +48,11 @@ float floorSnow(vec3 p){ gShore=1e3; float d=p.y; if(d>.10) return d-.05; vec2 q
   return (d-h)*.80; }
 // 氷の柱: 切り出した角柱を積み、面取りと柱頭の繰形をつける（誘電体）
 float columns(vec3 p){ float z=abs(bayZ(p.z))-1.5,x=abs(p.x)-2.98; vec3 q=vec3(x,p.y,z); if(p.z<ZB+.3||p.z>ZF-.3) return 1.; float b=max(abs(x),abs(z)); if(b>.75) return b-.55; 
-  float d=box(q-vec3(0,1.35,0),vec3(.155,1.35,.155)); d=max(d,(abs(x)+abs(z)-.262)*.7071); d-=.006; float j=abs(fract((p.y-.42)/.58)-.5)*.58; d+=.007*smoothstep(.012,.0,.29-j); 
+  float d=box(q-vec3(0,1.35,0),vec3(.165,1.35,.165)); d=max(d,(abs(x)+abs(z)-.280)*.7071); d-=.006; float j=abs(fract((p.y-.42)/.58)-.5)*.58; d+=.007*smoothstep(.012,.0,.29-j); 
   float cap=min(box(q-vec3(0,2.70,0),vec3(.250,.050,.250)),min(box(q-vec3(0,2.60,0),vec3(.205,.035,.205)),box(q-vec3(0,2.52,0),vec3(.180,.022,.180))))-.010; float bs=min(box(q-vec3(0,.10,0),vec3(.260,.11,.260)),box(q-vec3(0,.27,0),vec3(.210,.045,.210)))-.012;
   d=smin(d,min(cap,bs),.022); if(d<.05) d+=.0045*vn(vec3(q.x*7.,q.y*1.6,q.z*7.)+floor(p.z/3.))+.0012*vn(vec3(q.xz*28.,q.y*5.)); return d; }
 // 氷のシャンデリア: 二重の輪、S字の腕、涙形の結晶（極座標の繰り返し）
-const vec3 CO=vec3(-.10,3.72,-2.35);
+const vec3 CO=vec3(0.,3.62,-2.45);
 float crystal(vec3 p,float r,float h){ p.y+=h; float a=atan(p.x,p.z); a=abs(mod(a+PI/6.,PI/3.)-PI/6.); float q=length(p.xz)*cos(a); float d=max((q+.42*(p.y-h*.35)-r*.98)*.92,(q-.16*(p.y+h)-0.)*.98); return max(d,(q+p.y*.9-h)*.74); }
 float chandelier(vec3 p,out float fl,out float gd){ fl=1e3; gd=1e3; vec3 q=p-CO; float rr=length(q.xz); float bd=max(rr-1.05,max(q.y-3.,-q.y-.65)); if(bd>.15) return bd; 
   float d=1e3; gd=max(rr-.012,-q.y+.60); 

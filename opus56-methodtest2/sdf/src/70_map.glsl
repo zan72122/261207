@@ -14,7 +14,7 @@ void map(vec3 p){
       if(min(bb,hb-.17)<.10){
         float sk=1e3; float dH=hb>.19?hb-.165:skinHead(q); float lid=gLid;
         float c=length(b-vec3(0,-.29,-.08))-.21; if(c<.03) c=bust(b); sk=smin(dH,c,.022);
-        float ra=min(seg(b,RS,RE).x,seg(b,RE,RW-vec3(.06,-.06,-.06)).x)-.10; if(ra<.03){ vec2 r=armR(b); gNail=r.y; ra=r.x; } else gNail=1.; float la=min(seg(b,LS,LE).x,seg(b,LE,LW+vec3(-.01,-.08,.05)).x)-.11; if(la<.03){ vec2 l=armL(b); gNail=min(gNail,l.y); la=l.x; }
+        float ra=min(seg(b,RS,RE).x,seg(b,RE,RW+vec3(-.07,.06,.03)).x)-.10; if(ra<.03){ vec2 r=armR(b); gNail=r.y; ra=r.x; } else gNail=1.; float la=min(seg(b,LS,LE).x,seg(b,LE,LW+vec3(-.01,-.08,.05)).x)-.11; if(la<.03){ vec2 l=armL(b); gNail=min(gNail,l.y); la=l.x; }
         sk=smin(sk,min(ra,la),.028); oMin(sk*.85,SKIN,q,lid);
         if(!gSkinOnly){ if(gNail<gO+.0004){ oMin(min(gNail,gO),NAIL,q,0.); }
           if(hb<.19){ vec3 e=vec3(abs(q.x),q.yz)-EC; if(length(e)<.045){ oMin(eyeball(q),EYE,q,0.); oMin(lashes(q)*.75,LASH,q,0.); } oMin(brows(q,sk)*.7,LASH,q,1.); }
@@ -35,13 +35,13 @@ void map(vec3 p){
     float ax=abs(p.x); oMin(XW+.20-ax,PANEL,p,p.x<0.?1.:2.); oMin(p.z-ZB+.14,PANEL,p,3.); oMin(ZF-p.z,PANEL,p,4.);
   }
   if((gMask&O_FLORA)!=0&&shore<2.){ Fl f=flora(p,shore); if(f.dO<gO){ gO=f.dO; gId=f.id; gQ=f.q; gM=f.m; } iMin(f.dI,1.,.6); }
-  if((gMask&O_COL)!=0) iMin(columns(p),2.,.15);
+  if((gMask&O_COL)!=0){ iMin(columns(p),.9,.25); iMin(icicles(p),.2,.9); }
   if((gMask&O_CHAN)!=0){ float fl,gd; float c=chandelier(p,fl,gd); iMin(c,.35,.5); oMin(fl,FLAME,p,0.); oMin(gd,GOLD,p,0.); }
   if((gMask&O_SWAN)!=0){ vec3 u=toSwan(p); float b=length(u-vec3(.05,.35,0))-.62; if(b<.08){ float s=swan(u); gMelt=.2; iMin(s,9.,.25); } else iMin(b,1.,0.);
-    vec3 k=p-WO; float pl=box(k-vec3(0,-.29,0),vec3(.27,.27,.22))-.02; if(pl<.1) pl+=.010*vn(k*vec3(9.,3.,9.)); pl=smin(pl,box(k-vec3(0,-.60,0),vec3(.33,.05,.28))-.015,.03); if(pl<gI){ float a=gI; iMin(smin(a,pl,.05),1.5,.3); } else gI=smin(gI,pl,.05); }
-  if((gMask&O_UNI)!=0){ vec3 u=toUni(p); float b=length((u-vec3(-.05,.55,.05))*vec3(.82,.95,1.25))-1.15; 
-    if(b<.10){ gMelt=meltField(u); float d=unicorn(u)*.85; float fr=gFrost; float pd=pedestal(u); vec2 z=sminM(d,pd,mix(.06,.16,gMelt)); float cl=mix(mix(16.,3.,z.y),2.5,gMelt); if(u.y<-.26) cl=1.2; 
-      if(z.x<gI) gFrost=fr*(1.-z.y); iMin(z.x,cl,mix(.25,1.,gMelt)); }
+    vec3 k=p-WO; float pl=box(k-vec3(0,-.29,0),vec3(.27,.25,.22))-.02; if(pl<.1) pl+=.010*vn(k*vec3(9.,3.,9.)); pl=smin(pl,box(k-vec3(0,-.56,0),vec3(.33,.05,.28))-.015,.03); if(pl<gI){ float a=gI; iMin(smin(a,pl,.05),1.5,.3); } else gI=smin(gI,pl,.05); }
+  if((gMask&O_UNI)!=0){ vec3 u=toUni(p); float b=length((u-vec3(-.05,.62,.05))*vec3(.82,.86,1.25))-1.22; 
+    if(b<.10){ gMelt=meltField(u); float d=unicorn(u)*.85; float fr=gFrost; float pd=pedestal(u); vec2 z=sminM(d,pd,mix(.05,.15,gMelt)); float cl=mix(mix(9.,mix(5.,.7,gPed),z.y),1.4,gMelt*.85);
+      if(z.x<gI) gFrost=mix(fr,.35*(1.-gPed)*(1.-gMelt),z.y); iMin(z.x,cl,mix(.25,1.,gMelt)); iMin(drops(p),.05,1.); }
     else iMin(b*.8,1.,0.); }
-  if((gMask&O_FLORA)!=0&&shore<1.5){ float w=water(p,shore); vec2 z=sminM(gI,w,.035); if(z.x<gI-1e-6){ gCloud=mix(gCloud,.15,z.y); gWet=mix(gWet,1.,z.y); } gI=z.x; }
+  if((gMask&O_FLORA)!=0&&shore<1.5){ float w=water(p,shore); vec2 z=sminM(gI,w,.055); if(z.x<gI-1e-6){ gCloud=mix(gCloud,.15,z.y); gWet=mix(gWet,1.,z.y); } gI=z.x; }
 }

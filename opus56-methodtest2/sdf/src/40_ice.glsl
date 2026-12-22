@@ -48,8 +48,8 @@ float unicorn(vec3 u){                                    // 台座の上の模�
   vec3 P=vec3(.735,1.335,0); vec2 ax=vec2(.743,-.669); vec3 w=u-P; vec3 h=vec3(dot(w.xy,ax),dot(w.xy,vec2(.669,.743)),u.z);
   float bh=length(h-vec3(.25,0,0))-.36; if(bh<.10){ float fr; float hd=uniHead(h,fr); d=smin(d,hd,.045); }
   // 角: 螺旋の溝
-  { vec3 c=h-vec3(.075,.085,0); vec3 A=normalize(vec3(.30,1.,0)); float s=dot(c,A); vec3 o=c-A*s; float an=atan(o.z,dot(o,vec3(A.y,-A.x,0))); float R=mix(.0290,.0035,sat(s/.46)); 
-    float hr=length(o)-R-.0035*abs(sin(an*1.+s*78.))*sat(R*60.); hr=max(hr*.75,max(-s-.02,s-.46)); d=smin(d,hr,.010); }
+  { vec3 c=h-vec3(.075,.085,0); vec3 A=normalize(vec3(-.12,1.,0)); float s=dot(c,A); vec3 o=c-A*s; float an=atan(o.z,dot(o,vec3(A.y,-A.x,0))); float R=mix(.0290,.0035,sat(s/.50)); 
+    float hr=length(o)-R-.0035*abs(sin(an*1.+s*78.))*sat(R*60.); hr=max(hr*.75,max(-s-.02,s-.50)); d=smin(d,hr,.010); }
   // たてがみ: うねる房を重ね、溶けるほど溝が浅くなる
   if(u.x>-.15&&u.y>.45){ float M=1e3; float gr=0.; for(int i=0;i<10;i++){ float f=float(i)/9.; float hs=h11(float(i)*3.7+1.); vec3 C=mix(mix(vec3(.02,.80,.0),vec3(.27,1.24,.0),f),vec3(.70,1.43,0.),f*f); 
         float side=(i%4==3)?-1.:1.; float ln=mix(.44,.34,f)*(.85+.3*hs); vec3 B=C+vec3(-.05-.05*hs,.045,.105*side); vec3 E=C+vec3(-.10-.10*f*0.+.06*(hs-.5)-.04,-ln,(.165+.03*hs)*side);
@@ -62,13 +62,23 @@ float unicorn(vec3 u){                                    // 台座の上の模�
   { vec3 A=vec3(-1.08,.50,.02),B=vec3(-1.42,.62,.20),C=vec3(-1.22,.10,.46),D=vec3(-1.10,-.18,.62),E=vec3(-1.0,-.52,.60); vec2 z=bez(u,A,B,C),y=bez(u,C,2.*C-mix(B,C,.55)-vec3(0.,0.,-.0),E); 
     float l=z.x-mix(.050,.105,smoothstep(0.,.8,z.y)); float l2=y.x-mix(.105,.045,y.y); float g=.012*(1.-.7*me)*sin(dot(u,vec3(46.,-8.,40.))+4.*sin(u.y*6.)+2.*sin(u.x*9.)); d=smin(d,(smin(l,l2,.03)-g)*.75,mix(.04,.09,me)); }
   return d*US; }
-// 台座: 荒彫りの岩肌の氷＋青く澄んだ切り出し氷
-float pedestal(vec3 u){ vec3 q=u-vec3(-.12,-.13,.02); float f=.055*vn(vec3(u.x*3.2,u.y*1.1,u.z*3.2))+.022*vn(vec3(u.x*11.,u.y*2.6,u.z*11.));
-  float top=box(q,vec3(1.02,.10,.46))-.05+f*(1.-.6*gMelt); vec3 b=u-vec3(-.12,-.40,.02); float lo=box(b,vec3(1.10,.150,.52))-.012; return smin(top,lo,.03)*US*.9; }
+// 台座: 原画と同じ三層。上=雪氷の岩肌が溶けて糖衣のように垂れる／中=青く澄んだ氷塊／下=薄い敷板
+// 溶けた側では垂れた筋が床まで届き、水たまりと smooth-min で一続きになる
+float drip(vec3 q,float s,float P,float seed,float me){          // q.x=縁に沿う座標 q.y=高さ(縁=0) q.z=縁からの出
+  float i=floor(s/P),d=1e3; for(int k=0;k<2;k++){ float j=i+(fract(s/P)>.5?float(k):-float(k)); float h=h11(j*1.7+seed),h2=h11(j*3.3+seed+9.); float L=mix(.035+.26*h*h,.50,smoothstep(.45,.80,me+.35*(h2-.5))); float x=s-(j+.5+.5*(h2-.5))*P; float t=sat(-q.y/L); float r=mix(.026,.0125,smoothstep(0.,.45,t))+.006*exp(-pow((t-.96)/.06,2.)); r*=.75+.5*h2; d=min(d,length(vec3(x+.006*sin(q.y*30.+h*9.),q.y+t*L,q.z-.004*sin(q.y*21.+h2*6.)))-r); } return d; }
+float gPed; // 0=上の雪氷 1=澄んだ氷
+float pedestal(vec3 u){ vec3 c=u-vec3(-.14,0,.02); float me=gMelt; vec2 e=vec2(1.04,.47);
+  float fl=abs(vn(vec3(u.x*7.,u.y*.9,u.z*7.))); vec3 q=c-vec3(0,-.10,0); float top=box(q,vec3(e.x-.07,.055,e.y-.07))-.075; if(top<.12) top+=(.045*vn(vec3(u.x*2.7,u.y*1.5,u.z*2.7+4.))-.040*(.5-fl)+.010*vn(u*vec3(19.,4.,19.)))*(1.-.75*me);
+  vec2 k=abs(c.xz)-e; float edge=max(k.x,k.y); 
+  if(edge>-.15&&edge<.22&&u.y<.06){ float dz=drip(vec3(0,u.y+.115,k.y+.012),u.x,.088,c.z>0.?3.:41.,me),dx=drip(vec3(0,u.y+.115,k.x+.012),u.z,.083,c.x>0.?17.:71.,me); if(k.x>.03) dz=max(dz,k.x); if(k.y>.03) dx=max(dx,k.y); top=smin(top,min(dz,dx),.040); }
+  vec3 b=c-vec3(0,-.33,0); float blk=box(b,vec3(e.x-.055,.175,e.y-.055))-.006; if(blk<.05) blk+=.0035*vn(vec3(u.x*6.,u.y*2.,u.z*6.))+.0012*vn(vec3(u.x*30.,u.y*5.,u.z*30.)); float slab=box(c-vec3(-.03,-.525,.0),vec3(1.12,.042,.62))-.006;
+  float lo=min(blk,slab); float bl=ell(u-vec3(.80,-.545,.46),vec3(.42,.085,.30)); bl+=.02*vn(u*vec3(7.,2.,7.)); lo=smin(lo,bl,mix(.03,.14,me)); vec2 z=sminM(top,lo,.022); gPed=z.y; return z.x*US*.86; }
+// 落ちる水滴: 触れた鼻先の真下に並ぶ、表面張力で丸くなった粒
+float drops(vec3 p){ vec3 q=p-vec3(-.274,0,-1.248); if(q.y>1.17||length(q.xz)>.12) return max(length(q.xz)-.03,q.y-1.15); float P=.165,y=q.y+.035,i=floor(y/P); float h=h11(i+2.); vec3 c=vec3(q.x-.004*(h-.5),y-(i+.5)*P,q.z); c.y*=mix(.75,.95,h); float r=.0060+.0035*h; float d=length(c)-r; if(i>5.) d=min(d,rcone(q,vec3(0,1.175,0),vec3(0,1.128,0),.012,.0052)); return min(max(d,-.5),.06); }
 
 // 白鳥: 台の上に浮かぶ姿。+x=向き
-const vec3 WO=vec3(-1.95,.62,.55); const float WS=.95;
-vec3 toSwan(vec3 p){ p-=WO; float a=-.35; float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z)/WS; }
+const vec3 WO=vec3(1.78,.58,-.55); const float WS=.98;
+vec3 toSwan(vec3 p){ p-=WO; float a=2.70; float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z)/WS; }
 float swan(vec3 u){ vec3 m=vec3(u.xy,abs(u.z));
   float d=ell(u-vec3(-.02,.120,0),vec3(.330,.140,.175)); d=smin(d,ell(u-vec3(.20,.150,0),vec3(.150,.135,.125)),.08);
   { vec3 q=u-vec3(-.34,.21,0); q.xy=q.xy*rot2(.50); float t=length(vec3(q.x,q.y*2.6,q.z*1.0))-.135; d=smin(d,t*.55,.06); }   // 尾羽
