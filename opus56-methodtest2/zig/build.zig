@@ -1,33 +1,37 @@
 //! 焼成グラフ: 1物体 = 1焼き器。形を1つ直せば、その物体の焼き器だけが再コンパイル・再実行される。
 //!   zig build            … 反復用(同じ格子関数をネイティブで評価し、結果は mmap)
+//!   zig build -Dembed    … ネイティブで焼いたデータを同梱(同梱だけの検証用)
 //!   zig build -Dfinal    … 最終版(格子は Sema が評価、全データを @embedFile で実行ファイルに同梱)
 const std = @import("std");
 const objs = [_][]const u8{ "head", "body", "eyes", "cornea", "lash", "brow", "hair", "unicorn", "unieye", "pedestal", "swan", "swanbase", "brick", "floor", "water", "leftbay", "rightbay", "backwall", "vault", "column", "rib", "arcade", "knot", "tracery", "mullion", "ring", "bodice", "sash", "skirt", "tulle1", "tulle2", "pearls", "pendant", "bead", "crown", "grass", "chandelier", "cup", "chain", "flame", "crystal", "crystalbig" };
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const final = b.option(bool, "final", "comptime 焼き込み+同梱") orelse false;
+    const embed = b.option(bool, "embed", "焼き上がりを @embedFile で実行ファイルに同梱") orelse final;
     const hf = b.option(f32, "hface", "顔の多角形化の格子(cm)") orelse 0.045;
     const opt = b.addOptions();
-    opt.addOption(bool, "comptime_bake", final);
-    opt.addOption(bool, "embed", final);
-    opt.addOption(f32, "h_face", hf);
+    opt.addOption(bool, "embed", embed);
+    // 焼き器の設定は描画器と分ける(同梱の有無を変えても焼き直しにならない)
+    const bopt = b.addOptions();
+    bopt.addOption(bool, "comptime_bake", final);
+    bopt.addOption(f32, "h_face", hf);
     const exe = b.addExecutable(.{ .name = "icepalace", .root_module = b.createModule(.{ .root_source_file = b.path("src/main.zig"), .target = target, .optimize = .ReleaseFast }) });
     exe.root_module.addOptions("opt", opt);
     for (objs) |o| {
         const e = b.addExecutable(.{ .name = b.fmt("bake_{s}", .{o}), .root_module = b.createModule(.{ .root_source_file = b.path(b.fmt("src/bake_{s}.zig", .{o})), .target = target, .optimize = .ReleaseFast }) });
-        e.root_module.addOptions("opt", opt);
+        e.root_module.addOptions("opt", bopt);
         const run = b.addRunArtifact(e);
         const out = run.addOutputFileArg(b.fmt("{s}.bin", .{o}));
         const inst = b.addInstallFile(out, b.fmt("bake/{s}.bin", .{o}));
         b.getInstallStep().dependOn(&inst.step);
         const only = b.step(o, "この物体だけ焼く");
         only.dependOn(&inst.step);
-        if (final) exe.root_module.addAnonymousImport(o, .{ .root_source_file = out });
+        if (embed) exe.root_module.addAnonymousImport(o, .{ .root_source_file = out });
     }
     // 花は焼き器1つを番号つきで18回走らせる
     {
         const e = b.addExecutable(.{ .name = "bake_flora", .root_module = b.createModule(.{ .root_source_file = b.path("src/bake_flora.zig"), .target = target, .optimize = .ReleaseFast }) });
-        e.root_module.addOptions("opt", opt);
+        e.root_module.addOptions("opt", bopt);
         for (0..18) |k| {
             const nm = b.fmt("fl{d}{c}", .{ k / 3, "pcg"[k % 3] });
             const run = b.addRunArtifact(e);
@@ -36,7 +40,7 @@ pub fn build(b: *std.Build) void {
             const inst = b.addInstallFile(out, b.fmt("bake/{s}.bin", .{nm}));
             b.getInstallStep().dependOn(&inst.step);
             b.step(nm, "花").dependOn(&inst.step);
-            if (final) exe.root_module.addAnonymousImport(nm, .{ .root_source_file = out });
+            if (embed) exe.root_module.addAnonymousImport(nm, .{ .root_source_file = out });
         }
     }
     // まとめて焼くための束
