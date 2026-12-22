@@ -1,5 +1,5 @@
   // face: soft oval, large clear eyes, short straight nose, full small mouth with a gentle smile
-  T("head/head-oval",.55f);T("head/head-round",.08f);T("head/head-age-decr",.30f);T("head/head-scale-horiz-decr",.24f);
+  T("head/head-oval",.55f);T("head/head-round",.08f);T("head/head-age-decr",.30f);T("head/head-scale-horiz-decr",.40f);
   LR("eyes/@-eye-scale-incr",.52f);LR("eyes/@-eye-height2-incr",.28f);LR("eyes/@-eye-corner2-up",.30f);LR("eyes/@-eye-bag-decr",.45f);LR("eyes/@-eye-trans-out",.06f);LR("eyes/@-eye-eyefold-down",.55f);
   T("eyebrows/eyebrows-angle-up",.10f);T("forehead/forehead-trans-backward",.10f);T("forehead/forehead-temple-incr",.15f);
   T("nose/nose-scale-horiz-decr",.38f);T("nose/nose-scale-vert-decr",.34f);T("nose/nose-point-width-decr",.35f);T("nose/nose-width2-decr",.25f);T("nose/nose-base-up",.22f);T("nose/nose-point-up",.25f);T("nose/nose-flaring-decr",.30f);T("nose/nose-hump-decr",.25f);T("nose/nose-scale-depth-decr",.15f);

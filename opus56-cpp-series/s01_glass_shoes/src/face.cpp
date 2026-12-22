@@ -34,13 +34,13 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     lab.x-=.035f*knr;lab.y+=.026f*knr;lab.z-=14*knr;
     float und=0;for(int sg=-1;sg<=1;sg+=2)und+=G({sg*std::fabs(eL.x),eL.y-.17f,eL.z+.1f},{.15f,.055f,.3f});lab.x-=.018f*und;lab.z-=8*und;lab.y+=.004f*und;
     // eye shadow: soft rose-mauve on the lids, darker at the lash line
-    float sh=0;for(int sg=-1;sg<=1;sg+=2)sh+=G({sg*(std::fabs(eL.x)+.03f),eL.y+.115f,eL.z+.15f},{.17f,.055f,.3f});lab.x-=.030f*sh;lab.y+=.008f*sh;lab.z-=14*sh;
+    float sh=0;for(int sg=-1;sg<=1;sg+=2)sh+=G({sg*(std::fabs(eL.x)+.03f),eL.y+.115f,eL.z+.15f},{.17f,.055f,.3f});lab.x-=.022f*sh;lab.y+=.004f*sh;lab.z-=10*sh;
     // light freckles
     {float zone=sat(cheek*1.25f+nose*1.1f+.25f*G({0,eL.y+.05f,eL.z+.3f},{.35f,.22f,.4f}));if(zone>.02f){auto fk=[&](float cell,float prob,float r0,float r1,int sd3){float u=75*std::atan2(Q.x,Q.z-.25f)/cell,v=Q.y*100/cell;int i=(int)std::floor(u),j=(int)std::floor(v);float m=0;for(int di=-1;di<=1;di++)for(int dj=-1;dj<=1;dj++){vec3 id=hash3(i+di,j+dj,sd3);if(id.x>prob)continue;vec3 o=hash3(i+di+71,j+dj+13,sd3+5);float du=(i+di+.2f+.6f*o.x-u)*cell,dv=(j+dj+.2f+.6f*o.y-v)*cell,r=mix(r0,r1,id.y*id.y),d=std::sqrt(du*du+dv*dv)+.14f*noise(mm*2.6f);m=std::max(m,(1-smooth(r*.45f,r,d))*mix(.30f,1.f,id.z));}return m;};
        float fr=std::max(fk(4.0f,.58f,.40f,1.05f,1),.75f*fk(2.2f,.50f,.22f,.52f,2))*zone;lab.x-=.045f*fr;lab.y+=.014f*fr;lab.z+=6*fr;}
      for(int sg=-1;sg<=1;sg+=2){float al=G({sg*.165f,noseT.y-.01f,noseT.z-.24f},{.035f,.075f,.06f});lab.x-=.05f*al;lab.y+=.03f*al;lab.z-=10*al;}} // alar crease
     if(h.pix<.0005f){float k=1-smooth(.00018f,.0005f,h.pix);Vor v=worley(mm*1.55f);float po=(1-smooth(.05f,.36f,v.f1))*sat(.35f+nose+.8f*sat(cheek)+.4f*chin);lab.x-=.040f*po*k;lab.y+=.012f*po*k;float ln=noise(mm*vec3(1.9f,2.6f,2.1f));lab.x+=.012f*ln*k;}
-    LidC lc=lidCoord(H,Q);if(lc.ok){float d=lc.up-creaseH(lc.t),m=creaseM(lc.t);float fold=m*std::exp(-sqr(d/.0065f));lab.x-=.17f*fold;lab.y+=.020f*fold;lab.z-=12*fold;
+    LidC lc=lidCoord(H,Q);if(lc.ok){float d=lc.up-creaseH(lc.t),m=creaseM(lc.t);float fold=m*std::exp(-sqr(d/.0050f));lab.x-=.21f*fold;lab.y+=.012f*fold;lab.z-=6*fold;
       float plate=m*smooth(.004f,-.006f,d)*smooth(-.004f,.006f,lc.up);lab.x-=.020f*plate;lab.y+=.004f*plate;lab.z-=10*plate;
       float te=smooth(-.03f,.10f,lc.t)*smooth(1.10f,1.0f,lc.t);float ln=te*smooth(.0105f,.0035f,std::fabs(lc.up-.0015f))*(.55f+.45f*smooth(.2f,.8f,lc.t));lab.x=mix(lab.x,.36f,.80f*ln);lab.y=mix(lab.y,.040f,.7f*ln);/* roots of the lashes read as a soft line */
       float wl=te*smooth(.010f,.002f,std::fabs(lc.lo+.003f));lab.x-=.05f*wl;lab.y+=.040f*wl;lab.z-=22*wl;wet=std::max(wet,wl);}
@@ -103,7 +103,7 @@ static void buildLashes(World&w){Princess&P=princess();Human&H=P.H;Rng r(41);Cur
     {std::vector<vec3> tp;for(int i=0;i<24;i++){float t=mix(.05f,.97f,i/23.f);vec3 p=catmull(lo,t);vec3 d=normalize(C-p);p=C-d*(P.eyeR+.00012f)-upv*.00005f;tp.push_back(p);}static World*wt=nullptr;static int mt=-1;if(wt!=&w){wt=&w;Material m;m.name="tear";m.eval=[](const Hit&,Surf&s){s.base=oklch(.80f,.040f,30);s.rough=.3f;s.coat=1;s.coatRough=.03f;s.coatIor=1.36f;};mt=w.s.mat(m);}w.s.add(sweep(tp,[](float t,float th){float r=.00022f*std::sin(PI*mix(.06f,.94f,t));return vec2(r*std::cos(th),r*std::sin(th));},120,10),mt);}}
   // caruncle + tear meniscus
   for(int e=0;e<2;e++){int off=e?125:0;vec3 C=P.eyeC[e];Xf hd=H.world*H.B[H.b("head")].G;vec3 out=normalize(hd.vec({e?-1.f:1.f,0,0})),fwd=normalize(hd.vec({0,0,1})),upv=normalize(hd.vec({0,1,0}));
-    vec3 ci=(H.W[LID_UP[0]+off]+H.W[LID_LO[0]+off])*.5f;Mesh b=lathe({{1e-5f,-1},{.5f,-.87f},{.87f,-.5f},{1,0},{.87f,.5f},{.5f,.87f},{1e-5f,1}},28);for(auto&q:b.P){vec3 k=q;q=out*(k.y*.0036f)+upv*(k.x*.0040f)+fwd*(k.z*.0019f);float n=noise(k*2.3f)*.00022f;q+=normalize(q)*n;q+=ci+out*.0024f-fwd*.0034f+upv*.0012f;}b.normals();
+    vec3 ci=(H.W[LID_UP[0]+off]+H.W[LID_LO[0]+off])*.5f;Mesh b=lathe({{1e-5f,-1},{.5f,-.87f},{.87f,-.5f},{1,0},{.87f,.5f},{.5f,.87f},{1e-5f,1}},28);for(auto&q:b.P){vec3 k=q;q=out*(k.y*.0026f)+upv*(k.x*.0028f)+fwd*(k.z*.0015f);float n=noise(k*2.3f)*.00022f;q+=normalize(q)*n;q+=ci+out*.0016f-fwd*.0030f+upv*.0010f;}b.normals();
     static int mc=-1;static World*ww=nullptr;if(ww!=&w){ww=&w;Material m;m.name="caruncle";m.eval=[](const Hit&h,Surf&s){s.base=oklch(.76f+.03f*noise(h.po*900.f),.056f,24);s.rough=.35f;s.coat=1;s.coatRough=.05f;s.coatIor=1.38f;s.spec=.6f;};mc=w.s.mat(m);}w.s.add(b,mc);
 (void)C;}
   // eyebrows: hairs planted on the skin along an arch, growing out and up, fading at both ends
