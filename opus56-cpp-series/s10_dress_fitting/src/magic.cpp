@@ -78,8 +78,12 @@ void buildMagic(World&w){Scene&S=w.s;DressData&D=gDress;if(D.skirt.P.empty())ret
   {Rng r(131);vec3 c=gStand;int oSt[2],oPt,oFk;(void)oPt;auto wake=[&](float a,float y,float R0){return c+vec3(R0*std::cos(a),y,R0*std::sin(a));};
    oSt[0]=S.object({Scene::G(starSequin(.42f,.24f),mSeq)},ST_STAR);oFk=S.object({Scene::G(snowCrystal(777),mFr)},ST_ICE);int oSilkSt=S.object({Scene::G(starSequin(.42f,.24f),mSeq)},ST_SILK),oSilkFl=S.object({Scene::G(snowCrystal(778),mFr)},ST_SILK);std::vector<int> oSilkP;for(int i=0;i<3;i++)oSilkP.push_back(S.object({Scene::G(rosePetal(500+i),mPet)},ST_SILK));
    auto rx=[&]{return xfR(normalize(vec3(r.n(),r.n(),r.n())),r.f(0,6.28f));};
-   for(int st=0;st<4;st++){int n=st==0?84:(st==2?120:130);for(int k=0;k<n;k++){float t=(k+r.f())/n;float a=2*PI*1.35f*t+.9f+r.n()*.16f;float y=mix(.10f,1.75f,std::pow(t,1.15f))+r.n()*.07f;float R0=mix(1.02f,.66f,t)+r.n()*.07f;vec3 p=wake(a,std::max(.03f,y),R0);
-       vec3 fv=p-c;if(st==0&&y>1.15f&&fv.z>.25f&&std::fabs(fv.x-.12f)<.42f)continue; // never in front of her face
-       int kind=st;if(st==0)kind=1+int(t*2.999f);float s;int o;if(kind==1){s=r.f(.006f,.015f);o=st==0?oSilkSt:oSt[0];}else if(kind==2){s=r.f(.022f,.042f);o=st==0?oSilkP[r.i(3)]:oPet[r.i(oPet.size())];}else{s=r.f(.008f,.020f);o=st==0?oSilkFl:oFk;}Xf X=xfT(p)*rx()*xfS(s);S.inst(o,X,vec4(r.f(),r.f(.4f,1),0,0));}}
-   for(int st=0;st<4;st++){Spheres g;int n=st==1?900:420;for(int k=0;k<n;k++){float t=r.f();float a=2*PI*1.35f*t+.9f+r.n()*.10f;float y=mix(.06f,1.80f,std::pow(t,1.15f))+r.n()*.035f;float R0=mix(1.02f,.66f,t)+r.n()*.035f;vec3 p=wake(a,std::max(.02f,y),R0);vec3 fv=p-c;if(st==0&&y>1.15f&&fv.z>.25f&&std::fabs(fv.x-.12f)<.42f)continue;g.P.push_back(vec4(p,mix(.0005f,.0019f,std::pow(r.f(),4.f))));}S.add(g,mGrain,1<<st);}}
+   // skirt silhouette + clearance, so that the ribbon of dust hugs the gown
+   auto Rw=[&](float y){float t=sat((1.05f-y)/1.05f);return .30f+.50f*std::pow(t,.95f)+.10f*smooth(1.05f,1.6f,y);};
+   auto hel=[&](float t,float&y){y=.10f+1.75f*std::pow(t,1.05f);return 2*PI*1.55f*t+envF("WAKE",2.6f);};
+   auto clear=[&](vec3 p,float y){vec3 fv=p-c;return y>1.12f&&fv.z>.05f&&std::fabs(fv.x-.10f)<.34f;}; // never in front of her face
+   for(int st=0;st<4;st++){int n=st==0?150:130;for(int k=0;k<n;k++){float t=(k+r.f())/n,y;float a=hel(t,y)+r.n()*.10f;y+=r.n()*.055f;float R0=Rw(y)+.03f+std::fabs(r.n())*.055f;vec3 p=wake(a,std::max(.03f,y),R0);
+       if(st==0&&clear(p,y))continue;
+       int kind=st;if(st==0)kind=1+int(t*2.999f);float s;int o;if(kind==1){s=r.f(.004f,.012f);o=st==0?oSilkSt:oSt[0];}else if(kind==2){s=r.f(.018f,.036f);o=st==0?oSilkP[r.i(3)]:oPet[r.i(oPet.size())];}else{s=r.f(.007f,.018f);o=st==0?oSilkFl:oFk;}Xf X=xfT(p)*rx()*xfS(s);S.inst(o,X,vec4(r.f(),r.f(.0f,.7f),0,0));}}
+   for(int st=0;st<4;st++){Spheres g;int n=int((st==0?5200:2200)*(gDetail<.8f?.6f:1.f));for(int k=0;k<n;k++){float t=r.f(),y;float a=hel(t,y);float w=r.f()<.55f?.010f:.040f;float br=noise(vec3(t*23,st*7.f,1))*.030f;y+=r.n()*w+br;a+=r.n()*w*1.2f;float R0=Rw(y)+.03f+r.n()*w*.6f;vec3 p=wake(a,std::max(.02f,y),R0);if(st==0&&clear(p,y))continue;g.P.push_back(vec4(p,mix(.0004f,.0016f,std::pow(r.f(),5.f))));}S.add(g,mGrain,1<<st);}}
 }

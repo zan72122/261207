@@ -131,7 +131,7 @@ struct Renderer {
   struct Aov { vec3 alb{0},nrm{0}; float depth=0; };
   vec3 trace(Ray ray,Sampler&sm,Aov&av){
     static const int ST0=getenv("STATE0")?atoi(getenv("STATE0")):0;/* material lab: look at another state's gown directly */int st=ST0,mirN=0,mirW=-1,mirTot=0;float chainD=0,seg0=0;/* dress state; mirror bounces since the last scattering vertex */
-    vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1;float gl=1;bool avDone=false;vec3 avb(1);
+    vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1,noQ=-1;float gl=1;bool avDone=false;vec3 avb(1);
     auto add=[&](vec3 c){c=c*beta;if(!(c.x>=0&&c.y>=0&&c.z>=0)||!std::isfinite(c.x+c.y+c.z))return;if(hadDiff){float m=maxc(c);if(m>clampV)c*=clampV/m;}else{float m=maxc(c);if(m>200)c*=200/m;}L+=c;};
     for(int depth=0;depth<maxDepth;){
       Hit h;h.t=INF;bool ok=isect(ray,h,INF,mAll(st));float tmax=ok?h.t:60.f;int med=ms.top();
@@ -149,7 +149,7 @@ struct Renderer {
       if(h.mat>=0&&S.mats[h.mat].kind==MK::MIRROR){auto&W=S.walls[S.mats[h.mat].wall];if(dot(ray.d,W.n)>=0||med>=0)break;Surf s;s.n=W.n;if(S.mats[h.mat].eval)S.mats[h.mat].eval(h,s);vec3 n=hadDiff?W.n:s.n;
         beta*=W.R*s.specTint;vec3 nd=reflect(ray.d,n);if(dot(nd,W.n)<=1e-4f)break;ray.o=h.p+W.n*2e-5f;ray.d=nd;ray.tn=0;st=(st+W.adv)&3;mirN++;mirW=S.mats[h.mat].wall;seg0+=h.t;if(++mirTot>60)break;float q=maxc(beta);if(mirTot>6&&q<.35f){q=std::max(.05f,q/.35f);if(sm.r()>q)break;beta=beta/q;}continue;}
       if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0);if(c<=0||(prim&&!q.camVisible)){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
-        vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(!caus){float w=1;if(!spec&&mirN<=1){int vi=mirN==0?qi:vqI[(mirW+1)*nq0+qi];if(vi>=0){float dd=mirN==0?length(h.p-lastP):seg0+h.t;float pl=quadPdf(vi,lastP,lastN,hemi,dd,c);w=lastPdf/(lastPdf+pl);}}if(mirN>0&&!q.images)w=0;if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
+        vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(!caus){float w=1;if(!spec&&mirN<=1){int vi=mirN==0?qi:vqI[(mirW+1)*nq0+qi];if(vi>=0){float dd=mirN==0?length(h.p-lastP):seg0+h.t;float pl=quadPdf(vi,lastP,lastN,hemi,dd,c);w=lastPdf/(lastPdf+pl);}}if((mirN>0&&!q.images)||noQ==depth)w=0;if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
       auto&mt=S.mats[h.mat];Surf s;s.n=h.ns;s.T=h.T;if(mt.eval)mt.eval(h,s);
       if(mt.thin&&s.alpha<1&&sm.r()>=s.alpha){beta*=s.alphaTint;ray.o=h.p+ray.d*2e-5f;ray.tn=0;if(++pass>80)break;continue;}
       if(maxc(s.emit)>0&&!(s.nee&&hadDiff))add(s.emit);
@@ -186,11 +186,11 @@ struct Renderer {
         Frame f(pn);vec3 d=cosHemi(sm.d2());lastPdf=d.z*INVPI;lastP=pp;mirN=0;seg0=0;lastN=pn;hemi=true;spec=false;ray={pp+pn*eps*2,f.toWorld(d),0};depth++;if(ndiff>1){float q=std::min(.95f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}
       BS Be=B;if(doSSS){Be.diff=vec3(0);} // NEE only for specular lobes here; diffuse handled by the walk
       bool wasDiff=hadDiff;
-      {LSample ls;bool hemL=lum(B.trans)<=0;if(sampleLight(p,n,hemL,sm,ls)){vec3 wi=B.f.toLocal(ls.wi);float pb;bool side=dot(ls.wi,gn)>0;if((wi.z>0)==side){vec3 fv=Be.eval(wi,pb);if(maxc(fv)>0){vec3 T=shadow(p+(side?gn:-gn)*eps,ls.wi,ls.dist,ms,ls.sun&&!wasDiff,chan,st,ls.wall);if(maxc(T)>0){float w=ls.mis?ls.pdf/(ls.pdf+pb):1;bool sv=hadDiff;hadDiff=true;add(T*ls.L*fv*(w/ls.pdf));hadDiff=sv;}}}}}
+      {LSample ls;bool hemL=lum(B.trans)<=0;if(sampleLight(p,n,hemL,sm,ls)){vec3 wi=B.f.toLocal(ls.wi);float pb;bool side=dot(ls.wi,gn)>0;if((wi.z>0)==side){bool fl=s.flagged&&ls.mis;BS Bq=Be;if(fl){Bq.ps=0;Bq.pc=0;Bq.coat=0;ls.mis=false;}vec3 fv=Bq.eval(wi,pb);if(maxc(fv)>0){vec3 T=shadow(p+(side?gn:-gn)*eps,ls.wi,ls.dist,ms,ls.sun&&!wasDiff,chan,st,ls.wall);if(maxc(T)>0){float w=ls.mis?ls.pdf/(ls.pdf+pb):1;bool sv=hadDiff;hadDiff=true;add(T*ls.L*fv*(w/ls.pdf));hadDiff=sv;}}}}}
       if(usePh&&!wasDiff&&ms.n==0){vec3 g=gather(p,n);if(maxc(g)>0){bool sv=hadDiff;hadDiff=false;add(g*B.diff*INVPI);hadDiff=sv;}}
       vec3 wi,w;float pdf;if(!B.sample(ul,sm.d2(),wi,w,pdf))break;if(doSSS){float pb;vec3 e=Be.eval(wi,pb);w=e/pdf;if(wi.z>0&&maxc(w)<=0)break;}
       vec3 wd=B.f.toWorld(wi);if((dot(wd,gn)>0)!=(wi.z>0))break;
-      bool smoothS=(ul>=B.pd+B.pt)&&std::min(B.ax,B.ay)<.004f;if(!smoothS||hadDiff){hadDiff=true;}ndiff++;beta*=w;lastPdf=pdf;lastP=p;mirN=0;seg0=0;lastN=n;hemi=lum(B.trans)<=0;spec=false;caus=false;ray={p+(wi.z>0?gn:-gn)*eps,wd,0};depth++;if(ndiff>7)break;
+      bool smoothS=(ul>=B.pd+B.pt)&&std::min(B.ax,B.ay)<.004f;if(!smoothS||hadDiff){hadDiff=true;}ndiff++;beta*=w;lastPdf=pdf;lastP=p;mirN=0;seg0=0;lastN=n;hemi=lum(B.trans)<=0;spec=false;caus=false;ray={p+(wi.z>0?gn:-gn)*eps,wd,0};depth++;if(s.flagged)noQ=depth;if(ndiff>7)break;
       if(ndiff>1){float q=std::min(.95f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}
     }
     return L;}

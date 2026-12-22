@@ -9,7 +9,7 @@ static float topLine(vec3 q){ // sweetheart neckline in rest space (dm): q.z>0 f
 static float botLine(vec3 q){float ax=std::fabs(q.x);float f=smooth(-.1f,.5f,q.z-.2f);return mix(1.42f-.10f*gauss(ax,.5f),1.50f-.62f*std::exp(-ax/.34f),f);}
 // v: 0 waist .. 1 hem, <0 bodice. One hue family per dress state, a quarter of the colour circle apart
 vec3 gownColor(int st,float v){float t=smooth(0,1,v);switch(st){
-  case 0:return mix(oklch(.885f,.034f,72),oklch(.925f,.024f,82),t);          // silk: champagne
+  case 0:return mix(oklch(.925f,.020f,70),oklch(.955f,.014f,80),t);          // silk: champagne
   case 1:return mix(oklch(.23f,.090f,282),oklch(.33f,.135f,296),t);          // stardust: night indigo into violet
   case 2:return mix(oklch(.74f,.110f,8),oklch(.42f,.150f,8),t);             // petals: rose
   default:return mix(oklch(.935f,.022f,215),oklch(.62f,.085f,246),smooth(.05f,1.05f,v));}}       // ice: pale glacier

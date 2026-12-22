@@ -4,7 +4,7 @@
 #include <map>
 #include <sys/stat.h>
 struct Shot{Camera c;const char*desc;};
-static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.63f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
+static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.80f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
   m["full"]={C({.15f,1.46f,4.35f},{.03f,1.07f,0},32.5f,1920,1080,.003f),"全景"};
   m["princess"]={C({.12f,1.50f,3.1f},{gStand.x,1.18f,.05f},27,1200,1500,.005f),"プリンセス寄り"};
   m["dress"]={C({.1f,1.25f,3.8f},{gStand.x,.80f,0},29,1200,1200,0),"dress test"};

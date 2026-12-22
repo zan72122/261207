@@ -53,7 +53,7 @@ void buildRoom(World&w){Scene&S=w.s;auto&R=room();float L=ROOM_S,H=ROOM_H;auto W
       else{ // lozenge field following the room
         vec2 g=ab*(1/.65f);vec2 u(fract(g.x)-.5f,fract(g.y)-.5f);float dd=std::fabs(u.x)+std::fabs(u.y);if(dd<.17f)c=night;line((dd-.17f)*.65f*.7071f,.0024f);float gx=.5f-std::fabs(u.x),gy=.5f-std::fabs(u.y);if(dd>=.17f)line(std::min(gx,gy)*.65f,.0011f);
         float m=std::min(std::min(ab.x,ab.y),std::min(ROOM_S-ab.x,ROOM_S-ab.y));if(m<.22f){c=m<.17f?night:rose;brass=0;}line(m-.22f,.004f);line(m-.17f,.0025f);}
-      s.base=mix(c,oklch(.80f,.115f,82),brass);s.metal=brass;s.rough=mix(.30f,.22f,brass);s.spec=1;s.coat=.95f;s.coatRough=.085f+.03f*sat(fbm(p*6.f,3)+.3f);s.coatIor=1.52f;
+      s.flagged=true;s.base=mix(c,oklch(.80f,.115f,82),brass);s.metal=brass;s.rough=mix(.30f,.22f,brass);s.spec=1;s.coat=.95f;s.coatRough=.085f+.03f*sat(fbm(p*6.f,3)+.3f);s.coatIor=1.52f;
       if(h.pix<.004f)s.n=bump(h.ns,p,.004f,[](vec3 q){return .00003f*fbm(q*9.f,2);});};int mf=S.mat(m);
    Mesh q;q.P={R.at(0,0,0),R.at(L,0,0),R.at(L,L,0),R.at(0,L,0)};q.F={{0,1,2},{0,2,3}};S.add(orient(q,{0,1,0}),mf);}
   // ---- ceiling: midnight vault with gilt ribs and little lamps for stars
