@@ -27,7 +27,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.rot("clavicle.R",{0,0,1},-4);H.rot("clavicle.R",{0,1,0},10);H.rot("clavicle.L",{0,0,1},3);
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
   // right hand reaches the unicorn's cheek
-  {vec3 nn=normalize(vec3(.84f,.47f,.27f));vec3 fd=normalize(vec3(-.55f,.80f,.02f));vec3 pn=normalize(-nn);fd=normalize(fd-pn*dot(fd,pn));vec3 wr=gHandTarget+nn*.030f-fd*.110f;armIK(H,".R",wi.pt(wr),wd({.30f,-.90f,.25f}),wd(fd),wd(pn));curl(H,".R",2,2,7,5,3);curl(H,".R",3,4,8,6,0);curl(H,".R",4,7,10,8,-2);curl(H,".R",5,8,13,10,-5);curl(H,".R",1,-4,4,8);}
+  {vec3 nn=normalize(vec3(.80f,.45f,.40f));vec3 fd=normalize(vec3(-.55f,.80f,.02f));vec3 pn=normalize(-nn);fd=normalize(fd-pn*dot(fd,pn));vec3 wr=gHandTarget+nn*.030f-fd*.110f;armIK(H,".R",wi.pt(wr),wd({.30f,-.90f,.25f}),wd(fd),wd(pn));curl(H,".R",2,11,12,7,4);curl(H,".R",3,4,9,6,0);curl(H,".R",4,-5,6,5,-3);curl(H,".R",5,-14,4,4,-8);curl(H,".R",1,-4,4,8);/* fanned: index and middle rest on the ice, ring and little finger lift */}
   // left hand rests lightly on the skirt
   {vec3 S=H.world.pt(H.jpos("upperarm01.L"));vec3 wr=S+vec3(.155f,-.455f,.20f);armIK(H,".L",wi.pt(wr),wd({.75f,-.1f,-.75f}),wd({.12f,-.62f,.62f}),wd({-.35f,-.70f,-.35f}));curl(H,".L",2,3,12,8,3);curl(H,".L",3,8,17,10,1);curl(H,".L",4,12,20,12,-1);curl(H,".L",5,8,18,12,-5);curl(H,".L",1,12,8,8);}
   H.skin();
@@ -134,7 +134,7 @@ static void buildLashes(World&w){Princess&P=princess();Human&H=P.H;Rng r(41);Cur
   Material m;m.name="lash";m.kind=MK::HAIR;m.eval=[](const Hit&h,Surf&s){s.base=oklch(.24f,.03f,45);s.hairSigma=hairSig(oklch(.05f,.012f,40));s.hairBm=.45f;s.hairBn=.4f;};w.s.add(c,w.s.mat(m));}
 void buildDress(World&w);void buildHair(World&w);void buildOrnaments(World&w);
 void buildPrincess(World&w,int){buildSkin(w);buildEyes(w);buildLashes(w);buildDress(w);buildOrnaments(w);buildHair(w);
-  {Human&H=princess().H;for(const char*n:{"finger1-3.R","finger2-3.R","finger3-3.R","finger4-3.R"}){auto&b=H.B[H.b(n)];vec3 t=H.world.pt(b.G.pt(b.t));printf("%s tip %.3f %.3f %.3f uniSDF %.4f\n",n,t.x,t.y,t.z,unicornSDF(t));}}
+  {Human&H=princess().H;for(const char*n:{"finger1-3.R","finger2-3.R","finger3-3.R","finger4-3.R","finger5-3.R"}){auto&b=H.B[H.b(n)];vec3 t=H.world.pt(b.G.pt(b.t));printf("%s tip %.3f %.3f %.3f uniSDF %.4f\n",n,t.x,t.y,t.z,unicornSDF(t));}}
 }
 void debugCatch(vec3 cam,vec3 L){Princess&P=princess();for(int e=0;e<2;e++){vec3 g=P.eyeAxis[e],x=normalize(cross(vec3(0,1,0),g)),y=cross(g,x),C=P.eyeC[e];float R=P.eyeR,ri=.5f*R,rc=ri*1.05f,bul=.0027f*R/.012f,Rc=(rc*rc+bul*bul)/(2*bul);float zc=std::sqrt(R*R-rc*rc)-.00012f;float best=1e9f;vec3 bl;for(int i=0;i<200;i++)for(int j=0;j<200;j++){float u=(i-100)/100.f*rc,v=(j-100)/100.f*rc;if(u*u+v*v>rc*rc)continue;float z=zc+std::sqrt(Rc*Rc-u*u-v*v)-(Rc-bul);vec3 p=C+x*u+y*v+g*z;vec3 n=normalize(x*u+y*v+g*std::sqrt(Rc*Rc-u*u-v*v));vec3 d=normalize(p-cam);vec3 r=reflect(d,n);float a=std::acos(clampf(dot(r,normalize(L-p)),-1,1))*180/PI;if(a<best){best=a;bl=vec3(u,v,z)/ri;}}
   printf("eye%d C %.3f %.3f %.3f gaze %.2f %.2f %.2f  catch err %.1f deg at iris (%.2f,%.2f)\n",e,C.x,C.y,C.z,g.x,g.y,g.z,best,bl.x,bl.y);}}
