@@ -74,6 +74,6 @@ void buildSleigh(World&w){Scene&S=w.s;
    // candle + flame
    Material wax;wax.name="wax";wax.eval=[](const Hit&,Surf&s){s.base=oklch(.93f,.04f,85);s.trans=oklch(.88f,.09f,70)*.5f;s.rough=.4f;};S.add(lathe({{.001f,-.028f},{.0165f,-.030f},{.0175f,-.036f},{.0175f,-.072f},{.001f,-.072f}},28),S.mat(wax));for(auto&p:S.geos.back()->mesh.P)p+=L;
    Material fl;fl.name="flame";fl.eval=[](const Hit&h,Surf&s){float y=h.uv.y;s.base=oklch(.8f,.1f,70);s.emit=mix(lightcol(.130f,58,14.f),lightcol(.070f,80,42.f),smooth(.05f,.55f,y))*(1-.35f*smooth(.7f,1.f,y));s.nee=true;s.spec=0;};S.add(lathe({{.0002f,-.021f},{.0040f,-.016f},{.0062f,-.008f},{.0058f,.002f},{.0038f,.012f},{.0016f,.021f},{.0002f,.027f}},24),S.mat(fl));for(auto&p:S.geos.back()->mesh.P)p+=L;
-   PointLight pl;pl.p=L;pl.r=.0060f;pl.I=lightcol(.100f,66,env01("LI",3.2f));S.pts.push_back(pl);}
+   PointLight pl;pl.p=L;pl.r=.0060f;pl.I=lightcol(env01("LC",.062f),72,env01("LI",7.f));S.pts.push_back(pl);}
   S.add(G,w.mGold);
 }

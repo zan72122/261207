@@ -66,4 +66,4 @@ void buildSky(World&w){
     drawRibbon(F,{{{-700,300,.4f},{-430,190,.8f},{-180,150,1.f},{60,170,.9f},{260,120,1.f},{480,-40,.8f},{640,-260,.4f}},26,120,1.3f,.85f,.8f,15}); // overhead band (light source, vertical shot)
     drawRibbon(F,{{{-500,-120,.4f},{-200,-210,.8f},{120,-170,.7f},{420,-300,.4f}},30,140,1.6f,.5f,.7f,21}); // behind the camera: soft fill
     F.finish();printf(" integrate...");fflush(stdout);bool q=gDetail<.8f;integrate(F,hi,q?2400:6144,q?640:1400,gAuroraAz,2.3f);integrate(F,lo,q?900:2048,q?240:512,gAuroraAz,2*PI);saveMap(key+"_a.bin",hi);saveMap(key+"_b.bin",lo);printf(" done\n");}
-  w.s.env=skyFull;w.s.envSmooth=skySmooth;}
+  w.s.env=skyFull;{float g=env01("EG",2.f);w.s.envSmooth=[g](vec3 d){return skySmooth(d)*g;};}}

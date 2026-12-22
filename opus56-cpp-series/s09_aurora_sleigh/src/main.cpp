@@ -17,10 +17,10 @@ static std::map<std::string,Shot> shots(const std::string&want){std::map<std::st
   return m;}
 static void lights(World&w,const Shot&sh){Scene&s=w.s;(void)sh;
   // moon: high on the right, a little behind the camera — models the snow peaks and rims her hair and the fur
-  {float a=gAuroraAz+env01("MA",112)*PI/180,e=env01("ME",27)*PI/180;s.sun.dir={std::cos(a)*std::cos(e),std::sin(e),std::sin(a)*std::cos(e)};s.sun.E=lightcol(.045f,255,env01("MI",.30f));s.sun.sinA=.012f;s.sun.cosA=.99993f;}
+  {float a=gAuroraAz+env01("MA",-140)*PI/180,e=env01("ME",27)*PI/180;s.sun.dir={std::cos(a)*std::cos(e),std::sin(e),std::sin(a)*std::cos(e)};s.sun.E=lightcol(.045f,255,env01("MI",2.2f));s.sun.sinA=.012f;s.sun.cosA=.99993f;}
   if(getenv("STUDIO")){ // neutral soft daylight for judging form only
     s.env=s.envSmooth=[](vec3 d){float u=.5f+.5f*d.y;vec3 c=mix(oklch(.42f,.015f,250),oklch(.80f,.012f,250),u);return c*.55f;};s.fog=Fog();s.sun.dir=normalize(vec3(.35f,.62f,.85f));s.sun.E=lightcol(.03f,70,2.1f);s.sun.sinA=.12f;s.sun.cosA=std::sqrt(1-.12f*.12f);return;}
-  s.fog.sig=env01("FS",.020f);s.fog.H=.75f;s.fog.far=env01("FF",.000035f);s.fog.g=.55f;s.fog.tint=oklch(.97f,.012f,230);
+  s.fog.sig=env01("FS",.012f);s.fog.H=env01("FH",1.8f);s.fog.far=env01("FF",.000022f);s.fog.g=.55f;s.fog.tint=oklch(.97f,.012f,230);
   s.fog.dens=[](vec3 p){float n=fbm(vec3(p.x*.42f,p.y*1.5f,p.z*.30f)+vec3(3,1,7),3);return std::max(.12f,1+2.0f*n);};
 }
 int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1,bl=-1;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};
