@@ -82,11 +82,12 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     vec3 col=oklch(lab.x,lab.y,lab.z);
     {float dy=Q.y-lipC.y;float seam=std::exp(-sqr((dy-.004f)/.020f)),inner=std::exp(-sqr((dy-.004f)/.055f)),low=smooth(.0f,-.06f,dy);float str=noise(mm*vec3(2.3f,.32f,.8f));vec3 lipc=oklch(.655f+.030f*low+.020f*fine-.018f*str-.045f*inner,.092f+.022f*inner+.006f*str,17.f-3*inner);lipc=mix(lipc,oklch(.44f,.095f,18),.50f*seam);col=mix(col,lipc,lips*.90f);(void)lipRaw;}
     nail=smooth(.35f,.65f,nail);vec3 nc=oklch(.775f,.090f,12.f);col=mix(col,nc,nail);
-    {float sm=std::max(smooth(-.06f,.12f,scalpMask(Q)+.05f*noise(Q*23.f)),smooth(7.07f,7.17f,Q.y+.02f*noise(Q*23.f)));col=mix(col,oklch(.40f,.055f,48),.90f*sm);}
+    float scalp=0;{float sm=std::max(smooth(-.06f,.12f,scalpMask(Q)+.05f*noise(Q*23.f)),smooth(7.07f,7.17f,Q.y+.02f*noise(Q*23.f)));col=mix(col,oklch(.40f,.055f,48),.90f*sm);scalp=smooth(7.13f,7.24f,Q.y+.03f*noise(Q*31.f));col=mix(col,oklch(.27f,.045f,44),scalp);/* under the combed hair: read as root shadow, not as bare skin */}
     s.base=col;s.sss=true;s.sssW=mix(.60f,.80f,lips);{float eg=0;for(int sg=-1;sg<=1;sg+=2)eg+=G({sg*(std::fabs(eL.x)+.10f),eL.y+.03f,eL.z+.10f},{.26f,.15f,.5f});s.sssW*=1-.85f*sat(eg*1.3f);} // thin lids would glow orange against the sun
     s.sssMfp=mix(vec3(1.55f,.62f,.34f),vec3(1.2f,.4f,.3f),lips)*.001f;
     // --- specular: oilier T-zone, moist lips, lacquered nails
     float tz=sat(nose+G({0,eL.y+.45f,eL.z+.3f},{.25f,.25f,.4f}));s.ior=1.44f;s.spec=1.35f;s.rough=.40f-.07f*tz-.05f*eyeRing-.05f*cheek+.08f*fine;s.coat=.62f+.38f*tz+.25f*sat(cheek);s.coatRough=.235f+.06f*fine;s.coatIor=1.4f;
+    if(scalp>0){s.spec*=1-.9f*scalp;s.coat*=1-scalp;s.sssW*=1-.8f*scalp;}
     if(lips>0){s.rough=mix(s.rough,.30f,lips);s.coat=mix(s.coat,1.f,lips);s.coatRough=mix(s.coatRough,.12f,lips);}if(nail>0){s.coat=mix(s.coat,1.f,nail);s.coatRough=mix(s.coatRough,.07f,nail);}
     // --- micro relief in rest space: pores, fine lines, lip creases
     if(h.pix<.0006f){float e=std::max(.00006f,h.pix*.6f);float kf=1-smooth(.0002f,.0006f,h.pix);float pore=.000062f*sat(.30f+tz+.8f*cheek);float eM=e*1000.f;Frame fr(h.ns);// map world tangent to rest space approx: use identity (pose rotation only affects pattern orientation)
