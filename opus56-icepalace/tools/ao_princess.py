@@ -24,5 +24,5 @@ for k in h: h[k]['c']=run('o',h[k]['p'],h[k]['n'],.085,40,occ)[:,None]*h[k].pop(
 h['hlock']['c']=np.maximum(h['hlock']['c'],cf_())
 pickle.dump(h,open('build/hair.pkl','wb'))
 for k,m in dr.items():
-    if k not in('cloth','petal','shoe'): m['b']=run('o',m['p'],m['n'],.12,48,so3)[:,None]
+    if k not in('cloth','petal','shoe'): m['b']=run('o',m['p'],m['n'],.12,48 if k!='bodice' else 128,so3 if k!='bodice' else [o for o in so3 if '/gold.' not in o])[:,None] # 胴着の頂点は金糸より粗いので、金糸の陰は別に焼いた地図（bod.map）で付ける
 if dr: pickle.dump(dr,open('build/dress.pkl','wb'))
