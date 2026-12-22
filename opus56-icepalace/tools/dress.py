@@ -126,9 +126,14 @@ an_=np.arange(240)/240*2*np.pi;
 def ring(y,off):
     a0=np.arctan2(bp[:,0]-AX[0],bp[:,2]-AX[1]); r0=np.hypot(bp[:,0]-AX[0],bp[:,2]-AX[1]); T=cKDTree(np.column_stack([np.cos(a0)*.1,np.sin(a0)*.1,bp[:,1]])); d,i=T.query(np.column_stack([np.cos(an_)*.1,np.sin(an_)*.1,np.broadcast_to(y,(240,))]),k=6); w=1/(d+1e-3)**2; r=(r0[i]*w).sum(1)/w.sum(1)+off; return np.column_stack([AX[0]+np.sin(an_)*r,np.broadcast_to(y,(240,)),AX[1]+np.cos(an_)*r])
 dip=-.004-.012*np.exp(-(((an_+np.pi)%(2*np.pi)-np.pi)/.8)**2); e=ring(WY+dip,.0); cen=e.mean(0)*[1,0,1]; jw_=np.zeros((240,len(bones))); jw_[:,bi('spine_01')]=1; jb=top4(jw_); upr=np.repeat([[0,1.,0]],240,0)
-for k,(dy,r_) in enumerate([(.016,.0088),(.005,.0094),(-.006,.0094),(-.017,.0088)]): sweep(F,ring(WY+dip+dy+.0016*np.sin(an_*(3+k)+k),.0022),r_,*jb,[0,.5,2.,0],9,True,ref=upr,flat=.46)
-for dy in (.0262,-.0272): sweep(G,ring(WY+dip+dy,.0024),.0013,*jb,[0,.5,0,0],6,True)
-waist=ring(WY+dip-.024,.0028); e=ring(WY+dip,.0050); k0_=int(np.argmin(np.abs(an_-.98))); f0=e[k0_]; ft=e[(k0_+3)%240]-e[(k0_-3)%240]; ft[1]=0; ft/=np.linalg.norm(ft); fn_=np.cross(ft,[0,1.,0]); FW=lambda v: ft*v[0]+np.array([0,1.,0])*v[1]+fn_*v[2] # 花束は左の腰骨の上（前で重ねた手に隠れない所）。接線・上・外向きの枠で置く
+s3_=lambda x:(lambda t:t*t*(3-2*t))(np.clip(x,0,1)); ns_=41; RV=[] # 帯: 1枚の布を寄せたひだ（斜めに流れて重なる折り目を高さの起伏で作る）
+for s in np.linspace(0,1,ns_):
+    ph=4.2*s+.30*np.sin(an_*2+.6)+.13*np.sin(an_*5+s*4+1.)+.06*np.sin(an_*11+s*9); fp=ph%1.; fold=np.where(fp<.72,s3_(fp/.72)**.8,s3_((1-fp)/.28)); eg=np.sqrt(np.clip(min(s,1-s)/.07,0,1)); RV.append(ring(WY+dip+.0285-.0590*s,.0030+(.0044+.0040*fold+.0022*s)*eg+.0030*s*s))
+RV=np.array(RV); V_=RV.reshape(-1,3); i=np.arange(ns_*240).reshape(ns_,240); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); tn_=tnorm(V_,tri(f)); 
+if (tn_*(V_-V_.mean(0))*[1,0,1]).sum()<0: f=f[:,::-1]; tn_=tnorm(V_,tri(f))
+put(F,V_,tn_,f,np.tile(jb[0],(ns_,1)),np.tile(jb[1],(ns_,1)),[0,.5,2.,0])
+for dy in (.0290,): sweep(G,ring(WY+dip+dy,.0040),.0013,*jb,[0,.5,0,0],6,True)
+waist=ring(WY+dip-.022,.0028); e=ring(WY+dip,.0080); k0_=int(np.argmin(np.abs(an_-.98))); f0=e[k0_]; ft=e[(k0_+3)%240]-e[(k0_-3)%240]; ft[1]=0; ft/=np.linalg.norm(ft); fn_=np.cross(ft,[0,1.,0]); FW=lambda v: ft*v[0]+np.array([0,1.,0])*v[1]+fn_*v[2] # 花束は左の腰骨の上（前で重ねた手に隠れない所）。接線・上・外向きの枠で置く
 jo=(jb[0][:1],jb[1][:1])
 for dx,dy,r_,np_,tn in [(0,.004,.026,6,.0),(.034,-.004,.019,5,.35),(-.031,-.006,.020,5,.7),(.012,-.027,.016,5,.5),(-.014,.029,.014,5,.9),(-.050,.006,.013,5,.2)]:
     c_=f0+FW([dx,dy,.012-abs(dx)*.42]); petalflower(F,c_,FW([dx*9,dy*6+.15,1.]),r_,np_,[0,0,4.,tn],*jo,.42,rng.random()*2); petalflower(F,c_+FW([0,0,r_*.10]),FW([dx*9,dy*6+.15,1.]),r_*.62,np_,[0,0,4.,tn+.05],*jo,.75,.5+rng.random())
@@ -140,13 +145,13 @@ sk=cKDTree(D['Y']); SN=D['N']; skw=(D['ji'],D['jw'])
 def skin_pt(P_,off):
     d,i=sk.query(P_,k=5); w=1/(d+1e-3)**2; w/=w.sum(1,keepdims=True); nn=(SN[i]*w[...,None]).sum(1); nn/=np.linalg.norm(nn,axis=1,keepdims=True); s=(((P_[:,None]-D['Y'][i])*SN[i]).sum(-1)*w).sum(1); return P_-nn*(s-off)[:,None],nn,i[:,0]
 an=np.linspace(-np.pi,np.pi,161)[:-1]; nb=J['neck_01']; Pn=np.stack([.066*np.sin(an),nb[1]+.004-.040*np.clip(np.cos(an),0,1)**2.2+.012*np.clip(-np.cos(an),0,1),nb[2]+.004+.060*np.cos(an)],1)
-for _ in range(6): Pn,nn,ii=skin_pt(Pn,.0018); Pn=smoothp(Pn,3,True)
+for _ in range(6): Pn,nn,ii=skin_pt(Pn,.0007); Pn=smoothp(Pn,3,True)
 jj=(D['ji'][ii],D['jw'][ii]); sweep(G,Pn,.0011+.0005*np.sin(np.arange(160)*np.pi/2),*jj,[0,.5,0,0],6,True)
 def gem(m,c,n_,r,el,ji,jw,tone):
     n_=n_/np.linalg.norm(n_); a=np.cross([0,1.,.01],n_); a/=np.linalg.norm(a); b=np.cross(n_,a); an=np.arange(8)*np.pi/4; ring=lambda R,z:c+(a[None]*np.cos(an)[:,None]*R+b[None]*np.sin(an)[:,None]*R*el)+n_*z; P_=np.vstack([ring(r*.55,r*.55),ring(r,r*.18),ring(r*.9,-r*.1),[c+n_*r*.58]]); f=[]
     for k in range(8): j=(k+1)%8; f+=[[24,k,j,j],[k,8+k,8+j,j],[8+k,16+k,16+j,8+j]]
     f=tri(np.array(f)); V_=P_[f].reshape(-1,3); fn=np.repeat(np.cross(V_[1::3]-V_[0::3],V_[2::3]-V_[0::3]),3,0); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12; fl=(fn*(V_-c)).sum(1).mean()<0; put(m,V_,-fn if fl else fn,np.arange(len(V_)).reshape(-1,3)[:,::-1] if fl else np.arange(len(V_)).reshape(-1,3),ji,jw,[0,.5,1.,tone])
-k0=int(np.argmin(np.abs(an))); pc=Pn[k0]; jn=(jj[0][k0:k0+1],jj[1][k0:k0+1]); gem(G,pc+np.array([0,-.0125,.003]),np.array([0,.12,1.]),.0062,1.45,*jn,.0)
+k0=int(np.argmin(np.abs(an))); pc=Pn[k0]; jn=(jj[0][k0:k0+1],jj[1][k0:k0+1]); gem(G,pc+np.array([0,-.0142,.0050]),np.array([0,.12,1.]),.0062,1.45,*jn,.0); a_=np.linspace(0,2*np.pi,17)[:-1]; sweep(G,pc+np.stack([.0006*np.sin(a_),-.0030+.0030*np.cos(a_),.0018+.0020*np.sin(a_)],1),.00055,np.repeat(jn[0],16,0),np.repeat(jn[1],16,0),[0,.5,0,0],5,True) # 丸カン: 鎖と宝石をつなぐ
 for dk,r_ in [(7,.0030),(-7,.0030),(13,.0024),(-13,.0024)]: gem(G,Pn[k0+dk]+nn[k0+dk]*.0012+np.array([0,-.0035,0]),nn[k0+dk],r_,1.1,*jn,.35)
 # --- 耳飾り
 for s in (1,-1):
@@ -183,5 +188,5 @@ cl=np.fromfile('build/cloth_out.f4','f4').reshape(-1,3); out['cloth']=dict(x=cl,
 pet=acc(); PV=[];PA=[];PI=[];nv=0
 for ly,(n_,L_,wd,off,ph_) in enumerate([(8,.66,.43,.009,.0),(8,.47,.38,.021,.5)]):
     for k in range(n_):
-        a=(k+ph_+.5)/n_; Lk=L_*(1+.07*np.sin(k*2.3)); U,V=np.meshgrid(np.linspace(-1,1,25),np.linspace(0,1,40)); w_=np.interp(V,[0,.12,.35,.6,.8,.92,1],[.50,.72,.98,1.,.78,.46,.03])*wd/n_*(1.55 if ly==0 else 1.45); vv=.004+V*Lk; uu=a+U*w_*(1-.10*V); of=off+.010*V+.012*V*(U**2)+.030*np.clip(V-.72,0,1)**1.5+.004*np.cos(U*5)*V; PV.append(np.stack([uu%1,vv,of],-1).reshape(-1,3)); PA.append(np.stack([U*.5+.5,V,np.full_like(U,ly),np.full_like(U,rng.random())],-1).reshape(-1,4)); i=np.arange(1000).reshape(40,25); PI.append(tri(np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4))+nv); nv+=1000
+        a=(k+ph_+.5)/n_; Lk=L_*(1+.07*np.sin(k*2.3)); U,V=np.meshgrid(np.linspace(-1,1,25),np.linspace(0,1,40)); w_=np.interp(V,[0,.12,.35,.6,.8,.92,1],[.80,.84,.98,1.,.78,.46,.03])*wd/n_*(1.55 if ly==0 else 1.45); vv=.004+V*Lk; uu=a+U*w_*(1-.10*V); of=(off+.0050*(k%2))*(.52+.48*s3_(V/.20))+.010*V+.012*V*(U**2)+.030*np.clip(V-.72,0,1)**1.5+.004*np.cos(U*5)*V; PV.append(np.stack([uu%1,vv,of],-1).reshape(-1,3)); PA.append(np.stack([U*.5+.5,V,np.full_like(U,ly),np.full_like(U,rng.random())],-1).reshape(-1,4)); i=np.arange(1000).reshape(40,25); PI.append(tri(np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4))+nv); nv+=1000
 out['petal']=dict(uv=np.vstack(PV),a=np.vstack(PA),i=np.vstack(PI)); print('petal',nv); pickle.dump(out,open('build/dress.pkl','wb'))

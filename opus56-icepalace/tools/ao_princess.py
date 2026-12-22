@@ -13,7 +13,11 @@ nx,ny=(97,33)
 def run(out,p,n,D,R,o): subprocess.run(['build/ao','build/ao_/'+out,w('t.p',p,'f4'),w('t.n',n,'f4'),str(D),str(R),*o],check=True); return np.fromfile('build/ao_/'+out,'f4')
 a=run('o1',d['Y'],d['N'],.09,96,so); b=run('o2',d['Y'],d['N'],.16,96,occ)
 np.save('build/ao_skin.npy',np.column_stack([a*b/np.maximum(a,.02)*0+np.minimum(a,1)*(.35+.65*b),b]))
-so4=[]; occ,keep=so4,occ; O('hl',h['hlock']['p'],h['hlock']['i']); O('hc',h['hcore']['p'],h['hcore']['i']); occ=keep; hs=run('o3',d['Y'],d['N'],.045,96,so4); sk=np.load('build/ao_skin.npy'); sk[:,0]*=.30+.70*np.clip(hs*1.08,0,1); np.save('build/ao_skin.npy',sk) # 髪が肌に落とす、生え際のやわらかい影
+so4=[]; occ,keep=so4,occ; O('hl',h['hlock']['p'],h['hlock']['i']); O('hc',h['hcore']['p'],h['hcore']['i']); occ=keep; hs=run('o3',d['Y'],d['N'],.045,96,so4); sk=np.load('build/ao_skin.npy'); hs=np.clip(hs*1.08,0,1)
+import scipy.sparse as sp_; q_=d['quads']; e_=np.vstack([q_[:,[0,1]],q_[:,[1,2]],q_[:,[2,3]],q_[:,[3,0]]]); A_=sp_.coo_matrix((np.ones(len(e_)*2),(np.r_[e_[:,0],e_[:,1]],np.r_[e_[:,1],e_[:,0]])),shape=(len(hs),)*2).tocsr(); A_.data[:]=1; dg_=np.maximum(np.asarray(A_.sum(1)).ravel(),1); wb_=np.clip((1.41-d['Y'][:,1])/.03,0,1) # 肩と背中では、揺れて離れる髪の遮蔽が染みに見えないようぼかして薄める
+for _ in range(40): hs=hs+(A_@hs/dg_-hs)*.8*wb_
+hs=hs+(1-hs)*.45*wb_
+sk[:,0]*=.30+.70*hs; np.save('build/ao_skin.npy',sk) # 髪が肌に落とす、生え際のやわらかい影
 so3=list(occ); O('hlock',h['hlock']['p'],h['hlock']['i']); O('hcore',h['hcore']['p'],h['hcore']['i'])
 for k in h: h[k]['c']=run('o',h[k]['p'],h[k]['n'],.085,40,occ)[:,None]*h[k].pop('dim',1.) # 束の芯は暗く沈める
 pickle.dump(h,open('build/hair.pkl','wb'))
