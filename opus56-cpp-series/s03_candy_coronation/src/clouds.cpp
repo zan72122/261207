@@ -15,10 +15,12 @@ Grid bake(const std::string&key,const std::vector<vec4>&B,vec3 lo,vec3 hi,float 
       if(d<amp*2.5f){float f=1/(amp*7);d+=amp*(1.15f*fbm(p*f,4,.52f)-.85f*(1-2.0f*sat(worley(p*(f*1.7f)).f1))*.6f);}g.d[((size_t)z*g.ny+y)*g.nx+x]=std::min(1.f,d);}});
   if(FILE*f=fopen(fn.c_str(),"wb")){fwrite(g.d.data(),4,g.d.size(),f);fclose(f);}return g;}
 void cloud(World&w,const char*name,std::shared_ptr<Grid> g,float sig,float edge,float fl,float strand,float hs){Medium m;m.ior=1;m.sigS=sig;m.g=.55f;m.cloud=true;
-  m.dens=[=](vec3 p){float d=g->at(p);if(d>strand*1.2f)return 0.f;if(d<-edge*3.5f)return 1.f;float a=d/fl+1.6f*noise(p*(.32f/fl));float s=noise(vec3(p.x*.55f/fl,a*2.4f,p.z*.55f/fl))+.55f*noise(vec3(p.x*1.4f/fl,a*6.5f+7,p.y*1.1f/fl));d+=strand*s;return smooth(edge*.35f,-edge,d);};
+  m.dens=[=](vec3 p){float d=g->at(p);if(d>strand*1.5f)return 0.f;if(d<-edge*5.f)return 1.f; // floss is wound in layers: noise stretched along the shells of the heap, broken into streaks
+    vec3 q=p*(1/fl);float w1=noise(q*.42f),w2=noise(q*.42f+vec3(31,7,3));float a=d/fl*2.2f+1.9f*w1;vec3 t(q.x*.50f+w2*.8f,a*1.7f,q.z*.50f-w2*.8f);float s=noise(t)+.60f*noise(vec3(t.x*1.7f,a*4.3f+7,t.z*1.7f+q.y*.45f));float hair=1-std::fabs(noise(vec3(q.x*1.6f+q.y*.7f,a*7.5f+2.1f*w2,q.z*1.6f-q.y*.5f)))*2.6f;
+    d+=strand*(1.15f*s-.42f*std::max(0.f,hair));float body=smooth(edge*.15f,-edge*.9f,d);return body*(.55f+.45f*smooth(0,-edge*4.f,d))*(1+.0f*hair);};
   m.alb=[](vec3 p){float t=.5f+.9f*fbm(p*.085f+vec3(3,0,7),2),u=.5f+.9f*fbm(p*.11f+vec3(13,5,1),2);static const vec3 a=oklch(.985f,.012f,5),b=oklch(.982f,.013f,312),c=oklch(.990f,.010f,70);vec3 q=mix(mix(b,a,smooth(.25f,.65f,t)),c,smooth(.55f,.95f,u)*.8f);return vmin(vec3(.9985f),vec3(1)-(vec3(1)-q)*.62f);};
   w.d[name]=w.s.medium(m);Material c;c.kind=MK::DIELECTRIC;c.medium=w.d[name];c.name=name;w.m[name]=w.s.mat(c);
-  vec3 hi=g->lo+vec3(g->nx,g->ny,g->nz)*g->h;float mg=strand*1.2f+hs*.55f;Mesh b=cached(std::string(name)+"_hull3",[&]{SDF f=[&](vec3 p){float d=g->at(p)-mg;vec3 e=vmax(g->lo+vec3(hs*.5f)-p,p-hi+vec3(hs*.5f));return std::max(d,maxc(e));};return meshSDF(f,g->lo-vec3(hs),hi+vec3(hs),hs,1.9f,false);});w.s.add(b,w.M(name));}
+  vec3 hi=g->lo+vec3(g->nx,g->ny,g->nz)*g->h;float mg=strand*1.5f+hs*.55f;Mesh b=cached(std::string(name)+"_hull4",[&]{SDF f=[&](vec3 p){float d=g->at(p)-mg;vec3 e=vmax(g->lo+vec3(hs*.5f)-p,p-hi+vec3(hs*.5f));return std::max(d,maxc(e));};return meshSDF(f,g->lo-vec3(hs),hi+vec3(hs),hs,1.9f,false);});w.s.add(b,w.M(name));}
 }
 void buildClouds(World&w){bool lo=gDetail<.8f;
   {Heap H;Rng r(5);auto P=[&](float x,float y,float z,float R,int l,float fl=.8f){H.puff({x,y,z},R,l,fl);};const vec3 O=CASTLE_O; // --- far field
@@ -26,9 +28,9 @@ void buildClouds(World&w){bool lo=gDetail<.8f;
     P(O.x,O.y-4.5f,O.z,7.5f,1,.5f);P(O.x-7,O.y-4,O.z-1,5.f,1,.5f);P(O.x+7,O.y-4,O.z-1,5.f,1,.5f);P(O.x-10.5f,O.y-1.f,O.z-3,3.4f,2);P(O.x+10.5f,O.y-1.4f,O.z-2.5f,2.8f,2);
     for(int i=0;i<30;i++){float z=mix(-14.f,-58.f,(i/5+r.f(.1f,.9f))/6.f);float hw=-z*.95f+8;float x=mix(-hw,hw,((i%5)+r.f(.1f,.9f))/5.f);float R=r.f(2.6f,4.6f)*(1+(-z)/90);P(x,-4.6f-R*.35f+z*.012f,z,R,1,.55f);} // cloud sea
     P(9.5f,-1.8f,-37.f,4.2f,2,.95f);P(14.5f,-.8f,-40.f,5.6f,2,1.05f);P(20.5f,-2.f,-38.f,4.6f,2,.9f);P(4.5f,-3.f,-39.f,3.2f,2,.8f);P(-31.f,-1.f,-44.f,6.0f,2,1.f);P(-24.f,-2.5f,-46.f,4.4f,2,.9f);P(13.f,4.0f,-42.f,3.4f,2,1.f);
-    auto g=std::make_shared<Grid>(bake("cloudfar4",H.b,{-52,-11,-62},{44,14,-12.5f},lo?.42f:.21f,.62f,.55f));cloud(w,"cloudFar",g,1.55f,.42f,.62f,.26f,lo?1.3f:.9f);}
+    auto g=std::make_shared<Grid>(bake("cloudfar4",H.b,{-52,-11,-62},{44,14,-12.5f},lo?.42f:.21f,.62f,.55f));cloud(w,"cloudFar",g,2.6f,.30f,.62f,.40f,lo?1.3f:.9f);}
   {Heap H;Rng r(9); // --- floss lapping over the rim of the terrace
     for(int i=0;i<34;i++){float az=(-128.f+256.f*i/33.f)*PI/180;float R=r.f(.62f,1.05f);float rr=6.35f+r.f(-.12f,.75f);float up=r.f(-.62f,-.30f)+.45f*smooth(.8f,1.f,std::fabs(std::sin(az)))*r.f(.2f,1.f);H.puff(DAIS_C+vec3(rr*std::sin(az),up-DAIS_C.y,-rr*std::cos(az)),R,2,.75f);}
     for(int i=0;i<26;i++){float az=(-120.f+240.f*i/25.f)*PI/180;float R=r.f(1.3f,2.0f);float rr=8.6f+r.f(-.3f,1.4f);H.puff(DAIS_C+vec3(rr*std::sin(az),-1.75f+r.f(-.3f,.3f)-DAIS_C.y,-rr*std::cos(az)),R,1,.6f);}
-    auto g=std::make_shared<Grid>(bake("cloudnear4",H.b,{-12.4f,-3.6f,-12.3f},{12.4f,1.9f,5.2f},lo?.115f:.058f,.17f,.16f));cloud(w,"cloudNear",g,5.2f,.13f,.19f,.085f,lo?.38f:.26f);}
+    auto g=std::make_shared<Grid>(bake("cloudnear4",H.b,{-12.4f,-3.6f,-12.3f},{12.4f,1.9f,5.2f},lo?.115f:.058f,.17f,.16f));cloud(w,"cloudNear",g,9.f,.080f,.19f,.12f,lo?.38f:.26f);}
 }

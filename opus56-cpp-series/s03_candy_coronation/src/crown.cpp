@@ -3,7 +3,7 @@
 #include "crown.h"
 #include "bodysdf.h"
 const float VINE_TH=50*PI/180; // front-left of her head
-CrownFrame crownFrame(Human&H){H.solve();Xf hd=H.world*H.B[H.b("head")].G;Xf L=xfT({0,7.55f,.36f})*xfR({1,0,0},-7*PI/180)*xfS(10.f);CrownFrame c;c.X=hd*L;c.I=xfInv(c.X);return c;}
+CrownFrame crownFrame(Human&H){H.solve();Xf hd=H.world*H.B[H.b("head")].G;extern vec3 gHeadShift;Xf L=xfT(vec3(0,7.55f,.36f)-gHeadShift)*xfR({1,0,0},-7*PI/180)*xfS(10.f);CrownFrame c;c.X=hd*L;c.I=xfInv(c.X);return c;}
 static const std::vector<vec3> VINE={{.092f,-.002f,0},{.098f,.030f,.004f},{.112f,.060f,.006f},{.139f,.080f,.003f},{.172f,.078f,-.002f},{.196f,.054f,-.004f},{.204f,.022f,-.002f}}; // (radius, height, sideways)
 static vec3 radial(float th,vec3 q){return vec3(std::sin(th)*q.x+std::cos(th)*q.z,q.y,std::cos(th)*q.x-std::sin(th)*q.z);}
 vec3 vineTipLocal(){return radial(VINE_TH,VINE.back());}
@@ -61,7 +61,7 @@ void buildCrown(World&w){Scene&S=w.s;Human&H=princess().H;CrownFrame cf=crownFra
       d*=.92f;}
     for(auto*o:{&vine,&vine2})if(o->box(l)<.03f)d=smin(d,o->d(l),.0024f);else d=std::min(d,o->box(l)*.9f+.002f);for(auto&o:side)if(o.box(l)<.03f)d=smin(d,o.d(l),.0018f);for(auto&o:lv)d=smin(d,leafD(o,l),.0016f);
     return smin(d,dt,.0015f);};
-  Mesh m=cached("crown4",[&]{vec3 c=cf.X.pt({0,.02f,0});vec3 lo=vmin(c-vec3(.175f,.13f,.16f),vec3(pal.x-.04f,thLo,pal.z-.04f)),hi=vmax(c+vec3(.24f,.13f,.24f),tipW+vec3(.03f));Mesh q=meshSDF(f,lo,hi,gDetail<.8f?.00100f:.00050f,1.0f);return q;});
+  Mesh m=cached("crown5",[&]{vec3 c=cf.X.pt({0,.02f,0});vec3 lo=vmin(c-vec3(.175f,.13f,.16f),vec3(pal.x-.04f,thLo,pal.z-.04f)),hi=vmax(c+vec3(.24f,.13f,.24f),tipW+vec3(.03f));Mesh q=meshSDF(f,lo,hi,gDetail<.8f?.00100f:.00050f,1.0f);return q;});
   S.add(m,w.M("bekko"));
   // jewels: fruit-drop cabochons set in the band, sugar pearls on the stalks and flames, tiny air bubbles trapped in the candy
   Mesh cab=lathe({{1e-5f,-.35f},{.62f,-.33f},{.92f,-.20f},{1.f,0},{.93f,.30f},{.72f,.56f},{.40f,.72f},{1e-5f,.78f}},48);const char*jm[4]={"rose","mint","cherry","grape"};std::vector<int> oj;for(auto n:jm)oj.push_back(S.object({Scene::G(cab,w.M(n))}));Spheres pr,bub;

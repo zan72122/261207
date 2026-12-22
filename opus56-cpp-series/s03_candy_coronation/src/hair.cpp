@@ -11,7 +11,8 @@ void VoxSDF::build(const std::vector<vec3>&P,const std::vector<vec3>&N,vec3 l,ve
 const VoxSDF& bodyField(){static VoxSDF*f=nullptr;if(f)return *f;f=new VoxSDF;Human&H=princess().H;PolyMesh pm;pm.P=H.W;int body=H.gid["body"];for(auto&q:H.F)if(q.grp==body){float y=0;for(auto v:q.v)y+=H.P[v].y/q.v.size();if(y>.8f)pm.F.push_back(q.v);}pm=catmullClark(catmullClark(pm));Mesh m=triangulate(pm);std::vector<vec3> P,N;std::vector<char> u(m.P.size(),0);for(auto&t:m.F)for(int k=0;k<3;k++)u[t[k]]=1;for(size_t i=0;i<u.size();i++)if(u[i]){P.push_back(m.P[i]);N.push_back(m.N[i]);}
   vec3 hd=H.world.pt(H.jpos("head"));f->build(P,N,hd-vec3(.36f,.66f,.36f),hd+vec3(.36f,.32f,.36f),.0045f);return *f;}
 struct HeadFrame{Xf X,I;/* rest dm <-> world */};
-static HeadFrame&hf(){static HeadFrame*h=nullptr;if(h)return *h;h=new HeadFrame;Human&H=princess().H;H.solve();h->X=H.world*H.B[H.b("head")].G;h->I=xfInv(h->X);return *h;}
+extern vec3 gHeadShift;
+static HeadFrame&hf(){static HeadFrame*h=nullptr;if(h)return *h;h=new HeadFrame;Human&H=princess().H;H.solve();h->X=H.world*H.B[H.b("head")].G*xfT(-gHeadShift);h->I=xfInv(h->X);return *h;}
 static const vec3 HC(0,7.0f,.30f); // head centre in rest space
 float hairlineY(float phiDeg){static const float a[][2]={{0,7.13f},{18,7.14f},{36,7.07f},{52,6.90f},{64,6.72f},{74,6.52f},{84,6.62f},{96,6.86f},{108,6.80f},{120,6.55f},{138,6.22f},{160,6.05f},{181,6.02f}};int n=13;for(int i=0;i+1<n;i++)if(phiDeg<=a[i+1][0]){float t=(phiDeg-a[i][0])/(a[i+1][0]-a[i][0]);t=t*t*(3-2*t);return mix(a[i][1],a[i+1][1],t);}return a[n-1][1];}
 float scalpMask(vec3 Q){if(Q.y<5.9f)return -1;float ph=std::atan2(std::fabs(Q.x),Q.z-.25f)*180/PI;return Q.y-hairlineY(ph);} // >0 inside, dm
@@ -37,7 +38,7 @@ static void tuckUnderSleeves(std::vector<Curves*> cs){if(gDress.sleeves.empty())
   rtcReleaseScene(sc);rtcReleaseDevice(dv);}
 void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();const VoxSDF&F=bodyField();
   // scalp triangles with rest coordinates
-  PolyMesh pm;pm.P=H.W;pm.V.assign(3,std::vector<float>(H.P.size()));for(size_t i=0;i<H.P.size();i++)for(int c=0;c<3;c++)pm.V[c][i]=H.P[i][c];int body=H.gid["body"];for(auto&f:H.F)if(f.grp==body){bool k=false;for(auto v:f.v)if(H.P[v].y>5.7f&&scalpMask(H.P[v])>-.3f&&!(sampleMask(H.mEars,H.VT[f.t[0]])>.3f))k=true;if(k)pm.F.push_back(f.v);}pm=catmullClark(catmullClark(pm));Mesh sm=triangulate(pm);
+  PolyMesh pm;pm.P=H.W;pm.V.assign(3,std::vector<float>(H.P.size()));for(size_t i=0;i<H.P.size();i++)for(int c=0;c<3;c++)pm.V[c][i]=H.P[i][c]+gHeadShift[c];int body=H.gid["body"];for(auto&f:H.F)if(f.grp==body){bool k=false;for(auto v:f.v)if(H.P[v].y+gHeadShift.y>5.7f&&scalpMask(H.P[v]+gHeadShift)>-.3f&&!(sampleMask(H.mEars,H.VT[f.t[0]])>.3f))k=true;if(k)pm.F.push_back(f.v);}pm=catmullClark(catmullClark(pm));Mesh sm=triangulate(pm);
   std::vector<float> cdf;float A=0;for(auto&f:sm.F){vec3 c(0);for(int k=0;k<3;k++)c+=vec3(pm.V[0][f[k]],pm.V[1][f[k]],pm.V[2][f[k]])/3.f;float a=length(cross(sm.P[f[1]]-sm.P[f[0]],sm.P[f[2]]-sm.P[f[0]]))*.5f;if(scalpMask(c)<-.04f)a=0;A+=a;cdf.push_back(A);}
   auto sample=[&](Rng&r,vec3&p,vec3&n,vec3&Q){while(true){size_t i=std::lower_bound(cdf.begin(),cdf.end(),r.f()*A)-cdf.begin();i=std::min(i,cdf.size()-1);auto&f=sm.F[i];float u=std::sqrt(r.f()),v=r.f();float b0=1-u,b1=u*(1-v),b2=u*v;Q=vec3(0);p=vec3(0);n=vec3(0);float bb[3]={b0,b1,b2};for(int k=0;k<3;k++){Q+=vec3(pm.V[0][f[k]],pm.V[1][f[k]],pm.V[2][f[k]])*bb[k];p+=sm.P[f[k]]*bb[k];n+=sm.N[f[k]]*bb[k];}n=normalize(n);float m=scalpMask(Q)+.05f*noise(Q*9.f)+.03f*noise(Q*26.f);if(m>.16f||r.f()<smooth(-.07f,.16f,m))return;}};
   const int ST=44;const float LEN=.60f;
@@ -54,7 +55,7 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
   // hierarchical: 300 locks -> ~2600 sub-locks -> strands
   struct Sub{int c;vec3 off;float tw;float tone;};std::vector<Sub> sub;Rng rs(99);for(size_t i=0;i<cl.size();i++)for(int k=0;k<9;k++){Sub s;s.c=i;vec2 d=uniDisk({rs.f(),rs.f()});s.off=vec3(d.x,d.y,rs.f());s.tw=rs.f(-1,1);s.tone=rs.f();sub.push_back(s);}
   int NS=int(gDetail<.8f?34000:105000);float rad=gDetail<.8f?.000085f:.000052f;
-  Curves main=cachedC("hair8",[&]{std::vector<Curves> parts(64);pfor(64,[&](size_t b){Rng r(b*1291+17);Curves&C=parts[b];for(int k=0;k<NS/64;k++){vec3 p,n,Q;sample(r,p,n,Q);float lift,fr;params(Q,lift,fr);
+  Curves main=cachedC("hair9",[&]{std::vector<Curves> parts(64);pfor(64,[&](size_t b){Rng r(b*1291+17);Curves&C=parts[b];for(int k=0;k<NS/64;k++){vec3 p,n,Q;sample(r,p,n,Q);float lift,fr;params(Q,lift,fr);
         // nearest lock on the same side of the parting
         int bi=0;float bd=1e9f;for(size_t i=0;i<cl.size();i++){float d=length2(cl[i].p-p)*((cl[i].Q.x>PART)==(Q.x>PART)?1.f:9.f);if(d<bd){bd=d;bi=i;}}Clump&c=cl[bi];Sub&sb=sub[bi*9+r.i(9)];
         bool fly=r.f()<.045f;float len=c.len*r.f(.84f,1.03f)*(fly?r.f(.5f,1.f):1);Path own=march(p,n,Q,len,ST,lift*r.f(.3f,1.35f)+(fly?.004f:0),r,true,c.front);std::vector<vec3> pts;float ph=r.f(0,6.28f),fz=r.f(.5f,1.5f);vec2 jd=uniDisk({r.f(),r.f()});vec3 seed(r.f()*100,r.f()*100,r.f()*100);
@@ -64,11 +65,11 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
           float D=F(x);float mn=.0008f+.0035f*smooth(.02f,.08f,s);if(D<mn&&i>1)x+=F.grad(x)*(mn-D);pts.push_back(x);}
         float tone=sat(.5f*c.tone+.28f*sb.tone+.22f*r.f());C.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),tone);}});Curves o;for(auto&p:parts)o.append(p);return o;});
   // ---- braids: from each temple round to the back of the head, fibres laid along a 3-strand plait
-  Curves br=cachedC("braid7",[&]{Curves o;Rng r(5);for(int sg=-1;sg<=1;sg+=2){std::vector<vec3> ax,nn;std::vector<vec3> key={{.30f,7.46f,.86f},{.62f,7.38f,.56f},{.76f,7.12f,.10f},{.68f,6.96f,-.30f},{.44f,6.86f,-.62f},{.06f,6.80f,-.76f}};
+  Curves br=cachedC("braid8",[&]{Curves o;Rng r(5);for(int sg=-1;sg<=1;sg+=2){std::vector<vec3> ax,nn;std::vector<vec3> key={{.30f,7.46f,.86f},{.62f,7.38f,.56f},{.76f,7.12f,.10f},{.68f,6.96f,-.30f},{.44f,6.86f,-.62f},{.06f,6.80f,-.76f}};
       int n=120;for(int i=0;i<n;i++){vec3 q=catmull(key,i/float(n-1));q.x=q.x*sg+(sg<0?0:0);vec3 p=hfm.X.pt(q);for(int k=0;k<8;k++){float D=F(p);p-=F.grad(p)*(D-mix(.016f,.0315f,smooth(0.f,.20f,i/float(n-1))));}ax.push_back(p);}for(int k=0;k<3;k++){auto q=ax;for(int i=1;i+1<n;i++)ax[i]=(q[i-1]+q[i]*2+q[i+1])*.25f;}
       float L=0;for(int i=1;i<n;i++)L+=length(ax[i]-ax[i-1]);float per=.038f;int NF=gDetail<.8f?900:2600;for(int s=0;s<3;s++)for(int k=0;k<NF;k++){vec2 d=uniDisk({r.f(),r.f()});float tw=r.f(-.3f,.3f);vec3 sd(r.f()*50,r.f()*50,r.f()*50);std::vector<vec3> pts;int M=170;for(int i=0;i<=M;i++){float t=i/float(M);vec3 c=catmull(ax,t),T=normalize(catmull(ax,std::min(1.f,t+.01f))-catmull(ax,std::max(0.f,t-.01f)));vec3 N=F.grad(c);N=normalize(N-T*dot(N,T));vec3 B=cross(T,N);float ph=2*PI*(t*L/per+s/3.f);float sc=.80f*mix(1.f,.80f,t)*smooth(-.03f,.22f,t);float bx=.0125f*std::sin(ph),nz=.0056f*std::sin(2*ph);float a=tw+t*4;vec2 q(d.x*std::cos(a)-d.y*std::sin(a),d.x*std::sin(a)+d.y*std::cos(a));vec3 p=c+(B*(bx+q.x*.0088f)+N*(nz+q.y*.0060f))*sc;p+=vec3(noise(vec3(t*30,0,0)+sd),noise(vec3(t*30,4,0)+sd),noise(vec3(t*30,0,4)+sd))*.0011f;pts.push_back(p);}o.strand(pts,[&](float){return rad*1.05f;},r.f(),.35f+.4f*r.f());}}return o;});
   // ---- side-swept front locks framing the face, curling onto the chest
-  Curves fl=cachedC("flock3",[&]{Curves o;Rng r(1234);const VoxSDF&B=F;struct G{float side;std::vector<vec3> k;float len,ph,wl,amp,R;int n;float tone;};std::vector<G> gs;
+  Curves fl=cachedC("flock4",[&]{Curves o;Rng r(1234);const VoxSDF&B=F;struct G{float side;std::vector<vec3> k;float len,ph,wl,amp,R;int n;float tone;};std::vector<G> gs;
       auto add=[&](float sg,std::vector<vec3> k,float len,float ph,float wl,float amp,float R,float n,float tone){for(auto&q:k)q.x=q.x*sg;gs.push_back({sg,k,len,ph,wl,amp,R,int(n*(gDetail<.8f?360:1100)),tone});};
       for(int sg=-1;sg<=1;sg+=2){float d=sg<0?.02f:0; // key points in head rest space (dm): root, crest, temple, cheekbone, jaw
         add(sg,{{.13f,7.30f,1.02f},{.34f,7.47f,1.05f},{.62f,7.22f,.96f},{.80f,6.86f,.86f},{.83f,6.50f,.80f},{.76f,6.14f,.82f}},.40f,.4f+d*30,.100f,.0105f,.0085f,1.0f,.62f);

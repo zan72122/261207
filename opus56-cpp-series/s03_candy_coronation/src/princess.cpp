@@ -12,10 +12,11 @@ static void armIK(Human&H,const std::string&s,vec3 wristT,vec3 pole,vec3 fd,vec3
   H.solve();auto&U=H.B[H.b("upperarm01"+s)];vec3 S=U.G.pt(U.h),E0=H.B[H.b("lowerarm01"+s)].h,W0=H.B[H.b("wrist"+s)].h,S0=U.h;float l1=length(E0-S0),l2=length(W0-E0);vec3 d=wristT-S;float L=std::min(length(d),(l1+l2)*.995f);d=normalize(d);float ca=clampf((l1*l1+L*L-l2*l2)/(2*l1*L),-1,1);vec3 pp=normalize(pole-d*dot(pole,d));vec3 E=S+d*(l1*ca)+pp*(l1*std::sqrt(1-ca*ca));vec3 W=S+d*L;
   vec3 back(0,0,-1);Xf R1=frameMap(E0-S0,back,E-S,pp),R2=frameMap(W0-E0,back,W-E,pp);H.rotG("upperarm01"+s,R1);H.rotG("upperarm02"+s,R1);H.rotG("lowerarm01"+s,R2);
   HandRest h=handRest(H,s);Xf RH=frameMap(h.fd,h.pn,fd,pn);vec3 ax=normalize(W-E);vec3 a=R2.vec(h.pn),b=RH.vec(h.pn);a=normalize(a-ax*dot(a,ax));b=normalize(b-ax*dot(b,ax));float ang=std::atan2(dot(cross(a,b),ax),dot(a,b));H.rotG("lowerarm01"+s,xfR(ax,ang*.25f)*R2);H.rotG("lowerarm02"+s,xfR(ax,ang*.65f)*R2);H.rotG("wrist"+s,RH);}
+vec3 gHeadShift; // rest-space offset of this head from the canonical one that hair and crown were laid out on (dm)
 static vec3 PALM;vec3 palmPoint(){return PALM;} // where the melting candy lands (world): straight below the tip of the sagging vine
 // free-form sculpting on top of the morph recipe (rest space, dm). Every brush is a smooth weighted move, mirrored left / right.
 static void sculptFace(Human&H,std::map<std::string,float>&x){auto g=[&](const char*n){auto i=x.find(n);return i==x.end()?0.f:i->second;};
-  auto brush=[&](const std::function<vec3(vec3)>&f){pfor(H.P.size(),[&](size_t i){if(H.P[i].y>5.2f)H.P[i]=f(H.P[i]);},512);};
+  auto brush=[&](const std::function<vec3(vec3)>&f){pfor(H.P.size(),[&](size_t i){if(H.P[i].y>4.8f)H.P[i]=f(H.P[i]);},512);};
   auto G3=[](vec3 d,vec3 r){d=d/r;return std::exp(-.5f*dot(d,d));};auto flat=[](float d,float a,float b){return 1-smooth(a,b,d);};
   vec3 eL=H.jc("joint-l-eye");vec3 lip(0);float mx=0;{int n=0;for(auto&f:H.F)if(f.grp==H.gid["body"])for(size_t k=0;k<f.v.size();k++)if(sampleMask(H.mLips,H.VT[f.t[k]])>.5f&&H.P[f.v[k]].z>1.f){lip+=H.P[f.v[k]];mx=std::max(mx,H.P[f.v[k]].x);n++;}lip=lip/float(std::max(1,n));lip.x=0;}
   if(float k=g("eye-scale"))brush([&](vec3 p){for(int s=-1;s<=1;s+=2){vec3 c(s*std::fabs(eL.x),eL.y,eL.z);vec3 d=p-c;float r=length(d*vec3(1,1.15f,.9f));p+=d*(k*flat(r,.155f,.40f));}return p;}); // whole eye (ball, lids) grows, falling off into brow and cheek
@@ -42,10 +43,10 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   auto T=[&](const char*n,float w){H.target(n,w);};auto LR=[&](std::string n,float w){for(const char*s:{"l","r"}){std::string q=n;size_t k=q.find('@');q.replace(k,1,s);H.target(q,w);}};
   // body: slender adult proportions
   T("macro/universal-female-young-averagemuscle-averageweight",.55f);T("macro/universal-female-young-averagemuscle-minweight",.45f);T("macro/caucasian-female-young",.62f);T("macro/asian-female-young",.38f);T("macro/female-young-averagemuscle-averageweight-idealproportions",.55f);
-  T("neck/neck-scale-horiz-decr",.35f);T("neck/neck-scale-vert-incr",.35f);T("neck/measure-neck-circ-decr",.30f);T("torso/measure-waist-circ-decr",.45f);T("torso/measure-shoulder-dist-decr",.25f);LR("hands/@-hand-fingers-length-incr",.35f);LR("hands/@-hand-fingers-diameter-decr",.45f);LR("arms/@-upperarm-fat-decr",.3f);
+  T("neck/neck-scale-horiz-decr",.35f);T("neck/neck-scale-vert-decr",envF("NK",.85f));T("neck/measure-neck-circ-decr",.30f);T("torso/measure-waist-circ-decr",.45f);T("torso/measure-shoulder-dist-decr",.25f);LR("hands/@-hand-fingers-length-incr",.35f);LR("hands/@-hand-fingers-diameter-decr",.45f);LR("arms/@-upperarm-fat-decr",.3f);
   std::map<std::string,float> xp;
   {FILE*f=fopen((gData+"/face.txt").c_str(),"r");if(!f){printf("missing face.txt\n");exit(1);}char ln[256],n[160];float w;while(fgets(ln,256,f)){if(ln[0]=='#'||sscanf(ln,"%159s %f",n,&w)!=2)continue;if(!strncmp(n,"x/",2))xp[n+2]=w;else if(strchr(n,'@'))LR(n,w);else T(n,w);}fclose(f);} // face sculpt: morph recipe kept as data so that it can be tuned without recompiling
-  sculptFace(H,xp);faceMetrics(H);
+  sculptFace(H,xp);faceMetrics(H);{vec3 e=H.jc("joint-l-eye");gHeadShift=vec3(0,6.657f-e.y,1.111f-e.z);printf("head shift %.3f %.3f dm\n",gHeadShift.y,gHeadShift.z);}
   H.rig();
   H.world=xfT(PRINCESS_POS)*xfR({0,1,0},-10*PI/180)*xfS(.1f);
   float ymin=1e9f;for(auto i:H.joint["body"])ymin=std::min(ymin,H.P[i].y);H.world=H.world*xfT({0,-ymin+.45f,0});
@@ -96,7 +97,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     vec3 col=oklch(lab.x,lab.y,lab.z);
     vec3 lipc=oklch(.690f+.03f*fine,.098f,18.f);{float seam=std::exp(-sqr((Q.y-lipC.y-.004f)/.022f));lipc=mix(lipc,oklch(.46f,.105f,18),.55f*seam);};col=mix(col,lipc,lips*.76f);
     nail=smooth(.35f,.65f,nail);vec3 nc=oklch(.775f,.090f,12.f);col=mix(col,nc,nail);
-    {float sm=smooth(-.02f,.14f,scalpMask(Q));col=mix(col,oklch(.50f,.075f,55),.75f*sm);}
+    {float sm=smooth(-.02f,.14f,scalpMask(Q+gHeadShift));col=mix(col,oklch(.50f,.075f,55),.75f*sm);}
     s.base=col;s.sss=true;s.sssW=mix(.60f,.80f,lips);s.sssMfp=mix(vec3(1.55f,.62f,.34f),vec3(1.2f,.4f,.3f),lips)*.001f;
     // --- specular: oilier T-zone, moist lips, lacquered nails
     float tz=sat(nose+G({0,eL.y+.45f,eL.z+.3f},{.25f,.25f,.4f}));s.ior=1.44f;s.spec=1.0f;s.rough=.47f-.05f*tz-.04f*eyeRing-.04f*cheek+.08f*fine;s.coat=.40f+.25f*tz+.20f*sat(cheek);s.coatRough=.30f+.06f*fine;s.coatIor=1.4f;
@@ -115,7 +116,7 @@ static void buildSkin(World&w){Princess&P=princess();Human&H=P.H;
   PolyMesh pm;FVar fv;pm.P=H.W;pm.V.assign(3,std::vector<float>(H.P.size()));for(size_t i=0;i<H.P.size();i++)for(int c=0;c<3;c++)pm.V[c][i]=H.P[i][c];int body=H.gid["body"];
   float cut=H.jc("joint-pelvis").y-.3f;for(auto&f:H.F)if(f.grp==body){float y=0,x=0;for(auto v:f.v){y+=H.P[v].y/f.v.size();x+=std::fabs(H.P[v].x)/f.v.size();}if(y<cut&&x<2.1f)continue;pm.F.push_back(f.v);std::vector<vec2> u;for(auto t:f.t)u.push_back(H.VT[t]);fv.uv.push_back(u);}
   int lv=gDetail<.8f?2:3;for(int l=0;l<lv;l++)pm=catmullClarkFV(pm,fv);
-  {Mesh tm=triangulate(pm);std::vector<float> dz(pm.P.size(),0);pfor(pm.P.size(),[&](size_t i){vec3 Q(pm.V[0][i],pm.V[1][i],pm.V[2][i]);if(Q.y>5.8f&&Q.z>.5f)dz[i]=lidRelief(H,Q);});for(size_t i=0;i<pm.P.size();i++)if(dz[i]!=0)pm.P[i]+=tm.N[i]*(dz[i]*.1f);}
+  {Mesh tm=triangulate(pm);std::vector<float> dz(pm.P.size(),0);pfor(pm.P.size(),[&](size_t i){vec3 Q(pm.V[0][i],pm.V[1][i],pm.V[2][i]);if(Q.y>5.4f&&Q.z>.5f)dz[i]=lidRelief(H,Q);});for(size_t i=0;i<pm.P.size();i++)if(dz[i]!=0)pm.P[i]+=tm.N[i]*(dz[i]*.1f);}
   auto sd=std::make_shared<SkinData>();sd->Q.resize(pm.P.size());for(size_t i=0;i<pm.P.size();i++)sd->Q[i]=vec3(pm.V[0][i],pm.V[1][i],pm.V[2][i]);sd->M.assign(pm.P.size(),vec4());
   for(size_t f=0;f<pm.F.size();f++)for(size_t k=0;k<4;k++){vec2 u=fv.uv[f][k];vec4&m=sd->M[pm.F[f][k]];m.x=std::max(m.x,sampleMask(H.mLips,u));m.y=std::max(m.y,sampleMask(H.mNails,u));m.z=std::max(m.z,sampleMask(H.mLids,u));m.w=std::max(m.w,sampleMask(H.mEars,u));}
   // compact unused verts
@@ -140,7 +141,7 @@ static void buildEyes(World&w){Princess&P=princess();Scene&S=w.s;float R=P.eyeR;
   int ob=S.object({Scene::G(ball,msc),Scene::G(cap,mco)});
   for(int e=0;e<2;e++){vec3 z=P.eyeAxis[e],x=normalize(cross(vec3(0,1,0),z)),y=cross(z,x);S.inst(ob,xfBasis(x,y,z,P.eyeC[e]));}
 }
-static float browArc(float t){static const std::vector<float> k={.206f,.229f,.249f,.262f,.263f,.246f,.212f};return interp(k,t);} // soft arch: highest at two thirds, tail falling back to the level of the head
+static float browArc(float t){static const std::vector<float> k={.218f,.236f,.250f,.257f,.251f,.226f,.183f};return interp(k,t);} // soft arch: highest at two thirds, tail falling back to the level of the head
 static void buildLashes(World&w){Princess&P=princess();Human&H=P.H;Rng r(41);Curves c;
   for(int e=0;e<2;e++){int off=e?125:0;std::vector<vec3> up,lo;for(int i:{14772,14773,14774,14775,14794,14795,14791,14790,14789,14788,14787,14786})up.push_back(H.W[i+off]);for(int i:{14776,14777,14778,14779,14780,14781,14782,14783,14784})lo.push_back(H.W[i+off]);
     vec3 C=P.eyeC[e],fw=P.eyeAxis[e];Xf hd=H.world*H.B[H.b("head")].G;vec3 upv=normalize(hd.vec({0,1,0})),out=normalize(hd.vec({e?-1.f:1.f,0,0})),fwd=normalize(hd.vec({0,0,1}));(void)fw;

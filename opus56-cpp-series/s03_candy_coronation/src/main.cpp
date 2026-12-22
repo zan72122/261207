@@ -7,6 +7,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;const vec
   m["full"]={C({envF("CX",.95f),envF("CY",1.30f),envF("CZ",5.35f)},{envF("AX",-.34f),envF("AY",1.46f),-.5f},envF("CF",37.f),1920,1080,.005f),"全景：戴冠式"};
   m["princess"]={C(P+vec3(.30f,1.38f,3.6f),P+vec3(-.02f,1.02f,0),30,1200,1500,.006f),"プリンセス寄り"};
   m["portrait"]={C(P+vec3(.24f,1.60f,1.75f),P+vec3(.02f,1.545f,.06f),16.5f,1440,1800,.005f),"顔の寄り"};
+  m["crown"]={C(P,P,13.5f,1800,1350,.006f),"溶ける冠の寄り"};
   m["dress"]={C(P+vec3(-.2f,1.2f,3.6f),P+vec3(0,.80f,0),32,1000,1200,0),"dress test"};
   for(const char*n:{"headF","head34","headR","headP","headL"})m[n]=m["portrait"];
   return m;}
@@ -29,6 +30,7 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render",
     else {printf("unknown %s\n",a.c_str());return 1;}}
   mkdir(gCache.c_str(),0755);auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot].c;if(ex>0)c.exposure=ex;
   if(shot.rfind("head",0)==0){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*envF("HD",.022f)+f*(-.01f);float a=shot=="headF"?0:(shot=="headP"?90:(shot=="headL"?-38:(shot=="headR"?60:32)));a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.6f+u*envF("HU",0);c.up=u;c.fov=envF("HF",10.5f);c.w=900;c.h=1000;c.aperture=0;c.focus=1;if(ex<=0)c.exposure=.62f;}
+  if(shot=="portrait"||shot=="crown"){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=hd.vec({0,0,1}),r=hd.vec({1,0,0});f=normalize(vec3(f.x,0,f.z));r=normalize(vec3(r.x,0,r.z));bool po=shot=="portrait";float a=envF("PA",po?16.f:26.f)*PI/180;c.at=cen+vec3(0,envF("PV",po?.012f:.105f),0)+r*envF("PH",po?.026f:.045f);vec3 d=f*std::cos(a)+r*std::sin(a);c.pos=cen+d*(po?1.9f:1.25f)+vec3(0,envF("PU",po?-.03f:.12f),0);c.focus=length(cen+f*(po?.02f:.08f)-c.pos);if(ex<=0)c.exposure=.60f;}
   if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
   if(has("palace"))buildPalace(w);if(has("candy"))buildCandy(w);if(has("castle"))buildCastle(w);if(has("clouds"))buildClouds(w);if(has("chand"))buildChandelier(w);
