@@ -1,9 +1,10 @@
 // cave.cpp — chamber, skylight shafts, floor, pool, boulder, druse carpet, giant selenite beams, crystal clusters
 #include "world.h"
+#include "dressdata.h"
 const vec3 gPrincessAt(-.50f,0,-.06f), gDragonSeat(.235f,.470f,.050f), gCandy(.026f,.808f,.214f);
 const vec3 gSunDir=normalize(vec3(-.85f,.45f,.23f)), gHeroC(-1.40f,1.10f,-1.35f), gHeroHit(-1.36f,1.38f,-1.33f);
 struct Shaft{vec3 at;float r0,r1;};
-static const Shaft SH[]={{gHeroHit,.170f,.175f},{{1.9f,.9f,-4.2f},.20f,.22f},{{.2f,.5f,-5.6f},.17f,.19f},{{2.3f,.2f,-2.2f},.09f,.10f}};
+static const Shaft SH[]={{gHeroHit,.170f,.175f},{{2.7f,.9f,-4.2f},.20f,.22f},{{.2f,.5f,-5.6f},.17f,.19f}};
 static float pool(float x,float z){ // >0 inside the pool
   auto e=[&](float cx,float cz,float a,float b){return 1-std::sqrt(sqr((x-cx)/a)+sqr((z-cz)/b));};float d=std::max(e(.95f,1.02f,1.42f,.60f),e(2.15f,.80f,1.0f,.80f));return d+.16f*noise(vec3(x*1.7f,0,z*1.7f))+.05f*noise(vec3(x*5.f,3,z*5.f));}
 float floorHeight(float x,float z){float n=.05f*noise(vec3(x*.7f,1,z*.7f))+.020f*noise(vec3(x*2.3f,4,z*2.3f))+.006f*noise(vec3(x*7.f,2,z*7.f));float r=std::sqrt(sqr(x)+sqr((z+.2f)*.9f));float calm=1-smooth(.9f,1.9f,r);n*=mix(1.f,.22f,calm);
@@ -33,14 +34,20 @@ void buildCave(World&w){Scene&S=w.s;
         vec3 ax=normalize(n+vec3(r.n(),r.n(),r.n())*.30f);const Mesh&m=lib[r.i(lib.size())];Xf x=xfAlign(p-n*sz*.55f,ax,sz,r.f(0,6.28f));uint32_t v0=o.P.size();vec4 at(hue,r.f(),r.f(),sz);o.append(m,x);o.A.resize(o.P.size());for(size_t v=v0;v<o.P.size();v++)o.A[v]=at;}
       return o;});
   S.add(rock,w.mRock);S.add(dr,w.mDruse);
-  // ---- pebbles and crystal grit on the floor
-  Mesh gr=cached(CK("grit"),[&]{Rng r(23);std::vector<Mesh> lib;for(int k=0;k<8;k++){std::vector<Plane> pl;for(int i=0;i<13;i++)pl.push_back({uniSphere({r.f(),r.f()}),r.f(.62f,1.f)});lib.push_back(convexMesh(pl,.10f));}Mesh o;int N=gDetail<.8f?9000:16000;for(int k=0;k<N;k++){float x=r.f(-2.6f,3.0f),z=r.f(-2.6f,2.9f);float cl=fbm(vec3(x*1.9f,5,z*1.9f),3);if(r.f()>smooth(-.25f,.45f,cl)*.9f+.05f)continue;float s=r.f();s=mix(.0016f,.0105f,s*s*s*s);float y=floorHeight(x,z);if(seatRock({x,y+.01f,z})<.0f)continue;vec4 at(r.f()<.55f?r.f(285,330):r.f()<.6f?r.f(0,40):r.f(190,230),r.f(),r.f(),s);uint32_t v0=o.P.size();o.append(lib[r.i(8)],xfT({x,y+s*.45f,z})*xfR(uniSphere({r.f(),r.f()}),r.f(0,6.28f))*xfS(vec3(s,s*r.f(.55f,.9f),s*r.f(.7f,1.f))));o.A.resize(o.P.size());for(size_t v=v0;v<o.P.size();v++)o.A[v]=at;}return o;});
-  S.add(gr,w.mGravel);
   // ---- pool: closed water body, top at WATER_Y
   {int nx=220,nz=140;float x0=-1.4f,x1=3.6f,z0=-.1f,z1=2.7f;Mesh m;auto in=[&](float x,float z){return floorHeight(x,z)<WATER_Y+.03f;};std::vector<int> id((nx+1)*(nz+1),-1);for(int j=0;j<=nz;j++)for(int i=0;i<=nx;i++){float x=mix(x0,x1,i/float(nx)),z=mix(z0,z1,j/float(nz));bool ok=false;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)ok|=in(x+a*(x1-x0)/nx,z+b*(z1-z0)/nz);if(ok){id[j*(nx+1)+i]=m.P.size();m.P.push_back({x,WATER_Y,z});m.N.push_back({0,1,0});}}
     int top=m.P.size();for(int i=0;i<top;i++){vec3 p=m.P[i];m.P.push_back({p.x,-.62f,p.z});m.N.push_back({0,-1,0});}
     for(int j=0;j<nz;j++)for(int i=0;i<nx;i++){int a=id[j*(nx+1)+i],b=id[j*(nx+1)+i+1],c=id[(j+1)*(nx+1)+i+1],d=id[(j+1)*(nx+1)+i];if(a<0||b<0||c<0||d<0)continue;m.quad(a,d,c,b);m.quad(a+top,b+top,c+top,d+top);}
     S.add(m,w.mWater);}
+}
+// loose crystal grit; built after the dress so that nothing lies on top of the train
+void buildGrit(World&w){Scene&S=w.s;
+  const float g0=-3.f,gs=.02f;const int GN=320;std::vector<uint8_t> foot(GN*GN,0);
+  for(const Mesh*m:{&gDress.tulle,&gDress.skirt})for(auto&p:m->P)if(p.y<floorHeight(p.x,p.z)+.16f){int a=(p.x-g0)/gs,b=(p.z-g0)/gs;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){int u=a+i,v=b+j;if(u>=0&&v>=0&&u<GN&&v<GN)foot[v*GN+u]=1;}}
+  auto cov=[&](float x,float z){int u=(x-g0)/gs,v=(z-g0)/gs;return u>=0&&v>=0&&u<GN&&v<GN&&foot[v*GN+u];};
+  // ---- pebbles and crystal grit on the floor
+  Mesh gr=cached(CK("grit")+poseKey(),[&]{Rng r(23);std::vector<Mesh> lib;for(int k=0;k<8;k++){std::vector<Plane> pl;for(int i=0;i<13;i++)pl.push_back({uniSphere({r.f(),r.f()}),r.f(.62f,1.f)});lib.push_back(convexMesh(pl,.10f));}Mesh o;int N=gDetail<.8f?9000:16000;for(int k=0;k<N;k++){float x=r.f(-2.6f,3.0f),z=r.f(-2.6f,2.9f);float cl=fbm(vec3(x*1.9f,5,z*1.9f),3);if(r.f()>smooth(-.25f,.45f,cl)*.9f+.05f)continue;float s=r.f();s=mix(.0016f,.0105f,s*s*s*s);float y=floorHeight(x,z);if(seatRock({x,y+.01f,z})<.0f||cov(x,z))continue;vec4 at(r.f()<.55f?r.f(285,330):r.f()<.6f?r.f(0,40):r.f(190,230),r.f(),r.f(),s);uint32_t v0=o.P.size();o.append(lib[r.i(8)],xfT({x,y+s*.45f,z})*xfR(uniSphere({r.f(),r.f()}),r.f(0,6.28f))*xfS(vec3(s,s*r.f(.55f,.9f),s*r.f(.7f,1.f))));o.A.resize(o.P.size());for(size_t v=v0;v<o.P.size();v++)o.A[v]=at;}return o;});
+  S.add(gr,w.mGravel);
 }
 static int crystalObj(World&w,float LperR,uint32_t seed,int mat,bool sel=false){Mesh m=sel?seleniteMesh(1,1/LperR,seed,.020f/LperR):quartzMesh(1,1/LperR,seed,.045f/LperR);return w.s.object({Scene::G(m,mat)});}
 void buildCrystals(World&w){Scene&S=w.s;Rng r(3);

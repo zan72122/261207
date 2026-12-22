@@ -35,7 +35,7 @@ void buildMaterials(World&w){Scene&s=w.s;
       s.rough=.012f+.16f*smooth(.25f,.8f,patch)*frostK;s.frost=frostK*sat(.85f*smooth(.24f,-.02f,y)+.30f*smooth(.30f,.75f,patch));
       if(s.sh)return;s.base=frostCol;s.spec=.6f;s.trans=frostCol*.35f;};return s.mat(m);};
   w.mQuartz=crystal("quartz",w.dQuartz,oklch(.92f,.018f,280),.45f,.25f,true);
-  w.mHero=crystal("heroQuartz",w.dHero,oklch(.93f,.015f,260),.05f,.02f,true);
+  w.mHero=crystal("heroQuartz",w.dHero,oklch(.93f,.015f,260),.03f,.02f,true);
   w.mAmethyst=crystal("amethyst",w.dAmethyst,oklch(.80f,.075f,308),.45f,.22f,false);
   w.mRose=crystal("rose",w.dRose,oklch(.88f,.055f,5),.45f,.22f,false);
   w.mAqua=crystal("aqua",w.dAqua,oklch(.90f,.045f,200),.45f,.20f,false);

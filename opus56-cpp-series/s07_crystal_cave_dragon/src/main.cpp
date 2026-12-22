@@ -25,6 +25,8 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   aim(s,{-1.7f,2.3f,2.5f},pair,.50f,.50f,lightcol(E("KC",.040f),62,E("KI",20.f)),.4f);
   // second warm source from the dragon's side (light scattered by the rose crystals)
   aim(s,{1.75f,1.95f,1.75f},face,.42f,.42f,lightcol(.034f,60,E("RI",57.f)),.4f);
+  // a small warm card for the open hand of sweets, which her own sleeve and arm shade from the key
+  aim(s,{1.2f,1.45f,1.9f},{-.09f,.57f,.07f},.22f,.22f,lightcol(.030f,66,E("HI",60.f)),.18f);
   // EYE LIGHT: small bright card placed by the mirror law so that its reflection sits in the upper iris for the close-up camera
   {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;float az=E("LA",8.f)*PI/180,el=E("LE",15.f)*PI/180;aim(s,e+vec3(std::cos(el)*std::cos(az),std::sin(el),std::cos(el)*std::sin(az))*2.1f,e,.27f,.33f,lightcol(.020f,75,E("EI",42.f)),.6f,true);}
   {vec3 e=dragonEyes();aim(s,e+normalize(vec3(E("DLX",-.70f),.43f,.58f))*1.9f,e,.20f,.24f,lightcol(.030f,80,E("DI",70.f)),.6f,true);}
@@ -36,16 +38,15 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   // cool cave fill from the skylight openings, violet from the deep end
   aim(s,{0,4.4f,.6f},{0,0,.3f},1.6f,1.2f,lightcol(.075f,282,E("VI",1.1f)),1);
   aim(s,{.4f,1.9f,6.6f},{0,.9f,0},1.5f,1.0f,lightcol(.070f,300,E("CI",.50f)),1);
-  aim(s,{1.8f,2.4f,-9.6f},{.4f,1.2f,-3.f},1.9f,1.9f,lightcol(.090f,225,E("BI",4.f)),1);
-  aim(s,{-3.1f,3.4f,-5.8f},{-1.f,.6f,-2.f},.8f,.8f,lightcol(.100f,315,E("AI",12.f)),1);
-  aim(s,{3.6f,.9f,-5.2f},{1.f,1.4f,-3.f},.7f,.7f,lightcol(.110f,340,E("PI1",8.f)),1);
   // tall soft strips outside the frame: they add little light but draw long clean reflections down the crystal faces
-  aim(s,{-3.0f,1.5f,1.1f},{-1.4f,1.2f,-1.3f},.16f,1.25f,lightcol(.030f,250,E("ST",10.f)),1);aim(s,{.9f,3.3f,1.6f},{-1.3f,1.3f,-1.3f},.9f,.12f,lightcol(.040f,330,E("ST",10.f)),1);aim(s,{3.3f,1.4f,.9f},{1.4f,.6f,-1.2f},.16f,1.2f,lightcol(.040f,300,E("ST",10.f)),1);
+  aim(s,{-3.0f,1.5f,1.1f},{-1.4f,1.2f,-1.3f},.16f,1.25f,lightcol(.030f,250,E("SH",4.f)),1);aim(s,{.9f,3.3f,1.6f},{-1.3f,1.3f,-1.3f},.9f,.12f,lightcol(.040f,330,E("SH",4.f)),1);aim(s,{3.3f,1.4f,.9f},{1.4f,.6f,-1.2f},.16f,1.2f,lightcol(.040f,300,E("ST",10.f)),1);
   // light that lives inside the crystal clusters
   auto glow=[&](vec3 p,float C,float h,float I){s.pts.push_back({p,.02f,lightcol(C,h,I*E("GI",1.f))});};
+  // deep end of the cave: points, not panels, because a panel would be seen as a hard-edged patch through the clear selenite
+  glow({1.8f,2.6f,-9.2f},.090f,225,E("BI",26.f));glow({-3.0f,3.3f,-5.7f},.100f,315,E("AI",20.f));glow({3.5f,1.0f,-5.2f},.110f,340,E("PI1",7.f));
   glow({1.3f,1.1f,-6.6f},.10f,205,1.6f);glow({-1.0f,.7f,-5.6f},.10f,330,.8f); /* depth */
   glow({gCandy.x-.035f,gCandy.y+.075f,gCandy.z+.085f},.050f,75,.030f); /* a spark of light on the sweet */
-  glow({.02f,.62f,.40f},.045f,60,E("PL",.14f)); /* fills the shadowed palm of sweets */
+  glow({.07f,.70f,.50f},.030f,75,E("PL",.20f)); /* fills the shadowed palm of sweets */
   glow({-1.95f,1.05f,-2.15f},.12f,285,.9f);glow({-1.05f,.55f,-2.05f},.10f,215,.45f); /* behind the clear crystals */
   glow({2.45f,.42f,-1.0f},.13f,312,.55f);glow({-2.35f,.34f,.15f},.13f,300,.40f);glow({1.02f,.10f,-.12f},.06f,190,.035f);glow({1.55f,.28f,-1.75f},.08f,15,.13f);glow({-.95f,.30f,-2.3f},.10f,210,.45f);glow({.35f,.3f,-2.9f},.08f,85,.40f);glow({-3.4f,1.5f,-1.5f},.13f,310,.7f);glow({3.8f,1.9f,-2.3f},.13f,320,.7f);glow({-1.62f,.10f,.95f},.12f,75,.05f);glow({-1.75f,.25f,2.75f},.13f,295,.12f);glow({2.3f,.2f,2.55f},.10f,205,.10f);
   s.env=[](vec3 d){return mix(lightcol(.030f,85,2.5f),lightcol(.050f,245,4.5f),smooth(.1f,.9f,d.y));};
@@ -63,6 +64,7 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";
   if(shot.rfind("head",0)==0){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=shot=="headF"?0:(shot=="headL"?88:38);a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a)*E("HS",1.f))*1.1f;c.up=u;c.fov=15.5f;c.w=900;c.h=1000;c.aperture=0;c.focus=1;}
   World w;buildMaterials(w);
   if(has("cave"))buildCave(w);if(has("crys"))buildCrystals(w);if(has("drag"))buildDragon(w);if(has("candy"))buildCandy(w);if(has("prin"))buildPrincess(w,3);else if(has("head"))buildPrincess(w,has("hair")?2:0);
+  if(has("cave"))buildGrit(w);
   lights(w);if(getenv("STUDIO")){extern void studio(Scene&);studio(w.s);}renderScene(w.s,c,o);return 0;}
 // neutral look-dev light box for judging forms (not used in the final pictures)
 void studio(Scene&s){s.quads.clear();s.pts.clear();s.sun.E=vec3(0);s.haze=0;s.volCell=0;vec3 t=(princess().eyeC[0]+princess().eyeC[1])*.5f;Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 f=normalize(hd.vec({0,0,1})),r=normalize(hd.vec({1,0,0})),u=normalize(hd.vec({0,1,0}));aim(s,t+f*1.6f+r*(-1.0f)+u*1.1f,t,.45f,.45f,lightcol(.02f,70,12.f),1);aim(s,t+f*1.2f+r*1.9f+u*.2f,t,.6f,.6f,lightcol(.03f,260,2.2f),1);aim(s,t-f*1.5f+r*.6f+u*1.2f,t,.4f,.4f,lightcol(.02f,80,10.f),1);s.env=[](vec3 d){return lightcol(.02f,270,.35f+.25f*d.y);};}

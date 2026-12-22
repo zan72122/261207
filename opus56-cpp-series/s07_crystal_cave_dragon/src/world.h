@@ -18,7 +18,7 @@ extern const vec3 gHeroC;        // centre of the big clear crystal that splits 
 float floorHeight(float x,float z);   // cave floor
 float seatRock(vec3 p);               // SDF of the boulder the dragon sits on
 float caveSDF(vec3 p);                // <0 inside the rock, >0 in the open chamber
-void buildMaterials(World&w); void buildCave(World&w); void buildCrystals(World&w); void buildDragon(World&w); void buildCandy(World&w); void buildPrincess(World&w,int parts);
+void buildMaterials(World&w); void buildCave(World&w); void buildGrit(World&w); void buildCrystals(World&w); void buildDragon(World&w); void buildCandy(World&w); void buildPrincess(World&w,int parts);
 constexpr float WATER_Y=-.055f;
 // ---- crystal polyhedra
 struct Plane{vec3 n;float d;};
