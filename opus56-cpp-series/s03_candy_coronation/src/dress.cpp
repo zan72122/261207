@@ -53,7 +53,7 @@ static void buildMantle(World&w,const Mesh&skirt){Scene&S=w.s;Human&H=princess()
   const VoxSDF&F=bodyField();for(auto&p:att)for(int k=0;k<16;k++){float d=F(p);p-=F.grad(p)*(d-.012f);}
   // training path on the floor: down her back, then sweeping to her right (camera-left) and forward over the steps
   float fy=DAIS_Y;vec3 B=pt({0,3.6f,-1.0f});std::vector<vec3> path={B,{B.x-.02f,fy+.62f,B.z-.34f},{B.x-.10f,fy+.12f,B.z-.62f},{B.x-.42f,fy+.03f,B.z-.80f},{-.98f,fy+.03f,-.72f},{-1.42f,fy+.03f,-.18f},{-1.62f,fy+.02f,.42f},{-1.66f,fy-.10f,1.02f},{-1.60f,fy-.30f,1.62f}};
-  Mesh m=cached("mantle4",[&]{Cloth c;c.wrap=false;const int NU=96,NV=190;float Ltot=0;{vec3 a=path[0];for(int i=1;i<=400;i++){vec3 b=catmull(path,i/400.f);Ltot+=length(b-a);a=b;}}
+  Mesh m=cached("mantle5",[&]{Cloth c;c.wrap=false;const int NU=96,NV=190;float Ltot=0;{vec3 a=path[0];for(int i=1;i<=400;i++){vec3 b=catmull(path,i/400.f);Ltot+=length(b-a);a=b;}}
       std::vector<float> at;std::vector<vec3> cp;{float L=0;vec3 a=path[0];cp.push_back(a);at.push_back(0);for(int i=1;i<=400;i++){vec3 b=catmull(path,i/400.f);L+=length(b-a);cp.push_back(b);at.push_back(L/Ltot);a=b;}}
       auto arc=[&](float v){size_t k=std::upper_bound(at.begin(),at.end(),v)-at.begin();k=std::clamp<size_t>(k,1,at.size()-1);float t=sat((v-at[k-1])/std::max(1e-6f,at[k]-at[k-1]));return mix(cp[k-1],cp[k],t);};
       auto width=[&](float v){return mix(.62f,1.18f,smooth(0,.45f,v))*mix(1.f,1.12f,smooth(.6f,1.f,v));};
@@ -67,7 +67,13 @@ static void buildMantle(World&w,const Mesh&skirt){Scene&S=w.s;Human&H=princess()
       // fitting: columns that slid inwards over the tiers have length to spare and would lie in flat pleats, so take the surplus out and let it settle again
       for(int f=0;f<3;f++){for(int i=0;i<NU;i++){std::vector<vec3> q(NV);for(int j=0;j<NV;j++)q[j]=c.x[c.id(i,j)];for(int k=0;k<40;k++){auto o=q;for(int j=1;j+1<NV;j++)q[j]=o[j]*.5f+(o[j-1]+o[j+1])*.25f;}float L=0;for(int j=1;j<NV;j++)L+=length(q[j]-q[j-1]);c.lv[i]=std::min(c.lv[i],L*1.008f/(NV-1));}
         auto o=c.lv;for(int i=0;i<NU;i++){float a=0,b=0;for(int k=-4;k<=4;k++){int z=std::clamp(i+k,0,NU-1);a+=o[z];b+=1;}c.lv[i]=a/b;}c.fric=.25f;c.damp=.97f;c.run(24,12);}
-      c.fric=.6f;c=c.up();c.damp=.965f;c.run(gDetail<.8f?14:34,12);if(gDetail>=.8f){c=c.up();c.damp=.95f;c.run(12,12);}return c.mesh();});
+      c.fric=.6f;c=c.up();c.damp=.965f;c.run(gDetail<.8f?14:34,12);if(gDetail>=.8f){c=c.up();c.damp=.95f;c.run(12,12);}
+      // smoothing by hand: pleats that have collapsed on the flat treads are drawn out level; the falls over the risers keep their folds
+      {int nu=c.nu,nv=c.nv;std::vector<float> w(c.x.size());for(size_t i=0;i<w.size();i++){vec3 p=c.x[i];float r=length(vec2(p.x-DAIS_C.x,p.z-DAIS_C.z)),e=1;for(float R:DAIS_R)e=std::min(e,std::fabs(r-R-.035f));w[i]=smooth(.055f,.125f,e)*(1-smooth(.030f,.060f,p.y-floorHeight(p.x,p.z)));}
+        for(int k=0;k<12;k++){auto o=w;for(int j=1;j+1<nv;j++)for(int i=1;i+1<nu;i++)w[c.id(i,j)]=.25f*(o[c.id(i-1,j)]+o[c.id(i+1,j)]+o[c.id(i,j-1)]+o[c.id(i,j+1)]);}
+        int IT=gDetail>=.8f?700:180;for(int k=0;k<IT;k++){auto o=c.x;pfor(nv-2,[&](size_t q){int j=q+1;for(int i=0;i<nu;i++){size_t n=c.id(i,j);if(w[n]<.002f||c.inv[n]==0)continue;vec3 a=(i==0||i==nu-1)?(o[c.id(i,j-1)]+o[c.id(i,j+1)])*.5f:(o[c.id(i-1,j)]+o[c.id(i+1,j)]+o[c.id(i,j-1)]+o[c.id(i,j+1)])*.25f;c.x[n]=mix(o[n],a,.92f*w[n]);}},8);
+          if(k%10==9||k==IT-1)for(auto&p:c.x){float top=floorHeight(p.x,p.z)+.0062f;if(p.y<top&&p.y>top-.03f&&daisSDF(p)<.0062f)p.y=top;}}}
+      return c.mesh();});
   rtcReleaseScene(sc);rtcReleaseDevice(dv);(void)skirt;
   Material v;v.name="velvet";v.eval=[](const Hit&h,Surf&s){vec3 p=h.p;float n=fbm(p*9.f,3),nap=fbm(p*vec3(26,26,26),2);bool lining=dot(h.ng,h.wo)>0;if(lining){s.base=oklch(.90f,.035f,40);s.rough=.35f;s.sheen=oklch(.95f,.02f,40)*.2f;s.aniso=.5f;return;}s.base=oklch(.40f+.035f*n+.02f*nap,.155f,14);s.rough=.75f;s.spec=.35f;s.sheen=oklch(.74f,.150f,8)*(.95f+.4f*nap);s.sheenRough=.30f;if(h.pix<.0008f)s.n=bump(h.ns,p,.0006f,[](vec3 q){return .00010f*fbm(q*900.f,2);});
       // piped golden icing motif near the border
