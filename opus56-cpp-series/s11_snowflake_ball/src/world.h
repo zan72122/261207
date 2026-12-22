@@ -2,7 +2,7 @@
 #pragma once
 #include "geom.h"
 struct World { Scene s;
-  int mIce,mFrostIce,mFlake,mRose,mCrystal,mGem,mSnowWall,mVault,mFloor,mMountain,mSilver,mGold,mPearl,mLamp,mFlame,mWax,mBubble,mCrack;
+  int mIce,mFrostIce,mFlake,mRose,mCrystal,mGem,mSnowWall,mVault,mFloor,mMountain,mSilver,mGold,mPearl,mLamp,mFlame,mWax,mLantern,mBubble,mCrack;
   int dIce,dFlake,dCrystal,dAir,dGem; std::vector<int> flakes; /* unit-radius grown crystals (object ids), all different */ };
 void buildMaterials(World&w); void buildFlakes(World&w); void buildHall(World&w); void buildChandeliers(World&w); void buildPrincess(World&w,int parts);
 // hexagonal ballroom: centre, apothem, circumradius

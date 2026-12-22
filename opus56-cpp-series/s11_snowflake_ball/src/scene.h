@@ -23,7 +23,7 @@ struct Curves { std::vector<vec4> P; std::vector<uint32_t> I; std::vector<vec4> 
 struct Spheres { std::vector<vec4> P; };
 
 struct Hit { vec3 p,ng,ns,po,no; vec3 wo; vec2 uv; vec4 A; vec3 T; vec3 bary; float t=INF,u=0,v=0,radius=0; int mat=-1; uint32_t geom=0,prim=0,inst=~0u; vec4 ia; bool curve=false; float pix=0; /*footprint*/ };
-struct Surf { vec3 base{.5f},emit{0},specTint{1},sheen{0},trans{0},alphaTint{1},sssMfp{0}; float rough=.5f,spec=1,ior=1.5f,metal=0,aniso=0,sheenRough=.35f,coat=0,coatRough=.08f,coatIor=1.5f,alpha=1,frost=0,sssW=1; bool sss=false,nee=false,sh=false;/*sh: only transmittance/frost needed*/ vec3 n,T;
+struct Surf { vec3 base{.5f},emit{0},specTint{1},sheen{0},trans{0},alphaTint{1},sssMfp{0}; float rough=.5f,spec=1,ior=1.5f,metal=0,aniso=0,sheenRough=.35f,coat=0,coatRough=.08f,coatIor=1.5f,alpha=1,frost=0,sssW=1; bool sss=false,nee=false,sh=false,mirror=false;/*mirror: invisible light cards light it but never show in it*//*sh: only transmittance/frost needed*/ vec3 n,T;
   vec3 hairSigma{0}; float hairBm=.3f,hairBn=.3f; };
 enum class MK { SURFACE, DIELECTRIC, HAIR };
 struct Medium { vec3 sigA{0}; float sigS=0,g=0,ior=1.31f,disp=0; std::function<float(vec3)> dens; /*0..1 multiplier*/ };
@@ -37,7 +37,7 @@ struct Object { std::vector<std::shared_ptr<Geo>> g; RTCScene rs=nullptr; };
 struct Instance { int obj; Xf x,inv; vec4 a; };
 struct Scene {
   std::vector<Material> mats; std::vector<Medium> media; std::vector<std::shared_ptr<Geo>> geos; std::vector<Object> objs; std::vector<Instance> insts;
-  std::vector<QuadLight> quads; std::vector<PointLight> pts; Sun sun; std::function<vec3(vec3)> env; float haze=0; vec3 hazeCol{1}; float hazeTop=20; std::function<float(vec3)> hazeDens;
+  std::vector<QuadLight> quads; std::vector<PointLight> pts; Sun sun; std::function<vec3(vec3)> env; std::function<float(vec3)> sunFlag; /* film-style flag: dims the moon where it is unwanted */ float haze=0; vec3 hazeCol{1}; float hazeTop=20; std::function<float(vec3)> hazeDens;
   std::vector<std::pair<vec3,float>> causticTargets; float causticY=-1e9f;
   int mat(const Material&m){mats.push_back(m);return mats.size()-1;} int medium(const Medium&m){media.push_back(m);return media.size()-1;}
   static std::shared_ptr<Geo> G(Mesh m,int mat){auto g=std::make_shared<Geo>();g->mesh=std::move(m);g->mat=mat;return g;}

@@ -7,10 +7,10 @@ static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.68f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
   auto foc=[](Camera c,vec3 f){c.focus=dot(f-c.pos,normalize(c.at-c.pos));return c;};const vec3 fc(-.10f,1.56f,.10f);
-  m["full"]={foc(C({E("FX",.05f),E("FY",1.08f),E("FZ",5.55f)},{E("FA",.12f),E("FB",2.0f),0},E("FF",51.f),1920,1200,.007f),fc),"全景"};
-  m["poster"]={foc(C({.0f,.92f,6.5f},{.05f,2.55f,0},62,1200,1800,.007f),fc),"縦の全景"};
+  m["full"]={foc(C({E("FX",.05f),E("FY",1.08f),E("FZ",5.25f)},{E("FA",.12f),E("FB",1.53f),0},E("FF",59.f),1920,1200,.007f),fc),"全景"};
+  m["poster"]={foc(C({.0f,.92f,6.2f},{.05f,1.26f,0},72.5f,1200,1800,.007f),fc),"縦の全景"};
   m["princess"]={foc(C({-.55f,1.28f,3.9f},{.05f,1.02f,0},31.5f,1200,1500,.008f),fc),"プリンセス全身"};
-  m["portrait"]={foc(C({E("PX",-.42f),E("PY",1.52f),E("PZ",1.75f)},{E("PA",-.045f),E("PB",1.535f),.06f},E("PF",17.f),1440,1800,E("PAP",.0020f),E("PEX",.52f)),fc+vec3(-.03f,.02f,.06f)),"顔の寄り"};
+  m["portrait"]={foc(C({E("PX",-.42f),E("PY",1.52f),E("PZ",1.75f)},{E("PA",-.045f),E("PB",1.535f),.06f},E("PF",17.f),1440,1800,E("PAP",.0014f),E("PEX",.52f)),fc+vec3(-.03f,.02f,.06f)),"顔の寄り"};
   m["crystal"]={C({E("CX",-.75f),E("CY",2.75f),E("CZ",2.0f)},{E("CA",.30f),E("CB",4.35f),-2.55f},E("CF",42.f),1600,1200,.006f),"結晶のシャンデリア"};
   m["floor"]={C({-1.5f,.62f,2.6f},{.15f,.10f,.25f},32,1600,1100,.006f),"裾と氷の床"};
   for(const char*n:{"headF","head34","headL","headR","eyes"})m[n]=m["portrait"];
@@ -33,7 +33,7 @@ static void lights(World&w){Scene&s=w.s;
   aim({2.6f,3.4f,6.0f},{0,1.2f,0},2.0f,1.5f,lightcol(.050f,282,E("CI",.45f)),1.f);
   aim(HALLC+vec3(0,9.6f,0),HALLC+vec3(0,0,.001f),2.6f,2.6f,lightcol(.055f,262,E("VI",.30f)),1.f);
   for(auto&q:s.quads){vec3 c(0,1.3f,-.5f);if(dot(c-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}}
-  {extern const vec3 gCrystalAbovePalm;s.pts.insert(s.pts.begin(),{gCrystalAbovePalm+vec3(.0f,.05f,.06f),.006f,lightcol(.03f,230,E("CPI",.035f))});}
+  {extern const vec3 gCrystalAbovePalm;s.pts.insert(s.pts.begin(),{gCrystalAbovePalm+vec3(-.012f,.0f,.034f),.005f,lightcol(.055f,72,E("CPI",.070f))});s.pts.insert(s.pts.begin(),{gCrystalAbovePalm+vec3(-.05f,.07f,-.06f),.006f,lightcol(.03f,236,E("CPJ",.060f))});}
   // sky: afterglow on the horizon rising through rose and violet to deep blue, first stars
   s.env=[](vec3 d){float y=d.y;float az=std::atan2(d.x,-d.z);float glow=std::exp(-sqr((az+.25f)/1.1f));vec3 a=lightcol(.085f,48,2.3f*(.35f+.65f*glow)),b=lightcol(.085f,12,1.25f*(.45f+.55f*glow)),c=lightcol(.080f,318,.55f),e=lightcol(.085f,268,.16f);
     vec3 k=y<.10f?mix(a,b,smooth(.0f,.10f,y)):(y<.26f?mix(b,c,smooth(.10f,.26f,y)):mix(c,e,smooth(.26f,.62f,y)));float cl=smooth(.0f,.55f,fbm(vec3(d.x*3.f,d.y*16.f,d.z*3.f)+vec3(2,5,1),4))*smooth(.30f,.06f,y)*smooth(.0f,.04f,y);k=mix(k,lightcol(.10f,30,1.7f*(.3f+.7f*glow)),.55f*cl);
@@ -41,6 +41,7 @@ static void lights(World&w){Scene&s=w.s;
     return y<-.01f?lightcol(.05f,270,.35f):k;};
   // dust shows only the shaft that enters through the left-back window: one clean beam instead of three overlapping ones
   {vec3 sd=s.sun.dir;s.hazeDens=[sd](vec3 p){vec3 q=p-HALLC;vec3 n(-std::sin(PI/3),0,-std::cos(PI/3)),t(std::cos(PI/3),0,-std::sin(PI/3));float k=(HAP-dot(q,n))/dot(sd,n);return smooth(3.3f,2.7f,std::fabs(dot(q+sd*k,t)))*smooth(0.f,2.2f,HAP-dot(q,n));};}
+  s.sunFlag=[](vec3 p){vec3 q=p-vec3(0,1.46f,.04f);float d=length(q*vec3(1,.95f,1));return mix(.10f,1.f,smooth(.36f,.62f,d));}; // the moon is flagged off her face and hair
   s.haze=E("HZ",.017f);s.hazeCol=oklch(.95f,.02f,262);
 }
 int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};
