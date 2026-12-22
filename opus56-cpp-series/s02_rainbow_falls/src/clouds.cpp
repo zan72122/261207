@@ -25,12 +25,12 @@ void buildClouds(World&w){Scene&S=w.s;
       for(int k=0;k<46;k++){float u=r.f(),x=FALL_X+FALL_W*1.12f*(u-.5f),z=FALL_Z+r.f(.15f,1.45f);float rad=r.f(.16f,.40f)*(1-.25f*std::fabs(u*2-1));put(x,z,rad,rad*r.f(.1f,.9f)+.1f*r.f(),u,1.f);}
       auto fog=[&](vec3 p){float b=bank(p.x,p.z);if(b<=0&&p.y>.3f)return 0.f;float t=std::max(0.f,p.y)/(.10f+.22f*b);float n1=fbm(vec3(p.x*1.7f,p.y*3.5f,p.z*1.7f)+vec3(5),3);float sk=std::exp(-sqr(std::max(0.f,p.y)/.055f))*smooth(.02f,.75f,b)*(.030f+.075f*std::max(0.f,n1+.25f));return sat((.012f+.030f*n1)*(.10f+b)*std::exp(-t*t)+sk);};
       raster(*v,ps,.017f,4.6f,.100f,fog,[](vec3 p){return smooth(-.03f,.02f,p.y);});saveVol("near9",*v);}
-    v->pal=1;S.vols.push_back(v);}
+    v->pal=1;v->g=envF("NG",.52f);S.vols.push_back(v);} // less forward bias than real droplets: light turns round sooner, so small billows keep their own shading
   {auto v=std::make_shared<VolGrid>();if(!loadVol("far2",*v)){v->alloc("far2",{-75,2,-105},{75,46,-52},gDetail<.8f?.70f:.36f);v->smax=2.4f;v->g=.82f;Rng r(33);std::vector<Puff> ps;
       auto tower=[&](float x,float z,float y,float s){int n=5+r.i(4);for(int k=0;k<n;k++){float a=r.f(-1,1);Puff p{{x+a*s*1.7f,y+r.f(0,.55f)*s*(1-std::fabs(a)),z+r.f(-.5f,.5f)*s},s*r.f(.45f,.85f)*(1-.4f*std::fabs(a)),r.f(),.0f};grow(ps,p,r,2,.8f);}};
       tower(30,-80,15,8.5f);tower(52,-85,17,10);tower(8,-90,17,7);tower(-14,-88,20,6.5f);tower(-42,-84,22,8);tower(66,-78,12,8);tower(-62,-90,18,9);
       raster(*v,ps,.42f,.17f,2.5f,nullptr,[](vec3 p){return smooth(9.f,13.f,p.y+2.f*noise(p*.1f));});saveVol("far2",*v);}
-    v->white=albedoFromReflect(oklch(.865f,.030f,45));S.vols.push_back(v);}
+    v->g=envF("FG",.55f);v->smax=envF("FS",4.5f);v->white=albedoFromReflect(oklch(.930f,.020f,30));S.vols.push_back(v);}
   // fine spray filling the basin: this is where the rainbow lives
   S.spray=[](vec3 p){if(p.y<0||p.y>7.5f)return 0.f;float d=length(vec2((p.x-FALL_X)*.55f,p.z-(FALL_Z+1.2f)));float f=std::exp(-d/2.2f)*std::exp(-p.y/2.4f)*1.3f;float gen=.50f*smooth(1.2f,-3.5f,p.z)*std::exp(-sqr(p.y/4.6f))*(1+.55f*fbm(p*.7f+vec3(2),2));return f+gen;};S.sprayK=envF("SPR",.050f);
 }
