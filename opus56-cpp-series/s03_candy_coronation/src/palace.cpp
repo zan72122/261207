@@ -65,7 +65,7 @@ static void columns(World&w){Scene&S=w.s;float h=gDetail<.8f?.013f:.0055f;Mesh b
     for(int L=0;L<2;L++){int n=30-6*L;float sag=.78f-.40f*L;for(int j=1;j<n;j++){float t=j/float(n),x=2*t-1;vec3 q=mix(a,b,.5f+.46f*x)+vec3(0,-.12f-sag*(1-x*x)+.10f*L,0)-out*.05f;float r=.030f+.012f*h01(j,i);if(j%5==0)r*=1.35f;S.inst(j%2?bd[(j*7+i*3+L)%6]:prl,xfT(q)*xfR({0,0,1},h01(j,9)*3)*xfS(vec3(r,r*(j%2?1.f:.7f),r)*(j%2?1.f:.62f)));}}}
 }
 // ------------------------------------------------------------------------------------------------ throne
-static void throne(World&w){Scene&S=w.s;Xf X=xfT({.62f,DAIS_Y,-1.60f})*xfR({0,1,0},-6*PI/180)*xfS(.92f);
+static void throne(World&w){Scene&S=w.s;Xf X=xfT({.66f,DAIS_Y,-1.72f})*xfR({0,1,0},-6*PI/180)*xfS(.85f);
   auto backShape=[](float x,float y){x=std::fabs(x);float w=.335f+.05f*smooth(.6f,1.5f,y);float d=std::max(x-w,-(y-.05f));float top=1.52f+.16f*std::cos(std::min(PI,x/w*PI*1.0f))+.05f*gauss(x-.30f,.07f);return smax(d,y-top,.08f);}; // 2-D outline
   SDF f=[&](vec3 p){float x=std::fabs(p.x);float lean=.10f*smooth(.45f,1.6f,p.y);float z=p.z+.30f+lean;float o=backShape(p.x,p.y);float d=smax(o,std::fabs(z)-.034f,.016f);
     float fr=length(vec2(o+.012f,z-.030f))-.030f;d=smin(d,fr,.012f);float fr2=length(vec2(o+.075f,z-.034f))-.010f;d=smin(d,fr2,.006f); // mouldings

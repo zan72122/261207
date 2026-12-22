@@ -3,7 +3,7 @@
 static vec3 absorb(vec3 T,float d){return {-std::log(T.x)/d,-std::log(T.y)/d,-std::log(T.z)/d};} // transmittance colour T after d metres
 struct Tint{const char*n;float L,C,H;};
 // hard-candy flavours (transmitted colour) ----------------------------------------------------------------
-static const Tint HARD[]={{"bekko",.80f,.150f,74},{"honey",.86f,.120f,82},{"rose",.70f,.170f,8},{"cherry",.58f,.205f,22},{"mint",.84f,.105f,168},{"soda",.80f,.095f,232},{"grape",.66f,.140f,308},{"lemon",.90f,.140f,103},{"orange",.76f,.165f,56},{"clear",.955f,.022f,85}};
+static const Tint HARD[]={{"bekko",.87f,.120f,77},{"honey",.86f,.120f,82},{"rose",.70f,.170f,8},{"cherry",.58f,.205f,22},{"mint",.84f,.105f,168},{"soda",.80f,.095f,232},{"grape",.66f,.140f,308},{"lemon",.90f,.140f,103},{"orange",.76f,.165f,56},{"clear",.955f,.022f,85}};
 static const Tint GUM[]={{"gRed",.60f,.215f,24},{"gOrange",.77f,.170f,66},{"gLemon",.89f,.155f,102},{"gGreen",.72f,.180f,145},{"gPine",.93f,.045f,92},{"gPink",.74f,.150f,2}};
 void buildMaterials(World&w){Scene&s=w.s;
   auto add=[&](const char*n,Material m){m.name=n;w.m[n]=s.mat(m);};

@@ -33,11 +33,11 @@ cheek/@-cheek-bones-incr .25
 cheek/@-cheek-trans-up .20
 ears/@-ear-scale-decr .35
 ears/@-ear-wing-decr .45
-face/mouthSmileLeft .46
-face/mouthSmileRight .43
-face/cheekSquintLeft .12
-face/cheekSquintRight .12
-face/browInnerUp .16
+face/mouthSmileLeft .60
+face/mouthSmileRight .56
+face/cheekSquintLeft .18
+face/cheekSquintRight .18
+face/browInnerUp .05
 face/eyeWideLeft .11
 face/eyeWideRight .11
 head/head-invertedtriangular .25

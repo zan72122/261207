@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
-# Final frames (CPU only; about 10-30 min each on 4 cores). Usage: scripts/render_finals.sh [shot ...]
+# Render the finished stills into shots/. Usage: scripts/render_finals.sh [seconds per shot] [shot ...]
+# Geometry is cached per source revision, so a stale mesh can never reach a final.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-B=./build/icepalace; mkdir -p wip shots cache
-cmake --build build -j >/dev/null  # finals always use the current sources ...
-K=cache/final_$(cat src/* | sha256sum | cut -c1-12)  # ... and geometry built from exactly these sources, never a stale look-dev cache
-run(){ # name shot scale spp
-  $B --cache "$K" --shot "$2" --detail 1 --scale "$3" --spp "$4" --photons 30000000 --photonr .006 --out "wip/final_$1" && cp "wip/final_$1.png" "shots/$1.png"; }
-want(){ [ $# -eq 1 ] && return 0; local n=$1; shift; for a in "$@"; do [ "$a" = "$n" ] && return 0; done; return 1; }
-want full     "$@" && run 01_full      full     1.3334 48
-want princess "$@" && run 02_princess  princess 1.2    52
-want portrait "$@" && run 03_portrait  portrait 1      64
-want touch    "$@" && run 04_touch     touch    1      48
-want melt     "$@" && run 05_melt      melt     1.2    40
-want eyes     "$@" && run 06_eyes      eyes     1      44
-true
+T=${1:-600}; shift || true
+SHOTS=("$@"); [ ${#SHOTS[@]} -eq 0 ] && SHOTS=(full princess portrait crown palm sweets)
+declare -A NAME=([full]=01_full [princess]=02_princess [portrait]=03_portrait [crown]=04_melting_crown [palm]=05_syrup_in_palm [sweets]=06_gummy_guard)
+declare -A PHR=([full]=.014 [princess]=.006 [portrait]=.003 [crown]=.003 [palm]=.0025 [sweets]=.010)
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build build -j"$(nproc)" >/dev/null
+KEY=$(cat src/* data/face.txt | sha1sum | cut -c1-10); C=cache/final_$KEY; mkdir -p "$C" shots wip/final
+find cache -maxdepth 1 -name 'final_*' ! -name "final_$KEY" -exec rm -rf {} +
+for s in "${SHOTS[@]}"; do
+  ./build/candy --shot "$s" --detail 1 --spp 1024 --time "$T" --photons 1.2e7 --photonr "${PHR[$s]}" --cache "$C" --out "wip/final/$s" > "wip/final/$s.log" 2>&1
+  cp "wip/final/$s.png" "shots/${NAME[$s]}.png"; echo "$s: $(tail -1 "wip/final/$s.log")"
+done
