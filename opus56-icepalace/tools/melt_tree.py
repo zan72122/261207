@@ -10,11 +10,13 @@ def solid(p,tris,vx):
     for k in np.unique(k_):
         s=k_==k; u,v=np.meshgrid(np.linspace(0,1,k+1),np.linspace(0,1,k+1)); m=u+v<=1.0001; u,v=u[m],v[m]; q=(A[s][:,None]+(B-A)[s][:,None]*u[None,:,None]+(C-A)[s][:,None]*v[None,:,None]).reshape(-1,3); i=np.clip(((q-lo)/vx).astype(int),0,dim-1); S[i[:,0],i[:,1],i[:,2]]=True
     lb,_=label(~S); return (lb!=lb[0,-1,0]),lo
-def build(p,tris,cut,root,rad,thin=.07,keep=lambda x,y,z:False,no=lambda x,y,z:False,h=.034,vx=.02):
+def build(p,tris,cut,root,rad,thin=.07,keep=lambda x,y,z:False,no=lambda x,y,z:False,lab=None,h=.034,vx=.02):
     V,lo=solid(p,tris,vx); I=np.argwhere(V); P=lo+(I+.5)*vx; s=P[:,1]>cut; I=I[s];P=P[s]; m=len(P); id_=np.full(V.shape,-1); id_[tuple(I.T)]=np.arange(m); a=[];b=[];w=[]
     for d in [(x,y,z) for x in(-1,0,1) for y in(-1,0,1) for z in(-1,0,1) if (x,y,z)>(0,0,0)]:
         J=I+d; ok=((J>=0)&(J<V.shape)).all(1); j=np.full(m,-1); j[ok]=id_[tuple(J[ok].T)]; k=np.where(j>=0)[0]; a.append(k);b.append(j[k]);w.append(np.full(len(k),vx*np.sqrt(np.dot(d,d))))
-    a,b,w=map(np.concatenate,(a,b,w)); A=sp.coo_matrix((np.r_[w,w],(np.r_[a,b],np.r_[b,a])),shape=(m,m)).tocsr(); rt=np.where(np.linalg.norm(P-root,axis=1)<rad)[0]; assert len(rt)>8
+    a,b,w=map(np.concatenate,(a,b,w))
+    if lab is not None: L_=lab(P); e=(L_[a]==L_[b])|(np.minimum(L_[a],L_[b])<0); a,b,w=a[e],b[e],w[e] # 触れ合っているだけの別の部分（尾と後ろ脚）は中身もつながない
+    A=sp.coo_matrix((np.r_[w,w],(np.r_[a,b],np.r_[b,a])),shape=(m,m)).tocsr(); rt=np.where(np.linalg.norm(P-root,axis=1)<rad)[0]; assert len(rt)>8
     G=dijkstra(A,indices=rt,min_only=True); far=~np.isfinite(G); G[far]=0; bi=np.where(G<=0,0,(G/h).astype(int)+1); e=bi[a]==bi[b]
     from scipy.sparse.csgraph import connected_components as CCs; _,lb=CCs(sp.coo_matrix((np.ones(e.sum()),(a[e],b[e])),shape=(m,m)),directed=False); lb[bi==0]=-1; u,nd=np.unique(lb,return_inverse=True); nd=nd+1; M=len(u)+1; R0=1
     cn=np.maximum(np.bincount(nd,minlength=M),1); cen=np.stack([np.bincount(nd,P[:,k],M) for k in range(3)],1)/cn[:,None]; lev=np.zeros(M,int); lev[nd]=bi
@@ -35,6 +37,15 @@ def build(p,tris,cut,root,rad,thin=.07,keep=lambda x,y,z:False,no=lambda x,y,z:F
     big=np.maximum(r,0); kp=((big>thin)|np.array([keep(*c_) for c_ in cen]))&~np.array([no(*c_) for c_ in cen]); kp[:2]=True
     for x in np.argsort(-lev):
         if x>1 and kp[x]: kp[par[x]]=True
+    kp=kp.astype(int); od0=np.argsort(lev,kind='stable')
+    dp_=np.zeros(M,int) # 太い所のただのふくらみ（ももや肩の張り）は枝ではない: 短い枝は胴と一緒に痩せさせる（1点へ吸い込むと星形の皺になる）
+    for x in np.argsort(-lev):
+        if x>1 and not kp[x]: dp_[par[x]]=max(dp_[par[x]],dp_[x]+1)
+    for x in od0:
+        if x>1 and not kp[x] and kp[par[x]] and dp_[x]+1<=3: kp[x]=2
+    for x in od0:
+        if x>1 and kp[par[x]]==2: kp[x]=2
+    kp=kp>0
     Tin=np.zeros(M);Tout=np.zeros(M)
     for x in np.argsort(-lev):
         if x<2 or kp[x]: continue
@@ -105,3 +116,87 @@ def branch_poses(p,node,tb,Q,idx,cut):
         b=root[a]; d=tb[b,:3]-tb[par[b],:3]; o=tb[b,:3]-d/(np.linalg.norm(d)+1e-6)*min(np.linalg.norm(d)*.5,.017); _,i=kt.query(o,k=40); J=A[:,i].mean(1); D=J-J[0]; w=1. if b not in touch else np.clip((tb[a,1]-cut)/max(tb[b,1]-cut,.02),0,1); O[a,:,:3]+=D*w
         if a==b: O[a,:,3:]=J
     return O
+
+def nbr(F,n):
+    e=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); e=np.vstack([e,e[:,::-1]]); W=sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(n,n)).tocsr(); W.data[:]=1; return sp.diags(1/np.maximum(np.asarray(W.sum(1)).ravel(),1))@W
+def soften(s,F,m,near=4,it=60):
+    """切り口のまわりだけ、なめらか版をさらにならす（溶けはじめると、ふちの角が丸くなる）"""
+    W=nbr(F,len(s)); z=m.astype(float)
+    for _ in range(near): z=np.maximum(z,(W@z>0)*.999**1*(z.max()))
+    z=z>0; w=np.where(m,1.,.5)*z; s=s.copy()
+    for _ in range(it): s+=((W@s)-s)*w[:,None]*.7
+    return s
+def split(p,tris,node,f,tb):
+    """溶ける前に触れ合っているだけの別々の部分（尾の先と後ろのひづめ、足先と台、折りたたんだ脚と腹）を切り離す。
+    つながったままだと、離れるときに間の面が引き伸ばされて折り紙のような破片になる。境の三角形は両側に1枚ずつ複製し（溶ける前は完全に重なるので見た目は同じ）、切り口には扇形のふたをする。
+    返り値: src(元の頂点), own(ついて行く相手の頂点), 位置, 三角形, 節, f"""
+    par=tb[:,3].astype(int); kp=tb[:,8]>.5; M=len(tb); dep=np.zeros(M,int); order=np.arange(M)
+    for a in order[2:]: dep[a]=0 if kp[a] else dep[par[a]]+1
+    memo={}
+    def anc(a):
+        o=[a]
+        while a>1 and not kp[a] and len(o)<5: a=par[a]; o.append(a)
+        return o
+    def rel(a,b):
+        if a==b: return True
+        if a>b: a,b=b,a
+        k=(a,b)
+        if k in memo: return memo[k]
+        if a==0: r=bool(kp[b])
+        elif kp[a] and kp[b]: r=True
+        elif kp[a] or kp[b]: r=dep[b if kp[a] else a]<=2
+        else:
+            A,B=anc(a),anc(b); r=any(x==y and i+j<=3 for i,x in enumerate(A) for j,y in enumerate(B)) or dep[a]+dep[b]<=3
+        memo[k]=r; return r
+    T=np.asarray(tris).reshape(-1,3); nt=node[T].astype(int); cand=np.where((nt[:,0]!=nt[:,1])|(nt[:,1]!=nt[:,2]))[0]; cl={}
+    for t in cand:
+        a,b,c=nt[t]; ab,bc,ca=rel(a,b),rel(b,c),rel(c,a); s=ab+bc+ca
+        if s>=2: continue
+        g=[0,1,2]
+        if ab: g=[0,0,1]
+        elif bc: g=[0,1,1]
+        elif ca: g=[0,1,0]
+        cl[t]=g
+    if not cl: return np.arange(len(p)),np.arange(len(p)),p.copy(),T,node.copy(),f.copy()
+    adj={} # よその頂点 v → 相手側の頂点たち
+    for t,g in cl.items():
+        for i in range(3):
+            for j in range(3):
+                if g[i]!=g[j]: adj.setdefault(T[t,i],set()).add(T[t,j])
+    dup={}; src=list(range(len(p))); own=list(range(len(p)))
+    for v,us in adj.items():
+        us=sorted(us); rest=set(us)
+        while rest: # 相手側を、つながりのある組に分ける
+            st=[rest.pop()]; grp=[]
+            while st:
+                u=st.pop(); grp.append(u); mv=[w for w in rest if rel(node[u],node[w])]
+                for w in mv: rest.discard(w); st.append(w)
+            grp=np.array(grp); u=grp[np.argmin(np.linalg.norm(p[grp]-p[v],axis=1))]; i=len(src); src.append(v); own.append(u)
+            for w in grp: dup[(v,w)]=i
+    keep=np.ones(len(T),bool); add=[]
+    for t,g in cl.items():
+        keep[t]=False
+        for c in set(g):
+            mine=[T[t,i] for i in range(3) if g[i]==c]; add.append([T[t,i] if g[i]==c else dup[(T[t,i],mine[0])] if (T[t,i],mine[0]) in dup else T[t,i] for i in range(3)])
+    n0=len(p); add=np.array(add); src=np.array(src); own=np.array(own); P=p[src].copy(); nd=node[own].copy(); ff=f[own].copy()
+    e=np.vstack([add[:,[0,1]],add[:,[1,2]],add[:,[2,0]]]); e=e[(e>=n0).all(1)]; key={(a,b) for a,b in e}; ring=[(a,b) for a,b in key if (b,a) not in key]
+    nx={}; [nx.setdefault(b,[]).append(a) for a,b in ring]; caps=[]; ex_s=[];ex_o=[];ex_p=[];ex_n=[];ex_f=[]; used=set(); nl=0; big=0
+    from scipy.sparse.csgraph import connected_components
+    if ring:
+        R=np.array(ring); u,iv=np.unique(R,return_inverse=True); iv=iv.reshape(R.shape); _,lb=connected_components(sp.coo_matrix((np.ones(len(R)),(iv[:,0],iv[:,1])),shape=(len(u),)*2),directed=False)
+        for k in range(lb.max()+1):
+            vs=u[lb==k]; rg=R[lb[iv[:,0]]==k]
+            if len(rg)<3: continue
+            c=P[vs].mean(0); nn=np.bincount(nd[vs]).argmax(); b=vs[nd[vs]==nn]; j=b[np.argmin(np.linalg.norm(P[b]-c,axis=1))]; n_=len(vs); L=int(np.clip(np.ceil(np.linalg.norm(P[vs]-c,axis=1).max()/.014),1,7)); at={v:q for q,v in enumerate(vs)}; base=len(src)+len(ex_s); ea=np.array([[at[a_],at[b_]] for a_,b_ in rg])
+            for l in range(1,L): # 輪を何重にも内側へ張り、石けん膜のように滑らかな面にする
+                w=l/L
+                for q,v in enumerate(vs): ex_s.append(src[v]);ex_o.append(own[v]);ex_p.append(P[v]*(1-w)+c*w);ex_n.append(nd[v]);ex_f.append(ff[v])
+            i=len(src)+len(ex_s); ex_s.append(src[j]);ex_o.append(own[j]);ex_p.append(c);ex_n.append(nn);ex_f.append(ff[j])
+            lv=lambda l,q: vs[q] if l==0 else base+(l-1)*n_+q
+            for a_,b_ in ea:
+                for l in range(L-1): caps+=[[lv(l,b_),lv(l,a_),lv(l+1,a_)],[lv(l,b_),lv(l+1,a_),lv(l+1,b_)]]
+                caps.append([lv(L-1,b_),lv(L-1,a_),i])
+            nl+=1; big=max(big,np.ptp(P[vs],axis=0).max())
+    src=np.r_[src,ex_s].astype(int); own=np.r_[own,ex_o].astype(int); P=np.vstack([P]+([np.array(ex_p)] if ex_p else [])); nd=np.r_[nd,np.array(ex_n,nd.dtype)]; ff=np.r_[ff,np.array(ex_f,ff.dtype)]; F_=np.vstack([T[keep],add]+([np.array(caps)] if caps else [])); m1=n0+len(dup and set(dup.values())); N_=len(P); W=nbr(F_,N_)
+    for _ in range(160): P[m1:]=(W@P)[m1:]
+    print('  切り離した境の三角形',len(cl),'複製した頂点',len(src)-n0,'ふた',nl,'最大の切り口 %.3f'%big); return src,own,P,F_,nd,ff

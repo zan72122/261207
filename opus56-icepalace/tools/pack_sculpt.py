@@ -1,7 +1,13 @@
 """彫刻3体（形・なめらか版・中軸・厚み・AO・曲率）を量子化して1ファイルに"""
 from pack import *
-from melt_tree import build,poses,branch_poses,ss
+from melt_tree import build,split,soften,poses,branch_poses,ss
 r=load_raw(); P=Pack(); no=lambda x,y,z:False
+TC=np.array([[.715,.480,0],[.785,.505,.004],[.855,.440,.020],[.892,.320,.052],[.905,.195,.110],[.880,.095,.200],[.820,.054,.300],[.725,.036,.385],[.610,.026,.432],[.470,.018,.448]]); LG=[((.47,.25,.165),(.225,.185,.225),.135,.082),((.225,.185,.225),(.560,.088,.292),.080,.048),((.560,.086,.292),(.632,.078,.300),.049,.035),((.575,.060,.300),(.262,.036,.345),.041,.031),((.262,.037,.345),(.150,.036,.353),.036,.036)]
+def tailL(P): # 尾の升か（native/unicorn.h の尾の芯と後ろ脚の骨に、どちらが近いか）。付け根の近くは体の続き(-1)
+    q=np.asarray(P,float)-[0,.665,0]; s=np.linspace(0,9,181); i=np.minimum(s.astype(int),8); c=TC[i]+(TC[i+1]-TC[i])*(s-i)[:,None]; d=np.linalg.norm(q[:,None]-c[None],axis=2); u=s/9; w=.030+.075*ss(u/.55)*(1-.85*ss((u-.6)/.4)); e=d-w; k=e.argmin(1); dT=e[np.arange(len(q)),k]; dL=np.full(len(q),9.)
+    for a,b,r1,r2 in LG:
+        for sg in (1,-1): a_=np.array(a)*[1,1,sg]; d_=np.array(b)*[1,1,sg]-a_; t=np.clip((q-a_)@d_/(d_@d_),0,1); dL=np.minimum(dL,np.linalg.norm(q-a_-t[:,None]*d_,axis=1)-(r1+(r2-r1)*t))
+    L=np.where((dT<dL)&(dT<.05),1,0); return np.where((L==1)&(u[k]<.16),-1,L)
 CF={'unicorn':(.675,(.35,.86,0),.10,.072,lambda x,y,z:x<-.02 and y>1.05,lambda x,y,z:x>.90 or (x<-.10 and y<1.02) or (y<.80 and x>.45)),'swan':(.622,(.02,.86,0),.10,.0,lambda x,y,z:True,no),'lily':(.24,(0,.40,0),.05,.075,no,no)}
 # 溶け姿: 物理どおりだと細い首から先に消えて「首が取れた」形に見えるので、形をたもったまま全体が丸く小さくなり、最後に台の上の丸い粒になる順番にする。s=縮み, sig=丸め, vol=残す体積（縮んだ体積に対する割合）
 def sch(s1,s2,g0,g1,g2,y0,dn,nk=.72): return lambda t:(lambda s:dict(drop=dn*ss((t-.05)/.40),sy=s,sx=s,sz=s,sig=g0+g1*t+g2*ss((t-.45)/.55),vol=(1+.12*ss((t-.5)/.5))*s**3,neck=(y0,1-nk*ss((t-.38)/.56))))(1-s1*ss(t/.7)-s2*ss((t-.4)/.6))
@@ -38,7 +44,8 @@ def flat(n): # 目のくぼみの内張りは、溶ける前に「平らな円�
     r[n+'@o']=ao; r[n+'@f']=f; return P1
 PL={'unicorn':PLu,'swan':PLs,'lily':PLl} # 頭と首（と翼）は氷を厚めに残し、頭でっかちのまま小さくなる
 for n in ['unicorn','swan','lily']:
-    p=r[n+'@p']; FP=flat(n); order,i=reorder(p,r[n+'@i']); P.quant(n+'.p',p[order]); P.index(n+'.i',i); P.snorm(n+'.n',r[n+'@n'][order]); P.quant(n+'.s',r[n+'@s'][order]-p[order],8 if 0 else 16); P.quant(n+'.c',r[n+'@c'][order],16)
-    P.quant(n+'.d',soft(p,r[n+'@d'],.05 if n=='unicorn' else .03)[order][:,None],16); P.quant(n+'.t',r[n+'@t'][order][:,None],8); P.quant(n+'.k',np.column_stack([r[n+'@o'][order],np.clip(r[n+'@f'][order],-.12,.12),r[n+'@y'][order]]),8); nd,f_,tb,vx=build(p[order],np.asarray(i).reshape(-1,3),CF[n][0],np.array(CF[n][1]),*CF[n][2:]); P.raw(n+'.g',nd); P.quant(n+'.f',f_[:,None],8); P.raw(n+'.tb',tb); Q,N_,kx=poses(FP[order],nd,tb,vx,CF[n][0],early(SC[n],TK[n]),K=6,fat=(lambda P,t,f=PL[n],k=TK[n]:f(P,t*k)),hard=HDu if n=='unicorn' else None,nrm=r[n+'@n'][order].astype('f8'),tris=np.asarray(i).reshape(-1,3)); P.raw(n+'.bp',branch_poses(p[order],nd,tb,Q,kx,CF[n][0]).reshape(-1,6)); [P.quant(n+'.q%d'%k,np.round(Q[k][kx]*4096)/4096,16) for k in range(6)]; [P.raw(n+'.m%d'%k,(np.round(np.clip(N_[k][kx],-1,1)*62)*2).astype('i1'),q=127) for k in range(6)]; print(n,len(order),len(i)//3)
+    p=r[n+'@p']; FP=flat(n); order,i=reorder(p,r[n+'@i']); nd,f_,tb,vx=build(p[order],np.asarray(i).reshape(-1,3),CF[n][0],np.array(CF[n][1]),*CF[n][2:],lab=tailL if n=='unicorn' else None)
+    src,own,X_,T_,nd,f_=split(p[order],i,nd,f_,tb); tb[:,7]=0; o2,i=reorder(X_,T_); O0=order; order=O0[src[o2]]; own=O0[own[o2]]; X_=X_[o2]; nd=nd[o2]; f_=f_[o2]; dp=np.linalg.norm(X_-p[order],axis=1)>1e-6; FQ=np.where(dp[:,None],X_,FP[order]); du=own!=order; P.quant(n+'.p',X_); P.index(n+'.i',i); P.snorm(n+'.n',r[n+'@n'][order]); S_=r[n+'@s'][order].astype('f8'); S_[du]=X_[du]; S_=soften(S_,np.asarray(i).reshape(-1,3),du) if du.any() else S_; S_[nd==0]=np.where(du[nd==0][:,None],X_[nd==0],r[n+'@s'][order][nd==0]); P.quant(n+'.s',S_-X_,16); P.quant(n+'.c',r[n+'@c'][own],16)
+    P.quant(n+'.d',soft(p,r[n+'@d'],.05 if n=='unicorn' else .03)[order][:,None],16); P.quant(n+'.t',r[n+'@t'][own][:,None],8); P.quant(n+'.k',np.column_stack([r[n+'@o'][order],np.clip(r[n+'@f'][order],-.12,.12),r[n+'@y'][order]]),8); P.raw(n+'.g',nd); P.quant(n+'.f',f_[:,None],8); P.raw(n+'.tb',tb); Q,N_,kx=poses(FQ,nd,tb,vx,CF[n][0],early(SC[n],TK[n]),K=6,fat=(lambda P,t,f=PL[n],k=TK[n]:f(P,t*k)),hard=HDu if n=='unicorn' else None,nrm=r[n+'@n'][order].astype('f8'),tris=np.asarray(i).reshape(-1,3)); P.raw(n+'.bp',branch_poses(X_,nd,tb,Q,kx,CF[n][0]).reshape(-1,6)); [P.quant(n+'.q%d'%k,np.round(Q[k][kx]*4096)/4096,16) for k in range(6)]; [P.raw(n+'.m%d'%k,(np.round(np.clip(N_[k][kx],-1,1)*62)*2).astype('i1'),q=127) for k in range(6)]; print(n,len(order),len(i)//3)
 P.raw('eyes',r['eyes@e'].astype('f4'))
 P.write('assets/sculpt.bin')
