@@ -2,7 +2,7 @@
 #include "world.h"
 vec3 gSunDir=normalize(vec3(-.68f,.40f,-.61f));
 static vec3 skyBase(vec3 d){ // clear sky radiance
-  static const vec3 zen=lightcol(.135f,254,.46f),mid=lightcol(.112f,246,.82f),hzS=lightcol(.060f,68,2.3f),hzA=lightcol(.040f,330,1.05f);
+  static const vec3 zen=lightcol(.150f,257,.34f),mid=lightcol(.130f,250,.58f),hzS=lightcol(.060f,68,1.9f),hzA=lightcol(.045f,290,.92f);
   float y=std::max(0.f,d.y);float c=dot(d,gSunDir);vec3 h(d.x,0,d.z);h=normalize(h);vec3 sh=normalize(vec3(gSunDir.x,0,gSunDir.z));float az=.5f+.5f*dot(h,sh);
   vec3 hz=mix(hzA,hzS,std::pow(az,2.2f));vec3 s=mix(hz,mid,1-std::exp(-y*5.5f));s=mix(s,zen,smooth(.22f,1.f,y));
   static const vec3 glow=lightcol(.075f,72,1.f);float a=std::acos(clampf(c,-1,1));s+=glow*(1.5f*std::exp(-a*7.f)+.55f*std::exp(-a*2.4f));return s;}
@@ -23,7 +23,7 @@ static vec4 cloudMarch(vec3 d,float jit){ // rgb radiance, a = transmittance
 struct SkyMap{int W,H;std::vector<vec3> c;};static SkyMap gSky;
 static vec3 dirOf(float u,float v){float az=(u-.5f)*2*PI,el=v*v*PI*.5f;return {std::sin(az)*std::cos(el),std::sin(el),-std::cos(az)*std::cos(el)};}
 static vec3 skyLookup(vec3 d){if(d.y<0){d.y=0;d=normalize(d);}float u=std::atan2(d.x,-d.z)/(2*PI)+.5f,v=std::sqrt(std::asin(clampf(d.y,0,1))/(PI*.5f));float x=u*gSky.W-.5f,y=v*(gSky.H-1);int i=(int)std::floor(x),j=std::min(gSky.H-2,(int)y);float a=x-i,b=y-j;auto G=[&](int p,int q){p=(p%gSky.W+gSky.W)%gSky.W;return gSky.c[(size_t)q*gSky.W+p];};return mix(mix(G(i,j),G(i+1,j),a),mix(G(i,j+1),G(i+1,j+1),a),b);}
-void buildSky(World&w){Scene&s=w.s;gSky.W=gDetail<.8f?2048:8192;gSky.H=gDetail<.8f?640:2048;std::string fn=gCache+"/sky4_"+std::to_string(gSky.W)+".bin";
+void buildSky(World&w){Scene&s=w.s;gSky.W=gDetail<.8f?2048:8192;gSky.H=gDetail<.8f?640:2048;std::string fn=gCache+"/sky5_"+std::to_string(gSky.W)+".bin";
   if(FILE*f=fopen(fn.c_str(),"rb")){gSky.c.resize((size_t)gSky.W*gSky.H);size_t n=fread(gSky.c.data(),12,gSky.c.size(),f);fclose(f);if(n!=gSky.c.size())gSky.c.clear();}
   if(gSky.c.empty()){printf("build sky\n");fflush(stdout);gSky.c.resize((size_t)gSky.W*gSky.H);pfor(gSky.H,[&](size_t j){for(int i=0;i<gSky.W;i++){vec3 d=dirOf((i+.5f)/gSky.W,j/float(gSky.H-1));vec4 c=cloudMarch(d,u2f(hashc(i,j)));gSky.c[j*gSky.W+i]=skyBase(d)*c.w+c.xyz();}});if(FILE*f=fopen(fn.c_str(),"wb")){fwrite(gSky.c.data(),12,gSky.c.size(),f);fclose(f);}}
   s.env=skyLookup;s.fogH=420;s.fogBeta=vec3(.00020f,.00027f,.00040f)*1.25f;

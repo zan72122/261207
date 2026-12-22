@@ -8,13 +8,14 @@ struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=1.f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
   m["full"]={C(CAM_POS,CAM_AT,CAM_FOV,1920,1080,.004f),"全景"};
   m["wide180"]={C({0,2.25f,5.9f},{0,2.25f,12.f},60,1600,900,0),"camera-reverse check"};
-  m["princess"]={C(PELVIS+vec3(-1.05f,.83f,4.0f),PELVIS+vec3(-.10f,.42f,.05f),23,1200,1500,.003f),"プリンセス寄り"};
-  m["portrait"]={C(PELVIS+vec3(-.63f,.775f,1.65f),PELVIS+vec3(-.145f,.655f,.07f),17,1440,1800,.004f),"顔の寄り"};
+  m["princess"]={C(BUB_C+vec3(-1.05f,.18f,4.0f),BUB_C+vec3(.0f,.0f,0),25,1600,1600,.003f),"プリンセス寄り"};
+  m["portrait"]={C(PELVIS+vec3(-.63f,.775f,1.65f),PELVIS+vec3(-.105f,.650f,.07f),17,1440,1800,.004f),"顔の寄り"};
+  m["letter"]={C(MAIL_C+vec3(-.27f,.03f,.98f),MAIL_C+vec3(.075f,-.012f,0),24,1800,1200,.010f),"手紙のシャボン玉(薄膜と映り込み)"};m["letter"].c.nearCut=.60f;m["letter"].c.focus=.90f;
   m["post"]={C({-1.4f,2.0f,.2f},{-2.85f,1.75f,-5.5f},26,1200,1000,0),"post-master"};
   m["portrait"].c.nearCut=1.0f;
   for(const char*n:{"headF","head34","headL"})m[n]=m["portrait"];
   return m;}
-static void lights(World&w){Scene&s=w.s;s.sun.dir=gSunDir;s.sun.sinA=.0085f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.062f,68,E("SI",13.f));
+static void lights(World&w){Scene&s=w.s;s.sun.dir=gSunDir;s.sun.sinA=.0085f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.062f,68,E("SI",20.f));
   auto soft=[&](vec3 c,vec3 t,float hx,float hy,vec3 L,float spread){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hx,v*hy,L,false,spread);if(dot(t-c,s.quads.back().n)<0)s.quads.back().n=-s.quads.back().n;};
   const vec3 F=PELVIS+vec3(-.14f,.665f,.07f); // the princess' face
   soft(F+vec3(-1.75f,1.75f,2.2f),F,.62f,.62f,lightcol(.032f,50,E("KI",17.f)),.30f);   // key: a sunlit cloud, camera left
