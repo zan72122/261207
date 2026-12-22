@@ -309,7 +309,7 @@ class Game {
   }
   tickFrame(dt) {
     if (!this.L) this.light(); this.acc += dt; let n = 0; const t0 = performance.now(); while (this.acc >= 1 / 60 - 1e-4 && n < 3) { this.step(); this.acc -= 1 / 60; n++; } if (this.acc > 0.05) this.acc = 0; this.simMs = lerp(this.simMs || 5, performance.now() - t0, 0.05);
-    this.snd.tick(this.baking ? 1 : 0); this.draw();
+    this.snd.tick(this.baking ? 1 : 0); if (n || !this.drawn) { this.draw(); this.drawn = true; }   // 120Hz の画面では動きのあった回だけ描く
     // 重いときは解像度を下げて なめらかさを優先
     if (dt > 0.001) { this.ft = lerp(this.ft, dt * 1000, 0.04); this.fN++; }
     if (this.fN > 90 && this.ft > 21 && !this.qLock && this.scaleQ > 0.5) {

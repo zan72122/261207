@@ -997,7 +997,7 @@ void main(){
         vec4 ht=texture(uHT,dom(p.xy)); 
         vec2 e=vec2(2.6,0.); vec2 gr=vec2(H(p.xy+e.xy)-H(p.xy-e.xy),H(p.xy+e.yx)-H(p.xy-e.yx))/(2.*e.x);
         vec2 e2=vec2(7.,0.); vec2 gr2=vec2(H(p.xy+e2.xy)-H(p.xy-e2.xy),H(p.xy+e2.yx)-H(p.xy-e2.yx))/(2.*e2.x);
-        gr=mix(gr,gr2,.45);
+        float rough=smoothstep(.12,.55,length(gr-gr2)/(1.+length(gr2))); gr=mix(gr,gr2,.45);
         { // 側面は、なめらかな輪郭の場から向きを決める（格子の縞を出さない）
           vec2 e3=vec2(3.,0.); vec2 gS=vec2(texture(uHT,dom(p.xy+e3.xy)).g-texture(uHT,dom(p.xy-e3.xy)).g,texture(uHT,dom(p.xy+e3.yx)).g-texture(uHT,dom(p.xy-e3.yx)).g)/6.; float gl=length(gS);
           if(gl>.004){ vec2 gd=gS/gl; float Hm=max(H(p.xy+gd*9.),p.z+.01), q=clamp(p.z/Hm,.10,1.); gr=mix(gr,gd*min(Hm*sqrt(1.-q*q)/q*gl/.55,7.),smoothstep(.985,.86,q)*.9); } } vec3 N=normalize(vec3(-gr*1.15,1.)); vec3 V=-d; if(dot(N,V)<.02) N=normalize(N+V*(.02-dot(N,V)+.05));
@@ -1007,7 +1007,7 @@ void main(){
         float ao=1.-.55*ht.a; float edge=smoothstep(0.,16.,p.z); ao*=mix(.62,1.,edge);
         float vis=shadow(p+N*3.); vis*=1.-.35*ht.a;
         Esky=mix(Esky,vec3(dot(Esky,vec3(.38,.4,.22)))*vec3(1.12,.98,.92),.75);
-        dough=shadeDough(alb,N,V,Esun,Esky,irr(1,p.xy)*uWf,irr(2,p.xy)*uWl,Lf,vis,p.z,0.,ao,p.xy,1.);
+        dough=shadeDough(alb,N,V,Esun,Esky,irr(1,p.xy)*uWf,irr(2,p.xy)*uWl,Lf,vis,p.z,0.,ao,p.xy,1.-.85*rough);   // 折れ目では映り込みをぼかす
         dough+=alb*ht.b*(.16+.5*pow(1.-sat(dot(N,V)),2.))*(uWd+uWl*.6+vec3(.1));
         cov=al*(1.-(objY<p.y-12.?msk.b:0.));
       }
@@ -1593,7 +1593,7 @@ class Game {
   }
   tickFrame(dt) {
     if (!this.L) this.light(); this.acc += dt; let n = 0; const t0 = performance.now(); while (this.acc >= 1 / 60 - 1e-4 && n < 3) { this.step(); this.acc -= 1 / 60; n++; } if (this.acc > 0.05) this.acc = 0; this.simMs = lerp(this.simMs || 5, performance.now() - t0, 0.05);
-    this.snd.tick(this.baking ? 1 : 0); this.draw();
+    this.snd.tick(this.baking ? 1 : 0); if (n || !this.drawn) { this.draw(); this.drawn = true; }   // 120Hz の画面では動きのあった回だけ描く
     // 重いときは解像度を下げて なめらかさを優先
     if (dt > 0.001) { this.ft = lerp(this.ft, dt * 1000, 0.04); this.fN++; }
     if (this.fN > 90 && this.ft > 21 && !this.qLock && this.scaleQ > 0.5) {
