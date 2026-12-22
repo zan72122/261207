@@ -34,7 +34,7 @@ Fl flora(vec3 p,float shore){
   float gd=smoothstep(.0,.05,shore)*exp(-max(shore-.05,0.)/.13)*.9; if(p.y<.085&&gd>.02){ const float G=.021; vec2 gg=p.xz/G,bb=floor(gg-.5); for(int k=0;k<4;k++){ vec2 id=bb+vec2(k&1,k>>1); vec2 r=h22(id+11.),r2=h22(id+77.); vec2 c=(id+.5+.8*(r-.5))*G; float s=shore; if(h21(id+.3)>gd) continue; float H=(.022+.050*r2.x*r2.x)*smoothstep(.45,.05,s); vec3 o=vec3(p.x-c.x,p.y,p.z-c.y); vec2 l=(r2-.5)*1.3; vec2 z=bez(o,vec3(0,-.01,0),vec3(l.x*.15*H,H*.7,l.y*.15*H),vec3(l.x*H,H,l.y*H)); float d=(z.x-mix(.0011,.0002,z.y))*.85; if(d<f.dO){ f.dO=d; f.id=LEAF; f.q=vec3(z.y,0,r.x); f.m=2.; } } }
   return f; }
 float gWet;
-float water(vec3 p,float shore){ float w=max(p.y+.0135,shore-.07); if(p.y>.03) return max(p.y,shore-.07); vec2 q=p.xz; float r=0.; { float l=length(q-vec2(-.274,-1.248)); r+=.00042*sin(l*120.)*exp(-l*3.); l=length(q-vec2(-.52,-.72)); r+=.00036*sin(l*130.+1.)*exp(-l*5.); l=length(q-vec2(.10,.35)); r+=.00030*sin(l*120.)*exp(-l*5.); }
+float water(vec3 p,float shore){ float w=max(p.y+.0135,shore-.07); if(p.y>.11) return max(p.y+.0135,shore-.07); vec2 q=p.xz; float r=0.; { float l=length(q-vec2(-.274,-1.248)); r+=.00042*sin(l*120.)*exp(-l*3.); l=length(q-vec2(-.52,-.72)); r+=.00036*sin(l*130.+1.)*exp(-l*5.); l=length(q-vec2(.10,.35)); r+=.00030*sin(l*120.)*exp(-l*5.); }
   r+=.00045*vn2(q*vec2(13.,7.)+3.)+.00010*vn2(q*37.); return max(p.y+.0135-r,shore-.07); }
 // 髪飾り: 正面は氷の結晶の宝冠、両脇は三つ編みに咲いた花（氷と春の出会い）
 void crown(vec3 q,inout float gD){

@@ -22,7 +22,7 @@ vec3 petalCol(float ty,float r,float t,float x){
   return a; }
 Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
   Mat M; M.alb=lch(.95,.012,215.); M.rough=.75; M.f0=.02; M.trans=0.; M.metal=0.; M.emi=vec3(0); M.sheen=vec3(0);
-  if(id==SNOW){ M.alb=mix(lch(.965,.010,220.),lch(.935,.022,205.),.5+.5*vn(p*2.1)); if(m<1.5) M.emi=lch(.84,.045,212.)*.15*smoothstep(-.5,2.,p.y); if(m>1.5){ float s=gShore; vec2 wq=p.xz*13.+1.5*vec2(vn2(p.xz*7.),vn2(p.xz*7.+5.)); vec3 wet=lch(.80,.050,196.)*(.80+.55*pow(1.-abs(vn2(wq)),5.)+.25*pow(1.-abs(vn2(wq*1.9+7.)),6.)); M.alb=mix(wet,M.alb,smoothstep(-.02,.10,s)); vec3 moss=mix(lch(.52,.10,130.),lch(.66,.13,122.),.5+.5*vn(p*vec3(31.,1.,31.))); float g=smoothstep(.02,.06,s)*smoothstep(.26,.09,s+.09*vn(p*vec3(9.,1.,9.))); M.alb=mix(M.alb,moss,g*.85); M.rough=mix(.45,.8,smoothstep(0.,.1,s)); } }
+  if(id==SNOW){ M.alb=mix(lch(.965,.010,220.),lch(.935,.022,205.),.5+.5*vn(p*2.1)); if(m<1.5) M.emi=lch(.84,.045,212.)*.15*smoothstep(-.5,2.,p.y); if(m>1.5){ float s=gShore; vec2 wq=p.xz*13.+1.5*vec2(vn2(p.xz*7.),vn2(p.xz*7.+5.)); vec3 wet=lch(.90,.045,196.)*(.72+.75*pow(1.-abs(vn2(wq)),7.)+.45*pow(1.-abs(vn2(wq*1.9+7.)),8.)); M.alb=mix(wet,M.alb,smoothstep(-.02,.10,s)); vec3 moss=mix(lch(.52,.10,130.),lch(.66,.13,122.),.5+.5*vn(p*vec3(31.,1.,31.))); float g=smoothstep(.035,.075,s)*smoothstep(.26,.09,s+.09*vn(p*vec3(9.,1.,9.))); M.alb=mix(M.alb,moss,g*.85); M.rough=mix(.45,.8,smoothstep(0.,.1,s)); } }
   else if(id==CARVED){ M.alb=lch(.93,.030,205.); M.rough=.30; M.f0=.03; M.trans=.25; }
   else if(id==SKIN){ M.rough=.42; M.f0=.028; }
   else if(id==NAIL){ M.alb=lch(.80,.065,20.); M.rough=.16; M.f0=.05; }

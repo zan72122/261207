@@ -7,7 +7,7 @@
 // ============================================================================
 /*SHOTS
 {
- "_": {"uCamP": [0.48, 1.6, 3.7], "uCamT": [0.10, 1.36, -1.6], "uFov": 50, "uRoll": 0, "uAper": 0.002, "uFocus": 4.8, "uExp": 1.6, "uObj": 65535, "uStudio": 0, "uStrand": 0.0016, "uBright": 1.0},
+ "_": {"uCamP": [0.48, 1.6, 3.7], "uCamT": [0.10, 1.36, -1.6], "uFov": 50, "uRoll": 0, "uAper": 0.002, "uFocus": 4.8, "uExp": 1.42, "uObj": 65535, "uStudio": 0, "uStrand": 0.0016, "uBright": 1.0},
  "hall": {},
  "face": {"uCamP": [-0.9111, 1.4182, -0.7272], "uCamT": [0.1916, 1.4843, -1.0531], "uFov": 15, "uRoll": -0.0404, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
  "facefront": {"uCamP": [-0.5597, 1.4239, -0.1845], "uCamT": [0.1916, 1.4843, -1.0531], "uFov": 15, "uRoll": -0.08, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
@@ -448,7 +448,8 @@ float drops(vec3 p){ vec3 q=p-vec3(-.274,0,-1.248); if(q.y>1.17||length(q.xz)>.1
 // 白鳥: 台の上に浮かぶ姿。+x=向き
 const vec3 WO=vec3(1.32,.58,-1.75); const float WS=.98;
 vec3 toSwan(vec3 p){ p-=WO; float a=2.70; float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z)/WS; }
-float swan(vec3 u){ vec3 m=vec3(u.xy,abs(u.z));
+float gQuill;   // 羽根の境目と軸に残る白い彫り跡
+float swan(vec3 u){ gQuill=0.; vec3 m=vec3(u.xy,abs(u.z));
   float d=ell(u-vec3(-.02,.120,0),vec3(.330,.140,.175)); d=smin(d,ell(u-vec3(.20,.150,0),vec3(.150,.135,.125)),.08);
   { vec3 q=u-vec3(-.34,.21,0); q.xy=q.xy*rot2(.50); float t=length(vec3(q.x,q.y*2.6,q.z*1.0))-.135; d=smin(d,t*.55,.06); }   // 尾羽
   vec2 a=bez(u,vec3(.25,.19,0),vec3(.50,.30,0),vec3(.385,.50,0)),b=bez(u,vec3(.385,.50,0),vec3(.270,.70,0),vec3(.420,.735,0));
@@ -460,9 +461,9 @@ float swan(vec3 u){ vec3 m=vec3(u.xy,abs(u.z));
     if(r<.82&&abs(hh)<.34){ hh-=.30*r-.50*r*r; float th=atan(g.y,g.x)+1.25*r-.05;                                   // 0=後ろ π/2=上。先ほど後ろへ反る
       for(int j=0;j<3;j++){ float fj=float(j),N=8.,t0=.38+.10*fj,t1=2.25; float a=(th-t0)/(t1-t0)*N,i0=clamp(floor(a),0.,N-1.); for(int k=0;k<2;k++){ float i=i0; if(k==1){ i+=a-i0-.5>0.?1.:-1.; if(i<0.||i>N-1.) continue; } float f=a-i-.5; float u=(i+.5)/N; float L=mix(.50,.70,sin(PI*min(u*1.05+.15,1.)))*mix(1.,.55,u*u)*(fj<.5?1.:(fj<1.5?.66:.40));
         float w2=2.*abs(f); float tip=L*(1.-.13*pow(min(abs(w2-.15*sign(f)),1.6),2.4)); float e=max((r-tip)*.85,(w2-1.10)*r*(t1-t0)/N*.45); float sh=hh-.010*fj-.0090*(1.-min(w2*w2,1.1))*smoothstep(.10,.30,r)-.010*clamp(f,-.6,.6)*smoothstep(.10,.30,r)+.0035*exp(-pow(f/.07,2.))*smoothstep(.12,.25,r); 
-        W=smin(W,length(vec2(max(e+.004,0.),max(abs(sh)-mix(.013,.006,r/L),0.)))-.0045,.005); } }
+        float wd=length(vec2(max(e+.004,0.),max(abs(sh)-mix(.013,.006,r/L),0.)))-.0045; if(wd<W) gQuill=(1.10*smoothstep(.50,.98,w2)+.8*smoothstep(.12,.02,abs(f))+.5*smoothstep(-.05,-.005,r-tip))*smoothstep(.10,.24,r); W=smin(W,wd,.005); } }
       W=smin(W,ell(m-vec3(.120,.165,.118),vec3(.120,.085,.050))*.9,.050); } else W=max(r-.72,.03); }
-  d=smin(d,W*.62,.022); return d*WS; }
+  gQuill*=smoothstep(.02,.004,W*.62-d); d=smin(d,W*.62,.022); return d*WS; }
 // ------------------------------------------------------------ 5 氷の広間（z に 3m ごとの繰り返し）
 const float XC=3.05,XW=4.75,BAY=3.0,Z0=-.50,ZB=-9.2,ZF=6.6;   // 列柱・外壁・柱間・窓の中心・奥の壁・手前の壁
 const float WW=.80,WS0=2.75,WSILL=.55;                          // 窓: 半幅・起拱点・腰壁
@@ -567,7 +568,7 @@ Fl flora(vec3 p,float shore){
   float gd=smoothstep(.0,.05,shore)*exp(-max(shore-.05,0.)/.13)*.9; if(p.y<.085&&gd>.02){ const float G=.021; vec2 gg=p.xz/G,bb=floor(gg-.5); for(int k=0;k<4;k++){ vec2 id=bb+vec2(k&1,k>>1); vec2 r=h22(id+11.),r2=h22(id+77.); vec2 c=(id+.5+.8*(r-.5))*G; float s=shore; if(h21(id+.3)>gd) continue; float H=(.022+.050*r2.x*r2.x)*smoothstep(.45,.05,s); vec3 o=vec3(p.x-c.x,p.y,p.z-c.y); vec2 l=(r2-.5)*1.3; vec2 z=bez(o,vec3(0,-.01,0),vec3(l.x*.15*H,H*.7,l.y*.15*H),vec3(l.x*H,H,l.y*H)); float d=(z.x-mix(.0011,.0002,z.y))*.85; if(d<f.dO){ f.dO=d; f.id=LEAF; f.q=vec3(z.y,0,r.x); f.m=2.; } } }
   return f; }
 float gWet;
-float water(vec3 p,float shore){ float w=max(p.y+.0135,shore-.07); if(p.y>.03) return max(p.y,shore-.07); vec2 q=p.xz; float r=0.; { float l=length(q-vec2(-.274,-1.248)); r+=.00042*sin(l*120.)*exp(-l*3.); l=length(q-vec2(-.52,-.72)); r+=.00036*sin(l*130.+1.)*exp(-l*5.); l=length(q-vec2(.10,.35)); r+=.00030*sin(l*120.)*exp(-l*5.); }
+float water(vec3 p,float shore){ float w=max(p.y+.0135,shore-.07); if(p.y>.11) return max(p.y+.0135,shore-.07); vec2 q=p.xz; float r=0.; { float l=length(q-vec2(-.274,-1.248)); r+=.00042*sin(l*120.)*exp(-l*3.); l=length(q-vec2(-.52,-.72)); r+=.00036*sin(l*130.+1.)*exp(-l*5.); l=length(q-vec2(.10,.35)); r+=.00030*sin(l*120.)*exp(-l*5.); }
   r+=.00045*vn2(q*vec2(13.,7.)+3.)+.00010*vn2(q*37.); return max(p.y+.0135-r,shore-.07); }
 // 髪飾り: 正面は氷の結晶の宝冠、両脇は三つ編みに咲いた花（氷と春の出会い）
 void crown(vec3 q,inout float gD){
@@ -610,22 +611,23 @@ void map(vec3 p){
       else oMin(h2,HAIR,q,0.); }
     if(gSkinOnly) return;
   }
-  float shore=1e3;
+  float shore=1e3,fI=1e3;
   if((gMask&O_HALL)!=0){
     int id; float m; float h=hallSnow(p,id,m); oMin(h*.80,id,p,m);
     float fs=floorSnow(p); shore=gShore; oMin(fs,SNOW,p,2.);
     float ax=abs(p.x); oMin(XW+.20-ax,PANEL,p,p.x<0.?1.:2.); oMin(p.z-ZB+.14,PANEL,p,3.); oMin(ZF-p.z,PANEL,p,4.);
   }
-  if((gMask&O_FLORA)!=0&&shore<2.){ Fl f=flora(p,shore); if(f.dO<gO){ gO=f.dO; gId=f.id; gQ=f.q; gM=f.m; } kAb=.5; kFr=.55; iMin(f.dI,3.,.3); kAb=1.; kFr=0.; }
+  if((gMask&O_FLORA)!=0&&shore<2.){ Fl f=flora(p,shore); if(f.dO<gO){ gO=f.dO; gId=f.id; gQ=f.q; gM=f.m; } fI=f.dI; }
   if((gMask&O_COL)!=0){ kAb=.50; float c=columns(p); kFr=gJoint; iMin(c,.55,.35); kFr=0.; iMin(icicles(p),.2,.9); }
   if((gMask&O_CHAN)!=0){ float fl,gd; float c=chandelier(p,fl,gd); kAb=.6; iMin(c,.35,.5); oMin(fl,FLAME,p,0.); oMin(gd,GOLD,p,0.); }
-  if((gMask&O_SWAN)!=0){ kAb=.55; vec3 u=toSwan(p); float b=length(u-vec3(.05,.35,0))-.62; if(b<.08){ float s=swan(u); gMelt=.2; iMin(s,9.,.25); } else iMin(b,1.,0.);
+  if((gMask&O_SWAN)!=0){ kAb=.55; vec3 u=toSwan(p); float b=length(u-vec3(.05,.35,0))-.62; if(b<.08){ float s=swan(u); gMelt=.2; kFr=.16+gQuill; iMin(s,4.5,.35); kFr=0.; } else iMin(b,1.,0.);
     vec3 k=p-WO; float pl=box(k-vec3(0,-.29,0),vec3(.27,.25,.22))-.02; if(pl<.1) pl+=.010*vn(k*vec3(9.,3.,9.)); pl=smin(pl,box(k-vec3(0,-.56,0),vec3(.33,.05,.28))-.015,.03); if(pl<gI){ float a=gI; kFr=.5*smoothstep(.02,-.02,k.y+.52+.03*vn(k*20.))+.25*smoothstep(-.06,-.02,k.y); iMin(smin(a,pl,.05),.6,.4); } else gI=smin(gI,pl,.05); }
   if((gMask&O_UNI)!=0){ kAb=.85; kFr=0.; vec3 u=toUni(p); float b=min(length((u-vec3(-.05,.62,.05))*vec3(.82,.86,1.25))-1.22,box(u-vec3(-.05,-.32,.15),vec3(1.32,.44,.80))); 
     if(b<.10){ gMelt=meltField(u); float d=unicorn(u)*.85; float fr=gFrost; float pd=pedestal(u); vec2 z=sminM(d,pd,mix(.05,.15,gMelt)); float cl=mix(mix(9.,mix(5.,.7,gPed),z.y),1.0,gMelt*.92);
       { float dry=smoothstep(.62,.12,gMelt); kFr=mix(mix(1.25,1.6,fr),mix(.95,.06,gPed),z.y)*dry; } kAb=mix(.85,1.7,gPed*z.y); iMin(z.x,cl,mix(.25,1.,gMelt)); kFr=0.; iMin(drops(p),.05,1.); }
     else iMin(b*.8,1.,0.); }
-  if((gMask&O_FLORA)!=0&&shore<1.5){ float w=water(p,shore); vec2 z=sminM(gI,w,.055); if(z.x<gI-1e-6){ gCloud=mix(gCloud,.15,z.y); gWet=mix(gWet,1.,z.y); gAb=mix(gAb,.70,z.y); gFrost*=1.-z.y; } gI=z.x; }
+  if((gMask&O_FLORA)!=0&&shore<1.5){ float w=water(p,shore); vec2 z=sminM(gI,w,.055); if(z.x<gI-1e-6){ gCloud=mix(gCloud,.15,z.y); gWet=mix(gWet,1.,z.y); gAb=mix(gAb,.42,z.y); gFrost*=1.-z.y; } gI=z.x; }
+  if(fI<1.){ vec2 z=sminM(gI,fI,.012); if(z.y>.5){ gCloud=2.; gWet=.5; gAb=.5; gFrost=.38; } gI=z.x; }   // 水から立ち上がる氷の花
 }
 // ------------------------------------------------------------ 8 光と材質（色はすべて OKLCH で定義）
 #ifdef PASS_TRACE
@@ -651,7 +653,7 @@ vec3 petalCol(float ty,float r,float t,float x){
   return a; }
 Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
   Mat M; M.alb=lch(.95,.012,215.); M.rough=.75; M.f0=.02; M.trans=0.; M.metal=0.; M.emi=vec3(0); M.sheen=vec3(0);
-  if(id==SNOW){ M.alb=mix(lch(.965,.010,220.),lch(.935,.022,205.),.5+.5*vn(p*2.1)); if(m<1.5) M.emi=lch(.84,.045,212.)*.15*smoothstep(-.5,2.,p.y); if(m>1.5){ float s=gShore; vec2 wq=p.xz*13.+1.5*vec2(vn2(p.xz*7.),vn2(p.xz*7.+5.)); vec3 wet=lch(.80,.050,196.)*(.80+.55*pow(1.-abs(vn2(wq)),5.)+.25*pow(1.-abs(vn2(wq*1.9+7.)),6.)); M.alb=mix(wet,M.alb,smoothstep(-.02,.10,s)); vec3 moss=mix(lch(.52,.10,130.),lch(.66,.13,122.),.5+.5*vn(p*vec3(31.,1.,31.))); float g=smoothstep(.02,.06,s)*smoothstep(.26,.09,s+.09*vn(p*vec3(9.,1.,9.))); M.alb=mix(M.alb,moss,g*.85); M.rough=mix(.45,.8,smoothstep(0.,.1,s)); } }
+  if(id==SNOW){ M.alb=mix(lch(.965,.010,220.),lch(.935,.022,205.),.5+.5*vn(p*2.1)); if(m<1.5) M.emi=lch(.84,.045,212.)*.15*smoothstep(-.5,2.,p.y); if(m>1.5){ float s=gShore; vec2 wq=p.xz*13.+1.5*vec2(vn2(p.xz*7.),vn2(p.xz*7.+5.)); vec3 wet=lch(.90,.045,196.)*(.72+.75*pow(1.-abs(vn2(wq)),7.)+.45*pow(1.-abs(vn2(wq*1.9+7.)),8.)); M.alb=mix(wet,M.alb,smoothstep(-.02,.10,s)); vec3 moss=mix(lch(.52,.10,130.),lch(.66,.13,122.),.5+.5*vn(p*vec3(31.,1.,31.))); float g=smoothstep(.035,.075,s)*smoothstep(.26,.09,s+.09*vn(p*vec3(9.,1.,9.))); M.alb=mix(M.alb,moss,g*.85); M.rough=mix(.45,.8,smoothstep(0.,.1,s)); } }
   else if(id==CARVED){ M.alb=lch(.93,.030,205.); M.rough=.30; M.f0=.03; M.trans=.25; }
   else if(id==SKIN){ M.rough=.42; M.f0=.028; }
   else if(id==NAIL){ M.alb=lch(.80,.065,20.); M.rough=.16; M.f0=.05; }

@@ -80,7 +80,8 @@ float drops(vec3 p){ vec3 q=p-vec3(-.274,0,-1.248); if(q.y>1.17||length(q.xz)>.1
 // 白鳥: 台の上に浮かぶ姿。+x=向き
 const vec3 WO=vec3(1.32,.58,-1.75); const float WS=.98;
 vec3 toSwan(vec3 p){ p-=WO; float a=2.70; float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z)/WS; }
-float swan(vec3 u){ vec3 m=vec3(u.xy,abs(u.z));
+float gQuill;   // 羽根の境目と軸に残る白い彫り跡
+float swan(vec3 u){ gQuill=0.; vec3 m=vec3(u.xy,abs(u.z));
   float d=ell(u-vec3(-.02,.120,0),vec3(.330,.140,.175)); d=smin(d,ell(u-vec3(.20,.150,0),vec3(.150,.135,.125)),.08);
   { vec3 q=u-vec3(-.34,.21,0); q.xy=q.xy*rot2(.50); float t=length(vec3(q.x,q.y*2.6,q.z*1.0))-.135; d=smin(d,t*.55,.06); }   // 尾羽
   vec2 a=bez(u,vec3(.25,.19,0),vec3(.50,.30,0),vec3(.385,.50,0)),b=bez(u,vec3(.385,.50,0),vec3(.270,.70,0),vec3(.420,.735,0));
@@ -91,7 +92,7 @@ float swan(vec3 u){ vec3 m=vec3(u.xy,abs(u.z));
   float W=1e3; { vec3 q=m-vec3(.150,.150,.112); vec3 nn=normalize(vec3(.10,-.34,1.)); vec3 ex=normalize(vec3(-1.,0.,.10)),ey=cross(nn,ex); ex=cross(ey,nn); vec2 g=vec2(dot(q,ex),dot(q,ey)); if(ey.y<0.) g.y=-g.y; float hh=dot(q,nn); float r=length(g); 
     if(r<.82&&abs(hh)<.34){ hh-=.30*r-.50*r*r; float th=atan(g.y,g.x)+1.25*r-.05;                                   // 0=後ろ π/2=上。先ほど後ろへ反る
       for(int j=0;j<3;j++){ float fj=float(j),N=8.,t0=.38+.10*fj,t1=2.25; float a=(th-t0)/(t1-t0)*N,i0=clamp(floor(a),0.,N-1.); for(int k=0;k<2;k++){ float i=i0; if(k==1){ i+=a-i0-.5>0.?1.:-1.; if(i<0.||i>N-1.) continue; } float f=a-i-.5; float u=(i+.5)/N; float L=mix(.50,.70,sin(PI*min(u*1.05+.15,1.)))*mix(1.,.55,u*u)*(fj<.5?1.:(fj<1.5?.66:.40));
-        float w2=2.*abs(f); float tip=L*(1.-.13*pow(min(abs(w2-.15*sign(f)),1.6),2.4)); float e=max((r-tip)*.85,(w2-1.10)*r*(t1-t0)/N*.45); float sh=hh-.010*fj-.0090*(1.-min(w2*w2,1.1))*smoothstep(.10,.30,r)-.010*clamp(f,-.6,.6)*smoothstep(.10,.30,r)+.0035*exp(-pow(f/.07,2.))*smoothstep(.12,.25,r); 
-        W=smin(W,length(vec2(max(e+.004,0.),max(abs(sh)-mix(.013,.006,r/L),0.)))-.0045,.005); } }
+        float w2=2.*abs(f); float tip=L*(1.-.13*pow(min(abs(w2-.15*sign(f)),1.6),2.4)); float e=max((r-tip)*.85,(w2-1.10)*r*(t1-t0)/N*.45); float sh=hh-.010*fj-.0150*(1.-min(w2*w2,1.1))*smoothstep(.10,.30,r)-.010*clamp(f,-.6,.6)*smoothstep(.10,.30,r)+.0060*exp(-pow(f/.08,2.))*smoothstep(.12,.25,r); 
+        float wd=length(vec2(max(e+.004,0.),max(abs(sh)-mix(.013,.006,r/L),0.)))-.0045; if(wd<W) gQuill=(1.10*smoothstep(.50,.98,w2)+.8*smoothstep(.12,.02,abs(f))+.5*smoothstep(-.05,-.005,r-tip))*smoothstep(.10,.24,r); W=smin(W,wd,.005); } }
       W=smin(W,ell(m-vec3(.120,.165,.118),vec3(.120,.085,.050))*.9,.050); } else W=max(r-.72,.03); }
-  d=smin(d,W*.62,.022); return d*WS; }
+  gQuill*=smoothstep(.02,.004,W*.62-d); d=smin(d,W*.62,.022); return d*WS; }
