@@ -59,7 +59,7 @@ const CEN = (s, q, on) => on ? s.replace(new RegExp('(^|[;}\\n])(\\s*)' + q + ' 
 export function mat(o) {
   const cen = !(o.defines && o.defines.FLOORM);
   const u = {}; for (const k in U) u[k] = U[k]; Object.assign(u, o.uniforms || {});
-  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: 'precision highp float;precision highp sampler2D;uniform float uTime;\n' + CEN(o.vs, 'out', cen), fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + ENC(CEN(o.fs, 'in', cen)), side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, defines: o.defines || {} });
+  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: 'precision highp float;precision highp sampler2D;uniform float uTime;\n' + CEN(o.vs, 'out', cen), fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + ENC(CEN(o.fs, 'in', cen)), side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, blending: o.blending ?? T.NormalBlending, defines: o.defines || {} });
   m.uniformsNeedUpdate = true; return m;
 }
 export function makeNoise3() { // 周期 3Dノイズ 64^3 RGBA（R,G:滑らかな値ノイズ B:細かい A:点状の泡）

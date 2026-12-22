@@ -44,7 +44,7 @@ export function buildHall(pk) {
   const g = new T.Group(), snow = mat({ vs: VS, fs: SNOW + /* glsl */`in vec3 vP,vN;in vec4 vL;void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);float fd=smoothstep(19.,6.,d);float cv;vec3 n=chisel(vP,lumps(vP,gn,.8,fd),cv);
  // 手彫りの面取り（場所ごとに向きの違う浅い削り面）と、くぼみに残る青い影
  vec3 al=SNOWA*mix(vec3(.945,.975,.99),vec3(1.01),smoothstep(.3,.7,n3(vP*11.).z*.6+n3(vP*3.).y*.4));
- al*=mix(vec3(1.),vec3(.70,.80,.90),cv*.55);vec3 Lr=vL.rgb;Lr+=vec3(.052,.080,.094)*smoothstep(.16,.0,lum(Lr));/* 雪の壁を透けてくる光: 奥まった所も黒く潰さない */ {float lw=lum(Lr);Lr=mix(Lr,lw*vec3(.93,1.02,1.05),.35)*(1.+.95*smoothstep(.62,.06,lw));} oC=vec4(shadeSnow(vP,n,gn,Lr,max(vL.a,.10),al,v,d),1.);}` });
+ al*=mix(vec3(1.),vec3(.70,.80,.90),cv*.55);vec3 Lr=vL.rgb;Lr+=vec3(.052,.080,.094)*smoothstep(.16,.0,lum(Lr));/* 雪の壁を透けてくる光: 奥まった所も黒く潰さない */ {float lw=lum(Lr);Lr=mix(Lr,lw*vec3(.93,1.02,1.05),.35)*(1.+.95*smoothstep(.62,.06,lw));} oC=vec4(shadeSnow(vP,n,gn,Lr,max(vL.a,.26),al,v,d),1.);}` });
   const lods = [], coarse = (geo, c) => { const lo = lodIndex(geo, c), hi = geo.index; return on => geo.setIndex(on ? lo : hi); }; // 屈折用の下絵だけに使う粗い網目
   for (const k of ['hallBack', 'hallSide', 'caps', 'knots']) { const m = new T.Mesh(pk.geo(k, { l: 'aL' }), snow); m.frustumCulled = false; g.add(m); lods.push(coarse(m.geometry, .055)); }
   // 床
