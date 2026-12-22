@@ -44,11 +44,12 @@ void buildCrown(World&w){Scene&S=w.s;Human&H=princess().H;CrownFrame cf=crownFra
   leaf(t2,{.104f,.050f,-.006f},{.40f,.70f,-.62f},{-.6f,.8f,0},.030f);leaf(t2,{.116f,.064f,-.006f},{.30f,.85f,.50f},{-.5f,.8f,-.2f},.032f);leaf(t2,{.136f,.063f,-.003f},{.80f,.40f,-.45f},{-.2f,1,0},.025f);
   auto leafD=[&](const Leaf&l,vec3 p){vec3 q=l.I.pt(p);float t=q.z/l.L;if(t<-.3f||t>1.35f||std::fabs(q.x)>.4f*l.L||std::fabs(q.y)>.4f*l.L)return length(vmax(vabs(q-vec3(0,0,.5f*l.L))-vec3(.2f,.25f,.55f)*l.L,vec3(0)))+.02f*l.L;float tt=sat(t);float wd=l.L*.235f*std::pow(std::sin(PI*std::pow(mix(.05f,.985f,tt),.78f)),.75f);float y=q.y-l.L*(.16f*tt*tt-.30f*std::pow(tt,4.f))-.9f*q.x*q.x/l.L*1.2f;float th=.00085f+.0011f*std::exp(-sqr(q.x/.0016f))*(1-tt);vec3 e(std::max(0.f,std::fabs(q.x)-wd),std::max(0.f,std::fabs(y)-.0002f),std::max(0.f,std::fabs(q.z-l.L*.5f)-l.L*.5f));return (length(e)-th)*.75f;};
   // --- syrup string: beaded thread to the palm (vertical in world space) ---
-  vec3 tipW=cf.X.pt(vineTipLocal()),pal=palmPoint();std::vector<vec4> th;{float L=tipW.y-pal.y;int n=120;Rng r(5);std::vector<vec3> bd={{.13f,.0022f,.016f},{.335f,.0013f,.010f},{.58f,.0034f,.018f},{.80f,.0012f,.010f}};for(int i=0;i<=n;i++){float t=i/float(n);float rr=.00078f+.0021f*std::exp(-t*L/.012f)+.0024f*std::exp(-(1-t)*L/.007f);for(auto&b:bd){float u=(t-b.x)*L/b.z;rr+=b.y*std::exp(-u*u*(u<0?1.6f:4.5f));}th.push_back(vec4(tipW.x+.0009f*std::sin(t*7),mix(tipW.y,pal.y,t),tipW.z+.0009f*std::cos(t*6),rr));}}
+  vec3 tipW=cf.X.pt(vineTipLocal()),pal=palmPoint();const float thL=tipW.y-pal.y;
+  auto thR=[=](float t){static const vec3 bd[]={{.13f,.0022f,.016f},{.335f,.0013f,.010f},{.58f,.0034f,.018f},{.80f,.0012f,.010f}};float r=.00078f+.0021f*std::exp(-t*thL/.012f)+.0024f*std::exp(-(1-t)*thL/.007f);for(auto&b:bd){float u=(t-b.x)*thL/b.z;r+=b.y*std::exp(-u*u*(u<0?1.6f:4.5f));}return r;};
   float thLo=pal.y-.02f;
   SDF f=[&](vec3 p)->float{ // world space
-    float dt=1e9f;{float hx=length(vec2(p.x-tipW.x,p.z-tipW.z));if(p.y<tipW.y+.02f){float L=tipW.y-pal.y;int c=clampf((tipW.y-p.y)/L,0,1)*120;if(p.y>pal.y-.01f&&hx<.05f){for(int i=std::max(0,c-6);i<std::min(120,c+6);i++)dt=std::min(dt,sdCap(p,th[i].xyz(),th[i+1].xyz(),th[i].w,th[i+1].w));}else dt=std::max(hx-.006f,pal.y-p.y-.01f)*.7f;}
-      }
+    float dt=1e9f;{ // the thread is a smooth radius function of height, so its beads stay round and glassy
+      if(p.y<tipW.y+.02f){float L=tipW.y-pal.y,t=clampf((tipW.y-p.y)/L,0,1);float hx=length(vec2(p.x-tipW.x-.0009f*std::sin(t*7),p.z-tipW.z-.0009f*std::cos(t*6)));if(hx<.05f){float ey=std::max(0.f,std::max(p.y-tipW.y,pal.y-p.y));dt=(length(vec2(hx,ey))-thR(t))*.82f;}else dt=std::max(hx-.006f,pal.y-p.y-.01f)*.7f;}}
     vec3 l=cf.I.pt(p);float r=length(vec2(l.x,l.z));if(length(l-vec3(0,.02f,0))>.30f)return std::min(dt,length(l-vec3(0,.02f,0))-.26f);
     float t=std::atan2(l.x,l.z);float R0=rad(t,l.y);float d=1e9f;
     if(r>.03f){float R=ring(t);float y=l.y;float yy=std::max(0.f,y);float rho=r-(y>=0?R:R0)-flare(yy);
@@ -62,7 +63,7 @@ void buildCrown(World&w){Scene&S=w.s;Human&H=princess().H;CrownFrame cf=crownFra
       d*=.92f;}
     for(auto*o:{&vine,&vine2})if(o->box(l)<.03f)d=smin(d,o->d(l),.0024f);else d=std::min(d,o->box(l)*.9f+.002f);for(auto&o:side)if(o.box(l)<.03f)d=smin(d,o.d(l),.0018f);for(auto&o:lv)d=smin(d,leafD(o,l),.0016f);
     return smin(d,dt,.0015f);};
-  Mesh m=cached("crown8",[&]{vec3 c=cf.X.pt({0,.02f,0});vec3 lo=vmin(c-vec3(.175f,.13f,.16f),vec3(pal.x-.04f,thLo,pal.z-.04f)),hi=vmax(c+vec3(.24f,.13f,.24f),tipW+vec3(.03f));Mesh q=meshSDF(f,lo,hi,gDetail<.8f?.00100f:.00050f,1.0f);return q;});
+  Mesh m=cached("crown9",[&]{vec3 c=cf.X.pt({0,.02f,0});vec3 lo=vmin(c-vec3(.175f,.13f,.16f),vec3(pal.x-.04f,thLo,pal.z-.04f)),hi=vmax(c+vec3(.24f,.13f,.24f),tipW+vec3(.03f));Mesh q=meshSDF(f,lo,hi,gDetail<.8f?.00100f:.00050f,1.0f);return q;});
   S.add(m,w.M("bekko"));
   // the pool in the hollow of the palm: a shallow dome that has spread between the fingers, with the thread folding into a small coil on top
   SDF fp=[&](vec3 p)->float{vec3 q=p-pal;float an=std::atan2(q.z,q.x),pr=.0158f+.0042f*noise(vec3(std::cos(an)*1.1f,std::sin(an)*1.1f,3));float d=sdEll(q,vec3(0,-.0004f,0),{pr,.0044f,pr*1.12f});

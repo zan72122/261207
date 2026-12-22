@@ -78,8 +78,8 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
   auto palmLines=[=](vec3 Q)->float{float r=0;for(auto&q:*pls){vec3 d=Q-q.w;float y=dot(d,q.u)/q.L,x=dot(Q-q.k5,q.v)/q.W;if(y<-.12f||y>1.25f||x<-.6f||x>1.7f||dot(d,q.n)<.02f)continue;x+=.035f*noise(Q*9.f);y+=.022f*noise(Q*8.f+vec3(5));
       auto ln=[&](float e,float w,float m){r=std::max(r,m*std::exp(-sqr(e/w)));};
       if(x<.86f)ln((y-(.79f+.05f*x+.24f*x*x*x))*q.L,.0085f,smooth(-.45f,-.15f,x)*smooth(.86f,.66f,x));
-      ln((y-(.56f+.26f*std::pow(std::max(0.f,x),1.25f)))*q.L,.0080f,.85f*smooth(.02f,.30f,x)*smooth(1.35f,1.1f,x));
-      float lx=y>.34f?.60f+.62f*sqr((y-.34f)/.48f):.60f+.10f*sqr((.34f-y)/.34f);ln((x-lx)*q.W*.9f,.0095f,smooth(.0f,.16f,y)*smooth(.90f,.78f,y));
+      ln((y-(.56f+.26f*std::pow(std::max(0.f,x),1.25f)))*q.L,.0080f,.85f*smooth(.02f,.30f,x)*smooth(1.12f,.88f,x));
+      float lx=y>.34f?.60f+.62f*sqr((y-.34f)/.48f):.60f+.10f*sqr((.34f-y)/.34f);ln((x-lx)*q.W*.9f,.0095f,smooth(.0f,.16f,y)*smooth(.76f,.62f,y));
       ln((x-(.36f+.08f*y))*q.W,.0060f,.35f*smooth(.12f,.25f,y)*smooth(.62f,.45f,y));}return r;};
   Material m;m.name="skin";m.sssGroup=0;m.eval=[=](const Hit&h,Surf&s){auto&f=sd->F[h.prim];float crease=0,knr=0;vec3 Q=sd->Q[f[0]]*h.bary.x+sd->Q[f[1]]*h.bary.y+sd->Q[f[2]]*h.bary.z;vec4 a=sd->M[f[0]],b=sd->M[f[1]],c=sd->M[f[2]];float lips=a.x*h.bary.x+b.x*h.bary.y+c.x*h.bary.z,nail=a.y*h.bary.x+b.y*h.bary.y+c.y*h.bary.z,lid=a.z*h.bary.x+b.z*h.bary.y+c.z*h.bary.z,ear=a.w*h.bary.x+b.w*h.bary.y+c.w*h.bary.z;
     vec3 mm=Q*100.f;float ax=std::fabs(Q.x);
