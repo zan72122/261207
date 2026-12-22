@@ -52,7 +52,7 @@ void buildJars(World&w){Scene&s=w.s;Rng r(2024);
       float e=r.f();if(e<.10f)continue;int col;float u=r.f();float warm=R.bay<=3?.78f:.50f;if(u<warm)col=u<warm*.55f?0:(u<warm*.85f?1:6);else{float v=(u-warm)/(1-warm);col=v<.36f?3:(v<.64f?4:(v<.84f?2:5));}
       int n=1+r.i(4);float g=r.f(.55f,1.05f);fill(w,x,k,col,n,n==1?r.f(.021f,.026f):r.f(.015f,.020f),g,g*r.f(.010f,.022f)*sc,r,false,r.f()<.3f?6:-1);}}
   // small jars along the cornice: they light the painted dome from below
-  for(int i=0;i<46;i++){float ph=(-80+160*(i+.5f)/46+r.f(-.9f,.9f))*PI/180;int k=1+r.i(4);float sc=r.f(1.0f,1.25f);int col=r.f()<.62f?0:(r.f()<.5f?1:3+r.i(3));starJar(w,xfT(cyl(ph,ROOM_R-.335f,2.5605f))*xfR({0,1,0},-ph+r.f(-.4f,.4f))*xfS(sc),k,r.i(2),col,1+r.i(3),.019f,.9f,.040f,500+i,false);nj++;}
+  for(int i=0;i<46;i++){float ph=(-80+160*(i+.5f)/46+r.f(-.9f,.9f))*PI/180;int k=1+r.i(4);float sc=r.f(1.0f,1.25f);int col=r.f()<.62f?0:(r.f()<.5f?1:3+r.i(3));starJar(w,xfT(cyl(ph,ROOM_R-.335f,2.5605f))*xfR({0,1,0},-ph+r.f(-.4f,.4f))*xfS(sc),k,r.i(2),col,1+r.i(3),.019f,.9f,.028f,500+i,false);nj++;}
   printf("jars %d, point lights %zu\n",nj,s.pts.size());}
 // ---- the falling star: an S-curve from the dome slit round the telescope to the jar mouth ----
 std::vector<vec3> trailPath(){vec3 h=HERO_STAR;return {{3.10f,4.95f,-3.30f},{2.35f,4.05f,-2.45f},{1.35f,3.25f,-1.75f},{.10f,2.72f,-1.35f},{-1.00f,2.42f,-.95f},{-1.42f,2.14f,-.25f},{-1.05f,1.98f,.42f},{-.38f,1.93f,.72f},{h.x+.13f,1.78f,h.z+.10f},{h.x+.055f,1.56f,h.z+.03f},h};}

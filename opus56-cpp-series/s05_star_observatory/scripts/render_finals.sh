@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Final frames (CPU only; about 10-30 min each on 4 cores). Usage: scripts/render_finals.sh [shot ...]
-set -euo pipefail
-cd "$(dirname "$0")/.."
-B=./build/icepalace; mkdir -p wip shots cache
-cmake --build build -j >/dev/null  # finals always use the current sources ...
-K=cache/final_$(cat src/* | sha256sum | cut -c1-12)  # ... and geometry built from exactly these sources, never a stale look-dev cache
-run(){ # name shot scale spp
-  $B --cache "$K" --shot "$2" --detail 1 --scale "$3" --spp "$4" --photons 30000000 --photonr .006 --out "wip/final_$1" && cp "wip/final_$1.png" "shots/$1.png"; }
-want(){ [ $# -eq 1 ] && return 0; local n=$1; shift; for a in "$@"; do [ "$a" = "$n" ] && return 0; done; return 1; }
-want full     "$@" && run 01_full      full     1.3334 48
-want princess "$@" && run 02_princess  princess 1.2    52
-want portrait "$@" && run 03_portrait  portrait 1      64
-want touch    "$@" && run 04_touch     touch    1      48
-want melt     "$@" && run 05_melt      melt     1.2    40
-want eyes     "$@" && run 06_eyes      eyes     1      44
-true
+# final pictures: render_finals.sh [spp multiplier in percent, default 100] [shots...]
+set -e
+cd "$(dirname "$0")/.."; K=${1:-100}; shift || true; S=("$@"); [ ${#S[@]} = 0 ] && S=(full prin face jar scope)
+mkdir -p wip shots
+for v in "${S[@]}"; do
+  case $v in
+    full)  a="--scale 1.3334 --spp 120"; o=01_full;;
+    prin)  a="--scale 1.2 --spp 170"; o=02_princess;;
+    face)  a="--scale 1 --spp 220"; o=03_face;;
+    jar)   a="--scale 1.2 --spp 170 --photons 12e6 --photonr .003"; o=04_star_jar;;
+    scope) a="--scale 1.2 --spp 140"; o=05_telescope;;
+  esac
+  n=$(echo "$a" | sed -E 's/.*--spp ([0-9]+).*/\1/'); a=$(echo "$a" | sed -E "s/--spp [0-9]+/--spp $((n*K/100))/")
+  t0=$(date +%s); ./build/starobs --shot $v --detail 1 $a --out wip/final_$v > wip/final_$v.log 2>&1
+  cp wip/final_$v.png shots/$o.png; echo "$v $(( $(date +%s)-t0 ))s $a"
+done

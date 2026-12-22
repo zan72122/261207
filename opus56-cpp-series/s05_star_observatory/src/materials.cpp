@@ -32,11 +32,11 @@ void buildMaterials(World&w){Scene&s=w.s;
   // --- brass: lacquered, softly brushed along h.T, tarnish pooling by noise. UV.y direction is around the tube ---
   auto brass=[&](const char*n,float L,float C,float hue,float rough,float tarn){Material m;m.name=n;m.eval=[=](const Hit&h,Surf&s){vec3 p=h.po;
       float t=smooth(-.05f,.75f,fbm(p*7.f+vec3(h.ia.x*13),4)+.25f*fbm(p*31.f,2));float sm=fbm(p*vec3(19,11,19)+vec3(4),3);
-      vec3 clean=oklch(L,C,hue),old=oklch(L-.17f,C*.92f,hue-13);s.base=mix(clean,old,sat(t*tarn));s.metal=1;s.specTint=vec3(1);
+      vec3 clean=oklch(L,C,hue),old=oklch(L-.16f,C*.90f,hue-9);s.base=mix(clean,old,sat(t*tarn));s.metal=1;s.specTint=vec3(1);
       s.rough=clampf(rough+.10f*t*tarn+.05f*sm,.08f,.7f);s.aniso=.35f;
       s.coat=.35f*(1-t*tarn);s.coatRough=.10f+.05f*sm;s.coatIor=1.45f;
       if(h.pix<.0009f){float k=1-smooth(.0003f,.0009f,h.pix);s.n=bump(h.ns,p,std::max(.0001f,h.pix*.7f),[&](vec3 q){float r=.000022f*k*noise(q*900.f);float sc=noise(q*vec3(210,37,190)+vec3(9))-.62f;if(sc>0)r-=.00012f*k*sc;return r;});}};return s.mat(m);};
-  w.mBrass=brass("brass",.850f,.112f,86,.190f,.42f);w.mBrassDark=brass("brassDark",.60f,.085f,76,.34f,.9f);
+  w.mBrass=brass("brass",.865f,.100f,93,.180f,.42f);w.mBrassDark=brass("brassDark",.60f,.078f,82,.34f,.9f);
   {Material m;m.name="gold";m.eval=[](const Hit&h,Surf&s){s.base=oklch(.845f,.118f,84);s.metal=1;s.rough=.17f+.07f*fbm(h.po*90.f,2);};w.mGold=s.mat(m);}
   {Material m;m.name="silver";m.eval=[](const Hit&,Surf&s){s.base=oklch(.90f,.020f,262);s.metal=1;s.rough=.16f;};w.mSilver=s.mat(m);}
   {Material m;m.name="iron";m.eval=[](const Hit&h,Surf&s){vec3 p=h.po;s.base=oklch(.33f+.03f*fbm(p*8.f,3),.030f,262);s.rough=.42f+.1f*fbm(p*15.f,3);s.spec=1.2f;s.coat=.5f;s.coatRough=.28f;s.n=bump(h.ns,p,.0015f,[](vec3 q){return .00030f*fbm(q*95.f,3);});};w.mIron=s.mat(m);}
@@ -49,7 +49,7 @@ void buildMaterials(World&w){Scene&s=w.s;
       if(h.pix<.0016f)s.n=bump(h.ns,h.po,std::max(.00015f,h.pix*.7f),[&](vec3 q){WoodS k=wood(q,ax,sd,h.pix);return -.00004f*k.pore+.000022f*k.fib-.00002f*k.ring;});};return s.mat(m);};
   w.mWood=woodM("walnut",{.31f,.052f,52},{.52f,.080f,60},{.20f,.035f,45},.40f,.55f,.16f);
   w.mWoodDark=woodM("mahogany",{.25f,.062f,36},{.40f,.092f,42},{.17f,.04f,34},.38f,.7f,.12f);
-  {int base=woodM("floorWood",{.23f,.045f,40},{.37f,.070f,48},{.15f,.03f,38},.36f,1.f,.06f);auto we=s.mats[base].eval;Material m;m.name="floor";
+  {int base=woodM("floorWood",{.29f,.050f,42},{.46f,.075f,50},{.19f,.035f,38},.36f,1.f,.06f);auto we=s.mats[base].eval;Material m;m.name="floor";
    // dark mahogany boards radiating in three zones, brass strips let in flush: rings, 16-point compass star, degree ticks
    auto inlay=[](vec3 p)->float{float r=std::sqrt(p.x*p.x+p.z*p.z),a=std::atan2(p.x,-p.z);float d=1;auto ring=[&](float R,float w){d=std::min(d,std::fabs(r-R)-w);};ring(.42f,.004f);ring(1.30f,.010f);ring(1.345f,.003f);ring(1.52f,.003f);ring(2.75f,.012f);ring(2.80f,.003f);ring(3.02f,.003f);ring(3.07f,.008f);
      auto ray=[&](int n,float off,float r0,float r1,float w){float u=(a-off)/(2*PI)*n;float da=(u-std::round(u))*2*PI/n;float x=r*std::sin(da),y=r*std::cos(da);if(y>r0&&y<r1)d=std::min(d,std::fabs(x)-w);};

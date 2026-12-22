@@ -201,7 +201,7 @@ void denoiseImg(int w,int h,std::vector<vec3>&col,std::vector<vec3>&alb,std::vec
 #ifdef HAVE_OIDN
   auto d=oidn::newDevice(oidn::DeviceType::CPU);d.commit();size_t B=(size_t)w*h*12;auto bc=d.newBuffer(B),ba=d.newBuffer(B),bn=d.newBuffer(B),bo=d.newBuffer(B);bc.write(0,B,col.data());ba.write(0,B,alb.data());bn.write(0,B,nrm.data());
   if(pre){for(auto n:{std::make_pair("albedo",&ba),std::make_pair("normal",&bn)}){auto f=d.newFilter("RT");f.setImage(n.first,*n.second,oidn::Format::Float3,w,h);f.setImage("output",*n.second,oidn::Format::Float3,w,h);f.commit();f.execute();}}
-  auto f=d.newFilter("RT");f.setImage("color",bc,oidn::Format::Float3,w,h);f.setImage("albedo",ba,oidn::Format::Float3,w,h);f.setImage("normal",bn,oidn::Format::Float3,w,h);f.setImage("output",bo,oidn::Format::Float3,w,h);f.set("hdr",true);f.set("cleanAux",pre);f.commit();f.execute();const char*e;if(d.getError(e)!=oidn::Error::None)printf("oidn: %s\n",e);bo.read(0,B,out.data());
+  auto f=d.newFilter("RT");f.setImage("color",bc,oidn::Format::Float3,w,h);f.setImage("albedo",ba,oidn::Format::Float3,w,h);f.setImage("normal",bn,oidn::Format::Float3,w,h);f.setImage("output",bo,oidn::Format::Float3,w,h);f.set("hdr",true);f.set("cleanAux",true); /* long renders: auxiliary buffers are used unfiltered, so single hairs survive */f.commit();f.execute();const char*e;if(d.getError(e)!=oidn::Error::None)printf("oidn: %s\n",e);bo.read(0,B,out.data());
 #endif
 }
 } // namespace
@@ -213,7 +213,7 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
   vec3 fw=normalize(C.at-C.pos),rt=normalize(cross(fw,C.up)),up=cross(rt,fw);float th=std::tan(C.fov*PI/360);R.pixAng=2*th/H;
   std::vector<vec3> sum(w*h),alb(w*h),nrm(w*h);std::vector<float> cnt(w*h,0),l2(w*h,0);const int T=24;int tx=(w+T-1)/T,ty=(h+T-1)/T;std::vector<float> terr(tx*ty,1e9f);
   auto finish=[&](bool last){std::vector<vec3> c(w*h),a(w*h),n(w*h),d;for(int i=0;i<w*h;i++){float k=1/std::max(1.f,cnt[i]);c[i]=sum[i]*k;a[i]=alb[i]*k;n[i]=nrm[i]*k;}
-    if(o.denoise)denoiseImg(w,h,c,a,n,d,true);else d=c;float keep=o.denoise?.06f:0;for(int i=0;i<w*h;i++){vec3 q=c[i];float m=maxc(q),md=maxc(d[i]);if(m>2*md+.05f)q=q*((2*md+.05f)/m);d[i]=mix(d[i],q,keep);}
+    if(o.denoise)denoiseImg(w,h,c,a,n,d,o.spp<40);else d=c;float keep=o.denoise?.05f+.13f*sat((o.spp-60)/200.f):0;for(int i=0;i<w*h;i++){vec3 q=c[i];float m=maxc(q),md=maxc(d[i]);if(m>2*md+.05f)q=q*((2*md+.05f)/m);d[i]=mix(d[i],q,keep);}
     writeRaw(o.out+".raw",w,h,d);writeRaw(o.out+".alb.raw",w,h,a);writeRaw(o.out+".nrm.raw",w,h,n);postProcess(o.out,C.exposure,o.bloom,o.out+".png");};
   double lastSave=el();int s=0;for(;s<o.spp;s++){std::atomic<int> act{0};
     pfor(tx*ty,[&](size_t ti){int tX=ti%tx,tY=ti/tx;if(o.adaptive>0&&s>=24&&terr[ti]<o.adaptive)return;act++;
