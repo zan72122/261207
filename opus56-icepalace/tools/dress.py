@@ -116,7 +116,7 @@ for s_ in 'lr':
     hv=np.linspace(0,.45,90); at_=lambda M,vq:np.stack([[np.interp(vq,V,M[:,k,c]) for k in range(nu)] for c in range(3)],-1).transpose(1,0,2)
     W3=at_(P_,hv); Q_=W3.reshape(-1,3); q_,nq_=surf(Q_,0.); hgt=((Q_-q_)*nq_).sum(1).reshape(90,nu); inb=W3[...,1]<neck(W3[...,0],W3[...,2]); low_=hgt<.0012+.0030*inb; k0=np.array([(np.where(low_[:,k])[0].max()+1 if low_[:,k].any() else 0) for k in range(nu)]).clip(0,89); v0=hv[k0]
     for _ in range(26): v0=(np.roll(v0,1)+2*v0+np.roll(v0,-1))/4
-    P_=np.stack([np.stack([np.interp(v0[k]+(1-v0[k])*V,V,P_[:,k,c]) for c in range(3)],-1) for k in range(nu)],1); lp=smoothp(P_[0].copy(),3,True); jl_=None
+    P_=np.stack([np.stack([np.interp(v0[k]+(1-v0[k])*V,V,P_[:,k,c]) for c in range(3)],-1) for k in range(nu)],1); g_w=np.exp(-.5*(np.arange(-24,25)/8.)**2); g_w/=g_w.sum(); lp=np.stack([np.convolve(np.pad(P_[0][:,c],24,'wrap'),g_w,'valid') for c in range(3)],-1); P_=P_+(lp-P_[0])[None]*(1-np.clip(V/.10,0,1)**2*(3-2*np.clip(V/.10,0,1)))[:,None,None]; jl_=None # 縫い目はなめらかな一本の線。ギャザーは縫い目のすぐ先から立ち上がる（縁どりが数珠玉に見えない）
     i=np.arange(nu*nv_).reshape(nv_,nu); f=np.stack([i[:-1],np.roll(i,-1,1)[:-1],np.roll(i,-1,1)[1:],i[1:]],-1).reshape(-1,4); f=f[:,::-1] if np.cross(P_[0,1]-P_[0,0],P_[1,0]-P_[0,0])@(P_[0,0]-a0-ax*st)>0 else f; V_=P_.reshape(-1,3)
     sm3_=lambda x:(lambda t:t*t*(3-2*t))(np.clip(x,0,1)); w0_=w2[cKDTree(p2).query(lp)[1]] # 付け根は縁どりと同じ重み（胴に縫いつく）、先へ行くほど上腕に従う
     for _ in range(12): w0_=(np.roll(w0_,1,0)+2*w0_+np.roll(w0_,-1,0))/4
