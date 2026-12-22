@@ -53,7 +53,7 @@ pub const pedestal = struct {
     pub const c = [3]f32{ -165, 0, -30 };
     pub const half = [3]f32{ 118, 36, 56 }; // 半寸
 };
-pub const princess_pos = [3]f32{ 20, 0, 8 };
+pub const princess_pos = [3]f32{ 24.915, 0, 4.559 };
 pub const swan_pos = [3]f32{ 236, 0, -66 };
 pub const chandelier_pos = [3]f32{ 0, 446, -300 };
 

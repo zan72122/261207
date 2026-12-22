@@ -61,10 +61,22 @@ fn shoulders(comptime T: type, p: vm.P3(T)) T {
     return d;
 }
 fn arm(comptime T: type, p: vm.P3(T), comptime a: pose.Arm) T {
-    var d = sd.cone(T, p, a.sh, a.el, 3.75, 2.85);
-    const m = comptime pose.mixp(a.el, a.wr, 0.30);
-    d = vm.smin(d, sd.cone(T, p, a.el, m, 2.75, 2.95), 1.6);
-    d = vm.smin(d, sd.cone(T, p, m, a.wr, 2.95, 1.98), 1.4);
+    // 上腕: 三角筋の下で細り、肘頭へ
+    const um = comptime pose.mixp(a.sh, a.el, 0.45);
+    var d = sd.cone(T, p, a.sh, um, 3.75, 3.30);
+    d = vm.smin(d, sd.cone(T, p, um, a.el, 3.30, 2.50), 1.4);
+    // 前腕: 肘のすぐ先でふくらみ(腕橈骨筋)、手首へ長く細る。断面は手の甲の向きに平たい
+    const ax = comptime pose.norm(pose.sub(a.wr, a.el));
+    const out = comptime pose.norm(pose.sub(a.hand[1], pose.scl(ax, pose.dot(a.hand[1], ax))));
+    const m0 = comptime pose.add(pose.mixp(a.el, a.wr, 0.26), pose.scl(out, 0.35));
+    const m1 = comptime pose.mixp(a.el, a.wr, 0.62);
+    var f = sd.cone(T, p, a.el, m0, 2.45, 2.90);
+    f = vm.smin(f, sd.cone(T, p, m0, m1, 2.90, 2.28), 1.6);
+    f = vm.smin(f, sd.cone(T, p, m1, a.wr, 2.28, 1.80), 1.2);
+    // 肘の内側は広く、外側(肘頭)は小さな骨の角
+    d = vm.smin(d, f, 2.6);
+    const back = comptime pose.norm(pose.sub(a.el, pose.scl(pose.add(a.sh, a.wr), 0.5)));
+    d = vm.smin(d, sd.ellipsoid(T, p.subc(comptime pose.add(a.el, pose.scl(back, 1.25))), .{ 1.25, 1.25, 1.25 }), 1.6);
     return d;
 }
 

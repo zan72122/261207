@@ -95,14 +95,14 @@ fn ik(sh: V3, wr: V3, la: f32, lb: f32, pole: V3) V3 {
     return add(add(sh, scl(u, a)), scl(pe, h));
 }
 /// 触れる点(プリンセス局所)と、触れる手の向き
-pub const touch: V3 = .{ -13, 139, 52 };
+pub const touch: V3 = .{ -13, 139, 58 };
 pub const arm_r: Arm = blk: {
     @setEvalBranchQuota(100000);
     // 手: z=指先方向、y=手の甲の向き
     const h = look(.{ 0.10, 0.10, 1.0 }, .{ -0.35, 1.0, -0.1 });
     const sh: V3 = .{ -15.2, 136.2, -2.2 };
     const wr = add(sub(touch, scl(h[2], 16.0)), scl(h[1], 1.2));
-    break :blk .{ .sh = sh, .el = ik(sh, wr, 27.5, 24.0, .{ -30, 60, 0 }), .wr = wr, .hand = h };
+    break :blk .{ .sh = sh, .el = ik(sh, wr, 27.5, 24.0, .{ -34, 60, 6 }), .wr = wr, .hand = h };
 };
 pub const arm_l: Arm = blk: {
     @setEvalBranchQuota(100000);

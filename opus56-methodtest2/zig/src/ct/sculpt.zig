@@ -92,17 +92,13 @@ fn mane(comptime T: type, p: vm.P3(T)) T {
         d = vm.smin(d, chain(T, p, &q, 1.0), 0.45);
     }
     // 前髪: 額から頬の後ろへ、目を避けて流す
-    const f1 = comptime spline(&[_][4]f32{ .{ -64, 168.5, 33, 1.5 }, .{ -57, 167.5, 36.5, 1.7 }, .{ -55.5, 162, 39.5, 1.3 }, .{ -59.5, 156, 41.0, 0.35 } }, 4);
-    const f2 = comptime spline(&[_][4]f32{ .{ -65, 168.5, 31, 1.5 }, .{ -57.5, 168.5, 33.5, 1.6 }, .{ -52.5, 164, 34.5, 1.2 }, .{ -50.5, 158.5, 33.5, 0.3 } }, 4);
-    const f3 = comptime spline(&[_][4]f32{ .{ -66, 168.0, 34, 1.4 }, .{ -62, 167.0, 39.0, 1.6 }, .{ -62.5, 160, 41.5, 1.2 }, .{ -66.5, 153, 42.5, 0.3 } }, 4);
-    d = vm.smin(d, chain(T, p, &f1, 0.8), 0.5);
-    d = vm.smin(d, chain(T, p, &f2, 0.8), 0.5);
-    d = vm.smin(d, chain(T, p, &f3, 0.8), 0.5);
+    inline for (forelock) |k| {
+        const q = comptime spline(&k, 4);
+        d = vm.smin(d, chain(T, p, &q, 0.7), 0.55);
+    }
     return d + strands(T, p);
 }
-fn uhead(comptime T: type, p: vm.P3(T)) T {
-    const h0 = p.subc(poll).toLocal(hm); // z: 0(項) → 44(鼻先)
-    const h = vm.P3(T).init(@abs(h0.x), h0.y, h0.z);
+fn skull(comptime T: type, h: vm.P3(T)) T {
     // 頭蓋〜鼻梁〜鼻先
     var d = sd.ellipsoid(T, h.subc(.{ 0, -2.0, 7.5 }), .{ 7.0, 7.6, 10.5 });
     d = vm.smin(d, sd.cone(T, h, .{ 0, -0.8, 12 }, .{ 0, -1.6, 33 }, 5.3, 3.9), 4);
@@ -110,15 +106,51 @@ fn uhead(comptime T: type, p: vm.P3(T)) T {
     d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 2.9, -8.2, 10.5 }), .{ 3.7, 7.4, 8.4 }), 1.6); // 頬(下顎)
     d = vm.smin(d, sd.cone(T, h, .{ 1.2, -9.2, 18 }, .{ 0.8, -7.0, 36 }, 3.0, 2.3), 3.0); // 下顎骨
     d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 0, -8.0, 40.0 }), .{ 2.7, 2.1, 3.2 }), 1.4); // 下唇
+    return d;
+}
+/// 前髪の束。頭局所の粗い道筋を、comptime に頭骨の陰関数の表面へ吸着させる(浮いた紐にしない)
+const forelock: [6][5][4]f32 = blk: {
+    @setEvalBranchQuota(50_000_000);
+    const raw = [6][5][3]f32{
+        .{ .{ -1.5, 7, -1 }, .{ -2.5, 7, 4 }, .{ -4.2, 5, 7.5 }, .{ -5.6, 2.5, 8.0 }, .{ -6.6, -1.0, 7.0 } },
+        .{ .{ -0.6, 7, -1 }, .{ -1.4, 7, 5 }, .{ -2.8, 6, 9.5 }, .{ -4.4, 4, 11.4 }, .{ -5.6, 2.2, 12.2 } },
+        .{ .{ 0.2, 7, -1 }, .{ -0.6, 7, 5 }, .{ -1.6, 6, 11 }, .{ -2.6, 5, 15.0 }, .{ -3.6, 3.6, 18.0 } },
+        .{ .{ 1.5, 7, -1 }, .{ 2.5, 7, 4 }, .{ 4.2, 5, 7.5 }, .{ 5.6, 2.5, 8.0 }, .{ 6.6, -1.0, 7.0 } },
+        .{ .{ 0.6, 7, -1 }, .{ 1.4, 7, 5 }, .{ 2.8, 6, 9.5 }, .{ 4.4, 4, 11.4 }, .{ 5.6, 2.2, 12.2 } },
+        .{ .{ -0.2, 7, -1 }, .{ 0.6, 7, 5 }, .{ 1.6, 6, 11 }, .{ 2.6, 5, 15.0 }, .{ 3.6, 3.6, 18.0 } },
+    };
+    const rad = [5]f32{ 1.5, 1.45, 1.25, 0.95, 0.35 };
+    var r: [6][5][4]f32 = undefined;
+    for (&r, raw) |*o, q| for (o, q, rad) |*u, c, w| {
+        var x = c;
+        for (0..6) |_| {
+            const P = vm.P3(f32);
+            const d0 = skull(f32, P.init(@abs(x[0]), x[1], x[2]));
+            const e = 0.05;
+            const g = pose.norm(.{
+                (skull(f32, P.init(@abs(x[0] + e), x[1], x[2])) - d0),
+                (skull(f32, P.init(@abs(x[0]), x[1] + e, x[2])) - d0),
+                (skull(f32, P.init(@abs(x[0]), x[1], x[2] + e)) - d0),
+            });
+            x = pose.add(x, pose.scl(g, 0.40 * w - d0));
+        }
+        const wd = pose.add(poll, pose.toWorld(hm, x));
+        u.* = .{ wd[0], wd[1], wd[2], w };
+    };
+    break :blk r;
+};
+fn uhead(comptime T: type, p: vm.P3(T)) T {
+    const h0 = p.subc(poll).toLocal(hm); // z: 0(項) → 44(鼻先)
+    const h = vm.P3(T).init(@abs(h0.x), h0.y, h0.z);
+    var d = skull(T, h);
     // 顔の稜(頬骨の線)
     d = vm.smin(d, sd.cone(T, h, .{ 5.0, -3.4, 14 }, .{ 3.3, -3.9, 27 }, 1.15, 0.6), 1.0);
     // 眼: くぼみ・まぶた・眼球
     d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 6.8, -0.8, 12.0 }), .{ 1.9, 2.1, 3.3 }), 0.8);
-    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 5.35, -1.0, 12.0 }), .{ 1.55, 1.55, 2.25 }), 0.12);
-    d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 7.0, -1.0, 12.4 }), .{ 0.34, 0.55, 0.62 }), 0.08);
-    d = vm.smin(d, sd.cone(T, h, .{ 5.2, 0.5, 9.2 }, .{ 6.05, 1.05, 12.2 }, 0.62, 0.62), 0.35);
-    d = vm.smin(d, sd.cone(T, h, .{ 6.05, 1.05, 12.2 }, .{ 5.3, -0.2, 15.0 }, 0.62, 0.45), 0.35);
-    d = vm.smin(d, sd.cone(T, h, .{ 5.4, -2.6, 10.2 }, .{ 5.5, -2.5, 14.0 }, 0.42, 0.36), 0.4);
+    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 5.0, -1.0, 12.0 }), .{ 1.45, 1.50, 2.25 }), 0.3);
+    // 眉の稜
+    d = vm.smin(d, sd.cone(T, h, .{ 5.1, 1.2, 8.8 }, .{ 5.95, 1.55, 12.2 }, 0.75, 0.72), 0.6);
+    d = vm.smin(d, sd.cone(T, h, .{ 5.95, 1.55, 12.2 }, .{ 4.9, 0.6, 15.6 }, 0.72, 0.45), 0.6);
     // 鼻孔と口
     d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 3.7, -2.5, 41.8 }), .{ 1.2, 1.9, 1.6 }), 0.4);
     d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 3.3, -1.0, 40.9 }), .{ 1.0, 0.9, 2.4 }), 0.5);
@@ -136,13 +168,40 @@ fn uhead(comptime T: type, p: vm.P3(T)) T {
     };
     const c = h0.subc(.{ 0, 4.0, 8.5 }).toLocal(cm);
     const t = vm.sat(c.z * sp(T, 1.0 / 42.0));
-    const rr = sp(T, 2.45) * (sp(T, 1) - t) + sp(T, 0.06);
+    const rr = sp(T, 2.35) * (sp(T, 1) - t) + sp(T, 0.32);
     const an = vm.atan2(c.y, c.x);
     const gr = (@abs(vm.sin((an + c.z * sp(T, 0.88)) * sp(T, 0.5))) - sp(T, 0.62)) * sp(T, 0.42) * rr;
     var horn = (@sqrt(c.x * c.x + c.y * c.y) - rr - gr) * sp(T, 0.9);
     horn = @max(horn, @max(-c.z - sp(T, 1.0), c.z - sp(T, 42)));
     return vm.smin(d, horn, 0.5);
 }
+/// 眼だけを細かい格子で焼く別部品(本体 0.42cm、眼 0.11cm)。本体に半ば埋まる
+pub fn unieye(comptime T: type, p: vm.P3(T)) T {
+    const h0 = p.subc(poll).toLocal(hm);
+    const h = vm.P3(T).init(@abs(h0.x), h0.y, h0.z);
+    const eb = h.subc(.{ 5.35, -1.0, 12.0 });
+    var d = sd.ellipsoid(T, eb, .{ 1.62, 1.62, 2.40 });
+    // 瞳の彫り込みと、星を宿す小さな彫り残し
+    d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 7.05, -1.25, 12.6 }), .{ 0.50, 0.72, 0.95 }), 0.05);
+    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 6.72, -0.92, 12.95 }), .{ 0.28, 0.20, 0.24 }), 0.04);
+    // 伏し目: 一回り大きな殻を、弓なりの面で切って上下のまぶたにする
+    const bow = eb.z * eb.z * sp(T, 0.085);
+    const cutu = eb.y + bow - eb.z * sp(T, 0.10) - sp(T, 0.52);
+    const cutl = -eb.y + bow + eb.z * sp(T, 0.05) - sp(T, 0.98);
+    d = vm.smin(d, vm.smax(sd.ellipsoid(T, eb, .{ 2.02, 2.05, 2.95 }), -cutu, 0.10), 0.05);
+    d = vm.smin(d, vm.smax(sd.ellipsoid(T, eb, .{ 1.90, 1.92, 2.80 }), -cutl, 0.10), 0.05);
+    // 二重の溝
+    const cr = @abs(cutu - sp(T, 0.62));
+    d += vm.exp(-cr * cr * sp(T, 90)) * sp(T, 0.10);
+    return d;
+}
+/// 手前の眼の世界座標(焼く箱を comptime に決める)
+pub const unieye_c: V3 = blk: {
+    @setEvalBranchQuota(100000);
+    const a = pose.add(poll, pose.toWorld(hm, .{ 5.35, -1.0, 12.0 }));
+    const b = pose.add(poll, pose.toWorld(hm, .{ -5.35, -1.0, 12.0 }));
+    break :blk if (a[2] > b[2]) a else b;
+};
 fn rock(comptime T: type, p: vm.P3(T)) T {
     // 彫り残した岩座: のみ跡の面
     const q = p.subc(.{ -163, 82, 2 });
