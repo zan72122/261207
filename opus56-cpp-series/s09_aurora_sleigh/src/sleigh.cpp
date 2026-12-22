@@ -84,6 +84,6 @@ void buildSleigh(World&w){Scene&S=w.s;
    Material fl;fl.name="flame";fl.eval=[](const Hit&h,Surf&s){float y=h.uv.y;s.base=oklch(.8f,.1f,70);s.emit=mix(lightcol(.130f,58,14.f),lightcol(.070f,80,42.f),smooth(.05f,.55f,y))*(1-.35f*smooth(.7f,1.f,y));s.nee=true;s.spec=0;};S.add(lathe({{.0002f,-.021f},{.0040f,-.016f},{.0062f,-.008f},{.0058f,.002f},{.0038f,.012f},{.0016f,.021f},{.0002f,.027f}},24),S.mat(fl));for(auto&p:S.geos.back()->mesh.P)p+=L;
    PointLight pl;pl.p=L;pl.r=.0060f;pl.I=lightcol(env01("LC",.062f),72,env01("LI",4.8f));S.pts.push_back(pl);
    // the clear pane towards the princess glows as a small soft window: gentler shadows and a catch-light in her eyes
-   {float A=4*.036f*.055f;S.quad(L+vec3(0,0,-.0795f),{-.036f,0,0},{0,.055f,0},lightcol(env01("LC",.062f),72,env01("LQ",2.9f)/A),false);}}
+   {float A=4*.036f*.055f;S.quad(L+vec3(0,0,-.0795f),{-.036f,0,0},{0,.055f,0},lightcol(env01("LC",.062f),72,env01("LQ",2.4f)/A),false);}}
   S.add(G,w.mGold);
 }
