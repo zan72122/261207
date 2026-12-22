@@ -38,7 +38,7 @@ pub fn lashes(gpa: std.mem.Allocator, c: *blob.Curves) !void {
     for ([_]f32{ 1, -1 }) |sgn| {
         const sd: u32 = if (sgn > 0) 0 else 50000;
         for ([_]bool{ true, false }) |upper| {
-            const n: u32 = if (upper) 175 else 80;
+            const n: u32 = if (upper) 230 else 90;
             for (0..n) |ii| {
                 const i: u32 = @intCast(ii);
                 const k = i + sd + @as(u32, if (upper) 0 else 9000);
@@ -66,7 +66,7 @@ pub fn lashes(gpa: std.mem.Allocator, c: *blob.Curves) !void {
                     const s: f32 = @as(f32, @floatFromInt(j)) / (N - 1);
                     var h = p.toWorld(face.eye_m).addc(face.eye_c);
                     h.x *= sgn;
-                    const r0: f32 = if (upper) 0.0118 else 0.0062;
+                    const r0: f32 = if (upper) 0.0132 else 0.0066;
                     try put(gpa, c, h, r0 * (1 - 0.86 * s * s) + 0.0004);
                     const st = L / (N - 1);
                     const d = P.init(@sin(lat) * @cos(ang), @sin(ang), @cos(lat) * @cos(ang) + 0.05).norm();

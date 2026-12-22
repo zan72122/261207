@@ -137,9 +137,9 @@ pub fn mouthCoord(comptime T: type, h: vm.P3(T)) MouthC(T) {
 
 fn nose(comptime T: type, q: vm.P3(T)) T {
     // q.x は |x|
-    var d = sd.cone(T, q, .{ 0, 1.3, 8.05 }, .{ 0, -2.55, 9.58 }, 0.58, 0.62);
-    d = vm.smin(d, sd.ellipsoid(T, q.subc(.{ 0, -2.98, 9.90 }), .{ 0.80, 0.68, 0.80 }), 0.55); // 鼻先
-    d = vm.smin(d, sd.ellipsoidAt(T, q, .{ 0.86, -3.27, 9.02 }, ala_m, .{ 0.41, 0.49, 0.78 }), 0.34); // 小鼻
+    var d = sd.cone(T, q, .{ 0, 1.3, 8.05 }, .{ 0, -2.45, 9.60 }, 0.55, 0.56);
+    d = vm.smin(d, sd.ellipsoid(T, q.subc(.{ 0, -2.86, 9.93 }), .{ 0.70, 0.62, 0.74 }), 0.50); // 鼻先
+    d = vm.smin(d, sd.ellipsoidAt(T, q, .{ 0.87, -3.25, 9.05 }, ala_m, .{ 0.42, 0.50, 0.74 }), 0.20); // 小鼻
     d = vm.smin(d, sd.cone(T, q, .{ 0, -3.42, 9.92 }, .{ 0, -3.93, 9.10 }, 0.30, 0.36), 0.30); // 鼻柱
     return d;
 }
@@ -178,7 +178,7 @@ pub fn skin(comptime T: type, h: vm.P3(T)) T {
     const pouch = (e.lo - sp(T, 0.20)) * sp(T, 1.0 / 0.13);
     const under = (e.lo - sp(T, 0.47)) * sp(T, 1.0 / 0.11);
     const pk = vm.sat(sp(T, 1) - e.u * e.u);
-    const th = sp(T, 0.095) + gk * (sp(T, -0.090) * vm.exp(-g1 * g1) + sp(T, 0.115) * fold + sp(T, 0.018) * vm.exp(-plate * plate)) +
+    const th = sp(T, 0.095) + gk * (sp(T, -0.135) * vm.exp(-g1 * g1) + sp(T, 0.130) * fold + sp(T, 0.018) * vm.exp(-plate * plate)) +
         pk * (sp(T, 0.055) * vm.exp(-pouch * pouch) - sp(T, 0.030) * vm.exp(-under * under));
     d = vm.smin(d, eye - th, 0.42);
     // 開口と眼窩

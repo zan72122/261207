@@ -404,7 +404,7 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
                         if (v.maxc(T) < 1e-3) break;
                         continue;
                     }
-                    T *= v.s((1 - bs.fresnel(w[2], 1.4)) / (1 - ps));
+                    T *= sf.tint * v.s((1 - bs.fresnel(w[2], 1.4)) / (1 - ps)); // tint = 皮膚の表面に乗る化粧(にじまない)
                     const e = sssWalk(s, s.skinInst(h.inst, g.q[1]), g.p, ng, alb, sf.rad, r, &T) orelse break;
                     po = e.p;
                     ng = e.n;

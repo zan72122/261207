@@ -557,10 +557,10 @@ fn shadeSkin(s: *Surf, g: *const Geom, bounce: u32) void {
             const e = face.eyeCoord(f32, h);
             const near = sstep(1.0, 0.0, @max(e.up, e.lo)) * sstep(1.5, 1.1, @abs(e.u));
             c = v.lerp(c, pal.skin_shadow, 0.20 * near);
-            const liner = gauss(@max(e.up, 0), 0.058) * gauss(@min(e.up, 0), 0.2) * sstep(-1.08, -0.8, e.u) * sstep(1.14, 1.0, e.u);
-            c = v.lerp(c, pal.lash, 0.80 * liner);
-            const cr = gauss(e.cr, 0.050) * sstep(1.32, 1.0, @abs(e.u));
-            c = v.lerp(c, pal.skin_blush, 0.50 * cr);
+            const liner = gauss(@max(e.up, 0), 0.062 + 0.045 * sstep(-0.4, 0.8, e.u)) * gauss(@min(e.up, 0), 0.2) * sstep(-1.08, -0.8, e.u) * sstep(1.14, 1.0, e.u);
+            s.tint = v.lerp(v.s(1), pal.liner, 0.93 * liner);
+            const cr = gauss(e.cr, 0.042) * sstep(1.32, 1.0, @abs(e.u));
+            s.tint = s.tint * v.lerp(v.s(1), pal.lid_line, 0.62 * cr);
             // 下まぶたの粘膜と涙丘
             const wl = gauss(@max(e.lo, 0) + @max(-e.lo, 0) * 0.35, 0.045);
             c = v.lerp(c, pal.sclera_pink, 0.65 * wl * sstep(1.0, 0.9, @abs(e.u)));
@@ -580,7 +580,8 @@ fn shadeSkin(s: *Surf, g: *const Geom, bounce: u32) void {
             c = v.lerp(c, lc, 0.93 * lipm);
             const gap = gauss(@max(m.tu, m.tl), 0.045) * cx;
             c = v.lerp(c, pal.lip_in, 0.7 * gap);
-            alpha = std.math.lerp(alpha, 0.20, lipm);
+            s.tint = s.tint * v.lerp(v.s(1), pal.lip_tint, 0.42 * lipm);
+            alpha = std.math.lerp(alpha, 0.22, lipm);
             f0 = std.math.lerp(f0, 0.036, lipm);
             pore *= 1 - lipm;
         }
@@ -612,15 +613,15 @@ fn shadeSkin(s: *Surf, g: *const Geom, bounce: u32) void {
         s.n = bump(g.ns, g.q, 0.008, Ctx{ .p = pore, .l = lipm }, struct {
             fn f(k: Ctx, x: V) f32 {
                 // 毛穴(細)と皮丘(中)。唇は縦じわ
-                const a = 0.0019 * n3(x, 13, 64) + 0.0012 * n3(x, 30, 65);
+                const a = 0.0034 * n3(x, 11, 64) + 0.0021 * n3(x, 26, 65);
                 const b = 0.0045 * n3(.{ x[0] * 1.0, x[1] * 0.16, x[2] * 0.5 }, 9, 66);
                 return a * k.p + b * k.l;
             }
         }.f);
     }
-    s.op = .{ .base = c, .f0 = v.s(f0 * spec), .alpha = alpha * alpha * 1.9 };
+    s.op = .{ .base = c, .f0 = v.s(f0 * spec), .alpha = alpha * alpha * 1.9, .sheen = @as(V, pal.skin) * v.s(0.07 * pore) };
     s.base = c;
-    s.rad = .{ 0.085, 0.038, 0.023 };
+    s.rad = .{ 0.068, 0.034, 0.022 };
 }
 
 /// 眼球: uv[0] = 視軸からの角度(rad)、uv[1] = 周方向
