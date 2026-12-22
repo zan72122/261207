@@ -12,7 +12,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   m["portrait"]={C(PELVIS+vec3(-.63f,.775f,1.65f),PELVIS+vec3(-.150f,.622f,.07f),18.8f,1700,1800,.004f),"顔の寄り"};
   m["letter"]={C(MAIL_C+vec3(-.27f,.03f,.98f),MAIL_C+vec3(.075f,-.012f,0),22,1800,1200,.006f),"手紙のシャボン玉(薄膜と映り込み)"};m["letter"].c.nearCut=.60f;m["letter"].c.focus=.90f;
   m["post"]={C({-1.4f,2.0f,.2f},{-2.72f,2.12f,-5.4f},30,1500,1500,0),"post-master"};
-  m["film"]={C({-1.45f,2.80f,-2.35f},{-1.965f,3.02f,-5.1f},28.5f,1640,1640,.0035f),"生まれかけのシャボン玉(薄膜の干渉と映る景色)"};
+  m["film"]={C({-1.45f,2.80f,-2.35f},{-1.955f,2.985f,-5.1f},29.4f,1640,1640,.0035f),"生まれかけのシャボン玉(薄膜の干渉と映る景色)"};
   m["portrait"].c.nearCut=1.0f;
   for(const char*n:{"headF","head34","headL","face"})m[n]=m["portrait"];m["face"].desc="瞳・まつ毛・肌の寄り";
   return m;}
