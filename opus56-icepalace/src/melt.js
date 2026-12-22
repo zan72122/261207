@@ -24,7 +24,7 @@ export function buildMelt(pk, sim, hall, G) {
     fs: ICE + /* glsl */`uniform float uBaseY,uSnow;in vec3 vP,vN,vL;in vec4 vK;in vec2 vW;in float vZ;void main(){IceI s;s.p=vP;s.v=normalize(cameraPosition-vP);s.n=normalize(vN);float D=vK.x*(1.-vW.y)*2.+.01;
  // 裏面（半解像度）は周囲9点の平均で読む: 縁の段差と、細かい起伏の折れ返しをならす
  vec4 b=vec4(0.);float bw=0.;if(uPass>.5){vec2 u0=gl_FragCoord.xy/uRes,px=1.5/uRes;for(int i=0;i<9;i++){float fi=float(i-1),an=fi*2.39996+.4,ra=i==0?0.:i<4?1.:1.9+.32*(fi-3.);vec2 o=vec2(cos(an),sin(an))*ra;vec4 k=textureLod(uBack,u0+o*px,0.);float l=length(k.xyz),wt=i==0?1.:i<4?.8:.42;if(l>.35&&k.w/l>vZ-.01){b+=k/l*wt;bw+=wt;}}}
- float bl=length(b.xyz);float hk=(bl>.05?smoothstep(0.,1.,bw/5.2):0.)*smoothstep(.05,.13,D);float nv0=sat(dot(s.n,s.v));vec3 nbE=normalize(-s.n-s.v*.4);float thE=D*(.10+.55*nv0);float th=mix(thE,bw>.5?b.w/bw-vZ:thE,hk);s.nb=normalize(mix(nbE,bl>.05?b.xyz/bl:nbE,hk)); // 裏が読めない縁は薄い氷として扱う
+ float bl=length(b.xyz);float hk=(bl>.05?smoothstep(0.,1.,bw/5.2):0.)*smoothstep(.05,.13,D);hk*=mix(1.,smoothstep(.115,.200,vL.y),step(.3,uBaseY));/* 段の薄い板は裏面を読まない（浅い角度で読むと、ちぎれた模様の縁が出る） */float nv0=sat(dot(s.n,s.v));vec3 nbE=normalize(-s.n-s.v*.4);float thE=D*(.10+.55*nv0);float th=mix(thE,bw>.5?b.w/bw-vZ:thE,hk);s.nb=normalize(mix(nbE,bl>.05?b.xyz/bl:nbE,hk)); // 裏が読めない縁は薄い氷として扱う
 
  float tf=(vL.y+.03)/max(s.v.y,.04);{float tk=smoothstep(.03,-.03,tf-th);th=mix(th,max(tf,.01),tk);s.nb=normalize(mix(s.nb,vec3(0.,-1.,0.),tk)+s.v*-.001);} // 底面（開いている）は床の高さの平面で閉じる
  if(uPass<.5){th=D;s.nb=normalize(-s.n+s.v*-.3);}s.th=clamp(th,.012,D*1.7+.05);if(dot(s.nb,s.v)>-.05)s.nb=normalize(s.nb-s.v*(.1+dot(s.nb,s.v)));
@@ -39,7 +39,7 @@ export function buildMelt(pk, sim, hall, G) {
  s.dens=mix(2.3,1.05,figure);s.milk=mix(.04+.10*smoothstep(.5,.85,n3(vL*.8+.2).x),.10+.34*uSnow,figure)*(1.-.45*vW.x);s.snowy=max(figure*uSnow,line*.60)*dry;
  // 溶け水の細い流れ: 面を下へ走る筋（法線をゆらす）
  vec3 q=vec3(vL.x*7.,vL.y*1.3+uTime*.16,vL.z*7.);float r0=n3(q).x,r1=n3(q+vec3(.05,0.,0.)).x,r2=n3(q+vec3(0.,0.,.05)).x;float st=vW.x*smoothstep(.3,-.2,s.n.y-.4);s.n=normalize(s.n+vec3(r0-r1,0.,r0-r2)*st*1.5);
- vec3 cc=shadeIce(s);{float k=smoothstep(.16,.03,vL.y)*smoothstep(.72,.95,vW.y);if(uPass>.5&&k>0.){vec2 u=gl_FragCoord.xy/uRes+s.n.xz*.012;float F=F_S(.02,sat(dot(normalize(vN),s.v)));cc=mix(cc,textureLod(uRefr,u,.4).rgb*vec3(.90,.97,.97)*(1.-F)+envR(vP,reflect(-s.v,normalize(vN)),.05)*F*.7,k*.92);}} // 溶け残りは澄んだ水の膜になる
+ vec3 cc=shadeIce(s);{float thin=(.35+.65*smoothstep(.13,.03,vK.x))*figure*smoothstep(.15,.6,vW.x),nr=1.-sat(dot(normalize(vN),s.v));cc*=mix(vec3(1.),mix(vec3(.66,.90,.96),vec3(.20,.46,.56),nr*nr),thin)/(1.+.34*thin*lum(cc));}/* 角・耳・脚先: 明るい窓の前でも消えないよう、薄い所にも氷の青と暗い縁を残す */{float k=smoothstep(.16,.03,vL.y)*smoothstep(.72,.95,vW.y);if(uPass>.5&&k>0.){vec2 u=gl_FragCoord.xy/uRes+s.n.xz*.012;float F=F_S(.02,sat(dot(normalize(vN),s.v)));cc=mix(cc,textureLod(uRefr,u,.4).rgb*vec3(.90,.97,.97)*(1.-F)+envR(vP,reflect(-s.v,normalize(vN)),.05)*F*.7,k*.92);}} // 溶け残りは澄んだ水の膜になる
  oC=vec4(cc,1.);}` });
   const bkM = backMat(); bkM.vertexShader = bkM.vertexShader.replace('viewMatrix*vec4(position,1.)', 'viewMatrix*modelMatrix*vec4(position,1.)');
   const shM = mat({ side: T.DoubleSide, vs: `out float vZ;void main(){vec4 c=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);vZ=c.z*14.;gl_Position=c;}`, fs: `in float vZ;void main(){oC=vec4(-vZ,vZ,0.,1.);}` }); Object.assign(shM, { depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, transparent: true });

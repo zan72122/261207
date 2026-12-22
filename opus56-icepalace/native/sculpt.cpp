@@ -34,7 +34,7 @@ static float swan(V3 p){float b=drum(p,.56f,SH-.05f);{float r=hypotf(p.x,p.z);fl
  static const std::vector<V3> N={{-.24f,.20f,0},{-.375f,.32f,0},{-.405f,.47f,0},{-.330f,.62f,0},{-.265f,.77f,0},{-.300f,.90f,0},{-.390f,.945f,0}};
  {float best=1e9;V3 a=catmull(N,0);for(int i=0;i<26;i++){V3 c=catmull(N,(i+1)/26.f);float t=(i+.5f)/26;float r1=lerpA({.118f,.088f,.066f,.056f,.050f,.048f,.050f},i/26.f),r2=lerpA({.118f,.088f,.066f,.056f,.050f,.048f,.050f},(i+1)/26.f);best=std::min(best,sdCone(q,a,c,r1,r2));a=c;(void)t;}d=smin(d,best,.075f);}
  // 頭と嘴
- d=smin(d,sdEll(rotZ(q-V3(-.415f,.943f,0),.28f),{.082f,.054f,.050f}),.03f);{V3 h={q.x,q.y,q.z/1.15f};d=smin(d,sdCone(h,{-.475f,.925f,0},{-.605f,.868f,0},.030f,.015f),.022f);d=smin(d,sdEll(rotZ(q-V3(-.600f,.866f,0),.4f),{.028f,.011f,.021f}),.012f);d=smin(d,sdSphere(q-V3(-.482f,.956f,0),.019f),.012f);}
+ d=smin(d,sdEll(rotZ(q-V3(-.415f,.943f,0),.28f),{.082f,.054f,.050f}),.03f);{V3 h={q.x,q.y,q.z/1.15f};d=smin(d,sdCone(h,{-.472f,.930f,0},{-.566f,.894f,0},.0325f,.0165f),.026f);d=smin(d,sdEll(rotZ(q-V3(-.572f,.891f,0),.32f),{.026f,.0135f,.0225f}),.014f);d=smin(d,sdSphere(q-V3(-.480f,.957f,0),.016f),.014f);{float mu=std::fabs((q.y-.899f)-(q.x+.545f)*-.30f);d+=.0030f*bell(mu,.0040f)*sstep(-.482f,-.500f,q.x)*sstep(.004f,.012f,std::fabs(q.z));}}
  for(float s:{-1.f,1.f})d=smax(d,-sdSphere(q-V3(-.448f,.955f,s*.052f),.0125f),.008f);
  // 翼
  V3 w={q.x,q.y,std::fabs(q.z)};float f=1e9;f=sdEll(rotZ(w-V3(-.085f,.36f,.165f),-.75f),{.20f,.085f,.055f});for(auto&e:WING){V3 c=e.a+e.d*(e.L*.5f);if(len(w-c)-e.L*.62f>std::min(f,.12f)+.02f)continue;f=smin(f,feather(w,e.a,e.d,e.n,e.L,e.w,.0135f)*.8f,.007f);}
@@ -52,7 +52,8 @@ static float lily(V3 p){float r=hypotf(p.x,p.z);float b=drum(p,.44f,.20f);float 
  float d=1e9;for(auto&e:PET)d=smin(d,petal(q,e)*.75f,.008f);
  float c=sdEll(q-V3(0,.10f,0),{.075f,.060f,.075f});for(int i=0;i<16;i++){float t=i*2.399f,k=.028f+.0042f*i;c=smin(c,sdCone(q,{k*.6f*cosf(t),.12f,k*.6f*sinf(t)},{k*1.35f*cosf(t),.235f-.003f*i,k*1.35f*sinf(t)},.0075f,.0105f),.008f);}
  // 葉の皿
- float lf=1e9;for(int i=0;i<4;i++){V3 s=rotY(q-V3(0,-.10f,0),i*PI/2+.4f);float rr=hypotf(s.x-.36f,s.z);lf=std::min(lf,smax(rr-.25f,std::fabs(s.y-.10f*rr*rr*6.f+.02f)-.012f,.012f)*.8f);}
+ float lf=1e9;for(int i=0;i<4;i++){static const float LH[4]={-.10f,-.150f,-.075f,-.170f},LR[4]={.250f,.215f,.225f,.260f},LT[4]={.10f,-.06f,.14f,.02f},NA[4]={.5f,2.4f,-1.0f,1.3f};V3 s=rotY(q-V3(0,LH[i],0),i*PI/2+.4f);float lx=s.x-.36f,rr=hypotf(lx,s.z),an=atan2f(s.z,lx);float R=LR[i]*(1+.030f*sinf(an*3+i)+.018f*sinf(an*7+2*i)); // 葉: 切れ込み・放射の葉脈・波打って反る縁。高さも傾きもばらばら
+  float y=s.y+.02f-LT[i]*lx-.085f*powf(rr/R,3.2f)*(.75f+.45f*sinf(an*4+i*1.7f));float vn=std::fabs(sinf(an*5.5f+.4f*sinf(rr*18)));float th=.0105f+.0065f*sstep(.30f,.0f,vn)*sstep(.02f,.08f,rr)*sstep(R,R*.75f,rr);float da=atan2f(sinf(an-NA[i]),cosf(an-NA[i]));float cut=std::fabs(da)*rr-(.010f+.13f*rr);float l1=smax(rr-R,std::fabs(y)-th,.012f);l1=smax(l1,-cut*.8f,.014f);lf=std::min(lf,l1*.72f);}
  return smin(b,smin(std::min(d,c),lf,.02f),.025f);}
 int main(int argc,char**argv){float q=argc>1?atof(argv[1]):1.f;std::string only=argc>2?argv[2]:"";initUni();initSwan();initLily();
  struct J{const char*n;SDF f;V3 lo,hi;float h,h0;int tri;}js[]={{"unicorn",unicorn,{-1.35f,-.06f,-.80f},{1.35f,2.45f,.90f},.0080f,.0130f,160000},{"swan",swan,{-.80f,-.06f,-.72f},{.95f,1.75f,.72f},.0070f,.0110f,120000},{"lily",lily,{-.80f,-.06f,-.80f},{.80f,1.35f,.80f},.0070f,.0103f,80000}};
