@@ -75,7 +75,7 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
       float L=0;for(int i=1;i<n;i++)L+=length(ax[i]-ax[i-1]);float per=.038f;int NF=gDetail<.8f?900:2600;for(int s=0;s<3;s++)for(int k=0;k<NF;k++){vec2 d=uniDisk({r.f(),r.f()});float tw=r.f(-.3f,.3f);vec3 sd(r.f()*50,r.f()*50,r.f()*50);std::vector<vec3> pts;int M=170;for(int i=0;i<=M;i++){float t=i/float(M);vec3 c=catmull(ax,t),T=normalize(catmull(ax,std::min(1.f,t+.01f))-catmull(ax,std::max(0.f,t-.01f)));vec3 N=F.grad(c);N=normalize(N-T*dot(N,T));vec3 B=cross(T,N);float ph=2*PI*(t*L/per+s/3.f);float sc=.80f*mix(1.f,.80f,t)*smooth(-.03f,.22f,t);float bx=.0125f*std::sin(ph),nz=.0056f*std::sin(2*ph);float a=tw+t*4;vec2 q(d.x*std::cos(a)-d.y*std::sin(a),d.x*std::sin(a)+d.y*std::cos(a));vec3 p=c+(B*(bx+q.x*.0088f)+N*(nz+q.y*.0060f))*sc;p+=vec3(noise(vec3(t*30,0,0)+sd),noise(vec3(t*30,4,0)+sd),noise(vec3(t*30,0,4)+sd))*.0011f;pts.push_back(p);}o.strand(pts,[&](float){return rad*1.05f;},r.f(),.35f+.4f*r.f());}}return o;});
   // ---- side-swept front locks framing the face, curling onto the chest
   const int gLockMin=gDetail<.8f?200:600;
-  Curves fl=cachedC("flockX1",[&]{Curves o;Rng r(1234);const HairField&B=F;struct G{float side;std::vector<vec3> k;float len,ph,wl,amp,R;int n;float tone;};std::vector<G> gs;
+  Curves fl=cachedC("flockX2",[&]{Curves o;Rng r(1234);const HairField&B=F;struct G{float side;std::vector<vec3> k;float len,ph,wl,amp,R;int n;float tone;};std::vector<G> gs;
       auto add=[&](float sg,std::vector<vec3> k,float len,float ph,float wl,float amp,float R,float n,float tone){for(auto&q:k)q.x=q.x*sg;gs.push_back({sg,k,len,ph,wl,amp,R,int(n*(gDetail<.8f?360:1100)),tone});};
       for(int sg=-1;sg<=1;sg+=2){float d=sg<0?.02f:0; // key points in head rest space (dm): root, crest, temple, cheekbone, jaw
         add(sg,{{.13f,7.30f,1.02f},{.34f,7.48f,1.03f},{.62f,7.30f,.90f},{.84f,7.04f,.62f},{.95f,6.80f,.24f},{.92f,6.62f,-.16f}},.50f,.4f+d*30,.120f,.0100f,.0100f,1.2f,.62f);
@@ -84,9 +84,9 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
         add(sg,{{.46f,7.16f,.76f},{.66f,7.20f,.66f},{.86f,6.92f,.48f},{.955f,6.60f,.26f},{.94f,6.34f,-.04f},{.80f,6.12f,-.36f}},.56f,1.2f,.135f,.0115f,.0120f,1.4f,.55f);
         add(sg,{{.55f,6.98f,.68f},{.74f,6.98f,.56f},{.90f,6.72f,.38f},{.96f,6.42f,.18f},{.90f,6.16f,-.08f},{.74f,5.98f,-.36f}},.54f,4.6f,.130f,.0110f,.0120f,1.2f,.40f);
         // loose tendrils that the wind lifts off the temple
-        add(sg,{{.18f,7.27f,1.00f},{.32f,7.36f,1.10f},{.58f,7.12f,1.05f},{.80f,6.80f,.86f},{.97f,6.55f,.52f},{1.10f,6.38f,.10f}},.30f,5.2f,.105f,.0085f,.0026f,.12f,.8f);
-        add(sg,{{.30f,7.27f,.92f},{.44f,7.32f,1.02f},{.70f,7.00f,.94f},{.88f,6.62f,.74f},{1.02f,6.34f,.42f},{1.16f,6.18f,.02f}},.34f,2.2f,.118f,.0095f,.0030f,.14f,.7f);
-        add(sg,{{.58f,6.94f,.68f},{.72f,6.82f,.74f},{.84f,6.52f,.68f},{.94f,6.22f,.46f},{1.04f,6.02f,.12f},{1.08f,5.92f,-.24f}},.26f,.9f,.095f,.0085f,.0024f,.10f,.65f);}
+        add(sg,{{.72f,7.06f,.72f},{.86f,6.98f,.66f},{.98f,6.78f,.52f},{1.06f,6.60f,.32f},{1.12f,6.44f,.10f},{1.18f,6.30f,-.14f}},.30f,5.2f,.105f,.0085f,.0026f,.12f,.8f);
+        add(sg,{{.80f,6.88f,.58f},{.92f,6.76f,.52f},{1.02f,6.54f,.42f},{1.08f,6.34f,.24f},{1.14f,6.18f,.02f},{1.20f,6.04f,-.20f}},.34f,2.2f,.118f,.0095f,.0030f,.14f,.7f);
+        add(sg,{{.84f,6.72f,.46f},{.93f,6.58f,.42f},{1.00f,6.36f,.34f},{1.05f,6.16f,.18f},{1.09f,6.00f,-.02f},{1.10f,5.92f,-.26f}},.26f,.9f,.095f,.0085f,.0024f,.10f,.65f);}
       for(auto&g:gs){int M=64;std::vector<vec3> ax;{int nk=26;if(g.n>gLockMin){int idx=0;for(auto&o:gs){if(&o==&g)break;if(o.side==g.side&&o.n>gLockMin)idx++;} // rooted on the parting, combed over the crown to the temple
             float e=(24+9.5f*idx)*PI/180;auto on=[&](float ph,float bk,float dst){float hh=.95f*std::sin(e);vec3 Q(PART+g.side*(.012f+std::sin(ph)*hh),7.0f+std::cos(ph)*hh,.30f+.95f*std::cos(e)-bk);vec3 p=hfm.X.pt(Q);for(int k=0;k<14;k++)p-=B.grad(p)*(B(p)-dst);return hfm.I.pt(p);};
             std::vector<vec3> k2={on(0,0,.0010f),on(.30f,.02f,.0060f),on(.62f,.05f,.0095f)};for(size_t j=2;j<g.k.size();j++)k2.push_back(g.k[j]);g.k=k2;}
