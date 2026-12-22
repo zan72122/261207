@@ -77,7 +77,7 @@ float pedestal(vec3 u){ vec3 c=u-vec3(-.14,0,.02); float me=gMelt; vec2 e=vec2(1
 float drops(vec3 p){ vec3 q=p-vec3(-.274,0,-1.248); if(q.y>1.17||length(q.xz)>.12) return max(length(q.xz)-.03,q.y-1.15); float P=.165,y=q.y+.035,i=floor(y/P); float h=h11(i+2.); vec3 c=vec3(q.x-.004*(h-.5),y-(i+.5)*P,q.z); c.y*=mix(.75,.95,h); float r=.0060+.0035*h; float d=length(c)-r; if(i>5.) d=min(d,rcone(q,vec3(0,1.175,0),vec3(0,1.128,0),.012,.0052)); return min(max(d,-.5),.06); }
 
 // 白鳥: 台の上に浮かぶ姿。+x=向き
-const vec3 WO=vec3(1.78,.58,-.55); const float WS=.98;
+const vec3 WO=vec3(1.32,.58,-1.75); const float WS=.98;
 vec3 toSwan(vec3 p){ p-=WO; float a=2.70; float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z)/WS; }
 float swan(vec3 u){ vec3 m=vec3(u.xy,abs(u.z));
   float d=ell(u-vec3(-.02,.120,0),vec3(.330,.140,.175)); d=smin(d,ell(u-vec3(.20,.150,0),vec3(.150,.135,.125)),.08);

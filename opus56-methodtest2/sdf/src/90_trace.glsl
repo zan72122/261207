@@ -5,7 +5,7 @@ layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=
 const int MARCH=0,NRM=1,SHAD=2; const int AIR=0,ICE=1,FLESH=2;
 const vec3 TE[4]=vec3[](vec3(1,-1,-1),vec3(-1,-1,1),vec3(-1,1,-1),vec3(1,1,1));
 int cull(vec3 o,vec3 d,float tm){                         // 光線が触れうる物の一覧（外接球）
-  int m=0; const vec4 S[9]=vec4[](vec4(0.,4.0,-2.45,1.35),vec4(-1.02,.88,-1.47,1.46),vec4(1.80,.72,-.55,1.0),vec4(.185,1.50,-1.03,.25),vec4(.20,1.17,-1.08,.66),vec4(.16,.78,-1.10,1.05),vec4(0,0,0,0),vec4(0,0,0,0),vec4(0,0,0,0));
+  int m=0; const vec4 S[9]=vec4[](vec4(0.,4.0,-2.45,1.35),vec4(-1.02,.88,-1.47,1.46),vec4(1.32,.72,-1.75,1.0),vec4(.185,1.50,-1.03,.25),vec4(.20,1.17,-1.08,.66),vec4(.16,.78,-1.10,1.05),vec4(0,0,0,0),vec4(0,0,0,0),vec4(0,0,0,0));
   const int B[6]=int[](O_CHAN,O_UNI,O_SWAN,O_HEAD,O_HAIR,O_BODY);
   for(int i=0;i<6;i++){ vec3 e=S[i].xyz-o; float b=clamp(dot(e,d),0.,tm); if(dot2(e-d*b)<S[i].w*S[i].w) m|=B[i]; }
   float y0=o.y,y1=o.y+d.y*tm; if(min(y0,y1)<.36) m|=O_FLORA; m|=O_COL|O_HALL; return m&int(uObj); }
@@ -39,11 +39,11 @@ void main(){
           hp=ro+rd*t; hd=dd<dO; hid=gId; hq=gQ; hm=gM; hT=gT; hcl=gCloud; hwet=gWet; hfr=gFrost; hsh=gShore; hdst=dO; nk=0; hn=vec3(0);
           heps=hid==HAIR&&!hd?4e-5:(hid==SKIN||hid==EYE||hid==LASH||hid==NAIL?1.3e-4:clamp((tlen+t)*pix*.7,1.5e-4,1.5e-3)); if(depth>0) heps=max(heps,2e-4); state=NRM;
           if(ins){ vec3 ab=vec3(1.75,.42,.26); thr*=exp(-ab*0.); }
-        } else { float stp=d*.93; if(ins){ float ss=gCloud*1.; float w=ss*stp; if(od+w>tau){ stp=max((tau-od)/ss,0.); t+=stp; tlen+=0.; thr*=exp(-lch(.0,.0,0.)-vec3(2.9,.62,.36)*mix(1.,.45,gWet)*stp); hp=ro+rd*t; hid=-1; hn=rd; shade=true; } else { od+=w; t+=stp; thr*=exp(-vec3(2.9,.62,.36)*mix(1.,.45,gWet)*stp); } } else t+=stp; }
+        } else { float stp=d*.93; if(ins){ float ss=gCloud*1.; float w=ss*stp; if(od+w>tau){ stp=max((tau-od)/ss,0.); t+=stp; tlen+=0.; thr*=exp(-lch(.0,.0,0.)-vec3(2.9,.62,.36)*gAb*mix(1.,.45,gWet)*stp); hp=ro+rd*t; hid=-1; hn=rd; shade=true; } else { od+=w; t+=stp; thr*=exp(-vec3(2.9,.62,.36)*gAb*mix(1.,.45,gWet)*stp); } } else t+=stp; }
         if(!shade&&state==MARCH&&t>FAR){ if(uStudio>.5){ vec3 c=thr*envStudio(rd); L+=depth==0?c:min(c,vec3(8)); } else L+=thr*AMB; if(!auxd){ A0=vec3(.7); N0=vec3(0); auxd=true; } finish=true; }
         if(uMode==4&&state==NRM){ L=vec3(float(its)/300.); finish=true; }
         // 朝日の光条: カメラからの最初の区間で1点だけ霧の散乱を拾う
-        if(state==NRM&&!fogd&&uStudio<.5){ fogd=true; if(med==AIR){ float tl=min(t,9.),tt=rnd()*tl; vec3 q=ro+rd*tt; float tm; vec3 c; float sg=.013; L+=thr*AMB*(1.-exp(-t*sg))*.8; float tr=exp(-t*sg); vec3 ds=normalize(SUND+.010*gauss3()); if(sunWin(q,ds,tm,c)){ float cs=dot(rd,ds),g=.62; float ph=(1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*cs,1.5)); sp=q; sd=ds; st=.01; sm=tm; sfree=0.; sC=thr*SUNC*c*ph*sg*tl*1.3; smask=cull(sp,sd,sm); state=SHAD; after=NRM; } thr*=tr; } }
+        if(state==NRM&&!fogd&&uStudio<.5){ fogd=true; if(med==AIR){ float tl=min(t,9.),tt=rnd()*tl; vec3 q=ro+rd*tt; float tm; vec3 c; float sg=.018; L+=thr*AMB*(1.-exp(-t*sg))*.30; float tr=exp(-t*sg); vec3 ds=normalize(SUND+.010*gauss3()); if(sunWin(q,ds,tm,c)){ float cs=dot(rd,ds),g=.62; float ph=(1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*cs,1.5)); sp=q; sd=ds; st=.01; sm=tm; sfree=0.; sC=thr*SUNC*c*ph*sg*tl*1.3; smask=cull(sp,sd,sm); state=SHAD; after=NRM; } thr*=tr; } }
       }
     } else if(state==NRM){
       hn+=TE[nk]*(hd?gI:gO); nk++; if(nk==4){ hn=normalize(hn+1e-12); shade=true; }
@@ -51,7 +51,7 @@ void main(){
       float d=min(gO,abs(gI)); float e=2.2e-4;
       if(st<sfree){ st+=max(abs(d),2e-4); }
       else if(gO<e&&!(gId==PANEL)){ sC=vec3(0); st=1e9; }
-      else { float stp=max(d*.95,gI<0.?.0022:6e-4); stp=max(stp,st*2e-4); if(gId==PANEL&&gO<.02) stp=max(stp,.03); if(gI<0.) sC*=exp(-(vec3(1.55,.40,.24)*.8+min(gCloud,6.)*.16)*stp)*(abs(gI)<.004?.985:1.); st+=stp; }
+      else { float stp=max(d*.95,gI<0.?.0022:6e-4); stp=max(stp,st*2e-4); if(gId==PANEL&&gO<.02) stp=max(stp,.03); if(gI<0.) sC*=exp(-(vec3(1.55,.40,.24)*.8*gAb+min(gCloud,6.)*.16)*stp)*(abs(gI)<.004?.985:1.); st+=stp; }
       if(st>=sm||max(sC.x,max(sC.y,sC.z))<1e-3){ L+=ev==0&&depth==0?min(sC,vec3(60)):min(sC,vec3(5)); state=after; if(after==MARCH){ if(ndone) finish=true; else { ro=nro; rd=nrd; thr=nth; med=nmed; spec=nspec; tfree=nfree; tlen+=t; t=0.; steps=0; mask=cull(ro,rd,FAR); od=0.; tau=med==ICE?-log(max(rnd(),1e-6)):(med==FLESH?-log(max(rnd(),1e-6))*.00060:1e9); } } }
     }
     if(shade){

@@ -1,7 +1,7 @@
 // ------------------------------------------------------------ 8 光と材質（色はすべて OKLCH で定義）
 #ifdef PASS_TRACE
 const vec3 SUND=vec3(-.9660,.1830,.1830);                  // 朝の低い太陽（高度約10.5度）。左の窓から差す
-#define SUNC (lch(.92,.085,72.)*11.)
+#define SUNC (lch(.93,.080,74.)*13.)
 #define AMB  (lch(.86,.045,215.)*.72)
 vec3 brick(vec2 q,vec2 sz,out float v,out float seam){ q/=sz; float r=floor(q.y); q.x+=.5*mod(r,2.)+.13*sin(r*2.7); vec2 id=vec2(floor(q.x),r),f=q-id; vec2 e=min(f,1.-f)*sz; seam=smoothstep(.0,.014,min(e.x,e.y)); v=h21(id+.5); return vec3(f,0); }
 // 光る氷煉瓦（原画2点に共通する、外光が透ける壁）
@@ -22,11 +22,11 @@ vec3 petalCol(float ty,float r,float t,float x){
   return a; }
 Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
   Mat M; M.alb=lch(.95,.012,215.); M.rough=.75; M.f0=.02; M.trans=0.; M.metal=0.; M.emi=vec3(0); M.sheen=vec3(0);
-  if(id==SNOW){ M.alb=mix(lch(.955,.014,220.),lch(.90,.035,205.),.5+.5*vn(p*2.1)); if(m<1.5) M.emi=lch(.80,.060,212.)*.13*smoothstep(0.,2.,p.y); if(m>1.5){ float s=gShore; vec3 wet=lch(.80,.055,190.); M.alb=mix(wet,M.alb,smoothstep(-.02,.10,s)); vec3 moss=mix(lch(.52,.10,130.),lch(.66,.13,122.),.5+.5*vn(p*vec3(31.,1.,31.))); float g=smoothstep(.02,.06,s)*smoothstep(.26,.09,s+.09*vn(p*vec3(9.,1.,9.))); M.alb=mix(M.alb,moss,g*.85); M.rough=mix(.45,.8,smoothstep(0.,.1,s)); } }
+  if(id==SNOW){ M.alb=mix(lch(.965,.010,220.),lch(.935,.022,205.),.5+.5*vn(p*2.1)); if(m<1.5) M.emi=lch(.84,.045,212.)*.15*smoothstep(-.5,2.,p.y); if(m>1.5){ float s=gShore; vec2 wq=p.xz*13.+1.5*vec2(vn2(p.xz*7.),vn2(p.xz*7.+5.)); vec3 wet=lch(.80,.050,196.)*(.80+.55*pow(1.-abs(vn2(wq)),5.)+.25*pow(1.-abs(vn2(wq*1.9+7.)),6.)); M.alb=mix(wet,M.alb,smoothstep(-.02,.10,s)); vec3 moss=mix(lch(.52,.10,130.),lch(.66,.13,122.),.5+.5*vn(p*vec3(31.,1.,31.))); float g=smoothstep(.02,.06,s)*smoothstep(.26,.09,s+.09*vn(p*vec3(9.,1.,9.))); M.alb=mix(M.alb,moss,g*.85); M.rough=mix(.45,.8,smoothstep(0.,.1,s)); } }
   else if(id==CARVED){ M.alb=lch(.93,.030,205.); M.rough=.30; M.f0=.03; M.trans=.25; }
   else if(id==SKIN){ M.rough=.42; M.f0=.028; }
   else if(id==NAIL){ M.alb=lch(.80,.065,20.); M.rough=.16; M.f0=.05; }
-  else if(id==EYE){ M.alb=lch(.90,.012,60.); M.rough=.05; M.f0=.04; }
+  else if(id==EYE){ M.alb=lch(.90,.012,60.); M.rough=.05; M.f0=.065; }
   else if(id==LASH){ M.alb=m>.5?lch(.47,.065,55.):lch(.22,.030,42.); M.rough=.45; M.f0=.04; }
   else if(id==HAIR){ M.alb=lch(.62,.105,58.); }
   else if(id==CLOTH){ if(m<1.5) M.alb=q.x>.5?lch(.88,.085,85.):lch(.84,.085,6.); else { float v=q.y; M.alb=mix(lch(.90,.055,10.),lch(.95,.030,75.),smoothstep(.1,.7,v)); M.alb=mix(M.alb,lch(.90,.070,135.),smoothstep(.72,1.02,v)); } M.rough=.62; M.trans=.18; M.sheen=lch(.95,.04,20.)*.25; }
@@ -45,6 +45,7 @@ vec3 skinCol(vec3 q,vec3 p,float lid){
   c=mix(c,lch(.79,.085,28.),.55*exp(-(pow((ax-.040)/.017,2.)+pow((q.y+.031)/.013,2.)))*step(-.01,q.z));     // 頬の血色
   c=mix(c,lch(.80,.075,32.),.35*exp(-dot2((a-vec3(0,-.029,.038))/vec3(.009,.008,.012))));                     // 鼻先
   c=mix(c,lch(.80,.065,35.),.25*exp(-pow((q.y+.092)/.010,2.))*step(0.,q.z)*exp(-ax*ax/2e-4));
+  c=mix(c,lch(.64,.075,56.),.62*smoothstep(-.0065,.0070,hairZone(q)));                                       // 生え際: 産毛の影で肌から髪へ移る
   c*=1.+.025*vn(p*160.)+.02*vn(p*47.);                                                                        // ごく弱いむら
   if(q.z>0.&&q.y<-.04&&q.y>-.085){ float lm=lipMask(q); vec3 lip=mix(lch(.735,.090,20.),lch(.665,.108,18.),smoothstep(-.0005,-.0035,lm)); c=mix(c,lip,smoothstep(.0012,-.0016,lm)*.93); c=mix(c,lch(.42,.10,20.),.55*exp(-pow((q.y-mouthY(q.x))/.0008,2.))*smoothstep(.0225,.018,ax)); }
   vec3 e=a-EC; if(length(e)<.034&&e.z>-.004){ float t=lidT(ax),u=lidUp(t),l=lidLo(t),y=q.y; float in_=smoothstep(-.10,.15,t)*smoothstep(1.25,.95,t);
