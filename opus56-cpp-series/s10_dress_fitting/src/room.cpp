@@ -19,7 +19,7 @@ void buildRoom(World&w){Scene&S=w.s;auto&R=room();float L=ROOM_S,H=ROOM_H;auto W
       s.n=normalize(F.n-F.u*(gx+.00035f*j.x)-vec3(0,1,0)*(gy+.00025f*j.y));};
     int id=S.mat(m);Mesh q;q.P={F.at(0,0,0),F.at(L,0,0),F.at(L,H,0),F.at(0,H,0)};q.F={{0,1,2},{0,2,3}};S.add(orient(q,F.n),id);}
   // ---- plaster / spandrel lacquer, cornice
-  Material sp;sp.name="spandrel";sp.eval=[=](const Hit&h,Surf&s){float n=fbm(h.p*5.f,3);s.base=mix(oklch(.40f,.070f,300),oklch(.47f,.075f,312),sat(.5f+.6f*n));s.rough=.38f;s.spec=1;s.coat=.7f;s.coatRough=.12f;};int mSp=S.mat(sp);
+  Material sp;sp.name="spandrel";sp.eval=[=](const Hit&h,Surf&s){float n=fbm(h.p*5.f,3);s.base=mix(oklch(.40f,.070f,300),oklch(.47f,.075f,312),sat(.5f+.6f*n));s.rough=.38f;s.spec=1;s.coat=.7f;s.coatRough=.12f;s.flagged=true;};int mSp=S.mat(sp);
   float bw=L/BAYS,post=.017f,ar=bw*.5f-.028f;
   for(int i=0;i<4;i++){auto&F=WF[i];
     // spandrels: wall plate above the springing line with arched openings

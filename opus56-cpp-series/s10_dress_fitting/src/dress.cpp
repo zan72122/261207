@@ -12,7 +12,7 @@ vec3 gownColor(int st,float v){float t=smooth(0,1,v);switch(st){
   case 0:return mix(oklch(.925f,.020f,70),oklch(.955f,.014f,80),t);          // silk: champagne
   case 1:return mix(oklch(.23f,.090f,282),oklch(.33f,.135f,296),t);          // stardust: night indigo into violet
   case 2:return mix(oklch(.74f,.110f,8),oklch(.42f,.150f,8),t);             // petals: rose
-  default:return mix(oklch(.935f,.022f,215),oklch(.62f,.085f,246),smooth(.05f,1.05f,v));}}       // ice: pale glacier
+  default:return mix(oklch(.945f,.018f,215),oklch(.68f,.070f,248),smooth(.08f,1.05f,v));}}       // ice: pale glacier
 struct TorsoHit{vec3 p,n,q;};
 struct Torso{ PolyMesh pm; std::vector<vec3> Q,N; }; // subdivided posed torso w/ rest coords
 static Torso&torso(){static Torso*t=nullptr;if(t)return *t;t=new Torso;Human&H=princess().H;PolyMesh pm;pm.P=H.W;pm.V.assign(4,std::vector<float>(H.P.size()));std::vector<char> armB(H.B.size(),0);for(size_t i=0;i<H.B.size();i++){int k=i;while(k>=0){if(H.B[k].name.rfind("upperarm01",0)==0){armB[i]=1;break;}k=H.B[k].parent;}}

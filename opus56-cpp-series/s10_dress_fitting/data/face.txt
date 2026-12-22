@@ -38,9 +38,9 @@ T face/mouthSmileLeft 0.66
 T face/mouthSmileRight 0.60
 T face/cheekSquintLeft .26
 T face/cheekSquintRight .26
-T face/browInnerUp .10
-T face/eyeWideLeft 0.42
-T face/eyeWideRight 0.42
+T face/browInnerUp 0.0
+T face/eyeWideLeft 0.36
+T face/eyeWideRight 0.36
 T head/head-round 0.1
 T chin/chin-height-decr 0.1
 T eyes/@-eye-corner1-up 0.62
