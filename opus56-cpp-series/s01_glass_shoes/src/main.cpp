@@ -24,12 +24,18 @@ static void lights(World&w){Scene&s=w.s;
   s.quad({-1.02f,1.85f,ROOM_ZB-.42f},{.88f,0,0},{0,.98f,0},lightcol(.030f,236,E("BI",3.2f)),false);
   // furnace mouths: proxies for the glowing chamber (mirrors and glass see the real chamber)
   const vec3 FC(1.92f,0,-1.72f),FF=normalize(vec3(-.46f,0,.89f)),FS=normalize(cross(vec3(0,1,0),FF));
-  {auto&q=s.quad(FC+vec3(0,1.15f,0)+FF*.90f,FS*.20f,vec3(0,.18f,0),lightcol(.135f,58,E("FI",19.f)),false);if(dot(q.n,FF)<0){q.n=-q.n;std::swap(q.u,q.v);}q.proxy=true;q.caustic=true;}
+  {auto&q=s.quad(FC+vec3(0,1.15f,0)+FF*.90f,FS*.20f,vec3(0,.18f,0),lightcol(.135f,58,E("FI",15.f)),false);if(dot(q.n,FF)<0){q.n=-q.n;std::swap(q.u,q.v);}q.proxy=true;q.caustic=true;}
   {auto&q=s.quad(FC+vec3(0,.40f,0)+FF*.95f,FS*.22f,vec3(0,.18f,0),lightcol(.145f,54,E("GI",9.f)),false);if(dot(q.n,FF)<0){q.n=-q.n;std::swap(q.u,q.v);}q.proxy=true;}
   // KEY: large soft north window behind the camera, left (off frame); FILL: dim room bounce, right
   area(s,{E("KX",-2.35f),E("KY",2.35f),E("KZ",3.3f)},{-.05f,1.05f,.1f},E("KS",1.0f),E("KT",1.0f),lightcol(E("KC",.010f),E("KH",70),E("KI",20.f)),E("KP",.6f));
   area(s,{2.6f,2.2f,4.6f},{0,.8f,0},1.1f,.9f,lightcol(.045f,288,E("CI",.50f)),1.f);
-  s.env=[](vec3 d){vec3 sky=mix(lightcol(.028f,82,3.4f),lightcol(.045f,240,2.3f),smooth(-.02f,.35f,d.y));vec3 gr=lightcol(.045f,140,.9f);return mix(gr,sky,smooth(-.06f,.05f,d.y));};
+  // TOP: small skylight high on the left; it draws the sheen band on the crown of the hair
+  area(s,{E("TX",-.90f),3.02f,E("TZ",.50f)},{.0f,1.3f,.0f},.42f,.34f,lightcol(.030f,82,E("TI",42.f)),.8f);
+  s.env=[](vec3 d){ // afternoon sky over receding hills and a tree line, all softened by distance haze
+    float az=std::atan2(d.x,-d.z),t=d.y/std::max(.05f,std::sqrt(d.x*d.x+d.z*d.z));vec3 c=mix(lightcol(.030f,82,3.3f),lightcol(.050f,240,2.2f),smooth(-.02f,.45f,t));float cl=smooth(.05f,.45f,fbm(vec3(az*3.2f,t*9.f,2.f),4)+.15f)*smooth(.03f,.16f,t);c=mix(c,lightcol(.018f,70,3.7f),.55f*cl);
+    struct Ly{float h,amp,f,tex,w;vec3 col;};static const Ly ly[]={{.075f,.050f,2.1f,0,.010f,lightcol(.032f,232,1.75f)},{.030f,.040f,4.3f,.006f,.008f,lightcol(.040f,190,1.18f)},{-.015f,.026f,9.f,.020f,.007f,lightcol(.062f,146,.74f)},{-.085f,.030f,5.f,.030f,.009f,lightcol(.078f,128,.62f)}};
+    int k=0;for(auto&l:ly){float h=l.h+l.amp*fbm(vec3(az*l.f+k*7.f,k*3.f,0),2)+l.tex*fbm(vec3(az*l.f*9.f,k*5.f,1),3);float m=smooth(h+l.w,h-l.w,t);float tx=1+(k>1?.34f:.10f)*fbm(vec3(az*24.f,t*40.f,k*4.f),2);float lit=1+.35f*smooth(-.10f,0.f,t-h);c=mix(c,l.col*std::max(.3f,tx*lit),m);k++;}
+    return c;};
   s.haze=E("HZ",.010f);s.hazeCol=oklch(.96f,.02f,80);s.hazeTop=6;
   auto T=[&](vec3 c,float r){s.causticTargets.push_back({c,r});};T(gShoeWorn.x.pt({.11f,.06f,0}),.155f);T(gShoeHeld.x.pt({.11f,.06f,0}),.155f);
   for(vec3 c:{vec3(.24f,.06f,1.02f),vec3(.60f,.06f,1.12f),vec3(.90f,.06f,.87f),vec3(1.31f,.06f,1.10f),vec3(-.94f,.06f,1.13f)})T(c,.15f);extern std::vector<vec3> gPrisms;for(vec3 c:gPrisms)T(c,.165f);s.causticGain=E("CG",2.2f);

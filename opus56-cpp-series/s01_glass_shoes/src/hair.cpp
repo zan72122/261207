@@ -64,7 +64,7 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
           float D=F(x);float mn=.0008f+.0035f*smooth(.02f,.08f,s);if(D<mn&&i>1)x+=F.grad(x)*(mn-D);pts.push_back(x);}
         float tone=sat(.5f*c.tone+.28f*sb.tone+.22f*r.f());C.strand(pts,[&](float t){return rad*(1-.75f*smooth(.72f,1,t));},r.f(),tone);}});Curves o;for(auto&p:parts)o.append(p);return o;});
   // ---- side-swept front locks framing the face, curling onto the chest
-  Curves fl=cachedC("flock4",[&]{Curves o;Rng r(1234);const VoxSDF&B=F;struct G{float side;std::vector<vec3> k;float len,ph,wl,amp,R;int n;float tone;};std::vector<G> gs;
+  Curves fl=cachedC("flock5",[&]{Curves o;Rng r(1234);const VoxSDF&B=F;struct G{float side;std::vector<vec3> k;float len,ph,wl,amp,R;int n;float tone;};std::vector<G> gs;
       auto add=[&](float sg,std::vector<vec3> k,float len,float ph,float wl,float amp,float R,float n,float tone){for(auto&q:k)q.x=q.x*sg;gs.push_back({sg,k,len,ph,wl,amp,R,int(n*(gDetail<.8f?360:1100)),tone});};
       for(int sg=-1;sg<=1;sg+=2){float d=sg<0?.02f:0; // key points in head rest space (dm): root, crest, temple, cheekbone, jaw
         // curtain fringe: springs from the parting, opens over the brow and sweeps past the cheekbone; the locks behind it wave down the sides
@@ -74,7 +74,7 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
         add(sg,{{.36f,7.27f,.85f},{.58f,7.34f,.78f},{.79f,7.04f,.68f},{.91f,6.68f,.62f},{.92f,6.30f,.60f},{.86f,5.95f,.64f}},.50f,4.4f,.118f,.0130f,.0102f,1.2f,.48f);
         add(sg,{{.46f,7.16f,.76f},{.66f,7.20f,.66f},{.86f,6.94f,.52f},{.95f,6.58f,.46f},{.955f,6.22f,.44f},{.90f,5.88f,.46f}},.52f,1.2f,.120f,.0125f,.0112f,1.4f,.62f);
         add(sg,{{.55f,6.98f,.68f},{.74f,6.98f,.56f},{.90f,6.74f,.40f},{.97f,6.42f,.32f},{.97f,6.10f,.30f},{.90f,5.80f,.32f}},.50f,4.9f,.122f,.0120f,.0118f,1.2f,.40f);
-        for(int q=0;q<3;q++)add(sg,{{.06f+.05f*q,7.36f,1.00f},{.18f+.06f*q,7.46f,1.17f},{.40f+.05f*q,7.20f-.02f*q,1.26f-.03f*q},{.58f+.07f*q,6.88f,1.18f-.04f*q},{.70f+.07f*q,6.60f,1.06f-.04f*q},{.72f+.07f*q,6.36f,1.02f-.05f*q}},.18f+.05f*q,5.2f+1.9f*q,.120f,.0070f,.0024f,.055f,.8f);}
+        for(int q=0;q<2;q++)add(sg,{{.06f+.05f*q,7.36f,1.00f},{.18f+.06f*q,7.46f,1.17f},{.40f+.05f*q,7.20f-.02f*q,1.26f-.03f*q},{.58f+.07f*q,6.88f,1.18f-.04f*q},{.70f+.07f*q,6.60f,1.06f-.04f*q},{.72f+.07f*q,6.36f,1.02f-.05f*q}},.13f+.03f*q,5.2f+1.9f*q,.120f,.0070f,.0024f,.055f,.8f);}
       for(auto&g:gs){int M=64;std::vector<vec3> ax;{int nk=26;for(int i=0;i<nk;i++)ax.push_back(hfm.X.pt(catmull(g.k,i/float(nk-1))));float L=0;for(int i=1;i<nk;i++)L+=length(ax[i]-ax[i-1]);vec3 p=ax.back(),d=normalize(p-ax[nk-3]);float st=.010f;while(L<g.len){d=normalize(mix(d,vec3(0,-1,0)+hfm.X.vec(vec3(g.side*.02f,0,.10f)),.16f));p+=d*st;float D=B(p);if(D<.013f){vec3 q=B.grad(p);p+=q*(.013f-D);d=normalize(d-q*std::min(0.f,dot(d,q)));}ax.push_back(p);L+=st;}
           for(int k=0;k<4;k++){auto q=ax;for(size_t i=1;i+1<ax.size();i++)ax[i]=(q[i-1]+q[i]*2+q[i+1])*.25f;}g.len=L;}
         vec3 rt=ax[0];(void)rt;Rng rs2(int(g.ph*100)+(g.side>0?7:0));std::vector<vec4> sb;for(int k=0;k<12;k++){vec2 d=uniDisk({rs2.f(),rs2.f()});sb.push_back({d.x,d.y,rs2.f(-1,1),rs2.f()});}
