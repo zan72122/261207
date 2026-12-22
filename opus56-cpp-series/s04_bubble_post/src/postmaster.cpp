@@ -7,7 +7,7 @@ static Princess& person(){static Princess*h=nullptr;if(h)return *h;h=new Princes
   #include "face_shape.inc"
   T("head/head-round",.35f);T("cheek/l-cheek-volume-incr",.25f);T("cheek/r-cheek-volume-incr",.25f);T("nose/nose-scale-horiz-incr",.15f);T("face/mouthSmileLeft",.62f);T("face/mouthSmileRight",.58f); // a rounder, cheerier face than the princess
   sculptPrincess(H);H.rig();float ymin=1e9f;for(auto i:H.joint["body"])ymin=std::min(ymin,H.P[i].y);float gy=landH(KNOLL.x,KNOLL.z);H.world=xfT({KNOLL.x,gy+.035f,KNOLL.z})*xfR({0,1,0},34*PI/180)*xfS(.1f)*xfT({0,-ymin,0});
-  H.rot("spine03",{0,1,0},8);H.rot("spine02",{1,0,0},-5);H.rot("spine01",{1,0,0},-4);H.rot("neck01",{1,0,0},-4);H.rot("neck02",{0,1,0},6);H.rot("head",{1,0,0},-10);H.rot("head",{0,1,0},8);H.rot("head",{0,0,1},-5);
+  H.rot("spine03",{0,1,0},8);H.rot("spine02",{1,0,0},-5);H.rot("spine01",{1,0,0},-4);H.rot("neck01",{1,0,0},-4);H.rot("neck02",{0,1,0},6);H.rot("head",{1,0,0},-10);H.rot("head",{0,1,0},8);H.rot("head",{0,0,1},-5);h->proportion(.88f,1.07f);
   H.rot("upperleg01.L",{0,0,1},5);H.rot("upperleg01.R",{0,0,1},-4);H.rot("upperleg01.L",{1,0,0},-13);H.rot("lowerleg01.L",{1,0,0},10);H.rot("upperleg01.R",{1,0,0},8);H.rot("lowerleg01.R",{1,0,0},3);
   return *h;}
 static vec3 HOOP_C,HOOP_N; // hoop centre and axis (world)

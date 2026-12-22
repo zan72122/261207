@@ -24,6 +24,7 @@ static Path march(vec3 root,vec3 n,vec3 Q,float len,int steps,float lift,Rng&r,b
     vec3 c(s*(.60f*up+.06f)*smooth(-.1f,.5f,std::fabs(Q.x-PART)+t*3),-(1.02f-up)*1.05f-.04f,-(.95f*up+.62f*zf*(1-up)+.02f)*smooth(-.55f,.15f,q.z));
     if(q.y<6.5f){ // free fall : front locks stay ahead of the shoulder, the rest falls behind
       c=frontness>=0?vec3(.30f*frontness*smooth(5.5f,6.3f,q.y)+s*.04f,-1,mix(-.06f,.42f,frontness)*smooth(6.5f,6.0f,q.y)*smooth(4.6f,5.4f,q.y)):vec3(s*.02f,-1,.55f*frontness*smooth(6.5f,6.0f,q.y));}
+    if(q.y<6.7f)c.x-=(q.x>0?1.f:-1.f)*.95f*smooth(6.7f,6.0f,q.y)*smooth(4.9f,5.5f,q.y)*sat((std::fabs(q.x)-.40f)*1.6f)*(frontness>.5f?.55f:1.f); // gathers in at the nape instead of hanging as a slab
     float D0=F(p);vec3 g0=F.grad(p);float ex=std::max(0.f,D0-lay-.004f);vec3 hug=g0*(-std::min(.85f,ex*42.f)*smooth(5.0f,6.3f,q.y));
     vec3 cw=normalize(h.X.vec(c));vec3 grav(0,-1,0);float ff=smooth(.08f,.24f,t);vec3 want=normalize(mix(cw,grav,ff*.60f)+hug);
     d=normalize(mix(d,want,q.y>6.4f?.50f:.26f)+vec3(r.n(),r.n(),r.n())*(.012f*jt));p+=d*st;
@@ -41,7 +42,7 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
   std::vector<float> cdf;float A=0;for(auto&f:sm.F){vec3 c(0);for(int k=0;k<3;k++)c+=vec3(pm.V[0][f[k]],pm.V[1][f[k]],pm.V[2][f[k]])/3.f;float a=length(cross(sm.P[f[1]]-sm.P[f[0]],sm.P[f[2]]-sm.P[f[0]]))*.5f;if(scalpMask(c)<-.04f)a=0;A+=a;cdf.push_back(A);}
   auto sample=[&](Rng&r,vec3&p,vec3&n,vec3&Q){while(true){size_t i=std::lower_bound(cdf.begin(),cdf.end(),r.f()*A)-cdf.begin();i=std::min(i,cdf.size()-1);auto&f=sm.F[i];float u=std::sqrt(r.f()),v=r.f();float b0=1-u,b1=u*(1-v),b2=u*v;Q=vec3(0);p=vec3(0);n=vec3(0);float bb[3]={b0,b1,b2};for(int k=0;k<3;k++){Q+=vec3(pm.V[0][f[k]],pm.V[1][f[k]],pm.V[2][f[k]])*bb[k];p+=sm.P[f[k]]*bb[k];n+=sm.N[f[k]]*bb[k];}n=normalize(n);float m=scalpMask(Q)+.05f*noise(Q*9.f)+.03f*noise(Q*26.f);if(m>.16f||r.f()<smooth(-.07f,.16f,m))return;}};
   const int ST=44;const float LEN=.60f;
-  auto params=[&](vec3 Q,float&lift,float&front){float up=smooth(6.4f,7.8f,Q.y);lift=.002f+(.004f+.013f*smooth(.05f,.45f,std::fabs(Q.x-PART)))*up;float ph=std::atan2(std::fabs(Q.x),Q.z-.25f)*180/PI;front=Q.x>PART?smooth(158,112,ph):-smooth(170,120,ph);};
+  auto params=[&](vec3 Q,float&lift,float&front){float up=smooth(6.4f,7.8f,Q.y);lift=.002f+(.004f+.013f*smooth(.05f,.45f,std::fabs(Q.x-PART)))*up*(1-.70f*smooth(.10f,-.65f,Q.z));float ph=std::atan2(std::fabs(Q.x),Q.z-.25f)*180/PI;front=Q.x>PART?smooth(158,112,ph):-smooth(170,120,ph);};
   struct Clump{vec3 p,n,Q;Path path;float ph,amp,wl,front,len;float tone;};
   auto wave=[&](const Path&pa,float t,float L,float ph,float amp,float wl)->vec3{ // helical body wave, grows away from the scalp
     float s=t*L;vec3 p=at(pa,t);vec3 T=normalize(at(pa,std::min(1.f,t+.02f))-at(pa,std::max(0.f,t-.02f)));vec3 side=normalize(cross(T,vec3(0,0,1))),fw=cross(side,T);float a=amp*smooth(.10f,.32f,s)*(1+1.1f*smooth(.36f,.60f,s));float w=wl*(1-.22f*smooth(.35f,.6f,s));float an=2*PI*s/w+ph;return p+side*(a*std::cos(an))+fw*(a*.75f*std::sin(an));};
@@ -54,7 +55,7 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
   // hierarchical: 300 locks -> ~2600 sub-locks -> strands
   struct Sub{int c;vec3 off;float tw;float tone;};std::vector<Sub> sub;Rng rs(99);for(size_t i=0;i<cl.size();i++)for(int k=0;k<9;k++){Sub s;s.c=i;vec2 d=uniDisk({rs.f(),rs.f()});s.off=vec3(d.x,d.y,rs.f());s.tw=rs.f(-1,1);s.tone=rs.f();sub.push_back(s);}
   int NS=int(gDetail<.8f?34000:105000);float rad=gDetail<.8f?.000085f:.000052f;
-  Curves main=cachedC("hair8",[&]{std::vector<Curves> parts(64);pfor(64,[&](size_t b){Rng r(b*1291+17);Curves&C=parts[b];for(int k=0;k<NS/64;k++){vec3 p,n,Q;sample(r,p,n,Q);float lift,fr;params(Q,lift,fr);
+  Curves main=cachedC("hair9",[&]{std::vector<Curves> parts(64);pfor(64,[&](size_t b){Rng r(b*1291+17);Curves&C=parts[b];for(int k=0;k<NS/64;k++){vec3 p,n,Q;sample(r,p,n,Q);float lift,fr;params(Q,lift,fr);
         // nearest lock on the same side of the parting
         int bi=0;float bd=1e9f;for(size_t i=0;i<cl.size();i++){float d=length2(cl[i].p-p)*((cl[i].Q.x>PART)==(Q.x>PART)?1.f:9.f);if(d<bd){bd=d;bi=i;}}Clump&c=cl[bi];Sub&sb=sub[bi*9+r.i(9)];
         bool fly=r.f()<.045f;float len=c.len*r.f(.84f,1.03f)*(fly?r.f(.5f,1.f):1);Path own=march(p,n,Q,len,ST,lift*r.f(.3f,1.35f)+(fly?.004f:0),r,true,c.front);std::vector<vec3> pts;float ph=r.f(0,6.28f),fz=r.f(.5f,1.5f);vec2 jd=uniDisk({r.f(),r.f()});vec3 seed(r.f()*100,r.f()*100,r.f()*100);

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Final frames (CPU only, 4 cores). Usage: scripts/render_finals.sh [full princess portrait letter post]
+# Final frames (CPU only, 4 cores). Usage: scripts/render_finals.sh [full princess portrait letter post face]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p wip shots cache; Q=${Q:-1}; OUT=${OUT:-shots}; mkdir -p "$OUT"  # Q scales the sample counts (Q=.35 for a draft)
@@ -14,4 +14,5 @@ want princess "$@" && run 02_princess  princess 1      64
 want portrait "$@" && run 03_portrait  portrait 1      96
 want letter   "$@" && run 04_letter    letter   1      72
 want post     "$@" && run 05_postwoman post     1      48
+want face     "$@" && run 06_face      face     1      72
 true
