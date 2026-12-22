@@ -1111,6 +1111,7 @@ function stepParticles(dt) {
     } else if (ty === P_FLAKE) {
       const wnd = windAt(x[i], y[i], W.t);
       vx[i] += dt * ((wnd * 0.55 + 0.25 * sin(W.t * 1.3 + rd[i] * 44)) - vx[i]) * 1.5; x[i] += dt * vx[i]; y[i] += dt * vy[i];
+      if (W.s > 0.15 && W.s < 2.85) age[i] += dt * 8;      // あたたかい季節になったら、空のとちゅうでとける
       if (y[i] <= groundY(x[i], q[i])) pKill(i);
     } else if (ty === P_SPARK) {
       vy[i] -= dt * 0.9; vx[i] *= 1 - dt * 1.4; x[i] += dt * vx[i]; y[i] += dt * vy[i]; a[i] += dt * va[i];
@@ -2107,7 +2108,7 @@ function render(dt) {
     else if (it.t === 3) drawLeaves(it.T, it.a, it.b, it.flat ? 1 : 0, 1);
     else if (it.t === 4) drawSprites(it.a, it.b, true);
   }
-  drawSun(true);
+  drawSun(true); drawMoon(true);
   if (quality.rays) drawRays();
   drawVignette();
   for (const it of DL) if (it.t === 5) drawSprites(it.a, it.b, true);
@@ -2276,10 +2277,11 @@ function drawSun(front) {
   gl.uniform3fv(u.uC1, mix3([1.0, 0.965, 0.72], [1.0, 0.86, 0.52], g)); gl.uniform3fv(u.uC2, mix3([1.0, 0.835, 0.36], [1.0, 0.62, 0.30], g)); gl.uniform3fv(u.uC3, mix3([1.0, 0.86, 0.50], [1.0, 0.56, 0.30], g));
   attr([], 0, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
-function drawMoon() {
-  const M = W.moon; if (M.y > V.hy + 80 || C.nightK < 0.02) return;
+const moonFront = () => C.nightK * 0.74 * sstep(V.hy - 40, V.hy - 130, W.moon.y);      // 葉のうしろでも、うっすら手前に見せる
+function drawMoon(front) {
+  const M = W.moon, al = front ? moonFront() : C.nightK; if (M.y > V.hy + 80 || al < 0.02) return;
   const u = use('orb');
-  gl.uniform1f(u.uA, C.nightK); gl.uniform4f(u.uO, M.x, M.y, 46, 0); gl.uniform1f(u.uMode, 1); gl.uniform3fv(u.uC1, [0.995, 0.985, 0.90]); gl.uniform3fv(u.uC2, [0.93, 0.90, 0.78]); gl.uniform3fv(u.uC3, [0.72, 0.76, 0.98]);
+  gl.uniform1f(u.uA, al); gl.uniform4f(u.uO, M.x, M.y, 46, 0); gl.uniform1f(u.uMode, 1); gl.uniform3fv(u.uC1, [0.995, 0.985, 0.90]); gl.uniform3fv(u.uC2, [0.93, 0.90, 0.78]); gl.uniform3fv(u.uC3, [0.72, 0.76, 0.98]);
   attr([], 0, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 const sunFace = { x: 0, y: 0, blink: 1, a: 1, t: 2 };
@@ -2462,7 +2464,7 @@ function sceneList() {
     else if (ty === P_PUFF) { const a = (1 - k) * 0.7, L = lightAt(x, y); spr('puff', x, y, PT.rnd[i] * 6, s * (0.5 + k), s * (0.5 + k), L[0], L[1], L[2], a); }
     else if (ty === P_MOTE) { const a = sin(min(1, k) * PI); spr('puff', x, y, 0, s * 1.35, s * 1.35, 1.12, 0.98, 0.52, a * 0.62); spr('dot', x, y, 0, s * 0.45, s * 0.45, 1, 0.96, 0.8, a * 0.8, 1); }
     else if (ty === P_RAIN) { spr('rain', x, y, atan2(PT.vy[i], PT.vx[i]) - PI / 2, 0.05, 0.13, 0.82, 0.90, 1.0, 0.55 * (0.4 + 0.6 * W.day)); }
-    else if (ty === P_FLAKE) { const L = 0.80 + 0.20 * W.day; spr('flake', x, y, PT.rnd[i] * 6 + W.t * (PT.rnd[i] - 0.5), s, s, L * 0.98, L, min(1, L * 1.10), min(1, k * 6) * (0.78 + 0.22 * W.day)); }
+    else if (ty === P_FLAKE) { const L = 0.80 + 0.20 * W.day; spr('flake', x, y, PT.rnd[i] * 6 + W.t * (PT.rnd[i] - 0.5), s, s, L * 0.98, L, min(1, L * 1.10), min(1, k * 6) * (1 - sstep(0.72, 1, k)) * (0.78 + 0.22 * W.day)); }
     else if (ty === P_RING) { const c = HUE(PT.hue[i]); spr('ring', x, y, 0, s * (0.3 + k), s * (0.3 + k), c[0], c[1], c[2], (1 - k) * 0.7, 1); }
   }
   from = flush(0, from);
@@ -2559,13 +2561,17 @@ function flatSun(g, a) {
   for (const s of [-1, 1]) { const x = lx + s * 0.33 * r, y = ly - 0.06 * r; g.beginPath(); if (F.blink > 0.25) { g.ellipse(x, y, r * 0.085, r * 0.105 * max(0.2, F.blink), 0, 0, TAU); g.fill(); } else { g.arc(x, y + r * 0.03, r * 0.11, PI * 1.1, PI * 1.9); g.stroke(); } const ck = g.createRadialGradient(lx + s * 0.56 * r, ly + 0.14 * r, 0, lx + s * 0.56 * r, ly + 0.14 * r, r * 0.2); ck.addColorStop(0, 'rgba(255,130,100,0.45)'); ck.addColorStop(1, 'rgba(255,130,100,0)'); g.fillStyle = ck; g.fillRect(lx + s * 0.56 * r - r * 0.2, ly - r * 0.06, r * 0.4, r * 0.4); g.fillStyle = 'rgba(190,96,40,0.85)'; }
   g.beginPath(); g.arc(lx, ly + 0.02 * r, r * 0.26, PI * 0.22, PI * 0.78); g.stroke(); g.restore();
 }
+function flatMoon(g, a) {
+  const M = W.moon; if (a < 0.02 || M.y > V.hy + 80) return;
+  g.save(); g.globalAlpha = a; g.translate(M.x, M.y); const q = g.createRadialGradient(0, 0, 40, 0, 0, 120); q.addColorStop(0, 'rgba(180,195,250,0.40)'); q.addColorStop(1, 'rgba(180,195,250,0)'); g.fillStyle = q; g.fillRect(-120, -120, 240, 240); g.fillStyle = 'rgb(252,247,226)'; g.beginPath(); g.arc(0, 0, 46, 0, TAU); g.fill(); g.strokeStyle = 'rgba(150,140,160,0.7)'; g.lineWidth = 2.4; g.lineCap = 'round'; for (const x of [-15, 15]) { g.beginPath(); g.arc(x, 0, 6, 0.2, PI - 0.2); g.stroke(); } g.beginPath(); g.arc(0, 10, 5, 0.3, PI - 0.3); g.stroke(); g.restore();
+}
 function flatSky(g) {
   const Wd = V.W, H = V.H, n = C.nightK, s = C.sky.map(labToLin), gr = g.createLinearGradient(0, 0, 0, V.hy); gr.addColorStop(0, css3(s[0])); gr.addColorStop(0.58, css3(s[1])); gr.addColorStop(1, css3(s[2])); g.fillStyle = gr; g.fillRect(0, 0, Wd, H);
   if (n > 0.2) for (let i = 0; i < 110; i++) { g.globalAlpha = (n - 0.2) * (0.35 + 0.6 * pow(0.5 + 0.5 * sin(W.t * (0.8 + n1tab[i] * 2) + i), 2)); g.fillStyle = 'rgb(236,240,255)'; const r = 0.8 + 1.3 * n1tab[i + 60]; g.fillRect(((n1tab[i] * 7.3) % 1) * Wd, ((n1tab[i + 1] * 5.7) % 1) * V.hy * 0.96, r, r); }
   g.globalAlpha = 1; const au = n * trap(W.s, 3.0, 3.3, 3.7, 4.0);
   if (au > 0.02) for (let i = 0; i < 96; i++) { const x = floor(i / 96 * Wd), xe = floor((i + 1) / 96 * Wd), y = H * (0.34 + 0.10 * sin(i * 0.055 + W.t * 0.13) + 0.03 * sin(i * 0.155 - W.t * 0.2)), h = H * 0.24, q = g.createLinearGradient(0, y - h, 0, y + 14); q.addColorStop(0, 'rgba(150,110,220,0)'); q.addColorStop(0.75, `rgba(90,210,180,${0.42 * au})`); q.addColorStop(1, 'rgba(90,210,180,0)'); g.fillStyle = q; g.fillRect(x, y - h, xe - x, h + 14); }
   if (W.rainbow > 0.02) { const cx = Wd - W.sun.x * 0.6 - Wd * 0.2, cy = V.hy + H * 0.16; g.lineWidth = H * 0.011; for (let i = 0; i < 7; i++) { const c = oklch(0.82, 0.13, 25 + i * 47); g.strokeStyle = rgb(c[0], c[1], c[2], 0.42 * W.rainbow); g.beginPath(); g.arc(cx, cy, H * (0.78 - i * 0.0105), PI, TAU); g.stroke(); } }
-  const M = W.moon; if (n > 0.02 && M.y < V.hy + 80) { g.save(); g.globalAlpha = n; g.translate(M.x, M.y); const q = g.createRadialGradient(0, 0, 40, 0, 0, 120); q.addColorStop(0, 'rgba(180,195,250,0.40)'); q.addColorStop(1, 'rgba(180,195,250,0)'); g.fillStyle = q; g.fillRect(-120, -120, 240, 240); g.fillStyle = 'rgb(252,247,226)'; g.beginPath(); g.arc(0, 0, 46, 0, TAU); g.fill(); g.strokeStyle = 'rgba(150,140,160,0.7)'; g.lineWidth = 2.4; g.lineCap = 'round'; for (const x of [-15, 15]) { g.beginPath(); g.arc(x, 0, 6, 0.2, PI - 0.2); g.stroke(); } g.beginPath(); g.arc(0, 10, 5, 0.3, PI - 0.3); g.stroke(); g.restore(); }
+  flatMoon(g, n);
   const o = W.gold, lit = mix3(mix3([1.0, 0.985, 0.955], [1.0, 0.86, 0.74], o * 0.85), [0.46, 0.50, 0.68], n), sh = mix3(mix3([0.76, 0.82, 0.92], [0.78, 0.60, 0.70], o * 0.85), [0.20, 0.22, 0.38], n);
   // 雲の位置と大きさは、画面の高さを1とした数
   for (const c of clouds) { const R = c.R * H, pts = c.p.map(q => [c.x * H + q[0] * R, c.y * H + q[1] * R * (1 - 0.18 * c.sq), q[2] * R]); g.globalAlpha = sat(c.a > 1 ? c.a - 1 : c.a); for (const [col, dy, m] of [[mix3(sh, lit, 0.35), R * 0.05, 1], [lit, -R * 0.03, 0.93]]) { g.fillStyle = rgb(...col); g.beginPath(); for (const p of pts) { g.moveTo(p[0] + p[2] * m, p[1] + dy); g.arc(p[0], p[1] + dy, p[2] * m, 0, TAU); } g.fill(); } }
@@ -2608,7 +2614,7 @@ function renderFlat(dt) {
     else if (it.t === 3) flatLeaves(g, k, it.T, it.a, it.b, it.flat);
     else if (it.t === 4) flatSprites(g, k, it.a, it.b, true);
   }
-  sunFront += ((W.sun.held ? 0.96 : 0.82) - sunFront) * 0.09; if (W.sun.y <= V.hy + 20) flatSun(g, sunFront * 0.9);
+  sunFront += ((W.sun.held ? 0.96 : 0.82) - sunFront) * 0.09; if (W.sun.y <= V.hy + 20) flatSun(g, sunFront * 0.9); flatMoon(g, moonFront());
   for (const it of DL) if (it.t === 5) flatSprites(g, k, it.a, it.b, true);
 }
 // ── 雲 ── さわると雨。葉がぬれて重くなり、しずくが光り、足もとに花が咲く
