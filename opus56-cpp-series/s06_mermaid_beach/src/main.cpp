@@ -14,7 +14,7 @@ static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto 
   m["foam"]=C({-.55f,.40f,2.45f},{-.35f,.0f,1.05f},24,1500,1000,.004f);
   m["hand"]=C({-.25f,.80f,1.3f},{.0f,.54f,.34f},16,1200,900,.003f);
   m["dress"]=C({.15f,.75f,2.2f},{.42f,.36f,.0f},26,1200,1200,0);
-  for(const char*n:{"headF","head34","headL","headB"})m[n]=m["portrait"];
+  for(const char*n:{"headF","head34","headL","headB"}){m[n]=m["portrait"];m[n].exposure=1.15f;}
   return m;}
 static void lights(World&w,bool studio){Scene&s=w.s;vec3 hd=princess().eyeC[0]*.5f+princess().eyeC[1]*.5f;
   auto card=[&](vec3 c,vec3 t,float hw,float hh,vec3 L,float spread){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hw,v*hh,L,false,spread);auto&q=s.quads.back();if(dot(t-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}};

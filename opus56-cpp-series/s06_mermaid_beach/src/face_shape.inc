@@ -1,5 +1,5 @@
   // face: slim oval, almond eyes, short straight nose, soft small mouth (weights tuned against measured photographs, see RESEARCH.md)
-  T("head/head-oval",.60f);T("head/head-round",FE("RND",.12f));T("head/head-invertedtriangular",FE("INV",.06f));T("head/head-age-decr",.25f);
+  T("head/head-oval",.60f);T("head/head-round",FE("RND",.18f));T("head/head-invertedtriangular",FE("INV",.0f));T("head/head-age-decr",.25f);
   LR("eyes/@-eye-scale-incr",.30f);LR("eyes/@-eye-corner2-up",.20f);LR("eyes/@-eye-bag-decr",.55f);LR("eyes/@-eye-trans-out",.04f);
   T("eyebrows/eyebrows-trans-up",.10f);T("forehead/forehead-trans-backward",.10f);T("forehead/forehead-temple-incr",.10f);
   T("nose/nose-scale-horiz-decr",.40f);T("nose/nose-scale-vert-decr",.14f);T("nose/nose-point-width-decr",.45f);T("nose/nose-width2-decr",.30f);T("nose/nose-width1-decr",.20f);T("nose/nose-base-up",.16f);T("nose/nose-point-up",.18f);T("nose/nose-flaring-decr",.40f);T("nose/nose-hump-decr",.25f);
@@ -11,7 +11,7 @@
   // ---- own sculpt pass (rest space, dm) ----
   {vec3 eC[2];float eR=0;for(int e=0;e<2;e++){vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[e?"helper-r-eye":"helper-l-eye"])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}eC[e]=(lo+hi)*.5f;eR=(hi.x-lo.x)*.5f;}
    std::vector<char> eyeV(H.P.size(),0);for(auto&f:H.F)if(f.grp==H.gid["helper-r-eye"]||f.grp==H.gid["helper-l-eye"])for(auto v:f.v)eyeV[v]=1;
-   const float jaw=FE("JAW",.085f),wd=FE("EW",.17f),up=FE("EU",.22f),dn=FE("ED",.02f),tl=FE("ET",.045f),drop=FE("CH",.012f);
+   const float jaw=FE("JAW",.025f),wd=FE("EW",.17f),up=FE("EU",.22f),dn=FE("ED",.02f),tl=FE("ET",.045f),drop=FE("CH",.012f);
    for(size_t i=0;i<H.P.size();i++){vec3&p=H.P[i];if(p.y<5.35f||eyeV[i])continue;
      // jaw line: narrow the face below the cheekbones, keep the neck
      float y=p.y;float w=smooth(6.62f,6.16f,y)*smooth(5.42f,5.72f,y+.25f*smooth(.6f,.2f,p.z))*smooth(-.35f,.45f,p.z);float ax=std::fabs(p.x);p.x*=1-jaw*w*smooth(.10f,.50f,ax);
