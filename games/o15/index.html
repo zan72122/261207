@@ -1276,11 +1276,11 @@ def('ahiru', { kind: 0, view: -26, move: 'hop', voice: 'ga', asp: [0.8, 1.5], bu
 def('kyoryu', { kind: 0, view: -20, move: 'walk', voice: 'gao', asp: [0.95, 1.9], build(r) {
   const T = r.T, L = r.L, ny = 0.86 * (0.30 + 0.70 * T), hx = 0.50 * L;
   r.stage(0).ell([-0.07 * L, 0.40, 0], [0.37 * L, 0.265, 0.25]); legs4(r, [-0.27 * L, 0.13 * L], 0.135, 0.32, 0.105, 0.092);
-  r.bone('tail', [-0.36 * L, 0.40, 0], 'tail', 0.8); r.stage(0.35).chain([[-0.28 * L, 0.42, 0], [-0.62 * L, 0.26, 0.02], [-0.90 * L, 0.24, 0.06]], [0.20, 0.10, 0.038], { k: 0.12 });
+  const tb = r.bone('tail', [-0.36 * L, 0.40, 0], 'tail', 0.8); r.stage(0.35).chain([[-0.28 * L, 0.42, 0], [-0.62 * L, 0.26, 0.02], [-0.90 * L, 0.24, 0.06]], [0.20, 0.10, 0.038], { k: 0.12 });
   const n = r.use(0).bone('neck', [0.18 * L, 0.52, 0], 'neck'); r.stage(0.14).cap([0.14 * L, 0.48, 0], [hx - 0.08, ny + 0.06, 0.03], 0.165, 0.112, { k: 0.12 });
   const h = r.bone('head', [hx - 0.06, ny + 0.10, 0.04], 'head', 1, n); const c = [hx, ny + 0.17, 0.06]; r.stage(0.2).ell(c, [0.205, 0.165, 0.175], { k: 0.06 }).cap([c[0] + 0.05, c[1] - 0.04, c[2] + 0.04], [c[0] + 0.12, c[1] - 0.05, c[2] + 0.10], 0.12, 0.105, { k: 0.05 });
   r.face([c[0] + 0.03, c[1], c[2] + 0.02], { yaw: 42, sp: 33, el: 12, es: 0.048, smile: 0.055, me: -14, cheek: 0.042, cs: 50, ce: -12 });
-  const sp = [[-0.72, 0.345, 0.045], [-0.52, 0.42, 0.058], [-0.33, 0.61, 0.068], [-0.12, 0.665, 0.075], [0.09, 0.66, 0.068]]; r.use(0); for (const [x, y, q] of sp) r.stage(0.58 + x * 0.1).at('cone', [x * L, y - 0.025, x < -0.5 ? 0.02 : 0], [-0.25, 1, 0], [q * 0.85, q * 1.7, q * 0.45], 'accent'); r.use(n); for (const t of [0.35, 0.72]) r.stage(0.66).at('cone', [mix(0.14 * L, hx - 0.08, t) - 0.10, mix(0.48, ny + 0.06, t) + 0.05, 0.01], [-0.9, 0.55, 0], [0.048, 0.10, 0.027], 'accent');
+  const sp = [[-0.72, 0.345, 0.045], [-0.52, 0.42, 0.058], [-0.33, 0.61, 0.068], [-0.12, 0.665, 0.075], [0.09, 0.66, 0.068]]; for (const [x, y, q] of sp) r.use(x < -0.45 ? tb : 0).stage(0.58 + x * 0.1).at('cone', [x * L, y - 0.025, x < -0.5 ? 0.02 : 0], [-0.25, 1, 0], [q * 0.85, q * 1.7, q * 0.45], 'accent'); r.use(n); for (const t of [0.35, 0.72]) r.stage(0.66).at('cone', [mix(0.14 * L, hx - 0.08, t) - 0.10, mix(0.48, ny + 0.06, t) + 0.05, 0.01], [-0.9, 0.55, 0], [0.048, 0.10, 0.027], 'accent');
 } });
 
 def('tako', { kind: 0, view: 0, move: 'hop', voice: 'poko', asp: [0.75, 1.6], build(r) {
@@ -1665,7 +1665,7 @@ function bake(fs, n) {                                  // 下地テクスチャ
   const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
   return t;
 }
-const HF = () => okF ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
+let hfOK = okF; const HF = () => hfOK ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
 
 function initRender() {
   PR.body = mkProg(VS_BODY, FS_BODY); PR.bodyS = mkProg(VS_BODY, FS_NONE); PR.inst = mkProg(VS_INST, FS_INST); PR.instS = mkProg(VS_INST, FS_NONE, '#define SHADOW');
@@ -1687,10 +1687,12 @@ function resize(force) {
   for (const k of ['msF', 'reF']) if (RT[k]) gl.deleteFramebuffer(RT[k]);
   for (const k of ['rbC', 'rbD']) if (RT[k]) gl.deleteRenderbuffer(RT[k]);
   if (RT.hdr) gl.deleteTexture(RT.hdr); if (RT.lv) for (const l of RT.lv) { gl.deleteTexture(l.t); gl.deleteFramebuffer(l.f); gl.deleteTexture(l.t2); gl.deleteFramebuffer(l.f2); }
-  const [i, f, t] = HF(), smp = min(4, gl.getParameter(gl.MAX_SAMPLES));
+  let [i, f, t] = HF(), smp = RT.smp === undefined ? min(4, gl.getParameter(gl.MAX_SAMPLES)) : RT.smp;
   RT.rbC = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, RT.rbC); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, smp, i, w, h);
   RT.rbD = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, RT.rbD); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, smp, gl.DEPTH_COMPONENT24, w, h);
   RT.msF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, RT.msF); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, RT.rbC); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, RT.rbD);
+  // 描き先が作れない機種では、滑らかさ→色の細かさの順にゆずる
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost() && (smp > 0 || hfOK)) { if (smp > 0) RT.smp = 0; else { hfOK = false; RT.smp = undefined; } RT.hdr = null; RT.lv = null; return resize(true); }
   RT.hdr = mkTex(w, h, i, f, t); RT.reF = mkFbo(RT.hdr); RT.lv = [];
   let a = w, b = h; for (let q = 0; q < NLV; q++) { a = max(2, a >> 1); b = max(2, b >> 1); const t1 = mkTex(a, b, i, f, t), t2 = mkTex(a, b, i, f, t); RT.lv.push({ w: a, h: b, t: t1, f: mkFbo(t1), t2, f2: mkFbo(t2) }); }
   // カメラ：横長では部屋全体、たて長でも棚と台が入るように
@@ -2370,7 +2372,7 @@ class Item {
   touch(p) {                                            // 触ると、ぷるぷる・つやつやにもどる
     const A = this.A; A.jelly = 1; A.wet = 1; A.melt *= 0.35; A.happy = min(1.8, A.happy + 1.1); A.sleep = 0; A.sq = 0.84; A.sqv = 3.5; A.lxv += rr(-1.6, 1.6); A.glow = 0.7; A.sharp = min(5, A.sharp + 1.3); A.mix = max(0, A.mix - 0.22); this.wake = 5; this.taps++; this.tapT = 2.4; this.act = 2.5; this.age2 = 0;
     voice(A.def, { x: A.pos[0] }); const c = [A.pos[0], A.pos[1] + this.rec.box[3] * A.sc * 0.8, A.pos[2] + 0.15]; burst(c, 5, { v: 0.8, s: 0.75 });
-    if (this.taps >= 3 && this.slot >= 0 && canCall() && (stg.mode !== 'knead' || stg.kn < KNF)) { this.taps = 0; callToStage(this, false); }
+    if (this.taps >= 3 && this.slot >= 0) { this.taps = 0; this.want = 1.8; }
   }
 }
 // 目をさまさせる・乗せかえるなどの道のり
@@ -2394,7 +2396,7 @@ function footprint(it, h) { const A = it.A, k = FOOT[A.def.move], r = 0.062; if 
 function leaveStage(pref = -1) {
   let s = pref >= 0 ? pref : freeSlot(), vic = null; if (s < 0) { vic = victim(); if (!vic) { stg.big = 2; stg.mode = 'knead'; stg.gT = 0.5; stg.conv = 0; stg.quiet = 0; rematch(true); return; } s = vic.slot; vic.slot = -1; }
   const A = stg.A, b = A.box, it = new Item(A, { d: A.def.n, L: stg.cur.L, T: stg.cur.T, S: stg.cur.S, mir: stg.cur.mir, seed: stg.cur.seed, pig: stg.pig, box: [b[0], b[1], 0, b[3]], by: stg.by, age: 0, vol: stg.mass, ft: stg.ft });
-  it.slot = s; items.push(it); stg.A = null; stg.mode = 'none'; stg.wait = 1.5; stg.cur = null; A.pull.fill(0); goHome(it, true); it.wake = 6; saveSoon();
+  it.slot = s; items.push(it); stg.A = null; stg.mode = 'none'; stg.wait = 1.5; stg.cur = null; stg.grabs.length = 0; stg.slots.fill(null); A.pull.fill(0); goHome(it, true); it.wake = 6; saveSoon();
   if (vic) { stg.wait = 1e9; vic.delay = 0.9; vic.st = 'path'; vic.q.length = 0; vic.path = null; callToStage(vic, true); }
 }
 function victim() { const a = items.filter(q => q.slot >= 0 && q.st === 'sit' && q.rec.by === 'auto').sort((x, y) => y.rec.age - x.rec.age); if (a.length) return a[0]; if (stg.by !== 'child') return null; const c = items.filter(q => q.slot >= 0 && q.st === 'sit').sort((x, y) => y.rec.age - x.rec.age); return c[0] || null; }
@@ -2406,7 +2408,7 @@ function goHome(it, far) {                              // 自分の棚の場所
 function shelfThud(it) { const A = it.A, s = SLOTS[it.slot]; if (!s) return; stampBoard(s.tier, s.side, s.x, 0.25, 0.17, A.pal.body, 0.20, 1, rr(0, 6), false); for (const q of items) if (q !== it && q.slot >= 0 && SLOTS[q.slot].tier === s.tier && SLOTS[q.slot].side === s.side && q.st === 'sit') { q.vy = 0.55; q.A.bump(1.2); q.A.gazeT = [Math.sign(s.x - q.A.pos[0]) * 0.8, 0]; q.A.gzT = 1.4; q.A.happy = max(q.A.happy, 0.5); } }
 // --- 棚 → こね台 ---
 const KNF = 0.30;                                      // これより少ししかこねていない玉は、場所をゆずる
-const canCall = () => (stg.mode === 'alive' || stg.mode === 'knead' || stg.mode === 'none') && !stg.incoming && !stg.grabs.length;
+const canCall = () => (stg.mode === 'alive' || stg.mode === 'knead' || stg.mode === 'none') && !stg.incoming && !stg.grabs.some(g => g.on);
 function callToStage(it, ball) {                        // 棚の子がこね台へ。いま台にいる子は入れかわりで棚へ
   if (stg.incoming) return; const old = it.slot; it.slot = -1; it.dr.forEach(d => { d.dry = 1; }); stg.incoming = it;
   if (stg.mode === 'alive') { stg.quiet = 9; const s = old >= 0 && !slotOf(old) ? old : freeSlot(); if (s >= 0) leaveStage(s); } else if (stg.mode === 'knead') { if (stg.kn >= KNF) { absorb(it); return; } sinkLump(); }
@@ -2442,6 +2444,7 @@ function tickItems(dt) {
     else if (it.st === 'sit') {
       A.walk = damp(A.walk, 0, 8, dt); A.fly = damp(A.fly, 0, 3, dt); A.lagT = world.party ? partySway(it) : 0; A.rz = damp(A.rz, 0, 10, dt); A.rx = damp(A.rx, 0, 10, dt);
       it.vy -= 8 * dt; A.pos[1] += it.vy * dt; if (A.pos[1] < it.home[1]) { if (it.vy < -0.5) A.bump(it.vy * 0.8); A.pos[1] = it.home[1]; it.vy = 0; } A.pos[0] = damp(A.pos[0], it.home[0], 8, dt); A.pos[2] = damp(A.pos[2], it.home[2], 8, dt); A.sc = damp(A.sc, it.fit, 8, dt); A.ry = damp(A.ry, it.view() + it.turn, 5, dt);
+      if (it.want > 0) { it.want -= dt; if (canCall() && (stg.mode !== 'knead' || stg.kn < KNF)) { it.want = 0; callToStage(it, false); continue; } }
       const zz = world.night > 0.6 && it.wake <= 0 && !world.party ? 1 : 0; A.sleep = damp(A.sleep, zz, zz ? 0.9 : 4, dt); it.act -= dt; if (it.act < 0) idleAct(it);
       if (s) neighbours(it, s, dt), tickDrip(it, s, dt);
     } else if (it.st === 'carry') carryTick(it, dt);
