@@ -21,10 +21,11 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";
     else if(a=="--detail")gDetail=atof(nx().c_str());else if(a=="--exposure")ex=atof(nx().c_str());else if(a=="--time")o.timeLimit=atof(nx().c_str());else if(a=="--adaptive")o.adaptive=atof(nx().c_str());else if(a=="--cache")gCache=nx();else if(a=="--post")mode="post";else if(a=="--bloom")bl=atof(nx().c_str());else if(a=="--depth")o.maxDepth=atoi(nx().c_str());else if(a=="--data")gData=nx();else if(a=="--nodenoise")o.denoise=false;else if(a=="--clamp")o.clamp=atof(nx().c_str());else {printf("unknown %s\n",a.c_str());return 1;}}
   mkdir(gCache.c_str(),0755);auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot].c;if(ex>0)c.exposure=ex;o.bloom=bl>=0?bl:sh[shot].bloom;
   if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
-  gStarSigma=std::max(.00030f,.62f*2*std::tan(c.fov*PI/360)/(c.h*o.scale));o.skyClean=c.aperture<.003f;
+  gStarSigma=std::max(.00026f,.52f*2*std::tan(c.fov*PI/360)/(c.h*o.scale));o.skyClean=c.aperture<.003f;
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
   buildSky(w);if(has("lake"))buildLake(w);if(has("land"))buildLand(w);if(has("frost"))buildFrost(w,c.pos,c.at);
+  if(has("sleigh"))buildSleigh(w);if(has("fox"))buildFoxes(w);
 #ifndef STAGE1
-  if(has("sleigh"))buildSleigh(w);if(has("fox"))buildFoxes(w);if(has("prin"))buildPrincess(w,0);if(has("air"))buildAir(w);
+  if(has("prin"))buildPrincess(w,0);if(has("air"))buildAir(w);
 #endif
   lights(w,sh[shot]);renderScene(w.s,c,o);return 0;}

@@ -45,7 +45,7 @@ void integrate(const Footprint&F,DirMap&D,int W,int H,float az0,float span){D.W=
 bool loadMap(const std::string&fn,DirMap&D){FILE*f=fopen(fn.c_str(),"rb");if(!f)return false;bool ok=fread(&D.W,4,1,f)==1&&fread(&D.H,4,1,f)==1&&fread(&D.az0,4,1,f)==1&&fread(&D.span,4,1,f)==1;if(ok){D.m.resize((size_t)D.W*D.H);ok=fread(D.m.data(),12,D.m.size(),f)==D.m.size();}fclose(f);return ok;}
 void saveMap(const std::string&fn,const DirMap&D){FILE*f=fopen(fn.c_str(),"wb");if(!f)return;fwrite(&D.W,4,1,f);fwrite(&D.H,4,1,f);fwrite(&D.az0,4,1,f);fwrite(&D.span,4,1,f);fwrite(D.m.data(),12,D.m.size(),f);fclose(f);}
 vec3 stars(vec3 d){ // three populations on a jittered spherical lattice; flux-conserving round image
-  vec3 L(0);const float K[3]={26,70,190};const float P[3]={.30f,.42f,.55f};const float A[3]={1.f,.13f,.028f};float sg=gStarSigma;
+  vec3 L(0);const float K[3]={26,70,190};const float P[3]={.30f,.42f,.55f};const float A[3]={.62f,.050f,.010f};float sg=gStarSigma;
   for(int l=0;l<3;l++){vec3 p=d*K[l];int x=std::floor(p.x),y=std::floor(p.y),z=std::floor(p.z);for(int c=-1;c<=1;c++)for(int b=-1;b<=1;b++)for(int a=-1;a<=1;a++){vec3 h=hash3(x+a+l*977,y+b,z+c);vec3 g=vec3(x+a+.5f,y+b+.5f,z+c+.5f);float r=length(g);if(std::fabs(r-K[l])>.55f)continue;uint32_t id=hashc(hashc(x+a+l*977,y+b),z+c);if(u2f(id)>P[l]*.8f)continue;vec3 e=normalize(g+(h-.5f)*.85f);float t2=std::max(0.f,2*(1-dot(e,d)));float m=std::pow(u2f(hash32(id+5)),3.2f)*2.4f+.16f;float s=sg*(l==0?1.25f:1.f);if(t2>sqr(s*14))continue;float f=std::exp(-.5f*t2/(s*s));if(l==0)f+=.012f*std::exp(-std::sqrt(t2)/(s*3.2f));
         float tc=u2f(hash32(id+9));vec3 col=tc<.55f?lightcol(.045f,255,1.f):(tc<.85f?lightcol(.022f,95,1.f):lightcol(.075f,62,1.f));L+=col*(A[l]*m*f*(2.6e-6f/(sg*sg)));}}
   return L;}
