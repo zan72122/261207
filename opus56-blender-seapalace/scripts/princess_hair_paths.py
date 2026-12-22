@@ -273,17 +273,27 @@ def _strand_bundle(path, r, n, rng, spread_tip=1.0, frizz=.0006):
     return P + np.sin(np.linspace(0, 1, k)[None, :, None] * rng.uniform(20, 60, (n, 1, 1)) + rng.uniform(0, 6.28, (n, 1, 3))) * frizz
 
 
+def _ragged(P, rng, cut=.42):
+    """every hair of a lock stops at its own length, so the lock ends in a soft point instead of a cut edge"""
+    n, k = P.shape[:2]
+    u = np.linspace(0, 1, k)[None] * (1 - cut * rng.random(n) ** 1.6)[:, None] * (k - 1)
+    i = np.minimum(u.astype(int), k - 2)
+    w, r = (u - i)[..., None], np.arange(n)[:, None]
+    return P[r, i] * (1 - w) + P[r, i + 1] * w
+
+
 def _scalp_path(head, start, L, k, lift, bias):
+    lift = np.broadcast_to(lift, (k,))
     p, P = np.array([start], float), []
     sd, n = head.query(p)
-    p = p + n * (lift - sd)[:, None]
+    p = p + n * (lift[0] - sd)[:, None]
     P.append(p[0])
     for i in range(1, k):
         sd, n = head.query(p)
         d = unit(comb(p, n) + bias)
         p = p + d * L / (k - 1)
         sd, n = head.query(p)
-        p = p + n * (lift - sd)[:, None]
+        p = p + n * (lift[i] - sd)[:, None]
         P.append(p[0])
     return np.array(P)
 
@@ -299,7 +309,7 @@ def _braids(head, t, rng):
     out, pearls, combs = [], [], []
     k = 140
     for s in (1, -1):
-        c = _smooth(_scalp_path(head, (s * .060, -.092, 1.578), .150, k, .0062, np.array([s * .05, 0, .05])), 40)
+        c = _smooth(_scalp_path(head, (s * .060, -.092, 1.578), .150, k, .0062 * ss(-.02, .26, np.linspace(0, 1, k)) + .0002, np.array([s * .05, 0, .05])), 40)
         T = unit(np.gradient(c, axis=0))
         _, n = head.query(c)
         B = np.cross(T, n)
@@ -308,7 +318,7 @@ def _braids(head, t, rng):
         for j in range(2):
             a = 2 * np.pi * 3.1 * u + j * np.pi
             path = c + B * (np.cos(a) * w)[:, None] + n * (np.sin(a) * w * .62 + .0015 * ss(0, .3, u))[:, None]
-            out.append(_strand_bundle(path, .0010 + .0034 * ss(-.02, .32, u), 900, rng, frizz=.00018))
+            out.append(_strand_bundle(path, .0004 + .0040 * ss(.0, .34, u), 900, rng, frizz=.00018))
         for m in range(30, 112, 16):
             pearls.append((*(c[m] + n[m] * .0082), .0021 + .0009 * u[m]))
         m = 128
@@ -331,11 +341,13 @@ def _wisps(head, t, rng):
             curl = (.0035 + .0150 * u) * r_.uniform(.88, 1.12)
             f = u * 7.6 + ph + seed * 1.7 - .5 * t
             x = .0705 + .014 * u + curl * np.sin(f) * ss(.03, .35, u)
-            y = y0 + .0042 * v * (1 + 1.4 * u) + .018 * u + .120 * u ** 2.2 + curl * np.cos(f) * ss(.03, .35, u)
-            zz = z - .0012 * abs(v) - Lj * .88 * u + .045 * u ** 3
+            y = y0 + .0042 * v * (1 + 1.4 * u) + .018 * u + (.120 if L > .2 else .035) * u ** 2.2 + curl * np.cos(f) * ss(.03, .35, u)
+            zz = z - .0012 * abs(v) - Lj * .88 * u + .15 * Lj * u ** 3
             path = np.stack([s * x, y, zz], -1) + r_.normal(0, .0028, 3)[None] * ss(.15, 1, u)[:, None]
+            tuck = 1 - ss(0, .15, u)                                       # the root starts under the combed hair, not on the skin
+            path = path + tuck[:, None] * np.array([-s * .002, .026, .016])
             sd, n = head.query(path)
-            path = _smooth(path + n * np.clip(.0035 - sd, 0, .03)[:, None], 8)
+            path = _smooth(path + n * np.clip(.0035 - .0045 * tuck - sd, -.03 * tuck, .03 * (1 - ss(.30, .55, u)))[:, None], 8)      # below the jaw the skull field no longer applies
             r = .0011 * ss(0, .08, u) + .0006 + .0011 * np.sin(np.pi * u) - .0009 * ss(.7, 1, u)
-            out.append(_strand_bundle(path, r, 62, rng, frizz=.0005))
+            out.append(_ragged(_strand_bundle(path, r * (1 - .80 * ss(.55, 1, u)), 62, rng, frizz=.0007), rng))
     return out

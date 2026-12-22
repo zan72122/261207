@@ -72,6 +72,8 @@ def main():
     h = shots.head_matrix()
     face = (h @ np.array([0, -.10, 1.50, 1.0]))[:3]
     shots.clear_view(s.camera, [face, face - np.array([0, 0, .22])] + ([] if "head" in shot else [(1.10, 1.52, 1.02)]), .24 if "head" in shot else .16)
+    if "head" in shot:
+        print("[scene] fish cleared:", shots.clear_fish(face), flush=True)
     n = sum(len(m.polygons) for m in bpy.data.meshes)
     print(f"[scene] unique polys {n / 1e6:.2f}M, objects {len(bpy.data.objects)}, failed {failed}", flush=True)
     if "--exr" in a:                                   # scene-linear master for look development (grade.py --test)

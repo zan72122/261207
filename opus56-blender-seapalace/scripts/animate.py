@@ -69,6 +69,21 @@ def move_princess(st, frame, lod):
         bpy.data.objects.remove(o, do_unlink=True)
 
 
+def bob(frame):
+    """she hovers: a slow rise and sink with a trace of roll, applied to everything that belongs to her"""
+    from mathutils import Matrix
+    t = 2 * math.pi * (frame - 1) / 96
+    piv = Vector((-.30, 2.25, 1.0))
+    B = Matrix.Translation(piv + Vector((.006 * math.sin(t * .5), 0, .022 * math.sin(t)))) @ Matrix.Rotation(math.radians(.7 * math.sin(t + .9)), 4, "Y") @ Matrix.Translation(-piv)
+    for n in ("princess", "moving_princess"):
+        for o in bpy.data.collections[n].objects:
+            if o.parent is None and o.type != "LIGHT":
+                rest = Matrix([list(o["rest_m"][i * 4:i * 4 + 4]) for i in range(4)]) if "rest_m" in o else o.matrix_world.copy()
+                if "rest_m" not in o:
+                    o["rest_m"] = [v for row in rest for v in row]
+                o.matrix_world = B @ rest
+
+
 def move_water(shot, frame):
     im = env.caustic_image(int(shot["env"].get("res", 2048)), frame)
     for o in bpy.data.objects:
@@ -113,6 +128,8 @@ def main():
         wipe(["moving_princess", "life"])
         move_shell(st, f, lod)
         move_princess(st, f, lod)
+        bpy.context.view_layer.update()
+        bob(f)
         life.build(sl.coll("life"), lod, f)
         move_water(shot, f)
         move_camera(shot, f)

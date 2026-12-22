@@ -78,8 +78,8 @@ def bubble_mesh(k, mat):
     """k-th variant: small ones stay round, larger ones flatten and wobble while rising"""
     a, b = np.linspace(0, 2 * np.pi, 56, endpoint=False), np.linspace(0, np.pi, 34)
     A, B = np.meshgrid(a, b, indexing="ij")
-    r = 1 + .035 * k * np.sin(2 * A + k) * np.sin(B) ** 2 + .030 * k * np.cos(3 * B + k)
-    V = np.stack([r * np.sin(B) * np.cos(A), r * np.sin(B) * np.sin(A), r * np.cos(B) * (1 - .11 * k)], -1).reshape(-1, 3)
+    r = 1 + .014 * k * np.sin(2 * A + k) * np.sin(B) ** 2 + .010 * k * np.cos(3 * B + k)
+    V = np.stack([r * np.sin(B) * np.cos(A), r * np.sin(B) * np.sin(A), r * np.cos(B) * (1 - .055 * k)], -1).reshape(-1, 3)
     o = sl.mesh_from(f"bubble_{k}", V, sl.grid_faces(56, 34, closed_u=True)[:, ::-1], None, material=mat)
     me = o.data
     bpy.data.objects.remove(o, do_unlink=True)
@@ -93,7 +93,7 @@ def bubbles(c, frame, seed=8):
     t = (frame - 1) / FPS
     for (x, y, z, n, H, r0) in SOURCES:
         for _ in range(n):
-            r = r0 * float(np.clip(rng.lognormal(-.25, .55), .25, 2.6))
+            r = r0 * float(np.clip(rng.lognormal(-.25, .50), .25, 2.0))
             k = (rng.uniform(0, 1) + t * (.24 + 6 * min(r, .03)) / H) % 1.0
             a, w = rng.uniform(0, 6.28), rng.uniform(2.2, 4.0)
             off = (.05 + .16 * k) * (.6 + r0 * 30)

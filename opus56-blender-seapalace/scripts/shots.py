@@ -9,12 +9,13 @@ LOOK = "AgX - Punchy"
 WARM, PEARL, AQUA = (.95, .055, 72), (.93, .070, 62), (.86, .085, 215)          # key / pearl glow / rim (OKLCH)
 
 SHOTS = {
-    "wide": dict(loc=(-1.7, -7.4, 1.25), target=(.75, 10, 4.25), lens=23, fstop=8, focus=9.6, look=LOOK, env=dict(cau_contrast=1.0), grade=dict(contrast=1.35, sat=1.20, exposure=-.15)),
-    "clam": dict(loc=(.35, -3.4, 1.25), target=(.43, 1.9, 1.165), lens=42.5, fstop=2.8, focus_at=(-.2, 2.1, 1.45), look=LOOK, env=dict(cau_contrast=.75, fill=.25), grade=dict(contrast=1.28, sat=1.10, exposure=-.38),
+    "wide": dict(loc=(-1.7, -7.4, 1.25), target=(.75, 10, 4.25), lens=23, fstop=8, focus=9.6, look=LOOK, env=dict(cau_contrast=1.0), soft_sun=170, princess=dict(gaze=(15, -6)), grade=dict(contrast=1.35, sat=1.20, exposure=-.15),
+                 lights=[dict(name="key_soft", loc=(-1.6, -.4, 3.4), target=(-.2, 2.1, 1.35), energy=110, color=(.94, .035, 60), size=1.1)]),
+    "clam": dict(loc=(.35, -3.4, 1.25), target=(.43, 1.9, 1.165), lens=42.5, fstop=2.8, focus_at=(-.2, 2.1, 1.45), look=LOOK, env=dict(cau_contrast=.75, fill=.25), soft_sun=150, princess=dict(gaze=(15, -6)), grade=dict(contrast=1.28, sat=1.10, exposure=-.38),
                  lights=[dict(name="key_soft", loc=(-1.6, -.4, 3.4), target=(-.2, 2.1, 1.35), energy=125, color=(.94, .035, 60), size=1.1),
                          dict(name="rim_soft", loc=(-1.9, 4.6, 2.7), target=(-.3, 2.2, 1.4), energy=42, color=(.90, .045, 220), size=1.1),
                          dict(name="fill_low", loc=(.75, -.9, .45), target=(-.35, 2.0, .25), energy=22, color=(.80, .095, 268), size=1.0)]),
-    "film": dict(loc=(.05, -4.7, 1.45), target=(.42, 1.9, 1.16), lens=40, fstop=4.0, focus_at=(.2, 1.9, 1.3), look=LOOK, env=dict(cau_contrast=.8, res=1024, fill=.25),
+    "film": dict(loc=(.05, -4.7, 1.45), target=(.42, 1.9, 1.16), lens=40, fstop=4.0, focus_at=(.2, 1.9, 1.3), look=LOOK, env=dict(cau_contrast=.8, res=1024, fill=.25), soft_sun=150, princess=dict(gaze=(15, -6)),
                  path=dict(loc=(.55, -2.95, 1.22), target=(.50, 1.9, 1.17)), grade=dict(contrast=1.28, sat=1.10, exposure=-.38),
                  lights=[dict(name="key_soft", loc=(-1.6, -.4, 3.4), target=(-.2, 2.1, 1.35), energy=125, color=(.94, .035, 60), size=1.1),
                          dict(name="rim_soft", loc=(-1.9, 4.6, 2.7), target=(-.3, 2.2, 1.4), energy=42, color=(.90, .045, 220), size=1.1),
@@ -77,8 +78,18 @@ def clear_view(cam, points, radius=.17):
     return n
 
 
+def clear_fish(centre, radius=8.0):
+    """close-up only: nearby fish turn into unreadable blurs behind her hair, so they stay out of this shot"""
+    kinds, n = ("fish_", "tang", "butterfly", "clown", "anthias"), 0
+    for o in [o for o in bpy.data.objects if o.name.startswith(kinds)]:
+        if np.linalg.norm(np.array(o.matrix_world.translation) - np.array(centre)) < radius:
+            bpy.data.objects.remove(o, do_unlink=True)
+            n += 1
+    return n
+
+
 def soft_sun(power, dist=5.0, size=1.9):
-    """close-up only: the skin leaves the hard projector (razor-edged hair shadows) and gets a broad source from the same direction"""
+    """the skin leaves the hard projector (razor-edged hair shadows) and gets a broad source from the same direction"""
     import env
     M = head_matrix()
     skin = [o for o in bpy.data.objects if o.name.startswith("princess_skin")]

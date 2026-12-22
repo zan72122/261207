@@ -20,7 +20,7 @@ def skin_attributes(p):
     blush = .72 * g((.049, -.118, 1.5030), .019, (1.25, 1.6, .85)) + .50 * g((0, -.167, 1.5035), .0105) + .20 * g((0, -.143, 1.435), .016)
     blush += .5 * g((.076, -.03, 1.51), .026) * pf.sstep(.070, .076, ax)           # ears
     lid = g((.0345, -.130, 1.5445), .0075, (1.9, 1.6, .75))
-    lid_edge, lashline = np.zeros(len(p)), np.zeros(len(p))
+    lid_edge, lashline, fold = np.zeros(len(p)), np.zeros(len(p)), np.zeros(len(p))
     for s in (1, -1):
         k = np.where((np.linalg.norm(p - pf.EYE_C * [s, 1, 1], axis=1) < .030) & (p[:, 1] < -.09))[0]
         th, ids = pf.lid_ring(p, side=s)
@@ -28,10 +28,13 @@ def skin_attributes(p):
         lid_edge[k] = np.maximum(lid_edge[k], np.exp(-(d / .0016) ** 2))
         up = pf.sstep(-.0015, .0035, p[k, 2] - pf.EYE_C[2]) * pf.sstep(-.018, -.002, (p[k, 0] * s - pf.EYE_C[0]))
         lashline[k] = np.maximum(lashline[k], pf.sstep(.0029, .0012, d) * up)
+        c, kc = pf.lid_crease(p, s)
+        fold[kc] = np.maximum(fold[kc], c[0])
     warm = g((0, -.13, 1.585), .035, (1.6, 1, 1)) + .6 * g((0, -.15, 1.452), .012, (2, 1, 1))
     under = g((.031, -.130, 1.521), .0085, (1.7, 1.3, .6))
-    hand = pf.sstep(.90, .84, z) * pf.sstep(.25, .33, ax)
-    return dict(lip=lip, blush=np.clip(blush, 0, 1.2), lid=np.clip(lid, 0, 1), lidedge=lid_edge, lashline=lashline, warm=np.clip(warm, 0, 1), under=under, hand=hand)
+    hand = pf.sstep(1.02, .86, z) * pf.sstep(.20, .30, ax)
+    limb = np.maximum(np.maximum(hand, pf.sstep(.62, .20, z)), .28 * pf.sstep(1.43, 1.34, z))                              # hands, shins and feet: paler and pinker than the face
+    return dict(lip=lip, blush=np.clip(blush, 0, 1.2), lid=np.clip(lid, 0, 1), lidedge=lid_edge, lashline=lashline, warm=np.clip(warm, 0, 1), under=under, hand=hand, limb=limb, fold=fold)
 
 
 def skin_material():
@@ -40,12 +43,14 @@ def skin_material():
     A = n.attr
     n1 = n("ShaderNodeTexNoise", Vector=P, Scale=55.0, Detail=4.0, Roughness=.6)
     n2 = n("ShaderNodeTexNoise", Vector=P, Scale=420.0, Detail=3.0, Roughness=.6)
-    base = n.mix(n.maprange(n1.outputs[0], .35, .65), ok(.762, .090, 48, "肌・地"), ok(.800, .084, 54, "肌・明"))
+    base = n.mix(n.maprange(n1.outputs[0], .35, .65), ok(.785, .080, 45, "肌・地"), ok(.820, .074, 51, "肌・明"))
     base = n.mix(n.math("MULTIPLY", n.maprange(n2.outputs[0], .52, .75), .30), base, ok(.710, .105, 38, "肌・血色ムラ"))
+    base = n.mix(n.math("MULTIPLY", A("limb"), .80), base, ok(.835, .052, 36, "手足の肌"))
     base = n.mix(n.math("MULTIPLY", A("warm"), .45), base, ok(.80, .080, 66, "額の黄み"))
     base = n.mix(n.math("MULTIPLY", A("under"), .30), base, ok(.72, .060, 25, "目の下"))
     base = n.mix(n.math("MULTIPLY", A("blush"), .62), base, ok(.665, .145, 26, "頬の赤み"))
     base = n.mix(n.math("MULTIPLY", A("lid"), .55), base, ok(.66, .100, 18, "瞼の桃"))
+    base = n.mix(n.math("MULTIPLY", A("fold"), .55), base, ok(.56, .100, 24, "二重の溝"))
     base = n.mix(n.math("MULTIPLY", A("lidedge"), .60), base, ok(.60, .100, 22, "瞼の縁"))
     # lips: vertical fine lines
     mp = n("ShaderNodeMapping", Vector=P); mp.inputs["Scale"].default_value = (1100, 260, 200)
@@ -252,17 +257,17 @@ def build_brows(co, F, collection, rng=np.random.default_rng(11)):
     strands, radii = [], []
     #  spine of the brow  (x, z) mm offsets measured on the final face
     sx = np.array([.0155, .022, .031, .041, .050, .0572])
-    sz = np.array([1.5626, 1.5640, 1.5661, 1.5672, 1.5654, 1.5612])
+    sz = np.array([1.5624, 1.5636, 1.5649, 1.5652, 1.5631, 1.5590])
     wd = np.array([.0012, .0027, .0031, .0026, .0017, .0006])       # half width
     for s in (1, -1):
-        N = 900
+        N = 760
         u = rng.beta(1.35, 1.75, N)
         X = np.interp(u, np.linspace(0, 1, 6), sx)
         Z = np.interp(u, np.linspace(0, 1, 6), sz)
         W = np.interp(u, np.linspace(0, 1, 6), wd)
         v = rng.uniform(-1, 1, N)
         v = np.sign(v) * np.abs(v) ** .85
-        slope = np.interp(u, np.linspace(0, 1, 6), [.42, .30, .22, .02, -.42, -.62])
+        slope = np.interp(u, np.linspace(0, 1, 6), [.34, .24, .14, -.04, -.40, -.60])
         for i in range(N):
             x0, z0 = X[i], Z[i] + v[i] * W[i]
             up = np.interp(u[i], [0, .12, .4, 1], [1.35, .85, .25, -.25]) - v[i] * .45
@@ -283,8 +288,8 @@ def build_brows(co, F, collection, rng=np.random.default_rng(11)):
                 pts.append(np.array(hit[0]) + np.array(hit[1]) * lift)
             if len(pts) == m:
                 strands.append(np.array(pts))
-                radii.append(np.linspace(1, .15, m) * 4.2e-5 * rng.uniform(.8, 1.15) * np.interp(u[i], [0, .12, .9, 1], [.72, 1, 1, .8]))
-    mat = dark_fibre_material("princess_brow", .60, .78, .5)
+                radii.append(np.linspace(1, .15, m) * 3.7e-5 * rng.uniform(.8, 1.15) * np.interp(u[i], [0, .12, .9, 1], [.72, 1, 1, .8]))
+    mat = dark_fibre_material("princess_brow", .46, .80, .5)
     return curves_object("princess_brows", np.array(strands), np.array(radii), collection, mat)
 
 
