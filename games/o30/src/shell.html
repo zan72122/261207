@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>まほうのおなべ</title>
+<style>
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#2a1b45;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 55%,#6b4a9a,#2a1b45 70%);transition:opacity .8s;z-index:2}
+#load.off{opacity:0;pointer-events:none}
+#load svg{width:min(38vw,46vh);overflow:visible}
+#load .b{animation:up 1.8s ease-in infinite;transform-origin:center}
+#load .p{animation:rock 1.4s ease-in-out infinite;transform-origin:100px 170px}
+@keyframes up{0%{transform:translateY(0) scale(.3);opacity:0}25%{opacity:1}100%{transform:translateY(-90px) scale(1.1);opacity:0}}
+@keyframes rock{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><clipPath id="k"><path d="M40 98h120c6 52-20 82-60 82s-66-30-60-82z"/></clipPath></defs><circle class="b" cx="80" cy="80" r="9" fill="#ff9ec4"/><circle class="b" style="animation-delay:.5s" cx="104" cy="76" r="12" fill="#ffd76a"/><circle class="b" style="animation-delay:1s" cx="124" cy="82" r="8" fill="#8fe0ff"/><g class="p"><path d="M40 98h120c6 52-20 82-60 82s-66-30-60-82z" fill="#4d3378"/><g clip-path="url(#k)"><g id="lv" style="transform:translateY(60px);transition:transform .3s"><rect x="30" y="112" width="140" height="90" fill="#ff8fc0"/><ellipse cx="100" cy="112" rx="70" ry="8" fill="#ffc0dc"/></g></g><rect x="32" y="88" width="136" height="16" rx="8" fill="#f2b53c"/><path d="M100 128l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#ffd76a"/></g></svg></div>
