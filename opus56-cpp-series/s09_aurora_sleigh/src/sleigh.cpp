@@ -16,12 +16,12 @@ struct Filigree{ Mesh gold; float sx; Mesh lf[2];
 };
 void buildSleigh(World&w){Scene&S=w.s;
   // ---- lacquer: aubergine-blue base, fine metallic flake, mirror clearcoat, painted gold lines that follow the sheer
-  Material lac;lac.name="lacquer";lac.eval=[](const Hit&h,Surf&s){float y=h.A.x,dt=h.A.y;vec3 c=mix(oklch(.44f,.165f,300),oklch(.33f,.140f,284),smooth(.35f,.95f,y));c*=1+.10f*fbm(h.po*7.f,3);s.base=c;s.rough=.42f;s.spec=1;s.coat=1;s.coatRough=.045f;s.coatIor=1.62f;
+  Material lac;lac.name="lacquer";lac.eval=[](const Hit&h,Surf&s){float y=h.A.x,dt=h.A.y;vec3 c=mix(oklch(.43f,.150f,304),oklch(.33f,.130f,288),smooth(.35f,.95f,y));c*=1+.10f*fbm(h.po*7.f,3);s.base=c;s.rough=.42f;s.spec=1;s.coat=1;s.coatRough=.045f;s.coatIor=1.62f;
     if(h.pix<.003f){vec3 q=h.po*2100.f;vec3 id=hash3((int)std::floor(q.x),(int)std::floor(q.y),(int)std::floor(q.z));if(id.x<.10f){s.base=mix(s.base,oklch(.62f,.13f,290),.55f);}}
     float ln=1e9f;ln=std::min(std::fabs(dt-.036f)-.0016f,std::fabs(dt-.0435f)-.0006f);float ln2=std::min(std::fabs(y-(Y0+.040f))-.0016f,std::fabs(y-(Y0+.048f))-.0006f);ln=std::min(ln,ln2);float g=smooth(h.pix*.6f+.0002f,-h.pix*.3f,ln);if(g>.02f){s.base=mix(s.base,oklch(.80f,.115f,82),g);s.metal=.9f*g;s.rough=mix(s.rough,.3f,g);}
     // gold-leaf stars inlaid under the lacquer: many small ones, a few large, thinning out towards the scrollwork
     if(h.A.y<5){float best=0;for(int L=0;L<3;L++){float cs=L==0?.135f:(L==1?.062f:.031f);vec2 q(h.A.z/cs+L*7.3f,y/cs+L*3.1f);int cx=(int)std::floor(q.x),cy=(int)std::floor(q.y);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec3 id=hash3(cx+i,cy+j,L*17+5);float dens=(L==0?.42f:L==1?.40f:.46f)*smooth(.30f,.62f,y);if(id.z>dens)continue;vec2 c(cx+i+.2f+.6f*id.x,cy+j+.2f+.6f*id.y);vec2 d=(q-c)*cs;float R=(L==0?.0175f:L==1?.0078f:.0030f)*(.75f+.5f*id.x);float r=length(d);if(r>R*1.2f)continue;float k=2*PI/(L==0?8:5),a=std::atan2(d.y,d.x)+id.y*6.28f*(L>0)+PI/2;float ti=std::round(a/k);a=std::fabs(a-k*ti);float RR=(L==0&&(((int)ti)&1))?R*.58f:R;float in=.34f*R;vec2 z(r*std::cos(a),r*std::sin(a)),T(RR,0),V(in*std::cos(k/2),in*std::sin(k/2));vec2 e=V-T,w=z-T;float s_=(e.y*w.x-e.x*w.y)/length(e);best=std::max(best,smooth(h.pix*.6f+.0001f,-h.pix*.4f-.0001f,L==2?r-R:-s_));}}
-      best*=smooth(.045f,.060f,dt);if(best>.01f){s.base=mix(s.base,oklch(.83f,.115f,84),best);s.metal=std::max(s.metal,.92f*best);s.rough=mix(s.rough,.34f,best);}}
+      best*=smooth(.045f,.060f,dt);if(best>.01f){s.base=mix(s.base,oklch(.88f,.105f,86),best);s.metal=std::max(s.metal,.35f*best);s.rough=mix(s.rough,.40f,best);}}
     // hoarfrost creeping up from the keel
     float fz=smooth(.02f,.30f,.62f*smooth(.56f,.30f,y)+.55f*fbm(h.po*9.f,4)-.42f);if(fz>.01f){fz*=.85f;s.base=mix(s.base,oklch(.86f,.022f,240),fz);s.rough=mix(s.rough,.8f,fz);s.coat*=1-fz;s.metal*=1-fz;s.n=bump(h.ns,h.po,std::max(.0008f,h.pix),[](vec3 q){return .0011f*fbm(q*260.f,2);});}
     };int mLac=S.mat(lac);
@@ -39,7 +39,7 @@ void buildSleigh(World&w){Scene&S=w.s;
    std::vector<vec3> b;for(int i=0;i<240;i++){float th=2*PI*i/240;b.push_back(hull(th,Y0+.010f)+hullN(th,Y0+.02f)*.004f);}G.append(sweep(b,[](float t,float th){float R=.0100f*(1+.20f*std::sin(t*2*PI*150));return vec2(R*std::cos(th),R*std::sin(th));},2000,10,true));}
   for(int sg=-1;sg<=1;sg+=2){Filigree F;F.sx=sg;F.lf[0]=leaf(3,.9f);F.lf[1]=leaf(2,1.5f);
     F.scroll({.02f,.375f},.62f,1,.120f,.0072f,2);F.scroll({-.02f,.375f},PI-.62f,-1,.120f,.0072f,2);          // paired scrolls springing from the middle
-    F.scroll({.40f,.45f},.55f,-1,.105f,.0064f,1);F.scroll({-.46f,.45f},PI-.70f,1,.125f,.0068f,2);            // front and rear quarters
+    F.scroll({.34f,.44f},.55f,-1,.105f,.0082f,2);F.scroll({.50f,.66f},1.15f,1,.115f,.0085f,2);F.scroll({.46f,.60f},2.35f,-1,.080f,.0070f,1);F.scroll({.60f,.90f},1.75f,1,.060f,.0062f,1);F.scroll({-.46f,.45f},PI-.70f,1,.125f,.0068f,2);            // front and rear quarters
     F.scroll({.64f,.60f},1.05f,1,.080f,.0055f,1);F.scroll({-.70f,.70f},PI-1.25f,-1,.095f,.0058f,1);
     for(int k=-1;k<=1;k++)F.leafAt({k*.030f,.385f},PI/2-k*.55f,.115f-.02f*std::abs(k),k<0?-1:1,0);
     G.append(F.gold);}
@@ -80,8 +80,8 @@ void buildSleigh(World&w){Scene&S=w.s;
    // candle + flame
    Material wax;wax.name="wax";wax.eval=[](const Hit&,Surf&s){s.base=oklch(.93f,.04f,85);s.trans=oklch(.88f,.09f,70)*.5f;s.rough=.4f;};S.add(lathe({{.001f,-.028f},{.0165f,-.030f},{.0175f,-.036f},{.0175f,-.072f},{.001f,-.072f}},28),S.mat(wax));for(auto&p:S.geos.back()->mesh.P)p+=L;
    Material fl;fl.name="flame";fl.eval=[](const Hit&h,Surf&s){float y=h.uv.y;s.base=oklch(.8f,.1f,70);s.emit=mix(lightcol(.130f,58,14.f),lightcol(.070f,80,42.f),smooth(.05f,.55f,y))*(1-.35f*smooth(.7f,1.f,y));s.nee=true;s.spec=0;};S.add(lathe({{.0002f,-.021f},{.0040f,-.016f},{.0062f,-.008f},{.0058f,.002f},{.0038f,.012f},{.0016f,.021f},{.0002f,.027f}},24),S.mat(fl));for(auto&p:S.geos.back()->mesh.P)p+=L;
-   PointLight pl;pl.p=L;pl.r=.0060f;pl.I=lightcol(env01("LC",.062f),72,env01("LI",5.2f));S.pts.push_back(pl);
+   PointLight pl;pl.p=L;pl.r=.0060f;pl.I=lightcol(env01("LC",.062f),72,env01("LI",4.2f));S.pts.push_back(pl);
    // the clear pane towards the princess glows as a small soft window: gentler shadows and a catch-light in her eyes
-   {float A=4*.036f*.055f;S.quad(L+vec3(0,0,-.0795f),{-.036f,0,0},{0,.055f,0},lightcol(env01("LC",.062f),72,env01("LQ",3.4f)/A),false);}}
+   {float A=4*.036f*.055f;S.quad(L+vec3(0,0,-.0795f),{-.036f,0,0},{0,.055f,0},lightcol(env01("LC",.062f),72,env01("LQ",2.9f)/A),false);}}
   S.add(G,w.mGold);
 }

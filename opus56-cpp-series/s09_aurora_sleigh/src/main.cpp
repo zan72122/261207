@@ -11,6 +11,7 @@ static std::map<std::string,Shot> shots(const std::string&want){std::map<std::st
   m["lantern"]={C({.42f,1.40f,2.02f},{-.02f,1.405f,1.15f},36,1500,1200,.011f,1.f),.10f,"灯りの寄り：透かし彫りと星屑の霧"};m["lantern"].c.focus=.98f;
   m["fox"]={C({1.9f,.75f,4.9f},{0,.42f,3.0f},34,1500,1200,0,1.f),.08f,"fox test"};
   m["foxhead"]={C({1.05f,.66f,4.25f},{.40f,.60f,3.02f},24,1200,1000,0,1.f),.06f,"fox head test"};
+  m["ice"]={C({3.05f,.235f,4.15f},{.35f,.40f,.75f},36,1920,1200,.012f,1.f),.10f,"氷の寄り：霜の花、割れ目、映り込み"};m["ice"].c.focus=1.25f;
   // look-dev cameras aimed from the head frame
   auto H=[&](const char*n,float az,float el,float d,float fov,int w,int h,vec3 off,float ap,const char*ds){Princess&P=princess();vec3 e=(P.eyeC[0]+P.eyeC[1])*.5f+off;float a=az*PI/180,b=el*PI/180;vec3 dir(std::cos(b)*std::cos(a),std::sin(b),std::cos(b)*std::sin(a));m[n]={C(e+dir*d,e,fov,w,h,ap,1.f),.05f,ds};m[n].c.focus=d-.06f;};
   if(want.rfind("face",0)==0||want=="eyes"||want=="portrait"||want=="princess"||want=="bust"||want=="hand"){
