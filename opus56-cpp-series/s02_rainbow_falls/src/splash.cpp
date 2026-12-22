@@ -24,7 +24,7 @@ struct Hold{static constexpr int N=176;static constexpr float R=.115f;std::vecto
     float px=2*R/(N-1);int K=(int)std::ceil(.0085f/px);auto near=[&](const std::vector<char>&m,int i,int j,int k,bool val){for(int b=-k;b<=k;b++)for(int a=-k;a<=k;a++)if(a*a+b*b<=k*k){int x=i+a,y=j+b;bool q=x>=0&&y>=0&&x<N&&y<N&&m[y*N+x];if(q==val)return true;}return false;};
     std::vector<char> m(N*N),d(N*N),c(N*N);for(int i=0;i<N*N;i++)m[i]=top[i]>-1;pfor(N,[&](size_t j){for(int i=0;i<N;i++)d[j*N+i]=near(m,i,j,K,true);});pfor(N,[&](size_t j){for(int i=0;i<N;i++)c[j*N+i]=d[j*N+i]&&!near(d,i,j,K,false);});
     // keep the arms dry: only the palm region counts
-    for(int j=0;j<N;j++)for(int i=0;i<N;i++){float x=(i/float(N-1)-.5f)*2*R,z=(j/float(N-1)-.5f)*2*R;if(length(vec2(x/.092f,(z+.012f)/.082f))>1)c[j*N+i]=0;}
+    for(int j=0;j<N;j++)for(int i=0;i<N;i++){float x=(i/float(N-1)-.5f)*2*R,z=(j/float(N-1)-.5f)*2*R;if(length(vec2(x/.080f,(z-.004f)/.068f))>1)c[j*N+i]=0;}
     base.assign(N*N,0);edge.assign(N*N,0);int E=(int)(.020f/px);pfor(N,[&](size_t j){for(int i=0;i<N;i++){float w=0,s=0;for(int b=-K-2;b<=K+2;b++)for(int a=-K-2;a<=K+2;a++){int x=i+a,y=j+b;if(x<0||y<0||x>=N||y>=N||!m[y*N+x])continue;float g=std::exp(-(a*a+b*b)/sqr(K*.45f));w+=g;s+=g*(top[y*N+x]-.0075f);}base[j*N+i]=m[j*N+i]?top[j*N+i]:(w>0?s/w:-.04f);
       float e=1e9f;bool in=c[j*N+i];for(int b=-E;b<=E;b++)for(int a=-E;a<=E;a++){int x=i+a,y=j+b;bool q=x>=0&&y>=0&&x<N&&y<N&&c[y*N+x];if(q!=in)e=std::min(e,std::sqrt(float(a*a+b*b)));}e=std::min(e,(float)E)*px;edge[j*N+i]=in?e:-e;}});(void)lvl;}
 };

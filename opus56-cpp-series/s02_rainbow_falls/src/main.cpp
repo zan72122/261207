@@ -13,9 +13,9 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   m["full"]={C({.02f,1.02f,3.30f},{-.10f,.985f,0},41,1920,1080,.004f,.46f),"whole scene"};
   m["princess"]={C({-.25f,.95f,2.35f},{.33f,.50f,.05f},32,1200,1500,.005f,.37f),"princess"};
   m["portrait"]={C({-.10f,hd.y-.03f,1.50f},{hd.x-.012f,hd.y-.030f,hd.z},15.6f,1200,1500,.004f,.42f),"face"};
-  m["hands"]={C({-.38f,cup.y+.42f,1.05f},{cup.x,cup.y+.01f,cup.z},25,1800,1200,.004f,.35f),"hands and fish"};
-  m["falls"]={C({-.9f,1.1f,-1.6f},{FALL_X+.2f,2.45f,FALL_Z},45,1200,1500,0),"waterfall"};
-  m["pool"]={C({-1.5f,.42f,1.75f},{-.35f,.02f,.0f},34,1800,1200,.004f),"pool"};
+  m["hands"]={C({-.38f,cup.y+.42f,1.05f},{cup.x-.012f,cup.y-.008f,cup.z},15.5f,1800,1200,.003f,.31f),"hands and fish"};
+  m["falls"]={C({-.70f,1.45f,-1.3f},{FALL_X+.85f,2.42f,FALL_Z},41,1500,1200,0),"waterfall"};
+  m["pool"]={C({-.72f,.86f,2.0f},{-.24f,-.10f,.74f},33,1800,1200,.003f),"pool"};
   m["leap"]={C({-.75f,.62f,.55f},{-.90f,.25f,-1.15f},24,1800,1200,.004f),"leaping fish"};
   m["eyes"]={C({-.10f,hd.y-.03f,1.50f},{hd.x-.005f,hd.y-.004f,hd.z},5.6f,1500,1000,.002f,.42f),"eyes"};
   m["cuptop"]={C(cup+vec3(-.05f,.9f,.35f),cup,22,900,900,0),"cup from above"};m["cupside"]={C(cup+vec3(-.9f,.05f,.45f),cup,22,900,900,0),"cup from the side"};m["cupfront"]={C(cup+vec3(-.42f,.25f,.85f),cup,22,900,900,0),"cup front"};
