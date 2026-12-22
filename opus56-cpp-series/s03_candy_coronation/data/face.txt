@@ -9,7 +9,7 @@ eyes/@-eye-corner2-up .22
 eyes/@-eye-bag-decr .45
 eyes/@-eye-trans-out .45
 eyebrows/eyebrows-trans-up .15
-eyebrows/eyebrows-angle-up .10
+eyebrows/eyebrows-angle-up 0
 forehead/forehead-temple-incr .10
 nose/nose-scale-horiz-decr .30
 nose/nose-point-width-decr .35
@@ -37,16 +37,16 @@ face/mouthSmileLeft .46
 face/mouthSmileRight .43
 face/cheekSquintLeft .12
 face/cheekSquintRight .12
-face/browInnerUp .10
-face/eyeWideLeft .05
-face/eyeWideRight .05
+face/browInnerUp .16
+face/eyeWideLeft .11
+face/eyeWideRight .11
 head/head-invertedtriangular .25
 chin/chin-height-incr 0
 # free-form brushes (see sculptFace)
 x/eye-scale .15
 x/eye-out .034
 x/mouth-wide .20
-x/lip-thin .10
+x/lip-thin .20
 x/jaw-slim .05
 x/chin-soft .05
 x/cheek-apple .02

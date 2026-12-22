@@ -4,7 +4,7 @@
 #include <sys/stat.h>
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;const vec3 P=PRINCESS_POS;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.60f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({1.25f,1.45f,6.6f},{-.35f,1.72f,-.5f},36,1920,1080,.005f),"全景：戴冠式"};
+  m["full"]={C({envF("CX",.95f),envF("CY",1.30f),envF("CZ",5.35f)},{envF("AX",-.34f),envF("AY",1.46f),-.5f},envF("CF",37.f),1920,1080,.005f),"全景：戴冠式"};
   m["princess"]={C(P+vec3(.30f,1.38f,3.6f),P+vec3(-.02f,1.02f,0),30,1200,1500,.006f),"プリンセス寄り"};
   m["portrait"]={C(P+vec3(.24f,1.60f,1.75f),P+vec3(.02f,1.545f,.06f),16.5f,1440,1800,.005f),"顔の寄り"};
   m["dress"]={C(P+vec3(-.2f,1.2f,3.6f),P+vec3(0,.80f,0),32,1000,1200,0),"dress test"};
@@ -19,7 +19,7 @@ static void lights(World&w,const std::string&look){Scene&s=w.s;auto E=envF;const
     s.sun.dir=normalize(vec3(-E("SX",.60f),E("SY",.36f),-E("SZ",.74f)));s.sun.sinA=.014f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.075f,60,E("SI",20.f));
     aim(s,vec3(E("KX",3.3f),E("KY",3.7f),E("KZ",3.4f)),F,E("KS",.85f),E("KS",.85f),lightcol(E("KC",.030f),62,E("KI",60.f)),.5f);
     aim(s,vec3(-3.6f,2.2f,4.2f),F,1.4f,1.2f,lightcol(.045f,310,E("FI",3.2f)),.8f);
-    s.env=[](vec3 d){float y=d.y;vec3 zen=lightcol(.060f,282,.62f),mid=lightcol(.055f,345,1.15f),hor=lightcol(.070f,52,2.3f),gr=lightcol(.05f,20,.55f);vec3 c=mix(hor,mid,smooth(.0f,.26f,y));c=mix(c,zen,smooth(.18f,.75f,y));c=mix(gr,c,smooth(-.12f,.02f,y));static const vec3 sd=normalize(vec3(-.60f,.30f,-.74f));float g=std::max(0.f,dot(d,sd));c+=lightcol(.075f,64,1.f)*(1.6f*std::pow(g,7.f)+5.f*std::pow(g,70.f));return c;};
+    s.env=[](vec3 d){float y=d.y;static const float eb=envF("EB",.62f);vec3 zen=lightcol(.090f,290,.40f*eb),mid=lightcol(.095f,340,.80f*eb),hor=lightcol(.085f,22,1.70f*eb),gr=lightcol(.05f,350,.55f*eb);vec3 c=mix(hor,mid,smooth(.0f,.26f,y));c=mix(c,zen,smooth(.18f,.75f,y));c=mix(gr,c,smooth(-.12f,.02f,y));static const vec3 sd=normalize(vec3(-.60f,.30f,-.74f));float g=std::max(0.f,dot(d,sd));c+=lightcol(.080f,50,1.f)*(1.1f*std::pow(g,14.f)+5.f*std::pow(g,90.f));return c;};
     s.haze=E("HZ",.004f);s.hazeCol=oklch(.95f,.03f,50);}
   for(auto&q:s.quads){vec3 c=F;if(dot(c-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}}
 }

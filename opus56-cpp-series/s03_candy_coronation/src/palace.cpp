@@ -57,7 +57,7 @@ static void columns(World&w){Scene&S=w.s;float h=gDetail<.8f?.013f:.0055f;Mesh b
   int o2=S.object({Scene::G(body,w.M("chocDark")),Scene::G(leaf,w.M("chocRuby")),Scene::G(drip,w.M("chocWhite")),Scene::G(cap,w.M("chocWhite"))});
   const float R=4.30f;std::vector<float> az={-150,-110,-70,-30,30,70,110,150};int k=0;std::vector<vec3> top;for(float d:az){float a=d*PI/180;vec3 c=DAIS_C+vec3(R*std::sin(a),0,-R*std::cos(a));top.push_back(c);if(std::fabs(d)>140){k++;continue;}S.inst((k%2)?o2:o,xfT(c)*xfR({0,1,0},-a+PI*.5f*(k%3)),vec4(k*.13f,0,0,0));k++;}
   // arches: a fat striped rope, a clear amber cane riding on it, bead studs — all bent as if pulled warm
-  auto ball=[&](const char*m){return S.object({Scene::G(icoSphere(24),w.M(m))});};int bd[6]={ball("rose"),ball("lemon"),ball("mint"),ball("soda"),ball("orange"),ball("grape")};int prl=ball("pearl");
+  auto ball=[&](const char*m){return S.object({Scene::G(icoSphere(24),w.M(m))});};int bd[6]={ball("big_rose"),ball("big_lemon"),ball("big_mint"),ball("big_soda"),ball("big_orange"),ball("big_grape")};int prl=ball("pearl");
   for(size_t i=0;i+1<top.size();i++){vec3 a=top[i]+vec3(0,COL_H+.05f,0),b=top[i+1]+vec3(0,COL_H+.05f,0);if(length(a-b)>3.2f)continue;std::vector<vec3> P,Q;float rise=1.25f;vec3 out=normalize((a+b)*.5f-(DAIS_C+vec3(0,a.y,0)));for(int j=0;j<=16;j++){float t=j/16.f,x=2*t-1;float y=rise*std::sqrt(std::max(0.f,1-x*x*.985f));P.push_back(mix(a,b,.5f+.485f*x)+vec3(0,y-.16f,0));Q.push_back(mix(a,b,.5f+.515f*x)+vec3(0,y*1.09f,0)+out*.02f);}
     S.add(rope(P,.078f,3,9,.20f,gDetail<.8f?260:700,gDetail<.8f?30:72,false,9),w.M(i%2?"stickRed":"stickPeach"));S.add(rope(Q,.052f,4,14,.16f,gDetail<.8f?260:900,gDetail<.8f?28:64),w.M(i%2?"bekko":"rose"));
     for(int j=1;j<24;j++){float t=j/24.f;vec3 q=catmull(Q,t);vec3 T=normalize(catmull(Q,std::min(1.f,t+.01f))-catmull(Q,t-.01f));vec3 n=normalize(cross(T,out));if(n.y<0)n=-n;S.inst(prl,xfT(q+n*.072f)*xfS(j%2?.030f:.020f));}
@@ -65,7 +65,7 @@ static void columns(World&w){Scene&S=w.s;float h=gDetail<.8f?.013f:.0055f;Mesh b
     for(int L=0;L<2;L++){int n=30-6*L;float sag=.78f-.40f*L;for(int j=1;j<n;j++){float t=j/float(n),x=2*t-1;vec3 q=mix(a,b,.5f+.46f*x)+vec3(0,-.12f-sag*(1-x*x)+.10f*L,0)-out*.05f;float r=.030f+.012f*h01(j,i);if(j%5==0)r*=1.35f;S.inst(j%2?bd[(j*7+i*3+L)%6]:prl,xfT(q)*xfR({0,0,1},h01(j,9)*3)*xfS(vec3(r,r*(j%2?1.f:.7f),r)*(j%2?1.f:.62f)));}}}
 }
 // ------------------------------------------------------------------------------------------------ throne
-static void throne(World&w){Scene&S=w.s;Xf X=xfT({1.02f,DAIS_Y,-1.62f})*xfR({0,1,0},-14*PI/180);
+static void throne(World&w){Scene&S=w.s;Xf X=xfT({.62f,DAIS_Y,-1.60f})*xfR({0,1,0},-6*PI/180)*xfS(.92f);
   auto backShape=[](float x,float y){x=std::fabs(x);float w=.335f+.05f*smooth(.6f,1.5f,y);float d=std::max(x-w,-(y-.05f));float top=1.52f+.16f*std::cos(std::min(PI,x/w*PI*1.0f))+.05f*gauss(x-.30f,.07f);return smax(d,y-top,.08f);}; // 2-D outline
   SDF f=[&](vec3 p){float x=std::fabs(p.x);float lean=.10f*smooth(.45f,1.6f,p.y);float z=p.z+.30f+lean;float o=backShape(p.x,p.y);float d=smax(o,std::fabs(z)-.034f,.016f);
     float fr=length(vec2(o+.012f,z-.030f))-.030f;d=smin(d,fr,.012f);float fr2=length(vec2(o+.075f,z-.034f))-.010f;d=smin(d,fr2,.006f); // mouldings
@@ -78,11 +78,11 @@ static void throne(World&w){Scene&S=w.s;Xf X=xfT({1.02f,DAIS_Y,-1.62f})*xfR({0,1
   Mesh m=cached("throne3",[&]{return meshSDF(f,{-.50f,-.02f,-.55f},{.50f,1.82f,.42f},gDetail<.8f?.012f:.005f,1.4f);});Mesh a;a.append(m,X);S.add(a,w.M("chocDark"));
   auto tuft=[](float u,float v){float a=u/.115f,b=v/.115f;float s=a+b,t=a-b;float cs=std::fabs(std::sin(s*PI*.5f)),ct=std::fabs(std::sin(t*PI*.5f));return std::pow(cs*ct,.42f);}; // diamond quilting
   SDF cu=[&](vec3 p){float lean=.10f*smooth(.45f,1.6f,p.y);float z=p.z+.30f+lean-.030f;float o=backShape(p.x,p.y)+.098f;float h=.060f*tuft(p.x,p.y-.9f)*smooth(0,-.05f,o)+.016f;float d=smax(o,std::fabs(z)-h,.02f);d=std::max(d,.50f-p.y);vec3 q=p-vec3(0,.485f,.035f);float sb=sdBox(q,{.310f,.045f,.265f},.040f)-.022f*tuft(p.x,p.z)*smooth(.02f,.05f,q.y);d=std::min(d,sb);return d*.62f;};
-  Mesh c=cached("cushion3",[&]{return meshSDF(cu,{-.44f,.40f,-.52f},{.44f,1.72f,.36f},gDetail<.8f?.011f:.005f,1.7f);});Mesh b;b.append(c,X);S.add(b,w.M("icingPink"));
+  Mesh c=cached("cushion3",[&]{return meshSDF(cu,{-.44f,.40f,-.52f},{.44f,1.72f,.36f},gDetail<.8f?.011f:.005f,1.7f);});Mesh b;b.append(c,X);S.add(b,w.M("icingBerry"));
   Spheres st,go;for(int j=0;j<7;j++)for(int i=-3;i<=3;i++){float x=(i+(j&1)*.5f)*.115f*1.0f*2*.5f;float y=.9f+(j-2)*.115f;y=.9f+(j-3)*.115f;x=((j&1)?(i+.0f)*.23f+.115f:i*.23f);float o=backShape(x,y)+.098f;if(o>-.05f||y<.56f)continue;float lean=.10f*smooth(.45f,1.6f,y);st.P.push_back(vec4(X.pt({x,y,-.30f-lean+.030f+.022f}),.0135f));}
   for(int j=0;j<=60;j++){} S.add(st,w.M("pearl"));
   // sweets crowning the back
-  int b1=S.object({Scene::G(icoSphere(32),w.M("cherry"))}),b2=S.object({Scene::G(icoSphere(32),w.M("honey"))});S.inst(b1,X*xfT({0,1.745f,-.385f})*xfS(.058f));for(int s=-1;s<=1;s+=2){S.inst(b2,X*xfT({s*.335f,1.665f,-.385f})*xfS(.038f));}}
+  int b1=S.object({Scene::G(icoSphere(32),w.M("big_cherry"))}),b2=S.object({Scene::G(icoSphere(32),w.M("big_honey"))});S.inst(b1,X*xfT({0,1.745f,-.385f})*xfS(.058f));for(int s=-1;s<=1;s+=2){S.inst(b2,X*xfT({s*.335f,1.665f,-.385f})*xfS(.038f));}}
 // ------------------------------------------------------------------------------------------------ strawberry-jelly carpet over the steps
 static void carpet(World&w){Scene&S=w.s;const float W=.58f;std::vector<vec2> pr;/*(r,y)*/pr.push_back({.95f,DAIS_Y});for(int i=0;i<3;i++){float y=DAIS_Y-STEP*i,R=DAIS_R[i]+.012f;pr.push_back({R-.10f,y+.001f});pr.push_back({R-.020f,y});pr.push_back({R+.016f,y-.030f});pr.push_back({R+.022f,y-.080f});pr.push_back({R+.030f,y-STEP+.035f});pr.push_back({R+.075f,y-STEP+.002f});pr.push_back({R+.14f,y-STEP});}
   for(float r=2.95f;r<8.f;r+=.25f)pr.push_back({r,0});
