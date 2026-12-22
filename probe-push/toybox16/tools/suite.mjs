@@ -17,7 +17,7 @@ export async function suite(page, id) {
     { const a = T.make(id, SEED); let t = 0; const res = [];
       for (const at of [2, 15, 60]) { T.step(a, Math.round((at - t) * 60)); const p = T.px(a), s = S(T.state(a)); T.step(a, 60); t = at + 1; res.push({ at, d: T.pdiff(p, T.px(a)), s: s !== S(T.state(a)) }); await breathe(); }
       ok('放置でも絵が動く (2/15/60秒)', res.every(r => r.d > 0.0004), res.map(r => `${r.at}s:${(r.d * 100).toFixed(2)}%`).join(' '));
-      ok('放置でも state が進む', res.every(r => r.s)); out.info.idle = res; T.kill(a); }
+      ok('放置でも state が進む', res.every(r => r.s)); ok('放置だけでは灯りがつかない', T.sparks(a) === 0, T.sparks(a)); out.info.idle = res; T.kill(a); }
     await breathe();
 
     // 3. お手本どおりに触ると変わる（対照: 触らない部屋）
