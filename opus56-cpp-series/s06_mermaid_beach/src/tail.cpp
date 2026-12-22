@@ -36,7 +36,7 @@ float tailParam(vec3 p){int i;tailAxis().nearest(p,i);return i/float(tailAxis().
 static float secR(int i,float th){auto&D=axd();float c=std::cos(th),s=std::sin(th),t=i/float(D.A.n-1);float a=0,b=.26f;for(int k=0;k<8;k++){}for(float r=.004f;r<.26f;r+=.006f)if(secSDF(D.S[i],t,c*r,s*r)>0){b=r;a=std::max(0.f,r-.006f);break;}for(int k=0;k<16;k++){float m=.5f*(a+b);(secSDF(D.S[i],t,c*m,s*m)>0?b:a)=m;}return .5f*(a+b);}
 static vec3 surfP(float ti,float th){auto&A=tailAxis();float x=clampf(ti,0,1)*(A.n-1);int i=std::min(A.n-2,(int)x);float f=x-i;auto P=[&](int j){float r=secR(j,th);return A.C[j]+A.U[j]*(r*std::cos(th))+A.V[j]*(r*std::sin(th));};return mix(P(i),P(i+1),f);}
 // where the sea's gift has arrived: 0 bare skin .. 1 fully scaled. The frontier runs higher along the tops and sides of the knees
-static float cover(float t,float th,vec3 p){float n=.030f*noise(p*19.f+vec3(4))+.018f*noise(p*47.f);return smooth(.285f,.445f,t+n+.022f*std::cos(th*2)-.012f*std::sin(th));}
+static float cover(float t,float th,vec3 p){float n=.052f*noise(p*15.f+vec3(4))+.026f*noise(p*41.f);return smooth(.285f,.445f,t+n+.022f*std::cos(th*2)-.012f*std::sin(th));}
 static Mesh scaleMesh(){return gridMesh(10,14,[](float u,float v){float x=u*2-1;float hw=.56f*std::pow(std::max(0.f,1-std::pow(v,2.9f)),.46f)*mix(.72f,1.f,smooth(0,.35f,v));hw=std::max(hw,.02f);float X=x*hw;float Z=1.30f*v-.25f+(-.10f*x*x*(1-v));float y=.015f+.135f*v-.030f*v*v-.27f*X*X;return vec3(X,y,Z);});}
 struct FinSpec{vec3 R,T,W;float len,notch,amax,bend,cup;int rays;float tb;uint32_t seed;};
 static void addFin(World&w,const FinSpec&f,int mFin,int mRay){Scene&S=w.s;const bool lo=gDetail<.8f;vec3 N=normalize(cross(f.W,f.T));Rng r(f.seed);float s1=r.f(0,50);
@@ -97,4 +97,5 @@ void buildMagic(World&w){Scene&S=w.s;auto&A=tailAxis();Rng r(202);Spheres d,g;ex
   auto near=[&](vec3 p,float R){int i;A.nearest(p,i);return tailSDF(p)<R+.004f;};
   for(int k=0;k<620;k++){float q=r.f();vec3 c=catmull(K,q);float sp=.012f+.020f*noise(vec3(q*9,0,3))+.012f*q;vec3 p=c+vec3(r.n(),r.n(),r.n())*sp;float R=.0011f*std::pow(std::max(.004f,r.f()),-.40f);R=std::min(R,.0078f);if(p.y<.03f||near(p,R))continue;d.P.push_back(vec4(p,R));}
   for(int k=0;k<520;k++){float q=std::pow(r.f(),.8f);vec3 c=catmull(K,q);vec3 p=c+vec3(r.n(),r.n(),r.n())*(.030f+.02f*q);float R=.00042f*std::pow(std::max(.01f,r.f()),-.42f);if(p.y<.02f||near(p,R))continue;g.P.push_back(vec4(p,std::min(R,.0021f)));}
+  S.pts.push_back({gPalm+vec3(-.050f,.050f,.015f),.010f,lightcol(.085f,78,.016f)}); // the glow of the motes on her palm
   S.add(d,w.mDrop);S.add(g,w.mSpark);printf("magic %zu drops %zu motes\n",d.P.size(),g.P.size());}

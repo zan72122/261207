@@ -1,13 +1,13 @@
   // face: slim oval, almond eyes, short straight nose, soft small mouth (weights tuned against measured photographs, see RESEARCH.md)
   T("head/head-oval",.60f);T("head/head-round",FE("RND",.18f));T("head/head-invertedtriangular",FE("INV",.0f));T("head/head-age-decr",.25f);
-  LR("eyes/@-eye-scale-incr",.30f);LR("eyes/@-eye-corner2-up",.20f);LR("eyes/@-eye-bag-decr",.55f);LR("eyes/@-eye-trans-out",.04f);
+  LR("eyes/@-eye-scale-incr",.38f);LR("eyes/@-eye-corner2-up",.20f);LR("eyes/@-eye-bag-decr",.55f);LR("eyes/@-eye-trans-out",.04f);
   T("eyebrows/eyebrows-trans-up",.10f);T("forehead/forehead-trans-backward",.10f);T("forehead/forehead-temple-incr",.10f);
   T("nose/nose-scale-horiz-decr",.40f);T("nose/nose-scale-vert-decr",.14f);T("nose/nose-point-width-decr",.45f);T("nose/nose-width2-decr",.30f);T("nose/nose-width1-decr",.20f);T("nose/nose-base-up",.16f);T("nose/nose-point-up",.18f);T("nose/nose-flaring-decr",.40f);T("nose/nose-hump-decr",.25f);
   T("mouth/mouth-scale-horiz-decr",.10f);T("mouth/mouth-lowerlip-volume-incr",.15f);T("mouth/mouth-upperlip-volume-incr",.05f);T("mouth/mouth-cupidsbow-incr",.35f);T("mouth/mouth-angles-up",.30f);T("mouth/mouth-trans-up",.10f);T("mouth/mouth-scale-vert-decr",FE("MV",.35f));
   T("chin/chin-width-decr",.25f);T("chin/chin-bones-decr",.20f);T("chin/chin-prominent-incr",.06f);
   LR("cheek/@-cheek-bones-incr",.22f);LR("cheek/@-cheek-trans-up",.20f);LR("ears/@-ear-scale-decr",.35f);LR("ears/@-ear-wing-decr",.45f);
   // expression units: wonder and a small smile
-  T("face/mouthSmileLeft",FE("SM",.58f));T("face/mouthSmileRight",FE("SM",.58f)*.94f);T("face/cheekSquintLeft",.20f);T("face/cheekSquintRight",.20f);T("face/browInnerUp",.05f);T("face/browOuterUpLeft",.12f);T("face/browOuterUpRight",.12f);T("face/eyeWideLeft",FE("WI",.45f));T("face/eyeWideRight",FE("WI",.45f));T("face/jawOpen",FE("JO",.0f));T("face/eyeLookDownLeft",FE("LD",.12f));T("face/eyeLookDownRight",FE("LD",.12f));
+  T("face/mouthSmileLeft",FE("SM",.74f));T("face/mouthSmileRight",FE("SM",.74f)*.94f);T("face/cheekSquintLeft",.30f);T("face/cheekSquintRight",.30f);T("face/browInnerUp",.05f);T("face/browOuterUpLeft",.12f);T("face/browOuterUpRight",.12f);T("face/eyeWideLeft",FE("WI",.34f));T("face/eyeWideRight",FE("WI",.34f));T("face/jawOpen",FE("JO",.0f));T("face/eyeLookDownLeft",FE("LD",.12f));T("face/eyeLookDownRight",FE("LD",.12f));
   // ---- own sculpt pass (rest space, dm) ----
   {vec3 eC[2];float eR=0;for(int e=0;e<2;e++){vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[e?"helper-r-eye":"helper-l-eye"])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}eC[e]=(lo+hi)*.5f;eR=(hi.x-lo.x)*.5f;}
    std::vector<char> eyeV(H.P.size(),0);for(auto&f:H.F)if(f.grp==H.gid["helper-r-eye"]||f.grp==H.gid["helper-l-eye"])for(auto v:f.v)eyeV[v]=1;

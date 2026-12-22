@@ -28,7 +28,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.rot("clavicle.R",{0,0,1},-3);H.rot("clavicle.R",{0,1,0},8);H.rot("clavicle.L",{0,0,1},4);
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
   // right hand: open, palm up, receiving
-  {vec3 fd=normalize(vec3(-.80f,.10f,.56f)),pn=normalize(vec3(-.18f,.96f,.22f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr(.075f,.520f,.315f);armIK(H,".R",wi.pt(wr),wd({.35f,-.90f,-.10f}),wd(fd),wd(pn));gPalm=wr+fd*.085f+pn*.012f;curl(H,".R",2,8,14,10,4);curl(H,".R",3,14,20,14,1);curl(H,".R",4,20,24,16,-1);curl(H,".R",5,22,24,16,-5);curl(H,".R",1,6,8,10);}
+  {vec3 fd=normalize(vec3(-.93f,.16f,.30f)),pn=normalize(vec3(.02f,.88f,.42f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr(.040f,.530f,.235f);armIK(H,".R",wi.pt(wr),wd({.35f,-.90f,-.10f}),wd(fd),wd(pn));gPalm=wr+fd*.085f+pn*.012f;curl(H,".R",2,-2,9,7,2.5f);curl(H,".R",3,6,14,10,.5f);curl(H,".R",4,12,18,13,-.5f);curl(H,".R",5,15,20,14,-2.5f);curl(H,".R",1,4,6,8);}
   // left hand: flat on the wet sand behind her hip, carrying the weight
   {vec3 S=H.world.pt(H.jpos("upperarm01.L"));vec3 fd=normalize(vec3(.78f,-.10f,.42f)),pn=normalize(vec3(-.06f,-1,.02f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr(S.x+.065f,0,-.085f);wr.y=std::max(sandH(wr.x,wr.z),waterY(wr.x,wr.z)-.004f)+.030f;armIK(H,".L",wi.pt(wr),wd({.35f,.0f,-1.f}),wd(fd),wd(pn));curl(H,".L",2,-3,7,5,8);curl(H,".L",3,-3,7,5,1);curl(H,".L",4,-3,8,6,-5);curl(H,".L",5,-3,9,6,-12);curl(H,".L",1,4,6,6,-16);H.solve();vec3 g=H.world.pt(H.jpos("wrist.L"));printf("left wrist %.3f %.3f %.3f  wanted %.3f %.3f %.3f\n",g.x,g.y,g.z,wr.x,wr.y,wr.z);}
   H.skin();
