@@ -8,7 +8,7 @@ static const Tint GUM[]={{"gRed",.60f,.215f,24},{"gOrange",.77f,.170f,66},{"gLem
 void buildMaterials(World&w){Scene&s=w.s;
   auto add=[&](const char*n,Material m){m.name=n;w.m[n]=s.mat(m);};
   // ---- hard candy: ior 1.50, clear body, faint stretch lines from pulling ----
-  for(auto&t:HARD){Medium m;m.ior=1.50f;m.disp=t.L>.95f?.018f:0;m.sigA=absorb(oklch(t.L,t.C,t.H),t.L>.95f?.10f:std::string(t.n)=="bekko"?.020f:std::string(t.n)=="palmSyrup"?.040f:.016f);w.d[t.n]=s.medium(m);Material c;c.kind=MK::DIELECTRIC;c.medium=w.d[t.n];c.caustic=true;
+  for(auto&t:HARD){Medium m;m.ior=1.50f;m.disp=t.L>.95f?.018f:0;m.sigA=absorb(oklch(t.L,t.C,t.H),t.L>.95f?.10f:std::string(t.n)=="bekko"?.020f:std::string(t.n)=="palmSyrup"?.040f:.016f);if(std::string(t.n)=="bekko"){m.sigS=5.5f;m.g=.45f;} /* the finest air left by pulling: the thick band glows instead of going brown */ w.d[t.n]=s.medium(m);Material c;c.kind=MK::DIELECTRIC;c.medium=w.d[t.n];c.caustic=true;
     c.eval=[](const Hit&h,Surf&s){s.rough=0;if(s.sh)return;if(h.pix<.0008f){vec3 T=length2(h.T)>0?normalize(h.T):vec3(0,1,0);s.n=bump(h.ns,h.po,std::max(.0003f,h.pix),[&](vec3 q){float a=dot(q,T);vec3 r=q-T*a;return .000050f*fbm(r*520.f+T*(a*30.f),2)+.00016f*noise(q*55.f);});}};add(t.n,c);
     {Medium b=m;b.disp=0;b.sigA=absorb(oklch(std::min(.95f,t.L+.05f),t.C*.92f,t.H),t.L>.95f?.40f:.085f);std::string bn=std::string("big_")+t.n;w.d[bn]=s.medium(b);Material k=c;k.medium=w.d[bn];add(bn.c_str(),k);} // same candy boiled paler, for pieces several centimetres thick
     // architectural version: a hundred times thicker body, pale milky core so that it glows when back-lit
