@@ -19,7 +19,7 @@ void buildMaterials(World&w){Scene&s=w.s;
   w.dRose   =crystalMedium(oklch(.83f,.105f,354),oklch(.93f,.045f,10),1.544f,0,13.f,.35f);
   w.dAqua   =crystalMedium(oklch(.84f,.090f,208),oklch(.94f,.040f,190),1.575f,0,13.f,.35f);
   w.dCitrine=crystalMedium(oklch(.86f,.115f,80),oklch(.95f,.045f,90),1.55f,0,13.f,.55f);
-  {Medium m;m.ior=1.525f;m.sigS=26.f;vec3 a=absorb(oklch(.90f,.040f,225),.7f),b=absorb(oklch(.90f,.045f,300),.7f);m.loc=[=](vec3 p,vec4 ia,vec3&sa,float&dn){sa=mix(a,b,sat(ia.y));float f=.5f+.5f*noise(vec3(p.x*42,p.y*1.3f,p.z*42)+vec3(ia.w*40));float v=smooth(.05f,.7f,fbm(vec3(p.x*6,p.y*.9f,p.z*6)+vec3(ia.w*13),3));dn=sat(ia.z*(.10f+.75f*v+.30f*f*v));};w.dSelenite=s.medium(m);}
+  {Medium m;m.ior=1.525f;m.sigS=15.f;vec3 a=absorb(oklch(.90f,.055f,215),.6f),b=absorb(oklch(.90f,.060f,305),.6f);m.loc=[=](vec3 p,vec4 ia,vec3&sa,float&dn){sa=mix(a,b,sat(ia.y));float f=.5f+.5f*noise(vec3(p.x*42,p.y*1.3f,p.z*42)+vec3(ia.w*40));float v=smooth(.05f,.7f,fbm(vec3(p.x*6,p.y*.9f,p.z*6)+vec3(ia.w*13),3));dn=sat(ia.z*(.10f+.75f*v+.30f*f*v));};w.dSelenite=s.medium(m);}
   {Medium m;m.ior=1.33f;m.sigA=absorb(oklch(.82f,.085f,200),.50f);w.dWater=s.medium(m);}
   {Medium m;m.ior=1.52f;m.disp=.020f;m.sigA=absorb(oklch(.93f,.02f,215),.2f);w.dCrystal=s.medium(m);}
   {Medium m;m.ior=1.6f;m.disp=.02f;m.sigA=absorb(oklch(.62f,.20f,10),.010f);w.dGem=s.medium(m);}
@@ -41,7 +41,7 @@ void buildMaterials(World&w){Scene&s=w.s;
   w.mAqua=crystal("aqua",w.dAqua,oklch(.90f,.045f,200),.45f,.20f,false);
   w.mCitrine=crystal("citrine",w.dCitrine,oklch(.92f,.065f,85),.45f,.20f,false);
   {Material m;m.name="selenite";m.kind=MK::DIELECTRIC;m.medium=w.dSelenite;m.eval=[](const Hit&h,Surf&s){vec3 p=h.po;float n=fbm(vec3(p.x*14,p.y*1.2f,p.z*14)+vec3(h.ia.w*31),3);if(!s.sh){Frame fr(h.no),w(h.ns);float e=std::max(.0012f,h.pix*.7f);auto H=[&](vec3 q){return .0010f*noise(vec3(q.x*60,q.y*2.f,q.z*60))+.0022f*fbm(vec3(q.x*9,q.y*2.4f,q.z*9),2);};float h0=H(p),hu=H(p+fr.t*e),hv=H(p+fr.b*e);s.n=normalize(h.ns-w.t*((hu-h0)/e)-w.b*((hv-h0)/e));}
-      s.rough=.05f+.20f*smooth(-.1f,.6f,n);s.frost=.10f+.38f*smooth(.0f,.7f,n);if(s.sh)return;s.base=oklch(.90f,.022f,245);s.trans=oklch(.88f,.035f,240)*.55f;s.spec=.7f;};w.mSelenite=s.mat(m);}
+      s.rough=.03f+.12f*smooth(-.1f,.6f,n);s.frost=.03f+.16f*smooth(.05f,.7f,n);if(s.sh)return;s.base=oklch(.90f,.022f,245);s.trans=oklch(.88f,.035f,240)*.55f;s.spec=.7f;};w.mSelenite=s.mat(m);}
   // ---------------- druse: small crystals that cover the rock, shaded as translucent surfaces. UV.y = height 0..1, A = (hue, tone, seed, size)
   {Material m;m.name="druse";m.eval=[](const Hit&h,Surf&s){float y=sat(h.uv.y),hue=h.A.x,tone=h.A.y,sd=h.A.z;float C=mix(.05f,.125f,smooth(.05f,.8f,y))*(hue>40&&hue<120?.8f:1.f);
       vec3 c=oklch(mix(.84f,.62f,smooth(.0f,.85f,y))+.10f*(tone-.5f),C,hue+14*(sd-.5f));vec3 milky=oklch(.86f,.035f,hue);c=mix(c,milky,.55f*smooth(.35f,.0f,y));

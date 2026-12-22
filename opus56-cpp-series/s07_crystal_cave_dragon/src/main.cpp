@@ -9,7 +9,7 @@ static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto 
   m["full"]=C({E("FX",.34f),E("FY",.90f),E("FZ",3.55f)},{E("FAX",.02f),E("FAY",.64f),0},E("FF",31.5f),1800,1200,.013f);
   m["wide"]=C({.45f,1.35f,6.2f},{0,1.35f,0},50,1920,1080,0);
   m["pair"]=C({E("JX",.42f),E("JY",.86f),E("JZ",2.35f)},{E("JAX",-.02f),E("JAY",.745f),.05f},E("JF",27),1600,1200,.011f);
-  {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;printf("eyes %.3f %.3f %.3f\n",e.x,e.y,e.z);m["face"]=C(e+vec3(E("PX",.74f),E("PY",.0f),E("PZ",1.10f)),e+vec3(E("PAX",.02f),E("PAY",-.075f),0),E("PF",18),1200,1500,.0035f);}
+  {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;printf("eyes %.3f %.3f %.3f\n",e.x,e.y,e.z);m["face"]=C(e+vec3(E("PX",.74f),E("PY",.085f),E("PZ",1.10f)),e+vec3(E("PAX",.055f),E("PAY",-.030f),0),E("PF",19.3f),1200,1500,.0035f);}
   m["princess"]=C({E("WX",.66f),E("WY",.93f),E("WZ",2.05f)},{E("WAX",-.20f),E("WAY",.80f),.06f},E("WF",27),1200,1500,.009f);
   m["dragon"]=C({E("GX",.16f),E("GY",.80f),E("GZ",1.45f)},{.20f,.735f,.06f},E("GF",24),1500,1200,.007f);
   m["candy"]=C({E("DX",.10f),E("DY",.86f),E("DZ",1.10f)},gCandy+vec3(.008f,-.004f,0),E("DF",16),1500,1000,.004f);
@@ -24,7 +24,7 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   // KEY: sunlight bounced off the pale floor and crystals, soft and warm, camera-left and high
   aim(s,{-1.7f,2.3f,2.5f},pair,.50f,.50f,lightcol(E("KC",.040f),62,E("KI",20.f)),.4f);
   // second warm source from the dragon's side (light scattered by the rose crystals)
-  aim(s,{1.75f,1.95f,1.75f},face,.42f,.42f,lightcol(.034f,60,E("RI",62.f)),.4f);
+  aim(s,{1.75f,1.95f,1.75f},face,.42f,.42f,lightcol(.034f,60,E("RI",57.f)),.4f);
   // EYE LIGHT: small bright card placed by the mirror law so that its reflection sits in the upper iris for the close-up camera
   {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;float az=E("LA",8.f)*PI/180,el=E("LE",15.f)*PI/180;aim(s,e+vec3(std::cos(el)*std::cos(az),std::sin(el),std::cos(el)*std::sin(az))*2.1f,e,.27f,.33f,lightcol(.020f,75,E("EI",42.f)),.6f,true);}
   {vec3 e=dragonEyes();aim(s,e+normalize(vec3(E("DLX",-.70f),.43f,.58f))*1.9f,e,.20f,.24f,lightcol(.030f,80,E("DI",70.f)),.6f,true);}
@@ -40,7 +40,7 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   aim(s,{-3.1f,3.4f,-5.8f},{-1.f,.6f,-2.f},.8f,.8f,lightcol(.100f,315,E("AI",12.f)),1);
   aim(s,{3.6f,.9f,-5.2f},{1.f,1.4f,-3.f},.7f,.7f,lightcol(.110f,340,E("PI1",8.f)),1);
   // tall soft strips outside the frame: they add little light but draw long clean reflections down the crystal faces
-  aim(s,{-3.0f,1.5f,1.1f},{-1.4f,1.2f,-1.3f},.16f,1.25f,lightcol(.030f,250,E("ST",13.f)),1);aim(s,{.9f,3.3f,1.6f},{-1.3f,1.3f,-1.3f},.9f,.12f,lightcol(.040f,330,E("ST",13.f)),1);aim(s,{3.3f,1.4f,.9f},{1.4f,.6f,-1.2f},.16f,1.2f,lightcol(.040f,300,E("ST",13.f)),1);
+  aim(s,{-3.0f,1.5f,1.1f},{-1.4f,1.2f,-1.3f},.16f,1.25f,lightcol(.030f,250,E("ST",10.f)),1);aim(s,{.9f,3.3f,1.6f},{-1.3f,1.3f,-1.3f},.9f,.12f,lightcol(.040f,330,E("ST",10.f)),1);aim(s,{3.3f,1.4f,.9f},{1.4f,.6f,-1.2f},.16f,1.2f,lightcol(.040f,300,E("ST",10.f)),1);
   // light that lives inside the crystal clusters
   auto glow=[&](vec3 p,float C,float h,float I){s.pts.push_back({p,.02f,lightcol(C,h,I*E("GI",1.f))});};
   glow({1.3f,1.1f,-6.6f},.10f,205,1.6f);glow({-1.0f,.7f,-5.6f},.10f,330,.8f); /* depth */
@@ -49,7 +49,7 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   glow({-1.95f,1.05f,-2.15f},.12f,285,.9f);glow({-1.05f,.55f,-2.05f},.10f,215,.45f); /* behind the clear crystals */
   glow({2.45f,.42f,-1.0f},.13f,312,.55f);glow({-2.35f,.34f,.15f},.13f,300,.40f);glow({1.02f,.10f,-.12f},.06f,190,.035f);glow({1.55f,.28f,-1.75f},.08f,15,.13f);glow({-.95f,.30f,-2.3f},.10f,210,.45f);glow({.35f,.3f,-2.9f},.08f,85,.40f);glow({-3.4f,1.5f,-1.5f},.13f,310,.7f);glow({3.8f,1.9f,-2.3f},.13f,320,.7f);glow({-1.62f,.10f,.95f},.12f,75,.05f);glow({-1.75f,.25f,2.75f},.13f,295,.12f);glow({2.3f,.2f,2.55f},.10f,205,.10f);
   s.env=[](vec3 d){return mix(lightcol(.030f,85,2.5f),lightcol(.050f,245,4.5f),smooth(.1f,.9f,d.y));};
-  s.haze=E("HZ",.10f);s.hazeCol=oklch(.93f,.022f,300);s.hazeTop=9;s.beamGain=E("BG",11.f);
+  s.haze=E("HZ",.10f);s.hazeCol=oklch(.93f,.022f,300);s.hazeTop=9;s.beamGain=E("BG",8.f);
   s.volLo={-4.6f,-.3f,-6.5f};s.volHi={4.6f,4.6f,3.6f};s.volCell=E("VC",.030f);
   s.causticTargets={{gHeroHit,.13f}};s.causticY=-.3f;
 }
