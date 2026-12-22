@@ -49,10 +49,10 @@ def growraw(i,length,lay,ds=.0145,front=False,jit=0.):
     P=np.array(P);NN=np.array(NN)
     for _ in range(46): Pz=P.copy(); Pz[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4; sd_,nn_=sd(Pz); Pz+=nn_*np.maximum(0,.0035+lay*.5-sd_)[:,None]; Pz[0]=P[0]; P=Pz
     return P,NN,az0
-def finish(P,NN,az0,amp=.013,wl=.185,phase=0.):
+def finish(P,NN,az0,amp=.013,wl=.185,phase=0.,byh=0.):
     L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); NN-=t*(NN*t).sum(1,keepdims=True)
     for _ in range(6): NN[1:-1]=(NN[:-2]+NN[1:-1]*2+NN[2:])/4
-    NN/=np.linalg.norm(NN,axis=1,keepdims=True); B=np.cross(t,NN); free=np.clip((1.43-P[:,1])/.16,0,1); fk=np.clip((118-abs(az0))/40,0,1); wf=free*(1-fk)+fk*np.clip((1.505-P[:,1])/.11,0,1)**1.3; A=amp*(1-.12*fk)*wf*(1-.25*np.clip((L-.35)/.4,0,1)); ph=L/(wl*(1-.30*fk))*2*np.pi+phase; # 顔の横は高い所から細かめに波打つ
+    NN/=np.linalg.norm(NN,axis=1,keepdims=True); B=np.cross(t,NN); free=np.clip((1.43-P[:,1])/.16,0,1); fk=np.clip((118-abs(az0))/40,0,1); wf=free*(1-fk)+fk*np.clip((1.505-P[:,1])/.11,0,1)**1.3; A=amp*(1-.12*fk)*wf*(1-.25*np.clip((L-.35)/.4,0,1)); ph=L/(wl*(1-.30*fk))*2*np.pi+phase; ph=ph+(np.cumsum(np.r_[0,np.maximum(np.linalg.norm(np.diff(P,axis=0),axis=1)*.25,-np.diff(P[:,1]))])/(wl*.86)*2*np.pi+(P[0,1]-1.50)*2*np.pi/(wl*.86)*-1+phase-ph)*byh; # 高さで位相をそろえると、隣の房と同じ所で波打つ
     P=P+B*(A*np.sin(ph))[:,None]+NN*(A*.75*(np.cos(ph)+.35))[:,None]
     t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); NN-=t*(NN*t).sum(1,keepdims=True); NN/=np.linalg.norm(NN,axis=1,keepdims=True); return P,NN,t,L,free,az0
 def grow(i,length,lay,ds=.0145,front=False,amp=.013,wl=.185,jit=0.,phase=0.): return finish(*growraw(i,length,lay,ds,front,jit),amp,wl,phase)
@@ -76,10 +76,10 @@ def lock(i,length,lay,wd,front=False,amp=.013,sides=8,strands=3,phase=0,wl=.185,
     a=np.column_stack([np.full(n,(az+180)/360),free*np.clip(L/.55,0,1),np.full(n,r*.6+.0),np.zeros(n)]); b=np.column_stack([np.clip(.35+L/.05,0,1)*.55,u*.6])
     H=hull(P,NN); e=np.unique(np.r_[np.arange(0,n-2,1 if n<60 else 2),n-3]); kc=k*np.clip((.80 if fray>.5 else .60)-u,0,.2)*5; nk=max(18,int(n*1.35)); g_=lambda x:rs(x[:n-2],nk); Pk=g_(P); tk=np.gradient(Pk,axis=0); tk/=np.linalg.norm(tk,axis=1,keepdims=True); Nk=g_(NN); Nk-=tk*(Nk*tk).sum(1,keepdims=True); Nk/=np.linalg.norm(Nk,axis=1,keepdims=True); kk_=np.maximum(g_(kc[:,None])[:,0],0); tube(K_,Pk,Nk,tk,wd*.80*kk_+1e-5,wd*.32*kk_+1e-5,6,g_(a),g_(b)); guides.append((P,NN,t,k*wd,a,b)); B=np.cross(t,NN)
     for j in range(minis):
-        th=np.pi*(j+rng.uniform(.1,.9))/minis*1.24-.38; g=rng.uniform(.92,1.12); tw=rng.uniform(-.35,.35); an=th+tw*u; ex=1+rng.uniform(-.25,.45)*np.clip((u-.4)/.6,0,1)**1.4*fray-(1-fray)*.55*np.clip((u-.55)/.45,0,1); kk=np.maximum(k,.22); lag=rng.normal(0,.007)*np.clip(u*2,0,1)
+        th=np.pi*(j+rng.uniform(.1,.9))/minis*1.24-.38; g=rng.uniform(.92,1.12); tw=rng.uniform(-.35,.35); an=th+tw*u; ex=1+rng.uniform(-.35,.14)*np.clip((u-.4)/.6,0,1)**1.4*fray-(1-fray)*.55*np.clip((u-.55)/.45,0,1); kk=np.maximum(k,.22); lag=rng.normal(0,.007)*np.clip(u*2,0,1)
         S=P+B*(np.cos(an)*wd*kk*g*ex+lag*free*np.sin(u*5+j))[:,None]+NN*(np.sin(an)*wd*.50*kk*g*ex)[:,None]; cut=max(6,int(n*(1-cutm*rng.random()**cutp))); m_=max(16,int(52*cut/n)); f=lambda x:rs(x[:cut],m_); Sq=f(S); tq=np.gradient(Sq,axis=0); tq/=np.linalg.norm(tq,axis=1,keepdims=True); uq=np.linspace(0,1,m_); w=rng.uniform(.0015,.0031)*sc*np.interp(uq,[0,.08,.4,.66,.86,1],[.45,.9,1.,.66,.28,.02]); aa=f(a); aa[:,2]=rng.random(); bb_=np.column_stack([np.clip(.30+f(L[:,None])[:,0]/.035,0,1),uq*cut/n]); Hq=f(H); Hq-=tq*(Hq*tq).sum(1,keepdims=True); Hq/=np.linalg.norm(Hq,axis=1,keepdims=True); ribbon(L_,Sq,Hq,tq,w,aa,bb_)
     for _ in range(strands):
-        th=rng.uniform(-.25,np.pi+.25); g=rng.uniform(1.0,1.30); tw=rng.uniform(-1.2,1.2); an=th+tw*u; ex=1+.75*rng.random()*np.clip((u-.45)/.55,0,1)**1.5*(.35+.65*fray); kk=np.maximum(k,.16)
+        th=rng.uniform(-.25,np.pi+.25); g=rng.uniform(1.0,1.30); tw=rng.uniform(-1.2,1.2); an=th+tw*u; ex=1+.30*rng.random()*np.clip((u-.45)/.55,0,1)**1.5*(.35+.65*fray); kk=np.maximum(k,.16)
         S=P+B*(np.cos(an)*wd*kk*g*ex)[:,None]+NN*(np.sin(an)*wd*.55*kk*g*ex)[:,None]; S+=np.cumsum(rng.normal(0,.00022,S.shape),0); e=np.arange(0,n); cu=rng.uniform(.62,1.); e=e[:max(6,int(n*cu))]; tt=np.gradient(S,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); rad=.00036*(1-np.clip(u/cu,0,1)**2*.90); aa=a.copy(); aa[:,2]=rng.random(); bb_=np.column_stack([np.clip(.3+L/.035,0,1),u]); strand2(F_,S[e],H[e]-tt[e]*(H[e]*tt[e]).sum(1,keepdims=True),tt[e],rad[e],aa[e],bb_[e])
 # 下層（首すじ〜背中の量感）→ 中層 → 表層
 def az_(i): return ang(Y[i])
@@ -95,18 +95,18 @@ RW=[growraw(i,ln,lay) for i,ln,lay,low,a,e in SP]; MR=48; RS=np.array([rs(np.col
 D2=((R0[:,None]-R0[None])**2).sum(-1); sd2=np.sign(R0[:,0]-PART); back_=np.clip((np.abs(AZ)-125)/35,0,1); mix_=np.where(sd2[:,None]==sd2[None],1.,np.minimum(back_[:,None],back_[None])); WM=np.exp(-D2/(2*.020**2))*mix_; WM/=WM.sum(1,keepdims=True)
 # 大きな房（巻き髪）: 毛根を約30の房に分け、下るほど房の芯へ寄せ、房ごとに位相をそろえて波打たせる
 cs=[0]
-while len(cs)<34: cs.append(int(np.argmax(np.min(D2[:,cs],1))))
+while len(cs)<26: cs.append(int(np.argmax(np.min(D2[:,cs],1))))
 CL=np.argmin(D2[:,cs],1)
 for _ in range(6): cen_=np.array([R0[CL==k].mean(0) for k in range(len(cs))]); CL=np.argmin(((R0[:,None]-cen_[None])**2).sum(-1),1); CL=np.unique(CL,return_inverse=True)[1]; cs=cs[:CL.max()+1]
-CPH=rng.uniform(-.75,.75,CL.max()+1); CTW=rng.uniform(.88,1.14,CL.max()+1); CLN=rng.uniform(-.13,.07,CL.max()+1)
+CPH=rng.uniform(-.32,.32,CL.max()+1); CTW=rng.uniform(.97,1.03,CL.max()+1); CLN=rng.uniform(-.10,.06,CL.max()+1)
 DV=RS[...,:3]-RS[:,:1,:3]
 for _ in range(3): DV=np.einsum('ij,jkl->ikl',WM,DV)
-DV=DV+(DV-DV[:,int(MR*.55):int(MR*.55)+1])*(CLN[CL][:,None]*sm_(np.linspace(0,1,MR),.55,1.)[None])[...,None]; PP=R0[:,None]+N[G][:,None]*.002+DV; MC=np.array([PP[CL==k].mean(0) for k in range(CL.max()+1)]); uM=np.linspace(0,1,MR); pull=.46*sm_(uM,.30,.78)+.34*sm_(uM,.72,1.)
+DV=DV+(DV-DV[:,int(MR*.55):int(MR*.55)+1])*(CLN[CL][:,None]*sm_(np.linspace(0,1,MR),.55,1.)[None])[...,None]; PP=R0[:,None]+N[G][:,None]*.002+DV; MC=np.array([PP[CL==k].mean(0) for k in range(CL.max()+1)]); uM=np.linspace(0,1,MR); pull=.52*sm_(uM,.26,.74)+.40*sm_(uM,.70,1.)
 PP=PP+(MC[CL]-PP)*pull[None,:,None]
 for q,(i,ln,lay,low,a,e) in enumerate(SP):
     P=PP[q].copy(); fr_=np.linspace(0,1,MR)
     for _ in range(14): s_,nn_=sd(P); P=P+nn_*(np.maximum(0,(.004+lay)*np.minimum(1,fr_*14)-s_))[:,None]*.8; P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4; P[0]=R0[q]+N[i]*.002
-    lock(i,ln,lay,rng.uniform(.0092,.0125),path=finish(P,sd(P)[1],a,amp=rng.uniform(.0185,.0215)*(.72 if low else 1.),wl=.185*CTW[CL[q]],phase=a*.026+CPH[CL[q]]+rng.normal(0,.09)),minis=MIN_)
+    lock(i,ln,lay,rng.uniform(.0092,.0125),path=finish(P,sd(P)[1],a,amp=rng.uniform(.0205,.0225)*(.80 if low else 1.),wl=.182*CTW[CL[q]],phase=np.sin(np.radians(a)*2.)*.55+CPH[CL[q]]+rng.normal(0,.05),byh=1.),minis=MIN_)
 # 顔まわり: 分け目から額の端をなでて頬へ落ちる前髪と、耳前の後れ毛（頭の表面座標で通り道を描く）
 def headpt(a,e,off):
     a=np.radians(a);e=np.radians(e); dr=np.stack([np.sin(a)*np.cos(e),np.sin(e),np.cos(a)*np.cos(e)],-1); r=np.full(a.shape,.05)

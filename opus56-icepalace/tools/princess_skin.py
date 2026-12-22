@@ -140,6 +140,14 @@ print('skin verts',len(Y),'quads',len(quads))
 Ws=S@Wm; top=np.argsort(-Ws,1)[:,:4]; tw=np.take_along_axis(Ws,top,1); tw/=tw.sum(1,keepdims=True)
 # --- まばたき: 眼球へめり込まないよう押し出す
 morphs={k:S@m for k,m in MO.items()}
+if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほうをならして消す（唇と目のまわりは動かさない）
+    import scipy.sparse as sp
+    e_=np.vstack([quads[:,[0,1]],quads[:,[1,2]],quads[:,[2,3]],quads[:,[3,0]]]); Aq=sp.coo_matrix((np.ones(len(e_)*2),(np.r_[e_[:,0],e_[:,1]],np.r_[e_[:,1],e_[:,0]])),shape=(len(Y),)*2).tocsr(); Aq.data[:]=1; dq=np.maximum(np.asarray(Aq.sum(1)).ravel(),1)
+    M_=x[455]; X_=np.abs(Y[:,0]); wl=S@lip; ws=smooth((X_-.13)/.09)*smooth((.62-X_)/.16)*smooth((Y[:,1]-M_[1]+.36)/.12)*smooth((M_[1]+.30-Y[:,1])/.12)*(Y[:,2]>M_[2]-.95)*(1-smooth(wl/.35))
+    wu=smooth((.17-X_)/.05)*smooth((Y[:,1]-M_[1]-.02)/.03)*smooth((M_[1]+.175-Y[:,1])/.05)*(Y[:,2]>M_[2]-.3)*(1-smooth(wl/.10)) # 上唇のすぐ上の細い段をならす
+    for _ in range(14): Y=Y+(Aq@Y/dq[:,None]-Y)*(.55*wu)[:,None]
+    N=normals(Y,quads)
+    for _ in range(90): morphs['smile']+=(Aq@morphs['smile']/dq[:,None]-morphs['smile'])*(.7*ws)[:,None]
 lidw=np.zeros(len(Y))
 for s in 'lr':
     c,r=eyes[s]; near=np.linalg.norm(Y-c,axis=1)<r*2.2
