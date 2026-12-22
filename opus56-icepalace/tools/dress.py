@@ -159,7 +159,10 @@ def skin_pt(P_,off):
     d,i=sk.query(P_,k=5); w=1/(d+1e-3)**2; w/=w.sum(1,keepdims=True); nn=(SN[i]*w[...,None]).sum(1); nn/=np.linalg.norm(nn,axis=1,keepdims=True); s=(((P_[:,None]-D['Y'][i])*SN[i]).sum(-1)*w).sum(1); return P_-nn*(s-off)[:,None],nn,i[:,0]
 an=np.linspace(-np.pi,np.pi,161)[:-1]; nb=J['neck_01']; Pn=np.stack([.066*np.sin(an),nb[1]+.004-.040*np.clip(np.cos(an),0,1)**2.2+.012*np.clip(-np.cos(an),0,1),nb[2]+.004+.060*np.cos(an)],1)
 for _ in range(6): Pn,nn,ii=skin_pt(Pn,.0007); Pn=smoothp(Pn,3,True)
-jj=(D['ji'][ii],D['jw'][ii]); sweep(G,Pn,.0011+.0005*np.sin(np.arange(160)*np.pi/2),*jj,[0,.5,0,0],6,True)
+jj=(D['ji'][ii],D['jw'][ii]); LN=130; Pl=resample(Pn,LN,True); Pl,nl,il=skin_pt(Pl,.0017); tl=np.roll(Pl,-1,0)-np.roll(Pl,1,0); tl/=np.linalg.norm(tl,axis=1,keepdims=True); pit=np.linalg.norm(np.roll(Pl,-1,0)-Pl,axis=1).mean()
+for k in range(LN): # 本物の小豆鎖: 長円の輪を一つおきに傾けて、隣の輪の中へ通す
+    b_=np.cross(tl[k],nl[k]); b_/=np.linalg.norm(b_); n_=np.cross(b_,tl[k]); q_=(1 if k%2 else -1)*.72; s_=b_*np.cos(q_)+n_*np.sin(q_); h_=np.arange(12)*np.pi/6; hx=np.cos(h_); hx=np.sign(hx)*np.abs(hx)**.80
+    sweep(G,Pl[k]+tl[k]*(hx*(pit*.5+.00085))[:,None]+s_*(np.sin(h_)*.00135)[:,None],.00052,np.repeat(D['ji'][il[k:k+1]],12,0),np.repeat(D['jw'][il[k:k+1]],12,0),[0,.5,0,0],5,True,ref=np.cross(tl[k],s_))
 def gem(m,c,n_,r,el,ji,jw,tone):
     n_=n_/np.linalg.norm(n_); a=np.cross([0,1.,.01],n_); a/=np.linalg.norm(a); b=np.cross(n_,a); an=np.arange(8)*np.pi/4; ring=lambda R,z:c+(a[None]*np.cos(an)[:,None]*R+b[None]*np.sin(an)[:,None]*R*el)+n_*z; P_=np.vstack([ring(r*.55,r*.55),ring(r,r*.18),ring(r*.9,-r*.1),[c+n_*r*.58]]); f=[]
     for k in range(8): j=(k+1)%8; f+=[[24,k,j,j],[k,8+k,8+j,j],[8+k,16+k,16+j,8+j]]

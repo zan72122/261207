@@ -35,8 +35,8 @@ def morph(d):
     m=sum(w*target(k) for k,w in d.items()); f=np.ones(len(x))
     for s in 'lr': f+= (EYE-1)*sculpt_w(x0,*eye_frame(x0,g)[s])
     return turned(m*f[:,None])
-MO={'blink':morph({'eyeBlinkLeft':.88,'eyeBlinkRight':.88}),'smile':morph({'mouthSmileLeft':.44,'mouthSmileRight':.44,'cheekSquintLeft':.78,'cheekSquintRight':.78,'eyeSquintLeft':.22,'eyeSquintRight':.22}),
-    'brow':morph({'browInnerUp':.10,'browOuterUpLeft':.42,'browOuterUpRight':.42,'eyeWideLeft':.35,'eyeWideRight':.35}),'open':morph({'jawOpen':.16,'mouthFunnel':.10})}
+MO={'blink':morph({'eyeBlinkLeft':.88,'eyeBlinkRight':.88}),'smile':morph({'mouthSmileLeft':.52,'mouthSmileRight':.52,'cheekSquintLeft':1.,'cheekSquintRight':1.,'eyeSquintLeft':.62,'eyeSquintRight':.62}),
+    'brow':morph({'browInnerUp':.10,'browOuterUpLeft':.42,'browOuterUpRight':.42,'eyeWideLeft':.06,'eyeWideRight':.06}),'open':morph({'jawOpen':.16,'mouthFunnel':.10})}
 # --- 唇の領域: 輪郭のエッジループを辿る
 adj={}
 for f in q:
@@ -170,6 +170,9 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
     we=np.zeros(len(Y)) # 目尻の外の小じわも同じ方法でならす
     for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0]); we=np.maximum(we,smooth((X2/r-.78)/.18)*smooth((2.3-X2/r)/.5)*smooth((1.1-np.abs(Y[:,1]-c[1])/r)/.4)*smooth((np.linalg.norm(Y-c,axis=1)/r-1.04)/.14))
     for _ in range(90): morphs['smile']+=(Aq@morphs['smile']/dq[:,None]-morphs['smile'])*(.7*np.maximum(ws,we))[:,None]
+# 笑うと頬の肉が持ち上がって丸くなる（目が笑って見える決め手）: 頬骨の下の前面を、外と上へふくらませる
+for s in 'lr':
+    c,r=eyes[s]; my=x[455][1]; P0=np.array([c[0]*1.22,my+.56*(c[1]-my),0.]); q_=np.exp(-(((Y[:,0]-P0[0])/.20)**2+((Y[:,1]-P0[1])/.145)**2))*(Y[:,2]>x[455][2]-.75)*(1-smooth(S@lip/.2)); near=np.clip((np.linalg.norm(Y-c,axis=1)/r-1.15)/.5,0,1); morphs['smile']+=(N*.040+np.array([0,.022,0]))*(q_*near)[:,None]
 lidw=np.zeros(len(Y))
 for s in 'lr':
     c,r=eyes[s]; near=np.linalg.norm(Y-c,axis=1)<r*2.2
