@@ -27,7 +27,7 @@ struct Surf { vec3 base{.5f},emit{0},specTint{1},sheen{0},trans{0},alphaTint{1},
   vec3 hairSigma{0}; float hairBm=.3f,hairBn=.3f; };
 enum class MK { SURFACE, DIELECTRIC, HAIR };
 struct Medium { vec3 sigA{0}; float sigS=0,g=0,ior=1.31f,disp=0; std::function<float(vec3)> dens; /*0..1 multiplier*/ };
-struct Material { std::string name; MK kind=MK::SURFACE; std::function<void(const Hit&,Surf&)> eval; int medium=-1; bool caustic=false; bool thin=false; int sssGroup=-1; float glint=1; /* gain on mirror images of area lights (film-style eye light) */ };
+struct Material { std::string name; MK kind=MK::SURFACE; std::function<void(const Hit&,Surf&)> eval; int medium=-1; bool caustic=false; bool thin=false; bool noStain=false; /* eyes: light seen through a gem keeps its strength but not its tint */ int sssGroup=-1; float glint=1; /* gain on mirror images of area lights (film-style eye light) */ };
 
 inline float frDielApprox(float c,float n=1.52f){float s2=(1-c*c)/(n*n);float t=std::sqrt(1-s2);float a=(n*c-t)/(n*c+t),b=(c-n*t)/(c+n*t);return .5f*(a*a+b*b);}
 inline float worleyEdge(vec3 p){Vor v=worley(p);return smooth(.0f,.22f,v.f2-v.f1);}
@@ -42,7 +42,7 @@ struct Instance { int obj; Xf x,inv; vec4 a; vec3 vel{0}; /*motion over the shut
 struct Scene {
   std::vector<Material> mats; std::vector<Medium> media; std::vector<std::shared_ptr<Geo>> geos; std::vector<Object> objs; std::vector<Instance> insts;
   std::vector<QuadLight> quads; std::vector<PointLight> pts; Sun sun; std::function<vec3(vec3)> env; float haze=0; vec3 hazeCol{1}; float hazeTop=20;
-  std::vector<std::pair<vec3,float>> causticTargets; float causticY=-1e9f; vec4 causticHole{0,0,0,0}; /* sphere kept free of coloured dots (her face) */
+  std::vector<std::pair<vec3,float>> causticTargets; float causticY=-1e9f;
   int mat(const Material&m){mats.push_back(m);return mats.size()-1;} int medium(const Medium&m){media.push_back(m);return media.size()-1;}
   static std::shared_ptr<Geo> G(Mesh m,int mat){auto g=std::make_shared<Geo>();g->mesh=std::move(m);g->mat=mat;return g;}
   static std::shared_ptr<Geo> G(Curves m,int mat,bool ribbon=true){auto g=std::make_shared<Geo>();g->type=1;g->cur=std::move(m);g->mat=mat;g->ribbon=ribbon;return g;}

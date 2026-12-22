@@ -112,7 +112,7 @@ struct Renderer {
               if(s.rough>.02f){Frame fr(n);vec3 wl=fr.toLocal(-r.d);float al=s.rough*s.rough;vec3 hh=ggxVNDF(wl,al,al,{rng.f(),rng.f()});n=fr.toWorld(hh);if(dot(r.d,n)>=0)break;}
               float ci=-dot(r.d,n),F=frDiel(ci,eta);if(rng.f()<F){r.d=reflect(r.d,n);r.o=h.p+(ent?h.ng:-h.ng)*eps;}else{float s2=(1-ci*ci)/(eta*eta);if(s2>=1)break;r.d=normalize(r.d/eta+n*(ci/eta-std::sqrt(1-s2)));r.o=h.p-(ent?h.ng:-h.ng)*eps;if(ent)ms.push(mt.medium);else ms.pop(mt.medium);}continue;}
             if(mt.thin&&rng.f()>s.alpha){b2*=s.alphaTint;r.o=h.p+r.d*2e-5f;continue;}
-            if(any&&mt.kind==MK::SURFACE&&ms.n==0&&h.p.y>S.causticY&&length(h.p-S.causticHole.xyz())>=S.causticHole.w)loc.push_back({h.p,b2,-r.d});break;}}}
+            if(any&&mt.kind==MK::SURFACE&&ms.n==0&&h.p.y>S.causticY&&mt.sssGroup<0)loc.push_back({h.p,b2,-r.d});break;}}}
       std::lock_guard<std::mutex> l(mu);ph.insert(ph.end(),loc.begin(),loc.end());});
     cell=R;hsize=std::max<uint32_t>(1024,ph.size());cellStart.assign(hsize+1,0);std::vector<uint32_t> hh(ph.size());for(size_t i=0;i<ph.size();i++){auto&p=ph[i].p;hh[i]=cellh((int)std::floor(p.x/cell),(int)std::floor(p.y/cell),(int)std::floor(p.z/cell));cellStart[hh[i]+1]++;}for(uint32_t i=0;i<hsize;i++)cellStart[i+1]+=cellStart[i];std::vector<Photon> s2(ph.size());auto cs=cellStart;for(size_t i=0;i<ph.size();i++)s2[cs[hh[i]]++]=ph[i];ph.swap(s2);usePh=true;printf("photons stored: %zu\n",ph.size());}
   vec3 gather(vec3 p,vec3 n){vec3 s(0);int cx=std::floor(p.x/cell),cy=std::floor(p.y/cell),cz=std::floor(p.z/cell);uint32_t seen[27];int ns=0;for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){uint32_t c=cellh(cx+i,cy+j,cz+k);bool d=false;for(int q=0;q<ns;q++)if(seen[q]==c)d=true;if(d)continue;seen[ns++]=c;for(uint32_t q=cellStart[c];q<cellStart[c+1];q++){vec3 e=ph[q].p-p;float d2=length2(e);if(d2<phR*phR&&dot(ph[q].wi,n)>0)s+=ph[q].f*(1-d2/(phR*phR));}}return s*(2/(PI*phR*phR));}
@@ -167,12 +167,12 @@ struct Renderer {
       float ul=sm.d1();vec3 p=h.p;
       if(doSSS&&ul<B.pd&&!back){vec3 w,pp=p,pn=gn;vec3 A=s.base;hadDiff=true;ndiff++;caus=false;if(!walk(sssScenes[mt.sssGroup],pp,pn,A,s.sssMfp,sm,w))break;beta*=w*(vec3(1)*(lum(B.diff)/std::max(1e-4f,lum(A))))/B.pd;
         // direct light at exit point (white lambert)
-        LSample ls;if(sampleLight(pp,pn,true,sm,ls)){float c=dot(ls.wi,pn);if(c>0){vec3 T=shadow(pp+pn*eps*2,ls.wi,ls.dist,ms,false,chan);if(maxc(T)>0){float pb=c*INVPI;float ww=ls.mis?ls.pdf/(ls.pdf+pb):1;add(T*ls.L*(c*INVPI*ww/ls.pdf));}}}
+        LSample ls;if(sampleLight(pp,pn,true,sm,ls)){float c=dot(ls.wi,pn);if(c>0){vec3 T=shadow(pp+pn*eps*2,ls.wi,ls.dist,ms,false,chan);T=mix(vec3(lum(T)),T,.15f);/* gems must not stain skin: keep the light, drop the tint */if(maxc(T)>0){float pb=c*INVPI;float ww=ls.mis?ls.pdf/(ls.pdf+pb):1;add(T*ls.L*(c*INVPI*ww/ls.pdf));}}}
         Frame f(pn);vec3 d=cosHemi(sm.d2());lastPdf=d.z*INVPI;lastP=pp;lastN=pn;hemi=true;spec=false;ray={pp+pn*eps*2,f.toWorld(d),0};depth++;if(ndiff>1){float q=std::min(.95f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}
       BS Be=B;if(doSSS){Be.diff=vec3(0);} // NEE only for specular lobes here; diffuse handled by the walk
       bool wasDiff=hadDiff;
-      {LSample ls;bool hemL=lum(B.trans)<=0;if(sampleLight(p,n,hemL,sm,ls)){vec3 wi=B.f.toLocal(ls.wi);float pb;bool side=dot(ls.wi,gn)>0;if((wi.z>0)==side){vec3 fv=Be.eval(wi,pb);if(maxc(fv)>0){vec3 T=shadow(p+(side?gn:-gn)*eps,ls.wi,ls.dist,ms,ls.sun&&!wasDiff,chan);if(maxc(T)>0){float w=ls.mis?ls.pdf/(ls.pdf+pb):1;bool sv=hadDiff;hadDiff=true;add(T*ls.L*fv*(w/ls.pdf));hadDiff=sv;}}}}}
-      if(usePh&&!wasDiff&&ms.n==0){vec3 g=gather(p,n);if(maxc(g)>0){bool sv=hadDiff;hadDiff=false;add(g*B.diff*INVPI);hadDiff=sv;}}
+      {LSample ls;bool hemL=lum(B.trans)<=0;if(sampleLight(p,n,hemL,sm,ls)){vec3 wi=B.f.toLocal(ls.wi);float pb;bool side=dot(ls.wi,gn)>0;if((wi.z>0)==side){vec3 fv=Be.eval(wi,pb);if(maxc(fv)>0){vec3 T=shadow(p+(side?gn:-gn)*eps,ls.wi,ls.dist,ms,ls.sun&&!wasDiff,chan);if(mt.noStain)T=vec3(lum(T));if(maxc(T)>0){float w=ls.mis?ls.pdf/(ls.pdf+pb):1;bool sv=hadDiff;hadDiff=true;add(T*ls.L*fv*(w/ls.pdf));hadDiff=sv;}}}}}
+      if(usePh&&!wasDiff&&ms.n==0&&mt.sssGroup<0){vec3 g=gather(p,n);if(maxc(g)>0){bool sv=hadDiff;hadDiff=false;add(g*B.diff*INVPI);hadDiff=sv;}}
       vec3 wi,w;float pdf;if(!B.sample(ul,sm.d2(),wi,w,pdf))break;if(doSSS){float pb;vec3 e=Be.eval(wi,pb);w=e/pdf;if(wi.z>0&&maxc(w)<=0)break;}
       vec3 wd=B.f.toWorld(wi);if((dot(wd,gn)>0)!=(wi.z>0))break;
       bool smoothS=(ul>=B.pd+B.pt)&&std::min(B.ax,B.ay)<.004f;if(!smoothS||hadDiff){hadDiff=true;}ndiff++;beta*=w;lastPdf=pdf;lastP=p;lastN=n;hemi=lum(B.trans)<=0;spec=false;caus=false;ray={p+(wi.z>0?gn:-gn)*eps,wd,0};depth++;if(ndiff>7)break;
