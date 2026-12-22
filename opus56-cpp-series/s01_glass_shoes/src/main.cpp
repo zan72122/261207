@@ -25,7 +25,7 @@ static void lights(World&w){Scene&s=w.s;
   {auto&q=s.quad(FC+vec3(0,1.15f,0)+FF*.90f,FS*.20f,vec3(0,.18f,0),lightcol(.135f,58,E("FI",34.f)),false);if(dot(q.n,FF)<0){q.n=-q.n;std::swap(q.u,q.v);}q.proxy=true;q.caustic=true;}
   {auto&q=s.quad(FC+vec3(0,.40f,0)+FF*.95f,FS*.22f,vec3(0,.18f,0),lightcol(.145f,54,E("GI",15.f)),false);if(dot(q.n,FF)<0){q.n=-q.n;std::swap(q.u,q.v);}q.proxy=true;}
   // KEY: large soft north window behind the camera, left (off frame); FILL: dim room bounce, right
-  area(s,{E("KX",-2.35f),E("KY",2.35f),E("KZ",3.3f)},{-.05f,1.05f,.1f},E("KS",.62f),.80f,lightcol(E("KC",.018f),E("KH",70),E("KI",9.f)),.6f);
+  area(s,{E("KX",-2.35f),E("KY",2.35f),E("KZ",3.3f)},{-.05f,1.05f,.1f},E("KS",1.0f),E("KT",1.0f),lightcol(E("KC",.018f),E("KH",70),E("KI",22.f)),E("KP",.6f));
   area(s,{2.6f,2.2f,4.6f},{0,.8f,0},1.1f,.9f,lightcol(.045f,288,E("CI",.50f)),1.f);
   s.env=[](vec3 d){vec3 sky=mix(lightcol(.028f,82,3.4f),lightcol(.045f,240,2.3f),smooth(-.02f,.35f,d.y));vec3 gr=lightcol(.045f,140,.9f);return mix(gr,sky,smooth(-.06f,.05f,d.y));};
   s.haze=E("HZ",.010f);s.hazeCol=oklch(.96f,.02f,80);s.hazeTop=6;
