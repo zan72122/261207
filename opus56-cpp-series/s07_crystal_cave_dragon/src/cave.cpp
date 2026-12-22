@@ -7,7 +7,7 @@ static const Shaft SH[]={{gHeroHit,.170f,.175f},{{1.9f,.9f,-4.2f},.20f,.22f},{{.
 static float pool(float x,float z){ // >0 inside the pool
   auto e=[&](float cx,float cz,float a,float b){return 1-std::sqrt(sqr((x-cx)/a)+sqr((z-cz)/b));};float d=std::max(e(.95f,1.02f,1.42f,.60f),e(2.15f,.80f,1.0f,.80f));return d+.16f*noise(vec3(x*1.7f,0,z*1.7f))+.05f*noise(vec3(x*5.f,3,z*5.f));}
 float floorHeight(float x,float z){float n=.05f*noise(vec3(x*.7f,1,z*.7f))+.020f*noise(vec3(x*2.3f,4,z*2.3f))+.006f*noise(vec3(x*7.f,2,z*7.f));float r=std::sqrt(sqr(x)+sqr((z+.2f)*.9f));float calm=1-smooth(.9f,1.9f,r);n*=mix(1.f,.22f,calm);
-  float rise=.10f*sqr(std::max(0.f,std::fabs(x)-1.6f))+.035f*sqr(std::max(0.f,-z-1.5f));float p=pool(x,z);return n+rise-.10f*smooth(-.10f,.12f,p)-.38f*smooth(.05f,.55f,p);}
+  float rise=.10f*sqr(std::max(0.f,std::fabs(x)-1.6f))+.035f*sqr(std::max(0.f,-z-1.5f));float p=pool(x,z);return n+rise-.10f*smooth(-.10f,.12f,p)-.24f*smooth(.05f,.55f,p);}
 float seatRock(vec3 p){vec3 c=gDragonSeat;vec3 q=p-vec3(c.x+.035f,0,c.z-.015f);float d=sdEll(q,{0,.06f,0},{.262f,c.y-.030f,.240f});d=smax(d,p.y-c.y,.030f);d=smin(d,sdEll(q,{.19f,.0f,.08f},{.20f,.20f,.18f}),.06f);d+=.012f*fbm(p*9.f,3)+.010f*(worley(p*7.f).f1-.5f)*smooth(.0f,-.05f,p.y-c.y);return d;}
 float caveSDF(vec3 p){auto E=[&](vec3 c,vec3 r){return -sdEll(p,c,r);};
   float d=E({.2f,1.15f,-1.9f},{4.3f,3.7f,5.0f});d=smax(d,E({1.6f,1.6f,-7.2f},{2.3f,2.4f,4.f}),1.2f);d=smax(d,E({.35f,1.35f,4.6f},{2.9f,2.6f,3.9f}),1.2f);

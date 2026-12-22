@@ -13,6 +13,7 @@ static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto 
   m["princess"]=C({E("WX",.66f),E("WY",.93f),E("WZ",2.05f)},{E("WAX",-.20f),E("WAY",.80f),.06f},E("WF",27),1200,1500,.005f);
   m["dragon"]=C({E("GX",.16f),E("GY",.80f),E("GZ",1.45f)},{.20f,.735f,.06f},E("GF",24),1500,1200,.004f);
   m["candy"]=C({E("DX",.10f),E("DY",.86f),E("DZ",1.10f)},gCandy+vec3(-.02f,0,0),E("DF",14),1500,1000,.004f);
+  m["crystal"]=C({E("QX",1.42f),E("QY",.38f),E("QZ",1.62f)},{E("QAX",.98f),E("QAY",.155f),.0f},E("QF",25),1500,1200,.006f);
   m["hero"]=C({-.2f,1.15f,2.0f},gHeroC,42,1200,1200,0);
   for(const char*n:{"headF","head34","headL"})m[n]=m["face"];
   return m;}
@@ -39,12 +40,12 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   aim(s,{-3.1f,3.4f,-5.8f},{-1.f,.6f,-2.f},.8f,.8f,lightcol(.100f,315,E("AI",12.f)),1);
   aim(s,{3.6f,.9f,-5.2f},{1.f,1.4f,-3.f},.7f,.7f,lightcol(.110f,340,E("PI1",8.f)),1);
   // tall soft strips outside the frame: they add little light but draw long clean reflections down the crystal faces
-  aim(s,{-3.0f,1.5f,1.1f},{-1.4f,1.2f,-1.3f},.16f,1.25f,lightcol(.030f,250,E("ST",7.f)),1);aim(s,{.9f,3.3f,1.6f},{-1.3f,1.3f,-1.3f},.9f,.12f,lightcol(.040f,330,E("ST",7.f)),1);aim(s,{3.3f,1.4f,.9f},{1.4f,.6f,-1.2f},.16f,1.2f,lightcol(.040f,300,E("ST",7.f)),1);
+  aim(s,{-3.0f,1.5f,1.1f},{-1.4f,1.2f,-1.3f},.16f,1.25f,lightcol(.030f,250,E("ST",13.f)),1);aim(s,{.9f,3.3f,1.6f},{-1.3f,1.3f,-1.3f},.9f,.12f,lightcol(.040f,330,E("ST",13.f)),1);aim(s,{3.3f,1.4f,.9f},{1.4f,.6f,-1.2f},.16f,1.2f,lightcol(.040f,300,E("ST",13.f)),1);
   // light that lives inside the crystal clusters
   auto glow=[&](vec3 p,float C,float h,float I){s.pts.push_back({p,.02f,lightcol(C,h,I*E("GI",1.f))});};
   glow({.02f,.62f,.40f},.045f,60,E("PL",.14f)); /* fills the shadowed palm of sweets */
   glow({-1.95f,1.05f,-2.15f},.12f,285,.9f);glow({-1.05f,.55f,-2.05f},.10f,215,.45f); /* behind the clear crystals */
-  glow({2.45f,.42f,-1.0f},.13f,312,.55f);glow({-2.35f,.34f,.15f},.13f,300,.40f);glow({1.62f,.16f,.36f},.10f,200,.10f);glow({1.55f,.28f,-1.75f},.12f,5,.30f);glow({-.95f,.30f,-2.3f},.10f,210,.45f);glow({.35f,.3f,-2.9f},.08f,85,.40f);glow({-3.4f,1.5f,-1.5f},.13f,310,.7f);glow({3.8f,1.9f,-2.3f},.13f,320,.7f);glow({-1.62f,.10f,.95f},.12f,75,.05f);glow({-1.75f,.25f,2.75f},.13f,295,.12f);glow({2.3f,.2f,2.55f},.10f,205,.10f);
+  glow({2.45f,.42f,-1.0f},.13f,312,.55f);glow({-2.35f,.34f,.15f},.13f,300,.40f);glow({1.02f,.10f,-.12f},.06f,190,.035f);glow({1.55f,.28f,-1.75f},.08f,15,.13f);glow({-.95f,.30f,-2.3f},.10f,210,.45f);glow({.35f,.3f,-2.9f},.08f,85,.40f);glow({-3.4f,1.5f,-1.5f},.13f,310,.7f);glow({3.8f,1.9f,-2.3f},.13f,320,.7f);glow({-1.62f,.10f,.95f},.12f,75,.05f);glow({-1.75f,.25f,2.75f},.13f,295,.12f);glow({2.3f,.2f,2.55f},.10f,205,.10f);
   s.env=[](vec3 d){return mix(lightcol(.030f,85,2.5f),lightcol(.050f,245,4.5f),smooth(.1f,.9f,d.y));};
   s.haze=E("HZ",.10f);s.hazeCol=oklch(.93f,.022f,300);s.hazeTop=9;s.beamGain=E("BG",11.f);
   s.volLo={-4.6f,-.3f,-6.5f};s.volHi={4.6f,4.6f,3.6f};s.volCell=E("VC",.030f);

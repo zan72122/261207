@@ -13,12 +13,12 @@ void buildMaterials(World&w){Scene&s=w.s;
       float z=mix(1.f,smooth(.10f,.95f,y),zone);sa=mix(b,a,smooth(.2f,.9f,y))*(ia.y*z*(.82f+.36f*band*zone));
       float v=veil(p*(3.2f/std::max(.05f,ia.x*.45f)),ia.w);dn=sat(ia.z*(.85f*smooth(.52f,.0f,y)+.75f*v+.05f));};return s.medium(m);};
   // colour = transmittance after one "crystal width"; ia.y rescales it to each crystal's size
-  w.dQuartz =crystalMedium(oklch(.93f,.020f,230),oklch(.94f,.015f,260),1.544f,.012f,60.f,0.f);
+  w.dQuartz =crystalMedium(oklch(.93f,.020f,230),oklch(.94f,.015f,260),1.544f,.012f,16.f,0.f);
   w.dHero   =crystalMedium(oklch(.96f,.010f,220),oklch(.96f,.010f,250),1.544f,.070f,6.f,0.f); // stylised: dispersion about 5x real quartz (0.0135) so that the fan opens within the cave
-  w.dAmethyst=crystalMedium(oklch(.56f,.200f,304),oklch(.86f,.060f,320),1.544f,0,60.f,.75f);
-  w.dRose   =crystalMedium(oklch(.72f,.130f,5),oklch(.85f,.070f,10),1.544f,0,60.f,.35f);
-  w.dAqua   =crystalMedium(oklch(.75f,.115f,205),oklch(.88f,.060f,190),1.575f,0,60.f,.35f);
-  w.dCitrine=crystalMedium(oklch(.80f,.140f,78),oklch(.92f,.060f,90),1.55f,0,60.f,.55f);
+  w.dAmethyst=crystalMedium(oklch(.66f,.165f,304),oklch(.92f,.040f,320),1.544f,0,13.f,.75f);
+  w.dRose   =crystalMedium(oklch(.83f,.105f,354),oklch(.93f,.045f,10),1.544f,0,13.f,.35f);
+  w.dAqua   =crystalMedium(oklch(.84f,.090f,208),oklch(.94f,.040f,190),1.575f,0,13.f,.35f);
+  w.dCitrine=crystalMedium(oklch(.86f,.115f,80),oklch(.95f,.045f,90),1.55f,0,13.f,.55f);
   {Medium m;m.ior=1.525f;m.sigS=26.f;vec3 a=absorb(oklch(.90f,.040f,225),.7f),b=absorb(oklch(.90f,.045f,300),.7f);m.loc=[=](vec3 p,vec4 ia,vec3&sa,float&dn){sa=mix(a,b,sat(ia.y));float f=.5f+.5f*noise(vec3(p.x*42,p.y*1.3f,p.z*42)+vec3(ia.w*40));float v=smooth(.05f,.7f,fbm(vec3(p.x*6,p.y*.9f,p.z*6)+vec3(ia.w*13),3));dn=sat(ia.z*(.10f+.75f*v+.30f*f*v));};w.dSelenite=s.medium(m);}
   {Medium m;m.ior=1.33f;m.sigA=absorb(oklch(.82f,.085f,200),.50f);w.dWater=s.medium(m);}
   {Medium m;m.ior=1.52f;m.disp=.020f;m.sigA=absorb(oklch(.93f,.02f,215),.2f);w.dCrystal=s.medium(m);}
@@ -34,12 +34,12 @@ void buildMaterials(World&w){Scene&s=w.s;
           s.n=normalize(h.ns+w.t*dot(d,fr.t)+w.b*dot(d,fr.b));}}
       s.rough=.012f+.16f*smooth(.25f,.8f,patch)*frostK;s.frost=frostK*sat(.85f*smooth(.24f,-.02f,y)+.30f*smooth(.30f,.75f,patch));
       if(s.sh)return;s.base=frostCol;s.spec=.6f;s.trans=frostCol*.35f;};return s.mat(m);};
-  w.mQuartz=crystal("quartz",w.dQuartz,oklch(.90f,.020f,280),1.f,.9f,true);
+  w.mQuartz=crystal("quartz",w.dQuartz,oklch(.92f,.018f,280),.45f,.25f,true);
   w.mHero=crystal("heroQuartz",w.dHero,oklch(.93f,.015f,260),.05f,.02f,true);
-  w.mAmethyst=crystal("amethyst",w.dAmethyst,oklch(.72f,.105f,308),1.f,.8f,false);
-  w.mRose=crystal("rose",w.dRose,oklch(.84f,.075f,5),.9f,.9f,false);
-  w.mAqua=crystal("aqua",w.dAqua,oklch(.86f,.060f,200),.9f,.8f,false);
-  w.mCitrine=crystal("citrine",w.dCitrine,oklch(.90f,.085f,85),.9f,.7f,false);
+  w.mAmethyst=crystal("amethyst",w.dAmethyst,oklch(.80f,.075f,308),.45f,.22f,false);
+  w.mRose=crystal("rose",w.dRose,oklch(.88f,.055f,5),.45f,.22f,false);
+  w.mAqua=crystal("aqua",w.dAqua,oklch(.90f,.045f,200),.45f,.20f,false);
+  w.mCitrine=crystal("citrine",w.dCitrine,oklch(.92f,.065f,85),.45f,.20f,false);
   {Material m;m.name="selenite";m.kind=MK::DIELECTRIC;m.medium=w.dSelenite;m.eval=[](const Hit&h,Surf&s){vec3 p=h.po;float n=fbm(vec3(p.x*14,p.y*1.2f,p.z*14)+vec3(h.ia.w*31),3);if(!s.sh){Frame fr(h.no),w(h.ns);float e=std::max(.0012f,h.pix*.7f);auto H=[&](vec3 q){return .0010f*noise(vec3(q.x*60,q.y*2.f,q.z*60))+.0022f*fbm(vec3(q.x*9,q.y*2.4f,q.z*9),2);};float h0=H(p),hu=H(p+fr.t*e),hv=H(p+fr.b*e);s.n=normalize(h.ns-w.t*((hu-h0)/e)-w.b*((hv-h0)/e));}
       s.rough=.05f+.20f*smooth(-.1f,.6f,n);s.frost=.10f+.38f*smooth(.0f,.7f,n);if(s.sh)return;s.base=oklch(.90f,.022f,245);s.trans=oklch(.88f,.035f,240)*.55f;s.spec=.7f;};w.mSelenite=s.mat(m);}
   // ---------------- druse: small crystals that cover the rock, shaded as translucent surfaces. UV.y = height 0..1, A = (hue, tone, seed, size)
