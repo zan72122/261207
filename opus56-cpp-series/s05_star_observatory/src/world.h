@@ -3,7 +3,7 @@
 #include "geom.h"
 struct World {
   Scene s;
-  int mGlass,mGlassTint,mCrystal,mGem,mBrass,mBrassDark,mGold,mSilver,mPearl,mCork,mWood,mWoodDark,mFloor,mDome,mPlaster,mIron,mPaper,mLeather,mRope,mVelvet,mStar,mGlow,mSpark,mSky,mScale,mLabel,mChart,mInk;
+  int mGlass,mGlassTint,mCrystal,mGem,mBrass,mBrassDark,mGold,mSilver,mPearl,mCork,mWood,mWoodDark,mFloor,mDome,mPlaster,mIron,mPaper,mLeather,mRope,mVelvet,mStar,mGlow,mSpark,mSky,mScale,mLabel,mChart,mInk,mSugar;
   int dGlass,dGlassTint,dCrystal,dGem,dAir;
 };
 // ---- layout (metres). +Y up, camera looks towards -Z ----

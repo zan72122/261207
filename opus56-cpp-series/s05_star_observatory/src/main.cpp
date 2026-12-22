@@ -33,11 +33,12 @@ static void studio(World&w){Scene&s=w.s;Human&H=princess().H;Xf hd=H.world*H.B[H
   s.env=[](vec3 d){return lightcol(.035f,275,.28f+.1f*d.y);};}
 static void lights(World&w,const std::string&shot){Scene&s=w.s; // moon through the slit, bounce from the lit room behind the camera, everything else are the stars themselves
   // per-shot trim of the auxiliary lights, as a photographer would re-rig for a close-up {moon, fill, key, scope}
-  std::array<float,4> k={4.8f,2.0f,3.6f,3.6f};if(shot=="prin"||shot=="face")k={1.6f,1.5f,2.8f,.6f};if(shot=="jar")k={2.8f,1.3f,2.0f,.6f};
+  std::array<float,4> k={7.0f,2.0f,3.6f,3.6f};if(shot=="prin"||shot=="face")k={.9f,2.2f,1.3f,.6f};if(shot=="face")k[0]=.5f;if(shot=="jar")k={2.8f,1.3f,2.0f,.6f};
   float el=E("MEL",44)*PI/180,az=E("MAZ",41.5f)*PI/180;s.sun.dir=normalize(vec3(std::sin(az)*std::cos(el),std::sin(el),-std::cos(az)*std::cos(el)));s.sun.E=lightcol(.060f,256,E("MOON",k[0]));s.sun.sinA=.018f;s.sun.cosA=std::sqrt(1-sqr(s.sun.sinA));
-  s.haze=E("HAZE",.060f);s.hazeCol=oklch(.80f,.05f,262);s.hazeTop=E("HTOP",1.3f);
+  s.haze=E("HAZE",.030f);s.hazeCol=oklch(.80f,.05f,262);s.hazeTop=E("HTOP",3.2f);
   quadAt(s,{-2.3f,2.6f,3.6f},{-.5f,1.4f,.4f},.9f,.7f,lightcol(.055f,300,E("FILL",k[1])),1);   // cool-violet fill
   quadAt(s,{1.9f,2.3f,3.2f},{-.4f,1.45f,.4f},.55f,.5f,lightcol(.075f,70,E("KEY",k[2])),1);
+  if(shot!="scope")quadAt(s,{-1.75f,2.75f,-1.35f},PRINCESS_POS+vec3(0,1.52f,0),.55f,.45f,lightcol(.050f,275,E("RIM",shot=="full"?5.f:7.f)),.25f);   // cool rim from behind: separates hair and shoulder from the dark shelves
   quadAt(s,{.75f,3.2f,2.2f},{1.45f,1.9f,-.8f},1.0f,.7f,lightcol(.058f,84,E("SCOPE",k[3])),.3f);}   // warm glow from shelves on the near side of the room
 int main(int argc,char**argv){
   std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;Camera cam;bool lab=false;
@@ -56,5 +57,6 @@ int main(int argc,char**argv){
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
   if(has("room"))buildRoom(w);if(has("scope"))buildTelescope(w);if(has("jars"))buildJars(w);if(has("props"))buildProps(w);if(has("trail"))buildTrail(w);
   if(has("prin")||has("face")||has("hair"))buildPrincess(w,parts=="all"?"prin":parts);
+  if(!lab&&(shot=="prin"||shot=="face")&&has("prin")){Princess&P=princess();cam.focus=1e9f;vec3 fw=normalize(cam.at-cam.pos);for(int e=0;e<2;e++)cam.focus=std::min(cam.focus,dot(P.eyeC[e]+P.eyeAxis[e]*P.eyeR-cam.pos,fw));} // focus on the nearer eye
   if(lab)studio(w);else lights(w,shot);
   renderScene(w.s,cam,o);return 0;}

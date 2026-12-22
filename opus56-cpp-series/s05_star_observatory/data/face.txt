@@ -7,12 +7,12 @@ T cheek/l-cheek-volume-incr .28
 T cheek/r-cheek-volume-incr .28
 T cheek/l-cheek-bones-decr .15
 T cheek/r-cheek-bones-decr .15
-T nose/nose-point-width-decr .75
+T nose/nose-point-width-decr .50
 T nose/nose-flaring-decr .60
 T nose/nose-nostrils-width-decr .55
 T nose/nose-width1-decr .20
-T nose/nose-width2-decr .45
-T nose/nose-width3-decr .45
+T nose/nose-width2-decr .25
+T nose/nose-width3-decr .20
 T nose/nose-volume-decr .30
 T nose/nose-point-up .58
 T nose/nose-hump-decr .35
@@ -39,8 +39,10 @@ T face/cheekSquintRight .10
 SCALE 0 -40 0   200 48 90   .91 1 1
 SCALE 0 -90 20  60 24 40    .87 1 1
 SCALE 0 -80 20  90 30 60    1 .95 1
-SCALE 0 -26 34  11 13 16    .92 1 .97
+SCALE 0 -26 34  11 13 16    .97 1 .97
 SCALE 0 -58 30  22 9 18     .96 .92 .95
+# nose wings: rounded lobes beside the tip
+MOVE 11.5 -32.3 25.8  4.2 4.4 4.8  2.2 -.4 0
 EYE R 13.0
 EYE ipd 62.0
 EYE cy 0
@@ -49,12 +51,12 @@ EYE en 16.0
 EYE enY -2.2
 EYE ex 47.2
 EYE exY 1.6
-EYE up 5.4
-EYE lo 5.4
+EYE up 4.6
+EYE lo 5.1
 EYE lift 0.9
 EYE zin 10.2
 EYE zout 7.4
 EYE fall 5
-EYE iris 6.5
+EYE iris 6.25
 EYE crease 3.6
 EYE pitch 1.5
