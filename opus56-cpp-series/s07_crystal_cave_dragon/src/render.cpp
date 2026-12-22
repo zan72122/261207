@@ -136,7 +136,7 @@ struct Renderer {
     cell=R;hsize=std::max<uint32_t>(1024,ph.size());cellStart.assign(hsize+1,0);std::vector<uint32_t> hh(ph.size());for(size_t i=0;i<ph.size();i++){auto&p=ph[i].p;hh[i]=cellh((int)std::floor(p.x/cell),(int)std::floor(p.y/cell),(int)std::floor(p.z/cell));cellStart[hh[i]+1]++;}for(uint32_t i=0;i<hsize;i++)cellStart[i+1]+=cellStart[i];std::vector<Photon> s2(ph.size());auto cs=cellStart;for(size_t i=0;i<ph.size();i++)s2[cs[hh[i]]++]=ph[i];ph.swap(s2);usePh=true;printf("photons stored: %zu\n",ph.size());}
   vec3 gather(vec3 p,vec3 n){vec3 s(0);int cx=std::floor(p.x/cell),cy=std::floor(p.y/cell),cz=std::floor(p.z/cell);uint32_t seen[27];int ns=0;for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){uint32_t c=cellh(cx+i,cy+j,cz+k);bool d=false;for(int q=0;q<ns;q++)if(seen[q]==c)d=true;if(d)continue;seen[ns++]=c;for(uint32_t q=cellStart[c];q<cellStart[c+1];q++){vec3 e=ph[q].p-p;float d2=length2(e);if(d2<phR*phR&&dot(ph[q].wi,n)>0)s+=ph[q].f*(1-d2/(phR*phR));}}return s*(2/(PI*phR*phR));}
 
-  struct Aov { vec3 alb{0},nrm{0}; float depth=0; };
+  struct Aov { vec3 alb{0},nrm{0}; float depth=0,hair=0; vec3 T{0}; };
   vec3 trace(Ray ray,Sampler&sm,Aov&av){
     vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1;float lam=-1;(void)chan;float gl=1;bool avDone=false;vec3 avb(1);
     auto add=[&](vec3 c){c=c*beta;if(!(c.x>=0&&c.y>=0&&c.z>=0)||!std::isfinite(c.x+c.y+c.z))return;if(hadDiff){float m=maxc(c);if(m>clampV)c*=clampV/m;}else{float m=maxc(c);if(m>200)c*=200/m;}L+=c;};
@@ -176,7 +176,7 @@ struct Renderer {
         vec3 wo=-ray.d;Frame f;f.t=h.T;vec3 nn=wo-h.T*dot(wo,h.T);nn=normalize(nn);f.n=nn;f.b=cross(f.n,f.t);vec3 b=f.b; // local: x=T,y=b,z=n
         float hh=clampf(h.v,-.98f,.98f); auto toL=[&](vec3 v){return vec3(dot(v,h.T),dot(v,b),dot(v,nn));};
         HairBSDF H(hh,s.hairSigma,s.hairBm,s.hairBn);vec3 wol=toL(wo);
-        if(!avDone){avDone=true;av.alb=avb*s.base;av.nrm=h.ns;av.depth=h.t;}
+        if(!avDone){avDone=true;av.alb=avb*s.base;av.nrm=h.ns;av.depth=h.t;if(depth==0){av.hair=1;av.T=h.T;}}
         hadDiff=true;float off=std::max(h.radius*2.2f,2e-5f);
         LSample ls;if(sampleLight(h.p,nn,false,sm,ls)){float pb;vec3 fv=H.eval(wol,toL(ls.wi),pb);if(maxc(fv)>0){vec3 T=shadow(h.p+ls.wi*off,ls.wi,ls.dist-off,ms,false,chan);if(maxc(T)>0){float w=ls.mis?ls.pdf/(ls.pdf+pb):1;add(T*ls.L*fv*(w/ls.pdf));}}}
         vec3 wi=H.sample(wol,sm.d2(),sm.d2());float pb;vec3 fv=H.eval(wol,wi,pb);if(pb<=1e-7f)break;beta*=fv/pb;ray.d=normalize(h.T*wi.x+b*wi.y+nn*wi.z);ray.o=h.p+ray.d*off;ray.tn=0;lastPdf=pb;lastP=h.p;hemi=false;spec=false;caus=false;depth++;if(++ndiff>10)break;if(ndiff>2){float q=std::min(.96f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}
@@ -212,24 +212,34 @@ void denoiseImg(int w,int h,std::vector<vec3>&col,std::vector<vec3>&alb,std::vec
 }
 } // namespace
 
+// The denoiser melts sub-pixel hair into paint. Recover the strands from the unfiltered estimate: its difference to the filtered
+// image is averaged along the hair's own direction only (a short streamline), so noise cancels and streaks along the strands stay.
+static void strandDetail(int w,int h,const std::vector<vec3>&c,const std::vector<float>&hr,const std::vector<float>&cnt,const std::vector<vec2>&tn,std::vector<vec3>&d){
+  static const float K=getenv("STRAND")?atof(getenv("STRAND")):.85f;if(K<=0)return;size_t N=(size_t)w*h;std::vector<float> res(N,0),hf(N,0);std::vector<vec2> dir(N,vec2(1,0));
+  pfor(N,[&](size_t i){hf[i]=hr[i]/std::max(1.f,cnt[i]);if(hf[i]<.02f)return;float a=.5f*std::atan2(tn[i].y,tn[i].x);dir[i]=vec2(std::cos(a),std::sin(a));float ld=lum(d[i]);res[i]=clampf((lum(c[i])-ld)/(ld+.004f),-.7f,.9f);},4096);
+  const int R=std::max(6,(int)(std::max(w,h)*.0f)+11);std::vector<float> out(N,0);
+  pfor(h,[&](size_t y){for(int x=0;x<w;x++){size_t i=y*w+x;if(hf[i]<.05f)continue;float s=res[i]*hf[i],wt=hf[i];for(int sg=-1;sg<=1;sg+=2){float px=x+.5f,py=y+.5f;vec2 v=dir[i]*float(sg);for(int k=1;k<=R;k++){px+=v.x;py+=v.y;int X=(int)std::floor(px),Y=(int)std::floor(py);if(X<0||Y<0||X>=w||Y>=h)break;size_t j=(size_t)Y*w+X;if(hf[j]<.05f)break;float g=gauss((float)k,R*.5f)*hf[j];s+=res[j]*g;wt+=g;vec2 q=dir[j];float dp=q.x*v.x+q.y*v.y;if(dp<0){q=q*-1.f;dp=-dp;}if(dp<.7f)break;v=q;}}out[i]=s/wt;}});
+  pfor(N,[&](size_t i){if(hf[i]>=.05f)d[i]=d[i]*std::max(.25f,1+K*hf[i]*out[i]);},4096);}
 void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
   auto t0=std::chrono::steady_clock::now();auto el=[&]{return std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();};
   Renderer R(S);R.clampV=o.clamp;R.maxDepth=o.maxDepth;printf("bvh %.1fs\n",el());R.buildPhotons(o.photons,o.photonR);if(o.photons)printf("photon map %.1fs\n",el());
   int W=C.w*o.scale+.5f,H=C.h*o.scale+.5f;int x0=o.cx0*W,y0=o.cy0*H,x1=o.cx1*W,y1=o.cy1*H;int w=x1-x0,h=y1-y0;
   vec3 fw=normalize(C.at-C.pos),rt=normalize(cross(fw,C.up)),up=cross(rt,fw);float th=std::tan(C.fov*PI/360);R.pixAng=2*th/H;
-  std::vector<vec3> sum(w*h),alb(w*h),nrm(w*h);std::vector<float> cnt(w*h,0),l2(w*h,0);const int T=24;int tx=(w+T-1)/T,ty=(h+T-1)/T;std::vector<float> terr(tx*ty,1e9f);
+  std::vector<vec3> sum(w*h),alb(w*h),nrm(w*h);std::vector<float> cnt(w*h,0),l2(w*h,0),hr(w*h,0);std::vector<vec2> tn(w*h,vec2(0,0));const int T=24;int tx=(w+T-1)/T,ty=(h+T-1)/T;std::vector<float> terr(tx*ty,1e9f);
   auto finish=[&](bool last){std::vector<vec3> c(w*h),a(w*h),n(w*h),d;for(int i=0;i<w*h;i++){float k=1/std::max(1.f,cnt[i]);c[i]=sum[i]*k;a[i]=alb[i]*k;n[i]=nrm[i]*k;}
-    if(o.denoise)denoiseImg(w,h,c,a,n,d,true);else d=c;float keep=o.denoise?.06f:0;for(int i=0;i<w*h;i++){vec3 q=c[i];float m=maxc(q),md=maxc(d[i]);if(m>2*md+.05f)q=q*((2*md+.05f)/m);d[i]=mix(d[i],q,keep);}
-    writeRaw(o.out+".raw",w,h,d);writeRaw(o.out+".alb.raw",w,h,a);writeRaw(o.out+".nrm.raw",w,h,n);postProcess(o.out,C.exposure,o.bloom,o.out+".png");};
-  double lastSave=el();int s=0;for(;s<o.spp;s++){std::atomic<int> act{0};
-    pfor(tx*ty,[&](size_t ti){int tX=ti%tx,tY=ti/tx;if(o.adaptive>0&&s>=24&&terr[ti]<o.adaptive)return;act++;
+    if(o.denoise)denoiseImg(w,h,c,a,n,d,true);else d=c;for(int i=0;i<w*h;i++){float keep=o.denoise?.06f:0;vec3 q=c[i];float m=maxc(q),md=maxc(d[i]);if(m>2*md+.05f)q=q*((2*md+.05f)/m);d[i]=mix(d[i],q,keep);}
+    if(o.denoise)strandDetail(w,h,c,hr,cnt,tn,d);writeRaw(o.out+".raw",w,h,d);writeRaw(o.out+".alb.raw",w,h,a);writeRaw(o.out+".nrm.raw",w,h,n);postProcess(o.out,C.exposure,o.bloom,o.out+".png");};
+  std::vector<uint8_t> hairy(tx*ty,0);
+  double lastSave=el();int s=0;const int total=o.spp*(o.spp>=24?3:1); // tiles with hair or lashes in them get three times the samples
+  for(;s<total;s++){std::atomic<int> act{0};if(s==o.spp)for(int y=0;y<h;y++)for(int x=0;x<w;x++)if(hr[y*w+x]>.25f*cnt[y*w+x])hairy[(y/T)*tx+x/T]=1;
+    pfor(tx*ty,[&](size_t ti){int tX=ti%tx,tY=ti/tx;if(s>=o.spp&&!hairy[ti])return;if(o.adaptive>0&&s>=24&&terr[ti]<o.adaptive)return;act++;
       for(int y=tY*T;y<std::min(h,(tY+1)*T);y++)for(int x=tX*T;x<std::min(w,(tX+1)*T);x++){int px=x+x0,py=y+y0;Sampler sm(px,py,s,1);vec2 u=sm.d2(),l=sm.d2();
         auto tent=[](float v){return v<.5f?std::sqrt(2*v)-1:1-std::sqrt(2-2*v);};float fx=(px+.5f+tent(u.x)*.95f)/W*2-1,fy=1-(py+.5f+tent(u.y)*.95f)/H*2;vec3 d=normalize(fw+rt*(fx*th*W/H)+up*(fy*th));vec3 org=C.pos;
         if(C.aperture>0){vec3 fp=org+d*(C.focus/dot(d,fw));vec2 q=uniDisk(l)*C.aperture;org=org+rt*q.x+up*q.y;d=normalize(fp-org);}
-        Renderer::Aov av;vec3 c=R.trace({org,d,0},sm,av);int i=y*w+x;sum[i]+=c;alb[i]+=av.alb;nrm[i]+=av.nrm;cnt[i]+=1;float lm=lum(c);l2[i]+=lm*lm;}
+        Renderer::Aov av;vec3 c=R.trace({org,d,0},sm,av);int i=y*w+x;sum[i]+=c;alb[i]+=av.alb;nrm[i]+=av.nrm;if(av.hair>0){hr[i]+=1;float ta=dot(av.T,rt),tb=-dot(av.T,up),tl=ta*ta+tb*tb;if(tl>1e-4f)tn[i]=tn[i]+vec2((ta*ta-tb*tb)/tl,2*ta*tb/tl);}cnt[i]+=1;float lm=lum(c);l2[i]+=lm*lm;}
       if(o.adaptive>0&&s>=23&&(s&7)==7){double e=0;int n=0;for(int y=tY*T;y<std::min(h,(tY+1)*T);y++)for(int x=tX*T;x<std::min(w,(tX+1)*T);x++){int i=y*w+x;float k=cnt[i],m=lum(sum[i])/k,v=std::max(0.f,l2[i]/k-m*m)/k;e+=std::sqrt(v)/(m+.05f);n++;}terr[ti]=e/n;}
     });
     double t=el();if(s==0||s==3||(s%32)==31){printf("spp %d  %.1fs  active %d/%d\n",s+1,t,(int)act,tx*ty);fflush(stdout);}
-    if(t-lastSave>240&&s+1<o.spp){lastSave=t;finish(false);}
+    if(t-lastSave>240&&s+1<total){lastSave=t;finish(false);}
     if((o.timeLimit>0&&t>o.timeLimit)||act==0)break;}
   finish(true);printf("done %dx%d %d spp %.1fs\n",w,h,s,el());}

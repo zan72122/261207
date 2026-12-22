@@ -20,10 +20,16 @@ static vec3 agx(vec3 c){c=vmax(c,vec3(1e-8f));vec3 v(.842479062253094f*c.x+.0784
   v={T(v.x),T(v.y),T(v.z)};v=vmax(v,vec3(0));v={std::pow(v.x,gCon),std::pow(v.y,gCon),std::pow(v.z,gCon)};float l=lum(v);v=mix(vec3(l),v,gSat);
   vec3 o(1.19687900512017f*v.x-.0980208811401368f*v.y-.0990297440797205f*v.z,-.0528968517574562f*v.x+1.15190312990417f*v.y-.0989611768448433f*v.z,-.0529716355144438f*v.x-.0980434501171241f*v.y+1.15107367264116f*v.z);
   o=vmax(o,vec3(0));return {std::pow(o.x,2.2f),std::pow(o.y,2.2f),std::pow(o.z,2.2f)};}
-void postProcess(const std::string&base,float ex,float bloom,const std::string&png){int w,h;std::vector<vec3> c;if(!readRaw(base+".raw",w,h,c)){printf("no raw\n");return;}addBloom(c,w,h,bloom);std::vector<uint8_t> o(c.size()*3);
+void postProcess(const std::string&base,float ex,float bloom,const std::string&png){int w,h;std::vector<vec3> c;if(!readRaw(base+".raw",w,h,c)){printf("no raw\n");return;}addBloom(c,w,h,bloom);std::vector<uint8_t> o(c.size()*3);std::vector<vec3> g(c.size());
   pfor(h,[&](size_t y){for(int x=0;x<w;x++){size_t i=y*w+x;vec3 r=agx(c[i]*ex);vec3 lab=lin2oklab(r);float L=lab.x,C=std::sqrt(lab.y*lab.y+lab.z*lab.z),H=std::atan2(lab.z,lab.y);
       // grade: floor/ceiling tinted, never neutral. shadows lean blue-violet, highlights keep hue
       {static const float K=envf("SHK",1.7f),P=.58f;L=sat(L);if(L>P)L=P+(1-P)*std::min(1.f,(1-std::exp(-K*(L-P)/(1-P)))/(1-std::exp(-K*.95f)));}L=.115f+.868f*L;float sh=1-smooth(.12f,.42f,L);vec2 tint(std::cos(285*PI/180),std::sin(285*PI/180));vec2 cool(std::cos(225*PI/180),std::sin(225*PI/180));vec2 ab(C*std::cos(H),C*std::sin(H));ab=ab+tint*(.022f*sh);float c1=length(ab);float mn=.0075f;if(c1<mn){vec2 d=c1>1e-4f?ab*(1/c1):cool;d=d*.4f+cool*.6f;float dl=length(d);ab=d*(mn/std::max(dl,1e-3f));}
+      g[i]={L,ab.x,ab.y};}});
+  // finish on lightness only: fine detail (hair, lashes, weave) lifted a little, a touch of local contrast, and a trace of film grain
+  {static const float SF=envf("SHARP",.55f),CL=envf("CLAR",.10f),GR=envf("GRAIN",.0045f);float b=std::max(w,h)/1600.f;auto s1=g,s2=g;blur(s1,w,h,.95f*b);blur(s2,w,h,11*b);
+   pfor(g.size(),[&](size_t i){float L=g[i].x;float d=clampf(SF*(L-s1[i].x),-.045f,.045f)+clampf(CL*(L-s2[i].x),-.030f,.030f);uint32_t q=hashc((uint32_t)i,977u);float n=u2f(hash32(q))+u2f(hash32(q+1))+u2f(hash32(q+2))-1.5f;s1[i].x=clampf(L+d+n*2*GR*(1-.6f*L),.105f,.985f);},4096);
+   pfor(g.size(),[&](size_t i){g[i].x=s1[i].x;},4096);}
+  pfor(h,[&](size_t y){for(int x=0;x<w;x++){size_t i=y*w+x;float L=g[i].x;vec2 ab(g[i].y,g[i].z);
       vec3 q=oklab2lin({L,ab.x,ab.y});float k=1;for(int t=0;t<20&&(maxc(q)>1||minc(q)<0);t++){k*=.93f;q=oklab2lin({L,ab.x*k,ab.y*k});}
       uint32_t hh=hashc(x*31u+7,y*17u+3);for(int k2=0;k2<3;k2++){float d=(u2f(hash32(hh+k2))-.5f);o[i*3+k2]=(uint8_t)clampf(std::floor(lin2srgb(q[k2])*255+.5f+d*.7f),3,253);}}});
   writePNG(png,w,h,o);}
