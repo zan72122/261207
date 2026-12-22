@@ -2,7 +2,7 @@
 from kit import *
 import field, sys
 from field import samp, grad
-MATS = dict(hair=dict(kind='hair', col=[1, 1, 1], beta_m=.20, beta_n=.26, tilt=2.4), gem=dict(kind='glass', ior=1.42, disp=.03, sig_a=[8, 2, 1.2]), silver=dict(kind='metal', col=lcl(.90, .022, 60), rough=.22))
+MATS = dict(hair=dict(kind='hair', col=[1, 1, 1], beta_m=.20, beta_n=.26, tilt=2.4), gem=dict(kind='glass', rough=.0, ior=1.42, disp=.03, sig_a=[8, 2, 1.2]), silver=dict(kind='metal', col=lcl(.90, .022, 60), rough=.22))
 @nb.njit(parallel=True, cache=True)
 def grow(P0, D0, lay, L, n, g, o, h, hc, up, back, side, stiff, rnd):
     m = len(P0); X = np.empty((m, n, 3))
@@ -30,7 +30,7 @@ def comb(P0, D0, lay, L, n, g, o, h, hc, up, wp, fr, free):
     for i in nb.prange(m):
         p = P0[i].copy(); d = D0[i].copy(); st = L[i] / (n - 1); X[i, 0] = p; ph = 0; K = wp.shape[1]; since = 0.0
         for k in range(1, n):
-            s = k * st; sd = samp(g, o, h, p[0], p[1], p[2]); gx, gy, gz = grad(g, o, h, p[0], p[1], p[2]); G = np.array([gx, gy, gz]); tgt = lay[i] * min(1.0, s / .040)
+            s = k * st; sd = samp(g, o, h, p[0], p[1], p[2]); gx, gy, gz = grad(g, o, h, p[0], p[1], p[2]); G = np.array([gx, gy, gz]); tgt = lay[i] * min(1.0, s / .065)
             w = min(1.0, st / .055)
             if ph < K:
                 t = wp[i, ph] - p; r = np.sqrt(t @ t) + 1e-9; hv = t[0] * up[0] + t[1] * up[1] + t[2] * up[2]
@@ -71,24 +71,24 @@ def build(dens=1.0, seed=7):
     hw = tr(E - [0, -.03, .08]); f = field.bake(B['v'], B['I'], hw - [.26, .86, .26], hw + [.26, .22, .26], .005); g, o, h = f['g'], f['o'], f['h']
     P, N = D['P'], D['N']; q = (P - E) * 1e3; x, y, z = q.T
     # 生え際（目の中点からの mm）。額は丸く、こめかみで下がり、耳の後ろへ回って襟足へ
-    phi = np.degrees(np.arctan2(np.abs(x), z + 78)); hl = np.interp(phi, [0, 14, 26, 38, 50, 62, 74, 86, 100, 120, 150, 180], [53, 53, 50, 42, 29, 10, -2, -6, -22, -52, -70, -72]) + 3 * fbm(P, 1 / .012, 3, 3)
+    phi = np.degrees(np.arctan2(np.abs(x), z + 78)); hl = np.interp(phi, [0, 14, 26, 38, 50, 62, 74, 86, 100, 120, 150, 180], [55.5, 54.5, 51.5, 44, 31, 11, -2, -6, -22, -52, -70, -72]) + 3 * fbm(P, 1 / .012, 3, 3)
     dn = ss(-2.5, 9, y - hl + 2.2 * fbm(P, 1 / .005, 2, 19)); ok = (y > hl - 2.5) & (D['ear'] < .3); I = D['I']; ar = np.linalg.norm(np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]), axis=1); vm = np.zeros(len(P)); np.add.at(vm, I[:, 0], ar); w = vm * dn * ok
     n = int(105000 * dens); idx = rg.choice(len(P), n, p=w / w.sum()); p0, n0 = P[idx] + rg.normal(0, .0003, (n, 3)), N[idx]; X0 = q[idx]
     # 結い方：分け目から持ち上げて後ろへ梳き、後頭部へ流す（半結い）。本人の左の前髪の一部だけ肩の前へ
     px = 9.0; u1, u2 = rg.uniform(0, 1, n), rg.uniform(0, 1, n); lat = np.sign(X0[:, 0] - px) * ss(0, 10, np.abs(X0[:, 0] - px)); top = ss(20, 75, X0[:, 1]); front = ss(-70, 0, X0[:, 2])
-    c = np.stack([lat * (.75 + .25 * top), .30 * front * top - .35 * (1 - top), -(.75 * front + .55)], 1); c = c - n0 * (c * n0).sum(1, keepdims=True); d0 = norm(norm(c) + n0 * (.34 + .55 * front * top * (.4 + .6 * u2) + .25 * front * u2)[:, None])
+    c = np.stack([lat * (.42 + .20 * top), .70 * front * top - .30 * (1 - top), -(1.15 * front + .55)], 1); c = c - n0 * (c * n0).sum(1, keepdims=True); d0 = norm(norm(c) + n0 * (.30 + .22 * front * top * (.4 + .6 * u2) + .15 * front * u2)[:, None])
     fz = X0[:, 2]; sd_ = np.where(X0[:, 0] > px, 1., -1.); hi = ss(-10, 90, X0[:, 1])
     fw = tw_dir([0, 0, 1.]); JL, JR, NK = B['J_upperarm01_L'], B['J_upperarm01_R'], B['J_neck01']; to = lambda q: hw + np.asarray(q) @ Rm.T
     # 第一経由点：耳の上から後ろ。額の毛ほど前へ膨らみ、耳を半ば覆う幕になる
-    ax_ = sd_ * (.086 + .010 * hi + rg.normal(0, .004, n)); az = -.030 - .050 * (1 - ss(-95, -5, fz)) + rg.normal(0, .005, n) + .012 * hi * ss(-60, 0, fz); A_ = np.stack([ax_ * np.interp(fz, [-175, -110], [.45, 1.0]), -.036 - .012 * u1, np.interp(fz, [-190, -110], [-.100, 0]) + az], 1)
+    ax_ = sd_ * (.086 + .010 * hi + rg.normal(0, .004, n)); az = -.030 - .050 * (1 - ss(-95, -5, fz)) + rg.normal(0, .005, n) + .012 * hi * ss(-60, 0, fz); tc = (1 - ss(18, 60, np.abs(X0[:, 0]))) * ss(-120, -30, fz); A_ = np.stack([ax_ * np.interp(fz, [-175, -110], [.45, 1.0]) * (1 - .10 * tc), -.036 - .012 * u1 + .040 * tc, np.interp(fz, [-190, -110], [-.100, 0]) + az - .052 * tc], 1)
     # 第二経由点：首の横の後ろ → 背へ
     B_ = np.stack([np.clip(A_[:, 0] * .80, -.074, .074) + rg.normal(0, .005, n), -.125 - .02 * u1, np.minimum(A_[:, 2] - .022, -.050)], 1); wp = np.stack([to(A_), to(B_)], 1); fr = np.tile(-fw * .6, (n, 1)); low = X0[:, 1] < -14; wp[low, 0] = tr(p0[low]) + [0, -.008, 0]
     gk = fbm(p0, 1 / .020, 2, 41); fl = (sd_ > 0) & (fz > -118) & (gk > -.16 + .20 * ss(60, 110, X0[:, 1])); shL = NK + (JL - NK) * .56; wp[fl, 1] = shL + [0, .058, 0] + fw * .030 + (JL - NK) * (rg.uniform(-.16, .14, fl.sum())[:, None]) + rg.normal(0, .004, (fl.sum(), 3)); fr[fl] = fw * 1.0
     fr_ = (sd_ < 0) & (fz > -80) & (gk > .34); wp[fr_, 1] = NK + (JR - NK) * .60 + [0, .066, 0] + fw * .030 + rg.normal(0, .006, (fr_.sum(), 3)); fr[fr_] = fw * .9
     sw = .5 + .5 * fbm(p0, 1 / .030, 2, 61) * 2; lay = (.0022 + .025 * ss(-40, 95, X0[:, 1]) * (.25 + .75 * u2) * (.65 + .6 * sw)) + rg.uniform(0, .003, n) + .012 * u1 * ss(-60, 0, X0[:, 1]); L = rg.normal(.66, .050, n) * np.interp(X0[:, 1], [-70, 0, 90], [.72, .92, 1.10]); L = np.maximum(L, .2); np_ = 100
     # 顔まわりの後れ毛：こめかみから頬へ、ゆるく巻いて落ちる
-    tm = (np.abs(X0[:, 0]) > 48) & (X0[:, 2] > -46) & (X0[:, 1] > 0) & (X0[:, 1] < 44) & (gk > -.05) & (rg.uniform(0, 1, n) < .17); L[tm] = rg.uniform(.16, .30, tm.sum()); sg = np.sign(X0[tm, 0]); wp[tm] = to(np.stack([sg * .084, 0 * sg - .055, 0 * sg + .014], 1))[:, None]; fr[tm] = 0; lay[tm] = .008
-    bb = (X0[:, 1] - np.interp(phi[idx], [0, 14, 26, 38, 50, 62, 74, 86, 100], [53, 53, 50, 42, 29, 10, -2, -6, -22]) < 5.5) & (X0[:, 2] > -60) & (rg.uniform(0, 1, n) < .55); L[bb] = rg.uniform(.012, .055, bb.sum()); lay[bb] = rg.uniform(.001, .006, bb.sum())
+    tm = (np.abs(X0[:, 0]) > 48) & (X0[:, 2] > -46) & (X0[:, 1] > 0) & (X0[:, 1] < 44) & (gk > -.05) & (rg.uniform(0, 1, n) < .17); hd_ = X0[:, 1] - np.interp(phi[idx], [0, 14, 26, 38, 50, 62, 74, 86, 100], [55.5, 54.5, 51.5, 44, 31, 11, -2, -6, -22]); t2 = (np.abs(X0[:, 0] - px) > 5) & (np.abs(X0[:, 0]) < 60) & (hd_ < 15) & (X0[:, 2] > -50) & (fbm(p0, 1 / .011, 2, 77) > .02) & (rg.uniform(0, 1, n) < .62); tm = tm | t2; L[tm] = rg.uniform(.18, .34, tm.sum()); sg = np.sign(X0[tm, 0]); sg = np.where(X0[tm, 0] > px, 1., -1.); wp[tm, 0] = to(np.stack([sg * (.079 + rg.normal(0, .003, tm.sum())), 0 * sg + .012, 0 * sg + .018], 1)); wp[tm, 1] = to(np.stack([sg * .083, 0 * sg - .062, 0 * sg + .006], 1)); fr[tm] = 0; lay[tm] = rg.uniform(.004, .014, tm.sum()); d0[tm] = norm(np.stack([sg * 1.0, 0 * sg + .25, 0 * sg - .05], 1) + n0[tm] * .55)
+    bb = (X0[:, 1] - np.interp(phi[idx], [0, 14, 26, 38, 50, 62, 74, 86, 100], [55.5, 54.5, 51.5, 44, 31, 11, -2, -6, -22]) < 5.5) & (X0[:, 2] > -60) & (rg.uniform(0, 1, n) < .45) & ~tm; L[bb] = rg.uniform(.012, .055, bb.sum()); lay[bb] = rg.uniform(.001, .006, bb.sum())
     G = comb(tr(p0), d0 @ Rm.T, lay, L, np_, g, o, h, hw, H[:3, 1], wp, fr, tm.astype(float))
     s = np.linspace(0, 1, np_); arc = s[None] * L[:, None]
     # 房：大房→小房へ二段に集める。波は房ごとに位相をそろえる

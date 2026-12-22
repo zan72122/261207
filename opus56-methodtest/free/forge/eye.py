@@ -42,7 +42,7 @@ def build(seed=3, pupil=0.0021):
     P, I, C = polar(1536, 180, iri); mesh('eye_iris', P, I, C=C)
     def pup(A, S): r = pupil * 1.25 * S; return np.stack([r * np.cos(A), r * np.sin(A), np.full_like(r, zi - .0005)], -1), np.ones(A.shape + (3,)) * lch(.13, .015, 300)
     P, I, C = polar(64, 4, pup); mesh('eye_pupil', P, I, C=C)
-MATS = dict(eye_sclera=dict(kind='skin', col=[1, 1, 1], rough=.10, f0=.030, mfp=[.0012, .0009, .0008]), eye_cornea=dict(kind='glass', ior=1.336, shadow_skip=True), eye_iris=dict(col=[1, 1, 1], rough=.5, f0=.01), eye_pupil=dict(col=[1, 1, 1], rough=.6, f0=.0))
+MATS = dict(eye_sclera=dict(kind='skin', col=[1, 1, 1], rough=.10, f0=.030, mfp=[.0012, .0009, .0008]), eye_cornea=dict(kind='glass', rough=.0, ior=1.336, shadow_skip=True), eye_iris=dict(col=[1, 1, 1], rough=.5, f0=.01), eye_pupil=dict(col=[1, 1, 1], rough=.6, f0=.0))
 def place(c, gaze, name, scale=1.0, up=(0, 1, 0)):
     """中心 c、視線 gaze へ向けて4層を置く"""
     z = norm(gaze); x = norm(np.cross(up, z)); y = np.cross(z, x); M = np.concatenate([np.stack([x, y, z], 1) * scale, np.asarray(c)[:, None]], 1); p = insts(name, [M]); return [dict(file=k, mat=k, insts=p) for k in MATS]

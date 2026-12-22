@@ -1,7 +1,7 @@
 """プリンセスの体。証人の寸法から出発し、自分の顔立ちへ彫り直す。"""
 from witness import *
 FACE = {  # 顔立ちの台本：どの寸法をどれだけ動かすか（左右は L/R 同時）
- 'eyes/@-eye-scale-incr': .62, 'eyes/@-eye-height2-incr': .55, 'eyes/@-eye-height1-incr': .18, 'eyes/@-eye-height3-incr': .30, 'eyes/@-eye-corner1-up': .22, 'eyes/@-eye-eyefold-down': .25, 'eyes/@-eye-eyefold-concave': .45, 'eyes/@-eye-bag-decr': .5,
+ 'eyes/@-eye-scale-incr': .74, 'eyes/@-eye-height2-incr': .74, 'eyes/@-eye-height1-incr': .18, 'eyes/@-eye-height3-incr': .30, 'eyes/@-eye-corner1-up': .22, 'eyes/@-eye-eyefold-down': .25, 'eyes/@-eye-eyefold-concave': .45, 'eyes/@-eye-bag-decr': .5,
  'nose/nose-scale-horiz-decr': .42, 'nose/nose-width3-decr': .30, 'nose/nose-width2-decr': .25, 'nose/nose-point-up': .30, 'nose/nose-point-width-decr': .35, 'nose/nose-volume-decr': .30, 'nose/nose-scale-vert-decr': .22, 'nose/nose-base-up': .15, 'nose/nose-curve-concave': .18, 'nose/nose-flaring-decr': .25,
  'mouth/mouth-upperlip-volume-incr': .44, 'mouth/mouth-lowerlip-volume-incr': .34, 'mouth/mouth-cupidsbow-incr': .35, 'mouth/mouth-scale-horiz-decr': .27, 'mouth/mouth-angles-up': .14, 'mouth/mouth-trans-up': .10, 'mouth/mouth-philtrum-volume-incr': .15,
  'chin/chin-width-decr': .55, 'chin/chin-triangle': .25, 'chin/chin-jaw-drop-decr': .20, 'chin/chin-prominent-incr': .12, 'chin/chin-height-decr': .12, 'chin/chin-bones-decr': .25,

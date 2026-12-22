@@ -22,7 +22,7 @@ def vsample(f, A, P): return mc(A, ((P - f['o']) / f['h']).T, order=1, mode='nea
 def smin(a, b, k): h = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(a, b) - h * h * k * .25
 def unicorn(h=.0030):
     R, t = scene.uni_place(); s = scene.SCU; Q = R / s; lc = lambda p: (np.asarray(p) - t) @ Q / s; wd = lambda p: p @ R.T + t; lo, hi = [-1.45, -.02, -.42], [.95, 2.0, .42]
-    c, H, a, n, tip = horse(); F = bake(c, lo, hi, h); G = F['g'].copy(); k = max(1, int(round((.017 / h) ** 2 / 3))); _smooth(G, .05, k); X = np.stack(np.meshgrid(*[F['o'][q] + np.arange(F['g'].shape[q]) * h for q in range(2)], indexing='ij'), -1).astype(np.float32)
+    c, H, a, n, tip = horse(); F = bake(c, lo, hi, h); G = F['g'].copy(); k = max(1, int(round((.0105 / h) ** 2 / 3))); _smooth(G, .05, k); X = np.stack(np.meshgrid(*[F['o'][q] + np.arange(F['g'].shape[q]) * h for q in range(2)], indexing='ij'), -1).astype(np.float32)
     u = X - np.array(H(.10, -.02)[:2], np.float32); hd = ss(-.03, .06, u @ np.array(a[:2], np.float32) + .0) * (X[..., 1] > 1.05); leg = 1 - ss(.55, .75, X[..., 1]); keep = np.maximum(hd, leg)[..., None].astype(np.float32); g = F['g'] * keep + G * (1 - keep); del G
     m = Clay(); mane(m, H, a, n); M = bake(m, lo, hi, h)['g']; _smooth(M, .02, 1); g = smin(g, M, .010).astype(np.float32); del M; f = dict(o=F['o'], h=h, g=g); print('baked', g.shape, flush=True)
     # 手：体の場をこの格子へ写し、指の形に氷を窪ませる
@@ -38,7 +38,7 @@ def unicorn(h=.0030):
         if k_ < 3: break
         p = left.mean(0) * 0 + p0; ln = np.clip(.008 + .0065 * np.sqrt(k_), .010, .075) * rg.uniform(.7, 1.2); r = np.clip(.0028 + .0004 * np.sqrt(k_), .003, .007); ic.loft([p + [0, .006, 0], p + [0, -ln * .35, 0], p + [.0, -ln, 0]], [r * 1.25, r * .75, .0011], k=.012); dr.append([*(p - [0, ln + .0012, 0]), .0026, k_]); cnt += 1
     if len(ic.seg): I_ = bake(ic, lo, hi, h)['g']; g = smin(g, I_, .012).astype(np.float32); del I_
-    f['g'] = g; _smooth(f['g'], .01, 1); P, I = polygonize(f); N = fnormals(f, P); w = vsample(f, W, P); ho = hot(P); wet = np.clip(np.maximum(ss(.25, 1.1, w), ss(.28, .62, ho + .16 * fbm(P, 1 / .04, 3, 9))), 0, 1); A = np.zeros((len(P), 4)); A[:, 0] = -.32 * wet + .06 * fbm(P, 1 / .10, 3, 7); A[:, 1] = -1.0 * wet + .30 * fbm(P * [1, .5, 1], 1 / .16, 4, 17) * (1 - wet) - .35 * ss(.9, 1.9, P[:, 1]) * hot(P) ** .3; mesh('unicorn', wd(P), I, N=N @ Q.T, A=A); print('unicorn', len(P), 'icicles', cnt)
+    f['g'] = g; _smooth(f['g'], .01, 1); P, I = polygonize(f); N = fnormals(f, P); w = vsample(f, W, P); ho = hot(P); wet = np.clip(np.maximum(ss(.25, 1.1, w), ss(.28, .62, ho + .16 * fbm(P, 1 / .04, 3, 9))), 0, 1); A = np.zeros((len(P), 4)); A[:, 0] = -.32 * wet + .06 * fbm(P, 1 / .10, 3, 7); up_ = N[:, 1]; A[:, 1] = -1.0 * wet + (1 - wet) * (.42 * ss(-.2, .8, up_) - .14 * ss(.1, .8, -up_) + .55 * fbm(P * [1, .5, 1], 1 / .13, 4, 17) - .20 * (1 - ss(.55, .85, P[:, 1]))) - .35 * ss(.9, 1.9, P[:, 1]) * hot(P) ** .3; mesh('unicorn', wd(P), I, N=N @ Q.T, A=A); print('unicorn', len(P), 'icicles', cnt)
     # 宙の滴：つららの先から水面まで、加速に合わせて間隔が開く
     S = []; dr = np.array(dr); o = np.argsort(-dr[:, 4]); np.save(os.path.join(CACHE, 'drips.npy'), np.concatenate([wd(dr[o, :3]), dr[o, 4:]], 1))
     for q in o: p = wd(dr[q, :3]); S.append([*p, .0027]); 

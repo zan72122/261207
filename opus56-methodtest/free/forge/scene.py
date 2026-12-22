@@ -10,11 +10,11 @@ MATS2 = dict(
  dawn=dict(col=[.001, .001, .001], f0=0, emit=[1, 1, 1]),
  gobo=dict(col=lcl(.62, .05, 245), rough=.9, f0=.01, cam_hide=True),
  snow=dict(col=lcl(.945, .012, 235), rough=.7, f0=.02, glint=.05, glint_size=.0009), floor=dict(col=[1, 1, 1], rough=.72, f0=.02, glint=.05, glint_size=.0007),
- water=dict(kind='glass', ior=1.333, shadow_skip=True, sig_a=[1.4, .45, .18]),
+ water=dict(kind='glass', rough=.0, ior=1.333, shadow_skip=True, sig_a=[1.4, .45, .18]),
  brick=dict(kind='glass', ior=1.31, rough=.30, sig_a=[1.6, .42, .30], sig_s=0),
  arcade=dict(ICE, rough=.09, sig_s=4, cloud=.92, cloud_f=4, cloud_y=.4, sig_a=[1.6, .46, .17]), pillar=dict(ICE, rough=.05, sig_s=1.5, sig_a=[1.8, .54, .20]),
- unicorn=dict(ICE, rough=.34, sig_s=70, g=.45, cloud=.7, cloud_f=6, sig_a=[.70, .21, .085], frost=.50, frost_col=lcl(.955, .012, 240), clear=[*np.load(os.path.join(CACHE, 'posed.npz'))['tip'], .46]), base=dict(ICE, rough=.07, sig_s=1.6, cloud=.95, cloud_f=6, sig_a=[3.6, 1.05, .40]), void=dict(ICE, cavity=True, rough=.05, sig_s=0, sig_a=[3.6, 1.05, .40]), swan=dict(ICE, rough=.12, sig_s=16, g=.6, cloud=.8, cloud_f=9, sig_a=[1.3, .36, .16]), plinth=dict(ICE, rough=.05, sig_s=2.5, sig_a=[3.2, .95, .34]),
- chand=dict(ICE, rough=.05, sig_s=3, sig_a=[1.2, .3, .2]), crystal=dict(kind='glass', ior=1.45, disp=.05, sig_a=[.6, .15, .1]),
+ unicorn=dict(ICE, rough=.30, sig_s=60, g=.45, cloud=.8, cloud_f=6, sig_a=[.95, .29, .115], frost=.40, frost_col=lcl(.955, .012, 240), clear=[*np.load(os.path.join(CACHE, 'posed.npz'))['tip'], .46]), base=dict(ICE, rough=.07, sig_s=1.6, cloud=.95, cloud_f=6, sig_a=[3.6, 1.05, .40]), void=dict(ICE, cavity=True, rough=.05, sig_s=0, sig_a=[3.6, 1.05, .40]), swan=dict(ICE, rough=.12, sig_s=16, g=.6, cloud=.8, cloud_f=9, sig_a=[1.3, .36, .16]), plinth=dict(ICE, rough=.07, sig_s=5, sig_a=[1.7, .52, .19], frost=.06),
+ chand=dict(ICE, rough=.05, sig_s=3, sig_a=[1.2, .3, .2]), crystal=dict(kind='glass', rough=.0, ior=1.45, disp=.05, sig_a=[.6, .15, .1]),
  flame=dict(col=[0, 0, 0], f0=0, emit=light(.90, .10, 72, 26)),
  satin=dict(col=lcl(.775, .098, 5), rough=.50, f0=.050, spec=[1.0, .82, .84], sheen=[.16, .09, .10], sheen_rough=.35, aniso=.55), tulle=dict(col=lcl(.86, .062, 8), rough=.6, trans=.5, f0=.03),
  petal=dict(col=[1, 1, 1], rough=.50, f0=.025, trans=.42, trans_col=lcl(.97, .02, 60), sheen=[.05, .05, .05]), leaf=dict(col=[1, 1, 1], rough=.42, f0=.035, trans=.35, trans_col=lcl(.95, .06, 120)))
@@ -29,7 +29,7 @@ def objects(parts):
         for x, s in ((-2.75, 1), (2.75, -1)):
             for z in (-4.9, -2.95, -1.0): r = rot([0, 1, 0], -90); A.append(np.concatenate([r, np.array([[x], [.0], [z]])], 1))
         o += [dict(file='hall_arcade', mat='arcade', insts=insts('arc', A))]
-        o += [dict(file='hall_pillar', mat='pillar', insts=insts('pil', [np.concatenate([np.eye(3), np.array([[x], [0], [z]])], 1) for x, z in ((-2.35, 1.55), (2.45, 1.35))]))]
+        o += [dict(file='hall_pillar', mat='pillar', insts=insts('pil', [np.concatenate([np.eye(3), np.array([[x], [0], [z]])], 1) for x, z in ((-2.33, 1.55), (2.27, 1.35))]))]
         c = np.array([-.15, 2.62, -2.2]); o += [dict(file='chand', mat='chand', insts=insts('ch', [np.concatenate([np.eye(3), c[:, None]], 1)])), dict(file='chand_beads', mat='crystal', insts=insts('ch', [np.concatenate([np.eye(3), c[:, None]], 1)]))]; b = np.fromfile(os.path.join(CACHE, 'chand_x.ins'), np.float32).reshape(-1, 15); m = b[:, :12].reshape(-1, 3, 4).copy(); m[:, :, 3] += c; o.append(dict(file='crystal', mat='crystal', insts=insts('ch_x', m))); fl = np.load(os.path.join(CACHE, 'chand_flames.npy')) + c; spheres('flames', fl, .013); o.append(dict(file='flames', mat='flame'))
         for (x, z, a, s) in ((1.95, -1.7, 158, 1.12), (-2.0, -1.9, 18, 1.12)): r = rot([0, 1, 0], a) * s; o += [dict(file='swan', mat='swan', insts=insts(f'sw{a}', [np.concatenate([r, np.array([[x], [.843 * .95], [z]])], 1)])), dict(file='plinth', mat='plinth', insts=insts(f'pl{a}', [np.concatenate([np.eye(3) * .95, np.array([[x], [.012], [z]])], 1)]))]
     gobo(); dawn(); o += [dict(file='gobo', mat='gobo'), dict(file='dawn', mat='dawn')]
@@ -60,9 +60,9 @@ def lights():
             dict(p=[-2.6, 4.6, -4.8], u=[4.6, 0, 0], v=[0, 0, 5.4], le=light(.84, .072, 250, .62), cam=False),                # 天窓：雪の天井から降りる青い空
             dict(p=[3.4, 1.4, 3.2], u=[0, 2.0, 0], v=[-.9, 0, 1.4], le=light(.82, .075, 262, 1.6), cam=False),               # 充填：右手前からの寒色
             dict(p=[-3.1, .15, -4.6], u=[0, .5, 0], v=[0, 0, 2.6], le=light(.66, .13, 300, .8), cam=False)]                  # 側廊の足元に菫色（原画の広間の色）
-ENV = dict(up=light(.80, .075, 252, .55), mid=light(.82, .065, 246, .40), down=light(.62, .08, 298, .24), fog=.012, fog_g=.5)
+ENV = dict(up=light(.80, .075, 252, .55), mid=light(.82, .065, 246, .40), down=light(.62, .08, 298, .24), fog=.0075, fog_g=.5)
 CAMS = dict(full=cam([-.10, 1.28, 5.6], [-.16, 1.08, 0], 26, aperture=.012, focus=5.45), port=cam([-.42, 1.52, 1.75], [.52, 1.45, .10], 17, aperture=.006, focus=1.90), bust=cam([-.55, 1.42, 2.4], [.40, 1.28, .10], 20, aperture=.006, focus=2.5),
- hand=cam([-.35, 1.55, 1.35], [.00, 1.36, .22], 17, aperture=.006, focus=1.2), floor=cam([-.45, .55, 2.6], [-.45, .06, .75], 26, aperture=.006, focus=1.9), uni=cam([-.9, 1.25, 4.2], [-.72, .98, 0], 30), wide=cam([-.12, 1.42, 6.7], [-.12, 1.36, 0], 30, aperture=.012, focus=6.45), touch=cam([-.30, 1.46, 1.50], [-.02, 1.34, .22], 15, aperture=.006, focus=1.32))
+ hand=cam([-.35, 1.55, 1.35], [.00, 1.36, .22], 17, aperture=.006, focus=1.2), floor=cam([-.62, .52, 3.15], [-.50, .10, 1.2], 30, aperture=.005, focus=1.75), bloom=cam([.10, .34, 3.0], [.30, .09, 1.55], 24, aperture=.005, focus=1.42), dress=cam([-.1, 1.05, 2.5], [.50, .72, .2], 22, aperture=.004, focus=2.3), uni=cam([-.9, 1.25, 4.2], [-.72, .98, 0], 30), wide=cam([-.12, 1.44, 6.7], [-.12, 1.25, 0], 30.5, aperture=.012, focus=6.45), touch=cam([-.30, 1.46, 1.50], [-.02, 1.34, .22], 15, aperture=.006, focus=1.32))
 def scene(view='full', parts=('princess', 'dress', 'uni', 'hall', 'floor'), **kw):
     m = dict(MATS); m.update(MATS2); m.update(hair.MATS); m.update(getattr(dress, 'MATS', {})); return dict(objects=objects(parts), materials=m, lights=lights(), env=ENV, cam=CAMS[view] if isinstance(view, str) else view, **kw)
 if __name__ == '__main__':
