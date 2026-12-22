@@ -20,5 +20,5 @@ uniform sampler2D tCol; layout(location=0) out vec4 o;
 vec3 aces(vec3 c){ c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c; c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081); return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.); }
 void main(){ vec2 S=vec2(textureSize(tCol,0)); vec2 uv=gl_FragCoord.xy/S; vec3 c=texelFetch(tCol,ivec2(gl_FragCoord.xy),0).rgb;
   vec3 b=vec3(0); float w=0.; for(int i=1;i<96;i++){ float r=pow(float(i)/96.,1.6)*.075*uRes.y,a=float(i)*2.39996; float g=1./(1.+r*r/(uRes.y*uRes.y*1.5e-4)); vec2 q=(gl_FragCoord.xy+r*vec2(cos(a),sin(a)))/S; b+=g*min(textureLod(tCol,q,0.).rgb,vec3(14.)); w+=g; }
-  c=mix(c,b/w,.075); c*=uExp*.92; vec2 v=(gl_FragCoord.xy+uOfs)/uRes-.5; c*=1.-.35*dot(v,v); c=aces(c); c=max(c,lch(.13,.03,265.)*.55); c=min(c,lch(.992,.008,90.)); o=vec4(mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c)),1); }
+  c=mix(c,b/w,.075); c*=uExp*.92; { float l=dot(c,vec3(.25,.6,.15))+1e-5; c*=pow(l/.62,.16); } vec2 v=(gl_FragCoord.xy+uOfs)/uRes-.5; c*=1.-.35*dot(v,v); c=aces(c); c=max(c,lch(.13,.03,265.)*.55); c=min(c,lch(.992,.008,90.)); o=vec4(mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c)),1); }
 #endif

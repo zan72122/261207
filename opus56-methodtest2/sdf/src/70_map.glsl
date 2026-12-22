@@ -1,11 +1,11 @@
 // ------------------------------------------------------------ 7 世界の合成
 const int O_HALL=1,O_CHAN=2,O_UNI=4,O_SWAN=8,O_HEAD=16,O_HAIR=32,O_BODY=64,O_FLORA=128,O_COL=256;
 int gMask; bool gSkinOnly;       // 今の光線が触れうる物だけを評価する
-float gO,gI,gCloud,gAb=1.,kAb=1.,kFr=0.;               // 不透明体と、氷・水（誘電体）の距離。氷と水は smooth-min で一つの体になる
+float gO,gI,gCloud,gAb=1.,kAb=1.,kFr=0.,gStep=1e3;               // 不透明体と、氷・水（誘電体）の距離。氷と水は smooth-min で一つの体になる
 void oMin(float d,int id,vec3 q,float m){ if(d<gO){ gO=d; gId=id; gQ=q; gM=m; } }
 void iMin(float d,float cl,float wet){ if(d<gI){ gI=d; gCloud=cl; gWet=wet; gAb=kAb; gFrost=kFr; } }
 void map(vec3 p){
-  gO=1e3; gI=1e3; gId=0; gM=0.; gCloud=0.; gWet=0.; gFrost=0.; gAb=1.; kAb=1.; kFr=0.; gQ=vec3(0);
+  gO=1e3; gI=1e3; gId=0; gM=0.; gCloud=0.; gWet=0.; gFrost=0.; gAb=1.; kAb=1.; kFr=0.; gStep=1e3; gQ=vec3(0);
   // ---- プリンセス
   if((gMask&(O_HEAD|O_HAIR|O_BODY))!=0||gSkinOnly){
     vec3 b=toBody(p); vec3 q=toHead(b); float hb=length(q-vec3(0,.005,-.055)); 
@@ -35,13 +35,13 @@ void map(vec3 p){
     float ax=abs(p.x); oMin(XW+.20-ax,PANEL,p,p.x<0.?1.:2.); oMin(p.z-ZB+.14,PANEL,p,3.); oMin(ZF-p.z,PANEL,p,4.);
   }
   if((gMask&O_FLORA)!=0&&shore<2.){ Fl f=flora(p,shore); if(f.dO<gO){ gO=f.dO; gId=f.id; gQ=f.q; gM=f.m; } fI=f.dI; }
-  if((gMask&O_COL)!=0){ kAb=.50; float c=columns(p); kFr=gJoint; iMin(c,.55,.35); kFr=0.; iMin(icicles(p),.2,.9); }
-  if((gMask&O_CHAN)!=0){ float fl,gd; float c=chandelier(p,fl,gd); kAb=.6; iMin(c,.35,.5); oMin(fl,FLAME,p,0.); oMin(gd,GOLD,p,0.); }
+  if((gMask&O_COL)!=0){ kAb=.85; float c=columns(p); kFr=gJoint; iMin(c,.35+gCore,.55); if(c<0.) gStep=.035; kFr=0.; iMin(icicles(p),.2,.9); }
+  if((gMask&O_CHAN)!=0){ float fl,gd; float c=chandelier(p,fl,gd); kAb=.28; iMin(c,.15,.85); oMin(fl,FLAME,p,0.); oMin(gd,GOLD,p,0.); }
   if((gMask&O_SWAN)!=0){ kAb=.55; vec3 u=toSwan(p); float b=length(u-vec3(.05,.35,0))-.62; if(b<.08){ float s=swan(u); gMelt=.2; kFr=.16+gQuill; iMin(s,4.5,.35); kFr=0.; } else iMin(b,1.,0.);
     vec3 k=p-WO; float pl=box(k-vec3(0,-.29,0),vec3(.27,.25,.22))-.02; if(pl<.1) pl+=.010*vn(k*vec3(9.,3.,9.)); pl=smin(pl,box(k-vec3(0,-.56,0),vec3(.33,.05,.28))-.015,.03); if(pl<gI){ float a=gI; kFr=.5*smoothstep(.02,-.02,k.y+.52+.03*vn(k*20.))+.25*smoothstep(-.06,-.02,k.y); iMin(smin(a,pl,.05),.6,.4); } else gI=smin(gI,pl,.05); }
   if((gMask&O_UNI)!=0){ kAb=.85; kFr=0.; vec3 u=toUni(p); float b=min(length((u-vec3(-.05,.62,.05))*vec3(.82,.86,1.25))-1.22,box(u-vec3(-.05,-.32,.15),vec3(1.32,.44,.80))); 
-    if(b<.10){ gMelt=meltField(u); float d=unicorn(u)*.85; float fr=gFrost; float pd=pedestal(u); vec2 z=sminM(d,pd,mix(.05,.15,gMelt)); float cl=mix(mix(9.,mix(5.,.7,gPed),z.y),1.0,gMelt*.92);
-      { float dry=smoothstep(.62,.12,gMelt); kFr=mix(mix(1.25,1.6,fr),mix(.95,.06,gPed),z.y)*dry; } kAb=mix(.85,1.7,gPed*z.y); iMin(z.x,cl,mix(.25,1.,gMelt)); kFr=0.; iMin(drops(p),.05,1.); }
+    if(b<.10){ gMelt=meltField(u); float d=unicorn(u)*.85; float fr=gFrost,hn=max(gHorn*step(1.40,u.y),gLash*smoothstep(.012,.002,abs(gHd-d/.85/US))); float pd=pedestal(u); vec2 z=sminM(d,pd,mix(.05,.15,gMelt)); float cl=mix(mix(9.,mix(5.,.7,gPed),z.y),1.0,gMelt*.92);
+      { float dry=smoothstep(.62,.12,gMelt); kFr=mix(mix(1.25,1.6,fr),mix(.95,.06,gPed),z.y)*dry*(1.-hn); } kAb=mix(mix(.85,1.7,gPed*z.y),7.,hn); cl=mix(cl,.6,hn); iMin(z.x,cl,mix(.25,1.,gMelt)); kFr=0.; iMin(drops(p),.05,1.); }
     else iMin(b*.8,1.,0.); }
   if((gMask&O_FLORA)!=0&&shore<1.5){ float w=water(p,shore); vec2 z=sminM(gI,w,.055); if(z.x<gI-1e-6){ gCloud=mix(gCloud,.15,z.y); gWet=mix(gWet,1.,z.y); gAb=mix(gAb,.42,z.y); gFrost*=1.-z.y; } gI=z.x; }
   if(fI<1.){ vec2 z=sminM(gI,fI,.012); if(z.y>.5){ gCloud=2.; gWet=.5; gAb=.5; gFrost=.38; } gI=z.x; }   // 水から立ち上がる氷の花

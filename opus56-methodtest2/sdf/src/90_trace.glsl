@@ -39,12 +39,12 @@ void main(){
           hp=ro+rd*t; hd=dd<dO; hid=gId; hq=gQ; hm=gM; hT=gT; hcl=gCloud; hwet=gWet; hfr=gFrost; hsh=gShore; hdst=dO; nk=0; hn=vec3(0);
           heps=hid==HAIR&&!hd?4e-5:(hid==SKIN||hid==EYE||hid==LASH||hid==NAIL?1.3e-4:clamp((tlen+t)*pix*.7,1.5e-4,1.5e-3)); if(depth>0) heps=max(heps,2e-4); state=NRM;
           if(ins){ vec3 ab=vec3(1.75,.42,.26); thr*=exp(-ab*0.); }
-        } else { float stp=max(d*.93,4e-5); if(ins){ float ss=gCloud*.58;               // 前方へ偏る散乱を、同じ広がりになる等方散乱に置き換える（回数が減る）
+        } else { float stp=max(d*.93,4e-5); if(ins){ stp=min(stp,gStep); float ss=gCloud*.58;               // 前方へ偏る散乱を、同じ広がりになる等方散乱に置き換える（回数が減る）
           float w=ss*stp; if(od+w>tau){ stp=max((tau-od)/ss,0.); t+=stp; tlen+=0.; thr*=exp(-lch(.0,.0,0.)-vec3(2.9,.62,.36)*gAb*mix(1.,.45,gWet)*stp); hp=ro+rd*t; hid=-1; hn=rd; shade=true; } else { od+=w; t+=stp; thr*=exp(-vec3(2.9,.62,.36)*gAb*mix(1.,.45,gWet)*stp); } } else t+=stp; }
         if(!shade&&state==MARCH&&t>FAR){ if(uStudio>.5){ vec3 c=thr*envStudio(rd); L+=depth==0?c:min(c,vec3(8)); } else L+=thr*AMB; if(!auxd){ A0=vec3(.7); N0=vec3(0); auxd=true; } finish=true; }
         if(uMode==4&&state==NRM){ L=vec3(float(its)/300.); finish=true; }
         // 朝日の光条: カメラからの最初の区間で1点だけ霧の散乱を拾う
-        if(state==NRM&&!fogd&&uStudio<.5){ fogd=true; if(med==AIR){ float tl=min(t,9.),tt=rnd()*tl; vec3 q=ro+rd*tt; float tm; vec3 c; float sg=.018; L+=thr*AMB*(1.-exp(-t*sg))*.30; float tr=exp(-t*sg); vec3 ds=normalize(SUND+.010*gauss3()); if(sunWin(q,ds,tm,c)){ float cs=dot(rd,ds),g=.62; float ph=(1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*cs,1.5)); sp=q; sd=ds; st=.01; sm=tm; sfree=0.; sC=thr*SUNC*c*ph*sg*tl*1.3; smask=cull(sp,sd,sm); state=SHAD; after=NRM; } thr*=tr; } }
+        if(state==NRM&&!fogd&&uStudio<.5){ fogd=true; if(med==AIR){ float tl=min(t,9.),tt=rnd()*tl; vec3 q=ro+rd*tt; float tm; vec3 c; float sg=.018; L+=thr*AMB*(1.-exp(-t*sg))*.30; float tr=exp(-t*sg); vec3 ds=normalize(SUND+.010*gauss3()); if(sunWin(q,ds,tm,c)){ float cs=dot(rd,ds),g=.35; float ph=(1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*cs,1.5)); sp=q; sd=ds; st=.01; sm=tm; sfree=0.; sC=thr*SUNC*c*ph*sg*tl*1.5; smask=cull(sp,sd,sm); state=SHAD; after=NRM; } thr*=tr; } }
       }
     } else if(state==NRM){
       hn+=TE[nk]*(hd?gI:gO); nk++; if(nk==4){ hn=normalize(hn+1e-12); shade=true; }
@@ -63,11 +63,11 @@ void main(){
         med=AIR; nmed=AIR; mode=1; M.alb=vec3(1); M.rough=1.; M.f0=0.; M.trans=0.; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; neeT=thr; nrd=cosDir(n); nro=hp+n*3e-4; nth=thr; depth++; ev++;
       } else if(hd){                                      // 氷・水の境界
         bool ins=med==ICE; vec3 nn=ins?-n:n; if(dot(nn,rd)>0.) nn=normalize(nn-1.02*dot(nn,rd)*rd); 
-        if(!auxd){ auxd=true; A0=lch(.90,.05,205.); N0=n; }
+        if(!auxd){ auxd=true; A0=mix(lch(.80,.06,210.),lch(.94,.03,205.),sat(hfr)); N0=n; }
         if(uMode>0&&hwet<9.){ L=uMode==1?vec3(max(dot(n,normalize(vec3(-.75,.55,.55))),0.)*.80+.18*max(dot(n,normalize(vec3(.8,.2,.4))),0.)+.10+.05*n.y)*mix(vec3(.75,.80,.85),vec3(.95,.97,1.),hfr):(uMode==2?vec3(hcl*.1,hwet,hfr):n*.5+.5); ndone=true; }
         else {
         float fro=ins?0.:min(hfr*.60+.05*(1.-hwet),.94); 
-        if(rnd()<fro){ mode=1; M.alb=lch(.955,.016,215.); M.rough=.55; M.f0=.02; M.trans=.24; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; depth++; ev++; bool tr=rnd()<M.trans; nrd=cosDir(tr?-n:n); nro=hp+(tr?-n:n)*6e-4; nmed=tr?ICE:AIR; nth=thr*M.alb; neeO=1.; }
+        if(rnd()<fro){ mode=1; M.alb=lch(.925,.018,215.); M.rough=.55; M.f0=.02; M.trans=.14; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; depth++; ev++; bool tr=rnd()<M.trans; nrd=cosDir(tr?-n:n); nro=hp+(tr?-n:n)*6e-4; nmed=tr?ICE:AIR; nth=thr*M.alb; neeO=1.; }
         else { float rg=mix(.055,.004,hwet); vec3 mn=normalize(nn+rg*gauss3()+(1.-hwet)*.030*vec3(vn(hp*40.),vn(hp*40.+9.),vn(hp*40.+19.))); if(dot(mn,rd)>-1e-3) mn=nn; float eta=ins?1./1.31:1.31; float Fr=frD(-dot(mn,rd),eta); 
           if(rnd()<Fr){ nrd=reflect(rd,mn); if(dot(nrd,nn)<0.) nrd=reflect(nrd,nn); nro=hp+nn*5e-4; } else { nrd=refract(rd,mn,1./eta); if(dot(nrd,nn)>0.) nrd=reflect(nrd,nn); nro=hp-nn*5e-4; nmed=ins?AIR:ICE; } nrd=normalize(nrd); if(!ins&&depth==0&&ev<3&&med==AIR){ nee=true; mode=4; } nspec=spec; ev++; if(ev>22){ ndone=true; L+=nth*AMB; } } }
       } else if(hid==PANEL){ if(!auxd){ auxd=true; A0=vec3(.9); N0=n; } if(inWin(hp,hm)){ vec3 e=panelE(hp,hm); if(depth==0&&ev==0||spec){ vec3 c=thr*e; if(hm<1.5&&dot(rd,SUND)>.9990) c+=thr*SUNC*28.; L+=ev==0?c:min(c,vec3(9)); } } ndone=true; }

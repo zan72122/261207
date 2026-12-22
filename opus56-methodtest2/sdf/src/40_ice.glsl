@@ -5,13 +5,15 @@ vec3 toUni(vec3 p){ p-=UO; float c=cos(UY),s=sin(UY); return vec3(c*p.x+s*p.z,p.
 vec3 fromUni(vec3 u){ u*=US; float c=cos(UY),s=sin(UY); return UO+vec3(c*u.x-s*u.z,u.y,s*u.x+c*u.z); }
 float gMelt;   // 0=彫りたての氷 1=溶けて水になりかけ
 float gFrost;  // 彫り跡の白い霜
+float gHorn;   // 角だけは霜のない澄んだ青い氷
+float gHd=1e3,gLash;   // 閉じたまぶたの線に入る青
 // 溶け具合: 触れた鼻先から、喉→胸→前脚→台座の右手前へ伝う道すじへの近さ
 float meltField(vec3 u){
   float d=seg(u,vec3(.99,1.20,.02),vec3(.80,.98,.04)).x-.07; d=min(d,seg(u,vec3(.80,.98,.04),vec3(.56,.55,.12)).x-.06); d=min(d,seg(u,vec3(.56,.55,.12),vec3(.70,.05,.28)).x-.13);
   d=min(d,seg(u,vec3(.70,.05,.28),vec3(.75,-.6,.45)).x-.24); d=min(d,seg(u,vec3(-1.05,.2,.30),vec3(-.95,-.3,.55)).x-.16);
   return smoothstep(.20,-.04,d+.05*vn(u*5.)); }
 float uniHead(vec3 h,out float fr){                       // 頭部: a=額から鼻先 b=顔の表側 z=左右
-  fr=0.; vec3 m=vec3(h.xy,abs(h.z));
+  fr=0.; gLash=0.; vec3 m=vec3(h.xy,abs(h.z));
   float d=ell(h-vec3(.085,-.005,0),vec3(.145,.108,.092));
   d=smin(d,ell(m-vec3(.150,-.082,.030),vec3(.128,.112,.052)),.05);
   d=smin(d,rcone(h*vec3(1,1,1.12),vec3(.14,.022,0),vec3(.47,-.006,0),.072,.047),.05);
@@ -24,8 +26,8 @@ float uniHead(vec3 h,out float fr){                       // 頭部: a=額から
   vec3 e=m-vec3(.150,.024,.078); e.xy=e.xy*rot2(-.10);
   // 触れられて安らいだ、閉じた目: まぶたのふくらみ、三日月形の線、下へ流れるまつ毛
   d=smax(d,-ell(e-vec3(.002,.020,.016),vec3(.040,.012,.018)),.022); d=smin(d,ell(e-vec3(0,-.002,-.004),vec3(.034,.026,.026)),.014);
-  { float yl=-.0125+11.*e.x*e.x-.10*e.x, v=e.y-yl, on=smoothstep(.037,.028,abs(e.x))*step(0.,e.z+.02); d+=on*.0042*exp(-pow(v/.0019,2.)); d-=on*.0022*exp(-pow((v-.0055)/.0035,2.)); 
-    float P=.0072,sx=e.x+v*(e.x*9.),t=(fract(sx/P+.5)-.5)*P; float ln=.0125; float lw=mix(.0016,.0005,sat(-v/ln)); float c=smoothstep(lw*1.6,lw*.4,abs(t))*smoothstep(-ln,-ln+.004,v)*smoothstep(.0005,-.0012,v); d-=on*c*.0030; }
+  { float yl=-.0125+11.*e.x*e.x-.10*e.x, v=e.y-yl, on=smoothstep(.037,.028,abs(e.x))*step(0.,e.z+.02); d+=on*.0075*exp(-pow(v/.0030,2.)); gLash=on*exp(-pow(v/.0044,2.)); d-=on*.0022*exp(-pow((v-.0055)/.0035,2.)); 
+    float P=.0086,sx=e.x+v*(e.x*9.),t=(fract(sx/P+.5)-.5)*P; float ln=.0150; float lw=mix(.0021,.0008,sat(-v/ln)); float c=smoothstep(lw*1.6,lw*.4,abs(t))*smoothstep(-ln,-ln+.004,v)*smoothstep(.0005,-.0012,v); d-=on*c*.0030; gLash=max(gLash,on*c); }
   // 耳: 先のとがった葉を凹ませる
   vec3 r=m-vec3(-.015,.090,.052); r.xy=r.xy*rot2(.30); r.yz=r.yz*rot2(-.22); float t=sat(r.y/.150); float w=.036*pow(sin(PI*pow(t,.65)*.97+.05),.75); float ea=length(vec3(r.x,min(r.y,0.)+max(r.y-.150,0.),r.z*1.25))-w; ea=smax(ea,-(length(vec3(r.x-.022,max(r.y-.12,0.),r.z*1.1-.006))-w*.88),.008); d=smin(d,ea*.7,.018);
   return d; }
@@ -44,13 +46,13 @@ float unicorn(vec3 u){                                    // 台座の上の模�
   float H=ell(u-vec3(-.72,.30,.250),vec3(.250,.250,.105)); H=smin(H,rcone(u,vec3(-.52,.24,.31),vec3(-.90,.090,.36),.092,.052),.06); H=smin(H,rcone(u,vec3(-.90,.085,.365),vec3(-.56,.050,.420),.048,.033),.03); H=smin(H,rcone(u,vec3(-.54,.048,.425),vec3(-.45,.036,.43),.034,.040),.02);
   d=smin(d,L,.05); d=smin(d,F,.05); d=smin(d,H,.05);
   { float zs=smoothstep(.08,.20,m.z); d+=zs*(.020*exp(-dot2((m-vec3(-.47,.42,.27))/vec3(.075,.16,.10)))+.016*exp(-dot2((m-vec3(.16,.40,.25))/vec3(.040,.17,.09)))-.010*exp(-dot2((m-vec3(.30,.56,.20))/vec3(.10,.09,.08)))+.0035*sin(m.x*46.+m.y*9.)*exp(-dot2((m-vec3(-.12,.38,.28))/vec3(.20,.13,.12)))); }   // 脇腹のくぼみ・肘の後ろ・肩・あばら
-  gFrost=0.;
+  gFrost=0.; gHd=1e3; gLash=0.;
   // 頭
   vec3 P=vec3(.735,1.335,0); vec2 ax=vec2(.743,-.669); vec3 w=u-P; vec3 h=vec3(dot(w.xy,ax),dot(w.xy,vec2(.669,.743)),u.z);
-  float bh=length(h-vec3(.25,0,0))-.36; if(bh<.10){ float fr; float hd=uniHead(h,fr); d=smin(d,hd,.045); }
+  float bh=length(h-vec3(.25,0,0))-.36; if(bh<.10){ float fr; float hd=uniHead(h,fr); gHd=hd; d=smin(d,hd,.045); }
   // 角: 螺旋の溝
   { vec3 c=h-vec3(.075,.085,0); vec3 A=normalize(vec3(-.12,1.,0)); float s=dot(c,A); vec3 o=c-A*s; float an=atan(o.z,dot(o,vec3(A.y,-A.x,0))); float R=mix(.0290,.0035,sat(s/.50)); 
-    float hr=length(o)-R-.0035*abs(sin(an*1.+s*78.))*sat(R*60.); hr=max(hr*.75,max(-s-.02,s-.50)); d=smin(d,hr,.010); }
+    float hr=length(o)-R-.0035*abs(sin(an*1.+s*78.))*sat(R*60.); hr=max(hr*.75,max(-s-.02,s-.50)); gHorn=smoothstep(.010,.0,hr-d); d=smin(d,hr,.010); }
   // たてがみ: うねる房を重ね、溶けるほど溝が浅くなる
   if(seg(u,vec3(-.02,.62,0),vec3(.66,1.32,0)).x-.34<d+.06){ float M=1e3; float gr=0.; for(int i=0;i<10;i++){ float f=float(i)/9.; float hs=h11(float(i)*3.7+1.); vec3 C=mix(mix(vec3(.02,.80,.0),vec3(.27,1.24,.0),f),vec3(.70,1.43,0.),f*f); 
         float side=(i%4==3)?-1.:1.; float ln=mix(.60,.36,f)*(.85+.3*hs); vec3 B=C+vec3(-.05-.05*hs,.045,.105*side); vec3 E=C+vec3(-.13+.09*(hs-.5),-ln,(.185+.03*hs)*side);
