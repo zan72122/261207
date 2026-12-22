@@ -102,10 +102,12 @@ def build(dens=1.0, seed=7):
     X, a1, g1 = clump(X, 170, .55, 1, pf(.14, .42)); T = norm(np.gradient(X, axis=1)); U, W = frames(T); ph = rr.uniform(0, 2 * np.pi, 170)[a1]; wl = np.where(tm, .080, rr.uniform(.085, .120, 170)[a1]); am = rr.uniform(.7, 1.3, 170)[a1]; amp = np.where(tm[:, None], .0075 * pf(.05, .13), .0060 * am[:, None] * pf(.10, .30)); th = 2 * np.pi * arc / wl[:, None] + ph[:, None]
     X = X + (U * (np.sin(th))[..., None] + W * (.75 * np.cos(th))[..., None]) * amp[..., None]
     X, a2, g2 = clump(X, 2200, .66, 2, pf(.05, .30) * (.55 + .45 * s[None])); ph = rr.uniform(0, 6.28, 2200)[a2]; th = 2 * np.pi * arc / .062 + ph[:, None]; X = X + (U * np.sin(th)[..., None] + W * np.cos(th)[..., None]) * (.0016 * pf(.05, .3))[..., None]
+    # 毛筋：1〜3mm の細束に寄せ、束の間に影の隙間を作る（これが無いと一画素に十数本が平均され、綿のように見える）
+    X, a3, g3 = clump(X, 11000, .78, 7, pf(.02, .16) * (1 - .35 * ss(.80, 1, s)[None]))
     # ほつれ：一本ごとのゆらぎ、数%は大きく外れる
-    k = np.arange(np_); nz = sum(a * np.sin(2 * np.pi * arc[..., None] / wv + rg.uniform(0, 6.28, (n, 1, 3))) for a, wv in ((.0011, .11), (.0006, .045), (.00025, .017))); wild = np.where(rg.uniform(0, 1, n) < .045, rg.uniform(2.5, 7, n), 1.0) * rg.uniform(.6, 1.2, n); X = X + nz * (wild[:, None] * pf(.012, .12))[..., None]
-    pushout(X, g, o, h, .0022); r0 = 4.0e-5 / np.sqrt(max(dens, .05)) ** .85; R = r0 * rg.uniform(.75, 1.2, n)[:, None] * (1 - .72 * ss(.75, 1, s)[None]) * (.55 + .45 * ss(0, .02, arc)); X[:, 0] = tr(p0 - n0 * .0008)
-    CP = np.concatenate([X, R[..., None]], -1).reshape(-1, 4); off = np.arange(n + 1) * np_; n1 = rg.normal(0, 1, n); lt = rr.normal(0, 1, 2200)[a2] * .6 + rr.normal(0, 1, 170)[a1] * .5
+    k = np.arange(np_); nz = sum(a * np.sin(2 * np.pi * arc[..., None] / wv + (rr.uniform(0, 6.28, (11000, 1, 3))[a3] if q_ == 0 else rg.uniform(0, 6.28, (n, 1, 3)))) for q_, a, wv in ((0, .0016, .10), (0, .0007, .041), (1, .00030, .085), (1, .00012, .021))); wild = np.where(rg.uniform(0, 1, n) < .045, rg.uniform(2.5, 7, n), 1.0) * rg.uniform(.6, 1.2, n); X = X + nz * (wild[:, None] * pf(.012, .12))[..., None]
+    pushout(X, g, o, h, .0022); r0 = 5.2e-5 / np.sqrt(max(dens, .05)) ** .85; R = r0 * rg.uniform(.75, 1.2, n)[:, None] * (1 - .72 * ss(.75, 1, s)[None]) * (.55 + .45 * ss(0, .02, arc)); X[:, 0] = tr(p0 - n0 * .0008)
+    CP = np.concatenate([X, R[..., None]], -1).reshape(-1, 4); off = np.arange(n + 1) * np_; n1 = rg.normal(0, 1, n); lt = rr.normal(0, 1, 2200)[a2] * .6 + rr.normal(0, 1, 170)[a1] * .5 + rr.normal(0, 1, 11000)[a3] * .95
     # 色：根元は深く、先と表面ほど日に褪せた蜂蜜色。房ごとに濃淡
     Lc = .655 + .035 * lt[:, None] + .018 * n1[:, None] + .085 * ss(.05, .9, s)[None] - .06 * (1 - ss(0, .05, arc)); Cc = .068 + .008 * ss(.1, .9, s)[None] + .004 * lt[:, None]; hh = 71 + 6 * s[None] + 2.0 * n1[:, None]; col = lch(np.clip(Lc, .3, .93), np.broadcast_to(Cc, Lc.shape), np.broadcast_to(hh, Lc.shape)).reshape(-1, 3)
     # 冠の三つ編み：耳の上から頭頂を越えて反対の耳上へ
