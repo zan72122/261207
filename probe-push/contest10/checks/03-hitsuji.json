@@ -1,0 +1,566 @@
+{
+ "file": "03-hitsuji",
+ "date": "2026-12-22T20:46:54.429Z",
+ "quick": false,
+ "pass": true,
+ "results": [
+  {
+   "viewport": "1366x1024",
+   "kind": "idle35s",
+   "errors": [],
+   "warnings": [
+    "[.WebGL-0x250c00395e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x250c00395e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x250c00395e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x250c00395e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+   ],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3299
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.4106
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3337
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.4099
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.4032
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3418
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.4087
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "brushed": 0,
+      "strokes": 0,
+      "pokes": 0,
+      "toys": 0,
+      "flowers": 0,
+      "sheepDone": 0,
+      "tufts": 0
+     },
+     "idle": {
+      "t": 0.63,
+      "headYaw": 1,
+      "cloudX": -23.652,
+      "wheel": -0.194,
+      "breath": 0.99661,
+      "wool": 1,
+      "stage": 0,
+      "balls": 0,
+      "level": 5,
+      "ms": 900
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "brushed": 0,
+      "strokes": 0,
+      "pokes": 0,
+      "toys": 0,
+      "flowers": 0,
+      "sheepDone": 0,
+      "tufts": 0
+     },
+     "idle": {
+      "t": 13.02,
+      "headYaw": 1.0045,
+      "cloudX": -16.84,
+      "wheel": -4.524,
+      "breath": 0.98859,
+      "wool": 1,
+      "stage": 0,
+      "balls": 0,
+      "level": 5,
+      "ms": 125
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1366x1024",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3277
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "brushed": 0,
+      "strokes": 0,
+      "pokes": 0,
+      "toys": 0,
+      "flowers": 0,
+      "sheepDone": 0,
+      "tufts": 0
+     },
+     "idle": {
+      "t": 0.75,
+      "headYaw": 1,
+      "cloudX": -23.586,
+      "wheel": -0.235,
+      "breath": 0.99586,
+      "wool": 1,
+      "stage": 0,
+      "balls": 0,
+      "level": 5,
+      "ms": 900
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "brushed": 0,
+      "strokes": 0,
+      "pokes": 0,
+      "toys": 0,
+      "flowers": 0,
+      "sheepDone": 0,
+      "tufts": 0
+     },
+     "idle": {
+      "t": 2.31,
+      "headYaw": 1,
+      "cloudX": -22.73,
+      "wheel": -0.776,
+      "breath": 1.00201,
+      "wool": 1,
+      "stage": 0,
+      "balls": 0,
+      "level": 5,
+      "ms": 110.7
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 647,
+       "y": 683
+      },
+      {
+       "x": 645,
+       "y": 436
+      },
+      {
+       "x": 645,
+       "y": 520
+      },
+      {
+       "x": 1158,
+       "y": 601
+      },
+      {
+       "x": 1197,
+       "y": 789
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 341,
+        "y": 683
+       },
+       {
+        "x": 857,
+        "y": 669
+       },
+       {
+        "x": 341,
+        "y": 705
+       },
+       {
+        "x": 857,
+        "y": 713
+       }
+      ],
+      [
+       {
+        "x": 328,
+        "y": 436
+       },
+       {
+        "x": 869,
+        "y": 422
+       },
+       {
+        "x": 328,
+        "y": 458
+       },
+       {
+        "x": 869,
+        "y": 466
+       }
+      ],
+      [
+       {
+        "x": 311,
+        "y": 520
+       },
+       {
+        "x": 881,
+        "y": 506
+       },
+       {
+        "x": 311,
+        "y": 542
+       },
+       {
+        "x": 881,
+        "y": 550
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 647,
+      "y": 683
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "brushed": 0.0155,
+     "strokes": 0,
+     "pokes": 1,
+     "toys": 0,
+     "flowers": 0,
+     "sheepDone": 0,
+     "tufts": 1
+    },
+    "tapDiff": 0.3231,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "brushed": 0.6359,
+     "strokes": 1,
+     "pokes": 2,
+     "toys": 0,
+     "flowers": 0,
+     "sheepDone": 0,
+     "tufts": 31
+    },
+    "dragDiff": 0.3744,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "brushed": 3.7309,
+     "strokes": 16,
+     "pokes": 21,
+     "toys": 8,
+     "flowers": 35,
+     "sheepDone": 3,
+     "tufts": 182
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "brushed": 4.5013,
+      "strokes": 23,
+      "pokes": 29,
+      "toys": 8,
+      "flowers": 40,
+      "sheepDone": 3,
+      "tufts": 223
+     },
+     "idle": {
+      "t": 74.39,
+      "headYaw": 1.128,
+      "cloudX": 16.917,
+      "wheel": -346.49,
+      "breath": 0.99177,
+      "wool": 0.473,
+      "stage": 0,
+      "balls": 9,
+      "level": 5,
+      "ms": 133.3
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1194x834",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.3444
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "brushed": 0,
+      "strokes": 0,
+      "pokes": 0,
+      "toys": 0,
+      "flowers": 0,
+      "sheepDone": 0,
+      "tufts": 0
+     },
+     "idle": {
+      "t": 0.87,
+      "headYaw": 1,
+      "cloudX": -23.52,
+      "wheel": -0.276,
+      "breath": 0.99695,
+      "wool": 1,
+      "stage": 0,
+      "balls": 0,
+      "level": 5,
+      "ms": 608.3
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "brushed": 0,
+      "strokes": 0,
+      "pokes": 0,
+      "toys": 0,
+      "flowers": 0,
+      "sheepDone": 0,
+      "tufts": 0
+     },
+     "idle": {
+      "t": 2.87,
+      "headYaw": 1,
+      "cloudX": -22.422,
+      "wheel": -0.972,
+      "breath": 0.99538,
+      "wool": 1,
+      "stage": 0,
+      "balls": 0,
+      "level": 5,
+      "ms": 98.6
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 542,
+       "y": 598
+      },
+      {
+       "x": 560,
+       "y": 355
+      },
+      {
+       "x": 562,
+       "y": 439
+      },
+      {
+       "x": 1012,
+       "y": 495
+      },
+      {
+       "x": 1046,
+       "y": 659
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 312,
+        "y": 598
+       },
+       {
+        "x": 716,
+        "y": 584
+       },
+       {
+        "x": 312,
+        "y": 620
+       },
+       {
+        "x": 716,
+        "y": 628
+       }
+      ],
+      [
+       {
+        "x": 293,
+        "y": 355
+       },
+       {
+        "x": 752,
+        "y": 341
+       },
+       {
+        "x": 293,
+        "y": 377
+       },
+       {
+        "x": 752,
+        "y": 385
+       }
+      ],
+      [
+       {
+        "x": 278,
+        "y": 439
+       },
+       {
+        "x": 759,
+        "y": 425
+       },
+       {
+        "x": 278,
+        "y": 461
+       },
+       {
+        "x": 759,
+        "y": 469
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 542,
+      "y": 598
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "brushed": 0.0225,
+     "strokes": 0,
+     "pokes": 1,
+     "toys": 0,
+     "flowers": 0,
+     "sheepDone": 0,
+     "tufts": 2
+    },
+    "tapDiff": 0.3241,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "brushed": 0.48,
+     "strokes": 1,
+     "pokes": 2,
+     "toys": 0,
+     "flowers": 0,
+     "sheepDone": 0,
+     "tufts": 24
+    },
+    "dragDiff": 0.344,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "brushed": 2.852,
+     "strokes": 15,
+     "pokes": 24,
+     "toys": 7,
+     "flowers": 36,
+     "sheepDone": 2,
+     "tufts": 143
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "brushed": 3.1332,
+      "strokes": 18,
+      "pokes": 25,
+      "toys": 11,
+      "flowers": 43,
+      "sheepDone": 2,
+      "tufts": 157
+     },
+     "idle": {
+      "t": 74.66,
+      "headYaw": 0.7872,
+      "cloudX": 17.064,
+      "wheel": -290.46,
+      "breath": 0.99884,
+      "wool": 0.6182,
+      "stage": 0,
+      "balls": 8,
+      "level": 5,
+      "ms": 100
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  }
+ ]
+}

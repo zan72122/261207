@@ -1,0 +1,878 @@
+{
+ "file": "09-moufu",
+ "date": "2026-12-22T20:36:47.173Z",
+ "quick": false,
+ "pass": true,
+ "results": [
+  {
+   "viewport": "1366x1024",
+   "kind": "idle35s",
+   "errors": [],
+   "warnings": [
+    "[.WebGL-0x1dc003bde00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x1dc003bde00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x1dc003bde00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x1dc003bde00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+   ],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.5821
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.5624
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.5292
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.531
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.563
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.5833
+     },
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.5628
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "touch": 0,
+      "ripple": 0,
+      "tickle": 0,
+      "dragged": 0,
+      "baa": 0,
+      "tucked": 0,
+      "night": 0,
+      "sky": 0,
+      "lamp": 0,
+      "pompom": 0,
+      "dream": 0
+     },
+     "idle": {
+      "moonX": -2.287,
+      "curtain": -0.473,
+      "blanketY": 1.232,
+      "friendsX": [
+       -1.122,
+       0,
+       1.55
+      ],
+      "friendsTilt": [
+       -0.021,
+       -0.054,
+       0.044
+      ],
+      "clock": 1.116
+     },
+     "info": {
+      "phase": "play",
+      "t": 1.116,
+      "round": 0,
+      "q": 4,
+      "pr": 0.8,
+      "resets": 0,
+      "calls": 51,
+      "tris": 147788,
+      "geos": 51,
+      "tex": 16,
+      "an": [
+       [
+        "bunny",
+        "hide",
+        0,
+        1,
+        false,
+        "open"
+       ],
+       [
+        "bear",
+        "sit",
+        0,
+        0,
+        false,
+        "open"
+       ],
+       [
+        "cat",
+        "sit",
+        0.078,
+        0,
+        false,
+        "open"
+       ]
+      ]
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "touch": 0,
+      "ripple": 0,
+      "tickle": 0,
+      "dragged": 0,
+      "baa": 0,
+      "tucked": 0,
+      "night": 0,
+      "sky": 0,
+      "lamp": 0,
+      "pompom": 0,
+      "dream": 0
+     },
+     "idle": {
+      "moonX": -1.754,
+      "curtain": -0.615,
+      "blanketY": 0.699,
+      "friendsX": [
+       -1.373,
+       0,
+       1.55
+      ],
+      "friendsTilt": [
+       -0.091,
+       0.027,
+       0.077
+      ],
+      "clock": 20.816
+     },
+     "info": {
+      "phase": "play",
+      "t": 20.816,
+      "round": 0,
+      "q": 4,
+      "pr": 0.8,
+      "resets": 0,
+      "calls": 50,
+      "tris": 146860,
+      "geos": 58,
+      "tex": 16,
+      "an": [
+       [
+        "bunny",
+        "hide",
+        0,
+        0.03,
+        false,
+        "open"
+       ],
+       [
+        "bear",
+        "sit",
+        0,
+        0,
+        false,
+        "open"
+       ],
+       [
+        "cat",
+        "sit",
+        0,
+        0,
+        false,
+        "open"
+       ]
+      ]
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1366x1024",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.5822
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "touch": 0,
+      "ripple": 0,
+      "tickle": 0,
+      "dragged": 0,
+      "baa": 0,
+      "tucked": 0,
+      "night": 0,
+      "sky": 0,
+      "lamp": 0,
+      "pompom": 0,
+      "dream": 0
+     },
+     "idle": {
+      "moonX": -2.284,
+      "curtain": -0.477,
+      "blanketY": 1.174,
+      "friendsX": [
+       -1.126,
+       0,
+       1.55
+      ],
+      "friendsTilt": [
+       -0.009,
+       0.073,
+       0.077
+      ],
+      "clock": 1.216
+     },
+     "info": {
+      "phase": "play",
+      "t": 1.216,
+      "round": 0,
+      "q": 4,
+      "pr": 0.8,
+      "resets": 0,
+      "calls": 85,
+      "tris": 266158,
+      "geos": 51,
+      "tex": 17,
+      "an": [
+       [
+        "bunny",
+        "hide",
+        0,
+        1,
+        false,
+        "open"
+       ],
+       [
+        "bear",
+        "sit",
+        0,
+        0,
+        false,
+        "open"
+       ],
+       [
+        "cat",
+        "sit",
+        0.068,
+        0,
+        false,
+        "open"
+       ]
+      ]
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "touch": 0,
+      "ripple": 0,
+      "tickle": 0,
+      "dragged": 0,
+      "baa": 0,
+      "tucked": 0,
+      "night": 0,
+      "sky": 0,
+      "lamp": 0,
+      "pompom": 0,
+      "dream": 0
+     },
+     "idle": {
+      "moonX": -2.179,
+      "curtain": -0.605,
+      "blanketY": 0.917,
+      "friendsX": [
+       -1.375,
+       0,
+       1.55
+      ],
+      "friendsTilt": [
+       -0.097,
+       -0.077,
+       -0.072
+      ],
+      "clock": 4.116
+     },
+     "info": {
+      "phase": "play",
+      "t": 4.116,
+      "round": 0,
+      "q": 4,
+      "pr": 0.8,
+      "resets": 0,
+      "calls": 52,
+      "tris": 150676,
+      "geos": 55,
+      "tex": 17,
+      "an": [
+       [
+        "bunny",
+        "hide",
+        0,
+        1,
+        false,
+        "open"
+       ],
+       [
+        "bear",
+        "sit",
+        0,
+        0,
+        false,
+        "open"
+       ],
+       [
+        "cat",
+        "sit",
+        0,
+        0,
+        false,
+        "open"
+       ]
+      ]
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 675,
+       "y": 679
+      },
+      {
+       "x": 677,
+       "y": 328
+      },
+      {
+       "x": 900,
+       "y": 329
+      },
+      {
+       "x": 482,
+       "y": 102
+      },
+      {
+       "x": 1173,
+       "y": 263
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 789,
+        "y": 466
+       },
+       {
+        "x": 777.5,
+        "y": 369.5
+       },
+       {
+        "x": 766,
+        "y": 313
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 692,
+      "y": 682
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "touch": 1,
+     "ripple": 1,
+     "tickle": 0,
+     "dragged": 0,
+     "baa": 0,
+     "tucked": 0,
+     "night": 0,
+     "sky": 0,
+     "lamp": 0,
+     "pompom": 0,
+     "dream": 0
+    },
+    "tapDiff": 0.5676,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "touch": 2,
+     "ripple": 1,
+     "tickle": 0,
+     "dragged": 1.2,
+     "baa": 1,
+     "tucked": 0,
+     "night": 0,
+     "sky": 0,
+     "lamp": 0,
+     "pompom": 0,
+     "dream": 0
+    },
+    "dragDiff": 0.6936,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "touch": 38,
+     "ripple": 12,
+     "tickle": 6,
+     "dragged": 52.47,
+     "baa": 19,
+     "tucked": 14,
+     "night": 0,
+     "sky": 3,
+     "lamp": 1,
+     "pompom": 7,
+     "dream": 0
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "touch": 45,
+      "ripple": 14,
+      "tickle": 6,
+      "dragged": 54.56,
+      "baa": 21,
+      "tucked": 16,
+      "night": 1,
+      "sky": 3,
+      "lamp": 1,
+      "pompom": 11,
+      "dream": 0
+     },
+     "idle": {
+      "moonX": -0.076,
+      "curtain": -0.566,
+      "blanketY": 0.968,
+      "friendsX": [
+       -1.55,
+       0,
+       1.55
+      ],
+      "friendsTilt": [
+       0.185,
+       -0.509,
+       -0.206
+      ],
+      "clock": 151.816
+     },
+     "info": {
+      "phase": "dream",
+      "t": 1.2,
+      "round": 0,
+      "q": 4,
+      "pr": 0.8,
+      "resets": 0,
+      "calls": 95,
+      "tris": 328030,
+      "geos": 68,
+      "tex": 17,
+      "an": [
+       [
+        "bunny",
+        "lie",
+        1,
+        0.003,
+        true,
+        "shut"
+       ],
+       [
+        "bear",
+        "lie",
+        1,
+        0,
+        true,
+        "shut"
+       ],
+       [
+        "cat",
+        "lie",
+        1,
+        0.007,
+        true,
+        "shut"
+       ]
+      ]
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  },
+  {
+   "viewport": "1194x834",
+   "kind": "play",
+   "errors": [],
+   "warnings": [],
+   "requests": [],
+   "checks": {
+    "hook": true,
+    "idleStateMoves": true,
+    "idlePixelsMove": true,
+    "idleDoesNotPlay": true,
+    "tapChanges": true,
+    "dragChanges": true,
+    "aliveAfterMonkey": true,
+    "noText": true,
+    "noErrors": true,
+    "noRequests": true
+   },
+   "info": {
+    "idleSamples": [
+     {
+      "idleChanged": true,
+      "playSame": true,
+      "px": 0.5409
+     }
+    ],
+    "stateStart": {
+     "play": {
+      "touch": 0,
+      "ripple": 0,
+      "tickle": 0,
+      "dragged": 0,
+      "baa": 0,
+      "tucked": 0,
+      "night": 0,
+      "sky": 0,
+      "lamp": 0,
+      "pompom": 0,
+      "dream": 0
+     },
+     "idle": {
+      "moonX": -2.28,
+      "curtain": -0.485,
+      "blanketY": 1.089,
+      "friendsX": [
+       -1.36,
+       0,
+       1.55
+      ],
+      "friendsTilt": [
+       0.084,
+       0.076,
+       0.077
+      ],
+      "clock": 1.316
+     },
+     "info": {
+      "phase": "play",
+      "t": 1.316,
+      "round": 0,
+      "q": 0,
+      "pr": 1,
+      "resets": 0,
+      "calls": 51,
+      "tris": 147788,
+      "geos": 51,
+      "tex": 16,
+      "an": [
+       [
+        "bunny",
+        "hide",
+        0,
+        1,
+        false,
+        "open"
+       ],
+       [
+        "bear",
+        "sit",
+        0,
+        0,
+        false,
+        "open"
+       ],
+       [
+        "cat",
+        "sit",
+        0.028,
+        0,
+        false,
+        "open"
+       ]
+      ]
+     }
+    },
+    "stateIdleEnd": {
+     "play": {
+      "touch": 0,
+      "ripple": 0,
+      "tickle": 0,
+      "dragged": 0,
+      "baa": 0,
+      "tucked": 0,
+      "night": 0,
+      "sky": 0,
+      "lamp": 0,
+      "pompom": 0,
+      "dream": 0
+     },
+     "idle": {
+      "moonX": -2.19,
+      "curtain": -0.66,
+      "blanketY": 0.903,
+      "friendsX": [
+       -1.123,
+       0,
+       1.55
+      ],
+      "friendsTilt": [
+       0.093,
+       -0.062,
+       -0.058
+      ],
+      "clock": 3.816
+     },
+     "info": {
+      "phase": "play",
+      "t": 3.816,
+      "round": 0,
+      "q": 0,
+      "pr": 1,
+      "resets": 0,
+      "calls": 52,
+      "tris": 150676,
+      "geos": 55,
+      "tex": 16,
+      "an": [
+       [
+        "bunny",
+        "hide",
+        0,
+        1,
+        false,
+        "open"
+       ],
+       [
+        "bear",
+        "sit",
+        0,
+        0,
+        false,
+        "open"
+       ],
+       [
+        "cat",
+        "sit",
+        0,
+        0,
+        false,
+        "open"
+       ]
+      ]
+     }
+    },
+    "hints0": {
+     "tap": [
+      {
+       "x": 604,
+       "y": 545
+      },
+      {
+       "x": 592,
+       "y": 267
+      },
+      {
+       "x": 774,
+       "y": 268
+      },
+      {
+       "x": 432,
+       "y": 83
+      },
+      {
+       "x": 996,
+       "y": 214
+      }
+     ],
+     "drag": [
+      [
+       {
+        "x": 682,
+        "y": 408
+       },
+       {
+        "x": 673.5,
+        "y": 311.5
+       },
+       {
+        "x": 665,
+        "y": 255
+       }
+      ]
+     ]
+    },
+    "tapPx": [
+     {
+      "x": 590,
+      "y": 548
+     }
+    ],
+    "tapNeeded": 1,
+    "playAfterTap": {
+     "touch": 1,
+     "ripple": 1,
+     "tickle": 0,
+     "dragged": 0,
+     "baa": 0,
+     "tucked": 0,
+     "night": 0,
+     "sky": 0,
+     "lamp": 0,
+     "pompom": 0,
+     "dream": 0
+    },
+    "tapDiff": 0.5735,
+    "dragNeeded": 1,
+    "playAfterDrag": {
+     "touch": 2,
+     "ripple": 1,
+     "tickle": 0,
+     "dragged": 1.2,
+     "baa": 1,
+     "tucked": 0,
+     "night": 0,
+     "sky": 0,
+     "lamp": 0,
+     "pompom": 0,
+     "dream": 0
+    },
+    "dragDiff": 0.6571,
+    "blindTapChanged": "12/12",
+    "blindDragChanged": "6/6",
+    "playAfterLong": {
+     "touch": 38,
+     "ripple": 10,
+     "tickle": 5,
+     "dragged": 53.23,
+     "baa": 26,
+     "tucked": 17,
+     "night": 0,
+     "sky": 3,
+     "lamp": 3,
+     "pompom": 5,
+     "dream": 0
+    },
+    "playSettles": true,
+    "stateEnd": {
+     "play": {
+      "touch": 42,
+      "ripple": 10,
+      "tickle": 6,
+      "dragged": 64.36,
+      "baa": 27,
+      "tucked": 18,
+      "night": 0,
+      "sky": 3,
+      "lamp": 3,
+      "pompom": 7,
+      "dream": 0
+     },
+     "idle": {
+      "moonX": -1.891,
+      "curtain": -0.57,
+      "blanketY": 2.006,
+      "friendsX": [
+       -1.55,
+       0,
+       1.55
+      ],
+      "friendsTilt": [
+       0.002,
+       -0.003,
+       0.002
+      ],
+      "clock": 163.416
+     },
+     "info": {
+      "phase": "play",
+      "t": 163.416,
+      "round": 0,
+      "q": 4,
+      "pr": 0.8,
+      "resets": 0,
+      "calls": 51,
+      "tris": 149748,
+      "geos": 67,
+      "tex": 17,
+      "an": [
+       [
+        "bunny",
+        "sit",
+        0,
+        0,
+        false,
+        "open"
+       ],
+       [
+        "bear",
+        "sit",
+        0,
+        0,
+        false,
+        "open"
+       ],
+       [
+        "cat",
+        "sit",
+        0,
+        0,
+        false,
+        "open"
+       ]
+      ]
+     }
+    },
+    "text": {
+     "canvas": [],
+     "dom": "",
+     "svg": ""
+    }
+   },
+   "pass": true
+  }
+ ]
+}
