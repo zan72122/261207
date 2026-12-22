@@ -7,8 +7,8 @@
 
 | 項目 | 資料の値 | この作品 | 出典 |
 |---|---|---|---|
-| 目の横幅（瞼裂長） | 二重の若い女性で平均 25.5 mm。ほかの集団では約 22.7〜26 mm | 26.5 mm | [韓国人女性の計測](https://doaj.org/article/d576e8226be94335b9aec6816f27c8f6)、[PMC10371930](https://pmc.ncbi.nlm.nih.gov/articles/PMC10371930)、[PubMed 10365046](https://pubmed.ncbi.nlm.nih.gov/10365046/) |
-| 目の開き（瞼裂高） | 二重の若い女性で平均 9.9 mm。ほかの集団では約 8.6〜11.9 mm | 9.7 mm | 同上、[PMC5586704](https://pmc.ncbi.nlm.nih.gov/articles/PMC5586704)、[PMC3730197](https://pmc.ncbi.nlm.nih.gov/articles/PMC3730197) |
+| 目の横幅（瞼裂長） | 二重の若い女性で平均 25.5 mm。ほかの集団では約 22.7〜26 mm | 27.0 mm | [韓国人女性の計測](https://doaj.org/article/d576e8226be94335b9aec6816f27c8f6)、[PMC10371930](https://pmc.ncbi.nlm.nih.gov/articles/PMC10371930)、[PubMed 10365046](https://pubmed.ncbi.nlm.nih.gov/10365046/) |
+| 目の開き（瞼裂高） | 二重の若い女性で平均 9.9 mm。ほかの集団では約 8.6〜11.9 mm | 11.2 mm（見上げる表情なので範囲の上側） | 同上、[PMC5586704](https://pmc.ncbi.nlm.nih.gov/articles/PMC5586704)、[PMC3730197](https://pmc.ncbi.nlm.nih.gov/articles/PMC3730197) |
 | 二重の線の高さ | 集団により約 4〜8 mm。美容外科の設計値は約 7 mm 以下 | まつ毛の上 3.0（目頭側）〜8.2 mm（最も高い所） | [上まぶたの溝の比較](https://doaj.org/article/8827b095cb124a9784f9dbc3d8e6c2f7)、[PRS Global Open 2024](https://doaj.org/article/c7081e0edcfa43d5b86802cc9e2a27d9) |
 | まつ毛 | 上 90〜160 本・8〜12 mm、下 75〜80 本・5〜8 mm、太さ約 0.06〜0.07 mm | 上 約 190 本・3〜9 mm、下 75 本・2〜5 mm、上は太さ 0.12〜0.16 mm（マスカラを塗った想定で太くした） | [PubMed 17107385](https://pubmed.ncbi.nlm.nih.gov/17107385/)、[NCBI Bookshelf NBK537278](https://www.ncbi.nlm.nih.gov/books/NBK537278/)、[Wikipedia: Eyelash](https://en.wikipedia.org/wiki/Eyelash) |
 

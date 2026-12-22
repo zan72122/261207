@@ -9,7 +9,7 @@ static float isleH(float x,float z){float h=-7;
   h=std::max(h,mix(-7.f,13.f,smooth(.0f,.17f,ell(x,z,0,-5.0f,15.6f,9.2f,.07f,.10f))));
   h=std::max(h,mix(-7.f,3.0f,smooth(.0f,.22f,ell(x,z,47,15,7.6f,6.6f,.16f,.13f))));   // lighthouse isle
   h=std::max(h,mix(-7.f,3.8f,smooth(.0f,.20f,ell(x,z,-45,8,9.5f,7.5f,.16f,.11f))));  // windmill isle
-  for(auto&q:{vec4(38,-6,3.2f,1.3f),vec4(-30,25,2.6f,1.0f),vec4(22,27,2.2f,.8f),vec4(-58,-3,3.4f,1.5f),vec4(56,3,2.4f,.9f)})h=std::max(h,mix(-7.f,q.w,smooth(.0f,.6f,ell(x,z,q.x,q.y,q.z,q.z*.8f,.3f,.3f))));
+  for(auto&q:{vec4(38,-6,3.2f,1.3f),vec4(-30,25,2.6f,1.0f),vec4(22,27,2.2f,.8f),vec4(-58,-3,3.4f,1.5f)})h=std::max(h,mix(-7.f,q.w,smooth(.0f,.6f,ell(x,z,q.x,q.y,q.z,q.z*.8f,.3f,.3f))));
   return h+.22f*noise({x*.35f,1,z*.35f})*(h>-2?1:0);}
 static float isleSDF(vec3 p){float h=isleH(p.x,p.z),e=.25f;float gx=(isleH(p.x+e,p.z)-isleH(p.x-e,p.z))/(2*e),gz=(isleH(p.x,p.z+e)-isleH(p.x,p.z-e))/(2*e);float g=std::sqrt(1+gx*gx+gz*gz);float d=(p.y-h)/g;float cl=smooth(1.2f,2.6f,g);d+=cl*(.55f*ridged(p*vec3(.35f,.55f,.35f),3)-.30f+.16f*noise(p*vec3(1.3f,2.2f,1.3f)));return d;}
 static const float ST[3][3]={{.52f,.105f,264},{.60f,.130f,28},{.60f,.085f,196}}; // roof colours: castle periwinkle, town coral, harbour teal
@@ -66,7 +66,7 @@ struct Bld{World&w;Kit st,pt;Mesh glow;int oTile=-1;Rng r{31};
 };
 void buildKingdom(World&w){Scene&S=w.s;flowerKit(w);mats(w);Bld B{w};Rng r(5);
   {Mesh t=gridMesh(6,6,[](float u,float v){float x=(u-.5f),y=v;float w=y<.45f?std::sqrt(std::max(0.f,1-sqr((.45f-y)/.45f))):1;w=std::max(w,.06f);return vec3(x*w*1.02f,y-.42f,.06f+.05f*(1-4*x*x)-.05f*y);});Mesh b=t;for(auto&p:b.P)p.z-=.07f;for(auto&f:b.F)std::swap(f[1],f[2]);b.normals();t.append(b);B.oTile=S.object({Scene::G(t,w.mKRoof)});} // roof scale
-  S.add(cached("isle5",[&]{Mesh m=meshSDF(isleSDF,{-64,-3.5f,-22},{64,17,32},gDetail<.8f?.42f:.20f,4.5f);Mesh o;o.append(m,KX);return o;}),w.mRock);
+  S.add(cached("isle6",[&]{Mesh m=meshSDF(isleSDF,{-64,-3.5f,-22},{64,17,32},gDetail<.8f?.42f:.20f,4.5f);Mesh o;o.append(m,KX);return o;}),w.mRock);
   const float M=13.f,T1=7.6f,T0=3.2f;
   // ---- castle on the rock
   B.hall(xfT({0,M,-6.5f}),13.5f,8.6f,12.5f,7.5f,0,0);                                            // palas

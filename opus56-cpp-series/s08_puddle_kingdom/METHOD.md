@@ -14,7 +14,7 @@
 |---|---|---|
 | プリンセスの体 | MakeHuman（CC0）の基礎メッシュ＋モーフ → 骨格 IK で姿勢 → Catmull-Clark 細分 | `human.cpp` `princess.cpp` `data/face_shape.txt` |
 | 顔 | 大人の骨格を基準にした約 40 個のモーフ配合。二重の線は細分後に法線方向へ起伏を加える | `princess.cpp` |
-| 目 | 強膜・くぼんだ虹彩・屈折する角膜を別々の立体で作る。虹彩は繊維・巻縮輪・周縁輪を数式で描く | `princess.cpp` |
+| 目 | 強膜・くぼんだ虹彩・屈折する角膜を別々の立体で作る。虹彩は繊維・巻縮輪・周縁輪を数式で描く。瞳は視線より 4.5 度外へ向け（カッパ角）、寄り目に見えないようにする | `princess.cpp` |
 | まつ毛・眉 | 1 本ずつ曲線で植える。まつ毛は 2〜4 本の小束、眉は太い毛と細い毛の 2 層 | `princess.cpp` |
 | 髪 | 頭の距離場に沿って約 10.5 万本を梳かし、束 → 小束 → 毛の 3 段でまとめる。三つ編みと前髪は別に作る | `hair.cpp` |
 | ドレス | 布シミュレーション（XPBD）。左手がつまむ所を実際に持ち上げて垂らす。花の刺繍は立体 | `dress.cpp` `ornaments.cpp` |
@@ -56,6 +56,10 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
 ```
 
 ```bash
+scripts/look_finals.sh portrait full princess ripple kingdom eyes
+```
+
+```bash
 scripts/render_finals.sh
 ```
 
@@ -63,6 +67,7 @@ scripts/render_finals.sh
 python3 scripts/audit_colors.py
 ```
 
-下見は `./build/puddle --shot full --detail .5 --scale .5 --spp 8 --out wip/look` で 30 秒前後。
+`look_finals.sh` は本番と同じ形状での粗い確認用、`render_finals.sh` が本番（4 コアで 1 枚 6〜15 分）。
+手早い下見は `./build/puddle --shot full --detail .5 --scale .5 --spp 8 --out wip/look` で 30 秒前後。
 カットの名前は `full` `princess` `portrait` `ripple` `kingdom` `eyes`。
 顔の配合は `data/face_shape.txt` を書き換えるだけで試せる（再コンパイル不要）。

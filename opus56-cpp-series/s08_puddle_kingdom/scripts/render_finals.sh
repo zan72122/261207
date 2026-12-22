@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Final frames (CPU only; about 10-30 min each on 4 cores). Usage: scripts/render_finals.sh [shot ...]
+# Final frames (CPU only; about 6-15 min each on 4 cores). Usage: scripts/render_finals.sh [shot ...]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 B=./build/puddle; mkdir -p wip shots cache
