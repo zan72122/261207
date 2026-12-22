@@ -180,53 +180,58 @@ pub fn Leaves(comptime s: Spec) type {
 
 // ---------------- 草 ----------------
 /// 岸辺の草むら。1行 = 1枚の葉(先が尖る実体の帯)
-pub const Grass = struct {
-    pub const blades = 26000;
-    const NV = 6;
-    pub const nu = 3;
-    pub const nv = blades * NV;
-    pub const block = NV;
-    pub fn f(comptime T: type, u: T, v: T) Out(T) {
-        const row = @floor(v * sp(T, @as(f32, nv - 1)) + sp(T, 0.5));
-        const k = @floor((row + sp(T, 0.01)) * sp(T, 1.0 / @as(f32, NV)));
-        const t = (row - k * sp(T, NV)) * sp(T, 1.0 / @as(f32, NV - 1));
-        const U = vm.Like(T, u32);
-        const I = vm.Like(T, i32);
-        const ii: I = @intFromFloat(k);
-        const h1 = vm.hash(T, @as(U, @bitCast(ii)));
-        const h2 = vm.hash(T, h1);
-        const h3 = vm.hash(T, h2);
-        const h4 = vm.hash(T, h3);
-        const h5 = vm.hash(T, h4);
-        const h6 = vm.hash(T, h5);
-        // 流れの両岸に沿って生やす
-        const st = vm.rnd01(T, h1) * sp(T, 8.6);
-        const c0 = arch.along(T, st);
-        const c1 = arch.along(T, st + sp(T, 0.05));
-        const tx = c1.x - c0.x;
-        const tz = c1.z - c0.z;
-        const il = sp(T, 1) / @sqrt(tx * tx + tz * tz + sp(T, 1e-6));
-        const o1 = vm.rnd01(T, h2) * sp(T, 2) - sp(T, 1);
-        const oo = c0.r - sp(T, 4) + @abs(o1) * @sqrt(@abs(o1)) * sp(T, 30);
-        const side = vm.sel(o1 < sp(T, 0), sp(T, -1), sp(T, 1));
-        const x = c0.x - tz * il * oo * side;
-        const z = c0.z + tx * il * oo * side;
-        const d = arch.shore(T, x, z);
-        const p1 = vm.exp(-@max(d - sp(T, 6), sp(T, 0)) * sp(T, 0.10)) * vm.smooth(-0.8, 0.8, d);
-        const bk = arch.bankK(T, x, z);
-        const tuft = sp(T, 0.62) + sp(T, 0.6) * vm.vnoise(T, P(T).init(x * sp(T, 0.16), sp(T, 0), z * sp(T, 0.16)), 631);
-        const live = vm.sel(vm.rnd01(T, h3) < p1 * bk * tuft, sp(T, 1), sp(T, 0));
-        const H = live * (sp(T, 2.8) + vm.rnd01(T, h4) * vm.rnd01(T, h4) * sp(T, 8.5)) * (sp(T, 0.35) + tuft);
-        const az = vm.rnd01(T, h5) * sp(T, 2 * pi);
-        const lean = sp(T, 0.25) + vm.rnd01(T, h6) * sp(T, 0.75);
-        const across = u * sp(T, 2) - sp(T, 1);
-        const w = sp(T, 0.19) * live * (sp(T, 1) - t * t) * across;
-        const bx = t * t * H * lean;
-        const by = t * H * (sp(T, 1) - t * lean * sp(T, 0.30)) - sp(T, 0.5) * live + (live - sp(T, 1)) * sp(T, 9) + @abs(across) * live * sp(T, 0.03);
-        const y0 = arch.floorY(T, x, z);
-        return .{ .p = P(T).init(x + bx * vm.cos(az) - w * vm.sin(az), y0 + by, z + bx * vm.sin(az) + w * vm.cos(az)), .a = .{ across, t } };
-    }
-};
+/// 草は 46.8 万頂点あり、1 つのコンパイル単位で焼くと Sema が 16GB を使い切る。
+/// 値が捨てられるのはコンパイル単位の終わりなので、焼き器を3つに割ってメモリを割る。
+pub const grass_parts = 3;
+pub fn Grass(comptime part: comptime_int) type {
+    return struct {
+        pub const blades = 26001 / grass_parts;
+        const NV = 6;
+        pub const nu = 3;
+        pub const nv = blades * NV;
+        pub const block = NV;
+        pub fn f(comptime T: type, u: T, v: T) Out(T) {
+            const row = @floor(v * sp(T, @as(f32, nv - 1)) + sp(T, 0.5));
+            const k = @floor((row + sp(T, 0.01)) * sp(T, 1.0 / @as(f32, NV)));
+            const t = (row - k * sp(T, NV)) * sp(T, 1.0 / @as(f32, NV - 1));
+            const U = vm.Like(T, u32);
+            const I = vm.Like(T, i32);
+            const ii: I = @intFromFloat(k + sp(T, part * blades));
+            const h1 = vm.hash(T, @as(U, @bitCast(ii)));
+            const h2 = vm.hash(T, h1);
+            const h3 = vm.hash(T, h2);
+            const h4 = vm.hash(T, h3);
+            const h5 = vm.hash(T, h4);
+            const h6 = vm.hash(T, h5);
+            // 流れの両岸に沿って生やす
+            const st = vm.rnd01(T, h1) * sp(T, 8.6);
+            const c0 = arch.along(T, st);
+            const c1 = arch.along(T, st + sp(T, 0.05));
+            const tx = c1.x - c0.x;
+            const tz = c1.z - c0.z;
+            const il = sp(T, 1) / @sqrt(tx * tx + tz * tz + sp(T, 1e-6));
+            const o1 = vm.rnd01(T, h2) * sp(T, 2) - sp(T, 1);
+            const oo = c0.r - sp(T, 4) + @abs(o1) * @sqrt(@abs(o1)) * sp(T, 30);
+            const side = vm.sel(o1 < sp(T, 0), sp(T, -1), sp(T, 1));
+            const x = c0.x - tz * il * oo * side;
+            const z = c0.z + tx * il * oo * side;
+            const d = arch.shore(T, x, z);
+            const p1 = vm.exp(-@max(d - sp(T, 6), sp(T, 0)) * sp(T, 0.10)) * vm.smooth(-0.8, 0.8, d);
+            const bk = arch.bankK(T, x, z);
+            const tuft = sp(T, 0.62) + sp(T, 0.6) * vm.vnoise(T, P(T).init(x * sp(T, 0.16), sp(T, 0), z * sp(T, 0.16)), 631);
+            const live = vm.sel(vm.rnd01(T, h3) < p1 * bk * tuft, sp(T, 1), sp(T, 0));
+            const H = live * (sp(T, 2.8) + vm.rnd01(T, h4) * vm.rnd01(T, h4) * sp(T, 8.5)) * (sp(T, 0.35) + tuft);
+            const az = vm.rnd01(T, h5) * sp(T, 2 * pi);
+            const lean = sp(T, 0.25) + vm.rnd01(T, h6) * sp(T, 0.75);
+            const across = u * sp(T, 2) - sp(T, 1);
+            const w = sp(T, 0.19) * live * (sp(T, 1) - t * t) * across;
+            const bx = t * t * H * lean;
+            const by = t * H * (sp(T, 1) - t * lean * sp(T, 0.30)) - sp(T, 0.5) * live + (live - sp(T, 1)) * sp(T, 9) + @abs(across) * live * sp(T, 0.03);
+            const y0 = arch.floorY(T, x, z);
+            return .{ .p = P(T).init(x + bx * vm.cos(az) - w * vm.sin(az), y0 + by, z + bx * vm.sin(az) + w * vm.cos(az)), .a = .{ across, t } };
+        }
+    };
+}
 
 // ---------------- 散布 ----------------
 pub const Plant = struct { sp: u8, x: f32, y: f32, z: f32, yaw: f32, s: f32, tint: [3]f32, seed: f32, lean: f32 };

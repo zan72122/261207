@@ -136,7 +136,9 @@ const chandelier = blk: {
     var r: []const Item = &.{
         .{ .file = "chandelier", .mat = .ice_clear, .m = base },
         .{ .file = "chain", .mat = .silver, .m = base },
-        .{ .file = "grass", .mat = .leaf, .seed = 0.6 },
+        .{ .file = "grass0", .mat = .leaf, .seed = 0.6 },
+        .{ .file = "grass1", .mat = .leaf, .seed = 0.6 },
+        .{ .file = "grass2", .mat = .leaf, .seed = 0.6 },
     };
     for (lay.lamps) |l| r = r ++ .{
         Item{ .file = "flame", .mat = .candle, .m = at(l[0], l[1], l[2]) },

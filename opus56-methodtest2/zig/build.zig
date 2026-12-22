@@ -3,7 +3,7 @@
 //!   zig build -Dembed    … ネイティブで焼いたデータを同梱(同梱だけの検証用)
 //!   zig build -Dfinal    … 最終版(格子は Sema が評価、全データを @embedFile で実行ファイルに同梱)
 const std = @import("std");
-const objs = [_][]const u8{ "head", "body", "eyes", "cornea", "lash", "brow", "hair", "unicorn", "unieye", "pedestal", "swan", "swanbase", "brick", "floor", "water", "leftbay", "rightbay", "backwall", "vault", "column", "rib", "arcade", "knot", "tracery", "mullion", "ring", "bodice", "sash", "skirt", "tulle1", "tulle2", "pearls", "pendant", "bead", "crown", "grass", "chandelier", "cup", "chain", "flame", "crystal", "crystalbig" };
+const objs = [_][]const u8{ "head", "body", "eyes", "cornea", "lash", "brow", "hair", "unicorn", "unieye", "pedestal", "swan", "swanbase", "brick", "floor", "water", "leftbay", "rightbay", "backwall", "vault", "column", "rib", "arcade", "knot", "tracery", "mullion", "ring", "bodice", "sash", "skirt", "tulle1", "tulle2", "pearls", "pendant", "bead", "crown", "grass0", "grass1", "grass2", "chandelier", "cup", "chain", "flame", "crystal", "crystalbig" };
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const final = b.option(bool, "final", "comptime 焼き込み+同梱") orelse false;

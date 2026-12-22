@@ -28,7 +28,7 @@ pub const cams = [_]Cam{
     .{ .name = "flowers", .eye = .{ 20, 60, 330 }, .at = .{ -40, 12, 120 }, .fov = 34, .aspect = 1.5 },
     .{ .name = "lamp", .eye = .{ 60, 330, 160 }, .at = .{ 0, 452, -300 }, .fov = 30, .aspect = 1.3 },
     .{ .name = "swan", .eye = .{ 150, 150, 250 }, .at = .{ 232, 118, -66 }, .fov = 26, .aspect = 1.0 },
-    .{ .name = "uni", .eye = .{ -60, 175, 330 }, .at = .{ -150, 125, 10 }, .fov = 34, .aspect = 1.4 },
+    .{ .name = "uni", .eye = .{ -72, 172, 330 }, .at = .{ -138, 126, 10 }, .fov = 35, .aspect = 1.4 },
     .{ .name = "touch", .eye = .{ 26, 152, 210 }, .at = .{ -28, 138, 24 }, .fov = 20, .aspect = 1.4 },
     .{ .name = "hand", .eye = .{ -70, 175, 110 }, .at = .{ -28, 138, 24 }, .fov = 20, .aspect = 1.3 },
 };
