@@ -4417,10 +4417,10 @@ renderer.shadowMap.type = T.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(35, 4 / 3, 0.5, 220);
-const CAM0 = V3(0, 6.0, 17.6), LOOK0 = V3(0, 3.35, 0);
+const CAM0 = V3(0, 6.0, 17.6), LOOK0 = V3(0, 2.98, 0), FOV = 36;
 
 /* ---------- 地形 ---------- */
-const POND = { x: 6.9, z: 4.7, rx: 3.5, rz: 1.75, y: -0.17 };
+const POND = { x: 4.75, z: 4.25, rx: 2.75, rz: 1.5, y: -0.17 };
 const pondE = (x, z) => {
   const a = Math.atan2((z - POND.z) / POND.rz, (x - POND.x) / POND.rx);
   const w = 1 + .1 * Math.sin(a * 3 + .6) + .06 * Math.sin(a * 5 + 2);
@@ -4672,7 +4672,6 @@ const ATLAS = /* glsl */`
 vec2 tileUV(vec2 uv,float t){ return (vec2(mod(t+.01,4.),floor((t+.01)/4.))+uv)/vec2(4.,3.); }
 void tileCut(){ vec4 a=texture2D(tAtlas,vUv2); if(a.a<.42) discard; gTex=a.rgb/a.a; gTex*=gTex; }
 `;
-const tileCorner = 'floor(0.)';
 
 /* ---------- 空 ---------- */
 const sky = (() => {
@@ -4689,23 +4688,23 @@ const sky = (() => {
       float S=seasonD(dd), f=fract(S), q0=mod(floor(S+.001),4.), q1=mod(q0+1.,4.); f=S-floor(S+.001)<0.?0.:f;
       vec4 w=wAll(S);
       vec3 T0=top(0.)*w.x+top(1.)*w.y+top(2.)*w.z+top(3.)*w.w, H0=hor(0.)*w.x+hor(1.)*w.y+hor(2.)*w.z+hor(3.)*w.w;
-      vec3 c=mix(H0,T0,smoothstep(0.,.42,el)); 
+      vec3 c=mix(H0,T0,smoothstep(.0,.27,el)); 
       float sd=max(dot(d,uSun),0.); c+=uSunCol*(pow(sd,160.)*.55+pow(sd,10.)*.10);
       // 雲：もくもくの入道雲／うろこ雲／雪雲
       vec2 cu=vec2(az*1.1+uTime*.0035,el*2.6);
       float n=texture2D(tNoise,cu*vec2(.35,.55)).r*.62+texture2D(tNoise,cu*1.3+.2).g*.28+texture2D(tNoise,cu*4.).b*.12;
       float n2=texture2D(tNoise,cu*vec2(.35,.55)+vec2(.012,.03)).r*.62+texture2D(tNoise,cu*1.3+.2+vec2(.012,.03)).g*.28+.06;
       float fl=texture2D(tNoise,cu*vec2(1.6,3.4)).g; n=mix(n,n*.62+fl*.4,w.z);
-      float th=.56*w.x+.52*w.y+.55*w.z+.42*w.w, cl=smoothstep(th,th+.13,n)*smoothstep(-.02,.10,el);
+      float th=.60*w.x+.52*w.y+.55*w.z+.42*w.w, cl=smoothstep(th,th+.13,n)*smoothstep(-.02,.10,el);
       vec3 lit=mix(vec3(1.),vec3(1.,.93,.95),w.x); lit=mix(lit,vec3(1.,.88,.74),w.z);
-      vec3 cc=mix(mix(T0,H0,.6)*.86,lit,clamp(.55+(n-n2)*4.5+el*.6,0.,1.)); c=mix(c,cc,cl*.9);
+      vec3 cc=mix(mix(mix(T0,H0,.7),vec3(.9),.25)*.94,lit,clamp(.55+(n-n2)*4.5+el*.6,0.,1.)); c=mix(c,cc,cl*.9);
       // 遠い山なみ（二重）
       for(int i=0;i<2;i++){ float fi=float(i);
-        float r=.105-.035*fi+.10*(texture2D(tNoise,vec2(az*.16+fi*.37+.12,.3+fi*.2)).r-.45)+.022*(texture2D(tNoise,vec2(az*.9,.7)).g-.5);
+        float r=.082-.034*fi+.075*(texture2D(tNoise,vec2(az*.16+fi*.37+.12,.3+fi*.2)).r-.45)+.022*(texture2D(tNoise,vec2(az*.9,.7)).g-.5);
         float k=smoothstep(r+.002,r-.002,el); float hgt=clamp((el+.03)/max(r+.03,.01),0.,1.);
-        vec3 mc=vec3(.42,.62,.60)*w.x+vec3(.20,.50,.42)*w.y+vec3(.72,.36,.20)*w.z+vec3(.52,.62,.78)*w.w;
+        vec3 mc=vec3(.34,.56,.62)*w.x+vec3(.20,.50,.42)*w.y+vec3(.72,.36,.20)*w.z+vec3(.52,.62,.78)*w.w;
         float t=texture2D(tNoise,vec2(az*1.7,el*5.)).g; mc*=.8+.4*t;
-        float sn=smoothstep(.45,.72,hgt+(t-.5)*.6); mc=mix(mc,vec3(.93,.96,1.),sn*(w.w+w.x*(1.-uAge.x)*step(fi,.5)*.8));
+        float sn=smoothstep(.45,.72,hgt+(t-.5)*.6); mc=mix(mc,vec3(.93,.96,1.),sn*(w.w+w.x*(1.-uAge.x)*step(fi,.5)*.45));
         c=mix(c,mix(mc,H0,.46-.24*fi),k); }
       float gb=4.*f*(1.-f); c=mix(c,sandOf(floor(S+.001)+1.),gb*.35);
       gl_FragColor=vec4(c,1.);
@@ -4748,10 +4747,10 @@ const groundMat = seasonal('MeshLambertMaterial', {
     // 土の広場
     float pl=smoothstep(3.75,3.2,r+(n2.g-.5)*.9); vec3 soil=mix(vec3(.40,.27,.17),vec3(.60,.44,.29),n3.g*.6+n2.g*.4); c=mix(c,soil,pl*.92);
     // 前の季節たちの砂の年輪（ひっくり返すたびに一輪ずつ増える）
-    float ri=(r-1.78+(n2.r-.5)*.34+(n3.g-.5)*.05)/.17+(1.-uFlow); float rk=floor(ri);
-    if(ri>1.-uFlow && rk<11.){ vec4 rc=texelFetch(tRing,ivec2(int(max(rk,0.)),0),0); float e=smoothstep(0.,.15,fract(ri))*smoothstep(1.,.8,fract(ri));
-      vec3 sc=sandOf(floor(rc.r*255.+.5)); float grain=.72+.5*texture2D(tNoise,p*5.3).a; float keep=smoothstep(11.,1.5,ri)*step(.5,rc.a)*(.35+.65*smoothstep(.15,.55,n3.g+smoothstep(8.,0.,ri)*.5));
-      c=mix(c,sc*grain,keep*(.55+.4*e)); }
+    float ri=(r-1.72+(n2.r-.5)*.62+(n3.g-.5)*.16+(n3.b-.5)*.10)/.19+(1.-uFlow); float rk=floor(ri);
+    if(ri>1.-uFlow && rk<8.){ vec4 rc=texelFetch(tRing,ivec2(int(max(rk,0.)),0),0); float e=smoothstep(0.,.15,fract(ri))*smoothstep(1.,.8,fract(ri));
+      vec3 sc=sandOf(floor(rc.r*255.+.5)); float gq=texture2D(tNoise,p*5.3).a; float grain=.70+.5*gq; float keep=(1.-smoothstep(1.,8.5,ri))*step(.5,rc.a)*(.35+.65*smoothstep(.15,.55,n3.g+smoothstep(8.,0.,ri)*.5));
+      keep*=smoothstep(.12,.55,gq*.75+n3.b*.35+smoothstep(7.,0.,ri)*.22); c=mix(c,sc*grain,keep*(.34+.36*e)); }
     // しみ・水のあと
     c*=1.-.42*smoothstep(.05,.8,B.b)*(.7+.6*n2.g);
     c=mix(c,vec3(.36,.30,.20)*(.6+.6*n3.g),B.g*.35*(1.-smoothstep(.0,.3,A.g)));
@@ -4778,6 +4777,7 @@ const groundMat = seasonal('MeshLambertMaterial', {
     float f=fract(S+.0005), b=4.*f*(1.-f); if(b>.02){ vec2 dir=normalize(p+.001); float a=atan(p.y,p.x);
       float gn=texture2D(tNoise,vec2(a*5.,r*.22-uTime*.35)).b*.6+texture2D(tNoise,p*3.1-dir*uTime*.9).a*.6;
       vec3 sc=sandOf(floor(S+.0005)+1.); float k=b*smoothstep(.25,.62,gn+b*.35); c=mix(c,sc*(.65+.6*gn),k*.93); glow+=sc*k*(.10+.35*step(.80,gn)); }
+    diffuseColor.rgb=c;
   `, nrm: 'gN'
 });
 const ground = (() => {
@@ -4922,8 +4922,10 @@ for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
   for (const q of trees) t = Math.max(t, 1 - Math.hypot(x - q.c.x, z - q.c.z) / (q.R * 1.5)); cellTree[k] = clamp(t, 0, 1);
   cellD[k] = clamp(delayAt(x, z) + (tNoise.cpu(x * .31 / 1, z * .31, 1) - .5) * .07, 0, .985); cellN[k] = tNoise.cpu(x * .05, z * .05, 1) * .6 + tNoise.cpu(x * .31, z * .31, 1) * .4;
   depB[k * 4 + 3] = clamp((1 - pondE(x, z)) * 1.0, 0, 1) < .001 ? 0 : 1 - clamp(1 - pondE(x, z), 0, 1);
-  const c0 = clamp(cellD[k], 0, 1); depA[k * 4 + 1] = .55 + .45 * cellN[k]; depA[k * 4 + 2] = .25 * cellTree[k] + .05;
+  depA[k * 4 + 1] = .55 + .45 * cellN[k]; depA[k * 4 + 2] = .25 * cellTree[k] + .05;
 }
+for (let i = 0; i < depA.length; i++) { bytA[i] = clamp(depA[i], 0, 1) * 255; bytB[i] = clamp(depB[i], 0, 1) * 255; }
+tDepA.needsUpdate = tDepB.needsUpdate = true;
 
 /* ---------- 草 ---------- */
 const clear = (x, z, m = 0) => Math.hypot(x, z) > 3.3 + m && pondE(x, z) > 1.1 + m * .2 && !trees.some(t => Math.hypot(x - t.x, z - t.z) < .7 + m * .3) && !bushes.some(b => Math.hypot(x - b[0], z - b[1]) < b[2] * .9);
@@ -4945,7 +4947,6 @@ const clear = (x, z, m = 0) => Math.hypot(x, z) > 3.3 + m && pondE(x, z) > 1.1 +
 }
 
 /* ---------- 季節の草花（そだつ → しおれる → 少しだけ残る） ---------- */
-const Q = (n) => new T.Quaternion();
 class Plants {
   /** q:季節 keep:つぎの季節まで名残がのこる割合 */
   constructor(geo, q, keep, cap, o = {}) {
@@ -4965,7 +4966,7 @@ class Plants {
         vC=color*mix(vec3(1.),iCol,step(.5,aTag)*step(aTag,1.5)); vec3 dead=vec3(.34,.20,.09)*(.6+dot(vC,vec3(.5))); vC=mix(vC,dead,wi*${(o.wither ?? .75).toFixed(2)}); vX=vec4(capSnow(S),x<0.?-x*step(.02,g):0.,position.xy);`,
       fs: `diffuseColor.rgb=vC; ${o.fs || ''} diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.96,1.),vX.x*smoothstep(.35,.75,normalize(vWN).y)*${(o.cap ?? .9).toFixed(2)}); vec3 sc=uSand[${q}]; diffuseColor.rgb=mix(diffuseColor.rgb,sc,vX.y*.6); glow+=diffuseColor.rgb*${(o.glow || .10).toFixed(2)}+sc*vX.y*.2;`
     });
-    this.mesh = add(this.geo, mat, 'cr'); this.mesh.frustumCulled = false;
+    this.mesh = add(this.geo, mat, o.noShadow ? 'r' : 'cr'); this.mesh.frustumCulled = false; Plants.all.push(this);
   }
   put(x, z, s, col, born = -9) {
     const i = this.n < this.cap ? this.n++ : (this.mark = Math.max(this.fixed || 0, (this.mark + 1) % this.cap)); this.pos.set([x, groundH(x, z) - .02, z], i * 3); this.R.set([rnd(), rnd(), rnd(), rnd()], i * 4); this.sb.set([s, born], i * 2);
@@ -4973,13 +4974,14 @@ class Plants {
     this.geo.instanceCount = this.n; for (const k of ['iPos', 'iR', 'iSB', 'iCol']) this.geo.attributes[k].needsUpdate = true; return i;
   }
 }
+Plants.all = [];
 const cyl = (r0, r1, h, s = 6, hs = 1) => { const g = new T.CylinderGeometry(r1, r0, h, s, hs, true); g.translate(0, h / 2, 0); return g; };
 const ball = (r, a = 10, b = 8) => new T.SphereGeometry(r, a, b);
 // 春：チューリップ・ひなぎく・青い小花
 const gTulip = (() => { const l = [{ g: cyl(.022, .018, .62), c: '#5fa83a' }]; for (let k = 0; k < 6; k++) l.push({ g: petal(.27, .115, -.12 + (k & 1) * .1, .55, 5, .45), m: mtx(Math.sin(k * TAU / 6) * .055, .60, Math.cos(k * TAU / 6) * .055, .16, k * TAU / 6, 0), c: (x, y) => new T.Color(1, 1, 1).lerp(lin('#ffe9a0'), clamp(.35 - y * 1.8, 0, 1)), t: 1 }); for (const [a, h] of [[.4, .5], [3.3, .42]]) l.push({ g: petal(h, .06, .55, .5, 5, .4), m: mtx(0, .02, 0, .25, a, 0), c: '#6db445' }); return merge(l); })();
 const gDaisy = (() => { const l = [{ g: cyl(.012, .01, .3, 5), c: '#5fa83a' }, { g: ball(.055, 9, 6), m: mtx(0, .315, 0, 0, 0, 0, 1, .6, 1), c: '#ffc21f' }]; for (let k = 0; k < 11; k++) l.push({ g: petal(.15, .036, .1, .1, 2, .4), m: mtx(0, .31, 0, 1.25, k * TAU / 11, 0), t: 1 }); for (let k = 0; k < 3; k++) l.push({ g: petal(.16, .035, .8, .3, 2), m: mtx(0, 0, 0, .9, k * 2.1, 0), c: '#6db445' }); return merge(l); })();
 const gBlue = (() => { const l = []; for (const [x, z, h] of [[0, 0, .24], [.13, .06, .19], [-.1, .1, .17], [.03, -.13, .2]]) { l.push({ g: cyl(.01, .008, h, 4), m: mtx(x, 0, z), c: '#63ab45' }); for (let k = 0; k < 5; k++) l.push({ g: petal(.085, .042, .1, .1, 2, .3), m: mtx(x, h, z, 1.15, k * TAU / 5 + x * 9, 0), c: (q, y) => new T.Color(1, 1, 1).lerp(new T.Color(.99, .99, .99), y * 9), t: y => 1, }); l.push({ g: ball(.018, 5, 4), m: mtx(x, h + .01, z), c: '#fff6c9' }); } for (const q of l) q.t = q.t ? 1 : 0; return merge(l); })();
-const tulips = new Plants(gTulip, 0, .22, 190, { wither: .55 }), daisies = new Plants(gDaisy, 0, .3, 330, { wither: .35 }), blues = new Plants(gBlue, 0, .25, 330, { wither: .5 });
+const tulips = new Plants(gTulip, 0, .22, 190, { wither: .55 }), daisies = new Plants(gDaisy, 0, .3, 330, { wither: .35, noShadow: true }), blues = new Plants(gBlue, 0, .25, 330, { wither: .5, noShadow: true });
 // 夏：ひまわり
 const HEADY = 2.0;
 const gSun = (() => {
@@ -5015,23 +5017,23 @@ const near = () => [rr(-13, 13), rr(-9, 9.5)];
 const patch = (cs, r) => () => { const c = cs[rnd() * cs.length | 0], a = rnd() * TAU, q = Math.sqrt(rnd()) * r; return [c[0] + Math.cos(a) * q, c[1] + Math.sin(a) * q * .7]; };
 {
   const tc = ['#ff4f6d', '#ff7bb0', '#ffc93c', '#fff4f0', '#b26bff', '#ff8a4c'];
-  const tp = [[-5.2, 5.2], [-8.4, 1.6], [4.6, 1.3], [-3.6, -4.2], [9.5, .6], [3.6, 7.6], [-1.6, 8]];
+  const tp = [[-4.5, 4.5], [-8.4, 1.6], [4.6, 1.3], [-3.6, -4.2], [7.6, 1.9], [1.3, 6.4], [-1.4, 5.9]];
   scatter(tulips, 130, (x, z) => { let b = 0, bd = 99; tp.forEach((c, i) => { const d = Math.hypot(c[0] - x, c[1] - z); if (d < bd) { bd = d; b = i; } }); tulips.put(x, z, rr(.95, 1.35), tc[(b + (rnd() < .2 ? 1 : 0)) % 6]); }, patch(tp, 1.9));
   scatter(daisies, 250, (x, z) => daisies.put(x, z, rr(.9, 1.5), rnd() < .75 ? '#ffffff' : '#ffc6dc'), near);
-  scatter(blues, 250, (x, z) => blues.put(x, z, rr(1, 1.5), rnd() < .8 ? '#5a9bff' : '#a98bff'), patch([[-8, 6], [-3, 7], [8, 8], [6, -3], [-9, -6], [2, 5.4]], 3));
+  scatter(blues, 250, (x, z) => blues.put(x, z, rr(1, 1.5), rnd() < .8 ? '#5a9bff' : '#a98bff'), patch([[-6.5, 3], [-3, 5], [6.8, 1.8], [6, -3], [-9, -6], [1.4, 4.9]], 3));
   const sp = [[-5.6, 1.4], [-6.6, 2.4], [-4.7, .2], [-7.8, .9], [-8.9, 2.2], [-6, -.9], [-9.8, .3], [-7.6, 3.6], [-9.2, 4.0], [-10.6, 2.6], [5.2, -.6], [6.3, .2], [7.5, -.4], [8.7, .5], [5.9, -2], [7.2, -2.2], [9.8, -.8], [4.6, -3], [10.6, 1], [-3.9, -5], [-2.4, -6], [3.2, -5.6], [1.2, -6.8], [-1, -7.4], [11.8, -1.4], [-12, 1]];
   for (const [x, z] of sp) sunflowers.put(x + rr(-.25, .25), z + rr(-.2, .2), rr(.92, 1.28)); sunflowers.fixed = sunflowers.n;
   scatter(mushrooms, 46, (x, z) => mushrooms.put(x, z, rr(.8, 1.5), ['#e8402c', '#e8402c', '#d98324', '#c77bd0'][rnd() * 4 | 0]), near);
-  for (const [x, z] of [[-9.6, -.6], [-10.5, 1.4], [-8.7, 2.4], [10.4, 1.9], [11.4, .2], [9.6, -1.6], [-5.3, -4.8], [4.3, -5], [-11.5, 3.5], [12.3, 3.4], [2.6, -8], [-2.6, -8.4], [6.4, -4], [10.2, 7.4], [3.4, 3.4]]) susuki.put(x, z, rr(1, 1.35)); susuki.fixed = susuki.n;
-  for (const [x, z, s] of [[-4.7, 3.2, 1.35], [-5.6, 3.9, .95], [4.2, -1.9, 1.2], [-8, 5.6, 1.1], [1.6, 7.6, 1], [-3.8, -3.2, 1]]) pumpkins.put(x, z, s); pumpkins.fixed = pumpkins.n;
+  for (const [x, z] of [[-9.6, -.6], [-10.5, 1.4], [-8.7, 2.4], [10.4, 1.9], [11.4, .2], [9.6, -1.6], [-5.3, -4.8], [4.3, -5], [-11.5, 3.5], [8.4, 3.9], [2.6, -8], [-2.6, -8.4], [6.4, -4], [10.2, 7.4], [7.6, 3]]) susuki.put(x, z, rr(1, 1.35)); susuki.fixed = susuki.n;
+  for (const [x, z, s] of [[-4.7, 3.2, 1.35], [-5.6, 3.9, .95], [4.2, -1.9, 1.2], [-6, 1.4, 1.1], [1.5, 5.7, .9], [-3.8, -3.2, 1]]) pumpkins.put(x, z, s); pumpkins.fixed = pumpkins.n;
   scatter(camellias, 34, (x, z) => camellias.put(x, z, rr(.95, 1.4), rnd() < .7 ? '#f0304f' : '#ff9ab8'), near);
-  for (const [x, z] of [[5.2, 4.6], [5.9, 5.5], [8.9, 4.9], [8.2, 4.0], [6.9, 3.9]]) { lilies.pos.set([0, 0, 0]); const i = lilies.put(x, z, rr(.9, 1.4), rnd() < .5 ? '#ff9fc6' : '#fff'); lilies.pos[i * 3 + 1] = POND.y + .02; }
+  for (const [x, z] of [[3.3, 3.95], [3.9, 4.85], [5.9, 4.55], [5.5, 3.45], [4.5, 3.55]]) { lilies.pos.set([0, 0, 0]); const i = lilies.put(x, z, rr(.9, 1.4), rnd() < .5 ? '#ff9fc6' : '#fff'); lilies.pos[i * 3 + 1] = POND.y + .02; }
 }
 /* 石 */
 {
   const l = [], stone = (x, z, s, f = .6) => { const g = new T.IcosahedronGeometry(1, 2), a = g.attributes.position, o = rnd() * 9; for (let i = 0; i < a.count; i++) { const v = V3(a.getX(i), a.getY(i), a.getZ(i)), k = 1 + .16 * Math.sin(v.x * 2.3 + o) * Math.cos(v.z * 2.7 + o) + .09 * Math.sin(v.y * 4 + o); a.setXYZ(i, v.x * k, v.y * k, v.z * k); g.attributes.normal.setXYZ(i, v.x, v.y, v.z); } l.push({ g, m: mtx(x, groundH(x, z) + s * f * .25, z, 0, rnd() * 6, 0, s, s * f, s * .85), c: new T.Color().setHSL(rr(.06, .12), .10, rr(.38, .55)).getStyle() }); };
   for (let k = 0; k < 24; k++) { const a = k * TAU / 24 + rr(-.08, .08); let r = 1; while (pondE(POND.x + Math.cos(a) * r * POND.rx, POND.z + Math.sin(a) * r * POND.rz) < 1.1) r += .02; if (rnd() < .82) stone(POND.x + Math.cos(a) * r * POND.rx, POND.z + Math.sin(a) * r * POND.rz, rr(.2, .42)); }
-  for (const [x, z, s] of [[-3.7, 1.9, .4], [-4.2, 1.5, .26], [3.9, -1.2, .34], [-6.2, -4.4, .6], [-9.9, 6.9, .5], [12.4, 5.6, .6], [2.9, 3.6, .24]]) stone(x, z, s);
+  for (const [x, z, s] of [[-3.7, 1.9, .4], [-4.2, 1.5, .26], [3.9, -1.2, .34], [-6.2, -4.4, .6], [-9.9, 6.9, .5], [12.4, 5.6, .6], [1.7, 3.5, .24]]) stone(x, z, s);
   for (const [x, z, s] of [[.3, 4.5, .55], [-.5, 5.6, .5], [.5, 6.7, .55], [-.3, 7.9, .5], [.6, 9, .55], [-4.3, -.6, .45], [-5.5, -1.3, .42]]) stone(x, z, s, .16);
   add(merge(l), seasonal('MeshLambertMaterial', { vc: true, fs: `vec4 n=texture2D(tNoise,(vWP.xz+vWP.y)*.6); diffuseColor.rgb*=.72+.55*n.g; float S=seasonD(delayV(vWP.xz)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.36,.09),smoothstep(.5,.75,n.r)*.55*smoothstep(.1,.7,vWN.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.95,1.),smoothstep(.2,.6,normalize(vWN).y+(n.g-.5)*.5)*capSnow(S));` }));
 }
@@ -5085,7 +5087,7 @@ const sand = {
         if (cr) { if (!open || this.budget < 1) return false; this.budget--; passed++; if (sgn === this.down) val = 1 + (((rs >>> 4) & 63) < 4 ? ((val - 1) >> 3) : q) * 8 + ((rs >>> 12) & 7); }
         c = t; return true;
       };
-      for (let m = 0; m < 5; m++) { if (tryGo(c + off[k])) ok = true; else break; }
+      for (let m = 0, M = 2 + ((r >> 4) & 3); m < M; m++) { if (tryGo(c + off[k])) ok = true; else break; }
       if (!ok) {
         const s = r & 1 ? 1 : 7; for (let m = 0; m < 4; m++) { if (tryGo(c + off[(k + s) & 7]) || tryGo(c + off[(k + 8 - s) & 7])) { ok = true; if (tryGo(c + off[k])) m++; } else break; }
         if (!ok && (r & 14) < 10 && !(k & 1)) { // ゆるやかな山になるよう、もう一歩よこへ
@@ -5124,8 +5126,8 @@ const lathe = (pts, s = 56) => new T.LatheGeometry(pts.map(p => new T.Vector2(..
   // 支える台（動かない）
   const st = new T.Group(); scene.add(st);
   const ped = add(lathe([[0, .34], [1.18, .34], [1.26, .30], [1.28, .22], [1.44, .19], [1.52, .13], [1.54, -.3]].reverse(), 60), seasonal('MeshLambertMaterial', { fs: `vec4 n=texture2D(tNoise,(vWP.xz+vWP.y)*.7); diffuseColor.rgb=mix(vec3(.42,.38,.35),vec3(.66,.61,.55),n.g*.6+n.b*.4); float S=seasonD(.03); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.36,.10),smoothstep(.55,.75,n.r)*.5); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.96,1.),smoothstep(.5,.8,vWN.y+(n.g-.5)*.6)*capSnow(S)*.9);` }), 'cr', st);
-  const post = add(lathe([[.0, -.2], [.42, -.2], [.42, .25], [.30, .42], [.24, .8], [.20, 2.2], [.23, 3.2], [.30, 3.5], [.34, 3.75], [.34, 4.35], [.26, 4.5], [.12, 4.62], [0, 4.66]], 26), woodMat, 'cr', st); post.position.set(0, 0, -2.28);
-  const ax = add(new T.CylinderGeometry(.075, .075, 2.2, 14), brassMat, 'c', st); ax.rotation.x = Math.PI / 2; ax.position.set(0, HC.y, -1.2);
+  const post = add(lathe([[.0, -.2], [.42, -.2], [.42, .25], [.30, .42], [.24, .8], [.20, 2.2], [.23, 3.2], [.28, 3.42], [.27, 3.6], [.22, 3.78], [.12, 3.88], [0, 3.9]], 26), woodMat, 'cr', st); post.position.set(0, 0, -2.28);
+  const ax = add(new T.CylinderGeometry(.075, .075, 2.2, 14), brassMat, 'c', st); ax.rotation.x = Math.PI / 2 - .14; ax.position.set(0, HC.y - .17, -1.15);
   const hub = add(new T.SphereGeometry(.13, 18, 12), brassMat, 'c', hg); hub.scale.set(1, 1, .8); hub.position.set(0, 0, .17);
 }
 const lathePts = (o, n = 64) => { const p = []; for (let i = 0; i <= n; i++) { const y = mix(-GH, GH, i / n); p.push([Math.max(.02, glassR(y) + o), y]); } return p; };
@@ -5174,7 +5176,7 @@ const flip = {
     while (Math.abs(this.th - this.idx * Math.PI) > 1.78) { this.idx += Math.sign(this.th - this.idx * Math.PI); onFlip(); }
     hg.rotation.z = this.th;
   },
-  release() { this.grab = false; const o = this.th - this.idx * Math.PI; this.rest = this.idx; if (Math.abs(o) > .62) this.rest += Math.sign(o); else if (Math.abs(this.v) > 2.6) this.rest += Math.sign(this.v); }
+  release() { this.grab = false; const o = this.th - this.idx * Math.PI; this.rest = this.idx; if (this.idx !== this.i0) return; if (Math.abs(o) > .62) this.rest += Math.sign(o); else if (Math.abs(this.v) > 2.6) this.rest += Math.sign(this.v); }
 };
 
 /* ============================================================
@@ -5246,7 +5248,7 @@ function flutter(n, geo, seasons, flap, amp, pal) {
     L, call(x, y, z) { for (const b of L) if (Math.random() < .75) { b.g.set(x + rr(-.8, .8), y + rr(.4, 1.6), z + rr(-.5, .8)); b.t = 3.5; b.rest = 0; } },
     update(dt) {
       L.forEach((b, i) => {
-        b.t -= dt; if (b.t < 0) { b.t = rr(1.8, 4.5); if (b.rest <= 0 && Math.random() < .35) { b.rest = rr(1.5, 3.5); } const a = rnd() * TAU; b.g.set(clamp(b.p.x + Math.cos(a) * 4, -10, 10), rr(.9, 3.6), clamp(b.p.z + Math.sin(a) * 3, -5, 8)); }
+        b.t -= dt; if (b.t < 0) { b.t = rr(1.8, 4.5); if (b.rest <= 0 && Math.random() < .35) { b.rest = rr(1.5, 3.5); } const a = rnd() * TAU; b.g.set(clamp(b.p.x + Math.cos(a) * 4, -10, 10), rr(.9, 3.6), clamp(b.p.z + Math.sin(a) * 3, -5, 5.5)); }
         b.rest -= dt; const k = b.rest > 0 ? .25 : 1; const t = U.uTime.value; b.v.x += ((b.g.x - b.p.x) * .9 * k + Math.sin(t * 3 + i * 2) * 1.2 * k - b.v.x) * dt * 1.6; b.v.y += ((b.g.y - b.p.y) * 1.2 + Math.sin(t * 5 + i) * 1.1 * k - b.v.y) * dt * 2; b.v.z += ((b.g.z - b.p.z) * .9 * k - b.v.z) * dt * 1.6; b.p.addScaledVector(b.v, dt);
         const r = Math.hypot(b.p.x, b.p.z); if (r < 2.4) { b.p.x += b.p.x / (r + .1) * dt * 3; b.p.z += (b.p.z >= 0 ? 1 : -1) * dt * 3; }
         const on = seasons.includes(qAt(b.p.x, b.p.z)) ? 1 : 0; b.s += (on - b.s) * dt * 1.5; if (b.v.x * b.v.x + b.v.z * b.v.z > .05) { let d = Math.atan2(b.v.x, b.v.z) - b.y; d = Math.atan2(Math.sin(d), Math.cos(d)); b.y += d * dt * 3; }
@@ -5279,6 +5281,9 @@ function meshSDF(f, lo, hi, n) {
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 const ell = (x, y, z, c, r) => { const X = (x - c[0]) / r[0], Y = (y - c[1]) / r[1], Z = (z - c[2]) / r[2], k = Math.sqrt(X * X + Y * Y + Z * Z), m = Math.sqrt(X * X / (r[0] * r[0]) + Y * Y / (r[1] * r[1]) + Z * Z / (r[2] * r[2])); return m < 1e-6 ? -Math.min(...r) : k * (k - 1) / m; };
 
+/** その奥行きで画面に見えている横幅の半分 */
+const viewX = z => (CAM0.z - z) * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .97;
+
 /* ---------- うさぎ（冬は白、夏は茶色。春と秋はまだらに生えかわる） ---------- */
 const bunny = (() => {
   const root = new T.Group(), body = new T.Group(), head = new T.Group(); scene.add(root); root.add(body); body.add(head); head.position.set(0, .60, .24);
@@ -5302,7 +5307,7 @@ const bunny = (() => {
   root.scale.setScalar(1.35);
   const B = {
     root, x: -3.3, z: 3.9, yaw: .6, y: 0, hop: 0, st: 'idle', t: 1.5, tx: 0, tz: 0, look: null, blink: 2, wigg: 0, happy: 0, coat, fx: 0, fz: 0, push: 0,
-    go(x, z, then) { this.tx = clamp(x, -10, 10); this.tz = clamp(z, -4, 9.6); this.st = 'go'; this.then = then || null; this.stuck = 0; },
+    go(x, z, then) { this.tz = clamp(z, -4, 5.6); const lim = viewX(this.tz) - .6; this.tx = clamp(x, -lim, lim); this.st = 'go'; this.then = then || null; this.stuck = 0; },
     joy() { this.happy = 1.1; for (let i = 0; i < 4; i++) air.emit('heart', this.x + rr(-.3, .3), 1.5, this.z, rr(-.6, .6), rr(1, 2), rr(-.2, .2), { life: 1.8 }); },
     block(x, z) { const r = Math.hypot(x, z); if (r < 2.15 && z > -2 || Math.hypot(x, z + 2.3) < 1) return true; if (pondE(x, z) < 1.18 && !(qAt(x, z) === 3 && season.ages[3] > .25)) return true; return trees.some(t => Math.hypot(x - t.x, z - t.z) < 1) || men.some(m => m.on && Math.hypot(x - m.x, z - m.z) < .8); },
     update(dt) {
@@ -5321,7 +5326,7 @@ const bunny = (() => {
           if (!ok) { this.stuck = 99; this.gx = this.x + dx / L * .5; this.gz = this.z + dz / L * .5; } if (turn(this.gx, this.gz, 9) < .7) { this.fx = this.x; this.fz = this.z; this.hopT = this.hop = .40; this.hopH = .42; }
         }
       } else if (this.happy > 0 && this.y === 0) { this.fx = this.gx = this.x; this.fz = this.gz = this.z; this.hop = this.hopT = .42; this.hopH = .65; }
-      else { if (this.look) turn(this.look.x, this.look.z, 3); if (this.t < 0) { const r = Math.random(); if (r < .55) { for (let i = 0; i < 9; i++) { const x = rr(-8.5, 8.5), z = rr(1.4, 8); if (!this.block(x, z)) { this.go(x, z); break; } } } else { this.look = { x: this.x + rr(-3, 3), z: this.z + rr(0, 5) }; this.wigg = 1; } this.t = rr(2, 5); } }
+      else { if (this.look) turn(this.look.x, this.look.z, 3); if (this.t < 0) { const r = Math.random(); if (r < .55) { for (let i = 0; i < 9; i++) { const z = rr(1.4, 5.4), x = rr(-1, 1) * viewX(z) * .9; if (!this.block(x, z)) { this.go(x, z); break; } } } else { this.look = { x: this.x + rr(-3, 3), z: this.z + rr(0, 5) }; this.wigg = 1; } this.t = rr(2, 5); } }
       this.wigg = Math.max(0, this.wigg - dt * .6); this.blink -= dt; if (this.blink < 0) this.blink = rr(1.6, 4.5);
       const gy = (pondE(this.x, this.z) < 1 ? POND.y : groundH(this.x, this.z)) + snowAt(this.x, this.z) * .16; root.position.set(this.x, gy + this.y, this.z); root.rotation.y = this.yaw; const br = Math.sin(t * 2.6) * .012; body.scale.set(1 - sq * .5 - br * .5, 1 + sq + br, 1 - sq * .3); body.rotation.x = pitch - (this.push > 0 ? .5 * Math.sin(clamp(this.push, 0, 1) * Math.PI) : 0); this.push = Math.max(0, this.push - dt * 1.3);
       const idle = this.st === 'idle' && this.hop <= 0; head.rotation.set((idle ? Math.sin(t * .7) * .10 : 0) + (this.wigg > 0 ? .22 * this.wigg : 0) - pitch * .5, idle ? Math.sin(t * .43) * .35 : 0, idle ? Math.sin(t * .6 + 1) * .08 : 0); nose.position.y = .075 + Math.sin(t * 17) * .003 * (1 + this.wigg);
@@ -5341,7 +5346,7 @@ const manGeo = (() => {
   const face = merge([...[-1, 1].map(s => ({ g: ball(.027, 9, 7), m: mtx(s * .085, .05, .215), c: '#2c2422' })), ...[-2, -1, 0, 1, 2].map(k => ({ g: ball(.013, 6, 5), m: mtx(k * .034, -.075 + k * k * .008, .222), c: '#2c2422' })), ...[-1, 1].map(s => ({ g: ball(.04, 9, 7), m: mtx(s * .15, -.02, .175, 0, 0, 0, 1, .7, .5), c: '#ffb3bd' }))]);
   const btn = merge([{ g: ball(.028, 8, 6), c: '#7a4cc0' }]); return { b1: b(.46), b2: b(.335), b3: b(.245), hat, car, twig, scarf, face, btn };
 })();
-const snowBallMat = seasonal('MeshLambertMaterial', { fs: 'vec4 n=texture2D(tNoise,(vWP.xy+vWP.z)*.9); diffuseColor.rgb=mix(vec3(.80,.88,.99),vec3(.97,.985,1.),n.g*.6+.4*smoothstep(-.6,.6,vWN.y)); glow+=vec3(.10,.13,.18)*.5+step(.996,h21(floor(vWP.xy*30.)))*.5;' });
+const snowBallMat = seasonal('MeshLambertMaterial', { fs: 'vec4 n=texture2D(tNoise,(vWP.xy+vWP.z)*.9); diffuseColor.rgb=mix(vec3(.80,.88,.99),vec3(.97,.985,1.),n.g*.6+.4*smoothstep(-.6,.6,vWN.y)); glow+=vec3(.10,.13,.18)*.5;' });
 const partMat = seasonal('MeshLambertMaterial', { vc: true, fs: 'glow+=diffuseColor.rgb*.10;' });
 function makeMan(x, z) {
   let m = men.find(q => !q.on); if (!m) { if (men.length < 6) { m = {}; men.push(m); const g = m.g = new T.Group(); scene.add(g); m.b = [manGeo.b1, manGeo.b2, manGeo.b3].map(q => add(q, snowBallMat, 'cr', g)); for (const k of ['hat', 'car', 'scarf', 'face']) m[k] = add(manGeo[k], partMat, 'c', g); m.tw = [-1, 1].map(() => add(manGeo.twig, partMat, 'c', g)); m.bt = [0, 1].map(() => add(manGeo.btn, partMat, '', g)); } else { m = men.reduce((a, b) => a.t0 < b.t0 ? a : b); } }
@@ -5349,7 +5354,7 @@ function makeMan(x, z) {
 }
 function manUpdate(m, dt) {
   if (!m.on) { m.g.visible = false; return; } m.g.visible = true; const s = season.S(m.x, m.z); const warm = clamp(s - m.S0, 0, 1);
-  for (let i = 0; i < 4; i++) m.gr[i] += ((i <= m.st ? 1 : 0) - m.gr[i]) * Math.min(1, dt * 5); m.wob *= 1 - dt * 3; if (warm > .5) m.melt = Math.min(1, m.melt + dt / 26); if (s - m.S0 > 1.6) m.fade = Math.max(0, m.fade - dt / 6); if (m.fade <= 0) { m.on = false; return; }
+  for (let i = 0; i < 4; i++) m.gr[i] += ((i <= m.st ? 1 : 0) - m.gr[i]) * Math.min(1, dt * 5); m.wob *= 1 - dt * 3; if (warm > .5) m.melt = Math.min(1, m.melt + dt / (warm > .99 && season.ages[1] < season.ages[0] || s - m.S0 > 1.4 ? 7 : 22)); if (s - m.S0 > 1.6) m.fade = Math.max(0, m.fade - dt / 6); if (m.fade <= 0) { m.on = false; return; }
   if (m.melt > 0 && m.melt < 1) { if (Math.random() < dt * 5) { const a = Math.random() * TAU; air.emit('drop', m.x + Math.cos(a) * .4, .3 + Math.random() * .9 * (1 - m.melt), m.z + Math.sin(a) * .4, 0, 0, 0, { s: .7 }); } dab(m.x, m.z, 1.25, (f, k) => { depA[k + 3] = Math.min(1, depA[k + 3] + dt * .10 * f); }); }
   const M = m.melt, e = [.0, .25, .5].map(o => sstep(o * .5, .55 + o * .9, 1 - 0) * 0 + clamp(M * 1.7 - (0.55 - o * 1.1 < 0 ? 0 : .55 - o * 1.1), 0, 1)); // 上から順にとける
   const h = [1 - e[0], 1 - e[1], 1 - e[2]], wd = [1 + e[0] * .55, 1 + e[1] * .35, 1 + e[2] * .25], y0 = groundH(m.x, m.z), sn = snowAt(m.x, m.z) * .28, t = U.uTime.value; let y = -.06;
@@ -5418,7 +5423,7 @@ const LIGHT = [
   { sun: '#fff0dc', i: 3.0, sky: '#d3e4ff', gr: '#c9a59a', h: 1.75, fog: '#f3d6df', top: '#6da9ea', dir: [-.50, .78, .52] },
   { sun: '#fff6df', i: 3.7, sky: '#bcdcff', gr: '#8fae52', h: 1.55, fog: '#b9e2f5', top: '#2f86e6', dir: [-.28, .95, .42] },
   { sun: '#ffd09a', i: 3.3, sky: '#e6d2dc', gr: '#c08a52', h: 1.5, fog: '#f7d0a2', top: '#7c93c8', dir: [-.74, .52, .46] },
-  { sun: '#ffeadb', i: 2.35, sky: '#c6d6fb', gr: '#b7c0e2', h: 1.75, fog: '#d9e2f4', top: '#7f98cf', dir: [-.60, .58, .52] }
+  { sun: '#ffeadb', i: 2.75, sky: '#c6d6fb', gr: '#b7c0e2', h: 1.55, fog: '#d9e2f4', top: '#7f98cf', dir: [-.60, .58, .52] }
 ].map(l => ({ ...l, sun: lin(l.sun), sky: lin(l.sky), gr: lin(l.gr), fog: lin(l.fog), top: lin(l.top), dir: V3(...l.dir).normalize() }));
 const L0 = { a: new T.Color(), v: V3() };
 function lightUpdate(t) {
@@ -5442,6 +5447,7 @@ function frontsUpdate(dt) {
   for (let i = 0; i < NF; i++) U.uP.value[i] = F[i] ? F[i].p : -1; U.uBase.value = season.base;
   if (season.base >= 400) { season.base -= 400; season.n -= 400; men.forEach(m => m.S0 -= 400); }
   for (let q = 0; q < 4; q++) season.ages[q] = Math.min(1.5, season.ages[q] + dt / 55); U.uAge.value.set(...season.ages); U.uFlow.value = Math.min(1, U.uFlow.value + dt / 5);
+  for (const p of Plants.all) { let v = false; for (let s = season.base; s <= season.n; s++) { const k = (s - p.q + 4000) % 4; if (k < 2) v = true; } p.mesh.visible = v; }
   // 波のふちで砂がきらきら跳ねる
   for (const f of F) if (f.p > .05 && f.p < .95) for (let k = 0; k < 14; k++) { if (Math.random() > dt * 60 * .5) continue; const a = Math.random() * TAU, r = Math.pow(f.p, 1.25) * 27 * rr(.8, 1.2), x = Math.cos(a) * r, z = Math.sin(a) * r / 1.12; if (z > 10 || Math.abs(x) > 15 || z < -9) continue; if (Math.abs(delayAt(x, z) - f.p + .03) < .02) { const c = Math.cos(a), s = Math.sin(a); air.emit('sand', x, groundH(x, z) + .1, z, c * 1.2, 1 + Math.random() * 1.6, s * 1.2, { q: (season.base + F.indexOf(f) + 1) & 3, life: .9 + Math.random() * .7 }); } }
 }
@@ -5456,9 +5462,9 @@ function depUpdate(dt) {
     if (q === 3) { const lay = .10 + .14 * nz; if (W < lay) W += D * .12; W += (1 - W) * D * .011 * (1 - tr * .35); H *= e20; sp *= e35; P *= e35; L *= E(140); }
     else {
       if (W > 0) { const m = Math.min(W, D * (q === 0 ? (W > .55 ? .2 : .012 + .075 * (1 - nz) * (1 - tr * .45) + .02 * season.ages[0]) : .09)); W -= m; H = Math.min(1, H + m * 1.05); }
-      if (q === 0) { const g = .05 + .55 * tr; if (P < g) P += D * .016 * (.3 + tr); L *= e30; sp *= e35; H *= E(17); }
+      if (q === 0) { const g = .06 + .66 * tr; if (P < g) P += D * .022 * (.3 + tr); L *= e30; sp *= e35; H *= E(17); }
       else if (q === 1) { P *= e35; L *= e20; H *= e8; if (sp < .10) sp += D * .001; }
-      else { const g = .10 + .62 * tr; if (L < g) L += D * .024 * (.35 + tr); P *= e20; sp *= e90; H *= e8; }
+      else { const g = .16 + .70 * tr; if (L < g) L += D * .030 * (.35 + tr); P *= e20; sp *= e90; H *= e8; }
     }
     st = Math.max(st * e90, H * .65); tm *= e30;
     depA[k] = P; depA[k + 1] = W; depA[k + 2] = L; depA[k + 3] = H; depB[k] = sp; depB[k + 1] = tm; depB[k + 2] = st;
@@ -5489,7 +5495,7 @@ function touchGround(x, z, auto = false) {
   if (!auto) sparkle(x, y + .1, z, 7, q);
   if (!spotFree(x, z)) { puff(x, y, z, 8, .9); return; }
   if (q === 0) { const c = ['#ff4f6d', '#ff7bb0', '#ffc93c', '#fff4f0', '#b26bff', '#ff8a4c'][combo++ % 6]; for (let i = 0; i < 4; i++) { const a = i * 2.1 + rnd() * 2, r = i ? .42 : 0, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r * .8; if (!spotFree(X, Z)) continue; i % 2 ? daisies.put(X, Z, rr(1.1, 1.6), i === 1 ? '#fff' : '#ffc6dc', now + i * .12) : tulips.put(X, Z, rr(1.1, 1.5), c, now + i * .12); } puff(x, y, z, 4, .7); butterflies.call(x, y + .6, z); }
-  else if (q === 1) { let near = false; for (let i = 0; i < sunflowers.n; i++) if (Math.hypot(sunflowers.pos[i * 3] - x, sunflowers.pos[i * 3 + 2] - z) < .62) near = true; if (!near) sunflowers.put(x, z, z > 5 ? rr(.55, .75) : rr(.85, 1.35), null, now); else for (let i = 0; i < 9; i++) air.emit('sun', x + rr(-.3, .3), y + 2.2, z, rr(-1, 1), rr(1, 2), rr(-.5, .5)); butterflies.call(x, y + 1.6, z); }
+  else if (q === 1) { let near = false; for (let i = 0; i < sunflowers.n; i++) if (Math.hypot(sunflowers.pos[i * 3] - x, sunflowers.pos[i * 3 + 2] - z) < .62) near = true; if (!near) sunflowers.put(x, z, z > 3 ? rr(.5, .7) : rr(.85, 1.35), null, now); else for (let i = 0; i < 9; i++) air.emit('sun', x + rr(-.3, .3), y + 2.2, z, rr(-1, 1), rr(1, 2), rr(-.5, .5)); butterflies.call(x, y + 1.6, z); }
   else if (q === 2) { puff(x, y, z, 11, 1.15); for (let i = 0; i < 2; i++) { const X = x + (i ? .38 : 0), Z = z + (i ? .2 : 0); if (spotFree(X, Z)) mushrooms.put(X, Z, rr(1, 1.9), ['#e8402c', '#d98324', '#c77bd0', '#f0b030'][combo++ % 4], now + i * .15); } dragonflies.call(x, y + 1, z); }
   else { const m = men.find(m => m.on && m.melt === 0 && Math.hypot(m.x - x, m.z - z) < 1.05); puff(x, y, z, 7, .8); if (m) { m.st = Math.min(3, m.st + 1); m.wob = 1; if (m.st === 3 && !auto && !m.done) { m.done = true; sfx.chime(3); bunny.joy(); } } else { const n = makeMan(x, z); n.done = false; } if (!auto) sfx.soft(); }
 }
@@ -5512,7 +5518,7 @@ function hitBunny(R) { tmpV.set(bunny.x, .65, bunny.z).sub(R.origin); const d = 
 function down(id, x, y) {
   idleT = 0; const R = toRay(x, y), p = { x, y, x0: x, y0: y, t: performance.now(), mode: 'none', moved: 0 }; ptr.set(id, p);
   const gl = hitGlass(R); if (hitBunny(R)) { bunny.joy(); bunny.busy = false; sfx.note(sfx.hz(season.n & 3, 5), .1, .5); sfx.note(sfx.hz(season.n & 3, 7), .1, .8, 'sine', .1); p.mode = 'bunny'; return; }
-  if (gl && !flip.grab) { p.mode = 'glass'; p.lx = gl.x; p.ly = gl.y; p.side = gl.x; flip.grab = true; p.th0 = flip.th; flip.v = 0; sfx.note(196, .05, .4); return; }
+  if (gl && !flip.grab) { p.mode = 'glass'; p.lx = gl.x; p.ly = gl.y; p.side = gl.x; flip.grab = true; p.th0 = flip.th; flip.i0 = flip.idx; flip.v = 0; sfx.note(196, .05, .4); return; }
   p.mode = 'ground'; const g = hitGround(R), t = hitTree(R);
   if (t && (!g || t.d < g.distanceTo(R.origin) - 1)) { p.mode = 'air'; shake(t.t); }
   else if (g) { p.g = g; p.tap = g.clone(); setTouch(g, 1); }
@@ -5542,7 +5548,7 @@ for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesture
 const look = V3(0, 6, 20); let lookT = 0, windBoost = 0, rubV = 0, natT = 3, natN = 0;
 function nature(dt) {
   idleT += dt; natT -= dt;
-  if (natT < 0) { natT = rr(2.2, 4.5); natN++; const wide = () => [rr(-10, 10), rr(-1.5, 8.5)]; let [x, z] = wide(); const q = qAt(x, z); if (q === 3) { const m = men.find(m => m.on && m.melt === 0 && m.st < 3); if (m && natN % 2) touchGround(m.x, m.z, true); else if (men.filter(m => m.on).length < 2 && clear(x, z, .6)) touchGround(x, z, true); else if (Math.random() < .5) shakeSoft(); } else if (Math.random() < .55 && idleT > 4) touchGround(x, z, true); else if (Math.random() < .5) { ripple(POND.x + rr(-2, 2), POND.z + rr(-.8, .8), .5); } else shakeSoft(); }
+  if (natT < 0) { natT = rr(2.2, 4.5); natN++; const wide = () => { const z = rr(-2, 5.6); return [rr(-1, 1) * viewX(z) * .92, z]; }; let [x, z] = wide(); const q = qAt(x, z); if (q === 3) { const m = men.find(m => m.on && m.melt === 0 && m.st < 3); if (m && natN % 2) touchGround(m.x, m.z, true); else if (men.filter(m => m.on).length < 2 && clear(x, z, .6)) touchGround(x, z, true); else if (Math.random() < .5) shakeSoft(); } else if (Math.random() < .55 && idleT > 4) touchGround(x, z, true); else if (Math.random() < .5) { ripple(POND.x + rr(-2, 2), POND.z + rr(-.8, .8), .5); } else shakeSoft(); }
   // 砂がおちきって しばらくすると、砂時計がゆらゆら さそう → うさぎが来て、ひっくり返す
   const wait = doneT > 4 && !flip.grab; flip.hint = wait && (doneT % 6) < 1.6 ? Math.sin(doneT * 9) * .11 * Math.sin((doneT % 6) / 1.6 * Math.PI) : 0; if (wait && Math.random() < dt * 5) { const a = Math.random() * TAU; air.emit('sand', Math.cos(a) * 3.1, HC.y + Math.sin(a) * 3.1, .8, -Math.sin(a) * 1.4, Math.cos(a) * 1.4 + .8, 0, { q: (season.n + 1) & 3, life: 1.1, tile: 9 }); }
   if (doneT > 9 && idleT > 11 && !bunny.busy) { bunny.busy = true; bunnyFlipT = 14; const s = bunny.x > 0 ? 1 : -1; bunny.go(s * 2.5, 1.15, () => { bunny.look = { x: 0, z: .4 }; bunny.st = 'wait'; bunny.t = 1; setT(.7, () => { if (idleT < 1 || !bunny.busy) { bunny.busy = false; bunny.st = 'idle'; return; } bunny.push = 1; setT(.28, () => { flip.tap(s); bunny.joy(); bunny.st = 'idle'; bunny.busy = false; idleT = 5; }); }); }); }
@@ -5560,21 +5566,21 @@ function update(dt) {
   frontsUpdate(dt); depUpdate(dt); lightUpdate(t); treesUpdate(dt); nature(dt); air.update(dt); butterflies.update(dt); dragonflies.update(dt); bunny.update(dt); for (const m of men) manUpdate(m, dt); for (const c of cracks) if (c.z > 0 && qAt(POND.x, POND.z) !== 3) c.z = Math.max(0, c.z - dt * .05);
   const u = U.uTouch.value; if (![...ptr.values()].some(p => p.mode === 'ground')) u.z = Math.max(0, u.z - dt * 1.6); lookT -= dt; if (lookT < 0) look.copy(U.uSun.value).multiplyScalar(26).add(V3(0, -4, 22)); U.uLook.value.lerp(look, Math.min(1, dt * 1.8));
   rubV = Math.max(0, rubV - dt * 3); sfx.update(season.n & 3, sand.flow, w * .3, rubV);
-  camera.position.set(CAM0.x + Math.sin(t * .07) * .55, CAM0.y + Math.sin(t * .11) * .12, CAM0.z); camera.lookAt(LOOK0);
+  camera.position.set(CAM0.x + Math.sin(t * .07) * .55, CAM0.y + Math.sin(t * .11) * .12, CAM0.z); camera.lookAt(LOOK0); camera.updateMatrixWorld();
 }
 let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.7);
-function resize() { W = window.innerWidth; H = window.innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); camera.aspect = W / H; camera.fov = 35; if (camera.aspect < 1.25) camera.fov = 2 * Math.atan(Math.tan(35 * Math.PI / 360) * 1.25 / camera.aspect) * 180 / Math.PI; camera.updateProjectionMatrix(); }
+function resize() { W = window.innerWidth; H = window.innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); camera.aspect = W / H; camera.fov = FOV; if (camera.aspect < 1.25) camera.fov = 2 * Math.atan(Math.tan(FOV * Math.PI / 360) * 1.25 / camera.aspect) * 180 / Math.PI; camera.updateProjectionMatrix(); }
 window.addEventListener('resize', resize); resize();
 let last = 0, frame = 0, slow = 0, manual = false;
 function draw() { if (frame++ % 2 === 0) renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); }
 function loop(now) {
   requestAnimationFrame(loop); if (manual) return; const raw = (now - last) / 1000; last = now; if (raw > 1 || raw <= 0) return; const dt = Math.min(raw, .05);
   // 重い時は解像度をそっと下げる
-  if (frame > 90) { slow = mix(slow, raw > .024 ? 1 : 0, .03); if (slow > .6 && dpr > .95) { dpr = Math.max(.95, dpr - .2); slow = 0; frame = 1; resize(); } }
+  if (frame > 90) { slow = mix(slow, raw > .0205 ? 1 : 0, .03); if (slow > .6 && dpr > .95) { dpr = Math.max(.95, dpr - .2); slow = 0; frame = 1; resize(); } }
   update(dt); draw();
 }
 canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => location.reload());
-window.__game = {
+window.__game = { 
   state: () => ({ season: season.n & 3, n: season.n, base: season.base, fronts: season.fronts.map(f => +f.p.toFixed(3)), theta: +flip.th.toFixed(3), passed: sand.passed, top: sand.topAtFlip, total: sand.total, grains: sand.g.reduce((a, v) => a + (v ? 1 : 0), 0), flow: +sand.flow.toFixed(2), doneT, idleT, ages: season.ages.map(a => +a.toFixed(2)), men: men.filter(m => m.on).map(m => [m.st, +m.melt.toFixed(2)]), bunny: [+bunny.x.toFixed(1), +bunny.z.toFixed(1), bunny.st], air: 560 - air.free(), sun: sunflowers.n, tulip: tulips.n, dpr, tri: renderer.info.render.triangles, calls: renderer.info.render.calls }),
   manual(v = true) { manual = v; }, advance(s, h = 1 / 60) { for (let i = 0, n = Math.round(s / h); i < n; i++) update(h); }, draw, flip: d => flip.tap(d || 1),
   at(x, z) { const p = V3(x, groundH(x, z), z).project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; }, touch: (x, z) => touchGround(x, z), mean: (c) => { let s = 0; const a = c < 4 ? depA : depB; for (let i = c & 3; i < a.length; i += 4) s += a[i]; return s / (GN * GN); }

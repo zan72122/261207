@@ -67,7 +67,7 @@ function flutter(n, geo, seasons, flap, amp, pal) {
     L, call(x, y, z) { for (const b of L) if (Math.random() < .75) { b.g.set(x + rr(-.8, .8), y + rr(.4, 1.6), z + rr(-.5, .8)); b.t = 3.5; b.rest = 0; } },
     update(dt) {
       L.forEach((b, i) => {
-        b.t -= dt; if (b.t < 0) { b.t = rr(1.8, 4.5); if (b.rest <= 0 && Math.random() < .35) { b.rest = rr(1.5, 3.5); } const a = rnd() * TAU; b.g.set(clamp(b.p.x + Math.cos(a) * 4, -10, 10), rr(.9, 3.6), clamp(b.p.z + Math.sin(a) * 3, -5, 8)); }
+        b.t -= dt; if (b.t < 0) { b.t = rr(1.8, 4.5); if (b.rest <= 0 && Math.random() < .35) { b.rest = rr(1.5, 3.5); } const a = rnd() * TAU; b.g.set(clamp(b.p.x + Math.cos(a) * 4, -10, 10), rr(.9, 3.6), clamp(b.p.z + Math.sin(a) * 3, -5, 5.5)); }
         b.rest -= dt; const k = b.rest > 0 ? .25 : 1; const t = U.uTime.value; b.v.x += ((b.g.x - b.p.x) * .9 * k + Math.sin(t * 3 + i * 2) * 1.2 * k - b.v.x) * dt * 1.6; b.v.y += ((b.g.y - b.p.y) * 1.2 + Math.sin(t * 5 + i) * 1.1 * k - b.v.y) * dt * 2; b.v.z += ((b.g.z - b.p.z) * .9 * k - b.v.z) * dt * 1.6; b.p.addScaledVector(b.v, dt);
         const r = Math.hypot(b.p.x, b.p.z); if (r < 2.4) { b.p.x += b.p.x / (r + .1) * dt * 3; b.p.z += (b.p.z >= 0 ? 1 : -1) * dt * 3; }
         const on = seasons.includes(qAt(b.p.x, b.p.z)) ? 1 : 0; b.s += (on - b.s) * dt * 1.5; if (b.v.x * b.v.x + b.v.z * b.v.z > .05) { let d = Math.atan2(b.v.x, b.v.z) - b.y; d = Math.atan2(Math.sin(d), Math.cos(d)); b.y += d * dt * 3; }
@@ -100,6 +100,9 @@ function meshSDF(f, lo, hi, n) {
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 const ell = (x, y, z, c, r) => { const X = (x - c[0]) / r[0], Y = (y - c[1]) / r[1], Z = (z - c[2]) / r[2], k = Math.sqrt(X * X + Y * Y + Z * Z), m = Math.sqrt(X * X / (r[0] * r[0]) + Y * Y / (r[1] * r[1]) + Z * Z / (r[2] * r[2])); return m < 1e-6 ? -Math.min(...r) : k * (k - 1) / m; };
 
+/** その奥行きで画面に見えている横幅の半分 */
+const viewX = z => (CAM0.z - z) * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .97;
+
 /* ---------- うさぎ（冬は白、夏は茶色。春と秋はまだらに生えかわる） ---------- */
 const bunny = (() => {
   const root = new T.Group(), body = new T.Group(), head = new T.Group(); scene.add(root); root.add(body); body.add(head); head.position.set(0, .60, .24);
@@ -123,7 +126,7 @@ const bunny = (() => {
   root.scale.setScalar(1.35);
   const B = {
     root, x: -3.3, z: 3.9, yaw: .6, y: 0, hop: 0, st: 'idle', t: 1.5, tx: 0, tz: 0, look: null, blink: 2, wigg: 0, happy: 0, coat, fx: 0, fz: 0, push: 0,
-    go(x, z, then) { this.tx = clamp(x, -10, 10); this.tz = clamp(z, -4, 9.6); this.st = 'go'; this.then = then || null; this.stuck = 0; },
+    go(x, z, then) { this.tz = clamp(z, -4, 5.6); const lim = viewX(this.tz) - .6; this.tx = clamp(x, -lim, lim); this.st = 'go'; this.then = then || null; this.stuck = 0; },
     joy() { this.happy = 1.1; for (let i = 0; i < 4; i++) air.emit('heart', this.x + rr(-.3, .3), 1.5, this.z, rr(-.6, .6), rr(1, 2), rr(-.2, .2), { life: 1.8 }); },
     block(x, z) { const r = Math.hypot(x, z); if (r < 2.15 && z > -2 || Math.hypot(x, z + 2.3) < 1) return true; if (pondE(x, z) < 1.18 && !(qAt(x, z) === 3 && season.ages[3] > .25)) return true; return trees.some(t => Math.hypot(x - t.x, z - t.z) < 1) || men.some(m => m.on && Math.hypot(x - m.x, z - m.z) < .8); },
     update(dt) {
@@ -142,7 +145,7 @@ const bunny = (() => {
           if (!ok) { this.stuck = 99; this.gx = this.x + dx / L * .5; this.gz = this.z + dz / L * .5; } if (turn(this.gx, this.gz, 9) < .7) { this.fx = this.x; this.fz = this.z; this.hopT = this.hop = .40; this.hopH = .42; }
         }
       } else if (this.happy > 0 && this.y === 0) { this.fx = this.gx = this.x; this.fz = this.gz = this.z; this.hop = this.hopT = .42; this.hopH = .65; }
-      else { if (this.look) turn(this.look.x, this.look.z, 3); if (this.t < 0) { const r = Math.random(); if (r < .55) { for (let i = 0; i < 9; i++) { const x = rr(-8.5, 8.5), z = rr(1.4, 8); if (!this.block(x, z)) { this.go(x, z); break; } } } else { this.look = { x: this.x + rr(-3, 3), z: this.z + rr(0, 5) }; this.wigg = 1; } this.t = rr(2, 5); } }
+      else { if (this.look) turn(this.look.x, this.look.z, 3); if (this.t < 0) { const r = Math.random(); if (r < .55) { for (let i = 0; i < 9; i++) { const z = rr(1.4, 5.4), x = rr(-1, 1) * viewX(z) * .9; if (!this.block(x, z)) { this.go(x, z); break; } } } else { this.look = { x: this.x + rr(-3, 3), z: this.z + rr(0, 5) }; this.wigg = 1; } this.t = rr(2, 5); } }
       this.wigg = Math.max(0, this.wigg - dt * .6); this.blink -= dt; if (this.blink < 0) this.blink = rr(1.6, 4.5);
       const gy = (pondE(this.x, this.z) < 1 ? POND.y : groundH(this.x, this.z)) + snowAt(this.x, this.z) * .16; root.position.set(this.x, gy + this.y, this.z); root.rotation.y = this.yaw; const br = Math.sin(t * 2.6) * .012; body.scale.set(1 - sq * .5 - br * .5, 1 + sq + br, 1 - sq * .3); body.rotation.x = pitch - (this.push > 0 ? .5 * Math.sin(clamp(this.push, 0, 1) * Math.PI) : 0); this.push = Math.max(0, this.push - dt * 1.3);
       const idle = this.st === 'idle' && this.hop <= 0; head.rotation.set((idle ? Math.sin(t * .7) * .10 : 0) + (this.wigg > 0 ? .22 * this.wigg : 0) - pitch * .5, idle ? Math.sin(t * .43) * .35 : 0, idle ? Math.sin(t * .6 + 1) * .08 : 0); nose.position.y = .075 + Math.sin(t * 17) * .003 * (1 + this.wigg);
@@ -162,7 +165,7 @@ const manGeo = (() => {
   const face = merge([...[-1, 1].map(s => ({ g: ball(.027, 9, 7), m: mtx(s * .085, .05, .215), c: '#2c2422' })), ...[-2, -1, 0, 1, 2].map(k => ({ g: ball(.013, 6, 5), m: mtx(k * .034, -.075 + k * k * .008, .222), c: '#2c2422' })), ...[-1, 1].map(s => ({ g: ball(.04, 9, 7), m: mtx(s * .15, -.02, .175, 0, 0, 0, 1, .7, .5), c: '#ffb3bd' }))]);
   const btn = merge([{ g: ball(.028, 8, 6), c: '#7a4cc0' }]); return { b1: b(.46), b2: b(.335), b3: b(.245), hat, car, twig, scarf, face, btn };
 })();
-const snowBallMat = seasonal('MeshLambertMaterial', { fs: 'vec4 n=texture2D(tNoise,(vWP.xy+vWP.z)*.9); diffuseColor.rgb=mix(vec3(.80,.88,.99),vec3(.97,.985,1.),n.g*.6+.4*smoothstep(-.6,.6,vWN.y)); glow+=vec3(.10,.13,.18)*.5+step(.996,h21(floor(vWP.xy*30.)))*.5;' });
+const snowBallMat = seasonal('MeshLambertMaterial', { fs: 'vec4 n=texture2D(tNoise,(vWP.xy+vWP.z)*.9); diffuseColor.rgb=mix(vec3(.80,.88,.99),vec3(.97,.985,1.),n.g*.6+.4*smoothstep(-.6,.6,vWN.y)); glow+=vec3(.10,.13,.18)*.5;' });
 const partMat = seasonal('MeshLambertMaterial', { vc: true, fs: 'glow+=diffuseColor.rgb*.10;' });
 function makeMan(x, z) {
   let m = men.find(q => !q.on); if (!m) { if (men.length < 6) { m = {}; men.push(m); const g = m.g = new T.Group(); scene.add(g); m.b = [manGeo.b1, manGeo.b2, manGeo.b3].map(q => add(q, snowBallMat, 'cr', g)); for (const k of ['hat', 'car', 'scarf', 'face']) m[k] = add(manGeo[k], partMat, 'c', g); m.tw = [-1, 1].map(() => add(manGeo.twig, partMat, 'c', g)); m.bt = [0, 1].map(() => add(manGeo.btn, partMat, '', g)); } else { m = men.reduce((a, b) => a.t0 < b.t0 ? a : b); } }
@@ -170,7 +173,7 @@ function makeMan(x, z) {
 }
 function manUpdate(m, dt) {
   if (!m.on) { m.g.visible = false; return; } m.g.visible = true; const s = season.S(m.x, m.z); const warm = clamp(s - m.S0, 0, 1);
-  for (let i = 0; i < 4; i++) m.gr[i] += ((i <= m.st ? 1 : 0) - m.gr[i]) * Math.min(1, dt * 5); m.wob *= 1 - dt * 3; if (warm > .5) m.melt = Math.min(1, m.melt + dt / 26); if (s - m.S0 > 1.6) m.fade = Math.max(0, m.fade - dt / 6); if (m.fade <= 0) { m.on = false; return; }
+  for (let i = 0; i < 4; i++) m.gr[i] += ((i <= m.st ? 1 : 0) - m.gr[i]) * Math.min(1, dt * 5); m.wob *= 1 - dt * 3; if (warm > .5) m.melt = Math.min(1, m.melt + dt / (warm > .99 && season.ages[1] < season.ages[0] || s - m.S0 > 1.4 ? 7 : 22)); if (s - m.S0 > 1.6) m.fade = Math.max(0, m.fade - dt / 6); if (m.fade <= 0) { m.on = false; return; }
   if (m.melt > 0 && m.melt < 1) { if (Math.random() < dt * 5) { const a = Math.random() * TAU; air.emit('drop', m.x + Math.cos(a) * .4, .3 + Math.random() * .9 * (1 - m.melt), m.z + Math.sin(a) * .4, 0, 0, 0, { s: .7 }); } dab(m.x, m.z, 1.25, (f, k) => { depA[k + 3] = Math.min(1, depA[k + 3] + dt * .10 * f); }); }
   const M = m.melt, e = [.0, .25, .5].map(o => sstep(o * .5, .55 + o * .9, 1 - 0) * 0 + clamp(M * 1.7 - (0.55 - o * 1.1 < 0 ? 0 : .55 - o * 1.1), 0, 1)); // 上から順にとける
   const h = [1 - e[0], 1 - e[1], 1 - e[2]], wd = [1 + e[0] * .55, 1 + e[1] * .35, 1 + e[2] * .25], y0 = groundH(m.x, m.z), sn = snowAt(m.x, m.z) * .28, t = U.uTime.value; let y = -.06;

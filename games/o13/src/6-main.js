@@ -7,7 +7,7 @@ const LIGHT = [
   { sun: '#fff0dc', i: 3.0, sky: '#d3e4ff', gr: '#c9a59a', h: 1.75, fog: '#f3d6df', top: '#6da9ea', dir: [-.50, .78, .52] },
   { sun: '#fff6df', i: 3.7, sky: '#bcdcff', gr: '#8fae52', h: 1.55, fog: '#b9e2f5', top: '#2f86e6', dir: [-.28, .95, .42] },
   { sun: '#ffd09a', i: 3.3, sky: '#e6d2dc', gr: '#c08a52', h: 1.5, fog: '#f7d0a2', top: '#7c93c8', dir: [-.74, .52, .46] },
-  { sun: '#ffeadb', i: 2.35, sky: '#c6d6fb', gr: '#b7c0e2', h: 1.75, fog: '#d9e2f4', top: '#7f98cf', dir: [-.60, .58, .52] }
+  { sun: '#ffeadb', i: 2.75, sky: '#c6d6fb', gr: '#b7c0e2', h: 1.55, fog: '#d9e2f4', top: '#7f98cf', dir: [-.60, .58, .52] }
 ].map(l => ({ ...l, sun: lin(l.sun), sky: lin(l.sky), gr: lin(l.gr), fog: lin(l.fog), top: lin(l.top), dir: V3(...l.dir).normalize() }));
 const L0 = { a: new T.Color(), v: V3() };
 function lightUpdate(t) {
@@ -31,6 +31,7 @@ function frontsUpdate(dt) {
   for (let i = 0; i < NF; i++) U.uP.value[i] = F[i] ? F[i].p : -1; U.uBase.value = season.base;
   if (season.base >= 400) { season.base -= 400; season.n -= 400; men.forEach(m => m.S0 -= 400); }
   for (let q = 0; q < 4; q++) season.ages[q] = Math.min(1.5, season.ages[q] + dt / 55); U.uAge.value.set(...season.ages); U.uFlow.value = Math.min(1, U.uFlow.value + dt / 5);
+  for (const p of Plants.all) { let v = false; for (let s = season.base; s <= season.n; s++) { const k = (s - p.q + 4000) % 4; if (k < 2) v = true; } p.mesh.visible = v; }
   // 波のふちで砂がきらきら跳ねる
   for (const f of F) if (f.p > .05 && f.p < .95) for (let k = 0; k < 14; k++) { if (Math.random() > dt * 60 * .5) continue; const a = Math.random() * TAU, r = Math.pow(f.p, 1.25) * 27 * rr(.8, 1.2), x = Math.cos(a) * r, z = Math.sin(a) * r / 1.12; if (z > 10 || Math.abs(x) > 15 || z < -9) continue; if (Math.abs(delayAt(x, z) - f.p + .03) < .02) { const c = Math.cos(a), s = Math.sin(a); air.emit('sand', x, groundH(x, z) + .1, z, c * 1.2, 1 + Math.random() * 1.6, s * 1.2, { q: (season.base + F.indexOf(f) + 1) & 3, life: .9 + Math.random() * .7 }); } }
 }
@@ -45,9 +46,9 @@ function depUpdate(dt) {
     if (q === 3) { const lay = .10 + .14 * nz; if (W < lay) W += D * .12; W += (1 - W) * D * .011 * (1 - tr * .35); H *= e20; sp *= e35; P *= e35; L *= E(140); }
     else {
       if (W > 0) { const m = Math.min(W, D * (q === 0 ? (W > .55 ? .2 : .012 + .075 * (1 - nz) * (1 - tr * .45) + .02 * season.ages[0]) : .09)); W -= m; H = Math.min(1, H + m * 1.05); }
-      if (q === 0) { const g = .05 + .55 * tr; if (P < g) P += D * .016 * (.3 + tr); L *= e30; sp *= e35; H *= E(17); }
+      if (q === 0) { const g = .06 + .66 * tr; if (P < g) P += D * .022 * (.3 + tr); L *= e30; sp *= e35; H *= E(17); }
       else if (q === 1) { P *= e35; L *= e20; H *= e8; if (sp < .10) sp += D * .001; }
-      else { const g = .10 + .62 * tr; if (L < g) L += D * .024 * (.35 + tr); P *= e20; sp *= e90; H *= e8; }
+      else { const g = .16 + .70 * tr; if (L < g) L += D * .030 * (.35 + tr); P *= e20; sp *= e90; H *= e8; }
     }
     st = Math.max(st * e90, H * .65); tm *= e30;
     depA[k] = P; depA[k + 1] = W; depA[k + 2] = L; depA[k + 3] = H; depB[k] = sp; depB[k + 1] = tm; depB[k + 2] = st;
@@ -78,7 +79,7 @@ function touchGround(x, z, auto = false) {
   if (!auto) sparkle(x, y + .1, z, 7, q);
   if (!spotFree(x, z)) { puff(x, y, z, 8, .9); return; }
   if (q === 0) { const c = ['#ff4f6d', '#ff7bb0', '#ffc93c', '#fff4f0', '#b26bff', '#ff8a4c'][combo++ % 6]; for (let i = 0; i < 4; i++) { const a = i * 2.1 + rnd() * 2, r = i ? .42 : 0, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r * .8; if (!spotFree(X, Z)) continue; i % 2 ? daisies.put(X, Z, rr(1.1, 1.6), i === 1 ? '#fff' : '#ffc6dc', now + i * .12) : tulips.put(X, Z, rr(1.1, 1.5), c, now + i * .12); } puff(x, y, z, 4, .7); butterflies.call(x, y + .6, z); }
-  else if (q === 1) { let near = false; for (let i = 0; i < sunflowers.n; i++) if (Math.hypot(sunflowers.pos[i * 3] - x, sunflowers.pos[i * 3 + 2] - z) < .62) near = true; if (!near) sunflowers.put(x, z, z > 5 ? rr(.55, .75) : rr(.85, 1.35), null, now); else for (let i = 0; i < 9; i++) air.emit('sun', x + rr(-.3, .3), y + 2.2, z, rr(-1, 1), rr(1, 2), rr(-.5, .5)); butterflies.call(x, y + 1.6, z); }
+  else if (q === 1) { let near = false; for (let i = 0; i < sunflowers.n; i++) if (Math.hypot(sunflowers.pos[i * 3] - x, sunflowers.pos[i * 3 + 2] - z) < .62) near = true; if (!near) sunflowers.put(x, z, z > 3 ? rr(.5, .7) : rr(.85, 1.35), null, now); else for (let i = 0; i < 9; i++) air.emit('sun', x + rr(-.3, .3), y + 2.2, z, rr(-1, 1), rr(1, 2), rr(-.5, .5)); butterflies.call(x, y + 1.6, z); }
   else if (q === 2) { puff(x, y, z, 11, 1.15); for (let i = 0; i < 2; i++) { const X = x + (i ? .38 : 0), Z = z + (i ? .2 : 0); if (spotFree(X, Z)) mushrooms.put(X, Z, rr(1, 1.9), ['#e8402c', '#d98324', '#c77bd0', '#f0b030'][combo++ % 4], now + i * .15); } dragonflies.call(x, y + 1, z); }
   else { const m = men.find(m => m.on && m.melt === 0 && Math.hypot(m.x - x, m.z - z) < 1.05); puff(x, y, z, 7, .8); if (m) { m.st = Math.min(3, m.st + 1); m.wob = 1; if (m.st === 3 && !auto && !m.done) { m.done = true; sfx.chime(3); bunny.joy(); } } else { const n = makeMan(x, z); n.done = false; } if (!auto) sfx.soft(); }
 }
@@ -101,7 +102,7 @@ function hitBunny(R) { tmpV.set(bunny.x, .65, bunny.z).sub(R.origin); const d = 
 function down(id, x, y) {
   idleT = 0; const R = toRay(x, y), p = { x, y, x0: x, y0: y, t: performance.now(), mode: 'none', moved: 0 }; ptr.set(id, p);
   const gl = hitGlass(R); if (hitBunny(R)) { bunny.joy(); bunny.busy = false; sfx.note(sfx.hz(season.n & 3, 5), .1, .5); sfx.note(sfx.hz(season.n & 3, 7), .1, .8, 'sine', .1); p.mode = 'bunny'; return; }
-  if (gl && !flip.grab) { p.mode = 'glass'; p.lx = gl.x; p.ly = gl.y; p.side = gl.x; flip.grab = true; p.th0 = flip.th; flip.v = 0; sfx.note(196, .05, .4); return; }
+  if (gl && !flip.grab) { p.mode = 'glass'; p.lx = gl.x; p.ly = gl.y; p.side = gl.x; flip.grab = true; p.th0 = flip.th; flip.i0 = flip.idx; flip.v = 0; sfx.note(196, .05, .4); return; }
   p.mode = 'ground'; const g = hitGround(R), t = hitTree(R);
   if (t && (!g || t.d < g.distanceTo(R.origin) - 1)) { p.mode = 'air'; shake(t.t); }
   else if (g) { p.g = g; p.tap = g.clone(); setTouch(g, 1); }
@@ -131,7 +132,7 @@ for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesture
 const look = V3(0, 6, 20); let lookT = 0, windBoost = 0, rubV = 0, natT = 3, natN = 0;
 function nature(dt) {
   idleT += dt; natT -= dt;
-  if (natT < 0) { natT = rr(2.2, 4.5); natN++; const wide = () => [rr(-10, 10), rr(-1.5, 8.5)]; let [x, z] = wide(); const q = qAt(x, z); if (q === 3) { const m = men.find(m => m.on && m.melt === 0 && m.st < 3); if (m && natN % 2) touchGround(m.x, m.z, true); else if (men.filter(m => m.on).length < 2 && clear(x, z, .6)) touchGround(x, z, true); else if (Math.random() < .5) shakeSoft(); } else if (Math.random() < .55 && idleT > 4) touchGround(x, z, true); else if (Math.random() < .5) { ripple(POND.x + rr(-2, 2), POND.z + rr(-.8, .8), .5); } else shakeSoft(); }
+  if (natT < 0) { natT = rr(2.2, 4.5); natN++; const wide = () => { const z = rr(-2, 5.6); return [rr(-1, 1) * viewX(z) * .92, z]; }; let [x, z] = wide(); const q = qAt(x, z); if (q === 3) { const m = men.find(m => m.on && m.melt === 0 && m.st < 3); if (m && natN % 2) touchGround(m.x, m.z, true); else if (men.filter(m => m.on).length < 2 && clear(x, z, .6)) touchGround(x, z, true); else if (Math.random() < .5) shakeSoft(); } else if (Math.random() < .55 && idleT > 4) touchGround(x, z, true); else if (Math.random() < .5) { ripple(POND.x + rr(-2, 2), POND.z + rr(-.8, .8), .5); } else shakeSoft(); }
   // 砂がおちきって しばらくすると、砂時計がゆらゆら さそう → うさぎが来て、ひっくり返す
   const wait = doneT > 4 && !flip.grab; flip.hint = wait && (doneT % 6) < 1.6 ? Math.sin(doneT * 9) * .11 * Math.sin((doneT % 6) / 1.6 * Math.PI) : 0; if (wait && Math.random() < dt * 5) { const a = Math.random() * TAU; air.emit('sand', Math.cos(a) * 3.1, HC.y + Math.sin(a) * 3.1, .8, -Math.sin(a) * 1.4, Math.cos(a) * 1.4 + .8, 0, { q: (season.n + 1) & 3, life: 1.1, tile: 9 }); }
   if (doneT > 9 && idleT > 11 && !bunny.busy) { bunny.busy = true; bunnyFlipT = 14; const s = bunny.x > 0 ? 1 : -1; bunny.go(s * 2.5, 1.15, () => { bunny.look = { x: 0, z: .4 }; bunny.st = 'wait'; bunny.t = 1; setT(.7, () => { if (idleT < 1 || !bunny.busy) { bunny.busy = false; bunny.st = 'idle'; return; } bunny.push = 1; setT(.28, () => { flip.tap(s); bunny.joy(); bunny.st = 'idle'; bunny.busy = false; idleT = 5; }); }); }); }
@@ -149,21 +150,21 @@ function update(dt) {
   frontsUpdate(dt); depUpdate(dt); lightUpdate(t); treesUpdate(dt); nature(dt); air.update(dt); butterflies.update(dt); dragonflies.update(dt); bunny.update(dt); for (const m of men) manUpdate(m, dt); for (const c of cracks) if (c.z > 0 && qAt(POND.x, POND.z) !== 3) c.z = Math.max(0, c.z - dt * .05);
   const u = U.uTouch.value; if (![...ptr.values()].some(p => p.mode === 'ground')) u.z = Math.max(0, u.z - dt * 1.6); lookT -= dt; if (lookT < 0) look.copy(U.uSun.value).multiplyScalar(26).add(V3(0, -4, 22)); U.uLook.value.lerp(look, Math.min(1, dt * 1.8));
   rubV = Math.max(0, rubV - dt * 3); sfx.update(season.n & 3, sand.flow, w * .3, rubV);
-  camera.position.set(CAM0.x + Math.sin(t * .07) * .55, CAM0.y + Math.sin(t * .11) * .12, CAM0.z); camera.lookAt(LOOK0);
+  camera.position.set(CAM0.x + Math.sin(t * .07) * .55, CAM0.y + Math.sin(t * .11) * .12, CAM0.z); camera.lookAt(LOOK0); camera.updateMatrixWorld();
 }
 let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.7);
-function resize() { W = window.innerWidth; H = window.innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); camera.aspect = W / H; camera.fov = 35; if (camera.aspect < 1.25) camera.fov = 2 * Math.atan(Math.tan(35 * Math.PI / 360) * 1.25 / camera.aspect) * 180 / Math.PI; camera.updateProjectionMatrix(); }
+function resize() { W = window.innerWidth; H = window.innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); camera.aspect = W / H; camera.fov = FOV; if (camera.aspect < 1.25) camera.fov = 2 * Math.atan(Math.tan(FOV * Math.PI / 360) * 1.25 / camera.aspect) * 180 / Math.PI; camera.updateProjectionMatrix(); }
 window.addEventListener('resize', resize); resize();
 let last = 0, frame = 0, slow = 0, manual = false;
 function draw() { if (frame++ % 2 === 0) renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); }
 function loop(now) {
   requestAnimationFrame(loop); if (manual) return; const raw = (now - last) / 1000; last = now; if (raw > 1 || raw <= 0) return; const dt = Math.min(raw, .05);
   // 重い時は解像度をそっと下げる
-  if (frame > 90) { slow = mix(slow, raw > .024 ? 1 : 0, .03); if (slow > .6 && dpr > .95) { dpr = Math.max(.95, dpr - .2); slow = 0; frame = 1; resize(); } }
+  if (frame > 90) { slow = mix(slow, raw > .0205 ? 1 : 0, .03); if (slow > .6 && dpr > .95) { dpr = Math.max(.95, dpr - .2); slow = 0; frame = 1; resize(); } }
   update(dt); draw();
 }
 canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => location.reload());
-window.__game = {
+window.__game = { 
   state: () => ({ season: season.n & 3, n: season.n, base: season.base, fronts: season.fronts.map(f => +f.p.toFixed(3)), theta: +flip.th.toFixed(3), passed: sand.passed, top: sand.topAtFlip, total: sand.total, grains: sand.g.reduce((a, v) => a + (v ? 1 : 0), 0), flow: +sand.flow.toFixed(2), doneT, idleT, ages: season.ages.map(a => +a.toFixed(2)), men: men.filter(m => m.on).map(m => [m.st, +m.melt.toFixed(2)]), bunny: [+bunny.x.toFixed(1), +bunny.z.toFixed(1), bunny.st], air: 560 - air.free(), sun: sunflowers.n, tulip: tulips.n, dpr, tri: renderer.info.render.triangles, calls: renderer.info.render.calls }),
   manual(v = true) { manual = v; }, advance(s, h = 1 / 60) { for (let i = 0, n = Math.round(s / h); i < n; i++) update(h); }, draw, flip: d => flip.tap(d || 1),
   at(x, z) { const p = V3(x, groundH(x, z), z).project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; }, touch: (x, z) => touchGround(x, z), mean: (c) => { let s = 0; const a = c < 4 ? depA : depB; for (let i = c & 3; i < a.length; i += 4) s += a[i]; return s / (GN * GN); }

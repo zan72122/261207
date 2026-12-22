@@ -54,7 +54,6 @@ const ATLAS = /* glsl */`
 vec2 tileUV(vec2 uv,float t){ return (vec2(mod(t+.01,4.),floor((t+.01)/4.))+uv)/vec2(4.,3.); }
 void tileCut(){ vec4 a=texture2D(tAtlas,vUv2); if(a.a<.42) discard; gTex=a.rgb/a.a; gTex*=gTex; }
 `;
-const tileCorner = 'floor(0.)';
 
 /* ---------- 空 ---------- */
 const sky = (() => {
@@ -71,23 +70,23 @@ const sky = (() => {
       float S=seasonD(dd), f=fract(S), q0=mod(floor(S+.001),4.), q1=mod(q0+1.,4.); f=S-floor(S+.001)<0.?0.:f;
       vec4 w=wAll(S);
       vec3 T0=top(0.)*w.x+top(1.)*w.y+top(2.)*w.z+top(3.)*w.w, H0=hor(0.)*w.x+hor(1.)*w.y+hor(2.)*w.z+hor(3.)*w.w;
-      vec3 c=mix(H0,T0,smoothstep(0.,.42,el)); 
+      vec3 c=mix(H0,T0,smoothstep(.0,.27,el)); 
       float sd=max(dot(d,uSun),0.); c+=uSunCol*(pow(sd,160.)*.55+pow(sd,10.)*.10);
       // 雲：もくもくの入道雲／うろこ雲／雪雲
       vec2 cu=vec2(az*1.1+uTime*.0035,el*2.6);
       float n=texture2D(tNoise,cu*vec2(.35,.55)).r*.62+texture2D(tNoise,cu*1.3+.2).g*.28+texture2D(tNoise,cu*4.).b*.12;
       float n2=texture2D(tNoise,cu*vec2(.35,.55)+vec2(.012,.03)).r*.62+texture2D(tNoise,cu*1.3+.2+vec2(.012,.03)).g*.28+.06;
       float fl=texture2D(tNoise,cu*vec2(1.6,3.4)).g; n=mix(n,n*.62+fl*.4,w.z);
-      float th=.56*w.x+.52*w.y+.55*w.z+.42*w.w, cl=smoothstep(th,th+.13,n)*smoothstep(-.02,.10,el);
+      float th=.60*w.x+.52*w.y+.55*w.z+.42*w.w, cl=smoothstep(th,th+.13,n)*smoothstep(-.02,.10,el);
       vec3 lit=mix(vec3(1.),vec3(1.,.93,.95),w.x); lit=mix(lit,vec3(1.,.88,.74),w.z);
-      vec3 cc=mix(mix(T0,H0,.6)*.86,lit,clamp(.55+(n-n2)*4.5+el*.6,0.,1.)); c=mix(c,cc,cl*.9);
+      vec3 cc=mix(mix(mix(T0,H0,.7),vec3(.9),.25)*.94,lit,clamp(.55+(n-n2)*4.5+el*.6,0.,1.)); c=mix(c,cc,cl*.9);
       // 遠い山なみ（二重）
       for(int i=0;i<2;i++){ float fi=float(i);
-        float r=.105-.035*fi+.10*(texture2D(tNoise,vec2(az*.16+fi*.37+.12,.3+fi*.2)).r-.45)+.022*(texture2D(tNoise,vec2(az*.9,.7)).g-.5);
+        float r=.082-.034*fi+.075*(texture2D(tNoise,vec2(az*.16+fi*.37+.12,.3+fi*.2)).r-.45)+.022*(texture2D(tNoise,vec2(az*.9,.7)).g-.5);
         float k=smoothstep(r+.002,r-.002,el); float hgt=clamp((el+.03)/max(r+.03,.01),0.,1.);
-        vec3 mc=vec3(.42,.62,.60)*w.x+vec3(.20,.50,.42)*w.y+vec3(.72,.36,.20)*w.z+vec3(.52,.62,.78)*w.w;
+        vec3 mc=vec3(.34,.56,.62)*w.x+vec3(.20,.50,.42)*w.y+vec3(.72,.36,.20)*w.z+vec3(.52,.62,.78)*w.w;
         float t=texture2D(tNoise,vec2(az*1.7,el*5.)).g; mc*=.8+.4*t;
-        float sn=smoothstep(.45,.72,hgt+(t-.5)*.6); mc=mix(mc,vec3(.93,.96,1.),sn*(w.w+w.x*(1.-uAge.x)*step(fi,.5)*.8));
+        float sn=smoothstep(.45,.72,hgt+(t-.5)*.6); mc=mix(mc,vec3(.93,.96,1.),sn*(w.w+w.x*(1.-uAge.x)*step(fi,.5)*.45));
         c=mix(c,mix(mc,H0,.46-.24*fi),k); }
       float gb=4.*f*(1.-f); c=mix(c,sandOf(floor(S+.001)+1.),gb*.35);
       gl_FragColor=vec4(c,1.);
@@ -130,10 +129,10 @@ const groundMat = seasonal('MeshLambertMaterial', {
     // 土の広場
     float pl=smoothstep(3.75,3.2,r+(n2.g-.5)*.9); vec3 soil=mix(vec3(.40,.27,.17),vec3(.60,.44,.29),n3.g*.6+n2.g*.4); c=mix(c,soil,pl*.92);
     // 前の季節たちの砂の年輪（ひっくり返すたびに一輪ずつ増える）
-    float ri=(r-1.78+(n2.r-.5)*.34+(n3.g-.5)*.05)/.17+(1.-uFlow); float rk=floor(ri);
-    if(ri>1.-uFlow && rk<11.){ vec4 rc=texelFetch(tRing,ivec2(int(max(rk,0.)),0),0); float e=smoothstep(0.,.15,fract(ri))*smoothstep(1.,.8,fract(ri));
-      vec3 sc=sandOf(floor(rc.r*255.+.5)); float grain=.72+.5*texture2D(tNoise,p*5.3).a; float keep=smoothstep(11.,1.5,ri)*step(.5,rc.a)*(.35+.65*smoothstep(.15,.55,n3.g+smoothstep(8.,0.,ri)*.5));
-      c=mix(c,sc*grain,keep*(.55+.4*e)); }
+    float ri=(r-1.72+(n2.r-.5)*.62+(n3.g-.5)*.16+(n3.b-.5)*.10)/.19+(1.-uFlow); float rk=floor(ri);
+    if(ri>1.-uFlow && rk<8.){ vec4 rc=texelFetch(tRing,ivec2(int(max(rk,0.)),0),0); float e=smoothstep(0.,.15,fract(ri))*smoothstep(1.,.8,fract(ri));
+      vec3 sc=sandOf(floor(rc.r*255.+.5)); float gq=texture2D(tNoise,p*5.3).a; float grain=.70+.5*gq; float keep=(1.-smoothstep(1.,8.5,ri))*step(.5,rc.a)*(.35+.65*smoothstep(.15,.55,n3.g+smoothstep(8.,0.,ri)*.5));
+      keep*=smoothstep(.12,.55,gq*.75+n3.b*.35+smoothstep(7.,0.,ri)*.22); c=mix(c,sc*grain,keep*(.34+.36*e)); }
     // しみ・水のあと
     c*=1.-.42*smoothstep(.05,.8,B.b)*(.7+.6*n2.g);
     c=mix(c,vec3(.36,.30,.20)*(.6+.6*n3.g),B.g*.35*(1.-smoothstep(.0,.3,A.g)));
@@ -160,6 +159,7 @@ const groundMat = seasonal('MeshLambertMaterial', {
     float f=fract(S+.0005), b=4.*f*(1.-f); if(b>.02){ vec2 dir=normalize(p+.001); float a=atan(p.y,p.x);
       float gn=texture2D(tNoise,vec2(a*5.,r*.22-uTime*.35)).b*.6+texture2D(tNoise,p*3.1-dir*uTime*.9).a*.6;
       vec3 sc=sandOf(floor(S+.0005)+1.); float k=b*smoothstep(.25,.62,gn+b*.35); c=mix(c,sc*(.65+.6*gn),k*.93); glow+=sc*k*(.10+.35*step(.80,gn)); }
+    diffuseColor.rgb=c;
   `, nrm: 'gN'
 });
 const ground = (() => {
@@ -304,8 +304,10 @@ for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
   for (const q of trees) t = Math.max(t, 1 - Math.hypot(x - q.c.x, z - q.c.z) / (q.R * 1.5)); cellTree[k] = clamp(t, 0, 1);
   cellD[k] = clamp(delayAt(x, z) + (tNoise.cpu(x * .31 / 1, z * .31, 1) - .5) * .07, 0, .985); cellN[k] = tNoise.cpu(x * .05, z * .05, 1) * .6 + tNoise.cpu(x * .31, z * .31, 1) * .4;
   depB[k * 4 + 3] = clamp((1 - pondE(x, z)) * 1.0, 0, 1) < .001 ? 0 : 1 - clamp(1 - pondE(x, z), 0, 1);
-  const c0 = clamp(cellD[k], 0, 1); depA[k * 4 + 1] = .55 + .45 * cellN[k]; depA[k * 4 + 2] = .25 * cellTree[k] + .05;
+  depA[k * 4 + 1] = .55 + .45 * cellN[k]; depA[k * 4 + 2] = .25 * cellTree[k] + .05;
 }
+for (let i = 0; i < depA.length; i++) { bytA[i] = clamp(depA[i], 0, 1) * 255; bytB[i] = clamp(depB[i], 0, 1) * 255; }
+tDepA.needsUpdate = tDepB.needsUpdate = true;
 
 /* ---------- 草 ---------- */
 const clear = (x, z, m = 0) => Math.hypot(x, z) > 3.3 + m && pondE(x, z) > 1.1 + m * .2 && !trees.some(t => Math.hypot(x - t.x, z - t.z) < .7 + m * .3) && !bushes.some(b => Math.hypot(x - b[0], z - b[1]) < b[2] * .9);
@@ -327,7 +329,6 @@ const clear = (x, z, m = 0) => Math.hypot(x, z) > 3.3 + m && pondE(x, z) > 1.1 +
 }
 
 /* ---------- 季節の草花（そだつ → しおれる → 少しだけ残る） ---------- */
-const Q = (n) => new T.Quaternion();
 class Plants {
   /** q:季節 keep:つぎの季節まで名残がのこる割合 */
   constructor(geo, q, keep, cap, o = {}) {
@@ -347,7 +348,7 @@ class Plants {
         vC=color*mix(vec3(1.),iCol,step(.5,aTag)*step(aTag,1.5)); vec3 dead=vec3(.34,.20,.09)*(.6+dot(vC,vec3(.5))); vC=mix(vC,dead,wi*${(o.wither ?? .75).toFixed(2)}); vX=vec4(capSnow(S),x<0.?-x*step(.02,g):0.,position.xy);`,
       fs: `diffuseColor.rgb=vC; ${o.fs || ''} diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.96,1.),vX.x*smoothstep(.35,.75,normalize(vWN).y)*${(o.cap ?? .9).toFixed(2)}); vec3 sc=uSand[${q}]; diffuseColor.rgb=mix(diffuseColor.rgb,sc,vX.y*.6); glow+=diffuseColor.rgb*${(o.glow || .10).toFixed(2)}+sc*vX.y*.2;`
     });
-    this.mesh = add(this.geo, mat, 'cr'); this.mesh.frustumCulled = false;
+    this.mesh = add(this.geo, mat, o.noShadow ? 'r' : 'cr'); this.mesh.frustumCulled = false; Plants.all.push(this);
   }
   put(x, z, s, col, born = -9) {
     const i = this.n < this.cap ? this.n++ : (this.mark = Math.max(this.fixed || 0, (this.mark + 1) % this.cap)); this.pos.set([x, groundH(x, z) - .02, z], i * 3); this.R.set([rnd(), rnd(), rnd(), rnd()], i * 4); this.sb.set([s, born], i * 2);
@@ -355,13 +356,14 @@ class Plants {
     this.geo.instanceCount = this.n; for (const k of ['iPos', 'iR', 'iSB', 'iCol']) this.geo.attributes[k].needsUpdate = true; return i;
   }
 }
+Plants.all = [];
 const cyl = (r0, r1, h, s = 6, hs = 1) => { const g = new T.CylinderGeometry(r1, r0, h, s, hs, true); g.translate(0, h / 2, 0); return g; };
 const ball = (r, a = 10, b = 8) => new T.SphereGeometry(r, a, b);
 // 春：チューリップ・ひなぎく・青い小花
 const gTulip = (() => { const l = [{ g: cyl(.022, .018, .62), c: '#5fa83a' }]; for (let k = 0; k < 6; k++) l.push({ g: petal(.27, .115, -.12 + (k & 1) * .1, .55, 5, .45), m: mtx(Math.sin(k * TAU / 6) * .055, .60, Math.cos(k * TAU / 6) * .055, .16, k * TAU / 6, 0), c: (x, y) => new T.Color(1, 1, 1).lerp(lin('#ffe9a0'), clamp(.35 - y * 1.8, 0, 1)), t: 1 }); for (const [a, h] of [[.4, .5], [3.3, .42]]) l.push({ g: petal(h, .06, .55, .5, 5, .4), m: mtx(0, .02, 0, .25, a, 0), c: '#6db445' }); return merge(l); })();
 const gDaisy = (() => { const l = [{ g: cyl(.012, .01, .3, 5), c: '#5fa83a' }, { g: ball(.055, 9, 6), m: mtx(0, .315, 0, 0, 0, 0, 1, .6, 1), c: '#ffc21f' }]; for (let k = 0; k < 11; k++) l.push({ g: petal(.15, .036, .1, .1, 2, .4), m: mtx(0, .31, 0, 1.25, k * TAU / 11, 0), t: 1 }); for (let k = 0; k < 3; k++) l.push({ g: petal(.16, .035, .8, .3, 2), m: mtx(0, 0, 0, .9, k * 2.1, 0), c: '#6db445' }); return merge(l); })();
 const gBlue = (() => { const l = []; for (const [x, z, h] of [[0, 0, .24], [.13, .06, .19], [-.1, .1, .17], [.03, -.13, .2]]) { l.push({ g: cyl(.01, .008, h, 4), m: mtx(x, 0, z), c: '#63ab45' }); for (let k = 0; k < 5; k++) l.push({ g: petal(.085, .042, .1, .1, 2, .3), m: mtx(x, h, z, 1.15, k * TAU / 5 + x * 9, 0), c: (q, y) => new T.Color(1, 1, 1).lerp(new T.Color(.99, .99, .99), y * 9), t: y => 1, }); l.push({ g: ball(.018, 5, 4), m: mtx(x, h + .01, z), c: '#fff6c9' }); } for (const q of l) q.t = q.t ? 1 : 0; return merge(l); })();
-const tulips = new Plants(gTulip, 0, .22, 190, { wither: .55 }), daisies = new Plants(gDaisy, 0, .3, 330, { wither: .35 }), blues = new Plants(gBlue, 0, .25, 330, { wither: .5 });
+const tulips = new Plants(gTulip, 0, .22, 190, { wither: .55 }), daisies = new Plants(gDaisy, 0, .3, 330, { wither: .35, noShadow: true }), blues = new Plants(gBlue, 0, .25, 330, { wither: .5, noShadow: true });
 // 夏：ひまわり
 const HEADY = 2.0;
 const gSun = (() => {
@@ -397,23 +399,23 @@ const near = () => [rr(-13, 13), rr(-9, 9.5)];
 const patch = (cs, r) => () => { const c = cs[rnd() * cs.length | 0], a = rnd() * TAU, q = Math.sqrt(rnd()) * r; return [c[0] + Math.cos(a) * q, c[1] + Math.sin(a) * q * .7]; };
 {
   const tc = ['#ff4f6d', '#ff7bb0', '#ffc93c', '#fff4f0', '#b26bff', '#ff8a4c'];
-  const tp = [[-5.2, 5.2], [-8.4, 1.6], [4.6, 1.3], [-3.6, -4.2], [9.5, .6], [3.6, 7.6], [-1.6, 8]];
+  const tp = [[-4.5, 4.5], [-8.4, 1.6], [4.6, 1.3], [-3.6, -4.2], [7.6, 1.9], [1.3, 6.4], [-1.4, 5.9]];
   scatter(tulips, 130, (x, z) => { let b = 0, bd = 99; tp.forEach((c, i) => { const d = Math.hypot(c[0] - x, c[1] - z); if (d < bd) { bd = d; b = i; } }); tulips.put(x, z, rr(.95, 1.35), tc[(b + (rnd() < .2 ? 1 : 0)) % 6]); }, patch(tp, 1.9));
   scatter(daisies, 250, (x, z) => daisies.put(x, z, rr(.9, 1.5), rnd() < .75 ? '#ffffff' : '#ffc6dc'), near);
-  scatter(blues, 250, (x, z) => blues.put(x, z, rr(1, 1.5), rnd() < .8 ? '#5a9bff' : '#a98bff'), patch([[-8, 6], [-3, 7], [8, 8], [6, -3], [-9, -6], [2, 5.4]], 3));
+  scatter(blues, 250, (x, z) => blues.put(x, z, rr(1, 1.5), rnd() < .8 ? '#5a9bff' : '#a98bff'), patch([[-6.5, 3], [-3, 5], [6.8, 1.8], [6, -3], [-9, -6], [1.4, 4.9]], 3));
   const sp = [[-5.6, 1.4], [-6.6, 2.4], [-4.7, .2], [-7.8, .9], [-8.9, 2.2], [-6, -.9], [-9.8, .3], [-7.6, 3.6], [-9.2, 4.0], [-10.6, 2.6], [5.2, -.6], [6.3, .2], [7.5, -.4], [8.7, .5], [5.9, -2], [7.2, -2.2], [9.8, -.8], [4.6, -3], [10.6, 1], [-3.9, -5], [-2.4, -6], [3.2, -5.6], [1.2, -6.8], [-1, -7.4], [11.8, -1.4], [-12, 1]];
   for (const [x, z] of sp) sunflowers.put(x + rr(-.25, .25), z + rr(-.2, .2), rr(.92, 1.28)); sunflowers.fixed = sunflowers.n;
   scatter(mushrooms, 46, (x, z) => mushrooms.put(x, z, rr(.8, 1.5), ['#e8402c', '#e8402c', '#d98324', '#c77bd0'][rnd() * 4 | 0]), near);
-  for (const [x, z] of [[-9.6, -.6], [-10.5, 1.4], [-8.7, 2.4], [10.4, 1.9], [11.4, .2], [9.6, -1.6], [-5.3, -4.8], [4.3, -5], [-11.5, 3.5], [12.3, 3.4], [2.6, -8], [-2.6, -8.4], [6.4, -4], [10.2, 7.4], [3.4, 3.4]]) susuki.put(x, z, rr(1, 1.35)); susuki.fixed = susuki.n;
-  for (const [x, z, s] of [[-4.7, 3.2, 1.35], [-5.6, 3.9, .95], [4.2, -1.9, 1.2], [-8, 5.6, 1.1], [1.6, 7.6, 1], [-3.8, -3.2, 1]]) pumpkins.put(x, z, s); pumpkins.fixed = pumpkins.n;
+  for (const [x, z] of [[-9.6, -.6], [-10.5, 1.4], [-8.7, 2.4], [10.4, 1.9], [11.4, .2], [9.6, -1.6], [-5.3, -4.8], [4.3, -5], [-11.5, 3.5], [8.4, 3.9], [2.6, -8], [-2.6, -8.4], [6.4, -4], [10.2, 7.4], [7.6, 3]]) susuki.put(x, z, rr(1, 1.35)); susuki.fixed = susuki.n;
+  for (const [x, z, s] of [[-4.7, 3.2, 1.35], [-5.6, 3.9, .95], [4.2, -1.9, 1.2], [-6, 1.4, 1.1], [1.5, 5.7, .9], [-3.8, -3.2, 1]]) pumpkins.put(x, z, s); pumpkins.fixed = pumpkins.n;
   scatter(camellias, 34, (x, z) => camellias.put(x, z, rr(.95, 1.4), rnd() < .7 ? '#f0304f' : '#ff9ab8'), near);
-  for (const [x, z] of [[5.2, 4.6], [5.9, 5.5], [8.9, 4.9], [8.2, 4.0], [6.9, 3.9]]) { lilies.pos.set([0, 0, 0]); const i = lilies.put(x, z, rr(.9, 1.4), rnd() < .5 ? '#ff9fc6' : '#fff'); lilies.pos[i * 3 + 1] = POND.y + .02; }
+  for (const [x, z] of [[3.3, 3.95], [3.9, 4.85], [5.9, 4.55], [5.5, 3.45], [4.5, 3.55]]) { lilies.pos.set([0, 0, 0]); const i = lilies.put(x, z, rr(.9, 1.4), rnd() < .5 ? '#ff9fc6' : '#fff'); lilies.pos[i * 3 + 1] = POND.y + .02; }
 }
 /* 石 */
 {
   const l = [], stone = (x, z, s, f = .6) => { const g = new T.IcosahedronGeometry(1, 2), a = g.attributes.position, o = rnd() * 9; for (let i = 0; i < a.count; i++) { const v = V3(a.getX(i), a.getY(i), a.getZ(i)), k = 1 + .16 * Math.sin(v.x * 2.3 + o) * Math.cos(v.z * 2.7 + o) + .09 * Math.sin(v.y * 4 + o); a.setXYZ(i, v.x * k, v.y * k, v.z * k); g.attributes.normal.setXYZ(i, v.x, v.y, v.z); } l.push({ g, m: mtx(x, groundH(x, z) + s * f * .25, z, 0, rnd() * 6, 0, s, s * f, s * .85), c: new T.Color().setHSL(rr(.06, .12), .10, rr(.38, .55)).getStyle() }); };
   for (let k = 0; k < 24; k++) { const a = k * TAU / 24 + rr(-.08, .08); let r = 1; while (pondE(POND.x + Math.cos(a) * r * POND.rx, POND.z + Math.sin(a) * r * POND.rz) < 1.1) r += .02; if (rnd() < .82) stone(POND.x + Math.cos(a) * r * POND.rx, POND.z + Math.sin(a) * r * POND.rz, rr(.2, .42)); }
-  for (const [x, z, s] of [[-3.7, 1.9, .4], [-4.2, 1.5, .26], [3.9, -1.2, .34], [-6.2, -4.4, .6], [-9.9, 6.9, .5], [12.4, 5.6, .6], [2.9, 3.6, .24]]) stone(x, z, s);
+  for (const [x, z, s] of [[-3.7, 1.9, .4], [-4.2, 1.5, .26], [3.9, -1.2, .34], [-6.2, -4.4, .6], [-9.9, 6.9, .5], [12.4, 5.6, .6], [1.7, 3.5, .24]]) stone(x, z, s);
   for (const [x, z, s] of [[.3, 4.5, .55], [-.5, 5.6, .5], [.5, 6.7, .55], [-.3, 7.9, .5], [.6, 9, .55], [-4.3, -.6, .45], [-5.5, -1.3, .42]]) stone(x, z, s, .16);
   add(merge(l), seasonal('MeshLambertMaterial', { vc: true, fs: `vec4 n=texture2D(tNoise,(vWP.xz+vWP.y)*.6); diffuseColor.rgb*=.72+.55*n.g; float S=seasonD(delayV(vWP.xz)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.36,.09),smoothstep(.5,.75,n.r)*.55*smoothstep(.1,.7,vWN.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.95,1.),smoothstep(.2,.6,normalize(vWN).y+(n.g-.5)*.5)*capSnow(S));` }));
 }

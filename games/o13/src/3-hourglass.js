@@ -47,7 +47,7 @@ const sand = {
         if (cr) { if (!open || this.budget < 1) return false; this.budget--; passed++; if (sgn === this.down) val = 1 + (((rs >>> 4) & 63) < 4 ? ((val - 1) >> 3) : q) * 8 + ((rs >>> 12) & 7); }
         c = t; return true;
       };
-      for (let m = 0; m < 5; m++) { if (tryGo(c + off[k])) ok = true; else break; }
+      for (let m = 0, M = 2 + ((r >> 4) & 3); m < M; m++) { if (tryGo(c + off[k])) ok = true; else break; }
       if (!ok) {
         const s = r & 1 ? 1 : 7; for (let m = 0; m < 4; m++) { if (tryGo(c + off[(k + s) & 7]) || tryGo(c + off[(k + 8 - s) & 7])) { ok = true; if (tryGo(c + off[k])) m++; } else break; }
         if (!ok && (r & 14) < 10 && !(k & 1)) { // ゆるやかな山になるよう、もう一歩よこへ
@@ -86,8 +86,8 @@ const lathe = (pts, s = 56) => new T.LatheGeometry(pts.map(p => new T.Vector2(..
   // 支える台（動かない）
   const st = new T.Group(); scene.add(st);
   const ped = add(lathe([[0, .34], [1.18, .34], [1.26, .30], [1.28, .22], [1.44, .19], [1.52, .13], [1.54, -.3]].reverse(), 60), seasonal('MeshLambertMaterial', { fs: `vec4 n=texture2D(tNoise,(vWP.xz+vWP.y)*.7); diffuseColor.rgb=mix(vec3(.42,.38,.35),vec3(.66,.61,.55),n.g*.6+n.b*.4); float S=seasonD(.03); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.36,.10),smoothstep(.55,.75,n.r)*.5); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.96,1.),smoothstep(.5,.8,vWN.y+(n.g-.5)*.6)*capSnow(S)*.9);` }), 'cr', st);
-  const post = add(lathe([[.0, -.2], [.42, -.2], [.42, .25], [.30, .42], [.24, .8], [.20, 2.2], [.23, 3.2], [.30, 3.5], [.34, 3.75], [.34, 4.35], [.26, 4.5], [.12, 4.62], [0, 4.66]], 26), woodMat, 'cr', st); post.position.set(0, 0, -2.28);
-  const ax = add(new T.CylinderGeometry(.075, .075, 2.2, 14), brassMat, 'c', st); ax.rotation.x = Math.PI / 2; ax.position.set(0, HC.y, -1.2);
+  const post = add(lathe([[.0, -.2], [.42, -.2], [.42, .25], [.30, .42], [.24, .8], [.20, 2.2], [.23, 3.2], [.28, 3.42], [.27, 3.6], [.22, 3.78], [.12, 3.88], [0, 3.9]], 26), woodMat, 'cr', st); post.position.set(0, 0, -2.28);
+  const ax = add(new T.CylinderGeometry(.075, .075, 2.2, 14), brassMat, 'c', st); ax.rotation.x = Math.PI / 2 - .14; ax.position.set(0, HC.y - .17, -1.15);
   const hub = add(new T.SphereGeometry(.13, 18, 12), brassMat, 'c', hg); hub.scale.set(1, 1, .8); hub.position.set(0, 0, .17);
 }
 const lathePts = (o, n = 64) => { const p = []; for (let i = 0; i <= n; i++) { const y = mix(-GH, GH, i / n); p.push([Math.max(.02, glassR(y) + o), y]); } return p; };
@@ -136,5 +136,5 @@ const flip = {
     while (Math.abs(this.th - this.idx * Math.PI) > 1.78) { this.idx += Math.sign(this.th - this.idx * Math.PI); onFlip(); }
     hg.rotation.z = this.th;
   },
-  release() { this.grab = false; const o = this.th - this.idx * Math.PI; this.rest = this.idx; if (Math.abs(o) > .62) this.rest += Math.sign(o); else if (Math.abs(this.v) > 2.6) this.rest += Math.sign(this.v); }
+  release() { this.grab = false; const o = this.th - this.idx * Math.PI; this.rest = this.idx; if (this.idx !== this.i0) return; if (Math.abs(o) > .62) this.rest += Math.sign(o); else if (Math.abs(this.v) > 2.6) this.rest += Math.sign(this.v); }
 };

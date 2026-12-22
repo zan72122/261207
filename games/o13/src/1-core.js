@@ -25,10 +25,10 @@ renderer.shadowMap.type = T.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(35, 4 / 3, 0.5, 220);
-const CAM0 = V3(0, 6.0, 17.6), LOOK0 = V3(0, 3.35, 0);
+const CAM0 = V3(0, 6.0, 17.6), LOOK0 = V3(0, 2.98, 0), FOV = 36;
 
 /* ---------- 地形 ---------- */
-const POND = { x: 6.9, z: 4.7, rx: 3.5, rz: 1.75, y: -0.17 };
+const POND = { x: 4.75, z: 4.25, rx: 2.75, rz: 1.5, y: -0.17 };
 const pondE = (x, z) => {
   const a = Math.atan2((z - POND.z) / POND.rz, (x - POND.x) / POND.rx);
   const w = 1 + .1 * Math.sin(a * 3 + .6) + .06 * Math.sin(a * 5 + 2);
