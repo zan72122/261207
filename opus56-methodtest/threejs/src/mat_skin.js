@@ -3,7 +3,7 @@ import { oklch } from './color.js';
 export function skinMat(E, { clay, grid } = {}) {
   return E.opaque({
     defs: { HAS_REST: 1, HAS_MASK: 1, ...(grid ? { GRID: 1 } : {}), ...(clay ? { CLAY: 1 } : {}) },
-    u: { cBase: { value: oklch(.805, .054, 54) }, cDeep: { value: oklch(.70, .088, 42) }, cBlush: { value: oklch(.72, .115, 22) }, cLip: { value: oklch(.635, .115, 16) }, cLipD: { value: oklch(.46, .11, 17) }, cNail: { value: oklch(.80, .062, 18) } },
+    u: { cBase: { value: oklch(.80, .066, 52) }, cDeep: { value: oklch(.69, .098, 40) }, cBlush: { value: oklch(.72, .115, 22) }, cLip: { value: oklch(.635, .115, 16) }, cLipD: { value: oklch(.46, .11, 17) }, cNail: { value: oklch(.80, .062, 18) } },
     frag: /* glsl */`
 in vec3 vW,vN,vR;in vec4 vM;uniform vec3 cBase,cDeep,cBlush,cLip,cLipD,cNail;
 float gs(vec3 p,vec3 c,vec3 r){p.x=abs(p.x);vec3 d=(p-c)/r;return exp(-dot(d,d));}

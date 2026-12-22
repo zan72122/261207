@@ -26,7 +26,11 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);if(!gl_FrontFacing)N=-N;ve
 #endif
  vec3 alb=mix(cA,cB,vnoise(vec3(vUv*vec2(3.,2.),1.))*.6);
  float wv=sin(vUv.x*5200.)*sin(vUv.y*5200.);float f1=smoothstep(.0006,.0001,px);
- float h=(wv*.000012+(vnoise(vec3(vUv*vec2(900.,160.),3.))-.5)*.00004)*f1+(vnoise(vec3(vUv*vec2(60.,22.),7.))-.5)*.00035;N=bump(vW,N,h);
+ float h=(wv*.000012+(vnoise(vec3(vUv*vec2(900.,160.),3.))-.5)*.00004)*f1+(vnoise(vec3(vUv*vec2(60.,22.),7.))-.5)*.00035;
+#ifdef SATIN
+ h+=(fbm(vec3(vUv*vec2(26.,5.)+vec2(vnoise(vec3(vUv*4.,2.))*2.,0.),5.),3)-.5)*.0034+(vnoise(vec3(vUv*vec2(140.,16.),9.))-.5)*.00030;
+#endif
+N=bump(vW,N,h);
  vec3 dif=vec3(0.),sp=vec3(0.),tr=vec3(0.);float bias=.0016;vec2 a2=uRo*uRo;vec3 f0=mix(vec3(.04),alb,.13);
  {vec3 L=uKeyDir;float c=dot(N,L),cg=dot(Ng,L);vec3 P=vW+Ng*sign(cg)*bias+L*bias;float v=keyOcc(P)<.0025?1.:0.;if(cg>0.){dif+=uKeyCol/PI*max(c,0.)*v;
 #ifdef SATIN

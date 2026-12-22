@@ -18,7 +18,7 @@ vec3 snowShade(vec3 N,vec3 n,vec3 alb,float rough,float gl){vec3 V=normalize(uCa
  vec3 He=normalize(V+uEnvDir[0]);c+=gl*glint(vW+7.,He,px)*vI*1.2*smoothstep(.012,.003,px);
  float nv=max(dot(n,V),0.);c+=(e/PI)*envBRDF(vec3(.03),rough,nv)*.9;c+=uKeyCol*kv*specGGX(n,V,uKeyDir,max(rough,.45),vec3(.03));return c;}
 `;
-export function hallU(E, extra = {}) { return { uHeroC: { value: E.hero.c }, uHeroR: E.heroRU = E.heroRU || { value: 2.35 }, cSnow: { value: oklch(.955, .014, 212) }, cDeep: { value: oklch(.80, .055, 205) }, ...extra }; }
+export function hallU(E, extra = {}) { return { uHeroC: { value: E.hero.c }, uHeroR: E.heroRU = E.heroRU || { value: 2.35 }, cSnow: { value: oklch(.93, .026, 208) }, cDeep: { value: oklch(.80, .055, 205) }, ...extra }; }
 export function snowMat(E, kind) {
   const floor = kind === 'floor'; const scale = kind === 'wall';
   return E.mat({
@@ -32,23 +32,23 @@ void main(){vec3 N=normalize(vN);float px=length(fwidth(vW));seedRand();vec2 p=v
  float nz=fbm(vec3(p*14.,3.),4);float soil=smoothstep(.52,.80,sp+(nz-.5)*.9);float slush=smoothstep(.02,.5,sp+(nz-.5)*.3);
  vec3 alb=mix(cSnow,cSnow*vec3(.80,.92,.96),slush*.75);alb*=1.-.05*(1.-comb(p))*(1.-calm)*near;
  vec3 ground=mix(cSoil,cMoss,smoothstep(.36,.62,fbm(vec3(p*24.,9.),3)));ground*=.6+.8*vnoise(vec3(p*160.,2.));alb=mix(alb,ground,soil*.94);
- float wet=smoothstep(.40,.62,vS.y+(nz-.5)*.10);float bed=smoothstep(.47,.66,vS.y+(nz-.5)*.16);vec3 ib=mix(vec3(.50,.74,.80),vec3(.30,.58,.68),fbm(vec3(p*5.,4.),4));ib*=.8+.4*smoothstep(.3,.7,fbm(vec3(p*21.,6.),3));alb=mix(alb,ib,bed*.9);alb*=mix(1.,.66,wet*soil*(1.-bed));
+ float wet=smoothstep(.40,.62,vS.y+(nz-.5)*.10);float bed=smoothstep(.47,.66,vS.y+(nz-.5)*.16);vec3 ib=mix(vec3(.27,.47,.52),vec3(.11,.28,.35),fbm(vec3(p*5.,4.),4));ib*=.8+.4*smoothstep(.3,.7,fbm(vec3(p*21.,6.),3));alb=mix(alb,ib,bed*.9);alb*=mix(1.,.66,wet*soil*(1.-bed));
  vec3 c=snowShade(N,n,alb,mix(.65,.28,max(slush*.7,wet)),(1.-slush)*1.);emit(c,vW);}` : /* glsl */`
 void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float px=length(fwidth(vW));seedRand();float h=0.,cav=0.;
 #ifdef WALL
- vec2 q=vUv+vec2(vnoise(vec3(vUv*1.3,2.)),vnoise(vec3(vUv*1.3,4.)))*.35;vec2 r=mat2(.86,-.5,.5,.86)*q;vec2 c=cell2(r/vec2(.150,.062));float edge=smoothstep(.0,.35,sqrt(c.y)-sqrt(c.x));h+=min(c.x,1.)*.0105*smoothstep(.05,.012,px);cav=1.-edge;
+ vec2 q=vUv+vec2(vnoise(vec3(vUv*1.3,2.)),vnoise(vec3(vUv*1.3,4.)))*.35;vec2 r=mat2(.86,-.5,.5,.86)*q;vec2 c=cell2(r/vec2(.150,.062));float edge=smoothstep(.0,.35,sqrt(c.y)-sqrt(c.x));float fd=smoothstep(.05,.012,px);h+=min(c.x,1.)*.026*fd;cav=(1.-edge)*fd;
  h+=(fbm(vW*26.,3)-.5)*.010*smoothstep(.03,.01,px);
 #else
  h+=(fbm(vW*30.,3)-.5)*.0085*smoothstep(.025,.008,px);h+=(vnoise(vW*90.)-.5)*.0014*smoothstep(.008,.003,px);
 #endif
  h+=(vnoise(vW*230.)-.5)*.0012*smoothstep(.004,.001,px);
- vec3 n=bump(vW,N,h);vec3 alb=cSnow*mix(vec3(1.),vec3(.93,.965,.98),fbm(vW*2.3,3));emit(snowShade(N,n,alb,.62,.7),vW);}` });
+ vec3 n=bump(vW,N,h);vec3 alb=cSnow*mix(vec3(1.),vec3(.90,.95,.97),fbm(vW*2.3,3))*(1.-.10*cav)*mix(1.03,.90,smoothstep(.0,.55,fbm(vW*.9+3.,3)));emit(snowShade(N,n,alb,.62,.7),vW);}` });
 }
 export function brickMat(E) {
-  return E.mat({ light: true, out: true, vert: HV(false).replace('void main(){', 'in vec4 mask;out vec4 vM;void main(){vM=mask;'), u: { cSky: { value: new THREE.Vector3(1.50, 2.02, 2.18) }, cE: { value: oklch(.80, .085, 205) } }, frag: /* glsl */`
+  return E.mat({ light: true, out: true, vert: HV(false).replace('void main(){', 'in vec4 mask;out vec4 vM;void main(){vM=mask;'), u: { cSky: { value: new THREE.Vector3(1.12, 1.62, 1.78) }, cE: { value: oklch(.80, .085, 205) } }, frag: /* glsl */`
 in vec3 vW,vN,vI,vD;in vec4 vM;uniform vec3 cSky,cE;void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);float id=vM.z;vec2 q=vec2(min(vM.x,1.-vM.x)*vM.w*2.,min(vM.y,1.-vM.y)*.285);float e=min(q.x,q.y);
  float y=smoothstep(0.,3.6,vW.y);float g=mix(.70,1.14,fract(id*7.31))*mix(.74,1.10,y);float cl=fbm(vec3(vW.x*2.2,vW.y*7.,id*40.),4);g*=mix(.80,1.14,smoothstep(.28,.72,cl));float st=vnoise(vec3(vW.x*3.,vW.y*90.,id*9.));g*=.93+.14*st;
- float fr=smoothstep(.55,.8,fbm(vec3(vW.xy*16.,id*30.),3));g*=1.-.16*fr;
+ float fr=smoothstep(.55,.8,fbm(vec3(vW.xy*16.,id*30.),3));g*=1.-.16*fr;{vec2 w=(vW.xy-vec2(.62,2.35))/vec2(2.3,2.6);g*=mix(1.12,.58,smoothstep(.15,1.15,length(w)));}
  vec3 t=mix(vec3(1.),cE*1.12,mix(.10,.62,fract(id*13.7)*fract(id*3.3+.2)+.18*(1.-y)));float jn=smoothstep(.016,.002,e),jw=exp(-e/.030);t=mix(t,cE*vec3(.74,.95,1.),jw*.55);g*=1.-.52*jn;
  vec3 n=bump(vW,N,(fbm(vW*vec3(9.,20.,9.),3)-.5)*.02);vec3 c=cSky*g*t;c+=envL(reflect(-V,n),.35)*envBRDF(vec3(.02),.35,max(dot(n,V),0.))*.4;emit(c,vW);}` });
 }

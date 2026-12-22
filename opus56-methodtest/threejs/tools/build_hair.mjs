@@ -60,7 +60,7 @@ const guides = []; const NP = 46;
   for (let i = 0; i < 400; i++) { const a = 180 + (R() - .5) * 172; const e = ringAt(a); src.push({ p: e.p.clone().addScaledVector(e.b, (R() - .5) * .008).addScaledVector(e.n, -.003 + .004 * R()), n: e.n.clone(), a: a > 180 ? a - 360 : a, inner: false }); }
   const nk = V(...J.neck01.h), shR = V(...J['upperarm01.R'].h);
   for (const s of src) {
-    const right = s.a < 0 && s.a > -150 ? (R() < .62) : s.a < -150 || s.a > 168 ? R() < .10 : false; const rank = s.inner ? R() * .55 : .35 + R() * .65; const L = lerp(.50, .60, R()) * (right ? .80 : 1.06); const P = [s.p.clone()];
+    const right = s.a < 0 && s.a > -150 ? (R() < .36) : s.a < -150 || s.a > 168 ? R() < .04 : false; const rank = s.inner ? R() * .55 : .35 + R() * .65; const L = lerp(.50, .60, R()) * (right ? .74 : 1.06); const P = [s.p.clone()];
     // 初期形: 通過点スプライン
     const key = [s.p]; const l0 = s.p.clone().addScaledVector(s.n, .012 + .016 * rank); key.push(l0);
     if (right) { const u = R(), v = R(); key.push(V(lerp(-.055, -.085, u), 1.475, lerp(-.045, .03, v))); key.push(V(lerp(-.070, -.115, u), 1.405, lerp(-.01, .075, v))); key.push(V(lerp(-.055, -.125, u), 1.30, .125 + .02 * v)); key.push(V(lerp(-.05, -.12, u), .95, .16)); }
@@ -85,7 +85,7 @@ const guides = []; const NP = 46;
 // ガイド → 子毛。房ごとの大きな波 + 小房 + ほつれ
 const grow = (q, count, o = {}) => {
   const M = o.M || 42; const P = resample(q.P, M); const T = P.map((p, i) => P[Math.min(M - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize()); const U = [], W = []; let u = V(0, 0, 1).cross(T[0]).normalize(); if (u.lengthSq() < .1) u = V(1, 0, 0); for (let i = 0; i < M; i++) { u.addScaledVector(T[i], -u.dot(T[i])).normalize(); U.push(u.clone()); W.push(T[i].clone().cross(u)); }
-  const ph = o.ph ?? R() * 6.28, wl = lerp(.074, .096, R()), amp = (o.amp ?? .0105) * lerp(.80, 1.30, R()), hel = R() < .5 ? 1 : -1; const rad = o.rad ?? .0095; const nSub = o.sub ?? 5; const subs = Array.from({ length: nSub }, () => ({ a: R() * 6.28, r: Math.sqrt(R()) * .72, p: RN() * .5, l: lerp(.86, 1.03, R()) }));
+  const ph = o.ph ?? R() * 6.28, wl = lerp(.092, .128, R()), amp = (o.amp ?? .0105) * lerp(.80, 1.30, R()), hel = R() < .5 ? 1 : -1; const rad = o.rad ?? .0095; const nSub = o.sub ?? 5; const subs = Array.from({ length: nSub }, () => ({ a: R() * 6.28, r: Math.sqrt(R()) * .72, p: RN() * .5, l: lerp(.86, 1.03, R()) }));
   for (let c = 0; c < count; c++) { const sb = subs[Math.floor(R() * nSub)]; const fly = R() < (o.fly ?? .05); const a = R() * 6.28, r = Math.sqrt(R()); const rx = Math.cos(a) * r, ry = Math.sin(a) * r; const len = sb.l * lerp(.9, 1.0, R()) * (fly ? lerp(.45, .95, R()) : 1); const f1 = RN(), f2 = RN(), f3 = R() * 6.28; const out = [];
     for (let i = 0; i < M; i++) { const t = i / (M - 1) * len; const fi = t * (M - 1); const k = Math.min(M - 2, Math.floor(fi)), f = fi - k; const p = P[k].clone().lerp(P[k + 1], f); const s = t * q.L; const w = ss(.05, .20, s) * (o.wk ?? 1); const th = ph + sb.p * .22 + s / wl * 6.2832;
       const spread = ss(0, .07, s); const root = 1 - spread; const cr = rad * lerp(1.0, .55, ss(.25, 1, t)) * (1 + .25 * Math.sin(s * 40 + ph)); const sr = cr * .36 * lerp(1, .45, ss(.4, 1, t));
@@ -94,7 +94,7 @@ const grow = (q, count, o = {}) => {
       p.addScaledVector(U[k], ox).addScaledVector(W[k], oy); const lim = (p.y < 1.29 ? .0075 : .0012) + .0006 * r; const d = S.s(p.x, p.y, p.z); if (d < lim && i > 0) { S.grad(p.x, p.y, p.z, g); p.x += g[0] * (lim - d); p.y += g[1] * (lim - d); p.z += g[2] * (lim - d); } out.push(p); }
     strands.push({ pts: out, k: o.k ?? 3 }); }
 };
-for (const q of guides) grow(q, 25, { amp: .0125 + .005 * q.rank, ph: (q.right ? 1 : 4) + q.P[0].x * 25 + RN() * .28 });
+for (const q of guides) grow(q, 25, { amp: .0125 + .005 * q.rank, ph: (q.right ? 1 : 4) + q.P[0].x * 25 + RN() * .42 });
 // --- おくれ毛
 const tend = (pr, side, L, off, cnt, amp) => { const p0 = toP(pr); shell(p0, .001); const P = [p0]; const d0 = dirP(V(side * .5, -.2, .55)).normalize(); let p = p0.clone(), d = d0.clone(); const st = L / 30; for (let i = 0; i < 30; i++) { d.lerp(V(side * .10, -1, off), .13).normalize(); p = p.clone().addScaledVector(d, st); const dd = S.s(p.x, p.y, p.z), lim = .0055; if (dd < lim) { S.grad(p.x, p.y, p.z, g); p.x += g[0] * (lim - dd); p.y += g[1] * (lim - dd); p.z += g[2] * (lim - dd); } P.push(p.clone()); } grow({ P, L }, cnt, { k: 4, rad: .0032, sub: 3, amp, fly: .1, M: 44 }); };
 for (const s of [1, -1]) { tend(V(s * .0665, 1.570, .092), s, .205, .06, 70, .0085); tend(V(s * .0695, 1.556, .080), s, .16, .02, 46, .0075); tend(V(s * .060, 1.586, .106), s, .12, .1, 22, .007); }

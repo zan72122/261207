@@ -61,8 +61,8 @@ void main(){vec3 T=normalize(vT),V=normalize(uCam-vW);uint h=uhash(uint(vId)*7u+
  vec3 C=mix(cR,cM,smoothstep(.0,.22,vS));C=mix(C,cT,smoothstep(.35,1.,vS)*.8);C*=mix(vec3(.62,.56,.50),vec3(1.12,1.12,1.10),r1);C=mix(C,C.gbr*.0+cT*1.1,step(.86,r2)*.4);C=clamp(C,.01,.93);
  T=normalize(T+(vec3(r1,r2,hf(uhash(h+5u)))-.5)*.10);vec3 c=vec3(0.);
  vec3 kx=mix(vec3(95.,150.,240.),vec3(30.,55.,110.),C.r)*uDens;
- {float d=keyOcc(vW+uKeyDir*.0009);vec3 th=exp(-d*kx);float dir=exp(-d*260.*uDens);c+=uKeyCol*(hairBSDF(uKeyDir,V,T,C,uRough,vec3(dir),1.)*1.+hairMS(uKeyDir,V,T,C,th)*.95);}
- for(int i=0;i<2;i++){float d=envOcc(i,vW+uEnvDir[i]*.0012);vec3 th=exp(-d*kx);float dir=exp(-d*260.*uDens);c+=uEnvCol[i]*(hairBSDF(uEnvDir[i],V,T,C,max(uRough,.38),vec3(dir),1.)+hairMS(uEnvDir[i],V,T,C,th)*.95);}
+ {float d=keyOcc(vW+uKeyDir*.0009);vec3 th=exp(-d*kx);float dir=exp(-d*260.*uDens);c+=uKeyCol*(hairBSDF(uKeyDir,V,T,C,uRough,vec3(dir),1.)*1.8+hairMS(uKeyDir,V,T,C,th)*.78);}
+ for(int i=0;i<2;i++){float d=envOcc(i,vW+uEnvDir[i]*.0012);vec3 th=exp(-d*kx);float dir=exp(-d*260.*uDens);c+=uEnvCol[i]*(hairBSDF(uEnvDir[i],V,T,C,max(uRough,.38),vec3(dir),1.)*1.25+hairMS(uEnvDir[i],V,T,C,th)*.80);}
  emit(c,vW);}` });
   m.userData.fat = fat;
   return m;

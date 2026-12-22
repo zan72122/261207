@@ -69,7 +69,7 @@ export class Engine {
     vec3 toLab(vec3 c){vec3 l=vec3(dot(c,vec3(.4122214708,.5363325363,.0514459929)),dot(c,vec3(.2119034982,.6806995451,.1073969566)),dot(c,vec3(.0883024619,.2817188376,.6299787005)));l=pow(max(l,0.),vec3(1./3.));return vec3(dot(l,vec3(.2104542553,.793617785,-.0040720468)),dot(l,vec3(1.9779984951,-2.428592205,.4505937099)),dot(l,vec3(.0259040371,.7827717662,-.808675766)));}
     vec3 fromLab(vec3 c){vec3 l=vec3(c.x+.3963377774*c.y+.2158037573*c.z,c.x-.1055613458*c.y-.0638541728*c.z,c.x-.0894841775*c.y-1.291485548*c.z);l=l*l*l;return vec3(dot(l,vec3(4.0767416621,-3.3077115913,.2309699292)),dot(l,vec3(-1.2684380046,2.6097574011,-.3413193965)),dot(l,vec3(-.0041960863,-.7034186147,1.707614701)));}
     void main(){vec4 a=texelFetch(tC,ivec2(gl_FragCoord.xy),0);vec3 c=a.rgb/max(a.a,1.);c=mix(c,textureLod(tB,vUv,0.).rgb,uBloom);
-     c=ACESFilmicToneMapping(c*uExp);
+     {vec2 q=(vUv-.5)*vec2(uRes.x/uRes.y,1.);c*=mix(1.,.72,smoothstep(.35,1.15,length(q)));}c=ACESFilmicToneMapping(c*uExp);
      // OKLab 仕上げ: 純白・純黒・無彩色を避ける(明部は暖かい象牙/淡水色、暗部は青紫へ)
      vec3 L=toLab(c);L.x=mix(L.x,L.x*L.x*(3.-2.*L.x),.22);L.x=.078+L.x*(.972-.078);
      float hi=smoothstep(.86,.97,L.x),lo=1.-smoothstep(.12,.42,L.x);

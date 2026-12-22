@@ -38,12 +38,13 @@ void main(){seedRand();vec3 V=normalize(uCam-vW),Ng=normalize(vN);float z=-(uV*v
  // のみ跡 + 霜の微細なむら
  float h=0.;{vec2 c=cell(lp*vec3(26.,19.,26.));h+=(c.x*c.x)*.0030*uChis*(1.-wet);h+=(fbm(lp*210.,2)-.5)*.0006*(1.-wet)*uFrost;h+=(vnoise(lp*vec3(55.,20.,55.))-.5)*.0022*(.4+wet);}
  vec3 N=bump(vW,Ng,h);if(dot(N,V)<.04)N=normalize(N+V*(.04-dot(N,V)+.02));
- float fr=uFrost*smoothstep(.46,.74,fbm(lp*vec3(9.,6.,9.)+2.,4))*(1.-wet);float rg=mix(uRgh,.34,fr*.8)*(1.-.7*wet);
+ float fr=clamp(uFrost*(smoothstep(.36,.72,fbm(lp*vec3(9.,6.,9.)+2.,4))*.75+.30)*(1.-wet),0.,1.);float rg=mix(uRgh,.36,fr*.8)*(1.-.7*wet);
  vec3 H=basis(N)*vec3(0.,0.,1.);{float a=rg*rg;float u=rnd(),p=6.2831853*rnd();float ct=sqrt((1.-u)/(1.+(a*a-1.)*u));float st=sqrt(max(0.,1.-ct*ct));H=basis(N)*vec3(st*cos(p),st*sin(p),ct);if(dot(H,V)<.02)H=N;}
  float F=fresD(dot(H,V),IOR);vec3 R=reflect(-V,H);if(dot(R,Ng)<0.)R=reflect(R,Ng);
  float kv=keyOcc(vW+Ng*.004);vec3 kT=exp(-uSigA*max(kv-.004,0.)*.9)*(kv>.004?.55:1.);
  vec3 col=F*outRay(vW+Ng*.004,R,rg*5.)+uKeyCol*specGGX(N,V,uKeyDir,max(rg,.10),vec3(.02))*(kv<.006?1.:0.);
  // 屈折して内部へ
+ {float fa=fr*.62;vec3 dn=N;vec3 irr=envIrr(dn)*.9;float nk=max(dot(dn,uKeyDir),0.);vec3 fd=vec3(.86,.93,.95)*(irr+uKeyCol*nk*(kv<.006?1.:.35))/PI;if(rnd()<fa){oC=vec4(min(fd+col*.7,vec3(60.)),z);return;}}
  vec3 rot=vec3(0.);vec3 D=refract(-V,H,1./IOR);mat3 toL=transpose(uFwd);vec3 d=toL*D,p=lp-toL*Ng*.004;vec3 T=vec3(1.-F);float inside=1.;vec3 sum=vec3(0.);float tot=0.;
  {float s0=sd(p);if(s0>-.0005)p-=toL*Ng*(s0+.0015);}
  int bounces=0;bool done=false;
