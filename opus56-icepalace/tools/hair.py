@@ -160,10 +160,10 @@ for i in rng.choice(edge,2300,replace=True):
         s_,nq=sd(p); f_=flow(p[None],nq[None])[0]; d=d*.7+f_*.3; d/=np.linalg.norm(d); p=p+d*ln/(n-1); s_,nq=sd(p); p=p+nq*max(0,.0010+.0045*k/n-s_); Pq.append(p)
     Pq=np.array(Pq); tt=np.gradient(Pq,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); Hq=hull(Pq,sd(Pq)[1]); Hq-=tt*(Hq*tt).sum(1,keepdims=True); Hq/=np.linalg.norm(Hq,axis=1,keepdims=True); u=np.linspace(0,1,n); az=ang(Y[i])[0]; rad=np.interp(u,[0,.2,.8,1],[.5,1,.9,.3])*rng.uniform(.00016,.00036); tube(F_,Pq,Hq,tt,rad,rad,3,np.column_stack([np.full(n,(az+180)/360),np.zeros(n),np.full(n,rng.random()),np.zeros(n)]),np.column_stack([.35+.5*u,u*.2]))
 # --- 産毛・はね毛
-for _ in range(300):
+for _ in range(150):
     i=cand[rng.integers(len(cand))]; a,e=az_(i)
     if e>22 and rng.random()<.92: continue # 頭頂とティアラのまわりに針のような毛を立てない
-    P,NN,t,L,free,az=grow(i,rng.uniform(.05,.16) if rng.random()<.6 else rng.uniform(.3,.55),rng.uniform(.012,.022),jit=.05,amp=.018,phase=rng.uniform(0,6)); u=L/L[-1]; rad=.00026*(1-u**2*.8); a=np.column_stack([np.full(len(P),(az+180)/360),free*np.clip(L/.55,0,1),np.full(len(P),rng.random()),np.zeros(len(P))]); b=np.column_stack([np.clip(L/.09,0,1),u]); e=np.unique(np.concatenate([np.arange(0,len(P),2),[len(P)-1]])); tube(F_,P[e],NN[e],t[e],rad[e],rad[e],3,a[e],b[e])
+    P,NN,t,L,free,az=grow(i,rng.uniform(.05,.13),rng.uniform(.007,.012),jit=.02,amp=.010,phase=rng.uniform(0,6)); u=L/L[-1]; rad=.00026*(1-u**2*.8); a=np.column_stack([np.full(len(P),(az+180)/360),free*np.clip(L/.55,0,1),np.full(len(P),rng.random()),np.zeros(len(P))]); b=np.column_stack([np.clip(L/.09,0,1),u]); e=np.unique(np.concatenate([np.arange(0,len(P),2),[len(P)-1]])); tube(F_,P[e],NN[e],t[e],rad[e],rad[e],3,a[e],b[e])
 out['hfine']=fin(F_)
 for k,v in out.items(): print(k,'v',len(v['p']),'tri',len(v['i']))
 pickle.dump(out,open('build/hair.pkl','wb'))

@@ -103,7 +103,7 @@ void main(){vec3 d=normalize(position);float c=smoothstep(.80,1.,d.z);vec3 q=d*(
  c+=sl*sat(nl*1.4+.25)*(k1*.26*${O(.95, .03, 80)}+k2*.55*col*(.6+s2))*o;
  c+=sl*col*1.5*pow(sat(dot(-v,uSun)*.5+.5),5.)*(.35+.65*u)*o; // 逆光で毛先が透ける
  // 大窓の映り込み: 頭のふくらみに沿った天使の輪
- vec3 tw=normalize(vec3(.22,.80,.55));float d3=dot(normalize(t+n*(.05+(s1-.5)*.16)),normalize(v+tw));float ring=pow(sqrt(max(0.,1.-d3*d3)),34.)*sat(dot(n,tw)*1.3+.1);c+=E*ring*(.13+col*1.05)*o*(1.+.9*far);
+ vec3 tw=normalize(vec3(.22,.80,.55));float d3=dot(normalize(t+n*(.05+(s1-.5)*.16)),normalize(v+tw));float ring=pow(sqrt(max(0.,1.-d3*d3)),34.)*sat(dot(n,tw)*1.3+.1);c+=E*ring*(.13+col*1.05)*o*(1.+.35*far)*mix(1.,.55+.75*smoothstep(.02,.42,u),far);
  vec3 rn=normalize(v-t*dot(v,t));vec3 rf=reflect(-v,normalize(mix(n,rn,.35)));c+=envR(vP,normalize(rf+t*.18),.50)*(.030+col*.10)*o;
  {vec3 hh=normalize(vH);c+=backWin(vP,hh,v)*(col*3.2+.20)*smoothstep(-.25,.12,dot(hh,v))*o*o;}
  c=min(c,vec3(3.2));oC=vec4(c*${fine ? 'mix(.80,1.,vB.w)' : '1.'},1.);}`;
