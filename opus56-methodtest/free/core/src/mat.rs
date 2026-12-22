@@ -15,11 +15,11 @@ pub struct Mat {
     pub kind: MK, pub col: [f32; 3], pub rough: f32, pub rough2: f32, pub mix2: f32, pub f0: f32, pub aniso: f32, pub spec: [f32; 3],
     pub sheen: [f32; 3], pub sheen_rough: f32, pub trans: f32, pub trans_col: [f32; 3],
     pub mfp: [f32; 3], // 肌の平均自由行程(m)
-    pub ior: f32, pub disp: f32, pub sig_a: [f32; 3], pub sig_s: f32, pub g: f32, pub cloud: f32, pub cloud_f: f32, pub cloud_y: f32, pub cavity: bool, pub clear: [f32; 4], pub shadow_skip: bool, pub bump: f32, pub bump_f: f32,
+    pub ior: f32, pub disp: f32, pub sig_a: [f32; 3], pub sig_s: f32, pub g: f32, pub cloud: f32, pub cloud_f: f32, pub cloud_y: f32, pub cavity: bool, pub clear: [f32; 4], pub frost: f32, pub frost_col: [f32; 3], pub shadow_skip: bool, pub bump: f32, pub bump_f: f32,
     pub beta_m: f32, pub beta_n: f32, pub tilt: f32,
     pub glint: f32, pub glint_size: f32, pub emit: [f32; 3], pub cam_hide: bool,
 }
-impl Default for Mat { fn default() -> Mat { Mat { kind: MK::Solid, col: [0.8; 3], rough: 0.5, rough2: 0.3, mix2: 0.0, f0: 0.04, aniso: 0.0, spec: [1.0; 3], sheen: [0.0; 3], sheen_rough: 0.4, trans: 0.0, trans_col: [1.0; 3], mfp: [0.0015, 0.0007, 0.0004], ior: 1.31, disp: 0.0, sig_a: [0.0; 3], sig_s: 0.0, g: 0.7, cloud: 0.0, cloud_f: 6.0, cloud_y: 1.0, cavity: false, clear: [0.0; 4], shadow_skip: false, bump: 0.0, bump_f: 40.0, beta_m: 0.25, beta_n: 0.3, tilt: 2.0, glint: 0.0, glint_size: 0.0008, emit: [0.0; 3], cam_hide: false } } }
+impl Default for Mat { fn default() -> Mat { Mat { kind: MK::Solid, col: [0.8; 3], rough: 0.5, rough2: 0.3, mix2: 0.0, f0: 0.04, aniso: 0.0, spec: [1.0; 3], sheen: [0.0; 3], sheen_rough: 0.4, trans: 0.0, trans_col: [1.0; 3], mfp: [0.0015, 0.0007, 0.0004], ior: 1.31, disp: 0.0, sig_a: [0.0; 3], sig_s: 0.0, g: 0.7, cloud: 0.0, cloud_f: 6.0, cloud_y: 1.0, cavity: false, clear: [0.0; 4], frost: 0.0, frost_col: [0.90, 0.93, 0.97], shadow_skip: false, bump: 0.0, bump_f: 40.0, beta_m: 0.25, beta_n: 0.3, tilt: 2.0, glint: 0.0, glint_size: 0.0008, emit: [0.0; 3], cam_hide: false } } }
 
 #[inline(always)] pub fn cos_hemi(u: (f32, f32)) -> V3 { let r = u.0.sqrt(); let (s, c) = (2.0 * PI * u.1).sin_cos(); v3(r * c, r * s, (1.0 - u.0).max(0.0).sqrt()) }
 #[inline(always)] pub fn fres(cosi: f32, eta: f32) -> f32 { // eta = n_t / n_i

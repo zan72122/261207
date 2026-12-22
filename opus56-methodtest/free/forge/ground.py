@@ -2,7 +2,7 @@
 from kit import *
 import sys
 from kit import _h
-POND = dict(c=(-.62, .62), r=(1.12, .66)); DRIPS = [(-.045, .30), (-.36, .30), (-.62, .52), (-.95, .85)]
+POND = dict(c=(-.55, 1.00), r=(1.28, .74)); DRIPS = [(.04, .25), (.08, .27), (-.30, .72), (-.86, .78), (-.07, .24)]
 def pond(x, z):
     """水際までの符号つき距離（負が水）"""
     P = np.stack([x, 0 * x, z], -1).reshape(-1, 3); w = .16 * fbm(P, 1.7, 3, 3) + .05 * fbm(P, 6, 2, 4) + .012 * fbm(P, 24, 2, 6); u = (x - POND['c'][0]) / POND['r'][0]; v = (z - POND['c'][1]) / POND['r'][1]; d = (np.sqrt(u * u + v * v) - 1) * .72; s = np.hypot(np.clip(x - (.25 + (z - 1.0) * .35), None, 0) * 0 + (x - (-.15 + .55 * np.sin((z - .9) * 1.1))), np.clip(1.0 - z, 0, None)) - (.17 + .05 * np.sin(z * 6)); d = np.minimum(d, np.where(z < 3.4, s, 9)); return (d + w.reshape(x.shape))
@@ -13,7 +13,7 @@ def warp(n, a, b, c, k):  # c 付近を細かく刻む
     t = np.linspace(-1, 1, n); s = np.sinh(t * k) / np.sinh(k); return np.where(s < 0, c + s * (c - a), c + s * (b - c))
 def floor():
     x = warp(1700, -4.3, 4.3, -.25, 1.6); z = warp(1700, -6.0, 5.2, 1.3, 1.7); X, Zz = np.meshgrid(x, z, indexing='ij'); H, d = snow(X, Zz); P = np.stack([X, H, Zz], -1).reshape(-1, 3); i = np.arange(len(x) - 1)[:, None]; j = np.arange(len(z) - 1)[None]; n = len(z); q = lambda i, j: i * n + j; I = np.stack([q(i, j), q(i, j + 1), q(i + 1, j + 1), q(i, j), q(i + 1, j + 1), q(i + 1, j)], -1).reshape(-1, 3); d = d.ravel()
-    wet = 1 - ss(-.01, .10, d); deep = 1 - ss(-.16, -.01, d); n1 = fbm(P, 3, 4, 20); L = .905 - .13 * wet - .10 * deep + .02 * n1; C = .022 + .022 * wet + .025 * deep; h = 232 - 20 * wet - 10 * deep + 12 * n1; A = np.zeros((len(P), 4)); A[:, 0] = -.35 * wet; mesh('floor', P, I, C=lch(L, C, h), A=A)
+    wet = 1 - ss(-.01, .10, d); deep = 1 - ss(-.16, -.01, d); n1 = fbm(P, 3, 4, 20); L = .905 - .10 * wet - .33 * deep + .03 * n1; C = .020 + .020 * wet + .045 * deep; h = 236 + 6 * wet + 6 * deep + 10 * n1; A = np.zeros((len(P), 4)); A[:, 0] = -.35 * wet; mesh('floor', P, I, C=lch(L, C, h), A=A)
     # 水面：滴の波紋
     x = np.linspace(-2.1, 1.0, 1500); z = np.linspace(-.35, 3.5, 1800); X, Zz = np.meshgrid(x, z, indexing='ij'); d = pond(X, Zz); y = -.0005 + 0 * X
     for k, (a, b) in enumerate(DRIPS): r = np.hypot(X - a, Zz - b); y += .00085 * np.sin((r - .02 * k) * 2 * np.pi / .034) * np.exp(-r / .13) * ss(.0, .02, r)
@@ -61,12 +61,12 @@ KIND = [('anemone', 1.0), ('anemone', .92), ('anemone', .8), ('anemone', .55), (
 def flora(avoid=None):
     for k, (kd, b) in enumerate(KIND): p, i, c, a = flower(kd, b, k * 7 + 1 + k); mesh(f'fl{k}', p, i, C=c, A=a)
     for k in range(5): p, i, c = grass(k); mesh(f'gr{k}', p, i, C=c)
-    rg = np.random.default_rng(12); n = 60000; x = rg.uniform(-2.3, 1.7, n); z = rg.uniform(-.5, 3.0, n); H, d = snow(x, z); P = np.stack([x, 0 * x, z], 1); patch = ss(-.10, .22, fbm(P, 1.9, 3, 33)); dens = patch * np.exp(-((d - .075) / .085) ** 2) * (d > .012); sk = np.hypot((x - .80) / .78, (z + .06) / .62) < 1; pl = (np.abs(x + 1.02) < .83) & (np.abs(z + .02) < .42); ok = ~sk & ~pl; pick = np.nonzero(ok & (rg.uniform(0, 1, n) < dens * .30))[0]; out = {k: [] for k in range(len(KIND))}; gr = {k: [] for k in range(5)}; tk = []; kept = []
+    rg = np.random.default_rng(12); n = 60000; x = rg.uniform(-2.3, 1.7, n); z = rg.uniform(-.5, 3.4, n); H, d = snow(x, z); P = np.stack([x, 0 * x, z], 1); patch = ss(-.16, .16, fbm(P, 1.7, 3, 33)); dens = patch * np.exp(-((d - .085) / .10) ** 2) * (d > .012); sk = np.hypot((x - .78) / .66, (z + .02) / .60) < 1; ca, sa = np.cos(np.radians(-14)), np.sin(np.radians(-14)); bx, bz = x + .80, z - .04; pl = (np.abs(bx * ca - bz * sa) < .90) & (np.abs(bx * sa + bz * ca) < .52); ok = ~sk & ~pl; pick = np.nonzero(ok & (rg.uniform(0, 1, n) < dens * .42))[0]; out = {k: [] for k in range(len(KIND))}; gr = {k: [] for k in range(5)}; tk = []; kept = []
     for i in pick:
-        if len(kept) and np.min(np.hypot(*(np.array(kept) - [x[i], z[i]]).T)) < .020: continue
-        kept.append((x[i], z[i])); near = np.exp(-max(d[i], 0) / .10); grp = cell(np.array([[x[i] * 4, .5, z[i] * 4]]), 1, 5)[0, 2]; kd = 'anemone' if grp < .42 else 'prim' if grp < .64 else 'blue' if grp < .84 else 'crocus'; b = np.clip(near * 1.15 + rg.normal(0, .18), 0, 1); c = [k for k, q in enumerate(KIND) if q[0] == kd]; k = min(c, key=lambda k: abs(KIND[k][1] - b) + rg.uniform(0, .25)); s = rg.uniform(.85, 1.25); R = rot([0, 1, 0], rg.uniform(0, 360)) @ rot([1, 0, 0], rg.normal(0, 7)); out[k].append(np.concatenate([R * s, np.array([[x[i]], [H[i] - .003], [z[i]]])], 1))
+        if len(kept) and np.min(np.hypot(*(np.array(kept) - [x[i], z[i]]).T)) < .024: continue
+        kept.append((x[i], z[i])); near = np.exp(-max(d[i], 0) / .10); grp = cell(np.array([[x[i] * 4, .5, z[i] * 4]]), 1, 5)[0, 2]; kd = 'anemone' if grp < .42 else 'prim' if grp < .64 else 'blue' if grp < .84 else 'crocus'; b = np.clip(near * 1.15 + rg.normal(0, .18), 0, 1); c = [k for k, q in enumerate(KIND) if q[0] == kd]; k = min(c, key=lambda k: abs(KIND[k][1] - b) + rg.uniform(0, .25)); s = rg.uniform(1.05, 1.65); R = rot([0, 1, 0], rg.uniform(0, 360)) @ rot([1, 0, 0], rg.normal(0, 7)); out[k].append(np.concatenate([R * s, np.array([[x[i]], [H[i] - .003], [z[i]]])], 1))
     gp = np.nonzero(ok & (rg.uniform(0, 1, n) < patch * np.exp(-((d - .065) / .075) ** 2) * (d > .008) * .5))[0]
-    for i in gp: R = rot([0, 1, 0], rg.uniform(0, 360)) * rg.uniform(.45, 1.0); gr[rg.integers(5)].append(np.concatenate([R, np.array([[x[i]], [H[i] - .002], [z[i]]])], 1))
+    for i in gp: R = rot([0, 1, 0], rg.uniform(0, 360)) * rg.uniform(.55, 1.15); gr[rg.integers(5)].append(np.concatenate([R, np.array([[x[i]], [H[i] - .002], [z[i]]])], 1))
     ob = []
     for k, m in out.items():
         if m: ob.append((f'fl{k}', insts(f'fl{k}', m)))

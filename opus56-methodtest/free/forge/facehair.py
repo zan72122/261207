@@ -7,12 +7,12 @@ def build(seed=4):
     D = np.load(os.path.join(CACHE, 'head.npz')); H = D['H']; E = D['E']; P, N = D['P'], D['N']; rg = np.random.default_rng(seed); st = []; tp = []; TI = []; n0 = 0
     for s, c, up, lo in (('l', D['ecl'], D['upl'], D['lol']), ('r', D['ecr'], D['upr'], D['lor'])):
         sg = 1 if s == 'l' else -1; r = float(D['er'])
-        for q, n, L0, up_ in ((up, 165, .0102, 1), (lo, 78, .0050, 0)):
+        for q, n, L0, up_ in ((up, 190, .0112, 1), (lo, 78, .0050, 0)):
             t = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]); t /= t[-1]; cl = (np.arange(n) + .5) / n; k = 3; cl = cl + rg.normal(0, .12 / n, n)
             for i, u in enumerate(cl):
                 if u < .07 or u > .985: continue
                 u0 = u; b = np.array([np.interp(u0, t, q[:, a]) for a in range(3)]); out = norm(b - c); b = b + out * (.0009 if up_ else .0006) + np.array([0, .00015 if up_ else -.0001, 0]) + rg.normal(0, .00012, 3)
-                lat = np.interp(u, [0, .35, 1], [-.35, .10, .95]) * sg; ln = L0 * np.interp(u, [0, .12, .45, .8, 1], [.45, .68, .95, 1.12, .85]) * rg.uniform(.80, 1.08); g = (i // k) * k + 1; gu = (g + .5) / n; dv = (gu - u0) * .012 * sg
+                lat = np.interp(u, [0, .35, 1], [-.35, .10, .95]) * sg; ln = L0 * np.interp(u, [0, .12, .45, .8, 1], [.45, .68, 1.0, 1.22, .92]) * rg.uniform(.66, 1.12); g = (i // k) * k + 1; gu = (g + .5) / n; dv = (gu - u0) * .020 * sg + rg.normal(0, .0022)
                 w = np.linspace(0, 1, 14)[:, None]
                 if up_: d0 = norm(np.array([lat * .55, -.30, 1.0])); cu = np.array([lat * .25 + dv * 40, 1.25, -.10])
                 else: d0 = norm(np.array([lat * .5, -.42, .9])); cu = np.array([lat * .3 + dv * 40, -.12, .15])
@@ -28,15 +28,15 @@ def build(seed=4):
     st = []; mm = 1e-3
     for sg in (1, -1):
         ax = spline(np.array([[11.5, 15.0], [19, 18.2], [29, 21.2], [38, 21.0], [46, 16.8], [50.5, 13.0]]), 100) * mm; hw = np.interp(np.linspace(0, 1, 100), [0, .10, .35, .65, 1], [3.0, 3.7, 3.5, 2.6, .7]) * mm
-        for i in range(760):
+        for i in range(640):
             u = rg.beta(1.15, 1.25) if i > 90 else rg.uniform(0, .25); k = u * 99; a = ax[int(k)]; hh = hw[int(k)]; v = np.clip(rg.normal(0, .48), -1, 1); tg = norm(ax[min(int(k) + 3, 99)] - ax[max(int(k) - 3, 0)]); nr = np.array([-tg[1], tg[0]]); b = a + nr * v * hh
             ang = np.interp(u, [0, .12, .35, .7, 1], [78, 52, 24, 6, -4]) - v * np.interp(u, [0, .3, .7], [6, 26, 18]) + rg.normal(0, 7); ln = np.interp(u, [0, .15, .6, 1], [5.5, 7.6, 7.4, 4.6]) * mm * rg.uniform(.7, 1.12); ca, sa = np.cos(np.radians(ang)), np.sin(np.radians(ang)); d = tg * ca + nr * sa; bend = -nr * np.sign(v + .2) * .25
-            w = np.linspace(0, 1, 11)[:, None]; xy = b + ln * (d * w + bend * w ** 2 * .5); p, n = surf((E[:2] + xy * [sg, 1])); lift = (.00006 + .00055 * np.sin(np.pi * np.clip(w * .85, 0, 1))) ; X = p + n * lift; X[0] = p[0] - n[0] * .0003; st.append(taper(tr(H, X), (.000043) * rg.uniform(.7, 1.15), .2))
+            w = np.linspace(0, 1, 11)[:, None]; xy = b + ln * (d * w + bend * w ** 2 * .5); p, n = surf((E[:2] + xy * [sg, 1])); lift = (.00006 + .00055 * np.sin(np.pi * np.clip(w * .85, 0, 1))) ; X = p + n * lift; X[0] = p[0] - n[0] * .0003; st.append(taper(tr(H, X), (.000037) * rg.uniform(.7, 1.15), .2))
     curves('brows', st, S=np.zeros((len(st), 4)))
     # ---- 産毛：頬・額・顎・うなじ。逆光で縁が光る
     y = (P[:, 1] - E[1]) * 1e3; z = (P[:, 2] - E[2]) * 1e3; ok = (y > -112) & (y < 62) & (z > -80) & (D['lip'] < .05) & (D['lid'] < .3); near = np.minimum(np.linalg.norm(P - D['ecl'], axis=1), np.linalg.norm(P - D['ecr'], axis=1)) < .019; idx = np.nonzero(ok & ~near)[0]
     cs = D['I']; ar = np.linalg.norm(np.cross(P[cs[:, 1]] - P[cs[:, 0]], P[cs[:, 2]] - P[cs[:, 0]]), axis=1); vm = np.zeros(len(P)); np.add.at(vm, cs[:, 0], ar); pr = vm[idx] / vm[idx].sum(); sel = rg.choice(idx, 52000, p=pr); b, n = P[sel], N[sel]; x = b[:, 0] - E[0]
     side = np.clip(np.abs(x) / .06, 0, 1); d = np.stack([np.sign(x) * .35 * side, -np.ones(len(x)) + 0 * side, -.25 * side], 1) + rg.normal(0, .22, (len(x), 3)); d = norm(d - n * (d * n).sum(1, keepdims=True)); ln = rg.uniform(.0008, .0021, len(x)) * (1 + .5 * ss(.045, .065, np.abs(x))); w = np.linspace(0, 1, 5); X = b[:, None] + ln[:, None, None] * (d[:, None] * w[None, :, None] + n[:, None] * (.55 * w - .28 * w ** 2)[None, :, None])
     CP = np.concatenate([tr(H, X.reshape(-1, 3)), np.tile(9e-6 * (1 - .75 * w), len(x))[:, None]], 1); curves('vellus', CP=CP, off=np.arange(len(x) + 1) * 5); print('lashes', nl, 'brows', len(st), 'vellus', len(x))
-MATS = dict(lashes=dict(kind='hair', col=lcl(.13, .02, 40), beta_m=.22, beta_n=.3), brows=dict(kind='hair', col=lcl(.37, .045, 66), beta_m=.3, beta_n=.35), vellus=dict(kind='hair', col=lcl(.88, .04, 75), beta_m=.35, beta_n=.4), tears=dict(kind='glass', ior=1.336, shadow_skip=True))
+MATS = dict(lashes=dict(kind='hair', col=lcl(.13, .02, 40), beta_m=.22, beta_n=.3), brows=dict(kind='hair', col=lcl(.42, .036, 74), beta_m=.3, beta_n=.35), vellus=dict(kind='hair', col=lcl(.88, .04, 75), beta_m=.35, beta_n=.4), tears=dict(kind='glass', ior=1.336, shadow_skip=True))
 if __name__ == '__main__': build()

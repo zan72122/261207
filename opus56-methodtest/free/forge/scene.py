@@ -4,21 +4,23 @@ import stance, cloth, dress, hair, sys, ground
 YAWU = -14.0; SCU = .93; PL = .10
 def uni_place():
     """鼻梁の一点を指先に合わせる"""
-    tip = np.load(os.path.join(CACHE, 'posed.npz'))['tip']; an = np.radians(-50); a = np.array([np.cos(an), np.sin(an), 0]); n = np.array([-a[1], a[0], 0]); p = np.array([.405, 1.535, 0]) + a * .455 * .62 + n * .455 * .100; R = rot([0, 1, 0], YAWU); t = tip - R @ (p * SCU); t[1] = PL; print('nose y', (p * SCU)[1] + PL, 'tip y', tip[1], 'uni at', t); return R * SCU, t
-ICE = dict(kind='glass', ior=1.31, rough=.06, sig_a=[2.3, .52, .36], sig_s=1.2, g=.75, cloud=.95, cloud_f=5)
+    tip = np.load(os.path.join(CACHE, 'posed.npz'))['tip']; an = np.radians(-50); a = np.array([np.cos(an), np.sin(an), 0]); n = np.array([-a[1], a[0], 0]); p = np.array([.405, 1.535, 0]) + a * .455 * .60 + n * .455 * .082 + np.array([0, 0, .455 * .128]); R = rot([0, 1, 0], YAWU); t = tip - R @ (p * SCU); t[1] = PL; print('nose y', (p * SCU)[1] + PL, 'tip y', tip[1], 'uni at', t); return R * SCU, t
+ICE = dict(kind='glass', ior=1.31, rough=.06, sig_a=[1.9, .50, .22], sig_s=1.2, g=.75, cloud=.95, cloud_f=5)
 MATS2 = dict(
+ dawn=dict(col=[.001, .001, .001], f0=0, emit=[1, 1, 1]),
+ gobo=dict(col=lcl(.62, .05, 245), rough=.9, f0=.01, cam_hide=True),
  snow=dict(col=lcl(.945, .012, 235), rough=.7, f0=.02, glint=.05, glint_size=.0009), floor=dict(col=[1, 1, 1], rough=.72, f0=.02, glint=.05, glint_size=.0007),
- water=dict(kind='glass', ior=1.333, shadow_skip=True, sig_a=[1.5, .35, .25]),
+ water=dict(kind='glass', ior=1.333, shadow_skip=True, sig_a=[1.4, .45, .18]),
  brick=dict(kind='glass', ior=1.31, rough=.30, sig_a=[1.6, .42, .30], sig_s=0),
- arcade=dict(ICE, rough=.16, sig_s=9, cloud=.9, cloud_f=4), pillar=dict(ICE, rough=.05, sig_s=1.5, sig_a=[2.6, .75, .42]),
- unicorn=dict(ICE, rough=.14, sig_s=26, g=.6, cloud=.85, cloud_f=7, sig_a=[1.5, .36, .24]), swan=dict(ICE, rough=.12, sig_s=16, g=.6, cloud=.8, cloud_f=9, sig_a=[1.6, .38, .24]), plinth=dict(ICE, rough=.05, sig_s=2.5, sig_a=[4.2, 1.0, .5]),
+ arcade=dict(ICE, rough=.09, sig_s=4, cloud=.92, cloud_f=4, cloud_y=.4, sig_a=[1.6, .46, .17]), pillar=dict(ICE, rough=.05, sig_s=1.5, sig_a=[1.8, .54, .20]),
+ unicorn=dict(ICE, rough=.34, sig_s=70, g=.45, cloud=.7, cloud_f=6, sig_a=[.70, .21, .085], frost=.50, frost_col=lcl(.955, .012, 240), clear=[*np.load(os.path.join(CACHE, 'posed.npz'))['tip'], .46]), base=dict(ICE, rough=.07, sig_s=1.6, cloud=.95, cloud_f=6, sig_a=[3.6, 1.05, .40]), void=dict(ICE, cavity=True, rough=.05, sig_s=0, sig_a=[3.6, 1.05, .40]), swan=dict(ICE, rough=.12, sig_s=16, g=.6, cloud=.8, cloud_f=9, sig_a=[1.3, .36, .16]), plinth=dict(ICE, rough=.05, sig_s=2.5, sig_a=[3.2, .95, .34]),
  chand=dict(ICE, rough=.05, sig_s=3, sig_a=[1.2, .3, .2]), crystal=dict(kind='glass', ior=1.45, disp=.05, sig_a=[.6, .15, .1]),
  flame=dict(col=[0, 0, 0], f0=0, emit=light(.90, .10, 72, 26)),
  satin=dict(col=lcl(.775, .098, 5), rough=.50, f0=.050, spec=[1.0, .82, .84], sheen=[.16, .09, .10], sheen_rough=.35, aniso=.55), tulle=dict(col=lcl(.86, .062, 8), rough=.6, trans=.5, f0=.03),
  petal=dict(col=[1, 1, 1], rough=.50, f0=.025, trans=.42, trans_col=lcl(.97, .02, 60), sheen=[.05, .05, .05]), leaf=dict(col=[1, 1, 1], rough=.42, f0=.035, trans=.35, trans_col=lcl(.95, .06, 120)))
 def objects(parts):
     o = []; R, t = uni_place()
-    if 'princess' in parts: o += person() + [dict(file='hair', mat='hair')]
+    if 'princess' in parts: o += person() + [dict(file='hair', mat='hair')] + [dict(file=k, mat=m) for k, m in hair.PARTS]
     if 'dress' in parts: o += DRESS()
     if 'uni' in parts: o += UNI(R, t)
     if 'hall' in parts:
@@ -30,22 +32,37 @@ def objects(parts):
         o += [dict(file='hall_pillar', mat='pillar', insts=insts('pil', [np.concatenate([np.eye(3), np.array([[x], [0], [z]])], 1) for x, z in ((-2.35, 1.55), (2.45, 1.35))]))]
         c = np.array([-.15, 2.62, -2.2]); o += [dict(file='chand', mat='chand', insts=insts('ch', [np.concatenate([np.eye(3), c[:, None]], 1)])), dict(file='chand_beads', mat='crystal', insts=insts('ch', [np.concatenate([np.eye(3), c[:, None]], 1)]))]; b = np.fromfile(os.path.join(CACHE, 'chand_x.ins'), np.float32).reshape(-1, 15); m = b[:, :12].reshape(-1, 3, 4).copy(); m[:, :, 3] += c; o.append(dict(file='crystal', mat='crystal', insts=insts('ch_x', m))); fl = np.load(os.path.join(CACHE, 'chand_flames.npy')) + c; spheres('flames', fl, .013); o.append(dict(file='flames', mat='flame'))
         for (x, z, a, s) in ((1.95, -1.7, 158, 1.12), (-2.0, -1.9, 18, 1.12)): r = rot([0, 1, 0], a) * s; o += [dict(file='swan', mat='swan', insts=insts(f'sw{a}', [np.concatenate([r, np.array([[x], [.843 * .95], [z]])], 1)])), dict(file='plinth', mat='plinth', insts=insts(f'pl{a}', [np.concatenate([np.eye(3) * .95, np.array([[x], [.012], [z]])], 1)]))]
+    gobo(); dawn(); o += [dict(file='gobo', mat='gobo'), dict(file='dawn', mat='dawn')]
     if 'floor' in parts:
         o += [dict(file='floor', mat='floor'), dict(file='water', mat='water')]; o += [dict(file=k, mat='leaf' if k[0] == 'g' else 'petal', insts=i) for k, i in json.load(open(os.path.join(CACHE, 'flora.json')))]
     return o
-def UNI(R, t): return [dict(file='unicorn', mat='unicorn')]
+def UNI(R, t): return [dict(file='unicorn', mat='unicorn'), dict(file='base', mat='base'), dict(file='voids', mat='void', insts=os.path.join(CACHE, 'voids.ins')), dict(file='drops', mat='water')]
 def DRESS():
     if os.path.exists(path('dr_satin')): return [dict(file=k, mat=m) for k, m in dress.PARTS]
     f = dress.bodyfield(); th, vv, surf = dress.bodice(f); T, V = np.meshgrid(th, np.linspace(0, 1, 300), indexing='ij'); mesh('t_bod', surf(T.ravel(), V.ravel()), cloth.gridtris(len(th), 300)[:, ::-1]); o = [dict(file='t_bod', mat='satin')]
     d = np.load(os.path.join(CACHE, 'sk_satin.npz')); mesh('t_sk_satin', d['X'], cloth.gridtris(int(d['nu']), int(d['nv']))); return o + [dict(file='t_sk_satin', mat='satin')]
+SUN = np.array([-5.6, 6.3, 9.0]); AIM = np.array([-.25, .95, .15])
+def panel(c, to, w, h, le, **k):
+    """中心 c から to を向く w×h の面光源"""
+    F = norm(np.subtract(to, c)); U = norm(np.cross(F, [0, 1, 0])); V = np.cross(U, F); p = np.array(c) - U * w / 2 + V * h / 2; return dict(p=list(map(float, p)), u=list(map(float, U * w)), v=list(map(float, -V * h)), le=le, **k)
+def gobo():
+    """朝日の通り道：画角の外に建つ雪壁の三連の尖頭窓。床と壁に光の窓模様を落とす"""
+    F = norm(AIM - SUN); U = norm(np.cross(F, [0, 1, 0])); V = np.cross(U, F); O = AIM - F * 5.4; n = 520; a = np.linspace(-6, 6, n); A, B = np.meshgrid(a, a, indexing='ij')
+    def win(cx, hw, y0, y1): d = np.abs(A - cx); top = y1 - (d / hw) ** 1.7 * hw * .9; return (d < hw) & (B > y0) & (B < top)
+    hole = win(.0, 1.20, -1.55, 1.65) | win(-2.15, .55, -1.3, 1.0) | win(2.05, .50, -1.3, 1.0) | win(-3.7, .45, -1.3, .8) | win(3.4, .45, -1.3, .8); P = (O + A[..., None] * U + B[..., None] * V).reshape(-1, 3); q = np.arange(n * n).reshape(n, n); k = ~hole[:-1, :-1]; I = np.concatenate([np.stack([q[:-1, :-1][k], q[1:, :-1][k], q[1:, 1:][k]], 1), np.stack([q[:-1, :-1][k], q[1:, 1:][k], q[:-1, 1:][k]], 1)]); mesh('gobo', P, I)
+def dawn():
+    """窓の外の夜明け空：地平の淡い桃から天頂の青へ。氷レンガ越しににじんで見える発光面"""
+    n = 160; x = np.linspace(-4.2, 3.6, n); y = np.linspace(-1, 6, n); X, Y = np.meshgrid(x, y, indexing='ij'); r = np.hypot((X - .75) / 1.9, (Y - .55) / 1.45); w = np.exp(-r ** 1.7)[..., None]; v = ss(.3, 4.6, Y)[..., None]
+    up, mid, low = light(.72, .095, 252, .62), light(.86, .060, 238, 1.05), light(.93, .070, 52, 2.7); C = (np.array(up) * v + np.array(mid) * (1 - v)) * (1 - w) + np.array(low) * w; P = np.stack([X, Y, 0 * X - 7.2], -1).reshape(-1, 3); q = np.arange(n * n).reshape(n, n); I = np.concatenate([np.stack([q[:-1, :-1], q[1:, :-1], q[1:, 1:]], -1).reshape(-1, 3), np.stack([q[:-1, :-1], q[1:, 1:], q[:-1, 1:]], -1).reshape(-1, 3)]); mesh('dawn', P, I, C=C.reshape(-1, 3))
 def lights():
-    fl = np.load(os.path.join(CACHE, 'chand_flames.npy')) + [-.15, 2.62, -2.2]
-    return [dict(p=[-3.5, 1.7, 2.6], u=[0, 1.9, .5], v=[1.5, 0, 1.7], le=light(.95, .062, 68, 17), cam=False),     # 朝日（左手前の高窓）
-            dict(p=[-2.6, .0, -6.0], u=[4.6, 0, 0], v=[0, 4.6, 0], le=light(.95, .022, 215, 3.4), nee=False),              # 氷窓の外光
-            dict(p=[3.4, 1.4, 3.2], u=[0, 2.0, 0], v=[-.9, 0, 1.4], le=light(.86, .06, 250, 1.5), cam=False)]                # 右手前からの寒色
-ENV = dict(up=light(.80, .045, 235, .55), mid=light(.80, .035, 230, .42), down=light(.60, .05, 300, .25), fog=.012, fog_g=.45)
+    return [panel(SUN, AIM, .95, .95, light(.95, .070, 68, 520), cam=False, wide=6.5),                                  # 鍵：朝日（左手前の高窓を通る・暖色）
+            dict(p=[-1.35, 2.35, .15], u=[.10, .42, 0], v=[.05, 0, .42], le=light(.95, .055, 70, 7.0), cam=False),         # 高窓の返し（顔と瞳の光）
+            dict(p=[-2.6, 4.6, -4.8], u=[4.6, 0, 0], v=[0, 0, 5.4], le=light(.84, .072, 250, .62), cam=False),                # 天窓：雪の天井から降りる青い空
+            dict(p=[3.4, 1.4, 3.2], u=[0, 2.0, 0], v=[-.9, 0, 1.4], le=light(.82, .075, 262, 1.6), cam=False),               # 充填：右手前からの寒色
+            dict(p=[-3.1, .15, -4.6], u=[0, .5, 0], v=[0, 0, 2.6], le=light(.66, .13, 300, .8), cam=False)]                  # 側廊の足元に菫色（原画の広間の色）
+ENV = dict(up=light(.80, .075, 252, .55), mid=light(.82, .065, 246, .40), down=light(.62, .08, 298, .24), fog=.012, fog_g=.5)
 CAMS = dict(full=cam([-.10, 1.28, 5.6], [-.16, 1.08, 0], 26, aperture=.012, focus=5.45), port=cam([-.42, 1.52, 1.75], [.52, 1.45, .10], 17, aperture=.006, focus=1.90), bust=cam([-.55, 1.42, 2.4], [.40, 1.28, .10], 20, aperture=.006, focus=2.5),
- hand=cam([-.35, 1.55, 1.35], [.00, 1.36, .22], 17, aperture=.006, focus=1.2), floor=cam([-.45, .55, 2.6], [-.45, .06, .75], 26, aperture=.006, focus=1.9), uni=cam([-.6, 1.3, 3.2], [-.55, 1.15, 0], 26))
+ hand=cam([-.35, 1.55, 1.35], [.00, 1.36, .22], 17, aperture=.006, focus=1.2), floor=cam([-.45, .55, 2.6], [-.45, .06, .75], 26, aperture=.006, focus=1.9), uni=cam([-.9, 1.25, 4.2], [-.72, .98, 0], 30), wide=cam([-.12, 1.42, 6.7], [-.12, 1.36, 0], 30, aperture=.012, focus=6.45), touch=cam([-.30, 1.46, 1.50], [-.02, 1.34, .22], 15, aperture=.006, focus=1.32))
 def scene(view='full', parts=('princess', 'dress', 'uni', 'hall', 'floor'), **kw):
     m = dict(MATS); m.update(MATS2); m.update(hair.MATS); m.update(getattr(dress, 'MATS', {})); return dict(objects=objects(parts), materials=m, lights=lights(), env=ENV, cam=CAMS[view] if isinstance(view, str) else view, **kw)
 if __name__ == '__main__':

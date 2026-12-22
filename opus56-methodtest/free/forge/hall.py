@@ -49,17 +49,33 @@ def column(c, x, z, h, r):
     for yy, rr in ((.23, 1.18), (h - .33, 1.04), (h - .29, 1.0)): c.loft([[x + r * rr * np.cos(a), yy, z + r * rr * np.sin(a)] for a in np.linspace(0, 6.2832, 28)], .018, k=.01)
     c.loft([[x, h - .28, z], [x, h - .14, z], [x, h - .03, z]], [r * .90, r * 1.12, r * 1.5], k=.02, n=8); c.loft([[x, h - .015, z], [x, h + .03, z]], r * 1.62, k=.012)
     for i in range(12): a = i * np.pi / 6; d = np.array([np.cos(a), 0, np.sin(a)]); s = np.array([-d[2], 0, d[0]]); b = np.array([x, h - .30, z]); c.loft([b + d * r * .92, b + d * r * 1.12 + [0, .10, 0], b + d * r * 1.38 + [0, .19, 0], b + d * r * 1.58 + [0, .185, 0]], [.020, .034, .030, .012], s, 1.0, .5, k=.010, n=10)
-def arcade():
-    """側廊：柱とアーチを一続きの氷として彫る（左右と奥行き違いで再利用）"""
-    c = Clay(); H = 2.35; W = 1.9
-    for x in (0, W): column(c, x, 0, H, .135)
-    arch(c, 0, W, H + .05, 1.45, 0, .085); ornament(c, [W / 2, H + .02, 0], .78, 1.32, 0, r=.032); f = bake(c, [-.30, -.02, -.30], [W + .30, H + 1.75, .30], .0085); _smooth(f['g'], .05, 2)
-    P, I = polygonize(f); n = fnormals(f, P); d = .0022 * fbm(P, 9, 3, 1) + .0009 * fbm(P, 45, 2, 2) - .004 * (1 - ss(0, .012, np.abs(((P[:, 1] + .01 * fbm(P, 3, 2, 5)) % .47) - .235) - .0)) * (P[:, 1] < H - .3); P = P + n * d[:, None]; mesh('hall_arcade', P, I); print('arcade', len(P))
+def arcade(h=.0062):
+    """側廊：八角の氷柱（積んだ塊の継ぎ目つき）、段を刻んだ柱頭と歯飾り、刳形の尖頭アーチ、組紐の透かし"""
+    H = 2.35; W = 1.9; lo = np.array([-.30, -.02, -.29]); n = np.ceil(np.array([W + .60, H + 1.78, .58]) / h).astype(int); ax = [lo[k] + np.arange(n[k]) * h for k in range(3)]; X, Y = np.meshgrid(ax[0], ax[1], indexing='ij'); Zv = ax[2]; g = np.full(n, 9., np.float32); az = np.abs(Zv)[None, None]
+    um = lambda a, b, k: smin_(a, b, k)
+    def sq(hx, y0, y1, r=.006):   # 平面が正方形の段
+        q = np.maximum(np.maximum(dx - hx, az - hx), np.maximum(y0 - Y, Y - y1)[..., None]); c = (dx + az - hx * 2 + .035) * .7071; return np.maximum(q, c)
+    for cx in (0, W):
+        dx = np.abs(X - cx)[..., None]; q = sq(.225, -.1, .115); q = np.minimum(q, sq(.192, .1, .150)); q = np.minimum(q, sq(.170, .14, .185)); oc = lambda r, jx=0, jz=0: np.maximum(np.maximum(np.abs(X - cx - jx)[..., None] - r, np.abs(Zv - jz)[None, None] - r), (np.abs(X - cx - jx)[..., None] + np.abs(Zv - jz)[None, None]) * .7071 - r * 1.035)
+        rg = np.random.default_rng(int(cx * 10) + 3); y = .18
+        while y < H - .30:
+            ht = min(rg.uniform(.38, .52), H - .30 - y); ht = H - .30 - y if H - .30 - y - ht < .15 else ht; r = .132 + rg.uniform(-.002, .002); sg = np.maximum(oc(r, rg.normal(0, .0022), rg.normal(0, .0022)), (np.abs(Y - y - ht / 2) - ht / 2 + .0012)[..., None]); bev = (np.maximum(np.abs(X - cx)[..., None], az) + (np.abs(Y - y - ht / 2) - ht / 2)[..., None] - r + .007) * .7071; q = np.minimum(q, np.maximum(sg, bev)); y += ht
+        q = np.minimum(q, np.maximum(oc(.150), (np.abs(Y - .205) - .018)[..., None]))
+        for r, a_, b_ in ((.152, H - .315, H - .285), (.142, H - .285, H - .215), (.165, H - .215, H - .185), (.182, H - .185, H - .135), (.212, H - .098, H - .060), (.238, H - .060, H + .012)): q = np.minimum(q, sq(r, a_, b_))
+        per = .036; fr = lambda v: np.abs(((v / per) % 1) - .5) * per - .0095; dent = np.maximum(np.maximum(sq(.206, H - .137, H - .096), 0 * q - 9), -9); cut = np.maximum(np.minimum(np.maximum(fr(X - cx)[..., None], .184 - az), np.maximum(fr(Zv)[None, None], .184 - dx)), -9); dent = np.maximum(dent, -np.minimum(-cut, 9) if False else np.minimum(np.maximum(fr(X - cx)[..., None], 0 * az - 9), 9) * 0 + np.where(az > dx, fr(X - cx)[..., None], fr(Zv)[None, None])); q = np.minimum(q, dent); g = np.minimum(g, q.astype(np.float32))
+    # アーチ：曲線からの距離を段のある刳形の断面に読み替える
+    from scipy.spatial import cKDTree as KD
+    t = np.linspace(-1, 1, 1600); xx, yy = vault(t, W / 2 - .01, 1.48, 1e-3); C = np.stack([W / 2 + xx, H + yy], 1); d, i = KD(C).query(np.stack([X.ravel(), Y.ravel()], 1), workers=-1); T = np.gradient(C, axis=0); Q = np.stack([X.ravel(), Y.ravel()], 1) - C[i]; sg = np.sign(T[i, 0] * Q[:, 1] - T[i, 1] * Q[:, 0]); d = (d * sg).reshape(X.shape); d = d if d[X.shape[0] // 2, 0] < 0 else -d; ar = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]); sa = ar[i].reshape(X.shape); seam = np.abs(((sa / .31) % 1) - .5) * .31; up = (H + .008 - Y)
+    for w0, w1, tz in ((-.095, .115, .062), (-.070, .095, .088), (-.036, .066, .112), (.090, .128, .080)): q = np.maximum(np.maximum(np.maximum(w0 - d, d - w1)[..., None], az - tz), up[..., None]); q = np.maximum(q, ((.155 - seam) * -1 + 0 * d)[..., None] * 0 - 9); g = np.minimum(g, q.astype(np.float32))
+    cut = np.maximum(np.abs(seam - .155) - .0018, np.maximum(-.102 - d, d - .135)); cut = np.maximum(cut, H + .05 - Y)[..., None]; dep = np.maximum(cut, -(np.minimum(np.abs(d + .102), 9)[..., None] * 0 + 9)); g = np.maximum(g, -np.maximum(cut, .5 * (az * 0 - 9))).astype(np.float32)
+    c = Clay(); ornament(c, [W / 2, H + .0, 0], .885, 1.36, 0, r=.034); f = dict(o=lo, h=h, g=g); o = bake(c, lo, lo + (n - 1) * h, h)['g'][:n[0], :n[1], :n[2]]; o = np.maximum(o, np.abs(Zv)[None, None] - .052).astype(np.float32); f['g'] = smin_(g, o, .008).astype(np.float32); _smooth(f['g'], .03, 1); P, I = polygonize(f); N = fnormals(f, P); ch = cell(P * [1, .4, 1], 1 / .030, 3); dsp = .0016 * fbm(P * [1, .4, 1], 14, 3, 1) + .0006 * fbm(P, 60, 2, 2) + .0010 * (.5 - ch[:, 0]); P = P + N * dsp[:, None]
+    fr_ = ss(-.05, .35, fbm(P * [1, .35, 1], 4.5, 4, 8)); A = np.zeros((len(P), 4)); A[:, 0] = .26 * fr_ + .05 * fbm(P, 40, 2, 5) ; A[:, 1] = .75 * ss(.12, .55, fbm(P * [1, .4, 1], 5.5, 5, 18)) + .85 * ss(.55, .9, N[:, 1]) + .10 * fr_ - .02; mesh('hall_arcade', P, I, A=A); print('arcade', len(P))
+def smin_(a, b, k): h = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(a, b) - h * h * k * .25
 def pillars():
     """手前の額縁：積み上げた透明な氷の角柱（原画ユニコーンの手前の柱）"""
     rg = np.random.default_rng(4); L = []; y = 0
     for k in range(8): h = rg.uniform(.42, .62); p, i = rbox(.50, h - .004, .46, .014, 40); q = p + [k * 3.1, y, 0]; p = p + normals(p, i) * (.004 * fbm(q, 4, 4, 6) + .0016 * fbm(q * [1, .12, 1], 40, 2, 7))[:, None]; L.append((p @ rot([0, 1, 0], rg.normal(0, .7)).T + [rg.normal(0, .004), y + h / 2, rg.normal(0, .004)], i)); y += h
-    P, I = merge(L); mesh('hall_pillar', P, I)
+    P, I = merge(L); N = normals(P, I); A = np.zeros((len(P), 4)); q = P * [1, .30, 1]; A[:, 1] = .60 * ss(.16, .55, fbm(q, 6, 5, 21)) + .7 * ss(.6, .95, N[:, 1]) + .45 * ss(.45, .62, np.abs(fbm(P * [1, .1, 1], 24, 2, 23))) * .5 - .02; mesh('hall_pillar', P, I, A=A)
 def swan():
     c = Clay(); Z = np.array([0, 0, 1.0])
     T = np.array([[.26, .20, .045, .7], [.18, .185, .095, .95], [.05, .175, .135, 1.12], [-.10, .175, .145, 1.12], [-.23, .195, .110, 1.05], [-.33, .235, .055, 1.1], [-.40, .275, .018, 1.3]]); c.loft(T[:, [0, 1, 1]] * [1, 1, 0], T[:, 2], Z, T[:, 3], 1, k=.03, n=30)
@@ -71,7 +87,7 @@ def swan():
                 u = i / (cnt - 1); b = np.array([.135 - .10 * u - row * .035, .245 + .02 * row + .045 * np.sin(u * 2.5), (.115 + .012 * row - .035 * u) * z]); d = np.array([-1, .10 + .55 * up * 5 * (1 - u) * .5 + .28 * u, (.42 - .36 * u) * z]); d = norm(d); L = ln * (.72 + .4 * np.sin(u * 2.6 + .3)); q = [b + d * L * t + np.array([0, up * np.sin(t * 2.2) * 1.0, (.035 * np.sin(t * 2.6)) * z]) for t in (0, .33, .66, 1)]; sd = norm(np.cross(d, [0, .35, z])); c.loft(q, np.array([.7, 1.05, .95, .30]) * w, sd, 1.0, .33, k=.006, n=14)
     for i in range(7): a = (i - 3) * .16; c.loft([[-.30, .235, .02 * (i - 3)], [-.40, .275, .035 * (i - 3)], [-.47, .315, .045 * (i - 3)]], [.022, .022, .007], [0, .2, 1], 1, .35, k=.006, n=10)
     c.loft([[.02, .0, 0], [-.02, .055, 0]], [.20, .16], Z, .8, 1, k=.03, ); c.loft([[.0, -.09, 0], [0, -.19, 0]], .3, k=.004, op=1)
-    f = bake(c, [-.55, -.02, -.30], [.46, .80, .30], .0034); _smooth(f['g'], .02, 1); P, I = polygonize(f); mesh('swan', P, I, N=fnormals(f, P)); print('swan', len(P))
+    f = bake(c, [-.55, -.02, -.30], [.46, .80, .30], .0034); _smooth(f['g'], .02, 1); P, I = polygonize(f); N = fnormals(f, P); A = np.zeros((len(P), 4)); A[:, 1] = .30 + .45 * ss(.2, .9, N[:, 1]) + .35 * fbm(P, 9, 4, 5); mesh('swan', P, I, N=N, A=A); print('swan', len(P))
     c = Clay(); c.loft([[0, .02, 0], [0, .10, 0]], [.31, .30], k=.02); c.loft([[0, .12, 0], [0, .72, 0]], [.215, .20], k=.03); c.loft([[0, .74, 0], [0, .84, 0]], [.27, .305], k=.02)
     for i in range(16): a = i * np.pi / 8; c.loft([[.222 * np.cos(a), .14, .222 * np.sin(a)], [.208 * np.cos(a), .70, .208 * np.sin(a)]], .016, k=.012, op=1)
     f = bake(c, [-.4, -.02, -.4], [.4, .95, .4], .006); f['g'] = np.maximum(f['g'], (f['o'][1] + np.arange(f['g'].shape[1]) * f['h'] - .845)[None, :, None]).astype(np.float32); f['g'] = np.maximum(f['g'], (.003 - f['o'][1] - np.arange(f['g'].shape[1]) * f['h'])[None, :, None]).astype(np.float32); _smooth(f['g'], .03, 2); P, I = polygonize(f); mesh('plinth', P, I); print('plinth', len(P))

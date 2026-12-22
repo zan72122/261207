@@ -4,8 +4,8 @@ use geom::*; use mat::*; use rayon::prelude::*; use rng::*; use serde::Deseriali
 
 #[derive(Deserialize)] struct Obj { file: String, mat: String, #[serde(default)] insts: Option<String>, #[serde(default = "one3")] tint: [f32; 3] }
 fn one3() -> [f32; 3] { [1.0; 3] }
-#[derive(Deserialize, Clone)] #[serde(default)] struct Light { p: [f32; 3], u: [f32; 3], v: [f32; 3], r: f32, le: [f32; 3], focus: f32, nee: bool, cam: bool, two: bool, edge: f32 }
-impl Default for Light { fn default() -> Light { Light { p: [0.0; 3], u: [1.0, 0.0, 0.0], v: [0.0, 0.0, 1.0], r: 0.0, le: [1.0; 3], focus: 0.0, nee: true, cam: true, two: false, edge: 0.0 } } }
+#[derive(Deserialize, Clone)] #[serde(default)] struct Light { p: [f32; 3], u: [f32; 3], v: [f32; 3], r: f32, le: [f32; 3], focus: f32, nee: bool, cam: bool, two: bool, edge: f32, wide: f32 }
+impl Default for Light { fn default() -> Light { Light { p: [0.0; 3], u: [1.0, 0.0, 0.0], v: [0.0, 0.0, 1.0], r: 0.0, le: [1.0; 3], focus: 0.0, nee: true, cam: true, two: false, edge: 0.0, wide: 1.0 } } }
 #[derive(Deserialize, Clone)] #[serde(default)] struct Env { up: [f32; 3], mid: [f32; 3], down: [f32; 3], fog: f32, fog_g: f32, fog_top: f32 }
 impl Default for Env { fn default() -> Env { Env { up: [0.5; 3], mid: [0.4; 3], down: [0.2; 3], fog: 0.0, fog_g: 0.5, fog_top: 1e9 } } }
 #[derive(Deserialize, Clone)] struct Cam { pos: [f32; 3], look: [f32; 3], #[serde(default = "upv")] up: [f32; 3], fov: f32, #[serde(default)] aperture: f32, #[serde(default)] focus: f32, #[serde(default)] shift: [f32; 2] }
@@ -15,6 +15,8 @@ fn crop0() -> [f32; 4] { [0.0, 0.0, 1.0, 1.0] } fn clamp0() -> f32 { 12.0 } fn d
 
 struct Lt { p: V3, u: V3, v: V3, n: V3, area: f32, r: f32, le: V3, focus: f32, nee: bool, cam: bool, two: bool, uu: f32, vv: f32, edge: f32 }
 impl Lt {
+    /// 氷を抜けた光（集光模様）用：光源を k 倍に広げ放射を 1/k² に薄めた代役。総量を保ったまま輝点のノイズを減らす
+    fn widened(l: &Light) -> Lt { let k = l.wide.max(1.0); let mut m = l.clone(); if l.r > 0.0 { m.r = l.r * k; } else { for q in 0..3 { m.p[q] = l.p[q] - (l.u[q] + l.v[q]) * 0.5 * (k - 1.0); m.u[q] = l.u[q] * k; m.v[q] = l.v[q] * k; } } for q in 0..3 { m.le[q] = l.le[q] / (k * k); } Lt::new(&m) }
     fn new(l: &Light) -> Lt { let (u, v) = (V3::from(l.u), V3::from(l.v)); let c = u.cross(v); let a = if l.r > 0.0 { 4.0 * PI * l.r * l.r } else { c.len() }; Lt { p: V3::from(l.p), u, v, n: c.norm(), area: a, r: l.r, le: V3::from(l.le), focus: l.focus, nee: l.nee, cam: l.cam, two: l.two, uu: u.len2(), vv: v.len2(), edge: l.edge } }
     #[inline(always)] fn rad(&self, c: f32, a: f32, b: f32) -> V3 { // c: 面の法線と射出方向の余弦
         let c = if self.two { c.abs() } else { c }; if c <= 0.0 { return ZERO; }
@@ -34,7 +36,7 @@ impl Lt {
     }
     #[inline(always)] fn guess(&self, o: V3) -> f32 { if !self.nee { return 0.0; } let c = if self.r > 0.0 { self.p } else { self.p + (self.u + self.v) * 0.5 }; let w = o - c; let d2 = w.len2(); let k = if self.r > 0.0 { 0.25 } else { let c = w.dot(self.n) / d2.sqrt(); let c = if self.two { c.abs() } else { c }; (c + 0.3).max(0.02) }; self.le.lum() * self.area * k / (d2 + 0.25 * self.area) }
 }
-struct World { sc: Scene, mats: Vec<Mat>, lts: Vec<Lt>, env: Env, clamp: f32, depth: u32, mode: u8 }
+struct World { sc: Scene, mats: Vec<Mat>, lts: Vec<Lt>, lts2: Vec<Lt>, env: Env, clamp: f32, depth: u32, mode: u8 }
 struct Out { c: V3, alb: V3, n: V3, z: f32, m: f32, }
 
 fn cloud(m: &Mat, p: V3, seed: f32) -> f32 { // 氷の内部の白濁（微小気泡の濃度）。芯ほど濃い筋状
@@ -88,7 +90,7 @@ impl World {
         while bounce < self.depth {
             let h = self.sc.hit(o, d, 1e-6, 1e9); let mut tm = h.map_or(1e9, |x| x.t);
             // 光源
-            let mut lh: Option<(usize, V3, f32)> = None; for (k, l) in self.lts.iter().enumerate() { if cam_ray && !l.cam { continue; } if let Some((t, le, p)) = l.hit(o, d, tm) { tm = t; lh = Some((k, le, p)); } }
+            let mut lh: Option<(usize, V3, f32)> = None; let ls = if pdf == 0.0 && bounce > 0 { &self.lts2 } else { &self.lts }; for (k, l) in ls.iter().enumerate() { if cam_ray && !l.cam { continue; } if let Some((t, le, p)) = l.hit(o, d, tm) { tm = t; lh = Some((k, le, p)); } }
             // 媒質
             if let Some((mi, _)) = inside { let m = &self.mats[mi as usize]; let sa = V3::from(m.sig_a);
                 if m.sig_s > 0.0 { let mj = m.sig_s * (1.0 + 2.2 * m.cloud); let mut t = 0.0; let mut sc = false; let mut it = 0;
@@ -104,7 +106,9 @@ impl World {
             if let Some((k, le, p)) = lh { let w = if pdf <= 0.0 || !self.lts[k].nee { 1.0 } else { let dt = (o + d * tm - no).len(); let c = p * (dt * dt) / (tm * tm).max(1e-12); let q = self.lpdf(no, k, if self.lts[k].r > 0.0 { p } else { c }); pdf * pdf / (pdf * pdf + q * q) };
                 if first { out.alb = ONE; out.n = -d; out.z = tm; } add(&mut out, beta * le * w, bounce); break; }
             let h = match h { Some(h) => h, None => { if first { out.alb = v3(0.7, 0.7, 0.7); out.n = -d; out.z = 100.0; } add(&mut out, beta * self.env(d), bounce); break; } };
-            let mut s = self.sc.surf(o, d, &h); let m = &self.mats[s.m as usize];
+            let mut s = self.sc.surf(o, d, &h); let mut m = &self.mats[s.m as usize]; let mut rime = false; let fm;
+            // 霜：氷の肌の一部は白い霜の薄層。覆い率の確率で霜か素肌かを選ぶ
+            if m.kind == MK::Glass && s.front != m.cavity && (m.frost > 0.0 || s.aux[1] > 0.0) && inside.is_none() { if r.f() < (m.frost + s.aux[1]).clamp(0.0, 1.0) { rime = true; fm = Mat { kind: MK::Solid, col: m.frost_col, rough: 0.55, f0: 0.03, trans: 0.42, trans_col: m.frost_col, bump: m.bump, bump_f: m.bump_f, ..Mat::default() }; m = &fm; s.aux = [0.0; 4]; } }
             if cam_ray && m.cam_hide { o = s.p + d * 2e-5; continue; }
             self.bump(m, &mut s);
             let wo = -d;
@@ -148,7 +152,7 @@ impl World {
                         else { let k = (1.0 - b.fo()) / (1.0 - ps); let (e, w) = match self.sss(m, &s, n, r) { Some(x) => x, None => break }; beta *= w * k; let en = if e.ng.dot(e.ns) > 0.0 { e.ns } else { e.ng };
                             let eo = e.p + e.ng * 1.5e-5; if let Some((w, t, le, pl)) = self.pick(eo, r) { let c = en.dot(w); if c > 0.0 && e.ng.dot(w) > 0.0 && self.vis(eo, w, t - 1e-4) { let pb = c / PI; add(&mut out, beta * le * (pb * pl / (pl * pl + pb * pb)), bounce + 1); } }
                             let l = cos_hemi(r.f2()); let (t, bb) = onb(en); let w = (t * l.x + bb * l.y + en * l.z).norm(); if w.dot(e.ng) <= 0.0 { break; } d = w; o = eo; no = eo; pdf = l.z / PI; }
-                    } else { match b.sample(r) { Some((w, f, p)) => { beta *= f; pdf = p; d = w; o = off(d); no = s.p; } None => break } }
+                    } else { match b.sample(r) { Some((w, f, p)) => { beta *= f; pdf = p; d = w; o = off(d); no = s.p; if rime && w.dot(s.ng) * (if s.ng.dot(wo) < 0.0 { -1.0 } else { 1.0 }) < 0.0 { inside = Some((s.m, s.inst)); pdf = 0.0; } } None => break } }
                     diff += 1;
                 }
             }
@@ -170,7 +174,7 @@ fn main() {
     let geoms: Vec<Geom> = files.iter().map(|f| Geom::load(f)).collect();
     let np: usize = geoms.iter().map(|g| g.idx.len() + g.seg.len() + if g.seg.is_empty() { g.cp.len() } else { 0 }).sum();
     eprintln!("[tsumugi] {} objects, {} instances, {:.2}M primitives, load+bvh {:.1}s", files.len(), insts.len(), np as f64 / 1e6, t0.elapsed().as_secs_f32());
-    let sc = Scene::new(geoms, insts); let w = World { sc, mats, lts: j.lights.iter().map(Lt::new).collect(), env: j.env.clone(), clamp: j.clamp, depth: j.depth, mode: match j.mode.as_str() { "clay" => 1, "normal" => 2, _ => 0 } };
+    let sc = Scene::new(geoms, insts); let w = World { sc, mats, lts: j.lights.iter().map(Lt::new).collect(), lts2: j.lights.iter().map(Lt::widened).collect(), env: j.env.clone(), clamp: j.clamp, depth: j.depth, mode: match j.mode.as_str() { "clay" => 1, "normal" => 2, _ => 0 } };
     let c = &j.cam; let pos = V3::from(c.pos); let f = (V3::from(c.look) - pos).norm(); let rt = f.cross(V3::from(c.up)).norm(); let up = rt.cross(f); let th = (c.fov * PI / 360.0).tan(); let asp = j.w as f32 / j.h as f32;
     let (x0, y0) = ((j.crop[0] * j.w as f32) as usize, (j.crop[1] * j.h as f32) as usize); let (x1, y1) = (((j.crop[2] * j.w as f32).ceil() as usize).min(j.w), ((j.crop[3] * j.h as f32).ceil() as usize).min(j.h)); let (cw, ch) = (x1 - x0, y1 - y0);
     let mut img = vec![0.0f32; cw * ch * 12]; let ts = 16usize; let (tx, ty) = (cw.div_ceil(ts), ch.div_ceil(ts)); let done = AtomicUsize::new(0); let ptr = img.as_mut_ptr() as usize; let t1 = std::time::Instant::now();
