@@ -9,7 +9,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   m["full"]={C(CAM_POS,CAM_AT,CAM_FOV,1920,1080,.004f),"全景"};
   m["wide180"]={C({0,2.25f,5.9f},{0,2.25f,12.f},60,1600,900,0),"camera-reverse check"};
   m["princess"]={C(BUB_C+vec3(-1.05f,.18f,4.0f),BUB_C+vec3(.0f,.0f,0),25,1600,1600,.003f),"プリンセス寄り"};
-  m["portrait"]={C(PELVIS+vec3(-.63f,.775f,1.65f),PELVIS+vec3(-.085f,.625f,.07f),18.5f,1440,1800,.004f),"顔の寄り"};
+  m["portrait"]={C(PELVIS+vec3(-.63f,.775f,1.65f),PELVIS+vec3(-.150f,.622f,.07f),18.8f,1700,1800,.004f),"顔の寄り"};
   m["letter"]={C(MAIL_C+vec3(-.27f,.03f,.98f),MAIL_C+vec3(.075f,-.012f,0),22,1800,1200,.006f),"手紙のシャボン玉(薄膜と映り込み)"};m["letter"].c.nearCut=.60f;m["letter"].c.focus=.90f;
   m["post"]={C({-1.4f,2.0f,.2f},{-2.72f,2.12f,-5.4f},30,1500,1500,0),"post-master"};
   m["film"]={C({-1.45f,2.80f,-2.35f},{-1.965f,3.02f,-5.1f},28.5f,1640,1640,.0035f),"生まれかけのシャボン玉(薄膜の干渉と映る景色)"};
