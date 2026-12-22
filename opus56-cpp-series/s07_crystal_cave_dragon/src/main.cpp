@@ -36,13 +36,15 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   // cool cave fill from the skylight openings, violet from the deep end
   aim(s,{0,4.4f,.6f},{0,0,.3f},1.6f,1.2f,lightcol(.075f,282,E("VI",1.1f)),1);
   aim(s,{.4f,1.9f,6.6f},{0,.9f,0},1.5f,1.0f,lightcol(.070f,300,E("CI",.50f)),1);
-  aim(s,{1.8f,2.4f,-9.6f},{.4f,1.2f,-3.f},1.9f,1.9f,lightcol(.090f,225,E("BI",9.f)),1);
+  aim(s,{1.8f,2.4f,-9.6f},{.4f,1.2f,-3.f},1.9f,1.9f,lightcol(.090f,225,E("BI",4.f)),1);
   aim(s,{-3.1f,3.4f,-5.8f},{-1.f,.6f,-2.f},.8f,.8f,lightcol(.100f,315,E("AI",12.f)),1);
   aim(s,{3.6f,.9f,-5.2f},{1.f,1.4f,-3.f},.7f,.7f,lightcol(.110f,340,E("PI1",8.f)),1);
   // tall soft strips outside the frame: they add little light but draw long clean reflections down the crystal faces
   aim(s,{-3.0f,1.5f,1.1f},{-1.4f,1.2f,-1.3f},.16f,1.25f,lightcol(.030f,250,E("ST",13.f)),1);aim(s,{.9f,3.3f,1.6f},{-1.3f,1.3f,-1.3f},.9f,.12f,lightcol(.040f,330,E("ST",13.f)),1);aim(s,{3.3f,1.4f,.9f},{1.4f,.6f,-1.2f},.16f,1.2f,lightcol(.040f,300,E("ST",13.f)),1);
   // light that lives inside the crystal clusters
   auto glow=[&](vec3 p,float C,float h,float I){s.pts.push_back({p,.02f,lightcol(C,h,I*E("GI",1.f))});};
+  glow({1.3f,1.1f,-6.6f},.10f,205,1.6f);glow({-1.0f,.7f,-5.6f},.10f,330,.8f); /* depth */
+  glow({gCandy.x-.035f,gCandy.y+.075f,gCandy.z+.085f},.050f,75,.030f); /* a spark of light on the sweet */
   glow({.02f,.62f,.40f},.045f,60,E("PL",.14f)); /* fills the shadowed palm of sweets */
   glow({-1.95f,1.05f,-2.15f},.12f,285,.9f);glow({-1.05f,.55f,-2.05f},.10f,215,.45f); /* behind the clear crystals */
   glow({2.45f,.42f,-1.0f},.13f,312,.55f);glow({-2.35f,.34f,.15f},.13f,300,.40f);glow({1.02f,.10f,-.12f},.06f,190,.035f);glow({1.55f,.28f,-1.75f},.08f,15,.13f);glow({-.95f,.30f,-2.3f},.10f,210,.45f);glow({.35f,.3f,-2.9f},.08f,85,.40f);glow({-3.4f,1.5f,-1.5f},.13f,310,.7f);glow({3.8f,1.9f,-2.3f},.13f,320,.7f);glow({-1.62f,.10f,.95f},.12f,75,.05f);glow({-1.75f,.25f,2.75f},.13f,295,.12f);glow({2.3f,.2f,2.55f},.10f,205,.10f);
