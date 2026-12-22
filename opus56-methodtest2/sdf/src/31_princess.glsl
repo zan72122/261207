@@ -157,12 +157,13 @@ void hairHead(vec3 q){                                    // 頭部座標
       for(int i=0;i<3;i++){ float a=ph*k+float(i)*2.0944; float wl=.0074*sin(a)*th,hl=.0030*cos(2.*a)*th; vec2 o=vec2(w-wl,h-hl); vec2 dd=vec2(.0074*cos(a),-.0060*sin(2.*a))*k; float cs=1./sqrt(1.+dot(dd,dd)*.8);
         float r=.0066*th; vec2 u=o*rot2(a*.5); hmin(strands(u*vec2(.86,1.20),r,.0066,ph,g*.9,float(i)+40.,.25)*max(cs,.35)*.8,normalize(vec3(c.y/rr,-c.x/rr,dd.x)),float(i)+40.); } } 
     else hmin(max(max(abs(w),abs(h))-.016,.006),vec3(1,0,0),0.); }
-  // 3) 顔まわりの後れ毛
+  // 3) 顔まわりの後れ毛（窓の側だけ。反対側は後ろへ流した髪をそのまま見せる）
   float g2=g*.9;
-  for(int j=0;j<2;j++){ float m=j==0?1.:-1.; vec3 a=vec3(q.x*m,q.yz); float e=float(j)*.004,k0=j==0?.0060:0.,kr=j==0?.52:1.; if(j==1) for(int k=0;k<1;k++){} float d0=gH.d; gRoot=.10;
-    lockY(a,vec2(.046,-.010),vec2(.0870-k0,.013-e-k0),vec2(.0700,.004),.048,-.142+e,.0025*kr,.0046,1.+m,51.+m,g2); lockY(a,vec2(.049,-.016),vec2(.0885-k0,-.004-k0),vec2(.0745,-.012+e),.040,-.112-e*2.,.0019*kr,.0040,3.6+m,57.+m,g2);
-    lockY(a,vec2(.044,-.006),vec2(.0840-k0*.6,.021-k0),vec2(.0720,.014),.060,-.075+e*3.,.0013,.0032,5.1+m*2.,61.+m,g2);
+  for(int j=1;j<2;j++){ float m=j==0?1.:-1.; vec3 a=vec3(q.x*m,q.yz); float e=float(j)*.004,k0=j==0?.0060:0.,kr=j==0?.52:1.; if(j==1) for(int k=0;k<1;k++){} float d0=gH.d; gRoot=.10;
+    lockY(a,vec2(.046,-.010-k0*1.8),vec2(.0870-k0,.013-e-k0*2.4),vec2(.0700,.004),.048,-.142+e,.0025*kr,.0046,1.+m,51.+m,g2); lockY(a,vec2(.049,-.016),vec2(.0885-k0,-.004-k0),vec2(.0745,-.012+e),.040,-.112-e*2.,.0019*kr,.0040,3.6+m,57.+m,g2);
+    lockY(a,vec2(.044,-.006-k0*1.8),vec2(.0840-k0*.6,.021-k0*2.2),vec2(.0720,.014),.060,-.075+e*3.,.0013,.0032,5.1+m*2.,61.+m,g2);
     gRoot=.6; if(gH.d<d0&&m<0.) gH.t.x=-gH.t.x; }
+  { gRoot=.35; lockY(q,vec2(.060,-.052),vec2(.0800,-.030),vec2(.0640,-.018),-.012,-.215,.0068,.0035,.6,44.,g2); lockY(q,vec2(.056,-.056),vec2(.0800,-.040),vec2(.0600,-.034),-.020,-.200,.0062,.0035,2.4,45.,g2); gRoot=.6; }   // 耳の前へ落ちる房
 }
 void hairLong(vec3 b){                                    // 身体座標: 背中と肩に落ちる長い髪
   float g=uStrand*1.1;
