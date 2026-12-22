@@ -51,7 +51,7 @@ void buildMaterials(World&w){Scene&s=w.s;
   {Material m;m.name="rock";m.eval=[](const Hit&h,Surf&s){vec3 p=h.po;float up=h.ns.y;float fl=floorHeight(p.x,p.z);float onF=smooth(.10f,.0f,p.y-fl)*smooth(.35f,.75f,up);float wet=smooth(.05f,-.02f,p.y-WATER_Y);
       s.n=bump(h.ns,p,std::max(.0009f,h.pix*.7f),[&](vec3 q){float r=.020f*(1-onF*.8f)*ridged(q*3.1f,3)+.0045f*fbm(q*19.f,3);if(h.pix<.004f)r+=.0011f*fbm(q*95.f,2)+onF*.0010f*(1-worley(q*150.f).f1);return r;});
       float v=fbm(p*1.6f,4),v2=fbm(p*9.f+vec3(4),3);
-      vec3 rock=mix(oklch(.36f,.040f,292),oklch(.50f,.045f,325),sat(.5f+.8f*v));rock=mix(rock,oklch(.62f,.060f,30),.35f*smooth(.25f,.7f,v2));
+      vec3 rock=mix(oklch(.36f,.060f,298),oklch(.50f,.075f,325),sat(.5f+.8f*v));rock=mix(rock,oklch(.62f,.075f,345),.35f*smooth(.25f,.7f,v2));
       {float b=std::fabs(noise(vec3(p*.9f)+vec3(v*.6f))*9);float bd=b-std::floor(b);rock=mix(rock,oklch(.72f,.045f,300),.22f*smooth(.55f,.72f,bd)*smooth(1.f,.86f,bd)*smooth(-.1f,.3f,v)*smooth(.8f,1.4f,length(p-gDragonSeat)));} // agate-like banding
       {float ds=length(p-gDragonSeat);float bo=smooth(.62f,.45f,ds);vec3 lil=mix(oklch(.60f,.050f,310),oklch(.76f,.050f,345),sat(.5f+.9f*v2));lil=mix(lil,oklch(.88f,.030f,320),.30f*smooth(.08f,.0f,std::fabs(noise(p*3.f+vec3(1.2f*v2)))));rock=mix(rock,lil,bo);}
       vec3 sand=mix(oklch(.72f,.050f,298),oklch(.86f,.036f,335),sat(.5f+.7f*v2));{Vor c=worley(p*150.f);sand=sand*(.80f+.40f*c.id.x);sand=mix(sand,oklch(.72f,.11f,mix(290.f,345.f,c.id.y)),c.id.z<.16f?.8f:0.f);}

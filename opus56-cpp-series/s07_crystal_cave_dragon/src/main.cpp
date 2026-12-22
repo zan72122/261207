@@ -20,7 +20,7 @@ static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto 
 static void aim(Scene&s,vec3 c,vec3 t,float hu,float hv,vec3 L,float spread,bool vis=false){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);{float f=vis?.30f:.75f,k=1/sqr(1-f*.5f);s.quad(c,u*hu,v*hv,L*k,vis,spread);s.quads.back().fade=f;}if(dot(t-c,s.quads.back().n)<0){auto&q=s.quads.back();q.n=-q.n;std::swap(q.u,q.v);}}
 static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.70f,.12f);
   // SUN: comes down the shafts from behind-left, narrow and bright
-  s.sun.dir=gSunDir;s.sun.sinA=.007f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.050f,78,E("SI",170.f));
+  s.sun.dir=gSunDir;s.sun.sinA=.007f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(E("SC",.052f),E("SHUE",24),E("SI",170.f));
   // KEY: sunlight bounced off the pale floor and crystals, soft and warm, camera-left and high
   aim(s,{-1.7f,2.3f,2.5f},pair,.50f,.50f,lightcol(E("KC",.040f),62,E("KI",20.f)),.4f);
   // second warm source from the dragon's side (light scattered by the rose crystals)
