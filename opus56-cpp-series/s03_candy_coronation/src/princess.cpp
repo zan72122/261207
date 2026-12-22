@@ -92,6 +92,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     float nose=G(noseT,{.10f,.09f,.12f}),chin=G({0,lipC.y-.40f,lipC.z},{.16f,.12f,.2f});float eyeRing=0;for(int sg=-1;sg<=1;sg+=2)eyeRing+=G({sg*std::fabs(eL.x),eL.y+.02f,eL.z+.12f},{.21f,.13f,.25f});
     float red=clampf(cheek*.55f+nose*.34f+chin*.26f+ear*.55f+lid*.25f,0,1);
     lab.x-=.034f*red;lab.y+=.036f*red;lab.z-=22*red;
+    {float tem=0;for(int sg=-1;sg<=1;sg+=2)tem+=G({sg*.70f,eL.y+.02f,eL.z-.42f},{.24f,.34f,.36f});tem=sat(tem)*(1-red);lab.z-=11*tem;lab.y+=.010f*tem;} // the flush fades out slowly over the temple instead of stopping at the cheekbone
     if(ax>3.2f&&Q.y<5.5f)for(auto&K:*kn){vec3 d=Q-K.c;float l2=dot(d,d);if(l2>sqr(K.r*3.2f))continue;float g=std::exp(-l2/sqr(K.r*(K.k==4?1.f:1.15f)));if(K.k==4)knr=std::max(knr,g*.75f);else{float dors=smooth(-.2f,.5f,dot(normalize(d),K.dn));knr=std::max(knr,g*(.35f+.65f*dors));if(K.k!=1){float u=dot(d,K.a);crease+=g*dors*(.5f+.5f*std::cos((u+.006f*noise(Q*40.f))*2*PI/.0165f));}}}
     float pline=0;if(ax>3.2f&&Q.y<5.5f){pline=palmLines(Q);for(auto&K:*kn)if(K.k!=4){vec3 d=Q-K.c;float l2=dot(d,d);if(l2>sqr(.16f))continue;float pal=smooth(.05f,.55f,-dot(normalize(d),K.dn)),u=dot(d,K.a)+.008f*noise(Q*30.f)-(K.k==1?.12f:0.f);pline=std::max(pline,pal*(std::exp(-sqr(u/.0075f))+.6f*std::exp(-sqr((u-.022f)/.006f))));}
       lab.x-=.034f*pline;lab.y+=.007f*pline;lab.z-=2*pline;}
@@ -165,8 +166,11 @@ static void buildLashes(World&w){Princess&P=princess();Human&H=P.H;Rng r(41);Cur
     for(int k=0;k<95;k++){float t=(k+r.f(-.5f,.5f))/95.f;t=mix(.08f,1.f,sat(t));vec3 p=catmull(lo,t);float len=mix(.0022f,.0046f,t)*r.f(.6f,1.1f);vec3 d=normalize(fwd*.8f-upv*.25f+out*mix(-.25f,.7f,t)+vec3(r.n(),r.n(),r.n())*.1f);std::vector<vec3> s;vec3 q=p;for(int i=0;i<6;i++){s.push_back(q);q+=d*(len/5);d=normalize(d-upv*.10f);}c.strand(s,[&](float x){return .000045f*(1-x*.95f);},r.f());}}
   // caruncle + tear meniscus
   for(int e=0;e<2;e++){int off=e?125:0;vec3 C=P.eyeC[e];Xf hd=H.world*H.B[H.b("head")].G;vec3 out=normalize(hd.vec({e?-1.f:1.f,0,0})),fwd=normalize(hd.vec({0,0,1})),upv=normalize(hd.vec({0,1,0}));
-    vec3 ci=(H.W[LID_UP[0]+off]+H.W[LID_LO[0]+off])*.5f;Mesh b=lathe({{1e-5f,-1},{.5f,-.87f},{.87f,-.5f},{1,0},{.87f,.5f},{.5f,.87f},{1e-5f,1}},28);for(auto&q:b.P){vec3 k=q;q=out*(k.y*.0036f)+upv*(k.x*.0040f)+fwd*(k.z*.0019f);float n=noise(k*2.3f)*.00022f;q+=normalize(q)*n;q+=ci+out*.0024f-fwd*.0034f+upv*.0012f;}b.normals();
-    static int mc=-1;static World*ww=nullptr;if(ww!=&w){ww=&w;Material m;m.name="caruncle";m.eval=[](const Hit&h,Surf&s){s.base=oklch(.77f+.03f*noise(h.po*900.f),.055f,26);s.rough=.35f;s.coat=1;s.coatRough=.05f;s.coatIor=1.38f;s.spec=.6f;};mc=w.s.mat(m);}w.s.add(b,mc);
+    vec3 ci=(H.W[LID_UP[0]+off]+H.W[LID_LO[0]+off])*.5f;
+    // the soft fold behind (its colour melts into the white of the eye) and the small moist bead of the caruncle on top
+    auto bead=[&](vec3 h,vec3 at){Mesh b=lathe({{1e-5f,-1},{.26f,-.966f},{.5f,-.87f},{.71f,-.71f},{.87f,-.5f},{.966f,-.26f},{1,0},{.966f,.26f},{.87f,.5f},{.71f,.71f},{.5f,.87f},{.26f,.966f},{1e-5f,1}},40);for(auto&q:b.P){vec3 k=q;q=out*(k.y*h.x)+upv*(k.x*h.y)+fwd*(k.z*h.z);q+=normalize(q)*(noise(k*2.3f)*.00016f);q+=ci+out*at.x+upv*at.y+fwd*at.z;}b.normals();return b;};
+    Material m;m.name="caruncle";m.eval=[ci,out](const Hit&h,Surf&s){float t=dot(h.p-ci,out)/.0060f;vec3 c=mix(oklch(.73f+.03f*noise(h.p*900.f),.072f,24),oklch(.835f,.026f,40),smooth(.22f,.74f,t));s.base=c;s.rough=.35f;s.coat=1;s.coatRough=.05f;s.coatIor=1.38f;s.spec=.6f;};int mc=w.s.mat(m);
+    w.s.add(bead({.0036f,.0040f,.0019f},{.0024f,.0012f,-.0034f}),mc);w.s.add(bead({.0017f,.0017f,.0013f},{.0017f,.0006f,-.0025f}),mc);
 (void)C;}
   // eyebrows: hairs planted on the skin along an arch, growing out and up, fading at both ends
   static Curves br;br=Curves();Mesh face;{int body=H.gid["body"];face.P=H.W;for(auto&f:H.F)if(f.grp==body){float y=0,z=0;for(auto v:f.v){y+=H.P[v].y/4;z+=H.P[v].z/4;}if(y>H.jc("joint-l-eye").y-.2f&&z>.3f)for(size_t i=1;i+1<f.v.size();i++)face.F.push_back({f.v[0],f.v[i],f.v[i+1]});}face.normals();}
