@@ -6,6 +6,6 @@ pip download --no-deps -d witness/dl anny==0.6.2 >/dev/null
 import zipfile,glob
 z=zipfile.ZipFile(glob.glob('dl/anny-*.whl')[0])
 for n in z.namelist():
-    if n.startswith(('anny/data/mpfb2/targets/','anny/data/mpfb2/3dobjs','anny/data/mpfb2/rigs/standard','anny/data/mpfb2/mesh_metadata','anny/data/mpfb2/LICENSE','anny/data/faceunits01')) and '_images' not in n: z.extract(n,'.')
+    if n.startswith(('anny/data/mpfb2/targets/','anny/data/mpfb2/3dobjs','anny/data/mpfb2/rigs/standard','anny/data/mpfb2/mesh_metadata','anny/data/mpfb2/LICENSE','anny/data/mpfb2/textures','anny/data/faceunits01')) and '_images' not in n: z.extract(n,'.')
 ")
 rm -rf witness/dl; pip install numpy scipy numba pillow pyoidn==2.5.1.0 >/dev/null; ls witness/anny/data

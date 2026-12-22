@@ -72,7 +72,7 @@ impl World {
             let dist = -(1.0 - r.f()).max(1e-12).ln() / st.get(c);
             let h = self.sc.hit_inst(s.inst, o, d, 1e-7, dist);
             match h {
-                Some(h) => { let tr = (st * -h.t).exp(); let p = pc.dot(tr); w *= tr * (1.0 / p.max(1e-20)); let e = self.sc.surf(o, d, &h); return Some((e, w)); }
+                Some(h) => { let tr = (st * -h.t).exp(); let p = pc.dot(tr); w *= tr * (1.0 / p.max(1e-20)); let mut e = self.sc.surf(o, d, &h); if e.ng.dot(d) < 0.0 { e.ng = -e.ng; e.ns = -e.ns; } return Some((e, w)); }
                 None => { let tr = (st * -dist).exp(); let p = (pc * st).dot(tr); w *= st * alb * tr * (1.0 / p.max(1e-20)); o = o + d * dist; d = hg_s(d, 0.0, (r.f(), r.f())); }
             }
             if k > 12 { let q = w.maxc().min(0.98); if r.f() > q { return None; } w *= 1.0 / q; }
@@ -111,7 +111,7 @@ impl World {
             if m.emit[0] + m.emit[1] + m.emit[2] > 0.0 { add(&mut out, beta * V3::from(m.emit) * s.col, bounce); }
             if self.mode == 1 { // 粘土表示：形だけを見る
                 let mut n = s.ns; if n.dot(wo) < 0.0 { n = -n; } let mut c = 0.0; for _ in 0..1 { let (t, b) = onb(n); let l = cos_hemi(r.f2()); let w = t * l.x + b * l.y + n * l.z; if self.vis(s.p + n * 2e-5, w, 0.6) { c = 0.4 + 0.25 * w.y; } } let k = n.dot(v3(-0.5, 0.65, 0.57)).max(0.0); let sh = if k > 0.0 && self.vis(s.p + n * 2e-5, v3(-0.5, 0.65, 0.57).norm(), 9.0) { k } else { 0.0 }; out.c = v3(0.9, 0.84, 0.78) * (sh * 0.75) + v3(0.42, 0.5, 0.62) * c; out.alb = ONE; out.n = n; out.z = h.t; out.m = s.m as f32; return out; }
-            if self.mode == 2 { let n = s.ns; out.c = n * 0.5 + v3(0.5, 0.5, 0.5); return out; }
+            if self.mode == 2 { let n = s.ns; out.c = n * 0.5 + v3(0.5, 0.5, 0.5); out.n = n; out.z = h.t; out.m = s.m as f32; return out; }
             if first { out.z = h.t; out.m = s.m as f32; out.n = if s.ns.dot(wo) < 0.0 { -s.ns } else { s.ns }; out.alb = match m.kind { MK::Glass => v3(0.9, 0.95, 1.0), MK::Metal => V3::from(m.col) * s.col, _ => (V3::from(m.col) * s.col).min(ONE) }; }
             match m.kind {
                 MK::Glass => {
@@ -182,7 +182,7 @@ fn main() {
             for sm in 0..j.spp { let mut r = Rng::new((py * j.w + px) as u32, sm + j.sample0); let (u, v) = r.f2();
                 // Blackman-Harris 風のフィルタ（半径1.3px）を三角分布で
                 let tr = |u: f32| if u < 0.5 { (2.0 * u).sqrt() - 1.0 } else { 1.0 - (2.0 - 2.0 * u).sqrt() };
-                let sx = ((px as f32 + 0.5 + tr(u) * 0.85) / j.w as f32 * 2.0 - 1.0 + c.shift[0]) * asp * th; let sy = (1.0 - (py as f32 + 0.5 + tr(v) * 0.85) / j.h as f32 * 2.0 + c.shift[1]) * th;
+                let (u, v) = if w.mode == 2 { (0.5, 0.5) } else { (u, v) }; let sx = ((px as f32 + 0.5 + tr(u) * 0.85) / j.w as f32 * 2.0 - 1.0 + c.shift[0]) * asp * th; let sy = (1.0 - (py as f32 + 0.5 + tr(v) * 0.85) / j.h as f32 * 2.0 + c.shift[1]) * th;
                 let mut d = f + rt * sx + up * sy; let mut o = pos;
                 if c.aperture > 0.0 { let (a, b) = r.f2(); let rr = a.sqrt() * c.aperture; let (s, cc) = (2.0 * PI * b).sin_cos(); let q = pos + d * c.focus; o = pos + rt * (rr * cc) + up * (rr * s); d = q - o; }
                 let e = w.trace(o, d.norm(), &mut r); if !e.c.finite() { continue; }

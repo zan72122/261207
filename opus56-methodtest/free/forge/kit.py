@@ -138,3 +138,42 @@ def spline(P, n, closed=False):
     from scipy.interpolate import CubicSpline
     d = np.linalg.norm(np.diff(P[:, :3], axis=0), axis=1) ** 0.5; t = np.concatenate([[0], np.cumsum(np.maximum(d, 1e-9))]); cs = CubicSpline(t, P, bc_type='natural'); u = np.linspace(0, t[-1], max(n * 8, 200)); q = cs(u)
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q[:, :3], axis=0), axis=1))]); w = np.interp(np.linspace(0, s[-1], n), s, u); return cs(w)
+
+# ---------- 立体ノイズ（numba） ----------
+import numba as nb
+@nb.njit(cache=True, inline='always')
+def _h(x, y, z, s):
+    h = (x * 374761393 + y * 668265263 + z * 1274126177 + s * 1440865359) & 0xffffffff; h = ((h ^ (h >> 13)) * 1274126177) & 0xffffffff; h = ((h ^ (h >> 16)) * 2246822519) & 0xffffffff; return h ^ (h >> 13)
+@nb.njit(cache=True)
+def _vn(x, y, z, s):
+    xi = int(np.floor(x)); yi = int(np.floor(y)); zi = int(np.floor(z)); fx = x - xi; fy = y - yi; fz = z - zi; fx = fx * fx * fx * (fx * (fx * 6 - 15) + 10); fy = fy * fy * fy * (fy * (fy * 6 - 15) + 10); fz = fz * fz * fz * (fz * (fz * 6 - 15) + 10); r = 0.0
+    for i in range(2):
+        for j in range(2):
+            for k in range(2):
+                h = _h(xi + i, yi + j, zi + k, s) & 0xffff; r += (fx if i else 1 - fx) * (fy if j else 1 - fy) * (fz if k else 1 - fz) * h
+    return r / 65535.0 * 2 - 1
+@nb.njit(parallel=True, cache=True)
+def _fbm(P, o, s, rid):
+    r = np.empty(len(P), np.float32)
+    for i in nb.prange(len(P)):
+        x, y, z = P[i, 0], P[i, 1], P[i, 2]; a = .5; v = 0.0
+        for k in range(o):
+            q = _vn(x, y, z, s + k); v += a * ((1 - 2 * abs(q)) if rid else q); x = x * 2.03 + 17.3; y = y * 2.03 + 5.1; z = z * 2.03 + 9.7; a *= .5
+        r[i] = v
+    return r
+def fbm(P, freq=1.0, octaves=4, seed=0, ridged=False): return _fbm(np.asarray(P, np.float64) * freq, octaves, seed, ridged)
+@nb.njit(parallel=True, cache=True)
+def _cell(P, s, jit):
+    r = np.empty((len(P), 3), np.float32)
+    for i in nb.prange(len(P)):
+        x, y, z = P[i, 0], P[i, 1], P[i, 2]; xi = int(np.floor(x)); yi = int(np.floor(y)); zi = int(np.floor(z)); d1 = 9.0; d2 = 9.0; hh = 0
+        for a in range(-1, 2):
+            for b in range(-1, 2):
+                for c in range(-1, 2):
+                    h = _h(xi + a, yi + b, zi + c, s); u = (h & 1023) / 1023.0; v = ((h >> 10) & 1023) / 1023.0; w = ((h >> 20) & 1023) / 1023.0
+                    d = (xi + a + .5 + jit * (u - .5) - x) ** 2 + (yi + b + .5 + jit * (v - .5) - y) ** 2 + (zi + c + .5 + jit * (w - .5) - z) ** 2
+                    if d < d1: d2 = d1; d1 = d; hh = h
+                    elif d < d2: d2 = d
+        r[i, 0] = np.sqrt(d1); r[i, 1] = np.sqrt(d2); r[i, 2] = ((hh * 2654435761) & 0xffff) / 65535.0
+    return r
+def cell(P, freq=1.0, seed=0, jit=1.0): return _cell(np.asarray(P, np.float64) * freq, seed, jit)
