@@ -164,7 +164,7 @@ const G=4.6,WSP=1.75;
 function spawnWave(){
   waveN++;
   const big=waveN%4===3;
-  waves.push({p:9.2,a:big?rnd(.42,.50):rnd(.22,.34),w:big?1.15:rnd(.75,1),b1:rnd(TAU),b2:rnd(TAU),tilt:rnd(-.07,.07)});
+  waves.push({p:9.2,a:big?rnd(.36,.43):rnd(.18,.28),w:big?1.15:rnd(.7,.9),b1:rnd(TAU),b2:rnd(TAU),tilt:rnd(-.07,.07)});
   waveT=big?rnd(9,11):rnd(5.4,7.6);
 }
 function stepWater(dt){
@@ -755,12 +755,25 @@ class Turtle{
 }
 const SUN=V.nrm([-.60,.56,-.52]),SH_=Math.hypot(SUN[0],SUN[2]),SUNH=[SUN[0]/SH_,SUN[2]/SH_],SUNT=SUN[1]/SH_;
 const turtles=[];
+let flipT=11;
 function collide(){
+  // しばらくだれも転んでいなければ、だれかがつまずく（転びやすい子ほど選ばれやすい）
+  if(turtles.some(t=>t.st==='flip'))flipT=rnd(9,17);
+  else if((flipT-=1/60)<0){
+    const c=turtles.filter(t=>t.st==='walk'&&t.sp>.12&&t.flt<.05&&!t.mound&&smp(D,t.x,t.z)<.01&&seaS(t.x,t.z)<-1);
+    let w=Math.random()*c.reduce((a,t)=>a+t.c.flip,0);
+    for(const t of c)if((w-=t.c.flip)<=0){t.flip();break;}
+    flipT=rnd(9,17);
+  }
+  for(const t of turtles)if(t.st!=='gone'&&t.st!=='wait'){ // カニはカメをよける
+    const dx=crab.x-t.x,dz=crab.z-t.z,d=Math.hypot(dx,dz)||.01,m=t.sz*.5+.3;
+    if(d<m){crab.x+=dx/d*(m-d)*.2;crab.z+=dz/d*(m-d)*.2;}
+  }
   for(let i=0;i<turtles.length;i++){const a=turtles[i];if(a.st==='gone'||a.st==='wait')continue;
     for(let j=i+1;j<turtles.length;j++){const b=turtles[j];if(b.st==='gone'||b.st==='wait')continue;
-      let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),m=(a.sz+b.sz)*.46;
+      let dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),m=(a.sz+b.sz)*.50;
       if(d<m){if(d<.001){dx=.01;d=.01;}
-        const q=(m-d)*.14/d,ma=a.sz**3*(a.st==='flip'?3:1),mb=b.sz**3*(b.st==='flip'?3:1),t=ma+mb;
+        const q=(m-d)*.18/d,ma=a.sz**3*(a.st==='flip'?3:1),mb=b.sz**3*(b.st==='flip'?3:1),t=ma+mb;
         a.x-=dx*q*mb/t;a.z-=dz*q*mb/t;b.x+=dx*q*ma/t;b.z+=dz*q*ma/t;
         // ひっくり返った子を、通りかかった子がつんつん
         for(const [p,o] of [[a,b],[b,a]])if(p.st==='flip'&&o.st==='walk'&&p.t>1&&!p.helped){p.helped=1;p.t=Math.max(p.t,p.wait-1.5);}
