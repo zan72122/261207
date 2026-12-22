@@ -7,10 +7,10 @@ struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;const vec3 P=PRINCESS_POS;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.60f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
   m["full"]={C({envF("CX",.95f),envF("CY",1.30f),envF("CZ",5.35f)},{envF("AX",-.34f),envF("AY",1.46f),-.5f},envF("CF",37.f),2240,1260,.005f,.55f),"全景：戴冠式"};
   m["princess"]={C(P+vec3(.30f,1.34f,3.6f),P+vec3(-.03f,.985f,0),29.5f,1440,1800,.008f,.56f),"プリンセス寄り"};
-  m["portrait"]={C(P+vec3(.24f,1.60f,1.75f),P+vec3(.02f,1.545f,.06f),16.5f,1440,1800,.005f),"顔の寄り"};
+  m["portrait"]={C(P+vec3(.24f,1.60f,1.75f),P+vec3(.02f,1.545f,.06f),16.5f,1440,1800,.005f,.60f),"顔の寄り"};
   m["crown"]={C(P,P,9.3f,1800,1350,.0042f),"溶ける冠の寄り"};
   m["palm"]={C(P,P,10.5f,1500,1500,.0042f),"掌に落ちる飴"};
-  m["sweets"]={C({envF("CX",2.95f),envF("CY",.78f),envF("CZ",2.95f)},{envF("AX",1.62f),envF("AY",.44f),envF("AZ",1.05f)},envF("CF",30.f),1800,1200,.010f),"グミの近衛とチョコレートの段"};
+  m["sweets"]={C({envF("CX",2.95f),envF("CY",.78f),envF("CZ",2.95f)},{envF("AX",1.62f),envF("AY",.40f),envF("AZ",1.05f)},envF("CF",32.f),1800,1200,.010f,.52f),"グミの近衛とチョコレートの段"};
   m["dress"]={C(P+vec3(-.2f,1.2f,3.6f),P+vec3(0,.80f,0),32,1000,1200,0),"dress test"};
   for(const char*n:{"headF","head34","headR","headP","headL"})m[n]=m["portrait"];
   return m;}

@@ -32,6 +32,6 @@ void buildClouds(World&w){bool lo=gDetail<.8f;
     auto g=std::make_shared<Grid>(bake("cloudfar5",H.b,{-52,-11,-62},{44,14,-12.5f},lo?.42f:.21f,.62f,.55f));cloud(w,"cloudFar",g,2.6f,.30f,.62f,.40f,lo?1.3f:.9f);}
   {Heap H;Rng r(9); // --- floss lapping over the rim of the terrace
     for(int i=0;i<34;i++){float az=(-128.f+256.f*i/33.f)*PI/180;float R=r.f(.62f,1.05f);float rr=6.35f+r.f(-.12f,.75f);float up=r.f(-.62f,-.30f)+.45f*smooth(.8f,1.f,std::fabs(std::sin(az)))*r.f(.2f,1.f);H.puff(DAIS_C+vec3(rr*std::sin(az),up-DAIS_C.y,-rr*std::cos(az)),R,2,.75f);}
-    for(int i=0;i<26;i++){float az=(-120.f+240.f*i/25.f)*PI/180;float R=r.f(1.3f,2.0f);float rr=8.6f+r.f(-.3f,1.4f);H.puff(DAIS_C+vec3(rr*std::sin(az),-1.75f+r.f(-.3f,.3f)-DAIS_C.y,-rr*std::cos(az)),R,1,.6f);}
-    auto g=std::make_shared<Grid>(bake("cloudnear4",H.b,{-12.4f,-3.6f,-12.3f},{12.4f,1.9f,5.2f},lo?.115f:.058f,.17f,.16f));cloud(w,"cloudNear",g,9.f,.080f,.19f,.12f,lo?.38f:.26f);}
+    for(int i=0;i<26;i++){float az=(-120.f+240.f*i/25.f)*PI/180;float R=r.f(1.3f,2.0f);float rr=8.6f+r.f(-.3f,1.4f);H.puff(DAIS_C+vec3(rr*std::sin(az),-1.75f+r.f(-.3f,.3f)+(.62f+.26f*std::sin(i*2.4f))*std::exp(-sqr((az*180/PI+27.f)/21.f))/* rises in front of the castle foot */-DAIS_C.y,-rr*std::cos(az)),R,1,.6f);}
+    auto g=std::make_shared<Grid>(bake("cloudnear5",H.b,{-12.4f,-3.6f,-12.3f},{12.4f,1.9f,5.2f},lo?.115f:.058f,.17f,.16f));cloud(w,"cloudNear",g,9.f,.080f,.19f,.12f,lo?.38f:.26f);}
 }
