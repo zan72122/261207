@@ -129,8 +129,9 @@ struct Renderer {
     auto add=[&](vec3 c){c=c*beta;if(!(c.x>=0&&c.y>=0&&c.z>=0)||!std::isfinite(c.x+c.y+c.z))return;if(hadDiff){float m=maxc(c);if(m>clampV)c*=clampV/m;}else{float m=maxc(c);if(m>200)c*=200/m;}L+=c;};
     for(int depth=0;depth<maxDepth;){
       Hit h;h.t=INF;int med=ms.top();float tv=INF;const VolGrid*vg=nullptr;
+      bool ok=isect(ray,h,INF,~0u);if(ok)tv=h.t;
       if(S.vols.size()&&(med<0||!S.media[med].noVol)){auto R=[&]{return sm.r();};for(auto&v:S.vols){float t;if(v->sample(ray.o,ray.d,std::min(tv,1e4f),volK(v->g,nvol),R,t)&&t<tv){tv=t;vg=v.get();}}}
-      bool ok=isect(ray,h,tv,~0u);if(ok)vg=nullptr;float tmax=ok?h.t:(vg?tv:60.f);
+      if(vg)ok=false;float tmax=ok?h.t:(vg?tv:60.f);
       if(S.spray&&!hadDiff&&med<0&&depth<4&&S.sprayK>0&&tmax>.04f){float TT=std::min(tmax,16.f);const int NS=TT>1.f?2:1;for(int q=0;q<NS;q++){float t=(q+sm.r())/NS*TT;vec3 p=ray.o+ray.d*t;float ds=S.spray(p);if(ds<1e-4f)continue;vec3 T=shadow(p,S.sun.dir,200,ms,false,-1);if(maxc(T)>0)add(S.sun.E*T*bowPhase(dot(ray.d,S.sun.dir))*(ds*S.sprayK*TT/NS));}}
       if(depth==0&&pass==0&&S.haze>0&&med<0){float t=sm.r()*std::min(tmax,22.f),TT=std::min(tmax,22.f);vec3 p=ray.o+ray.d*t;float hz=S.haze*std::exp(-std::max(0.f,p.y)/S.hazeTop)*(1+.35f*fbm(p*.55f+vec3(4,0,1),2));vec2 u{sm.r(),sm.r()};Frame f(S.sun.dir);vec2 d=uniDisk(u)*S.sun.sinA;vec3 wi=normalize(S.sun.dir+f.t*d.x+f.b*d.y);
         vec3 T=shadow(p,wi,200,ms,false,-1);if(maxc(T)>0){float c=dot(ray.d,wi),g=.55f;float phf=(1-g*g)/(4*PI*std::pow(1+g*g-2*g*c,1.5f));add(S.sun.E*T*S.hazeCol*(hz*phf*TT));}}
