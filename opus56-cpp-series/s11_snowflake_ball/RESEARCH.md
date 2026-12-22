@@ -33,7 +33,7 @@
 | 事実 | 出典 | 使った所 |
 |---|---|---|
 | 氷の青は赤い光が吸われるため。厚いほど青い。白く見えるのは気泡 | https://www.whoi.edu/know-your-ocean/did-you-know/why-is-glacier-ice-blue , https://www.gi.alaska.edu/alaska-science-forum/blue-snow-and-ice , https://webexhibits.org/causesofcolor/5C.html | 媒質 `dIce` `dFlake` の吸収（赤ほど大きい）と、むらのある散乱 |
-| 亀裂の面は内側で光をはね返して白く見える | 同上 | 床：深さの違う 4 枚の亀裂を屈折した視線で読む |
+| 亀裂の面は内側で光をはね返して白く見える | 同上 | 床：縦に走る亀裂の面 6 系統と、三つの深さの気泡を、屈折した視線で読む |
 | 屈折率 1.31 | 一般に知られた値。出典の本文は未確認 | 氷・結晶の誘電体 |
 
 ## 4. 会場と衣装
