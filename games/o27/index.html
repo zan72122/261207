@@ -638,11 +638,11 @@ glslLib.dew = `
 float gPx=.005; // 1画素の大きさ：遠いグラスでは細かい粒を省く
 vec3 dropL(vec2 p,float g,float th,float sd,out float rim){ vec2 a=p*g,i=floor(a),f=fract(a); vec3 r=h32(i+sd); rim=0.; float on=step(1.-th,r.z); vec2 c=.5+(r.xy-.5)*.55; float rad=(.13+.30*fract(r.z*17.3))*on; vec2 e=f-c; e.y*=.86+.12*step(0.,e.y); float d=length(e); if(d>rad||rad<.02) return vec3(0.); float k=d/rad; rim=smoothstep(.55,1.,k); return vec3(e/rad*(.35+.65*k),1.); }
 vec4 dew(vec2 p,float amt){ vec4 o=vec4(0.); if(amt<.02) return o; float r1,r2,r3; float n=texture(uNoise,p*.35).g; float fog=smoothstep(.0,.55,amt)*(.55+.6*n);
-  vec3 a=dropL(p,15.,amt*.62,3.,r1),b=dropL(p+.37,29.,amt*.75*smoothstep(.34,.18,29.*gPx),9.,r2),c=dropL(p+.71,52.,amt*.8*smoothstep(.42,.24,52.*gPx),21.,r3); 
+  vec3 a=dropL(p,15.,amt*.62,3.,r1),b=dropL(p+.37,29.,amt*.50*smoothstep(.34,.18,29.*gPx),9.,r2),c=dropL(p+.71,52.,amt*.34*smoothstep(.42,.24,52.*gPx),21.,r3); 
   // 流れるしずく
   float g=5.2; float cx=floor(p.x*g); vec2 r=h22(vec2(cx,7.)); float sp=.028+.05*r.x; float per=2.2; float yy=p.y/per+uT*sp+r.y; float cy=floor(yy); vec2 rr=h22(vec2(cx,cy+3.)); float fy=fract(yy); float hd=.30+.25*rr.x; float wig=sin(p.y*17.+rr.y*20.)*.05; vec2 e=vec2((fract(p.x*g)-.5-(rr.y-.5)*.5-wig)/g,(fy-hd)*per); float on=step(1.-amt*.85,rr.x*.6+.4*r.y); float rad=.020+.012*rr.y; vec2 q=vec2(e.x,e.y>0.?e.y*.62:e.y); float d=length(q)/rad; vec3 dr=vec3(0.); float rm=0.; if(d<1.&&on>.5){ dr=vec3(q/rad*(.4+.6*d),1.); rm=smoothstep(.6,1.,d); }
   float tr=on*smoothstep(rad*.75,rad*.45,abs(e.x))*step(0.,e.y)*smoothstep(.85,.0,e.y); 
-  o.z=fog*(1.-tr)*.9; vec3 s=dr.z>.5?dr:(tr>.4?vec3(e.x/rad*.5,0.,.35):(a.z>.5?a:(b.z>.5?b:c))); float rim=dr.z>.5?rm:(tr>.4?.15:(a.z>.5?r1:(b.z>.5?r2:r3*.6))); o.xy=s.xy*smoothstep(.05,.3,amt); o.w=rim*step(.2,s.z); if(s.z>.2) o.z*=.12; return o; }
+  o.z=fog*(1.-tr)*.9; b.xy*=.72; c.xy*=.45; vec3 s=dr.z>.5?dr:(tr>.4?vec3(e.x/rad*.5,0.,.35):(a.z>.5?a:(b.z>.5?b:c))); float rim=dr.z>.5?rm:(tr>.4?.15:(a.z>.5?r1:(b.z>.5?r2:r3*.6))); o.xy=s.xy*smoothstep(.05,.3,amt); o.w=rim*step(.2,s.z); if(s.z>.2) o.z*=.12; return o; }
 `;
 /* 泡のかたまりの見た目 */
 glslLib.foam = `
@@ -717,7 +717,7 @@ void main(){
     if(done) break;
   }
   vec3 wp=(uM*vec4(p,1.)).xyz; col+=att*bgTrace(wp,W(d),lod); 
-  col=mix(col,uAmbC*.62+uRoomC*.28+sunHere*.10,dw.z*.20); col+=dw.w*(uAmbC*.10); 
+  col=mix(col,uAmbC*.62+uRoomC*.28+sunHere*.10,dw.z*.25); col*=1.-.26*smoothstep(.30,.95,dw.y); col+=(uAmbC*.34+uRoomC*.16+sunHere*.10)*smoothstep(.35,.95,-dw.y)*.75; 
   o=vec4(col+spec,uAlpha);
 }`;
 /* ==== 42 部屋・テーブル・後処理のシェーダー ======================== */
@@ -857,6 +857,7 @@ const VS_SHD = `in vec3 aP; uniform mat4 uM; uniform vec3 uL; uniform float uPl;
 const FS_SHD = `in float vZs,vY; in vec2 vQ; out vec4 o; uniform float uPl,uOnSill,uV,uLvY; void main(){ if(uPl>.1){ if(vQ.y>${F(SF)}) discard; } else { if(vQ.y<${F(SF)}) discard; if(uOnSill>.5&&vZs<${F(SF)}) discard; } float k=uV*mix(1.,.36,smoothstep(uLvY-.01,uLvY+.02,vY)); o=vec4(k,0.,0.,k); }`;
 const VS_AO = `in vec3 aP; in vec4 aI0; out vec2 vE; out float vK; void main(){ vE=aP.xy; vK=aI0.w; vec2 q=aI0.xy+aP.xy*aI0.z; gl_Position=vec4((q.x-(${F(CX0)}))/${F(CX1 - CX0)}*2.-1.,(q.y-(${F(CZ0)}))/${F(CZ1 - CZ0)}*2.-1.,0.,1.); }`;
 const FS_AO = `in vec2 vE; in float vK; out vec4 o; void main(){ float r=length(vE); if(r>1.) discard; float a=pow(1.-r,1.6)*vK; o=vec4(0.,a,0.,0.); }`;
+const FS_MIX2 = `in vec2 vU; out vec4 o; uniform sampler2D uTx,uTy; uniform float uK; void main(){ o=mix(texture(uTx,vU),texture(uTy,vU),uK); }`;
 const FS_BLUR = `in vec2 vU; out vec4 o; uniform sampler2D uTx; uniform vec2 uDir; void main(){ o=texture(uTx,vU)*.227+(texture(uTx,vU+uDir*1.385)+texture(uTx,vU-uDir*1.385))*.316+(texture(uTx,vU+uDir*3.231)+texture(uTx,vU-uDir*3.231))*.0703; }`;
 /* 光のすじ：視線にそって「光の地図」を足し合わせる（グラスの下には色つきの光のすじ） */
 const FS_VOL = `
@@ -1248,7 +1249,7 @@ function stepVessel(g, dt) {
 const P = {
   out: program('out', VS_FULL, FS_OUT), env: program('env', VS_FULL, FS_ENV), marble: program('marble', VS_FULL, FS_MARBLE),
   table: program('table', VS_WORLD, FS_TABLE), solid: program('solid', VS_WORLD, FS_SOLID), pane: program('pane', VS_WORLD, FS_PANE), curt: program('curt', VS_CURT, FS_CURT),
-  hull: program('hull', VS_HULL, '#define STEPS 6\n' + FS_HULL), cau: program('cau', VS_CAU, FS_CAU), shd: program('shd', VS_SHD, FS_SHD), ao: program('ao', VS_AO, FS_AO), blur: program('blur', VS_FULL, FS_BLUR), vol: program('vol', VS_FULL, FS_VOL),
+  hull: program('hull', VS_HULL, '#define STEPS 6\n' + FS_HULL), cau: program('cau', VS_CAU, FS_CAU), shd: program('shd', VS_SHD, FS_SHD), ao: program('ao', VS_AO, FS_AO), blur: program('blur', VS_FULL, FS_BLUR), mix2: program('mix2', VS_FULL, FS_MIX2), vol: program('vol', VS_FULL, FS_VOL),
   crys: program('crys', VS_ITEM, FS_CRYS), fruit: program('fruit', VS_ITEM, FS_FRUIT), bub: program('bub', VS_BUB, FS_BUB), str: program('str', VS_STR, FS_STR), spk: program('spk', VS_SPK, FS_SPK), wet: program('wet', VS_FULL, FS_WET), spl: program('spl', VS_SPL, FS_SPL),
   down: program('down', VS_FULL, FS_DOWN), up: program('up', VS_FULL, FS_UP), streak: program('streak', VS_FULL, FS_STREAK), fin: program('fin', VS_FULL, FS_FINAL),
 };
@@ -1315,13 +1316,28 @@ function lightPass() {
   uploadInst(MS.ao, n); use(P.ao); drawInst(MS.ao, n);
   gl.disable(gl.BLEND); for (let k = 0; k < 2; k++) { bindRT(R.shd2); use(P.blur); set({ uTx: R.shd.c, uDir: [(1 + k * 0.6) / R.shd.w, 0] }); fullscreen(); bindRT(R.shd); set({ uTx: R.shd2.c, uDir: [0, (1 + k * 0.6) / R.shd.h] }); fullscreen(); }
   // 屈折した光の模様
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); bindRT(R.cau, [0, 0, 0, 0]); use(P.cau); set({ uL: TOD.L, uT: W.t, uNoise: NOISE });
+  lightCache(all); if (W.drawRainbow) W.drawRainbow();
+  gl.disable(gl.BLEND);
+}
+/* 光の模様のためおき：止まっているグラスとびんの模様は、数コマに分けて描きため、前の絵となめらかに混ぜて使う。
+   動いている物と、いま作っているグラスだけを毎コマ描く（光線の計算がいちばん重いので、これで約1/5になる） */
+const LC = { t: [target(1536, 1088), target(1536, 1088), target(1536, 1088)], s: [new Set(), new Set()], b: null, q: null, n: 1, c: 0, hold: true, ok: false };
+const isStill = o => o.kind === 'glass' ? o !== W.active && o.mode === 'sill' : o.mode === 'home';
+function cauBegin(rt, clear) { bindRT(rt, clear); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); use(P.cau); set({ uL: TOD.L, uT: W.t, uNoise: NOISE }); }
+function lightCache(all) {
+  const Z = [0, 0, 0, 0], still = all.filter(isStill), S1 = new Set(still); let dirty = !LC.ok; for (const s of LC.s) for (const o of s) if (!S1.has(o)) dirty = true; if (LC.b) for (const o of LC.b) if (!S1.has(o)) LC.q = null;
+  if (dirty) { cauBegin(LC.t[1], Z); for (const o of still) drawCau(o, 1); LC.s = [new Set(), S1]; LC.hold = LC.ok = true; LC.q = null; } // ためた物が動きだしたら、すぐ全部描きなおす
+  else if (LC.q && !LC.q.length) { const t = LC.t; LC.t = [t[1], t[2], t[0]]; LC.s = [LC.s[1], LC.b]; LC.hold = false; LC.q = null; }
+  if (!LC.q) { LC.q = still.slice(); LC.b = S1; LC.c = 0; LC.per = GM.holdSun ? 3 : 1; LC.n = max(1, Math.ceil(still.length / LC.per)); cauBegin(LC.t[2], Z); } else cauBegin(LC.t[2]);
+  for (let i = 0; i < LC.per && LC.q.length; i++) drawCau(LC.q.pop(), 1); LC.c++; const f = LC.hold ? 1 : min(1, LC.c / LC.n);
+  gl.disable(gl.BLEND); bindRT(R.cau); use(P.mix2); set({ uTx: LC.t[0].c, uTy: LC.t[1].c, uK: f }); fullscreen();
+  cauBegin(R.cau); for (const o of all) { const w = 1 - (LC.s[0].has(o) ? 1 - f : 0) - (LC.s[1].has(o) ? f : 0); if (w > 0.004) drawCau(o, w); }
+}
+function drawCau(g, w) {
   const inst = m => { gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.cnt, m.ity, 0, 3); };
-  for (const g of all) { set(glassU(g)); const it = caustItems(g), hi = sat(g.p[1] / SY), lit = g.lit || 1, big = g === W.active && !(W.lite > 1) ? MS.cau : MS.cauM; set({ uIt: it.a, uItC: it.b, uItN: it.n, uOnSill: g.p[1] > SY - 0.05 ? 1 : 0 });
+  { set(glassU(g)); const it = caustItems(g), hi = sat(g.p[1] / SY), lit = (g.lit || 1) * w, big = g === W.active && !(W.lite > 1) ? MS.cau : MS.cauM; set({ uIt: it.a, uItC: it.b, uItN: it.n, uOnSill: g.p[1] > SY - 0.05 ? 1 : 0 });
     // (1) 屈折してきらきら集まる光　(2) ステンドグラスのようにまっすぐ抜ける色の光
     for (let k = 0; k < 2; k++) { set(k ? { uGain: lerp(0.80, 2.10, hi) * lit, uLens: 0.02, uCutK: 0.10, uAbs: 1.45, uClr: 0 } : { uGain: lerp(0.95, 0.80, hi) * lit, uLens: lerp(0.85, 0.24, hi), uCutK: lerp(1, 0.55, hi), uAbs: 1.25, uClr: 0.26 }); if (g.p[1] > SY - 0.05) { set({ uPl: SY }); inst(k ? MS.cau2 : big); } set({ uPl: 0 }); inst(k ? MS.cau2 : big); } }
-  if (W.drawRainbow) W.drawRainbow();
-  gl.disable(gl.BLEND);
 }
 const _cA = new Float32Array(48), _cB = new Float32Array(48);
 function caustItems(g) { let n = 0; for (const it of g.items) { if (n >= 12) break; if (it.fade < 0.3) continue; _cA.set([it.x, it.y, it.z, it.r * it.k], n * 4); _cB.set([it.T.tr[0], it.T.tr[1], it.T.tr[2], it.T.clear ? 1 : 0], n * 4); n++; } return { a: _cA, b: _cB, n }; }
@@ -1382,7 +1398,7 @@ function frame() {
   for (const g of W.bottles) { g.mat(); if (g.gradDirty) { gl.bindTexture(gl.TEXTURE_2D, gradTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, g.row, GN, 1, gl.RGBA, gl.FLOAT, g.grad); g.gradDirty = false; } }
   gl.disable(gl.CULL_FACE);
   gl.bindTexture(gl.TEXTURE_2D, waveTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WV * 4, WV * 4, gl.RGBA, gl.FLOAT, waveData); if (FL.own) FL.upload();
-  W.any = W.glasses[0] || W.bottles[0]; wetPass(); W.fn = (W.fn || 0) + 1; if (W.fn & 1 || W.fn < 3) drawEnv(); if (!(W.lite > 0) || !(W.fn & 1) || W.fn < 3) lightPass();
+  W.any = W.glasses[0] || W.bottles[0]; wetPass(); W.fn = (W.fn || 0) + 1; if (W.fn & 1 || W.fn < 3) drawEnv(); if (!(W.lite > 2) || !(W.fn & 1) || W.fn < 3) lightPass();
   // 1. 不透明
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); bindRT(S.scene, [0, 0, 0, 1]);
   use(P.pane); set(frameU); set({ uM: ID, uPx: [1 / R.out.w, 1 / R.out.h] }); drawMesh(MS.pane);
@@ -1825,8 +1841,9 @@ async function boot() {
 }
 /* 動作確認用の窓口（遊びには使わない） */
 window.__game = {
-  W, GM, TAP, BOWLS, BIRD, STOP, PERF, toScreen, sim: (s, h = 1 / 60) => { const n = round(s / h); for (let i = 0; i < n; i++) { stepWorld(h); wetPass(); } }, zoom: (x, y, z) => { setCam(GM.cw / GM.ch); const m = M4.id(); m[0] = m[5] = z; m[12] = -x * z; m[13] = -y * z; cam.VP.set(M4.mul(m, cam.VP)); M4.inv(cam.VP, cam.IVP); }, draw: () => { W.dt = 1 / 60; frame(); }, pause: v => { GM.paused = v; }, tod: t => { W.tod = t; todEval(t); },
+  W, GM, TAP, BOWLS, BIRD, STOP, PERF, toScreen, sim: (s, h = 1 / 60) => { const n = round(s / h); for (let i = 0; i < n; i++) { stepWorld(h); wetPass(); } }, zoom: (x, y, z) => { setCam(GM.cw / GM.ch); const m = M4.id(); m[0] = m[5] = z; m[12] = -x * z; m[13] = -y * z; cam.VP.set(M4.mul(m, cam.VP)); M4.inv(cam.VP, cam.IVP); }, draw: () => { W.dt = 1 / 60; frame(); }, pause: v => { GM.paused = v; }, tod: t => { W.tod = t; todEval(t); LC.ok = false; },
   shape: n => { const o = W.active; o.mode = "leave"; newGlass(GLASSES[n]); },
+  lc: () => ({ q: LC.q ? LC.q.length : -1, a: [...LC.s[0]].map(isStill), b: [...LC.s[1]].map(isStill), hold: LC.hold, c: LC.c, n: LC.n }),
   sun: () => (TOD.sunP[3] > 0.4 ? TOD.sunP : TOD.moonP),
   state: () => { const g = W.active; return { t: W.t, tod: W.tod, vol: g ? g.full : 0, level: g ? g.level : 0, foam: g ? g.foam : 0, fizz: g ? g.fizz : 0, bub: g ? g.nb : 0, items: g ? g.items.map(a => a.id) : [], mode: g ? g.mode : '', slots: GM.slots.map(s => s.g ? 1 : 0), foamP: W.foam.length, drops: W.drops.length, loose: W.loose.length, stream: W.stream.length, soap: W.soap.length, gemN: W.gemN, placed: GM.placed, stars: GM.stars, bottles: W.bottles.map(b => b.mode), lv: PERF.lv, avg: PERF.avg || 0, hint: !!GM.hint, started: GM.started, glerr: gl.getError() }; },
 };
