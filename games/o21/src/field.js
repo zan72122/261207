@@ -100,6 +100,10 @@ class Field {
       if (k > 0) { const e = this.visT.get(g1[c]), id = e ? e.to : g1[c]; area.set(id, (area.get(id) || 0) + k); }
       if (k > 0 || U[c] > 0.5 || v > 0.25) act[na++] = c; else U[c] = 0;
     }
+    // いちばん ふっくらした場所（顔を置く所）
+    for (const b of D.blobs) b.mu2 = 0;
+    for (let a = 0; a < na; a++) { const c = act[a]; if (cov[c] < 0.5) continue; const e = this.visT.get(g1[c]), b = D.byId.get(e ? e.to : g1[c]); if (!b) continue; const X = x0 + (c % W) * CELL, Y = y0 + ((c / W) | 0) * CELL, near = b.mx === undefined ? 0 : Math.exp(-((X - b.mx) * (X - b.mx) + (Y - b.my) * (Y - b.my)) / 1800); const v = U[c] * (1 + 0.18 * near); if (v > b.mu2) { b.mu2 = v; b.tx_ = X; b.ty_ = Y; } }
+    for (const b of D.blobs) if (b.mu2 > 0) { if (b.mx === undefined) { b.mx = b.tx_; b.my = b.ty_; b.mu = b.mu2; } b.mx += (b.tx_ - b.mx) * 0.2; b.my += (b.ty_ - b.my) * 0.2; b.mu += (b.mu2 - b.mu) * 0.12; }
     for (const b of D.blobs) {
       b.area = (area.get(b.id) || 0) * CELL * CELL; const want = b.n * A0;
       if (b.area > 0) b.s = clamp(b.s * Math.exp(clamp((want - b.area) / want, -0.5, 0.5) * 0.45), 0.5, 3); else b.s = Math.min(b.s * 1.05, 3);
