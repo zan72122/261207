@@ -13,7 +13,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   auto tele=[&](float sx,float sy,float fov,int w,int h){Camera b=C({.15f,1.46f,4.35f},{.03f,1.07f,0},32.5f,w,h,0);vec3 f=normalize(b.at-b.pos),r=normalize(cross(f,b.up)),u=cross(r,f);Camera c=b;c.at=b.pos+(f+r*sx+u*sy)*6.f;c.fov=fov;c.w=w;c.h=h;c.aperture=0;c.focus=6;return c;};
   m["star"]={tele(-.300f,-.075f,14,1200,1500),"星屑(左の鏡)"};
   m["petal"]={tele(.340f,-.060f,14,1200,1500),"花びら(右の鏡)"};
-  m["ice"]={tele(.075f,-.045f,12,1200,1500),"氷(二重反射)"};
+  m["ice"]={tele(.075f,-.045f,12,1200,1500),"氷(二重反射)"};m["ice"].c.exposure=1.05f;m["petal"].c.exposure=.92f; // deeper in the mirrors: open the lens a little
   m["hems"]={C({.62f,.62f,2.80f},{.10f,.56f,-.6f},45,1920,1080,.0f),"4素材の裾"};
   if(getenv("CAM")){float v[8];if(sscanf(getenv("CAM"),"%f,%f,%f,%f,%f,%f,%f",v,v+1,v+2,v+3,v+4,v+5,v+6)==7)m["cam"]={C({v[0],v[1],v[2]},{v[3],v[4],v[5]},v[6],1920,1080,.002f),"trial camera"};}
   m["skirtL"]={C({.25f,1.0f,2.6f},{gStand.x+.12f,.62f,.25f},19,900,1100,0),"material lab: skirt"};
