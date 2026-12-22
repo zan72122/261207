@@ -86,11 +86,11 @@ def render(scene, name, w, h, spp, crop=None, mode='', quiet=True, sample0=0, th
 def raw(name):
     b = np.fromfile(os.path.join(OUT, name + '.raw'), np.float32); w, h = np.frombuffer(b[1:3].tobytes(), np.uint32); return b[4:].reshape(h, w, 12).copy()
 _dev = None
-def denoise(img, strength=1.0):
+def denoise(img, strength=1.0, prefilter=True):
     """Intel OIDN（部品）で残りの粒を均す。strength<1 で生の粒を混ぜ、毛穴や糸目を守る"""
     global _dev
     import oidn_run
-    d = oidn_run.run(img[..., :3], np.clip(img[..., 3:6], 0, 1), img[..., 6:9])
+    d = oidn_run.run(img[..., :3], np.clip(img[..., 3:6], 0, 1), img[..., 6:9], prefilter)
     return d * strength + img[..., :3] * (1 - strength)
 GRADE = dict(ev=0.0, contrast=1.10, sat=1.10, sh=(0.018, -0.030), hi=(0.004, 0.006))
 def develop(c, **kw):

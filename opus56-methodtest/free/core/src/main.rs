@@ -135,7 +135,7 @@ impl World {
                         if a > 2e-3 { let z = w.dot(n).abs().max(1e-3); let t2 = (1.0 - z * z) / (z * z); beta *= 2.0 / (1.0 + (1.0 + a * a * t2).sqrt()); }
                         d = w; o = self.off(&s, d); if refr { inside = if going_in { Some((s.m, s.inst)) } else { None }; }
                     }
-                    if !m.shadow_skip { pdf = 0.0; } bounce += 1; if !(m.shadow_skip && cam_ray) { cam_ray = false; } first = false;
+                    if !m.shadow_skip { pdf = 0.0; } bounce += 1; if !(m.shadow_skip && cam_ray && d.dot(wo) < 0.0 && d.dot(ng) < 0.0) { cam_ray = false; } first = false;
                     if bounce > 8 { let q = beta.maxc().min(0.97); if r.f() > q { break; } beta *= 1.0 / q; }
                     continue;
                 }

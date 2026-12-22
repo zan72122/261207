@@ -17,5 +17,5 @@ def run(c, a=None, n=None, prefilter=True):
         if a is not None:
             _pfm(P('a'), a); _pfm(P('n'), n)
             if prefilter: go('--alb', P('a'), '-o', P('a2')); go('--nrm', P('n'), '-o', P('n2')); ar += ['--alb', P('a2'), '--nrm', P('n2'), '--clean_aux']
-            else: ar += ['--alb', P('a'), '--nrm', P('n')]
+            else: ar += ['--alb', P('a'), '--nrm', P('n'), '--clean_aux']
         go(*ar, '-o', P('o')); return _rd(P('o'))

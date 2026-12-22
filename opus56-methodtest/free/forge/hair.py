@@ -2,7 +2,7 @@
 from kit import *
 import field, sys
 from field import samp, grad
-MATS = dict(hair=dict(kind='hair', col=[1, 1, 1], beta_m=.20, beta_n=.26, tilt=2.4), gem=dict(kind='glass', rough=.0, ior=1.42, disp=.03, sig_a=[8, 2, 1.2]), silver=dict(kind='metal', col=lcl(.90, .022, 60), rough=.22))
+MATS = dict(hair=dict(kind='hair', col=[1, 1, 1], beta_m=.20, beta_n=.26, tilt=2.4), gem=dict(kind='glass', rough=.0, ior=1.42, disp=.03, sig_a=[4, 1.2, .6], frost=.14), silver=dict(kind='metal', col=lcl(.90, .022, 60), rough=.22))
 @nb.njit(parallel=True, cache=True)
 def grow(P0, D0, lay, L, n, g, o, h, hc, up, back, side, stiff, rnd):
     m = len(P0); X = np.empty((m, n, 3))
