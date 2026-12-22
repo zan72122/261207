@@ -140,7 +140,7 @@ pub fn brick(s: &mut Scene, med: MedId) -> MatId {
         surf: Box::new(|h| {
             let n = relief(h, 1.0, 0.004, |p| 0.0032 * fbm(p * 9.0 + h.p * 0.31, 3));
             // 角と縁は白く霜がつく
-            let e = [0.443 - h.rest.x.abs(), 0.1605 - h.rest.y.abs()];
+            let e = [0.4465 - h.rest.x.abs(), 0.1640 - h.rest.y.abs()];
             let edge = sstep(0.030, 0.002, e[0].min(e[1]) + 0.014 * perlin(h.p * 23.0));
             let fr = sat(0.42 + 0.40 * edge + 0.35 * fbm(h.p * 2.3, 3) + 0.25 * (u2f(hash32(h.inst)) - 0.5));
             Dielectric { rough: 0.14 + 0.22 * edge, ior: 1.31, ns: n, frost: fr, frost_col: oklch(0.96, 0.014, 210.0).albedo(), frost_back: 0.55, tint: Rgb::ONE }

@@ -306,6 +306,27 @@ pub fn chandelier() -> Chandelier {
     }
     Chandelier { ice, candle, flames, gems: [prism(0.0085, 0.030, 6), prism(0.017, 0.078, 8), prism(0.045, 0.17, 8)], gem_x: gx }
 }
+/// 柱に付ける氷の燭台。原点=柱の表面、+X へ張り出す。返り値 (氷, ろう, 炎の位置)
+pub fn sconce() -> (TriMesh, TriMesh, [V3; 2]) {
+    let (mut ice, mut wax) = (TriMesh::new(), TriMesh::new());
+    // 壁板
+    let mut plate = TriMesh::lathe(&[(0.050, -0.016), (0.060, -0.008), (0.060, 0.006), (0.048, 0.014), (0.012, 0.022)], 40, |a, _, r| r * (1.0 + 0.10 * (a * 6.0).cos()));
+    plate.transform(&Xf::new(M3::rot(V3::Z, -PI / 2.0), V3::ZERO));
+    ice.append(&plate);
+    let mut fl = [V3::ZERO; 2];
+    for (k, s) in [1.0f32, -1.0].into_iter().enumerate() {
+        let ctl = [v3(0.0, 0.0, 0.0), v3(0.07, -0.060, s * 0.035), v3(0.150, -0.050, s * 0.085), v3(0.175, 0.030, s * 0.105), v3(0.175, 0.075, s * 0.105)];
+        let pts: Vec<V3> = (0..=28).map(|i| catmull(&ctl, i as f32 / 28.0)).collect();
+        let rad: Vec<f32> = (0..=28).map(|i| lerp(0.0135, 0.0090, i as f32 / 28.0)).collect();
+        ice.append(&TriMesh::tube(&pts, &rad, 14));
+        let top = ctl[4];
+        ice.append(&TriMesh::lathe(&[(0.012, -0.012), (0.034, 0.0), (0.050, 0.013), (0.053, 0.018), (0.028, 0.017), (0.020, 0.022), (0.020, 0.036)], 36, |a, y, r| if y > 0.0 && y < 0.02 { r * (1.0 + 0.06 * (a * 8.0).cos()) } else { r }).transformed(&Xf::translate(top)));
+        let h = 0.125 - 0.022 * k as f32;
+        wax.append(&TriMesh::lathe(&[(0.0135, 0.0), (0.0135, h * 0.8), (0.0130, h - 0.004), (0.009, h), (0.002, h - 0.002)], 24, |a, y, r| r * (1.0 + 0.02 * (a * 3.0 + y * 40.0).sin())).transformed(&Xf::translate(top + v3(0., 0.028, 0.))));
+        fl[k] = top + v3(0., 0.028 + h + 0.016, 0.);
+    }
+    (ice, wax, fl)
+}
 /// 炎（上へ尖る雫形）
 pub fn flame() -> TriMesh {
     let n = 20;
@@ -327,7 +348,7 @@ mod tests {
     #[test]
     fn glass_parts_face_outward() {
         let c = chandelier();
-        for (n, m) in [("羽根", feather(0.4, 0.05, -0.1, 0.005)), ("雫", prism(0.01, 0.04, 6)), ("滴", drop(0.01, 0.8)), ("灯架", c.ice), ("つらら", super::super::hall::icicle(1, 0.3, 0.02))] {
+        for (n, m) in [("羽根", feather(0.4, 0.05, -0.1, 0.005)), ("雫", prism(0.01, 0.04, 6)), ("滴", drop(0.01, 0.8)), ("灯架", c.ice), ("燭台", sconce().0), ("つらら", super::super::hall::icicle(1, 0.3, 0.02))] {
             assert!(vol(&m) > 0.0, "{n} が裏返し: {}", vol(&m));
             // 閉じているか（位置で縫い合わせて稜を数える）
             let mut id = std::collections::HashMap::new();

@@ -290,7 +290,7 @@ pub fn tracery(cell: f32) -> TriMesh {
 pub fn bricks() -> (Vec<TriMesh>, Vec<(usize, Xf)>) {
     let mut kinds = vec![];
     for k in 0..6 {
-        let mut b = TriMesh::bevel_box(v3(0.443, 0.1605, 0.17), 0.007);
+        let mut b = TriMesh::bevel_box(v3(0.4465, 0.1640, 0.17), 0.0055);
         let _ = k;
         b.rest = b.v.clone();
         kinds.push(b);

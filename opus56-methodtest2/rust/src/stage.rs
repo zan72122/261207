@@ -173,6 +173,18 @@ pub fn build(d: Detail, a: &Args) -> Built {
         s.add("雫飾り", gg[*k], hx.mul(x), &[gm]);
     }
     let mut candles: Vec<V3> = ch.flames.iter().map(|p| hx.p(*p)).collect();
+    // 柱の燭台（広間側の面）
+    let (si, sw, sf) = props::sconce();
+    let (si, sw) = (s.geom(Geom::mesh(si)), s.geom(Geom::mesh(sw)));
+    for z in [0.0, -3.0, -6.0] {
+        for sx in [-1.0f32, 1.0] {
+            let m = if sx < 0.0 { M3::ID } else { M3::rot(V3::Y, PI) };
+            let x = Xf::new(m, v3(sx * (COL_X - 0.285), 2.02, z));
+            s.add("燭台", si, x, &[cm]);
+            s.add("燭台のろう", sw, x, &[wax]);
+            candles.extend(sf.iter().map(|p| x.p(*p)));
+        }
+    }
     // ---- 水 ----
     let rings = [(v3(0.03, 0.10, 0.70), 0.0016), (v3(0.20, 0.16, 1.28), 0.0012), (v3(0.42, 0.09, 1.55), 0.0010)];
     let wm = ice::water(&mut s);
