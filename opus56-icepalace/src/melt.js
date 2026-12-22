@@ -22,9 +22,9 @@ export function buildMelt(pk, sim, hall, G) {
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) wh.a[j * N + i] = hall.floorAt(SIM.X0 + (i + .5) * cell, SIM.Z0 + (j + .5) * cell); };
   const iceMat = (by, sn) => mat({ uniforms: { uBaseY: { value: by }, uSnow: { value: sn } }, vs: `in vec2 aW;in vec3 aN;in vec4 aK;out vec3 vP,vN,vL;out vec4 vK;out vec2 vW;out float vZ;void main(){vL=position;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;{float q=clamp(aW.y*2.,0.,1.);vN=mix(normalize(aN),normal,q*q*(3.-2.*q));}vK=aK;vW=aW;vec4 c=viewMatrix*w;vZ=-c.z;gl_Position=projectionMatrix*c;}`,
     fs: ICE + /* glsl */`uniform float uBaseY,uSnow;in vec3 vP,vN,vL;in vec4 vK;in vec2 vW;in float vZ;void main(){IceI s;s.p=vP;s.v=normalize(cameraPosition-vP);s.n=normalize(vN);float D=vK.x*(1.-vW.y)*2.+.01;
- // 裏面（半解像度）は周囲5点の平均で読む: 縁の段差と、細かい起伏の折れ返しをならす
- vec4 b=vec4(0.);float bw=0.;if(uPass>.5){vec2 u0=gl_FragCoord.xy/uRes,px=1.6/uRes;for(int i=0;i<5;i++){vec2 o=i==0?vec2(0.):i==1?vec2(1.,.4):i==2?vec2(-.4,1.):i==3?vec2(-1.,-.4):vec2(.4,-1.);vec4 k=textureLod(uBack,u0+o*px,0.);float l=length(k.xyz);if(l>.35&&k.w/l>vZ-.01){b+=k/l;bw+=1.;}}}
- float bl=length(b.xyz);float hk=(bl>.05?smoothstep(0.,1.,bw/5.):0.)*smoothstep(.05,.13,D);float nv0=sat(dot(s.n,s.v));vec3 nbE=normalize(-s.n-s.v*.4);float thE=D*(.10+.55*nv0);float th=mix(thE,bw>.5?b.w/bw-vZ:thE,hk);s.nb=normalize(mix(nbE,bl>.05?b.xyz/bl:nbE,hk)); // 裏が読めない縁は薄い氷として扱う
+ // 裏面（半解像度）は周囲9点の平均で読む: 縁の段差と、細かい起伏の折れ返しをならす
+ vec4 b=vec4(0.);float bw=0.;if(uPass>.5){vec2 u0=gl_FragCoord.xy/uRes,px=1.5/uRes;for(int i=0;i<9;i++){float fi=float(i-1),an=fi*2.39996+.4,ra=i==0?0.:i<4?1.:1.9+.32*(fi-3.);vec2 o=vec2(cos(an),sin(an))*ra;vec4 k=textureLod(uBack,u0+o*px,0.);float l=length(k.xyz),wt=i==0?1.:i<4?.8:.42;if(l>.35&&k.w/l>vZ-.01){b+=k/l*wt;bw+=wt;}}}
+ float bl=length(b.xyz);float hk=(bl>.05?smoothstep(0.,1.,bw/5.2):0.)*smoothstep(.05,.13,D);float nv0=sat(dot(s.n,s.v));vec3 nbE=normalize(-s.n-s.v*.4);float thE=D*(.10+.55*nv0);float th=mix(thE,bw>.5?b.w/bw-vZ:thE,hk);s.nb=normalize(mix(nbE,bl>.05?b.xyz/bl:nbE,hk)); // 裏が読めない縁は薄い氷として扱う
 
  float tf=(vL.y+.03)/max(s.v.y,.04);{float tk=smoothstep(.03,-.03,tf-th);th=mix(th,max(tf,.01),tk);s.nb=normalize(mix(s.nb,vec3(0.,-1.,0.),tk)+s.v*-.001);} // 底面（開いている）は床の高さの平面で閉じる
  if(uPass<.5){th=D;s.nb=normalize(-s.n+s.v*-.3);}s.th=clamp(th,.012,D*1.7+.05);if(dot(s.nb,s.v)>-.05)s.nb=normalize(s.nb-s.v*(.1+dot(s.nb,s.v)));
