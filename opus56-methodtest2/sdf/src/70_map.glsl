@@ -40,7 +40,7 @@ void map(vec3 p){
   if((gMask&O_SWAN)!=0){ kAb=.55; vec3 u=toSwan(p); float b=length(u-vec3(.05,.35,0))-.62; if(b<.08){ float s=swan(u); gMelt=.2; kFr=.05+1.15*gQuill; if(s<gI) gInk=smoothstep(.0125,.0075,length(vec3(u.xy,abs(u.z))-vec3(.478,.738,.030))); iMin(s,2.0,.62); kFr=0.; } else iMin(b,1.,0.);
     vec3 k=p-WO; float pl=box(k-vec3(0,-.29,0),vec3(.27,.25,.22))-.02; if(pl<.1) pl+=.010*vn(k*vec3(9.,3.,9.)); pl=smin(pl,box(k-vec3(0,-.56,0),vec3(.33,.05,.28))-.015,.03); if(pl<gI){ float a=gI; kFr=.5*smoothstep(.02,-.02,k.y+.52+.03*vn(k*20.))+.25*smoothstep(-.06,-.02,k.y); iMin(smin(a,pl,.05),.6,.4); } else gI=smin(gI,pl,.05); }
   if((gMask&O_UNI)!=0){ kAb=.85; kFr=0.; vec3 u=toUni(p); float b=min(length((u-vec3(-.05,.62,.05))*vec3(.82,.86,1.25))-1.22,box(u-vec3(-.05,-.32,.15),vec3(1.32,.44,.80))); 
-    if(b<.10){ gMelt=meltField(u); float d=unicorn(u)*.85; float fr=gFrost,hn=gHorn*step(1.40,u.y),ink=gLash*smoothstep(.012,.002,abs(gHd-d/.85/US));
+    if(b<.10){ gMelt=meltField(u); float d=unicorn(u)*.85; float fr=gFrost,hn=gHorn,ink=gLash*smoothstep(.012,.002,abs(gHd-d/.85/US));
       if(gHand<.08) d=smax(d,(.0030-gHand)*.85,.016);   // 触れた手の形に、氷のほうが溶けて窪む
       float pd=pedestal(u); vec2 z=sminM(d,pd,mix(.05,.15,gMelt)); float cl=mix(mix(9.,mix(5.,.7,gPed),z.y),1.0,gMelt*.92);
       { float dry=smoothstep(.62,.12,gMelt); kFr=mix(mix(1.25,1.6,fr),mix(.95,.06,gPed),z.y)*dry*(1.-hn); } kAb=mix(mix(.85,1.7,gPed*z.y),7.,hn); cl=mix(cl,.6,hn); if(z.x<gI) gInk=ink; iMin(z.x,cl,mix(.25,1.,gMelt)); kFr=0.; iMin(drops(p),.05,1.); }
