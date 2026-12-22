@@ -7,7 +7,7 @@
 // ============================================================================
 /*SHOTS
 {
- "_": {"uCamP": [0.48, 1.6, 3.7], "uCamT": [0.10, 1.36, -1.6], "uFov": 50, "uRoll": 0, "uAper": 0.002, "uFocus": 4.8, "uExp": 1.42, "uObj": 65535, "uStudio": 0, "uStrand": 0.0016, "uBright": 1.0},
+ "_": {"uCamP": [0.48, 1.6, 3.7], "uCamT": [0.10, 1.42, -1.6], "uFov": 50, "uRoll": 0, "uAper": 0.002, "uFocus": 4.8, "uExp": 1.04, "uObj": 65535, "uStudio": 0, "uStrand": 0.0016, "uBright": 1.0},
  "hall": {},
  "face": {"uCamP": [-0.9111, 1.4182, -0.7272], "uCamT": [0.1916, 1.4843, -1.0531], "uFov": 15, "uRoll": -0.0404, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
  "facefront": {"uCamP": [-0.5597, 1.4239, -0.1845], "uCamT": [0.1916, 1.4843, -1.0531], "uFov": 15, "uRoll": -0.08, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
@@ -666,7 +666,7 @@ vec3 petalCol(float ty,float r,float t,float x){
   return a; }
 Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
   Mat M; M.alb=lch(.95,.012,215.); M.rough=.75; M.f0=.02; M.trans=0.; M.metal=0.; M.emi=vec3(0); M.sheen=vec3(0);
-  if(id==SNOW){ M.alb=mix(lch(.965,.010,220.),lch(.935,.022,205.),.5+.5*vn(p*2.1)); if(m<1.5) M.emi=lch(.84,.045,212.)*.15*smoothstep(-.5,2.,p.y); if(m>1.5){ float s=gShore; vec2 wq=p.xz*13.+1.5*vec2(vn2(p.xz*7.),vn2(p.xz*7.+5.)); vec3 wet=lch(.90,.045,196.)*(.72+.75*pow(1.-abs(vn2(wq)),7.)+.45*pow(1.-abs(vn2(wq*1.9+7.)),8.)); M.alb=mix(wet,M.alb,smoothstep(-.02,.10,s)); vec3 moss=mix(lch(.52,.10,130.),lch(.66,.13,122.),.5+.5*vn(p*vec3(31.,1.,31.))); float g=smoothstep(.035,.075,s)*smoothstep(.26,.09,s+.09*vn(p*vec3(9.,1.,9.))); M.alb=mix(M.alb,moss,g*.85); M.rough=mix(.45,.8,smoothstep(0.,.1,s)); } }
+  if(id==SNOW){ M.alb=mix(lch(.965,.010,220.),lch(.935,.022,205.),.5+.5*vn(p*2.1)); if(m<1.5) M.emi=lch(.84,.045,212.)*.02*smoothstep(-.5,2.,p.y); if(m>1.5){ float s=gShore; vec2 wq=p.xz*13.+1.5*vec2(vn2(p.xz*7.),vn2(p.xz*7.+5.)); vec3 wet=lch(.90,.045,196.)*(.72+.75*pow(1.-abs(vn2(wq)),7.)+.45*pow(1.-abs(vn2(wq*1.9+7.)),8.)); M.alb=mix(wet,M.alb,smoothstep(-.02,.10,s)); vec3 moss=mix(lch(.52,.10,130.),lch(.66,.13,122.),.5+.5*vn(p*vec3(31.,1.,31.))); float g=smoothstep(.035,.075,s)*smoothstep(.26,.09,s+.09*vn(p*vec3(9.,1.,9.))); M.alb=mix(M.alb,moss,g*.85); M.rough=mix(.45,.8,smoothstep(0.,.1,s)); } }
   else if(id==CARVED){ M.alb=lch(.93,.030,205.); M.rough=.30; M.f0=.03; M.trans=.25; }
   else if(id==SKIN){ M.rough=.42; M.f0=.028; }
   else if(id==NAIL){ M.alb=lch(.80,.065,20.); M.rough=.16; M.f0=.05; }
@@ -770,7 +770,7 @@ void main(){
         if(!shade&&state==MARCH&&t>FAR){ if(uStudio>.5){ vec3 c=thr*envStudio(rd); L+=depth==0?c:min(c,vec3(8)); } else L+=thr*AMB; if(!auxd){ A0=vec3(.7); N0=vec3(0); auxd=true; } finish=true; }
         if(uMode==4&&state==NRM){ L=vec3(float(its)/300.); finish=true; }
         // 朝日の光条: カメラからの最初の区間で1点だけ霧の散乱を拾う
-        if(state==NRM&&!fogd&&uStudio<.5){ fogd=true; if(med==AIR){ float tl=min(t,9.),tt=rnd()*tl; vec3 q=ro+rd*tt; float tm; vec3 c; float sg=.018; L+=thr*AMB*(1.-exp(-t*sg))*.30; float tr=exp(-t*sg); vec3 ds=normalize(SUND+.010*gauss3()); if(sunWin(q,ds,tm,c)){ float cs=dot(rd,ds),g=.35; float ph=(1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*cs,1.5)); sp=q; sd=ds; st=.01; sm=tm; sfree=0.; sC=thr*SUNC*c*ph*sg*tl*1.5; smask=cull(sp,sd,sm); state=SHAD; after=NRM; } thr*=tr; } }
+        if(state==NRM&&!fogd&&uStudio<.5){ fogd=true; if(med==AIR){ float tl=min(t,9.),tt=rnd()*tl; vec3 q=ro+rd*tt; float tm; vec3 c; float sg=.018; L+=thr*AMB*(1.-exp(-t*sg))*.30; float tr=exp(-t*sg); vec3 ds=normalize(SUND+.010*gauss3()); if(sunWin(q,ds,tm,c)){ float cs=dot(rd,ds),g=.35; float ph=(1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*cs,1.5)); sp=q; sd=ds; st=.01; sm=tm; sfree=0.; sC=thr*SUNC*c*ph*sg*tl*2.6; smask=cull(sp,sd,sm); state=SHAD; after=NRM; } thr*=tr; } }
       }
     } else if(state==NRM){
       hn+=TE[nk]*(hd?gI:gO); nk++; if(nk==4){ hn=normalize(hn+1e-12); shade=true; }
@@ -781,21 +781,21 @@ void main(){
       else { float stp=max(d*.95,gI<0.?.0022:6e-4); stp=max(stp,st*2e-4); if(gId==PANEL&&gO<.02) stp=max(stp,.03); if(gI<0.) sC*=exp(-(vec3(1.55,.40,.24)*.8*gAb+min(gCloud,6.)*.16)*stp)*(abs(gI)<.004?.985:1.); st+=stp; }
       if(st>=sm||max(sC.x,max(sC.y,sC.z))<1e-3){ L+=ev==0&&depth==0?min(sC,vec3(60)):min(sC,vec3(5)); state=after; if(after==MARCH){ if(ndone) finish=true; else { ro=nro; rd=nrd; thr=nth; med=nmed; spec=nspec; tfree=nfree; tlen+=t; t=0.; steps=0; mask=cull(ro,rd,FAR); od=0.; tau=med==ICE?-log(max(rnd(),1e-6)):(med==FLESH?-log(max(rnd(),1e-6))*.00060:1e9); } } }
     }
-    if(shade){ if(!auxd) fd=t;
+    if(shade){ if(!auxd) fd=t; float lift=3e-4+1.25*clamp((tlen+t)*2.2e-4,1.2e-4,1.5e-3);     // 次の光線は、当たり判定の幅より必ず外から出す（狭いと自分の面に当たり直してまだらに暗くなる）
       bool nee=false; float hj_=h11(hm*91.7+3.); Mat M; vec3 v=-rd,n=hn; vec3 np=hp; int mode=0; nmed=med; ndone=false; nfree=0.; nspec=false; nth=thr; vec3 neeT=thr; float neeO=1.; vec3 albA=vec3(.9);
       if(hid==-1){                                        // 氷の中の散乱（内側から光る理由）
         nee=true; mode=2; nrd=sphDir(); nro=hp; ev++; spec=false; if(ev>24){ ndone=true; L+=thr*AMB; } 
       } else if(med==FLESH){                              // 皮膚から出る
-        med=AIR; nmed=AIR; mode=1; M.alb=vec3(1); M.rough=1.; M.f0=0.; M.trans=0.; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; neeT=thr; nrd=cosDir(n); nro=hp+n*3e-4; nth=thr*vec3(1.20,.98,.84); depth++; ev++;   // 氷の広間の照り返しは青い。肌の陰が灰色に沈まないよう、間接光だけ温める（演出）
+        med=AIR; nmed=AIR; mode=1; M.alb=vec3(1); M.rough=1.; M.f0=0.; M.trans=0.; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; neeT=thr; nrd=cosDir(n); nro=hp+n*lift; nth=thr*vec3(1.20,.98,.84); depth++; ev++;   // 氷の広間の照り返しは青い。肌の陰が灰色に沈まないよう、間接光だけ温める（演出）
       } else if(hd){                                      // 氷・水の境界
         bool ins=med==ICE; vec3 nn=ins?-n:n; if(dot(nn,rd)>0.) nn=normalize(nn-1.02*dot(nn,rd)*rd); 
         if(!auxd){ auxd=true; A0=mix(mix(lch(.80,.06,210.),lch(.94,.03,205.),sat(hfr)),lch(.50,.075,228.),.8*hink); N0=n; }
         if(uMode>0&&hwet<9.){ L=uMode==1?vec3(max(dot(n,normalize(vec3(-.75,.55,.55))),0.)*.80+.18*max(dot(n,normalize(vec3(.8,.2,.4))),0.)+.10+.05*n.y)*mix(vec3(.75,.80,.85),vec3(.95,.97,1.),hfr):(uMode==2?vec3(hcl*.1,hwet,hfr):n*.5+.5); ndone=true; }
         else {
         float fro=ins?0.:max(min(hfr*.60+.05*(1.-hwet),.94),.85*hink); 
-        if(rnd()<fro){ mode=1; M.alb=mix(lch(.925,.018,215.),lch(.46,.075,230.),.85*hink); M.rough=.55; M.f0=.02; M.trans=.14; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; depth++; ev++; bool tr=rnd()<M.trans; nrd=cosDir(tr?-n:n); nro=hp+(tr?-n:n)*6e-4; nmed=tr?ICE:AIR; nth=thr*M.alb; neeO=1.; }
+        if(rnd()<fro){ mode=1; M.alb=mix(lch(.925,.018,215.),lch(.46,.075,230.),.85*hink); M.rough=.55; M.f0=.02; M.trans=.14; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; depth++; ev++; bool tr=rnd()<M.trans; nrd=cosDir(tr?-n:n); nro=hp+(tr?-n:n)*(lift+2e-4); nmed=tr?ICE:AIR; nth=thr*M.alb; neeO=1.; }
         else { float rg=mix(.055,.004,hwet); vec3 mn=normalize(nn+rg*gauss3()+(1.-hwet)*.030*vec3(vn(hp*40.),vn(hp*40.+9.),vn(hp*40.+19.))); if(dot(mn,rd)>-1e-3) mn=nn; float eta=ins?1./1.31:1.31; float Fr=frD(-dot(mn,rd),eta); 
-          if(rnd()<Fr){ nrd=reflect(rd,mn); if(dot(nrd,nn)<0.) nrd=reflect(nrd,nn); nro=hp+nn*5e-4; } else { nrd=refract(rd,mn,1./eta); if(dot(nrd,nn)>0.) nrd=reflect(nrd,nn); nro=hp-nn*5e-4; nmed=ins?AIR:ICE; } nrd=normalize(nrd); if(!ins&&depth==0&&ev<3&&med==AIR){ nee=true; mode=4; } nspec=spec; ev++; if(ev>22){ ndone=true; L+=nth*AMB; } } }
+          if(rnd()<Fr){ nrd=reflect(rd,mn); if(dot(nrd,nn)<0.) nrd=reflect(nrd,nn); nro=hp+nn*(lift+1e-4); } else { nrd=refract(rd,mn,1./eta); if(dot(nrd,nn)>0.) nrd=reflect(nrd,nn); nro=hp-nn*(lift+1e-4); nmed=ins?AIR:ICE; } nrd=normalize(nrd); if(!ins&&depth==0&&ev<3&&med==AIR){ nee=true; mode=4; } nspec=spec; ev++; if(ev>22){ ndone=true; L+=nth*AMB; } } }
       } else if(hid==PANEL){ if(!auxd){ auxd=true; A0=vec3(.9); N0=n; } if(inWin(hp,hm)){ vec3 e=panelE(hp,hm); if(depth==0&&ev==0||spec){ vec3 c=thr*e; if(hm<1.5&&dot(rd,SUND)>.9990) c+=thr*SUNC*28.; L+=ev==0?c:min(c,vec3(9)); } } ndone=true; }
       else {
         gShore=hsh; M=material(hid,hq,hm,hp,n); float spL=1.; vec3 nG=n; if(dot(n,v)<0.){ n=normalize(n+1.02*(-dot(n,v))*v); }
@@ -811,9 +811,9 @@ void main(){
           L+=thr*M.emi*(hid==SNOW||spec?1.:0.);
           if(hid==HAIR){ mode=3; nee=true; vec3 T=normalize(hT); float hj=fract(hm); M.alb=mix(lch(.70,.087,59.),lch(.77,.089,69.),h11(floor(hm)*7.7))*(.62+.72*hj)*(floor(hm)>49.?.84:1.); if(depth==0) A0=M.alb; hT=T; nrd=sphDir(); nth=thr*min(hairF(M.alb,T,v,nrd,0.)*4.*PI,vec3(1.1)); nro=hp; nfree=7e-4; depth++; ev++; }
           else { mode=1; nee=true; depth++; ev++; float nv=max(dot(n,v),.001); vec3 f0=mix(vec3(M.f0),M.alb,M.metal); vec3 Fv=schlick(f0,nv); float pf=clamp(max(Fv.x,max(Fv.y,Fv.z)),.04,1.); if(M.metal>.5) pf=1.; if(hid==SNOW) pf=.02;
-            if(rnd()<pf){ float a=M.rough*M.rough; vec2 u=rnd2(); float c=sqrt((1.-u.x)/(1.+(a*a-1.)*u.x)),s=sqrt(max(1.-c*c,0.)); vec3 h=onb(n,vec3(s*cos(2.*PI*u.y),s*sin(2.*PI*u.y),c)); nrd=reflect(rd,h); if(dot(nrd,nG)<=0.) nrd=reflect(nrd,nG); nth=thr*schlick(f0,max(dot(v,h),0.))/pf*(hid==SNOW?.0:1.); nro=hp+nG*3e-4; nspec=M.rough<.25; }
+            if(rnd()<pf){ float a=M.rough*M.rough; vec2 u=rnd2(); float c=sqrt((1.-u.x)/(1.+(a*a-1.)*u.x)),s=sqrt(max(1.-c*c,0.)); vec3 h=onb(n,vec3(s*cos(2.*PI*u.y),s*sin(2.*PI*u.y),c)); nrd=reflect(rd,h); if(dot(nrd,nG)<=0.) nrd=reflect(nrd,nG); nth=thr*schlick(f0,max(dot(v,h),0.))/pf*(hid==SNOW?.0:1.); nro=hp+nG*lift; nspec=M.rough<.25; }
             else { nth=thr*(1.-Fv)/(1.-pf); if(walk&&depth<=2&&uStrand<.0012){ nmed=FLESH; nrd=cosDir(-nG); nro=hp-nG*(max(hdst,0.)/.85+5e-5); nfree=3.5e-4; sssA=1.-exp(-5.09406*sc+2.61188*sc*sc-4.31805*sc*sc*sc); M.alb=vec3(0); }
-              else { bool tr=rnd()<M.trans; nrd=cosDir(tr?-n:n); if(hid==EYE&&neeO>0.) nrd=cosDir(hT); nro=hp+(tr?-nG:nG)*3e-4; nfree=tr?(hid==CLOTH?.006:.0022):0.; nth*=M.alb; } } }
+              else { bool tr=rnd()<M.trans; nrd=cosDir(tr?-n:n); if(hid==EYE&&neeO>0.) nrd=cosDir(hT); nro=hp+(tr?-nG:nG)*lift; nfree=tr?(hid==CLOTH?.006:.0022):0.; nth*=M.alb; } } }
         }
       }
       // 光源の標本: 太陽と窓12面から、寄与の見積もりに比例して一つ選ぶ
@@ -860,5 +860,5 @@ uniform sampler2D tCol; layout(location=0) out vec4 o;
 vec3 aces(vec3 c){ c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c; c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081); return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.); }
 void main(){ vec2 S=vec2(textureSize(tCol,0)); vec2 uv=gl_FragCoord.xy/S; vec3 c=texelFetch(tCol,ivec2(gl_FragCoord.xy),0).rgb;
   vec3 b=vec3(0); float w=0.; for(int i=1;i<96;i++){ float r=pow(float(i)/96.,1.6)*.075*uRes.y,a=float(i)*2.39996; float g=1./(1.+r*r/(uRes.y*uRes.y*1.5e-4)); vec2 q=(gl_FragCoord.xy+r*vec2(cos(a),sin(a)))/S; b+=g*min(textureLod(tCol,q,0.).rgb,vec3(14.)); w+=g; }
-  c=mix(c,b/w,.075); c*=uExp*.92; { float l=dot(c,vec3(.25,.6,.15))+1e-5; c*=pow(l/.62,.16); } vec2 v=(gl_FragCoord.xy+uOfs)/uRes-.5; c*=1.-.35*dot(v,v); c=aces(c); c=max(c,lch(.13,.03,265.)*.55); c=min(c,lch(.992,.008,90.)); o=vec4(mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c)),1); }
+  c=mix(c,b/w,.075); c*=uExp*.92; { float l=dot(c,vec3(.25,.6,.15))+1e-5; c=max(mix(vec3(l),c,1.18),0.); c*=pow(l/.50,.27); } vec2 v=(gl_FragCoord.xy+uOfs)/uRes-.5; c*=1.-.35*dot(v,v); c=aces(c); c=max(c,lch(.13,.03,265.)*.55); c=min(c,lch(.992,.008,90.)); o=vec4(mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c)),1); }
 #endif
