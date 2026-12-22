@@ -1,0 +1,12 @@
+// fov は垂直画角(度)。ap = レンズ半径(m)。anchor: プリンセスの関節基準(local なら体の向き基準)
+export const PRESETS = {
+  full: { pos: [0.1, 1.45, 6.2], at: [.35, 1.35, 0], fov: 34 },
+  fF: { anchor: 'eye', local: true, pos: [0, .0, 1.0], at: [0, -.03, 0], fov: 17, hr: .8, exp: .55 },
+  f3: { anchor: 'eye', local: true, pos: [-.62, .02, .8], at: [0, -.03, -.04], fov: 17, hr: .8, exp: .55 },
+  fP: { anchor: 'eye', local: true, pos: [-1.0, .02, 0], at: [0, -.03, -.06], fov: 17, hr: .8, exp: .55 },
+  gM: { anchor: 'eye', local: true, pos: [0, -.053, 1.0], at: [0, -.053, 0], fov: 4.2, hr: .8, exp: .5 },
+  gE: { anchor: 'eye', local: true, pos: [0.03, 0, 1.0], at: [0.03, 0, 0], fov: 4.2, hr: .8, exp: .5 },
+  body: { pos: [-.2, 1.05, 4.2], at: [-.3, .95, 0], fov: 26, exp: .55, hr: 1.4, hc: [-.4, .9, 0] },
+  hand: { pos: [.05, 1.35, 1.4], at: [.05, 1.2, .2], fov: 18, exp: .55, hr: 1, hc: [0, 1.2, 0] },
+  port: { pos: [.52, 1.56, 1.35], at: [-.43, 1.48, .02], fov: 17, exp: .55, hr: .9, hc: [-.4, 1.3, 0] },
+};
