@@ -33,7 +33,7 @@ float dens(vec3 p){float c=smoothstep(.50,.80,fbm(p*vec3(5.,3.,5.)+3.7,3));float
 vec3 scat(vec3 p,vec3 dl){vec3 W=(vec4(p,1.)).xyz;return W;}
 `, frag: /* glsl */`
 in vec3 vW,vN,vR;out vec4 oC;
-void main(){seedRand();vec3 V=normalize(uCam-vW),Ng=normalize(vN);float z=-(uV*vec4(vW,1.)).z;vec3 lp=(uInv*vec4(vW,1.)).xyz;
+void main(){seedRand();vec3 V=normalize(uCam-vW),Ng=normalize(vN);float z=-(uV*vec4(vW,1.)).z;{float zs=texelFetch(uScene,ivec2(gl_FragCoord.xy),0).a;if(zs>0.&&z>zs+.004+z*.0016)discard;}vec3 lp=(uInv*vec4(vW,1.)).xyz;
  float wet=exp(-dot(vW-uTouch,vW-uTouch)/.05);float px=length(fwidth(vW));
  // のみ跡 + 霜の微細なむら
  float h=0.;{vec2 c=cell(lp*vec3(26.,19.,26.));h+=(c.x*c.x)*.0030*uChis*(1.-wet);h+=(fbm(lp*210.,2)-.5)*.0006*(1.-wet)*uFrost;h+=(vnoise(lp*vec3(55.,20.,55.))-.5)*.0022*(.4+wet);}
@@ -66,3 +66,20 @@ void main(){seedRand();vec3 V=normalize(uCam-vW),Ng=normalize(vN);float z=-(uV*v
 }
 export function bindVol(mesh) { mesh.updateWorldMatrix(true, false); const m = mesh.material.uniforms; m.uInv.value.copy(mesh.matrixWorld).invert(); m.uFwd.value.setFromMatrix4(mesh.matrixWorld); }
 export function clayMat(E, col = oklch(.72, .02, 80), side = THREE.FrontSide) { return E.opaque({ side, u: { cA: { value: col } }, frag: 'in vec3 vW,vN;uniform vec3 cA;void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 V=normalize(uCam-vW);Lit l=lightStd(vW,N,N,V,.5,vec3(.04));emit(cA*l.diff+l.spec*.6,vW);}' }); }
+
+// 凸多面体の氷晶: 面の式で内部を解析的に追跡する(インスタンス描画)
+export function crystalGeo(planes) { // 平面群 → 凸包(頂点列挙)
+  const V = planes.map(p => new THREE.Vector3(p[0], p[1], p[2])), pos = [], nor = [], idx = []; for (let i = 0; i < planes.length; i++) { const pts = []; for (let j = 0; j < planes.length; j++) for (let k = j + 1; k < planes.length; k++) { if (j === i || k === i) continue; const n1 = V[i], n2 = V[j], n3 = V[k]; const c = new THREE.Vector3().crossVectors(n2, n3); const det = n1.dot(c); if (Math.abs(det) < 1e-5) continue; const p = c.multiplyScalar(planes[i][3]).add(new THREE.Vector3().crossVectors(n3, n1).multiplyScalar(planes[j][3])).add(new THREE.Vector3().crossVectors(n1, n2).multiplyScalar(planes[k][3])).divideScalar(det); if (planes.every((q, m) => V[m].dot(p) <= q[3] + 1e-4) && !pts.some(q => q.distanceTo(p) < 1e-4)) pts.push(p); } if (pts.length < 3) continue; const c = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length); const u = pts[0].clone().sub(c).normalize(), w = new THREE.Vector3().crossVectors(V[i], u); pts.sort((a, b) => Math.atan2(a.clone().sub(c).dot(w), a.clone().sub(c).dot(u)) - Math.atan2(b.clone().sub(c).dot(w), b.clone().sub(c).dot(u))); const b = pos.length / 3; for (const p of pts) { pos.push(p.x, p.y, p.z); nor.push(V[i].x, V[i].y, V[i].z); } for (let t = 1; t < pts.length - 1; t++) idx.push(b, b + t, b + t + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
+}
+export function planeSet(kind) { const P = []; const add = (x, y, z, d) => { const l = Math.hypot(x, y, z); P.push([x / l, y / l, z / l, d]); }; if (kind === 'bead') { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; add(Math.cos(a), .62, Math.sin(a), .80); add(Math.cos(a), -.62, Math.sin(a), .80); } add(0, 1, 0, .92); add(0, -1, 0, .92); } else { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(Math.cos(a), .06, Math.sin(a), .205); add(Math.cos(a), .62, Math.sin(a), .50); add(Math.cos(a + .52), -.36, Math.sin(a + .52), .40); } } return P; }
+export function crystalMat(E, planes, o = {}) {
+  const N = planes.length; return E.mat({ light: true, u: { ...common(E, { sigA: new THREE.Vector3(1.5, .5, .42), sigS: 0, ...o }), uPl: { value: planes.map(p => new THREE.Vector4(...p)) } }, defs: { NP: N },
+    vert: `flat out vec3 a0,a1,a2,aT;flat out float aS;out vec3 vL,vW,vN;void main(){mat3 m=mat3(modelMatrix)*mat3(instanceMatrix);aS=length(m[0]);a0=m[0]/aS;a1=m[1]/aS;a2=m[2]/aS;vL=position;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);aT=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vW=w.xyz;vN=mat3(a0,a1,a2)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    pre: PRE, frag: /* glsl */`flat in vec3 a0,a1,a2,aT;flat in float aS;in vec3 vL,vW,vN;uniform vec4 uPl[NP];out vec4 oC;
+void main(){seedRand();gSeed^=floatBitsToUint(aT.x)*3u;float z=-(uV*vec4(vW,1.)).z;{float zs=texelFetch(uScene,ivec2(gl_FragCoord.xy),0).a;if(zs>0.&&z>zs+.004+z*.0016)discard;}
+ mat3 M=mat3(a0,a1,a2);vec3 V=normalize(uCam-vW),N=normalize(vN);N=normalize(N+(vec3(rnd(),rnd(),rnd())-.5)*.02);float c=max(dot(N,V),.02);float F=fresD(c,IOR);vec3 col=F*outRay(vW+N*.002,reflect(-V,N),0.);float kv=keyOcc(vW+N*.01)<.012?1.:0.;col+=uKeyCol*specGGX(N,V,uKeyDir,.12,vec3(.02))*kv;
+ vec3 d=transpose(M)*refract(-V,N,1./IOR),p=vL;vec3 T=vec3(1.-F);bool out1=false;
+ for(int b=0;b<6;b++){float t=1e9;vec3 g=vec3(0.,1.,0.);for(int i=0;i<NP;i++){float dn=dot(uPl[i].xyz,d);if(dn<=1e-4)continue;float q=(uPl[i].w-dot(uPl[i].xyz,p))/dn;if(q>1e-4&&q<t){t=q;g=uPl[i].xyz;}}if(t>50.)break;p+=d*t;T*=exp(-uSigA*t*aS*2.5);float ci=dot(d,g);float Fi=fresD(ci,1./IOR);vec3 r=refract(d,-g,IOR);if(rnd()<Fi||dot(r,r)<.1){d=reflect(d,g);}else{d=r;out1=true;break;}}
+ col+=T*(out1?outRay(vW+M*(p-vL)*aS,M*normalize(d),0.):cloudAmb(M*d));oC=vec4(min(col,vec3(60.)),z);}` });
+}

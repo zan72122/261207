@@ -25,3 +25,4 @@ export const goboBasis = () => { const d = KEY.dir; const u = [d[2], 0, -d[0]]; 
 export const ARCHES = [{ p: [-3.35, 0, -2.75], r: 62 }, { p: [-3.75, 0, -.35], r: 84 }, { p: [4.15, 0, -2.75], r: -62 }, { p: [4.62, 0, -.30], r: -84 }];
 export const SWAN = { p: [-2.12, 0, -1.25], r: 24 };
 export const CHAND = [.75, 3.02, -1.55];
+export const COLS = [{ p: [-2.72, 0, 1.15], r: 4 }, { p: [3.32, 0, .95], r: -5 }];

@@ -10,7 +10,7 @@ in vec3 vW,vN,vI,vD;uniform vec3 uHeroC;uniform float uHeroR;uniform vec3 cSnow,
 vec2 cell2(vec2 x){vec2 f=floor(x);vec2 u=x-f;float d1=9.,d2=9.;for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){vec2 o=vec2(a,b);vec2 r=o+.5+.72*(hash33(ivec3(ivec2(f+o),7)).xy-.5)-u;float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}return vec2(d1,d2);}
 vec3 dirIrr(vec3 n,vec3 N){float a=dot(n,vD),b=max(dot(N,vD),.12);return vI*clamp(mix(1.,a/b,.8),.12,2.4);}
 // 雪粒のきらめき
-float glint(vec3 P,vec3 H,float px){float s=max(px*1.3,.0011);s=exp2(ceil(log2(s)));vec3 q=P/s;vec3 r=hash33(ivec3(floor(q)));vec3 m=normalize(r*2.-1.);float a=abs(dot(m,H));return smoothstep(.9972,.9996,a);}
+float glint(vec3 P,vec3 H,float px){float s=max(px*1.6,.0016);s=exp2(ceil(log2(s)));vec3 q=P/s;ivec3 iq=ivec3(floor(q));vec3 r=hash33(iq);vec3 m=normalize(r*2.-1.);float a=abs(dot(m,H));vec3 f=fract(q)-.5-(hash33(iq+91)-.5)*.5;float d=length(f)*s;float rr=max(.00045,px*.30);return smoothstep(.9950,.9992,a)*smoothstep(rr*1.4,rr*.6,d);}
 float heroAO(vec3 P,vec3 N,vec3 n){if(length(P-uHeroC)>uHeroR*.97)return 1.;float il=dot(max(envIrr(N),vec3(1e-4)),vec3(.3333)),ao=0.;for(int i=0;i<2;i++){float c=max(dot(N,uEnvDir[i]),0.);if(c<=0.)continue;ao+=dot(uEnvCol[i],vec3(.3333))*c*(envOcc(i,P+N*.003+uEnvDir[i]*.004)<.004?1.:0.)/il;}return ao;}
 vec3 snowShade(vec3 N,vec3 n,vec3 alb,float rough,float gl){vec3 V=normalize(uCam-vW);float ao=heroAO(vW,N,n);vec3 e=dirIrr(n,N)*mix(vec3(.10,.13,.2)*0.+ao,vec3(1.),0.);
  float nl=dot(n,uKeyDir);float w=.22;float kv=dot(N,uKeyDir)>-.1&&keyOcc(vW+N*.004+uKeyDir*.004)<.004?1.:0.;vec3 k=uKeyCol*kv*vec3(max(nl,0.));k=mix(k,uKeyCol*kv*max((nl+w)/(1.+w),0.)/(1.+w)*vec3(1.,.93,.86),.35);
@@ -32,7 +32,7 @@ void main(){vec3 N=normalize(vN);float px=length(fwidth(vW));seedRand();vec2 p=v
  float nz=fbm(vec3(p*14.,3.),4);float soil=smoothstep(.52,.80,sp+(nz-.5)*.9);float slush=smoothstep(.02,.5,sp+(nz-.5)*.3);
  vec3 alb=mix(cSnow,cSnow*vec3(.80,.92,.96),slush*.75);alb*=1.-.05*(1.-comb(p))*(1.-calm)*near;
  vec3 ground=mix(cSoil,cMoss,smoothstep(.36,.62,fbm(vec3(p*24.,9.),3)));ground*=.6+.8*vnoise(vec3(p*160.,2.));alb=mix(alb,ground,soil*.94);
- float wet=smoothstep(.35,.6,vS.y);alb*=mix(1.,.62,wet*soil);
+ float wet=smoothstep(.40,.62,vS.y+(nz-.5)*.10);float bed=smoothstep(.47,.66,vS.y+(nz-.5)*.16);vec3 ib=mix(vec3(.50,.74,.80),vec3(.30,.58,.68),fbm(vec3(p*5.,4.),4));ib*=.8+.4*smoothstep(.3,.7,fbm(vec3(p*21.,6.),3));alb=mix(alb,ib,bed*.9);alb*=mix(1.,.66,wet*soil*(1.-bed));
  vec3 c=snowShade(N,n,alb,mix(.65,.28,max(slush*.7,wet)),(1.-slush)*1.);emit(c,vW);}` : /* glsl */`
 void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float px=length(fwidth(vW));seedRand();float h=0.,cav=0.;
 #ifdef WALL
@@ -45,7 +45,7 @@ void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float px=length(fwidth(
  vec3 n=bump(vW,N,h);vec3 alb=cSnow*mix(vec3(1.),vec3(.93,.965,.98),fbm(vW*2.3,3));emit(snowShade(N,n,alb,.62,.7),vW);}` });
 }
 export function brickMat(E) {
-  return E.mat({ light: true, out: true, vert: HV(false).replace('void main(){', 'in vec4 mask;out vec4 vM;void main(){vM=mask;'), u: { cSky: { value: new THREE.Vector3(1.75, 2.05, 2.15) }, cE: { value: oklch(.80, .085, 205) } }, frag: /* glsl */`
+  return E.mat({ light: true, out: true, vert: HV(false).replace('void main(){', 'in vec4 mask;out vec4 vM;void main(){vM=mask;'), u: { cSky: { value: new THREE.Vector3(1.50, 2.02, 2.18) }, cE: { value: oklch(.80, .085, 205) } }, frag: /* glsl */`
 in vec3 vW,vN,vI,vD;in vec4 vM;uniform vec3 cSky,cE;void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);float id=vM.z;vec2 q=vec2(min(vM.x,1.-vM.x)*vM.w*2.,min(vM.y,1.-vM.y)*.285);float e=min(q.x,q.y);
  float y=smoothstep(0.,3.6,vW.y);float g=mix(.70,1.14,fract(id*7.31))*mix(.74,1.10,y);float cl=fbm(vec3(vW.x*2.2,vW.y*7.,id*40.),4);g*=mix(.80,1.14,smoothstep(.28,.72,cl));float st=vnoise(vec3(vW.x*3.,vW.y*90.,id*9.));g*=.93+.14*st;
  float fr=smoothstep(.55,.8,fbm(vec3(vW.xy*16.,id*30.),3));g*=1.-.16*fr;

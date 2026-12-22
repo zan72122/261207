@@ -1,7 +1,7 @@
 // 広間: 雪のヴォールト・窓・雪の飾り迫持・床 + 大域照明の焼き込み(経路追跡, 4並列)
 import * as THREE from 'three'; import { MeshBVH } from 'three-mesh-bvh'; import { Worker, isMainThread, parentPort, workerData } from 'worker_threads'; import fs from 'fs';
 import { ROOM, WIN, gothic, gLen, floorH, KEY, goboOpen, goboBasis, vn2, ss, lerp, spring, pud, hsh2 } from './lib/site.mjs'; import { writePack, readPack } from './lib/pack.mjs';
-const ALB = { snow: [.86, .905, .925], floor: [.88, .91, .925] }; const SKY = [1.75, 2.05, 2.15];
+const ALB = { snow: [.86, .905, .925], floor: [.88, .91, .925] }; const SKY = [1.50, 2.02, 2.18];
 if (!isMainThread) {
   const { pos, idx, emi, alb, kd, sab } = workerData; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos).slice(), 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx).slice(), 1)); const bvh = new MeshBVH(g, { maxLeafTris: 6 }); const P = new Float32Array(pos), I = g.index.array; const E = new Float32Array(emi), A = new Float32Array(alb), KD = new Float32Array(kd), B = new Float32Array(sab.B); const ray = new THREE.Ray();
   let seed = 1; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -18,7 +18,7 @@ if (!isMainThread) {
   // 手前ほど粗い z 分布は不要(全体 5cm)
   grid('vault', Math.round(Lr / .055 * FR), Math.round(rz / .06 * FR), (u, v) => { const z = lerp(ROOM.z0 - .05, ROOM.z1, v); const [x, y, nx, ny] = gothic(ROOM, u); const d = und(u * Lr, z, 20); return [x + nx * d, y + ny * d, z, u * Lr, z]; });
   // 奥の壁: 窓の輪郭とヴォールト輪郭の間
-  grid('back', Math.round(320 * FR), Math.round(46 * FR), (u, v) => { const a = gothic(WIN, u, -.02), b = gothic(ROOM, u, -.12); const t = v; const x = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t); return [x, y, ROOM.z0 + (.5 * und(x, y, 30)) * ss(0, .15, v), x, y]; }, true);
+  grid('back', Math.round(320 * FR), Math.round(46 * FR), (u, v) => { const a = gothic(WIN, u, -.02), b = gothic(ROOM, u, -.12); const t = v; const x = lerp(a[0], b[0], t), y = lerp(a[1], b[1], t); return [x, y, ROOM.z0 + (.5 * und(x, y, 30)) * ss(0, .15, v), x, y]; });
   // 窓の見込みとモールディング(断面を輪郭に沿って掃引): [輪郭からの外向き量, z]
   const sweep = (name, o, prof, n, closed = false, wob = .004) => { const L = gLen(o); let pl = [0]; for (let i = 1; i < prof.length; i++) pl.push(pl[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1])); return grid(name, n, prof.length - 1, (u, v) => { const k = Math.round(v * (prof.length - 1)); const w = vn2(u * L * 4, pl[k] * 9, 41) * wob * 2.4 + vn2(u * L * 14, pl[k] * 22, 42) * wob; const g = gothic(o, u, -(prof[k][0] + w)); return [g[0], g[1], prof[k][1] + w * .7, u * L, pl[k]]; }, false); };
   const fine = (p, m = 5) => { const o = []; for (let i = 0; i < p.length - 1; i++) for (let k = 0; k < m; k++) o.push([lerp(p[i][0], p[i + 1][0], k / m), lerp(p[i][1], p[i + 1][1], k / m)]); o.push(p[p.length - 1]); return o; };

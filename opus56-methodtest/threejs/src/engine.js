@@ -142,7 +142,7 @@ export class Engine {
     this.pass(this.mAcc, this.acc, { tC: cur.texture }); this.N++;
     cam.position.copy(this.base.p); cam.projectionMatrix.copy(this.base.P);
   }
-  noRefl_(on) { this.scene.traverse(o => { if (o.userData.noRefl) o.visible = !on; }); }
+  noRefl_(on) { this.scene.traverse(o => { if (o.userData.noRefl) o.visible = !on; if (o.userData.reflOnly) o.visible = on; }); }
   present() {
     if (!this.mips) this.mips = []; const n = 6; let w = this.w, h = this.h; let src = this.acc.texture;
     if (this._mw !== w || this._mh !== h) { this.mips.forEach(m => m.dispose()); this.mips = []; let a = w, b = h; for (let i = 0; i < n; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.mips.push(new THREE.WebGLRenderTarget(a, b, { type: THREE.HalfFloatType, depthBuffer: false })); } this._mw = w; this._mh = h; }
