@@ -22,6 +22,7 @@ static void lights(World&w,const std::string&look){Scene&s=w.s;auto E=envF;const
   }else{
     s.sun.dir=normalize(vec3(-E("SX",.60f),E("SY",.36f),-E("SZ",.74f)));s.sun.sinA=.014f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.075f,60,E("SI",20.f));
     aim(s,vec3(E("KX",3.3f),E("KY",3.7f),E("KZ",3.4f)),F,E("KS",.85f),E("KS",.85f),lightcol(E("KC",.020f),62,E("KI",60.f)),.5f);
+    aim(s,F+vec3(E("OX",.75f),E("OY",.62f),E("OZ",2.7f)),F,.17f,.24f,lightcol(.018f,70,E("OI",16.f)),.8f); // eye light
     aim(s,vec3(-3.6f,2.2f,4.2f),F,1.4f,1.2f,lightcol(.045f,310,E("FI",3.2f)),.8f);
     s.env=[](vec3 d){float y=d.y;static const float eb=envF("EB",.62f);vec3 zen=lightcol(.085f,284,.34f*eb),mid=lightcol(.090f,318,.62f*eb),low=lightcol(.095f,345,1.05f*eb),hor=lightcol(.075f,18,1.55f*eb),gr=lightcol(.055f,330,.50f*eb);
       vec3 c=mix(hor,low,smooth(.0f,.13f,y));c=mix(c,mid,smooth(.10f,.34f,y));c=mix(c,zen,smooth(.28f,.80f,y));c=mix(gr,c,smooth(-.12f,.02f,y));static const vec3 sd=normalize(vec3(-.60f,.30f,-.74f));float g=std::max(0.f,dot(d,sd));c+=lightcol(.085f,38,1.f)*(.55f*std::pow(g,18.f)+4.f*std::pow(g,120.f));
