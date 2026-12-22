@@ -69,21 +69,21 @@ export const lch = (L, C, h) => [L, C * Math.cos((h * Math.PI) / 180), C * Math.
 // 1つの材料は1つの主役の性質を持つ。色は「見たままの色」。
 export const ING = [
   { id: 'strawberry', v: { sweet: 1 }, lab: lch(0.68, 0.19, 12), note: 0 },
-  { id: 'feather', v: { light: 1 }, lab: lch(0.88, 0.075, 235), note: 7 },
+  { id: 'feather', v: { light: 1 }, lab: lch(0.82, 0.115, 238), note: 7 },
   { id: 'star', v: { sparkle: 1, glow: 0.35 }, lab: lch(0.87, 0.165, 92), note: 9 },
-  { id: 'moon', v: { glow: 1.1 }, lab: lch(0.8, 0.12, 285), note: 4 },
+  { id: 'moon', v: { glow: 1.1 }, lab: lch(0.76, 0.155, 288), note: 4 },
   { id: 'jelly', v: { soft: 1 }, lab: lch(0.82, 0.18, 150), note: 2 },
   { id: 'honey', v: { goo: 1 }, lab: lch(0.78, 0.165, 72), note: -3 },
-  { id: 'snow', v: { cold: 1 }, lab: lch(0.86, 0.085, 215), note: 12 },
+  { id: 'snow', v: { cold: 1 }, lab: lch(0.87, 0.10, 212), note: 12 },
   { id: 'flame', v: { hot: 1 }, lab: lch(0.71, 0.2, 45), note: 5 },
-  { id: 'stone', v: { heavy: 1 }, lab: lch(0.55, 0.075, 295), note: -12 },
+  { id: 'stone', v: { heavy: 1 }, lab: lch(0.56, 0.09, 290), note: -12 },
   { id: 'pompom', v: { fluff: 1 }, lab: lch(0.82, 0.12, 345), note: 0 },
   { id: 'mushroom', v: { big: 1 }, lab: lch(0.66, 0.2, 28), note: -5 },
   { id: 'pea', v: { small: 1 }, lab: lch(0.8, 0.19, 128), note: 14 },
-  { id: 'marble', v: { clear: 1 }, lab: lch(0.83, 0.1, 200), note: 11 },
+  { id: 'marble', v: { clear: 1 }, lab: lch(0.84, 0.12, 192), note: 11 },
   { id: 'flower', v: { bloom: 1 }, lab: lch(0.74, 0.17, 330), note: 4 },
   { id: 'bell', v: { song: 1 }, lab: lch(0.83, 0.15, 85), note: 7 },
-  { id: 'egg', v: { alive: 1 }, lab: lch(0.85, 0.1, 60), note: 2 }
+  { id: 'egg', v: { alive: 1 }, lab: lch(0.84, 0.13, 58), note: 2 }
 ];
 
 // ---------- なべ ----------
@@ -105,7 +105,7 @@ export class Brew {
   // いま、ひとすくいすると手に入る薬
   potion() {
     const n = this.total, v = new Float32Array(NA);
-    if (n < 0.01) return { v, lab: lch(0.86, 0.045, 220), n: 0, notes: [0, 7, 12] };
+    if (n < 0.01) return { v, lab: lch(0.86, 0.075, 218), n: 0, notes: [0, 7, 12] };
     const conc = Math.min(1, 2.4 / n);
     let L = 0, a = 0, b = 0, C = 0, hx = 0, hy = 0, wc = 0;
     const buckets = new Set();
@@ -171,7 +171,7 @@ export function derive(v, mass = 1) {
     give: 0.32 + 2.0 * softRaw * (1 - 0.35 * coldN) + 0.35 * fluffRaw,
     bounce: clamp(0.12 + 0.62 * softRaw + 0.18 * up + 0.14 * fluffRaw - 0.3 * gooRaw - 0.25 * down, 0, 0.82),
     slip: coldN * (1 - 0.8 * gooRaw),
-    squat: 0.2 * down + 0.07 * hotN * gooRaw,
+    squat: 0.27 * down + 0.07 * hotN * gooRaw,
     melt: gooRaw * (0.35 + 0.65 * hotN),
     attract: sweet + 0.55 * bloom + 0.15 * glow,
     dance: song * (1 - 0.45 * down),

@@ -73,7 +73,7 @@ export class Liquid {
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.13,.05,uB.z),.75,max(foam,ice*.6));')
         .replace('#include <emissivemap_fragment>', `
         vec3 V=normalize(vViewPosition); float ndv=saturate(dot(normal,V)); vec3 sc=c/max(.15,max(c.r,max(c.g,c.b)));
-        vec3 ge=c*(.10+.22*uB.w*(1.-ndv)); ge+=sc*uA.x*(.35+.55*st)*(.85+.15*sin(uT*2.)); ge+=mix(vec3(1.,.25,.05),vec3(1.,.7,.2),st)*uA.w*smoothstep(.45,.85,vn(vec3(q*6.,uT*.7)))*.9;
+        vec3 ge=c*(.26+.22*uB.w*(1.-ndv)); ge+=sc*sc*uA.x*(.22+.5*st)*(.85+.15*sin(uT*2.)); ge+=mix(vec3(1.,.25,.05),vec3(1.,.7,.2),st)*uA.w*smoothstep(.45,.85,vn(vec3(q*6.,uT*.7)))*.9;
         vec3 id=floor(vec3(q*26.,1.)),o=h33(id); float d=length(fract(q*26.)-.5-.3*(o.xy-.5)); ge+=vec3(1.,.95,.8)*smoothstep(.3,0.,d)*pow(max(0.,sin(o.x*6.28+uT*(1.+3.*o.y))),12.)*step(.4,o.z)*uA.y*4.5;
         ge+=sc*uFl*(1.2-r)*1.4; totalEmissiveRadiance=ge;`);
     }; mat.customProgramCacheKey = () => 'liquid';
@@ -85,7 +85,7 @@ export class Liquid {
   height(x, y) { const f = this.f, r2 = x * x + y * y; return f.bil(f.h, f.I(x), f.I(y)) - this.dip * (1 - r2) * (1 - r2) * 1.4 + this.dip * 0.35 * r2 + this.dome * (1 - r2); }
   update(dt, t, D, potion, stirSp) {
     const f = this.f; this.dip = clamp((f.energy || 0) * 0.55, 0, 0.13); this.dome = D.softRaw * (0.035 + 0.025 * Math.sin(t * 5.2) * (0.6 + stirSp)) + D.fluff * 0.03;
-    f.spin = 0.55 + 0.25 * D.song * Math.sin(t * 2) + 0.4 * D.hotN; f.step(dt, D, potion.lab, 0.10 + stirSp * 0.9);
+    f.spin = 0.55 + 0.25 * D.song * Math.sin(t * 2) + 0.4 * D.hotN; f.step(dt, D, potion.lab, 0.38 + stirSp * 1.1);
     if (D.softRaw > 0.05 && Math.random() < dt * 3) f.dent((Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2, 0.3, 0.5 * D.softRaw);
     const px = this.px; for (let k = 0; k < N * N; k++) { px[k * 4] = f.L[k] * 255; px[k * 4 + 1] = clamp((f.A[k] * 2.2 + 0.5) * 255, 0, 255); px[k * 4 + 2] = clamp((f.B[k] * 2.2 + 0.5) * 255, 0, 255); px[k * 4 + 3] = 255; } this.tex.needsUpdate = true;
     const P = this.geo.attributes.position, Q = this.geo.attributes.normal, a = P.array, b = Q.array, e = 0.04; for (let i = 0; i < a.length; i += 3) { const x = a[i], y = a[i + 2]; a[i + 1] = this.height(x, y); const nx = (this.height(x - e, y) - this.height(x + e, y)) / (2 * e * R), nz = (this.height(x, y - e) - this.height(x, y + e)) / (2 * e * R), l = Math.hypot(nx, 1, nz); b[i] = nx / l; b[i + 1] = 1 / l; b[i + 2] = nz / l; } P.needsUpdate = Q.needsUpdate = true;

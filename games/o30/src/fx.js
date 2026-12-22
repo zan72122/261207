@@ -53,7 +53,7 @@ export class Post {
     this.mc = M(`uniform sampler2D b; uniform float bl,ex,night,t; 
       vec3 aces(vec3 x){ x=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*x; vec3 p=x*(x+.0245786)-.000090537,q=x*(.983729*x+.432951)+.238081; x=p/q; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*x,0.,1.); }
       void main(){ vec3 c=texture2D(a,v).rgb+texture2D(b,v).rgb*bl; vec2 q=v-.5; c*=mix(1.,.72,smoothstep(.35,.85,length(q*vec2(1.15,1.))));
-        c*=mix(vec3(1.),vec3(.86,.93,1.14),night); c=c*ex; vec3 m=aces(c); float l=dot(m,vec3(.3,.6,.1)); m=mix(vec3(l),m,1.14); m=mix(m,m+vec3(.018,.004,.03)*(1.-l),1.);
+        c*=mix(vec3(1.),vec3(.86,.93,1.14),night); c=c*ex; vec3 m=aces(c); float l=dot(m,vec3(.3,.6,.1)); m=max(mix(vec3(l),m,1.32),0.); m=m*m*(3.-2.*m)*.28+m*.72;
         m=pow(clamp(m,0.,1.),vec3(1./2.2)); m+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(m,1.); }`, { b: { value: null }, bl: { value: 0.5 }, ex: { value: 1.0 }, night: { value: 0 }, t: { value: 0 } });
   }
   size(w, h) { this.rt.setSize(w, h); let a = w, b = h; for (let i = 0; i < 6; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.L[i].setSize(a, b); if (i < 5) this.U[i].setSize(a, b); } }

@@ -1,6 +1,7 @@
 // 性質 → 見た目。すべての「もの」が、このただ1つのシェーダーを通る。
-import { MeshStandardMaterial, MeshLambertMaterial, MeshDepthMaterial, RGBADepthPacking, Vector4, Vector3, Color, DoubleSide, FrontSide, ShaderMaterial, InstancedBufferGeometry, InstancedBufferAttribute, BufferGeometry, BufferAttribute } from 'three';
+import { DataTexture, MeshStandardMaterial, MeshLambertMaterial, MeshDepthMaterial, RGBADepthPacking, Vector4, Vector3, Color, DoubleSide, FrontSide, ShaderMaterial, InstancedBufferGeometry, InstancedBufferAttribute, BufferGeometry, BufferAttribute } from 'three';
 
+const WHITE = new DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); WHITE.needsUpdate = true;
 export const NGL = 6; // 光る「もの」が周りを照らす数
 export const G = { // 全体で共有する値
   uT: { value: 0 }, uBeat: { value: 0 },
@@ -48,7 +49,7 @@ float frontK(vec3 p){ return 1.-smoothstep(uHit.w-.16,uHit.w,distance(p,uHit.xyz
 const COAT = /* glsl */`
 // 上から垂れてくる層（蜜・クリーム・雪）。長さは性質の強さ、形は共通
 float coatLen(vec3 p,float L,float f){ return L*(.3+.95*vn(vec3(p.x*f,L*1.7,p.z*f))); }
-float coat(float top,vec3 p,float L,float f){ return L<.004?0.:smoothstep(0.,.022,coatLen(p,L,f)-top); }
+float coat(float top,vec3 p,float L,float f){ if(L<.004||top>L*1.3+.03) return 0.; return smoothstep(0.,.022,coatLen(p,L,f)-top); }
 `;
 
 const VHEAD = NOISE + DEFORM + COAT + /* glsl */`
@@ -65,7 +66,7 @@ dP+=objectNormal*th*(coat(top,position,vB.z*.75,13.)*.9*smoothstep(0.,.2,vB.z)+c
 `;
 
 const FHEAD = NOISE + COAT + /* glsl */`
-uniform float uT,uBeat; uniform vec4 uHit,uKo,uPc,uLit; uniform vec4 uGp[${NGL}]; uniform vec3 uGc[${NGL}];
+uniform float uT,uBeat; uniform vec4 uHit,uKo,uPc,uLit,uDk; uniform sampler2D uDec; uniform vec4 uGp[${NGL}]; uniform vec3 uGc[${NGL}];
 varying vec3 vO,vON,vWp; varying vec4 vCol,vAux,vDet,vPa,vA,vB,vC; varying float vTop,vK;
 float gRough,gMetal,gGel,gFres; vec3 gEmit; float gAlpha,gBump;
 `;
@@ -73,23 +74,25 @@ float gRough,gMetal,gGel,gFres; vec3 gEmit; float gAlpha,gBump;
 export const LAYERS = /* glsl */`
 vec3 bodyColor(vec3 p,vec3 on,out float coatG,out float icing,out float snowM){
   vec3 c=vCol.rgb; float lum=dot(c,vec3(.3,.6,.1));
+  // 描いた柄（じゅうたん・ポット・水さし）
+  if(vDet.w>.02){ vec2 uv=uDk.x<.5?p.xz/uDk.yz+.5:vec2(atan(p.z,p.x)*.1591549+.5,(p.y-uDk.y)/uDk.z); vec4 d=texture2D(uDec,uv); c=mix(c,d.rgb*d.rgb/max(d.a,.001)/max(d.a,.001),d.a*smoothstep(.3,.7,vDet.w)); lum=dot(c,vec3(.3,.6,.1)); }
   // 木目・布目
-  float gr=vn(abs(on.y)>.6?p*vec3(5.,40.,46.):p*vec3(46.,5.,46.)); float gr2=vn(p*vec3(9.,3.,9.));
-  c*=mix(1.,.74+.36*gr+.16*gr2,vDet.x);
-  c*=mix(1.,.86+.24*vn(p*170.),vDet.y*.8);
+  if(vDet.x>.02){ float gy=smoothstep(.45,.8,abs(on.y)); float gr=mix(vn(p*vec3(46.,5.,46.)),vn(p*vec3(5.,40.,46.)),gy), gr2=vn(p*vec3(9.,3.,9.)); c*=mix(1.,.74+.36*gr+.16*gr2,vDet.x); }
+  if(vDet.y>.02) c*=mix(1.,.86+.24*vn(p*170.),vDet.y*.8);
   // 薬の色：もとの明るさの差を残して染める
-  vec3 pc=vPa.rgb*vPa.rgb; float a=vPa.a*(.72+.4*vn(p*uKo.w*5.+3.));
-  c=mix(c,pc*(.42+.95*sqrt(lum)),clamp(a,0.,.93));
-  vec3 rb=rainbow(dot(p,vec3(.35,.8,.3))*uKo.w*.9+uT*.06); c=mix(c,rb*(.45+.7*sqrt(lum)),clamp(vC.y*.95,0.,.9));
-  c=mix(c,mix(c*vec3(.75,.95,1.12)+vec3(.05,.14,.24),vec3(.72,.92,1.),.4*vn(p*24.*uKo.w)),vA.z*.62);
+  vec3 pc=vPa.rgb*vPa.rgb;
+  if(vPa.a>.01){ float a=vPa.a*(.72+.4*vn(p*uKo.w*5.+3.)); c=mix(c,pc*(.58+.85*sqrt(lum)),clamp(a,0.,.93)); }
+  if(vC.y>.01){ vec3 rb=rainbow(dot(p,vec3(.35,.8,.3))*uKo.w*.9+uT*.06); c=mix(c,rb*(.45+.7*sqrt(lum)),clamp(vC.y*.95,0.,.9)); }
+  if(vA.z>.01) c=mix(c,mix(c*vec3(.75,.95,1.12)+vec3(.05,.14,.24),vec3(.72,.92,1.),.4*vn(p*24.*uKo.w)),vA.z*.62);
+  if(vC.w>.02){ vec3 w=p*uKo.w; w+=.03*vec3(vn(w*31.),vn(w*29.+5.),vn(w*33.+9.)); float sp=vn(w*95.)*.5+vn(w.zxy*61.+3.)*.5, sp2=vn(w*17.+4.), cr=abs(vn(w*4.4)-.5); vec3 st=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.6)*(.78+.42*smoothstep(.3,.7,sp))*(.82+.3*sp2); st*=mix(.5,1.,smoothstep(.0,.022,cr)); c=mix(c,st,min(1.,vC.w*1.25)); }
   coatG=coat(vTop,p,vB.z*.75,13.)*smoothstep(0.,.12,vB.z);
   vec3 gc=mix(c*.4+pc*.75,pc*1.05,step(.02,vPa.a)); c=mix(c,gc,coatG*.92);
   icing=coat(vTop,p,vC.x*.17,17.);
-  vec3 ic=mix(vec3(1.,.93,.86),pc,.34*step(.05,vPa.a)); c=mix(c,ic,icing);
+  vec3 ic=mix(vec3(1.,.93,.86),pc,.22*step(.05,vPa.a)); c=mix(c,ic,icing);
   // 砂糖つぶ
-  vec3 q=p*30.*uKo.w, id=floor(q), o=h33(id); float d=length((fract(q)-.28-.44*o)*vec3(1.,1.,1.));
-  float dots=(1.-smoothstep(.17,.21,d))*step(.42,o.x)*icing*smoothstep(.1,.4,vC.x); c=mix(c,rainbow(o.y),dots);
-  snowM=max(coat(vTop,p,vA.z*.10,11.),smoothstep(.35,.75,on.y+.25*vn(p*20.)-.1)*vA.z); snowM*=smoothstep(.06,.3,vA.z);
+  if(icing>.01){ vec3 q=p*21.*uKo.w, id=floor(q), o=h33(id); float d=length((fract(q)-.28-.44*o)*vec3(1.,1.,1.));
+  float dots=(1.-smoothstep(.19,.23,d))*step(.3,o.x)*icing*smoothstep(.1,.4,vC.x); c=mix(c,rainbow(o.y)*rainbow(o.y),dots); }
+  snowM=0.; if(vA.z>.05){ snowM=max(coat(vTop,p,vA.z*.10,11.),smoothstep(.35,.75,on.y+.25*vn(p*20.)-.1)*vA.z); snowM*=smoothstep(.06,.3,vA.z); }
   c=mix(c,vec3(.86,.94,1.),snowM*.94);
   return c;
 }
@@ -100,7 +103,7 @@ vec3 cc=bodyColor(p,on,coatG,icing,snowM);
 vec3 pcol=mix(cc,vPa.rgb*vPa.rgb,smoothstep(0.,.3,vPa.a)*.75);
 float ao=vCol.a; diffuseColor.rgb=cc*mix(vec3(1.),mix(vec3(.42,.34,.52),vec3(1.),ao),.85);
 gGel=max(vDet.z,vB.w*.85); gMetal=vAux.y*(1.-max(coatG,max(icing,snowM)))*(1.-.6*vPa.a);
-gRough=vAux.x; gRough=mix(gRough,.16,vB.w*.8); gRough=mix(gRough,.1,vC.z); gRough=mix(gRough,.09,coatG); gRough=mix(gRough,.5,icing); gRough=mix(gRough,.18,vA.z*.4); gRough=mix(gRough,.85,snowM);
+gRough=mix(vAux.x,.82,min(1.,vC.w*1.2)); gMetal*=1.-min(1.,vC.w*1.2); gRough=mix(gRough,.16,vB.w*.8); gRough=mix(gRough,.1,vC.z); gRough=mix(gRough,.09,coatG); gRough=mix(gRough,.5,icing); gRough=mix(gRough,.18,vA.z*.4); gRough=mix(gRough,.85,snowM);
 gBump=(1.-coatG)*(1.-icing);
 `;
 const FNORM = /* glsl */`
@@ -117,8 +120,8 @@ float pulse=.82+.18*sin(uT*1.9+vO.y*3.);
 gEmit+=satc*vA.x*(.34+.5*(1.-ndv)+.3*gGel)*pulse*1.25;
 gEmit+=vCol.rgb*vCol.rgb*vAux.z*uLit.x*(1.+.12*sin(uT*9.+vO.y*20.)*uLit.y)*.62;
 // あたたかさ：下からゆらゆらと赤く
-float hy=clamp((vO.y-uKo.y*0.)*uLit.z,0.,1.); float em=vn(vec3(vO.x*7.*uKo.w,vO.y*6.*uKo.w-uT*1.1,vO.z*7.*uKo.w));
-gEmit+=mix(vec3(1.,.22,.05),vec3(1.,.62,.16),em)*vA.w*(1.-snowM)*(smoothstep(.95,.05,hy)*.75+.18)*(.35+em)*.95;
+if(vA.w>.01){ float hy=clamp(vO.y*uLit.z,0.,1.); float em=vn(vec3(vO.x*7.*uKo.w,vO.y*6.*uKo.w-uT*1.1,vO.z*7.*uKo.w));
+gEmit+=mix(vec3(1.,.13,.03),vec3(1.,.48,.10),em)*vA.w*(1.-snowM)*(smoothstep(1.05,.0,hy)*1.25+.22)*(.22+1.25*em*em)*1.15; }
 // きらきら：向きによって瞬く小さな粒
 if(vA.y>.02||snowM>.1){ float sp=0.; for(int i=0;i<2;i++){ vec3 q=vO*(i==0?44.:23.)*uKo.w+float(i)*7.; vec3 id=floor(q),o=h33(id); float d=length(fract(q)-.5-.3*(o-.5));
   float tw=pow(max(0.,sin(o.x*6.28+uT*(1.2+2.4*o.y)+dot(V,o-.5)*26.)),14.); sp+=smoothstep(.32,.0,d)*tw*step(.45,o.z)*(i==0?1.:1.5); }
@@ -154,12 +157,13 @@ function patch(sh, u, frag = true) {
       diffuseColor.a=clamp(mix(1.,.10+.75*gFres+.5*dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.5)),cl)+vAux.z*.3,0.,1.);
       outgoingLight+=diffuseColor.rgb*.12*cl;
       #endif
+      outgoingLight=clamp(outgoingLight,vec3(0.),vec3(5.)); // 縁に出る光の点を防ぐ
       #include <opaque_fragment>`);
 }
 
 export function thingUniforms() {
   const v = (...a) => ({ value: new Vector4(...a) });
-  return { uA0: v(), uA1: v(), uB0: v(), uB1: v(), uC0: v(), uC1: v(), uHit: v(0, 0, 0, 99), uSq: v(1, 0, 0, 0), uSw: v(0, 0, 1, 0), uRp: v(0, 0, 9, 0), uWag: v(0, 0, 0, 0), uKo: v(0, 1, 0.02, 1), uPc: v(1, 1, 1, 0), uLit: v(0, 0, 1, 0) };
+  return { uA0: v(), uA1: v(), uB0: v(), uB1: v(), uC0: v(), uC1: v(), uHit: v(0, 0, 0, 99), uSq: v(1, 0, 0, 0), uSw: v(0, 0, 1, 0), uRp: v(0, 0, 9, 0), uWag: v(0, 0, 0, 0), uKo: v(0, 1, 0.02, 1), uPc: v(1, 1, 1, 0), uLit: v(0, 0, 1, 0), uDk: v(0, 1, 1, 0), uDec: { value: WHITE } };
 }
 export function thingMaterial(u) {
   const m = new MeshStandardMaterial({ roughness: 0.6, metalness: 0 });
@@ -202,7 +206,7 @@ export function furMaterial(u, fu) {
       vec3 q=vO*uLit.w; vec3 id=floor(q),o=h33(id); float d=length(fract(q)-.5-.35*(o-.5));
       if(d>.62*(1.-vL*.82)*(.75+.5*o.x) || o.y<vL*.55 || (vB.y>.05&&o.z<vB.y*.75)) discard;
       vec3 on=normalize(vON); float cg,ic,sn; vec3 cc=bodyColor(vO,on,cg,ic,sn);
-      float ao=vCol.a; diffuseColor.rgb=cc*(.42+.72*vL)*(.88+.24*o.x)*mix(vec3(.5,.42,.6),vec3(1.),ao);`)
+      float ao=vCol.a; float shr=smoothstep(.05,.45,vB.x); diffuseColor.rgb=cc*mix(1.,.42+.72*vL,.25+.75*shr)*mix(1.,.88+.24*o.x,shr)*mix(vec3(.5,.42,.6),vec3(1.),ao);`)
       .replace('#include <emissivemap_fragment>', `
       vec3 V=normalize(vViewPosition); float ndv=saturate(dot(normal,V)); vec3 pcol=mix(cc,vPa.rgb*vPa.rgb,smoothstep(0.,.3,vPa.a)*.7); vec3 satc=pcol/max(.12,max(pcol.r,max(pcol.g,pcol.b)));
       vec3 ge=cc*(1.-ndv)*(1.-ndv)*.35*vL+satc*vA.x*(.25+.75*vL)*.9; ge+=mix(vec3(1.,.3,.08),vec3(1.,.7,.2),vL)*vA.w*.4*vL;
@@ -238,8 +242,8 @@ export function decorMaterial(u, du, kind) {
       .replace('#include <beginnormal_vertex>', DECO_V(kind)).replace('#include <begin_vertex>', 'vec3 transformed=dP;');
     sh.fragmentShader = sh.fragmentShader.replace(std, std + NOISE + 'uniform float uT; uniform vec4 uPc,uDc; varying vec4 vA,vB,vC,vS; varying vec3 vCol,vLp;')
       .replace('#include <color_fragment>', kind === 'flower' ? `
-        vec3 pet=mix(uDc.rgb,rainbow(vS.y),clamp(.42+vC.y,0.,1.)); pet=mix(pet,vec3(1.),.22+.25*vS.z); pet=mix(pet,vec3(.72,.92,1.),vA.z*.75);
-        diffuseColor.rgb=vCol.b>.9&&vCol.r>.9?pet*(.75+.4*length(vLp.xz)):vCol; float rr=vCol.b>.9?1.:0.;`
+        vec3 pet=mix(uDc.rgb,rainbow(vS.y),clamp(.42+vC.y,0.,1.)); pet=mix(pet*pet,vec3(1.),.05+.12*vS.z); pet=mix(pet,vec3(.72,.92,1.),vA.z*.75);
+        diffuseColor.rgb=vCol.b>.9&&vCol.r>.9?pet*(.62+.5*length(vLp.xz)):vCol; float rr=vCol.b>.9?1.:0.;`
         : kind === 'ice' ? 'diffuseColor.rgb=mix(vec3(.62,.86,1.),uDc.rgb,.22); diffuseColor.a=.78;' : 'diffuseColor.rgb=uDc.rgb;')
       .replace('#include <emissivemap_fragment>', `
         vec3 V=normalize(vViewPosition); float ndv=saturate(abs(dot(normal,V))); ${kind === 'flower' ? 'totalEmissiveRadiance=diffuseColor.rgb*(.12+vA.x*1.1)+vec3(1.,.6,.3)*vA.w*.12;' : 'totalEmissiveRadiance=diffuseColor.rgb*(.22+.5*pow(1.-ndv,2.)+vA.x*.9);'}

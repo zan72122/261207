@@ -1,11 +1,11 @@
 // 「もの」。家具も材料も床のしみも、全部この1つの型。
-import { Group, Mesh, SphereGeometry, TorusGeometry, MeshStandardMaterial, MeshBasicMaterial, Vector3, BufferAttribute, BufferGeometry, Color } from 'three';
-import { NA, I, vec, derive, pourInto, lab2lin, sat } from './rules.js';
+import { Group, Mesh, SphereGeometry, TorusGeometry, MeshStandardMaterial, MeshBasicMaterial, Vector3, BufferAttribute, BufferGeometry, Color, DataTexture, LinearFilter, RepeatWrapping, ClampToEdgeWrapping } from 'three';
+import { NA, I, vec, derive, pourInto, lab2lin, sat, hexLin } from './rules.js';
 import { thingUniforms, thingMaterial, depthMaterial, prepassMaterial, furGeometry, furMaterial, decorGeometry, decorMaterial, eyeMaterial } from './shader.js';
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, t) => a + (b - a) * t;
 const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-export const BOUNDS = { x: 3.35, z0: -2.35, z1: 0.75, ceil: 3.95 };
+export const BOUNDS = { x: 3.35, z0: -2.35, z1: -0.25, ceil: 3.95 };
 const eyeG = new SphereGeometry(1, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2); eyeG.rotateX(Math.PI / 2); // 前を向いた半球
 const smileG = new TorusGeometry(1, 0.17, 8, 20, Math.PI * 0.8); smileG.rotateZ(Math.PI * 1.1);
 const cheekG = new SphereGeometry(1, 14, 10);
@@ -14,6 +14,13 @@ const cheekM = new MeshBasicMaterial({ color: new Color(1.0, 0.42, 0.5), transpa
 let SEED = 1;
 const rnd = () => { SEED = (SEED * 16807) % 2147483647; return SEED / 2147483647; };
 
+const DEC = {};
+function decal(id, D) { // 柄を1枚の絵に描く（色は平方根で持ち、アルファを掛けておく）
+  if (DEC[id]) return DEC[id]; const xz = D.mode === 'xz', w = xz ? 640 : 512, h = xz ? Math.round((640 * D.h) / D.w) : 160, a = new Uint8Array(w * h * 4), ss2 = 3;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let r = 0, g = 0, b = 0, n = 0; for (let q = 0; q < ss2 * ss2; q++) { const u = (i + ((q % ss2) + 0.5) / ss2) / w, v = (j + (Math.floor(q / ss2) + 0.5) / ss2) / h, c = xz ? D.f((u - 0.5) * D.w, (v - 0.5) * D.h) : D.f((u - 0.5) * Math.PI * 2, D.y0 + v * (D.y1 - D.y0)); if (!c) continue; const l = DC[c] || (DC[c] = hexLin(c).map(Math.sqrt)); r += l[0]; g += l[1]; b += l[2]; n++; } const k = (j * w + i) * 4, m = 255 / (ss2 * ss2); a[k] = r * m; a[k + 1] = g * m; a[k + 2] = b * m; a[k + 3] = n * m; }
+  const t = new DataTexture(a, w, h); t.minFilter = t.magFilter = LinearFilter; t.wrapS = xz ? ClampToEdgeWrapping : RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; return (DEC[id] = t);
+}
+const DC = {};
 // 表面から均等に点を選ぶ（花・氷・しずくが生える場所）
 export function anchorsOf(geo, n, ok) {
   const P = geo.attributes.position.array, N = geo.attributes.normal.array, W = geo.attributes.aux.array, T = geo.attributes.top.array, m = P.length / 3;
@@ -53,7 +60,8 @@ export class Thing {
     // 材料がもともと持つ性質は最初から見た目に出ている
     this.natU(); this.vs.fill(0); this.dirty = true; this.D = derive(this.nat, this.mass); this.root.position.copy(this.pos);
     if (def.glassy) this.nat[I.clear] += def.glassy;
-    this.gl = 0; this.voice = def.voice || ['soft', 5];
+    if (def.dec) { const D = def.dec; this.u.uDec.value = decal(id, D); if (D.mode === 'xz') this.u.uDk.value.set(0, D.w, D.h, 0); else this.u.uDk.value.set(1, D.y0, D.y1 - D.y0, 0); }
+    this.voice = def.voice || ['soft', 5];
   }
   natU() { const n = this.nat; this.setU(0, n); this.setU(1, n); }
   // 性質 → シェーダーの数値
@@ -61,7 +69,7 @@ export class Thing {
     const d = derive(v, this.mass), u = this.u, s = k ? '1' : '0';
     u['uA' + s].value.set(d.glow, d.sparkle, d.cold, d.hot);
     u['uB' + s].value.set(Math.max(d.fluff, (this.def.fur || 0)), d.clear, d.goo, d.soft);
-    u['uC' + s].value.set(d.sweet, d.rain, 0, 0); return d;
+    u['uC' + s].value.set(d.sweet, d.rain, 0, d.down); return d;
   }
   get total() { const a = new Float32Array(NA); for (let i = 0; i < NA; i++) a[i] = this.v[i] + this.nat[i]; return a; }
   // いまの見た目を「古い状態」に焼き、当たった所から新しい状態が広がる
@@ -100,7 +108,7 @@ export class Thing {
     const big = clamp(this.maxR * 40, 14, 64) | 0, n = kind === 'flower' ? big : kind === 'ice' ? (big * 0.7) | 0 : (big * 0.6) | 0;
     const a = anchorsOf(this.geo, n, kind === 'flower' ? (x, y, z, t) => y > -0.35 && z > -0.5 : kind === 'ice' ? (x, y, z) => y > -0.2 && z > -0.6 : (x, y, z, t) => y < 0.05 && z > -0.5);
     const v = (...q) => ({ value: { x: q[0], y: q[1], z: q[2], w: q[3], isVector4: true } });
-    const s = clamp(this.maxR * 0.13, 0.022, 0.085) * (kind === 'flower' ? 1 : kind === 'ice' ? 0.8 : 0.62);
+    const s = clamp(this.maxR * 0.13, 0.022, 0.085) * (kind === 'flower' ? 1.45 : kind === 'ice' ? 0.8 : 0.62);
     const du = { uDe: v(0, 0, s, 1), uDe2: v(this.u.uKo.value.z, 1, 0, 0), uDc: v(1, 1, 1, 1) };
     const m = new Mesh(decorGeometry(this.kit.deco[kind], a, n), decorMaterial(this.u, du, kind)); m.frustumCulled = false; m.castShadow = false; this.root.add(m);
     return (this.deco[kind] = { m, du, k: 0 });
@@ -210,7 +218,7 @@ export class Thing {
     const a = D.alive, g = this.k; this.hopT -= dt * D.hopRate;
     if (this.kind !== 'ing' && !this.def.fixed && (!this.goal || this.goalT < 0)) { // 行き先：甘いもの・光るもの・ともだち、または気まぐれ
       this.goalT = 3 + rnd() * 5; const f = W.attractor(this); const r = this.def.creature ? 2.4 : 1.1; this.goal = f && rnd() < 0.6 ? { x: f.pos.x + (rnd() - 0.5) * 0.9, z: f.pos.z + 0.35 + rnd() * 0.3 } : { x: this.home.x + (rnd() - 0.5) * 2 * r, z: this.home.z + (rnd() - 0.5) * r };
-      this.goal.x = clamp(this.goal.x, -2.9, 2.9); this.goal.z = clamp(this.goal.z, -1.9, 0.7);
+      this.goal.x = clamp(this.goal.x, -2.9, 2.9); this.goal.z = clamp(this.goal.z, -1.9, -0.3);
     }
     this.goalT -= dt; const G = this.goal, dx = G ? G.x - this.pos.x : 0, dz = G ? G.z - this.pos.z : 0, l = Math.hypot(dx, dz);
     if (G && l > 0.25) this.goalYaw = this.yaw + Math.atan2(Math.sin(clamp(Math.atan2(dx, dz), -1.2, 1.2) - this.yaw), Math.cos(clamp(Math.atan2(dx, dz), -1.2, 1.2) - this.yaw)); else this.goalYaw = this.hyaw * 0.4;

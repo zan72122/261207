@@ -7,6 +7,7 @@ import { G, NGL } from './shader.js';
 import { Liquid, R as POTR } from './pot.js';
 import { Particles, Butterflies, Post, T } from './fx.js';
 import { Room, occ, NOCC, skyU, skyMaterial, RX, ZB } from './room.js';
+import { potGeo, ladleGeo, standGeo } from './solid.js';
 import { Sound, scale as pentaNote } from './audio.js';
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, t) => a + (b - a) * t, rnd = Math.random;
@@ -44,10 +45,10 @@ const bar = k => { const e = document.getElementById('lv'); if (e) e.style.trans
 
 // 材料のならび（左右に8個ずつ、2段）
 const ORDER = [['feather', 'jelly', 'honey', 'star'], ['strawberry', 'flower', 'pompom', 'egg'], ['moon', 'bell', 'mushroom', 'pea'], ['flame', 'snow', 'marble', 'stone']];
-const TIER = [{ y: 1.0, z: 2.12, x0: 1.27, dx: 0.40 }, { y: 0.80, z: 2.72, x0: 1.22, dx: 0.345 }];
+const TIER = [{ y: 1.0, z: 2.12, x0: 1.22, dx: 0.372 }, { y: 0.80, z: 2.72, x0: 1.18, dx: 0.322 }];
 const LAYOUT = {
-  shelf: [[-2.62, 0, -2.36], 0.16], window: [[-0.38, 1.72, ZB + 0.07], 0], garland: [[-0.38, 3.36, ZB + 0.06], 0], clock: [[1.12, 0, -2.42], -0.06], stove: [[2.78, 0, -2.12], -0.3], broom: [[1.86, 0, -2.42], 0.1], lamp: [[-1.52, 0, -2.0], 0],
-  rug: [[-0.35, 0, -0.72], 0], table: [[1.72, 0, -0.92], 0], teapot: [[1.52, 0.8, -0.95], -0.5], cup: [[1.98, 0.8, -0.68], 0.4], chair: [[0.42, 0, -1.3], -0.25], cat: [[-0.55, 0, -0.42], 0.1], unicorn: [[2.92, 0, -0.5], -0.55], plant: [[-3.18, 0, -1.05], 0.3], pumpkin: [[-1.9, 0, -0.75], 0.25]
+  shelf: [[-2.62, 0, -2.36], 0.16], window: [[-0.38, 1.6, ZB + 0.07], 0], garland: [[-0.38, 3.13, ZB + 0.09], 0], clock: [[1.12, 0, -2.42], -0.06], stove: [[2.85, 0, -2.2], -0.3], broom: [[1.86, 0, -2.42], 0.1], lamp: [[-1.52, 0, -2.0], 0],
+  rug: [[-0.35, 0, -0.85], 0], table: [[1.62, 0, -1.2], 0], teapot: [[1.42, 0.8, -1.22], -0.5], cup: [[1.88, 0.8, -0.98], 0.4], chair: [[0.42, 0, -1.3], -0.25], cat: [[-0.5, 0, -0.75], 0.1], unicorn: [[2.75, 0, -0.95], -0.5], plant: [[-3.1, 0, -1.3], 0.3], pumpkin: [[-1.95, 0, -0.85], 0.25]
 };
 const NAT = { cat: { alive: 0.55 } };
 const WAG = { cat: [0.13, 2.1], clock: [0.13, Math.PI], window: [0.06, 1.1], plant: [0.12, 1.2], garland: [0.1, 1.5], unicorn: [0.06, 1.7] };
@@ -66,15 +67,16 @@ function buildWorld() {
   for (const id in LAYOUT) { const d = { ...THINGS[id], nat: NAT[id], wag: WAG[id] }, t = new Thing(id, d, GEO['thing/' + id], kit, { pos: LAYOUT[id][0], yaw: LAYOUT[id][1] }); t.pts = anchorsOf(t.geo, 26, () => true).p; things.push(t); byId[id] = t; scene.add(t.root); }
   { const w = byId.window, g = new CircleGeometry(1, 4).toNonIndexed(); const n = 18, P = [], X = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) P.push(-0.61 + (i / n) * 1.22, 0.12 + (j / n) * 1.24, -0.005); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = j * (n + 1) + i; X.push(k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1); } const q = new BufferGeometry(); q.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); q.setIndex(X); const m = new Mesh(q, skyMaterial(w.u)); m.frustumCulled = false; w.root.add(m); }
   // 台
-  for (const s of [-1, 1]) for (const [k, T0] of TIER.entries()) { const t = new Thing('stand', { mass: 9 }, GEO['st/stand'], kit, { size: 1 }); t.root.position.set(s * (T0.x0 + T0.dx * 1.5 + 0.13), T0.y - 0.06, T0.z + 0.02); t.root.rotation.y = -s * 0.10; t.u.uKo.value.w = 0.6; scene.add(t.root); }
-  ORDER.forEach((row, r) => { const s = r < 2 ? -1 : 1, T0 = TIER[r % 2]; row.forEach((id, i) => { const c = s < 0 ? 3 - i : i, d = ING.find(x => x.id === id), m = { ...INGM[id], mass: 0.25, r: 0.14, v: d.v, lab: d.lab, wag: [0.18, id === 'flame' ? 5 : 2] }; const x = s * (T0.x0 + T0.dx * c), nat = vec(d.v); if (id === 'marble') nat[I.clear] = 0.25; if (id === 'mushroom') nat[I.big] = 0.3; if (id === 'pea') nat[I.small] = 0.35; if (id === 'stone') nat[I.heavy] = 0.6; if (id === 'moon' || id === 'star') nat[I.glow] = 0.55; if (id === 'strawberry') nat[I.sweet] = 0; if (id === 'honey') nat[I.goo] = 0; if (id === 'flower') nat[I.bloom] = 0; if (id === 'snow') nat[I.cold] = 0.35; if (id === 'flame') nat[I.hot] = 0.7;
+  const SG = standGeo();
+  for (const s of [-1, 1]) for (const [k, T0] of TIER.entries()) { const t = new Thing('stand', { mass: 9 }, SG, kit, { size: 1 }); t.root.position.set(s * (T0.x0 + T0.dx * 1.5 + 0.13), T0.y - 0.06, T0.z + 0.02); t.root.rotation.y = -s * 0.10; t.u.uKo.value.w = 0.6; scene.add(t.root); }
+  ORDER.forEach((row, r) => { const s = r < 2 ? -1 : 1, T0 = TIER[r % 2]; row.forEach((id, i) => { const c = s < 0 ? 3 - i : i, d = ING.find(x => x.id === id), m = { ...INGM[id], mass: 0.25, r: 0.14, v: d.v, lab: d.lab, wag: [0.18, id === 'flame' ? 5 : 2] }; const x = s * (T0.x0 + T0.dx * c), nat = vec(d.v); if (id === 'marble') nat[I.clear] = 0.25; if (id === 'mushroom') nat[I.big] = 0.3; if (id === 'pea') nat[I.small] = 0.35; if (id === 'stone') nat[I.heavy] = 0.6; if (id === 'moon' || id === 'star') nat[I.glow] = 0.4; if (id === 'strawberry') nat[I.sweet] = 0; if (id === 'honey') nat[I.goo] = 0; if (id === 'flower') nat[I.bloom] = 0; if (id === 'snow') nat[I.cold] = 0.35; if (id === 'flame') nat[I.hot] = 0.7;
     const t = new Thing(id, m, GEO['ing/' + id], kit, { kind: 'ing', nat, motion: 0.16, size: [1.08, 0.98][r % 2], pos: [x, T0.y, T0.z - Math.abs(x) * 0.0 + (Math.abs(x) - 1.9) * 0.10], yaw: -x * 0.16, furF: id === 'pompom' ? 120 : undefined }); t.ing = d; t.pts = anchorsOf(t.geo, 8, () => true).p; ings.push(t); byId[id] = t; scene.add(t.root); if (id === 'pompom') t.def.furLen = 0.05; }); });
-  { const t = new Thing('jug', { ...INGM.jug, mass: 0.4, r: 0.18, v: {}, lab: lch(0.86, 0.045, 220) }, GEO['ing/jug'], kit, { kind: 'ing', motion: 0.2, size: 1.15, pos: [-0.98, 0.62, 3.2], yaw: 0.2 }); t.jug = true; t.pts = anchorsOf(t.geo, 8, () => true).p; ings.push(t); byId.jug = t; scene.add(t.root); }
+  { const t = new Thing('jug', { ...INGM.jug, mass: 0.4, r: 0.18, v: {}, lab: lch(0.86, 0.075, 218) }, GEO['ing/jug'], kit, { kind: 'ing', motion: 0.2, size: 1.15, pos: [-0.98, 0.62, 3.2], yaw: 0.2 }); t.jug = true; t.pts = anchorsOf(t.geo, 8, () => true).p; ings.push(t); byId.jug = t; scene.add(t.root); }
   // なべも「もの」。中の薬の性質が、少しだけ体にうつる
-  pot = new Thing('pot', { mass: 3, r: 0.9, fixed: 'floor', piv: -0.98, face: { p: [0, -0.13, 0.885], s: 0.12, gap: 0.2 }, coat: 0.3 }, GEO['st/pot'], kit, { kind: 'pot', pos: [POT.x, POT.y, POT.z] }); pot.H = 1.05; pot.u.uSw.value.z = 1.05; scene.add(pot.root); byId.pot = pot;
+  pot = new Thing('pot', { mass: 3, r: 0.9, fixed: 'floor', piv: -0.98, face: { p: [0, -0.13, 0.885], s: 0.12, gap: 0.2 }, coat: 0.3 }, potGeo(), kit, { kind: 'pot', pos: [POT.x, POT.y, POT.z], motion: 0.09 }); pot.H = 1.05; pot.u.uSw.value.z = 1.05; scene.add(pot.root); byId.pot = pot;
   liquid = new Liquid(kit); liquid.g.position.y = LIQ - 0.045; pot.root.add(liquid.g); liquid.f.fill(potion.lab);
-  liquid.onPop = (x, y, r) => { if (rnd() < 0.55) snd.bubble(PD); const w = potW(x, y), c = lab2lin(liquid.f.at(x, y)); fx.emit({ type: T.bubble, x: w.x, y: w.y, z: w.z, vy: 0.35 + 0.5 * PD.up, s: r * 0.7, s1: r * 1.6, life: 0.35, c: [c[0] + 0.3, c[1] + 0.3, c[2] + 0.3], a: 0.8 }); if (rnd() < 0.4 + PD.steam + PD.hotN) fx.emit({ type: T.puff, x: w.x, y: w.y + 0.1, z: w.z, vy: 0.45, s: 0.1, s1: 0.42, life: 1.8, c: [0.6 + c[0] * 0.4, 0.6 + c[1] * 0.4, 0.62 + c[2] * 0.4], a: 0.22, sway: 0.1 }); bubbleExtra(w, c); };
-  ladle = new Thing('ladle', { mass: 0.3 }, GEO['st/ladle'], kit, { kind: 'tool', size: 1 }); ladleG = ladle.root; scene.add(ladleG);
+  liquid.onPop = (x, y, r) => { if (rnd() < 0.55) snd.bubble(PD); const w = potW(x, y), c = lab2lin(liquid.f.at(x, y)); fx.emit({ type: T.bubble, x: w.x, y: w.y, z: w.z, vy: 0.35 + 0.5 * PD.up, s: r * 0.7, s1: r * 1.6, life: 0.35, c: [c[0] + 0.3, c[1] + 0.3, c[2] + 0.3], a: 0.8 }); if (rnd() < 0.4 + PD.steam + PD.hotN) fx.emit({ type: T.puff, x: w.x, y: w.y + 0.1, z: w.z, vy: 0.45, s: 0.07, s1: 0.26, life: 1.5, c: [0.6 + c[0] * 0.4, 0.6 + c[1] * 0.4, 0.62 + c[2] * 0.4], a: 0.15, sway: 0.1 }); bubbleExtra(w, c); };
+  ladle = new Thing('ladle', { mass: 0.3 }, ladleGeo(), kit, { kind: 'tool', size: 1 }); ladleG = ladle.root; scene.add(ladleG);
   for (let i = 0; i < 5; i++) { const t = new Thing('blob', { mass: 0.2, face: { p: [0, 0.02, 0.12], s: 0.03, gap: 0.05 } }, splatGeometry(GEO['st/blob']), kit, { kind: 'blob', motion: 0.3 }); t.hide = true; t.root.visible = false; t.busy = false; scene.add(t.root); blobs.push(t); }
   scoop = blobs.pop();
   wisp = new Group(); const wg = flies.b[0], wm = new MeshBasicMaterial({ color: new Color(2.4, 2.1, 1.2) }); wisp.add(new Mesh(new SphereGeometry(0.045, 14, 10), wm)); const wingM = new MeshStandardMaterial({ color: '#fff6d8', transparent: true, opacity: 0.75, side: 2, emissive: '#ffe9a8', emissiveIntensity: 0.6 }); wisp.wings = [-1, 1].map(s => { const m = new Mesh(wg.l.geometry, wingM); m.scale.set(s * 0.12, 0.12, 0.12); wisp.add(m); return m; }); wisp.position.set(1.4, 2.4, 0.8); scene.add(wisp);
@@ -85,7 +87,7 @@ const potW = (x, y, o = V()) => o.set(x * POTR, LIQ - 0.045 + liquid.height(x, y
 // ---------- なべ ----------
 function refresh() {
   potion = brew.potion(); PD = derive(potion.v); if (!pot) return;
-  const k = { light: 0.35, heavy: 0.4, soft: 0.55, big: 0.22, small: 0.3, song: 0.9, alive: 1, cold: 0.35, hot: 0.3, glow: 0.12 }; for (let i = 0; i < NA; i++) pot.v[i] = potion.v[i] * (k[AX[i]] || 0); pot.setU(1, pot.v); pot.dirty = true; save();
+  const k = { light: 0.35, heavy: 0.4, soft: 0.55, big: 0.22, small: 0.3, song: 0.9, alive: 1, cold: 0.35, hot: 0.08, glow: 0.12 }; for (let i = 0; i < NA; i++) pot.v[i] = potion.v[i] * (k[AX[i]] || 0); pot.setU(1, pot.v); pot.dirty = true; save();
 }
 function enterPot(v, lab, note, x = (rnd() - 0.5) * 0.7, y = (rnd() - 0.5) * 0.5 + 0.1, w = 1, big = 1) {
   brew.add(v, lab, w, note); refresh(); const f = liquid.f; f.dye(x, y, 0.42 * big, lab); f.burst(x, y, 0.45, 2.4); f.dent(x, y, 0.24, -4.5 * big); f.force(0.45, 0, 0.5, 0, 1.6); f.force(-0.45, 0, 0.5, 0, -1.6); liquid.flash = 1; pot.sv -= 1.4 * big; pot.bvx += (rnd() - 0.5) * 2;
@@ -207,7 +209,7 @@ function pickRoom(x, y) {
   if (!best || best.def.flat || best.r > 0.45 || best.kind === 'splat') for (const t of things) { if (t.busy || t.hide || t.def.flat || (t.r > 0.4 && !t.def.wide && best)) continue; const e = scrDist(t, x, y) + (best ? 14 * unit : 0); if (e < 34 * unit && e < bd) { bd = e; best = t; } }
   if (best) { const h = hits.find(q => q[0] === best); const p = h ? h[1].point.clone() : nearPt(best, x, y); return { thing: best, hit: p }; }
   const o = ray.ray, C = []; const hit = (n, c, nm, f) => { const p = o.intersectPlane(new Plane(n, c), V()); if (p && f(p)) C.push({ p, n: nm, d: p.distanceTo(cam.position) }); }; hit(V(0, 1, 0), 0, 'floor', p => p.z > ZB); hit(V(0, 0, 1), -ZB, 'back', p => Math.abs(p.x) < RX && p.y > 0); hit(V(1, 0, 0), RX, 'left', p => p.z > ZB && p.y > 0); hit(V(-1, 0, 0), RX, 'right', p => p.z > ZB && p.y > 0); C.sort((a, b) => a.d - b.d); const s = C[0] || { p: V(0, 0, 0), n: 'floor' };
-  if (s.n === 'floor') { s.p.z = clamp(s.p.z, -2.2, 0.95); s.p.x = clamp(s.p.x, -3.3, 3.3); s.p.y = 0.004; } else { s.p.y = clamp(s.p.y, 0.25, 4.05); if (s.n === 'back') { s.p.x = clamp(s.p.x, -3.4, 3.4); s.p.z += 0.015; } else { s.p.z = clamp(s.p.z, -2.4, 1.2); s.p.x += s.n === 'left' ? 0.015 : -0.015; } } return s;
+  if (s.n === 'floor') { s.p.z = clamp(s.p.z, -2.2, 0.1); s.p.x = clamp(s.p.x, -3.3, 3.3); s.p.y = 0.004; } else { s.p.y = clamp(s.p.y, 0.25, 4.05); if (s.n === 'back') { s.p.x = clamp(s.p.x, -3.4, 3.4); s.p.z += 0.015; } else { s.p.z = clamp(s.p.z, -2.4, 1.2); s.p.x += s.n === 'left' ? 0.015 : -0.015; } } return s;
 }
 function nearPt(t, x, y) { let d = 1e9, b = V(); for (let i = 0; i < t.pts.length; i += 3) { t.root.localToWorld(PW.set(t.pts[i], t.pts[i + 1], t.pts[i + 2])); const w = PW.clone(), s = toScr(PW), e = Math.hypot(s.x - x, s.y - y) + w.distanceTo(cam.position) * 8; if (e < d) { d = e; b = w; } } return b; }
 function planePt(x, y, z) { setRay(x, y); const o = ray.ray, p = o.intersectPlane(new Plane(V(0, 0, 1), -z), V()) || V(); if (p.y < 0.02) { const f = o.intersectPlane(new Plane(V(0, 1, 0), 0), V()); if (f) return f; } return p; }
@@ -230,7 +232,7 @@ function up(id, x, y, cancel) {
   const p = ptr.get(id); if (!p) return; ptr.delete(id); idle = 0; snd.unlock();
   if (p.m === 'ing') useIngredient(p.o); else if (p.m === 'stir') { if (stirP === p) stirP = null; }
   else if (p.m === 'ladle') { carry = null; scoop.hide = true; scoop.root.visible = false; if (cancel) return; const r = pickRoom(x, y); throwPotion(r, scoop.pos.clone()); }
-  else if (p.m === 'room') { const t = p.tg.thing; if (p.grab && t) { const held = t.held; t.held = null; if (inMouth(x, y, 1.1) || (held && onPot(x, y) && y < mouth.y + mouth.ry * 2)) { if (!(t.def.fixed && t.D.mass > 2)) return dunk(t); } if (!t.def.fixed) { t.vel.clampLength(0, 3.2); t.vel.z = clamp(t.vel.z, -1, 1); t.home.x = clamp(t.pos.x + t.vel.x * 0.25, -3, 3); t.home.z = clamp(t.pos.z, -2.0, 0.55); t.home.y = 0; } save(); return; } if (!cancel) throwPotion(p.tg.thing ? p.tg : p.mv > 24 * unit ? pickRoom(x, y) : p.tg); }
+  else if (p.m === 'room') { const t = p.tg.thing; if (p.grab && t) { const held = t.held; t.held = null; if (inMouth(x, y, 1.1) || (held && onPot(x, y) && y < mouth.y + mouth.ry * 2)) { if (!(t.def.fixed && t.D.mass > 2)) return dunk(t); } if (!t.def.fixed) { t.vel.clampLength(0, 3.2); t.vel.z = clamp(t.vel.z, -1, 1); t.home.x = clamp(t.pos.x + t.vel.x * 0.25, -3, 3); t.home.z = clamp(t.pos.z, -2.0, -0.35); t.home.y = 0; } save(); return; } if (!cancel) throwPotion(p.tg.thing ? p.tg : p.mv > 24 * unit ? pickRoom(x, y) : p.tg); }
 }
 function stirMove(a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 1e-4) return; const n = Math.ceil(l / 0.1); for (let i = 0; i < n; i++) liquid.f.force(a[0] + dx * (i / n), a[1] + dy * (i / n), 0.26, (dx / n) * 16, (dy / n) * 16); liquid.f.dent(b[0], b[1], 0.16, -l * 9); stirSp = Math.min(1.6, stirSp + l * 1.1); stirA += l; if (stirA > 0.55) { stirA = 0; const N = potion.notes; if (snd.ok) snd.tone(261.63 * 2 * Math.pow(2, N[stirN % N.length] / 12) * PD.voice.pitch, snd.now, { type: 'triangle', g: 0.09, d: 0.5 * PD.voice.len, wob: PD.voice.wob, gl: PD.voice.gliss * 0.3, rv: 0.6, lp: PD.voice.muffle > 0.1 ? 1800 : 0 }); stirN++; } }
 let stirA = 0, stirN = 0;
@@ -256,7 +258,7 @@ function step(dt) {
   vt += dt; kit.t = vt; G.uT.value = vt; idle += dt; elapsed += dt; if (ptr.size) idle = 0; W.beat = snd.ok && snd.c.state === 'running' ? (snd.step - Math.max(0, snd.next - snd.now) / (30 / snd.bpm)) / 2 : vt * snd.bpm / 60; G.uBeat.value = W.beat;
   for (let i = later.length - 1; i >= 0; i--) { const q = later[i]; q.t -= dt; if (q.t <= 0) { later.splice(i, 1); q.f(); } }
   // 昼 → 夕 → 夜 → 朝（約5分でひとめぐり）
-  tod = (tod + dt / 300) % 1; const a = 0.5 - 0.5 * Math.cos(tod * Math.PI * 2); night = clamp((a - 0.22) / 0.62, 0, 1); night = night * night * (3 - 2 * night); room.light(night); post.mc.uniforms.night.value = night * 0.8; post.mc.uniforms.ex.value = 1.0 + 0.10 * night; kit.eyeL = 0.95 - 0.12 * night; { const w = byId.window, D = w.D, U = skyU.uW.value; skyU.uDay.value = night; U[0].set(D.glow, D.sparkle, D.cold, D.hot); U[1].set(D.fluff, D.clear, Math.min(1, D.goo), D.soft); U[2].set(D.sweet, D.rain, D.bloom, D.song); U[3].set(D.up, D.down, D.alive, D.scale - 1); skyU.uPcol.value.setRGB(...(w.magic ? w.colr : [0.6, 0.6, 0.6])); }
+  tod = (tod + dt / 300) % 1; const a = 0.5 - 0.5 * Math.cos(tod * Math.PI * 2); night = clamp((a - 0.22) / 0.62, 0, 1); night = night * night * (3 - 2 * night); room.light(night); post.mc.uniforms.night.value = night * 0.8; post.mc.uniforms.ex.value = 1.16 + 0.16 * night; kit.eyeL = 0.95 - 0.12 * night; byId.lamp.u.uLit.value.x = 1.3 + 1.5 * night; byId.stove.u.uLit.value.x = 1.4 + 0.5 * night; { const w = byId.window, D = w.D, U = skyU.uW.value; skyU.uDay.value = night; U[0].set(D.glow, D.sparkle, D.cold, D.hot); U[1].set(D.fluff, D.clear, Math.min(1, D.goo), D.soft); U[2].set(D.sweet, D.rain, D.bloom, D.song); U[3].set(D.up, D.down, D.alive, D.scale - 1); skyU.uPcol.value.setRGB(...(w.magic ? w.colr : [0.6, 0.6, 0.6])); }
   // ゆびの先を目で追う
   let lk = null; for (const p of ptr.values()) lk = p; if (lk) { setRay(lk.x, lk.y); ray.ray.at(4.6, PW); W.look.lerp(PW, Math.min(1, dt * 10)); } else W.look.lerp(PW.copy(wisp.position), Math.min(1, dt * 3));
   singers = 0; for (const L of [things, splats]) for (const t of L) if (t.D.dance > 0.05) singers++;
@@ -273,12 +275,12 @@ const LP = V(0.3, 1, 2.4), LQ = { rz: -0.35, ry: 0 };
 function ladleStep(dt) {
   ladleFl = Math.max(0, ladleFl - dt * 2.4); const k = 1 - Math.exp(-dt * 14); let rz = -0.42;
   if (carry) { const p = planePt(carry.x, carry.y - 10 * unit, 2.1); p.z = clamp(2.5 - (POT.y + 1.2 - p.y) * 0, -1, 2.4); LP.lerp(planePt(carry.x, carry.y - 8 * unit, 2.0), 1 - Math.exp(-dt * 20)); rz = -0.55; scoop.pos.set(LP.x, LP.y + 0.01, LP.z); scoop.size = 0.8; scoop.vel.set(0, 0, 0); scoop.fly = { from: scoop.pos, to: scoop.pos, t: 0, T: 1e9, h: 0, s0: 1, s1: 1, sc: 1, spin: 0, y0: 0 }; scoop.step(dt, W); aura(scoop, dt, 5); if (chance(5, dt)) fx.emit({ type: T.drop, x: LP.x, y: LP.y - 0.1, z: LP.z, g: 5, s: 0.018, life: 0.9, c: drip(scoop.colr), add: 0.2 + 0.6 * PD.glow }); }
-  else { let u, v; if (stirP && stirP.uv) [u, v] = stirP.uv; else { const q = vt * 0.85 * (1 - 0.4 * Math.min(1, PD.visc)); u = Math.cos(q) * 0.42; v = Math.sin(q) * 0.36; if (!stirP) liquid.f.force(u, v, 0.2, -Math.sin(q) * dt * 3, Math.cos(q) * dt * 3); } const p = potW(u, v); p.y -= 0.02 - ladleFl * 0.55; LP.lerp(p, k); rz = -0.42 - u * 0.25 - ladleFl * 0.5; }
+  else { let u, v; if (stirP && stirP.uv) [u, v] = stirP.uv; else { const q = vt * 0.85 * (1 - 0.4 * Math.min(1, PD.visc)); u = Math.cos(q) * 0.42; v = Math.sin(q) * 0.36; if (!stirP) liquid.f.force(u, v, 0.2, -Math.sin(q) * dt * 3, Math.cos(q) * dt * 3); } const p = potW(u, v); p.y += 0.035 + ladleFl * 0.55; LP.lerp(p, k); rz = -0.42 - u * 0.25 - ladleFl * 0.5; }
   LQ.rz += (rz - LQ.rz) * k; ladleG.position.copy(LP); ladleG.rotation.set(0.12, LQ.ry, LQ.rz);
 }
 // ---------- カメラ ----------
 function placeCam() { const s = camK.shake, asp = vw / vh; const f = asp < 1.333 ? 2 * Math.atan(Math.tan((CAM.f * Math.PI) / 360) * (1.333 / asp)) * 57.2958 : CAM.f; if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatrix(); } cam.position.set(Math.sin(vt * 0.13) * 0.05 + (rnd() - 0.5) * s * 0.12, CAM.y + Math.sin(vt * 0.17) * 0.03 + (rnd() - 0.5) * s * 0.14, CAM.z); cam.lookAt(0, CAM.ty, CAM.tz); cam.updateMatrixWorld(); mouthUpdate(); }
-const CAM = { y: 3.5, z: 7.4, ty: 1.32, tz: 0, f: 39 };
+const CAM = { y: 4.25, z: 7.15, ty: 1.2, tz: 0, f: 39.5 };
 let dpr = 1.5;
 function resize() { vw = Math.max(1, innerWidth); vh = Math.max(1, innerHeight); unit = Math.min(vw / 1366, vh / 1024) * 0.35 + 0.65; const d = Math.min(devicePixelRatio || 1, dpr); renderer.setPixelRatio(1); renderer.setSize(Math.round(vw * d), Math.round(vh * d), false); post.size(Math.round(vw * d), Math.round(vh * d)); cam.aspect = vw / vh; cam.updateProjectionMatrix(); if (pot) placeCam(); }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
@@ -297,7 +299,7 @@ function loop(t) {
   fT += real; if (++fN >= 45) { const m = fT / fN; fN = fT = 0; if (m > 0.0205 && dpr > 0.85) { dpr = Math.max(0.85, dpr - 0.15); kit.furN = Math.max(7, kit.furN - 1); good = 0; resize(); } else if (m < 0.0172) { if (++good > 8 && dpr < Math.min(devicePixelRatio || 1, 1.75)) { good = 0; dpr += 0.1; kit.furN = Math.min(14, kit.furN + 1); resize(); } } else good = 0; }
 }
 async function boot() {
-  resize(); const keys = ['thing/shelf', ...Object.keys(THINGS).filter(k => k !== 'shelf').map(k => 'thing/' + k), 'st/pot', ...Object.keys(INGM).map(k => 'ing/' + k), 'st/ladle', 'st/stand', 'st/blob', 'splat/0', 'splat/1', 'splat/2', 'splat/3']; await generate(keys); buildWorld(); refresh(); load(); resize();
+  resize(); const keys = ['thing/shelf', ...Object.keys(THINGS).filter(k => k !== 'shelf').map(k => 'thing/' + k), ...Object.keys(INGM).map(k => 'ing/' + k), 'st/blob', 'splat/0', 'splat/1', 'splat/2', 'splat/3']; await generate(keys); buildWorld(); refresh(); load(); resize();
   // すべての見た目を先に一度つくっておく（初めての薬で引っかからないように）
   { const t = byId.cup, keep = [t.mat.transparent]; t.ensureDecor('flower'); t.ensureDecor('ice'); t.ensureDecor('drip'); t.ensureFace(); t.ensureFur(); t.nat[I.clear] = 1; t.natU(); t.dirty = true; ready = true; step(1 / 60); draw(); t.nat[I.clear] = 0; t.natU(); t.dirty = true; for (const k in t.deco) t.deco[k].k = 0; }
   for (let i = 0; i < 4; i++) step(1 / 60); draw(); const l = document.getElementById('load'); l.classList.add('off'); setTimeout(() => l.remove(), 900); requestAnimationFrame(loop);

@@ -184,17 +184,17 @@ export function mesh(parts, cell, opt = {}) {
     // 一番近い部品の色を取る（境目だけ少しにじませる）
     let best = 1e9; const ds = [];
     for (const q of P) { const lb = L3(x - q.x, y - q.y, z - q.z) - q.r; const d = lb > 0.05 ? 1e9 : q.f(x, y, z) - (q.s.pri || 0); ds.push(d); if (d < best) best = d; }
-    let sw = 0; const acc = new Float32Array(10), bl = opt.blend || cm * 0.22;
+    let sw = 0; const acc = new Float32Array(11), bl = opt.blend || cm * 0.22;
     for (let q = 0; q < P.length; q++) {
       if (ds[q] > best + bl * 6) continue;
       const s = P[q].s, ww = Math.exp(-(ds[q] - best) / bl), cc = s.cf(x, y, z, gx, gy, gz); sw += ww;
       acc[0] += cc[0] * ww; acc[1] += cc[1] * ww; acc[2] += cc[2] * ww; acc[3] += (s.rough ?? 0.6) * ww; acc[4] += (s.metal || 0) * ww; acc[5] += (s.emit || 0) * ww;
-      acc[6] += (typeof s.wag === 'function' ? s.wag(x, y, z) : s.wag || 0) * ww; acc[7] += (s.wood || 0) * ww; acc[8] += (s.fab || 0) * ww; acc[9] += (s.gel || 0) * ww;
+      acc[6] += (typeof s.wag === 'function' ? s.wag(x, y, z) : s.wag || 0) * ww; acc[7] += (s.wood || 0) * ww; acc[8] += (s.fab || 0) * ww; acc[9] += (s.gel || 0) * ww; acc[10] += (s.dec || 0) * ww;
     }
     for (let q = 0; q < 3; q++) C[i * 4 + q] = u8(sqrt(max(0, acc[q] / sw)));
     C[i * 4 + 3] = u8(ao);
     A[i * 4] = u8(acc[3] / sw); A[i * 4 + 1] = u8(acc[4] / sw); A[i * 4 + 2] = u8(acc[5] / sw); A[i * 4 + 3] = u8(acc[6] / sw);
-    Dt[i * 4] = u8(acc[7] / sw); Dt[i * 4 + 1] = u8(acc[8] / sw); Dt[i * 4 + 2] = u8(acc[9] / sw);
+    Dt[i * 4] = u8(acc[7] / sw); Dt[i * 4 + 1] = u8(acc[8] / sw); Dt[i * 4 + 2] = u8(acc[9] / sw); Dt[i * 4 + 3] = u8(acc[10] / sw);
     // 上のふちまでの高さ：蜜・クリーム・雪が、上からどこまで垂れてくるかを決める
     let t = 0;
     if (gy < -0.55) t = 2;

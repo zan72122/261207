@@ -22,12 +22,12 @@ function surf(kind) {
         float oc=1.; for(int i=0;i<${NOCC};i++){ vec4 q=uOcc[i]; if(q.w<=0.) continue; float d=distance(vW.xz,q.xy)/q.z; oc*=1.-q.w*exp(-d*d*1.6); }
         diffuseColor.rgb=c*mix(vec3(.20,.13,.26),vec3(1.),ao*oc);`
         : `float u=${kind === 'back' ? 'vW.x' : 'vW.z'}, y=vW.y; vec3 c; 
-        float br=vn(vec3(u*2.2,y*2.2,1.))*.6+vn(vec3(u*7.,y*7.,4.))*.4; c=mix(vec3(.335,.265,.60),vec3(.45,.35,.70),br); c=mix(c,c*vec3(1.14,.98,1.02),smoothstep(1.2,4.2,y)); rg=.88;
+        float br=vn(vec3(u*1.1,y*1.1,1.))*.5+vn(vec3(u*26.,y*26.,4.))*.25+.12; c=mix(vec3(.31,.215,.60),vec3(.40,.275,.68),br); c=mix(c,c*vec3(1.14,.98,1.02),smoothstep(1.2,4.2,y)); rg=.88;
         // 金色の星と月の模様
         vec2 g=vec2(u,y-1.2)/.62; float row=floor(g.y); g.x+=mod(row,2.)*.5; vec2 id=floor(g), f=(fract(g)-.5)*.62; float h=h31(vec3(id,2.)); 
         float s= h>.72 ? max(length(f)-.052,.045-length(f-vec2(.026,.012))) : starD(f,h>.36?.042:.022); float pat=smoothstep(.004,-.004,s)*step(1.3,y); c=mix(c,vec3(.86,.60,.26),pat*.8); rg=mix(rg,.35,pat);
         // 腰板
-        float w=smoothstep(1.13,1.12,y); float bd=fract(u/.24); float gv=smoothstep(.0,.05,min(bd,1.-bd)); vec3 wc=vec3(.80,.63,.50)*(.90+.14*vn(vec3(u*30.,y*2.,2.)))*mix(.55,1.,gv); float rail=smoothstep(.075,.065,abs(y-1.13)); wc=mix(wc,vec3(.90,.74,.60),rail); wc*=mix(1.,.62,smoothstep(1.045,1.065,y)*(1.-smoothstep(1.065,1.07,y))); wc=mix(wc,vec3(.88,.72,.58),smoothstep(.2,.19,y)); wc*=1.-.4*smoothstep(.02,.0,abs(y-.195));
+        float w=smoothstep(1.13,1.12,y); float bd=fract(u/.24); float gv=smoothstep(.0,.05,min(bd,1.-bd)); vec3 wc=vec3(.93,.70,.50)*(.90+.14*vn(vec3(u*30.,y*2.,2.)))*mix(.55,1.,gv); float rail=smoothstep(.075,.065,abs(y-1.13)); wc=mix(wc,vec3(1.,.80,.60),rail); wc*=mix(1.,.62,smoothstep(1.045,1.065,y)*(1.-smoothstep(1.065,1.07,y))); wc=mix(wc,vec3(.98,.78,.58),smoothstep(.2,.19,y)); wc*=1.-.4*smoothstep(.02,.0,abs(y-.195));
         c=mix(c,wc,max(w,rail)); rg=mix(rg,.5,max(w,rail)); c*=1.-.30*smoothstep(.10,.0,1.055-y)*step(y,1.055);
         float ao=smoothstep(-.15,.8,y)*.35+.65; ao*=smoothstep(-.1,1.,${HT.toFixed(2)}-y)*.45+.55; ao*=${kind === 'back' ? `smoothstep(-.1,.9,${RX.toFixed(2)}-abs(vW.x))` : `smoothstep(-.1,.9,vW.z-(${ZB.toFixed(2)}))`}*.4+.6;
         diffuseColor.rgb=c*mix(vec3(.26,.18,.38),vec3(1.),ao);`)
@@ -75,7 +75,7 @@ export class Room {
     const g = (this.g = new Group()); scene.add(g); const add = (w, h, k, f) => { const m = new Mesh(new PlaneGeometry(w, h), surf(k)); m.receiveShadow = true; f(m); g.add(m); return m; };
     add(RX * 2, ZF - ZB, 'floor', m => { m.rotation.x = -Math.PI / 2; m.position.z = (ZF + ZB) / 2; }); add(RX * 2, HT, 'back', m => m.position.set(0, HT / 2, ZB)); add(ZF - ZB, HT, 'side', m => { m.rotation.y = Math.PI / 2; m.position.set(-RX, HT / 2, (ZF + ZB) / 2); }); add(ZF - ZB, HT, 'side', m => { m.rotation.y = -Math.PI / 2; m.position.set(RX, HT / 2, (ZF + ZB) / 2); });
     // 窓の形をした光（木もれ日つき）
-    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#5a505e'; x.fillRect(0, 0, 512, 512); x.filter = 'blur(5px)'; const pane = (a, b, w, h) => { x.fillStyle = '#fff'; x.beginPath(); x.roundRect ? x.roundRect(a, b, w, h, 14) : x.rect(a, b, w, h); x.fill(); };
+    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#48404e'; x.fillRect(0, 0, 512, 512); x.filter = 'blur(3px)'; const pane = (a, b, w, h) => { x.fillStyle = '#fff'; x.beginPath(); x.roundRect ? x.roundRect(a, b, w, h, 14) : x.rect(a, b, w, h); x.fill(); };
     x.save(); x.translate(256, 256); x.rotate(-0.1); for (const ox of [-215, 25]) for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) pane(ox + i * 98, -190 + j * 128, 88, 116); x.restore(); for (let i = 0; i < 46; i++) { x.fillStyle = 'rgba(120,108,118,.5)'; x.beginPath(); x.ellipse(Math.random() * 512, Math.random() * 190, 8 + Math.random() * 15, 5 + Math.random() * 8, Math.random() * 3, 0, 7); x.fill(); }
     const tex = new CanvasTexture(c);
     const key = (this.key = new SpotLight(0xffffff, 1, 0, 0.42, 0.25, 0)); key.position.set(-6.2, 8.2, 8.2); key.target.position.set(0.25, 0.7, -0.7); key.map = tex; key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = 4; key.shadow.camera.far = 20; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.018; key.shadow.radius = 3.5; scene.add(key, key.target);
@@ -87,7 +87,7 @@ export class Room {
   }
   // tod: 0 昼 → 0.5 夕 → 1 夜
   light(n, W) {
-    const dusk = Math.exp(-(((n - 0.5) / 0.2) ** 2)), k = 1 - n; this.key.color.setRGB(1, 0.89 - 0.24 * dusk - 0.1 * n, 0.74 - 0.38 * dusk + 0.34 * n); this.key.intensity = 0.4 + 1.75 * k - 0.25 * dusk; if (n > 0.5) this.key.color.lerp(new Color(0.5, 0.6, 1), (n - 0.5) * 1.5);
+    const dusk = Math.exp(-(((n - 0.5) / 0.2) ** 2)), k = 1 - n; this.key.color.setRGB(1, 0.89 - 0.24 * dusk - 0.1 * n, 0.74 - 0.38 * dusk + 0.34 * n); this.key.intensity = 0.4 + 2.0 * k - 0.25 * dusk; if (n > 0.5) this.key.color.lerp(new Color(0.5, 0.6, 1), (n - 0.5) * 1.5);
     this.rim.color.setRGB(0.68 + 0.3 * dusk, 0.8 - 0.1 * dusk, 1 - 0.3 * dusk); this.rim.intensity = 0.6 - 0.1 * n; this.hemi.intensity = 0.36 - 0.12 * n; this.hemi.color.setRGB(1 - 0.35 * n, 0.93 - 0.2 * n, 0.9 + 0.1 * n); this.scene.environmentIntensity = 0.42 - 0.2 * n;
   }
 }

@@ -9,6 +9,13 @@ const q = (p, c, o = {}) => ({ p, c, ...o });
 const W = { wood: 1, rough: 0.62 }, GOLD = { metal: 0.9, rough: 0.28 }, CER = { rough: 0.16 }, FAB = { fab: 1, rough: 0.92 };
 const HON = '#c98748', DWD = '#8d5434', LWD = '#e3b680', CRM = '#fff0d6', PNK = '#f79fbb', LAV = '#b7a2ea', PLM = '#6a4a8e', GLD = '#f2b53c', TEA = '#3c98a0', MNT = '#9fdcc4', COR = '#ff7f6e', SKY = '#86c5f2';
 
+const rugR = (x, z, a, b) => (Math.sqrt((x / a) ** 2 + (z / b) ** 2) - 1) * b;
+function rugPat(x, z) {
+  const d = rugR(x, z, 1.25, 0.72), t = Math.atan2(z / 0.72, x / 1.25);
+  if (d > -0.065) return '#fff0d8'; if (d > -0.075) return GLD; if (d > -0.17) return Math.abs(((t / PI) * 14 + 28) % 1 - 0.5) * 0.16 + Math.abs(d + 0.122) < 0.034 ? '#ffd9a0' : '#e8607c'; if (d > -0.185) return GLD;
+  if (d > -0.4) { const u = ((t / PI) * 9 + 18) % 1 - 0.5, k = (d + 0.29) / 0.1; return Math.hypot(u * 2.3, k * 0.9) < 0.42 ? '#ffd35e' : Math.hypot(u * 2.3, k * 0.9) < 0.95 - 0.25 * Math.abs(sin(Math.atan2(k, u * 2.5) * 2.5)) ? '#ff9ebc' : '#6f5fae'; } if (d > -0.415) return GLD;
+  const X = x * 0.62, a = Math.atan2(z, X), r = Math.hypot(X, z), st = 0.155 + 0.07 * cos(a * 5 + PI / 2); return r < st ? '#ffd35e' : r < st + 0.02 ? '#fff0d8' : '#e8607c';
+}
 // 部屋の「もの」。v は「もの」自身がもともと持つ性質（なべに入れると材料になる）
 export const THINGS = {
   chair: {
@@ -52,11 +59,11 @@ export const THINGS = {
   },
   table: {
     cell: 0.022, mass: 1.7, r: 0.62, voice: ['wood', -5], v: { heavy: 0.3 }, lab: [0.76, 0.1, 65],
-    face: { p: [0, 0.6, 0.6], s: 0.07, gap: 0.11 }, plat: [{ y: 0.76, r: 0.56 }],
+    face: { p: [0, 0.6, 0.6], s: 0.07, gap: 0.11 }, plat: [{ y: 0.76, r: 0.56 }], dec: { mode: 'xz', w: 1.42, h: 1.42, f: (x, z) => { const a = Math.atan2(z, x), r = Math.hypot(x, z); if (r > 0.655 - 0.016 * Math.abs(sin(a * 14))) return '#fff4e2'; if (Math.abs(r - 0.47 - 0.012 * sin(a * 20)) < 0.012) return '#fff4e2'; const pa = ((a / PI) * 5 + 10) % 1 - 0.5, fr = Math.hypot((r - 0.33) * 9, pa * 5); if (fr < 0.3) return '#ffe08a'; if (fr < 0.62 + 0.13 * cos(Math.atan2(pa * 5, (r - 0.33) * 9) * 5)) return '#fff4e2'; return null; } },
     parts: () => [
       q(cyl(0, 0.725, 0, 0.6, 0.03, 0.028), LWD, W),
       // ひだのあるテーブルクロス
-      q(sub(bump(lathe(0, 0, 0, [[0, 0.75], [0.6, 0.75], [0.635, 0.7], [0.66, 0.5], [0.64, 0.5], [0.6, 0.71], [0, 0.72]], 0.006), (x, y, z) => { const a = Math.atan2(z, x); return ss(0.76, 0.5, y) * 0.03 * sin(a * 14); }, 0.04), box(0, 0.36, 0, 1, 0.13, 1, 0)), (x, y, z) => { const a = Math.atan2(z, x), r = Math.hypot(x, z); if (y < 0.56 + 0.014 * Math.abs(sin(a * 7))) return hx('#fff4e2'); return Math.abs(r - 0.46) < 0.02 && y > 0.74 ? hx('#fff4e2') : hx('#7fb7e8'); }, FAB),
+      q(sub(bump(lathe(0, 0, 0, [[0, 0.75], [0.6, 0.75], [0.635, 0.7], [0.66, 0.5], [0.64, 0.5], [0.6, 0.71], [0, 0.72]], 0.006), (x, y, z) => { const a = Math.atan2(z, x); return ss(0.76, 0.5, y) * 0.03 * sin(a * 14); }, 0.04), box(0, 0.36, 0, 1, 0.13, 1, 0)), '#7fb7e8', { ...FAB, dec: 1 }),
       q(lathe(0, 0, 0, [[0, 0.02], [0.24, 0.02], [0.26, 0.06], [0.1, 0.12], [0.06, 0.24], [0.1, 0.34], [0.06, 0.45], [0.07, 0.6], [0.14, 0.71], [0, 0.71]], 0.014), HON, { ...W, k: 0.02 })
     ]
   },
@@ -143,11 +150,10 @@ export const THINGS = {
   },
   teapot: {
     cell: 0.0115, mass: 0.4, r: 0.2, voice: ['glass', 5], v: { hot: 0.6 }, lab: [0.85, 0.08, 10], pot: 1,
-    face: { p: [0, 0.2, 0.168], s: 0.042, gap: 0.062 }, plat: [],
+    face: { p: [0, 0.2, 0.168], s: 0.042, gap: 0.062 }, plat: [], dec: { mode: 'cyl', y0: 0.02, y1: 0.34, f: (a, y) => { if (Math.abs(y - 0.302) < 0.007) return GLD; if (Math.abs(y - 0.1 - 0.009 * sin(a * 9)) < 0.007) return '#ff8fae'; const u = ((a / PI) * 4 + 8) % 1 - 0.5, k = u * 0.135, w = y - 0.2, r = Math.hypot(k, w), t = Math.atan2(w, k); return r < 0.013 ? '#ffd35e' : r < 0.032 + 0.009 * cos(t * 5) ? '#ff8fae' : null; } },
     parts: () => {
-      const c = (x, y, z) => { const a = Math.atan2(z, x); if (Math.abs(y - 0.19 + 0.02 * sin(a * 5)) < 0.018) return hx('#ff8fae'); return Math.abs(y - 0.3) < 0.01 ? hx(GLD) : hx('#fff8ee'); };
       return [
-        q(ell(0, 0.18, 0, 0.172, 0.15, 0.172), c, CER), q(cyl(0, 0.04, 0, 0.1, 0.03, 0.015), '#fff8ee', { ...CER, k: 0.03 }),
+        q(ell(0, 0.18, 0, 0.172, 0.15, 0.172), '#fff8ee', { ...CER, dec: 1 }), q(cyl(0, 0.04, 0, 0.1, 0.03, 0.015), '#fff8ee', { ...CER, k: 0.03 }),
         q(ell(0, 0.325, 0, 0.09, 0.035, 0.09), '#ff8fae', { ...CER, k: 0.01 }), q(sph(0, 0.38, 0, 0.03), GLD, { ...GOLD, k: 0.01 }),
         q(cap(0.13, 0.14, 0, 0.23, 0.23, 0, 0.042, 0.03), '#fff8ee', { ...CER, k: 0.03 }), q(cap(0.23, 0.23, 0, 0.28, 0.31, 0, 0.028, 0.024), '#ff8fae', { ...CER, k: 0.03 }),
         q(and(tor(-0.17, 0.2, 0, 0.085, 0.021, 'z'), box(-0.4, 0.2, 0, 0.26, 0.3, 0.3, 0)), '#ff8fae', { ...CER, k: 0.02 })
@@ -174,9 +180,9 @@ export const THINGS = {
   },
   plant: {
     cell: 0.0195, mass: 0.8, r: 0.3, voice: ['wood', -2], v: { bloom: 0.7 }, lab: [0.74, 0.15, 145],
-    face: { p: [0, 0.22, 0.205], s: 0.055, gap: 0.085 }, plat: [],
+    face: { p: [0, 0.22, 0.205], s: 0.055, gap: 0.085 }, plat: [], dec: { mode: 'cyl', y0: 0, y1: 0.42, f: (a, y) => (y < 0.33 && Math.abs(y - 0.2 - 0.02 * sin(a * 8)) < 0.012 ? '#fff4e2' : y < 0.33 && Math.hypot((((a / PI) * 8 + 16) % 1 - 0.5) * 0.08, y - 0.11) < 0.013 ? '#fff4e2' : null) },
     parts: () => {
-      const a = [q(lathe(0, 0, 0, [[0, 0.02], [0.14, 0.02], [0.2, 0.34], [0.235, 0.34], [0.235, 0.41], [0.19, 0.41], [0.18, 0.36], [0, 0.36]], 0.012), (x, y, z) => (y > 0.33 ? hx('#ffd27a') : Math.abs(y - 0.18 + 0.02 * sin(Math.atan2(z, x) * 8)) < 0.014 ? hx('#fff4e2') : hx('#f28f77')), { rough: 0.45 }), q(cyl(0, 0.36, 0, 0.18, 0.02, 0.01), '#6d4636', { rough: 1 })];
+      const a = [q(lathe(0, 0, 0, [[0, 0.02], [0.14, 0.02], [0.2, 0.34], [0.235, 0.34], [0.235, 0.41], [0.19, 0.41], [0.18, 0.36], [0, 0.36]], 0.012), (x, y) => (y > 0.335 ? hx('#ffd27a') : hx('#f28f77')), { rough: 0.45, dec: 1 }), q(cyl(0, 0.36, 0, 0.18, 0.02, 0.01), '#6d4636', { rough: 1 })];
       const G = ['#5cae6e', '#7ccb7c', '#46996a'];
       for (let i = 0; i < 9; i++) {
         const t = i * 2.4, k = 0.6 + (i % 3) * 0.24, h = 0.62 + k * 0.42, ox = cos(t) * (0.2 + (i % 3) * 0.05), oz = sin(t) * 0.24;
@@ -197,15 +203,10 @@ export const THINGS = {
   },
   rug: {
     cell: [0.036, 0.013, 0.036], mass: 0.9, r: 0.9, flat: 1, voice: ['cloth', -4], v: { fluff: 0.7, soft: 0.2 }, lab: [0.7, 0.15, 0],
-    face: { p: [0, 0.045, 0.42], s: 0.085, gap: 0.14, up: 0.9 }, plat: [{ y: 0.05, rx: 1.2, rz: 0.62 }],
+    face: { p: [0, 0.045, 0.42], s: 0.085, gap: 0.14, up: 0.9 }, plat: [{ y: 0.05, rx: 1.2, rz: 0.62 }], dec: { mode: 'xz', w: 2.56, h: 1.5, f: (x, z) => rugPat(x, z) },
     parts: () => {
-      const R = (x, z, a, b) => (Math.sqrt((x / a) ** 2 + (z / b) ** 2) - 1) * b, pat = (x, y, z) => {
-        const d = R(x, z, 1.25, 0.72), t = Math.atan2(z / 0.72, x / 1.25);
-        if (d > -0.07) return hx('#fff0d8'); if (d > -0.17) return hx('#e66f86'); if (d > -0.2) return hx(GLD);
-        if (d > -0.42) return Math.abs(sin(t * 8)) > 0.3 + (0.42 + d) * -2 + 0.35 ? hx('#ffd9a0') : hx('#6f5fae'); if (d > -0.45) return hx(GLD);
-        return Math.hypot(x * 0.6, z) < 0.09 + 0.05 * Math.abs(cos(Math.atan2(z, x * 0.6) * 2.5)) ? hx('#ffd35e') : hx('#e66f86');
-      };
-      const a = [q({ f: (x, y, z) => { const d = R(x, z, 1.25, 0.72) + 0.02, w = Math.abs(y - 0.026) - 0.006; return (Math.min(Math.max(d, w), 0) + Math.hypot(Math.max(d, 0), Math.max(w, 0)) - 0.016) * 0.8; }, c: [0, 0.026, 0], r: 1.28 }, pat, { ...FAB, wag: 0 })];
+      const R = rugR;
+      const a = [q({ f: (x, y, z) => { const d = R(x, z, 1.25, 0.72) + 0.02, w = Math.abs(y - 0.026) - 0.006; return (Math.min(Math.max(d, w), 0) + Math.hypot(Math.max(d, 0), Math.max(w, 0)) - 0.016) * 0.8; }, c: [0, 0.026, 0], r: 1.28 }, '#e66f86', { ...FAB, dec: 1 })];
       for (let i = -5; i <= 5; i++) for (const s of [-1, 1]) { const z = i * 0.105, x = 1.25 * Math.sqrt(Math.max(0, 1 - (z / 0.72) ** 2)); a.push(q(cap(s * (x - 0.02), 0.026, z, s * (x + 0.11), 0.018, z * 1.04, 0.02, 0.026), '#ffd98f', FAB)); }
       return a;
     }
@@ -239,7 +240,7 @@ export const THINGS = {
 export const INGM = {
   strawberry: { cell: 0.0062, face: { p: [0, 0.13, 0.095], s: 0.022, gap: 0.035 }, parts: () => {
     const a = [q(bump(ell(0, 0.13, 0, 0.105, 0.125, 0.105), (x, y) => -0.025 * ss(0.12, 0.0, y), 0), (x, y, z) => lerp(hx('#f23a52'), hx('#ff7b86'), ss(0.17, 0.25, y)), { rough: 0.22, gel: 0.35 })];
-    for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) { const y = 0.05 + j * 0.038, t = ((i + (j % 2) * 0.5) / 9) * PI * 2, u = (y - 0.13) / 0.125, r = 0.105 * Math.sqrt(Math.max(0, 1 - u * u)) - 0.025 * ss(0.12, 0, y) * 0.8; a.push(q(ell(cos(t) * r, y, sin(t) * r, 0.006, 0.009, 0.006), '#ffe08a', { rough: 0.4, pri: 0.002 })); }
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) { const y = 0.05 + j * 0.038, t = ((i + (j % 2) * 0.5) / 9) * PI * 2, u = (y - 0.13) / 0.125, r = 0.105 * Math.sqrt(Math.max(0, 1 - u * u)) - 0.025 * ss(0.12, 0, y) * 0.8 - 0.005 * ss(0.12, 0.05, y); if (j === 0) continue; a.push(q(ell(cos(t) * r, y, sin(t) * r, 0.006, 0.009, 0.006), '#ffe08a', { rough: 0.4, pri: 0.002 })); }
     for (let i = 0; i < 6; i++) { const t = (i / 6) * PI * 2; a.push(q(cap(0, 0.25, 0, cos(t) * 0.085, 0.232, sin(t) * 0.085, 0.022, 0.006), '#5fb84e', { rough: 0.6, k: 0.01, pri: 0.004, wag: 0.05 })); }
     a.push(q(cap(0, 0.25, 0, 0.012, 0.3, 0, 0.011), '#5fb84e', { k: 0.01 })); return a;
   } },
@@ -248,7 +249,7 @@ export const INGM = {
       const t = (y - 0.02) / 0.32, w = 0.085 * Math.pow(Math.max(0, sin(PI * Math.min(1, Math.max(0, t * 0.88 + 0.12)))), 0.7) * (t > 0 && t < 1.02 ? 1 : 0), dx = Math.abs(x - cx(y));
       const barb = 0.006 * sin((y - dx * 0.7) * 150), d = dx - w - barb * ss(0.4, 1, dx / (w + 0.001)), h = Math.abs(z - dx * dx * 4) - 0.007 + dx * 0.03;
       return Math.max(d, h, Math.abs(y - 0.18) - 0.165) * 0.55; };
-    return [q({ f, c: [0, 0.18, 0], r: 0.22 }, (x, y, z) => lerp(hx('#ffffff'), hx('#8cc9ff'), ss(0.12, 0.34, y + 0.018 * sin((y - Math.abs(x - cx(y)) * 0.7) * 150))), { rough: 0.8, fab: 0.5, wag: (x, y) => 0.2 * ss(0, 0.35, y) }),
+    return [q({ f, c: [0, 0.18, 0], r: 0.22 }, (x, y, z) => lerp(hx('#ffffff'), hx('#8cd0ff'), ss(0.16, 0.36, y + 0.018 * sin((y - Math.abs(x - cx(y)) * 0.7) * 150))), { rough: 0.8, emit: 0.32, wag: (x, y) => 0.2 * ss(0, 0.35, y) }),
       ...[0, 1, 2, 3, 4].map(i => { const y0 = i * 0.062, y1 = y0 + 0.062; return q(cap(cx(y0), y0, 0, cx(y1), y1, 0, 0.0085 - i * 0.0008), '#fff3d0', { rough: 0.4, wag: (x, y) => 0.2 * ss(0, 0.35, y) }); })];
   } },
   star: { cell: 0.0072, face: { p: [0, 0.15, 0.052], s: 0.024, gap: 0.036 }, parts: () => [q(bump(star(0, 0.15, 0, 0.15, 0.045, 0.034, 0.56), (x, y) => 0.012 * Math.max(0, 1 - Math.hypot(x, y - 0.15) / 0.12), 0.012), '#ffcf3a', { rough: 0.25, metal: 0.25, emit: 0.25 })] },
@@ -270,9 +271,11 @@ export const INGM = {
   flame: { cell: 0.0074, face: { p: [0, 0.1, 0.095], s: 0.024, gap: 0.038 }, parts: () => {
     const fc = (x, y, z) => lerp(lerp(hx('#fff0a0'), hx('#ffa62a'), ss(0.05, 0.16, Math.hypot(x, y - 0.08))), hx('#ff5a36'), ss(0.14, 0.3, y));
     return [q(sph(0, 0.105, 0, 0.1), fc, { rough: 0.3, emit: 0.6 }), q(cap(0, 0.13, 0, 0.022, 0.25, 0, 0.08, 0.03), fc, { emit: 0.6, k: 0.05, wag: (x, y) => 0.25 * ss(0.12, 0.32, y) }), q(cap(0.022, 0.25, 0, 0.0, 0.33, 0, 0.03, 0.006), fc, { emit: 0.6, k: 0.04, wag: (x, y) => 0.25 * ss(0.12, 0.32, y) }), q(cap(-0.07, 0.12, 0, -0.105, 0.225, 0, 0.045, 0.008), fc, { emit: 0.6, k: 0.05, wag: (x, y) => 0.2 * ss(0.12, 0.3, y) }), q(cap(0.075, 0.11, 0, 0.115, 0.19, 0, 0.04, 0.008), fc, { emit: 0.6, k: 0.05, wag: (x, y) => 0.2 * ss(0.12, 0.3, y) })]; } },
-  stone: { cell: 0.0078, face: { p: [0, 0.105, 0.118], s: 0.024, gap: 0.038 }, parts: () => [
-    q(bump(ell(0, 0.095, 0, 0.145, 0.1, 0.125), (x, y, z) => 0.009 * sin(x * 26 + 1) * sin(y * 30) * cos(z * 24), 0.009), (x, y, z) => lerp(hx('#7d7896'), hx('#a9a4c0'), 0.5 + 0.5 * sin(x * 44 + y * 60) * sin(z * 52 + y * 20)), { rough: 0.8 }),
-    q(ell(0.075, 0.18, -0.02, 0.062, 0.05, 0.06), '#918bab', { rough: 0.8, k: 0.03 }), q(ell(-0.05, 0.185, 0.0, 0.07, 0.022, 0.06), '#8fc46a', { rough: 1, fab: 1, k: 0.012, pri: 0.004 })] },
+  stone: { cell: 0.0078, face: { p: [0, 0.105, 0.118], s: 0.024, gap: 0.038 }, parts: () => {
+    // 角ばった、見るからに重い石
+    const PL = [[0, 1, 0, 0.185], [0, -1, 0, -0.004], [0.9, 0.35, 0.25, 0.165], [-0.85, 0.45, 0.3, 0.15], [0.2, 0.5, 0.84, 0.165], [-0.3, 0.3, -0.9, 0.13], [0.5, 0.75, -0.43, 0.17], [-0.45, 0.2, 0.87, 0.145], [0.7, -0.35, 0.62, 0.105], [-0.95, -0.25, -0.2, 0.115], [0.62, 0.1, 0.78, 0.15], [-0.35, 0.85, 0.4, 0.185], [0.95, -0.2, -0.2, 0.125]].map(([a, b, c, d]) => { const l = Math.hypot(a, b, c); return [a / l, b / l, c / l, d]; });
+    const rock = { f: (x, y, z) => { let m = -1e9; for (const [a, b, c, d] of PL) { const e = a * x + b * y + c * z - d, h = Math.max(0.018 - Math.abs(m - e), 0) / 0.018; m = Math.max(m, e) + h * h * 0.0045; } return m * 0.92; }, c: [0, 0.09, 0], r: 0.21 };
+    return [q(rock, (x, y, z) => lerp(hx('#6f7488'), hx('#aab0c2'), ss(-0.2, 0.9, sin(x * 70 + z * 20) * sin(y * 80 + x * 30) * cos(z * 66)) * 0.7 + ss(0.05, 0.2, y) * 0.3), { rough: 0.78 }), q(ell(-0.115, 0.03, 0.105, 0.045, 0.034, 0.04), '#878da0', { rough: 0.8 })]; } },
   pompom: { cell: 0.0095, fur: 0.9, face: { p: [0, 0.13, 0.125], s: 0.024, gap: 0.038 }, parts: () => [q(sph(0, 0.135, 0, 0.105), '#ffb3d1', { rough: 1, fab: 1 })] },
   mushroom: { cell: 0.0074, face: { p: [0, 0.075, 0.066], s: 0.019, gap: 0.03 }, parts: () => {
     const a = [q(lathe(0, 0, 0, [[0, 0.015], [0.065, 0.015], [0.072, 0.05], [0.05, 0.15], [0, 0.16]], 0.012), '#fff0d8', { rough: 0.6 }), q(sub(ell(0, 0.16, 0, 0.15, 0.125, 0.15), box(0, 0.06, 0, 0.3, 0.085, 0.3, 0.02), 0.03), (x, y, z) => (y < 0.155 ? hx('#ffd9c0') : hx('#f5473f')), { rough: 0.2, k: 0.01 })];
@@ -288,28 +291,16 @@ export const INGM = {
     return a; } },
   bell: { cell: 0.0075, face: { p: [0, 0.12, 0.092], s: 0.022, gap: 0.034 }, parts: () => [
     q(lathe(0, 0, 0, [[0, 0.05], [0.125, 0.045], [0.135, 0.06], [0.1, 0.1], [0.085, 0.18], [0.05, 0.225], [0, 0.23]], 0.008), GLD, { metal: 0.85, rough: 0.2 }), q(sph(0, 0.035, 0, 0.033), '#d98d2a', GOLD), q(tor(0, 0.265, 0, 0.026, 0.01, 'z'), GLD, GOLD), q(mirX(ell(0.05, 0.242, 0.03, 0.048, 0.032, 0.02)), '#ff6f8f', { rough: 0.6, k: 0.008, pri: 0.003 }), q(sph(0, 0.242, 0.036, 0.02), '#ff94ac', { rough: 0.6, pri: 0.004 })] },
-  egg: { cell: 0.0075, face: { p: [0, 0.135, 0.108], s: 0.024, gap: 0.038 }, parts: () => [q({ f: (x, y, z) => { const t = (y - 0.14) / 0.14, k = 1 - 0.18 * t, r = Math.sqrt((x / k) ** 2 + (z / k) ** 2); const a = Math.sqrt((r / 0.108) ** 2 + ((y - 0.14) / 0.138) ** 2); return (a - 1) * 0.1; }, c: [0, 0.14, 0], r: 0.16 }, (x, y, z) => { const a = Math.atan2(z, x), zz = 0.02 * Math.asin(sin(a * 7)) * 0.6; if (Math.abs(y - 0.13 - zz) < 0.012) return hx('#ff9d6f'); if (Math.abs(y - 0.185 - zz) < 0.009) return hx('#7fd0c8'); if (Math.abs(y - 0.075 - zz) < 0.009) return hx('#ffd45e'); return hx('#fff3dc'); }, { rough: 0.32 })] },
+  egg: { cell: 0.0075, dec: { mode: 'cyl', y0: 0, y1: 0.28, f: (a, y) => { const zz = 0.0115 * Math.asin(sin(a * 7)); return Math.abs(y - 0.21 - zz) < 0.0085 ? '#5fc9bf' : Math.abs(y - 0.055 - zz) < 0.0085 ? '#ffc23e' : Math.abs(y - 0.235) < 0.004 ? '#ff8f6a' : Math.hypot((((a / PI) * 6 + 12) % 1 - 0.5) * 0.055, y - 0.17) < 0.0085 ? '#ff8f6a' : null; } }, face: { p: [0, 0.135, 0.108], s: 0.024, gap: 0.038 }, parts: () => [q({ f: (x, y, z) => { const t = (y - 0.14) / 0.14, k = 1 - 0.18 * t, r = Math.sqrt((x / k) ** 2 + (z / k) ** 2); const a = Math.sqrt((r / 0.108) ** 2 + ((y - 0.14) / 0.138) ** 2); return (a - 1) * 0.1; }, c: [0, 0.14, 0], r: 0.16 }, '#fff3dc', { rough: 0.32, dec: 1 })] },
   // みずさし：まほうをうすめて、まっさらに戻す
-  jug: { cell: 0.0105, face: { p: [0, 0.2, 0.15], s: 0.03, gap: 0.05 }, parts: () => [
-    q(sub(lathe(0, 0, 0, [[0, 0.02], [0.1, 0.02], [0.15, 0.1], [0.155, 0.19], [0.1, 0.32], [0.115, 0.39], [0.103, 0.392], [0.086, 0.32], [0.13, 0.19], [0, 0.17]], 0.008), sph(0.13, 0.45, 0, 0.03)), (x, y, z) => { const p = Math.abs(((Math.atan2(z, x) / PI) * 4 + 8.5) % 1 - 0.5); return Math.hypot(p * 0.3, Math.max(0, Math.abs(y - 0.17) - 0.012)) < 0.045 - Math.max(0, y - 0.17) * 0.55 ? hx('#ffffff') : hx('#58b4ee'); }, { rough: 0.12 }),
+  jug: { cell: 0.0105, dec: { mode: 'cyl', y0: 0, y1: 0.42, f: (a, y) => { const u = (((a / PI) * 3 + 6) % 1 - 0.5) * 0.31, w = y - 0.155, r = w < 0 ? Math.hypot(u, w) : Math.hypot(u, 0) + w * 0.62; return r < 0.052 ? (Math.hypot(u + 0.018, w + 0.004) < 0.011 ? '#ffffff' : '#e4f7ff') : Math.abs(y - 0.045) < 0.007 ? '#e4f7ff' : null; } }, face: { p: [0, 0.2, 0.15], s: 0.03, gap: 0.05 }, parts: () => [
+    q(sub(lathe(0, 0, 0, [[0, 0.02], [0.1, 0.02], [0.15, 0.1], [0.155, 0.19], [0.1, 0.32], [0.115, 0.39], [0.103, 0.392], [0.086, 0.32], [0.13, 0.19], [0, 0.17]], 0.008), sph(0.13, 0.45, 0, 0.03)), '#58b4ee', { rough: 0.12, dec: 1 }),
     q(cap(0.1, 0.37, 0, 0.165, 0.41, 0, 0.034, 0.02), '#58b4ee', { rough: 0.12, k: 0.03 }), q(cyl(0, 0.335, 0, 0.09, 0.01, 0.005), '#bfeaff', { rough: 0.03, gel: 0.8 }),
     q(and(tor(-0.135, 0.25, 0, 0.1, 0.019, 'z'), box(-0.45, 0.25, 0, 0.33, 0.3, 0.3, 0)), '#58b4ee', { rough: 0.12, k: 0.02 })] }
 };
 
 // なべ・おたま・材料をのせる台・床のしみ
 export const STATIC = {
-  pot: { cell: 0.03, parts: () => [
-    q(bump(lathe(0, 0, 0, [[0, -0.98], [0.35, -0.97], [0.7, -0.78], [0.9, -0.42], [0.86, -0.12], [0.79, 0.0], [0.84, 0.05], [0.78, 0.075], [0.71, 0.0], [0.78, -0.16], [0.8, -0.42], [0.62, -0.7], [0, -0.86]], 0.02), () => 0, 0), '#6d4b9a', { rough: 0.3, metal: 0.15 }),
-    q(tor(0, 0.045, 0, 0.815, 0.05), GLD, { ...GOLD, k: 0.02 }), q(tor(0, -0.2, 0, 0.885, 0.022), GLD, { ...GOLD, k: 0.01 }), ...[-1, 1].flatMap(s => [q(tor(s * 0.98, -0.18, 0, 0.13, 0.032, 'z'), GLD, { ...GOLD }), q(sph(s * 0.88, -0.12, 0, 0.075), GLD, { ...GOLD, k: 0.03 })]),
-    q(rot(star(0, -0.48, 0.86, 0.17, 0.05, 0.03, 0.55), 'x', 0.12, 0, -0.48, 0.86), '#ffd04a', { rough: 0.3, metal: 0.6, emit: 0.12 }), ...[-0.42, 0.42].map(a => q(rot(heart(0, -0.44, 0.87, 0.2, 0.05, 0.03), 'y', a), '#ff8fb0', { rough: 0.3 }))
-  ] },
-  ladle: { cell: 0.0125, parts: () => [
-    q(sub(sph(0, 0, 0, 0.13), and(sph(0, 0.012, 0, 0.112), sph(0, 0, 0, 1))), '#f3c04a', GOLD), q(sub(sph(0, 0, 0, 0.129), box(0, 0.24, 0, 0.3, 0.2, 0.3, 0)), '#f3c04a', GOLD),
-    q(cap(0.12, 0.03, 0, 0.17, 0.25, 0, 0.022, 0.02), '#f3c04a', { ...GOLD, k: 0.02 }), q(cap(0.17, 0.25, 0, 0.3, 0.86, 0, 0.024, 0.03), '#c67f45', { ...W, k: 0.01 }), q(heart(0.315, 0.95, 0, 0.17, 0.03, 0.022), '#ff7f9c', { rough: 0.35, k: 0.01 })
-  ].map((p, i) => (i === 0 ? { ...p, p: sub(sub(sph(0, 0, 0, 0.13), sph(0, 0.012, 0, 0.112)), box(0, 0.26, 0, 0.3, 0.2, 0.3, 0)) } : p)).filter((_, i) => i !== 1) },
-  stand: { cell: 0.03, parts: () => [
-    q(box(0, 0.0, 0.0, 0.92, 0.06, 0.25, 0.05), HON, W), q(box(0, -0.42, -0.02, 0.88, 0.4, 0.22, 0.04), DWD, { ...W, k: 0.02 })
-  ] },
   blob: { cell: 0.02, parts: () => [q(sph(0, 0, 0, 0.13), '#ffffff', { rough: 0.08, gel: 1 })] }
 };
 
