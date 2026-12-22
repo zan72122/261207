@@ -73,7 +73,7 @@ float lashes(vec3 q){
   { float bi=lidT(a.x)*NU;                                                              // 上まつ毛: 目尻ほど長く外へ流れる
     for(int k=-5;k<=4;k++){ float i=floor(bi)+float(k); if(i<4.||i>NU) continue; float h=h11(i*1.7+3.),h2=h11(i*3.1+9.),ti=(i+.5*(h-.5))/NU;
       vec3 R=vec3(mix(LX0,LX1,ti),lidUp(ti)+.0003,0.); R.z=lidZ(R.x,R.y)-.0003; vec3 N=normalize(R-EC);
-      float L=mix(.0042,.0088,smoothstep(.02,.70,ti))*(1.-.22*smoothstep(.92,1.,ti))*(.78+.30*h2); float fan=(ti-.40)*1.15+.22*(h-.5);
+      float L=mix(.0046,.0100,smoothstep(.02,.70,ti))*(1.-.22*smoothstep(.92,1.,ti))*(.78+.30*h2); float fan=(ti-.40)*1.15+.22*(h-.5);
       vec3 o=normalize(vec3(N.x*.55+fan,-.10,N.z)); vec3 P1=R+o*L*.60,P2=R+o*L*.95+vec3(fan*.15*L,L*(.52+.14*h),0.);
       vec2 z=bez(a,R,P1,P2); d=min(d,z.x-mix(.000085,.000012,z.y*z.y)); } }
   { float bi=lidT(a.x)*NL;                                                              // 下まつ毛: 短く、まばら
@@ -91,13 +91,13 @@ float brows(vec3 q,float ds){
       float half_=mix(.0025,.0009,smoothstep(.30,1.,s))*smoothstep(-.10,.14,s); float v=(float(j)-1.5)/1.6+.6*(h2-.6);
       float y0=browLine(x0)+v*half_; float L=mix(.0034,.0046,h)*mix(1.,.62,s); float up=mix(1.6,.10,smoothstep(0.,.28,s))-.62*smoothstep(.50,1.,s)-.40*v;
       vec2 dir=normalize(vec2(1.,up)); vec2 w=a.xy-vec2(x0,y0); float c=clamp(dot(w,dir),0.,L); float lat=length(w-dir*c); float ht=ds-.00035*sin(PI*c/L)-.00004;
-      d=min(d,length(vec2(lat,ht))-mix(.000050,.000012,c/L)); }
+      d=min(d,length(vec2(lat,ht))-mix(.000042,.000010,c/L)); }
   return d;
 }
 
 // ---- 髪 ----  束の断面を細かい格子に区切り、1マス1本の毛を立てる（領域反復）。毛は実際の立体
 // q2: 束の断面座標[m] R: 束の半径 s: 流れ方向の長さ g: 毛の間隔 seed: 束の番号
-float gTip=0.;   // 毛先へ向かう割合: 外側の毛から1本ずつ終わる
+float gRoot=.6; float gTip=0.;   // 毛先へ向かう割合: 外側の毛から1本ずつ終わる
 float strands(vec2 q2,float R,float R0,float s,float g,float seed,float fr){
   float env=length(q2)-R; if(env>.004) return env-.0015;
   vec2 n=q2/max(R,1e-4)*R0;                 // 毛先で束ごと細くなる
@@ -116,7 +116,7 @@ void lockY(vec3 p,vec2 c0,vec2 c1,vec2 c2,float y0,float y1,float r0,float amp,f
   vec2 c=mix(mix(c0,c1,tt),mix(c1,c2,tt),tt); vec2 dc=2.*mix(c1-c0,c2-c1,tt)/(y0-y1);
   float w=38.+6.*h11(seed), A=amp*smoothstep(.08,.6,tt); float s=y0-p.y;
   vec2 wv=A*vec2(sin(s*w+ph),cos(s*w+ph)*.7); c+=wv; dc+=A*w*vec2(cos(s*w+ph),-sin(s*w+ph)*.7);
-  float r=r0*(.60+.40*smoothstep(0.,.30,tt))*(1.-.50*smoothstep(.55,1.,tt))+.0004; r*=sqrt(max(1.-pow(min(t,0.)/.10,2.),.0));
+  float r=r0*mix(gRoot,1.,smoothstep(0.,.30,tt))*(1.-.50*smoothstep(.55,1.,tt))+.0004; r*=sqrt(max(1.-pow(min(t,0.)/.10,2.),.0));
   vec2 q=p.xz-c; float cs=1./sqrt(1.+dot(dc,dc)); 
   if(length(q)*cs>r+.03){ hmin(length(q)*cs-r-.002,vec3(0,1,0),0.); return; }
   // 扁平なリボン状の断面＋ねじれ
@@ -135,7 +135,7 @@ float hairZone(vec3 q){ float a=abs(q.x); vec3 n=normalize(vec3(0,.62,-.78)); fl
 void hairHead(vec3 q){                                    // 頭部座標
   float g=uStrand; float base=fitHead(q); float bs=gBase;
   // 1) 頭皮に沿う髪: 額の生え際から後頭部の結び目へ、極座標の経線に沿って流す
-  float z=hairZone(q)-.0022*vn(q*vec3(70.,70.,30.)+3.); 
+  float z=hairZone(q)-.0014*vn(q*vec3(70.,70.,30.)+3.); 
   if(bs<.03&&z>-.02){
     vec3 v=q-SC; vec3 ax=normalize(vec3(0,.10,-1.)); vec3 X=vec3(1,0,0),Y=cross(ax,X); vec2 c=vec2(dot(v,X),dot(v,Y)); float rho=length(c),lat=dot(v,ax);
     float az=atan(c.x,c.y); az+=.18*lat/.08*sign(c.x)*smoothstep(0.,.03,abs(c.x))*.35;
@@ -157,10 +157,10 @@ void hairHead(vec3 q){                                    // 頭部座標
     else hmin(max(max(abs(w),abs(h))-.016,.006),vec3(1,0,0),0.); }
   // 3) 顔まわりの後れ毛
   float g2=g*.9;
-  for(int j=0;j<2;j++){ float m=j==0?1.:-1.; vec3 a=vec3(q.x*m,q.yz); float e=float(j)*.004; if(j==1) for(int k=0;k<1;k++){} vec3 T0=gH.t; float d0=gH.d;
+  for(int j=0;j<2;j++){ float m=j==0?1.:-1.; vec3 a=vec3(q.x*m,q.yz); float e=float(j)*.004; if(j==1) for(int k=0;k<1;k++){} float d0=gH.d; gRoot=.10;
     lockY(a,vec2(.046,-.010),vec2(.0870,.013-e),vec2(.0700,.004),.061,-.142+e,.0032,.0046,1.+m,51.+m,g2); lockY(a,vec2(.049,-.016),vec2(.0885,-.004),vec2(.0745,-.012+e),.057,-.112-e*2.,.0026,.0040,3.6+m,57.+m,g2);
     lockY(a,vec2(.044,-.006),vec2(.0840,.021),vec2(.0720,.014),.060,-.075+e*3.,.0013,.0032,5.1+m*2.,61.+m,g2);
-    if(gH.d<d0&&m<0.) gH.t.x=-gH.t.x; }
+    gRoot=.6; if(gH.d<d0&&m<0.) gH.t.x=-gH.t.x; }
 }
 void hairLong(vec3 b){                                    // 身体座標: 背中と肩に落ちる長い髪
   float g=uStrand*1.1;

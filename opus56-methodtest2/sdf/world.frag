@@ -188,7 +188,7 @@ float lashes(vec3 q){
   { float bi=lidT(a.x)*NU;                                                              // 上まつ毛: 目尻ほど長く外へ流れる
     for(int k=-5;k<=4;k++){ float i=floor(bi)+float(k); if(i<4.||i>NU) continue; float h=h11(i*1.7+3.),h2=h11(i*3.1+9.),ti=(i+.5*(h-.5))/NU;
       vec3 R=vec3(mix(LX0,LX1,ti),lidUp(ti)+.0003,0.); R.z=lidZ(R.x,R.y)-.0003; vec3 N=normalize(R-EC);
-      float L=mix(.0042,.0088,smoothstep(.02,.70,ti))*(1.-.22*smoothstep(.92,1.,ti))*(.78+.30*h2); float fan=(ti-.40)*1.15+.22*(h-.5);
+      float L=mix(.0046,.0100,smoothstep(.02,.70,ti))*(1.-.22*smoothstep(.92,1.,ti))*(.78+.30*h2); float fan=(ti-.40)*1.15+.22*(h-.5);
       vec3 o=normalize(vec3(N.x*.55+fan,-.10,N.z)); vec3 P1=R+o*L*.60,P2=R+o*L*.95+vec3(fan*.15*L,L*(.52+.14*h),0.);
       vec2 z=bez(a,R,P1,P2); d=min(d,z.x-mix(.000085,.000012,z.y*z.y)); } }
   { float bi=lidT(a.x)*NL;                                                              // 下まつ毛: 短く、まばら
@@ -206,13 +206,13 @@ float brows(vec3 q,float ds){
       float half_=mix(.0025,.0009,smoothstep(.30,1.,s))*smoothstep(-.10,.14,s); float v=(float(j)-1.5)/1.6+.6*(h2-.6);
       float y0=browLine(x0)+v*half_; float L=mix(.0034,.0046,h)*mix(1.,.62,s); float up=mix(1.6,.10,smoothstep(0.,.28,s))-.62*smoothstep(.50,1.,s)-.40*v;
       vec2 dir=normalize(vec2(1.,up)); vec2 w=a.xy-vec2(x0,y0); float c=clamp(dot(w,dir),0.,L); float lat=length(w-dir*c); float ht=ds-.00035*sin(PI*c/L)-.00004;
-      d=min(d,length(vec2(lat,ht))-mix(.000050,.000012,c/L)); }
+      d=min(d,length(vec2(lat,ht))-mix(.000042,.000010,c/L)); }
   return d;
 }
 
 // ---- 髪 ----  束の断面を細かい格子に区切り、1マス1本の毛を立てる（領域反復）。毛は実際の立体
 // q2: 束の断面座標[m] R: 束の半径 s: 流れ方向の長さ g: 毛の間隔 seed: 束の番号
-float gTip=0.;   // 毛先へ向かう割合: 外側の毛から1本ずつ終わる
+float gRoot=.6; float gTip=0.;   // 毛先へ向かう割合: 外側の毛から1本ずつ終わる
 float strands(vec2 q2,float R,float R0,float s,float g,float seed,float fr){
   float env=length(q2)-R; if(env>.004) return env-.0015;
   vec2 n=q2/max(R,1e-4)*R0;                 // 毛先で束ごと細くなる
@@ -231,7 +231,7 @@ void lockY(vec3 p,vec2 c0,vec2 c1,vec2 c2,float y0,float y1,float r0,float amp,f
   vec2 c=mix(mix(c0,c1,tt),mix(c1,c2,tt),tt); vec2 dc=2.*mix(c1-c0,c2-c1,tt)/(y0-y1);
   float w=38.+6.*h11(seed), A=amp*smoothstep(.08,.6,tt); float s=y0-p.y;
   vec2 wv=A*vec2(sin(s*w+ph),cos(s*w+ph)*.7); c+=wv; dc+=A*w*vec2(cos(s*w+ph),-sin(s*w+ph)*.7);
-  float r=r0*(.60+.40*smoothstep(0.,.30,tt))*(1.-.50*smoothstep(.55,1.,tt))+.0004; r*=sqrt(max(1.-pow(min(t,0.)/.10,2.),.0));
+  float r=r0*mix(gRoot,1.,smoothstep(0.,.30,tt))*(1.-.50*smoothstep(.55,1.,tt))+.0004; r*=sqrt(max(1.-pow(min(t,0.)/.10,2.),.0));
   vec2 q=p.xz-c; float cs=1./sqrt(1.+dot(dc,dc)); 
   if(length(q)*cs>r+.03){ hmin(length(q)*cs-r-.002,vec3(0,1,0),0.); return; }
   // 扁平なリボン状の断面＋ねじれ
@@ -250,7 +250,7 @@ float hairZone(vec3 q){ float a=abs(q.x); vec3 n=normalize(vec3(0,.62,-.78)); fl
 void hairHead(vec3 q){                                    // 頭部座標
   float g=uStrand; float base=fitHead(q); float bs=gBase;
   // 1) 頭皮に沿う髪: 額の生え際から後頭部の結び目へ、極座標の経線に沿って流す
-  float z=hairZone(q)-.0022*vn(q*vec3(70.,70.,30.)+3.); 
+  float z=hairZone(q)-.0014*vn(q*vec3(70.,70.,30.)+3.); 
   if(bs<.03&&z>-.02){
     vec3 v=q-SC; vec3 ax=normalize(vec3(0,.10,-1.)); vec3 X=vec3(1,0,0),Y=cross(ax,X); vec2 c=vec2(dot(v,X),dot(v,Y)); float rho=length(c),lat=dot(v,ax);
     float az=atan(c.x,c.y); az+=.18*lat/.08*sign(c.x)*smoothstep(0.,.03,abs(c.x))*.35;
@@ -272,10 +272,10 @@ void hairHead(vec3 q){                                    // 頭部座標
     else hmin(max(max(abs(w),abs(h))-.016,.006),vec3(1,0,0),0.); }
   // 3) 顔まわりの後れ毛
   float g2=g*.9;
-  for(int j=0;j<2;j++){ float m=j==0?1.:-1.; vec3 a=vec3(q.x*m,q.yz); float e=float(j)*.004; if(j==1) for(int k=0;k<1;k++){} vec3 T0=gH.t; float d0=gH.d;
+  for(int j=0;j<2;j++){ float m=j==0?1.:-1.; vec3 a=vec3(q.x*m,q.yz); float e=float(j)*.004; if(j==1) for(int k=0;k<1;k++){} float d0=gH.d; gRoot=.10;
     lockY(a,vec2(.046,-.010),vec2(.0870,.013-e),vec2(.0700,.004),.061,-.142+e,.0032,.0046,1.+m,51.+m,g2); lockY(a,vec2(.049,-.016),vec2(.0885,-.004),vec2(.0745,-.012+e),.057,-.112-e*2.,.0026,.0040,3.6+m,57.+m,g2);
     lockY(a,vec2(.044,-.006),vec2(.0840,.021),vec2(.0720,.014),.060,-.075+e*3.,.0013,.0032,5.1+m*2.,61.+m,g2);
-    if(gH.d<d0&&m<0.) gH.t.x=-gH.t.x; }
+    gRoot=.6; if(gH.d<d0&&m<0.) gH.t.x=-gH.t.x; }
 }
 void hairLong(vec3 b){                                    // 身体座標: 背中と肩に落ちる長い髪
   float g=uStrand*1.1;
@@ -460,7 +460,7 @@ float swan(vec3 u){ gQuill=0.; vec3 m=vec3(u.xy,abs(u.z));
   float W=1e3; { vec3 q=m-vec3(.150,.150,.112); vec3 nn=normalize(vec3(.10,-.34,1.)); vec3 ex=normalize(vec3(-1.,0.,.10)),ey=cross(nn,ex); ex=cross(ey,nn); vec2 g=vec2(dot(q,ex),dot(q,ey)); if(ey.y<0.) g.y=-g.y; float hh=dot(q,nn); float r=length(g); 
     if(r<.82&&abs(hh)<.34){ hh-=.30*r-.50*r*r; float th=atan(g.y,g.x)+1.25*r-.05;                                   // 0=後ろ π/2=上。先ほど後ろへ反る
       for(int j=0;j<3;j++){ float fj=float(j),N=8.,t0=.38+.10*fj,t1=2.25; float a=(th-t0)/(t1-t0)*N,i0=clamp(floor(a),0.,N-1.); for(int k=0;k<2;k++){ float i=i0; if(k==1){ i+=a-i0-.5>0.?1.:-1.; if(i<0.||i>N-1.) continue; } float f=a-i-.5; float u=(i+.5)/N; float L=mix(.50,.70,sin(PI*min(u*1.05+.15,1.)))*mix(1.,.55,u*u)*(fj<.5?1.:(fj<1.5?.66:.40));
-        float w2=2.*abs(f); float tip=L*(1.-.13*pow(min(abs(w2-.15*sign(f)),1.6),2.4)); float e=max((r-tip)*.85,(w2-1.10)*r*(t1-t0)/N*.45); float sh=hh-.010*fj-.0090*(1.-min(w2*w2,1.1))*smoothstep(.10,.30,r)-.010*clamp(f,-.6,.6)*smoothstep(.10,.30,r)+.0035*exp(-pow(f/.07,2.))*smoothstep(.12,.25,r); 
+        float w2=2.*abs(f); float tip=L*(1.-.13*pow(min(abs(w2-.15*sign(f)),1.6),2.4)); float e=max((r-tip)*.85,(w2-1.10)*r*(t1-t0)/N*.45); float sh=hh-.010*fj-.0150*(1.-min(w2*w2,1.1))*smoothstep(.10,.30,r)-.010*clamp(f,-.6,.6)*smoothstep(.10,.30,r)+.0060*exp(-pow(f/.08,2.))*smoothstep(.12,.25,r); 
         float wd=length(vec2(max(e+.004,0.),max(abs(sh)-mix(.013,.006,r/L),0.)))-.0045; if(wd<W) gQuill=(1.10*smoothstep(.50,.98,w2)+.8*smoothstep(.12,.02,abs(f))+.5*smoothstep(-.05,-.005,r-tip))*smoothstep(.10,.24,r); W=smin(W,wd,.005); } }
       W=smin(W,ell(m-vec3(.120,.165,.118),vec3(.120,.085,.050))*.9,.050); } else W=max(r-.72,.03); }
   gQuill*=smoothstep(.02,.004,W*.62-d); d=smin(d,W*.62,.022); return d*WS; }
@@ -657,8 +657,8 @@ Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
   else if(id==CARVED){ M.alb=lch(.93,.030,205.); M.rough=.30; M.f0=.03; M.trans=.25; }
   else if(id==SKIN){ M.rough=.42; M.f0=.028; }
   else if(id==NAIL){ M.alb=lch(.80,.065,20.); M.rough=.16; M.f0=.05; }
-  else if(id==EYE){ M.alb=lch(.90,.012,60.); M.rough=.05; M.f0=.065; }
-  else if(id==LASH){ M.alb=m>.5?lch(.47,.065,55.):lch(.22,.030,42.); M.rough=.45; M.f0=.04; }
+  else if(id==EYE){ M.alb=lch(.90,.012,60.); M.rough=.05; M.f0=.17; }
+  else if(id==LASH){ M.alb=m>.5?lch(.57,.070,58.):lch(.22,.030,42.); M.rough=.45; M.f0=.04; }
   else if(id==HAIR){ M.alb=lch(.62,.105,58.); }
   else if(id==CLOTH){ if(m<1.5) M.alb=q.x>.5?lch(.88,.085,85.):lch(.84,.085,6.); else { float v=q.y; M.alb=mix(lch(.90,.055,10.),lch(.95,.030,75.),smoothstep(.1,.7,v)); M.alb=mix(M.alb,lch(.90,.070,135.),smoothstep(.72,1.02,v)); } M.rough=.62; M.trans=.18; M.sheen=lch(.95,.04,20.)*.25; }
   else if(id==SHEER){ float t=q.y; M.alb=mix(lch(.80,.115,5.),lch(.93,.055,15.),smoothstep(0.,.95,t)); M.alb*=.93+.07*cos(q.x*22.+t*3.); M.rough=.45; M.trans=.38; M.f0=.035; M.sheen=vec3(.12); }
@@ -688,8 +688,8 @@ vec3 skinCol(vec3 q,vec3 p,float lid){
 // 虹彩: 角膜で屈折した視線が奥の虹彩面に当たる点の色
 vec3 irisCol(vec2 u,out float isIris){ float r=length(u)/.00640,a=atan(u.y,u.x); isIris=smoothstep(1.05,.96,r);
   float f=.5+.5*vn(vec3(cos(a)*9.,sin(a)*9.,r*1.3)),f2=.5+.5*vn(vec3(cos(a)*24.,sin(a)*24.,r*2.5+5.)),f3=.5+.5*vn(vec3(cos(a)*3.,sin(a)*3.,r*5.)); float fib=f*.55+.45*f2;
-  vec3 c=mix(lch(.34,.045,185.),lch(.60,.062,160.),fib); c=mix(c,lch(.60,.085,78.),smoothstep(.72,.42,r+.22*(fib-.5))*.80); c=mix(c,lch(.72,.060,110.),smoothstep(.62,.95,fib)*.45*smoothstep(1.,.6,r));   // 春の芽の緑に、瞳のまわりだけ琥珀
-  c*=mix(1.,.20,smoothstep(.72,1.0,r+.05*(f3-.5))); c*=.72+.45*f3; float pup=smoothstep(.375,.42,r+.02*(f-.5)); return mix(lch(.09,.015,60.),c,pup); }
+  vec3 c=mix(lch(.34,.045,185.),lch(.60,.062,160.),fib); c=mix(c,lch(.58,.070,88.),smoothstep(.66,.40,r+.22*(fib-.5))*.60); c=mix(c,lch(.72,.060,110.),smoothstep(.62,.95,fib)*.45*smoothstep(1.,.6,r));   // 春の芽の緑に、瞳のまわりだけ琥珀
+  c*=mix(1.,.20,smoothstep(.72,1.0,r+.05*(f3-.5))); c*=.72+.45*f3; float pup=smoothstep(.415,.46,r+.02*(f-.5)); return mix(lch(.09,.015,60.),c,pup); }
 
 vec3 onb(vec3 n,vec3 v){ float s=n.z<0.?-1.:1.; float a=-1./(s+n.z),b=n.x*n.y*a; return v.x*vec3(1.+s*n.x*n.x*a,s*b,-s*n.x)+v.y*vec3(b,s+n.y*n.y*a,-n.y)+v.z*n; }
 vec3 cosDir(vec3 n){ vec2 u=rnd2(); float r=sqrt(u.x),a=2.*PI*u.y; return normalize(onb(n,vec3(r*cos(a),r*sin(a),sqrt(max(1.-u.x,0.))))); }
@@ -808,7 +808,7 @@ void main(){
           float x=rnd()*W; int k=0; for(int i=0;i<11;i++){ if(x>w[i]){ x-=w[i]; k=i+1; } else break; } pk=w[k]/W; vec2 u=rnd2(); vec3 q; float ar,wh; if(k<10){ float z=Z0+BAY*(float(k%5)-2.); q=vec3(k<5?-(XW+.16):(XW+.16),mix(WSILL,3.95,u.x),z+(u.y*2.-1.)*WW); ar=(3.95-WSILL)*2.*WW; wh=k<5?1.:2.; } else { q=vec3((u.y*2.-1.)*(k==10?2.15:2.72),u.x*(k==10?4.7:6.),k==10?ZB-.08:ZF-.03); ar=k==10?4.3*4.7:5.44*6.; wh=k==10?3.:4.; }
           if(inWin(q,wh)){ vec3 e=q-hp; float d2=dot(e,e),dl=sqrt(d2); ld=e/dl; float cl=k<10?abs(ld.x):abs(ld.z); Le=panelE(q,wh)*cl*ar/(max(d2,.4)*pk*(1.-ps)); sm=dl-.02; ok=true; } }
         if(ok){ vec3 f; if(mode==2) f=vec3(1./(4.*PI)); else if(mode==4){ vec3 h=normalize(ld+v); float nl=dot(n,ld),nv=max(dot(n,v),.05),a=mix(.075,.030,hwet); f=nl>0.?vec3(frD(dot(ld,h),1.31)*ggxD(dot(n,h),a)*smithV(nl,nv,a)*nl*(1.-min(hfr*.6,.9))):vec3(0); }   // 濡れた面にのる朝日のきらめき
-          else if(mode==3) f=hairF(M.alb,hT,v,ld,h11(hm+3.)-.5); else if(hid==EYE&&!hd){ f=bsdfCos(M,n,v,ld,false); f=mix(f,M.alb/PI*max(dot(hT,ld),0.)*1.5,neeO); } else f=bsdfCos(M,n,v,ld,M.rough>=.25);
+          else if(mode==3) f=hairF(M.alb,hT,v,ld,h11(hm+3.)-.5); else if(hid==EYE&&!hd){ f=bsdfCos(M,n,v,ld,false); f=mix(f,M.alb/PI*max(dot(hT,ld),0.)*1.5,neeO); vec3 h=normalize(ld+v); float nl=dot(n,ld); if(nl>0.) f+=.06*ggxD(dot(n,h),.045)*smithV(nl,max(dot(n,v),.05),.045)*nl; } else f=bsdfCos(M,n,v,ld,M.rough>=.25);
           sC=neeT*f*Le; sp=hp; if(mode==1) sp+=(dot(n,ld)>0.?n:-n)*4e-4; sd=ld; st=0.; sfree=mode==3?7e-4:(mode==1&&dot(n,ld)<0.?(hid==CLOTH?.006:.0022):0.); } }
       if(!ndone){ if(depth>=(uStudio>.5?4:5)){ ndone=true; L+=nth*AMB*.8; } float q=max(nth.x,max(nth.y,nth.z)); if(ev>5&&nmed!=FLESH){ float pr=clamp(q*1.1,.08,1.); if(rnd()>pr) ndone=true; else nth/=pr; } if(q<1e-3) ndone=true; }
       if(max(sC.x,max(sC.y,sC.z))>1e-4){ smask=cull(sp,sd,sm); state=SHAD; after=MARCH; }

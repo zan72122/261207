@@ -26,8 +26,8 @@ Mat material(int id,vec3 q,float m,vec3 p,vec3 n){
   else if(id==CARVED){ M.alb=lch(.93,.030,205.); M.rough=.30; M.f0=.03; M.trans=.25; }
   else if(id==SKIN){ M.rough=.42; M.f0=.028; }
   else if(id==NAIL){ M.alb=lch(.80,.065,20.); M.rough=.16; M.f0=.05; }
-  else if(id==EYE){ M.alb=lch(.90,.012,60.); M.rough=.05; M.f0=.065; }
-  else if(id==LASH){ M.alb=m>.5?lch(.47,.065,55.):lch(.22,.030,42.); M.rough=.45; M.f0=.04; }
+  else if(id==EYE){ M.alb=lch(.90,.012,60.); M.rough=.05; M.f0=.17; }
+  else if(id==LASH){ M.alb=m>.5?lch(.57,.070,58.):lch(.22,.030,42.); M.rough=.45; M.f0=.04; }
   else if(id==HAIR){ M.alb=lch(.62,.105,58.); }
   else if(id==CLOTH){ if(m<1.5) M.alb=q.x>.5?lch(.88,.085,85.):lch(.84,.085,6.); else { float v=q.y; M.alb=mix(lch(.90,.055,10.),lch(.95,.030,75.),smoothstep(.1,.7,v)); M.alb=mix(M.alb,lch(.90,.070,135.),smoothstep(.72,1.02,v)); } M.rough=.62; M.trans=.18; M.sheen=lch(.95,.04,20.)*.25; }
   else if(id==SHEER){ float t=q.y; M.alb=mix(lch(.80,.115,5.),lch(.93,.055,15.),smoothstep(0.,.95,t)); M.alb*=.93+.07*cos(q.x*22.+t*3.); M.rough=.45; M.trans=.38; M.f0=.035; M.sheen=vec3(.12); }
@@ -57,8 +57,8 @@ vec3 skinCol(vec3 q,vec3 p,float lid){
 // 虹彩: 角膜で屈折した視線が奥の虹彩面に当たる点の色
 vec3 irisCol(vec2 u,out float isIris){ float r=length(u)/.00640,a=atan(u.y,u.x); isIris=smoothstep(1.05,.96,r);
   float f=.5+.5*vn(vec3(cos(a)*9.,sin(a)*9.,r*1.3)),f2=.5+.5*vn(vec3(cos(a)*24.,sin(a)*24.,r*2.5+5.)),f3=.5+.5*vn(vec3(cos(a)*3.,sin(a)*3.,r*5.)); float fib=f*.55+.45*f2;
-  vec3 c=mix(lch(.34,.045,185.),lch(.60,.062,160.),fib); c=mix(c,lch(.60,.085,78.),smoothstep(.72,.42,r+.22*(fib-.5))*.80); c=mix(c,lch(.72,.060,110.),smoothstep(.62,.95,fib)*.45*smoothstep(1.,.6,r));   // 春の芽の緑に、瞳のまわりだけ琥珀
-  c*=mix(1.,.20,smoothstep(.72,1.0,r+.05*(f3-.5))); c*=.72+.45*f3; float pup=smoothstep(.375,.42,r+.02*(f-.5)); return mix(lch(.09,.015,60.),c,pup); }
+  vec3 c=mix(lch(.34,.045,185.),lch(.60,.062,160.),fib); c=mix(c,lch(.58,.070,88.),smoothstep(.66,.40,r+.22*(fib-.5))*.60); c=mix(c,lch(.72,.060,110.),smoothstep(.62,.95,fib)*.45*smoothstep(1.,.6,r));   // 春の芽の緑に、瞳のまわりだけ琥珀
+  c*=mix(1.,.20,smoothstep(.72,1.0,r+.05*(f3-.5))); c*=.72+.45*f3; float pup=smoothstep(.415,.46,r+.02*(f-.5)); return mix(lch(.09,.015,60.),c,pup); }
 
 vec3 onb(vec3 n,vec3 v){ float s=n.z<0.?-1.:1.; float a=-1./(s+n.z),b=n.x*n.y*a; return v.x*vec3(1.+s*n.x*n.x*a,s*b,-s*n.x)+v.y*vec3(b,s+n.y*n.y*a,-n.y)+v.z*n; }
 vec3 cosDir(vec3 n){ vec2 u=rnd2(); float r=sqrt(u.x),a=2.*PI*u.y; return normalize(onb(n,vec3(r*cos(a),r*sin(a),sqrt(max(1.-u.x,0.))))); }
