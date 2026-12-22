@@ -1,7 +1,7 @@
 {
   "output": "dist/toybox16.html",
-  "sha256": "81e411041415b276",
-  "bytes": 1343976,
+  "sha256": "54f49362368255aa",
+  "bytes": 1345472,
   "parts": [
     {
       "id": "01",
@@ -42,8 +42,8 @@
     {
       "id": "07",
       "file": "rooms/room-07-wataga.js",
-      "sha256": "1cbb892a848fcd85",
-      "bytes": 75323
+      "sha256": "6110cfc03680d0bd",
+      "bytes": 76819
     },
     {
       "id": "08",

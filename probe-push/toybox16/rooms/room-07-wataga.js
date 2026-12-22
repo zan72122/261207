@@ -359,7 +359,7 @@
       const kor = { x: HOME.x, y: HOME.y, joy: 0, lx: -0.4, ly: -0.2, tilt: 0, tv: 0, hop: 0, hv: 0, blink: 2, um: 0, us: 0, usv: 0, ut: 0, utv: 0, vis: true };
       const finger = { on: false, x: 0, y: 0, vx: 0, vy: 0, acc: 0, moved: 0, still: 0, first: false };
       const NEED = 58;          // 傘が満ちるまでの わたげ
-      let feast = null, blown = 0, landed = 0, feasts = 0, noteT = 0, noteI = 0, popT = 0, giftN = 0, breeze = 1.5, look = { x: 500, y: 500, w: 0 }, after = 0;
+      let feast = null, blown = 0, landed = 0, feasts = 0, noteT = 0, noteI = 0, popT = 0, giftN = 0, breeze = 1.5, look = { x: 500, y: 500, w: 0 }, after = 0, due = 0, dueT = 0, dueN = 0;
       const windSnd = sfx.hold({ type: 'noise', f: 420, vol: 0, kind: 'bandpass', q: 0.7 });
 
       const plink = (i, vol, dur) => { if (noteT > 0) return; noteT = 0.07; sfx.tone({ f: PENTA[((i % PENTA.length) + PENTA.length) % PENTA.length], dur: dur || 0.35, type: 'sine', vol: vol || 0.06, attack: 0.012 }); };
@@ -375,12 +375,24 @@
         const q = { x, y, vx, vy, rot, rv: range(-2, 2), s, d: Math.pow(rand(), 0.8) * 0.9 + 0.03, age: 0, gift, slot: null, land: 0, ph: rand() * TAU, k: range(1.7, 4.4), dx: range(-46, 46), dy: range(-34, 30), gx: range(50, W - 50), up: range(0.6, 1.6), wait: range(0.5, 1.3) };
         seeds.push(q); return q;
       }
-      function letGo(p, s, counted) {
+      // how: 0=風まかせ（3つに1つが傘へ） 1=かならず傘へ 2=傘へは行かず花になる
+      function letGo(p, s, counted, how) {
         s.on = false; p.n--;
         const c = cos(p.th), n = sin(p.th), dx = s.nx * c - s.ny * n, dy = s.nx * n + s.ny * c, R = p.r * 0.8;
         let gift = false;
-        if (counted) { blown++; giftN++; if (giftN % 3 === 0 && !feast) gift = true; plink(noteI++ * 2 % 7 + (p.id % 3), 0.045, 0.3); }
+        if (counted) { blown++; gift = !feast && (how ? how === 1 : ++giftN % 3 === 0); if (gift) due = Math.max(0, due - 1); plink(noteI++ * 2 % 7 + (p.id % 3), 0.045, 0.3); }
         newSeed(p.hx + dx * R, p.hy + dy * R, p.wx * 0.35 + dx * 60, p.wy * 0.35 + dy * 60 - 30, Math.atan2(dy, dx) + Math.PI / 2, range(0.72, 1.04) * (p.r / 86), gift);
+      }
+      // 弱い払いの下支え: なでた長さの分だけ、近くの玉から数本ずつ ふわっと はなれる。
+      // 強い風では自然に飛んだ分が先に due を埋めるので、ここはほとんど働かない。
+      function gentle() {
+        let best = null, bd = 1e9;
+        for (const p of plants) if (p.phase === PH.PUFF && p.n > 0) { const d = hyp(p.hx - finger.x, p.hy - finger.y) - p.n * 2; if (d < bd) { bd = d; best = p; } }
+        const how = ++dueN % 3 === 0 ? 2 : 1, side = finger.vx < 0 ? -1 : 1;
+        if (!best) { const q = newSeed(finger.x + range(-40, 40), finger.y + range(-30, 30), side * range(40, 110), range(-90, -40), 0, range(0.7, 0.95), how === 1); if (q && how === 1) due = Math.max(0, due - 1); return; }
+        const c = cos(best.th), n = sin(best.th); let top = null, tv = -1e9;
+        for (const s of best.seeds) if (s.on) { const v = -(s.nx * n + s.ny * c) + (s.nx * c - s.ny * n) * side * 0.6 + s.nz * 0.5 + sin(s.ph) * 0.5; if (v > tv) { tv = v; top = s; } }
+        if (top) { best.tv += side * 0.16; letGo(best, top, true, how); }
       }
       function bloomSlot(s, feastly) {
         if (s.phase !== 0 && !(feastly && (s.phase === 5 || s.phase === 4))) return;
@@ -389,7 +401,7 @@
       }
       function startFeast() {
         feast = { t: 0, dir: -1, ox: 0, oy: 0, ovx: 0, ovy: 0, sp: false, gu: 0, sd: 0, mel: 0, x0: kor.x };
-        feasts++; kor.usv += 7; landed = 0;
+        feasts++; kor.usv += 7; landed = 0; due = 0;
         sfx.noise({ f: 300, to: 900, dur: 1.6, kind: 'bandpass', q: 0.6, vol: 0.12, attack: 0.5 });
         for (const f of [523.25, 659.25, 783.99]) sfx.tone({ f, dur: 1.2, type: 'triangle', vol: 0.06, attack: 0.05 });
       }
@@ -413,6 +425,7 @@
         if (finger.on) {
           finger.still += dt; if (finger.still > 0.09) { finger.vx *= 0.8; finger.vy *= 0.8; }
         }
+        if (due >= 1 && !feast) { dueT += dt; if (dueT > 0.17) { dueT = 0; gentle(); } } else dueT = -0.12;
         for (let i = gusts.length - 1; i >= 0; i--) {
           const q = gusts[i]; q.t += dt; if (q.t > q.life) { gusts.splice(i, 1); continue; }
           const u = 1 - q.t / q.life; inject(q.x, q.y, q.vx, q.vy, q.rad, 0.2 * u);
@@ -721,7 +734,7 @@
         sfx.noise({ f: 700, to: 420, dur: 0.16, kind: 'bandpass', q: 0.8, vol: 0.07, attack: 0.01 });
       }
       function move(p) {
-        const dx = p.x - p.px, dy = p.y - p.py, d = hyp(dx, dy); if (d < 0.5) return;
+        const dx = p.x - p.px, dy = p.y - p.py, d = hyp(dx, dy); if (!feast) due = Math.min(8, due + d / 80); if (d < 0.5) return;
         finger.x = p.x; finger.y = p.y; finger.still = 0; look.x = p.x; look.y = p.y; look.w = 1;
         let vx = p.vx, vy = p.vy, sp = hyp(vx, vy); if (!(sp > 1)) return;
         // 向きは実際の動きに合わせ、強さは速さから
@@ -732,7 +745,7 @@
         const step = 105; let k = 0;
         while (finger.acc >= step && k < 8) {
           finger.acc -= step; k++; const u = 1 - clamp(finger.acc / d, 0, 1), x = lerp(p.px, p.x, u), y = lerp(p.py, p.y, u);
-          if (pow > 90) { addStreak(x - uy * range(-56, 56), y + ux * range(-56, 56), ux * pow * 1.15, uy * pow * 1.15, lerp(4, 8.5, pow / 1080), range(0.75, 1.35), lerp(0.55, 0.92, pow / 1080)); if (pow > 230) addGust(x, y, ux * pow, uy * pow, lerp(0.35, 1.15, pow / 1080), 96); }
+          { const pw = Math.max(pow, 130); addStreak(x - uy * range(-56, 56), y + ux * range(-56, 56), ux * pw * 1.15, uy * pw * 1.15, lerp(4, 8.5, pow / 1080), range(0.75, 1.35), lerp(0.55, 0.92, pow / 1080)); if (pow > 230) addGust(x, y, ux * pow, uy * pow, lerp(0.35, 1.15, pow / 1080), 96); }
         }
         if (finger.moved > 60 && noteT <= 0 && pow > 260) sfx.noise({ f: 380 + pow * 0.5, to: 300, dur: 0.4, kind: 'bandpass', q: 0.7, vol: 0.05, attack: 0.05 });
       }
@@ -755,7 +768,7 @@
       }
       function state() {
         let fl = 0, mini = 0; for (const s of slots) { if (s.phase > 0 && s.phase < 4) fl++; if (s.phase === 4) mini++; }
-        return { t: +t.toFixed(2), wind: Math.round(energy), blown, landed, aloft: seeds.length, puffs: plants.map(p => p.phase === PH.PUFF ? p.n : -p.phase), flowers: fl, mini, umbrella: kor.um, flying: !!feast, feasts, mill: +mill.a.toFixed(2), koron: [Math.round(kor.x), Math.round(kor.y)] };
+        return { t: +t.toFixed(2), wind: Math.round(energy), blown, landed, aloft: seeds.length, puffs: plants.map(p => p.phase === PH.PUFF ? p.n : -p.phase), flowers: fl, mini, umbrella: kor.um, due: +due.toFixed(2), flying: !!feast, feasts, mill: +mill.a.toFixed(2), koron: [Math.round(kor.x), Math.round(kor.y)] };
       }
       return { update, draw, down, move, up, hint, state, dispose() { windSnd.stop(); } };
     },
