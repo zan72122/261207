@@ -15,12 +15,12 @@ void main(){
   vec3 F=normalize(uCamT-uCamP),R=normalize(cross(F,vec3(sin(uRoll),cos(uRoll),0))),U=cross(R,F); float tf=tan(uFov*PI/360.); float pix=2.*tf/uRes.y;
   vec3 sL=vec3(0),sA=vec3(0),sN=vec3(0); float sD=0.; int n=0,its=0;
   vec3 ro,rd,thr,L,A0,N0; float t,tfree,od,tau,tlen; float fd=30.; int depth,ev,med,steps; bool spec,auxd,fogd; vec3 sssA=vec3(0);
-  vec3 hp,hn,hq,hT; int hid; float hm,hcl,hwet,hfr,hsh,hdst=0.; bool hd; int nk=0; float heps=1e-4;
+  vec3 hp,hn,hq,hT; int hid; float hm,hcl,hwet,hfr,hink=0.,hsh,hdst=0.; bool hd; int nk=0; float heps=1e-4;
   vec3 sp,sd,sC; float st,sm,sfree; int smask,mask=0,after=0;  vec3 nro,nrd,nth; int nmed; bool nspec; float nfree; bool ndone=false;
   int state=MARCH; bool start=true; const float FAR=30.;
   for(int it=0;it<6000;it++){
     if(start){ if(n>=uSpp) break;
-      vec2 j=rnd2(); vec2 u=((fc+j)*2.-uRes)/uRes.y*tf; vec3 d=F+u.x*R+u.y*U; vec2 l=rnd2(); float r=sqrt(l.x)*uAper; vec3 of=(R*cos(2.*PI*l.y)+U*sin(2.*PI*l.y))*r;
+      vec2 j=rnd2(); j=.5+.95*sign(j-.5)*(1.-sqrt(max(1.-abs(2.*j-1.),0.))); vec2 u=((fc+j)*2.-uRes)/uRes.y*tf; vec3 d=F+u.x*R+u.y*U; vec2 l=rnd2(); float r=sqrt(l.x)*uAper; vec3 of=(R*cos(2.*PI*l.y)+U*sin(2.*PI*l.y))*r;
       ro=uCamP+of; rd=normalize(uCamP+d*uFocus-ro); t=0.; tfree=0.; thr=vec3(1); L=vec3(0); depth=0; ev=0; med=AIR; steps=0; spec=true; auxd=false; fogd=false; A0=vec3(.5); N0=vec3(0); tlen=0.; mask=cull(ro,rd,FAR); state=MARCH; start=false; tau=1e9; od=0.; }
     its++;
     vec3 p=state==MARCH?ro+rd*t:(state==SHAD?sp+sd*st:hp+TE[nk]*heps);
@@ -36,7 +36,7 @@ void main(){
         float e=depth==0&&ev==0?clamp(t*pix*.35,2.5e-5,2e-3):clamp((tlen+t)*2.2e-4,1.2e-4,1.5e-3); float d; bool ins=med==ICE; float dd=ins?-dI:dI; d=min(dO,dd); if(dO<=dd&&gId==LASH) e=min(e,1.2e-4);        // 遠目でも、まつ毛と眉を太らせない
         if(t<tfree){ t+=max(abs(d),1.5e-4); }
         else if(d<e||steps>420){
-          hp=ro+rd*t; hd=dd<dO; hid=gId; hq=gQ; hm=gM; hT=gT; hcl=gCloud; hwet=gWet; hfr=gFrost; hsh=gShore; hdst=dO; nk=0; hn=vec3(0);
+          hp=ro+rd*t; hd=dd<dO; hid=gId; hq=gQ; hm=gM; hT=gT; hcl=gCloud; hwet=gWet; hfr=gFrost; hink=gInk; hsh=gShore; hdst=dO; nk=0; hn=vec3(0);
           heps=hid==HAIR&&!hd?4e-5:(hid==SKIN||hid==EYE||hid==LASH||hid==NAIL?1.3e-4:clamp((tlen+t)*pix*.7,1.5e-4,1.5e-3)); if(depth>0) heps=max(heps,2e-4); state=NRM;
           if(ins){ vec3 ab=vec3(1.75,.42,.26); thr*=exp(-ab*0.); }
         } else { float stp=max(d*.93,4e-5); if(ins){ stp=min(stp,gStep); float ss=gCloud*.58;               // 前方へ偏る散乱を、同じ広がりになる等方散乱に置き換える（回数が減る）
@@ -63,11 +63,11 @@ void main(){
         med=AIR; nmed=AIR; mode=1; M.alb=vec3(1); M.rough=1.; M.f0=0.; M.trans=0.; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; neeT=thr; nrd=cosDir(n); nro=hp+n*3e-4; nth=thr*vec3(1.20,.98,.84); depth++; ev++;   // 氷の広間の照り返しは青い。肌の陰が灰色に沈まないよう、間接光だけ温める（演出）
       } else if(hd){                                      // 氷・水の境界
         bool ins=med==ICE; vec3 nn=ins?-n:n; if(dot(nn,rd)>0.) nn=normalize(nn-1.02*dot(nn,rd)*rd); 
-        if(!auxd){ auxd=true; A0=mix(lch(.80,.06,210.),lch(.94,.03,205.),sat(hfr)); N0=n; }
+        if(!auxd){ auxd=true; A0=mix(mix(lch(.80,.06,210.),lch(.94,.03,205.),sat(hfr)),lch(.50,.075,228.),.8*hink); N0=n; }
         if(uMode>0&&hwet<9.){ L=uMode==1?vec3(max(dot(n,normalize(vec3(-.75,.55,.55))),0.)*.80+.18*max(dot(n,normalize(vec3(.8,.2,.4))),0.)+.10+.05*n.y)*mix(vec3(.75,.80,.85),vec3(.95,.97,1.),hfr):(uMode==2?vec3(hcl*.1,hwet,hfr):n*.5+.5); ndone=true; }
         else {
-        float fro=ins?0.:min(hfr*.60+.05*(1.-hwet),.94); 
-        if(rnd()<fro){ mode=1; M.alb=lch(.925,.018,215.); M.rough=.55; M.f0=.02; M.trans=.14; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; depth++; ev++; bool tr=rnd()<M.trans; nrd=cosDir(tr?-n:n); nro=hp+(tr?-n:n)*6e-4; nmed=tr?ICE:AIR; nth=thr*M.alb; neeO=1.; }
+        float fro=ins?0.:max(min(hfr*.60+.05*(1.-hwet),.94),.85*hink); 
+        if(rnd()<fro){ mode=1; M.alb=mix(lch(.925,.018,215.),lch(.46,.075,230.),.85*hink); M.rough=.55; M.f0=.02; M.trans=.14; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; depth++; ev++; bool tr=rnd()<M.trans; nrd=cosDir(tr?-n:n); nro=hp+(tr?-n:n)*6e-4; nmed=tr?ICE:AIR; nth=thr*M.alb; neeO=1.; }
         else { float rg=mix(.055,.004,hwet); vec3 mn=normalize(nn+rg*gauss3()+(1.-hwet)*.030*vec3(vn(hp*40.),vn(hp*40.+9.),vn(hp*40.+19.))); if(dot(mn,rd)>-1e-3) mn=nn; float eta=ins?1./1.31:1.31; float Fr=frD(-dot(mn,rd),eta); 
           if(rnd()<Fr){ nrd=reflect(rd,mn); if(dot(nrd,nn)<0.) nrd=reflect(nrd,nn); nro=hp+nn*5e-4; } else { nrd=refract(rd,mn,1./eta); if(dot(nrd,nn)>0.) nrd=reflect(nrd,nn); nro=hp-nn*5e-4; nmed=ins?AIR:ICE; } nrd=normalize(nrd); if(!ins&&depth==0&&ev<3&&med==AIR){ nee=true; mode=4; } nspec=spec; ev++; if(ev>22){ ndone=true; L+=nth*AMB; } } }
       } else if(hid==PANEL){ if(!auxd){ auxd=true; A0=vec3(.9); N0=n; } if(inWin(hp,hm)){ vec3 e=panelE(hp,hm); if(depth==0&&ev==0||spec){ vec3 c=thr*e; if(hm<1.5&&dot(rd,SUND)>.9990) c+=thr*SUNC*28.; L+=ev==0?c:min(c,vec3(9)); } } ndone=true; }

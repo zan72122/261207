@@ -415,11 +415,11 @@ float unicorn(vec3 u){                                    // 台座の上の模�
   { vec3 q=u*vec3(1,1,1.55); vec2 z=bez(q,vec3(.30,.60,0),vec3(.42,1.08,0),vec3(.735,1.325,0)); d=smin(d,(z.x-mix(.250,.125,smoothstep(0.,.95,z.y)))/1.30,.10); }
   // 脚: 手前の前脚は前へ投げ出し、他は折りたたむ
   float L=rcone(u,vec3(.40,.30,.17),vec3(.60,.27,.235),.105,.066); L=smin(L,rcone(u,vec3(.60,.27,.235),vec3(.86,.215,.225),.062,.044),.03); L=smin(L,ell(u-vec3(.865,.215,.225),vec3(.052,.046,.043)),.02);
-  L=smin(L,rcone(u,vec3(.87,.205,.225),vec3(1.075,.060,.215),.036,.029),.02); L=smin(L,length(u-vec3(1.085,.058,.215))-.036,.02); { vec3 k=u-vec3(1.09,.050,.215); k.xy=k.xy*rot2(-.22); float hf=smax(length(vec2(k.y*1.05,k.z))-mix(.030,.041,sat(k.x/.080)),abs(k.x-.040)-.042,.014); L=smin(L,hf,.016); L+=.0025*exp(-pow((k.x-.002)/.006,2.)); }
+  L=smin(L,rcone(u,vec3(.87,.205,.225),vec3(1.075,.060,.215),.036,.029),.02); L=smin(L,length(u-vec3(1.085,.058,.215))-.036,.02); { vec3 k=u-vec3(1.09,.050,.215); k.xy=k.xy*rot2(-.22); float hf=smax(length(vec2(k.y*1.05,k.z))-mix(.030,.042,sat(k.x/.070)),abs(k.x+.55*k.y-.036)-.040,.030); L=smin(L,hf,.016); L+=.0025*exp(-pow((k.x-.002)/.006,2.)); }
   float F=rcone(u,vec3(.38,.26,-.17),vec3(.70,.10,-.20),.095,.055); F=smin(F,rcone(u,vec3(.70,.10,-.20),vec3(.40,.055,-.14),.046,.034),.02);
   float H=ell(u-vec3(-.72,.30,.250),vec3(.250,.250,.105)); H=smin(H,rcone(u,vec3(-.52,.24,.31),vec3(-.90,.090,.36),.092,.052),.06); H=smin(H,rcone(u,vec3(-.90,.085,.365),vec3(-.56,.050,.420),.048,.033),.03); H=smin(H,rcone(u,vec3(-.54,.048,.425),vec3(-.45,.036,.43),.034,.040),.02);
   d=smin(d,L,.05); d=smin(d,F,.05); d=smin(d,H,.05);
-  { float zs=smoothstep(.08,.20,m.z); d+=zs*(.020*exp(-dot2((m-vec3(-.47,.42,.27))/vec3(.075,.16,.10)))+.016*exp(-dot2((m-vec3(.16,.40,.25))/vec3(.040,.17,.09)))-.010*exp(-dot2((m-vec3(.30,.56,.20))/vec3(.10,.09,.08)))+.0035*sin(m.x*46.+m.y*9.)*exp(-dot2((m-vec3(-.12,.38,.28))/vec3(.20,.13,.12)))); }   // 脇腹のくぼみ・肘の後ろ・肩・あばら
+  { float zs=smoothstep(.08,.20,m.z); d+=zs*(.020*exp(-dot2((m-vec3(-.47,.42,.27))/vec3(.075,.16,.10)))+.016*exp(-dot2((m-vec3(.16,.40,.25))/vec3(.040,.17,.09)))-.010*exp(-dot2((m-vec3(.30,.56,.20))/vec3(.10,.09,.08)))+.0010*sin(m.x*46.+m.y*9.)*exp(-dot2((m-vec3(-.12,.38,.28))/vec3(.20,.13,.12)))); }   // 脇腹のくぼみ・肘の後ろ・肩・あばら
   gFrost=0.; gHd=1e3; gLash=0.;
   // 頭
   vec3 P=vec3(.735,1.335,0); vec2 ax=vec2(.743,-.669); vec3 w=u-P; vec3 h=vec3(dot(w.xy,ax),dot(w.xy,vec2(.669,.743)),u.z);
@@ -594,11 +594,11 @@ void crown(vec3 q,inout float gD){
 // ------------------------------------------------------------ 7 世界の合成
 const int O_HALL=1,O_CHAN=2,O_UNI=4,O_SWAN=8,O_HEAD=16,O_HAIR=32,O_BODY=64,O_FLORA=128,O_COL=256;
 int gMask; bool gSkinOnly;       // 今の光線が触れうる物だけを評価する
-float gO,gI,gCloud,gAb=1.,kAb=1.,kFr=0.,gStep=1e3;               // 不透明体と、氷・水（誘電体）の距離。氷と水は smooth-min で一つの体になる
+float gO,gI,gCloud,gAb=1.,kAb=1.,kFr=0.,gStep=1e3,gHand=1e3,gInk=0.;               // 不透明体と、氷・水（誘電体）の距離。氷と水は smooth-min で一つの体になる
 void oMin(float d,int id,vec3 q,float m){ if(d<gO){ gO=d; gId=id; gQ=q; gM=m; } }
 void iMin(float d,float cl,float wet){ if(d<gI){ gI=d; gCloud=cl; gWet=wet; gAb=kAb; gFrost=kFr; } }
 void map(vec3 p){
-  gO=1e3; gI=1e3; gId=0; gM=0.; gCloud=0.; gWet=0.; gFrost=0.; gAb=1.; kAb=1.; kFr=0.; gStep=1e3; gQ=vec3(0);
+  gO=1e3; gI=1e3; gId=0; gM=0.; gCloud=0.; gWet=0.; gFrost=0.; gAb=1.; kAb=1.; kFr=0.; gStep=1e3; gHand=1e3; gInk=0.; gQ=vec3(0);
   // ---- プリンセス
   if((gMask&(O_HEAD|O_HAIR|O_BODY))!=0||gSkinOnly){
     vec3 b=toBody(p); vec3 q=toHead(b); float hb=length(q-vec3(0,.005,-.055)); 
@@ -607,7 +607,7 @@ void map(vec3 p){
       if(min(bb,hb-.17)<.10){
         float sk=1e3; float dH=hb>.19?hb-.165:skinHead(q); float lid=gLid;
         float c=length(b-vec3(0,-.29,-.08))-.21; if(c<.03) c=bust(b); sk=smin(dH,c,.022);
-        float ra=min(seg(b,RS,RE).x,seg(b,RE,RW+vec3(-.07,.06,.03)).x)-.10; if(ra<.03){ vec2 r=armR(b); gNail=r.y; ra=r.x; } else gNail=1.; float la=min(seg(b,LS,LE).x,seg(b,LE,LW+vec3(-.01,-.08,.05)).x)-.11; if(la<.03){ vec2 l=armL(b); gNail=min(gNail,l.y); la=l.x; }
+        float ra=min(seg(b,RS,RE).x,seg(b,RE,RW+vec3(-.07,.06,.03)).x)-.10; if(ra<.03){ vec2 r=armR(b); gNail=r.y; ra=r.x; gHand=ra; } else gNail=1.; float la=min(seg(b,LS,LE).x,seg(b,LE,LW+vec3(-.01,-.08,.05)).x)-.11; if(la<.03){ vec2 l=armL(b); gNail=min(gNail,l.y); la=l.x; }
         sk=smin(sk,min(ra,la),.028); oMin(sk*.85,SKIN,q,lid);
         if(!gSkinOnly){ if(gNail<gO+.0004){ oMin(min(gNail,gO),NAIL,q,0.); }
           if(hb<.19){ vec3 e=vec3(abs(q.x),q.yz)-EC; if(length(e)<.045){ oMin(eyeball(q),EYE,q,0.); oMin(lashes(q)*.75,LASH,q,0.); } oMin(brows(q,sk)*.7,LASH,q,1.); crown(q,gO); }
@@ -633,8 +633,10 @@ void map(vec3 p){
   if((gMask&O_SWAN)!=0){ kAb=.55; vec3 u=toSwan(p); float b=length(u-vec3(.05,.35,0))-.62; if(b<.08){ float s=swan(u); gMelt=.2; kFr=.05+1.15*gQuill; iMin(s,2.0,.62); kFr=0.; } else iMin(b,1.,0.);
     vec3 k=p-WO; float pl=box(k-vec3(0,-.29,0),vec3(.27,.25,.22))-.02; if(pl<.1) pl+=.010*vn(k*vec3(9.,3.,9.)); pl=smin(pl,box(k-vec3(0,-.56,0),vec3(.33,.05,.28))-.015,.03); if(pl<gI){ float a=gI; kFr=.5*smoothstep(.02,-.02,k.y+.52+.03*vn(k*20.))+.25*smoothstep(-.06,-.02,k.y); iMin(smin(a,pl,.05),.6,.4); } else gI=smin(gI,pl,.05); }
   if((gMask&O_UNI)!=0){ kAb=.85; kFr=0.; vec3 u=toUni(p); float b=min(length((u-vec3(-.05,.62,.05))*vec3(.82,.86,1.25))-1.22,box(u-vec3(-.05,-.32,.15),vec3(1.32,.44,.80))); 
-    if(b<.10){ gMelt=meltField(u); float d=unicorn(u)*.85; float fr=gFrost,hn=max(gHorn*step(1.40,u.y),gLash*smoothstep(.012,.002,abs(gHd-d/.85/US))); float pd=pedestal(u); vec2 z=sminM(d,pd,mix(.05,.15,gMelt)); float cl=mix(mix(9.,mix(5.,.7,gPed),z.y),1.0,gMelt*.92);
-      { float dry=smoothstep(.62,.12,gMelt); kFr=mix(mix(1.25,1.6,fr),mix(.95,.06,gPed),z.y)*dry*(1.-hn); } kAb=mix(mix(.85,1.7,gPed*z.y),7.,hn); cl=mix(cl,.6,hn); iMin(z.x,cl,mix(.25,1.,gMelt)); kFr=0.; iMin(drops(p),.05,1.); }
+    if(b<.10){ gMelt=meltField(u); float d=unicorn(u)*.85; float fr=gFrost,hn=gHorn*step(1.40,u.y),ink=gLash*smoothstep(.012,.002,abs(gHd-d/.85/US));
+      if(gHand<.08) d=smax(d,(.0030-gHand)*.85,.016);   // 触れた手の形に、氷のほうが溶けて窪む
+      float pd=pedestal(u); vec2 z=sminM(d,pd,mix(.05,.15,gMelt)); float cl=mix(mix(9.,mix(5.,.7,gPed),z.y),1.0,gMelt*.92);
+      { float dry=smoothstep(.62,.12,gMelt); kFr=mix(mix(1.25,1.6,fr),mix(.95,.06,gPed),z.y)*dry*(1.-hn); } kAb=mix(mix(.85,1.7,gPed*z.y),7.,hn); cl=mix(cl,.6,hn); if(z.x<gI) gInk=ink; iMin(z.x,cl,mix(.25,1.,gMelt)); kFr=0.; iMin(drops(p),.05,1.); }
     else iMin(b*.8,1.,0.); }
   if((gMask&O_FLORA)!=0&&shore<1.5){ float w=water(p,shore); vec2 z=sminM(gI,w,.055); if(z.x<gI-1e-6){ gCloud=mix(gCloud,.15,z.y); gWet=mix(gWet,1.,z.y); gAb=mix(gAb,.42,z.y); gFrost*=1.-z.y; } gI=z.x; }
   if(fI<1.){ vec2 z=sminM(gI,fI,.012); if(z.y>.5){ gCloud=2.; gWet=.5; gAb=.5; gFrost=.38; } gI=z.x; }   // 水から立ち上がる氷の花
@@ -738,12 +740,12 @@ void main(){
   vec3 F=normalize(uCamT-uCamP),R=normalize(cross(F,vec3(sin(uRoll),cos(uRoll),0))),U=cross(R,F); float tf=tan(uFov*PI/360.); float pix=2.*tf/uRes.y;
   vec3 sL=vec3(0),sA=vec3(0),sN=vec3(0); float sD=0.; int n=0,its=0;
   vec3 ro,rd,thr,L,A0,N0; float t,tfree,od,tau,tlen; float fd=30.; int depth,ev,med,steps; bool spec,auxd,fogd; vec3 sssA=vec3(0);
-  vec3 hp,hn,hq,hT; int hid; float hm,hcl,hwet,hfr,hsh,hdst=0.; bool hd; int nk=0; float heps=1e-4;
+  vec3 hp,hn,hq,hT; int hid; float hm,hcl,hwet,hfr,hink=0.,hsh,hdst=0.; bool hd; int nk=0; float heps=1e-4;
   vec3 sp,sd,sC; float st,sm,sfree; int smask,mask=0,after=0;  vec3 nro,nrd,nth; int nmed; bool nspec; float nfree; bool ndone=false;
   int state=MARCH; bool start=true; const float FAR=30.;
   for(int it=0;it<6000;it++){
     if(start){ if(n>=uSpp) break;
-      vec2 j=rnd2(); vec2 u=((fc+j)*2.-uRes)/uRes.y*tf; vec3 d=F+u.x*R+u.y*U; vec2 l=rnd2(); float r=sqrt(l.x)*uAper; vec3 of=(R*cos(2.*PI*l.y)+U*sin(2.*PI*l.y))*r;
+      vec2 j=rnd2(); j=.5+.95*sign(j-.5)*(1.-sqrt(max(1.-abs(2.*j-1.),0.))); vec2 u=((fc+j)*2.-uRes)/uRes.y*tf; vec3 d=F+u.x*R+u.y*U; vec2 l=rnd2(); float r=sqrt(l.x)*uAper; vec3 of=(R*cos(2.*PI*l.y)+U*sin(2.*PI*l.y))*r;
       ro=uCamP+of; rd=normalize(uCamP+d*uFocus-ro); t=0.; tfree=0.; thr=vec3(1); L=vec3(0); depth=0; ev=0; med=AIR; steps=0; spec=true; auxd=false; fogd=false; A0=vec3(.5); N0=vec3(0); tlen=0.; mask=cull(ro,rd,FAR); state=MARCH; start=false; tau=1e9; od=0.; }
     its++;
     vec3 p=state==MARCH?ro+rd*t:(state==SHAD?sp+sd*st:hp+TE[nk]*heps);
@@ -759,7 +761,7 @@ void main(){
         float e=depth==0&&ev==0?clamp(t*pix*.35,2.5e-5,2e-3):clamp((tlen+t)*2.2e-4,1.2e-4,1.5e-3); float d; bool ins=med==ICE; float dd=ins?-dI:dI; d=min(dO,dd); if(dO<=dd&&gId==LASH) e=min(e,1.2e-4);        // 遠目でも、まつ毛と眉を太らせない
         if(t<tfree){ t+=max(abs(d),1.5e-4); }
         else if(d<e||steps>420){
-          hp=ro+rd*t; hd=dd<dO; hid=gId; hq=gQ; hm=gM; hT=gT; hcl=gCloud; hwet=gWet; hfr=gFrost; hsh=gShore; hdst=dO; nk=0; hn=vec3(0);
+          hp=ro+rd*t; hd=dd<dO; hid=gId; hq=gQ; hm=gM; hT=gT; hcl=gCloud; hwet=gWet; hfr=gFrost; hink=gInk; hsh=gShore; hdst=dO; nk=0; hn=vec3(0);
           heps=hid==HAIR&&!hd?4e-5:(hid==SKIN||hid==EYE||hid==LASH||hid==NAIL?1.3e-4:clamp((tlen+t)*pix*.7,1.5e-4,1.5e-3)); if(depth>0) heps=max(heps,2e-4); state=NRM;
           if(ins){ vec3 ab=vec3(1.75,.42,.26); thr*=exp(-ab*0.); }
         } else { float stp=max(d*.93,4e-5); if(ins){ stp=min(stp,gStep); float ss=gCloud*.58;               // 前方へ偏る散乱を、同じ広がりになる等方散乱に置き換える（回数が減る）
@@ -786,11 +788,11 @@ void main(){
         med=AIR; nmed=AIR; mode=1; M.alb=vec3(1); M.rough=1.; M.f0=0.; M.trans=0.; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; neeT=thr; nrd=cosDir(n); nro=hp+n*3e-4; nth=thr*vec3(1.20,.98,.84); depth++; ev++;   // 氷の広間の照り返しは青い。肌の陰が灰色に沈まないよう、間接光だけ温める（演出）
       } else if(hd){                                      // 氷・水の境界
         bool ins=med==ICE; vec3 nn=ins?-n:n; if(dot(nn,rd)>0.) nn=normalize(nn-1.02*dot(nn,rd)*rd); 
-        if(!auxd){ auxd=true; A0=mix(lch(.80,.06,210.),lch(.94,.03,205.),sat(hfr)); N0=n; }
+        if(!auxd){ auxd=true; A0=mix(mix(lch(.80,.06,210.),lch(.94,.03,205.),sat(hfr)),lch(.50,.075,228.),.8*hink); N0=n; }
         if(uMode>0&&hwet<9.){ L=uMode==1?vec3(max(dot(n,normalize(vec3(-.75,.55,.55))),0.)*.80+.18*max(dot(n,normalize(vec3(.8,.2,.4))),0.)+.10+.05*n.y)*mix(vec3(.75,.80,.85),vec3(.95,.97,1.),hfr):(uMode==2?vec3(hcl*.1,hwet,hfr):n*.5+.5); ndone=true; }
         else {
-        float fro=ins?0.:min(hfr*.60+.05*(1.-hwet),.94); 
-        if(rnd()<fro){ mode=1; M.alb=lch(.925,.018,215.); M.rough=.55; M.f0=.02; M.trans=.14; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; depth++; ev++; bool tr=rnd()<M.trans; nrd=cosDir(tr?-n:n); nro=hp+(tr?-n:n)*6e-4; nmed=tr?ICE:AIR; nth=thr*M.alb; neeO=1.; }
+        float fro=ins?0.:max(min(hfr*.60+.05*(1.-hwet),.94),.85*hink); 
+        if(rnd()<fro){ mode=1; M.alb=mix(lch(.925,.018,215.),lch(.46,.075,230.),.85*hink); M.rough=.55; M.f0=.02; M.trans=.14; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; depth++; ev++; bool tr=rnd()<M.trans; nrd=cosDir(tr?-n:n); nro=hp+(tr?-n:n)*6e-4; nmed=tr?ICE:AIR; nth=thr*M.alb; neeO=1.; }
         else { float rg=mix(.055,.004,hwet); vec3 mn=normalize(nn+rg*gauss3()+(1.-hwet)*.030*vec3(vn(hp*40.),vn(hp*40.+9.),vn(hp*40.+19.))); if(dot(mn,rd)>-1e-3) mn=nn; float eta=ins?1./1.31:1.31; float Fr=frD(-dot(mn,rd),eta); 
           if(rnd()<Fr){ nrd=reflect(rd,mn); if(dot(nrd,nn)<0.) nrd=reflect(nrd,nn); nro=hp+nn*5e-4; } else { nrd=refract(rd,mn,1./eta); if(dot(nrd,nn)>0.) nrd=reflect(nrd,nn); nro=hp-nn*5e-4; nmed=ins?AIR:ICE; } nrd=normalize(nrd); if(!ins&&depth==0&&ev<3&&med==AIR){ nee=true; mode=4; } nspec=spec; ev++; if(ev>22){ ndone=true; L+=nth*AMB; } } }
       } else if(hid==PANEL){ if(!auxd){ auxd=true; A0=vec3(.9); N0=n; } if(inWin(hp,hm)){ vec3 e=panelE(hp,hm); if(depth==0&&ev==0||spec){ vec3 c=thr*e; if(hm<1.5&&dot(rd,SUND)>.9990) c+=thr*SUNC*28.; L+=ev==0?c:min(c,vec3(9)); } } ndone=true; }
