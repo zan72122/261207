@@ -51019,7 +51019,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);vec3 Vl=normalize(V*uQ),Nl
   // src/presets.js
   var PRESETS = {
     touch: { pos: [0.3, 1.36, 1.75], at: [0.165, 1.255, 0.25], fov: 12.5, exp: 0.66, hr: 1.1, hc: [0.15, 1.2, 0.1], ap: 6e-3 },
-    garden: { pos: [0.35, 0.52, 2.75], at: [0.22, 0.1, 0.75], fov: 27, exp: 0.66, hr: 1.6, hc: [0.2, 0.5, 0.7], ap: 8e-3 },
+    garden: { pos: [0.35, 0.52, 2.75], at: [0.22, 0.1, 0.75], fov: 27, exp: 0.8, hr: 1.6, hc: [0.2, 0.5, 0.7], ap: 8e-3 },
     swan: { pos: [-1.2, 1.35, 1.6], at: [-2.1, 1.12, -1.25], fov: 24, exp: 0.66, hr: 2, hc: [-1.6, 1, -0.8], ap: 6e-3 },
     uni: { pos: [-0.3, 1.2, 5.6], at: [1.05, 0.95, 0], fov: 24, exp: 0.55, hr: 1.7, hc: [1, 1, -0.1] },
     uhead: { pos: [0.15, 1.45, 2.6], at: [0.5, 1.42, 0.15], fov: 20, exp: 0.66, hr: 1.3, hc: [0.6, 1.2, 0], ap: 8e-3 },
@@ -51034,7 +51034,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);vec3 Vl=normalize(V*uQ),Nl
     skirt: { pos: [-0.2, 0.9, 4.2], at: [-0.35, 0.55, 0], fov: 21, exp: 0.55, hr: 1.3, hc: [-0.4, 0.6, 0] },
     body: { pos: [-0.2, 1.05, 4.2], at: [-0.3, 0.95, 0], fov: 26, exp: 0.55, hr: 1.4, hc: [-0.4, 0.9, 0] },
     hand: { pos: [0.05, 1.35, 1.4], at: [0.05, 1.2, 0.2], fov: 18, exp: 0.55, hr: 1, hc: [0, 1.2, 0] },
-    chand: { pos: [0.55, 1.75, 2.4], at: [0.75, 2.78, -1.55], fov: 20, exp: 0.66, hr: 1.2, hc: [0.6, 1.2, 0], ap: 6e-3 },
+    chand: { pos: [0.55, 1.75, 2.4], at: [0.75, 2.78, -1.55], fov: 20, exp: 0.52, hr: 1.2, hc: [0.6, 1.2, 0], ap: 6e-3 },
     port: { pos: [0.34, 1.55, 1.5], at: [-0.345, 1.445, 0.02], fov: 20.5, exp: 0.66, hr: 0.9, hc: [-0.4, 1.3, 0] }
   };
 
