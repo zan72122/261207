@@ -498,8 +498,8 @@ pub fn skin_mat(s: &mut Scene, mk: Marks) -> MatId {
         // 地の色とゆるいむら
         let n1 = fbm(q * 0.9, 3);
         let n2 = fbm(q * 5.0 + v3(3., 9., 1.), 3);
-        let base = oklch(0.845, 0.043, 54.0).albedo();
-        let rosy = oklch(0.800, 0.066, 34.0).albedo();
+        let base = oklch(0.815, 0.050, 49.0).albedo();
+        let rosy = oklch(0.770, 0.074, 32.0).albedo();
         let mut c = base.mix(rosy, sat(0.28 + 0.30 * n1 + 0.14 * n2));
         // 額とあごは黄みを足す
         c = c.mix(oklch(0.825, 0.050, 70.0).albedo(), face * 0.35 * (g(mk.brow + v3(0., 0.035, 0.), 0.035) + 0.5 * g(mk.chin, 0.018)));
@@ -507,7 +507,7 @@ pub fn skin_mat(s: &mut Scene, mk: Marks) -> MatId {
         let e = &mk.eyes[0];
         let cheek = v3(e.c.x + 0.012, lerp(mk.nose.y, ey, 0.22), e.c.z + 0.002);
         let bl = g(cheek, 0.019) + 0.4 * g(cheek + v3(0.011, 0.007, -0.01), 0.015);
-        c = c.mix(oklch(0.695, 0.118, 23.0).albedo(), face * 0.36 * sat(bl) * (0.92 + 0.2 * n2));
+        c = c.mix(oklch(0.695, 0.118, 23.0).albedo(), face * 0.44 * sat(bl) * (0.92 + 0.2 * n2));
         // 鼻先・小鼻・あご先・まぶた・耳の赤み
         let red = oklch(0.70, 0.100, 28.0).albedo();
         c = c.mix(red, face * 0.40 * g(mk.nose - v3(0., 0.001, 0.), 0.0085));

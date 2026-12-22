@@ -502,12 +502,12 @@ impl Default for Grade {
         Grade {
             ev: 0.0,
             bloom: 0.06,
-            contrast: 1.0,
-            sat: 1.0,
+            contrast: 1.5,
+            sat: 1.08,
             shadow: oklch(0.3, 0.06, 285.0),
             light: oklch(0.95, 0.03, 80.0),
-            tint: 0.35,
-            vignette: 0.12,
+            tint: 0.6,
+            vignette: 0.16,
         }
     }
 }

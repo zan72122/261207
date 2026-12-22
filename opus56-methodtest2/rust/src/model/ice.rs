@@ -66,11 +66,13 @@ pub fn snow_floor(s: &mut Scene) -> MatId {
         let n = relief(h, 1.0 - 0.75 * wet, 0.0018, |p| 0.0010 * perlin(p * 210.0) + 0.0022 * perlin(p * 74.0) + 0.0022 * perlin(p * 28.0));
         let snow = oklch(0.955, 0.012, 230.0).mix(oklch(0.915, 0.026, 222.0), 0.5 + 0.5 * fbm(h.p * 1.7, 2));
         let slush = oklch(0.80, 0.030, 205.0);
-        // 底の砂利
-        let (d1, d2, id) = worley(h.p * 21.0);
-        let peb = oklch(0.62, 0.030, 95.0).mix(oklch(0.50, 0.035, 165.0), (id as f32 * 0.618).fract());
-        let peb = peb.mix(oklch(0.33, 0.03, 175.0), sstep(0.12, 0.0, d2 - d1));
-        let c = snow.mix(slush, wet).mix(peb, bed * 0.85);
+        // 底: 融けて磨かれた青い氷。岸寄りにだけ明るい小石が散る
+        let (d1, d2, id) = worley(h.p * 17.0);
+        let r = (id as f32 * 0.618).fract();
+        let ice = oklch(0.86, 0.050, 200.0).mix(oklch(0.70, 0.090, 212.0), sstep(-0.05, -0.26, sd) + 0.35 * fbm(h.p * 4.0, 3));
+        let peb = oklch(0.80, 0.030, 85.0).mix(oklch(0.66, 0.040, 190.0), r).mix(oklch(0.48, 0.04, 200.0), sstep(0.10, 0.0, d2 - d1));
+        let few = if r < 0.22 + 0.5 * sstep(-0.16, -0.03, sd) { sstep(0.42, 0.34, d1) } else { 0.0 };
+        let c = snow.mix(slush, wet).mix(ice.mix(peb, 0.8 * few), bed * 0.92);
         let mut m = Principled::matte(c.albedo(), n);
         m.rough = lerp(0.72, 0.13, wet);
         m.spec = lerp(0.5, 1.0, wet);

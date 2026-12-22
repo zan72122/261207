@@ -298,38 +298,38 @@ pub fn plant() -> Vec<Plant> {
     };
     let bed = |x: f32, z: f32| -> f32 { stream_sd(x, z).0 };
     // 花
-    for _ in 0..5200 {
-        let (x, z) = (g.r(-1.7, 1.9), g.r(0.15, 5.4));
+    for _ in 0..13000 {
+        let (x, z) = (g.r(-2.3, 2.4), g.r(0.15, 5.6));
         let d = bed(x, z);
-        if !(0.035..0.62).contains(&d) {
+        if !(0.03..0.92).contains(&d) {
             continue;
         }
         // 群れて咲く
         let cl = fbm(v3(x * 1.9, 5.0, z * 1.9), 3) + 0.22;
-        if g.f() > sat(cl * 2.2) * sstep(0.62, 0.15, d) {
+        if g.f() > sat(cl * 2.4 + 0.12) * sstep(0.92, 0.16, d) {
             continue;
         }
-        let open = 1.12 - d * 2.0 + g.r(-0.25, 0.15);
+        let open = 1.16 - d * 1.45 + g.r(-0.25, 0.15);
         let sel = fbm(v3(x * 1.2 + 9.0, 1.0, z * 1.2), 2) + g.r(-0.25, 0.25);
         let (k, r, s) = if sel < -0.13 {
-            (Kind::Snowdrop, 0.013, g.r(0.95, 1.25))
+            (Kind::Snowdrop, 0.015, g.r(1.15, 1.6))
         } else if sel < 0.06 {
-            (Kind::Crocus, 0.018, g.r(0.95, 1.25))
+            (Kind::Crocus, 0.022, g.r(1.2, 1.65))
         } else if sel < 0.22 {
-            (Kind::Anemone, 0.022, g.r(0.95, 1.3))
+            (Kind::Anemone, 0.028, g.r(1.15, 1.65))
         } else {
-            (Kind::Primula, 0.036, g.r(0.95, 1.25))
+            (Kind::Primula, 0.044, g.r(1.15, 1.55))
         };
         put(&mut g, k, x, z, open, r, s, &mut o, &mut taken);
     }
     // 草と苔（花の足元を埋める）
-    for _ in 0..15000 {
-        let (x, z) = (g.r(-1.7, 1.9), g.r(0.12, 5.4));
+    for _ in 0..24000 {
+        let (x, z) = (g.r(-2.2, 2.3), g.r(0.12, 5.6));
         let d = bed(x, z);
-        if !(-0.015..0.42).contains(&d) {
+        if !(-0.015..0.55).contains(&d) {
             continue;
         }
-        let cover = sstep(0.42, 0.05, d + 0.16 * fbm(v3(x * 3.0, 2.0, z * 3.0), 3));
+        let cover = sstep(0.55, 0.06, d + 0.16 * fbm(v3(x * 3.0, 2.0, z * 3.0), 3));
         if g.f() > cover {
             continue;
         }

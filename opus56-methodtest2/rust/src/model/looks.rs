@@ -104,7 +104,11 @@ pub fn bodice(s: &mut Scene) -> MatId {
         let mut m = satin(h, c, 0.46);
         m.spec = 0.8;
         let xx = if h.attr[3] > 0.0 { x.abs() } else { -x.abs() };
-        let (k, q, dep, _) = motif(xx, y, |cx, cy| front * sstep(0.075, 0.018, cx.abs()) * 1.05 + 0.75 * sstep(0.045, 0.0, cy) + 0.07, 0.0185);
+        let (k, q, dep, _) = motif(xx, y, |cx, cy| front * sstep(0.075, 0.018, cx.abs()) * 1.05 + 0.75 * sstep(0.045, 0.0, cy) + 0.05, 0.0125);
+        // 前中心を這う蔓
+        let vine = |k: f32, a: f32, ph: f32| (xx - k - a * (y * 62.0 + ph).sin()).abs();
+        let vd = vine(0.013, 0.0085, 0.0).min(vine(0.030, 0.0065, 1.9)) ;
+        let (k, q, dep) = if k == 0 && front > 0.5 && vd < 0.00075 && y < 0.24 { (3, v2(y * 90.0, 0.0), 0.2) } else { (k, q, dep) };
         let near = sstep(0.0012, 0.0004, h.foot);
         if k > 0 {
             let th = match k {

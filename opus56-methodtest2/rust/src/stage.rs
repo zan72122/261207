@@ -26,7 +26,7 @@ pub fn shots() -> Vec<Shot> {
     let g = Grade::default();
     vec![
         Shot { name: "hall", cam: cam(v3(-0.55, 1.66, 6.5), v3(0.16, 1.52, 0.0), 42.0, v3(0.0, 1.4, 0.0), 0.010), w: 2560, h: 1440, grade: g },
-        Shot { name: "portrait", cam: cam(v3(1.15, 1.62, 2.1), face + v3(0.10, -0.06, 0.0), 21.0, face, 0.010), w: 1440, h: 1800, grade: Grade { ev: -0.35, ..g } },
+        Shot { name: "portrait", cam: cam(v3(1.15, 1.62, 2.1), face + v3(0.155, -0.075, 0.0), 22.5, face, 0.010), w: 1440, h: 1800, grade: Grade { ev: -0.35, ..g } },
         Shot { name: "touch", cam: cam(v3(-0.75, 1.75, 2.3), v3(0.02, 1.62, -0.25), 26.0, v3(-0.05, 1.6, -0.25), 0.012), w: 2160, h: 1440, grade: g },
         Shot { name: "bloom", cam: cam(v3(-0.45, 0.52, 4.1), v3(0.10, 0.12, 1.7), 34.0, v3(0.0, 0.05, 2.2), 0.012), w: 2160, h: 1440, grade: g },
     ]
@@ -174,7 +174,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     // 直射日光
     let sun = s.light(Light {
         shape: LightShape::Sun { dir: sun_dir(), cos_max: 0.45f32.to_radians().cos() },
-        emit: oklch(0.90, 0.075, 72.0).light(a.num("sun", 7.5) / (TAU * (1.0 - 0.45f32.to_radians().cos()))),
+        emit: oklch(0.90, 0.062, 66.0).light(a.num("sun", 5.4) / (TAU * (1.0 - 0.45f32.to_radians().cos()))),
         tex: None,
         visible: false,
         glossy: 1.0,
@@ -224,7 +224,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     }
     // 広間の手前（開口側）から入る空の回り込み
     s.back = Some(Box::new(|d| oklch(0.86, 0.045, 235.0).mix(oklch(0.90, 0.03, 60.0), sat(0.3 - d.y)).light(0.20 + 0.14 * d.y.max(0.0))));
-    s.haze = Some((a.num("haze", 0.010), oklch(0.97, 0.012, 80.0).light(1.0)));
+    s.haze = Some((a.num("haze", 0.016), oklch(0.97, 0.012, 80.0).light(1.0)));
     eprintln!("造形 {:.1}s", t.elapsed().as_secs_f32());
     let caustic = vec![
         Aabb { lo: PED + v3(-1.3, 0.0, -0.8), hi: PED + v3(1.3, 0.62, 0.8) },
