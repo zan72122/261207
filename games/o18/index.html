@@ -83,8 +83,11 @@ const deepR = new Float32Array(PAL), deepG = new Float32Array(PAL), deepB = new 
 })();
 const palIx = c => ((c - floor(c)) * PAL) & (PAL - 1);
 
-/* 夜空の色の地図：場所ごとに色が決まっていて、線は通った場所の色をすくう。ゆっくり巡る */
-const skyColor = (nx, ny, t) => {
+/* 夜空の色の地図：場所ごとに色が決まっていて、線は通った場所の色をすくう。
+   色の時計はゆっくり巡り、だれかが生まれるたびに少し先へ進む。同じ所に続けて描いても、次は違う色の子になる */
+let hueT = 0, hueTo = 0; const TURN = 29;
+const hueStep = dt => { hueTo += dt; hueT = damp(hueT, hueTo, .8, dt); };
+const skyColor = (nx, ny, t = hueT) => {
   const c = .90 + .98 * nx + .16 * sin(ny * 3.1 + nx * 2.3) + .05 * sin(nx * 7.0 - ny * 4.0 + t * .05) + t / 220;
   return c - floor(c);
 };
@@ -574,6 +577,10 @@ function choosePlan(ln, F) {
   if (F.poly && F.poly.list.length >= 5 && F.poly.ratio > .60 + .20 * ln.tr) return 'star';
   /* 同じところを何周も：うずまき */
   if (F.W > 1.55 && F.mono > .68 && F.drift < .42) return 'turtle';
+  /* 行って戻るだけの細い線：手のぶれで少し交わっていても、輪とは見ない。細身の魚 */
+  if (near && F.aspect < .15 && F.dens < 1.35) { F.fishMode = 'slim'; return 'fish'; }
+  /* 向きのそろった折り返しが3回以上：ごしごし往復。線が交わって小さな輪ができていても、ぎざぎざ */
+  if (F.nem > .60 && F.corners.filter(c => c.ang > 2.2).length >= 3) return 'bird';
   /* よく似た大きさの輪が2つ並んで、線のほとんどを占める：8の字 */
   if (g2.length === 2 && g2[0].same + g2[1].same > .74 * L) return 'butterfly';
   /* 込み入っている：ぐちゃぐちゃ。ただし向きのそろった往復は、ぎざぎざ */
@@ -705,8 +712,10 @@ const BUILD = {
       const m = F.groups[0].m; two = true;
       if (F.tailA > 0 && F.tailB > 0 && !m.gap && min(F.tailA, F.tailB) > .07 * m.P) { ox = m.X[0]; oy = m.Y[0]; a = atan2(m.cy - oy, m.cx - ox); use = ownOf(ln, [m]); }
       else { const p = pcaOf(m.X, m.Y, m.n); a = p.ang; if ((x[n - 1] - x[max(0, n - 6)]) * cos(a) + (y[n - 1] - y[max(0, n - 6)]) * sin(a) < 0) a += PI; ox = p.mx; oy = p.my; }
-    } else if (F.round > .5 && F.restW > .62) {               // 深い弧：すきまが尾のつけ根
-      ox = (x[0] + x[n - 1]) / 2; oy = (y[0] + y[n - 1]) / 2; let mx = 0, my = 0; for (let i = 0; i < n; i++) { mx += x[i] / n; my += y[i] / n; } a = atan2(my - oy, mx - ox); two = true;
+    } else if (F.fishMode === 'slim' || (F.aspect < .34 && F.chord < .55 * F.pca.major)) {      // 細い往復：線の長い向きが、そのまま体の向き。2本の線が背中を並んで走る
+      a = F.pca.ang; two = true; ox = F.pca.mx; oy = F.pca.my; const e = max(0, n - 8); if ((x[n - 1] - x[e]) * cos(a) + (y[n - 1] - y[e]) * sin(a) < 0) a += PI;
+    } else if (F.round > .5 && F.restW > .62) {               // 深い弧：すきまが尾のつけ根。ただし横に長い弧は、長い向きを体の向きに
+      ox = (x[0] + x[n - 1]) / 2; oy = (y[0] + y[n - 1]) / 2; let mx = 0, my = 0; for (let i = 0; i < n; i++) { mx += x[i] / n; my += y[i] / n; } a = atan2(my - oy, mx - ox); two = true; if (F.aspect < .55) { const q = F.pca.ang; a = cos(q - a) < 0 ? q + PI : q; ox = F.pca.mx; oy = F.pca.my; }
     } else {
       a = atan2(y[n - 1] - y[0], x[n - 1] - x[0]); ox = x[0]; oy = y[0];
       if (F.chord < .55 * F.pca.major) { a = F.pca.ang; if ((x[n - 1] - F.pca.mx) * cos(a) + (y[n - 1] - F.pca.my) * sin(a) < 0) a += PI; ox = F.pca.mx; oy = F.pca.my; }
@@ -751,9 +760,8 @@ const BUILD = {
     const A = toAxis(ln, m.cx, m.cy, up); let v0 = 1e9, v1 = -1e9, lo = 1e9, hi = -1e9;
     for (let i = 0; i < n; i++) if (use[i]) { v0 = min(v0, A.v[i]); v1 = max(v1, A.v[i]); lo = min(lo, A.d[i]); hi = max(hi, A.d[i]); }
     const c = (v0 + v1) / 2; for (let i = 0; i < n; i++) A.v[i] -= c; A.ox += -sin(up) * c; A.oy += cos(up) * c;
-    const Ra = sizeOf(r, 36, 92, 165), k = Ra / r, Hk = (hi - lo) * k, hw = (v1 - v0) / 2 * k; B.setup(A, k, lo, Hk * .42);
-    /* 丸を「かさ」の形へ：下の方を平たくする。横長・縦長すぎる輪は、ほどよく整える */
-    const kv = clamp(1, .52 * Hk / hw, 1.05 * Hk / hw), fl = .56, sq = .50; let far = 0;
+    /* 丸を「かさ」の形へ：下の方を平たくする。横長・縦長すぎる輪は、ほどよく整える。とても細長い輪は、面積のわりに長いので、長さのほうで大きさを決める */
+    const Ra = sizeOf(r, 36, 92, 165), H1 = (hi - lo) * Ra / r, w1 = (v1 - v0) / 2 * Ra / r, kv = clamp(1, .52 * H1 / w1, 1.05 * H1 / w1), fit = min(1, 1.16 * Ra / max(w1 * kv, H1 * .5)), k = Ra / r * fit, Hk = H1 * fit, hw = w1 * fit, fl = .56, sq = .50; let far = 0; B.setup(A, k, lo, Hk * .42);
     for (let i = 0; i < n; i++) if (!use[i]) far = max(far, B.d0[i] - Hk);
     const kt = far > 0 ? min(1, 2.0 * Hk / far) : 1, bot = Hk * (fl + (1 - fl) * sq);
     for (let i = 0; i < n; i++) {
@@ -1255,7 +1263,7 @@ function toTwirl(e) {
 }
 function bear(e) {
   const m = e.mix; for (let i = 0; i < m.n; i++) { m.x[i] += e.cx; m.y[i] += e.cy; } m.cx = e.cx; m.cy = e.cy; m.y0 += e.cy; m.y1 += e.cy; e.mix = null;
-  const k = makeCreature(m, { kid: .64, par: [e.a.id, e.b.id], gen: max(e.a.gen, e.b.gen) + 1, z: min(e.a.z, e.b.z) * .5 }); lastKid = now; e.a.kids++; e.b.kids++; born(k, false); hearts(e.cx, e.cy, 9, k.B.c0); chime(e.cy);
+  const k = makeCreature(m, { kid: .64, par: [e.a.id, e.b.id], gen: max(e.a.gen, e.b.gen) + 1, z: min(e.a.z, e.b.z) * .5 }); lastKid = now; e.a.kids++; e.b.kids++; born(k, false); hueTo += TURN; hearts(e.cx, e.cy, 9, k.B.c0); chime(e.cy);
   for (const c of e.list) { c.happy = 2.2; c.hop = 1; } for (const c of e.list.slice(2)) leave(c, rnd(5, 11)); e.list = [e.a, e.b, k]; e.kid = k; k.meet = e; k.met = 1; e.a.set = false; e.k = 0; phase(e, 'family'); e.T = rnd(9, 13);
 }
 function end(e, lo, hi) { for (const c of e.list) leave(c, rnd(lo, hi)); meets.splice(meets.indexOf(e), 1); }
@@ -1449,14 +1457,14 @@ const VQ = `#version 300 es
 precision highp float; out vec2 u; void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2)); u=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
 /* 夜空：深い藍から、下へいくほど青緑に。色の雲は skyColor と同じ地図なので、線はその場所の雲の色になる */
 const FSKY = `#version 300 es
-precision highp float; in vec2 u; out vec4 o; uniform float uT; uniform float uA; uniform vec4 uCheer; uniform sampler2D uPal;
+precision highp float; in vec2 u; out vec4 o; uniform float uT; uniform float uC; uniform float uA; uniform vec4 uCheer; uniform sampler2D uPal;
 float h(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*91.17); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=mat2(1.62,1.18,-1.18,1.62)*p+3.7; a*=.5; } return s; }
 void main(){
   vec2 n=vec2(u.x,1.-u.y), p=vec2(n.x*uA,n.y);
   vec3 c=mix(vec3(.0045,.0055,.026),vec3(.010,.010,.050),ss(0.,.55,n.y));
-  float hue=.90+.98*n.x+.16*sin(n.y*3.1+n.x*2.3)+.05*sin(n.x*7.-n.y*4.+uT*.05)+uT/220.;
+  float hue=.90+.98*n.x+.16*sin(n.y*3.1+n.x*2.3)+.05*sin(n.x*7.-n.y*4.+uC*.05)+uC/220.;
   vec3 pc=texture(uPal,vec2(fract(hue),.5)).rgb; pc*=1.-.55*min(pc.r,pc.g)*(1.-pc.b);      // 黄色い雲は濁って見えるので、うすく
   float warm=clamp(pc.r-.45*pc.g,0.,1.); c=mix(c,mix(vec3(.009,.026,.070),vec3(.024,.011,.066),warm),ss(.42,1.,n.y));      // 地平線の色も、その場所の雲の色に寄せると濁らない
   vec2 q=p*1.55+vec2(uT*.007,-uT*.003), w=vec2(fb(q+3.1),fb(q+vec2(9.7,1.3)-uT*.004));
@@ -1533,7 +1541,7 @@ function initGL() {
   };
   G = {
     hdr,
-    main: prog(VS, FS, ['uW', 'uT']), sky: prog(VQ, FSKY, ['uT', 'uA', 'uCheer', 'uPal']), copy: prog(VQ, FCOPY, ['uS']), star: prog(VSTAR, FSTAR, ['uW', 'uT', 'uP']),
+    main: prog(VS, FS, ['uW', 'uT']), sky: prog(VQ, FSKY, ['uT', 'uC', 'uA', 'uCheer', 'uPal']), copy: prog(VQ, FCOPY, ['uS']), star: prog(VSTAR, FSTAR, ['uW', 'uT', 'uP']),
     down: prog(VQ, FDOWN, ['uS', 'uH', 'uK']), up: prog(VQ, FUP, ['uS', 'uH', 'uK']), end: prog(VQ, FEND, ['uS', 'uB', 'uK', 'uT', 'uR', 'uA', 'uFade']),
     vao: [], vbo: [], ibo: [], flip: 0, skyAge: 99
   };
@@ -1587,7 +1595,7 @@ function renderGL(time, fade) {
   if (!gl || lost || gl.isContextLost()) return;
   sizeGL(); gl.disable(gl.BLEND); gl.bindVertexArray(G.empty);
   if (++G.skyAge > 3) {
-    G.skyAge = 0; pass(G.sky, G.skyT, G.pal); gl.uniform1i(G.sky.uPal, 0); gl.uniform1f(G.sky.uT, time); gl.uniform1f(G.sky.uA, W / H); gl.uniform4f(G.sky.uCheer, cheer.r, cheer.g, cheer.b, cheer.a); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    G.skyAge = 0; pass(G.sky, G.skyT, G.pal); gl.uniform1i(G.sky.uPal, 0); gl.uniform1f(G.sky.uT, time); gl.uniform1f(G.sky.uC, hueT); gl.uniform1f(G.sky.uA, W / H); gl.uniform4f(G.sky.uCheer, cheer.r, cheer.g, cheer.b, cheer.a); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   pass(G.copy, G.scene, G.skyT); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -1899,7 +1907,7 @@ function press(id, x, y, t, star) {
 function addPoint(f, x, y, t) {
   if (!isFinite(x) || !isFinite(y)) return; let R = f.raw; const l = R[R.length - 1]; t = num(t, f.tl + .008); if (l && t <= l.t) t = l.t + .0005; f.tl = t;
   const d = l ? len2(x - l.x, y - l.y) : 1; f.x = x; f.y = y; if (d < .6) return;
-  const p = { x, y, t, c: skyColor(x / W, y / H, now) }, q = f.vis[f.vis.length - 1]; R.push(p); if (!q || len2(x - q.x, y - q.y) > 5) f.vis.push(p); if (l) { f.len += d; f.moved = max(f.moved, len2(x - R[0].x, y - R[0].y)); }
+  const p = { x, y, t, c: skyColor(x / W, y / H) }, q = f.vis[f.vis.length - 1]; R.push(p); if (!q || len2(x - q.x, y - q.y) > 5) f.vis.push(p); if (l) { f.len += d; f.moved = max(f.moved, len2(x - R[0].x, y - R[0].y)); }
   if (R.length > 6000) f.raw = R.filter((_, i) => i > R.length - 500 || i % 2 === 0); if (f.vis.length > 6000) f.vis = f.vis.filter((_, i) => i % 2 === 0);
 }
 function release(f, t) {
@@ -1913,7 +1921,7 @@ function release(f, t) {
   let c = null;
   try { c = makeCreature(ln, { mine: !f.star }); if (!sound(c)) c = null; } catch (_) { c = null; }
   if (!c) c = makeCreature(dotLine(clamp(num(ln.cx, W / 2), 0, W), clamp(num(ln.cy, H / 2), 0, H), .5, l.c), { mine: !f.star });       // 最後の受け皿：それでも必ず、星の子が生まれる
-  if (!f.star) keepLine(R, ln.dot); born(c, !f.star);
+  if (!f.star) keepLine(R, ln.dot); born(c, !f.star); hueTo += TURN;
 }
 /* 生まれる瞬間：線が光り、粒がはじけ、線そのものの歌をうたう */
 function born(c, mine) {
@@ -1937,7 +1945,7 @@ function fingerStep(dt) {
   let real = 0; for (const f of fingers.values()) {
     const v = (f.len - f.len0) / max(dt, .004); f.len0 = f.len; f.v = damp(f.v, v, 14, dt); f.hold += dt; f.gl = min(1, f.gl + dt * 8); if (!f.star) { real++; f.pet = f.moved < DOT && f.hold > .38 ? (f.pet || hit(f.x, f.y)) : null; }
     if (f.pet) { const c = f.pet; c.happy = max(c.happy, .35); c.fresh = now; c.boost = .3; aim(c, f.x, f.y); if (random() < dt * 2.2) hearts(c.x, c.y - 14, 1); }
-    if (f.moved >= DOT) { humMove(f); if (random() < dt * (16 + f.v * .03)) dust(f.x + rnd(-8, 8), f.y + rnd(-8, 8), rnd(-26, 26), rnd(-30, 16), rnd(.5, 1.3), rnd(4, 10), skyColor(f.x / W, f.y / H, now), 1); }
+    if (f.moved >= DOT) { humMove(f); if (random() < dt * (16 + f.v * .03)) dust(f.x + rnd(-8, 8), f.y + rnd(-8, 8), rnd(-26, 26), rnd(-30, 16), rnd(.5, 1.3), rnd(4, 10), skyColor(f.x / W, f.y / H), 1); }
   }
   if (real) { touched = true; idle = 0; } else idle += dt;
 }
@@ -1947,7 +1955,7 @@ function curious(dt) {
 }
 /* 描いている最中の線。ゆっくりな所は太く、速い所は細い。離したときの太さとつながる */
 function drawFinger(f) {
-  const tip = f.raw[f.raw.length - 1]; if (!tip) return; const R = f.vis, more = R[R.length - 1] !== tip; if (more) R.push(tip); const n = R.length, c1 = skyColor(f.x / W, f.y / H, now);
+  const tip = f.raw[f.raw.length - 1]; if (!tip) return; const R = f.vis, more = R[R.length - 1] !== tip; if (more) R.push(tip); const n = R.length, c1 = skyColor(f.x / W, f.y / H);
   if (f.moved < DOT) {
     if (!f.pet) { const p = R[0], ln = dotLine(p.x, p.y, f.hold, p.c), k = smooth(0, .16, f.hold); ribStart(); for (let i = 0; i < ln.n - 1; i++) rib(p.x + (ln.x[i] - p.x) * k, p.y + (ln.y[i] - p.y) * k, 11, ln.c[i], 1.5 * k); ribbon(.25, .55, .62, true); glow(p.x, p.y, 90 * k, p.c, .5); }
   } else {
@@ -2129,7 +2137,7 @@ function starStep(dt) {
     if ((star.wait < 0 && all.length < lim) || (lonely && touched)) starGo(); return;
   }
   star.t += dt; const P = star.P, fly = .85;
-  if (star.t < fly) { const u = star.t / fly, e = 1 - pow(1 - u, 2); star.x = lerp(star.from[0], P[0][0], e); star.y = lerp(star.from[1], P[0][1], e * e * .4 + e * .6); for (let i = 0; i < 2; i++) dust(star.x + rnd(-5, 5), star.y + rnd(-5, 5), rnd(-22, 22), rnd(-22, 22), rnd(.4, 1.0), rnd(4, 10), skyColor(star.x / W, star.y / H, now), 1); return; }
+  if (star.t < fly) { const u = star.t / fly, e = 1 - pow(1 - u, 2); star.x = lerp(star.from[0], P[0][0], e); star.y = lerp(star.from[1], P[0][1], e * e * .4 + e * .6); for (let i = 0; i < 2; i++) dust(star.x + rnd(-5, 5), star.y + rnd(-5, 5), rnd(-22, 22), rnd(-22, 22), rnd(.4, 1.0), rnd(4, 10), skyColor(star.x / W, star.y / H), 1); return; }
   if (!star.f) { star.f = press('star', P[0][0], P[0][1], star.clock, true); star.seg = 0; star.u = 0; }
   /* 人の指のように、曲がり角ではゆっくり */
   let left = star.v * dt * (busy ? 2.4 : 1); const total = P.length - 1;
@@ -2141,7 +2149,7 @@ function starStep(dt) {
   if (star.seg >= total) { const f = star.f; star.on = false; star.f = null; star.wait = touched ? rnd(15, 24) : [2.6, 4.2, 6.5, 9][min(3, star.n - 1)]; release(f, star.clock); }
 }
 function drawStar() {
-  if (!star.on) return; const c = skyColor(star.x / W, star.y / H, now); glow(star.x, star.y, 110, c, 1.0); spark(star.x, star.y, 58, c, 2.6, now * .7);
+  if (!star.on) return; const c = skyColor(star.x / W, star.y / H); glow(star.x, star.y, 110, c, 1.0); spark(star.x, star.y, 58, c, 2.6, now * .7);
 }
 /* ============================================================================
    10.5 おぼえている空
@@ -2188,7 +2196,7 @@ function resize() {
 /* 万一、どれか1匹の計算が壊れても、世界は止めない。その子は星の子になって泳ぎつづける */
 function rescue(c) { const i = all.indexOf(c); if (i < 0) return; const e = c.meet; if (e && meets.includes(e)) { c.meet = null; end(e, 4, 9); } const x = clamp(num(c.x, W / 2), 60, W - 60), y = clamp(num(c.y, H / 2), 60, H - 60), s = makeCreature(dotLine(x, y, .5, num(c.ln.c[0], .5)), { z: num(c.z, .3) }); s.id = c.id; s.mine = c.mine; all[i] = s; }
 function step(dt) {
-  now += dt; keepStep(dt); starStep(dt); fingerStep(dt); social(dt);
+  now += dt; hueStep(dt); keepStep(dt); starStep(dt); fingerStep(dt); social(dt);
   for (const c of all.slice()) { try { songStep(c, dt); swim(c, dt); if (!Number.isFinite(c.x + c.y + c.a + c.sx[0] + c.sy[c.B.K])) rescue(c); } catch (_) { rescue(c); } }
   dustStep(dt); soundStep(dt); cheer.a = max(0, cheer.a - dt * (.16 + .30 * cheer.a));
 }
