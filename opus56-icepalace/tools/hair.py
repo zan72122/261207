@@ -71,22 +71,22 @@ def ribbon(m,S,Nh,t,w,a,b,flat=.36): # 断面三角の細い毛束。法線は�
 def lock(i,length,lay,wd,front=False,amp=.013,sides=8,strands=3,phase=0,wl=.185,minis=12,path=None,fray=1.,cutm=.42,cutp=1.8,sc=1.):
     P,NN,t,L,free,az=path if path is not None else grow(i,length,lay,front=front,amp=amp,phase=phase,wl=wl); n=len(P); u=L/L[-1]; k=np.interp(u,[0,.06,.35,.75,.93,1],[.45,.80,1.,.95,.62,.10]); r=rng.random()
     a=np.column_stack([np.full(n,(az+180)/360),free*np.clip(L/.55,0,1),np.full(n,r*.6+.0),np.zeros(n)]); b=np.column_stack([np.clip(L/.09,0,1)*.55,u*.6])
-    H=hull(P,NN); e=np.unique(np.r_[np.arange(0,n-2,1 if n<60 else 2),n-3]); kc=k*np.clip((.80 if fray>.5 else .60)-u,0,.2)*5; tube(K_,P[e],NN[e],t[e],(wd*.74*kc)[e]+1e-5,(wd*.32*kc)[e]+1e-5,4,a[e],b[e]); guides.append((P,NN,t,k*wd,a,b)); B=np.cross(t,NN)
+    H=hull(P,NN); e=np.unique(np.r_[np.arange(0,n-2,1 if n<60 else 2),n-3]); kc=k*np.clip((.80 if fray>.5 else .60)-u,0,.2)*5; tube(K_,P[e],NN[e],t[e],(wd*.66*kc)[e]+1e-5,(wd*.27*kc)[e]+1e-5,6,a[e],b[e]); guides.append((P,NN,t,k*wd,a,b)); B=np.cross(t,NN)
     for j in range(minis):
         th=np.pi*(j+rng.uniform(.1,.9))/minis*1.24-.38; g=rng.uniform(.92,1.12); tw=rng.uniform(-.9,.9); an=th+tw*u; ex=1+rng.uniform(-.25,.75)*np.clip((u-.4)/.6,0,1)**1.4*fray-(1-fray)*.55*np.clip((u-.55)/.45,0,1); kk=np.maximum(k,.22); lag=rng.normal(0,.012)*np.clip(u*2,0,1)
-        S=P+B*(np.cos(an)*wd*kk*g*ex+lag*free*np.sin(u*5+j))[:,None]+NN*(np.sin(an)*wd*.50*kk*g*ex)[:,None]; cut=max(6,int(n*(1-cutm*rng.random()**cutp))); m_=max(12,int(31*cut/n)); f=lambda x:rs(x[:cut],m_); Sq=f(S); tq=np.gradient(Sq,axis=0); tq/=np.linalg.norm(tq,axis=1,keepdims=True); uq=np.linspace(0,1,m_); w=rng.uniform(.0015,.0031)*sc*np.interp(uq,[0,.08,.4,.66,.86,1],[.45,.9,1.,.66,.28,.02]); aa=f(a); aa[:,2]=rng.random(); bb_=np.column_stack([np.clip(f(L[:,None])[:,0]/.07,0,1),uq*cut/n]); Hq=f(H); Hq-=tq*(Hq*tq).sum(1,keepdims=True); Hq/=np.linalg.norm(Hq,axis=1,keepdims=True); ribbon(L_,Sq,Hq,tq,w,aa,bb_)
+        S=P+B*(np.cos(an)*wd*kk*g*ex+lag*free*np.sin(u*5+j))[:,None]+NN*(np.sin(an)*wd*.50*kk*g*ex)[:,None]; cut=max(6,int(n*(1-cutm*rng.random()**cutp))); m_=max(14,int(39*cut/n)); f=lambda x:rs(x[:cut],m_); Sq=f(S); tq=np.gradient(Sq,axis=0); tq/=np.linalg.norm(tq,axis=1,keepdims=True); uq=np.linspace(0,1,m_); w=rng.uniform(.0015,.0031)*sc*np.interp(uq,[0,.08,.4,.66,.86,1],[.45,.9,1.,.66,.28,.02]); aa=f(a); aa[:,2]=rng.random(); bb_=np.column_stack([np.clip(f(L[:,None])[:,0]/.07,0,1),uq*cut/n]); Hq=f(H); Hq-=tq*(Hq*tq).sum(1,keepdims=True); Hq/=np.linalg.norm(Hq,axis=1,keepdims=True); ribbon(L_,Sq,Hq,tq,w,aa,bb_)
     for _ in range(strands):
         th=rng.uniform(-.25,np.pi+.25); g=rng.uniform(1.0,1.30); tw=rng.uniform(-1.2,1.2); an=th+tw*u; ex=1+.75*rng.random()*np.clip((u-.45)/.55,0,1)**1.5*(.35+.65*fray); kk=np.maximum(k,.16)
         S=P+B*(np.cos(an)*wd*kk*g*ex)[:,None]+NN*(np.sin(an)*wd*.55*kk*g*ex)[:,None]; S+=np.cumsum(rng.normal(0,.00022,S.shape),0); e=np.arange(0,n); cu=rng.uniform(.62,1.); e=e[:max(6,int(n*cu))]; tt=np.gradient(S,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); rad=.00036*(1-np.clip(u/cu,0,1)**2*.90); aa=a.copy(); aa[:,2]=rng.random(); bb_=np.column_stack([np.clip(L/.07,0,1),u]); strand2(F_,S[e],H[e]-tt[e]*(H[e]*tt[e]).sum(1,keepdims=True),tt[e],rad[e],aa[e],bb_[e])
 # 下層（首すじ〜背中の量感）→ 中層 → 表層
 def az_(i): return ang(Y[i])
-G=poisson(.0128)
+G=poisson(.0128); MIN_=12
 for i in G:
     a,e=az_(i); aa=abs(a); low=e<12; lay=.003+.010*np.clip((e+20)/90,0,1)+rng.uniform(0,.004)
     if aa<62 and e<62: ln=rng.uniform(.50,.60)
     elif aa<100: ln=rng.uniform(.46,.60)
     else: ln=rng.uniform(.50,.62) if not low else rng.uniform(.40,.54)
-    lock(i,ln,lay,rng.uniform(.0088,.0125),phase=a*.035+e*.02+rng.normal(0,.16),amp=rng.uniform(.015,.020)*(.72 if low else 1.))
+    lock(i,ln,lay,rng.uniform(.0088,.0125),phase=a*.035+e*.02+rng.normal(0,.16),amp=rng.uniform(.015,.020)*(.72 if low else 1.),minis=MIN_)
 # 顔まわり: 分け目から額の端をなでて頬へ落ちる前髪と、耳前の後れ毛（頭の表面座標で通り道を描く）
 def headpt(a,e,off):
     a=np.radians(a);e=np.radians(e); dr=np.stack([np.sin(a)*np.cos(e),np.sin(e),np.cos(a)*np.cos(e)],-1); r=np.full(a.shape,.05)
