@@ -121,6 +121,9 @@ for s in 'lr':
 # 耳: 正面から見て薄いひれのように張り出さないよう、頬の面より外へ出た分を寝かせる（下半分は髪の内側に収まる）
 ym_,zm_=(Y+OFF)[:,1]*SC,Y[:,2]*SC; lim_=np.interp(ym_,[1.395,1.405,1.415,1.425,1.435,1.445,1.455,1.485,1.495,1.52],[.050,.0545,.0570,.0624,.0660,.0682,.0693,.0680,.0662,.063])/SC; X_=np.abs(Y[:,0]); we_=smooth((.0535-zm_)/.010)*smooth((zm_+.030)/.012)*smooth((ym_-1.398)/.010)*smooth((1.525-ym_)/.020)
 Y[:,0]=np.sign(Y[:,0])*(X_-np.maximum(X_-lim_,0)*.80*we_)
+# 耳は髪の内側に隠れる。寝かせた耳のひだが髪のすき間から薄い切れ端に見えるので、頬から耳の後ろまでを一枚のなめらかな面に均す
+we3_=smooth((.0525-zm_)/.007)*smooth((zm_+.038)/.012)*smooth((ym_-1.392)/.012)*smooth((1.530-ym_)/.014)*(np.abs(Y[:,0])*SC>.030)
+for _ in range(700): Y=Y+(A2_@Y/dg2_[:,None]-Y)*(.9*we3_)[:,None]
 for s in 'lr': # 上まぶたの二重の線: 縁から一定の高さに浅く柔らかい溝
     c,r=eyes[s]; dn_=np.linalg.norm(Y-c,axis=1)/r; N=normals(Y,quads); near=np.where((dn_<1.42)&(Y[:,2]>c[2]+r*.25)&(N[:,2]>.24)&(Y[:,1]>c[1]-.012))[0]; an_=np.arctan2((Y[:,0]-c[0])*np.sign(c[0]),Y[:,2]-c[2]); bi=np.linspace(an_[near].min()+.03,an_[near].max()-.02,22); ry=np.array([Y[near[np.abs(an_[near]-a)<.06]][:,1].min() if (np.abs(an_[near]-a)<.06).any() else c[1] for a in bi])
     for _ in range(3): ry[1:-1]=(ry[:-2]+2*ry[1:-1]+ry[2:])/4
@@ -278,7 +281,7 @@ def brow(s):
 for s in 'lr': brow(s)
 bm=np.zeros(len(Y)) # 眉の下のやわらかな影
 for s in 'lr':
-    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=BY; X_=np.linspace(.17,.56,40); Y_=interp1d(bx,by,'cubic',fill_value='extrapolate')(X_)+cy; q_=np.sqrt(((Y[:,0]*sg)[:,None]-X_[None])**2+(Y[:,1][:,None]-Y_[None])**2).min(1); bm=np.maximum(bm,np.exp(-(q_/.024)**2)*(Y[:,2]>c[2]-.5))
+    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=BY; X_=np.linspace(.17,.515,40); Y_=interp1d(bx,by,'cubic',fill_value='extrapolate')(X_)+cy; q_=np.sqrt(((Y[:,0]*sg)[:,None]-X_[None])**2+(Y[:,1][:,None]-Y_[None])**2).min(1); bm=np.maximum(bm,.80*np.exp(-(q_/.0205)**2)*(Y[:,2]>c[2]-.5))
 print('lash verts',nl,'brow verts',nv-nl)
 hair=dict(p=np.vstack(HP),t=np.vstack(HN),f=np.vstack(HF),k=np.vstack(HK),m={k:np.vstack(v) for k,v in HM.items()})
 def M(a): return (a+OFF)*SC

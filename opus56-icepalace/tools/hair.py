@@ -137,7 +137,7 @@ for s_ in (1,-1):
 # 顔まわり: 分け目から額の端をなでて頬へ落ちる前髪と、耳前の後れ毛（頭の表面座標で通り道を描く）
 def framed(s,on,free_,n=46):
     on=np.array(on,float); H=headpt(on[:,0]*s,on[:,1],on[:,2]); K=np.vstack([H]+([np.array(free_)*[s,1,1]] if len(free_) else [])); c=np.r_[0,np.cumsum(np.linalg.norm(np.diff(K,axis=0),axis=1))]; P=CubicSpline(c,K)(np.linspace(0,c[-1],n))
-    for _ in range(3 if len(free_)==0 else 9): sd_,nn=sd(P); P+=nn*np.maximum(0,.0045+(.0105*np.clip((1.405-P[:,1])/.03,0,1)+.0155*np.clip((1.368-P[:,1])/.035,0,1) if len(free_) else 0)-sd_)[:,None]; P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4
+    for _ in range(3 if len(free_)==0 else 9): sd_,nn=sd(P); P+=nn*np.maximum(0,.0045+(.0125*np.clip((1.440-P[:,1])/.035,0,1)+.0155*np.clip((1.368-P[:,1])/.035,0,1) if len(free_) else 0)-sd_)[:,None]; P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4
     t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); NN=sd(P)[1]; NN=NN*.6+np.array([.35*s,0,.6])*np.clip((1.45-P[:,1])/.10,0,1)[:,None]; NN-=t*(NN*t).sum(1,keepdims=True); NN/=np.linalg.norm(NN,axis=1,keepdims=True)
     for _ in range(5): NN[1:-1]=(NN[:-2]+NN[1:-1]*2+NN[2:])/4; NN/=np.linalg.norm(NN,axis=1,keepdims=True)
     L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; free=np.clip((1.43-P[:,1])/.16,0,1)
