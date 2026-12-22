@@ -4762,7 +4762,7 @@ const discGeo = new T.PlaneGeometry(1, 1).rotateX(-PI / 2), disc = (sx, sz, o = 
 
 /* ───────── 羊 ───────── */
 const KINDS = [{ w: '#fffaf0', y: '#fff3df' }, { w: '#ffb0c2', y: '#ffa9bd' }, { w: '#9cd2f7', y: '#93cff6' }, { w: '#ffffff', y: '#ffffff', rain: 1 }, { w: '#ffe488', y: '#ffd66e' }, { w: '#aeeacc', y: '#92dcb8' }, { w: '#c9b0f4', y: '#c0a6f0' }].map(k => ({ ...k, wl: lin(k.w), yl: lin(k.y) }));
-const HOME = v(-.55, 0, 0), HOMEYAW = PI + .50, SPOTS = [[1.6, -30], [7.6, -33], [-3.4, -39], [4.2, -43], [11.6, -40], [-9.6, -42], [0.4, -46]];
+const HOME = v(-.55, 0, 0), HOMEYAW = PI + .50, SPOTS = [[0.6, -30], [8.2, -31], [-5.6, -36], [4.4, -39], [13, -40], [-11.5, -41], [-1.6, -46]];
 const eyeMat = new T.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: .22, metalness: 0 }), glint = new T.MeshBasicMaterial({ color: '#fff8ee' }), darkM = mat('#5b3340', { grain: .1, rim: .2 }), noseM = mat('#f2938e', { grain: .12, rim: .5 }), mouthM = mat('#e8848c', { grain: 0, rim: .2, glow: 1 });
 const eyeGeo = (() => { const g = ball(1, 24, 18), p = g.attributes.position, c = [], a = lin('#2c1826'), b = lin('#8a4a3c'); for (let i = 0; i < p.count; i++) c.push(...mix3(a, b, smooth(.1, -.95, p.getY(i)))); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; })();
 const arcGeo = (w, h, r) => tube([v(0, -h * .5, -w), v(.012, h * .25, -w * .6), v(.02, h * .55, 0), v(.012, h * .25, w * .6), v(0, -h * .5, w)], r, 16, 7);
@@ -4838,7 +4838,9 @@ class Sheep {
     if (!this.hero) { const d = .8, sl = (terr(this.pos.x + d, this.pos.z) - terr(this.pos.x - d, this.pos.z)) / (2 * d), s2 = (terr(this.pos.x, this.pos.z + d) - terr(this.pos.x, this.pos.z - d)) / (2 * d); this.disc.rotation.order = 'YXZ'; this.disc.quaternion.setFromUnitVectors(v(0, 1, 0), v(-sl, 1, -s2).normalize()).multiply(QQ.setFromAxisAngle(v(0, 1, 0), this.yaw)); }
   }
   // 遠くの草原での自由な暮らし
-  roam(dt) { if (this.mode !== 'far') return; this.grow = min(1, this.grow + dt / 75); this.u.uGrow.value = smooth(0, 1, this.grow); this.rt = (this.rt ?? 2) - dt; if (this.rt < 0 && !this.path) { this.rt = range(3, 7); const q = rnd(); if (q < .55) { const a = rnd() * TAU, d = range(1.2, 3.2), p = v(this.home.x + cos(a) * d, 0, this.home.z + sin(a) * d * .8); this.go([p], 1.7); } else if (q < .75) this.jump(4.2); } }
+  roam(dt) { if (this.mode !== 'far') return; this.grow = min(1, this.grow + dt / 75); this.u.uGrow.value = smooth(0, 1, this.grow); this.rt = (this.rt ?? 2) - dt;
+    const gap = (x, z) => { let m = 99; for (const o of herd) if (o !== this && o.mode === 'far') m = min(m, hypot(o.pos.x - x, (o.pos.z - z) * .8)); return m; }, tight = gap(this.pos.x, this.pos.z) < 5.4; // 友だちと重ならない場所を選んで歩く
+    if ((this.rt < 0 || (tight && this.rt < 2.2)) && !this.path) { this.rt = range(3, 7); const q = rnd(); if (q < .55 || tight) { let p = null, bg = -1; for (let i = 0; i < 9; i++) { const a = rnd() * TAU, d = range(1.2, 3.8), x = this.home.x + cos(a) * d, z = this.home.z + sin(a) * d * .9, g = gap(x, z); if (g > bg) { bg = g; p = v(x, 0, z); } } this.go([p], 1.7); } else if (q < .75) this.jump(4.2); } }
 }
 const herd = KINDS.map((_, i) => new Sheep(i));
 
