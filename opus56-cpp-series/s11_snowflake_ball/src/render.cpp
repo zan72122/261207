@@ -73,12 +73,12 @@ struct Renderer {
   float ptwt(size_t i,vec3 p){return ptW[i]/(length2(S.pts[i].p-p)+.01f);}
   float sunW(vec3 n,bool hemi){return lum(S.sun.E)*(hemi?std::max(0.f,dot(n,S.sun.dir))*.9f+.05f:.5f);}
   bool sampleLight(vec3 p,vec3 n,bool hemi,Sampler&sm,LSample&o){
-    float w[96];int nq=S.quads.size(),np=std::min<int>(S.pts.size(),64);float sum=0;w[0]=sunW(n,hemi);sum=w[0];for(int i=0;i<nq;i++)sum+=w[1+i]=quadW(S.quads[i],p,n,hemi);for(int i=0;i<np;i++)sum+=w[1+nq+i]=ptwt(i,p);
+    float w[160];int nq=S.quads.size(),np=std::min<int>(S.pts.size(),120);float sum=0;w[0]=sunW(n,hemi);sum=w[0];for(int i=0;i<nq;i++)sum+=w[1+i]=quadW(S.quads[i],p,n,hemi);for(int i=0;i<np;i++)sum+=w[1+nq+i]=ptwt(i,p);
     if(sum<=0)return false;vec2 us=sm.d2(),u=sm.d2();float r=us.x*sum;int k=0,N=1+nq+np;for(;k<N-1;k++){if(r<w[k])break;r-=w[k];}while(w[k]<=0){if(--k<0)return false;}float ps=w[k]/sum;
     if(k==0){Frame f(S.sun.dir);vec2 d=uniDisk(u)*S.sun.sinA;o.wi=normalize(S.sun.dir+f.t*d.x+f.b*d.y);o.dist=200;o.L=S.sun.E;o.pdf=ps;o.sun=true;return true;}
     if(k<=nq){auto&q=S.quads[k-1];vec3 x=q.c+q.u*(2*u.x-1)+q.v*(2*u.y-1);vec3 d=x-p;float d2=length2(d);o.dist=std::sqrt(d2);o.wi=d/o.dist;float c=dot(-o.wi,q.n);if(c<=1e-4f)return false;o.L=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);o.pdf=ps*d2/(c*q.area);o.dist*=.9999f;o.mis=true;return true;}
     auto&q=S.pts[k-1-nq];vec3 x=q.p+uniSphere(u)*q.r;vec3 d=x-p;float d2=length2(d);o.dist=std::sqrt(d2);o.wi=d/o.dist;o.dist=std::max(1e-4f,o.dist-q.r*2.5f);o.L=q.I/d2;o.pdf=ps;return true;}
-  float quadPdf(int i,vec3 p,vec3 n,bool hemi,float t,float c){int nq=S.quads.size(),np=std::min<int>(S.pts.size(),64);float sum=sunW(n,hemi),wi=0;for(int k=0;k<nq;k++){float w=quadW(S.quads[k],p,n,hemi);sum+=w;if(k==i)wi=w;}for(int k=0;k<np;k++)sum+=ptwt(k,p);return sum>0?wi/sum*t*t/(c*S.quads[i].area):0;}
+  float quadPdf(int i,vec3 p,vec3 n,bool hemi,float t,float c){int nq=S.quads.size(),np=std::min<int>(S.pts.size(),120);float sum=sunW(n,hemi),wi=0;for(int k=0;k<nq;k++){float w=quadW(S.quads[k],p,n,hemi);sum+=w;if(k==i)wi=w;}for(int k=0;k<np;k++)sum+=ptwt(k,p);return sum>0?wi/sum*t*t/(c*S.quads[i].area):0;}
   // ---- principled surface ----
   struct BS { Frame f; vec3 wo,F0,diff,trans,sheen; float ax,ay,coat,ca,cF0,sr; float pd,pt,ps,pc; float specI;
     BS(const Surf&s,vec3 woW,vec3 n):f(n,s.T){wo=f.toLocal(woW);wo.z=std::max(wo.z,1e-3f);wo=normalize(wo);float a=std::max(.0015f,s.rough*s.rough);float as=std::sqrt(1-.9f*std::fabs(s.aniso));ax=a/as;ay=a*as;if(s.aniso<0)std::swap(ax,ay);float f0=sqr((s.ior-1)/(s.ior+1))*s.spec;F0=mix(s.specTint*f0,s.base,s.metal);specI=s.metal;
