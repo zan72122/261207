@@ -26,11 +26,14 @@ int main(int argc,char**argv){int RAYS=argc>1?atoi(argv[1]):128;const float ARCH
  P.push_back({"hallBack",snowNet({-5.9f,-.25f,-8.3f},{5.9f,7.6f,-5.35f},.020f,230000),{}, {},V3(),true});
  P.push_back({"hallSide",snowNet({-6.0f,-.25f,-5.45f},{7.1f,7.8f,4.4f},.033f,200000),{}, {},V3(),true});
  P.push_back({"hallFront",snowNet({-6.0f,-.25f,4.2f},{7.1f,7.8f,10.5f},.16f),{}, {},V3(),false});
+ {/* 柱頭と組紐: 角の立つ細かい網目 */ auto fine=[&](const char*nm,SDF f,std::vector<std::array<V3,2>> bx,float h,size_t tgt){Mesh a;for(auto&b:bx){Mesh m=dualContour(f,b[0],b[1],h,.87f,true);size_t n0=m.i.size()/3;decimate(m,tgt,6e-7f,.30f,true);printf("%s %zu -> %zu\n",nm,n0,m.i.size()/3);append(a,m);}P.push_back({nm,a,{}, {},V3(),true});};
+  std::vector<std::array<V3,2>> cb,kb;for(float s:{-1.f,1.f}){for(float c:{2.45f,2.91f,4.95f}){float hw=c==2.45f?.42f:.25f;cb.push_back({V3(s*c-hw,1.18f,-6.24f),V3(s*c+hw,1.60f,-5.52f)});}kb.push_back({V3(s*3.93f-1.06f,.74f,-6.34f),V3(s*3.93f+1.06f,2.92f,-5.86f)});}
+  cb[1][0].x=std::max(cb[1][0].x,-9.f);fine("caps",[](V3 p){return capsF(p);},cb,.0085f,12000);fine("knots",[](V3 p){return knotsF(p);},kb,.0090f,34000);}
  // 床
  const int FX=320,FZ=400;const float X0=-6.4f,X1=6.4f,Z0=-7.6f,Z1=8.4f;{Mesh m;for(int j=0;j<FZ;j++)for(int i=0;i<FX;i++){float x=mix(X0,X1,i/(FX-1.f)),z=mix(Z0,Z1,j/(FZ-1.f)),e=.02f;m.p.push_back({x,floorH(x,z),z});m.n.push_back(norm(V3(floorH(x-e,z)-floorH(x+e,z),2*e,floorH(x,z-e)-floorH(x,z+e))));}
   for(int j=0;j<FZ-1;j++)for(int i=0;i<FX-1;i++){uint32_t a=j*FX+i,b=a+1,c=a+FX,d=c+1;for(uint32_t k:{a,c,b,b,c,d})m.i.push_back(k);}P.push_back({"floor",m,{}, {},V3(),true});}
  {SDF f=[](V3 p){return arcade(p);};Mesh m=dualContour(f,{-5.0f,-.05f,-5.6f},{-4.15f,4.6f,3.4f},ARCH);if(DEC)decimate(m,DEC,1e-5f,.12f);printf("arcade %zu\n",m.i.size()/3);P.push_back({"arcade",m,{}, {},V3(),true});}
- if(argc>2){Mesh c;for(auto&p:P)if(p.name=="arcade"||p.name=="hallBack")append(c,p.m);clay(c,{{{-.6f,1.6f,1.2f},{-4.6f,2.0f,-1.8f},50},{{-2.4f,2.0f,-.2f},{-4.6f,2.6f,-2.4f},44},{{-3.6f,1.9f,-2.6f},{-3.93f,1.9f,-6.f},50},{{-2.0f,1.6f,2.4f},{-4.6f,1.6f,1.4f},58}},800,640,2,"build/clay.ppm");printf("%.1fs\n",T.s());return 0;}
+ if(argc>2){Mesh c;for(auto&p:P)if(p.name=="arcade"||p.name=="hallBack"||p.name=="caps"||p.name=="knots")append(c,p.m);clay(c,{{{-.6f,1.6f,1.2f},{-4.6f,2.0f,-1.8f},50},{{-2.4f,2.0f,-.2f},{-4.6f,2.6f,-2.4f},44},{{-3.3f,1.6f,-3.4f},{-3.5f,1.4f,-6.f},50},{{-2.0f,1.6f,2.4f},{-4.6f,1.6f,1.4f},58}},800,640,2,"build/clay.ppm");printf("%.1fs\n",T.s());return 0;}
  // 氷ブロックの柱（原画ユニコーンの前景の角柱）と台の段
  {Rng r(7);Mesh m;for(float s:{-1.f,1.f}){float y=-.05f;for(int k=0;k<10;k++){float h=r.r(.30f,.40f);bevelBox(m,{s*2.98f+r.r(-.012f,.012f),y+h,-4.75f+r.r(-.012f,.012f)},{.36f+r.r(-.006f,.006f),h+.006f,.36f},.016f,r,.012f);y+=h*2;}}P.push_back({"pillars",m,{}, {},V3(),true});}
  // 窓の氷レンガ
