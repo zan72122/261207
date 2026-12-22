@@ -3,7 +3,7 @@
 #include "geom.h"
 struct World {
   Scene s;
-  int mGlass,mGlassTint,mCrystal,mGem,mBrass,mBrassDark,mGold,mSilver,mPearl,mCork,mWood,mWoodDark,mFloor,mDome,mPlaster,mIron,mPaper,mLeather,mRope,mVelvet;
+  int mGlass,mGlassTint,mCrystal,mGem,mBrass,mBrassDark,mGold,mSilver,mPearl,mCork,mWood,mWoodDark,mFloor,mDome,mPlaster,mIron,mPaper,mLeather,mRope,mVelvet,mStar,mGlow,mSpark,mSky,mScale,mLabel,mChart,mInk;
   int dGlass,dGlassTint,dCrystal,dGem,dAir;
 };
 // ---- layout (metres). +Y up, camera looks towards -Z ----
@@ -15,6 +15,8 @@ struct JarPose{vec3 base,up;};                              // hero jar in her h
 extern const JarPose HERO_JAR; extern const vec3 HERO_STAR; // world position of the star that is being caught
 float jarProfile(int kind,float y);                         // outer radius at height y (metres), <0 above/below
 float heroJarSDF(vec3 p);
+struct ShelfRow{int bay,lev;float p0,p1,y,r0,r1,h;};
+void shelfLayout(std::vector<ShelfRow>&rows);
 struct StarCol{float C,h;const char*name;};
 extern const StarCol STAR_COL[7];
 vec3 starLight(int col,float power);                        // OKLCH-authored emission colour

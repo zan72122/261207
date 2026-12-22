@@ -1,2 +1,2 @@
-#include "world.h"
-void buildRoom(World&){} void buildTelescope(World&){} void buildProps(World&){} void buildTrail(World&){}
+#include "parts.h"
+void buildProps(World&){}
