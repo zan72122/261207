@@ -6,18 +6,18 @@ export const ICE = /* glsl */`
 uniform sampler2D uRefr,uBack,uRefD;uniform mat4 uVP;uniform float uPass;uniform vec2 uRes;
 const vec3 SNOWW=${O(.965, .016, 250)},ICEW=${O(.93, .034, 216)},DEEP=${O(.815, .092, 207)};
 float gSp=0.; // 隣の画素との屈折方向のずれ（大きいほど背景をぼかして読み、粒荒れを防ぐ）
-vec3 bgAt(vec3 q,vec3 d,float rough){vec3 lo=vec3(-5.4,-.05,-7.3),hi=vec3(6.1,6.4,9.5);vec3 t=max((hi-q)/d,(lo-q)/d);float k=min(t.x,min(t.y,t.z));vec3 h=q+d*max(k,0.);vec3 e=envR(q,d,max(rough,min(gSp*.30,.40)));if(uPass<.5)return e;vec4 c=uVP*vec4(h,1.);if(c.w<.1)return e;vec2 u=c.xy/c.w*.5+.5;vec2 ed=smoothstep(vec2(-.02),vec2(.05),u)*smoothstep(vec2(-.02),vec2(.05),1.-u);float w=ed.x*ed.y;if(w<=0.)return e;float zb=texture(uRefD,clamp(u,0.,1.)).r;float lb=.1*60./(60.-zb*59.9);vec4 cq=uVP*vec4(q,1.);w*=max(smoothstep(cq.w-.25,cq.w+.1,lb),smoothstep(.60,.15,abs(lb-c.w)));/* 手前の物は読まない。ただし当たった先そのものなら読む */float px=gSp*max(k,0.)/c.w*uRes.y*.8;return mix(e,textureLod(uRefr,clamp(u,.002,.998),clamp(max(.6+rough*5.,log2(max(px,1.))-1.7),0.,6.5)).rgb,w);}
+vec3 bgAt(vec3 q,vec3 d,float rough){vec3 lo=vec3(-5.4,-.05,-7.3),hi=vec3(6.1,6.4,9.5);vec3 t=max((hi-q)/d,(lo-q)/d);float k=min(t.x,min(t.y,t.z));vec3 h=q+d*max(k,0.);vec3 e=envR(q,d,max(rough,min(gSp*.30,.40)));if(uPass<.5)return e;vec4 c=uVP*vec4(h,1.);if(c.w<.1)return e;vec2 u=c.xy/c.w*.5+.5;vec2 ed=smoothstep(vec2(-.42),vec2(-.02),u)*smoothstep(vec2(-.42),vec2(-.02),1.-u);/* 画面の外へ出た光は、ふちの色をぼかしながら広い幅で環境の色へ移す（急に切り替えると氷に継ぎはぎの縁が出る） */vec2 ou=max(-u,u-1.);float of_=max(max(ou.x,ou.y),0.);float w=ed.x*ed.y;if(w<=0.)return e;float zb=texture(uRefD,clamp(u,0.,1.)).r;float lb=.1*60./(60.-zb*59.9);vec4 cq=uVP*vec4(q,1.);w*=max(smoothstep(cq.w-.25,cq.w+.1,lb),smoothstep(.60,.15,abs(lb-c.w)));/* 手前の物は読まない。ただし当たった先そのものなら読む */float px=gSp*max(k,0.)/c.w*uRes.y*.8;return mix(e,textureLod(uRefr,clamp(u,.002,.998),clamp(max(.6+rough*5.+min(of_*18.,4.),log2(max(px,1.))-1.7),0.,6.5)).rgb,w);}
 // 内部: ひび(薄い膜)・気泡・白濁を屈折光線に沿って数点で見る（奥行きの視差が出る）
 vec3 inner(vec3 p,vec3 d,float th){float cr=0.,bu=0.,cl=0.;float j=hash1(gl_FragCoord.xy)*.18;for(int i=0;i<5;i++){float s=th*(float(i)+.3+j)/5.3;vec3 q=p+d*s;vec4 a=n3(q*1.15+.3),b=n3(q*vec3(3.1,2.1,3.1));float r=a.x-.5+(b.y-.5)*.05;cr+=smoothstep(.075,.0,r)*smoothstep(-.005,.004,r)*(.25+.75*smoothstep(.35,.75,b.z))*smoothstep(.54,.72,a.y)*exp(-s*1.2)*.42;bu+=smoothstep(.35,.95,n3(q*3.6).w)*smoothstep(.45,.7,a.y);cl+=smoothstep(.50,.80,a.y*.65+b.x*.35);}return vec3(cr*.5,bu*.4,cl/5.);}
 struct IceI{vec3 p,n,v;float th;vec3 nb;float frost,melt,ao;vec3 E;float milk,dens,snowy;};
-float gLit=0.,gRim=0.; /* gLit: 内側で散った光の強さの上乗せ, gRim: 丸まった稜線が光を集める白い線 */
+float gLit=0.,gRim=0.,gBl=0.; /* gBl: 氷の曇り（透けた像のぼけ）, gLit: 内側で散った光の強さの上乗せ, gRim: 丸まった稜線が光を集める白い線 */
 float gRO=1.; /* 映り込みの見通し: 0=すぐ近くの氷にさえぎられる */
 vec3 shadeIce(IceI s){
  vec3 w=(n3(s.p*1.45).xyz-.5)*mix(.16,.10,s.melt)+(n3(s.p*4.6+.4).xyz-.5)*mix(.10,.02,s.melt);vec3 N=normalize(s.n+w);if(dot(N,s.v)<.02)N=normalize(N+s.v*(.03-dot(N,s.v)));
  float rough=mix(mix(.10,.34,s.frost),.035,s.melt);float nv=sat(dot(N,s.v));float F=F_S(.018,nv);
  vec3 t=refract(-s.v,N,.763);float th=max(s.th,.01);vec3 q=s.p+t*th;vec3 nb=normalize(mix(normalize(-s.n+w*.8+t*.35),s.nb+w*.6,smoothstep(.015,.075,s.th)));
  float ci=max(dot(t,nb),0.),kk=1.-1.7161*(1.-ci*ci);float tir=smoothstep(.16,-.10,kk);vec3 t2=normalize(mix(1.31*t+(sqrt(max(kk,.02))-1.31*ci)*nb,reflect(t,-nb)*vec3(1.,.8,1.),tir));t2=normalize(mix(normalize(-s.v+(t+s.v)*.35),t2,smoothstep(.02,.16,s.th)));float path=th*(1.+.9*tir);{vec3 a=dFdx(t2),b=dFdy(t2);gSp=min(length(a)+length(b),2.);}
- vec3 bg=bgAt(q,t2,rough*.8);
+ vec3 bg=bgAt(q,t2,max(rough*.8,gBl));
  vec3 sl=sunLight(s.p,6.);vec3 amb=s.E;vec3 inn=inner(s.p,t,min(th,.7));
  vec3 ext=exp(-path*s.dens*vec3(2.1,.63,.42));
  float sc=1.-exp(-path*(.55+2.4*s.milk+3.2*inn.z*(.35+s.milk)));sc=max(sc,.12+.20*s.melt*sat(.25+s.milk*2.5));sc=sat(sc+inn.x*.34+inn.y*.16);

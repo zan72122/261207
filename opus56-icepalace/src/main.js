@@ -31,10 +31,17 @@ function sizes() {
   rtB = new T.WebGLRenderTarget(W, H, { ...o }); rtF && rtF.dispose(); rtF = new T.WebGLRenderTarget(W >> 1, H >> 1, { ...o, minFilter: T.LinearMipmapLinearFilter, generateMipmaps: true }); U.uMir.value = rtF.texture; U.uRefr.value = rtR.texture; U.uBack.value = rtB.texture; U.uRes.value.set(W, H);
   post.size(W, H); G.W = W; G.H = H;
 }
+// 屈折の下絵にプリンセスを入れるのは、氷ごしに見えるときだけ（氷より手前にいるのに下絵に入ると、髪や冠のまわりの氷に切れ端の像が出る）
+const wv_ = new T.Vector4(), ndc = (x, z) => { wv_.set(x, 1, z, 1).applyMatrix4(U.uVP.value); return wv_; };
+function behindIce() {
+  const p = ndc(G.actor.x, G.actor.z), w = p.w; if (w < .2) return false; const x = p.x / w, f = camera.projectionMatrix.elements[0], r = .62 * f / w;
+  for (const [ix, iz, R] of [[-2.98, -4.75, .5], [2.98, -4.75, .5], ...G.melt.S.filter(s => !s.done).map(s => [s.x, s.z, s.R])]) { const q = ndc(ix, iz), v = q.w; if (v > .2 && v < w + .15 && Math.abs(q.x / v - x) < r + (R + .12) * f / v) return true; }
+  return false;
+}
 function render() {
   camera.updateMatrixWorld(); camera.updateProjectionMatrix(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uTime.value = G.time; if (G.P) G.P.near(camera); if (G.tree) G.tree.lod(false, camera.position); if (G.P) G.P.px.value = 2 * Math.tan(camera.fov * Math.PI / 360) / G.H;
   G.sf = (G.sf | 0) + 1; const odd = G.sf & 1, both = SHOT && !Q.has('alt') || G.sf < 3; if (both || odd) for (const f of G.pre || []) f(renderer); // 影と屈折の下絵は1フレームおきに交互に描く
-  if (both || !odd) { U.uPass.value = 0; U.uRefr.value = G.blank; U.uRefD.value = G.blank; const hf = G.P && [G.P.hair[1], G.P.hair[2]]; const lod = G.hall && G.hall.group.userData.lod, gm = G.flowers && G.flowers.types[7].me; if (hf) hf.forEach(m => m.visible = false); if (lod) lod(true); if (G.P) G.P.lod(true); if (gm) gm.visible = false; renderer.setRenderTarget(rtR); if (G.flowers) { G.flowers.lod(true, !G.melt.S.every(s => s.done)); G.tree.lod(true); } renderer.render(S.opaque, camera); if (G.flowers) { G.flowers.lod(false); G.tree.lod(false); } if (hf) hf.forEach(m => m.visible = true); if (lod) lod(false); if (G.P) G.P.lod(false); if (gm) gm.visible = G.flowers.types[7].n > 0; }
+  if (both || !odd) { U.uPass.value = 0; U.uRefr.value = G.blank; U.uRefD.value = G.blank; const pv = !G.actor || behindIce(), pr_ = G.P ? [G.P.root, ...(G.dress ? G.dress.meshes : [])].filter(m => m.visible) : []; if (!pv) pr_.forEach(m => m.visible = false); const hf = G.P && [G.P.hair[1], G.P.hair[2]]; const lod = G.hall && G.hall.group.userData.lod, gm = G.flowers && G.flowers.types[7].me; if (hf) hf.forEach(m => m.visible = false); if (lod) lod(true); if (G.P) G.P.lod(true); if (gm) gm.visible = false; renderer.setRenderTarget(rtR); if (G.flowers) { G.flowers.lod(true, !G.melt.S.every(s => s.done)); G.tree.lod(true); } renderer.render(S.opaque, camera); if (!pv) pr_.forEach(m => m.visible = true); if (G.flowers) { G.flowers.lod(false); G.tree.lod(false); } if (hf) hf.forEach(m => m.visible = true); if (lod) lod(false); if (G.P) G.P.lod(false); if (gm) gm.visible = G.flowers.types[7].n > 0; }
   if (G.melt.volume > 2e-3 && (both || !odd)) mirrorPass();
   renderer.setRenderTarget(rtB); renderer.setClearColor(0x000000, 0); renderer.render(S.back, camera);
   U.uPass.value = 1; U.uEnc.value = 1; U.uRefr.value = rtR.texture; U.uRefD.value = rtR.depthTexture; renderer.setRenderTarget(rtM); renderer.render(S.main, camera); U.uEnc.value = 0;
