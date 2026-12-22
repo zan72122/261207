@@ -154,7 +154,7 @@ impl<'a> Tracer<'a> {
                     }
                     tm = t;
                     let k = l.tex.as_ref().map_or(1.0, |f| f(u, v));
-                    best = Some((LightId(i as u32), t, t * t / (c * area), l.emit.get() * k * if cam { 1.0 } else { l.glossy }));
+                    best = Some((LightId(i as u32), t, t * t / (c * area), l.emit.get() * k * if cam { l.seen } else { l.glossy }));
                 }
                 LightShape::Sphere { c, r: rad } => {
                     let oc = r.o - *c;
@@ -226,7 +226,7 @@ impl<'a> Tracer<'a> {
                     let u = s.d2();
                     if let Some(ls) = self.s.lights.iter().find(|l| matches!(l.shape, LightShape::Sun { .. })).and_then(|l| l.sample(p, u)) {
                         let r = Ray { o: p, d: ls.wi, tmin: 0.0, tmax: ls.dist * 0.9999 };
-                        e += ls.le * self.s.transmit(&r) * (phase(ls.wi) * 2.2 / ls.pdf);
+                        e += ls.le * self.s.transmit(&r) * (phase(ls.wi) * 5.5 / ls.pdf);
                     }
                     let e = e * tint.get() * (*sig * tm);
                     if e.is_finite() {

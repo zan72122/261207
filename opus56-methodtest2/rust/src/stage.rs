@@ -46,6 +46,11 @@ const LAYOUT: &str = include_str!("model/layout.rs");
 const UNI: &str = include_str!("model/unicorn.rs");
 const PROPS: &str = include_str!("model/props.rs");
 
+/// 稜の鋭さを焼いて返す
+fn edged(mut m: crate::mesh::TriMesh, reach: f32) -> crate::mesh::TriMesh {
+    m.bake_edges(3, reach);
+    m
+}
 pub struct Built {
     pub s: Scene,
     pub sun: LightId,
@@ -64,14 +69,16 @@ pub fn build(d: Detail, a: &Args) -> Built {
     let c = d.cell(0.0065);
     s.add_mesh("雪床", cached("floor", &[HALL, LAYOUT], c, || hall::floor(c)), &[fl]);
     // 氷柱: 芯が白く濁り、外が澄む
-    let deep = ice::ice_medium(&mut s, oklch(0.82, 0.070, 222.0), 0.40, 5.0, |p| {
+    let deep = ice::ice_medium(&mut s, oklch(0.84, 0.066, 230.0), 0.42, 16.0, |p| {
         let q = v3((p.x.abs() - COL_X) * 1.0, p.y, (p.z + 1.5).rem_euclid(3.0) - 1.5);
-        let core = sstep(0.27, 0.05, v2(q.x, q.z).len());
-        sat(0.10 + 0.75 * core * (0.5 + 1.0 * tile().get(p * 5.0)[0]) + 0.5 * (tile().get(p * 2.6)[1] - 0.55).max(0.0))
+        let core = sstep(0.25, 0.05, v2(q.x, q.z).len());
+        // 芯の白い濁りと、割れ目の面（薄い白い膜のように光る）
+        let crack = sstep(0.735, 0.80, tile().get(v3(p.x * 2.1 + p.y * 0.8, p.y * 1.0, p.z * 2.1 - p.y * 0.5))[1]);
+        sat(0.045 + 0.24 * core * (0.6 + 1.2 * tile().get(p * 5.0)[0]) + 0.95 * crack)
     });
-    let col = ice::carved(&mut s, deep, 0.22);
+    let col = ice::carved(&mut s, deep, 0.26);
     let c = d.cell(0.0075);
-    let g = s.geom(Geom::mesh(cached("column", &[HALL], c, || hall::column(c))));
+    let g = s.geom(Geom::mesh(cached("column", &[HALL], c, || edged(hall::column(c), 0.006))));
     for z in COL_Z {
         for sx in [-1.0, 1.0] {
             let k = M3::rot(V3::Y, (r.u() % 4) as f32 * PI / 2.0);
@@ -79,16 +86,16 @@ pub fn build(d: Detail, a: &Args) -> Built {
         }
     }
     let cloudy = ice::ice_medium(&mut s, oklch(0.87, 0.050, 220.0), 0.28, 4.0, |p| sat(0.35 + 0.9 * tile().get(p * 7.0)[0]));
-    let rib = ice::carved(&mut s, cloudy, 0.34);
+    let rib = ice::carved(&mut s, cloudy, 0.80);
     let c = d.cell(0.0085);
-    let g = s.geom(Geom::mesh(cached("rib", &[HALL], c, || hall::rib(c))));
+    let g = s.geom(Geom::mesh(cached("rib", &[HALL], c, || edged(hall::rib(c), 0.006))));
     for z in hall::bays() {
         for sx in [-1.0, 1.0] {
             s.add("アーチの縁", g, Xf::translate(v3(sx * (COL_X - 0.24), 0.0, z)), &[rib]);
         }
     }
     let c = d.cell(0.0065);
-    let g = s.geom(Geom::mesh(cached("tracery", &[HALL], c, || hall::tracery(c))));
+    let g = s.geom(Geom::mesh(cached("tracery", &[HALL], c, || edged(hall::tracery(c), 0.005))));
     for z in hall::bays() {
         s.add("組紐", g, Xf::translate(v3(-WALL_X - 0.12, 2.05, z)), &[rib]);
         // 右の高窓の桟。王女に日差しを落とす手前の窓だけは空けておく
@@ -125,12 +132,12 @@ pub fn build(d: Detail, a: &Args) -> Built {
     let ped = ice::pedestal(&mut s, pmed);
     let stand = ice::carved(&mut s, pmed, 0.20);
     let c = d.cell(0.009);
-    let g = s.geom(Geom::mesh(cached("pedestal", &[PROPS, LAYOUT], c, || props::pedestal(c))));
+    let g = s.geom(Geom::mesh(cached("pedestal", &[PROPS, LAYOUT], c, || edged(props::pedestal(c), 0.007))));
     s.add("台座", g, Xf::translate(PED), &[ped]);
     let umed = ice::ice_medium(&mut s, oklch(0.84, 0.068, 228.0), 0.30, 7.0, |p| sat(0.35 + 0.8 * tile().get(p * 6.0)[0]));
     let um = ice::unicorn_mat(&mut s, umed);
     let c = d.cell(0.0042);
-    let g = s.geom(Geom::mesh(cached("unicorn", &[UNI, LAYOUT], c, || unicorn::build(c))));
+    let g = s.geom(Geom::mesh(cached("unicorn", &[UNI, LAYOUT], c, || edged(unicorn::build(c), 0.004))));
     s.add("ユニコーン", g, unicorn_xf(), &[um]);
     let emed = ice::ice_medium(&mut s, oklch(0.42, 0.120, 255.0), 0.030, 0.0, |_| 0.0);
     let em = ice::crystal(&mut s, emed, 0.0, 0.02);
@@ -142,9 +149,9 @@ pub fn build(d: Detail, a: &Args) -> Built {
     let smed = ice::ice_medium(&mut s, oklch(0.93, 0.036, 222.0), 0.22, 5.0, |p| sat(0.35 + 0.8 * tile().get(p * 8.0)[0]));
     let sm = ice::swan(&mut s, smed);
     let c = d.cell(0.0042);
-    let g = s.geom(Geom::mesh(cached("swan", &[PROPS], c, || props::swan(c))));
+    let g = s.geom(Geom::mesh(cached("swan", &[PROPS], c, || edged(props::swan(c), 0.003))));
     let pc = d.cell(0.008);
-    let pg = s.geom(Geom::mesh(cached("plinth", &[PROPS], pc, || props::plinth(pc))));
+    let pg = s.geom(Geom::mesh(cached("plinth", &[PROPS], pc, || edged(props::plinth(pc), 0.005))));
     // 向かい合って首でハートを作る
     let sc = v3(-2.05, 0.0, -2.35);
     for (sx, rot) in [(1.0f32, 0.0f32), (-1.0, PI)] {
@@ -204,6 +211,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
         tex: None,
         visible: false,
         glossy: 1.0,
+        seen: 1.0,
     });
     // 奥の大窓の外の空（下ほど暖かい）
     let sky = a.num("sky", 3.4f32);
@@ -212,7 +220,9 @@ pub fn build(d: Detail, a: &Args) -> Built {
     s.light(q);
     // 右の高窓の外の空
     for z in [1.5, -1.5, -4.5, -7.5] {
-        s.light(Light::quad(v3(WALL_X + 1.35, 4.3, z), v3(0.0, 0.0, 2.2), v3(0.0, 4.6, 0.0), oklch(0.93, 0.035, 230.0).light(sky * 1.15)));
+        let mut q = Light::quad(v3(WALL_X + 1.35, 4.3, z), v3(0.0, 0.0, 2.2), v3(0.0, 4.6, 0.0), oklch(0.93, 0.035, 230.0).light(sky * 1.15));
+        q.seen = 0.30;
+        s.light(q);
     }
     // 左の壁龕の奥に仕込んだ淡い灯り（組紐を透かす）
     for z in [1.5, -1.5, -4.5] {
@@ -234,6 +244,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
             tex: None,
             visible: false,
             glossy: 0.4,
+            seen: 1.0,
         });
         let _ = l;
         let m = *fm.get_or_insert_with(|| {

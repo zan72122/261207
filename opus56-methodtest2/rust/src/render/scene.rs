@@ -408,6 +408,8 @@ pub struct Light {
     pub visible: bool,
     /// 灯体の反射・屈折での見え方だけ変える倍率（アイライト用）
     pub glossy: f32,
+    /// カメラから直に見えるときの明るさの倍率（窓の白飛びを抑える）
+    pub seen: f32,
 }
 pub struct LightSample {
     pub wi: V3,
@@ -424,7 +426,7 @@ impl Light {
             emit,
             tex: None,
             visible: true,
-            glossy: 1.0,
+            glossy: 1.0, seen: 1.0,
         }
     }
     pub fn sample(&self, p: V3, u: V2) -> Option<LightSample> {

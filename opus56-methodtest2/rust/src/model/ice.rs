@@ -86,21 +86,37 @@ pub fn ice_medium(s: &mut Scene, tint: Oklch, depth: f32, scatter: f32, dens: im
     let sc = oklch(0.95, 0.02, 215.0).albedo().get() * scatter;
     s.medium(Medium { ior: 1.31, absorb: a, scatter: sc, g: 0.55, density: Some(Box::new(dens)), shadow: a * 1.2 + sc * 0.16 })
 }
+/// 彫った氷の霜: 稜と棚の上は白く、溝と流れ筋は澄む。返り値 (霜 0..1, 濡れて磨かれた度合い)
+/// attr[3]=稜の鋭さ[1/m]
+fn chiselled(h: &Hit, base: f32) -> (f32, f32) {
+    let e = h.attr[3];
+    let nz = perlin(h.p * 31.0);
+    let edge = sstep(14.0, 95.0, e + 16.0 * nz);
+    let groove = sstep(-6.0, -60.0, e);
+    // 棚に積もった雪
+    let cap = sstep(0.72, 0.93, h.ns.y + 0.10 * perlin(h.p * 19.0));
+    // 縦の流れ筋: 融けて磨かれた帯と、霜の残る帯の境は案外くっきりしている
+    let run = fbm(v3(h.p.x * 7.0, h.p.y * 0.55, h.p.z * 7.0), 3);
+    let patch = sstep(-0.02, 0.10, fbm(h.p * v3(2.6, 1.3, 2.6) + v3(3.0, 8.0, 1.0), 4) + 0.35 * run);
+    let wall = 1.0 - h.ns.y.abs();
+    let f = base * lerp(0.35, 1.75, patch) * lerp(1.0, 0.55 + 0.9 * sstep(-0.15, 0.15, run), wall);
+    let f = sat(f * (1.0 - 0.7 * groove) + 0.72 * edge);
+    (f.max(cap * 0.93), (1.0 - patch) * (1.0 - edge))
+}
 /// 柱や飾りの彫った氷
 pub fn carved(s: &mut Scene, med: MedId, frost: f32) -> MatId {
     s.mat(Material::Glass {
         surf: Box::new(move |h| {
-            let n = relief(h, 1.0, 0.003, |p| 0.0011 * fbm(p * 24.0, 2) + 0.0004 * perlin(p * 95.0));
-            // 霜は出っぱり・上向きの面・模様のむらに乗る
-            let k = fbm(h.p * 3.1, 3) * 0.6 + 0.25 * h.ns.y + 0.25 * perlin(h.p * 17.0);
-            let fr = sat(frost * (0.75 + 1.3 * k));
+            // ゆるい波打ちと、縦に流れて再び凍った筋、細かな鑿跡
+            let n = relief(h, 1.0, 0.003, |p| 0.0013 * fbm(p * 24.0, 2) + 0.0016 * perlin(v3(p.x * 34.0, p.y * 2.6, p.z * 34.0)) + 0.0004 * perlin(p * 95.0));
+            let (fr, wet) = chiselled(h, frost);
             Dielectric {
-                rough: lerp(0.09, 0.32, sat(fr * 1.6)),
+                rough: lerp(lerp(0.13, 0.05, wet), 0.34, sat(fr * 1.4)),
                 ior: 1.31,
                 ns: n,
                 frost: fr,
-                frost_col: oklch(0.955, 0.016, 215.0).albedo(),
-                frost_back: 0.45,
+                frost_col: oklch(0.965, 0.012, 220.0).albedo(),
+                frost_back: 0.42,
                 tint: Rgb::ONE,
             }
         }),
@@ -114,7 +130,7 @@ pub fn swan(s: &mut Scene, med: MedId) -> MatId {
             let w = h.attr[0];
             let n = relief(h, 1.0, 0.003, |p| 0.0009 * fbm(p * 24.0, 2) * (1.0 - w));
             let k = fbm(h.obj * 5.1, 3);
-            let fr = lerp(sat(0.24 + 0.5 * k + 0.22 * h.ns.y), 0.80, w);
+            let fr = lerp(sat(chiselled(h, 0.24).0 + 0.25 * k), sat(0.66 + 0.4 * sstep(0.0, 200.0, h.attr[3])), w);
             Dielectric { rough: lerp(0.06, 0.28, fr), ior: 1.31, ns: n, frost: fr, frost_col: oklch(0.968, 0.010, 215.0).albedo(), frost_back: lerp(0.40, 0.48, w), tint: Rgb::ONE }
         }),
         med,
@@ -128,7 +144,7 @@ pub fn pedestal(s: &mut Scene, med: MedId) -> MatId {
             let y = h.obj.y / PED_H;
             let line = 0.60 + 0.16 * fbm(v3(h.obj.x * 3.1, 0.0, h.obj.z * 3.1), 3) + 0.05 * perlin(h.obj * 17.0);
             let snow = sstep(line - 0.05, line + 0.07, y) * 0.92;
-            let fr = sat(snow + 0.10 + 0.5 * fbm(h.p * 3.1, 3).max(0.0));
+            let fr = sat(snow.max(chiselled(h, 0.20).0));
             Dielectric { rough: lerp(0.07, 0.32, fr), ior: 1.31, ns: n, frost: fr, frost_col: oklch(0.96, 0.012, 215.0).albedo(), frost_back: 0.35, tint: Rgb::ONE }
         }),
         med,
@@ -160,7 +176,8 @@ pub fn unicorn_mat(s: &mut Scene, med: MedId) -> MatId {
                 rough: lerp(0.015, 0.34, dry),
                 ior: 1.31,
                 ns: n,
-                frost: 0.60 * k * sstep(0.02, 0.9, dry),
+                // 稜は白く、筋の谷は青く沈む
+                frost: sat(0.52 * k + 0.55 * sstep(8.0, 75.0, h.attr[3]) - 0.30 * sstep(-5.0, -60.0, h.attr[3])) * sstep(0.02, 0.9, dry),
                 frost_col: oklch(0.965, 0.012, 215.0).albedo(),
                 frost_back: 0.5,
                 tint: Rgb::ONE,

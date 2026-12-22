@@ -27,7 +27,7 @@ cargo build --profile final
 target/final/icepalace render --shot hall --detail 1.0 --spp 128 --raw out/hall.raw --out shots/01_hall.png
 ```
 
-`--shot` は `hall` / `portrait` / `touch` / `bloom`。`--raw` を付けると途中経過を保存し、同じ実行ファイル・同じ条件のときだけ続きから描く。色だけを変えるときは `icepalace develop --shot hall --raw out/hall.raw` で、描き直さずに現像し直せる。
+`--shot` は `hall` / `portrait` / `touch` / `story` / `bloom`。`--raw` を付けると途中経過を保存し、同じ実行ファイル・同じ条件のときだけ続きから描く。色だけを変えるときは `icepalace develop --shot hall --raw out/hall.raw` で、描き直さずに現像し直せる。
 
 ## 4. 検証の主眼 — 型と借用チェックは効いたか
 

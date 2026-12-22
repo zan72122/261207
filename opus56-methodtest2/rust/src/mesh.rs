@@ -55,6 +55,44 @@ impl TriMesh {
             *n = n.norm();
         }
     }
+    /// 稜の鋭さ（凸で正、凹で負。単位 1/m）を頂点の attr[slot] に焼く。
+    /// 彫刻の霜は出っぱりに付き、溝は澄む。その手がかりにする。`reach`=ならす幅[m]
+    pub fn bake_edges(&mut self, slot: usize, reach: f32) {
+        let n = self.v.len();
+        self.attr.resize(n, [0.0; 4]);
+        let (mut k, mut w, mut l) = (vec![0.0f32; n], vec![0.0f32; n], 0.0f64);
+        let ring = |f: &mut dyn FnMut(usize, usize)| {
+            for t in &self.tri {
+                for j in 0..3 {
+                    f(t[j] as usize, t[(j + 1) % 3] as usize);
+                    f(t[(j + 1) % 3] as usize, t[j] as usize);
+                }
+            }
+        };
+        ring(&mut |a, b| {
+            let d = self.v[b] - self.v[a];
+            let d2 = d.len2().max(1e-12);
+            k[a] += -2.0 * self.n[a].dot(d) / d2;
+            w[a] += 1.0;
+            l += d2.sqrt() as f64;
+        });
+        let mean = (l / (self.tri.len().max(1) * 6) as f64) as f32;
+        for (k, w) in k.iter_mut().zip(&w) {
+            *k /= w.max(1.0);
+        }
+        let it = ((reach / mean).powi(2) as usize).clamp(1, 24);
+        for _ in 0..it {
+            let s = k.clone();
+            k.fill(0.0);
+            ring(&mut |a, b| k[a] += s[b]);
+            for i in 0..n {
+                k[i] = 0.35 * s[i] + 0.65 * k[i] / w[i].max(1.0);
+            }
+        }
+        for (a, k) in self.attr.iter_mut().zip(&k) {
+            a[slot] = *k;
+        }
+    }
     pub fn transform(&mut self, x: &Xf) {
         for v in &mut self.v {
             *v = x.p(*v);
@@ -382,6 +420,14 @@ mod tests {
     use super::*;
     fn signed_volume(m: &TriMesh) -> f32 {
         m.tri.iter().map(|t| m.v[t[0] as usize].dot(m.v[t[1] as usize].cross(m.v[t[2] as usize])) / 6.0).sum()
+    }
+    /// 半径 r の球なら稜の鋭さは 1/r
+    #[test]
+    fn edges_measure_curvature() {
+        let mut s = TriMesh::sphere(V3::ZERO, 0.05, 64);
+        s.bake_edges(3, 0.002);
+        let m = s.attr.iter().map(|a| a[3]).sum::<f32>() / s.attr.len() as f32;
+        assert!((m - 20.0).abs() < 4.0, "{m}");
     }
     /// 外向き法線（正の体積）を保証。氷の内外判定が法線の向きに依存するため重要
     #[test]
