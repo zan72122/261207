@@ -1,0 +1,77 @@
+// cave.cpp — chamber, skylight shafts, floor, pool, boulder, druse carpet, giant selenite beams, crystal clusters
+#include "world.h"
+const vec3 gPrincessAt(-.52f,0,-.06f), gDragonSeat(.335f,.285f,-.02f), gCandy(.035f,.735f,.275f);
+const vec3 gSunDir=normalize(vec3(-.52f,.80f,-.36f)), gHeroC(-1.62f,1.30f,-1.35f);
+struct Shaft{vec3 at;float r0,r1;};
+static const Shaft SH[]={{gHeroC,.36f,.46f},{{.10f,.55f,-.25f},.16f,.17f},{{1.55f,.30f,-2.6f},.17f,.22f},{{-3.0f,.6f,-3.4f},.20f,.28f}};
+static float pool(float x,float z){ // >0 inside the pool
+  auto e=[&](float cx,float cz,float a,float b){return 1-std::sqrt(sqr((x-cx)/a)+sqr((z-cz)/b));};float d=std::max(e(.95f,1.72f,1.45f,.50f),e(2.25f,1.05f,.95f,.80f));return d+.16f*noise(vec3(x*1.7f,0,z*1.7f))+.05f*noise(vec3(x*5.f,3,z*5.f));}
+float floorHeight(float x,float z){float n=.05f*noise(vec3(x*.7f,1,z*.7f))+.020f*noise(vec3(x*2.3f,4,z*2.3f))+.006f*noise(vec3(x*7.f,2,z*7.f));float r=std::sqrt(sqr(x)+sqr((z+.2f)*.9f));float calm=1-smooth(.9f,1.9f,r);n*=mix(1.f,.22f,calm);
+  float rise=.10f*sqr(std::max(0.f,std::fabs(x)-1.6f))+.035f*sqr(std::max(0.f,-z-1.5f));float p=pool(x,z);return n+rise-.24f*smooth(-.10f,.55f,p);}
+float seatRock(vec3 p){vec3 c=gDragonSeat;vec3 q=p-vec3(c.x+.035f,0,c.z-.03f);float d=sdEll(q,{0,.06f,0},{.275f,.232f,.235f});d=smax(d,p.y-c.y,.035f);d=smin(d,sdEll(q,{.16f,.0f,.10f},{.20f,.14f,.17f}),.06f);d+=.012f*fbm(p*9.f,3)+.010f*(worley(p*7.f).f1-.5f)*smooth(.0f,-.05f,p.y-c.y);return d;}
+float caveSDF(vec3 p){auto E=[&](vec3 c,vec3 r){return -sdEll(p,c,r);};
+  float d=E({.2f,1.15f,-1.9f},{4.3f,3.7f,5.0f});d=smax(d,E({1.6f,1.6f,-7.2f},{2.3f,2.4f,4.f}),1.2f);d=smax(d,E({.35f,1.35f,4.6f},{2.9f,2.6f,3.9f}),1.2f);
+  float big=.55f*fbm(p*.45f+vec3(3,8,1),3);float fac=ridged(p*.95f+vec3(5),3);d+=big*.9f-.42f*(fac-.55f);
+  if(d<.6f){Vor v=worley(p*1.5f+vec3(2.f*noise(p*.7f)),.9f);d+=.16f*(v.f2-v.f1)-.06f;d+=.05f*fbm(p*3.2f,3);}
+  d=smin(d,p.y-floorHeight(p.x,p.z),.40f);
+  for(auto&s:SH){float c=sdCap(p,s.at+gSunDir*1.2f,s.at+gSunDir*14.f,s.r0,s.r1*1.15f)+.05f*noise(p*2.7f);d=smax(d,-c,.10f);}
+  return d;}
+void buildCave(World&w){Scene&S=w.s;
+  Mesh rock=cached("cave1",[&]{return meshSDF([](vec3 p){return caveSDF(p);},{-5.4f,-.75f,-11.f},{6.0f,6.6f,8.2f},gDetail<.8f?.055f:.030f,1.6f,true);});
+  Mesh seat=cached("seat1",[&]{vec3 c=gDragonSeat;return meshSDF(seatRock,c-vec3(.42f,.36f,.40f),c+vec3(.48f,.10f,.42f),gDetail<.8f?.006f:.003f,1.4f,true);});
+  S.add(seat,w.mRock);
+  // ---- druse: thousands of small crystals rooted in the rock, sizes and hues in patches
+  Mesh dr=cached("druse1",[&]{Rng r(11);std::vector<Mesh> lib;for(int k=0;k<14;k++){float L=r.f(1.8f,4.6f);Mesh m=quartzMesh(L,1,400+k,.05f);for(auto&p:m.P)m.UV.push_back({0,sat(p.y/L)});lib.push_back(m);}
+      std::vector<float> cdf;float A=0;for(auto&f:rock.F){A+=.5f*length(cross(rock.P[f[1]]-rock.P[f[0]],rock.P[f[2]]-rock.P[f[0]]));cdf.push_back(A);}
+      Mesh o;int N=gDetail<.8f?60000:90000;for(int k=0;k<N;k++){size_t i=std::min(cdf.size()-1,(size_t)(std::lower_bound(cdf.begin(),cdf.end(),r.f()*A)-cdf.begin()));auto&f=rock.F[i];float a=std::sqrt(r.f()),b=r.f();vec3 p=rock.P[f[0]]*(1-a)+rock.P[f[1]]*(a*(1-b))+rock.P[f[2]]*(a*b),n=normalize(rock.N[f[0]]+rock.N[f[1]]+rock.N[f[2]]);
+        float fl=p.y-floorHeight(p.x,p.z);bool floor=fl<.12f&&n.y>.5f;float pd=length(vec2(p.x+.05f,(p.z-.1f)*.9f));
+        float patch=fbm(p*1.15f+vec3(7,2,5),3);float dens=smooth(-.18f,.25f,patch);if(floor){if(pd<1.35f)continue;if(p.z>2.4f&&std::fabs(p.x-.3f)<1.2f)continue;dens*=.28f*smooth(1.3f,2.3f,pd);if(p.y<WATER_Y+.01f)dens*=.12f;}
+        if(p.y>3.8f)dens*=.7f;bool inShaft=false;for(auto&s:SH){vec3 d=p-s.at;float t=dot(d,gSunDir);if(t>1.1f&&length(d-gSunDir*t)<s.r1*1.35f)inShaft=true;}if(inShaft)dens*=.10f;if(r.f()>dens)continue;
+        float sz=r.f();sz=mix(.010f,.045f,sz*sz*sz)*(floor?.75f:1.f)*(1+.9f*smooth(.1f,.5f,patch));if(p.z>3.2f)sz*=.8f;
+        // hue zones: violet body, aqua to the right and deep end, rose near the left front, with drift
+        float hz=noise(p*.55f+vec3(1,9,4));float hue=302+26*hz;float aq=smooth(1.2f,3.2f,p.x+.6f*hz)+.8f*smooth(-5.5f,-8.f,p.z);if(aq>.5f+.25f*r.f(-1,1))hue=mix(212.f,255.f,r.f());float ro=smooth(-1.8f,-3.4f,p.x+.9f*noise(p*.9f))*smooth(-2.5f,.5f,p.z);if(ro>.55f+.3f*r.f(-1,1))hue=mix(338.f,365.f,r.f());
+        vec3 ax=normalize(n+vec3(r.n(),r.n(),r.n())*.30f);const Mesh&m=lib[r.i(lib.size())];Xf x=xfAlign(p-n*sz*.55f,ax,sz,r.f(0,6.28f));uint32_t v0=o.P.size();vec4 at(hue,r.f(),r.f(),sz);o.append(m,x);o.A.resize(o.P.size());for(size_t v=v0;v<o.P.size();v++)o.A[v]=at;}
+      return o;});
+  S.add(rock,w.mRock);S.add(dr,w.mDruse);
+  // ---- pebbles and crystal grit on the floor
+  Mesh gr=cached("grit1",[&]{Rng r(23);std::vector<Mesh> lib;for(int k=0;k<8;k++){std::vector<Plane> pl;for(int i=0;i<13;i++)pl.push_back({uniSphere({r.f(),r.f()}),r.f(.62f,1.f)});lib.push_back(convexMesh(pl,.10f));}Mesh o;int N=gDetail<.8f?9000:16000;for(int k=0;k<N;k++){float x=r.f(-2.6f,3.0f),z=r.f(-2.6f,2.9f);float cl=fbm(vec3(x*1.9f,5,z*1.9f),3);if(r.f()>smooth(-.25f,.45f,cl)*.9f+.05f)continue;float s=r.f();s=mix(.0016f,.0105f,s*s*s*s);float y=floorHeight(x,z);if(seatRock({x,y+.01f,z})<.0f)continue;vec4 at(r.f()<.55f?r.f(285,330):r.f()<.6f?r.f(0,40):r.f(190,230),r.f(),r.f(),s);uint32_t v0=o.P.size();o.append(lib[r.i(8)],xfT({x,y+s*.45f,z})*xfR(uniSphere({r.f(),r.f()}),r.f(0,6.28f))*xfS(vec3(s,s*r.f(.55f,.9f),s*r.f(.7f,1.f))));o.A.resize(o.P.size());for(size_t v=v0;v<o.P.size();v++)o.A[v]=at;}return o;});
+  S.add(gr,w.mGravel);
+  // ---- pool: closed water body, top at WATER_Y
+  {int nx=220,nz=140;float x0=-1.4f,x1=3.6f,z0=-.1f,z1=2.7f;Mesh m;auto in=[&](float x,float z){return floorHeight(x,z)<WATER_Y+.03f;};std::vector<int> id((nx+1)*(nz+1),-1);for(int j=0;j<=nz;j++)for(int i=0;i<=nx;i++){float x=mix(x0,x1,i/float(nx)),z=mix(z0,z1,j/float(nz));bool ok=false;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)ok|=in(x+a*(x1-x0)/nx,z+b*(z1-z0)/nz);if(ok){id[j*(nx+1)+i]=m.P.size();m.P.push_back({x,WATER_Y,z});m.N.push_back({0,1,0});}}
+    int top=m.P.size();for(int i=0;i<top;i++){vec3 p=m.P[i];m.P.push_back({p.x,-.62f,p.z});m.N.push_back({0,-1,0});}
+    for(int j=0;j<nz;j++)for(int i=0;i<nx;i++){int a=id[j*(nx+1)+i],b=id[j*(nx+1)+i+1],c=id[(j+1)*(nx+1)+i+1],d=id[(j+1)*(nx+1)+i];if(a<0||b<0||c<0||d<0)continue;m.quad(a,d,c,b);m.quad(a+top,b+top,c+top,d+top);}
+    S.add(m,w.mWater);}
+}
+static int crystalObj(World&w,float LperR,uint32_t seed,int mat,bool sel=false){Mesh m=sel?seleniteMesh(1,1/LperR,seed,.020f/LperR):quartzMesh(1,1/LperR,seed,.045f/LperR);return w.s.object({Scene::G(m,mat)});}
+void buildCrystals(World&w){Scene&S=w.s;Rng r(3);
+  struct Lib{std::vector<int> o;std::vector<float> k;};auto lib=[&](int mat,uint32_t sd){Lib l;for(int i=0;i<7;i++){float k=3.0f+i*.75f;l.o.push_back(crystalObj(w,k,sd+i,mat));l.k.push_back(k);}return l;};
+  Lib Am=lib(w.mAmethyst,900),Qz=lib(w.mQuartz,910),Ro=lib(w.mRose,920),Aq=lib(w.mAqua,930),Ci=lib(w.mCitrine,940);
+  auto put=[&](Lib&l,int i,vec3 base,vec3 ax,float L,float strength,float milk){float R=L/l.k[i];S.inst(l.o[i],xfAlign(base,ax,L,r.f(0,6.28f)),vec4(1,strength/(2*R),sat(milk),r.f()));}; // object length is 1, scale = L
+  // a cluster: one or two leaders, satellites that fan out and shrink towards the rim
+  auto cluster=[&](Lib&l,vec3 c,vec3 up,float L,float spread,int n,float strength,float milk){up=normalize(up);Frame f(up);for(int i=0;i<n;i++){float q=i==0?0.f:std::sqrt((i-.3f)/n);float a=i*2.39996f+r.f(-.4f,.4f);vec3 o=(f.t*std::cos(a)+f.b*std::sin(a));vec3 ax=normalize(up+o*(q*r.f(.55f,1.05f))+vec3(r.n(),r.n(),r.n())*.07f);float len=L*mix(1.f,.26f,q)*r.f(.72f,1.08f);int k=std::clamp((int)(r.f(0,3)+(i<2?3:q<.5f?2:0)),0,6);put(l,k,c+o*(q*spread)-ax*(len*.12f),ax,len,strength*r.f(.7f,1.2f),milk*r.f(.5f,1.3f));}};
+  auto gy=[&](float x,float z){return floorHeight(x,z)-.02f;};
+  // ---- hero: large clear crystal standing in the sunbeam; its faces split the light
+  {Mesh m=quartzMesh(1,1/4.6f,77,.004f);int o=S.object({Scene::G(m,w.mHero)});vec3 ax=normalize(vec3(.20f,1,.16f));float L=2.35f;S.inst(o,xfAlign(gHeroC-ax*(L*.60f),ax,L,.62f),vec4(1,.35f,.05f,.37f));
+   cluster(Qz,{gHeroC.x-.10f,gy(gHeroC.x,gHeroC.z)+.05f,gHeroC.z+.10f},{-.1f,1,.25f},.78f,.42f,13,.5f,.32f);}
+  // ---- giant selenite beams crossing the chamber (Naica)
+  {std::vector<std::pair<int,float>> so;for(int i=0;i<5;i++){float k=9+i*1.6f;so.push_back({crystalObj(w,k,70+i,w.mSelenite,true),k});}
+   struct B{vec3 a,b;int k;float tint;};std::vector<B> bs={{{-3.9f,-.2f,-5.2f},{1.4f,4.9f,-6.2f},2,.25f},{{3.9f,.1f,-4.6f},{-1.3f,4.3f,-6.6f},1,.1f},{{4.6f,1.2f,-3.4f},{1.7f,5.0f,-3.7f},0,.5f},{{-4.3f,.7f,-2.8f},{-1.9f,4.8f,-4.6f},0,.6f},{{.4f,-.3f,-7.2f},{3.0f,4.6f,-8.4f},3,.0f},{{-2.4f,-.3f,-6.8f},{-3.0f,4.4f,-7.8f},1,.3f},{{3.3f,-.2f,-7.0f},{.6f,2.7f,-8.2f},4,.2f},{{-4.2f,2.7f,.2f},{-2.1f,4.7f,-1.6f},1,.8f},{{4.0f,2.0f,-.4f},{2.6f,4.7f,-2.2f},2,.7f}};
+   for(auto&b:bs){vec3 d=b.b-b.a;float L=length(d);S.inst(so[b.k].first,xfAlign(b.a-d*.06f,d,L,r.f(0,6.28f)),vec4(1,b.tint,.8f,r.f()));}}
+  // ---- clusters framing the pair
+  cluster(Am,{-2.35f,gy(-2.35f,.15f),.15f},{.10f,1,.30f},1.05f,.50f,17,1.05f,.35f);
+  cluster(Am,{2.45f,gy(2.45f,-1.0f),-1.0f},{-.25f,1,.20f},1.35f,.55f,19,1.1f,.35f);
+  cluster(Ro,{1.55f,gy(1.55f,-1.75f),-1.75f},{-.05f,1,.15f},.85f,.42f,14,1.0f,.5f);
+  cluster(Aq,{1.62f,gy(1.62f,.36f),.36f},{.20f,1,.25f},.52f,.27f,13,1.1f,.35f);
+  cluster(Ci,{-1.62f,gy(-1.62f,.95f),.95f},{-.15f,1,.35f},.34f,.20f,11,1.0f,.35f);
+  cluster(Aq,{-.95f,gy(-.95f,-2.3f),-2.3f},{.0f,1,.05f},1.0f,.45f,13,1.0f,.4f);
+  cluster(Qz,{.35f,gy(.35f,-2.9f),-2.9f},{.10f,1,.10f},.95f,.50f,13,.8f,.55f);
+  cluster(Am,{-3.6f,1.2f,-1.6f},{1,.35f,.25f},1.25f,.55f,15,1.1f,.4f);
+  cluster(Am,{4.0f,1.7f,-2.4f},{-1,.15f,.35f},1.20f,.60f,15,1.1f,.4f);
+  cluster(Ro,{-3.3f,.5f,-3.6f},{.6f,.8f,.4f},1.2f,.5f,12,1.0f,.5f);
+  cluster(Am,{.6f,4.35f,-3.4f},{.0f,-1,.18f},1.1f,.70f,17,1.1f,.4f);
+  // around the boulder: tiny druse that makes the dragon's nest
+  for(int i=0;i<34;i++){float a=r.f(0,6.28f),R=r.f(.25f,.34f);vec3 p(gDragonSeat.x+.03f+std::cos(a)*R*1.05f,0,gDragonSeat.z-.02f+std::sin(a)*R*.92f);if(std::sin(a)>.45f&&std::cos(a)<.35f)continue;/*keep the front clear*/p.y=floorHeight(p.x,p.z);float L=r.f(.05f,.15f);Lib&l=i%5==0?Ro:i%7==0?Aq:Am;put(l,r.i(4),p-vec3(0,L*.15f,0),normalize(vec3(std::cos(a)*.55f,1,std::sin(a)*.55f)+vec3(r.n(),0,r.n())*.12f),L,1.1f,.35f);}
+  // foreground, out of focus, frames the picture
+  cluster(Am,{-1.75f,gy(-1.75f,2.75f),2.75f},{.10f,1,-.15f},.80f,.32f,13,1.1f,.3f);
+  cluster(Aq,{2.30f,gy(2.30f,2.55f),2.55f},{-.10f,1,-.10f},.62f,.30f,12,1.0f,.35f);
+}
