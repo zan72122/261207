@@ -51,6 +51,10 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
     vec3 c=mix(oklch(.825f,.070f,310),oklch(.700f,.100f,281),smooth(.08f,.95f,v+.06f*n));c*=1+.05f*n;s.base=c;s.rough=.36f;s.spec=1.3f;s.specTint=oklch(.94f,.04f,300);s.aniso=.55f;s.sheen=oklch(.90f,.06f,325)*.24f;s.sheenRough=.38f;s.trans=c*.26f;
     if(h.pix<.0012f){float L=1.1f;vec2 q(h.uv.x*3500.f,v*L*1000.f);Frame f(h.ns,h.T);float e=.03f;float h0=weave(q,h.pix),hu=weave({q.x+e,q.y},h.pix),hv=weave({q.x,q.y+e},h.pix);vec3 n1=normalize(h.ns-f.t*((hu-h0)/(e*.001f))-f.b*((hv-h0)/(e*.001f)));s.n=bump(n1,p,.004f,[](vec3 q){return .00045f*fbm(q*38.f,2);});}};
   int mSat=S.mat(sat_);
+  Material slv=sat_;slv.name="sleeveSilk";slv.eval=[=](const Hit&h,Surf&s){float v=h.uv.y,u=h.uv.x;float n=fbm(h.p*6.f,3);vec3 c=mix(oklch(.845f,.062f,312),oklch(.760f,.088f,292),smooth(.10f,1.f,v+.08f*n));s.base=c*(1+.05f*n);s.rough=.52f;s.spec=.9f;s.specTint=oklch(.94f,.04f,300);s.aniso=.45f;s.sheen=oklch(.92f,.05f,325)*.35f;s.sheenRough=.35f;s.trans=c*.34f;
+    // fine gathers run from both bands and fade over the puff
+    float e0=std::exp(-v*4.2f)+.85f*std::exp(-(1-v)*5.f)+.16f;float w=u*2*PI;float q=w*46+2.1f*noise(vec3(u*9,v*2.2f,3))+3*std::sin(w*5);float k2=w*77+2.6f*noise(vec3(u*13,v*3.f,8));float sl=(.30f*std::cos(q)+.17f*std::cos(k2))*e0*(1-smooth(.0006f,.0022f,h.pix));Frame f(h.ns,h.T);s.n=normalize(h.ns-f.t*sl);
+    if(h.pix<.0005f)s.n=bump(s.n,h.p,.0004f,[](vec3 q){return .00003f*fbm(q*900.f,2);});};int mSlv=S.mat(slv);
   Material bod=sat_;bod.name="bodiceSatin";auto Qs=std::make_shared<std::vector<vec3>>();auto Fs=std::make_shared<std::vector<std::array<uint32_t,3>>>();
   bod.eval=[=](const Hit&h,Surf&s){auto&f=(*Fs)[h.prim];vec3 q=(*Qs)[f[0]]*h.bary.x+(*Qs)[f[1]]*h.bary.y+(*Qs)[f[2]]*h.bary.z;float ax=std::fabs(q.x);
     // princess seams & centre front, boning channels with stitch rows
@@ -84,7 +88,7 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
     vec3 cen(0);for(auto&p:waist)cen+=p;cen=cen/720.f;for(auto&p:waist){vec3 d=p-cen;d.y=0;p-=normalize(d)*.0015f;}
     // orientation: counter-clockwise seen from above so that outward normals result
     {float ar=0;for(int i=0;i<720;i++){vec3 a=waist[i]-cen,c=waist[(i+1)%720]-cen;ar+=a.x*c.z-a.z*c.x;}if(ar>0)std::reverse(waist.begin(),waist.end());}
-    *Qs=Q2;*Fs=b.F;S.add(b,mBod);{auto&D=gDress;D.bodice=b;D.loops=bl;D.mSatin=mSat;D.mPiping=mPip;D.mLace=mLac;D.mThread=mThr;D.axis=bc.wc;D.fw=bc.fw;D.topY=-1e9f;D.botY=1e9f;for(auto&f:b.F)for(auto v:f){D.topY=std::max(D.topY,b.P[v].y);D.botY=std::min(D.botY,b.P[v].y);}D.midY=.5f*(D.topY+D.botY);}
+    *Qs=Q2;*Fs=b.F;S.add(b,mBod);{auto&D=gDress;D.bodice=b;D.loops=bl;D.mSatin=mSlv;D.mPiping=mPip;D.mLace=mLac;D.mThread=mThr;D.axis=bc.wc;D.fw=bc.fw;D.topY=-1e9f;D.botY=1e9f;for(auto&f:b.F)for(auto v:f){D.topY=std::max(D.topY,b.P[v].y);D.botY=std::min(D.botY,b.P[v].y);}D.midY=.5f*(D.topY+D.botY);}
     for(auto&l:bl){auto p=resample(l,900,true);smoothLoop(p,14);S.add(sweep(p,[](float,float th){return vec2(.0021f*std::cos(th),.0021f*std::sin(th));},1400,14,true),mPip);} 
   }
   // ---- skirts ----

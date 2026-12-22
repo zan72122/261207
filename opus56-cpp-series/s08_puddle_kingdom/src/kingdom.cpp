@@ -66,7 +66,7 @@ struct Bld{World&w;Kit st,pt;Mesh glow;int oTile=-1;Rng r{31};
 };
 void buildKingdom(World&w){Scene&S=w.s;flowerKit(w);mats(w);Bld B{w};Rng r(5);
   {Mesh t=gridMesh(6,6,[](float u,float v){float x=(u-.5f),y=v;float w=y<.45f?std::sqrt(std::max(0.f,1-sqr((.45f-y)/.45f))):1;w=std::max(w,.06f);return vec3(x*w*1.02f,y-.42f,.06f+.05f*(1-4*x*x)-.05f*y);});Mesh b=t;for(auto&p:b.P)p.z-=.07f;for(auto&f:b.F)std::swap(f[1],f[2]);b.normals();t.append(b);B.oTile=S.object({Scene::G(t,w.mKRoof)});} // roof scale
-  S.add(cached("isle4",[&]{Mesh m=meshSDF(isleSDF,{-64,-3.5f,-22},{64,17,32},gDetail<.8f?.42f:.20f,2.2f);Mesh o;o.append(m,KX);return o;}),w.mRock);
+  S.add(cached("isle5",[&]{Mesh m=meshSDF(isleSDF,{-64,-3.5f,-22},{64,17,32},gDetail<.8f?.42f:.20f,4.5f);Mesh o;o.append(m,KX);return o;}),w.mRock);
   const float M=13.f,T1=7.6f,T0=3.2f;
   // ---- castle on the rock
   B.hall(xfT({0,M,-6.5f}),13.5f,8.6f,12.5f,7.5f,0,0);                                            // palas

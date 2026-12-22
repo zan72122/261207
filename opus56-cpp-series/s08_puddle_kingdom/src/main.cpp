@@ -6,7 +6,7 @@
 static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;} // look-dev overrides
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.63f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({E("CX",.02f),E("CY",.50f),E("CZ",4.95f)},{E("AX",-.06f),E("AY",.32f),1.0f},E("FV",35.5f),1920,1080,.004f),"全景"};
+  m["full"]={C({E("CX",.02f),E("CY",.50f),E("CZ",4.95f)},{E("AX",-.06f),E("AY",.32f),1.0f},E("FV",35.5f),1920,1080,.0018f),"全景"};
   m["princess"]={C({-.74f,.66f,3.45f},{.46f,.665f,.20f},34.5f,1200,1500,.006f),"プリンセス寄り"};
   m["portrait"]={C({E("CX",-.42f),E("CY",1.33f),E("CZ",1.68f)},{E("AX",.525f),E("AY",1.482f),.12f},E("FV",15.4f),1440,1800,.0075f),"顔の寄り"};
   m["ripple"]={C({E("CX",1.50f),E("CY",.46f),E("CZ",2.05f)},{E("AX",.34f),E("AY",.085f),.40f},E("FV",30),1800,1200,.004f),"つま先と虹の波紋"};
@@ -24,7 +24,7 @@ static void lights(World&w,vec3 cam){Scene&s=w.s;buildSky(s);
   soft({-2.3f,1.35f,4.3f},KING+vec3(.05f,.20f,.1f),.40f,.30f,lightcol(.030f,72,E("FI",11.f)),.12f); // the same bounce light, reaching the little town
   if(cam.x>1)soft({2.3f,1.0f,2.7f},vec3(STEP.x+.1f,.12f,STEP.z-.1f),.5f,.35f,lightcol(.022f,50,E("RI",9.f)),.18f); // reverse angle only: a card on the shadow side
   soft({3.3f,2.50f,-2.65f},{3.3f,1.0f,-2.70f},.95f,.55f,lightcol(.070f,72,E("II",6.f)),1.f); // lamps inside the shop            // eye light
-  s.haze=E("HZ",.006f);s.hazeCol=oklch(.96f,.03f,75);s.fog=E("FG",.011f);
+  s.haze=E("HZ",.006f);s.hazeCol=oklch(.96f,.03f,75);s.fog=E("FG",.011f);s.fogA=oklch(.80f,.055f,320)*1.0f;s.fogB=oklch(.87f,.062f,40)*1.30f;
 }
 int main(int argc,char**argv){setvbuf(stdout,nullptr,_IOLBF,0);std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};
     if(a=="--shot")shot=nx();else if(a=="--parts")parts=nx();else if(a=="--spp")o.spp=atoi(nx().c_str());else if(a=="--scale")o.scale=atof(nx().c_str());else if(a=="--out")o.out=nx();else if(a=="--crop"){o.cx0=atof(nx().c_str());o.cy0=atof(nx().c_str());o.cx1=atof(nx().c_str());o.cy1=atof(nx().c_str());}
@@ -32,6 +32,7 @@ int main(int argc,char**argv){setvbuf(stdout,nullptr,_IOLBF,0);std::string shot=
     else {printf("unknown %s\n",a.c_str());return 1;}}
   mkdir(gCache.c_str(),0755);auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot].c;if(ex>0)c.exposure=ex;
   if(shot.rfind("head",0)==0){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=shot=="headF"?0:(shot=="headL"?-80:(shot=="headN"?35:-35));a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.1f;c.up=u;c.fov=E("HF",17.f);c.w=900;c.h=1000;c.aperture=0;c.focus=1;}
+  if(shot=="full")c.focus=4.15f; // both the kingdom and the princess stay crisp
   if(shot=="eyes"||shot=="portrait"||shot=="princess"){Princess&P=princess();vec3 e=(P.eyeC[0]+P.eyeC[1])*.5f;if(shot=="eyes"){c.pos=shots()["portrait"].c.pos;c.at=e+vec3(0,.004f,0);c.fov=3.7f;}c.focus=dot(e-c.pos,normalize(c.at-c.pos));} // focus on the eyes
   if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};

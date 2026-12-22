@@ -140,7 +140,7 @@ struct Renderer {
             vec2 u=sm.d2();float g=M.g,c;if(std::fabs(g)<1e-3f)c=1-2*u.x;else{float q=(1-g*g)/(1-g+2*g*u.x);c=(1+g*g-q*q)/(2*g);}float s=std::sqrt(std::max(0.f,1-c*c));Frame f(ray.d);vec3 nd=f.toWorld({s*std::cos(2*PI*u.y),s*std::sin(2*PI*u.y),c});lastPdf=phase(c);lastP=p;hemi=false;spec=false;caus=false;ray={p,nd,0};depth++;
             if(depth>3){float q=std::min(.96f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}}
         beta*=vexp(M.sigA*-std::min(tmax,20.f));}
-      if(ok&&S.fog>0&&med<0&&!hadDiff&&seg>6){float f=1-std::exp(-S.fog*(seg-6));vec3 d=normalize(vec3(ray.d.x,std::max(.03f,ray.d.y),ray.d.z));bool sv=hadDiff;add(vmin(S.env(d),vec3(3.2f))*(f*.80f));hadDiff=sv;beta*=1-f;} // aerial perspective
+      if(ok&&S.fog>0&&med<0&&!hadDiff&&seg>6){float f=1-std::exp(-S.fog*(seg-6));bool sv=hadDiff;float cs=.5f+.5f*dot(normalize(vec3(ray.d.x,0,ray.d.z)),normalize(vec3(S.sun.dir.x,0,S.sun.dir.z)));add(mix(S.fogA,S.fogB,cs*cs)*f);hadDiff=sv;beta*=1-f;} // aerial perspective
       if(!ok){vec3 e=S.env?S.env(ray.d):vec3(0);if(!caus)add(spec?e:e*(lastPdf/(lastPdf+envPdf(lastP,lastN,hemi,ray.d))));if(spec&&!hadDiff&&dot(ray.d,S.sun.dir)>S.sun.cosA)add(S.sun.E/(PI*sqr(S.sun.sinA)));if(!avDone){av.alb=avb*vmin(e,vec3(1));}break;}
       if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0)||(!q.camVisible&&!hadDiff&&aovT&&spec);if(c<=0||(prim&&!q.camVisible)){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
         vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(!caus){float w=1;if(!spec){float pl=quadPdf(qi,lastP,lastN,hemi,length(h.p-lastP),c);w=lastPdf/(lastPdf+pl);}if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
