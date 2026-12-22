@@ -302,10 +302,16 @@ pub fn trace(s: *const sc.Scene, o0: V, d0: V, r: *Rng, opt: Opts) Pixel {
                         }
                     }
                 }
-                const x = de.sample(w, r) orelse break;
-                const nd = f.from(x.w);
-                const gs = v.dot(nd, g.ng) * v.dot(wo, g.ng);
-                if (x.trans == (gs > 0)) break;
+                var x = de.sample(w, r) orelse break;
+                var nd = f.from(x.w);
+                if (x.trans == (v.dot(nd, g.ng) * v.dot(wo, g.ng) > 0)) {
+                    // 角では補間法線と本当の面の向きが食い違う。ここで打ち切ると縁が黒い線になるので、
+                    // 本当の面の法線で引き直す
+                    const fg = v.Frame.of(g.ng);
+                    x = de.sample(fg.to(wo), r) orelse break;
+                    nd = fg.from(x.w);
+                    if (x.trans == (v.dot(nd, g.ng) * v.dot(wo, g.ng) > 0)) break;
+                }
                 T *= x.f * sf.tint;
                 if (x.trans) if (back) st.pop(med) else st.push(med);
                 via = switch (via) {
