@@ -1,6 +1,6 @@
 // 連続フレームの点検: node tools/flicker.mjs 出力先 [場面番号...]  1/60秒刻みで撮り、2階差分（動きを除いた明滅）を熱地図にする。影/屈折/鏡は実機と同じ1フレームおき
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('/opt/node22/lib/node_modules/playwright'); import { pathToFileURL } from 'url'; import { spawnSync } from 'child_process'; import { mkdirSync, writeFileSync, rmSync } from 'fs';
-const [out, ...w] = process.argv.slice(2), N = 26, W = 896, H = 626, SC = [
+const [out, ...w] = process.argv.slice(2), N = 26, W = +(process.env.FW||896), H = +(process.env.FH||626), SC = [
   ['start', [['adv', 1.5]]], ['melting', [['touch', 'unicorn'], ['adv', 8]]], ['garden', [['touch', 'unicorn'], ['adv', 34]]], ['walk', [['adv', 6]]], ['greet', [['touch', 'princess'], ['adv', 1.6]]] ];
 const run = async i => { const [name, pre] = SC[i], b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: W, height: H } }); await p.goto(pathToFileURL('dist/index.html').href + `?shot&alt&w=${W}&h=${H}&aa=4`); await p.waitForFunction(() => window.__game && (__game.state().ready || __game.state().errors), null, { timeout: 90000 });
   for (const [k, v] of pre) await p.evaluate(([k, v]) => { if (k == 'touch') __game.touch(v); else for (let t = 0; t < v; t += 1 / 30) __game.dev.advance(1 / 30); }, [k, v]); const d = `${out}/${name}`; rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true });

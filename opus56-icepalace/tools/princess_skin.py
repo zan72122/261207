@@ -117,7 +117,7 @@ for s in 'lr':
 for s in 'lr': # 上まぶたの二重の線: 縁から一定の高さに浅く柔らかい溝
     c,r=eyes[s]; dn_=np.linalg.norm(Y-c,axis=1)/r; N=normals(Y,quads); near=np.where((dn_<1.42)&(Y[:,2]>c[2]+r*.25)&(N[:,2]>.24)&(Y[:,1]>c[1]-.012))[0]; an_=np.arctan2((Y[:,0]-c[0])*np.sign(c[0]),Y[:,2]-c[2]); bi=np.linspace(an_[near].min()+.03,an_[near].max()-.02,22); ry=np.array([Y[near[np.abs(an_[near]-a)<.06]][:,1].min() if (np.abs(an_[near]-a)<.06).any() else c[1] for a in bi])
     for _ in range(3): ry[1:-1]=(ry[:-2]+2*ry[1:-1]+ry[2:])/4
-    dy_=(Y[:,1]-np.interp(an_,bi,ry))/r; t_=np.clip((an_-bi[0])/(bi[-1]-bi[0]),0,1); h_=.17+.20*np.sin(np.pi*np.clip(t_*.86+.10,0,1)); sel=(Y[:,2]>c[2]-r*.1)*(dn_<1.9); g_=np.exp(-((dy_-h_)/.075)**2)-.55*np.exp(-((dy_-h_-.17)/.10)**2); Y-=N*(r*.045*g_*sel*smooth(t_/.12)*smooth((1.02-t_)/.10))[:,None]
+    dy_=(Y[:,1]-np.interp(an_,bi,ry))/r; t_=np.clip((an_-bi[0])/(bi[-1]-bi[0]),0,1); h_=.115+.135*np.sin(np.pi*np.clip(t_*.86+.10,0,1)); sel=(Y[:,2]>c[2]-r*.1)*(dn_<1.9); g_=np.exp(-((dy_-h_)/.060)**2)-.55*np.exp(-((dy_-h_-.15)/.10)**2); Y-=N*(r*.045*g_*sel*smooth(t_/.12)*smooth((1.02-t_)/.10))[:,None]
 N=normals(Y,quads)
 print('skin verts',len(Y),'quads',len(quads))
 Ws=S@Wm; top=np.argsort(-Ws,1)[:,:4]; tw=np.take_along_axis(Ws,top,1); tw/=tw.sum(1,keepdims=True)
@@ -203,8 +203,9 @@ for s in 'lr': lashes(s,True); lashes(s,False)
 nl=nv
 # --- 眉（毛流れのある1本ずつの立体毛。遠い側の眉が回り込んで見えるよう面に沿わせる）
 from scipy.interpolate import interp1d
+BY=np.array([.226,.244,.258,.260,.234,.180])
 def brow(s):
-    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=np.array([.262,.284,.302,.306,.276,.214]); wd=np.array([.017,.025,.025,.021,.014,.005])
+    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=BY; wd=np.array([.017,.025,.025,.021,.014,.005])
     kx=np.linspace(0,1,6); fx=interp1d(kx,bx,'cubic'); fy=interp1d(kx,by,'cubic'); fw=interp1d(kx,wd,'linear'); T2=cKDTree(Y[hid][:,:2]); front=Y[hid][:,2]>c[2]-.55; H=hid[front]; T2=cKDTree(Y[H][:,:2])
     def surf(px,py):
         d,i=T2.query(np.column_stack([px,py]),k=6); w=1/(d+1e-3); w/=w.sum(1,keepdims=True); ii=H[i]; return (Y[ii]*w[...,None]).sum(1),(N[ii]*w[...,None]).sum(1),ii[:,0]
@@ -220,7 +221,7 @@ def brow(s):
 for s in 'lr': brow(s)
 bm=np.zeros(len(Y)) # 眉の下のやわらかな影
 for s in 'lr':
-    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=np.array([.262,.284,.302,.306,.276,.214]); X_=np.linspace(.17,.56,40); Y_=interp1d(bx,by,'cubic',fill_value='extrapolate')(X_)+cy; q_=np.sqrt(((Y[:,0]*sg)[:,None]-X_[None])**2+(Y[:,1][:,None]-Y_[None])**2).min(1); bm=np.maximum(bm,np.exp(-(q_/.024)**2)*(Y[:,2]>c[2]-.5))
+    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=BY; X_=np.linspace(.17,.56,40); Y_=interp1d(bx,by,'cubic',fill_value='extrapolate')(X_)+cy; q_=np.sqrt(((Y[:,0]*sg)[:,None]-X_[None])**2+(Y[:,1][:,None]-Y_[None])**2).min(1); bm=np.maximum(bm,np.exp(-(q_/.024)**2)*(Y[:,2]>c[2]-.5))
 print('lash verts',nl,'brow verts',nv-nl)
 hair=dict(p=np.vstack(HP),t=np.vstack(HN),f=np.vstack(HF),k=np.vstack(HK),m={k:np.vstack(v) for k,v in HM.items()})
 def M(a): return (a+OFF)*SC

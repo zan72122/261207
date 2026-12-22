@@ -42,6 +42,8 @@ def calm(y,g,eyes):
     tp=y[max((i for i in np.unique(q) if abs(y[i,0])<1e-3 and cy-.7<y[i,1]<cy),key=lambda i:y[i,2])]
     d=np.sqrt(((np.abs(y[:,0])-.068)/.045)**2+((y[:,1]-tp[1]+.075)/.060)**2+((y[:,2]-tp[2]+.135)/.085)**2); w=1-smooth((d-.55)/.5)
     for _ in range(14): z=z+(A@z/dg[:,None]-z)*(.55*w)[:,None]
+    d=np.sqrt(((np.abs(y[:,0])-.142)/.050)**2+((y[:,1]-tp[1]+.030)/.075)**2+((y[:,2]-tp[2]+.215)/.095)**2); w=1-smooth((d-.6)/.6) # 小鼻の脇の溝: 線に見えない深さまで
+    for _ in range(9): z=z+(A@z/dg[:,None]-z)*(.55*w)[:,None]
     # 目の下〜頬・口の脇: 涙袋の溝とほうれい線を、体積を保つならし（Taubin 1995）で消す
     M_=y[455]; w=np.zeros(n)
     for s in 'lr':
