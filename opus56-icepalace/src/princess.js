@@ -69,8 +69,8 @@ export function buildPrincess(pk) {
  {/* 鼻の穴: 下を向いた小さな陰 */vec2 q=vec2(abs(fq.x)-.36,fq.y+1.86);q=mat2(.92,.39,-.39,.92)*q;float ns=exp(-sq(q.x/.150)-sq(q.y/.085))*smoothstep(.25,-.35,gn.y)*face*smoothstep(1.4,2.0,fq.z);alb*=mix(vec3(1.),vec3(.40,.24,.21),ns*.85);}
  {/* まぶたの内側の縁: 赤くしすぎず、白目へ静かにつなぐ */float dE=length(vec3(abs(vO.x)-abs(uEL.x),vO.yz-uEL.yz))/uEL.w,k=smoothstep(1.17,1.05,dE)*(1.-lip);alb=mix(alb,${O(.80, .040, 40)}*.92,k*.85);/* 目尻の縁は、まつ毛の根元に続く濃い線。眼球とのすき間に見えないように */float lat=(abs(vO.x)-abs(uEL.x))/uEL.w;if(lat>.4&&dE<1.25){vec3 ro=normalize(vec3(vO.x-sign(vO.x)*abs(uEL.x),vO.yz-uEL.yz)),no=normalize(cross(dFdx(vO),dFdy(vO)));alb=mix(alb,${O(.36, .050, 38)},smoothstep(1.22,1.12,dE)*smoothstep(.45,.75,lat)*smoothstep(.62,.25,dot(no,ro))*(1.-lip)*.80);}}
  float rough=mix(.52,.35,lip)-.05*vK.w;float oc=occl(vP,gn)*.0+1.;
- float pm=smoothstep(.0080,.0040,abs(vO.x-.0011+(n3(vO*46.).x-.5)*.0022))*smoothstep(.0,.03,vO.z)*smoothstep(.02,.4,vA.z)*smoothstep(1.62,1.595,vO.y)*.62;/* 分け目の地肌: 髪の影で茶色く沈まないように */
- oC=vec4(skinShade(vP,n,gn,v,mix(alb,${O(.875, .036, 58)},pm),mix(vA.y*mix(1.,vA.y,.55),.9,pm),rough,1.,mix(1.,1.35,lip)*(1.-.92*smoothstep(.02,.4,vA.z)),mix(oc,1.,pm)),1.);{float sk=smoothstep(.15,.6,vA.z)*.75;oC.rgb=mix(oC.rgb,lum(oC.rgb)*vec3(1.33,.88,.55),sk);}if(pm>0.)oC.rgb=mix(oC.rgb,min(lum(oC.rgb),.40)*vec3(1.40,.84,.52),min(1.,pm*1.6));}` });
+ float pm=smoothstep(.0052,.0020,abs(vO.x-.0011+(n3(vO*46.).x-.5)*.0022))*smoothstep(.0,.03,vO.z)*smoothstep(.02,.4,vA.z)*smoothstep(1.62,1.595,vO.y)*.62;/* 分け目の地肌: 髪の影で茶色く沈まないように */
+ oC=vec4(skinShade(vP,n,gn,v,mix(alb,${O(.875, .036, 58)},pm),mix(vA.y*mix(1.,vA.y,.55),.9,pm),rough,1.,mix(1.,1.35,lip)*(1.-.92*smoothstep(.02,.4,vA.z)),mix(oc,1.,pm)),1.);{float sk=smoothstep(.15,.6,vA.z)*.75;oC.rgb=mix(oC.rgb,lum(oC.rgb)*vec3(1.33,.88,.55),sk);}if(pm>0.)oC.rgb=mix(oC.rgb,min(lum(oC.rgb)*1.10,.50)*vec3(1.36,.88,.62),min(1.,pm*1.6));}` });
   const DV = `${SK}${MORPH}${ELB}in vec3 aA;void main(){vec3 p=position,n=normal;elb(p,n);morph(p,aA.x);skin(p,n);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}`;
   P.skin = add(g, skinM, depthM(DV, mu));
   // まつげ・眉

@@ -170,9 +170,9 @@ edge=np.where((sv>-4.6)&(sv<4.5)&(Y[:,1]>1.40)&(np.abs(ang(Y)[0])<150))[0]
 for i in rng.choice(edge,3900,replace=True): # 端ほどまばら・細く・短く。うぶ毛のように向きもばらける
     ef_=np.clip((sv[i]+4.6)/5.6,0,1)
     if rng.random()>.10+.90*ef_**1.5: continue
-    az=ang(Y[i])[0]; fro=float(np.clip((84-abs(az))/14,0,1)); ln=rng.uniform(.010,.075-.045*fro)*(.45+.55*ef_)*rng.uniform(.7,1.15); n=8; p=Y[i]+N[i]*.0002+rng.normal(0,.0016,3); s0_,n0_=sd(p); p=p+n0_*(.0003-s0_); d=flow(Y[i][None],N[i][None])[0]*(1-fro)+side(Y[i])*fro+N[i]*rng.uniform(.10,.35-.2*fro)+rng.normal(0,.24-.18*ef_,3); d/=np.linalg.norm(d); Pq=[p]; cv_=rng.normal(0,.30-.20*ef_,3)
+    az=ang(Y[i])[0]; fro=float(np.clip((84-abs(az))/14,0,1)); fro=max(fro,.55*float(np.clip((128-abs(az))/24,0,1))); ln=rng.uniform(.010,.072-.040*fro)*(.45+.55*ef_)*rng.uniform(.7,1.15); n=8; p=Y[i]+N[i]*.0002+rng.normal(0,.0016,3); s0_,n0_=sd(p); p=p+n0_*(.0003-s0_); d=flow(Y[i][None],N[i][None])[0]*(1-fro)+side(Y[i])*fro+N[i]*rng.uniform(.03,.20-.15*fro)+rng.normal(0,.13-.09*ef_,3); d/=np.linalg.norm(d); Pq=[p]; cv_=rng.normal(0,.16-.10*ef_,3)
     for k in range(n-1):
-        s_,nq=sd(p); f_=flow(p[None],nq[None])[0]*(1-fro)+side(p)*fro; d=d*.78+f_*.22+cv_*.16; d/=np.linalg.norm(d); p=p+d*ln/(n-1); s_,nq=sd(p); p=p+nq*max(0,.0006+.0034*k/n-s_); Pq.append(p)
+        s_,nq=sd(p); f_=flow(p[None],nq[None])[0]*(1-fro)+side(p)*fro; d=d*.78+f_*.22+cv_*.16; d/=np.linalg.norm(d); p=p+d*ln/(n-1); s_,nq=sd(p); tg_=.0004+(.0030-.0022*fro)*k/n; p=p+nq*(max(0,tg_-s_) if s_<tg_ else -.6*max(0,s_-tg_-.0006)); Pq.append(p) # 肌に沿わせ、前髪の下へもぐらせる（髪の上に浮くと針に見える）
     Pq=np.array(Pq); tt=np.gradient(Pq,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); Hq=hull(Pq,sd(Pq)[1]); Hq-=tt*(Hq*tt).sum(1,keepdims=True); Hq/=np.linalg.norm(Hq,axis=1,keepdims=True); u=np.linspace(0,1,n); az=ang(Y[i])[0]; rad=np.interp(u,[0,.2,.8,1],[.5,1,.9,.3])*rng.uniform(.00010,.00023)*(.45+.55*ef_); tube(F_,Pq,Hq,tt,rad,rad,3,np.column_stack([np.full(n,(az+180)/360),np.zeros(n),np.full(n,rng.random()),np.zeros(n)]),np.column_stack([.70+.3*u,.25+u*.2]))
 # --- 産毛・はね毛
 for _ in range(150):

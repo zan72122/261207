@@ -11,7 +11,7 @@ vec3 fabric(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 T,vec3 alb,float ao,float gloss,fl
  vec3 aoc=pow(vec3(max(ao,.03)),vec3(.72,1.02,.92)); // 谷は布どうしの照り返しで赤紫に沈む
  vec3 c=alb*(E*aoc+sl*(sat(nl*.88+.12)*.92*mix(.6,1.,ao)));
  c+=alb*alb*(irr(p,-n)*.35+sl*sat(-nl*.8+.2)*.9)*tr*(.4+.6*ao);
- float nv=sat(dot(n,v));vec3 h=normalize(v+uSun);vec3 B=normalize(cross(T,n));float th=dot(B,h),nh=sat(dot(n,h));
+ float nr_=dot(n,v),nv=sat(nr_);nv=mix(nv,max(nv,.45),smoothstep(.10,.40,fwidth(nr_)));/* 1画素より細い縁の照りは点線になるので弱める */vec3 h=normalize(v+uSun);vec3 B=normalize(cross(T,n));float th=dot(B,h),nh=sat(dot(n,h));
  float a1=exp(-sq(th/.34))*pow(nh,14.),a2=exp(-sq(th/.13))*pow(nh,60.);float F=.045+.5*pow(1.-nv,5.);
  c+=sl*sat(nl*1.3+.05)*(a1*.35*alb*1.6+a2*.32)*gloss;
  vec3 r=reflect(-v,normalize(n+B*dot(v,B)*.35));c+=(envR(p,r,.46)*.65+envR(p,r,.25)*.35)*F*gloss*ao*1.5*mix(vec3(1.),alb*1.3,.35);
@@ -38,11 +38,11 @@ export function buildDress(pk, P, parent) {
   D.set(x0);
   // --- 骨格追従の部品
   const VSK = `in vec4 aA;in float aB;out vec3 vP,vN,vO;out vec4 vA;out float vB;${SK}void main(){vec3 p=position,n=normal;vO=p;vA=aA;vB=aB;skin(p,n);vec4 w=modelMatrix*vec4(p,1.);vP=w.xyz;vN=mat3(modelMatrix)*n;gl_Position=projectionMatrix*viewMatrix*w;}`, HEAD = 'in vec3 vP,vN,vO;in vec4 vA;in float vB;';
-  const bod = mat({ vs: VSK, fs: FAB + HEAD + /* glsl */`void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;float fd=smoothstep(3.5,1.,d);vec3 n=normalize(gn+(n3(vO*34.).xyz-.5)*.05*fd+(n3(vO*vec3(9.,3.,9.)).xyz-.5)*.12);
+  const bod = mat({ vs: VSK, fs: FAB + HEAD + /* glsl */`void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);{float q=dot(gn,v);if(!gl_FrontFacing&&q<-.12)gn=-gn;q=dot(gn,v);if(q<.14)gn=normalize(gn+v*(.14-q)*1.1);}/* 縁すれすれの画素を裏と取り違えると、白や黒の点が並ぶ */float fd=smoothstep(3.5,1.,d);vec3 n=normalize(gn+(n3(vO*34.).xyz-.5)*.05*fd+(n3(vO*vec3(9.,3.,9.)).xyz-.5)*.12);
  float u=vA.x*6.2832-3.1416;float seam=1e3;for(int i=0;i<4;i++){float s=(.34+.62*float(i))*mix(.80,1.,sat(vA.y));seam=min(seam,abs(abs(u)-s));}seam*=.13;n=normalize(n+gn*0.+normalize(cross(gn,vec3(0.,1.,0.)))*sign(u)*.0);float sm=smoothstep(.0035,.0008,seam);
  float dm=n3(vO*vec3(16.,13.,16.)).x;vec3 alb=mix(F_ROSE,F_PINK,smoothstep(.30,.95,vA.y)*.65+.1);alb=mix(alb,alb*1.035,smoothstep(.30,.75,dm));alb*=1.-.30*sm;
  vec3 T=normalize(vec3(0.,1.,0.)-gn*gn.y);vec3 c=fabric(vP,n,gn,v,T,alb,vB*(1.-.25*sm),1.15,.0);vec3 E=irr(vP,gn);c+=sparkle(vO,n,v,sunLight(vP+gn*.006,5.),E,d)*.16;oC=vec4(c,1.);}`, side: T.DoubleSide });
-  const trim = mat({ vs: VSK, side: T.DoubleSide, fs: FAB + HEAD + /* glsl */`void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);if(!gl_FrontFacing)gn=-gn;float fd=smoothstep(3.,.9,d);float k=floor(vA.z+.5);vec3 T=normalize(vec3(0.,1.,0.)-gn*gn.y+1e-4);vec3 alb=F_PINK;vec3 n=normalize(gn+(n3(vO*40.).xyz-.5)*.06*fd);float gl=1.,tr=.1,ao=vB;
+  const trim = mat({ vs: VSK, side: T.DoubleSide, fs: FAB + HEAD + /* glsl */`void main(){vec3 v=cameraPosition-vP;float d=length(v);v/=d;vec3 gn=normalize(vN);{float q=dot(gn,v);if(!gl_FrontFacing&&q<-.12)gn=-gn;q=dot(gn,v);if(q<.14)gn=normalize(gn+v*(.14-q)*1.1);}/* 縁すれすれの画素を裏と取り違えると、白や黒の点が並ぶ */float fd=smoothstep(3.,.9,d);float k=floor(vA.z+.5);vec3 T=normalize(vec3(0.,1.,0.)-gn*gn.y+1e-4);vec3 alb=F_PINK;vec3 n=normalize(gn+(n3(vO*40.).xyz-.5)*.06*fd);float gl=1.,tr=.1,ao=vB;
  if(k<1.5){alb=mix(F_PALE,F_PINK,.45+.25*n3(vO*11.).x);float dots=n3(vO*31.).w;alb=mix(alb,F_CREAM,smoothstep(.3,.6,dots)*.6);tr=.55;gl=.9;ao=max(ao,.62);} // 袖（腕を上げると焼き込みの陰が合わなくなるので浅くする）
  else if(k<2.5){alb=mix(F_LILAC,F_PALE,.55);gl=1.35;tr=.05;} // 帯
  else if(k<3.5){float hv=vA.y;alb=${O(.965, .012, 60)};float net=smoothstep(.6,.95,weave(vec2(vA.x*62.8,hv*34.)))*smoothstep(2.2,.8,d);alb*=1.-.10*net;tr=.9;gl=.35;} // レース
