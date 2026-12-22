@@ -42,7 +42,14 @@ void buildShoes(World&w){Scene&S=w.s;float h=gDetail<.8f?.0010f:.00052f,h2=gDeta
   extern std::vector<vec4> gShelf;Rng r(5);int k=0;const int col[]={-1,0,1,2,3,4,-1,5,0,2,1,3};for(size_t q=0;q<gShelf.size();q++){auto s=gShelf[q];int n=(s.y-s.x)>1.2f?5:3;for(int i=0;i<n;i++,k++){float x=mix(s.x+.10f,s.y-.10f,n>1?i/float(n-1):.5f);int m=(k*5+q)%6,g=col[(k*7+q*3)%12];bool pair=r.f()<.45f;float yaw=PI*(r.f()<.5f?0.f:1.f)+r.f(-.45f,.45f);vec3 c(x,s.z,s.w);vec3 ax=xfR({0,1,0},yaw).vec({1,0,0});vec3 sd(-ax.z,0,ax.x);
       for(int e=0;e<(pair?2:1);e++){vec3 p=c-ax*.11f+sd*(pair?(e?.048f:-.048f):0)+ax*(e?.03f:0.f);putShoe(w,obj(m,g),sh[m],(m==3||m==4)?oFl:-1,xfT(p)*xfR({0,1,0},yaw+(e?.12f:0)),e);}}}
 }
-void buildTools(World&w){Scene&S=w.s;Rng r(313);
+static float E2(const char*k,float d){auto v=getenv(k);return v?atof(v):d;}
+// cast crystal prism bars standing in the side window (out of frame): the sun crosses them near minimum deviation and lays spectra on the floor
+std::vector<vec3> gPrisms;
+static void prisms(World&w){struct P{vec3 c;float s,h;};float A=-E2("PA",12.4f)*PI/180;for(auto&p:std::vector<P>{{{-2.40f,.74f,.62f},.115f,.15f},{{-2.40f,.80f,.18f},.095f,.13f}}){
+    vec3 b(std::cos(A),0,std::sin(A)),a(-std::sin(A),0,std::cos(A));vec3 v[3]={p.c-b*(p.s*.5f)-a*(p.s*.289f),p.c+b*(p.s*.5f)-a*(p.s*.289f),p.c+a*(p.s*.577f)};Mesh m;auto tri=[&](vec3 q0,vec3 q1,vec3 q2){vec3 n=normalize(cross(q1-q0,q2-q0));if(dot(n,(q0+q1+q2)/3.f-p.c)<0){std::swap(q1,q2);n=-n;}uint32_t o=m.P.size();for(vec3 q:{q0,q1,q2}){m.P.push_back(q);m.N.push_back(n);}m.F.push_back({o,o+1,o+2});};
+    vec3 U(0,p.h,0);for(int i=0;i<3;i++){vec3 q=v[i],r=v[(i+1)%3];tri(q-U,r-U,r+U);tri(q-U,r+U,q+U);}tri(v[0]+U,v[1]+U,v[2]+U);tri(v[0]-U,v[1]-U,v[2]-U);w.s.add(m,w.mPrism);gPrisms.push_back(p.c);
+    w.s.add(rod(p.c+vec3(0,p.h,0),{p.c.x,ROOM_H,p.c.z},.0008f,8),w.mIron);}}
+void buildTools(World&w){prisms(w);Scene&S=w.s;Rng r(313);
   // ---- blowpipe in the glory hole, resting on a yoke, molten gather glowing in the flames
   const vec3 FC(1.92f,0,-1.72f),FF=normalize(vec3(-.46f,0,.89f)),FS=normalize(cross(vec3(0,1,0),FF));auto LW=[&](float x,float y,float z){return FC+FS*x+vec3(0,y,0)+FF*z;};int oP=pipeObj(w,1.42f),oP2=pipeObj(w,1.30f);
   Mesh ga=lathe({{0,-.052f},{.022f,-.047f},{.040f,-.030f},{.047f,-.004f},{.043f,.022f},{.031f,.042f},{.018f,.058f},{.0125f,.075f},{.0115f,.085f}},48);Mesh g2;g2.append(ga,xfR({0,0,1},-PI/2));int oG=S.object({Scene::G(g2,w.mHot)});

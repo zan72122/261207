@@ -39,7 +39,7 @@ struct Instance { int obj; Xf x,inv; vec4 a; };
 struct Scene {
   std::vector<Material> mats; std::vector<Medium> media; std::vector<std::shared_ptr<Geo>> geos; std::vector<Object> objs; std::vector<Instance> insts;
   std::vector<QuadLight> quads; std::vector<PointLight> pts; std::vector<Flame> flames; Sun sun; std::function<vec3(vec3)> env; float haze=0; vec3 hazeCol{1}; float hazeTop=20;
-  std::vector<std::pair<vec3,float>> causticTargets; float causticY=-1e9f;
+  std::vector<std::pair<vec3,float>> causticTargets; float causticGain=1; float causticY=-1e9f;
   int mat(const Material&m){mats.push_back(m);return mats.size()-1;} int medium(const Medium&m){media.push_back(m);return media.size()-1;}
   static std::shared_ptr<Geo> G(Mesh m,int mat){auto g=std::make_shared<Geo>();g->mesh=std::move(m);g->mat=mat;return g;}
   static std::shared_ptr<Geo> G(Curves m,int mat,bool ribbon=true){auto g=std::make_shared<Geo>();g->type=1;g->cur=std::move(m);g->mat=mat;g->ribbon=ribbon;return g;}

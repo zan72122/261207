@@ -32,7 +32,7 @@ static void lights(World&w){Scene&s=w.s;
   s.env=[](vec3 d){vec3 sky=mix(lightcol(.028f,82,3.4f),lightcol(.045f,240,2.3f),smooth(-.02f,.35f,d.y));vec3 gr=lightcol(.045f,140,.9f);return mix(gr,sky,smooth(-.06f,.05f,d.y));};
   s.haze=E("HZ",.010f);s.hazeCol=oklch(.96f,.02f,80);s.hazeTop=6;
   auto T=[&](vec3 c,float r){s.causticTargets.push_back({c,r});};T(gShoeWorn.x.pt({.11f,.06f,0}),.155f);T(gShoeHeld.x.pt({.11f,.06f,0}),.155f);
-  for(vec3 c:{vec3(.24f,.06f,1.02f),vec3(.60f,.06f,1.12f),vec3(.90f,.06f,.87f),vec3(1.31f,.06f,1.10f),vec3(-.94f,.06f,1.13f)})T(c,.15f);
+  for(vec3 c:{vec3(.24f,.06f,1.02f),vec3(.60f,.06f,1.12f),vec3(.90f,.06f,.87f),vec3(1.31f,.06f,1.10f),vec3(-.94f,.06f,1.13f)})T(c,.15f);extern std::vector<vec3> gPrisms;for(vec3 c:gPrisms)T(c,.165f);s.causticGain=E("CG",2.2f);
 }
 int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;o.maxDepth=40;float ex=-1;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};
     if(a=="--shot")shot=nx();else if(a=="--parts")parts=nx();else if(a=="--spp")o.spp=atoi(nx().c_str());else if(a=="--scale")o.scale=atof(nx().c_str());else if(a=="--out")o.out=nx();else if(a=="--crop"){o.cx0=atof(nx().c_str());o.cy0=atof(nx().c_str());o.cx1=atof(nx().c_str());o.cy1=atof(nx().c_str());}
