@@ -12,8 +12,17 @@ vec3 dirIrr(vec3 n,vec3 N){float a=dot(n,vD),b=max(dot(N,vD),.12);return vI*clam
 // 雪粒のきらめき
 float glint(vec3 P,vec3 H,float px){float s=max(px*1.6,.0016);s=exp2(ceil(log2(s)));vec3 q=P/s;ivec3 iq=ivec3(floor(q));vec3 r=hash33(iq);vec3 m=normalize(r*2.-1.);float a=abs(dot(m,H));vec3 f=fract(q)-.5-(hash33(iq+91)-.5)*.5;float d=length(f)*s;float rr=max(.00045,px*.30);return smoothstep(.9950,.9992,a)*smoothstep(rr*1.4,rr*.6,d);}
 float heroAO(vec3 P,vec3 N,vec3 n){if(length(P-uHeroC)>uHeroR*.97)return 1.;float il=dot(max(envIrr(N),vec3(1e-4)),vec3(.3333)),ao=0.;for(int i=0;i<2;i++){float c=max(dot(N,uEnvDir[i]),0.);if(c<=0.)continue;ao+=dot(uEnvCol[i],vec3(.3333))*c*(envOcc(i,P+N*.003+uEnvDir[i]*.004)<.004?1.:0.)/il;}return mix(pow(clamp(ao,0.,1.1),1.35),1.,smoothstep(.62,.95,length(P-uHeroC)/uHeroR));}
+uniform sampler2D uContact;uniform mat4 uContactM;
+// 足元の遮蔽: 近いほど濃く、暗い青紫へ沈む
+vec3 contactTint(vec3 P,float k){if(P.y>.12)return vec3(1.);vec2 u=(uContactM*vec4(P,1.)).xy*.5+.5;if(any(lessThan(u,vec2(.0)))||any(greaterThan(u,vec2(1.))))return vec3(1.);u+=(vec2(rnd(),rnd())-.5)*.004;float c=.30*textureLod(uContact,u,2.).r+.36*textureLod(uContact,u,4.).r+.46*textureLod(uContact,u,5.4).r+.62*textureLod(uContact,u,6.4).r;return mix(vec3(1.),vec3(.17,.20,.36),clamp(c*k,0.,.95)*(1.-smoothstep(.05,.12,P.y)));}
 vec3 snowShade(vec3 N,vec3 n,vec3 alb,float rough,float gl){vec3 V=normalize(uCam-vW);float ao=heroAO(vW,N,n);vec3 e=dirIrr(n,N)*mix(vec3(.10,.13,.2)*0.+ao,vec3(1.),0.);
- float nl=dot(n,uKeyDir);float w=.22;float kv=dot(N,uKeyDir)>-.1&&keyOcc(vW+N*.004+uKeyDir*.004)<.004?1.:0.;vec3 k=uKeyCol*kv*vec3(max(nl,0.));k=mix(k,uKeyCol*kv*max((nl+w)/(1.+w),0.)/(1.+w)*vec3(1.,.93,.86),.35);
+#ifdef FLOOR
+ vec3 ct=contactTint(vW,1.7);e*=ct;
+#else
+ const vec3 ct=vec3(1.);
+#endif
+
+ float nl=dot(n,uKeyDir);float w=.22;float kv=dot(N,uKeyDir)>-.1&&keyOcc(vW+N*.004+uKeyDir*.004)<.004?1.:0.;vec3 k=uKeyCol*kv*vec3(max(nl,0.));k=mix(k,uKeyCol*kv*max((nl+w)/(1.+w),0.)/(1.+w)*vec3(1.,.93,.86),.35);k*=mix(vec3(1.),ct,.62);
  vec3 c=alb*(e+k)/PI;float px=length(fwidth(vW));vec3 H=normalize(V+uKeyDir);c+=gl*glint(vW,H,px)*uKeyCol*kv*5.*smoothstep(.02,.004,px);
  vec3 He=normalize(V+uEnvDir[0]);c+=gl*glint(vW+7.,He,px)*vI*1.2*smoothstep(.012,.003,px);
  float nv=max(dot(n,V),0.);c+=(e/PI)*envBRDF(vec3(.03),rough,nv)*.9;c+=uKeyCol*kv*specGGX(n,V,uKeyDir,max(rough,.45),vec3(.03));return c;}

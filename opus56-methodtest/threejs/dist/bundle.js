@@ -44994,6 +44994,8 @@ void emitSss(vec3 c,vec3 irr,vec3 alb,float scale,vec3 W){float z=-(uV*vec4(W,1.
         uKeyM: { value: new Matrix4() },
         uKeyBM: { value: new Matrix4() },
         uKeyMap: { value: null },
+        uContact: { value: null },
+        uContactM: { value: new Matrix4() },
         uKeyBMap: { value: null },
         uEnvDir: { value: [new Vector3(), new Vector3()] },
         uEnvCol: { value: [new Vector3(), new Vector3()] },
@@ -45220,6 +45222,46 @@ void emitSss(vec3 c,vec3 irr,vec3 alb,float scale,vec3 W){float z=-(uV*vec4(W,1.
       this.r.clear(false, true, false);
       this.r.render(this.shScene[group], c);
     }
+    // 接触影: 床下から真上を見て、床すぐ上(15cm)にある物の足跡を撮る。ミップで距離減衰を作る
+    buildContact() {
+      const rt = this.contact = new WebGLRenderTarget(1024, 1024, { type: UnsignedByteType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
+      const c = new OrthographicCamera(-4.4, 4.4, 4.4, -4.4, 0, 0.68);
+      c.position.set(0.35, -0.45, -0.6);
+      c.up.set(0, 0, 1);
+      c.lookAt(0.35, 1, -0.6);
+      c.updateMatrixWorld();
+      c.updateProjectionMatrix();
+      const S = new Scene(), S2 = new Scene();
+      const seen = /* @__PURE__ */ new Set();
+      const add = (o) => {
+        if (!(o.isMesh || o.isInstancedMesh) || !o.visible || !o.userData.shadow || !o.userData.shadow.length || seen.has(o)) return;
+        seen.add(o);
+        const g = o.userData.shadowGeo || o.geometry;
+        const u = o.userData.shadowMat;
+        const mat = u && !u.uniforms.uAlpha ? u : this.shadowDefault;
+        let m;
+        if (o.isInstancedMesh) {
+          m = new InstancedMesh(g, mat, o.count);
+          m.instanceMatrix = o.instanceMatrix;
+        } else m = new Mesh(g, mat);
+        m.matrixAutoUpdate = false;
+        m.matrix.copy(o.matrixWorld);
+        m.frustumCulled = false;
+        (o.userData.footFull ? S2 : S).add(m);
+      };
+      for (const s of [this.scene, ...this.iceLayers, this.water]) s.traverse(add);
+      const r = this.r;
+      r.setRenderTarget(rt);
+      r.setClearColor(0, 0);
+      r.clear(true, true, true);
+      r.render(S, c);
+      c.far = 1.45;
+      c.updateProjectionMatrix();
+      r.render(S2, c);
+      r.setRenderTarget(null);
+      this.U.uContact.value = rt.texture;
+      this.U.uContactM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+    }
     // 影シーン: 各メッシュの影用複製(同じ geometry)
     buildShadowScenes() {
       this.shScene = { hero: new Scene(), env: new Scene(), hall: new Scene() };
@@ -45245,6 +45287,7 @@ void emitSss(vec3 c,vec3 irr,vec3 alb,float scale,vec3 W){float z=-(uV*vec4(W,1.
       };
       for (const s of [this.scene, ...this.iceLayers, this.water]) s.traverse(add);
       for (const s of [this.scene, ...this.iceLayers, this.water]) s.updateMatrixWorld(true);
+      this.buildContact();
       this.scene.traverse((o) => {
         if (!o.userData.preMat) return;
         const m = new Mesh(o.geometry, o.userData.preMat);
@@ -50883,6 +50926,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);vec3 Vl=normalize(V*uQ),Nl
           if (!M[k]) continue;
           const me = new Mesh(geo(m), M[k]);
           me.userData.shadow = ["hero", "env"];
+          me.userData.footFull = k === "skirt";
           const al = { tulle: 0.24, puffL: 0.7, puffR: 0.7, cuffL: 0.55, cuffR: 0.55, ruffle: 0.55 }[k];
           if (al) me.userData.shadowMat = E2.shadowMat(al);
           g.add(me);
@@ -51098,8 +51142,17 @@ vec3 dirIrr(vec3 n,vec3 N){float a=dot(n,vD),b=max(dot(N,vD),.12);return vI*clam
 // \u96EA\u7C92\u306E\u304D\u3089\u3081\u304D
 float glint(vec3 P,vec3 H,float px){float s=max(px*1.6,.0016);s=exp2(ceil(log2(s)));vec3 q=P/s;ivec3 iq=ivec3(floor(q));vec3 r=hash33(iq);vec3 m=normalize(r*2.-1.);float a=abs(dot(m,H));vec3 f=fract(q)-.5-(hash33(iq+91)-.5)*.5;float d=length(f)*s;float rr=max(.00045,px*.30);return smoothstep(.9950,.9992,a)*smoothstep(rr*1.4,rr*.6,d);}
 float heroAO(vec3 P,vec3 N,vec3 n){if(length(P-uHeroC)>uHeroR*.97)return 1.;float il=dot(max(envIrr(N),vec3(1e-4)),vec3(.3333)),ao=0.;for(int i=0;i<2;i++){float c=max(dot(N,uEnvDir[i]),0.);if(c<=0.)continue;ao+=dot(uEnvCol[i],vec3(.3333))*c*(envOcc(i,P+N*.003+uEnvDir[i]*.004)<.004?1.:0.)/il;}return mix(pow(clamp(ao,0.,1.1),1.35),1.,smoothstep(.62,.95,length(P-uHeroC)/uHeroR));}
+uniform sampler2D uContact;uniform mat4 uContactM;
+// \u8DB3\u5143\u306E\u906E\u853D: \u8FD1\u3044\u307B\u3069\u6FC3\u304F\u3001\u6697\u3044\u9752\u7D2B\u3078\u6C88\u3080
+vec3 contactTint(vec3 P,float k){if(P.y>.12)return vec3(1.);vec2 u=(uContactM*vec4(P,1.)).xy*.5+.5;if(any(lessThan(u,vec2(.0)))||any(greaterThan(u,vec2(1.))))return vec3(1.);u+=(vec2(rnd(),rnd())-.5)*.004;float c=.30*textureLod(uContact,u,2.).r+.36*textureLod(uContact,u,4.).r+.46*textureLod(uContact,u,5.4).r+.62*textureLod(uContact,u,6.4).r;return mix(vec3(1.),vec3(.17,.20,.36),clamp(c*k,0.,.95)*(1.-smoothstep(.05,.12,P.y)));}
 vec3 snowShade(vec3 N,vec3 n,vec3 alb,float rough,float gl){vec3 V=normalize(uCam-vW);float ao=heroAO(vW,N,n);vec3 e=dirIrr(n,N)*mix(vec3(.10,.13,.2)*0.+ao,vec3(1.),0.);
- float nl=dot(n,uKeyDir);float w=.22;float kv=dot(N,uKeyDir)>-.1&&keyOcc(vW+N*.004+uKeyDir*.004)<.004?1.:0.;vec3 k=uKeyCol*kv*vec3(max(nl,0.));k=mix(k,uKeyCol*kv*max((nl+w)/(1.+w),0.)/(1.+w)*vec3(1.,.93,.86),.35);
+#ifdef FLOOR
+ vec3 ct=contactTint(vW,1.7);e*=ct;
+#else
+ const vec3 ct=vec3(1.);
+#endif
+
+ float nl=dot(n,uKeyDir);float w=.22;float kv=dot(N,uKeyDir)>-.1&&keyOcc(vW+N*.004+uKeyDir*.004)<.004?1.:0.;vec3 k=uKeyCol*kv*vec3(max(nl,0.));k=mix(k,uKeyCol*kv*max((nl+w)/(1.+w),0.)/(1.+w)*vec3(1.,.93,.86),.35);k*=mix(vec3(1.),ct,.62);
  vec3 c=alb*(e+k)/PI;float px=length(fwidth(vW));vec3 H=normalize(V+uKeyDir);c+=gl*glint(vW,H,px)*uKeyCol*kv*5.*smoothstep(.02,.004,px);
  vec3 He=normalize(V+uEnvDir[0]);c+=gl*glint(vW+7.,He,px)*vI*1.2*smoothstep(.012,.003,px);
  float nv=max(dot(n,V),0.);c+=(e/PI)*envBRDF(vec3(.03),rough,nv)*.9;c+=uKeyCol*kv*specGGX(n,V,uKeyDir,max(rough,.45),vec3(.03));return c;}
@@ -51261,6 +51314,7 @@ o=vec4(c,1.);}` });
         m.rotation.y = (a.r || 0) * Math.PI / 180;
         if (a.s) m.scale.setScalar(a.s);
         m.userData.shadow = a.sh || ["hall", "hero"];
+        m.userData.footFull = name !== "chand";
         m.name = name;
         if (clay2) E2.scene.add(m);
         else {
@@ -51295,6 +51349,7 @@ o=vec4(c,1.);}` });
       const tl = new Vector3(...u.meta.touch).applyEuler(m.rotation);
       m.position.set(TOUCH2[0] - tl.x, TOUCH2[1] - tl.y, TOUCH2[2] - tl.z);
       m.userData.shadow = ["hero", "env"];
+      m.userData.footFull = true;
       if (!clay2) {
         m.userData.shadowMat = E2.shadowMat(0.45);
         bindVol(m);

@@ -11,7 +11,7 @@ export class Engine {
     this.hero = { c: new THREE.Vector3(.35, 1.15, 0), r: 2.35 }; this.hall = { c: new THREE.Vector3(0, 2.6, -1.5), r: 9 };
     this.U = {
       uFrame: { value: 0 }, uRes: { value: new THREE.Vector2() }, uCam: { value: new THREE.Vector3() }, uVP: { value: new THREE.Matrix4() }, uV: { value: new THREE.Matrix4() },
-      uKeyDir: { value: new THREE.Vector3(0, 1, 0) }, uKeyCol: { value: new THREE.Vector3() }, uKeyM: { value: new THREE.Matrix4() }, uKeyBM: { value: new THREE.Matrix4() }, uKeyMap: { value: null }, uKeyBMap: { value: null },
+      uKeyDir: { value: new THREE.Vector3(0, 1, 0) }, uKeyCol: { value: new THREE.Vector3() }, uKeyM: { value: new THREE.Matrix4() }, uKeyBM: { value: new THREE.Matrix4() }, uKeyMap: { value: null }, uContact: { value: null }, uContactM: { value: new THREE.Matrix4() }, uKeyBMap: { value: null },
       uEnvDir: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uEnvCol: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uEnvM: { value: [new THREE.Matrix4(), new THREE.Matrix4()] }, uEnvMap0: { value: null }, uEnvMap1: { value: null },
       uKeyRange: { value: 1 }, uKeyBRange: { value: 1 }, uEnvRange: { value: 1 }, uPmrem: { value: null }, uEnvUp: { value: new THREE.Vector3() }, uEnvCube: { value: null },
       uScene: { value: null }, uRefl: { value: null }, uReflVP: { value: new THREE.Matrix4() }, uNoShadow: { value: 0 },
@@ -110,12 +110,19 @@ export class Engine {
     M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); rangeU.value = D * 2;
     this.r.setRenderTarget(rt); this.r.clear(false, true, false); this.r.render(this.shScene[group], c);
   }
+  // 接触影: 床下から真上を見て、床すぐ上(15cm)にある物の足跡を撮る。ミップで距離減衰を作る
+  buildContact() {
+    const rt = this.contact = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.UnsignedByteType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); const c = new THREE.OrthographicCamera(-4.4, 4.4, 4.4, -4.4, 0, .68); c.position.set(.35, -.45, -.6); c.up.set(0, 0, 1); c.lookAt(.35, 1, -.6); c.updateMatrixWorld(); c.updateProjectionMatrix(); const S = new THREE.Scene(), S2 = new THREE.Scene(); const seen = new Set();
+    const add = (o) => { if (!(o.isMesh || o.isInstancedMesh) || !o.visible || !o.userData.shadow || !o.userData.shadow.length || seen.has(o)) return; seen.add(o); const g = o.userData.shadowGeo || o.geometry; const u = o.userData.shadowMat; const mat = u && !u.uniforms.uAlpha ? u : this.shadowDefault; let m; if (o.isInstancedMesh) { m = new THREE.InstancedMesh(g, mat, o.count); m.instanceMatrix = o.instanceMatrix; } else m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.frustumCulled = false; (o.userData.footFull ? S2 : S).add(m); };
+    for (const s of [this.scene, ...this.iceLayers, this.water]) s.traverse(add); const r = this.r; r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(true, true, true); r.render(S, c); c.far = 1.45; c.updateProjectionMatrix(); r.render(S2, c); r.setRenderTarget(null); this.U.uContact.value = rt.texture; this.U.uContactM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+  }
   // 影シーン: 各メッシュの影用複製(同じ geometry)
   buildShadowScenes() {
     this.shScene = { hero: new THREE.Scene(), env: new THREE.Scene(), hall: new THREE.Scene() };
     const add = (o) => { if (!(o.isMesh || o.isInstancedMesh)) return; const s = o.userData.shadow; if (!s) return; const g = o.userData.shadowGeo || o.geometry; let m; const mat = o.userData.shadowMat || this.shadowDefault; for (const k of Object.keys(this.shScene)) { if (!s.includes(k)) continue; if (o.isInstancedMesh) { m = new THREE.InstancedMesh(g, mat, o.count); m.instanceMatrix = o.instanceMatrix; } else m = new THREE.Mesh(g, mat); o.updateWorldMatrix(true, false); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.frustumCulled = false; this.shScene[k].add(m); } };
     for (const s of [this.scene, ...this.iceLayers, this.water]) s.traverse(add);
     for (const s of [this.scene, ...this.iceLayers, this.water]) s.updateMatrixWorld(true);
+    this.buildContact();
     this.scene.traverse(o => { if (!o.userData.preMat) return; const m = new THREE.Mesh(o.geometry, o.userData.preMat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); this.pre.add(m); });
   }
   setCamera(cam) { this.cam = cam; cam.updateMatrixWorld(true); cam.updateProjectionMatrix(); this.base = { p: cam.position.clone(), q: cam.quaternion.clone(), P: cam.projectionMatrix.clone() }; this.reset(); }
