@@ -28,9 +28,9 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};(void)wd;
   // both hands meet palm-up in front of the breastbone and form a bowl
   {vec3 mid=(H.jpos("upperarm01.L")+H.jpos("upperarm01.R"))*.5f;vec3 C=mid+vec3(0,envF("CY",-2.05f),envF("CZ",3.55f));
-   for(int sg=-1;sg<=1;sg+=2){std::string s=sg>0?".L":".R";vec3 fd=normalize(vec3(-sg*envF("FX",.10f),envF("FY",.02f),.90f)),pn=vec3(-sg*envF("PNX",.42f),.84f,envF("PNZ",-.10f));pn=normalize(pn-fd*dot(pn,fd));
+   for(int sg=-1;sg<=1;sg+=2){std::string s=sg>0?".L":".R";vec3 fd=normalize(vec3(-sg*envF("FX",.10f),envF("FY",-.06f),.90f)),pn=vec3(-sg*envF("PNX",.42f),.84f,envF("PNZ",-.10f));pn=normalize(pn-fd*dot(pn,fd));
      vec3 wr=C+vec3(sg*envF("WX",.45f),envF("WY",-.10f),envF("WZ",-1.02f));armIK(H,s,wr,normalize(vec3(sg*.55f,-1,-.35f)),fd,pn);
-     float q=-sg;curl(H,s,2,envF("I1",10),envF("I2",15),10,q*envF("IS",6));curl(H,s,3,envF("M1",14),18,12,q*2);curl(H,s,4,envF("R1",18),20,13,-q*3);curl(H,s,5,envF("P1",22),22,14,-q*envF("PS",9));curl(H,s,1,envF("T1",-14),12,14,q*envF("TS",22));}
+     float q=-sg;float c2=envF("K2",0),c3=envF("K3",2);curl(H,s,2,envF("I1",0),c2-1,c3,q*envF("IS",5));curl(H,s,3,envF("M1",0),c2,c3,q*1.5f);curl(H,s,4,envF("R1",2),c2+2,c3+1,-q*2.5f);curl(H,s,5,envF("P1",5),c2+5,c3+3,-q*envF("PS",8));curl(H,s,1,envF("T1",-22),4,8,q*envF("TS",16));}
    auto&hc=handCup();hc.c=H.world.pt(C);hc.fw=normalize(H.world.vec({0,0,1}));hc.rt=normalize(H.world.vec({1,0,0}));hc.r=.055f;}
   H.skin();
   // eyes

@@ -35,7 +35,7 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";
   if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
   buildSky(w);
-  if(has("cliff"))buildCliff(w);if(has("pool"))buildPool(w);if(has("falls"))buildFalls(w);if(has("clouds"))buildClouds(w);
+  planSplash();if(has("cliff"))buildCliff(w);if(has("pool"))buildPool(w);if(has("falls"))buildFalls(w);if(has("clouds"))buildClouds(w);
   buildPrincess(w,parts);
   if(has("fish"))buildFish(w);if(has("splash"))buildSplash(w);if(has("flora"))buildFlora(w);
   lights(w);for(auto&v:w.s.vols)v->finish(SUN_DIR);renderScene(w.s,c,o);return 0;}

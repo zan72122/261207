@@ -15,6 +15,8 @@ float rockTop(float x,float z);            // top of the basalt stub/ledge at (x
 std::vector<vec4>& ripples();              // x,z,radius,amplitude: rings on the pool (drips, fish, splash)
 std::vector<vec4>& ledgePoints();          // plantable points on the rock: xyz, w=up-ness
 struct HandCup{ vec3 c; vec3 fw,rt; float r; }; HandCup& handCup(); // cup formed by the two palms (world)
+inline const vec3 LEAP(-.98f,0,-1.15f);       // where the second fish left the water
+void planSplash();                         // decides drip feet and registers the rings before the pool is meshed
 void buildMaterials(World&w);
 void buildCliff(World&w); void buildPool(World&w); void buildFalls(World&w); void buildClouds(World&w); void buildSky(World&w);
 void buildFish(World&w); void buildSplash(World&w); void buildFlora(World&w); void buildPrincess(World&w,const std::string&parts);
