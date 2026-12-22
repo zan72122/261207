@@ -4420,25 +4420,23 @@ Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6.5, bottom: -6.5, n
 scene.add(new T.HemisphereLight(0xcfd2ff, 0xb9c890, 1.75));
 const FOGC = new T.Color('#d8ecdc');
 
-/* 3次元の毛ノイズ：r=繊維1本ごとの円すい形の高さ, g=ゆるいむら */
+/* 3次元の毛ノイズ：r=繊維1本ごとの円すい形の高さ, g=ゆるいむら, b=小さな毛束 */
 function furTexture() {
-  const N = 64, C = 13, d = new Uint8Array(N * N * N * 2), J = new Float32Array(C * C * C * 4);
+  const N = 64, C = 13, d = new Uint8Array(N * N * N * 4), J = new Float32Array(C * C * C * 4), C2 = 4, J2 = new Float32Array(C2 * C2 * C2 * 4).map(() => srnd());
   for (let i = 0; i < J.length; i++) J[i] = srnd();
   const low = new Float32Array(8 * 8 * 8).map(() => srnd());
   const S = t => t * t * (3 - 2 * t);
   const lowAt = (x, y, z) => { const X = x * 8, Y = y * 8, Z = z * 8, a = floor(X), b = floor(Y), c = floor(Z), u = S(X - a), v = S(Y - b), w = S(Z - c); const g = (i, j, k) => low[((i & 7) * 8 + (j & 7)) * 8 + (k & 7)];
     return lerp(lerp(lerp(g(a, b, c), g(a + 1, b, c), u), lerp(g(a, b + 1, c), g(a + 1, b + 1, c), u), v), lerp(lerp(g(a, b, c + 1), g(a + 1, b, c + 1), u), lerp(g(a, b + 1, c + 1), g(a + 1, b + 1, c + 1), u), v), w); };
-  let o = 0;
-  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const X = x / N * C, Y = y / N * C, Z = z / N * C, a = floor(X), b = floor(Y), c = floor(Z); let best = 0;
+  let o = 0; const wor = (X, Y, Z, C, J) => { const a = floor(X), b = floor(Y), c = floor(Z); let best = 0;
     for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) {
       const q = ((((a + i + C) % C) * C + (b + j + C) % C) * C + (c + k + C) % C) * 4;
-      const dx = a + i + J[q] - X, dy = b + j + J[q + 1] - Y, dz = c + k + J[q + 2] - Z, r = sqrt(dx * dx + dy * dy + dz * dz), h = (1 - r * 1.05) * (.62 + .5 * J[q + 3]);
-      if (h > best) best = h;
-    }
-    d[o++] = clamp(best * 1.18, 0, 1) * 255; d[o++] = lowAt(x / N, y / N, z / N) * 255;
+      const dx = a + i + J[q] - X, dy = b + j + J[q + 1] - Y, dz = c + k + J[q + 2] - Z, r2 = dx * dx + dy * dy + dz * dz; if (r2 > .95) continue; const h = (1 - sqrt(r2) * 1.05) * (.62 + .5 * J[q + 3]);
+      if (h > best) best = h; } return best; };
+  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    d[o++] = clamp(wor(x / N * C, y / N * C, z / N * C, C, J) * 1.18, 0, 1) * 255; d[o++] = lowAt(x / N, y / N, z / N) * 255; d[o++] = clamp(wor(x / N * C2, y / N * C2, z / N * C2, C2, J2) * 1.18, 0, 1) * 255; d[o++] = 255;
   }
-  const t = new T.Data3DTexture(d, N, N, N); t.format = T.RGFormat; t.type = T.UnsignedByteType;
+  const t = new T.Data3DTexture(d, N, N, N); t.format = T.RGBAFormat; t.type = T.UnsignedByteType;
   t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapNearestFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true;
   return t;
 }
@@ -4472,13 +4470,13 @@ function mat(color, o = {}) {
     if (o.grass) { fh += 'varying vec3 vIC;varying float vTip;'; col += 'diffuseColor.rgb=vIC*mix(.62,1.20,vTip);diffuseColor.r*=mix(.86,1.08,vTip);\n'; }
     if (o.wood) col += `{vec3 q=vOP*vec3(.9,.9,.9)+.3;float a=texture(uFur,vec3(q.x*.35,q.y*2.3,q.z*2.3)).g;float b=texture(uFur,vec3(q.x*.5,q.y*4.1,q.z*4.1)).r;
       diffuseColor.rgb*=mix(vec3(.80,.72,.70),vec3(1.12,1.10,1.02),smoothstep(.2,.8,a*.75+b*.35));}\n`;
-    else if (!o.yarn && !o.grass) col += `{vec2 f=texture(uFur,vOP*${sc}).rg;float g=texture(uFur,vOP*${sc}*.23).g;diffuseColor.rgb*=1.+${gr}*((f.r-.35)*.9+(f.g-.5)*.5+(g-.5)*.8);}\n`;
+    else if (!o.yarn && !o.grass) col += `{vec3 f=texture(uFur,vOP*${sc}).rgb;diffuseColor.rgb*=1.+${gr}*((f.r-.35)*.9+(f.g-.5)*.7+(f.b-.4)*.6);}\n`;
     if (o.yarn) { fh += 'varying vec4 vY;' + YARN_GL; col += 'vec3 yN;float yS;vec3 yC=yarn(normalize(vOP),vY,yN,yS);diffuseColor.rgb=yC;\n'; nor += 'normal=normalize(yV*yN);\n'; }
     if (o.yarn) { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>').replace('void main() {', 'varying mat3 yV;void main(){').replace('#include <project_vertex>', '#include <project_vertex>\nyV=normalMatrix*mat3(instanceMatrix);'); fh += 'varying mat3 yV;'; }
     const rim = (o.rim ?? .35).toFixed(3);
     s.fragmentShader = fh + '\n' + s.fragmentShader.replace('#include <color_fragment>', col).replace('#include <normal_fragment_maps>', nor)
       .replace('#include <normal_fragment_begin>', o.up ? 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;' : '#include <normal_fragment_begin>')
-      .replace('#include <opaque_fragment>', `${o.yarn ? 'outgoingLight*=yS;' : ''}${o.glow ? 'outgoingLight=max(outgoingLight,diffuseColor.rgb*.92);' : ''}{float rm=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);outgoingLight+=diffuseColor.rgb*vec3(1.,.86,.88)*rm*${rim};
+      .replace('#include <opaque_fragment>', `${o.yarn ? 'outgoingLight*=vec3(pow(yS,.75),pow(yS,1.05),pow(yS,.95))*1.12;outgoingLight+=diffuseColor.rgb*vec3(.13,.10,.10)*yS;' : ''}${o.glow ? 'outgoingLight=max(outgoingLight,diffuseColor.rgb*.92);' : ''}{float rm=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);outgoingLight+=diffuseColor.rgb*vec3(1.,.86,.88)*rm*${rim};
         outgoingLight=mix(outgoingLight,uFog,fogF(length(vViewPosition)));}\n#include <opaque_fragment>`);
   };
   return m;
@@ -4566,15 +4564,19 @@ void main(){
   float nv=vRest.w;
   float ph=vRest.x*7.+vRest.y*5.+vRest.z*6.;
   vec3 q=vRest.xyz*uScale+vec3(sin(h*4.6+ph),cos(h*4.6+ph),sin(h*3.7+ph*1.3))*.085*len*h;
-  vec2 t=texture(uFur,q).rg;
-  vec2 m=texture(uFur,vRest.xyz*uScale*.29).rg;
+  vec3 t=texture(uFur,q).rgb;vec2 m=t.bg;
   float body=mix(1.,.55+.75*m.r+.15*m.g,len);
+  #ifdef WOOL
+  body=mix(.78+.45*m.r,body,smoothstep(0.,.5,len));
+  #endif
   float f=t.r*body;
   float thr=mix(.10,mix(.50,.64,len),h)+(1.-smoothstep(.0,.55,nv))*h*.40*len;
   float a=clamp((f-thr)/max(fwidth(f)*1.2,.035)+.5,0.,1.);
   if(h>.001){if(a<.12)discard;}else a=1.;
   float deep=mix(.80+.20*h,.46+.60*pow(h,.85),len);
-  deep*=mix(1.,.80+.36*m.r,len);
+  #ifdef WOOL
+  deep*=mix(.80+.40*m.r,.80+.36*m.r,len);
+  #endif
   vec3 c=vCol*(.95+.10*t.g+.10*(t.r-.4));
   vec3 occ=mix(vec3(deep*.92,deep*.86,deep),vec3(1.),smoothstep(.55,1.05,deep));
   vec3 o=c*vLit*occ*mix(1.,1.06,h);
@@ -4602,10 +4604,14 @@ void main(){
   #ifndef WOOL
   len=0.;
   #endif
-  float sL=min(uMinL,aMax);float L=mix(sL,aMax*(.36+.95*aClump),len);
+  float sL=min(uMinL,aMax);
+  #ifdef WOOL
+  sL*=.75+.5*aClump;
+  #endif
+ float L=mix(sL,aMax*(.36+.95*aClump),len);
   vec3 wN=normalize(Q*normal),wL=normalize(Q*normalize(mix(normal,aN2,len)));
   vec4 w=M*vec4(position,1.);
-  float bul=0.;for(int i=0;i<7;i++){vec3 d=w.xyz-uPoke[i].xyz;bul+=uPoke[i].w*exp(-dot(d,d)*4.2);}
+  float bul=0.;for(int i=0;i<7;i++){if(uPoke[i].w==0.)continue;vec3 d=w.xyz-uPoke[i].xyz;bul+=uPoke[i].w*exp(-dot(d,d)*4.2);}
   w.xyz+=wN*(bul+L*h);
   #ifdef WOOL
   float hh=h*h*L;
@@ -4620,7 +4626,7 @@ void main(){
   #endif
   vec3 V=normalize(uCam-w.xyz);
   float under=smoothstep(.15,1.6,w.y-M[3].y+M[3].y);
-  vLit=lit(wL,w.xyz,1.)*(mix(.72,1.,under));
+  vLit=lit(wL,w.xyz,1.)*(mix(.84,1.,under))+vec3(.10,.10,.05)*max(0.,-wL.y);
   float nv=clamp(dot(wN,V),0.,1.);vRest=vec4(position+vec3(aPart*.37)+normal*(L*h*.42),nv);
   float rm=pow(1.-nv,2.2);
   #ifdef WOOL
@@ -4632,14 +4638,14 @@ void main(){
 }`;
 function furMat(defs, scale) {
   const u = { uFur: U.uFur, uTime: U.uTime, uSun: U.uSun, uFog: U.uFog, uCam: U.uCam, uOcc: { value: new T.Vector4(0, -99, 0, .6) }, uScale: { value: scale },
-    uPart: { value: Array.from({ length: 9 }, () => new T.Matrix4()) }, uGrow: { value: 1 }, uMinL: { value: .055 }, uRain: { value: 0 }, uWool: { value: new T.Color(1, 1, 1) }, uGust: { value: new V3() }, uPoke: { value: Array.from({ length: 7 }, () => new T.Vector4(0, -99, 0, 0)) } };
+    uPart: { value: Array.from({ length: 9 }, () => new T.Matrix4()) }, uGrow: { value: 1 }, uMinL: { value: .10 }, uRain: { value: 0 }, uWool: { value: new T.Color(1, 1, 1) }, uGust: { value: new V3() }, uPoke: { value: Array.from({ length: 7 }, () => new T.Vector4(0, -99, 0, 0)) } };
   const m = new T.ShaderMaterial({ uniforms: u, vertexShader: FUR_VERT, fragmentShader: FUR_FRAG, defines: defs }); m.alphaToCoverage = true; return m;
 }
 
 /* ───────── 羊の形 ───────── */
 const BODY = [[0, 0, 0, 1.42, 1.02, 1.08], [.88, .16, 0, .92, .92, .92], [-.82, .04, 0, .98, .98, 1.0], [1.30, .46, -.10, .52, .60, .62]], CAPP = [[-.10, .44, 0, .46, .26, .50], [-.36, .04, 0, .40, .54, .57], [.12, .47, 0, .26, .16, .30]];
 const HEAD = [[0, .05, 0, .60, .575, .61], [.17, -.17, .22, .40, .35, .36], [.17, -.17, -.22, .40, .35, .36], [.44, -.22, 0, .31, .255, .34]], HK = .16;
-const CREAM = lin('#fbdcb4'), FACE = lin('#ffe6cb'), BLUSH = lin('#ff9d96'), HOOF = lin('#a07a70'), PINK = lin('#ffb3a8');
+const CREAM = lin('#ffedd0'), FACE = lin('#ffe6cb'), BLUSH = lin('#ff9d96'), HOOF = lin('#a07a70'), PINK = lin('#ffb3a8');
 const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const woolLen = (x, y, z, N) => .44 * (.62 + .38 * smooth(-1, -.1, N[1])) * (1 - .55 * smooth(1.35, 1.9, x) * smooth(-.4, .5, N[0])) * (1 - .62 * smooth(.35, 1.05, x) * smooth(.35, .85, N[1]));
 function woolGeo(fb, fc, ft) {
@@ -4652,11 +4658,11 @@ function peltGeo(f, fe, seg) {
   const G = new FurGeo(), eyeZ = .3;
   G.add(star(HEAD, HK, f, [.05, -.03, 0]), 1, { len: () => .045, col: (x, y, z) => { let c = FACE; const bl = exp(-((x - .42) ** 2 + (y + .19) ** 2 * 1.5 + (abs(z) - .43) ** 2) * 24); c = mix3(c, BLUSH, bl * .80); const mz = smooth(.52, .74, x) * smooth(.02, -.12, y); return mix3(c, lin('#fff3e2'), mz * .8); } });
   for (const s of [1, -1]) G.add(star([[0, 0, .33 * s, .075, .165, .36], [0, .01, .12 * s, .07, .10, .16]], .08, fe, [0, 0, .28 * s]), s > 0 ? 2 : 3, { len: () => .05, col: (x, y, z) => mix3(FACE, PINK, smooth(.0, .035, x) * exp(-(((abs(z) - .36) / .25) ** 2 + (y / .10) ** 2) * 1.0) * .95) });
-  for (let i = 4; i < 8; i++) G.add(capsule(.205, .62, .1, seg, 5), i, { len: () => .05, color: FACE })
+  for (let i = 4; i < 8; i++) G.add(capsule(.205, .84, .32, seg, 5), i, { len: () => .05, color: FACE })
     .add((() => { const g = new T.SphereGeometry(1, seg, 8); g.scale(.245, .15, .26); g.translate(.03, -.735, 0); g.computeVertexNormals(); return { pos: g.attributes.position.array, nor: g.attributes.normal.array, idx: Array.from(g.index.array) }; })(), i, { len: () => 0, color: HOOF });
   return G;
 }
-const WHI = woolGeo(35, 15, 7).build(14, true), WLO = woolGeo(13, 7, 4).build(6), PHI = peltGeo(20, 9, 14).build(5), PLO = peltGeo(9, 5, 8).build(3);
+const WHI = woolGeo(29, 13, 6).build(14, true), WLO = woolGeo(12, 7, 4).build(6), PHI = peltGeo(16, 8, 12).build(5), PLO = peltGeo(9, 5, 8).build(3);
 const headX = (y, z) => { let x = 1.6; for (let i = 0; i < 80; i++) { const d = sdf(HEAD, HK, x, y, z); if (abs(d) < 1e-4) break; x -= d * .7; } return x; };
 
 /* ───────── 小物の形 ───────── */
@@ -4696,9 +4702,9 @@ const sky = new T.Mesh(new T.SphereGeometry(170, 24, 16), new T.ShaderMaterial({
 }` })); scene.add(sky);
 
 /* 草 */
-const grassGeo = (() => { const p = [], n = [], u = [], ix = []; let o = 0; for (let b = 0; b < 6; b++) { const a = b / 6 * TAU + sr(-.4, .4), r = sr(.0, .07), h = sr(.65, 1.1), w = sr(.030, .048), lean = sr(.10, .34), cx = cos(a), cz = sin(a);
-  for (let s = 0; s < 4; s++) { const t = s / 3, wd = w * (1 - t * t), q = r + lean * t * t; if (s < 3) { p.push(cx * q - cz * wd, h * t, cz * q + cx * wd, cx * q + cz * wd, h * t, cz * q - cx * wd); n.push(0, 1, 0, 0, 1, 0); u.push(0, t, 1, t); } else { p.push(cx * q, h, cz * q); n.push(0, 1, 0); u.push(.5, 1); } }
-  ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4, o + 3, o + 5, o + 4, o + 4, o + 5, o + 6); o += 7; }
+const grassGeo = (() => { const p = [], n = [], u = [], ix = []; let o = 0; for (let b = 0; b < 5; b++) { const a = b / 5 * TAU + sr(-.4, .4), r = sr(.0, .07), h = sr(.65, 1.1), w = sr(.030, .048), lean = sr(.10, .34), cx = cos(a), cz = sin(a);
+  for (let s = 0; s < 3; s++) { const t = s / 2, wd = w * (1 - t * t), q = r + lean * t * t; if (s < 2) { p.push(cx * q - cz * wd, h * t, cz * q + cx * wd, cx * q + cz * wd, h * t, cz * q - cx * wd); n.push(0, 1, 0, 0, 1, 0); u.push(0, t, 1, t); } else { p.push(cx * q, h, cz * q); n.push(0, 1, 0); u.push(.5, 1); } }
+  ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); o += 5; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setIndex(ix); return g; })();
 const NG = 3400, grass = new T.InstancedMesh(grassGeo, mat('#ffffff', { grass: 1, sway: 1, up: 1, side: T.DoubleSide, rim: 0 }), NG);
 { const c = new Float32Array(NG * 3), A = lin('#7fb85c'), B = lin('#a8d06a'), C = lin('#6fae6c'); for (let i = 0; i < NG; i++) { const far = i % 4 === 3; let x, z; if (far) { z = -5 - 30 * pow(srnd(), 1.4); x = sr(-1, 1) * (13 - z) * .36; } else { z = 5.4 - 11 * pow(srnd(), 1.0); x = sr(-1, 1) * (14 - z) * .36; }
@@ -4706,8 +4712,8 @@ const NG = 3400, grass = new T.InstancedMesh(grassGeo, mat('#ffffff', { grass: 1
   grass.geometry.setAttribute('iC', new T.InstancedBufferAttribute(c, 3)); grass.receiveShadow = true; grass.frustumCulled = false; scene.add(grass); }
 
 /* 花：最初から咲いている花と、触ると咲く花 */
-const flowerGeo = (() => { const L = [[between(v(0, 0, 0), v(.03, .8, 0), .022, .016, 6), null, '#7cb765', 0]]; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; L.push([ball(1, 10, 7), mx(.03 + cos(a) * .17, .84, sin(a) * .17, 0, -a, .30, .15, .045, .105), '#ffffff', 1]); }
-  L.push([ball(1, 12, 8), mx(.03, .87, 0, 0, 0, 0, .095, .07, .095), '#ffc94f', 0]); for (const s of [1, -1]) L.push([ball(1, 8, 6), mx(.10 * s, .26, 0, 0, 0, .6 * s, .13, .02, .05), '#86c06a', 0]); return merge(L); })();
+const flowerGeo = (() => { const L = [[between(v(0, 0, 0), v(.03, .8, 0), .022, .016, 6), null, '#7cb765', 0]]; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; L.push([ball(1, 7, 5), mx(.03 + cos(a) * .17, .84, sin(a) * .17, 0, -a, .30, .15, .045, .105), '#ffffff', 1]); }
+  L.push([ball(1, 9, 6), mx(.03, .87, 0, 0, 0, 0, .095, .07, .095), '#ffc94f', 0]); for (const s of [1, -1]) L.push([ball(1, 8, 6), mx(.10 * s, .26, 0, 0, 0, .6 * s, .13, .02, .05), '#86c06a', 0]); return merge(L); })();
 const NFS = 34, NFD = 56, NF = NFS + NFD, flowers = new T.InstancedMesh(flowerGeo, mat('#ffffff', { inst: 1, sway: 1, scale: 3 }), NF), FCOL = ['#ff9fb2', '#ffd3a0', '#c9b0f2', '#fff0d2', '#9fc9f5', '#ff8f7d'].map(lin);
 const fl = []; { const c = new Float32Array(NF * 3); for (let i = 0; i < NF; i++) { const s = i < NFS; let x = 0, z = 0; if (s) { const k = i % 3; if (k === 0) { x = sr(-4.2, 4); z = sr(2.4, 3.9); } else if (k === 1) { z = sr(-9, -3); x = (srnd() < .5 ? -1 : 1) * sr(2.4, 5.4); } else { z = sr(-26, -10); x = sr(-1, 1) * (13 - z) * .33; } }
   fl.push({ x, z, s: s ? 1 : 0, v: 0, tgt: s ? 1 : 0, size: s ? sr(.38, .62) * (z < -8 ? 1.7 : 1) : .6, a: srnd() * TAU, tilt: .5 }); c.set(FCOL[i % FCOL.length], i * 3); }
@@ -4735,7 +4741,7 @@ class Puffs { constructor(G, n) { this.n = n; const g = G.geo, sh = G.geo.instan
   rot(i, x, y, z) { E.set(x, y, z); QQ.setFromEuler(E); this.Q[i * 4] = QQ.x; this.Q[i * 4 + 1] = QQ.y; this.Q[i * 4 + 2] = QQ.z; this.Q[i * 4 + 3] = QQ.w; }
   col(i, c) { this.C[i * 4] = c[0]; this.C[i * 4 + 1] = c[1]; this.C[i * 4 + 2] = c[2]; }
   up() { for (const a of this.at) a.needsUpdate = true; } }
-const NT = 84, NBIG = 64, tuftP = new Puffs(puffGeo(5, 6, 2.6), NT), bigP = new Puffs(puffGeo(9, 5, 3.0), NBIG); bigP.m.material.uniforms.uScale.value = 1.6;
+const NT = 84, NBIG = 64, tuftP = new Puffs(puffGeo(5, 6, 2.6), NT), bigP = new Puffs(puffGeo(7, 4, 3.0), NBIG); bigP.m.material.uniforms.uScale.value = 1.6;
 const clouds = [], trees = []; let bi = 0;
 { // 雲
   for (const [x, y, z, s] of [[-24, 12.6, -78, 3.1], [3, 14.6, -84, 3.6], [27, 12.4, -80, 2.9], [-50, 14.5, -86, 3.8], [50, 14, -88, 3.7]]) { const c = { x, y, z, s, parts: [], sq: 0, sv: 0 }; for (const [a, b, d, r] of [[0, 0, 0, 1], [-1.15, -.22, .2, .72], [1.1, -.18, .1, .78], [.35, .28, -.2, .78], [-.45, .20, .3, .7]]) { c.parts.push([bi, a, b, d, r, sr(0, 6)]); bigP.col(bi, lin(['#fff4ea', '#ffeef0', '#f6f0ff'][bi % 3])); bigP.S.set([1.25, .8, 1], bi * 3); bigP.C[bi * 4 + 3] = 1.6; bi++; } clouds.push(c); }
@@ -4820,7 +4826,7 @@ class Sheep {
     this.head.rotation.set(this.hr * (1 - e) + sk * -1.1 + sin(t * .7 + this.ph) * .02, this.hy * (1 - e * .45), this.hp + nod - e * .62 + (e > .8 ? sin(t * 5) * .05 : 0) + this.baa * .12);
     const eo = this.ear, lift = clamp(this.happy * .12 + this.hopV * -.05, -.6, .6); for (const [g, s] of [[this.earL, 1], [this.earR, -1]]) { g.position.set(-.10, .20, .50 * s); g.rotation.set(((s > 0 ? .24 : -.06) - lift * .8 + (this.earS === (s > 0) ? eo : eo * .25) * .6 + sk * s * 2) * s, .30 * s * -1, 0); }
     this.tail.position.set(-1.72, .32, 0); this.tail.rotation.set(0, sin(t * 21) * .55 * min(1, this.wag * 2), .35);
-    const LP = [[.78, .46], [.78, -.46], [-.78, .48], [-.78, -.48]]; this.legs.forEach((l, i) => { const p = this.walk + [0, PI, PI, 0][i] * (1 - gallop) + gallop * (i > 1 ? PI * .8 : 0), up = this.hop > .02 ? .35 : 0; l.position.set(LP[i][0], .88 + max(0, cos(p)) * .12 * wa + (1 - sq) * -.2 * (1 - 0), LP[i][1]); l.rotation.z = sin(p) * .50 * wa + (i < 2 ? up : -up); });
+    const LP = [[.70, .38], [.70, -.38], [-.70, .40], [-.70, -.40]]; this.legs.forEach((l, i) => { const p = this.walk + [0, PI, PI, 0][i] * (1 - gallop) + gallop * (i > 1 ? PI * .8 : 0), up = this.hop > .02 ? .35 : 0; l.position.set(LP[i][0], .88 + max(0, cos(p)) * .12 * wa + (1 - sq) * -.2 * (1 - 0), LP[i][1]); l.rotation.z = sin(p) * .50 * wa + (i < 2 ? up : -up); });
     const hc = clamp(this.happy, 0, 1), closed = this.blink > 0 ? 1 : 0; for (const y of this.eyes) { const o = max(.02, (1 - hc) * (closed ? .06 : 1)); y.e.scale.set(1, o, 1); y.e.visible = o > .1; y.hp.scale.setScalar(max(.001, smooth(.45, .9, hc))); y.bl.visible = !y.e.visible && hc < .5; }
     const mo = smooth(0, .3, this.baa) * (.75 + .25 * sin(t * 30)) + (this.happyT > 0 && this.mode === 'joy' ? .5 : 0); this.mouth.scale.set(.03 + .012 * mo, max(.001, .062 * mo), max(.001, .070 * mo)); this.mouth.visible = mo > .05; this.nose.position.y = chew * .006; this.smile.position.set(0, chew * .010 - mo * .012, chew * .007); this.blade.visible = this.chew > 0 && this.eatT < 1.6; this.blade.rotation.z = chew * .15; this.blade.scale.setScalar(clamp(this.chew / 2.2, .3, 1));
     r.updateMatrixWorld(true); const M = this.u.uPart.value; for (let i = 0; i < 9; i++) M[i].copy(this.parts[i].matrixWorld);
@@ -4918,7 +4924,7 @@ function project() {
 }
 function countable() { project(); total = 0; const hx = []; for (let i = 0; i < NV; i++) { cnt[i] = 0; if (fz[i] < .28) continue; if (wpt[i] === 8) continue; cnt[i] = 1; total++; } }
 function remain() { let s = 0; for (let i = 0; i < NV; i++) if (cnt[i]) s += D[i * 4 + 3]; return s / max(1, total); }
-const brushR = () => max(78, .54 * unit);
+const brushR = () => max(68, .47 * unit);
 let acc = 0, ax = 0, ay = 0, az = 0, an = 0;
 function brushSeg(x0, y0, x1, y1, power) { // 画面上の線分の近くの毛だけを短くする
   project(); const RR = brushR(), R2 = RR * RR, dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy, mv = sqrt(L2), k = power * (mv > 0 ? min(1, mv / RR * 1.15) : 1); let hit = 0, rem = 0;
@@ -4926,7 +4932,7 @@ function brushSeg(x0, y0, x1, y1, power) { // 画面上の線分の近くの毛�
   for (let i = 0; i < NV; i++) { if (fz[i] < -.05) continue; const X = sx[i], Y = sy[i]; let t = L2 > 0 ? ((X - x0) * dx + (Y - y0) * dy) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; const ux = X - x0 - dx * t, uy = Y - y0 - dy * t, d2 = ux * ux + uy * uy; if (d2 > R2) continue;
     if (wpt[i] !== part) { part = wpt[i]; const m = hero.parts[part].matrixWorld.elements; lx = m[0] * tv.x + m[1] * tv.y + m[2] * tv.z; ly = m[4] * tv.x + m[5] * tv.y + m[6] * tv.z; lz = m[8] * tv.x + m[9] * tv.y + m[10] * tv.z; }
     const w = 1 - d2 / R2, j = i * 4, c = min(1, w * k * 1.6); hit++; D[j] += (lx - D[j]) * c; D[j + 1] += (ly - D[j + 1]) * c; D[j + 2] += (lz - D[j + 2]) * c;
-    const o = D[j + 3], n = max(0, o - w * k * .62); if (o > n) { D[j + 3] = n; const g = o - n; rem += g; acc += g; ax += wx[i] * g; ay += wy[i] * g; az += wz[i] * g; an += g; } }
+    const o = D[j + 3], n = max(0, o - w * k * .54); if (o > n) { D[j + 3] = n; const g = o - n; rem += g; acc += g; ax += wx[i] * g; ay += wy[i] * g; az += wz[i] * g; an += g; } }
   if (hit) { dynDirty = true; const per = total / 46; let q = 0; while (acc > per && q++ < 5) { acc -= per; const b = brushTop(x1, y1); spawnTuft(b ? b.p : tv2.set(ax / an, ay / an, az / an), 1 / 46 * 3.0, true); ax = ay = az = an = 0; } }
   play.brushed = round((play.brushed + rem / total) * 1e4) / 1e4; return { hit, rem };
 }
@@ -5012,11 +5018,11 @@ function step(dt) {
   wheelW(CP, cupW); wheelW(BP, balW); if (!cur && (stage !== 'enter')) { cur = mkBall(hero.i); cur.s = .4; } const eat = pending > 0 && cur ? min(pending, dt * (stage === 'play' ? .30 + pending * .5 : 1.5)) : 0; pending -= eat; ballProg += eat; if (cur) { cur.s += (lerp(.50, 1, pow(clamp(ballProg, 0, 1), .6)) - cur.s) * damp(9, dt); if (ballProg >= .999) { ballProg -= 1; if (ballProg < .01) ballProg = max(0, ballProg); finishBall(); } }
   boost = max(0, boost - dt * .7); spinV += ((eat > 0 ? 6.5 : .35) + boost * 9 - spinV) * damp(3, dt); wAng -= spinV * dt; wRot.rotation.z = wAng; rope.rotation.x = -wAng * 2.4; cupS += (min(1, pending * 1.6) * .26 + .15 - cupS) * damp(6, dt); tuftP.set(0, cupW.x, cupW.y + .06, cupW.z, cupS * (1 + .03 * sin(gt * 2))); tuftP.rot(0, wAng * .15, wAng * .2, 0); { const c = hero.k.rain ? rainJS(gt * .12) : hero.k.wl; tuftP.col(0, c); rope.material.color.setRGB(...(hero.k.rain ? c : hero.k.yl)); } rope.scale.set(max(.05, BP.x - CP.x - .12 - (cur ? cur.s * BR * .72 : 0)), 1, 1); rope.visible = !!cur;
   // 取れた毛の旅
-  for (const t of TU) { if (!t.on) continue; t.t += dt; const a = t.t / t.life, i = t.i; let s;
+  let tmax = 0; for (const t of TU) { if (!t.on) continue; t.t += dt; const a = t.t / t.life, i = t.i; let s;
     if (t.dust) { t.v.multiplyScalar(exp(-dt * 1.2)); t.v.y += .15 * dt; t.p.addScaledVector(t.v, dt); t.p.x += sin(gt * 3 + t.sw) * .2 * dt; s = t.size * smooth(0, .12, a) * (1 - smooth(.6, 1, a)); if (a >= 1) t.on = false; }
     else { const pull = smooth(.35, 1.15, a); tv.copy(cupW).sub(t.p); const dist = tv.length(); tv.multiplyScalar((1.6 + 5.4 * pull) / max(dist, .001)); tv.y += (1 - pull) * .35 + sin(gt * 2.1 + t.sw) * .4 + (dist > 2 ? .9 * pull : 0); tv.x += cos(gt * 1.7 + t.sw) * .5; tv.z += (1 - pull) * .5 + (dist > 1.6 && pull < .95 ? .5 : 0); t.v.lerp(tv, damp(.7 + 6 * pull, dt)); t.p.addScaledVector(t.v, min(dt, dist / max(.01, t.v.length())));
       s = t.size * (1.0 + .10 * sin(gt * 3 + t.sw)) * smooth(-.04, .10, a); s *= smooth(0, 1.1, dist + .22); const st = pull * smooth(2.2, .4, dist); tuftP.S.set([1 + st * .7, 1 - st * .25, 1 - st * .25], i * 3); if (dist < .30 || a > 4) { t.on = false; pending += t.amt; SND.pick(); cupS += .05; } }
-    tuftP.set(i, t.p.x, t.p.y, t.p.z, t.on ? s : 0); tuftP.rot(i, gt * .8 + t.sw, gt * .6 + t.sw * 2, 0); if (!t.on) tuftP.S.set([1, 1, 1], i * 3); } tuftP.up();
+    tuftP.set(i, t.p.x, t.p.y, t.p.z, t.on ? s : 0); tuftP.rot(i, gt * .8 + t.sw, gt * .6 + t.sw * 2, 0); if (!t.on) tuftP.S.set([1, 1, 1], i * 3); else tmax = i; } tuftP.m.geometry.instanceCount = tmax + 1; tuftP.up();
   // 毛糸玉
   bskV += (-bskS * 120 - bskV * 9) * dt; bskS += bskV * dt; basket.scale.set(1 + bskS * .06, 1 - bskS * .10, 1 + bskS * .06);
   for (let i = 0; i < NB; i++) { const b = BL[i]; if (!b || b.st === 'off') { balls.setMatrixAt(i, MM.makeScale(0, 0, 0)); continue; } b.sv += (-b.sq * 140 - b.sv * 8) * dt; b.sq = clamp(b.sq + b.sv * dt, -.3, .3); let y = b.p.y, sc = b.s;
@@ -5025,7 +5031,7 @@ function step(dt) {
       if (q >= 1) { b.from.copy(b.p); b.fs = b.s; b.ht = 0; b.hi++; b.sv -= 5.5; SND.bounce(range(.85, 1.25)); if (b.p.z > -4 && b.hi < b.hops.length) { petals(b.p.clone().setY(.2), 3, 2.4); touchGround(b.p, 0, 0, 1); } if (b.hi >= b.hops.length) { b.st = b.end; b.y = 0; b.v = 0; if (b.end === 'basket') { bskV += 4; for (const o of BL) if (o !== b && o.st === 'basket') o.v += range(.5, 1.4); } } } }
     else if (b.st === 'basket') { b.v -= 16 * dt; b.y += b.v * dt; if (b.y < 0) { b.y = 0; if (b.v < -1.2) { b.sv += b.v * .8; b.v *= -.42; } else b.v = 0; } const sl = SLOTS[b.slot]; b.p.set(BASK.x + sl.x, sl.y, BASK.z + sl.z); y = sl.y + b.y; if (b.y > .01) { QQ.setFromAxisAngle(tv.set(1, .3, .2).normalize(), dt * 3); b.q.premultiply(QQ); } }
     else if (b.st === 'meadow') { b.s = 1.5; for (const s of herd) if (s.mode === 'far') { const dx = b.p.x - s.pos.x, dz = b.p.z - s.pos.z, d = hypot(dx, dz); if (d < 1.9) { b.rx = (b.rx || 0) + dx / d * 3 * dt * 4; b.rz = (b.rz || 0) + dz / d * 3 * dt * 4; } } b.rx = (b.rx || 0) * exp(-dt * 1.3); b.rz = (b.rz || 0) * exp(-dt * 1.3); b.p.x = clamp(b.p.x + b.rx * dt, -16, 16); b.p.z = clamp(b.p.z + b.rz * dt, -44, -20); y = b.p.y = terr(b.p.x, b.p.z) + BR * b.s; tv.set(b.rz, 0, -b.rx); const w = tv.length(); if (w > .02) { QQ.setFromAxisAngle(tv.divideScalar(w), w * dt / (BR * b.s)); b.q.premultiply(QQ); } sc = b.s; }
-    const k = BR * sc; tv2.set(b.p.x, y, b.p.z); MM.compose(tv2, b.q, tv3.set(k * (1 - b.sq * .5), k * (1 + b.sq * .9), k * (1 - b.sq * .5))); balls.setMatrixAt(i, MM); } balls.instanceMatrix.needsUpdate = true;
+    const k = BR * sc; tv2.set(b.p.x, y, b.p.z); MM.makeRotationFromQuaternion(b.q); { const e = MM.elements, a = k * (1 - b.sq * .4), c = k * (1 + b.sq * .7); for (let j = 0; j < 3; j++) { e[j * 4] *= a; e[j * 4 + 1] *= c; e[j * 4 + 2] *= a; } } MM.setPosition(tv2); balls.setMatrixAt(i, MM); } balls.instanceMatrix.needsUpdate = true;
   // 花・花びら
   U.uTouch.value.w *= exp(-dt * 2.2); for (let i = 0; i < NF; i++) { const f = fl[i]; if (abs(f.tgt - f.s) > .003 || abs(f.v) > .01) { f.v += ((f.tgt - f.s) * 130 - f.v * 9) * dt; f.s = max(0, f.s + f.v * dt); flDirty = true; } } if (flDirty) { flDirty = false; for (let i = 0; i < NF; i++) { const f = fl[i], k = f.size * max(f.s, 0); flowers.setMatrixAt(i, f.s < .01 ? MM.makeScale(0, 0, 0) : mx(f.x, terr(f.x, f.z) - .02, f.z, .38, 0, 0, k).multiply(MM.makeRotationY(f.a))); } flowers.instanceMatrix.needsUpdate = true; }
   for (let i = 0; i < NPT; i++) { const q = PT[i]; if (!q.on) { pet.setMatrixAt(i, MM.makeScale(0, 0, 0)); continue; } q.t += dt; let k = q.s; if (q.amb) { q.p.x += (.45 + .2 * sin(gt * .7 + i)) * dt; q.p.y += (sin(gt * 1.1 + i * 1.7) * .25 - .05) * dt; q.p.z += cos(gt * .8 + i) * .2 * dt; if (q.p.x > 7) q.p.x = -7; if (q.p.y < .4) q.p.y += .5 * dt; if (q.p.y > 6.4) q.p.y -= .5 * dt; k = .75; } else { q.v.y -= 4.6 * dt; q.v.multiplyScalar(exp(-dt * 1.15)); q.p.addScaledVector(q.v, dt); q.p.x += sin(gt * 3 + i) * .5 * dt; const g = terr(q.p.x, q.p.z) + .03; if (q.p.y < g) q.p.y = g; k *= 1 - smooth(3, 4.4, q.t); if (q.t > 4.4) q.on = false; } E.set(gt * 2 + i, gt * 1.3 + i * 2, i); QQ.setFromEuler(E); MM.compose(q.p, QQ, tv.set(k, k, k)); pet.setMatrixAt(i, MM); } pet.instanceMatrix.needsUpdate = true;
@@ -5055,7 +5061,7 @@ function updBrush(dt, idleL) {
 /* 画質の自動調整 */
 const LV = [{ pr: 2, sh: 16, g: 1, s: 1 }, { pr: 1.7, sh: 15, g: 1, s: 1 }, { pr: 1.45, sh: 14, g: 1, s: 1 }, { pr: 1.2, sh: 12, g: .8, s: 1 }, { pr: 1, sh: 11, g: .7, s: 2 }, { pr: 1, sh: 9, g: .5, s: 3 }]; let lv = 1, fN = 0, fS = 0, okT = 0, triedUp = false, lockQ = new URLSearchParams(location.search).get('q');
 function setQ(i) { lv = clamp(i, 0, LV.length - 1); const q = LV[lv]; R.setPixelRatio(min(devicePixelRatio || 1, q.pr)); R.setSize(W, H, false); WHI.setShells(q.sh); PHI.setShells(lv > 3 ? 4 : 5); grass.count = floor(NG * q.g); }
-function tune(ms) { if (lockQ !== null || ms > 900) return; fS += ms; fN++; const n = ms > 60 ? 4 : 45; if (fN < n) return; const a = fS / fN; fN = fS = 0; if (a > 19.5 && lv < LV.length - 1) { setQ(lv + (a > 60 ? 2 : 1)); okT = 0; } else if (a < 17.4) { okT++; if (okT > 26 && lv > 1 && !triedUp) { triedUp = true; setQ(lv - 1); } } }
+function tune(ms) { if (lockQ !== null) return; fS += min(ms, 400); fN++; const n = ms > 60 ? 4 : 45; if (fN < n) return; const a = fS / fN; fN = fS = 0; if (a > 19.5 && lv < LV.length - 1) { setQ(a > 130 ? 5 : lv + (a > 60 ? 2 : 1)); okT = 0; } else if (a < 17.4) { okT++; if (okT > 26 && lv > 1 && !triedUp) { triedUp = true; setQ(lv - 1); } } }
 function resize() { W = innerWidth || 1; H = innerHeight || 1; cam.aspect = W / H; const hw = 4.30, hh = 3.0, D0 = 13; cam.fov = 2 * atan2(max(hh, hw / cam.aspect), D0) * 180 / PI; cam.updateProjectionMatrix(); unit = H / (2 * max(hh, hw / cam.aspect)); projT = -1; setQ(lv); if (stage === 'play' && frame) countable(); }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200));
 
@@ -5066,6 +5072,7 @@ function loop(now) {
 { const s = herd[0]; reset(s); s.mode = 'hero'; s.pos.copy(HOME); s.yaw = s.yawT = HOMEYAW; W = innerWidth || 1; H = innerHeight || 1; if (lockQ !== null) lv = +lockQ; resize(); for (const h of herd) if (h !== s) h.hide(); s.update(.016, 0); countable(); step(.016); }
 requestAnimationFrame(loop);
 
+/*DBG*/
 /* 観測専用 */
 window.__game = {
   state: () => ({ play: { ...play }, idle: { t: +gt.toFixed(2), headYaw: +hero.head.rotation.y.toFixed(4), cloudX: +clouds[0].x.toFixed(3), wheel: +wAng.toFixed(3), breath: +hero.body.scale.y.toFixed(5), wool: +remain().toFixed(4), stage: ['play', 'shake', 'joy', 'enter'].indexOf(stage), balls: BL.filter(b => b.st === 'basket').length, level: lv, fps: +(1000 / max(1, fN ? fS / fN : 16)).toFixed(1) } }),

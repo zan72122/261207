@@ -245,7 +245,7 @@ function paintAtlas() {
   // 手のお手本
   sp('hand', 128, 170, 2, g => { const p = blob([[-10, -64], [0, -72], [11, -64], [13, -30], [14, -14], [24, -22], [36, -14], [38, 14], [32, 40], [14, 50], [-14, 50], [-30, 36], [-44, 12], [-46, -4], [-34, -8], [-20, 4], [-13, 4], [-12, -30]], 8); felt(g, p, '#ffe4c8', { edge: 7, shadow: 8, stitch: '#ec9f7c', inset: 6, sl: 6, sw: 2 }); g.strokeStyle = 'rgba(190,104,96,.4)'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(16, -10); g.lineTo(15, 12); g.moveTo(26, -8); g.lineTo(25, 13); g.stroke(); felt(g, rrect(-30, 46, 60, 25, 9), '#ff8792', { edge: 4, shadow: 5, stitch: '#ffe4d8', inset: 5 }); });
   // 毛くず
-  for (let v = 0; v < 2; v++) sp('fluff' + v, 34, 34, 2.4, g => { const r = rng(31 + v * 8); g.lineCap = 'round'; for (let i = 0; i < 34; i++) { const a = r() * TAU, l = 6 + r() * 8, b = a + (r() - .5) * 1.8; g.strokeStyle = `rgba(255,250,248,${.45 + r() * .5})`; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(Math.cos(a) * l * .6, Math.sin(a) * l * .6, Math.cos(b) * l, Math.sin(b) * l); g.stroke(); } });
+  for (let v = 0; v < 2; v++) sp('fluff' + v, 34, 34, 2.4, g => { const r = rng(31 + v * 8); g.lineCap = 'round'; g.fillStyle = radial(g, 0, 0, 9, [[0, 'rgba(255,250,248,.95)'], [.55, 'rgba(255,250,248,.6)'], [1, 'rgba(255,250,248,0)']]); g.fillRect(-10, -10, 20, 20); for (let i = 0; i < 90; i++) { const a = r() * TAU, l = 6 + r() * 8.5, b = a + (r() - .5) * 2.6; g.strokeStyle = `rgba(255,250,248,${.3 + r() * .5})`; g.lineWidth = .85; g.beginPath(); g.moveTo((r() - .5) * 7, (r() - .5) * 7); g.quadraticCurveTo(Math.cos(a) * l * .6, Math.sin(a) * l * .6, Math.cos(b) * l, Math.sin(b) * l); g.stroke(); } });
   // 窓の外
   const cloud = [[-52, 14], [-46, -8], [-24, -14], [-8, -28], [16, -22], [28, -10], [48, -6], [54, 14], [20, 20], [-20, 20]];
   sp('cloud', 132, 76, 1.8, g => felt(g, blob(cloud), '#ffffff', { edge: 5, shadow: 4, stitch: 'rgba(150,170,220,.55)', inset: 5 }));
@@ -357,7 +357,7 @@ let GLR = null, lost = false;
 const VS1 = `#version 300 es
 precision highp float; layout(location=0) in vec2 p; layout(location=1) in vec2 t; layout(location=2) in vec4 c; uniform vec2 v; out vec2 u; out vec4 k; void main(){ u=t; k=c; gl_Position=vec4(p.x*v.x-1.,1.-p.y*v.y,0.,1.);} `;
 const FS1 = `#version 300 es
-precision mediump float; in vec2 u; in vec4 k; uniform sampler2D s; uniform vec3 z; out vec4 o; void main(){ o=texture(s,u)*k; o.rgb*=z; }`;
+precision highp float; in vec2 u; in vec4 k; uniform sampler2D s; uniform vec3 z; out vec4 o; void main(){ o=texture(s,u)*k; o.rgb*=z; }`;
 const VS2 = `#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) in vec4 b; layout(location=3) in vec4 c;
@@ -386,7 +386,7 @@ void main(){
   h=mix(y,.62+.38*y,smoothstep(.62,.12,rho)); u=vec2((floor(b.z)+.5+q.x*.46)/8.,mix(.985,.01,y));
 }`;
 const FS2 = `#version 300 es
-precision mediump float; in vec2 u; in vec3 k; in float h; uniform sampler2D s; uniform vec3 z; out vec4 o;
+precision highp float; in vec2 u; in vec3 k; in float h; uniform sampler2D s; uniform vec3 z; out vec4 o;
 void main(){ vec4 t=texture(s,u); float l=t.r/max(t.a,.004); vec3 c=k*mix(vec3(.6,.5,.68),vec3(1.),smoothstep(-.05,.72,h))*(.62+.44*l); o=vec4(c*z,1.)*t.a; }`;
 const MAXQ = 7000; const vb = new ArrayBuffer(MAXQ * 4 * 20), vf = new Float32Array(vb), vu = new Uint32Array(vb); let qn = 0, curTex = null, tint = [1, 1, 1];
 function shader(vs, fs) { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); return p; }
@@ -428,7 +428,7 @@ function yarn(pts, w, col, u0 = 0, al = 1) {
   const n = pts.length / 2; if (n < 2) return; useTex(GLR.ya); const hw = w * .5 / .72; let u = u0; const fn = typeof col === 'function'; let pc = 0, pnx = 0, pny = 0;
   for (let i = 0; i < n; i++) {
     const a = Math.max(0, i - 1) * 2, b = Math.min(n - 1, i + 1) * 2; let dx = pts[b] - pts[a], dy = pts[b + 1] - pts[a + 1]; const l = Math.hypot(dx, dy) || 1; const nx = -dy / l * hw, ny = dx / l * hw, x = pts[i * 2], y = pts[i * 2 + 1];
-    const q = fn ? col(i) : col, c = pack(q[0] * al, q[1] * al, q[2] * al, al);
+    const q = fn ? col(i) : col, A = typeof al === 'function' ? al(i) : al, c = pack(q[0] * A, q[1] * A, q[2] * A, A);
     if (i) { const X = pts[i * 2 - 2], Y = pts[i * 2 - 1], d = Math.hypot(x - X, y - Y), u1 = u + d / (w * 3.4); quad(X - pnx, Y - pny, X + pnx, Y + pny, x + nx, y + ny, x - nx, y - ny, u, 0, u, 1, u1, 1, u1, 0, pc, c); u = u1; }
     pc = c; pnx = nx; pny = ny;
   }
@@ -452,14 +452,14 @@ function freeTufts(T) { if (T.vao) { gl.deleteVertexArray(T.vao); if (T.vao1) gl
 const SPT = 48;                                       // 1周あたりの記録数
 function seqAt(seq, frac, th) { const turns = Math.max(1, seq.length / SPT), t = Math.floor(clamp(frac, 0, .9999) * turns) + (((th / TAU) % 1) + 1) % 1; return seq[clamp(t * SPT | 0, 0, seq.length - 1)]; }
 function makeTufts(seq, R, o = {}) {
-  const r = rng((R * 1000 + seq.length * 7 + 11) | 1), spike = o.spike, wide = o.w || 8.2;
+  const r = rng((R * 1000 + seq.length * 7 + 11) | 1), spike = o.spike, wide = o.w || 8.6;
   const build = (n, w) => { const A = [], ga = PI * (3 - Math.sqrt(5));
     for (let i = 0; i < n; i++) { const nz = 1 - (i + .5) / n * 1.16, rho = Math.sqrt(Math.max(0, 1 - nz * nz)), th = i * ga + (r() - .5) * .16; const psi = Math.acos(clamp(nz, -1, 1)) / (PI / 2);
       const c = YARN[seqAt(seq, psi * .93 + (r() - .5) * .07, th)].c, k = .92 + r() * .15, m = r() * .1;
       A.push([((th / TAU * N) % N + N) % N, rho * (nz < 0 ? 1 + nz * .3 : 1), nz, (spike ? .52 : .4) * (.8 + r() * .42), r(), w * (spike ? .72 : 1) * (.84 + r() * .34), spike ? 7 : r() * 5 | 0, r(), mix(c, [1, .95, .9], m).map(v => v * k)]); }
     const nw = n * (spike ? .06 : .2) | 0; for (let i = 0; i < nw; i++) { const nz = r() * .75 - .1, rho = Math.sqrt(1 - nz * nz), th = r() * TAU, psi = Math.acos(clamp(nz, -1, 1)) / (PI / 2); const c = YARN[seqAt(seq, psi * .93, th)].c; A.push([th / TAU * N, rho, nz, .5 + r() * .12, r(), w * 1.6, 5 + (r() * 2 | 0), r(), mix(c, [1, .97, .93], .3)]); }
     A.sort((a, b) => b[2] < a[2] ? 1 : -1); return A; };
-  const n = o.n || clamp(R * R * .17, 120, 1700) | 0, a = build(n, wide), b = o.n ? [] : build(n * .55 | 0, wide * 1.32), all = a.concat(b), buf = new ArrayBuffer(all.length * 36), f = new Float32Array(buf), u = new Uint32Array(buf);
+  const n = o.n || clamp(R * R * .125, 120, 1250) | 0, a = build(n, wide), b = o.n ? [] : build(n * .74 | 0, wide * 1.12), all = a.concat(b), buf = new ArrayBuffer(all.length * 36), f = new Float32Array(buf), u = new Uint32Array(buf);
   all.forEach((t, i) => { const j = i * 9; for (let k = 0; k < 8; k++) f[j + k] = t[k]; u[j + 8] = pack(t[8][0], t[8][1], t[8][2], 1); });
   return { data: buf, n: a.length, n1: b.length, R, vao: null };
 }
@@ -525,7 +525,7 @@ function shape(b) {
   let cx = 0, cy = 0; for (let i = 0; i < N; i++) { cx += b.x[i]; cy += b.y[i]; } cx /= N; cy /= N; let A = 0, B = 0;
   const rx = b.R * RR * b.gr * b.ax, ry = b.R * RR * b.gr * b.ay;
   for (let i = 0; i < N; i++) { const dx = b.x[i] - cx, dy = b.y[i] - cy, qx = COS[i] * rx, qy = SIN[i] * ry; A += dx * qx + dy * qy; B += dy * qx - dx * qy; }
-  const an = Math.atan2(B, A), c = Math.cos(an), s = Math.sin(an), k = b.k || .032; b.ang = an; b.cx = cx; b.cy = cy;
+  const an = Math.atan2(B, A), c = Math.cos(an), s = Math.sin(an), k = b.held ? .03 : .019; b.ang = an; b.cx = cx; b.cy = cy;
   let ar = 0, per = 0;
   for (let i = 0; i < N; i++) { const qx = COS[i] * rx, qy = SIN[i] * ry; b.x[i] += (cx + qx * c - qy * s - b.x[i]) * k; b.y[i] += (cy + qx * s + qy * c - b.y[i]) * k; }
   for (let i = 0; i < N; i++) { const j = (i + 1) % N; ar += b.x[i] * b.y[j] - b.x[j] * b.y[i]; per += Math.hypot(b.x[j] - b.x[i], b.y[j] - b.y[i]); }
@@ -656,7 +656,7 @@ function hopTo(b, x, h) { b.gx = clamp(x, b.R + 16, VW - b.R - 16); b.gn = 5; ho
 function hop1(b, h) { const d = b.gx - b.cx, s = clamp(d, -b.R * 1.5 - 40, b.R * 1.5 + 40); jump(b, b.cx + s, L.floor - b.R * RR, h || rnd(26, 60)); }
 function mind(b, dt) {
   b.t -= dt; b.sndT -= dt; const g = grounded(b);
-  if (b.held) { b.tx = .97; b.ty = 1.05; return; }
+  if (b.held) { b.tx = .97; b.ty = 1.05; if (b.st === 'fall') { b.birth += dt; if (b.birth > .5) { b.st = 'born'; b.bt = 0; } } return; }
   if (b.st === 'idle' || b.st === 'dance') { const br = Math.sin(now * (b.nap > 0 ? 1.5 : 2.3) + b.id) * .016; b.tx = 1 - br; b.ty = 1 + br; }
   if (b.nap > 0) b.nap -= dt;
   b.lean = b.sol.slide && b.cx > 176 ? .35 : b.sol.see ? see.a : 0;
@@ -685,7 +685,7 @@ function society(dt) {
   if (R.length > CAP && !going) go(goer());
   const back = away.filter(b => (b.mode === 'away' || b.o.ph === 'walk') && b.outT > 26).sort((a, b) => b.outT - a.outT)[0];
   if (back && !entering && !going) { if (R.length < CAP) { if (back.mode === 'away') { back.mode = 'out'; back.o = { ph: 'walk', t: 0, x: 0, d: 1, w: 0 }; } back.o.ph = 'enter'; back.o.t = 0; } else if (swapT <= 0 && back.outT > 40) { swapT = 30; go(goer()); } }
-  const outs = bodies.filter(b => b.mode === 'out' && b.o.ph === 'walk'); if (outs.length > 4) outs.sort((a, b) => b.outT - a.outT)[0].o.go = 1;
+  const outs = bodies.filter(b => b.mode === 'out' && b.o.ph === 'walk' && !b.o.go); if (outs.length > 4) outs.sort((a, b) => b.outT - a.outT)[0].o.go = 1;
   if (bodies.length > TOTAL) { const q = bodies.filter(b => b.mode === 'away').sort((a, b) => a.age - b.age)[0]; if (q) removeBody(q); }
 }
 const hillC = () => [L.win.x + L.win.w / 2, L.win.y + L.win.h - 44];
@@ -694,7 +694,7 @@ function outside(b, dt) {
   const o = b.o, h = hillC(), SC = .32; b.outT += dt; b.wave = Math.max(0, b.wave - dt);
   if (o.ph === 'exit' || o.ph === 'enter') { o.t = Math.min(1, o.t + dt / 1.15); const e = o.ph === 'exit' ? o.t : 1 - o.t, wx = o.ph === 'exit' ? h[0] + o.d * 40 : o.x + h[0]; b.sc = lerp(1, SC, smooth(0, .9, e)); const y1 = hillY(wx) - b.R * SC * RR, x0 = o.ph === 'exit' ? o.x0 : h[0], y0 = o.ph === 'exit' ? o.y0 : L.sill.y - b.R * RR;
     place(b, lerp(x0, wx, e), lerp(y0, y1, e) - Math.sin(e * PI) * 74, 1, 1, Math.sin(e * PI) * .2 * o.d); if (o.t >= 1) { if (o.ph === 'exit') { o.ph = 'walk'; o.x = wx - h[0]; o.w = 0; b.wave = 2; } else { b.mode = 'sim'; b.sc = 1; place(b, b.cx, L.sill.y - b.R * RR - 2); b.st = 'idle'; b.t = 1; b.age = now; b.outT = 0; b.happy = 1.6; b.sol.sill = true; voice(b); } } return; }
-  o.t += dt; if (o.w > 0) o.w -= dt; else { o.x += o.d * dt * 24; if (Math.random() < dt * .16) { o.w = 2.2; b.wave = 2; } }
+  o.t += dt; if (o.w > 0) o.w -= dt; else { o.x += o.d * dt * (o.go ? 52 : 24); if (Math.random() < dt * .16) { o.w = 2.2; b.wave = 2; } }
   if (!o.go && Math.abs(o.x) > L.win.w / 2 - 44) { o.d = o.x > 0 ? -1 : 1; } if (o.go && Math.abs(o.x) > L.win.w / 2 + 40) { b.mode = 'away'; b.outT = 0; return; }
   const ph = (o.t * 1.7 + b.id * .3) % 1, hop = Math.sin(ph * PI), sq = ph < .12 || ph > .88 ? .9 : 1.04, moving = o.w <= 0; b.sc = SC; b.tlx = o.w > 0 ? 0 : o.d; place(b, h[0] + o.x, hillY(h[0] + o.x) - b.R * SC * RR - (moving ? hop * 13 : hop * 4), 2 - sq, sq, moving ? o.d * .07 : Math.sin(now * 6) * .06);
 }
@@ -734,7 +734,7 @@ function update(dt) {
     if (!isFinite(b.cx + b.cy)) { b.held = null; b.sw.fill(0); b.sv.fill(0); b.w = 0; place(b, L.cx, L.floor - 200); if (!isFinite(see.a + see.w)) see.a = see.w = 0; }
     if (b.mode === 'away') { b.outT += dt; continue; }
     if (b.mode === 'out') outside(b, dt); else { mind(b, dt); if (b.mode !== 'sim') continue; b.wave = Math.max(0, b.wave - dt); }
-    b.ax += (b.tx - b.ax) * Math.min(1, dt * 18); b.ay += (b.ty - b.ay) * Math.min(1, dt * 18); if (b.gr < 1 || b.open < 1) { b.gt2 = (b.gt2 || 0) + dt; b.gr = .55 + .45 * back(b.gt2 / .34); b.open = Math.min(1, b.gt2 / .42); if (b.gt2 > .45) { b.gr = 1; b.open = 1; } }
+    { const fl = b.mode === 'sim' && !b.held && b.gt > .1 && b.st !== 'air' ? clamp(Math.abs(b.vcy) * .00012, 0, .15) : 0, q = Math.min(1, dt * 11); b.ax += (b.tx - fl * .8 - b.ax) * q; b.ay += (b.ty + fl - b.ay) * q; } if (b.gr < 1 || b.open < 1) { b.gt2 = (b.gt2 || 0) + dt; b.gr = .55 + .45 * back(b.gt2 / .34); b.open = Math.min(1, b.gt2 / .42); if (b.gt2 > .45) { b.gr = 1; b.open = 1; } }
     if (b.bt >= 0 && b.bt < 5) { const p = b.bt; b.bt += dt; for (const [t, f] of [[.3, 0], [.5, 1], [.72, 2], [.95, 3], [1.35, 4]]) if (p < t && b.bt >= t) { box(note(f + 4), .06); if (f < 4) puff(b.cx, b.cy - b.R * .3, b.col, 2, 120); } if (p < 1.55 && b.bt >= 1.55) { b.happy = 1.2; voice(b); if (grounded(b) && !b.held) setV(b, 0, -430); flowers(b.cx, b.cy - b.R, 5); } }
     b.danceCd -= dt; b.happy -= dt; b.mouth -= dt; b.wow -= dt; b.blink -= dt; if (b.blink < -.13) b.blink = rnd(1.4, 4.6);
     // 見る向き
@@ -742,7 +742,7 @@ function update(dt) {
     if (np && b.mode === 'sim') { b.touch.x = np.x; b.touch.y = np.y; b.touch.s += (1 - b.touch.s) * Math.min(1, dt * 20); } else b.touch.s *= Math.exp(-dt * 6);
     b.earV += ((clamp(-b.vcx * .0011 - b.w * .06, -.7, .7) - b.ear) * 170 - b.earV * 9) * dt; b.ear += b.earV * dt; b.earY = (b.earY || 0) + (clamp(b.vcy * .0006, -.35, .35) - (b.earY || 0)) * Math.min(1, dt * 12);
     // 着地の「むぎゅ」
-    if (b.imp > 260) { const v = clamp(b.imp / 1300, 0, 1); if (b.sndT <= 0 || v > .4) { tone([200 * 74 / b.R, 92 * 74 / b.R, 150 * 74 / b.R], .2, { v: .05 + v * .2 }); if (v > .35) puffSnd(.05 + v * .08, 500, .12); b.sndT = .3; } if (v > .3) { puff(b.cx - b.R * .7, b.cy + b.R * .7, b.col, 2 + v * 4 | 0, 170); puff(b.cx + b.R * .7, b.cy + b.R * .7, b.col, 2 + v * 4 | 0, 170); b.squint = .22; } if (b.on && v > .15 && b.st !== 'born') { b.on.happy = 1.4; b.happy = 1.4; let n = 0, q = b; while (q.on && n < 7) { q = q.on; n++; q.happy = 1.2; } for (let i = 0; i <= n; i++) box(note(i * 2 + 1), .07, i * .09); if (b.st === 'idle') b.t = rnd(12, 20); } } b.imp = 0; b.squint = (b.squint || 0) - dt;
+    if (b.imp > 260) { const v = clamp(b.imp / 1300, 0, 1); b.ay -= .3 * v; b.ax += .24 * v; if (b.sndT <= 0 || v > .4) { tone([200 * 74 / b.R, 92 * 74 / b.R, 150 * 74 / b.R], .2, { v: .05 + v * .2 }); if (v > .35) puffSnd(.05 + v * .08, 500, .12); b.sndT = .3; } if (v > .3) { puff(b.cx - b.R * .7, b.cy + b.R * .7, b.col, 2 + v * 4 | 0, 170); puff(b.cx + b.R * .7, b.cy + b.R * .7, b.col, 2 + v * 4 | 0, 170); b.squint = .22; } if (b.on && v > .15 && b.st !== 'born') { b.on.happy = 1.4; b.happy = 1.4; let n = 0, q = b; while (q.on && n < 7) { q = q.on; n++; q.happy = 1.2; } for (let i = 0; i <= n; i++) box(note(i * 2 + 1), .07, i * .09); if (b.st === 'idle') b.t = rnd(12, 20); } } b.imp = 0; b.squint = (b.squint || 0) - dt;
     // 毛のなびき
     for (let i = 0; i < N; i++) { const k = i * 2; let tx = -b.vx[i] * .02, ty = -b.vy[i] * .02; const m = b.R * .3, l = Math.hypot(tx, ty); if (l > m) { tx *= m / l; ty *= m / l; } b.sv[k] += ((tx - b.sw[k]) * 330 - b.sv[k] * 15) * dt; b.sv[k + 1] += ((ty - b.sw[k + 1]) * 330 - b.sv[k + 1] * 15) * dt; b.sw[k] += b.sv[k] * dt; b.sw[k + 1] += b.sv[k + 1] * dt; }
     // つぶれ具合（顔の部品に伝える）
@@ -821,13 +821,14 @@ function drawBody(b) {
 }
 function groundY(b) { for (const k of PK) if (b.sol[k]) { const p = PLAT[k]; return p.f(clamp(b.cx, p.x0(), p.x1())); } return L.floor; }
 const SKY = [[hex('#86cbe9'), hex('#fff0cd')], [hex('#6fb9ec'), hex('#d6f1f3')], [hex('#f08a86'), hex('#ffdc9e')], [hex('#363f86'), hex('#8e80c8')]];
+const SKYM = [[hex('#79c2f2'), hex('#fdeccb')], [hex('#c3a3e6'), hex('#ffdcc6')], [hex('#a566b4'), hex('#f3a5a8')], [hex('#8f9ee6'), hex('#f8cfda')]]; // 色が濁らないよう途中の色を通る
 const TROOM = [[1, .995, .975], [1, 1, 1], [1, .94, .87], [.80, .79, .98]], TOUT = [[1, 1, 1], [1, 1, 1], [1, .84, .8], [.56, .58, .92]];
 const T1 = [1, 1, 1], T2 = [1, 1, 1], cyc = (A, p) => { const i = p | 0, f = smooth(.0, 1, p - i); return mix(A[i % 4], A[(i + 1) % 4], f); };
 function render() {
   const g = GLR; gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(.36, .6, .58, 1); gl.clear(gl.COLOR_BUFFER_BIT); curTex = null; qn = 0;
   const p = dayP(), w = L.win, one = WHITE, ti = cyc(TROOM, p), to = cyc(TOUT, p); T1[0] = ti[0]; T1[1] = ti[1]; T1[2] = ti[2]; T2[0] = to[0]; T2[1] = to[1]; T2[2] = to[2];
   // 窓の外
-  tint = one; const i = p | 0, f = smooth(0, 1, p - i), a = SKY[i], c = SKY[(i + 1) % 4]; grad(w.x, w.y, w.x + w.w, w.y + w.h, mix(a[0], c[0], f), mix(a[1], c[1], f));
+  tint = one; const i = p | 0, f = smooth(0, 1, p - i), a = SKY[i], c = SKY[(i + 1) % 4]; grad(w.x, w.y, w.x + w.w, w.y + w.h, sky(a[0], SKYM[i][0], c[0], f), sky(a[1], SKYM[i][1], c[1], f));
   const nt = smooth(2.3, 2.9, p) * (1 - smooth(3.6, 4, p)); if (nt > .02) for (let k = 0; k < 9; k++) spr('star', w.x + 28 + (k * 97 % 260), w.y + 24 + (k * 53 % 118), now * .2 + k, .62 + .22 * Math.sin(now * 2 + k * 2), .62 + .22 * Math.sin(now * 2 + k * 2), one, nt);
   const sunA = p > 2.9 ? 0 : 1, sy = w.y + 74 + 34 * Math.pow(Math.abs(p - 1), 2.0); if (p < 2.95) spr('sun', w.x + 96 + p * 58, sy, now * .16, .78, .78, one, sunA); if (nt > .02) spr('moon', w.x + 214, w.y + 74 + (1 - nt) * 60, Math.sin(now * .7) * .08, .74, .74, one, nt);
   setTint(T2); for (const q of cloud) spr('cloud', w.x + q.x * w.w, w.y + q.y + Math.sin(now * .5 + q.v) * 3, 0, q.s, q.s, one, .95); const h = hillC(); spr('hillA', h[0], h[1] - 32); spr('tree', h[0] - 104, h[1] - 72, Math.sin(now * .9) * .025, .6, .6, one, 1, 0, 0); spr('tree', h[0] + 122, h[1] - 60, Math.sin(now * .9 + 2) * .025, .46, .46); spr('hillB', h[0], h[1]);
@@ -840,21 +841,21 @@ function render() {
   // どうぶつ（影→体）
   const S1 = bodies.filter(b => b.mode === 'sim');
   for (const b of S1) { const y = groundY(b), bot = b.cy + b.R * RR * b.fy, hgt = Math.max(0, y - bot), al = .5 * clamp(1 - hgt / 520, .12, 1), sc = 1 + hgt / 900; if (!b.on) spr('blob', b.cx + 5, y + 7, b.sol.see ? see.a : b.sol.slide && b.cx > 176 ? .5 : 0, b.R / 47 * sc * b.fx, b.R / 200 * sc, DARK, al); spr('blob', b.cx + 13, b.cy + 17, 0, b.R / 43 * b.gr, b.R / 43 * b.gr, DARK, .17); }
-  const key = b => (b.held ? 1e6 : 0) + (b.on ? key(b.on) + .3 : b.age + b.id * .001); S1.sort((x, y) => key(x) - key(y)); for (const b of S1) drawBody(b);
-  drawWheelFront();
+  const key = b => (b.held ? 1e6 : 0) + (b.on ? key(b.on) + .3 : b.age + b.id * .001); S1.sort((x, y) => key(x) - key(y)); const busy = hand.a > .3 || [...pts.values()].some(p => p.mode === 'wind' || p.mode === 'wheel'); if (!busy) drawWheelFront(); for (const b of S1) drawBody(b); if (busy) drawWheelFront();
+  if (W.flash > 0) { const f = W.flash; spr('blob', L.cx, L.cy, 0, 6.4 * (1.3 - f * .5), 6.4 * (1.3 - f * .5), hex('#ffe2ac'), f * .75, 0, 0, true); }
   for (const q of parts) { const al = Math.min(1, (q.l - q.t) * 3), s = q.s * (.6 + .4 * back(q.t / .2)); spr(q.nm, q.x, q.y, q.r, s, s, q.c, al); }
   if (hand.a > .02) { const s = 1 - hand.press * .06; spr('hand', hand.x + 8, hand.y + 66, -.22, s, s, one, hand.a, 0, 0); }
   if (nt > .02) { setTint(one); spr('blob', L.cx, L.cy, 0, 7, 7, hex('#ffb45a'), .12 * nt, 0, 0, true); }
   flush();
 }
-const cp = [];
+const cp = [], sky = (a, m, b, f) => mix(mix(a, m, f), mix(m, b, f), f);
 function drawWheelBack() {
   // 棚の毛糸玉
   for (let i = -1; i < 6; i++) { if (i < 0 && (!W.off || W.gone < 0)) continue; const c = YARN[i < 0 ? W.gone : W.slots[i]].c, x = ballX(i + W.off), sel = i === W.slot, hp = i < 0 ? 0 : W.hop[i], hy = Math.abs(Math.sin(hp * 4.2)) * hp * 40 + (sel ? 3 + Math.abs(Math.sin(now * 2.4)) * 5 : Math.max(0, Math.sin(now * .8 - i * .9) - .93) * 90), y = L.ballY - hy, al = i < 0 ? W.off : i === 5 ? 1 - W.off * .9 : 1, sq = hp > .55 ? 1 - (hp - .55) * .3 : 1, s = sel ? 1.06 : .98; const rot = i < 0 ? -W.off * 3 : W.brot[i] + W.off * 2.6;
     spr('blob', x + 3, L.railY - 3, 0, .86, .16, DARK, .4 * al * (1 - hy / 60)); spr('ball', x, y, rot, s, s * sq, c, al); spr('ballSh', x, y, 0, s, s * sq, one1, al); }
   // 玉 → 持ち手 の糸（巻き型のうしろを通る）
   const bx = ballX(W.slot + W.off), q = W.sup, bd = W.bead, c = YARN[W.slots[W.slot]].c, x0 = bx + 20, y0 = L.ballY + 34; cp.length = 0; for (let i = 0; i <= 22; i++) { const t = i / 22, u = 1 - t; cp.push(u * u * x0 + 2 * u * t * q.x + t * t * bd.x, u * u * y0 + 2 * u * t * q.y + t * t * bd.y); }
-  yarn(cp.map((v, i) => i % 2 ? v + 13 : v + 7), 12, DARK, 0, .16); yarn(cp, 12.5, c, -W.len / 46);
+  yarn(cp.map((v, i) => i % 2 ? v + 13 : v + 7), 12, DARK, 0, .16); yarn(cp, 12.5, c, -(W.len / 46 % 1));
   // 巻き型
   const r = wr(), pulse = W.s >= SMIN && !pts.size ? Math.sin(now * 5) * .014 : 0, full = W.s >= SMAX ? Math.sin(now * 38) * .012 + .02 : 0, k = W.scale * (W.pop > 0 ? .84 + .16 * (W.pop / .17) : 1) + pulse + full, sx = k * (1 + W.sq), sy = k * (1 - W.sq); L.kx = sx; L.ky = sy;
   spr('blob', L.cx + 11, L.cy + 18, 0, r / 44 * sx, r / 44 * sy, DARK, .5);
@@ -870,10 +871,9 @@ function drawWheelBack() {
 }
 const one1 = WHITE;
 function drawWheelFront() {
-  const r = wr(), a = W.beta, bd = W.bead, x0 = L.cx + Math.cos(a) * r * (L.kx || 1), y0 = L.cy + Math.sin(a) * r * (L.ky || 1), c = YARN[W.slots[W.slot]].c, D = Math.hypot(bd.x - x0, bd.y - y0), sag = Math.min(16, D * .08); cp.length = 0;
-  if (D > 6) { for (let i = 0; i < 12; i++) { const q = a - (1 - i / 12) * (W.s > .4 ? .5 : 2.6 * Math.min(1, W.scale)); cp.push(L.cx + Math.cos(q) * r * (L.kx || 1), L.cy + Math.sin(q) * r * (L.ky || 1)); } const tx = -Math.sin(a), ty = Math.cos(a), sl = Math.max(0, 1 - W.spd) * D * .3; for (let i = 0; i <= 14; i++) { const t = i / 14, u = 1 - t, mx = (x0 + bd.x) / 2 + tx * sl * .3, my = (y0 + bd.y) / 2 + ty * sl * .3 + sag; cp.push(u * u * x0 + 2 * u * t * mx + t * t * bd.x, u * u * y0 + 2 * u * t * my + t * t * bd.y); } yarn(cp.map((v, i) => i % 2 ? v + 9 : v + 5), 12, DARK, 0, .2); yarn(cp, 13.4, c, -W.len / 46); }
+  const r = R0 + 1 + PITCH * W.s, a = W.beta, bd = W.bead, x0 = L.cx + Math.cos(a) * r * (L.kx || 1), y0 = L.cy + Math.sin(a) * r * (L.ky || 1), c = YARN[W.slots[W.slot]].c, D = Math.hypot(bd.x - x0, bd.y - y0), sag = Math.min(16, D * .08); cp.length = 0;
+  if (D > 6) { const wn = W.s > .4 ? 8 : 34; for (let i = 0; i < wn; i++) { const q = a - (1 - i / wn) * (W.s > .4 ? .5 : 6.2 * clamp(W.scale, 0, 1)); cp.push(L.cx + Math.cos(q) * r * (L.kx || 1), L.cy + Math.sin(q) * r * (L.ky || 1)); } const tx = -Math.sin(a), ty = Math.cos(a), sl = Math.max(0, 1 - W.spd) * D * .3; for (let i = 0; i <= 14; i++) { const t = i / 14, u = 1 - t, mx = (x0 + bd.x) / 2 + tx * sl * .3, my = (y0 + bd.y) / 2 + ty * sl * .3 + sag; cp.push(u * u * x0 + 2 * u * t * mx + t * t * bd.x, u * u * y0 + 2 * u * t * my + t * t * bd.y); } const al = i => clamp(i / (wn * .7), 0, 1); yarn(cp.map((v, i) => i % 2 ? v + 9 : v + 5), 12, DARK, 0, i => i < wn ? 0 : .2 * clamp((i - wn) / 4, 0, 1)); yarn(cp, 14, c, -(W.len / 46 % 1), al); }
   spr('blob', bd.x + 5, bd.y + 9, 0, .5, .5, DARK, .34); const pu = 1.02 + (pts.size ? 0 : Math.sin(now * 3.4) * .06); spr('bead', bd.x, bd.y, Math.sin(now * 1.7) * .2, pu * 1.12, pu * 1.12);
-  if (W.flash > 0) { const f = W.flash; spr('blob', L.cx, L.cy, 0, 6.4 * (1.3 - f * .5), 6.4 * (1.3 - f * .5), hex('#ffe2ac'), f * .75, 0, 0, true); }
 }
 function drawSee() {
   const s = L.see; spr('blob', s.x + 6, L.floor + 8, 0, 3.4, .3, DARK, .36); spr('pivot', s.x, L.floor - 28); spr('blob', s.x + 8, s.y + 14, see.a, 3.3, .3, DARK, .26); spr('plank', s.x, s.y, see.a); spr('flower', s.x, s.y + 2, see.a * 3, .56, .56);
@@ -923,19 +923,20 @@ function up(e) {
 }
 const O = { passive: false }; cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) { } down(e); }, O); cv.addEventListener('pointermove', e => { e.preventDefault(); move(e); }, O); for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { e.preventDefault(); up(e); }, O);
 for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); }, O);
+document.addEventListener('touchend', audioOn, { passive: true });
 const letGo = () => { for (const id of [...pts.keys()]) up({ pointerId: id }); }; addEventListener('blur', letGo);
 document.addEventListener('visibilitychange', () => { letGo(); last = 0; if (AC) document.hidden ? AC.suspend().catch(() => { }) : AC.resume().catch(() => { }); });
 
 /* =====================================================================
    12. 進行
    ===================================================================== */
-let last = 0, acc = 0, ema = 16, slow = 0, rz = 0;
+let last = 0, acc = 0, ema = 16, slow = 0, rz = 0, qLock = false, qT = 0; // qLock：省電力で30fps固定のときに画質を下げすぎない
 function resize(first) {
   const oV = VW, oF = L.floor; layout(); const d = Math.min(devicePixelRatio || 1, Q >= 2 ? 2 : Q === 1 ? 1.5 : 1.15); cv.width = Math.round(cssW * d); cv.height = Math.round(cssH * d); if (!first) { for (const b of bodies) if (b.mode === 'sim') place(b, clamp(b.cx * VW / oV, b.R + 10, VW - b.R - 10), b.cy + L.floor - oF); clearTimeout(rz); rz = setTimeout(() => { if (!lost) makeBG(); }, 160); }
 }
 function frame(ts) {
   requestAnimationFrame(frame); if (lost || !GLR) return; if (!last) last = ts; const raw = ts - last; last = ts; const dt = clamp(raw / 1000, .001, .05);
-  ema += (Math.min(raw, 200) - ema) * .05; if (!HASHQ && Q > 0 && now > 2 && !document.hidden) { slow = ema > 23 ? slow + dt : 0; if (slow > 1.4) { Q--; slow = 0; ema = 16; resize(true); } }
+  ema += (Math.min(raw, 200) - ema) * .05; if (!HASHQ && Q > 0 && now > 2 && !document.hidden) { slow = ema > 23 ? slow + dt : 0; if (slow > 1.4) { Q--; slow = 0; ema = 16; resize(true); } else if (Q === 0 && !qLock && now > qT && ema > 31 && ema < 35.5) { Q = 1; qLock = true; resize(true); } if (Q) qT = now + 4; if (qLock) slow = 0; }
   acc = Math.min(acc + dt, .06); while (acc >= HS) { step(); acc -= HS; } update(dt); render();
 }
 layout(); resize(true); gpuInit();
@@ -949,7 +950,7 @@ requestAnimationFrame(frame);
 const r2 = v => Math.round(v * 100) / 100;
 window.__game = {
   state() { const o = { time: r2(now), cloudX: r2(cloud[0].x), beadX: r2(W.bead.x), beadY: r2(W.bead.y), seesaw: Math.round(see.a * 1000) / 1000 }; bodies.slice(0, 6).forEach((b, i) => { o['x' + i] = r2(b.cx); o['y' + i] = r2(b.cy); }); return { play: { wound: r2(play.wound), pops: play.pops, colors: play.colors, pokes: play.pokes, carried: r2(play.carried), fluffs: play.fluffs, seesaw: play.seesaw }, idle: o }; },
-  hints() { const c = (x, y) => ({ x: Math.round(clamp(x, 4, VW - 4) * S), y: Math.round(clamp(y, 4, VH - 4) * S) }), A = room().filter(b => !b.held && b.st !== 'air'), a = A[0], r = wr() + 80, ring = []; for (let i = 0; i <= 12; i++) { const t = i / 12 * TAU; ring.push(c(L.cx + Math.cos(t) * r, L.cy + Math.sin(t) * r)); }
+  hints() { const c = (x, y) => ({ x: Math.round(clamp(x, 4, VW - 4) * S), y: Math.round(clamp(y, 4, VH - 4) * S) }), A = room().filter(b => !b.held && b.st !== 'air'), a = A[0], r = wr() + 80, ring = []; for (let i = 0; i <= 8; i++) { const t = i / 8 * TAU; ring.push(c(L.cx + Math.cos(t) * r, L.cy + Math.sin(t) * r)); }
     const tap = [c(L.cx, L.cy), c(ballX((W.slot + 2) % 6), L.ballY)]; if (a) tap.push(c(a.cx, a.cy)); const drag = [ring, ring]; if (a) { const x = a.cx < VW / 2 ? a.cx + 260 : a.cx - 260; drag.push([c(a.cx, a.cy), c((a.cx + x) / 2, a.cy - 170), c(x, L.floor - 190)]); } return { tap, drag }; },
 };
 })();
