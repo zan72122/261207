@@ -35,7 +35,7 @@ inline float hallSnow(V3 p,bool detail=true){float f=-snowAir(p); // f<0 が雪�
  for(float s:{-1.f,1.f}){V3 q={p.x-s*3.93f,p.y,p.z+6.f};if(std::fabs(q.z)>1.0f||std::fabs(q.x)>2.0f||p.y>3.9f)continue;float a=arch2(q.x,q.y,.92f,1.55f,.42f);f=smax(f,-std::max(a,std::fabs(q.z)-.38f),.06f);
   float r=sdBox({a-.10f,q.z-.03f,0},{.13f,.11f,1},.012f);r=smax(r,-(hypotf(a-.115f,q.z-.148f)-.030f),.006f);f=smin(f,r,.022f);f=smin(f,std::max(knot({q.x,q.y-1.55f,q.z+.13f},.92f,1.27f,-.72f,.088f,.075f,.042f),a-.02f),.022f);
   float cap=sdBox({std::fabs(q.x)-1.02f,q.y-1.45f,q.z-.06f},{.17f,.075f,.16f},.010f);cap=std::min(cap,sdBox({std::fabs(q.x)-1.02f,q.y-1.33f,q.z-.05f},{.13f,.05f,.13f},.010f));
-  float dent=sdBox({fmodf(std::fabs(q.x)-1.02f+5.f,.055f)-.0275f,q.y-1.385f,q.z-.19f},{.016f,.03f,.02f},.006f);cap=std::min(cap,std::max(dent,std::fabs(std::fabs(q.x)-1.02f)-.15f));f=smin(f,cap,.02f);
+  float dent=sdBox({fmodf(std::fabs(q.x)-1.02f+5.05f,.10f)-.05f,q.y-1.375f,q.z-.185f},{.030f,.036f,.030f},.008f);cap=std::min(cap,std::max(dent,std::fabs(std::fabs(q.x)-1.02f)-.15f));f=smin(f,cap,.02f);
   float sill=sdBox({q.x,q.y-.86f,q.z-.02f},{1.0f,.10f,.17f},.012f);f=smin(f,sill,.02f);}
  // 手彫りのゆらぎ
  f+=.013f*fbm(p*1.1f,3)+.0028f*fbm(p*5.f,2);
@@ -44,7 +44,9 @@ inline float hallSnow(V3 p,bool detail=true){float f=-snowAir(p); // f<0 が雪�
 static const V3 POOL(-.25f,0,.95f);
 static const std::vector<V3> CH[4]={{{.10f,0,-2.75f},{.45f,0,-2.0f},{.05f,0,-1.2f},{.18f,0,-.35f},{-.10f,0,.55f}},{{-2.25f,0,-.85f},{-1.95f,0,-.15f},{-1.35f,0,.10f},{-1.0f,0,.70f},{-.55f,0,.90f}},{{2.20f,0,-.75f},{2.05f,0,.0f},{1.35f,0,.25f},{.95f,0,.80f},{.25f,0,.95f}},{{-.25f,0,1.2f},{.05f,0,1.9f},{-.25f,0,2.6f},{.10f,0,3.5f}}};
 inline float chanD(float x,float z){V3 p(x,0,z);float b=1e9;for(auto&c:CH)for(int i=0;i<20;i++){V3 a=catmull(c,i/20.f),d=catmull(c,(i+1)/20.f)-a;float t=clamp(dot(p-a,d)/dot(d,d));b=std::min(b,len(p-a-d*t));}return b;}
-inline float floorH(float x,float z){float h=.022f*fbm({x*.55f,3.1f,z*.55f},3)+.007f*fbm({x*2.1f,7.f,z*2.1f},2);
+inline float floorH0(float x,float z);
+inline float floorH(float x,float z){float h=floorH0(x,z);if(z<-4.9f&&std::fabs(x)<5.4f){float d=std::max(hallSnow({x,h+.10f,z},false),0.f);float e=1e9;for(float y:{.12f,.30f})e=std::min(e,hallSnow({x,h+y,z}));d=std::max(e,0.f);h+=.095f*expf(-d/.075f)*(.7f+.6f*vnoise({x*4.1f,2,z*4.1f}));}return h;}
+inline float floorH0(float x,float z){float h=.022f*fbm({x*.55f,3.1f,z*.55f},3)+.007f*fbm({x*2.1f,7.f,z*2.1f},2);
  float dw=std::min(5.4f-std::fabs(x),z+6.f);if(x>0){dw=std::max(dw,-1.f);}h+=.30f*expf(-std::max(dw+.05f,0.f)/.20f)*(0.8f+.5f*vnoise({x*1.7f,1,z*1.7f}));
  float w=.02f*fbm({x*4,1,z*4},2);float d=chanD(x,z)+w,e=hypotf((x-POOL.x)/1.05f,(z-POOL.z)/.52f)+w*2; // 池までの緩い下り・溝・池
  h+=.016f*std::min(hypotf(x-POOL.x,z-POOL.z),4.f)-.02f;h-=.036f*expf(-d*d/(.115f*.115f));h-=.050f*(1-sstep(.45f,1.12f,e));

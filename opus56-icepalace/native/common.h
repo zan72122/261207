@@ -77,6 +77,12 @@ inline Mesh surfaceNetsAx(const SDF&f,const std::vector<float>&X,const std::vect
  parallel(m.p.size(),[&](int k){V3 p=m.p[k],o=p;const float h=H[k];for(int j=0;j<proj;j++){float v=f(p);V3 g=grad(f,p,h*.25f);float l=dot(g,g);if(l<1e-4f)break;V3 s=g*(v/std::max(l,.25f));float L=len(s);if(L>h*.5f)s=s*(h*.5f/L);p=p-s;}if(len(p-o)<h*1.2f)m.p[k]=p;m.n[k]=norm(grad(f,m.p[k],h*.35f));},256);
  return m;}
 inline Mesh surfaceNets(const SDF&f,V3 lo,V3 hi,float h,int proj=3){return surfaceNetsAx(f,axis(lo.x,hi.x,h),axis(lo.y,hi.y,h),axis(lo.z,hi.z,h),proj);}
+// 辺の入れ替え: 四角形の対角線が稜線をまたぐと、縁がのこぎり状になる。三角形の面の向きと、形そのものの法線（SDFの勾配）のずれが小さくなる側へ対角線を替える
+inline int flipEdges(Mesh&m,const SDF&f,float h,int pass=4){size_t T=m.i.size()/3;int tot=0;std::vector<float> co(T);auto cost=[&](uint32_t a,uint32_t b,uint32_t c){V3 A=m.p[a],B=m.p[b],C=m.p[c],g=cross(B-A,C-A);float l=len(g);if(l<1e-12f)return 1e-6f;g=g/l;float s=0;for(int k=0;k<3;k++){V3 q=(A+B+C)*(.5f/3)+(k==0?A:k==1?B:C)*.5f;s+=1-dot(g,norm(grad(f,q,h*.08f)));}float L=std::max(len(A-B),std::max(len(B-C),len(C-A)));return l*s+L*L*.004f+std::fabs(f((A+B+C)/3))*L*.6f;};
+ for(int it=0;it<pass;it++){parallel(T,[&](int t){co[t]=cost(m.i[t*3],m.i[t*3+1],m.i[t*3+2]);},256);std::unordered_map<uint64_t,int> E;E.reserve(T*2);for(size_t t=0;t<T;t++)for(int e=0;e<3;e++)E[((uint64_t)m.i[t*3+e]<<32)|m.i[t*3+(e+1)%3]]=t*3+e;std::vector<uint8_t> used(T,0);struct F{float g;int t,u,e,k;};std::vector<F> cand(T*3);
+  parallel(T*3,[&](int q){cand[q].g=0;int t=q/3,e=q%3;uint32_t a=m.i[q],b=m.i[t*3+(e+1)%3],c=m.i[t*3+(e+2)%3];if(a>b)return;auto w=E.find(((uint64_t)b<<32)|a);if(w==E.end())return;int u=w->second/3,k=w->second%3;uint32_t d=m.i[u*3+(k+2)%3];if(c==d||co[t]+co[u]<h*h*.02f)return;if(E.count(((uint64_t)c<<32)|d)||E.count(((uint64_t)d<<32)|c))return;V3 A=m.p[a],B=m.p[b],C=m.p[c],D=m.p[d];V3 n0=norm(cross(A-C,D-C)),n1=norm(cross(D-C,B-C));if(dot(n0,n1)<-.2f)return;float g=co[t]+co[u]-cost(a,d,c)-cost(d,b,c);if(g>h*h*.01f)cand[q]={g,t,u,e,k};},256);
+  std::vector<F> L;for(auto&c:cand)if(c.g>0)L.push_back(c);std::sort(L.begin(),L.end(),[](const F&a,const F&b){return a.g>b.g;});int n=0;for(auto&c:L){if(used[c.t]||used[c.u])continue;bool ok=true;uint32_t a=m.i[c.t*3+c.e],b=m.i[c.t*3+(c.e+1)%3],x=m.i[c.t*3+(c.e+2)%3],d=m.i[c.u*3+(c.k+2)%3];used[c.t]=used[c.u]=1;(void)ok;m.i[c.t*3]=a;m.i[c.t*3+1]=d;m.i[c.t*3+2]=x;m.i[c.u*3]=d;m.i[c.u*3+1]=b;m.i[c.u*3+2]=x;n++;}tot+=n;if(!n)break;}
+ return tot;}
 // 双対輪郭法（Ju et al. 2002）: 格子の辺との交点と法線から角の位置を最小二乗で解き、稜線では法線を分けて持つ → 粗い格子でも縁が立つ
 inline Mesh dualContour(const SDF&f,V3 lo,V3 hi,float h,float crease=.87f){
  int nx=ceilf((hi.x-lo.x)/h)+1,ny=ceilf((hi.y-lo.y)/h)+1,nz=ceilf((hi.z-lo.z)/h)+1;std::vector<float> d((size_t)nx*ny*nz);auto I=[&](int x,int y,int z){return (size_t)z*nx*ny+(size_t)y*nx+x;};
@@ -97,9 +103,12 @@ inline Mesh dualContour(const SDF&f,V3 lo,V3 hi,float h,float crease=.87f){
   if(s!=(d[I(x+1,y,z)]<0))quad(id[I(x,y-1,z-1)],id[I(x,y,z-1)],id[I(x,y,z)],id[I(x,y-1,z)],!s);
   if(s!=(d[I(x,y+1,z)]<0))quad(id[I(x-1,y,z-1)],id[I(x-1,y,z)],id[I(x,y,z)],id[I(x,y,z-1)],!s);
   if(s!=(d[I(x,y,z+1)]<0))quad(id[I(x-1,y-1,z)],id[I(x,y-1,z)],id[I(x,y,z)],id[I(x-1,y,z)],!s);}
- size_t nt=m.i.size()/3;std::vector<V3> cn(nt*3);parallel(nt,[&](int t){V3 c=(m.p[m.i[t*3]]+m.p[m.i[t*3+1]]+m.p[m.i[t*3+2]])/3;for(int k=0;k<3;k++)cn[t*3+k]=norm(grad(f,mix(m.p[m.i[t*3+k]],c,.34f),h*.10f));},256);
- Mesh o;std::vector<std::vector<std::pair<V3,uint32_t>>> G(m.p.size());for(size_t k=0;k<nt*3;k++){uint32_t v=m.i[k];int hit=-1;for(size_t j=0;j<G[v].size();j++)if(dot(norm(G[v][j].first),cn[k])>crease){hit=j;break;}if(hit<0){hit=G[v].size();G[v].push_back({V3(),(uint32_t)o.p.size()});o.p.push_back(m.p[v]);}G[v][hit].first+=cn[k];o.i.push_back(G[v][hit].second);}
- o.n.resize(o.p.size());for(auto&g:G)for(auto&e:g)o.n[e.second]=norm(e.first);return o;}
+ if(crease>-1){int k=flipEdges(m,f,h);printf("辺の入れ替え %d\n",k);}size_t nt=m.i.size()/3;std::vector<V3> cn(nt*3);parallel(nt,[&](int t){V3 c=(m.p[m.i[t*3]]+m.p[m.i[t*3+1]]+m.p[m.i[t*3+2]])/3;for(int k=0;k<3;k++)cn[t*3+k]=norm(grad(f,mix(m.p[m.i[t*3+k]],c,.74f),h*.10f));},256);
+ // 頂点での法線の分け方: 先着順にまとめると隣の頂点と分かれ方が変わり、縁の陰影がのこぎり状になる → 角ごとに「向きの近い面」だけを面積の重みで平均し、同じ値になった角どうしを1頂点へまとめる
+ std::vector<float> ar(nt);for(size_t t=0;t<nt;t++)ar[t]=len(cross(m.p[m.i[t*3+1]]-m.p[m.i[t*3]],m.p[m.i[t*3+2]]-m.p[m.i[t*3]]));std::vector<std::vector<uint32_t>> at(m.p.size());for(size_t k=0;k<nt*3;k++)at[m.i[k]].push_back(k);std::vector<V3> sn(nt*3);
+ parallel(m.p.size(),[&](int v){for(uint32_t k:at[v]){V3 s;for(uint32_t j:at[v]){float d=dot(cn[k],cn[j]);if(d>crease-.12f)s+=cn[j]*(ar[j/3]*sstep(crease-.12f,crease+.06f,d));}sn[k]=norm(s+cn[k]*(ar[k/3]*.02f+1e-12f));}},256);
+ Mesh o;o.i.resize(nt*3);for(size_t v=0;v<m.p.size();v++){size_t b=o.p.size();for(uint32_t k:at[v]){int hit=-1;for(size_t j=b;j<o.p.size();j++)if(dot(o.n[j],sn[k])>.985f){hit=j;break;}if(hit<0){hit=o.p.size();o.p.push_back(m.p[v]);o.n.push_back(sn[k]);}o.i[k]=hit;}}
+ return o;}
 // 未使用頂点の除去
 inline void compact(Mesh&m){std::vector<int> r(m.p.size(),-1);Mesh o;for(auto&i:m.i){if(r[i]<0){r[i]=o.p.size();o.p.push_back(m.p[i]);if(m.n.size())o.n.push_back(m.n[i]);}o.i.push_back(r[i]);}m=o;}
 inline void append(Mesh&a,const Mesh&b){uint32_t o=a.p.size();a.p.insert(a.p.end(),b.p.begin(),b.p.end());a.n.insert(a.n.end(),b.n.begin(),b.n.end());for(auto i:b.i)a.i.push_back(i+o);}
