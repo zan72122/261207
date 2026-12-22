@@ -81,6 +81,6 @@ void buildHair(World&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();cons
   // baby hairs along the hairline
   Curves ws;{Rng r(77);for(int k=0;k<(gDetail<.8f?1100:2600);k++){vec3 p,n,Q;int g=0;do{sample(r,p,n,Q);}while(!(scalpMask(Q)<.20f&&Q.z>.15f)&&++g<4000);float s=sideOf(Q);Nb nb=nearestG(p,s);float L=std::pow(r.f(),1.6f)*.040f+.006f;vec3 dg=normalize(gAt(gd[nb.i[0]],.045f)-gd[nb.i[0]].c[0]);std::vector<vec3> pts;vec3 x=p-n*.0004f;vec3 d=normalize(n*.22f+dg*.9f+vec3(r.n(),r.n(),r.n())*.10f);int M=9;for(int i=0;i<=M;i++){pts.push_back(x);d=normalize(d+vec3(.03f,-.012f,0)+vec3(r.n(),r.n(),r.n())*.06f-n*.035f);x+=d*(L/M);float D=F(x);if(D<.0004f)x+=F.grad(x)*(.0004f-D);}ws.strand(pts,[&](float t){return rad*.62f*(1-.85f*t);},r.f(),.8f);}}
   Material m;m.name="hair";m.kind=MK::HAIR;m.eval=[](const Hit&h,Surf&s){float tone=h.A.w,r=h.A.z,t=h.uv.x;vec3 c=mix(oklch(.47f,.092f,48),oklch(.80f,.108f,66),sat(tone*1.05f+.18f*(r-.5f)));c=mix(oklch(.42f,.075f,48),c,smooth(0.f,.16f,t));c=mix(c,oklch(.84f,.085f,74),.40f*smooth(.50f,1.f,t));s.base=c;s.hairSigma=hairSigmaFromColor(c,.3f);s.hairBm=.17f;s.hairBn=.24f;};int mh=S.mat(m);
-  tuckUnderSleeves({&main});(void)hfm;
+  (void)tuckUnderSleeves;(void)hfm;
   S.add(main,mh);S.add(wl,mh);S.add(ws,mh);printf("hair %zu segs\n",main.I.size()+ws.I.size());
 }

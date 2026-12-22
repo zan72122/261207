@@ -15,4 +15,5 @@ float filmAt(float x,float z);           // 0..1 water film left on drained sand
 struct TailAxis { std::vector<vec3> C,T,U,V; std::vector<float> s; float len=0; int n=0; // dense samples: centre, tangent, side, up
   float nearest(vec3 p,int&i)const; };
 const TailAxis& tailAxis(); float tailSDF(vec3 p); float tailParam(vec3 p); // param 0 = hip .. 1 = fluke root
+Mesh scallop(int nu,int nv,int ribs); // unit scallop valve: hinge at the origin, fan towards +z, dome towards +y
 void buildSky(World&w); void buildMaterials(World&w); void buildShore(World&w); void buildTail(World&w); void buildMagic(World&w); void buildPrincess(World&w); void buildProps(World&w);

@@ -5,8 +5,8 @@
 // ---- control rows along the axis: centre xyz | leg half-gap o, leg radius r | tail half-width a, half-height b | union softness k | roll of the up vector (deg, towards camera)
 struct Row{float x,y,z,o,r,a,b,k,roll;};
 static const Row R0[]={
- { .430f,.125f,-.050f,.078f,.092f,.000f,.000f,.016f,14},
- { .225f,.160f, .085f,.068f,.074f,.000f,.000f,.014f,18},
+ { .430f,.098f,-.050f,.078f,.092f,.000f,.000f,.016f,14},
+ { .225f,.138f, .085f,.068f,.074f,.000f,.000f,.014f,18},
  { .010f,.213f, .195f,.052f,.0565f,.040f,.030f,.014f,22},
  {-.175f,.165f, .195f,.045f,.0530f,.080f,.052f,.040f,22},
  {-.360f,.095f, .135f,.028f,.0400f,.073f,.055f,.055f,18},

@@ -13,24 +13,24 @@ static void armIK(Human&H,const std::string&s,vec3 wristT,vec3 pole,vec3 fd,vec3
   vec3 back(0,0,-1);Xf R1=frameMap(E0-S0,back,E-S,pp),R2=frameMap(W0-E0,back,W-E,pp);H.rotG("upperarm01"+s,R1);H.rotG("upperarm02"+s,R1);H.rotG("lowerarm01"+s,R2);
   HandRest h=handRest(H,s);Xf RH=frameMap(h.fd,h.pn,fd,pn);vec3 ax=normalize(W-E);vec3 a=R2.vec(h.pn),b=RH.vec(h.pn);a=normalize(a-ax*dot(a,ax));b=normalize(b-ax*dot(b,ax));float ang=std::atan2(dot(cross(a,b),ax),dot(a,b));H.rotG("lowerarm01"+s,xfR(ax,ang*.25f)*R2);H.rotG("lowerarm02"+s,xfR(ax,ang*.65f)*R2);H.rotG("wrist"+s,RH);}
 vec3 gPalm; // centre of her open right palm (world): the ribbon of drops ends here
-extern const vec3 PELVIS; const vec3 PELVIS(.462f,.150f,-.070f); // seated: hip joints a hand above the sand
+extern const vec3 PELVIS; const vec3 PELVIS(.462f,.112f,-.070f); // seated: hip joints a hand above the sand
 static float FE(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
 Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Human&H=p->H;H.load();
   auto T=[&](const char*n,float w){H.target(n,w);};auto LR=[&](std::string n,float w){for(const char*s:{"l","r"}){std::string q=n;size_t k=q.find('@');q.replace(k,1,s);H.target(q,w);}};
   // body: slender adult proportions
   T("macro/universal-female-young-averagemuscle-averageweight",.55f);T("macro/universal-female-young-averagemuscle-minweight",.45f);T("macro/caucasian-female-young",.62f);T("macro/asian-female-young",.38f);T("macro/female-young-averagemuscle-averageweight-idealproportions",.55f);
-  T("neck/neck-scale-horiz-decr",.35f);T("neck/neck-scale-vert-incr",.12f);T("neck/measure-neck-circ-decr",.30f);T("torso/measure-waist-circ-decr",.45f);T("torso/measure-shoulder-dist-decr",.25f);LR("hands/@-hand-fingers-length-incr",.35f);LR("hands/@-hand-fingers-diameter-decr",.45f);LR("arms/@-upperarm-fat-decr",.3f);
+  T("neck/neck-scale-horiz-decr",.35f);T("neck/neck-scale-vert-incr",.12f);T("neck/measure-neck-circ-decr",.30f);T("torso/measure-waist-circ-decr",.45f);T("torso/measure-shoulder-dist-decr",.25f);LR("hands/@-hand-fingers-length-incr",.35f);LR("hands/@-hand-fingers-diameter-decr",.45f);LR("arms/@-upperarm-fat-decr",.3f);T("arms/measure-upperarm-length-incr",.45f);T("arms/measure-lowerarm-length-incr",.45f);
   #include "face_shape.inc"
   H.rig();
-  H.world=xfT(PELVIS)*xfR({0,1,0},-27*PI/180)*xfR({0,0,1},-10*PI/180)*xfR({1,0,0},-3*PI/180)*xfS(.1f)*xfT(-H.jc("joint-pelvis"));
+  H.world=xfT(PELVIS)*xfR({0,1,0},-27*PI/180)*xfR({0,0,1},-FE("LEAN",19.5f)*PI/180)*xfR({1,0,0},-3*PI/180)*xfS(.1f)*xfT(-H.jc("joint-pelvis"));
   // seated on her left hip, weight on the left arm; the spine curves back upright, the head turns towards the drops
-  H.rot("spine04",{0,0,1},4);H.rot("spine03",{0,0,1},4.5f);H.rot("spine02",{0,0,1},4);H.rot("spine02",{1,0,0},1.5f);H.rot("spine01",{0,0,1},2.5f);H.rot("spine01",{1,0,0},1.5f);H.rot("spine01",{0,1,0},-3);H.rot("neck01",{1,0,0},5);H.rot("neck02",{0,1,0},-3);H.rot("neck03",{0,1,0},-3);H.rot("head",{0,1,0},-6);H.rot("head",{0,0,1},4.5f);H.rot("head",{1,0,0},FE("HP",-5.f));
-  H.rot("clavicle.R",{0,0,1},-3);H.rot("clavicle.R",{0,1,0},8);H.rot("clavicle.L",{0,0,1},9);
+  H.rot("spine04",{0,0,1},1.5f);H.rot("spine03",{0,0,1},3.f);H.rot("spine02",{0,0,1},3.5f);H.rot("spine02",{1,0,0},1.5f);H.rot("spine01",{0,0,1},2.5f);H.rot("spine01",{1,0,0},1.5f);H.rot("spine01",{0,1,0},-3);H.rot("neck01",{1,0,0},5);H.rot("neck02",{0,1,0},-3);H.rot("neck03",{0,1,0},-3);H.rot("head",{0,1,0},-6);H.rot("neck02",{0,0,1},3.f);H.rot("head",{0,0,1},8.f);H.rot("head",{1,0,0},FE("HP",-5.f));
+  H.rot("clavicle.R",{0,0,1},-3);H.rot("clavicle.R",{0,1,0},8);H.rot("clavicle.L",{0,0,1},4);
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};
   // right hand: open, palm up, receiving
   {vec3 fd=normalize(vec3(-.80f,.10f,.56f)),pn=normalize(vec3(-.18f,.96f,.22f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr(.075f,.520f,.315f);armIK(H,".R",wi.pt(wr),wd({.35f,-.90f,-.10f}),wd(fd),wd(pn));gPalm=wr+fd*.085f+pn*.012f;curl(H,".R",2,8,14,10,4);curl(H,".R",3,14,20,14,1);curl(H,".R",4,20,24,16,-1);curl(H,".R",5,22,24,16,-5);curl(H,".R",1,6,8,10);}
   // left hand: flat on the wet sand behind her hip, carrying the weight
-  {vec3 S=H.world.pt(H.jpos("upperarm01.L"));vec3 fd=normalize(vec3(.78f,-.10f,.42f)),pn=normalize(vec3(-.06f,-1,.02f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr(S.x+.135f,sandH(S.x+.135f,-.13f)+.034f,-.13f);printf("shoulder L %.3f %.3f %.3f\n",S.x,S.y,S.z);armIK(H,".L",wi.pt(wr),wd({.35f,.0f,-1.f}),wd(fd),wd(pn));curl(H,".L",2,-3,7,5,8);curl(H,".L",3,-3,7,5,1);curl(H,".L",4,-3,8,6,-5);curl(H,".L",5,-3,9,6,-12);curl(H,".L",1,4,6,6,-16);}
+  {vec3 S=H.world.pt(H.jpos("upperarm01.L"));vec3 fd=normalize(vec3(.78f,-.10f,.42f)),pn=normalize(vec3(-.06f,-1,.02f));pn=normalize(pn-fd*dot(fd,pn));vec3 wr(S.x+.065f,0,-.085f);wr.y=std::max(sandH(wr.x,wr.z),waterY(wr.x,wr.z)-.004f)+.030f;armIK(H,".L",wi.pt(wr),wd({.35f,.0f,-1.f}),wd(fd),wd(pn));curl(H,".L",2,-3,7,5,8);curl(H,".L",3,-3,7,5,1);curl(H,".L",4,-3,8,6,-5);curl(H,".L",5,-3,9,6,-12);curl(H,".L",1,4,6,6,-16);H.solve();vec3 g=H.world.pt(H.jpos("wrist.L"));printf("left wrist %.3f %.3f %.3f  wanted %.3f %.3f %.3f\n",g.x,g.y,g.z,wr.x,wr.y,wr.z);}
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}
