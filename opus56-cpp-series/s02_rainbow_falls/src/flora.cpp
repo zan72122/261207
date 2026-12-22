@@ -1,7 +1,8 @@
 // flora.cpp — blossoms, moss and grass on the wet basalt tops, petals adrift on the pool
 #include "world.h"
 static Mesh petal(int nu,int nv,const std::function<vec3(float,float)>&f){return gridMesh(nu,nv,f);} // u across [0,1], v along [0,1]
-void buildFlora(World&w){Scene&S=w.s;
+struct Fl{int obj;float H;int head;};static std::vector<Fl> kinds[5];
+static void floraKinds(World&w){if(kinds[0].size())return;Scene&S=w.s;
   // --- materials: petals (instance colour: hue class), leaves
   Material pm;pm.name="petal";pm.eval=[](const Hit&h,Surf&s){float u=h.uv.x*2-1,v=h.uv.y;int cls=(int)h.ia.x;float j=h.ia.y;vec3 a,b;if(cls==0){a=oklch(.90f,.065f,2+12*j);b=oklch(.70f,.155f,358+10*j);}else if(cls==1){a=oklch(.90f,.115f,95-8*j);b=oklch(.78f,.155f,72);}else if(cls==2){a=oklch(.66f,.135f,305+14*j);b=oklch(.86f,.055f,310);}else if(cls==3){a=oklch(.955f,.018f,95);b=oklch(.90f,.085f,112);}else{a=oklch(.70f,.115f,258+12*j);b=oklch(.93f,.045f,95);}
      float vein=std::fabs(noise(vec3(u*7/(.25f+v),v*1.5f,j*20)));vec3 c=mix(b,a,smooth(.05f,cls==0?.75f:.5f,v));c*=1-.16f*(1-smooth(0,.16f,vein))*(cls==2?1.8f:1.f);c*=.95f+.1f*j;s.base=c*.72f;s.trans=c*.42f;s.rough=.48f;s.spec=.55f;s.sheen=oklch(.95f,.02f,20)*.12f;s.n=bump(h.ns,h.po,.0004f,[&](vec3 q){return .00012f*fbm(q*420.f,2);});};w.mPetal=S.mat(pm);
@@ -10,7 +11,6 @@ void buildFlora(World&w){Scene&S=w.s;
   Rng r(21);
   auto stem=[&](float H,float bend,float rad){std::vector<vec3> k;for(int i=0;i<=6;i++){float t=i/6.f;k.push_back({bend*t*t,H*t-.012f*(1-t),bend*.35f*std::sin(t*2.6f)});}Mesh m=sweep(k,[=](float t,float th){return vec2(rad*(1.15f-.3f*t)*std::cos(th),rad*(1.15f-.3f*t)*std::sin(th));},26,10);for(auto&u:m.UV)u={.5f,.35f};return m;};
   auto blade=[&](float L,float W,float curve,float az,vec3 base,float fold){Mesh m=petal(6,22,[=](float u,float v){float x=(u*2-1);float wd=W*std::pow(std::sin(PI*std::min(1.f,.10f+v*.90f)),.75f)*(1-.25f*v);float a=curve*v;return base+vec3(L*std::sin(a)*v*.9f,L*v*std::cos(a*.9f)-fold*W*(1-x*x)*0+fold*std::fabs(x)*wd*.5f,x*wd);});return [=]{Mesh o;o.append(m,xfR({0,1,0},az));return o;}();};
-  struct Fl{int obj;float H;};std::vector<Fl> kinds[5];
   // cls 0: anemone / cherry-like (5-8 notched petals); 1: primrose/buttercup; 2: crocus cup; 3: daisy; 4: forget-me-not
   for(int cls=0;cls<5;cls++)for(int var=0;var<6;var++){float open=var<1?.12f:(var<3?.55f:1.f);open*=r.f(.92f,1.06f);Mesh P,L,T;float H=0;
     auto ring=[&](int n,float R,float W,float cup,float ruff,float notch,float phase,float y0,float r0){for(int k=0;k<n;k++){float az=2*PI*(k+phase)/n+r.f(-.07f,.07f);float el=mix(1.42f,cup,open)+r.f(-.08f,.08f);float cv=mix(1.0f,.55f,open);float sd=r.f(0,20);float Rk=R*r.f(.93f,1.06f);Mesh p=petal(12,18,[=](float u,float v){float x=u*2-1;float wd=W*std::pow(std::sin(PI*std::pow(mix(.055f,.97f,v),.78f)),.72f);float len=Rk*v*(1-notch*std::exp(-sqr(x/.32f))*smooth(.8f,1.f,v));float a=el-cv*(v-.35f)*(open<.3f?-1.1f:1.f);float o=r0+len*std::cos(mix(el,a,.5f)),y=y0+len*std::sin(mix(el,a,.5f));y+=.22f*wd*x*x*(1.2f-open*.6f)+ruff*Rk*noise({x*2.2f+sd,v*3.2f,sd})*v;float q=x*wd;if(open<.3f){float R1=.55f*W;float an=q/std::max(.002f,R1);return vec3(o*.35f+R1*(std::cos(an)-1)*.6f+R1*.55f*std::sin(PI*v),y,R1*std::sin(an));}return vec3(o,y,q);});P.append(p,xfR({0,1,0},az));}};
@@ -25,7 +25,10 @@ void buildFlora(World&w){Scene&S=w.s;
     if(cls==3){for(int k=0;k<120;k++){float a=k*2.399f,q=std::sqrt((k+.5f)/120)*.0046f;vec3 c(q*std::cos(a),H+.0016f+.0016f*(1-sqr(q/.0046f)),q*std::sin(a));Mesh b=lathe({{1e-5f,.00055f},{.00036f,.0003f},{.0004f,-.0004f}},6);for(auto&f:b.F)std::swap(f[1],f[2]);b.normals();T.append(b,xfT(c));}Mesh c0=lathe({{.0046f,.0006f},{.0046f,.0014f},{.003f,.0026f},{1e-5f,.0030f}},16);T.append(c0,xfT({0,H-.0003f,0}));}
     float bx=0;L=stem(H+.001f,bx,cls==2?.0017f:.0010f);
     int nl=cls==2?5:(cls==1?7:4);for(int k=0;k<nl;k++){float az=r.f(0,6.28f);if(cls==2)L.append(blade(r.f(.05f,.09f),.0022f,r.f(.3f,1.1f),az,{.002f,-.004f,0},1.5f));else if(cls==1)L.append(blade(r.f(.030f,.045f),.0085f,r.f(1.1f,1.6f),az,{.002f,-.002f,0},.6f));else L.append(blade(r.f(.022f,.04f),.0050f,r.f(.8f,1.5f),az,{.001f,-.002f,0},.8f));}
-    kinds[cls].push_back({S.object({Scene::G(P,w.mPetal),Scene::G(L,w.mLeaf),Scene::G(T,w.mStamen)}),H});}
+    Mesh P2,T2;P2.append(P,xfT({0,-H,0}));T2.append(T,xfT({0,-H,0}));kinds[cls].push_back({S.object({Scene::G(P,w.mPetal),Scene::G(L,w.mLeaf),Scene::G(T,w.mStamen)}),H,S.object({Scene::G(P2,w.mPetal),Scene::G(T2,w.mStamen)})});}
+}
+int blossomHead(World&w,int cls,int var){floraKinds(w);return kinds[cls][var].head;} // flower without stem, origin at the calyx, +y = facing
+void buildFlora(World&w){floraKinds(w);Scene&S=w.s;Rng r(22);
   // --- planting: basalt tops near the camera, in drifts that thin out with distance
   auto&LP=ledgePoints();std::vector<vec3> pts;for(auto&p:LP)if(p.z>-5.5f)pts.push_back(p.xyz());printf("ledge points near: %zu\n",pts.size());if(pts.empty())return;
   int nf=0;std::vector<vec3> placed;const vec3 eye(.05f,1.2f,3.7f);

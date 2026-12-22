@@ -55,7 +55,7 @@ static void fishMats(World&w){Scene&S=w.s;
 }
 Spine& heroSpine(){static Spine s;if(s.k.empty()){auto&H=handCup();vec3 f=H.fw,r=H.rt,u(0,1,0);vec3 side=normalize(r*.96f-f*.28f); // head to her left (camera right), tail flicking up on her right
     float L=envF("FL",.165f);vec3 c=H.c+u*envF("FHY",.026f)-f*.010f;s.len=L;s.up=normalize(u*.86f-f*-.50f);s.k={c+side*(L*.47f)+u*.020f+f*.010f,c+side*(L*.30f)+u*.007f+f*.006f,c+side*(L*.10f)+u*.0f,c-side*(L*.12f)+u*.003f-f*.004f,c-side*(L*.30f)+u*.018f-f*.002f,c-side*(L*.42f)+u*.043f+f*.006f};}return s;}
-Spine leapSpine(){Spine S;vec3 b=LEAP;S.len=.36f;S.up=normalize(vec3(-.45f,.8f,.12f));S.k={b+vec3(.215f,.455f,.05f),b+vec3(.165f,.468f,.04f),b+vec3(.095f,.448f,.028f),b+vec3(.035f,.395f,.014f),b+vec3(-.005f,.325f,0),b+vec3(-.022f,.250f,-.006f)};return S;}
+Spine leapSpine(){Spine S;vec3 b=LEAP;S.len=.36f;S.up=normalize(vec3(-.45f,.8f,.12f));S.k={b+vec3(.250f,.440f,.06f),b+vec3(.196f,.474f,.05f),b+vec3(.122f,.480f,.034f),b+vec3(.050f,.446f,.016f),b+vec3(-.004f,.382f,0),b+vec3(-.034f,.306f,-.010f)};return S;}
 void buildFish(World&w){fishMats(w);addFish(w,leapSpine(),77,-25,gDetail<.8f?0:1);addFish(w,heroSpine(),5,0,gDetail<.8f?1:2);
   // companions gliding under the clear water in the lagoon
   struct Sw{vec3 p;float yaw,len,dep,hs,bend;};const Sw sw[]={{{-.70f,0,.95f},25,.22f,-.13f,0,.5f},{{-1.02f,0,.42f},60,.19f,-.17f,40,-.5f},{{-.28f,0,1.42f},-15,.20f,-.15f,-60,.4f},{{-1.35f,0,-.55f},110,.24f,-.16f,90,.6f},{{1.18f,0,1.25f},160,.20f,-.14f,20,-.4f}};int i=0;

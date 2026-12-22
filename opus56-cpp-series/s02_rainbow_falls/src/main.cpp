@@ -16,6 +16,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   m["hands"]={C({-.38f,cup.y+.42f,1.05f},{cup.x,cup.y+.01f,cup.z},25,1800,1200,.004f),"hands and fish"};
   m["falls"]={C({-.9f,1.1f,-1.6f},{FALL_X+.2f,2.45f,FALL_Z},45,1200,1500,0),"waterfall"};
   m["pool"]={C({-1.5f,.42f,1.75f},{-.35f,.02f,.0f},34,1800,1200,.004f),"pool"};
+  m["leap"]={C({-.75f,.62f,.55f},{-.90f,.25f,-1.15f},24,1800,1200,.004f),"leaping fish"};
   m["eyes"]={C({-.32f,hd.y+.06f,1.42f},{hd.x-.01f,hd.y-.004f,hd.z},5.2f,1500,1000,.002f),"eyes"};
   m["cuptop"]={C(cup+vec3(-.05f,.9f,.35f),cup,22,900,900,0),"cup from above"};m["cupside"]={C(cup+vec3(-.9f,.05f,.45f),cup,22,900,900,0),"cup from the side"};m["cupfront"]={C(cup+vec3(-.42f,.25f,.85f),cup,22,900,900,0),"cup front"};
   for(const char*n:{"headF","head34","headL","headR","headE","headO"})m[n]=m["portrait"];return m;}

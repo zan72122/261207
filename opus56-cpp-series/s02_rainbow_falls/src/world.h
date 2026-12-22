@@ -19,4 +19,5 @@ inline const vec3 LEAP(-.98f,0,-1.15f);       // where the second fish left the 
 void planSplash();                         // decides drip feet and registers the rings before the pool is meshed
 void buildMaterials(World&w);
 void buildCliff(World&w); void buildPool(World&w); void buildFalls(World&w); void buildClouds(World&w); void buildSky(World&w);
+int blossomHead(World&w,int cls,int var);
 void buildFish(World&w); void buildSplash(World&w); void buildFlora(World&w); void buildPrincess(World&w,const std::string&parts);
