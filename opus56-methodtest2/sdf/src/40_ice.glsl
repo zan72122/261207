@@ -52,15 +52,15 @@ float unicorn(vec3 u){                                    // 台座の上の模�
   { vec3 c=h-vec3(.075,.085,0); vec3 A=normalize(vec3(-.12,1.,0)); float s=dot(c,A); vec3 o=c-A*s; float an=atan(o.z,dot(o,vec3(A.y,-A.x,0))); float R=mix(.0290,.0035,sat(s/.50)); 
     float hr=length(o)-R-.0035*abs(sin(an*1.+s*78.))*sat(R*60.); hr=max(hr*.75,max(-s-.02,s-.50)); d=smin(d,hr,.010); }
   // たてがみ: うねる房を重ね、溶けるほど溝が浅くなる
-  if(u.x>-.15&&u.y>.45){ float M=1e3; float gr=0.; for(int i=0;i<10;i++){ float f=float(i)/9.; float hs=h11(float(i)*3.7+1.); vec3 C=mix(mix(vec3(.02,.80,.0),vec3(.27,1.24,.0),f),vec3(.70,1.43,0.),f*f); 
+  if(seg(u,vec3(-.02,.62,0),vec3(.66,1.32,0)).x-.34<d+.06){ float M=1e3; float gr=0.; for(int i=0;i<10;i++){ float f=float(i)/9.; float hs=h11(float(i)*3.7+1.); vec3 C=mix(mix(vec3(.02,.80,.0),vec3(.27,1.24,.0),f),vec3(.70,1.43,0.),f*f); 
         float side=(i%4==3)?-1.:1.; float ln=mix(.60,.36,f)*(.85+.3*hs); vec3 B=C+vec3(-.05-.05*hs,.045,.105*side); vec3 E=C+vec3(-.13+.09*(hs-.5),-ln,(.185+.03*hs)*side);
-        vec2 z=bez(u,C,B+vec3(.0,-.12,.06*side),E); vec3 on=mix(mix(C,B+vec3(.0,-.12,.06*side),z.y),mix(B+vec3(.0,-.12,.06*side),E,z.y),z.y); float r=.060*(1.-.80*z.y*z.y)*(.35+.65*smoothstep(-.1,.25,z.y)); vec3 o=u-on; vec3 T=bezT(z.y,C,B+vec3(.0,-.12,.06*side),E),Sd=normalize(cross(T,vec3(.2,.1,side))); o-=Sd*.020*sin(z.y*8.+hs*6.)*smoothstep(.1,.5,z.y); float la=dot(o,Sd); 
+        if(seg(u,C,E).x-.17>min(M,d+.06)) continue; vec2 z=bez(u,C,B+vec3(.0,-.12,.06*side),E); vec3 on=mix(mix(C,B+vec3(.0,-.12,.06*side),z.y),mix(B+vec3(.0,-.12,.06*side),E,z.y),z.y); float r=.060*(1.-.80*z.y*z.y)*(.35+.65*smoothstep(-.1,.25,z.y)); vec3 o=u-on; vec3 T=bezT(z.y,C,B+vec3(.0,-.12,.06*side),E),Sd=normalize(cross(T,vec3(.2,.1,side))); o-=Sd*.020*sin(z.y*8.+hs*6.)*smoothstep(.1,.5,z.y); float la=dot(o,Sd); 
         float l=length(vec2(la*.82,length(o-Sd*la)*1.15))-r; float wv=la*mix(150.,240.,z.y)+hs*6.; l-=.0060*(1.-.85*me)*sin(wv)*smoothstep(.0,.2,z.y)*(1.-.5*z.y); if(l<M){ M=l; gr=cos(wv); } } 
       float k=mix(.018,.055,me); d=smin(d,M*.75,k); gFrost=max(gFrost,smoothstep(.02,.0,M-d)*smoothstep(.2,-.7,gr)*(1.-me)); }
   // 前髪
   { vec2 z=bez(h,vec3(-.03,.125,.0),vec3(.09,.150,.035),vec3(.185,.080,.062)); float l=z.x-.026*(1.-.8*z.y); l-=.003*sin(dot(h,vec3(20.,60.,120.))); d=smin(d,l*.8,.014); }
   // 尾: 背から台座の縁を越えて流れ落ち、先は水になる
-  { vec3 A=vec3(-1.08,.50,.02),B=vec3(-1.42,.62,.20),C=vec3(-1.22,.10,.46),D=vec3(-1.10,-.18,.62),E=vec3(-1.0,-.52,.60); vec2 z=bez(u,A,B,C),y=bez(u,C,2.*C-mix(B,C,.55)-vec3(0.,0.,-.0),E); 
+  if(ell(u-vec3(-1.18,.06,.38),vec3(.36,.72,.44))<d+.10){ vec3 A=vec3(-1.08,.50,.02),B=vec3(-1.42,.62,.20),C=vec3(-1.22,.10,.46),D=vec3(-1.10,-.18,.62),E=vec3(-1.0,-.52,.60); vec2 z=bez(u,A,B,C),y=bez(u,C,2.*C-mix(B,C,.55)-vec3(0.,0.,-.0),E); 
     float l=z.x-mix(.050,.105,smoothstep(0.,.8,z.y)); float l2=y.x-mix(.105,.045,y.y); vec3 K=2.*C-mix(B,C,.55); float g=mix(tailG(u-mix(mix(A,B,z.y),mix(B,C,z.y),z.y),bezT(z.y,A,B,C),z.y,A-2.*B+C),tailG(u-mix(mix(C,K,y.y),mix(K,E,y.y),y.y),bezT(y.y,C,K,E),1.+y.y,C-2.*K+E),smoothstep(.05,-.05,l2-l))*(1.-.7*me); d=smin(d,(smin(l,l2,.03)-g)*.75,mix(.04,.09,me)); }
   return d*US; }
 // 台座: 原画と同じ三層。上=雪氷の岩肌が溶けて糖衣のように垂れる／中=青く澄んだ氷塊／下=薄い敷板

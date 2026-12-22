@@ -54,7 +54,7 @@ float columns(vec3 p){ gJoint=0.; float z=abs(bayZ(p.z))-1.5,x=abs(p.x)-2.98; ve
   float ds=d; d=smin(d,min(cap,bs),.022); if(d<.05){ vec3 k=q+vec3(0,0,floor(p.z/3.)*3.7+step(0.,p.x)*9.); d+=.0070*vn(vec3(k.x*6.,k.y*1.5,k.z*6.))+.0016*vn(vec3(k.xz*24.,k.y*3.)); float n=vn(vec3(k.xz*9.,k.y*6.)),n2=vn(k*31.); float jd=.29-j; gJoint=.95*smoothstep(.016,.004,jd+.006*n2)*step(.35,p.y)*step(p.y,2.5)+.55*smoothstep(.10,.55,n+.35*n2)*smoothstep(.55,.10,jd)*.5; gJoint=max(gJoint,.75*smoothstep(.20,.06,p.y+.05*n)); gJoint=max(gJoint,.5*smoothstep(2.60,2.74,p.y+.02*n2)); }
   return d; }
 // 氷のシャンデリア: 二重の輪、S字の腕、涙形の結晶（極座標の繰り返し）
-const vec3 CO=vec3(0.,3.62,-2.45);
+const vec3 CO=vec3(0.,3.55,-2.60);
 float crystal(vec3 p,float r,float h){ p.y+=h; float a=atan(p.x,p.z); a=abs(mod(a+PI/6.,PI/3.)-PI/6.); float q=length(p.xz)*cos(a); float d=max((q+.42*(p.y-h*.35)-r*.98)*.92,(q-.16*(p.y+h)-0.)*.98); return max(d,(q+p.y*.9-h)*.74); }
 float chandelier(vec3 p,out float fl,out float gd){ fl=1e3; gd=1e3; vec3 q=p-CO; float rr=length(q.xz); float bd=max(rr-1.05,max(q.y-3.,-q.y-.65)); if(bd>.15) return bd; 
   float d=1e3; gd=max(rr-.012,-q.y+.60); 

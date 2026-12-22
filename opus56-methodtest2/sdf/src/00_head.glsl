@@ -7,7 +7,7 @@
 // ============================================================================
 /*SHOTS
 {
- "_": {"uCamP": [0.42, 1.42, 3.0], "uCamT": [0.12, 1.22, -1.6], "uFov": 47, "uRoll": 0, "uAper": 0.002, "uFocus": 4.1, "uExp": 1.6, "uObj": 65535, "uStudio": 0, "uStrand": 0.0016, "uBright": 1.0},
+ "_": {"uCamP": [0.48, 1.6, 3.7], "uCamT": [0.10, 1.36, -1.6], "uFov": 50, "uRoll": 0, "uAper": 0.002, "uFocus": 4.8, "uExp": 1.6, "uObj": 65535, "uStudio": 0, "uStrand": 0.0016, "uBright": 1.0},
  "hall": {},
  "face": {"uCamP": [-0.9111, 1.4182, -0.7272], "uCamT": [0.1916, 1.4843, -1.0531], "uFov": 15, "uRoll": -0.0404, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},
  "facefront": {"uCamP": [-0.5597, 1.4239, -0.1845], "uCamT": [0.1916, 1.4843, -1.0531], "uFov": 15, "uRoll": -0.08, "uAper": 0.0, "uFocus": 1.15, "uObj": 112, "uStudio": 1, "uStrand": 0.0008},

@@ -5,7 +5,7 @@ layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=
 const int MARCH=0,NRM=1,SHAD=2; const int AIR=0,ICE=1,FLESH=2;
 const vec3 TE[4]=vec3[](vec3(1,-1,-1),vec3(-1,-1,1),vec3(-1,1,-1),vec3(1,1,1));
 int cull(vec3 o,vec3 d,float tm){                         // 光線が触れうる物の一覧（外接球）
-  int m=0; const vec4 S[9]=vec4[](vec4(0.,4.0,-2.45,1.35),vec4(-1.02,.88,-1.47,1.46),vec4(1.32,.72,-1.75,1.0),vec4(.185,1.50,-1.03,.25),vec4(.20,1.17,-1.08,.66),vec4(.16,.78,-1.10,1.05),vec4(0,0,0,0),vec4(0,0,0,0),vec4(0,0,0,0));
+  int m=0; const vec4 S[9]=vec4[](vec4(0.,3.95,-2.60,1.35),vec4(-1.02,.88,-1.47,1.46),vec4(1.32,.72,-1.75,1.0),vec4(.185,1.50,-1.03,.25),vec4(.20,1.17,-1.08,.66),vec4(.16,.78,-1.10,1.05),vec4(0,0,0,0),vec4(0,0,0,0),vec4(0,0,0,0));
   const int B[6]=int[](O_CHAN,O_UNI,O_SWAN,O_HEAD,O_HAIR,O_BODY);
   for(int i=0;i<6;i++){ vec3 e=S[i].xyz-o; float b=clamp(dot(e,d),0.,tm); if(dot2(e-d*b)<S[i].w*S[i].w) m|=B[i]; }
   float y0=o.y,y1=o.y+d.y*tm; if(min(y0,y1)<.36) m|=O_FLORA; m|=O_COL|O_HALL; return m&int(uObj); }
@@ -33,13 +33,14 @@ void main(){
         if(tau<stp){ t+=tau; ro=ro+rd*t; t=0.; rd=sphDir(); tfree=0.; thr*=sssA; ev++; tau=-log(max(rnd(),1e-6))*.00060; if(ev>90||max(thr.x,max(thr.y,thr.z))<.02) finish=true; }
         else { t+=stp; tau-=stp; if(t<tfree){ if(dO>-3e-5) t+=6e-5; } else if(dO>-1.5e-5){ hp=ro+rd*t; hd=false; hid=SKIN; hq=gQ; hm=gM; hT=vec3(0); nk=0; hn=vec3(0); heps=1.6e-4; state=NRM; gSkinOnly=false; } }
       } else {
-        float e=depth==0&&ev==0?clamp(t*pix*.35,2.5e-5,2e-3):clamp((tlen+t)*2.2e-4,1.2e-4,1.5e-3); float d; bool ins=med==ICE; float dd=ins?-dI:dI; d=min(dO,dd);
+        float e=depth==0&&ev==0?clamp(t*pix*.35,2.5e-5,2e-3):clamp((tlen+t)*2.2e-4,1.2e-4,1.5e-3); float d; bool ins=med==ICE; float dd=ins?-dI:dI; d=min(dO,dd); if(dO<=dd&&gId==LASH) e=min(e,1.2e-4);        // 遠目でも、まつ毛と眉を太らせない
         if(t<tfree){ t+=max(abs(d),1.5e-4); }
         else if(d<e||steps>420){
           hp=ro+rd*t; hd=dd<dO; hid=gId; hq=gQ; hm=gM; hT=gT; hcl=gCloud; hwet=gWet; hfr=gFrost; hsh=gShore; hdst=dO; nk=0; hn=vec3(0);
           heps=hid==HAIR&&!hd?4e-5:(hid==SKIN||hid==EYE||hid==LASH||hid==NAIL?1.3e-4:clamp((tlen+t)*pix*.7,1.5e-4,1.5e-3)); if(depth>0) heps=max(heps,2e-4); state=NRM;
           if(ins){ vec3 ab=vec3(1.75,.42,.26); thr*=exp(-ab*0.); }
-        } else { float stp=d*.93; if(ins){ float ss=gCloud*1.; float w=ss*stp; if(od+w>tau){ stp=max((tau-od)/ss,0.); t+=stp; tlen+=0.; thr*=exp(-lch(.0,.0,0.)-vec3(2.9,.62,.36)*gAb*mix(1.,.45,gWet)*stp); hp=ro+rd*t; hid=-1; hn=rd; shade=true; } else { od+=w; t+=stp; thr*=exp(-vec3(2.9,.62,.36)*gAb*mix(1.,.45,gWet)*stp); } } else t+=stp; }
+        } else { float stp=max(d*.93,4e-5); if(ins){ float ss=gCloud*.58;               // 前方へ偏る散乱を、同じ広がりになる等方散乱に置き換える（回数が減る）
+          float w=ss*stp; if(od+w>tau){ stp=max((tau-od)/ss,0.); t+=stp; tlen+=0.; thr*=exp(-lch(.0,.0,0.)-vec3(2.9,.62,.36)*gAb*mix(1.,.45,gWet)*stp); hp=ro+rd*t; hid=-1; hn=rd; shade=true; } else { od+=w; t+=stp; thr*=exp(-vec3(2.9,.62,.36)*gAb*mix(1.,.45,gWet)*stp); } } else t+=stp; }
         if(!shade&&state==MARCH&&t>FAR){ if(uStudio>.5){ vec3 c=thr*envStudio(rd); L+=depth==0?c:min(c,vec3(8)); } else L+=thr*AMB; if(!auxd){ A0=vec3(.7); N0=vec3(0); auxd=true; } finish=true; }
         if(uMode==4&&state==NRM){ L=vec3(float(its)/300.); finish=true; }
         // 朝日の光条: カメラからの最初の区間で1点だけ霧の散乱を拾う
@@ -57,7 +58,7 @@ void main(){
     if(shade){
       bool nee=false; Mat M; vec3 v=-rd,n=hn; vec3 np=hp; int mode=0; nmed=med; ndone=false; nfree=0.; nspec=false; nth=thr; vec3 neeT=thr; float neeO=1.; vec3 albA=vec3(.9);
       if(hid==-1){                                        // 氷の中の散乱（内側から光る理由）
-        nee=true; mode=2; float g=.45; float x=(1.-g*g)/(1.-g+2.*g*rnd()); float c=(1.+g*g-x*x)/(2.*g),s=sqrt(max(1.-c*c,0.)),a=2.*PI*rnd(); nrd=normalize(onb(rd,vec3(s*cos(a),s*sin(a),c))); nro=hp; ev++; spec=false; if(ev>24){ ndone=true; L+=thr*AMB; } 
+        nee=true; mode=2; nrd=sphDir(); nro=hp; ev++; spec=false; if(ev>24){ ndone=true; L+=thr*AMB; } 
       } else if(med==FLESH){                              // 皮膚から出る
         med=AIR; nmed=AIR; mode=1; M.alb=vec3(1); M.rough=1.; M.f0=0.; M.trans=0.; M.metal=0.; M.sheen=vec3(0); M.emi=vec3(0); nee=true; neeT=thr; nrd=cosDir(n); nro=hp+n*3e-4; nth=thr; depth++; ev++;
       } else if(hd){                                      // 氷・水の境界
@@ -96,7 +97,7 @@ void main(){
         else if(uStudio<.5){ float w[12]; float W=0.; for(int k=0;k<12;k++){ vec3 c; float a; if(k<10){ float z=Z0+BAY*(float(k%5)-2.); c=vec3(k<5?-XW:XW,1.9,z); a=(k<5?22.:5.); } else { c=k==10?vec3(0,2.4,ZB):vec3(0,2.4,ZF); a=k==10?36.:28.; } vec3 e=c-hp; float d2=dot(e,e)+1.5; float cl=k<10?abs(e.x):abs(e.z); float cs=1.; if(mode==1){ float x=dot(n,e)/sqrt(d2); cs=max(x,M.trans*-x)+.12; } w[k]=a*cl*cs/(d2*sqrt(d2)); W+=w[k]; }
           float x=rnd()*W; int k=0; for(int i=0;i<11;i++){ if(x>w[i]){ x-=w[i]; k=i+1; } else break; } pk=w[k]/W; vec2 u=rnd2(); vec3 q; float ar,wh; if(k<10){ float z=Z0+BAY*(float(k%5)-2.); q=vec3(k<5?-(XW+.16):(XW+.16),mix(WSILL,3.95,u.x),z+(u.y*2.-1.)*WW); ar=(3.95-WSILL)*2.*WW; wh=k<5?1.:2.; } else { q=vec3((u.y*2.-1.)*(k==10?2.15:2.72),u.x*(k==10?4.7:6.),k==10?ZB-.08:ZF-.03); ar=k==10?4.3*4.7:5.44*6.; wh=k==10?3.:4.; }
           if(inWin(q,wh)){ vec3 e=q-hp; float d2=dot(e,e),dl=sqrt(d2); ld=e/dl; float cl=k<10?abs(ld.x):abs(ld.z); Le=panelE(q,wh)*cl*ar/(max(d2,.4)*pk*(1.-ps)); sm=dl-.02; ok=true; } }
-        if(ok){ vec3 f; if(mode==2) { float g=.45,c=dot(rd,ld); f=vec3((1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*c,1.5))); } else if(mode==3) f=hairF(M.alb,hT,v,ld,h11(hm+3.)-.5); else if(hid==EYE&&!hd){ f=bsdfCos(M,n,v,ld,false); f=mix(f,M.alb/PI*max(dot(hT,ld),0.)*1.5,neeO); } else f=bsdfCos(M,n,v,ld,M.rough>=.25);
+        if(ok){ vec3 f; if(mode==2) f=vec3(1./(4.*PI)); else if(mode==3) f=hairF(M.alb,hT,v,ld,h11(hm+3.)-.5); else if(hid==EYE&&!hd){ f=bsdfCos(M,n,v,ld,false); f=mix(f,M.alb/PI*max(dot(hT,ld),0.)*1.5,neeO); } else f=bsdfCos(M,n,v,ld,M.rough>=.25);
           sC=neeT*f*Le; sp=hp; if(mode==1) sp+=(dot(n,ld)>0.?n:-n)*4e-4; sd=ld; st=0.; sfree=mode==3?7e-4:(mode==1&&dot(n,ld)<0.?(hid==CLOTH?.006:.0022):0.); } }
       if(!ndone){ if(depth>=(uStudio>.5?4:5)){ ndone=true; L+=nth*AMB*.8; } float q=max(nth.x,max(nth.y,nth.z)); if(ev>5&&nmed!=FLESH){ float pr=clamp(q*1.1,.08,1.); if(rnd()>pr) ndone=true; else nth/=pr; } if(q<1e-3) ndone=true; }
       if(max(sC.x,max(sC.y,sC.z))>1e-4){ smask=cull(sp,sd,sm); state=SHAD; after=MARCH; }
