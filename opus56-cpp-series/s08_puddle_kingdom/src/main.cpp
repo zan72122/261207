@@ -7,7 +7,7 @@ static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.63f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
   m["full"]={C({E("CX",.02f),E("CY",.50f),E("CZ",4.95f)},{E("AX",-.06f),E("AY",.32f),1.0f},E("FV",35.5f),1920,1080,.004f),"全景"};
-  m["princess"]={C({-.70f,.86f,3.35f},{.47f,.66f,.20f},35,1200,1500,.006f),"プリンセス寄り"};
+  m["princess"]={C({-.74f,.66f,3.45f},{.46f,.665f,.20f},34.5f,1200,1500,.006f),"プリンセス寄り"};
   m["portrait"]={C({-.12f,1.30f,1.75f},{.56f,1.47f,.12f},17.5f,1440,1800,.0075f),"顔の寄り"};
   m["ripple"]={C({E("CX",1.50f),E("CY",.46f),E("CZ",2.05f)},{E("AX",.34f),E("AY",.085f),.40f},E("FV",30),1800,1200,.004f),"つま先と虹の波紋"};
   m["kingdom"]={C({-1.12f,.21f,3.75f},{-.93f,.235f,2.0f},31,1800,1200,.0035f),"水たまりの王国"};

@@ -42,7 +42,7 @@ static Mesh flowerBucket(){return solidLathe({{1e-5f,0},{.095f,0},{.098f,.004f},
 static Mesh terraPot(){return solidLathe({{1e-5f,0},{.115f,0},{.120f,.006f},{.155f,.20f},{.170f,.205f},{.174f,.215f},{.174f,.255f},{.168f,.262f},{.155f,.260f},{.148f,.235f},{1e-5f,.23f}},48);}
 void buildStreet(World&w){Scene&S=w.s;streetMats(w);Rng r(9);
   // --- ground sheets
-  {int D=gDetail<.8f?260:520;Mesh g=gridMesh(D,D,[&](float u,float v){float x=mix(-7,6.5f,u),z=mix(6.6f,-9.f,v);return vec3(x,(curbSD(x,z)<-.10f?CURB_Y-.012f:bedHeight(x,z)-.017f),z);});S.add(g,w.mGround);
+  {int D=gDetail<.8f?260:520;Mesh g=gridMesh(D,D,[&](float u,float v){float x=mix(-7,6.5f,u),z=mix(6.6f,-9.f,v);return vec3(x,(curbSD(x,z)<-.10f?CURB_Y-.0055f:bedHeight(x,z)-.017f),z);});S.add(g,w.mGround);
    Mesh f=gridMesh(80,80,[&](float u,float v){float x=mix(-120,120,u),z=mix(20,-46,v);bool in=x>-6.9f&&x<6.4f&&z<6.5f&&z>-8.9f;return vec3(x,in?-.35f:.012f,z);});S.add(f,w.mGround);}
   // --- setts: 14 hand-split variants laid in segmental arcs
   {std::vector<int> ob;for(int k=0;k<14;k++){Rng q(k+100);vec3 b(q.f(.041f,.0465f),.040f,q.f(.041f,.046f));float sd=q.f(0,90);Mesh m=meshSDF([=](vec3 p){float t=.0035f*fbm(p*22.f+vec3(sd),3)+.0012f*noise(p*70.f+vec3(sd));vec3 c=p;c.x+=.006f*noise(vec3(sd,p.z*9,1));c.z+=.006f*noise(vec3(p.x*9,sd,3));float top=.0045f*(sqr(p.x/b.x)+sqr(p.z/b.z));return sdBox(c+vec3(0,b.y+top*.7f,0),b,.0125f)-t;},vec3(-.062f,-.088f,-.062f),vec3(.062f,.012f,.062f),gDetail<.8f?.0052f:.0030f,1.4f);ob.push_back(S.object({Scene::G(m,w.mStone)}));}

@@ -125,11 +125,13 @@ struct Renderer {
 
   struct Aov { vec3 alb{0},nrm{0}; float depth=0; };
   vec3 trace(Ray ray,Sampler&sm,Aov&av){
-    vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1;float gl=1;bool avDone=false,aovT=false;vec3 avb(1);
+    vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1;float gl=1;bool avDone=false,aovT=false,hazeDone=false;vec3 avb(1);float trav=0;const vec3 O0=ray.o;
     auto add=[&](vec3 c){c=c*beta;if(!(c.x>=0&&c.y>=0&&c.z>=0)||!std::isfinite(c.x+c.y+c.z))return;if(hadDiff){float m=maxc(c);if(m>clampV)c*=clampV/m;}else{float m=maxc(c);if(m>200)c*=200/m;}L+=c;};
     for(int depth=0;depth<maxDepth;){
       Hit h;h.t=INF;bool ok=isect(ray,h,INF,~0u);float tmax=ok?h.t:60.f;int med=ms.top();
-      if(depth==0&&pass==0&&S.haze>0&&med<0){float t=sm.r()*std::min(tmax,22.f),TT=std::min(tmax,22.f);vec3 p=ray.o+ray.d*t;float hz=S.haze*std::exp(-std::max(0.f,p.y)/S.hazeTop)*(1+.35f*fbm(p*.55f+vec3(4,0,1),2));vec2 u{sm.r(),sm.r()};Frame f(S.sun.dir);vec2 d=uniDisk(u)*S.sun.sinA;vec3 wi=normalize(S.sun.dir+f.t*d.x+f.b*d.y);
+      if(ok&&h.mat<-1&&med<0&&!S.quads[-2-h.mat].camVisible&&(depth==0||(!hadDiff&&aovT&&spec))){trav+=h.t+1e-4f;ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;} // studio lights leave no trace in camera or mirror paths
+      const float seg=trav+tmax;trav=0;
+      if(depth==0&&!hazeDone&&S.haze>0&&med<0){hazeDone=true;float TT=std::min(seg,22.f),t=sm.r()*TT;vec3 p=O0+ray.d*t;float hz=S.haze*std::exp(-std::max(0.f,p.y)/S.hazeTop)*(1+.35f*fbm(p*.55f+vec3(4,0,1),2));vec2 u{sm.r(),sm.r()};Frame f(S.sun.dir);vec2 d=uniDisk(u)*S.sun.sinA;vec3 wi=normalize(S.sun.dir+f.t*d.x+f.b*d.y);
         vec3 T=shadow(p,wi,200,ms,false,-1);if(maxc(T)>0){float c=dot(ray.d,wi),g=.55f;float phf=(1-g*g)/(4*PI*std::pow(1+g*g-2*g*c,1.5f));add(S.sun.E*T*S.hazeCol*(hz*phf*TT));}}
       if(med>=0){auto&M=S.media[med];if(M.sigS>0){float t=0;bool sc=false;while(true){t-=std::log(std::max(1e-7f,1-sm.r()))/M.sigS;if(t>=tmax)break;if(!M.dens||sm.r()<M.dens(ray.o+ray.d*t)){sc=true;break;}}
           if(sc){beta*=vexp(M.sigA*-t);vec3 p=ray.o+ray.d*t;if(!avDone){avDone=true;av.alb=avb*oklch(.93f,.03f,215);av.nrm=-ray.d*.2f;}hadDiff=true;if(++ndiff>12)break;
@@ -138,7 +140,7 @@ struct Renderer {
             vec2 u=sm.d2();float g=M.g,c;if(std::fabs(g)<1e-3f)c=1-2*u.x;else{float q=(1-g*g)/(1-g+2*g*u.x);c=(1+g*g-q*q)/(2*g);}float s=std::sqrt(std::max(0.f,1-c*c));Frame f(ray.d);vec3 nd=f.toWorld({s*std::cos(2*PI*u.y),s*std::sin(2*PI*u.y),c});lastPdf=phase(c);lastP=p;hemi=false;spec=false;caus=false;ray={p,nd,0};depth++;
             if(depth>3){float q=std::min(.96f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}}
         beta*=vexp(M.sigA*-std::min(tmax,20.f));}
-      if(ok&&S.fog>0&&med<0&&!hadDiff&&tmax>6){float f=1-std::exp(-S.fog*(tmax-6));vec3 d=normalize(vec3(ray.d.x,std::max(.03f,ray.d.y),ray.d.z));bool sv=hadDiff;add(vmin(S.env(d),vec3(3.2f))*(f*.80f));hadDiff=sv;beta*=1-f;} // aerial perspective
+      if(ok&&S.fog>0&&med<0&&!hadDiff&&seg>6){float f=1-std::exp(-S.fog*(seg-6));vec3 d=normalize(vec3(ray.d.x,std::max(.03f,ray.d.y),ray.d.z));bool sv=hadDiff;add(vmin(S.env(d),vec3(3.2f))*(f*.80f));hadDiff=sv;beta*=1-f;} // aerial perspective
       if(!ok){vec3 e=S.env?S.env(ray.d):vec3(0);if(!caus)add(spec?e:e*(lastPdf/(lastPdf+envPdf(lastP,lastN,hemi,ray.d))));if(spec&&!hadDiff&&dot(ray.d,S.sun.dir)>S.sun.cosA)add(S.sun.E/(PI*sqr(S.sun.sinA)));if(!avDone){av.alb=avb*vmin(e,vec3(1));}break;}
       if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0)||(!q.camVisible&&!hadDiff&&aovT&&spec);if(c<=0||(prim&&!q.camVisible)){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
         vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(!caus){float w=1;if(!spec){float pl=quadPdf(qi,lastP,lastN,hemi,length(h.p-lastP),c);w=lastPdf/(lastPdf+pl);}if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
