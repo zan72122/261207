@@ -1,0 +1,10 @@
+const { P, world, draw, save } = require('./sim.cjs'); const out = process.argv[2]; const w = world(5); const D = w.D;
+D.spawn(-300, 40, 180, [1, .62, .7]);
+for (let i = 0; i < 6; i++) D.addTop('b', -300 + Math.cos(i) * 45, 40 + Math.sin(i) * 45, 11);
+for (let i = 0; i < 30; i++) w.tick();
+let k = 0; const shot = (n) => { save(draw(w, 0.5), `${out}/s${String(k++).padStart(2, '0')}.ppm`); console.log(n, D.blobs.map(b => `${b.id}:n${b.n} A${(b.area / (b.n * P.A0)).toFixed(3)} s${b.s.toFixed(2)} e${b.elong.toFixed(2)}`).join(' | '), D.grabs.map(g => 'ext' + (g.ext || 0).toFixed(2) + ' cx' + g.cx.toFixed(2)).join()); };
+const drag = (x0, y0, x1, y1, fr, shots) => { D.grab(1, x0, y0); for (let i = 1; i <= fr; i++) { const t = i / fr; D.moveGrab(1, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t); for (const e of w.tick()) if (e.type !== 'crumb') { console.log('  ev', e.type, 'f' + i, e.n); if (e.type === 'tear') shot('TEAR'); } if (i % Math.floor(fr / shots) === 0) shot('drag' + i); } };
+drag(-225, 40, 420, 40, 100, 5); for (let i = 0; i < 10; i++) w.tick(); shot('hold'); D.release(1); for (let i = 0; i < 90; i++) w.tick(); shot('rel90');
+const b = D.blobs[0]; drag(b.x - b.R * .7, b.y, b.x - 40, -260, 16, 2); D.release(1); for (let i = 0; i < 40; i++) w.tick(); shot('fast+40');
+for (const q of D.blobs) D.poke(q, q.x + 10, q.y); for (let i = 0; i < 60; i++) w.tick(); shot('poke60'); for (let i = 0; i < 120; i++) w.tick(); shot('poke180');
+console.log(D.stats, 'tops', D.tops.map(t => t.blob).join());
