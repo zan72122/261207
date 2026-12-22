@@ -28,6 +28,9 @@
 - [早春の球根](https://www.promessedefleurs.ie/gardening-tips/ficheconseil/early-flowering-bulbs-they-herald-spring/) ／ [スノードロップ](https://www.gardenia.net/plant-variety/Galanthus-Snowdrops) ／ [ミズーリ植物園 春の球根](https://www.missouribotanicalgarden.org/gardens-gardening/your-garden/help-for-the-home-gardener/advice-tips-resources/visual-guides/spring-bulbs)
 - 要点：スノードロップ10〜25cm（うつむく白い花）、クロッカス8〜15cm、シラー約15cm（青い星形）、セツブンソウの仲間7.5〜20cm（黄、緑の襟）。雪解けとともに咲く
 - 使い方：スノードロップ、クロッカス（紫・黄・白）、シラー、黄花セツブンソウ、アネモネの7種＋草・クローバーを立体で造形。花の寸法は上の範囲の下〜中ほど、色はOKLCH
+- 後から足した花木（2回目の検索）
+  - 桜の若木：ソメイヨシノは花径3〜3.5cm・5弁・葉より先に4輪前後の房で咲く、樹皮はなめらかな赤みの灰色で大きな横長の皮目（[Wikipedia](https://en.wikipedia.org/wiki/Prunus_%C3%97_yedoensis) ／ [Virginia Tech 樹木カード](https://dendro.cnre.vt.edu/DENDROLOGY/carddetail.cfm?ID=312) ／ [NC State Extension](https://plants.ces.ncsu.edu/plants/prunus-x-yedoensis/common-name/yoshino-cherry/)）。5弁・房咲き・葉より先・横縞の樹皮に使用。花径はNC State が「1インチ未満」としており資料同士で食い違う。**花弁の先の切れ込みは一般知識で、今回の検索では出典が見つからなかった**
+  - 水仙：筒・6枚の花被片・中央の副花冠（ラッパ）という作り（[Wikipedia Narcissus](https://en.wikipedia.org/wiki/Narcissus_(plant))）。**草丈、およびチューリップの寸法と形は出典なし（一般知識と目視）**
 - **想像**：アネモネの寸法、数秒で咲く速さ、草とクローバーの混ざり方
 
 ## 5. プリンセス
@@ -42,11 +45,22 @@
 
 ## 6. 蝶
 - 蝶の羽ばたきは低周波・大振幅で、毎秒約10回程度。羽を打ち合わせる clap が推進に効く（[Clap mechanism, PMC7879755](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7879755/)）。大きく打っては滑空する動きに使用。**羽の模様と、ゆっくりめの羽ばたきは想像**
+- 翅脈：前翅・後翅それぞれに中室があり、そこから脈が枝分かれする（[DELTA Pieris](https://www.delta-intkey.com/britin/pap/www/pieris.htm) ／ [Butterfly Circle 翅脈の解説](https://butterflycircle.blogspot.com/2018_11_03_archive.html)）。中室から外縁へ広がる脈の描き方に使用。輪郭の点列と色は**特定の種の実測ではなく、シロチョウ・シジミチョウ風の想像**
 
 ## 7. 色・描画
 - OKLab/OKLCH：[Björn Ottosson 2020](https://bottosson.github.io/posts/oklab/)。全色を `src/color.js` の `oklch()` で定義し、純白・純黒・彩度0は例外で弾く
 - WebGL on iOS：iOS 16.4以前は `OES_texture_float_linear` を誤って「対応」と報告するという報告がある（検索で同時に出た WebKit Bugzilla の [254094](https://bugs.webkit.org/show_bug.cgi?id=254094)・[253172](https://bugs.webkit.org/show_bug.cgi?id=253172)・[247240](https://bugs.webkit.org/show_bug.cgi?id=247240) のいずれか。番号は特定できていない）。安全側に倒し、32bit浮動小数テクスチャは最近傍のみで使い、線形補間は半精度だけにした
 - iPad Pro 2020（A12Z）の塗りつぶし性能の公開資料は見つからなかった。**実機のfpsは未計測**
+
+## 7b. 形を作る方法（ビルド時の道具）
+| 方法 | 出典 | 使った所 |
+|---|---|---|
+| 双対輪郭法 | [Ju, Losasso, Schaefer, Warren 2002](https://www.cs.wustl.edu/~taoju/research/dualContour.pdf) | 広間の柱・目地の角を、粗い格子でも立てる（`native/common.h`） |
+| 二次誤差による間引き | [Garland & Heckbert 1997](https://www.cs.cmu.edu/~garland/quadrics/) | 平らな所だけ三角形を減らす（`native/common.h`） |
+| 体積を保つならし（λ｜μ） | [Taubin 1995](https://history.siggraph.org/?p=118754) | 彫刻の彫り跡、顔の涙袋とほうれい線（`native/sculpt.cpp`、`tools/face_design.py`） |
+| 空間充填法 | [Runions, Lane, Prusinkiewicz 2007](https://algorithmicbotany.org/papers/colonization.egwnp2007.html) | 桜の若木の枝ぶり（`src/tree.js`） |
+
+いずれも要旨と手法の骨子を参照して自作した。論文の式をそのまま再現したという保証はない。水面の平面反射、ガイドの毛から束を補間する髪は、広く知られた手法を資料に当たらず実装した
 
 ## 8. 資料なし（想像で作ったもの）
 広間全体の間取り、ダイヤモンドダストの量、花の咲く間隔、プリンセスの経路、髪飾り、氷柱の並び
