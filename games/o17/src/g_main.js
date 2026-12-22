@@ -55,11 +55,11 @@ function bodyPx(k){const P=[],a=(p,r,w)=>{const q=project(p);P.push([q[0],q[1],r
 function cloudPos(dt){const M=MIND;if(M.a.x<.03&&M.a.t<=0||!rig){M.p=null;return}const H=camS.H,W=camS.W,pf=H*.5/Math.tan(camS.f/2),lv=clamp(M.lvS.x,.6,3),hx=H*lerp(.106,.146,clamp((lv-1)/2,0,1)),hy=hx*.78,h=project(cat.headW),rh=pf*.27/h[2],m=12,B=bodyPx(pf);
  if(!cat.hold){const F=project(FE.p);B.push([F[0],F[1]-H*.01,H*.055,5]);if(FE.down&&fin)B.push([fin[0],fin[1],H*.05,2])}
  if(TR.h){const e=project(objOut(TR.h.o,TR.h.o<0?0:M.th?.k==='hide'?M.th.s:0));B.push([e[0],e[1],H*.06,2])}
- for(const f of FR){const q=project([f.x,f.y,WZ]);B.push([q[0],q[1],pf*.36/q[2],.8])}
+ for(const f of FR){const q=project([f.x,f.y,WZ]);B.push([q[0],q[1],pf*.40/q[2],2.4])}
  let b=null,bc=1e9,cur=null;for(let i=0;i<CA.length;i++){const[c,s,w]=CA[i],x=clamp(h[0]+c*(rh+hx*1.02),hx+m,W-hx-m),y=clamp(h[1]-s*(rh*1.16+hy*1.04)-(ST==='pounce'?H*.05:0),hy+m,H*.80);let q=w-(i===M.ci?.45:0);
    for(const o of B){const d=hypot((x-o[0])/(hx+o[2]),(y-o[1])/(hy+o[2]));if(d<1)q+=o[3]*(1-d)*(d<.8?1.3:1)}if(i===M.ci)cur=[x,y,q];if(q<bc){bc=q;b=[x,y,q,i]}}
  // 首をふるたびに引っ越さない：ひどく重なった時だけすぐ、そうでなければ 2.5秒は同じ所
- M.age=(M.age||0)+dt;if(!M.p||!cur){M.ci=b[3];M.age=0}else if(b[3]!==M.ci&&(M.sw=(M.sw||0)+dt)>(cur[2]>2.6?.14:.5)&&(cur[2]>2.6||M.age>2.5)){M.ci=b[3];M.sw=M.age=0}else{if(b[3]===M.ci)M.sw=0;b=cur}
+ M.age=(M.age||0)+dt;if(!M.p||!cur){M.ci=b[3];M.age=0}else if(b[3]!==M.ci&&(M.sw=(M.sw||0)+dt)>(cur[2]>3.4?.14:.5)&&(cur[2]>3.4||M.age>2.5)){M.ci=b[3];M.sw=M.age=0}else{if(b[3]===M.ci)M.sw=0;b=cur}
  const q=[b[0],b[1]+3.5*sin(now*1.6)],hop=ST==='pounce'&&M.p;if(M.mode!=='hit'||!M.p||hop&&M.t<.45){// 遠くへ移る時は、体の上を横切らず、いったん消えて出直す
   const far=M.p&&!hop&&M.mode!=='hit'&&hypot(q[0]-M.ox.x,q[1]-M.oy.x)>H*.20;if(far){M.a.x=.12;M.a.v=0;M.ci=b[3]}if(!M.p||far){M.ox.x=q[0];M.oy.x=q[1]+H*.02;M.ox.v=M.oy.v=0}M.ox.t=q[0];M.oy.t=q[1];M.ox.w=(hop?13:5)+7*sst(40,220,abs(q[0]-M.ox.x));M.oy.w=(hop?13:6)+7*sst(40,200,abs(q[1]-M.oy.x));const n=max(1,floor(dt/.02));for(let i=0;i<n;i++){M.ox.u(dt/n);M.oy.u(dt/n)}}
  const d=rayAt(M.ox.x,M.oy.x),f=norm(sub(camS.t,camS.p)),z=max(1.5,h[2]-.1);M.p=add(camS.p,mul(d,z/dot(d,f)));M.hw=hx/(pf/z)}
