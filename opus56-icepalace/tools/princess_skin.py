@@ -142,6 +142,12 @@ Y[:,0]=np.sign(Y[:,0])*(X_-np.maximum(X_-lim_,0)*.80*we_)
 # 耳は髪の内側に隠れる。寝かせた耳のひだが髪のすき間から薄い切れ端に見えるので、頬から耳の後ろまでを一枚のなめらかな面に均す
 we3_=smooth((.0525-zm_)/.007)*smooth((zm_+.038)/.012)*smooth((ym_-1.392)/.012)*smooth((1.530-ym_)/.014)*(np.abs(Y[:,0])*SC>.030)
 for _ in range(700): Y=Y+(A2_@Y/dg2_[:,None]-Y)*(.9*we3_)[:,None]
+we4_=smooth((.080-Y[:,2]*SC)/.018)*smooth((Y[:,2]*SC-.012)/.016)*smooth((ym_-1.392)/.014)*smooth((1.530-ym_)/.016)*(np.abs(Y[:,0])*SC>.045) # 均した面と頬の境目に残る縦の段を、広い幅でなだらかにつなぐ
+for _ in range(120): Y=Y+(A2_@Y/dg2_[:,None]-Y)*(.85*we4_)[:,None]
+ym_,zm_=(Y+OFF)[:,1]*SC,Y[:,2]*SC; yb_=np.linspace(1.385,1.535,51); xb_=np.array([np.percentile(np.abs(Y[(np.abs(ym_-y)<.004)&(zm_>.070)&(zm_<.080),0]),88) for y in yb_]); print('頬の横幅',np.round(xb_[::5]*SC,4)) # 頬の面をそのまま耳の後ろまで延ばす（耳のふくらみが頬の横に縦の帯を作らないように）
+for _ in range(8): xb_[1:-1]=(xb_[:-2]+2*xb_[1:-1]+xb_[2:])/4
+t5_=np.clip(.075-zm_,0,.08); w5_=smooth(t5_/.020)*smooth((zm_-.006)/.016)*smooth((ym_-1.392)/.014)*smooth((1.530-ym_)/.016)*(np.abs(Y[:,0])*SC>.040); X_=np.abs(Y[:,0]); Y[:,0]=np.sign(Y[:,0])*(X_+(np.interp(ym_,yb_,xb_)+(t5_*.045-t5_**2*1.6)/SC-X_)*w5_)
+for _ in range(60): Y=Y+(A2_@Y/dg2_[:,None]-Y)*(.85*we4_)[:,None]
 for s in 'lr': # 上まぶたの二重の線: 縁から一定の高さに浅く柔らかい溝
     c,r=eyes[s]; dn_=np.linalg.norm(Y-c,axis=1)/r; N=normals(Y,quads); near=np.where((dn_<1.42)&(Y[:,2]>c[2]+r*.25)&(N[:,2]>.24)&(Y[:,1]>c[1]-.012))[0]; an_=np.arctan2((Y[:,0]-c[0])*np.sign(c[0]),Y[:,2]-c[2]); bi=np.linspace(an_[near].min()+.03,an_[near].max()-.02,22); ry=np.array([Y[near[np.abs(an_[near]-a)<.06]][:,1].min() if (np.abs(an_[near]-a)<.06).any() else c[1] for a in bi])
     for _ in range(3): ry[1:-1]=(ry[:-2]+2*ry[1:-1]+ry[2:])/4

@@ -18,8 +18,10 @@ import scipy.sparse as sp_; q_=d['quads']; e_=np.vstack([q_[:,[0,1]],q_[:,[1,2]]
 for _ in range(40): hs=hs+(A_@hs/dg_-hs)*.8*wb_
 hs=hs+(1-hs)*.45*wb_
 sk[:,0]*=.30+.70*hs; np.save('build/ao_skin.npy',sk) # 髪が肌に落とす、生え際のやわらかい影
+cf_=lambda: np.where((h['hlock']['b'][:,:1]>.94)&(h['hlock']['b'][:,1:2]<.47)&(h['hlock']['p'][:,1:2]>1.47),.74,0) # 額と分け目から生え始める細い束は、肌に近いだけで暗く沈めない
 so3=list(occ); O('hlock',h['hlock']['p'],h['hlock']['i']); O('hcore',h['hcore']['p'],h['hcore']['i'])
 for k in h: h[k]['c']=run('o',h[k]['p'],h[k]['n'],.085,40,occ)[:,None]*h[k].pop('dim',1.) # 束の芯は暗く沈める
+h['hlock']['c']=np.maximum(h['hlock']['c'],cf_())
 pickle.dump(h,open('build/hair.pkl','wb'))
 for k,m in dr.items():
     if k not in('cloth','petal','shoe'): m['b']=run('o',m['p'],m['n'],.12,48,so3)[:,None]
