@@ -40,15 +40,18 @@ function track(dt){
  /* 1) 隠して出す：指から見て（＝画面で）箱のうしろへ入り、どちら側から出たか */
  const ho=cat.hold?-1:camHid(FE.p);
  if(ho>=0){if(!T.h||T.h.o!==ho)T.h={o:ho,t:0,c:0,out:0,pre:T.trail};T.h.t+=dt;T.h.out=0;if(EYE_P.hid>.08||!EYE_P.see)T.h.c+=dt;if(!k)T.h=null;T.dg=null;for(const z of T.z)z.n=0}
- else if(T.h){const h=T.h;h.out+=dt;if(cat.hold||!k||!awake())T.h=null;else if(h.out>.09){T.h=null;if(FE.down&&h.t>.28&&h.c>.2){const l=objL(h.o,FE.p),s=FE.p[1]>OBJ[h.o].h+.05&&abs(l[0])<OBJ[h.o].w*.85?0:l[0]<0?-1:1;T.pre[h.o]=h.pre;outcome('hide',h.o,s)}}}
+ else if(T.h){const h=T.h;h.out+=dt;if(cat.hold||!k||!awake())T.h=null;else if(h.out>.09){T.h=null;if(FE.down&&h.t>.28&&h.c>.2){const l=objL(h.o,FE.p),s=FE.p[1]>OBJ[h.o].h+.05&&abs(l[0])<OBJ[h.o].w*.85?0:l[0]<0?-1:1;T.pre[h.o]=h.pre;T.ret=2.4;outcome('hide',h.o,s)}}}
  else if((T.trT=(T.trT||0)-dt)<0){T.trT=.4;T.trail=FE.p.slice()}
  /* 2) 逃がす：構えている間に、羽根が横へ大きくはなれた。行き（逃げ）だけを数える */
  const cr=['crouch','reaim','pounce'].includes(ST);
- if(cr&&FE.down&&held&&!T.h){let g=T.dg;if(!g&&ST==='crouch')g=T.dg={x:FE.p[0],z:FE.p[2],pk:0,t:0,go:0,done:false};
+ T.ret=max(0,(T.ret||0)-dt); // 出した後に 元の所へ戻す動きは、逃げに数えない
+ if(cr&&FE.down&&held&&!T.h&&(T.dg||!T.ret)){let g=T.dg;if(!g&&ST==='crouch')g=T.dg={x:FE.p[0],z:FE.p[2],pk:0,t:0,go:0,done:false};
   if(g&&!g.done){g.t+=dt;if(!g.go){if(FE.spd<.75&&ST!=='pounce'){g.x=FE.p[0];g.z=FE.p[2]}g.s0=abs(g.x-cat.px)>.24?Math.sign(g.x-cat.px):0;if(g.cx===undefined||ST!=='pounce'){g.cx=cat.px;g.cz=cat.pz}
      if(abs(FE.p[0]-g.x)>.62&&FE.spd>1.2){g.go=dt;g.s=Math.sign(FE.p[0]-g.x)}}
-    else{g.go+=dt;if(g.go>.10){g.done=true;T.dx=clamp(abs(FE.p[0]-g.cx),.75,1.15);T.dz=clamp(FE.p[2]-g.cz,.25,.85);outcome('dodge',0,g.s,g.s0)}}}}
+    else{g.go+=dt;if(g.go>.10){g.done=true;T.dx=clamp(abs(FE.p[0]-g.cx),.75,1.15);T.dz=clamp(FE.p[2]-g.cz,.25,.85);T.ret=2.2;outcome('dodge',0,g.s,g.s0)}}}
+  else if(g&&(g.re=(g.re||0)+dt)>.5&&ST!=='pounce')T.dg=null}
  else if(T.dg&&!cr){const g=T.dg;if((g.end=(g.end||0)+dt)>.25||!FE.down)T.dg=null}
+ T.cool=max(0,(T.cool||0)-dt);
  /* 3) 小さく往復：折り返しの数と幅。飛び移り・大ふりは数えない */
  T.quiet=max(0,T.quiet-dt);let sw=false;
  if(FE.down&&held&&!cat.hold&&!petP&&ho<0){T.still=FE.spd<.12?T.still+dt:0;
@@ -57,7 +60,7 @@ function track(dt){
    if(now-z.t>.6)z.n=0;if(z.n>=3){sw=true;T.ax=z.i;T.amp=z.amp;T.sc=[FE.t[0],.17,FE.t[2]];T.sc[z.i*2]=z.c}}
   if(sw)T.place=T.sc.slice()}else T.still=0;
  // 誘いの ちょい揺らし（1.2秒より短い）は数えない。続けるほど濃くなる
- if(sw&&awake()&&dF()<1.08){T.bout=(T.bout||0)+dt;if(T.bout>=(T.nx||1.2)){T.nx=T.bout+1.4;outcome('shut',0,0)}}else if(!sw){T.bout=0;T.nx=1.2}
+ if(sw&&awake()&&dF()<1.08){T.bout=(T.bout||.55)+dt;if(T.bout>=(T.nx||1.2)){T.nx=T.bout+1.4;outcome('shut',0,0)}}else if(!sw){T.bout=0;T.nx=max(best('dodge',0)?.lv||0,best('dodgeR',0)?.lv||0)>=2?3:1.2} // 揺らして誘ってから逃がす子には、揺らしは前ぶれ
  T.swing=sw}
 /* 結果が出た時。雲の予想と くらべる */
 function outcome(k,o,s,s0=0){const cruise=awake()||ST==='pounce';if(!cruise||['idle','nap'].includes(ST)&&k!=='hide')return;
@@ -80,7 +83,7 @@ function foresee(){if(!kid()||cat.hold||petP||['play','pet','startle','gotcha','
  const act=['watch','stalk','crouch','reaim','bat','chase','perch','notice','found'].includes(ST);if(!act)return ST==='guard'||ST==='lost'?MIND.mode==='think'&&MIND.th.k==='hide'?MIND.th:null:null;
  const sh=best('shut',0),d=dF(),dm=max(best('dodge',0)?.lv||0,best('dodgeR',0)?.lv||0);if(sh&&!(dm>=2&&dm>=sh.lv&&(TR.bout||0)<3.4&&ST!=='perch')&&(TR.swing||ST==='perch'||TR.quiet<=0&&sh.lv>=2&&TR.still>.35&&TR.place&&hypot(FE.p[0]-TR.place[0],FE.p[2]-TR.place[2])<.55)&&d<(ST==='perch'?1.6:1.12))return sh;
  const n=objNear(FE.p),hi=best('hide',n.o),nr=hi&&(n.d<.62||TR.pre[n.o]&&hypot(FE.p[0]-TR.pre[n.o][0],FE.p[2]-TR.pre[n.o][2])<.45);
- let dg=null;if(ST==='crouch'||ST==='reaim'||(ST==='watch'||ST==='bat')&&d<1.9&&urge>.35){const x=TR.dg&&!TR.dg.go?TR.dg.x:FE.p[0],s0=abs(x-cat.px)>.24?Math.sign(x-cat.px):0;dg=dodgeBest(s0);if(dg&&s0===dg.s)dg=null;if(TR.dg&&!TR.dg.go&&dg)TR.dg.pv={...dg}}
+ let dg=null;if(ST==='crouch'||ST==='reaim'||(ST==='watch'||ST==='bat'||ST==='stalk')&&d<2.1&&urge>.3){const x=TR.dg&&!TR.dg.go?TR.dg.x:FE.p[0],s0=abs(x-cat.px)>.24?Math.sign(x-cat.px):0;dg=dodgeBest(s0);if(dg&&s0===dg.s)dg=null;if(TR.dg&&!TR.dg.go&&dg)TR.dg.pv={...dg};if(TR.cool>0)dg=null}
  if(nr&&(!dg||hi.lv>=dg.lv))return hi;return dg}
 function mind(dt){const M=MIND;M.t+=dt;M.T+=dt;M.glow=max(0,(M.glow||0)-dt*1.2);M.keep=max(0,(M.keep||0)-dt);let a=0;
  if(M.mode==='hit'){a=1;if(M.t>1.25){M.mode='none';M.a.x=0;M.a.v=0;a=0;const f=M.to;frameSet(f,M.th);spark([f.x,f.y,-2.25],10,1,[1,.86,.42],.7,.10,.9,.1);AU.bell(.05)}}

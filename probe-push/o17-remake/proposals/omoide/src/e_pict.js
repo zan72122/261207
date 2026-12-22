@@ -57,10 +57,10 @@ function scene(k,o,s,t){const p=PIC.put;
  if(k==='hide'){const T=1.9,u=t%T,bx=-s*.30,ou=ease((u-.42)/.20)*(1-ease((u-1.52)/.26)),wob=u<.42?.035*sin(u*34)*ease(u/.1):0;
   p('shade',bx,-.44,1.35);const up=s===0,ex=up?0:s*.96*ou,ey=up?-.12+.60*ou:-.12+.20*sin(PI*clamp(ou,0,1)),sw=ou>.98?.16*sin((u-.6)*13):s*-.35*(ou>0&&ou<1?1:0);
   if(!up)p('shade',bx+ex,-.44,.5,{a:ou});p('fe',bx+ex,ey,.60,{r:sw,a:ou>.02?1:0});p(o?'pouf':'box',bx,-.08+abs(wob)*.5,o?1.22:1.16,{r:wob})}
- else if(k==='dodge'){const T=2.1,u=t%T,go_=ease((u-.72)/.20),fx=-s*.74,x=lerp(fx,s*.76,go_),y=-.20+.34*sin(PI*go_),ap=ease(u/.14)*(1-ease((u-1.86)/.2)),w=u<.72?sin(u*30)*.02:0,look=clamp(x*1.4,-1,1);
+ else if(k==='dodge'){const T=2.1,u=t%T,go_=ease((u-.72)/.20),fx=-s*.74,x=lerp(fx,s*.76,go_),y=-.20+.62*sin(PI*go_),ap=ease(u/.14)*(1-ease((u-1.86)/.2)),w=u<.72?sin(u*30)*.02:0,look=clamp(x*1.4,-1,1);
   p('shade',.06,-.52,1.35);p('cat',.05+w+s*.05*go_,.06,1.22,{fx:s>0?1:0,r:w*1.2-s*.05*go_});const hx=.05+(s>0?1:-1)*.052+w+s*.05*go_;for(const e of[-1,1])p('pup',hx+e*.156+look*.035,.004-.025*(1-abs(look))+(.02*sin(PI*go_)),.134);
-  if(go_>0&&u<1.3)for(let i=1;i<5;i++){const g=ease((u-i*.035-.72)/.20);p('fe',lerp(fx,s*.76,g),-.20+.34*sin(PI*g),.46,{a:.26*(1-i*.18)*(1-ease((u-1)/.25)),r:-s*.5})}
+  if(go_>0&&u<1.3)for(let i=1;i<5;i++){const g=ease((u-i*.035-.72)/.20);p('fe',lerp(fx,s*.76,g),-.20+.62*sin(PI*g),.46,{a:.26*(1-i*.18)*(1-ease((u-1)/.25)),r:-s*.5})}
   p('fe',x,y,.52,{a:ap,r:go_>0&&go_<1?-s*.55:.14*sin(u*11)})}
- else{const f=2.1,a=.46,sx=q=>a*sin(q*TAU*f*.5+.3),x=sx(t),T=2.4,u=t%T,dn=ease((u-1.75)/.10)*(1-ease((u-2.1)/.25)),e=s||1;p('shade',0,-.46,1.3);
+ else{const f=2.1,a=.46,sx=q=>a*sin(q*TAU*f*.5+.3),x=sx(t),T=2.4,u=t%T,dn=ease((u-1.75)/.10)*(1-ease((u-2.1)/.25)),e=s||-1;p('shade',0,-.46,1.3);
   for(let i=5;i>0;i--){const q=sx(t-i*.045);p('fe',q,-.16+.10*abs(q)/a,.56,{a:.30-i*.045,r:-q*.7})}p('fe',x,-.16+.10*abs(x)/a,.64,{r:-x*.8});
   p('paw',e*.62,.46-.36*dn+.03*sin(t*5)*(1-dn),.44,{r:-e*.16})}}

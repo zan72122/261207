@@ -113,7 +113,7 @@ reaim:{in(d){reN++;d.a=aF();AU.step(2)},u(){X.pose='ready';X.gaze=EYE_P.p;X.quic
   if(sT>.10){turnTo(cat.yaw+aF(),11);X.free=[];X.freeK=26;if(u<1)for(const i of[0,1])X.free[i]=[(i?-1:1)*.125,.02+.13*sin(PI*u),.42];X.pit=.13*sin(PI*u)}
   if(sT>.46&&reN<3&&FE.spd>1.7&&dF()>1.6)go('chase');else if(sT>.46&&abs(aF())<.3||sT>.95)go('crouch',{T:sD.T,n:sD.n})}},
 /* ---- 飛びつく ---- */
-pounce:{in(d){const wild=reN>=2||d.to||d.read;reN=0;loopN=chN=0;const tp=d.to||add(FE.p,mul(FE.vs,.16)),a=atan2(tp[0]-cat.px,tp[2]-cat.pz);d.dir=cat.yaw+clamp(angd(a-cat.yaw),wild?-1.45:-.5,wild?1.45:.5);const dist=clamp(hypot(tp[0]-cat.px,tp[2]-cat.pz)-.56,.10,1.55);d.dist=dist;d.H=clamp(max(.20+dist*.17,tp[1]-.42),.2,1.12);d.T=.34+sqrt(d.H)*.36;d.x0=cat.px;d.z0=cat.pz;
+pounce:{in(d){const wild=reN>=2||d.to||d.read;reN=0;loopN=chN=0;const tp=d.to||(d.read&&FE.down?FE.t.slice():add(FE.p,mul(FE.vs,.16))),a=atan2(tp[0]-cat.px,tp[2]-cat.pz);d.dir=cat.yaw+clamp(angd(a-cat.yaw),wild?-1.45:-.5,wild?1.45:.5);const dist=clamp(hypot(tp[0]-cat.px,tp[2]-cat.pz)-.56,.10,1.55);d.dist=dist;d.H=clamp(max(.20+dist*.17,tp[1]-.42),.2,1.12);d.T=.34+sqrt(d.H)*.36;d.x0=cat.px;d.z0=cat.pz;
    d.x1=clamp(cat.px+sin(d.dir)*dist,-2.75,2.75);d.z1=clamp(cat.pz+cos(d.dir)*dist,-1.75,1.45);d.hi=tp[1]>.6},
   u(dt){const L=.10,A=sD.to&&hypot(FE.p[0]-sD.to[0],FE.p[2]-sD.to[2])>.6?sD.to:FE.p;X.gaze=A;X.quickHead=1;X.pup=.53;X.up=1.15;X.lo=1.05;X.earF=.6;X.tW=.05;X.yawT=sD.dir;X.rate=7;
    if(sT<L){X.pose='run';X.pit=.10;X.spK=2.4;return}
@@ -233,7 +233,7 @@ function brain(dt){
 function feather(dt){FE.idle+=dt;
  if(!FE.down){// だれもさわっていない時も、羽根はふわふわ。ときどき自分で動いて誘う
   if(FE.demo>0){FE.demo-=dt;const t=FE.demoT+=dt,q=FE.q;let x=q[0]+sin(t*1.7)*.62,z=q[1]+cos(t*1.15)*.30,y=FH+.10+.10*abs(sin(t*3.1));if(t>3.6)x=q[0]+.5*sin(3.6*1.7)+(t-3.6)*.12;if(t>4.2){x=q[0]+.20;z=q[1]+.05;y=.22+.05*sin(t*5)}FE.t=[x,y,z];if(FE.demo<=0)FE.rest=[clamp(FE.p[0],-2.2,2.2),.62,FE.p[2]]}
-  else{const r=FE.rest||(FE.rest=[1.25,.62,.75]);if(FE.idle>1.4&&!cat.hold){r[1]+=(.80-r[1])*min(1,dt*.8);const dx=r[0]-cat.px,dz=r[2]-cat.pz,d=hypot(dx,dz)||1;if(d<1.65){const sx=cat.px>0?-1:1;r[0]=clamp(r[0]+(dx/d*.4+sx*.6)*dt*.45,-2.2,2.2);r[2]=clamp(r[2]+dz/d*dt*.2,-1,1.3)}}FE.t=[r[0]+.10*sin(now*.8),r[1]+.05*sin(now*1.5),r[2]+.05*sin(now*.6)];
+  else{const r=FE.rest||(FE.rest=[1.25,.62,.75]);if(FE.idle>1.4&&!cat.hold){r[1]+=(.80-r[1])*min(1,dt*.8);const dx=r[0]-cat.px,dz=r[2]-cat.pz,d=hypot(dx,dz)||1;if(d<1.65){const sx=cat.px>0?-1:1;r[0]=clamp(r[0]+(dx/d*.4+sx*.6)*dt*.45,-2.2,2.2);r[2]=clamp(r[2]+dz/d*dt*.2,-1,1.3)}r[0]+=(clamp(r[0],camS.t[0]-1.15,camS.t[0]+1.15)-r[0])*min(1,dt*1.5);r[2]+=(min(r[2],.65)-r[2])*min(1,dt)}FE.t=[r[0]+.10*sin(now*.8),r[1]+.05*sin(now*1.5),r[2]+.05*sin(now*.6)];
    if(FE.idle>FE.next&&!cat.hold&&ST==='idle'){FE.demo=6.5;FE.demoT=0;FE.next=FE.idle+rnd(26,34);const s=cat.px>.2?-1:cat.px<-.2?1:rnd()<.5?1:-1;FE.q=[clamp(cat.px+s*1.15,-2,2),clamp(cat.pz+.55,.2,1)]}}}
  let tg=FE.t,k=FE.down?190:26,dmp=FE.down?25:8.5;
  if(cat.hold&&rig){const f=[sin(cat.yaw),0,cos(cat.yaw)];tg=cat.hold==='mouth'?add(add(mp(rig.hm,[0,-.15,.25]),[0,-.17,0]),cat.sg||[0,0,0]):cat.hold==='local'?mp(rig.RR,cat.lh||[0,-.12,.36]):add(cat.pawW,[f[0]*.05,.03,f[2]*.05]);if(FE.down&&!paying()){const pu=sub(FE.t,tg),l=len(pu);if(l>.1)tg=add(tg,mul(pu,min(.07,l*.05)/l))}k=900;dmp=60}

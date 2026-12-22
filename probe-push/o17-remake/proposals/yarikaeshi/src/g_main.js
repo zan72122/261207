@@ -29,7 +29,8 @@ const dust=Array.from({length:46},()=>[rnd(-3.5,3.5),rnd(.2,3),rnd(-2,2.4),rnd(T
 let Q={dpr:1,sh:22,ft:16,n:0,cool:0};
 function resize(){const w=innerWidth,h=innerHeight,d=min(window.devicePixelRatio||1,Q.dpr);camS.W=w;camS.H=h;camS.asp=w/h;cv.width=max(2,Math.round(w*d));cv.height=max(2,Math.round(h*d));camS.px=cv.height;camS.f=camS.asp>1.2?.62:2*Math.atan(Math.tan(.31)*1.25/camS.asp)}
 Q.dpr=1.6;addEventListener('resize',resize);resize();
-function camUpd(dt){const calm=!FE.down&&['idle','nap','pet'].includes(ST),pl=['play','joy','pet'].includes(ST);camS.d.t=calm?4.25:pl?4.2:5.05;camS.x.t=clamp(cat.px*(calm||pl?.75:.50),-1.4,1.4);camS.y.t=calm||pl?.80:1.02;if(ST==='ambush'||ST==='mHide'||ST==='lost')camS.x.t=clamp(cat.px*.80,-1.4,1.4);if(ST==='got')camS.d.t=4.5;if(FE.down&&!pl){camS.d.t=5.05}
+function camUpd(dt){const calm=!FE.down&&['idle','nap','pet'].includes(ST),pl=['play','joy','pet'].includes(ST);camS.d.t=calm?4.25:pl?4.2:5.05;camS.x.t=clamp(cat.px*(calm||pl?.75:.50),-1.4,1.4);camS.y.t=calm||pl?.80:1.02;if(ST==='ambush'||ST==='mHide'||ST==='lost')camS.x.t=clamp(cat.px*.80,-1.4,1.4);if(REC.hid&&FE.down){const h=REC.hid;h.cx=h.cx??camS.x.x;camS.x.t=clamp(camS.x.t,h.cx-.32,h.cx+.32)} // かくしている間に部屋が流れて、指の下から箱が ずれないように
+ if(ST==='got')camS.d.t=4.5;if(FE.down&&!pl){camS.d.t=5.05}
  const n=max(1,floor(dt/.02));for(let i=0;i<n;i++)for(const s of[camS.d,camS.x,camS.y])s.u(dt/n);
  const x=camS.x.x+.03*sin(now*.23),d=camS.d.x;camS.t=[x,camS.y.x,-.05+(d<5?(5-d)*.4*cat.pz:0)];camS.p=[x*.82,camS.y.x-.22+.27*d+.02*sin(now*.31),d];camS.vp=mm(persp(camS.f,camS.asp,.3,40),look(camS.p,camS.t,[0,1,0]))}
 function yarn(dt){const f=[...feet.map((q,i)=>rig?[rig.toes[i][0],rig.toes[i][2]]:[9,9]),[cat.headW[0],cat.headW[1]<.5?cat.headW[2]:99],[cat.px,cat.pz],FE.p[1]<.4&&!cat.hold?[FE.p[0],FE.p[2]]:[99,99]];f.forEach((q,i)=>{const r=i===5?.38:i===4?.36:.2,dx=YA.p[0]-q[0],dz=YA.p[2]-q[1],d=hypot(dx,dz)||.01;if(d<r){YA.v[0]+=dx/d*(r-d)*(i===6?9:22)*dt*8;YA.v[1]+=dz/d*(r-d)*(i===6?9:22)*dt*8}});
@@ -86,9 +87,9 @@ function render(){
 /* 役が入れかわっている間の合図：指先はやわらかく光り、羽根には光の輪があつまる。さわっていない時は、光が羽根まで動いて「さわってみて」 */
 const atPx=(x,y,d)=>add(camS.p,mul(rayAt(x,y),d));
 function hints(pt){const a=sst(.3,.9,PB),C=[1,.86,.55],w=.5+.5*sin(now*5);
- pt(FE.p,.95,[1,.80,.45],(.16+.12*w)*a,0,0);if(ST!=='sign'&&ST!=='give'&&!blocked(camS.p,FE.p)&&!cat.air){const k=(now*.8)%1,q=project(FE.p);pt(atPx(q[0],q[1],2.4),lerp(.40,.20,sst(0,1,k)),[1,.90,.60],.42*sin(PI*k)*a,4,0)}
+ pt(FE.p,.95,[1,.80,.45],(.16+.12*w)*a,0,0);if(catchable()){const k=(now*.8)%1,q=project(FE.p);pt(atPx(q[0],q[1],2.4),lerp(.40,.20,sst(0,1,k)),[1,.90,.60],.42*sin(PI*k)*a,4,0)}
  if(FL>.02&&fin){const q=atPx(fin[0],fin[1],2.3);pt(q,.34,C,.50*FL,0,0);pt(q,.13,[1,1,.92],.85*FL,0,0);pt(q,.15+.012*w,[1,.97,.8],.80*FL,4,0);for(let i=0;i<3;i++){const b=now*2.2+i*TAU/3;pt(atPx(fin[0]+cos(b)*camS.H*.055,fin[1]+sin(b)*camS.H*.055,2.3),.045,[1,.9,.6],.75*FL,1,b)}}
- else if(!FE.down&&PAY.indexOf(ST)>0&&noInput>.9){const k=(now%1.9)/1.9,q=project(FE.p),m=sst(0,.5,k),p=[q[0]+lerp(camS.H*.14,0,m),q[1]+lerp(camS.H*.24,0,m)],v=sst(0,.1,k)*sst(.95,.75,k)*a,t=atPx(p[0],p[1],2.3);pt(t,.26,C,.45*v,0,0);pt(t,.10,[1,1,.92],.85*v,0,0);pt(t,.13*(1-.25*sst(.5,.56,k)*sst(.7,.62,k)),[1,.97,.8],.8*v,4,0)}}
+ else if(!FE.down&&catchable()&&noInput>.5){const k=((sD.pt+.2)%1.6)/1.6,q=project(FE.p),m=sst(0,.5,k),p=[q[0]+lerp(camS.H*.14,0,m),q[1]+lerp(camS.H*.24,0,m)],v=sst(0,.1,k)*sst(.95,.75,k)*a,t=atPx(p[0],p[1],2.3);pt(t,.26,C,.45*v,0,0);pt(t,.10,[1,1,.92],.85*v,0,0);pt(t,.13*(1-.25*sst(.5,.56,k)*sst(.7,.62,k)),[1,.97,.8],.8*v,4,0)}}
 /* ============ 入力（タップとドラッグだけ） ============ */
 let pid=null;const lift=()=>camS.H*.055;
 function onCat(x,y){const h=project(cat.headW),b=project([cat.px,.25+cat.py,cat.pz]),r=camS.H*.5/Math.tan(camS.f/2);return hypot(x-h[0],y-h[1])<r*.31/h[2]||hypot((x-b[0])*.8,y-b[1])<r*.32/b[2]}

@@ -40,7 +40,7 @@ function particles(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=
  if(petals>0&&(petals-=dt)>0&&Math.random()<dt*26)parts.push({p:[rnd(-3,3),3.2,rnd(-1.6,1.6)],v:[0,-.5,0],k:3,c:[[1,.72,.80],[1,.88,.66],[.80,.88,1]][(Math.random()*3)|0],s:rnd(.07,.12),l:4.5,t:0,r:rnd(TAU),w:rnd(-2,2),g:.75})}
 let petals=0,lit=0;const bulb=new Float32Array(8);
 const BC=[[1,.45,.55],[1,.72,.32],[1,.92,.45],[.55,.92,.55],[.45,.82,1],[.62,.62,1],[.86,.58,1],[1,.62,.82]];
-function simulate(dt){if(FE.down&&fin&&pid!==null&&(fin!==finL||!HID.o)){finL=fin;FE.t=toWorld(fin[0],fin[1]-lift())} // カメラが動いても羽根は指についてくる（物の裏で指が止まっている間は、勝手に出てこない）
+function simulate(dt){finStill=fin!==finL?0:finStill+dt;if(FE.down&&fin&&pid!==null&&(fin!==finL||!HID.o)){finL=fin;FE.t=toWorld(fin[0],fin[1]-lift())} // カメラが動いても羽根は指についてくる（物の裏で指が止まっている間は、勝手に出てこない）
  const n=max(1,Math.ceil(dt/.0125));for(let i=0;i<n;i++){feather(dt/n);brain(dt/n);yarn(dt/n)}particles(dt);camUpd(dt);
  if(won!==lit){lit=won;if(lit%8===0)petals=6}const on=lit===0?0:((lit-1)%8)+1;for(let i=0;i<8;i++)bulb[i]+=((i<on?1:0)-bulb[i])*min(1,dt*4);
  if(noInput>40&&ST==='nap'){}}
