@@ -2,6 +2,7 @@
 #![allow(clippy::needless_range_loop, clippy::too_many_arguments, clippy::type_complexity)]
 mod bvh;
 mod bvh_ray;
+mod cache;
 mod color;
 mod math;
 mod mesh;
@@ -12,6 +13,7 @@ mod render;
 mod rng;
 mod sdf;
 mod simd;
+mod stage;
 
 /// 素朴な引数読み: --名前 値
 pub struct Args(Vec<String>);
@@ -32,6 +34,7 @@ fn main() {
     let args = Args(a);
     match cmd.as_str() {
         "preview" => preview::run(&args),
+        "render" => stage::run(&args),
         _ => eprintln!("使い方: icepalace preview --part head|... [--w 800 --h 1000 --spp 16 --yaw 0]"),
     }
 }

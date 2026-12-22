@@ -107,6 +107,38 @@ pub fn run(a: &Args) {
             studio(&mut s, v3(0.0, e.y - 0.02, e.z - 0.04), 0.5);
             shoot(&mut s, a, c, a.num("r", r), &out);
         }
+        // 造形だけを見る粘土表示
+        "unicorn" | "swan" | "pedestal" | "column" | "rib" | "tracery" | "plinth" | "chandelier" => {
+            let cell: f32 = a.num("cell", 0.008);
+            let t = Instant::now();
+            let m = match part.as_str() {
+                "unicorn" => model::unicorn::build(cell),
+                "swan" => model::props::swan(cell),
+                "pedestal" => model::props::pedestal(cell),
+                "column" => model::hall::column(cell),
+                "rib" => model::hall::rib(cell),
+                "tracery" => model::hall::tracery(cell),
+                "plinth" => model::props::plinth(cell),
+                _ => {
+                    let c = model::props::chandelier();
+                    let mut m = c.ice;
+                    m.append(&c.candle);
+                    for (k, x) in &c.gem_x {
+                        m.append(&c.gems[*k].clone().transformed(x));
+                    }
+                    m
+                }
+            };
+            let b = m.bounds();
+            eprintln!("{part}: {:.1}s 三角形 {} {:?}", t.elapsed().as_secs_f32(), m.tri.len(), b);
+            let k = clay(&mut s);
+            s.add_mesh("part", m, &[k]);
+            let mid = (b.lo + b.hi) * 0.5;
+            let c = v3(a.num("cx", mid.x), a.num("cy", mid.y), a.num("cz", mid.z));
+            let r = a.num("r", (b.hi - b.lo).len() * 0.45);
+            studio(&mut s, c, r);
+            shoot(&mut s, a, c, r, &out);
+        }
         p => panic!("部品 {p} は未定義"),
     }
 }
