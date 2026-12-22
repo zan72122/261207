@@ -281,6 +281,7 @@ class Dough {
         L.sort((p, r) => pr[p] - pr[r]);
         for (let j = 0; j < m; j++) { const i = L[j], t = Q[((j + 0.5) / m * 512) | 0] * (b.R - 3) , d = clamp((t - pr[i]) * b.kc, -520, 520) * 2 * (1 - keep) / K; rx[i] += d * cx; ry[i] += d * cy; const f = t - pr[i]; err += f * f; }
       }
+      if (b.suck) { const ux = clamp((b.suck.x - b.x) * 9, -420, 420) * 0.5, uy = clamp((b.suck.y - b.y) * 9, -420, 420) * 0.5; for (const i of L) { rx[i] += ux; ry[i] += uy; } }   // 窯の口へ吸いよせられる
       b.err += (Math.sqrt(err / (m * K)) / b.R - b.err) * 0.2;       // 円からのずれ（0 = まんまる）
     });
   }
@@ -505,7 +506,7 @@ class Dough {
         if (e > yl) L += (e - yl) * 0.16; else if (e < -yl) L += (e + yl) * 0.16;
         L += (D0 - L) * 0.012;
         adjL[a] = clamp(L, D0 * 0.75, D0 * 1.7);
-        if (r > D0 * (this.neck[i] > 0 ? 1.68 : 2.05 - 0.5 * sf) && i < j) { this.unlink(i, j); a--; }
+        if (r > D0 * (bb && bb.suck ? 3 : this.neck[i] > 0 ? 1.68 : 2.05 - 0.5 * sf) && i < j) { this.unlink(i, j); a--; }
       }
     }
     // 新しいリンク／別の生地どうしの接触
@@ -521,7 +522,7 @@ class Dough {
       }
     }
     for (const [k, t] of touch) {
-      const A = this.byId.get(t.a), B = this.byId.get(t.b); if (!A || !B) continue;
+      const A = this.byId.get(t.a), B = this.byId.get(t.b); if (!A || !B || ((A.suck || B.suck) && A.n >= CRUMB && B.n >= CRUMB)) continue;
       const nm = this.noMerge.get(k); if (nm && nm > this.time) continue;
       const crumb = A.n < CRUMB || B.n < CRUMB;
       const press = (this.contact.get(k) || 0) + 1 / 60 * (1 + t.rel / 120);
@@ -613,8 +614,8 @@ class Dough {
       const t = (b.a + b.c) || 1; b.d1 = (b.a - b.c) / t; b.d2 = 2 * b.b / t;
       const an = Math.min(Math.hypot(b.d1, b.d2), 0.995); b.elong = Math.sqrt((1 + an) / (1 - an));
       b.ang = 0.5 * Math.atan2(b.d2, b.d1);
-      const ro = Math.min(b.round, 1.5); b.soft = b.grabbed ? 0 : clamp(ro * 1.6, 0, 1) * (b.elong > 1.12 || b.round > 0.4 ? 1 : 0);
-      b.kc = b.grabbed ? 0 : 0.07 + 7 * ro;
+      const ro = Math.min(b.round, 1.5); b.soft = b.suck ? 1 : b.grabbed ? 0 : clamp(ro * 1.6, 0, 1) * (b.elong > 1.12 || b.round > 0.4 ? 1 : 0);
+      b.kc = b.suck ? 15 : b.grabbed ? 0 : 0.07 + 7 * ro;
       if (b.n < CRUMB) {
         let bd = 1e9, h = -1;
         for (let i = 0; i < n; i++) if (bl[this.bi[i]] !== b && bl[this.bi[i]].n >= CRUMB) { const d = Math.hypot(x[i] - b.x, y[i] - b.y); if (d < bd) { bd = d; h = i; } }

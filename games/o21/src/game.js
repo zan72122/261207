@@ -151,15 +151,19 @@ class Game {
   discRec(n, c1, c2) { const G = 64, R = Math.sqrt(n * A0 / Math.PI), L = (R + 30) * 1.16, cell = 2 * L / G, S = new Float32Array(G * G), W = new Float32Array(G * G * 4); for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { const X = (x + .5) * cell - L, Y = (y + .5) * cell - L, o = y * G + x, d = (R - Math.hypot(X, Y)) / CELL; S[o] = clamp(1 + d * 0.62, 0, 2.6); if (S[o] > 0) { const c = c2 && Math.sin(X * 0.045 + Y * 0.03 + Math.sin(Y * 0.05) * 1.6) > 0.25 ? c2 : c1; for (let k = 0; k < 3; k++) W[o * 4 + k] = c[k]; W[o * 4 + 3] = 1; } } const r = this.finishRec(G, L, S, W); r.face = { x: 0, y: -4, h: 38, r: 30 }; return r; }
   topUV(i) { const x = i % 6, y = i / 6 | 0; return [x * 192 / 1152, 1 - (y + 1) * 192 / 1664, (x + 1) * 192 / 1152, 1 - y * 192 / 1664]; }
   chickUV(d, p) { return [d * 224 / 1152, 1 - (768 + (p + 1) * 224) / 1664, (d + 1) * 224 / 1152, 1 - (768 + p * 224) / 1664]; }
+  suckOven(b) {                      // 窯の前では、のびきった生地がまるく縮んでから ぴょんと入る
+    b.suck = { x: OVEN.x, y: 268 - Math.min(b.R, 95), t: 0 }; this.snd.slurp();
+    for (const [id, P] of this.ptr) if (P.kind === 'dough') { const g = this.D.grabs.find(q => q.pid === id); if (g && g.blob === b.id) { P.kind = 'done'; this.snd.endStretch(id); this.D.release(id); } }
+  }
   feedOven(b) {
     const rec = this.makeRec(b); rec.slot = this.allocSlot(); rec.x0 = b.x; rec.y0 = b.y; rec.t = 0; rec.st = 'in'; rec.bake = 0; rec.seed = this.rng(); rec.pos = this.oven.length % 3;
     for (const [id, P] of this.ptr) if (P.kind === 'dough') { const g = this.D.grabs.find(q => q.pid === id); if (g && g.blob === b.id) { P.kind = 'done'; this.snd.endStretch(id); } }
-    this.D.remove(b.id); this.F.onRemove(this.D); this.R.capture(rec, 0, 1, this.L); this.oven.push(rec); this.snd.slurp(); this.dropT = Math.max(this.dropT, 0.9); const s = this.toScreen(OVEN.x, OVEN.y, 60); this.burst(s.x, s.y, 12, [1, .7, .3], 140);
+    this.D.remove(b.id); this.F.onRemove(this.D); this.R.capture(rec, 0, 1, this.L); this.oven.push(rec); if (!b.suck) this.snd.slurp(); this.dropT = Math.max(this.dropT, 0.9); const s = this.toScreen(OVEN.x, OVEN.y, 60); this.burst(s.x, s.y, 12, [1, .7, .3], 140);
   }
   updOven(dt) {
     const D = this.D;
-    for (const g of [...D.grabs]) { const P = this.ptr.get(g.pid); const b = D.byId.get(g.blob); if (!b || !P) continue; const near = P.wantOven ? 1 : 0; b.glow = (b.glow || 0) + (near - (b.glow || 0)) * Math.min(1, dt * 9); if (near && b.n >= CRUMB) { P.ov = (P.ov || 0) + dt; if (P.ov > 0.10 && this.oven.length < 4) { this.feedOven(b); return; } } else P.ov = 0; }
-    for (const b of D.blobs) if (!b.grabbed) b.glow = (b.glow || 0) * 0.9;
+    for (const g of [...D.grabs]) { const P = this.ptr.get(g.pid); const b = D.byId.get(g.blob); if (!b || !P) continue; const near = P.wantOven ? 1 : 0; b.glow = (b.glow || 0) + (near - (b.glow || 0)) * Math.min(1, dt * 9); if (near && b.n >= CRUMB) { P.ov = (P.ov || 0) + dt; if (P.ov > 0.10 && this.oven.length + D.blobs.filter(q => q.suck).length < 4 && !b.suck) this.suckOven(b); } else P.ov = 0; }
+    for (const b of [...D.blobs]) { if (b.suck) { b.suck.t += dt; b.glow = Math.min(1, (b.glow || 0) + dt * 6); if (b.n >= CRUMB && b.suck.t > 0.16 && ((b.err < 0.14 && b.elong < 1.6) || b.suck.t > 0.9)) this.feedOven(b); } else if (!b.grabbed) b.glow = (b.glow || 0) * 0.9; }
     let baking = 0;
     this.oven.forEach((r, i) => {
       r.t += dt; r.px = r.px === undefined ? 0 : r.px; const n = this.oven.length, tx = (i - (n - 1) / 2) * (n > 1 ? 62 : 0); r.px += (tx - r.px) * Math.min(1, dt * 6);
@@ -266,7 +270,7 @@ class Game {
   drawTop(t) {
     const R = this.R; let h = 0; if (t.blob) h = this.F.height(t.x, t.y); const z = t.blob ? h + t.r * 0.30 : t.z + t.r * 0.62, p = project(t.x, t.y, z), k = 1.42 * t.r * p.s * (1 + 0.22 * Math.sin((t.pop || 0) * Math.PI) + (t.held ? 0.18 : 0));
     const g = project(t.x, t.y, 0); if (!t.blob) R.add(g.u + 0.004, g.v - 0.002, t.r * 1.25 * g.s, t.r * 0.75 * g.s, 4, { a: 0.42 * clamp(1 - t.z / 130, 0.2, 1), x: t.x, y: t.y, mask: t.held || t.arc ? 0 : 1 });
-    R.add(p.u, p.v, k, k, 0, { uv: this.topUV(t.vi), flip: t.flip, rot: t.tilt * 0.5 + (t.blob ? 0 : Math.sin(t.rot) * 0.4), sink: t.blob ? 0.34 * t.sink : 0, x: t.x, y: t.y, mask: t.held || t.arc ? 0 : 1 });
+    R.add(p.u, p.v, k, k, 0, { uv: this.topUV(t.vi), flip: t.flip, rot: t.tilt * 0.5 + (t.blob ? 0 : Math.sin(t.rot) * 0.4), sink: t.blob ? 0.34 * t.sink : 0, x: t.x, y: t.y, mask: t.held || t.arc ? 0 : t.blob || t.fly > 0 ? 1 : 1.2 });
   }
   faceAt(u, v, r, o) { this.R.add(u, v, r * 1.25 * (o.sx || 1), r * 1.08 * (o.sy || 1), 2, { a: o.a === undefined ? 1 : o.a, p: [o.bl || 0, o.mo || 0, o.lx || 0, o.ly || 0], x: o.x || 0, y: o.y || 0, light: o.light || 0, mask: o.mask || 0, rot: o.rot || 0 }); }
   drawFace(t) { const h = this.F.height(t.x, t.y); if (h < 2) return; const p = project(t.x, t.y, h), g = t.grow < 1 ? 1 + 0.25 * Math.sin(t.grow * Math.PI) : 1; this.faceAt(p.u, p.v, (t.fr || 20) * p.s * Math.max(0.01, t.grow * g), { sx: t.sx, sy: t.sy, bl: t.bl, mo: t.mo, lx: t.lx, ly: t.ly, x: t.x, y: t.y, mask: 1 }); }
@@ -290,7 +294,7 @@ class Game {
     const w = Math.sin(r.t * 10) * 0.015 * (1 - r.bake); this.putBread(r, g.u, g.v, k, { shade: 0.7, sx: 1 + w, sy: 1 - w, light: 2, mask: 2, bl: r.t < .6 ? 0 : 1, mo: r.bake > .3 ? 0.14 + 0.05 * Math.sin(r.t * 4) : 0, add: 0.03 + 0.03 * Math.sin(this.time * 9) });
   }
   drawFall(f, flush) { flush(f.slot >> 6); const t = f.t / 0.72, z = 900 * (1 - t * t), p = project(f.x, f.y, z), g = project(f.x, f.y, 0); this.R.add(g.u + .004, g.v, 95 * g.s * (0.5 + 0.5 * t), 62 * g.s * (0.5 + .5 * t), 4, { a: 0.55 * t, x: f.x, y: f.y }); this.putBread(f, p.u, p.v + f.bot * p.s, p.s, { sx: 1 - 0.10 * t, sy: 1 + 0.16 * t, light: 0, x: f.x, y: f.y, mo: 0.8 }); }
-  drawChick() { const c = this.chick, R = this.R, p = project(c.x, c.y, c.z), g = project(c.x, c.y, 0), a = Math.atan2(Math.sin(c.a), Math.cos(c.a)), d = Math.min(4, Math.round(Math.abs(a) / (Math.PI / 4))), h = 1.5 * 47 * p.s, br = 1 + 0.02 * Math.sin(this.time * 3); R.add(g.u + 0.003, g.v, 40 * g.s, 23 * g.s, 4, { a: 0.5 - c.z * 0.006, x: c.x, y: c.y, mask: 1 }); R.add(p.u, p.v + h * 0.51, h / br, h * br, 0, { uv: this.chickUV(d, c.pose), flip: a < 0, col: [1.10, 0.86, 1.0], p: [.02, .012, .02, 0], x: c.x, y: c.y, mask: 1 }); }
+  drawChick() { const c = this.chick, R = this.R, p = project(c.x, c.y, c.z), g = project(c.x, c.y, 0), a = Math.atan2(Math.sin(c.a), Math.cos(c.a)), d = Math.min(4, Math.round(Math.abs(a) / (Math.PI / 4))), h = 1.5 * 47 * p.s, br = 1 + 0.02 * Math.sin(this.time * 3); R.add(g.u + 0.003, g.v, 40 * g.s, 23 * g.s, 4, { a: 0.5 - c.z * 0.006, x: c.x, y: c.y, mask: 1 }); R.add(p.u, p.v + h * 0.51, h / br, h * br, 0, { uv: this.chickUV(d, c.pose), flip: a < 0, col: [1.10, 0.86, 1.0], p: [.02, .012, .02, 0], x: c.x, y: c.y, mask: c.z > 24 ? 1 : 1.2 }); }
   /* ---------- くり返し ---------- */
   frame(ts) {
     requestAnimationFrame(t => this.frame(t)); if (this.manual) return; if (!this.last) this.last = ts; let dt = Math.min(0.1, (ts - this.last) / 1000); this.last = ts; this.tickFrame(dt);

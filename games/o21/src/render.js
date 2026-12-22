@@ -125,10 +125,10 @@ void main(){
     vec2 mid=dom(P.xy-d.xy/-d.z*26.); float oc=max(texture(uOC,mid).g,texture(uOC,q0).g);
     if(oc>.0015){
       vec3 a=P-d*(60./-d.z); vec3 st=(P-a)/22.; vec3 p=a; float g0=p.z-H(p.xy), best=1e3; vec3 bp=p; bool hit=false;
-      for(int i=0;i<22;i++){ vec3 n=p+st; float g=n.z-H(n.xy); if(g<0.){ hit=true; vec3 lo=p, hi=n; for(int k=0;k<5;k++){ vec3 m=(lo+hi)*.5; if(m.z-H(m.xy)<0.) hi=m; else lo=m; } p=hi; break; }
-        if(g<best && H(n.xy)>1.){ best=g; bp=n; } p=n; g0=g; }
+      for(int i=0;i<22;i++){ vec3 n=p+st; float hn=H(n.xy), g=n.z-hn; if(g<0.&&hn>.05){ hit=true; vec3 lo=p, hi=n; for(int k=0;k<5;k++){ vec3 m=(lo+hi)*.5; if(m.z-H(m.xy)<0.) hi=m; else lo=m; } p=hi; break; }
+        if(g<best && hn>1.){ best=g; bp=n; } p=n; }
       float al=1.;
-      if(!hit){ for(int k=0;k<3;k++){ vec3 s=st*(.5/float(1<<k)); vec3 a1=bp-s,b1=bp+s; float ga=a1.z-H(a1.xy), gb=b1.z-H(b1.xy); if(ga<best&&H(a1.xy)>1.){best=ga;bp=a1;} if(gb<best&&H(b1.xy)>1.){best=gb;bp=b1;} } al=1.-smoothstep(0.,uPx*1.6,best); p=bp; }
+      if(!hit&&best<12.){ for(int k=0;k<7;k++){ vec3 s=st*(.5/float(1<<k)); vec3 a1=bp-s,b1=bp+s; float ga=a1.z-H(a1.xy), gb=b1.z-H(b1.xy); if(ga<best&&H(a1.xy)>1.){best=ga;bp=a1;} if(gb<best&&H(b1.xy)>1.){best=gb;bp=b1;} } al=1.-smoothstep(0.,uPx*1.6,best); p=bp; } else if(!hit){ al=0.; p=bp; }
       { // 手前の縁：台との境目を なめらかに
         vec2 ex=vec2(1.6,0.); float s0=texture(uHT,q0).g; vec2 gs=vec2(texture(uHT,dom(P.xy+ex.xy)).g-texture(uHT,dom(P.xy-ex.xy)).g,texture(uHT,dom(P.xy+ex.yx)).g-texture(uHT,dom(P.xy-ex.yx)).g)/3.2; float cs=sat((s0-1.)/(length(gs)*uPx*1.3+1e-4)+.5);
         if(hit) al=mix(cs,1.,smoothstep(2.,9.,p.z)); else if(cs>al&&best<9.){ al=cs; p=P; } }
@@ -136,7 +136,10 @@ void main(){
         vec4 ht=texture(uHT,dom(p.xy)); 
         vec2 e=vec2(2.6,0.); vec2 gr=vec2(H(p.xy+e.xy)-H(p.xy-e.xy),H(p.xy+e.yx)-H(p.xy-e.yx))/(2.*e.x);
         vec2 e2=vec2(7.,0.); vec2 gr2=vec2(H(p.xy+e2.xy)-H(p.xy-e2.xy),H(p.xy+e2.yx)-H(p.xy-e2.yx))/(2.*e2.x);
-        gr=mix(gr,gr2,.45); vec3 N=normalize(vec3(-gr*1.15,1.)); vec3 V=-d; if(dot(N,V)<.02) N=normalize(N+V*(.02-dot(N,V)+.05));
+        gr=mix(gr,gr2,.45);
+        { // 側面は、なめらかな輪郭の場から向きを決める（格子の縞を出さない）
+          vec2 e3=vec2(3.,0.); vec2 gS=vec2(texture(uHT,dom(p.xy+e3.xy)).g-texture(uHT,dom(p.xy-e3.xy)).g,texture(uHT,dom(p.xy+e3.yx)).g-texture(uHT,dom(p.xy-e3.yx)).g)/6.; float gl=length(gS);
+          if(gl>.004){ vec2 gd=gS/gl; float Hm=max(H(p.xy+gd*9.),p.z+.01), q=clamp(p.z/Hm,.10,1.); gr=mix(gr,gd*min(Hm*sqrt(1.-q*q)/q*gl/.55,7.),smoothstep(.985,.86,q)*.9); } } vec3 N=normalize(vec3(-gr*1.15,1.)); vec3 V=-d; if(dot(N,V)<.02) N=normalize(N+V*(.02-dot(N,V)+.05));
         vec3 alb=texture(uB,dom(p.xy)).rgb; alb=toLin(alb);
         vec3 E=irr(0,p.xy)*uWd; float lum=dot(irr(0,p.xy),vec3(.33)); float sv=smoothstep(.42,.86,lum); vec3 Esky=min(E,vec3(.40,.42,.47)*uWd), Esun=max(E-Esky,vec3(0.))*sv;
         vec3 Lf=normalize(vec3(vec2(385.,322.)-p.xy,40.));
@@ -172,7 +175,7 @@ float H(vec2 p){ vec2 q=p/(2.*uL)+.5; if(any(lessThan(q,vec2(.01)))||any(greater
 void main(){ vec2 s=(vUv*2.-1.)*uL; vec3 V=vec3(0.,-CB,SB);          // 45°から見る
   // 視線：s.y = y*SB + z*CB
   vec3 a=vec3(s.x,(s.y-80.*CB)/SB,80.), b=vec3(s.x,s.y/SB,0.); vec3 st=(b-a)/34., p=a; bool hit=false; float best=1e3; vec3 bp=p;
-  for(int i=0;i<34;i++){ vec3 n=p+st; float g=n.z-H(n.xy); if(g<0.){ hit=true; vec3 lo=p,hi=n; for(int k=0;k<5;k++){ vec3 m=(lo+hi)*.5; if(m.z-H(m.xy)<0.) hi=m; else lo=m; } p=hi; break; } if(g<best&&H(n.xy)>1.){best=g;bp=n;} p=n; }
+  for(int i=0;i<34;i++){ vec3 n=p+st; float hn=H(n.xy), g=n.z-hn; if(g<0.&&hn>.05){ hit=true; vec3 lo=p,hi=n; for(int k=0;k<5;k++){ vec3 m=(lo+hi)*.5; if(m.z-H(m.xy)<0.) hi=m; else lo=m; } p=hi; break; } if(g<best&&hn>1.){best=g;bp=n;} p=n; }
   float px=2.*uL/256.; float al=1.; if(!hit){ al=1.-smoothstep(0.,px*1.8,best); p=bp; } if(al<.01){ o=vec4(0.); return; }
   float e=3.; vec2 gr=vec2(H(p.xy+vec2(e,0))-H(p.xy-vec2(e,0)),H(p.xy+vec2(0,e))-H(p.xy-vec2(0,e)))/(2.*e); vec3 N=normalize(vec3(-gr,1.)); if(dot(N,V)<.02) N=normalize(N+V*.1);
   vec3 alb=toLin(bsp(uC,p.xy/(2.*uL)+.5,vec2(uSz)).rgb/max(bsp(uC,p.xy/(2.*uL)+.5,vec2(uSz)).a,.05));
@@ -189,7 +192,7 @@ void main(){ float c=cos(a1.x),s=sin(a1.x); q=p; vec2 r=vec2(p.x*a0.z,p.y*a0.w);
   gl_Position=vec4((pos-uView.xy)/(uView.zw-uView.xy)*2.-1.,0.,1.); }`;
 const FS_SPR = `#version 300 es
 ${GLSL}
-in vec2 q,uv,img; flat in vec4 v1,v3,v4,v5; out vec4 o; uniform sampler2D uAtl,uBrd,uMask,uIrr; uniform vec3 uWd,uWf,uWl,uShelf; uniform float uT,uCap;
+in vec2 q,uv,img; flat in vec4 v1,v3,v4,v5; out vec4 o; uniform sampler2D uAtl,uBrd,uMask,uIrr,uHT; uniform vec4 uDom; uniform vec3 uWd,uWf,uWl,uShelf; uniform float uT,uCap;
 vec3 irr(int k, vec2 p){ vec2 z=(p-vec2(-680.,-330.))/vec2(1360.,680.); z=clamp(z,.004,.996); z.y=(z.y+float(2-k))/3.; return toLin(texture(uIrr,z).rgb)*(k==0?4.:k==1?2.:2.)/.8; }
 vec3 light(){ if(uCap>.5) return vec3(1.); if(v5.w>1.5) return vec3(1.5,.80,.38)*uWf*.55+uShelf*.55; if(v5.w>.5) return uShelf; vec3 e=irr(0,v5.xy)*uWd; e=mix(vec3(dot(e,vec3(.36,.42,.22))),e,.45)*1.12+.05*uWd; return e+irr(1,v5.xy)*uWf*.9+irr(2,v5.xy)*uWl; }
 vec4 fin(vec3 c,float a){ if(uCap>.5) return vec4(pow(sat(c*.5),vec3(1./2.2))*a,a); return vec4(tone(c)*a,a); }
@@ -222,7 +225,9 @@ void main(){ int k=int(v1.y+.5); vec4 r=vec4(0.);
   } else if(k==6){ // 広がる輪
     float l=length(q); float v=smoothstep(v4.x-.16,v4.x,l)*smoothstep(1.,.86,l)*v3.a; r=vec4(v3.rgb*v,v*.2);
   }
-  if(uCap<.5&&v5.z>0.){ vec3 m=texture(uMask,img).rgb; if(v5.z>1.5) r*=m.r; else if(m.b>.02){ float oy=(m.g/m.b)*800.-300.; if(oy<v5.y-6.) r*=1.-m.b; } }
+  if(uCap<.5&&v5.z>0.){ vec3 m=texture(uMask,img).rgb; if(v5.z>1.5) r*=m.r; else if(m.b>.02){ float oy=(m.g/m.b)*800.-300.; if(oy<v5.y-6.) r*=1.-m.b; }
+    if(v5.z>1.1&&v5.z<1.5){ vec3 d=vec3((img.x*2.-1.)*TV*ASP,CP+(img.y*2.-1.)*TV*SP,-SP+(img.y*2.-1.)*TV*CP); vec2 P=CAM.xy-d.xy*(CAM.z/d.z); float oc=0.;   // 手前の生地に隠れる
+      for(int i=0;i<7;i++){ float z=3.+float(i)*6.5; vec2 p=P+d.xy*(z/d.z); if(p.y<v5.y-8.) oc=max(oc,smoothstep(-1.,3.,texture(uHT,(p-uDom.xy)/uDom.zw).r-z)); } r*=1.-oc; } }
   o=r; }`;
 /* 具材のくぼみと影（台の座標で描く） */
 const VS_DEC = `#version 300 es
@@ -315,7 +320,7 @@ class Renderer {
   sprites(L, page, cap) {          // cap: {fbo, x, y, size} のとき、パンの絵へ描く
     const gl = this.gl; if (!this.sn) return; const P = this.pS, u = P.u; gl.useProgram(P.p); gl.bindVertexArray(this.vS); gl.bindBuffer(gl.ARRAY_BUFFER, this.sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.spr, 0, this.sn * 24);
     if (!cap) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.cv.width, this.cv.height); }
-    this.bind(u.uAtl, this.tAtl, 0); this.bind(u.uBrd, cap ? this.tMask : this.pages[page || 0].t, 1); this.bind(u.uMask, this.tMask, 2); this.bind(u.uIrr, this.tIrr, 3);
+    this.bind(u.uAtl, this.tAtl, 0); this.bind(u.uBrd, cap ? this.tMask : this.pages[page || 0].t, 1); this.bind(u.uMask, this.tMask, 2); this.bind(u.uIrr, this.tIrr, 3); this.bind(u.uHT, cap ? this.tMask : this.tHT, 4); gl.uniform4fv(u.uDom, this.dom || [0, 0, 1, 1]);
     gl.uniform4fv(u.uView, cap ? [0, 0, 1, 1] : this.view); gl.uniform1f(u.uAsp, cap ? 1 : ASP); gl.uniform1f(u.uCap, cap ? 1 : 0); gl.uniform3fv(u.uWd, L.wd); gl.uniform3fv(u.uWf, L.wf); gl.uniform3fv(u.uWl, L.wl); gl.uniform3fv(u.uShelf, L.shelf); gl.uniform1f(u.uT, L.t % 1000);
     gl.enable(gl.BLEND); if (cap) gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.sn); gl.disable(gl.BLEND); this.sn = 0;
