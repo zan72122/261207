@@ -8,7 +8,7 @@
  出力: 各回の状態の流れ・捕獲数。録画は 12fps（recEvery=5）。録画なしなら1操作 数十秒以内。 */
 const H=require('./harness.js');
 (async()=>{const[,,file,op,seed='1',out,reps]=process.argv,sel=reps?reps.split(',').map(Number):null;
- const g=await H.open({file:require('path').resolve(file),seed:+seed});if(process.env.MEAS)await require('./measure_hook.js')(g);
+ const g=await H.open({file:require('path').resolve(file),seed:+seed});if(process.env.MEAS)await require('./measure_hook.js')(g);if(process.env.HZ)await g.ev(hz=>{const s=G.step;G.step=(n,dt=1/60)=>{const k=hz/60;if(k>=1)s(n*k,dt/k);else{G.__a=(G.__a||0)+n*k;const m=Math.floor(G.__a+1e-6);G.__a-=m;s(m,dt/k)}}},+process.env.HZ); // HZ=120 / 30: 更新間隔を変える
  const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  const F=w=>g.ev(w=>{const q=project(w);return[Math.max(12,Math.min(innerWidth-12,q[0])),Math.max(12,Math.min(innerHeight-12,q[1]+lift()))]},w);
  const go=async(w,n)=>{const p=await F(w);if(!g.fin){await g.down(...p);await g.step(n)}else await g.drag(p[0],p[1],n)};
