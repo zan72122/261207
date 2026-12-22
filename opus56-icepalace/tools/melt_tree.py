@@ -51,7 +51,7 @@ def build(p,tris,cut,root,rad,thin=.07,keep=lambda x,y,z:False,no=lambda x,y,z:F
 
 def ss(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 import os; NS=int(os.environ.get('NS','3')); GX=float(os.environ.get('GX','.015'))
-def poses(p,node,tb,vox,cut,sched,K=5,sub=10,gx=GX,fat=None,tris=None):
+def poses(p,node,tb,vox,cut,sched,K=5,sub=10,gx=GX,fat=None,tris=None,hard=None,nrm=None):
     """太い所（胴・首・頭）の溶け姿 K 枚: 中身の升目を台へ座り込ませながら密度場をだんだん大きくぼかし、残る体積を決めて等値面を取り、頂点を面に沿わせて動かす。返り値 [K,n,3] の位置と法線"""
     from scipy.ndimage import gaussian_filter, map_coordinates, spline_filter
     P,vn,G=vox; keepn=tb[:,8]>.5; m=keepn[vn]; P0=P[m]; v0=vn[m]; idx=np.where(keepn[node]&(node>0))[0]; X=p[idx].copy(); ctr=tb[1,:3]
@@ -64,6 +64,9 @@ def poses(p,node,tb,vox,cut,sched,K=5,sub=10,gx=GX,fat=None,tris=None):
         q=sched(t); D,w=fat(A,t) if fat else (0.,np.ones(len(A))); Y=A+D
         if 'neck' in q: y0,f_=q['neck']; e=Y[:,1]-y0; Y[:,1]=np.where(e>0,y0+e*f_+(1-f_)*.05*(1-np.exp(-np.maximum(e,0)/.05)),Y[:,1]) # 首と頭は胴へ沈む
         Y[:,1]-=q['drop']; Y[:,1]=np.maximum(cut+(Y[:,1]-cut)*q['sy'],cut-.05); Y[:,0]=ctr[0]+(Y[:,0]-ctr[0])*q['sx']; Y[:,2]=ctr[2]+(Y[:,2]-ctr[2])*q['sz']; return q,Y,w
+    HD=[] # 角・耳は密度場に任せると棒や玉にふくらむので、彫った形のまま頭に付けて運び、少しずつ細く短くする
+    for b0,m_,kr,kl,ax_ in (hard(P1) if hard else []): HD.append((np.array(b0,float),m_,kr,kl,np.array(ax_,float)/np.linalg.norm(ax_),(np.linalg.norm(P1-b0,axis=1)<.075)&(m_<.02)))
+    HM=np.max([h[1] for h in HD],0) if HD else np.zeros(nx)
     S0=P1.copy()
     for k in range(K*sub):
         t=(k+1)/(K*sub); q,Y,wt=warp(P0,t); S1=warp(P1,t)[1]; X=X+S1-S0; S0=S1
@@ -78,10 +81,14 @@ def poses(p,node,tb,vox,cut,sched,K=5,sub=10,gx=GX,fat=None,tris=None):
         X=P1+D
         for it in range(4):
             c=((X-lo)/gx-.5).T; v=mc(L,c); g=np.stack([mc(Gd[a],c) for a in range(3)],1); g2=(g*g).sum(1)+4.; st=((lt-v)/g2)[:,None]*g; ln=np.linalg.norm(st,axis=1,keepdims=True); X+=st*np.minimum(1,.022/(ln+1e-9))
+        for b0,m_,kr,kl,ax_,rg in HD:
+            e=P1-b0; al=e@ax_; rd=e-al[:,None]*ax_; B=warp(b0[None],t)[1][0]+(X-S1)[rg].mean(0); H_=B+(ax_*(al*(1-kl*t))[:,None]+rd*(1-kr*t))*q['sy']; X=X*(1-m_[:,None])+H_*m_[:,None]
         if (k+1)%sub==0:
             c=((X-lo)/gx-.5).T; g=np.stack([mc(Gd[a],c) for a in range(3)],1); g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-9
             for _ in range(4): g=W@g
-            O=p.copy(); O[idx]=X; N=np.zeros_like(p); N[idx]=-g/(np.linalg.norm(g,axis=1,keepdims=True)+1e-9); out.append(O);nor.append(N); print('   姿',(k+1)//sub,'台より下 %.2f 底 %.3f'%((X[:,1]<cut+.004).mean(),np.percentile(X[:,1],2)-cut),'高さ %.2f 幅 %.2f 残差 %.3f'%(X[:,1].max()-cut,np.ptp(X[:,0]),np.abs((lt-v)/np.sqrt(g2)).mean()))
+            g=-g/(np.linalg.norm(g,axis=1,keepdims=True)+1e-9)
+            if HD: g=g*(1-HM[:,None])+nrm[idx]*HM[:,None]; g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-9
+            O=p.copy(); O[idx]=X; N=np.zeros_like(p); N[idx]=g; out.append(O);nor.append(N); print('   姿',(k+1)//sub,'台より下 %.2f 底 %.3f'%((X[:,1]<cut+.004).mean(),np.percentile(X[:,1],2)-cut),'高さ %.2f 幅 %.2f 残差 %.3f'%(X[:,1].max()-cut,np.ptp(X[:,0]),np.abs((lt-v)/np.sqrt(g2)).mean()))
     return np.array(out),np.array(nor),idx
 
 def branch_poses(p,node,tb,Q,idx,cut):
