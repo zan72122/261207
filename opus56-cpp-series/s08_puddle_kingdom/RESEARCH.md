@@ -12,6 +12,8 @@
 | 二重の線の高さ | 集団により約 4〜8 mm。美容外科の設計値は約 7 mm 以下 | まつ毛の上 3.0（目頭側）〜8.2 mm（最も高い所） | [上まぶたの溝の比較](https://doaj.org/article/8827b095cb124a9784f9dbc3d8e6c2f7)、[PRS Global Open 2024](https://doaj.org/article/c7081e0edcfa43d5b86802cc9e2a27d9) |
 | まつ毛 | 上 90〜160 本・8〜12 mm、下 75〜80 本・5〜8 mm、太さ約 0.06〜0.07 mm | 上 約 190 本・3〜9 mm、下 75 本・2〜5 mm、上は太さ 0.12〜0.16 mm（マスカラを塗った想定で太くした） | [PubMed 17107385](https://pubmed.ncbi.nlm.nih.gov/17107385/)、[NCBI Bookshelf NBK537278](https://www.ncbi.nlm.nih.gov/books/NBK537278/)、[Wikipedia: Eyelash](https://en.wikipedia.org/wiki/Eyelash) |
 
+- 瞳の向き: 実物の目は、視線と瞳の中心軸がわずかにずれている（カッパ角）。ふつうは瞳がこめかみ側へ寄り、正面を見ても寄り目に見えない → 両目の瞳を視線より 4.5 度外へ向けた。向きは資料で確認したが、4.5 度という値は見た目で決めたもので、資料の平均値ではない。[EyeWiki: Optical Axes and Angle Kappa](https://eyewiki.aao.org/Optical_Axes_and_Angle_Kappa)、[EyeWiki: Pseudostrabismus](https://eyewiki.aao.org/Pseudostrabismus)
+- 目頭の肉（涙丘）: 高さ約 5 mm・幅約 3 mm → 見える幅を約 3.5 mm に縮めた（初稿は 5 mm を超え、充血して見えた）。[Eye (Nature)](https://www.nature.com/articles/eye2008316)
 - 目の寸法は、モーフ適用後のメッシュから頂点間距離を計算して確かめた（`src/princess.cpp` と同じ配合を別スクリプトで再計算）。
 - 肌の色: NASA の公有肖像写真（Eileen Collins、PyPI の [scikit-image](https://pypi.org/project/scikit-image/) に同梱の `astronaut.png`）の頬と額を OKLCH で測定した。頬は L 0.69〜0.81、C 0.047〜0.049、色相 56〜62。初期の自作の頬は L 0.59、C 0.071、色相 33 で「暗く赤すぎる」と分かり、基本色を L 0.880 / C 0.045 / h 57 に直した。写真は測定にだけ使い、作品には貼っていない。
 - 髪の質感モデル: Chiang ほか 2016 [A Practical and Controllable Hair and Fur Model for Production Path Tracing](https://diglib.eg.org/handle/10.1111/cgf12830)
