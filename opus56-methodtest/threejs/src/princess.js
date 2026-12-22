@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { load, geo } from './load.js';
 import { PRINCESS } from '../tools/stage.mjs';
 import { oklch, mul } from './color.js';
+import { hairMesh, hairMat } from './hair.js';
+import { clothMat } from './mat_cloth.js';
 import { skinMat, eyeMat } from './mat_skin.js';
 export async function buildPrincess(ctx) {
   const { E, has, clay, Q } = ctx; const g = new THREE.Group(); ctx.princess = g; E.scene.add(g);
@@ -11,6 +13,14 @@ export async function buildPrincess(ctx) {
   window.__anchor = (a, local) => { let p; if (a === 'eye') p = new THREE.Vector3(...J['eye.L'].h).add(new THREE.Vector3(...J['eye.R'].h)).multiplyScalar(.5); else { const [n, e] = a.split(':'); p = new THREE.Vector3(...J[n][e || 'h']); } p.applyMatrix4(g.matrixWorld); const m = new THREE.Matrix4(); if (local) { if (a === 'eye') { const q = new THREE.Quaternion(...J.head.q); m.makeRotationFromQuaternion(q); } m.premultiply(new THREE.Matrix4().makeRotationY(g.rotation.y)); } m.setPosition(p); return m; };
   if (has('body')) { const m = new THREE.Mesh(geo(B.body), skinMat(E, { clay, grid: Q.has('grid') })); m.userData.shadow = ['hero', 'env', 'hall']; g.add(m); }
   if (has('eyes')) buildEyes(ctx, g, B, J, clay);
+  if (has('dress')) { const DR = await load('dress'); if (DR) {
+    const pk = oklch(.745, .115, 2), pk2 = oklch(.80, .092, 8), lt = oklch(.87, .062, 0), ro = oklch(.70, .13, 6);
+    const satin = clothMat(E, { col: pk, col2: pk2, rough: [.30, .52] }), satinB = clothMat(E, { col: pk, col2: ro, rough: [.32, .5] }), tulle = clothMat(E, { col: lt, kind: 'tulle', alpha: .17, net: .0016, lace: 1, rough: [.4, .5], trans: .5 }), organza = clothMat(E, { col: lt, kind: 'organza', alpha: .42, rough: [.3, .34], trans: .6, sheen: .3 }), ruff = clothMat(E, { col: lt, kind: 'organza', alpha: .5, rough: [.3, .36], trans: .6, sheen: .3 }), pip = clothMat(E, { col: oklch(.66, .13, 5), col2: ro, rough: [.24, .3] });
+    const M = { bodice: satinB, piping: pip, piping2: pip, skirt: satin, tulle, puffL: organza, puffR: organza, cuffL: ruff, cuffR: ruff, bandL: pip, bandR: pip, ruffle: ruff };
+    for (const [k, m] of Object.entries(DR)) { if (!M[k]) continue; const me = new THREE.Mesh(geo(m), M[k]); me.userData.shadow = ['hero', 'env', 'hall']; const al = { tulle: .24, puffL: .5, puffR: .5, cuffL: .55, cuffR: .55, ruffle: .55 }[k]; if (al) me.userData.shadowMat = E.shadowMat(al); g.add(me); }
+  } }
+  if (has('lash')) { const H = await load('lash'); const a = hairMat(E, { root: oklch(.36, .05, 55), mid: oklch(.42, .055, 58), tip: oklch(.48, .06, 60), rad: .000045, rough: .45, dens: .25, fat: true }), b = hairMat(E, { root: oklch(.20, .03, 40), mid: oklch(.22, .03, 40), tip: oklch(.25, .03, 40), rad: .000052, rough: .4, dens: .4, fat: true }); for (const m of [a, b]) m.uniforms.uTaper.value = 1.3; ctx.lashMats = [a, b]; g.add(hairMesh(E, H.lash, { mat: a, kinds: [0], shStep: 1, shRad: .00005 }), hairMesh(E, H.lash, { mat: b, kinds: [1], shStep: 1, shRad: .00006 })); }
+  if (has('hair')) { const H = await load('hair'); ctx.H = H; if (H) { const px = E.pxAngle; const mat = hairMat(E, { root: oklch(.50, .072, 62), mid: oklch(.655, .092, 68), tip: oklch(.76, .100, 76), fat: !Q.has('lite') }); ctx.hairMats = [mat]; g.add(hairMesh(E, H.hair, { mat, step: +(Q.get('hs') || 1) })); } }
 }
 function buildEyes({ E, Q }, g, B, J, clay) {
   // 回転体: 強膜球 + 角膜ドーム(半径1, +Z)

@@ -7,7 +7,7 @@ export class Engine {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.info.autoReset = false;
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = true; // opaque
-    this.iceLayers = [new THREE.Scene(), new THREE.Scene()]; this.water = new THREE.Scene();
+    this.iceLayers = [new THREE.Scene(), new THREE.Scene()]; this.water = new THREE.Scene(); this.pre = new THREE.Scene();
     this.hero = { c: new THREE.Vector3(.35, 1.15, 0), r: 2.35 }; this.hall = { c: new THREE.Vector3(0, 2.6, -1.5), r: 9 };
     this.U = {
       uFrame: { value: 0 }, uRes: { value: new THREE.Vector2() }, uCam: { value: new THREE.Vector3() }, uVP: { value: new THREE.Matrix4() }, uV: { value: new THREE.Matrix4() },
@@ -110,6 +110,7 @@ export class Engine {
     const add = (o) => { if (!(o.isMesh || o.isInstancedMesh)) return; const s = o.userData.shadow; if (!s) return; const g = o.userData.shadowGeo || o.geometry; let m; const mat = o.userData.shadowMat || this.shadowDefault; for (const k of Object.keys(this.shScene)) { if (!s.includes(k)) continue; if (o.isInstancedMesh) { m = new THREE.InstancedMesh(g, mat, o.count); m.instanceMatrix = o.instanceMatrix; } else m = new THREE.Mesh(g, mat); o.updateWorldMatrix(true, false); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.frustumCulled = false; this.shScene[k].add(m); } };
     for (const s of [this.scene, ...this.iceLayers, this.water]) s.traverse(add);
     for (const s of [this.scene, ...this.iceLayers, this.water]) s.updateMatrixWorld(true);
+    this.scene.traverse(o => { if (!o.userData.preMat) return; const m = new THREE.Mesh(o.geometry, o.userData.preMat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); this.pre.add(m); });
   }
   setCamera(cam) { this.cam = cam; cam.updateMatrixWorld(true); cam.updateProjectionMatrix(); this.base = { p: cam.position.clone(), q: cam.quaternion.clone(), P: cam.projectionMatrix.clone() }; this.reset(); }
   frame() {
@@ -131,7 +132,7 @@ export class Engine {
     // 平面反射(水面・濡れ床)
     if (this.water.children.length && !this.noRefl) { const rc = this.rc = this.rc || new THREE.PerspectiveCamera(); const S = new THREE.Matrix4().makeScale(1, -1, 1); const y0 = this.waterY || 0; S.setPosition(0, 2 * y0, 0); const V = cam.matrixWorldInverse.clone().multiply(S); rc.matrixAutoUpdate = false; rc.matrixWorldAutoUpdate = false; rc.matrixWorldInverse.copy(V); rc.matrixWorld.copy(V).invert(); const PF = new THREE.Matrix4().makeScale(-1, 1, 1).multiply(P); rc.projectionMatrix.copy(PF); rc.projectionMatrixInverse.copy(PF).invert(); U.uReflVP.value.multiplyMatrices(PF, V); U.uV.value.copy(V); const oc = U.uCam.value.clone(); U.uCam.value.set(oc.x, 2 * y0 - oc.y, oc.z); r.setRenderTarget(this.refl); r.clear(); this.noRefl_(true); r.render(this.scene, rc); this.noRefl_(false); U.uCam.value.copy(oc); U.uV.value.copy(cam.matrixWorldInverse); U.uRefl.value = this.refl.textures[0]; }
     // 不透明 → SSS → 氷 → 水 → 蓄積
-    r.setRenderTarget(this.g); r.clear(true, true, true); r.render(this.scene, cam);
+    r.setRenderTarget(this.g); r.clear(true, true, true); if (this.pre.children.length) r.render(this.pre, cam); r.render(this.scene, cam);
     this.pass(this.mSss, this.b, { tC: this.g.textures[0], tS: this.g.textures[1], tA: this.g.textures[2], uProj: P.elements[5] });
     let cur = this.b; const gl = r.getContext();
     if (!this.noIce) for (const L of [...this.iceLayers, this.water]) { if (!L.children.length) continue; if (cur === this.b) { this.pass(this.mCopy, this.a, { tC: this.b.texture }); }
