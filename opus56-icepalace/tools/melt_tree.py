@@ -62,7 +62,7 @@ def build(p,tris,cut,root,rad,thin=.07,keep=lambda x,y,z:False,no=lambda x,y,z:F
 
 def ss(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 import os; NS=int(os.environ.get('NS','3')); GX=float(os.environ.get('GX','.015'))
-def poses(p,node,tb,vox,cut,sched,K=5,sub=10,gx=GX,fat=None,tris=None,hard=None,nrm=None):
+def poses(p,node,tb,vox,cut,sched,K=5,f0=.42,sub=10,gx=GX,fat=None,tris=None,hard=None,nrm=None):
     """太い所（胴・首・頭）の溶け姿 K 枚: 中身の升目を台へ座り込ませながら密度場をだんだん大きくぼかし、残る体積を決めて等値面を取り、頂点を面に沿わせて動かす。返り値 [K,n,3] の位置と法線"""
     from scipy.ndimage import gaussian_filter, map_coordinates, spline_filter
     P,vn,G=vox; keepn=tb[:,8]>.5; m=keepn[vn]; P0=P[m]; v0=vn[m]; idx=np.where(keepn[node]&(node>0))[0]; X=p[idx].copy(); ctr=tb[1,:3]
@@ -87,18 +87,21 @@ def poses(p,node,tb,vox,cut,sched,K=5,sub=10,gx=GX,fat=None,tris=None,hard=None,
                 for c in (0,1):
                     j=np.clip(i0+[a,b,c],0,dim-1); w=np.abs(1-a-f[:,0])*np.abs(1-b-f[:,1])*np.abs(1-c-f[:,2])*wt; np.add.at(H,(j[:,0],j[:,1],j[:,2]),w)
         nb=max(int(round((cut-lo[1])/gx)),1); H[:,:nb]=np.maximum(H[:,:nb],H[:,nb:nb+3].max(1)[:,None,:]*.9) # 台の中へも続いている扱い（裾が台になじむ）
-        E=gaussian_filter(H,q['sig']/gx); far=gaussian_filter(H,.16/gx)*.03; above=E[:,nb:].ravel(); n_=int(q['vol']*len(P0)*(.02/gx)**3); tt=np.partition(above,-n_)[-n_]; L=np.log(E+far+1e-7); lt=np.log(tt+far.mean()*0+1e-7); Gd=np.stack([spline_filter(a,3,mode='nearest') for a in np.gradient(L,gx)],0); L=spline_filter(L,3,mode='nearest'); D=X-P1
+        E=gaussian_filter(H,q['sig']/gx); tt=None; fw=ss((t-f0)/.40)
+        n_=int(q['vol']*len(P0)*(.02/gx)**3); tt=np.partition(E[:,nb:].ravel(),-n_)[-n_]
+        if fw>0: F_=np.maximum.accumulate(H[:,::-1],1)[:,::-1]; E=gaussian_filter(H+(F_-H)*fw,q['sig']/gx) # 終わりの山は下まで詰まった形にする（首の下のすき間や、台から浮いた端を残さない）
+        far=gaussian_filter(H,.16/gx)*.03; L=np.log(E+far+1e-7); lt=np.log(tt+far.mean()*0+1e-7); Gd=np.stack([spline_filter(a,3,mode='nearest') for a in np.gradient(L,gx)],0); L=spline_filter(L,3,mode='nearest'); D=X-P1
         for _ in range(NS): D=W@D
         X=P1+D
         for it in range(4):
             c=((X-lo)/gx-.5).T; v=mc(L,c); g=np.stack([mc(Gd[a],c) for a in range(3)],1); g2=(g*g).sum(1)+4.; st=((lt-v)/g2)[:,None]*g; ln=np.linalg.norm(st,axis=1,keepdims=True); X+=st*np.minimum(1,.022/(ln+1e-9))
         for b0,m_,kr,kl,ax_,rg in HD:
-            e=P1-b0; al=e@ax_; rd=e-al[:,None]*ax_; B=warp(b0[None],t)[1][0]+(X-S1)[rg].mean(0); H_=B+(ax_*(al*(1-kl*t))[:,None]+rd*(1-kr*t))*q['sy']; X=X*(1-m_[:,None])+H_*m_[:,None]
+            kt_=t if kl<.95 else float(ss(t/.62)); e=P1-b0; al=e@ax_; rd=e-al[:,None]*ax_; B=warp(b0[None],t)[1][0]+(X-S1)[rg].mean(0); H_=B-(0 if kl<.95 else .045*kt_)*ax_+(ax_*(al*(1-kl*kt_))[:,None]+rd*(1-kr*kt_))*q['sy']; me=m_*(1. if kl<.95 else 1-float(ss((kt_-.62)/.38))); X=X*(1-me[:,None])+H_*me[:,None]
         if (k+1)%sub==0:
             c=((X-lo)/gx-.5).T; g=np.stack([mc(Gd[a],c) for a in range(3)],1); g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-9
             for _ in range(4): g=W@g
             g=-g/(np.linalg.norm(g,axis=1,keepdims=True)+1e-9)
-            if HD: g=g*(1-HM[:,None])+nrm[idx]*HM[:,None]; g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-9
+            if HD: HM=np.max([h[1]*(1. if h[3]<.95 else (1-float(ss(t/.50)))) for h in HD],0); g=g*(1-HM[:,None])+nrm[idx]*HM[:,None]; g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-9
             tv=tr[(tr>=0).all(1)]; b0_=None # 裏返った三角形をほどく: 羽根どうしの谷がつぶれて面が折り重なると、白黒の荒い点に見える
             for it in range(60):
                 nt=np.cross(X[tv[:,1]]-X[tv[:,0]],X[tv[:,2]]-X[tv[:,0]]); bad=((nt*(g[tv].sum(1))).sum(1)<.25*np.linalg.norm(nt,axis=1)*np.linalg.norm(g[tv].sum(1),axis=1)); z=np.zeros(nx); z[tv[bad].ravel()]=1; b0_=b0_ or int(bad.sum())
