@@ -163,7 +163,7 @@ struct Renderer {
         if(rough){wol=fr.toLocal(-ray.d);wol.z=std::max(wol.z,1e-3f);wol=normalize(wol);
           if(ent&&depth<6){LSample ls;if(sampleLight(h.p,n,true,sm,ls)){vec3 wi=fr.toLocal(ls.wi);if(wi.z>0&&dot(ls.wi,gn)>0){vec3 hh=normalize(wol+wi);float F=frDiel(dot(wol,hh),eta);float v=F*ggxD(hh,al,al)*ggxG2(wol,wi,al,al)/(4*wol.z);float pb=F*ggxVpdf(wol,hh,al,al)/(4*std::max(1e-5f,dot(wol,hh)));vec3 T=shadow(h.p+gn*eps,ls.wi,ls.dist,ms,false,chan);if(maxc(T)>0){float w=ls.mis?ls.pdf/(ls.pdf+pb):1;bool sd=hadDiff;add(T*ls.L*(v*w/ls.pdf));hadDiff=sd;}}}}
           vec3 hl=ggxVNDF(wol,al,al,sm.d2());hw=fr.toWorld(hl);if(dot(ray.d,hw)>=0)hw=n;}
-        float ci=-dot(ray.d,hw),F=frDiel(ci,eta);if(hadDiff)caus=true;vec3 nd;bool refl=sm.d1()<F;
+        float ci=-dot(ray.d,hw),F=frDiel(ci,eta);if(hadDiff)caus=true;vec3 nd;float pr=mt.reflP>0&&depth==0?std::max(F,mt.reflP):F;bool refl=sm.d1()<pr;if(pr!=F)beta*=refl?F/pr:(1-F)/(1-pr);
         if(refl){nd=reflect(ray.d,hw);if(dot(nd,gn)<=0){nd=reflect(ray.d,gn);}ray.o=h.p+gn*eps;if(rough){vec3 wi=fr.toLocal(nd);if(wi.z>0){vec3 hh=normalize(wol+wi);lastPdf=F*ggxVpdf(wol,hh,al,al)/(4*std::max(1e-5f,dot(wol,hh)));beta*=std::min(1.f,ggxG2(wol,wi,al,al)/ggxG1(wol,al,al));spec=!ent;hemi=true;lastN=n;lastP=h.p;}else spec=true;}else spec=true;}
         else{float s2=(1-ci*ci)/(eta*eta);nd=normalize(ray.d/eta+hw*(ci/eta-std::sqrt(std::max(0.f,1-s2))));if(dot(nd,gn)>=0){nd=normalize(nd-gn*(dot(nd,gn)+.01f));}ray.o=h.p-gn*eps;if(ent)ms.push(mt.medium);else ms.pop(mt.medium);spec=true;}
         ray.d=nd;ray.tn=0;depth++;if(refl&&mt.glint!=1&&!hadDiff){gl=mt.glint;glD=depth;}if(depth>10){float q=std::min(.95f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}
