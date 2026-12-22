@@ -9,11 +9,16 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   m["full"]={C({0,2.25f,5.9f},{.12f,2.02f,0},34,1920,1080,.004f),"全景"};
   m["wide180"]={C({0,2.25f,5.9f},{0,2.25f,12.f},60,1600,900,0),"camera-reverse check"};
   m["princess"]={C({-.05f,2.02f,4.2f},{1.02f,1.72f,0},25,1200,1500,.003f),"プリンセス寄り"};
-  m["portrait"]={C({.42f,1.98f,1.55f},{.955f,1.835f,.02f},19,1440,1800,.004f),"顔の寄り"};
+  m["portrait"]={C({.50f,1.97f,1.60f},{.985f,1.850f,.02f},17,1440,1800,.004f),"顔の寄り"};
   m["post"]={C({-1.9f,2.0f,.2f},{-3.35f,1.65f,-5.5f},26,1200,1000,0),"post-master"};
   for(const char*n:{"headF","head34","headL"})m[n]=m["portrait"];
   return m;}
-static void lights(World&w){Scene&s=w.s;s.sun.dir=gSunDir;s.sun.sinA=.0085f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.062f,68,E("SI",13.f));}
+static void lights(World&w){Scene&s=w.s;s.sun.dir=gSunDir;s.sun.sinA=.0085f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.062f,68,E("SI",13.f));
+  auto soft=[&](vec3 c,vec3 t,float hx,float hy,vec3 L,float spread){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hx,v*hy,L,false,spread);if(dot(t-c,s.quads.back().n)<0)s.quads.back().n=-s.quads.back().n;};
+  const vec3 F(.99f,1.86f,.02f); // the princess' face
+  soft(F+vec3(-1.75f,1.25f,2.3f),F,.62f,.62f,lightcol(.030f,64,E("KI",26.f)),.30f);   // key: a sunlit cloud, camera left
+  soft(F+vec3(2.2f,.6f,2.2f),F,.8f,.8f,lightcol(.045f,262,E("FI",3.2f)),.35f);        // fill: open sky, camera right
+  soft(F+vec3(1.3f,1.25f,-1.5f),F+vec3(0,-.05f,0),.35f,.45f,lightcol(.060f,75,E("RI",22.f)),.22f);} // rim on the far side of the hair
 int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;std::vector<float> cam;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};
     if(a=="--shot")shot=nx();else if(a=="--parts")parts=nx();else if(a=="--spp")o.spp=atoi(nx().c_str());else if(a=="--scale")o.scale=atof(nx().c_str());else if(a=="--out")o.out=nx();else if(a=="--crop"){o.cx0=atof(nx().c_str());o.cy0=atof(nx().c_str());o.cx1=atof(nx().c_str());o.cy1=atof(nx().c_str());}
     else if(a=="--detail")gDetail=atof(nx().c_str());else if(a=="--exposure")ex=atof(nx().c_str());else if(a=="--time")o.timeLimit=atof(nx().c_str());else if(a=="--adaptive")o.adaptive=atof(nx().c_str());else if(a=="--cache")gCache=nx();else if(a=="--post")mode="post";else if(a=="--bloom")o.bloom=atof(nx().c_str());else if(a=="--depth")o.maxDepth=atoi(nx().c_str());else if(a=="--data")gData=nx();else if(a=="--nodenoise")o.denoise=false;else if(a=="--clamp")o.clamp=atof(nx().c_str());
