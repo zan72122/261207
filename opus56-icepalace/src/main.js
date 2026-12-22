@@ -32,7 +32,7 @@ function sizes() {
   post.size(W, H); G.W = W; G.H = H;
 }
 function render() {
-  camera.updateMatrixWorld(); camera.updateProjectionMatrix(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uTime.value = G.time; if (G.P) G.P.near(camera); if (G.P) G.P.px.value = 2 * Math.tan(camera.fov * Math.PI / 360) / G.H;
+  camera.updateMatrixWorld(); camera.updateProjectionMatrix(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uTime.value = G.time; if (G.P) G.P.near(camera); if (G.tree) G.tree.lod(false, camera.position); if (G.P) G.P.px.value = 2 * Math.tan(camera.fov * Math.PI / 360) / G.H;
   G.sf = (G.sf | 0) + 1; const odd = G.sf & 1, both = SHOT && !Q.has('alt') || G.sf < 3; if (both || odd) for (const f of G.pre || []) f(renderer); // 影と屈折の下絵は1フレームおきに交互に描く
   if (both || !odd) { U.uPass.value = 0; U.uRefr.value = G.blank; U.uRefD.value = G.blank; const hf = G.P && [G.P.hair[1], G.P.hair[2]]; const lod = G.hall && G.hall.group.userData.lod, gm = G.flowers && G.flowers.types[7].me; if (hf) hf.forEach(m => m.visible = false); if (lod) lod(true); if (G.P) G.P.lod(true); if (gm) gm.visible = false; renderer.setRenderTarget(rtR); if (G.flowers) { G.flowers.lod(true, !G.melt.S.every(s => s.done)); G.tree.lod(true); } renderer.render(S.opaque, camera); if (G.flowers) { G.flowers.lod(false); G.tree.lod(false); } if (hf) hf.forEach(m => m.visible = true); if (lod) lod(false); if (G.P) G.P.lod(false); if (gm) gm.visible = G.flowers.types[7].n > 0; }
   if (G.melt.volume > 2e-3 && (both || !odd)) mirrorPass();
