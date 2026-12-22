@@ -1,0 +1,46 @@
+# ---- the princess's face, as a script (mm, origin = midpoint between the eyes; +y up, +z forward) ----
+# base character: soft oval, small straight nose, gentle mouth
+T head/head-oval .35
+T head/head-age-decr .25
+T cheek/l-cheek-volume-incr .10
+T cheek/r-cheek-volume-incr .10
+T nose/nose-point-width-decr .45
+T nose/nose-flaring-decr .45
+T nose/nose-nostrils-width-decr .35
+T nose/nose-width2-decr .35
+T nose/nose-width3-decr .30
+T nose/nose-point-up .30
+T nose/nose-hump-decr .25
+T nose/nose-scale-vert-decr .18
+T mouth/mouth-cupidsbow-incr .20
+T mouth/mouth-angles-up .22
+T chin/chin-width-decr .45
+T chin/chin-bones-decr .30
+LR ears/@-ear-scale-decr .30
+LR ears/@-ear-wing-decr .45
+# expression: quiet wonder
+T face/mouthSmileLeft .36
+T face/mouthSmileRight .33
+T face/browInnerUp .12
+LR cheek/@-cheek-trans-up .10
+# proportion warps: SCALE cx cy cz  rx ry rz  sx sy sz
+SCALE 0 -40 0   200 48 90   .93 1 1
+SCALE 0 -90 20  60 24 40    .87 1 1
+SCALE 0 -26 34  11 13 16    .90 1 .97
+SCALE 0 -62 30  22 9 18     1.02 .84 .95
+EYE R 13.0
+EYE ipd 62.0
+EYE cy 0
+EYE cz 1.4
+EYE en 16.2
+EYE enY -2.2
+EYE ex 46.6
+EYE exY 1.2
+EYE up 5.6
+EYE lo 4.9
+EYE lift 0.9
+EYE zin 10.2
+EYE zout 7.4
+EYE fall 5
+EYE iris 6.2
+EYE crease 3.6
