@@ -17,7 +17,7 @@ static std::map<std::string,Camera> shots(){std::map<std::string,Camera> m;auto 
   m["hero"]=C({-.2f,1.15f,2.0f},gHeroC,42,1200,1200,0);
   for(const char*n:{"headF","head34","headL"})m[n]=m["face"];
   return m;}
-static void aim(Scene&s,vec3 c,vec3 t,float hu,float hv,vec3 L,float spread,bool vis=false){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);s.quad(c,u*hu,v*hv,L,vis,spread);if(dot(t-c,s.quads.back().n)<0){auto&q=s.quads.back();q.n=-q.n;std::swap(q.u,q.v);}}
+static void aim(Scene&s,vec3 c,vec3 t,float hu,float hv,vec3 L,float spread,bool vis=false){vec3 d=normalize(t-c),u=normalize(cross(vec3(0,1,0),d)),v=cross(d,u);{float f=vis?.30f:.75f,k=1/sqr(1-f*.5f);s.quad(c,u*hu,v*hv,L*k,vis,spread);s.quads.back().fade=f;}if(dot(t-c,s.quads.back().n)<0){auto&q=s.quads.back();q.n=-q.n;std::swap(q.u,q.v);}}
 static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.70f,.12f);
   // SUN: comes down the shafts from behind-left, narrow and bright
   s.sun.dir=gSunDir;s.sun.sinA=.007f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.050f,78,E("SI",170.f));
@@ -26,9 +26,9 @@ static void lights(World&w){Scene&s=w.s;vec3 face(-.42f,.95f,.08f),pair(-.05f,.7
   // second warm source from the dragon's side (light scattered by the rose crystals)
   aim(s,{1.75f,1.95f,1.75f},face,.42f,.42f,lightcol(.034f,60,E("RI",57.f)),.4f);
   // a small warm card for the open hand of sweets, which her own sleeve and arm shade from the key
-  aim(s,{1.2f,1.45f,1.9f},{-.09f,.57f,.07f},.22f,.22f,lightcol(.030f,66,E("HI",60.f)),.18f);
+  aim(s,{1.2f,1.45f,1.9f},{-.09f,.57f,.07f},.22f,.22f,lightcol(.022f,330,E("HI",95.f)),.18f);
   // EYE LIGHT: small bright card placed by the mirror law so that its reflection sits in the upper iris for the close-up camera
-  {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;float az=E("LA",8.f)*PI/180,el=E("LE",15.f)*PI/180;aim(s,e+vec3(std::cos(el)*std::cos(az),std::sin(el),std::cos(el)*std::sin(az))*2.1f,e,.27f,.33f,lightcol(.020f,75,E("EI",42.f)),.6f,true);}
+  {vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f;float az=E("LA",8.f)*PI/180,el=E("LE",8.f)*PI/180;aim(s,e+vec3(std::cos(el)*std::cos(az),std::sin(el),std::cos(el)*std::sin(az))*2.1f,e,.32f,.40f,lightcol(.020f,75,E("EI",44.f)),.6f,true);}
   {vec3 e=dragonEyes();aim(s,e+normalize(vec3(E("DLX",-.70f),.43f,.58f))*1.9f,e,.20f,.24f,lightcol(.030f,80,E("DI",70.f)),.6f,true);}
   // BOUNCE: light coming back up from the pool, opens the shadows under chins and sleeves
   aim(s,{.35f,.06f,2.3f},{-.1f,.65f,.1f},.9f,.22f,lightcol(.045f,330,E("PO",5.f)),1);

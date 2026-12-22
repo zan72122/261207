@@ -30,7 +30,9 @@ struct Medium { vec3 sigA{0}; float sigS=0,g=0,ior=1.31f,disp=0; std::function<f
   std::function<void(vec3,vec4,vec3&,float&)> loc; /* (object-space point, instance attributes) -> absorption, scattering density: colour zoning that follows each crystal */ };
 struct Material { std::string name; MK kind=MK::SURFACE; std::function<void(const Hit&,Surf&)> eval; int medium=-1; bool caustic=false; bool thin=false; int sssGroup=-1; float glint=1; /* gain on mirror images of area lights (film-style eye light) */ };
 
-struct QuadLight { vec3 c,u,v,n; vec3 L; bool camVisible=true; float area; float spread=1; }; // emits along +n
+struct QuadLight { vec3 c,u,v,n; vec3 L; bool camVisible=true; float area; float spread=1,fade=0;
+  // soft-box falloff towards the edges, so that reflections in crystal, water and eyes have no hard rectangular outline
+  float soft(vec3 p)const{if(fade<=0)return 1;vec3 d=p-c;float a=std::fabs(dot(d,u)/length2(u)),b=std::fabs(dot(d,v)/length2(v));return smooth(1.f,1-fade,a)*smooth(1.f,1-fade,b);} }; // emits along +n
 struct PointLight { vec3 p; float r; vec3 I; };           // small sphere, L=I/(pi r^2)
 struct Sun { vec3 dir{0,1,0}; vec3 E{0}; float cosA=.9999f,sinA=.01f; }; // dir = towards sun
 struct Geo { int type=0; Mesh mesh; Curves cur; Spheres sph; int mat=0; bool ribbon=true; };
