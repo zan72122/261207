@@ -10,11 +10,11 @@ MATS2 = dict(
  eyeice=dict(col=lcl(.36, .070, 262), rough=.10, f0=.045),
  dawn=dict(col=[.001, .001, .001], f0=0, emit=[1, 1, 1]),
  gobo=dict(col=lcl(.62, .05, 245), rough=.9, f0=.01, cam_hide=True),
- snow=dict(col=lcl(.945, .012, 235), rough=.7, f0=.02, glint=.05, glint_size=.0009), floor=dict(col=[1, 1, 1], rough=.72, f0=.02, glint=.05, glint_size=.0007),
+ snow=dict(col=lcl(.918, .029, 274), rough=.7, f0=.02, glint=.05, glint_size=.0009), floor=dict(col=[1, 1, 1], rough=.72, f0=.02, glint=.05, glint_size=.0007),
  water=dict(kind='glass', rough=.0, ior=1.333, shadow_skip=True, sig_a=[1.4, .45, .18]),
  brick=dict(kind='glass', ior=1.31, rough=.30, sig_a=[1.6, .42, .30], sig_s=0),
  arcade=dict(ICE, rough=.035, sig_s=1.6, cloud=.97, cloud_f=5, cloud_y=.4, sig_a=[1.7, .47, .25], frost=.05), pillar=dict(ICE, rough=.03, sig_s=.8, sig_a=[1.5, .43, .24]), pvoid=dict(ICE, cavity=True, rough=.04, sig_s=0, sig_a=[1.5, .43, .24]),
- unicorn=dict(ICE, rough=.24, sig_s=34, g=.45, cloud=.8, cloud_f=6, sig_a=[1.25, .36, .14], frost=.27, frost_col=lcl(.955, .012, 240), clear=[*np.load(os.path.join(CACHE, 'posed.npz'))['tip'], .36]), base=dict(ICE, rough=.07, sig_s=1.6, cloud=.95, cloud_f=6, sig_a=[3.6, 1.05, .40]), void=dict(ICE, cavity=True, rough=.05, sig_s=0, sig_a=[3.6, 1.05, .40]), swan=dict(ICE, rough=.12, sig_s=16, g=.6, cloud=.8, cloud_f=9, sig_a=[1.3, .36, .16]), plinth=dict(ICE, rough=.07, sig_s=5, sig_a=[1.7, .52, .19], frost=.06),
+ unicorn=dict(ICE, rough=.24, sig_s=34, g=.45, cloud=.8, cloud_f=6, sig_a=[1.25, .36, .14], frost=.27, frost_col=lcl(.935, .036, 252), clear=[*np.load(os.path.join(CACHE, 'posed.npz'))['tip'], .36]), base=dict(ICE, rough=.07, sig_s=1.6, cloud=.95, cloud_f=6, sig_a=[3.6, 1.05, .40]), void=dict(ICE, cavity=True, rough=.05, sig_s=0, sig_a=[3.6, 1.05, .40]), swan=dict(ICE, rough=.12, sig_s=16, g=.6, cloud=.8, cloud_f=9, sig_a=[1.3, .36, .16]), plinth=dict(ICE, rough=.07, sig_s=5, sig_a=[1.7, .52, .19], frost=.06),
  chand=dict(ICE, rough=.05, sig_s=3, sig_a=[1.2, .3, .2]), crystal=dict(kind='glass', rough=.0, ior=1.45, disp=.05, sig_a=[.6, .15, .1]),
  flame=dict(col=[.001, .001, .001], f0=0, emit=[30, 30, 30]),
  satin=dict(col=lcl(.775, .098, 5), rough=.50, f0=.050, spec=[1.0, .82, .84], sheen=[.16, .09, .10], sheen_rough=.35, aniso=.55), tulle=dict(col=lcl(.86, .062, 8), rough=.6, trans=.5, f0=.03),
@@ -55,7 +55,8 @@ def gobo():
 def dawn():
     """窓の外の夜明け空：地平の淡い桃から天頂の青へ。氷レンガ越しににじんで見える発光面"""
     n = 160; x = np.linspace(-4.2, 3.6, n); y = np.linspace(-1, 6, n); X, Y = np.meshgrid(x, y, indexing='ij'); r = np.hypot((X - .75) / 1.9, (Y - .55) / 1.45); w = np.exp(-r ** 1.7)[..., None]; v = ss(.3, 4.6, Y)[..., None]
-    up, mid, low = light(.72, .100, 252, .70), light(.86, .066, 238, 1.25), light(.94, .070, 54, 3.1); C = (np.array(up) * v + np.array(mid) * (1 - v)) * (1 - w) + np.array(low) * w; P = np.stack([X, Y, 0 * X - 7.2], -1).reshape(-1, 3); q = np.arange(n * n).reshape(n, n); I = np.concatenate([np.stack([q[:-1, :-1], q[1:, :-1], q[1:, 1:]], -1).reshape(-1, 3), np.stack([q[:-1, :-1], q[1:, 1:], q[:-1, 1:]], -1).reshape(-1, 3)]); mesh('dawn', P, I, C=C.reshape(-1, 3))
+    up, mid, low = light(.72, .100, 252, .70), light(.86, .066, 238, 1.25), light(.94, .070, 54, 3.1); rose = np.array(light(.87, .085, 338, 2.0)); sky = np.array(up) * v + np.array(mid) * (1 - v); q1, q2 = ss(.02, .46, w), ss(.38, .95, w); C = (sky * (1 - q1) + rose * q1) * (1 - q2) + np.array(low) * q2;   # 青と桃を直に混ぜると灰になる → 薔薇色を経由
+    P = np.stack([X, Y, 0 * X - 7.2], -1).reshape(-1, 3); q = np.arange(n * n).reshape(n, n); I = np.concatenate([np.stack([q[:-1, :-1], q[1:, :-1], q[1:, 1:]], -1).reshape(-1, 3), np.stack([q[:-1, :-1], q[1:, 1:], q[:-1, 1:]], -1).reshape(-1, 3)]); mesh('dawn', P, I, C=C.reshape(-1, 3))
 def lights():
     return [panel(SUN, AIM, .95, .95, light(.95, .058, 64, 600), cam=False, wide=6.5),                                  # 鍵：朝日（左手前の高窓を通る・暖色）
             panel([-1.88, .44, 1.38], [.58, 1.50, .10], .50, .80, light(.97, .038, 70, 36), cam=False, focus=5),             # 高窓の返し：瞳に映る小さな窓（位置は視線と画角の反射から逆算）

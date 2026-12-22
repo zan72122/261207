@@ -53,11 +53,11 @@ def build():
         e0 = np.array([sx * .058, hy - .055]); e1 = np.array([sx * .013, a0[1] + .004]); u = ((q - e0) @ (e1 - e0)) / ((e1 - e0) @ (e1 - e0)); dl_ = np.abs((q[:, 0] - e0[0]) * (e1 - e0)[1] - (q[:, 1] - e0[1]) * (e1 - e0)[0]) / np.linalg.norm(e1 - e0) * 1e3; dsp += 1.9 * np.exp(-(dl_ / 5.0) ** 2) * ss(.15, .55, u) * (1 - ss(.96, 1.06, u)) * ss(0, .4, N[:, 2])
     P = P + N * (dsp * 1e-3)[:, None]
     # ---- 色：OKLCH で血色・日陰・唇・爪
-    n1 = fbm(P, 1 / .018, 4, 21); n2 = fbm(P, 1 / .0035, 3, 22); L = .815 + .010 * n1 + .012 * n2; C = .052 + .008 * n1 + .006 * n2; h = 47 + 5 * n1
+    n1 = fbm(P, 1 / .018, 4, 21); n2 = fbm(P, 1 / .0035, 3, 22); L = .815 + .010 * n1 + .012 * n2; C = .063 + .008 * n1 + .006 * n2; h = 41 + 5 * n1
     def tint(w, dL, dC, th):
         nonlocal L, C, h; L = L + dL * w; C = C + dC * w; h = h + (th - h) * np.clip(w, 0, 1) * .8
     tint(g(35, -28, 20, 14) * front, -.016, .017, 26); tint(g(24, -25, 14, 10) * front, -.006, .006, 30); tint(nose * ss(-45, -28, -y * -1) * 0 + g(0, -42, 11, 9) * front, -.028, .022, 28); tint(ss(.4, .8, ear) * head, -.03, .028, 28); tint(g(0, -98, 14, 9) * front, -.012, .012, 32)
-    tint((1 - ss(15, 27, near)) * front, -.030, .010, 28); tint(np.clip(lid, 0, 1) * front, -.050, .022, 22); tint(1 - head, .012, -.006, 56); tint(g(0, -52, 24, 7) * front * .5, .0, .008, 40)
+    tint((1 - ss(15, 27, near)) * front, -.030, .010, 28); tint(np.clip(lid, 0, 1) * front, -.050, .022, 22); tint(1 - head, .012, -.004, 50); tint(g(0, -52, 24, 7) * front * .5, .0, .008, 40)
     from scipy.spatial import cKDTree as KD   # 上瞼の縁：睫毛の生え際の淡い影色
     for s in 'lr': up = m_[s][0]; dl = KD(up).query(P)[0] * 1e3; pos = P[:, 1] - np.interp(P[:, 0], *np.sort(up[:, :2], 0).T * 1.0) if False else 0; wl_ = np.exp(-(dl / 1.05) ** 2) * front; tint(wl_, -.44, .000, 40); tint(np.exp(-(dl / 3.2) ** 2) * front * (P[:, 1] > up[:, 1].mean() - .001), -.045, .012, 34); lo_ = m_[s][1]; tint(np.exp(-(KD(lo_).query(P)[0] * 1e3 / .55) ** 2) * front, -.06, .014, 30)
     tint(np.clip(-pore, 0, 1) * pz * (.35 + cheek + nose), -.030, .010, 34)

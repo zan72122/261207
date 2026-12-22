@@ -92,7 +92,7 @@ def denoise(img, strength=1.0, prefilter=True):
     import oidn_run
     d = oidn_run.run(img[..., :3], np.clip(img[..., 3:6], 0, 1), img[..., 6:9], prefilter)
     return d * strength + img[..., :3] * (1 - strength)
-GRADE = dict(ev=0.02, contrast=1.30, sat=1.12, sh=(0.018, -0.030), hi=(0.004, 0.006))
+GRADE = dict(ev=-0.05, contrast=1.30, sat=1.12, sh=(0.018, -0.030), hi=(0.004, 0.006))
 def develop(c, **kw):
     """線形→表示。対数S字の粘りのある階調を OKLab 上で仕上げ、影は青紫、光は暖色へ。純白・純黒・無彩色を作らない"""
     g = dict(GRADE); g.update(kw); c = np.maximum(np.asarray(c, np.float64), 0) * 2.0 ** g['ev']
@@ -106,7 +106,7 @@ def develop(c, **kw):
     lab = lin2lab(lin); L = lab[..., :1]; ab = lab[..., 1:] * g['sat']
     s = np.clip(1 - L / 0.55, 0, 1) ** 1.6; h = np.clip((L - 0.72) / 0.28, 0, 1) ** 1.5
     ab = ab + s * np.array(g['sh']) + h * np.array(g['hi'])
-    L = 0.085 + L * (0.982 - 0.085); C = np.linalg.norm(ab, axis=-1, keepdims=True); mn = 0.006; ab = np.where(C < mn, np.where(C > 1e-6, ab / np.maximum(C, 1e-6), np.array([-0.35, -0.94])) * mn, ab)
+    L = 0.085 + L * (0.982 - 0.085); C = np.linalg.norm(ab, axis=-1, keepdims=True); ab = ab * np.sqrt(1 + (0.009 / np.maximum(C, 1e-4)) ** 2); C = np.linalg.norm(ab, axis=-1, keepdims=True); mn = 0.009; ab = np.where(C < mn, np.where(C > 1e-6, ab / np.maximum(C, 1e-6), np.array([-0.35, -0.94])) * mn, ab)
     out = lab2lin(np.concatenate([L, ab], -1)); return srgb(out)
 def bloom(c, amt=0.05, rad=(3, 9, 27), hw=None):
     from scipy.ndimage import gaussian_filter
