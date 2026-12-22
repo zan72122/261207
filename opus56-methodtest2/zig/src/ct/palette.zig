@@ -17,9 +17,9 @@ pub const sky_horizon = c.light(0.905, 0.045, 225, 2.4);
 pub const sky_warm = c.light(0.870, 0.070, 70, 3.2);
 pub const ridge_lit = c.light(0.900, 0.040, 70, 2.6);
 pub const ridge_shade = c.light(0.660, 0.085, 250, 1.35);
-pub const win_top = c.light(0.790, 0.100, 246, 2.1);
-pub const win_mid = c.light(0.905, 0.055, 225, 2.3);
-pub const win_low = c.light(0.850, 0.090, 50, 3.0);
+pub const win_top = c.light(0.820, 0.090, 243, 3.2);
+pub const win_mid = c.light(0.915, 0.050, 224, 3.9);
+pub const win_low = c.light(0.845, 0.088, 50, 4.3);
 pub const candle = c.light(0.800, 0.125, 66, 46.0);
 pub const win_joint = c.lch(0.780, 0.060, 235);
 // ---- 氷の透過色(厚み→色) ----

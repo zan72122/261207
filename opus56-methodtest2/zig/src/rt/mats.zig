@@ -305,10 +305,10 @@ pub fn shade(in: *const sc.Inst, g: *const Geom, bounce: u32) Surf {
             const ed = @min(dx, dy) + 0.5 * wav;
             const rim = gauss(ed - 1.5, 0.75);
             const inner = 1 - 0.12 * gauss(ed, 3.4);
-            const lum = (0.98 + 0.24 * id) * (1 + 0.16 * layer + 0.55 * bub + 0.14 * wav) * inner + 0.34 * rim;
-            const edge = 0.58 + 0.42 * sstep(0.30, 0.95, nzv);
+            const lum = (0.86 + 0.40 * id) * (1 + 0.14 * layer + 0.50 * bub + 0.16 * wav) * inner + 0.20 * rim;
+            const edge = 0.70 + 0.30 * sstep(0.30, 0.95, nzv);
             // 澄んだ煉瓦は青く、曇った煉瓦は白い
-            const clr = 0.55 * sstep(0.50, 0.05, id + 0.20 * wav);
+            const clr = 0.62 * sstep(0.42, 0.02, id + 0.20 * wav);
             const tc = v.lerp(v.s(1), v.lerp(v.s(1), pal.ice_through, 0.85), @max(clr, 1 - edge));
             s.emit = e * tc * v.s(@max(lum, 0.1) * edge);
             if (bounce == 0) s.n = bump(g.ns, q, 0.2, {}, struct {

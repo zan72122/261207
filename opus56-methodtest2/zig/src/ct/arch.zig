@@ -188,6 +188,13 @@ fn snowRelief(comptime T: type, a: T, b: T, seed: u32) T {
     const n2 = vm.vnoise(T, vm.P3(T).init(a * sp(T, 0.075), b * sp(T, 0.06), sp(T, 0.5)), seed + 1);
     return n * sp(T, 3.2) + n2 * sp(T, 0.9);
 }
+/// ベイの継ぎ目(z=±150): 起伏を手前で消して面を揃え、重ねしろの端は壁の奥へ逃がす
+fn baySeam(comptime T: type, z: T) T {
+    return vm.smooth(149.0, 128.0, @abs(z));
+}
+fn bayTuck(comptime T: type, z: T) T {
+    return sp(T, 5) * vm.smooth(152.5, 157.0, @abs(z));
+}
 /// 左壁の1ベイ(z 方向 300cm、7ベイ分をインスタンスで並べる)
 pub const LeftBay = struct {
     pub const nu = 256;
@@ -195,7 +202,7 @@ pub const LeftBay = struct {
     pub fn f(comptime T: type, u: T, v: T) Out(T) {
         const q = archWall(T, u, v, lay.left_win, 330, 157, lay.spring_y + 12 - 330, 352, 1.0);
         const w = vm.smooth(0.62, 0.72, v);
-        const r = snowRelief(T, q[0], q[1], 321) * w * vm.smooth(1.0, 0.92, v);
+        const r = snowRelief(T, q[0], q[1], 321) * w * vm.smooth(1.0, 0.92, v) * baySeam(T, q[0]) - bayTuck(T, q[0]);
         return out(T, sp(T, -lay.hall_x) + q[2] + r, q[1], q[0], u, v);
     }
 };
@@ -207,7 +214,7 @@ pub const RightBay = struct {
         const a: lay.Arch = .{ .cx = 0, .sill = 60, .spring = 380, .half = 88, .r = 180 };
         const q = archWall(T, u, v, a, 290, 157, lay.spring_y + 12 - 290, 312, 0.8);
         const w = vm.smooth(0.62, 0.72, v);
-        const r = snowRelief(T, q[0], q[1], 331) * w * vm.smooth(1.0, 0.92, v);
+        const r = snowRelief(T, q[0], q[1], 331) * w * vm.smooth(1.0, 0.92, v) * baySeam(T, q[0]) - bayTuck(T, q[0]);
         return out(T, sp(T, lay.hall_x) - q[2] - r, q[1], q[0], u, v);
     }
 };
