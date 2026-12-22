@@ -1,0 +1,240 @@
+//! 氷の彫刻: 伏せたユニコーン(原画 benchmark_unicorn の姿勢)、台座、白鳥。世界座標 cm
+const std = @import("std");
+const vm = @import("../base/vm.zig");
+const sd = @import("sdf.zig");
+const pose = @import("pose.zig");
+const lay = @import("layout.zig");
+const sp = vm.sp;
+const V3 = pose.V3;
+
+/// 折れ線を太さつきカプセルでつなぐ(点: x,y,z,r)
+fn chain(comptime T: type, p: vm.P3(T), comptime q: []const [4]f32, comptime k: f32) T {
+    var d = sp(T, 1e4);
+    inline for (0..q.len - 1) |i| {
+        const e = sd.cone(T, p, .{ q[i][0], q[i][1], q[i][2] }, .{ q[i + 1][0], q[i + 1][1], q[i + 1][2] }, q[i][3], q[i + 1][3]);
+        d = if (i == 0) e else vm.smin(d, e, k);
+    }
+    return d;
+}
+/// comptime で Catmull–Rom を細分した鎖を作る
+fn spline(comptime q: []const [4]f32, comptime sub: usize) [(q.len - 1) * sub + 1][4]f32 {
+    @setEvalBranchQuota(100000);
+    var r: [(q.len - 1) * sub + 1][4]f32 = undefined;
+    for (0..q.len - 1) |i| {
+        const p1 = q[i];
+        const p2 = q[i + 1];
+        const p0 = if (i > 0) q[i - 1] else p1;
+        const p3 = if (i + 2 < q.len) q[i + 2] else p2;
+        for (0..sub) |j| {
+            const t = @as(f32, @floatFromInt(j)) / @as(f32, @floatFromInt(sub));
+            for (0..4) |a| {
+                r[i * sub + j][a] = 0.5 * (2 * p1[a] + (p2[a] - p0[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t * t + (3 * p1[a] - p0[a] - 3 * p2[a] + p3[a]) * t * t * t);
+            }
+        }
+    }
+    r[r.len - 1] = q[q.len - 1];
+    return r;
+}
+
+// ---------------- ユニコーン ----------------
+// 頭の局所軸: z=鼻先方向, y=額側, x=横
+pub const poll = V3{ -74, 164, 33 };
+pub const muzzle = V3{ -40.5, 135.5, 28.5 };
+const hm: pose.M3 = blk: {
+    @setEvalBranchQuota(100000);
+    break :blk pose.look(pose.sub(muzzle, poll), .{ 0.55, 0.8, 0.05 });
+};
+const crest = [_][4]f32{ .{ -78, 163, 33, 6.5 }, .{ -92, 165, 30, 7.5 }, .{ -106, 158, 24, 8.5 }, .{ -119, 146, 17, 9.5 }, .{ -131, 134, 10, 10 } };
+const throat = [_][4]f32{ .{ -80, 153, 33, 7 }, .{ -93, 146, 30, 8.5 }, .{ -104, 135, 25, 11 }, .{ -112, 122, 19, 14 }, .{ -120, 112, 12, 17 } };
+const back_l = [_][4]f32{ .{ -124, 113, 10, 19 }, .{ -150, 112, 0, 20.5 }, .{ -178, 111, -12, 20 }, .{ -204, 111, -23, 20.5 } };
+const fore_n = [_][4]f32{ .{ -122, 106, 27, 9 }, .{ -110, 99, 36, 7 }, .{ -86, 103, 49, 4.9 }, .{ -83, 102.5, 50, 4.7 }, .{ -68, 95, 54, 3.0 }, .{ -62, 92.5, 55.5, 3.6 }, .{ -55, 90.5, 57, 3.9 } };
+const fore_f = [_][4]f32{ .{ -116, 104, -4, 9 }, .{ -104, 97, -8, 6.5 }, .{ -80, 97, -12, 4.8 }, .{ -78, 95, -13, 4.7 }, .{ -92, 91, -17, 3.4 }, .{ -99, 90, -19, 3.8 } };
+const hind_n = [_][4]f32{ .{ -200, 107, 0, 16 }, .{ -178, 103, 16, 10 }, .{ -173, 99, 21, 8 }, .{ -196, 95, 24, 5.4 }, .{ -208, 94, 21, 5.2 }, .{ -188, 90, 33, 3.4 }, .{ -181, 89.5, 37, 3.9 } };
+const tail = [_][4]f32{ .{ -222, 122, -30, 5.0 }, .{ -234, 118, -26, 6.5 }, .{ -241, 106, -14, 7.2 }, .{ -238, 95, 4, 7.0 }, .{ -226, 91, 22, 5.6 }, .{ -212, 90, 36, 3.2 }, .{ -204, 90, 46, 1.2 } };
+
+const n_lock = 15;
+fn lockPts(comptime i: usize) [5][4]f32 {
+    @setEvalBranchQuota(1000000);
+    const t = @as(f32, @floatFromInt(i)) / (n_lock - 1);
+    const cs = spline(&crest, 8);
+    const c = cs[@intFromFloat(t * (cs.len - 1))];
+    const a: f32 = @floatFromInt(i);
+    const j = vm.sin(a * 2.3) * 1.6;
+    const L = 15.0 + 9.0 * vm.sin(3.1416 * (0.15 + 0.75 * t)) + j;
+    const up = c[3] * 0.75;
+    return .{
+        .{ c[0] + 1, c[1] + up, c[2] + 1, 2.0 },
+        .{ c[0] - 3, c[1] + up * 0.75, c[2] + c[3] * 0.72, 2.5 },
+        .{ c[0] - 7 - 0.4 * j, c[1] - L * 0.36, c[2] + c[3] * 1.12 + 0.6, 2.35 },
+        .{ c[0] - 4 + 0.8 * j, c[1] - L * 0.74, c[2] + c[3] * 1.15 + 1.6, 1.7 },
+        .{ c[0] - 11 + j, c[1] - L * 1.12, c[2] + c[3] * 1.05 + 2.2, 0.55 },
+    };
+}
+fn mane(comptime T: type, p: vm.P3(T)) T {
+    var d = sp(T, 1e4);
+    inline for (0..n_lock) |i| {
+        const q = comptime spline(&lockPts(i), 3);
+        d = vm.smin(d, chain(T, p, &q, 0.8), 0.5);
+    }
+    // 前髪
+    const f1 = comptime spline(&[_][4]f32{ .{ -76, 172, 34, 1.8 }, .{ -69, 171, 37.5, 2.2 }, .{ -65, 163, 40.5, 1.8 }, .{ -64.5, 156, 40.5, 0.6 } }, 4);
+    const f2 = comptime spline(&[_][4]f32{ .{ -77, 172, 32, 1.8 }, .{ -70, 172, 33.0, 2.2 }, .{ -65, 165, 31.0, 1.7 }, .{ -63, 158, 29.0, 0.6 } }, 4);
+    return vm.smin(vm.smin(d, chain(T, p, &f1, 0.8), 0.6), chain(T, p, &f2, 0.8), 0.6);
+}
+fn uhead(comptime T: type, p: vm.P3(T)) T {
+    const h0 = p.subc(poll).toLocal(hm); // z: 0(項) → 44(鼻先)
+    const h = vm.P3(T).init(@abs(h0.x), h0.y, h0.z);
+    // 頭蓋〜鼻梁〜鼻先
+    var d = sd.ellipsoid(T, h.subc(.{ 0, -2.0, 7.5 }), .{ 7.0, 7.6, 10.5 });
+    d = vm.smin(d, sd.cone(T, h, .{ 0, -0.8, 12 }, .{ 0, -1.6, 33 }, 5.3, 3.9), 4);
+    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 0, -3.2, 38.5 }), .{ 4.7, 4.6, 6.0 }), 3.5); // 鼻面
+    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 2.6, -8.0, 11.5 }), .{ 3.6, 7.2, 8.4 }), 3.0); // 頬(下顎)
+    d = vm.smin(d, sd.cone(T, h, .{ 1.2, -9.2, 18 }, .{ 0.8, -7.0, 36 }, 3.0, 2.3), 3.0); // 下顎骨
+    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 0, -8.0, 40.0 }), .{ 2.7, 2.1, 3.2 }), 1.4); // 下唇
+    // 顔の稜(頬骨の線)
+    d = vm.smin(d, sd.cone(T, h, .{ 4.6, -2.4, 13 }, .{ 3.1, -3.4, 26 }, 1.4, 0.7), 2.2);
+    // 眼: くぼみ・まぶた・眼球
+    d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 6.9, -0.9, 11.8 }), .{ 1.5, 1.7, 2.7 }), 1.0);
+    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 5.5, -1.1, 11.9 }), .{ 1.5, 1.45, 2.0 }), 0.25);
+    d = vm.smin(d, sd.cone(T, h, .{ 5.4, 0.8, 9.6 }, .{ 6.0, 0.55, 13.8 }, 0.75, 0.6), 0.6);
+    // 鼻孔と口
+    d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 3.5, -2.5, 42.0 }), .{ 1.0, 1.7, 1.4 }), 0.7);
+    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 3.0, -1.6, 41.3 }), .{ 1.0, 1.0, 2.0 }), 0.9);
+    d = vm.smax(d, -sd.cone(T, h, .{ 0, -6.35, 47 }, .{ 4.7, -5.9, 34 }, 0.42, 0.30), 0.4);
+    // 耳
+    const em = comptime pose.euler(18, -8, 0);
+    const ep = h.subc(.{ 4.2, 6.6, 0.6 }).toLocal(em);
+    var ear = sd.ellipsoid(T, ep.subc(.{ 0, 3.6, 0 }), .{ 2.0, 5.6, 1.5 });
+    ear = vm.smax(ear, -sd.ellipsoid(T, ep.subc(.{ 0.2, 4.2, 1.5 }), .{ 1.15, 4.3, 1.4 }), 0.3);
+    d = vm.smin(d, ear, 0.8);
+    // 角: ねじれた溝
+    const cm = comptime blk: {
+        @setEvalBranchQuota(100000);
+        break :blk pose.look(.{ 0, 0.86, 0.42 }, .{ 0, 0, 1 });
+    };
+    const c = h0.subc(.{ 0, 4.0, 8.5 }).toLocal(cm);
+    const t = vm.sat(c.z * sp(T, 1.0 / 36.0));
+    const rr = sp(T, 2.15) * (sp(T, 1) - t) + sp(T, 0.22);
+    const an = vm.atan2(c.y, c.x);
+    const gr = vm.sin(an + c.z * sp(T, 0.95)) * sp(T, 0.14) * rr;
+    var horn = (@sqrt(c.x * c.x + c.y * c.y) - rr - gr) * sp(T, 0.9);
+    horn = @max(horn, @max(-c.z - sp(T, 1.0), c.z - sp(T, 36)));
+    return vm.smin(d, horn, 0.5);
+}
+fn rock(comptime T: type, p: vm.P3(T)) T {
+    // 彫り残した岩座: のみ跡の面
+    const q = p.subc(.{ -163, 82, 2 });
+    const n = vm.vnoise(T, vm.P3(T).init(p.x * sp(T, 0.07), p.y * sp(T, 0.05), p.z * sp(T, 0.07)), 401);
+    const m = @abs(vm.vnoise(T, vm.P3(T).init(p.x * sp(T, 0.16), p.y * sp(T, 0.045), p.z * sp(T, 0.16)), 402));
+    const d = sd.box(T, q, .{ 112, 8.0, 50 }, 6);
+    return (d - n * sp(T, 3.2) + m * sp(T, 2.6)) * sp(T, 0.8);
+}
+/// 溶けの度合い 0..1: 触れた点と、滴の通り道
+pub fn melt(comptime T: type, p: vm.P3(T)) T {
+    const a = p.subc(pose.touch_w).len();
+    const near = vm.exp(-a * a * sp(T, 1.0 / (15.0 * 15.0)));
+    const e = sd.cone(T, p, .{ -46, 132, 30 }, .{ -62, 88, 46 }, 6, 14);
+    const path = vm.smooth(9, -3, e);
+    const f = sd.cone(T, p, .{ -58, 82, 50 }, .{ -62, 0, 62 }, 17, 24);
+    return vm.sat(near * sp(T, 1.5) + path + vm.smooth(9, -4, f));
+}
+pub fn unicorn(comptime T: type, p: vm.P3(T)) T {
+    var d = chain(T, p, comptime &spline(&crest, 2), 5);
+    d = vm.smin(d, chain(T, p, comptime &spline(&throat, 2), 5), 7);
+    d = vm.smin(d, chain(T, p, &back_l, 8), 8);
+    d = vm.smin(d, sd.ellipsoid(T, p.subc(.{ -118, 116, 11 }), .{ 14, 18, 17 }), 6); // 肩
+    d = vm.smin(d, sd.ellipsoid(T, p.subc(.{ -206, 114, -22 }), .{ 21, 19, 20 }), 6); // 尻
+    d = vm.smin(d, chain(T, p, &hind_n, 2.5), 5);
+    d = vm.smin(d, chain(T, p, &fore_n, 2.0), 4);
+    d = vm.smin(d, chain(T, p, &fore_f, 2.0), 4);
+    d = vm.smin(d, uhead(T, p), 3.0);
+    // 尾: 束の筋
+    const tq = comptime spline(&tail, 4);
+    const st = vm.sin(p.x * sp(T, 0.9) + p.z * sp(T, 1.3) + p.y * sp(T, 0.8)) * sp(T, 0.35);
+    d = vm.smin(d, chain(T, p, &tq, 2) + st, 1.6);
+    d = vm.smin(d, mane(T, p) + st * sp(T, 0.35), 0.7);
+    d = vm.smin(d, rock(T, p), 2.6);
+    // 溶けた所: 表面が痩せて丸まり、顎から滴が下がる
+    const a = p.subc(pose.touch_w).len();
+    d += vm.exp(-a * a * sp(T, 1.0 / 60.0)) * sp(T, 0.5);
+    inline for (drops) |q| d = vm.smin(d, sd.cone(T, p, .{ q[0], q[1], q[2] }, .{ q[0], q[1] - q[3], q[2] }, 0.95, 0.30), 1.6);
+    // 岩座の角が溶け落ちた窪み
+    d = vm.smax(d, -sd.ellipsoid(T, p.subc(.{ -50, 92, 48 }), .{ 24, 13, 20 }), 5);
+    return @max(d, sp(T, 76.15) - p.y);
+}
+const drops = [_][4]f32{ .{ -45, 128.5, 29.6, 3.4 }, .{ -49.5, 129.6, 30.6, 5.6 }, .{ -54, 131.6, 31.6, 3.6 }, .{ -58.5, 133.5, 33, 2.6 }, .{ -41.5, 128.6, 28, 2.0 } };
+
+/// 透明氷の台座。右手前の角が溶け、筋を引いて水が落ちる
+pub fn pedestal(comptime T: type, p: vm.P3(T)) T {
+    const q = p.subc(.{ -165, 40, 2 });
+    var d = sd.box(T, q, .{ 116, 36, 54 }, 2.2);
+    // 上下の繰形
+    d = vm.smin(d, sd.box(T, p.subc(.{ -165, 7, 2 }), .{ 124, 7.0, 62 }, 1.5), 1.0);
+    d = vm.smin(d, sd.box(T, p.subc(.{ -165, 71.5, 2 }), .{ 120, 4.4, 58 }, 1.6), 1.2);
+    // 側面の縦の筋彫り
+    const fl = @abs(vm.sin(p.x * sp(T, 0.2618))) + @abs(vm.sin(p.z * sp(T, 0.2618))) * sp(T, 0.0);
+    const zone = vm.smooth(17, 20, p.y) * vm.smooth(65, 62, p.y) * vm.smooth(52, 53.5, @abs(q.z));
+    d += (sp(T, 1) - vm.sat(fl * sp(T, 2.2))) * sp(T, 0.9) * zone;
+    // 溶け
+    const m = melt(T, p);
+    d = vm.smax(d, -sd.ellipsoid(T, p.subc(.{ -47, 80, 58 }), .{ 30, 26, 26 }), 9);
+    d = vm.smax(d, -sd.cone(T, p, .{ -46, 60, 62 }, .{ -44, 0, 70 }, 13, 11), 8);
+    // 流下する水の筋(縦の畝)
+    const rv = vm.vnoise(T, vm.P3(T).init(p.x * sp(T, 0.22), p.y * sp(T, 0.018), p.z * sp(T, 0.22)), 411);
+    d -= m * vm.sat(rv * sp(T, 1.8)) * sp(T, 1.0);
+    return @max(d, p.y - sp(T, 76.0));
+}
+
+// ---------------- 白鳥(局所座標: +x 正面、台上 y=0) ----------------
+const sneck = [_][4]f32{ .{ 17, 20, 0, 11 }, .{ 27, 29, 0, 8.0 }, .{ 33, 42, 0, 5.6 }, .{ 30, 56, 0, 4.4 }, .{ 23, 68, 0, 3.8 }, .{ 21, 79, 0, 3.4 }, .{ 26, 88, 0, 3.4 }, .{ 33, 89.5, 0, 3.6 } };
+pub fn swan(comptime T: type, p0: vm.P3(T)) T {
+    const p = vm.P3(T).init(p0.x, p0.y, @abs(p0.z));
+    var d = sd.ellipsoid(T, p.subc(.{ -3, 15, 0 }), .{ 33, 14.5, 17.5 });
+    d = vm.smin(d, sd.ellipsoid(T, p.subc(.{ 15, 18, 0 }), .{ 17, 15, 14.5 }), 6);
+    // 尾
+    d = vm.smin(d, sd.ellipsoidAt(T, p, .{ -36, 25, 0 }, comptime pose.look(.{ 0, 0, 1 }, .{ 0.34, 1, 0 }), .{ 17, 4.0, 8.5 }), 6);
+    d = vm.smin(d, chain(T, p, comptime &spline(&sneck, 4), 2.0), 5);
+    // 頭とくちばし
+    d = vm.smin(d, sd.ellipsoid(T, p.subc(.{ 34.5, 89.0, 0 }), .{ 6.0, 4.1, 3.6 }), 1.4);
+    d = vm.smin(d, sd.cone(T, p, .{ 39.0, 87.6, 0 }, .{ 49.0, 82.6, 0 }, 2.1, 1.0), 1.3);
+    d = vm.smin(d, sd.sphere(T, p, .{ 38.8, 90.0, 0 }, 1.5), 0.8);
+    d = vm.smax(d, -sd.ellipsoid(T, p.subc(.{ 36.2, 89.8, 3.5 }), .{ 1.0, 0.8, 0.7 }), 0.4);
+    // 翼: 3段の羽根を扇に重ねる
+    d = vm.smin(d, sd.ellipsoidAt(T, p, .{ 0, 26, 15.5 }, comptime pose.look(.{ 0.10, 0.25, 1 }, .{ 0.18, 1, 0 }), .{ 22, 13.5, 4.8 }), 3.0);
+    var w = sp(T, 1e4);
+    inline for (0..3) |row| {
+        const nf = 9;
+        inline for (0..nf) |i| {
+            const f = comptime blk: {
+                @setEvalBranchQuota(1000000);
+                const t = @as(f32, @floatFromInt(i)) / (nf - 1);
+                const rr: f32 = @floatFromInt(row);
+                const L = (46.0 - 13.0 * rr) * (0.72 + 0.34 * vm.sin(3.1416 * (0.25 + 0.55 * t)));
+                const a = 0.10 + 0.86 * t + 0.05 * rr; // 羽の向き(後ろ上がり)
+                const s = V3{ 13 - 6 * t - 2.0 * rr, 19 + 17 * t + 1.5 * rr, 17.5 + 1.9 * rr - 2.0 * t };
+                const dir = pose.norm(.{ -vm.cos(a), vm.sin(a) * 0.95, 0.20 - 0.22 * t });
+                const m = pose.look(dir, .{ 0.2, 0.3, 1 });
+                break :blk .{ pose.add(s, pose.scl(dir, L * 0.5)), m, V3{ 3.9 - 0.5 * rr, 0.95, L * 0.56 } };
+            };
+            w = @min(w, sd.ellipsoidAt(T, p, f[0], f[1], f[2]));
+        }
+    }
+    d = vm.smin(d, w, 0.8);
+    // 羽軸の細かな筋
+    const zone = vm.smooth(12, 18, p.z) * vm.smooth(8, 20, p.y);
+    d -= vm.sin((p.x + p.y * sp(T, 1.6)) * sp(T, 2.1)) * sp(T, 0.10) * zone;
+    return @max(d, -p.y);
+}
+/// 白鳥の台: 八角の氷柱
+pub fn swanBase(comptime T: type, p: vm.P3(T)) T {
+    const ax = @abs(p.x);
+    const az = @abs(p.z);
+    const oct = @max(@max(ax, az), (ax + az) * sp(T, 0.70710678));
+    var d = @max(oct - sp(T, 26), @abs(p.y - sp(T, 42)) - sp(T, 42));
+    d = vm.smin(d, @max(oct - sp(T, 35), @abs(p.y - sp(T, 5)) - sp(T, 5)), 1.5);
+    d = vm.smin(d, @max(oct - sp(T, 40), @abs(p.y - sp(T, 82)) - sp(T, 5)), 4);
+    return d - sp(T, 1.2);
+}
+pub fn brick(comptime T: type, p: vm.P3(T)) T {
+    return sd.box(T, p, .{ 25.4, 11.5, 11 }, 1.6);
+}
