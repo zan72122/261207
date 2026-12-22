@@ -34,7 +34,7 @@ static void studio(World&w){Scene&s=w.s;Human&H=princess().H;Xf hd=H.world*H.B[H
   s.env=[](vec3 d){return lightcol(.035f,275,.28f+.1f*d.y);};}
 static void lights(World&w,const std::string&shot){Scene&s=w.s; // moon through the slit, bounce from the lit room behind the camera, everything else are the stars themselves
   // per-shot trim of the auxiliary lights, as a photographer would re-rig for a close-up {moon, fill, key, scope}
-  std::array<float,4> k={9.0f,2.0f,3.6f,3.6f};if(shot=="prin"||shot=="face")k={.9f,2.2f,1.3f,.6f};if(shot=="face")k[0]=.5f;if(shot=="jar"||shot=="sugar")k={2.8f,1.3f,2.0f,.6f};
+  std::array<float,4> k={9.0f,2.0f,3.6f,3.6f};if(shot=="prin"||shot=="face")k={.9f,2.2f,1.3f,.6f};if(shot=="face")k[0]=.5f;if(shot=="jar"||shot=="sugar")k={2.8f,1.3f,2.0f,.6f};if(shot=="jar")k[0]=.45f;
   float el=E("MEL",47)*PI/180,az=E("MAZ",37.5f)*PI/180;s.sun.dir=normalize(vec3(std::sin(az)*std::cos(el),std::sin(el),-std::cos(az)*std::cos(el)));s.sun.E=lightcol(.060f,256,E("MOON",k[0]));s.sun.sinA=.018f;s.sun.cosA=std::sqrt(1-sqr(s.sun.sinA));
   s.haze=E("HAZE",.020f);s.hazeCol=oklch(.80f,.05f,262);s.hazeTop=E("HTOP",3.2f);
   quadAt(s,{-2.3f,2.6f,3.6f},{-.5f,1.4f,.4f},.9f,.7f,lightcol(.055f,300,E("FILL",k[1])),1);   // cool-violet fill
