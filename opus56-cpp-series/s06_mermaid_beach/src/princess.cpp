@@ -14,6 +14,7 @@ static void armIK(Human&H,const std::string&s,vec3 wristT,vec3 pole,vec3 fd,vec3
   HandRest h=handRest(H,s);Xf RH=frameMap(h.fd,h.pn,fd,pn);vec3 ax=normalize(W-E);vec3 a=R2.vec(h.pn),b=RH.vec(h.pn);a=normalize(a-ax*dot(a,ax));b=normalize(b-ax*dot(b,ax));float ang=std::atan2(dot(cross(a,b),ax),dot(a,b));H.rotG("lowerarm01"+s,xfR(ax,ang*.25f)*R2);H.rotG("lowerarm02"+s,xfR(ax,ang*.65f)*R2);H.rotG("wrist"+s,RH);}
 vec3 gPalm; // centre of her open right palm (world): the ribbon of drops ends here
 extern const vec3 PELVIS; const vec3 PELVIS(.462f,.150f,-.070f); // seated: hip joints a hand above the sand
+static float FE(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
 Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Human&H=p->H;H.load();
   auto T=[&](const char*n,float w){H.target(n,w);};auto LR=[&](std::string n,float w){for(const char*s:{"l","r"}){std::string q=n;size_t k=q.find('@');q.replace(k,1,s);H.target(q,w);}};
   // body: slender adult proportions
@@ -33,7 +34,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}
-  vec3 look(-.62f,.745f,1.02f);for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);}
+  vec3 look(-1.9f,.56f,3.0f);for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);}
   return *p;}
 struct SkinData{std::vector<std::array<uint32_t,3>> F;std::vector<vec3> Q;std::vector<vec4> M;};
 float scalpMask(vec3 Q);
@@ -62,8 +63,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     float sh=0;for(int sg=-1;sg<=1;sg+=2)sh+=G({sg*(std::fabs(eL.x)+.03f),eL.y+.115f,eL.z+.15f},{.17f,.055f,.3f});lab.x-=.045f*sh;lab.y+=.018f*sh;lab.z-=20*sh;
     // light freckles
     {float zone=sat(cheek*1.25f+nose*1.1f+.25f*G({0,eL.y+.05f,eL.z+.3f},{.35f,.22f,.4f}));if(zone>.02f){auto fk=[&](float cell,float prob,float r0,float r1,int sd3){float u=75*std::atan2(Q.x,Q.z-.25f)/cell,v=Q.y*100/cell;int i=(int)std::floor(u),j=(int)std::floor(v);float m=0;for(int di=-1;di<=1;di++)for(int dj=-1;dj<=1;dj++){vec3 id=hash3(i+di,j+dj,sd3);if(id.x>prob)continue;vec3 o=hash3(i+di+71,j+dj+13,sd3+5);float du=(i+di+.2f+.6f*o.x-u)*cell,dv=(j+dj+.2f+.6f*o.y-v)*cell,r=mix(r0,r1,id.y*id.y),d=std::sqrt(du*du+dv*dv)+.14f*noise(mm*2.6f);m=std::max(m,(1-smooth(r*.45f,r,d))*mix(.30f,1.f,id.z));}return m;};
-       float fr=std::max(fk(4.0f,.58f,.40f,1.05f,1),.75f*fk(2.2f,.50f,.22f,.52f,2))*zone;lab.x-=.080f*fr;lab.y+=.024f*fr;lab.z+=7*fr;}
-     vec3 bm(-.47f,lipC.y+.13f,0);float d=length(vec2(Q.x-bm.x,Q.y-bm.y));if(Q.z>.5f){float b=1-smooth(.0075f,.0125f,d);lab.x-=.30f*b;lab.y+=.01f*b;} // beauty mark
+       float fr=std::max(fk(4.0f,.58f,.40f,1.05f,1),.75f*fk(2.2f,.50f,.22f,.52f,2))*zone;lab.x-=.026f*fr;lab.y+=.010f*fr;lab.z+=5*fr;}
      for(int sg=-1;sg<=1;sg+=2){float al=G({sg*.165f,noseT.y-.01f,noseT.z-.24f},{.035f,.075f,.06f});lab.x-=.05f*al;lab.y+=.03f*al;lab.z-=10*al;}} // alar crease
     if(h.pix<.0005f){float k=1-smooth(.00018f,.0005f,h.pix);Vor v=worley(mm*1.55f);float po=(1-smooth(.05f,.36f,v.f1))*sat(.35f+nose+.8f*sat(cheek)+.4f*chin);lab.x-=.040f*po*k;lab.y+=.012f*po*k;float ln=noise(mm*vec3(1.9f,2.6f,2.1f));lab.x+=.012f*ln*k;}
     vec3 col=oklch(lab.x,lab.y,lab.z);
@@ -133,5 +133,12 @@ static void buildLashes(World&w){Princess&P=princess();Human&H=P.H;Rng r(41);Cur
   {Material b;b.name="brow";b.kind=MK::HAIR;b.eval=[](const Hit&h,Surf&s){s.base=oklch(.45f,.05f,55);s.hairSigma=hairSig(oklch(.25f,.040f,50));s.hairBm=.35f;s.hairBn=.35f;};w.s.add(br,w.s.mat(b));}
   Material m;m.name="lash";m.kind=MK::HAIR;m.eval=[](const Hit&h,Surf&s){s.base=oklch(.24f,.03f,45);s.hairSigma=hairSig(oklch(.05f,.012f,40));s.hairBm=.45f;s.hairBn=.4f;};w.s.add(c,w.s.mat(m));}
 void buildDress(World&w);void buildHair(World&w);void buildOrnaments(World&w);
-void buildPrincess(World&w){buildSkin(w);buildEyes(w);buildLashes(w);buildDress(w);buildOrnaments(w);buildHair(w);
+void buildPrincess(World&w){buildSkin(w);buildEyes(w);buildLashes(w);if(!getenv("BALD")){buildDress(w);buildOrnaments(w);buildHair(w);}
   Human&H=princess().H;for(const char*n:{"head","wrist.L","wrist.R","finger3-3.L","upperarm01.R","upperarm01.L","spine04","joint"}){if(!strcmp(n,"joint"))break;auto&b=H.B[H.b(n)];vec3 t=H.world.pt(b.G.pt(b.h));printf("%s %.3f %.3f %.3f\n",n,t.x,t.y,t.z);}}
+void faceMetrics(){Human&H=princess().H;int body=H.gid["body"];std::vector<std::array<vec3,3>> tr;for(auto&f:H.F)if(f.grp==body){for(size_t k=1;k+1<f.v.size();k++)tr.push_back({H.P[f.v[0]],H.P[f.v[k]],H.P[f.v[k+1]]});}
+  auto wid=[&](float y,float zmin){float m=0;for(auto&t:tr)for(int k=0;k<3;k++){vec3 a=t[k],b=t[(k+1)%3];if((a.y-y)*(b.y-y)>0||a.y==b.y)continue;vec3 p=mix(a,b,(y-a.y)/(b.y-a.y));if(p.z>zmin)m=std::max(m,std::fabs(p.x));}return 200*m;};
+  auto prof=[&](float y){float m=-9;for(auto&t:tr)for(int k=0;k<3;k++){vec3 a=t[k],b=t[(k+1)%3];if((a.y-y)*(b.y-y)>0||a.y==b.y)continue;vec3 p=mix(a,b,(y-a.y)/(b.y-a.y));if(std::fabs(p.x)<.05f)m=std::max(m,p.z);}return m;};
+  vec3 i=H.P[LID_UP[0]],o=H.P[LID_UP[11]];float yT=-9,yB=9;for(int k:LID_UP)yT=std::max(yT,H.P[k].y);for(int k:LID_LO)yB=std::min(yB,H.P[k].y);
+  printf("eye fissure %.1f x %.1f mm, tilt %.1f deg, intercanthal %.1f, R %.1f\n",100*length(o-i),100*(yT-yB),std::atan2(o.y-i.y,std::fabs(o.x-i.x))*180/PI,200*std::fabs(i.x),princess().eyeR*1000);
+  vec3 lo(9,9,9),hi(-9,-9,-9);for(auto&f:H.F)if(f.grp==body)for(size_t k=0;k<f.v.size();k++)if(sampleMask(H.mLips,H.VT[f.t[k]])>.5f){lo=vmin(lo,H.P[f.v[k]]);hi=vmax(hi,H.P[f.v[k]]);}printf("mouth w %.1f h %.1f  y %.3f..%.3f\n",100*(hi.x-lo.x),100*(hi.y-lo.y),lo.y,hi.y);
+  for(float y=5.6f;y<8.4f;y+=.1f)printf("y %.2f width(front) %.0f  all %.0f  profile z %.2f\n",y,wid(y,.35f),wid(y,-.2f),prof(y));}
