@@ -50987,7 +50987,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vW);vec3 Vl=normalize(V*uQ),Nl
     body: { pos: [-0.2, 1.05, 4.2], at: [-0.3, 0.95, 0], fov: 26, exp: 0.55, hr: 1.4, hc: [-0.4, 0.9, 0] },
     hand: { pos: [0.05, 1.35, 1.4], at: [0.05, 1.2, 0.2], fov: 18, exp: 0.55, hr: 1, hc: [0, 1.2, 0] },
     chand: { pos: [0.55, 1.75, 2.4], at: [0.75, 2.78, -1.55], fov: 20, exp: 0.66, hr: 1.2, hc: [0.6, 1.2, 0], ap: 6e-3 },
-    port: { pos: [0.52, 1.56, 1.35], at: [-0.325, 1.425, 0.02], fov: 23.5, exp: 0.66, hr: 0.9, hc: [-0.4, 1.3, 0] }
+    port: { pos: [0.34, 1.55, 1.5], at: [-0.345, 1.445, 0.02], fov: 20.5, exp: 0.66, hr: 0.9, hc: [-0.4, 1.3, 0] }
   };
 
   // src/world.js
