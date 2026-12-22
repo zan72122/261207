@@ -4,7 +4,7 @@ static vec3 absorb(vec3 T,float d){return {-std::log(T.x)/d,-std::log(T.y)/d,-st
 struct Tint{const char*n;float L,C,H;};
 // hard-candy flavours (transmitted colour) ----------------------------------------------------------------
 static const Tint HARD[]={{"bekko",.80f,.150f,74},{"honey",.86f,.120f,82},{"rose",.70f,.170f,8},{"cherry",.58f,.205f,22},{"mint",.84f,.105f,168},{"soda",.80f,.095f,232},{"grape",.66f,.140f,308},{"lemon",.90f,.140f,103},{"orange",.76f,.165f,56},{"clear",.955f,.022f,85}};
-static const Tint GUM[]={{"gRed",.60f,.215f,24},{"gOrange",.76f,.175f,58},{"gLemon",.89f,.155f,102},{"gGreen",.72f,.180f,145},{"gPine",.93f,.045f,92},{"gPink",.74f,.150f,2}};
+static const Tint GUM[]={{"gRed",.60f,.215f,24},{"gOrange",.77f,.170f,66},{"gLemon",.89f,.155f,102},{"gGreen",.72f,.180f,145},{"gPine",.93f,.045f,92},{"gPink",.74f,.150f,2}};
 void buildMaterials(World&w){Scene&s=w.s;
   auto add=[&](const char*n,Material m){m.name=n;w.m[n]=s.mat(m);};
   // ---- hard candy: ior 1.50, clear body, faint stretch lines from pulling ----
@@ -15,14 +15,15 @@ void buildMaterials(World&w){Scene&s=w.s;
     Medium a;a.ior=1.48f;a.sigA=absorb(oklch(t.L,t.C,t.H),t.L>.95f?6.f:1.15f);a.sigS=1.35f;a.g=.55f;a.dens=[](vec3 p){return sat(.35f+.65f*fbm(p*.9f+vec3(3),2));};std::string an=std::string("arch_")+t.n;w.d[an]=s.medium(a);Material b;b.kind=MK::DIELECTRIC;b.medium=w.d[an];vec3 col=oklch(std::min(.95f,t.L+.05f),t.C*.7f,t.H);
     b.eval=[col](const Hit&h,Surf&s){s.rough=.05f;s.frost=.20f;if(s.sh)return;s.base=col*.55f;s.trans=col*.75f;s.rough=.12f;s.spec=1;s.n=bump(h.ns,h.po,std::max(.01f,h.pix),[](vec3 q){return .012f*fbm(q*1.6f,2);});};add(an.c_str(),b);}
   // ---- gummies: soft matte-gloss skin over a scattering gel ----
-  for(auto&t:GUM){Medium m;m.ior=1.44f;m.sigA=absorb(oklch(t.L,t.C,t.H),.075f);m.sigS=9.f;m.g=.72f;w.d[t.n]=s.medium(m);Material c;c.kind=MK::DIELECTRIC;c.medium=w.d[t.n];c.caustic=true;vec3 col=oklch(std::min(.93f,t.L+.06f),t.C*.8f,t.H);
-    c.eval=[col](const Hit&h,Surf&s){s.rough=.16f+.05f*noise(h.po*18.f);s.frost=.07f;if(s.sh)return;s.base=col*.5f;s.trans=col*.5f;s.spec=.6f;s.n=bump(h.ns,h.po,std::max(.0012f,h.pix),[](vec3 q){return .0011f*fbm(q*23.f,2)+.00010f*noise(q*210.f);});};add(t.n,c);}
-  {Medium m;m.ior=1.36f;m.sigA=absorb(oklch(.70f,.165f,12),.050f);m.sigS=5.f;m.g=.80f;w.d["jelly"]=s.medium(m);Material c;c.kind=MK::DIELECTRIC;c.medium=w.d["jelly"];c.eval=[](const Hit&h,Surf&s){s.rough=.04f;s.frost=.03f;if(s.sh)return;s.base=oklch(.66f,.165f,12)*.6f;s.trans=s.base;s.n=bump(h.ns,h.po,std::max(.002f,h.pix),[](vec3 q){return .0022f*fbm(q*9.f,2);});};add("jelly",c);}
+  for(auto&t:GUM){Medium m;m.ior=1.44f;m.sigA=absorb(oklch(t.L-.03f,t.C,t.H),.058f);m.sigS=4.6f;m.g=.74f;w.d[t.n]=s.medium(m);Material c;c.kind=MK::DIELECTRIC;c.medium=w.d[t.n];c.caustic=true;vec3 col=oklch(std::min(.93f,t.L+.06f),t.C*.8f,t.H);
+    c.eval=[col](const Hit&h,Surf&s){s.rough=.16f+.05f*noise(h.po*18.f);s.frost=.07f;if(s.sh)return;s.base=col*.35f;s.trans=col*.35f;s.spec=.6f;s.n=bump(h.ns,h.po,std::max(.0012f,h.pix),[](vec3 q){return .0011f*fbm(q*23.f,2)+.00010f*noise(q*210.f);});};add(t.n,c);}
+  {Medium m;m.ior=1.36f;m.sigA=absorb(oklch(.80f,.115f,6),.050f);m.sigS=2.2f;m.g=.80f;w.d["jelly"]=s.medium(m);Material c;c.kind=MK::DIELECTRIC;c.medium=w.d["jelly"];c.eval=[](const Hit&h,Surf&s){s.rough=.04f;s.frost=.02f;if(s.sh)return;s.base=oklch(.74f,.11f,6)*.5f;s.trans=s.base;s.n=bump(h.ns,h.po,std::max(.002f,h.pix),[](vec3 q){return .0022f*fbm(q*9.f,2);});};add("jelly",c);}
   {Medium m;m.ior=1.0f;w.d["air"]=s.medium(m);Material c;c.kind=MK::DIELECTRIC;c.medium=w.d["air"];c.eval=[](const Hit&,Surf&s){s.rough=0;};add("bubble",c);}
   // ---- chocolate: tempered couverture — dark warm body, waxy base lobe + glassy cocoa-butter coat with a gentle orange-peel ----
   auto choc=[&](const char*n,vec3 c0,vec3 c1,float coat,float cr,float wav){Material m;m.eval=[=](const Hit&h,Surf&s){vec3 p=h.po;float v=fbm(p*3.1f,3);s.base=mix(c0,c1,sat(.5f+.7f*v));s.rough=.34f+.05f*v;s.spec=1.f;s.ior=1.5f;s.coat=coat;s.coatRough=cr+.05f*smooth(.1f,.6f,fbm(p*7.f+vec3(4),3));s.coatIor=1.5f;s.trans=s.base*.05f;
       s.n=bump(h.ns,p,std::max(.0016f,h.pix),[&](vec3 q){float r=wav*(.0016f*fbm(q*6.5f,2)+.00016f*noise(q*48.f));if(h.pix<.0012f)r+=wav*.000022f*fbm(q*420.f,2);return r;});};add(n,m);};
-  choc("chocDark",oklch(.275f,.052f,40),oklch(.335f,.064f,46),1.f,.085f,1.f);choc("chocMilk",oklch(.445f,.078f,50),oklch(.505f,.086f,55),1.f,.11f,1.f);choc("chocWhite",oklch(.885f,.046f,86),oklch(.925f,.040f,90),.9f,.14f,.8f);choc("chocRuby",oklch(.660f,.115f,8),oklch(.715f,.108f,14),1.f,.10f,.8f);choc("ganache",oklch(.255f,.050f,38),oklch(.300f,.058f,42),1.f,.045f,.35f);
+  choc("chocDark",oklch(.275f,.052f,40),oklch(.335f,.064f,46),1.f,.085f,1.f);choc("chocMilk",oklch(.405f,.064f,52),oklch(.460f,.070f,56),1.f,.11f,1.f);choc("chocWhite",oklch(.885f,.046f,86),oklch(.925f,.040f,90),.9f,.14f,.8f);choc("chocRuby",oklch(.660f,.115f,8),oklch(.715f,.108f,14),1.f,.10f,.8f);{auto cfg=[&](const char*n,vec3 a,vec3 b){choc(n,a,b,.38f,.16f,.9f);};cfg("tileDark",oklch(.265f,.046f,42),oklch(.320f,.056f,48));cfg("tileMilk",oklch(.385f,.060f,52),oklch(.440f,.066f,56));}
+  choc("ganache",oklch(.255f,.050f,38),oklch(.300f,.058f,42),1.f,.045f,.35f);
   // ---- cream, icing, cake ----
   {Material m;m.eval=[](const Hit&h,Surf&s){s.base=oklch(.945f,.026f,82);s.rough=.42f;s.spec=.8f;s.coat=.35f;s.coatRough=.25f;s.trans=oklch(.94f,.035f,60)*.22f;s.n=bump(h.ns,h.po,std::max(.0012f,h.pix),[](vec3 q){return .0011f*fbm(q*34.f,3);});};add("cream",m);}
   {Material m;m.eval=[](const Hit&h,Surf&s){s.base=oklch(.86f,.075f,6);s.rough=.32f;s.spec=1;s.coat=.8f;s.coatRough=.12f;s.trans=oklch(.86f,.09f,8)*.20f;s.n=bump(h.ns,h.po,std::max(.0015f,h.pix),[](vec3 q){return .0009f*fbm(q*16.f,2);});};add("icingPink",m);}
@@ -40,7 +41,7 @@ void buildMaterials(World&w){Scene&s=w.s;
   {Material m;m.eval=[](const Hit&h,Surf&s){vec3 c=PAL[std::min(5,(int)(h.ia.x*6))];vec3 q=h.po*34.f;vec3 id=hash3((int)std::floor(q.x),(int)std::floor(q.y),(int)std::floor(q.z));s.base=mix(c,oklch(.95f,.02f,40),.30f+.25f*id.y);s.trans=c*.38f;s.rough=.5f;s.spec=.8f;if(id.x<.30f&&h.pix<.004f){s.n=normalize(h.ns+(id*2-1)*.9f);s.rough=.14f;s.spec=2.f;}};add("gumdrop",m);}
   auto lol=[&](const char*n,vec3 c){Material m;m.eval=[=](const Hit&h,Surf&s){s.base=c;s.rough=.28f;s.coat=1;s.coatRough=.045f;s.trans=c*.30f;s.n=bump(h.ns,h.po,std::max(.002f,h.pix),[](vec3 q){return .0010f*fbm(q*14.f,2);});};add(n,m);};
   lol("lolA",oklch(.68f,.185f,10));lol("lolB",oklch(.945f,.022f,70));lol("lolC",oklch(.80f,.110f,168));lol("lolD",oklch(.76f,.120f,310));lol("lolE",oklch(.84f,.130f,72));
-  {Material m;m.eval=[](const Hit&h,Surf&s){float g=.75f+.25f*std::cos(h.uv.x*18)*std::cos(h.uv.y*30);s.base=oklch(.80f,.12f,75);s.rough=.15f;s.emit=lightcol(.095f,70,envF("WE",5.0f)*g);s.nee=false;};add("paneLit",m);}
+  {Material m;m.eval=[](const Hit&h,Surf&s){float g=.75f+.25f*std::cos(h.uv.x*18)*std::cos(h.uv.y*30);s.base=oklch(.80f,.12f,75);s.rough=.15f;s.emit=lightcol(.095f,70,envF("WE",3.2f)*g);s.nee=false;};add("paneLit",m);}
   {Material m;m.eval=[](const Hit&h,Surf&s){s.base=oklch(.62f,.09f,40);s.rough=.10f;s.coat=1;s.coatRough=.05f;s.emit=lightcol(.08f,50,.7f);s.nee=false;};add("paneDim",m);}
   // ---- metals & jewels ----
   {Material m;m.eval=[](const Hit&h,Surf&s){s.base=oklch(.84f,.115f,82);s.metal=1;s.rough=.22f+.08f*fbm(h.po*90.f,2);s.n=bump(h.ns,h.po,std::max(.0006f,h.pix),[](vec3 q){return .00012f*fbm(q*240.f,3);});};add("gold",m);}

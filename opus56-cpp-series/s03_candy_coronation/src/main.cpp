@@ -2,12 +2,15 @@
 #include "world.h"
 #include "human.h"
 #include <sys/stat.h>
+vec3 palmPoint();
 struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;const vec3 P=PRINCESS_POS;auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex=.60f){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({envF("CX",.95f),envF("CY",1.30f),envF("CZ",5.35f)},{envF("AX",-.34f),envF("AY",1.46f),-.5f},envF("CF",37.f),1920,1080,.005f),"全景：戴冠式"};
+  m["full"]={C({envF("CX",.95f),envF("CY",1.30f),envF("CZ",5.35f)},{envF("AX",-.34f),envF("AY",1.46f),-.5f},envF("CF",37.f),2240,1260,.005f,.55f),"全景：戴冠式"};
   m["princess"]={C(P+vec3(.30f,1.38f,3.6f),P+vec3(-.02f,1.02f,0),30,1200,1500,.006f),"プリンセス寄り"};
   m["portrait"]={C(P+vec3(.24f,1.60f,1.75f),P+vec3(.02f,1.545f,.06f),16.5f,1440,1800,.005f),"顔の寄り"};
   m["crown"]={C(P,P,13.5f,1800,1350,.006f),"溶ける冠の寄り"};
+  m["palm"]={C(P,P,15.f,1500,1500,.004f),"掌に落ちる飴"};
+  m["sweets"]={C({envF("CX",2.95f),envF("CY",.78f),envF("CZ",2.95f)},{envF("AX",1.62f),envF("AY",.44f),envF("AZ",1.05f)},envF("CF",30.f),1800,1200,.010f),"グミの近衛とチョコレートの段"};
   m["dress"]={C(P+vec3(-.2f,1.2f,3.6f),P+vec3(0,.80f,0),32,1000,1200,0),"dress test"};
   for(const char*n:{"headF","head34","headR","headP","headL"})m[n]=m["portrait"];
   return m;}
@@ -18,9 +21,12 @@ static void lights(World&w,const std::string&look){Scene&s=w.s;auto E=envF;const
     s.env=[](vec3 d){return mix(lightcol(.02f,300,.22f),lightcol(.02f,270,.55f),smooth(-.6f,.9f,d.y));};s.haze=0;
   }else{
     s.sun.dir=normalize(vec3(-E("SX",.60f),E("SY",.36f),-E("SZ",.74f)));s.sun.sinA=.014f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.075f,60,E("SI",20.f));
-    aim(s,vec3(E("KX",3.3f),E("KY",3.7f),E("KZ",3.4f)),F,E("KS",.85f),E("KS",.85f),lightcol(E("KC",.030f),62,E("KI",60.f)),.5f);
+    aim(s,vec3(E("KX",3.3f),E("KY",3.7f),E("KZ",3.4f)),F,E("KS",.85f),E("KS",.85f),lightcol(E("KC",.020f),62,E("KI",60.f)),.5f);
     aim(s,vec3(-3.6f,2.2f,4.2f),F,1.4f,1.2f,lightcol(.045f,310,E("FI",3.2f)),.8f);
-    s.env=[](vec3 d){float y=d.y;static const float eb=envF("EB",.62f);vec3 zen=lightcol(.090f,290,.40f*eb),mid=lightcol(.095f,340,.80f*eb),hor=lightcol(.085f,22,1.70f*eb),gr=lightcol(.05f,350,.55f*eb);vec3 c=mix(hor,mid,smooth(.0f,.26f,y));c=mix(c,zen,smooth(.18f,.75f,y));c=mix(gr,c,smooth(-.12f,.02f,y));static const vec3 sd=normalize(vec3(-.60f,.30f,-.74f));float g=std::max(0.f,dot(d,sd));c+=lightcol(.080f,50,1.f)*(1.1f*std::pow(g,14.f)+5.f*std::pow(g,90.f));return c;};
+    s.env=[](vec3 d){float y=d.y;static const float eb=envF("EB",.62f);vec3 zen=lightcol(.085f,284,.34f*eb),mid=lightcol(.090f,318,.62f*eb),low=lightcol(.095f,345,1.05f*eb),hor=lightcol(.075f,18,1.55f*eb),gr=lightcol(.055f,330,.50f*eb);
+      vec3 c=mix(hor,low,smooth(.0f,.13f,y));c=mix(c,mid,smooth(.10f,.34f,y));c=mix(c,zen,smooth(.28f,.80f,y));c=mix(gr,c,smooth(-.12f,.02f,y));static const vec3 sd=normalize(vec3(-.60f,.30f,-.74f));float g=std::max(0.f,dot(d,sd));c+=lightcol(.085f,38,1.f)*(.55f*std::pow(g,18.f)+4.f*std::pow(g,120.f));
+      {float el=std::max(.05f,y);vec3 q(d.x/el*.9f,d.z/el*.9f,1);float f=fbm(vec3(q.x*.8f+q.y*.3f,q.y*2.1f,3)+vec3(.8f*noise(q*.7f)),4);float k=smooth(-.15f,.75f,f)*smooth(.10f,.26f,y)*(1-smooth(.45f,.85f,y));c=mix(c,lightcol(.070f,335,1.05f*eb),.45f*k);} // high wisps
+      return c;};
     s.haze=E("HZ",.004f);s.hazeCol=oklch(.95f,.03f,50);}
   for(auto&q:s.quads){vec3 c=F;if(dot(c-q.c,q.n)<0){q.n=-q.n;std::swap(q.u,q.v);}}
 }
@@ -30,7 +36,9 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render",
     else {printf("unknown %s\n",a.c_str());return 1;}}
   mkdir(gCache.c_str(),0755);auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot].c;if(ex>0)c.exposure=ex;
   if(shot.rfind("head",0)==0){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*envF("HD",.022f)+f*(-.01f);float a=shot=="headF"?0:(shot=="headP"?90:(shot=="headL"?-38:(shot=="headR"?60:32)));a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.6f+u*envF("HU",0);c.up=u;c.fov=envF("HF",10.5f);c.w=900;c.h=1000;c.aperture=0;c.focus=1;if(ex<=0)c.exposure=.62f;}
+  if(shot=="portrait"){setenv("GAZE","1",0);setenv("GX",".285",0);setenv("GY","-.015",0);} // she meets the viewer's eyes in the close portrait
   if(shot=="portrait"||shot=="crown"){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=hd.vec({0,0,1}),r=hd.vec({1,0,0});f=normalize(vec3(f.x,0,f.z));r=normalize(vec3(r.x,0,r.z));bool po=shot=="portrait";float a=envF("PA",po?16.f:26.f)*PI/180;c.at=cen+vec3(0,envF("PV",po?.012f:.105f),0)+r*envF("PH",po?.026f:.045f);vec3 d=f*std::cos(a)+r*std::sin(a);c.pos=cen+d*(po?1.9f:1.25f)+vec3(0,envF("PU",po?-.03f:.12f),0);c.focus=length(cen+f*(po?.02f:.08f)-c.pos);if(ex<=0)c.exposure=.60f;}
+  if(shot=="palm"){princess();vec3 t=palmPoint()+vec3(envF("PH",-.01f),envF("PV",.045f),0);c.at=t;c.pos=t+normalize(vec3(envF("PX",.45f),envF("PU",.80f),1.f))*1.10f;c.focus=length(palmPoint()+vec3(0,.01f,.0f)-c.pos);}
   if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
   if(has("palace"))buildPalace(w);if(has("candy"))buildCandy(w);if(has("castle"))buildCastle(w);if(has("clouds"))buildClouds(w);if(has("chand"))buildChandelier(w);
