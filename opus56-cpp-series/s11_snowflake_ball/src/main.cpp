@@ -10,7 +10,7 @@ static std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;auto C=[]
   m["full"]={foc(C({E("FX",.05f),E("FY",1.08f),E("FZ",5.25f)},{E("FA",.12f),E("FB",1.53f),0},E("FF",59.f),1920,1200,.007f),fc),"全景"};
   m["poster"]={foc(C({.0f,.92f,6.2f},{.05f,1.26f,0},72.5f,1200,1800,.007f),fc),"縦の全景"};
   m["princess"]={foc(C({-.55f,1.28f,3.9f},{.05f,.84f,0},35.f,1200,1500,.008f),fc),"プリンセス全身"};
-  m["portrait"]={foc(C({E("PX",-.42f),E("PY",1.52f),E("PZ",1.75f)},{E("PA",-.045f),E("PB",1.535f),.06f},E("PF",17.f),1440,1800,E("PAP",.0014f),E("PEX",.52f)),fc+vec3(-.03f,.02f,.06f)),"顔の寄り"};
+  m["portrait"]={foc(C({E("PX",-.42f),E("PY",1.52f),E("PZ",1.75f)},{E("PA",-.045f),E("PB",1.535f),.06f},E("PF",17.f),1440,1800,E("PAP",.0030f),E("PEX",.52f)),fc+vec3(-.03f,.02f,.06f)),"顔の寄り"};
   m["crystal"]={C({E("CX",-.75f),E("CY",2.75f),E("CZ",2.0f)},{E("CA",.30f),E("CB",4.35f),-2.55f},E("CF",42.f),1600,1200,.006f),"結晶のシャンデリア"};
   m["floor"]={C({-1.5f,.62f,2.6f},{.15f,.10f,.25f},32,1600,1100,.006f),"裾と氷の床"};
   for(const char*n:{"headF","head34","headL","headR","eyes"})m[n]=m["portrait"];
@@ -25,6 +25,7 @@ static void lights(World&w){Scene&s=w.s;
   if(E("EI",40.f)>0)aim({-1.9f,2.25f,2.3f},{-.05f,1.57f,.08f},.26f,.36f,lightcol(.022f,70,E("EI",40.f)),.16f); // eye light
   // RIM: candle light from the great chandelier, behind-right and above
   aim({1.9f,3.5f,-2.0f},{0,1.35f,0},.45f,.35f,lightcol(.050f,72,E("RI",70.f)),.20f);
+  for(auto&q:s.quads)q.round=true; // the three lamps on her read as round lanterns in the eyes
   // a cold spot from the vault that only grazes the hanging crystals: rims and ridges light up, the room stays dark
   aim({E("GX",-3.6f),E("GY",7.4f),E("GZ",1.6f)},{.35f,4.6f,-2.75f},.55f,.55f,lightcol(.040f,232,E("GI",55.f)),.035f);
   aim({3.6f,7.0f,-6.6f},{.35f,4.8f,-2.75f},.5f,.5f,lightcol(.045f,250,E("GI",55.f)*.16f),.04f);
@@ -51,7 +52,7 @@ int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";
   mkdir(gCache.c_str(),0755);auto sh=shots();if(!sh.count(shot)){printf("no shot\n");return 1;}Camera c=sh[shot].c;if(ex>0)c.exposure=ex;
   if(mode=="post"){postProcess(o.out,c.exposure,o.bloom,o.out+".png");return 0;}
   if(shot=="portrait"){vec3 e=(princess().eyeC[0]+princess().eyeC[1])*.5f+vec3(-.004f,-.01f,.014f);c.focus=dot(e-c.pos,normalize(c.at-c.pos));}
-  if(shot.rfind("head",0)==0||shot=="eyes"){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=shot=="headF"?0:(shot=="headL"?80:(shot=="headR"?-40:38));if(shot=="eyes")a=22;a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.1f;c.up=u;c.fov=15.5f;c.w=900;c.h=1000;c.aperture=0;c.focus=1;if(shot=="eyes"){c.at=cen+u*.022f;c.pos=c.at+(f*std::cos(a)+r*std::sin(a))*1.1f;c.fov=5.2f;c.w=1600;c.h=900;}}
+  if(shot.rfind("head",0)==0||shot=="eyes"){Human&H=princess().H;Xf hd=H.world*H.B[H.b("head")].G;vec3 cen=(princess().eyeC[0]+princess().eyeC[1])*.5f;vec3 f=normalize(hd.vec({0,0,1})),u=normalize(hd.vec({0,1,0})),r=normalize(hd.vec({1,0,0}));cen=cen-u*.022f+f*(-.01f);float a=shot=="headF"?0:(shot=="headL"?80:(shot=="headR"?-40:38));if(shot=="eyes")a=22;a*=PI/180;c.at=cen;c.pos=cen+(f*std::cos(a)+r*std::sin(a))*1.1f;c.up=u;c.fov=15.5f;c.w=900;c.h=1000;c.aperture=0;c.focus=1;if(shot=="eyes"){c.at=cen+u*.022f;c.pos=c.at+(f*std::cos(a)+r*std::sin(a))*1.1f;c.fov=5.2f;c.w=1600;c.h=900;c.aperture=E("EAP",.008f);c.focus=1.1f;}}
   World w;buildMaterials(w);auto has=[&](const char*p){return parts=="all"||parts.find(p)!=std::string::npos;};
   if(has("prin")||has("hall")||has("chan"))buildFlakes(w);if(has("hall"))buildHall(w);if(has("chan"))buildChandeliers(w);if(has("prin"))buildPrincess(w,0);
   lights(w);renderScene(w.s,c,o);return 0;}

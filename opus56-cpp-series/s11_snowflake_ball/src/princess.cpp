@@ -61,7 +61,8 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     float liner=0,lidv=0;float mot=fbm(Q*7.f,4),fine=fbm(mm*.55f,3);
     vec3 lab(.838f+.014f*mot+.010f*fine,.047f+.007f*mot,47.f-6*mot);
     auto G=[&](vec3 c,vec3 r){vec3 d=(Q-c)/r;return std::exp(-.5f*dot(d,d));};
-    float cheek=0;for(int sg=-1;sg<=1;sg+=2)cheek+=G({sg*.46f,noseT.y+.02f,eL.z+.02f},{.24f,.19f,.34f});
+    float cheek=0;for(int sg=-1;sg<=1;sg+=2)cheek+=G({sg*.60f,noseT.y+.085f,eL.z-.06f},{.25f,.185f,.36f});
+    {float ala=0;for(int sg=-1;sg<=1;sg+=2)ala+=G({sg*.20f,noseT.y-.02f,eL.z+.22f},{.13f,.20f,.30f});cheek*=1-.75f*sat(ala);} // keep the blush off the wings of the nose
     float nose=G(noseT,{.10f,.09f,.12f}),chin=G({0,lipC.y-.40f,lipC.z},{.16f,.12f,.2f});float eyeRing=0;for(int sg=-1;sg<=1;sg+=2)eyeRing+=G({sg*std::fabs(eL.x),eL.y+.02f,eL.z+.12f},{.21f,.13f,.25f});
     float red=clampf(cheek*.50f+nose*.20f+chin*.20f+ear*.45f+lid*.06f,0,1);
     lab.x-=.050f*red;lab.y+=.046f*red;lab.z-=24*red;
@@ -77,7 +78,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
     // light freckles
     {float zone=sat(cheek*1.25f+nose*1.1f+.25f*G({0,eL.y+.05f,eL.z+.3f},{.35f,.22f,.4f}));if(zone>.02f){auto fk=[&](float cell,float prob,float r0,float r1,int sd3){float u=75*std::atan2(Q.x,Q.z-.25f)/cell,v=Q.y*100/cell;int i=(int)std::floor(u),j=(int)std::floor(v);float m=0;for(int di=-1;di<=1;di++)for(int dj=-1;dj<=1;dj++){vec3 id=hash3(i+di,j+dj,sd3);if(id.x>prob)continue;vec3 o=hash3(i+di+71,j+dj+13,sd3+5);float du=(i+di+.2f+.6f*o.x-u)*cell,dv=(j+dj+.2f+.6f*o.y-v)*cell,r=mix(r0,r1,id.y*id.y),d=std::sqrt(du*du+dv*dv)+.14f*noise(mm*2.6f);m=std::max(m,(1-smooth(r*.45f,r,d))*mix(.30f,1.f,id.z));}return m;};
        float fr=std::max(fk(4.6f,.34f,.28f,.62f,1),.7f*fk(2.6f,.36f,.18f,.36f,2))*zone;lab.x-=.040f*fr;lab.y+=.014f*fr;lab.z+=5*fr;}
-     for(int sg=-1;sg<=1;sg+=2){float al=G({sg*.165f,noseT.y-.01f,noseT.z-.24f},{.035f,.075f,.06f});lab.x-=.05f*al;lab.y+=.03f*al;lab.z-=10*al;}} // alar crease
+     for(int sg=-1;sg<=1;sg+=2){float al=G({sg*.165f,noseT.y-.01f,noseT.z-.24f},{.035f,.075f,.06f});lab.x-=.014f*al;lab.y+=.005f*al;lab.z-=2*al;}} // alar crease: only a hint, the light already draws it
     if(h.pix<.0005f){float k=1-smooth(.00018f,.0005f,h.pix);Vor v=worley(mm*1.55f);float po=(1-smooth(.05f,.36f,v.f1))*sat(.35f+nose+.8f*sat(cheek)+.4f*chin);lab.x-=.040f*po*k;lab.y+=.012f*po*k;float ln=noise(mm*vec3(1.9f,2.6f,2.1f));lab.x+=.012f*ln*k;}
     vec3 col=oklch(lab.x,lab.y,lab.z);
     vec3 lipc=oklch(.605f+.03f*fine+.03f*noise(mm*.35f),.108f,16.f);{float seam=std::exp(-sqr((Q.y-lipC.y-.004f)/.022f));lipc=mix(lipc,oklch(.42f,.12f,16),.45f*seam);};col=mix(col,lipc,lips*.86f);col=mix(col,oklch(.30f,.035f,38),liner);

@@ -29,7 +29,9 @@ enum class MK { SURFACE, DIELECTRIC, HAIR };
 struct Medium { vec3 sigA{0}; float sigS=0,g=0,ior=1.31f,disp=0; std::function<float(vec3)> dens; /*0..1 multiplier*/ };
 struct Material { std::string name; MK kind=MK::SURFACE; std::function<void(const Hit&,Surf&)> eval; int medium=-1; bool caustic=false; bool thin=false; int sssGroup=-1; float glint=1; /* gain on mirror images of area lights (film-style eye light) */ };
 
-struct QuadLight { vec3 c,u,v,n; vec3 L; bool camVisible=true; float area; float spread=1; }; // emits along +n
+struct QuadLight { vec3 c,u,v,n; vec3 L; bool camVisible=true; float area; float spread=1; bool round=false;
+  float shape(vec3 x)const{if(!round)return 1;vec3 d=x-c;float a=dot(d,u)/dot(u,u),b=dot(d,v)/dot(v,v);return 1.71f*(1-smooth(.70f,1.f,std::sqrt(a*a+b*b)));} // round lantern with a soft edge, same power as the full quad
+}; // emits along +n
 struct PointLight { vec3 p; float r; vec3 I; };           // small sphere, L=I/(pi r^2)
 struct Sun { vec3 dir{0,1,0}; vec3 E{0}; float cosA=.9999f,sinA=.01f; }; // dir = towards sun
 struct Geo { int type=0; Mesh mesh; Curves cur; Spheres sph; int mat=0; bool ribbon=true; };
