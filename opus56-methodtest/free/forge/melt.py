@@ -33,7 +33,7 @@ def unicorn(h=.0030):
     hot = lambda P: np.exp(-(np.linalg.norm(P - T, axis=1) / .128) ** 2)
     i, P = band(f, .014); w = W[i]; ho = hot(P) * (.75 + .5 * fbm(P, 1 / .05, 3, 8)); ch = cell(P, 1 / .021, 4); ch2 = cell(P, 1 / .0085, 5); dry = np.clip(1 - w * .6 - ho * 1.6, 0, 1); fine = fbm(P, 1 / .05, 4, 6); g[i] = g[i] + (.0011 * w + dry * (.0018 * (.45 - ch[:, 0]) * (.3 + ch[:, 2]) + .0006 * (.45 - ch2[:, 0]) + .0016 * fine)).astype(np.float32); print('carved', flush=True)
     # 滴とつらら：庇に集まった水の量に比例して伸びる
-    E = E[E[:, 3] > 4]; ic = Clay(); dr = []; left = E[:, :3].copy(); cnt = 0
+    E = E[(E[:, 3] > 4) & (E[:, 1] > .50)]; ic = Clay(); dr = []; left = E[:, :3].copy(); cnt = 0
     while len(left) and cnt < 60:
         dd = np.linalg.norm(left[:, None] - left[None, ::max(1, len(left) // 200)], axis=2) < .020; j = dd.sum(0).argmax(); p0 = left[::max(1, len(left) // 200)][j]; m_ = np.linalg.norm(left - p0, axis=1) < .020; k_ = m_.sum(); left = left[~m_]
         if k_ < 3: break
