@@ -57,13 +57,15 @@ struct Renderer {
       if(g->ribbon){vec3 n=h.wo-h.T*dot(h.wo,h.T);n=normalize(n);vec3 b=cross(h.T,n);float v=clampf(h.v,-.999f,.999f);h.ng=n;h.ns=normalize(n*std::sqrt(1-v*v)+b*v);h.no=h.ns;}else{if(I)ng=I->x.nrm(ng);h.ng=h.ns=normalize(ng);h.no=h.ns;}}
     else{if(I)ng=I->x.nrm(ng);h.ng=h.ns=normalize(ng);h.no=h.ns;h.uv={(float)h.prim,0};}
   }
+  static bool&cloudDeep(){static thread_local bool b=false;return b;} static float cloudJit(){static thread_local Rng r(hash32((uint32_t)(size_t)&r));return r.f();}
   // ---- transmittance for NEE rays: opaque -> 0; dielectric/thin -> straight pass with Fresnel & absorption
   vec3 shadow(vec3 p,vec3 d,float dist,MedStack ms,bool killCaustic,int chan){
     RTCRay r;r.org_x=p.x;r.org_y=p.y;r.org_z=p.z;r.dir_x=d.x;r.dir_y=d.y;r.dir_z=d.z;r.tnear=1e-5f;r.tfar=dist;r.time=0;r.mask=M_OPAQUE;r.flags=0;rtcOccluded1(top,&r);if(r.tfar<0)return vec3(0);
     vec3 T(1);Ray q{p,d,1e-5f};float left=dist;
-    for(int i=0;i<40;i++){Hit h;h.t=INF;bool ok=isect(q,h,left,M_TRANS);float seg=ok?h.t:std::min(left,50.f);int m=ms.top();if(m>=0){auto&M=S.media[m];T*=vexp((M.sigA+vec3(M.sigS*.22f*(M.dens?.5f:1.f)))*-seg);}
+    for(int i=0;i<40;i++){Hit h;h.t=INF;bool ok=isect(q,h,left,M_TRANS);float seg=ok?h.t:std::min(left,50.f);int m=ms.top();if(m>=0){auto&M=S.media[m];if(M.cloud){float L=std::min(seg,30.f),k=M.sigS*(cloudDeep()?1-M.g:1.f);float jt=cloudJit();const int N=L<1.5f?6:14;float od=0,pt=0;for(int j=0;j<N&&od*k<9;j++){float e=L*sqr((j+1)/float(N));od+=(e-pt)*M.dens(q.o+d*mix(pt,e,jt));pt=e;}T*=std::exp(-od*k);}else T*=vexp((M.sigA+vec3(M.sigS*.22f*(M.dens?.5f:1.f)))*-seg);}
       if(!ok)return T;auto&mt=S.mats[h.mat];
-      if(mt.kind==MK::DIELECTRIC){if(killCaustic&&usePh&&mt.caustic)return vec3(0);bool ent=dot(d,h.ng)<0;float ci=absdot(d,h.ns);float ior=S.media[mt.medium].ior;T*=1-frDiel(ent?ci:std::max(ci,.8f),ior);Surf s;s.n=h.ns;s.sh=true;mt.eval(h,s);T*=1-s.frost*.7f;if(ent)ms.push(mt.medium);else ms.pop(mt.medium);}
+      if(mt.kind==MK::DIELECTRIC&&S.media[mt.medium].cloud){if(dot(d,h.ng)<0)ms.push(mt.medium);else ms.pop(mt.medium);}
+      else if(mt.kind==MK::DIELECTRIC){if(killCaustic&&usePh&&mt.caustic)return vec3(0);bool ent=dot(d,h.ng)<0;float ci=absdot(d,h.ns);float ior=S.media[mt.medium].ior;T*=1-frDiel(ent?ci:std::max(ci,.8f),ior);Surf s;s.n=h.ns;s.sh=true;mt.eval(h,s);T*=1-s.frost*.7f;if(ent)ms.push(mt.medium);else ms.pop(mt.medium);}
       else{Surf s;s.n=h.ns;s.T=h.T;mt.eval(h,s);T*=s.alphaTint*(1-s.alpha);}
       if(maxc(T)<1e-3f)return vec3(0);q.o=h.p+d*2e-5f;left-=h.t+2e-5f;if(left<=0)return T;}
     return vec3(0);}
@@ -105,6 +107,7 @@ struct Renderer {
         for(int64_t i=0;i<n;i++){vec2 d=uniDisk({rng.f(),rng.f()})*T.second;vec2 a=uniDisk({rng.f(),rng.f()})*S.sun.sinA;vec3 dir=-normalize(S.sun.dir+f.t*a.x+f.b*a.y);vec3 tp=T.first+f.t*d.x+f.b*d.y;Ray r{tp-dir*60.f,dir,0};
           vec3 b2=pw;MedStack ms;int ch=-1;bool any=false;for(int k=0;k<24;k++){Hit h;if(!isect(r,h,INF,M_OPAQUE|M_TRANS))break;int m=ms.top();if(m>=0){auto&M=S.media[m];if(M.sigS>0){float dn=M.dens?M.dens(h.p-r.d*h.t*.5f):1;if(rng.f()>std::exp(-M.sigS*dn*h.t*.6f))break;}b2*=vexp(M.sigA*-h.t);}
             auto&mt=S.mats[h.mat];Surf s;s.n=h.ns;s.T=h.T;if(mt.eval)mt.eval(h,s);
+            if(mt.kind==MK::DIELECTRIC&&S.media[mt.medium].cloud){if(dot(r.d,h.ng)<0)ms.push(mt.medium);else ms.pop(mt.medium);r.o=h.p+r.d*2e-4f;continue;}
             if(mt.kind==MK::DIELECTRIC){if(rng.f()<s.frost)break;if(!any&&!mt.caustic)break;any=true;auto&M=S.media[mt.medium];bool ent=dot(r.d,h.ng)<0;vec3 n=s.n;if(dot(n,h.ng)<0)n=-n;if(!ent)n=-n;if(dot(r.d,n)>=0)n=ent?h.ng:-h.ng;float ior=M.ior;if(M.disp>0){if(ch<0){ch=rng.i(3);vec3 c(0);c[ch]=b2[ch]*3;b2=c;}ior+=M.disp*(ch-1);}
               float oi=1;if(ent){int t=ms.top();oi=t>=0?S.media[t].ior:1;}else{MedStack q=ms;q.pop(mt.medium);int t=q.top();oi=t>=0?S.media[t].ior:1;}float eta=ent?ior/oi:oi/ior;
               if(s.rough>.02f){Frame fr(n);vec3 wl=fr.toLocal(-r.d);float al=s.rough*s.rough;vec3 hh=ggxVNDF(wl,al,al,{rng.f(),rng.f()});n=fr.toWorld(hh);if(dot(r.d,n)>=0)break;}
@@ -117,13 +120,20 @@ struct Renderer {
 
   struct Aov { vec3 alb{0},nrm{0}; float depth=0; };
   vec3 trace(Ray ray,Sampler&sm,Aov&av){
-    vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1;float gl=1;bool avDone=false;vec3 avb(1);
+    vec3 L(0),beta(1);MedStack ms;bool spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,ncl=0,pass=0,glD=-1;float gl=1;bool avDone=false;vec3 avb(1);
     auto add=[&](vec3 c){c=c*beta;if(!(c.x>=0&&c.y>=0&&c.z>=0)||!std::isfinite(c.x+c.y+c.z))return;if(hadDiff){float m=maxc(c);if(m>clampV)c*=clampV/m;}else{float m=maxc(c);if(m>200)c*=200/m;}L+=c;};
     for(int depth=0;depth<maxDepth;){
       Hit h;h.t=INF;bool ok=isect(ray,h,INF,~0u);float tmax=ok?h.t:60.f;int med=ms.top();
       if(depth==0&&pass==0&&S.haze>0&&med<0){float t=sm.r()*std::min(tmax,22.f),TT=std::min(tmax,22.f);vec3 p=ray.o+ray.d*t;float hz=S.haze*std::exp(-std::max(0.f,p.y)/S.hazeTop)*(1+.35f*fbm(p*.55f+vec3(4,0,1),2));vec2 u{sm.r(),sm.r()};Frame f(S.sun.dir);vec2 d=uniDisk(u)*S.sun.sinA;vec3 wi=normalize(S.sun.dir+f.t*d.x+f.b*d.y);
         vec3 T=shadow(p,wi,200,ms,false,-1);if(maxc(T)>0){float c=dot(ray.d,wi),g=.55f;float phf=(1-g*g)/(4*PI*std::pow(1+g*g-2*g*c,1.5f));add(S.sun.E*T*S.hazeCol*(hz*phf*TT));}}
-      if(med>=0){auto&M=S.media[med];if(M.sigS>0){float t=0;bool sc=false;while(true){t-=std::log(std::max(1e-7f,1-sm.r()))/M.sigS;if(t>=tmax)break;if(!M.dens||sm.r()<M.dens(ray.o+ray.d*t)){sc=true;break;}}
+      if(med>=0&&S.media[med].cloud){auto&M=S.media[med];bool deep=ncl>=3;float sg=M.sigS*(deep?1-M.g:1.f),g=deep?0.f:M.g;float t=0;bool sc=false;vec3 p;for(int it=0;it<4000;it++){t-=std::log(std::max(1e-7f,1-sm.r()))/sg;if(t>=tmax)break;p=ray.o+ray.d*t;if(sm.r()<M.dens(p)){sc=true;break;}}
+        if(sc){beta*=M.alb?M.alb(p):vec3(.99f);if(!avDone){avDone=true;av.alb=avb*oklch(.93f,.03f,350);av.nrm=-ray.d*.2f;av.depth=t;}hadDiff=true;if(++ncl>90)break;
+          auto phase=[&](float c){return (1-g*g)/(4*PI*std::pow(std::max(1e-5f,1+g*g-2*g*c),1.5f));};
+          LSample ls;if(sampleLight(p,vec3(0,1,0),false,sm,ls)){float ph=phase(dot(ray.d,ls.wi));cloudDeep()=deep;vec3 T=shadow(p,ls.wi,ls.dist,ms,false,chan);cloudDeep()=false;if(maxc(T)>0){float w=ls.mis?ls.pdf/(ls.pdf+ph):1;add(T*ls.L*(ph*w/ls.pdf));}}
+          vec2 u=sm.d2();float c;if(std::fabs(g)<1e-3f)c=1-2*u.x;else{float q=(1-g*g)/(1-g+2*g*u.x);c=(1+g*g-q*q)/(2*g);}float s=std::sqrt(std::max(0.f,1-c*c));Frame f(ray.d);vec3 nd=f.toWorld({s*std::cos(2*PI*u.y),s*std::sin(2*PI*u.y),c});lastPdf=phase(c);lastP=p;hemi=false;spec=false;caus=false;ray={p,nd,0};depth=std::max(depth,1);
+          if(ncl>5){float q=std::min(.97f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}
+        }
+      else if(med>=0){auto&M=S.media[med];if(M.sigS>0){float t=0;bool sc=false;while(true){t-=std::log(std::max(1e-7f,1-sm.r()))/M.sigS;if(t>=tmax)break;if(!M.dens||sm.r()<M.dens(ray.o+ray.d*t)){sc=true;break;}}
           if(sc){beta*=vexp(M.sigA*-t);vec3 p=ray.o+ray.d*t;if(!avDone){avDone=true;av.alb=avb*oklch(.93f,.03f,215);av.nrm=-ray.d*.2f;}hadDiff=true;if(++ndiff>12)break;
             auto phase=[&](float c){float g=M.g;return (1-g*g)/(4*PI*std::pow(std::max(1e-5f,1+g*g-2*g*c),1.5f));};
             LSample ls;if(sampleLight(p,vec3(0,1,0),false,sm,ls)){float ph=phase(dot(ray.d,ls.wi));vec3 T=shadow(p,ls.wi,ls.dist,ms,false,chan);if(maxc(T)>0){float w=ls.mis?ls.pdf/(ls.pdf+ph):1;add(T*ls.L*(ph*w/ls.pdf));}}
@@ -133,7 +143,8 @@ struct Renderer {
       if(!ok){vec3 e=S.env?S.env(ray.d):vec3(0);add(e);if(spec&&!hadDiff&&dot(ray.d,S.sun.dir)>S.sun.cosA)add(S.sun.E/(PI*sqr(S.sun.sinA)));if(!avDone){av.alb=avb*vmin(e,vec3(1));}break;}
       if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0);if(c<=0||(prim&&!q.camVisible)){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
         vec3 Le=q.L*(q.spread<1?std::pow(c,1/q.spread-1):1.f);if(!caus){float w=1;if(!spec){float pl=quadPdf(qi,lastP,lastN,hemi,length(h.p-lastP),c);w=lastPdf/(lastPdf+pl);}if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
-      auto&mt=S.mats[h.mat];Surf s;s.n=h.ns;s.T=h.T;if(mt.eval)mt.eval(h,s);
+      auto&mt=S.mats[h.mat];if(mt.kind==MK::DIELECTRIC&&S.media[mt.medium].cloud){if(dot(ray.d,h.ng)<0)ms.push(mt.medium);else ms.pop(mt.medium);ray.o=h.p+ray.d*2e-4f;ray.tn=0;if(++pass>160)break;continue;}
+      Surf s;s.n=h.ns;s.T=h.T;if(mt.eval)mt.eval(h,s);
       if(mt.thin&&s.alpha<1&&sm.r()>=s.alpha){beta*=s.alphaTint;ray.o=h.p+ray.d*2e-5f;ray.tn=0;if(++pass>80)break;continue;}
       if(maxc(s.emit)>0&&!(s.nee&&hadDiff))add(s.emit);
       if(mt.kind==MK::DIELECTRIC&&!(s.frost>0&&sm.r()<s.frost)){
