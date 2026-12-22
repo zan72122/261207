@@ -25,14 +25,14 @@ static BodyCol&bcol(){static BodyCol*b=nullptr;if(b)return *b;b=new BodyCol;Huma
   auto C=[&](vec3 a,vec3 c,float r0,float r1){b->caps.push_back({vec4(a,r0),vec4(c,r1)});};C(J("upperarm01.L"),J("lowerarm01.L"),.042f,.036f);C(J("lowerarm01.L"),J("wrist.L"),.036f,.026f);C(J("wrist.L"),(J("finger3-1.L")+J("finger4-1.L"))*.5f,.020f,.020f);C(J("wrist.L"),J("finger2-1.L"),.018f,.014f);C(J("wrist.L"),J("finger5-1.L"),.018f,.012f);
   for(int f=1;f<=5;f++)for(int k=1;k<=3;k++){std::string n="finger"+std::to_string(f)+"-"+std::to_string(k)+".L";C(J(n.c_str()),Tl(n.c_str()),.0095f,.0085f);}
   b->wc=H.world.pt(H.B[H.b("spine04")].G.pt({0,1.45f,.45f}));b->wy=b->wc.y;b->fw=normalize(H.world.vec({0,0,1}));return *b;}
-static float bellR(float t){return .118f+.150f*(1-std::exp(-t*8.f))+.375f*std::pow(std::max(0.f,t),.95f);}
+static float bellR(float t){return .112f+.118f*(1-std::exp(-t*7.f))+.365f*std::pow(std::max(0.f,t),1.02f);}
 static float bellSD(vec3 p,float off){BodyCol&b=bcol();float t=(b.wy-p.y)/b.wy;vec3 c=b.wc-b.fw*(.15f*smooth(.05f,1.f,t));vec2 d(p.x-c.x,p.z-c.z);float r=length(d);float R=bellR(std::max(0.f,t))+off;return t<-.02f?.05f:(r-R)*.88f;}
 static Cloth simSkirt(const std::vector<vec3>&waist,float off,float hemCirc,float gather,float lenF,float lenB,uint32_t seed,float bend){BodyCol&b=bcol();int NU=240,NV=72;Cloth c;int W=waist.size();vec3 cen(0);for(auto&p:waist)cen+=p;cen=cen/float(W);float wl=0;for(int i=0;i<W;i++)wl+=length(waist[(i+1)%W]-waist[i]);
   auto wp=[&](float u){float s=fract(u)*W;int i=(int)s%W;return mix(waist[i],waist[(i+1)%W],s-(int)s);};
   auto back=[&](float u){vec3 d=wp(u)-cen;d.y=0;d=normalize(d);return sat(.5f-.5f*dot(d,b.fw));};
   auto len=[&](float u){float k=back(u);return mix(lenF,lenB,k*k*(3-2*k));};
   c.bend=bend;
-  c.init(NU,NV,[&](float u,float v){vec3 p=wp(u);vec3 d=p-cen;d.y=0;d=normalize(d);float L=len(u)*v;float pl=std::sin(u*2*PI*34+1.7f*std::sin(u*2*PI*3+seed))*.5f+.5f*std::sin(u*2*PI*21+seed*1.3f+2*std::sin(u*2*PI*5));float a=.0075f*smooth(0,.03f,v)+.05f*v;float y=p.y-L*.80f;float yy=std::max(.03f,y);float over=std::max(0.f,yy-y);float t=(b.wy-yy)/b.wy;float R=bellR(std::max(0.f,t))+off+.03f+over*.9f+pl*a;vec3 q=b.wc-b.fw*(.15f*smooth(.05f,1.f,t))+d*R;q.y=yy;return mix(p+d*(.003f+.005f*pl),q,smooth(0,.10f,v));},
+  c.init(NU,NV,[&](float u,float v){vec3 p=wp(u);vec3 d=p-cen;d.y=0;d=normalize(d);float L=len(u)*v;float pl=std::sin(u*2*PI*34+1.7f*std::sin(u*2*PI*3+seed))*.5f+.5f*std::sin(u*2*PI*21+seed*1.3f+2*std::sin(u*2*PI*5));float a=.0085f*smooth(0,.03f,v)+.075f*v;float y=p.y-L*.80f;float yy=std::max(.03f,y);float over=std::max(0.f,yy-y);float t=(b.wy-yy)/b.wy;float R=bellR(std::max(0.f,t))+off+.03f+over*.9f+pl*a;vec3 q=b.wc-b.fw*(.15f*smooth(.05f,1.f,t))+d*R;q.y=yy;return mix(p+d*(.003f+.005f*pl),q,smooth(0,.10f,v));},
     [&](float v){return mix(wl*gather,hemCirc,std::pow(v,.92f));},len,2);
   Rng r(seed);std::vector<vec3> ph;for(int i=0;i<4;i++)ph.push_back({r.f()*9,r.f()*9,r.f()*9});
   c.sdf=[&,off](vec3 p){float d=bellSD(p,off);if(p.y<.07f)d=std::min(d,p.y-(floorHeight(p.x,p.z)+.001f+off*.05f));if(b.wy-p.y<.32f&&d<.06f)d=std::min(d,b.sd(p)-.003f);return d;};
@@ -85,7 +85,7 @@ void buildDress(World&w){Scene&S=w.s;Human&H=princess().H;Torso&T=torso();BodyCo
     for(auto&l:bl){auto p=resample(l,900,true);smoothLoop(p,14);S.add(sweep(p,[](float,float th){return vec2(.0021f*std::cos(th),.0021f*std::sin(th));},1400,14,true),mPip);} 
   }
   // ---- skirts ----
-  Mesh sk=cached("skirt5",[&]{Cloth c=simSkirt(waist,.0f,7.2f,2.1f,1.17f,1.52f,3,.10f);return c.mesh();});S.add(sk,mSat);
-  Mesh tl=cached("tulle5",[&]{Cloth c=simSkirt(waist,.022f,8.6f,2.4f,1.20f,1.62f,11,.05f);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;
+  Mesh sk=cached("skirt6",[&]{Cloth c=simSkirt(waist,.0f,8.4f,2.2f,1.17f,1.56f,3,.10f);return c.mesh();});S.add(sk,mSat);
+  Mesh tl=cached("tulle6",[&]{Cloth c=simSkirt(waist,.022f,9.8f,2.5f,1.20f,1.68f,11,.05f);return c.mesh();});S.add(tl,mTul);gDress.tulle=tl;gDress.skirt=sk;
   for(auto*m:{&sk}){int U=0;while(U<(int)m->UV.size()&&m->UV[U].y==0)U++;std::vector<vec3> hp;hemPts(*m,U,hp,(int)(m->P.size()/U)-1);S.add(sweep(hp,[](float,float th){return vec2(.0024f*std::cos(th),.0024f*std::sin(th));},(int)hp.size(),8,true),mPip);}
 }

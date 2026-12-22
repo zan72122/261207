@@ -14,7 +14,7 @@ static void addBloom(std::vector<vec3>&c,int w,int h,float amt){if(amt<=0)return
     blur(d,W,H,2.2f*std::max(.6f,base));pfor(h,[&](size_t y){for(int x=0;x<w;x++){float u=(x+.5f)/f-.5f,v=(y+.5f)/f-.5f;int i=std::floor(u),j=std::floor(v);float a=u-i,b=v-j;auto G=[&](int p,int q){return d[(size_t)std::clamp(q,0,H-1)*W+std::clamp(p,0,W-1)];};acc[y*w+x]+=mix(mix(G(i,j),G(i+1,j),a),mix(G(i,j+1),G(i+1,j+1),a),b)*wt[l];}});}
   for(size_t i=0;i<c.size();i++)c[i]=c[i]*(1-amt)+acc[i]*amt;}
 static float envf(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
-static const float gCon=envf("CON",1.62f),gSat=envf("SAT",1.36f);
+static const float gCon=envf("CON",1.82f),gSat=envf("SAT",1.36f);
 static vec3 agx(vec3 c){c=vmax(c,vec3(1e-8f));vec3 v(.842479062253094f*c.x+.0784335999999992f*c.y+.0792237451477643f*c.z,.0423282422610123f*c.x+.878468636469772f*c.y+.0791661274605434f*c.z,.0423756549057051f*c.x+.0784336f*c.y+.879142973793104f*c.z);
   auto T=[](float x){x=(clampf(std::log2(std::max(x,1e-10f)),-12.47393f,4.026069f)+12.47393f)/16.5f;float x2=x*x,x4=x2*x2;return 15.5f*x4*x2-40.14f*x4*x+31.96f*x4-6.868f*x2*x+.4298f*x2+.1191f*x-.00232f;};
   v={T(v.x),T(v.y),T(v.z)};v=vmax(v,vec3(0));v={std::pow(v.x,gCon),std::pow(v.y,gCon),std::pow(v.z,gCon)};float l=lum(v);v=mix(vec3(l),v,gSat);

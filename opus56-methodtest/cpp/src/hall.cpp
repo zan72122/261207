@@ -65,7 +65,7 @@ void buildHall(World&w){Scene&S=w.s;float D=gDetail;
       for(int sgn=-1;sgn<=1;sgn+=2){m.append(boxMesh({.95f*sgn,.02f,.03f},{.19f,.075f,.16f},.015f));m.append(boxMesh({.95f*sgn,.12f,.03f},{.22f,.035f,.19f},.012f));for(int k=0;k<11;k++)m.append(boxMesh({.95f*sgn-.165f+.033f*k,.03f,.195f},{.010f,.045f,.014f},.005f));}
       return m;});int on=S.object({Scene::G(ni,w.mSnowWall)});for(float z:{-5.9f,-2.9f,.1f,3.1f})S.inst(on,xfT({HALL_X-.10f,1.75f,z})*xfR({0,1,0},-PI/2));
   // floor : raked snow (chevron comb marks), melts to slush around the puddle
-  Mesh fl=cached("floor7",[&]{Mesh m;auto add=[&](float x0,float x1,float z0,float z1,int nx,int nz){m.append(gridMesh(nx,nz,[&](float u,float v){float x=mix(x0,x1,u),z=mix(z1,z0,v);return vec3(x,floorHeight(x,z),z);}));};add(-2.6f,2.6f,-2.2f,3.4f,1900*D,2000*D);add(-5.6f,-2.6f,-9.5f,9.5f,420*D,1500*D);add(2.6f,5.6f,-9.5f,9.5f,420*D,1500*D);add(-2.6f,2.6f,-9.5f,-2.2f,800*D,700*D);add(-2.6f,2.6f,3.4f,9.5f,900*D,1000*D);return m;});
+  Mesh fl=cached("floor8",[&]{Mesh m;auto add=[&](float x0,float x1,float z0,float z1,int nx,int nz){m.append(gridMesh(nx,nz,[&](float u,float v){float x=mix(x0,x1,u),z=mix(z1,z0,v);return vec3(x,floorHeight(x,z),z);}));};add(-2.6f,2.6f,-2.2f,3.4f,1900*D,2000*D);add(-5.6f,-2.6f,-9.5f,9.5f,420*D,1500*D);add(2.6f,5.6f,-9.5f,9.5f,420*D,1500*D);add(-2.6f,2.6f,-9.5f,-2.2f,800*D,700*D);add(-2.6f,2.6f,3.4f,9.5f,900*D,1000*D);return m;});
   S.add(fl,w.mSnowFloor);
 }
 std::vector<std::pair<vec3,float>> gPuddles={{{-.26f,0,.50f},.46f},{{.04f,0,.80f},.36f},{{-.62f,0,.66f},.30f},{{.36f,0,1.02f},.22f},{{-.18f,0,1.14f},.26f},{{-.10f,0,.28f},.26f},{{-.95f,0,.84f},.15f},{{.60f,0,1.24f},.12f}};
@@ -76,4 +76,6 @@ float floorHeight(float x,float z){float wet=puddleField(x,z);float dry=1-smooth
   float h=comb+.012f*fbm({x*1.7f,3,z*1.7f},3)*mix(.4f,1.f,dry)+.0016f*fbm({x*23,8,z*23},3)*dry;
   h+=.010f*gauss(wet+.05f,.035f)*dry; // refrozen rim
   if(std::fabs(x)>2.5f){float cz=std::round((z+7.4f)/3.f)*3.f-7.4f;vec2 q(std::fabs(std::fabs(x)-3.35f)-.36f,std::fabs(z-cz)-.36f);float d=length(vec2(std::max(q.x,0.f),std::max(q.y,0.f)));float n=fbm({x*3.f,9,z*3.f},3);h+=(.075f+.06f*n)*std::exp(-d/(.085f+.04f*n))+.006f*fbm({x*17,4,z*17},3)*std::exp(-d/.2f);} // snow swept against the column plinths
+  if(z<-7.4f){float n=fbm({x*1.6f,14,z*1.6f},3);h+=(.16f+.16f*n)*std::exp((-9.15f-z)/(.24f+.12f*n));}
+  if(std::fabs(x)>4.2f){float n=fbm({x*1.6f,19,z*1.3f},3);h+=(.10f+.12f*n)*std::exp((std::fabs(x)-5.15f)/(.16f+.1f*n));}
   h-=.040f*smooth(-.05f,.10f,wet); return h+.012f;}
