@@ -8,6 +8,7 @@ use crate::sdf::*;
 
 /// ユニコーンの台座。参照写真の「荒く割った氷塊＋下の透明な板」。原点=床の中心
 pub fn pedestal(cell: f32) -> TriMesh {
+    let rests = super::unicorn::rests();
     let f = |p: V3| {
         let h = PED_H;
         // 上段: 岩肌のような垂直の割れ
@@ -20,6 +21,10 @@ pub fn pedestal(cell: f32) -> TriMesh {
         let q = v3(p.x, p.y - h * 0.62, p.z);
         let mut d = boxr(q, v3(1.13, h * 0.38, 0.62), 0.10);
         d += 0.030 * (0.45 - col) * sstep(0.0, 0.1, h - p.y) + 0.016 * fbm(p * 3.2, 3) - 0.012;
+        // 横たわる脚のまわりに雪が盛り上がり、少し埋もれて重さが出る
+        let foot = v3(p.x, 0.0, p.z);
+        let near = rests.iter().map(|(a, b)| seg_closest(foot, *a, *b).1).fold(f32::INFINITY, f32::min);
+        d -= 0.019 * bump(near, 0.060) * (1.0 + 0.35 * perlin(p * 23.0)) * sstep(h - 0.08, h - 0.01, p.y);
         // 溶けて流れ落ちる左前の縁
         let m = bump(v2(p.x + 0.82, p.z - 0.55).len(), 0.34);
         d += 0.045 * m + 0.012 * m * perlin(v3(p.x * 26.0, p.y * 2.0, p.z * 26.0));

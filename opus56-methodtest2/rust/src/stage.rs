@@ -132,7 +132,7 @@ pub fn build(d: Detail, a: &Args) -> Built {
     let ped = ice::pedestal(&mut s, pmed);
     let stand = ice::carved(&mut s, pmed, 0.20, 0.0);
     let c = d.cell(0.009);
-    let g = s.geom(Geom::mesh(cached("pedestal", &[PROPS, LAYOUT], c, || edged(props::pedestal(c), 0.007))));
+    let g = s.geom(Geom::mesh(cached("pedestal", &[PROPS, LAYOUT, UNI], c, || edged(props::pedestal(c), 0.007))));
     s.add("台座", g, Xf::translate(PED), &[ped]);
     let umed = ice::ice_medium(&mut s, oklch(0.84, 0.068, 228.0), 0.30, 7.0, |p| sat(0.35 + 0.8 * tile().get(p * 6.0)[0]));
     let um = ice::unicorn_mat(&mut s, umed);
