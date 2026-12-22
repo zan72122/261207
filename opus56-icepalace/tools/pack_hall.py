@@ -11,6 +11,7 @@ for n in ['hallBack','hallSide','arcade','pillars','windows','caps','knots']:
         import scipy.sparse as sp; t=r[n+'@i'].reshape(-1,3); E=np.vstack([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]); E=np.vstack([E,E[:,::-1]]); nn=r[n+'@n']; L=np.linalg.norm(p[E[:,0]]-p[E[:,1]],axis=1); w=(L/.02)**2*np.exp(-(1-(nn[E[:,0]]*nn[E[:,1]]).sum(1))/.03); A=sp.coo_matrix((w,(E[:,0],E[:,1])),shape=(len(p),)*2).tocsr()+sp.identity(len(p))*.6; A=sp.diags(1/np.asarray(A.sum(1)).ravel())@A; e=r[n+'@e'].reshape(-1,1).astype('f8')
         for _ in range(14): e=A@e
         P.quant(n+'.e',e.astype('f4')[order])
+    if n=='pillars': P.quant(n+'.a',r[n+'@a'].reshape(-1,1)[order])
     if n=='windows': P.quant(n+'.a',r[n+'@a'][order])
 L=r['floor@l'].reshape(400,320,4); P.half('floor.l',L.reshape(-1,4)); P.quant('floor.h',r['floor@h'].reshape(-1,1))
 P.half('probe',r['probe@sh'])
