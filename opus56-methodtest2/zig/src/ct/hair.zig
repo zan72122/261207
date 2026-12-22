@@ -142,3 +142,16 @@ pub fn native(t: *Table) void {
         t.ph[b * L ..][0..L].* = s.ph;
     }
 }
+/// 編み込みの道筋(t: 0=こめかみ 1=後頭部)。髪の焼き器と、花を挿す comptime 配置の両方が使う
+pub fn braidAt(t: f32, sgn: f32) struct { p: pose.V3, n: pose.V3 } {
+    const az = 0.50 + (3.05 - 0.50) * t;
+    const y = vm.curve1(&.{ .{ 0, 6.7 }, .{ 0.3, 5.9 }, .{ 0.65, 4.3 }, .{ 1.0, 2.6 } }, t);
+    const cy = (y - 2.2) / 8.95;
+    const cr = @sqrt(1 - cy * cy);
+    const sa = vm.sin(az);
+    const ca = vm.cos(az);
+    const n = pose.norm(.{ sgn * sa * cr / 7.15, cy / 8.95, ca * cr / 9.35 });
+    const h: pose.V3 = .{ sa * cr * 7.15 * sgn, y, ca * cr * 9.35 - 0.1 };
+    const hp = pose.add(h, pose.scl(n, 1.35 + 0.25 * vm.sin(t * 3.1416)));
+    return .{ .p = pose.add(pose.head_o, pose.toWorld(pose.head, hp)), .n = pose.toWorld(pose.head, n) };
+}

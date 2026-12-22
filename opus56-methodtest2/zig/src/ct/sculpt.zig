@@ -52,34 +52,53 @@ const fore_f = [_][4]f32{ .{ -116, 104, -4, 9 }, .{ -104, 97, -8, 6.5 }, .{ -80,
 const hind_n = [_][4]f32{ .{ -200, 107, 0, 16 }, .{ -178, 103, 16, 10 }, .{ -173, 99, 21, 8 }, .{ -196, 95, 24, 5.4 }, .{ -208, 94, 21, 5.2 }, .{ -188, 90, 33, 3.4 }, .{ -181, 89.5, 37, 3.9 } };
 const tail = [_][4]f32{ .{ -222, 122, -30, 5.0 }, .{ -234, 118, -26, 6.5 }, .{ -241, 106, -14, 7.2 }, .{ -238, 95, 4, 7.0 }, .{ -226, 91, 22, 5.6 }, .{ -212, 90, 36, 3.2 }, .{ -204, 90, 46, 1.2 } };
 
-const n_lock = 15;
+const n_lock = 23;
 fn lockPts(comptime i: usize) [5][4]f32 {
     @setEvalBranchQuota(1000000);
-    const t = @as(f32, @floatFromInt(i)) / (n_lock - 1);
+    const a: f32 = @floatFromInt(i);
+    const r1 = vm.rnd01(f32, vm.hash(f32, @intCast(i * 7 + 3)));
+    const r2 = vm.rnd01(f32, vm.hash(f32, @intCast(i * 13 + 5)));
+    const r3 = vm.rnd01(f32, vm.hash(f32, @intCast(i * 29 + 11)));
+    const t = std.math.clamp((a + 0.7 * (r1 - 0.5)) / (n_lock - 1), 0, 1);
     const cs = spline(&crest, 8);
     const c = cs[@intFromFloat(t * (cs.len - 1))];
-    const a: f32 = @floatFromInt(i);
-    const j = vm.sin(a * 2.3) * 1.6;
-    const L = 15.0 + 9.0 * vm.sin(3.1416 * (0.15 + 0.75 * t)) + j;
-    const up = c[3] * 0.75;
+    // 長さと太さを不揃いに。奇数番は下の層
+    const under: f32 = @floatFromInt(i % 2);
+    const L = (13.0 + 11.0 * vm.sin(3.1416 * (0.18 + 0.70 * t))) * (0.72 + 0.62 * r2);
+    const w = 0.72 + 0.55 * r3;
+    const up = c[3] * 0.80;
+    const lay_ = 1.0 - 0.09 * under;
+    const sw = (r1 - 0.5) * 7.0; // 毛先の流れの向き
     return .{
-        .{ c[0] + 1, c[1] + up, c[2] + 1, 2.2 },
-        .{ c[0] - 3, c[1] + up * 0.75, c[2] + c[3] * 0.80, 2.9 },
-        .{ c[0] - 7 - 0.4 * j, c[1] - L * 0.36, c[2] + c[3] * 1.20 + 0.9, 2.8 },
-        .{ c[0] - 4 + 0.8 * j, c[1] - L * 0.74, c[2] + c[3] * 1.22 + 2.0, 2.0 },
-        .{ c[0] - 11 + j, c[1] - L * 1.12, c[2] + c[3] * 1.05 + 2.2, 0.55 },
+        .{ c[0] + 1.5, c[1] + up, c[2] + 0.5, 1.7 * w },
+        .{ c[0] - 2.5, c[1] + up * 0.80, c[2] + c[3] * 0.78 * lay_, 2.5 * w },
+        .{ c[0] - 7.5 + 0.3 * sw, c[1] - L * 0.34, c[2] + c[3] * 1.16 * lay_ + 0.8, 2.3 * w },
+        .{ c[0] - 6.0 + 0.9 * sw, c[1] - L * 0.76, c[2] + c[3] * 1.18 * lay_ + 1.8, 1.55 * w },
+        .{ c[0] - 12.5 + 1.7 * sw, c[1] - L * 1.16, c[2] + c[3] * 1.06 * lay_ + 2.4, 0.35 },
     };
+}
+/// 毛筋: 流れに直交する座標で細い溝を刻む
+fn strands(comptime T: type, p: vm.P3(T)) T {
+    const n = vm.vnoise(T, vm.P3(T).init(p.x * sp(T, 0.10), p.y * sp(T, 0.07), p.z * sp(T, 0.10)), 421);
+    const c = p.x * sp(T, 0.92) - p.y * sp(T, 0.36) + p.z * sp(T, 0.25) + vm.sin(p.y * sp(T, 0.23)) * sp(T, 1.6) + n * sp(T, 3.0);
+    const a = @abs(vm.sin(c * sp(T, 2.55)));
+    const b = @abs(vm.sin(c * sp(T, 1.17) + n * sp(T, 4)));
+    return (sp(T, 0.62) - a) * sp(T, 0.27) + (sp(T, 0.62) - b) * sp(T, 0.36);
 }
 fn mane(comptime T: type, p: vm.P3(T)) T {
     var d = sp(T, 1e4);
     inline for (0..n_lock) |i| {
-        const q = comptime spline(&lockPts(i), 3);
-        d = vm.smin(d, chain(T, p, &q, 0.8), 0.5);
+        const q = comptime spline(&lockPts(i), 2);
+        d = vm.smin(d, chain(T, p, &q, 1.0), 0.45);
     }
-    // 前髪
-    const f1 = comptime spline(&[_][4]f32{ .{ -63.1, 169, 33, 1.8 }, .{ -56.1, 168, 36.5, 2.2 }, .{ -52.1, 160, 39.5, 1.8 }, .{ -51.6, 153, 39.5, 0.6 } }, 4);
-    const f2 = comptime spline(&[_][4]f32{ .{ -64.1, 169, 31, 1.8 }, .{ -57.1, 169, 32.0, 2.2 }, .{ -52.1, 162, 30.0, 1.7 }, .{ -50.1, 155, 28.0, 0.6 } }, 4);
-    return vm.smin(vm.smin(d, chain(T, p, &f1, 0.8), 0.6), chain(T, p, &f2, 0.8), 0.6);
+    // 前髪: 額から頬の後ろへ、目を避けて流す
+    const f1 = comptime spline(&[_][4]f32{ .{ -64, 168.5, 33, 1.5 }, .{ -57, 167.5, 36.5, 1.7 }, .{ -55.5, 162, 39.5, 1.3 }, .{ -59.5, 156, 41.0, 0.35 } }, 4);
+    const f2 = comptime spline(&[_][4]f32{ .{ -65, 168.5, 31, 1.5 }, .{ -57.5, 168.5, 33.5, 1.6 }, .{ -52.5, 164, 34.5, 1.2 }, .{ -50.5, 158.5, 33.5, 0.3 } }, 4);
+    const f3 = comptime spline(&[_][4]f32{ .{ -66, 168.0, 34, 1.4 }, .{ -62, 167.0, 39.0, 1.6 }, .{ -62.5, 160, 41.5, 1.2 }, .{ -66.5, 153, 42.5, 0.3 } }, 4);
+    d = vm.smin(d, chain(T, p, &f1, 0.8), 0.5);
+    d = vm.smin(d, chain(T, p, &f2, 0.8), 0.5);
+    d = vm.smin(d, chain(T, p, &f3, 0.8), 0.5);
+    return d + strands(T, p);
 }
 fn uhead(comptime T: type, p: vm.P3(T)) T {
     const h0 = p.subc(poll).toLocal(hm); // z: 0(項) → 44(鼻先)
@@ -88,19 +107,22 @@ fn uhead(comptime T: type, p: vm.P3(T)) T {
     var d = sd.ellipsoid(T, h.subc(.{ 0, -2.0, 7.5 }), .{ 7.0, 7.6, 10.5 });
     d = vm.smin(d, sd.cone(T, h, .{ 0, -0.8, 12 }, .{ 0, -1.6, 33 }, 5.3, 3.9), 4);
     d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 0, -3.2, 38.5 }), .{ 4.7, 4.6, 6.0 }), 3.5); // 鼻面
-    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 2.6, -8.0, 11.5 }), .{ 3.6, 7.2, 8.4 }), 3.0); // 頬(下顎)
+    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 2.9, -8.2, 10.5 }), .{ 3.7, 7.4, 8.4 }), 1.6); // 頬(下顎)
     d = vm.smin(d, sd.cone(T, h, .{ 1.2, -9.2, 18 }, .{ 0.8, -7.0, 36 }, 3.0, 2.3), 3.0); // 下顎骨
     d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 0, -8.0, 40.0 }), .{ 2.7, 2.1, 3.2 }), 1.4); // 下唇
     // 顔の稜(頬骨の線)
-    d = vm.smin(d, sd.cone(T, h, .{ 4.6, -2.4, 13 }, .{ 3.1, -3.4, 26 }, 1.4, 0.7), 2.2);
+    d = vm.smin(d, sd.cone(T, h, .{ 5.0, -3.4, 14 }, .{ 3.3, -3.9, 27 }, 1.15, 0.6), 1.0);
     // 眼: くぼみ・まぶた・眼球
-    d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 6.9, -0.9, 11.8 }), .{ 1.5, 1.7, 2.7 }), 1.0);
-    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 5.5, -1.1, 11.9 }), .{ 1.5, 1.45, 2.0 }), 0.25);
-    d = vm.smin(d, sd.cone(T, h, .{ 5.4, 0.8, 9.6 }, .{ 6.0, 0.55, 13.8 }, 0.75, 0.6), 0.6);
+    d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 6.8, -0.8, 12.0 }), .{ 1.9, 2.1, 3.3 }), 0.8);
+    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 5.35, -1.0, 12.0 }), .{ 1.55, 1.55, 2.25 }), 0.12);
+    d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 7.0, -1.0, 12.4 }), .{ 0.34, 0.55, 0.62 }), 0.08);
+    d = vm.smin(d, sd.cone(T, h, .{ 5.2, 0.5, 9.2 }, .{ 6.05, 1.05, 12.2 }, 0.62, 0.62), 0.35);
+    d = vm.smin(d, sd.cone(T, h, .{ 6.05, 1.05, 12.2 }, .{ 5.3, -0.2, 15.0 }, 0.62, 0.45), 0.35);
+    d = vm.smin(d, sd.cone(T, h, .{ 5.4, -2.6, 10.2 }, .{ 5.5, -2.5, 14.0 }, 0.42, 0.36), 0.4);
     // 鼻孔と口
-    d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 3.5, -2.5, 42.0 }), .{ 1.0, 1.7, 1.4 }), 0.7);
-    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 3.0, -1.6, 41.3 }), .{ 1.0, 1.0, 2.0 }), 0.9);
-    d = vm.smax(d, -sd.cone(T, h, .{ 0, -6.35, 47 }, .{ 4.7, -5.9, 34 }, 0.42, 0.30), 0.4);
+    d = vm.smax(d, -sd.ellipsoid(T, h.subc(.{ 3.7, -2.5, 41.8 }), .{ 1.2, 1.9, 1.6 }), 0.4);
+    d = vm.smin(d, sd.ellipsoid(T, h.subc(.{ 3.3, -1.0, 40.9 }), .{ 1.0, 0.9, 2.4 }), 0.5);
+    d = vm.smax(d, -sd.cone(T, h, .{ 0, -6.35, 47 }, .{ 4.9, -5.9, 33 }, 0.55, 0.36), 0.25);
     // 耳
     const em = comptime pose.euler(18, -8, 0);
     const ep = h.subc(.{ 4.2, 6.6, 0.6 }).toLocal(em);
@@ -114,9 +136,9 @@ fn uhead(comptime T: type, p: vm.P3(T)) T {
     };
     const c = h0.subc(.{ 0, 4.0, 8.5 }).toLocal(cm);
     const t = vm.sat(c.z * sp(T, 1.0 / 42.0));
-    const rr = sp(T, 2.45) * (sp(T, 1) - t) + sp(T, 0.22);
+    const rr = sp(T, 2.45) * (sp(T, 1) - t) + sp(T, 0.06);
     const an = vm.atan2(c.y, c.x);
-    const gr = vm.sin(an + c.z * sp(T, 0.95)) * sp(T, 0.17) * rr;
+    const gr = (@abs(vm.sin((an + c.z * sp(T, 0.88)) * sp(T, 0.5))) - sp(T, 0.62)) * sp(T, 0.42) * rr;
     var horn = (@sqrt(c.x * c.x + c.y * c.y) - rr - gr) * sp(T, 0.9);
     horn = @max(horn, @max(-c.z - sp(T, 1.0), c.z - sp(T, 42)));
     return vm.smin(d, horn, 0.5);
@@ -132,8 +154,8 @@ fn rock(comptime T: type, p: vm.P3(T)) T {
 /// 溶けの度合い 0..1: 触れた点と、滴の通り道
 pub fn melt(comptime T: type, p: vm.P3(T)) T {
     const a = p.subc(pose.touch_w).len();
-    const near = vm.exp(-a * a * sp(T, 1.0 / (13.0 * 13.0)));
-    const e = sd.cone(T, p, .{ -36, 128, 29 }, .{ -62, 88, 46 }, 6, 14);
+    const near = vm.exp(-a * a * sp(T, 1.0 / (10.0 * 10.0)));
+    const e = sd.cone(T, p, .{ -36, 127, 29 }, .{ -62, 88, 46 }, 3.5, 13);
     const path = vm.smooth(9, -3, e);
     const f = sd.cone(T, p, .{ -58, 82, 50 }, .{ -62, 0, 62 }, 17, 24);
     return vm.sat(near * sp(T, 1.5) + path + vm.smooth(9, -4, f));
@@ -161,7 +183,7 @@ pub fn unicorn(comptime T: type, p: vm.P3(T)) T {
     // 溶けた所: 表面が痩せて丸まり、顎から滴が下がる
     const a = p.subc(pose.touch_w).len();
     d += vm.exp(-a * a * sp(T, 1.0 / 60.0)) * sp(T, 0.5);
-    inline for (drops) |q| d = vm.smin(d, sd.cone(T, p, .{ q[0], q[1], q[2] }, .{ q[0], q[1] - q[3], q[2] }, 0.95, 0.30), 1.6);
+    inline for (drops) |q| d = vm.smin(d, sd.cone(T, p, .{ q[0], q[1], q[2] }, .{ q[0], q[1] - q[3], q[2] }, 0.72, 0.22), 1.3);
     // 岩座の角が溶け落ちた窪み
     d = vm.smax(d, -sd.ellipsoid(T, p.subc(.{ -50, 92, 48 }), .{ 24, 13, 20 }), 5);
     return @max(d, sp(T, 76.15) - p.y);

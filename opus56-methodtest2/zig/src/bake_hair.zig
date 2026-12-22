@@ -129,18 +129,9 @@ fn braid(gpa: std.mem.Allocator, c: *blob.Curves, sgn: f32) !void {
     for (0..M) |i| {
         const t = @as(f32, @floatFromInt(i)) / (M - 1);
         // こめかみの上 → 耳の上 → 後頭部
-        const az = std.math.lerp(0.50, 3.05, t);
-        const y = vm.curve1(&.{ .{ 0, 6.7 }, .{ 0.3, 5.9 }, .{ 0.65, 4.3 }, .{ 1.0, 2.6 } }, t);
-        const cy = (y - 2.2) / 8.95;
-        const cr = @sqrt(1 - cy * cy);
-        const n = v.norm(V{ @sin(az) * cr / 7.15, cy / 8.95, @cos(az) * cr / 9.35 });
-        const h: V = .{ @sin(az) * cr * 7.15 * sgn, y, @cos(az) * cr * 9.35 - 0.1 };
-        const nn: V = .{ n[0] * sgn, n[1], n[2] };
-        const hp = h + nn * v.s(1.35 + 0.25 * @sin(t * 3.1416));
-        const w = vm.P3(f32).init(hp[0], hp[1], hp[2]).toWorld(pose.head).addc(pose.head_o);
-        const nw = vm.P3(f32).init(nn[0], nn[1], nn[2]).toWorld(pose.head);
-        ctr[i] = .{ w.x, w.y, w.z };
-        nrm[i] = .{ nw.x, nw.y, nw.z };
+        const q = hair.braidAt(t, sgn);
+        ctr[i] = q.p;
+        nrm[i] = q.n;
     }
     for (0..3) |st| {
         for (0..FIB) |fi| {
@@ -171,6 +162,53 @@ fn braid(gpa: std.mem.Allocator, c: *blob.Curves, sgn: f32) !void {
         }
     }
 }
+/// 顔まわりの後れ毛: 制御点(頭局所)に沿って落ち、先へ行くほど大きく巻く
+fn tendril(gpa: std.mem.Allocator, c: *blob.Curves, sgn: f32, key: u32, n: usize, pts: []const [3]f32, rad: f32, curl: f32, wl: f32) !void {
+    const M = 110;
+    var ctr: [M]V = undefined;
+    for (0..M) |i| {
+        const t = @as(f32, @floatFromInt(i)) / (M - 1) * @as(f32, @floatFromInt(pts.len - 1));
+        const j: usize = @min(pts.len - 2, @as(usize, @intFromFloat(t)));
+        const w = t - @as(f32, @floatFromInt(j));
+        const g = struct {
+            fn f(q: []const [3]f32, k: i64) V {
+                return q[@intCast(std.math.clamp(k, 0, @as(i64, @intCast(q.len - 1))))];
+            }
+        }.f;
+        const jj: i64 = @intCast(j);
+        const p0 = g(pts, jj - 1);
+        const p1 = g(pts, jj);
+        const p2 = g(pts, jj + 1);
+        const p3 = g(pts, jj + 2);
+        const p = (p1 * v.s(2) + (p2 - p0) * v.s(w) + (p0 * v.s(2) - p1 * v.s(5) + p2 * v.s(4) - p3) * v.s(w * w) + (p1 * v.s(3) - p0 - p2 * v.s(3) + p3) * v.s(w * w * w)) * v.s(0.5);
+        const q = vm.P3(f32).init(p[0] * sgn, p[1], p[2]).toWorld(pose.head).addc(pose.head_o);
+        ctr[i] = .{ q.x, q.y, q.z };
+    }
+    for (0..n) |fi| {
+        const id: u32 = @intCast(2000000 + @as(usize, key) * 5000 + fi);
+        const a = 6.2831853 * rnd(id, 1);
+        const r = rad * @sqrt(rnd(id, 2));
+        const stop: usize = @intFromFloat(@as(f32, M) * (0.72 + 0.28 * rnd(id, 4)));
+        const loose = 1 + 1.3 * rnd(id, 5) * rnd(id, 5);
+        try c.begin(gpa, 0.35 + 0.65 * rnd(id, 3));
+        var s: f32 = 0;
+        for (0..stop) |i| {
+            if (i > 0) s += v.len(ctr[i] - ctr[i - 1]);
+            const k1 = @min(i + 1, M - 1);
+            const tg = v.norm(ctr[k1] - ctr[if (i > 0) i - 1 else 0]);
+            const f = v.Frame.of(tg);
+            const t = @as(f32, @floatFromInt(i)) / (M - 1);
+            const cr = curl * vm.smooth(0.12, 0.75, t);
+            const ph = 6.2831853 * s / wl * sgn + @as(f32, @floatFromInt(key)) * 1.3 + 0.25 * (rnd(id, 6) - 0.5);
+            const spread = 1 + 0.8 * vm.smooth(0.7, 1.0, t);
+            const nz = 0.10 * loose * vm.smooth(0.05, 0.5, t);
+            const o1 = cr * @cos(ph) + r * spread * loose * @cos(a) + nz * vm.vnoise(f32, .{ .x = s * 0.35 + rnd(id, 7) * 50, .y = 0.5, .z = 1.5 }, 85);
+            const o2 = cr * @sin(ph) + r * spread * loose * @sin(a) + nz * vm.vnoise(f32, .{ .x = s * 0.35 + rnd(id, 8) * 50, .y = 0.5, .z = 1.5 }, 86);
+            const p = ctr[i] + f.t * v.s(o1) + f.b * v.s(o2);
+            try c.pts.append(gpa, .{ p[0], p[1], p[2], 0.0056 * (1 - 0.7 * t * t) });
+        }
+    }
+}
 pub fn main(init: std.process.Init.Minimal) !void {
     const gpa = std.heap.smp_allocator;
     var c: blob.Curves = .{};
@@ -191,5 +229,10 @@ pub fn main(init: std.process.Init.Minimal) !void {
     }
     try braid(gpa, &c, 1);
     try braid(gpa, &c, -1);
+    // 左右で長さと巻きを変える
+    try tendril(gpa, &c, 1, 1, 420, &.{ .{ 5.6, 6.0, 5.2 }, .{ 7.3, 3.6, 5.6 }, .{ 7.6, -1.0, 6.0 }, .{ 6.9, -6.0, 6.4 }, .{ 7.4, -11.0, 6.6 }, .{ 7.0, -16.0, 7.4 }, .{ 7.6, -21.0, 8.2 } }, 0.42, 0.85, 7.0);
+    try tendril(gpa, &c, 1, 2, 150, &.{ .{ 5.0, 6.3, 6.0 }, .{ 6.7, 4.0, 6.9 }, .{ 7.0, -0.5, 7.4 }, .{ 6.2, -4.5, 7.6 }, .{ 6.4, -8.5, 7.4 }, .{ 5.6, -12.0, 7.2 } }, 0.22, 0.55, 5.0);
+    try tendril(gpa, &c, -1, 3, 380, &.{ .{ 5.6, 6.0, 5.2 }, .{ 7.3, 3.6, 5.6 }, .{ 7.6, -1.0, 6.1 }, .{ 7.0, -6.5, 6.6 }, .{ 7.6, -11.5, 6.9 }, .{ 7.2, -17.0, 7.6 } }, 0.40, 0.80, 6.4);
+    try tendril(gpa, &c, -1, 4, 130, &.{ .{ 5.0, 6.3, 6.0 }, .{ 6.7, 4.2, 6.9 }, .{ 7.0, 0.0, 7.3 }, .{ 6.3, -4.0, 7.5 }, .{ 6.6, -7.5, 7.2 } }, 0.20, 0.45, 4.6);
     try c.save(gpa, com.outPath(init));
 }

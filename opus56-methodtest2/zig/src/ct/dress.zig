@@ -70,10 +70,10 @@ pub const Sash = struct {
         const k = @abs(vm.atan2(vm.sin(a), vm.cos(a)));
         const dip = vm.exp(-k * k * sp(T, 3.2)) * sp(T, 3.4);
         const h = sp(T, 2.3);
-        const y = sp(T, 105.4) - dip + (v - sp(T, 0.5)) * sp(T, 2) * h;
+        const y = sp(T, 107.4) - dip + (v - sp(T, 0.5)) * sp(T, 2) * h;
         const e = sp(T, 1) - vm.pow(@abs(v * sp(T, 2) - sp(T, 1)) + sp(T, 1e-4), 5.0);
         const pl = @abs(vm.sin(v * sp(T, 3.0 * pi) + n2(T, a, sp(T, 0), 2.0, 1, 503) * sp(T, 0.7)));
-        const r = shell(T, a, @max(y, sp(T, 100)), sp(T, 0.35)) + e * (sp(T, 0.55) + pl * sp(T, 0.28)) - (sp(T, 1) - e) * sp(T, 0.4);
+        const r = shell(T, a, @max(y, sp(T, 100)), sp(T, 0.35)) + e * (sp(T, 0.75) + pl * sp(T, 0.34)) - (sp(T, 1) - e) * sp(T, 0.4);
         return .{ .p = P(T).init(vm.sin(a) * r, y, vm.cos(a) * r), .a = .{ a, sp(T, 20) + v } };
     }
 };
@@ -90,7 +90,7 @@ fn skirt(comptime T: type, q: T, t: T, comptime layer: f32, comptime lift: f32) 
     const b = b0 * b0;
     const R = sp(T, 56 + layer * 1.5) + sp(T, 74) * b;
     const k = sp(T, 1.0) + sp(T, 1.15) * b;
-    const H: f32 = 105.0;
+    const H: f32 = 104.4;
     const it = @max(sp(T, 1) - t, sp(T, 0));
     // 腰の断面は楕円
     const rz = vm.sel(ca > sp(T, 0), sp(T, 9.9), sp(T, 8.6));
@@ -300,10 +300,10 @@ fn crownPt(comptime T: type, a: T, y: T, comptime off: f32) P(T) {
     const s = vm.sin(a);
     const h = (y - sp(T, 2.2)) * sp(T, 1.0 / (9.6 + off));
     const k = @sqrt(@max(sp(T, 1) - h * h, sp(T, 0.01)));
-    return P(T).init(s * k * sp(T, 7.85 + off), y, c * k * sp(T, 9.95 + off) - sp(T, 0.1));
+    return P(T).init(s * k * sp(T, 8.25 + off), y, c * k * sp(T, 10.35 + off) - sp(T, 0.1));
 }
 fn crownY(comptime T: type, a: T) T {
-    return sp(T, 7.0) + vm.cos(a) * sp(T, 1.3);
+    return sp(T, 6.9) + vm.cos(a) * sp(T, 1.5);
 }
 pub const CrownBand = struct {
     pub const nu = 12;

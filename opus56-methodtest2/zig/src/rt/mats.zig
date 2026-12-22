@@ -358,7 +358,7 @@ pub fn frostAmount(g: *const Geom, col_: bool) f32 {
     const cav = std.math.clamp(g.uv[1], -0.6, 1);
     const nz = n3(g.p, 0.10, 45);
     if (col_) return std.math.clamp(0.34 + 0.30 * cav + 0.55 * n3(.{ g.p[0], g.p[1] * 0.45, g.p[2] }, 0.045, 48) + 0.25 * nz, 0.05, 0.85);
-    return std.math.clamp(0.62 + 0.45 * cav + 0.14 * nz, 0.25, 0.95) * (1 - sstep(0.12, 0.62, wet + 0.10 * nz));
+    return std.math.clamp(0.70 + 0.45 * cav + 0.14 * nz, 0.25, 0.95) * (1 - sstep(0.12, 0.62, wet + 0.10 * nz));
 }
 pub fn frosted(g: *const Geom, bounce: u32) Surf {
     var s: Surf = .{ .n = g.ns };
@@ -488,13 +488,13 @@ fn shadeSatin(s: *Surf, in: *const sc.Inst, g: *const Geom, bounce: u32) void {
             const x = g.uv[0];
             const a = if (x > pi) x - 2 * pi else x;
             // 襟ぐりに沿う帯と、前中央を下りる帯
-            e = scroll(a * 12.6 + 40, (vb - 0.875) * 25, 5.27, 1.35, 0.075);
-            const cy = scroll(y, a * 12.0, 6.4, 1.9, 0.085);
+            e = scroll(a * 12.6 + 40, (vb - 0.875) * 25, 5.27, 1.35, 0.10);
+            const cy = scroll(y, a * 12.0, 6.4, 1.9, 0.115);
             e = emax(e, cy, sstep(2.6, 2.2, @abs(a * 12.0)) * sstep(0.80, 0.76, vb));
             // 斜めに広がる細い枝
             const bx = @abs(a) * 12.0;
             const by = y - 107 - bx * 1.25;
-            const br = scroll(by * 0.8 + bx * 0.6 + 50, (@mod(by, 6.5) - 3.25), 3.6, 0.85, 0.055);
+            const br = scroll(by * 0.8 + bx * 0.6 + 50, (@mod(by, 6.5) - 3.25), 3.6, 0.85, 0.075);
             e = emax(e, br, sstep(2.4, 3.2, bx) * sstep(8.6, 6.4, bx) * sstep(0.72, 0.62, vb));
         } else if (sec < 22) {
             c = pal.satin_trim;

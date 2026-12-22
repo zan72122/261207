@@ -191,9 +191,9 @@ pub fn skinHead(comptime T: type, p: vm.P3(T)) T {
 }
 pub fn skinBody(comptime T: type, p: vm.P3(T)) T {
     var d = trunk(T, p); // 境界で頭側と同じ関数 = 継ぎ目の形が一致
-    var b = vm.smin(arm(T, p, pose.arm_r), hand(T, handLocalR(T, p), hand_r, thumb_r), 1.1);
+    var b = vm.smin(arm(T, p, pose.arm_r), hand(T, handLocalR(T, p), hand_r, thumb_r), 2.0);
     d = vm.smin(d, b, 2.2);
-    b = vm.smin(arm(T, p, pose.arm_l), hand(T, handLocalL(T, p), hand_l, thumb_l), 1.1);
+    b = vm.smin(arm(T, p, pose.arm_l), hand(T, handLocalL(T, p), hand_l, thumb_l), 2.0);
     d = vm.smin(d, b, 2.2);
     return @max(d, p.y - sp(T, cut_y + 1.5));
 }

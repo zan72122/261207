@@ -6,6 +6,7 @@ const vm = @import("../base/vm.zig");
 const dress = @import("dress.zig");
 const flora = @import("flora.zig");
 const lamp = @import("lamp.zig");
+const hair = @import("hair.zig");
 const pal = @import("palette.zig");
 const Mat = @import("../rt/mats.zig").Mat;
 pub const Item = struct { file: []const u8, mat: Mat, m: [3][4]f32 = id, seed: f32 = 0, tint: [3]f32 = .{ 1, 1, 1 } };
@@ -61,6 +62,52 @@ fn atP(p: [3]f32, s: f32) [3][4]f32 {
     }
     return r;
 }
+/// 髪に挿す花: 花の頭が編み込みの上に来て、外を向くように行列を逆算する
+const hair_flowers = blk: {
+    @setEvalBranchQuota(100_000_000);
+    const F = struct { t: f32, s: f32, k: u8, sc: f32, c: [3]f32, up: f32, side: f32 };
+    const list = [_]F{
+        .{ .t = 0.10, .s = 1, .k = 1, .sc = 0.80, .c = pal.petal_white, .up = 0.0, .side = 0 },
+        .{ .t = 0.155, .s = 1, .k = 5, .sc = 0.85, .c = pal.petal_blue, .up = 0.9, .side = 0 },
+        .{ .t = 0.17, .s = 1, .k = 1, .sc = 0.62, .c = pal.petal_pink, .up = -0.9, .side = 0 },
+        .{ .t = 0.235, .s = 1, .k = 0, .sc = 0.55, .c = pal.petal_pink, .up = 0.1, .side = 0 },
+        .{ .t = 0.30, .s = 1, .k = 5, .sc = 0.90, .c = pal.petal_blue, .up = 1.0, .side = 0 },
+        .{ .t = 0.31, .s = 1, .k = 1, .sc = 0.70, .c = pal.petal_white, .up = -0.8, .side = 0 },
+        .{ .t = 0.385, .s = 1, .k = 1, .sc = 0.80, .c = pal.petal_pink, .up = 0.4, .side = 0 },
+        .{ .t = 0.45, .s = 1, .k = 5, .sc = 0.80, .c = pal.petal_blue, .up = -0.6, .side = 0 },
+        .{ .t = 0.52, .s = 1, .k = 0, .sc = 0.48, .c = pal.petal_white, .up = 0.2, .side = 0 },
+        .{ .t = 0.62, .s = 1, .k = 1, .sc = 0.70, .c = pal.petal_pink, .up = 0.0, .side = 0 },
+        .{ .t = 0.75, .s = 1, .k = 1, .sc = 0.80, .c = pal.petal_white, .up = 0.0, .side = 0 },
+        .{ .t = 0.11, .s = -1, .k = 1, .sc = 0.78, .c = pal.petal_pink, .up = 0.1, .side = 0 },
+        .{ .t = 0.17, .s = -1, .k = 5, .sc = 0.85, .c = pal.petal_blue, .up = 0.8, .side = 0 },
+        .{ .t = 0.235, .s = -1, .k = 0, .sc = 0.52, .c = pal.petal_white, .up = 0.0, .side = 0 },
+        .{ .t = 0.31, .s = -1, .k = 1, .sc = 0.75, .c = pal.petal_pink, .up = -0.4, .side = 0 },
+        .{ .t = 0.42, .s = -1, .k = 5, .sc = 0.85, .c = pal.petal_blue, .up = 0.4, .side = 0 },
+        .{ .t = 0.55, .s = -1, .k = 1, .sc = 0.80, .c = pal.petal_white, .up = 0.0, .side = 0 },
+    };
+    var r: [list.len * 2]Item = undefined;
+    for (list, 0..) |q, i| {
+        const b = hair.braidAt(q.t, q.s);
+        const sp = flora.specs[q.k];
+        const hm = flora.headM(sp); // 行 = 花の局所軸
+        const c0 = flora.stemAt(f32, sp, 1);
+        // 目標の向き: y=外向き
+        const y = pose.toWorld(pose.body, pose.norm(pose.add(b.n, .{ 0, 0.10 * q.up, 0 })));
+        const z0 = pose.norm(pose.cross(.{ vm.sin(@as(f32, i) * 2.1), 0.3, vm.cos(@as(f32, i) * 2.1) }, y));
+        const tgt: pose.M3 = .{ pose.cross(y, z0), y, z0 };
+        // R = Σ tgt[k] ⊗ hm[k]
+        var m: [3][4]f32 = undefined;
+        for (0..3) |a| for (0..3) |d| {
+            m[a][d] = (tgt[0][a] * hm[0][d] + tgt[1][a] * hm[1][d] + tgt[2][a] * hm[2][d]) * q.sc;
+        };
+        const pw = pose.add(pose.worldOf(pose.add(b.p, pose.add(pose.scl(b.n, 0.55), .{ 0, q.up, 0 }))), .{ 0, 0, 0 });
+        const cc = [3]f32{ c0.x, c0.y, c0.z };
+        for (0..3) |a| m[a][3] = pw[a] - (m[a][0] * cc[0] + m[a][1] * cc[1] + m[a][2] * cc[2]);
+        r[i * 2] = .{ .file = names[q.k][0], .mat = .petal, .m = m, .seed = 0.5, .tint = q.c };
+        r[i * 2 + 1] = .{ .file = names[q.k][1], .mat = .pollen, .m = m };
+    }
+    break :blk r;
+};
 const plants = blk: {
     @setEvalBranchQuota(100_000_000);
     var r: [flora.plants.len * 3]Item = undefined;
@@ -152,4 +199,4 @@ const bricks = blk: {
     }
     break :blk r;
 };
-pub const items: []const Item = &(person ++ costume ++ plants ++ chandelier[0..chandelier.len].* ++ sculptures ++ shell[0..shell.len].* ++ bricks[0..bricks.len].*);
+pub const items: []const Item = &(person ++ costume ++ hair_flowers ++ plants ++ chandelier[0..chandelier.len].* ++ sculptures ++ shell[0..shell.len].* ++ bricks[0..bricks.len].*);

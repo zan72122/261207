@@ -7,7 +7,7 @@ const grid = @import("grid.zig");
 const sp = vm.sp;
 const V3 = pose.V3;
 
-pub const iris_r: f32 = 0.695;
+pub const iris_r: f32 = 0.735;
 const Side = struct { sgn: f32, g: pose.M3 };
 /// 視線: 触れている手を見る。目の局所座標での視軸
 fn side(sgn: f32) Side {
@@ -17,7 +17,7 @@ fn side(sgn: f32) Side {
     // 視線角は頭座標で少し控えめに(両目が平行を保つよう、目の軸ではなく頭の軸で縮める)
     const w = pose.norm(pose.sub(t, face.eye_c));
     // まぶたの開きの中心 = 正面視、とみなす(開きの軸は外向き 11° だが虹彩は中央に来る)
-    const d = pose.norm(.{ w[0] * 0.72 - 0.035, w[1] * 0.27, w[2] });
+    const d = pose.norm(.{ w[0] * 0.60 - 0.035, w[1] * 0.27, w[2] });
     return .{ .sgn = sgn, .g = pose.look(d, .{ 0, 1, 0 }) };
 }
 pub fn toPrincess(comptime T: type, q: vm.P3(T), sgn: f32) vm.P3(T) {
