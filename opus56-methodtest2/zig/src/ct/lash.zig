@@ -79,17 +79,17 @@ pub fn lashes(gpa: std.mem.Allocator, c: *blob.Curves) !void {
 }
 pub fn brows(gpa: std.mem.Allocator, c: *blob.Curves) !void {
     // 眉の中心線(頭局所、|x| 空間): 眉頭→眉山→眉尻
-    const cy: []const [2]f32 = &.{ .{ 0, 1.86 }, .{ 0.35, 2.12 }, .{ 0.66, 2.34 }, .{ 1.0, 1.90 } };
-    const wd: []const [2]f32 = &.{ .{ 0, 0.27 }, .{ 0.12, 0.38 }, .{ 0.5, 0.36 }, .{ 0.8, 0.22 }, .{ 1.0, 0.06 } };
+    const cy: []const [2]f32 = &.{ .{ 0, 1.80 }, .{ 0.35, 2.05 }, .{ 0.64, 2.24 }, .{ 1.0, 1.80 } };
+    const wd: []const [2]f32 = &.{ .{ 0, 0.30 }, .{ 0.12, 0.42 }, .{ 0.5, 0.41 }, .{ 0.8, 0.27 }, .{ 1.0, 0.08 } };
     const an: []const [2]f32 = &.{ .{ 0, 1.15 }, .{ 0.12, 0.72 }, .{ 0.4, 0.33 }, .{ 0.66, 0.02 }, .{ 1.0, -0.42 } };
     for ([_]f32{ 1, -1 }) |sgn| {
         const sd: u32 = if (sgn > 0) 0 else 70000;
-        const n = 1050;
+        const n = 1250;
         for (0..n) |ii| {
             const k: u32 = @as(u32, @intCast(ii)) + sd;
             const t = std.math.pow(f32, (@as(f32, @floatFromInt(ii)) + rnd(k, 1)) / n, 0.93);
             const v = (rnd(k, 2) + rnd(k, 3)) - 1; // 中央が濃い
-            const x = 1.28 + 3.55 * t;
+            const x = 1.16 + 3.72 * t;
             const y = vm.curve1(cy, t) + v * vm.curve1(wd, t);
             var a = vm.curve1(an, t) - 0.42 * v + 0.28 * (rnd(k, 4) - 0.5);
             const L = 0.62 * (0.7 + 0.5 * rnd(k, 5)) * (1 - 0.25 * t);

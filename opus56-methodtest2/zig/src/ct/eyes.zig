@@ -7,7 +7,7 @@ const grid = @import("grid.zig");
 const sp = vm.sp;
 const V3 = pose.V3;
 
-pub const iris_r: f32 = 0.735;
+pub const iris_r: f32 = 0.765;
 const Side = struct { sgn: f32, g: pose.M3 };
 /// 視線: 触れている手を見る。目の局所座標での視軸
 fn side(sgn: f32) Side {

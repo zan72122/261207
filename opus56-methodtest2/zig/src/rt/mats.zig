@@ -595,7 +595,7 @@ fn shadeSkin(s: *Surf, g: *const Geom, bounce: u32) void {
         // 唇
         const m = face.mouthCoord(f32, h);
         if (h.z > 7 and m.ax < 2.5) {
-            const k = @max(sstep(1.06, 0.93, m.tu) * @as(f32, if (m.tu >= 0) 1 else 0), sstep(1.04, 0.90, m.tl) * @as(f32, if (m.tl >= 0) 1 else 0));
+            const k = @max(sstep(1.10, 0.84, m.tu) * @as(f32, if (m.tu >= 0) 1 else 0), sstep(1.08, 0.80, m.tl) * @as(f32, if (m.tl >= 0) 1 else 0));
             const cx = sstep(2.42, 2.15, m.ax);
             lipm = k * cx;
             const inner = gauss(@max(m.tu, m.tl), 0.22);
@@ -604,11 +604,14 @@ fn shadeSkin(s: *Surf, g: *const Geom, bounce: u32) void {
             c = v.lerp(c, lc, 0.93 * lipm);
             const gap = gauss(@max(m.tu, m.tl), 0.045) * cx;
             c = v.lerp(c, pal.lip_in, 0.7 * gap);
-            s.tint = s.tint * v.lerp(v.s(1), pal.lip_tint, 0.42 * lipm);
+            s.tint = s.tint * v.lerp(v.s(1), pal.lip_tint, (0.22 + 0.30 * inner) * lipm);
             alpha = std.math.lerp(alpha, 0.22, lipm);
             f0 = std.math.lerp(f0, 0.036, lipm);
             pore *= 1 - lipm;
         }
+        // 鼻孔の奥: 透けた赤ではなく、影の茶に沈める
+        const ns = e2(ax, h.y, h.z, .{ 0.42, -3.80, 9.30 }, .{ 0.27, 0.27, 0.42 });
+        s.tint = s.tint * v.lerp(v.s(1), pal.lid_line, 0.85 * sstep(0.35, 0.85, ns));
         // Tゾーンはやや艶
         const tz = e2(ax, h.y, h.z, .{ 0, -1.0, 10 }, .{ 0.7, 2.6, 2.0 }) + 0.6 * e2(ax, h.y, h.z, .{ 0, 4, 9 }, .{ 2.6, 1.6, 2 });
         alpha -= 0.05 * tz * (1 - lipm);
