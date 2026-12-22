@@ -2,9 +2,9 @@
 from kit import *
 from scipy.spatial import cKDTree
 def tr(H, P): return P @ H[:3, :3].T + H[:3, 3]
-def taper(P, r, tip=.25): n = len(P); s = np.linspace(0, 1, n); return np.concatenate([P, (r * (1 - (1 - tip) * s ** 1.6))[:, None]], 1)
+def taper(P, r, tip=.25, root=1.0): n = len(P); s = np.linspace(0, 1, n); return np.concatenate([P, (r * (1 - (1 - tip) * s ** 1.6) * (root + (1 - root) * np.clip(s / .22, 0, 1)))[:, None]], 1)
 def build(seed=4):
-    D = np.load(os.path.join(CACHE, 'head.npz')); H = D['H']; E = D['E']; P, N = D['P'], D['N']; rg = np.random.default_rng(seed); st = []; tp = []; TI = []; n0 = 0
+    D = np.load(os.path.join(CACHE, 'head.npz')); H = D['H']; E = D['E']; P, N = D['P'], D['N']; rg = np.random.default_rng(seed); st = []; tp = []; TI = []; n0 = 0; TS = cKDTree(P)
     for s, c, up, lo in (('l', D['ecl'], D['upl'], D['lol']), ('r', D['ecr'], D['upr'], D['lor'])):
         sg = 1 if s == 'l' else -1; r = float(D['er'])
         for q, n, L0, up_ in ((up, 190, .0112, 1), (lo, 78, .0050, 0)):
@@ -16,7 +16,8 @@ def build(seed=4):
                 w = np.linspace(0, 1, 14)[:, None]
                 if up_: d0 = norm(np.array([lat * .80, .10 + rg.normal(0, .06), 1.0])); cu = np.array([lat * .46 + dv * 62, rg.normal(.86, .12), -.10])
                 else: d0 = norm(np.array([lat * .62 + rg.normal(0, .07), -.40 + rg.normal(0, .06), .9])); cu = np.array([lat * .42 + dv * 80, rg.normal(.10, .12), .10])
-                X = b + ln * (d0 * w + cu * w ** 2 * .52 + rg.normal(0, .02, 3) * w); st.append(taper(tr(H, X), (.000084 if up_ else .000044) * rg.uniform(.72, 1.18), .10))
+                if not up_: _, j = TS.query(b + np.array([0, -.0002, .0002])); b = P[j] - N[j] * .00030   # 根は肌の中から
+                X = b + ln * (d0 * w + cu * w ** 2 * .52 + rg.normal(0, .02, 3) * w); st.append(taper(tr(H, X), (.000084 if up_ else .000044) * rg.uniform(.72, 1.18), .10, 1.0 if up_ else .55))
         # 涙の縁：下瞼と眼球の間に溜まる水の細い管
         q = lo[8:-8:6]; out = norm(q - c); ce = c + out * (r * 1.004) + [0, .00005, 0]; m = 10; ph = np.arange(m) * 2 * np.pi / m; T = norm(np.gradient(ce, axis=0)); B = norm(np.cross(T, out)); rr = .00017 * np.sin(np.linspace(.05, np.pi - .05, len(ce))) ** .4
         ring = ce[:, None] + rr[:, None, None] * (out[:, None] * np.cos(ph)[None, :, None] + B[:, None] * np.sin(ph)[None, :, None]); i = np.arange(len(ce) - 1)[:, None]; j = np.arange(m)[None]; Q = lambda i, j: i * m + j % m
@@ -31,7 +32,7 @@ def build(seed=4):
         for i in range(640):
             u = rg.beta(1.15, 1.25) if i > 90 else rg.uniform(0, .25); k = u * 99; a = ax[int(k)]; hh = hw[int(k)]; v = np.clip(rg.normal(0, .48), -1, 1); tg = norm(ax[min(int(k) + 3, 99)] - ax[max(int(k) - 3, 0)]); nr = np.array([-tg[1], tg[0]]); b = a + nr * v * hh
             ang = np.interp(u, [0, .12, .35, .7, 1], [78, 52, 24, 6, -4]) - v * np.interp(u, [0, .3, .7], [6, 26, 18]) + rg.normal(0, 7); ln = np.interp(u, [0, .15, .6, 1], [5.5, 7.6, 7.4, 4.6]) * mm * rg.uniform(.7, 1.12); ca, sa = np.cos(np.radians(ang)), np.sin(np.radians(ang)); d = tg * ca + nr * sa; bend = -nr * np.sign(v + .2) * .25
-            w = np.linspace(0, 1, 11)[:, None]; xy = b + ln * (d * w + bend * w ** 2 * .5); p, n = surf((E[:2] + xy * [sg, 1])); lift = (.00006 + .00055 * np.sin(np.pi * np.clip(w * .85, 0, 1))) ; X = p + n * lift; X[0] = p[0] - n[0] * .0003; st.append(taper(tr(H, X), (.000037) * rg.uniform(.7, 1.15), .2))
+            w = np.linspace(0, 1, 11)[:, None]; xy = b + ln * (d * w + bend * w ** 2 * .5); p, n = surf((E[:2] + xy * [sg, 1])); lift = (.00006 + .00055 * np.sin(np.pi * np.clip(w * .85, 0, 1))) ; X = p + n * lift; X[0] = p[0] - n[0] * .00022; st.append(taper(tr(H, X), (.000037) * rg.uniform(.7, 1.15), .2, .35))
     curves('brows', st, S=np.zeros((len(st), 4)))
     # ---- 産毛：頬・額・顎・うなじ。逆光で縁が光る
     y = (P[:, 1] - E[1]) * 1e3; z = (P[:, 2] - E[2]) * 1e3; ok = (y > -112) & (y < 62) & (z > -80) & (D['lip'] < .05) & (D['lid'] < .3); near = np.minimum(np.linalg.norm(P - D['ecl'], axis=1), np.linalg.norm(P - D['ecr'], axis=1)) < .019; idx = np.nonzero(ok & ~near)[0]
