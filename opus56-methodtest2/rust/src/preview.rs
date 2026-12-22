@@ -1,0 +1,70 @@
+//! 部品ごとの確認用。中立な三点照明で回転台のように見る。
+use crate::Args;
+use crate::color::*;
+use crate::math::*;
+use crate::mesh::*;
+use crate::model;
+use crate::render::{bsdf::*, camera::*, film::*, path::*, scene::*};
+use std::time::Instant;
+
+pub fn studio(s: &mut Scene, c: V3, r: f32) {
+    let q = |p: V3, w: f32, e: Radiance| {
+        let n = (c - p).norm();
+        let f = Frame::from_nt(n, V3::X);
+        // 法線 = eu×ev が n になる向き
+        Light::quad(p, f.u * w, f.v * w, e)
+    };
+    s.light(q(c + v3(-1.6, 1.5, 2.2) * r, 1.8 * r, oklch(0.95, 0.03, 75.0).light(5.0)));
+    s.light(q(c + v3(2.6, 0.5, 1.6) * r, 2.2 * r, oklch(0.9, 0.03, 260.0).light(0.9)));
+    s.light(q(c + v3(1.4, 1.8, -2.4) * r, 1.4 * r, oklch(0.95, 0.03, 240.0).light(6.0)));
+    s.back = Some(Box::new(|d| oklch(0.62, 0.02, 265.0).light(0.16 + 0.08 * d.y)));
+}
+pub fn clay(s: &mut Scene) -> MatId {
+    s.opaque(|h| {
+        let mut m = Principled::matte(oklch(0.78, 0.025, 50.0).albedo(), h.ns);
+        m.rough = 0.45;
+        m
+    })
+}
+pub fn shoot(s: &mut Scene, a: &Args, c: V3, r: f32, out: &str) {
+    s.commit();
+    eprintln!("{}", s.stats());
+    let (w, h) = (a.num("w", 700usize), a.num("h", 875usize));
+    let (yaw, pitch) = (a.num("yaw", 0.0f32).to_radians(), a.num("pitch", 0.0f32).to_radians());
+    let d = v3(yaw.sin() * pitch.cos(), pitch.sin(), yaw.cos() * pitch.cos());
+    let fov: f32 = a.num("fov", 14.0);
+    let dist = r / (fov.to_radians() * 0.5).tan();
+    let cam = Camera { pos: c + d * dist, look: c, fov, focus: dist, lens: 0.0, roll: 0.0 };
+    let rig = cam.rig(w, h);
+    let mut f = Film::new(w, h, 0);
+    let tr = Tracer { s, o: Opts { max_depth: a.num("depth", 10), clamp: 10.0, sss: !a.has("nosss"), haze: false } };
+    let t = Instant::now();
+    render(&mut f, &tr, &rig, a.num("spp", 16), 1e9, None);
+    let img = if a.has("raw") { f.mean() } else { f.denoise(1.0, true) };
+    let g = Grade { ev: a.num("ev", 0.0), vignette: 0.0, tint: 0.1, bloom: 0.02, ..Default::default() };
+    let px = develop(&img, &f.haze(), w, h, &g);
+    write_png(out, w, h, &px).unwrap();
+    eprintln!("{out}  {:.1}s", t.elapsed().as_secs_f32());
+}
+pub fn run(a: &Args) {
+    let part = a.get("part").unwrap_or("head").to_string();
+    let out = a.get("out").map_or(format!("out/{part}.png"), |s| s.to_string());
+    let mut s = Scene::default();
+    match part.as_str() {
+        "base" => {
+            let mut hm = model::base::Human::load();
+            hm.morph("macrodetails/caucasian-female-young", 1.0);
+            hm.morph("macrodetails/universal-female-young-averagemuscle-averageweight", 1.0);
+            let q = hm.body().subdivide().subdivide();
+            let m: TriMesh = q.tris();
+            let e = hm.center_of("joint-l-eye");
+            eprintln!("眼中心 {e:?}  体 {:?}", m.bounds());
+            let k = clay(&mut s);
+            s.add_mesh("body", m, &[k]);
+            let c = v3(0.0, e.y - 0.02, e.z - 0.05);
+            studio(&mut s, c, 0.5);
+            shoot(&mut s, a, c, a.num("r", 0.15), &out);
+        }
+        p => panic!("部品 {p} は未定義"),
+    }
+}
