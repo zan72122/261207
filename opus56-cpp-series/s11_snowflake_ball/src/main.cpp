@@ -41,7 +41,7 @@ static void lights(World&w){Scene&s=w.s;
     return y<-.01f?lightcol(.05f,270,.35f):k;};
   // dust shows only the shaft that enters through the left-back window: one clean beam instead of three overlapping ones
   {vec3 sd=s.sun.dir;s.hazeDens=[sd](vec3 p){vec3 q=p-HALLC;vec3 n(-std::sin(PI/3),0,-std::cos(PI/3)),t(std::cos(PI/3),0,-std::sin(PI/3));float k=(HAP-dot(q,n))/dot(sd,n);return smooth(3.3f,2.7f,std::fabs(dot(q+sd*k,t)))*smooth(0.f,2.2f,HAP-dot(q,n));};}
-  s.sunFlag=[](vec3 p){vec3 q=p-vec3(0,1.46f,.04f);float d=length(q*vec3(1,.95f,1));return mix(.10f,1.f,smooth(.36f,.62f,d));}; // the moon is flagged off her face and hair
+  s.sunFlag=[](vec3 p){vec3 q=p-vec3(0,1.46f,.04f);float d=length(q*vec3(1,.95f,1));return smooth(.38f,.66f,d);}; // the moon is flagged off her face and hair
   s.haze=E("HZ",.017f);s.hazeCol=oklch(.95f,.02f,262);
 }
 int main(int argc,char**argv){std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};
