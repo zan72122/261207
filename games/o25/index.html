@@ -3984,7 +3984,7 @@ class Builder {
     else for (let i = 0; i < P.count; i++) this.x.push(base + i);
     return this;
   }
-  ball(color, at, r, o = {}) { return this.add(SPH, color, { ...o, at, s: r }); }
+  ball(color, at, r, o = {}) { const m = Array.isArray(r) ? Math.max(...r) : r; return this.add(m < 0.1 ? SPHT : m < 0.27 ? SPHS : SPH, color, { ...o, at, s: r }); }
   /* ちくちくの縫い目：曲線にそって短い糸をならべる */
   stitch(pts, color, len = 0.13, thick = 0.022, closed = false) {
     const cv = new T.CatmullRomCurve3(pts, closed, 'catmullrom', 0.5), L = cv.getLength();
@@ -4010,10 +4010,11 @@ class Builder {
   }
 }
 const SPH = new T.SphereGeometry(1, 28, 20);
+const SPHT = new T.SphereGeometry(1, 10, 7);
 const SPHS = new T.SphereGeometry(1, 14, 10);
 const STITCH = new T.CapsuleGeometry(1, 0.7, 2, 6); STITCH.scale(1, 1 / 2.7, 1);
 const cyl = (a, b, h, n = 28) => new T.CylinderGeometry(a, b, h, n);
-const rbox = (x, y, z, r = 0.08) => new T.RoundedBoxGeometry(x, y, z, 3, r);
+const rbox = (x, y, z, r = 0.08, seg = 2) => new T.RoundedBoxGeometry(x, y, z, seg, r);
 const torus = (R, r, arc = TAU, n = 36) => new T.TorusGeometry(R, r, 10, n, arc);
 const ring = (r, y, n = 20) => Array.from({ length: n }, (_, i) => V(Math.cos(i / n * TAU) * r, y, Math.sin(i / n * TAU) * r));
 
@@ -4071,7 +4072,7 @@ const FIBER = fiberTexture();
 /* フェルト：3方向投影の繊維＋ふちの柔らかい光（毛羽） */
 function feltMaterial(o = {}) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, envMapIntensity: 1, ...(o.std || {}) });
-  const scale = (o.scale || 0.62).toFixed(3), bump = (o.bump === undefined ? 0.5 : o.bump).toFixed(3), fuzz = (o.fuzz === undefined ? 0.42 : o.fuzz).toFixed(3);
+  const scale = (o.scale || 0.62).toFixed(3), bump = (o.bump === undefined ? 0.36 : o.bump).toFixed(3), fuzz = (o.fuzz === undefined ? 0.42 : o.fuzz).toFixed(3);
   m.onBeforeCompile = s => {
     s.uniforms.tFiber = { value: FIBER };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying vec3 vON;')
@@ -4095,7 +4096,8 @@ outgoingLight += diffuseColor.rgb * fuzz * ${fuzz} * (reflectedLight.indirectDif
   return m;
 }
 const FELT = feltMaterial();
-const YARN = feltMaterial({ scale: 1.6, bump: 0.9, fuzz: 0.5 });
+const YARN = feltMaterial({ scale: 1.25, bump: 0.42, fuzz: 0.5 });
+const CLOUD = feltMaterial({ std: { emissive: '#8fa3c4', emissiveIntensity: 0.42 }, fuzz: 0.6 });
 const GLOSS = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.0, envMapIntensity: 1.2 });
 const GOLD = new T.MeshStandardMaterial({ color: '#f3b63a', roughness: 0.28, metalness: 0.75, envMapIntensity: 1.5 });
 
@@ -4128,7 +4130,7 @@ const skyU = { a: { value: col('#6cc3ee') }, b: { value: col('#d8f1f4') }, c: { 
 /* =====================================================================
    4. 線路
    ===================================================================== */
-const ISLE = { x: 1.8, z: -0.4, a: 22.4, b: 13.6 };
+const ISLE = { x: 1.8, z: -0.4, a: 22.4, b: 14.0 };
 const isleE = (x, z) => Math.hypot((x - ISLE.x) / ISLE.a, (z - ISLE.z) / ISLE.b);
 const gh = (x, z) => 1.7 * smooth(1.5, -8, z) * smooth(1.0, 0.8, isleE(x, z));
 const RAIL_Y = 0.2;
@@ -4187,10 +4189,11 @@ const place = (o, x, z, ry = 0, s = 1) => { o.position.set(x, gh(x, z), z); o.ro
   const blob = (x, z, rx, rz, s) => () => { g.beginPath(); for (let i = 0; i <= 60; i++) { const t = i / 60 * TAU, m = 1 + 0.07 * Math.sin(3 * t + s) + 0.04 * Math.sin(5 * t); g.lineTo(X(x + Math.cos(t) * rx * m), Y(z + Math.sin(t) * rz * m)); } g.closePath(); };
   blob(-8.6, -2.3, 3.3, 2.35, 1)(); g.fillStyle = '#f3e3b8'; g.fill(); dash(blob(-8.6, -2.3, 3.16, 2.2, 1), '#c98d5a');
   // 駅前の広場
-  const mat = (x0, z0, x1, z1, m) => () => { g.beginPath(); g.roundRect(X(x0 + m), Y(z0 + m), (x1 - x0 - 2 * m) * k, (z1 - z0 - 2 * m) * k, 0.9 * k); };
-  mat(-10.8, 6.75, 7.4, 10.6, 0)(); g.fillStyle = '#f6dcae'; g.fill();
-  mat(-10.8, 6.75, 7.4, 10.6, 0.22)(); g.fillStyle = '#fae9c6'; g.fill();
-  dash(mat(-10.8, 6.75, 7.4, 10.6, 0.12), '#dd7d63', 0.075, 0.26);
+  const SQ = [-10.4, 6.95, 6.9, 11.95];
+  const mat = (x0, z0, x1, z1, m) => () => { g.beginPath(); (g.roundRect || g.rect).call(g, X(x0 + m), Y(z0 + m), (x1 - x0 - 2 * m) * k, (z1 - z0 - 2 * m) * k, 0.9 * k); };
+  mat(...SQ, 0)(); g.fillStyle = '#f6dcae'; g.fill();
+  mat(...SQ, 0.22)(); g.fillStyle = '#fae9c6'; g.fill();
+  dash(mat(...SQ, 0.12), '#dd7d63', 0.075, 0.26);
   // 小道
   const trail = () => { g.beginPath(); g.moveTo(X(-3.5), Y(3.4)); g.bezierCurveTo(X(-3.6), Y(0.5), X(1.5), Y(1.8), X(1.8), Y(-1.8)); g.bezierCurveTo(X(2), Y(-4), X(6), Y(-3), X(7.4), Y(-5.2)); };
   g.lineCap = 'round'; g.lineWidth = 1.05 * k; g.strokeStyle = '#efd3a0'; trail(); g.stroke(); dash(trail, 'rgba(190,120,80,.6)', 0.06, 0.2);
@@ -4224,7 +4227,7 @@ const place = (o, x, z, ry = 0, s = 1) => { o.position.set(x, gh(x, z), z); o.ro
   for (let i = 0; i < n; i++) {
     const s = TL * i / n; if (inside(s)) continue;
     Track.at(s, p); Track.at(s + 0.1, q);
-    b.add(rbox(0.3, 0.12, 1.85, 0.06), i % 2 ? '#c98a57' : '#d69b64', { at: [p.x, p.y - 0.13, p.z], rot: [0, Math.atan2(-(q.z - p.z), q.x - p.x), 0] });
+    b.add(rbox(0.3, 0.12, 1.85, 0.05, 1), i % 2 ? '#c98a57' : '#d69b64', { at: [p.x, p.y - 0.13, p.z], rot: [0, Math.atan2(-(q.z - p.z), q.x - p.x), 0] });
   }
   for (const side of [-0.56, 0.56]) {
     const pts = []; for (let i = 0; i < 260; i++) { const s = TL * i / 260; Track.at(s, p); Track.at(s + 0.1, q); const d = q.clone().sub(p).setY(0).normalize(); pts.push(V(p.x - d.z * side, p.y - 0.01, p.z + d.x * side)); }
@@ -4272,7 +4275,7 @@ const portalU = { t: { value: 0 }, glow: { value: 0 } };
     vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: `varying vec2 v; uniform float t, glow;
 float h(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); }
-float star(vec2 p,float r){ float a=atan(p.x,p.y), l=length(p); float k=cos(floor(.5+a/1.2566)*1.2566-a)*l; return smoothstep(r,r*.55,k*(.62+.38*cos(5.0*a+3.14159)*-1.0)); }
+float star(vec2 p,float r){ float a=mod(atan(p.x,p.y)+.62832,1.25664)-.62832, l=length(p); vec2 q=l*vec2(cos(a),abs(sin(a))); vec2 A=vec2(r,0.0), B=r*.42*vec2(cos(.62832),sin(.62832)); vec2 e=B-A, w=q-A; float d=(e.x*w.y-e.y*w.x)/length(e); return smoothstep(-.02,.02,-d*sign(e.x*-A.y-e.y*-A.x)*-1.0); }
 void main(){ vec2 q=v-vec2(0.0,2.2); float d=length(q); vec3 k=mix(vec3(.16,.09,.42),vec3(.03,.03,.16),smoothstep(0.0,2.6,d));
  k+=vec3(.55,.32,.75)*glow*exp(-d*.9); float an=atan(q.y,q.x)+d*.8-t*.35; k+=vec3(.12,.06,.2)*(.5+.5*sin(an*3.0));
  for(int i=0;i<2;i++){ float s=2.0+float(i)*1.7; vec2 g=v*s+vec2(0.0,-t*.12*(1.0+float(i))); vec2 c=floor(g), f=fract(g)-.5; float r=h(c+float(i)*7.0);
@@ -4280,11 +4283,11 @@ void main(){ vec2 q=v-vec2(0.0,2.2); float d=length(q); vec3 k=mix(vec3(.16,.09,
  gl_FragColor=vec4(k,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
   const portal = (s, dir) => {
     const o = Track.at(s), f = Track.at(s + 0.2 * dir), gr = new T.Group();
-    const b = new Builder(), sh = arch(1.95, 4.95); sh.holes.push(arch(1.36, 4.28));
+    const b = new Builder(), sh = arch(1.95, 4.95); sh.holes.push(new T.Shape(arch(1.36, 4.28).getPoints(20).reverse()));
     b.add(new T.ExtrudeGeometry(sh, { depth: 2.6, bevelEnabled: true, bevelSize: 0.09, bevelThickness: 0.09, bevelSegments: 3, curveSegments: 20 }), '#f0a08c', { at: [0, 0, -2.6] });
     const cl = ['#ffd66b', '#8fd6d2', '#f7f0dc', '#ff9db5', '#b7a2ee'];
     for (let i = 0; i < 11; i++) { // ふちの丸いボタン
-      const u = i / 10; let x, y; const L = 3.3, A = Math.PI * 1.655, tot = 2 * L + A, d = u * tot;
+      const u = i / 10; let x, y; const L = 3.3, A = Math.PI * 1.655, tot = 2 * L + A, d = 0.42 + u * (tot - 0.84);
       if (d < L) { x = -1.655; y = d; } else if (d > L + A) { x = 1.655; y = tot - d; } else { const a = Math.PI - (d - L) / 1.655; x = Math.cos(a) * 1.655; y = 3.0 + Math.sin(a) * 1.655; }
       b.add(cyl(0.2, 0.2, 0.09, 16), cl[i % 5], { at: [x, y, 0.13], rot: [Math.PI / 2, 0, 0] });
       for (const h of [-0.05, 0.05]) b.ball('#7a5a6a', [x + h, y, 0.18], 0.026);
@@ -4362,7 +4365,7 @@ const windmill = { blades: null }, pond = {}, sheep = [], ducks = [];
     let n = 0, guard = 0;
     while (n < 105 && guard++ < 4000) {
       const x = ISLE.x + (r() * 2 - 1) * ISLE.a * 0.97, z = ISLE.z + (r() * 2 - 1) * ISLE.b * 0.97;
-      if (isleE(x, z) > 0.95 || Math.hypot((x + 8.6) / 3.8, (z + 2.3) / 2.8) < 1 || (x > -11.4 && x < 8 && z > 6.2 && z < 11) || Math.hypot((x - MT.x) / MT.a, (z - MT.z) / MT.b) < 1.06) continue;
+      if (isleE(x, z) > 0.95 || Math.hypot((x + 8.6) / 3.8, (z + 2.3) / 2.8) < 1 || (x > -11.4 && x < 8 && z > 6.2 && z < 12.2) || Math.hypot((x - MT.x) / MT.a, (z - MT.z) / MT.b) < 1.06) continue;
       const s = Track.near(x, z), p = Track.at(s); if (Math.hypot(p.x - x, p.z - z) < 1.55) continue;
       const y = gh(x, z), c = fc[n % 6]; n++;
       if (n % 3 === 0) { for (let k = 0; k < 4; k++) b.add(new T.ConeGeometry(0.045, 0.34, 6), '#4f9f5f', { at: [x + (k - 1.5) * 0.08, y + 0.15, z], rot: [0, 0, (1.5 - k) * 0.25] }); continue; }
@@ -4388,8 +4391,8 @@ const nightStars = new T.Group();
 (function sky() {
   const r = rng(9);
   for (let i = 0; i < 13; i++) { const b = new Builder(), n = 4 + (i % 3);
-    for (let k = 0; k < n; k++) { const u = k / (n - 1) * 2 - 1; b.ball('#fff8ef', [u * 1.7, (1 - u * u) * 0.55 + r() * 0.2, (r() - 0.5) * 0.5], 0.62 + (1 - u * u) * 0.5, { low: '#c9d8ee' }); }
-    const m = b.mesh(FELT, false, false), low = i > 7;
+    for (let k = 0; k < n; k++) { const u = k / (n - 1) * 2 - 1; b.ball('#fffaf4', [u * 1.7, (1 - u * u) * 0.5 + r() * 0.15, (r() - 0.5) * 0.5], 0.5 + (1 - u * u) * 0.72, { low: '#dbe6f6' }); }
+    const m = b.mesh(CLOUD, false, false), low = i > 7;
     m.scale.setScalar(low ? 2.4 + r() * 1.3 : 1 + r() * 0.8); m.position.set(-34 + (i * 11.3) % 72, low ? -8 - r() * 7 : 7.5 + r() * 5.5, low ? -24 - r() * 12 : -19 - r() * 9); scene.add(m);
     clouds.push({ m, v: 0.25 + r() * 0.35, y: m.position.y, p: r() * 6 }); if (!low) poke(m, 2.4, 0.4, i % 6, { sky: true }); }
   { const b = new Builder(), c = ['#ff8d7a', '#ffd97a', '#7fcfca', '#fff3dc'];
@@ -4597,16 +4600,16 @@ const animalViews = ANIMALS.map((d, id) => {
 /* =====================================================================
    9. 駅前：ボタンの座ぶとんと、糸巻きの帽子かけ
    ===================================================================== */
-const SPOT = i => V(-9.25 + i * 1.74, 0.16, 8.75);
-const PEG = i => { const f = i < 4 ? 0 : 1, k = i % 4; return V(1.75 + k * 1.42, f ? 1.92 : 0.98, f ? 7.75 : 9.3); };
+const SPOT = i => V(-9.1 + i * 1.66, 0.16, 9.55);
+const PEG = i => { const f = i < 4 ? 0 : 1, k = i % 4; return V(1.35 + k * 1.4, f ? 1.35 : 0.98, f ? 8.95 : 10.85); };
 (function station() {
   const b = new Builder(), cs = ['#ff9db5', '#8fd0e8', '#ffd66b', '#a9dc92', '#c3a9f0', '#ffb27a'];
   for (let i = 0; i < N_SPOTS; i++) { const p = SPOT(i), c = cs[i];
     b.add(cyl(0.74, 0.78, 0.13, 40), c, { at: [p.x, 0.08, p.z] }).add(torus(0.7, 0.07), col(c).clone().multiplyScalar(0.88), { at: [p.x, 0.14, p.z], rot: [Math.PI / 2, 0, 0] });
     for (const [x, z] of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]]) b.add(cyl(0.065, 0.065, 0.03, 12), '#7d5b6d', { at: [p.x + x, 0.15, p.z + z] });
     b.stitch([V(p.x - 0.15, 0.17, p.z - 0.15), V(p.x + 0.15, 0.17, p.z + 0.15)], '#fff8e6', 0.17, 0.03).stitch([V(p.x + 0.15, 0.17, p.z - 0.15), V(p.x - 0.15, 0.17, p.z + 0.15)], '#fff8e6', 0.17, 0.03); }
-  b.add(rbox(6.0, 0.36, 1.35, 0.12), '#d99a5e', { at: [3.88, 0.18, 9.3] }).add(rbox(6.0, 1.3, 1.35, 0.12), '#c98a50', { at: [3.88, 0.65, 7.75] });
-  b.stitch([V(1.0, 0.2, 10.0), V(6.75, 0.2, 10.0)], '#fff3d6', 0.2, 0.03).stitch([V(1.0, 1.08, 8.45), V(6.75, 1.08, 8.45)], '#fff3d6', 0.2, 0.03);
+  b.add(rbox(5.9, 0.36, 1.35, 0.12), '#d99a5e', { at: [3.45, 0.18, 10.85] }).add(rbox(5.9, 0.73, 1.6, 0.12), '#c98a50', { at: [3.45, 0.365, 9.1] });
+  b.stitch([V(0.6, 0.2, 11.55), V(6.3, 0.2, 11.55)], '#fff3d6', 0.2, 0.03).stitch([V(0.6, 0.56, 9.93), V(6.3, 0.56, 9.93)], '#fff3d6', 0.2, 0.03);
   for (let i = 0; i < N_PEGS; i++) { const p = PEG(i), c = HATS[i].c, y = p.y - 0.42;
     b.add(cyl(0.36, 0.38, 0.09, 28), '#f7dfb6', { at: [p.x, y - 0.2, p.z] }).add(cyl(0.27, 0.27, 0.36, 24), c, { at: [p.x, y, p.z] }).add(cyl(0.38, 0.36, 0.09, 28), '#f7dfb6', { at: [p.x, y + 0.21, p.z] });
     for (const k of [-0.1, 0, 0.1]) b.add(torus(0.275, 0.028), c, { at: [p.x, y + k, p.z], rot: [Math.PI / 2, 0, 0] });
@@ -4726,7 +4729,7 @@ const Snd = {
 /* =====================================================================
    12. 粒（煙・きらきら）と小道具
    ===================================================================== */
-const smoke = { im: new T.InstancedMesh(new T.SphereGeometry(1, 16, 12), feltMaterial({ std: { vertexColors: false, color: '#fff6ec' }, key: 'smoke' }), 40), l: [], i: 0 };
+const smoke = { im: new T.InstancedMesh(new T.SphereGeometry(1, 16, 12), feltMaterial({ std: { vertexColors: false, color: '#fffaf4', emissive: '#8fa3c4', emissiveIntensity: 0.4 }, key: 'smoke' }), 40), l: [], i: 0 };
 smoke.im.frustumCulled = false; smoke.im.castShadow = false; scene.add(smoke.im);
 for (let i = 0; i < 40; i++) smoke.l.push({ t: 9, d: 1, p: V(0, 0, 0), v: V(0, 0, 0), s: 1 });
 function puff(p, v, s, d = 2.2) { const o = smoke.l[smoke.i++ % 40]; o.t = 0; o.d = d; o.p.copy(p); o.v.copy(v); o.s = s; }
@@ -4745,7 +4748,7 @@ const RAINBOW = ['#ffd23c', '#ff7fb0', '#6fd3ff', '#8fe8a8', '#fff3c8', '#b99bff
 const needles = Array.from({ length: N_SEATS }, () => {
   const g = new T.Group(), a = new T.Mesh(new T.ConeGeometry(0.04, 0.85, 12), GOLD), e = new T.Mesh(new T.TorusGeometry(0.075, 0.024, 8, 20), GOLD);
   a.rotation.x = -Math.PI / 2; a.position.z = 0.425; e.position.z = 0.92; e.rotation.y = Math.PI / 2; e.scale.y = 0.6; g.add(a, e);
-  const tail = new Builder(); tail.add(new T.TubeGeometry(new T.CatmullRomCurve3([V(0, 0, 0.92), V(0.05, 0.16, 1.1), V(-0.08, 0.02, 1.32), V(0.08, -0.14, 1.52), V(0, -0.02, 1.72)]), 30, 0.022, 6), '#ffffff');
+  const tail = new Builder(); tail.add(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({ length: 14 }, (_, i) => V(Math.sin(i * 0.75) * 0.012 * i, Math.sin(i * 0.6) * 0.016 * i, 0.92 + i * 0.075))), 30, 0.022, 6), '#ffffff');
   const tm = tail.mesh(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), false, false); g.add(tm); g.visible = false; scene.add(g);
   const s = new T.Mesh(STAR_GEO.clone(), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: T.DoubleSide })); s.visible = false; s.matrixAutoUpdate = false;
   return { g, s, tm, hat: null };
@@ -4940,9 +4943,9 @@ const hint = {
    16. カメラ
    ===================================================================== */
 const CAMS = {
-  station: { p: V(-1.6, 12.2, 27), t: V(-1.6, 1.75, 6.2), hw: 9.0, hh: 5.35 },
+  station: { p: V(-1.4, 12.8, 27.5), t: V(-1.4, 1.75, 6.9), hw: 9.7, hh: 5.7 },
   wide: { p: V(-1.5, 15.5, 34), t: V(0.6, 1.9, -1.2), hw: 18.2, hh: 9.6 },
-  out: { p: V(-5.5, 7.8, 21.5), t: V(3.9, 2.35, 4.4), hw: 7.2, hh: 4.7 }
+  out: { p: V(-3.6, 6.4, 14.6), t: V(4.7, 2.6, 3.9), hw: 6.5, hh: 4.5 }
 };
 const cam = { p: CAMS.station.p.clone(), t: CAMS.station.t.clone(), v: 0.3, key: 'station', k: 1.4 };
 const camTan = c => { const d = c.p.distanceTo(c.t); return Math.max(c.hh, c.hw / camera.aspect) / d; };
@@ -5006,9 +5009,10 @@ function updateTrain(dt) {
   loco.updateMatrixWorld(true); cars.forEach(c => c.g.updateMatrixWorld(true));
   // 煙と「シュッシュッ」
   Snd.chuff += dt * (Train.mode === 'station' ? 0.9 : 1.2 + Train.v * 1.15);
-  if (Snd.chuff > 1) { Snd.chuff -= 1; if (loco.visible) { const p = chimTop(); puff(p, V(0.25 - Math.random() * 0.3, 1.1 + Math.random() * 0.5, -0.1), (Train.mode === 'station' ? 0.2 : 0.3) + Math.random() * 0.12); }
+  if (Snd.chuff > 1) { Snd.chuff -= 1; if (loco.visible) { const p = chimTop(), o = cam.key === 'out'; puff(p, V(0.2 - Math.random() * 0.3, o ? 2.6 : 1.2 + Math.random() * 0.5, o ? -1.6 : -0.1), (Train.mode === 'station' || o ? 0.18 : 0.28) + Math.random() * 0.1, o ? 1.1 : 1.9); }
     if (Train.mode === 'run') { Snd.alt = !Snd.alt; Snd.hiss({ f: Snd.alt ? 520 : 760, d: 0.13, g: loco.visible ? 0.035 : 0.014 }); chim.k = Math.max(chim.k, 0.18); } }
 }
+let wanted = -1; // 帽子をもらえそうな動物は、背のびして手をあげる
 function updateAnimals(dt) {
   animalViews.forEach(a => {
     const m = Model.animals[a.id], held = heldBy('animal', a.id); let vis = true;
@@ -5023,12 +5027,12 @@ function updateAnimals(dt) {
     else { const flying = !!a.move; applyMove(a, dt, 1.4); if (flying) { vis = true; if (!a.move) { a.hop = 9; a.sq = 1; } } }
     const T_HOP = 0.42, h = hop(a.hop, T_HOP) * a.hopH + (a.cheer > 0 && a.cheer < 1.3 ? Math.abs(Math.sin(a.cheer * 9.6)) * 0.16 : 0);
     a.sq = Math.max(0, (a.sq || 0) - dt * 3); const br = Math.sin(clock * 2.2 + a.id) * 0.012 - a.sq * Math.sin(a.sq * 9) * 0.12 + (held ? 0.04 : 0);
-    a.scale = damp(a.scale, held ? 1.12 : 1, 14, dt);
+    a.scale = damp(a.scale, held ? 1.12 : a.id === wanted ? 1.13 : 1, 14, dt);
     const G = a.g; G.position.copy(a.pos); G.position.y += h; G.scale.setScalar(a.scale); G.visible = vis;
     const S = G.children[0]; S.scale.set(1 - br * 0.7, 1 + br, 1 - br * 0.7); S.rotation.z = held ? Math.sin(clock * 7) * 0.07 : Math.sin(clock * 1.3 + a.id * 1.7) * 0.025;
     a.look = damp(a.look, held ? 0 : a.lookTo || 0, 3, dt); a.head.rotation.set(a.cheer > 0 && a.cheer < 1.3 ? -0.12 : 0.03, a.look, Math.sin(clock * 1.1 + a.id) * 0.05);
     a.eyes.scale.y = a.blink < 0 || (a.cheer > 0.1 && a.cheer < 1.1) ? 0.16 : 1;
-    const up = held ? 0.75 : a.cheer > 0 && a.cheer < 1.3 ? 1 : hop(a.hop, T_HOP) * 0.6; a.armK = damp(a.armK || 0, up, 14, dt);
+    const up = held ? 0.75 : a.id === wanted ? 0.9 : a.cheer > 0 && a.cheer < 1.3 ? 1 : hop(a.hop, T_HOP) * 0.6; a.armK = damp(a.armK || 0, up, 14, dt);
     a.arms[0].rotation.z = -0.35 - a.armK * 2.0; a.arms[1].rotation.z = 0.35 + a.armK * 2.0;
     G.updateMatrixWorld(true);
   });
@@ -5045,7 +5049,7 @@ function updateHats(dt) {
     // タップ：帽子がくるりと回りながら、星をひとつずつ数えて光らせる
     if (h.count && !held) { const c = h.count; c.t += dt; const u = clamp(c.t / c.d), l = Math.sin(Math.min(1, u * 1.0) * Math.PI) ** 0.5 || 0; sc = lerp(sc, 1.35, l); h.pos.y += l * 0.75;
       const i = Math.floor((c.t - 0.2) / c.step); if (i !== c.i && i < c.n && i >= 0) { c.i = i; if (c.t - (c.last || -1) > 0.045) { c.last = c.t; Snd.bell(Snd.penta(5 + (i % 15)), { g: 0.055, d: 0.45 }); } }
-      if (i >= c.n) c.i = -2; h.g.quaternion.multiply(Q1.setFromAxisAngle(UP, smooth(0.1, 0.9, u) * TAU)); if (c.t >= c.d) { h.count = null; } }
+      if (i >= c.n) c.i = -2; h.g.quaternion.multiply(Q1.setFromAxisAngle(UP, c.n > 28 ? smooth(0.1, 0.9, u) * TAU : Math.sin(u * TAU) * 0.75)); if (c.t >= c.d) { h.count = null; } }
     const s = h.stitch;
     if (s) { s.t += dt; const lift = smooth(0, 0.35, s.t) * (1 - smooth(1.75, 2.1, s.t)); if (!held) { sc = lerp(sc, 1.55, lift); h.pos.y += lift * 0.75; h.g.quaternion.slerp(TQ.setFromAxisAngle(UP, Math.atan2(camera.position.x - h.pos.x, camera.position.z - h.pos.z) - h.slots.get(s.idx).th * 0.9), lift); } }
     if (h.landed !== undefined && h.landed < 9) { h.landed += dt; const q = Math.max(0, 0.5 - h.landed) * 0.35 * Math.sin(h.landed * 26); h.g.scale.set(1, 1, 1); h.sqz = q; } else h.sqz = 0;
@@ -5067,7 +5071,7 @@ function updateStitch(h, dt) {
     nd.g.position.copy(T1).add(rx).addScaledVector(T2, 0.04 + bob * 0.22 + k * 1.3); nd.g.quaternion.setFromUnitVectors(FWD, T2.clone().add(V(0.35, 0.5 + bob * 0.2, 0.25)).normalize()); nd.g.scale.setScalar(1 - k * 0.7); nd.tm.material.color.copy(nd.s.material.color);
     const c = Math.floor(u * 7); if (c !== s.sew && u > 0 && u < 1) { s.sew = c; Snd.sew(c); } }
   if (s.on && s.t > 1.35) { s.on = false; nd.s.visible = false; const n = Model.hats[h.id].stars; T1.copy(slot.p).addScaledVector(slot.n, 0.1).applyMatrix4(h.g.matrixWorld);
-    sparkle(T1, n % 5 === 0 ? 46 : 16, n % 5 === 0 ? RAINBOW : ['#fff3c0', starColor(h, s.idx)], n % 5 === 0 ? 4.2 : 2.6, n % 5 === 0 ? 0.17 : 0.12, 1.1); Snd.star(s.seat); if (n % 5 === 0) [0, 2, 4, 5, 7].forEach((k, j) => Snd.bell(Snd.penta(10 + k), { g: 0.06, at: 0.25 + j * 0.09 }));
+    sparkle(T1, n % 5 === 0 ? 34 : 14, n % 5 === 0 ? RAINBOW : ['#fff3c0', starColor(h, s.idx)], n % 5 === 0 ? 6.5 : 3.6, n % 5 === 0 ? 0.15 : 0.11, 1.1); Snd.star(s.seat); if (n % 5 === 0) [0, 2, 4, 5, 7].forEach((k, j) => Snd.bell(Snd.penta(10 + k), { g: 0.06, at: 0.25 + j * 0.09 }));
     const on = Model.hats[h.id].on; if (on.k === 'animal') cheer(animalViews[on.i], 0.15); }
   if (s.t > 2.1) endStitch(h);
 }
@@ -5076,8 +5080,8 @@ function updateFx(dt) {
   smoke.l.forEach((o, i) => { o.t += dt; const u = o.t / o.d; if (u < 1) { o.p.addScaledVector(o.v, dt); o.v.multiplyScalar(1 - dt * 0.7); const s = o.s * (0.5 + smooth(0, 0.5, u) * 1.3) * (1 - smooth(0.6, 1, u)); S.set(s, s * 0.9, s); } else S.set(0, 0, 0); M.compose(o.p, Q1.identity(), S); smoke.im.setMatrixAt(i, M); }); smoke.im.instanceMatrix.needsUpdate = true;
   spark.l.forEach((o, i) => { o.t += dt; const u = o.t / o.d; if (u < 1) { o.p.addScaledVector(o.v, dt); o.v.y -= dt * 2.2; o.v.multiplyScalar(1 - dt * 1.4); const s = o.s * Math.sin(Math.min(1, u * 1.15 + 0.12) * Math.PI) ** 0.6; S.setScalar(isFinite(s) ? Math.max(0, s) : 0); } else S.set(0, 0, 0); Q1.setFromAxisAngle(FWD, o.r + o.t * 2.5); M.compose(o.p, Q2.copy(camera.quaternion).multiply(Q1), S); spark.im.setMatrixAt(i, M); }); spark.im.instanceMatrix.needsUpdate = true;
   // 置ける場所の光の輪
-  let tg = null; for (const d of drags.values()) if (d.moved) { const t = dropTarget(d); if (t) tg = { t, d }; }
-  halo.visible = !!tg; if (tg) { const l = tg.t.loc, w = 1 + Math.sin(clock * 9) * 0.06; if (l.k === 'animal') { halo.position.copy(animalViews[l.i].pos).y += 1.78; halo.scale.setScalar(0.95 * w); } else if (l.k === 'peg') { halo.position.copy(PEG(l.i)).y -= 0.28; halo.scale.setScalar(0.72 * w); } else if (l.k === 'seat') { cars[l.i].g.localToWorld(halo.position.set(0, 1.55, 0)); halo.scale.setScalar(1.15 * w); } else { halo.position.copy(SPOT(l.i)).y += 0.1; halo.scale.setScalar(1.12 * w); } }
+  wanted = -1; let tg = null; for (const d of drags.values()) if (d.moved) { const t = dropTarget(d); if (t) tg = { t, d }; }
+  halo.visible = !!tg; if (tg) { if (tg.t.loc.k === 'animal') wanted = tg.t.loc.i; const l = tg.t.loc, w = 1 + Math.sin(clock * 9) * 0.06; if (l.k === 'animal') { halo.position.copy(animalViews[l.i].pos).y += 1.78; halo.scale.setScalar(0.95 * w); } else if (l.k === 'peg') { halo.position.copy(PEG(l.i)).y -= 0.28; halo.scale.setScalar(0.72 * w); } else if (l.k === 'seat') { cars[l.i].g.localToWorld(halo.position.set(0, 1.55, 0)); halo.scale.setScalar(1.15 * w); } else { halo.position.copy(SPOT(l.i)).y += 0.1; halo.scale.setScalar(1.12 * w); } }
   // 駅では煙突が「押してね」と光の波を出す
   calls.forEach((c, i) => { const rider = Model.hats.some(h => h.on.k === 'animal' && Model.animals[h.on.i].at.k === 'seat'), on = Train.mode === 'station' && rider; c.visible = on; if (!on) return; const u = mod(clock * 0.55 + i * 0.5, 1); chimney.localToWorld(c.position.set(0, 0.95, 0)); c.quaternion.copy(camera.quaternion); c.scale.setScalar(0.9 + u * 1.5); c.material.opacity = Math.sin(u * Math.PI) * 0.75; });
 }
