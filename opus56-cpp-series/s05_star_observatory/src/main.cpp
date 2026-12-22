@@ -8,7 +8,7 @@ struct Shot{Camera c;const char*desc;};
 static std::map<std::string,Shot> shots(){
   std::map<std::string,Shot> m;
   auto C=[](vec3 p,vec3 a,float fov,int w,int h,float ap,float ex){Camera c;c.pos=p;c.at=a;c.fov=fov;c.w=w;c.h=h;c.aperture=ap;c.focus=length(a-p);c.exposure=ex;return c;};
-  m["full"]={C({E("FX",.16f),E("FY",1.40f),E("FZ",4.10f)},{E("AX",.18f),E("AY",1.42f),0},E("FF",42),1920,1080,.004f,2.2f),"全景"};m["room"]=m["full"];m["scope"]={C({.2f,1.7f,1.6f},{1.5f,1.95f,-.8f},42,1200,1200,.0f,2.2f),""};m["desk"]={C({-.9f,1.45f,1.6f},{-2.1f,.95f,-.6f},36,1200,900,0,2.2f),""};m["crate"]={C({.75f,.75f,2.3f},{.95f,.18f,.55f},30,1200,900,0,2.2f),""};m["shelf"]={C({-1.f,1.6f,-1.6f},{-1.4f,1.6f,-4.4f},40,1200,900,0,2.2f),""};
+  m["full"]={C({E("FX",.16f),E("FY",1.40f),E("FZ",4.25f)},{E("AX",.18f),E("AY",1.37f),0},E("FF",42),1920,1080,.004f,2.2f),"全景"};m["room"]=m["full"];m["scope"]={C({.2f,1.7f,1.6f},{1.5f,1.95f,-.8f},42,1200,1200,.0f,2.2f),""};m["desk"]={C({-.9f,1.45f,1.6f},{-2.1f,.95f,-.6f},36,1200,900,0,2.2f),""};m["crate"]={C({.75f,.75f,2.3f},{.95f,.18f,.55f},30,1200,900,0,2.2f),""};m["shelf"]={C({-1.f,1.6f,-1.6f},{-1.4f,1.6f,-4.4f},40,1200,900,0,2.2f),""};
   // portrait of the princess with the jar; camera direction is given relative to her
   {vec3 c=PRINCESS_POS+vec3(.10f,1.43f,.10f);float a=E("PAZ",14)*PI/180;m["prin"]={C(c+vec3(std::sin(a)*1.95f,E("PY",.05f),std::cos(a)*1.95f),c,E("PF",24),1200,1500,.010f,2.2f),"プリンセスの寄り"};m["prin"].c.focus=1.90f;}
   {vec3 c=HERO_JAR.base+vec3(0,.10f,0);m["jar"]={C(c+vec3(.16f,.10f,.72f),c,24,1500,1200,.006f,2.2f),"瓶の寄り"};}
@@ -31,10 +31,11 @@ static void studio(World&w){Scene&s=w.s;Human&H=princess().H;Xf hd=H.world*H.B[H
   quadAt(s,c-f*1.0f+r*.8f+u*.9f,c,.3f,.4f,lightcol(.03f,250,9.f),1);
   s.env=[](vec3 d){return lightcol(.035f,275,.28f+.1f*d.y);};}
 static void lights(World&w){Scene&s=w.s; // moon through the slit, bounce from the lit room behind the camera, everything else are the stars themselves
-  float el=E("MEL",44)*PI/180,az=E("MAZ",41.5f)*PI/180;s.sun.dir=normalize(vec3(std::sin(az)*std::cos(el),std::sin(el),-std::cos(az)*std::cos(el)));s.sun.E=lightcol(.060f,256,E("MOON",5.f));s.sun.sinA=.018f;s.sun.cosA=std::sqrt(1-sqr(s.sun.sinA));
-  s.haze=E("HAZE",.03f);s.hazeCol=oklch(.80f,.05f,262);s.hazeTop=6;
+  float el=E("MEL",44)*PI/180,az=E("MAZ",41.5f)*PI/180;s.sun.dir=normalize(vec3(std::sin(az)*std::cos(el),std::sin(el),-std::cos(az)*std::cos(el)));s.sun.E=lightcol(.060f,256,E("MOON",4.4f));s.sun.sinA=.018f;s.sun.cosA=std::sqrt(1-sqr(s.sun.sinA));
+  s.haze=E("HAZE",.060f);s.hazeCol=oklch(.80f,.05f,262);s.hazeTop=E("HTOP",1.3f);
   quadAt(s,{-2.3f,2.6f,3.6f},{-.5f,1.4f,.4f},.9f,.7f,lightcol(.055f,300,E("FILL",2.5f)),1);   // cool-violet fill
-  quadAt(s,{1.9f,2.3f,3.2f},{-.4f,1.45f,.4f},.55f,.5f,lightcol(.075f,70,E("KEY",4.f)),1);}   // warm glow from shelves on the near side of the room
+  quadAt(s,{1.9f,2.3f,3.2f},{-.4f,1.45f,.4f},.55f,.5f,lightcol(.075f,70,E("KEY",4.f)),1);
+  quadAt(s,{-.9f,3.0f,2.3f},{1.35f,1.9f,-.8f},1.0f,.7f,lightcol(.070f,74,E("SCOPE",4.f)),.7f);}   // warm glow from shelves on the near side of the room
 int main(int argc,char**argv){
   std::string shot="full",parts="all",mode="render";RenderOpts o;float ex=-1;Camera cam;bool lab=false;
   for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};auto nf=[&]{return (float)atof(argv[++i]);};

@@ -28,10 +28,14 @@ T chin/chin-bones-decr .45
 T chin/chin-height-decr .35
 LR ears/@-ear-scale-decr .30
 LR ears/@-ear-wing-decr .45
-T face/mouthSmileLeft .34
-T face/mouthSmileRight .30
-T face/browInnerUp .12
-LR cheek/@-cheek-trans-up .15
+T face/mouthSmileLeft .50
+T face/mouthSmileRight .46
+T face/browInnerUp .02
+T face/browOuterUpLeft .12
+T face/browOuterUpRight .12
+LR cheek/@-cheek-trans-up .18
+T face/cheekSquintLeft .10
+T face/cheekSquintRight .10
 SCALE 0 -40 0   200 48 90   .91 1 1
 SCALE 0 -90 20  60 24 40    .87 1 1
 SCALE 0 -80 20  90 30 60    1 .95 1
@@ -45,7 +49,7 @@ EYE en 16.0
 EYE enY -2.2
 EYE ex 47.2
 EYE exY 1.6
-EYE up 5.1
+EYE up 5.4
 EYE lo 5.4
 EYE lift 0.9
 EYE zin 10.2
@@ -53,4 +57,4 @@ EYE zout 7.4
 EYE fall 5
 EYE iris 6.5
 EYE crease 3.6
-EYE pitch 5.7
+EYE pitch 1.5

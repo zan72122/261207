@@ -134,7 +134,7 @@ struct Renderer {
     for(int depth=0;depth<maxDepth;){
       Hit h;h.t=INF;bool ok=isect(ray,h,INF,~0u);float tmax=ok?h.t:60.f;int med=ms.top();
       if(depth==0&&pass==0&&S.haze>0&&med<0){Hit hz0;hz0.t=INF;float TT=isect(ray,hz0,22.f,M_OPAQUE|M_TRANS)?hz0.t:22.f;float t=sm.r()*TT;vec3 p=ray.o+ray.d*t;float hz=S.haze*std::exp(-std::max(0.f,p.y)/S.hazeTop)*(1+.35f*fbm(p*.55f+vec3(4,0,1),2));vec2 u{sm.r(),sm.r()};Frame f(S.sun.dir);vec2 d=uniDisk(u)*S.sun.sinA;vec3 wi=normalize(S.sun.dir+f.t*d.x+f.b*d.y);
-        vec3 T=shadow(p,wi,200,ms,1,-1);if(maxc(T)>0){float c=dot(ray.d,wi),g=.55f;float phf=(1-g*g)/(4*PI*std::pow(1+g*g-2*g*c,1.5f));add(S.sun.E*T*S.hazeCol*(hz*phf*TT));}}
+        vec3 T=shadow(p,wi,200,ms,1,-1);if(maxc(T)>0){float c=dot(ray.d,wi),g=.2f;float phf=(1-g*g)/(4*PI*std::pow(1+g*g-2*g*c,1.5f));add(S.sun.E*T*S.hazeCol*(hz*phf*TT));}}
       if(med>=0){auto&M=S.media[med];if(M.sigS>0){float t=0;bool sc=false;while(true){t-=std::log(std::max(1e-7f,1-sm.r()))/M.sigS;if(t>=tmax)break;if(!M.dens||sm.r()<M.dens(ray.o+ray.d*t)){sc=true;break;}}
           if(sc){beta*=vexp(M.sigA*-t);vec3 p=ray.o+ray.d*t;if(!avDone){avDone=true;av.alb=avb*oklch(.93f,.03f,215);av.nrm=-ray.d*.2f;}hadDiff=true;if(++ndiff>12)break;
             auto phase=[&](float c){float g=M.g;return (1-g*g)/(4*PI*std::pow(std::max(1e-5f,1+g*g-2*g*c),1.5f));};

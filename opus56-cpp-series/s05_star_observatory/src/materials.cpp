@@ -2,7 +2,7 @@
 #include "world.h"
 static vec3 absorb(vec3 T,float d){return {-std::log(T.x)/d,-std::log(T.y)/d,-std::log(T.z)/d};}
 const StarCol STAR_COL[7]={{.105f,86,"gold"},{.075f,72,"amber"},{.095f,12,"rose"},{.080f,232,"ice"},{.090f,300,"violet"},{.085f,168,"mint"},{.045f,95,"pearl"}};
-vec3 starLight(int c,float power){return lightcol(STAR_COL[c].C,STAR_COL[c].h,power);}
+vec3 starLight(int c,float power){return lightcol(STAR_COL[c].C*(c==0?.78f:1.f),STAR_COL[c].h-(c==0?12:0),power);} // the light of the golden stars is a touch peachier than their surface: kinder to skin
 // ---- wood: growth rings + fibres + pores around a pith line parallel to `ax`; p in metres ----
 struct WoodS{float ring,fib,pore;};
 static WoodS wood(vec3 p,vec3 ax,float seed,float pix){
@@ -36,7 +36,7 @@ void buildMaterials(World&w){Scene&s=w.s;
       s.rough=clampf(rough+.10f*t*tarn+.05f*sm,.08f,.7f);s.aniso=.35f;
       s.coat=.35f*(1-t*tarn);s.coatRough=.10f+.05f*sm;s.coatIor=1.45f;
       if(h.pix<.0009f){float k=1-smooth(.0003f,.0009f,h.pix);s.n=bump(h.ns,p,std::max(.0001f,h.pix*.7f),[&](vec3 q){float r=.000022f*k*noise(q*900.f);float sc=noise(q*vec3(210,37,190)+vec3(9))-.62f;if(sc>0)r-=.00012f*k*sc;return r;});}};return s.mat(m);};
-  w.mBrass=brass("brass",.815f,.112f,86,.205f,.55f);w.mBrassDark=brass("brassDark",.60f,.085f,76,.34f,.9f);
+  w.mBrass=brass("brass",.850f,.112f,86,.190f,.42f);w.mBrassDark=brass("brassDark",.60f,.085f,76,.34f,.9f);
   {Material m;m.name="gold";m.eval=[](const Hit&h,Surf&s){s.base=oklch(.845f,.118f,84);s.metal=1;s.rough=.17f+.07f*fbm(h.po*90.f,2);};w.mGold=s.mat(m);}
   {Material m;m.name="silver";m.eval=[](const Hit&,Surf&s){s.base=oklch(.90f,.020f,262);s.metal=1;s.rough=.16f;};w.mSilver=s.mat(m);}
   {Material m;m.name="iron";m.eval=[](const Hit&h,Surf&s){vec3 p=h.po;s.base=oklch(.33f+.03f*fbm(p*8.f,3),.030f,262);s.rough=.42f+.1f*fbm(p*15.f,3);s.spec=1.2f;s.coat=.5f;s.coatRough=.28f;s.n=bump(h.ns,p,.0015f,[](vec3 q){return .00030f*fbm(q*95.f,3);});};w.mIron=s.mat(m);}
@@ -70,7 +70,7 @@ void buildMaterials(World&w){Scene&s=w.s;
   {Material m;m.name="velvet";m.eval=[](const Hit&h,Surf&s){float n=fbm(h.po*9.f,3);s.base=oklch(.30f,.085f,12+8*n);s.rough=.85f;s.spec=.3f;s.sheen=oklch(.60f,.10f,8)*.6f;s.sheenRough=.32f;s.n=bump(h.ns,h.po,.002f,[](vec3 q){return .0008f*fbm(q*60.f,3);});};w.mVelvet=s.mat(m);}
   // --- living stars: emissive surface shaded from a pale core to a saturated rim. ia = (colour index, gain, phase, -). The light they cast is carried by point lights ---
   {Material m;m.name="star";m.eval=[](const Hit&h,Surf&s){const StarCol&c=STAR_COL[std::clamp((int)h.ia.x,0,6)];float f=std::fabs(dot(h.ns,h.wo));float rr=length(vec2(h.po.x,h.po.y));float core=std::exp(-sqr(rr/.46f))*smooth(.0f,.85f,f);vec3 a=oklch(.93f,c.C*.40f,c.h),b=oklch(.72f,c.C*1.45f,c.h-8);vec3 e=mix(b*(.50f+.35f*f),a*4.2f,core);float n=1+.22f*noise(h.po*3.1f+vec3(h.ia.z*17));s.emit=e*(h.ia.y*n);s.nee=true;s.base=b;s.emitRefl=s.emit;};w.mStar=s.mat(m);}
-  {Material m;m.name="glow";m.kind=MK::GLOW;m.eval=[](const Hit&h,Surf&s){const StarCol&c=STAR_COL[std::clamp((int)h.ia.x,0,6)];s.emit=oklch(.80f,c.C*1.05f,c.h)*h.ia.y;s.rough=h.ia.z;s.sheenRough=h.ia.w;};w.mGlow=s.mat(m);}
+  {Material m;m.name="glow";m.kind=MK::GLOW;m.eval=[](const Hit&h,Surf&s){const StarCol&c=STAR_COL[std::clamp((int)h.ia.x,0,6)];s.emit=oklch(.80f,c.C*1.10f,c.h-(c.h<100?16:0))*h.ia.y;s.rough=h.ia.z;s.sheenRough=h.ia.w;};w.mGlow=s.mat(m);}
   {Material m;m.name="spark";m.eval=[](const Hit&h,Surf&s){float k=h.inst!=~0u?h.ia.x:86;const StarCol&c=STAR_COL[std::clamp((int)k,0,6)];float r=u2f(hash32(h.prim*131u+7));s.emit=oklch(.88f,c.C*.8f,c.h+20*(r-.5f))*((h.inst!=~0u?h.ia.y:3.f)*(.35f+1.3f*r*r));s.nee=true;s.base=vec3(.5f,.45f,.3f);s.emitRefl=s.emit;};w.mSpark=s.mat(m);}
   {Material m;m.name="skyStar";m.eval=[](const Hit&h,Surf&s){float r=u2f(hash32(h.prim*77u+3)),q=u2f(hash32(h.prim*177u+5));float T=r<.55f?245.f:(r<.8f?90.f:(r<.93f?65.f:300.f));s.emit=oklch(.88f,.045f+.03f*q,T)*(1.6f+3.f*q*q);s.nee=true;s.base=vec3(.5f,.5f,.6f);};w.mSky=s.mat(m);}
   // --- silvered setting circle with engraved divisions (degrees by angle, long marks every 5 and 10) ---

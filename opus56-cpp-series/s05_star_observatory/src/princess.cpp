@@ -15,8 +15,8 @@ static void armIK(Human&H,const std::string&s,vec3 wristT,vec3 pole,vec3 fd,vec3
   HandRest h=handRest(H,s);Xf RH=frameMap(h.fd,h.pn,fd,pn);vec3 ax=normalize(W-E);vec3 a=R2.vec(h.pn),b=RH.vec(h.pn);a=normalize(a-ax*dot(a,ax));b=normalize(b-ax*dot(b,ax));float ang=std::atan2(dot(cross(a,b),ax),dot(a,b));H.rotG("lowerarm01"+s,xfR(ax,ang*.25f)*R2);H.rotG("lowerarm02"+s,xfR(ax,ang*.65f)*R2);H.rotG("wrist"+s,RH);}
 static const vec3 kF(std::sin(PRINCESS_YAW*PI/180),0,std::cos(PRINCESS_YAW*PI/180)),kL(kF.z,0,-kF.x);   // her forward / her left, world
 extern const vec3 PRINCESS_POS(-.62f,0,.45f);
-extern const JarPose HERO_JAR{PRINCESS_POS+kF*.380f+kL*.035f+vec3(0,1.158f,0),normalize(vec3(0,1,0)+kF*.05f+kL*.02f)};
-extern const vec3 HERO_STAR(PRINCESS_POS+kF*.415f+kL*.030f+vec3(0,1.455f,0));
+extern const JarPose HERO_JAR{PRINCESS_POS+kF*.385f+kL*.038f+vec3(0,1.140f,0),normalize(vec3(0,1,0)+kF*.05f+kL*.02f)};
+extern const vec3 HERO_STAR(PRINCESS_POS+kF*.415f+kL*.030f+vec3(0,1.462f,0));
 // grasp closure: bend each joint from its open pose until that phalanx touches the jar (capsule vs. SDF), then move on to the next joint
 static void graspFinger(Human&H,const std::string&s,int f,const float open[3],const float lim[3],float spread,float rad){
   HandRest h=handRest(H,s);int id[3];vec3 ax[3];Xf base[3];for(int k=0;k<3;k++){std::string n="finger"+std::to_string(f)+"-"+std::to_string(k+1)+s;id[k]=H.b(n);auto&b=H.B[id[k]];vec3 d=normalize(b.t-b.h);ax[k]=normalize(cross(d,h.pn));base[k]=k==0?xfR(h.pn,spread*PI/180):Xf();}
@@ -79,15 +79,15 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   Xf wi=xfInv(H.world);auto wd=[&](vec3 d){return normalize(wi.vec(d));};const vec3 up=HERO_JAR.up;
   { // right hand (camera side): a chalice hold under the foot of the jar, fingers spreading to the far side
     vec3 fd=normalize(kF*.80f+kL*.62f+up*.10f),pn=normalize(up*.96f+kL*.22f-kF*.10f);fd=normalize(fd-pn*dot(fd,pn));
-    vec3 palm=HERO_JAR.base-up*.018f-kL*.006f;vec3 wr=palm-fd*.092f;
+    vec3 palm=HERO_JAR.base-up*.025f-kL*.006f;vec3 wr=palm-fd*.092f;
     armIK(H,".R",wi.pt(wr),wd(-kL*.55f-vec3(0,.9f,0)-kF*.35f),wd(fd),wd(pn));
     const float o2[3]={-6,4,3},l2[3]={52,64,42};graspFinger(H,".R",2,o2,l2,5,.0076f);graspFinger(H,".R",3,o2,l2,1,.0078f);graspFinger(H,".R",4,o2,l2,-3,.0074f);const float o5[3]={-4,6,4},l5[3]={48,60,40};graspFinger(H,".R",5,o5,l5,-8,.0066f);
     curl(H,".R",1,14,6,6,-20);}
   { // left hand (far side): cupped under the foot from the far side, so that the body of the jar stays free against the dark
     vec3 pn=normalize(up*.78f-kL*.62f-kF*.06f),fd=normalize(kF*.86f-kL*.10f+up*.34f);fd=normalize(fd-pn*dot(fd,pn));
-    vec3 palm=HERO_JAR.base+kL*.040f-up*.030f-kF*.004f;vec3 wr=palm-fd*.088f;
+    vec3 palm=HERO_JAR.base+kL*.044f-up*.036f-kF*.004f;vec3 wr=palm-fd*.088f;
     armIK(H,".L",wi.pt(wr),wd(kL*.62f-vec3(0,.85f,0)-kF*.35f),wd(fd),wd(pn));
-    const float o2[3]={-4,4,3},l2[3]={62,72,48};graspFinger(H,".L",2,o2,l2,-3,.0076f);graspFinger(H,".L",3,o2,l2,0,.0078f);graspFinger(H,".L",4,o2,l2,2,.0074f);graspFinger(H,".L",5,o2,l2,6,.0066f);
+    const float o2[3]={-4,4,3},l2[3]={62,72,48};graspFinger(H,".L",2,o2,l2,-3,.0076f);graspFinger(H,".L",3,o2,l2,0,.0078f);graspFinger(H,".L",4,o2,l2,2,.0074f);const float l5[3]={22,24,16};graspFinger(H,".L",5,o2,l5,4,.0066f);
     curl(H,".L",1,6,10,12,-6);}
   H.skin();
   // eyes
@@ -125,7 +125,7 @@ static void buildSkinMat(World&w,std::shared_ptr<SkinData> sd,int&mat){
      for(int sg=-1;sg<=1;sg+=2){float al=G({sg*.165f,noseT.y-.01f,noseT.z-.24f},{.035f,.075f,.06f});lab.x-=.022f*al;lab.y+=.012f*al;lab.z-=5*al;}} // alar crease
     if(h.pix<.0005f){float k=1-smooth(.00018f,.0005f,h.pix);Vor v=worley(mm*1.55f);float po=(1-smooth(.05f,.36f,v.f1))*sat(.35f+nose+.8f*sat(cheek)+.4f*chin);lab.x-=.018f*po*k;lab.y+=.007f*po*k;float ln=noise(mm*vec3(1.9f,2.6f,2.1f));lab.x+=.012f*ln*k;}
     vec3 col=oklch(lab.x,lab.y,lab.z);
-    vec3 lipc=oklch(.68f+.03f*fine,.105f,12.f);{float seam=std::exp(-sqr((Q.y-lipC.y-.004f)/.022f));lipc=mix(lipc,oklch(.45f,.12f,14),.40f*seam);};col=mix(col,lipc,lips*.86f);
+    vec3 lipc=oklch(.67f+.03f*fine,.110f,6.f);{float seam=std::exp(-sqr((Q.y-lipC.y-.004f)/.022f));lipc=mix(lipc,oklch(.45f,.12f,14),.40f*seam);};col=mix(col,lipc,lips*.86f);
     if(Q.y>eL.y-.4f&&Q.y<eL.y+.4f&&Q.z>.4f){vec3 a2=sd->L[f[0]]*h.bary.x+sd->L[f[1]]*h.bary.y+sd->L[f[2]]*h.bary.z;col=mix(col,oklch(.46f,.085f,30),.62f*sat(a2.z));float lu=1-smooth(.15f,1.15f,a2.x+.25f*noise(mm*1.9f)),ll=1-smooth(.2f,1.1f,a2.y);col=mix(col,oklch(.70f,.075f,22),.7f*ll);col=mix(col,oklch(.27f,.045f,38),.86f*lu);}
     nail=smooth(.35f,.65f,nail);vec3 nc=oklch(.775f,.090f,12.f);col=mix(col,nc,nail);
     {float sm=smooth(-.02f,.14f,scalpMask(Q));col=mix(col,oklch(.40f,.060f,48),.90f*sm);if(sm>.5f){lips=0;}}
