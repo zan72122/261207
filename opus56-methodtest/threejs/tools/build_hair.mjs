@@ -92,7 +92,9 @@ const grow = (q, count, o = {}) => {
       let ox = Math.cos(sb.a) * sb.r * cr * spread + rx * lerp(rad * 1.0, sr, spread), oy = Math.sin(sb.a) * sb.r * cr * spread + ry * lerp(rad * 1.0, sr, spread); if (o.rs) { const b = Math.exp(-s / .022) * o.rs; ox += rx * b; oy += ry * b * .35; } const ga = 1 + irr * (.35 * Math.sin(s * 47 + ph) + .5 * ss(.02, .14, s) - .35); ox += Math.cos(th) * amp * w * ga; oy += Math.sin(th) * amp * .62 * w * ga;
       const fz = (fly ? .010 : .0009) * ss(0, .3, s); ox += (f1 * Math.sin(s * 31 + f3) + .4 * Math.sin(s * 90 + f3 * 3)) * fz; oy += (f2 * Math.cos(s * 27 + f3) + .4 * Math.cos(s * 83 + f3 * 5)) * fz;
       p.addScaledVector(U[k], ox).addScaledVector(W[k], oy); const lim = (p.y < 1.29 ? .0075 : .0012) + .0006 * r; const d = S.s(p.x, p.y, p.z); if (d < lim && i > 0) { S.grad(p.x, p.y, p.z, g); p.x += g[0] * (lim - d); p.y += g[1] * (lim - d); p.z += g[2] * (lim - d); } out.push(p); }
-    strands.push({ pts: out, k: o.k ?? 3 }); }
+    // 飛び毛は折れ線に見えないよう、ならしてから点を倍に増やす
+    let q2 = out; if (fly) { for (let it = 0; it < 4; it++) q2 = q2.map((p, i, A) => i && i < A.length - 1 ? p.clone().multiplyScalar(.5).addScaledVector(A[i - 1], .25).addScaledVector(A[i + 1], .25) : p); q2 = new THREE.CatmullRomCurve3(q2).getPoints(M * 2); }
+    strands.push({ pts: q2, k: o.k ?? 3 }); }
 };
 for (const q of guides) grow(q, 25, { amp: .0125 + .005 * q.rank, ph: (q.right ? 1 : 4) + q.P[0].x * 25 + RN() * .42 });
 // --- おくれ毛
