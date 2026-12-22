@@ -34,7 +34,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   Xf wi=xfInv(H.world);auto bd=[&](vec3 d){return normalize(d);};(void)wi;
   // arms in body space (dm): right arm floats out to the side, left arm lifts away from the skirt
   {H.solve();vec3 S=H.jpos("upperarm01.R");armIK(H,".R",S+vec3(-2.70f,-1.25f,2.35f),bd({-.25f,-.55f,-.80f}),bd({-.80f,-.18f,.52f}),bd({-.25f,-.85f,.45f}));curl(H,".R",2,5,10,7,-1);curl(H,".R",3,15,17,11,0);curl(H,".R",4,17,19,12,2);curl(H,".R",5,9,14,9,4);curl(H,".R",1,16,9,8,8);}
-  {H.solve();vec3 S=H.jpos("upperarm01.L");armIK(H,".L",S+vec3(3.05f,-2.35f,1.70f),bd({.45f,-.35f,-.80f}),bd({.86f,-.02f,.50f}),bd({.05f,-.95f,.30f}));curl(H,".L",2,5,10,7,-1);curl(H,".L",3,15,17,11,0);curl(H,".L",4,17,19,12,2);curl(H,".L",5,9,14,9,4);curl(H,".L",1,16,9,8,8);}
+  {H.solve();vec3 S=H.jpos("upperarm01.L");armIK(H,".L",S+vec3(3.35f,-2.25f,1.25f),bd({.35f,-.35f,-.85f}),bd({.95f,.02f,.22f}),bd({.02f,-.93f,.36f}));curl(H,".L",2,5,10,7,-1);curl(H,".L",3,15,17,11,0);curl(H,".L",4,17,19,12,2);curl(H,".L",5,9,14,9,4);curl(H,".L",1,16,9,8,8);}
   H.skin();
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo,hi;(void)g;eyeBox(e,lo,hi);p->eyeC[e]=H.toWorld((lo+hi)*.5f+vec3(0,0,eyeDz),"head");}

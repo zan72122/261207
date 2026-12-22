@@ -18,14 +18,14 @@ float scalpMask(vec3 Q){if(Q.y<5.9f)return -1;float ph=std::atan2(std::fabs(Q.x)
 struct Path{std::vector<vec3> p;};
 constexpr float PART=-.24f; // side parting (her right)
 // the turn: hair lags behind the head and is thrown outwards. unit-ish push in world space for a point p at arc length t from the root
-static vec3 swirl(vec3 p,float t){vec3 d=p-vec3(gStand.x,0,gStand.z);d.y=0;float r=std::max(length(d),.02f);vec3 er=d/r,et=cross(vec3(0,1,0),er);float f=smooth(.12f,.55f,t);return (er*.42f-et*.95f)*(f*envF("SWIRL",1.f));}
+static vec3 swirl(vec3 p,float t){vec3 d=p-vec3(gStand.x,0,gStand.z);d.y=0;float r=std::max(length(d),.02f);vec3 er=d/r,et=cross(vec3(0,1,0),er);float f=smooth(.12f,.55f,t);return (er*.42f-et*.95f)*(f*envF("SWIRL",.55f));}
 static Path march(vec3 root,vec3 n,vec3 Q,float len,int steps,float lift,Rng&r,bool jitter,float frontness,bool wisp=false){ // world space
   const VoxSDF&F=bodyField();HeadFrame&h=hf();float st=len/steps;Path o;vec3 p=root-n*.0015f;float s=Q.x>PART?1.f:-1.f;float jt=jitter?1.f:0.f;float pd=std::fabs(Q.x-PART);vec3 d=normalize(n*mix(.10f,.55f,smooth(.02f,.45f,pd))+normalize(h.X.vec({s*.62f,.05f,-.70f})));float lay=.0045f+lift;o.p.push_back(p);
   for(int i=1;i<=steps;i++){float t=i*st;vec3 q=h.I.pt(p);float up=smooth(6.75f,7.75f,q.y);float zf=smooth(-.55f,.9f,q.z);
     // combing field in head space: back & away from the parting on top, sweeping down at the sides
     vec3 c(s*(.60f*up+.06f)*smooth(-.1f,.5f,std::fabs(Q.x-PART)+t*3),-(1.02f-up)*1.05f-.04f,-(.95f*up+1.55f*zf*(1-up)+.02f)*smooth(-.55f,.15f,q.z));
     if(q.y<6.5f){ // free fall : front locks stay ahead of the shoulder, the rest falls behind
-      c=vec3(s*.05f,-1,mix(-.06f,.20f,frontness)*smooth(6.5f,5.7f,q.y));}
+      float nk=smooth(4.75f,5.15f,q.y);/* above the shoulder line: back hair is drawn behind the neck, only the temple locks come forward */c=vec3(s*mix(mix(.02f,-.30f,nk),.05f,frontness),-1,mix(mix(-.10f,-.78f*smooth(-.95f,-.25f,q.z),nk),.20f*smooth(6.5f,5.7f,q.y),frontness));}
     float D0=F(p);vec3 g0=F.grad(p);float ex=std::max(0.f,D0-lay-.004f);vec3 hug=g0*(-std::min(.85f,ex*42.f)*smooth(5.0f,6.3f,q.y));
     vec3 cw=normalize(h.X.vec(c));if(q.y<6.5f)cw=normalize(cw+swirl(p,t));vec3 grav=normalize(vec3(0,-1,0)+swirl(p,t));float ff=smooth(.08f,.24f,t);vec3 want=normalize(mix(cw,grav,ff*.60f)+hug);
     d=normalize(mix(d,want,q.y>6.4f?.50f:.26f)+vec3(r.n(),r.n(),r.n())*(.012f*jt));p+=d*st;
