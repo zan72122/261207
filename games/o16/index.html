@@ -72,7 +72,7 @@ const R0 = new Float64Array(N * 3), Q = new Float64Array(N * 3);
 const pu = new Float32Array(N), pv = new Float32Array(N), pside = new Float32Array(N), prow = new Int16Array(N);
 const dent = new Float64Array(N);                              // 指のあと（ゆっくりもどる）
 const wc = [0, 1, 2, 3].map(() => new Float64Array(N));        // かど4つの重み TL TR BL BR
-const toneW = new Float64Array(N);
+const toneW = new Float64Array(N), cornerW = new Float64Array(N);
 for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) for (let s = 1; s >= -1; s -= 2) {
   const k = s > 0 ? front(i, j) : back(i, j); if (s < 0 && k < nF) continue;
   const u = US[i], v = VS[j];
@@ -85,7 +85,8 @@ for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) for (let s = 1; s >=
     const a = (1 + (c & 1 ? 1 : -1) * u) / 2, b = (1 + (c < 2 ? 1 : -1) * v) / 2;
     wc[c][k] = Math.pow(a, 3) * Math.pow(b, 4.5);
   }
-  toneW[k] = 1 - 0.45 * Math.max(wc[0][k], wc[1][k], wc[2][k], wc[3][k]);
+  cornerW[k] = Math.max(wc[0][k], wc[1][k], wc[2][k], wc[3][k]);
+  toneW[k] = 1 - 0.3 * Math.max(wc[0][k], wc[1][k], wc[2][k], wc[3][k]);
 }
 const PERM = [0, 1, 2, 3].map(m => {                            // 180度の対称（どちら向きに落ちても同じまくら）
   const a = new Int32Array(N), fu = m & 1, fv = m & 2;
@@ -203,7 +204,7 @@ const collide = fr => {
   let nf = 0, nb = 0; const f2 = fr;
   for (let i = 0; i < N; i++) {
     const k = i * 3; let x = X[k], y = X[k + 1], z = X[k + 2], hit = 0;
-    if (y < 0.007) { y = 0.007; hit = 1; nf++; }
+    const fl = 0.007 + 0.012 * Math.min(1, cornerW[i] * 2); if (y < fl) { y = fl; hit = 1; nf++; }
     if (x > BED.x0 - 0.02 && y < BED.top + 0.02 && z < BED.z1 + 0.02) {
       const yy = y + dentAt(x, z), r = BED.r;
       const dx = x - BED.x0, dz = BED.z1 - z, dy = BED.top - yy;   // 各面からの深さ
@@ -217,7 +218,7 @@ const collide = fr => {
       }
     }
     if (hit) {
-      const f = hit === 3 ? f2 * 0.12 : f2;
+      const f = (hit === 3 ? f2 * 0.12 : f2) * (1 - 0.75 * Math.min(1, cornerW[i] * 2.5));
       if (hit === 3) { y += (XP[k + 1] - y) * f; z += (XP[k + 2] - z) * f; }
       else { x += (XP[k] - x) * f; z += (XP[k + 2] - z) * f; }
       X[k] = x; X[k + 1] = y; X[k + 2] = z;
@@ -470,7 +471,7 @@ const snd = (() => {
     sigh: wrap(t => { nz(t, 0.16, 0.5, 0.09, 800, 330, 0.7); voice(t, 0.08, 0.5, 0.09, 1.05, 0.95, 0.7); }),
     yawn: wrap(t => { voice(t, 0.35, 0.95, 0.12, 0.8, 1.25, 0.65); nz(t, 0.4, 0.9, 0.06, 500, 900, 0.8); }),
     giggle: wrap((t, n = 3, k = 1) => { if (!gate('gi', 0.16)) return; for (let i = 0; i < n; i++) { const u = t + i * rnd(0.085, 0.105), f = k * rnd(1.45, 1.6) * (1 - i * 0.045); voice(u, 0.012, 0.06, 0.14, f * 0.92, f * 1.12, f * 0.95); nz(u, 0.01, 0.05, 0.05, 1500, 900); } }),
-    breath: wrap((t, inn, len, v) => { if (inn) nz(t, len * 0.6, len * 0.35, 0.05 * v, 420, 760, 0.9); else { nz(t, len * 0.25, len * 0.7, 0.075 * v, 620, 260, 0.9); } }),
+    breath: wrap((t, inn, len, v) => { if (inn) nz(t, len * 0.6, len * 0.35, 0.1 * v, 420, 760, 0.9); else { nz(t, len * 0.25, len * 0.7, 0.15 * v, 620, 260, 0.9); } }),
     tap: wrap((t, soft) => { tone(t, 0.004, 0.09, 0.16, soft ? 150 : 260, soft ? 85 : 170); nz(t, 0.004, 0.05, 0.08, soft ? 500 : 1300, soft ? 240 : 600); }),
     level: (r, p) => { if (!ok()) return; const t = ac.currentTime; rub.gain.setTargetAtTime(clamp(r, 0, 1) * 0.16, t, 0.05); rubF.frequency.setTargetAtTime(600 + 900 * clamp(r, 0, 1), t, 0.08); purrG.gain.setTargetAtTime(clamp(p, 0, 1) * 0.075, t, 0.35); },
     pause: () => { if (ac && ac.state === 'running') ac.suspend().catch(() => {}); }, resume: () => { if (ac) ac.resume().catch(() => {}); }
@@ -513,7 +514,7 @@ const base = (over = {}, f = 2, z = 0.6) => {
     sq: 0.96 - 0.03 * s + 0.04 * w, sack: 1, pear: 0.42 + 0.2 * s - 0.12 * w,
     bf: 0.05 + 0.16 * s, nod: 0.05 + 0.22 * s - 0.12 * w, tilt: 0.14 * s - 0.1 * w, bs: 0.1 * w,
     ay: 0.02 - 0.03 * s + 0.01 * w, az: 0.05 * s, ax: -0.02 + 0.04 * s, by: 0.02 - 0.03 * s + 0.09 * w, bz: 0.05 * s - 0.01 * w, bx: 0.02 - 0.04 * s + 0.02 * w,
-    cx: -0.01 - 0.035 * w, dx: 0.01 + 0.035 * w, cy: 0.04, dy: 0.04, cz: 0.05, dz: 0.05
+    cx: -0.01 - 0.035 * w, dx: 0.01 + 0.035 * w, cy: 0.065, dy: 0.065, cz: 0.05, dz: 0.05
   }, over), f * tempo(), z);
 };
 const yawTo = (x, k = 0.92) => clamp(Math.atan2(x - cm.x, 0.55) * k, -1.15, 1.15);
@@ -550,7 +551,8 @@ function* hop(dx, dz, h, o = {}) {
   snd.whoosh(0.5 + 0.6 * big); yield* launch(dx / T, h, (dz || 0) / T);
   yield 0.03; ctl.tone = 0.06; pose({ sq: 0.96, cy: 0.06, dy: 0.06, cz: 0.06, dz: 0.06, bf: 0.15, nod: 0.05 }, 4, 0.6);
   if (o.spin) { des.yaw += o.spin; ctl.of = 2.2; }
-  yield [() => contact.n > 14 && cm.vy < 0.25, T + 0.6];
+  if (o.fly !== undefined) { ctl.drive = { x: o.fly, k: 34, c: 7, max: 13 }; ctl.fric = 0.02; yield [() => contact.floor > 14, 1.5]; ctl.drive = null; }
+  else yield [() => contact.n > 14 && cm.vy < 0.25, T + 0.6];
   // 着地：つぶれて、のびて、おちつく
   ctl.fric = 0.72; ctl.tone = 0.05; des.x = cm.x + cm.vx * 0.08; des.z = cm.z; ctl.hold = 0.8;
   pose({ sq: 1 - 0.3 * big, lx: -dir * 0.05, bf: 0.2, bs: 0, nod: 0.2, pear: 0.85, ay: -0.06, by: -0.06, cx: -0.05, dx: 0.05, cy: 0, dy: 0 }, 5, 0.7); yield 0.13 / w;
@@ -686,7 +688,7 @@ function* leaveBed() {
   const edge = BED.x0 + 0.29; if (cm.x > edge + 0.06) yield* travel(edge, clamp(cm.z, -0.1, 0.12));
   des.yaw = -0.95; ctl.of = 2; pose({ lx: -0.2, bf: 0.45, nod: 0.5, sq: 1.05, ay: -0.02, by: -0.02, tilt: 0 }, 1.8, 0.7); osc.brHold = 1; yield 0.8 - 0.35 * wild(); osc.brHold = 0; // のぞきこむ
   if (wild() < 0.3) { pose({ lx: 0.12, sq: 0.9, bf: 0.1, nod: 0 }, 5, 0.6); yield 0.35; yield* lookAtYou(0.6); des.yaw = -0.95; yield 0.25; }   // ひゃっ、高い
-  yield* hop(-(cm.x - BED.x0) - 0.42, 0.05, 0.12 + 0.12 * wild(), { wiggle: 1, extra: 0.17, spin: 0 });
+  yield* hop(-(cm.x - BED.x0) - 0.42, 0.05, 0.15 + 0.12 * wild(), { wiggle: 1, extra: 0.1, fly: BED.x0 - 0.45 });
   mood.tBed = 0; mood.tFloor = 0; osc.shake = 0.5; yield 0.4; osc.shake = 0; yield* lookAtYou(0.6); base(); yield 0.3;
 }
 /* --- くすぐったい！ --- */
@@ -1034,7 +1036,7 @@ float ballAO(vec3 p,vec3 n){float o=1.;for(int i=0;i<12;i++){vec3 d=uS[i].xyz-p;
 vec3 KEY(){return mix(vec3(1.95,1.78,1.52),vec3(.86,.64,.50),uNight);}
 vec3 SKY(){return mix(vec3(.70,.76,.86),vec3(.30,.34,.52),uNight);}
 vec3 BNC(){return mix(vec3(.62,.52,.45),vec3(.30,.23,.24),uNight);}
-vec3 finish(vec3 c){c*=1.02;c=c*(1.+c*.12)/(1.+c*.42);c=pow(max(c,0.),vec3(1./2.2));c+=(ign(gl_FragCoord.xy+7.)-.5)/255.*1.5;return c;}
+vec3 finish(vec3 c){c*=1.17;c=c*(1.+c*.12)/(1.+c*.42);c=max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.16),0.);c=pow(max(c,0.),vec3(1./2.2));c+=(ign(gl_FragCoord.xy+7.)-.5)/255.*1.5;return c;}
 `;
 const VS_S = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=2) in vec4 aM; uniform mat4 uLVP; uniform vec4 uDent,uTap;
@@ -1048,9 +1050,9 @@ void main(){vec3 p=aP,n=aN; if(aM.x>.5&&aM.x<2.5){float t=smoothstep(.2,.44,p.y)
 const FS_R = COMMON + `in vec3 vP,vN; in vec4 vM; out vec4 o;
 void main(){vec3 n=normalize(vN),p=vP;float m=vM.x;vec3 alb;float gr=0.,ao=1.;
  if(m<.5){ if(p.y<.004&&n.y>.5){ // ゆか：毛足の短いじゅうたん
-    float a=vn(p.xz*230.),b=vn(p.xz*vec2(60.,75.)),c=vn(p.xz*2.1);alb=vec3(.545,.445,.36)*(.90+.10*a+.06*b+.07*c);
+    float a=vn(p.xz*230.),b=vn(p.xz*vec2(60.,75.)),c=vn(p.xz*2.1);alb=vec3(.60,.485,.40)*(.90+.10*a+.06*b+.07*c);
     ao*=mix(.62,1.,smoothstep(0.,.5,p.z+1.6)); float bx=max(max(${(BED.x0 + 0.03).toFixed(3)}-p.x,p.z-${(BED.z1 - 0.02).toFixed(3)}),0.);ao*=mix(.42,1.,smoothstep(-.02,.42,bx));
-  } else { alb=vec3(.46,.585,.60); ao*=mix(.72,1.,smoothstep(0.,.6,p.y)); float bd=length(max(vec2(.34-p.x,p.y-.95),0.));ao*=mix(.74,1.,smoothstep(0.,.5,bd));} }
+  } else { alb=vec3(.47,.60,.60); ao*=mix(.72,1.,smoothstep(0.,.6,p.y)); float bd=length(max(vec2(.34-p.x,p.y-.95),0.));ao*=mix(.74,1.,smoothstep(0.,.5,bd));} }
  else if(m<1.5){alb=vec3(.37,.42,.60);float w=vn(p.xz*vec2(420.,420.)+p.y*400.);alb*=.93+.10*w;ao=vM.y;gr=.16;}
  else if(m<2.5){alb=vec3(.80,.78,.74);ao=vM.y;gr=.12;}
  else {float g=vn(vec2(p.x*3.+p.y*2.,p.y*46.+p.z*30.));alb=vec3(.56,.40,.285)*(.90+.12*g);ao=vM.y;}
@@ -1088,7 +1090,7 @@ void main(){vec3 n=normalize(vN),p=vP;vec3 v=normalize(uCam-p);if(!gl_FrontFacin
  float sh=shadow(p,normalize(vN),.007);float nl=dot(n,uL);float d=max((nl+.38)/1.38,0.);d*=mix(.22,1.,min(sh,smoothstep(-.25,.25,nl)+.0));
  float up=n.y*.5+.5;vec3 amb=mix(BNC()*1.15,SKY(),up);
  float ao=vM.x*mix(1.,vM.y,.9);float th=pow(1.-max(dot(n,v),0.),2.6);
- vec3 c=alb*(KEY()*d*.50+amb*ao*.74);
+ vec3 c=alb*(KEY()*d*.47+amb*ao*.68);
  c+=alb*alb*KEY()*.10*(1.-sh)*vM.z*ao;            // うすいところは光がすける
  c+=mix(vec3(1.),alb,.5)*SKY()*th*.17*ao;          // 綿毛のふちどり
  o=vec4(finish(c),1.);}`;
@@ -1187,7 +1189,7 @@ const buildMesh = () => {
       const b = (j * w + i) * 3, o = (s * nS + j * w + i) * 10, i0 = i > 0 ? b - 3 : b, i1 = i < MU ? b + 3 : b, j0 = j > 0 ? b - w * 3 : b, j1 = j < MV ? b + w * 3 : b;
       const ex = FP[i1] - FP[i0], ey = FP[i1 + 1] - FP[i0 + 1], ez = FP[i1 + 2] - FP[i0 + 2], fx = FP[j1] - FP[j0], fy = FP[j1 + 1] - FP[j0 + 1], fz = FP[j1 + 2] - FP[j0 + 2];
       let nx = (ey * fz - ez * fy) * sg, ny = (ez * fx - ex * fz) * sg, nz = (ex * fy - ey * fx) * sg; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-      D[o] = FP[b]; D[o + 1] = Math.max(FP[b + 1], 0.004); D[o + 2] = FP[b + 2]; D[o + 3] = nx; D[o + 4] = ny; D[o + 5] = nz;
+      const th = i === 0 || j === 0 || i === MU || j === MV ? 0 : 0.004; D[o] = FP[b] + nx * th; D[o + 1] = Math.max(FP[b + 1] + ny * th, 0.004); D[o + 2] = FP[b + 2] + nz * th; D[o + 3] = nx; D[o + 4] = ny; D[o + 5] = nz;
       const ia = F(i >> 1, j >> 1), ib = F((i + 1) >> 1, (j + 1) >> 1); D[o + 6] = (gao[ia] + gao[ib]) / 2; D[o + 7] = (cur[ia] + cur[ib]) / 2;
       const eu = 1 - Math.abs(mesh.uv[(j * w + i) * 4]), ev = 1 - Math.abs(mesh.uv[(j * w + i) * 4 + 1]); D[o + 8] = 1 - ss(0, 0.35, Math.min(eu, ev)); D[o + 9] = 0;
     }
@@ -1208,9 +1210,9 @@ const buildBalls = () => {
 };
 const camStep = dt => {
   const a = 1 - Math.exp(-dt * 0.9), close = mood.asleep ? 1 : mood.calm * 0.8;
-  cam.fx = lerp(cam.fx || 0, clamp(cm.x * 0.16, -0.2, 0.2) * (1 + close), a); cam.zm = lerp(cam.zm || 0, close, a * 0.6);
+  cam.fx = lerp(cam.fx || 0, clamp(cm.x * (0.16 + 0.34 * close), -0.42, 0.44), a); cam.zm = lerp(cam.zm || 0, close, a * 0.6);
   const asp = W / H, k = 1 - 0.13 * cam.zm; cam.fov = 2 * Math.atan(Math.max(0.193, 0.27 / asp)) * k;
-  cam.x = cam.fx * 1.5; cam.y = 1.72; cam.z = 4.55; cam.tx = cam.fx; cam.ty = 0.46 - 0.07 * cam.zm; cam.tz = 0;
+  cam.x = cam.fx * 1.25; cam.y = 1.72; cam.z = 4.55; cam.tx = cam.fx; cam.ty = 0.46 - 0.07 * cam.zm; cam.tz = 0;
   const f = V3.n([cam.tx - cam.x, cam.ty - cam.y, cam.tz - cam.z]), r = V3.n(V3.x(f, [0, 1, 0])), u = V3.x(r, f), t = Math.tan(cam.fov / 2), n = 0.5, fa = 14;
   cam.basis = { f, r, u, t }; cam.vp = mm([1 / (t * asp), 0, 0, 0, 0, 1 / t, 0, 0, 0, 0, -(fa + n) / (fa - n), -1, 0, 0, -2 * fa * n / (fa - n), 0], viewM([cam.x, cam.y, cam.z], r, u, f));
   const hw = 0.27 * Math.max(1, asp * 0.193 / 0.27) * 4.8; world.xmin = -hw + 0.34; world.xmax = Math.min(hw - 0.3, BED.x1 - 0.35);
@@ -1244,7 +1246,7 @@ const frame = t => {
   requestAnimationFrame(frame); if (manual) return; const dt = Math.min(0.1, (t - lastT) / 1000 || 0); lastT = t; if (dt <= 0) return;
   acc = Math.min(acc + dt, DT * 5); while (acc >= DT) { stepOnce(); acc -= DT; } camStep(dt); draw();
   // 重いときだけ、こっそり解像度をさげる
-  if (dt > 0.024) { slow++; fine = 0; if (slow > 45 && scale > 0.55) { scale *= 0.85; slow = 0; resize(); } } else { fine++; if (fine > 60) slow = 0; }
+  if (dt > 0.024) { slow++; fine = 0; if (slow > 45 && scale > 0.72) { scale *= 0.85; slow = 0; resize(); } } else { fine++; if (fine > 60) slow = 0; }
 };
 let manual = false;
 const opt = { passive: false }, off = e => e.preventDefault();
