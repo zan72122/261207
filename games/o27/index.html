@@ -1337,7 +1337,7 @@ function drawCau(g, w) {
   const inst = m => { gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.cnt, m.ity, 0, 3); };
   { set(glassU(g)); const it = caustItems(g), hi = sat(g.p[1] / SY), lit = (g.lit || 1) * w, big = g === W.active && !(W.lite > 1) ? MS.cau : MS.cauM; set({ uIt: it.a, uItC: it.b, uItN: it.n, uOnSill: g.p[1] > SY - 0.05 ? 1 : 0 });
     // (1) 屈折してきらきら集まる光　(2) ステンドグラスのようにまっすぐ抜ける色の光
-    for (let k = 0; k < 2; k++) { set(k ? { uGain: lerp(0.80, 2.10, hi) * lit, uLens: 0.02, uCutK: 0.10, uAbs: 1.45, uClr: 0 } : { uGain: lerp(0.95, 0.80, hi) * lit, uLens: lerp(0.85, 0.24, hi), uCutK: lerp(1, 0.55, hi), uAbs: 1.25, uClr: 0.26 }); if (g.p[1] > SY - 0.05) { set({ uPl: SY }); inst(k ? MS.cau2 : big); } set({ uPl: 0 }); inst(k ? MS.cau2 : big); } }
+    for (let k = 0; k < 2; k++) { set(k ? { uGain: lerp(0.80, 2.10, hi) * lit, uLens: 0.02, uCutK: 0.10, uAbs: 1.45, uClr: 0 } : { uGain: lerp(0.95, 0.80, hi) * lit, uLens: lerp(0.85, 0.24, hi), uCutK: lerp(1, 0.55, hi), uAbs: 1.25, uClr: 0.18 }); if (g.p[1] > SY - 0.05) { set({ uPl: SY }); inst(k ? MS.cau2 : big); } set({ uPl: 0 }); inst(k ? MS.cau2 : big); } }
 }
 const _cA = new Float32Array(48), _cB = new Float32Array(48);
 function caustItems(g) { let n = 0; for (const it of g.items) { if (n >= 12) break; if (it.fade < 0.3) continue; _cA.set([it.x, it.y, it.z, it.r * it.k], n * 4); _cB.set([it.T.tr[0], it.T.tr[1], it.T.tr[2], it.T.clear ? 1 : 0], n * 4); n++; } return { a: _cA, b: _cB, n }; }
@@ -1450,7 +1450,8 @@ const PM = {
   wire: (() => { const o = []; for (let s = -2; s < 2; s++) { const p = []; for (let i = 0; i <= 18; i++) { const u = i / 18; p.push([(s + u) * PANE, 3.27 - 0.24 * (1 - (2 * u - 1) ** 2), WZ + 0.24]); } o.push(tube(p, 0.0075, 5)); for (let i = 0; i < 6; i++) { const u = (i + 0.5) / 6; o.push(xform(ball(10, 6), M4.trs([(s + u) * PANE, 3.262 - 0.24 * (1 - (2 * u - 1) ** 2), WZ + 0.24], Q.id(), [0.020, 0.024, 0.020]))); } } for (const x of [-2.37, 2.37]) o.push(xform(box(0.007, 2.2, 0.007, 0.002, 1), M4.trs([x, 3.98, WZ + 0.30], Q.id(), 1))); return mesh(merge(...o)); })(),
   /* 小鳥（シマエナガ） */
   bBody: mesh(merge(ball(30, 22, (q, a) => { const r = 0.150 * (1 + 0.05 * cos(a * 2)); return [q[0] * r * 1.04, q[1] * r * 0.98, q[2] * r]; }))),
-  bWing: mesh(merge(...[-1, 1].map(s => xform(ball(16, 12), M4.trs([s * 0.134, -0.012, -0.030], Q.mul(Q.axis([0, 0, 1], s * 0.16), Q.axis([1, 0, 0], 0.35)), [0.032, 0.066, 0.100]))), xform(ball(14, 10), M4.trs([0, 0.010, -0.235], Q.axis([1, 0, 0], 0.30), [0.024, 0.013, 0.135])))),
+  bBeak: mesh(merge(xform(ball(14, 10), M4.trs([0, 0.004, 0.158], Q.axis([1, 0, 0], 0.18), [0.030, 0.019, 0.042])), ...[-1, 1].map(s => xform(ball(10, 8), M4.trs([s * 0.045, -0.158, 0.035], Q.id(), [0.018, 0.012, 0.034]))))),
+  bWing: mesh(merge(...[-1, 0, 1].map(s => xform(ball(10, 8), M4.trs([s * 0.016, 0.168 - abs(s) * 0.008, -0.004], Q.axis([0, 0, 1], -s * 0.45), [0.011, 0.040, 0.011]))), ...[-1, 1].map(s => xform(ball(16, 12), M4.trs([s * 0.130, -0.034, -0.036], Q.mul(Q.axis([0, 0, 1], s * 0.16), Q.axis([1, 0, 0], 0.35)), [0.032, 0.066, 0.100]))), xform(ball(14, 10), M4.trs([0, 0.010, -0.235], Q.axis([1, 0, 0], 0.30), [0.024, 0.013, 0.135])))),
   bFace: mesh(merge(...[-1, 1].map(s => xform(ball(12, 10), M4.trs([s * 0.056, 0.036, 0.132], Q.id(), 0.0165))), xform(ball(10, 8), M4.trs([0, 0.010, 0.150], Q.id(), [0.014, 0.011, 0.020])), ...[-1, 1].map(s => tube([[s * 0.036, -0.130, 0.03], [s * 0.038, -0.165, 0.035], [s * 0.040, -0.168, 0.065]], 0.006, 5)))),
   bCheek: mesh(merge(...[-1, 1].map(s => xform(ball(12, 8), M4.trs([s * 0.090, 0.002, 0.112], Q.id(), [0.022, 0.016, 0.014]))))),
 };
@@ -1504,7 +1505,7 @@ W.drawOpaque = () => {
   solid(PM.wire, ID, 0, COL.gold, COL.gold, [0.35, 0.6, 1]); solid(PM.bulbs, ID, 6, [1, 1, 1], [1, 1, 1], [0.12, 0.06, 0]);
   if (TAP.p[1] < 4.2) { solid(PM.tap, TAP.M, 0, COL.gold, COL.gold, [0.16, 0.6, 1]); const h = M4.mul(TAP.M, M4.trs([0, 0.350, 0.315], Q.axis([0, 0, 1], TAP.rot + PI / 4), 1)); solid(PM.handle, h, 0, COL.gold, COL.gold, [0.16, 0.6, 1]); solid(PM.knobs, h, 0, COL.tileP, COL.tileP, [0.10, 0.06, 0]); }
   const B = BIRD, M = M4.trs([B.x, SY + 0.170 + B.y - max(0, -B.sq) * 0.2, B.z], Q.mul(Q.axis([0, 1, 0], B.look - 0.35), Q.axis([0, 0, 1], B.tilt)), [1 - B.sq * 0.9, 1 + B.sq * 1.5, 1 - B.sq * 0.9]);
-  const wh = ok(0.99, 0.006, 70); solid(PM.bBody, M, 7, wh, wh, [0.95, 0.02, 0]); solid(PM.bWing, M, 0, ok(0.40, 0.03, 40), wh, [0.8, 0.03, 0]); solid(PM.bFace, M, 0, ok(0.16, 0.01, 40), wh, [0.10, 0.06, 0]); solid(PM.bCheek, M, 0, ok(0.86, 0.085, 8), wh, [0.9, 0.02, 0]);
+  const wh = ok(0.985, 0.098, 98); solid(PM.bBody, M, 7, wh, wh, [0.95, 0.02, 0]); solid(PM.bWing, M, 0, ok(0.865, 0.125, 84), wh, [0.8, 0.03, 0]); solid(PM.bBeak, M, 0, ok(0.74, 0.165, 55), wh, [0.4, 0.04, 0]); solid(PM.bFace, M, 0, ok(0.16, 0.01, 40), wh, [0.10, 0.06, 0]); solid(PM.bCheek, M, 0, ok(0.86, 0.085, 8), wh, [0.9, 0.02, 0]);
   drawFruits(HEAPF, null);
 };
 W.drawClearProps = () => { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); drawCrystals(HEAPC, null); drawCrystals(SUNC, null); gl.disable(gl.BLEND); };
@@ -1621,7 +1622,8 @@ function freeSlot(x) { let b = -1, d = 9; GM.slots.forEach((s, i) => { if (!s.g 
 function nearSlot(x) { let b = 0, d = 9; GM.slots.forEach((s, i) => { if (abs(s.x - x) < d) { d = abs(s.x - x); b = i; } }); return b; }
 /* 窓辺へ：いちばん近いあき場所。いっぱいなら、そこのソーダが空の星になる */
 function sendToSill(g, x) {
-  let i = nearSlot(x); if (GM.slots[i].g && GM.slots[i].g !== g) { const f = freeSlot(x); if (f >= 0) i = f; else toStar(GM.slots[i].g); }
+  // 1つのグラスは必ず1か所だけに登録する
+  for (const s of GM.slots) if (s.g === g) s.g = null; let i = nearSlot(x); if (GM.slots[i].g && GM.slots[i].g !== g) { const f = freeSlot(x); if (f >= 0) i = f; else toStar(GM.slots[i].g); }
   GM.slots[i].g = g; g.slot = i; g.mode = 'toSill'; g.gx = GM.slots[i].x; g.landed = false;
 }
 function toStar(g) { g.mode = 'star'; g.st = 0; g.sp0 = g.p.slice(); const sl = GM.slots.find(s => s.g === g); if (sl) sl.g = null; const n = W.gemN % 24; g.star = [rnd(-2.5, 2.5), rnd(2.62, 3.22)]; const c = labRGB(...avgLab(g)); g.hue = hueOf(c); g.starI = n; if (SFX.ok) SFX.sparkle(9, 12); }
@@ -1756,7 +1758,7 @@ function up(id, cancel) {
       if (wantSill) { if (g.from === 'home' && !filled(g) && !g.items.length) { g.mode = 'toHome'; } else if (g.from === 'sill') { const i = nearSlot(g.x), o = GM.slots[i].g; if (o && o !== g && g.fromSlot >= 0 && !GM.slots[g.fromSlot].g) { GM.slots[g.fromSlot].g = o; o.slot = g.fromSlot; o.gx = GM.slots[g.fromSlot].x; o.mode = 'toSill'; o.landed = false; GM.slots[i].g = null; } sendToSill(g, GM.slots[i].x); } else sendToSill(g, g.x); }
       else if (g.from === 'home') g.mode = 'toHome';
       else { // 窓辺からテーブルへもどす：いまのグラスと入れかわる
-        const c = W.active, bx = GM.slots[g.fromSlot >= 0 ? g.fromSlot : nearSlot(g.x)].x; if (c && c !== g) { if (c.mode === 'drag') { sendToSill(g, bx); break; } if (filled(c) || c.items.length) sendToSill(c, bx); else c.mode = 'leave'; } W.active = g; g.simK = 0; g.mode = 'toHome'; } break; }
+        const c = W.active, bx = GM.slots[g.fromSlot >= 0 ? g.fromSlot : nearSlot(g.x)].x; if (c && c !== g) { if (c.mode === 'drag') { sendToSill(g, bx); break; } if (c.mode === 'toSill') { /* もう窓辺へ向かっている */ } else if (filled(c) || c.items.length) sendToSill(c, bx); else c.mode = 'leave'; } W.active = g; g.simK = 0; g.mode = 'toHome'; } break; }
     case 'sun': if (GM.holdSun === D) GM.holdSun = null; break;
   }
 }
@@ -1809,10 +1811,16 @@ function stepWorld(dt) {
 }
 
 /* ---- 画面サイズ・画質の自動調整 ---- */
-const PERF = { n: 0, sum: 0, lv: 0, last: 0, worst: 0, ups: 0 };
+const PERF = { n: 0, sum: 0, slow: 0, vslow: 0, at30: 0, lv: 0, good: 0, ups: 0, skip: 45, lim: 20.5, avg: 0 };
 function resize() { const w = window.innerWidth, h = window.innerHeight; if (w < 2 || h < 2) return; GM.cw = w; GM.ch = h; applyRes(); }
 function applyRes() { const dpr = window.devicePixelRatio || 1, cap = sqrt(3.35e6 / (GM.cw * GM.ch)), rs = min(dpr, cap, 2) * [1, 0.86, 0.74, 0.62, 0.52][PERF.lv]; GM.rs = max(0.5, rs); const w = max(64, round(GM.cw * GM.rs)), h = max(64, round(GM.ch * GM.rs)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } setCam(GM.cw / GM.ch); sizeTargets(w, h); W.lite = PERF.lv; if (GM.slots.length) layout(); }
-function watchPerf(ms) { if (ms > 900) return; PERF.n++; PERF.sum += min(ms, 250); if (PERF.n >= 50 || PERF.sum > 2600) { const a = PERF.sum / PERF.n; PERF.avg = a; PERF.n = PERF.sum = 0; if (a > 21.5 && PERF.lv < 4) { PERF.lv = min(4, PERF.lv + (a > 38 ? 2 : 1)); applyRes(); } } }
+function watchPerf(ms) {
+  if (ms > 900 || PERF.skip-- > 0) return; PERF.n++; PERF.sum += min(ms, 250); if (ms > PERF.lim) PERF.slow++; if (ms > PERF.lim * 1.8) PERF.vslow++; if (ms > 30.5 && ms < 36.5) PERF.at30++;
+  if (PERF.n < 50 && PERF.sum < 2600) return; const n = PERF.n, s = PERF.slow / n, v = PERF.vslow / n, c = PERF.at30 / n; PERF.avg = PERF.sum / n; PERF.n = PERF.sum = PERF.slow = PERF.vslow = PERF.at30 = 0; const to = l => { PERF.lv = l; PERF.good = 0; PERF.skip = 20; applyRes(); };
+  if (s > 0.5) { if (c > 0.85 && PERF.lv >= 4 && PERF.lim < 30) { PERF.lim = 41; to(0); } // 軽くしても、ぴったり30コマのまま＝省電力モード。画質はもどす
+    else if (PERF.lv < 4) to(min(4, PERF.lv + (v > 0.5 ? 2 : 1))); }
+  else if (s < 0.06) { if (++PERF.good > 30 && PERF.lv > 0 && PERF.ups < 1) { PERF.ups++; to(PERF.lv - 1); } } else PERF.good = 0;
+}
 
 let lastT = 0, rafOn = false;
 function tick(now) {
@@ -1844,6 +1852,7 @@ window.__game = {
   W, GM, TAP, BOWLS, BIRD, STOP, PERF, toScreen, sim: (s, h = 1 / 60) => { const n = round(s / h); for (let i = 0; i < n; i++) { stepWorld(h); wetPass(); } }, zoom: (x, y, z) => { setCam(GM.cw / GM.ch); const m = M4.id(); m[0] = m[5] = z; m[12] = -x * z; m[13] = -y * z; cam.VP.set(M4.mul(m, cam.VP)); M4.inv(cam.VP, cam.IVP); }, draw: () => { W.dt = 1 / 60; frame(); }, pause: v => { GM.paused = v; }, tod: t => { W.tod = t; todEval(t); LC.ok = false; },
   shape: n => { const o = W.active; o.mode = "leave"; newGlass(GLASSES[n]); },
   lc: () => ({ q: LC.q ? LC.q.length : -1, a: [...LC.s[0]].map(isStill), b: [...LC.s[1]].map(isStill), hold: LC.hold, c: LC.c, n: LC.n }),
+  feed: ms => watchPerf(ms),
   sun: () => (TOD.sunP[3] > 0.4 ? TOD.sunP : TOD.moonP),
   state: () => { const g = W.active; return { t: W.t, tod: W.tod, vol: g ? g.full : 0, level: g ? g.level : 0, foam: g ? g.foam : 0, fizz: g ? g.fizz : 0, bub: g ? g.nb : 0, items: g ? g.items.map(a => a.id) : [], mode: g ? g.mode : '', slots: GM.slots.map(s => s.g ? 1 : 0), foamP: W.foam.length, drops: W.drops.length, loose: W.loose.length, stream: W.stream.length, soap: W.soap.length, gemN: W.gemN, placed: GM.placed, stars: GM.stars, bottles: W.bottles.map(b => b.mode), lv: PERF.lv, avg: PERF.avg || 0, hint: !!GM.hint, started: GM.started, glerr: gl.getError() }; },
 };
