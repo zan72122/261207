@@ -6,10 +6,10 @@
 struct Row{float x,y,z,o,r,a,b,k,roll;};
 static const Row R0[]={
  { .430f,.098f,-.050f,.078f,.092f,.000f,.000f,.016f,14},
- { .225f,.138f, .085f,.068f,.074f,.000f,.000f,.014f,18},
- { .010f,.213f, .195f,.052f,.0565f,.040f,.030f,.014f,22},
- {-.175f,.165f, .195f,.045f,.0530f,.080f,.052f,.040f,22},
- {-.360f,.095f, .135f,.028f,.0400f,.073f,.055f,.055f,18},
+ { .225f,.142f, .085f,.070f,.074f,.000f,.000f,.010f,28},
+ { .010f,.222f, .195f,.054f,.0560f,.010f,.010f,.007f,38},
+ {-.175f,.168f, .195f,.048f,.0500f,.050f,.034f,.016f,36},
+ {-.360f,.098f, .135f,.028f,.0400f,.074f,.056f,.050f,24},
  {-.545f,.062f, .045f,.014f,.0300f,.062f,.050f,.05f,12},
  {-.725f,.066f,-.035f,.008f,.0220f,.049f,.043f,.05f,0},
  {-.885f,.125f,-.080f,.004f,.0150f,.037f,.034f,.05f,-30},
@@ -36,7 +36,7 @@ float tailParam(vec3 p){int i;tailAxis().nearest(p,i);return i/float(tailAxis().
 static float secR(int i,float th){auto&D=axd();float c=std::cos(th),s=std::sin(th),t=i/float(D.A.n-1);float a=0,b=.26f;for(int k=0;k<8;k++){}for(float r=.004f;r<.26f;r+=.006f)if(secSDF(D.S[i],t,c*r,s*r)>0){b=r;a=std::max(0.f,r-.006f);break;}for(int k=0;k<16;k++){float m=.5f*(a+b);(secSDF(D.S[i],t,c*m,s*m)>0?b:a)=m;}return .5f*(a+b);}
 static vec3 surfP(float ti,float th){auto&A=tailAxis();float x=clampf(ti,0,1)*(A.n-1);int i=std::min(A.n-2,(int)x);float f=x-i;auto P=[&](int j){float r=secR(j,th);return A.C[j]+A.U[j]*(r*std::cos(th))+A.V[j]*(r*std::sin(th));};return mix(P(i),P(i+1),f);}
 // where the sea's gift has arrived: 0 bare skin .. 1 fully scaled. The frontier runs higher along the tops and sides of the knees
-static float cover(float t,float th,vec3 p){float n=.030f*noise(p*19.f+vec3(4))+.018f*noise(p*47.f);return smooth(.235f,.375f,t+n+.022f*std::cos(th*2)-.012f*std::sin(th));}
+static float cover(float t,float th,vec3 p){float n=.030f*noise(p*19.f+vec3(4))+.018f*noise(p*47.f);return smooth(.285f,.445f,t+n+.022f*std::cos(th*2)-.012f*std::sin(th));}
 static Mesh scaleMesh(){return gridMesh(10,14,[](float u,float v){float x=u*2-1;float hw=.56f*std::pow(std::max(0.f,1-std::pow(v,2.9f)),.46f)*mix(.72f,1.f,smooth(0,.35f,v));hw=std::max(hw,.02f);float X=x*hw;float Z=1.30f*v-.25f+(-.10f*x*x*(1-v));float y=.015f+.135f*v-.030f*v*v-.27f*X*X;return vec3(X,y,Z);});}
 struct FinSpec{vec3 R,T,W;float len,notch,amax,bend,cup;int rays;float tb;uint32_t seed;};
 static void addFin(World&w,const FinSpec&f,int mFin,int mRay){Scene&S=w.s;const bool lo=gDetail<.8f;vec3 N=normalize(cross(f.W,f.T));Rng r(f.seed);float s1=r.f(0,50);

@@ -14,23 +14,23 @@ static vec3 clearSky(vec3 d){float el=std::asin(clampf(d.y,0,1));float g=std::ac
   float gh=std::sqrt(sqr(az*.62f)+sqr((el-std::asin(SUN_DIR.y))*1.15f));c+=lchL(.125f,74,4.2f)*std::exp(-gh/.052f)+lchL(.138f,58,.62f)*std::exp(-gh/.15f)+lchL(.10f,82,16.f)*std::exp(-g/.020f);
   return c;}
 struct Deck{float y0,y1,cov,den;vec3 sc;float rot;int oct;float seed,pat,puff;};
-static float cloudDens(const Deck&D,vec3 p){float h=(p.y-D.y0)/(D.y1-D.y0);if(h<0||h>1)return 0;float cr=std::cos(D.rot),sr=std::sin(D.rot);vec3 o(p.x*cr-p.z*sr,p.y,p.x*sr+p.z*cr);
+static float cloudDens(const Deck&D,vec3 p,float far=0){float h=(p.y-D.y0)/(D.y1-D.y0);if(h<0||h>1)return 0;float cr=std::cos(D.rot),sr=std::sin(D.rot);vec3 o(p.x*cr-p.z*sr,p.y,p.x*sr+p.z*cr);
   float patch=fbm(vec3(o.x*.6f,0,o.z)*.00009f+vec3(D.seed*2.3f),3);float cov=D.cov+D.pat*patch;if(cov<-.75f)return 0;
-  vec3 q=vec3(o.x*D.sc.x,p.y*D.sc.y,o.z*D.sc.z)+vec3(D.seed);vec3 w(fbm(q*.6f+vec3(3),2),0,fbm(q*.6f+vec3(8),2));float base=fbm(q+w*.8f,D.oct,.53f);
-  if(D.puff>0){Vor v=worley(q*1.35f+w*.5f,.9f);base=mix(base,.62f-1.35f*v.f1+.55f*base,D.puff);} // altocumulus: rounded cells in rows
+  vec3 q=vec3(o.x*D.sc.x,p.y*D.sc.y,o.z*D.sc.z)+vec3(D.seed);vec3 w(fbm(q*.6f+vec3(3),2),0,fbm(q*.6f+vec3(8),2));float base=fbm(q+w*.8f,std::max(2,D.oct-(int)(far*3.99f)),.53f)*(1-.25f*far);
+  if(D.puff>0){Vor v=worley(q*1.35f+w*.5f,.9f);base=mix(base,.62f-1.35f*v.f1+.55f*base,D.puff*(1-.85f*far));} // altocumulus: rounded cells in rows
   float top=smooth(0,.18f,h)*smooth(1,.35f,h);return sat((base+cov)*2.4f)*top*D.den;}
 // soft low bars over the horizon, a broken field of small puffs, high streaks of cirrus
 static const Deck DK[3]={{1300,1750,-.46f,.0046f,{.00020f,.0016f,.00060f},.10f,6,11.3f,.55f,0},{3300,3750,-.36f,.0040f,{.00105f,.0020f,.00150f},-.38f,5,4.7f,.85f,.80f},{8200,8800,-.34f,.00060f,{.00040f,.0010f,.00007f},.62f,6,27.1f,.55f,0}};
 static vec3 skyRay(vec3 d,uint32_t seed){vec3 c=clearSky(d);if(d.y<=.004f)return c;vec3 bg=c;float Tr=1;vec3 acc(0);float cg=dot(d,SUN_DIR);float ga=std::acos(clampf(cg,-1,1));float ph=.55f*(1-.36f)/std::pow(1+.36f-1.2f*cg,1.5f)+.30f+1.1f*std::exp(-ga/.12f);
-  for(const Deck&K:DK){const int N=20;float t0=K.y0/d.y,t1=K.y1/d.y;if(t0>150000)continue;t1=std::min(t1,t0+26000);float dt=(t1-t0)/N;float jt=u2f(hash32(seed+=77));for(int k=0;k<N&&Tr>.02f;k++){float t=t0+dt*(k+jt);vec3 p=d*t;float rho=cloudDens(K,p);if(rho<=1e-6f)continue;float a=1-std::exp(-rho*dt);
-      float od=0;for(int q=1;q<=4;q++)od+=cloudDens(K,p+vec3(SUN_DIR.x,.02f,SUN_DIR.z)*(110.f*q*q))*110.f*(2*q-1);float lit=.86f*std::exp(-od*.60f)+.14f*std::exp(-od*.12f);float h=(p.y-K.y0)/(K.y1-K.y0);
+  for(const Deck&K:DK){const int N=20;float t0=K.y0/d.y,t1=K.y1/d.y;if(t0>150000)continue;t1=std::min(t1,t0+26000);float dt=(t1-t0)/N;float jt=u2f(hash32(seed+=77));for(int k=0;k<N&&Tr>.02f;k++){float t=t0+dt*(k+jt);vec3 p=d*t;float df=smooth(16000,60000,t);float rho=cloudDens(K,p,df);if(rho<=1e-6f)continue;float a=1-std::exp(-rho*dt);
+      float od=0;for(int q=1;q<=4;q++)od+=cloudDens(K,p+vec3(SUN_DIR.x,.02f,SUN_DIR.z)*(110.f*q*q),df)*110.f*(2*q-1);float lit=.86f*std::exp(-od*.60f)+.14f*std::exp(-od*.12f);float h=(p.y-K.y0)/(K.y1-K.y0);
       float far=smooth(9000,95000,t);vec3 sunC=mix(lchL(.125f,56,1.05f),lchL(.120f,14,.72f),smooth(.10f,.75f,ga));vec3 amb=mix(lchL(.066f,290,.150f),lchL(.064f,318,.20f),1-h);
       vec3 e=sunC*(lit*ph*(1.20f-.45f*h))+amb;e=mix(e,bg*.95f,far*.80f);acc+=e*(a*Tr);Tr*=1-a;}}
   return bg*Tr+acc;}
-void buildSky(World&w){Scene&s=w.s;const bool lo=gDetail<.8f;const int W=lo?1024:2048,H=lo?320:640,WW=lo?1700:4200,WH=lo?520:1250;Mesh cache;std::string key="sky12";
+void buildSky(World&w){Scene&s=w.s;const bool lo=gDetail<.8f;const int W=lo?1024:2048,H=lo?320:640,WW=lo?1700:4200,WH=lo?520:1250;Mesh cache;std::string key="sky13";
   size_t n0=(size_t)W*H,n1=(size_t)WW*WH;if(!(loadCache(key,cache)&&cache.P.size()==n0+n1)){printf("bake sky...\n");fflush(stdout);cache=Mesh();cache.P.resize(n0+n1);
     pfor(H,[&](size_t j){for(int i=0;i<W;i++)cache.P[j*W+i]=skyRay(SkyMap::dir((i+.5f)/W,j/float(H-1)),hashc(i*7+1,j*13+5));});
-    pfor(WH,[&](size_t j){for(int i=0;i<WW;i++){float az=((i+.5f)/WW*2-1)*SkyMap::WA,el=j/float(WH-1)*SkyMap::WE;cache.P[n0+j*WW+i]=skyRay({std::sin(az)*std::cos(el),std::sin(el),-std::cos(az)*std::cos(el)},hashc(i*7+3,j*13+9));}});
+    pfor(WH,[&](size_t j){for(int i=0;i<WW;i++){vec3 c(0);const int A=lo?1:3;for(int k=0;k<A;k++){vec2 o=lo?vec2(.5f,0):vec2(fract(.5f+k*.7549f),fract(.5f+k*.5698f)-.5f);float az=((i+o.x)/WW*2-1)*SkyMap::WA,el=std::max(0.f,(j+o.y)/float(WH-1))*SkyMap::WE;c+=skyRay({std::sin(az)*std::cos(el),std::sin(el),-std::cos(az)*std::cos(el)},hashc(i*7+3+k*1013,j*13+9));}cache.P[n0+j*WW+i]=c/float(A);}});
     saveCache(key,cache);}
   s.sky.w=W;s.sky.h=H;s.sky.px.assign(cache.P.begin(),cache.P.begin()+n0);s.sky.ww=WW;s.sky.wh=WH;s.sky.win.assign(cache.P.begin()+n0,cache.P.end());
   s.sky.gain=getenv("SKY")?atof(getenv("SKY")):.45f;s.sky.build();

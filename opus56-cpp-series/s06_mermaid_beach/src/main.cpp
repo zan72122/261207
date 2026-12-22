@@ -22,9 +22,9 @@ static void lights(World&w,bool studio){Scene&s=w.s;vec3 hd=princess().eyeC[0]*.
   // SUN: low behind the sea
   s.sun.sinA=.010f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(.125f,58,E("SI",9.0f));
   // KEY on her: glow of the western cloud bank wrapped round from camera-left (soft, apricot), plus a small eye light
-  card({E("KX",-2.3f),E("KY",1.75f),E("KZ",2.1f)},{.25f,.62f,.05f},.95f,.75f,lightcol(E("KC",.014f),E("KH",72),E("KI",4.2f)),.6f);
+  card({E("KX",-2.3f),E("KY",1.75f),E("KZ",2.1f)},{.25f,.62f,.05f},.95f,.75f,lightcol(E("KC",.014f),E("KH",72),E("KI",7.5f)),.6f);
   // FILL from the lavender eastern sky, camera right
-  if(E("FI",1.9f)>0)card({E("FX",2.6f),1.5f,2.4f},{.35f,.62f,.05f},1.1f,.9f,lightcol(.045f,295,E("FI",1.9f)),.8f);
+  if(E("FI",2.8f)>0)card({E("FX",2.6f),1.5f,2.4f},{.35f,.62f,.05f},1.1f,.9f,lightcol(.045f,295,E("FI",2.8f)),.8f);
   // RIM from behind left / right: stretches the sun's glow along hair, shoulder and cheek
   card({-1.9f,1.25f,-1.7f},{.33f,.72f,.0f},.95f,1.0f,lightcol(.110f,58,E("RI",3.2f)),.5f);
   card({2.1f,1.7f,-1.6f},{.45f,.70f,.0f},.95f,1.0f,lightcol(.085f,28,E("RR",1.8f)),.5f);
