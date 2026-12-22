@@ -4,11 +4,11 @@ import { mat } from './common.js';
 import { O } from './color.js';
 export const ICE = /* glsl */`
 uniform sampler2D uRefr,uBack,uRefD;uniform mat4 uVP;uniform float uPass;uniform vec2 uRes;
-const vec3 SNOWW=${O(.965, .016, 250)},ICEW=${O(.93, .040, 205)},DEEP=${O(.74, .105, 205)};
+const vec3 SNOWW=${O(.965, .016, 250)},ICEW=${O(.93, .034, 216)},DEEP=${O(.76, .082, 220)};
 float gSp=0.; // 隣の画素との屈折方向のずれ（大きいほど背景をぼかして読み、粒荒れを防ぐ）
 vec3 bgAt(vec3 q,vec3 d,float rough){vec3 lo=vec3(-5.4,-.05,-7.3),hi=vec3(6.1,6.4,9.5);vec3 t=max((hi-q)/d,(lo-q)/d);float k=min(t.x,min(t.y,t.z));vec3 h=q+d*max(k,0.);vec3 e=envR(q,d,max(rough,min(gSp*.30,.40)));if(uPass<.5)return e;vec4 c=uVP*vec4(h,1.);if(c.w<.1)return e;vec2 u=c.xy/c.w*.5+.5;vec2 ed=smoothstep(vec2(-.02),vec2(.05),u)*smoothstep(vec2(-.02),vec2(.05),1.-u);float w=ed.x*ed.y;if(w<=0.)return e;float zb=texture(uRefD,clamp(u,0.,1.)).r;float lb=.1*60./(60.-zb*59.9);vec4 cq=uVP*vec4(q,1.);w*=smoothstep(cq.w-.25,cq.w+.1,lb);float px=gSp*max(k,0.)/c.w*uRes.y*.8;return mix(e,textureLod(uRefr,clamp(u,.002,.998),clamp(max(.6+rough*5.,log2(max(px,1.))-1.7),0.,6.5)).rgb,w);}
 // 内部: ひび(薄い膜)・気泡・白濁を屈折光線に沿って数点で見る（奥行きの視差が出る）
-vec3 inner(vec3 p,vec3 d,float th){float cr=0.,bu=0.,cl=0.;float j=hash1(gl_FragCoord.xy)*.18;for(int i=0;i<5;i++){float s=th*(float(i)+.3+j)/5.3;vec3 q=p+d*s;vec4 a=n3(q*1.15+.3),b=n3(q*vec3(3.1,2.1,3.1));float r=abs(a.x-.5+(b.y-.5)*.12);cr+=smoothstep(.010,.0,r)*smoothstep(.52,.70,a.y)*exp(-s*1.2);bu+=smoothstep(.35,.95,n3(q*3.6).w)*smoothstep(.45,.7,a.y);cl+=smoothstep(.50,.80,a.y*.65+b.x*.35);}return vec3(cr*.5,bu*.4,cl/5.);}
+vec3 inner(vec3 p,vec3 d,float th){float cr=0.,bu=0.,cl=0.;float j=hash1(gl_FragCoord.xy)*.18;for(int i=0;i<5;i++){float s=th*(float(i)+.3+j)/5.3;vec3 q=p+d*s;vec4 a=n3(q*1.15+.3),b=n3(q*vec3(3.1,2.1,3.1));float r=a.x-.5+(b.y-.5)*.05;cr+=smoothstep(.075,.0,r)*smoothstep(-.005,.004,r)*(.25+.75*smoothstep(.35,.75,b.z))*smoothstep(.54,.72,a.y)*exp(-s*1.2)*.42;bu+=smoothstep(.35,.95,n3(q*3.6).w)*smoothstep(.45,.7,a.y);cl+=smoothstep(.50,.80,a.y*.65+b.x*.35);}return vec3(cr*.5,bu*.4,cl/5.);}
 struct IceI{vec3 p,n,v;float th;vec3 nb;float frost,melt,ao;vec3 E;float milk,dens,snowy;};
 vec3 shadeIce(IceI s){
  vec3 w=(n3(s.p*1.45).xyz-.5)*mix(.16,.10,s.melt)+(n3(s.p*4.6+.4).xyz-.5)*mix(.10,.02,s.melt);vec3 N=normalize(s.n+w);if(dot(N,s.v)<.02)N=normalize(N+s.v*(.03-dot(N,s.v)));
@@ -17,7 +17,7 @@ vec3 shadeIce(IceI s){
  float ci=max(dot(t,nb),0.),kk=1.-1.7161*(1.-ci*ci);float tir=smoothstep(.16,-.10,kk);vec3 t2=normalize(mix(1.31*t+(sqrt(max(kk,.02))-1.31*ci)*nb,reflect(t,-nb)*vec3(1.,.8,1.),tir));t2=normalize(mix(normalize(-s.v+(t+s.v)*.35),t2,smoothstep(.02,.16,s.th)));float path=th*(1.+.9*tir);{vec3 a=dFdx(t2),b=dFdy(t2);gSp=min(length(a)+length(b),2.);}
  vec3 bg=bgAt(q,t2,rough*.8);
  vec3 sl=sunLight(s.p,6.);vec3 amb=s.E;vec3 inn=inner(s.p,t,min(th,.7));
- vec3 ext=exp(-path*s.dens*vec3(2.5,.56,.44));
+ vec3 ext=exp(-path*s.dens*vec3(2.1,.63,.42));
  float sc=1.-exp(-path*(.55+2.4*s.milk+3.2*inn.z*(.35+s.milk)));sc=max(sc,.14+.16*s.melt);sc=sat(sc+inn.x*.34+inn.y*.16);
  // 内部散乱光: 環境光＋朝日の透過（逆光側ほど内側から光る）
  float ph=.35+1.5*pow(sat(dot(-s.v,uSun)*.5+.5),2.);vec3 glow=(amb*1.18+sl*.42*ph)*mix(DEEP,ICEW,sat(.25+s.milk+inn.x+inn.y));
@@ -31,8 +31,8 @@ vec3 shadeIce(IceI s){
 `;
 export const ICEVS = `in vec4 aL;in float aFrost;out vec3 vP,vN;out vec4 vL;out float vF;void main(){vP=position;vN=normal;vL=vec4(aL.rgb*aL.rgb,aL.a*aL.a);vF=aFrost;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
 export function buildStaticIce(pk) {
-  const mk = (th, milk, nbk, dens, crack) => mat({ vs: `in vec4 aL;out vec3 vP,vN;out vec4 vL;void main(){vP=position;vN=normal;vL=vec4(aL.rgb*aL.rgb,aL.a*aL.a);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
-    fs: ICE + /* glsl */`in vec3 vP,vN;in vec4 vL;float pbox(vec3 p,vec3 d,out vec3 nb){vec3 c=vec3(sign(p.x)*2.98,p.y,-4.75),q=p-c,h=vec3(.36,.9,.36),k=(sign(d)*h-q)/(d+sign(d)*1e-4);float t=min(k.x,min(k.y,k.z));nb=t==k.x?vec3(sign(d.x),0.,0.):t==k.z?vec3(0.,0.,sign(d.z)):vec3(0.,sign(d.y),0.);return max(t,.02);}
+  const mk = (th, milk, nbk, dens, crack, E) => mat({ vs: `in vec4 aL;${E ? 'in float aE;' : ''}out float vE;out vec3 vP,vN;out vec4 vL;void main(){vE=${E ? 'aE*2.-1.' : '0.'};vP=position;vN=normal;vL=vec4(aL.rgb*aL.rgb,aL.a*aL.a);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+    fs: ICE + /* glsl */`in vec3 vP,vN;in float vE;in vec4 vL;float pbox(vec3 p,vec3 d,out vec3 nb){vec3 c=vec3(sign(p.x)*2.98,p.y,-4.75),q=p-c,h=vec3(.36,.9,.36),k=(sign(d)*h-q)/(d+sign(d)*1e-4);float t=min(k.x,min(k.y,k.z));nb=t==k.x?vec3(sign(d.x),0.,0.):t==k.z?vec3(0.,0.,sign(d.z)):vec3(0.,sign(d.y),0.);return max(t,.02);}
 void main(){IceI s;s.p=vP;s.n=normalize(vN);s.v=normalize(cameraPosition-vP);s.nb=vec3(0.);s.th=${th};if(dot(s.nb,s.nb)<.1)s.nb=${nbk};s.dens=${dens};
  // 縦に垂れて凍った水の跡（原画の角柱）: 細い筋の凹凸と、にじんだ白濁
  vec3 q=vec3(vP.x*9.,vP.y*.55,vP.z*9.);float d0=n3(q).x,d1=n3(q+vec3(.06,0.,0.)).x,d2=n3(q+vec3(0.,0.,.06)).x;float side=1.-smoothstep(.5,.9,abs(s.n.y));s.n=normalize(s.n+vec3(d0-d1,0.,d0-d2)*.55*side);
@@ -40,8 +40,10 @@ void main(){IceI s;s.p=vP;s.n=normalize(vN);s.v=normalize(cameraPosition-vP);s.n
  vec3 tr=refract(-s.v,normalize(vN),.763);float ck=0.,hal=0.,bb=0.;for(int i=0;i<4;i++){vec3 k=vP+tr*(.015+.075*float(i));float sg=sign(k.x);vec3 w=vec3(n3(k*.35).x,n3(k*.35).y,n3(k*.35).z)-.5;float f=dot(k-vec3(sg*2.98,1.55,-4.75),normalize(vec3(.62,.70*sg,.35)))+w.x*.34+(n3(k*2.6).y-.5)*.018;float f2=dot(k-vec3(sg*2.98,3.3,-4.75),normalize(vec3(-.55,.62,.45*sg)))+w.y*.30+(n3(k*3.1).x-.5)*.018;f=abs(f)<abs(f2)?f:f2;float gate=smoothstep(.36,.58,n3(k*.33+.6).y);float wd=1.-.18*float(i);ck+=smoothstep(.006,.001,abs(f))*gate*wd;hal+=smoothstep(.10,.0,f)*smoothstep(-.006,.002,f)*gate*wd*(.4+n3(k*4.).z);bb+=smoothstep(.55,.95,n3(k*2.3).w)*smoothstep(.45,.62,n3(k*.7+.3).x)*wd;}
  float lay=smoothstep(.35,.70,n3(vec3(vP.x*.35,vP.y*.62,vP.z*.35)+.4).x);
  s.frost=sat(smoothstep(.40,.95,(1.-vL.a)*.9+hz*.4-.15)*.30+st*.10*side+${crack}*(ck*.55+hal*.16+bb*.16)+smoothstep(.25,.0,vP.y)*.55*(.4+hz));
- s.melt=.0;s.ao=mix(1.,vL.a,.7);s.E=vL.rgb;s.snowy=0.;s.milk=(${milk})*mix(.55,1.45,lay)+.10*st+.16*smoothstep(.25,.9,hz);oC=vec4(shadeIce(s),1.);}` });
-  const g = new T.Group(); const a = new T.Mesh(pk.geo('arcade', { l: 'aL' }), mk('.16', '.05', 'normalize(-s.n+s.v*-.6+vec3(0.,.1,0.))', '.62', '.35')), b = new T.Mesh(pk.geo('pillars', { l: 'aL' }), mk('pbox(vP,refract(-s.v,s.n,.763),s.nb)', '.19', 'normalize(-s.n)', '.80', '1.'));
+ s.melt=.0;s.ao=mix(1.,vL.a,.7);s.E=vL.rgb;s.snowy=0.;s.milk=(${milk})*mix(.55,1.45,lay)+.10*st+.16*smoothstep(.25,.9,hz);
+ ${E ? 'float eg=smoothstep(.10,.60,vE),cc=smoothstep(.06,.50,-vE);' : 'vec3 bq=abs(vP-vec3(sign(vP.x)*2.98,0.,-4.75));float eg=smoothstep(.318,.352,min(bq.x,bq.z)),cc=0.;'}eg*=.35+.65*smoothstep(.30,.65,n3(vP*vec3(2.3,1.1,2.3)+.2).x); // 角: 削られて白く曇り、光を拾う。太さは場所でばらつく
+ s.frost=sat(s.frost+eg*.40);s.milk=mix(s.milk,s.milk*.6,cc);vec3 c=shadeIce(s);c*=1.+.20*eg-.18*cc;oC=vec4(c,1.);}` });
+  const g = new T.Group(); const a = new T.Mesh(pk.geo('arcade', { l: 'aL', e: 'aE' }), mk('.16', '.05', 'normalize(-s.n+s.v*-.6+vec3(0.,.1,0.))', '.62', '.35', 1)), b = new T.Mesh(pk.geo('pillars', { l: 'aL' }), mk('pbox(vP,refract(-s.v,s.n,.763),s.nb)', '.19', 'normalize(-s.n)', '.80', '1.'));
   a.frustumCulled = b.frustumCulled = false; g.add(a, b); return g;
 }
 export const backMat = () => mat({ side: T.BackSide, vs: `out vec3 vN;out float vD;void main(){vN=normal;vec4 m=viewMatrix*vec4(position,1.);vD=-m.z;gl_Position=projectionMatrix*m;}`, fs: `in vec3 vN;in float vD;void main(){oC=vec4(normalize(vN),vD);}` });

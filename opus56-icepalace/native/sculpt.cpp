@@ -76,7 +76,7 @@ int main(int argc,char**argv){float q=argc>1?atof(argv[1]):1.f;std::string only=
   {std::vector<std::vector<int>> n2(N);for(size_t i=0;i<N;i++)for(int q:nb[i]){n2[i].push_back(q);n2[q].push_back(i);}typedef std::pair<float,int> PI2;std::priority_queue<PI2,std::vector<PI2>,std::greater<PI2>> Q;for(size_t i=0;i<N;i++)if(m.p[i].y<BT){ds[i]=0;pa[i]=i;Q.push({0,(int)i});}while(!Q.empty()){auto [d,i]=Q.top();Q.pop();if(d>ds[i])continue;for(int q:n2[i]){float e=d+len(m.p[q]-m.p[i]);if(e<ds[q]){ds[q]=e;pa[q]=i;Q.push({e,q});}}}}
   std::vector<int> go(N);for(size_t i=0;i<N;i++){int g=i,k=0;if(pa[i]>=0)while(m.p[g].y>=BT&&Db[g]<TH&&k++<600)g=pa[g];go[i]=g;}
   std::vector<float> ey(N,0);
-  std::vector<V3> C(N);for(size_t i=0;i<N;i++){int g=go[i];C[i]=m.p[g]-m.n[g]*D[g];if(m.p[i].y>=BT&&TH<1)C[i].y=std::min(C[i].y,BT-.05f);} // 像の芯は台の上へ沈む（膜を残さない）
+  std::vector<V3> C(N);for(size_t i=0;i<N;i++){int g=go[i];C[i]=m.p[g]-m.n[g]*D[g];} // 像の芯は実行時に台の下へ沈める（sim.cpp の floorY）
   for(int it=0;it<its(90);it++){auto z=C;for(size_t i=0;i<N;i++){V3 s=C[i];for(int q:nb[i])s+=C[q];z[i]=s/(nb[i].size()+1.f);}C=z;}
   {std::vector<V3> a=m.p,b=m.n;for(int it=0;it<4;it++){const float kf=it&1?-.52f:.50f;auto z=a;auto y=b;parallel(N,[&](int i){V3 s,t;for(int q:nb[i]){s+=a[q];t+=b[q];}if(nb[i].size()){z[i]=a[i]+(s/nb[i].size()-a[i])*kf;y[i]=norm(b[i]+t*.5f/nb[i].size());}},2048);a=z;b=y;}m.p=a;m.n=b;} // 格子の細かいざらつきを取る
   // 間引き: 値はすべて細かい網目で求めてから、平らな所の頂点だけ減らす（残した頂点の値はそのまま）
