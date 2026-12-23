@@ -1,18 +1,18 @@
 # R2_west/B — the terraced town. Contour streets (rings) around the hill CX,CZ; every ring street keeps the natural height under it, but at
 # least 2.4 m and at most 6.5 m above the ring outside of it, so the terraces read as steps from the palace.
-const CX = -98   const CZ = -166   const RX = 48   const RZ = 41   const STEP = 8.2   const TOP = 35.5   const GRAND = 31
+const CX = -98   const CZ = -166   const RX = 48   const RZ = 41   const STEP = 8.2   const TOP = 33.5   const GRAND = 31
 
 rule RingPts(k=0, ins=0, a0=0, a1=352.5, raw=0) {                    # emits the points of ring k, moved uphill by ins metres
   for a=a0..a1 step 7.5 { wb=1+.045*sin(3*a+40)+.03*sin(5*a+10)  fx=(sin(a)<0?.90:.95)
     x0=CX+(RX-STEP*k)*wb*sin(a)*fx  z0=CZ+(RZ-STEP*k)*wb*cos(a)
     y=0 if raw { for j=-1..k { rx=(RX-STEP*j)*wb rz=(RZ-STEP*j)*wb  e=0
           for q=-1..1 { for s=-1..1 { e=e+H(CX+(rx+q*3)*sin(a+s*9)*fx, CZ+(rz+q*3)*cos(a+s*9))/9 } }
-          y=j<0 ? e : clamp(e,y+2.4,y+6.5) } y=min(y,TOP-2.6*(3-k)) } else { y=H(x0,z0) }
+          y=j<0 ? e : clamp(e,y+2.4,y+6.5) } y=min(y,TOP-2.6*(3-k)) if k==2 { y=max(y,TOP-7) } } else { y=H(x0,z0) }
     p(CX+(RX-STEP*k-ins)*wb*sin(a)*fx, y, CZ+(RZ-STEP*k-ins)*wb*cos(a)) } }
 rule RingT(k, a0=0, a1=352.5, cl=1) { path Q(closed=cl) { RingPts(k,3.4,a0,a1,1) } path R(closed=cl) { RingPts(k,0,a0,a1,1) }
   terrain_road("Q",w=3.0,blend=1.4,paint=.45) terrain_road("R",w=1.7,blend=.8,paint=1) }
 rule Terraces { RingT(-1,-52,34,0) RingT(0) RingT(1) RingT(2)
-  [ at(CX,TOP,CZ) terrain_rect(w=30,d=20,blend=4,paint=.7) terrain_flat(r=14,blend=3,paint=.7) ] path P3(closed=1) { for a=0..345 step 15 { p(CX+20*sin(a),TOP,CZ+15*cos(a)) } } terrain_road("P3",w=3.2,blend=1.2,paint=.7)
+  [ at(CX,TOP,CZ) terrain_rect(w=30,d=20,blend=4,paint=.7) terrain_flat(r=14,blend=3,paint=.7) ] path P3(closed=1) { for a=0..345 step 15 { p(CX+20*sin(a),TOP,CZ+15*cos(a)) } } terrain_road("P3",w=1.5,blend=.6,paint=.7)
   StreetsT() PortTerraces() ForestTerraces() }
 
 # stairs: angle of flight e at ring k. Flight 0 is the grand stair on the axis toward the palace.

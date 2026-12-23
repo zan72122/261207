@@ -80,4 +80,4 @@ rule Cover { zone("R1_east/A")
     scatter(n=420,min=1.4,clump=.5,cf=.1,top=9,where=1-road(px,pz)) { ground(-.12,.6) tintrnd(.05,.012,14) rock(r=.5,var=irnd(0,5),s=rnd(.4,1.9),mat=pick("rock_violet","rock_rose","rock_violet")) }
     scatter(n=15000,min=.13,clump=.93,cf=.13,top=9,where=1-road(px,pz)) { scale(rnd(.6,1.25)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_lilac","e1_grass_aqua","seagrass")) }
     scatter(n=2800,min=.15,top=9,smax=24,where=1-.7*road(px,pz)) { Shellbit(rnd(.7,1.4)) }
-    scatter(n=26,min=6,top=12,where=(1-road(px,pz))*(px>44||pz>4)) { ground(-.25) scale(rnd(.5,.95)) Knoll(irnd(0,2)) } ] }
+    scatter(n=26,min=6,top=12,where=(1-road(px,pz))*(px>44||pz>4)) { ground(-.25) scale(rnd(.5,.95)) Knoll(irnd(0,1)) } ] }
