@@ -4,7 +4,7 @@ rule Plinth(r=4, d=5, w="e2_ashlar", top="limestone_lilac") {            # terra
   lathe(n=48,mat=top) { p(r*.98,.08) p(r*1.08,.12) p(r*1.09,.24) p(r*1.05,.32) p(.01,.33) } }
 rule DoorLamp(hue=70) { cyl(r=.13,h=.12,mat="limestone") column(h=1.9,r=.05,style=1,cap=1) move(0,1.9,0) lantern(h=.46,style=1,hue=hue,power=3.4) }
 rule DoorGlow(hue=1) { cyl(r=.13,h=.12,mat="limestone") column(h=1.7,r=.05,style=1,cap=1) move(0,1.7,0) lantern(h=.42,style=1,hue=sel(hue,70,70,190),power=0) }
-rule FrontSteps(w=1.8, n=2) { move(0,-1.28,(n+7)*.34) steps(w=w,n=n+8,rise=.16,run=.34,mat="limestone",mat_tread="pearl_white") }
+rule FrontSteps(w=1.8, n=2) { move(0,-1.28,(n+7)*.34) steps(w=w,n=n+8,rise=.16,run=.34,mat="limestone",mat_tread="pearl_white") for q=0..2 { [ move(0,.13+.48*q-3.6,-.51-1.02*q) box(w=w*.94,h=3.6,d=1.02,b=.03,mat="e2_ashlar") ] } }   # solid masonry under the flight: it stays a stair on steep ground
 rule Pots(r=4, n=4, a0=100, a1=260) { ring(n=n,r=r,a0=a0,a1=a1) { choose { 2: urn(h=.8) 1: { cyl(r=.35,h=.45,r2=.45,mat="e2_clay") move(0,.4,0) seagrass(h=.9,var=1,mat=pick("seagrass","weed_violet")) } 1: { cyl(r=.32,h=.4,r2=.42,mat="pearl_lilac") move(0,.38,0) lettuce(r=.42,var=1,mat="coral_magenta") } } } }
 rule Pennant(h=3, c="cloth_lilac") { cyl(r=.04,h=h,r2=.025,n=8,mat="gold") move(0,h,0) ball(r=.09,mat="pearl_white") move(0,-.12,.02) move(.42,0,0) banner(w=.7,h=1.5,mat=c) }
 # --- kind table: 0-1 auger, 2-3 whelk, 4-5 wentletrap, 6-7 top shell, 8-9 moon snail, 10-11 nautilus, 12-13 ammonite, 14-15 scallop, 16-17 urchin

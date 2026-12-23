@@ -39,7 +39,7 @@ rule Terraces {
   at(0,YB,ZB) terrain_flat(r=12.5,blend=2.6)
   at(0,YC+1.5,-69.9) terrain_rect(w=30,d=6.6,blend=1.6)                                 # bank below the near quay wall
   at(0,0,0) path CH { p(-44,YC+3.6,-85) p(-30,YC+.9,-83.2) p(-14,YC,-81.8) p(0,YC,-81) p(14,YC,-81.8) p(30,YC+.9,-83.8) p(46,YC+3.6,-86.5) } terrain_road("CH",w=6.4,blend=4.4,paint=.6)
-  at(0,YC+.25,-87.6) terrain_rect(w=35,d=5.2,blend=1.4)                                 # foot of the far quay wall
+  at(0,YC-.02,-87.6) terrain_rect(w=35,d=5.2,blend=1.4)                                 # foot of the far quay wall
   at(0,YQ,-63.7) terrain_rect(w=26,d=4.6,blend=.7)
   at(0,YF,-93.4) terrain_rect(w=35,d=4.4,blend=.7) }
 

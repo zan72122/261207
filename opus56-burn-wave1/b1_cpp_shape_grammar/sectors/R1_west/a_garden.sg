@@ -106,8 +106,8 @@ rule RippleBeds { [ at(CX,-.30,CZ)
     along R1(step=5.2,x=0) { if i>0 { [ move(.75,0,0) Post(2.6,60,6) tag("small","貝の灯柱") ] } }
   ] }
 # ---------- the nursery south of the parterre: where the bedding corals are raised ----------
-rule Nursery { [ at(-27,.77,8)
-    for r=0..2 { [ move(0,0,-2.2+2.2*r) box(w=14.6,h=.34,d=1.25,b=.04,mat="limestone_pink") move(0,.30,0) box(w=14.2,h=.08,d=.95,mat="w1_soil") for q=0..59 { [ move(rnd(-6.9,6.9),.08,rnd(-.4,.4)) roty(rnd(0,360)) Tiny() ] } for q=0..20 { [ move(-6.8+.68*q,.07,rnd(-.1,.1)) if chance(.9) { Plant(sel(floor(q/7)+r,1,5,6,2,0),.36+.05*floor(q/3),irnd(0,3)) } ] } if r==1 { for q=0..2 { [ move(-4.8+4.8*q,.08,0) CoolFrame() tag("small","苗の硝子鉢") ] } } ] }
+rule Nursery { [ at(-27,.77,8) [ move(0,-.05,0) box(w=17.6,h=.08,d=7.4,b=.02,mat="w1_path") ] for q=-1..1 step 2 { [ move(0,-.05,q*3.75) box(w=17.6,h=.16,d=.22,mat="limestone") ] }
+    for r=0..2 { [ move(0,0,-2.2+2.2*r) box(w=14.6,h=.34,d=1.25,b=.04,mat="limestone_pink") move(0,.30,0) box(w=14.2,h=.08,d=.95,mat="w1_soil") for q=0..99 { [ move(rnd(-6.9,6.9),.08,rnd(-.4,.4)) roty(rnd(0,360)) Tiny() ] } for q=0..20 { [ move(-6.8+.68*q,.07,rnd(-.1,.1)) if chance(.9) { Plant(sel(floor(q/7)+r,1,5,6,2,0),.50+.05*floor(q/3),irnd(0,3)) } ] } if r==1 { for q=0..2 { [ move(-4.8+4.8*q,.08,0) CoolFrame() tag("small","苗の硝子鉢") ] } } ] }
     # shade tunnel: hoops with a thin cloth over half of it
     for q=0..6 { [ move(-6.6+2.2*q,0,0) sweep(r=.055,mat="pearl_gold") { arcpt(3.35,-90,90,.0,2) } path HP { for u=0..12 { p(0,3.1*sin(u*15)+.0,-3.35*cos(u*15)) } } sweep HP(r=.06,mat="pearl_pink") ] } tag("mid","苗床のトンネル")
     for q=-1..1 { sweep(r=.03,mat="rope") { p(-6.6,3.1*sin(90+q*38),-3.35*cos(90+q*38)) p(6.6,3.1*sin(90+q*38),-3.35*cos(90+q*38)) } }

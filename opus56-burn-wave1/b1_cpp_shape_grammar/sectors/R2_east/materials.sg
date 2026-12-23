@@ -24,3 +24,4 @@ material e2_coralC like coral_yellow { base=oklch(.66,.120,75) base2=oklch(.89,.
 material e2_coralD like coral_magenta { base=oklch(.61,.130,338) base2=oklch(.86,.070,335) }
 material e2_coralE like coral_blue { base=oklch(.60,.100,262) base2=oklch(.84,.065,240) }
 material e2_coralF like coral_green { base=oklch(.63,.090,165) base2=oklch(.88,.075,150) }
+material e2_rut like e2_pave { base=oklch(.60,.040,300) base2=oklch(.52,.045,290) }

@@ -7,7 +7,7 @@ rule StreetKit(mode, w=1.6, lamp=9, hue=70) {                        # works on 
   if mode==0 { terrain_road("R",w=w+.1,blend=2.4,paint=1) }
   if mode==1 { along R(step=1.2) { ground(0,.9) Slab(irnd(0,5),w*2-.5) }
     if lamp>0 { along R(step=lamp,start=3,end=3) { tag("small","街灯") sg=1-2*mod(i,2) move(sg*(w+.25),0,0) ground() roty(-90*sg) StreetLamp(i,hue) } } } }
-rule Ruts { along R(step=.7) { ground(.075,.9) bake("Rut") { for q=-1..1 step 2 { [ move(q*.62,0,0) box(w=.13,h=.02,d=.74,b=.0,mat="limestone_dark") ] } } } tag("trace","荷車の轍") }
+rule Ruts { along R(step=.7) { ground(.075,.9) bake("Rut") { for q=-1..1 step 2 { [ move(q*.62,0,0) box(w=.13,h=.02,d=.74,b=.0,mat="e2_rut") ] } } } tag("trace","荷車の轍") }
 rule GarlandsOn(mode) { if mode==1 { StreetGarlands() } }
 rule StreetLamp(i=0, hue=70) { bake("SLamp"+mod(i,3)+"_"+hue) { m=mod(i,3)
     cyl(r=.26,h=.2,r2=.2,mat="limestone") move(0,.2,0) column(h=2.7,r=.075,style=1,cap=1,mat="pearl_lilac") move(0,2.7,0)

@@ -197,7 +197,7 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
   auto finish=[&](bool last){std::vector<vec3> c(w*h),a(w*h),n(w*h),d;for(int i=0;i<w*h;i++){float k=1/std::max(1.f,cnt[i]);c[i]=sum[i]*k;a[i]=alb[i]*k;n[i]=nrm[i]*k;}
     if(o.denoise)denoiseImg(w,h,c,a,n,d,true);else d=c;float keep=o.denoise?.06f:0;for(int i=0;i<w*h;i++){vec3 q=c[i];float m=maxc(q),md=maxc(d[i]);if(m>2*md+.05f)q=q*((2*md+.05f)/m);d[i]=mix(d[i],q,keep);}
     writeRaw(o.out+".raw",w,h,d);writeRaw(o.out+".alb.raw",w,h,a);writeRaw(o.out+".nrm.raw",w,h,n);postProcess(o.out,C.exposure,o.bloom,o.out+".png");};
-  double lastSave=el();int s=0;for(;s<o.spp;s++){std::atomic<int> act{0};
+  double lastSave=el();const double tb=lastSave;int s=0;for(;s<o.spp;s++){std::atomic<int> act{0};
     pfor(tx*ty,[&](size_t ti){int tX=ti%tx,tY=ti/tx;if(o.adaptive>0&&s>=24&&terr[ti]<o.adaptive)return;act++;
       for(int y=tY*T;y<std::min(h,(tY+1)*T);y++)for(int x=tX*T;x<std::min(w,(tX+1)*T);x++){int px=x+x0,py=y+y0;Sampler sm(px,py,s,1);vec2 u=sm.d2(),l=sm.d2();
         auto tent=[](float v){return v<.5f?std::sqrt(2*v)-1:1-std::sqrt(2-2*v);};float fx=(px+.5f+tent(u.x)*.95f)/W*2-1,fy=1-(py+.5f+tent(u.y)*.95f)/H*2;vec3 d=normalize(fw+rt*(fx*th*W/H)+up*(fy*th));vec3 org=C.pos;
@@ -207,5 +207,5 @@ void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
     });
     double t=el();if(s==0||s==3||(s%32)==31){printf("spp %d  %.1fs  active %d/%d\n",s+1,t,(int)act,tx*ty);fflush(stdout);}
     if(t-lastSave>240&&s+1<o.spp){lastSave=t;finish(false);}
-    if((o.timeLimit>0&&t>o.timeLimit)||act==0)break;}
-  finish(true);printf("done %dx%d %d spp %.1fs\n",w,h,s,el());}
+    if((o.timeLimit>0&&t-tb>o.timeLimit)||act==0)break;}
+  finish(true);printf("done %dx%d %d spp %.1fs\n",w,h,std::min(s+1,o.spp),el());}
