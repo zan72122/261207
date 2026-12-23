@@ -1,8 +1,10 @@
 # R3_buffer — the outer ring (may be dropped at the deadline): banks of the blue channel, reef skirts, seamount hamlets, high-water life
-rule BigReef(k0=1) { scale(k0*rnd(.7,1.5)) tintrnd(.04,.015,10) choose { 6: Bommie(irnd(0,5)) 2: rock(r=2.0,var=irnd(0,7),mat=pick("rock_rose","rock_violet","rock")) 1: [ scale(1.7) Plates(irnd(0,2),pick("coral_teal","coral_bone","coral_pink")) ] 1: [ scale(3.6) staghorn(h=1,var=irnd(0,5),mat=pick("coral_pink","coral_bone","coral_orange")) ] 1: [ scale(3.4) fan(h=1.1,var=irnd(0,4),mat=pick("coral_purple","coral_red","coral_magenta")) ] } }
+rule BigReef(k0=1) { scale(k0*rnd(.7,1.5)) tintrnd(.04,.015,10) choose { 6: FBommie(1) 2: rock(r=2.0,var=irnd(0,7),mat=pick("rock_rose","rock_violet","rock")) 1: [ scale(1.7) Plates(irnd(0,2),pick("coral_teal","coral_bone","coral_pink")) ] 1: [ scale(3.6) staghorn(h=1,var=irnd(0,5),mat=pick("coral_pink","coral_bone","coral_orange")) ] 1: [ scale(3.4) fan(h=1.1,var=irnd(0,4),mat=pick("coral_purple","coral_red","coral_magenta")) ] } }
+material lane_rose like limestone_block { base=oklch(.80,.055,25) base2=oklch(.73,.060,5) pattern="brick" scale=1.3 }
+material lane_aqua like limestone_block { base=oklch(.82,.045,195) base2=oklch(.76,.050,215) pattern="brick" scale=1.3 }
 rule HamletStreets { # a paved ring round the tower, three lanes that leave between the houses, lamps, jars, benches, a pearl well
-  path Q(closed=1,drape=2) { for q=0..23 { p(6.6*cos(q*15),.10,6.6*sin(q*15)) } } sweep Q(profile="deck",w=3.6,h=.22,mat="limestone",step=.8) sweep Q(profile="square",w=.24,h=.30,xoff=1.85,mat="marble_white",step=.8) sweep Q(profile="square",w=.24,h=.30,xoff=-1.85,mat="marble_white",step=.8)
-  for k=0..2 { a=k*120+20 path L(drape=2) { for q=0..8 { p((8+q*2.6)*cos(a+7*sin(q*50)),.08,(8+q*2.6)*sin(a+7*sin(q*50))) } } sweep L(profile="deck",w=2.2,h=.18,mat="limestone",step=.8) along L(step=5.2,start=2.6) { for e=-1..1 step 2 { [ move(e*1.5,0,0) if mod(i+e,3)==0 { Post(2.6,70,3) tag("small","hamlet lamp") } else { if mod(i,2)==0 { urn(h=.75) } else { scale(.9) Coral(.8) } tag("small","hamlet jar and coral") } ] } } }
+  path Q(closed=1,drape=2) { for q=0..23 { p(6.6*cos(q*15),.10,6.6*sin(q*15)) } } sweep Q(profile="deck",w=3.6,h=.22,mat="lane_rose",step=.8) sweep Q(profile="square",w=.24,h=.30,xoff=1.85,mat="marble_white",step=.8) sweep Q(profile="square",w=.24,h=.30,xoff=-1.85,mat="marble_white",step=.8)
+  for k=0..2 { a=k*120+20 path L(drape=2) { for q=0..8 { p((8+q*2.6)*cos(a+7*sin(q*50)),.08,(8+q*2.6)*sin(a+7*sin(q*50))) } } sweep L(profile="deck",w=2.2,h=.18,mat="lane_rose",step=.8) along L(step=5.2,start=2.6) { for e=-1..1 step 2 { [ move(e*1.5,0,0) if mod(i+e,3)==0 { Post(2.6,70,3) tag("small","hamlet lamp") } else { if mod(i,2)==0 { urn(h=.75) } else { scale(.9) Coral(.8) } tag("small","hamlet jar and coral") } ] } } }
   along Q(step=3.4) { [ move(2.25,0,0) if mod(i,3)==0 { Post(2.8,62,4) tag("small","hamlet lamp") } else { if mod(i,3)==1 { clam(w=1.1) tag("small","hamlet clam") } else { Obelisk(2.2) tag("small","hamlet obelisk") } } ] } }
 rule Compound(k) { bake("compound"+mod(k,8)) { m=mod(k,8)   # a family house of joined volumes on one plinth: hall, lower wing, stair tower, court wall with an arch
     ra=sel(m,"roof_teal","roof_coral","roof_lilac","roof_rose","roof_blue","roof_gold","roof_teal","roof_coral") rb=sel(m,"roof_blue","roof_rose","roof_teal","roof_gold","roof_lilac","roof_coral","roof_rose","roof_blue") wa=sel(m,"limestone_block","limestone_aqua","limestone_pink","limestone_lilac","limestone_block","limestone_pink","limestone_lilac","limestone_aqua")
@@ -15,32 +17,41 @@ rule Compound(k) { bake("compound"+mod(k,8)) { m=mod(k,8)   # a family house of 
     [ move(sel(m,-4.6,5.4),0,3.9) urn(h=.9) move(1.2,0,.3) clam(w=.8) ] } }
 rule Found(k) { m=mod(k,20) [ move(0,-3.6,0) box(w=4.7+.55*mod(m*3,5),h=3.8,d=4.5+.5*mod(m*7,4),mat="limestone_block") ] House(k) }   # a house on a foundation deep enough for the slope
 rule Settle(kind,k,off=-.3) { if slope(wx,wz)<27 { ground(off) if kind==0 { Found(k) } else if kind==1 { Compound(k) } else { scale(rnd(.6,1.1)) Bommie(k) } } }   # every member finds its own ground
-rule FarHamlet { # a lamp-lit village: one tower, streets, compounds and houses round a court (every village draws its own family of forms), walls, kelp and coral
+rule FarHamlet { upright() # a lamp-lit village: one tower, streets, compounds and houses round a court (every village draws its own family of forms), walls, kelp and coral
   f=irnd(0,19) [ scale(rnd(.85,1.25)) Tower(f) ] HamletStreets()
   ring(n=4,r=15.2) { move(rnd(-1,1),0,rnd(-1,2)) roty(rnd(-14,14)) scale(rnd(.85,1.1)) Settle(1,f+i*3,-.4) }
   ring(n=4,r=13.2,a0=45,a1=405) { move(rnd(-.8,.8),0,rnd(-1,1.5)) roty(rnd(-25,25)) scale(rnd(.85,1.1),rnd(.75,1.35),rnd(.85,1.1)) Settle(0,f+i*7,-.25) }
   ring(n=5,r=22.4,a0=20,a1=380) { move(rnd(-2,2),0,rnd(-2,2)) roty(rnd(-40,40)) scale(rnd(.8,1.15),rnd(.7,1.3),rnd(.8,1.15)) Settle(0,f*3+i*11+5,-.25) }
   ring(n=13,r=18.6) { Settle(2,i,-.6) } }
-rule Field(n1,n2,n3,k=1) { # one field of the outer reef in the current scope: knolls, corals in drifts, kelp in bands with clear sand between
-  scatter(n=n1,min=3.4*k,clump=.8,cf=.035) { scale(k) BigReef(.45+1.3*pow(rnd(0,1),1.8)) }
-  scatter(n=n2,min=1.0*k,clump=.93,cf=.035) { scale(k) choose { 5: FCoral(1.9) 2: Weed(2.2) 1: rock(r=.8,var=irnd(0,7),s=rnd(.5,2),mat=pick("rock_rose","rock_violet","rock")) } }
-  scatter(n=n3,min=6*k,clump=.7,cf=.02,where=sin(px*2.0+pz*1.3+30*sin(px*3))>-.1) { scale(k) FKelp(11) } }
+rule Field(n1,n2,n3,k=1,port=0) { # one field of the outer reef in the current scope: knolls, corals in drifts, kelp in bands with clear sand between
+  scatter(n=n1,min=3.4*k,clump=.8,cf=.035,where=(1-road(px,pz))*(1-port*(px<-40)*(px>-158)*(pz<-76))) { scale(k) BigReef(.45+1.3*pow(rnd(0,1),1.8)) }
+  scatter(n=n2,min=1.0*k,clump=.93,cf=.035,where=(1-road(px,pz))*(1-port*(px<-40)*(px>-158)*(pz<-76))) { scale(k) choose { 5: FCoral(1.9) 2: Weed(2.2) 1: rock(r=.8,var=irnd(0,7),s=rnd(.5,2),mat=pick("rock_rose","rock_violet","rock")) } }
+  scatter(n=n3,min=6*k,clump=.7,cf=.02,smax=40,align=0,where=(sin(px*2.0+pz*1.3+30*sin(px*3))>-.1)*(road(px,pz)<.05)*(1-port*(px<-34)*(px>-164)*(pz<-70))) { scale(k) FKelp(11) } }
 # ---- reef islands: a great rock (Main) that the corals then settle on (Dress) ----
 rule HamletSites(phase) { for s=-1..1 step 2 { for q=0..5 { [ at(s*(HX+mod(q,3)*HS)+5*(hash(q,s+4)-.5),0,HZ+floor(q/3)*HT+6*(hash(q,s+9)-.5)) if slope(wx,wz)<24 { ground(0)
   if phase==0 { terrain_flat(r=19,blend=11,paint=0) } else if phase==1 { roty(360*hash(q,s+2)) FarHamlet() tag("mid","far hamlet") }
-  else { scatter(n=110,r=27,rin=8.6,min=1.0,clump=.55,cf=.09) { choose { 4: FCoral(1.1) 3: Weed(1.3) 1: Shellbit(2) 1: rock(r=.5,var=irnd(0,7),s=rnd(.5,1.4),mat=pick("rock_rose","rock_violet")) } } scatter(n=9,r=24,rin=10,min=4) { [ scale(rnd(.35,.7)) Bommie(irnd(0,5)) ] } scatter(n=60,r=9,min=.7) { Shellbit(1.2) } } } ] } } }
+  else { scatter(n=110,r=27,rin=8.6,min=1.0,clump=.55,cf=.09) { choose { 4: FCoral(1.1) 3: Weed(1.3) 1: Shellbit(2) 1: rock(r=.5,var=irnd(0,7),s=rnd(.5,1.4),mat=pick("rock_rose","rock_violet")) } } scatter(n=9,r=24,rin=10,min=4) { [ scale(rnd(.35,.7)) FBommie(1) ] } scatter(n=60,r=9,min=.7) { Shellbit(1.2) } } } ] } } }
 rule Lane(phase) { # dresses the path named L of the caller: first the ground is levelled, then paving, kerbs, lamps, jars and corals follow it
   if phase==0 { terrain_road("L",w=2.8,blend=3.5,paint=.8) }
-  else { sweep L(profile="deck",w=2.4,h=.20,mat="limestone",step=.8) for e=-1..1 step 2 { sweep L(profile="square",w=.26,h=.30,xoff=e*1.25,mat="marble_white",step=.8) }
+  else { sweep L(profile="deck",w=2.6,h=.20,mat="lane_aqua",step=.8) for e=-1..1 step 2 { sweep L(profile="square",w=.26,h=.30,xoff=e*1.25,mat="marble_white",step=.8) }
     along L(step=4.6,start=1.5) { for e=-1..1 step 2 { [ move(e*1.95,0,0) k=mod(i*2+(e+1)/2,7) if k==0 || k==4 { Post(2.8,64,4) } else if k==2 { urn(h=.85) } else if k==5 { Obelisk(1.9) } else { scale(rnd(.8,1.6)) staghorn(h=1,var=irnd(0,5),mat=pick("coral_pink","coral_orange","coral_blue","coral_bone")) } tag("small","lane lamps, jars and corals") ] } } } }
-rule Lanes(phase) { for s=-1..1 step 2 {
-    [ path L(drape=2) { p(s*78,0,-25) p(s*87,0,-34) p(s*94,0,-43) } Lane(phase) ]
-    [ path L(drape=2) { p(s*109,0,-31) p(s*114,0,-25) p(s*111,0,-18) } Lane(phase) ]
-    [ path L(drape=2) { p(s*94,0,3) p(s*88,0,6) p(s*85,0,11) } Lane(phase) ]
-    [ path L(drape=2) { p(s*105,0,23) p(s*96,0,38) p(s*98,0,56) p(s*82,0,74) p(s*50,0,86) p(s*14,0,90) } Lane(phase) ] } }
+rule Lanes(phase) { for s=-1..1 step 2 { # one road network: garden gate -> high road between the villages -> pavilion -> round the back of the palace, and home on the other side
+    [ path L(drape=2) { p(s*77,0,-25) p(s*88,0,-27) p(s*100,0,-25) p(s*116,0,-26) p(s*132,0,-24) p(s*152,0,-26) p(s*172,0,-25) p(s*192,0,-27) p(s*210,0,-24) } Lane(phase) ]
+    for q=0..2 { x=HX+q*HS if slope(s*x,HZ)<24 { [ path L(drape=2) { p(s*x,0,-43.5) p(s*(x+2),0,-34) p(s*x,0,-25.5) } Lane(phase) ] } if slope(s*x,HZ+HT)<24 { [ path L(drape=2) { p(s*x,0,-25.5) p(s*(x-2),0,-16) p(s*x,0,-6.5) } Lane(phase) ] } }
+    [ path L(drape=2) { p(s*98,0,-24.5) p(s*92,0,-14) p(s*91,0,0) p(s*84,0,11.5) } Lane(phase) ]
+    [ path L(drape=2) { p(s*84,0,26) p(s*92,0,34) p(s*98,0,46) p(s*96,0,60) p(s*82,0,74) p(s*60,0,84) p(s*30,0,90) p(0,0,91) } Lane(phase) ]
+    if slope(s*(HX+HS),HZ+HT)<24 { [ path L(drape=2) { p(s*(HX+HS-7),0,10) p(s*132,0,24) p(s*114,0,36) p(s*98,0,46) } Lane(phase) ] } } }
+rule Plot(k) { m=mod(k,6) bake("farmbed") { # a walled bed of the sea farmers: rows of one crop, a path in the middle, a jar at the corner
+    box(w=8.6,h=.34,d=6.2,b=.05,mat="limestone_block") for e=-1..1 step 2 { [ move(0,.30,e*3.0) box(w=8.9,h=.26,d=.34,b=.05,mat="marble_white") ] [ move(e*4.3,.30,0) box(w=.34,h=.26,d=6.2,b=.05,mat="marble_white") ] [ move(e*4.3,.5,e*3.0) urn(h=.8) ] [ move(e*4.3,.5,-e*3.0) ball(r=.26,mat="pearl_white") ] } }
+    move(0,.34,0) for r=0..4 { for q=0..11 { if q!=5 && q!=6 { [ move(-3.75+q*.68,0,-2.3+r*1.15) roty(rnd(0,360)) scale(rnd(.8,1.15)) if m==0 { seagrass(h=.8,var=mod(q,5),mat="seagrass") } else if m==1 { tubes(h=.7,var=mod(q,4),mat="sponge_orange") } else if m==2 { lettuce(r=.36,var=mod(q,4),mat="coral_green") } else if m==3 { anemone(r=.3,h=.4,var=mod(q,3),mat="anemone_pink") } else if m==4 { staghorn(h=.8,var=mod(q,6),mat="coral_pink") } else { softtree(h=.8,var=mod(q,4),mat="coral_purple") } ] } } } }
+rule Farms { for s=-1..1 step 2 { for q=0..5 { [ at(s*(HX+mod(q,3)*HS),0,HZ+floor(q/3)*HT) ring(n=11,r=30.5) { move(rnd(-1.5,1.5),0,rnd(-1,3)) roty(rnd(-9,9)) if slope(wx,wz)<11 && road(wx,wz)<.05 && abs(wx)>86 && !(wx<-36 && wx>-160 && wz<-72) { upright() ground(-.06,1) Plot(q*5+i) tag("small","sea farm plot") } } ] } } }
 rule Terraces { HamletSites(0) Lanes(0) }
+rule Mount(s0) { # every mountain has its own leading form: thickets of staghorn, forests of fans, chimneys of rock and sponge, terraces of plate coral
+  f=floor(mod((sin(wx*1.3+40)+sin(wz*1.7+wx*.6))*1.6+4,4)) scale(s0*(.4+1.5*pow(rnd(0,1),2.2))) tintrnd(.04,.015,8) choose { 4: Bommie(f+4*irnd(0,1)) 2: rock(r=2.0,var=irnd(0,7),mat=sel(f,"rock_rose","rock_violet","rock","rock_violet"))
+    4: { if f==0 { scatter(n=6,r=2.4,min=1.0) { staghorn(h=2.4,var=irnd(0,5),s=rnd(.7,1.2),mat=pick("coral_pink","coral_red","coral_bone")) } } else if f==1 { scatter(n=7,r=2.6,min=.8) { fan(h=2.6,var=irnd(0,4),s=rnd(.6,1.2),mat=pick("coral_purple","coral_blue","coral_magenta")) } }
+      else if f==2 { for q=0..4 { [ move(1.3*sin(q*72+20),-.6,1.3*cos(q*72+20)) scale(.55,1.5+.9*mod(q*2,3),.55) rock(r=1.3,var=mod(q,8),flat=0,mat="rock") ] } scatter(n=5,r=2.6,min=.8) { tubes(h=1.6,var=irnd(0,3),mat=pick("sponge_orange","sponge_yellow")) } } else { for q=0..4 { [ move(rnd(-1.8,1.8),-.2,rnd(-1.8,1.8)) scale(rnd(1.2,2.4)) Plates(mod(q,3),pick("coral_teal","coral_green","coral_blue","coral_bone")) ] } } } } }
 rule IslandAt(k,dress) { s=1-2*mod(k,2) x=s*(86+122*hash(k,1)) z=-70+176*hash(k,2) ok=1 for q=0..5 { if dist(x,z,s*(HX+mod(q,3)*HS),HZ+floor(q/3)*HT)<29 { ok=0 } }
-  if ok && slope(x,z)<30 { [ at(x,0,z) ground(0) g=.7+.75*hash(k,3) scale(g) if dress { scatter(n=16,r=5.2,min=.9,on="all") { FCoral(2.1) } scatter(n=26,r=9,min=1.1,on="all") { choose { 3: FCoral(1.5) 1: Weed(2) } } scatter(n=5,r=7.5,min=2.2) { scale(rnd(.5,1)) Bommie(irnd(0,5)) } }
+  if ok && slope(x,z)<30 { [ at(x,0,z) ground(0) g=.7+.75*hash(k,3) scale(g) if dress { scatter(n=16,r=5.2,min=.9,on="all") { FCoral(2.1) } scatter(n=26,r=9,min=1.1,on="all") { choose { 3: FCoral(1.5) 1: Weed(2) } } scatter(n=5,r=7.5,min=2.2) { scale(rnd(.5,1)) FBommie(1) } }
       else { [ move(0,-1.4,0) scale(1.15,.9+.6*hash(k,5),1) rock(r=4.4,var=mod(k,8),mat=sel(k,"rock_rose","rock_violet","rock")) ] [ move(3.6,-1.3,1.9) rock(r=2.6,var=mod(k+3,8),mat=sel(k+1,"rock_rose","rock_violet","rock")) ] [ move(-3.2,-1.2,2.4) rock(r=2.1,var=mod(k+5,8),mat=sel(k+2,"rock_rose","rock_violet","rock")) ] tag("mid","reef island") } ] } }
 rule OldRuin(k) { # the round pavilion of an older reef town: mosaic floor, columns standing and fallen, a cracked bowl with a pearl spring
   ground(.15) [ move(0,-1.2,0) cyl(r=5.6,h=1.2,n=48,mat="ruin") cyl(r=5.0,h=1.26,n=48,mat="marble_rose") cyl(r=3.4,h=1.29,n=48,mat="marble_aqua") cyl(r=1.6,h=1.32,n=36,mat="nacre") ]
@@ -64,22 +75,24 @@ rule Main {
   [ path S { p(170,30,-50) p(90,38,-100) p(30,46,-140) } Shoal(620,5.5,.9) tag("mid","spiral shoal") ]
   for k=0..8 { if k!=4 { [ at(-150+k*38+sel(k,0,0,0,-14,0,16),46+26*hash(k),-120-70*hash(k,2)) roty(90+rnd(-50,50)) rotz(rnd(-12,12)) manta(w=5.5,flap=.32,s=rnd(.8,1.4)) tag("small","manta") ] } }
   for k=0..16 { [ at(-170+k*21,30+34*hash(k,5),-90-130*hash(k,3)) jellyfish(r=.9,h=3.6,var=irnd(0,2),s=rnd(.8,1.8)) tag("small","jellyfish") ] }
-  zone("R3/skirts") HamletSites(1) Lanes(1)
+  zone("R3/skirts") HamletSites(1) Lanes(1) Farms()
   for k=0..63 { IslandAt(k,0) }  [ at(82,0,19) OldRuin(0) ] [ at(-91,0,-8) OldRuin(1) ]
 }
 rule Dress {
   [ at(0,0,-290) size(460,1,44) zone("R3/seamounts") scatter(n=420,min=3.2,clump=.4,cf=.04) { BigReef(1.6) } scatter(n=1700,min=1.1,clump=.5,cf=.05) { choose { 4: Coral(2.0) 3: Weed(2.4) 1: rock(r=1.1,var=irnd(0,7),s=rnd(.5,2),mat=pick("rock_rose","rock_violet","rock")) } } scatter(n=60,min=9,clump=.4) { KelpGrove(8,4.5,13) } ]
   zone("R3/channel") for s=-1..1 step 2 { [ at(s*106,0,-84) size(186,1,30) port=(s<0) scatter(n=300,min=2.4,clump=.6,where=(.35+.65*(H(px,pz)<1.5))*(1-port*(px<-42)*(px>-156)*(pz<-77))) { BigReef(.85) } scatter(n=1300,min=.7,clump=.8,where=1-.8*port*(px<-42)*(px>-156)*(pz<-77)) { choose { 3: FCoral(1.2) 3: Weed(1.4) 1: Shellbit(2) } } scatter(n=30,min=8,clump=.6,where=(abs(px)>66)*(H(px,pz)<2)*(1-port*(px<-36)*(px>-160)*(pz<-74))) { FKelp(8) } ] }
-  zone("R3/skirts") for s=-1..1 step 2 { [ at(s*147,0,-28) size(136,1,138) Field(540,2300,64) ] [ at(s*158,0,76) size(150,1,72) Field(260,1300,30) ] }
+  zone("R3/skirts") for s=-1..1 step 2 { [ at(s*147,0,-28) size(136,1,138) Field(540,2300,64,1,s<0) ] [ at(s*158,0,76) size(150,1,72) Field(260,1300,30) ] }
+  # sea meadows close the gaps between villages, gardens and mountains: drifts of grass, pebble bands, small shells
+  zone("R3/skirts") for s=-1..1 step 2 { [ at(s*148,0,-20) size(140,1,150) port=(s<0) scatter(n=6500,min=.7,clump=.55,cf=.06,smax=22,where=(1-road(px,pz))*(1-port*(px<-42)*(px>-156)*(pz<-77))) { choose { 5: Weed(1.7) 2: pebble(r=.24,var=irnd(0,5),s=rnd(.6,2.2)) 1: FCoral(.8) 1: Shellbit(2.2) } } ] }
   for k=0..63 { IslandAt(k,1) }  HamletSites(2)
   [ at(0,0,58) size(190,1,46) Field(300,1000,14,.8) ]
   # the land behind the palace and the far corners of the bowl
-  [ at(0,0,166) size(860,1,170) Field(620,1900,60,2.2) scatter(n=9,min=46,smax=22) { ground(-.3) scale(1.15) FarHamlet() tag("mid","hamlet behind the palace") } ]
-  for q=0..1 { [ at(sel(q,82,-91),0,sel(q,19,-8)) scatter(n=34,r=12,rin=6,min=1.1,clump=.5) { choose { 3: FCoral(1.7) 1: Weed(1.8) } } scatter(n=9,r=11,rin=6.4,min=2.6) { scale(rnd(.4,.8)) Bommie(irnd(0,5)) } scatter(n=40,r=5,min=.5,on="all") { Shellbit(1.6) } ] }
+  [ at(0,0,166) size(860,1,170) Field(620,1900,60,2.2) scatter(n=9,min=46,smax=22,align=0) { ground(-.3) scale(1.15) FarHamlet() tag("mid","hamlet behind the palace") } ]
+  for q=0..1 { [ at(sel(q,82,-91),0,sel(q,19,-8)) scatter(n=34,r=12,rin=6,min=1.1,clump=.5) { choose { 3: FCoral(1.7) 1: Weed(1.8) } } scatter(n=9,r=11,rin=6.4,min=2.6) { scale(rnd(.4,.8)) FBommie(1) } scatter(n=40,r=5,min=.5,on="all") { Shellbit(1.6) } ] }
   # what the tides have done out here: fallen columns of an older reef town, sand tails, strings of pearls left by springs of bubbles
-  for s=-1..1 step 2 { for k=0..5 { [ at(s*(90+k*21),0,-24-3*k) ground(-.1) choose { 1: { for q=0..4 { [ move(q*1.7-3,.32,rnd(-.8,.8)) roty(rnd(-30,30)) rotz(90) column(h=2.4,r=.30,style=0,cap=0,mat_shaft="ruin") ] } Bommie(k) } 1: { plume(n=80,h=22,r0=.05,r1=.28,spread=.8,swirl=1.4,trails=2) [ scale(1.5) barnacles(r=.8,var=irnd(0,2)) ] } } tag("trace","old columns and bubble springs") ] } }
-  zone("R3/seamounts") [ at(0,0,-405) size(940,1,276) scatter(n=2300,min=6,clump=.5,cf=.02) { BigReef(3.4) } scatter(n=4200,min=3.2,clump=.5,cf=.02) { scale(4.0) choose { 4: Coral(1) 2: Weed(1.3) } } scatter(n=30,min=52,smax=24,where=dist(px,pz,0,-300)<330) { ground(-.3) scale(1.35) FarHamlet() tag("mid","seamount hamlet") } scatter(n=130,min=16) { scale(2.0) KelpGrove(8,5,11) } ]
+  for s=-1..1 step 2 { for k=0..5 { [ at(s*(118+mod(k*37,95)),0,sel(mod(k,3),28,36,-27)+k) if road(wx,wz)<.05 { upright() ground(-.1) if mod(k,2)==0 { for q=0..4 { [ move(q*1.7-3,.32,rnd(-.8,.8)) roty(rnd(-30,30)) rotz(90) column(h=2.4,r=.30,style=0,cap=0,mat_shaft="ruin") ] } FBommie(1) } else { clam(w=2.4,open=54) [ move(0,1.1,.3) plume(n=70,h=20,r0=.05,r1=.20,spread=.7,swirl=1.0,trails=1,gap=2.6) ] ring(n=7,r=2.6) { scale(rnd(.7,1.3)) PCoral(mod(k,4),1) } } } tag("trace","old columns and bubble springs") ] } }
+  zone("R3/seamounts") [ at(0,0,-405) size(940,1,276) scatter(n=2300,min=5.5,clump=.55,cf=.02) { Mount(3.2) } scatter(n=6800,min=3.0,clump=.62,cf=.02) { choose { 5: FCoral(4.2) 2: Weed(5) 1: rock(r=1.6,var=irnd(0,7),s=rnd(.6,2.4),mat=pick("rock_rose","rock_violet","rock")) } } scatter(n=30,min=52,smax=24,align=0,where=dist(px,pz,0,-300)<330) { ground(-.3) scale(1.35) FarHamlet() tag("mid","seamount hamlet") } scatter(n=150,min=14) { scale(1.7) FKelp(13) } ]
   # the rim wall: great reefs, tree corals, beacon towers
-  zone("R3/rim") [ at(0,0,0) size(1250,1,1250) scatter(n=4200,min=8,clump=.4,cf=.015,smax=85,where=(dist(px,pz,0,0)>440)*(dist(px,pz,0,0)<628)*(pz<260)) { scale(4.6) choose { 3: BigReef(1) 2: Coral(1.6) 1: Weed(1.8) } } scatter(n=90,min=40,smax=46,where=(dist(px,pz,0,0)>430)*(dist(px,pz,0,0)<600)*(pz<200)) { ground(-2) scale(rnd(1.8,2.9)) choose { 2: Tower(irnd(0,17)) 1: Compound(irnd(0,7)) } tag("mid","beacon tower on the rim") } scatter(n=260,min=20,smax=40,where=(dist(px,pz,0,0)>430)*(dist(px,pz,0,0)<610)*(pz<200)) { scale(3.4) KelpGrove(7,5,11) } ]
+  zone("R3/rim") [ at(0,0,0) size(1250,1,1250) scatter(n=4400,min=8,clump=.5,cf=.015,smax=85,where=(dist(px,pz,0,0)>(430-190*(pz>150)))*(dist(px,pz,0,0)<628)) { choose { 3: Mount(4.2) 3: FCoral(6) 1: Weed(8) } } scatter(n=100,min=40,smax=46,align=0,where=(dist(px,pz,0,0)>430)*(dist(px,pz,0,0)<600)) { ground(-2) scale(rnd(1.8,2.9)) choose { 2: Tower(irnd(0,17)) 1: Compound(irnd(0,7)) } tag("mid","beacon tower on the rim") } scatter(n=280,min=20,smax=40,align=0,where=(dist(px,pz,0,0)>430)*(dist(px,pz,0,0)<610)) { scale(3.0) FKelp(11) } ]
   for s=-1..1 step 2 { [ at(s*300,0,-60) size(170,1,420) scatter(n=520,min=7,clump=.5,cf=.03) { BigReef(2.8) } scatter(n=1200,min=4,clump=.6,cf=.03) { scale(3.6) Coral(1) } ] }
 }

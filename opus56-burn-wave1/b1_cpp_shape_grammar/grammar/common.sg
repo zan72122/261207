@@ -46,7 +46,7 @@ rule RoundTower(r=2, h=11, kind=0, roof="roof_teal", wall="limestone_block", lev
     r*.45: { lathe(n=48,mat="limestone") { p(r*1.22,0) p(r*1.22,sy*.35) p(r*1.10,sy*.5) p(r*1.12,sy*.8) p(r*1.0,sy) p(.01,sy) } }
     ~1: { repeat y (n=levels) { lr=r*(1-.035*i)
         cyl(r=lr,r2=lr*.975,h=sy,n=56,mat=wall)
-        [ ring(n=sel(i,6,8,6),r=lr*.997) { move(0,sy*.30,0) window(w=r*.30,h=sy*.42,style=sel(i,"round","pointed","ogee"),n=1,mat_glass=pick("glass_warm","glass_warm","glass_warm","glass_dark","glass_aqua")) } ]
+        [ ring(n=sel(i,6,8,6),r=lr-.018) { move(0,sy*.30,0) window(w=r*.30,h=sy*.42,style=sel(i,"round","pointed","ogee"),n=1,mat_glass=pick("glass_warm","glass_warm","glass_warm","glass_dark","glass_aqua")) } ]
         [ move(0,sy*.94,0) torus(r=lr*.99,r2=r*.05,mat="pearl_gold") ] } }
     r*.95: { lathe(n=64,rib=16,amp=.05,scallop=1,mat="pearl_white",smooth=4) { p(r*.90,0) p(r*.98,sy*.22) p(r*1.22,sy*.55) p(r*1.28,sy*.62) }      # shell-ribbed corbel
       [ move(0,sy*.6,0) cyl(r=r*1.30,h=sy*.12,n=56,mat="limestone") ring(n=round(r*14),r=r*1.20) { move(0,sy*.12,0) balus(h=sy*.34,r=.05) } move(0,sy*.46,0) torus(r=r*1.20,r2=.06,mat="gold") ]
@@ -93,21 +93,24 @@ rule Coral(s0=1) {                                                   # one rando
     1: anemone(r=.3,h=.4,var=irnd(0,2),mat=pick("anemone_pink","anemone_green")) } }
 rule Weed(s0=1) { scale(s0*rnd(.6,1.3)) seagrass(h=.6,var=irnd(0,4),mat=pick("seagrass","seagrass","weed_red","weed_violet")) }
 rule Shellbit(s0=1) { scale(s0*rnd(.6,1.4)) tintrnd(.05,.02,12) choose { 2: scallop(w=.16,mat=pick("shell_pink","shell_cream","shell_violet","shell_aqua")) 2: conch(h=.18,mat=pick("shell_pink","shell_brown","shell_cream")) 2: starfish(r=.13,var=irnd(0,2),mat=pick("star_red","star_blue","coral_bone")) 1: urchin(r=.10) 2: pebble(r=.09,var=irnd(0,5)) 1: ball(r=.05,mat="pearl_white") 1: nautilus(r=.11) } }
-rule Bommie(k=0) { bake("Bommie"+mod(k,6)) {                         # a reef knoll about 3 m wide, encrusted all over (raycast): the building block of coral forests
-    m=mod(k,6) rock(r=1.5,var=m,flat=.15,mat=sel(m,"rock_rose","rock_violet","rock")) for q=1..4 { [ rotz(0) move(rnd(-1.4,1.4),-.2,rnd(-1.4,1.4)) rock(r=rnd(.5,.9),var=q+m*5,mat=sel(q+m,"rock_rose","rock_violet","rock")) ] }
-    for q=0..34 { a=q*137.5 e=1.5*sqrt((q+.5)/35) [ move(e*sin(a),1.15*sqrt(max(0,1-pow(e/1.75,2)))-.12,e*cos(a)) rotx(cos(a)*e*30) rotz(-sin(a)*e*30) Coral(.62) ] } } }
-rule KelpGrove(n=10, r=4, h=9) { scatter(n=n,r=r,min=.5) { rotx(rnd(-4,4)) kelp(h=h,var=irnd(0,5),s=rnd(.65,1.15),mat=pick("kelp","kelp","kelp_gold")) } }
+rule Bommie(k=0) { bake("Bommie"+mod(k,8)) {                         # a reef knoll about 3 m wide, encrusted all over (raycast): the building block of coral forests; k mod 4 = colour family
+    m=mod(k,8) rock(r=1.5,var=m,flat=.15,mat=sel(m,"rock_rose","rock_violet","rock")) for q=1..4 { [ rotz(0) move(rnd(-1.4,1.4),-.2,rnd(-1.4,1.4)) rock(r=rnd(.5,.9),var=q+m*5,mat=sel(q+m,"rock_rose","rock_violet","rock")) ] }
+    for q=0..27 { a=q*137.5 e=1.5*sqrt((q+.5)/28) [ move(e*sin(a),1.15*sqrt(max(0,1-pow(e/1.75,2)))-.12,e*cos(a)) rotx(cos(a)*e*30) rotz(-sin(a)*e*30) PCoral(mod(m+(hash(q,m)>.86),4),.62*rnd(.6,1.35)) ] } } }
+rule KelpGrove(n=10, r=4, h=9) { upright() scatter(n=n,r=r,min=.5,align=0) { rotx(rnd(-4,4)) kelp(h=h,var=irnd(0,5),s=rnd(.65,1.15),mat=pick("kelp","kelp","kelp_gold")) } }
 rule Reef(d=.35, s0=1) { scatter(d=d,min=.35,clump=.65,cf=.10) { choose { 5: Coral(s0) 3: Weed(s0) 1: rock(r=.45*s0,var=irnd(0,7),s=rnd(.4,1.5),mat=pick("rock_rose","rock_violet","rock")) 2: Shellbit(s0*1.4) } } }   # fills the current scope sx * sz
 material kelp_plum like weed_violet { base=oklch(.46,.058,335) base2=oklch(.63,.062,350) }
 material kelp_rust like weed_red { base=oklch(.47,.082,38) base2=oklch(.66,.092,52) }
 # ---- colour families: which quarter of the outer reef we are in decides the palette, so that the scatter reads as fields and not as confetti ----
 rule Plates(k,m) { # plate coral as it grows: overlapping shelves of all sizes on one foot, never a single lid (instances of four plates only)
   for q=0..6 { a=q*137.5+k*40 e=.16+.11*q g=.84-.07*q+.2*hash(q,k) [ move(e*sin(a),.02,e*cos(a)) rotx(cos(a)*(6+q)) rotz(-sin(a)*(6+q)) scale(g,(.62-.075*q)/.45,g) table(r=.5,h=.45,var=mod(q+k,4),mat=m) ] } }
-rule FCoral(s0=1) { f=floor(mod((sin(wx*1.3+40)+sin(wz*1.7+wx*.6))*1.6+4,4)) c=f*3+irnd(0,2) scale(s0*(.45+1.2*pow(rnd(0,1),1.7))) tintrnd(.05,.02,10) choose {
+rule PCoral(f,s0=1) { # one coral of colour family f (0 rose, 1 violet and blue, 2 gold and orange, 3 green and teal)
+    c=f*3+irnd(0,2) scale(s0) tintrnd(.05,.02,10) choose {
     3: staghorn(h=1,var=irnd(0,5),mat=sel(c,"coral_pink","coral_red","coral_magenta","coral_purple","coral_blue","coral_bone","coral_orange","coral_yellow","coral_bone","coral_teal","coral_green","coral_blue"))
     2: fan(h=1.1,var=irnd(0,4),mat=sel(c,"coral_magenta","coral_red","coral_pink","coral_purple","coral_purple","coral_blue","coral_yellow","coral_orange","coral_red","coral_teal","coral_blue","coral_green"))
-    2: { scale(.66) Plates(irnd(0,2),sel(c,"coral_pink","coral_pink","coral_bone","coral_blue","coral_purple","coral_bone","coral_bone","coral_yellow","coral_orange","coral_teal","coral_teal","coral_green")) }
+    1: { scale(.66) Plates(irnd(0,2),sel(c,"coral_pink","coral_pink","coral_bone","coral_blue","coral_purple","coral_bone","coral_bone","coral_yellow","coral_orange","coral_teal","coral_teal","coral_green")) }
     2: lettuce(r=.36,var=irnd(0,3),mat=sel(c,"coral_magenta","coral_pink","coral_red","coral_purple","coral_blue","coral_purple","coral_yellow","coral_orange","coral_bone","coral_green","coral_teal","coral_teal"))
-    2: brain(r=.5,var=irnd(0,2),mat=sel(c,"coral_pink","coral_bone","coral_pink","coral_blue","coral_bone","coral_purple","coral_orange","coral_bone","coral_yellow","coral_teal","coral_green","coral_bone"))
-    1: tubes(h=.7,var=irnd(0,3),mat=sel(f,"sponge_orange","sponge_violet","sponge_yellow","sponge_yellow")) 1: softtree(h=.9,var=irnd(0,3),mat=sel(f,"coral_magenta","coral_purple","coral_orange","coral_teal")) } }
-rule FKelp(h=11) { f=floor(mod((sin(wx*1.3+40)+sin(wz*1.7+wx*.6))*1.6+4,4)) g=.45+1.35*pow(rnd(0,1),1.6) n=round(5+13*g) scale(g) scatter(n=n,r=3.2+2.2*g,min=.5) { rotx(rnd(-4,4)) kelp(h=h,var=irnd(0,5),s=rnd(.5,1.2),mat=sel(f*2+chance(.3),"kelp_gold","kelp_rust","kelp_plum","kelp","kelp_gold","kelp","kelp","seagrass")) } }
+    1: brain(r=.42,var=irnd(0,2),mat=sel(c,"coral_pink","coral_bone","coral_pink","coral_blue","coral_bone","coral_purple","coral_orange","coral_bone","coral_yellow","coral_teal","coral_green","coral_bone"))
+    1: tubes(h=.7,var=irnd(0,3),mat=sel(f,"sponge_orange","sponge_violet","sponge_yellow","sponge_yellow")) 1: softtree(h=.9,var=irnd(0,3),mat=sel(f,"coral_magenta","coral_purple","coral_orange","coral_teal")) 1: anemone(r=.3,h=.4,var=irnd(0,2),mat=sel(f,"anemone_pink","anemone_pink","coral_orange","anemone_green")) } }
+rule FCoral(s0=1) { f=floor(mod((sin(wx*1.3+40)+sin(wz*1.7+wx*.6))*1.6+4,4)) PCoral(f,s0*(.45+1.2*pow(rnd(0,1),1.7))) }
+rule FBommie(s0=1) { f=floor(mod((sin(wx*1.3+40)+sin(wz*1.7+wx*.6))*1.6+4,4)) scale(s0) Bommie(f+4*irnd(0,1)) }
+rule FKelp(h=11) { f=floor(mod((sin(wx*1.3+40)+sin(wz*1.7+wx*.6))*1.6+4,4)) upright() g=pow(rnd(0,1),1.6) n=round(9+24*g) scatter(n=n,r=1.8+3.4*g,min=.42,align=0) { rotx(rnd(-4,4)) kelp(h=round(h*sel(irnd(0,2),.62,.85,1.15)),var=irnd(0,3),s=rnd(.75,1.1),mat=sel(f*2+chance(.3),"kelp_gold","kelp_rust","kelp_plum","kelp","kelp_gold","kelp","kelp","seagrass")) } }

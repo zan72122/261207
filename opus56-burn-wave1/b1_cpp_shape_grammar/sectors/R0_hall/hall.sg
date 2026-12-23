@@ -12,7 +12,7 @@ material floor_d { base=oklch(.93,.02,70) base2=oklch(.86,.03,20) pattern="cells
 material hall_stone like limestone { base=oklch(.89,.018,55) base2=oklch(.83,.026,20) film=.25 silt=.10 algae=0 rough=.45 }
 material hall_rib like pearl_white { base=oklch(.90,.022,62) base2=oklch(.86,.032,350) film=.9 }
 material hall_block like limestone_block { base=oklch(.90,.018,58) base2=oklch(.84,.028,25) film=.25 silt=.10 algae=0 rough=.42 }
-material portal_mosaic { base=oklch(.80,.060,195) base2=oklch(.86,.045,340) pattern="cells" scale=7 rough=.22 coat=.8 coatrough=.08 film=.9 }
+material portal_mosaic { base=oklch(.80,.060,195) base2=oklch(.86,.045,340) pattern="mosaic" scale=9 rough=.22 coat=.8 coatrough=.08 film=.9 }
 material carpet { base=oklch(.66,.105,12) base2=oklch(.60,.110,2) pattern="fbm" scale=9 rough=.9 }
 
 rule Terraces { at(0,-2.7,-1) terrain_rect(w=24,d=34,blend=5) }
@@ -98,4 +98,4 @@ rule Links { # covered passages to the west and east galleries (doors at x = -12
   for q=-1..1 step 2 { [ move(q*10.6,0,-4.2) roty(90*q) bake("link2") { move(0,-2.75,0) box(w=4.4,h=2.72,d=3.2,mat="hall_stone") for e=-1..1 step 2 { [ rotx(0) roty(sel((e+1)/2,180,0)) move(0,0,1.60) for f=-1..1 { [ move(f*1.38,.12,.02) archband(ow=.84,oh=2.0,t=.12,d=.14,style="round",mat="hall_rib") move(0,.45,.0) scallop(w=.55,cup=.3,mat=sel(f+1,"shell_pink","shell_cream","shell_aqua")) ] } [ move(0,2.52,.02) sweep(profile="cornice",w=.3,h=.18,mat="hall_rib") { p(-2.25,0,0) p(2.25,0,0) } ] ] } move(0,2.72,0) box(w=4.6,h=.05,d=3.3,mat="floor_a") for e=-1..1 step 2 { [ move(e*2.0,0,0) roty(90) Arcade(2.8,3.4,2.8,"trefoil","hall_stone") ] } [ move(0,3.9,1.5) archband(ow=3.4,oh=.1,t=.3,d=.4) ] move(0,3.82,0) box(w=4.7,h=.16,d=3.3,mat="hall_stone") move(0,.16,0) rotx(-90) scale(1,1,1) archband(ow=.01,oh=.02,t=.01,d=.01) } [ move(0,3.95,0) for e=0..2 { [ move(0,0,-1.1+e*1.1) dome(r=.62,h=.8,style="scallop",mat="roof_rose") move(0,.78,0) finial(h=.4) ] } ] ] } }
 rule Main { zone("R0/hall") at(0,0,0)
   Hall() Terrace() Links() tag("hero","great portal") tag("mid","lattice vault") tag("mid","column arcade") tag("mid","floor medallion") tag("mid","banners") tag("mid","terrace")
-  [ at(2.55,.02,-1.9) roty(-32) clam(w=1.55,open=46,mat_flesh="coral_pink") tag("mid","mother clam") ] }
+  [ at(2.55,.02,-1.9) roty(-32) clam(w=1.55,open=50) [ move(0,.66,.16) light(r=.03,power=1.6,c=.06,h=55,glow=0) ] tag("mid","mother clam") ] }
