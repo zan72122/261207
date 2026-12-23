@@ -2,6 +2,7 @@
 import numpy as np, os, sys, time, importlib.util, glob
 from . import mats as BM, spd, bsdfs as BS, out as O, ground, okl, terrain as T
 ROOT=O.ROOT;DISTRICTS=['princess','street','town','harbor','farshore','mountains']
+GROUPS=['key','lamp','window','far']   # 光源群(空は別扱い): 主役まわり / 街の灯具 / 窓と店先 / 港・遠岸・山
 def all_mats(names=DISTRICTS):
     M=dict(BM.MATS);G=dict(BM.GLASS)
     for n in names:
@@ -32,8 +33,16 @@ class Asm:
         for d in data: s.district(d,lights,visible)
         if water and not any(sp[0]=='water' for d in data for sp in d['special'].values()):
             q=dict(V=np.array([[-9000,-3000,0],[2000,-3000,0],[2000,9000,0],[-9000,9000,0]],np.float32),N=np.tile([[0,0,1.]],(4,1)).astype(np.float32),UV=np.zeros((4,2),np.float32),F=np.array([[0,1,2],[0,2,3]],np.uint32),M=np.zeros(2,np.int32),R=np.zeros(2,np.float32),mats=['snow']);s.sc['water']=s.shape('water',q,s.glass('water'))
-        s.flush();s.sky(sky);s.n=len(s.sc);t1=time.time();s.scene=mi.load_dict(s.sc)
+        s.flush();s.sky(sky);s.n=len(s.sc);t1=time.time();s.scene=mi.load_dict(s.sc);s.groups=s.group_table()
         if verbose: print(f'[組立] 区画={s.names} 形状={s.n} 灯り={s.nl} 固有三角={s.tris/1e6:.2f}M 複製込み={s.vt/1e6:.1f}M 準備{t1-t0:.1f}s 読込{time.time()-t1:.1f}s',flush=True)
+    def group_table(s):
+        import drjit as dr
+        mi=s.mi;q={}
+        for sh in s.scene.shapes():
+            if sh.is_emitter(): q[id(sh.emitter())]=GROUPS.index(sh.id().split('|')[0])+1 if '|' in sh.id() else 0
+        ids=np.array(dr.reinterpret_array(mi.UInt32,s.scene.emitters_dr()));em=s.scene.emitters();t=np.zeros(int(ids.max())+1,np.uint32)
+        for k,e in zip(ids,em): t[k]=q.get(id(e),0)
+        s.gcount=np.bincount(t[ids],minlength=5).tolist();return mi.UInt32(t),len(GROUPS)
     def shape(s,name,m,bsdf=None,emitter=None):
         mi=s.mi;p=mi.Properties();p['bsdf']=bsdf or s.bsdf
         if emitter is not None: p['emitter']=emitter
@@ -55,19 +64,19 @@ class Asm:
             v=spd.LIGHT[spdn]*np.exp(q*.08);s.em[k]=s.mi.load_dict({'type':'regular','wavelength_min':360.,'wavelength_max':830.,'values':','.join(f'{x:.6g}' for x in v)})
         return s.mi.load_dict({'type':'area','radiance':s.em[k]})
     def add_light(s,name,l,M=None):
-        from .mb import xf;M=np.eye(4) if M is None else np.asarray(M,float);s.nl+=1
+        from .mb import xf;M=np.eye(4) if M is None else np.asarray(M,float);s.nl+=1;c0=xf((l['c'][None] if l['kind']=='sphere' else l['V'].mean(0)[None]),M)[0];G='key' if np.hypot(c0[0]-.6,c0[1])<7.5 else 'far' if name.split('_')[0] in('harbor','farshore','mountains') else 'window' if l['L']<60 else 'lamp';name=G+'|'+name
         if l['kind']=='sphere':
             sc=float(np.cbrt(abs(np.linalg.det(M[:3,:3]))));c=xf(l['c'][None],M)[0];s.sc[name]={'type':'sphere','center':[float(x) for x in c],'radius':l['r']*sc,'bsdf':s.dark,'emitter':s.emitter(l['spd'],l['L'])}
         else:
             V=xf(l['V'],M);F=l['F'];F=F[:,::-1] if np.linalg.det(M[:3,:3])<0 else F
             # 遠い灯りは近所同士で1つの発光メッシュへまとめ、形状数(=組立時間)を抑える
             c=V.mean(0);d=np.hypot(c[0],c[1]);g=0 if d<70 else 10. if d<200 else 24. if d<420 else 48.;nn=np.cross(V[F[0,1]]-V[F[0,0]],V[F[0,2]]-V[F[0,0]]);nn=nn/(np.linalg.norm(nn)+1e-12)
-            ax=int(np.abs(nn).argmax());key=(name,) if g==0 else (l['spd'],round(np.log(l['L'])/(.4 if g<20 else .6)),ax,int(nn[ax]>0),int(c[0]//g),int(c[1]//g),int(c[2]//g));s.bag.setdefault(key,[]).append((V,F,l['spd'],l['L']))
+            ax=int(np.abs(nn).argmax());key=(name,) if g==0 else (G+'|',l['spd'],round(np.log(l['L'])/(.4 if g<20 else .6)),ax,int(nn[ax]>0),int(c[0]//g),int(c[1]//g),int(c[2]//g));s.bag.setdefault(key,[]).append((V,F,l['spd'],l['L']))
     def flush(s):
         for i,(k,v) in enumerate(s.bag.items()):
             o=0;VV=[];FF=[];A=[]
             for V,F,_,L in v: VV.append(V);FF.append(F+o);o+=len(V);A.append(np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1).sum()*L)
-            V=np.concatenate(VV);F=np.concatenate(FF);ar=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1).sum();l=dict(spd=v[0][2],L=sum(A)/max(ar,1e-9));name=f'em{i}'
+            V=np.concatenate(VV);F=np.concatenate(FF);ar=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1).sum();l=dict(spd=v[0][2],L=sum(A)/max(ar,1e-9));name=f"{k[0].split('|')[0]}|em{i}"
             m=s.mi;p=m.Properties();p['bsdf']=s.dark;p['emitter']=s.emitter(l['spd'],l['L']);p.set_id(name);p['face_normals']=True;me=m.Mesh(p);me.from_fields(m.TensorXu(np.ascontiguousarray(F.astype(np.uint32))),m.TensorXf(V.astype(np.float32)));s.sc[name]=me
     def district(s,d,lights,visible):
         n=d['name'];mi=s.mi

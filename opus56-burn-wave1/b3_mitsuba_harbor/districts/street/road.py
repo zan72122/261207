@@ -1,12 +1,13 @@
 """路面: 雪の場(基準面+除雪+轍+踏み跡+雪堤+落雪+融け)を高さ格子で計算し、厚みの残り具合で材質を塗り分ける。露出部には丸石を1個ずつ敷く。
 過程: 降雪(base) → 通行の移動(轍・足跡が雪を押し退け縁に盛る) → 除雪(歩道の雪を縁石際へ積む) → 灯りの熱(柱の根元が融ける)"""
 import numpy as np
+from scipy.ndimage import gaussian_filter
 from core.mb import *
 from core import terrain as T, streetsurf as SS, native as nt
 SX=T.street_x;ST=T._sstep
 def zs(y): return T.street_z(y)
 def fb(x,y,f,o,seed): return nt.fbm(np.stack(np.broadcast_arrays(x,y),-1),f,o,seed=seed)
-W_TER=(-8.4,32.9)      # 欄干テラスの区間
+W_TER=(-8.4,43.9)      # 欄干テラスの区間
 def ruts(y):
     """轍の中心線(u)。姫の足跡パッチ(x-1.9..2.6, y<17)を避けて左を通り、坂下では中央へ"""
     y=np.asarray(y,float);k=ST(17,30,y);a=-3.05*(1-k)+(-1.35+.25*np.sin(y/9.))*k+.10*np.sin(y/5.3)*(1-k)*.5;b=1.9+.35*np.sin(y/13.+1.)
@@ -26,7 +27,7 @@ class Field:
         # --- 轍の間から手前の広い露出(左手前) と 右の店先沿いの除雪帯
         e1=ST(.05,.45,.62*np.exp(-((u+3.05)/.95)**2)*(ST(-7,-3,y)*ST(24,12,y)+.45*ST(20,30,y))+.62*n1+.28*n2-.10)*ST(1.7,1.1,np.abs(u+3.05))
         e2=ST(.10,.42,.75*np.exp(-((u-3.2)/.55)**4)*ST(-26,-20,y)*(ST(60,20,y)*.7+.42)+.45*n1+.25*n2-.05)*ST(1.0,.55,np.abs(u-3.15))
-        ew=ST(.10,.42,.60*np.exp(-((u+3.3)/.5)**4)*ST(32,38,y)+.45*n1+.25*n2-.05)*ST(1.0,.55,np.abs(u+3.3))*ST(32,36,y)
+        ew=ST(.10,.42,.60*np.exp(-((u+3.3)/.5)**4)*ST(43,48,y)+.45*n1+.25*n2-.05)*ST(1.0,.55,np.abs(u+3.3))*ST(43,46,y)
         e=np.maximum.reduce([e1,e2,ew]);floor=z0-.045+.012*n2+.006*n3;Z=Z*(1-e)+np.minimum(Z,floor)*e;ex=np.maximum(ex,e)
         # --- 雪堤(縁石際)。戸口の前は切れ目。欄干側は低い
         gap=np.ones_like(Z);
@@ -49,7 +50,7 @@ class Field:
         return Z,ex
 def grid(F,u0,u1,y0,y1,rx,ry,hole=None,rim=0.,coarse_tex=False):
     """u(=x-street_x) と y の格子を1枚。hole=(x0,x1,y0,y1) を抜く"""
-    nu=max(2,int(round((u1-u0)/rx))+1);ny=max(2,int(round((y1-y0)/ry))+1);U,Y=np.meshgrid(np.linspace(u0,u1,nu),np.linspace(y0,y1,ny));X=U+SX(Y);Z,E=F.z(X,Y)
+    nu=max(2,int(round((u1-u0)/rx))+1);ny=max(2,int(round((y1-y0)/ry))+1);U,Y=np.meshgrid(np.linspace(u0,u1,nu),np.linspace(y0,y1,ny));X=U+SX(Y);Z,E=F.z(X,Y);p=SS.PATCH;kp=ST(.05,.30,np.maximum.reduce([p[0]-X,X-p[1],p[2]-Y,Y-p[3]]));Z=Z+(gaussian_filter(Z,(.028/ry,.028/rx),mode='nearest')-Z)*kp
     if rim>0: d=np.minimum(np.where(np.isclose(u0,-6.35),U-u0,9),np.where(np.isclose(u1,6.35),u1-U,9));Z=Z-np.clip(1-d/rim,0,1)**1.5*.55
     I=np.arange(nu*ny).reshape(ny,nu);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);cx=X.ravel()[q].mean(1);cy=Y.ravel()[q].mean(1);ce=E.ravel()[q].mean(1);cu=U.ravel()[q].mean(1)
     k=np.ones(len(q),bool)

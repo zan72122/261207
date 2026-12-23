@@ -49,7 +49,7 @@ def lamp(L=600.,r=.13,arm=1.05,hz=3.15,seed=1,wreath=True):
 # ---------------------------------------------------------------- 欄干
 BAY=2.75
 def balus_pier(h=1.18,ball=False):
-    m=MB(5);s='granite'
+    m=MB(5);s='street_stone'
     m.box((0,0,-.55),(.62,.62,1.5),'ashlar',bevel=.02);m.box((0,0,.62),(.44,.44,.86),s,bevel=.018);
     for sx,sy in((1,0),(-1,0),(0,1),(0,-1)): m.box((sx*.222,sy*.222,.60),(.02 if sx else .28,.02 if sy else .28,.52),s,bevel=.008)
     m.box((0,0,.27),(.52,.52,.14),s,bevel=.03);m.box((0,0,h-.11),(.50,.50,.07),s,bevel=.025);m.box((0,0,h-.03),(.60,.60,.10),s,bevel=.03)
@@ -57,7 +57,7 @@ def balus_pier(h=1.18,ball=False):
     return snowed(m,.11,.022,3,edge=.09)
 def balus_bay(L=BAY-.44):
     """長さ L の欄干。Y 方向。傾斜はせん断で付ける"""
-    m=MB(6);s='granite';m.box((0,0,-.55),(.50,L+.02,1.34),'ashlar');m.box((0,0,.18),(.42,L+.02,.14),s,bevel=.025);m.box((0,0,.985),(.28,L+.02,.07),s,bevel=.02);m.box((0,0,1.055),(.40,L+.02,.11),s,bevel=.035)
+    m=MB(6);s='street_stone';m.box((0,0,-.55),(.50,L+.02,1.34),'ashlar');m.box((0,0,.18),(.42,L+.02,.14),s,bevel=.025);m.box((0,0,.985),(.28,L+.02,.07),s,bevel=.02);m.box((0,0,1.055),(.40,L+.02,.11),s,bevel=.035)
     n=10;pr=[(.062,.25),(.062,.30),(.045,.32),(.048,.335),(.036,.36),(.05,.42),(.078,.50),(.080,.56),(.062,.64),(.040,.74),(.034,.82),(.044,.845),(.034,.865),(.055,.89),(.062,.90),(.062,.955)]
     for i in range(n): m.lathe(pr,18,s,M=trans(0,-L/2+(i+.5)*L/n,0),caps=False)
     ice=MB(7);S.icicles(np.random.default_rng(3),(.17,-L/2,.955),(.17,L/2,.955),step=.045,lmax=.20,rmax=.010,mb=ice,skip=.42);S.icicles(np.random.default_rng(9),(-.17,-L/2,.955),(-.17,L/2,.955),step=.06,lmax=.24,rmax=.010,mb=ice,skip=.5)
@@ -66,7 +66,7 @@ def balus_bay(L=BAY-.44):
 def _candle(m,r=.030,h=.085,z=.05,L=800.,x=0,y=0):
     m.lathe([(r,z),(r,z+h),(r*.8,z+h+.004),(.004,z+h-.006)],12,'street_wax',M=trans(x,y,0));m.cyl((x,y,z+h-.008),(x,y,z+h+.012),.0014,'timber_tar',n=4)
     f=MB(1);f.lathe([(.001,0),(.008,.008),(.0125,.022),(.0115,.034),(.006,.052),(.0005,.070)],10,'x',M=trans(x,y,z+h+.006),caps=False);c=MB(1);c.lathe([(r*1.01,z+h*.45),(r*1.01,z+h+.001),(r*.6,z+h+.003)],12,'x',M=trans(x,y,0),caps=False)
-    return [LM(f,spd='candle',L=L),LM(c,spd='candle',L=26)]
+    return [LM(f,spd='candle',L=L),LM(c,spd='candle',L=9)]
 def _flaws(rng,R0,R1,z0,z1,nb=46,nc=6,sq=False):
     """気泡(内向き法線の球)と、ひび(薄い空隙)"""
     b=MB(2)
@@ -95,6 +95,15 @@ def ice_lantern(kind=0,seed=1,L=800.,flaws=True):
     else:   # 円錐の高台
         g.lathe([(0,0),(.118,0),(.125,.01),(.098,.05),(.095,.08),(.125,.13),(.168,.36),(.172,.385),(.160,.395),(.142,.385),(.137,.36),(.098,.15),(.07,.125),(0,.115)],n,'x',caps=False);fl=(.12,.145,.2,.36);z=.115
     if flaws and fl: g.add(_flaws(rng,*fl))
+    # 白く濁る微細気泡の群れ(炎に照らされて氷の中で光る)
+    for i in range(190):
+        if fl: a=rng.normal((i%5)*1.257+.4,.30);q0=(fl[0]+fl[1])/2+rng.normal(0,(fl[1]-fl[0])*.13);q0=np.clip(q0,fl[0]+.004,fl[1]-.005);zz=np.clip(fl[2]+(fl[3]-fl[2])*(.10+.55*rng.random()**1.6),fl[2]+.004,fl[3]-.004);p=(q0*np.cos(a),q0*np.sin(a),zz)
+        else: k=i%4;e=rng.choice([-1,1]);t=rng.normal(0,.045);zz=.075*(rng.integers(4)+.5)+rng.normal(0,.012);p=(e*.105+rng.normal(0,.007),t,zz) if k<2 else (t,e*.105+rng.normal(0,.007),zz)
+        if kind==4 and np.hypot(p[0],p[1])>.112: continue
+        rb=.0008+.0021*rng.random()**2.5;m.sphere(p,(rb,rb,rb*rng.uniform(1,2.2)),'snow_fine',5,4)
+    if kind in(0,1,5):   # 口縁に付いた霜
+        R_={0:.138,1:.105,5:.151}[kind];zr={0:.300,1:.325,5:.394}[kind]
+        for i in range(46): a=rng.uniform(0,6.28);w=rng.uniform(.004,.011);m.sphere(((R_+rng.normal(0,.004))*np.cos(a),(R_+rng.normal(0,.004))*np.sin(a),zr),(w,w,w*.45),'snow_fine',7,4)
     lt=_candle(m,z=z,L=L)
     return m.build(),lt,{'ice_block' if kind in(0,3) else 'street_ice':g}
 def ice_lantern_far(L=800.):
@@ -261,6 +270,24 @@ def cat(seed=1,col='street_cat'):
     V,F,N=D.mesh(g,(-.2,-.2,-.02),(.2,.25,.42),.012);m=MB(seed);m.raw(V,F,col,N=N)
     for s in(-1,1): m.sphere((s*.022,-.103,.312),.007,'gold_paint',6,4)
     return m.build()
+def swan():
+    """氷の白鳥(彫刻)。胴・首・折り重ねた翼をSDFで融合し、羽の溝を刻む"""
+    from core import sdf as D
+    nk=spline([(0,-.135,.10),(0,-.195,.17),(0,-.175,.27),(0,-.105,.345),(0,-.085,.415),(0,-.135,.462),(0,-.195,.452)],14);nr=np.interp(np.linspace(0,1,14),[0,.25,.75,.9,1],[.052,.036,.026,.031,.022])
+    def f(P):
+        q=P.copy();q[...,0]=np.abs(q[...,0]);b=D.ellipsoid(P,(0,.01,.085),(.098,.185,.080));b=D.smin(b,D.capsule(P,(0,.14,.11),(0,.245,.165),.045,.008),.05);b=D.smin(b,D.polycapsule(P,nk,nr),.028);b=D.smin(b,D.capsule(P,(0,-.20,.448),(0,-.252,.432),.013,.006),.010)
+        w=9.
+        for k in range(4): w=D.smin(w,D.ellipsoid(q,(.088-.012*k,.055+.040*k,.135+.036*k),(.020,.145-.012*k,.040),None),.010)
+        w=w+.0035*np.sin((q[...,1]*1.0+q[...,2]*1.2)*95.);b=D.smin(b,w,.018);return np.maximum(b,.012-P[...,2])
+    V,F,N=D.mesh(f,(-.14,-.28,-.01),(.14,.27,.50),.0075);m=MB(1);m.raw(V,F,'x',N=N);b=MB(2);rng=np.random.default_rng(5)
+    for i in range(90): p=(rng.normal(0,.035),rng.normal(0,.07),.07+abs(rng.normal(0,.025)));r=.0012+.002*rng.random()**2;b.sphere(p,(r,r,r*1.6),'snow_fine',5,4)
+    b.lathe([(.16,0),(.165,.008),(.15,.014),(0,.014)],24,'snow_fine',M=scale(.9,1.45,1),caps=False);return b.build(),[],{'street_ice':m}
+def telescope():
+    m=MB(1)
+    for k in range(3): a=k*2.094+.5;m.cyl((.36*np.cos(a),.36*np.sin(a),0),(.04*np.cos(a),.04*np.sin(a),1.12),.016,'street_timber',r1=.022,n=8);m.cyl((.20*np.cos(a),.20*np.sin(a),.50),(0,0,.62),.006,'brass',n=5)
+    m.lathe([(.05,1.08),(.06,1.12),(.03,1.17),(.03,1.24)],14,'brass');A=trans(0,0,1.30)@rotx(-4)
+    for a,b,r in((-.42,-.05,.032),(-.06,.34,.040),(.33,.62,.049)): m.cyl(xf(np.array([0,a,0.]),A),xf(np.array([0,b,0.]),A),r,'brass',n=20);m.lathe([(r+.001,-.02),(r+.007,-.012),(r+.007,.012),(r+.001,.02)],20,'gold',M=A@trans(0,b-.02,0)@rotx(-90),caps=False)
+    m.cyl(xf(np.array([0,-.50,0.]),A),xf(np.array([0,-.42,0.]),A),.020,'timber_tar',r1=.026,n=14);return snowed(m,.035,.014,1,edge=.03)
 def easel():
     m=MB(1)
     for s in(-1,1):

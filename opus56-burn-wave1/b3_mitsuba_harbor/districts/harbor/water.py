@@ -40,7 +40,7 @@ def density(x,y,cd):
     """蓮葉氷の目標被覆率: 岸ほど濃く、流れの筋で途切れる。画面中央の水面と帆船の周りは開ける"""
     d=-smp(cd,x,y);n=nt.fbm(np.stack([x,y],-1),1/34.,4,seed=5);n2=nt.fbm(np.stack([x*.6+y*.5,(y-x*.2)*2.1],-1),1/60.,3,seed=6);west=np.clip((-78-x)/40,0,1);east=np.clip((x-95)/30,0,1)
     c=.92*np.exp(-np.clip(d-2,0,None)/(5+26*np.maximum(west,east)))*(.75+.9*n)+.62*np.clip(n2*2.6-.80,0,1)*np.clip((d-15)/40,0,1);op=np.exp(-(((x+22)/42)**2+((y-250)/26)**2)**2);cen=np.exp(-(((x+5)/70)**2+((y-430)/120)**2)**2);return np.clip(c*(1-.96*op)*(1-.80*cen),0,.9)*(d>.6)
-def floes(o,Fo,cd,seed=3,nmax=5200):
+def floes(o,Fo,cd,seed=3,nmax=4700):
     rng=np.random.default_rng(seed);t=time.time();N=60000;P=np.stack([rng.uniform(-330,250,N),rng.uniform(100,730,N)],-1);far=np.clip((P[:,1]-330)/300,0,1);rad=np.clip(rng.lognormal(-.28,.50,N),.32,2.6)*(1+.9*far);dn=density(P[:,0],P[:,1],cd);cell=580*630/N;p=1-np.exp(-dn*cell/(np.pi*rad**2)*1.25);k=(rng.random(N)<p)&(smp(Fo,P[:,0],P[:,1])>.5);P,rad=P[k],rad[k];wd,_=wake_d(P[:,0],P[:,1]);k=wd>1.0;P,rad=P[k],rad[k]
     if len(P)>nmax: i=rng.permutation(len(P))[:nmax];P,rad=P[i],rad[i]
     gy,gx=np.gradient(Fo,R);hy,hx=np.gradient(cd,R);W=spline(Y.WAKE,160);wt=cKDTree(W)
@@ -52,7 +52,7 @@ def floes(o,Fo,cd,seed=3,nmax=5200):
     pr=cKDTree(P).query_pairs(2*rad.max(),output_type='ndarray');L=np.linalg.norm(P[pr[:,0]]-P[pr[:,1]],axis=1);ov=rad[pr[:,0]]+rad[pr[:,1]]-L;sf=np.ones(len(P))
     for (a,b_),v in zip(pr[ov>0],ov[ov>0]): j=a if rad[a]<rad[b_] else b_;sf[j]=min(sf[j],max(.0,1-v/rad[j]*1.02))
     ok=(sf>.35)&(smp(cd,P[:,0],P[:,1])<-.2)&(smp(Fo,P[:,0],P[:,1])>.1);P,rad=P[ok],(rad*sf)[ok];print('蓮葉氷',len(P),'被覆',round((np.pi*rad**2).sum()),'m2',round(time.time()-t,1))
-    n=len(P);S=16;a=np.linspace(0,2*np.pi,S,endpoint=False);r=np.random.default_rng(9);out=np.ones((n,S))+sum(r.normal(0,.055/k**.6,(n,1))*np.cos(k*a+r.uniform(0,6.3,(n,1))) for k in(2,3,4,5));out=out/out.max(1,keepdims=True)*1.0
+    n=len(P);S=14;a=np.linspace(0,2*np.pi,S,endpoint=False);r=np.random.default_rng(9);out=np.ones((n,S))+sum(r.normal(0,.055/k**.6,(n,1))*np.cos(k*a+r.uniform(0,6.3,(n,1))) for k in(2,3,4,5));out=out/out.max(1,keepdims=True)*1.0
     rf=np.array([.97,1.0,.985,.93,.80,.50]);zf=np.array([-.05,.03,.10,.15,.095,.085]);h=(.75+.5*r.random(n))*np.clip(rad,.5,1.6)**.5;til=r.normal(0,.012,(n,2));V=np.zeros((n,len(rf)*S+1,3))
     for j,(q,z) in enumerate(zip(rf,zf)):
         x=out*q*rad[:,None]*np.cos(a);y=out*q*rad[:,None]*np.sin(a);zz=z*h[:,None]+(r.normal(0,.022,(n,S))*h[:,None] if j>1 else 0)+(x*til[:,:1]+y*til[:,1:]);V[:,j*S:(j+1)*S]=np.stack([P[:,:1]+x,P[:,1:]+y,zz],-1)

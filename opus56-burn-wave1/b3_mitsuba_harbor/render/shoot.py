@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """本番描画(途中保存・再開つき)。
  render/shoot.py --shot full --res 3840x2160 --spp 256 [--hide princess] [--name 01_full] [--air 1] [--budget 秒]
- 生データは cache/shot_<name>.npz (rgb/env/alb/nrm/depth の累積)。--budget 秒で必ず区切って保存し終了する。続きは同じ引数で再実行。"""
+ 生データは cache/shot_<name>.npz (env=空の寄与, g1..g4=光源群 key/lamp/window/far の寄与, alb/nrm/depth の累積)。--budget 秒で必ず区切って保存し終了する。続きは同じ引数で再実行。"""
 import argparse,os,sys,time,numpy as np
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,R)
 ap=argparse.ArgumentParser();A=ap.add_argument
@@ -13,7 +13,7 @@ from core import assemble as AS,integ,cameras
 st=None
 if os.path.exists(f) and not a.fresh:
     q=np.load(f);
-    if q['rgb'].shape[:2]==(h,w): st={k:q[k] for k in q.files}
+    if q['env'].shape[:2]==(h,w): st={k:q[k] for k in q.files}
 done=int(st['spp']) if st else 0
 if done>=a.spp: print(name,'既に',done,'spp');sys.exit(0)
 hide=set(a.hide.split(','));n=[x for x in (AS.DISTRICTS if a.only=='all' else a.only.split(',')) if x not in hide]+[x for x in a.extra.split(',') if x]
@@ -21,8 +21,8 @@ s=AS.Asm(n,quality=a.quality);c=cameras.CAM.get(a.shot) or {}
 o=[float(x) for x in a.o.split(',')] if a.o else c['o'];t=[float(x) for x in a.t.split(',')] if a.t else c['t'];fov=a.fov or c['fov'];sen=s.sensor(o,t,fov,w,h);air=s.air(a.air) if a.air>0 else None
 t1=time.time();print(f'{name} 準備 {t1-t0:.1f}s 開始spp {done}',flush=True);last=0
 while done<a.spp:
-    tc=time.time();k=min(a.chunk,a.spp-done);r=integ.render(s.scene,sen,fov,w,h,k,max_depth=a.depth,clamp=a.clamp,seed=1000+done,lanes=a.lanes,air=air);k=r['spp']
-    new={q:r[q].astype(np.float32) for q in('rgb','env','alb','nrm','depth')};lum=r['rgb'].mean(-1).astype(np.float32)
+    tc=time.time();k=min(a.chunk,a.spp-done);r=integ.render(s.scene,sen,fov,w,h,k,max_depth=a.depth,clamp=a.clamp,seed=1000+done,lanes=a.lanes,air=air,groups=s.groups);k=r['spp']
+    new={q:r[q].astype(np.float32) for q in('env','g1','g2','g3','g4','alb','nrm','depth')};lum=r['rgb'].mean(-1).astype(np.float32)
     if st is None: st=dict(new,m2=lum**2*k,spp=k)
     else:
         for q in new: st[q]=(st[q]*done+new[q]*k)/(done+k)

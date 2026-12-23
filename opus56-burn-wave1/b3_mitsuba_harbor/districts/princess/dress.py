@@ -28,16 +28,16 @@ def dress_mesh(mb,X):
 def skirt_table(X,z0=.02,dz=.0135,nz=60,nth=72):
     """スカート外形の (高さ, 方位)→半径 表。ケープの衝突に使う"""
     zc=z0+dz*np.arange(nz);G=upsample(X,1,3,True).reshape(-1,3);ax=np.zeros((nz,2));cz=np.array([np.r_[G[np.abs(G[:,2]-z)<.02][:,:2].mean(0)] if (np.abs(G[:,2]-z)<.02).any() else [0,0] for z in zc]);ax=gaussian_filter1d(cz,3,axis=0);k=np.clip(((G[:,2]-z0)/dz).round().astype(int),0,nz-1);d=G[:,:2]-ax[k];r=np.hypot(d[:,0],d[:,1]);t=((np.arctan2(d[:,1],d[:,0])/(2*np.pi)%1)*nth).astype(int)%nth;R=np.zeros((nz,nth));np.maximum.at(R,(k,t),r);R[zc>.80]=0
-    from scipy.ndimage import maximum_filter;R=np.where(R==0,maximum_filter(R,(3,3),mode=('nearest','wrap')),R);R=gaussian_filter(R,(.8,.8),mode=('nearest','wrap'));return z0,dz,ax,R
+    from scipy.ndimage import maximum_filter;R=np.where(R==0,maximum_filter(R,(5,5),mode=('nearest','wrap')),R);R=maximum_filter(R,(1,3),mode=('nearest','wrap'));R=gaussian_filter(R,(.8,.8),mode=('nearest','wrap'));return z0,dz,ax,R
 def cape(X,steps=300):
     a,b=232,84;Lt=.76;j=np.linspace(0,1,b);nt_=lambda:0
     op=np.interp(j,[0,.10,.30,1],[13,34,62,58]);opL=np.interp(j,[0,.10,.30,1],[13,36,70,62]);i=np.linspace(0,1,a)[:,None];th=np.radians((-90+opL)[None]*(1-i)+(270-op)[None]*i)   # 左前(姫の左 +X)→背中→右前
     rn=np.interp(j,[0,.05,.12,.25,.45,1],[.066,.098,.150,.225,.300,.440]);z=np.interp(j,[0,.05,.12,.25,.45,1],[1.022,1.018,.998,.925,.80,.360]);z=z-0*j;cy=.008+.02*j
     X0=np.stack([rn[None]*np.cos(th),cy[None]+rn[None]*np.sin(th)*np.interp(j,[0,.15,1],[.86,.92,1.])[None],np.broadcast_to(z,(a,b))],-1);k=30;w=1+.0*th;X0[...,:2]*=1+(.020*np.sin(th*17+1.3*np.sin(th*3))*j[None]**.7)[...,None]
     Lu=np.linalg.norm(np.roll(X0,-1,0)-X0,axis=-1)*1.0;Lu[-1]=Lu[-2];Lu=np.repeat(gaussian_filter1d(Lu.mean(0),3)[None],a,0);Lv=np.full((a,b),Lt/(b-1));W=np.ones((a,b));W[:,:2]=0
-    cp=[np.r_[A(-.055,.008,1.000),.034,SHR+A(.0,0,-.002),.040],np.r_[A(.055,.008,1.000),.034,SHL+A(0,0,-.002),.040],np.r_[SHR,.042,ELR,.036],np.r_[SHL,.042,ELL_,.036],np.r_[ELR,.036,WRR,.032],np.r_[ELL_,.036,WRL,.032]]
+    cp=[np.r_[A(-.055,.008,1.000),.034,SHR+A(.0,0,-.002),.043],np.r_[A(.055,.008,1.000),.034,SHL+A(0,0,-.002),.043],np.r_[SHR,.045,ELR,.040],np.r_[SHL,.045,ELL_,.040],np.r_[ELR,.040,WRR,.036],np.r_[ELL_,.040,WRL,.036]]
     for zc,rx,ry in((.985,.110,.080),(.94,.113,.086),(.88,.103,.083),(.83,.096,.078)): cp.append(np.r_[A(-(rx-ry)*1.1,.0,zc),ry+.004,A((rx-ry)*1.1,.0,zc),ry+.004])
-    X1=sc.cloth(X0,W,Lu,Lv,False,steps,11,.010,wind=(.6,1.9,.10),drag=1.6,damp=.03,kbend=.35,thick=.0085,caps=np.array(cp),table=skirt_table(X),eps=.007,ground=(.03,0,-SLOPE),fr=.4);return X1
+    X1=sc.cloth(X0,W,Lu,Lv,False,steps,11,.010,wind=(.6,1.9,.10),drag=1.6,damp=.03,kbend=.35,thick=.0085,caps=np.array(cp),table=skirt_table(X),eps=.013,ground=(.03,0,-SLOPE),fr=.4);return X1
 def cape_mesh(mb,Y):
     G=upsample(Y,3,3,False);S=Surf(G,False);S.wrap=False;c=G.mean((0,1));sg=1 if ((S.N*(G-A(0,.0,0))[...,:]*[1,1,0]).sum(-1).mean()>0) else -1;t=.0022
     out=G+S.N*sg*t*.5;inn=G-S.N*sg*t*.5

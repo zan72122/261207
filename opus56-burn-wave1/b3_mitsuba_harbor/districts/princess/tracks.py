@@ -10,7 +10,7 @@ gx=X0+RX*np.arange(NX);gy=Y0+RY*np.arange(NY);AC=RX*RY
 RHO0,RHOM,RHOR=115.,420.,185.      # 新雪・圧密の上限・縁の密度 kg/m3
 SINK=.035                         # 今の足が沈んでいる深さ(姫の置き高さと一致させる)
 WALK_T=24*60.;RATE=.040/3600       # 街路17mを灯りの前で立ち止まりながら24分、降雪 4cm/h
-KAPPA=2.4e-7                      # 角の丸まり(風と焼結の実効拡散) m2/s
+KAPPA=4.5e-7                      # 角の丸まり(風と焼結の実効拡散) m2/s
 def path_x(y): return .62+.30*np.sin(np.clip(y,0,99)*.36)*np.clip(y/2.5,0,1)**1.5-.012*np.clip(y,0,99)
 def gait():
     """(時刻, x, y, 向き, 左右, 種類) の列。時刻0=坂下で歩き始め、WALK_T=今"""
@@ -49,7 +49,7 @@ class Snow:
         if dt<=0: return
         n=max(1,int(np.ceil(KAPPA*dt/(RX*RX*.2))));d=dt/n
         for _ in range(n):
-            a=RATE*d;hz=s.h;sh=np.clip((gaussian_filter(hz,5)-hz)/.03,-.35,.6);q=a*(1+.45*sh);q*=a*hz.size/q.sum();s.h+=q;s.m+=q*RHO0;s.fall+=q.sum()*RHO0*AC
+            a=RATE*d;hz=s.h;sh=np.clip((gaussian_filter(hz,5)-hz)/.025,-.30,.9);q=a*(1+1.1*sh);q*=a*hz.size/q.sum();s.h+=q;s.m+=q*RHO0;s.fall+=q.sum()*RHO0*AC
             rho=s.m/s.h   # 丸まり: 流束形の拡散(質量保存、上流側の密度で運ぶ)
             for ax,r in((0,RY),(1,RX)):
                 k=KAPPA*d/(r*r);f=np.diff(s.h+s.g*0,axis=ax)*k;lo=[slice(None)]*2;hi=[slice(None)]*2;lo[ax]=slice(0,-1);hi[ax]=slice(1,None);lo,hi=tuple(lo),tuple(hi);mf=np.where(f>0,rho[hi],rho[lo])*f;s.h[lo]+=f;s.h[hi]-=f;s.m[lo]+=mf;s.m[hi]-=mf
@@ -123,7 +123,7 @@ def snow_mesh(mb,d):
         xs=np.linspace(X0,X1,95);ys=np.linspace(Y0,Y1,430);W=.034
         for (px,py,ox,oy) in((xs,0*xs+Y0,0,-W),(xs,0*xs+Y1,0,W),(0*ys+X0,ys,-W,0),(0*ys+X1,ys,W,0)): G=np.stack([np.stack([px+ox*k,py+oy*k,SS.base(px+ox*k,py+oy*k)-.0010*k],-1) for k in(0,1.)],0);n_=np.cross(G[1,0]-G[0,0],G[0,1]-G[0,0]);mb.grid(G if n_[2]>0 else G[::-1],'snow_fine',UV=(G if n_[2]>0 else G[::-1])[...,:2],r=.5)
     return map_z(Z)
-def map_z(Z): return lambda x,y:map_coordinates(Z,[(np.asarray(y)-Y0)/RY,(np.asarray(x)-X0)/RX],order=1,mode='nearest')
+def map_z(Z): return lambda x,y:map_coordinates(Z,[np.atleast_1d((np.asarray(y)-Y0)/RY),np.atleast_1d((np.asarray(x)-X0)/RX)],order=1,mode='nearest').squeeze()
 def clump_mesh(mb,d,zf,rng):
     import trimesh;base=[trimesh.creation.icosphere(subdivisions=1),trimesh.creation.icosphere(subdivisions=0)];VV=[[],[]];n=[0,0];FF=[[],[]]
     def put(p,r,lod):

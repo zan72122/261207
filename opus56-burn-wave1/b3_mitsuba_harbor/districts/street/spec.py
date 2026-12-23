@@ -6,7 +6,8 @@ HERO=[('inn',11,dict(w=6.,d=8.6,fl=((3.0,'ashlar'),(2.7,'stucco_ochre'),(2.5,'st
  ('books',31,dict(w=6.5,d=8.6,fl=((3.1,'stucco_blue'),(2.7,'stucco_blue'),(2.4,'stucco_blue')),ops=('ssd','www','www'),near=True,axis='x',dormers=2,shop='books',shopmat='trim_dark',aw='canvas_green',sign=('book',1.0),garl=True,res=.06,pitch=50,shutters='trim_cream',fancy=True,ice=.55,Lw=.9))]
 HERO_AT=[('inn',-9.6),('lampshop',-3.25),('bakery',3.05),('tailor',10.3),('books',16.75)]
 def g(w,d,fl,ops,**k): return dict(dict(w=w,d=d,fl=fl,ops=ops,side=.19,res=.10,snow=.26),**k)
-GENERIC=[  # l=低い(眺望を塞がない) m=中 t=高い。side>0 は坂上が +X
+GENERIC=[('end',150,g(6.8,6.8,((2.7,'stucco_cream'),),('ssd',),axis='x',pitch=44,dormers=2,roof='rooftile',shutters='trim_blue',trim='trim_white',shop='toys',shopmat='door_blue',near=True,sign=('cup',1.0),garl='lit',res=.075,upside=('w.w',),fancy=True,gstar=True)),
+  # l=低い(眺望を塞がない) m=中 t=高い。side>0 は坂上が +X
  ('l0',101,g(6.6,6.6,((2.6,'plank_red'),),('wwd',),axis='x',pitch=42,dormers=2,garl=True)),
  ('l1',102,g(5.6,7.4,((2.6,'plank_ochre'),),('wd',),axis='y',pitch=50,shutters='trim_green')),
  ('l2',103,g(7.2,6.4,((2.7,'stucco_cream'),),('ssd',),axis='x',pitch=43,dormers=2,roof='rooftile',shop='toys',shopmat='door_red',near=True,sign=('horse',1.0),garl='lit',res=.085)),
@@ -37,4 +38,4 @@ FLAT=[('f0',401,g(7.4,8.6,((3.2,'brick'),(2.8,'brick'),(2.6,'brick')),('sdss','w
 _s=dict(step=.60,L=.27,dep=.045);_o=dict(step=.62,L=.28,dep=.028);_c=dict(step=.40,L=.19,dep=.032,wid=.07)
 TRAILS=[  # (u,y) の折れ線: 町の人の古い足跡
  ([(-2.3,-8),(-2.35,0),(-2.2,8),(-2.45,16),(-1.6,24),(-.6,34),(.3,46),(.2,60)],_o),([(3.9,-6),(3.0,2),(2.85,9),(3.3,15),(2.2,20),(.8,26),(-.5,36),(-.4,48)],_s),
- ([(.55,17.3),(.5,22),(.9,30),(.4,42),(-.2,56),(.3,75)],dict(step=.42,L=.21,dep=.040,wid=.07)),([(-4.2,-7.5),(-4.15,-1),(-4.25,5),(-4.1,12),(-4.2,20),(-3.9,27)],_c),([(-3.6,3),(-4.25,4.6)],_s),([(2.2,20),(4.3,21.5)],_o),([(-3.4,34.5),(-1.,26.6),(2.8,24.9),(5.8,24.9)],_s),([(-2.4,30),(0,31),(3.9,33)],_o),([(1.4,60),(.4,52),(1.9,40),(1.2,30),(2.0,19)],_o),([(-.4,17.4),(-.5,23),(-1.9,30),(-3.6,38)],_c)]
+ ([(.55,17.3),(.5,22),(.9,30),(.4,42),(-.2,56),(.3,75)],dict(step=.42,L=.21,dep=.040,wid=.07)),([(-4.2,-7.5),(-4.15,-1),(-4.25,5),(-4.1,12),(-4.2,20),(-3.9,27)],_c),([(-3.6,3),(-4.25,4.6)],_s),([(2.2,20),(4.3,21.5)],_o),([(-3.4,45.2),(-1.,34.6),(2.8,24.9),(5.8,24.9)],_s),([(-2.4,30),(0,31),(3.9,33)],_o),([(1.4,60),(.4,52),(1.9,40),(1.2,30),(2.0,19)],_o),([(-.4,17.4),(-.5,23),(-1.9,30),(-3.6,38)],_c)]

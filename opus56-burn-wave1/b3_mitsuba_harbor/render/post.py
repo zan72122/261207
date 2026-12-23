@@ -31,3 +31,10 @@ def grade(x,exposure=1.,contrast=1.08,toe=.018,white=9.,sat=1.06,cool=.010):
     return e
 def check(e):
     r=e.reshape(-1,3).astype(int);return dict(pure_white=int((r==255).all(1).sum()),pure_black=int((r==0).all(1).sum()),neutral=int(((r[:,0]==r[:,1])&(r[:,1]==r[:,2])).sum()),pixels=len(r))
+
+def gains():
+    """光源群の倍率 [空,主光,街灯,窓,遠景]。render/gains.json が無ければ全て1"""
+    import json;f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'gains.json');return json.load(open(f))['gain'] if os.path.exists(f) else [1.]*5
+def mix(r,w=None,dn=True):
+    """群ごとの寄与を倍率つきで合成(確認用: 合成後に1回だけ雑音除去)"""
+    w=w or gains();x=sum(k*r[n] for n,k in zip(('env','g1','g2','g3','g4'),w));return denoise(dict(r,rgb=x.astype(np.float32))) if dn else x

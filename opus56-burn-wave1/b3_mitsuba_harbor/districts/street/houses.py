@@ -191,16 +191,16 @@ def facade(c,M,W,floors,st,ops,near=False,lit=.62,shutters=None,zbase=0.,slope=0
     return out
 def chimney(c,w,d,z,h,a,axis,x,y,H,seed,mat='brick',near=False):
     """屋根上の煙突。煤の位置を c.soot に残す。x=棟方向 y=勾配方向(-1..1)"""
-    m=c.m;sp,ln=(d,w) if axis=='x' else (w,d);R=trans(0,d/2,0) if axis=='x' else trans(0,d/2,0)@rotz(90);yy=y*sp/2;zc=z+h-abs(yy)*np.tan(a);top=z+h+H;sx=.62
-    m.box((x*ln,yy,(zc-.7+top)/2),(sx,.52,top-zc+.7),mat,M=R,bevel=.006 if near else 0);m.box((x*ln,yy,top-.12),(sx+.10,.62,.07),mat,M=R);m.box((x*ln,yy,top),(sx+.16,.68,.10),'granite',M=R)
-    for o in(-.15,.15): m.lathe([(.10,0),(.085,.05),(.075,.26),(.095,.30),(.095,.33),(.07,.33),(.065,.05)],10,'rooftile',M=R@trans(x*ln+o,yy,top+.05),caps=False)
+    m=c.m;sp,ln=(d,w) if axis=='x' else (w,d);R=trans(0,d/2,0) if axis=='x' else trans(0,d/2,0)@rotz(90);yy=y*sp/2;zc=z+h-abs(yy)*np.tan(a);top=z+h+H;sx=.54
+    m.box((x*ln,yy,(zc-.7+top)/2),(sx,.46,top-zc+.7),mat,M=R,bevel=.006 if near else 0);m.box((x*ln,yy,top-.12),(sx+.08,.54,.07),mat,M=R);m.box((x*ln,yy,top),(sx+.13,.59,.09),'granite',M=R)
+    for o in(-.13,.13): m.lathe([(.10,0),(.085,.05),(.075,.26),(.095,.30),(.095,.33),(.07,.33),(.065,.05)],10,'rooftile',M=R@trans(x*ln+o,yy,top+.05),caps=False)
     p=xf(np.array([[x*ln,yy,top]]),R)[0];c.soot.append(p)
 def dormer(c,R,x,e,sp,z,h,a,st,near,wall,dw=1.25,dh=1.30,lit=.7):
     m=c.m;y=sp/2*.70;zr=z+h-y*np.tan(a);A=R@trans(x,e*y,zr)@(rotz(0) if e<0 else rotz(180));L=dh/np.tan(a)+.1;mt=st['roof'];tr=st['trim']
     hq=[(-.34,.28),(.34,.28),(.34,1.14),(-.34,1.14)];m.poly(xf(np.array([(-dw/2,0,-.3),(dw/2,0,-.3),(dw/2,0,dh),(0,0,dh+.62),(-dw/2,0,dh)]),A),wall,holes=[xf(np.array([(p,0,q) for p,q in hq]),A)],r=st['r']);B=A@trans(0,0,.71)
     (deepwin(c,B,.68,.86,st,lit=lit,mull=(2,2)) if near else G.window(c,B,.68,.86,st,lit=lit,L=c.rng.uniform(7,16),mull=(2,2),item=False))
     for s in(-1,1): m.poly(xf(np.array([(s*dw/2,0,-.3),(s*dw/2,L,dh),(s*dw/2,0,dh)][::s]),A),wall,r=st['r']);L2=(dh+.62)/np.tan(a)+.15;G.slab(m,xf(np.array([(s*(dw/2+.18),-.22,dh-.17),(s*(dw/2+.18),L,dh-.17),(0,L2,dh+.62),(0,-.22,dh+.62)][::s]),A),.10,mt,tr);m.box((s*(dw/2+.0),-.02,dh*.5-.1),(.10,.08,dh+.2),tr,M=A)
-def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),side=.2,roof='slate',trim='trim_white',pitch=48,axis='y',base='stone',stepped=False,hip=0.,near=False,lit=.62,shutters=None,dormers=0,chim=1,snow=.24,res=.085,shop=None,shopmat='door_green',aw=None,timber=False,sign=None,Lw=1.,over=.36,extra=None,fancy=False,door=None,sides=(1,1),mull=(2,3),orielwall=None,chm='brick',win_w=1.02,garl=False,ice=.45,ice_step=.14):
+def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),side=.2,roof='slate',trim='trim_white',pitch=48,axis='y',base='stone',stepped=False,hip=0.,near=False,lit=.62,shutters=None,dormers=0,chim=1,snow=.24,res=.085,shop=None,shopmat='door_green',aw=None,timber=False,sign=None,Lw=1.,over=.36,extra=None,fancy=False,door=None,sides=(1,1),mull=(2,3),orielwall=None,chm='brick',win_w=1.02,garl=False,ice=.45,ice_step=.14,sidelit=.12,upside=None,gstar=False):
     c=G.Ctx(rng);c.soot=[];m=c.m;st=dict(wall=fl[-1][1],roof=roof,trim=trim,r=float(rng.random()),icicles=True,ice_len=ice,ice_step=ice_step,mull=mull,fancy=fancy,win_w=win_w);st.update(dict(door=door) if door else {});st.update(dict(orielwall=orielwall) if orielwall else {})
     b=.35;H=sum(f[0] for f in fl);a=np.radians(pitch);s=side;g=lambda x:.05-abs(s)*w/2+s*x
     m.box((0,d/2,-1.85),(w+.14,d+.14,4.4),base,skip='-z')
@@ -208,9 +208,10 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
     inf=facade(c,A[0],w,fl,st,ops,near,lit,shutters,0.,s,g(-w/2)-b,shop,shopmat,aw,timber,Lw)
     kd=max(1,int(round(d/2.7)));ro=[''.join(rng.choice(list('w.'),kd,p=[.62,.38])) for _ in fl]
     for i in(1,3):
-        if sides[0 if i==1 else 1]: facade(c,A[i],d,fl,st,ro,False,lit*.8,None,timber=timber,Lw=Lw)
+        if i==1 and upside: facade(c,A[i],d,fl,st,upside,True,.95,shutters,timber=timber,Lw=Lw)
+        elif sides[0 if i==1 else 1]: facade(c,A[i],d,fl,st,ro,False,sidelit,None,timber=timber,Lw=Lw)
         else: m.poly(xq([(0,0,0),(d,0,0),(d,0,H),(0,0,H)],A[i]),fl[-1][1])
-    facade(c,A[2],w,fl,st,[''.join(rng.choice(list('w.'),len(ops[0]),p=[.7,.3])) for _ in fl],False,lit*.7,None,Lw=Lw)
+    facade(c,A[2],w,fl,st,[''.join(rng.choice(list('w.'),len(ops[0]),p=[.7,.3])) for _ in fl],False,lit*.5,None,Lw=Lw)
     if not timber or True:
         for x,y in((-w/2,0),(w/2,0),(w/2,d),(-w/2,d)): m.box((x,y,b+H/2),(.20,.20,H),'street_timber' if timber else trim)
     m.box((0,d/2,b+H-.06),(w+.18,d+.18,.16),trim)
@@ -221,7 +222,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
     for k in range(dormers): dormer(c,R,(k+.5)/dormers*ln*.86-ln*.43,-1,sp,z,h,a,st,near and axis=='x',fl[-1][1])
     if dormers and axis=='y':
         for k in range(dormers): dormer(c,R,(k+.5)/dormers*ln*.86-ln*.43,1,sp,z,h,a,st,False,fl[-1][1])
-    for k in range(chim): chimney(c,w,d,z,h,a,axis,(-.30,.28,.05)[k]+rng.uniform(-.05,.05),rng.choice([-1,1])*rng.uniform(.12,.4),rng.uniform(.45,.9),k,chm,near)
+    for k in range(chim): chimney(c,w,d,z,h,a,axis,(-.30,.28,.05)[k]+rng.uniform(-.05,.05),rng.choice([-1,1])*rng.uniform(.12,.4),rng.uniform(.30,.70),k,chm,near)
     info=dict(w=w,d=d,H=b+H,b=b,g0=.05-abs(s)*w/2,s=s,fl=fl,st=st,door=inf.get('door'),ridge=z+h,ops=ops)
     if sign:   # 看板は坂上側の柱間境、1階の上
         xs=w/2*np.sign(s)*.02 if sign[1] is None else sign[1];sign_bracket(m,trans(xs,-.02,b+fl[0][0]+.42),sign[0])
@@ -233,6 +234,11 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
             if ww<w*(1-(zz-b-H)/h)-.5: flatwin(c,trans(0,-.175,zz),ww,hh,st,lit=lit,L=8*Lw)
         for e in(-1,1):
             if w>6.: flatwin(c,trans(e*w*.24,-.175,b+H+h*.20),.55,min(.85,h*.24),st,lit=lit*.8,L=8*Lw)
+    if gstar and axis=='x':   # 坂上側の破風: 木組みの飾りと明るい星窓・綱飾り
+        B=trans(w/2+.012,d/2,b+H)@rotz(90);tm=trim;hh=h
+        m.box((0,-.03,.10),(d,.05,.14),tm,M=B);m.box((0,-.03,hh*.30),(d*.66,.05,.12),tm,M=B)
+        for e in(-1,1): m.box((e*d*.17,-.03,hh*.17),(.11,.05,hh*.30),tm,M=B)
+        A_=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;q=np.where(np.arange(10)%2==0,.30,.125);st5=MB(3);st5.extrude(np.stack([q*np.cos(A_),q*np.sin(A_)],-1),.07,'x',M=B@trans(0,-.03,hh*.80-.05)@rotx(90));c.g+=1;c.L.append(LM(st5,spd='gas',L=26,group=c.g));garland(m,xf(np.array([[-d*.46,-.10,.12]]),B)[0],xf(np.array([[0,-.10,.12]]),B)[0],.26,seed=3,L=c.L);garland(m,xf(np.array([[0,-.10,.12]]),B)[0],xf(np.array([[d*.46,-.10,.12]]),B)[0],.26,seed=4,L=c.L)
     if extra: extra(c,info)
     h_=G.finish(c,info,snow,res);mesh=h_['mesh']
     # 煤: 煙突の周りの雪を汚す

@@ -1,0 +1,173 @@
+"""F6 遠岸の港: 岸壁、桟橋、船(複製元7種)、起重機、荷、漁師の舟屋。"""
+from common import *
+from props import *
+import time
+def deckpoly(V,inset=.0,dz=0.): R=V[:,-1];L_=R*[-1,1,1];return np.concatenate([R,L_[::-1]])*[1-inset,1,1]+[0,0,dz]
+def hull(m,L,B,Hh,mat,sheer=.5,transom=.6,keel=1.2,rub='wood_light',deck='wood_mid',bul=.7,boot='hull_red'):
+    """船体: 外板(喫水下は別色)・舷牆・甲板・舷縁"""
+    V=hull_grid(L,B,Hh,sheer,n=25,k=9,transom=transom,keel=keel,bow_rake=.07);R=V;Lf=V*[-1,1,1];full=np.concatenate([Lf[:,::-1],R[:,1:]],1);z=full[...,2]
+    m.grid(full[:,::-1],mat);m.poly(full[0][::-1],mat);rim=V[:,-1]
+    dk=np.stack([np.stack([-(rim[:,0]*.95),rim[:,1],rim[:,2]-bul],-1),np.stack([rim[:,0]*.95,rim[:,1],rim[:,2]-bul],-1)],1);m.grid(dk[:,::-1][:, ::-1] if False else dk.transpose(1,0,2)[::1].transpose(1,0,2)[:, ::-1][:, ::-1],deck,smooth=False)
+    inn=np.stack([np.stack([rim[:,0]*.96,rim[:,1],rim[:,2]-bul],-1),np.stack([rim[:,0]*.96,rim[:,1],rim[:,2]],-1)],1);m.grid(inn,rub);i2=inn*[-1,1,1];m.grid(i2[:,::-1],rub)
+    rr=np.concatenate([rim,(rim*[-1,1,1])[::-1]]);m.tube(rr,.07+.002*L,rub,n=6)
+    st=V[:,-3]*[1.012,1,1];m.tube(st,.035+.0015*L,'gold_paint' if 'black' in mat or 'green' in mat else rub,n=5);m.tube(st*[-1,1,1],.035+.0015*L,'gold_paint' if 'black' in mat or 'green' in mat else rub,n=5)
+    return V
+def zdeck(V,y,bul=.7): return float(np.interp(y,V[:,-1,1],V[:,-1,2]))-bul
+def xrim(V,y): return float(np.interp(y,V[:,-1,1],V[:,-1,0]))
+def cabin(m,L_,g,c,sz,mat='plank_white',roof='wood_dark',nwin=3,spd='window',L=17,port=False):
+    x,y,z=c;w,d,h=sz;m.box((x,y,z+h/2),(w,d,h),mat);m.box((x,y,z+h+.05),(w+.35,d+.35,.10),roof);m.sphere((x,y,z+h+.09),(w*.52,d*.52,.16),'snow_fine',10,6)
+    for s in(-1,1):
+        for i in range(nwin):
+            yy=y-d/2+d*(i+.5)/nwin;zz=z+h*.60;a=(.34,.42) if not port else (.3,.3);xx=x+s*(w/2+.03);q=[(xx,yy-a[0]/2*s,zz-a[1]/2),(xx,yy+a[0]/2*s,zz-a[1]/2),(xx,yy+a[0]/2*s,zz+a[1]/2),(xx,yy-a[0]/2*s,zz+a[1]/2)];L_.append(LQ(*q,spd=spd,L=L,p=.8,group=g));m.box((xx-s*.012,yy,zz),(.03,a[0]+.12,a[1]+.12),'trim_dark')
+    for s in(-1,1): q=[(x-s*w*.25,y+s*(d/2+.03),z+h*.45),(x+s*w*.25,y+s*(d/2+.03),z+h*.45),(x+s*w*.25,y+s*(d/2+.03),z+h*.78),(x-s*w*.25,y+s*(d/2+.03),z+h*.78)];q=q if s<0 else q;L_.append(LQ(*([q[1],q[0],q[3],q[2]] if False else q),spd=spd,L=L,p=.8,group=g))
+def mast(m,V,y,h,r,bul=.7,rig=True,gaff=0.,aft=1.,sq=0,flag=None,rake=.02):
+    z=zdeck(V,y,bul);top=np.array([0,y-h*rake,z+h]);b=np.array([0,y,z-.3]);m.cyl(b,b+(top-b)*.72,r,'wood_light',r1=r*.8,n=8);m.cyl(b+(top-b)*.68+[0,.0,0],top,r*.62,'wood_light',r1=r*.3,n=7);hd=b+(top-b)*.72
+    if rig:
+        x=xrim(V,y)
+        for s in(-1,1):
+            for k in(-1,0,1): m.cyl((s*x,y+k*.8,z+bul),hd,.022,'rope',n=3,caps=False)
+            for q in np.arange(.12,.9,.11): p=lambda k:np.array([s*x,y+k*.8,z+bul])*(1-q)+hd*q;m.cyl(p(-1),p(1),.012,'rope',n=3,caps=False)
+    if gaff>0:   # 帆桁・畳んだ帆(雪が載る)
+        yb=y-gaff*aft;zb=z+1.9;m.cyl((0,y,zb),(0,yb,zb+.25),.085,'wood_light',n=6);yg=y-gaff*.72;zg=z+3.0;m.cyl((0,y,zg-.2),(0,yg,zg+.45),.07,'wood_light',n=6);t=np.linspace(0,1,11);P_=np.stack([.05*np.sin(t*20),y-gaff*aft*(.04+.9*t),zb+.28+.22*t+.05*np.sin(t*31)],-1);m.tube(P_,.10+.17*np.sin(np.pi*np.clip(t*.9+.08,0,1))**.6,'sailcloth',n=8);m.tube(P_+[0,0,.16],.05+.12*np.sin(np.pi*np.clip(t*.9+.08,0,1))**.6,'snow_fine',n=7);[m.tube([(.30*np.cos(a),P_[i][1],P_[i][2]+.28*np.sin(a)) for a in np.linspace(0,6.28,8)[:-1]],.018,'rope',n=4,closed=True) for i in range(1,10,2)];m.cyl((0,yb,zb+.25),top,.012,'rope',n=3)
+    for i in range(sq):  # 横帆の桁
+        zz=z+h*(.40+.52*i/max(sq,1));w=h*(.30-.055*i);yy=y+r*1.4-h*rake*(zz-z)/h;m.cyl((-w,yy,zz),(w,yy,zz),.09-.012*i,'wood_light',n=6);t=np.linspace(-.93,.93,13);P_=np.stack([w*t,yy+.10+0*t,zz+.14+.03*np.sin(t*25)],-1);m.tube(P_,.07+.11*(1-np.abs(t)**3),'sailcloth',n=7);m.tube(P_+[0,0,.11],.03+.09*(1-np.abs(t)**3),'snow_fine',n=6)
+        for s in(-1,1): m.cyl((s*w,yy,zz),(0,yy,z+h*(.40+.52*(i+1)/max(sq,1))),.012,'rope',n=3,caps=False);m.cyl((s*w,yy,zz),(s*.3,y-4.,z+2.2),.010,'rope',n=3,caps=False)
+    if flag: A=trans(*top);U,Q=np.meshgrid(np.linspace(0,1,8),np.linspace(0,1,4),indexing='ij');W_=np.stack([.15*np.sin(U*7)*U,-1.7*U,-Q*.8-.15*U],-1);m.grid(W_,flag,M=A);m.grid(W_[::-1]+[.012,0,0],flag,M=A)
+    return top,hd
+def masthead(m,L_,p,spd='oil',L=420,r=.11,g=900): L_.append(LM(ball(p,r),spd=spd,L=L,group=g));m.lathe([(r*1.25,r*.8),(.03,r*1.9)],6,'iron',M=trans(*p));m.lathe([(r*.9,-r*1.3),(r*1.1,-r*.95)],6,'iron',M=trans(*p))
+def ships():
+    o={}
+    # 1: 二本檣の縦帆船
+    m=MB(1);L=[];V=hull(m,23.,6.0,1.9,'hull_black',.55,.62);cabin(m,L,1,(0,-6.,zdeck(V,-6)),(2.8,4.2,1.7));cabin(m,L,2,(0,1.0,zdeck(V,1.)),(2.2,2.4,.9),nwin=2);a,h1_=mast(m,V,4.2,17,.17,gaff=5.6,flag='farshore_flag');b,h2_=mast(m,V,-2.8,18.5,.18,gaff=7.5);bz=float(V[-1,-1,2]);bo=np.array([0,V[-1,-1,1]-.4,bz]);bt=bo+[0,5.2,1.5];m.cyl(bo-[0,1.5,.4],bt,.12,'wood_light',r1=.06,n=7);[m.cyl(bt,q,.016,'rope',n=3) for q in(a,h1_)];m.cyl(a,b,.014,'rope',n=3);m.cyl(b,(0,-11.,bz),.014,'rope',n=3);[m.tube(catenary(h1_+[0,.2,0],bt,1.1,14)[1:-3]+[0,.1,0],.10,'sailcloth',n=6)];masthead(m,L,(0,-10.6,zdeck(V,-10.6)+2.6));m.cyl((0,-10.6,zdeck(V,-10.6)),(0,-10.6,zdeck(V,-10.6)+2.5),.04,'iron',n=5);masthead(m,L,h1_+[0,.25,-1.],g=901);[barrel(m,trans(.8*s,2.8+i*.7,zdeck(V,3))) for s in(-1,1) for i in range(2)];boat(m,trans(0,-1.6,zdeck(V,-1.6)+1.1),L=3.4,mat='hull_white',oars=False);o['schooner']=(m,L,.16)
+    # 2: 三本檣の横帆船
+    m=MB(2);L=[];V=hull(m,38.,8.6,3.0,'hull_green',.9,.70,1.6);cabin(m,L,1,(0,-13.,zdeck(V,-13)),(5.0,6.,2.2),nwin=5);cabin(m,L,2,(0,3.,zdeck(V,3)),(3.6,5.,1.9),nwin=4)
+    T_=[mast(m,V,y,h,.24,gaff=g,sq=q,flag=f) for y,h,g,q,f in((11.5,26,0,4,None),(0,29,0,4,'farshore_flag_blue'),(-9.5,23,7.,2,'farshore_flag'))];bz=float(V[-1,-1,2]);bo=np.array([0,V[-1,-1,1]-.6,bz]);bt=bo+[0,8.,2.6];m.cyl(bo-[0,2,.6],bt,.18,'wood_light',r1=.08,n=7);[m.cyl(bt-[0,q,.32*q],T_[0][i],.02,'rope',n=3) for q,i in((0,0),(2.5,1),(4.5,1))];[m.cyl(T_[i][0],T_[i+1][1],.018,'rope',n=3) for i in(0,1)];m.cyl(T_[2][0],(0,-18.6,bz),.018,'rope',n=3)
+    for i in range(6): yy=-18.98;x=(i-2.5)*.95;L.append(LQ((x-.3,V[0,-1,1]-.04,2.0),(x+.3,V[0,-1,1]-.04,2.0),(x+.3,V[0,-1,1]-.04,2.7),(x-.3,V[0,-1,1]-.04,2.7),spd='window',L=20,group=5))
+    [masthead(m,L,p,g=910+i) for i,p in enumerate(((0,-18.2,zdeck(V,-18)+3.4),T_[0][1]+[0,.35,-1.],T_[1][1]+[0,.35,-1.]))];m.cyl((0,-18.2,zdeck(V,-18)),(0,-18.2,zdeck(V,-18)+3.3),.05,'iron',n=5);[boat(m,trans(s*1.9,-6.,zdeck(V,-6)+1.6),L=4.6,mat='hull_white',oars=False) for s in(-1,1)];o['bark']=(m,L,.2)
+    # 3: 曳船
+    m=MB(3);L=[];V=hull(m,17.,5.2,1.7,'hull_red',.6,.75,1.2);z=zdeck(V,0);cabin(m,L,1,(0,-1.,z),(3.0,6.6,2.1),'plank_cream',nwin=5);cabin(m,L,2,(0,1.6,z+2.15),(2.3,2.0,2.0),'plank_brown',nwin=2,L=20);m.lathe([(.62,0),(.60,2.9),(.68,3.0),(.68,3.4),(.60,3.4)],16,'timber_tar',M=trans(0,-1.6,z+2.1)@rotx(4));m.lathe([(.635,1.7),(.630,2.4)],16,'trim_red',M=trans(0,-1.6,z+2.1)@rotx(4),caps=False);t,hd=mast(m,V,4.2,8.5,.10,rig=False);masthead(m,L,hd+[0,.2,.6],spd='gas',L=480);masthead(m,L,(1.28,2.4,z+3.2),'lantern_green',220,.09,903);masthead(m,L,(-1.28,2.4,z+3.2),'lantern_red',200,.09,904);[m.lathe([(.42,-.12),(.55,0),(.42,.12),(.28,0),(.42,-.12)],12,'timber_tar',M=trans(s*(xrim(V,y)+.12),y,1.35)@roty(90),caps=False) for s in(-1,1) for y in(-5,-2,1,4)];[m.tube([(s*1.4,-6.3+.25*k,z+.08+.09*k) for k in range(1)]+[(s*1.4+.5*np.cos(a),-6.3+.5*np.sin(a),z+.12) for a in np.linspace(0,12,30)],.05,'rope',n=5) for s in(-1,1)];o['tug']=(m,L,.14)
+    # 4: 漁船
+    m=MB(4);L=[];V=hull(m,11.5,3.7,1.2,'hull_blue',.45,.66,.8,bul=.5);z=zdeck(V,-2.6,.5);cabin(m,L,1,(0,-2.7,z),(1.7,2.1,1.7),nwin=2);t,hd=mast(m,V,.9,9.,.11,bul=.5,gaff=3.9);masthead(m,L,hd+[0,.2,0]);[barrel(m,trans(.55*s,2.1+.6*i,zdeck(V,2.3,.5))@scale(.8)) for s in(-1,1) for i in range(2)];m.sphere((0,-.6,z+.25),(.9,.8,.4),'farshore_net',10,6);o['cutter']=(m,L,.12)
+    m=MB(5);L=[];V=hull(m,13.,4.2,1.25,'hull_white',.5,.62,.9,bul=.5);z=zdeck(V,-3,.5);cabin(m,L,1,(0,-3.2,z),(2.0,2.6,1.8),'plank_red',nwin=3);t,hd=mast(m,V,2.2,8.,.10,bul=.5,gaff=0);m.cyl((0,2.2,z+1.),(0,-1.4,z+5.2),.07,'wood_light',n=6);m.cyl((0,-1.4,z+5.2),t,.012,'rope',n=3);m.grid(np.stack([np.stack([np.full(8,-.9),np.linspace(-1.4,1.6,8),z+.6+.2*np.sin(np.arange(8)*2.)],-1),np.stack([np.full(8,.0),np.linspace(-1.4,1.6,8),z+2.3+.2*np.cos(np.arange(8)*2.)],-1),np.stack([np.full(8,.9),np.linspace(-1.4,1.6,8),z+.6+.2*np.sin(np.arange(8)*1.7)],-1)],0),'farshore_net');masthead(m,L,hd+[0,.2,.4]);o['trawler']=(m,L,.12)
+    # 5: 荷足り船(材木)
+    m=MB(6);L=[];V=hull(m,19.,5.6,1.2,'timber_tar',.3,.85,.9,bul=.35);z=zdeck(V,0,.35);cabin(m,L,1,(0,-7.,z),(2.6,2.6,1.6),'plank_green',nwin=2);rg=np.random.default_rng(3);[m.cyl((-1.7+.42*i+.2*(k%2),-4.6+rg.uniform(-.2,.2),z+.22+.36*k),(-1.7+.42*i+.2*(k%2),5.4+rg.uniform(-.3,.3),z+.22+.36*k),.2,P(rg,['wood_light','wood_mid']),n=7) for k in range(4) for i in range(9-k)];masthead(m,L,(0,-8.4,z+2.5));m.cyl((0,-8.4,z),(0,-8.4,z+2.4),.04,'iron',n=5);o['barge']=(m,L,.16)
+    # 6: 汽船
+    m=MB(7);L=[];V=hull(m,54.,9.6,4.2,'hull_black',1.0,.72,2.2,bul=1.);z=zdeck(V,0,1.);cabin(m,L,1,(0,-3.,z),(6.8,24.,2.5),nwin=15,L=17);cabin(m,L,2,(0,-2.,z+2.6),(5.8,17.,2.3),nwin=11,L=17);cabin(m,L,3,(0,5.4,z+5.),(5.6,3.4,2.3),'plank_brown',nwin=2,L=20)
+    for y in(-7.,.5): m.lathe([(1.12,0),(1.08,6.2),(1.2,6.3),(1.2,7.),(1.05,7.)],20,'timber_tar',M=trans(0,y,z+4.9)@rotx(5));m.lathe([(1.13,3.6),(1.12,5.)],20,'trim_red',M=trans(0,y,z+4.9)@rotx(5),caps=False)
+    for y,h in((17.,17),(-19.,16)): t,hd=mast(m,V,y,h,.20,bul=1.,rig=True);masthead(m,L,hd+[0,.3,0],spd='gas',L=480,g=905+int(y));[m.cyl(hd,(s*2.2,y-np.sign(y)*7.,z+4.),.07,'wood_light',n=5) for s in(-1,1)]
+    for s in(-1,1):
+        for i in range(17): y=-20+i*2.5;x=np.interp(y,V[:,-3,1],V[:,-3,0]);k=np.arange(8)*np.pi/4;q=np.stack([np.full(8,s*(x+.02)),y+.19*np.cos(k)*s,2.55+.19*np.sin(k)],-1);L.append(LM(MB().poly(q,'x'),spd='window',L=18,p=.8,group=20+i))
+        for i in range(4): boat(m,trans(s*2.7,-7+i*4.4,z+5.5),L=3.8,mat='hull_white',oars=False);[m.tube([(s*2.2,-7+i*4.4+e,z+4.9),(s*2.4,-7+i*4.4+e,z+6.8),(s*3.2,-7+i*4.4+e,z+7.)],.05,'trim_white',n=5) for e in(-1.2,1.2)]
+    cat=catenary((0,17,z+16.5),(0,-19,z+15.5),2.2,41);m.tube(cat,.014,'iron',n=3);g=MB();[g.sphere(q-[0,0,.1],.075,'x',5,3) for q in cat[1:-1]];L.append(LM(g,spd='oil',L=360,group=950));o['steamer']=(m,L,.22)
+    m=MB(8);boat(m,I4(),L=4.6,mat='hull_white');o['row1']=(m,[],.08);m=MB(9);boat(m,I4(),L=5.2,mat='hull_green');[barrel(m,trans(0,.4+.6*i,.2)@scale(.7)) for i in range(2)];o['row2']=(m,[],.08)
+    return o
+def crane():
+    m=MB(12);L=[]
+    for sx in(-1,1):
+        for sy in(-1,1): m.box((sx*2.1,sy*2.1,2.6),(.34,.34,5.4),'timber_tar')
+        m.box((sx*2.1,0,4.9),(.34,4.6,.36),'timber_tar');m.cyl((sx*2.1,-2.1,.3),(sx*2.1,2.1,4.7),.08,'iron',n=5)
+    m.box((0,0,5.35),(5.,5.,.35),'wood_dark');m.lathe([(1.7,5.5),(1.7,5.8)],18,'iron');h=5.8;m.box((0,.8,h+1.5),(3.,3.6,3.),'vplank_red');[G.slab(m,np.array([(-1.8,-1.2,h+2.9),(0,-1.2,h+4.2),(0,2.9,h+4.2),(-1.8,2.9,h+2.9)] if s<0 else [(0,-1.2,h+4.2),(1.8,-1.2,h+2.9),(1.8,2.9,h+2.9),(0,2.9,h+4.2)]),.12,'slate') for s in(-1,1)]
+    for s in(-1,1): L.append(LQ(*[(s*1.53,.8-.5*s,h+1.4),(s*1.53,.8+.5*s,h+1.4),(s*1.53,.8+.5*s,h+2.3),(s*1.53,.8-.5*s,h+2.3)],spd='window',L=18,group=1))
+    L.append(LQ((-.6,-1.02,h+1.4),(.6,-1.02,h+1.4),(.6,-1.02,h+2.3),(-.6,-1.02,h+2.3),spd='window',L=18,group=1));a=np.array([0,-1.,h+.6]);b=np.array([0,-11.5,h+11.5]);n=11;sd=np.array([[-.55,-.35],[.55,-.35],[.55,.35],[-.55,.35]]);d=nrm(b-a);u=np.array([1.,0,0]);v=np.cross(d,u)
+    P_=[[a+(b-a)*i/n+u*q[0]*(1-.7*i/n)+v*q[1]*(1-.7*i/n) for q in sd] for i in range(n+1)]
+    for i in range(n):
+        for k in range(4): m.cyl(P_[i][k],P_[i+1][k],.075,'iron',n=5,caps=False);m.cyl(P_[i][k],P_[i+1][(k+1)%4],.04,'iron',n=4,caps=False);m.cyl(P_[i][k],P_[i][(k+1)%4],.04,'iron',n=4,caps=False)
+    m.cyl(b,b-[0,0,9.5],.03,'iron',n=4);m.lathe([(.05,0),(.22,.2),(.22,.5),(.05,.7)],8,'iron',M=trans(0,-11.5,h+1.3));m.box((0,-11.5,h+.6),(1.6,1.3,1.1),'wood_light');[m.cyl((s*.7,-11.5,h+1.15),(0,-11.5,h+1.6),.02,'rope',n=3) for s in(-1,1)];m.cyl(b,(0,1.2,h+4.6),.03,'iron',n=4);m.cyl((0,1.2,h+4.),(0,1.2,h+5.),.12,'iron',n=6)
+    for s in(-1,1): m.lathe([(.05,.0),(.05,.05),(.22,-.12)][::-1],8,'iron',M=trans(s*1.9,-2.4,5.1))
+    L.append(LM(ball((0,-2.45,4.95),.12),spd='arc',L=420,group=2));return m,L
+def stacks(i):
+    rg=np.random.default_rng(400+i);m=MB(i);k=i%5
+    if k==0: [crate(m,trans((a-1.5)*.86,(b-1)*.8,.72*c)@rotz(rg.normal(0,4)),s=.8) for a in range(4) for b in range(3) for c in range(rg.integers(1,4))]
+    elif k==1: [m.cyl((-2.2+rg.uniform(-.1,.1),(a-2.5)*.42+.2*(c%2),.2+.36*c),(2.2,(a-2.5)*.42+.2*(c%2),.2+.36*c),.2,P(rg,['wood_light','wood_mid']),n=7) for c in range(4) for a in range(6-c)]
+    elif k==2: [barrel(m,trans((a-2)*.66,(b-1)*.66,.86*c)) for a in range(5) for b in range(3) for c in range(1+(rg.random()<.5))]
+    elif k==3: m.box((0,0,.9),(3.4,2.2,1.8),'canvas_green',bevel=.35);[m.box((x,0,.92),(.05,2.3,1.86),'rope') for x in(-1,0,1)]
+    else: [m.box(((a-1.5)*.8,(b-.5)*.9,.25+.4*c),(.75,.55,.36),'sailcloth',bevel=.12) for a in range(4) for b in range(2) for c in range(3-(a%2))]
+    return snowed(m,.18,.10,seed=i,exclude=('rope',))
+def rack():
+    """干し棚: 三角の丸太組に干した魚の列"""
+    m=MB(33);L=9.
+    for y in np.arange(-L/2,L/2+.1,L/4):
+        for s in(-1,1): m.cyl((s*1.5,y,-.3),(-s*.12,y,3.2),.055,'wood_dark',n=5)
+    for z,w in((3.0,0.),(2.1,.45),(1.2,.86)):
+        for s in((-1,1) if w else (1,)):
+            m.cyl((s*w,-L/2-.3,z),(s*w,L/2+.3,z),.045,'wood_mid',n=5);[m.lathe([(.0,-.52),(.07,-.42),(.055,-.10),(.0,0)],5,'farshore_fish',M=trans(s*w+.05,y,z)@rotz(y*70)) for y in np.arange(-L/2,L/2,.21)]
+    return snowed(m,.08,.09,seed=2,min_nz=.25)
+def boathouse(i):
+    """水上の舟屋: 杭の上の赤い小屋、下に舟"""
+    rg=np.random.default_rng(700+i);h=G.house(rg,w=5.4+i*.5,d=8.,floors=1,fh=(2.8,),wall=['vplank_red','vplank_ochre','vplank_tar'][i],axis='y',pitch=50,dormers=0,chim=i%2,lit=.8,snow=0,trim='trim_white',base='wood_wet',roof='shingle',extra=extras(['nets','ladder'],rg));m=MB(i);b=h['mesh'];m.add(b,trans(0,0,1.5))
+    f=MB(i+5)
+    for l in(b,):   # 基礎箱(水中まで伸びる)は杭に見せるため手前へ桟橋を張る
+        pass
+    w=6.4+i*.5;m.box((0,-1.4,1.62),(w,3.0,.16),'wood_mid')
+    for x in np.linspace(-w/2+.2,w/2-.2,4): m.cyl((x,-2.6,-4),(x,-2.6,2.5),.13,'wood_wet',n=7);m.cyl((x,-.3,-4),(x,-.3,1.6),.13,'wood_wet',n=7)
+    m.box((0,-2.62,2.4),(w,.07,.09),'wood_mid');L=[dict(l,V=l['V']+np.array([0,0,1.5],np.float32)) for l in lights_filter(h['lights'])];return snowed(m,.22,.13,seed=i,min_z=.8),L
+def pier(o,x,y0,L,yaw,wide,k,rng):
+    """桟橋: 杭列+桁+板+灯り+荷+雪の踏み跡。原点=岸、-Y へ伸びる。"""
+    m=MB(k);z=2.05;m.box((0,-L/2,z-.10),(wide,L,.20),'wood_mid');[m.box((s*(wide/2-.15),-L/2,z-.40),(.3,L,.4),'wood_wet') for s in(-1,1)];LL=[]
+    for y in np.arange(1.5,L,3.6):
+        for s in(-1,0,1): m.cyl((s*(wide/2-.25),-y,-6),(s*(wide/2-.25),-y,z+(.55 if s and int(y/3.6)%2 else -.2)),.17,'wood_wet',n=7);m.sphere((s*(wide/2-.25),-y,z+.55),(.2,.2,.1),'snow_fine',7,4) if s and int(y/3.6)%2 else None
+        m.box((0,-y,z-.55),(wide,.28,.3),'wood_wet');m.cyl((-wide/2+.25,-y,-1.),(wide/2-.25,-y,z-.6),.07,'wood_wet',n=5)
+    u=np.arange(0,L,.55)
+    for a,b in((-wide/2+.1,-.55),(.55,wide/2-.1)):   # 両脇に掻き寄せた雪、中央は踏み跡
+        w=np.linspace(a,b,7);X,Y=np.meshgrid(w,-u,indexing='ij');Z=z+.24*np.sin(np.pi*np.clip((X-a)/(b-a),0,1))**.6*(1+.5*nt.fbm(np.stack([X+k*9,Y],-1),1/1.9,4,seed=k));m.grid(np.stack([X,Y,Z],-1)[:,::-1],'snow_fine')
+    m.box((0,-L/2,z+.02),(1.15,L,.05),'snow_packed')
+    lm,ll=lamp_post(3.4,L=430,r=.12);b=lm.build()
+    for i,y in enumerate(np.arange(5,L,13.)): s=1 if i%2 else -1;A=trans(s*(wide/2-.45),-y,z);m.add(b,A);LL+=[dict(l,V=xf(l['V'],A),group=i+1) for l in ll]
+    [m.lathe([(.16,0),(.13,.32),(.22,.42),(0,.5)],8,'iron',M=trans(s*(wide/2-.3),-y,z)) for y in np.arange(3,L,8.) for s in(-1,1)]
+    o.proto(f'pier{k}',m,LL);M=trans(x,y0,0)@rotz(yaw);o.place(f'pier{k}',M,seed=k);return M
+def build(o):
+    from core.folk import folk
+    t0=time.time();rng=np.random.default_rng(66);LEN={}
+    for n,(m,L,d) in ships().items():
+        f=snowed(m,d,.10 if len(m.V)<900 else .15,seed=3,min_nz=.5,exclude=('rope','iron','gold_paint','farshore_flag','farshore_flag_blue','trim_dark'));o.proto(n,f,L);LEN[n]=len(f['F'])
+    print('船',LEN,round(time.time()-t0,1),flush=True)
+    m,L=crane();o.proto('crane',snowed(m,.18,.11,exclude=('rope','iron')),L);[o.proto(f'stack{i}',stacks(i)) for i in range(10)];o.proto('rack',rack())
+    for i in range(3): m,L=boathouse(i);o.proto(f'boathouse{i}',m,L)
+    for i in range(10): o.proto(f'folk{i}',folk(np.random.default_rng(900+i),['walk','stand','carry','walk','stand'][i%5],1.55+.04*(i%5)))
+    # 岸壁
+    q=road_lines(1.0,xr=(-150,330),yr=(560,1130));qm=MB(4);QL=[]
+    for p in q:
+        p,s=resample(p,1.6);t,n=tangents(p);k=len(p);a=p-n*1.4;z=np.full((k,1),2.28);sec=[(0,-3.),(0,1.95),(-.16,2.0),(-.16,2.30),(.62,2.30),(5.2,2.30)];V=np.stack([np.concatenate([a+n*c,np.full((k,1),zz)],1) for c,zz in sec],1);qm.grid(V[:,:4],'ashlar',smooth=False);qm.grid(V[:,3:5],'granite',smooth=False);W=n[:,None]*np.linspace(.62,5.6,10)[None,:,None]+a[:,None];h=2.31+.12*np.clip(nt.fbm(W,1/3.,4,seed=8)+.45,0,1);qm.grid(np.concatenate([W,h[...,None]],-1),'farshore_road');QL.append((a,n,t,s))
+        for i in range(4,k-3,5): A=trans(*(a[i]+n[i]*.35),2.3);qm.lathe([(.20,0),(.15,.35),(.27,.48),(.24,.58),(0,.62)],8,'iron',M=A)
+        for i in range(8,k-3,22): qm.box((0,-.12,-1.2),(1.,.2,6.6),'wood_wet',M=trans(*a[i],1.)@rotz(np.degrees(np.arctan2(t[i,1],t[i,0]))))
+        h=.16*np.clip(1+nt.fbm(a,1/2.,3,seed=9),0,2);V=np.stack([np.concatenate([a-n*.18,np.full((k,1),2.29)],1),np.concatenate([a-n*.05,(2.30+h)[:,None]],1),np.concatenate([a+n*.35,(2.31+h)[:,None]],1),np.concatenate([a+n*.62,np.full((k,1),2.30)],1)],1);qm.grid(V,'snow_fine')
+    o.mesh('quay',qm)
+    # 桟橋と係留
+    def moor(n,M,x,y,yaw,z=0.): o.place(n,M@trans(x,y,z)@rotz(yaw)@roty(rng.normal(0,1.2)),seed=int(rng.integers(1e6)))
+    def coast_y(x): y=np.arange(560,900,.5);return float(y[np.argmax(T.coast_dist(np.full(len(y),float(x)),y)>.2)])
+    PI=[(-100,58,4,4.6),(-60,76,-3,5.2),(-22,50,2,4.2),(16,72,-4,5.2),(58,56,3,4.6),(104,66,-6,5.),(150,50,-14,4.4)]
+    for k,(x,L,yaw,w) in enumerate(PI):
+        M=pier(o,x,coast_y(x)+1.5,L,yaw,w,k,rng);y=9.;side=[y,y]
+        for s in(0,1):
+            y=8.+3*s;sg=1 if s else -1
+            while y<L-4:
+                n=str(rng.choice(['schooner','cutter','trawler','barge','tug','row1','row2'],p=[.25,.2,.17,.1,.1,.1,.08]));l,b=dict(schooner=(23,6),cutter=(11.5,3.7),trawler=(13,4.2),barge=(19,5.6),tug=(17,5.2),row1=(4.6,1.7),row2=(5.2,1.9))[n]
+                if y+l>L+7: y+=4;continue
+                moor(n,M,sg*(w/2+b/2+.5),-(y+l/2),rng.choice([0,180])+rng.normal(0,2));y+=l+rng.uniform(1.2,4)
+        for i in range(5): o.place(f'stack{rng.integers(10)}',M@trans(rng.choice([-1,1])*(w/2-1.0),-rng.uniform(6,L-3),2.1)@rotz(90+rng.normal(0,6))@scale(.55),seed=1)
+        for i in range(4): o.place(f'folk{rng.integers(10)}',M@trans(rng.uniform(-.5,.5),-rng.uniform(3,L-2),2.12)@rotz(rng.choice([0,180])+rng.normal(0,20)))
+    # 岸壁に横付けの大船・起重機・荷
+    a,n,t,s=max(QL,key=lambda v:len(v[0]))
+    at=lambda x:int(np.argmin(np.abs(a[:,0]-x)+np.where(a[:,1]<700,50,0)))
+    def quayM(i,off): return trans(*(a[i]+n[i]*off),0)@rotz(np.degrees(np.arctan2(t[i,1],t[i,0])))
+    e=[i for i in range(len(a)) if a[i,0]>240 and 585<a[i,1]<660]
+    if e: i=e[len(e)//2];o.place('steamer',quayM(i,-6.)@rotz(-90),seed=11)
+    o.place('bark',trans(-138,716,0)@rotz(68),seed=12);o.place('steamer',trans(-196,668,0)@rotz(-78),seed=17);o.place('bark',trans(196,664,0)@rotz(128),seed=13)
+    for j,x in enumerate((-82,-40,36,84,128)): o.place('crane',quayM(at(x),3.1)@trans(0,0,2.3)@rotz(rng.uniform(-35,35)),seed=j)
+    for i in range(6,len(a)-6,4):
+        if rng.random()<.62: o.place(f'stack{rng.integers(10)}',quayM(i,rng.uniform(2.,3.6))@trans(0,0,2.34)@rotz(rng.choice([0,90])+rng.normal(0,8))@scale(rng.uniform(.8,1.1)))
+        if rng.random()<.55: o.place(f'folk{rng.integers(10)}',quayM(i,rng.uniform(1.5,6))@trans(rng.uniform(-2,2),0,2.36)@rotz(rng.uniform(0,360)))
+    # 沖がかりと小舟(湾内 y>560)
+    for n_,x,y,yaw in(('schooner',-150,612,40),('cutter',-96,642,-60),('trawler',-34,628,110),('schooner',62,622,70),('cutter',120,602,20),('tug',10,652,-80),('cutter',-230,640,140),('trawler',170,560,-30),('schooner',-250,742,100),('barge',206,612,150)): o.place(n_,trans(x,y,0)@rotz(yaw)@roty(rng.normal(0,1.5)),seed=int(rng.integers(1e6)))
+    for i in range(26): x,y=rng.uniform(-300,240),rng.uniform(590,735);(o.place(f'row{1+i%2}',trans(x,y,-.05)@rotz(rng.uniform(0,360))) if float(T.coast_dist(x,y))<-14 else None)
+    # 西の岬の舟屋と干し棚
+    for p in road_lines(1.2,xr=(-420,-118),yr=(700,1010)):
+        p,s=resample(p,1.);t,n=tangents(p);u=6.
+        while u<s[-1]-6:
+            i=int(u)
+            if i<len(p) and rng.random()<.62: k=int(rng.integers(3));o.place(f'boathouse{k}',trans(*(p[i]-n[i]*2.6),0)@rotz(np.degrees(np.arctan2(n[i,1],n[i,0]))-90+rng.normal(0,5))@trans(0,0,-.1),seed=int(rng.integers(1e6)));(o.place(str(rng.choice(['cutter','row1','row2','trawler'])),trans(*(p[i]-n[i]*(12+rng.uniform(0,3))),0)@rotz(rng.uniform(0,360)),seed=int(rng.integers(1e6))) if rng.random()<.7 else None);u+=rng.uniform(8.5,15)
+            else: u+=rng.uniform(5,12)
+    for i in range(9):
+        x=rng.uniform(-330,-190);y=coast_y(x)+rng.uniform(9,16);d=float(T.coast_dist(x,y))
+        if 8<d<30: o.place('rack',trans(x,y,h1(x,y))@rotz(rng.uniform(-30,30)))
+    print('港',round(time.time()-t0,1),flush=True)

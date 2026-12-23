@@ -4,28 +4,30 @@ ux=lambda u,y:SX(y)+u
 def put(name,u,y,yaw=0.,dz=0.,s=1.,seed=0,z=None,M2=None,lit=1.):
     x=ux(u,y);zz=(zf(x,y) if z is None else z)+dz;M=trans(x,y,zz)@rotz(yaw)@scale(s);o.place(name,M if M2 is None else M@M2,seed=seed or int(abs(x*97+y*31)*10)%9973,lit=lit);return zz
 def shear(sl): m=np.eye(4);m[2,1]=sl;return m
-# ---------------------------------------------------------------- 欄干 y -8.6..32.65
+# ---------------------------------------------------------------- 欄干 y -8.6..43.65
 UB=-4.90;part('pier',lambda:P.balus_pier(1.18));part('pierball',lambda:P.balus_pier(1.18,True))
-part('bay',lambda:(P.balus_bay()[0],[],P.balus_bay()[1]));piers=[-8.6+P.BAY*k for k in range(16)]
+part('bay',lambda:(P.balus_bay()[0],[],P.balus_bay()[1]));piers=[-8.6+P.BAY*k for k in range(20)]
 for k,y in enumerate(piers):
-    o.place('pierball' if k in(0,15) else 'pier',trans(ux(UB,y),y,ZS(y)),seed=k)
-    if k<15:
+    o.place('pierball' if k in(0,19) else 'pier',trans(ux(UB,y),y,ZS(y)),seed=k)
+    if k<19:
         y1=piers[k+1];ya=(y+y1)/2;a=np.arctan((SX(y1)-SX(y))/(y1-y));o.place('bay',trans((ux(UB,y)+ux(UB,y1))/2,ya,(ZS(y)+ZS(y1))/2)@shear((ZS(y1)-ZS(y))/(y1-y))@rotz(-np.degrees(a)),seed=k)
 # 石垣(テラスの擁壁): 控え柱と笠石つき
-ys=np.linspace(-8.9,33.0,170);rw=MB(21);zt=np.array([0.12,-.4,-1.,-1.6,-2.2,-3.6]);off=np.array([.0,-.02,-.05,-.08,-.12,-.18]);V=np.stack([np.stack([T.street_x(ys)-5.17+f+.03*nt.fbm(np.stack([ys,0*ys+z],-1),.9,3,seed=6),ys,T.street_z(ys)+z],-1) for z,f in zip(zt,off)],1);rw.grid(V[:, ::-1][::-1],'rubble')
-for y in np.arange(-7,32.5,3.4): rw.box((0,0,-1.55),(.34,.55,3.4),'ashlar',M=trans(ux(-5.30,y),y,ZS(y))@roty(3),bevel=.03)
-for sgn,y in((-1,-8.9),(1,33.0)): rw.poly([(ux(-5.17,y),y,ZS(y)+.12),(ux(-5.17,y),y,ZS(y)-3.6),(ux(-9.,y),y,ZS(y)-3.6),(ux(-9.,y),y,ZS(y)-.1)][::sgn],'rubble')
+ys=np.linspace(-8.9,44.0,220);rw=MB(21);zt=np.array([0.12,-.4,-1.,-1.6,-2.2,-3.6]);off=np.array([.0,-.02,-.05,-.08,-.12,-.18]);V=np.stack([np.stack([T.street_x(ys)-5.17+f+.03*nt.fbm(np.stack([ys,0*ys+z],-1),.9,3,seed=6),ys,T.street_z(ys)+z],-1) for z,f in zip(zt,off)],1);rw.grid(V[:, ::-1][::-1],'rubble')
+for y in np.arange(-7,43.5,3.4): rw.box((0,0,-1.55),(.34,.55,3.4),'ashlar',M=trans(ux(-5.30,y),y,ZS(y))@roty(3),bevel=.03)
+for sgn,y in((-1,-8.9),(1,44.0)): rw.poly([(ux(-5.17,y),y,ZS(y)+.12),(ux(-5.17,y),y,ZS(y)-3.6),(ux(-9.,y),y,ZS(y)-3.6),(ux(-9.,y),y,ZS(y)-.1)][::-sgn],'rubble')
 o.mesh('retain',rw)
 # ---------------------------------------------------------------- 氷の灯籠
 for k in range(6): part(f'ice{k}',eval(f'lambda:P.ice_lantern({k},{k+3},820.)'))
 part('icef',lambda:P.ice_lantern_far(900.));SPOTS=[]
-for k,y in enumerate(piers[1:15]):
+part('swan',P.swan);part('scope',P.telescope)
+for k,y in enumerate(piers[1:19]):
+    if k==4: put('swan',UB,y,z=ZS(y)+1.18+.09,yaw=-62,s=1.15);continue
     put(f'ice{(k*5+1)%6}' if y<8 else 'icef',UB,y,z=ZS(y)+1.18+.095,yaw=k*40,s=1.05)
 r=np.random.default_rng(77)
-for i,y in enumerate(np.arange(1.6,32,1.75)): put(f'ice{(i*3+2)%6}' if y<6 else 'icef',-4.30+r.normal(0,.05),y+r.normal(0,.2),yaw=r.uniform(0,360),dz=-.015,s=r.uniform(.85,1.1))
+for i,y in enumerate(np.arange(1.6,42,1.9)): put(f'ice{(i*3+2)%6}' if y<6 else 'icef',-4.30+r.normal(0,.05),y+r.normal(0,.2),yaw=r.uniform(0,360),dz=-.015,s=r.uniform(.85,1.1))
 for i,y in enumerate(np.arange(4.4,24,2.9)): put('icef',4.35+r.normal(0,.04),y+r.normal(0,.25),yaw=r.uniform(0,360),dz=-.02,s=r.uniform(.85,1.05))
 for i,y in enumerate(np.arange(26,58,4.2)):
-    for sd in((-1,1) if y>35 else (1,)): put('icef',sd*4.2+r.normal(0,.05),y+r.normal(0,.6)+sd,dz=-.02,s=1.05)
+    for sd in((-1,1) if y>46 else (1,)): put('icef',sd*4.2+r.normal(0,.05),y+r.normal(0,.6)+sd,dz=-.02,s=1.05)
 # ---------------------------------------------------------------- 素材の見せ場: 石の露台(段つき)と氷細工
 bz=[ZS(-.75)+.44,ZS(.85)+.40];bm=MB(31)
 for (y0,y1),z in zip(((-1.62,.10),(.10,1.72)),bz):
@@ -83,10 +85,10 @@ for j,(n,sd,y0,y1,M,i,dw) in enumerate(placed):
 # 手前右の店先(画面右端)の決め打ち
 for n,u,y,yaw in(('crateb',5.45,5.6,90),('crateo',5.45,7.2,90),('cratea',5.42,7.85,84),('sledload',4.35,11.9,8),('easel',4.95,8.7,-6),('barrel',5.45,15.7,0),('applebarrel',5.40,15.0,0),('cat',5.05,6.55,-60),('milk',5.55,4.75,0),('milk',5.50,4.40,40),('bench',5.42,18.0,-90),('sack',5.5,19.3,0),('barrel2',5.5,19.9,0)): put(n,u,y,yaw=yaw)
 put('snowman',-4.05,15.2,yaw=70);put('snowman2',-4.2,16.4,yaw=95);put('sled',-3.75,14.0,yaw=25);put('cart',-3.9,20.6,yaw=8);put('bench',-4.30,10.7,yaw=90,dz=-.02)
-put('snowman',4.0,33.6,yaw=-60);put('cart',3.95,51.5,yaw=184);put('sledload',-3.7,46.,yaw=-10);put('cart',-3.8,69.,yaw=5)
+put('scope',-4.25,12.2,yaw=62,dz=-.03);put('snowman',4.0,33.6,yaw=-60);put('cart',3.95,51.5,yaw=184);put('sledload',-3.7,46.,yaw=-10);put('cart',-3.8,69.,yaw=5)
 # ---------------------------------------------------------------- 道をまたぐ電飾と旗
 sm=MB(51);cols=['tungsten','window','gas'];FLAG=['cloth_red','cloth_cream','cloth_blue','stucco_ochre','door_green']
-for i,(y,h_,flag) in enumerate(((36.,3.8,0),(47.,3.7,1),(58.5,3.8,0),(70.,3.9,1),(86.,4.1,0),(103.,4.2,1),(121.,4.3,0),(141.,4.4,1),(163.,4.4,0))):
+for i,(y,h_,flag) in enumerate(((46.4,3.7,1),(58.5,3.8,0),(70.,3.9,1),(86.,4.1,0),(103.,4.2,1),(121.,4.3,0),(141.,4.4,1),(163.,4.4,0))):
     a=np.array([ux(-5.62,y),y,ZS(y)+h_]);b=np.array([ux(5.62,y+1.2),y+1.2,ZS(y+1.2)+h_])
     for q in(a,b): sm.cyl(q-[0,0,h_+.5],q+[0,0,.12],.05,'street_timber',r1=.035,n=8);sm.sphere(q+[0,0,.18],.06,'gold_paint',8,6)
     W=catenary(a,b,.75,40);sm.tube(W,.007,'timber_tar',n=4)
@@ -133,17 +135,17 @@ part('arch',arch)
 for sd,y in((1,24.65),(1,61.6),(1,105.),(1,151.3),(-1,62.),(-1,105.2)): o.place('arch',trans(ux(sd*6.2,y),y,ZS(y)+.10)@rotz(yawof(y,sd)),seed=int(y))
 # 西の石段(テラスへ下りる)
 sw=MB(71)
-for i in range(15): u=-5.3-.31*i;y=34.2;sw.box((ux(u,y),y,ZS(y)-.17*(i+1)-.6),(.34,2.0,1.2),'ashlar',bevel=.015)
+for i in range(15): u=-5.3-.31*i;y=45.2;sw.box((ux(u,y),y,ZS(y)-.17*(i+1)-.6),(.34,2.0,1.2),'ashlar',bevel=.015)
 sw.add(S.cap(sw.build(),depth=.07,res=.04,edge=.06));o.mesh('wsteps',sw)
 # ---------------------------------------------------------------- 欄干の下の庭のテラス(俯瞰と望遠で効く。頂部は手すりより低く)
 r=np.random.default_rng(91);gh=lambda x,y:float(T.height(x,y))
 part('bush0',lambda:TR.conifer(np.random.default_rng(1),1.3,1,snow=.09,slim=.52));part('bush1',lambda:TR.conifer(np.random.default_rng(2),2.4,1,snow=.10,slim=.36));part('bare0',lambda:TR.bare(np.random.default_rng(3),3.0,5));part('bare1',lambda:TR.bare(np.random.default_rng(4),4.6,6));part('fir4',lambda:TR.conifer(np.random.default_rng(6),4.4,1,snow=.12,slim=.27))
 gz=lambda u,y:min(gh(ux(u,y),y),ZS(y)-2.55)
-for y in np.arange(-7,32,1.9): put('bush0' if r.random()<.6 else 'bush1',-10.2+r.normal(0,.25),y+r.normal(0,.3),yaw=r.uniform(0,360),z=gz(-10.2,y)-.1)
-for y in np.arange(-5,31,5.6): put('bench',-6.1,y,yaw=90,z=gz(-6.1,y)-.02);put('icef',-7.4,y+1.3,z=gz(-7.4,y+1.3)-.02);put('bare0',-8.6,y+2.7,yaw=r.uniform(0,360),z=gz(-8.6,y+2.7)-.1,s=.75)
+for y in np.arange(-7,43,1.9): put('bush0' if r.random()<.6 else 'bush1',-10.2+r.normal(0,.25),y+r.normal(0,.3),yaw=r.uniform(0,360),z=gz(-10.2,y)-.1)
+for y in np.arange(-5,42,5.6): put('bench',-6.1,y,yaw=90,z=gz(-6.1,y)-.02);put('icef',-7.4,y+1.3,z=gz(-7.4,y+1.3)-.02);put('bare0',-8.6,y+2.7,yaw=r.uniform(0,360),z=gz(-8.6,y+2.7)-.1,s=.75)
 hd=MB(81)
 for u in(-11.6,-13.4): 
-    for y in np.arange(-8,32,1.0): hd.box((0,0,.35),(.55,1.02,1.1),'fir',M=trans(ux(u,y),y,gh(ux(u,y),y))@rotz(r.normal(0,2)),bevel=.12)
+    for y in np.arange(-8,43,1.0): hd.box((0,0,.35),(.55,1.02,1.1),'fir',M=trans(ux(u,y),y,gh(ux(u,y),y))@rotz(r.normal(0,2)),bevel=.12)
 hd.add(S.cap(hd.build(),depth=.20,res=.10,edge=.15,seed=4,min_nz=.7));o.mesh('hedge',hd)
 # ---------------------------------------------------------------- 東の裏庭 u 14.6..18
 def shed(k):

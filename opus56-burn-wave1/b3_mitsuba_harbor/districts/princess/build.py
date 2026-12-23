@@ -37,6 +37,8 @@ if __name__=='__main__':
     for k,(g,m) in list(o.d['special'].items()): o.d['special'][k]=(g,world(m))
     for l in o.d['lights']: l['V']=(l['V']+W0[:3,3]).astype(np.float32)
     try:
-        import tracks;tracks.add(o,cached,log)
-    except ImportError: pass
+        import tracks;zf=tracks.add(o,cached,log)
+    except ImportError: zf=None
+    def do_fox(): import fox;mb=MB(7);fox.build(mb);return mb.build()
+    from tracks import FOX;m=cached('fox',do_fox);z=float(zf(*FOX));o.mesh('fox',dict(m,V=(xf(m['V'],trans(FOX[0],FOX[1],z-.004)@rotz(8)@rotx(np.degrees(np.arctan(B.SLOPE))))).astype(np.float32),N=(m['N']@(rotz(8)@rotx(np.degrees(np.arctan(B.SLOPE))))[:3,:3].T).astype(np.float32)))
     o.save();log({k:len(m['F']) for k,m in o.d['meshes'].items()})

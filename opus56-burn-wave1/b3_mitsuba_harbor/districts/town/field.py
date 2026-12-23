@@ -20,34 +20,33 @@ class Field:
         if os.path.exists(f): q=np.load(f);s.base=q['b'];s.mask=q['m']
         else:
             X,Y=np.meshgrid(s.x,s.y);s.base=T.height(X,Y).astype(np.float32);s.mask=(ss(-.2,2.5,street_gap(X,Y))*ss(24.,26.5,T.coast_dist(X,Y))*(1-ss(655,662,Y))).astype(np.float32);np.savez(f,b=s.base,m=s.mask)
-        s.Z=s.base.copy();s.extra=np.zeros_like(s.base)
+        s.Z=s.base.copy();s.extra=np.zeros_like(s.base);s._F=None
     def _win(s,b0,b1):
         i0=max(int((b0[0]-s.x0)/s.res)-1,0);j0=max(int((b0[1]-s.y0)/s.res)-1,0);i1=min(int((b1[0]-s.x0)/s.res)+3,s.nx);j1=min(int((b1[1]-s.y0)/s.res)+3,s.ny);return i0,i1,j0,j1
     def H(s,x,y):
-        x,y=np.broadcast_arrays(np.asarray(x,float),np.asarray(y,float));Z=s.base+(s.Z-s.base+s.extra)*s.mask if not hasattr(s,'_F') else s._F
+        x,y=np.broadcast_arrays(np.asarray(x,float),np.asarray(y,float))
+        if s._F is None: s._F=s.base+(s.Z-s.base+s.extra)*s.mask
+        Z=s._F
         return map_coordinates(Z,[np.atleast_1d((y-s.y0)/s.res),np.atleast_1d((x-s.x0)/s.res)],order=1,mode='nearest').reshape(x.shape)
-    def freeze(s): s._F=s.base+(s.Z-s.base+s.extra)*s.mask
-    def thaw(s):
-        if hasattr(s,'_F'): del s._F
     def road(s,line,half,blend=2.2,z=None,smooth=6.,sink=0.):
         """折れ線の帯を中心線の高さで平らにする。戻り: 中心線 (n,3)"""
         line=np.asarray(line,float);L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(line,axis=0),axis=1))]);n=max(int(L[-1]/.4),2);t=np.linspace(0,L[-1],n);p=np.stack([np.interp(t,L,line[:,0]),np.interp(t,L,line[:,1])],-1)
         if z is None: z=s.H(p[:,0],p[:,1]);z=gaussian_filter1d(z,smooth/.4,mode='nearest') if smooth else z
         R=half+blend+1;i0,i1,j0,j1=s._win(p.min(0)-R,p.max(0)+R);m=np.ones((j1-j0,i1-i0),bool);idx=np.zeros(m.shape,int);a=np.round((p[:,1]-s.y0)/s.res).astype(int)-j0;b=np.round((p[:,0]-s.x0)/s.res).astype(int)-i0;k=(a>=0)&(b>=0)&(a<m.shape[0])&(b<m.shape[1]);m[a[k],b[k]]=False;idx[a[k],b[k]]=np.flatnonzero(k)
-        d,(ja,ib)=distance_transform_edt(m,return_indices=True);d=d*s.res;w=1-ss(half,half+blend,d);tz=z[idx[ja,ib]]-sink;q=s.Z[j0:j1,i0:i1];s.Z[j0:j1,i0:i1]=q*(1-w)+tz*w
+        d,(ja,ib)=distance_transform_edt(m,return_indices=True);d=d*s.res;w=1-ss(half,half+blend,d);tz=z[idx[ja,ib]]-sink;q=s.Z[j0:j1,i0:i1];s.Z[j0:j1,i0:i1]=q*(1-w)+tz*w;s._F=None
         return np.concatenate([p,z[:,None]],1)
     def pad(s,poly,z,blend=1.8,grow=.3,mode='both'):
         """多角形の敷地を高さ z に。mode: 'cut' 削るだけ / 'fill' 盛るだけ / 'both'"""
         P=np.asarray(poly,float);R=blend+grow+1;i0,i1,j0,j1=s._win(P.min(0)-R,P.max(0)+R);X,Y=np.meshgrid(s.x[i0:i1],s.y[j0:j1]);d=pdist(X,Y,P)-grow;w=1-ss(0,blend,d);q=s.Z[j0:j1,i0:i1];t=np.full_like(q,z)
         if mode=='cut': t=np.minimum(q,z)
         elif mode=='fill': t=np.maximum(q,z)
-        s.Z[j0:j1,i0:i1]=q*(1-w)+t*w
+        s.Z[j0:j1,i0:i1]=q*(1-w)+t*w;s._F=None
     def dent(s,line,half,depth,edge=.5):
         """雪の踏み固め: 帯を depth だけ凹ませる(加算)"""
         line=np.asarray(line,float)[:,:2];L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(line,axis=0),axis=1))]);n=max(int(L[-1]/.3),2);t=np.linspace(0,L[-1],n);p=np.stack([np.interp(t,L,line[:,0]),np.interp(t,L,line[:,1])],-1);R=half+edge+1.
         i0,i1,j0,j1=s._win(p.min(0)-R,p.max(0)+R);m=np.ones((j1-j0,i1-i0),bool);a=np.round((p[:,1]-s.y0)/s.res).astype(int)-j0;b=np.round((p[:,0]-s.x0)/s.res).astype(int)-i0;k=(a>=0)&(b>=0)&(a<m.shape[0])&(b<m.shape[1]);m[a[k],b[k]]=False
         if m.all(): return
-        d=distance_transform_edt(m)*s.res;w=1-ss(half,half+edge,d);e=s.extra[j0:j1,i0:i1];s.extra[j0:j1,i0:i1]=np.minimum(e,-depth*w)
+        d=distance_transform_edt(m)*s.res;w=1-ss(half,half+edge,d);e=s.extra[j0:j1,i0:i1];s.extra[j0:j1,i0:i1]=np.minimum(e,-depth*w);s._F=None
     def delta(s): return (s.Z-s.base+s.extra)*s.mask
 def pdist(X,Y,P):
     """多角形への符号付き距離(内側負)"""

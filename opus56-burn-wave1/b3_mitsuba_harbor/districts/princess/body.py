@@ -96,7 +96,7 @@ GRIP_P=pt(FRR,GRIP_C)
 def arms(mb):
     """袖(布の皺つき)と毛皮の袖口"""
     for s,S,E,W,M in((-1,SHR,ELR,WRR,FRR),(1,SHL,ELL_,WRL,FRL)):
-        w=W+(E-W)*.10;P=spline(np.array([S+A(0,0,.012),S+(E-S)*.5+A(s*.006,.004,0),E+A(s*.004,.006,-.004),E+(W-E)*.5+A(0,0,.002),w]),70);t=np.linspace(0,1,70);r=np.interp(t,[0,.15,.5,.62,.85,1],[.047,.043,.034,.034,.030,.034])
+        w=W+(E-W)*.10;P=spline(np.array([S+A(0,0,.012),S+(E-S)*.5+A(s*.006,.004,0),E+A(s*.004,.006,-.004),E+(W-E)*.5+A(0,0,.002),w]),70);t=np.linspace(0,1,70);r=np.interp(t,[0,.15,.5,.62,.85,1],[.040,.038,.032,.032,.029,.033])
         n=56;T=path_frame(P);X=nrm(np.cross(T,A(0,0,1)+0*T));Y=np.cross(X,T);a=np.linspace(0,2*np.pi,n+1);Q=P[:,None]+0
         cr=np.exp(-((t-.55)/.13)**2)[:,None];ph=(t*70*.5)[:,None];wr=.0028*np.sin(ph*2.1+1.6*np.cos(a)[None]+.8*np.sin(2*a))*cr*(1-.5*np.cos(a))+.0016*nt.fbm(np.stack(np.broadcast_arrays(np.cos(a)[None]*.03,np.sin(a)[None]*.03,(t*.35)[:,None]),-1),45.,3,seed=4+s)
         R=r[:,None]+wr;V=P[:,None]+X[:,None]*(np.cos(a)[None]*R)[...,None]+Y[:,None]*(np.sin(a)[None]*R)[...,None];mb.grid(V[::-1] if True else V,'princess_dress',wrapv=True)
@@ -135,7 +135,7 @@ def bodice(mb):
     return front
 def bell(z):  # パニエの張り(半径)
     t=np.clip((.79-z)/.70,0,1);return .098+.040*SDs(t/.16)+.185*t**.80
-SK_L=.690
+SK_L=.612
 def skirt(steps=300):
     a,b=288,76;j=np.linspace(0,1,b);Lt=SK_L;th=np.arange(a)*2*np.pi/a;zz=.785-(Lt-.03)*j**1.02*.93
     rng=np.random.default_rng(5);ph=np.cumsum(1+.35*nt.fbm(np.stack([np.cos(th)*1.3,np.sin(th)*1.3],-1),1.4,2,seed=3));ph=ph/ph[-1]*2*np.pi*21

@@ -3,7 +3,7 @@ import sys,os;H0=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,H0
 import importlib,time
 from core import out as O
 PARTS=['town','lighthouse','castle','harbor','sea','landmarks']
-BAKE=dict(town=34.,castle=22.,harbor=26.,sea=60.,landmarks=20.)   # 部品ごとの束ねる升目 m
+BAKE=dict(town=52.,castle=40.,harbor=70.,sea=420.,landmarks=40.)   # 部品ごとの束ねる升目 m
 def bake(o,cell):
     """複製の灯りを世界座標へ焼き込み、升目×光源種×明るさ3段×向き で1つの発光メッシュに束ねる(組立時間と灯り数の節約)"""
     import numpy as np
@@ -21,7 +21,7 @@ def bake(o,cell):
                 L=l['L']*(.62+.80*u*u+.15*u)
                 if l['kind']=='sphere': o.light(dict(l,c=xf(l['c'][None],M)[0],L=L));n0+=1;continue
                 V=xf(l['V'],M);F=l['F'];F=F[:,::-1] if np.linalg.det(M[:3,:3])<0 else F;n=np.cross(V[F[0,1]]-V[F[0,0]],V[F[0,2]]-V[F[0,0]]);n/=np.linalg.norm(n)+1e-12;c=V.mean(0)
-                fc=0 if L>60 else 1 if n[1]<-.5 else 2;sp=l['spd'] if L>60 else {'oil':'window_dim','tungsten':'window','candle':'window_dim'}.get(l['spd'],l['spd']);key=(sp,(0 if L<9 else 1 if L<20 else 2 if L<60 else 3),fc,int(c[0]//cell),int(c[1]//cell));bag.setdefault(key,[]).append((V,F,L));n0+=1
+                fc=0;sp=l['spd'] if L>60 else {'oil':'window_dim','tungsten':'window','candle':'window_dim'}.get(l['spd'],l['spd']);key=(sp,(0 if L<9 else 1 if L<20 else 2 if L<60 else 3),fc,int(c[0]//cell),int(c[1]//cell));bag.setdefault(key,[]).append((V,F,L));n0+=1
         pr['lights']=[]
     for key,v in bag.items():
         VV=[];FF=[];q=0;A=0;B=0

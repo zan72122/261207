@@ -50,8 +50,9 @@ def fill(sd,y0,y1,pool,seed,gap=(.10,.45),lit=1.):
         if not c: break
         p=c[int(r.integers(len(c)))];y=put_house(p,sd,y,int(r.integers(9999)),lit)+r.uniform(*gap);last=(last+[p])[-3:]
     return y
+put_house('end',-1,46.9,77)
 LOW=[n for n,_,_ in GENERIC if n[0]=='l'];MID=[n for n,_,_ in GENERIC if n[0]=='m'];TALL=[n for n,_,_ in GENERIC if n[0]=='t'];FL=[n for n,_,_ in FLAT]
-for sd,a,b,pool,seed in ((1,-25.8,-9.7,MID+TALL,1),(-1,-25.8,-9.3,MID,2),(1,26.2,60.2,LOW,3),(1,63.,103.6,LOW[2:]+MID,4),(1,106.4,150.,MID+TALL,5),(1,152.6,178.,MID+TALL,6),(1,179.,201.,FL,7),(-1,35.5,60.6,LOW,18),(-1,63.4,90.6,LOW[::2]+MID[:5],9),(-1,106.,130.,MID,10),(-1,177.5,200.5,FL,11)): fill(sd,a,b,pool,seed)
+for sd,a,b,pool,seed in ((1,-25.8,-9.7,MID+TALL,1),(-1,-25.8,-9.3,MID,2),(1,26.2,60.2,LOW,3),(1,63.,103.6,LOW[2:]+MID,4),(1,106.4,150.,MID+TALL,5),(1,152.6,178.,MID+TALL,6),(1,179.,201.,FL,7),(-1,54.2,60.9,LOW,18),(-1,63.4,90.6,LOW[::2]+MID[:5],9),(-1,106.,130.,MID,10),(-1,177.5,200.5,FL,11)): fill(sd,a,b,pool,seed)
 log('配置',len(placed),[p[0] for p in placed])
 # ================================================================ 街灯
 LAMPS=[(-1,-2.3),(1,13.6),(-1,29.6),(1,45.),(-1,61.6),(1,77.),(-1,92.),(1,108.),(-1,124.),(1,140.),(-1,156.),(1,172.),(-1,188.),(1,-18.5)]
@@ -62,18 +63,18 @@ for i,(sd,y) in enumerate(LAMPS):
 PR=[]
 for pth,st in TRAILS: PR+=RD.trail([(SX(y)+u,y) for u,y in pth],rng,**st)
 F=RD.Field(doors=doors,lamps=lamps,prints=PR);p=SS.PATCH;hole=(p[0]+.03,p[1]-.03,p[2]+.03,p[3]-.03);W0=-5.1
-rg=[('a0',W0,6.35,-8.6,-3.6,.05,.05,None),('a1',W0,-1.87,-3.6,8.,.018,.022,None),('a2',2.57,6.35,-3.6,8.,.026,.026,None),('a3',W0,-1.87,8.,17.,.030,.032,None),('a4',2.57,6.35,8.,17.,.030,.034,None),('a5',W0,6.35,17.,24.6,.038,.045,None),('a6',W0,6.35,24.6,33.,.05,.06,None),('b0',-6.35,6.35,33.,60.,.065,.08,None),('b1',-6.35,6.35,60.,110.,.12,.14,None),('b2',-6.35,6.35,110.,204.4,.15,.22,None),('s6',-6.35,6.35,-27.,-8.6,.09,.10,None)]
+rg=[('a0',W0,6.35,-8.6,-3.6,.05,.05,None),('a1',W0,-1.87,-3.6,8.,.018,.022,None),('a2',2.57,6.35,-3.6,8.,.026,.026,None),('a3',W0,-1.87,8.,17.,.030,.032,None),('a4',2.57,6.35,8.,17.,.030,.034,None),('a5',W0,6.35,17.,24.6,.038,.045,None),('a6',W0,6.35,24.6,34.,.05,.06,None),('a7',W0,6.35,34.,44.,.06,.08,None),('b0',-6.35,6.35,44.,60.,.07,.085,None),('b1',-6.35,6.35,60.,110.,.12,.14,None),('b2',-6.35,6.35,110.,204.4,.15,.22,None),('s6',-6.35,6.35,-27.,-8.6,.09,.10,None)]
 KEY=repr((doors,lamps,PR))
-for n,u0,u1,y0,y1,rx,ry,h in rg: o.mesh('road_'+n,cached('road'+repr((n,u0,u1,y0,y1,rx,ry,h))+KEY,lambda:RD.grid(F,u0,u1,y0,y1,rx,ry,h,rim=.35 if max(abs(u0),abs(u1))>6 else 0,coarse_tex=y0>=33 or y0<-20),('road.py',)))
+for n,u0,u1,y0,y1,rx,ry,h in rg: o.mesh('road_'+n,cached('road'+repr((n,u0,u1,y0,y1,rx,ry,h))+KEY,lambda:RD.grid(F,u0,u1,y0,y1,rx,ry,h,rim=.35 if max(abs(u0),abs(u1))>6 else 0,coarse_tex=y0>=34 or y0<-20),('road.py',)))
 # パッチの上下(y<-3.6 は a0、y=17 は a5 が受ける)。x -1.87..2.57 の帯は princess 担当で空ける
 nc=0
 for u0,u1,y0,y1,l in((-4.5,-1.9,-8.,24.4,5),(2.4,4.4,-8.,24.4,4),(-4.5,4.5,24.4,34.,3)):
     g,n=cached('cob'+repr((u0,u1,y0,y1,l))+KEY,lambda:RD.cobbles(F,np.random.default_rng(int(y0*3+99)),u0,u1,y0,y1,skip=p,lod=l),('road.py',));nc+=n;o.mesh(f'cob{len(o.d["meshes"])}',g)
-kb=RD.kerbs(np.random.default_rng(4),1,-26,60);kb.add(RD.kerbs(np.random.default_rng(5),-1,33.,60));o.mesh('kerb',kb)
+kb=RD.kerbs(np.random.default_rng(4),1,-26,60);kb.add(RD.kerbs(np.random.default_rng(5),-1,44.,60));o.mesh('kerb',kb)
 log('路面 丸石',nc,'三角',sum(len(m['F']) for m in o.d['meshes'].values()))
 # 地面: 自前の路面の下を下げ、欄干の外は一段低い庭のテラスにする
 def delta(x0,x1,y0,y1,r):
-    X,Y=np.meshgrid(np.arange(x0,x1+r/2,r),np.arange(y0,y1+r/2,r));u=X-T.street_x(Y);Zh=T.height(X,Y);z0=T.street_z(Y);d=np.zeros_like(X);ter=(Y>-8.6)&(Y<33.1);lo=np.where(ter,-5.0,-5.95);k=(u>lo)&(u<5.95);d[k]=-.6
+    X,Y=np.meshgrid(np.arange(x0,x1+r/2,r),np.arange(y0,y1+r/2,r));u=X-T.street_x(Y);Zh=T.height(X,Y);z0=T.street_z(Y);d=np.zeros_like(X);ter=(Y>-8.6)&(Y<44.1);lo=np.where(ter,-5.0,-5.95);k=(u>lo)&(u<5.95);d[k]=-.6
     g=ter&(u<=-5.0)&(u>-11.);tz=z0-2.55+.10*nt.fbm(np.stack([X,Y],-1),.4,3,seed=8);d[g]=np.minimum(0,tz-Zh)[g]
     n=Y>202.;d[n]=0
     # 家の前後の吹きだまり

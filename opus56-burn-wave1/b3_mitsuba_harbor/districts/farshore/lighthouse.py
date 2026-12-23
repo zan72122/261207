@@ -260,6 +260,6 @@ def build(o):
     t=time.time();isl=island();f=snowed(isl,.34,.17,seed=3,min_nz=.60,tan_rep=1.15,min_z=1.15,exclude=('farshore_ice',),noise=.45,edge=.35);o.proto('island',f);o.place('island',ML);print('岩礁',len(f['F']),round(time.time()-t,1),flush=True)
     tower(o);print('塔',round(time.time()-t,1),flush=True);keeper(o);grounds(o);print('庭',round(time.time()-t,1),flush=True)
     for i,(a,b) in enumerate(rocks()): o.proto(f'rock{i}',b);w=dict(a,mats=['farshore_wetrock']);o.proto(f'rockw{i}',w)
-    bp=w2l(BW);p,s,n,Ln=causeway(o,bp,'breakwater',sea=1 if True else -1,seed=1,red=150.);o.place('breakwater',ML,seed=1);scatter_mound(o,p,s,n,Ln,4.8,1,ML,5)
+    bp=w2l(BW);p,s,n,Ln=causeway(o,bp,'breakwater',sea=-1,seed=1,red=150.);o.place('breakwater',ML,seed=1);scatter_mound(o,p,s,n,Ln,4.8,1,ML,5)
     p,s,n,Ln=causeway(o,MOLE,'mole',wide=3.8,zt=2.5,sea=1,seed=2,tip=True);o.place('mole',ML,seed=2);scatter_mound(o,p,s,n,Ln,3.8,1,ML,6)
     floes(o);print('防波堤',round(time.time()-t,1),flush=True)

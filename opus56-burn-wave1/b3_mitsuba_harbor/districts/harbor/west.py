@@ -44,7 +44,7 @@ def build(o):
     rng=np.random.default_rng(55);m=MB(1);cap=MB(2);pl=[];caps=[]
     P=Y.west_piers()
     for i,(a,b,w) in enumerate(P):
-        cp=MB(3+i);pier_part(m,cp,a,b,w,1.7,pl,rng);caps.append(snowcap(cp,.13,.09,20+i,edge=.12,cover=.8));d=(b-a)/np.linalg.norm(b-a);n=np.array([-d[1],d[0]]);L=np.linalg.norm(b-a)
+        cp=MB(3+i);pier_part(m,cp,a,b,w,1.7,pl,rng);caps.append(snowcap(cp,.13,.12,20+i,edge=.12,cover=.8));d=(b-a)/np.linalg.norm(b-a);n=np.array([-d[1],d[0]]);L=np.linalg.norm(b-a)
         o.place('qlamp',trans(*(b-d*.6),1.7)@scale(.8),seed=i+200);o.place('qlamp',trans(*(a+d*L*.45+n*(w/2-.25)),1.7)@scale(.8),seed=i+220)
         for k in range(5): q=a+d*rng.uniform(4,L-2)+n*rng.choice([-1,1])*(w/2-.55);nm=pick(rng,['crates','barrels','nets','sacks']);o.place(nm,trans(q[0],q[1],1.72)@rotz(rng.uniform(0,360))@scale(.55),seed=k)
         for k in range(int(L/11)+1):   # 桟橋に寄せた小舟
