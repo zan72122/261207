@@ -35,7 +35,7 @@ def loc(i, x, y, z, yaw=0, s=1.0): """柱間 i の局所座標へ小物を置く
 SKEL = lambda i: 1 < i < 11 or i % 3 == 0         # 骨組みの天井：姫の近くは多めに透かして、参道脇へ光を落とす
 GP = {}                                          # 谷：柱間ごとの地面までの深さ
 for i in range(NB): F = frame(i); q = np.array([F[:, :3] @ np.array([x, 0, z]) + F[:, 3] for x in (-3.3, 0, 3.3) for z in (-2.2, 0, 2.2)]); GP[i] = float((q[:, 1] - ground(q[:, 0], q[:, 2])).max())
-HUES = [lambda l: tint(8, .024, l), lambda l: tint(300, .040, l), lambda l: tint(40, .020, l), lambda l: tint(205, .062, l), lambda l: tint(345, .028, l), lambda l: tint(285, .046, l)]     # 柱ごとの色み：桃・藤・肌・水・薔薇・菫（白の色相 50 と掛け合わさった後にこの色へ寄る）
+HUES = [lambda l: tint(8, .012, l), lambda l: tint(300, .018, l), lambda l: tint(72, .008, l), lambda l: tint(205, .024, l), lambda l: tint(345, .012, l), lambda l: tint(285, .018, l)]     # 柱ごとのかすかな色み：桃・藤・乳・水・薔薇・菫（母は乳白）
 def column(n, M, t=None, v=None): """柱＝座＋身＋頭（三つの部品を同じ変換で積む）"""; v = KINDS.index(n) % 3 if v is None else v; [b.put(q, M, t) for q in (f'座{v}', '柱_' + n, f'頭{v}')]
 # ---- 規則
 @g.rule('回廊')
