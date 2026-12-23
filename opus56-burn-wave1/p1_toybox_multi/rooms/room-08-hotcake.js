@@ -262,7 +262,7 @@
       let t = 0, held = false, fx = 0, fy = 0, gx = 0, gy = 0, slow = 0, armed = true, peak = 0, peakX = 0, topY = 0, shake = 0, flare = 0, strongN = 0, flings = 0, dust = 0, cued = false, lastKind = '';
       const pan = { x: 0, y: 0, vx: 0, vy: 0 }, grip = api.spring(0, 300, 14);
       const SEQ = ['bear', 'heart', 'flower', 'cat', 'star', 'bunny', 'round', 'heart', 'bear', 'cat', 'star', 'flower', 'bunny', 'heart', 'cat', 'bear', 'round']; let seqI = 0, made = 0;
-      let cake = null, air = null, ladle = -1, ladleWait = 0, pourSplash = 0;
+      let cake = null, air = null, ladle = -1, ladleWait = 0;
       const sq = api.spring(0, 330, 13), thick = api.spring(15, 90, 9), slide = api.spring(0, 120, 9); let hz = 0, hv = 0;
       const tw = { cakes: [], sq: api.spring(0, 210, 8), lean: api.spring(0, 60, 4), swell: api.spring(0, 80, 9), y: 0, vy: 0, plate: api.spring(0, 260, 10) };
       const show = { t: -1, n: 0, th: THEMES[0], syr: 0, tops: [], drips: [], fired: 0, done: false, tap: 0 }, eat = { on: false, t: 0, i: 0, step: 0, fast: false, wait: 0 };
@@ -296,7 +296,7 @@
       const canToss = () => cake && cake.mode === 'pan' && cake.grow >= .72 && hz < 26;
       function toss(v, dir) {
         const s = clamp((v - 360) / 1050, 0, 1), ready = cake.flips > 0; flings++; peak = 0; armed = false; slow = 0;
-        if (s > .82) strongN++; const toPoro = dir < -.62 || (s > .82 && strongN % 3 === 2);
+        if (s > .82) { strongN++; if (bird.fly < 0) bird.fly = 0; } const toPoro = dir < -.62 || (s > .82 && strongN % 3 === 2);
         const to = toPoro ? 'poro' : ready ? 'plate' : 'pan', n = to === 'pan' ? (s < .36 ? 1 : s < .78 ? 3 : 5) : (s < .5 ? 2 : 4);
         fling(to, n, s, dir);
         sfx.fx('whoosh', { vol: .55 + s * .5, deg: s * 5 }); sfx.note('marimba', 2 + Math.round(s * 5), { vol: .13 }); flare = 1; grip.kick(-4);
@@ -306,7 +306,7 @@
       }
       function fling(to, n, s, dir) {
         const [x0, y0] = air ? [air.x, air.y] : [PX + pan.x + slide.v, PY + pan.y + 14 - cake.T * .45], e = to === 'pan' ? [PX, PY + 14 - cake.T * .45] : to === 'plate' ? (() => { const q = topPos(); return [PLX + clamp((dir || 0) * 40, -26, 26), q.y - TT * .45]; })() : [118, 968 - 158];
-        const rise = to === 'pan' ? lerp(195, 510, s) : to === 'plate' ? lerp(290, 520, s) : 330, ya = Math.max(135, Math.min(y0, e[1]) - rise), v = Math.sqrt(2 * G * Math.max(30, y0 - ya)), T = v / G + Math.sqrt(2 * Math.max(10, e[1] - ya) / G);
+        const rise = to === 'pan' ? lerp(195, 510, s) : to === 'plate' ? lerp(290, 520, s) : 330, ya = Math.max(188, Math.min(y0, e[1]) - rise), v = Math.sqrt(2 * G * Math.max(30, y0 - ya)), T = v / G + Math.sqrt(2 * Math.max(10, e[1] - ya) / G);
         cake.mode = 'air'; air = { to, n, s, t: 0, T, x0, y0, x1: e[0], y1: e[1], v, x: x0, y: y0, a: PAN_A, psi: 0, R0: air ? air.R : PR, R: PR, R1: to === 'pan' ? PR : to === 'plate' ? TR : 104, a1: to === 'plate' ? PLATE_A : PAN_A, trail: 0, a0: air ? PAN_A : PAN_A };
         cake.show = 1;
       }
@@ -325,7 +325,7 @@
           if (eat.on) finishMeal(); const q = topPos(); cake.ox = clamp(a.x1 - PLX, -26, 26) + api.range(-7, 7); cake.mode = 'stack'; cake.T = clamp(thick.v, 33, 42); for (const i of [0, 1]) cake.c[i] = Math.max(cake.c[i], .3); tw.cakes.push(cake); cake = null;
           tw.sq.kick(4.4 + a.s * 3); tw.lean.kick(api.range(-1, 1) * 12 + a.s * 12); tw.plate.kick(3); const n = tw.cakes.length; sfx.fx('thud', { vol: .6 }); sfx.note('marimba', n * 2 - 1, { vol: .17 }); sfx.note('bell', n * 2 - 1, { vol: .08, delay: .06 });
           for (let i = 0; i < 8; i++) { const w = i / 8 * TAU; puff(q.x + Math.cos(w) * 130, q.y + Math.sin(w) * 40, 34, .55, Math.cos(w) * 110, Math.sin(w) * 30 - 30, .7); } burst(q.x, q.y - 20, 10, ['star', 'spark'], ['#ffe27a', '#ffb45e', '#fff3c4'], 280, 150);
-          for (const g of guests) { hopG(g, 260 + n * 30); g.joy = 1.2; } cheer(1); shake = 3; ladleWait = .15;
+          for (const g of guests) { hopG(g, 260 + n * 30); g.joy = 1.2; } cheer(1); shake = 3; ladleWait = .05;
           if (n >= GOALS[Math.min(show.n, 4)] && show.t < 0) { show.t = -.5; show.n++; ladleWait = 3.1; }
         }
       }
@@ -337,7 +337,7 @@
       function stepShow(dt) {
         const w = show.t, S = show; S.t += dt; const at = q => w < q && S.t >= q;
         if (at(0)) { S.th = THEMES[(S.n - 1) % 4]; S.syr = 0; S.tops.length = 0; S.drips = drips(api.rand, 9); S.fired = 0; S.done = false; camTo = 1; tw.vy = -760; tw.swell.to = .3; sfx.fx('whoosh', { vol: .8 }); sfx.note('bass', 0, { vol: .16 }); for (const g of guests) g.joy = 1; }
-        if (at(1.0)) sfx.hold ? pourSnd.set({ vol: .02 }) : 0;
+        if (at(1.0)) pourSnd.set({ vol: .02 });
         if (S.t > 1.0) S.syr = Math.min(2.3, S.syr + dt * .92);
         if (S.t > 1.0 && S.t < 2.3 && Math.floor(S.t * 9) !== Math.floor(w * 9)) sfx.tone({ f: 330 + 60 * Math.sin(S.t * 9), to: 520, dur: .09, vol: .035 });
         if (at(2.3)) pourSnd.set({ vol: 0 });
@@ -414,8 +414,8 @@
         if (cake) {
           const down = 1 - cake.up;
           if (cake.mode === 'pan') {
-            if (cake.grow < 1) { cake.grow = Math.min(1, cake.grow + dt / .95); morph(); }
-            if (cake.grow > .85 && hz < 8) { const c = cake.c[down]; cake.c[down] = Math.min(1, c + dt * (c < .62 ? .25 : .045)); sizTo = .010 + .006 * (1 - c); }
+            if (cake.grow < 1) { cake.grow = Math.min(1, cake.grow + dt / .88); morph(); }
+            if (cake.grow > .85 && hz < 8) { const c = cake.c[down]; cake.c[down] = Math.min(1, c + dt * (c < .62 ? (cake.flips ? .42 : .32) : .045)); sizTo = .010 + .006 * (1 - c); }
             if (!cake.flips) cake.bub = Math.max(cake.bub, clamp(cake.c[0] * 1.6, 0, 1)); 
             if (!cued && cake.c[down] > (cake.flips ? .3 : .48)) { cued = true; sq.kick(-3); sfx.note('bell', 7, { vol: .07 }); const [x, y] = panC(); for (let i = 0; i < 6; i++) motes.add({ x: x + api.range(-140, 140), y: y - 20 + api.range(-40, 40), vy: -70, r: api.range(8, 13), kind: 'spark', color: '#ffe27a', life: api.range(.6, 1.1), spin: 1 }); }
           }
@@ -435,7 +435,7 @@
         if (poro.hat > 0) { poro.hat += dt; if (air) { air.x = 118 + Math.sin(poro.hat * 9) * 5; air.y = 968 - 154 - poro.hop + poro.sq.v * 40; air.a = PAN_A; air.psi = 0; } if (poro.hat > .8) { poro.hat = 0; poro.vy = 430; poro.sq.kick(-4); const r = cake.flips > 0, s = .45; fling(r ? 'plate' : 'pan', r ? 2 : 3, s, 0); sfx.fx('whoosh', { vol: .8, deg: 3 }); sfx.fx('giggle', { vol: .8, deg: 2 }); } }
         // おたまで生地をつぐ
         if (!cake && ladle < 0 && (ladleWait -= dt) <= 0) { ladle = 0; bowl.kick(4); sfx.fx('drop', { vol: .6, deg: -4 }); }
-        if (ladle >= 0) { const w = ladle; ladle += dt; if (w < .52 && ladle >= .52) { setCake(nextShape()); sfx.fx('rub', { vol: .7, deg: 5 }); poro.joy = Math.max(poro.joy, .5); } if (w > .5 && ladle < 1.4 && Math.floor(w * 7) !== Math.floor(ladle * 7)) sfx.tone({ f: 230 + ladle * 160, to: 330 + ladle * 190, dur: .08, vol: .05 }); if (ladle > 1.95) ladle = -1; }
+        if (ladle >= 0) { const w = ladle; ladle += dt; if (w < .5 && ladle >= .5) { setCake(nextShape()); sfx.fx('rub', { vol: .7, deg: 5 }); poro.joy = Math.max(poro.joy, .5); } if (w > .5 && ladle < 1.4 && Math.floor(w * 7) !== Math.floor(ladle * 7)) sfx.tone({ f: 230 + ladle * 160, to: 330 + ladle * 190, dur: .08, vol: .05 }); if (ladle > 1.95) ladle = -1; }
         // 湯気
         steamT += dt; if (steamT > .17) { steamT = 0; if (cake && cake.mode === 'pan' && cake.grow > .8) { const [x, y] = panC(), c = cake.c[1 - cake.up]; puff(x + api.range(-120, 120), y - 25, 30 + c * 22, .2 + c * .3, api.range(-12, 12), -75 - c * 40, 1.8); } if (tw.cakes.length > 1 && api.rand() < .5 && show.t < 0) { const q = topPos(); puff(q.x + api.range(-70, 70), q.y - 10, 26, .26, 0, -55, 1.5); } if (api.rand() < .55) puff(230, 598, 17, .4, 26, -46, 1.5); }
         for (let i = steam.length - 1; i >= 0; i--) { const p = steam[i]; p.t += dt; if (p.t > p.life) { steam.splice(i, 1); continue; } p.x += (p.vx + Math.sin(p.t * 3 + p.ph) * 14) * dt; p.y += p.vy * dt; p.vx *= .97; p.vy = p.vy * .985 - .3; }
@@ -462,8 +462,8 @@
         if (cam < .3 && onPan(x, y) && show.t < 0) { grab(x, y); return; }          // 外から指が入ってきても、つかめる
         dust += Math.hypot(p.x - p.px, p.y - p.py); if (dust > 46) { dust = 0; if (show.t >= 0) { motes.add({ x, y, vy: 30, r: 9, kind: 'spark', color: '#ffe27a', life: .6 }); if (show.t > 1.3 && Math.abs(x - PLX) < 300 && api.rand() < .3) extraTop(x); } else puff(x, y, 26, .6, 0, -20, .7); }
       }
-      function up(p) { if (!held) return; held = false; grip.kick(-3); if (p.cancelled) { peak = 0; return; } if (armed && canToss() && pan.y < -28 && peak < 330) { pan.vy = Math.min(pan.vy, -900); peak = 0; auto = true; } }
-      function hint() { if (cam > .02 || show.t > -1 || held || !cake || cake.mode !== 'pan' || cake.grow < 1 || hz > 4 || cake.c[1 - cake.up] < (cake.flips ? .22 : .3)) return null; const x = PX + pan.x + GRIP.x + 8, y = PY + pan.y + GRIP.y + 4; return { path: [[x, y], [x, y + 12], [x + 6, y - 235]], ms: 370 }; }
+      function up(p) { if (!held) return; held = false; grip.kick(-3); if (p.cancelled) { peak = 0; return; } if (armed && canToss() && pan.y < -28 && peak < 330) { pan.vy = Math.min(pan.vy, -900); peak = 0; auto = true; } else if (canToss() && pan.y >= -28 && peak < 330) { hv = 300; hz = .5; pan.vy -= 190; peak = 0; armed = false; sfx.note('marimba', 1, { vol: .1 }); puff(PX + pan.x, PY + pan.y, 44, .5, 0, -80, .8); } }
+      function hint() { if (cam > .02 || show.t > -1 || held || !cake || cake.mode !== 'pan' || cake.grow < 1 || hz > 4 || cake.c[1 - cake.up] < (cake.flips ? .16 : .3)) return null; const x = PX + pan.x + GRIP.x + 8, y = PY + pan.y + GRIP.y + 4; return { path: [[x, y], [x, y + 12], [x + 6, y - 235]], ms: 370 }; }
       function state() { return { mode: cake ? cake.mode : 'none', shape: cake ? cake.shape : '', cook: cake ? cake.c.map(v => +v.toFixed(2)) : [], flips: cake ? cake.flips : 0, grow: cake ? +cake.grow.toFixed(2) : 0, tower: tw.cakes.length, shows: show.n, show: +show.t.toFixed(2), eating: eat.on, last: lastKind, flings, made, panY: Math.round(pan.y), held, guests: guests.map(g => g.kind).join(' '), t: +t.toFixed(1) }; }
       /* ---------- 描く ---------- */
       function drawWindow(g) {
@@ -504,7 +504,7 @@
         const aa = 1.15 - arm * 2 + Math.sin((t + q.ph) * 9) * joy * .16; fork(g, side * (19 + Math.cos(aa) * 21) * s, (-37 + Math.sin(aa) * 21) * s, s * .92, side * (.18 + joy * .2) + Math.sin(t * 4.4 + q.ph) * .12); g.restore();
       }
       function drawRays(g) {
-        const a = clamp(rayL, 0, 1), f = clamp(rays, 0, 1); if (a < .01 && f < .01) return; { const d = g.createLinearGradient(560, 0, 800, 0); d.addColorStop(0, `rgba(255,205,190,${.35 * a})`); d.addColorStop(1, `rgba(255,186,166,${.95 * a})`); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = d; g.fillRect(BX, BY, BW, BH); g.restore(); }
+        const a = clamp(rayL, 0, 1), f = clamp(rays, 0, 1); if (a < .01 && f < .01) return; { const d = g.createLinearGradient(560, 0, 800, 0); d.addColorStop(0, `rgba(255,214,196,${.35 * a})`); d.addColorStop(1, `rgba(255,200,170,${.72 * a})`); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = d; g.fillRect(BX, BY, BW, BH); g.restore(); }
         const cx = PLX, cy = topPos().y + 10; g.save(); g.globalCompositeOperation = 'lighter'; const q = g.createRadialGradient(cx, cy, 40, cx, cy, 760), k = a * .3 + f * .15; q.addColorStop(0, `rgba(255,226,140,${k})`); q.addColorStop(.45, `rgba(255,196,96,${k * .42})`); q.addColorStop(1, 'rgba(255,180,90,0)'); g.fillStyle = q; g.beginPath(); g.rect(BX, BY, BW, 588 - BY); g.clip(); for (let i = 0; i < 16; i++) for (const m of [1, .55]) { const w = i / 16 * TAU + t * .13, h = (.105 + .035 * Math.sin(i * 2.3 + t * .8)) * m; if (Math.sin(w) > .2) continue; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(w - h) * 860, cy + Math.sin(w - h) * 860); g.lineTo(cx + Math.cos(w + h) * 860, cy + Math.sin(w + h) * 860); g.fill(); } g.restore(); api.glow(g, cx, cy, 470, '#ffd07a', a * .62 + f * .16);
       }
       function drawTower(g) {
@@ -519,7 +519,7 @@
         if (S.syr > 0) drawSyrup(g, { x: q.x, yTop: q.y, R: R * .97, sy: PSY, foot: footY() - 8, q: S.syr, rs: tw.cakes[n - 1].rs, th: S.th, drips: S.drips, t });
         if (S.t > 1 && S.t < 2.6) syrupStream(g, q);
         for (const o of S.tops) { const x = q.x + o.u * R * .94, y = q.y + o.v * R * PSY * .94 - o.h - o.z + 5; if (o.z < 260) api.shadow(g, x + 3, q.y + o.v * R * PSY * .94 - o.h * .94 + 4, 24 * o.s, 9 * o.s, .32 * (1 - o.z / 260), '#5a1f10'); g.save(); g.translate(x, y); g.scale(o.s * (1 + o.sq.v * .5), o.s * (1 - o.sq.v)); TOP[o.k](g); g.restore(); }
-        if (sweep < 1.1) { const u = sweep / 1.1; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + u * 2, r = 60 + u * 190; api.glow(g, q.x + Math.cos(a) * r, q.y - 40 + Math.sin(a) * r * .6, 22, '#fff6d0', .8 * Math.sin(u * PI)); } api.glow(g, q.x, q.y - 40, 90 + u * 260, '#ffe2a0', (1 - u) * .36); }
+        if (sweep < 1.1) { const u = sweep / 1.1; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + u * 2, r = 60 + u * 190; const X = q.x + Math.cos(a) * r, Y = q.y - 60 + Math.sin(a) * r * .7, k = Math.sin(u * PI); api.glow(g, X, Y, 24 * k, '#ffe9a8', .7); g.fillStyle = '#fffdf0'; api.starPath(g, X, Y, 15 * k, a + u * 2, 4, .26); g.fill(); } api.glow(g, q.x, q.y - 40, 90 + u * 260, '#ffe2a0', (1 - u) * .36); }
         if (S.syr > 1.6) for (let i = 0; i < 5; i++) { const u = (t * .55 + i * .43) % 1, s = Math.sin(u * PI); if (s < .1) continue; const a = i * 1.27 + Math.floor(t * .55 + i * .43) * 2.1, x = q.x + Math.cos(a) * R * .8, y = q.y + (.3 + .5 * Math.abs(Math.sin(a * 1.7))) * (footY() - q.y) * (i % 2) - 10; api.glow(g, x, y, 26 * s, '#fff6d0', .8 * s); g.fillStyle = `rgba(255,255,255,${s})`; api.starPath(g, x, y, 13 * s, u, 4, .22); g.fill(); }
       }
       const spout = q => [PLX + 4, Math.min(q.y - 150, 470)];
@@ -543,13 +543,12 @@
         const e = smooth(cam), z = 1 + .4 * e; g.save(); g.translate(lerp(PLX, 690, e), lerp(700, 610, e) + Math.sin(t * 71) * shake * .55); g.scale(z, z); g.translate(-PLX, -700); g.lineJoin = 'round';
         g.drawImage(bg, BX, BY, BW, BH); drawWindow(g);
         for (const s of TRINK) { g.save(); g.translate(s.x, s.y - Math.abs(s.sp.v) * 46); g.scale(1 - s.sp.v * .1, 1 + s.sp.v * .14); g.drawImage(s.c, -60, -116, 120, 124); g.restore(); }
-        for (const h of HANG) { const a = h.sp.v * .26 + Math.sin(t * 1.1 + h.i * 1.9) * .022; g.save(); g.globalAlpha = .14; g.translate(h.x + 13, 74); g.rotate(a); g.restore(); g.save(); g.translate(h.x, 66); g.rotate(a); g.drawImage(h.c, -60, -4, 120, 190); g.restore(); }
+        for (const h of HANG) { const a = h.sp.v * .26 + Math.sin(t * 1.1 + h.i * 1.9) * .022; g.save(); g.translate(h.x, 66); g.rotate(a); g.drawImage(h.c, -60, -4, 120, 190); g.restore(); }
         for (let i = 0; i < 12; i++) { const u = (t * .035 + i * .083) % 1; api.glow(g, 330 + i * 46 + Math.sin(t * .4 + i) * 40 + u * 90, 480 + u * 460, 5 + (i % 3) * 2, '#fff2c8', .5 * Math.sin(u * PI)); }
         drawRays(g);
         g.save(); g.translate(120, 702); g.scale(1 + kettle.sp.v * .04, 1 - kettle.sp.v * .06); g.drawImage(kettleL, -120, -200, 260, 230); g.save(); g.translate(0, -94 - kettle.lid); g.rotate(Math.sin(t * 40) * Math.min(.1, kettle.lid * .02)); g.drawImage(lidL, -55, -50, 110, 60); g.restore(); g.restore();
         for (const q of leaving) drawGuest(g, q); for (const q of [...guests].sort((a, b) => a.y - b.y)) drawGuest(g, q);
         drawPan(g); drawTower(g);
-        { const c = g.createLinearGradient(500, 450, 860, 940); c.addColorStop(0, 'rgba(255,226,150,.17)'); c.addColorStop(1, 'rgba(255,220,140,0)'); g.fillStyle = c; g.beginPath(); g.moveTo(290, 470); g.lineTo(640, 470); g.lineTo(1190, 998); g.lineTo(560, 998); g.fill(); }
         for (const b of bits) { if (b.t < 0) continue; const u = smooth(b.t / b.T); g.save(); g.translate(lerp(b.x0, b.x1, u), lerp(b.y0, b.y1, u) - Math.sin(u * PI) * 40); g.scale(b.s * (1 - u * .4), b.s * (1 - u * .4)); g.rotate(u * 3); TOP[b.k](g); g.restore(); }
         g.save(); g.translate(276, 985); g.scale(1 + bowl.v * .08, 1 - bowl.v * .1); g.drawImage(bowlL, -100, -120, 200, 130); g.restore(); g.save(); g.translate(1290, 992); g.scale(1 + berry.v * .08, 1 - berry.v * .1); g.drawImage(berryL, -95, -104, 190, 130); g.restore();
         const [ax, ay] = focus(); g.save(); g.translate(118, 968 - poro.hop); g.scale(1 + poro.sq.v * .2, 1 - poro.sq.v * .2); api.buddy(g, { s: 1.3, lookX: clamp((ax - 118) / 330, -1, 1), lookY: clamp((ay - 890) / 330, -1, 1), joy: clamp(poro.joy, 0, 1), blink: t % 4.1 < .13, t, tilt: Math.sin(t * 1.7) * .02, step: Math.sin(t * 7) * clamp(poro.joy, 0, 1) }); g.restore();

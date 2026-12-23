@@ -5,7 +5,7 @@
   const BW = 256, BH = 172, PAD = 856, HOME = 985, MAST = 1186, TY = 176, L0 = 226, HK = 122, XMIN = 250, XMAX = 826, FULL = 5;
   const ROOMS = [
     { c: '#f08a5d', who: ['bear', 'pig'], x: 24, y: -34 },      // 0 台所
-    { c: '#4fbccb', who: ['elephant', 'frog'], x: 0, y: -50 },   // 1 お風呂
+    { c: '#4fbccb', who: ['elephant', 'frog'], x: 0, y: -43 },   // 1 お風呂
     { c: '#a77bd0', who: ['fox', 'mouse'], x: -16, y: -34 },     // 2 図書室
     { c: '#74c05a', who: ['bunny', 'duck'], x: 0, y: -36 },      // 3 温室
     { c: '#3e8edb', who: ['whale'], x: 0, y: -84 },              // 4 水そう
@@ -230,7 +230,7 @@
       const fore = [0, 1].map(i => api.layer(420, 190, g => { const r = api.mulberry(7 + i); for (let k = 0; k < 46; k++) { const x = r() * 400 * (r() < .5 ? .6 : 1), q = i ? 420 - x : x, h = (150 - x * .28) * (.4 + r() * .6); api.leaf(g, q, 196, h, -Math.PI / 2 + (r() - .5) * .9, ['#3f9a55', '#57ae4e', '#7cc456'][Math.floor(r() * 3)], .11); } for (let k = 0; k < 9; k++) { const x = 14 + r() * 260, q = i ? 420 - x : x, y = 80 + r() * 70 + x * .12; S(g, '#4fa34e', 4, q, 196, q + 3, y); api.flower(g, q + 3, y, 17 + r() * 9, ['#ff8fa3', '#ffd35c', '#ffffff', '#b99af0', '#ff9d5c'][k % 5], { rot: r() * 6 }); } }));
 
       /* ---- 状態 ---- */
-      let t = 0, down = null, notch = 0, towers = 0, landed = 0, rainbowA = 0;
+      let t = 0, down = null, notch = 0, towers = 0, placed = 0, landed = 0, rainbowA = 0;
       const cam = { lift: 0, lv: 0, x: W / 2, z: 1, cy: H / 2, craneLift: 0, clv: 0, zu: 0 };
       const cr = { ph: 'hang', x: HOME, v: 0, L: L0, Lv: 0, th: .12, om: 0, pa: 0, pv: 0, goal: HOME, amp: 0, plan: null, wild: 0, lt: 0, off: 0, offY: 0, squeeze: spring(0, 260, 12), hum: 0 };
       const el = { u: 0, on: null };            // 昇降台（次の積み木を運んでくる）
@@ -301,10 +301,10 @@
         later(.3, () => { for (const b of c.list) { b.joy = 2; b.sq.kick(2); } topOf(c).flag.to = .7; sfx.fx('sparkle'); burst(c.x, topY(c) - 40, 12, ['#ffd35c', '#ff9db6', '#8fd6e8'], 'star', 260); }); later(1.5, () => toTown(c, 0));
       };
       const SLOT = [[330, 764, .3], [790, 762, .29], [232, 740, .25], [900, 742, .25], [414, 740, .24], [1030, 764, .28], [706, 738, .23], [1310, 744, .27], [168, 744, .24], [1112, 738, .25]];
-      const toTown = (c, delay) => { const k = town.length + fly.length, s = SLOT[k % SLOT.length]; fly.push({ c, u: 0, delay, s, old: k >= SLOT.length ? town[k % SLOT.length] : null }); };
+      const toTown = (c, delay) => { const k = placed++ % SLOT.length; fly.push({ c, u: 0, delay, s: SLOT[k], k, old: town.find(e => e.k === k) }); };
       const settle = f => { // 町に残る塔は1枚の絵に焼く
         const c = f.c, n = c.list.length, h = n * BH + 150, w = 620, q = .34, xs = c.list.map(b => b.x), ox = (Math.min(...xs) + Math.max(...xs)) / 2 - c.x; c.sw.set(0); for (const b of c.list) { b.sq.set(0); b.rot.set(0); b.dx.set(0); b.hop = 0; b.joy = 1; b.light = 1; b.pop = 1; b.flash = 0; }
-        const img = api.layer(w * q, h * q, g => { g.scale(q, q); g.translate(w / 2 - ox, h - 6); const m = town.length, Q = [['#fff1d8', '#ef7a5b'], ['#ffe0e0', '#5aa7d8'], ['#fffaf0', '#f0a24a'], ['#e6f4ff', '#8d7bd0'], ['#fff1d8', '#6fb86a']]; A.mini(g, ox - 236, -2, 1.7, ...Q[m % 5]); A.mini(g, ox + 226, 0, 2, ...Q[(m + 2) % 5]); if (m % 2) A.tree(g, ox + 160, 2, 1.3); else A.tree(g, ox - 170, 2, 1.4, '#8ac850'); drawCol(g, c); }, 1.7); const e = { x: f.s[0], y: f.s[1], s: f.s[2], w, h, img, b: spring(0, 200, 9), sx: c.list[0].x - c.x - ox, n };
+        const img = api.layer(w * q, h * q, g => { g.scale(q, q); g.translate(w / 2 - ox, h - 6); const m = placed, Q = [['#fff1d8', '#ef7a5b'], ['#ffe0e0', '#5aa7d8'], ['#fffaf0', '#f0a24a'], ['#e6f4ff', '#8d7bd0'], ['#fff1d8', '#6fb86a']]; A.mini(g, ox - 236, -2, 1.7, ...Q[m % 5]); A.mini(g, ox + 226, 0, 2, ...Q[(m + 2) % 5]); if (m % 2) A.tree(g, ox + 160, 2, 1.3); else A.tree(g, ox - 170, 2, 1.4, '#8ac850'); drawCol(g, c); }, 1.7); const e = { k: f.k, x: f.s[0], y: f.s[1], s: f.s[2], w, h, img, b: spring(0, 200, 9), sx: c.list[0].x - c.x - ox, n };
         if (f.old) { const i = town.indexOf(f.old); if (i >= 0) { f.old.img.width = f.old.img.height = 1; town.splice(i, 1, e); } else town.push(e); } else town.push(e);
         town.sort((a, b2) => a.y - b2.y); e.b.kick(4); cols = cols.filter(q2 => q2 !== c); const [sx, sy] = midScreen(e.x, e.y), [wx, wy] = toWorld(sx, sy); dust(wx, wy, 34, 10); burst(wx, wy - 60, 10, ['#ffd35c', '#ffffff', '#ff9db6'], 'star', 150, { r: 6 }); sfx.fx('thud', { vol: .5, deg: 4 }); sfx.note('bell', 5 + (town.length % 5), { vol: .1 });
       };
@@ -321,13 +321,13 @@
         const T1 = .42 + f.n * .17 + .16;
         if (!f.sparked && f.t > T1) {
           f.sparked = true; top.flag.to = 1; top.sq.kick(5.5); top.flash = 1; c.sw.kick(.5); const [sx, sy] = toScreen(top.x, PAD - f.n * BH - 120); api.spark(sx, sy); sfx.fx('cheer'); for (const q of crowd) q.joy = 6; poro.joy = 6; poro.hop.kick(8);
-          const C = ['#ffd35c', '#ff8fa3', '#8fd6e8', '#b6e07a', '#c7a6f0', '#ffffff']; for (let i = 0; i < 46; i++) { const a = -Math.PI / 2 + api.range(-1.25, 1.25), v = api.range(420, 1150); motes.add({ x: top.x + api.range(-40, 40), y: PAD - f.n * BH - 130, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 330, drag: 1.15, r: api.range(9, 17), color: api.pick(C), kind: i % 3 ? 'paper' : i % 2 ? 'star' : 'petal', life: api.range(2.2, 4), spin: api.range(-4, 4), sway: 70, rot: api.range(0, 6) }); }
+          const C = ['#ffd35c', '#ff8fa3', '#8fd6e8', '#b6e07a', '#c7a6f0', '#ffffff']; for (let i = 0; i < 38; i++) { const a = -Math.PI / 2 + api.range(-1.25, 1.25), v = api.range(420, 1150); motes.add({ x: top.x + api.range(-40, 40), y: PAD - f.n * BH - 130, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 330, drag: 1.15, r: api.range(9, 17), color: api.pick(C), kind: i % 3 ? 'paper' : i % 2 ? 'star' : 'petal', life: api.range(2.2, 4), spin: api.range(-4, 4), sway: 70, rot: api.range(0, 6) }); }
           for (const q of cols) if (q !== c && !q.done) { q.done = true; q.auto = true; const b = mk(); b.roof = true; b.k = (towers + q.id) % 4; b.x = topOf(q).x; b.light = b.lt = 1; b.sq.kick(4); b.flag.to = .7; q.list.push(b); for (const e of q.list) { e.joy = 6; } sfx.fx('pop', { deg: 3, delay: .2 }); }
         }
         if (f.sparked) { const s0 = f.slide; f.garland = Math.min(1, f.garland + dt / .8); if (f.t > T1 + .25) f.slide = Math.min(1, f.slide + dt / .75); if (!s0 && f.slide) sfx.fx('whoosh', { vol: .8 });
           if (f.t > T1 + .3 && f.riders.length < 4 && f.slide >= 1 && f.t > T1 + 1.05 + f.riders.length * .62) { const i = f.riders.length; f.riders.push({ who: f.guests[i], u: 0, hop: 0, hv: 0 }); sfx.fx('whoosh', { vol: .45, deg: i * 2 }); }
           for (const r of f.riders) { if (r.u < 1) { r.u += dt * (.35 + r.u * 1.05); if (r.u >= 1) { r.u = 1; r.hv = 420; sfx.note('marimba', 5 + f.riders.indexOf(r) * 2, { vol: .16 }); const p = slidePts(f)[40]; for (let k = 0; k < 8; k++) motes.add({ x: p[0] + (k % 2 ? 1 : -1) * api.range(10, 50), y: PAD - 2, vx: (k % 2 ? 1 : -1) * api.range(30, 120), vy: api.range(-50, -10), drag: 3, r: api.range(5, 10), color: 'rgba(255,248,226,.7)', kind: 'puff', life: .5, fade: .8 }); } } else { r.hop += r.hv * dt; r.hv -= 1300 * dt; if (r.hop <= 0) { r.hop = 0; r.hv = 300; } } }
-          if (f.t < 5.2 && Math.floor(f.t * 9) !== Math.floor((f.t - dt) * 9)) { const [x, y] = toWorld(api.range(0, W), -20); motes.add({ x, y, vx: api.range(-30, 30), vy: api.range(90, 170), g: 20, drag: .2, r: api.range(9, 15), kind: mood === 1 ? 'spark' : mood === 0 ? 'petal' : 'paper', color: api.pick(mood === 1 ? ['#ffe58a', '#bfe6ff'] : ['#ffd35c', '#ff9db6', '#8fd6e8', '#b6e07a', '#ffb27a']), life: 5, sway: 80, spin: api.range(-2, 2), rot: api.range(0, 6) }); }
+          if (f.t < 5.2 && Math.floor(f.t * 7) !== Math.floor((f.t - dt) * 7)) { const [x, y] = toWorld(api.range(0, W), -20); motes.add({ x, y, vx: api.range(-30, 30), vy: api.range(90, 170), g: 20, drag: .2, r: api.range(9, 15), kind: mood === 1 ? 'spark' : mood === 0 ? 'petal' : 'paper', color: api.pick(mood === 1 ? ['#ffe58a', '#bfe6ff'] : ['#ffd35c', '#ff9db6', '#8fd6e8', '#b6e07a', '#ffb27a']), life: 5, sway: 80, spin: api.range(-2, 2), rot: api.range(0, 6) }); }
           for (const e of town) if (Math.floor(f.t * 3 + e.x) % 5 === 0 && Math.abs(e.b.vel) < .2) e.b.kick(1.6);
         }
         if (!f.out && (f.t > 6.4 || (f.hurry && f.t > 3))) { f.out = true; f.garland = 1; let d = 0; for (const q of cols) if (q.done) { toTown(q, d); d += .16; } sfx.fx('whoosh'); later(.55, () => { fin = null; cr.ph = 'back'; cr.x = Math.max(cr.x, HOME); }); }
@@ -396,7 +396,7 @@
         if (b.lu > 0) { const d = b.ledge, s = Math.sign(d), u = easeBack(b.lu), w = Math.abs(d); // ずれた所: 支えの板と、できた小さなテラス
           g.fillStyle = '#a8683f'; g.beginPath(); g.moveTo(s * (128 - w), 0); g.lineTo(s * 124, 0); g.lineTo(s * (128 - w), 44 * u); g.fill(); g.fillStyle = '#e8b67c'; g.beginPath(); g.moveTo(s * (128 - w), 0); g.lineTo(s * 116, 0); g.lineTo(s * (128 - w), 34 * u); g.fill();
           g.save(); g.translate(-s * (128 + w / 2 + 4), 0); g.scale(u, u); const k = Math.floor(b.seed) % 3; if (k === 0) { A.pot(g, 0, 0, 1.1, '#ef8a62'); for (let i = -1; i < 2; i++) { S(g, '#5aa94f', 3, i * 3, -20, i * 12, -40 - (i ? 0 : 9)); api.flower(g, i * 12, -42 - (i ? 0 : 9), 10, ['#ff8fa3', '#ffd35c', '#c79bf0'][i + 1], { rot: now * .1 }); } } else if (k === 1) { A.pot(g, 0, 0, 1.2, '#5aa7d8'); api.ball(g, 0, -42, 21, '#6cbf58'); for (const [x, y] of [[-8, -46], [7, -36], [5, -52]]) api.ball(g, x, y, 4.5, '#ff6b5e'); } else { const h = Math.abs(Math.sin(now * 3)) * 3; E(g, 0, -15 - h, 15, 13, '#ffd35c'); E(g, -8 * s, -27 - h, 10, 10, '#ffdf7a'); E(g, -11 * s, -29 - h, 1.8, 1.8, '#46303a'); P(g, '#ff9a3c', -17 * s, -28 - h, -26 * s, -25 - h, -17 * s, -23 - h); E(g, 5 * s, -16 - h, 8, 5.5, '#f0b63a', .4 * s); S(g, '#ff9a3c', 2.6, -3, -3 - h, -3, 0); S(g, '#ff9a3c', 2.6, 4, -3 - h, 4, 0); } g.restore(); }
-        if (b.flash > 0) { api.glow(g, 0, -88, 190, '#ffe9a0', b.flash * .42); }
+        if (b.flash > 0) { api.glow(g, 0, -88, 190, '#ffdf8a', b.flash * .32); }
       };
       const drawCol = (g, c, now = 4, look) => { // 原点: 塔の足もと
         let y = 0; const n = c.list.length, Ht = Math.max(BH * 2.4, n * BH), s = c.sw.v; let prev = null;
@@ -517,10 +517,10 @@
     },
     thumb(g, t, k) {
       const A = art(k), { G, R, E, P, S } = A; g.fillStyle = G(g, 0, 0, 0, 210, ['#5fb8f0', '#bfe8fb', '#fff3cf']); g.fillRect(0, 0, 300, 210); E(g, 60, 214, 150, 50, '#9bd873'); E(g, 250, 218, 150, 46, '#7fc95f');
-      k.cloud(g, 60 + Math.sin(t * .4) * 8, 74, .42); A.rod(g, 258, 212, 258, 20, 15); A.rod(g, 18, 34, 296, 34, 12); A.rod(g, 60, 34, 258, 12, 5); k.block(g, 236, 38, 44, 42, 8, '#ffc53d'); R(g, 243, 45, 30, 20, 5, '#d5f3ff');
-      R(g, 92, 178, 92, 34, 5, '#e5605f'); R(g, 102, 184, 72, 22, 4, '#ffe59a'); R(g, 86, 174, 104, 8, 4, '#ff9d92');
-      const a = Math.sin(t * 2.2) * .24, x = 138 + Math.sin(t * .7) * 14; E(g, x, 40, 9, 7, '#ef6a4c'); g.save(); g.translate(x, 42); g.rotate(-a); S(g, '#5a5268', 3, 0, 0, 0, 26); S(g, '#8a5a3c', 3, -38, 48, 0, 28, 38, 48); g.translate(0, 124); g.rotate(-a * .3); g.scale(.45, .45);
-      P(g, '#ffe3ae', -112, -156, 112, -156, 112, -20, -112, -20); k.glow(g, 0, -90, 130, '#ffd97a', .8, false); g.translate(0, -78); for (const d of [-1, 1]) { E(g, d * 34, -36, 17, 17, '#cf9460'); E(g, d * 34, -35, 9, 9, '#f3cfa0'); } k.ball(g, 0, 0, 48, '#d79a62', { shine: 0 }); E(g, 0, 16, 20, 15, '#f6dfc0'); E(g, 0, 9, 6, 4.5, '#4b3036'); for (const d of [-1, 1]) { E(g, d * 19, -6, 5.5, 7, '#46303a'); E(g, d * 31, 9, 8, 6, 'rgba(244,110,90,.45)'); } S(g, '#46303a', 3.4, -9, 20, -5, 24, 0, 21, 5, 24, 9, 20); g.translate(0, 78); A.frame(g, '#f08a5d', null, false); g.restore();
+      k.cloud(g, 60 + Math.sin(t * .4) * 8, 74, .42); A.rod(g, 258, 212, 258, 20, 15); A.rod(g, 18, 34, 296, 34, 12); A.rod(g, 60, 34, 258, 12, 5); k.block(g, 234, 38, 48, 46, 9, '#ffc53d'); R(g, 241, 44, 34, 26, 6, '#d5f3ff'); E(g, 258, 62, 12, 11, '#f5b872'); E(g, 258, 54, 14, 8, '#8d5a37'); E(g, 253, 63, 1.8, 2.3, '#43291c'); E(g, 261, 63, 1.8, 2.3, '#43291c');
+      k.shadow(g, 142, 206, 74, 9, .3); R(g, 82, 166, 114, 48, 6, G(g, 0, 166, 0, 210, ['#6db5f5', '#3e8edb'])); R(g, 92, 175, 94, 34, 5, G(g, 0, 175, 0, 209, ['#a5f0f2', '#3fa9e0'])); E(g, 132, 200, 24, 13, '#68b8f5'); E(g, 122, 198, 2.4, 3, '#2a3560'); E(g, 158, 191, 7, 4, '#3f8fe0', -.7); R(g, 76, 160, 126, 9, 4, '#a9d3f7');
+      const a = Math.sin(t * 2.2) * .24, x = 138 + Math.sin(t * .7) * 14; E(g, x, 40, 9, 7, '#ef6a4c'); g.save(); g.translate(x, 42); g.rotate(-a); S(g, '#5a5268', 3, 0, 0, 0, 23); S(g, '#8a5a3c', 3, -38, 41, 0, 24, 38, 41); g.translate(0, 112); g.rotate(-a * .3); g.scale(.42, .42);
+      P(g, '#ffe3ae', -112, -156, 112, -156, 112, -20, -112, -20); k.glow(g, 0, -90, 130, '#ffd97a', .8, false); P(g, '#d98f5e', -112, -44, 112, -44, 112, -20, -112, -20); k.friend(g, 'bear', { x: 0, y: -26, s: 1.12, joy: Math.sin(t * 1.1) > .2 ? 1 : 0, t, lookX: -a * 2 }); A.frame(g, '#f08a5d', null, false); g.restore();
     },
     gift(g, t, k) {
       const A = art(k), { R, E, P } = A; g.save(); g.scale(.345, .345); P(g, '#ffe9a0', -112, -156, 112, -156, 112, -20, -112, -20); k.glow(g, 0, -90, 150, '#ffb84a', .55 + .2 * Math.sin(t * 2), false); R(g, -8, -156, 16, 132, 2, '#f0a46a'); R(g, -112, -98, 224, 14, 2, '#f0a46a'); A.frame(g, '#f08a5d', null, false);

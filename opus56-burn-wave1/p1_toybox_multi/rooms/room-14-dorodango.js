@@ -21,15 +21,18 @@
   function fields(mulberry) {
     if (F) return F;
     const r = mulberry(1414), tab = new Float32Array(4096); for (let i = 0; i < 4096; i++) tab[i] = r();
-    const hs = (x, y, z) => tab[(Math.imul(x, 73) ^ Math.imul(y, 1259) ^ Math.imul(z, 2477)) & 4095];
-    const vn = (x, y, z) => { x += 64; y += 64; z += 64; const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); let a = x - X, b = y - Y, c = z - Z; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c); const L = (p, q, t) => p + (q - p) * t; return L(L(L(hs(X, Y, Z), hs(X + 1, Y, Z), a), L(hs(X, Y + 1, Z), hs(X + 1, Y + 1, Z), a), b), L(L(hs(X, Y, Z + 1), hs(X + 1, Y, Z + 1), a), L(hs(X, Y + 1, Z + 1), hs(X + 1, Y + 1, Z + 1), a), b), c); };
-    const lump = new Float32Array(NT), low = new Float32Array(NT), low2 = new Float32Array(NT), H = new Float32Array(NT), crack = new Float32Array(NT), grit = new Float32Array(NT), mark = new Uint8Array(NT), B = new Float32Array(NT * 3), d = [0, 0, 0];
-    for (let f = 0, i = 0; f < 6; f++) for (let v = 0; v < K; v++) for (let u = 0; u < K; u++, i++) {
-      texDir(f, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); const [x, y, z] = d;
-      const l1 = vn(x * 3.1, y * 3.1, z * 3.1), l2 = vn(x * 7.3 + 9, y * 7.3, z * 7.3), l3 = vn(x * 17 + 3, y * 17, z * 17), g1 = vn(x * 38, y * 38, z * 38 + 5);
-      lump[i] = l1 * .5 + l2 * .32 + l3 * .18; low[i] = vn(x * 1.8 + 20, y * 1.8, z * 1.8) * .66 + vn(x * 3.9, y * 3.9 + 20, z * 3.9) * .34 - .5; low2[i] = vn(x * 2.6, y * 2.6, z * 2.6 + 31) * .7 + vn(x * 8, y * 8, z * 8 + 31) * .3 - .5;
-      const c = Math.abs(vn(x * 4.4 + 40, y * 4.4, z * 4.4) + (l3 - .5) * .13 - .5); crack[i] = (1 - st(.004, .032, c)) * st(.42, .62, vn(x * 2.1, y * 2.1 + 50, z * 2.1)); grit[i] = g1 * .6 + r() * .4;
-      H[i] = l1 * .042 + l2 * .030 + l3 * .017 + g1 * .0095 + r() * .0022 - crack[i] * .016;
+    // 16×16×16 の格子をくり返すなめらかな雑音
+    const vn = (x, y, z) => { x += 64; y += 64; z += 64; const X = x | 0, Y = y | 0, Z = z | 0; let a = x - X, b = y - Y, c = z - Z; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c); const x0 = (X & 15) << 8, x1 = (X + 1 & 15) << 8, y0 = (Y & 15) << 4, y1 = (Y + 1 & 15) << 4, z0 = Z & 15, z1 = Z + 1 & 15, p = tab[x0 | y0 | z0], q = tab[x0 | y1 | z0], u = tab[x0 | y0 | z1], v = tab[x0 | y1 | z1], e = p + (tab[x1 | y0 | z0] - p) * a, f = q + (tab[x1 | y1 | z0] - q) * a, g = u + (tab[x1 | y0 | z1] - u) * a, h = v + (tab[x1 | y1 | z1] - v) * a, i = e + (f - e) * b, j = g + (h - g) * b; return i + (j - i) * c; };
+    const lump = new Float32Array(NT), low = new Float32Array(NT), low2 = new Float32Array(NT), H = new Float32Array(NT), crack = new Float32Array(NT), grit = new Float32Array(NT), mark = new Uint8Array(NT), BH = new Int8Array(NT * 4), d = [0, 0, 0];
+    // 大きなうねりは粗い格子で作って、間をならす（速く終わらせるため）
+    const Q = KG + 1, C6 = [0, 1, 2, 3, 4, 5].map(() => new Float32Array(Q * Q));
+    for (let f = 0, i = 0; f < 6; f++) {
+      for (let v = 0, j = 0; v < Q; v++) for (let u = 0; u < Q; u++, j++) { texDir(f, u / KG * 2 - 1, v / KG * 2 - 1, d); const [x, y, z] = d; C6[0][j] = vn(x * 3.1, y * 3.1, z * 3.1); C6[1][j] = vn(x * 7.3 + 9, y * 7.3, z * 7.3); C6[2][j] = vn(x * 1.8 + 20, y * 1.8, z * 1.8) * .66 + vn(x * 3.9, y * 3.9 + 20, z * 3.9) * .34 - .5; C6[3][j] = vn(x * 2.6, y * 2.6, z * 2.6 + 31) * .7 + vn(x * 7.9, y * 7.9, z * 7.9 + 31) * .3 - .5; C6[4][j] = vn(x * 4.4 + 40, y * 4.4, z * 4.4) - .5; C6[5][j] = st(.42, .62, vn(x * 2.1, y * 2.1 + 50, z * 2.1)); }
+      for (let v = 0; v < K; v++) for (let u = 0; u < K; u++, i++) {
+        texDir(f, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); const [x, y, z] = d, gu = (u + .5) * KG / K, gv = (v + .5) * KG / K, iu = gu | 0, iv = gv | 0, a = gu - iu, b = gv - iv, j = iv * Q + iu, w0 = (1 - a) * (1 - b), w1 = a * (1 - b), w2 = (1 - a) * b, w3 = a * b, at = A => A[j] * w0 + A[j + 1] * w1 + A[j + Q] * w2 + A[j + Q + 1] * w3;
+        const l1 = at(C6[0]), l2 = at(C6[1]), l3 = vn(x * 17 + 3, y * 17, z * 17), g1 = vn(x * 38, y * 38, z * 38 + 5); lump[i] = l1 * .5 + l2 * .32 + l3 * .18; low[i] = at(C6[2]); low2[i] = at(C6[3]);
+        crack[i] = (1 - st(.004, .032, Math.abs(at(C6[4]) + (l3 - .5) * .13))) * at(C6[5]); grit[i] = g1 * .6 + r() * .4; H[i] = l1 * .042 + l2 * .030 + l3 * .017 + g1 * .0095 + r() * .0022 - crack[i] * .016;
+      }
     }
     // 小石と、わらのかけら
     const splat = (rad, fn) => { const f = Math.floor(r() * 6), m = rad * .75, a = (r() * 2 - 1) * (.99 - m), b = (r() * 2 - 1) * (.99 - m), c = [0, 0, 0], q = Math.ceil(rad * K * .95), cu = Math.floor((a + 1) / 2 * K), cv = Math.floor((b + 1) / 2 * K); texDir(f, a, b, c); for (let v = Math.max(0, cv - q); v <= Math.min(K - 1, cv + q); v++) for (let u = Math.max(0, cu - q); u <= Math.min(K - 1, cu + q); u++) { texDir(f, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); fn(f * K * K + v * K + u, d[0] - c[0], d[1] - c[1], d[2] - c[2]); } };
@@ -40,9 +43,9 @@
       const a = (u + .5) / K * 2 - 1, b = (v + .5) / K * 2 - 1, l = texDir(f, a, b, d), j = i - u - v * K, u0 = Math.max(0, u - 1), u1 = Math.min(K - 1, u + 1), v0 = Math.max(0, v - 1), v1 = Math.min(K - 1, v + 1);
       const ga = (H[j + v * K + u1] - H[j + v * K + u0]) / ((u1 - u0) * 2 / K) / l, gb = (H[j + v1 * K + u] - H[j + v0 * K + u]) / ((v1 - v0) * 2 / K) / l;
       const ua = f < 2 ? 2 : 0, ub = f < 2 ? 1 : f < 4 ? 2 : 1, da = d[ua], db = d[ub], na = 1 / Math.max(.3, 1 - da * da), nb = 1 / Math.max(.3, 1 - db * db);
-      let bx = -(ga * na * -da + gb * nb * -db) * d[0], by = -(ga * na * -da + gb * nb * -db) * d[1], bz = -(ga * na * -da + gb * nb * -db) * d[2]; const w = [bx, by, bz]; w[ua] -= ga * na; w[ub] -= gb * nb; const m = Math.hypot(w[0], w[1], w[2]), c = m > .95 ? .95 / m : 1; B[i * 3] = w[0] * c; B[i * 3 + 1] = w[1] * c; B[i * 3 + 2] = w[2] * c;
+      let bx = -(ga * na * -da + gb * nb * -db) * d[0], by = -(ga * na * -da + gb * nb * -db) * d[1], bz = -(ga * na * -da + gb * nb * -db) * d[2]; const w = [bx, by, bz]; w[ua] -= ga * na; w[ub] -= gb * nb; const m = Math.hypot(w[0], w[1], w[2]), c = (m > .95 ? .95 / m : 1) * 127; BH[i * 4] = w[0] * c; BH[i * 4 + 1] = w[1] * c; BH[i * 4 + 2] = w[2] * c;
     }
-    let mn = 9, mx = -9; for (let i = 0; i < NT; i++) { if (H[i] < mn) mn = H[i]; if (H[i] > mx) mx = H[i]; } for (let i = 0; i < NT; i++) H[i] = (H[i] - mn) / (mx - mn);
+    let mn = 9, mx = -9; for (let i = 0; i < NT; i++) { if (H[i] < mn) mn = H[i]; if (H[i] > mx) mx = H[i]; } for (let i = 0; i < NT; i++) { H[i] = (H[i] - mn) / (mx - mn); BH[i * 4 + 3] = H[i] * 127; }
     // つやの表のほう（粗い格子）: 向きと面積
     const GX = new Float32Array(NG), GY = new Float32Array(NG), GZ = new Float32Array(NG), GW = new Float32Array(NG); let sum = 0;
     for (let f = 0, i = 0; f < 6; f++) for (let v = 0; v < KG; v++) for (let u = 0; u < KG; u++, i++) { const l = texDir(f, (u + .5) / KG * 2 - 1, (v + .5) / KG * 2 - 1, d); GX[i] = d[0]; GY[i] = d[1]; GZ[i] = d[2]; sum += GW[i] = l * l * l; } for (let i = 0; i < NG; i++) GW[i] /= sum;
@@ -53,7 +56,7 @@
     big.er = new Float32Array(big.n); big.eg = new Float32Array(big.n); big.eb = new Float32Array(big.n); big.ao = new Float32Array(big.n);
     for (let i = 0; i < big.n; i++) { const y = big.y[i] - big.x[i] * big.x[i] * .28 + .16, s = st(.12, -.55, y), w = st(.12, .62, y), c = [0, 1, 2].map(k => { const v = [150, 178, 96][k]; return (v + ([226, 246, 255][k] - v) * s) * (1 - w) + [150, 104, 78][k] * w; }), e = .55 + .45 * Math.pow(1 - big.z[i], 1.6) + .8 * Math.max(0, 1 - Math.hypot(big.x[i] + .4, big.y[i] + .5) / .5) ** 2; big.er[i] = c[0] * e; big.eg[i] = c[1] * e; big.eb[i] = c[2] * e; big.ao[i] = 1 - .34 * st(.35, 1, big.y[i]) * (.6 + .4 * big.x[i]) - .10 * st(.8, 1, big.rho[i]); }
     small.fr = new Float32Array(small.n); for (let i = 0; i < small.n; i++) small.fr[i] = Math.pow(1 - small.z[i], 1.7);
-    return F = { lump, low, low2, crack, grit, mark, H, B, GX, GY, GZ, GW, big, small, vn };
+    return F = { lump, low, low2, crack, grit, mark, H, BH, GX, GY, GZ, GW, big, small };
   }
   // 磨き具合（64段）ごとの見え方
   const LUT = (() => {
@@ -103,7 +106,7 @@
     id: '14', slug: 'dorodango', accent: '#a9673f',
     create(api) {
       const { W, H, BLEED, clamp, lerp, smooth, easeOut, easeBack, tone, mix, alpha, rand, range, pick, sfx, shadow, glow, ball, leaf } = api;
-      const f = fields(api.mulberry), GL = new Float32Array(NG), TA = new Uint8Array(NT * 3), TB = new Uint8Array(NT * 3);
+      const f = fields(api.mulberry), GL = new Float32Array(NG), TX = new Uint8Array(NT * 8); // 1点につき 泥の色3 + 模様の色3
       /* ==== 情景（焼き込み） ==== */
       const art = s => api.mulberry(s);
       const mass = (g, r, x, y, rx, ry, col, n, s) => { // 葉のかたまり: 暗い葉 → 日の当たる葉
@@ -205,7 +208,7 @@
       const rays = api.layer(900, 900, g => { const r = art(51); g.translate(450, 450); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU + r() * .16, w = .04 + r() * .07, L = 330 + r() * 120, c = g.createRadialGradient(0, 0, 60, 0, 0, L); c.addColorStop(0, 'rgba(255,248,214,.6)'); c.addColorStop(.5, 'rgba(255,240,190,.22)'); c.addColorStop(1, 'rgba(255,236,180,0)'); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * L, Math.sin(a - w) * L); g.lineTo(Math.cos(a + w) * L, Math.sin(a + w) * L); g.fill(); } }, .5);
       const halo = api.layer(256, 256, g => { const c = g.createRadialGradient(128, 128, 70, 128, 128, 127); c.addColorStop(0, 'rgba(255,255,255,0)'); c.addColorStop(.62, 'rgba(255,244,206,.35)'); c.addColorStop(.8, 'rgba(255,255,246,.95)'); c.addColorStop(.9, 'rgba(255,240,196,.3)'); c.addColorStop(1, 'rgba(255,240,196,0)'); g.fillStyle = c; g.fillRect(0, 0, 256, 256); }, 1);
       /* ==== 大きな泥だんご ==== */
-      const B = { x: HX, y: HY, r: R0, m: [1, 0, 0, 0, 1, 0, 0, 0, 1], wx: 0, wy: 0, wz: 0, clay: CLAY[0], pat: 'marble', mean: 0, ux: 0, uy: 0, uz: 1, ver: 1, spots: [] };
+      const B = { x: HX, y: HY, r: R0, m: [1, 0, 0, 0, 1, 0, 0, 0, 1], wx: 0, wy: 0, wz: 0, clay: CLAY[0], pat: 'marble', mean: 0, ux: 0, uy: 0, uz: 1, ver: 1, slow: 0, spots: [] };
       const cBall = api.canvas(N, N), qBall = cBall.getContext('2d'), img = qBall.createImageData(N, N), px = new Uint32Array(img.data.buffer);
       const cMask = api.canvas(M, M), qMask = cMask.getContext('2d'), mimg = qMask.createImageData(M, M), mpx = new Uint32Array(mimg.data.buffer);
       const ES = 340, envDay = api.canvas(ES, ES), envLand = api.canvas(ES, ES), cEnv = api.canvas(ES, ES), cMix = api.canvas(ES, ES), cDisc = api.canvas(ES, ES), unit = c => { const q = c.getContext('2d'); q.setTransform(ES / 2 - 1.7, 0, 0, ES / 2 - 1.7, ES / 2, ES / 2); return q; };
@@ -219,7 +222,7 @@
           texDir(face, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); const L = low[i], L2 = low2[i], h = H[i], da = d[0] * A[0] + d[1] * A[1] + d[2] * A[2];
           // かわいた泥
           const t = st(.30, .68, lump[i]); mx(D1, D0, t); const s = .80 + .34 * h + (grit[i] - .5) * .34 - crack[i] * .42; o[0] *= s; o[1] *= s; o[2] *= s; const m = mark[i]; if (m) { if (m === 9) add([238, 208, 132], .85); else add(peb[m - 1], .72); } if (gold && grit[i] > .72) add([255, 226, 120], .8);
-          TA[i * 3] = clamp(o[0], 0, 255); TA[i * 3 + 1] = clamp(o[1], 0, 255); TA[i * 3 + 2] = clamp(o[2], 0, 255);
+          const j = i * 8; TX[j] = clamp(o[0], 0, 255); TX[j + 1] = clamp(o[1], 0, 255); TX[j + 2] = clamp(o[2], 0, 255);
           // 磨くと出る模様
           switch (B.pat) {
             case 'stripes': { const q = da * 4.3 + L * 1.5 + 20, k = Math.floor(q), e = st(.90, 1, q - k), S = [P1, P2, P0, P3]; mx(S[k & 3], S[(k + 1) & 3], e); add(k & 1 ? P1 : P2, .7 * st(.36, .44, q - k) * (1 - st(.52, .60, q - k))); break; }
@@ -228,9 +231,9 @@
             case 'rings': { let a = Math.acos(clamp(da, -1, 1)); if (a > Math.PI / 2) a = Math.PI - a; const q = a * 4.7 + L * 1.5 + .75, k = Math.floor(q), e = q - k; mx(P2, P1, Math.pow(e, 1.2) * (1 - st(.93, 1, e))); add(P3, (k & 1 ? .4 : .08) * (1 - e)); add(P0, st(.66, .84, e) * (1 - st(.90, 1, e)) * .92); if (q < 1.1) add(P0, 1 - st(.86, 1.1, q)); if (q < .8) add(P3, 1 - st(.55, .8, q)); break; }
             default: { const q = L + L2 * .4; mx(P0, P1, st(-.42, .05, q)); add(P2, st(.015, .035, q) * (1 - st(.05, .07, q))); add(P3, st(.05, .07, q)); add(P1, st(.2, .4, q) * .35); add([255, 255, 255], st(.915, .935, Math.abs(da) + L * .1)); add([255, 255, 255], st(.10, .3, lump[i] - .5 + L2 * .5) * .55); }
           }
-          const z = .93 + .14 * lump[i]; TB[i * 3] = clamp(o[0] * z, 0, 255); TB[i * 3 + 1] = clamp(o[1] * z, 0, 255); TB[i * 3 + 2] = clamp(o[2] * z, 0, 255);
+          const z = .93 + .14 * lump[i]; TX[j + 4] = clamp(o[0] * z, 0, 255); TX[j + 5] = clamp(o[1] * z, 0, 255); TX[j + 6] = clamp(o[2] * z, 0, 255);
         }
-        for (const s of B.spots) if (s.f === face) { const c = [0, 0, 0], q = Math.ceil(s.r * K * .95), cu = Math.floor((s.a + 1) / 2 * K), cv = Math.floor((s.b + 1) / 2 * K), col = C === CLAY[3] && s.c === 3 ? [255, 246, 176] : C.p[s.c]; texDir(face, s.a, s.b, c); for (let v = Math.max(0, cv - q); v <= Math.min(K - 1, cv + q); v++) for (let u = Math.max(0, cu - q); u <= Math.min(K - 1, cu + q); u++) { texDir(face, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); const x = (u - cu) / K * 2, y = (v - cv) / K * 2, D = Math.hypot(d[0] - c[0], d[1] - c[1], d[2] - c[2]), th = Math.abs(((Math.atan2(y, x) + s.rot + 12.566) % 1.2566) - .6283), rr = s.r * (s.dot ? 1 : .2939 / (Math.sin(th) * .5955 + Math.cos(th) * .2939)), w = 1 - st(rr - .012, rr + .008, D); if (w > 0) { const i = (face * K * K + v * K + u) * 3; for (let k = 0; k < 3; k++) TB[i + k] += (col[k] - TB[i + k]) * w; } } }
+        for (const s of B.spots) if (s.f === face) { const c = [0, 0, 0], q = Math.ceil(s.r * K * .95), cu = Math.floor((s.a + 1) / 2 * K), cv = Math.floor((s.b + 1) / 2 * K), col = C === CLAY[3] && s.c === 3 ? [255, 246, 176] : C.p[s.c]; texDir(face, s.a, s.b, c); for (let v = Math.max(0, cv - q); v <= Math.min(K - 1, cv + q); v++) for (let u = Math.max(0, cu - q); u <= Math.min(K - 1, cu + q); u++) { texDir(face, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); const x = (u - cu) / K * 2, y = (v - cv) / K * 2, D = Math.hypot(d[0] - c[0], d[1] - c[1], d[2] - c[2]), th = Math.abs(((Math.atan2(y, x) + s.rot + 12.566) % 1.2566) - .6283), rr = s.r * (s.dot ? 1 : .2939 / (Math.sin(th) * .5955 + Math.cos(th) * .2939)), w = 1 - st(rr - .012, rr + .008, D); if (w > 0) { const i = (face * K * K + v * K + u) * 8 + 4; for (let k = 0; k < 3; k++) TX[i + k] += (col[k] - TX[i + k]) * w; } } }
       }
       function newBall(clay, pat) { B.clay = clay; B.pat = pat; B.spots = []; if (pat === 'stars') for (let i = 0; i < 190; i++) { const dot = i > 44, r = dot ? .010 + rand() * .014 : .075 + rand() * .085; B.spots.push({ f: Math.floor(rand() * 6), a: range(-.86, .86), b: range(-.86, .86), r, rot: rand() * 6, c: dot ? 2 : rand() < .62 ? 3 : 2, dot }); } GL.fill(0); B.mean = 0; }
       const gi = (x, y, z) => { const a = Math.abs(x), b = Math.abs(y), c = Math.abs(z); let q, u, v, s; if (a >= b && a >= c) { s = .5 / a; q = x > 0 ? 0 : 1; u = z; v = y; } else if (b >= c) { s = .5 / b; q = y > 0 ? 2 : 3; u = x; v = z; } else { s = .5 / c; q = z > 0 ? 4 : 5; u = x; v = y; } return q * KG * KG + Math.min(KG - 1, (v * s + .5) * KG | 0) * KG + Math.min(KG - 1, (u * s + .5) * KG | 0); };
@@ -240,21 +243,21 @@
       function rub(x, y, z, amt, rad) { const [ox, oy, oz] = toObj(x, y, z), c = Math.cos(rad), k = 1 / (1 - c), { GX, GY, GZ } = f; for (let i = 0; i < NG; i++) { const d = GX[i] * ox + GY[i] * oy + GZ[i] * oz; if (d < c) continue; const w = (d - c) * k; const g0 = GL[i], g = g0 + amt * w * (1.9 - 1.25 * g0); GL[i] = g > 1 ? 1 : g; } B.ver++; }
       function measure() { let s = 0, x = 0, y = 0, z = 0; const { GX, GY, GZ, GW } = f; for (let i = 0; i < NG; i++) { const g = GL[i], w = GW[i] * (1 - g); s += w; x += w * GX[i]; y += w * GY[i]; z += w * GZ[i]; } B.mean = 1 - s; const m = B.m; B.ux = m[0] * x + m[1] * y + m[2] * z; B.uy = m[3] * x + m[4] * y + m[5] * z; B.uz = m[6] * x + m[7] * y + m[8] * z; }
       function spin(wx, wy, wz, dt) { const a = Math.hypot(wx, wy, wz) * dt; if (a < 1e-6) return; const l = dt / a, x = wx * l, y = wy * l, z = wz * l, c = Math.cos(a), s = Math.sin(a), t = 1 - c, m = B.m, r = [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]; const n = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) n.push(r[i * 3] * m[j] + r[i * 3 + 1] * m[3 + j] + r[i * 3 + 2] * m[6 + j]); // 直交をたもつ
-        let q = 1 / Math.hypot(n[0], n[1], n[2]); n[0] *= q; n[1] *= q; n[2] *= q; const e = n[0] * n[3] + n[1] * n[4] + n[2] * n[5]; n[3] -= e * n[0]; n[4] -= e * n[1]; n[5] -= e * n[2]; q = 1 / Math.hypot(n[3], n[4], n[5]); n[3] *= q; n[4] *= q; n[5] *= q; n[6] = n[1] * n[5] - n[2] * n[4]; n[7] = n[2] * n[3] - n[0] * n[5]; n[8] = n[0] * n[4] - n[1] * n[3]; B.m = n; B.ver++; }
+        let q = 1 / Math.hypot(n[0], n[1], n[2]); n[0] *= q; n[1] *= q; n[2] *= q; const e = n[0] * n[3] + n[1] * n[4] + n[2] * n[5]; n[3] -= e * n[0]; n[4] -= e * n[1]; n[5] -= e * n[2]; q = 1 / Math.hypot(n[3], n[4], n[5]); n[3] *= q; n[4] *= q; n[5] *= q; n[6] = n[1] * n[5] - n[2] * n[4]; n[7] = n[2] * n[3] - n[0] * n[5]; n[8] = n[0] * n[4] - n[1] * n[3]; B.m = n; if (a > .004 * dt * 60 || (B.slow ^= 1)) B.ver++; } // ほとんど止まっているときは1コマおきに描けば足りる
       function shade() { // 1画素ずつ: 向き → 面の表 → 凸凹・つや・模様 → 光
         if (shown === B.ver) return; shown = B.ver;
-        const D = f.big, m = B.m, m0 = m[0], m1 = m[1], m2 = m[2], m3 = m[3], m4 = m[4], m5 = m[5], m6 = m[6], m7 = m[7], m8 = m[8], { x: X, y: Y, z: Z, id, cov, rho, er, eg, eb, ao } = D, { B: BV, H } = f, { pat, fine, bump, alb, env, spec, dr, dg, db } = LUT, C = B.clay.dry, ar = C[0][0] * .8 + C[1][0] * .2, ag = C[0][1] * .8 + C[1][1] * .2, ab = C[0][2] * .8 + C[1][2] * .2;
+        const D = f.big, m = B.m, m0 = m[0], m1 = m[1], m2 = m[2], m3 = m[3], m4 = m[4], m5 = m[5], m6 = m[6], m7 = m[7], m8 = m[8], { x: X, y: Y, z: Z, id, cov, rho, er, eg, eb, ao } = D, BH = f.BH, I7 = 1 / 127, { pat, fine, bump, alb, env, spec, dr, dg, db } = LUT, C = B.clay.dry, ar = C[0][0] * .8 + C[1][0] * .2, ag = C[0][1] * .8 + C[1][1] * .2, ab = C[0][2] * .8 + C[1][2] * .2;
         const [lx, ly, lz] = toObj(-.485, -.62, .617), [hx, hy, hz] = toObj(-.27, -.345, .899), KK = K * K, GG = KG * KG;
         for (let i = 0, n = D.n; i < n; i++) {
           const vx = X[i], vy = Y[i], vz = Z[i], ox = m0 * vx + m3 * vy + m6 * vz, oy = m1 * vx + m4 * vy + m7 * vz, oz = m2 * vx + m5 * vy + m8 * vz, ax = ox < 0 ? -ox : ox, ay = oy < 0 ? -oy : oy, az = oz < 0 ? -oz : oz;
           let q, u, v, s; if (ax >= ay && ax >= az) { s = .5 / ax; q = ox > 0 ? 0 : 1; u = oz; v = oy; } else if (ay >= az) { s = .5 / ay; q = oy > 0 ? 2 : 3; u = ox; v = oz; } else { s = .5 / az; q = oz > 0 ? 4 : 5; u = ox; v = oy; }
           let iu = (u * s + .5) * K | 0, iv = (v * s + .5) * K | 0; if (iu > K - 1) iu = K - 1; if (iv > K - 1) iv = K - 1;
-          const T = q * KK + iv * K + iu, h = H[T]; let g = GL[q * GG + (iv >> 1) * KG + (iu >> 1)]; g += (h - .5) * g * (1 - g) * 1.5; const k = g <= 0 ? 0 : g >= 1 ? 63 : g * 63 | 0;
-          let a = cov[i]; const b = bump[k], T3 = T * 3; if (rho[i] > .95 && b > .05) { const e = (1 - .042 * b * (1 - h) * 1.25 - rho[i]) * 90; if (e < 1) a *= e < 0 ? 0 : e; if (a <= 0) { px[id[i]] = 0; continue; } }
-          const bx = BV[T3] * b, by = BV[T3 + 1] * b, bz = BV[T3 + 2] * b, nn = b > .04 ? 1 / Math.sqrt(1 + bx * bx + by * by + bz * bz) : 1;
+          const T = q * KK + iv * K + iu, T4 = T * 4, T3 = T * 8, h = BH[T4 + 3] * I7; let g = GL[q * GG + (iv >> 1) * KG + (iu >> 1)]; g += (h - .5) * g * (1 - g) * 1.5; const k = g <= 0 ? 0 : g >= 1 ? 63 : g * 63 | 0;
+          let a = cov[i]; const b = bump[k], bi = b * I7; if (rho[i] > .95 && b > .05) { const e = (1 - .042 * b * (1 - h) * 1.25 - rho[i]) * 90; if (e < 1) a *= e < 0 ? 0 : e; if (a <= 0) { px[id[i]] = 0; continue; } }
+          const bx = BH[T4] * bi, by = BH[T4 + 1] * bi, bz = BH[T4 + 2] * bi, nn = b > .04 ? 1 / Math.sqrt(1 + bx * bx + by * by + bz * bz) : 1;
           let dl = ((ox + bx) * lx + (oy + by) * ly + (oz + bz) * lz) * nn, ds = ((ox + bx) * hx + (oy + by) * hy + (oz + bz) * hz) * nn; const li = dl <= -1 ? 0 : dl >= 1 ? 255 : (dl * 127.5 + 127.5) | 0, sp = ds > 0 ? spec[k * 256 + (ds >= 1 ? 255 : ds * 255 | 0)] : 0;
-          const w = pat[k], z = alb[k] * ao[i], e = env[k], s1 = fine[k], ta = TA[T3] + (ar - TA[T3]) * s1, tg = TA[T3 + 1] + (ag - TA[T3 + 1]) * s1, tb = TA[T3 + 2] + (ab - TA[T3 + 2]) * s1;
-          let r = (ta + (TB[T3] - ta) * w) * z * dr[li] + er[i] * e + sp, gg = (tg + (TB[T3 + 1] - tg) * w) * z * dg[li] + eg[i] * e + sp * .97, bb = (tb + (TB[T3 + 2] - tb) * w) * z * db[li] + eb[i] * e + sp * .88;
+          const w = pat[k], z = alb[k] * ao[i], e = env[k], s1 = fine[k], ta = TX[T3] + (ar - TX[T3]) * s1, tg = TX[T3 + 1] + (ag - TX[T3 + 1]) * s1, tb = TX[T3 + 2] + (ab - TX[T3 + 2]) * s1;
+          let r = (ta + (TX[T3 + 4] - ta) * w) * z * dr[li] + er[i] * e + sp, gg = (tg + (TX[T3 + 5] - tg) * w) * z * dg[li] + eg[i] * e + sp * .97, bb = (tb + (TX[T3 + 6] - tb) * w) * z * db[li] + eb[i] * e + sp * .88;
           px[id[i]] = ((a * 255) << 24) | ((bb > 255 ? 255 : bb) << 16) | ((gg > 255 ? 255 : gg) << 8) | (r > 255 ? 255 : r);
         }
         qBall.putImageData(img, 0, 0);
@@ -427,18 +430,18 @@
       g.lineWidth = 9; for (let i = 0; i < 3; i++) { g.strokeStyle = ['#f9a93e', '#ffe0ae', '#f9a93e'][i]; g.beginPath(); g.ellipse(x, y + 26 + i * 25, r, 20, .2, 0, Math.PI); g.stroke(); }
       c = g.createLinearGradient(0, y - r, 0, y + 14); c.addColorStop(0, '#48aeee'); c.addColorStop(1, '#eafaff'); g.fillStyle = c; g.globalAlpha = .92; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y - r); g.lineTo(x + r, y + 22); g.quadraticCurveTo(x, y - 26, x - r, y + 22); g.fill(); g.fillStyle = '#6fc05a'; g.beginPath(); g.moveTo(x - r, y + 34); g.quadraticCurveTo(x, y + 6, x + r, y + 34); g.lineTo(x + r, y + 20); g.quadraticCurveTo(x, y - 30, x - r, y + 20); g.fill(); g.globalAlpha = 1; k.cloud(g, x + 34 + Math.sin(t * .5) * 12, y - 42, .3);
       g.restore(); // ざらざらの半分（ふちも でこぼこ。境目がゆっくり動く）
-      c = g.createRadialGradient(x - 40, y - 42, 6, x, y, r); c.addColorStop(0, '#e6b388'); c.addColorStop(.55, '#bd7d53'); c.addColorStop(1, '#7c4a3c'); g.fillStyle = c; g.beginPath(); g.moveTo(x, y + r); for (let i = 0; i <= 22; i++) { const a = Math.PI / 2 + i / 22 * Math.PI, q = r + 1.5 + 3 * Math.sin(i * 2.7 + 1) * Math.sin(i / 22 * Math.PI); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.bezierCurveTo(x + r * (w + .1), y - r * .6, x + r * (w - .12), y + r * .5, x, y + r); g.fill(); g.save(); g.clip();
+      c = g.createRadialGradient(x - 40, y - 42, 6, x, y, r); c.addColorStop(0, '#e6b388'); c.addColorStop(.55, '#bd7d53'); c.addColorStop(1, '#7c4a3c'); g.fillStyle = c; g.beginPath(); g.moveTo(x, y + r); for (let i = 0; i <= 40; i++) { const a = Math.PI / 2 + i / 40 * Math.PI, q = r + 1.5 + (2.2 * Math.sin(i * 1.7 + 1) + 1.4 * Math.sin(i * .7)) * Math.sin(i / 40 * Math.PI); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.bezierCurveTo(x + r * (w + .1), y - r * .6, x + r * (w - .12), y + r * .5, x, y + r); g.fill(); g.save(); g.clip();
       const at = (i, f) => { const a = (i * 2.4 + t * .35) % Math.PI - Math.PI / 2, b = Math.sin(i * 7.1) * .86; return f(x + Math.sin(a) * Math.sqrt(1 - b * b) * r, y + b * r, Math.max(.3, Math.cos(a))); };
       for (const [col, n0, n1, s, d] of [['rgba(92,48,38,.55)', 0, 17, 4, 0], ['rgba(255,222,184,.8)', 0, 17, 2.4, -2.5], ['#f3e0c4', 17, 23, 4, 0]]) { g.fillStyle = col; g.beginPath(); for (let i = n0; i < n1; i++) at(i, (X, Y, k0) => { const q = s + i % 4 * (s > 3 ? 1.1 : .4); g.moveTo(X + q * k0 + d, Y + d); g.ellipse(X + d, Y + d, q * k0, q, 0, 0, TAU); }); g.fill(); }
       g.strokeStyle = 'rgba(80,38,34,.75)'; g.lineWidth = 3; g.lineCap = g.lineJoin = 'round'; g.beginPath(); for (const i of [3, 8]) at(i, (X, Y, k0) => { g.moveTo(X, Y); g.lineTo(X + 9 * k0, Y + 8); g.lineTo(X + 5 * k0, Y + 18); g.lineTo(X + 16 * k0, Y + 27); g.moveTo(X + 9 * k0, Y + 8); g.lineTo(X + 21 * k0, Y + 6); }); g.stroke();
       g.restore(); c = g.createRadialGradient(x - 20, y - 24, r * .5, x, y, r); c.addColorStop(0, 'rgba(70,20,50,0)'); c.addColorStop(1, 'rgba(70,20,50,.42)'); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-      const s = .6 + .4 * Math.sin(t * 2.4); k.glow(g, x + 34, y - 36, 34, '#ffffff', .7 * s + .2); g.fillStyle = '#fff'; k.starPath(g, x + 34, y - 36, 15 + 12 * s, 0, 4, .16); g.fill();
+      const s = .6 + .4 * Math.sin(t * 2.4); k.glow(g, x + 42, y + 24, 36, '#ffffff', .7 * s + .2); g.fillStyle = '#fff'; k.starPath(g, x + 42, y + 24, 16 + 12 * s, 0, 4, .16); g.fill();
     },
     gift(g, t, k) { // 空の映る玉。わらの輪にのっている
       k.shadow(g, 0, -4, 46, 10, .4); g.fillStyle = '#b9853a'; g.beginPath(); g.ellipse(0, -11, 34, 10, 0, 0, TAU); g.fill();
       const y = -50, r = 40; g.save(); g.beginPath(); g.arc(0, y, r, 0, TAU); g.clip(); g.fillStyle = '#d8432f'; g.fillRect(-50, -100, 100, 100); g.strokeStyle = '#f9b04a'; g.lineWidth = 6; g.beginPath(); g.ellipse(0, y + 14, r, 12, .15, 0, Math.PI); g.stroke(); let c = g.createLinearGradient(0, y - r, 0, y); c.addColorStop(0, '#46aef0'); c.addColorStop(1, '#eefbff'); g.fillStyle = c; g.beginPath(); g.moveTo(-r, y - r); g.lineTo(r, y - r); g.lineTo(r, y + 6); g.quadraticCurveTo(0, y - 16, -r, y + 6); g.fill(); g.fillStyle = '#6cc058'; g.beginPath(); g.moveTo(-r, y + 14); g.quadraticCurveTo(0, y - 2, r, y + 14); g.lineTo(r, y + 3); g.quadraticCurveTo(0, y - 18, -r, y + 3); g.fill(); k.cloud(g, 14 + Math.sin(t * .6) * 5, y - 20, .15);
-      c = g.createRadialGradient(-10, y - 12, r * .5, 0, y, r); c.addColorStop(0, 'rgba(70,20,50,0)'); c.addColorStop(1, 'rgba(70,20,50,.42)'); g.fillStyle = c; g.fillRect(-50, -100, 100, 100); g.restore(); for (const [w, col] of [[11, '#c99746'], [8, '#ecca7e'], [2.5, '#fbe9b4']]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.ellipse(0, -13, 30, 8 - (w < 3 ? 2 : 0), 0, .02, Math.PI - .02); g.stroke(); }
-      const s = .5 + .5 * Math.sin(t * 2.2); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-16, y - 19, 8, 5, -.7, 0, TAU); g.fill(); k.glow(g, 17, y - 14, 16, '#ffffff', .6 * s); k.starPath(g, 17, y - 14, 6 + 7 * s, 0, 4, .18); g.fill();
+      c = g.createRadialGradient(-10, y - 12, r * .5, 0, y, r); c.addColorStop(0, 'rgba(70,20,50,0)'); c.addColorStop(1, 'rgba(70,20,50,.42)'); g.fillStyle = c; g.fillRect(-50, -100, 100, 100); g.restore(); for (const [w, col] of [[11, '#c99746'], [8, '#ecca7e'], [2.5, '#fbe9b4']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(0, -13, 30, 8 - (w < 3 ? 2 : 0), 0, -.12, Math.PI + .12); g.stroke(); }
+      const s = .5 + .5 * Math.sin(t * 2.2); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(-16, y - 19, 8, 5, -.7, 0, TAU); g.fill(); k.glow(g, 14, y + 16, 17, '#ffffff', .7 * s); g.fillStyle = '#fff'; k.starPath(g, 14, y + 16, 7 + 7 * s, 0, 4, .18); g.fill();
     },
   });
 })();

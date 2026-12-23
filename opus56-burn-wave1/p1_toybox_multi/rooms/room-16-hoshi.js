@@ -55,12 +55,12 @@
         { p: [36, -14, 20, -34, -14, -50, -54, -58, -70, -50, -58, -38, -66, -26, -48, -18, -30, -6, 20, 0], pv: [20, -14], flap: .82 }],
       over: [{ p: [22, -6, 4, -28, -32, -44, -78, -52, -98, -42, -84, -29, -95, -17, -74, -10, -79, 2, -54, 8, -20, 17, 10, 13], pv: [6, -2], flap: 1 }],
       an: [[90, -14, 0], [-112, -5, 4], [10, -84, 1], [6, 42, 5], [-50, -16, 2], [44, 28, 6], [-80, -30, 3], [-30, 36, 7]] },
-    fish: { oy: 0, swim: 26, eye: [54, -10], ck: [40, 8], r: 1.1,
+    fish: { oy: 0, mo: [74, 9], swim: 26, eye: [54, -10], ck: [40, 8], r: 1.1,
       parts: [{ p: [86, 0, 80, -18, 52, -40, 12, -50, -30, -36, -62, -10, -62, 12, -30, 38, 12, 50, 52, 40, 80, 18] }, { p: [-52, -4, -78, -40, -126, -66, -146, -56, -130, -24, -100, 0, -130, 26, -146, 58, -126, 68, -78, 42, -52, 6], pv: [-56, 0], a: (ph) => S(ph - 1) * .16 }, { p: [36, -40, 18, -76, -30, -84, -52, -66, -36, -30, 0, -40] }, { p: [14, 42, -10, 74, -34, 70, -28, 34], pv: [0, 42], a: ph => S(ph * .7) * .12 }],
       over: [{ p: [18, 8, -4, 10, -30, 28, -26, 38, -4, 34, 14, 22], pv: [16, 14], a: ph => S(ph * 1.2) * .3 }],
       dec: (g, f) => { g.beginPath(); for (const [x, y] of [[4, -18], [-16, -6], [6, -2], [-16, 14], [-36, 2], [-14, -28]]) { const p = f(x, y), q = f(x - 9, y + 8), r = f(x, y + 16); g.moveTo(p[0], p[1]); g.quadraticCurveTo(q[0] - 3, q[1], r[0], r[1]); } g.stroke(); },
       an: [[86, 0, 0], [-138, -58, 3], [-138, 60, 4], [-18, -82, 1], [-22, 72, 6], [-60, 0, 2], [40, 46, 7], [40, -44, 0.5]] },
-    turtle: { oy: 6, eye: [94, -24], ck: [80, -6], r: 1.1,
+    turtle: { oy: 6, mo: [108, -8], eye: [94, -24], ck: [80, -6], r: 1.1,
       parts: [{ p: [-68, 12, -40, -30, 0, -40, 40, -30, 60, 12, 40, 34, -46, 34] }, { p: [44, 14, 54, -18, 70, -46, 102, -48, 121, -24, 112, 4, 84, 16, 58, 30], pv: [54, 10], a: (ph, m, j) => S(ph * .5) * .06 - j * .12 }, leg(-44, 18, 17, 40, 0, .5), leg(36, 18, 17, 40, PI, .5), leg(-24, 18, 14, 36, PI, .45), leg(54, 16, 13, 37, 0, .45), { p: [-62, 14, -88, 18, -104, 30, -92, 35, -60, 30], pv: [-62, 20], a: ph => S(ph) * .2 }],
       over: [{ p: [-78, 20, -74, -16, -44, -56, 0, -69, 44, -54, 72, -14, 74, 20, 0, 27] }],
       top: (g, f) => { const L = [[-30, 8, -20, -26], [30, 8, 20, -26], [-20, -26, 20, -26], [-20, -26, -36, -52], [20, -26, 34, -54], [-30, 8, -66, -4], [30, 8, 64, -6], [-30, 8, 30, 8], [-30, 8, -36, 22], [30, 8, 36, 22]]; g.beginPath(); for (const l of L) { const p = f(l[0], l[1]), q = f(l[2], l[3]); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } g.stroke(); },
@@ -69,28 +69,28 @@
       parts: [{ p: [2, -88, 34, -78, 48, -48, 48, -18, 54, 20, 44, 60, 16, 76, -18, 76, -44, 58, -52, 20, -42, -20, -40, -52, -28, -78] }, { p: [44, -56, 78, -42, 78, -38, 44, -28], tint: '#ffb23e' }, { p: [-40, -22, -64, 6, -84, 36, -78, 46, -58, 38, -40, 22], pv: [-44, -14], a: (ph, m, j) => S(ph) * .16 * m + .1 + j * .9 }, { p: [46, -20, 66, 6, 80, 34, 72, 44, 54, 34, 44, 16], pv: [46, -14], a: (ph, m, j) => S(ph) * .16 * m - .1 - j * .9 }, { ...leg(-20, 60, 16, 28, 0, .4), tint: '#ffb23e' }, { ...leg(20, 60, 16, 28, PI, .4), tint: '#ffb23e' }],
       belly: [16, -22, 38, -6, 42, 26, 32, 54, 8, 66, -18, 56, -28, 26, -20, -6],
       an: [[2, -88, 0], [-20, 86, 3], [20, 86, 4], [76, -40, 5], [-82, 42, 2], [78, 40, 4.5], [-42, -20, 1], [48, -50, 5.5]] },
-    whale: { oy: 6, swim: 20, eye: [74, -4], ck: [58, 12], r: 1.25,
+    whale: { oy: 6, mo: [97, 12], swim: 20, eye: [74, -4], ck: [58, 12], r: 1.25,
       parts: [{ p: [118, 4, 108, -34, 72, -62, 18, -70, -36, -56, -84, -34, -120, -34, -124, -20, -92, 8, -54, 38, 0, 58, 58, 54, 100, 36] }, { p: [-108, -22, -130, -48, -164, -70, -176, -62, -164, -40, -146, -28, -172, -16, -176, -2, -160, 2, -128, -8, -106, -18], pv: [-112, -26], a: ph => S(ph - 1.4) * .26 }],
       over: [{ p: [18, 34, 4, 60, -24, 80, -36, 74, -30, 50, -14, 30], pv: [4, 34], a: ph => S(ph * .8) * .26 }],
       dec: (g, f) => { g.beginPath(); for (const l of [[116, 10, 80, 26, 40, 22], [104, 32, 66, 42, 30, 36], [84, 45, 56, 53, 24, 48]]) { const p = f(l[0], l[1]), q = f(l[2], l[3]), r = f(l[4], l[5]); g.moveTo(p[0], p[1]); g.quadraticCurveTo(q[0], q[1], r[0], r[1]); } g.stroke(); }, spout: [30, -70],
       an: [[116, 4, 0], [-168, -66, 4], [18, -70, 1], [0, 58, 7], [-170, 0, 5], [-70, -38, 2], [70, 52, 8], [-60, 34, 6]] },
-    giraffe: { oy: 38, eye: [74, -138], ck: [62, -122], r: 1.3,
+    giraffe: { oy: 38, mo: [98, -122], eye: [74, -138], ck: [62, -122], r: 1.3,
       parts: [{ p: [-48, 4, -40, -20, -4, -26, 34, -24, 48, 2, 40, 30, 0, 38, -40, 32] }, { p: [6, -12, 20, -60, 34, -116, 48, -138, 70, -132, 68, -96, 58, -40, 48, 12, 20, 14], pv: [28, 0], a: (ph, m, j) => S(ph * .5) * .05 - j * .07, id: 1 }, { p: [40, -146, 58, -164, 84, -158, 114, -136, 116, -120, 98, -112, 66, -114, 44, -124], pv: [28, 0], a: (ph, m, j) => S(ph * .5) * .05 - j * .07 }, { p: [52, -156, 48, -178, 42, -186, 50, -194, 58, -186, 56, -176, 62, -158], pv: [28, 0], a: (ph, m, j) => S(ph * .5) * .05 - j * .07 }, { p: [66, -158, 68, -178, 64, -188, 72, -194, 80, -186, 76, -176, 76, -158], pv: [28, 0], a: (ph, m, j) => S(ph * .5) * .05 - j * .07 }, { p: [48, -146, 26, -158, 18, -150, 30, -138, 48, -136], pv: [28, 0], a: (ph, m, j) => S(ph * .5) * .05 - j * .07 }, leg(-34, 18, 10, 80, 0, .3), leg(34, 18, 10, 80, PI, .3), leg(-18, 18, 9, 76, PI, .3), leg(20, 18, 9, 76, 0, .3), { p: [-44, -6, -64, 14, -70, 34, -62, 46, -54, 36, -56, 18, -38, 6], pv: [-44, 0], a: ph => S(ph * .9) * .24 }],
       dec: (g, f) => { g.beginPath(); for (const [x, y, r] of [[-22, -4, 10], [4, 12, 11], [28, -4, 10], [-28, 20, 7], [34, 18, 7], [36, -36, 8], [40, -64, 7], [46, -90, 6.5], [48, -112, 5]]) { const p = f(x, y); g.moveTo(p[0] + r, p[1]); g.ellipse(p[0], p[1], r, r * .82, x * .3, 0, TAU); } g.globalAlpha *= .75; g.fill(); g.globalAlpha /= .75; },
       an: [[72, -190, 0], [-34, 96, 4], [34, 96, 5], [114, -128, 1], [-44, 0, 3], [40, -40, 2], [48, 10, 6], [-64, 44, 3.5]] },
-    bunny: { oy: 26, hop: 1, eye: [60, -40], ck: [48, -22], r: 1.2,
+    bunny: { oy: 26, mo: [79, -20], hop: 1, eye: [60, -40], ck: [48, -22], r: 1.2,
       parts: [{ p: [36, 6, 28, 38, -14, 56, -54, 50, -78, 18, -68, -16, -34, -34, 6, -24] }, { p: [44, -80, 76, -70, 92, -42, 84, -14, 54, 2, 22, -6, 6, -34, 16, -66] }, { p: [22, -64, 2, -98, -8, -138, 4, -150, 22, -136, 38, -104, 42, -72], pv: [32, -66], a: (ph, m, j) => S(ph - .8) * .14 * m - .04 - j * .1 }, { p: [44, -68, 40, -106, 48, -146, 62, -152, 72, -134, 70, -100, 62, -68], pv: [52, -68], a: (ph, m, j) => S(ph - .5) * .12 * m + j * .12 }, { p: [-82, -10, -64, 0, -62, 20, -76, 32, -94, 26, -102, 8, -96, -6], tint: '#fffdf4' }, { p: [10, 22, 14, 48, 28, 64, 46, 64, 46, 54, 36, 44, 36, 20], pv: [22, 24], a: (ph, m) => S(ph) * .4 * m }, { p: [-56, 4, -26, 8, -10, 30, -4, 52, 16, 58, 14, 68, -44, 68, -66, 50, -72, 24], pv: [-40, 30], a: (ph, m) => S(ph + 2.4) * .34 * m }],
       dec: (g, f) => { g.beginPath(); for (const l of [[8, -80, 2, -110, 6, -134], [54, -82, 52, -110, 58, -134]]) { const p = f(l[0] + 14, l[1]), q = f(l[2] + 12, l[3]), r = f(l[4], l[5]); g.moveTo(p[0], p[1]); g.quadraticCurveTo(q[0], q[1], r[0], r[1]); } g.lineWidth *= 2.6; g.stroke(); }, nose: [90, -36],
       an: [[60, -150, 0], [90, -40, 1], [34, 62, 2], [-92, 14, 4], [-32, 66, 3], [0, -146, 6], [-40, -34, 5], [40, 4, 1.5]] },
-    cat: { oy: 12, eye: [72, -46], ck: [57, -29], r: 1.2, nose: [97, -39],
+    cat: { oy: 12, mo: [88, -29], eye: [72, -46], ck: [57, -29], r: 1.2, nose: [97, -39],
       parts: [{ p: [-58, -2, -42, -30, 0, -33, 38, -28, 52, 0, 42, 30, -20, 34, -54, 24] }, { p: [24, -40, 30, -68, 54, -82, 84, -74, 101, -48, 92, -18, 62, -6, 34, -14] }, { p: [30, -58, 31, -96, 38, -104, 48, -98, 66, -76] }, { p: [70, -76, 88, -103, 97, -104, 101, -92, 99, -50] }, { p: [-46, -4, -72, -18, -90, -48, -92, -84, -76, -104, -58, -100, -56, -86, -70, -78, -68, -54, -54, -32, -34, -20], pv: [-48, -8], a: (ph, m, j) => S(ph * .7) * .13 + j * .1 }, leg(-40, 20, 13, 54, 0, .4), leg(36, 20, 13, 54, PI, .4), leg(-24, 22, 11, 50, PI, .38), leg(20, 22, 11, 50, 0, .38)],
       dec: (g, f) => { g.beginPath(); for (const l of [[-34, -28, -30, -6], [-14, -31, -11, -8], [6, -31, 8, -8]]) { const p = f(l[0], l[1]), q = f(l[2], l[3]); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } g.lineWidth *= 2.4; g.stroke(); }, top: (g, f) => { g.beginPath(); for (const l of [[60, -26, 34, -30], [60, -20, 36, -16]]) { const p = f(l[0], l[1]), q = f(l[2], l[3]); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } g.lineWidth = 3; g.stroke(); },
       an: [[97, -36, 0], [-66, -102, 4], [40, 74, 7], [-44, 74, 6], [38, -104, 2], [-2, -33, 3], [98, -104, 1], [-60, 0, 5]] },
-    elephant: { oy: 4, eye: [72, -36], ck: [60, -16], r: 1.25,
+    elephant: { oy: 4, mo: [80, -14], eye: [72, -36], ck: [60, -16], r: 1.25,
       parts: [{ p: [-78, 0, -66, -42, -28, -62, 20, -58, 50, -40, 56, 4, 44, 36, -10, 44, -62, 38] }, { p: [58, -80, 88, -68, 102, -40, 96, -12, 72, 4, 40, 0, 22, -24, 26, -60] }, { p: [90, -48, 108, -32, 116, 0, 114, 26, 126, 36, 144, 30, 150, 38, 136, 54, 112, 54, 98, 36, 92, 6, 76, -8], pv: [92, -26], a: (ph, m, j) => S(ph * .6) * .1 - j * .9 }, leg(-50, 24, 18, 47, 0, .32), leg(34, 24, 18, 47, PI, .32), leg(-36, 26, 16, 43, PI, .3), leg(18, 26, 16, 43, 0, .3), { p: [-74, -14, -92, 0, -100, 20, -94, 28, -86, 14, -68, 2], pv: [-74, -8], a: ph => S(ph) * .3 }],
       over: [{ p: [44, -62, 18, -78, -14, -66, -26, -32, -12, 0, 14, 10, 36, -6, 46, -34], pv: [44, -34], a: (ph, m, j) => S(ph * .6 + 1) * .1 + j * .16 }],
       an: [[146, 40, 0], [-96, 24, 4.5], [58, -80, 1], [-50, 70, 5], [34, 70, 7], [-28, -62, 4], [-20, -40, 3], [104, -36, .5]] },
-    unicorn: { oy: 28, eye: [78, -78], ck: [68, -60], r: 1.3,
+    unicorn: { oy: 28, mo: [100, -57], eye: [78, -78], ck: [68, -60], r: 1.3,
       parts: [{ p: [-68, 0, -56, -30, -14, -36, 32, -38, 54, -10, 48, 22, 14, 38, -34, 38, -62, 26] }, { p: [4, -22, 18, -66, 40, -98, 74, -96, 74, -54, 58, 6, 24, 18] }, { p: [40, -112, 66, -118, 88, -100, 116, -74, 116, -54, 96, -44, 66, -50, 42, -72] }, { p: [44, -108, 38, -136, 46, -140, 64, -114] }, leg(-46, 20, 12, 66, 0, .42), leg(40, 20, 12, 66, PI, .42), leg(-26, 22, 11, 62, PI, .4), leg(20, 22, 11, 62, 0, .4)],
       mane: 1, horn: [72, -112, 104, -168, 88, -106],
       an: [[104, -168, 0], [-106, 40, 5], [116, -62, 1], [40, 86, 8], [-46, 86, 6], [4, -44, 3], [36, -124, 2], [-60, -28, 4]] },
@@ -208,7 +208,7 @@
       let t = 0, held = null, fx = 0, fy = 0, p0x = 0, p0y = 0, moved = 0, spd = 0, touching = false, births = 0, stuckN = 0, moonL = 0, look = { x: 683, y: 300, w: 0 }, joy = 0, flash = 0, nextMini = 4, nextWin = 1, nextPeek = 3, lastNote = 0, combo = 0, dirty = false, calm = 0;
       const micro = [], items = [], animals = [], far = [], links = [], clusters = [], meteors = [], ghosts = [], hops = [], rings = [];
       const smoke = api.motes(24), motes = api.motes(170), dust = api.motes(110);
-      let farN = 0; const parade = { on: 0, t: 0, amt: 0, n: 0 };
+      const FAR_N = [0, 1, 2, 3, 4, 5]; let farN = 0; const parade = { on: 0, t: 0, amt: 0, n: 0 };
       const lamp = api.spring(0, 90, 5), poro = api.spring(0, 220, 12), scope = api.spring(-2.25, 40, 9), sheetY = api.spring(0, 200, 12);
       const recent = [];
       const r0 = seedRnd(4177);
@@ -298,7 +298,7 @@
       }
       function fit(g) { // 型を、貼られた星に合わせて動かす（左右・大きさ・星と点の組み合わせ）
         const name = species(g), sp = SPECIES[name], n = g.length, an = sp.an.slice(0, n); let cx = 0, cy = 0, ax = 0, ay = 0; for (const s of g) { cx += s.x / n; cy += s.y / n; } for (const a of an) { ax += a[0] / n; ay += a[1] / n; }
-        let rs = 0, ra = 0; for (const s of g) rs += (s.x - cx) ** 2 + (s.y - cy) ** 2; for (const a of an) ra += (a[0] - ax) ** 2 + (a[1] - ay) ** 2; const sc = clamp(Math.sqrt(rs / ra), 1.02, 1.62); let best = null;
+        let rs = 0, ra = 0; for (const s of g) rs += (s.x - cx) ** 2 + (s.y - cy) ** 2; for (const a of an) ra += (a[0] - ax) ** 2 + (a[1] - ay) ** 2; const sc = clamp(Math.sqrt(rs / ra) * 1.08, 1.22, 1.64); let best = null;
         for (const f of [1, -1]) { const idx = g.map((s, i) => i), cost = (i, j) => (cx + f * sc * (an[j][0] - ax) - g[i].x) ** 2 + (cy + sc * (an[j][1] - ay) - g[i].y) ** 2; for (let k = 0; k < 6; k++) { let ch = false; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (cost(i, idx[j]) + cost(j, idx[i]) < cost(i, idx[i]) + cost(j, idx[j]) - 1) { const q = idx[i]; idx[i] = idx[j]; idx[j] = q; ch = true; } if (!ch) break; } let c = 0; for (let i = 0; i < n; i++) c += cost(i, idx[i]); if (!best || c < best.c) best = { c, f, idx }; }
         const f = best.f, x = clamp(cx - f * sc * ax, 175, W - 175), y = clamp(cy - sc * ay, 170, SKYB - 70);
         const nodes = g.map((s, i) => { const a = an[best.idx[i]]; return { x: a[0], y: a[1], o: a[2], sx: (s.x - x) * f / sc, sy: (s.y - y) / sc, c: s.c, st: s }; }).sort((a, b) => a.o - b.o);
@@ -307,7 +307,7 @@
       function hatch(c) {
         births++; recent.push(c.name); if (recent.length > 2) recent.shift(); const cols = []; for (const s of c.stars) { if (!cols.includes(COL[s.c])) cols.push(COL[s.c]); s.mode = 'gone'; }
         const used = animals.map(o => o.lane), lane = [40, 175, -84, 105, -20, 230].find(q => !used.includes(q)) ?? 40;
-        const a = { sp: c.sp, name: c.name, nodes: c.nodes, cols: cols.slice(0, 4), x: c.x, y: c.y, sc: c.sc, f: c.f, mode: 'birth', age: 0, ph: rand() * 6, m: 0, warp: api.spring(.62, 70, 7), hop: api.spring(0, 170, 10), sq: api.spring(0, 210, 10), joy: 0, grow: 1, lane, n: c.nodes.length, dir: c.f, home: .5 + c.nodes.length * .022, lk: 0, lx: 0, ly: 0, sp0: range(20, 34), rest: range(9, 18), born: births, step: 0, loop: 0, lw: 0, slot: 0 };
+        const a = { sp: c.sp, name: c.name, nodes: c.nodes, cols: cols.slice(0, 4), x: c.x, y: c.y, sc: c.sc, f: c.f, mode: 'birth', age: 0, ph: rand() * 6, m: 0, warp: api.spring(.46, 70, 7), hop: api.spring(0, 170, 10), sq: api.spring(0, 210, 10), joy: 0, grow: 1, lane, n: c.nodes.length, dir: c.f, home: .5 + c.nodes.length * .022, lk: 0, lx: 0, ly: 0, sp0: range(20, 34), rest: range(9, 18), born: births, step: 0, loop: 0, lw: 0, slot: 0 };
         if (c.stars.length > 5) a.grow = 1.08; animals.push(a); dirty = true; look.x = a.x; look.y = a.y; look.w = 5; [0, 2, 3, 5].forEach((n, i) => sfx.note('flute', n, { vol: .08, delay: .15 + i * .22, dur: .6 }));
       }
       function awaken(a) { // ごほうびの瞬間
@@ -319,6 +319,8 @@
         const roam = animals.filter(o => o.mode !== 'birth' || o === a); if (roam.length > 4) { const o = animals[0]; o.mode = 'leave'; o.slot = farN++ % 6; }
         if (births % 4 === 0) parade.wait = 4.4;
       }
+      const FC = 132, farC = FAR_N.map(() => api.canvas(FC * RES, FC * RES));
+      const bakeFar = (a, c) => { const q = c.getContext('2d'); q.setTransform(RES, 0, 0, RES, 0, 0); q.clearRect(0, 0, FC, FC); drawAnimal(q, { ...a, x: FC / 2, y: FC / 2, sc: .285, f: Math.sign(a.f) || 1, m: 0, ph: 0, hop: null, sq: null, loop: 0, tilt: 0, joy: 0, warp: null }, { reveal: 1, fill: 1, eye: 0, a: 1, node: 0, join: 1, halo: 0, thin: 10, warp: 0 }); a.img = c; };
       const FAR = [[300, 70], [520, 96], [690, 62], [870, 98], [1060, 66], [1270, 96]];
 
       /* ================= お手本 ================= */
@@ -364,7 +366,7 @@
           case 'drop': st.t0 += dt; st.vy += 700 * dt; st.x += st.vx * dt; st.y += st.vy * dt; st.rot += dt * 5; if (st.y > 1120) st.mode = 'gone'; break;
         }
       }
-      function launch(st) { let dx = st.dirx, dy = st.diry; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d; meteors.push({ x: st.x, y: st.y, vx: dx * 300, vy: dy * 300 - 90, ax: dx, ay: dy, t: 0, r: 34, trail: [], seen: new Set() }); if (meteors.length > 4) meteors.shift(); sfx.fx('whoosh', { vol: .8 }); [0, 1, 2, 3, 4, 5, 7].forEach((n, i) => sfx.note('musicbox', n + 3, { vol: .08, delay: i * .07 })); look.w = 2.5; }
+      function launch(st) { let dx = st.dirx, dy = st.diry; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d; meteors.push({ x: st.x, y: st.y, vx: Math.sign(dx) * 300, vy: -lerp(40, 270, clamp((st.y - 60) / 260, 0, 1)) + dy * 150, ax: Math.sign(dx), ay: 0, t: 0, r: 34, trail: [], seen: new Set() }); if (meteors.length > 4) meteors.shift(); sfx.fx('whoosh', { vol: .8 }); [0, 1, 2, 3, 4, 5, 7].forEach((n, i) => sfx.note('musicbox', n + 3, { vol: .08, delay: i * .07 })); look.w = 2.5; }
       function sprinkle(st) { sfx.fx('sparkle', { vol: 1.2 }); burst(st.x, st.y, '#bdeaff', 14, 330); for (let i = 0; i < 11; i++) { const a = i * 2.4, d = 26 + Math.sqrt(i) * 44; const m = { hx: clamp(st.x + Math.cos(a) * d, 20, W - 20), hy: clamp(st.y + Math.sin(a) * d * .8, 20, SKYB), s: 15 + rand() * 17, c: i % 4, ph: rand() * TAU, sp: 1.4 + rand() * 2, x: st.x, y: st.y, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, b: 1.6, big: i % 3 === 0, own: 1 }; micro.push(m); } while (micro.length > 140) { const i = micro.findIndex(m => m.own); micro.splice(i < 0 ? 0 : i, 1); } }
       function upAnimal(a, i, dt) {
         a.age += dt; a.warp.step(dt); a.hop.step(dt); a.sq.step(dt); a.joy = Math.max(0, a.joy - dt); a.lk = Math.max(0, a.lk - dt); a.ray = Math.max(0, (a.ray || 0) - dt); if (a.wait) { a.wait -= dt; if (a.wait <= 0) { a.wait = 0; a.hop.kick(7); a.joy = 1.5; sfx.note('marimba', i * 2, { vol: .1 }); } }
@@ -408,9 +410,9 @@
         if (parade.wait) { parade.wait -= dt; if (parade.wait <= 0) { parade.wait = 0; const L = animals.filter(a => a.mode !== 'leave'); if (L.length >= 3) { parade.on = 1; parade.t = 0; parade.n++; parade.hit = 0; } } }
         if (parade.on) { parade.list = animals.filter(a => a.mode === 'walk'); parade.t += dt; if (parade.t > 1.9 && !parade.hit) { parade.hit = 1; api.spark(683, 236); sfx.fx('cheer', { vol: .8 }); flash = 1; } joy = Math.max(joy, .7); town.forEach(f => { f.joy = Math.max(f.joy, .7); }); if (rand() < .5) { const x = range(-40, 1400); dust.add({ x, y: arch(x) + range(-70, 70), vy: range(-26, 8), vx: 40, r: range(4, 9), kind: 'spark', color: pick(['#ffe9a8', '#ffc6e6', '#a4ecff', '#d9c0ff']), life: range(.8, 1.6) }); } if (parade.t > 10.6) { parade.on = 0; animals.forEach((a, i) => { a.dir = i % 2 ? 1 : -1; a.rest = range(8, 16); }); } }
         parade.amt += ((parade.on ? 1 : 0) - parade.amt) * dt * 1.8;
-        animals.forEach((a, i) => upAnimal(a, i, dt)); for (let i = animals.length - 1; i >= 0; i--) if (animals[i].mode === 'far') { far.push(animals[i]); animals.splice(i, 1); if (far.length > 6) far.shift(); } for (const a of far) { a.ph += dt * 1.6; a.age += dt; }
+        animals.forEach((a, i) => upAnimal(a, i, dt)); for (let i = animals.length - 1; i >= 0; i--) if (animals[i].mode === 'far') { const a = animals[i], old = far.findIndex(o => o.slot === a.slot); if (old >= 0) far.splice(old, 1); bakeFar(a, farC[a.slot]); far.push(a); animals.splice(i, 1); } for (const a of far) { a.ph += dt * 1.6; a.age += dt; }
         // 流れ星
-        for (let i = meteors.length - 1; i >= 0; i--) { const m = meteors[i]; m.t += dt; const k = m.mini ? 0 : 620; m.vx += m.ax * k * dt; m.vy += m.ay * k * dt + (m.mini ? 0 : 130 * dt); if (!m.end) { m.x += m.vx * dt; m.y += m.vy * dt; m.trail.push(m.x, m.y); if (m.trail.length > (m.mini ? 52 : 220)) m.trail.splice(0, 2); }
+        for (let i = meteors.length - 1; i >= 0; i--) { const m = meteors[i]; m.t += dt; const k = m.mini ? 0 : 620; m.vx += m.ax * k * dt; m.vy += m.ay * k * dt + (m.mini ? 0 : 330 * dt); if (!m.end) { m.x += m.vx * dt; m.y += m.vy * dt; m.trail.push(m.x, m.y); if (m.trail.length > (m.mini ? 52 : 220)) m.trail.splice(0, 2); }
           if (!m.mini && !m.end) { if (rand() < .8) dust.add({ x: m.x + range(-14, 14), y: m.y + range(-14, 14), vx: m.vx * .06, vy: m.vy * .06, g: 40, r: range(4, 9), kind: rand() < .3 ? 'star' : 'spark', color: pick(COL), life: range(.6, 1.3), spin: 3 }); stir(m.x, m.y, m.x, m.y, .5); look.x = m.x; look.y = m.y; for (const o of items) if (o.mode === 'stuck' && !m.seen.has(o) && Math.hypot(o.x - m.x, o.y - m.y) < 150) { m.seen.add(o); o.sq.kick(7); sfx.note('bell', 3 + m.seen.size, { vol: .1 }); for (const c of clusters) if (c.stars.includes(o)) c.wait += .7; } for (const a of animals) if (!m.seen.has(a) && Math.hypot(a.x - m.x, a.y - m.y) < 210) { m.seen.add(a); a.hop.kick(8); a.joy = 1.8; if (a.cols.length < 4) a.cols.push(pick(COL)); } }
           if (!m.end && (m.x < -330 || m.x > W + 330 || m.y > 760 || m.y < -200 || m.t > 5)) m.end = .001; if (m.end) { m.end += dt; if (m.end > (m.mini ? .1 : 1.5)) meteors.splice(i, 1); } }
         if ((nextMini -= dt) < 0) { nextMini = range(5, 10); const x = range(200, 1200), s = rand() < .5 ? -1 : 1; meteors.push({ x, y: range(30, 220), vx: s * range(420, 620), vy: range(130, 230), ax: 0, ay: 0, t: 0, r: 5, trail: [], mini: 1, seen: null }); }
@@ -449,7 +451,7 @@
         const sp = a.sp, ph = a.ph, m = a.m, j = clamp(a.joy, 0, 1), w = a.warp ? a.warp.v : o.warp, N = a.nodes, q = ag, half = AU / 2, k = Math.min(AS, Math.max(.7, a.sc * 1.1) * RES), z = Math.min(k, AS); const px = Math.ceil(AU * z);
         const base = (x, y) => { if (sp.swim) y += sp.swim * S(ph - 1 - x * .02) * clamp((30 - x) / 170, 0, 1) * .55 * Math.max(.5, m); if (Math.abs(w) > .004) { let sx = 0, sy = 0, sw = 0; for (let i = 0; i < N.length; i++) { const n = N[i], dx = x - n.x, dy = y - n.y, f = 1 / (dx * dx + dy * dy + 700); sx += (n.sx - n.x) * f; sy += (n.sy - n.y) * f; sw += f; } x += clamp(sx / sw, -90, 90) * w; y += clamp(sy / sw, -90, 90) * w; } O[0] = x; O[1] = y; return O; };
         const at = (x, y) => { base(x, y); return [O[0], O[1]]; };
-        q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, px, px); q.setTransform(z, 0, 0, z, px / 2, px / 2); q.lineJoin = q.lineCap = 'round';
+        q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, px + 4, px + 4); q.setTransform(z, 0, 0, z, px / 2, px / 2); q.lineJoin = q.lineCap = 'round';
         const c0 = a.cols[0], c1 = a.cols[1] || NEXT[c0], c2 = a.cols[2] || NEXT[c1];
         const body = () => { q.beginPath(); for (const p of sp.parts) loop(q, p.p, turn(p, ph, m, j, base)); };
         body(); const rv = o.reveal; if (rv < 1) q.setLineDash([Math.max(1, 760 * rv), 2000]); q.strokeStyle = alpha(mix(c0, '#ffffff', .62), .3); q.lineWidth = 16; q.stroke(); q.strokeStyle = '#fffbe6'; q.lineWidth = o.thin || 7; q.stroke(); q.setLineDash([]);
@@ -457,7 +459,7 @@
         if (o.fill > 0) {
           q.globalCompositeOperation = 'destination-over'; const y0 = -200, y1 = 140; let clip = o.fill < 1;
           if (clip) { q.save(); const L = lerp(y1, y0, o.fill); q.beginPath(); q.moveTo(-half, half); q.lineTo(-half, L); for (let x = -half; x <= half; x += 30) q.lineTo(x, L + S(x * .04 + t * 9) * 8); q.lineTo(half, half); q.closePath(); q.clip(); body(); }
-          q.globalAlpha = .95; q.fillStyle = lin(q, -90, -120, 70, 110, [0, tone(c0, .42), .2, c0, .36, mix(mix(c0, c1, .5), '#ffffff', .3), .52, tone(c1, .1), .68, mix(mix(c1, c2, .5), '#ffffff', .28), .84, c2, 1, mix(c2, '#7a4ad8', .22)]); q.fill(); q.globalAlpha = 1;
+          q.globalAlpha = .95; q.fillStyle = lin(q, -90, -120, 70, 110, [0, tone(c0, .42), .2, c0, .36, mix(mix(c0, c1, .5), '#fff3fb', .46), .52, tone(c1, .1), .68, mix(mix(c1, c2, .5), '#fff3fb', .44), .84, c2, 1, mix(c2, '#7a4ad8', .22)]); q.fill(); q.globalAlpha = 1;
           q.globalCompositeOperation = 'source-atop'; q.fillStyle = rad(q, 20, -90, 6, 10, -50, 170, [0, 'rgba(255,255,255,.5)', .4, 'rgba(255,255,255,.14)', 1, 'rgba(255,255,255,0)']); q.fillRect(-half, -half, AU, AU);
           for (const p of sp.parts) if (p.tint) { q.fillStyle = p.tint; q.beginPath(); loop(q, p.p, turn(p, ph, m, j, base)); q.fill(); }
           if (sp.belly) { q.fillStyle = 'rgba(255,255,255,.62)'; q.beginPath(); loop(q, sp.belly, base); q.fill(); }
@@ -468,6 +470,7 @@
           if (sp.nose) { const p = base(...sp.nose); q.fillStyle = '#ff8fa0'; q.beginPath(); q.ellipse(p[0], p[1], 5.5, 4.2, 0, 0, TAU); q.fill(); }
           const e = at(sp.eye[0] + a.lx * 4, sp.eye[1] + a.ly * 4), ex = e[0], ey = e[1], open = o.eye; q.strokeStyle = q.fillStyle = '#2b2358'; q.lineWidth = 4.4; q.beginPath();
           if (open && j > .45) { q.arc(ex, ey + 4, 8, 1.12 * PI, 1.88 * PI); q.stroke(); } else if (!open || (a.zz || 0) > .5) { q.arc(ex, ey - 2, 7.5, .14 * PI, .86 * PI); q.stroke(); } else { const bl = (t + a.born) % 3.9 < .12 ? .15 : 1; q.ellipse(ex, ey, 8, 10.4 * bl, 0, 0, TAU); q.fill(); if (bl === 1) { q.fillStyle = '#fff'; q.beginPath(); q.arc(ex - 2.2, ey - 3.6, 3.3, 0, TAU); q.arc(ex + 3, ey + 4, 1.6, 0, TAU); q.fill(); } }
+          if (sp.mo) { const p = at(sp.mo[0] + a.lx * 3, sp.mo[1] + a.ly * 3); q.beginPath(); if (j > .45 && open) { q.fillStyle = '#c2476e'; q.moveTo(p[0] - 8, p[1] - 3); q.quadraticCurveTo(p[0], p[1] - 1, p[0] + 8, p[1] - 3); q.quadraticCurveTo(p[0] + 6, p[1] + 10, p[0], p[1] + 10); q.quadraticCurveTo(p[0] - 6, p[1] + 10, p[0] - 8, p[1] - 3); q.fill(); } else { q.strokeStyle = '#2b2358'; q.lineWidth = 3.2; q.arc(p[0], p[1] - 4, 6.5, .16 * PI, .84 * PI); q.stroke(); } }
           const ck = base(...sp.ck); q.fillStyle = 'rgba(255,92,128,.42)'; q.beginPath(); q.ellipse(ck[0], ck[1], 10, 6.5, 0, 0, TAU); q.fill(); q.globalAlpha = 1;
         }
         const lp = a.loop && a.lw <= 0 ? smooth(a.loop) * TAU : 0, hop = a.hop ? a.hop.v : 0, bob = sp.hop ? -Math.abs(S(ph)) * 22 * m : sp.fly || sp.swim ? S(ph * .5) * 7 : -Math.abs(S(ph)) * 5 * m, sq = a.sq ? a.sq.v : 0, br = 1 + S(t * 1.8 + (a.born || 0)) * .012;
@@ -510,7 +513,7 @@
         // またたく星
         for (const m of micro) { const k = .4 + .42 * S(t * m.sp + m.ph) + m.b * .7; if (k < .06) continue; g.globalAlpha = Math.min(1, k); const s = m.s * (1 + m.b * .5); if (m.big) { const z = s * 1.7; g.drawImage(cross, m.x - z / 2, m.y - z / 2, z, z); } else g.drawImage(dots[m.c], m.x - s / 2, m.y - s / 2, s, s); } g.globalAlpha = 1;
         const moon = items.find(o => o.k === 'moon' && (o.mode === 'stuck' || o.mode === 'set')); if (moonL > .01) { const mx = moon ? moon.x : 1100, my = moon ? moon.y : 200; glow(g, mx, my, 820, '#6f95ff', .44 * moonL); glow(g, mx, my, 400, '#ffe6b0', .2 * moonL); }
-        for (const a of far) drawAnimal(g, a, { reveal: 1, fill: 1, eye: 0, a: .85, node: 0, join: 1, halo: .5, thin: 10 });
+        for (const a of far) { const b = 1 + S(t * 1.5 + a.born) * .03; glow(g, a.x, a.y, 74 * b, a.cols[0], .38); g.save(); g.translate(a.x, a.y + S(t * .8 + a.born) * 4); g.rotate(S(t * .6 + a.born) * .05); g.scale(1, b); g.drawImage(a.img, -FC / 2, -FC / 2, FC, FC); g.restore(); }
         for (const m of meteors) if (m.mini) drawMeteor(g, m);
         for (const o of items) if (o.mode === 'set' || (parade.on && o.mode === 'stuck' && o.k !== 'star')) drawItem(g, o);
         for (const r of rings) { if (!r.flat) continue; const u = r.t / r.life; g.strokeStyle = alpha(r.c, .7 * (1 - u)); g.lineWidth = 3; g.beginPath(); g.ellipse(r.x, r.y, r.r * (.4 + u), r.r * .28 * (.4 + u), 0, 0, TAU); g.stroke(); }
@@ -518,7 +521,7 @@
         const born = animals.filter(a => a.mode === 'birth' || a.mode === 'leap'); for (const a of animals) if (!born.includes(a)) { if (parade.amt > .05 && a.mode === 'walk') { const q = a.x - 104, k = smooth(parade.amt * 1.2); drawAnimal(g, { ...a, warp: null, hop: null, sq: null, loop: 0, x: q, y: arch(q) + 4 - Math.abs(S(a.ph * 1.3)) * 12, sc: a.sc * .42 * k + .01, ph: a.ph * 1.3, f: 1, joy: 1, grow: 1 }, { reveal: 1, fill: 1, eye: 1, a: 1, node: 0, join: 1, halo: .3, thin: 9, warp: 0 }); } drawAnimal(g, a, { reveal: 1, fill: 1, eye: 1, a: 1, node: 1, join: 1, halo: .42 }); }
         if (!parade.on) for (const o of items) if (o.mode === 'stuck' && o.k !== 'star') drawItem(g, o);
         // できあがりの下がき（ほのかに見える）
-        for (const c of clusters) if (c.show > .02) drawAnimal(g, { sp: c.sp, nodes: c.nodes, cols: [COL[c.stars[0].c]], x: c.x, y: c.y, sc: c.sc, f: c.f, ph: 0, m: 0, joy: 0, lx: 0, ly: 0 }, { reveal: smooth(c.show), fill: 0, warp: .62, a: (.34 + .1 * S(t * 4) + .4 * clamp(c.wait / c.need, 0, 1)) * c.show, node: 0, join: 0 });
+        for (const c of clusters) if (c.show > .02) drawAnimal(g, { sp: c.sp, nodes: c.nodes, cols: [COL[c.stars[0].c]], x: c.x, y: c.y, sc: c.sc, f: c.f, ph: 0, m: 0, joy: 0, lx: 0, ly: 0 }, { reveal: smooth(c.show), fill: 0, warp: .46, a: (.34 + .1 * S(t * 4) + .4 * clamp(c.wait / c.need, 0, 1)) * c.show, node: 0, join: 0 });
         drawLinks(g); for (const o of items) if (o.mode === 'stuck' && o.k === 'star') drawItem(g, o);
         for (const a of born) { const q = a.mode === 'leap' ? 9 : a.age; if (a.ray > 0) drawRays(g, a); drawAnimal(g, a, { reveal: smooth(q / .8) * .999 + (q > .8 ? .01 : 0), fill: smooth((q - .55) / .8), eye: a.up, a: 1, node: 1, join: smooth(q / .9), halo: .3 + .5 * smooth(q / 1.4) }); }
         for (const m of meteors) if (!m.mini) drawMeteor(g, m);

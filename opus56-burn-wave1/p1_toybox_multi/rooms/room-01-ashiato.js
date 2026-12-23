@@ -331,7 +331,7 @@
       function pushTrail(x, y, force) { const l = trail[trail.length - 1]; if (!force && l && Math.hypot(l.x - x, l.y - y) < 10) return; trail.push({ x, y }); if (trail.length > 130) trail.shift(); }
       function advance(a, tx, ty, dist) { // tx,ty へ dist だけ歩く。足が半周するごとに1歩
         const d = Math.hypot(tx - a.x, ty - a.y); if (d < .01) return 0; const m = Math.min(d, dist), ux = (tx - a.x) / d, uy = (ty - a.y) / d; a.x += ux * m; a.y += uy * m; a.dx = lerp(a.dx, ux, .3); a.dy = lerp(a.dy, uy, .3); const l = Math.hypot(a.dx, a.dy) || 1; a.dx /= l; a.dy /= l;
-        const stride = (56 + clamp(a.sp, 0, 1100) * .05) * S(a.y) * (a.size > 1.05 ? 1.12 : 1), k0 = Math.floor(a.ph / Math.PI); a.ph += m / stride * Math.PI; const k1 = Math.floor(a.ph / Math.PI); if (k1 !== k0) { foot(a, k1 % 2 ? 1 : -1, false); a.sq.kick(.55); } return m;
+        const stride = (39 + clamp(a.sp, 0, 1000) * .078) * S(a.y) * (a.size > 1.05 ? 1.12 : 1), k0 = Math.floor(a.ph / Math.PI); a.ph += m / stride * Math.PI; const k1 = Math.floor(a.ph / Math.PI); if (k1 !== k0) { foot(a, k1 % 2 ? 1 : -1, false); a.sq.kick(.55); } return m;
       }
       const stop = a => { a.sq.kick(.9); const p = pudAt(a.x, a.y, .97); if (p && (a.ca !== p.i || a.wet < .5)) foot(a, 1, false); };
       function lead(a) { // a が先頭になる

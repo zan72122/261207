@@ -35,7 +35,8 @@
       if (a && area(a.p) > 4) stay.push(a);
       if (b && area(b.p) > 4) { const i = inv(f.m), t = [-n[1] * 100, n[0] * 100], c = [n[0] * s, n[1] * s]; mv.push(mk(b.q, mul(r, b.m), b.up ? 0 : 1, gen, [ap(i, c), ap(i, [c[0] + t[0], c[1] + t[1]])])); }
     }
-    return stay.concat(mv.reverse());
+    mv.reverse(); if (h.under) { const k = stay.findIndex(f => f.gen === h.under); if (k >= 0) return stay.slice(0, k).concat(mv, stay.slice(k)); } // 顔の紙の下へすべりこませる
+    return stay.concat(mv);
   }
   const turn = (fs, a) => { const r = [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]; return fs.map(f => mk(f.q, mul(r, f.m), f.up, f.gen, f.cr)); };
   const bbox = fs => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const f of fs) for (const p of f.p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 }; };
@@ -50,14 +51,15 @@
   const REC = {
     dog: { c: 'N', far: 1, rot: 0, steps: [[...two(.42, 0, .58, -74), { from: pt(0, 1), to: pt(0, .46), sel: 'top' }]] },
     butterfly: { c: 'N', far: 0, rot: 0, steps: [[{ from: pt(-1, 0), to: pt(1, 0) }], [{ from: pt(0, 1), to: pt(.78, .42) }]] },
-    cat: { c: 'S', far: 1, rot: 0, steps: [[{ from: pt(0, -1), to: pt(0, -.3), sel: f => f.gen <= 1 }, ...two(.2, 0, .8, 70)]] },
-    bunny: { c: 'S', far: 0, rot: 0, steps: [[{ from: pt(0, -1), to: pt(0, .74) }], two(.2, .5, .943, 82)] },
+    cat: { c: 'S', far: 1, rot: 0, steps: [[{ from: pt(0, -1), to: pt(0, -.3), sel: f => f.gen <= 1, alt: pt(0, .5), other: 'bunny' }, ...two(.2, 0, .8, 70)]] },
+    bunny: { c: 'S', far: 1, rot: 0, steps: [[{ from: pt(0, -1), to: pt(0, .5) }], two(.05, 0, .95, 76).map(h => ({ ...h, sel: f => f.gen !== 2, under: 2 }))] }, // ねこと同じ三角から、上の角をずっと下まで折ると うさぎ
+    bear: { c: 'S', far: 0, rot: 0, steps: [[{ from: pt(0, -1), to: pt(0, .74) }], two(.2, .5, .943, 82)] },
     whale: { c: 'W', far: 1, rot: -90, steps: [[{ from: pt(0, -1), to: pt(K1, 0) }], [{ from: pt(1, 0), to: pt(.62, -.16) }, { from: pt(-1, 0), to: at(-.5, 0, .5, 66, -1) }]] },
     frog: { c: 'W', far: 0, rot: -90, steps: [[{ from: pt(0, -1), to: pt(0, .8) }], two(.5, .5, .7071, 82)] },
     swan: { c: 'E', far: 1, rot: 90, steps: [[{ from: pt(0, -1), to: pt(-K1, 0) }], [{ from: pt(1, 0), to: NK }], [{ from: NK, to: [NK[0] + .27 * A, NK[1] + .25 * A], sel: f => f.gen === 3 }]] },
     fox: { c: 'E', far: 0, rot: 90, steps: [[{ from: pt(0, -1), to: pt(0, .3) }], two(0, .5, 1.118, 64)] },
   };
-  const KINDS = Object.keys(REC), ORDER = ['dog', 'bunny', 'whale', 'butterfly', 'fox', 'swan', 'cat', 'frog'];
+  const KINDS = Object.keys(REC), ORDER = ['dog', 'bear', 'whale', 'cat', 'fox', 'butterfly', 'bunny', 'swan', 'frog'];
   const kindOf = (c, far) => KINDS.find(k => REC[k].c === c && REC[k].far === far);
   function finished(kind) { const r = REC[kind]; let g = 1, fs = fold(sheet0(), { from: COR[r.c], to: r.far ? pt(-COR[r.c][0] / A, -COR[r.c][1] / A) : [0, 0] }, g++); if (r.rot) fs = turn(fs, rad(r.rot)); for (const st of r.steps) for (const h of st) fs = fold(fs, h, g++); return fs; }
 
@@ -97,11 +99,12 @@
   const FIG = {
     dog: { type: 'walk', h: [64, -212, .66], hc: pt(0, .42), foot: .42, body: LEG, tail: { x: -122, y: -138, f: [[[[8, 14], [-14, -22], [-66, -76], [-46, -14]], .12, 0, .8], [[[8, 14], [-46, -14], [-66, -76], [-30, 22]], -.22, 0, .8]] }, eyes: [[-.235, .24], [.235, .24]], e: 23, nose: [0, .6, 21], mouth: [0, .7, 15], cheek: [[-.42, .37], [.42, .37]] },
     cat: { type: 'walk', h: [66, -196, .68], hc: pt(0, -.36), foot: .36, body: LEG, tail: { x: -126, y: -140, f: [[[[10, 12], [-16, 2], [-50, -34], [-30, -46]], .05, 0, .3], [[[-30, -46], [-50, -34], [-60, -92], [-36, -88]], .2, 0, 1.2], [[[-36, -88], [-60, -92], [-28, -132], [-10, -112]], -.12, 0, 2]] }, eyes: [[-.19, -.24], [.19, -.24]], e: 22, nose: [0, -.115, 11, '#ff8fa3'], mouth: [0, -.075, 11], cheek: [[-.3, -.1], [.3, -.1]], whisk: 1 },
-    fox: { type: 'walk', h: [66, -204, .62], hc: pt(0, .0), foot: .5, body: LEG, tail: { x: -118, y: -118, f: [[[[12, 16], [-6, -22], [-92, -62], [-104, 2]], .1, 0, .5], [[[12, 16], [-104, 2], [-40, 34]], -.16, 0, .5], [[[-92, -62], [-104, 2], [-160, -54]], .2, 1, 0]] }, eyes: [[-.27, .02], [.27, .02]], e: 22, nose: [0, .43, 17], mouth: null, cheek: [[-.4, .12], [.4, .12]], muzzle: [[[0, .5], [-.33, .16], [0, .2]], [[0, .5], [.33, .16], [0, .2]]] },
-    bunny: { type: 'hop', h: [0, -176, .72], hc: pt(0, .1), foot: .6, body: [[[[-16, -30], [30, -26], [-92, -18], [-74, -52]], .3, 1, 0], [[[-78, -40], [-46, -138], [0, -138], [0, 0], [-58, 0]], .1, 0, .4], [[[78, -40], [46, -138], [0, -138], [0, 0], [58, 0]], -.12, 0, -.4], [[[0, -112], [-34, -52], [0, -10], [34, -52]], .3, 1, 0], [[[-70, 0], [-58, -26], [-12, -22], [-8, 0]], .2, 0, 1], [[[70, 0], [58, -26], [12, -22], [8, 0]], .02, 0, 1]], eyes: [[-.21, .16], [.21, .16]], e: 23, nose: [0, .3, 11, '#ff8fa3'], mouth: [0, .345, 11], cheek: [[-.33, .3], [.33, .3]] },
+    fox: { type: 'walk', h: [66, -204, .62], hc: pt(0, .0), foot: .5, body: LEG, tail: { x: -118, y: -118, f: [[[[12, 16], [-6, -22], [-92, -62], [-104, 2]], .1, 0, .5], [[[12, 16], [-104, 2], [-40, 34]], -.16, 0, .5], [[[-92, -62], [-104, 2], [-160, -54]], .2, 1, 0]] }, eyes: [[-.27, .02], [.27, .02]], e: 22, nose: [0, .43, 17], mouth: null, cheek: [[-.4, .12], [.4, .12]], over: [[[[0, .5], [-.33, .16], [0, .2]], .35, 1, 0], [[[0, .5], [.33, .16], [0, .2]], .1, 1, 0]] },
+    bunny: { type: 'hop', h: [0, -150, .66], hc: pt(0, -.2), foot: .6, body: [[[[56, -44], [84, -66], [112, -44], [100, -14], [66, -14]], .5, 1, 0], [[[-70, -34], [-40, -132], [0, -138], [0, 0], [-54, 0]], .1, 0, .4], [[[70, -34], [40, -132], [0, -138], [0, 0], [54, 0]], -.12, 0, -.4], [[[0, -104], [-30, -52], [0, -12], [30, -52]], .3, 1, 0], [[[-68, 0], [-56, -26], [-12, -22], [-8, 0]], .2, 0, 1], [[[68, 0], [56, -26], [12, -22], [8, 0]], .02, 0, 1]], eyes: [[-.23, -.02], [.23, -.02]], e: 25, nose: [0, .16, 13, '#ff7f96'], mouth: [0, .215, 13], cheek: [[-.35, .12], [.35, .12]], over: [[[[-.3, -.78], [-.355, -.6], [-.315, -.3], [-.19, -.3]], .1, 1, 0, '#ffb3c4'], [[[.3, -.78], [.355, -.6], [.315, -.3], [.19, -.3]], 0, 1, 0, '#ffb3c4']] },
+    bear: { type: 'walk', h: [0, -178, .74], hc: pt(0, .1), foot: .6, body: [[[[-84, -44], [-50, -140], [0, -140], [0, 0], [-62, 0]], .1, 0, .4], [[[84, -44], [50, -140], [0, -140], [0, 0], [62, 0]], -.12, 0, -.4], [[[0, -116], [-38, -56], [0, -10], [38, -56]], .3, 1, 0], [[[-76, 0], [-62, -30], [-12, -24], [-8, 0]], .22, 0, 1], [[[76, 0], [62, -30], [12, -24], [8, 0]], .02, 0, 1], [[[-52, -118], [-104, -62], [-84, -44], [-44, -84]], .2, 0, 2], [[[52, -118], [104, -62], [84, -44], [44, -84]], -.05, 0, 2]], eyes: [[-.2, .1], [.2, .1]], e: 22, nose: [0, .285, 17], mouth: [0, .35, 13], cheek: [[-.33, .24], [.33, .24]], over: [[[[-.15, .3], [-.08, .2], [.08, .2], [.15, .3], [.1, .45], [-.1, .45]], .3, 1, 0], [[[-.36, -.32], [-.47, -.2], [-.42, -.06], [-.31, -.1]], .2, 1, 0], [[[.36, -.32], [.47, -.2], [.42, -.06], [.31, -.1]], .1, 1, 0]] },
     frog: { type: 'hop', h: [0, -112, .66], hc: pt(0, .18), foot: .6, body: [[[[-52, -16], [-104, -84], [-156, -30], [-120, 0], [-40, 0]], .1, 0, .7], [[[52, -16], [104, -84], [156, -30], [120, 0], [40, 0]], -.16, 0, -.7], [[[-64, -82], [0, -90], [0, 0], [-54, 0]], .1, 0, .2], [[[64, -82], [0, -90], [0, 0], [54, 0]], -.08, 0, -.2], [[[-34, -84], [34, -84], [40, -8], [-40, -8]], .2, 1, 0], [[[-70, 0], [-48, -40], [-26, 0]], .2, 0, 1], [[[70, 0], [48, -40], [26, 0]], 0, 0, 1]], eyes: [[-.6, -.16], [.6, -.16]], e: 27, ball: 1, mouth: [0, .22, 44], cheek: [[-.5, .16], [.5, .16]], nose: null },
-    whale: { type: 'swim', h: [0, -62, .92], hc: pt(.02, -.27), foot: .2, eyes: [[.56, -.24]], e: 21, cheek: [[.5, -.1]], mouth: null, nose: null, tail: { x: 10, y: -30, f: [[[[-26, -14], [30, -12], [-34, 50], [-66, 34]], .25, 0, .9]] } },
-    swan: { type: 'swim', h: [0, -96, .92], hc: pt(-.13, -.4), foot: .2, eyes: [[.35, -.79]], e: 13, cheek: null, mouth: null, nose: null, tail: { x: 22, y: -88, f: [[[[14, 26], [18, -26], [-96, -58], [-62, -8]], .22, 0, .5], [[[14, 26], [-62, -8], [-104, -10], [-54, 34]], .05, 1, .5]] } },
+    whale: { type: 'swim', h: [0, -62, .92], hc: pt(.02, -.27), foot: .2, eyes: [[.52, -.25]], e: 19, cheek: [[.44, -.13]], mouth: [.66, -.115, 15], nose: null, over: [[[[-.5, 0], [-.42, -.075], [.42, -.085], [.6, 0]], .35, 1, 0], [[[-.7, -.4], [-.74, -.5], [-.93, -.56], [-.88, -.42]], .15, 0, 1], [[[-.7, -.4], [-.67, -.5], [-.5, -.62], [-.52, -.46]], .02, 0, 2]], tail: { x: 10, y: -30, f: [[[[-26, -14], [30, -12], [-34, 50], [-66, 34]], .25, 0, .9]] } },
+    swan: { type: 'swim', h: [0, -96, .92], hc: pt(-.13, -.4), foot: .2, eyes: [[.325, -.775]], e: 10.5, cheek: null, mouth: null, nose: null, tail: { x: 22, y: -88, f: [[[[14, 26], [18, -26], [-96, -58], [-62, -8]], .22, 0, .5], [[[14, 26], [-62, -8], [-104, -10], [-54, 34]], .05, 1, .5]] } },
     butterfly: { type: 'fly', h: [0, 0, .62], hc: pt(0, 0), foot: 0, eyes: [], tail: null },
   };
 
@@ -187,8 +190,8 @@
       const newSlot = k => ({ k, c: api.canvas(CELL * 3 * k, CELL * k) });
       const big = newSlot(1.1);
       function piece(g, ip, F) { // 体の面1枚
-        const [p, sh, bk, ang] = F; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const v of p) { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); y0 = Math.min(y0, v[1]); y1 = Math.max(y1, v[1]); }
-        softShadow(g, p, 2, 3, 3, .1); g.save(); poly(g, p); g.clip(); g.translate((x0 + x1) / 2, (y0 + y1) / 2); g.rotate(ang); g.drawImage(bk ? ip.b : ip.f, -SH / 2, -SH / 2, SH, SH); g.restore();
+        const [p, sh, bk, ang, col] = F; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const v of p) { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); y0 = Math.min(y0, v[1]); y1 = Math.max(y1, v[1]); }
+        softShadow(g, p, 2, 3, 3, .1); g.save(); poly(g, p); g.clip(); g.translate((x0 + x1) / 2, (y0 + y1) / 2); g.rotate(ang); if (col) { g.fillStyle = col; g.fillRect(-SH, -SH, SH * 2, SH * 2); } else g.drawImage(bk ? ip.b : ip.f, -SH / 2, -SH / 2, SH, SH); g.restore();
         poly(g, p); g.fillStyle = sh >= 0 ? `rgba(255,252,238,${sh})` : `rgba(80,20,66,${-sh})`; g.fill(); const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(90,24,72,.2)'); g.fillStyle = gr; g.fill();
         const e = g.createLinearGradient(x0, y0, x1, y1); e.addColorStop(0, 'rgba(255,255,255,.8)'); e.addColorStop(1, 'rgba(90,30,70,.25)'); g.strokeStyle = e; g.lineWidth = 1.8; g.stroke();
       }
@@ -197,7 +200,7 @@
         const cell = (i, ox, oy, fn) => { g.save(); g.setTransform(k, 0, 0, k, 0, 0); g.beginPath(); g.rect(i * CELL, 0, CELL, CELL); g.clip(); g.translate(i * CELL + ox, oy); fn(); g.restore(); };
         cell(0, 220 - F.hc[0], 220 - F.hc[1], () => {
           if (kind === 'butterfly') g.translate(-150, 0); for (const f of fs) facet(g, f, ip);
-          if (F.muzzle) for (let i = 0; i < 2; i++) piece(g, ip, [F.muzzle[i].map(v => pt(v[0], v[1])), i ? .1 : .35, 1, 0]);
+          if (F.over) for (const q of F.over) piece(g, ip, [q[0].map(v => pt(v[0], v[1])), q[1], q[2], q[3], q[4]]);
         });
         if (F.body) cell(1, 220, 330, () => { for (const q of F.body) piece(g, ip, q); });
         if (F.tail) cell(2, 220, 220, () => { for (const q of F.tail.f) piece(g, ip, q); });
@@ -206,7 +209,7 @@
       /* 顔: まるい紙の目・ほっぺ。座標は折った紙の座標 */
       function faceOn(g, F, o) {
         const hc = F.hc, open = o.open === undefined ? 1 : o.open; if (open <= 0) return; const X = v => v[0] * A - hc[0], Y = v => v[1] * A - hc[1], lx = clamp(o.lx || 0, -1, 1), ly = clamp(o.ly || 0, -1, 1), joy = o.joy || 0;
-        if (F.cheek) { g.fillStyle = `rgba(255,120,130,${.5 * open})`; for (const c of F.cheek) { g.beginPath(); g.ellipse(X(c), Y(c), F.e * .82, F.e * .56, 0, 0, TAU); g.fill(); } }
+        if (F.cheek) { g.fillStyle = `rgba(255,132,140,${.74 * open})`; for (const c of F.cheek) { g.beginPath(); g.ellipse(X(c), Y(c), F.e * .82, F.e * .56, 0, 0, TAU); g.fill(); } }
         g.lineCap = 'round';
         for (const v of F.eyes) {
           const x = X(v), y = Y(v), e = F.e * Math.min(1.2, open), sq = o.blink ? .12 : 1;
@@ -335,30 +338,32 @@
       /* ================= うごくもの ================= */
       let T = 0, joy = 0, look = [CX, CY], lookW = 0; const motes = api.motes(190), hop = api.spring(0, 170, 11);
       const FL = [[650, 424], [716, 452], [792, 402], [858, 446], [934, 412], [1006, 454], [1084, 408], [1150, 452], [1226, 420], [1304, 450], [40, 452], [-30, 420], [1380, 424], [612, 456], [880, 384], [1040, 380], [1190, 386], [1460, 446]].map((p, i) => ({ x: p[0], y: p[1], c: i % 6, s: .5 + (i * 7 % 5) * .06, at: .06 + (i * 5 % 18) / 18 * .86, open: api.spring(0, 120, 9), sw: api.spring(0, 60, 4), poke: 0 }));
-      const hang = [[262, 128, 0, 'k', 0], [1030, 84, 1.1, 'k', 1], [1284, 118, 2, 'k', 2], [386, 92, .6, 'c', 0, 1], [968, 176, 2.4, 'c', 1, .82], [1172, 72, 3.6, 'c', 0, .92]].map(h => ({ x: h[0], y: h[1], ph: h[2], k: h[3], i: h[4], s: h[5] || 1, a: api.spring(0, 16, 1.4) }));
+      const hang = [[262, 128, 0, 'k', 0], [1030, 84, 1.1, 'k', 1], [1284, 118, 2, 'k', 2], [386, 92, .6, 'c', 0, 1], [1004, 214, 2.4, 'c', 1, .7], [1172, 72, 3.6, 'c', 0, .92]].map(h => ({ x: h[0], y: h[1], ph: h[2], k: h[3], i: h[4], s: h[5] || 1, a: api.spring(0, 16, 1.4) }));
       const pads = [{ x: 566, y: 436, b: api.spring(0, 90, 7) }, { x: 96, y: 430, b: api.spring(0, 90, 7) }];
       let count = 0, bloom = 0, flow = .0, sunY = 0, fest = null, bow = 0, storm = 0, seen = [], total = 0;
       const pets = [];
 
       /* 庭の住人 */
-      const meadow = () => { let b = null, bd = -1; for (let i = 0; i < 9; i++) { const x = api.range(664, 1300), y = api.range(384, 456); let d = 1e9; for (const p of pets) if (FIG[p.kind].type === 'walk' || FIG[p.kind].type === 'hop') d = Math.min(d, hyp(p.tx - x, (p.ty - y) * 2.2)); if (d > bd) { bd = d; b = [x, y]; } } return b; };
-      const homeFor = kind => { const ty = FIG[kind].type; if (ty === 'swim') return [api.range(200, 470), kind === 'swan' ? 412 : 436]; if (ty === 'fly') return [api.range(420, 980), api.range(180, 280)]; return meadow(); };
-      const depth = y => lerp(.4, .52, clamp((y - 380) / 80, 0, 1));
-      function settle(kind, pi, x, y) {
+      const SPOT = [[884, 414], [1106, 420], [748, 448], [1262, 442], [986, 452], [1186, 380], [694, 398], [1012, 384], [1352, 404], [92, 356], [470, 350], [250, 346], [1420, 446]];
+      const spotFor = kind => { const used = pets.map(p => p.spot); if (kind === 'frog') for (const q of [20, 21]) if (!used.includes(q)) return q; const free = SPOT.map((_, i) => i).filter(i => !used.includes(i)); return free.length ? free[Math.floor(api.rand() * Math.min(3, free.length))] : Math.floor(api.rand() * 9); };
+      const spotXY = i => i >= 20 ? [pads[i - 20].x, pads[i - 20].y - 4] : SPOT[i];
+      const homeFor = (kind, spot) => { const ty = FIG[kind].type; if (ty === 'swim') return [api.range(200, 470), kind === 'swan' ? 412 : 436]; if (ty === 'fly') return [api.range(420, 980), api.range(180, 280)]; return spotXY(spot); };
+      const depth = y => lerp(.3, .5, clamp((y - 340) / 110, 0, 1));
+      function settle(kind, pi, x, y, spot) {
         let slot = freeSlots.pop(); if (!slot) { slot = newSlot(.52); slots.push(slot); } bake(slot, kind, finals[kind] || (finals[kind] = finished(kind)), paper(pi));
-        const p = { kind, slot, pi, x, y, tx: x, ty: y, dir: kind === 'swan' || api.rand() < .5 ? 1 : -1, face: 1, wait: api.range(.6, 1.6), u: 1, x0: x, y0: y, z: 0, sq: api.spring(0, 190, 11), joy: 1.4, bl: api.range(0, 4), ph: api.range(0, 6), leap: 0, spout: 0, out: 0, wag: 0, hops: 0 }; p.face = p.dir; pets.push(p); return p;
+        const p = { kind, slot, pi, spot, x, y, tx: x, ty: y, dir: kind === 'swan' || api.rand() < .5 ? 1 : -1, face: 1, wait: api.range(.6, 1.6), u: 1, x0: x, y0: y, z: 0, sq: api.spring(0, 190, 11), joy: 1.4, bl: api.range(0, 4), ph: api.range(0, 6), leap: 0, spout: 0, out: 0, wag: 0, hops: 0 }; p.face = p.dir; pets.push(p); return p;
       }
       const finals = {};
       function jump(p, k = 1) { if (p.leap > 0 && FIG[p.kind].type !== 'swim') return; p.leapT = .62; p.leap = .62; p.leapH = 74 * k; p.sq.kick(-3); p.joy = Math.max(p.joy, 1); p.spout = 1; }
       function stepPet(p, dt) {
         const F = FIG[p.kind], ty = F.type; p.joy = Math.max(0, p.joy - dt); p.sq.step(dt); p.spout = Math.max(0, p.spout - dt * .55); p.bl += dt; p.wag += dt * (p.joy > 0 ? 15 : 5);
-        p.face = lerp(p.face, p.dir, 1 - Math.exp(-9 * dt)); let z = 0;
+        p.face = lerp(p.face, p.dir, 1 - Math.exp(-15 * dt)); let z = 0;
         if (p.leap > 0) { p.leap -= dt; const u = 1 - Math.max(0, p.leap) / p.leapT; z = Math.sin(u * PI) * p.leapH; if (p.leap <= 0) { p.sq.kick(5); if (ty === 'swim') splash(p.x, p.y - 6, 7); } }
         if (p.out) { p.out += dt / 1.5; const u = p.out; p.x = lerp(p.x0, p.ox, u); p.y = lerp(p.y0, 300, u) - Math.sin(u * PI) * 190; p.z = 0; return u < 1; }
         if (ty === 'swim') { p.x += p.dir * dt * (p.kind === 'swan' ? 24 : 30) * (p.joy > 0 ? 1.7 : 1); if (p.x > 520) p.dir = -1; if (p.x < 150) p.dir = 1; if (p.leap <= 0) z = Math.sin(T * 1.7 + p.ph) * 3.5; p.wait -= dt; if (p.wait < 0) { p.wait = api.range(5, 10); if (p.kind === 'whale') { p.spout = 1; if (api.rand() < .5) { p.leapT = p.leap = .9; p.leapH = 62; } } } }
         else if (ty === 'fly') { p.wait -= dt; if (p.wait < 0) { p.wait = api.range(1.6, 3.4); const f = api.rand() < .55 ? api.pick(FL.filter(q => q.x > 600 && q.x < 1300)) : null; p.tx = f ? f.x : api.range(220, 1180); p.ty = f ? f.y - 74 : api.range(130, 330); } const dx = p.tx - p.x, dy = p.ty - p.y; p.x += clamp(dx * 1.1, -130, 130) * dt; p.y += clamp(dy * 1.2, -90, 90) * dt; if (Math.abs(dx) > 26) p.dir = Math.sign(dx); z += Math.sin(T * 3.1 + p.ph) * 9; }
         else if (p.u < 1) { const hopT = ty === 'hop' ? .44 : .3; p.u = Math.min(1, p.u + dt / hopT); const e = smooth(p.u); p.x = lerp(p.x0, p.nx, e); p.y = lerp(p.y0, p.ny, e); if (p.leap <= 0) z = Math.sin(p.u * PI) * (ty === 'hop' ? 34 : 12); if (p.u >= 1) { p.sq.kick(ty === 'hop' ? 3.2 : 1.5); if (--p.hops > 0) nextHop(p); else p.wait = api.range(1, 4); } }
-        else { p.wait -= dt; if (p.wait < 0) { const m = meadow(); p.tx = m[0]; p.ty = m[1]; p.hops = Math.ceil(hyp(p.tx - p.x, p.ty - p.y) / (ty === 'hop' ? 66 : 36)); p.hops = Math.min(p.hops, 9); nextHop(p); } }
+        else { p.wait -= dt; if (p.wait < 0) { if (p.spot >= 20) { p.wait = api.range(2, 5); jump(p, .35); pads[p.spot - 20].b.kick(4); return true; } const m = spotXY(p.spot), nx = m[0] + api.range(-64, 64); p.tx = clamp(nx, m[0] < 640 ? -200 : 640, 1500); p.ty = clamp(m[1] + api.range(-12, 12), m[1] < 360 ? 342 : 378, 458); p.hops = Math.ceil(hyp(p.tx - p.x, p.ty - p.y) / (ty === 'hop' ? 66 : 36)); p.hops = Math.min(p.hops, 9); nextHop(p); } }
         p.z = z; return true;
       }
       function nextHop(p) { const d = hyp(p.tx - p.x, p.ty - p.y), st = Math.min(d, FIG[p.kind].type === 'hop' ? 66 : 36); if (d < 4) { p.hops = 0; p.wait = 1.5; return; } p.x0 = p.x; p.y0 = p.y; p.nx = p.x + (p.tx - p.x) / d * st; p.ny = p.y + (p.ty - p.y) / d * st; p.u = 0; if (Math.abs(p.tx - p.x) > 8) p.dir = Math.sign(p.tx - p.x); }
@@ -367,7 +372,7 @@
         if (F.type !== 'swim' && !p.out) api.shadow(g, p.x, F.type === 'fly' ? Math.max(p.y + 70, 400) : p.y, (F.type === 'fly' ? 90 : 150) * s * (1 - p.z / 260), 26 * s, F.type === 'fly' ? .12 : .3);
         const lx = clamp((look[0] - p.x) / 300, -1, 1) * lookW * Math.sign(p.face || 1), ly = clamp((look[1] - p.y) / 260, -1, 1) * lookW;
         g.save(); g.translate(p.x, p.y - p.z); if (F.type === 'swim') g.rotate(Math.sin(T * 1.3 + p.ph) * .035 - (p.leap > 0 ? Math.cos((1 - p.leap / p.leapT) * PI) * .42 * p.dir : 0)); else if (p.u < 1 && F.type === 'walk') g.rotate(Math.sin(p.hops * PI + p.u * PI) * .07 * (p.hops % 2 ? 1 : -1));
-        const fc = Math.abs(p.face) < .16 ? .16 * Math.sign(p.face || 1) : p.face; g.scale(k * (F.type === 'fly' ? 1 : fc), k);
+        const fc = Math.abs(p.face) < .3 ? .3 * Math.sign(p.face || 1) : p.face; g.scale(k * (F.type === 'fly' ? 1 : fc), k);
         fig(g, p.kind, p.slot, { t: T, joy: p.joy > .1 ? 1 : 0, blink: p.bl % 3.9 < .13, lx, ly, sq: p.sq.v * .1, wag: p.kind === 'dog' ? Math.sin(p.wag * 1.6) * .28 : F.type === 'swim' ? (p.kind === 'swan' ? Math.max(0, Math.sin(p.wag * .5)) * .3 * (p.joy > 0 ? 2.4 : .5) : Math.sin(p.wag * .6) * .3) : Math.sin(p.wag * .5) * .12, flap: .3 + .7 * Math.abs(Math.sin(T * (p.joy > 0 ? 9 : 5.4) + p.ph)), tilt: p.dir * .14, spout: Math.min(1, p.spout * 2.4), nod: Math.sin(T * 1.9 + p.ph) * .03 }); g.restore();
       }
       function splash(x, y, n) { for (let i = 0; i < n; i++) motes.add({ x: x + api.range(-20, 20), y, vx: api.range(-110, 110), vy: api.range(-240, -100), g: 620, r: api.range(4, 7), kind: 'drop', color: api.pick(['#bfe7fb', '#ffffff', '#8fd0f3']), life: .7 }); }
@@ -385,11 +390,11 @@
       function recenter(rot) { const b = bbox(fs), z = clamp(Math.min(470 / b.w, 400 / b.h), 1, 1.28); pos.fr = rot ? -rot : 0; const c = Math.cos(pos.fr), s = Math.sin(pos.fr); pos.fx = pos.x; pos.fy = pos.y; pos.fz = pos.z; pos.r = pos.fr; pos.tx = CX - b.cx * z; pos.ty = CY - b.cy * z; pos.tz = z; pos.u = 0; }
       const NOTES = [0, 2, 3, 5, 7, 8];
       function commit(h, power) { // ぱたん
-        const far = h.first ? (h.to[0] || h.to[1] ? 1 : 0) : 0, a = toS(h.from), b = toS(h.to), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = hyp(b[0] - a[0], b[1] - a[1]) || 1, tx = -(b[1] - a[1]) / L, ty = (b[0] - a[0]) / L;
+        const far = h.first ? (h.to[0] || h.to[1] ? 1 : 0) : 0, turnTo = h.alt && h.to === h.alt ? h.other : null, a = toS(h.from), b = toS(h.to), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = hyp(b[0] - a[0], b[1] - a[1]) || 1, tx = -(b[1] - a[1]) / L, ty = (b[0] - a[0]) / L;
         const d = [h.from[0] - h.to[0], h.from[1] - h.to[1]], dl = hyp(d[0], d[1]); crease = { c: [(h.from[0] + h.to[0]) / 2, (h.from[1] + h.to[1]) / 2], t: [-d[1] / dl, d[0] / dl], a: 0, pr: null };
         fs = fold(fs, h, gen++); folds++; let rot = 0;
         if (h.first) { kind = kindOf(h.c, far); rot = rad(REC[kind].rot); if (rot) { fs = turn(fs, rot); const c = Math.cos(rot), s = Math.sin(rot), q = v => [v[0] * c - v[1] * s, v[0] * s + v[1] * c]; crease.c = q(crease.c); crease.t = q(crease.t); } step = 0; }
-        else handles.splice(handles.indexOf(h), 1);
+        else handles.splice(handles.indexOf(h), 1); if (turnTo) { kind = turnTo; handles = []; } else for (const q of handles) q.alt = null;
         const left = h.first ? [] : handles.filter(q => !q.first), st = REC[kind].steps; let done = false;
         if (h.first || !left.length) { if (!h.first) step++; if (step < st.length) arm(st[step]); else { handles = []; done = true; } } else arm(left);
         recenter(rot); sqz.kick(-4 - power * 3); wob.kick(api.range(-.3, .3)); aw = 0;
@@ -403,8 +408,8 @@
       /* 誕生 */
       function born() {
         const ip = paper(pi); bake(big, kind, fs, ip); const b = toS([0, 0]), F = FIG[kind], c = toS(F.hc);
-        nb = { kind, pi, x: CX, y: F.type === 'swim' ? CY + 70 : F.type === 'fly' ? CY : CY + 170, t: 0, h0: null, s: 1, home: homeFor(kind), z: 0, sq: api.spring(0, 200, 10), flip: 1, phase: 0 };
-        nb.h0 = [c[0] - nb.x, c[1] - nb.y, pos.z]; if (kind === 'butterfly') { nb.x = c[0]; nb.y = c[1]; }
+        nb = { kind, pi, x: CX, y: F.type === 'swim' ? CY + 70 : F.type === 'fly' ? CY : CY + 170, t: 0, h0: null, s: 1, spot: -1, home: null, z: 0, sq: api.spring(0, 200, 10), flip: 1, phase: 0 };
+        nb.spot = F.type === 'walk' || F.type === 'hop' ? spotFor(kind) : -1; nb.home = homeFor(kind, nb.spot); nb.h0 = [c[0] - nb.x, c[1] - nb.y, pos.z]; if (kind === 'butterfly') { nb.bx = c[0]; nb.x = c[0]; nb.y = c[1]; }
         api.spark(CX, CY - 60); total++; joy = 3; hop.kick(6); mode = 'wait'; mt = 0;
         if (!seen.includes(kind)) seen.push(kind); if (seen.length >= KINDS.length) seen = [kind];
         const P = PAPERS[pi]; for (let i = 0; i < 34; i++) { const a = i / 34 * TAU + api.range(-.1, .1), v = api.range(240, 620); motes.add({ x: CX, y: CY - 30, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, g: 330, drag: 1.5, r: api.range(8, 15), kind: i % 3 === 0 ? 'petal' : i % 3 === 1 ? 'paper' : 'spark', color: api.pick([P.a, P.b, '#ffd357', '#ffffff', '#ff9db6']), life: api.range(1, 1.9), spin: api.range(-5, 5), rot: api.range(0, 6), sway: 30 }); }
@@ -413,12 +418,12 @@
       }
       function landed() {
         const F = FIG[nb.kind]; if (pets.filter(p => !p.out).length >= 13) { const o = pets.find(p => !p.out); o.out = .001; o.x0 = o.x; o.y0 = o.y; o.ox = api.range(500, 820); }
-        const p = settle(nb.kind, nb.pi, nb.home[0], nb.home[1]); p.dir = p.face = nb.flip; p.sq.kick(7); if (F.type === 'swim') { splash(p.x, p.y - 4, 14); sfx.fx('splash', { vol: .7 }); } else { sfx.fx('thud', { vol: .35, deg: 3 }); for (let i = 0; i < 8; i++) motes.add({ x: p.x + api.range(-30, 30), y: p.y, vx: api.range(-130, 130), vy: api.range(-190, -60), g: 320, drag: 1, r: 8, kind: 'petal', color: api.pick(['#ffc3d3', '#fff', '#bfe6a0']), life: 1, spin: 4 }); }
+        const p = settle(nb.kind, nb.pi, nb.home[0], nb.home[1], nb.spot); p.dir = p.face = nb.flip; p.sq.kick(7); if (F.type === 'swim') { splash(p.x, p.y - 4, 14); sfx.fx('splash', { vol: .7 }); } else { sfx.fx('thud', { vol: .35, deg: 3 }); for (let i = 0; i < 8; i++) motes.add({ x: p.x + api.range(-30, 30), y: p.y, vx: api.range(-130, 130), vy: api.range(-190, -60), g: 320, drag: 1, r: 8, kind: 'petal', color: api.pick(['#ffc3d3', '#fff', '#bfe6a0']), life: 1, spin: 4 }); }
         nb = null; count++; for (const f of FL) if (hyp(f.x - p.x, f.y - p.y) < 190) f.sw.kick(api.range(-5, 5)); [3, 5, 7].forEach((n, i) => sfx.note('bell', n, { vol: .08, delay: i * .1 }));
         if (count % 3 === 0) { fest = { t: 0, k: (count / 3 - 1) % 3 }; joy = 4; sfx.fx('cheer', { vol: .6, delay: .15 }); [0, 2, 3, 5, 7, 8, 10].forEach((n, i) => sfx.note('bell', n, { vol: .09, delay: .3 + i * .13 })); sfx.fx('sparkle', { delay: .9 }); }
       }
       nextPi = draw1(); newSheet();
-      { const a = draw1(), b = draw1(); const s = settle('swan', a, 300, 412), m = settle('frog', b, 905, 420); s.joy = m.joy = 0; }
+      { const a = draw1(), b = draw1(); const s = settle('swan', a, 300, 412, -1), m = settle('frog', b, pads[0].x, pads[0].y - 4, 20); s.joy = m.joy = 0; }
 
       /* ---------- 折り鶴（群れ・遠くを飛ぶ） ---------- */
       function crane(g, c, fl) { const P = (p, k) => { g.fillStyle = tone(c, k); poly(g, p); g.fill(); }; P([[-6, 6], [-62, -30], [-30, 8]], -.12); P([[8, 4], [50, -34], [24, 10]], .1); P([[50, -34], [66, -22], [44, -26]], -.1); P([[-34, 6], [2, -8], [34, 6], [0, 24]], .16); P([[-34, 6], [0, 24], [34, 6], [0, 10]], -.18); P([[-20, 2], [6, -70 * fl], [16, 2]], .34); P([[6, -70 * fl], [16, 2], [24, 4]], -.06); }
@@ -447,7 +452,7 @@
       }
       let petalAcc = 0, peel = null;
       function stepBorn(dt) {
-        const b = nb; b.t += dt; b.sq.step(dt); const t = b.t; if (t < 1.02) { if (t > .45 && t - dt <= .45) b.sq.kick(6); const u = (t - .42) / .5; b.z = u > 0 && u < 1 ? Math.abs(Math.sin(u * PI * 2)) * 34 : 0; b.y1 = b.y; b.x1 = b.x; }
+        const b = nb; b.t += dt; b.sq.step(dt); const t = b.t; if (b.bx && t < 1) { b.x = lerp(b.bx, CX, smooth(t / .45)); b.y = lerp(b.y, CY - 20, .08); } if (t < 1.02) { if (t > .45 && t - dt <= .45) b.sq.kick(6); const u = (t - .42) / .5; b.z = u > 0 && u < 1 ? Math.abs(Math.sin(u * PI * 2)) * 34 : 0; b.y1 = b.y; b.x1 = b.x; }
         else if (t < 1.2) { b.z = 0; b.sq.to = 1.5; b.flip = b.home[0] < CX ? -1 : 1; }
         else { b.sq.to = 0; if (t - dt < 1.2) { b.sq.kick(-9); sfx.fx('whoosh', { vol: .7, deg: 3 }); sfx.tone({ f: 420, to: 880, dur: .3, vol: .07 }); } const u = clamp((t - 1.2) / .85, 0, 1); b.u = u; b.x = lerp(b.x1, b.home[0], u); b.y = lerp(b.y1, b.home[1], u) - Math.sin(u * PI) * (b.kind === 'butterfly' ? 90 : 210); if (Math.floor(u * 14) !== Math.floor((u - dt / .85) * 14)) motes.add({ x: b.x, y: b.y - 60, vx: api.range(-30, 30), vy: api.range(-10, 40), r: api.range(7, 12), kind: 'spark', color: api.pick(['#ffe9a8', '#ffd1dd']), life: .7 }); if (u >= 1) landed(); }
       }
@@ -475,7 +480,7 @@
         if (y > GY + 14) { sfx.fx('tick', { vol: .8 }); sfx.note('wood', Math.floor((x / W) * 6), { vol: .08 }); motes.add({ x, y, r: 44, kind: 'ring', color: '#fff6e6', life: .45 }); for (let i = 0; i < 5; i++) motes.add({ x, y, vx: api.range(-130, 130), vy: api.range(-230, -90), g: 520, r: api.range(6, 10), kind: 'paper', color: PAPERS[Math.floor(api.rand() * 10)].a, life: .8, spin: 5, rot: api.range(0, 6) }); return; }
         // 庭
         let b = null, bd = 84; for (const p of pets) { const d = hyp(p.x - x, p.y - 46 - p.z - y); if (d < bd && !p.out) { bd = d; b = p; } }
-        if (b) { b.joy = 1.6; jump(b, 1); const v = { dog: 0, cat: 4, fox: 3, bunny: 6, frog: -3, whale: -6, swan: 5, butterfly: 8 }[b.kind]; sfx.note(b.kind === 'whale' || b.kind === 'frog' ? 'bass' : 'flute', v, { vol: .14, dur: .3 }); sfx.note('marimba', v + 5, { vol: .08, delay: .12 }); motes.add({ x: b.x, y: b.y - 100, vy: -50, r: 12, kind: 'heart', color: '#ff8fa3', life: .9 }); if (FIG[b.kind].type === 'swim') splash(b.x, b.y - 8, 6); return; }
+        if (b) { b.joy = 1.6; jump(b, 1); const v = { dog: 0, cat: 4, fox: 3, bunny: 6, bear: -2, frog: -3, whale: -6, swan: 5, butterfly: 8 }[b.kind]; sfx.note(b.kind === 'whale' || b.kind === 'frog' ? 'bass' : 'flute', v, { vol: .14, dur: .3 }); sfx.note('marimba', v + 5, { vol: .08, delay: .12 }); motes.add({ x: b.x, y: b.y - 100, vy: -50, r: 12, kind: 'heart', color: '#ff8fa3', life: .9 }); if (FIG[b.kind].type === 'swim') splash(b.x, b.y - 8, 6); return; }
         const inW = hyp((x - WATER.x) / WATER.rx, (y - WATER.y) / WATER.ry) < 1.05; if (inW) { splash(x, y, 7); motes.add({ x, y, r: 40, kind: 'ring', color: '#e6f8ff', life: .6 }); sfx.fx('splash', { vol: .45, deg: x / 200 }); for (const p of pads) p.b.kick(5); return; }
         for (const h of hang) if (hyp(h.x - x, h.y - y) < 74) { h.a.kick(x < h.x ? 3.4 : -3.4); sfx.note(h.k === 'c' ? 'pad' : 'bell', h.i * 2 + 3, { vol: .1, dur: .8 }); motes.add({ x, y, r: 34, kind: 'ring', color: '#ffffff', life: .4 }); return; }
         let hit = 0; for (const f of FL) if (hyp(f.x - x, f.y - 14 - y) < 66) { f.sw.kick((f.x - x) / 14 || 3); f.poke = 2.5; hit++; if (hit < 3) motes.add({ x: f.x, y: f.y - 20, vy: -60, vx: api.range(-40, 40), r: 8, kind: 'petal', color: FCOL[f.c], life: .9, spin: 3 }); }
@@ -487,7 +492,8 @@
         look[0] = p.x; look[1] = p.y; if (hold) { hold.x = p.x; hold.y = p.y; const d = hyp(p.x - p.px, p.y - p.py); hold.mv += d; hold.vx = p.vx; hold.vy = p.vy; hold.sp = hyp(p.vx, p.vy); if (!hold.slide && hold.mv - lastRub > 46) { lastRub = hold.mv; sfx.noise({ f: 1500 + api.range(0, 900), q: .8, dur: .06, vol: .035 + clamp(hold.sp / 20000, 0, .05), attack: .012 }); } return; }
         if (p.y < GY) for (const f of FL) if (hyp(f.x - p.x, f.y - 14 - p.y) < 54) f.sw.kick(clamp((p.x - p.px) * .12, -2, 2));
       }
-      const AX = h => { const d = [h.to[0] - h.from[0], h.to[1] - h.from[1]], L = hyp(d[0], d[1]); return [d[0] / L, d[1] / L, L]; };
+      const goals = h => h.first ? [[0, 0], h.to] : h.alt ? [h.to, h.alt] : [h.to]; // 近い順
+      const AX = h => { const e = h.alt || h.to, d = [e[0] - h.from[0], e[1] - h.from[1]], L = hyp(d[0], d[1]); return [d[0] / L, d[1] / L, L]; };
       function stepHold(dt) {
         const o = hold; if (o.slide) { slip[0].to = clamp((o.x - o.sx) * .22, -40, 40); slip[1].to = clamp((o.y - o.sy) * .22, -34, 34); return; }
         o.lift = Math.min(1, o.lift + dt / .12); const h = o.h, m = toM(o.x, o.y), k = 1 - clamp(o.mv / 110, 0, 1), [ax, ay, L] = AX(h); let q = [m[0] - o.off[0] * k, m[1] - o.off[1] * k], dx = q[0] - h.from[0], dy = q[1] - h.from[1], u = dx * ax + dy * ay, v = -dx * ay + dy * ax;
@@ -498,29 +504,30 @@
           if (h.first) { if (u > L) u = L; const lim = 40 + u * .9; v = clamp(v, -lim, lim); } else { const lim = 34 + 40 * Math.sin(clamp(u / L, 0, 1) * PI); v = lim * Math.tanh(v / lim); u = Math.min(u, L * 1.06); }
         }
         const t = [h.from[0] + ax * u - ay * v, h.from[1] + ay * u + ax * v]; // すいつき
-        if (!o.locked) { const near = h.first ? [[0, 0], h.to] : [h.to]; let g = 0; for (const c of near) { const d = hyp(t[0] - c[0], t[1] - c[1]), w = clamp(1 - d / 78, 0, 1); if (w > 0) { const s = smooth(w) * .85; t[0] = lerp(t[0], c[0], s); t[1] = lerp(t[1], c[1], s); g = Math.max(g, w); } } if (g > .3 && o.near <= .3) { sfx.fx('tick', { vol: .8, deg: 2 }); } o.near = g; }
+        if (!o.locked) { let g = 0; for (const c of goals(h)) { const d = hyp(t[0] - c[0], t[1] - c[1]), w = clamp(1 - d / 78, 0, 1); if (w > 0) { const s = smooth(w) * .85; t[0] = lerp(t[0], c[0], s); t[1] = lerp(t[1], c[1], s); g = Math.max(g, w); } } if (g > .3 && o.near <= .3) { sfx.fx('tick', { vol: .8, deg: 2 }); } o.near = g; }
         const e = 1 - Math.exp(-34 * dt); o.Q[0] += (t[0] - o.Q[0]) * e; o.Q[1] += (t[1] - o.Q[1]) * e;
         if (o.locked) { peel.Q[0] = o.Q[0]; peel.Q[1] = o.Q[1]; return; }
-        if (hyp(o.Q[0] - h.to[0], o.Q[1] - h.to[1]) < (h.first ? 26 : 22)) release(h, o.Q, h.to, clamp((o.sp || 0) / 1600, 0, 1));
+        const end = h.alt || h.to; if (hyp(o.Q[0] - end[0], o.Q[1] - end[1]) < (h.first ? 26 : 22)) release(h, o.Q, end, clamp((o.sp || 0) / 1600, 0, 1));
       }
       function up(p) {
         const o = hold; hold = null; slip[0].to = slip[1].to = 0; lastRub = 0; if (!o || o.slide) return;
         const h = o.h; if (o.locked) { peel.q0 = o.Q.slice(); peel.t = 0; wob.kick(.5); sfx.fx('rub', { vol: .4, deg: 1 }); aw = 0; return; }
         const [ax, ay, L] = AX(h), pw = clamp((o.sp || 0) / 1600, 0, 1), th = clamp((p.vx * ax + p.vy * ay) / 1000, -.3, 1) * .18, u = ((o.Q[0] - h.from[0]) * ax + (o.Q[1] - h.from[1]) * ay) / L + th;
         if (!p.cancelled && h.first && u > .17) { release(h, o.Q, u > .66 ? h.to : [0, 0], pw); return; }
-        if (!p.cancelled && !h.first && u > .36) { release(h, o.Q, h.to, pw); return; }
+        if (!p.cancelled && h.alt && u > .2) { release(h, o.Q, u > .73 ? h.alt : h.to, pw); return; }
+        if (!p.cancelled && !h.first && !h.alt && u > .36) { release(h, o.Q, h.to, pw); return; }
         h.back = { q0: o.Q.slice(), Q: o.Q.slice(), t: 0 }; sfx.noise({ f: 1100, to: 600, q: .8, dur: .16, vol: .05, attack: .03 }); wob.kick(.35);
       }
 
       /* ================= 描く ================= */
       function draw(g, view) {
         wall.d(g);
+        // 紙テープのにじ
+        if (bow > 0) { const C = ['#ff8a8a', '#ffb866', '#ffe07a', '#9edc8c', '#86cdf2', '#c6a4ee'], e = easeOut(bow); for (const pass of [0, 1]) for (let i = 0; i < 6; i++) { const r = 402 - i * 19, a = PI + PI * clamp(e * 1.15 - i * .03, 0, 1); if (a <= PI + .01) continue; g.beginPath(); g.arc(560, 452, r, PI, a); if (!pass) { if (i) continue; g.strokeStyle = 'rgba(130,50,70,.13)'; g.lineWidth = 128; g.beginPath(); g.arc(565, 460, 354, PI, a); g.stroke(); continue; } g.strokeStyle = C[i]; g.lineWidth = 19.5; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.beginPath(); g.arc(560, 452, r + 9, PI, a); g.stroke(); } }
         // 太陽
         const sx = 812 - 62 * smooth(sunY), sy = 262 - 146 * smooth(sunY), sg = smooth((sunY - .45) / .5), hopS = fest ? Math.abs(Math.sin(fest.t * 6.28)) * 8 * clamp(3 - fest.t, 0, 1) : 0; api.glow(g, sx, sy, 230 + 120 * sunY, '#ffd9a0', .45 + .3 * sunY, false);
         if (sg > .01) { const r = 200 * (.6 + .4 * easeBack(sg)); g.save(); g.translate(sx, sy - hopS); g.rotate(T * .12); g.globalAlpha = sg; g.drawImage(rayC, -r * .92, -r * .92, r * 1.84, r * 1.84); g.restore(); }
         g.save(); g.translate(sx, sy - hopS); g.rotate(Math.sin(T * .7) * .05); g.drawImage(sunC, -88, -88, 176, 176); g.restore();
-        // 紙テープのにじ
-        if (bow > 0) { const C = ['#ff8a8a', '#ffb866', '#ffe07a', '#9edc8c', '#86cdf2', '#c6a4ee'], e = easeOut(bow); for (const pass of [0, 1]) for (let i = 0; i < 6; i++) { const r = 402 - i * 19, a = PI + PI * clamp(e * 1.15 - i * .03, 0, 1); if (a <= PI + .01) continue; g.beginPath(); g.arc(683, 452, r, PI, a); if (!pass) { if (i) continue; g.strokeStyle = 'rgba(130,50,70,.13)'; g.lineWidth = 128; g.beginPath(); g.arc(688, 460, 354, PI, a); g.stroke(); continue; } g.strokeStyle = C[i]; g.lineWidth = 19.5; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.beginPath(); g.arc(683, 452, r + 9, PI, a); g.stroke(); } }
         // つるした雲と切り紙
         for (const h of hang) { const a = Math.sin(T * .8 + h.ph) * .035 + h.a.v * .1; g.save(); g.translate(h.x, 24); g.rotate(a); g.strokeStyle = 'rgba(150,100,90,.55)'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, h.y - 40); g.stroke(); if (h.k === 'c') g.drawImage(cloudC[h.i], -110 * h.s, h.y - 24 - 65 * h.s, 220 * h.s, 130 * h.s); else { g.translate(0, h.y - 24); g.rotate(Math.sin(T * .5 + h.ph) * .4); g.scale(Math.cos(T * .6 + h.ph) * .12 + .88, 1); g.drawImage(kiriC[h.i], -46, -46, 92, 92); } g.restore(); }
         if (fest && fest.k === 1 && fest.t < 6) for (let i = 0; i < 11; i++) { const u = fest.t / 5 - (i % 6) * .05 - Math.floor(i / 6) * .1; if (u < 0 || u > 1) continue; g.save(); g.translate(-120 + u * 1620, 210 - Math.sin(u * PI) * 110 + (i % 4) * 34 + Math.sin(T * 2 + i) * 9); g.scale(.62 + (i % 3) * .12, .62 + (i % 3) * .12); g.rotate(-.12 + u * .24); crane(g, PAPERS[(i * 3) % 10].a, .35 + .65 * Math.sin(T * 9 + i * 1.7)); g.restore(); }
@@ -561,20 +568,20 @@
           if (back) { const c = fs[0]; facet(g, { ...c, up: 1 }, ip); } else facet(g, fs[0], ip); g.restore(); return; }
         g.translate(pos.x + slip[0].v, pos.y + slip[1].v); g.rotate(pos.r + wob.v * .03); g.scale(pos.z * (1 + sqz.v * .02), pos.z * (1 + sqz.v * .02));
         const C = []; const n = handles.length;
-        handles.forEach((h, i) => { if (hold && hold.h === h) { C.push({ C: h.from, Q: hold.Q, sel: h.pick, flat: clamp(hyp(hold.Q[0] - h.to[0], hold.Q[1] - h.to[1]) / 110, .3, 1) }); return; } if (anim && anim.src === h) return; if (h.back) { C.push({ C: h.from, Q: h.back.Q, sel: h.pick }); return; }
-          if (mode !== 'ready' || pos.u < .6) return; const w = Math.max(0, Math.sin(TAU * (T / (1.3 * Math.max(2, n)) - i / Math.max(2, n)))), D = (20 + 46 * w * w) * easeOut(aw) * (hold ? .5 : 1), [ax, ay] = AX(h); C.push({ C: h.from, Q: [h.from[0] + ax * D, h.from[1] + ay * D], sel: h.pick }); });
+        handles.forEach((h, i) => { if (hold && hold.h === h) { C.push({ C: h.from, Q: hold.Q, sel: h.pick, flat: clamp(Math.min(...goals(h).map(c => hyp(hold.Q[0] - c[0], hold.Q[1] - c[1]))) / 110, .3, 1) }); return; } if (anim && anim.src === h) return; if (h.back) { C.push({ C: h.from, Q: h.back.Q, sel: h.pick }); return; }
+          if (mode !== 'ready' || pos.u < .6) return; const w = Math.max(0, Math.sin(TAU * (T / (1.3 * Math.max(2, n)) - i / Math.max(2, n)))), D = (22 + (h.first ? 78 : 44) * w * w * w) * easeOut(aw) * (hold ? .5 : 1), [ax, ay] = AX(h); C.push({ C: h.from, Q: [h.from[0] + ax * D, h.from[1] + ay * D], sel: h.pick }); });
         if (peel) C.push({ C: peel.h.from, Q: peel.Q, sel: () => true });
         if (anim) C.push({ C: anim.h.from, Q: anim.Q, sel: anim.src.pick, flat: clamp(hyp(anim.Q[0] - anim.h.to[0], anim.Q[1] - anim.h.to[1]) / 110, .05, 1) });
         // 折りすじ（うっすら）と、行き先の光
         drawPaper(g, fs, ip, C);
-        if (hold && !hold.slide && !hold.locked) { const h = hold.h, pl = .5 + .5 * Math.sin(T * 6); for (const c of h.first ? [[0, 0], h.to] : [h.to]) { const d = hyp(hold.Q[0] - c[0], hold.Q[1] - c[1]), a = clamp(d / 60, 0, 1); g.globalAlpha = a; api.glow(g, c[0], c[1], 46 + 8 * pl, '#fff1b8', .75, false); g.strokeStyle = '#fffaf0'; g.lineWidth = 4; g.beginPath(); g.arc(c[0], c[1], 17 + 5 * pl, 0, TAU); g.stroke(); g.globalAlpha = 1; } }
+        if (hold && !hold.slide && !hold.locked) { const h = hold.h, pl = .5 + .5 * Math.sin(T * 6); for (const c of goals(h)) { const d = hyp(hold.Q[0] - c[0], hold.Q[1] - c[1]), a = clamp(d / 60, 0, 1); g.globalAlpha = a; api.glow(g, c[0], c[1], 46 + 8 * pl, '#fff1b8', .75, false); g.strokeStyle = '#fffaf0'; g.lineWidth = 4; g.beginPath(); g.arc(c[0], c[1], 17 + 5 * pl, 0, TAU); g.stroke(); g.globalAlpha = 1; } }
         if (crease) { const u = crease.a, w = 220 * easeOut(u); g.globalAlpha = (1 - u) * .9; g.strokeStyle = '#fff8dc'; g.lineCap = 'round'; g.lineWidth = 7 * (1 - u) + 1; g.beginPath(); g.moveTo(crease.c[0] - crease.t[0] * w, crease.c[1] - crease.t[1] * w); g.lineTo(crease.c[0] + crease.t[0] * w, crease.c[1] + crease.t[1] * w); g.stroke(); g.globalAlpha = 1; }
         if (mode === 'birth') { const F = FIG[kind]; if (F.eyes.length) { g.translate(F.hc[0], F.hc[1]); faceOn(g, F, { open: clamp(easeBack((mt - .24) / .22), 0, 1.2) * (mt > .24 ? 1 : 0), blink: mt > .5 && mt < .57, lx: 0, ly: 0 }); } }
         g.restore();
       }
       function drawBorn(g) {
-        const b = nb, t = b.t, F = FIG[b.kind], pop = clamp(easeBack(t / .34), 0, 1.15), fade = clamp(1.25 - t, 0, 1), s = b.u ? lerp(1, F.type === 'swim' ? .42 : F.type === 'fly' ? .34 : depth(b.home[1]), smooth(b.u)) : 1;
-        if (fade > 0) { const r = 430 * easeOut(t / .4), P = PAPERS[b.pi]; g.save(); g.translate(CX, CY - 40); g.globalAlpha = fade * .9; api.glow(g, 0, 0, r, '#fff0b8', .9, false); g.rotate(t * .5); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, w = .085; g.fillStyle = i % 3 === 0 ? P.b : i % 3 === 1 ? '#fff6dc' : '#ffd9a0'; g.beginPath(); g.moveTo(Math.cos(a - w) * 90, Math.sin(a - w) * 90); g.lineTo(Math.cos(a - w * .9) * r * (i % 2 ? .86 : 1), Math.sin(a - w * .9) * r * (i % 2 ? .86 : 1)); g.lineTo(Math.cos(a + w * .9) * r * (i % 2 ? .86 : 1), Math.sin(a + w * .9) * r * (i % 2 ? .86 : 1)); g.lineTo(Math.cos(a + w) * 90, Math.sin(a + w) * 90); g.fill(); } g.restore(); }
+        const b = nb, t = b.t, F = FIG[b.kind], pop = clamp(easeBack(t / .34), 0, 1.15), fade = clamp(1.25 - t, 0, 1), s0 = F.type === 'fly' ? lerp(pos.z / F.h[2], 1.5, smooth(t / .4)) : 1, s = b.u ? lerp(F.type === 'fly' ? 1.5 : 1, F.type === 'swim' ? .42 : F.type === 'fly' ? .34 : depth(b.home[1]), smooth(b.u)) : s0;
+        if (fade > 0) { const r = 430 * easeOut(t / .4), P = PAPERS[b.pi]; g.save(); g.translate(CX, CY - 40); g.globalAlpha = fade * .9; api.glow(g, 0, 0, r, '#fff0b8', .9, false); g.rotate(t * .5); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, w = .085; g.fillStyle = i % 3 === 0 ? P.b : i % 3 === 1 ? '#fff6dc' : '#ffd9a0'; g.beginPath(); g.moveTo(Math.cos(a - w) * 24, Math.sin(a - w) * 24); g.lineTo(Math.cos(a - w * .9) * r * (i % 2 ? .86 : 1), Math.sin(a - w * .9) * r * (i % 2 ? .86 : 1)); g.lineTo(Math.cos(a + w * .9) * r * (i % 2 ? .86 : 1), Math.sin(a + w * .9) * r * (i % 2 ? .86 : 1)); g.lineTo(Math.cos(a + w) * 24, Math.sin(a + w) * 24); g.fill(); } g.restore(); }
         if (!b.u) api.shadow(g, b.x, F.type === 'fly' ? b.y + 150 : b.y, 170 * Math.min(1, pop) * (1 - b.z / 200), 30, .34);
         g.save(); g.translate(b.x, b.y - b.z); g.scale(s * (b.u || t > 1.02 ? b.flip : 1), s); fig(g, b.kind, big, { t: T, pop, hk: smooth(t / .3), h0: b.h0, joy: t > .4 ? 1 : 0, sq: b.sq.v * .1, wag: Math.sin(t * 16) * .28, flap: t < .3 ? 1 : .35 + .65 * Math.abs(Math.cos((t - .3) * 9)), spout: t > .4 ? 1 : 0, lx: 0, ly: 0, nod: Math.sin(t * 8) * .04 }); g.restore();
       }
@@ -583,7 +590,7 @@
         if (mode !== 'ready' || pos.u < 1) return null;
         const go = (a, b) => ({ path: [a, [lerp(a[0], b[0], .5), lerp(a[1], b[1], .5)], b], ms: 850 });
         if (!folds) { const k = ORDER.find(q => !seen.includes(q)) || ORDER[total % 8], r = REC[k], c = COR[r.c]; return go(toS(c), toS(r.far ? pt(-c[0] / A, -c[1] / A) : [0, 0])); }
-        const h = handles[0]; return h ? go(toS(h.from), toS(h.to)) : null;
+        const h = handles[0], want = ORDER.find(q => !seen.includes(q)); return h ? go(toS(h.from), toS(h.alt && h.other === want ? h.alt : h.to)) : null;
       }
       return { update, draw, down, move, up, hint, state: () => ({ mode, kind, folds, count, total, paper: pi, hold: !!hold, pets: pets.length, bloom: +bloom.toFixed(3), fest: fest ? fest.k : -1, x: pets.map(p => Math.round(p.x)).slice(0, 4), t: +T.toFixed(1) }) };
     },

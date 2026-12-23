@@ -246,13 +246,13 @@
       function hopBeads(v) { for (const q of beads) { q.vh = Math.max(q.vh, v * range(.65, 1.15) * (q.r > 20 ? .72 : 1)); q.va += (q.a / R) * v * .34 + range(-40, 40); q.vb += range(-40, 60); } }
 
       function stepBeads(dt, lax, lay) {
-        const th = L.th.v, st = Math.sin(th); let load = 0, mass = 0, lr = 0, rr = 0;
+        const th = L.th.v, st = Math.sin(th); const ine = lax * (.46 + .5 * Math.min(1, Math.abs(lax) / 9000)); let load = 0, mass = 0, lr = 0, rr = 0;   // 急に動かすほど、玉はその場に残って縁から飛ぶ
         for (let i = beads.length - 1; i >= 0; i--) {
           const q = beads[i]; q.age += dt; q.w *= Math.exp(-3.2 * dt); q.p += dt * (26 - q.r * .3);
           if (q.h > 0 || q.vh > 0) { q.vh -= 1500 * dt; q.h += q.vh * dt; q.va -= lax * dt * .8; if (q.h <= 0) { q.w = Math.min(.4, .1 + Math.abs(q.vh) / 1500); q.h = 0; q.vh = 0; if (q.r > 12 && rand() < .5) spray(L.x + q.a * cosT(), surfY(q.a, q.b * D / R) - q.r, 2, 170, 4); } }
           else {
             const f = q.a < 0 ? L.fl.v : L.fr.v, sl = st + 2 * f * q.a / (R * R) * 1.2;
-            const small = q.r < 7 ? 1 : 0; q.va += (1500 * sl * (small ? .8 : 1) - lax * .5 - 2.1 * q.a) * dt; q.vb += (-2.6 * (q.b - 26) + lay * .05 + Math.sin(t * 1.1 + q.p * .02) * 10) * dt; const d = Math.exp(-(small ? 1.7 : .85) * dt); q.va *= d; q.vb *= Math.exp(-1.6 * dt);
+            const small = q.r < 7 ? 1 : 0; q.va += (1500 * sl * (small ? .8 : 1) - ine - 2.1 * q.a) * dt; q.vb += (-2.6 * (q.b - 26) + lay * .05 + Math.sin(t * 1.1 + q.p * .02) * 10) * dt; const d = Math.exp(-(small ? 1.7 : .85) * dt); q.va *= d; q.vb *= Math.exp(-1.6 * dt);
           }
           q.a += q.va * dt; q.b += q.vb * dt; const s = q.b * D / R, m = (q.r / 40) ** 3; load += m * q.a / R; mass += m; if (q.a < 0) lr += m * Math.abs(q.a) / R; else rr += m * q.a / R;
           if (Math.abs(q.a) > R * .97 || s > at(FRONT, q.a) + 1 || s < at(BACK, q.a) - 1) shed(q, i);
@@ -313,7 +313,7 @@
             if (cov && !a.arr) { a.dryT += dt; want *= .3; if (a.dryT > .14) rescue(a); } else a.dryT = 0;
             if (!cov && rand() < dt * 7) { splash(a.x + range(-26, 26), a.y - 152, .55); }
           } else if (a.st === 'follow') {
-            const slot = L.x + SLOT[a.ord % 4]; want = Math.abs(slot - a.x) < 7 ? 0 : clamp((slot - a.x) * 5.5, -520, 520); if (a.shake > .3) want *= .1; a.wor = cov ? Math.max(0, a.wor - dt * 5) : Math.min(1, a.wor + dt * 5); a.look = lerp(a.look, clamp((slot - a.x) / 90, -1, 1), .1);
+            const slot = clamp(L.x + SLOT[a.ord % 4], 74 + a.ord * 9, 1130); want = Math.abs(slot - a.x) < 7 ? 0 : clamp((slot - a.x) * 5.5, -520, 520); if (a.shake > .3) want *= .1; a.wor = cov ? Math.max(0, a.wor - dt * 5) : Math.min(1, a.wor + dt * 5); a.look = lerp(a.look, clamp((slot - a.x) / 90, -1, 1), .1);
             if (L.x > HOME && a.x > L.x - 270 && entering <= 0 && a.shake <= 0) { a.st = 'enter'; entering = .5; a.ent = 0; a.ey = a.y; sfx.fx('pop', { vol: .4 }); }
           } else { // enter: 戸口へかけこむ
             want = clamp((DOOR - a.x) * 7, -430, 430); a.wor = 0; a.joy = 1; if (Math.abs(DOOR - a.x) < 26) { a.ent += dt; a.x = lerp(a.x, DOOR, .2); want = 0; if (a.ent > .42) arrive(a); }
@@ -359,13 +359,13 @@
         carry = Math.max(0, carry - dt); if (held) { kx = 430; cx = 36; } else if (carry > 0) { kx = lerp(30, 190, Math.min(1, carry * 2)); cx = lerp(9, 23, Math.min(1, carry * 2)); } else { kx = 26; cx = 8.2; if (phase !== 'sun') L.ty = Math.min(REST, L.ty + 170 * dt); if (called > 0) { called -= dt; kx = 34; cx = 9; } }
         const bobY = idle ? Math.sin(t * 1.25) * 7 : 0, swayX = idle && L.y < REST - 60 ? Math.sin(t * 2.3) * 60 : 0;
         L.vx += clamp((L.tx + swayX - L.x) * kx, -24000, 24000) * dt; L.vy += clamp((L.ty + bobY - L.y) * kx, -16000, 16000) * dt; const e = Math.exp(-cx * dt); L.vx *= e; L.vy *= e; L.x += L.vx * dt; L.y += L.vy * dt;
-        const lax = clamp((L.vx - vx0) / dt, -7000, 7000), lay = clamp((L.vy - vy0) / dt, -7000, 7000);
+        const lax = clamp((L.vx - vx0) / dt, -14000, 14000), lay = clamp((L.vy - vy0) / dt, -7000, 7000);
         L.th.to = clamp(-L.vx * .00030, -.5, .5) + clamp((L.load || 0) * 1.05, -.42, .42) + (idle ? Math.sin(t * .83) * .032 + Math.sin(t * 1.9) * .012 : 0); L.th.step(dt);
         L.fl.kick(-lay * dt * .22 + lax * dt * .05); L.fr.kick(-lay * dt * .22 - lax * dt * .05); for (const s of [L.fl, L.fr]) { s.step(dt); s.v = clamp(s.v, -70, 96); } L.pit.kick(-lay * dt * .0010); L.pit.step(dt); L.pit.v = clamp(L.pit.v, .62, 1.4); L.hop.step(dt); L.hop.v = clamp(L.hop.v, -230, 90);
         if (lay > 1500) for (const q of beads) if (!q.h && !q.vh) q.vh = (lay - 1500) * dt * 2.2;
         L.shine = Math.max(0, L.shine - dt * .12); stepBeads(dt, lax, lay);
         // ぽろは柄をにぎって走る。高く上げると、ぶらんとぶら下がる
-        poro.joy = Math.max(phase === 'sun' ? .95 : .5, poro.joy - dt * .5); const j = Math.min(1, poro.joy), [hx, hy] = hand(j); poro.sw.kick(-lax * dt / 300); poro.sw.step(dt); poro.sw.v = clamp(poro.sw.v, -.9, .9); poro.sq.step(dt);
+        poro.joy = Math.max(phase === 'sun' ? .95 : .5, poro.joy - dt * .5); const j = Math.min(1, poro.joy), [hx, hy] = hand(j); poro.sw.kick(-clamp(lax, -7000, 7000) * dt / 300); poro.sw.step(dt); poro.sw.v = clamp(poro.sw.v, -.9, .9); poro.sq.step(dt);
         const px = L.x + Math.sin(poro.sw.v) * STEM - hx, py = L.y + L.hop.v + Math.cos(poro.sw.v) * STEM - hy, was = poro.up; poro.up = py < GY - 4; const v0 = poro.x;
         if (poro.up) { poro.x = lerp(poro.x, px, .35); poro.y = lerp(poro.y, py, .5); poro.air = Math.min(1, (poro.air || 0) + dt * 4); if (!was) { sfx.fx('whoosh', { vol: .22, deg: 2 }); poro.joy = Math.max(poro.joy, 1); } }
         else { poro.x += clamp(L.x - hx - poro.x, -620 * dt, 620 * dt) * .9; poro.y = lerp(poro.y, GY + 6, .5); if (was && poro.air > .4) { poro.sq.kick(5); splash(poro.x, GY + 8, 1.4); spray(poro.x, GY, 6, 200, 5); sfx.fx('thud', { vol: .3 }); } poro.air = 0; }
@@ -398,7 +398,7 @@
         if (!done) for (const d of drums) if (Math.abs(x - d.x) < d.r + 14 && y > d.y - 60 && y < d.y + 60) { hitDrum(d, { r: 11, x, y, hits: 0, vx: 0, vy: 0 }); fall(x, d.y - 10, (d.i < 2 ? 1 : 1.4) * 130, -560, 10, true, 'bounce'); done = true; break; }
         if (!done) for (const p of plants) { const h = head(p); if (Math.hypot(x - h.x, y - h.y) < 68) { hitPlant(p, 8); sfx.note('musicbox', p.i, { vol: .1 }); for (let i = 0; i < 3; i++) fall(h.x + range(-20, 20), h.y, range(-60, 60), -120, range(4, 6), p.front, 'bounce'); done = true; break; } }
         if (!done && Math.hypot((x - POND.x) / (POND.rx + 20), (y - POND.y + 30) / 90) < 1) { plop(x, clamp(y, POND.y - 26, POND.y + 30), 14); done = true; }
-        if (!done && x > DOOR - 90 && x < DOOR + 110 && y > 660 && y < 900) { doorGlow.kick(8); sfx.note('bell', 5, { vol: .1 }); sfx.note('bell', 2, { vol: .1, delay: .12 }); done = true; }
+        if (!done && x > DOOR - 90 && x < DOOR + 110 && y > 660 && y < 900) { doorGlow.kick(8); if (friends.some(a => a.st === 'follow')) { L.tx = 1010; L.ty = REST; called = 2; } sfx.note('bell', 5, { vol: .1 }); sfx.note('bell', 2, { vol: .1, delay: .12 }); done = true; }
         let shaken = false; for (const b of bushes) if (Math.hypot(x - b.x, (y - b.y + 40) * 1.2) < 190) { b.sh.kick((x < b.x ? 1 : -1) * 2.2); shaken = true; }
         for (const d of dew) if (Math.hypot(d.x - x, d.y - y) < 130 && !d.off) { d.lit = Math.max(d.lit, .7); shaken = true; }
         if (y < 500 || shaken) for (let i = 0; i < 4; i++) fall(x + range(-60, 60), y + range(-20, 20), range(-30, 30), range(-40, 60), range(4, 7), rand() < .6, 'bounce');
@@ -409,7 +409,7 @@
       const nearStem = (x, y) => Math.abs(x - L.x) < 120 && y > L.y && y < GY + 30;
 
       /* ================= 描く ================= */
-      const drawBead = (g, c, x, y, r, sx = 1, sy = 1, rot = 0) => { const z = r / 44; g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(sx * z, sy * z); g.drawImage(c, -64, -58, 128, 128); g.restore(); };
+      const drawBead = (g, c, x, y, r, sx = 1, sy = 1, rot = 0) => { const z = r / 44; if (!rot) { g.drawImage(c, x - 64 * sx * z, y - 58 * sy * z, 128 * sx * z, 128 * sy * z); return; } g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(sx * z, sy * z); g.drawImage(c, -64, -58, 128, 128); g.restore(); };
       function drawLeaf(g) {
         g.save(); g.translate(L.x, L.y + L.hop.v); g.rotate(L.th.v); const n = 26, X = R * 1.03, w = X * 2 / n, p = L.pit.v;
         for (let i = 0; i < n; i++) { const x0 = -X + i * w, y0 = bend(x0), y1 = bend(x0 + w); g.save(); g.transform(1, (y1 - y0) / w, 0, 1, x0, y0); g.drawImage(leafC, (300 + x0) * LS, 0, (w + 1.2) * LS, 270 * LS, 0, -116 * p, w + 1.2, 270 * p); g.restore(); }
@@ -447,7 +447,7 @@
         const q = g.createRadialGradient(-r * .3, -8 + sq * 20, 3, 0, sq * 14, r * .86); q.addColorStop(0, '#f1ffc0'); q.addColorStop(.6, '#a5e276'); q.addColorStop(1, '#5fb954'); g.fillStyle = q; g.beginPath(); g.ellipse(0, 1 + Math.max(0, sq * 8), r * .82, r * .29, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,255,230,.5)'; g.lineWidth = 2; for (const z of [.28, .55]) { g.beginPath(); g.ellipse(0, 1 + sq * 14 * (1 - z), r * .82 * z, r * .29 * z, 0, 0, TAU); g.stroke(); } g.restore(); if (d.gl > 0) k.glow(g, d.x, y, r * 1.5, k.tone(d.c, .4), d.gl * .6);
       }
       function drawLamp(g, l, i) {
-        g.save(); g.translate(l.x, l.y); g.rotate(l.sw.v * .3 + Math.sin(t * 1.3 + i) * .05); g.strokeStyle = '#6b4a35'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -4); g.lineTo(0, 22); g.stroke(); const on = Math.max(l.on * (.86 + Math.sin(t * 3 + i * 2) * .1), l.tap || 0); if (on > .02) k.glow(g, 0, 46, 92, l.c, on * .8);
+        g.save(); g.translate(l.x, l.y); g.rotate(l.sw.v * .3 + Math.sin(t * 1.3 + i) * .05); g.strokeStyle = '#6b4a35'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -4); g.lineTo(0, 22); g.stroke(); const on = Math.max((mood().tint === 'night' && rewards ? sun : 0) * .9, l.on * (.86 + Math.sin(t * 3 + i * 2) * .1), l.tap || 0); if (on > .02) k.glow(g, 0, 46, 92, l.c, on * .8);
         const col = on > .3 ? l.c : k.mix(l.c, '#f4ead6', .55), c = g.createRadialGradient(-7, 38, 3, 0, 46, 32); c.addColorStop(0, on > .3 ? '#fffbe0' : k.tone(col, .6)); c.addColorStop(.6, col); c.addColorStop(1, k.tone(col, -.24)); g.fillStyle = c; g.beginPath(); g.ellipse(0, 46, 25, 27, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(120,70,50,.22)'; g.lineWidth = 1.6; for (const w of [8, 17]) { g.beginPath(); g.ellipse(0, 46, w, 27, 0, 0, TAU); g.stroke(); } g.fillStyle = '#8a5a3c'; k.rr(g, -12, 18, 24, 8, 3); g.fill(); k.rr(g, -9, 69, 18, 7, 3); g.fill(); g.restore();
       }
       function drawWindow(g, w, i) {
@@ -486,7 +486,7 @@
           if (phase === 'sun' && held && tick % 5 === 0 && Math.abs(L.vx) + Math.abs(L.vy) > 150) launch(1, L.x - 180, L.x + 180, L.y - 10, 420);
         },
         draw(g, view) {
-          g.drawImage(dry, B.x, B.y, B.w, B.h); if (sun > .01) { g.globalAlpha = sun; g.drawImage(lit, B.x, B.y, B.w, B.h); g.globalAlpha = 1; const M = mood(); if (rewards && M.tint) { g.save(); if (M.tint === 'night') { const c = g.createLinearGradient(0, 0, 0, 900); c.addColorStop(0, 'rgba(38,52,150,.66)'); c.addColorStop(.45, 'rgba(48,104,176,.44)'); c.addColorStop(1, 'rgba(40,130,160,.06)'); g.globalAlpha = sun; g.fillStyle = c; } else { g.globalCompositeOperation = 'multiply'; g.globalAlpha = sun * .85; g.fillStyle = M.tint; } g.fillRect(view.x, view.y, view.w, view.h); g.restore(); } } drawRays(g, sun, true);
+          g.drawImage(dry, B.x, B.y, B.w, B.h); if (sun > .01) { g.globalAlpha = sun; g.drawImage(lit, B.x, B.y, B.w, B.h); g.globalAlpha = 1; const M = mood(); if (rewards && M.tint) { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = sun * .86; if (M.tint === 'night') { const c = g.createLinearGradient(860, 0, 1180, 60); c.addColorStop(0, '#5fbdf0'); c.addColorStop(1, '#a78df6'); g.fillStyle = c; } else g.fillStyle = M.tint; g.fillRect(view.x, view.y, view.w, view.h); g.restore(); if (M.tint === 'night') { k.shadow(g, 640, 872, 900, 74, sun * .62, '#ffb765'); k.glow(g, DOOR, 800, 260, '#ffb14e', sun * .7); } } } drawRays(g, sun, true);
           // 雲（ごほうびで左右に分かれる）
           for (const [x, y, s, d] of [[300, -6, .9, -1], [800, -18, .8, 1], [40, 26, 1.05, -1], [600, 18, 1.0, 1], [-200, 6, .9, -1]]) { const q = Math.sin(t * .12 + x) * 16 + d * sun * (420 + Math.abs(x - 560) * .3), w = 560 * s; g.globalAlpha = .92 * (1 - sun * .75); g.drawImage(cloudC, x + q - w / 2, y - 120 * s - sun * 60, w, 240 * s); } g.globalAlpha = 1;
           for (const p of puffs) { if (p.t < 0) continue; const u = p.t / 3.4, x = p.x - u * 60 + Math.sin(u * 5 + p.s * 9) * 12, y = p.y - u * 150, r = (10 + u * 34) * p.s; g.globalAlpha = Math.min(1, p.t * 4) * (1 - u) * .62; g.fillStyle = p.h ? '#fff0f4' : '#ffffff'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.arc(x + r * .7, y + r * .3, r * .62, 0, TAU); g.fill(); } g.globalAlpha = 1;
