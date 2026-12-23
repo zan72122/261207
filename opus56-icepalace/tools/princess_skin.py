@@ -290,26 +290,27 @@ def lashes(s,upper):
     # 縁のきわの細い影の線（アイライン）
     rI=np.array([i for _,i in rim]); m_=44; tt=np.linspace(0,1,m_); src=np.linspace(0,1,len(R)); C_=np.column_stack([np.interp(tt,src,R[:,k]) for k in range(3)])
     for _ in range(2): C_[1:-1]=(C_[:-2]+C_[1:-1]*2+C_[2:])/4
-    o_=(C_-c)/np.linalg.norm(C_-c,axis=1,keepdims=True); addv(C_+o_*.0015*r,r*np.interp(tt,[0,.12,.5,.88,1],[.002,.012,.024,.020,.001] if upper else [.001,.002,.003,.006,.002]),rI[np.round(tt*(len(rI)-1)).astype(int)],0)
+    o_=(C_-c)/np.linalg.norm(C_-c,axis=1,keepdims=True); addv(C_+o_*.0015*r,r*np.interp(tt,[0,.12,.5,.88,1],[.002,.012,.024,.020,.001] if upper else [.0005,.001,.0016,.0035,.001]),rI[np.round(tt*(len(rI)-1)).astype(int)],0 if upper else .3)
     # まばたき: まつげは根元をまぶたの縁につけたまま、眼球の中心のまわりに縁と一緒に回す（高さだけ縮めると目尻で団子になる）
     MB=np.array([morphs['blink'][i] for i in rI])
     for _ in range(6): MB[1:-1]=(MB[:-2]+MB[1:-1]*2+MB[2:])/4
     def spin(V,p,a):
         mb=np.array([interp(a,A,MB[:,k]) for k in range(3)]); e0=np.arctan2(p[1]-c[1],p[2]-c[2]); e1=np.arctan2(p[1]+mb[1]-c[1],p[2]+mb[2]-c[2]); th=e0-e1; rl=V-p; cs,sn=np.cos(th*.92),np.sin(th*.92)
         return np.column_stack([rl[:,0],rl[:,1]*cs-rl[:,2]*sn,rl[:,1]*sn+rl[:,2]*cs])-rl
-    n=96 if upper else 30
+    n=104 if upper else 34; cl=[] # 3〜5本ずつ毛先が寄った小さな束に分ける（等間隔に真上へ並ぶと、くしの歯に見える）
+    while len(cl)<n+6: m=int(rng.integers(3,6)); g_=rng.normal(0,.10); w_=rng.uniform(.82,1.10); cl+=[(q-(m-1)/2,m,g_,w_) for q in range(m)]
     for j in range(n):
-        t=(j+.5)/n; a=A[0]+(A[-1]-A[0])*t+rng.normal(0,.014 if upper else .02); p=np.array([interp(a,A,R[:,k]) for k in range(3)]); i=rim[int(np.argmin(np.abs(A-a)))][1]
-        out=(p-c)/np.linalg.norm(p-c); side=np.array([np.sign(c[0]),0,0]); fan=(t-.40)*1.65+rng.normal(0,.17)
-        ln=r*((.20+.20*np.sin(np.pi*min(1,t*.62+.22))*(.52+.46*t)) if upper else .070+.045*t)*rng.uniform(.62,1.10)*(smooth(t/.22)*.62+.38)*(1-.45*smooth((t-.90)/.10))*(1 if upper else smooth((t-.18)/.25)); uy=1 if upper else -1
+        q_,m__,g_,w_=cl[j]; t=(j+.5)/n; a=A[0]+(A[-1]-A[0])*t+rng.normal(0,.014 if upper else .02); p=np.array([interp(a,A,R[:,k]) for k in range(3)]); i=rim[int(np.argmin(np.abs(A-a)))][1]
+        out=(p-c)/np.linalg.norm(p-c); side=np.array([np.sign(c[0]),0,0]); fan=(t-.27)*1.75+g_+rng.normal(0,.05)
+        ln=r*((.20+.20*np.sin(np.pi*min(1,t*.62+.22))*(.52+.46*t)) if upper else .070+.045*t)*w_*(1-.34*abs(q_)/(m__/2)*rng.uniform(.5,1.))*rng.uniform(.88,1.06)*(smooth(t/.22)*.62+.38)*(1-.45*smooth((t-.90)/.10))*(1 if upper else smooth((t-.18)/.25)); uy=1 if upper else -1
         if ln<r*.02: continue
-        clump=.5*np.sin(j*2.1)*(.35 if upper else .2); s_=np.linspace(0,1,7)[:,None]; up2=np.array([0,uy,0]); fwd=np.array([0,0,1.])
+        dt_=q_*(A[-1]-A[0])/n*r*(1.05 if upper else .7)/ln; clump=-dt_*1.0; s_=np.linspace(0,1,7)[:,None]; up2=np.array([0,uy,0]); fwd=np.array([0,0,1.])
         d0=fwd*(.98 if upper else .62)+out*.55+side*fan*.50+up2*(-.10 if upper else .18); d0/=np.linalg.norm(d0)
-        path=p+out*.0010+d0*ln*s_*(1-.36*s_**2)+up2*ln*((.60+rng.normal(0,.05)) if upper else .42)*s_**2.3+side*(fan*.30+clump*.12)*ln*s_**2
-        path+=rng.normal(0,.0022,3)*s_**2; rad=(.0024 if upper else .0011)*rng.uniform(.65,1.1)*(1-np.linspace(0,1,7)**1.25*.90)
+        path=p+out*.0010+d0*ln*s_*(1-.36*s_**2)+up2*ln*((.54+rng.normal(0,.04)) if upper else .42)*s_**2.3+side*(fan*.52+clump)*ln*s_**1.8
+        path+=rng.normal(0,.0014,3)*s_**2; rad=(.0024 if upper else .0011)*rng.uniform(.65,1.1)*(1-np.linspace(0,1,7)**1.25*.90)
         rel=path-path[0]; bl=np.zeros((7,3))
         if upper: bl=spin(path,p,a)
-        add(path,rad,{k:morphs[k][i] for k in morphs},0,4,bl)
+        add(path,rad,{k:morphs[k][i] for k in morphs},0 if upper else .3,4,bl)
 for s in 'lr': lashes(s,True); lashes(s,False)
 nl=nv
 # --- 眉（毛流れのある1本ずつの立体毛。遠い側の眉が回り込んで見えるよう面に沿わせる）

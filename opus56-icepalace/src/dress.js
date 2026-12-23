@@ -6,7 +6,7 @@ import { O } from './color.js';
 const FAB = /* glsl */`
 const vec3 F_ROSE=${O(.735, .115, 5)},F_PINK=${O(.830, .078, 6)},F_PALE=${O(.905, .042, 15)},F_LILAC=${O(.835, .062, 335)},F_GOLD=${O(.775, .128, 72)},F_LEAF=${O(.62, .078, 134)},F_CREAM=${O(.93, .035, 75)};
 // サテン: 回り込む拡散＋糸方向に伸びた二つの艶＋斜めで白む毛羽。tr=裏からの透け
-uniform vec4 uHnd[8];/* 手が布に触れる所の影: 掌・指の付け根・指先を小さな球に見立てる */float handAO(vec3 p,vec3 n){float o=1.;for(int i=0;i<8;i++){vec3 d=uHnd[i].xyz-p-vec3(0.,.014,0.);/* 光は上から来るので、影は手の少し下へ落ちる */float l2=dot(d,d),r2=uHnd[i].w*uHnd[i].w;if(l2>r2*18.)continue;float l=sqrt(l2);o*=1.-.66*pow(r2/max(l2,r2),1.05)*smoothstep(18.,6.,l2/r2)*sat(dot(n,d)/l*.7+.55);}return mix(.50,1.,o);/* 指が重なる所でも、布の色が残る薄い陰まで（濃くすると、しみに見える） */}
+uniform vec4 uHnd[8];/* 手が布に触れる所の影: 掌・指の付け根・指先を小さな球に見立てる */float handAO(vec3 p,vec3 n){float o=1.;for(int i=0;i<8;i++){vec3 d=uHnd[i].xyz-p-vec3(0.,.014,0.);/* 光は上から来るので、影は手の少し下へ落ちる */float l2=dot(d,d),r2=uHnd[i].w*uHnd[i].w*1.9;if(l2>r2*18.)continue;float l=sqrt(l2);o*=1.-.86*pow(r2/max(l2,r2),.92)*smoothstep(18.,6.,l2/r2)*sat(dot(n,d)/l*.7+.55);}return mix(.40,1.,o);/* 指が重なる所でも、布の色が残る薄い陰まで（濃くすると、しみに見える） */}
 vec3 fabric(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 T,vec3 alb,float ao,float gloss,float tr){float hk=handAO(p,gn);ao*=hk;vec3 sl=sunLight(p+gn*.006,8.)*mix(.55,1.,hk);float nl=dot(n,uSun);vec3 E=irr(p,n);E=mix(E,lum(E)*vec3(1.09,.985,.95),.38);/* 陰の布が灰紫に濁らないよう、照り返しのあたたかさを残す */
  vec3 aoc=pow(vec3(max(ao,.03)),vec3(.72,1.02,.92)); // 谷は布どうしの照り返しで赤紫に沈む
  vec3 c=alb*(E*aoc+sl*(sat(nl*.88+.12)*.92*mix(.6,1.,ao)));
@@ -15,7 +15,7 @@ vec3 fabric(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 T,vec3 alb,float ao,float gloss,fl
  float a1=exp(-sq(th/.34))*pow(nh,14.),a2=exp(-sq(th/.13))*pow(nh,60.);float F=.045+.5*pow(1.-nv,5.);
  c+=sl*sat(nl*1.3+.05)*(a1*.35*alb*1.6+a2*.32)*gloss;
  vec3 r=reflect(-v,normalize(n+B*dot(v,B)*.35));c+=(envR(p,r,.46)*.65+envR(p,r,.25)*.35)*F*gloss*ao*1.5*mix(vec3(1.),alb*1.3,.35);
- c+=irr(p,v)*mix(alb,vec3(lum(alb)),.3)*pow(1.-nv,3.)*.30*ao+backWin(p,n,v)*mix(alb,vec3(lum(alb)),.3)*1.45*ao;return c;}
+ c+=irr(p,v)*mix(alb,vec3(lum(alb)),.3)*pow(1.-nv,3.)*.30*ao+backWin(p,n,v)*mix(alb,vec3(lum(alb)),.3)*1.45*ao;c*=mix(vec3(.70,.56,.62),vec3(1.),sat((hk-.4)/.6));return c;}
 float weave(vec2 q){return (sin(q.x)*sin(q.y))*.5+.5;}
 vec3 sparkle(vec3 p,vec3 n,vec3 v,vec3 sl,vec3 E,float dist){float s=0.;vec3 q=p*170.;vec3 c=floor(q),f=fract(q)-.5;vec3 h=hash33(c);if(h.x<.86)return vec3(0.);vec3 m=normalize(n+(hash33(c+3.)-.5)*1.3);float d=max(dot(m,normalize(v+uSun)),0.),d2=max(dot(m,normalize(v+vec3(.2,.9,.5))),0.);float r=smoothstep(.40,.05,length(f-(h-.5)*.5));return (sl*pow(d,160.)*26.+E*pow(d2,120.)*9.)*r*smoothstep(7.,1.8,dist);}
 `;
