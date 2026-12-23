@@ -5,7 +5,7 @@ OK = lambda l, c, h: f'oklch({l} {c} {h})'
 def score(r):
     p = f'pdca/{r}/review.md'
     if not os.path.exists(p): return ''
-    m = re.search(r'総合\s*\*\*\s*(\d+)', open(p).read()); return m.group(1) if m else ''
+    t = open(p).read(); m = re.search(r'総合\s*\*\*\s*(\d+)|\*\*\s*(\d+)\s*点?\s*/\s*100|総合[^\n]{0,12}?(\d+)\s*(?:点|/|\*)', t); return next((g for g in m.groups() if g), '') if m else ''
 pairs = [('広間の光・壁・氷のブロック', 'benchmark_hall.jpg', '01_start.jpg'), ('広間：雪どけの後', 'benchmark_hall.jpg', '10_100s.jpg'), ('ユニコーンの彫刻（触れる前は雪、触れると氷）', 'benchmark_unicorn.jpg', '12_unicorn.jpg'), ('ユニコーンの彫刻：溶けはじめ', 'benchmark_unicorn.jpg', '02_melting.jpg'), ('氷の質感', 'benchmark_unicorn.jpg', '08_swan_melt.jpg')]
 names = {'01_start': '開始画面', '02_melting': '溶けはじめ', '03_island': '花畑の島', '04_flowers_close': '花の寄り', '05_greet': '挨拶', '06_face_34': '顔・斜め', '07_face_front': '顔・正面', '08_swan_melt': '白鳥', '09_60s': '60秒後', '10_100s': '100秒後', '11_pool': '池', '12_unicorn': 'ユニコーン', '13_tree': '桜', '14_walk_strip': '歩きの連続コマ', '15_melt_strip': '溶けの連続コマ'}
 def fig(src, cap): return f'<figure><a href="{src}"><img loading="lazy" src="{src}" alt="{html.escape(cap)}"></a><figcaption>{html.escape(cap)}</figcaption></figure>'
