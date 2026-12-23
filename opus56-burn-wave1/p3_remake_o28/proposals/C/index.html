@@ -397,13 +397,13 @@ void main(){vec4 f=uIVP*vec4(vU*2.-1.,1.,1.);vec3 ro=uEye,rd=normalize(f.xyz/f.w
     float t=-b-h,te=-b+h;vec4 Q=uQ[c];float op=uR[c].z,wr=uW[c].y,dry=smoothstep(.12,1.,1.-uW[c].x);vec3 C1=vec3(0.);float T1=1.;
     vec3 lit=(vec3(1.13,.84,.80)*Q.x+vec3(.34,.50,.92)*Q.y+vec3(.84,1.0,1.16)*Q.z);
     vec3 shd=(vec3(.90,.46,.58)*Q.x+vec3(.07,.15,.50)*Q.y+vec3(.32,.66,1.06)*Q.z);
-    lit=mix(lit,vec3(1.20,1.16,1.10),dry*.9);shd=mix(shd,vec3(1.02,1.0,1.14),dry*.85);
+    lit=mix(lit,vec3(1.46,1.42,1.38),dry*.9);shd=mix(shd,vec3(1.18,1.18,1.32),dry*.85);
     float amp=.95*Q.x+.8*Q.y+1.15*Q.z,fr=.23*Q.x+.17*Q.y+.36*Q.z;amp*=1.-.32*wr;float sp=Q.w,z=max(.42,uW[c].w/1.45);t+=jt*.12*z;
     for(int i=0;i<40;i++){if(t>te||T1<.02)break;vec3 p=ro+rd*t;float d=mapC(c,p);
       if(d>.34*z){t+=d*.75;continue;}
       d/=z;vec3 np=wring(c,p)/z;float n=texture(uN3,np*fr+vec3(0.,uTime*.006,uTime*.009)+Q.x*.3).r;float n2=texture(uN3,np*fr*2.9+.4).r;
       float fold=wr>.03?sin(atan(np.z,np.x)*3.+np.y*1.8):0.;
-      float dd=d+(n*.7+n2*.32-.5)*amp*.62+.02-fold*wr*.075;float de=clamp(-dd*(6.5+Q.y*2.+dry*2.),0.,1.);
+      float dd=d+(n*.7+n2*.32-.5)*amp*.62+.02-fold*wr*.075;float de=clamp(-dd*(6.5+Q.y*2.+dry*7.),0.,1.);
       if(de>.004){float ld=mapC(c,p+L*.62*z)/z;float li=clamp((ld-d)/.62*.55+.5,0.,1.);li*=li*(3.-2.*li);
         float hh=clamp((p.y-uB[c].y)/(uB[c].w*.55)*.5+.5,0.,1.);float cav=clamp(1.-smoothstep(.0,.5,-d)*.25,0.,1.);float crease=mix(1.,.68+.5*smoothstep(.75,.25,n),.75)*(1.-wr*.24*smoothstep(.1,-.9,fold));
         vec3 a=shd*(uAmb*.86+.12*uHor);vec3 s=lit*(uLC*.52+uAmb*.42);vec3 cc=mix(a,s,clamp(li*.8+hh*.28-.06,0.,1.))*crease*cav;
@@ -892,10 +892,12 @@ function paint(c,g,dt){const a=c.aim,L=g.last||(g.last={x:a.x,z:a.z}),dx=a.x-L.x
   if(d>st&&g.mt!==undefined&&abs(dz)>2.2*abs(dx)&&g.mt<1){L.x=a.x;L.z=a.z}else if(d>st){const m=min(9,floor(d/st)),nx=-dz/d,nz=dx/d;for(let i=1;i<=m;i++){const t=i/m;for(const s of[-1,1]){const o=s*rnd(.12,.7);const f=plant(L.x+dx*t+nx*o,L.z+dz*t+nz*o,kindF(c),T+rnd(.08),{tmp:g.demo});if(f)c.fl.push(f)}}
     L.x=a.x;L.z=a.z;g.len+=d;g.nn++;if(g.nn%2===0)snd.note(g.nn>>1);for(const t of trees)if(t.s>.1&&hyp(t.x-a.x,t.z-a.z)<1)t.sh=max(t.sh,.6)}
   if(c.still>.3){g.rT-=dt;if(g.rT<0){g.rT=.42;ringBed(c);if(Math.random()<.5)ring(a.x,a.z,.8)}}}
-function grabC(c,id,px,py,demo){const[sx,sy]=project(c.x,c.y,c.z);const g={c,id,px,py,x:px,y:py,ox:sx-px,oy:sy-py,sx:px,sy:py,hold:0,trav:0,spd:0,len:0,nn:0,rT:.5,extra:0,mv:0,demo:demo?1:0,last:null};c.grab=g;c.still=0;c.npc=0;const A=aimAt(px,py);c.aim={x:A.x,z:A.z};press(c);return g}
+function grabC(c,id,px,py,demo){const[sx,sy]=project(c.x,c.y,c.z);const g={c,id,px,py,x:px,y:py,ox:sx-px,oy:sy-py,sx:px,sy:py,hold:0,trav:0,spd:0,len:0,nn:0,rT:.5,extra:0,mv:0,cx:c.x,cy:c.y,demo:demo?1:0,last:null};c.grab=g;c.still=0;c.npc=0;const A=aimAt(px,py);c.aim={x:A.x,z:A.z};press(c);return g}
 function movG(g,x,y){g.trav+=hyp(x-g.px,y-g.py);g.px=x;g.py=y;g.mv=max(g.mv,hyp(x-g.sx,y-g.sy))}
 /* はなす：軽くなった雲が ふわっと空へはねる */
 function release(c,g){if(c.grab!==g)return;c.grab=null;c.sqT=max(0,.56-g.hold);c.relT=time;c.lastT=time;c.vx=clamp(c.vx*.12,-.9,.9);if(!g.demo)done.squeeze++;
+  // となりの雲の上で はなしたら、ひと呼吸おいて合体（通りすぎただけ・こすっただけでは くっつかない）
+  if(!c.dry&&c.ride<.35&&g.mv>46)for(const b of clouds){if(b===c||b.grab||b.leave||b.alpha<.6)continue;const d=hyp(b.x-c.x,(b.y-c.y)*.6);if(d<(cloudR(c.cap)+b.R)*.5&&hyp(b.x-g.cx,(b.y-g.cy)*.6)-d>1.2){c.join={b,t:.25};break}}
   if(!c.dry&&c.wat-c.out<.1){c.out=0;finale(c)}else{openFl(c,0);if(g.hold>.45||g.len>1){snd.puff(1-c.wat);c.vy+=2.2;for(let i=0;i<9;i++){const t=rnd(TAU);part(8,c.x+cos(t)*c.R*.8,c.y+sin(t)*c.R*.4,c.z+.8,cos(t)*rnd(1,2.6),rnd(.5,2.6),rnd(.4),rnd(.05,.09),c.q[0]>.5?[1,.75,.85]:[.75,.92,1.08],1,.6)}}}}
 /* しぼりきり：さいごのぎゅっ → ぽんっ */
 function finale(c){if(c.dry)return;c.dry=1;c.rf=1;c.fin=.26;c.wat=0;c.out=0;c.wx=.5;c.sqT=.26;c.n=0;snd.last()}
@@ -953,8 +955,9 @@ function simClouds(dt){
     setM(c);
     // ふだんのこぼれ（ほんのすこし）
     c.idleE-=dt;if(c.idleE<0){c.idleE=rnd(.5,1.2);if(!g&&!c.dry)drop(c,1)}}
+  for(const a of clouds)if(a.join){const J=a.join;J.t-=dt;if(a.grab||J.b.grab||a.dry&&a.fin||!clouds.includes(J.b)){a.join=null;continue}if(J.t<=0){a.join=null;mergeC(a,J.b);return simSpawn(dt)}}
   // くっつく：空の上へ運んで、重ねてすこし待った時だけ
-  for(const a of clouds){const g=a.grab;if(!g||a.leave)continue;for(const b of clouds){if(b===a||b.grab||b.leave||b.alpha<.6)continue;const near=hyp(b.x-a.x,(b.y-a.y)*.6)<(cloudR(a.cap)+b.R)*.8&&a.ride<.5&&g.mv>46&&g.spd<330;a.mt[b.id]=near?(a.mt[b.id]||0)+dt:0;if(near&&a.mt[b.id]>.25){mergeC(a,b);return simSpawn(dt)}}}
+  for(const a of clouds){const g=a.grab;if(!g||a.leave)continue;for(const b of clouds){if(b===a||b.grab||b.leave||b.alpha<.6)continue;const near=hyp(b.x-a.x,(b.y-a.y)*.6)<(cloudR(a.cap)+b.R)*.8&&a.ride<.35&&g.mv>46&&g.spd<190;a.mt[b.id]=near?(a.mt[b.id]||0)+dt:0;if(near&&a.mt[b.id]>.25){mergeC(a,b);return simSpawn(dt)}}}
   simSpawn(dt)}
 function suckUp(c){const wet=Math.random()<.55;let x,z;if(wet){const a=rnd(TAU),r=sqrt(rnd());x=POND[0]+cos(a)*r*POND[2]*.8;z=POND[1]+sin(a)*r*POND[3]*.8}else{const p=RIV[floor(rnd(5,RIV.length-3))];x=p[0]+rnd(-.4,.4);z=p[1]+rnd(-.3,.3)}
   const col=c.q[1]>=max(c.q[0],c.q[2])?[.45,.78,1.12]:c.q[2]>c.q[0]?[.92,.97,1.05]:pick(PC);if(pt.length>PM-300)return;pt.push({k:10,x,y:.1,z,vx:0,vy:0,vz:0,s:rnd(.075,.14),c:col,a:1,life:1.05,l0:1.05,t:0,r:rnd(TAU),r2:0,vr:0,tw:0,land:0,ph:rnd(TAU),cl:c,sx:x,sz:z});if(Math.random()<.3)ring(x,z,.35)}
@@ -1247,7 +1250,7 @@ function fillInst(){iTR.n=iTP.n=0;for(const t of trees)if(t.s>.02){(t.p?iTP:iTR)
     if(q===0)iPA.put(p.x,p.y,p.z,p.s,p.vx,p.vy,p.vz,min(.97,p.t*4.5),...p.c,a);else iPA.put(p.x,p.y,p.z,p.s*(q===6||!p.land?1:min(1,p.t*4+.3)),p.r,p.r2,0,q,...p.c,a)}iPA.up()}
 function cloudUniforms(){const n=min(9,clouds.length),b=new Float32Array(36),s=new Float32Array(36),q=new Float32Array(36),r=new Float32Array(36),v=new Float32Array(36),pf=new Float32Array(504);let k=0;const cs=clouds.slice().sort((a,b)=>b.z-a.z);
   for(let i=0;i<n;i++){const c=cs[i],o=i*4,w=c.w,sx=(1+c.sq*.42)*(1-.10*w),sz=(1+c.sq*.25)*(1-.04*w),sy=(1-c.sq*.48)*(1+.03*w),st0=k;let mr=0,pi=0;for(const p of c.p){if(k>=126)break;const[X,Y,Z,rr]=wrung(c,p,pi++);pf.set([X,Y,Z,rr],k*4);k++;mr=max(mr,hyp(X*sx,Y*sy,Z*sz)+rr*max(sx,sy))}
-    b.set([c.x,c.y,c.z,mr+.62],o);s.set([sx,sy,sz,c.tw*.75/c.R],o);q.set([...c.q,c.sp],o);r.set([st0,k,c.alpha*(1-.10*c.ride),clamp(w)*.40],o);v.set([clamp(c.wat),clamp(w),.30*c.R*sy,c.R],o)}
+    b.set([c.x,c.y,c.z,mr+.62],o);s.set([sx,sy,sz,c.tw*.75/c.R],o);q.set([...c.q,c.sp],o);r.set([st0,k,c.alpha*(1-.06*c.ride),clamp(w)*.40],o);v.set([clamp(c.wat),clamp(w),.30*c.R*sy,c.R],o)}
   U('uNC',n);U('uB',b);U('uS',s);U('uQ',q);U('uR',r);U('uW',v);U('uPf',pf)}
 const full=()=>{gl.bindVertexArray(eVA);gl.drawArrays(gl.TRIANGLES,0,3)},strip=()=>{gl.bindVertexArray(eVA);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
 let frameN=0;

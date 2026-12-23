@@ -705,7 +705,7 @@ const QUE={ // 0雨 1雪 2花 3星 4虹
   star:['lampA','clock','lampB','obs','ferris','lampC','clock'],
   bow:['bridge','balloon','bridge','cotB','balloon','cotC']};
 const KIND=['rain','snow','petal','star'];
-const NEED={rain:[90,190,290,350,400,440,480,510,540,560,580,600],snow:[45,110,160,200,240,270],petal:[34,80,120,150,180,200,220],star:[26,62,95,120,140,160,175],bow:[1,1,1,1,1,1]};
+const NEED={rain:[90,190,290,350,400,440,480,510,540,560,580,600],snow:[60,150,215,265,305,340],petal:[48,125,180,220,255,285,310],star:[26,62,95,120,140,160,175],bow:[1,1,1,1,1,1]};
 const qi={rain:0,snow:0,petal:0,star:0,bow:0},res={rain:0,snow:0,petal:0,star:0,bow:0};
 
 /* 地形・崖・水面 */
@@ -954,16 +954,16 @@ function simClouds(dt){let voice=0,vp=0;
     // 水が落ちる
     c.emit=max(0,c.emit-dt*(3+c.emit*2));c.flow=0;if(c.pend>0&&!c.finS){const r=min(c.pend,(c.pend*7.5+c.cap*.03)*dt);c.pend-=r;c.m=max(c.cap*WMIN,c.m-r);c.flow=r/(c.cap*dt);c.emit=max(c.emit,min(3.2,c.flow*3.6));emitFrom(c,r)}
     // しばらく休むと少しずつ戻る
-    if(!busy(c)&&!c.fill&&c.rest>5&&c.m<c.cap){c.m=min(c.cap,c.m+c.cap*dt*.10);c.upT=(c.upT||0)-dt;if(c.upT<0){c.upT=.35;riser(c)}}
+    if(!busy(c)&&!c.fill&&c.rest>(water(c)<.35?2.4:5)&&c.m<c.cap){c.m=min(c.cap,c.m+c.cap*dt*.13);c.upT=(c.upT||0)-dt;if(c.upT<0){c.upT=.35;riser(c)}}
     // 下にぶらさがる大きなしずく。ためて、ぽとん
     if(!busy(c)&&!c.fill&&water(c)>.4){c.dr+=dt*.42;if(c.dr>1){c.dr=-rnd(.1,.7);drop(c,GL,true,true)}}else c.dr=-.3;
     c.idleE-=dt;if(c.idleE<0){c.idleE=rnd(.45,1.1);if(!busy(c)&&!c.fill)drop(c,GL)}}
   if(voice>.02)snd.voice(voice,vp);simSpawn(dt)}
 /* 房のひとつひとつを、ふだんの形と しぼられた形のあいだで動かす */
-function simPuffs(c,dx,dy,dt){const R=c.R,w=clamp(c.w),pf=1-min(0,c.w)*.55,Lx=c.ex-c.ax,Ly=c.ey-c.ay,L=max(.01,hyp(Lx,Ly)),ux=Lx/L,uy=Ly/L,act=c.grab&&!c.grab.spent||c.tapT>0||c.fin>FT-.24,K=act?620:c.rest<1.6||c.fin?150:48,D=act?38:c.rest<1.6||c.fin?11:6.5,sr0=-(c.spin+c.T*.4),cr=cos(sr0),sn=sin(sr0);
+function simPuffs(c,dx,dy,dt){const R=c.R,w=clamp(c.w),pf=1-min(0,c.w)*.40,pr=1-min(0,c.w)*.66,Lx=c.ex-c.ax,Ly=c.ey-c.ay,L=max(.01,hyp(Lx,Ly)),ux=Lx/L,uy=Ly/L,act=c.grab&&!c.grab.spent||c.tapT>0||c.fin>FT-.24,K=act?620:c.rest<1.6||c.fin?150:48,D=act?38:c.rest<1.6||c.fin?11:6.5,sr0=-(c.spin+c.T*.4),cr=cos(sr0),sn=sin(sr0);
   for(const p of c.p){const lag=act?.12:.25+.55*clamp(hyp(p.ux,p.uy));p.x-=dx*lag;p.y-=dy*lag*.6;const rx=p.ux*R*pf,rz=p.uz*R*pf,ry=p.uy*R*(1-min(0,c.w)*.35);
     // ふだんの形も、ほどける時はくるくる回る
-    let bx=rx*cr+rz*sn+.045*sin(time*.9+p.ph),bz=rz*cr-rx*sn,by=ry+.05*sin(time*1.1+p.ph*2),br=p.ur*R*(p.dead?1:pf);
+    let bx=rx*cr+rz*sn+.045*sin(time*.9+p.ph),bz=rz*cr-rx*sn,by=ry+.05*sin(time*1.1+p.ph*2),br=p.ur*R*(p.dead?1:pr);
     if(w>0&&!p.dead){const h=p.bulb?L-p.wh*R:p.wh*.36*L-.12*R*(1-p.wh),s=clamp(h/L),th=-(c.spin+c.T*sstep(-.08,1.04,s)),ct=cos(th),st=sin(th),a=(p.wa*ct-p.wb*st)*R,b=(p.wa*st+p.wb*ct)*R;const wx=c.ax+ux*h+uy*a,wy=c.ay+uy*h-ux*a;bx=mix(bx,wx,w);by=mix(by,wy,w);bz=mix(bz,b,w);br=mix(br,p.wr*R,w)}
     p.vx+=((bx-p.x)*K-p.vx*D)*dt;p.vy+=((by-p.y)*K-p.vy*D)*dt;p.vz+=((bz-p.z)*K-p.vz*D)*dt;p.vr+=((br-p.r)*(act?260:60)-p.vr*(act?26:10))*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.r+=p.vr*dt;const mxd=R*2.4+L,l=hyp(p.x,p.y);if(l>mxd){p.x*=mxd/l;p.y*=mxd/l}}
   if(c.p.some(p=>p.dead&&p.r<.02))c.p=c.p.filter(p=>!(p.dead&&p.r<.02))}
