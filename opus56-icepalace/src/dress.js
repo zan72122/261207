@@ -61,16 +61,16 @@ export function buildDress(pk, P, parent) {
  vec3 c=fabric(vP,n,gn,v,T,alb,ao,gl,tr);oC=vec4(c,1.);}` });
   const gold = mat({ vs: VSK, fs: FAB + HEAD + /* glsl */`void main(){vec3 v=normalize(cameraPosition-vP),n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 sl=sunLight(vP+n*.004,5.),E=irr(vP,n);float ao=mix(.35,1.,vB);vec3 r=reflect(-v,n);
  float fw=smoothstep(1.2,5.,length(cameraPosition-vP));ao=mix(ao,.90,fw*.8);r=normalize(mix(r,vec3(r.x,abs(r.y)+.3,r.z),fw*.8));
- if(vA.z<.5){vec3 f=F_GOLD+(vec3(1.,.93,.80)-F_GOLD)*pow(1.-sat(dot(n,v)),5.)*.30;float rg=mix(.20,.55,fw);float hor=smoothstep(-.35,.55,r.y+.35*(n3(vO*60.).x-.5));vec3 e0=envR(vP,r,rg);e0=mix(e0,lum(e0)*vec3(1.08,.98,.86),.7);vec3 c=e0*f*ao*mix(vec3(.30,.20,.14),vec3(1.75),hor)+F_GOLD*lum(E)*vec3(1.05,.97,.88)*mix(.12,.42,fw)*ao;c+=sl*F_GOLD*(specB(n,v,uSun,mix(.28,.6,fw),.8)*1.1+sat(dot(n,uSun))*.30);oC=vec4(c,1.);}
- else{vec3 a=vA.w<.2?${O(.78, .13, 0)}:vA.w<.5?${O(.86, .07, 210)}:${O(.80, .11, 320)};float F=F_S(.17,sat(dot(n,v)));/* カットした石: 光は底の面で2回はね返って戻る。面ごとに別の方向の部屋が映るので、明るい面と深い色の面がとなり合う */
+ if(vA.z<.5){vec3 gd=F_GOLD*vec3(1.03,1.10,.96),f=gd+(vec3(1.,.93,.80)-gd)*pow(1.-sat(dot(n,v)),5.)*.30;float rg=mix(.20,.55,fw);float hor=smoothstep(-.35,.55,r.y+.35*(n3(vO*60.).x-.5));vec3 e0=envR(vP,r,rg);e0=mix(e0,lum(e0)*vec3(1.08,.98,.86),.7);vec3 c=e0*f*ao*mix(vec3(.44,.33,.22),vec3(1.95),hor)+gd*lum(E)*vec3(1.05,.97,.88)*mix(.12,.42,fw)*ao;c+=sl*F_GOLD*(specB(n,v,uSun,mix(.28,.6,fw),.8)*1.1+sat(dot(n,uSun))*.30);oC=vec4(c,1.);}
+ else{vec3 a=vA.w<.2?${O(.67, .205, 2)}:vA.w<.5?${O(.76, .115, 222)}:${O(.66, .175, 312)};/* 仕上げで色が抜けるので、石の地色は濃いめに */float F=F_S(.17,sat(dot(n,v)));/* カットした石: 光は底の面で2回はね返って戻る。面ごとに別の方向の部屋が映るので、明るい面と深い色の面がとなり合う */
  vec3 A=normalize(vec3(v.x,v.y*.5+.05,v.z)),R=normalize(cross(vec3(0.,1.,0.),A)),Q=cross(A,R);vec3 t=refract(-v,n,.60);vec2 l=(vA.xy-.5)/.42;l+=vec2(dot(t,R),dot(t,Q))*.55/max(.35,-dot(t,A));
  float ag=atan(l.y,l.x),rr=length(l),in_=step(rr*cos((fract(ag/6.28318*8.)-.5)*.7854),.50),ns=8.,k_=floor(ag/6.28318*ns+.5*in_),ac=(k_+.5-.5*in_)/ns*6.28318;vec3 rad=R*cos(ac)+Q*sin(ac);
  vec3 N1=normalize(A*mix(.80,.66,in_)-rad*mix(.60,.75,in_)),N2=normalize(A*.70+rad*.71);vec3 r1=reflect(t,N1),r2=reflect(r1,N2);r2=normalize(r2+n*.25);
  vec3 e1=envR(vP,r2,.12),e2=envR(vP,normalize(r2+rad*.10),.12);vec3 ev=vec3(e1.r,mix(e1.g,e2.g,.5),e2.b);float el=lum(ev),br=smoothstep(.25,1.5,el);
  float ed=min(abs(fract(ag/6.28318*ns+.5*in_)-0.)*1.,1.-fract(ag/6.28318*ns+.5*in_))*rr;vec3 dp=pow(a,vec3(mix(2.7,1.35,br)));/* 奥を長く通った光ほど色が濃い */
  float hv=hash1(vec2(k_+in_*17.+3.,floor(vA.w*9.)+.5+floor(dot(A,vec3(7.,3.,5.))*1.5)));ev*=mix(.45,1.65,hv*hv);br=mix(br,hv,.55);float gl=pow(sat(dot(r2,uSun)),24.)*1.6+pow(sat(dot(r2,normalize(vec3(.1,.45,-.9)))),40.)*.8;
- vec3 c=ev*dp*(1.-F)*mix(.55,1.45,br)+a*a*E*.16+(sl*.8+E*.5)*gl*mix(a,vec3(1.),.6)+envR(vP,r,.05)*F*1.5+sl*(specB(n,v,uSun,.12,.17)*3.+dp*.25);c+=c*.22*smoothstep(.05,.0,ed)*(1.-in_);
- c=mix(c,a*(E*.55+sl*.35)+ev*a*.35,fw*.8);oC=vec4(min(c,vec3(5.)),1.);}}` });
+ vec3 c=ev*dp*(1.-F)*mix(.55,1.45,br)+a*a*E*.16+(sl*.8+E*.5)*gl*mix(a,vec3(1.),.6)+envR(vP,r,.05)*F*1.5+sl*(specB(n,v,uSun,.12,.17)*3.+dp*.25);c+=c*.22*smoothstep(.05,.0,ed)*(1.-in_);{/* きらめき: 面が一枚ずつ、順番に窓の光をとらえる（一度に光るのは一つの石の一、二面だけ） */float ph=hash1(vec2(k_*1.7+in_*31.,floor(vA.w*97.)+floor(vO.x*220.)*3.1)),tw=pow(max(0.,sin(uTime*(.7+.5*ph)+ph*44.+dot(v,vec3(23.,17.,11.)))),26.);c+=(vec3(1.02,1.,.97)*.75+a*.55)*(tw*2.6+smoothstep(.86,.97,hv)*.55)*(1.-.55*rr*rr);}
+ c=mix(c,a*(E*.70+sl*.45)+ev*a*.45,fw*.62);oC=vec4(min(c,vec3(5.)),1.);}}` });
   const dv = P.depthM(`${SK}void main(){vec3 p=position,n=normal;skin(p,n);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}`), at = { a: 'aA', b: 'aB' };
   P.add(P.sg('bodice', at), bod, dv); P.add(P.sg('trim', at), trim, dv); P.add(P.sg('gold', at), gold);
   // --- スカート

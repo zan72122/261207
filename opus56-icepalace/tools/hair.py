@@ -190,6 +190,11 @@ A=np.linspace(-180,180,640); el=np.interp(np.abs(A),[0,30,60,95,140,180],[57,53,
 for _ in range(30): cen[1:-1]=(cen[:-2]+cen[1:-1]*2+cen[2:])/4
 t=np.gradient(cen,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); nn=sd(cen)[1]; nn-=t*(nn*t).sum(1,keepdims=True); nn/=np.linalg.norm(nn,axis=1,keepdims=True); bb=np.cross(t,nn); s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(cen,axis=0),axis=1))]); 
 pickle.dump(dict(cen=cen.copy(),nn=nn.copy(),t=t.copy(),A=A,bb=bb.copy()),open('build/braid.pkl','wb'))
+# 編み込みの下敷き: 低い位置から見上げても、編み目と地肌の間から向こうの景色が抜けないように、頭に沿う1本を中に通す
+iu=np.where(np.abs(A)<84)[0]; Pu=headpt(A[iu],el[iu]-2.2,.0042)
+for _ in range(20): Pu[1:-1]=(Pu[:-2]+Pu[1:-1]*2+Pu[2:])/4
+tu=tan_(Pu); nu=sd(Pu)[1]; nu-=tu*(nu*tu).sum(1,keepdims=True); nu/=np.linalg.norm(nu,axis=1,keepdims=True); wu=.0098*np.minimum(1,(84-np.abs(A[iu]))/14+.05)
+tube(K_,Pu,nu,tu,wu,wu*.62,10,np.column_stack([(A[iu]+180)/360,np.zeros(len(iu)),np.full(len(iu),.34),np.zeros(len(iu))]),np.column_stack([np.full(len(iu),.52),np.full(len(iu),.3)]),.04,1.3)
 for k in range(3):
     ph=s/.034*2*np.pi+k*2*np.pi/3; P=cen+bb*(.0088*np.sin(ph))[:,None]+nn*(.0040*np.sin(2*ph))[:,None]; tt=np.gradient(P,axis=0); tt/=np.linalg.norm(tt,axis=1,keepdims=True); n2=nn-tt*(nn*tt).sum(1,keepdims=True); n2/=np.linalg.norm(n2,axis=1,keepdims=True); wv=np.full(len(P),.0066)*(1+.12*np.sin(ph*2))*(1-.97*sm_(np.abs(A),104,117)) # 花飾りの下で細く終え、長い髪の間から編み目の端をのぞかせない
    
