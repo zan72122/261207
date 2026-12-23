@@ -22,6 +22,12 @@ cf_=lambda: np.where((h['hlock']['b'][:,:1]>.94)&(h['hlock']['b'][:,1:2]<.47)&(h
 so3=list(occ); O('hlock',h['hlock']['p'],h['hlock']['i']); O('hcore',h['hcore']['p'],h['hcore']['i'])
 for k in h: h[k]['c']=run('o',h[k]['p'],h[k]['n'],.085,40,occ)[:,None]*h[k].pop('dim',1.) # 束の芯は暗く沈める
 h['hlock']['c']=np.maximum(h['hlock']['c'],cf_())
+# 編み込みの冠が前髪に落とす影: 太い編み込みが上に載っているので、すぐ下の髪は暗く沈む（影が無いと、前髪が平らな帯に見える）
+from scipy.spatial import cKDTree as _KD
+_b=pickle.load(open('build/braid.pkl','rb')); _kd=_KD(_b['cen'])
+for _n in ('hlock','hcore'):
+    _p=h[_n]['p']; _d,_j=_kd.query(_p); _s=np.clip((_d-.0085)/.022,0,1); _s=_s*_s*(3-2*_s); _f=np.clip((_p[:,2]-.02)/.03,0,1)*(np.einsum('ij,ij->i',_p-_b['cen'][_j],_b['nn'][_j])<.004); h[_n]['c']=h[_n]['c']*(1-(.62*(1-_s)*_f))[:,None].astype(np.float32)
+
 pickle.dump(h,open('build/hair.pkl','wb'))
 for k,m in dr.items():
     if k not in('cloth','petal','shoe'): m['b']=run('o',m['p'],m['n'],.12,48 if k!='bodice' else 128,so3 if k!='bodice' else [o for o in so3 if '/gold.' not in o])[:,None] # 胴着の頂点は金糸より粗いので、金糸の陰は別に焼いた地図（bod.map）で付ける

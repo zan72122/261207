@@ -12,7 +12,7 @@ CF={'unicorn':(.675,(.35,.86,0),.10,.072,lambda x,y,z:x<-.02 and y>1.05,lambda x
 # 溶け姿: 物理どおりだと細い首から先に消えて「首が取れた」形に見えるので、形をたもったまま全体が丸く小さくなり、最後に台の上の丸い粒になる順番にする。s=縮み, sig=丸め, vol=残す体積（縮んだ体積に対する割合）
 # 溶け姿は「全体の縮小」にしない: 背丈だけが沈み、首は胴へ短く沈み、彫りはぼやけ、横幅はほぼそのまま。終わりは台の上の低くなめらかな氷の山
 def sag(sy1,sx1,y0,nk,n0,g0,g1,g2,dn): return lambda t:(lambda y,x,n:dict(drop=dn*ss((t-.05)/.40),sy=y,sx=x,sz=x,sig=g0+g1*t+g2*ss((t-.40)/.60),vol=y*x*x*(1-.10*ss(t/.8)),neck=(y0,n)))(1-(1-sy1)*(.35*t+.65*ss(t/1.02)),1-(1-sx1)*ss(t),1-nk*ss((t-n0)/(1-n0)))
-SC={'unicorn':sag(.36,.86,1.12,.35,.30,.012,.012,.058,.12),'swan':sag(.40,.90,1.9,.0,.10,.011,.014,.060,.0),'lily':lambda t:dict(drop=0.,sy=1-.30*ss(t/.9),sx=1.,sz=1.,sig=.0095+.006*t+.030*ss((t-.45)/.55),vol=1.,thr=.40+.04*t,neck=(.50,1-.62*ss((t-.10)/.62)))}
+SC={'unicorn':sag(.36,.86,1.12,.35,.30,.012,.012,.058,.12),'swan':sag(.40,.90,1.9,.0,.10,.011,.014,.060,.0),'lily':lambda t:dict(drop=0.,sy=1.,sx=1.,sz=1.,sig=.0095+.006*t+.010*ss((t-.45)/.55),vol=1.,thr=.40+.02*t)}
 def tip(P,a,b,t,t0,t1,c1=.90): # aからbへ向かう出っぱり（鼻づら・くちばし）は、細くせずに短く縮めて頭の丸みへ（細らせると芯だけ針のように残る）。返り値=ずらす量, 重み
     a=np.array(a);d=np.array(b)-a; u=np.clip((P-a)@d/(d@d),0,1.4); r=np.linalg.norm(P-(a+u[:,None]*d),axis=1); c=c1*ss((t-t0)/(t1-t0))*(1-ss((r-.13)/.07)); return -(c*u)[:,None]*d,1-c*ss(u/.3)
 HN=(np.array([-.640,1.985,.052]),np.array([-.812,2.206,.146])) # 角の付け根と先
@@ -44,10 +44,11 @@ def fold(P,t): # 首の太さと頭の形はそのまま、芯だけを低くた
 def PLs(P,t):
     D,m,w=fold(P,t); D2,w2=tip(P,[-.41,1.52,.0],[-.56,1.47,.0],t,.62,1.15,.35); n=1-.84*ss((t-.10)/.90); e=P[:,1]-.93; y=np.where(e>0,.93+e*n+(1-n)*.05*(1-np.exp(-np.maximum(e,0)/.05)),P[:,1]); D[:,1]+=(y-P[:,1])*(1-m); D+=D2*m[:,None] # 翼は背へ沈む
     return D,w*w2*(1+1.3*ss(t/.45)*.8*ss((P[:,1]-.98)/.2)*(1-m))
-def PLl(P,t): # 花びらは先端と縁から短く薄くなり、芯と茎が最後に残る。縮めた分だけ中身も減らす（減らさないと詰まって太り、風船や座布団に見える）
-    q=P[:,[0,2]]; rr=np.linalg.norm(q,axis=1)+1e-9; low=1-ss((P[:,1]-.66)/.10); up=ss((P[:,1]-.36)/.08); c=(.22+.14*low)*ss(t/.60); k=c*ss((rr-.07)/.16); r1=rr*(1-k)+.09*k
-    an=np.arctan2(q[:,1],q[:,0]); R=(.84-.70*ss(t/.66))*(1-low)+(.84-.72*ss(t/.44))*low; sc=1-.52*ss((t-.34)/.34)*ss((P[:,1]-.25)/.12); R=np.maximum(R*(1+.10*np.sin(an*3+1.7)*ss(t/.2)*(1-ss(t/.6))),.115); s=.045; o=r1-(R-s); r2=np.where(o>0,R-s*np.exp(-np.maximum(o,0)/s),r1); m=up*ss((rr-.10)/.05); D=np.zeros_like(P); D[:,[0,2]]=((1+(r2/rr-1)*m)*sc-1)[:,None]*q
-    return D,(1-m*(1-(1-k)**2*(1-ss((r1-(R-.045))/.07))*(1-.22*ss(t/.55))))*sc**2
+def PLl(P,t): # 睡蓮は、葉→茎→花の順に溶ける: 葉が先に細り、茎が台へ沈んで花が降りてきて、花の形のまま台の上の水へ座る（茎だけが残る終わり方にしない）。縮めた分だけ中身も減らす（減らさないと詰まって太り、風船や座布団に見える）
+    q=P[:,[0,2]]; rr=np.linalg.norm(q,axis=1)+1e-9; cut_=.24; yb=.665; low=1-ss((P[:,1]-(yb-.03))/.06); up=ss((P[:,1]-.36)/.08); c=.36*low*ss(t/.60); k=c*ss((rr-.07)/.16); r1=rr*(1-k)+.09*k
+    an=np.arctan2(q[:,1],q[:,0]); R=(.84-.42*ss(t/.90))*(1-low)+(.84-.72*ss(t/.44))*low; R=np.maximum(R*(1+.10*np.sin(an*3+1.7)*ss(t/.2)*(1-ss(t/.6))),.115); sc=1-.20*ss((t-.20)/.60)*(1-low); s=.045; o=r1-(R-s); r2=np.where(o>0,R-s*np.exp(-np.maximum(o,0)/s),r1); m=up*ss((rr-.10)/.05); D=np.zeros_like(P); D[:,[0,2]]=((1+(r2/rr-1)*m)*sc-1)[:,None]*q
+    a=.95*ss((t-.10)/.52); sy=1-.34*ss((t-.10)/.70); y=P[:,1]; e=np.maximum(y-cut_,0); y1=np.where(y<yb,np.minimum(y,cut_)+e*(1-a),cut_+(yb-cut_)*(1-a)+(y-yb)*sy); D[:,1]=y1-y; vy=(1-a)*low+sy*(1-low)
+    return D,(1-m*(1-(1-k)**2*(1-ss((r1-(R-.045))/.07))*(1-.10*ss(t/.55))))*sc**2*vy*(1-.0*low)
 def soft(p,d,R): # 厚みは半径Rでならす: 目のくぼみやあごの段で急に変わると、透けた氷が切り紙のような継ぎはぎに見える
     from scipy.spatial import cKDTree
     u,iv=np.unique(np.round(p/(R*.22)).astype(int),axis=0,return_inverse=True); iv=iv.ravel(); c=np.bincount(iv); q=np.stack([np.bincount(iv,p[:,k])/c for k in range(3)],1); v=np.bincount(iv,d)/c; t=cKDTree(q); dd,ii=t.query(p,k=48,distance_upper_bound=R*2,workers=4); w=np.exp(-.5*(np.minimum(dd,9)/(R*.62))**2)*(ii<len(q)); return ((np.r_[v,0][ii]*w).sum(1)/w.sum(1)).astype('f4')
