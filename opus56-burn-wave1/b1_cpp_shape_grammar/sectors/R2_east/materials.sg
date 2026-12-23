@@ -9,7 +9,7 @@ material e2_cream  like e2_lilac { base=oklch(.80,.060,60)  base2=oklch(.93,.022
 material e2_spire  like e2_lilac { base=oklch(.43,.090,205) base2=oklch(.80,.075,182) coat=.7 film=.7 }
 material e2_spire2 like e2_lilac { base=oklch(.46,.100,232) base2=oklch(.80,.070,205) coat=.7 film=.7 }
 material e2_spire3 like e2_lilac { base=oklch(.47,.085,178) base2=oklch(.85,.070,160) coat=.7 film=.7 }
-material e2_whale  like fish_dark { base=oklch(.45,.065,262) base2=oklch(.86,.030,75) pattern="tip" rough=.42 coat=.35 film=.10 tintvar=.02 bump=.004 bumpscale=5 }
+material e2_whale  like fish_dark { base=oklch(.45,.065,262) base2=oklch(.90,.018,230) trans=oklch(.80,.02,230) transamt=.02 pattern="tip" rough=.45 coat=.30 film=.08 tintvar=.02 bump=.004 bumpscale=5 }
 material e2_manta  like fish_dark { base=oklch(.42,.085,285) base2=oklch(.86,.030,75) pattern="tip" }
 material e2_current like glass_aqua { base=oklch(.78,.085,195) base2=oklch(.88,.050,180) emit=oklch(.8,.10,192) glow=.75 scale=.7 bump=.02 bumpscale=3 }
 material e2_pave   like limestone_lilac { base=oklch(.80,.030,300) base2=oklch(.72,.036,285) pattern="cracks" scale=1.1 silt=.25 algae=.18 bump=.010 bumpscale=1.1 bumpkind="cells" }

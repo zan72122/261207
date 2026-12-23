@@ -1,0 +1,4 @@
+# R2_east — entry points. Zones: A arts quarter, B shell town, C giant coral forest.
+rule Terraces { PlacesA(0) PlacesB(0) Streets(0) }
+rule Main { zone("R2_east/A") PlacesA(1) zone("R2_east/B") PlacesB(1) Streets(1) }
+rule Dress { zone("R2_east/B") Streets(2) }

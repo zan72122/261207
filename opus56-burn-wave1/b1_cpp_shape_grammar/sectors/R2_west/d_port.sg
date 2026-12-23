@@ -1,1 +1,60 @@
-rule PortTerraces() { }
+# R2_west/A — the harbour: quay, piers, shell boats, warehouses, market square, scallop lighthouse
+rule PtsQ(o=0) { p(-150,1.5,-99-o) p(-128,1.7,-98-o) p(-104,2.2,-97.5-o) p(-80,2.6,-97.5-o) p(-56,3.2,-98.5-o) p(-37,4.2,-101-o*.8) }
+rule PortTerraces() { path B { p(-152,-3,-89) p(-120,-3.2,-88.5) p(-80,-3.4,-88.5) p(-48,-3,-89.5) } terrain_road("B",w=6,blend=3.4,paint=.1)
+  path Q2 { PtsQ(9.5) } terrain_road("Q2",w=5.5,blend=1.5,paint=.6) path Q1 { PtsQ(3.2) } terrain_road("Q1",w=3.0,blend=.6,paint=1)
+  at(-69,3.1,-107.5) terrain_rect(w=23,d=12,blend=1.2,paint=1) }
+rule QuayPanel(v=0) { bake("Quay"+v) { h=8 move(0,-h,-.35) box(w=2.34,h=h,d=.9,mat="w2_wall") move(0,h-.28,.08) box(w=2.34,h=.34,d=1.2,mat="w2_cream")
+    if v==0 { [ move(0,-1.0,.55) rotx(90) torus(r=.24,r2=.05,mat="copper") ] [ move(0,.34,.1) cyl(r=.17,h=.5,mat="copper") move(0,.5,0) cyl(r=.26,h=.12,mat="copper") ] }
+    else if v==1 { for q=-1..1 { [ move(q*.7,-2.0,.62) rotz(180) scallop(w=.62,ribs=7,mat=pick("shell_pink","shell_cream","shell_aqua")) ] } }
+    else if v==2 { for q=0..9 { [ move(0,-.5-q*.42,.55) box(w=.6,h=.07,d=.09,mat="w2_timber") ] } for q=-1..1 step 2 { [ move(q*.32,-4.6,.52) box(w=.08,h=4.6,d=.1,mat="w2_timber") ] } }
+    else { [ move(1,-h,.4) box(w=.5,h=h-.4,d=.5,mat="w2_stone") ] [ move(-.3,-1.6,.6) barnacles(r=.4) ] [ move(.2,-2.8,.6) barnacles(r=.5) ] } } }
+rule Pier(L=11, v=0) { bake("Pier"+L+"_"+v) {                        # planked pier running toward +z, deck top at y=0
+    [ move(0,0,L/2) size(2.6,1,L) repeat z (step=.36) { [ rotz(rnd(-.6,.6)) move(0,-.12,0) box(w=2.6+rnd(-.12,.12),h=.09,d=.31,mat="w2_timber") ] } for q=-1..1 step 2 { [ move(q*1.0,-.36,0) box(w=.18,h=.24,d=L,mat="w2_timber") ] } ]
+    for g=0..round(L/2.8) { for q=-1..1 step 2 { [ move(q*1.22,-6.4,g*L/round(L/2.8)-.1+.2*(g==0)) cyl(r=.15,h=7.1,r2=.13,n=12,mat="w2_timber") move(0,7.1,0) ball(r=.17,n=10,mat="copper") ] } }
+    path C { p(1.22,.55,0) for g=1..round(L/2.8) { sag(1.22,.55,g*L/round(L/2.8),.22,6) } } sweep C(profile="cord",r=.03,mat="rope",step=.12)
+    [ move(-.8,0,L-1.0) w2_crate(w=.7) move(.1,.68,0) rotz(3) w2_crate(w=.5) ] [ move(.7,0,L-2.2) w2_barrel(h=.8) ] [ move(-.75,0,L*.45) w2_basket(r=.32) ] [ move(-1.05,0,L-.3) cyl(r=.05,h=2.4,n=10,mat="w2_timber") move(0,2.3,0) lantern(h=.5,hue=70,power=5) ] } }
+rule Boat(v=0) { scale(rnd(.85,1.2)) w2_boat(l=sel(v,5,6.5,8),sail=v!=0,mat=sel(v+floor(rnd(0,3)),"shell_pink","shell_cream","shell_aqua"),mat_sail=pick("cloth_gold","cloth_rose","cloth_gold","cloth_aqua")) }
+rule Crane() { bake("Crane") {                                       # quay crane with a tread wheel; jib toward +z
+    box(w=2.2,h=.4,d=2.6,mat="w2_stone") move(0,.4,0) for q=-1..1 step 2 { [ move(q*.62,0,0) box(w=.24,h=5.4,d=.3,mat="w2_timber") ] [ sweep(profile="square",w=.18,h=.18,mat="w2_timber") { p(q*.62,3.4,0) p(q*.95,0,-1.1) } ] } [ move(0,5.2,0) box(w=1.7,h=.3,d=.5,mat="w2_timber") ]
+    sweep(profile="square",w=.26,h=.3,mat="w2_timber") { p(0,4.6,-1.4) p(0,5.4,0) p(0,7.4,3.9) } sweep(profile="round",r=.035,mat="rope") { p(0,5.0,-1.4) p(0,7.6,3.9) } [ move(0,7.3,3.9) rotz(90) torus(r=.24,r2=.06,mat="copper") ] sweep(profile="round",r=.03,mat="rope") { p(0,7.1,4.1) p(0,3.0,4.1) }
+    [ move(0,2.1,4.1) for q=0..5 { [ rotz(0) move(rnd(-.3,.3),rnd(0,.5),rnd(-.3,.3)) w2_basket(r=.26) ] } torus(r=.55,r2=.05,mat="rope") for q=0..3 { [ roty(q*90) sweep(profile="round",r=.025,mat="rope") { p(.5,0,0) p(0,1.0,0) } ] } ]
+    [ move(1.0,1.75,0) rotz(90) torus(r=1.5,r2=.10,mat="w2_timber") move(0,-.5,0) torus(r=1.5,r2=.10,mat="w2_timber") for q=0..15 { [ roty(q*22.5) move(1.45,0,0) box(w=.08,h=.55,d=.3,mat="w2_timber") ] } for q=0..3 { [ roty(q*45) move(0,.2,0) box(w=3,h=.1,d=.12,mat="w2_timber") ] } ] } }
+rule Lighthouse() { bake("Lighthouse") {                             # the hero of A: a banded tower whose lamp sits in an open scallop, 25 m
+    [ move(0,-7,0) cyl(r=6.0,r2=5.2,h=7.0,n=48,mat="w2_wall") move(0,6.9,0) cyl(r=5.5,h=.35,n=64,mat="w2_cream") ] move(0,.25,0) ring(n=18,r=5.0) { if i!=9 { w2_rail(w=1.75,h=.75) } }
+    cyl(r=3.3,h=1.0,n=48,mat="w2_stone") move(0,1.0,0) [ roty(0) move(0,-1,2.7) w2_door(w=1.4,h=2.6) move(0,2.7,.2) rotx(50) scallop(w=2.4,mat="shell_pink") ]
+    lathe(n=80,rib=20,amp=.028,scallop=1,mat="w2_cream",smooth=5) { p(2.9,0) p(2.5,2.4) p(2.05,7) p(1.75,11.5) p(1.72,13) }
+    path U { for q=0..60 { a=q*24 yy=.6+q*.205 rr=2.86-.12*yy+.0022*yy*yy p((rr+.02)*sin(a),yy,(rr+.02)*cos(a)) } } sweep U(profile="ribbon",w=.55,h=.16,mat="w2_roofc",rmf=1,step=.25) sweep U(profile="round",r=.20,mat="w2_roofc",step=.25)
+    for q=0..6 { [ roty(25+q*62) move(0,1.6+q*1.6,2.55-.13*q) w2_win(w=.7,h=1.3) ] }
+    move(0,13,0) lathe(n=80,rib=20,amp=.05,scallop=1,mat="shell_pink",smooth=4) { p(1.7,-.5) p(2.0,.0) p(3.0,.7) p(3.1,.95) p(.1,.95) } move(0,.95,0) ring(n=16,r=2.85) { w2_rail(w=1.14,h=.8) }
+    cyl(r=1.5,h=.6,mat="w2_stone") ring(n=8,r=1.55) { column(h=3.4,r=.11,style=1,cap=1) } [ move(0,1.9,0) light(r=.75,power=95,h=72,glow=9) torus(r=1.0,r2=.06,mat="gold") ] [ move(0,.4,-1.3) rotx(-12) scallop(w=6.2,ribs=17,cup=.34,mat="shell_cream") ] for q=-1..1 step 2 { [ roty(q*70) move(0,.3,-1.55) rotx(-26) scallop(w=4.2,ribs=15,cup=.3,mat="shell_pink") ] }
+    move(0,3.4,0) cyl(r=1.9,h=.3,mat="w2_cream") move(0,.3,0) turritella(r=1.7,h=4.6,turns=6,mat="w2_roofc") move(0,4.5,0) finial(h=1.8,style="star") } }
+rule Stall(v=0) { bake("Stall"+v) { w2_awning(w=2.8,d=2,h=2.4,var=v,mat_cloth=sel(v,"cloth_rose","cloth_gold","cloth_aqua","cloth_lilac"),mat_goods=sel(v,"shell_pink","coral_orange","pearl_pink","shell_aqua"),mat_goods2=sel(v,"coral_yellow","shell_violet","shell_cream","coral_red"))
+    [ move(-1.2,0,1.4) w2_basket(r=.34,mat_goods=sel(v,"coral_orange","pearl_white","shell_pink")) ] [ move(-.4,0,1.5) w2_basket(r=.28,mat_goods=sel(v,"shell_cream","coral_yellow","star_red")) ] [ move(1.2,0,-.8) w2_crate(w=.6) move(0,.58,0) w2_crate(w=.45) ] [ move(.9,0,1.4) w2_pot(h=.6) ] [ move(0,2.05,1.0) for q=-3..3 { [ move(q*.36,0,0) scale(.8) rotz(180) scallop(w=.22,ribs=5,mat=pick("shell_pink","shell_cream","shell_aqua")) ] } ] } }
+rule ConchFountain() { bake("ConchF") { cyl(r=2.6,h=.55,n=40,mat="w2_cream") lathe(n=64,rib=16,amp=.04,scallop=1,mat="w2_stone") { p(2.7,0) p(2.9,.7) p(2.7,.8) p(2.4,.6) p(.1,.55) } move(0,.5,0) cyl(r=.5,h=1.2,mat="marble_rose") move(0,1.1,0) lathe(n=64,rib=12,amp=.05,scallop=1,mat="shell_cream") { p(.2,0) p(1.0,.25) p(1.45,.6) p(1.4,.65) p(.1,.35) } move(0,.4,0) rotx(-65) move(0,-.2,-.4) conch(h=2.2,mat="shell_pink") } }
+rule PortMain() { zone("R2_west/A")
+  path S { PtsQ() } LQ=pathlen("S") along S(step=2.3) { roty(-90) tintrnd(.04,.008,8) QuayPanel(irnd(0,3)) }
+  along S(step=9,start=4,x=1.0) { roty(-90) [ Post(3.4,70,5) tag("small","quay lamp") ] }
+  path Q3 { PtsQ(3.0) } sweep Q3(profile="deck",w=5.2,h=.2,yoff=-.12,step=1.5,mat="w2_pave")
+  # warehouse row, front to the water; the customs tower breaks the roof line
+  for q=0..7 { x=-146+q*8.6 [ at(x,H(x,-108)+.05,-103.8) tintrnd(.05,.012,10) if q==4 { Campanile(0) tag("mid","customs tower") } else if q==1 { HCourt(1) tag("mid","sailors' court") } else if x<-84 { scale(1,rnd(.94,1.1),1) Ware(mod(q*2+floor(q/3),3)) tag("mid","warehouse") } ] }
+  for q=0..3 { x=sel(q,-137,-114,-94,-49) [ at(x,H(x,-100.4),-100.4) roty(sel(q,-12,10,24,-20)) Crane() tag("mid","tread-wheel crane") ] }
+  for q=0..5 { x=sel(q,-143,-128,-107,-91,-62,-46) L=sel(q,9,11,11,9,11,8) [ at(x,H(x,-100)-.05,-97.6-(q>3)*.8) Pier(L,mod(q,2)) tag("mid","pier")
+      for e=-1..1 step 2 { [ move(e*rnd(3.0,3.5),-1.35,rnd(4,L-1)) rotz(rnd(-5,5)) roty(rnd(-12,12)+90*(1-e)) Boat(irnd(0,2)) tag("small","moored shell boat") ] } ] }
+  for q=0..6 { [ at(sel(q,-58,-72,-88,-100,-66,-118,-82),sel(q,17,9,14,21,24,11,27),sel(q,-101,-96.5,-99,-108,-111,-97,-114)) roty(sel(q,60,-70,100,75,-110,85,-60)) rotx(sel(q,-4,2,-6,3,-5,4,0)) Boat(sel(q,2,1,2,2,1,1,2)) tag("small","sailing shell boat") ] }
+  [ at(-78,2.7,-90.5) Lighthouse() tag("hero","scallop lighthouse") ] [ at(-78,2.75,-98) size(3.6,1,3) box(w=3.6,h=.2,d=5,mat="w2_pave") ]
+  # market square: grid of canopies jittered, conch fountain in the middle
+  [ at(-69,3.1,-107.5) [ move(0,.02,0) box(w=22.6,h=.10,d=11.6,mat="w2_plaza") ] move(0,.1,0) [ move(0,0,.4) ConchFountain() tag("mid","conch fountain") ]
+    grid(6,3,3.6,3.7) { if abs(i-2.5)>1||j!=1 { move(rnd(-.25,.25),0,rnd(-.3,.3)) if j!=1||chance(.8) { roty(j==0?180:rnd(-6,6)) Stall(mod(i*2+j*3,4)) tag("small","market stall") } } }
+    ring(n=6,r=4.2,a0=20,a1=380) { [ Post(3.0,70,5) ] } ]
+  for q=0..3 { [ at(-78.2+q*5.9,3.1,-113.6) tintrnd(.05,.012,10) scale(1.02,rnd(.95,1.12),1) HShop(mod(q,3)) tag("mid","market shop") ] }
+  # strings of paper shells over the market and the quay
+  for q=0..5 { [ path G { p(-80+q*4.4,7.2,-101.6) sag(-79+q*4.4,7.4,-113.2,1.3,10) } sweep G(profile="round",r=.02,mat="rope") along G(step=.95,start=.4) { move(0,-.16,0) if mod(i,3)==1 { ball(r=.13,n=12,mat=pick("glow_warm","glow_warm","glow_pink")) } else { roty(rnd(-40,40)+90) rotz(180) scallop(w=.34,ribs=5,mat=pick("shell_pink","shell_aqua","w2_roofo")) } } tag("small","shell garland") ] }
+  # inns of the east quay
+  for q=0..2 { x=-55+q*6.6 [ at(x,H(x,-104.5)+.05,-103.9-q*.5) roty(6) tintrnd(.05,.012,10) if q==0 { HNaut(0) } else if q==1 { HTerrace(1) } else { HTurret(2) } tag("mid","harbour inn") ] }
+  # story A: a cart has lost a wheelful of pearls; the fish of the harbour carry them back to the lighthouse, one each
+  [ at(-84.5,H(-84.5,-100.6)+.12,-100.6) roty(40) [ rotz(64) move(.3,.15,0) w2_cart(load=1) ] tag("story","runaway pearls, carried back by fish") for q=0..60 { a=q*137.5 r=.35*sqrt(q)*.8 [ move(1.0+r*sin(a)*1.2,.05,.4+r*cos(a)) ball(r=.07,s=rnd(.8,1.2),n=12,mat=pick("pearl_white","pearl_pink","pearl_gold")) ] } ]
+  path T { p(-83,3.6,-99.6) p(-81,5.5,-97) p(-82.5,8.5,-93) p(-78,11.5,-86.5) p(-73.5,14.5,-90) p(-76.5,17,-92.5) } along T(step=1.05,pitch=1) { [ fish(l=.7,style=sel(i,0,2,0,3),mat=pick("fish_gold","fish_coral","fish_violet")) move(0,-.03,.42) ball(r=.11,n=12,mat="pearl_white") ] }
+  for q=0..2 { [ at(sel(q,-132,-99,-58),-3,sel(q,-90,-88,-91)) plume(n=160,h=22,r0=.03,r1=.16,spread=.8,swirl=1.2,trails=3) tag("trace","bubble column with pearls") ] }
+  # things left on the quay
+  along S(step=1.5,start=1,x=1.9) { roty(-90) if chance(.55) { move(rnd(-.4,.4),.02,rnd(-.5,.9)) roty(rnd(0,360)) tintrnd(.05,.01,10) choose { 3: { w2_crate(w=.7) if chance(.5) { move(.05,.68,0) roty(20) w2_crate(w=.5) } tag("small","crate") } 3: { w2_barrel() tag("small","cask") } 3: { w2_basket(r=.34,mat_goods=pick("shell_pink","coral_orange","pearl_white","star_red")) tag("small","basket") } 1: { w2_net() tag("small","drying net") } 1: { w2_cart(load=irnd(0,2)) tag("small","hand cart") } 1: { clam(w=.9,open=30,pearl=1) tag("small","clam") } 1: { rotx(90) torus(r=.4,r2=.07,mat="rope") } } } }
+}

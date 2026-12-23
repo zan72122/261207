@@ -1,0 +1,11 @@
+# dress.sg — life on the finished stone: reef on every free slope, gardens on the acropolis rings, shells at the wall feet, growth on old masonry.
+rule Bush(s0=1) { scale(s0*rnd(.7,1.35)) tintrnd(.05,.02,10) choose { 3: c2_bloom(r=.45,var=irnd(0,3),mat=pick("coral_magenta","coral_pink","coral_yellow","coral_green","coral_orange")) 2: staghorn(h=1,var=irnd(0,4),mat=pick("coral_pink","coral_orange","coral_bone")) 2: seagrass(h=.8,var=irnd(0,4),mat=pick("seagrass","weed_red","weed_violet")) 1: brain(r=.45,var=irnd(0,2),mat=pick("coral_green","coral_teal")) 1: tubes(h=.7,var=irnd(0,2),mat=pick("sponge_yellow","sponge_violet")) 1: table(r=.55,h=.45,var=irnd(0,2),mat=pick("coral_teal","coral_pink")) } }
+rule InSector { }
+rule DressA {
+  at(0,0,-115) size(72,1,36) scatter(d=.35,min=.5,clump=.6,cf=.16,smax=60,where=(1-road(px,pz))*(abs(px)<-pz*.25+7)) { Bush(.9) tag("small","reef tuft") }
+  scatter(d=.5,min=.25,clump=.8,cf=.3,where=(abs(px)<-pz*.25+7)*(abs(px)>3.4)) { Shellbit(1.6) tag("trace","shells drifted into the corners") }
+  at(0,0,-95.6) size(64,1,7) scatter(d=.5,min=.6,clump=.5,where=(abs(px)>5)) { choose { 4: Bush(1.2) 1: rock(r=.7,var=irnd(0,4),s=rnd(.5,1.4),mat="rock_rose") } } }
+rule DressB {
+  at(0,0,-172) size(120,1,82) scatter(d=.10,min=.7,clump=.4,cf=.12,smax=65,where=(1-road(px,pz)*.93)*(abs(px)<-pz*.25+6)*(dist(px,pz,0,CZ)>52.5)) { Bush(1.05) tag("small","garden coral") }
+  scatter(d=.22,min=.3,clump=.75,cf=.25,where=(abs(px)<-pz*.25+6)*(dist(px,pz,0,CZ)>52.5)*(abs(px)>4)) { choose { 3: Shellbit(1.8) 2: Bush(.55) } tag("trace","growth in the lanes") } }
+rule DressC { }

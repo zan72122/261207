@@ -4,39 +4,46 @@
 # a theatre that looks at the plaza and the palace. Zone C is the old theatre T on the west hill and the tholos on the crest.
 const CX=-39 const CZ=-14 const CR=20.5
 const QX=-5 const QZ=-32
+const MX=-43.8 const MY=6.0 const MZ=-66.5             # the moon tholos on the crest
+const SX=-31.2 const SY=6.2 const SZ=-67.5               # the shrine of the mother pearl
+const HX=-21.5 const HY=3.6 const HZ=-66.5               # the pearl workers' hut
 const TX=-62.5 const TZ=-14 const TY=4.4
 material w1_soil like sand { base=oklch(.70,.070,18) base2=oklch(.60,.075,8) scale=3 rough=.92 bump=.02 bumpscale=9 }
-material w1_path like sand { base=oklch(.86,.030,55) base2=oklch(.78,.045,25) pattern="mosaic" scale=3.2 rough=.6 }
+material w1_path like sand { base=oklch(.80,.058,18) base2=oklch(.90,.028,60) base3=oklch(.70,.065,350) pattern="mosaic" scale=2.6 rough=.5 bump=.003 }
 material w1_thatch like kelp_gold { base=oklch(.56,.085,70) base2=oklch(.72,.095,82) }
 material w1_silk like cloth_rose { base=oklch(.80,.075,15) base2=oklch(.90,.035,60) }
 
-rule Terraces {
-  at(-35,.15,-14) terrain_flat(r=17,blend=3.5,paint=.5)
+rule Flat(x,y,z,r,blend=3,paint=1) { at(x,y,z) terrain_flat(r=r,blend=blend,paint=paint) }
+rule Terraces {                                                        # all roads are given in world coordinates, so every at() stays inside [ ] or Flat()
+  Flat(-35,.15,-14,17,3.5,.5)
   [ at(CX,0,CZ) path G { arcpt(CR,74,133,0,14) arcpt(CR,137,199,.13,16,2.1) } terrain_road("G",w=2.7,blend=2.6,paint=1)
     path RP { arcpt(23.6,78,133,-.2,12) arcpt(23.6,137,186,-.1,12,1.7) } terrain_road("RP",w=1.3,blend=1.4,paint=1) ]
-  at(-16.6,-.05,-5.6) terrain_flat(r=4.2,blend=3) at(-48.4,2.05,-32.5) terrain_flat(r=4.3,blend=3)
-  at(-13,-.15,-4) terrain_rect(5,4,2)
   # ripple beds lie on level ground
-  path B1 { p(-14,-.35,-14) p(-15.5,-.35,-26) p(-20,-.3,-35) p(-27,.1,-38.8) } terrain_road("B1",w=4.2,blend=3,paint=.35)
+  Flat(-17,-.32,-19,4.6,2,.35) Flat(-18,-.32,-30,7.0,2,.35) Flat(-21,-.32,-36,6.0,2,.35) path B1 { p(-14,-.32,-9) p(-14.2,-.32,-26) p(-16,-.32,-36) p(-19,-.32,-40) p(-27,-.05,-39.0) p(-31,.15,-40) } terrain_road("B1",w=2.6,blend=2.5,paint=.35)
+  Flat(-16.6,-.05,-5.6,4.2) Flat(-48.4,2.05,-32.5,4.3) [ at(-13,-.15,-4) terrain_rect(5,4,2) ]
   path GP { p(-10,0,-48) p(-19,0,-45.8) p(-27,.4,-43.2) p(-34,1.2,-42) p(-40.5,1.8,-39.4) p(-45.6,2.05,-35.4) } terrain_road("GP",w=1.35,blend=1.6,paint=1)
   # pearl terraces
   for k=0..5 { [ at(QX,0,QZ) path TR { arcpt(26+4*k,sel(k,205,203,203,206,210,213),239,sel(k,.9,2.1,3.3,4.4,5.4,6.1),14) } terrain_road("TR",w=1.62,blend=.55,paint=.55) ] }
   [ at(QX,0,QZ) path ST { for k=0..12 { r=22.6+2*k  p(r*sin(242.4),.35+max(0,min(5.9,(r-23.5)*.27)),r*cos(242.4)) } } terrain_road("ST",w=1.1,blend=.8,paint=1) ]
-  at(-38.6,6.1,-64.5) terrain_flat(r=4.4,blend=2.5) at(-28.6,5.0,-69.2) terrain_flat(r=3.4,blend=2.5)
-  at(-18.3,.35,-51.2) terrain_flat(r=3.4,blend=2)
+  Flat(SX,SY,SZ,4.0,2.5) Flat(HX,HY,HZ,3.2,2.5) Flat(-18.3,.35,-51.2,3.4,2)
   # theatre: the earth is cut into rows first, then the stone is laid on it
-  at(TX,TY,TZ) terrain_flat(r=5.4,blend=1.2,paint=.7)
+  Flat(TX,TY,TZ,5.4,1.2,.7)
   for i=0..9 { [ at(TX,0,TZ) path RW { arcpt(5.9+.8*i,172-i*.6,368+i*.6,TY+.5*i+.02,30) } terrain_road("RW",w=.40,blend=.22,paint=.4) ] }
   [ at(TX,0,TZ) path TW { arcpt(14.6,166,374,TY+5.0,34) } terrain_road("TW",w=1.4,blend=3.2,paint=.5) ]
   path AX { p(-49.6,.2,-14) p(-57.6,4.4,-14) } terrain_road("AX",w=2.0,blend=2.0,paint=.8)
   path NP { p(-50.6,2.1,-30.4) p(-54.5,3.4,-26.5) p(-58,4.3,-21) p(-59.6,4.4,-18.2) } terrain_road("NP",w=1.0,blend=1.5,paint=.9)
-  at(-53.6,7.5,-61) terrain_flat(r=4.6,blend=3.5,paint=.4)
-  path CP { p(-50.4,2.2,-34.8) p(-53.5,4.6,-37.5) for q=0..5 { x=-55.5+.4*q z=-42-3*q p(x,H(x,z)-.05,z) } } terrain_road("CP",w=.9,blend=1.4,paint=.9)
+  Flat(MX,MY,MZ,4.6,3,.4)
+  path CP { p(-50.4,2.2,-34.8) p(-53.2,4.3,-37.5) for q=0..6 { x=-54+1.05*q+max(0,q-4)*.5 z=-41.5-3.1*q p(x,H(x,z)-.05,z) } } terrain_road("CP",w=.9,blend=1.4,paint=.9)
   # south: the coral nursery
-  at(-27,.75,8) terrain_rect(17,6.4,2.5,.7) path SP { p(-33,.2,1.5) p(-31,.5,4.5) p(-28,.75,6) } terrain_road("SP",w=1.0,blend=1.4)
+  [ at(-27,.75,8) terrain_rect(17,6.4,2.5,.7) ] path SP { p(-33,.2,1.5) p(-31,.5,4.5) p(-28,.75,6) } terrain_road("SP",w=1.0,blend=1.4)
   path SR { p(-17.6,-.05,-2.6) p(-19.5,.3,3) p(-21,.7,6.5) } terrain_road("SR",w=.9,blend=1.5)
 }
 rule Main { [ ZoneA() ] [ ZoneB() ] [ ZoneC() ] }
 material w1_oldmosaic like ruin { base=oklch(.80,.045,30) base2=oklch(.62,.060,350) pattern="mosaic" scale=2.6 rough=.7 bump=.004 }
 material w1_oldpink like ruin { base=oklch(.70,.050,20) base2=oklch(.60,.055,40) }
 material w1_rosecoral like coral_pink { base=oklch(.52,.140,355) base2=oklch(.84,.075,350) }
+material w1_drystone like limestone_pink { base=oklch(.72,.050,25) base2=oklch(.60,.055,350) pattern="brick" scale=3.6 rough=.8 bump=.03 silt=.35 algae=.3 }
+material w1_wood like wood { base=oklch(.70,.050,58) base2=oklch(.58,.055,45) algae=.18 silt=.2 }
+material w1_ruin like ruin { base=oklch(.77,.040,35) base2=oklch(.66,.050,15) algae=.28 algaecol=oklch(.60,.075,8) silt=.5 }
+material w1_redkelp like kelp { base=oklch(.42,.095,12) base2=oklch(.62,.115,28) trans=oklch(.66,.13,24) }
+material w1_rosegrass like seagrass { base=oklch(.56,.090,5) base2=oklch(.80,.070,18) trans=oklch(.82,.08,14) }

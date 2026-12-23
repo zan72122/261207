@@ -6,16 +6,19 @@ const YB = -1.80    # square of the pearl (ground), paving top = YB+.10
 const YQ = -.42     # near quay
 const YC = -5.4     # bed of the blue channel
 const YF = 2.3      # far quay
-const YG = 8.5      # threshold of the city gate
+const YT = -.18     # side promenades above the sunken garden
+const YW = .05      # mouth of the west walk
+const YE = .80      # mouth of the east walk
+const YG = 9.0      # threshold of the city gate
 const ZB = -48      # centre of the square
 const BA = 5.6      # swing of the bridge
 const BZ0 = -61.6   # bridge: south end
-const BZ1 = -97.4   # bridge: north end
+const BZ1 = -91.2   # bridge: north end
 const BY0 = -.22    # deck height at the south end
-const BH = .6       # camber
+const BH = .5       # camber
 const BW = 4.6      # width of the body
 
-material c1_nacre like pearl_pink { base=oklch(.86,.040,30) base2=oklch(.82,.050,345) film=1.0 filmscale=7 }
+material c1_nacre like pearl_white { base=oklch(.90,.026,55) base2=oklch(.86,.034,350) film=.75 filmscale=6 transamt=.05 }
 material c1_white like marble_white { base=oklch(.88,.020,68) base2=oklch(.80,.030,40) silt=.18 rough=.30 coat=.5 }
 material c1_rose like marble_rose { base=oklch(.76,.070,18) base2=oklch(.67,.080,8) silt=.12 rough=.30 coat=.5 }
 material c1_aqua like marble_aqua { base=oklch(.70,.075,205) base2=oklch(.60,.080,222) silt=.10 rough=.28 coat=.5 }
@@ -24,19 +27,19 @@ material c1_mosaic { base=oklch(.80,.040,195) base2=oklch(.70,.065,215) base3=ok
 material c1_river { base=oklch(.60,.085,222) base2=oklch(.70,.080,205) base3=oklch(.52,.090,240) pattern="mosaic" scale=5 rough=.30 coat=.5 bump=.006 bumpscale=8 world=1 }
 material c1_river2 { base=oklch(.76,.065,200) base2=oklch(.82,.045,190) base3=oklch(.68,.080,215) pattern="mosaic" scale=6 rough=.30 coat=.5 bump=.006 bumpscale=8 world=1 }
 material c1_psand like sand { base=oklch(.88,.028,75) base2=oklch(.84,.036,20) scale=3 film=.5 rough=.55 sparkle=.9 bump=.004 bumpscale=60 bumpkind="grain" }
-material c1_rsand like sand { base=oklch(.78,.070,14) base2=oklch(.73,.075,5) scale=3 bump=.005 bumpscale=50 bumpkind="grain" }
+material c1_rsand like sand { base=oklch(.86,.036,42) base2=oklch(.82,.046,18) scale=3 bump=.005 bumpscale=50 bumpkind="grain" }
 material c1_asand like sand { base=oklch(.74,.060,205) base2=oklch(.69,.066,215) scale=3 bump=.005 bumpscale=50 bumpkind="grain" }
 material c1_roof like roof_teal { scale=3.2 bump=.02 silt=.2 }
 material c1_roof2 like roof_coral { scale=3.2 bump=.02 silt=.2 }
 material c1_tide like limestone_block { base=oklch(.70,.040,130) base2=oklch(.60,.050,160) algae=.6 silt=.3 }
 
 rule Terraces {
-  at(0,YA,-25.6) terrain_rect(w=23.6,d=19.5,blend=2.4)
+  at(0,YA,-25.6) terrain_rect(w=19.6,d=19.5,blend=2.4)
   at(0,YB,ZB) terrain_flat(r=12.5,blend=2.6)
-  path CH { p(-40,YC+3.5,-84) p(-28,YC+.6,-83) p(-14,YC,-81.8) p(0,YC,-81) p(14,YC,-81.8) p(28,YC+.6,-83.5) p(42,YC+3.5,-85.5) } terrain_road("CH",w=6.2,blend=5.2,paint=.6)
+  at(0,YC+1.5,-70.3) terrain_rect(w=30,d=5.6,blend=2.4)
+  at(0,0,0) path CH { p(-44,YC+3.6,-85) p(-30,YC+.9,-83.2) p(-14,YC,-81.8) p(0,YC,-81) p(14,YC,-81.8) p(30,YC+.9,-83.8) p(46,YC+3.6,-86.5) } terrain_road("CH",w=6.4,blend=4.4,paint=.6)
   at(0,YQ,-64.2) terrain_rect(w=27,d=5.6,blend=2.2)
-  at(0,YF,-92.4) terrain_rect(w=30,d=4.4,blend=2.0)
-  at(0,YG-.12,-98.6) terrain_rect(w=13,d=3.4,blend=2.0) }
+  at(0,YF,-93.0) terrain_rect(w=52,d=4.6,blend=2.2) }
 
 rule Main { GardenA() SquareB() BridgeC() }
 rule Dress { DressA() DressB() DressC() }

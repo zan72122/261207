@@ -7,7 +7,10 @@ std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;
   C("aerial",{0,95,70},{0,0,-95},52,1920,1200,.62f,"上空俯瞰");
   C("map",{0,420,-131},{0,0,-130},50,1500,1500,.62f,"真上");
   return m;}
+static void aim(Scene&s,vec3 c,vec3 to,float hu,float hv,vec3 L,float spread){vec3 n=normalize(to-c),u=normalize(cross(vec3(0,1,0),n)),v=cross(n,u);s.quad(c,u*hu,v*hv,L,false,spread);if(dot(s.quads.back().n,n)<0){auto&q=s.quads.back();q.n=-q.n;std::swap(q.u,q.v);}}
 void lights(Scene&s,bool water){
+  // light bounced to her by three nacre panels of the hall: warm key, cool edge, soft aqua fill (never seen by the camera, narrow, falls off within a few metres)
+  {vec3 f(-.40f,1.45f,.40f);aim(s,f+vec3(-1.55f,1.55f,2.30f),f,.42f,.42f,lightcol(.050f,66,E("KI",9.f)),.10f);aim(s,f+vec3(2.1f,1.9f,-2.2f),f+vec3(0,-.1f,0),.40f,.55f,lightcol(.060f,228,E("RI",7.f)),.12f);aim(s,f+vec3(1.9f,.5f,2.6f),f+vec3(0,-.3f,0),.8f,.8f,lightcol(.045f,200,E("FI",.8f)),.5f);}
   s.sun.dir=normalize(vec3(E("SX",-.55f),E("SY",.78f),E("SZ",.28f)));s.sun.sinA=.012f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(E("SC",.034f),E("SH",74),E("SI",6.2f));
   s.env=[](vec3 d){float y=d.y;vec3 top=lightcol(.060f,212,1.05f),hor=lightcol(.085f,228,.60f),low=lightcol(.070f,285,.20f);vec3 k=y>0?mix(hor,top,std::pow(sat(y),.6f)):mix(hor,low,smooth(0,.35f,-y));
     // the surface far above: a bright rippled window where the sun stands

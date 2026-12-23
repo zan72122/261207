@@ -1,0 +1,91 @@
+# R1_center/B — square of the pearl: concentric and radial paving, theatre of shell-lobed steps on the bridge side, the bubble fountain
+const PT = .10      # paving top above YB
+rule Petal(z0,z1,w0,w1,h,m) { extrude(h=h,bevel=.012,mat=m) { p(-w0,z0) for a=-90..90 step 15 { p(w1*sin(a),z1-w1+w1*cos(a)) } p(w0,z0) } }
+rule Lobe(r,h,m) { extrude(h=h,bevel=.01,mat=m) { for a=-90..90 step 10 { p(r*sin(a),r*cos(a)) } } }
+rule Paving {
+  bake("sq_disc") { lathe(n=180,mat="limestone") { p(12.4,-.6) p(12.4,0) p(12.32,PT) p(.01,PT) } }
+  move(0,PT,0)
+  bake("sq_rings") { RingBand(4.45,4.95,.030,"c1_aqua") RingBand(4.95,5.02,.045,"c1_gold") RingBand(7.98,8.08,.045,"c1_gold") RingBand(8.08,8.62,.028,"c1_rose") RingBand(8.62,8.70,.045,"c1_gold") RingBand(11.78,11.86,.045,"c1_gold") RingBand(11.86,12.3,.030,"c1_aqua")
+    ring(n=48,r=4.70) { move(0,.02,0) scale(1,.45,1) ball(r=.075,mat="pearl_white") } ring(n=72,r=8.35) { move(0,.018,0) scale(1,.4,1) ball(r=.085,mat="pearl_white") } ring(n=72,r=12.08) { move(0,.018,0) scale(1,.4,1) ball(r=.085,mat="pearl_pink") } }
+  # rays: 24 shell petals, each a fan of three stones
+  ring(n=24,r=0) { bake("ray"+mod(i,3)) { Petal(5.08,7.92,.10,.62,.026,sel(i,"c1_white","c1_rose","c1_mosaic")) Petal(5.6,7.72,.05,.40,.040,sel(i,"c1_aqua","c1_white","c1_white")) Petal(6.2,7.45,.03,.20,.052,sel(i,"c1_gold","c1_aqua","c1_rose")) }
+    roty(7.5) bake("raygap") { Petal(5.08,6.5,.03,.16,.034,"c1_gold") [ move(0,.02,7.25) scale(1,.4,1) ball(r=.10,mat="pearl_pink") ] } }
+  # waves of overlapping shells, three courses, open under the theatre
+  for c=0..2 { ring(n=44,r=10.86-c*.98) { roty(mod(c,2)*4.09) if ang<128 || ang>232 { bake("wave"+c) { sc=(10.86-c*.98)/10.86 scale(sc,1,1) Lobe(.80,.030-c*.004,sel(c,"c1_white","c1_mosaic","c1_white")) Lobe(.60,.040-c*.004,sel(c,"c1_aqua","c1_white","c1_rose")) Lobe(.40,.050-c*.004,sel(c,"c1_white","c1_rose","c1_white")) Lobe(.17,.062-c*.004,"c1_gold") } } } }
+  tag("mid","shell-wave paving") }
+
+# ---- theatre: six lobed tiers, two halves and an aisle of finer steps ----
+rule Tier(k,a0,a1) { r=8.75+.60*k extrude(h=.24*(k+1),bevel=.025,mat=sel(k,"c1_white","limestone")) { for a=a1..a0 step -1.25 { q=r-.13*abs(sin((a-a0)*180/7.8)) p(q*sin(a),q*cos(a)) } for a=a0..a1 step 2.5 { p(12.5*sin(a),12.5*cos(a)) } } }
+rule Theatre {
+  for q=0..1 { [ if q { mirror() } for k=0..5 { Tier(k,129,168) } 
+      # gilt line and pearls on every riser, urns at the cheek
+      for k=0..5 { [ move(0,.24*(k+1)+.004,0) sweep(profile="deck",w=.06,h=.02,mat="c1_gold") { for a=130..167 step 1.5 { r=8.98+.60*k p(r*sin(a),0,r*cos(a)) } } ] }
+      for k=0..5 { [ rr=8.75+.60*k move((rr+.30)*sin(128),0,(rr+.30)*cos(128)) roty(128) box(w=.42,h=.24*(k+1)+.30,d=.62,b=.03,mat="limestone") if mod(k,2)==0 { move(0,.24*(k+1)+.30,0) bake("cheekurn") { urn(h=.55) } move(0,.42,0) Tuft(sel(k/2,0,2,3),.45) tag("small","planted urn") } ] }
+      [ move(0,1.44,0) path C { for a=130..167 step 2 { p(12.28*sin(a),0,12.28*cos(a)) } } along C(step=.29) { balus(h=.62,r=.055) } sweep C(profile="cornice",w=.24,h=.12,yoff=.62,mat="c1_white") along C(n=4) { box(w=.34,h=.86,d=.34,b=.03,mat="limestone") move(0,.98,0) ball(r=.17,mat="pearl_white") tag("small","rail post") } ]
+      for e=0..1 { [ a=139+e*18 move(12.95*sin(a),.9,12.95*cos(a)) roty(a+180) Statue(e*3+2) tag("small","statue") ] } ] }
+  for k=0..11 { [ h=.12*(k+1) z=8.55+.33*k move(0,0,-(z+12.5)/2) box(w=4.7,h=h,d=12.5-z,b=.02,mat=sel(k,"c1_white","c1_rose")) ] }
+  tag("mid","shell theatre") }
+
+# ---- the bubble fountain ----
+rule FountainBasin { bake("f_basin") {
+    lathe(n=192,rib=24,amp=.018,scallop=1,mat="c1_white") { p(4.42,0) p(4.42,.10) p(4.20,.16) p(4.10,.34) p(4.22,.52) p(4.42,.60) p(4.42,.72) p(3.98,.72) p(3.92,.60) p(3.92,.30) }
+    [ move(0,.73,0) torus(r=4.20,r2=.045,n=160,mat="gold") ring(n=48,r=4.20) { move(0,.03,0) ball(r=.085,mat=sel(i,"pearl_white","pearl_pink")) } ]
+    lathe(n=120,mat="c1_psand") { p(4.0,.40) p(2.6,.50) p(1.2,.66) p(.01,.70) }
+    ring(n=24,r=4.13) { move(0,.34,0) scale(1.2,1,1) rotx(-12) scallop(w=.42,cup=.35,mat=sel(i,"shell_pink","shell_aqua")) }
+    for q=0..300 { a=q*137.5 e=1.5+2.35*sqrt((q+.5)/301) [ move(e*sin(a),.50+.05*sin(q*77),e*cos(a)) ball(r=.055+.030*mod(q*7,5)/2.2,n=16,mat=sel(q*3,"pearl_white","pearl_pink","pearl_aqua","pearl_gold","pearl_white")) ] } } }
+rule FountainStem { bake("f_stem") {
+    lathe(n=120,rib=12,amp=.07,scallop=1,smooth=5,mat="c1_white") { p(1.75,.40) p(1.62,.62) p(1.05,.85) p(.74,1.15) p(.72,1.42) p(1.05,1.68) p(1.5,1.80) }
+    [ move(0,.92,0) torus(r=1.04,r2=.06,mat="gold") ] [ move(0,1.44,0) torus(r=.80,r2=.05,mat="gold") ]
+    lathe(n=180,rib=18,amp=.040,scallop=1,smooth=3,mat="pearl_pink") { p(.6,1.62) p(1.6,1.72) p(2.35,1.92) p(2.78,2.18) p(2.70,2.21) p(2.2,2.06) p(1.4,1.95) p(.01,1.92) }
+    ring(n=18,r=2.74) { move(0,2.22,0) ball(r=.085,mat="pearl_white") }
+    ring(n=6,r=1.42) { move(0,.58,0) seahorse(h=1.22,mat="c1_gold") }
+    for q=0..70 { a=q*137.5 e=1.55+.95*sqrt((q+.5)/71) [ move(e*sin(a),2.04+.12*(e-1.5),e*cos(a)) ball(r=.06+.022*mod(q*3,4),n=16,mat=sel(q,"pearl_white","pearl_aqua","pearl_pink")) ] } } }
+rule PearlShell {                                                    # two valves of a great shell embracing the pearl
+  [ move(0,2.18,-1.30) [ roty(180) rotx(-79) c1_fan(r=3.05,open=76,ribs=13,cup=.33) ] [ rotx(-7) c1_fan(r=3.45,open=82,ribs=15,cup=.30) ] ]
+  [ move(0,3.60,.18) ball(r=1.06,n=72,mat="pearl_white") ] 
+  bake("f_cradle") { [ move(0,2.62,.18) torus(r=.62,r2=.07,mat="gold") ring(n=12,r=.86) { move(0,.10,0) rotx(28) lettuce(r=.26,var=1,mat="coral_pink") } ] ring(n=9,r=1.35,a0=-70,a1=70) { move(0,2.68,.05) ball(r=.10+.05*mod(i,2),mat=sel(i,"pearl_pink","pearl_gold")) } }
+  for q=-1..1 step 2 { [ move(q*1.95,2.75,.75) light(r=.09,power=5,c=.05,h=72,glow=5) ] [ move(q*2.2,.72,2.6) light(r=.09,power=7,c=.08,h=195,glow=5) ] } }
+rule Fountain { FountainBasin() FountainStem() PearlShell() tag("hero","bubble fountain of the great pearl")
+  # the process: the shell breathes, bubbles rise and swell, nacre settles along their paths as strings of pearls
+  [ move(-.95,3.6,.30) plume(n=230,h=15,r0=.030,r1=.20,spread=.55,swirl=.75,trails=3) ] [ move(1.0,3.6,.25) plume(n=230,h=17,r0=.030,r1=.20,spread=.55,swirl=.75,trails=3) ] [ move(0,4.7,-.1) plume(n=170,h=20,r0=.035,r1=.24,spread=.35,swirl=.6,trails=2) ]
+  tag("trace","strings of pearls left by the bubbles")
+  ring(n=8,r=3.25) { roty(rnd(-12,12)) move(0,.42,0) clam(w=.72,open=42,var=mod(i,2),mat_flesh="coral_pink") tag("small","breathing clam") move(0,.2,.05) plume(n=26,h=4.5+mod(i,3),r0=.012,r1=.055,spread=.10,swirl=.4,trails=1) } }
+
+# ---- furniture of the ring ----
+rule CurvedBench(R=7.3) { bake("cbench") { move(0,0,-R) path C { for a=-9..9 step 1.5 { p(R*sin(a),0,R*cos(a)) } } sweep C(profile="deck",w=.52,h=.10,yoff=.42,mat="c1_white") sweep C(profile="round",r=.028,yoff=.50,xoff=.24,mat="gold") along C(n=3,start=.25,end=.25) { box(w=.40,h=.42,d=.20,b=.03,mat="limestone") [ move(.2,.20,0) roty(90) scallop(w=.26,mat="shell_pink") ] } } }
+rule Bed(a0,a1,k) { extrude(h=.36,bevel=.03,mat="limestone") { for a=a0..a1 step 2 { p(11.7*sin(a),11.7*cos(a)) } for a=a1..a0 step -2 { p(10.3*sin(a),10.3*cos(a)) } }
+  extrude(h=.41,mat="c1_rsand") { for a=a0+1..a1-1 step 2 { p(11.55*sin(a),11.55*cos(a)) } for a=a1-1..a0+1 step -2 { p(10.45*sin(a),10.45*cos(a)) } }
+  path M { for a=a0+2..a1-2 step 3 { p(11.0*sin(a),.40,11.0*cos(a)) } } for r=-1..1 { along M(step=.36,x=r*.38) { move(rnd(-.05,.05),0,rnd(-.05,.05)) Tuft(sel(r+1+k,0,2,1,3,4),.36) } } along M(step=1.1) { move(0,.0,0) fan(h=.95,var=mod(i,4),mat=sel(i+k,"coral_magenta","coral_purple","coral_yellow")) } tag("mid","curved flower bed") }
+rule Ring8 {
+  for q=-1..1 step 2 { [ if q<0 { mirror() } 
+      for e=0..2 { [ a=sel(e,34,60,122) move(7.35*sin(a),0,7.35*cos(a)) roty(a) CurvedBench() tag("small","shell bench") ] }
+      for e=0..3 { [ a=sel(e,20,47,73,109) move(7.35*sin(a),0,7.35*cos(a)) roty(a) ShellLamp(2.7,sel(e,70,70,190,70),7) tag("small","shell lamp") ] }
+      Bed(48,69,1+q) Bed(109,125,2+q)
+      for e=0..1 { [ a=sel(e,42.5,72.5) move(11.0*sin(a),0,11.0*cos(a)) roty(a+180) Statue(sel(e,3,4)+(q<0)) tag("small","statue") ] }
+      [ a=106 move(11.0*sin(a),0,11.0*cos(a)) roty(a+180) Statue(5) tag("small","statue") ] ] } }
+# mouths of the garden walks: shell-lobed stairs down to the square (west walk arrives at y=0, east walk at y=.75)
+rule SideMouth(q,ytop,xc,n) { g=YB+PT rs=(ytop-g)/n
+  [ at(q*(xc+12.7)/2,g-.3,ZB) box(w=12.7-xc+.1,h=ytop-g+.3,d=3.7,b=.02,mat="limestone_block") ]
+  for j=0..n-1 { [ at(q*xc,g-.05,ZB) roty(-90*q) roty(180) Lobed(1.95+.155*(n-1-j),.75+.27*(n-1-j),.05+rs*(j+1),sel(j,"c1_white","c1_rose"),7) ] }
+  for e=-1..1 step 2 { # flank walls: planted boxes stepping down beside the landing
+    [ at(q*(xc+12.7)/2,g-.2,ZB+e*2.45) box(w=12.7-xc,h=(ytop-g)*.72+.2,d=1.15,b=.03,mat="limestone") move(0,(ytop-g)*.72+.2,0) box(w=12.6-xc,h=.05,d=1.0,b=.02,mat="c1_rsand") size(12.2-xc,1,.7) repeat x (step=.5) { move(0,.04,rnd(-.2,.2)) Tuft(sel(i,0,2,3,1),.44) } tag("mid","planted cheek of the shell stair") ]
+    [ at(q*(xc+.35),ytop,ZB+e*1.62) Pedestal(.5,.24) move(0,.48,0) urn(h=.6) tag("small","urn") move(0,.45,0) Tuft(2,.42) ] [ at(q*12.2,ytop,ZB+e*1.6) Flag(sel(e+1,0,1,2),3.4) tag("small","flag") ] }
+  [ at(q*(xc+12.7)/2,ytop-.01,ZB) size(12.4-xc,1,3) repeat x (step=1.05) { for e=-1..1 { [ move(0,0,e*1.02) bake("mt"+mod(i+e+1,2)) { box(w=.98,h=.04,d=.96,b=.01,mat=sel(mod(i+e+1,2),"c1_white","c1_mosaic")) } ] } } ]
+  tag("mid","shell stair of the garden walk") }
+
+# ---- life and stories on the square ----
+rule Walkers { 
+  # story: three little turtles queue behind their mother for a pearl; the pearl gatherer's basket has tipped over
+  [ move(5.6,0,3.9) roty(-126) turtle(l=1.15) tag("small","mother turtle") ] for k=0..2 { [ move(6.45+k*.72,0,4.55+k*.40) roty(-120+k*9) turtle(l=.42,s=1-.08*k) ] } tag("story","turtle family queueing at the fountain for pearls")
+  [ move(-5.5,.10,4.3) roty(40) rotz(78) Basket(0) ] for k=0..46 { [ a=rnd(-32,32)+40 r=.35+2.6*pow(rnd(0,1),1.5) move(-5.5+r*sin(a),.045,4.3+r*cos(a)) ball(r=.045,s=rnd(.7,1.3),mat=pick("pearl_white","pearl_pink","pearl_aqua")) ] } tag("trace","spilled pearls")
+  [ move(-4.9,.25,5.1) roty(200) fish(l=.34,style=2,mat="fish_gold") move(0,-.02,.24) ball(r=.05,mat="pearl_white") ] tag("story","little fish carrying the spilled pearls back")
+  [ move(-6.4,0,-2.2) roty(70) turtle(l=.85,mat_shell="shell_violet") tag("small","strolling turtle") ] [ move(2.2,0,8.9) roty(205) turtle(l=.75) tag("small","strolling turtle") ]
+  path O(closed=1) { for a=0..330 step 30 { p((4.6+.7*sin(a*2))*sin(a),5.2+1.1*sin(a*1.0+40),(4.2+.7*cos(a*3))*cos(a)) } } swarm O(n=90,r=.55,rv=.45,clump=.8) { fish(l=.26,style=0,var=irnd(0,2),s=rnd(.7,1.2),mat=pick("fish_gold","fish_gold","fish_coral")) } swarm O(n=26,r=1.4,rv=.9) { fish(l=.34,style=3,var=irnd(0,2),s=rnd(.7,1.2),mat=pick("fish_violet","fish_blue")) } tag("small","ring of reef fish")
+  for k=0..4 { [ a=sel(k,30,140,205,265,330) move(6.2*sin(a),sel(k,2.2,4.4,5.4,3.2,2.6),6.2*cos(a)) roty(a+95) seahorse(h=.62,mat=sel(k,"pearl_gold","coral_pink","coral_yellow")) tag("small","seahorse") ] } }
+rule SquareB { zone("R1_center/B") at(0,YB,ZB) Paving() [ move(0,PT,0) Theatre() Fountain() Ring8() Walkers() ] SideMouth(-1,YW,8.75,11) SideMouth(1,YE,10.7,15) }
+rule DressB { zone("R1_center/B") at(0,YB,ZB)
+  scatter(n=900,r=12,rin=4.6,on="all",top=5,smax=30,clump=.8,cf=.5) { ball(r=.020,s=rnd(.5,1.7),mat=pick("pearl_white","pearl_pink","pearl_aqua","pearl_white")) } tag("trace","pearls settled in the joints")
+  scatter(n=170,r=12.2,rin=8.6,on="all",top=5,smax=30,min=.25) { Shellbit(.5) }
+  [ scatter(d=.75,r=14.6,rin=12.6,min=.28,clump=.4,cf=.3,where=(abs(pz-ZB)>3.2)*(abs(px)>4.5)) { choose { 5: Coral(.62) 4: Weed(.9) 2: Shellbit(1.4) 1: rock(r=.4,var=irnd(0,5),mat=pick("rock_rose","rock")) } } ]
+  # drifts of silt blown against the lowest tier and worn hollow in the aisle
+  for q=-1..1 step 2 { [ move(q*6.6,PT+.02,-5.2) roty(q*52) scale(1.5,.12,.42) ball(r=1,mat="sand") tag("trace","silt drift under the theatre") ] } }

@@ -12,8 +12,8 @@ rule RingPts(k=0, ins=0, a0=0, a1=352.5, raw=0) {                    # emits the
 rule RingT(k, a0=0, a1=352.5, cl=1) { path Q(closed=cl) { RingPts(k,3.4,a0,a1,1) } path R(closed=cl) { RingPts(k,0,a0,a1,1) }
   terrain_road("Q",w=3.0,blend=1.4,paint=.45) terrain_road("R",w=1.7,blend=.8,paint=1) }
 rule Terraces { RingT(-1,-52,34,0) RingT(0) RingT(1) RingT(2)
-  at(CX,TOP,CZ) terrain_rect(w=21,d=17,blend=2,paint=.7) path P3(closed=1) { for a=0..345 step 15 { p(CX+20*sin(a),TOP,CZ+15*cos(a)) } } terrain_road("P3",w=2.5,blend=1.2,paint=.7)
-  PortTerraces() ForestTerraces() }
+  at(CX,TOP,CZ) terrain_rect(w=30,d=20,blend=4,paint=.7) terrain_flat(r=14,blend=3,paint=.7) path P3(closed=1) { for a=0..345 step 15 { p(CX+20*sin(a),TOP,CZ+15*cos(a)) } } terrain_road("P3",w=3.2,blend=1.2,paint=.7)
+  StreetsT() PortTerraces() ForestTerraces() }
 
 # stairs: angle of flight e at ring k. Flight 0 is the grand stair on the axis toward the palace.
 rule Lot(w, k, s) {                                                  # one plot, front edge at the origin, +z = street. Use assignment by position: shops near stairs, towers rarely
@@ -26,23 +26,23 @@ rule Lot(w, k, s) {                                                  # one plot,
 rule RetPanel(v=0) { bake("Ret"+v) { h=9.5                            # retaining wall of a terrace, top at y=0, face to +z, 2.3 m wide
     move(0,-h,0) box(w=2.34,h=h+.05,d=.7,mat="w2_wall") [ move(0,h-.12,.1) box(w=2.34,h=.2,d=1.0,mat="w2_cream") ] [ move(0,h-1.6,.32) box(w=2.34,h=.16,d=.2,mat="w2_cream") ]
     [ move(1.17,0,.35) box(w=.5,h=h-1.7,d=.55,mat="w2_stone") move(0,h-1.7,0) rotx(-18) box(w=.5,h=.5,d=.5,mat="w2_stone") ]
-    if v==0 { move(-.05,h-4.2,.30) archband(ow=1.1,oh=1.9,t=.16,d=.3,style="round",prof="square") [ move(0,.05,-.02) box(w=1.05,h=1.4,d=.1,mat="w2_brickc") ] move(0,.1,.1) urn(h=.8) move(0,.7,0) w2_sprout(r=.4) }
+    if v==0 { move(-.05,h-4.2,.30) archband(ow=1.1,oh=1.9,t=.16,d=.3,style="round",prof="square") [ move(0,.05,-.02) box(w=1.05,h=1.4,d=.1,mat="w2_brickc") ] move(0,.1,.1) w2_pot(h=.8) move(0,.7,0) w2_sprout(r=.4) }
     else if v==1 { move(0,h-2.9,.35) lathe(n=18,mat="w2_cream") { p(.0,.0) p(.22,.05) p(.30,.18) p(.16,.2) } for q=0..5 { [ move(rnd(-.1,.1),-.25-q*.32,.1+.02*q) ball(r=.06+.012*q,n=12,mat="pearl_pink") ] } }
     else if v==2 { move(0,h-1.2,.25) for q=0..8 { [ move(rnd(-.9,.9),-rnd(0,3.6),.1) rotx(100) w2_sprout(r=rnd(.3,.55),var=mod(q,3),mat=pick("w2_kelpa","w2_kelpb","coral_magenta")) ] } }
     else { [ move(0,h-3.4,.32) w2_win(w=.8,h=1.2,mat_glass="glass_warm") ] move(0,h-5.8,.32) w2_win(w=.8,h=1.2,mat_glass="glass_dark") } } }
 rule Parapet() { bake("Para") { box(w=2.2,h=.12,d=.34,mat="w2_stone") move(0,.1,0) w2_rail(w=2.2,h=.72) move(1.12,-.1,0) box(w=.34,h=1.05,d=.4,mat="w2_stone") move(0,1.05,0) ball(r=.16,n=14,mat="pearl_white") } }
-rule Flight(w=2.3) { bake("Flight"+w) { steps(w=w,n=20,rise=.25,run=.3,mat_body="w2_stone",mat_tread="w2_cream") for q=-1..1 step 2 { [ move(q*(w/2+.2),0,0) sweep(profile="cornice",w=.42,h=.4,mat="w2_stone",yoff=.1) { p(0,0,.3) p(0,5,-6) } for e=0..4 { [ move(0,1.0*e+.3,.1-e*1.2) box(w=.36,h=.95,d=.36,mat="w2_stone") move(0,1.02,0) if mod(e,2) { urn(h=.5) } else { ball(r=.17,n=14,mat="pearl_white") } ] }
+rule Flight(w=2.3) { bake("Flight"+w) { steps(w=w,n=20,rise=.25,run=.3,mat_body="w2_stone",mat_tread="w2_cream") for q=-1..1 step 2 { [ move(q*(w/2+.2),0,0) sweep(profile="cornice",w=.42,h=.4,mat="w2_stone",yoff=.1) { p(0,0,.3) p(0,5,-6) } for e=0..4 { [ move(0,1.0*e+.3,.1-e*1.2) box(w=.36,h=.95,d=.36,mat="w2_stone") move(0,1.02,0) if mod(e,2) { w2_pot(h=.5) } else { ball(r=.17,n=14,mat="pearl_white") } ] }
         for g=0..4 { [ move(0,-.1+g*1.0,-.5-g*1.2) box(w=.32,h=.1+g*.0+.3,d=1.3,mat="w2_wall") ] } ] } } }
 rule SkyBridge(v=0) { bake("Sky"+v) { L=5.4                           # covered bridge across a stair gap: x along the street, floor at y=0
-    archwall(w=L,h=1.0,ow=L*.8,oh=.85,d=2.0,style="round",mat="w2_stone") move(0,1,0) box(w=L,h=.25,d=2.3,mat="w2_cream") move(0,.25,0) size(L,2.1,1.9) box(w=L,h=2.1,d=1.9,mat=sel(v,"w2_coral","w2_apricot")) for q=0..1 { [ roty(180*q) move(0,0,.95) repeat x (n=3) { move(0,.55,0) w2_win(w=.9,h=1.2,style="ogee") } ] } move(0,2.1,0) roty(90) w2_gable(w=1.9,d=L-.4,h=1.3,over=.35,mat_roof=sel(v,"w2_rooft","w2_roofo"),mat_wall="w2_coral") } }
+    for q=-1..1 step 2 { [ move(q*2.15,-6.5,0) box(w=.75,h=6.6,d=1.9,mat="w2_stone") ] } archwall(w=L,h=1.0,ow=L*.66,oh=.85,d=2.0,style="round",mat="w2_stone") move(0,1,0) box(w=L,h=.25,d=2.3,mat="w2_cream") move(0,.25,0) size(L,2.1,1.9) box(w=L,h=2.1,d=1.9,mat=sel(v,"w2_coral","w2_apricot")) for q=0..1 { [ roty(180*q) move(0,0,.95) repeat x (n=3) { move(0,.55,0) w2_win(w=.9,h=1.2,style="ogee") } ] } move(0,2.1,0) roty(90) w2_gable(w=1.9,d=L-.4,h=1.3,over=.35,mat_roof=sel(v,"w2_rooft","w2_roofo"),mat_wall="w2_coral") } }
 
 rule Ring(k, a0=0, a1=352.5, cl=1) { path R(closed=cl) { RingPts(k,0,a0,a1) } L=pathlen("R")-(cl?0:4)
   sweep R(profile="deck",w=3.0,h=.22,yoff=-.10,step=1.2,mat="w2_pave")
   NF=9 X=0 Z=0 s=cl?0:2
-  for q=0..600 { if s<L { ww=pick(4.6,5.2,5.6,6.0,6.9,8.4) ok=1  along R(start=s+ww/2,n=1) { X=wx Z=wz }
+  for q=0..600 { if s<L { ww=pick(4.6,5.2,5.6,6.0,6.9,8.4) ok=1  along R(start=s+ww/2,end=pathlen("R")-s-ww/2-.01,n=1) { X=wx Z=wz }
       for e=0..8 { an=e==0 ? GRAND : (e*40-10+(k%2)*13)  wb=1+.045*sin(3*an+40)+.03*sin(5*an+10) if dist(X,Z,CX+(RX-STEP*k)*wb*sin(an)*(sin(an)<0?.90:.95),CZ+(RZ-STEP*k)*wb*cos(an))<ww/2+(e==0?3.4:1.7) { ok=0 } }
       if X>-(.25*abs(Z)+11.5) { ok=0 } if k<0 && Z>-117.5 && X>-84 { ok=0 }
-      if ok { along R(start=s+ww/2,n=1) { roty(-90) move(0,0,-1.65) Lot(ww*(1-3.4/(RX-STEP*k)),k,s) } s=s+ww+.12 } else { s=s+.7 } } }
+      if ok { along R(start=s+ww/2,end=pathlen("R")-s-ww/2-.01,n=1) { roty(-90) move(0,0,-1.65) Lot(ww*(1-3.4/(RX-STEP*k)),k,s) } s=s+ww+.12 } else { s=s+.7 } } }
   along R(step=2.3) { roty(-90) near=0 [ move(0,0,1.75) tintrnd(.04,.008,8) RetPanel(pickw(4,0,2,1,4,2,3,3)) ]
       if k>-1 { for e=0..8 { an=e==0 ? GRAND : (e*40-10+((k-1)%2)*13)  wb=1+.045*sin(3*an+40)+.03*sin(5*an+10) if dist(wx,wz,CX+(RX-STEP*k)*wb*sin(an)*(sin(an)<0?.90:.95),CZ+(RZ-STEP*k)*wb*cos(an))<(e==0?3.4:2.0) { near=1 } } }
       if near==0 { move(0,.12,1.62) Parapet() } } }
@@ -57,22 +57,22 @@ rule Stairs(k) {                                                     # flights f
 rule Cathedral() { bake("Cathedral") {
     for q=0..3 { [ move(0,q*.35-1.2,0) cyl(r=11.6-q*.7,h=1.6,n=48,mat=sel(q,"w2_stone","w2_cream")) ] } move(0,1.45,0)
     # nave drum with an ambulatory arcade
-    [ size(1,5.2,1) cyl(r=7.2,h=5.4,n=64,mat="w2_coral") ring(n=16,r=9.0) { [ archwall(w=3.62,h=4.6,ow=2.5,oh=4.0,d=.5,style="round",mat="w2_apricot") archband(ow=2.5,oh=4.0,t=.2,d=.66,style="round") ] [ move(1.8,0,.2) column(h=4.5,r=.24,style=mod(i,2),cap=0) ] [ move(0,.9,-1.78) window(w=1.5,h=2.8,style="ogee",n=2,mat_glass=pick("glass_warm","glass_rose","glass_aqua")) ] }
-      move(0,4.6,0) cyl(r=9.5,h=.5,n=64,mat="w2_cream") move(0,.5,0) ring(n=40,r=9.2) { w2_rail(w=1.46,h=.8) } ring(n=16,r=9.2) { move(.74*2.4,0,0) urn(h=1.3) } ]
+    [ size(1,5.2,1) cyl(r=7.2,h=5.4,n=64,mat="w2_coral") ring(n=16,r=9.0) { [ archwall(w=3.62,h=4.6,ow=2.5,oh=4.0,d=.5,style="round",mat="w2_apricot") archband(ow=2.5,oh=4.0,t=.2,d=.66,style="round") ] [ move(1.8,0,.2) w2_col(h=4.5,r=.24,tw=1) ] [ move(0,.9,-1.78) w2_win(w=1.5,h=2.8,style="ogee",mat_glass=pick("glass_warm","glass_rose","glass_aqua")) ] }
+      move(0,4.6,0) cyl(r=9.5,h=.5,n=64,mat="w2_cream") move(0,.5,0) ring(n=40,r=9.2) { w2_rail(w=1.46,h=.8) } ring(n=16,r=9.2) { move(.74*2.4,0,0) w2_pot(h=1.3) } ]
     [ move(0,5.1,0) lathe(n=96,rib=16,amp=.05,scallop=1,mat="w2_roofc") { p(8.6,0) p(8.3,.5) p(7.4,1.1) p(6.6,1.5) } ]
     # clerestory
-    move(0,5.4,0) cyl(r=6.6,h=6.2,n=64,mat="w2_coral") ring(n=12,r=6.6) { [ move(0,1.3,0) window(w=1.6,h=3.9,style="pointed",n=2,mat_glass=pick("glass_warm","glass_warm","glass_rose")) ] [ roty(15) move(0,0,.0) ]
+    move(0,5.4,0) cyl(r=6.6,h=6.2,n=64,mat="w2_coral") ring(n=12,r=6.6) { [ move(0,1.3,0) w2_win(w=1.6,h=3.9,style="pointed",mat_glass=pick("glass_warm","glass_warm","glass_rose")) ] [ roty(15) move(0,0,.0) ]
       } ring(n=12,r=6.7,a0=15,a1=375) { box(w=.7,h=6.2,d=.8,mat="w2_apricot") move(0,-1.2,2.2) [ rotx(0) sweep(profile="square",w=.5,h=.7,mat="w2_cream") { p(0,-3.6,.4) p(0,1.2,.2) p(0,4.2,-.9) p(0,5.8,-2.2) } ] [ move(0,-3.9,.4) box(w=.8,h=4.6,d=.9,mat="w2_apricot") move(0,4.6,0) spire(r=.6,h=2.4,style="twist",n=6,mat="w2_roofo") move(0,2.3,0) finial(h=.8) ] }
     move(0,6.2,0) [ cyl(r=7.2,h=.5,n=64,mat="w2_cream") move(0,.5,0) ring(n=28,r=6.9) { w2_rail(w=1.55,h=.8) } ]
     # the great dome: a scallop shell closed like a bud, then a spiral shell for the lantern
     move(0,.5,0) dome(r=6.5,h=8.2,style="onion",n=18,twist=.10,mat="w2_roofc") [ ring(n=9,r=6.3) { move(0,1.6,.75) rotx(10) scallop(w=2.4,mat="shell_cream") [ move(0,.45,.35) rotx(-10) w2_win(w=.8,h=1.2) ] } ]
-    move(0,7.7,0) cyl(r=1.5,h=2.2,n=32,mat="w2_cream") [ ring(n=8,r=1.5) { move(0,.3,0) window(w=.75,h=1.6,style="round",n=1) } ring(n=8,r=1.62,a0=22.5,a1=382.5) { column(h=2.2,r=.13,style=1,cap=1) } ] move(0,2.2,0) torus(r=1.7,r2=.16,mat="gold") turritella(r=1.75,h=6.4,turns=7,mat="shell_pink") move(0,6.2,0) finial(h=2.4,style="star") }
+    move(0,7.7,0) cyl(r=1.5,h=2.2,n=32,mat="w2_cream") [ ring(n=8,r=1.5) { move(0,.3,0) w2_win(w=.75,h=1.6,style="round") } ring(n=8,r=1.62,a0=22.5,a1=382.5) { w2_col(h=2.2,r=.13,tw=1) } ] move(0,2.2,0) torus(r=1.7,r2=.16,mat="gold") turritella(r=1.75,h=6.4,turns=7,mat="shell_pink") move(0,6.2,0) finial(h=2.4,style="star") }
   # facade: the giant scallop over the portal, flanked by two spiral towers
   bake("CathFront") { move(0,1.45,0)
-    [ move(0,0,8.6) box(w=9.4,h=6.4,d=3.4,mat="w2_apricot") [ move(0,0,1.72) archband(ow=3.2,oh=5.2,t=.5,d=.8,style="ogee") archband(ow=4.4,oh=6.0,t=.35,d=.5,style="ogee") door(w=3.1,h=5.1,style="ogee",mat_leaf="w2_door") for q=-1..1 step 2 { [ move(q*3.5,0,.15) for g=-1..1 step 2 { [ move(g*.75,0,.25) column(h=5.6,r=.24,style=1,cap=0) ] } window(w=1.0,h=3.6,style="pointed",n=1,mat_glass="glass_rose") ] } ]
+    [ move(0,0,8.6) box(w=9.4,h=6.4,d=3.4,mat="w2_apricot") [ move(0,0,1.72) archband(ow=3.2,oh=5.2,t=.5,d=.8,style="ogee") archband(ow=4.4,oh=6.0,t=.35,d=.5,style="ogee") door(w=3.1,h=5.1,style="ogee",mat_leaf="w2_door") for q=-1..1 step 2 { [ move(q*3.5,0,.15) for g=-1..1 step 2 { [ move(g*.75,0,.25) w2_col(h=5.6,r=.24,tw=1) ] } w2_win(w=1.0,h=3.6,style="pointed",mat_glass="glass_rose") ] } ]
       move(0,6.4,0) box(w=10,h=.5,d=3.8,mat="w2_cream") move(0,.35,1.0) scallop(w=13.5,ribs=21,cup=.16,mat="shell_pink") [ move(0,2.7,1.9) rosette(r=1.7,n=16) torus(r=0+.01,r2=.01) ] [ move(0,1.0,1.75) for q=-4..4 { [ rotz(q*15) move(0,4.7,-.1) ball(r=.26,mat="pearl_white") ] } ] ]
-    for q=-1..1 step 2 { [ move(q*6.6,0,7.4) cyl(r=2.0,h=2,n=40,mat="w2_stone") move(0,2,0) for g=0..3 { [ move(0,g*3.6,0) cyl(r=1.75-.07*g,r2=1.70-.07*g,h=3.6,n=40,mat=sel(g,"w2_coral","w2_apricot")) ring(n=7,r=1.72-.07*g) { move(0,.9,0) window(w=.62,h=1.9,style=sel(g,"round","ogee","pointed"),n=1,mat_glass=pick("glass_warm","glass_warm","glass_dark")) } move(0,3.5,0) torus(r=1.75-.07*g,r2=.12,mat="pearl_gold") ] }
-        move(0,14.4,0) lathe(n=64,rib=14,amp=.05,scallop=1,mat="w2_cream",smooth=4) { p(1.5,-.4) p(1.7,.2) p(2.2,.6) p(2.2,.8) p(.1,.8) } move(0,.8,0) ring(n=12,r=2.0) { w2_rail(w=1.05,h=.7) } ring(n=6,r=1.3) { column(h=2.4,r=.14,style=0,cap=1) } [ move(0,1.1,0) bell(h=1.2) ] move(0,2.4,0) cyl(r=1.7,h=.3,mat="w2_cream") move(0,.3,0) turritella(r=1.6,h=5.4,turns=7,mat=sel(q+1,"shell_cream","shell_cream","shell_pink")) move(0,5.3,0) finial(h=1.4,style="shell") ] } } }
+    for q=-1..1 step 2 { [ move(q*6.6,0,7.4) cyl(r=2.0,h=2,n=40,mat="w2_stone") move(0,2,0) for g=0..3 { [ move(0,g*3.6,0) cyl(r=1.75-.07*g,r2=1.70-.07*g,h=3.6,n=40,mat=sel(g,"w2_coral","w2_apricot")) ring(n=7,r=1.72-.07*g) { move(0,.9,0) w2_win(w=.62,h=1.9,style=sel(g,"round","ogee","pointed"),mat_glass=pick("glass_warm","glass_warm","glass_dark")) } move(0,3.5,0) torus(r=1.75-.07*g,r2=.12,mat="pearl_gold") ] }
+        move(0,14.4,0) lathe(n=64,rib=14,amp=.05,scallop=1,mat="w2_cream",smooth=4) { p(1.5,-.4) p(1.7,.2) p(2.2,.6) p(2.2,.8) p(.1,.8) } move(0,.8,0) ring(n=12,r=2.0) { w2_rail(w=1.05,h=.7) } ring(n=6,r=1.3) { w2_col(h=2.4,r=.14,tw=1) } [ move(0,1.1,0) bell(h=1.2) ] move(0,2.4,0) cyl(r=1.7,h=.3,mat="w2_cream") move(0,.3,0) turritella(r=1.6,h=5.4,turns=7,mat=sel(q+1,"shell_cream","shell_cream","shell_pink")) move(0,5.3,0) finial(h=1.4,style="shell") ] } } }
 rule HillMain() { Ring(-1,-52,34,0) Ring(0) Ring(1) Ring(2) Stairs(-1) Stairs(0) Stairs(1) Stairs(2)
   [ at(CX,TOP,CZ-1) face(0,-20) Cathedral() ] [ at(CX,TOP+.02,CZ) lathe(n=64,mat="w2_plaza") { p(0,.06) p(1,.06) p(1.0,0) } ]
   path P3(closed=1) { for a=0..345 step 15 { p(CX+22.2*sin(a),TOP,CZ+17.2*cos(a)) } } along P3(step=2.3) { roty(-90) tintrnd(.04,.008,8) move(0,0,.1) RetPanel(pickw(2,0,3,2,2,3)) if dist(wx,wz,CX+22.2*sin(GRAND),CZ+17.2*cos(GRAND))>3.2 { move(0,.12,-.1) Parapet() } }

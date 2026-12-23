@@ -1,0 +1,12 @@
+# R2_west — streets that leave the rings: the gate road W, the shoulder street E, and generic street frontage
+rule PtsW(o=0,dy=0) { for q=0..5 { x=sel(q,-34.5,-41,-51,-60,-66,-71) z=sel(q,-105.8,-108.6,-113,-118,-122.5,-124.5) p(x,H(x,z)+dy,z) } }
+rule PtsE(o=0,dy=0) { for q=0..5 { x=sel(q,-51,-47.2,-46,-47.6,-51,-55) z=sel(q,-113,-119,-127,-136,-145,-153) p(x,H(x,z)+dy,z) } }
+rule StreetsT() { path W { PtsW() } path E { PtsE() } terrain_road("E",w=6.4,blend=2.5,paint=.4) terrain_road("E",w=1.6,blend=.7,paint=1) terrain_road("W",w=6.6,blend=2.5,paint=.4) terrain_road("W",w=1.9,blend=.8,paint=1) }
+rule Frontage(L, side, dmin=6.6) {                                    # lots along the caller's path S on one side; keeps clear of rings and of the sector border
+  X=0 Z=0 s=1.2 for q=0..200 { if s<L-3 { ww=pick(4.6,5.2,5.6,6.0,6.8) ok=1  along S(start=s+ww/2,end=L-s-ww/2-.01,n=1,x=side*4.4) { X=wx Z=wz }
+      an=atan2((X-CX)/(X<CX?.90:.95),(Z-CZ)*48/41)  wb=1+.045*sin(3*an+40)+.03*sin(5*an+10) kk=(an>-54&&an<37)?-1:0
+      if dist(X,Z,CX,CZ)<dist(CX,CZ,CX+(RX-STEP*kk)*wb*sin(an)*(sin(an)<0?.90:.95),CZ+(RZ-STEP*kk)*wb*cos(an))+dmin { ok=0 }
+      if X>-(.25*abs(Z)+10.5) { ok=0 } if Z>-104 { ok=0 } if road(X,Z)>.9 { ok=0 }
+      if ok { along S(start=s+ww/2,end=L-s-ww/2-.01,n=1) { move(side*1.75,0,0) roty(-90*side) Lot(ww,0,s) } s=s+ww+.15 } else { s=s+.8 } } } }
+rule Streets() { [ path S { PtsW() } sweep S(profile="deck",w=3.6,h=.22,yoff=-.10,step=1.2,mat="w2_pave") Frontage(pathlen("S"),1) Frontage(pathlen("S"),-1) ]
+  [ path S { PtsE() } sweep S(profile="deck",w=3.0,h=.22,yoff=-.10,step=.5,mat="w2_pave") Frontage(pathlen("S"),1,5.0) Frontage(pathlen("S"),-1,5.0) ] }

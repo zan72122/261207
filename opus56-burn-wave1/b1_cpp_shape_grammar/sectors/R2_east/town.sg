@@ -1,0 +1,55 @@
+# R2_east/B — the palace of three twisted spires, the plazas, the sky bridges
+const HX = 98
+const HZ = -183
+const HY = 38.4
+rule PlacesB(mode) { Palace(mode) SnailPlaza(mode) SkyNet(mode) }
+rule Palace(mode) { at(HX,HY,HZ) face(0,0) if mode==0 { terrain_flat(r=13.6,blend=4.5,paint=.6) }
+  if mode==1 { tag("hero","三つの捻れ塔を持つ貝の宮") ShellPalace() [ move(0,1.4,12.2) GrandStair() ] } }
+rule ShellPalace() { bake("ShellPalace") {
+  lathe(n=120,rib=28,amp=.022,scallop=1,mat="e2_ashaqua") { p(13.6,-12) p(12.9,-.2) p(12.6,1.05) p(12.9,1.15) p(12.9,1.38) p(.01,1.40) }           # scalloped terrace
+  move(0,1.4,0) ring(n=64,r=12.5,a0=16,a1=344) { balus(h=.85,r=.09) } path T { arcpt(12.5,16,344,.9,60) } sweep T(profile="cornice",w=.3,h=.14,mat="marble_white") ring(n=13,r=12.5,a0=16,a1=344) { box(w=.5,h=1.15,d=.5,b=.05,mat="limestone") move(0,1.32,0) ball(r=.26,mat="pearl_white") }
+  [ size(13,6.4,13) lathe(n=132,rib=22,amp=.018,scallop=1,mat="limestone_aqua") { p(7.4,0) p(7.0,.4) p(6.9,5.7) p(7.5,6.2) p(7.6,6.5) p(.01,6.5) }              # the round hall
+    ring(n=11,r=6.95,a0=33,a1=327) { archband(ow=1.9,oh=4.4,t=.26,d=.7,style="ogee") [ move(0,0,-.05) window(w=1.8,h=4.3,style="ogee",n=2,sill=0,mat_glass=sel(i,"glass_warm","glass_warm","glass_aqua")) ] [ move(sx/2,0,.2) column(h=5.6,r=.2,style=1,cap=0,mat="pearl_aqua") ] }
+    move(0,6.5,0) ring(n=50,r=7.3) { balus(h=.75,r=.075) } [ move(0,.8,0) torus(r=7.3,r2=.08,mat="gold") ]
+    dome(r=6.6,h=5.4,style="scallop",n=18,mat="e2_spire3") move(0,5.2,0) lathe(n=60,rib=10,amp=.08,scallop=1,mat="pearl_white") { p(1.5,-.3) p(1.25,.4) p(1.7,1.1) p(1.9,1.2) p(.01,1.3) } ring(n=10,r=1.45) { move(0,1.2,0) column(h=1.7,r=.09,style=2,cap=1) } move(0,2.9,0) e2_urchindome(r=1.6,h=1.5,mat="e2_plum") ]
+  # entrance: the great fan shell over an ogee gate, a pearl in its lap
+  [ move(0,0,6.9) archwall(w=6.4,h=5.8,ow=3.4,oh=4.9,d=1.6,style="ogee",mat="pearl_white") archband(ow=3.4,oh=4.9,t=.42,d=2.1,style="ogee") [ move(0,0,-.5) door(w=3.3,h=4.8,style="ogee",d=.2) ] for q=-1..1 step 2 { [ move(q*2.75,0,1.0) column(h=5.4,r=.32,style=1,cap=0,mat="pearl_aqua") move(0,5.4,0) seahorse(h=1.7,mat="gold") ] }
+    move(0,5.8,0) box(w=7.2,h=.5,d=2.4,b=.08,mat="marble_white") move(0,.5,-.4) e2_fanwall(w=14,h=11.5,ribs=13,cup=.20,win=4,mat="e2_lilac",mat_back="e2_aqua") move(0,.55,2.6) ball(r=.95,mat="pearl_white") rotx(80) scallop(w=.02) ]
+  # three twisted spires
+  [ move(-9.0,0,1.5) SpireFoot(2.7) e2_spire(r=2.7,h=28,lobes=6,twist=1.15,gal=3,var=1,mat="e2_spire2") move(0,27.4,0) finial(h=2.6,style="trident") ]
+  [ move(9.0,0,1.0) SpireFoot(2.5) mirror() e2_spire(r=2.5,h=24,lobes=5,twist=1.0,gal=3,var=2,mat="e2_spire3") move(0,23.4,0) finial(h=2.6,style="star") ]
+  [ move(1.5,0,-7.6) SpireFoot(3.4) e2_spire(r=3.4,h=36,lobes=7,twist=1.3,gal=3,var=3,mat="e2_spire") move(0,35.2,0) finial(h=3.6,style="ball") ]
+  for q=0..2 { [ move(sel(q,-9,9,1.5),sel(q,28,24,36)*.98,sel(q,1.5,1,-7.6)) light(r=.16,power=16,c=.09,h=sel(q,190,190,70),glow=9) ] }
+  # flying walks between the towers
+  SkyWalk(-6.4,11.9,.6, -.6,15.4,-5.4) SkyWalk(6.6,10.3,.2, 3.4,15.4,-5.2)
+  for q=0..5 { [ ring(n=6,r=11.4) { if i==q { move(0,0,0) lantern(h=1.1,style=1,hue=sel(q,70,190),power=7) } } ] } } }
+rule SpireFoot(r) { lathe(n=96,rib=12,amp=.05,scallop=1,mat="pearl_white") { p(r*1.75,0) p(r*1.7,.5) p(r*1.42,.9) p(r*1.36,1.5) p(r*1.22,1.8) p(r*1.0,1.8) } }
+rule SkyWalk(x0,y0,z0,x1,y1,z1) { path B { p(x0,y0,z0) p((x0+x1)/2,(y0+y1)/2+.9,(z0+z1)/2) p(x1,y1,z1) } sweep B(profile="deck",w=1.5,h=.34,mat="marble_white",yoff=-.34) for q=-1..1 step 2 { along B(step=.5,x=q*.62) { balus(h=.75,r=.05) } sweep B(profile="round",r=.055,xoff=q*.62,yoff=.8,mat="gold") } along B(step=1.6,mid=1,y=-.36) { rotx(180) finial(h=.6,style="ball") } }
+rule GrandStair { bake("GrandStair") { for f=0..2 { [ move(0,-f*4.5,f*11.0) roty(180) for q=0..0 { } roty(180)
+      [ move(0,-4.5,9.0) steps(w=5.6,n=28,rise=.1607,run=.32,mat="limestone_lilac",mat_tread="marble_white") ] [ move(0,-10,4.6) box(w=5.5,h=5.6,d=9.0,mat="e2_ashaqua") ]
+      [ move(0,-10,-1.0) box(w=6.6,h=9.9,d=2.2,b=.06,mat="e2_ashaqua") move(0,9.9,0) box(w=6.8,h=.12,d=2.3,mat="marble_white") ]
+      for s=-1..1 step 2 { [ move(s*3.0,0,0) sweep(profile="cornice",w=.5,h=.4,mat="limestone") { p(0,-.1,.1) p(0,-4.5,9.05) } path Q { p(0,.25,.1) p(0,-4.2,9.05) } along Q(step=.55) { balus(h=.7,r=.08) } sweep(profile="cornice",w=.34,h=.15,mat="marble_white") { p(0,.95,.1) p(0,-3.5,9.05) }
+          move(.15,0,-1.0) box(w=.75,h=1.5,d=.75,b=.06,mat="limestone") move(0,1.5,0) if f==1 { seahorse(h=1.6,mat="gold_old") } else { lantern(h=1.0,style=1,hue=70,power=6) } ] } ] } } }
+rule SnailPlaza(mode) { at(78.5,26.4,-144) if mode==0 { terrain_flat(r=6.6,blend=3,paint=1) }
+  if mode==1 { bake("SnailPlaza") { lathe(n=72,mat="e2_ashlar") { p(7.4,-9) p(6.9,-.1) p(6.9,.12) p(.01,.13) }
+      for a=0..150 { r=.7+a*.041 [ roty(a*13.5) move(0,.02,r) box(w=.26+.0088*a,h=.15,d=.56,b=.02,mat=sel(floor(a/1),"e2_pavea","e2_stage","e2_pave")) ] }                     # a spiral of paving
+      ring(n=26,r=6.7,a0=-60,a1=160) { balus(h=.85,r=.09) } path T { arcpt(6.7,-60,160,.98,40) } sweep T(profile="cornice",w=.3,h=.14,mat="marble_white")
+      move(0,.1,0) lathe(n=80,rib=16,amp=.05,scallop=1,mat="pearl_white") { p(1.9,0) p(1.95,.5) p(2.2,.62) p(2.1,.7) p(1.7,.62) p(1.6,.3) p(.01,.3) } move(0,.45,0) cyl(r=1.7,h=.05,mat="e2_current") turritella(r=.75,h=3.0,turns=6,mat="shell_aqua") move(0,3.05,0) ball(r=.42,mat="pearl_pink") light(r=.1,power=9,c=.08,h=190,glow=5) }
+    tag("mid","巻貝の広場の泉") } }
+
+# --- sky bridges: slender towers with a ring gallery, tied by rope bridges
+rule SkyTower(g=13, v=0) { bake("SkyTower"+g+"_"+v) { Plinth(3.1,6,"e2_ashlar") move(0,.32,0)
+    e2_shell(kind=0,R=2.6,h=g*2.05,T=9,W=1.27,ledge=2.2,win=1,mat=sel(v,"e2_gold","e2_lilac","e2_mint"),mat_inner="nacre",var=v) [ move(1.46,-.32,3.3) FrontSteps(1.7,2) ]
+    move(0,g-.32,0) lathe(n=80,rib=14,amp=.05,scallop=1,mat="pearl_white") { p(1.1,-1.5) p(1.5,-.9) p(2.5,-.2) p(2.7,-.12) p(2.7,0) p(.6,.02) } ring(n=26,r=2.55) { if mod(i,13)>1 { balus(h=.8,r=.05) } } [ move(0,.84,0) torus(r=2.55,r2=.05,mat="gold") ]
+    ring(n=4,r=2.4) { [ move(0,.9,0) lantern(h=.6,style=0,hue=70,power=sel(i,3,0)) ] } } }
+rule SkyT(mode, x, z, g, v) { at(x,0,z) ground() if mode==0 { terrain_flat(r=3.8,blend=3,paint=.5) } if mode==1 { face(0,0) tag("mid","空の回廊の塔") print("SKY",wx,wz) SkyTower(g,v) } }
+rule RopeBridge(x0,z0,g0,x1,z1,g1) { L=dist(x0,z0,x1,z1) ux=(x1-x0)/L uz=(z1-z0)/L y0=H(x0,z0)+g0 y1=H(x1,z1)+g1 if L>8 {
+    at(0,0,0) path B { p(x0+ux*2.55,y0,z0+uz*2.55) sag(x1-ux*2.55,y1,z1-uz*2.55,L*.06,12) }
+    along B(step=.42) { box(w=1.15,h=.06,d=.33,mat="wood") }                                                               # planks
+    for q=-1..1 step 2 { sweep B(profile="round",r=.045,xoff=q*.56,yoff=-.02,mat="rope",step=1.2) sweep B(profile="round",r=.045,xoff=q*.62,yoff=.95,mat="gold_old",step=1.2)
+      along B(step=1.25,x=q*.6) { cyl(r=.022,h=.95,n=6,mat="rope") } }
+    along B(step=3.2,start=2,end=2,x=.62,y=.35) { move(0,.1,0) rotx(180) lantern(h=.4,style=0,hue=sel(i,70,190),power=0) }
+    along B(step=2.4,start=1,end=1,x=-.66,y=.93) { banner(w=.34,h=.5,mat=sel(i,"cloth_lilac","cloth_aqua","cloth_gold")) }
+    tag("small","吊り橋") } }
+rule SkyNet(mode) { SkyT(mode,70,-157.5,11,0) SkyT(mode,95.5,-157.5,9,1) SkyT(mode,110,-159,11,2) SkyT(mode,120,-168.5,13,0) SkyT(mode,118.5,-184,13,1) SkyT(mode,74.5,-185,13,2) SkyT(mode,57,-160.5,13,1)
+  if mode==1 { RopeBridge(70,-157.5,11,95.5,-157.5,9) RopeBridge(95.5,-157.5,9,110,-159,11) RopeBridge(110,-159,11,120,-168.5,13) RopeBridge(120,-168.5,13,118.5,-184,13) RopeBridge(70,-157.5,11,74.5,-185,13) RopeBridge(57,-160.5,13,70,-157.5,11) } }

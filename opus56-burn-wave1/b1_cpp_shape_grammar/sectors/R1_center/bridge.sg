@@ -1,0 +1,91 @@
+# R1_center/C — serpentine bridge of six arches over the blue channel, gate towers, quays, boats
+# the path is the same formula as brPath() in assets.cpp
+rule Bridge { at(0,0,0)
+  path BR { for k=0..90 { t=k/90 e=t+(t*t*(3-2*t)-t)*.55 p(BA*sin(360*t)*sqrt(max(0,sin(180*t))),BY0+(YG-BY0)*e+BH*sin(180*t),BZ0+(BZ1-BZ0)*t) } }
+  c1_bridge(a=BA,z0=BZ0,z1=BZ1,y0=BY0,y1=YG,hump=BH,n=6,w=BW,foot=YC-.6) tag("hero","serpentine bridge")
+  L=pathlen("BR") ab=3.2 sp=(L-2*ab)/6
+  # deck: gilt gutters, steps across, shell medallions down the middle
+  for q=-1..1 step 2 { sweep BR(profile="deck",w=.16,h=.07,xoff=q*1.92,mat="c1_gold") sweep BR(profile="deck",w=.40,h=.05,xoff=q*1.62,mat="c1_aqua") }
+  along BR(step=.92) { k=mod(i,4) bake("deckstone"+k) { [ move(0,.0,0) box(w=2.72,h=.085,d=.80,b=.02,mat=sel(k,"c1_white","c1_rose","c1_white","c1_mosaic")) ] if k==0 { move(0,.083,-.30) for w=-2..2 { [ roty(w*32) extrude(h=.014,bevel=.004,mat="c1_gold") { p(-.03,.05) p(.03,.05) p(.12,.50) p(0,.60) p(-.12,.50) } ] } } else if k==2 { move(0,.083,0) cyl(r=.20,h=.02,n=24,b=.005,mat="c1_aqua") cyl(r=.09,h=.032,n=20,b=.01,mat="pearl_white") } else { for e=-1..1 step 2 { [ move(e*1.0,.083,0) roty(45) box(w=.22,h=.014,d=.22,b=.004,mat="c1_gold") ] } } } }
+  # parapets
+  for q=-1..1 step 2 { along BR(step=.31,x=q*2.36) { balus(h=.72,r=.062) } sweep BR(profile="deck",w=.30,h=.06,xoff=q*2.36,mat="c1_white") sweep BR(profile="cornice",w=.28,h=.13,xoff=q*2.36,yoff=.72,mat="c1_white") sweep BR(profile="round",r=.03,xoff=q*2.36,yoff=.86,mat="gold")
+    along BR(step=.34,x=q*2.60,y=-.44) { ball(r=.075,mat="pearl_white") }
+    along BR(step=sp/2,start=ab,end=ab,x=q*2.36) { box(w=.44,h=1.0,d=.44,b=.03,mat="limestone") [ move(.0,.42,0) for e=0..1 { [ roty(90+e*180) move(0,0,.21) rosette(r=.15) ] } ] move(0,1.0,0)
+      if mod(i,2)==0 { bake("brlamp") { box(w=.50,h=.08,d=.50,b=.02,mat="c1_white") move(0,.08,0) column(h=1.25,r=.055,style=1,cap=1,mat_shaft="pearl_gold") move(0,1.25,0) lantern(h=.55,style=1,hue=70,power=9) } tag("small","bridge lamp") } else { bake("brshell") { box(w=.50,h=.08,d=.50,b=.02,mat="c1_white") move(0,.08,0) c1_fan(r=.42,ribs=9,open=74) move(0,.17,.12) ball(r=.13,mat="pearl_pink") } tag("small","parapet shell") } }
+    # piers: cutwater, plinth, tide band of barnacles, keystone shells
+    along BR(step=sp,start=ab+sp,end=ab+sp,x=q*2.30) { dk=wy gy=max(YC,H(wx,wz)-.4) hp=dk-3.3-gy [ at(wx,gy,wz) if q<0 { roty(180) } roty(90) 
+        bake("cutw"+round(hp*4)) { extrude(h=hp,mat="limestone_block") { p(-.62,-.1) p(-.62,.18) p(-.34,.62) p(0,.86) p(.34,.62) p(.62,.18) p(.62,-.1) } extrude(h=.55,bevel=.05,mat="c1_tide") { p(-.86,-.2) p(-.86,.25) p(-.45,.86) p(0,1.14) p(.45,.86) p(.86,.25) p(.86,-.2) } [ move(0,hp,.0) extrude(h=.16,bevel=.04,mat="c1_white") { p(-.76,-.1) p(-.76,.24) p(-.42,.76) p(0,1.02) p(.42,.76) p(.76,.24) p(.76,-.1) } move(0,.14,.02) rotx(-20) scallop(w=1.15,cup=.4,mat="shell_cream") move(0,.32,.34) ball(r=.15,mat="pearl_white") ] } ] }
+    for a=0..5 { [ path K { for k=0..90 { t=k/90 e=t+(t*t*(3-2*t)-t)*.55 p(BA*sin(360*t)*sqrt(max(0,sin(180*t))),BY0+(YG-BY0)*e+BH*sin(180*t),BZ0+(BZ1-BZ0)*t) } } along K(n=1,start=ab+a*sp,end=L-ab-(a+1)*sp,x=q*2.48,y=-1.02) { roty(q*90) bake("keysh") { rotx(6) scallop(w=.95,cup=.4,mat="shell_pink") move(0,.26,.22) ball(r=.13,mat="pearl_white") } tag("small","keystone shell") } ] } }
+  # pennants slung between the lamps on the outside of each curve
+  along BR(step=sp,start=ab+sp/2,end=ab+sp/2,x=0,y=-.9) { for q=-1..1 step 2 { [ move(q*2.68,.15,0) roty(q*90) bake("brban"+mod(i,3)) { banner(w=.70,h=1.5,wave=.05,mat=sel(i,"cloth_aqua","cloth_gold","cloth_rose")) } tag("small","bridge banner") ] } } }
+
+# ---- gate towers: shell drum, arcaded lantern, turret of a spiral shell ----
+rule GateTower(h=5.6,k=0) { bake("gtower"+h+"_"+k) { r=.95
+    lathe(n=64,mat="limestone") { p(r*1.35,-1.5) p(r*1.35,.25) p(r*1.18,.42) p(r*1.18,.55) p(r*1.04,.62) }
+    cyl(r=r*1.04,r2=r*.92,h=h*.52,n=48,mat=sel(k,"limestone_block","limestone_pink")) ring(n=6,r=r*1.0) { move(0,h*.20,-.03) window(w=.46,h=h*.20,style="ogee",n=1,mat_glass=sel(i,"glass_warm","glass_aqua")) }
+    [ move(0,h*.13,0) torus(r=r*1.03,r2=.05,mat="c1_gold") ] move(0,h*.52,0) lathe(n=72,rib=12,amp=.06,scallop=1,smooth=4,mat="c1_white") { p(r*.90,-.1) p(r*1.0,.10) p(r*1.34,.38) p(r*1.38,.46) p(.01,.46) }
+    move(0,.46,0) ring(n=12,r=r*1.34) { move(0,.02,0) ball(r=.085,mat="pearl_white") } ring(n=8,r=r*.80) { column(h=h*.17,r=.065,style=1,cap=1) } [ move(0,h*.08,0) light(r=.17,power=16,c=.09,h=70,glow=6) ]
+    move(0,h*.17,0) lathe(n=48,mat="limestone") { p(r*1.06,0) p(r*1.12,.10) p(.01,.12) } move(0,.11,0)
+    if k==0 { turritella(r=r*1.0,h=h*.31,turns=5,mat="shell_pink") } else { dome(r=r*1.0,h=h*.27,style="onion",mat="roof_gold",n=12) move(0,h*.265,0) finial(h=.55,style="shell") } } }
+rule Chain(q,x0,x1,z,y) { path C { p(x0,y,z) sag(x1,y,z,.35,12) } sweep C(profile="round",r=.02,mat="gold") along C(step=.24) { ball(r=.055,mat=sel(i,"pearl_white","pearl_pink")) } }
+
+# ---- quays ----
+rule NearQuay { L=24.4 [ at(0,YQ-.30,-64.0) box(w=L,h=.36,d=5.0,b=.03,mat="limestone") move(0,.355,0) grid(20,4,1.2,1.2) { if abs(wx)>2.75 || wz>-61.6 { bake("qt"+mod(i+j,2)) { box(w=1.16,h=.04,d=1.16,b=.012,mat=sel(mod(i+j,2),"c1_white","c1_rose")) move(0,.038,0) cyl(r=.16,h=.014,n=20,b=.004,mat="c1_aqua") } } } ]
+  for q=-1..1 step 2 { [ at(q*7.55,YQ+.06,-66.35) Rail(4.2,.8,1) ] [ at(q*4.55,YQ+.05,-63.9) GateTower(5.4,0) tag("mid","gate tower") ] [ at(q*3.35,YQ+.05,-61.9) Flag(sel(q+1,0,1,2),3.6) tag("small","flag") ]
+    # retaining wall with blind arches down to the channel
+    [ at(q*7.4,YQ-3.1,-66.55) size(9.4,3.1,.5) repeat x (n=3) { archwall(w=sx,h=3.1,ow=2.0,oh=2.35,d=.55,style="round") archband(ow=2.0,oh=2.35,t=.18,d=.72,style="round") [ move(0,.0,-.30) box(w=2.6,h=2.9,d=.2,mat="c1_tide") ] [ move(0,.1,.05) clam(w=1.0,open=40,mat_flesh="coral_pink") tag("small","niche clam") ] } ]
+    [ at(q*11.0,YQ+.05,-63.6) ShellLamp(2.6) tag("small","shell lamp") ] }
+  Landing() }
+rule Landing {                                                       # stairs and jetty on the east side, with a moored shell boat
+  [ at(10.9,YQ-3.9,-66.9-3.4) [ roty(0) ] ] 
+  for k=0..13 { [ at(10.9,YQ-.28*(k+1)-1.2,-66.7-.30*k) box(w=1.9,h=1.2,d=.34,b=.02,mat=sel(k,"c1_white","limestone")) ] }
+  [ at(9.2,YC+.95,-72.1) box(w=5.6,h=.16,d=1.7,b=.03,mat="wood") for a=-1..1 { for b=-1..1 step 2 { [ move(a*2.4,-1.4,b*.72) cyl(r=.10,h=2.2,n=14,mat="wood") move(0,2.2,0) ball(r=.13,mat="gold") tag("small","mooring post") ] } } tag("mid","boat landing") ]
+  [ at(9.9,YC+1.1,-72.0) urn(h=.6) tag("small","urn") ] [ at(10.9,YC+1.1,-72.3) Basket(1) tag("small","basket") ] }
+rule BoatHouse(k=0) { bake("boathouse"+k) { w=3.9 d=3.3 h=2.5
+    for q=-1..1 step 2 { [ move(q*(w/2-.15),0,-d/2) box(w=.34,h=h,d=d,mat=sel(k,"limestone_pink","limestone_aqua","limestone_lilac")) ] } [ move(0,0,-d) box(w=w,h=h,d=.3,mat="limestone_block") ]
+    archwall(w=w,h=h,ow=2.5,oh=2.15,d=.36,style=sel(k,"ogee","round","trefoil"),mat=sel(k,"limestone_pink","limestone_aqua","limestone_lilac")) archband(ow=2.5,oh=2.15,t=.20,d=.52,style=sel(k,"ogee","round","trefoil"))
+    [ move(0,h,0) sweep(profile="cornice",w=.5,h=.24,mat="c1_white") { p(-w/2-.1,0,0) p(w/2+.1,0,0) } ]
+    [ move(0,h+.10,.05) sweep(profile="round",w=w+.35,h=2.6,step=.25,mat=sel(k,"c1_roof","c1_roof2")) { p(0,0,.12) p(0,0,-d-.2) } ] [ move(0,h+.30,.20) c1_fan(r=1.62,ribs=11,open=86,cup=.12) move(0,.42,.20) ball(r=.24,mat="pearl_white") ]
+    for q=-1..1 step 2 { [ move(q*(w/2-.18),0,.30) column(h=h,r=.12,style=1,cap=0) move(0,h+.2,0) finial(h=.6,style=sel(k,"shell","trident","star")) ] } [ move(0,1.75,.35) lantern(h=.42,style=0,hue=70,power=5) ] } }
+rule Bastion { r=5.3 h=YG-YF+.4                                       # round bulwark on which the bridge lands in front of the city gate
+  at(0,YF-.4,-96.0) extrude(h=h,mat="limestone_block") { p(-r,1.6) for a=-90..90 step 5 { p(r*sin(a),r*cos(a)) } p(r,1.6) p(r,-1.4) p(-r,-1.4) }
+  extrude(h=.75,bevel=.08,mat="c1_tide") { for a=-92..92 step 5 { p((r+.25)*sin(a),(r+.25)*cos(a)) } }
+  for y=0..1 { [ move(0,h*(.56+.44*y)-.22,0) sweep(profile="cornice",w=.6,h=.3,mat="c1_white") { for a=94..-94 step -4 { p((r+.02)*sin(a),0,(r+.02)*cos(a)) } } ring(n=33,r=r+.18,a0=-88,a1=88) { move(0,-.10,0) ball(r=.085,mat="pearl_white") } ] }
+  ring(n=9,r=r,a0=-80,a1=80) { bake("bnic"+mod(i,2)) { [ move(0,.95,0) archband(ow=1.05,oh=2.25,t=.15,d=.34,style="ogee") move(0,.02,.0) box(w=1.0,h=1.9,d=.10,mat="c1_aqua") if mod(i,2)==0 { move(0,.12,.18) seahorse(h=1.35,mat="c1_gold") } else { move(0,.45,.10) c1_fan(r=.62,ribs=9,open=78) move(0,.2,.2) ball(r=.16,mat="pearl_white") } ] [ move(0,4.55,0) window(w=.85,h=1.5,style="ogee",n=1,mat_glass="glass_warm") ] } tag("small","bastion niche") }
+  ring(n=10,r=r+.02,a0=-90,a1=90) { move(0,.7,0) pilaster(w=.34,h=h-1.0,d=.16) }
+  move(0,h,0) extrude(h=.07,bevel=.02,mat="c1_white") { for a=-90..90 step 5 { p((r+.25)*sin(a),(r+.25)*cos(a)) } p(r+.25,-1.5) p(-r-.25,-1.5) }
+  for k=1..3 { [ move(0,.066,0) extrude(h=.02*k,bevel=.006,mat=sel(k,"c1_white","c1_aqua","c1_rose","c1_gold")) { for a=0..355 step 5 { q=(4.6-k*1.15)*(1-.05*abs(sin(a*8))) p(q*sin(a),q*cos(a)) } } ] }
+  for q=-1..1 step 2 { [ path C { for a=32..92 step 4 { p(r*sin(a*q),.07,r*cos(a*q)) } } along C(step=.30) { balus(h=.7,r=.06) } sweep C(profile="cornice",w=.28,h=.13,yoff=.70,mat="c1_white") along C(n=4) { box(w=.38,h=.95,d=.38,b=.03,mat="limestone") move(0,1.08,0) ball(r=.18,mat="pearl_white") } ]
+    [ move(q*3.55,.07,-.6) ShellLamp(2.6) tag("small","shell lamp") ] }
+  tag("mid","round bastion of the city gate") }
+rule FarQuay { [ at(0,YF-.25,-91.9) box(w=51,h=.32,d=3.7,b=.03,mat="limestone") ] Bastion()
+  for q=-6..5 { [ at(2.16+q*4.32,YC-.3,-90.0) size(4.32,YF-YC+.2,.6) archwall(w=4.32,h=sy,ow=3.0,oh=5.6,d=.6,style="round") archband(ow=3.0,oh=5.6,t=.24,d=.84,style="round") [ move(0,0,-.5) box(w=4.32,h=sy,d=.4,mat="c1_tide") ] [ move(2.16,0,.42) column(h=sy,r=.17,style=0,cap=0) ] [ move(0,sy-.95,.32) rosette(r=.34) ] tag("small","quay arch") ] }
+  path E { p(-25.4,YF+.05,-90.15) p(25.4,YF+.05,-90.15) } sweep E(profile="cornice",w=.5,h=.22,mat="c1_white") along E(step=.33) { if abs(wx)>4.2 { move(0,.2,0) balus(h=.55,r=.05) } } for q=-1..1 step 2 { sweep(profile="deck",w=.24,h=.1,yoff=.74,mat="c1_white") { p(q*4.2,YF+.05,-90.15) p(q*25.4,YF+.05,-90.15) } }
+  for q=0..5 { [ at(sel(q,-9.9,9.9,-15.0,15.4,-20.6,21.2),YF+.05,-91.9) scale(1,sel(q,1,1.08,1.12,.96,1,1.1),1) BoatHouse(sel(q,0,1,2,0,1,2)) tag("mid","boat house") ] }
+  [ at(-12.5,YF+.05,-91.1) roty(90) c1_boat(l=2.6,w=1.05,style=1,mat="shell_aqua") tag("small","beached shell boat") ] [ at(12.6,YF+.06,-91.0) Flag(0,3.6) tag("small","flag") ] [ at(-17.8,YF+.06,-91.0) Flag(2,3.6) tag("small","flag") ] [ at(7.4,YF+.05,-90.9) Basket(1) tag("small","basket") ] [ at(-7.4,YF+.05,-90.9) urn(h=.8) tag("small","urn") ]
+  for q=-1..1 step 2 { [ at(q*6.35,YF,-93.4) GateTower(9.4,1) tag("mid","city-side tower") ] Chain(q,q*1.9,q*4.6,-91.0,YG+2.2) } }
+
+# ---- the blue channel ----
+rule Channel {
+  path W { p(-30,YC+.92,-83.2) p(-22,YC+.46,-82.5) p(-14,YC+.02,-81.8) p(0,YC+.02,-81) p(14,YC+.02,-81.8) p(22,YC+.46,-82.8) p(30,YC+.92,-83.8) }
+  sweep W(profile="deck",w=11.4,h=.16,yoff=-.12,step=.5,mat="c1_river")
+  for k=-3..3 { sweep(profile="deck",w=.55+.15*mod(k,2),h=.09,yoff=.01,step=.4,mat="c1_river2") { for u=0..30 { x=-29+u*1.93 yy=YC+.02+max(0,abs(x)-14)*.056 p(x,yy,-81-.0042*x*x*(x<0?1:1.1)+k*1.45+.42*sin(x*22+k*95)) } } }
+  tag("small","ribbons of the blue current") 
+  # story: a shell gondola drawn by seahorses passes under the bridge, a silver school parts before it
+  [ at(-7.4,YC+1.55,-79.2) roty(78) c1_boat(l=4.4,w=1.6,h=.72,style=1) tag("mid","shell gondola") [ move(0,.42,-1.2) bake("canopy") { for a=-1..1 step 2 { for b=0..1 { [ move(a*.55,0,b*1.1) cyl(r=.025,h=1.35,n=10,mat="gold") ] } } move(0,1.33,.55) scale(1,.45,1) dome(r=.92,h=1.1,style="scallop",n=12,mat="cloth_rose") } ] [ move(0,1.9,2.55) lantern(h=.42,style=1,hue=70,power=7) ] [ move(0,.55,.55) Basket(0) ]
+    for e=-1..1 step 2 { [ move(e*.55,.35,4.4) seahorse(h=1.5,mat="coral_yellow") ] sweep(profile="round",r=.018,mat="gold") { p(e*.35,1.0,2.0) sag(e*.55,1.15,4.3,.25,8) } } ] tag("story","shell gondola drawn by two seahorses passes under the bridge")
+  [ at(9.4,YC+.55,-73.9) roty(94) c1_boat(l=3.2,w=1.3,style=1,mat="shell_violet") tag("small","moored shell boat") ]
+  # the sunken rowboat, long at rest: silted to the thwarts, grown over
+  [ at(7.6,YC+.02,-85.4) roty(64) rotz(24) rotx(-5) c1_boat(l=4.2,w=1.5,h=.75,hole=1) tag("mid","sunken rowboat") ] [ at(6.0,YC+.14,-84.0) roty(20) rotz(4) sweep(profile="round",r=.028,mat="wood") { p(0,0,-1.2) p(0,.05,1.0) } move(0,.05,1.25) scale(1,.18,2.4) ball(r=.13,mat="wood") ] tag("trace","sunken boat with a lost oar") 
+  path S1 { p(-22,-1.6,-80) p(-11,-2.6,-82) p(-3,-2.2,-80) p(5,-2.8,-83.5) p(13,-1.8,-80) p(24,-1.0,-84) } swarm S1(n=260,r=1.5,rv=.9,clump=.8) { fish(l=.30,style=1,var=irnd(0,2),s=rnd(.7,1.2),mat=pick("fish_silver","fish_silver","fish_blue")) } tag("small","silver school")
+  path S2 { p(12,3.0,-70) p(7,2.4,-74) p(6,4.4,-79) p(9,6.8,-84) p(4,9.0,-89) } swarm S2(n=110,r=1.1,rv=.8,clump=.7) { fish(l=.36,style=0,var=irnd(0,2),s=rnd(.7,1.2),mat=pick("fish_gold","fish_coral")) } tag("small","golden school") }
+rule BridgeC { zone("R1_center/C") Bridge() NearQuay() FarQuay() Channel() }
+rule DressC { zone("R1_center/C")
+  [ at(0,YC,-81) size(58,2,17) scatter(d=.5,min=.4,clump=.75,cf=.16,under=1,where=clamp((abs(pz+81.2+.004*px*px)-5.0)*.8,.05,1)) { choose { 3: rock(r=.55,var=irnd(0,7),s=rnd(.4,1.5),mat=pick("rock","rock_violet","rock_rose")) 5: Coral(.95) 5: Weed(1.4) 2: Shellbit(1.8) 1: pebble(r=.2,var=irnd(0,5)) } } tag("small","reef of the banks") ]
+  [ at(0,0,-96.6) size(56,4,4.4) scatter(d=.8,min=.45,where=(abs(px)>5.6)) { choose { 6: Coral(1.0) 2: Weed(1.2) 2: rock(r=.6,var=irnd(0,7),s=rnd(.5,1.3),mat="rock_rose") } } ]
+  for q=0..3 { [ at(sel(q,-10.5,-6,5.5,10.8),0,sel(q,-86.8,-75.2,-76.2,-87)) ground(-.2) Bommie(q) tag("mid","coral knoll") ] }
+  for q=0..5 { [ at(sel(q,-11,-8.5,-3.8,3.2,9.6,11.6),0,sel(q,-76.5,-87.2,-87.4,-75,-87.6,-77.5)) ground(-.1) KelpGrove(5,1.0,7) ] } tag("small","kelp")
+  # growth on the feet of the piers and the wreck
+  [ at(0,YC,-81) size(15,3.2,24) encrust(n=520,bias=1.8,jitter=.5) { choose { 4: barnacles(r=.16,var=irnd(0,2)) 3: Coral(.42) 2: Weed(.5) 1: starfish(r=.16,var=irnd(0,2)) } } tag("trace","barnacles and corals on the tide line of the piers") ]
+  [ at(7.6,YC,-85.4) roty(64) size(2.4,1.6,4.6) encrust(n=70,bias=1.2) { choose { 3: barnacles(r=.13,var=irnd(0,2)) 3: Coral(.34) 2: Weed(.5) } } ]
+  [ at(0,YQ,-64) size(24,3,5) scatter(n=60,on="all",top=2.5,smax=25,min=.3) { Shellbit(.6) } ] tag("trace","shells washed onto the quay") }

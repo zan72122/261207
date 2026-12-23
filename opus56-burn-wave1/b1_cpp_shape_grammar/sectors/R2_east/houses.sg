@@ -1,0 +1,67 @@
+# R2_east — houses that are shells. 18 kinds, each baked once; tint / scale / roty make the individuals.
+rule Plinth(r=4, d=5, w="e2_ashlar", top="limestone_lilac") {            # terrace drum that reaches deep into the slope
+  lathe(n=48,rib=14,amp=.03,scallop=1,mat=w) { p(r*1.10,-d) p(r*1.02,-.25) p(r*1.03,.12) p(.01,.12) }
+  lathe(n=48,mat=top) { p(r*.98,.08) p(r*1.08,.12) p(r*1.09,.24) p(r*1.05,.32) p(.01,.33) } }
+rule DoorLamp(hue=70) { cyl(r=.13,h=.12,mat="limestone") column(h=1.9,r=.05,style=1,cap=1) move(0,1.9,0) lantern(h=.46,style=1,hue=hue,power=3.4) }
+rule DoorGlow(hue=1) { cyl(r=.13,h=.12,mat="limestone") column(h=1.7,r=.05,style=1,cap=1) move(0,1.7,0) lantern(h=.42,style=1,hue=sel(hue,70,70,190),power=0) }
+rule FrontSteps(w=1.8, n=2) { move(0,-(n-2)*.16,(n-1)*.34) steps(w=w,n=n,rise=.16,run=.34,mat="limestone",mat_tread="pearl_white") }
+rule Pots(r=4, n=4, a0=100, a1=260) { ring(n=n,r=r,a0=a0,a1=a1) { choose { 2: urn(h=.8) 1: { cyl(r=.35,h=.45,r2=.45,mat="e2_clay") move(0,.4,0) seagrass(h=.9,var=1,mat=pick("seagrass","weed_violet")) } 1: { cyl(r=.32,h=.4,r2=.42,mat="pearl_lilac") move(0,.38,0) lettuce(r=.42,var=1,mat="coral_magenta") } } } }
+rule Pennant(h=3, c="cloth_lilac") { cyl(r=.04,h=h,r2=.025,n=8,mat="gold") move(0,h,0) ball(r=.09,mat="pearl_white") move(0,-.12,.02) move(.42,0,0) banner(w=.7,h=1.5,mat=c) }
+# --- kind table: 0-1 auger, 2-3 whelk, 4-5 wentletrap, 6-7 top shell, 8-9 moon snail, 10-11 nautilus, 12-13 ammonite, 14-15 scallop, 16-17 urchin
+rule HelixHouse(kd=0, R=3, h=12, T=5, W=1.4, led=2, pal="e2_lilac", inner="nacre", v=0) {   # a helical shell on its terrace
+  tf=sel(kd,.44,.46,.42,.42,.56) cx=R*(1-tf) rp=R*1.12
+  Plinth(rp,5,sel(v,"e2_ashlar","e2_ashaqua")) move(0,.32,0)
+  e2_shell(kind=kd,R=R,h=h,T=T,W=W,ledge=led,mat=pal,mat_inner=inner)
+  ze=sqrt(rp*rp-cx*cx)
+  [ move(cx,-.32,ze+.36) FrontSteps(1.9,2) ] [ move(cx-R*tf*1.25,0,ze*.92) DoorLamp(sel(v,70,70,190)) ] [ move(min(rp*.93,cx+R*tf*1.2),0,ze*.55) DoorGlow(v) ]
+  Pots(rp*.93,3+v,120,250) }
+rule CoilHouse(R=5, wf=.42, ribs=0, pal="e2_plum", rp=4.6, v=0) {    # nautilus / ammonite: the coil stands on edge, mouth to the front right
+  Plinth(rp,5,sel(v,"e2_ashaqua","e2_ashlar")) move(0,.32,0)
+  [ move(-R*.12,-.05,-.2) roty(-45) e2_nauti(R=R,wf=wf,ribs=ribs,mat=pal,mat_inner=sel(v,"nacre","pearl_pink"))
+    for q=-1..1 step 2 { [ move(-R*.45,0,q*R*wf*.75) lathe(n=20,mat="pearl_white") { p(.55,0) p(.42,.3) p(.30,R*.32) p(.5,R*.42) p(.01,R*.42) } ] } ]
+  dz=rp*.72 [ move(dz,-.32,dz+.3) roty(45) FrontSteps(1.9,2) ] [ move(dz-1.7,0,dz+.55) DoorLamp(sel(v,70,190)) ] [ move(dz+.45,0,dz-1.7) DoorGlow(v) ]
+  Pots(rp*.93,3,170,280) [ move(-rp*.6,0,rp*.55) Pennant(3.2+v,sel(v,"cloth_lilac","cloth_aqua")) ] }
+rule ScallopHouse(pal="e2_lilac", pal2="e2_cream", v=0) {            # two scallop valves held open over a round parlour
+  Plinth(3.7,5,sel(v,"e2_ashlar","e2_ashaqua")) move(0,.32,0)
+  cyl(r=2.75,h=2.9,n=48,mat=sel(v,"limestone_lilac","limestone_aqua")) ring(n=8,r=2.74) { if i==0 { door(w=1.15,h=2.2) } else { [ move(0,.85,0) window(w=.75,h=1.35,style="ogee",n=1,mat_glass=pick("glass_warm","glass_warm","glass_aqua")) ] } }
+  move(0,2.9,0) torus(r=2.78,r2=.14,mat="pearl_gold")
+  [ cyl(r=1.75,h=2.3,n=36,mat="pearl_lilac") ring(n=7,r=1.74) { move(0,.55,0) window(w=.62,h=1.2,style="round",n=1,sill=0) } ]
+  [ move(0,.25,-3.3) rotx(78) scallop(w=8.6,ribs=15,cup=.24,mat=pal2) ]
+  [ move(0,.55,-3.2) roty(180) rotx(-38) scallop(w=9.6,ribs=17,cup=.26,mat=pal) ]
+  [ move(0,.95,2.55) ball(r=.62,mat="pearl_pink") cyl(r=.45,h=.12,mat="gold") ]
+  path C { arcpt(3.25,-62,62,1.0,14) } along C(step=.5) { balus(h=.62,r=.05) } [ move(0,.66,0) sweep C(profile="round",r=.055,mat="gold") ]
+  [ move(0,-3.22,3.95) FrontSteps(1.9,2) ] [ move(1.35,-2.9,3.35) DoorLamp(70) ] [ move(-1.35,-2.9,3.35) DoorGlow(1) ] move(0,-2.9,0) Pots(3.45,4,110,250) }
+rule UrchinHouse(h=6, pal="e2_plum", v=0) {                          # fluted drum tower under an urchin-test dome
+  Plinth(3.0,5,sel(v,"e2_ashaqua","e2_ashlar")) move(0,.32,0) size(5,h,5)
+  repeat y (n=round(h/3)) { lathe(n=80,rib=10,amp=.05,scallop=1,mat=sel(i+v,"pearl_lilac","pearl_aqua")) { p(2.45-.12*i,0) p(2.35-.12*i,sy*.5) p(2.4-.12*i,sy) } torus(r=2.5-.12*i,r2=.11,mat="gold")
+    ring(n=5,r=2.36-.12*i) { if i==0 && wy<2 { door(w=1.05,h=2.1) } else { [ move(0,sy*.3,0) window(w=.8,h=sy*.5,style="keel",n=1,mat_glass=pick("glass_warm","glass_warm","glass_rose")) ] } } }
+  move(0,h,0) lathe(n=80,rib=20,amp=.03,scallop=1,mat="pearl_white") { p(2.0,-.7) p(2.5,-.3) p(3.05,0) p(3.05,.14) p(.01,.16) } ring(n=26,r=2.92) { move(0,.14,0) balus(h=.6,r=.05) } [ move(0,.76,0) torus(r=2.92,r2=.05,mat="gold") ]
+  move(0,.14,0) cyl(r=2.0,h=1.5,n=40,mat="pearl_lilac") ring(n=7,r=1.99) { move(0,.25,0) window(w=.6,h=1.05,sill=0,n=1) } move(0,1.5,0) e2_urchindome(r=2.35,h=2.3,mat=pal)
+  move(0,-h-1.64,0) [ move(0,-.32,3.35) FrontSteps(1.7,2) ] [ move(1.2,0,2.75) DoorLamp(sel(v,70,350)) ] Pots(2.8,3,120,240) }
+rule ShellHouse(k=0) { bake("SH"+mod(k,18)) { m=mod(k,18)
+    if m==0 { HelixHouse(0,2.7,22,9,1.27,4,"e2_teal","nacre",0) } if m==1 { HelixHouse(0,3.0,27,10,1.25,5,"e2_plum","pearl_pink",1) }
+    if m==2 { HelixHouse(1,4.4,13,5,1.75,1.7,"e2_lilac","pearl_pink",0) } if m==3 { HelixHouse(1,4.0,15.5,5.4,1.68,2,"e2_teal","pearl_aqua",1) }
+    if m==4 { HelixHouse(2,3.4,16,6.4,1.42,3,"e2_cream","pearl_pink",1) } if m==5 { HelixHouse(2,3.6,20,7,1.38,3.6,"e2_aqua","nacre",0) }
+    if m==6 { HelixHouse(3,4.7,9.5,5.4,1.46,2,"e2_gold","nacre",1) } if m==7 { HelixHouse(3,4.3,11,6,1.42,3,"e2_lilac","pearl_aqua",0) }
+    if m==8 { HelixHouse(4,4.4,6.6,3.6,2.6,0,"e2_aqua","pearl_pink",0) } if m==9 { HelixHouse(4,3.7,6.2,3.8,2.4,0,"e2_mint","nacre",1) }
+    if m==10 { CoilHouse(5,.42,0,"e2_plum",4.6,0) } if m==11 { CoilHouse(4.3,.42,0,"e2_teal",4.1,1) }
+    if m==12 { CoilHouse(4.5,.31,15,"e2_mint",4.1,1) } if m==13 { CoilHouse(5.1,.29,18,"e2_gold",4.4,0) }
+    if m==14 { ScallopHouse("e2_lilac","e2_cream",0) } if m==15 { ScallopHouse("e2_teal","e2_aqua",1) }
+    if m==16 { UrchinHouse(6,"e2_plum",0) } if m==17 { UrchinHouse(9,"e2_teal",1) } } }
+rule HouseTag(k) { m=mod(k,18) tag("mid",sel(floor(m/2),"錐貝の塔","法螺貝の家","糸掛貝の塔","高瀬貝の家","玉貝の家","鸚鵡貝の家","菊石の家","帆立の家","海胆の塔")) }
+
+# --- signs of living: ten baked yard sets
+rule Cloths(n=4, w=3.4) { for q=-1..1 step 2 { [ move(q*w/2,0,0) cyl(r=.05,h=2.1,mat="wood") move(0,2.1,0) ball(r=.09,mat="pearl_white") ] } sweep(profile="round",r=.018,mat="rope") { p(-w/2,2.05,0) sag(w/2,2.05,0,.14,8) } size(w*.9,1,1) repeat x (n=n) { move(0,1.95,0) banner(w=.62,h=pick(.9,1.2),mat=pick("cloth_rose","cloth_aqua","cloth_lilac","cloth_gold")) } }
+rule Basket(c="pearl_white") { lathe(n=30,rib=14,amp=.04,mat="rope") { p(.26,0) p(.38,.3) p(.40,.36) p(.34,.34) p(.01,.26) } for q=0..11 { [ move(.24*sqrt(q/12)*sin(q*137.5),.33+.05*(1-q/12),.24*sqrt(q/12)*cos(q*137.5)) ball(r=.075,mat=c) ] } }
+rule Yard(k=0) { bake("Yard"+mod(k,10)) { m=mod(k,10)
+    if m==0 { box(w=2.0,h=.12,d=.55,b=.03,mat="marble_white") [ move(-.75,-.36,0) box(w=.22,h=.4,d=.45,mat="limestone") ] [ move(.75,-.36,0) box(w=.22,h=.4,d=.45,mat="limestone") ] [ move(1.5,-.36,0) urn(h=.9) ] [ move(-.3,.12,0) roty(25) conch(h=.3) ] }
+    if m==1 { Cloths(4,3.4) [ move(1.1,0,.6) Basket("pearl_pink") ] }
+    if m==2 { cyl(r=.07,h=.7,mat="gold_old") move(0,.7,0) cyl(r=.75,h=.08,n=40,mat="nacre") ring(n=3,r=.4) { move(0,.08,0) lathe(n=14,mat="pearl_aqua") { p(.05,0) p(.03,.05) p(.08,.16) p(.01,.1) } } move(0,-.7,0) ring(n=4,r=1.25) { cyl(r=.26,h=.44,r2=.32,mat="e2_clay") move(0,.44,0) roty(ang) urchin(r=.02) cyl(r=.30,h=.07,mat="cloth_rose") } }
+    if m==3 { [ Basket("pearl_white") ] [ move(.95,0,.2) Basket("pearl_pink") ] [ move(.4,0,.8) Basket("pearl_gold") ] [ move(-.7,0,.5) rotx(-14) scallop(w=.8,mat="shell_aqua") ] }
+    if m==4 { [ move(0,.55,0) box(w=1.2,h=.14,d=1.9,b=.03,mat="wood") for q=-1..1 step 2 { [ move(q*.62,-.05,.1) rotz(90) torus(r=.5,r2=.07,mat="wood") cyl(r=.12,h=.1,mat="gold") ] [ move(q*.42,.1,1.6) rotx(90) cyl(r=.04,h=1.5,mat="wood") ] } for q=0..5 { [ move(.3*sin(q*137),.25,.55*cos(q*100)) roty(q*70) conch(h=.55,mat=sel(q,"shell_pink","shell_cream","shell_brown")) ] } ] }
+    if m==5 { for q=0..5 { [ move(.55*mod(q,3)-.5,0,.6*floor(q/3)) urn(h=.9+.12*mod(q,2),mat=sel(q,"e2_clay","pearl_aqua","e2_clay")) ] } [ move(1.3,.22,.4) rotz(82) urn(h=.85,mat="e2_clay") ] }
+    if m==6 { for q=-1..1 step 2 { [ move(q*1.2,0,0) rotz(-q*8) cyl(r=.05,h=2,mat="wood") ] } for r=0..2 { [ move(0,.7+.55*r,0) rotz(90) move(0,-1.2,0) cyl(r=.03,h=2.4,mat="wood") ] } size(2.2,1,1) repeat x (n=9) { [ move(0,1.8-.55*mod(i,3),0) mirror() rotx(180) seagrass(h=.9,n=9,var=mod(i,3),mat=sel(i,"kelp","weed_red","kelp_gold")) ] } }
+    if m==7 { lathe(n=60,rib=12,amp=.05,scallop=1,mat="pearl_white") { p(.5,0) p(.35,.15) p(.2,.5) p(.5,.75) p(1.15,1.0) p(1.1,1.02) p(.4,.82) p(.01,.8) } move(0,.82,0) cyl(r=.92,h=.06,mat="e2_current") lathe(n=20,mat="gold") { p(.1,0) p(.06,.4) p(.14,.5) p(.01,.55) } move(0,.72,0) ball(r=.22,mat="pearl_pink") ring(n=5,r=1.5) { move(0,-1.5,0) pebble(r=.2,var=mod(i,3)) } }
+    if m==8 { Pennant(4.6,"cloth_gold") [ ring(n=5,r=.5) { pebble(r=.22,var=mod(i,4)) } ] [ move(1.1,0,.3) roty(40) clam(w=.8,open=30) ] }
+    if m==9 { box(w=1.1,h=.5,d=.8,b=.02,mat="wood") [ move(.2,.5,0) box(w=.7,h=.4,d=.6,b=.02,mat="wood") ] [ move(1.0,0,.2) box(w=.7,h=.45,d=.7,b=.02,mat="wood") move(0,.45,0) scallop(w=.4) ] [ move(-.9,0,.4) sweep(profile="cord",r=.05,mat="rope") { arcpt(.35,0,350,.05,16) arcpt(.28,0,350,.13,14) } ] } } }
+rule YardTag(k) { m=mod(k,10) tag("small",sel(m,"腰掛け","洗濯物","食卓","真珠籠","荷車","壺","昆布干し","水盤","旗竿","木箱")) }
