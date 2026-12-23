@@ -17,7 +17,7 @@ vec3 fabric(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 T,vec3 alb,float ao,float gloss,fl
  vec3 r=reflect(-v,normalize(n+B*dot(v,B)*.35));c+=(envR(p,r,.46)*.65+envR(p,r,.25)*.35)*F*gloss*ao*1.5*mix(vec3(1.),alb*1.3,.35);
  c+=irr(p,v)*mix(alb,vec3(lum(alb)),.3)*pow(1.-nv,3.)*.30*ao+backWin(p,n,v)*mix(alb,vec3(lum(alb)),.45)*2.3*mix(ao,1.,.35);c*=mix(vec3(.70,.56,.62),vec3(1.),sat((hk-.4)/.6));return c;}
 float weave(vec2 q){return (sin(q.x)*sin(q.y))*.5+.5;}
-vec3 sparkle(vec3 p,vec3 n,vec3 v,vec3 sl,vec3 E,float dist){float s=0.;vec3 q=p*170.;vec3 c=floor(q),f=fract(q)-.5;vec3 h=hash33(c);if(h.x<.86)return vec3(0.);vec3 m=normalize(n+(hash33(c+3.)-.5)*1.3);float d=max(dot(m,normalize(v+uSun)),0.),d2=max(dot(m,normalize(v+vec3(.2,.9,.5))),0.);float r=smoothstep(.40,.05,length(f-(h-.5)*.5));return (sl*pow(d,160.)*26.+E*pow(d2,120.)*9.)*r*smoothstep(7.,1.8,dist);}
+vec3 sparkle(vec3 p,vec3 n,vec3 v,vec3 sl,vec3 E,float dist){float s=0.;vec3 q=p*170.;vec3 c=floor(q),f=fract(q)-.5;vec3 h=hash33(c);if(h.x<.76)return vec3(0.);vec3 m=normalize(n+(hash33(c+3.)-.5)*1.3);float d=max(dot(m,normalize(v+uSun)),0.),d2=max(dot(m,normalize(v+vec3(.2,.9,.5))),0.);float rs=mix(.09,.34,h.y*h.y*h.y),r=smoothstep(rs,rs*.25,length(f-(h-.5)*.5));/* 大きさはばらばら、大半はごく小さく（そろった白い点は、ほこりに見える） */return (sl*pow(d,160.)*26.+E*pow(d2,120.)*9.)*mix(vec3(1.,.86,.62),vec3(1.,.80,.88),h.z)*r*smoothstep(7.,1.8,dist);}
 `;
 const SKIRT = (C, R) => /* glsl */`uniform sampler2D uCl;uniform vec4 uKnee[2];
 vec3 cr(int c,int r){c=(c+${C * 2})%${C};if(r<0)return 2.*texelFetch(uCl,ivec2(c,0),0).xyz-texelFetch(uCl,ivec2(c,1),0).xyz;if(r>${R - 1})return 2.*texelFetch(uCl,ivec2(c,${R - 1}),0).xyz-texelFetch(uCl,ivec2(c,${R - 2}),0).xyz;return texelFetch(uCl,ivec2(c,r),0).xyz;}
