@@ -29,7 +29,7 @@ if a.solo:
     lo,hi=m['V'].min(0),m['V'].max(0);c=(lo+hi)/2;r=np.linalg.norm(hi-lo)/2
     if a.look: c=np.array([float(x) for x in a.look.split(',')]);
     s=AS.Asm([],ground_on=False,sky=day,water=False,verbose=False);
-    s.nl=0;dd=dict(d,meshes={} if pr else {pn:m},protos={pn:pr} if pr else {},inst={pn:[(np.eye(4,dtype=np.float32),1,1.)]} if pr else {},lights=[],special={},raw={} if pr else d['raw']);s.district(dd,True,None)
+    s.nl=0;dd=dict(d,meshes={} if pr else {pn:m},protos={pn:pr} if pr else {},inst={pn:[(np.eye(4,dtype=np.float32),1,1.)]} if pr else {},lights=[],special={},raw={} if pr else d['raw']);s.district(dd,True,None);s.flush()
     g=dict(V=np.array([[c[0]-60*r,c[1]-60*r,lo[2]],[c[0]+60*r,c[1]-60*r,lo[2]],[c[0]+60*r,c[1]+60*r,lo[2]],[c[0]-60*r,c[1]+60*r,lo[2]]],np.float32),N=np.tile([[0,0,1.]],(4,1)),UV=np.zeros((4,2)),F=np.array([[0,1,2],[0,2,3]]),M=np.zeros(2,int),R=np.zeros(2),mats=['snow_far']);s.sc['g']=s.shape('g',g);s.scene=mi.load_dict(s.sc)
     fov=a.fov or 35.;D=a.dist*r/np.tan(np.radians(fov/2))*1.15;az,el=np.radians(a.az),np.radians(a.el);o=c+D*np.array([np.sin(az)*np.cos(el),-np.cos(az)*np.cos(el),np.sin(el)]);sen=s.sensor(o,c,fov,w,h)
 else:

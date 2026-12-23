@@ -24,7 +24,7 @@ class Asm:
     def __init__(s,names,ground_on=True,sky=None,quality=1.,fine=True,lights=True,visible=None,water=True,verbose=True):
         import mitsuba as mi, drjit as dr
         s.mi=mi;t0=time.time();s.names=[n for n in names if os.path.exists(f'{O.BUILD}/{n}.pkl')];M,G=all_mats();s.G=G
-        s.ids,tab=table(M);BS.HarborBSDF.TABLE=tab;BS.register();s.bsdf=mi.load_dict({'type':'harbor'});s.gl={};s.em={};s.sc={'type':'scene','emitter_tree':True};s.nl=0;s.tris=0;s.vt=0
+        s.ids,tab=table(M);BS.HarborBSDF.TABLE=tab;BS.register();s.bsdf=mi.load_dict({'type':'harbor'});s.gl={};s.em={};s.sc={'type':'scene','emitter_tree':True};s.bag={};s.nl=0;s.tris=0;s.vt=0
         data=[O.load(n) for n in s.names];cuts=[c for d in data for c in d['cuts']];del_=[c for d in data for c in d['delta']]
         if ground_on:
             for i,g in enumerate(ground.build(cuts,del_,fine,quality)): s.sc[f'ground{i}']=s.shape(f'ground{i}',g)
@@ -32,7 +32,7 @@ class Asm:
         for d in data: s.district(d,lights,visible)
         if water and not any(sp[0]=='water' for d in data for sp in d['special'].values()):
             q=dict(V=np.array([[-9000,-3000,0],[2000,-3000,0],[2000,9000,0],[-9000,9000,0]],np.float32),N=np.tile([[0,0,1.]],(4,1)).astype(np.float32),UV=np.zeros((4,2),np.float32),F=np.array([[0,1,2],[0,2,3]],np.uint32),M=np.zeros(2,np.int32),R=np.zeros(2,np.float32),mats=['snow']);s.sc['water']=s.shape('water',q,s.glass('water'))
-        s.sky(sky);s.n=len(s.sc);t1=time.time();s.scene=mi.load_dict(s.sc)
+        s.flush();s.sky(sky);s.n=len(s.sc);t1=time.time();s.scene=mi.load_dict(s.sc)
         if verbose: print(f'[組立] 区画={s.names} 形状={s.n} 灯り={s.nl} 固有三角={s.tris/1e6:.2f}M 複製込み={s.vt/1e6:.1f}M 準備{t1-t0:.1f}s 読込{time.time()-t1:.1f}s',flush=True)
     def shape(s,name,m,bsdf=None,emitter=None):
         mi=s.mi;p=mi.Properties();p['bsdf']=bsdf or s.bsdf
@@ -60,6 +60,14 @@ class Asm:
             sc=float(np.cbrt(abs(np.linalg.det(M[:3,:3]))));c=xf(l['c'][None],M)[0];s.sc[name]={'type':'sphere','center':[float(x) for x in c],'radius':l['r']*sc,'bsdf':s.dark,'emitter':s.emitter(l['spd'],l['L'])}
         else:
             V=xf(l['V'],M);F=l['F'];F=F[:,::-1] if np.linalg.det(M[:3,:3])<0 else F
+            # 遠い灯りは近所同士で1つの発光メッシュへまとめ、形状数(=組立時間)を抑える
+            c=V.mean(0);d=np.hypot(c[0],c[1]);g=0 if d<70 else 9. if d<260 else 22.;nn=np.cross(V[F[0,1]]-V[F[0,0]],V[F[0,2]]-V[F[0,0]]);nn=nn/(np.linalg.norm(nn)+1e-12)
+            key=(name,) if g==0 else (l['spd'],round(np.log(l['L'])/.4),*np.round(nn*1.3).astype(int),int(c[0]//g),int(c[1]//g),int(c[2]//g));s.bag.setdefault(key,[]).append((V,F,l['spd'],l['L']))
+    def flush(s):
+        for i,(k,v) in enumerate(s.bag.items()):
+            o=0;VV=[];FF=[];A=[]
+            for V,F,_,L in v: VV.append(V);FF.append(F+o);o+=len(V);A.append(np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1).sum()*L)
+            V=np.concatenate(VV);F=np.concatenate(FF);ar=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1).sum();l=dict(spd=v[0][2],L=sum(A)/max(ar,1e-9));name=f'em{i}'
             m=s.mi;p=m.Properties();p['bsdf']=s.dark;p['emitter']=s.emitter(l['spd'],l['L']);p.set_id(name);p['face_normals']=True;me=m.Mesh(p);me.from_fields(m.TensorXu(np.ascontiguousarray(F.astype(np.uint32))),m.TensorXf(V.astype(np.float32)));s.sc[name]=me
     def district(s,d,lights,visible):
         n=d['name'];mi=s.mi
@@ -74,9 +82,9 @@ class Asm:
             if len(pr['mesh']['F']): g['m']=s.shape(f'{n}_{pn}',pr['mesh'])
             for gn,gm in pr['special'].items(): g['g_'+gn]=s.shape(f'{n}_{pn}_{gn}',gm,s.glass(gn))
             if len(g)==1: continue
-            sg=mi.load_dict(g);tr=len(pr['mesh']['F'])
+            gid=f'{n}_{pn}_grp';s.sc[gid]=g;tr=len(pr['mesh']['F'])
             for i,(M,seed,lit) in enumerate(I):
-                s.sc[f'{n}_{pn}_{i}']={'type':'instance','sg':sg,'to_world':mi.ScalarTransform4f(M.astype(float).tolist())};s.vt+=tr
+                s.sc[f'{n}_{pn}_{i}']={'type':'instance','sg':{'type':'ref','id':gid},'to_world':mi.ScalarTransform4f(M.astype(float).tolist())};s.vt+=tr
                 if lights and pr['lights'] and lit>0:
                     r=np.random.default_rng(seed*7919+13);on={};acc={}
                     for l in pr['lights']:
@@ -102,6 +110,6 @@ class Asm:
         # sky[行,列]: 行=天頂→天底、列=方位角 0..360(北=0、東=90)
         sky=np.asarray(sky,np.float32);s.sky_arr=sky
         # Mitsuba envmap: Y上、u=atan2(x,-z)/2π。Z上へ回し、列を対応させる
-        s.sc['env']={'type':'envmap','bitmap':mi.Bitmap(np.ascontiguousarray(sky)),'to_world':mi.ScalarTransform4f().rotate([0,0,1],180).rotate([1,0,0],90)}
+        s.sc['env']={'type':'envmap','bitmap':mi.Bitmap(np.ascontiguousarray(sky)),'to_world':mi.ScalarTransform4f().rotate([1,0,0],90)}
     def sensor(s,o,t,fov,w,h,up=(0,0,1)):
         mi=s.mi;return mi.load_dict({'type':'perspective','fov':float(fov),'fov_axis':'x','near_clip':.02,'far_clip':3e4,'to_world':mi.ScalarTransform4f().look_at(origin=[float(x) for x in o],target=[float(x) for x in t],up=[float(x) for x in up]),'film':{'type':'hdrfilm','width':w,'height':h,'rfilter':{'type':'box'}}})

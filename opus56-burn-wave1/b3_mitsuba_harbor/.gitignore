@@ -5,3 +5,5 @@ __pycache__/
 *.so
 *.npz
 *.exr
+wip/*
+!wip/.gitkeep

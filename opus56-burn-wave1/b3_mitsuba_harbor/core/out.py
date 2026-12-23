@@ -1,5 +1,5 @@
 """区画の出力形式。districts/<名>/build.py が Out に積んで save() → build/<名>.pkl
-灯り: L は輝度(相対 cd/m^2。目安: 窓 60-220 / 提灯・行灯 400-1200 / 街灯の炎 3000-9000 / 空 0.3-1.5), spd は spd.LIGHT の名前"""
+灯り: L は輝度(相対 cd/m^2。目安: 窓 9-24 / 店先 18-34 / 提灯・行灯 80-250 / 街灯の火屋 300-900 / 空 0.3-1.5), spd は spd.LIGHT の名前"""
 import pickle, os, numpy as np
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));BUILD=ROOT+'/build'
 def quad_mesh(a,b,c,d): return np.array([a,b,c,d],np.float32),np.array([[0,1,2],[0,2,3]],np.uint32)
@@ -15,14 +15,14 @@ class Out:
         """複製。lit: 灯りの点く確率への倍率(0で消灯)"""
         s.d['inst'][name].append((np.asarray(M,np.float32),int(seed),float(lit)))
     @staticmethod
-    def light_quad(a,b,c,d,spd='window',L=120.,p=1.,group=0):
+    def light_quad(a,b,c,d,spd='window',L=15.,p=1.,group=0):
         """a→b→c→d 反時計回りに見える側が発光面。p: 点灯確率, group: 同じ group は一緒に点く"""
         V,F=quad_mesh(a,b,c,d);return dict(kind='mesh',V=V,F=F,spd=spd,L=float(L),p=p,group=group)
     @staticmethod
-    def light_mesh(m,spd='oil',L=1000.,p=1.,group=0):
+    def light_mesh(m,spd='oil',L=150.,p=1.,group=0):
         m=m.build() if hasattr(m,'build') else m;return dict(kind='mesh',V=m['V'],F=m['F'],spd=spd,L=float(L),p=p,group=group)
     @staticmethod
-    def light_sphere(c,r,spd='gas',L=4000.,p=1.,group=0): return dict(kind='sphere',c=np.asarray(c,np.float32),r=float(r),spd=spd,L=float(L),p=p,group=group)
+    def light_sphere(c,r,spd='gas',L=500.,p=1.,group=0): return dict(kind='sphere',c=np.asarray(c,np.float32),r=float(r),spd=spd,L=float(L),p=p,group=group)
     def light(s,l): s.d['lights'].append(l)
     def special(s,name,glass,m):
         """ワールド座標の誘電体/水。glass: mats.GLASS の名前 か 'water'"""
