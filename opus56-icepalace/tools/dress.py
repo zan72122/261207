@@ -210,6 +210,6 @@ for ly,(n_,L_,wd,off,ph_) in enumerate([(8,.66,.43,.009,.0),(8,.47,.38,.021,.5)]
         X_=mu_(Vd,1.); Y_=mv(Vd); al=np.r_[0,np.cumsum(np.hypot(np.diff(X_),np.diff(Y_)))]; al=al/al[-1]*.62+Vd*.38; Vs=np.interp(np.linspace(0,1,NR),al,Vd); Vs[-1]=1.
         Us=np.linspace(-1,1,NC); Us=Us*(1.18-.18*Us**2); U,V=np.meshgrid(Us,Vs); w_=wf(V)
         T_=cKDTree(np.vstack([np.c_[X_,Y_],np.c_[-X_,Y_]])); ed_=T_.query(np.c_[mu_(V,U).ravel(),mv(V).ravel()])[0].reshape(V.shape); ed_[:,[0,-1]]=0; ed_[-1]=0; ed_=np.minimum(ed_,.03)
-        vv=.004+V*Lk; uu=a+U*w_*(1-.10*V); of=off*(.52+.48*s3_(V/.20))+(.0105,.0265)[ly]*s3_(V/.30)+.0098*U*(.36+.64*s3_(V/.30))+.0012+.010*V+.012*V*(U**2)+.030*np.clip(V-.72,0,1)**1.5+.004*np.cos(U*5)*V; rk=rng.random()
+        vv=.004+V*Lk; uu=a+U*w_*(1-.10*V); of=off*(.52+.48*s3_(V/.20))+(.0105,.0265)[ly]*s3_(V/.30)*(1-(.80,.62)[ly]*s3_((V-.62)/.38))+.0098*U*(.36+.64*s3_(V/.30))+.0012+(.004,.007)[ly]*V+.008*V*(U**2)*(1-V)+.004*np.cos(U*5)*V; rk=rng.random()
         PV.append(np.stack([uu%1,vv,of],-1).reshape(-1,3)); PA.append(np.stack([U*.5+.5,V,np.full_like(U,ly+rk*.9),ed_],-1).reshape(-1,4)); i=np.arange(NR*NC).reshape(NR,NC); PI.append(tri(np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4))+nv); nv+=NR*NC
 out['petal']=dict(uv=np.vstack(PV),a=np.vstack(PA),i=np.vstack(PI)); print('petal',nv); pickle.dump(out,open('build/dress.pkl','wb'))
