@@ -9,7 +9,7 @@ def clear(b):
     from world.s6_sea.occupy import BOX, CV; n = ((BOX[1] - BOX[0]) / CV).astype(int); A = np.unpackbits(np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solid.npz'))['A'])[:n.prod()].astype(bool); up = gone = 0
     def hit(M, V): q = np.floor((np.einsum('nij,mj->nmi', M[:, :, :3], V) + M[:, None, :, 3] - BOX[0]) / CV).astype(int); k = ((q >= 0) & (q < n)).all(-1); q = np.clip(q, 0, n - 1); return (A[q[..., 0] * n[1] * n[2] + q[..., 1] * n[2] + q[..., 2]] & k).sum(1) >= 2
     for k in list(b.buf):
-        if k in ('泡', '珠', '真珠') or k[0] in '峰稜帆巨冠灯受' or k.startswith(('蝶魚', '海馬')): continue
+        if k in ('泡', '珠', '真珠') or k.startswith(('峰', '稜', '帆船', '巨柱', '冠木', '灯家', '受')) or k.startswith(('蝶魚', '海馬')): continue
         d = load(b.parts[k][0]['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); m = sum(len(q[0]) for q in b.buf[k]); V = V[np.random.default_rng(2).choice(len(V), min(len(V), 500 if m < 900 else 60), replace=False)]; L = []
         for M, t in b.buf[k]:
             M = np.array(M, copy=True); h = hit(M.astype(float), V)
@@ -38,7 +38,7 @@ def aside(b):
     """大シャコ貝の口に葉がかからないよう、丈に応じて植物をよける（葉は潮下へ流れるので、潮上側ほど広く）"""
     from world.s6_sea.small import clams; C = clams()
     for k, L in b.buf.items():                                                              # 参道の端の広場と、その階段の先 6m は空ける
-        if k.startswith(SWIM) or k in ('泡', '真珠') or k[0] in '峰稜帆冠灯': continue
+        if k.startswith(SWIM) or k in ('泡', '真珠') or k.startswith(('峰', '稜', '帆船', '冠木', '灯家')): continue
         d = load(b.parts[k][0]['file']); R = min(np.hypot(*(d['P'] if 'P' in d else d['CP'][:, :3])[:, [0, 2]].T).max(), 6.)
         for i, (M, t) in enumerate(L): m = R * np.linalg.norm(M[:, :, 0], axis=1) * (.6 if k != '円貝' else .1); keep = (apron(M[:, 0, 3], M[:, 2, 3]) > 2. + m) & (np.hypot(M[:, 0, 3] - PLAZA[0], M[:, 2, 3] - PLAZA[1]) > 6.2 + m); L[i] = (M[keep], t[keep] if t is not None and np.ndim(t) == 2 and len(t) == len(M) else t)
     for k, L in b.buf.items():

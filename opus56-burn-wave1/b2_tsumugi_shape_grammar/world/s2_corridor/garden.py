@@ -90,15 +90,30 @@ def mazegate():
     for x in X: n = norm(np.array([x[0], max(x[1] - 1.3, 0), rg.normal(0, .8)]) + rg.normal(0, .2, 3)); tw += branch(rg, x, n + [0, .4, 0], .13, .022, 2, (2, 3), (24, 44), (.65, .85), .76, 9, .2, seg=2)
     p, j, K = tubes(tw, 6); k.add((p, j), 'coral', mixc(lch(.86, .055, 20) + 0 * p, lch(.945, .022, 60) + 0 * p, ss(0, 2, K))); T = [(q[-1], norm(q[-1] - q[-2])) for q, r, d in tw if d == 2]; q = rg.permutation(len(T))[:26]; polyp(k, [T[a][0] for a in q], [T[a][1] for a in q], rg, .12, [(.95, .025, 20), (.94, .05, 90), (.93, .045, 330)])
     Q, J, w, v = scallop(.40, 13, .4, .06, 80, 24, 156, .04); [k.add((Q, J), 'nacre', ribc(Q, SH[0], 1 - w), M=TRS([0, 2.18, .13 * s], 90 - 90 * s)) for s in (-1, 1)]; k.balls([[0, 2.24, .24], [0, 2.24, -.24]], .075); return k
-_BED = []
+_BED, _SEA = [], []
+def sea():
+    """S6 の海底の網。1回の生成では同じ版を使い回す。書き換えの途中に当たったら待って読み直す"""
+    import time
+    for t in range(40):
+        if _SEA: break
+        try: _SEA.append(load('s6_seabed'))
+        except (ValueError, OSError): time.sleep(3)
+    return _SEA[0]
 def bed(x, z):
     """実際に彫られた海底の網（S6）の高さ。ground() の式との差は所により 0.4m を超えるので、小物と砂の盛りはこちらへ載せる。網が無い所・段丘の下へ掘り込まれた所は ground()"""
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); g0 = ground(x, z)
     if not os.path.exists(os.path.join(CACHE, 's6_seabed.tsg')): return g0
     if not _BED:
-        from scipy.spatial import cKDTree; d = load('s6_seabed'); P, I = d['P'].astype(float), d['I']; c = P[I].mean(1); m = (c[:, 0] > -82) & (c[:, 0] < 8) & (c[:, 2] > -142) & (c[:, 2] < 30); T = P[I[m]]; _BED.extend((T, cKDTree(c[m][:, [0, 2]])))
+        from scipy.spatial import cKDTree; d = sea(); P, I = d['P'].astype(float), d['I']; c = P[I].mean(1); m = (c[:, 0] > -82) & (c[:, 0] < 8) & (c[:, 2] > -142) & (c[:, 2] < 30); T = P[I[m]]; _BED.extend((T, cKDTree(c[m][:, [0, 2]])))
     T, tr = _BED; q = np.stack([x.ravel(), z.ravel()], 1); _, j = tr.query(q, 14); A, B, C = (T[j][:, :, a] for a in range(3)); d = (B[..., 0] - A[..., 0]) * (C[..., 2] - A[..., 2]) - (C[..., 0] - A[..., 0]) * (B[..., 2] - A[..., 2]); d = np.where(np.abs(d) < 1e-12, 1e-12, d); X, Z = q[:, :1] - A[..., 0], q[:, 1:] - A[..., 2]
     u = (X * (C[..., 2] - A[..., 2]) - (C[..., 0] - A[..., 0]) * Z) / d; v = ((B[..., 0] - A[..., 0]) * Z - X * (B[..., 2] - A[..., 2])) / d; h = np.where((u > -1e-4) & (v > -1e-4) & (u + v < 1.0002), A[..., 1] + u * (B[..., 1] - A[..., 1]) + v * (C[..., 1] - A[..., 1]), -1e9).max(1).reshape(x.shape); return np.where(h > g0 - .6, h, g0)
+def settle(b, n='貝5', R=.24):
+    """蛤の後始末：下の椀の前縁が砂に隠れる分だけ持ち上げ（底が離れない .02×倍率 まで）、それでも縁の6割が出ない急斜面の物は置かない"""
+    P, _, v, _ = valve(R, 5, .38, 92, 22, .05); P = xf(P, TRS([0, .28 * R, -.6 * R], R=rot([1, 0, 0], 80))); P = P[(v > .97) & (P[:, 2] > -.02)][::4]; n0 = n1 = 0
+    def rim(M): W = np.einsum('nij,mj->nmi', M[:, :, :3], P) + M[:, None, :, 3]; return W[..., 1] - np.maximum(bed(W[..., 0], W[..., 2]), terrace(W[..., 0], W[..., 2])[0])
+    for a, (M, T) in enumerate(b.buf[n]):
+        M = np.array(M, float).reshape(-1, 3, 4); s = np.cbrt(np.abs(np.linalg.det(M[:, :, :3]))); M[:, 1, 3] += np.clip(.012 * s - np.quantile(rim(M), .15, axis=1), 0, .020 * s); k = (rim(M) > 0).mean(1) >= .6; n0 += len(k); n1 += k.sum(); b.buf[n][a] = (M[k], np.asarray(T).reshape(len(k), -1)[k])
+    b.buf[n] = [q for q in b.buf[n] if len(q[0])]; print('蛤', n0, '→', n1)
 def aprons(spots):
     """橋脚の裾の砂：斜面の高さに沿う一枚。壁ぎわで最も厚く、外へ向けて地面へ薄く消える。spots=[(x,z,yaw)]"""
     k = Kit(); na, nr = 96, 18; A, Q = np.meshgrid(np.arange(na) * 2 * np.pi / na, np.linspace(0, 1, nr), indexing='ij'); hx, hz = 2.12, 3.62
@@ -114,7 +129,7 @@ def seabed_col(P):
     """海底の網の色を最も近い頂点から借りる（継ぎ目の色の線を消す）。海底が無ければ砂の既定色"""
     f = os.path.join(CACHE, 's6_seabed.tsg')
     if not os.path.exists(f): return tone(P, (.86, .036, 52), .02, .006, 5, 3)
-    from scipy.spatial import cKDTree; d = load('s6_seabed'); m = (np.abs(d['P'][:, 0]) < 60) & (d['P'][:, 2] < 20) & (d['P'][:, 2] > -150); w, j = cKDTree(d['P'][m]).query(P, 6); w = 1 / (w + .05); return ((d['C'][m][j] * w[..., None]).sum(1) / w.sum(1)[:, None]).astype(np.float32)
+    from scipy.spatial import cKDTree; d = sea(); m = (np.abs(d['P'][:, 0]) < 60) & (d['P'][:, 2] < 20) & (d['P'][:, 2] > -150); w, j = cKDTree(d['P'][m]).query(P, 6); w = 1 / (w + .05); return ((d['C'][m][j] * w[..., None]).sum(1) / w.sum(1)[:, None]).astype(np.float32)
 def flag(i):
     """散歩道の敷石：不揃いの多角形、真ん中が踏まれて窪む"""
     rg = np.random.default_rng(800 + i); n = 7; a = np.sort(np.arange(n) * 2 * np.pi / n + rg.uniform(-.25, .25, n)); q = np.stack([np.sin(a), np.cos(a)], 1) * rg.uniform(.42, .54, n)[:, None]; q = spline(np.c_[np.concatenate([q, q[:1]]), np.zeros(n + 1)], 40)[:-1, :2]; P, I = extrude(q, .16, .03); P[:, 1] -= .10; P, I = adapt(P, I, .06)[:2]; t = P[:, 1] > .05; P[t, 1] -= .022 * np.exp(-(P[t, 0] ** 2 + P[t, 2] ** 2) / .07); return Kit().add((P, I), 'tile', paint(P, [(.91, .034, 60), (.90, .040, 25), (.90, .034, 200), (.90, .034, 315)][i % 4], seed=100 + i, dL=.03))

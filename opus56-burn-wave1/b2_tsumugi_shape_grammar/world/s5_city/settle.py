@@ -34,7 +34,7 @@ def foot9(P):
 def measure(F, items, up=.6):
     """物の足元の九点から真下へ光線を撃ち、床までの隙間を測る（正=浮き、負=埋まり）。items=[(九点, 変換(n,3,4))]"""
     from amp.scatter import rays
-    X = [np.einsum('nij,kj->nki', M[:, :, :3], p) + M[:, None, :, 3] for p, M in items]; n = [len(x) * 9 for x in X]; Q = np.concatenate([x.reshape(-1, 3) for x in X]); h = rays(F, Q + [0, up, 0], np.array([[0, -1., 0]]), tag='s5st'); g = np.where(h['t'] > 0, h['t'] - up, 99.); return [v.reshape(-1, 9) for v in np.split(g, np.cumsum(n)[:-1])]
+    X = [np.einsum('nij,kj->nki', M[:, :, :3], p) + M[:, None, :, 3] for p, M in items]; n = [len(x) * 9 for x in X]; Q = np.concatenate([x.reshape(-1, 3) for x in X]); h = rays(F, Q + [0, up, 0], np.array([[0, -1., 0]]), tag='s5st'); g = np.where(h['t'] > 0, h['t'] - up, 99.); g = np.minimum(g, Q[:, 1] - ground(Q[:, 0], Q[:, 2]) + .02); return [v.reshape(-1, 9) for v in np.split(g, np.cumsum(n)[:-1])]
 def floor_scene(J):
     """床になる物だけの場面：S5 から立つ物・草・真珠を除いた全部と、海底（S6 の海底があればそれも）"""
     from world.layout import base_mesh; from kit import path
@@ -48,24 +48,36 @@ def floor_scene(J):
         if n.startswith(STAND + ('草むら', '水縁', '旗飾', 'やどかり', '竪琴', '割れ壺', '乗上舟')) or o.get('mat') == 'bubble': continue
         F.append({k: (os.path.join(os.path.dirname(CACHE), v) if k == 'insts' else v) for k, v in o.items() if k in ('file', 'mat', 'mats', 'insts')})
     return F
+def lean(m, p, h, sk):
+    """床の九点の高さ h(9) に平面を当て、変換 m(3,4) の上向きの軸をその法線へ倒して（10度まで）全点を床に付ける。当てはまらなければ None"""
+    X = p @ m[:, :3].T; x, z = X[:, 0], X[:, 2]; a, c, e = np.linalg.lstsq(np.stack([x, z, 1 + 0 * x], 1), h, rcond=None)[0]; rs = h - a * x - c * z - e; s_ = np.hypot(a, c)
+    if s_ > .18 or np.ptp(rs) > sk + .02: return None
+    u = norm(np.array([-a, 1., -c])); v = np.cross([0, 1., 0], u); K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); q = m.copy(); q[:, :3] = (np.eye(3) + K + K @ K / (1 + u[1])) @ m[:, :3]; q[1, 3] = (h - (p @ q[:, :3].T)[:, 1]).min(); return q
 def stand(b, tol=.03):
-    """立つ物を九点で測り、床の坂に合わせて傾け（10度まで）、全点が 3cm 以内に載るまで降ろす。測り直しても載らない物と、段差で縁が埋まりすぎる物は消す"""
-    J = json.load(open(os.path.join(CACHE, 's5.json'))); F = floor_scene(J); N = [n for n in b.buf if n.startswith(STAND)]; geo = {n: foot9(np.concatenate([load(q['file'])['P'] for q in b.parts[n]]).astype(float)) for n in N}; M = {n: np.concatenate([a for a, _ in b.buf[n]]).astype(float) for n in N}; T = {n: np.concatenate([c for _, c in b.buf[n]]) for n in N}; tot = sum(map(len, M.values())); first = 0; down = tilt = 0; C = {}
-    for turn in (0, 1, 2):
-        G = measure(F, [(geo[n], M[n]) for n in N])
+    """立つ物を九点で測る。床の坂に合わせて傾け（10度まで）、全点が 3cm 以内に載るまで降ろす。段差や隙間へはみ出す物は、近くの空いた平らな所（2.4m まで）へ動かす。それでも載らない物は消す"""
+    from amp.scatter import rays; from scipy.spatial import cKDTree
+    J = json.load(open(os.path.join(CACHE, 's5.json'))); F = floor_scene(J); N = [n for n in b.buf if n.startswith(STAND)]; geo = {n: foot9(np.concatenate([load(q['file'])['P'] for q in b.parts[n]]).astype(float)) for n in N}; M = {n: np.concatenate([a for a, _ in b.buf[n]]).astype(float) for n in N}; T = {n: np.concatenate([c for _, c in b.buf[n]]) for n in N}; tot = sum(map(len, M.values())); first = down = tilt = move = 0; C = {}; sink = lambda n: next((v for k, v in SINK.items() if n.startswith(k)), .08); ang = np.arange(8) * np.pi / 4; off = np.concatenate([r * np.stack([np.sin(ang), 0 * ang, np.cos(ang)], 1) for r in (.5, .9, 1.4, 1.9, 2.4)])
+    for turn in range(4):
+        G = measure(F, [(geo[n], M[n]) for n in N]); lost = []
         for n, g in zip(N, G):
-            sk = next((v for k, v in SINK.items() if n.startswith(k)), .08); m = M[n]; hi = g.max(1); fl = hi > tol; first += int(fl.sum()) if turn == 0 else 0
-            if turn < 2:
-                fix = fl | (g.min(1) < -sk); near = hi < 3.
-                if turn == 0 and n.startswith(TILT):                            # 九点の床に平面を当て、上向きの軸をその法線へ倒す
-                    X = np.einsum('nij,kj->nki', m[:, :, :3], geo[n]) + m[:, None, :, 3]; h = X[:, :, 1] - g; x, z = X[:, :, 0] - m[:, None, 0, 3], X[:, :, 2] - m[:, None, 2, 3]
-                    for i in np.where(fix & near)[0]:
-                        a, c, e = np.linalg.lstsq(np.stack([x[i], z[i], 1 + 0 * x[i]], 1), h[i], rcond=None)[0]; rs = h[i] - a * x[i] - c * z[i] - e; s_ = np.hypot(a, c)
-                        if .02 < s_ < .18 and np.ptp(rs) < sk + .03: u = norm(np.array([-a, 1., -c])); v = np.cross([0, 1., 0], u); w = 1 / (1 + u[1]); K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); m[i, :, :3] = (np.eye(3) + K + K @ K * w) @ m[i, :, :3]; Y = (m[i, :, :3] @ geo[n].T).T; m[i, 1, 3] = (h[i] - Y[:, 1]).min(); tilt += 1; fix[i] = False
-                k = fix & near; m[k, 1, 3] -= hi[k]; down += int(k.sum())
-            else:
-                bad = fl | (g.min(1) < -sk - .02); key = ''.join(c for c in n if ord(c) > 255); C[key] = C.get(key, 0) + int(bad.sum()); b.buf[n] = [(m[~bad].astype(np.float32), T[n][~bad])]
-    print('九点の接地：立つ物', tot, 'うち初めに浮いていた物', first, '傾けた', tilt, '降ろした（のべ）', down, '消した', sum(C.values()), {k: v for k, v in C.items() if v})
+            sk = sink(n); m = M[n]; hi = g.max(1); fl = hi > tol; bad = fl | (g.min(1) < -sk - .02) & n.startswith(TILT[:3]); first += int(fl.sum()) if turn == 0 else 0
+            if turn == 3: key = ''.join(c for c in n if ord(c) > 255); C[key] = C.get(key, 0) + int(bad.sum()); b.buf[n] = [(m[~bad].astype(np.float32), T[n][~bad])]; continue
+            for i in np.where(bad)[0]:
+                q = None
+                if n.startswith(TILT) and hi[i] < 3.: q = lean(m[i], geo[n], (geo[n] @ m[i, :, :3].T)[:, 1] + m[i, 1, 3] - g[i], sk)
+                if q is not None: tilt += 1; m[i] = q
+                elif fl[i] and hi[i] < 3. and (np.ptp(g[i]) <= sk or turn == 2 or n.startswith('木')): m[i, 1, 3] -= hi[i]; down += 1
+                elif turn == 1 and not n.startswith('木'): lost.append((n, i))
+        if lost:                                                               # 近くの平らな所を、頭上 2m から撃って探す（壁・手すり・家に当たらない所だけ）
+            X = np.stack([geo[n] @ M[n][i, :, :3].T + M[n][i, :, 3] for n, i in lost]); Q = X[:, None] + off[None, :, None] + [0, 2., 0]; h = rays(F, Q.reshape(-1, 3), np.array([[0, -1., 0]]), tag='s5mv'); H = np.where(h['t'] > 0, Q.reshape(-1, 3)[:, 1] - h['t'], -999.).reshape(len(lost), len(off), 9); every = np.concatenate([M[n][:, :, 3] for n in N]); tree = cKDTree(every)
+            for (n, i), hh, x in zip(lost, H, X):
+                r = np.hypot(*(x - M[n][i, :, 3])[:, [0, 2]].T).max()
+                for o, hk in zip(off, hh):
+                    if np.ptp(hk) > .35 or hk.max() > x[0, 1] + .9: continue
+                    m = M[n][i].copy(); m[:, 3] += o; q = lean(m, geo[n], hk, sink(n))
+                    if q is None or len(tree.query_ball_point(q[:, 3], r + .45)) > 0: continue
+                    M[n][i] = q; move += 1; break
+    print('九点の接地：立つ物', tot, 'うち初めに浮いていた物', first, '傾けた', tilt, '降ろした', down, '動かした', move, '消した', sum(C.values()), {k: v for k, v in C.items() if v})
 def main(tol=.03):
     """書き出した街を読み直し、立つ物の足元の九点をすべて測る。全点が 3cm 以内でない物を数える"""
     J = json.load(open(os.path.join(CACHE, 's5.json'))); F = floor_scene(J); L, seen = [], set()

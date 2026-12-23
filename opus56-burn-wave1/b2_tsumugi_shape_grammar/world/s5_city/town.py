@@ -169,15 +169,15 @@ class Town:
                     if h3[i]: (not stair or i % 2 == 0) and RL.setdefault(f'前石{st}', []).append(np.c_[Mr[i][:, :2], Mr[i][:, 2] * (1. if not stair else 1.), Mr[i][:, 3]])      # 家の前は手すりの代わりに石の橋板
                     if dr[i] > 1.0: X = np.c_[np.stack([nn[i], [0, 1, 0], t[i] * L[i] / 3.0 * 1.02], 1), C[i] + [0, -.05, 0]]; WL.setdefault(f'擁壁{st}3' if dr[i] < 2.8 else f'擁壁{st}8', []).append(X); (dr[i] > 7.8) and WL[f'擁壁{st}8'].append(X + np.c_[np.zeros((3, 3)), [0, -7.9, 0]])
                 for i in np.where(rail_)[0]:
-                    RL.setdefault(f"{'欄短' if stair else '欄干'}{st}", []).append(Mr[i])
-                    if stair and i % 2 == 0 and i and rail_[i - 1]: RL.setdefault(f'小柱{st}', []).append(np.c_[np.stack([nn[i], [0, 1, 0], np.cross(nn[i], [0, 1, 0])], 1), A[i] + nn[i] * (w / 2) + [0, -.02, 0]])
+                    RL.setdefault(f"{'欄短' if stair else '欄干'}{st}", []).append(Mr[i] + np.c_[np.zeros((3, 3)), [0, .16 * stair, 0]])
+                    if stair and i % 2 == 0 and i and rail_[i - 1]: RL.setdefault(f'小柱{st}', []).append(np.c_[np.stack([nn[i], [0, 1, 0], np.cross(nn[i], [0, 1, 0])], 1), A[i] + nn[i] * (w / 2) + [0, .14, 0]])
                     for o_, p in ((i - 1, A[i]), (i + 1, B[i])):                # 続きの両端は親柱で納める
-                        if not (0 <= o_ < m and rail_[o_]): RL.setdefault(f'親柱{st}', []).append(np.c_[np.stack([nn[i], [0, 1, 0], np.cross(nn[i], [0, 1, 0])], 1), p + nn[i] * (w / 2) + [0, -.02, 0]])
+                        if not (0 <= o_ < m and rail_[o_]): RL.setdefault(f'親柱{st}', []).append(np.c_[np.stack([nn[i], [0, 1, 0], np.cross(nn[i], [0, 1, 0])], 1), p + nn[i] * (w / 2) + [0, -.02 + .10 * stair, 0]])
                 c1 = np.arange(.625, tot - .3, 1.25); X = at(c1, P); X0_, X1_ = at(c1 - .625, P), at(c1 + .625, P); t1 = X1_ - X0_; Lt = np.maximum(np.hypot(t1[:, 0], t1[:, 2]), .1)[:, None]; t1 = t1 / Lt; n1 = at(c1, N) * e; Nn = np.stack([n1[:, 0], 0 * c1, n1[:, 1]], 1); C1 = X + Nn * (w / 2 - .05); y1 = X[:, 1]      # 縁石・側桁：1.25m ごと。同じ高さの通りへ開く所だけ置かない＝階段の幅だけ口が開く
                 k = np.ones(len(c1), bool)
                 for u in (-.5, 0, .5): p = C1 + Nn * .75 + t1 * [1, 0, 1] * u; o1 = s.other(q, p[:, 0], p[:, 2], y1 + t1[:, 1] * u); near = np.abs(o1 - y1 - t1[:, 1] * u); lm = np.where(s.rk[s.ij(p[:, 0], p[:, 2])] > -900, .40, .10) if stair else 1.0; k &= ~(near < lm) & (s.occ[s.ij(p[:, 0], p[:, 2])] != 5)
                 k &= ~(np.abs(s.other(q, C1[:, 0] - Nn[:, 0] * .15, C1[:, 2] - Nn[:, 2] * .15, y1) - y1) < (.45 if stair else .45))
-                if k.any(): s.put(f'縁石{st}', np.concatenate([np.stack([Nn, np.tile([0., 1, 0], (len(c1), 1)), t1 * Lt / 1.25], -1), C1[:, :, None]], -1)[k], key='縁石')
+                if k.any(): s.put(f"{'側桁' if stair else '縁石'}{st}", np.concatenate([np.stack([Nn, np.tile([0., 1, 0], (len(c1), 1)), t1 * Lt / 1.25], -1), C1[:, :, None]], -1)[k], key='側桁' if stair else '縁石')
         for x_, y_, z_, d_ in s.beds: s.put(f'草むら{s.rg2.integers(4)}', TRS([x_, y_ + .02, z_], s.rg2.uniform(0, 360), min(.62, .30 * d_ + .12)), s.tint2(), key='隅の植え込み')
         for D in (WL, RL):
             for k, v in D.items(): s.put(k, np.array(v), key=k[:2])

@@ -9,7 +9,7 @@ def free(X, m=0.0):
 def gy(x, z): return float(ground(x, z))
 def on_ground(X, yaw, s, sink=.0, tilt=1.0):
     """地面の点列へ：法線へ tilt だけ傾け、sink×倍率 だけ埋める"""
-    X = np.asarray(X, float); s = np.broadcast_to(s, (len(X),)); y = np.minimum(bed(X[:, 0], X[:, 1]), bed(X[:, 0], X[:, 1] + .1 * s)); n = norm(gnormal(X[:, 0], X[:, 1], .4) * [tilt, 1, tilt]); return TRSn(np.stack([X[:, 0], y - sink * s, X[:, 1]], 1), yaw, s, n)
+    X = np.asarray(X, float); s = np.broadcast_to(s, (len(X),)); y = np.minimum(bed(X[:, 0], X[:, 1]), bed(X[:, 0], X[:, 1] + .1 * s)); e = .22 * np.maximum(s, .8); x, z = X.T; n = np.stack([(bed(x - e, z) - bed(x + e, z)) / (2 * e), 0 * x + 1, (bed(x, z - e) - bed(x, z + e)) / (2 * e)], 1); n = norm(norm(n) * [tilt, 1, tilt]); return TRSn(np.stack([X[:, 0], y - sink * s, X[:, 1]], 1), yaw, s, n)
 def lay(b, g, rg, G):
     K, Tn, Rt, NB, loc, frame, node, tint = (G[k] for k in ('K', 'Tn', 'Rt', 'NB', 'loc', 'frame', 'node', 'tint')); yawT = lambda i: np.degrees(np.arctan2(-Tn[i, 0], -Tn[i, 2]))
     # ---- 門塔（終端）
@@ -137,9 +137,10 @@ def lay(b, g, rg, G):
     for i in range(NB):                          # 床の隅の小物：貝・真珠・海星・小さな破片（通り道は空ける）
         for _ in range(int(r.integers(2, 6))): x = r.choice([-1, 1]) * r.uniform(1.35, 1.8); b.put(r.choice(['貝0', '貝1', '貝2', '貝3', '貝4', '貝5', '貝6', '珠0', '珠1', '珠2']), loc(i, x, .001, r.uniform(-2.1, 2.1), r.uniform(0, 360), r.uniform(.55, .95)), tint(r.uniform(0, 360), .02))
     # 参道側の帯（基壇の際）：礁の小岩と砂の盛りを根元に持つ「株」にまとめ、株と株の間は空ける
-    B, BS, s0 = [], [], .4; dk = np.r_[0, np.cumsum(np.linalg.norm(np.diff(K, axis=0), axis=1))]; at_ = lambda s_, u: np.array([np.interp(s_, dk, K[:, a] + Rt[:, a] * u) for a in (0, 2)]); dp = cKDTree(PATH[:, [0, 2]]); FAM = [('珊0', '珊8', '珊6'), ('藻0', '藻1', '珊4'), ('珊1', '珊7', '珊4'), ('藻0', '藻2', '珊8')]; nq = 0; sA = float(np.interp(2.0, -K[:14, 2], dk[:14]))     # sA=全景の左手前（z=-2）の株。蛤と巻き貝を必ず持つ
+    B, BS, s0 = [], [], .4; dk = np.r_[0, np.cumsum(np.linalg.norm(np.diff(K, axis=0), axis=1))]; at_ = lambda s_, u: np.array([np.interp(s_, dk, K[:, a] + Rt[:, a] * u) for a in (0, 2)]); dp = cKDTree(PATH[:, [0, 2]]); FAM = [('珊0', '珊8', '珊6'), ('藻0', '藻1', '珊4'), ('珊1', '珊7', '珊4'), ('藻0', '藻2', '珊8')]; nq = 0; done = False; sA = float(np.interp(2.0, -K[:14, 2], dk[:14]))     # sA=全景の左手前（z=-2）の株。蛤と巻き貝を必ず持つ
     while s0 < dk[13]:
-        A_ = nq == 0 and s0 >= sA - 2.4; s0 = sA if A_ else s0; c = at_(s0, r.uniform(4.0, 4.4)); s0 += r.uniform(2.3, 4.6); w = r.uniform(.62, .95)
+        A_ = not done and s0 >= sA - 2.0; done |= A_; s0 = sA if A_ else s0; c = at_(s0, r.uniform(4.0, 4.4)); s0 += r.uniform(2.3, 4.6); w = r.uniform(.62, .95)
+        if A_: print('左手前の株', c.round(2), '参道の軸から', round(float(dp.query(c)[0]), 2))
         if dp.query(c)[0] < 5.6 or np.hypot(*c) < 3: continue
         B.append(c); BS.append(w); fam = FAM[nq % 4]; nq += 1; h0 = r.uniform(0, 360); a0 = r.uniform(0, 6.28); put = lambda n_, a, d, k, sk, tl, t, yw=None: (lambda p: dp.query(p)[0] > 5.3 and b.put(n_, on_ground(p[None], r.uniform(0, 360, 1) if yw is None else yw, k, sk, tl), t))(c + np.array([np.sin(a), np.cos(a)]) * d)
         for j in range(r.integers(1, 3)): put(f'岩{r.integers(3)}', a0 + 2.6 * j, .16 + .30 * j, r.uniform(.42, .66) * (1 - .35 * j), -.03, .5, tint(h0, .02))

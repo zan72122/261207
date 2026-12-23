@@ -10,6 +10,9 @@ def paving(st, seed, W=4., L=2.5):
 def curb(st, L=1.25):
     """縁石：路面の縁 1.25m ごと。交差点と階段の口では置かない（原点＝路面の縁、+x が外）"""
     s = ST[st]; return [it(box(.34, .62, L * .985, .05), 'pearl', s['trim'], TRS([0, -.50, 0])), it(box(.20, .50, L, .02), 'pearl', s['base'], TRS([.12, -.86, 0]))]
+def stringer(st, L=1.25):
+    """側桁：階段の両側を通る斜めの石桁。段の切り口を隠す（原点＝段の端、上端は段鼻の線より上）"""
+    s = ST[st]; return [it(box(.30, .86, L * 1.01, .03), 'pearl', s['trim'], TRS([0, -.66, 0])), it(box(.38, .09, L * 1.01, .03), 'pearl', s['trim'], TRS([0, .19, 0])), it(box(.06, .10, L * 1.01, .02), 'pearl', s['roof'], TRS([.155, -.06, 0]))]
 def step(st, W=4.): return [it(box(W, .5, .46, .035), 'pearl', ST[st]['pave'], TRS([0, -.5, 0])), it(box(W - .8, .012, .10), 'pearl', ST[st]['roof'], TRS([0, 0, .12]))]
 def rail(st, L=2.5):
     s = ST[st]; p = np.array([[0, .10, -L / 2 + .16], [0, .10, L / 2 - .16]]); q = [it(box(.30, 1.16, .30, .035), 'pearl', s['trim'], TRS([0, 0, -L / 2])), it(ball(.17, 10, 7), 'pearl_s', (.95, .025, 30), TRS([0, 1.28, -L / 2])), it(box(.24, .13, L, .03), 'pearl', s['base'])]; return q + railing(s, p, .84, .30)
@@ -220,7 +223,7 @@ def parts(b):
     d = lambda n, L, st='a': b.part(n, pack(L, 's5_' + n_(n), st))
     for i, st in enumerate('abcd'):
         for k in range(2): d(f'舗装{st}{k}', paving(st, 10 * i + k), st)
-        d(f'縁石{st}', curb(st), st); d(f'段{st}', step(st), st); d(f'欄干{st}', rail(st), st); d(f'前石{st}', [it(box(1.9, .42, 1.23, .04), 'pearl', ST[st]['pave'], TRS([.62, -.40, z])) for z in (-.625, .625)] + [it(box(.24, .14, 2.5, .03), 'pearl', ST[st]['trim'], TRS([-.1, 0, 0]))], st); d(f'擁壁{st}3', wall(st, 3.1, 3., i), st); d(f'擁壁{st}8', wall(st, 8.3, 3., i + 5), st); d(f'天幕{st}', tent(st), st); d(f'旗飾{st}', bunting(st), st); d(f'長椅子{st}', bench(st), st); d(f'玉仕立{st}', topiary(st, i), st); d(f'像{st}', statue(st, i % 2), st); d(f'瓦礫{st}', rubble(st, i), st); d(f'舟{st}', boat(st, 3.4 + .3 * i, i != 2), st); d(f'段庭{i}', garden_terrace(i), 'd'); d(f'草むら{i}', cover(i), 'd'); d(f'岩棚{i}', ledge(i), 'd'); d(f'壺{st}', jars(i, st), st); d(f'堡{st}', bastion(st), st)
+        d(f'縁石{st}', curb(st), st); d(f'側桁{st}', stringer(st), st); d(f'段{st}', step(st), st); d(f'欄干{st}', rail(st), st); d(f'前石{st}', [it(box(1.9, .42, 1.23, .04), 'pearl', ST[st]['pave'], TRS([.62, -.40, z])) for z in (-.625, .625)] + [it(box(.24, .14, 2.5, .03), 'pearl', ST[st]['trim'], TRS([-.1, 0, 0]))], st); d(f'擁壁{st}3', wall(st, 3.1, 3., i), st); d(f'擁壁{st}8', wall(st, 8.3, 3., i + 5), st); d(f'天幕{st}', tent(st), st); d(f'旗飾{st}', bunting(st), st); d(f'長椅子{st}', bench(st), st); d(f'玉仕立{st}', topiary(st, i), st); d(f'像{st}', statue(st, i % 2), st); d(f'瓦礫{st}', rubble(st, i), st); d(f'舟{st}', boat(st, 3.4 + .3 * i, i != 2), st); d(f'段庭{i}', garden_terrace(i), 'd'); d(f'草むら{i}', cover(i), 'd'); d(f'岩棚{i}', ledge(i), 'd'); d(f'壺{st}', jars(i, st), st); d(f'堡{st}', bastion(st), st)
         for H in (4, 10, 20): h = found(st, H, i); b.part(f'基礎{st}{H}', h.b.save(f's5_fd{st}{H}'))
     for k in range(3): d(f'街燈{k}', lamp('abc'[k], k))
     for k in range(7): d(f'木{k}', tree(k, [4.5, 5.2, 3.8, 4.8, 6.0, 4.2, 5.0][k], k % 2))
