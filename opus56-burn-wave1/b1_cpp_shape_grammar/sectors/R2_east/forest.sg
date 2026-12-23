@@ -1,11 +1,11 @@
 # R2_east/C — the forest of giant coral, the hamlet on the table tree, whales, mantas, shoals, columns of bubbles
 rule Big(k, h) {                                                     # one giant of about h metres. The meshes are those of the small corals (common Coral), scaled and tinted
-  if k==0 { v=irnd(0,3) scale(h/12) e2_tabletree(var=v,tiers=sel(v,4,5,4,3),mat=sel(v,"e2_coralB","e2_coralA","e2_coralE","coral_teal")) }
+  if k==0 { v=irnd(0,3) scale(h/12) e2_tabletree(var=v,tiers=sel(v,4,5,4,3),mat=sel(v,"e2_coralB","e2_coralA","e2_coralE","e2_coralF")) }
   if k==1 { v=irnd(0,2) scale(h/9) e2_elkhorn(var=v,mat=sel(v,"e2_coralC","e2_coralA","e2_coralB")) }
   if k==2 { scale(h/1.1) fan(h=1.1,var=irnd(0,4),mat=pick("coral_purple","coral_purple","coral_magenta","coral_yellow")) }
   if k==3 { scale(h/.95) staghorn(h=1,var=irnd(0,5),mat=pick("coral_blue","coral_bone","coral_blue","coral_yellow","coral_pink")) }
   if k==4 { scale(h/.68) tubes(h=.7,var=irnd(0,3),mat=pick("sponge_violet","sponge_violet","sponge_yellow")) }
-  if k==5 { v=irnd(0,2) scale(h/6) e2_barrel(var=v,mat=sel(v,"sponge_violet","e2_coralB","e2_coralA")) }
+  if k==5 { v=irnd(0,2) scale(h/6) e2_barrel(var=v,mat=sel(v,"e2_coralE","e2_coralB","e2_coralA")) }
   if k==6 { v=irnd(0,2) scale(h/9) e2_softgiant(var=v,mat=sel(v,"e2_coralD","e2_coralA","e2_coralE")) }
   if k==7 { scale(h/.4) brain(r=.5,var=irnd(0,2),mat=pick("coral_teal","coral_green","coral_bone")) }
   if k==8 { scale(h/.5) table(r=.55,h=.45,var=irnd(0,3),mat=pick("coral_teal","coral_blue","coral_bone")) }
