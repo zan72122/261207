@@ -5,14 +5,14 @@ SH = [((.92, .035, 45), (.78, .10, 15)), ((.91, .040, 320), (.76, .09, 320)), ((
 def ribc(q, c, t): return mixc(lch(*c[0]) + 0 * q, lch(*c[1]) + 0 * q, t)
 def shell_flat(i):                               # 伏せた帆立・巻き貝・法螺・オウムガイ・海星・蛤（真珠入り）・タコノマクラ
     k = Kit(); c = SH[i % 4]
-    if i in (0, 1): q, J, w, v = scallop(.20, 11, .42, .06, 60, 22, 150, .05); k.add((q, J), 'nacre', ribc(q, c, (1 - w) * .5 + .4 * np.sin(v * 9) ** 2), M=TRS([0, .0, -.09], R=rot([1, 0, 0], 78)))
+    if i in (0, 1): q, J, w, v = scallop(.20, 11, .42, .06, 60, 22, 150, .05); k.add((q, J), 'nacre', ribc(q, c, (1 - w) * .5 + .4 * np.sin(v * 9) ** 2), M=TRS([0, .014, .09], R=rot([1, 0, 0], -80)))
     elif i == 2: P, I, u, v = spire(.42, .11, 7, .9, 5, 0, 16); k.add((P, I), 'nacre', ribc(P, c, np.abs(v - .5) * 1.4), M=TRS([0, .075, -.18], R=rot([1, 0, 0], 84)))
     elif i == 3: q, J, u, v = nautilus(.22, 2.3, 3.0, .7, 110, 20); k.add((q, J), 'nacre', ribc(q, c, u ** 2 * np.abs(np.sin(u * 60)) ** .5), M=TRS([0, .10, 0], R=rot([1, 0, 0], 72)))
     elif i == 4: P, I, u = star(.17, 5, .30, 100, 16); P = P + [0, .016, 0]; k.add((P, I), 'coral', ribc(P, ((.80, .12, 45), (.70, .15, 25)), np.sin(u * 14) ** 2 * .6)); k.balls([[np.sin(a) * r, .049 * (1 - r / .2) + .022, np.cos(a) * r] for a in np.arange(5) * 2 * np.pi / 5 for r in (.03, .06, .09, .12)], .006)
     elif i == 5:
         for s in (0, 1): q, J, v = clam(.24, 5, .40, 90, 26, .05); k.add((q, J), 'nacre', ribc(q, SH[0], v * .7), M=TRS([0, .06, -.14], R=rot([1, 0, 0], 74) if not s else rot([1, 0, 0], 16) @ np.diag([1, 1, -1.])))
         k.balls([[0, .075, .0]], .055, (.95, .02, 60))
-    else: P, I = lathe(mold((0, .055), (.05, .052), (.11, .034), (.145, .012), (.14, 0), (0, 0)), 70, mod=lambda T, K: 1 + .03 * np.cos(5 * T), sub=24); k.add((P, I[:, ::-1]), 'chalk', ribc(P, ((.90, .035, 70), (.76, .07, 40)), ss(.35, .9, np.abs(np.cos(2.5 * np.arctan2(P[:, 0], P[:, 2])))) * ss(.02, .06, np.hypot(P[:, 0], P[:, 2])) * .8 * (np.hypot(P[:, 0], P[:, 2]) < .10)))
+    else: P, I = lathe(mold((0, .055), (.05, .052), (.11, .034), (.145, .012), (.14, 0), (0, 0)), 70, mod=lambda T, K: 1 + .03 * np.cos(5 * T), sub=24); k.add((P + [0, .014, 0], I[:, ::-1]), 'chalk', ribc(P, ((.90, .035, 70), (.76, .07, 40)), ss(.35, .9, np.abs(np.cos(2.5 * np.arctan2(P[:, 0], P[:, 2])))) * ss(.02, .06, np.hypot(P[:, 0], P[:, 2])) * .8 * (np.hypot(P[:, 0], P[:, 2]) < .10)))
     return k
 def pearls(n, r=.05, spread=.22, seed=0):
     rg = np.random.default_rng(seed); X = poisson([-spread, -spread], [spread, spread], r * 2.02, 4000, seed)[:n]; k = Kit(); q = rg.uniform(.55, 1, len(X)) * r; k.balls(np.c_[X[:, 0], q * .92, X[:, 1]], q, (.93, .03, 30), var=.05); return k

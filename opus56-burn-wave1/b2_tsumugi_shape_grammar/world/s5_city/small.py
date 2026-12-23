@@ -220,7 +220,7 @@ def parts(b):
     for k in range(3): d(f'街燈{k}', lamp('abc'[k], k))
     for k in range(7): d(f'木{k}', tree(k, [4.5, 5.2, 3.8, 4.8, 6.0, 4.2, 5.0][k], k % 2))
     d('乗上舟', boat('d', 3.7, True, .36), 'd')
-    for st in 'ac': d(f'囲い{st}', city_wall(st), st); d(f'門前{st}', gate_steps(st), st)
+    for st in 'cd': d(f'囲い{st}', city_wall(st), st); d(f'門前{st}', gate_steps(st), st)
     for st in 'bc': h = terrace_plaza(st); b.part(f'張出{st}', h.b.save(f's5_tp{st}'))
     for k in range(3): d(f'並木{k}', greentree(k, [5.4, 6.2, 4.8][k])); d(f'植込{k}', bed(k)); d(f'踏石{k}', stones(k))
     for k in range(3): d(f'干場{k}', drying(k)); d(f'砂丘{k}', drift(k), 'a'); d(f'付着{k}', barnacles(k))

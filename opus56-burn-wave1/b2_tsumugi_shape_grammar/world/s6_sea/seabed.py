@@ -43,8 +43,8 @@ def want0(P):
     g = np.maximum.reduce([np.abs(x - 30) - 33, np.abs(z + 24) - 46, 0 * x]); e = np.minimum(e, .36 + .09 * g)                       # 庭と回廊のまわりは、どの向きから寄られても砂紋が残る細かさ
     g = np.maximum.reduce([np.abs(x + 40) - 34, np.abs(z + 30) - 46, 0 * x]); e = np.minimum(e, .33 + .08 * g)
     s = steep(x, z); D = near(x, z); e = np.where((s > .27) & (r < 460) & (D > .3), np.minimum(e, np.interp(r, [0, 70, 160, 300, 460], [.15, .22, .36, .65, 1.1]) / np.hypot(1, .75 * np.minimum(s, 3.2))), e)      # 急斜面：地層と割れ目が出る細かさ（どの向きから寄られても）
-    from world.s6_sea.lane import dl; q = np.abs(x + 58) < 50; q &= np.abs(z - 28) < 34; e[q] = np.minimum(e[q], .16 + .10 * np.maximum(dl(x[q], z[q]) - 1.6, 0))
-    for cx, cz, ck, _ in CLAMS: q = (np.abs(x - cx) < 6 * ck) & (np.abs(z - cz) < 6 * ck); e[q] = np.minimum(e[q], .045 * ck + .30 * np.maximum(np.hypot(x[q] - cx, z[q] - cz) - 1.35 * ck, 0))
+    from world.s6_sea.lane import dl; q = np.abs(x + 58) < 50; q &= np.abs(z - 28) < 34; e[q] = np.minimum(e[q], .18 + .12 * np.maximum(dl(x[q], z[q]) - 1.6, 0))
+    for cx, cz, ck, _ in CLAMS: q = (np.abs(x - cx) < 6 * ck) & (np.abs(z - cz) < 6 * ck); e[q] = np.minimum(e[q], .055 * ck + .30 * np.maximum(np.hypot(x[q] - cx, z[q] - cz) - 1.35 * ck, 0))
     for hx, hz, hr, he in HOT: e = np.minimum(e, he + (.25 if hr == 2.4 else .05) * np.maximum(np.hypot(x - hx, z - hz) - hr, 0))
     d, _ = pathinfo(x, z); return np.where((d < 2.0) & (z < 60), np.maximum(e, .25), e)                                              # 参道の下は見えない
 YS = .01                                                                                  # 割るあいだだけ高さを 1/100 で運び、辺の長さは平面で測る

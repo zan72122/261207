@@ -70,12 +70,13 @@ def rip(u, z):
 def lift(u, z):
     """敷地の縁で床を地面の下へ沈める"""
     u, z = np.broadcast_arrays(np.asarray(u, float), np.asarray(z, float)); n = fbm(np.stack([u, 0 * u, z], -1).reshape(-1, 3), .33, 3, 71).reshape(u.shape)
-    return ss(4.6, 5.5, u) * ss(19.8, 18, z) * ss(-51.9, -50, z + 1.6 * n - .3) * ss(75.0, 67.5, u + 7 * n)                # 縁の線は波打たせる（直線の継ぎ目を見せない）
+    return ss(4.6, 5.5, u) * ss(19.8, 18, z) * ss(-51.9, -50, z + 1.6 * n + .4) * ss(75.0, 67.5, u + 7 * n)                # 縁の線は波打たせる（直線の継ぎ目を見せない）
 def reef_y(x, z):
     """3d 礁の床：ground() に薄い岩棚と砂を重ねた自前の面。縁は地面の下へ沈む（他区画の海底との隙間を残さない）"""
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); u = x - px(z); P = np.stack([x, 0 * x, z], -1).reshape(-1, 3); n = fbm(P, .16, 4, 61).reshape(x.shape); c = fbm(P, .9, 4, 62).reshape(x.shape); e = np.min([(u - 5.6) / 1.6, (-50.0 - z) / 1.6, (z + 95) / 3.5], 0); e = np.clip(e, 0, 1); e = e * e * (3 - 2 * e); g = ground(x, z); y = g + .10 + (.55 * np.maximum(n, -.1) + .10 * c) * ss(-51, -56, z)
     # 崖の岩棚：傾いた所だけ、水平に近い棚と立った面へ段をつける（棚の厚みは場所で変わる）
-    e1 = 1.6; sl = np.hypot(ground(x + e1, z) - ground(x - e1, z), ground(x, z + e1) - ground(x, z - e1)) / (2 * e1); T_ = 1.25 + .8 * fbm(P, .07, 2, 64).reshape(x.shape); q = (y + .8 * n + .22 * c) / T_ + 40; f = q % 1; st = (np.floor(q) + ss(.30, .95, f) - 40) * T_ - .8 * n - .22 * c; ew = ss(74.5, 63, u + 11 * n + 3 * c); w = ew * ss(.28, .62, sl) * ss(5.8, 9.0, u) * ss(1.1, 2.8, np.abs(x - (15.2 - .12 * (z + 52)))); h = np.maximum(g + .08, y * (1 - w) + (st + .42) * w); return g + (h - g) * ew - .16 * (1 - ew) - 4.5 * (1 - e) - 1.8 * ss(72.5, 76, u)        # 東の縁は隣の砂丘と同じ高さへ溶ける
+    e1 = 1.6; sl = np.hypot(ground(x + e1, z) - ground(x - e1, z), ground(x, z + e1) - ground(x, z - e1)) / (2 * e1); T_ = 1.25 + .8 * fbm(P, .07, 2, 64).reshape(x.shape); q = (y + .8 * n + .22 * c) / T_ + 40; f = q % 1; st = (np.floor(q) + ss(.30, .95, f) - 40) * T_ - .8 * n - .22 * c; ew = ss(74.5, 63, u + 11 * n + 3 * c); w = ew * ss(.28, .62, sl) * ss(5.8, 9.0, u) * ss(1.1, 2.8, np.abs(x - (15.2 - .12 * (z + 52)))); h = np.maximum(g + .08, y * (1 - w) + (st + .42) * w); y = g + (h - g) * ew - .16 * (1 - ew) - 4.5 * (1 - e) - 1.8 * ss(72.5, 76, u)
+    b = ss(-50.0, -50.7, z) * ss(-60, -56, z) * ss(70, 64, u) * ss(6.5, 9, u); return np.where(b > 0, np.maximum(y, sea(x, z)[0] + .06 - 1.5 * (1 - b)), y) if np.any(b > 0) else y        # 段の床と礁の床の継ぎ目で、隣の海底が顔を出さないように持ち上げる
 def fh(x, z, k=None):
     """床の高さ（正本）：段の床と礁の床の高い方"""
     h = _fh(x, z, k); x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); m = z < -49.9
@@ -92,7 +93,7 @@ def sea(x, z):
     """他区画（S6）の海底の高さと色。cache/s6_seabed があれば光線で写し取り、無ければ ground() と砂の既定色"""
     global _SEA
     if _SEA is None:
-        gu, gz = np.arange(48, 92, .5), np.arange(24, -100, -.5); f = path('s6_seabed'); q = os.path.join(CACHE, 's3_sea.npz'); key = os.path.getmtime(f) if os.path.exists(f) else 0
+        gu, gz = np.arange(4, 92, .5), np.arange(24, -100, -.5); f = path('s6_seabed'); q = os.path.join(CACHE, 's3_sea.npz'); key = os.path.getmtime(f) + .25 if os.path.exists(f) else 0
         if key and os.path.exists(q) and float(np.load(q)['key']) == key: H = np.load(q)['H']
         else:
             Z, U = np.meshgrid(gz, gu, indexing='ij'); X = U + px(Z); g = ground(X, Z); H = np.concatenate([g[..., None], np.broadcast_to([.79, .455, .455], g.shape + (3,))], -1)

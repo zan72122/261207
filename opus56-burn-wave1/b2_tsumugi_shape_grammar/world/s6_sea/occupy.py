@@ -15,7 +15,7 @@ def main():
             i, j = ((P[:, 0] + 1000) / 2).astype(int), ((P[:, 2] + 1400) / 2).astype(int); k = (i >= 0) & (i < 1000) & (j >= 0) & (j < 950); H[i[k], j[k]] = True
         n[s] = int(H.sum())
     H = binary_dilation(H, iterations=1); np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'occ.npz'), H=np.packbits(H)); print('床の表', n, H.mean())
-BOX, CV = np.array([[-170, -50, -300], [190, 70, 100]]), .5                                # 立体の表を持つ範囲と升の大きさ（姫と宮殿のまわり）
+BOX, CV = np.array([[-240, -50, -500], [270, 80, 100]]), .5                                # 立体の表を持つ範囲と升の大きさ（姫と宮殿のまわり）
 def solid():
     """他区画の実形状が占める升（0.5m 立方）。泳ぐ者・植物・岩が建物へ刺さらないよう gen.py が読む"""
     n = ((BOX[1] - BOX[0]) / CV).astype(int); A = np.zeros(n.prod(), bool)
@@ -25,7 +25,7 @@ def solid():
         for o in json.load(open(f))['objects']:
             if 'bub' in o['file']: continue
             d = load(o['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); M = np.eye(3, 4)[None]
-            if 'insts' in o: M = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float); M = M[(np.abs(M[:, 0, 3]) < 230) & (M[:, 2, 3] > -340)]; V = V[np.random.default_rng(1).integers(0, len(V), int(min(len(V), max(40, min(3000, 4e6 // max(len(M), 1))))))]
+            if 'insts' in o: M = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float); M = M[(np.abs(M[:, 0, 3]) < 310) & (M[:, 2, 3] > -540)]; V = V[np.random.default_rng(1).integers(0, len(V), int(min(len(V), max(40, min(3000, 4e6 // max(len(M), 1))))))]
             for i in range(0, len(M), 20000): P = (V.astype(np.float32) @ M[i:i + 20000, :, :3].astype(np.float32).transpose(0, 2, 1) + (M[i:i + 20000, None, :, 3] - BOX[0]).astype(np.float32)).reshape(-1, 3) * np.float32(1 / CV); k = (P[:, 0] >= 0) & (P[:, 1] >= 0) & (P[:, 2] >= 0) & (P[:, 0] < n[0]) & (P[:, 1] < n[1]) & (P[:, 2] < n[2]); q = P[k].astype(np.int32).astype(np.int64); A[(q[:, 0] * n[1] + q[:, 1]) * n[2] + q[:, 2]] = True
     np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solid.npz'), A=np.packbits(A)); print('立体の表', int(A.sum()), '升')
 def touch():

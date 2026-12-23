@@ -69,9 +69,11 @@ def main():
                     e = 0 if np.hypot(q['P'][0, 0] - c[0], q['P'][0, 2] - c[1]) > 262 else -1; p = q['P'][e]
                     if np.hypot(p[0] - c[0], p[2] - c[1]) > 262 and not q['sk'][e] and p[2] > -330: q['gate'] = e
     A, ua, na = AQ; f0 = LM['b'] + norm(HERO[[0, 2]] - LM['b']) * 31; f1 = LM['a'] + np.array([30., -44.]); q = [((A - f0) @ na) / ((f1 - f0) @ na)][0]; m = f0 + (f1 - f0) * q; f1 = f1 + ua * (6 - ((m - A) @ ua) % 12) / q; t.street(np.stack([f0, f1]), 8., 'stair', 'b')      # 大聖堂から都心へ下る大階段
-    t.radial(LM['a'], 28, 29, 90, 5, 'a', 3); t.radial(LM['a'], 118, 29, 80, 5, 'a', 4); t.plaza('a', 36.5, 'a', 14.); t.plaza('c', 29.5, 'c', 10.); t.pave(); t.mosaic(); t.civic(); print('通り %.0fs' % (time.time() - t0))
+    t.radial(LM['a'], 28, 29, 90, 5, 'a', 3); t.radial(LM['a'], 118, 29, 80, 5, 'a', 4); t.plaza('a', 36.5, 'a', 14.); t.plaza('c', 29.5, 'c', 10.); t.pave(); t.mosaic(); t.reserve(); t.civic(); print('通り %.0fs' % (time.time() - t0))
     for q in sorted(t.st, key=lambda q: dict(road=0, ring=1, stair=2)[q['kind']]): [t.frontage(q, e) for e in (1, -1)]
     print('沿道', len(t.placed), '%.0fs' % (time.time() - t0)); t.infill(7.5, 60000, 11, ('寄棟', '巻貝塔', '玉葱館', '巻貝家', '潮車', '温室', '重ね塔')); t.infill(5.5, 90000, 12, ('寄棟', '巻貝家', '巻貝塔')); print(t.why); print('建物', len(t.placed), '%.0fs' % (time.time() - t0)); t.rails(); t.walls(); t.ledges(); t.terraces(); t.feet(); t.garnish(); t.covers(); t.stories(); t.g.done(); pickle.dump([(k, st, o, z) for k, st, o, z, h in t.placed], open(os.path.join(CACHE, 's5_placed.pkl'), 'wb')); [print(' ', *m) for m in t.marks]
     if '--map' in sys.argv: from PIL import Image; pal = np.array([[60, 70, 90], [0, 0, 0], [235, 220, 190], [230, 130, 110], [120, 190, 120], [250, 220, 90], [90, 190, 240], [200, 200, 230]] + [[30, 30, 40]] * 248, np.uint8); Image.fromarray(pal[t.occ].transpose(1, 0, 2)).save(os.path.join(OUT, 's5_map.png'))      # 台帳の地図（確認用）
+    for n in [n for n in b.buf if n.startswith(('木', '並木', '草むら', '岩棚'))]:             # 枝の張る木は 6m、草むらは 2.5m、船着き場と S2 の庭の範囲から離す
+        for i, (M, c) in enumerate(b.buf[n]): pd = 2.5 if n.startswith('草') else 6.; k = ~(dock(M[:, 0, 3], M[:, 2, 3], pd) | court(M[:, 0, 3], M[:, 2, 3], pd - 1.5)); b.buf[n][i] = (M[k], c[k] if c is not None and len(np.shape(c)) == 2 and len(c) == len(M) else c)
     from settle import settle; settle(b); quota(t); st = b.write(dict(counts=t.n)); print({k: v for k, v in sorted(t.n.items(), key=lambda x: -x[1])}); print('計 %.0fs' % (time.time() - t0)); return t
 if __name__ == '__main__': main()
