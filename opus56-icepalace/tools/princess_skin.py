@@ -197,7 +197,7 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
         c,r=eyes[s]; D=Y-c; R_=np.linalg.norm(D,axis=1); a_=np.arctan2(D[:,0]*np.sign(c[0]),D[:,2]); w_=smooth((a_-.62)/.45)*smooth((2.3-a_)/.7)*smooth((R_/r-.99)/.03)*smooth((2.5-R_/r)/1.25)*np.exp(-(D[:,1]/(r*1.05))**2); Y=Y+D/R_[:,None]*(r*.062*w_)[:,None]
     N=normals(Y,quads)
     wn=np.zeros(len(Y)) # 目の下から頬: 面の向きだけを、まわりから張った膜のように広くならす（目頭から斜めに落ちる溝と、その下のふくらみの照りを消し、頬まで一つの丸い面に見せる）
-    for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0])/r; Y2=(Y[:,1]-c[1])/r; wn=np.maximum(wn,smooth((X2+1.35)/.45)*smooth((1.75-X2)/.5)*smooth((-.72-Y2)/.22)*smooth((Y2+2.6)/.6)*(Y[:,2]>c[2]-.6*r))
+    for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0])/r; Y2=(Y[:,1]-c[1])/r; wn=np.maximum(wn,smooth((X2+1.35)/.45)*smooth((1.75-X2)/.5)*smooth((-.72-Y2)/.22)*smooth((Y2+2.6)/.6)*smooth((np.abs(Y[:,0])/r-.88-.35*smooth((-1.1-Y2)/.4))/.30)*(Y[:,2]>c[2]-.6*r))
     for _ in range(260): N=N+(Aq@N/dq[:,None]-N)*(.80*wn)[:,None]
     N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-12
     we=np.zeros(len(Y)) # 目尻の外の小じわも同じ方法でならす
