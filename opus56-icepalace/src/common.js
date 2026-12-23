@@ -76,10 +76,13 @@ float specB(vec3 n,vec3 v,vec3 l,float rough,float f0){vec3 h=normalize(v+l);flo
 `;
 // 本描画だけ c/(1+max) に可逆圧縮して書き、MSAA の平均後に post で戻す（明るい窓を背にした輪郭がギザつかない）
 // 極細の三角形では補間が破綻し、まれに1標本だけ数でない値になる（白い壁に黒い点が出る）。その標本は淡い氷色に置き換える。最適化に消されないようビット列で判定
-const ENC = f => f.replace(/void main\(\)/, 'void shade_()') + '\nvoid main(){shade_();if(any(equal(floatBitsToUint(oC.rgb)&uvec3(0x7f800000u),uvec3(0x7f800000u))))oC=vec4(.3,.34,.4,1.);if(uEnc>.5){vec3 c=max(oC.rgb,vec3(0.));oC.rgb=c/(1.+max(c.r,max(c.g,c.b)));}else if(uEnc<-.5){/* 水鏡の絵: アルファに「水面からの近さ」を入れる（視線が水面を通る奥行きは画面上で逆数が一次式） */vec2 q=gl_FragCoord.xy/(uRes*.5)*2.-1.;float iz=max(uMirP.x*q.x+uMirP.y*q.y+uMirP.z,1e-3);oC.a=1.+exp(-max(iz/gl_FragCoord.w-1.,0.)/iz*7.);}}';
+const ENC = f => f.replace(/void main\(\)/, 'void shade_()') + '\n#ifdef UND\nuniform mat4 uVP;uniform float uPass;\n#endif\nvoid main(){\n#ifdef UND\n{/* 奥にある針状の三角形の奥行きが狂って、手前へ突き抜けた標本を捨てる */vec4 a=uVP*vec4(vP,1.),b=uVP*vec4(vP+normalize(cameraPosition-vP)*UND,1.);if(uPass>.5&&gl_FragCoord.z<b.z/b.w*.5+.5)discard;}\n#endif\nshade_();if(any(equal(floatBitsToUint(oC.rgb)&uvec3(0x7f800000u),uvec3(0x7f800000u)))){\n#ifdef UND\ndiscard;\n#endif\noC=vec4(.3,.34,.4,1.);}if(uEnc>.5){vec3 c=max(oC.rgb,vec3(0.));oC.rgb=c/(1.+max(c.r,max(c.g,c.b)));}else if(uEnc<-.5){/* 水鏡の絵: アルファに「水面からの近さ」を入れる（視線が水面を通る奥行きは画面上で逆数が一次式） */vec2 q=gl_FragCoord.xy/(uRes*.5)*2.-1.;float iz=max(uMirP.x*q.x+uMirP.y*q.y+uMirP.z,1e-3);oC.a=1.+exp(-max(iz/gl_FragCoord.w-1.,0.)/iz*7.);}}';
 // 受け渡す値はすべて centroid 補間にする: 縁の画素で三角形の外へはみ出した値（ひだの縁の白黒の点線）を防ぐ。床だけは微分の滑らかさを優先して普通の補間
 const CEN = (s, q, on) => on ? s.replace(new RegExp('(^|[;}\\n])(\\s*)' + q + ' (vec[234]|float) ', 'g'), '$1$2centroid ' + q + ' $3 ') : s;
+// 確認用のソフトウェア描画だけの対策（und=許す奥行きのずれ m）: 1画素より細い三角形の奥行きが計算誤差で狂い、体の内側の面が手前へ突き抜けて「そばかす」や「砂粒」に見える。描く位置と奥行きが食い違う標本を捨てる（iPad の GPU では起きないので、何も足さない）
+export const SWR = (() => { try { const g = document.createElement('canvas').getContext('webgl2'), e = g.getExtension('WEBGL_debug_renderer_info'), s = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); const x = g.getExtension('WEBGL_lose_context'); x && x.loseContext(); return /swiftshader|llvmpipe|software/i.test(s); } catch (_) { return false; } })();
 export function mat(o) {
+  if (o.und && SWR) o.defines = { ...(o.defines || {}), UND: o.und.toFixed(4) };
   const cen = !(o.defines && o.defines.FLOORM);
   const u = {}; for (const k in U) u[k] = U[k]; Object.assign(u, o.uniforms || {});
   const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: (o.vsun ? '#define VERT 1\n#define THIN 1\n' + COMMON : 'precision highp float;precision highp sampler2D;uniform float uTime;\n') + CEN(o.vs, 'out', cen), fragmentShader: COMMON + 'layout(location=0) out highp vec4 oC;\n' + ENC(CEN(o.fs, 'in', cen)), side: o.side ?? T.FrontSide, transparent: !!o.transparent, depthWrite: o.depthWrite ?? true, blending: o.blending ?? T.NormalBlending, defines: o.defines || {} });
@@ -99,9 +102,9 @@ export function makeNoise3() { // 周期 3Dノイズ 64^3 RGBA（R,G:滑らか�
 export function halfTex(a, w, h) { const t = new T.DataTexture(a, w, h, T.RGBAFormat, T.HalfFloatType); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; }
 
 // 格子 c ごとに頂点を1つの代表へまとめた粗い索引（影・裏面・屈折の下絵用。頂点データは共有）
-export function lodIndex(geo, c) {
+export function lodIndex(geo, c, keep) {
   const p = geo.attributes.position.array, ix = geo.index.array, N = geo.attributes.normal && geo.attributes.normal.array, map = new Map(), rep = new Uint32Array(p.length / 3), o = [];
-  for (let i = 0; i < rep.length; i++) { const k = (Math.floor(p[i * 3] / c) + 2048) * 16777216 + (Math.floor(p[i * 3 + 1] / c) + 2048) * 4096 + Math.floor(p[i * 3 + 2] / c) + 2048, r = map.get(k); if (r === undefined) { map.set(k, i); rep[i] = i; } else rep[i] = r; }
+  for (let i = 0; i < rep.length; i++) { if (keep && keep(p, i * 3)) { rep[i] = i; continue; } const k = (Math.floor(p[i * 3] / c) + 2048) * 16777216 + (Math.floor(p[i * 3 + 1] / c) + 2048) * 4096 + Math.floor(p[i * 3 + 2] / c) + 2048, r = map.get(k); if (r === undefined) { map.set(k, i); rep[i] = i; } else rep[i] = r; }
   for (let t = 0; t < ix.length; t += 3) { const a = rep[ix[t]], b = rep[ix[t + 1]], d = rep[ix[t + 2]]; if (a == b || b == d || d == a) continue;
     if (N) { // まとめた結果、裏返ってしまった三角形は向きを直す（氷の裏面に点々と穴が出るのを防ぐ）
       const A = a * 3, B = b * 3, C = d * 3, ux = p[B] - p[A], uy = p[B + 1] - p[A + 1], uz = p[B + 2] - p[A + 2], vx = p[C] - p[A], vy = p[C + 1] - p[A + 1], vz = p[C + 2] - p[A + 2];

@@ -8,7 +8,7 @@ def tailL(P): # 尾の升か（native/unicorn.h の尾の芯と後ろ脚の骨�
     for a,b,r1,r2 in LG:
         for sg in (1,-1): a_=np.array(a)*[1,1,sg]; d_=np.array(b)*[1,1,sg]-a_; t=np.clip((q-a_)@d_/(d_@d_),0,1); dL=np.minimum(dL,np.linalg.norm(q-a_-t[:,None]*d_,axis=1)-(r1+(r2-r1)*t))
     L=np.where((dT<dL)&(dT<.05),1,0); return np.where((L==1)&(u[k]<.16),-1,L)
-CF={'unicorn':(.675,(.35,.86,0),.10,.072,lambda x,y,z:x<-.02 and y>1.05,lambda x,y,z:x>.90 or (x<-.10 and y<1.02) or (y<.80 and x>.45)),'swan':(.622,(.02,.86,0),.10,.0,lambda x,y,z:True,no),'lily':(.24,(0,.40,0),.05,.0,lambda x,y,z:True,no)}
+CF={'unicorn':(.675,(.35,.86,0),.10,.072,lambda x,y,z:x<-.02 and (y>1.05 or x<-.10),lambda x,y,z:x>.90 or (y<.80 and x>.45)),'swan':(.622,(.02,.86,0),.10,.0,lambda x,y,z:True,no),'lily':(.24,(0,.40,0),.05,.0,lambda x,y,z:True,no)}
 # 溶け姿: 物理どおりだと細い首から先に消えて「首が取れた」形に見えるので、形をたもったまま全体が丸く小さくなり、最後に台の上の丸い粒になる順番にする。s=縮み, sig=丸め, vol=残す体積（縮んだ体積に対する割合）
 # 溶け姿は「全体の縮小」にしない: 背丈だけが沈み、首は胴へ短く沈み、彫りはぼやけ、横幅はほぼそのまま。終わりは台の上の低くなめらかな氷の山
 def sag(sy1,sx1,y0,nk,n0,g0,g1,g2,dn): return lambda t:(lambda y,x,n:dict(drop=dn*ss((t-.05)/.40),sy=y,sx=x,sz=x,sig=g0+g1*t+g2*ss((t-.40)/.60),vol=y*x*x*(1-.10*ss(t/.8)),neck=(y0,n)))(1-(1-sy1)*(.35*t+.65*ss(t/1.02)),1-(1-sx1)*ss(t),1-nk*ss((t-n0)/(1-n0)))
@@ -25,7 +25,8 @@ def bow(P,t): # 眠るように伏せる: 首は前へたわんで短くなり�
     up=ss(((q-C)@a)/.10); Q=q+(N1-q)*up[:,None]; Q=Q+(H1-Q)*h[:,None]; D=np.zeros_like(P); D[:,:2]=Q-q; return D,1-(1-lam)*up*(1-h)
 def PLu(P,t): # 角と耳は子どもが「ユニコーン」と見分ける印なので、体と同じ割合で縮めて最後まで残す（細くて溶け消えないよう中身を厚くする）。前足が溶けるぶん、胸は台へ伏せていく
     D,w=tip(P,[-.56,1.80,.03],[-.76,1.58,.10],t,.62,1.20,.35); d=HN[1]-HN[0]; u=np.clip((P-HN[0])@d/(d@d),-.1,1.2); rh=np.linalg.norm(P-(HN[0]+u[:,None]*d),axis=1); hn=ss((.050-rh)/.02)*ss((P[:,1]-1.99)/.03); er=ss((P[:,1]-1.99)/.03)*(1-hn)
-    D[:,1]-=.135*ss((.12-P[:,0])/.55)*ss((t-.004)/.15); D2,w2=bow(P,t); D+=D2; return D,(w*w2*(1+1.1*ss(t/.45)*ss((-.05-P[:,0])/.35)*ss((P[:,1]-1.20)/.30)))*(1-.6*hn)*(1-.4*er)
+    D[:,1]-=.135*ss((.12-P[:,0])/.55)*ss((t-.004)/.15); lg=ss((-.26-P[:,0])/.20)*ss((1.17-P[:,1])/.09); kl=float(ss((t-.01)/.42)); D[:,1]-=lg*.70*kl*np.maximum(P[:,1]+D[:,1]-.675,0) # 前脚は、ひざから台の雪へゆっくり沈む（先端から消すと、途中で切れた脚に見える）
+    D2,w2=bow(P,t); D+=D2; return D,(w*w2*(1+.45*lg)*(1+1.1*ss(t/.45)*ss((-.05-P[:,0])/.35)*ss((P[:,1]-1.20)/.30)))*(1-.6*hn)*(1-.4*er)
 def HDu(P): # 角と、左右の耳: (付け根, 重み, 細り, 縮み, 軸)
     d=HN[1]-HN[0]; L=np.linalg.norm(d); d=d/L; u=(P-HN[0])@d; rh=np.linalg.norm(P-(HN[0]+u[:,None]*d),axis=1); hn=ss((.052-rh)/.010)*ss((u-.010)/.030); o=[(HN[0],hn,.92,.92,d)]
     for b,s in (([-.478,1.990,.082],(P[:,2]>.044)),([-.532,1.990,-.052],(P[:,2]<-.018))): o.append((np.array(b),ss((P[:,1]-1.994)/.018)*ss((-.440-P[:,0])/.012)*s*(1-hn),.55,.97,np.array([0,1.,0])))

@@ -1,6 +1,6 @@
 # 比較ページ pdca/index.html を作る: 原画と最新の撮影を並べ、周回ごとの同じ構図を横に並べる（画像は相対パスで参照）
 import os, re, sys, html
-R = [d for d in sorted(os.listdir('shots')) if re.fullmatch(r'r\d+', d)]; L = R[-1]
+R = [d for d in sorted(os.listdir('shots'), key=lambda d: (len(d), d)) if re.fullmatch(r'r\d+', d)]; L = R[-1]
 OK = lambda l, c, h: f'oklch({l} {c} {h})'
 def score(r):
     p = f'pdca/{r}/review.md'
