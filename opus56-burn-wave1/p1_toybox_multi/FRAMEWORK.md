@@ -23,7 +23,7 @@
 
 枠組み（`framework/` `tools/`）、ほかの部屋、git には触らない。枠組みの不具合を見つけたら `reports/NN.md` に書く。
 
-部品は素の JavaScript（ES2020）1ファイル、140KB 以内。外部資源・画像・フォントなし。`TOYBOX.room({...})` をちょうど1回呼ぶ。補助関数や定数は `create` の中か、ファイル全体を包む `(() => { ... })()` の中に入れ、グローバル変数を作らない。形は `framework/example-room.js`（形式の見本。絵と遊びの水準の見本ではない）。
+部品は素の JavaScript（ES2020）1ファイル、160KB 以内。外部資源・画像・フォントなし。`TOYBOX.room({...})` をちょうど1回呼ぶ。補助関数や定数は `create` の中か、ファイル全体を包む `(() => { ... })()` の中に入れ、グローバル変数を作らない。形は `framework/example-room.js`（形式の見本。絵と遊びの水準の見本ではない）。
 
 ```js
 TOYBOX.room({
@@ -97,6 +97,8 @@ TOYBOX.room({
 動物と住人は `buddy` `friend` を使い、おうち全体で同じ見た目にそろえる（部屋の主役として特別な姿が要るとき——すべるペンギン、折り紙の動物など——は自分で描いてよいが、顔つきと光の当て方をそろえる）。
 
 使えないもの（検査で落ちる）: `document window Date performance setTimeout requestAnimationFrame Math.random fetch addEventListener fillText ctx.filter shadowBlur TOYKIT`。
+
+**思い出 `api.memo`**: 部屋を出ても、同じ起動のあいだ残る小さな入れ物（最初は `{}`）。`create` で読み、ためた物が変わったら書く。数・文字・配列だけの JSON（4000字まで）。空や知らない中身でも止まらないこと。検査は `tools/memo.mjs`。
 
 ## 7. 遊びの水準
 

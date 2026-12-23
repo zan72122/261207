@@ -150,7 +150,7 @@ const TOYBOX = (() => {
 
   /* ---------------- 部屋インスタンス ---------------- */
   // mode: 'live'（本番） / 'test'（検査。音なし・手動コマ送り）
-  function makeRoom(def, seed, mode, res) {
+  function makeRoom(def, seed, mode, res, memo) {
     const label = 'room-' + def.id, layers = [], rnd = mulberry(seed);
     const r = { def, sparks: 0, sparkAt: [], dead: false, steps: 0, onSpark: null, ptr: null, drawing: false };
     const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); layers.push(c); return c; };
@@ -159,7 +159,7 @@ const TOYBOX = (() => {
     const api = Object.freeze({
       ...K, W, H, BLEED, DT, TAU, sfx,
       rand, range: (a, b) => a + (b - a) * rand(), pick: a => a[Math.floor(rand() * a.length)],
-      canvas: mk,
+      canvas: mk, memo: memo || {},
       layer(w, h, paint, scale) {
         const k = scale || Math.min(res, 1.5), c = mk(w * k, h * k), g = c.getContext('2d');
         g.scale(k, k); if (paint) paint(g); return c;
@@ -201,26 +201,27 @@ const TOYBOX = (() => {
   const hintMs = h => h.ms || (h.path.length > 1 ? 800 : 120);
 
   /* ================= 外枠（16のへやのおうち）================= */
-  let cv, g, view = { x: 0, y: 0, w: W, h: H }, S = 1, quality = 1, baseRes = 1;
+  let cv, g, view = { x: 0, y: 0, w: W, h: H }, S = 1, quality = 1, baseRes = 1, blank = false;
   let scene = 'hub', cur = null, curIdx = -1, tr = 0, clock = 0;
   const lit = new Set(), stars = [], ripples = [];
-  let queue = [], pid = null, pidMoved = 0, homePress = 0, fly = null;
-  let idle = 0, ghost = null, touched = false;
-  const hub = { bounce: [], ptr: null, bud: { i: 5, from: 5, t: 1, wait: 2 }, party: 0, over: -1, L: null, thumbs: [], next: 0, drop: [], gb: [], day: 0, smoke: K.motes(26), conf: K.motes(170), puff: 0, parties: 0 };
+  let queue = [], pid = null, homePress = 0, fly = null;
+  let idle = 0, ghost = null, touched = false; const memos = {};
+  const hub = { bounce: [], ptr: null, bud: { i: 5, from: 5, t: 1, wait: 2 }, party: 0, over: -1, L: null, thumbs: [], next: 0, drop: [], gb: [], day: 0, smoke: K.motes(26), conf: K.motes(170), puff: 0, parties: 0, n: 0, since: 0, pt: 0, fw: [] };
   let hubSfx = null, hubRand = mulberry(1), airDay = null, airNight = null;
   const CW = 282, CH = 195, GX = (W - CW * 4) / 2, GY = 150, TW = 264, TH = 185;
   const cell = i => ({ x: GX + (i % 4) * CW + (CW - TW) / 2, y: GY + Math.floor(i / 4) * CH + (CH - TH) / 2, w: TW, h: TH });
   const cellAt = (x, y) => { const c = Math.floor((x - GX) / CW), r = Math.floor((y - GY) / CH), i = r * 4 + c; return c >= 0 && c < 4 && r >= 0 && r < 4 && i < defs.length ? i : -1; };
   const giftAt = i => ({ x: 56 + i * 83.6, y: 1012 - (i % 2) * 12 });
   const giftHit = (x, y) => { if (y < 938) return -1; for (let i = 0; i < defs.length; i++) { const p = giftAt(i); if (lit.has(defs[i].id) && Math.abs(x - p.x) < 44 && y > p.y - 84) return i; } return -1; };
-  const night = () => hub.party > 0 ? 1 : smooth((Math.sin(hub.day * TAU / 110 - 1.1) + .15) / .7);
+  const sun = () => hub.party > 0 ? 1 : smooth((Math.sin(hub.day * TAU / 110 - 1.1) + .15) / .7), night = () => smooth(hub.n);
   const dusk = () => { const n = night(); return clamp(n * (1 - n) * 4, 0, 1); };
 
   function resize() {
     const w = Math.max(200, window.innerWidth), h = Math.max(150, window.innerHeight);
     baseRes = Math.min(window.devicePixelRatio || 1, 2);
     const q = baseRes * quality;
-    cv.width = Math.round(w * q); cv.height = Math.round(h * q); cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    const cw = Math.round(w * q), ch = Math.round(h * q); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; blank = true; }
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
     S = Math.min(cv.width / W, cv.height / H);
     view = { x: (W - cv.width / S) / 2, y: (H - cv.height / S) / 2, w: cv.width / S, h: cv.height / S };
     if (hub.layerK !== Math.min(S / quality, 1.5)) hub.L = null;
@@ -231,9 +232,9 @@ const TOYBOX = (() => {
 
   function enter(i) {
     if (scene !== 'hub' || i < 0 || i >= defs.length) return;
-    curIdx = i; cur = makeRoom(defs[i], (Date.now() ^ (i * 7919)) >>> 0, 'live', S / quality);
+    curIdx = i; cur = makeRoom(defs[i], (Date.now() ^ (i * 7919)) >>> 0, 'live', S / quality, memos[defs[i].id] ||= {});
     cur.onSpark = (x, y) => {
-      if (!lit.has(defs[i].id)) { lit.add(defs[i].id); fly = { i, x: clamp(x, 140, W - 140), y: clamp(y, 200, H - 120), t: 0 }; }
+      if (!lit.has(defs[i].id)) { lit.add(defs[i].id); fly = { i, x: clamp(x, 140, W - 140), y: clamp(y, 200, H - 120), t: -1.2 }; }
       if (stars.length < 60) for (let k = 0; k < 14; k++) stars.push({ x, y, vx: (hubRand() - .5) * 560, vy: -hubRand() * 520 - 60, t: 0, d: hubRand() * .25, h: hubRand() });
     };
     scene = 'enter'; tr = 0; idle = 0; ghost = null; touched = false; if (airDay) { airDay.set(0); airNight.set(0); }
@@ -244,7 +245,7 @@ const TOYBOX = (() => {
     if (cur && cur.ptr) cur.feed('up', cur.ptr.x, cur.ptr.y, true);
     scene = 'exit'; tr = 1; ghost = null; idle = 0; fly = null;
     if (hubSfx) { hubSfx.note('marimba', curIdx % 5 + 5, { vol: .12 }); hubSfx.note('marimba', curIdx % 5, { vol: .12, delay: .1 }); }
-    if (lit.size === defs.length && defs.length > 1) { hub.party = hub.parties++ ? 8 : 17; }
+    if (lit.size === defs.length && defs.length > 1 && (!hub.parties || (cur && cur.sparks && ++hub.since >= 4))) { hub.party = hub.parties++ ? 12 : 24; hub.since = 0; hub.pt = 0; }
   }
 
   function hubFeed(k, x, y) {
@@ -272,7 +273,7 @@ const TOYBOX = (() => {
 
   const TUNE = [0, 2, 3, 5, 3, 2, 4, 3, 2, 0, 1, 2, 3, 5, 7, 5, 4, 3, 5, 7, 8, 7, 5, 4, 3, 2, 3, 5, 5, 5, 7, 10];
   function step() {
-    clock += DT; hub.day += DT * (scene === 'hub' ? 1 : .35); if (hubSfx) hubSfx.tick(DT);
+    clock += DT; hub.day += DT * (scene === 'hub' ? 1 : .35); if (hubSfx) hubSfx.tick(DT); hub.n += clamp(sun() - hub.n, -DT / 2.6, DT / 2.6);
     if (scene === 'enter') { tr += DT / .55; if (tr >= 1) { tr = 1; scene = 'room'; } }
     if (scene === 'exit') { tr -= DT / .5; if (tr <= 0) { tr = 0; cur.kill(); cur = null; scene = 'hub'; hub.bounce[curIdx] = 1; if (lit.has(defs[curIdx].id) && !hub.drop[curIdx]) { hub.drop[curIdx] = .001; if (hubSfx) hubSfx.fx('sparkle', { vol: .8, delay: .35 }); } } }
     if (cur && scene !== 'exit') { cur.step(); if (cur.dead) { cur.kill(); cur = null; scene = 'hub'; tr = 0; } }
@@ -285,15 +286,17 @@ const TOYBOX = (() => {
         b.from = b.i; b.i = a[Math.floor(hubRand() * a.length)]; b.t = 0;
       }
       if (hub.party > 0) {
-        hub.party -= DT; const C = ['#ff7b6b', '#ffd05a', '#6ecb8b', '#62b6f0', '#b48cf0', '#ff9ec7'];
+        hub.party -= DT; hub.pt += DT; idle = 0; if (hub.party <= 0) hub.day = 46.8; const C = ['#ff7b6b', '#ffd05a', '#6ecb8b', '#62b6f0', '#b48cf0', '#ff9ec7'];
         if (hubRand() < .55) hub.conf.add({ x: view.x + hubRand() * view.w, y: view.y - 20, vy: 90 + hubRand() * 130, drag: 0, life: 9, r: 9, kind: hubRand() < .3 ? 'star' : 'paper', color: C[Math.floor(hubRand() * 6)], rot: hubRand() * 6, spin: 2, sway: 60, fade: .08 });
+        if (hub.pt > 1.6 && hub.party > 1.5 && hubRand() < DT * 1.7) { hub.fw.push({ x: view.x + 60 + hubRand() * (view.w - 120), y: 40 + hubRand() * 210, t: 0, c: C[Math.floor(hubRand() * 6)], c2: C[Math.floor(hubRand() * 6)], r: 90 + hubRand() * 70, a: hubRand() * 6, heart: hubRand() < .3 }); if (hubSfx) hubSfx.fx('sparkle', { vol: .35 }); }
         const k = Math.floor(hub.party * 4); if (k !== hub.pn) { hub.pn = k; const q = ((-k % 32) + 32) % 32, d = TUNE[q]; hub.bounce[(q * 5) % 16] = 1; hub.gb[q % 16] = 1; if (hubSfx) { hubSfx.note('marimba', d, { vol: .13 }); hubSfx.note('musicbox', d, { vol: .07 }); if (q % 4 === 0) hubSfx.note('bass', [0, 3, 1, 4][(q / 4) % 4], { vol: .16 }); } }
       }
     }
     if ((hub.puff > 0 || Math.floor(clock * 1.6) !== Math.floor((clock - DT) * 1.6)) && scene !== 'room') { for (let k = 0; k < (hub.puff > 0 ? 4 : 1); k++) hub.smoke.add({ x: 1040 + (hubRand() - .5) * 20, y: 0, vx: 14 + hubRand() * 16, vy: -26 - hubRand() * (hub.puff > 0 ? 60 : 16), r: 15 + hubRand() * 11, life: 3.2, kind: 'puff', color: 'rgba(255,255,255,.62)', drag: .2, sway: 8, rot: hubRand() * 6, fade: .9 }); hub.puff = 0; }
+    for (let i = hub.fw.length - 1; i >= 0; i--) if ((hub.fw[i].t += DT) > 1.7) hub.fw.splice(i, 1);
     hub.smoke.update(DT); hub.conf.update(DT);
     for (let i = ripples.length - 1; i >= 0; i--) if ((ripples[i].t += DT) > .5) ripples.splice(i, 1);
-    if (fly && (fly.t += DT) > 2.3) fly = null;
+    if (fly && (fly.t += DT) > 2.5) { fly = null; if (hubSfx) hubSfx.fx('sparkle', { vol: .5 }); }
     const [hx, hy] = homeXY();
     for (let i = stars.length - 1; i >= 0; i--) {
       const s = stars[i]; s.t += DT;
@@ -347,7 +350,7 @@ const TOYBOX = (() => {
   }
   function paintHubLayers() {
     const k = hub.layerK = Math.min(S / quality, 1.5);
-    hub.L = { sky: [0, 1, 2].map(m => bake(Math.min(k, .8), q => paintSky(q, m))), house: bake(k, paintHouse), shade: bake(.5, q => { q.fillStyle = '#232a6a'; ROOF(q); q.fill(); rr(q, 88, 130, W - 176, 824, 22); q.fill(); }) };
+    hub.L = { sky: [0, 1, 2].map(m => bake(Math.min(k, .8), q => paintSky(q, m))), house: bake(k, paintHouse), shade: bake(.5, q => { q.fillStyle = '#8b8be6'; ROOF(q); q.fill(); rr(q, 88, 130, W - 176, 824, 22); q.fill(); }) };
   }
   function drawHub() {
     if (!hub.L) paintHubLayers();
@@ -357,7 +360,8 @@ const TOYBOX = (() => {
     const su = 1 - n; glow(g, 30, 110 + n * 300, 150, '#ffe08a', su * .8); if (su > .02) { g.globalAlpha = su; K.ball(g, 30, 110 + n * 300, 44, '#ffd257', { shine: .3 }); g.globalAlpha = 1; }
     if (n > .02) { const mx = W - 34, my = 330 - n * 230; glow(g, mx, my, 120, '#cfd6ff', n * .6); g.globalAlpha = n; K.ball(g, mx, my, 36, '#fff0bd', { shine: 0 }); g.fillStyle = 'rgba(214,180,120,.35)'; for (const [a, b, r] of [[-10, -6, 7], [9, 10, 9], [12, -13, 5]]) { g.beginPath(); g.arc(mx + a, my + b, r, 0, TAU); g.fill(); } g.globalAlpha = 1; for (let i = 0; i < 12; i++) { const x = [-190, -90, 26, 70, 160, 420, 700, 950, 1230, 1300, 1430, 1560][i], y = [90, 260, 60, 420, -20, -36, -30, -40, 14, 480, 210, 60][i]; glow(g, x, y, 13 + 5 * Math.sin(clock * 2 + i * 2), '#fff6cf', n * (.5 + .4 * Math.sin(clock * 2.3 + i))); } }
     for (let i = 0; i < 4; i++) { const x = ((clock * (7 + i * 2) + i * 520) % 2100) - 380; K.cloud(g, x, [70, 215, 390, 30][i], [.9, .75, .6, .55][i], n > .5 ? '#aab2ea' : '#ffffff', lerp(.95, .4, n)); }
-    hub.smoke.draw(g); blit(L.house, 1); blit(L.shade, n * .42);
+    hub.smoke.draw(g); blit(L.house, 1); if (n > .004) { g.globalCompositeOperation = 'multiply'; blit(L.shade, n * .8); g.globalCompositeOperation = 'source-over'; }
+    const pa = hub.party > 0 ? clamp(hub.pt / 2, 0, 1) * clamp(hub.party / 1.5, 0, 1) : 0, beat = pa * Math.pow(Math.abs(Math.sin(hub.party * Math.PI * 2)), 3);
     // 屋根裏の窓でゆれる明かり
     glow(g, W / 2, 94, 62, '#ffdf8f', .25 + n * .55 + Math.sin(clock * 2) * .05); g.save(); g.beginPath(); g.arc(W / 2, 94, 34, 0, TAU); g.clip(); K.friend(g, 'cat', { x: W / 2, y: 146 + Math.sin(clock * .7) * 5, s: .62, lookX: hub.ptr ? clamp((hub.ptr.x - W / 2) / 300, -1, 1) : Math.sin(clock * .6), lookY: .5, blink: clock % 4.1 < .14, t: clock, joy: hub.party > 0 ? 1 : 0, sleep: n > .9 && hub.party <= 0 }); g.restore(); g.strokeStyle = '#ffe9bd'; g.lineWidth = 5; g.beginPath(); g.moveTo(W / 2, 60); g.lineTo(W / 2, 128); g.moveTo(W / 2 - 34, 94); g.lineTo(W / 2 + 34, 94); g.stroke();
     const tk = Math.min(S / quality, 1.5) * TW / THUMB.w;
@@ -366,9 +370,9 @@ const TOYBOX = (() => {
       if (scene !== 'hub' && i === curIdx && tr > .02) continue;
       if (!hub.thumbs[i]) drawThumb(i, tk);
       const c = cell(i), b = hub.bounce[i] || 0, k = 1 + Math.sin(b * Math.PI * 3) * .06 * b, on = lit.has(defs[i].id), A = defs[i].accent;
-      if (on) glow(g, c.x + c.w / 2, c.y + c.h / 2, 190, '#ffd98a', .16 + n * .3 + .05 * Math.sin(clock * 2 + i));
+      const la = (on ? .16 : 0) + n * (on ? .62 : .46) + (on || n > .1 ? .05 * Math.sin(clock * 2 + i) : 0) + beat * .25; if (la > .02) glow(g, c.x + c.w / 2, c.y + c.h / 2, 200, pa > .3 ? mix('#ffcf7a', A, .45) : '#ffcf7a', la);
       g.save(); g.translate(c.x + c.w / 2, c.y + c.h / 2); g.scale(k, 2 - k); g.translate(-c.w / 2, -c.h / 2);
-      rr(g, 0, 0, c.w, c.h, 22); g.save(); g.clip(); g.drawImage(hub.thumbs[i], 0, 0, c.w, c.h); if (!on && n > .02) { g.fillStyle = `rgba(35,42,106,${n * .22})`; g.fillRect(0, 0, c.w, c.h); } g.restore();
+      rr(g, 0, 0, c.w, c.h, 22); g.save(); g.clip(); g.drawImage(hub.thumbs[i], 0, 0, c.w, c.h); if (n > .02) { const lg = g.createLinearGradient(0, 0, 0, c.h); lg.addColorStop(0, `rgba(255,206,120,${n * .20})`); lg.addColorStop(.7, 'rgba(255,190,120,0)'); g.fillStyle = lg; g.fillRect(0, 0, c.w, c.h); } g.restore();
       g.lineWidth = 9; g.strokeStyle = tone(A, -.22); rr(g, 1, 2.5, c.w - 2, c.h - 2, 21); g.stroke(); g.lineWidth = 7.5; g.strokeStyle = A; rr(g, 0, 0, c.w, c.h, 22); g.stroke(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.55)'; rr(g, -1.5, -1.5, c.w + 3, c.h + 3, 23); g.stroke();
       g.restore();
       if (on) { const x = c.x + c.w - 20, y = c.y + 19, p = 1 + .08 * Math.sin(clock * 3 + i); glow(g, x, y, 34, '#ffe27a', .8); g.fillStyle = '#fff'; K.starPath(g, x, y, 17 * p, 0); g.fill(); g.fillStyle = '#ffcf3d'; K.starPath(g, x, y, 13 * p, 0); g.fill(); }
@@ -376,6 +380,12 @@ const TOYBOX = (() => {
     // 豆電球のかざり
     const BC = ['#ff8f7a', '#ffe07a', '#7fd99a', '#7cc6ff', '#cda2ff']; g.strokeStyle = 'rgba(90,50,60,.55)'; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i < 8; i++) { const x0 = 92 + i * 147.75; g.moveTo(x0, 138); g.quadraticCurveTo(x0 + 74, 162, x0 + 147.75, 138); } g.stroke();
     for (let i = 0; i < 40; i++) { const u = (i % 5 + .5) / 5, x = 92 + (Math.floor(i / 5) + u) * 147.75, y = 138 + 4 * u * (1 - u) * 12 + 7, on = i < lit.size * 2.5 || hub.party > 0, tw = on ? .55 + .45 * Math.sin(clock * (hub.party > 0 ? 9 : 2.4) + i * 1.9) : 0; if (on) glow(g, x, y, 20, BC[i % 5], tw * (.45 + n * .5)); g.fillStyle = on ? mix(BC[i % 5], '#ffffff', tw * .5) : mix(BC[i % 5], '#8d7a8a', .45); g.beginPath(); g.ellipse(x, y, 6, 7.6, 0, 0, TAU); g.fill(); }
+    // おまつり: 12ひきが庭に出ておどる。屋根の上に花火
+    if (pa > 0) for (let i = 0; i < 12; i++) {
+      const e = easeOut(clamp((hub.pt - .5 - Math.abs(5.5 - i) * .16) / 1.1, 0, 1)) * clamp(hub.party / 1.2, 0, 1), side = i < 6 ? -1 : 1, x = lerp(W / 2 + side * (view.w / 2 + 90), 72 + i * 111, e), hp = Math.abs(Math.sin(hub.party * Math.PI * 2 + (i % 2) * Math.PI / 2)), turn = Math.sin(hub.pt * 1.57 + i * .5);
+      K.shadow(g, x, 984, 30 - hp * 8, 8, .35, '#1c2a50'); K.friend(g, K.FRIENDS[i % K.FRIENDS.length], { x, y: 984 - hp * 26 * e, s: .74, t: clock + i, joy: 1, lookX: turn, lookY: -.4, tilt: Math.sin(hub.party * Math.PI + i) * .12, flip: Math.floor(hub.pt / 2 + i * .5) % 2 === 0 });
+    }
+    for (const f of hub.fw) { const u = f.t / 1.7, e = easeOut(Math.min(1, u * 1.5)), al = 1 - smooth((u - .35) / .65); glow(g, f.x, f.y, f.r * (1.1 + e * .5), f.c, .5 * al); for (let q = 0; q < 2; q++) { const m = q ? 9 : 16, R = f.r * e * (q ? .5 : 1); g.fillStyle = mix(q ? f.c2 : f.c, '#ffffff', .35 + .4 * (1 - u)); g.globalAlpha = al; g.beginPath(); for (let j = 0; j < m; j++) { const a = f.a + j * TAU / m, hx = f.heart ? .062 * 16 * Math.pow(Math.sin(a), 3) : Math.cos(a), hy = f.heart ? -.062 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) : Math.sin(a), x = f.x + hx * R, y = f.y + hy * R + u * u * 34, k0 = q ? .8 : .58 + u * .3; g.moveTo(f.x + hx * R * k0, f.y + hy * R * k0 + u * u * 26); g.lineTo(x, y); } g.strokeStyle = g.fillStyle; g.lineCap = 'round'; g.lineWidth = (q ? 6 : 9) * (1.1 - u * .6); g.stroke(); } g.globalAlpha = 1; }
     // おみやげの庭
     for (let i = 0; i < defs.length; i++) {
       const p = giftAt(i), on = lit.has(defs[i].id), d = hub.drop[i] || 0;
@@ -406,7 +416,7 @@ const TOYBOX = (() => {
     g.fillStyle = '#fff8e8'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.strokeStyle = '#ffd9a0'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, r - 4, 0, TAU); g.stroke();
     g.scale(r / 50, r / 50); K.block(g, 10, -30, 9, 18, 2, '#d98b6e'); K.block(g, -21, -6, 42, 29, 5, '#fbe0b4'); g.fillStyle = '#ee6f69'; g.beginPath(); g.moveTo(-31, -3); g.lineTo(-3, -27); g.quadraticCurveTo(0, -30, 3, -27); g.lineTo(31, -3); g.quadraticCurveTo(30, 2, 25, 1); g.lineTo(-25, 1); g.quadraticCurveTo(-30, 2, -31, -3); g.fill();
     g.fillStyle = '#7cc6ee'; rr(g, -14, 6, 11, 11, 3); g.fill(); g.fillStyle = '#c47a4a'; rr(g, 3, 5, 12, 18, 5); g.fill();
-    if (lit.has(defs[curIdx] && defs[curIdx].id)) { g.fillStyle = '#fff'; K.starPath(g, 30, -28, 17 + Math.sin(clock * 4) * 1.5, clock * .6); g.fill(); g.fillStyle = '#ffcf3d'; K.starPath(g, 30, -28, 13 + Math.sin(clock * 4) * 1.5, clock * .6); g.fill(); }
+    if (lit.has(defs[curIdx] && defs[curIdx].id) && !(fly && fly.t < 2.2)) { g.fillStyle = '#fff'; K.starPath(g, 30, -28, 17 + Math.sin(clock * 4) * 1.5, clock * .6); g.fill(); g.fillStyle = '#ffcf3d'; K.starPath(g, 30, -28, 13 + Math.sin(clock * 4) * 1.5, clock * .6); g.fill(); }
     g.restore();
   }
   function drawGhost() {
@@ -424,10 +434,12 @@ const TOYBOX = (() => {
     g.restore();
   }
   function drawFly() {
-    if (!fly) return; const t = fly.t, [hx, hy] = homeXY(), a = easeBack(t / .5), u = smooth((t - 1.3) / .9), x = lerp(fly.x, hx, u), y = lerp(fly.y - 60 * a, hy, u) - Math.sin(u * Math.PI) * 90, k = lerp(1.9 * a, .35, u);
-    glow(g, x, y - 45 * k, 150 * k, '#fff0b0', .7 * Math.min(1, t * 3) * (1 - u * .6)); g.save(); g.translate(x, y); g.rotate(Math.sin(t * 5) * .1 * (1 - u)); g.scale(k, k); drawGift(fly.i, g); g.restore();
+    if (!fly || fly.t < 0) return; const t = fly.t, [hx, hy] = homeXY(), px = hx + 150, py = hy + 215, v = easeOut(clamp(t / .55, 0, 1)), u = smooth((t - 1.55) / .8);
+    const x = lerp(lerp(fly.x, px, v), hx, u), y = lerp(lerp(fly.y, py, v) - Math.sin(v * Math.PI) * 110, hy, u) - Math.sin(u * Math.PI) * 50, k = lerp(lerp(.25, 1.3, easeBack(clamp(t / .7, 0, 1))), .3, u);
+    glow(g, x, y - 42 * k, 130 * k, '#fff0b0', .75 * Math.min(1, t * 4) * (1 - u * .6)); g.save(); g.globalAlpha = Math.min(1, t * 6); g.translate(x, y); g.rotate(Math.sin(t * 5) * .1 * (1 - u)); g.scale(k, k); drawGift(fly.i, g); g.restore();
   }
   function render() {
+    blank = false;
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     g.fillStyle = '#2f3f78'; g.fillRect(0, 0, cv.width, cv.height);
     g.setTransform(S, 0, 0, S, -view.x * S, -view.y * S);
@@ -453,16 +465,18 @@ const TOYBOX = (() => {
     hubRand = mulberry(Date.now() >>> 0); hubSfx = makeSfx(true, 'hub'); airDay = hubSfx.ambience('birds', .8); airNight = hubSfx.ambience('night', 0); hub.bud.i = hub.bud.from = Math.floor(hubRand() * defs.length);
     resize(); window.addEventListener('resize', resize);
     const push = (k, e, c) => { const [x, y] = toStage(e.clientX, e.clientY); queue.push({ k, x, y, c: !!c }); };
+    const fingers = new Map(), take = e => {
+      if (pid !== null && pid !== e.pointerId) { const l = queue.length ? queue[queue.length - 1] : (cur && cur.ptr) || hub.ptr; queue.push({ k: 'up', x: l ? l.x : 0, y: l ? l.y : 0, c: true }); }
+      pid = e.pointerId; push('down', e);
+    }, still = ms => { const o = fingers.get(pid); return !o || performance.now() - o.t > ms; };
     cv.addEventListener('pointerdown', e => {
-      e.preventDefault(); audioUnlock();
-      if (pid !== null && pid !== e.pointerId) { // 手のひらが置きっぱなしなら新しい指に交代
-        if (performance.now() - pidMoved < 500) return;
-        const l = queue.length ? queue[queue.length - 1] : (cur && cur.ptr) || hub.ptr; queue.push({ k: 'up', x: l ? l.x : 0, y: l ? l.y : 0, c: true });
-      }
-      pid = e.pointerId; pidMoved = performance.now(); push('down', e);
+      e.preventDefault(); audioUnlock(); const free = pid === null || pid === e.pointerId || still(500); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() }); if (free) take(e);
     });
-    window.addEventListener('pointermove', e => { if (e.pointerId === pid) { pidMoved = performance.now(); push('move', e); } });
-    const end = c => e => { audioUnlock(); if (e.pointerId === pid) { pid = null; push('up', e, c); } };
+    window.addEventListener('pointermove', e => {
+      const f = fingers.get(e.pointerId); if (!f) return; const far = Math.hypot(e.clientX - f.x, e.clientY - f.y) > 14; if (far) { f.x = e.clientX; f.y = e.clientY; f.t = performance.now(); }
+      if (e.pointerId === pid) push('move', e); else if (far && (pid === null || still(350))) take(e);
+    });
+    const end = c => e => { audioUnlock(); fingers.delete(e.pointerId); if (e.pointerId === pid) { pid = null; push('up', e, c); } };
     window.addEventListener('pointerup', end(false)); window.addEventListener('pointercancel', end(true));
     for (const n of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'contextmenu', 'dblclick', 'selectstart']) document.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); if (n === 'touchend') audioUnlock(); }, { passive: false });
     document.addEventListener('visibilitychange', () => { if (audio.ctx) { if (document.hidden) audio.ctx.suspend(); else audio.ctx.resume(); } last = 0; });
@@ -483,6 +497,7 @@ const TOYBOX = (() => {
         else if (!m.fixed && avg > .024 && m.q > .5) { m.before = avg; m.prev = m.q; m.q = quality = Math.max(.5, m.q * .8); resize(); }
         else m.before = 0;
       }
+      if (blank) try { render(); } catch (e) { fail('shell', e); }
     };
     requestAnimationFrame(frame);
   }
@@ -496,7 +511,7 @@ const TOYBOX = (() => {
   const pdiff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 18) n++; return n / (a.length / 4); };
   const test = {
     ids: () => defs.map(d => d.id), def: id => { const d = defs.find(q => q.id === id); return { id: d.id, slug: d.slug, accent: d.accent }; },
-    make(id, seed) { T.push(makeRoom(defs.find(d => d.id === id), seed, 'test', 1)); return T.length - 1; },
+    make(id, seed, memo) { memo = memo || {}; T.push(makeRoom(defs.find(d => d.id === id), seed, 'test', 1, memo)); T[T.length - 1].memo = memo; return T.length - 1; }, memo: h => T[h].memo,
     kill(h) { T[h].kill(); },
     step(h, n) { for (let i = 0; i < n; i++) T[h].step(); },
     // 指を1本動かす。各コマ: 速度推定 → 入力 → update（本番と同じ順）
@@ -526,7 +541,7 @@ const TOYBOX = (() => {
     },
   };
   // 統合版の外から様子を見る口（検証スクリプト用。遊びには影響しない）
-  const probe = { scene: () => scene, roomId: () => cur ? cur.def.id : null, state: () => cur ? cur.state() : null, hint: () => { const h = cur && cur.hint(); return hintValid(h) ? { path: h.path, ms: hintMs(h) } : null; }, sparks: () => cur ? cur.sparks : 0, lit: () => [...lit], cell, toScreen, home: () => toScreen(HOME.x + view.x, HOME.y + Math.min(0, view.y)), giftXY: i => { const p = giftAt(i); return toScreen(p.x, p.y - 30); }, hub: () => ({ night: +night().toFixed(2), gifts: hub.drop.filter(v => v).length, over: hub.over, bounce: hub.bounce.slice(0, defs.length).map(v => +(v || 0).toFixed(2)), party: hub.party, buddy: hub.bud.i }), stats, ghost: () => !!ghost, quality: () => quality, view: () => view };
+  const probe = { setHub: o => { if (o.day !== undefined) { hub.day = o.day; hub.n = sun(); } if (o.party) { hub.party = o.party; hub.pt = 0; } }, scene: () => scene, roomId: () => cur ? cur.def.id : null, state: () => cur ? cur.state() : null, hint: () => { const h = cur && cur.hint(); return hintValid(h) ? { path: h.path, ms: hintMs(h) } : null; }, sparks: () => cur ? cur.sparks : 0, lit: () => [...lit], cell, toScreen, home: () => toScreen(HOME.x + view.x, HOME.y + Math.min(0, view.y)), giftXY: i => { const p = giftAt(i); return toScreen(p.x, p.y - 30); }, hub: () => ({ night: +night().toFixed(2), gifts: hub.drop.filter(v => v).length, over: hub.over, bounce: hub.bounce.slice(0, defs.length).map(v => +(v || 0).toFixed(2)), party: hub.party, buddy: hub.bud.i }), stats, ghost: () => !!ghost, quality: () => quality, view: () => view };
 
   if (typeof document !== 'undefined') {
     const go = () => { if (!/manual/.test(location.hash)) boot(); };

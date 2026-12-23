@@ -25,7 +25,7 @@ export function lintRoom(file) {
   const src = fs.readFileSync(file, 'utf8'), code = stripComments(src);
   code.split('\n').forEach((l, i) => { for (const [re, why] of BANNED) if (re.test(l)) errs.push(`${name}:${i + 1} 禁止: ${why}`); });
   if (/<\/script/i.test(src)) errs.push(`${name}: </script を含む`);
-  if (src.length > 140000) errs.push(`${name}: 140KB 超 (${src.length})`);
+  if (src.length > 160000) errs.push(`${name}: 160KB 超 (${src.length})`);
   let def = null, n = 0; const tl = Object.create(null);
   try {
     const box = vm.createContext({ TOYBOX: { room: d => { def = d; n++; } }, Math, console });
