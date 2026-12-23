@@ -66,7 +66,7 @@ KX,KY,KH=C.KEY_LAMP;KP=(KX-.80,KY+.10)   # 主光の街灯: 火屋の中心は c
 LAMPS=[(-1,KP[1]),(1,13.6),(-1,29.6),(1,45.),(-1,61.6),(1,77.),(-1,92.),(1,108.),(-1,124.),(1,140.),(-1,156.),(1,172.),(-1,188.),(1,-18.5)]
 part('lamp',lambda:P.lamp(600.,.13,1.05,3.15,1));part('lampb',lambda:P.lamp(560.,.13,1.05,3.15,2));lamps=[]
 KA=float(np.hypot(KX-KP[0],KY-KP[1]))
-part('keylamp',lambda:KL.keylamp(1000.,.80623,3.20),files=('keylamp.py',));assert abs(KA-.80623)<1e-4 and KH==3.20,'KEY_LAMP が変わったら keylamp(arm,hz) も直す'
+part('keylamp',lambda:KL.keylamp(1900.,.80623,3.20),files=('keylamp.py',));assert abs(KA-.80623)<1e-4 and KH==3.20,'KEY_LAMP が変わったら keylamp(arm,hz) も直す'
 for i,(sd,y) in enumerate(LAMPS):
     if i==0: o.place('keylamp',trans(KP[0],KP[1],ZS(KY))@rotz(np.degrees(np.arctan2(KY-KP[1],KX-KP[0]))),seed=26);lamps.append(KP);continue
     a=yawof(y,sd)-90*sd+(180 if sd>0 else 0);a=np.degrees(np.arctan2(0,-sd))-np.degrees(np.arctan(SX(y+.5)-SX(y-.5)));M=trans(SX(y)+sd*4.60,y,ZS(y))@rotz(a);o.place('lampb' if i%3==1 else 'lamp',M,seed=i);lamps.append((SX(y)+sd*4.60,y))
@@ -99,6 +99,15 @@ def zf(x,y):
     return float(F0[k].z(np.array([x]),np.array([y]))[0][0])
 log('地面');exec(open(_d+'/dress.py').read());log('小道具')
 if EXB.n: o.mesh('exbase',EXB)
+# 組立側は姫から7.5m以内の灯りを全部「主光」群に入れる。近い家(灯り屋・宿・パン屋)の室内灯が街灯の影を埋めるので、ここで .55 倍にし、その分を街灯へ回す
+for k,p in o.d['protos'].items():
+    I_=o.d['inst'].get(k,[])
+    if k[:2]!='h_' or len(I_)!=1: continue
+    M_=I_[0][0] if isinstance(I_[0],tuple) else I_[0];M_=np.asarray(M_['M'] if isinstance(M_,dict) else M_,float);nk=0
+    for i,l in enumerate(p['lights']):
+        c=xf(l['c'][None] if l['kind']=='sphere' else l['V'].mean(0)[None],M_)[0]
+        if l['spd']!='gas' and np.hypot(c[0]-.6,c[1])<7.5: p['lights'][i]=dict(l,L=l['L']*.55);nk+=1
+    if nk: log('主光群の室内灯を下げた',k,nk)
 for k in [k for k in o.d['protos'] if not o.d['inst'].get(k)]: log('未使用の複製元を除く',k);o.d['protos'].pop(k);o.d['inst'].pop(k,None)
 # ================================================================ 集計
 nl=len(o.d['lights'])+sum(len(o.d['protos'][k]['lights'])*len(v) for k,v in o.d['inst'].items());tr=sum(len(m['F']) for m in o.d['meshes'].values())+sum(len(q['mesh']['F'])+sum(len(g['F']) for g in q['special'].values()) for q in o.d['protos'].values())+sum(len(m['F']) for _,m in o.d['special'].values())

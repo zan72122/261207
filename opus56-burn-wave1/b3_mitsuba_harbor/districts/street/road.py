@@ -76,6 +76,7 @@ def uaxis(u0,u1,rx):
 def grid(F,u0,u1,y0,y1,rx,ry,hole=None,rim=0.,coarse_tex=False):
     """u(=x-street_x) と y の格子を1枚。hole=(x0,x1,y0,y1) を抜く"""
     ua=uaxis(u0,u1,rx);nu=len(ua);ny=max(2,int(round((y1-y0)/ry))+1);rf=rx if np.isscalar(rx) else rx[1];F.res=max(rf,ry);U,Y=np.meshgrid(ua,np.linspace(y0,y1,ny));X=U+SX(Y);Z,E=F.z(X,Y);p=SS.PATCH;kp=ST(.05,.30,np.maximum.reduce([p[0]-X,X-p[1],p[2]-Y,Y-p[3]]));sm=1-.80*ST(3.2,3.4,U)*ST(5.0,4.8,U)*ST(-7,-6,Y)*ST(20,17,Y);Z=Z+(gaussian_filter(Z,(.028/ry,.028/rf),mode='nearest')-Z)*kp*sm
+    E=E*(1-ST(-.030,.015,Z-zs(Y))*ST(4.55,4.40,np.abs(U))*np.maximum(ST(20,24,Y),ST(-7,-8.5,Y)))   # 路面より盛り上がった所(雪堤の斜面)には石畳の材質を回さない
     if rim>0: d=np.minimum(np.where(np.isclose(u0,-6.35),U-u0,9),np.where(np.isclose(u1,6.35),u1-U,9));Z=Z-np.clip(1-d/rim,0,1)**1.5*.55
     I=np.arange(nu*ny).reshape(ny,nu);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);cx=X.ravel()[q].mean(1);cy=Y.ravel()[q].mean(1);ce=E.ravel()[q].mean(1);cu=U.ravel()[q].mean(1)
     k=np.ones(len(q),bool)
