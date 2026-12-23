@@ -1,0 +1,16 @@
+# R0_world — the macro relief shared by every sector. Loaded in all runs; owned by the integrator.
+# +X right, +Y up, the camera looks to -Z. The palace floor is y=0 at the origin. The land rises away from the palace like an
+# amphitheatre, so that every zone behind another is still seen from the hall.
+rule Hill(x,z,r,h,pw=2) { at(x,0,z) terrain_hill(r=r,h=h,pow=pw) }
+rule Terrain {
+  Hill(0,-22,46,-2.2)                                        # hollow of the sea garden in front of the terrace
+  Hill(-64,-46,44,8.5)  Hill(62,-50,46,9.5)  Hill(-30,-66,20,2.6) Hill(33,-64,18,2.2)
+  path V { p(-150,0,-70) p(-70,0,-86) p(-18,0,-82) p(20,0,-84) p(76,0,-88) p(160,0,-66) } terrain_ridge("V",w=13,h=-8)   # the blue channel
+  Hill(0,-205,170,17,1.4)  Hill(0,-238,92,40,1.5)            # city slope and acropolis
+  Hill(-104,-168,78,25,1.8) Hill(110,-182,84,29,1.8) Hill(-172,-232,74,34) Hill(182,-250,80,40)
+  path K { p(-86,0,44) p(-44,0,34) p(0,0,40) p(46,0,33) p(90,0,46) } terrain_ridge("K",w=27,h=24)                          # reef wall behind the palace
+  Hill(-86,-6,40,13) Hill(88,-4,42,15)
+  # Ring 3: seamounts, islands of rock and a far plateau
+  Hill(-250,-392,130,105,1.7) Hill(40,-455,150,132,1.7) Hill(270,-372,140,112,1.7) Hill(-400,-190,140,88,1.6) Hill(404,-150,150,92,1.6) Hill(-130,-330,60,42) Hill(150,-345,64,50)
+  Hill(-260,120,150,70) Hill(250,140,150,76) Hill(0,250,170,64)  Hill(-430,-420,150,120) Hill(450,-430,150,128)
+}

@@ -31,7 +31,7 @@ struct Parser{std::vector<Tok>&v;size_t p=0;Module&m;std::string file;Parser(std
     if(acc("[")){s->k=Stmt::PUSH;while(!is("]")){if(v[p].t==Tok::END)fail("missing ']'");s->body.push_back(stmt());}p++;return s;}
     if(is("{")){s->k=Stmt::PUSH;s->body=block();return s;}
     std::string n=id();
-    if(n=="if"){s->k=Stmt::IF;exp("(");s->e=expr();exp(")");s->body=block();if(acc("else")){if(is("if"))s->body2.push_back(stmt());else s->body2=block();}return s;}
+    if(n=="if"){s->k=Stmt::IF;s->e=expr();s->body=block();if(acc("else")){if(is("if"))s->body2.push_back(stmt());else s->body2=block();}return s;}
     if(n=="for"){s->k=Stmt::FOR;s->name=intern(id());exp("=");s->e=expr();exp("..");s->e2=expr();if(acc("step"))s->e3=expr();s->body=block();return s;}
     if(n=="choose"){s->k=Stmt::CHOOSE;exp("{");while(!is("}")){Item it;it.size=expr();exp(":");if(is("{"))it.body=block();else it.body.push_back(stmt());s->items.push_back(std::move(it));acc("|");}p++;return s;}
     if(n=="split"){s->k=Stmt::SPLIT;std::string a=id();if(a!="x"&&a!="y"&&a!="z")fail("split axis must be x, y or z");s->axis=a[0];exp("{");while(!is("}")){Item it;it.rel=acc("~");it.size=expr();exp(":");if(is("{"))it.body=block();else it.body.push_back(stmt());s->items.push_back(std::move(it));acc("|");}p++;return s;}

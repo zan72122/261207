@@ -4,6 +4,8 @@
 #include "asset.h"
 #include "../amplify/terrain.h"
 #include <unordered_map>
+inline uint64_t mix64(uint64_t a,uint64_t b){uint64_t x=a^(b+0x9E3779B97F4A7C15ull+(a<<12)+(a>>4));x^=x>>30;x*=0xbf58476d1ce4e5b9ull;x^=x>>27;x*=0x94d049bb133111ebull;x^=x>>31;return x;}
+inline uint64_t hashStr(const std::string&s){uint64_t h=1469598103934665603ull;for(char c:s){h^=(uint8_t)c;h*=1099511628211ull;}return h;}
 namespace sg {
 struct Val { uint8_t t=0;/*0 num,1 string id,2 vec*/ double n=0; int s=-1; vec3 v; Val(){} Val(double x):n(x){} static Val S(int id){Val r;r.t=1;r.s=id;return r;} static Val V(vec3 v){Val r;r.t=2;r.v=v;return r;} };
 struct Expr; using E=std::shared_ptr<Expr>; struct Arg{int key=-1;E e;};

@@ -6,3 +6,4 @@ wip/tmp*
 *.o
 *.a
 __pycache__/
+build.log
