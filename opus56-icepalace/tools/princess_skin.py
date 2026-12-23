@@ -328,7 +328,7 @@ def lashes(s,upper):
         path+=rng.normal(0,.0014,3)*s_**2; rad=(.0024 if upper else .0011)*rng.uniform(.65,1.1)*(1-np.linspace(0,1,7)**1.25*.90)
         rel=path-path[0]; bl=np.zeros((7,3))
         if upper: bl=spin(path,p,a)
-        add(path,rad,{k:morphs[k][i] for k in morphs},0 if upper else .3,4,bl)
+        add(path,rad,{k:morphs[k][i] for k in morphs},(0 if upper else .3)+.08*((j*.6180339)%1),4,bl)
 for s in 'lr': lashes(s,True); lashes(s,False)
 nl=nv
 # --- 眉（毛流れのある1本ずつの立体毛。遠い側の眉が回り込んで見えるよう面に沿わせる）
