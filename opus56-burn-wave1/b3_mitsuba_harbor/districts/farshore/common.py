@@ -224,7 +224,7 @@ def slide(cap,rng,axis,w,d,depth):
     kk=np.zeros(len(V))
     for e in(-1,1):
         for _ in range(2 if ln>9 else 1):
-            c0=rng.uniform(-.30,.30)*ln;hw=rng.uniform(.13,.24)*ln;top=rng.uniform(.16,.34)*hf;nz=.35*nt.fbm(np.stack([t,u],-1),1/.9,3,seed=int(rng.integers(1000)));k=np.clip((hw-np.abs(t-c0)+nz)/.22,0,1)*np.clip((e*u-top-.5*np.abs(t-c0)/hw+nz)/.22,0,1);V[:,2]-=k*(depth*1.25+.16);kk=np.maximum(kk,k)
+            c0=rng.uniform(-.30,.30)*ln;hw=rng.uniform(.17,.32)*ln;top=rng.uniform(.10,.30)*hf;nz=.35*nt.fbm(np.stack([t,u],-1),1/.9,3,seed=int(rng.integers(1000)));k=np.clip((hw-np.abs(t-c0)+nz)/.22,0,1)*np.clip((e*u-top-.5*np.abs(t-c0)/hw+nz)/.22,0,1);V[:,2]-=k*(depth*1.25+.16);kk=np.maximum(kk,k)
     c['V']=V.astype(c['V'].dtype);n=len(c['F']);g=~(kk[c['F']]>.55).all(1);return {q:(v[g] if q in('F','M','R') and len(v)==n else v) for q,v in c.items()}   # 沈めた面は取り除き、瓦をはっきり見せる
 def drift(A,B,ZF,T0,Mw,c,seed,lo=.30,lip=.42,valid=None):
     """棚の吹きだまり: 滑らかな場 φ の等値線で三角形を切り、縁は丸い断面と下へ巻き込む裏面で閉じる(監査E3-28: 縁の鋸歯をなくす)。戻り (MB, 三角形数)"""

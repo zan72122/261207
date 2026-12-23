@@ -290,8 +290,8 @@ def sculpt(h,seed,hip,n_bald=None):
         bald[sg]=n
         if r.random()<.72:   # 滑り割れ: 棟と平行な裂け目。下側の雪がわずかに盛り上がる
             y0=sp/2*r.uniform(.22,.55);a0,a1=sorted(r.uniform(-ln/2,ln/2,2));a0-=1.2;a1+=1.2;t=b-y0-.45*N3-.25*N1;z=on&(A>a0)&(A<a1);dz[z]+=(-.20*np.exp(-(t/.13)**2)+.07*np.exp(-((t-.42)/.28)**2))[z]
-        if (n_bald!=0. and ln>6. and r.random()<.34) or (n_bald==0. and sg<0):   # 雪下ろし: 棟から軒まで真っすぐ掻いた帯。底に薄い雪が残り、縁は切り立って両脇に寄せ雪
-            c0=(r.uniform(-.40,.40)*ln if n_bald!=0. else ln*.40);hw=r.uniform(.45,.70);e_=abs(A-c0-.05*np.sin(b*3.1+seed)-.10*N1)-hw;z=on&(b>sp/2*.10+.12*N1);dz[z]+=(-.135*(e_<0)*(1+.16*np.cos(2*np.pi*b/.52))+.075*np.exp(-((e_-.20)/.15)**2)*(e_>0))[z];h['trench']=(sg,c0,hw)
+        if (n_bald!=0. and ln>6. and r.random()<.34) or ((n_bald==0. or hip>=.99) and sg<0):   # 雪下ろし: 棟から軒まで真っすぐ掻いた帯。底に薄い雪が残り、縁は切り立って両脇に寄せ雪
+            c0=(ln*.24 if hip>=.99 else r.uniform(-.40,.40)*ln if n_bald!=0. else ln*.40);hw=r.uniform(.45,.70);e_=abs(A-c0-.05*np.sin(b*3.1+seed)-.10*N1)-hw;z=on&(b>sp/2*.10+.12*N1)&((hip<.99)|(ln/2-abs(A)>sp/2-b));dz[z]+=(-.135*(e_<0)*(1+.16*np.cos(2*np.pi*b/.52))+.075*np.exp(-((e_-.20)/.15)**2)*(e_>0))[z];h['trench']=(sg,c0,hw)
         for _ in range(int(r.integers(1,4))):   # 雪玉の転がり筋
             a0=r.uniform(-.44,.44)*ln;s0,s1=sp/2*r.uniform(.05,.35),sp/2*r.uniform(.55,.9);w_=r.normal(0,.10);t=A-a0-w_*(b-s0)-.10*np.sin(b*2.2+a0);z=on&(b>s0)&(b<s1);dz[z]-=(.12*np.exp(-(t/.12)**2))[z];q=(a0+w_*(s1-s0),sg*s1);R=.10+.09*r.random();hv=any(g==sg and x0-.6<q[0]<x1+.6 and s1>t0-.6 for g,x0,x1,t0 in Z0) or (hip>=.99 and sp/2-s1>ln/2-abs(q[0])-.3) or abs(q[0])>ln/2-.3;p=(q[0],q[1]+d/2) if ax=='x' else (-q[1],q[0]+d/2);None if hv else None
     h['bare']=Z0;nz_=V[:,2]+np.maximum(dz,-.50);keep=u&~bald_z&(th>.03);nz_=np.where(keep,np.maximum(nz_,np.minimum(zr+.075,V[:,2])),nz_);V[u,2]=nz_[u];f=MB(seed);f.add(dict(m,V=V.astype(np.float32)));f.add(mb);h['mesh']=f.build();return bald
@@ -323,7 +323,7 @@ def make(name,st,res):
     if kind=='house': h=roof_bits(h,seed,k.get('hip',0.),bald)
     if name in('court','court_b'): h=court_roof(h,seed)
     if h['size'].get('axis') and name not in('court','court_b') and k.get('hip',0.)<.99: h=roof_dress(h,seed,trim=['trim_cream','trim_white','trim_dark'][seed%3])
-    elif k.get('hip',0.)>=.99: h=roof_dress(h,seed,nv=1)
+    elif k.get('hip',0.)>=.99: h=roof_dress(h,seed,nv=2)
     h=add_pots(h)
     h['lights']=lean_lights(h['lights'],seed)
     V=h['mesh']['V'];g=V[V[:,2]>.6];h['bbox']=(g[:,0].min(),g[:,0].max(),g[:,1].min(),g[:,1].max());h['top']=float(V[:,2].max());h['size']={q:h['size'][q] for q in('w','d','H','ridge','axis')};return h

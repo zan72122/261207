@@ -114,11 +114,11 @@ def people(o,F,occ,R,LN,FO,rng,n=90):
     return k
 def field_rows(o,F,occ,put,PP,rng):
     '''段の庭と畑: 横道に平行な石垣の段・果樹の列・菜園の囲い(T1上段 / T4 / T5 / T6)。空いた街区を規則で埋める'''
-    k=0
+    k=0;bad=set();short=lambda run:bad.update(id(e) for _,e in run) if len(run)<5 else None   # 16m に満たない生け垣・柵の切れ端は残さない(俯瞰で黒い棒に見える)
     for d in range(36,330,7):
         for l in T.iso_road(d+.01,step=3.2,xr=(-440,410),yr=(-150,650)):
             if len(l)<6: continue
-            t=nrm(np.gradient(l,axis=0));a=np.degrees(np.arctan2(t[:,1],t[:,0]));n=nt.fbm(l,1/42.,2,seed=300+d//21)
+            t=nrm(np.gradient(l,axis=0));a=np.degrees(np.arctan2(t[:,1],t[:,0]));n=nt.fbm(l,1/42.,2,seed=300+d//21);run=[];last=-9
             for i in range(1,len(l)-1):
                 x,y=l[i];s=LY.sector(x,y);up=s=='T1' and y<112
                 if not up: continue
@@ -126,8 +126,13 @@ def field_rows(o,F,occ,put,PP,rng):
                 m=(d//7)%3
                 q=['fence_g','bare_3','hedge'][m] if n[i]>-.10 else ['fence_w',('xtree_0' if i%4==0 else 'bare_3'),None][m]
                 if q is None: continue
-                k+=put(q,x,y,a[i]+rng.normal(0,1.2),-.15 if m!=1 else 0.)
-    return k
+                ok=put(q,x,y,a[i]+rng.normal(0,1.2),-.15 if m!=1 else 0.);k+=ok
+                if ok and q in('hedge','fence_g','fence_w'):
+                    if i!=last+1: short(run);run=[]
+                    run.append((q,o.d['inst'][q][-1]));last=i
+            short(run)
+    for q in('hedge','fence_g','fence_w'): o.d['inst'][q]=[e for e in o.d['inst'].get(q,[]) if id(e) not in bad]
+    return k-len(bad)
 def glass(o,F,occ,put,rng):
     '''左手前の段の庭に、灯りのともる温室と物置を散らす'''
     k=0

@@ -312,10 +312,10 @@ def chimney(c,w,d,z,h,a,axis,x,y,H,seed,mat='brick',near=False):
     p=xf(np.array([[x*ln,yy,top]]),R)[0];c.soot.append(p)
 def dormer(c,R,x,e,sp,z,h,a,st,near,wall,dw=1.25,dh=1.30,lit=.7):
     m=c.m;y=sp/2*.70;zr=z+h-y*np.tan(a);A=R@trans(x,e*y,zr)@(rotz(0) if e<0 else rotz(180));L=dh/np.tan(a)+.1;mt=st['roof'];tr=st['trim']
-    hq=[(-.34,.28),(.34,.28),(.34,1.14),(-.34,1.14)];m.poly(xf(np.array([(-dw/2,0,-.3),(dw/2,0,-.3),(dw/2,0,dh),(0,0,dh+.62),(-dw/2,0,dh)]),A),wall,holes=[xf(np.array([(p,0,q) for p,q in hq]),A)],r=st['r']);B=A@trans(0,0,.71);m.sphere((0,.02,.0),(dw/2+.30,.30,.235),'snow_fine',18,9,M=A);m.box((0,-.012,-.02),(dw+.08,.03,.50),'cloth_cream' if near else 'snow',M=A)   # 足元に寄った雪と水切り板
+    hq=[(-.34,.28),(.34,.28),(.34,1.14),(-.34,1.14)];m.poly(xf(np.array([(-dw/2,0,-.3),(dw/2,0,-.3),(dw/2,0,dh),(0,0,dh+.62),(-dw/2,0,dh)]),A),wall,holes=[xf(np.array([(p,0,q) for p,q in hq]),A)],r=st['r']);B=A@trans(0,0,.71);m.sphere((0,0,0),(dw/2+.55,.46,.165),'snow_fine',22,9,M=A@rotx(np.degrees(a))@trans(0,-.10,.05));m.box((0,-.012,-.02),(dw+.08,.03,.50),'cloth_cream' if near else 'snow',M=A)   # 足元に寄った雪と水切り板
     (deepwin(c,B,.68,.86,st,lit=lit,mull=(2,2)) if near else G.window(c,B,.68,.86,st,lit=lit,L=c.rng.uniform(7,16),mull=(2,2),item=False))
-    for s in(-1,1): m.poly(xf(np.array([(s*dw/2,0,-.3),(s*dw/2,L,dh),(s*dw/2,0,dh)][::s]),A),wall,r=st['r']);L2=(dh+.62)/np.tan(a)+.15;G.slab(m,xf(np.array([(s*(dw/2+.18),-.22,dh-.17),(s*(dw/2+.18),L,dh-.17),(0,L2,dh+.62),(0,-.22,dh+.62)][::s]),A),.10,mt,tr);m.box((s*(dw/2+.0),-.02,dh*.5-.1),(.10,.08,dh+.2),tr,M=A);p0,p1=np.array([s*(dw/2+.20),-.235,dh-.215]),np.array([0,-.235,dh+.575]);v=p1-p0;l_=np.linalg.norm(v);m.box((0,0,0),(l_+.02,.045,.17),tr,M=A@trans(*((p0+p1)/2))@roty(-np.degrees(np.arctan2(v[2],v[0]))))   # 破風板
-def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),side=.2,roof='slate',trim='trim_white',pitch=48,axis='y',base='stone',stepped=False,hip=0.,near=False,lit=.62,shutters=None,dormers=0,chim=1,snow=.24,res=.085,shop=None,shopmat='door_green',aw=None,timber=False,sign=None,Lw=1.,over=.36,extra=None,fancy=False,door=None,sides=(1,1),mull=(2,3),orielwall=None,chm='brick',win_w=1.02,garl=False,ice=.45,ice_step=.14,sidelit=.12,upside=None,gstar=False,cover=1.,title=None,sky=1,backlit=.70,gwall=None,hoist=False):
+    for s in(-1,1): m.poly(xf(np.array([(s*dw/2,0,-.3),(s*dw/2,L,dh),(s*dw/2,0,dh)][::s]),A),wall,r=st['r']);L2=(dh+.62)/np.tan(a)+.15;G.slab(m,xf(np.array([(s*(dw/2+.18),-.22,dh-.17),(s*(dw/2+.18),L,dh-.17),(0,L2,dh+.62),(0,-.22,dh+.62)][::s]),A),.10,mt,tr);m.box((s*(dw/2+.0),-.02,dh*.5-.1),(.10,.08,dh+.2),tr,M=A);p0,p1=np.array([s*(dw/2+.20),-.235,dh-.215]),np.array([0,-.235,dh+.575]);v=p1-p0;l_=np.linalg.norm(v);m.box((0,0,0),(l_+.02,.045,.17),tr,M=A@trans(*((p0+p1)/2))@roty(-np.degrees(np.arctan2(v[2],v[0]))))   ;m.tube(xf(np.linspace(p0+[s*.02,.13,.085],p1+[0,.13,.095],7),A),.100*np.array([.7,1.02,.95,1.06,1.,1.05,1.]),'snow_fine',n=8)   # 破風板と、その上に載った雪(瓦の帯を見せない)
+def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),side=.2,roof='slate',trim='trim_white',pitch=48,axis='y',base='stone',stepped=False,hip=0.,near=False,lit=.62,shutters=None,dormers=0,chim=1,snow=.24,res=.085,shop=None,shopmat='door_green',aw=None,timber=False,sign=None,Lw=1.,over=.36,extra=None,fancy=False,door=None,sides=(1,1),mull=(2,3),orielwall=None,chm='brick',win_w=1.02,garl=False,ice=.45,ice_step=.14,sidelit=.42,upside=None,gstar=False,cover=1.,title=None,sky=1,backlit=.70,gwall=None,hoist=False):
     roof={'rooftile':'street_rooftile','slate':'street_slate'}.get(roof,roof);fl=[(q[0],{'ashlar':'street_ashlar','stone':'street_wallstone','stucco_blue':'street_blueboard'}.get(q[1],q[1])) for q in fl]
     c=G.Ctx(rng);c.soot=[];m=c.m;st=dict(wall=fl[-1][1],roof=roof,trim=trim,r=float(rng.random()),icicles=True,ice_len=ice,ice_step=ice_step,mull=mull,fancy=fancy,win_w=win_w);st.update(dict(door=door) if door else {});st.update(dict(orielwall=orielwall) if orielwall else {})
     b=.35;H=sum(f[0] for f in fl);a=np.radians(pitch);s=side;g=lambda x:.05-abs(s)*w/2+s*x
@@ -378,16 +378,15 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
     hs=int(w*10)*3+int(d*10)+int(pitch)*7
     if hip<.5 and feet and not stepped and hs%2==0:
         fx,fy=feet[0][0],feet[0][1];e=1 if fy>0 else -1;x_=fx+(.62 if fx<0 else -.62)
-        if not any(q[1]==e and abs(q[0]-x_)<.95 for q in holes) and not any(q is not feet[0] and q[1]*e>0 and abs(q[0]-x_)<.65 for q in feet): RF.ladder(cm,w,d,z,h,a,axis,over,x_,e)
+        if not any(q[1]==e and abs(q[0]-x_)<.95 for q in holes) and not any(q is not feet[0] and q[1]*e>0 and abs(q[0]-x_)<.65 for q in feet): 0 if hoist else RF.ladder(cm,w,d,z,h,a,axis,over,x_,e)
     if hip<.5 and hs%3==0: RF.vane(cm,w,d,z,h,axis,(-.40 if hs%2 else .40)*ln)
     if hip<.5:
         for e in(-1,1):
             q_=[p for p in(-.33,.33,-.12,.14,.0) if not any(q[1]==e and abs(q[0]-p*ln)<1.35 for q in holes) and not any(q[1]*e>0 and abs(q[0]-p*ln)<1.05 for q in feet)]
-            if q_ and (hs+e)%5<2: RF.bough(cm,w,d,z,h,a,axis,q_[hs%len(q_)]*ln,e*(.36+.10*(hs%4)),hs+e,1.15+.1*(hs%4))
-        if hs%4<2: [RF.crow(cm,w,d,z,h,axis,(-.20+.17*i+.02*(hs%5))*ln,hs+i) for i in range(1+hs%3)]
-    if hoist and axis=='x':   # 坂上側の破風の荷揚げ: 梁・滑車・綱・灯籠と麻袋
-        B=trans(w/2,d/2,b+H)@rotz(90)#m.box((0,-.50,zb),(.15,1.25,.17),'wood_dark',M=B,bevel=.012);m.tube(xf(np.array([(0,-.02,zb-.62),(0,-.62,zb-.08)]),B),.045,'wood_dark',n=6);m.lathe([(.0,-.03),(.085,-.03),(.070,0),(.085,.03),(0,.03)],14,'iron',M=B@trans(0,-.98,zb-.17)@roty(90))
-        #m.tube(xf(np.array([(.0,-1.06,zb-.17),(.0,-1.06,zb-h*.60-.35)]),B),.012,'rope',n=5);C=B@trans(0,-1.06,zb-h*.60-.62);m.sphere((0,0,0),(.24,.20,.27),'hay',14,9,M=C);m.lathe([(.05,.24),(.03,.29),(.075,.36)],10,'hay',M=C,caps=False)
+            if q_ and (hs+e)%5<2 and not hoist: RF.bough(cm,w,d,z,h,a,axis,q_[hs%len(q_)]*ln,e*(.36+.10*(hs%4)),hs+e,1.15+.1*(hs%4))
+        if hs%4<2: [RF.crow(cm,w,d,z,h,axis,(-.20+.17*i+.02*(hs%5))*ln,hs+i) for i in range(1 if axis=='x' else 1+hs%3)]
+    if hoist and axis=='x':   # 坂上側の破風の軒灯(荷揚げの梁と麻袋は、遠目に折れた棒と円盤に見えたので外した)
+        B=trans(w/2,d/2,b+H)@rotz(90)
         C=B@trans(.52,-.16,h*.60);m.tube(xf(np.array([(0,.16,.16),(0,0,.20),(0,-.10,.14)]),C),.012,'iron',n=5);m.lathe([(.09,.05),(.03,.11),(.01,.14)],8,'iron',M=C@trans(0,-.10,0),caps=False);m.lathe([(0,-.16),(.075,-.16),(.075,-.13)],8,'iron',M=C@trans(0,-.10,0),caps=False);[m.cyl(xf(np.array([.065*np.cos(q),-.10+.065*np.sin(q),-.14]),C),xf(np.array([.075*np.cos(q),-.10+.075*np.sin(q),.06]),C),.007,'iron',n=4) for q in np.arange(4)*np.pi/2+.4];c.g+=1;c.L.append(LS(xf(np.array([[0,-.10,-.04]]),C)[0],.042,spd='oil',L=380,group=c.g))
     vg=0.;cracks=[];gs_=[e for e in(-1,1) if not any(q[1]==e for q in holes)]
     if hip<.5:

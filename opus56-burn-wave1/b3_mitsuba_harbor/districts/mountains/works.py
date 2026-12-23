@@ -24,7 +24,7 @@ def footing(m,M,w,d,idx=0):
     if fan: top=np.full(n,hi+1.15)+.5*gaussian_filter1d(g.normal(0,1.4,n),5,mode='wrap');sl=g.uniform(.66,.98)*(1+.22*np.sin(t+g.uniform(0,6.3)));A=(-.9,.4,1.4,2.8,4.6,6.8,9.6,13.,17.,21.)
     else: top=g0+.7+.6*np.clip(wx,0,1)+.35*nt.fbm(W0[:,:2],1/4.,2,seed=9);sl=np.full(n,.55);A=(-.5,.4,1.2,2.2,3.4)
     for a in A: p=xf(np.column_stack([P+N*a,np.zeros(n)]),M);gz=RL.height(p[:,0],p[:,1],False);z=top-sl*max(a,0)+(1.5 if fan else .3)*nt.fbm(p[:,:2],1/9.,4,seed=9+idx)*min(1,max(a,0)/3);p[:,2]=np.where(z>gz-.1,z,gz-.5) if a<A[-1] else gz-.7;V.append(p)
-    m.grid(np.stack(V[::-1],1),'snow_far',wrapu=True)
+    G_=np.stack(V[::-1],1);m.grid(np.concatenate([G_,G_[:1]]),'snow_far',wrapu=True)   # wrapu は法線をつなぐだけで面は閉じない。1列目を重ねて継ぎ目の細い隙間を塞ぐ
 def viaduct(o,log,keep):
     P=rail_line();C,s=resample(P,13.4);m=MB(3);rng=np.random.default_rng(4);W=2.7;n=len(C);dk=1.15;lamps=[];piers=0
     g=RL.height(C[:,0],C[:,1],False);ht=C[:,2]-dk-g
@@ -77,11 +77,16 @@ def train(o,C,s,at,cars=6):
             for sy in(-1,1): P=np.array([[1.3,sy*1.32,2.5],[2.5,sy*1.32,2.5],[2.5,sy*1.32,3.4],[1.3,sy*1.32,3.4]]);P=xf(P if sy<0 else P[::-1],M);o.light(O.Out.light_quad(*P,spd='hearth',L=9.))
             o.light(lamp_box(xf(np.array([[ln-.45,0,3.35]]),M)[0],.24,'tungsten',420));stack=xf(np.array([[ln-1.9,0,4.9]]),M)[0];mv=x
         q+=ln+.45
-    # 煙: 画素より小さい湯気の粒(四面体)を球状に散らした塊を複製する。粒の密度が縁と後ろほど薄いので、後ろの景色が透ける
-    for nm,N_,rr in(('steam0',6500,.018),('steam1',4600,.016),('steam2',2900,.0145)):
-        g=np.random.default_rng(N_);d=nrm(g.normal(size=(N_*4,3)));rad=np.abs(g.normal(0,.46,N_*4))**.85;c=d*rad[:,None];w=nt.fbm((c*2.2).astype(np.float32),1.,4,seed=N_%97,kind='billow');c=c[(rad<1.25)&(w>np.quantile(w,.60))][:N_];q=nrm(g.normal(size=(len(c),4,3)));sz=rr*g.uniform(.6,1.45,len(c));V=(c[:,None]+q*sz[:,None,None]).reshape(-1,3);I=np.arange(len(c))[:,None,None]*4;F=(I+np.array([[0,1,2],[0,2,3],[0,3,1],[1,3,2]])).reshape(-1,3);n_=nrm(c*.8+[0,0,.35]);b=MB(1);b.raw(V,F,'mountains_steam',N=np.repeat(n_,4,0));o.proto('mv_'+nm,b)
+    # 煙: 画素より小さい湯気の粒(開いた小三角)を球状に散らした塊を複製する。粒の密度が縁と後ろほど薄いので、後ろの景色が透ける。
+    # 閉じた四面体は互いの陰で黒煙に見えたので、面を上と手前へ向けた粒に替えた(多重散乱で白く見える湯気の代用。手合わせ)
+    # 反射だけの粒では、5 回までの跳ね返りで打ち切る描画だと雪より暗い黒煙になる。粒の一部をごく弱い自発光(輝度 .75 前後)にして補う
+    SP=[]
+    for nm,N_,rr in(('steam0',3600,.018),('steam1',3000,.016),('steam2',2200,.0145)):
+        g=np.random.default_rng(N_);d=nrm(g.normal(size=(N_*4,3)));rad=np.abs(g.normal(0,.46,N_*4))**.85;c=d*rad[:,None];w=nt.fbm((c*2.2).astype(np.float32),1.,4,seed=N_%97,kind='billow');c=c[(rad<1.25)&(w>np.quantile(w,.60))][:N_]
+        n_=nrm(c*.30+[0,-.50,.80]+g.normal(0,.20,c.shape));a_=nrm(np.cross(n_,g.normal(size=c.shape)));b_=np.cross(n_,a_);sz=rr*g.uniform(.6,1.45,len(c))[:,None];q=[c+sz*(np.cos(h)*a_+np.sin(h)*b_) for h in(0,2.094,4.189)];V_=np.stack(q,1);b=MB(1);b.raw(V_.reshape(-1,3),np.arange(3*len(c)).reshape(-1,3),'mountains_steam',N=np.repeat(n_,3,0));o.proto('mv_'+nm,b);SP.append(V_)
     for i in range(46):
-        t=(i/45.)**1.15;p=stack-mv*(.4+t*74)+np.array([rng.normal(0,.15+1.9*t),rng.normal(0,.15+1.8*t),.7+8.5*t**.62+rng.normal(0,.2+1.3*t)]);R_=(.75+4.6*t**.8)*rng.uniform(.75,1.25);o.place('mv_steam%d'%(0 if t<.34 else 1 if t<.66 else 2),trans(*p)@rotz(rng.uniform(0,360))@rotx(rng.uniform(0,360))@scale(R_*1.25,R_,R_*.85),seed=i)
+        t=(i/45.)**1.15;p=stack-mv*(.4+t*74)+np.array([rng.normal(0,.15+1.9*t),rng.normal(0,.15+1.8*t),.7+8.5*t**.62+rng.normal(0,.2+1.3*t)]);R_=(1.0+4.4*t**.8)*rng.uniform(.75,1.25);kd=0 if t<.34 else 1 if t<.66 else 2;M_=trans(*p)@rotz(rng.uniform(-35,35))@scale(R_*1.25,R_,R_*.85*rng.choice([.9,1.15]));o.place('mv_steam%d'%kd,M_,seed=i)
+        e=SP[(kd+1)%3 if kd<2 else 1];e=e[rng.permutation(len(e))[:(1250,1050,700)[kd]]];e=e*[-1,1,1];e=e[:,::-1];o.light(dict(kind='mesh',V=xf(e.reshape(-1,3),M_).astype(np.float32),F=np.arange(3*len(e),dtype=np.uint32).reshape(-1,3),spd='mountains_moon',L=float(.80*rng.uniform(.85,1.15)*(1-.25*t)),p=1.,group=0))
     o.mesh('train',m);return q
 # ------------------------------------------------ 建物の小道具
 def gable(m,M,w,d,h,rh,wall,roof='slate',snowt=.35,eave=.5):
@@ -229,11 +234,9 @@ def stories(o,log,keep):
     h1,h2=[tuple(float(v) for v in RL.turn(*q)) for q in((1330,4700),(-395,3985))];hut(o,m,*h1,10,sc=1.3,L=34.);hut(o,m,*h2,-20,sc=1.15,L=30.);hut(o,m,905,1935,14);
     keep+= [(905,1935),h2]
     # 松明滑降: 肩の山小屋から、雪の厚い所だけを通る谷筋(最小費用路)を蛇行して下る。各灯は滑り手が持つ
-    C=torch_line(*h1);L=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(C[:,:2],axis=0).T))]);trail(m,None,1.9,'mountains_path',C=C)
+    C=torch_line(*h1);L=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(C[:,:2],axis=0).T))]);trail(m,None,1.05,'mountains_ski',C=C)
     for i in range(30): q=90+i*(L[-1]-170)/29.+rng.normal(0,3.);a,b=np.interp(q,L,C[:,0]),np.interp(q,L,C[:,1]);a2,b2=np.interp(q+4,L,C[:,0]),np.interp(q+4,L,C[:,1]);o.place(f'mv_ski{i%3}',trans(a,b,H(a,b)+.05)@rotz(np.degrees(np.arctan2(a2-a,-(b2-b)))),seed=i)
-    # スキー跡(溝の両側が盛り上がった帯)
-    for k,(cx,cy,ln,amp,fr) in enumerate(((1480,2085,95,14,9),(1000,2075,100,13,10))): trail(   # 主峰側の滑り跡は落書きに見えたので外した(監査 E3-110)
-        m,[(cx+amp*np.sin(t*fr+k)*(.5+.5*t)+30*t,cy-ln*t) for t in np.linspace(0,1,46)],1.3 if cy>4000 else .6)
+    # 宙に始まり宙に終わる滑り跡は落書きに見えたので全部外した(監査 E3-110)
     # 岬の見張り塔(篝火)
     x,y=[float(v) for v in RL.turn(-600.,2950.)];z=H(x,y);M=trans(x,y,z-1);m.lathe([(5.6,-4),(4.9,3),(4.4,17),(5.3,18.2),(5.3,20.2),(4.5,20.2),(4.5,18.6),(0.01,18.6)],16,'rubble',M,smooth=False,caps=False)
     for k in range(8): a=k*np.pi/4;m.box((4.95*np.cos(a),4.95*np.sin(a),20.8),(1.3,1.3,1.4),'rubble',M@trans(0,0,0));m.box((4.95*np.cos(a),4.95*np.sin(a),21.6),(1.35,1.35,.3),'snow_far',M)

@@ -76,7 +76,7 @@ def vane(cm,w,d,z,h,axis,x):
     """風見: 矢と魚"""
     R,sp,ln=frame_of(axis,w,d);A=R@trans(x,0,z+h);cm.cyl(xf(np.array([0,0,-.1]),A),xf(np.array([0,0,1.05]),A),.016,'iron',n=6);B=A@trans(0,0,.95)@rotz(35);cm.box((0,0,0),(.80,.014,.020),'iron',M=B);cm.lathe([(.045,0),(0,.13)],6,'gold_paint',M=B@trans(.38,0,0)@roty(90));cm.sphere((-.02,0,.12),(.20,.012,.075),'gold_paint',12,8,M=B);cm.box((-.24,0,.12),(.10,.012,.13),'gold_paint',M=B@trans(0,0,0));cm.sphere((0,0,.13),.03,'iron',8,6,M=A@trans(0,0,.95))
     for q in(0,90): cm.box((0,0,.55),(.42,.012,.014),'iron',M=A@rotz(q))
-def skylight(cm,c,w,d,z,h,a,axis,x,y,L=4.,lit=.7):
+def skylight(cm,c,w,d,z,h,a,axis,x,y,L=4.,lit=.85):
     """天窓: 勾配に沿う箱枠と桟、灯った硝子"""
     R,sp,ln=frame_of(axis,w,d);yy=y*sp/2;e=1 if yy>0 else -1;A=R@trans(x*ln,yy,z+h-abs(yy)*np.tan(a))@(rotz(0) if e<0 else rotz(180))@rotx(np.degrees(a));W,Hh=.70,.95
     for s in(-1,1): cm.box((s*W/2,0,.13),(.07,Hh+.07,.44),'street_lead',M=A);cm.box((0,s*Hh/2,.13),(W+.07,.07,.44),'street_lead',M=A)
@@ -117,7 +117,7 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),g
     hz=np.where(hit,Z,Z[ok].min());sky=np.clip(1-.8*np.clip(gaussian_filter(np.maximum(hz,Z[ok].min()),6)-hz,0,1.5)/1.5,.25,1);sky=np.where(on,1.,sky)
     U=depth*sky*(1+.25*n1);wv=np.sin(2*PI*(v/1.05+.55*n1+t*.10));U=np.where(on,depth*(1+.34*n1+.20*wv+.10*n2)*(1+.22*ST(.9,.15,v)),U);rem=np.zeros_like(ok)
     for e,tc,wd,vt in scars:
-        k=np.clip(1-np.abs((t-tc)/(wd/2))**3,0,1)**.5*vt*(1+.22*n1+.10*n2);rem|=on&(np.sign(q)==e)&(v<k)&~((n2>.55)&(v<k*.45))
+        ci=np.floor((t+.10*n2+tc)/.46);hc=np.modf(np.abs(np.sin(ci*12.9898+seed%97)*4375.85))[0];k=np.clip(1-np.abs((t-tc)/(wd/2))**5,0,1)**.5*vt*(.50+.72*hc)*(1+.18*n1+.10*n2);rem|=on&(np.sign(q)==e)&(v<k)&~((n2>.55)&(v<k*.45))
     for e,tc,wd,vc in cracks:   # 口の開いた割れ目: 上の雪が引かれて裂け、瓦の帯が弓なりに出る。両側に雪の厚みの断面が立つ
         s_=(t-tc)/(wd/2);l=v-vc+(.05+.34*((abs(tc)*7.3+wd*3.1)%1))*s_**2+.30*((abs(vc)*5.7+wd)%1-.5)*s_+.13*n2+.06*n1;rem|=on&(np.sign(q)==e)&(np.abs(l)<(.085+.05*n2)*np.sqrt(np.clip(1-s_**2,0,1))*max(1.,res/.075))
     if guard: U=np.where(on&np.isin(np.sign(q),sides),U*(.66+.70*ST(guard-.07,guard+.05,v)-.22*ST(guard+.05,guard+1.3,v)),U)   # 雪止め: 上に溜まり、下は薄い

@@ -32,10 +32,10 @@ def workers(o,occ,rng,part,xr,yr,n):
 def haulboat():
     """曳き上げ中の無甲板の大舟: 雪を下ろした後なので、赤い舷と木の内側が俯瞰でも雪から浮く"""
     from boats import stern
-    c=ctx(88);d=c.dk;m=c.m;h=Hull(L=14.5,B=4.6,T=.95,D=1.25,sf=1.3,sa=.7,um=.5,pb=2.2,ps=2.1,tw=.45,Rb=.8,Rs=.6,eb=1.2,es=1.4);h.shell(m,[(.72,'harbor_hull_red'),(.86,'harbor_hull_cream'),(1.,'harbor_hull_red')],zw=.2,nu=40,nl=4,nt=8,boot='timber_tar');h.rail(m,'wood_dark',w=.22,h=.10,n=36);h.deck(m,'wood_mid',lambda u:.10+0*np.asarray(u),.05,.94,n=26,inset=.12,inner='wood_mid')
-    for u in(.18,.32,.46,.60,.74): y=float(h.P(u,.85)[1]);m.box((h.L*(u-.5),0,.86),(.46,2*y-.1,.08),'harbor_newwood')
-    for u in np.linspace(.1,.9,15): P=np.array([h.P(u,z,s_) for s_,z in [(-1,1.1),(-1,.6),(-1,.15)]]);m.tube(P*[1,.94,1],.05,'wood_dark',n=4);m.tube(P*[1,-.94,1],.05,'wood_dark',n=4)
-    m.cyl((-4.5,.55,1.02),(4.6,.35,1.02),.13,'harbor_spar',n=8);boomy=[m.sphere((-2.6+.8*i,.95,1.05),(.55,.26,.22),'harbor_sail_tan',9,6) for i in range(6)];stern(c,h,'harbor_hull_red','harbor_hull_cream','TOR',nk=5);m.add(d);return c
+    c=ctx(88);d=c.dk;m=c.m;h=Hull(L=14.5,B=4.6,T=.95,D=1.25,sf=1.3,sa=.7,um=.5,pb=2.2,ps=2.1,tw=.45,Rb=.8,Rs=.6,eb=1.2,es=1.4);h.shell(m,[(.72,'harbor_hull_red'),(.86,'harbor_hull_cream'),(1.,'harbor_haulred')],zw=.2,nu=40,nl=4,nt=8,boot='timber_tar');h.rail(m,'harbor_haulred',w=.26,h=.10,n=36);h.deck(m,'harbor_bilge',lambda u:.10+0*np.asarray(u),.05,.94,n=26,inset=.12,inner='harbor_bilge')
+    for u in(.18,.32,.46,.60,.74): y=float(h.P(u,.85)[1]);m.box((h.L*(u-.5),0,.86),(.46,2*y-.1,.08),'harbor_thwart')
+    for u in np.linspace(.1,.9,15): P=np.array([h.P(u,z,s_) for s_,z in [(-1,1.1),(-1,.6),(-1,.15)]]);m.tube(P*[1,.94,1],.05,'harbor_bilge',n=4);m.tube(P*[1,-.94,1],.05,'harbor_bilge',n=4)
+    m.cyl((-4.5,.55,1.02),(4.6,.35,1.02),.13,'harbor_thwart',n=8);boomy=[m.sphere((-2.6+.8*i,.95,1.05),(.55,.26,.22),'harbor_haulred',9,6) for i in range(6)];stern(c,h,'harbor_hull_red','harbor_hull_cream','TOR',nk=5);m.add(d);return c
 def haul(o):
     """舟曳き: 丸太ころの上の漁舟を、二列の人が綱で引き上げる。巻き胴を押す人、雪の上に広げた網、曳いた跡(溝)と踏み跡。俯瞰 c_aerial で 30px 以上の一組として読ませる"""
     from core import folk as FK

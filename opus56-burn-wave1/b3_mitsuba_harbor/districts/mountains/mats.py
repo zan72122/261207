@@ -7,7 +7,7 @@ MATS=dict(
  mountains_fir=dict(a=(.31,.042,160),b=(.22,.036,178),su=1.2,sv=1.2,ncol=.9,nh=.05,rough=.9,dust=.42,stain=.2),
  mountains_fir_snow=dict(a=(.33,.035,170),b=(.23,.03,190),su=1.2,sv=1.2,ncol=.9,nh=.05,rough=.9,dust=.62,stain=.2),
  mountains_ice=dict(a=(.90,.034,225),b=(.68,.075,233),su=.14,sv=.03,ncol=.8,nh=.4,rough=.35,f0=.03,dust=.62,stain=.1),
- mountains_steam=dict(a=(.97,.008,245),b=(.93,.012,252),su=.8,sv=.8,ncol=.5,snow=1,rough=.95,sss=.5),
+ mountains_steam=dict(a=(.985,.005,245),b=(.975,.006,250),su=.8,sv=.8,ncol=.3,stain=0,rough=.95,f0=.02),
  mountains_path=dict(a=(.60,.034,262),b=(.44,.036,266),snow=.12,su=.9,sv=.9,ncol=.9,nh=.03,rough=.7,stain=.2),
  mountains_ski=dict(a=(.78,.026,256),b=(.70,.028,260),snow=.5,su=.5,sv=.5,ncol=.6,nh=.02,rough=.7),
  mountains_track=dict(a=(.66,.03,258),b=(.56,.03,262),snow=.4,su=.5,sv=2.,ncol=.6,nh=.02,rough=.6,stain=.15),

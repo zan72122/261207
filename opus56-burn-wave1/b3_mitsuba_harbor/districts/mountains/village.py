@@ -31,7 +31,7 @@ def drift(m,M,w,d,rng,doorx=0.,hh=.75):
     R=[]
     for a,f in((-.25,1.),(.35,.86),(1.1,.36),(2.1,.05),(3.4,None)):   # 外側の輪ほど実際の地面に沿わせる(平場の縁で浮かない)
         Pw=xf(np.column_stack([P+N*a,np.zeros(n)]),M);g=RL.height(Pw[:,0],Pw[:,1],False)-Pw[:,2];g=np.minimum(g,.5) if a<1 else g;R.append(np.column_stack([P+N*a,(g*min(1,max(a,0))+e*f+.03) if f is not None else g-.45]))
-    R=[np.asarray(r) for r in R];m.grid(xf(np.stack(R,1)[:,::-1],M),'snow_far',wrapu=True)
+    R=[np.concatenate([r,r[:1]]) for r in map(np.asarray,R)];m.grid(xf(np.stack(R,1)[:,::-1],M),'snow_far',wrapu=True)
 def chimney(m,M,x,y,z0,z1,mat='brick'): m.box((x,y,(z0+z1)/2),(.95,.95,z1-z0),mat,M);m.box((x,y,z1+.08),(1.2,1.2,.18),'stone',M);m.box((x,y,z1+.28),(1.1,1.1,.26),'snow_far',M,bevel=.06)
 def corners(m,M,w,d,h,mat='trim_white'): [m.box((sx*w/2,sy*d/2,h/2),(.24,.24,h),mat,M) for sx in(-1,1) for sy in(-1,1)]
 def foot(m,M,w,d): m.box((0,0,-.55),(w+.3,d+.3,1.5),'stone',M)
@@ -79,21 +79,21 @@ def house(o,m,k,x,y,yaw,w,d,wall,p,rng,z=None):
 def walled(m,C,hw,seed=0,wall=1.05):
     """斜面を横切る道: 踏み面を谷側へ約15°傾けて下からも見せる。山側は雪の切り土で、石垣は所々だけ顔を出す。両端はなだらかに雪へ消える"""
     from scipy.ndimage import gaussian_filter1d
-    P=C[:,:2];t=nrm(np.gradient(P,axis=0));u=np.stack([-t[:,1],t[:,0]],-1);z=C[:,2];nb=nt.fbm(P,1/5.,3,seed=seed);nw=gaussian_filter1d(nt.fbm(P,1/26.,3,seed=seed+8),2);G=lambda a,l:RL.height(P[:,0]+u[:,0]*a,P[:,1]+u[:,1]*a,False,l);dz=gaussian_filter1d(G(hw+3,0)-G(-hw-3,0),5);sg=np.clip(dz/1.4,-1,1)
-    q=lambda a,h:np.column_stack([P+u*np.reshape(a,(-1,1)),h]);bed=[]
-    for a in(-hw,-hw*.4,hw*.4,hw): bed.append(q(a,z+.30+.26*a*sg+.05*nb))   # 横断勾配 26%
+    P=C[:,:2];t=nrm(np.gradient(P,axis=0));u=np.stack([-t[:,1],t[:,0]],-1);z=C[:,2];nb=nt.fbm(P,1/5.,3,seed=seed);nw=gaussian_filter1d(nt.fbm(P,1/26.,3,seed=seed+8),2);G=lambda a,l:RL.height(P[:,0]+u[:,0]*a,P[:,1]+u[:,1]*a,False,l);dz=gaussian_filter1d(G(hw+3,0)-G(-hw-3,0),5);sg=np.clip(dz/1.4,-1,1);i_=np.arange(len(C));fd=np.clip(np.minimum(i_/22.,(len(C)-1-i_)/6.),0,1)   # 端の消え際
+    lift=.55*fd-.25;q=lambda a,h:np.column_stack([P+u*np.reshape(a,(-1,1)),h]);bed=[]
+    for a in(-hw,-hw*.4,hw*.4,hw): bed.append(q(a,z+lift+.26*a*sg*fd+.05*nb))   # 横断勾配 26%
     m.grid(np.stack(bed,1),'mountains_track')
     for sd in(-1,1):
-        up=np.clip(sd*sg,0,1);e0=z+.30+.26*sd*hw*sg;wh=.10+up*(.55+.30*nb);show=(up>.45)&(nw>.16);wh=np.where(show,np.maximum(wh,wall*(.75+.4*nb)),wh)
-        g=np.stack([q(sd*hw,e0),q(sd*(hw+.30+.35*(1-up)),e0+wh)],1);cp=np.stack([q(sd*(hw+.30+.35*(1-up)),e0+wh-.02),q(sd*(hw+.26+.35*(1-up)),e0+wh+.20*show),q(sd*(hw+1.2),np.maximum(e0+wh+.12*show,G(sd*(hw+1.2),1)-.1)),q(sd*(hw+3.6),G(sd*(hw+3.6),1)-.4)],1);fl=sd<0
+        up=np.clip(sd*sg,0,1);e0=z+lift+.26*sd*hw*sg*fd;wh=(.10+up*(.45+.30*nb))*fd;show=(up>.45)&(nw>.20)&(nb>-.12);wh=np.where(show,np.maximum(wh,wall*np.clip((nw-.17)/.12,.45,1)*(.72+.5*nb)),wh)
+        g=np.stack([q(sd*hw,e0),q(sd*(hw+.30+.35*(1-up)),e0+wh)],1);cp=np.stack([q(sd*(hw+.30+.35*(1-up)),e0+wh-.02*show),q(sd*(hw+.30-.04*show+.35*(1-up)),e0+wh+.20*show),q(sd*(hw+1.2),np.maximum(e0+wh+.12*show,G(sd*(hw+1.2),1)-.1)),q(sd*(hw+3.6),G(sd*(hw+3.6),1)-.4)],1);fl=sd<0
         for k in np.split(np.arange(len(C)),np.flatnonzero(np.diff(show.astype(int)))+1):
-            k=np.arange(k[0],min(k[-1]+2,len(C)));h=g[k];m.grid(h[:,::-1] if fl else h,'rubble' if show[k[0]] else 'snow_far')
+            k=np.arange(k[0],min(k[-1]+2,len(C)));h=g[k];m.grid(h[:,::-1] if fl else h,'mountains_block' if show[k[0]] else 'snow_far')
         m.grid(cp[:,::-1] if fl else cp,'snow_far')
     # 吹きだまり: 山側から踏み面へ雪が張り出し、所々では道幅をすっかり覆って線を途切れさせる(踏み跡のくぼみだけ残る)
-    S_=np.where(sg>=0,1,-1);cov=np.clip(.10+2.6*gaussian_filter1d(nt.fbm(P,1/19.,3,seed=seed+21),1.5),0,1);on=cov>.02
+    S_=np.where(sg>=0,1,-1);cov=np.maximum(np.clip(.14+2.6*gaussian_filter1d(nt.fbm(P,1/19.,3,seed=seed+21),1.5),0,1),1-fd);on=cov>.02
     for k in np.split(np.arange(len(C)),np.flatnonzero((np.diff(on.astype(int))!=0)|(np.diff(S_)!=0))+1):
         if not on[k[0]] or len(k)<4: continue
-        c=cov[k];b=lambda a:z[k]+.30+.26*a*sg[k];Q=lambda a,h:np.column_stack([P[k]+u[k]*a[:,None],b(a)+h]);s0=S_[k]*hw;f=lambda v:s0*(1-2*np.clip(c*v,0,1));g=np.stack([Q(s0*1.02,.10+.45*c),Q(f(.45),.06+.30*c),Q(f(.8),.04+.14*c),Q(f(1.),0*c-.05+.10*(c>.98))],1);m.grid(g[:,::-1] if S_[k[0]]<0 else g,'snow_far')
+        c=cov[k];b=lambda a:z[k]+lift[k]+.26*a*sg[k]*fd[k];Q=lambda a,h:np.column_stack([P[k]+u[k]*a[:,None],b(a)+h]);s0=S_[k]*hw;f=lambda v:s0*(1-2*np.clip(c*v,0,1));g=np.stack([Q(s0*1.02,.10+.45*c),Q(f(.45),.06+.30*c),Q(f(.8),.04+.14*c),Q(f(1.),0*c-.05+.10*(c>.98))],1);m.grid(g[:,::-1] if S_[k[0]]<0 else g,'snow_far')
     return u
 def ribbon(m,C,hw,seed=0,bank=.42,track='mountains_path'):
     """踏み固めた道: 沈んだ路面と、除けた雪の縁。横断面は水平、外側は斜面へ潜る"""

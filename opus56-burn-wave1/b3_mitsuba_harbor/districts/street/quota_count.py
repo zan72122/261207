@@ -7,7 +7,7 @@ def cat(n):
     if n[:2]=='h_': return '家'
     if n in('pier','pierball','bay','fence') or n.startswith('gatepost'): return '構造'
     if n.startswith('folk'): return '人'
-    if n.startswith(('chunk','clod')): return '落雪塊'
+    if n.startswith(('chunk','clod','crumb')): return '落雪塊'
     if n.rstrip('0123456789') in('lamp','lampb','keylamp','arch','stall','cart','well','ftree','bench','shed','laundry','snowman','scope','swan','hoist','kama','gate','sledload','bare','bush','fir'): return '中物'
     return '小物'
 for s,a,b,w in (('S1',-8.7,44.1,-1),('S2',-8,24.7,1),('S3W',44.1,70,-1),('S3E',24.7,70,1),('S4',70,140,0),('S5',140,230,0),('S6',-60,-8.7,0)):

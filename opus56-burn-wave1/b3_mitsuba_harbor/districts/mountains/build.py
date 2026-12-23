@@ -27,7 +27,11 @@ def coast_line(name,F,V,n,n0,Z,az,r,lod):
     rng=np.random.default_rng(114);mv=np.zeros(na*nr,bool);j=free&(np.nan_to_num(G,nan=9.)<.55);q=rng.uniform(-.27,.27,(j.sum(),2));ia[j]+=q[:,0];ir[j]+=q[:,1];mv|=j;Gf=np.where(np.isfinite(G),G,.5).reshape(na,nr);at=lambda A,a,b:map_coordinates(A,[a,b],order=1,mode='nearest');G2=G.copy();G2[j]=at(Gf,ia[j],ir[j])
     E=np.unique(np.sort(np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1),axis=0);g0,g1=G2[E[:,0]],G2[E[:,1]];s=np.flatnonzero(g0*g1<0);E=E[s];t=g0[s]/(g0[s]-g1[s]);a=np.where(t<.5,E[:,0],E[:,1]);b=np.where(t<.5,E[:,1],E[:,0]);t=np.minimum(t,1-t);w=free[a];a,b,t=a[w],b[w],t[w];o_=np.argsort(-t,kind='stable');a,b,t=a[o_],b[o_],t[o_];a,f_=np.unique(a,return_index=True);b,t=b[f_],t[f_];na_,nr_=ia[a]+t*(ia[b]-ia[a]),ir[a]+t*(ir[b]-ir[a]);ia[a]=na_;ir[a]=nr_;mv[a]=True
     m=np.flatnonzero(mv);Zf=np.nan_to_num(Z);A=at(az[:,None]+0*Zf,ia[m],ir[m]);R=at(r[None]+0*Zf,ia[m],ir[m]);V=V.copy();n=n.copy();V[m]=np.stack([CAMO[0]+R*np.sin(A),CAMO[1]+R*np.cos(A),at(Zf,ia[m],ir[m])],-1);n[m]=np.stack([at(n[:,q].reshape(na,nr),ia[m],ir[m]) for q in range(3)],-1);n[m]/=np.linalg.norm(n[m],axis=1,keepdims=True)
-    fc=at(Gf,ia[F].mean(1),ir[F].mean(1));big=(np.ptp(ir[F],axis=1)>3)|(np.ptp(ia[F],axis=1)>3);fc=np.where(big,G2[F].mean(1),fc);ar=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])[:,2];keep=ar>1e-4;log(name,'境へ寄せた頂点',len(a),'つぶれた面',int((~keep).sum()));F=F[keep];fc=fc[keep];return F,V,n,fc<0,fc
+    fc=at(Gf,ia[F].mean(1),ir[F].mean(1));big=(np.ptp(ir[F],axis=1)>3)|(np.ptp(ia[F],axis=1)>3);fc=np.where(big,G2[F].mean(1),fc);ar=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])[:,2];keep=ar>1e-4;log(name,'境へ寄せた頂点',len(a),'つぶれた面',int((~keep).sum()));F=F[keep];fc=fc[keep]
+    from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
+    for sg_,mn in((1,44),(-1,26)):   # 数画素しかない岩の切れ端は黒い引っかき傷、雪の切れ端は白い点に見えるので、まわりに合わせて消す
+        q=np.flatnonzero(fc*sg_<0);f_=F[q];g_=coo_matrix((np.ones(len(f_)*2),(np.r_[f_[:,0],f_[:,1]],np.r_[f_[:,1],f_[:,2]])),shape=(len(V),len(V)));_,lb=connected_components(g_,directed=False);l_=lb[f_[:,0]];ct=np.bincount(l_,minlength=lb.max()+1);k_=ct[l_]<mn;fc[q[k_]]=.5*sg_;log(name,'消した切れ端の面',int(k_.sum()))
+    return F,V,n,fc<0,fc
 def terrain_mesh(name,az,r,lod=1):
     """極座標の格子(主カメラから見て画素密度が揃う)。盆地の内側は 0.5m 下げて重ねる。lod>1: 主カメラから見えない区画は lod 倍に間引く"""
     if lod>1: az=az[:(len(az)-1)//lod*lod+1];r=r[:(len(r)-1)//lod*lod+1]

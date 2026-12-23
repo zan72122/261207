@@ -4,13 +4,16 @@ import argparse,sys,os,time,fcntl,numpy as np
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));sys.path.insert(0,R)
 ap=argparse.ArgumentParser();A=ap.add_argument
 A('views',nargs='+');A('--only',default='town');A('--res',default='960x540');A('--spp',type=int,default=12);A('--exp',type=float,default=.8);A('--day',action='store_true');A('--fine',action='store_true');A('--depth',type=int,default=5);a=ap.parse_args()
-lk=None
-while lk is None:
-    for i in range(2):
-        f=open(f'/tmp/harbor_render_{i}.lock','w')
-        try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB);lk=f;break
-        except BlockingIOError: f.close()
-    else: time.sleep(.06)
+import threading,queue   # 共有の2枠に従う: 両方の錠を先着順で待ち、先に取れた方だけを使う(もう一方は取れ次第すぐ返す)
+_q=queue.Queue();_got=threading.Event();_mx=threading.Lock();tw=time.time()
+def _wait(i):
+    f=open(f'/tmp/harbor_render_{i}.lock','w');fcntl.flock(f,fcntl.LOCK_EX)
+    with _mx:
+        if _got.is_set(): f.close();return
+        _got.set()
+    _q.put(f)
+for i in range(2): threading.Thread(target=_wait,args=(i,),daemon=True).start()
+lk=_q.get();print('待ち',round(time.time()-tw),'s',flush=True)
 t0=time.time()
 import mitsuba as mi;mi.set_variant('llvm_ad_spectral')
 from core import assemble as AS,integ,cameras

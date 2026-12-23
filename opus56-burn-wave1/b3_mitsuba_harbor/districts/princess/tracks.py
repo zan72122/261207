@@ -169,10 +169,10 @@ class Snow:
             pd=int(.03/s.RX)+2;wj=slice(max(jj.min()-pd,0),jj.max()+pd+1);wi=slice(max(ii.min()-pd,0),ii.max()+pd+1);a0=A_[wj,wi];a1=gaussian_filter(a0,.0085/s.RX,mode='constant') if s.sg>1.5 else a0;a1=a1*(a0.sum()/max(a1.sum(),1e-30));s.m[wj,wi]+=a1;s.h[wj,wi]+=a1/RHOR
         s.clumps.append((t,np.stack([lx,ly],-1),r))
     def drag(s,x,y,a):
-        """裾は左手で持ち上げて歩くので、後ろの裾が雪の上面をかすめるだけ: 風紋の高い所を最大 5mm 削って両脇へ寄せる(足跡の壁は崩さない)"""
+        """裾は左手で持ち上げて歩くので、後ろの裾が雪の上面をかすめるだけ: 風紋の高い所を1歩ごとに最大 2mm 削って両脇へ寄せる(足跡の壁は崩さない)"""
         if y<.3: return
         cx=float(path_x(y+.25));w,X,Y=s.win(cx,y+.25,.36);sl=(path_x(Y+.05)-path_x(Y-.05))/.10;u=(X-path_x(Y))/np.sqrt(1+sl*sl);v=Y-(y+.25);st=np.clip(.65+.7*nt.fbm(np.stack(np.broadcast_arrays(X*1.,Y*.10),-1),1/.030,3,seed=71),.15,1.2);k=1/(1+np.exp(np.clip((np.abs(u)-.225)/.012,-40,40)))*np.exp(-(v/.27)**6)
-        h=s.h[w];m=s.m[w];rho=m/h;lv=gaussian_filter(h,9*s.sg);top=np.clip(h-(lv+.001-.004*st),0,.005)*np.clip((h-.045)/.02,0,1);dm=top*rho*k*.75;e=np.exp(-((np.abs(u)-.270)/.032)**2)*np.exp(-(v/.27)**6)*np.clip(1+.9*nt.fbm(np.stack(np.broadcast_arrays(X,Y),-1),1/.14,2,seed=73),.5,1.4)*np.clip(1-(s.h[w]-.098)/.02,0,1);M=dm.sum()
+        h=s.h[w];m=s.m[w];rho=m/h;lv=gaussian_filter(h,9*s.sg);top=np.clip(h-(lv+.004-.004*st),0,.002)*np.clip((h-.045)/.02,0,1);dm=top*rho*k*.75;e=np.exp(-((np.abs(u)-.30)/.10)**2)*np.exp(-(v/.27)**6)*np.clip(1+.9*nt.fbm(np.stack(np.broadcast_arrays(X,Y),-1),1/.14,2,seed=73),.5,1.4)*np.clip(1-(s.h[w]-.098)/.02,0,1);M=dm.sum()
         if M<=0 or e.sum()<=0: return
         q=e/e.sum()*M;m2=m-dm;r2=np.maximum(rho,rho+(135.-rho)*np.clip(k*.8,0,1)*(rho<135));s.h[w]=np.maximum(m2/r2+q/RHOR,.004);s.m[w]=m2+q;s.led['drag']+=M*s.AC
     def fine_mark(s,e,rng):

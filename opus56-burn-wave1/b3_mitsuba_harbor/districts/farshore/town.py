@@ -49,7 +49,7 @@ def make_house(i,sp):
     h=G.house(np.random.default_rng(900+i),snow=0,ice_step=.56,ice_len=float(rng.uniform(.35,.8)),lit=.66 if k in 'hgl' else .58 if k=='s' else .38,extra=extras(ex,rng),**kw)
     cap=S.cap(h['mesh'],depth=snow,res=.135,seed=i,min_z=-1.,exclude=('fir','berry','iron','rope'),wind=(.5,-.3));cap=slide(cap,rng,kw.get('axis','x'),w,kw['d'],snow) if slid else cap;f=MB();f.add(h['mesh']);f.add(cap);return f.build(),lights_filter(h['lights']),h['special'],(w,kw['d'],h['size']['ridge'])
 def protos(cache):
-    src=open(os.path.dirname(os.path.abspath(__file__))+'/props.py').read()+repr(specs())+'slide4';key=hashlib.md5(src.encode()).hexdigest()
+    src=open(os.path.dirname(os.path.abspath(__file__))+'/props.py').read()+repr(specs())+'slide5';key=hashlib.md5(src.encode()).hexdigest()
     if os.path.exists(cache):
         d=pickle.load(open(cache,'rb'))
         if d['key']==key: return d
