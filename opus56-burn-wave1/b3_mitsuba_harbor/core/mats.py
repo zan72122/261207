@@ -38,6 +38,6 @@ MATS=dict(
 )
 # 誘電体(GlassBSDF)。A,B は spd.IOR
 GLASS=dict(
- ice=dict(ior='ice',absorb='ice',density=1.,alpha=.0), ice_rough=dict(ior='ice',absorb='glacier',density=1.,alpha=.10), icicle=dict(ior='ice',absorb='ice',density=1.,alpha=.015,wobble=.10,wobble_scale=22.),
+ ice=dict(ior='ice',absorb='ice',density=1.,alpha=.0), ice_rough=dict(ior='ice',absorb='glacier',density=1.,alpha=.10), icicle=dict(ior='ice',absorb='ice',density=1.,alpha=.015,dispersive=False,wobble=.10,wobble_scale=22.),
  ice_block=dict(ior='ice',absorb='glacier',density=2.5,alpha=.03,wobble=.12,wobble_scale=9.), crown=dict(ior='crown',absorb='clear',alpha=0.), lead_crystal=dict(ior='flint',absorb='none',alpha=0.), gem_ice=dict(ior='diamond',absorb='none',alpha=0.),
  glass_red=dict(ior='crown',absorb='ruby'), glass_green=dict(ior='crown',absorb='bottle'), glass_blue=dict(ior='crown',absorb='cobalt'), glass_amber=dict(ior='crown',absorb='amber'), frosted=dict(ior='crown',absorb='clear',alpha=.25))

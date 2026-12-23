@@ -12,11 +12,12 @@ def bloom(x,amt=.05,thr=2.5):
     h=x.shape[0];b=np.maximum(x-thr,0);b=b/(1+b.max(-1,keepdims=True)/60);o=np.zeros_like(x)
     for s,w in ((h*.0022,.45),(h*.007,.3),(h*.022,.17),(h*.07,.08)): o+=w*cv2.GaussianBlur(b,(0,0),max(s,.6))
     return x+amt*o
-def grade(x,exposure=1.,contrast=1.08,toe=.018,white=9.,sat=1.06,cool=.010):
+def grade(x,exposure=1.,contrast=1.08,toe=.018,white=9.,sat=1.06,cool=.010,keep=.15):
     x=np.maximum(x*exposure,1e-6);Y=np.maximum((x*[.2126,.7152,.0722]).sum(-1),1e-6)
     t=np.power(Y,contrast)/(.18**(contrast-1));y=(t*(1+t/white**2)/(1+t))   # Reinhard拡張(輝度)
     m=(y/Y)[...,None];z=x*m;lab=okl.lin2oklab(np.maximum(z,1e-7));L=lab[...,0];C=np.hypot(lab[...,1],lab[...,2]);h=np.arctan2(lab[...,2],lab[...,1])
     C=C*sat*np.clip(1.25-np.clip(L-.55,0,1)*1.1,.35,1.25);L=toe*3+L*(1-toe*3-.012);sh=np.clip(1-L/.35,0,1)   # 影は青紫へ寄せる
+    L=L-keep*np.clip(C/.10,0,1)*np.clip((L-.70)/.28,0,1)**1.5   # 明るい灯りは少し沈めて色を残す(白飛びした窓に見せない)
     a=C*np.cos(h)+sh*cool*np.cos(np.radians(285));b=C*np.sin(h)+sh*cool*np.sin(np.radians(285));C=np.hypot(a,b);h=np.arctan2(b,a);C=np.maximum(C,.0045);L=np.clip(L,.06,.985)
     lo=np.zeros_like(C);hi=C.copy();f=lambda c:okl.oklab2lin(np.stack([L,c*np.cos(h),c*np.sin(h)],-1));r=f(C);bad=(r.min(-1)<.0006)|(r.max(-1)>.993)
     if bad.any():

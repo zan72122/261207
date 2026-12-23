@@ -43,5 +43,5 @@ def main(d):
         o=fwd();loss=sum(w*dr.square(L-t) for L,w,t,_,_ in o)+.004*dr.sum(dr.square(opt['th']));dr.backward(loss);opt.step();opt['th']=dr.clip(opt['th'],-1.2,1.2)
         if it in(0,399) or it%100==0: hist.append((it,float(loss[0]),[round(float(q[0][0]),3) for q in o]));print(it,hist[-1][1:],flush=True)
     g=[round(float(np.exp(v)),3) for v in np.array(opt['th'])];o0=hist[0][2]
-    res=dict(groups=['空','主光','街灯','窓','遠景'],gain=g,regions=[dict(name=T[i][0],target=T[i][2],before=o0[i],after=hist[-1][2][i]) for i in range(len(T))],loss=[h[:2] for h in hist]);json.dump(res,open(R+'/docs/lightfit.json','w'),ensure_ascii=False,indent=1);json.dump(dict(gain=g),open(R+'/render/gains.json','w'));print(json.dumps(res,ensure_ascii=False,indent=1))
+    res=dict(groups=['空','主光','街灯','窓','遠景'],gain=g,regions=[dict(name=T[i][0],target=T[i][2],before=o0[i],after=hist[-1][2][i]) for i in range(len(T))],loss=[h[:2] for h in hist]);json.dump(res,open(R+'/docs/lightfit.json','w'),ensure_ascii=False,indent=1);json.dump(dict(post.look(),gain=g),open(R+'/render/gains.json','w'));print(json.dumps(res,ensure_ascii=False,indent=1))
 main(sys.argv[1])
