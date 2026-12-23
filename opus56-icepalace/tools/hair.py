@@ -147,7 +147,7 @@ for s_ in (1,-1):
 def framed(s,on,free_,n=46):
     on=np.array(on,float); H=headpt(on[:,0]*s,on[:,1],on[:,2]); K=np.vstack([H]+([np.array(free_)*[s,1,1]] if len(free_) else [])); c=np.r_[0,np.cumsum(np.linalg.norm(np.diff(K,axis=0),axis=1))]; P=CubicSpline(c,K)(np.linspace(0,c[-1],n))
     for _ in range(3 if len(free_)==0 else 9): sd_,nn=sd(P); P+=nn*np.maximum(0,.0045+(.0125*np.clip((1.440-P[:,1])/.035,0,1)+.0155*np.clip((1.368-P[:,1])/.035,0,1) if len(free_) else 0)-sd_)[:,None]; P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4
-    t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); NN=sd(P)[1]; NN=NN*.6+np.array([.35*s,0,.6])*np.clip((1.45-P[:,1])/.10,0,1)[:,None]; NN-=t*(NN*t).sum(1,keepdims=True); NN/=np.linalg.norm(NN,axis=1,keepdims=True)
+    t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); NN=sd(P)[1]*np.column_stack([np.ones(len(P)),np.interp(P[:,1],[1.40,1.47],[0.,1.]) if len(free_) else np.ones(len(P)),np.ones(len(P))]); NN=NN*.6+np.array([.35*s,0,.6])*np.clip((1.45-P[:,1])/.10,0,1)[:,None]; NN-=t*(NN*t).sum(1,keepdims=True); NN/=np.linalg.norm(NN,axis=1,keepdims=True)
     for _ in range(5): NN[1:-1]=(NN[:-2]+NN[1:-1]*2+NN[2:])/4; NN/=np.linalg.norm(NN,axis=1,keepdims=True)
     L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; free=np.clip((1.43-P[:,1])/.16,0,1)
     if len(free_): B=np.cross(t,NN); ph=L/.118*2*np.pi+rng.uniform(-.3,.3)+(1.2 if s>0 else 2.6); wq=np.clip((1.485-P[:,1])/.10,0,1); P=P+B*(.0125*wq*np.sin(ph))[:,None]+NN*(.0080*wq*(np.cos(ph)+.5))[:,None]; t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); NN-=t*(NN*t).sum(1,keepdims=True); NN/=np.linalg.norm(NN,axis=1,keepdims=True)
@@ -164,7 +164,7 @@ for s in (1,-1):
             if q in(1,4,7): fr_=fr_[:3]+[(.0905,1.285+.016*v,.060-.012*v)]
             lock(0,0,0,.0078-.0010*v,jst=.0040,rt=.62,strands=2,minis=14,fray=.0,cutm=.34,cutp=1.3,path=framed(s,on,fr_,50)[:5]+((40+35*v)*s,),cv=cv_)
         else:
-            v=(o-.42)/.58; fr_=[(.0925+.002*v+j(.001),1.402,.004-.046*v),(.0945+.001*v,1.360,-.020-.040*v),(.0890+.003*v,1.310,-.050-.032*v),(.0915+.003*v,1.250,-.074-.026*v),(.0950+.003*v+j(.002),1.190+j(.01),-.088-.022*v),(.0970+j(.003),1.140+j(.015),-.094-.020*v)]
+            v=(o-.42)/.58; fr_=[(.0925+.002*v+j(.001),1.402,-.010-.036*v),(.0945+.001*v,1.360,-.044-.026*v),(.0920+.002*v,1.310,-.076-.014*v),(.0925+.003*v,1.250,-.092-.014*v),(.0950+.003*v+j(.002),1.190+j(.01),-.088-.022*v),(.0970+j(.003),1.140+j(.015),-.094-.020*v)]
             lock(0,0,0,.0080,jst=.0040,rt=.62,strands=2,minis=14,fray=.35,cutm=.26,cutp=1.2,path=framed(s,on,fr_,58)[:5]+((78+16*v)*s,),cv=cv_)
     def hair1(on,ln_,w0,b0,cv=None,tag=4.): # 地肌から生えて、頭の丸みに沿って流れる細い1束
         on=np.array(on,float); H=headpt(on[:,0]*s,on[:,1],on[:,2]); c=np.r_[0,np.cumsum(np.linalg.norm(np.diff(H,axis=0),axis=1))]; m_=16; P=CubicSpline(c,H)(np.linspace(0,min(ln_,c[-1]),m_)); t=tan_(P); NN=sd(P)[1]; h_=hull(P,NN); tf=unit(t-NN*(t*NN).sum(1,keepdims=True)); h_=unit(h_-tf*(h_*tf).sum(1,keepdims=True)); u=np.linspace(0,1,m_); w=w0*np.interp(u,[0,.10,.30,.55,.80,1],[.10,.34,.72,1,.7,.05]); a=np.column_stack([np.full(m_,tag+(on[0,0]*s+180)/360),swy(P),np.full(m_,rng.random() if cv is None else min(1,cv*.86+.14*rng.random())),np.zeros(m_)]); ribbon(L_,P,h_,t,w,a,np.column_stack([np.clip(b0+u*.6,0,1),.10+u*.35]),.16)
