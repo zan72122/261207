@@ -6,13 +6,15 @@ use geom::*; use mat::*; use rayon::prelude::*; use rng::*; use serde::Deseriali
 fn one3() -> [f32; 3] { [1.0; 3] }
 #[derive(Deserialize, Clone)] #[serde(default)] struct Light { p: [f32; 3], u: [f32; 3], v: [f32; 3], r: f32, le: [f32; 3], focus: f32, nee: bool, cam: bool, two: bool, edge: f32, wide: f32, sun: f32 /* 角半径(度)。>0 なら p は光の来る向き */ }
 impl Default for Light { fn default() -> Light { Light { p: [0.0; 3], u: [1.0, 0.0, 0.0], v: [0.0, 0.0, 1.0], r: 0.0, le: [1.0; 3], focus: 0.0, nee: true, cam: true, two: false, edge: 0.0, wide: 1.0, sun: 0.0 } } }
-#[derive(Deserialize, Clone)] #[serde(default)] struct Env { up: [f32; 3], mid: [f32; 3], down: [f32; 3], pu: f32, pd: f32, glow: [f32; 3], glow_dir: [f32; 3], glow_pow: f32, fog: f32, fog_g: f32, fog_top: f32, water: Option<Water>, caustic: Option<Caus> }
+#[derive(Deserialize, Clone)] #[serde(default)] struct Env { up: [f32; 3], mid: [f32; 3], down: [f32; 3], pu: f32, pd: f32, glow: [f32; 3], glow_dir: [f32; 3], glow_pow: f32, fog: f32, fog_g: f32, fog_top: f32, water: Option<Water>, caustic: Option<Caus>, swell: Option<Swell> }
 /// 水：監査を通過するまで使わない。目から最初の面までの減衰・水の色・光の柱
 #[derive(Deserialize, Clone)] struct Water { sig_a: [f32; 3], sig_s: [f32; 3], #[serde(default = "g6")] g: f32, #[serde(default = "one")] beam: f32, #[serde(default = "far")] top: f32, #[serde(default)] start: f32 }
 fn g6() -> f32 { 0.6 } fn one() -> f32 { 1.0 } fn far() -> f32 { 1e9 }
 /// 集光模様：波を抜けた光の粒の着地密度（自作の光子計算の結果）を、太陽の向きに沿って場へ投影する
+/// うねりの影：海面の大きな起伏が陽を集め・散らす、数十〜数百mの明暗。x0..x1, z0..z1 の n×n 表（太陽の向きに沿って y=0 へ投影した座標）
+#[derive(Deserialize, Clone)] struct Swell { file: String, x0: f32, z0: f32, x1: f32, z1: f32 }
 #[derive(Deserialize, Clone)] struct Caus { file: String, size: f32, amt: f32, #[serde(default = "one")] mix2: f32 }
-impl Default for Env { fn default() -> Env { Env { up: [0.5; 3], mid: [0.4; 3], down: [0.2; 3], pu: 0.6, pd: 0.5, glow: [0.0; 3], glow_dir: [0.0, 1.0, 0.0], glow_pow: 8.0, fog: 0.0, fog_g: 0.5, fog_top: 1e9, water: None, caustic: None } } }
+impl Default for Env { fn default() -> Env { Env { up: [0.5; 3], mid: [0.4; 3], down: [0.2; 3], pu: 0.6, pd: 0.5, glow: [0.0; 3], glow_dir: [0.0, 1.0, 0.0], glow_pow: 8.0, fog: 0.0, fog_g: 0.5, fog_top: 1e9, water: None, caustic: None, swell: None } } }
 #[derive(Deserialize, Clone)] struct Cam { pos: [f32; 3], look: [f32; 3], #[serde(default = "upv")] up: [f32; 3], fov: f32, #[serde(default)] aperture: f32, #[serde(default)] focus: f32, #[serde(default)] shift: [f32; 2] }
 fn upv() -> [f32; 3] { [0.0, 1.0, 0.0] }
 #[derive(Deserialize)] struct Job { objects: Vec<Obj>, materials: std::collections::HashMap<String, Mat>, lights: Vec<Light>, #[serde(default)] env: Env, cam: Cam, w: usize, h: usize, #[serde(default = "crop0")] crop: [f32; 4], spp: u32, #[serde(default)] sample0: u32, out: String, #[serde(default)] mode: String, #[serde(default = "clamp0")] clamp: f32, #[serde(default = "depth0")] depth: u32, #[serde(default = "ao0")] ao: f32, #[serde(default)] rays: String }
@@ -44,7 +46,7 @@ impl Lt {
     }
     #[inline(always)] fn guess(&self, o: V3) -> f32 { if !self.nee { return 0.0; } if self.om > 0.0 { return self.le.lum() * self.om; } let c = if self.r > 0.0 { self.p } else { self.p + (self.u + self.v) * 0.5 }; let w = o - c; let d2 = w.len2(); let k = if self.r > 0.0 { 0.25 } else { let c = w.dot(self.n) / d2.sqrt(); let c = if self.two { c.abs() } else { c }; (c + 0.3).max(0.02) }; self.le.lum() * self.area * k / (d2 + 0.25 * self.area) }
 }
-struct World { ao: f32, cau: Vec<f32>, cn: usize, cd: V3, sc: Scene, mats: Vec<Mat>, lts: Vec<Lt>, lts2: Vec<Lt>, env: Env, clamp: f32, depth: u32, mode: u8 }
+struct World { ao: f32, cau: Vec<f32>, cn: usize, swl: Vec<f32>, sn: usize, cd: V3, sc: Scene, mats: Vec<Mat>, lts: Vec<Lt>, lts2: Vec<Lt>, env: Env, clamp: f32, depth: u32, mode: u8 }
 struct Out { c: V3, alb: V3, n: V3, z: f32, m: f32, }
 
 fn cloud(m: &Mat, p: V3, seed: f32) -> f32 { // 氷の内部の白濁（微小気泡の濃度）。芯ほど濃い筋状
@@ -60,7 +62,11 @@ impl World {
     fn env(&self, d: V3) -> V3 { let e = &self.env; let (u, m, w) = (V3::from(e.up), V3::from(e.mid), V3::from(e.down)); let c = if d.y > 0.0 { m.lerp(u, d.y.powf(e.pu)) } else { m.lerp(w, (-d.y).powf(e.pd)) };
         if e.glow[0] > 0.0 { c + V3::from(e.glow) * (0.5 + 0.5 * d.dot(V3::from(e.glow_dir).norm())).max(0.0).powf(e.glow_pow) } else { c } }
     /// 集光模様の倍率（平均1）。大小二枚を掛けて繰り返しを隠す
-    fn caus(&self, p: V3) -> f32 { let k = match &self.env.caustic { Some(k) => k, None => return 1.0 }; let q = p - self.cd * (p.y / self.cd.y); let n = self.cn;
+    fn swell(&self, p: V3) -> f32 { let k = match &self.env.swell { Some(k) => k, None => return 1.0 }; let q = p - self.cd * (p.y / self.cd.y); let n = self.sn;
+        let u = ((q.x - k.x0) / (k.x1 - k.x0)).clamp(0.0, 1.0) * (n - 1) as f32; let v = ((q.z - k.z0) / (k.z1 - k.z0)).clamp(0.0, 1.0) * (n - 1) as f32; let (i, j) = ((u as usize).min(n - 2), (v as usize).min(n - 2)); let (a, b) = (u - i as f32, v - j as f32); let g = |i: usize, j: usize| self.swl[i * n + j];
+        (g(i, j) * (1.0 - a) + g(i + 1, j) * a) * (1.0 - b) + (g(i, j + 1) * (1.0 - a) + g(i + 1, j + 1) * a) * b }
+    fn caus(&self, p: V3) -> f32 { self.swell(p) * self.caus0(p) }
+    fn caus0(&self, p: V3) -> f32 { let k = match &self.env.caustic { Some(k) => k, None => return 1.0 }; let q = p - self.cd * (p.y / self.cd.y); let n = self.cn;
         let s = |u: f32, v: f32| { let (u, v) = ((u - u.floor()) * n as f32, (v - v.floor()) * n as f32); let (i, j) = (u as usize % n, v as usize % n); let (a, b) = (u.fract(), v.fract()); let (i2, j2) = ((i + 1) % n, (j + 1) % n); let g = |i: usize, j: usize| self.cau[i * n + j]; (g(i, j) * (1.0 - a) + g(i2, j) * a) * (1.0 - b) + (g(i, j2) * (1.0 - a) + g(i2, j2) * a) * b };
         let c = s(q.x / k.size, q.z / k.size); let r = k.size * 4.37; let c2 = s((q.x * 0.819 - q.z * 0.574) / r, (q.x * 0.574 + q.z * 0.819) / r); // 目の近くでは細かい網目、遠くでは大きくゆるい斑へ移る（遠景で網目が紙の模様に見えるのを防ぐ）
         let d = ((p.x * p.x + p.z * p.z) as f32).sqrt(); let t = ((d - 26.0) / 150.0).clamp(0.0, 1.0); let t = t * t * (3.0 - 2.0 * t);
@@ -196,7 +202,7 @@ fn main() {
     let geoms: Vec<Geom> = if files.len() > 64 { files.par_iter().map(|f| Geom::load(f)).collect() } else { files.iter().map(|f| Geom::load(f)).collect() };
     let np: usize = geoms.iter().map(|g| g.idx.len() + g.seg.len() + if g.seg.is_empty() { g.cp.len() } else { 0 }).sum();
     eprintln!("[tsumugi] {} objects, {} instances, {:.2}M primitives, load+bvh {:.1}s", files.len(), insts.len(), np as f64 / 1e6, t0.elapsed().as_secs_f32());
-    let sc = Scene::new(geoms, insts, slots); let (cau, cn) = match &j.env.caustic { Some(k) => { let b = std::fs::read(&k.file).expect("caustic"); let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect(); let n = (v.len() as f64).sqrt() as usize; (v, n) } None => (vec![], 0) }; let cd = j.lights.iter().find(|l| l.sun > 0.0).map_or(v3(-0.5, 0.65, 0.57).norm(), |l| V3::from(l.p).norm()); let w = World { ao: j.ao, cau, cn, cd, sc, mats, lts: j.lights.iter().map(Lt::new).collect(), lts2: j.lights.iter().map(Lt::widened).collect(), env: j.env.clone(), clamp: j.clamp, depth: j.depth, mode: match j.mode.as_str() { "clay" => 1, "normal" => 2, _ => 0 } };
+    let sc = Scene::new(geoms, insts, slots); let (cau, cn) = match &j.env.caustic { Some(k) => { let b = std::fs::read(&k.file).expect("caustic"); let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect(); let n = (v.len() as f64).sqrt() as usize; (v, n) } None => (vec![], 0) }; let cd = j.lights.iter().find(|l| l.sun > 0.0).map_or(v3(-0.5, 0.65, 0.57).norm(), |l| V3::from(l.p).norm()); let (swl, sn) = match &j.env.swell { Some(k) => { let b = std::fs::read(&k.file).expect("swell"); let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect(); let n = (v.len() as f64).sqrt() as usize; (v, n) } None => (vec![], 0) }; let w = World { ao: j.ao, cau, cn, swl, sn, cd, sc, mats, lts: j.lights.iter().map(Lt::new).collect(), lts2: j.lights.iter().map(Lt::widened).collect(), env: j.env.clone(), clamp: j.clamp, depth: j.depth, mode: match j.mode.as_str() { "clay" => 1, "normal" => 2, _ => 0 } };
     let mem = std::fs::read_to_string("/proc/self/status").unwrap_or_default().lines().find(|l| l.starts_with("VmRSS")).map(|l| l.split_whitespace().nth(1).unwrap_or("0").parse::<f64>().unwrap_or(0.0) / 1048576.0).unwrap_or(0.0); eprintln!("[tsumugi] scene ready {:.1}s, resident {:.2} GB", t0.elapsed().as_secs_f32(), mem);
     if !j.rays.is_empty() { // 物差し：任意の光線の束を撃ち、当たった所（距離・位置・法線・物質・色）を返す
         let b = std::fs::read(&j.rays).expect("rays"); let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
