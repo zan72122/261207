@@ -9,4 +9,5 @@ extern "C" void zone_build(World&W){auto t0=std::chrono::steady_clock::now();aut
   if(on("hill")){buildHill(T,P,L);el("hill");}
   if(on("church")){buildChurch(T,P,L);el("church");}
   if(on("farm")){buildFarms(T,P,L);el("farms");}
-  printf(" z3 houses %d people %d trees %d props %d\n",T.houses,T.people,T.trees,T.props);}
+  printf(" z3 houses %d people %d trees %d props %d\n",T.houses,T.people,T.trees,T.props);
+  if(getenv("Z3_LAMPS")){std::map<int,int> h;for(auto&q:W.S.pts)h[int(q.r*1000)]++;for(auto&k:h)printf("   lamp r=%.3f n=%d\n",k.first*.001f,k.second);std::vector<std::pair<int,int>> o;for(size_t i=0;i<W.objLamps.size();i++)if(W.objLamps[i].size()>5)o.push_back({(int)W.objLamps[i].size(),(int)i});std::sort(o.rbegin(),o.rend());for(size_t i=0;i<o.size()&&i<12;i++)printf("   object %d lamps %d tris %zu\n",o[i].second,o[i].first,(size_t)W.objTris[o[i].second]);}}

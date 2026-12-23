@@ -72,7 +72,7 @@ void buildQuay(Town&T,Props&P,const std::vector<LRow>&L){World&W=T.W;Kit&K=W.K;B
   for(int k=0;k<74;k++){float x=r.f(-24,149),z=r.f(-176.6f,-166.6f);if(!T.freePt(x,z,.5f,false))continue;int j=r.i(16);float a=r.f()<.7f?(r.f()<.5f?PI/2:-PI/2)+r.f(-.35f,.35f):r.f(0,6.28f);vec4 ia(r.f(-.5f,.5f),r.f(-.7f,.7f),0,0);W.place(j<11?P.vil[r.i(15)]:j<13?P.kid[r.i(6)]:P.adultLantern[r.i(4)],pose({x,.05f,z},a),ia);if(j<4)W.place(P.vil[r.i(15)],pose({x+.2f,.05f,z+.8f},a+r.f(-.2f,.2f)),{ia.y,ia.x,0,0});T.people++;}
   for(int k=0;k<30;k++){float x=r.f(-24,149),z=-177.6f+r.f(-.5f,.2f);if(!T.freePt(x,z,.75f,false))continue;int o[8]={P.barrel,P.barrels,P.crates,P.sacks,P.bench,P.wood,P.buckets,P.shovel};W.place(o[r.i(8)],pose({x,.03f,z},r.f(-.3f,.3f)),{r.f(-.4f,.4f),r.f(-.4f,.4f),0,0});T.addOcc({x,z},0,.9f,.5f,6);T.props++;}
   // strings of light across the quay fronts
-  for(auto&q:L)if(q.k=="string")lightString(W,g,{q[0],q[1],q[2]},{q[3],q[4],q[5]},q[6],.8f,.05f,1.3f,4);
+  for(auto&q:L)if(q.k=="string")lightString(W,g,{q[0],q[1],q[2]},{q[3],q[4],q[5]},q[6],.8f,.05f,1.3f,7);
   // slipway east of the sea wall: timbers down the shingle with boats hauled out
   {for(int k=0;k<14;k++){float z=-186+k*1.7f,y0=T.h(155,z);if(y0<SEA-.4f)break;g.add(tm,box({155.3f,y0+.12f,z},{1.7f,.09f,.11f}));}}
   W.addStatic(g);}

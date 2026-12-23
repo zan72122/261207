@@ -49,20 +49,20 @@ lot -27.1 5.8 9.8 4 3.0 2.5 56 2 3 10 20 32 6 0 0 0 0 1 0 3 ties lintel hoist lo
 lot -33.05 7.4 9.0 2 3.0 2.6 52 1 1 4 20 33 14 .35 0 2 2 2 0 4 xgable boxes shutters eaveLights sg:10 awnG thin
 lot -40.5 6.1 9.4 3 2.9 2.6 55 5 0 5 20 30 25 0 0 0 0 1 0 5 quoins patch vine wreath oriel orS or2 orwood slide sg:4
 hall -56.3 -9.0
-lot -65.2 6.0 9.6 4 3.0 2.5 57 0 2 1 23 30 11 0 .25 1 0 1 1 6 gstone carved balcony wideBal woodBal balGar dark sg:3 awnR
+lot -65.2 6.0 9.6 4 3.0 2.5 57 0 2 1 23 30 11 0 .25 1 0 1 1 6 gstone carved balcony wideBal woodBal balGar dark sg:3 awnR slide skylight
 # ---- B2 further along
 lot -71.35 7.9 9.6 3 3.3 2.7 46 4 4 6 20 32 14 .4 0 2 0 2 1 7 dentil pediment vane awnB noband sg:6 stoop
 lot -79.4 5.6 9.0 2 2.9 2.6 52 3 1 3 20 31 11 0 0 0 0 1 1 8 boxes shutters wreath doorC sg:5
 lot -85.1 6.4 9.8 4 3.1 2.5 55 7 0 13 21 30 6 0 0 0 0 1 1 9 hoist load quoins band drainN
 inn -101.3 -9.32
 lot -108.7 6.1 9.2 3 3.0 2.5 52 1 3 10 20 34 6 .3 0 0 0 2 1 10 xgable ties lintel eaveLights
-lot -114.95 7.0 9.4 3 3.0 2.6 55 0 0 8 20 31 11 0 0 1 0 1 1 11 gwood carved balcony wideBal woodBal boxes finial awnY sg:1
+lot -114.95 7.0 9.4 3 3.0 2.6 55 0 0 8 20 31 11 0 0 1 0 1 1 11 gwood carved balcony wideBal woodBal boxes finial awnY sg:1 skylight
 lot -122.05 5.2 9.4 4 3.0 2.4 55 2 0 7 24 32 14 0 0 0 0 1 1 12 quoins blind shutters vane
 lot -130.1 7.4 9.2 3 3.0 2.6 50 6 1 14 20 33 14 .25 0 2 3 2 1 13 dentil boxes sg:11 awnR eaveLights
 lot -137.6 5.6 8.8 2 2.8 2.5 54 0 5 16 21 30 11 0 0 0 0 1 1 14 carved gwood slide wreath sg:9
-lot -143.3 7.9 9.6 4 3.1 2.5 54 5 2 2 25 31 25 0 .24 0 0 2 1 15 gplaster boxes oriel orN lowtop
+lot -143.3 7.9 9.6 4 3.1 2.5 54 5 2 2 25 31 25 0 .24 0 0 2 1 15 gplaster boxes oriel orN lowtop skylight roofladder
 lot -151.3 6.2 9.4 3 3.0 2.6 54 7 3 13 20 32 6 0 0 1 0 1 1 16 lintel doorC sg:3 awnG
-lot -157.6 6.9 10.0 3 3.2 2.7 48 0 4 15 25 32 11 0 0 0 0 1 1 17 hoist load lintel vane
+lot -157.6 6.9 10.0 3 3.2 2.7 48 0 4 15 25 32 11 0 0 0 0 1 1 17 hoist load lintel vane skylight slide
 # alley zcentre width type(0 open 1 stone arch 2 bridge room) clothes lampside
 alley 39.7 2.9 0 1
 alley 5.2 2.4 2 0
@@ -98,4 +98,4 @@ garden -58 34 5 6 .1
 garden -88 12 5 5 .3
 garden -84 -122 6 5 .3
 garden -46 48 6 5 0
-sledrun -101 -6 -92 6 -76 2 -63 6
+sledrun -88.5 -10 -80 -7 -70 1 -61.5 4
