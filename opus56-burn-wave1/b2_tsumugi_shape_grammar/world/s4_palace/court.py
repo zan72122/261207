@@ -1,4 +1,5 @@
 """4a 前庭と正門（目玉：開いた帆立貝の大門）。基壇・大階段・真珠の噴水・半円の列柱。"""
+import os
 from props import *
 Y1 = 4.5                                                                       # 基壇の天端
 def rustic(H, batter=.05):
@@ -144,11 +145,19 @@ def _(g, s):
         return g_
     P(memo('bigshell', shell), t.sub(y=.25)); B.put(PEARL, t.sub(y=1.75, z=.55).M(k=1.45), lch(.95, .035, 40) / lch(*V)); P(memo('shellseat', lambda: Geo().add(lathe(pj((2.6, 0), (2.6, .3), q((2.4, .35), (2.4, .75), 'tor'), q((2.2, .8), (1.2, 1.3), 'cove')), 72), 'pearl', V)), t.sub(z=.3))
     for sg in (-1, 1): q_ = t.sub(x=sg * 5.2, y=2.1, z=.55, yaw=-90 if sg < 0 else 90); P(volute(), q_, k=2.3, t=tint(WR, WARM)); P(statue(0), t.sub(x=sg * 7.9, z=.9), k=1.35)
+_CT = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 's5_occ.npz')); _CT = (_CT['occ'], float(_CT['x0']), float(_CT['z0']), float(_CT['cell'])); DROP = [0]      # 街の敷地の台帳（cache/s5_occ.npz の写し）：2=通り 3=家 5=目玉
+def in_city(x, z):
+    """世界座標の点が、街の通り・家・目玉の升に入るか"""
+    c, x0, z0, h = _CT; i, j = np.floor((x - x0) / h).astype(int), np.floor((z - z0) / h).astype(int); ok = (i >= 0) & (j >= 0) & (i < c.shape[0]) & (j < c.shape[1]); return ok & np.isin(c[i.clip(0, c.shape[0] - 1), j.clip(0, c.shape[1] - 1)], (2, 3, 5))
+def off_city(name, M):
+    """部品の外周（足元の広がり）まで含めて、街の升に掛からない配置だけ True"""
+    from kit import load
+    D = load(name); P_ = (D['P'] if 'P' in D else D['CP'])[:, :3]; r = np.percentile(np.hypot(P_[:, 0], P_[:, 2]), 90) * np.linalg.norm(M[:, :3, 0], axis=1); a = np.arange(8) * np.pi / 4; x, z = M[:, 0, 3], M[:, 2, 3]; return ~(in_city(x, z) | in_city(x[:, None] + r[:, None] * np.cos(a), z[:, None] + r[:, None] * np.sin(a)).any(1))
 def scat(names, X, Y, Z, s=1.0, ds=.25, t=None, sc=ORG, yaw=None):
     """点の列へ部品を乱択して置く"""
     n = len(X); j = rg.integers(0, len(names), n); M = mul(sc.M()[None], TRSn(np.c_[X, np.broadcast_to(Y, (n,)), Z], rg.uniform(0, 360, n) if yaw is None else yaw, s * rg.uniform(1 - ds, 1 + ds, n)))
     for k, nm in enumerate(names):
-        if (j == k).any(): B.put(nm, M[j == k], None if t is None else np.broadcast_to(t, (n, 3))[j == k])
+        if (j == k).any(): i = np.nonzero(j == k)[0]; f = off_city(nm, M[i]); DROP[0] += int((~f).sum()); i = i[f]; len(i) and B.put(nm, M[i], None if t is None else np.broadcast_to(t, (n, 3))[i])      # 乱数を引き終えてから外すので、ほかの配置は動かない
 def court():
     C = ORG.sub(0, 0, 43)
     G('円庭', C.sub(y=.0), R=17.4, r0=3.6, keep=lambda x, z: ~((np.abs(x) < 8.6) & (z < -2.2)) & (z > -9.6) & ~((np.abs(x) < 9.7) & (z > 9.7))); B.put(rustic(1.5), ORG.sub(0, -1.42, 53.0).M(k=(19.6, 1, 1))); B.put(memo('slab', None), ORG.sub(0, -.24, 52.6).M(k=(19.4, 1, .9)))
