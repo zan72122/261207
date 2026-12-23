@@ -1,6 +1,7 @@
 """6b 岩と礁の部品：浸食された岩柱・天然橋・段丘の礁・転石。層理（硬い層が張り出す）と割れ目を頂点で彫り、上面に砂と藻と珊瑚。"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from world.s6_sea.common import *
+import numba as nb
 from world.s6_sea.plants import mixc, balls
 def ledge(u, sd): f = u % 1; return ss(0, .20, f) * ss(1.0, .84, f) * (.45 + .55 * (.5 + .5 * np.sin(np.floor(u) * 12.9898 + sd)))
 def carve(P, I, sd, amp=1.0, T=1.7, cr2=1.):
@@ -14,8 +15,30 @@ def stack(sd, H=14., R=3.6, waist=.55, lean=.08, nu=176, nv=196):
 def arch_rock(sd, W=15., H=11., nu=310, nv=128):
     """天然橋：太さの違う両脚と、薄くなった梁"""
     t = np.linspace(0, 1, nu); th = np.pi * t; X = np.stack([-np.cos(th) * W / 2 * (1 + .10 * np.sin(th)), np.sin(th) ** .72 * H - 1.2 * np.cos(th * 2) - .2, 1.1 * np.sin(th * 1.6 + sd)], 1); X[:, 1] = np.where(t < .04, X[:, 1] - (0.04 - t) * 40, np.where(t > .96, X[:, 1] - (t - .96) * 40, X[:, 1])); R = np.interp(t, [0, .10, .30, .50, .66, .88, 1], [3.4, 2.7, 1.8, 1.25, 1.55, 2.2, 2.9]); P, I = sweep(X, circle(1.0, nv), up=(0, 0, 1), scale=np.stack([R, R * .9], 1)); m = fbm(P, 1 / 3.6, 3, sd).astype(float); N = normals(P, I).astype(float); return carve(P + N * (m * 1.1)[:, None], I, sd, .85, 1.5)
-def terrace(sd, R=9., H=3.6, steps=4, nu=224, nv=150):
-    """段丘状の礁：水平の硬い層が棚になり、棚に珊瑚と砂がたまる"""
+def weld(P, I, nu, nv, end=True):
+    """周回の網(nu×nv)の端の輪を、平均の一点へ溶接して閉じる（つぶれた三角は捨てる）"""
+    j = np.arange(nu) * nv + (nv - 1 if end else 0); P = P.copy(); P[j] = P[j].mean(0); m = np.arange(len(P)); m[j] = j[0]; I = m[I]; I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 2] != I[:, 0])]; u, I = np.unique(I, return_inverse=True); return P[u], I.reshape(-1, 3)
+@nb.njit(cache=True)
+def drop(P, I, X, Z):
+    """網の (x,z) でのいちばん高い所（当たらなければ -1e9）"""
+    H = np.full(len(X), -1e9)
+    for f in range(len(I)):
+        a, b, d = P[I[f, 0]], P[I[f, 1]], P[I[f, 2]]; e = (b[0] - a[0]) * (d[2] - a[2]) - (d[0] - a[0]) * (b[2] - a[2])
+        if abs(e) < 1e-12: continue
+        for q in range(len(X)):
+            u = ((X[q] - a[0]) * (d[2] - a[2]) - (d[0] - a[0]) * (Z[q] - a[2])) / e; v = ((b[0] - a[0]) * (Z[q] - a[2]) - (X[q] - a[0]) * (b[2] - a[2])) / e
+            if u >= 0 and v >= 0 and u + v <= 1: H[q] = max(H[q], a[1] + u * (b[1] - a[1]) + v * (d[1] - a[1]))
+    return H
+def terrace(sd, R=9., H=3.6, steps=4, nu=224, nv=150, closed=True):
+    """段丘状の礁：水平の硬い層が棚になり、棚に珊瑚と砂がたまる。最上段の棚は中心まで続け、起伏は (x,z) だけで決めて（放射状の筋を作らずに）一点へ閉じる。closed=False は覆いの席を決める元の形"""
+    if closed:
+        a = np.arange(nu) * 2 * np.pi / nu; v = np.linspace(0, 1, nv); A, V = np.meshgrid(a, v, indexing='ij'); q = np.stack([np.sin(A) * 1.6, 0 * A, np.cos(A) * 1.6], -1).reshape(-1, 3); k = (1 + .85 * fbm(q, 1.0, 4, sd)).reshape(A.shape); f = np.clip(V * steps - (steps - 1), 0, 1); rr = R * (1 - (steps - 1 + ss(.30, 1., f)) / steps * .92) - .08 * R * ss(.30, 1., f); w = ss(.34, .56, f)
+        X, I, C, top = _ter(sd, R, H, steps, nu, nv); X = X.reshape(nu, nv, 3); C = C.reshape(nu, nv, 3); qx, qz = np.sin(A) * rr * k, np.cos(A) * rr * k * .72; G = np.stack([qx, 0 * qx, qz], -1).reshape(-1, 3); g = lambda s_, o, t: fbm(G, s_, o, t + sd).astype(float).reshape(A.shape); ck = cell(G + (.25 * fbm(G, 1 / .9, 3, 3 + sd).astype(float))[:, None] * [1, 0, 1], 1 / 1.35, 21 + sd); jo = ss(.09, .0, ck[:, 1] - ck[:, 0]).reshape(A.shape); pl = ck[:, 2].reshape(A.shape)
+        ring = X[:, int(np.argmax(f[0] > .34)), 1].mean(); y = ring + .10 + .16 * g(1 / 2.6, 3, 31) + .05 * g(1 / .55, 4, 32) + .15 * (pl - .5) - .09 * jo; X = X * (1 - w[..., None]) + np.stack([qx, y, qz], -1) * w[..., None]
+        cc = lch(np.clip(.80 + .07 * g(1 / 1.1, 3, 33) + .08 * (pl - .5) - .20 * jo, .4, .93).ravel(), .046 + 0 * jo.ravel(), (330 + 75 * g(1 / 3., 3, 34)).ravel()).reshape(nu, nv, 3); s_ = lch(.90 + 0 * jo.ravel(), .045 + 0 * jo.ravel(), 52 + 0 * jo.ravel()).reshape(nu, nv, 3); m = .6 * ss(-.04, .20, g(1 / 1.7, 3, 35) + .10)[..., None]; C = C * (1 - w[..., None]) + (cc * (1 - m) + s_ * m) * w[..., None]
+        P, J = weld(np.concatenate([X.reshape(-1, 3), C.reshape(-1, 3)], 1), I, nu, nv); return P[:, :3], J, P[:, 3:], ss(.45, .8, -normals(P[:, :3], J)[:, 1].astype(float))
+    return _ter(sd, R, H, steps, nu, nv)
+def _ter(sd, R, H, steps, nu, nv):
     a = np.arange(nu) * 2 * np.pi / nu; v = np.linspace(0, 1, nv); A, V = np.meshgrid(a, v, indexing='ij'); q = np.stack([np.sin(A) * 1.6, 0 * A, np.cos(A) * 1.6], -1).reshape(-1, 3); k = (1 + .85 * fbm(q, 1.0, 4, sd)).reshape(A.shape); u = V * steps; f = u % 1; yy = H * ((np.floor(u) + ss(.0, .30, f)) / steps) ** .9 - .7 * (1 - ss(0, .08, V)); rr = R * (1 - (np.floor(u) + ss(.30, 1.0, f)) / steps * .92); rr = rr + .16 * R / steps * np.sin(np.pi * np.clip(f / .30, 0, 1)) ; X = np.stack([np.sin(A) * rr * k, np.where(V > .999, H, yy), np.cos(A) * rr * k * .72], -1).reshape(-1, 3); return carve(X, tri_grid(nu, nv, True)[:, ::-1], sd, .42, .9)
 def cube_dirs(n):
     """立方体の面から作る球の格子：極が無いので、上面に放射状の筋が出ない。戻り値 (方向, 三角)"""
@@ -29,6 +52,17 @@ def chunk(sd, size, n=66, sides=7, chips=3, T=.30, out=.16, bev=26.):
     up = ss(.25, .6, P[:, 1]); g = cell(P * [1, .4, 1], 2.1, sd + 20); P[:, 1] += up * (.10 * fbm(P * [1, 0, 1], 2.4, 4, sd + 21).astype(float) + .16 * (g[:, 2] - .6) - .07 * ss(.10, .0, g[:, 1] - g[:, 0]))      # 上面は小さな割れ板が不揃いに並ぶ
     P = P * np.asarray(size, float); s_ = float(np.cbrt(np.prod(size))); Q, I, C, top = carve(P / s_, I, sd, .085, .26, cr2=.6); L = np.array([.90, .85, .93, .87, .91, .83, .92])[k % 7]; C = mixc(C * 1.12, lch(L, .030, 50 + 0 * L), .70 - .28 * top); return Q * s_, I, C, top                  # 地は淡い貝クリーム。色は置く場所の地層の札を掛けて決める
 def shelves(): return [('棚0', chunk(3, (1.15, .40, .78))), ('棚1', chunk(8, (1.10, .38, .74), sides=6, chips=4, T=.42)), ('棚2', chunk(13, (1.0, .52, .80), sides=8)), ('角0', chunk(21, (.80, .72, .74), sides=5, chips=2, T=.5, out=.09)), ('角1', chunk(27, (.95, .62, .70), sides=6, T=.36, out=.12)), ('控0', chunk(33, (.62, 1.30, .70), sides=6, chips=1, T=.34, out=.20)), ('控1', chunk(38, (.76, 1.10, .66), chips=2, T=.24, out=.17))]
+PW, PH = 1.3, 1.0
+def panel(sd, nu=100):
+    """壁に埋める岩板：幅 2.6m・高さ 2m の崖の一切れ。厚さのまちまちな層が水平の段になり、縦の割れ目が層ごとに食い違う。周りは不規則に壁の中へ沈む。+z が壁の外。面は後で壁の傾きに合わせて剪断する"""
+    rg = np.random.default_rng(3300 + sd); s = np.linspace(-PW, PW, nu); e = [-PH]
+    while e[-1] < PH: e.append(e[-1] + float(np.clip(rg.lognormal(-1.55, .55), .09, .46)))
+    e = np.array(e); e = -PH + (e + PH) * 2 * PH / (e[-1] + PH); Y, D, K, J = [], [], [], []
+    for i in range(len(e) - 1):
+        T = e[i + 1] - e[i]; cut = np.cumsum(np.r_[-PW - rg.uniform(0, .9), np.clip(rg.lognormal(-.45, .65, 14), .16, 1.9)]); inc = rg.normal(0, .55, 15); lay = rg.uniform(-.15, .17); dep = rg.normal(0, .07, 40) - .20 * (rg.random(40) < .16); tl = rg.normal(0, .16, 40); wv = .07 * fbm(np.stack([s, 0 * s + i * 9., 0 * s], 1), 1 / .55, 4, sd).astype(float); lo_ = .05 * fbm(np.stack([s, 0 * s + i * 5., 0 * s], 1), 1 / .7, 4, sd + 71).astype(float)      # 割れ目は傾き、幅はまちまち、塊の面も少し振れ、所々は抜け落ちる
+        for t in np.r_[0., .07, np.linspace(0, 1, int(np.clip(T / .06, 3, 8)))[1:-1], .93, 1.]: ct = cut + inc * (t - .5) * T; bl = np.searchsorted(ct, s); dj = np.abs(s[:, None] - ct).min(1); jo = np.exp(-(dj / .024) ** 2); pu = lay + dep[bl] + tl[bl] * (s - ct[np.clip(bl, 0, 14)]); Y.append(np.full(nu, e[i] + T * t) + .06 * fbm(np.stack([s, 0 * s, 0 * s], 1), 1 / 1.1, 3, sd + 70).astype(float) + lo_ * min(t, 1 - t) * 2 * .8); D.append(pu + wv - .11 * jo + .48 * (e[i] + T * t - (e[i] + e[i + 1]) / 2) - (.030 if t in (0., 1.) else 0.)); K.append(np.full(nu, i)); J.append(jo)
+    Y, D, K, J = (np.array(q).T for q in (Y, D, K, J)); n = Y.shape[1]; S_ = np.repeat(s[:, None], n, 1); G = np.stack([S_, Y, 0 * Y], -1).reshape(-1, 3); r = ((np.abs(S_) / PW) ** 2.6 + (np.abs(Y) / PH) ** 2.6) ** (1 / 2.6) + .20 * fbm(G, 1 / .6, 4, sd + 5).astype(float).reshape(Y.shape); D = D - .85 * ss(.70, 1.0, r) + .045 * fbm(G, 1 / .22, 4, sd + 6).astype(float).reshape(Y.shape); P = np.stack([S_, Y, D], -1).reshape(-1, 3); I = tri_grid(nu, n); f = P[I[:, 0]]; I = I if np.cross(P[I[:, 1]] - f, P[I[:, 2]] - f)[:, 2].sum() > 0 else I[:, ::-1]
+    Q, I, C, top = carve(P / .8, I, sd, .030, .26, cr2=.5); L = np.array([.92, .83, .90, .79, .93, .86, .81])[K.ravel() % 7]; C = mixc(C * 1.10, lch(L, .032 + 0 * L, 50 + 0 * L), .72 - .34 * top); return Q * .8, I, C * (1 - .42 * np.clip(J.ravel(), 0, 1))[:, None], top
 def boulder(sd, R=1.0, nu=120, nv=70):
     U = np.arange(nu) / nu; V = np.linspace(0, 1, nv); U, V = np.meshgrid(U, V, indexing='ij'); D = np.stack([np.sin(np.pi * V) * np.sin(2 * np.pi * U), np.cos(np.pi * V), np.sin(np.pi * V) * np.cos(2 * np.pi * U)], -1).reshape(-1, 3); c = cell(D * 1.0, .95, sd); k = 1 + .55 * fbm(D, 1.1, 3, sd).astype(float) - .30 * ss(.5, .0, c[:, 1] - c[:, 0]) * 0 - .22 * c[:, 0]; P = D * [1.15, .72, .95] * (k * R)[:, None]; return carve(P, tri_grid(nu, nv, True), sd, .16 * R, .5 * R)
 def coral_parts(b):
@@ -55,11 +89,14 @@ ROCKS = {}
 def rock_parts(b):
     """岩の部品と、その上面に生える覆いの表（局所座標）を作る"""
     ROCKS.clear()                                                                         # 種が len(ROCKS) に依るので、同じ計算の中で二度呼ばれても同じ覆いになるように
-    b.mat('s6_rock', **dict(MATS['rock'], rough=.72, sheen=[.05, .04, .05])); L = [('岩柱0', stack(3)), ('岩柱1', stack(7, 18., 3.4, .50, .10)), ('岩柱2', stack(12, 10., 4.4, .66, .04)), ('天然橋0', arch_rock(5)), ('天然橋1', arch_rock(9, 10., 8.5, 260, 116)), ('段礁0', terrace(4)), ('段礁1', terrace(8, 7., 2.8, 3, 200, 126)), ('段礁2', terrace(15, 5.2, 4.4, 5, 180, 160)), ('転石0', boulder(2)), ('転石1', boulder(6)), ('転石2', boulder(11)), *shelves()]; rg = np.random.default_rng(70); n = {'岩': 150, '天': 210, '段': 300, '転': 9, '棚': 26, '角': 20, '控': 30}
+    b.mat('s6_rock', **dict(MATS['rock'], rough=.72, sheen=[.05, .04, .05])); L = [('岩柱0', stack(3)), ('岩柱1', stack(7, 18., 3.4, .50, .10)), ('岩柱2', stack(12, 10., 4.4, .66, .04)), ('天然橋0', arch_rock(5)), ('天然橋1', arch_rock(9, 10., 8.5, 260, 116)), ('段礁0', terrace(4, closed=False)), ('段礁1', terrace(8, 7., 2.8, 3, 200, 126, False)), ('段礁2', terrace(15, 5.2, 4.4, 5, 180, 160, False)), ('転石0', boulder(2)), ('転石1', boulder(6)), ('転石2', boulder(11)), *shelves()]; rg = np.random.default_rng(70); n = {'岩': 150, '天': 210, '段': 300, '転': 9, '棚': 26, '角': 20, '控': 30}
     for nm, (P, I, C, top) in L:
-        f = 's6_rk_' + {'岩柱': 'st', '天然橋': 'ar', '段礁': 'te', '転石': 'bo', '棚': 'sh', '角': 'an', '控': 'ri'}[nm[:-1]] + nm[-1]; b.part(nm, Geo().add((P, I), 's6_rock', C).save(f, smooth=True)); y0 = P[:, 1].min(); w = top * (P[:, 1] > (.9 if nm[0] not in '転棚角控' else -.1)) + .10 * (normals(P, I)[:, 1] > .05) * (P[:, 1] > (.9 if nm[0] not in '棚角控' else .0)); p, N, _ = on_mesh(P, I, n[nm[0]], 5 + len(ROCKS), w + 1e-9); N = N * np.sign((N * normals(P, I)[I[:, 0]][_]).sum(1, keepdims=True)); keep = np.ones(len(p), bool); r0 = .62 if nm[0] not in '転棚角控' else .45 if nm[0] == '転' else .20
+        f = 's6_rk_' + {'岩柱': 'st', '天然橋': 'ar', '段礁': 'te', '転石': 'bo', '棚': 'sh', '角': 'an', '控': 'ri'}[nm[:-1]] + nm[-1]; G = (P, I, C) if nm[0] != '段' else terrace(*{'0': (4,), '1': (8, 7., 2.8, 3, 200, 126), '2': (15, 5.2, 4.4, 5, 180, 160)}[nm[-1]])[:3]; b.part(nm, Geo().add(G[:2], 's6_rock', G[2]).save(f, smooth=True));      # 段の礁は天面を閉じた形を保存し、覆いの席は元の形で選んでから載せ直す
+        y0 = P[:, 1].min(); w = top * (P[:, 1] > (.9 if nm[0] not in '転棚角控' else -.1)) + .10 * (normals(P, I)[:, 1] > .05) * (P[:, 1] > (.9 if nm[0] not in '棚角控' else .0)); p, N, _ = on_mesh(P, I, n[nm[0]], 5 + len(ROCKS), w + 1e-9); N = N * np.sign((N * normals(P, I)[I[:, 0]][_]).sum(1, keepdims=True)); keep = np.ones(len(p), bool); r0 = .62 if nm[0] not in '転棚角控' else .45 if nm[0] == '転' else .20
         for i in range(1, len(p)): keep[i] = (np.linalg.norm(p[:i][keep[:i]] - p[i], axis=1) > r0 * rg.uniform(.6, 1.6)).all()
-        p, N = p[keep], N[keep]; q = rg.choice(len(COVER), len(p), p=np.array([c[2] for c in COVER]) / sum(c[2] for c in COVER)); s = np.array([COVER[k][1] for k in q]) * np.exp(rg.normal(0, .28, len(p))) * (1.25 if nm[0] not in '転棚角控' else .5); ROCKS[nm] = (TRSn(p - N * .04, rg.uniform(0, 360, len(p)), s, norm(N * .55 + [0, .6, 0])), q)
+        p, N = p[keep], N[keep]
+        if nm[0] == '段': h0, h1 = drop(P, I, p[:, 0].copy(), p[:, 2].copy()), drop(G[0], G[1], p[:, 0].copy(), p[:, 2].copy()); p[:, 1] += np.where((h0 > -1e8) & (h1 > -1e8) & (np.abs(p[:, 1] - h0) < .05) & (np.abs(h1 - h0) < .8), h1 - h0, 0)
+        q = rg.choice(len(COVER), len(p), p=np.array([c[2] for c in COVER]) / sum(c[2] for c in COVER)); s = np.array([COVER[k][1] for k in q]) * np.exp(rg.normal(0, .28, len(p))) * (1.25 if nm[0] not in '転棚角控' else .5); ROCKS[nm] = (TRSn(p - N * .04, rg.uniform(0, 360, len(p)), s, norm(N * .55 + [0, .6, 0])), q)
 def put_rock(b, rg, nm, x, z, s=1., yaw=0., sink=.3, dy=0., cover=1.0):
     """岩を据え、その上の覆いも一緒に置く"""
     M = TRS([x, float(stick(x, z)) - sink * s + dy, z], yaw, s); M = settle(b.parts[nm][0]['file'], M) if dy == 0 else M; t = np.exp(rg.normal(0, .05, 3)) * rg.uniform(.94, 1.05); b.put(nm, M, t); L, q = ROCKS[nm]; A = mul(M[None], L); k = rg.random(len(q)) < cover; A[:, :, :3] /= s ** .5

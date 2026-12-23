@@ -267,7 +267,7 @@ def features():
     for i, s in enumerate(along(X, 3.45)):
         z = s.o[2]
         if z < -51 or z > -26.0 or min(abs(z + 23.6), abs(z + 38.4)) < .95: continue
-        y = float(fh(s.o[0], z)); yaw = np.degrees(np.arctan2(s.R[0, 2], s.R[2, 2])) + rg.normal(0, 2.5); k = [0, 1, 2, 0, 1, 2, 1][n % 7]; b.put(f'arch{k}', TRS([s.o[0], y - .04, z], yaw + 180 * (n % 2), (1.02, rg.uniform(.94, 1.04), 1.1))); n += 1; d = rot([0, 1, 0], yaw) @ np.array([1.53, 0, 0])
+        y = float(fh(s.o[0], z)); yaw = np.degrees(np.arctan2(s.R[0, 2], s.R[2, 2])) + rg.normal(0, 2.5); k = [0, 1, 2, 0, 1, 2, 1][n % 7]; b.put(f'arch{k}', TRS([s.o[0], y - .04, z], yaw + 180 * (n % 2), 1.02 * rg.uniform(.96, 1.05))); n += 1; d = rot([0, 1, 0], yaw) @ np.array([1.53, 0, 0])
         for q in (-1, 1): p = s.o + q * d; KEEPOUT.append(((p[0] - float(px(p[2])), p[2]), .50)); put(['aneA', 'aneC', 'aneB', 'aneD'][(n + q) % 4], p[0] + .34 * q, p[2] + .25, .75); put(['daiA', 'daiB'][n % 2], p[0] + .1, p[2] - .42, .8)
         if n in (1, 5): mark('3b' if n == 1 else '3d', '中物', '珊瑚を仕立てたアーチの並木道', (s.o[0], y + 1.6, z))
     for k, P_, sp in ((0, ways()[1][1], .74), (1, ways()[8][1], .78), (3, np.array([(44.4, 17), (44.4, -50)]), .82)):   # 踏み石

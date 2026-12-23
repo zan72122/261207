@@ -9,6 +9,22 @@ def crownshell(i):
     """冠の貝：縁が反り返る大きな帆立（要が原点、+y へ、内側が中心）"""
     def mk(): F = petal(1.0, [15, 13][i], 241, 70, dome=.30, rib=.042, th=.035, flare=[.42, .30][i], wavy=.05, span=118); g = Geo().add((F[0], F[1]), 'nacre', shellcol(F, *[((.62, .165, 10), (.90, .075, 38), 1.7), ((.72, .13, 12), (.93, .045, 62), 1.3)][i])); n = 241; e = F[0][:n * 70].reshape(n, 70, 3)[:, -1]; g.add(ow(tube(e, .016, 8, mode='pt')), 'gold'); return g
     return memo(f'crown{i}', mk)
+SK = roofprof('skirt', 11.4, 1.30)[-1]      # 腰屋根の上端の (半径, 高さ)
+def gallery6(s, R, Ri):
+    """腰屋根の上端 R から胴 Ri までの回廊（y=0 が屋根の上端）：床の下地・二列の敷石・縁の笠石と金の線・貝の透かし手すり・鉢植え。乱数は使わず、ほかの配置に触れない"""
+    import props
+    def fl():
+        o = R + .24; p = pj((R - .2, -.34), (o - .04, -.30), (o, -.26), (o, -.06), q((o, -.04), (o, .12), 'tor', 6), (o - .04, .16), (R - .54, .16), (R - .58, .12), (R - .58, -.05), (Ri - .5, -.01)); X, I = lathe(p, seg(R, .16)); g = Geo().add((X, I), 'pearl', tone(X, WARM, .015, .006, 5, .35, 3)); T = np.linspace(0, 2 * np.pi, 241); return g.add(ow(tube(np.stack([np.sin(T) * (o + .02), 0 * T + .04, np.cos(T) * (o + .02)], 1), .035, 8, mode='up')), 'gold')
+    P(memo('gal6_floor', fl), s); w = (R - .60 - Ri - .02) / 2
+    for j in range(2):
+        rm = Ri + .02 + w * (j + .5); n = 48
+        def st(): X, I = box(2 * np.pi * rm / n - .025, .06, w - .025, .012); X = X * [1, 1, 1]; X[:, 0] *= 1 + X[:, 2] / rm; return Geo().add((X, I), 'tile', V)
+        S_ = s.sub(y=-.03).polar(n, r=rm, a0=(j % 2) * 180 / n)
+        for c in range(2): PV(memo(f'gal6_st{j}', st), S_[c::2], t=lch(*((.875, .045, 18), (.865, .040, 205))[(c + j) % 2]) / lch(*V))
+    r = R - .20; m = int(round(2 * np.pi * r / 1.6)); k = 2 * r * np.tan(np.pi / m) / 1.6; B.put(rail_module('shell'), np.stack([q_.sub().M(size=None, k=(k, 1, 1)) for q_ in s.sub(y=.16).polar(m, r=r)]))
+    for i, q_ in enumerate(s.sub(y=.02).polar(12, r=Ri + .72, a0=15)):      # 窓と窓の間の付け柱の前に
+        if i % 2 == 0: P(props.urn(i // 2 % 3), q_, k=.62); P(props.coral(i // 2 % 7), q_.sub(y=.55), k=.55)
+        else: P(props.shellet(i // 2 % 5), q_.sub(z=-.1, yaw=40 * i), k=1.2); P(props.grass(i // 2 % 4), q_.sub(x=.35, z=-.25), k=.55)
 G.rules.pop('主塔', None)
 @G.rule('主塔')
 def _(g, s):
@@ -28,7 +44,7 @@ def _(g, s):
     y += yy - .4
     # 肆：胴の細る段、オウムガイの控え
     R3 = 7.2; P(ring('plinth', R3), s.sub(y=y)); g('窓の段', s.sub(y=y, h=10.4), R=R3, N=12, col=WP)
-    P(disc(round(r + .12, 2)), s.sub(y=y + .33))      # 腰屋根の上端まで床で塞ぐ
+    gallery6(s.sub(y=y + .4 + SK[1]), SK[0], R3)      # 腰屋根の上端と胴の間を回廊の床と手すりで塞ぐ
     for q_ in s.sub(y=y).polar(6, r=R3, a0=0): e = q_.sub(y=3.1, z=1.75); B.put(volute(), np.c_[e.R @ rot([1, 0, 0], 90) * 2.9, e.o], tint(WR, WARM))
     y += 10.4; g('帯', s.sub(y=y - .8), R=R3, p=.72, k=1.05); g('露台', s.sub(y=y), R=R3, crest='shell'); P(disc(R3), s.sub(y=y + 1.66)); y += 1.68
     for q_ in s.sub(y=y).polar(8, r=R3 - .2, a0=22.5): g('小塔', q_, r=.62, h=2.7, rcol=c['r1'], roof='spire', col=WC, fin=0)

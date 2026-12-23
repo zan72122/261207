@@ -44,9 +44,10 @@ def maze(P, I, w, it=26, seed=0):
         u = np.tanh(9 * (b - a)).astype(np.float32)
     for _ in range(2): u = A @ u
     return u
-def nubs(P0, N0, L, r, n=5, seg=3, lean=None, tip=1.0):
-    """たくさんの丸い小突起を一度に：根 P0、向き N0、長さ L、太さ r。戻り値 (P,I,先への割合, 番号)"""
-    m = len(P0); L, r = np.broadcast_to(L, (m,)), np.broadcast_to(r, (m,)); a = np.where(np.abs(N0[:, :1]) < .8, [[1., 0, 0]], [[0, 0, 1.]]); S = norm(np.cross(N0, a)); T = np.cross(N0, S); th = np.arange(n) * 2 * np.pi / n; k = np.linspace(0, 1, seg + 1); prof = np.where(k < .62, 1.0 + (tip - 1) * k / .62, tip * np.sqrt(np.maximum(1 - ((k - .62) / .38) ** 2, 0))); prof[-1] = .0
+DOME, DOME3 = (0, .62, .82, .94, 1), (0, .66, .88, 1)       # 先を丸く刻む輪の位置
+def nubs(P0, N0, L, r, n=5, seg=3, lean=None, tip=1.0, ks=None):
+    """たくさんの丸い小突起を一度に：根 P0、向き N0、長さ L、太さ r。戻り値 (P,I,先への割合, 番号)。n=周の分割、ks=輪の位置 0..1（省くと等間隔 seg 段）。歩く道から 3m で見える太さ 2cm 以上の物は n=14 と DOME にする"""
+    m = len(P0); L, r = np.broadcast_to(L, (m,)), np.broadcast_to(r, (m,)); a = np.where(np.abs(N0[:, :1]) < .8, [[1., 0, 0]], [[0, 0, 1.]]); S = norm(np.cross(N0, a)); T = np.cross(N0, S); th = np.arange(n) * 2 * np.pi / n; k = np.linspace(0, 1, seg + 1) if ks is None else np.asarray(ks, float); seg = len(k) - 1; prof = np.where(k < .62, 1.0 + (tip - 1) * k / .62, tip * np.sqrt(np.maximum(1 - ((k - .62) / .38) ** 2, 0))); prof[-1] = .0
     C = P0[:, None] + N0[:, None] * (k[None, :, None] * L[:, None, None]) + (0 if lean is None else lean[:, None] * (k[None, :, None] ** 2 * L[:, None, None])); ring = S[:, None, :] * np.cos(th)[None, :, None] + T[:, None, :] * np.sin(th)[None, :, None]; V = (C[:, :-1, None] + ring[:, None] * (prof[:-1][None, :, None, None] * r[:, None, None, None])).reshape(m, -1, 3); V = np.concatenate([V, C[:, -1:]], 1); w = V.shape[1]; i = np.arange(n); j = (i + 1) % n; F = [np.concatenate([np.stack([q * n + i, q * n + j, (q + 1) * n + j], 1), np.stack([q * n + i, (q + 1) * n + j, (q + 1) * n + i], 1)]) for q in range(seg - 1)] + [np.stack([(seg - 1) * n + i, (seg - 1) * n + j, 0 * i + seg * n], 1)]; F = np.concatenate(F)[:, [0, 2, 1]]
     F = F[:, [0, 2, 1]]; t = np.r_[np.repeat(k[:-1], n), 1.0]; return V.reshape(-1, 3), (F[None] + np.arange(m)[:, None, None] * w).reshape(-1, 3), np.tile(t, m), np.repeat(np.arange(m), w)
 # ---------------------------------------------------------------- 1 鹿角珊瑚
@@ -66,7 +67,7 @@ def fingers(name, R=.42, n=60, L=(.16, .34), r=(.030, .042), h=.009, club=1.0, c
         return out('s3_' + name, P, I, blend(col[0], col[1], t, -.16 * (1 - ss(.35, .75, q)) + .02 * fbm(P, 7, 3, 1), 10 * fbm(P, 2.5, 2, 9)))
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 4 卓状珊瑚
-def table(name, R=.9, H=.42, nub=1100, nu=150, nv=34, col=((.70, .11, 295), (.93, .05, 250)), tiers=1, n=5):
+def table(name, R=.9, H=.42, nub=1100, nu=150, nv=34, col=((.70, .11, 295), (.93, .05, 250)), tiers=1, n=7):
     def f(rg):
         g = Geo()
         for q in range(tiers):
@@ -75,7 +76,7 @@ def table(name, R=.9, H=.42, nub=1100, nu=150, nv=34, col=((.70, .11, 295), (.93
             def surf_(U, V):
                 a = 2 * np.pi * U; k = V * 2; up = top(a, np.clip(k, 0, 1)); v = np.clip(2 - k, 0, 1); lo = top(a, v); th = .030 * R + .02 * R * (1 - v); fl = Hq * (1 - v) ** 5.0; lo = lo - np.stack([0 * a, th * np.sqrt(np.clip(1 - v ** 8, 0, 1)) + fl * 1.25 + .012 * R * np.abs(np.sin(9 * a)) * v * (1 - v) * 4, 0 * a], -1); core = np.maximum(0, .13 * R - np.hypot(lo[..., 0] - off[0], lo[..., 2] - off[2])) * (1 - v) ** .5; d = np.stack([np.sin(a), 0 * a, np.cos(a)], -1); return np.where((k > 1)[..., None], lo + d * core[..., None], up)
             P, I = surf(surf_, nu, nv * 2, cu=True); vv = np.tile(np.linspace(0, 2, nv * 2), nu); e = np.where(vv < 1, vv, 2 - vv); g.add((P, I), 'coral', blend(col[0], col[1], .85 * ss(.80, 1, e), np.where(vv > 1, -.13, -.05) + .02 * fbm(P, 5, 3, 1), 8 * fbm(P, 2, 2, 2)))
-            m = nub if q == 0 else nub // 2; k = np.arange(m) + .5; v = np.sqrt(k / m) * .99; a = 2.399963 * np.arange(m) + rg.normal(0, .06, m); B = top(a, v) - [0, .004, 0]; D = norm(np.stack([np.sin(a) * v ** 2 * .9, 1 + 0 * a, np.cos(a) * v ** 2 * .9], 1) + rg.normal(0, .13, (m, 3))); sp = R * np.sqrt(np.pi / m); V, F, t, i = nubs(B, D, sp * rg.uniform(.9, 1.7, m) * (1 + .5 * v), sp * rg.uniform(.26, .36, m), n, 3); g.add((V, F), 'coral', blend(col[0], col[1], .10 + .75 * t ** 1.3 + .25 * v[i] ** 6, .03 * fbm(V, 4, 3, 1), 8 * fbm(V, 2, 2, 2)))
+            m = nub if q == 0 else nub // 2; k = np.arange(m) + .5; v = np.sqrt(k / m) * .99; a = 2.399963 * np.arange(m) + rg.normal(0, .06, m); B = top(a, v) - [0, .004, 0]; D = norm(np.stack([np.sin(a) * v ** 2 * .9, 1 + 0 * a, np.cos(a) * v ** 2 * .9], 1) + rg.normal(0, .13, (m, 3))); sp = R * np.sqrt(np.pi / m); V, F, t, i = nubs(B, D, sp * rg.uniform(.9, 1.7, m) * (1 + .5 * v), sp * rg.uniform(.26, .36, m), n, ks=DOME3); g.add((V, F), 'coral', blend(col[0], col[1], .10 + .75 * t ** 1.3 + .25 * v[i] ** 6, .03 * fbm(V, 4, 3, 1), 8 * fbm(V, 2, 2, 2)))
         return g.save('s3_' + name, smooth=True)
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 5 脳珊瑚
@@ -121,7 +122,7 @@ def parasol(name, n=3, R=.30, H=.42, nu=110, nv=30, pol=420, col=((.80, .09, 85)
             def fp(U, V):
                 a = 2 * np.pi * U; q = V; stalk = q < .36; k1 = np.clip(q / .36, 0, 1); k2 = np.clip((q - .36) / .30, 0, 1); k3 = np.clip((q - .66) / .34, 0, 1); rs = Rr * (.34 - .10 * np.sin(k1 * np.pi) + .0 * a); ys = Hh * .70 * k1; ru = 1 + ruff * np.sin(m * a + s) + .4 * ruff * np.sin(2 * m * a + 2.2 * s); ro = Rr * (.34 + .66 * k2 ** .8 * ru); yo = Hh * (.70 + .22 * k2 ** 1.6) + .09 * Rr * np.sin(m * a + s + 1.2) * k2 ** 2; ri = ro * (1 - k3); yi = Hh * (.92 + .13 * np.sin(k3 * np.pi / 2)) + .09 * Rr * np.sin(m * a + s + 1.2) * (1 - k3) ** 2 + .05 * Rr * np.sin(np.pi * np.clip(k3 * 6, 0, 1)); r = np.where(stalk, rs, np.where(q < .66, ro, ri)); y = np.where(stalk, ys, np.where(q < .66, yo, yi)); return np.stack([np.sin(a) * r, y - .05 * (q < .02), np.cos(a) * r], -1) + o + lean * (y / Hh)[..., None]
             P, I = surf(fp, nu, nv * 2, cu=True); v = np.tile(np.linspace(0, 1, nv * 2), nu); I = I[:, ::-1]; g.add((P, I), 'soft', blend(col[0], col[1], np.exp(-((v - .68) / .10) ** 2) * .9, np.where(v < .62, -.07, -.03) + .02 * fbm(P, 9, 3, 1)))
-            q = np.sqrt((np.arange(int(pol * k)) + .5) / int(pol * k)); an = 2.399963 * np.arange(len(q)); B = fp(an / (2 * np.pi) % 1, .66 + .34 * (1 - q * .96)); D = norm(np.stack([np.sin(an) * q * .5, 1 + 0 * an, np.cos(an) * q * .5], 1)); V, F, t, j = nubs(B, D, .030 * rg.uniform(.7, 1.2, len(q)) * k, .0062 * k, 5, 3, tip=1.7); g.add((V, F), 'soft', blend(col[0], (.95, .035, col[1][2]), .3 + .7 * t))
+            q = np.sqrt((np.arange(int(pol * k)) + .5) / int(pol * k)); an = 2.399963 * np.arange(len(q)); B = fp(an / (2 * np.pi) % 1, .66 + .34 * (1 - q * .96)); D = norm(np.stack([np.sin(an) * q * .5, 1 + 0 * an, np.cos(an) * q * .5], 1)); V, F, t, j = nubs(B, D, .030 * rg.uniform(.7, 1.2, len(q)) * k, .0062 * k, 7, ks=DOME3, tip=1.7); g.add((V, F), 'soft', blend(col[0], (.95, .035, col[1][2]), .3 + .7 * t))
         return g.save('s3_' + name, smooth=True)
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 10 磯巾着（花）
@@ -179,20 +180,20 @@ def bubbles(name, R=.24, r=.036, n=130, col=((.80, .07, 175), (.93, .035, 160)))
     def f(rg): k = np.arange(n) + .5; ph = np.arccos(1 - k / n * .98); th = np.pi * (1 + 5 ** .5) * k; D = np.stack([np.cos(th) * np.sin(ph), np.cos(ph), np.sin(th) * np.sin(ph)], 1); rr = r * rg.uniform(.72, 1.18, n); Q = D * [R, R * .62, R] * (1 + .10 * fbm(D, 1.5, 2, 1))[:, None]; spheres('s3_' + name, Q, rr, C=blend(col[0], col[1], .5 + .5 * D[:, 1], 0, 14 * fbm(D, 2, 2, 7))); P, I = ico(3); return [dict(file='s3_' + name, mat='s3_dew'), out('s3_' + name + 'k', P * [R, R * .62, R], I, col[0])]
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 17 仕立て珊瑚（丸刈りの木・生垣）
-def topiary(name, balls=((1.15, .36),), trunk=.045, m=1500, col=((.66, .14, 5), (.93, .05, 40)), bark=(.80, .06, 40), n=5):
+def topiary(name, balls=((1.15, .36),), trunk=.045, m=1500, col=((.66, .14, 5), (.93, .05, 40)), bark=(.80, .06, 40), n=8):
     def f(rg):
         g = Geo(); H = balls[0][0]; t = np.linspace(0, 1, 40)
         for s in (0, 180): a = np.radians(s) + t * 7.5; X = np.stack([np.sin(a) * trunk * .75, -.08 + t * (H + .08), np.cos(a) * trunk * .75], 1); P, I = tube(X, trunk * (1.05 - .45 * t + .8 * np.exp(-t * 9)), 12); g.add((P, I), 'coral', tone(P, bark, .03, .01, 6, 6))
         for y, R in balls:
-            P, I = ico(4); g.add((P * R * .88 + [0, y, 0], I), 'coral', blend(col[0], col[1], 0 * P[:, 0], -.14)); k = int(m * (R / balls[0][1]) ** 2); j = np.arange(k) + .5; ph = np.arccos(1 - 2 * j / k); th = np.pi * (1 + 5 ** .5) * j; D = np.stack([np.cos(th) * np.sin(ph), np.cos(ph), np.sin(th) * np.sin(ph)], 1); D2 = norm(D + rg.normal(0, .10, D.shape)); sp = R * np.sqrt(4 * np.pi / k); V, F, q, i = nubs(D * R * .84 + [0, y, 0], D2, R * .16 * rg.uniform(.85, 1.25, k) + sp * .3, sp * rg.uniform(.30, .40, k), n, 3); g.add((V, F), 'coral', blend(col[0], col[1], q ** 1.4, -.05 * (1 - q) + .05 * D[i, 1] + .03 * fbm(V, 4, 3, 1), 8 * fbm(V, 2, 2, 2)))
+            P, I = ico(4); g.add((P * R * .88 + [0, y, 0], I), 'coral', blend(col[0], col[1], 0 * P[:, 0], -.14)); k = int(m * (R / balls[0][1]) ** 2); j = np.arange(k) + .5; ph = np.arccos(1 - 2 * j / k); th = np.pi * (1 + 5 ** .5) * j; D = np.stack([np.cos(th) * np.sin(ph), np.cos(ph), np.sin(th) * np.sin(ph)], 1); D2 = norm(D + rg.normal(0, .10, D.shape)); sp = R * np.sqrt(4 * np.pi / k); V, F, q, i = nubs(D * R * .84 + [0, y, 0], D2, R * .16 * rg.uniform(.85, 1.25, k) + sp * .3, sp * rg.uniform(.30, .40, k), n, ks=DOME3); g.add((V, F), 'coral', blend(col[0], col[1], q ** 1.4, -.05 * (1 - q) + .05 * D[i, 1] + .03 * fbm(V, 4, 3, 1), 8 * fbm(V, 2, 2, 2)))
         return g.save('s3_' + name, smooth=True)
     return reg(name, f, col[0])
-def hedge(name, L=.62, W=.30, H=.34, m=900, col=((.62, .11, 165), (.90, .07, 140)), n=5):
+def hedge(name, L=.62, W=.30, H=.34, m=900, col=((.62, .11, 165), (.90, .07, 140)), n=7):
     def f(rg):
         P, I = ico(5); q = lambda v, e: np.sign(v) * np.abs(v) ** e; Q = np.stack([q(P[:, 0], .30) * L / 2, q(P[:, 1], .45) * H / 2 + H / 2 - .03, q(P[:, 2], .50) * W / 2], 1); N = normals(Q, I); g = Geo().add((Q - N * .012, I), 'coral', blend(col[0], col[1], 0 * P[:, 0], -.12)); k = Q[I][..., 1].mean(1) > .0; X, Nf, f_ = on_mesh(Q, I[k], m * 4, 1); o = rg.permutation(len(X)); X, Nf = X[o], Nf[o]; T = cKDTree(X); sp = .031; keep = np.ones(len(X), bool)
         for i, nb_ in enumerate(T.query_ball_point(X, sp)):
             if keep[i]: keep[[j for j in nb_ if j > i]] = False
-        X, Nf = X[keep], Nf[keep]; V, F, t, _ = nubs(X - Nf * .014, norm(Nf + rg.normal(0, .14, Nf.shape)), rg.uniform(.034, .052, len(X)), .0125 * rg.uniform(.85, 1.15, len(X)), n, 3); g.add((V, F), 'coral', blend(col[0], col[1], t ** 1.3, -.10 * (1 - ss(0, H * .8, V[:, 1])) + .03 * fbm(V, 5, 3, 1))); return g.save('s3_' + name, smooth=True)
+        X, Nf = X[keep], Nf[keep]; V, F, t, _ = nubs(X - Nf * .014, norm(Nf + rg.normal(0, .14, Nf.shape)), rg.uniform(.034, .052, len(X)), .0125 * rg.uniform(.85, 1.15, len(X)), n, ks=DOME3); g.add((V, F), 'coral', blend(col[0], col[1], t ** 1.3, -.10 * (1 - ss(0, H * .8, V[:, 1])) + .03 * fbm(V, 5, 3, 1))); return g.save('s3_' + name, smooth=True)
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 18 帯の海草・団扇藻
 def ribbon(name, n=9, H=.55, w=.030, col=((.52, .11, 150), (.80, .13, 118)), nu=18):

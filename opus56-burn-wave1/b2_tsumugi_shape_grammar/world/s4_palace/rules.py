@@ -65,7 +65,7 @@ def _(g, s):
     R, kd, col = s.a['R'], s.a['roof'], s.a['rcol']; k = R / 3.0
     if kd == 'conch':
         n, b = conch(R * 1.12, s.a.get('RH', R * 4.6), s.a.get('turns', 8), key=s.a.get('ck', '')); P(ring('eave', R, gold=True), s, t=wt(s)); e = s.sub(y=.7, yaw=s.a.get('spin', 0)); P(n, e, t=tint(col, (.86, .04, 40), .55)); B.put(PEARL, mul(e.M()[None], b)); top, rt = .7 + s.a.get('RH', R * 4.6) - .25, .16
-    else: P(ring('eave', R, gold=True), s, t=wt(s)); r, y = roof(s.sub(y=.72).M(), kd, R, col, ribs=s.a.get('ribs', 0), w=s.a.get('tw', .44), e=s.a.get('te', .36), seed=int(R * 100) % 97, k=s.a.get('rk', 1.0)); top, rt = y + .72, r
+    else: P(ring('eave', R, gold=True), s, t=wt(s)); r, y = roof(s.sub(y=.72).M(), kd, R, col, ribs=s.a.get('ribs', 0), w=s.a.get('tw', .44), e=s.a.get('te', .36), seed=int(R * 100) % 97, k=s.a.get('rk', 1.0), cut=True); top, rt = y + .72, r
     f = s.sub(y=top + .1); kk = max(rt / .36, .45) * 1.05; fi = finial(int(s.a.get('fin', rg.integers(0, 5)))); P(fi, f, k=kk)
     if s.a.get('flag'): P(flag(int(rg.integers(0, 3))), f.sub(y=tiptop(fi) * kk - .30, yaw=0).sub(yaw=rg.uniform(-8, 12)), k=.9)
 @G.rule('小塔')

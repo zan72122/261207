@@ -72,7 +72,7 @@ def finial(i):
             g.add(lathe([(.10, .5), (.05, .8), (.045, 2.0), (.006, 3.4)], 12), 'gold')
             for y, r in ((.95, .24), (1.45, .17), (1.85, .11)): g.add(ball(r), 'pearl_s', V, M=TRS([0, y, 0]))
         elif i == 3:
-            P, I, _, _ = nautilus(.55, 2.2, 3.0, .60, 110, 20); g.add(ow((P, I)), 'nacre', tone(P, (.90, .05, 30), .03, .01, 20, 2, 3), M=TRS([0, 1.25, 0])).add(lathe([(.11, .5), (.06, .7), (.06, .95)], 12), 'gold').add(lathe([(.05, 1.55), (.03, 1.8), (.006, 2.8)], 10), 'gold')
+            P, I, _, _ = nautilus(.55, 2.2, 3.0, .60, 110, 20); g.add(ow((P, I)), 'nacre', tone(P, (.90, .05, 30), .03, .01, 20, 2, 3), M=TRS([0, 1.25, 0])).add(lathe([(.11, .5), (.06, .7), (.06, .95)], 12), 'gold').add(lathe([(.05, 1.25), (.045, 1.55), (.03, 1.8), (.006, 2.8)], 10), 'gold')
         else:
             g.add(lathe([(.11, .5), (.05, .9), (.045, 2.3), (.006, 3.3)], 12), 'gold'); P, I, _ = star(.42, 5, .22, 80, 9); g.add(ow((P @ rot([1, 0, 0], 90).T, I)), 'rosegold', M=TRS([0, 1.9, 0])).add(ball(.16), 'pearl_s', V, M=TRS([0, 1.0, 0]))
         return g
@@ -100,17 +100,18 @@ def tiles(p, w=.44, e=.36, rmin=.30, seed=0):
         if r[i] < rmin: break
         ww = w * np.clip(r[i] / (p[0, 0] * .45), .55, 1); n = max(6, int(round(2 * np.pi * r[i] / ww))); a = (np.arange(n) + .5 * (i % 2)) * 2 * np.pi / n + rg.normal(0, .010, n); c, sn = np.cos(a), np.sin(a); Z = np.stack([sn * T[i, 1], 0 * a - T[i, 0], c * T[i, 1]], 1); Y = np.stack([sn * T[i, 0], 0 * a + T[i, 1], c * T[i, 0]], 1); X = np.cross(Y, Z); wx = 2 * np.pi * r[i] / n; sc = np.array([wx, L[-1] / m * 1.02, L[-1] / m]); M.append(np.concatenate([np.stack([X * sc[0], Y * sc[1], Z * sc[2]], -1), np.stack([sn * r[i], 0 * a + y[i], c * r[i]], 1)[:, :, None]], -1)); K.append(np.full(n, i / m))
     return np.concatenate(M), np.concatenate(K)
-def roof(M, kind, R, col, k=1.0, w=.44, e=.36, ribs=0, seed=0, col2=None, prof=None, key=''):
-    """瓦屋根を世界の変換 M に建てる：下地・瓦・棟の肋・軒の輪・頂の襟"""
-    p = roofprof(kind, R, k) if prof is None else prof; ky = f'{key or kind}_{f1(R)}_{f1(k)}'
-    B.put(memo(f'under_{ky}', lambda: Geo().add(lathe(p, seg(R, .25)), 's4_roof', (.80, .03, 40))), M, tint(col))
+def roof(M, kind, R, col, k=1.0, w=.44, e=.36, ribs=0, seed=0, col2=None, prof=None, key='', cut=False):
+    """瓦屋根を世界の変換 M に建てる：下地・瓦・棟の肋・軒の輪・頂の襟。cut=True なら襟の高さで下地・肋・瓦を止めて蓋をする（頂飾りの足がその上に載る）"""
+    p = roofprof(kind, R, k) if prof is None else prof; it = int(np.argmax(p[:, 0] < max(.34, p[-1, 0] * 1.6))); pu = np.r_[p[:it + 1], [[.01, p[it, 1]]]] if cut else p; ky = f'{key or kind}_{f1(R)}_{f1(k)}'
+    B.put(memo(f'under_{ky}', lambda: Geo().add(lathe(pu, seg(R, .25)), 's4_roof', (.80, .03, 40))), M, tint(col))
     if ky not in _roof: _roof[ky] = tiles(p, w, e, seed=seed)
     T, h = _roof[ky]; rg = np.random.default_rng(seed + int(abs(M[0, 3] * 7 + M[2, 3] * 3))); c1, c2 = np.array(col, float), np.array(col2 or (col[0] + .07, col[1] * .8, col[2] + 22), float); f = h[:, None] + rg.normal(0, .10, (len(h), 1)); C = c1 + (c2 - c1) * np.clip(f, 0, 1); C[:, 0] += rg.normal(0, .018, len(h)); C[:, 2] += rg.normal(0, 5, len(h)); tn = lch(np.clip(C[:, 0], .2, .94), C[:, 1], C[:, 2]) / lch(*V); W = mul(np.asarray(M)[None], T); i = rg.integers(0, 6, len(h)); i[rg.random(len(h)) < .005] = -1      # ところどころ瓦が抜けている
+    if cut: A_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; i[h > A_[it] / A_[-1]] = -1      # 襟より上の瓦は葺かない（乱数を引き終えてから外す）
     for j in range(6): B.put(tile(j), W[i == j], tn[i == j])
     if ribs:
-        def rib(): q_ = p[2:-4]; return Geo().add(ow(tube(np.c_[0 * q_[:, 0], q_[:, 1], q_[:, 0] + .10], np.interp(q_[:, 0], [0, R], [.05, .10]) * min(1, R / 3 + .3), 8, mode='up', up=(1, 0, 0))), 'gold')
+        def rib(): q_ = p[2:it + 1] if cut else p[2:-4]; return Geo().add(ow(tube(np.c_[0 * q_[:, 0], q_[:, 1], q_[:, 0] + .10 * (np.clip((len(q_) - 1 - np.arange(len(q_))) / 10, .1, 1) if cut else 1)], np.interp(q_[:, 0], [0, R], [.05, .10]) * min(1, R / 3 + .3), 8, mode='up', up=(1, 0, 0))), 'gold')
         n = memo(f'rib_{ky}', rib); B.put(n, np.stack([mul(M, TRS(yaw=360 * a / ribs)) for a in range(ribs)]))
-    t = p[p[:, 0] < max(.34, p[-1, 0] * 1.6)][0]; return t      # 頂の襟の (半径, 高さ)
+    return p[it]      # 頂の襟の (半径, 高さ)
 def conch(R, H, turns=8, ribs=20, key='', b=.20, pw=1.0, open_=0):
     """巻き貝の塔：高さの場として彫る（一巻きごとの膨らみ＋縦肋）。戻り値 (部品名, 縫合線の真珠の変換)"""
     env = lambda y: np.maximum(1 - np.clip(y, 0, 1), 0) ** pw * .97 + .03; yy = np.linspace(0, 1, 600); w = 1 / (env(yy) + .10); ph = np.r_[0, np.cumsum((w[1:] + w[:-1]) / 2 * np.diff(yy))]; ph = ph / ph[-1] * turns
