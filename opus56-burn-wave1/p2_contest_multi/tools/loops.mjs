@@ -1,7 +1,7 @@
 // 縦画面の通しと、2周目・3周目の完走（約1分）。使い方: ./loops <html> <出力フォルダ>
 import fs from 'fs'; import { launch, open, sheet } from './lib.mjs';
 const [html, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true }); const b = await launch(); const R = {}, err = [];
-const run = async (name, { w, h, skip = 0, seed = 7 }) => { const P = await open(b, html, { w, h, seed }); await P.ready(); await P.pause(true); await P.adv(1); const W = Date.now(); let sim = 1, n = 0, best = -1, at = 1, stall = 0, stallP = 0, loop0 = (await P.state()).loops || 0, off = 0; const step = async s => { sim += s; await P.adv(s); }; const shots = []; let nextP = 0; const LIM = 52000;
+const run = async (name, { w, h, skip = 0, seed = 7 }) => { const P = await open(b, html, { w, h, seed }); await P.ready(); await P.pause(true); await P.adv(1); const W = Date.now(); let sim = 1, n = 0, best = -1, at = 1, stall = 0, stallP = 0, loop0 = (await P.state()).loops || 0, off = 0; const step = async s => { sim += s; await P.adv(s); }; const shots = []; let nextP = 0; const LIM = +(process.env.P2_LIM || 52000);
   const shot = async () => { const f = `${out}/_${name}${shots.length}.jpg`; await P.settle(80); await P.shot(f); shots.push(f); };
   // skip 周ぶんは撮影なしで早送り
   while (Date.now() - W < LIM && n < 900) { const st = await P.state(); const done = st.loops - loop0; if (done > skip || (done === skip && st.finished)) { if (st.finished) { await step(4); await shot(); } break; }
