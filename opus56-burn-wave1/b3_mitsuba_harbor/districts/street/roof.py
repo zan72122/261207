@@ -128,13 +128,14 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),g
     for fx,fy,hx,hy in feet:
         dd=np.hypot(np.clip(np.abs(t-fx)-hx,0,9),np.clip(np.abs(q-fy)-hy,0,9));up=np.clip((np.abs(fy)-np.abs(q))/.3,-1,1);U=np.where(on,U*(1-.25*np.exp(-(dd/.30)**2))+.10*np.exp(-(dd/.16)**2)*(1.1+.7*up),U);rem&=~(dd<.28)
     hol=np.zeros_like(ok)
-    for hx,e,hw,qf in holes: hol|=on&(np.sign(q)==e)&(np.abs(t-hx)<hw)&(np.abs(q)<qf);rem&=~((np.sign(q)==e)&(np.abs(t-hx)<hw+.35)&(np.abs(q)<qf+.5))
+    for hx,e,hw,qf in holes: hol|=on&(np.sign(q)==e)&(np.abs(t-hx)<hw)&(np.abs(q)<qf)&(np.abs(q)>qf+.02-(1.30+.62*(1-np.abs(t-hx)/.80))/ta+.12);rem&=~((np.sign(q)==e)&(np.abs(t-hx)<hw+.35)&(np.abs(q)<qf+.5))
+    for fx,fy,hx,hy in feet: hol|=on&(np.abs(t-fx)<hx-.05)&(np.abs(q-fy)<hy-.05)   # 煙突・天窓の枠の中には雪を置かない(天窓の中が雪で埋まり、灯りが隠れていた)
     ok&=~rem;ful=ok.copy();ok&=~hol;U=np.where(ok,U,0);B=np.where(ok,Z,np.where(hit,Z,-1e3)).astype(np.float32);U,_=nt.snow_relax(B,ok,U,res,1.9,20)
     # 均した後に刻む細部: 風の段(棟と平行に曲がる低い波。切れ切れ)、転がり落ちた雪玉の筋と止まった玉
     vm=sp/2+over;ph=(v+.30*n2+.12*n1+.10*np.sin(t*1.3+seed%7))/.62;fr=ph-np.floor(ph);U=np.where(on,U+.042*(ST(0,.72,fr)*ST(1.,.80,fr)-.45)*ST(-.35,.25,n1+.4*n2)*ST(.15,.6,v),U)
     for e,tc,wd,dp in scars:   # 均した後に刻む(均す前だと埋まって見えない)。下端には止まった雪の小さな畝
-        top=[abs(fy) for fx,fy,hx,hy in feet if fy*e>0 and abs(fx-tc)<hx+.25];vt=(sp/2+over-max(top)) if top else 99.;s_=(t-tc-.16*n2-.10*np.sin(v*1.1+tc*5))/(wd/2*(1+.18*ST(1.5,0,v)));w=on&(np.sign(q)==e);g=ST(vt+.05,vt-.35,v)
-        U=np.where(w,U*(1-dp*np.exp(-s_**4)*g*(1+.18*n1))+.075*np.exp(-((np.abs(s_)-1.20)/.17)**2)*g*(1+n1)+.10*np.exp(-s_**4)*np.exp(-((v-.30)/.16)**2)*g,U)
+        top=[abs(fy) for fx,fy,hx,hy in feet if fy*e>0 and abs(fx-tc)<hx+.25];vt=(sp/2+over-max(top)) if top else 99.;s_=(t-tc-.16*n2-.10*np.sin(v*1.1+tc*5))/(wd/2*(1+.18*ST(1.5,0,v)));w=on&(np.sign(q)==e);g=ST(vt+.05,vt-.35,v)*(1-.65*ST(vm-.65,vm-.10,v))
+        U=np.where(w,U*(1-dp*np.exp(-s_**4)*g*(1+.18*n1))+.105*np.exp(-((np.abs(s_)-1.22)/.20)**2)*g*(1+n1)+.10*np.exp(-s_**4)*np.exp(-((v-.30)/.16)**2)*g,U)
     rg=np.random.default_rng(seed+17)
     for e in(-1,1):
         for _ in range(int(ln/1.7)):
@@ -144,6 +145,6 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),g
     lower=np.zeros_like(ok)
     for ax in(0,1):
         for sg in(1,-1): lower|=ok&(B<np.roll(B,sg,ax)-th)
-    ex=np.where(on,edge,min(edge,.14));e=nt.edt(ful&~(ful&J&~lower&~hol))*res;f=np.sqrt(np.clip(1-(1-np.clip(e/ex,0,1))**2,0,1));T=np.where(ok,U*f,0);T=np.where(ok,gaussian_filter(T,1.)*.3+T*.7,0);lev=.012
+    ex=np.where(on,edge*(1+1.3*np.clip(n1+.15,0,1)*ST(ln/2-.9,ln/2-.3,np.abs(t))),min(edge,.14));e=nt.edt(ful&~(ful&J&~lower&~hol))*res;f=np.sqrt(np.clip(1-(1-np.clip(e/ex,0,1))**2,0,1));T=np.where(ok,U*f,0);T=np.where(ok,gaussian_filter(T,1.)*.3+T*.7,0);lev=.012
     lb,nn=label(ok&(T>lev));sz=np.bincount(lb.ravel())*res*res;small=sz<min_area;small[0]=False;T[small[lb]]=0   # 小さな切れ端(柱状の雪)は置かない
     Tn=gaussian_filter(T,.6);Tn=np.where(ok&(T>0),Tn,0);gr=np.where(on,-np.sign(q)*ta,0.);return surf2(out,*((0*gr,gr) if axis=='x' else (-gr,0*gr)),x0,y0,res,ok,B,Tn,lev,mat,J)

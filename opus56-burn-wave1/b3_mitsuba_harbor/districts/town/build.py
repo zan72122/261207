@@ -17,7 +17,7 @@ HH=LY.houses(F,occ,R,H,rng);log('家',len(HH),Counter(h[6] for h in HH),Counter(
 B=LT.Bag()
 for n,h in H.items(): o.proto(n,h['mesh'],[],h['special']) if 'base' not in h else None
 for i,(n,x,y,yaw,z,lit,sec,d,side) in enumerate(HH):
-    M=trans(x,y,z)@rotz(yaw)@scale(H[n].get('sc',1.));o.place(H[n].get('base',n),M);v=LY.in_view(x,y);r=np.hypot(x,y);az=np.degrees(np.arctan2(x-.35,y+5.3));ns=-30<az<-24.5 and r<115   # 氷の白鳥の背後の天窓は消しておく
+    M=trans(x,y,z)@rotz(yaw)@scale(H[n].get('sc',1.));o.place(H[n].get('base',n),M);v=LY.in_view(x,y);r=np.hypot(x,y);az=np.degrees(np.arctan2(x-.35,y+5.3));ns=-36<az<-24.5 and r<115   # 氷の白鳥と氷の灯籠の背後の天窓は消しておく(近いと一色の板に見える)
     B.add(n+'_ns' if ns else n,[l for l in H[n]['lights'] if not l.get('sky')] if ns else H[n]['lights'],M,i+1,lit,(20. if r<150 else 26. if r<260 else 40.) if v else 64.,fine=v,eye=.7 if v and r<260 else 0.)
 for k,f in (('details','details'),):
     if os.path.exists(f'{D}/{f}.py'): __import__(f).build(o,F,occ,R,LN,HH,H,rng,log,B)

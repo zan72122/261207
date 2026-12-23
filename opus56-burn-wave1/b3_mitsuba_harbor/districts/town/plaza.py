@@ -103,7 +103,7 @@ def bigtree(rng,h=19.):
         if j%9<2: col.setdefault((['tungsten','tungsten','window','tungsten','lantern_blue','tungsten','window','tungsten','lantern_red'][j//9%9],int(u*2.99)),[]).append(p+[0,0,.05])
         elif j%9==4: r=.07+.045*rng.random()*(1.2-u);m.sphere(p-[0,0,.05+r],r,['berry','gold','gold','door_blue'][j//9%4],10,7);m.cyl(p,p-[0,0,.06],.008,'gold',n=4)
     for i in range(0,len(mids),16): col.setdefault(('tungsten',int(mids[i][2]/h*2.99)),[]).append(mids[i]+[0,0,.10])
-    for (s,_),ps in col.items(): L.append(LO.light_mesh(bulbs(ps,.044),spd=s,L=26.))
+    for (s,_),ps in col.items(): L.append(LO.light_mesh(bulbs(ps,.044),spd=s,L=14.))
     rs=.60;star(m,(0,0,h+rs*.44-.02),rs,L);m.cyl((0,0,h-.17),(0,0,h+.03),.050,'gold',r1=.032,n=8)   # 星の下の谷が、先端にかぶせた金の筒に載る
     for k in range(9): m.box((1.6*np.cos(k*.7),1.6*np.sin(k*.7),.22),(.5,.4,.42),['cloth_red','gold_paint','cloth_blue','canvas_green'][k%4],bevel=.03)   # 根元の贈り物
     return dict(mesh=m.build(),lights=L,br=BR,protos={f'firbr_{q}{v}':fir_branch(100+10*q+v,x) for q,(x,n) in enumerate(FB) for v in range(n)})
