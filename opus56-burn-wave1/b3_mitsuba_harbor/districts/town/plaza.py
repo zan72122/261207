@@ -53,12 +53,12 @@ def fir_branch(seed,L):
     r=np.random.default_rng(seed);m=MB(seed);ax=lambda s:np.array([L*s,0,-.10*L*s+.13*L*s**3]);SH=[];SN=[]
     def shoot(p0,p1,n=2,sag=0.):
         t=np.linspace(0,1,n+1)[:,None];Q=np.asarray(p0)+(np.asarray(p1)-np.asarray(p0))*t;Q[:,2]-=sag*t[:,0]**2;SH.append(Q);return Q
-    shoot(ax(0),ax(0));SH.pop();Q=np.array([ax(s) for s in np.linspace(0,1,8)]);SH.append(Q);SN.append((Q,.024+.010*L,.16,.97))
+    shoot(ax(0),ax(0));SH.pop();Q=np.array([ax(s) for s in np.linspace(0,1,8)]);SH.append(Q);SN.append((Q,.020+.009*L,.16,.97))
     n=max(4,int(L*.88/.15))
     for k in range(n):
         s=.13+.85*(k+.5)/n;ll=(L*.40*(1-s)**.8*min(1,.55+1.6*s)+.09)*r.uniform(.85,1.15)
         for sg in(-1,1):
-            a=np.radians(r.uniform(48,60));b=ax(min(s+sg*.012,1));d=np.array([np.cos(a),sg*np.sin(a),-.10]);q=shoot(b,b+d*ll,3,ll*.10);r.random()<.42 and ll>.16 and SN.append((q,.018+.022*ll,r.uniform(.05,.3),r.uniform(.72,.98)))
+            a=np.radians(r.uniform(48,60));b=ax(min(s+sg*.012,1));d=np.array([np.cos(a),sg*np.sin(a),-.10]);q=shoot(b,b+d*ll,3,ll*.10);r.random()<.36 and ll>.16 and SN.append((q,.016+.018*ll,r.uniform(.05,.3),r.uniform(.72,.98)))
             if ll>.30:
                 g=int(ll/.17)
                 for u in range(g):
@@ -78,16 +78,16 @@ def bigfir(rng,h):
     """大樅: 細い針葉の枝(fir_branch)を段に付ける。戻り: MB(幹・芯・穂), 枝先, 枝の中ほど, 枝の複製[(型, 行列)]"""
     m=MB(31);R=lambda t:h*.203*(1-t)**.76+.03;m.cyl((0,0,-.6),(0,0,h),h*.016,'bark',r1=.012,n=9)
     # 芯: 見通しを塞ぐ暗いかたまり。枝の奥に沈む細さ
-    t=np.linspace(.05,.955,46);an=np.linspace(0,2*np.pi,33);TT,AN=np.meshgrid(t,an,indexing='ij');n=nt.fbm(np.stack([AN*2.2,TT*h*1.1],-1).reshape(-1,2),1.,3,seed=8).reshape(TT.shape);n[:,-1]=n[:,0];rr=R(TT)*(.36+.12*n);m.grid(np.stack([rr*np.cos(AN),rr*np.sin(AN),TT*h],-1),'town_fir',smooth=False)
+    t=np.linspace(.05,.955,46);an=np.linspace(0,2*np.pi,33);TT,AN=np.meshgrid(t,an,indexing='ij');n=nt.fbm(np.stack([AN*2.2,TT*h*1.1],-1).reshape(-1,2),1.,3,seed=8).reshape(TT.shape);n[:,-1]=n[:,0];rr=R(TT)*(.42+.14*n);m.grid(np.stack([rr*np.cos(AN),rr*np.sin(AN),TT*h],-1),'town_fir',smooth=False)
     tips=[];mids=[];BR=[];z=.045*h;lev=0
-    while z<h-.80:
-        t=z/h;k=int(round(6+4*(1-t)));a0=lev*2.39996+rng.uniform(-.2,.2);lev+=1
+    while z<h-.42:
+        t=z/h;k=int(round(7+4*(1-t)));a0=lev*2.39996+rng.uniform(-.2,.2);lev+=1
         for j in range(k):
             a=a0+j*2*np.pi/k+rng.normal(0,.10);l=R(t)*rng.uniform(.86,1.10);up=float(np.clip((t-.70)/.28,0,1));p=np.radians(-15+38*up+rng.normal(0,5));zb=z+rng.normal(0,.07);q=int(np.argmin([abs(np.log(l/x)) for x,_ in FB]));ex=np.array([np.cos(a)*np.cos(p),np.sin(a)*np.cos(p),np.sin(p)]);ey=np.array([-np.sin(a),np.cos(a),0.]);M=np.eye(4);M[:3,:3]=np.stack([ex,ey,np.cross(ex,ey)],1)*(l/FB[q][0]);M[:3,3]=(0,0,zb)
             BR.append((f'firbr_{q}{(lev+j)%FB[q][1]}',M));P=lambda s:xf(np.array([[FB[q][0]*s,0,FB[q][0]*(-.10*s+.13*s**3)]]),M)[0];tips.append(P(1.01));mids.append(P(.62))
-        z+=.16+.20*(1-t)
+        z+=.115+.23*(1-t)
     # 芯の若枝: 針葉をまとった細い一本。星はこの先端に載り、下の二つの先は葉に触れない
-    r=np.random.default_rng(5);N=260;zz=np.linspace(h-.95,h-.13,N);a=np.arange(N)*2.39996;e=np.stack([np.cos(a)*.72,np.sin(a)*.72,np.full(N,.69)],-1);b=np.stack([0*zz,0*zz,zz],-1);l=np.linspace(.13,.07,N)[:,None]*r.uniform(.85,1.15,(N,1));x=np.stack([-np.sin(a),np.cos(a),0*a],-1);y=np.cross(x,e);w=.006
+    r=np.random.default_rng(5);N=420;zz=np.linspace(h-.80,h-.14,N);a=np.arange(N)*2.39996;e=np.stack([np.cos(a)*.72,np.sin(a)*.72,np.full(N,.69)],-1);b=np.stack([0*zz,0*zz,zz],-1);l=np.linspace(.17,.085,N)[:,None]*r.uniform(.85,1.15,(N,1));x=np.stack([-np.sin(a),np.cos(a),0*a],-1);y=np.cross(x,e);w=.011
     m.raw(np.stack([b+x*w,b-x*w*.5+y*w,b-x*w*.5-y*w,b+e*l],1).reshape(-1,3),(np.array([[0,1,3],[1,2,3],[2,0,3]])[None]+4*np.arange(N)[:,None,None]).reshape(-1,3),'town_fir',smooth=False)
     return m,np.array(tips),np.array(mids),BR
 ICO=None
@@ -100,10 +100,10 @@ def bigtree(rng,h=19.):
     for j,i in enumerate(o):   # 飾りは必ず枝先に: 電球か、短い紐で下げた玉
         p=tips[i];u=p[2]/h
         if u>.955 or (u>.66 and j%3==2): continue   # 穂先には玉を付けない(頂が平らに見える)
-        if j%5<3: col.setdefault((['tungsten','tungsten','window','tungsten','lantern_blue','tungsten','window','tungsten','lantern_red'][j//5%9],int(u*2.99)),[]).append(p+[0,0,.05])
-        elif j%5==3 and j%2: r=.07+.045*rng.random()*(1.2-u);m.sphere(p-[0,0,.05+r],r,['berry','gold','gold','door_blue'][j//5%4],10,7);m.cyl(p,p-[0,0,.06],.008,'gold',n=4)
-    for i in range(0,len(mids),7): col.setdefault(('tungsten',int(mids[i][2]/h*2.99)),[]).append(mids[i]+[0,0,.10])
-    for (s,_),ps in col.items(): L.append(LO.light_mesh(bulbs(ps,.044),spd=s,L=30.))
+        if j%9<2: col.setdefault((['tungsten','tungsten','window','tungsten','lantern_blue','tungsten','window','tungsten','lantern_red'][j//9%9],int(u*2.99)),[]).append(p+[0,0,.05])
+        elif j%9==4: r=.07+.045*rng.random()*(1.2-u);m.sphere(p-[0,0,.05+r],r,['berry','gold','gold','door_blue'][j//9%4],10,7);m.cyl(p,p-[0,0,.06],.008,'gold',n=4)
+    for i in range(0,len(mids),16): col.setdefault(('tungsten',int(mids[i][2]/h*2.99)),[]).append(mids[i]+[0,0,.10])
+    for (s,_),ps in col.items(): L.append(LO.light_mesh(bulbs(ps,.044),spd=s,L=26.))
     rs=.60;star(m,(0,0,h+rs*.44-.02),rs,L);m.cyl((0,0,h-.17),(0,0,h+.03),.050,'gold',r1=.032,n=8)   # 星の下の谷が、先端にかぶせた金の筒に載る
     for k in range(9): m.box((1.6*np.cos(k*.7),1.6*np.sin(k*.7),.22),(.5,.4,.42),['cloth_red','gold_paint','cloth_blue','canvas_green'][k%4],bevel=.03)   # 根元の贈り物
     return dict(mesh=m.build(),lights=L,br=BR,protos={f'firbr_{q}{v}':fir_branch(100+10*q+v,x) for q,(x,n) in enumerate(FB) for v in range(n)})
@@ -181,5 +181,5 @@ def build(o,F,occ,rng,log,B,PP,FO):
     for i in range(11):
         (x,y),yw=PR[i];w=np.radians(yw);fx,fy=np.sin(w),-np.cos(w);man('carry',x,y,yw+rng.normal(0,5),keep=True);q=MB();q.sphere((x+.34*fx,y+.34*fy,Z0+1.22),(.065,.065,.115),'x',7,5)
         if i==0: [q.sphere((x+.10*np.cos(a),y+.10*np.sin(a),Z0+1.86),(.018,.018,.05),'x',5,4) for a in np.arange(6)*np.pi/3]
-        L.append(LO.light_mesh(q,spd='candle',L=520.))
+        L.append(LO.light_mesh(q,spd='candle',L=360.))
     B.add('procession',L,I4(),1,1.,11.);log('広場の人',used);return used

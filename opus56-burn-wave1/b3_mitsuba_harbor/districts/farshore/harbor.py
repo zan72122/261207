@@ -113,7 +113,7 @@ def boathouse(i):
         pass
     w=6.4+i*.5;m.box((0,-1.4,1.62),(w,3.0,.16),'wood_mid')
     for x in np.linspace(-w/2+.2,w/2-.2,4): m.cyl((x,-2.6,-4),(x,-2.6,2.5),.13,'wood_wet',n=7);m.cyl((x,-.3,-4),(x,-.3,1.6),.13,'wood_wet',n=7)
-    m.box((0,-2.62,2.4),(w,.07,.09),'wood_mid');L=[dict(l,V=l['V']+np.array([0,0,1.5],np.float32)) for l in lights_filter(h['lights'])];b=m.build();cap=S.cap(b,depth=.22,res=.13,seed=i,min_z=.8);cap,ca,cb=split_cap(cap,'y',5.4+i*.5,8.,.22,60+i);f=MB();f.add(b);f.add(cap);return (plain_roof(f.build()),ca,cb),L
+    m.box((0,-2.62,2.4),(w,.07,.09),'wood_mid');L=[dict(l,V=l['V']+np.array([0,0,1.5],np.float32)) for l in lights_filter(h['lights'])];b=m.build();cap=S.cap(b,depth=.22,res=.13,seed=i,min_z=.8);cap,*cp=split_cap(cap,'y',5.4+i*.5,8.,.22,60+i);f=MB();f.add(b);f.add(cap);return (plain_roof(f.build()),*cp),L
 def pier(o,x,y0,L,yaw,wide,k,rng):
     """桟橋: 杭列+桁+板+灯り+荷+雪の踏み跡。原点=岸、-Y へ伸びる。"""
     m=MB(k);z=2.05;m.box((0,-L/2,z-.10),(wide,L,.20),'wood_mid');[m.box((s*(wide/2-.15),-L/2,z-.40),(.3,L,.4),'wood_wet') for s in(-1,1)];LL=[]
@@ -185,7 +185,7 @@ def build(o):
         f=snowed(m,d,.20 if n in('steamer','bark') else .11,seed=3,min_nz=.5,exclude=('rope','iron','gold_paint','farshore_flag','farshore_flag_blue','trim_dark'));o.proto(n,f,L);LEN[n]=len(f['F'])
     print('船',LEN,round(time.time()-t0,1),flush=True)
     m,L=crane();o.proto('crane',snowed(m,.18,.11,exclude=('rope','iron')),L);[o.proto(f'stack{i}',stacks(i)) for i in range(10)];o.proto('rack',rack())
-    for i in range(3): m,L=boathouse(i);o.proto(f'boathouse{i}',m[0],L);o.proto(f'boathouse{i}_sa',m[1]);o.proto(f'boathouse{i}_sb',m[2])
+    for i in range(3): m,L=boathouse(i);o.proto(f'boathouse{i}',m[0],L);cap_protos(o,f'boathouse{i}',m[1:])
     rs_=np.random.default_rng(778)
     for i in range(10): o.proto(f'folk{i}',folk(np.random.default_rng(900+i),['walk','stand','carry','walk','stand'][i%5],1.55+.04*(i%5)))
     # 岸壁

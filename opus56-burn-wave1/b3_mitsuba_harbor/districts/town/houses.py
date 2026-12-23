@@ -238,18 +238,18 @@ def vent(m,Q,w,ht,e0,trim,tn):
     for s in(-1,1):
         q=[Q(s*(w+.12),-.16,.04),Q(s*(w+.12),.12,.04),Q(0,bk,e0+ht+.04),Q(0,-.16,e0+ht+.04)];n=np.cross(q[1]-q[0],q[2]-q[0]);q=q if n[2]>0 else q[::-1];slab(m,np.array(q),.05,'timber_tar',trim)
     t=np.linspace(-1,1,13);G_=[];ro=lambda s_:1-(np.sqrt(s_*s_+.05)-.2236)/(np.sqrt(1.05)-.2236)   # 雪: 小屋根をまたぐ低い丸い盛り。裾は屋根の雪へ続く
-    for v,X,f in((-.22,w+.10,.0),(-.20,w+.13,.55),(-.12,w+.17,.9),(.10,w+.34,1.),(.35*bk,w+.40,1.),(.65*bk,w+.40,.94),(bk,w+.34,.86),(bk+.25,w+.22,.45),(bk+.45,w*.7,.0)):
+    for v,X,f in((-.22,w+.10,.0),(-.20,w+.13,.55),(-.12,w+.17,.9),(.06,w+.16,.62),(.22*bk,w+.30,.90),(.45*bk,w+.40,1.),(.70*bk,w+.40,.94),(bk,w+.34,.86),(bk+.25,w+.22,.45),(bk+.45,w*.7,.0)):
         base=v*tn if v>0 else 0.;top=e0+ht+.13;zz=np.array([(base+e0-.09+(max(top-base-e0,0)+.09)*ro(abs(u))*f if v>.05 else max(-.03, .03+(e0+ht)*max(0,1-abs(u)*X/(w+.12))+.11*f*np.sqrt(max(1-u**4,0)))) for u in t]);G_.append([Q(u*X,v,z) for u,z in zip(t,zz)])
     G_=np.array(G_);n=np.cross(G_[4,6]-G_[3,6],G_[3,8]-G_[3,6]);m.grid(G_ if n[2]>0 else G_[:,::-1],'snow_fine')
 def roof_dress(h,seed,sides=(-1,1),nv=None,trim='trim_cream',guard=True):
     """空いている屋根面へ: 三角の換気窓を0〜3個、軒の雪止め(上手に雪だまり)。場所は屋根の地図で確かめてから置く"""
     M_=RoofMap(h);r=np.random.default_rng(seed+4100);m=MB(seed);sp,ln,tn=M_.sp,M_.ln,M_.tn;out=[]
     for sg in sides:
-        k=int(r.choice([0,1,2,3],p=[.30,.28,.27,.15])) if nv is None else nv;b=sg*sp/2*r.uniform(.40,.56);w=float(r.uniform(.34,.46)) if sp>7 else .30;ht=w*r.uniform(1.0,1.25)
+        k=int(r.choice([0,1,2,3],p=[.30,.28,.27,.15])) if nv is None else nv;b=sg*sp/2*r.uniform(.40,.56);w=float(r.uniform(.34,.46)) if sp>7 else .30;ht=w*r.uniform(.85,1.05)
         for a in (np.linspace(-1,1,k+2)[1:-1]*ln*.5 if k else []):
             for da in(0,.5,-.5,.95,-.95):
                 if M_.free(a+da,b-sg*.12,w+.22,.55):
-                    a_=a+da;e0=float(np.median(M_.e(np.array([a_-w,a_,a_+w]),np.full(3,b))));vent(m,lambda u,v,z:M_.P(a_+u,b-sg*v,z-v*tn),w,ht,min(e0,.40),trim,tn);out.append((sg,round(a_,2),round(b,2)));break
+                    a_=a+da;e0=float(np.median(M_.e(np.array([a_-w,a_,a_+w]),np.full(3,b))));vent(m,lambda u,v,z:M_.P(a_+u,b-sg*v,z-v*tn),w,ht,min(e0,.30),trim,tn);out.append((sg,round(a_,2),round(b,2)));break
         if guard and (r.random()<.55 or nv):
             b=sg*(sp/2-.62);A=np.arange(-ln/2+.3,ln/2-.29,.12);e=M_.e(A,np.full(len(A),b));ok=(e>.05)&(e<.60);i=np.flatnonzero(np.diff(np.concatenate([[0],ok.astype(int),[0]])))
             for i0,i1 in zip(i[::2],i[1::2]):
@@ -286,7 +286,7 @@ def sculpt(h,seed,hip,n_bald=None,inner=(),force=()):
         if sg in force or r.random()<(.55 if n_bald is None else n_bald):   # 滑り落ちの帯: 棟の少し下の弓なりの割れ目から軒まで。底に雪を残し、縁は丸い
             wd=r.uniform(1.2,max(1.5,min(2.8,ln*.34)));c0=r.uniform(-1,1)*max(0,ln/2-wd*.5-.5);tp=sp/2*r.uniform(.14,.30);ns=[a for a,b_ in PT if b_*sg>0 and abs(b_)<sp/2*.7]
             if ns: c0=ns[0]+r.choice([-1,1])*wd*.25;tp=max(tp,.35)
-            tf=np.clip((b-tp)/(sp/2-tp),0,1);hw=wd/2*(.72+.28*tf**.8);e_=hw+.26*N1+.10*N2-abs(A-c0-.18*np.sin(b*1.1+seed));tq=b-tp-.42*((A-c0)/(wd/2))**2-.18*N1;q=np.minimum(e_,tq);w_=ss(0.,.24,q)*on*((hip<.99)|(run>.5));dz-=w_*(.150+.020*np.cos(2*np.pi*A/.55+3*N1));dz+=on*.040*np.exp(-((q+.13)/.13)**2)*(b>tp-.3);n+=1
+            tf=np.clip((b-tp)/(sp/2-tp),0,1);hw=wd/2*(.72+.28*tf**.8);e_=hw+.26*N1+.10*N2-abs(A-c0-.18*np.sin(b*1.1+seed));tq=b-tp-.42*((A-c0)/(wd/2))**2-.18*N1;q=np.minimum(e_,tq);w_=ss(0.,.17,q)*on*((hip<.99)|(run>.5));dz-=w_*(.150+.020*np.cos(2*np.pi*A/.55+3*N1));dz+=on*.040*np.exp(-((q+.13)/.13)**2)*(b>tp-.3);n+=1
         bald[sg]=n
         if r.random()<.72:   # 滑り割れ: 棟と平行な裂け目。下側の雪がわずかに盛り上がる
             y0=sp/2*r.uniform(.22,.55);a0,a1=sorted(r.uniform(-ln/2,ln/2,2));a0-=1.2;a1+=1.2;t=b-y0-.30*N3-.15*N1-.20*((A-(a0+a1)/2)/max(a1-a0,1))**2*4;z=on*ss(a0,a0+.8,A)*(1-ss(a1-.8,a1,A));dz+=z*(-.12*np.exp(-(t/.16)**2)+.06*np.exp(-((t-.42)/.28)**2))   # 両端は雪面へ消える
@@ -318,7 +318,10 @@ def row_roof(h,seed,n,w):
     for i in range(n):
         x=(i+.5-n/2)*w;S_=trans(-x,0,0);m=h['mesh'];V=m['V'].astype(float).copy();V[:,0]-=x;Z,_,_=nt.raster_top(V.astype(np.float32),m['F'],-w/2,1.,.1,int(w*10),int(d*10)-20);f=lambda u:float(np.median(np.concatenate([Z[:,int((w/2+s_*u)*10)] for s_ in(-1,1)])))
         u1,u2=w*.14,w*.36;tn=(f(u1)-f(u2))/(u2-u1);tn=float(np.clip(tn,.8,1.25));H=f(u2)-tn*(w/2-u2)-.27;inner=[sg for sg,e in((1,i==0),(-1,i==n-1)) if not e]
-        q=dict(mesh=dict(m,V=V),size=dict(w=w,d=d,H=H,ridge=H+tn*w/2,axis='y'),pots=[S_@M for M in ps]);sculpt(q,seed+13*i,0.,inner=inner,force=(1,-1) if i%2 else ((1,) if i==0 else (-1,)));q=roof_dress(q,seed+13*i,sides=(1,-1),nv=int((seed+i)%2)+(i==0),guard=False);out=[sg for sg in(1,-1) if sg not in inner]
+        q=dict(mesh=dict(m,V=V),size=dict(w=w,d=d,H=H,ridge=H+tn*w/2,axis='y'),pots=[S_@M for M in ps]);sculpt(q,seed+13*i,0.,inner=inner,force=(1,-1));q=roof_dress(q,seed+13*i,sides=(1,-1),nv=1+(i==0),guard=False);sg=1 if i%2 and i<n-1 else -1;M_=RoofMap(q);a=next((a for a in (np.array([.12,-.12,.24,-.24,.34,-.34])+.06*(i%2))*d if M_.free(a,sg*w*.24,.34,w*.17)),None)
+        if a is not None:   # 煙突掃除の梯子: 棟へ鉤で掛け、雪に半分沈む
+            m=MB(seed+i);P=lambda u,b,e:M_.P(a+u,sg*b,e);b0,b1=w*.42,.08;[m.cyl(P(o_,b0,.27),P(o_,b1,.31),.032,'wood_mid',n=5) for o_ in(-.21,.21)];[m.cyl(P(-.24,b0+(b1-b0)*(k_+.5)/8,.30),P(.24,b0+(b1-b0)*(k_+.5)/8,.30),.024,'wood_mid',n=5) for k_ in range(8)];[m.cyl(P(o_,b1,.31),P(o_,-.25,.28),.022,'iron',n=5) for o_ in(-.21,.21)];f=MB(seed);f.add(q['mesh']);f.add(m);q['mesh']=f.build()
+        out=[sg for sg in(1,-1) if sg not in inner]
         if out: q=roof_dress(q,seed+13*i+5,sides=out,nv=0)
         V=q['mesh']['V'].astype(float).copy();V[:,0]+=x;h['mesh']=dict(q['mesh'],V=V.astype(np.float32))
     return h

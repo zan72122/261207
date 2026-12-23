@@ -104,14 +104,17 @@ put('scope',-4.25,12.2,yaw=62,dz=-.03);put('snowman',4.0,33.6,yaw=-60);put('cart
 # ---------------------------------------------------------------- 道をまたぐ電飾と旗
 def off_head(Q):
     """主カメラの全景(1280幅)で姫の頭(769,404)の両脇20画素分に来る電球を外す: 頭に光が刺さって見えないように"""
-    o_=np.array([.35,-5.3,35.95]);f=np.array([-6.6,80.,28.4])-o_;f/=np.linalg.norm(f);r_=nrm(np.cross(f,[0,0,1.]));u_=np.cross(r_,f);K=640/np.tan(np.radians(33.));q=np.asarray(Q,float)-o_;d=q@f;x=640+q@r_/d*K;y=360-q@u_/d*K;return np.asarray(Q)[~((np.abs(x-769)<37)&(np.abs(y-406)<34))]
+    k=np.ones(len(Q),bool)
+    for o_,t_,fv,hx,hy,rx,ry in(((.35,-5.3,35.95),(-6.6,80.,28.4),66.,769,406,37,34),((.15,-3.1,35.55),(.62,0.,34.66),34.,642,32,130,150)):   # 全景, 姫の画
+        o_=np.array(o_);f=np.array(t_)-o_;f/=np.linalg.norm(f);r_=nrm(np.cross(f,[0,0,1.]));u_=np.cross(r_,f);K=640/np.tan(np.radians(fv/2));q=np.asarray(Q,float)-o_;d=q@f;x=640+q@r_/d*K;y=360-q@u_/d*K;k&=~((np.abs(x-hx)<rx)&(np.abs(y-hy)<ry))
+    return np.asarray(Q)[k]
 sm=MB(51);cols=['tungsten','window','gas'];FLAG=['cloth_red','cloth_cream','cloth_blue','stucco_ochre','door_green']
 for i,(y,h_,flag) in enumerate(((46.4,3.7,1),(58.5,3.8,0),(70.,3.9,1),(86.,4.1,0),(103.,4.2,1),(121.,4.3,0),(141.,4.4,1),(163.,4.4,0))):
     a=np.array([ux(-5.62,y),y,ZS(y)+h_]);b=np.array([ux(5.62,y+1.2),y+1.2,ZS(y+1.2)+h_])
     for q in(a,b): sm.cyl(q-[0,0,h_+.5],q+[0,0,.12],.05,'street_timber',r1=.035,n=8);sm.sphere(q+[0,0,.18],.06,'gold_paint',8,6)
     W=catenary(a,b,.75,40);sm.tube(W,.007,'timber_tar',n=4)
     if not flag or i%2==0 or True:
-        n=16 if y<62 else 12;t=np.linspace(.04,.96,n);Q=np.stack([np.interp(t,np.linspace(0,1,40),W[:,k]) for k in range(3)],-1)-[0,0,.06];Q=off_head(Q);o.light(LM(P.bulbs(Q,.030 if y<62 else .045),spd=cols[i%3],L=75));[sm.cyl(q+[0,0,.02],q+[0,0,.06],.014,'brass',n=5) for q in Q]
+        n=16 if y<62 else 12;t=np.linspace(.04,.96,n);Q=np.stack([np.interp(t,np.linspace(0,1,40),W[:,k]) for k in range(3)],-1)-[0,0,.06];Q=off_head(Q);len(Q) and o.light(LM(P.bulbs(Q,.030 if y<62 else .045),spd=cols[i%3],L=75));[sm.cyl(q+[0,0,.02],q+[0,0,.06],.014,'brass',n=5) for q in Q]
     if flag:
         W2=catenary(a-[0,0,.35],b-[0,0,.35],.80,60);sm.tube(W2,.005,'rope',n=3)
         for k,t in enumerate(np.linspace(.03,.95,21)):
@@ -120,7 +123,7 @@ o.mesh('strings',sm)
 # 東の家並み: 軒先の豆電球の列(俯瞰でも屋根の線が読める)
 for (n_,sd_,y0_,y1_,M_,i_,dw_) in placed:
     if sd_<0 or y0_<24 or n_[0]=='f': continue
-    q_=np.arange(-i_['w']/2+.15,i_['w']/2-.1,.48);Q_=xf(np.stack([q_,0*q_-.40,0*q_+i_['H']+.02+.05*np.sin(q_*2.9)],-1),M_);Q_=off_head(Q_);o.light(LM(P.bulbs(Q_,.042),spd='tungsten',L=95))
+    q_=np.arange(-i_['w']/2+.15,i_['w']/2-.1,.48);Q_=xf(np.stack([q_,0*q_-.40,0*q_+i_['H']+.02+.05*np.sin(q_*2.9)],-1),M_);Q_=off_head(Q_);len(Q_) and o.light(LM(P.bulbs(Q_,.042),spd='tungsten',L=95))
 
 # ---------------------------------------------------------------- 祭りの樹と井戸の小広場(西 y91-105)
 def ftree():

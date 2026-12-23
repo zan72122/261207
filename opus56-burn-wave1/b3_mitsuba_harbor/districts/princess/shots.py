@@ -14,6 +14,12 @@ for _i in range(2): threading.Thread(target=_wait,args=(_i,),daemon=True).start(
 lk=_q.get()
 import mitsuba as mi;mi.set_variant('llvm_ad_spectral')
 from core import assemble as AS, integ, cameras, streetsurf as SS
+from core import out as O
+def _load(n,f=O.load):   # 他区画の作りかけの pkl に頂点0個の灯りがあっても確認描画を続ける(読み飛ばした数は必ず表示)
+    d=f(n);k=[l for l in d['lights'] if l['kind']=='sphere' or len(l['V'])]
+    if len(k)<len(d['lights']): print('注意:',n,'の空の灯りを読み飛ばした',len(d['lights'])-len(k),flush=True);d['lights']=k
+    return d
+O.load=_load
 from render import post
 import cv2
 t0=time.time();s=AS.Asm(a.only.split(','),fine=False,figure=not a.nofig);z=float(SS.base(.62,0))-.035

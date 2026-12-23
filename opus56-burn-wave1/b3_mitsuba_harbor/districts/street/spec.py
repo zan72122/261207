@@ -17,7 +17,7 @@ GENERIC=[('end',150,g(6.8,6.8,((2.7,'stucco_cream'),),('ssd',),axis='x',pitch=44
  ('l6',107,g(7.0,6.4,((2.6,'plank_rose'),),('wdw',),axis='x',pitch=42,dormers=3)),
  ('l7',108,g(5.8,7.0,((2.6,'plank_teal'),),('wd',),cover=0.44,axis='y',pitch=48,shutters='trim_cream',roof='shingle',garl='lit')),
  ('l8',109,g(6.8,6.6,((2.6,'vplank_ochre'),),('wwd',),axis='x',pitch=43,dormers=2,roof='rooftile',trim='trim_dark')),
- ('l9',110,g(6.2,7.2,((2.6,'stone'),),('wwd',),cover=0.5,axis='y',pitch=48,timber=True,shutters='trim_red',roof='rooftile',garl='lit')),
+ ('l9',110,g(6.2,7.2,((2.6,'stone'),),('wwd',),cover=0.5,axis='y',pitch=48,timber=True,shutters='trim_red',roof='rooftile',garl=True)),
  ('la',111,g(5.8,6.6,((2.7,'plank_violet'),),('sd',),cover=0.46,axis='x',pitch=43,dormers=1,trim='trim_cream',shop='lamps',near=True,sign=('lantern',.9),shopmat='trim_dark',res=.085,aw=None)),
  ('lb',112,g(6.6,6.6,((2.6,'vplank_red'),),('wdw',),axis='x',pitch=44,dormers=2,trim='trim_white',shutters='trim_white')),
  ('m0',201,g(6.4,8.0,((2.9,'plank_white'),(2.6,'plank_white')),('ssd','www'),axis='y',pitch=48,shutters='trim_blue',shop='food',sign=('cup',1.0))),

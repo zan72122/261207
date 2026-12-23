@@ -222,29 +222,38 @@ def rocksolid(x,y,Hh,keepz,sc,res,seed,flat=.95,depth=1.3,site=()):
     zg=np.where(kp,np.maximum(ZT,ZS),ZT);nb=lambda a,b:zg[np.clip(int((b-B[0,0])/c),0,zg.shape[0]-2):,np.clip(int((a-A[0,0])/c),0,zg.shape[1]-2):][:2,:2]
     return m,sw,(len(F),ns),lambda a,b:float(nb(a,b).min())
 def split_cap(cap,axis,w,d,depth,seed):
-    """屋根雪を 本体・軒側の1枚(a)・棟側の1枚(b) に切り分ける。普段は3枚とも置き、家ごとに a か b を置かなければ、そこだけ瓦の面が1つ見える。
-    同じ型の家でも有無と場所が変わり、三角形はほとんど増えない(監査E1-203 E2-204 E3-204)。切り口には雪の厚みの壁を付ける。戻り (本体, a, b)"""
+    """屋根雪を 本体・軒側の2片・棟側の2片 に切り分ける。普段は全部置き、家ごとに軒側か棟側の1片か2片を置かなければ、そこだけ瓦の面が1つ見える。
+    同じ型の家でも6通りに分かれ、三角形はほとんど増えない(監査E1-203 E2-204 E3-204)。抜けの縁は丸い弓形、切り口には雪の厚みの壁。戻り (本体, 軒1, 軒2, 棟1, 棟2)"""
     c=cap.build() if hasattr(cap,'build') else cap;rg=np.random.default_rng(seed+7100);V=np.asarray(c['V'],float);F=np.asarray(c['F']);yc=V[:,1]-d/2;t,u,ln,hf=(yc,V[:,0],d,w/2) if axis=='y' else (V[:,0],yc,w,d/2);au=np.abs(u)
     bn=np.clip((au/hf*14).astype(int),0,17);pl=np.array([np.percentile(V[bn==q,2],45) if (bn==q).sum()>5 else 1e3 for q in range(18)]);on=np.abs(V[:,2]-np.interp(au/hf*14,np.arange(18)+.5,pl))<.42   # 屋根窓・煙突の上の雪は動かさない
-    e=-1 if axis=='x' else rg.choice([-1,1]);w1=rg.uniform(.26,.46)*ln;w2=rg.uniform(.22,.40)*ln;q=rg.choice([-1,1]);n1,n2=[.30*nt.fbm(np.stack([t,u],-1),1/2.6,2,seed=seed+k) for k in(41,42)]
-    fa=np.minimum(w1/1.-np.abs(t-q*(ln/2-w1*rg.uniform(.75,1.15)))+n1,e*u-rg.uniform(.42,.58)*hf+n1+.10*hf*np.cos((t-q*ln*.2)*2.2/ln*2));e2=e if axis=='x' else -e
-    fb=np.minimum(np.minimum(w2-np.abs(t+q*(ln/2-w2*rg.uniform(.85,1.2)))+n2,e2*u-.05*hf),rg.uniform(.50,.66)*hf-e2*u+n2)
-    A=(fa>0)&on;B=(fb>0)&on&~A;ka=A[F].all(1);kb=B[F].all(1)&~ka;ks=~(ka|kb);sub=lambda k:{g:(v[k] if g in('F','M','R') and len(v)==len(F) else v) for g,v in c.items()}
-    m=MB(seed);m.add(sub(ks))
-    for k in(ka,kb):   # 切り口の壁
-        if not k.any(): continue
-        ed=lambda G:np.concatenate([G[:,[0,1]],G[:,[1,2]],G[:,[2,0]]]);E=ed(F[k]);ky=lambda E:np.minimum(E[:,0],E[:,1])*len(V)+np.maximum(E[:,0],E[:,1]);E=E[np.isin(ky(E),ky(ed(F[ks])))]
-        if not len(E): continue
-        lo=np.array([0,0,-(depth*1.05+.10)]);P=np.stack([V[E[:,1]],V[E[:,0]],V[E[:,0]]+lo,V[E[:,1]]+lo],1).reshape(-1,3);I=np.arange(len(E))*4;m.raw(P,np.concatenate([np.stack([I,I+1,I+2],-1),np.stack([I,I+2,I+3],-1)])[:,::-1],'snow_fine',uv=P[:,:2]+P[:,2:]*.4,r=.5)
-    def tidy(q): u_,iv=np.unique(q['F'],return_inverse=True);q['F']=iv.reshape(-1,3).astype(q['F'].dtype);q['V'],q['N'],q['UV']=q['V'][u_],q['N'][u_],q['UV'][u_];return q
-    def pk(k): q=MB(seed);q.add(sub(k));return tidy(q.build())
-    return tidy(m.build()),pk(ka),pk(kb)
+    e=-1 if axis=='x' else rg.choice([-1,1]);e2=e if axis=='x' else -e;q=rg.choice([-1,1]);n=[nt.fbm(np.stack([t,u],-1),1/f_,2,seed=seed+k) for k,f_ in((41,2.2),(42,2.2),(43,1.7),(44,1.7))]
+    w1=rg.uniform(.20,.33)*ln;w2=rg.uniform(.17,.29)*ln;c1=q*(ln/2-w1*rg.uniform(.95,1.35));c2=-q*(ln/2-w2*rg.uniform(1.,1.5));h1=rg.uniform(.50,.68)*hf;h2=rg.uniform(.50,.66)*hf
+    A=(1-np.abs((t-c1)/w1)**2.6-np.maximum(hf-e*u,0)**2.6/h1**2.6+.45*n[0]>0)&(e*u>.12*hf)&on;B=(1-np.abs((t-c2)/w2)**2.6-np.abs(e2*u/h2)**2.6+.45*n[1]>0)&(e2*u>.05*hf)&on&~A
+    L=np.zeros(len(V),int);L[A]=1+(t-c1-w1*rg.uniform(-.25,.25)+rg.choice([-1,1])*.5*(e*u-.6*hf)+.9*n[2]>0)[A];L[B]=3+(t-c2-w2*rg.uniform(-.25,.25)+rg.choice([-1,1])*.5*(e2*u-.3*hf)+.9*n[3]>0)[B]
+    f_=L[F];K=np.where((f_==f_[:,:1]).all(1),f_[:,0],np.where((f_>0).all(1),f_.max(1),0))
+    edg=lambda G:np.concatenate([G[:,[0,1]],G[:,[1,2]],G[:,[2,0]]]);ky=lambda E:np.minimum(E[:,0],E[:,1])*len(V)+np.maximum(E[:,0],E[:,1]);out=[]
+    for k in range(5):
+        a=K==k;m=MB(seed)
+        if a.any(): m.add({g:(v[a] if g in('F','M','R') and len(v)==len(F) else v) for g,v in c.items()})
+        nb=(K>0) if k==0 else (K>0)&(K!=k)
+        if a.any() and nb.any():   # 切り口の壁(隣の片が無くなった時に見える)
+            E=edg(F[a]);E=E[np.isin(ky(E),ky(edg(F[nb])))]
+            if len(E): lo=np.array([0,0,-(depth*1.05+.10)]);P=np.stack([V[E[:,1]],V[E[:,0]],V[E[:,0]]+lo,V[E[:,1]]+lo],1).reshape(-1,3);I=np.arange(len(E))*4;m.raw(P,np.concatenate([np.stack([I,I+1,I+2],-1),np.stack([I,I+2,I+3],-1)]),'snow_fine',uv=P[:,:2]+P[:,2:]*.4,r=.5)
+        if not a.any(): out.append(None);continue
+        b=m.build();u_,iv=np.unique(b['F'],return_inverse=True);b['F']=iv.reshape(-1,3).astype(b['F'].dtype);b['V'],b['N'],b['UV']=b['V'][u_],b['N'][u_],b['UV'][u_];out.append(b)
+    return out
+def cap_protos(o,n,P):
+    """切り分けた片を複製元に登録"""
+    for q,m in zip('abcd',P):
+        if m is not None: o.proto(f'{n}_s{q}',m)
 def plain_roof(b):
     """遠岸の屋根瓦: 雪まぶしの斑が黒い走り書きに見えるので、斑の少ない瓦に替える(監査E3-204)"""
     b['mats']=[dict(slate='farshore_slate',shingle='farshore_shingle',rooftile='farshore_tile').get(q,q) for q in b['mats']];return b
 def caps(o,n,M,rs,p=.24):
-    """屋根雪の切り分けを置く。p の家だけ a か b の一方を欠く。乱数は配置と別の列(家の並びを変えない)"""
-    r=rs.random();[o.place(f'{n}_s{q}',M,seed=1) for q,cut in(('a',r<p/2),('b',p/2<=r<p)) if not cut]
+    """屋根雪の片を置く。p の家だけ軒側か棟側の1片か2片を欠く(6通り)。乱数は配置と別の列(家の並びを変えない)"""
+    r,k=rs.random(),int(rs.integers(6));cut=('a','b','ab','c','d','cd')[k] if r<p else ''
+    for q in 'abcd':
+        if q not in cut and f'{n}_s{q}' in o.d['protos']: o.place(f'{n}_s{q}',M,seed=1)
 def drift(A,B,ZF,T0,Mw,c,seed,lo=.30,lip=.42,valid=None):
     """棚の吹きだまり: 滑らかな場 φ の等値線で三角形を切り、縁は丸い断面と下へ巻き込む裏面で閉じる(監査E3-28: 縁の鋸歯をなくす)。戻り (MB, 三角形数)"""
     from scipy.ndimage import gaussian_filter,label

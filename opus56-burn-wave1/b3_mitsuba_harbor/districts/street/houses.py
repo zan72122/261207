@@ -365,7 +365,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
             # 滑り落ちの浅い筋: 煙突・天窓の根元から1本、棟から1〜2本。端の窓や屋根窓には重ねない (棟方向の位置, 幅, 深さの割合)
             tc_=[q[0]+.05 for q in feet if q[1]*e>0][:1]+list(np.array([-.36,.05,.34])[r2.permutation(3)[:2 if ln>6.4 else 1]]*ln+r2.uniform(-.3,.3,2 if ln>6.4 else 1))
             for t_ in tc_:
-                if not any(q[1]==e and abs(q[0]-t_)<1.15 for q in holes) and not any(q[0]==e and abs(q[1]-t_)<1.0 for q in scars): scars.append((e,t_,r2.uniform(.45,.95),r2.uniform(.55,.74)))
+                if not any(q[1]==e and abs(q[0]-t_)<1.15 for q in holes) and not any(q[0]==e and abs(q[1]-t_)<1.0 for q in scars): scars.append((e,t_,r2.uniform(.50,1.05),r2.uniform(.60,.80)))
     info=dict(w=w,d=d,H=b+H,b=b,g0=.05-abs(s)*w/2,s=s,fl=fl,st=st,door=inf.get('door'),ridge=z+h,ops=ops)
     if sign:   # 看板は1階の上。(絵柄, 位置[, 腕の長さ])
         xs=w/2*np.sign(s)*.02 if sign[1] is None else sign[1];DC.bracket2(m,trans(xs,-.02,b+fl[0][0]+.42+(sign[3] if len(sign)>3 else 0)),sign[0],sign[2] if len(sign)>2 else .85,sign_bracket)

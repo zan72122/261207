@@ -41,6 +41,12 @@ class Out:
             if not np.isfinite(V).all() or (N is not None and not np.isfinite(N).all()): bad.append((n,'非有限値'))
         return bad
     def save(s):
+        ok=lambda l:l['kind']!='mesh' or len(l['F'])>0   # 面の無い灯りは組立を止めるので除く
+        n=len(s.d['lights'])+sum(len(p['lights']) for p in s.d['protos'].values())
+        s.d['lights']=[l for l in s.d['lights'] if ok(l)]
+        for p in s.d['protos'].values(): p['lights']=[l for l in p['lights'] if ok(l)]
+        n-=len(s.d['lights'])+sum(len(p['lights']) for p in s.d['protos'].values())
+        if n: print(s.name,'空の灯りを除いた:',n)
         b=s.check()
         if b: raise ValueError(f'{s.name}: 形状データの不整合 {b[:8]} (前の pkl は残した)')
         os.makedirs(BUILD,exist_ok=True);t=sum(len(m['F']) for m in s.d['meshes'].values());p=sum(len(q['mesh']['F']) for q in s.d['protos'].values());i=sum(len(v) for v in s.d['inst'].values());v=sum(len(s.d['protos'][k]['mesh']['F'])*len(q) for k,q in s.d['inst'].items())

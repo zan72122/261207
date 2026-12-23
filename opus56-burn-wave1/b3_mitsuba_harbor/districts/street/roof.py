@@ -81,10 +81,10 @@ def skylight(cm,c,w,d,z,h,a,axis,x,y,L=4.,lit=.85):
     R,sp,ln=frame_of(axis,w,d);yy=y*sp/2;e=1 if yy>0 else -1;A=R@trans(x*ln,yy,z+h-abs(yy)*np.tan(a))@(rotz(0) if e<0 else rotz(180))@rotx(np.degrees(a));W,Hh=.70,.95
     for s in(-1,1): cm.box((s*W/2,0,.13),(.07,Hh+.07,.44),'street_lead',M=A);cm.box((0,s*Hh/2,.13),(W+.07,.07,.44),'street_lead',M=A)
     cm.box((0,0,.335),(.03,Hh,.03),'street_lead',M=A);cm.box((0,0,.335),(W,.03,.03),'street_lead',M=A)
-    # 監査3回目: 硝子を一色に光らせない。奥(深さ .36)の灯りは下の半分だけ、上は暗い小屋裏の板、垂木2本と筋交いが手前を横切る
+    # 監査3回目: 硝子を一色に光らせない。枠の奥 25cm の灯りは下の 2/3 だけ、上は暗い小屋裏の板、垂木2本と横木・筋交いが手前を横切る
     for s in(-1,1): cm.box((s*(W/2-.045),0,.13),(.02,Hh-.07,.36),'vplank_grey',M=A);cm.box((0,s*(Hh/2-.045),.13),(W-.07,.02,.36),'vplank_grey',M=A)
     q=xf(np.array([(-W/2,-Hh/2,-.05),(W/2,-Hh/2,-.05),(W/2,Hh/2,-.05),(-W/2,Hh/2,-.05)]),A);cm.poly(q,'vplank_grey');[cm.box((dx,0,.17),(.055,Hh-.09,.10),'wood_mid',M=A) for dx in(-.17,.17)];cm.box((0,.13,.21),(W-.09,.07,.05),'wood_mid',M=A);cm.box((.02,-.02,.12),(.045,Hh*.95,.05),'wood_mid',M=A@rotz(33))
-    k=xf(np.array([(-W/2+.07,-Hh/2+.07,-.02),(W/2-.07,-Hh/2+.07,-.02),(W/2-.07,-Hh/2+.40,-.02),(-W/2+.07,-Hh/2+.40,-.02)]),A);c.g+=1;c.L.append(LQ_(*k,spd='window',L=L*1.6,p=lit,group=c.g));return (x*ln,yy,W/2+.05,Hh/2*np.cos(a)+.05)
+    k=xf(np.array([(-W/2+.06,-Hh/2+.06,.085),(W/2-.06,-Hh/2+.06,.085),(W/2-.06,.17,.085),(-W/2+.06,.17,.085)]),A);cm.box((0,.17+(Hh/2-.23)/2,.10),(W-.08,Hh/2-.23,.02),'vplank_grey',M=A);c.g+=1;c.L.append(LQ_(*k,spd='window',L=L,p=lit,group=c.g));return (x*ln,yy,W/2+.05,Hh/2*np.cos(a)+.05)
 from core.out import Out
 LQ_=Out.light_quad
 from core.mb import smooth_normals_fast
@@ -123,9 +123,6 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),g
     U=depth*sky*(1+.25*n1);wv=np.sin(2*PI*(v/1.05+.55*n1+t*.10));U=np.where(on,depth*(1+.34*n1+.07*wv+.10*n2)*(1+.22*ST(.9,.15,v)),U);rem=np.zeros_like(ok)
     # 滑り落ちの浅い筋(監査3回目: 雪の真ん中の穴はすべてやめた)。棟か煙突の根元から軒まで続き、縁は丸く、瓦は出さない。両脇に押し寄せた低い畝、軒側は厚く張り出す
     U=np.where(on,U*(1+.30*np.exp(-(v/.42)**2)),U)
-    for e,tc,wd,dp in scars:
-        top=[abs(fy) for fx,fy,hx,hy in feet if fy*e>0 and abs(fx-tc)<hx+.25];vt=(sp/2+over-max(top)) if top else 99.;s_=(t-tc-.16*n2-.10*np.sin(v*1.1+tc*5))/(wd/2*(1+.18*ST(1.5,0,v)));w=on&(np.sign(q)==e);g=ST(vt+.05,vt-.35,v)
-        U=np.where(w,U*(1-dp*np.exp(-s_**4)*g*(1+.22*n1))+.055*np.exp(-((np.abs(s_)-1.22)/.20)**2)*g*(1+n1),U)
     if guard: U=np.where(on&np.isin(np.sign(q),sides),U*(.66+.70*ST(guard-.07,guard+.05,v)-.22*ST(guard+.05,guard+1.3,v)),U)   # 雪止め: 上に溜まり、下は薄い
     if cover<.8: lim=(.8-cover)*1.6*np.clip(.22+1.25*n2+.25*n1,0,1.);rem|=on&(np.abs(q)<lim);U=np.where(on,U*ST(0.,.55,np.abs(q)-lim+.05),U)   # 棟は風で払われ、薄く瓦が出る
     for fx,fy,hx,hy in feet:
@@ -134,7 +131,10 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),g
     for hx,e,hw,qf in holes: hol|=on&(np.sign(q)==e)&(np.abs(t-hx)<hw)&(np.abs(q)<qf);rem&=~((np.sign(q)==e)&(np.abs(t-hx)<hw+.35)&(np.abs(q)<qf+.5))
     ok&=~rem;ful=ok.copy();ok&=~hol;U=np.where(ok,U,0);B=np.where(ok,Z,np.where(hit,Z,-1e3)).astype(np.float32);U,_=nt.snow_relax(B,ok,U,res,1.9,20)
     # 均した後に刻む細部: 風の段(棟と平行に曲がる低い波。切れ切れ)、転がり落ちた雪玉の筋と止まった玉
-    vm=sp/2+over;ph=(v+.30*n2+.12*n1+.10*np.sin(t*1.3+seed%7))/.62;fr=ph-np.floor(ph);U=np.where(on,U+.030*(ST(0,.72,fr)*ST(1.,.80,fr)-.45)*ST(-.35,.25,n1+.4*n2)*ST(.15,.6,v),U)
+    vm=sp/2+over;ph=(v+.30*n2+.12*n1+.10*np.sin(t*1.3+seed%7))/.62;fr=ph-np.floor(ph);U=np.where(on,U+.042*(ST(0,.72,fr)*ST(1.,.80,fr)-.45)*ST(-.35,.25,n1+.4*n2)*ST(.15,.6,v),U)
+    for e,tc,wd,dp in scars:   # 均した後に刻む(均す前だと埋まって見えない)。下端には止まった雪の小さな畝
+        top=[abs(fy) for fx,fy,hx,hy in feet if fy*e>0 and abs(fx-tc)<hx+.25];vt=(sp/2+over-max(top)) if top else 99.;s_=(t-tc-.16*n2-.10*np.sin(v*1.1+tc*5))/(wd/2*(1+.18*ST(1.5,0,v)));w=on&(np.sign(q)==e);g=ST(vt+.05,vt-.35,v)
+        U=np.where(w,U*(1-dp*np.exp(-s_**4)*g*(1+.18*n1))+.075*np.exp(-((np.abs(s_)-1.20)/.17)**2)*g*(1+n1)+.10*np.exp(-s_**4)*np.exp(-((v-.30)/.16)**2)*g,U)
     rg=np.random.default_rng(seed+17)
     for e in(-1,1):
         for _ in range(int(ln/1.7)):

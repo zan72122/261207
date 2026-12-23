@@ -72,7 +72,7 @@ def snowlamp(LS):
         for i in range(n):
             q=2*np.pi*(i+ph)/n-np.pi/2;dq=abs((q+np.pi/2+np.pi)%(2*np.pi)-np.pi)
             if k==1 and dq<.24: continue   # 焚き口
-            ball((R*np.cos(q),R*np.sin(q),z+r.normal(0,.007)),b*r.uniform(.84,1.13),i+k*31)
+            ball((R*np.cos(q),R*np.sin(q),z+r.normal(0,.008)),b*r.uniform(.72,1.20),i+k*31)
         z+=b*.74
     ball((.004,.0,z+.012),.062,99)
     # 玉の裏の詰め雪: 焚き口のまわりだけ開ける
