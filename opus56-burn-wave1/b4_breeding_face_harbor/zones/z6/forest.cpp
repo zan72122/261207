@@ -35,7 +35,7 @@ float forestDensity(const World&W,float x,float z,float&elev,float&slope){float 
   float line=790+120*n1+70*n2+30*n3;d*=1-smooth(line-190,line+40,elev);                         // ragged tree line
   d*=1-smooth(56,71,slope+7*n3);d*=mix(1.f,.72f,smooth(38,50,slope));
   float g=gully(W,x,z,26);if(elev>170&&slope>22)d*=1-.92f*smooth(1.6f+1.2f*n2,5.f+1.2f*n2,g);    // avalanche tracks
-  if(elev<330){float mead=smooth(.12f,.34f,n1*.75f+n2*.35f);d*=1-.88f*mead*(1-smooth(20,30,slope));}
+  if(elev<330){float mead=smooth(.05f,.24f,n1*.75f+n2*.38f);d*=1-.92f*mead*(1-smooth(20,30,slope));}
   d*=1-smooth(.30f,.52f,noise(vec3(x*.0075f+9,4.5f,z*.0075f)+vec3(0,0,.3f*n3)))*.9f*smooth(120,200,elev)*(1-smooth(480,620,elev)); // clear-cut parcels / wind-throw
   d*=.80f+.35f*n3;return sat(d);}
 // zones of the others stay empty; soft hand-over at the borders
@@ -51,10 +51,10 @@ void forests(World&W){struct Pt{vec2 p;float d,e,s;};
       int o=(*set)[r.i(set->size())];W.place(o,shearOn(W,q.p.x,q.p.y,yaw,sc,R*sc),ia);n++;
       if(q.s>33&&q.d>.35f&&t<.75f){float X=q.p.x+r.f(-7,7),Z=q.p.y+r.f(-7,7);if(occ.at(X,Z)<.3f){W.place(K6.steep[r.i(K6.steep.size())],shearOn(W,X,Z,yaw*2,sc*.9f,5),ia);n++;}}}
     return n;};
-  size_t a=plant(-1500,-2020,2500,-1500,17.5f,3,1.0f)+plant(-1000,-3000,2050,-2020,12.5f,13,1.15f)+plant(-1500,-3000,-1000,-2020,18.f,14,1.f),b=plant(-1500,-1500,1500,-520,16.5f,4,1.0f),c=plant(-1500,-520,-118,1700,16.5f,5,.95f),e=plant(-120,58,10,1200,14,6,.8f),f=plant(1300,-1500,4200,-60,22,7,.9f),g=plant(165,-900,1500,-500,16,8,.9f);
+  size_t a=plant(-1500,-2020,2500,-1500,17.5f,3,1.0f)+plant(-1000,-3000,2050,-2020,12.5f,13,1.15f)+plant(-1500,-3000,-1000,-2020,18.f,14,1.f),b=plant(-1500,-1500,1500,-520,16.5f,4,1.0f),c=plant(-1500,-520,-118,1700,16.5f,5,.95f)+plant(-1700,1700,-250,3300,22.f,15,.95f),e=plant(-120,58,10,1200,14,6,.8f),f=plant(1300,-1500,4200,-60,22,7,.9f),g=plant(165,-900,1500,-500,16,8,.9f);
   // lone trees: thin out the forest edge, climb above the tree line, stand in fields
   size_t s=0;Rng r(991);auto lone=[&](float x0,float z0,float x1,float z1,int n){std::vector<Pt> v(n);std::vector<vec2> p(n);for(auto&q:p)q={r.f(x0,x1),r.f(z0,z1)};pfor(n,[&](size_t i){float x=p[i].x,z=p[i].y;Pt q{p[i],0,0,0};if(occ.at(x,z)<.2f){q.d=forestDensity(W,x,z,q.e,q.s)*border(x,z);float ln=870+130*noise(vec3(x*.006f,3,z*.006f));if(q.e>SEA+4&&q.d<.25f)q.d=std::max(q.d,.16f*border(x,z)*(1-smooth(ln-60,ln+60,q.e))*(1-smooth(48,62,q.s)))*(1-.93f*open_.at(x,z));}v[i]=q;},64);
     for(auto&q:v){float k=r.f(),t=r.f(),yaw=r.f(0,6.283f);if(q.d<=0||k>q.d*1.1f)continue;float hi=smooth(350,860,q.e);float sc=r.f(.45f,1.05f)*mix(1.f,.45f,hi);const std::vector<int>&set=t<.06f?K6.snag:(t<.80f||q.e>260?K6.single:K6.bare);if(&set==&K6.bare&&q.s>25)continue;W.place(set[r.i(set.size())],onGround(W,q.p.x,q.p.y,yaw,&set==&K6.bare?.7f:sc,.25f+.4f*(q.s>30)),vec4(r.f(-.8f,.8f),r.f(-.6f,.6f),-.12f+.35f*hi,t));s++;}};
-  lone(-1500,-3600,2500,-520,90000);lone(-1500,-520,-118,1500,24000);lone(1300,-1500,4000,-60,16000);lone(-120,60,10,900,1600);
+  lone(-1500,-3600,2500,-520,90000);lone(-1500,-520,-118,1500,24000);lone(-1500,1500,-250,3200,9000);lone(1300,-1500,4000,-60,16000);lone(-120,60,10,900,1600);
   printf("  z6 forest: groves N-far %zu N-near %zu W %zu S %zu NE %zu Ncoast %zu, lone %zu\n",a,b,c,e,f,g,s);}
 }
