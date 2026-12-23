@@ -5,7 +5,7 @@
 import argparse,os,sys,time,numpy as np
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,R)
 ap=argparse.ArgumentParser();A=ap.add_argument
-A('--shot',default='full');A('--name',default='');A('--res',default='1920x1080');A('--spp',type=int,default=64);A('--hide',default='');A('--only',default='all');A('--depth',type=int,default=7);A('--clamp',type=float,default=30.);A('--air',type=float,default=0.);A('--chunk',type=int,default=16);A('--budget',type=float,default=1e9);A('--lanes',type=int,default=6_000_000);A('--quality',type=float,default=1.);A('--extra',default='',help='追加区画(例 snowfall)');A('--fresh',action='store_true')
+A('--shot',default='full');A('--name',default='');A('--res',default='1920x1080');A('--spp',type=int,default=64);A('--hide',default='');A('--only',default='all');A('--depth',type=int,default=7);A('--clamp',type=float,default=30.);A('--disp',type=int,default=0,help='1: 波長分散を計算(氷の寄り用)');A('--air',type=float,default=0.);A('--chunk',type=int,default=16);A('--budget',type=float,default=1e9);A('--lanes',type=int,default=6_000_000);A('--quality',type=float,default=1.);A('--extra',default='',help='追加区画(例 snowfall)');A('--fresh',action='store_true')
 A('--o');A('--t');A('--fov',type=float)
 a=ap.parse_args();t0=time.time();w,h=map(int,a.res.split('x'));name=a.name or a.shot;f=f'{R}/cache/shot_{name}.npz';os.makedirs(R+'/cache',exist_ok=True)
 import mitsuba as mi;mi.set_variant('llvm_ad_spectral')
@@ -17,7 +17,7 @@ if os.path.exists(f) and not a.fresh:
 done=int(st['spp']) if st else 0
 if done>=a.spp: print(name,'既に',done,'spp');sys.exit(0)
 hide=set(a.hide.split(','));n=[x for x in (AS.DISTRICTS if a.only=='all' else a.only.split(',')) if x not in hide-{'princess'}]+[x for x in a.extra.split(',') if x]
-s=AS.Asm(n,quality=a.quality,figure='princess' not in hide);c=cameras.CAM.get(a.shot) or {}
+s=AS.Asm(n,quality=a.quality,figure='princess' not in hide,disp=bool(a.disp));c=cameras.CAM.get(a.shot) or {}
 o=[float(x) for x in a.o.split(',')] if a.o else c['o'];t=[float(x) for x in a.t.split(',')] if a.t else c['t'];fov=a.fov or c['fov'];sen=s.sensor(o,t,fov,w,h);air=s.air(a.air) if a.air>0 else None
 t1=time.time();print(f'{name} 準備 {t1-t0:.1f}s 開始spp {done}',flush=True);last=0
 while done<a.spp:

@@ -13,6 +13,7 @@ def roof(c,w,d,z,pitch,st,axis='x',over=.38,rake=.28,stepped=False,wall=None,hip
         for s in(-1,1): G.slab(m,P((-s*-X,s*(sp/2+ov),zb),(s*-X,s*(sp/2+ov),zb),(s*-X,0,z+h),(-s*-X,0,z+h)),t,mt,tr)
         for s in(-1,1):
             F_=lambda zz:R@trans(s*ln/2,0,zz)@rotz(90 if s>0 else -90);WN=([(z+h*.34,.74,min(1.10,h*.36),.70)] if h>1.7 else [])+([(z+h*.70,.42,.5,.4)] if h>3.4 else [])
+            if stepped: WN=[]
             q=P((s*ln/2,-s*sp/2,z),(s*ln/2,s*sp/2,z),(s*ln/2,0,z+h-.05));H_=[xf(np.array([(-w_/2,0,-h_/2),(w_/2,0,-h_/2),(w_/2,0,h_/2),(-w_/2,0,h_/2)]),F_(zz)) for zz,w_,h_,_ in WN];m.poly(q,st.get('gwall') or wall,holes=H_ or None,r=st['r'])   # 破風の窓は壁に穴を開ける(core 版は壁が窓を塞いでいた)
             for e in(-1,1): m.sweep(P((s*(X+.02),e*(sp/2+ov),zb-.02),(s*(X+.02),0,z+h)),[(-.02,-.17),(.03,-.17),(.03,.06),(-.02,.06)],tr,smooth=False)
             for zz,w_,h_,lt in WN: G.window(c,F_(zz),w_,h_,st,lit=lt,mull=(2,2),item=False)
@@ -21,6 +22,8 @@ def roof(c,w,d,z,pitch,st,axis='x',over=.38,rake=.28,stepped=False,wall=None,hip
         n=max(3,int(h/.8))
         for s in(-1,1):
             for i in range(n): ww=sp*(1-i/n)+.25;m.box((s*ln/2,0,z+h*(i+.5)/n+.18),(.34,ww,h/n+.02),wall,M=R,r=st['r']);[m.box((s*ln/2,e*(ww/2-.18),z+h*(i+1)/n+.24),(.44,.44,.10),tr,M=R) for e in(-1,1)]
+            for zz,w_,h_ in(((z+h*.30,.78,1.05),) if h>1.7 else ())+(((z+h*.68,.44,.55),) if h>3.0 else ()):   # 段破風は壁が厚いので、窓は壁の外面に付ける
+                F=R@trans(s*(ln/2+.172),0,zz)@rotz(90 if s>0 else -90);[m.box((e*(w_/2+.04),-.03,0),(.09,.08,h_+.12),tr,M=F) for e in(-1,1)];m.box((0,-.04,h_/2+.05),(w_+.24,.10,.11),tr,M=F);m.box((0,-.07,-h_/2-.05),(w_+.26,.17,.08),tr,M=F);m.box((0,-.025,0),(.045,.03,h_),tr,M=F);m.box((0,-.025,h_*.12),(w_,.03,.035),tr,M=F);q=[(-w_/2,-.006,-h_/2),(w_/2,-.006,-h_/2),(w_/2,-.006,h_/2),(-w_/2,-.006,h_/2)];m.poly(xf(np.array(q),F),'pane_dark');c.g+=1;c.L.append(LQ_(*xf(np.array(q)-[0,.006,0],F),spd='window',L=6.,p=.6,group=c.g))
             m.box((s*ln/2,0,z+h+.45),(.40,.55,.75),wall,M=R,r=st['r']);m.box((s*ln/2,0,z+h+.87),(.5,.7,.1),tr,M=R)
     # 軒裏の持送り(屋根板の下面に沿わせる)、上の開いた半円の樋と受け金具、縦樋
     n=max(2,int(ln/.75));th=np.linspace(PI,2*PI,9);sec=np.concatenate([np.stack([.066*np.cos(th),.066*np.sin(th)],-1),np.stack([.054*np.cos(th[::-1]),.054*np.sin(th[::-1])],-1)]);yg=sp/2+ov+.030;zg=zb-.085
@@ -108,19 +111,25 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),g
     for e,tc,wd,vt in scars:
         k=np.clip(1-np.abs((t-tc)/(wd/2))**3,0,1)**.5*vt*(1+.22*n1+.10*n2);rem|=on&(np.sign(q)==e)&(v<k)&~((n2>.55)&(v<k*.45))
     if guard: U=np.where(on&np.isin(np.sign(q),sides),U*(.66+.70*ST(guard-.07,guard+.05,v)-.22*ST(guard+.05,guard+1.3,v)),U)   # 雪止め: 上に溜まり、下は薄い
-    for e,tc,wd,vc in cracks:   # ずり落ちかけた雪の亀裂(弓なり)
-        s_=(t-tc)/(wd/2);U=np.where(on&(np.sign(q)==e),U*(1-.92*np.exp(-((v-vc+.42*s_**2+.10*n2)/.085)**2)*ST(1.,.75,np.abs(s_))),U)
     if cover<.8: lim=(.8-cover)*1.9*np.clip(.55+1.1*n1,0,2);rem|=on&(np.abs(q)<lim);U=np.where(on,U*ST(0.,.55,np.abs(q)-lim+.05),U)   # 棟は風で払われ、薄く瓦が出る
     for fx,fy,hx,hy in feet:
         dd=np.hypot(np.clip(np.abs(t-fx)-hx,0,9),np.clip(np.abs(q-fy)-hy,0,9));up=np.clip((np.abs(fy)-np.abs(q))/.3,-1,1);U=np.where(on,U*(1-.25*np.exp(-(dd/.30)**2))+.10*np.exp(-(dd/.16)**2)*(1.1+.7*up),U);rem&=~(dd<.28)
     hol=np.zeros_like(ok)
     for hx,e,hw,qf in holes: hol|=on&(np.sign(q)==e)&(np.abs(t-hx)<hw)&(np.abs(q)<qf);rem&=~((np.sign(q)==e)&(np.abs(t-hx)<hw+.35)&(np.abs(q)<qf+.5))
     ok&=~rem;ful=ok.copy();ok&=~hol;U=np.where(ok,U,0);B=np.where(ok,Z,np.where(hit,Z,-1e3)).astype(np.float32);U,_=nt.snow_relax(B,ok,U,res,1.9,20)
+    # 均した後に刻む細部: 弓なりの亀裂と段(下の板がずれて厚い)、転がり落ちた雪玉の筋と止まった玉
+    vm=sp/2+over
+    for e,tc,wd,vc in cracks:
+        s_=(t-tc)/(wd/2);l=v-vc+.42*s_**2+.13*n2+.06*n1;w=on&(np.sign(q)==e);k=ST(1.,.70,np.abs(s_));U=np.where(w,U*(1+k*(.30*ST(-.9,-.10,l)*ST(.02,-.04,l)-.28*ST(.0,.10,l)*ST(1.6,.3,l)))*(1-.93*k*np.exp(-(l/max(.10,res*1.15))**2)),U)
+    rg=np.random.default_rng(seed+17)
+    for e in(-1,1):
+        for _ in range(int(ln/1.7)):
+            t0=rg.uniform(-.46,.46)*ln;v1=vm*rg.uniform(.45,.88);v0=max(.35,v1-rg.uniform(.9,2.6));w=on&(np.sign(q)==e);c=t0+.05*np.sin(v*5+t0);g=max(.075,res*.95);U=np.where(w,U-np.minimum(U*.62,.14)*np.exp(-((t-c)/g)**2)*ST(v0-.05,v0+.1,v)*ST(v1+.05,v1-.3,v)+.17*np.exp(-(((t-c)/(g*1.5))**2+((v-v0)/(g*1.5))**2)),U)
     J=np.zeros_like(ok);th=max(ta*res*1.5+.06,.12)
     for ax in(0,1): dd=np.abs(np.diff(B,axis=ax))>th;s0=[slice(None)]*2;s1=[slice(None)]*2;s0[ax]=slice(0,-1);s1[ax]=slice(1,None);J[tuple(s0)]|=dd;J[tuple(s1)]|=dd
     lower=np.zeros_like(ok)
     for ax in(0,1):
         for sg in(1,-1): lower|=ok&(B<np.roll(B,sg,ax)-th)
-    ex=np.where(on,edge,min(edge,.14));e=nt.edt(ful&~(ful&J&~lower&~hol))*res;f=np.sqrt(np.clip(1-(1-np.clip(e/ex,0,1))**2,0,1));T=np.where(ok,U*f,0);T=np.where(ok,gaussian_filter(T,1.)*.6+T*.4,0);lev=.012
+    ex=np.where(on,edge,min(edge,.14));e=nt.edt(ful&~(ful&J&~lower&~hol))*res;f=np.sqrt(np.clip(1-(1-np.clip(e/ex,0,1))**2,0,1));T=np.where(ok,U*f,0);T=np.where(ok,gaussian_filter(T,1.)*.3+T*.7,0);lev=.012
     lb,nn=label(ok&(T>lev));sz=np.bincount(lb.ravel())*res*res;small=sz<min_area;small[0]=False;T[small[lb]]=0   # 小さな切れ端(柱状の雪)は置かない
     Tn=gaussian_filter(T,.6);Tn=np.where(ok&(T>0),Tn,0);gr=np.where(on,-np.sign(q)*ta,0.);return surf2(out,*((0*gr,gr) if axis=='x' else (-gr,0*gr)),x0,y0,res,ok,B,Tn,lev,mat,J)

@@ -68,7 +68,7 @@ def stall(seed,mat):
     G.goods(c,trans(0,-.12,1.55),w*.98,1.1)
     for i in range(9):
         x=rng.uniform(-w*.45,w*.45);c.m.sphere((x,rng.uniform(-.1,.32),1.12),rng.uniform(.05,.10),pick(rng,['berry','stucco_ochre','hay','cloth_cream','gold_paint']),8,6)
-    for i,x in enumerate((-1.05,0,1.05)): lantern(c,(x,-.35,1.82),.10,220.,['oil','paper_pink','gas'][i%3],hang=.10)
+    for i,x in enumerate((-1.05,0,1.05)): lantern(c,(x,-.35,1.82),.09,80.,['oil','paper_pink','gas'][i%3],hang=.10)
     c.m.cyl((-w/2,-.35,2.12),(w/2,-.35,2.12),.018,'wood_dark',n=4);crate(d,(w/2+.5,.5,0),.6,14);barrel(d,(-w/2-.45,.4,0),.27,.75);f=G.lamp;return finish(c,depth=.14,res=.06,seed=seed)
 def hoist_extra(c,i):
     """倉庫の妻: 滑車の腕木, 荷揚げ扉の縦列, 看板, 荷を吊る綱"""

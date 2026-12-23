@@ -319,8 +319,10 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
     for e in sd_[:(1 if axis=='x' else 2)]:
         for k in range(dormers): x_=(k+.5)/dormers*ln*.86-ln*.43;dormer(c,R,x_,e,sp,z,h,a,st,near and axis=='x' and e<0,fl[-1][1]);holes.append((x_,e,1.25/2-.06,sp/2*.70-.02))
     c.m=m
-    for k in range(chim): x_=(-.30,.28,.05)[k]+rng.uniform(-.05,.05);feet.append(RF.chimney(cm,c,w,d,z,h,a,axis,x_,rng.choice([-1,1])*rng.uniform(.12,.4),rng.uniform(.30,.70),k,chm,near))
+    gab=stepped and axis=='y' and w<6.3;upe=-1 if s>=0 else 1   # 小さな段破風の家: 坂上から見える斜面の通り寄りに煙突と天窓を必ず置く
+    for k in range(chim): x_=(-.30,.28,.05)[k]+rng.uniform(-.05,.05);sg=rng.choice([-1,1]);sg=upe if gab and k==0 else sg;feet.append(RF.chimney(cm,c,w,d,z,h,a,axis,x_,(sg*rng.uniform(.12,.4) if not(gab and k==0) else sg*(.13+0*rng.uniform(.12,.4))),rng.uniform(.30,.70),k,chm,near))
     r2=np.random.default_rng(int(w*1000+d*77+pitch*13+len(ops)*5));scars=[]
+    if gab and sky: feet.append(RF.skylight(cm,c,w,d,z,h,a,axis,-.27,upe*.52))
     if hip<.5:
         for e in(-1,1):
             busy=[q[0] for q in holes if q[1]==e]+[q[0] for q in feet if q[1]*e>0]

@@ -39,7 +39,7 @@ def terrain_mesh(name,az,r,lod=1):
     near=np.hypot(c[:,0],c[:,1])<2050;S=np.where(near&(nz>.80),np.maximum(S,1.2),S)   # 近い緩斜面に四角い岩の斑を出さない
     pn=nt.fbm(c,1/14.,3,seed=101);rock=np.where(inn,(S<.60+.45*pn)|(nz<.62),nz<.66+.05*pn)&(c[:,2]>.8);cz=np.degrees(np.arctan2(c[:,0]-CAMO[0],c[:,1]-CAMO[1]));rock&=~((cz>-23.5)&(cz<-13)&(np.hypot(c[:,0],c[:,1])<1800)&(nz>.42)&(c[:,2]>8));sea=(c[:,2]<2.2)&(c[:,2]>-2);rock|=sea&(nz<.97)
     deb=(dep>.9)&~rock;w=nt.fbm(c[:,:2],1/900.,3,seed=102);rnd=.5+.35*nt.fbm(c,1/60.,2,seed=103)
-    uvs=V[:,:2];th=.62;uvr=np.stack([V[:,0]*np.cos(th)+V[:,1]*np.sin(th)*.6,V[:,2]+.21*V[:,0]-.09*V[:,1]],-1)
+    uvs=V[:,:2];th=.62;uvr=np.stack([V[:,0]*np.cos(th)+V[:,1]*np.sin(th)*.6,V[:,2]+.21*V[:,0]-.09*V[:,1]],-1);Vq=np.nan_to_num(V);uvr=uvr+np.stack([11*nt.fbm(Vq,1/48.,3,seed=121),6*nt.fbm(Vq,1/36.,3,seed=122)],-1)   # 岩肌の模様の升(幅16m)が真っすぐな縦線に見えないよう、引く位置をうねらせる
     k=~rock;o.mesh(name+'_snow',comp(V,n,uvs,F[k],['mountains_snow','mountains_debris'],deb[k].astype(int),rnd[k]));vs=np.zeros(len(V),bool);vs[F[~rock]]=True;edge=vs[F[rock]].any(1).astype(int)   # 雪と接する縁の岩: 雪をかぶりやすい材質にして境のギザギザを和らげる
     Fr=F[rock];fn=np.cross(V[Fr[:,1]]-V[Fr[:,0]],V[Fr[:,2]]-V[Fr[:,0]]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-9;fn*=np.where(fn[:,2:]<0,-1,1);nn=.48*fn[:,None]+.52*n[Fr];nn/=np.linalg.norm(nn,axis=-1,keepdims=True)   # 岩は面ごとの法線で割れ口を鋭く
     o.mesh(name+'_rock',comp(V[Fr].reshape(-1,3),nn.reshape(-1,3),uvr[Fr].reshape(-1,2),np.arange(len(Fr)*3).reshape(-1,3),['mountains_rock','mountains_rock2','mountains_rock_edge','mountains_rock2_edge'],(w[rock]>.12).astype(int)+2*edge,rnd[rock]))

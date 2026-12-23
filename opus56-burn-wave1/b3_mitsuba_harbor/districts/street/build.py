@@ -128,3 +128,5 @@ for n,I in o.d['inst'].items():
         y=M[1,3];u=M[0,3]-SX(y)
         for sd,dy in doors:
             if u*sd>4.6 and u*sd<6.4 and abs(y-dy)<(1.55 if n=='bench' else 1.0): print('戸口と重なり?',n,round(u,2),round(y,2),'戸口',round(dy,2))
+for sd_ in(1,-1):
+    q=sorted([p for p in placed if p[1]==sd_],key=lambda p:p[2]);b_=[(round(b[2]-a[3],2),round(HI[a[0]]['oh']+HI[b[0]]['oh'],2),a[0],b[0],round(a[3],1)) for a,b in zip(q,q[1:]) if b[2]-a[3]<HI[a[0]]['oh']+HI[b[0]]['oh']-.02];log('隣の屋根と重なる組(間隔,必要)',sd_,b_)

@@ -108,7 +108,7 @@ def bake(L,rng,split=True,off=.30,scale_=1.):
     """窓明かり(L<40)を家ごとに焼き込む: 窓ごとに消灯か点灯を決め、上は明るく下は暗い2段に割り、正面/それ以外×3段の輝度の網目へ束ねる。値は中央値4前後"""
     out=[];B={};st={}
     for l in L:
-        if l['kind']!='mesh' or l['L']>=40: out.append(l);continue
+        if l['kind']!='mesh' or l['L']>=40 or l['spd']=='gas': out.append(l);continue
         g=l['group'] or id(l);V=np.asarray(l['V'],float);F=np.asarray(l['F'])
         if g not in st: u=rng.random();st[g]=0 if u<off else 1 if u<off+.22 else 2 if u<off+.50 else 3
         k=st[g]

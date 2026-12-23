@@ -22,7 +22,8 @@ def table(M):
         for f in ('rough','f0','metal','snow','cw','ch','off','mortar','jit','celld','swap','su','sv','ncol','nh','dust','sheen','sss','lap','stain','glint','warp'): t[i,BS.IDX[f]]=float(d[f])
     return ids,t
 class Asm:
-    def __init__(s,names,ground_on=True,sky=None,quality=1.,fine=True,lights=True,visible=None,water=True,verbose=True,figure=True):
+    def __init__(s,names,ground_on=True,sky=None,quality=1.,fine=True,lights=True,visible=None,water=True,verbose=True,figure=True,disp=False):
+        s.disp=disp   # False: 屈折の向きだけ全波長共通にする(遠・中景。波長分散は1画素より小さく、低標本では色むらになる)。吸収・反射率は波長ごとのまま
         # figure=False: 姫と連れ(と手灯り)だけを外し、足跡つきの雪面は残す
         import mitsuba as mi, drjit as dr
         s.mi=mi;t0=time.time();s.names=[n for n in names if os.path.exists(f'{O.BUILD}/{n}.pkl')];M,G=all_mats();s.G=G
@@ -59,7 +60,7 @@ class Asm:
         if n not in s.gl:
             if n.startswith('water'): s.gl[n]=s.mi.load_dict({'type':'harbor_water'})
             else:
-                g=dict(s.G[n]);A,B=spd.IOR[g.pop('ior')];s.gl[n]=s.mi.load_dict(dict(type='harbor_glass',A=A,B=B,**g))
+                g=dict(s.G[n]);A,B=spd.IOR[g.pop('ior')];g['dispersive']=s.disp and g.get('dispersive',True);s.gl[n]=s.mi.load_dict(dict(type='harbor_glass',A=A,B=B,**g))
         return s.gl[n]
     def emitter(s,spdn,L):
         # 輝度を8%刻みに量子化して発光スペクトルの種類を抑える

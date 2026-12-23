@@ -19,4 +19,4 @@
 
 p1〜p7 は `pv.py`（影のない形だけの早見）の画像で、材質と明るさは確かめられない。ほかは Mitsuba の描画。
 
-重なりの確認（`overlap.py`、farshore.pkl 17:35・town 17:47・street 17:47・harbor 17:40 UTC に対して）: 木立と山の造作は、farshore・town・harbor・street と**重なり 0**。山の中では、修道院の道の転石に自分で添えた若木 3 本が触れている（意図した寄せ植え）。1m 升での判定なので、1m 未満の接触は見落としうる。
+重なりの確認（`overlap.py`、farshore.pkl 18:06・town 18:02・street 18:13・harbor 18:16 UTC に対して）: 木立と山の造作は、farshore・town・harbor・street と**重なり 0**。山の中では、修道院の道の転石に自分で添えた若木 3 本が触れている（意図した寄せ植え）。1m 升での判定なので、1m 未満の接触は見落としうる。
