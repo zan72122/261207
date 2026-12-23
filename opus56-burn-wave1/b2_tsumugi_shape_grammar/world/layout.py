@@ -54,7 +54,7 @@ def base_mesh():
     """下見用の軽い地面（区画の担当者の足場。本番の海底は S6 が彫る）"""
     s = np.concatenate([[0], np.cumsum(np.geomspace(.5, 26, 190))]); s = s[s < 1400]; u = np.concatenate([-s[::-1][:-1], s]); X, Z = np.meshgrid(u, u - 30, indexing='ij'); k = (X > -1000) & (X < 1000) & (Z > -1400) & (Z < 500); X, Z = np.clip(X, -999, 999), np.clip(Z, -1399, 499); P = np.stack([X, ground(X, Z), Z], -1).reshape(-1, 3); n = len(u); mesh('ground_base', P, tri_grid(n, n), C=tone(P, (.84, .036, 48), .02, .006, 5, 1 / 9.))
 CAMS = dict(
- wide=dict(pos=[-2.6, 2.0, 9.2], look=[-1.22, 2.75, .0], ev=-.22, contrast=1.56, fov=38),                 # (1)(2) 全景。横 2560×1600
+ wide=dict(pos=[-2.6, 2.0, 9.2], look=[-1.22, 2.75, .0], ev=-.28, contrast=1.58, fov=38),                 # (1)(2) 全景。横 2560×1600
  hero=dict(pos=[-1.60, 1.42, 4.95], look=[-.02, .90, .0], fov=25),                   # (3) 主人公寄り（顔カメラと同じ向き＝瞳の明かりが両方で入る）
  face=dict(pos=[-.606, 1.545, 1.784], look=[-.02, 1.462, .10], fov=11.5),             # (4) 顔寄り
  mid=dict(pos=[2.2, 3.2, 6.0], look=[-8.0, 3.2, -34.0], fov=20),                 # (5) 中景の寄り
