@@ -40,5 +40,5 @@ std::vector<vec3> route(const World&W,const std::vector<vec2>&way,float maxGrade
 void road(World&W,const std::vector<vec3>&p,float width,float dirt,int seed,bool walls=true,bool banks=true);
 void hamlets(World&W,const std::vector<LRow>&L); void landmarks(World&W,const std::vector<LRow>&L); void shipyard(World&W,const std::vector<LRow>&L); void sea(World&W,const std::vector<LRow>&L);
 Bin gableRoof(World&W,float w,float d,float eave,float pitch,int mat,float oe,float og,float snow,int seed,bool front=true); // roof slabs + snow, ridge along z
-Bin bareHull();
+int rockMat(World&W); // zone-local cliff rock
 }
