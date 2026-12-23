@@ -62,12 +62,14 @@ static void writeGlb(const std::string&fn,std::vector<OutMesh>&ms,Scene&S,const 
     std::vector<unsigned> idx(o.idx.begin(),o.idx.end());std::vector<V> v=o.v;
     if(o.cls!=HAIRC&&o.cls!=SKY){meshopt_optimizeVertexCache(idx.data(),idx.data(),ni,nv);
       std::vector<V> t(nv);nv=meshopt_optimizeVertexFetch(t.data(),idx.data(),ni,v.data(),nv,sizeof(V));t.resize(nv);v.swap(t);}
+    if(o.cls==HAIRC){ // 本の順序(間引き表示用)は変えず、頂点だけ使用順に並べ替えて索引を縮める
+      std::vector<V> t(nv);nv=meshopt_optimizeVertexFetch(t.data(),idx.data(),ni,v.data(),nv,sizeof(V));t.resize(nv);v.swap(t);}
     totV+=nv;totT+=ni/3*(inst?o.inst.size():1);totI+=o.inst.size();
     vec3 lo(INF),hi(-INF);for(auto&a:v){lo=vmin(lo,a.p);hi=vmax(hi,a.p);}
     std::string attr;vec3 cen=(lo+hi)*.5f;float ext=std::max(1e-6f,maxc(hi-lo)*.5f);
     if(inst){std::vector<float> P(nv*3);for(size_t i=0;i<nv;i++)for(int k=0;k<3;k++)P[i*3+k]=v[i].p[k];
       int a=W.acc(W.view(P.data(),nv,12,false,true),5126,nv,"VEC3",false,",\"min\":"+f3(lo)+",\"max\":"+f3(hi));attr="\"POSITION\":"+std::to_string(a);}
-    else{std::vector<int16_t> P(nv*4,0);vec3 qlo(INF),qhi(-INF);for(size_t i=0;i<nv;i++)for(int k=0;k<3;k++){int q=(int)std::lround(clampf((v[i].p[k]-cen[k])/ext,-1,1)*32767);if(o.cls==HAIRC)q=(q/2)*2;P[i*4+k]=q;qlo[k]=std::min(qlo[k],q/32767.f);qhi[k]=std::max(qhi[k],q/32767.f);}
+    else{std::vector<int16_t> P(nv*4,0);vec3 qlo(INF),qhi(-INF);for(size_t i=0;i<nv;i++)for(int k=0;k<3;k++){int q=(int)std::lround(clampf((v[i].p[k]-cen[k])/ext,-1,1)*32767);if(o.cls==HAIRC)q=(q/2)*2;P[i*4+k]=q;qlo[k]=std::min(qlo[k],(float)q);qhi[k]=std::max(qhi[k],(float)q);}
       int a=W.acc(W.view(P.data(),nv,8,false,true),5122,nv,"VEC3",true,",\"min\":"+f3(qlo)+",\"max\":"+f3(qhi));attr="\"POSITION\":"+std::to_string(a);}
     if(o.normals){std::vector<int8_t> N(nv*4,0);for(size_t i=0;i<nv;i++)for(int k=0;k<3;k++)N[i*4+k]=(int8_t)std::lround(clampf(v[i].n[k],-1,1)*127);
       attr+=",\"NORMAL\":"+std::to_string(W.acc(W.view(N.data(),nv,4,false,true),5120,nv,"VEC3",true));}

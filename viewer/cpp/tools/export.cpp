@@ -159,7 +159,7 @@ int main(int argc,char**argv){
     std::vector<vec3> wp(m.P.size()),wn(m.P.size());for(size_t i=0;i<m.P.size();i++){wp[i]=X.pt(m.P[i]);wn[i]=normalize(inst>=0?X.nrm(m.N[i]):m.N[i]);}
     vec3 lo(INF),hi(-INF);for(auto&p:wp){lo=vmin(lo,p);hi=vmax(hi,p);}
     // 向き:大きな殻(壁・床)は室内側へ
-    bool shell=(mt.name=="snowWall"||mt.name=="snowFloor")&&maxc(hi-lo)>2.5f;
+    bool shell=inst<0&&(mt.name=="snowWall"||mt.name=="snowFloor")&&maxc(hi-lo)>2.5f;
     Reduced r=reduce(m,wp,wn,mt.name);if(r.F.empty())return;
     OutMesh o;o.name=newName(mt.name);o.mat=g->mat;o.cls=c;o.uv=(c==LACE);
     o.v.resize(r.rep.size());for(size_t i=0;i<r.rep.size();i++){o.v[i].p=wp[r.rep[i]];o.v[i].n=wn[r.rep[i]];if(o.uv&&m.UV.size())o.v[i].uv=m.UV[r.rep[i]];}
@@ -170,11 +170,13 @@ int main(int argc,char**argv){
       int agree=0,tot=0;for(size_t i=0;i<o.idx.size();i+=3*37){vec3 a=o.v[o.idx[i]].p,b=o.v[o.idx[i+1]].p,cc=o.v[o.idx[i+2]].p;agree+=dot(cross(b-a,cc-a),o.v[o.idx[i]].n)>0;tot++;}
       if(agree*2<tot)for(size_t i=0;i<o.idx.size();i+=3)std::swap(o.idx[i+1],o.idx[i+2]);
       o.doubleSided=false;}
+    // 右壁のニッチ(インスタンス)は室内(-x)を向くように
+    if(inst>=0&&mt.name=="snowWall"){double sx=0;for(auto&v:o.v)sx+=v.n.x;if(sx>0){for(auto&v:o.v)v.n=-v.n;for(size_t i=0;i<o.idx.size();i+=3)std::swap(o.idx[i+1],o.idx[i+2]);}}
     // 薄い布は外側(軸から離れる向き)から焼く
     std::vector<vec3> bn(o.v.size());for(size_t i=0;i<o.v.size();i++)bn[i]=o.v[i].n;
     if(mt.name=="satin"||mt.name=="tulle"){vec3 ax=gDress.axis;double sgn=0;for(auto&v:o.v){vec3 d=v.p-ax;d.y=0;sgn+=dot(v.n,d)>0?1:-1;}if(sgn<0)for(auto&x:bn)x=-x;}
     if(c==CRACK){for(auto&x:bn)if(x.z<0)x=-x;}
-    int spp=SPP(c==ICE?56:(mt.name=="skin"?96:(mt.name=="snowFloor"?48:40)));
+    int spp=SPP(c==ICE?56:(mt.name=="skin"?96:(mt.name=="snowFloor"||mt.name=="snowWall"?64:40)));
     float off=(mt.name=="skin"||mt.name=="bodiceSatin")?.0003f:.0006f;
     uint32_t base=idBase;idBase+=o.v.size();
     pfor(o.v.size(),[&](size_t i){
@@ -183,14 +185,14 @@ int main(int argc,char**argv){
       albedoOf(mt,c,s,o.v[i]);
       o.v[i].L=B.radiance(o.v[i].p,bn[i],off,spp,base+i,mt.thin);
     },32);
-    if(mt.name!="candle")smoothL(o,c==ICE?3:(mt.name=="skin"?2:2),.8f);
+    if(mt.name!="candle")smoothL(o,c==ICE?3:(mt.name=="snowWall"?6:(mt.name=="snowFloor"?4:2)),.8f);
     printf("%-16s %8zu v %8zu t  (src %zu t) %.0fs\n",o.name.c_str(),o.v.size(),o.idx.size()/3,m.F.size(),now()-T0);fflush(stdout);
     out.push_back(std::move(o));};
 
   // ---- 曲線 → 円柱 ----
   auto doCurves=[&](Geo*g,unsigned geomID){
     const Material&mt=S.mats[g->mat];bool hair=mt.name=="hair";
-    float tol=mt.name=="hair"?((g->cur.I.size()/std::max<size_t>(1,(g->cur.P.size()-g->cur.I.size())/3)>120)?.0010f:.0017f):(mt.name=="grass"?.0006f:.00007f);
+    float tol=mt.name=="hair"?((g->cur.I.size()/std::max<size_t>(1,(g->cur.P.size()-g->cur.I.size())/3)>120)?.0009f:.0015f):(mt.name=="grass"?.0006f:.00007f);
     auto st=strandsOf(g->cur,tol);size_t np=0;for(auto&s:st)np+=s.size();
     // 放射輝度を各点で焼く(少サンプル + 近傍平均)
     std::vector<size_t> off(st.size()+1,0);for(size_t i=0;i<st.size();i++)off[i+1]=off[i]+st[i].size();
@@ -204,7 +206,8 @@ int main(int argc,char**argv){
     { // 近傍セル平均でノイズを抑える(毛束の濃淡は残す)
       float cs=hair?.006f:.012f;std::unordered_map<uint64_t,std::pair<vec3,vec3>> cell;auto key=[&](vec3 p){auto q=[&](float x){return (uint64_t)((int)std::floor(x/cs)+4096)&0x1fff;};return q(p.x)|(q(p.y)<<13)|(q(p.z)<<26);};
       size_t j=0;for(auto&s:st)for(auto&q:s){auto&c=cell[key(q.p)];c.first+=L[j];c.second+=A[j];j++;}
-      j=0;for(auto&s:st)for(auto&q:s){auto&c=cell[key(q.p)];vec3 ratio=vec3(c.first.x/std::max(1e-5f,c.second.x),c.first.y/std::max(1e-5f,c.second.y),c.first.z/std::max(1e-5f,c.second.z));L[j]=mix(L[j],A[j]*ratio,.72f);j++;}}
+      j=0;for(auto&s:st)for(auto&q:s){auto&c=cell[key(q.p)];vec3 ratio=vec3(c.first.x/std::max(1e-5f,c.second.x),c.first.y/std::max(1e-5f,c.second.y),c.first.z/std::max(1e-5f,c.second.z));L[j]=mix(L[j],A[j]*ratio,hair?.85f:.6f);if(hair)L[j]*=1.12f;j++;}
+      j=0;for(auto&s:st){std::vector<vec3> t(L.begin()+j,L.begin()+j+s.size());for(size_t k=1;k+1<s.size();k++)L[j+k]=(t[k-1]+t[k]*2+t[k+1])*.25f;j+=s.size();}}
     // 1 メッシュ最大 ~60 万頂点に分割。本数は元のまま。順序はシャッフル(表示の間引き用)
     std::vector<uint32_t> order(st.size());for(size_t i=0;i<order.size();i++)order[i]=i;Rng rr(5);for(size_t i=order.size();i>1;i--)std::swap(order[i-1],order[rr.i(i)]);
     OutMesh o;auto flush=[&](){if(o.v.empty())return;printf("%-16s %8zu v %8zu t %.0fs\n",o.name.c_str(),o.v.size(),o.idx.size()/3,now()-T0);fflush(stdout);out.push_back(std::move(o));o=OutMesh();};
@@ -226,6 +229,7 @@ int main(int argc,char**argv){
       std::vector<uint32_t> in((const uint32_t*)protoIn.F.data(),(const uint32_t*)protoIn.F.data()+protoIn.F.size()*3),outI(in.size());float err=0;
       size_t n=meshopt_simplify(outI.data(),in.data(),in.size(),&protoIn.P[0].x,protoIn.P.size(),sizeof(vec3),in.size()*3/10,.02f,0,&err);
       std::vector<int> re(protoIn.P.size(),-1);proto=Mesh();for(size_t i=0;i<n;i+=3){std::array<uint32_t,3> f;for(int k=0;k<3;k++){int&r=re[outI[i+k]];if(r<0){r=proto.P.size();proto.P.push_back(protoIn.P[outI[i+k]]);proto.N.push_back(protoIn.N[outI[i+k]]);orig.push_back(outI[i+k]);}f[k]=r;}proto.F.push_back(f);}}
+    if(mt.name=="petal"||mt.name=="leaf"||mt.name=="thread")for(auto&n:proto.N)if(n.y<0)n=-n; // 花びら・葉・刺繍は表(局所 +Y)側から焼く
     OutMesh o;o.name=newName(nm+"_"+mt.name);o.mat=matId;o.cls=c;o.inst=xf;o.il.resize(xf.size());o.v.resize(proto.P.size());
     for(size_t i=0;i<proto.P.size();i++){o.v[i].p=proto.P[i];o.v[i].n=normalize(proto.N[i]);}
     for(auto&f:proto.F)for(int k=0;k<3;k++)o.idx.push_back(f[k]);
@@ -238,7 +242,7 @@ int main(int argc,char**argv){
     uint32_t base=idBase;idBase+=xf.size()*64;int K=std::min<int>(20,proto.P.size());int spp=SPP(glass?24:16);
     pfor(xf.size(),[&](size_t j){Rng r(base+j);
       double M[4][4]={{0}},b[3][4]={{0}};
-      for(int k=0;k<K;k++){size_t i=(size_t)((k+.5f)*proto.P.size()/K);vec3 wn=normalize(xf[j].nrm(proto.N[i]));if(mt.name=="petal"||mt.name=="leaf"){if(wn.y<0)wn=-wn;}
+      for(int k=0;k<K;k++){size_t i=(size_t)((k+.5f)*proto.P.size()/K);vec3 wn=normalize(xf[j].nrm(proto.N[i]));
         V t;evalP(j,i,t,wn);vec3 L=B.radiance(xf[j].pt(proto.P[i]),wn,.0004f,spp,base+j*64+k,mt.thin);
         float phi[4]={1,wn.x,wn.y,wn.z};
         for(int ch=0;ch<3;ch++){float al=glass?1.f:std::max(.02f,o.v[i].alb[ch]);for(int x=0;x<4;x++){b[ch][x]+=al*phi[x]*L[ch];}}
@@ -255,7 +259,7 @@ int main(int argc,char**argv){
       // 平均値の整合(予測と実測の比で定数項を合わせる)
     },4);
     // 実測と予測の比でチャンネルごとに校正
-    pfor(xf.size(),[&](size_t j){double m[3]={0,0,0},p[3]={0,0,0};for(int k=0;k<K;k+=4){size_t i=(size_t)((k+.5f)*proto.P.size()/K);vec3 wn=normalize(xf[j].nrm(proto.N[i]));if(mt.name=="petal"||mt.name=="leaf"){if(wn.y<0)wn=-wn;}
+    pfor(xf.size(),[&](size_t j){double m[3]={0,0,0},p[3]={0,0,0};for(int k=0;k<K;k+=4){size_t i=(size_t)((k+.5f)*proto.P.size()/K);vec3 wn=normalize(xf[j].nrm(proto.N[i]));
         vec3 L=B.radiance(xf[j].pt(proto.P[i]),wn,.0004f,spp,base+j*64+k,mt.thin);for(int ch=0;ch<3;ch++){float al=glass?1.f:o.v[i].alb[ch];m[ch]+=L[ch];p[ch]+=al*std::max(0.f,o.il[j][0][ch]+o.il[j][1][ch]*wn.x+o.il[j][2][ch]*wn.y+o.il[j][3][ch]*wn.z);}}
       for(int ch=0;ch<3;ch++){float f=p[ch]>1e-6?float(m[ch]/p[ch]):1;f=clampf(f,.5f,2.f);for(int x=0;x<4;x++)o.il[j][x][ch]*=f;}},4);
     printf("%-22s %6zu v x %5zu inst %.0fs\n",o.name.c_str(),o.v.size(),xf.size(),now()-T0);fflush(stdout);
@@ -295,5 +299,11 @@ int main(int argc,char**argv){
 
   // カメラ(元のショット一覧)
   std::string cams="[";{auto sh=shots();bool first=true;for(const char*n:{"full","princess","portrait","touch","melt","eyes","uni","chand","swan"}){Camera&c=sh[n].c;char b[400];snprintf(b,sizeof b,"%s{\"name\":\"%s\",\"pos\":[%.5f,%.5f,%.5f],\"target\":[%.5f,%.5f,%.5f],\"fov\":%.3f,\"aspect\":%.5f,\"exposure\":%.3f}",first?"":",",n,c.pos.x,c.pos.y,c.pos.z,c.at.x,c.at.y,c.at.z,c.fov,float(c.w)/c.h,c.exposure);cams+=b;first=false;}cams+="]";}
-  writeGlb(outGlb,out,S,lace,cams);
+  // GitHub の 1 ファイル 100MB 制限に収めるため、頭髪ストランドだけ別ファイルにする(<名前>_hair.glb)
+  // 髪は順序がシャッフル済みなので、各メッシュを前半・後半に分ければ均一な半分ずつになる(件数は合計で元のまま)
+  {std::vector<OutMesh> h1,h2,rest;for(auto&o:out){if(o.name.rfind("strand_hair",0)!=0){rest.push_back(std::move(o));continue;}
+      size_t cut=0;uint32_t mx=0;for(size_t t=0;t<o.idx.size();t+=3){uint32_t lo=std::min({o.idx[t],o.idx[t+1],o.idx[t+2]});if(t>=o.idx.size()/2&&lo>mx){cut=t;break;}mx=std::max({mx,o.idx[t],o.idx[t+1],o.idx[t+2]});}
+      if(!cut){h1.push_back(std::move(o));continue;}
+      OutMesh a=o,b=o;b.name+="b";uint32_t v0=mx+1;a.v.resize(v0);a.idx.resize(cut);b.v.erase(b.v.begin(),b.v.begin()+v0);b.idx.erase(b.idx.begin(),b.idx.begin()+cut);for(auto&i:b.idx)i-=v0;h1.push_back(std::move(a));h2.push_back(std::move(b));}
+    std::string base=outGlb.substr(0,outGlb.rfind('.'));writeGlb(outGlb,rest,S,lace,cams);writeGlb(base+"_hair1.glb",h1,S,Texture(),cams);writeGlb(base+"_hair2.glb",h2,S,Texture(),cams);}
   printf("done %.0fs\n",now()-T0);return 0;}

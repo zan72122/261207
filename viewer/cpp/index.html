@@ -12,6 +12,7 @@
   button.on{background:oklch(0.80 0.09 5 / .92)}
   #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
   #load progress{width:min(70vw,360px)}
+  #note{position:fixed;top:28px;left:10px;font-size:12px;pointer-events:none}
   #help{position:fixed;top:8px;left:10px;font-size:12px;opacity:.75;pointer-events:none}
 </style>
 <script type="importmap">
@@ -21,6 +22,7 @@
 </head>
 <body>
 <div id="load"><div id="msg">3Dデータを読み込んでいます…</div><progress id="prog" max="1" value="0"></progress></div>
+<div id="note"></div>
 <div id="help">ドラッグ: 回転 ／ ホイール・ピンチ: 拡大縮小 ／ 右ドラッグ・2本指: 移動</div>
 <div id="bar"></div>
 <script type="module">
@@ -31,7 +33,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const Q = new URLSearchParams(location.search);
 const mobile = matchMedia('(pointer: coarse)').matches;
-let hairFrac = +(Q.get('hair') || (mobile ? 0.4 : 1));
+let hairParts = +(Q.get('hair') || (mobile ? 1 : 2)); // 髪は 2 ファイル(本数を半分ずつ)
 const dprCap = +(Q.get('dpr') || (mobile ? 1.5 : 2));
 const samples = +(Q.get('msaa') ?? 4);
 
@@ -54,6 +56,7 @@ const rtBack = hdr({generateMipmaps:true, minFilter:THREE.LinearMipmapLinearFilt
 const rtBloom = hdr({generateMipmaps:true, minFilter:THREE.LinearMipmapLinearFilter});
 const cubeRT = new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType, generateMipmaps:true, minFilter:THREE.LinearMipmapLinearFilter});
 
+const noEnv = new THREE.CubeTexture();
 const shared = {
   tBack:{value:rtBack.texture}, tEnv:{value:cubeRT.texture}, res:{value:new THREE.Vector2(1,1)}
 };
@@ -238,7 +241,7 @@ function material(mesh, src, laceMap){
   const defines = {}; if(inst) defines.INSTANCED=1; if(hasN) defines.HASNORMAL=1;
   const o = { vertexShader:VERT, side: src.side, defines, uniforms:{ tEnv:shared.tEnv } };
   if(glass){ defines.GLASS=1;
-    const P = cls==='ice' ? {tint:[0.62,0.86,0.90], bake:name==='iceUnicorn'?0.62:(name==='hornIce'?0.2:0.42), refr:0.035, gloss:0.55, frostAmt:1}
+    const P = cls==='ice' ? {tint:[0.62,0.86,0.90], bake:name==='iceUnicorn'?0.30:(name==='hornIce'?0.12:0.42), refr:0.035, gloss:0.55, frostAmt:1}
             : cls==='water' ? {tint:[0.72,0.92,0.93], bake:0.45, refr:0.02, gloss:0.9, frostAmt:0}
             : {tint:[0.95,0.98,1.0], bake:name==='gem'?0.8:0.38, refr:0.06, gloss:1.2, frostAmt:0};
     o.fragmentShader=FRAG_GLASS;
@@ -255,11 +258,10 @@ function material(mesh, src, laceMap){
 }
 
 // ------------------------------------------------------------ load
-const strands = [];
 let shots = [], ready = false, dirty = 8;
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-loader.load(Q.get('glb') || 'icepalace.glb', (gltf) => {
-  shots = gltf.scene.userData.cameras;
+const GLB = Q.get('glb') || 'icepalace.glb';
+function adopt(gltf){
   const meshes=[]; gltf.scene.traverse(o=>{ if(o.isMesh) meshes.push(o); });
   for(const m of meshes){
     const src = m.material, g = m.geometry, cls = src.userData.cls;
@@ -269,30 +271,44 @@ loader.load(Q.get('glb') || 'icepalace.glb', (gltf) => {
     m.material = material(m, src, lace);
     if(cls==='ice'||cls==='clear'||cls==='water'){ m.layers.set(1); }
     else if(cls==='cornea'||cls==='tulle'||cls==='lace'||cls==='crack'){ m.layers.set(2); m.renderOrder = cls==='tulle'?2:1; }
-    if(cls==='hair' && m.name.startsWith('strand_')) strands.push({g, n:g.index.count});
     m.matrixAutoUpdate=false; m.updateMatrix();
   }
   scene.add(gltf.scene);
-  applyHair();
+  dirty = 8;
+}
+const note = document.getElementById('note');
+loader.load(GLB, (gltf) => {
+  shots = gltf.scene.userData.cameras;
+  adopt(gltf);
   document.getElementById('load').remove();
   buildBar();
   resize();
   captureEnv();
   go(Q.get('shot') || 'full');
+  if(Q.has('cam')){ const c=Q.get('cam').split(',').map(Number); camera.position.set(c[0],c[1],c[2]); controls.target.set(c[3],c[4],c[5]); controls.update(); }
   ready = true; dirty = 8;
+  // 髪は大きいので後から読み込む
+  loadHair(1).then(()=>{ if(hairParts>1) return loadHair(2); }).then(()=>{ captureEnv(); window.__hair = true; dirty = 8; });
 }, (e)=>{ const t=e.total||0; if(t) document.getElementById('prog').value=e.loaded/t; document.getElementById('msg').textContent=`3Dデータを読み込んでいます… ${(e.loaded/1e6).toFixed(0)} MB`; },
 (err)=>{ document.getElementById('msg').textContent='読み込みに失敗しました: '+(err.message||err); console.error(err); });
 
-function applyHair(){ // 髪は順序がシャッフル済みなので、先頭だけ描くと均一に間引ける(1本 = 三角形6枚の倍数)
-  for(const s of strands){ const full = s.g.attributes.position.count>20000; s.g.setDrawRange(0, full ? Math.floor(s.n*hairFrac/6)*6 : s.n); } dirty=8; }
+const hairScenes = {};
+function loadHair(n){
+  if(hairScenes[n]) return Promise.resolve();
+  return new Promise((ok)=>{
+    loader.load(GLB.replace(/\.glb$/, `_hair${n}.glb`), (h)=>{ hairScenes[n]=h.scene; adopt(h); note.textContent=''; dirty=8; ok(); },
+      (e)=>{ note.textContent = `髪を読み込んでいます (${n}/2)… ${(e.loaded/1e6).toFixed(0)} MB`; },
+      (err)=>{ note.textContent = '髪の読み込みに失敗しました'; console.error(err); ok(); });
+  });
+}
 
 function captureEnv(){
   const cc = new THREE.CubeCamera(0.05, 60, cubeRT);
   cc.position.set(0.1,1.7,0.9);
-  for(const c of cc.children){ c.layers.enable(1); }
   scene.background = new THREE.Color(0.9,1.1,1.25);
+  shared.tEnv.value = noEnv; // 撮影中の立方体テクスチャは読めない
   renderer.autoClear = true; cc.update(renderer, scene); renderer.autoClear = false;
-  scene.background = null;
+  shared.tEnv.value = cubeRT.texture; scene.background = null;
 }
 
 // ------------------------------------------------------------ UI
@@ -302,9 +318,9 @@ function buildBar(){
   const bar=document.getElementById('bar');
   for(const s of shots){ const b=document.createElement('button'); b.textContent=LABEL[s.name]||s.name; b.dataset.s=s.name; b.onclick=()=>go(s.name); bar.appendChild(b); }
   const h=document.createElement('button');
-  const label=()=>h.textContent = hairFrac<1 ? '髪: 軽量' : '髪: 全部';
-  h.onclick=()=>{ hairFrac = hairFrac<1?1:0.4; label(); applyHair(); }; label(); bar.appendChild(h);
-  if(Q.has('capture')){ bar.style.display='none'; document.getElementById('help').style.display='none'; }
+  const label=()=>h.textContent = hairParts>1 ? '髪: 全部' : '髪: 半分(軽量)';
+  h.onclick=async()=>{ hairParts = hairParts>1?1:2; label(); if(hairParts>1) await loadHair(2); if(hairScenes[2]) hairScenes[2].visible = hairParts>1; dirty=8; }; label(); bar.appendChild(h);
+  if(Q.has('capture')){ bar.style.display='none'; note.style.display='none'; document.getElementById('help').style.display='none'; }
 }
 function go(name){
   const s = shots.find(x=>x.name===name) || shots[0]; current=s.name;
@@ -344,7 +360,7 @@ function frame(){
   renderer.setRenderTarget(rtBloom); renderer.render(copyScene, fsCam);
   renderer.setRenderTarget(null); renderer.render(postScene, fsCam);
 }
-window.__frames = 0;
+window.__frames = 0; window.__scene = scene;
 renderer.setAnimationLoop(()=>{
   if(!ready) return;
   controls.update();
