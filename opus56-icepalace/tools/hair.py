@@ -207,5 +207,7 @@ for _ in range(150):
     if (e>22 and rng.random()<.92) or (abs(a)<80 and e>0): continue # 頭頂とティアラのまわりに針のような毛を立てない
     P,NN,t,L,free,az=grow(i,rng.uniform(.05,.13),rng.uniform(.007,.012),jit=.02,amp=.010,phase=rng.uniform(0,6)); s_,n_=sd(P); P=P+n_*np.maximum(0,.003*np.minimum(1,np.arange(len(P))/4)-s_)[:,None]; u=L/L[-1]; rad=.00026*(1-u**2*.8); a=np.column_stack([np.full(len(P),(az+180)/360),swy(P),np.full(len(P),rng.random()),np.zeros(len(P))]); b=np.column_stack([np.clip(L/.09,0,1),u]); e=np.unique(np.concatenate([np.arange(0,len(P),2),[len(P)-1]])); tube(F_,P[e],NN[e],t[e],rad[e],rad[e],3,a[e],b[e])
 out['hfine']=fin(F_)
+for k in ('hlock','hcore','hfine'): # 分け目は定規で引いた線にしない: ゆるく蛇行させる（src/princess.js の pm と同じ式）
+    p_=out[k]['p']; q_=p_[:,1]-p_[:,2]-1.395; p_[:,0]+=(.0026*np.sin(q_*48.-.6)+.0009*np.sin(q_*150.+1.))*np.exp(-(p_[:,0]/.032)**2)*sm_(p_[:,1],1.500,1.524)*sm_(p_[:,2],-.03,.02)
 for k,v in out.items(): print(k,'v',len(v['p']),'tri',len(v['i']))
 pickle.dump(out,open('build/hair.pkl','wb'))

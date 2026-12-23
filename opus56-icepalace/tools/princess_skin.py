@@ -184,7 +184,12 @@ for it_ in range(6):
     Yt=Y+(S@MO['smile'])*.58; dl=Yt[:,1]-np.interp(Yt[:,0],xs,line); gap=np.interp(Yt[:,0],xs,gp,left=0,right=0); w_=np.exp(-(dl/.050)**2)*smooth((Yt[:,2]-eyes['l'][0][2]+.10)/.1)*(np.abs(Yt[:,0])<.35); Y[:,1]-=np.sign(dl)*gap*.56*w_
 N=normals(Y,quads)
 print('skin verts',len(Y),'quads',len(quads))
-Ws=S@Wm; top=np.argsort(-Ws,1)[:,:4]; tw=np.take_along_axis(Ws,top,1); tw/=tw.sum(1,keepdims=True)
+Ws=S@Wm
+for s_ in 'lr': # ひじ: 上腕と前腕の受け渡しを広くなだらかに（狭いと曲げたとき人形の関節のような輪の折れ目が出る）。内側（曲がる側）ほど広く、ひじ頭は形を保つ
+    iu,il=bones.index('upperarm_'+s_),bones.index('lowerarm_'+s_); E_=J['lowerarm_'+s_]; d1=E_-J['upperarm_'+s_]; d2=J['hand_'+s_]-E_; d1=d1/np.linalg.norm(d1); d2=d2/np.linalg.norm(d2); d_=d1+d2; d_/=np.linalg.norm(d_); t_=(Y-E_)@d_; r_=(Y-E_)-d_*t_[:,None]; fw_=smooth((r_[:,2]/np.maximum(np.linalg.norm(r_,axis=1),1e-6)+.9)/1.8); tot=Ws[:,iu]+Ws[:,il]; ok=(np.abs(t_)<1.2)*(tot>.02)
+    h_=.34+.26*fw_; r0=Ws[:,il]/np.maximum(tot,1e-9); r1=smooth((t_+h_*(.92-.10*fw_))/(2*h_)); print('ひじの受け渡し 元', [round(float(r0[(np.abs(t_-q)<.06)&(tot>.9)].mean()),2) for q in (-.6,-.4,-.2,0,.2,.4,.6)],'新',[round(float(r1[(np.abs(t_-q)<.06)&(tot>.9)].mean()),2) for q in (-.6,-.4,-.2,0,.2,.4,.6)])
+    Ws[:,il]=np.where(ok,tot*r1,Ws[:,il]); Ws[:,iu]=np.where(ok,tot*(1-r1),Ws[:,iu])
+top=np.argsort(-Ws,1)[:,:4]; tw=np.take_along_axis(Ws,top,1); tw/=tw.sum(1,keepdims=True)
 # --- まばたき: 眼球へめり込まないよう押し出す
 morphs={k:S@m for k,m in MO.items()}
 if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほうをならして消す（唇と目のまわりは動かさない）
