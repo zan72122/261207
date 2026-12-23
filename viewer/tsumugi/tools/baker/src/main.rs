@@ -10,7 +10,7 @@ impl Default for Light { fn default() -> Light { Light { p: [0.0; 3], u: [1.0, 0
 impl Default for Env { fn default() -> Env { Env { up: [0.5; 3], mid: [0.4; 3], down: [0.2; 3], fog: 0.0, fog_g: 0.5, fog_top: 1e9 } } }
 #[derive(Deserialize, Clone)] struct Cam { pos: [f32; 3], look: [f32; 3], #[serde(default = "upv")] up: [f32; 3], fov: f32, #[serde(default)] aperture: f32, #[serde(default)] focus: f32, #[serde(default)] shift: [f32; 2] }
 fn upv() -> [f32; 3] { [0.0, 1.0, 0.0] }
-#[derive(Deserialize)] struct Job { objects: Vec<Obj>, materials: std::collections::HashMap<String, Mat>, lights: Vec<Light>, #[serde(default)] env: Env, cam: Cam, w: usize, h: usize, #[serde(default = "crop0")] crop: [f32; 4], spp: u32, #[serde(default)] sample0: u32, out: String, #[serde(default)] mode: String, #[serde(default = "clamp0")] clamp: f32, #[serde(default = "depth0")] depth: u32 }
+#[derive(Deserialize)] struct Job { objects: Vec<Obj>, materials: std::collections::HashMap<String, Mat>, lights: Vec<Light>, #[serde(default)] env: Env, cam: Cam, w: usize, h: usize, #[serde(default = "crop0")] crop: [f32; 4], spp: u32, #[serde(default)] sample0: u32, out: String, #[serde(default)] mode: String, #[serde(default = "clamp0")] clamp: f32, #[serde(default = "depth0")] depth: u32, #[serde(default)] bake: Option<String> }
 fn crop0() -> [f32; 4] { [0.0, 0.0, 1.0, 1.0] } fn clamp0() -> f32 { 12.0 } fn depth0() -> u32 { 48 }
 
 struct Lt { p: V3, u: V3, v: V3, n: V3, area: f32, r: f32, le: V3, focus: f32, nee: bool, cam: bool, two: bool, uu: f32, vv: f32, edge: f32 }
@@ -82,11 +82,13 @@ impl World {
         None
     }
 
-    fn trace(&self, mut o: V3, mut d: V3, r: &mut Rng) -> Out {
+    fn trace(&self, o: V3, d: V3, r: &mut Rng) -> Out { self.trace_from(o, d, r, 0.0, true) }
+
+    fn trace_from(&self, mut o: V3, mut d: V3, r: &mut Rng, pdf0: f32, cam0: bool) -> Out {
         let mut out = Out { c: ZERO, alb: ZERO, n: ZERO, z: 0.0, m: -1.0 };
-        let mut beta = ONE; let mut inside: Option<(u32, u32)> = None; let mut pdf = 0.0f32; let mut no = o; // pdf=0 は鏡面経路（MISなし）
-        let mut first = true; let mut lam: Option<f32> = None; let mut diff = 0; let mut cam_ray = true;
-        let mut bounce = 0u32; let add = |out: &mut Out, c: V3, b: u32| { if c.finite() { let c = if b > 0 { let l = c.maxc(); if l > self.clamp { c * (self.clamp / l) } else { c } } else { c }; out.c += c; } };
+        let mut beta = ONE; let mut inside: Option<(u32, u32)> = None; let mut pdf = pdf0; let mut no = o; // pdf=0 は鏡面経路（MISなし）
+        let mut first = true; let mut lam: Option<f32> = None; let mut diff = 0; let mut cam_ray = cam0;
+        let mut bounce = if cam0 { 0u32 } else { 1u32 }; let add = |out: &mut Out, c: V3, b: u32| { if c.finite() { let c = if b > 0 { let l = c.maxc(); if l > self.clamp { c * (self.clamp / l) } else { c } } else { c }; out.c += c; } };
         while bounce < self.depth {
             let h = self.sc.hit(o, d, 1e-6, 1e9); let mut tm = h.map_or(1e9, |x| x.t);
             // 光源
@@ -176,6 +178,7 @@ fn main() {
     let np: usize = geoms.iter().map(|g| g.idx.len() + g.seg.len() + if g.seg.is_empty() { g.cp.len() } else { 0 }).sum();
     eprintln!("[tsumugi] {} objects, {} instances, {:.2}M primitives, load+bvh {:.1}s", files.len(), insts.len(), np as f64 / 1e6, t0.elapsed().as_secs_f32());
     let sc = Scene::new(geoms, insts); let w = World { sc, mats, lts: j.lights.iter().map(Lt::new).collect(), lts2: j.lights.iter().map(Lt::widened).collect(), env: j.env.clone(), clamp: j.clamp, depth: j.depth, mode: match j.mode.as_str() { "clay" => 1, "normal" => 2, _ => 0 } };
+    if let Some(f) = &j.bake { bake(&w, f, &j.out, j.spp); return; }
     let c = &j.cam; let pos = V3::from(c.pos); let f = (V3::from(c.look) - pos).norm(); let rt = f.cross(V3::from(c.up)).norm(); let up = rt.cross(f); let th = (c.fov * PI / 360.0).tan(); let asp = j.w as f32 / j.h as f32;
     let (x0, y0) = ((j.crop[0] * j.w as f32) as usize, (j.crop[1] * j.h as f32) as usize); let (x1, y1) = (((j.crop[2] * j.w as f32).ceil() as usize).min(j.w), ((j.crop[3] * j.h as f32).ceil() as usize).min(j.h)); let (cw, ch) = (x1 - x0, y1 - y0);
     let mut img = vec![0.0f32; cw * ch * 12]; let ts = 16usize; let (tx, ty) = (cw.div_ceil(ts), ch.div_ceil(ts)); let done = AtomicUsize::new(0); let ptr = img.as_mut_ptr() as usize; let t1 = std::time::Instant::now();
@@ -198,4 +201,35 @@ fn main() {
     });
     let mut b: Vec<u8> = Vec::with_capacity(img.len() * 4 + 16); for q in [0x4d494d54u32, cw as u32, ch as u32, 12] { b.extend_from_slice(&q.to_le_bytes()); } for q in &img { b.extend_from_slice(&q.to_le_bytes()); } std::fs::write(&j.out, b).unwrap();
     eprintln!("[tsumugi] done {}x{} {}spp {:.1}s", cw, ch, j.spp, t1.elapsed().as_secs_f32());
+}
+
+/// 焼き込み：入力は点ごとに f32×8（位置・法線・探り幅・種類）。出力は f32×4（放射照度/π の RGB と厚み）。
+/// 種類 0=面（法線側の半球）, 1=両面（薄布）, 2=全方向（糸）
+fn bake(w: &World, file: &str, out: &str, spp: u32) {
+    let b = std::fs::read(file).unwrap(); let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    let n = v.len() / 8; let t0 = std::time::Instant::now(); let done = AtomicUsize::new(0);
+    let res: Vec<[f32; 4]> = (0..n).into_par_iter().with_min_len(64).map(|i| {
+        let q = &v[i * 8..i * 8 + 8]; let p0 = v3(q[0], q[1], q[2]); let nn = v3(q[3], q[4], q[5]).norm(); let m = q[6]; let kind = q[7] as u32;
+        // 簡略化で面が元の面より内側に入った点は、外から探り直して元の面の上へ戻す
+        let mut p = p0; if kind == 0 && m > 0.0 { if let Some(h) = w.sc.hit(p0 + nn * m, -nn, 1e-6, m * 2.0) { let s = w.sc.surf(p0 + nn * m, -nn, &h); if !s.curve { p = s.p; } } }
+        let p = p + nn * (if kind == 2 { 0.0 } else { 3e-5 });
+        let mut thick = 0.0f32; if kind == 0 { let o = p - nn * 2e-4; thick = w.sc.hit(o, -nn, 1e-4, 1.0).map_or(0.6, |h| h.t + 2e-4); }
+        let mut sum = ZERO;
+        for sm in 0..spp {
+            let mut r = Rng::new(i as u32, sm);
+            let side = match kind { 0 => nn, 1 => if sm % 2 == 0 { nn } else { -nn }, _ => { let z = 1.0 - 2.0 * r.f(); let ph = 2.0 * PI * r.f(); let s = (1.0 - z * z).max(0.0).sqrt(); v3(s * ph.cos(), s * ph.sin(), z) } };
+            let o = p + side * (if kind == 2 { 6e-5 } else { 0.0 });
+            let mut c = ZERO;
+            // 直接光
+            if let Some((dir, t, le, pl)) = w.pick(o, &mut r) { let cs = dir.dot(side); if cs > 0.0 && w.vis(o, dir, t - 1e-4) { let pb = cs / PI; c += le * (pb * pl / (pl * pl + pb * pb)); } }
+            // 間接光
+            let l = cos_hemi(r.f2()); let (t, bb) = onb(side); let dir = (t * l.x + bb * l.y + side * l.z).norm();
+            c += w.trace_from(o, dir, &mut r, (l.z / PI).max(1e-4), false).c;
+            if c.finite() { let lm = c.maxc(); if lm > 14.0 { c = c * (14.0 / lm); } sum += c; }
+        }
+        let k = 1.0 / spp as f32; let k2 = done.fetch_add(1, Ordering::Relaxed) + 1; if k2 % (n / 10).max(1) == 0 { eprintln!("[bake] {}/{} {:.0}s", k2, n, t0.elapsed().as_secs_f32()); }
+        [sum.x * k, sum.y * k, sum.z * k, thick]
+    }).collect();
+    let mut o: Vec<u8> = Vec::with_capacity(n * 16); for q in &res { for x in q { o.extend_from_slice(&x.to_le_bytes()); } } std::fs::write(out, o).unwrap();
+    eprintln!("[bake] done {} points {}spp {:.1}s", n, spp, t0.elapsed().as_secs_f32());
 }
