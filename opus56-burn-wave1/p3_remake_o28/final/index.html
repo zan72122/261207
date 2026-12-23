@@ -444,7 +444,7 @@ const FS_PART=`in vec2 vQ;flat in float vK;in vec4 vCo;in float vR;in float vWy;
   else if(vK<5.5){float n=texture(uNoise,vQ*.11+vCo.rg).r;a=smoothstep(1.,.15,r+(n-.5)*.7);a*=a;c=c*li;}
   else if(vK<6.5){a=exp(-r*r*5.)*smoothstep(1.,.7,r);o=vec4(c*a*vCo.a,0.);return;}
   else if(vK<7.5){a=smoothstep(1.,.85,max(abs(vQ.x),abs(vQ.y)));c=c*li*(.75+.5*abs(vR));}
-  else if(vK<8.5){a=smoothstep(1.,.5,r);c=mix(c,vec3(1.),smoothstep(.5,0.,length(vQ-vec2(-.3,.35))))*(uHor*.6+uAmb*.5);}
+  else if(vK<8.5){a=smoothstep(1.,.5,r);c=mix(c,max(vec3(1.),c*1.3),smoothstep(.5,0.,length(vQ-vec2(-.3,.35))))*(uHor*.6+uAmb*.5);}
   else if(vK>9.5){a=smoothstep(1.,.55,r);c=vec3(.20,.31,.62)*(uAmb*.8+uLC*.10);}
   a*=vCo.a;o=vec4(c*a,a*(1.-ad));}`;
 const FS_DOWN=`in vec2 vU;out vec4 o;uniform sampler2D uTex;uniform vec4 uPx;void main(){vec2 p=uPx.xy;vec3 c=texture(uTex,vU).rgb*4.;c+=texture(uTex,vU+p*vec2(1.,1.)).rgb+texture(uTex,vU+p*vec2(-1.,1.)).rgb+texture(uTex,vU+p*vec2(1.,-1.)).rgb+texture(uTex,vU-p).rgb;c*=.125;c=min(c,vec3(9.));if(uPx.z>0.){float l=max(c.r,max(c.g,c.b));c*=smoothstep(uPx.z,uPx.z+1.1,l);}o=vec4(c,1.);}`;
@@ -1139,7 +1139,7 @@ function simRep(dt){rep.b+=((rep.k===0&&rep.t>0&&rep.t<2.2?1:0)-rep.b)*min(1,dt*
   else if(rep.k===1){for(let i=0;i<5;i++)for(const e of[0,1])if(hit(FT(i)+e*FD(i))){const f=FISH[i],x=f[e*2],z=f[e*2+1];ring(x,z,2);ring(x,z,1);for(let j=0;j<(i===4?26:14);j++){const a=rnd(TAU);part(8,x+cos(a)*.15,.1,z+sin(a)*.12,cos(a)*rnd(.4,1.5),rnd(1.6,i===4?4.6:3.4),sin(a)*rnd(.3,1),rnd(.05,.1)*VS_,[.6,.88,1.15],.95,rnd(.5,.9))}if(e)rep.s.plop();else rep.s.pop()}}
   else if(rep.k===2){if(hit(0))rep.s.star();if(hit(2.5))for(let i=0;i<4;i++){const p=balAt(i,2.5);for(let j=0;j<20;j++){const a=rnd(TAU),v=rnd(.6,2.6);part(j%2?7:3,p[0]+cos(a)*.5,p[1]+1.2+sin(a)*.5,p[2],cos(a)*v,sin(a)*v+.8,rnd(-.6,.6),rnd(.08,.15)*VS_,bowJS(j/20),1,rnd(.8,1.5),1)}rep.s.pop()}}
   else if(rep.k===3){if(hit(0)||hit(.5)||hit(1)||hit(1.5))rep.s.tink();const w=sstep(0,.35,t)*(1-sstep(2.2,2.7,t));if(w>0)for(let i=0;i<birds.length;i++){const b=birds[i],a=i/birds.length*TAU+t*3.4,R=3.7*CS,q=min(1,dt*10*w),tx=clamp(rep.cx,-VW+4,VW-4)+cos(a)*R,ty=rep.cy-1.1+sin(a)*1.9*CS,tz=1.6;b.x+=(tx-b.x)*q;b.y+=(ty-b.y)*q;b.z+=(tz-b.z)*q;b.vx=mix(b.vx,-sin(a)*3,q);b.vy=mix(b.vy,1.5*cos(a),q);b.vz=mix(b.vz,.3,q);if(Math.random()<dt*9)part(3,b.x,b.y,b.z-.2,0,-.15,0,rnd(.12,.2)*VS_,bowJS(i/18),1,.55,1)}rep.b2=w}
-  else if(rep.k===4){const w=sstep(0,.2,t)*(1-sstep(2.1,2.7,t));wheelA-=dt*13*w;if(hit(0))rep.s.star();const X=SITE.mill.x,n=w*dt*380;for(let i=0;i<n+Math.random()-1;i++){const u=Math.random(),a=mix(2.3,.3,u)+rnd(-.05,.05),v=rnd(8.2,9.4);part(8,X+cos(a)*.9,.9+sin(a)*.9,-.6+rnd(.3),cos(a)*v*.8,sin(a)*v,rnd(.2,1.2),rnd(.15,.27)*VS_,bowJS(u).map(c=>mix(c*1.2+.05,c*2.6+.75,night)),1,rnd(1.2,1.6))}}
+  else if(rep.k===4){const w=sstep(0,.2,t)*(1-sstep(2.1,2.7,t));wheelA-=dt*13*w;if(hit(0))rep.s.star();const X=SITE.mill.x,n=w*dt*380;for(let i=0;i<n+Math.random()-1;i++){const u=Math.random(),a=mix(2.3,.3,u)+rnd(-.05,.05),v=rnd(8.2,9.4);part(8,X+cos(a)*.9,.9+sin(a)*.9,-.6+rnd(.3),cos(a)*v*.8,sin(a)*v,rnd(.2,1.2),rnd(.15,.27)*VS_,bowJS(u).map(c=>mix(c*1.2+.05,c*3.6+.85,night)),1,rnd(1.2,1.6))}}
   if(t>2.75){rep.k=-1;rep.b2=0}}
 function simDrops(dt){simRep(dt);for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t+=dt;d.vy-=d.g*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.nk+=(.12-d.nk)*min(1,dt*9);d.wv+=(-d.w*260-d.wv*5+(d.t<.05?26:0))*dt;d.w+=d.wv*dt;d.rot+=dt*2.4;
     if(Math.random()<dt*34)part(d.k===0?8:d.k===3?3:d.k===2?7:5,d.x+rnd(-.5,.5)*d.r,d.y+d.r*.8,d.z,rnd(-.3,.3),d.vy*.35,0,rnd(.05,.1)*VS_*(d.k===1?1.6:d.k===3?1.8:1),d.k===0?[.55,.85,1.15]:d.k===1?[1,1,1.05]:d.k===2?pick(PC):pick(SC),.9,.5);
@@ -1250,7 +1250,7 @@ const snd=(()=>{let ac=null,out,rv,nb,rain,rainG,snowG,windG,hg,h1,h2,last={};co
     squish(R=1){if(!ok('sq',.09))return;const t=ac.currentTime,f=300/Math.sqrt(R);tone(f*.8,t,.28,.13,'sine',{to:f*1.75,gt:.13});tone(f*1.6,t+.1,.24,.06,'triangle',{to:f*1.0,gt:.16})},
     merge(R=1){if(!ok('mg',.1))return;const t=ac.currentTime;tone(170/R,t,.5,.16,'sine',{to:420/R,gt:.26});[0,4,7,12].forEach((n,i)=>bell(key()+12+n,t+.12+i*.07,.045))},
     tink(){if(ok('tk',.07))bell(84+sc[floor(rnd(5))]+(Math.random()<.3?12:0),ac.currentTime,.022)},
-    pop(){if(!ok('pp',.05))return;const t=ac.currentTime;tone(420+rnd(220),t,.13,.07,'sine',{to:900,gt:.07})},
+    pop(){if(!ok('pp',.05))return;const t=ac.currentTime;tone(420+rnd(220),t,.14,.07,'sine',{to:900,gt:.07,at:.024})},
     rustle(){if(!ok('rs',.12))return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=nb;const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=3200;b.Q.value=.8;const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.05,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+.35);s.connect(b);b.connect(g);g.connect(out);s.start(t,rnd(1.4),.4)},
     plop(){if(ok('pl',.09)){const t=ac.currentTime;tone(300,t,.2,.1,'sine',{to:760,gt:.09})}},
     build(){if(!ok('bd',.3))return;const t=ac.currentTime;for(let i=0;i<5;i++)bell(key()+12+ct(i),t+i*.085,.034);tone(120,t,.42,.17,'sine',{to:52,gt:.16});hiss(420,.6,t,.2,.06);[0,.12,.24].forEach(d=>tone(1250,t+d,.05,.012,'triangle'))},
