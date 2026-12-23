@@ -35,7 +35,7 @@ def build(o):
     for k in range(2): c=jetty(50+k,12.+5*k);o.proto(f'jetty{k}',c.m,c.L)
     line=[q for q in T.iso_road(.6,step=2.2,xr=(-620,300),yr=(-20,556)) if len(q)>20];P=np.concatenate(line);occ=SC.Occupancy()
     for a,b,w in Y.west_piers(): occ.add(Y.strip(a-(b-a)/np.linalg.norm(b-a)*2,b,w+1.4))
-    import east as E,pickle
+    [occ.add(q) for q in Y.mole_strips(17.)]
     for part in('west','east'):   # 既設の舟小屋・船台を避ける
         try: d=O.load('harbor_'+part)
         except Exception: continue

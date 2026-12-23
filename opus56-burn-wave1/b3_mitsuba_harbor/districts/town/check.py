@@ -9,7 +9,7 @@ P=d['protos'];HN=[n for n in P if n[:4] in('cot_','two_','thr_','fou_','ware','r
 for n in HN:
     V=P[n]['mesh']['V'];g=V[V[:,2]>.6];b=(g[:,0].min(),g[:,0].max(),max(g[:,1].min(),-.2),g[:,1].max());zt=float(V[:,2].max())
     for M,_,_ in d['inst'][n]:
-        s=np.linalg.norm(M[:3,0]);yaw=np.degrees(np.arctan2(M[1,0],M[0,0]));f=LY.fbox(M[0,3],M[1,3],yaw,[s*v for v in b]);z=F.H(f[:,0],f[:,1]);bad['float_']+=z.min()<M[2,3]-3.95*s;c=f.mean(0);bad['buried']+=bool(z.max()>M[2,3]+1.4);bad['out']+=not allowed(f[:,0],f[:,1],-.2).all();Q.append((n,f,s));t=M[2,3]+s*zt
+        s=np.linalg.norm(M[:3,0]);yaw=np.degrees(np.arctan2(M[1,0],M[0,0]));f=LY.fbox(M[0,3],M[1,3],yaw,[s*v for v in b]);z=F.H(f[:,0],f[:,1]);bad['float_']+=z.min()<M[2,3]+(V[:,2].min()+.03)*s;c=f.mean(0);(z.min()<M[2,3]+(V[:,2].min()+.03)*s or z.max()>M[2,3]+1.4) and print('  要確認',n,np.round(c,1),'床',round(float(M[2,3]),2),'地面',z.min().round(2),z.max().round(2));bad['buried']+=bool(z.max()>M[2,3]+1.4);bad['out']+=not allowed(f[:,0],f[:,1],-.2).all();Q.append((n,f,s));t=M[2,3]+s*zt
         if LY.sector(*c) in('T1',) and LY.in_view(*c) and n!='townhall': top.append(t);bad['roof34']+=t>34
 def sep(p,q):
     for A in(p,q):
@@ -25,5 +25,5 @@ for n in P:
     if n in HN or n[:4] in('chur','bigt','folk','stal','slei','cat','swee','wind'): continue
     for M,_,_ in d['inst'][n]:
         if -53<M[0,3]<-14 and 123<M[1,3]<181: continue
-        nn+=1;fl+=abs(M[2,3]-float(F.H(M[0,3],M[1,3])))>.45
+        nn+=1;e=M[2,3]-float(F.H(M[0,3],M[1,3]));fl+=abs(e)>.45;abs(e)>.45 and print('  要確認',n,np.round(M[:3,3],1),round(e,2))
 print('小物',nn,'地面との差>0.45m',fl,'統計',d['stats'])

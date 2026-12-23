@@ -46,7 +46,7 @@ def specs():
     return S
 def make_house(i,sp):
     n,k,kw,ex=sp;rng=np.random.default_rng(500+i*17);kw=dict(kw);w=kw['w'];snow=float(rng.choice([.10,.18,.26,.34]));slid=i%4==1
-    h=G.house(np.random.default_rng(900+i),snow=0,ice_step=.34,ice_len=float(rng.uniform(.35,.8)),lit=.66 if k in 'hgl' else .58 if k=='s' else .38,extra=extras(ex,rng),**kw)
+    h=G.house(np.random.default_rng(900+i),snow=0,ice_step=.56,ice_len=float(rng.uniform(.35,.8)),lit=.66 if k in 'hgl' else .58 if k=='s' else .38,extra=extras(ex,rng),**kw)
     cap=S.cap(h['mesh'],depth=snow,res=.135,seed=i,min_z=-1.,exclude=('fir','berry','iron','rope'),cover=.62 if slid else 1.,wind=(.5,-.3));f=MB();f.add(h['mesh']);f.add(cap);return f.build(),lights_filter(h['lights']),h['special'],(w,kw['d'],h['size']['ridge'])
 def protos(cache):
     src=open(os.path.dirname(os.path.abspath(__file__))+'/props.py').read()+repr(specs());key=hashlib.md5(src.encode()).hexdigest()
@@ -97,7 +97,7 @@ def build(o):
     rm=MB(5);RZ=[]
     from scipy.ndimage import gaussian_filter1d
     for di,d,q in roads:
-        p,s=resample(q,2.2);t,n=tangents(p);z=H(p[:,0],p[:,1]);z=gaussian_filter1d(z,3,mode='nearest')+.10;wd=3.0 if di else 4.6
+        p,s=resample(q,3.0);t,n=tangents(p);z=H(p[:,0],p[:,1]);z=gaussian_filter1d(z,3,mode='nearest')+.10;wd=3.0 if di else 4.6
         if di==0: z=np.full(len(p),2.32)
         RZ.append((d,p,z));N=nt.fbm(np.stack([s,np.full(len(s),d)],-1),1/7.,3,seed=4)
         off=np.array([-wd,-wd+.45,-1.25,-1.0,-.62,-.42,.42,.62,1.0,1.25,wd-.55,wd,wd+1.5]);dz=np.array([.30,.10,.03,-.07,-.07,.02,.02,-.07,-.07,.03,.10,.34,.0]);Q=p[:,None]+n[:,None]*(off+0*.1)[None,:,None];Q[:,2:-3]+=n[:,None]*(N*.35)[:,None,None];Z=z[:,None]+dz[None];Z[:,[0,1,-3,-2]]+=.08*nt.fbm(Q[:,[0,1,-3,-2]],1/2.3,3,seed=9)
@@ -127,7 +127,7 @@ def build(o):
             e=1 if (i//30)%2 else -1;o.place('lamp',trans(p[i,0]+n[i,0]*e*(w/2+.55),p[i,1]+n[i,1]*e*(w/2+.55),z[i]),seed=int(rng.integers(1e6)))
     o.mesh('roads',rm)
     # 家並み
-    names=list(lib['h']);kind={n:lib['h'][n][0] for n in names};size={n:lib['h'][n][4] for n in names};recent=[];cnt={n:0 for n in names};houses=[]
+    names=list(lib['h']);kind={n:lib['h'][n][0] for n in names};size={n:lib['h'][n][4] for n in names};recent=[];cnt={n:0 for n in names};houses=[];cl=Clash(lib['h']);[cl.raw(np.asarray(q_)[:,:2],np.asarray(q_)[:,:2]) for q_ in res_quads()]
     def choose(r,x,di):
         if di==0: pool=[n for n in names if kind[n]=='w']*2+['han1','han2','han4','flat5','row1','tall1','gab5','han3'] if -110<x<210 else [n for n in names if kind[n] in 's']+['ware3','ware4','barn1','gab6']
         elif x<-90: pool=[n for n in names if kind[n]=='s']*3+['gab2','gab6','flat1','flat6','barn1','barn2','gab4','flat4']
@@ -147,16 +147,16 @@ def build(o):
                 q=np.array([np.interp(u,s,p[:,k]) for k in(0,1)]);ta=np.array([np.interp(max(u-w/2,0),s,p[:,k]) for k in(0,1)]);tb=np.array([np.interp(u+w/2,s,p[:,k]) for k in(0,1)]);tg=nrm(tb-ta);nr=np.array([-tg[1],tg[0]])
                 yaw=np.degrees(np.arctan2(nr[1],nr[0]))-90+rng.normal(0,1.8)+(rng.choice([-1,1])*rng.uniform(3,12) if di>5 or x0<-130 else 0)
                 x,y=q+nr*(wd+.75+(1.5 if di else 1.)+rng.uniform(0,1.2 if di else .5));f=SC.foot(x,y,yaw,(w+.7)*sc,(dp+.6)*sc)
-                if not occ.free(f) or (T.coast_dist(f[:,0],f[:,1])<2).any(): continue
+                if not occ.free(f) or (T.coast_dist(f[:,0],f[:,1])<2).any() or cl.hit(n,x,y,yaw,w,dp,sc): continue
                 hz=H(f[:,0],f[:,1]);rz=float(np.interp(u,s,rz_));zb=max(rz+.12,hz.max()-1.4)
-                occ.add(f);cnt[n]+=1;houses.append((x,y,zb,yaw,w,dp));o.place(n,trans(x,y,zb)@rotz(yaw)@scale(sc,sc,sc*rng.uniform(.96,1.06)),seed=int(rng.integers(1e6)),lit=glow(x,y,rng));c+=w*sc+rng.uniform(.15,1.5 if di<5 else 5.);done=True;break
+                occ.add(f);cl.add(n,x,y,yaw,w,dp,sc);cnt[n]+=1;houses.append((x,y,zb,yaw,w,dp));o.place(n,trans(x,y,zb)@rotz(yaw)@scale(sc,sc,sc*rng.uniform(.96,1.06)),seed=int(rng.integers(1e6)),lit=glow(x,y,rng));c+=w*sc+rng.uniform(.15,1.5 if di<5 else 5.);done=True;break
             if not done: c+=1.5
     # 二列目: 道の谷側の空き地に背中合わせの離れ
     P=SC.poisson(rng,-330,330,700,1010,15.,mask=lambda q:(lambda d:np.where((d>14)&(d<232),.9,0.))(T.coast_dist(q[:,0],q[:,1])))
     for x,y in P:
         n=str(rng.choice(['cot1','cot2','cot3','cot4','cot5','cot6','barn2','gab2','flat6','gab6']));w,dp,_=size[n];d=float(T.coast_dist(x,y));g=np.array([float(T.coast_dist(x+3,y)-T.coast_dist(x-3,y)),float(T.coast_dist(x,y+3)-T.coast_dist(x,y-3))]);yaw=np.degrees(np.arctan2(g[1],g[0]))-90+rng.choice([0,0,90,-90,0])+rng.normal(0,7);f=SC.foot(x,y,yaw,w+.8,dp+.8)
-        if rng.random()>dens(x,y,d) or not occ.free(f,.25): continue
-        hz=H(f[:,0],f[:,1]);occ.add(f);cnt[n]+=1;houses.append((x,y,0,yaw,w,dp));o.place(n,trans(x,y,max(hz.min()+.35,hz.max()-1.5))@rotz(yaw)@scale(rng.uniform(.92,1.06)),seed=int(rng.integers(1e6)),lit=glow(x,y,rng))
+        if rng.random()>dens(x,y,d) or not occ.free(f,.25) or cl.hit(n,x,y,yaw,w,dp,1.06): continue
+        hz=H(f[:,0],f[:,1]);occ.add(f);cl.add(n,x,y,yaw,w,dp,1.06);cnt[n]+=1;houses.append((x,y,0,yaw,w,dp));o.place(n,trans(x,y,max(hz.min()+.35,hz.max()-1.5))@rotz(yaw)@scale(rng.uniform(.92,1.06)),seed=int(rng.integers(1e6)),lit=glow(x,y,rng))
     print('家',len(houses),cnt,round(time.time()-t0,1),flush=True)
     # 庭の小物と木
     nc=0
@@ -167,21 +167,22 @@ def build(o):
     tr=0;T_=SC.poisson(rng,-350,370,665,1110,lambda q:np.interp(T.coast_dist(q[:,0],q[:,1]),[0,150,240,330],[5.2,5.2,6.,9.]),mask=lambda q:(lambda d:np.where(d>9,np.interp(d,[9,60,150,230,330],[.35,.6,.8,.8,.45]),0.))(T.coast_dist(q[:,0],q[:,1])))
     for x,y in T_:
         f=SC.foot(x,y,0,2.2,2.2)-[0,1.1]
-        if np.hypot(x-CASTLE[0],y-CASTLE[1])<60 or not occ.free(f): continue
+        if np.hypot(x-CASTLE[0],y-CASTLE[1])<60 or not occ.free(f) or cl.inside(x,y): continue
         d=float(T.coast_dist(x,y));n=f'fir{rng.integers(5)}' if rng.random()<np.interp(d,[0,60,160,240],[.35,.5,.75,.95]) else f'bare{rng.integers(4)}';s=rng.uniform(.6,1.1);o.place(n,trans(x,y,h1(x,y)-.15)@rotz(rng.uniform(0,360))@scale(s,s,s*rng.uniform(.9,1.15)));tr+=1
     # 岬の北の斜面(x<-400): 離れた農家・石垣の牧・木立で空白を埋める
     nh2=0;Hn=lambda q:T.height(q[:,0],q[:,1])
     for x,y in SC.poisson(rng,-650,-340,985,1245,27.,mask=lambda q:(lambda d:np.where((d>9)&(d<120),np.interp(d,[9,50,120],[.95,.8,.4]),0.))(T.coast_dist(q[:,0],q[:,1]))):
         if x>-405 and y<1010: continue
         n=str(rng.choice(['cot1','cot2','cot3','cot5','cot6','flat1','gab2','barn1','barn2','flat6']));w,dp,_=size[n];g=np.array([float(T.coast_dist(x+3,y)-T.coast_dist(x-3,y)),float(T.coast_dist(x,y+3)-T.coast_dist(x,y-3))]);yaw=np.degrees(np.arctan2(g[1],g[0]))-90+rng.normal(0,14);f=SC.foot(x,y,yaw,w+.8,dp+.8);hz=Hn(f)
-        if hz.max()-hz.min()>4.5: continue
+        if hz.max()-hz.min()>4.5 or cl.hit(n,x,y,yaw,w,dp,1.06,slack=0.): continue
+        cl.add(n,x,y,yaw,w,dp,1.06)
         if x>-455: occ.add(f)
         o.place(n,trans(x,y,max(hz.min()+.3,hz.max()-1.6))@rotz(yaw)@scale(rng.uniform(.92,1.06)),seed=int(rng.integers(1e6)),lit=float(rng.uniform(.6,1.4)));nh2+=1;c_=f.mean(0);houses.append((x,y,0,yaw,w,dp))
         q=np.array([[x+rng.uniform(-9,9),y-rng.uniform(5,8)]]);o.place('lamp',trans(*q[0],float(Hn(q)[0])),seed=1)
         for k in range(rng.integers(1,3)): q=c_+rng.normal(0,9,2);(o.place(f'clutter{rng.integers(len(lib["c"]))}',trans(*q,float(Hn(q[None])[0])-.1)@rotz(rng.uniform(0,360)),seed=1) if np.hypot(*(q-c_))>8.5 else None)
     hq=np.array([v[:2] for v in houses[-nh2:]]);P=SC.poisson(rng,-690,-340,985,1258,5.6,mask=lambda q:(lambda d:np.where(d>7,np.clip(nt.fbm(q,1/46.,3,seed=77)*1.7+np.interp(d,[7,60,200],[.10,.30,.62]),0,.92),0.))(T.coast_dist(q[:,0],q[:,1])));zz=Hn(P)
     for (x,y),z_ in zip(P,zz):
-        if np.hypot(hq[:,0]-x,hq[:,1]-y).min()<8.5 or (x>-455 and y<1150 and not occ.free(SC.foot(x,y,0,2.2,2.2)-[0,1.1])): continue
+        if np.hypot(hq[:,0]-x,hq[:,1]-y).min()<8.5 or cl.inside(x,y) or (x>-455 and y<1150 and not occ.free(SC.foot(x,y,0,2.2,2.2)-[0,1.1])): continue
         s=rng.uniform(.55,1.1);o.place(f'fir{rng.integers(5)}' if rng.random()<.86 else f'bare{rng.integers(4)}',trans(x,y,z_-.25)@rotz(rng.uniform(0,360))@scale(s,s,s*rng.uniform(.9,1.15)));tr+=1
     print('北の斜面の家',nh2)
     print('小物',nc,'木',tr,round(time.time()-t0,1),flush=True)

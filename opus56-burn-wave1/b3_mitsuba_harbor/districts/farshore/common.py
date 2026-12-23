@@ -76,3 +76,35 @@ def quad_at(M,w,d,m=.5): return xf(np.array([(-w/2-m,-m,0),(w/2+m,-m,0),(w/2+m,d
 CHURCH=dict(x=-138,d=82.,off=4.4,w=31,dp=12.5);CHAPEL=dict(x=-252,d=59.5,off=4.2,w=16,dp=9.);CHURCH2=dict(x=186,d=82.,off=4.4,w=24,dp=11.);RES=[CHURCH,CHAPEL,CHURCH2]
 COURT=dict(x=-62,d=8.5,off=5.2,w=35,dp=21.)   # 岸に開いた下の広場(市庁舎への眺めを通す)
 def res_quads(): return [quad_at(on_road(COURT['x'],COURT['d'],COURT['off'])[0],COURT['w'],COURT['dp'],0.)]+[quad_at(on_road(r['x'],r['d'],r['off'])[0],r['w'],r['dp'],1.) for r in RES]
+
+class Clash:
+    """建物どうしの厳密な重なり検査(分離軸)。壁の矩形は重なり0、付属物まで含む外接箱は相手の壁へ slack まで許す"""
+    def __init__(s,lib):
+        s.B={};s.W=[];s.X=[];s.C=[]
+        for n,v in lib.items():
+            V=v[1]['V'];k=(V[:,2]>1.)&(V[:,2]<2.5);s.B[n]=np.percentile(V[k][:,:2],[2,98],axis=0) if k.sum()>8 else np.array([[-1,-1],[1,1.]])
+    @staticmethod
+    def pen(A,B):
+        m=1e9
+        for P in(A,B):
+            e=np.roll(P,-1,0)-P;n=np.stack([-e[:,1],e[:,0]],-1);n/=np.linalg.norm(n,axis=1,keepdims=True);a=A@n.T;b=B@n.T;m=min(m,(np.minimum(a.max(0),b.max(0))-np.maximum(a.min(0),b.min(0))).min())
+            if m<=0: return 0.
+        return m
+    def quads(s,n,x,y,yaw,w,dp,sc=1.):
+        a=np.radians(yaw);R=np.array([[np.cos(a),np.sin(a)],[-np.sin(a),np.cos(a)]])*sc;(x0,y0),(x1,y1)=s.B[n];X=np.array([[x0,y0],[x1,y0],[x1,y1],[x0,y1]])   # 原点は正面中央、奥行きは +Y
+        W=np.array([[-w/2,0],[w/2,0],[w/2,dp],[-w/2,dp]]);return W@R+[x,y],X@R+[x,y]
+    def hit(s,n,x,y,yaw,w,dp,sc=1.,slack=.45):
+        W,X=s.quads(n,x,y,yaw,w,dp,sc)
+        if len(s.C):
+            for i in np.nonzero(np.hypot(*(np.array(s.C)-W.mean(0)).T)<34)[0]:
+                if s.pen(W,s.W[i])>0 or s.pen(X,s.X[i])>min(slack,.30): return True
+        return False
+    def add(s,n,x,y,yaw,w,dp,sc=1.): s.raw(*s.quads(n,x,y,yaw,w,dp,sc))
+    def raw(s,W,X): s.W.append(W);s.X.append(X);s.C.append(np.mean(W,0))
+    def inside(s,x,y,m=.5):
+        """点が建物(付属物込み)の中か"""
+        p=np.array([x,y]);C=np.array(s.C)
+        for i in np.nonzero(np.hypot(*(C-p).T)<20)[0]:
+            Q=s.X[i];e=np.roll(Q,-1,0)-Q;o=p-Q;c=(e[:,0]*o[:,1]-e[:,1]*o[:,0])/np.linalg.norm(e,axis=1)
+            if (c>-m).all() or (c<m).all(): return True
+        return False

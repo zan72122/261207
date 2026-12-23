@@ -13,7 +13,7 @@ MATS=dict(
  princess_sclera=ramp((.905,.012,85),(.74,.060,25),rough=.09,f0=.035,sss=.25), princess_caruncle=dict(a=(.70,.095,22),b=(.66,.10,20),rough=.15,f0=.04,sss=.4,ncol=0,stain=0),
  princess_brow=dict(a=(.65,.068,70),b=(.56,.066,66),rough=.55,ncol=.2,stain=0,su=2,sv=2), princess_lash=dict(a=(.26,.035,50),b=(.21,.03,45),rough=.45,ncol=.2,stain=0,su=2,sv=2),
  princess_nail=ramp((.86,.045,50),(.76,.085,25),rough=.22,f0=.04,sss=.35),
- princess_hair=dict(a=(.88,.072,93),b=(.72,.078,84),rough=.36,f0=.05,su=9.,sv=2600.,ncol=.55,nh=.00009,stain=.10,sheen=.12), princess_hair_d=dict(a=(.78,.074,90),b=(.64,.076,82),rough=.5,f0=.045,su=9.,sv=900.,ncol=.6,nh=.0001,stain=.1),
+ princess_hair=dict(a=(.92,.066,94),b=(.79,.076,86),rough=.36,f0=.05,su=9.,sv=2600.,ncol=.55,nh=.00009,stain=.10,sheen=.12), princess_hair_d=dict(a=(.83,.070,91),b=(.71,.074,84),rough=.5,f0=.045,su=9.,sv=900.,ncol=.6,nh=.0001,stain=.1),
  princess_band=dict(a=(.68,.082,243),b=(.61,.090,246),rough=.40,f0=.055,su=420,sv=420,ncol=.22,nh=.00005,sheen=.4,stain=.03), princess_dress=dict(a=(.88,.040,228),b=(.68,.088,238),rough=.52,f0=.05,su=420,sv=420,ncol=.22,nh=.00005,sheen=.45,stain=.04), princess_dress_in=dict(a=(.80,.025,240),b=(.72,.03,245),rough=.8,su=300,sv=300,ncol=.2,nh=.00005,sheen=.2,stain=.05),
  princess_satin=dict(a=(.74,.060,240),b=(.66,.065,244),rough=.34,f0=.06,su=500,sv=60,ncol=.2,nh=.00004,sheen=.3,stain=.03),
  princess_silver=dict(a=(.90,.012,250),b=(.82,.014,250),metal=1,rough=.24,su=60,sv=60,ncol=.3,stain=.05), princess_thread=dict(a=(.97,.012,235),b=(.92,.014,240),metal=.25,rough=.34,su=900,sv=900,ncol=.4,stain=0), princess_gold=dict(a=(.82,.12,88),b=(.74,.115,80),metal=1,rough=.26,su=60,sv=60,ncol=.3,stain=.05),
@@ -28,4 +28,4 @@ for _n,_k in LV.items():
     _c0,_c1,_o=MATS.pop(_n)
     _c=_mix(_c0,_c1,.3);MATS[_n]=dict(dict(a=_c,b=_c,ncol=0.,stain=0.,nh=0.),**_o)   # 単色の別名
     for _i in range(_k): _c=_mix(_c0,_c1,_i/(_k-1));MATS[f'{_n}{_i:02d}']=dict(dict(a=_c,b=_c,ncol=0.,stain=0.,nh=0.,su=1.,sv=1.,jit=0.),**_o)
-GLASS=dict(princess_pane=dict(ior='crown',absorb='clear',alpha=0.,wobble=.02,wobble_scale=40.), princess_frost=dict(ior='crown',absorb='clear',alpha=.18))
+GLASS=dict(princess_pane=dict(ior='crown',absorb='clear',alpha=0.,dispersive=False,wobble=.02,wobble_scale=40.), princess_frost=dict(ior='crown',absorb='clear',alpha=.18))

@@ -158,4 +158,8 @@ def houses(F,occ,rds,H,rng):
     for n,x,y,yaw,z,lit,sec,d,side in rec:   # 隣の切土で基礎が足りなくなった敷地は盛り直す
         f=fbox(x,y,yaw,H[n]['bbox'],.1);k=H[n].get('sc',1.)
         if float(F.H(f[:,0],f[:,1]).min())<z-3.6*k: F.pad(f,z-3.1*k,1.2,.2,'fill')
-    return rec
+    ok=[]
+    for t in rec:   # 切土できない縁(大通りの受け持ち内)で山側が埋まる敷地は建てない
+        f=fbox(*t[1:4],H[t[0]]['bbox'])
+        if float(F.H(f[:,0],f[:,1]).max())<=t[4]+1.35: ok.append(t)
+    return ok

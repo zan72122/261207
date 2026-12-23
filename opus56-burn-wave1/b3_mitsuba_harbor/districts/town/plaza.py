@@ -45,17 +45,17 @@ def surface(rng):
 def star(m_or_none,c,r,L,h=.16):
     q=MB();a=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;R=np.where(np.arange(10)%2==0,r,r*.42);P=np.stack([c[0]+R*np.cos(a),np.full(10,c[1]),c[2]+R*np.sin(a)],-1)
     for i in range(10): q.poly([P[i],P[(i+1)%10],(c[0],c[1]-h,c[2])],'x');q.poly([P[(i+1)%10],P[i],(c[0],c[1]+h,c[2])],'x')
-    L.append(LO.light_mesh(q,spd='gas',L=120.))
+    L.append(LO.light_mesh(q,spd='candle',L=42.))
 def bigtree(rng,h=17.):
     t=TR.conifer(rng,h,0,slim=.25,snow=0.);m=MB(2);m.add(t);m.add(S.cap(t,depth=.17,res=.095,min_nz=.10,tan_rep=2.6,edge=.10,seed=5,noise=.45,exclude=('bark',)));L=[];R=lambda u:h*.25*(1-u)**.8
     # 雪面側へ張り出した枝先に豆電球(螺旋の連なり)+色玉
-    n=1100;u=1-np.sqrt(np.linspace(.001,.92,n));a=np.arange(n)*2.39996;col={}
+    n=640;u=1-np.sqrt(np.linspace(.001,.92,n));a=np.arange(n)*2.39996;col={}
     for i in range(0,n,1):
         rr=R(u[i])*rng.uniform(.86,1.05);z=u[i]*h-rr*.10;p=np.array([rr*np.cos(a[i]),rr*np.sin(a[i]),z])
         if i%4==0: m.sphere(p-[0,0,.12],.075+.03*rng.random(),['berry','gold','door_blue','silver'][i//4%4],8,6)
         else: col.setdefault((['tungsten','window','oil','tungsten','lantern_red','tungsten','lantern_blue'][i%7],int(u[i]*3)),[]).append(p)
     g=np.array([(1,0,0),(0,1,0),(-1,0,0),(0,-1,0),(0,0,1.2),(0,0,-1.2)])*.055;f=np.array([(0,1,4),(1,2,4),(2,3,4),(3,0,4),(1,0,5),(2,1,5),(3,2,5),(0,3,5)])
-    for (s,_),ps in col.items(): C=np.array(ps);L.append(LO.light_mesh(dict(V=(C[:,None]+g).reshape(-1,3).astype(np.float32),F=(f[None]+6*np.arange(len(C))[:,None,None]).reshape(-1,3).astype(np.uint32)),spd=s,L=150. if 'lantern' not in s else 100.))
+    for (s,_),ps in col.items(): C=np.array(ps);L.append(LO.light_mesh(dict(V=(C[:,None]+g).reshape(-1,3).astype(np.float32),F=(f[None]+6*np.arange(len(C))[:,None,None]).reshape(-1,3).astype(np.uint32)),spd=s,L=85. if 'lantern' not in s else 78.))
     star(None,(0,0,h+.55),.95,L);m.cyl((0,0,h-.3),(0,0,h+.2),.03,'brass',n=5)
     for k in range(9): m.box((1.6*np.cos(k*.7),1.6*np.sin(k*.7),.22),(.5,.4,.42),['cloth_red','gold_paint','cloth_blue','canvas_green'][k%4],bevel=.03)   # 根元の贈り物
     return dict(mesh=m.build(),lights=L)

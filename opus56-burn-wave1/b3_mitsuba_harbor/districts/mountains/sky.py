@@ -25,6 +25,10 @@ def clear(p,ne=150,na=73):
 def sample(el,az,G,E,A):
     """el>=0, A: 太陽方位からの差(絶対値)"""
     u=(np.maximum(E,0)/(np.pi/2))**(1/2.2);v=(np.abs(A)/np.pi)**(1/1.25);iu=np.linspace(0,1,len(el));iv=np.linspace(0,1,len(az));return np.stack([RectBivariateSpline(iu,iv,G[...,k],kx=3,ky=3).ev(u,v) for k in range(3)],-1)
+def horizon(sky):
+    """仰角0.36°未満は雲の光線追跡が打ち切られて段差が出るので、0.36°の色を水面の端(-0.23°)まで赤みへ緩く落としながら延ばし、以下は暗い青へ"""
+    H=len(sky);E=np.degrees(np.pi/2-(np.arange(H)+.5)/H*np.pi);hi=int(np.argmax(E<.36));h0=sky[hi-2:hi].mean(0);h0=(np.roll(h0,1,0)+h0+np.roll(h0,-1,0))/3;e=E[hi:];g=np.clip((.36-e)/.66,0,1)[:,None,None];h=h0[None]*(1-g*np.array([.16,.30,.26]))
+    b=-e;t=np.clip((b-.25)/3.,0,1);t=(t*t*(3-2*t))[:,None,None];deep=np.array([.030,.044,.095]);k=np.clip((b-3)/40,0,1)[:,None,None];hd=h0[None]*np.array([.045,.045,.055]);sky[hi:]=(h*(1-t)+t*(hd+deep)*(1-.45*k)).astype(np.float32);return sky
 def planck_rgb(T): l=LAM*1e-9;s=1/(l**5*(np.exp(1.4387769e-2/(l*T))-1));c=gamut(rgb(s[None]))[0];return c/(c@[.2126,.7152,.0722])
 def main(W=4096,only_clear=False,t0=time.time()):
     H=W//2;p=P;el,az,sp,tr=clear(p);G=rgb(sp)
@@ -81,9 +85,7 @@ def main(W=4096,only_clear=False,t0=time.time()):
         au*=AURORA*np.clip((np.degrees(E[:nu])-4)/7,0,1)[:,None,None];print(f'[空] オーロラ最大 {au.max():.3f} {time.time()-t0:.1f}s')
         au*=np.clip(.75/(S@np.array([.2126,.7152,.0722],np.float32)+.12),0,1)[...,None]   # 明るい残照の前では見えにくい
         sky[:nu]=(S+st+au)*T+cl*aer
-    # 地平線の下: 幾何の水平線(水面の端 -0.23°)までは地平の色を延ばし、以下は暗い青へ
-    hi=int(np.argmax(E<np.radians(.05)));h0=sky[hi-1].copy();h0=(np.roll(h0,1,0)+h0+np.roll(h0,-1,0))/3;b=np.degrees(-E[hi:]);t=np.clip((b-.25)/3.,0,1);t=t*t*(3-2*t);deep=np.array([.030,.044,.095]);k=np.clip((b-3)/40,0,1)[:,None,None]
-    sky[hi:]=(h0[None]*(1-t[:,None,None])+t[:,None,None]*(h0[None]*.10+deep)*(1-.45*k)).astype(np.float32)
+    sky=horizon(sky)
     sky=np.maximum(sky,1e-4);w=np.cos(E)[:,None]*np.maximum(np.sin(E),0)[:,None]*(np.pi/H)*(2*np.pi/W);Eh=(sky*w[...,None]).sum((0,1));Yl=lambda c:float(np.dot(c,[.2126,.7152,.0722]))
     print(f'[空] 雪面照度 E={Eh.round(3)} Y={Yl(Eh):.3f} 雪輝度≒{Yl(Eh)*.93/np.pi:.3f} 天頂={sky[:8].mean((0,1)).round(3)} Ymax={(sky@[.2126,.7152,.0722]).max():.2f}')
     for a in(-38,-20,-5,12,28): print('az',a,[tuple(sky[int((90-e)/180*H),int((a%360)/360*W)].round(3).tolist()) for e in(.5,3,7,12,20,45)])

@@ -16,7 +16,7 @@ def build(o):
         for i in range(3): h=26 if y>5 else 29;z0=zz+h*(.40+.13*i);z1=zz+h*(.40+.13*(i+1));w0=h*(.30-.055*i)*.92;w1=h*(.30-.055*(i+1))*.92;U,W=np.meshgrid(np.linspace(-1,1,9),np.linspace(0,1,7),indexing='ij');V=np.stack([U*(w0+(w1-w0)*W),y+.5+1.5*np.sin(np.pi*W)*(1-.3*U**2),z0+(z1-z0)*W],-1);b.grid(V,'sailcloth');b.grid(V[::-1]-[0,.03,0],'sailcloth')
     V=np.array([[(0,20.5,4.5),(0,16,10),(0,12.2,19)],[(.6,16.5,4.3),(.5,14.5,9),(0,12.2,19)],[(0,12.6,4.3),(0,12.4,9),(0,12.1,19)]]);b.grid(V,'sailcloth');b.grid(V[::-1]+[.02,0,0],'sailcloth');o.proto('sailing',snowed(b,.2,.25,seed=3,exclude=('rope','iron','gold_paint','sailcloth')),L)
     IS=[]
-    for i,(R,h,sd) in enumerate((((130,50),52,1),((85,36),34,5),((60,40),22,9),((34,18),12,13),((20,12),7,17))): f,gh=isle(sd,R,h);o.proto(f'isle{i}',f);IS.append(gh)
+    for i,(R,h,sd) in enumerate((((130,50),52,1),((85,36),34,5),((60,40),22,9),((34,18),12,13),((20,12),7,17))): f,gh=isle(sd,R,h,(150,124,104,80,70)[i]);o.proto(f'isle{i}',f);IS.append(gh)
     hs=[]
     for i,kw in enumerate((dict(wall='plank_red',floors=2,w=8),dict(wall='plank_white',floors=1,w=7,axis='x'),dict(wall='plank_ochre',floors=2,w=6.5,axis='y'),dict(wall='vplank_red',floors=1,w=9,d=11,axis='y'))): h=G.house(np.random.default_rng(820+i),snow_res=.2,ice_step=1.,lit=.95,**kw);o.proto(f'ih{i}',h['mesh'],lights_filter(h['lights'],.6))
     from props import lamp_post
@@ -35,7 +35,7 @@ def build(o):
             u,v=rng.uniform(-.8,.8)*R[0],rng.uniform(-.7,.7)*R[1];z=gh(u,v)
             if z>5: P=xf(np.array([u,v,z]),M);o.place(f'fir{rng.integers(2)}',trans(*P)@trans(0,0,-.6)@scale(rng.uniform(.6,1.2)))
         if lt: u=max(((gh(a_,b_),a_,b_) for a_ in np.linspace(-.7,.7,9)*R[0] for b_ in np.linspace(-.6,.2,5)*R[1]));P=xf(np.array([u[1],u[2],u[0]]),M);o.place('minor_light',trans(*P)@scale(1.25),seed=2)
-    for n,x,y,yaw,s in(('sailing',-430,1010,62,1.),('steamer',-640,1560,96,1.),('schooner',-395,650,40,1.),('sailing',-1010,2050,-70,1.),('cutter',-330,560,120,1.),('steamer',-1300,2350,-85,1.),('bark',-560,1120,15,1.),('schooner',-820,1130,-50,1.),('tug',-300,690,150,1.),('cutter',-470,870,75,1.),('schooner',-1230,1500,110,1.),('cutter',-640,900,20,1.),('sailing',-1650,3000,100,1.)): o.place(n,trans(x,y,0)@rotz(yaw)@roty(rng.normal(0,2)),seed=int(rng.integers(1e6)))
+    for n,x,y,yaw,s in(('sailing',-430,1010,62,1.),('steamer',-640,1200,72,1.),('schooner',-395,650,40,1.),('sailing',-1010,2050,-70,1.),('cutter',-330,560,120,1.),('steamer',-1300,2350,-85,1.),('bark',-560,1120,15,1.),('schooner',-820,1130,-50,1.),('tug',-300,690,150,1.),('cutter',-470,870,75,1.),('schooner',-1230,1500,110,1.),('cutter',-640,900,20,1.),('sailing',-1650,3000,100,1.)): o.place(n,trans(x,y,0)@rotz(yaw)@roty(rng.normal(0,2)),seed=int(rng.integers(1e6)))
     for i,(spd,x,y) in enumerate((('lantern_red',-262,560),('lantern_green',-214,590),('lantern_red',-318,640),('lantern_green',-268,665),('lantern_red',-385,740),('lantern_green',-342,770),('lantern_red',-470,960),('lantern_green',-425,930))): (o.proto(f'buoy{i%2}',*buoy(spd)) if i<2 else None);o.place(f'buoy{i%2}',trans(x,y,0)@roty(rng.uniform(-9,9))@rotx(rng.uniform(-9,9)),seed=1)
     # 流氷帯
     for i in range(6): k=int(rng.integers(6,10));a=np.linspace(0,2*np.pi,k,endpoint=False)+rng.uniform(-.25,.25,k);r=rng.uniform(.7,1.15,k);m=MB(i);m.extrude(np.stack([r*np.cos(a)*1.3,r*np.sin(a)],-1),.5,'farshore_ice',M=trans(0,0,-.25));o.proto(f'floe{i}',snowed(m,.14,.10,seed=i,min_nz=.8))

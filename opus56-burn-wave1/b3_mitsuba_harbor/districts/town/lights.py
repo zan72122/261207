@@ -4,7 +4,7 @@ import numpy as np
 from core.mb import xf
 from core.out import Out
 class Bag:
-    def __init__(s): s.b={};s.n=0;s.pre={}
+    def __init__(s): s.b={};s.n=0;s.w=[0,0];s.pre={}
     def prep(s,key,lights):
         if key in s.pre: return s.pre[key]
         P=[]
@@ -14,11 +14,16 @@ class Bag:
             else: V,F=np.asarray(l['V'],float),np.asarray(l['F'],int)
             P.append((V,F,l['spd'],l['L'],l['p'],l['group'] or -len(P)-1))
         s.pre[key]=P;return P
-    def add(s,key,lights,M,seed,lit,cell,fine=True):
-        """cell: 束ねる格子の一辺m。fine=False なら明るさ段も1つに"""
+    def add(s,key,lights,M,seed,lit,cell,fine=True,eye=0.):
+        """eye: 主カメラを向く窓の点灯率の上乗せ。cell: 束ねる格子の一辺m。fine=False なら明るさ段も1つに"""
         P=s.prep(key,lights);r=np.random.default_rng(seed*7919+13);on={};M=np.asarray(M,float);c=(int(M[0,3]//cell),int(M[1,3]//cell),cell)
         for V,F,spd,L,p,g in P:
-            if g not in on: on[g]=r.random()<p*lit
+            if g not in on:
+                q=p*lit
+                if eye>0:
+                    a,b,c_=xf(V[F[0]],M);N=np.cross(b-a,c_-a);d=np.array([.35,-5.3,35.95])-a;q*=1+eye*(N@d>.25*np.linalg.norm(N)*np.linalg.norm(d))
+                on[g]=r.random()<q
+                if L>4 and key[:4] in('cot_','two_','thr_','fou_','ware','row_','cour','inn'): s.w[0]+=on[g];s.w[1]+=1
             if not on[g]: continue
             s.n+=1;A=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1).sum();L=L*r.uniform(.8,1.25)
             if fine: k=(spd,int(np.round(np.log(L)/.7)),*c)

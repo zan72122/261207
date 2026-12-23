@@ -156,7 +156,9 @@ def ropeway(o,log,keep):
     o.mesh('ropeway',m);log('索道 搬器',n)
 # ------------------------------------------------ 山小屋・松明・塔・氷瀑・スキー跡
 def hut(o,m,x,y,yaw,w=8,d=11,sc=1.,L=26.):
-    z=H(x,y);M=trans(x,y,z-.3)@rotz(yaw)@scale(sc);gable(m,M,w,d,3.6,3.2,'rubble','shingle',.55);[win(o,m,M,sx*(w/2+.02),Y,1.4,1.2,1.3,(sx,0,0),L,frame_mat='trim_red') for sx in(-1,1) for Y in(-2.8,2.8)];win(o,m,M,-2,-d/2-.02,1.4,1.3,1.4,(0,-1,0),L,frame_mat='trim_red');win(o,m,M,2,-d/2-.02,1.4,1.3,1.4,(0,-1,0),L,frame_mat='trim_red');win(o,m,M,0,-d/2-.02,4.2,.9,1.1,(0,-1,0),L*.8,frame_mat='trim_red');m.box((w*.2,d*.15,6.6),(1,1,3.),'rubble',M);m.box((w*.2,d*.15,8.2),(1.3,1.3,.35),'snow_far',M);p=xf(np.array([[0,-d/2-1.6,2.9]]),M)[0];m.cyl(p-[0,0,3.6],p,.07,'timber_tar',n=5);o.light(lamp_box(p+[0,0,.3],.3,'oil',380));return M
+    z=H(x,y);M=trans(x,y,z-.3)@rotz(yaw)@scale(sc);wl=('plank_red','plank_ochre','vplank_tar','plank_green')[int(abs(x*7+y*3))%4];gable(m,M,w,d,3.6,3.2,wl,'shingle',.55);m.box((0,0,-2.1),(w+.36,d+.36,5.2),'rubble',M,bevel=.04)   # 石積みの基礎
+    m.box((0,-d/2-.05,1.62),(1.15,.14,2.15),'vplank_tar',M);m.box((0,-d/2-.09,2.78),(1.6,.2,.18),'trim_cream',M);[m.box((sx*.68,-d/2-.09,1.62),(.18,.2,2.2),'trim_cream',M) for sx in(-1,1)];[m.box((sx*w/2,sy*d/2,2.05),(.26,.26,3.1),'trim_cream',M) for sx in(-1,1) for sy in(-1,1)]
+    [m.box((0,-d/2-.75-.42*k,.32-.36*k-1.2),(1.9,.5,2.4),'rubble',M) for k in range(5)];[m.box((0,-d/2-.75-.42*k,.32-.36*k+.04),(1.8,.42,.10),'snow_far',M) for k in range(5)];[m.cyl(xf(np.array([[w/2+.45+.0*k,-1.6+.34*(k%6),.75+.30*(k//6)]]),M)[0],xf(np.array([[w/2+1.15,-1.6+.34*(k%6),.75+.30*(k//6)]]),M)[0],.15,'wood_light',n=6) for k in range(18)];[win(o,m,M,sx*(w/2+.02),Y,1.4,1.2,1.3,(sx,0,0),L,frame_mat='trim_red') for sx in(-1,1) for Y in(-2.8,2.8)];win(o,m,M,-2,-d/2-.02,1.4,1.3,1.4,(0,-1,0),L,frame_mat='trim_red');win(o,m,M,2,-d/2-.02,1.4,1.3,1.4,(0,-1,0),L,frame_mat='trim_red');win(o,m,M,0,-d/2-.02,4.2,.9,1.1,(0,-1,0),L*.8,frame_mat='trim_red');m.box((w*.2,d*.15,6.6),(1,1,3.),'rubble',M);m.box((w*.2,d*.15,8.2),(1.3,1.3,.35),'snow_far',M);p=xf(np.array([[0,-d/2-1.6,2.9]]),M)[0];m.cyl(p-[0,0,3.6],p,.07,'timber_tar',n=5);o.light(lamp_box(p+[0,0,.3],.3,'oil',380));return M
 def trail(m,P,w=1.1,mat='mountains_track'):
     P=[tuple(float(v) for v in RL.turn(*q)) for q in P]
     P=spline(np.array(P,float),max(40,len(P)*8));t=nrm(np.gradient(P,axis=0));u=np.stack([-t[:,1],t[:,0]],-1);z=RL.height(P[:,0],P[:,1])
@@ -185,20 +187,21 @@ def hamlet(o,log,keep):
     m=MB(81);rng=np.random.default_rng(31);pol=lambda a,r:(.35+r*np.sin(np.radians(a)),-5.3+r*np.cos(np.radians(a)));SH=lambda a:-19.8+(a-20.5)*.62;SR=lambda r:1405+(r-1962)*1.15;pol0=pol;pol=lambda a,r:pol0(SH(a),SR(r));pts=[(21.2,2035),(21.9,2062),(22.5,2030),(23.3,2055),(24.0,2024),(24.7,2052),(25.5,2030),(26.4,2056),(20.6,2066),(27.6,2040)]
     for i,(a,r) in enumerate(pts): x,y=pol(a,r);hut(o,m,x,y,17+rng.uniform(-28,28),rng.uniform(6.5,9),rng.uniform(8,12),rng.uniform(.9,1.15),rng.uniform(20,32));keep.append((x,y))
     # 焚き火と輪になる人
-    x,y=pol(23.75,2012);z=H(x,y);keep.append((x,y));o.light(dict(lamp_box((x,y,z+1.5),1.1,'candle',240)));[m.cyl((x+1.7*np.cos(t),y+1.7*np.sin(t),z-.2),(x-.2*np.cos(t),y-.2*np.sin(t),z+1.9),.13,'wood_dark',n=5) for t in np.arange(0,6.28,.785)]
+    x,y=pol(21.85,2012);z=H(x,y);keep.append((x,y));o.light(dict(lamp_box((x,y,z+1.5),1.1,'candle',240)));[m.cyl((x+1.7*np.cos(t),y+1.7*np.sin(t),z-.2),(x-.2*np.cos(t),y-.2*np.sin(t),z+1.9),.13,'wood_dark',n=5) for t in np.arange(0,6.28,.785)]
     for k in range(16): t=k*2*np.pi/16+rng.normal(0,.08);R=rng.uniform(4.6,6.2);px,py=x+R*np.cos(t),y+R*np.sin(t);o.place('villager',trans(px,py,H(px,py))@rotz(np.degrees(t)+90)@scale(rng.uniform(.85,1.08)),seed=k)
     # 風車
     x,y=pol(28.9,2052);z=H(x,y);keep.append((x,y));M=trans(x,y,z-.5)@rotz(16);m.lathe([(4.3,-3),(3.9,2),(2.9,12.5)],12,'stucco_cream',M,smooth=False,caps=False);m.lathe([(3.3,12.5),(2.9,14.2),(1.4,16.2),(.05,16.8)],12,'shingle',M,caps=False);m.lathe([(2.95,14.3),(1.45,16.35),(.05,17.05)],12,'snow_far',M,caps=False);m.cyl(xf(np.array([[0,-2,14.]]),M)[0],xf(np.array([[0,-4.6,14.3]]),M)[0],.28,'wood_dark',n=8)
+    m.lathe([(4.85,-4),(4.6,.2),(4.45,1.5),(3.9,1.7)],12,'rubble',M,smooth=False,caps=False);m.box((1.6,-3.95,2.6),(1.2,.5,2.3),'vplank_tar',M);m.box((1.6,-4.0,3.85),(1.6,.55,.2),'trim_cream',M);m.lathe([(4.9,6.2),(4.95,6.45),(3.3,6.5)],12,'wood_dark',M,smooth=False,caps=False);[m.cyl(xf(np.array([[4.85*np.cos(t),4.85*np.sin(t),6.4]]),M)[0],xf(np.array([[4.85*np.cos(t),4.85*np.sin(t),7.4]]),M)[0],.05,'wood_dark',n=4) for t in np.arange(0,6.28,.35)]
     for k in range(4):
         F=M@trans(0,-4.4,14.3)@roty(k*90+21);m.box((0,0,5.),(.24,.24,10.4),'wood_dark',F)
         for j in range(9): m.box((.85,0,1.6+j*.98),(1.7,.08,.09),'wood_mid',F)
         for xx in(.05,.85,1.68): m.box((xx,.02,5.4),(.08,.08,8.2),'wood_mid',F)
         m.box((.85,.05,4.4),(1.6,.05,5.6),'sailcloth',F)
     for zz,a in((3.,0),(7.,0),(5,90)): win(o,m,M@rotz(a),0,-(4.0-.1*zz),zz,.9,1.3,(0,-1,0),26.,frame_mat='trim_red')
-    trail(m,[pol(a,r) for a,r in((20.3,2012),(21.4,2010),(22.6,2006),(23.75,2003),(25,2008),(26.3,2016),(27.8,2024),(28.7,2036))],1.0);trail(m,[pol(a,r) for a,r in((23.75,2003),(24.2,1992),(23.2,1982),(24.4,1972),(23.4,1962))],.9)
+    trail(m,[pol(a,r) for a,r in((20.3,2012),(21.4,2010),(22.6,2006),(23.75,2003),(25,2008),(26.3,2016),(27.8,2024),(28.7,2036))],1.0);trail(m,[pol(a,r) for a,r in((21.85,2004),(22.3,1992),(21.5,1982),(22.5,1972),(21.7,1962))],.9)
     for a,r in((20.9,2014),(22,2011),(23,2007),(24.4,2009),(25.6,2014),(27,2022),(28.2,2034)): x,y=pol(a,r);z=H(x,y);m.cyl((x,y,z-1),(x,y,z+3.),.08,'timber_tar',n=5);m.box((x,y,z+3.75),(.6,.6,.1),'iron');m.box((x,y,z+3.87),(.55,.55,.14),'snow_far');o.light(lamp_box((x,y,z+3.38),.25,'oil',280))
     # 村の飾り木(大きな唐檜に灯り)
-    x,y=pol(24.9,2016);z=H(x,y);keep.append((x,y))
+    x,y=pol(22.74,2048);z=H(x,y);keep.append((x,y))
     for k in range(34): t=k/34.;an=k*2.4;rr=3.4*(1-t)**.85;o.light(lamp_box((x+rr*np.cos(an),y+rr*np.sin(an),z+1.8+13.*t),.13,('gas','lantern_red','oil','stained_gold')[k%4],300))
     o.place('grove_single',trans(x,y,z-.3)@scale(.92,.92,.92));o.mesh('hamlet',m);log('冬村 小屋',len(pts))
 def outskirts(o,log,keep):

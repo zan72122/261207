@@ -54,7 +54,7 @@ def braid(mb,rng):
     for q in range(3):
         ph=om+q*2*np.pi/3;a=np.sin(ph);b=np.sin(2*ph);c=C+X*(a*w)[:,None]+Z*(b*w*.50)[:,None];t2=path_frame(c);rs=w*.70;m=100
         u=np.sqrt(rng.random(m));v=rng.uniform(0,2*np.pi,m);e1=nrm(np.cross(t2,Z));e2=np.cross(e1,t2);tw=(l*16)[None]+v[:,None];wob=1+.10*np.sin(l[None]*rng.uniform(60,120,(m,1))+rng.uniform(0,6,(m,1)));rr=(np.where(u>.45,.90+.12*rng.random(m),u))[:,None]*rs[None]*wob
-        P=c[None]+(np.cos(tw)*rr*1.0)[...,None]*e1[None]+(np.sin(tw)*rr*.72)[...,None]*e2[None];P=P[:,:end:5];k=P.shape[1];r=np.full((m,k),.00164)*rng.uniform(.6,1.15,(m,1));add_tubes(mb,P,r,'princess_hair',3,.7,seed=70+q);mb.tube(c[:end:4],rs[:end:4]*.70,'princess_hair_d',n=8,r=.5)
+        P=c[None]+(np.cos(tw)*rr*1.0)[...,None]*e1[None]+(np.sin(tw)*rr*.72)[...,None]*e2[None];P=P[:,:end:5];k=P.shape[1];r=np.full((m,k),.00164)*rng.uniform(.6,1.15,(m,1));Ns=nrm((np.cos(tw)*1.0)[...,None]*e1[None]+(np.sin(tw)*1.0)[...,None]*e2[None])[:,:end:5];add_tubes(mb,P,r,'princess_hair',3,.7,seed=70+q,Ns=Ns);mb.tube(c[:end:4],rs[:end:4]*.70,'princess_hair_d',n=8,r=.5)
         fly=rng.choice(m,14,replace=False)   # 編み目から飛び出す短い毛
         for i in fly: j=rng.integers(4,k-12);p=P[i,j:j+9]+(np.linspace(0,1,9)[:,None]**1.6)*(nrm(P[i,j]-c[j*5])*rng.uniform(.004,.011)+rng.normal(0,.002,3));mb.tube(p,.00022*np.linspace(1,.3,9),'princess_hair',n=3,caps=False)
     # 結び目のリボンと毛先
@@ -66,11 +66,14 @@ def braid(mb,rng):
             for w_ in np.linspace(-.0045,.0045,1): Lp=e+Z[end]*.012+X[end]*loop[:,:1]+Z[end]*(.006*np.sin(a/2))[:,None]-Tt*loop[:,1:2];mb.sweep(Lp,np.array([[-.0006,-.0050],[.0006,-.0050],[.0006,.0050],[-.0006,.0050]]),'princess_ribbon',up=Z[end],smooth=False)
         t=np.linspace(0,1,14)[:,None];mb.sweep(e+Z[end]*.012+X[end]*sx*(.004+.016*t+.004*np.sin(t*5))+Tt*(.055*t)+Z[end]*(.004*np.sin(t*4)),np.array([[-.0055,-.0005],[.0055,-.0005],[.0055,.0005],[-.0055,.0005]]),'princess_ribbon',up=Z[end],smooth=False)
     m=240;u=np.sqrt(rng.random(m))*.0085;v=rng.uniform(0,6.28,m);t=np.linspace(0,1,14);L_=rng.uniform(.040,.066,m)[:,None];bul=1+.55*np.sin(np.pi*np.clip(t*1.15,0,1))-.55*t**2;P=e[None,None]+(X[end]*(np.cos(v)*u)[:,None]+Z[end]*(np.sin(v)*u)[:,None])[:,None]*bul[None,:,None]+Tt*(L_*t)[...,None]+X[end]*(.006*np.sin(t*3+.5)*t)[None,:,None];add_tubes(mb,P,np.full((m,1),.0009)*np.linspace(1,.2,14)[None],'princess_hair',4,.6,seed=77)
+def capn(P):
+    """頭の形の法線(模型座標)。髪の陰影をひとまとまりに見せる"""
+    P=np.asarray(P);return (nrm(grad(P.reshape(-1,3)))@H[:3,:3].T).reshape(P.shape)
 def build(mb,n1=1900,n2=1400):
     rng=np.random.default_rng(12);scalp(mb)
     for n,h,r,sd in((n1,.0130,.00100,1),(n2,.0165,.00055,2)):
-        P,L=strands(n,rng,h);k=P.shape[1];t=np.linspace(0,1,k);prof=np.interp(t,[0,.06,.25,.8,1],[.25,.7,1,.95,.8]);add_tubes(mb,to_model(P),r*1.12*rng.uniform(.6,1.2,(len(P),1))*prof[None],'princess_hair',3,.65,seed=sd)
-    R0=roots(16000,rng);dz=R0[:,2]-hairline(phi_of(R0));ph=phi_of(R0);R0=np.concatenate([R0[(dz<.014)&(ph<1.75)][:1100],R0[(np.abs(R0[:,0]-PART)<.010)&(R0[:,1]>-.05)&(R0[:,2]>.05)][:350]]);yy=rng.uniform(-.055,.082,900);PL=surf(np.stack([PART+rng.normal(0,.0012,900),yy,.02+.085*np.sqrt(np.clip(1-((yy+.012)/.098)**2,0,1))],-1),0.,8);PL=PL[PL[:,2]>hairline(phi_of(PL))-.001];PL[:,0]=np.where(rng.random(len(PL))<.5,PART-.0011,PART+.0011)+rng.normal(0,.0004,len(PL));R0=np.concatenate([R0,PL]);P,L=strands(0,rng,.0085,P=R0,rs=1.4);t=np.linspace(0,1,P.shape[1]);add_tubes(mb,to_model(P),.00075*rng.uniform(.5,1.2,(len(P),1))*np.interp(t,[0,.05,.2,.8,1],[.55,.85,1,.95,.8])[None],'princess_hair',3,.65,seed=3)   # 生え際と分け目を埋める細い房
+        P,L=strands(n,rng,h);k=P.shape[1];t=np.linspace(0,1,k);prof=np.interp(t,[0,.06,.25,.8,1],[.25,.7,1,.95,.8]);add_tubes(mb,to_model(P),r*1.12*rng.uniform(.6,1.2,(len(P),1))*prof[None],'princess_hair',3,.65,seed=sd,Ns=capn(P))
+    R0=roots(16000,rng);dz=R0[:,2]-hairline(phi_of(R0));ph=phi_of(R0);R0=np.concatenate([R0[(dz<.014)&(ph<1.75)][:1100],R0[(np.abs(R0[:,0]-PART)<.010)&(R0[:,1]>-.05)&(R0[:,2]>.05)][:350]]);yy=rng.uniform(-.055,.082,900);PL=surf(np.stack([PART+rng.normal(0,.0012,900),yy,.02+.085*np.sqrt(np.clip(1-((yy+.012)/.098)**2,0,1))],-1),0.,8);PL=PL[PL[:,2]>hairline(phi_of(PL))-.001];PL[:,0]=np.where(rng.random(len(PL))<.5,PART-.0011,PART+.0011)+rng.normal(0,.0004,len(PL));R0=np.concatenate([R0,PL]);P,L=strands(0,rng,.0085,P=R0,rs=1.4);t=np.linspace(0,1,P.shape[1]);add_tubes(mb,to_model(P),.00075*rng.uniform(.5,1.2,(len(P),1))*np.interp(t,[0,.05,.2,.8,1],[.55,.85,1,.95,.8])[None],'princess_hair',3,.65,seed=3,Ns=capn(P))   # 生え際と分け目を埋める細い房
     # 後れ毛: 耳前と生え際
     def lock(side,root,L,m,sp,cu,seed):
         g=np.random.default_rng(seed);t=np.linspace(0,1,22);c0=A(*root)

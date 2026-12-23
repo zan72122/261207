@@ -60,6 +60,7 @@ def build(o):
     for i,b in enumerate(B): o.proto(f'bh{i}',b['mesh'],b['lights'],b['special'])
     occ=SC.Occupancy()
     for a,b,w in P: occ.add(Y.strip(a-(b-a)/np.linalg.norm(b-a)*6,b,w+1.0))
+    [occ.add(q) for q in Y.mole_strips(17.)]
     C=[shore(x,y,0.) for x,y in np.stack([np.interp(np.linspace(0,1,90),[0,.58,1],[-248,-160,-93]),np.interp(np.linspace(0,1,90),[0,.58,1],[151,190,204])],-1)]
     wd=[5.2,4.4,5.6,4.6,6.4];dp=[7.5,6.5,8.,7.,9.];nb=0
     for k,p in enumerate(C):

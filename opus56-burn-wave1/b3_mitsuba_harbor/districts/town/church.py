@@ -72,7 +72,7 @@ def buttress(c,M,h,w=.7,d=1.1,steps=3):
         for s in(-1,1): t=np.array([(s*w/2,-dd,z1),(s*w/2,-dn,z1),(s*w/2,-dn,z1+(dd-dn)*1.1)]);c.m.poly(xf(t if s>0 else t[::-1],M),W)
 def clock(c,M,r=1.35):
     m=c.m;m.cyl(xf(np.array([0,.05,0]),M),xf(np.array([0,-.16,0]),M),r+.2,K,n=36);m.lathe([(r,0),(r+.14,0),(r+.14,.09),(r,.05)],36,'gold_paint',M=M@trans(0,-.16,0)@rotx(90),caps=False)
-    t=np.linspace(0,2*np.pi,37)[:-1];c.L.append(tri_light(xf(np.stack([(r-.02)*np.cos(t),np.full(36,-.18),(r-.02)*np.sin(t)],-1),M),'moon',5.5))
+    t=np.linspace(0,2*np.pi,37)[:-1];c.L.append(tri_light(xf(np.stack([(r-.02)*np.cos(t),np.full(36,-.18),(r-.02)*np.sin(t)],-1),M),'moon',3.4))
     for i in range(12):
         A=M@trans(0,-.2,0)@roty(i*30);m.box((0,0,r*.83),(.10 if i%3 else .17,.03,r*.22),'trim_dark',M=A)
     for a,l,w in((139,r*.52,.14),(228,r*.80,.10)): m.box((0,-.24,l/2-.12),(w,.03,l+.24),'trim_dark',M=M@roty(a))

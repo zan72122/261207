@@ -10,7 +10,7 @@ from skimage.draw import polygon2mask
 import layout as Y
 X0,X1,Y0,Y1,R=-420.,330.,40.,760.,.5
 def obstacles():
-    P=[Y.rect(x,y,a,*Y.LB[n],m=.35) for n,x,y,a in Y.BOATS if n!='candle']+[np.array([(-64.4,205.),(-56.8,205.),(-56.8,207.5),(-64.4,207.5)]),np.array([(29.7,205.),(37.4,205.),(37.4,207.5),(29.7,207.5)])];return P
+    P=[Y.rect(x,y,a,*Y.LB[n],m=.35) for n,x,y,a in Y.BOATS if n!='candle']+[np.array([(-64.4,205.),(-56.8,205.),(-56.8,207.5),(-64.4,207.5)]),np.array([(29.7,205.),(37.4,205.),(37.4,207.5),(29.7,207.5)])]+Y.mole_strips(17.);return P
 def field():
     """船・岸からの距離場"""
     nx,ny=int((X1-X0)/R),int((Y1-Y0)/R);m=np.zeros((ny,nx),bool)

@@ -10,7 +10,7 @@ while lk is None:
         f=open(f'/tmp/harbor_render_{i}.lock','w')
         try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB);lk=f;break
         except BlockingIOError: f.close()
-    else: time.sleep(.06)
+    else: time.sleep(.2)   # 他区画と同じ間隔(枠の取り合いで優先しない)
 t0=time.time()
 import mitsuba as mi;mi.set_variant('llvm_ad_spectral')
 from core import assemble as AS,integ,cameras

@@ -34,6 +34,9 @@ def merge():
         else:
             for n in q['inst']: d['inst'].setdefault(n,[])
         d['lights']+=q['lights'];d['cuts']+=q['cuts'];d['delta']+=q['delta']
+    ins=lambda x,y,m:any(a-m<x<c+m and b-m<y<e+m for a,b,c,e in Y.HOUSES)
+    for n in d['inst']:   # 隣の区画の家・露店と重なる小物と人を外す
+        if n not in Y.LB: k0=len(d['inst'][n]);d['inst'][n]=[q for q in d['inst'][n] if not ins(q[0][0,3],q[0][1,3],.4 if n[:3] in('fol','gul','qla') else 1.3)];k0-len(d['inst'][n]) and print('重なりで除外',n,k0-len(d['inst'][n]))
     rng=np.random.default_rng(12);import water as WA;Fo,cd=WA.field();sh=lambda x,y:float(WA.height(np.array([float(x)]),np.array([float(y)]),Fo,cd)[0])   # 船・浮標・水鳥をうねりの面に載せる
     for n in('duck','candle','row0','row1','row2','fish4','fish0','fish1'):
         for q in d['inst'].get(n,[]):

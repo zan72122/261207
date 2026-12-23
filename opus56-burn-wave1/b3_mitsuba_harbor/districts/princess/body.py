@@ -18,7 +18,7 @@ NECK0=A(0,.012,1.015)
 SHR,ELR,WRR=A(-.114,.006,.982),A(-.172,.004,.800),A(-.158,-.168,.868)
 SHL,ELL_,WRL=A(.114,.006,.982),A(.196,.040,.802),A(.250,-.085,.730)
 # 足: 左=前(着地)、右=後ろ(蹴り出し)
-FTL=dict(c=A(.052,-.165,gz(-.165)),pitch=6.,yaw=4.);FTR=dict(c=A(-.050,.215,gz(.215)),pitch=-33.,yaw=-5.)
+FTL=dict(c=A(.052,-.165,gz(-.165)),pitch=1.,yaw=4.);FTR=dict(c=A(-.050,.215,gz(.215)),pitch=-33.,yaw=-5.)
 HIPL,HIPR=A(.062,.0,.70),A(-.062,.0,.70)
 # ---------------- 汎用: 細い管の一括生成
 def tubes(P,r,m=3,flat=1.,up=(0,0,1),phase=0.):
@@ -31,14 +31,17 @@ def tubes(P,r,m=3,flat=1.,up=(0,0,1),phase=0.):
     V=V.reshape(-1,3);N=nrm(N.reshape(-1,3));fn=np.einsum('ij,ij->i',np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),N[F].sum(1))
     if (fn<0).mean()>.5: F=F[:,::-1]
     return V,F,N,UV.reshape(-1,2),R
-def add_tubes(mb,P,r,mat,m=3,flat=1.,up=(0,0,1),rnd=None,seed=0,**k):
+def add_tubes(mb,P,r,mat,m=3,flat=1.,up=(0,0,1),rnd=None,seed=0,Ns=None,**k):
+    """Ns: 毛の生えている面の法線 (n,3)|(n,k,3)。毛の法線をこれに寄せ、細い円筒ごとに半分が暗く沈むのを防ぐ(毛どうしの多重散乱の近似)"""
     if len(P)==0: return
-    V,F,N,UV,R=tubes(P,r,m,flat,up,**k);rr=np.random.default_rng(seed).random(len(P)) if rnd is None else np.asarray(rnd);mb.raw(V,F,mat,uv=UV,N=N,r=rr[R].astype(np.float32))
+    V,F,N,UV,R=tubes(P,r,m,flat,up,**k)
+    if Ns is not None: Ns=np.asarray(Ns,float);Ns=Ns[:,None] if Ns.ndim==2 else Ns;n_,k_=np.shape(P)[:2];N=nrm(.45*N+.85*np.broadcast_to(Ns[:,:,None],(n_,k_,m,3)).reshape(-1,3))
+    rr=np.random.default_rng(seed).random(len(P)) if rnd is None else np.asarray(rnd);mb.raw(V,F,mat,uv=UV,N=N,r=rr[R].astype(np.float32))
 def fur(mb,P,N,comb,L,r=.00050,mat='princess_fur',seed=0,k=3,curl=.25,spread=.34):
     """根元 P・法線 N・寝かせる向き comb・長さ L の短毛"""
     rng=np.random.default_rng(seed);n=len(P);d0=nrm(N+rng.normal(0,spread*.55,(n,3)));cl=nt.fbm(P,38.,2,seed=seed+3)[:,None]*np.cross(N,comb)*.5+nt.fbm(P,55.,2,seed=seed+4)[:,None]*comb*.4
     d1=nrm(comb*(.9+curl)+cl+N*.35+rng.normal(0,spread*.5,(n,3)));L=np.broadcast_to(L,(n,))*rng.uniform(.65,1.15,n);t=np.linspace(0,1,k)[None,:,None];Q=P[:,None]+L[:,None,None]*(d0[:,None]*(t-.42*t*t)+d1[:,None]*(.62*t*t))
-    add_tubes(mb,Q,r*rng.uniform(.75,1.25,n)[:,None]*np.linspace(1,.18,k)[None],mat,3,seed=seed)
+    add_tubes(mb,Q,r*rng.uniform(.75,1.25,n)[:,None]*np.linspace(1,.18,k)[None],mat,3,seed=seed,Ns=N)
 def path_frame(C):
     T=nrm(np.gradient(C,axis=0));return T
 def fur_tube(mb,C,rad,L,n,seed=0,base='princess_furbase',mat='princess_fur',closed=False,comb_along=.4,gravity=.55,r=.00055,arc=None,squash=None,upv=None):
@@ -110,7 +113,7 @@ def boots(mb):
     for f,s in((FTL,1),(FTR,-1)):
         S=sc.Sculpt();S.ell((0,-.045,.030),(.0345,.062,.0290),.012);S.ell((s*-.004,-.088,.024),(.0310,.030,.0210),.014);S.ell((0,.040,.034),(.0285,.032,.0340),.016);S.cap((0,.034,.045),(0,.030,.170),.0320,.0400,.022);S.bump((0,-.012,.062),(.03,.020,.02),.004)
         for z in(.075,.092,.112): S.bump((0,.030,z),(.06,.06,.0035),-.0016)
-        S.box((0,-.028,-.012),(.06,.13,.0125),.001,.001,op=1);M=trans(*f['c'])@rotz(f['yaw'])@rotx(np.degrees(np.arctan(SLOPE)))@(trans(0,-.085,0)@rotx(-f['pitch'])@trans(0,.085,0) if f['pitch']<0 else trans(0,.05,0)@rotx(-f['pitch'])@trans(0,-.05,0))
+        S.box((0,-.028,-.012),(.06,.13,.0125),.001,.001,op=1);M=trans(*(f['c']-A(0,0,.012 if f is FTL else .004)))@rotz(f['yaw'])@rotx(-np.degrees(np.arctan(SLOPE)))@(trans(0,-.085,0)@rotx(-f['pitch'])@trans(0,.085,0) if f['pitch']<0 else trans(0,.05,0)@rotx(-f['pitch'])@trans(0,-.05,0))
         V,F,N=SD.mesh(S,(-.06,-.14,-.004),(.06,.09,.19),.0032,chunk=32);C=V[F].mean(1);F=F[C[:,2]>.0012];mb.raw(xf(V,M),F,'princess_leather',N=N@M[:3,:3].T,r=.5)
         t=np.linspace(0,2*np.pi,60,endpoint=False);w=lambda y:np.interp(y,[-.125,-.10,-.06,-.01,.03,.075],[.012,.028,.036,.030,.029,.018]);y=-.028-.098*np.cos(t);p=np.stack([np.sign(np.sin(t))*w(y)*np.abs(np.sin(t))**.5,y],-1);mb.extrude(p[::-1] if True else p,.011,'princess_sole',M=M@trans(0,0,-.004))
         mb.box((0,.050,-.004),(.052,.050,.014),'princess_sole',M=M,bevel=.003)

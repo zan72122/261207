@@ -2,7 +2,7 @@
 import numpy as np, sc
 from body import *
 def dress_mesh(mb,X):
-    G=upsample(X,2,2,True);G[-1]=G[0];S=Surf(G,True);S.wrap=True;a,b=G.shape[:2];j=np.linspace(0,1,b)
+    G=upsample(X,2,2,True);G[-1]=G[0];S=Surf(G,True);S.wrap=True;sg=np.sign((S.N*(G-G.mean(0,keepdims=True))*[1,1,0]).sum(-1).mean());S.N=S.N*sg;print('スカート法線の向き',sg);a,b=G.shape[:2];j=np.linspace(0,1,b)
     mb.grid(G,'princess_dress',wrapu=True);nF=2*(a-1)*(b-1);v=np.repeat(((j[:-1]+j[1:])*.5)[None],a-1,0).reshape(-1);m=len(mb.R[-1]);vv=np.concatenate([v,v])[:m];mb.R[-1]=np.clip(.05+.95*vv**1.4,0,1).astype(np.float32) if m==nF else mb.R[-1]
     q=mb.F[-1]-(mb.n-a*b);vc=(q%b).mean(1)/(b-1)*SK_L;uc=(q//b);uc=np.where(np.ptp(uc,axis=1)>a//2,0,uc.mean(1))/(a-1);mb.M[-1][vc>SK_L-.150+.010*np.sin(2*np.pi*uc*17)]=mb._mat('princess_band')   # 裾の濃い帯(白い刺繍の地)
     mb.tube(G[:-1,-1],.0022,'princess_satin',n=6,closed=True)

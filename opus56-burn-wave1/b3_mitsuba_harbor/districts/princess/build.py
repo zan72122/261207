@@ -40,5 +40,5 @@ if __name__=='__main__':
         import tracks;zf=tracks.add(o,cached,log)
     except ImportError: zf=None
     def do_fox(): import fox;mb=MB(7);fox.build(mb);return mb.build()
-    from tracks import FOX;m=cached('fox',do_fox);z=float(zf(*FOX));o.mesh('fox',dict(m,V=(xf(m['V'],trans(FOX[0],FOX[1],z-.004)@rotz(8)@rotx(np.degrees(np.arctan(B.SLOPE))))).astype(np.float32),N=(m['N']@(rotz(8)@rotx(np.degrees(np.arctan(B.SLOPE))))[:3,:3].T).astype(np.float32)))
+    from tracks import FOX;m=cached('fox',do_fox);z=float(zf(*FOX));o.mesh('fox',dict(m,V=(xf(m['V'],trans(FOX[0],FOX[1],z-.004)@rotz(8)@rotx(-np.degrees(np.arctan(B.SLOPE))))).astype(np.float32),N=(m['N']@(rotz(8)@rotx(-np.degrees(np.arctan(B.SLOPE))))[:3,:3].T).astype(np.float32)))
     o.save();log({k:len(m['F']) for k,m in o.d['meshes'].items()})

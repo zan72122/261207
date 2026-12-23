@@ -17,6 +17,6 @@ from render import post
 s=AS.Asm(only.split(','),fine=False)
 for q in a:
     p=q.split(':');n=p[0]
-    if len(p)<4: c=C.CAM[n];o,t,fov=c['o'],c['t'],c['fov'];e=float(p[1]) if len(p)>1 else 1.;w,h=(1200,675);spp=8
+    if ',' not in (p[1] if len(p)>1 else ''): c=C.CAM[n];o,t,fov=c['o'],c['t'],c['fov'];e=float(p[1]) if len(p)>1 else 1.;w,h=map(int,(p[2] if len(p)>2 else '1200x675').split('x'));spp=int(p[3]) if len(p)>3 else 8   # 名前:露出:WxH:spp
     else: o,t=[[float(v) for v in x.split(',')] for x in p[1:3]];fov=float(p[3]);e=float(p[4]) if len(p)>4 else 1.;w,h=map(int,(p[5] if len(p)>5 else '1100x620').split('x'));spp=int(p[6]) if len(p)>6 else 8
     t1=time.time();r=integ.render(s.scene,s.sensor(o,t,fov,w,h),fov,w,h,spp,max_depth=5,clamp=30.,seed=0,lanes=5_000_000);im=post.grade(post.bloom(post.denoise(r)*e,.05),1.);cv2.imwrite(f'{R}/wip/harbor/m_{n}.png',im[...,::-1]);print(n,round(time.time()-t1),'s',post.check(im),flush=True)

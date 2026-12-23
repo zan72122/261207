@@ -145,7 +145,7 @@ def farm(o,F,occ,put,PP,rng):
     '''納屋の周りの囲い場: 柵の四角・干し草・山羊'''
     c=Counter()
     for x,y,a in LY.PENS:
-        R=_r(a);W=lambda u,v:np.array([x,y])+R@np.array([u,v]);q=lambda n,u,v,da:put(n,*W(u,v),a+da,-.12,1.,16,247)
+        R=_r(a);W=lambda u,v:np.array([x,y])+R@np.array([u,v]);q=lambda n,u,v,da:put(n,*W(u,v),a+da,.25 if n=='fence_r' else -.12,1.,16,231 if n=='fence_r' else 247)
         for i in range(4): c['f']+=q('fence_r',-5.1+3.4*i,-5.2,0);c['f']+=q('fence_r',-5.1+3.4*i,5.2,0) if i!=1 else 0
         for i in range(3): [q('fence_r',s*6.9,-3.4+3.4*i,90) for s in(-1,1)]
         q('hay',3.9,2.6,0);q('shed_b',-4.2,1.6,0);q('barrels_a',.6,3.6,20);c['g']+=sum(q('goat',rng.uniform(-6,6),rng.uniform(-4.4,.2),rng.uniform(0,360)) for _ in range(9))
@@ -173,12 +173,15 @@ def stories(o,F,occ,HH,H,FO,B,PP,rng,log):
         a=np.radians(-60);u=np.array([np.sin(a),-np.cos(a)]);v=np.array([np.cos(a),np.sin(a)]);p=np.array([322.,628.])+u*(3.6 if i else 3.0)-v*(.95*i-.3);zz=float(F.H(*p));o.place(K[i%len(K)],trans(p[0],p[1],zz)@rotz(120 if i==0 else -60+90+180));q=MB();q.sphere((p[0]-.2,p[1]+.2,zz+1.25),(.05,.05,.09),'x',6,4);L.append(LO.light_mesh(q,spd='candle',L=900.))
     B.add('t5line',L,I4(),1,1.,40.)
     C=[k for k in FO if 'child' in k]
-    for i in range(9):
-        x=-60+i*7+rng.normal(0,1.5);y=-62-rng.uniform(0,22);z=float(F.H(x,y))
-        if occ.pt(x,y,1|2|4) or occ.pt(x+.8,y-.6,1|2|4): continue
-        F.dent(np.array([(x,y-14),(x+rng.normal(0,1),y),(x+rng.normal(0,2),y+16)]),.5,.10,.3)
-        if i%3==0: o.place('snowman_b',trans(x+2.5,y+9,float(F.H(x+2.5,y+9)))@rotz(180))
-        o.place(['sled_a','sled_b'][i%2],trans(x,y,z)@rotz(180));o.place(C[i%len(C)],trans(x+.8,y-.6,z)@rotz(170))
+    i=0
+    for _ in range(90):
+        if i>=9: break
+        x=rng.uniform(-64,6);y=-60-rng.uniform(0,26)
+        if any(occ.pt(x+u,y+v,1|2|4|8|16) for u,v in((0,0),(1.6,0),(-1.6,0),(.8,-.6),(0,3),(0,-3),(2.5,9))): continue
+        z=float(F.H(x,y));F.dent(np.array([(x,y-14),(x+rng.normal(0,1),y),(x+rng.normal(0,2),y+16)]),.5,.16,.3);occ.add(LY.fbox(x,y,0,(-2,2,-3,3)),16)
+        if i%3==0: o.place('snowman_b',trans(x+2.5,y+9,float(F.H(x+2.5,y+9)))@rotz(180));occ.add(LY.fbox(x+2.5,y+9,0,(-1,1,-1,1)),16)
+        o.place(['sled_a','sled_b'][i%2],trans(x,y,z-.1)@rotz(180));o.place(C[i%len(C)],trans(x+.8,y-.6,float(F.H(x+.8,y-.6)))@rotz(170));i+=1
+    log('橇の子',i)
 def _pj(p):
     from core.cameras import project
     return project([p])[0]
@@ -193,4 +196,8 @@ def build(o,F,occ,R,LN,HH,H,rng,log,B):
     cnt,put=yards(o,F,occ,HH,H,B,PP,rng,R);log('庭',{k:v for k,v in cnt.items() if len(k)==2},sum(v for k,v in cnt.items() if len(k)>2))
     log('温室と物置',glass(o,F,occ,put,rng));log('囲い場',farm(o,F,occ,put,PP,rng));log('段の庭と果樹',field_rows(o,F,occ,put,PP,rng));log('木立',groves(o,F,occ,put,PP,rng))
     PZ.build(o,F,occ,rng,log,B,PP,FO);stories(o,F,occ,HH,H,FO,B,PP,rng,log);log('通りの人',people(o,F,occ,R,LN,FO,rng))
+    for n in('lamp_a','lamp_b','lamp_c'):   # 後の切土で根元が出た街灯は盛り直す
+        for M,_,_ in o.d['inst'].get(n,[]):
+            x,y,z=map(float,M[:3,3])
+            if z-float(F.H(x,y))>.3 and not(-53<x<-14 and 123<y<181): F.pad(LY.fbox(x,y,0,(-.35,.35,-.35,.35)),z-.02,.9,.1,'fill')
     roads_mesh(o,F,R,LN,rng);stairs_mesh(o,F,LN,rng);log('道と石段')
