@@ -113,7 +113,7 @@ static void couloirs(World&W){Rng r(4711);coul.clear();snowf=Mask();struct S{flo
   {std::vector<S> k2;k2.swap(v);seeds(-1400,1800,-480,3500,260,1100);std::sort(v.begin(),v.end(),[](const S&a,const S&b){return a.q>b.q;});std::vector<vec2> u3;Rng q(8311);for(auto&s:v){if(u3.size()>=16)break;bool ok=true;for(auto&u:u3)if(length(u-vec2(s.x,s.z))<130){ok=false;break;}if(ok&&add(s.x,s.z,u3.size()%4==1?q.f(18,26):q.f(8,14),1500+(int)u3.size(),60))u3.push_back({s.x,s.z});}printf("  south gullies %zu\n",u3.size());v.swap(k2);}
   for(auto&c:coul)for(size_t i=0;i+1<c.p.size();i++){float w=c.w[i];int m=2;for(int q=0;q<m;q++){vec3 a=mix(c.p[i],c.p[i+1],q/float(m));float R=w*1.5f+6;for(float b=a.z-R;b<=a.z+R;b+=4)for(float e=a.x-R;e<=a.x+R;e+=4){float l=length(vec2(e-a.x,b-a.z))+w*.38f*noise(vec3(e*.045f,2,b*.045f));snowf.put(e,b,1-smooth(w*.55f,w*1.05f+3,l));}}}
   printf("  couloirs %zu\n",coul.size());}
-struct FacePatch{float x0,x1,zn,zs,cx,ds;};static const FacePatch FP[4]={{-1000,2050,-2020,-3330,3.0f,3.1f},{1960,4080,-2560,-4580,5.0f,5.2f},{2230,5600,160,-1330,6.2f,6.3f},{-1960,-330,4720,1760,7.0f,7.2f}};
+struct FacePatch{float x0,x1,zn,zs,cx,ds;};static const FacePatch FP[4]={{-1000,2050,-2020,-3330,3.2f,3.3f},{1960,4080,-2560,-4580,5.25f,5.45f},{2230,5600,160,-1330,6.5f,6.6f},{-1960,-330,4720,1760,8.4f,8.6f}};
 // the sea wall of the eastern mountain is seen from three kilometres: its joints, ledges and gullies are drawn larger
 static float reliefGain(float x,float z){return 1+1.1f*smooth(2230,2700,x)*smooth(-1330,-1080,z)+.9f*smooth(1760,1950,z)*(1-smooth(-420,-352,x));/* and of the southern wall */}
 struct FaceQ{float d,fill,bare;};
