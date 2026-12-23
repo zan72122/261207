@@ -29,7 +29,7 @@
     const c = cos(psi), n = sin(psi), m = o.mirror ? -.42 : 1, hx = 25, hy = 22, hz = o.h || 35, sx = o.tx || 0, sy = o.ty || 0;
     const P = (f, l, z) => { const u = z / hz; return [f * c - l * n + sx * u, (f * n + l * c) * KY - z * KZ * m + sy * u]; };
     const poly = (a, col) => { g.fillStyle = col; g.beginPath(); for (const q of a) g.lineTo(q[0], q[1]); g.closePath(); g.fill(); };
-    const paper = k.mix(col, '#fffaf2', .74), rib = col;
+    const paper = k.mix(col, '#fffaf2', .6), rib = k.tone(col, -.04);
     g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round'; g.lineWidth = 4;
     const side = (f0, l0, f1, l1, nx, ny) => {
       if (ny <= .02) return; const d = clamp(-nx * .24 - .06 + ny * .02, -.3, .2), a = [P(f0, l0, 0), P(f1, l1, 0), P(f1, l1, hz), P(f0, l0, hz)], cc = d < 0 ? k.mix(paper, k.tone(col, .06), -d * 1.5) : k.tone(paper, d);
@@ -59,8 +59,8 @@
     const wingAt = d => { const sw = .25 + fast * .75, pt = .16 + (o.flap || 0) * .62, hx = -sin(sw), hy = d * cos(sw), cp = cos(pt), sp = sin(pt); E(V(15 + up * 13 + hx * 21 * cp, d * 26 + hy * 21 * cp, 28 - up * 8 + sp * 21), V(hx * cp * 25, hy * cp * 25, sp * 25), V(hy * 10.5 * d, -hx * 10.5 * d, 0), V(-hx * sp * 5, -hy * sp * 5, cp * 5), wing); };
     const near = c >= 0 ? 1 : -1, H = V(50 + up * 2, 0, lerp(53 + joy * 4 + (o.nod || 0) * 5, 24, up)), r = 30; if (up) { H[0] += fw * c; H[1] += fw * n; H[2] += li; }
     const trunk = () => { E(V(2, 0, 20 * (1 - q)), V(51, 0, 0), V(0, 33 * (1 + q * .4), 0), V(0, 0, 20), '#ffffff'); E(V(-5, 0, 29 * (1 - q)), V(50 * (1 + q * .15), 0, 0), V(0, 34 * (1 + q * .45), 0), V(0, 0, 27 * (1 - q)), navy); const w = clamp((up - .2) / .5, 0, 1); if (w > 0 && n > 0) E(V(-6, 0, 12), V(41 * w, 0, 0), V(0, 24 * w, 0), V(0, 0, 18 * w), '#ffffff'); };
-    const tie = () => { const col = o.col; if (col && o.tail && !o.mirror) { const T = o.tail, N = T.length / 2, W = o.tie; // 先へ行くほど広がって、ひらひらする布
-      for (const [w, d, cc] of [[1, 0, k.tone(col, -.2)], [.62, -1.5, col]]) { g.fillStyle = cc; g.beginPath(); for (let q = 0; q < N * 2; q++) { const i = q < N ? q : N * 2 - 1 - q, e = q < N ? 1 : -1, j = min(N - 2, i), dx = T[j * 2 + 2] - T[j * 2], dy = T[j * 2 + 3] - T[j * 2 + 1], l = hyp(dx, dy) || 1, off = (5.5 + i * 1.3) * w * W * e + sin(o.wave - i * 1.25) * i * 1.5 * W; g.lineTo(lerp(T[0], T[i * 2], W) - dy / l * off, lerp(T[1], T[i * 2 + 1], W) + dx / l * off + d); } g.fill(); } } }, scarf = () => { if (o.col) E(V(33, 0, lerp(40, 25, up)), V(-17 * (1 - up), 0, 19), V(0, 26 * (.6 + .4 * o.tie), 0), V(8, 0, 6), o.col); };
+    const tie = () => { const col = o.col; if (col && o.tail && !o.mirror) { const T = o.tail, N = T.length / 2, W = o.tie ?? 1, wv = o.wave || 0; // 先へ行くほど広がって、ひらひらする布
+      for (const [w, d, cc] of [[1, 0, k.tone(col, -.2)], [.62, -1.5, col]]) { g.fillStyle = cc; g.beginPath(); for (let q = 0; q < N * 2; q++) { const i = q < N ? q : N * 2 - 1 - q, e = q < N ? 1 : -1, j = min(N - 2, i), dx = T[j * 2 + 2] - T[j * 2], dy = T[j * 2 + 3] - T[j * 2 + 1], l = hyp(dx, dy) || 1, off = (5.5 + i * 1.3) * w * W * e + sin(wv - i * 1.25) * i * 1.5 * W; g.lineTo(lerp(T[0], T[i * 2], W) - dy / l * off, lerp(T[1], T[i * 2 + 1], W) + dx / l * off + d); } g.fill(); } } }, scarf = () => { if (o.col) E(V(33, 0, lerp(40, 25, up)), V(-17 * (1 - up), 0, 19), V(0, 26 * (.6 + .4 * (o.tie ?? 1)), 0), V(8, 0, 6), o.col); };
     const head = () => {
       const fy = o.face === undefined ? o.psi : o.face, fp = .3 + joy * .12 + (o.up || 0), cf = cos(fp), sf = sin(fp), F = [cf * cos(fy), cf * sin(fy), sf], R = [sin(fy), -cos(fy), 0], U = [-sf * cos(fy), -sf * sin(fy), cf];
       const see = F[1] * KZ + F[2] * KY, mul = (a, t) => [a[0] * t, a[1] * t, a[2] * t], add = (a, b, t) => [a[0] + b[0] * t, a[1] + b[1] * t, a[2] + b[2] * t];
@@ -84,7 +84,7 @@
       if (see >= -.05) beak();
       if (sn > .3 && !o.mirror) { const T = [H[0], H[1], H[2] + 25]; S(add(T, [0, 0, 1], 0), [21, 0, 0], [0, 21, 0], [0, 0, 5], '#e2475f'); S(add(T, [0, 0, 1], 12), [15, 0, 0], [0, 15, 0], [0, 0, 13], '#f0566f'); }
     };
-    const box = () => { if (!o.box) return; const b = V(-13, 0, 51 * (1 - q * .6)); parcel(g, k, b[0], b[1] * KY - b[2] * KZ * m, .98, o.psi, o.box, { tx: o.tx, ty: o.ty, wob: o.wob, mirror: o.mirror }); };
+    const box = () => { if (!o.box) return; const b = V(-13, 0, 51 * (1 - q * .6)); parcel(g, k, b[0], b[1] * KY - b[2] * KZ * m, .98, o.psi + .36, o.box, { tx: o.tx, ty: o.ty, wob: o.wob, mirror: o.mirror }); };
     if (n > -.1 && up > .5) { feet(); trunk(); wingAt(-1); wingAt(1); scarf(); head(); }
     else if (n > -.1) { tie(); feet(); wingAt(-near); trunk(); wingAt(near); box(); scarf(); head(); }
     else { head(); scarf(); wingAt(-near); trunk(); tie(); wingAt(near); feet(); box(); }
@@ -790,12 +790,12 @@
         g.globalAlpha = min(1, (1 - night) * 4); if (g.globalAlpha > .01) g.drawImage(front, B.x, NEAR_Y, B.w, 1084 - NEAR_Y); g.globalAlpha = 1; if (night > .01) { g.globalAlpha = night; g.drawImage(frontN, B.x, NEAR_Y, B.w, 1084 - NEAR_Y); g.globalAlpha = 1; } shoreLight(g); bumpDraw(g, true); for (const q of YUKI) yuki(g, q);
         treeStars(g, true); angler(g); depot(g); listB.sort(by); for (const q of listB) q.f(g, q.o);
         floaters(g);
-        for (const p of pens) if (p.st === 'hop' && p.t <= .54) { const u = smooth(p.t / .54); parcel(g, k, lerp(906, p.x, u), lerp(956, p.y - p.z * KZ - 44, u) - sin(u * PI) * 90, .98, PI / 2 + u * 5, COL[p.box]); }
-        for (const q of pops) { const u = clamp(q.t / .44, 0, 1), e = smooth(u), w = q.t > .5 ? (q.t - .5) / .42 : 0, m = pose(q.h); parcel(g, k, lerp(q.x0, m.x, e) + sin(q.t * 60) * w * 3, lerp(q.y0, m.top, e) - sin(u * PI) * 84, (.9 + w * .12) * lerp(1, m.s, e), lerp(q.psi + 3, PI / 2 + .35, e), COL[q.col], { wob: sin(q.t * 40) * w }); }
+        for (const p of pens) if (p.st === 'hop' && p.t <= .54) { const u = smooth(p.t / .54); parcel(g, k, lerp(906, p.x, u), lerp(956, p.y - p.z * KZ - 44, u) - sin(u * PI) * 90, .98, PI / 2 + u * 5.072, COL[p.box]); }
+        for (const q of pops) { const u = clamp(q.t / .44, 0, 1), e = smooth(u), w = q.t > .5 ? (q.t - .5) / .42 : 0, m = pose(q.h); parcel(g, k, lerp(q.x0, m.x, e) + sin(q.t * 60) * w * 3, lerp(q.y0, m.top, e) - sin(u * PI) * 84, (.9 + w * .12) * lerp(1, m.s, e), lerp(q.psi + 3.5, PI / 2 + .35, e), COL[q.col], { wob: sin(q.t * 40) * w }); }
         for (const h of homes) if (h.smoke2) for (const q of h.smoke2) { const u = q.t / 2.6; g.globalAlpha = .5 * (1 - u) * (1 - night * .4); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(q.x + sin(u * 5) * 9, q.y - u * 74, 5 + u * 14, 0, TAU); g.fill(); } g.globalAlpha = 1; if (!still && !wash) { bits(g, deco); snowfall(g); }
         if (night > .02) { const q = g.createLinearGradient(0, 760, 0, 1084); q.addColorStop(0, 'rgba(24,18,92,0)'); q.addColorStop(1, `rgba(24,18,92,${.34 * night})`); g.fillStyle = q; g.fillRect(view.x, 760, view.w, 330); }
       }
-      function sealDraw(g, o) { seal(g, k, { x: o.x, y: o.y, s: lerp(.86, 1, clamp((o.y - 400) / 300, 0, 1)), dir: sl.dir, t, wake: sl.wake, roll: sl.roll, joy: sl.joy, toss: sl.toss, clap: show ? .6 : min(1, sl.clap) }); if (show && show.t > 1) { const u = t * 2.2; glow(g, o.x + sl.dir * 62, o.y - 142 - abs(sin(u)) * 40, 46, COL[show.order[Math.floor(u / PI) % show.order.length]], .95); k.ball(g, o.x + sl.dir * 62, o.y - 142 - abs(sin(u)) * 40, 17, '#fff3c0'); } }
+      function sealDraw(g, o) { seal(g, k, { x: o.x, y: o.y, s: lerp(.86, 1, clamp((o.y - 400) / 300, 0, 1)), dir: sl.dir, t, wake: sl.wake, roll: sl.roll, joy: sl.joy, toss: sl.toss, clap: show ? .6 : min(1, sl.clap) }); if (show && show.t > 1) { const u = t * 3.1, y = o.y - 108 - abs(sin(u)) * 34, c = tone(COL[show.order[Math.floor(u / PI) % show.order.length]], .3); glow(g, o.x + sl.dir * 62, y, 42, c, .8 * night); k.ball(g, o.x + sl.dir * 62, y, 15 * smooth((show.t - 1) * 3) * night + .01, c); } }
       const lump = api.layer(64, 64, g => { const q = g.createRadialGradient(19, 16, 1, 32, 32, 32); q.addColorStop(0, '#ffffff'); q.addColorStop(.6, '#f6f7ff'); q.addColorStop(1, 'rgba(196,208,248,.1)'); g.fillStyle = q; g.beginPath(); g.arc(32, 32, 32, 0, TAU); g.fill(); });
       function bumpDraw(g, near) { for (const b of bumps) { if ((b.y > 660) !== near) continue; const u = b.t / .7, s = sin(min(1, u * 1.15) * PI) * b.f; if (s <= 0) continue; for (const [dx, r] of [[-26, 20], [22, 22], [-2, 29]]) { const R = r * (.55 + s * .75), x = b.x + dx, y = b.y - 14 - s * 15; g.globalAlpha = min(1, s * 3); g.drawImage(lump, x - R, y - R, R * 2, R * 2); } g.globalAlpha = 1; } }
 
