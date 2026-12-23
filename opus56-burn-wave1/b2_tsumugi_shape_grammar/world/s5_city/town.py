@@ -92,7 +92,9 @@ class Town:
         V, F, o = [], [], 0; g_ = s.g; rg = s.rg
         for q in s.st:
             P, T, N, w, st = q['P'], q['T'], q['N'], q['w'], q['st']; n = len(P); side = []; low = min((P[:, 1] - ground(P[:, 0], P[:, 2])).min(), 0)
-            G = [ground(P[:, 0] + e * N[:, 0] * (w / 2 + 1.0), P[:, 2] + e * N[:, 1] * (w / 2 + 1.0)) for e in (-1, 1)]; k = np.unique(np.r_[np.arange(0, n, 2), n - 1]); m = len(k); dp = np.stack([np.maximum(P[:, 1] - G[0], 0), np.maximum(P[:, 1] - G[1], 0)], 1)[k] + 1.2; pr = [(-w / 2, None), (-w / 2, -.12), (w / 2, -.12), (w / 2, None)]; W = np.stack([np.stack([P[k, 0] + N[k, 0] * x, P[k, 1] + (yy if yy is not None else -dp[:, 0 if x < 0 else 1]), P[k, 2] + N[k, 1] * x], 1) for x, yy in pr], 1); V.append(W.reshape(-1, 3)); I = np.concatenate([tri_grid(m, 4), [[0, 2, 1], [0, 3, 2], [m * 4 - 4, m * 4 - 3, m * 4 - 2], [m * 4 - 4, m * 4 - 2, m * 4 - 1]]]); F.append(I + o); o += m * 4
+            G = [ground(P[:, 0] + e * N[:, 0] * (w / 2 + 1.0), P[:, 2] + e * N[:, 1] * (w / 2 + 1.0)) for e in (-1, 1)]; k = np.unique(np.r_[np.arange(0, n, 1 if q['kind'] == 'stair' else 2), n - 1]); m = len(k); dp = np.stack([np.maximum(P[:, 1] - G[0], 0), np.maximum(P[:, 1] - G[1], 0)], 1)[k] + 1.2; hy = -.38 if q['kind'] == 'stair' else -.12; pr = [(-w / 2, None), (-w / 2, hy), (w / 2, hy), (w / 2, None)]; W = np.stack([np.stack([P[k, 0] + N[k, 0] * x, P[k, 1] + (yy if yy is not None else -dp[:, 0 if x < 0 else 1]), P[k, 2] + N[k, 1] * x], 1) for x, yy in pr], 1)
+            if q['kind'] == 'stair': rk = s.rk[s.ij(W[:, :, 0], W[:, :, 2])]; W[:, 1:3, 1] = np.where((rk > -900) & (rk < W[..., 1] + .9), np.minimum(W[..., 1], rk - .30), W[..., 1])[:, 1:3]      # 踊り場では階段の土台を環状路の下へ潜らせる
+            V.append(W.reshape(-1, 3)); I = np.concatenate([tri_grid(m, 4), [[0, 2, 1], [0, 3, 2], [m * 4 - 4, m * 4 - 3, m * 4 - 2], [m * 4 - 4, m * 4 - 2, m * 4 - 1]]]); F.append(I + o); o += m * 4
             Lc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, [0, 2]], axis=0), axis=1))]; tot = Lc[-1]; f = lambda c, A: np.interp(c, Lc, A); s_ = lambda e: np.abs(np.gradient(P[:, 1]))
             sm = np.interp(np.arange(0, tot, 2.5) + 1.25, Lc, gaussian_filter1d(np.abs(np.gradient(P[:, 1], Lc)), 1.2))
             for i, sl in enumerate(sm):                                        # 2.5m ごとに、緩い所は敷石、急な所は踏み段
@@ -143,7 +145,7 @@ class Town:
         def _(g, c):
             for q in c.split('x', ['1r'] * max(1, round(c.s[0] / 3.6))): g('敷石', q, 伸=max(.6, 1 + c.a['k'] * float((q.o - c.o) @ c.R[:, 0]) + abs(c.a['k']) * q.s[0] / 2))      # 弧の外側ほど長い石
         @g.rule('敷石')
-        def _(g, c): t = c.R[:, 2] + [0, c.a['dy'], 0]; s.put(f"舗装{c.a['st']}{g.rg.integers(2)}", np.c_[np.stack([c.R[:, 0] * c.s[0] / 4., [0, 1, 0], t * c.s[2] / 2.5 * 1.01 * c.a.get('伸', 1.)], 1), c.o], key='舗装')
+        def _(g, c): t = c.R[:, 2] + [0, c.a['dy'], 0]; s.put(f"舗装{c.a['st']}{g.rg.integers(2)}", np.c_[np.stack([c.R[:, 0] * c.s[0] / 4., [0, 1, 0], t * c.s[2] / 2.5 * 1.03 * c.a.get('伸', 1.)], 1), c.o], key='舗装')
         @g.rule('敷地')                                                      # 敷地 → 基礎 ＋ 一軒 ＋ 玄関まわりの添え物
         def _(g, c): h = c.a['h']; g('基礎', c); s.put(h['name'], c.M() * np.array([1, g.rg.uniform(.93, 1.10) if h['h'] < 24 else 1., 1, 1]), s.tint(c.a['z'], 1.4, c.o if c.a['z'] == 2 else None), key='建物:' + h['kind']); g('玄関先', c.sub(z=c.s[2] / 2 + .55, y=0, d=1.1))
         @g.rule('基礎')
@@ -361,9 +363,9 @@ class Town:
         print('足元の植え込み', n)
     def ledges(s):
         """岩棚（C3）：急な空き地に張り出す地層の岩。大舞台の下は密に、ほかはまばらに"""
-        Q = poisson([X0, Z0], [X1, Z1], 5.6, 90000, 77); nr = gnormal(Q[:, 0], Q[:, 1]); sl = np.hypot(nr[:, 0], nr[:, 2]) / nr[:, 1]; near = np.hypot(Q[:, 0] - LM['d'][0], Q[:, 1] - LM['d'][1]) < 46; k = (s.zat(Q[:, 0], Q[:, 1]) > 0) & (sl > .38) & (s.rg.random(len(Q)) < np.where(near, 1., .35)); m = 0
+        Q = poisson([X0, Z0], [X1, Z1], 4.4, 120000, 77); nr = gnormal(Q[:, 0], Q[:, 1]); sl = np.hypot(nr[:, 0], nr[:, 2]) / nr[:, 1]; near = np.hypot(Q[:, 0] - LM['d'][0], Q[:, 1] - LM['d'][1]) < 46; k = (s.zat(Q[:, 0], Q[:, 1]) > 0) & (sl > .38) & (s.rg.random(len(Q)) < np.where(near, 1., .24)); m = 0
         for p, v in zip(Q[k], nr[k]):
-            x, z = s.disc(p, 1.9)
+            x, z = s.disc(p, 1.6)
             if not np.isin(s.occ[s.ij(x, z)], (0,)).all(): continue
             s.mark(x, z, 4); y = float(ground(*p)); e = norm(v * [1, 0, 1]); a = rot([0, 1, 0], float(s.rg.uniform(-18, 18))); f = a @ e; s.put(f'岩棚{s.rg.integers(4)}', np.c_[np.stack([np.cross([0, 1, 0], f), [0, 1, 0], f], 1) * s.rg.uniform(.75, 1.15), [p[0], y - .05, p[1]]], s.tint(1), key='岩棚'); m += 1
         print('岩棚', m)

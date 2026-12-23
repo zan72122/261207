@@ -26,11 +26,11 @@ def solid():
             if 'bub' in o['file']: continue
             d = load(o['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); M = np.eye(3, 4)[None]
             if 'insts' in o: M = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float); M = M[(np.abs(M[:, 0, 3]) < 230) & (M[:, 2, 3] > -340)]; V = V[np.random.default_rng(1).integers(0, len(V), int(min(len(V), max(40, min(3000, 4e6 // max(len(M), 1))))))]
-            for i in range(0, len(M), 20000): P = (np.einsum('nij,mj->nmi', M[i:i + 20000, :, :3], V) + M[i:i + 20000, None, :, 3]).reshape(-1, 3); q = np.floor((P - BOX[0]) / CV).astype(int); q = q[((q >= 0) & (q < n)).all(1)]; A[np.ravel_multi_index(q.T, n)] = True
+            for i in range(0, len(M), 20000): P = (V.astype(np.float32) @ M[i:i + 20000, :, :3].astype(np.float32).transpose(0, 2, 1) + (M[i:i + 20000, None, :, 3] - BOX[0]).astype(np.float32)).reshape(-1, 3) * np.float32(1 / CV); k = (P[:, 0] >= 0) & (P[:, 1] >= 0) & (P[:, 2] >= 0) & (P[:, 0] < n[0]) & (P[:, 1] < n[1]) & (P[:, 2] < n[2]); q = P[k].astype(np.int32).astype(np.int64); A[(q[:, 0] * n[1] + q[:, 1]) * n[2] + q[:, 2]] = True
     np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solid.npz'), A=np.packbits(A)); print('立体の表', int(A.sum()), '升')
 def touch():
     """足元の表：他区画の面が地面のそば（-2.5〜+0.6m）にある 1m 升。bbox でなく実際の面を撃つので、橋の下や建物の隣の急斜面は空いたまま残る。S1・S3 だけの表も別に持つ"""
-    T = {k: np.zeros((2000, 1900), bool) for k in ('all', 's1', 's3')}; rg = np.random.default_rng(7)
+    T = {k: np.zeros((2000, 1900), bool) for k in ('all', 's1', 's3')}; rg = np.random.default_rng(7); a, b = np.meshgrid(np.arange(2000) - 999.5, np.arange(1900) - 1399.5, indexing='ij'); GG = ground(a.ravel(), b.ravel()).reshape(2000, 1900).astype(np.float32)      # 1m 格子の地面（点ごとに ground を呼ばず表を引く）
     for s in ('s1', 's2', 's3', 's4', 's5'):
         f = os.path.join(CACHE, s + '.json')
         if not os.path.exists(f): continue
@@ -47,7 +47,7 @@ def touch():
             elif n: V = V[rg.integers(0, len(V), n)]
             c = max(1, int(4e6 // len(V)))
             for i in range(0, len(M), c):
-                P = (np.einsum('nij,mj->nmi', M[i:i + c, :, :3], V) + M[i:i + c, None, :, 3]).reshape(-1, 3); g = P[:, 1] - ground(P[:, 0], P[:, 2]); P = P[(g > -2.5) & (g < .6)]; a, b = np.floor(P[:, 0] + 1000).astype(int), np.floor(P[:, 2] + 1400).astype(int); k = (a >= 0) & (a < 2000) & (b >= 0) & (b < 1900); T['all'][a[k], b[k]] = True
+                P = (V.astype(np.float32) @ M[i:i + c, :, :3].astype(np.float32).transpose(0, 2, 1) + M[i:i + c, None, :, 3].astype(np.float32)).reshape(-1, 3); a, b = (P[:, 0] + 1000).astype(np.int32), (P[:, 2] + 1400).astype(np.int32); k = np.flatnonzero((a >= 0) & (a < 2000) & (b >= 0) & (b < 1900)); a, b = a[k], b[k]; g = P[k, 1] - GG[a, b]; k = (g > -2.5) & (g < .6); T['all'][a[k], b[k]] = True
                 if s in T: T[s][a[k], b[k]] = True
     np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'touch.npz'), **{k: np.packbits(v) for k, v in T.items()}); print('足元の表', {k: int(v.sum()) for k, v in T.items()})
 if __name__ == '__main__':

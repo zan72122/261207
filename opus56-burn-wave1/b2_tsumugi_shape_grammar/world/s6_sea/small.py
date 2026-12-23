@@ -62,6 +62,14 @@ def tridacna(name, th=60.):
         out = mixc(mixc(lch(.90, .040, 40), lch(.80, .085, 345), ss(.35, 1., v)), lch(.94, .030, 60), .35 * s_); inn = mixc(mixc(lch(.95, .022, 60), lch(.90, .045, 330), ss(.45, .85, v)), lch(.76, .095, 300), ss(.86, .99, v)); C = np.concatenate([out, inn]); f = np.einsum('ij,ij->', np.cross(P[I[:4000, 1]] - P[I[:4000, 0]], P[I[:4000, 2]] - P[I[:4000, 0]]), np.tile(N.reshape(-1, 3), (2, 1))[I[:4000, 0]]); g.add((P, I if f > 0 else I[:, ::-1]), 'nacre', C, M=M)
     shell(1, None); shell(-1, np.c_[rot([1, 0, 0], -th), [0, 0, 0]])
     t = np.linspace(-.41, .41, 40); g.add(outward(*tube(np.stack([t, 0 * t - .004, 0 * t - .018], 1), .040 * (1 - .45 * (np.abs(t) / .41) ** 3), 12)), 'nacre', (.84, .085, 45)); e = np.linspace(-.34, .34, 9); g.add(balls(np.stack([e, .022 * (-1.) ** np.arange(9), 0 * e + .024], 1), .044, 12, 9, .8), 'nacre', (.93, .035, 60)); return g.save(name, smooth=True)
+_SEAT = None
+def seat(u, w):
+    """大シャコ貝の座の砂の高さ（貝の寸法単位、地面から）：下殻の外形のすぐ下に沿い、縁の外では盛り上がってなだらかに消える"""
+    global _SEAT
+    from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates, minimum_filter
+    if _SEAT is None:
+        tridacna('s6_clam'); L = load('s6_clam')['P'][:220 * 84 * 2].astype(float); T = np.full((160, 160), 9.); i, j = np.floor((L[:, 0] + 1.6) / .02).astype(int), np.floor((L[:, 2] + 1.1) / .02).astype(int); np.minimum.at(T, (i, j), L[:, 1] + .17); T = minimum_filter(T, 3); out = T > 5; D, (a, b) = distance_transform_edt(out, return_indices=True); D = D * .02; E = T[a, b] - .022; _SEAT = gaussian_filter(np.where(out, np.minimum(E, .11) + (.115 - np.minimum(E, .11)) * ss(0, .13, D), np.minimum(E, .13)), .8) * np.exp(-np.maximum(D - .13, 0) ** 2 / .16)
+    return map_coordinates(_SEAT, [(u + 1.6) / .02 - .5, (w + 1.1) / .02 - .5], order=1, mode='constant', cval=0.)
 _CL = None
 def clams():
     """大シャコ貝の席 [(x, z, 大きさ, 向き)]：先頭が揺り籠。海底の網はこの席の下を椀の形に掘る"""

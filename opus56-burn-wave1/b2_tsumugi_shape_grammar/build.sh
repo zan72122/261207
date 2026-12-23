@@ -19,9 +19,11 @@ if [ $W = all ] || [ $W = world ]; then
   run terrain python3 world/layout.py
   run caustic python3 -c "import sys; sys.path[:0] = ['.', 'world']; from amp import *; caustic()"
   run swell python3 world/swell.py
-# S1〜S5 は互いに独立。S6（海底・海藻・生き物）は他区画が実際に使う床と空間の表を読むので最後
+  # 海底の網が先（S2〜S4 が砂の縁の色と高さを写し取る）→ S1〜S5 → 海の残り。
+  # S6 が読む「他区画が使う床と空間の表」occ.npz / solid.npz は入力として保存済み。区画の配置を変えた時だけ python3 world/s6_sea/occupy.py で作り直す
+  run s6_seabed python3 world/s6_sea/gen.py seabed
   ls -d world/s[1-5]_*/ | xargs -P 3 -I{} bash -c 't=$(date +%s); d={}; n=$(basename $d); if timeout 900 python3 ${d}gen.py > out/build_$n.log 2>&1; then echo "  ok  $n $(( $(date +%s) - t ))s"; else echo "  失敗 $n"; tail -3 out/build_$n.log; exit 1; fi'
-  run s6_occupy python3 world/s6_sea/occupy.py; run s6_sea python3 world/s6_sea/gen.py
+  run s6_sea python3 world/s6_sea/gen.py
 fi
 TSUMUGI_TIMEOUT=300 run preview python3 tools/view.py wide --princess 1 --w 640 --h 400 --spp 4 --threads 4 --out rebuild_wide
 python3 - <<'P'

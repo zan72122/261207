@@ -29,7 +29,7 @@ def used(x, z):
 def zones(x, z):
     """built=守る床(1=ずれ3cm以内)：他区画の足元から1.9m以内は必ず、敷地の円・庭・回廊は緩い所だけ。足元の無い急斜面は岩に彫る。road=参道の下(1=平ら)"""
     d, _ = pathinfo(x, z); pxz = np.interp(z, PATH[::-1, 2], PATH[::-1, 0]); cd = np.abs(x - pxz + 10.5 + 3.5 * ss(-20, -110, z)); q = np.hypot(x - PALACE['o'][0], z - PALACE['o'][2]); gd = ss(1.2, 3.5, x - pxz) * ss(66, 62, x) * ss(-70, -64, z) * ss(26, 22, z)
-    gentle = ss(.52, .30, steep(x, z)); D = near(x, z); wall = ss(.45, .85, steep(x, z)); b = np.maximum(ss(1.9, .8, D) * (1 - wall) + ss(1.0, .35, D) * wall, gentle * np.maximum.reduce([ss(6.5, 4.5, d), ss(8.5, 6.0, cd) * (z > -141) * (z < 18), ss(PALACE['r'] * 1.45, PALACE['r'] * 1.25, q), gd] + [.85 * ss(1.35, 1.15, np.hypot(x - c['o'][0], z - c['o'][2]) / c['r']) for c in (CITY_R, CITY_L)] + [used(x, z)])); return b, ss(3.4, 2.7, d) * (z < 60.5), d
+    gentle = ss(.40, .24, steep(x, z)); D = near(x, z); wall = ss(.24, .50, steep(x, z)); b = np.maximum(ss(1.9, .8, D) * (1 - wall) + ss(.70, .10, D) * wall, gentle * np.maximum.reduce([ss(6.5, 4.5, d), ss(8.5, 6.0, cd) * (z > -141) * (z < 18), ss(PALACE['r'] * 1.45, PALACE['r'] * 1.25, q), gd] + [.85 * ss(1.35, 1.15, np.hypot(x - c['o'][0], z - c['o'][2]) / c['r']) for c in (CITY_R, CITY_L)] + [used(x, z)])); return b, ss(3.4, 2.7, d) * (z < 60.5), d
 HOT = [(-77.6, 35.2, 2.4, .042), (-81.5, 31., 2.4, .055), (-88., 28., 4.2, .085), (-103., 10., 8., .22), (-94., 38., 4., .13)]                                          # 近寄って見られる場所 (x,z,半径,辺の長さ)。物語の足元などで細かくする
 _EG = None
 def want(P):
@@ -44,7 +44,7 @@ def want0(P):
     g = np.maximum.reduce([np.abs(x + 40) - 34, np.abs(z + 30) - 46, 0 * x]); e = np.minimum(e, .33 + .08 * g)
     s = steep(x, z); D = near(x, z); e = np.where((s > .27) & (r < 460) & (D > .3), np.minimum(e, np.interp(r, [0, 70, 160, 300, 460], [.15, .22, .36, .65, 1.1]) / np.hypot(1, .75 * np.minimum(s, 3.2))), e)      # 急斜面：地層と割れ目が出る細かさ（どの向きから寄られても）
     from world.s6_sea.lane import dl; q = np.abs(x + 58) < 50; q &= np.abs(z - 28) < 34; e[q] = np.minimum(e[q], .16 + .10 * np.maximum(dl(x[q], z[q]) - 1.6, 0))
-    for cx, cz, ck, _ in CLAMS: q = (np.abs(x - cx) < 6 * ck) & (np.abs(z - cz) < 6 * ck); e[q] = np.minimum(e[q], .06 * ck + .30 * np.maximum(np.hypot(x[q] - cx, z[q] - cz) - 1.35 * ck, 0))
+    for cx, cz, ck, _ in CLAMS: q = (np.abs(x - cx) < 6 * ck) & (np.abs(z - cz) < 6 * ck); e[q] = np.minimum(e[q], .045 * ck + .30 * np.maximum(np.hypot(x[q] - cx, z[q] - cz) - 1.35 * ck, 0))
     for hx, hz, hr, he in HOT: e = np.minimum(e, he + (.25 if hr == 2.4 else .05) * np.maximum(np.hypot(x - hx, z - hz) - hr, 0))
     d, _ = pathinfo(x, z); return np.where((d < 2.0) & (z < 60), np.maximum(e, .25), e)                                              # 参道の下は見えない
 YS = .01                                                                                  # 割るあいだだけ高さを 1/100 で運び、辺の長さは平面で測る
@@ -63,7 +63,7 @@ def _H3():
 def relief(x, z):
     """格子の座標 → 位置 P と、色と物質の素になる値"""
     n = len(x); h0 = ground(x, z); h1 = smooth_ground(x, z); B, R, d = zones(x, z); N = gnormal(x, z, 1.6); sl = np.hypot(N[:, 0], N[:, 2]) / N[:, 1]; S, F = field('S', x, z), np.log1p(field('F', x, z)); far = ss(400, 700, np.hypot(x, z + 200)); Q = np.stack([x, h1, z], 1); f = lambda k, o, s, r=False: fbm(Q, k, o, s, r).astype(float); eyed = np.hypot(x - EYE[0], z - EYE[2])
-    Dn = near(x, z); free = np.maximum(ss(.30, .58, sl), far) * (1 - B); lim = .03 * B + (1 - B) * (.12 * (1 - free) + np.minimum(2.2, np.maximum(.55 * np.maximum(Dn - .55, 0), .85 * np.maximum(Dn - .25, 0) * ss(.45, .85, sl))) * free)
+    Dn = near(x, z); free = np.maximum(ss(.22, .44, sl), far) * (1 - B); lim = .03 * B + (1 - B) * (.12 * (1 - free) + np.minimum(2.2, np.maximum(.55 * np.maximum(Dn - .55, 0), .85 * np.maximum(Dn - .05, 0) * ss(.24, .50, sl))) * free)
     rock = np.clip(ss(.26, .50, sl + .30 * f(1 / 9., 4, 5) + .10 * f(1 / 1.3, 3, 6)) * (1 - .45 * ss(.4, 2.5, S) * ss(.9, .5, sl)) + .8 * ss(5.2, 6.8, F + 1.2 * f(1 / 6., 3, 9)) * ss(.10, .30, sl), 0, 1); rock = rock * (1 - R); cty = np.maximum.reduce([ss(1.5, 1.2, np.hypot(x - c['o'][0], z - c['o'][2]) / c['r']) for c in (CITY_R, CITY_L)]); rock = rock * (1 - cty * ss(.9, .5, sl) * ss(-.15, .25, f(1 / 38., 3, 12) + .12 * f(1 / 5., 3, 13)) * .92)
     # ---- 砂：大小の砂紋（遠くは網が粗くなるので大きな波へ移す）
     w1 = ss(34, 17, eyed); r1, s1 = ripple(x, z, .235, 21); r2, s2 = ripple(x, z, .92, 22, spread=.28); r3, s3 = ripple(x, z, 5.6, 23, spread=.36, dl=.24); pat = np.clip(.62 + 1.5 * f(1 / 5.5, 3, 31), .12, 1.15); w2 = ss(150, 70, eyed); w3 = ss(1400, 500, eyed)
@@ -82,7 +82,7 @@ def relief(x, z):
     # ---- 岩：層理（硬い層が張り出す）・割れ目・風化
     wy = h1 + 1.5 * f(1 / 22., 3, 51) + .25 * x * .10; L1 = lambda T, sd: (lambda u: (ss(0, .22, u % 1) * ss(1.0, .80, u % 1)) * (.5 + .5 * np.sin(np.floor(u) * 12.9898 + sd)))(wy / T); st = .62 * L1(2.3, 1.) + .28 * L1(.71, 2.) + .10 * L1(.23, 3.); big = L1(9.5, 4.); ck = cell(Q * [1, .35, 1], 1 / 2.6, 52); crack = ss(.10, .0, ck[:, 1] - ck[:, 0]); ck2 = cell(Q * [1, .4, 1], 1 / 11., 53); crack2 = ss(.09, .0, ck2[:, 1] - ck2[:, 0])
     rk = (st - .45) * .95 + (big - .4) * 1.9 * far + .30 * f(1 / 3.1, 5, 54) - .55 * crack * (.4 + st) - 1.2 * crack2 * free + .05 * f(1 / .35, 3, 55)
-    D = (h1 - h0) * 0; soft = lambda q, l: l * np.tanh(q / np.maximum(l, 1e-6)); back = ss(.7, 1.8, Dn); keep_ = lambda q: np.where(q < 0, q * back, q); hs = h0 + keep_(soft(h1 - h0, np.maximum(lim * .30 * (1 - R), .006))); ds = soft(sand * (1 - rock) * ss(1.1, .55, sl), lim * .75 + 1e-4) * (1 - R); dr = soft(rk * rock, np.where(free > .05, lim, lim * .25)) * (1 - R); dr = keep_(dr);          # 他区画の足元のそばでは、地面は寄せるだけで決して引かない（建物の根元に隙間を作らない）
+    D = (h1 - h0) * 0; soft = lambda q, l: l * np.tanh(q / np.maximum(l, 1e-6)); back = ss(.6, 1.6, Dn); keep_ = lambda q: np.where(q < 0, q * back, q); hs = h0 + keep_(soft(h1 - h0, np.maximum(lim * .30 * (1 - R), .006))); ds = soft(sand * (1 - rock) * ss(1.1, .55, sl), lim * .75 + 1e-4) * (1 - R); dr = soft(rk * rock, np.where(free > .05, lim, lim * .25)) * (1 - R); dr = keep_(dr);          # 他区画の足元のそばでは、地面は寄せるだけで決して引かない（建物の根元に隙間を作らない）
     flat = norm(np.stack([N[:, 0], .35 * N[:, 1], N[:, 2]], 1)); dirn = norm(N * (1 - free[:, None]) + flat * free[:, None])
     # ---- 段：地層一枚ごとに「平らな棚と立ち上がり」へ組み替える（中くらいの斜面で一番効く。急な崖は上の張り出しが受け持つ）
     ly = layer(x, z, h1) + .10 * f(1 / 2.2, 3, 63); tw = ss(.20, .36, sl) * ss(2.6, 1.3, sl) * (1 - B) * (1 - R); step = 0 * x
@@ -90,7 +90,7 @@ def relief(x, z):
     st2 = keep_(tw * soft(step, lim * .8 + 1e-4)); crv = -.16 * crack * tw * np.minimum(1, lim) * back
     P = np.stack([x, hs + ds + st2 + crv + mk * (1 - B) * (1 - R), z], 1) + dirn * dr[:, None]
     for cx, cz, ck, cy in CLAMS:                                                                                                       # 大シャコ貝の座：椀の下を掘り、縁の外へ砂を寄せる（椀の内側へ砂が出ない）
-        k = np.flatnonzero((np.abs(x - cx) < 3 * ck) & (np.abs(z - cz) < 3 * ck)); n0 = gnormal(np.array([cx]), np.array([cz]))[0]; a = np.radians(cy); u = ((x[k] - cx) * np.cos(a) - (z[k] - cz) * np.sin(a)) / ck; w = ((x[k] - cx) * np.sin(a) + (z[k] - cz) * np.cos(a)) / ck; ro = np.hypot(u / 1.04, (w - .47) / .60); pl = ground(cx, cz) - (n0[0] * (x[k] - cx) + n0[2] * (z[k] - cz)) / n0[1]; pr = np.where(ro < 1.14, -.195 + .305 * ss(.76, 1.10, ro), .11 * np.exp(-((ro - 1.14) / .55) ** 2)) * ck; t = ss(2.3, 1.25, ro); P[k, 1] = P[k, 1] * (1 - t) + (pl + pr + .02 * f(1 / .7, 3, 91)[k]) * t
+        k = np.flatnonzero((np.abs(x - cx) < 3 * ck) & (np.abs(z - cz) < 3 * ck)); n0 = gnormal(np.array([cx]), np.array([cz]))[0]; a = np.radians(cy); u = ((x[k] - cx) * np.cos(a) - (z[k] - cz) * np.sin(a)) / ck; w = ((x[k] - cx) * np.sin(a) + (z[k] - cz) * np.cos(a)) / ck; ro = np.hypot(u / 1.04, (w - .47) / .60); from world.s6_sea.small import seat; pl = ground(cx, cz) - (n0[0] * (x[k] - cx) + n0[2] * (z[k] - cz)) / n0[1]; pr = seat(u, w) * ck; t = ss(2.3, 1.25, ro); P[k, 1] = P[k, 1] * (1 - t) + (pl + pr + .02 * f(1 / .7, 3, 91)[k] * ss(1.2, 1.6, ro)) * t
     return P, dict(rock=rock, sl=sl, S=S, F=F, st=st, crack=np.maximum(crack, crack2 * free), s1=s1 * w1 + .5 * (1 - w1), s2=s2 * w2 + .5 * (1 - w2), s3=s3 * w3 + .5 * (1 - w3), pat=pat, eyed=eyed, B=B, R=R, y=h1, far=far, mo=mo, hs=hs, lane=lane, dp=d, ly=ly, step=tw * np.clip(step / .35, -1, 1))
 def mix(a, b, w): return a * (1 - w[:, None]) + b * w[:, None]
 def paint(P, v):
@@ -103,7 +103,7 @@ def paint(P, v):
     trough = (1 - v['s1']) ** 2.2 * .55 * (.35 + .65 * v['pat']) + (1 - v['s2']) ** 2.0 * .40 + (1 - v['s3']) ** 3.0 * .50; s = mix(s, shell, np.clip(trough * ss(-.30, .25, a + .6 * b), 0, .9)); s = mix(s, wet, np.clip(ss(.80, 1.0, v['s1']) * .38 + .55 * v['mo'], 0, 1))
     bL, bC, bh = band(v['ly'])
     hue = 312 + 70 * b + 22 * np.sin(v['y'] / 2.3 * 6.28 * .31 + 3 * a); r = v3(.690 + .10 * (v['st'] - .5) + .05 * c + .035 * a, .040 + .012 * a, hue); r = mix(r, v3(.83 + .02 * c, .046, 36 + 30 * a), .65 * ss(.55, .90, v['st'])); r = mix(r, v3(.50, .050, 300 + 0 * a), .50 * v['crack']); r = mix(r, v3(bL - .01 + .03 * c + .045 * v['step'], bC, bh + 14 * a), .74 * (1 - .75 * v['crack'])); top = ss(.9, .5, v['sl']); r = mix(r, v3(.70 + .05 * c, .055 + .02 * a, 178 + 40 * a), .42 * ss(.06, .34, f(1 / 6., 4, 64) + .20 * top)); r = mix(r, s, .75 * top * ss(-.05, .25, c + .4 * v['S']))              # 青緑の藻の肌、棚に積もった砂
-    s = mix(s, v3(.905 + .012 * c, .034, 62), .80 * v['lane']); o = mix(s, r, v['rock']); return mix(o, v3(.842 + .012 * c, .042, 52), .80 * ss(9.5, 4.0, v['dp'] + 1.6 * a + .7 * c) * (1 - .7 * v['rock']))          # 参道の路肩の砂の色へ数mかけて移る
+    s = mix(s, v3(.905 + .012 * c, .034, 62), .80 * v['lane']); o = mix(s, r, v['rock'] * (.22 + .78 * ss(.30, .62, v['sl'] + .10 * a))); return mix(o, v3(0.825 + .012 * c, 0.070, 32), .85 * ss(9.5, 4.6, v['dp'] + 1.6 * a + .7 * c) * (1 - .7 * v['rock']))          # 参道の外 10m までは、S1 の路肩がなじませている色（world/s1_path/shoulder.py の SEA の平均）に揃える
 def build():
     global ROCK_PLAN, CLAMS; from world.s6_sea.forest import plan; from world.s6_sea.small import clams; ROCK_PLAN = plan(); CLAMS = clams(); s = Stage('seabed'); x = np.arange(-1000, 1000.1, 2000 / 180); z = np.arange(-1400, 500.1, 1900 / 172); X, Z = np.meshgrid(x, z, indexing='ij'); P = np.stack([X, 0 * X, Z], -1).reshape(-1, 3); I = tri_grid(len(x), len(z)); I = I[:, ::-1] if np.cross(P[I[0, 1]] - P[I[0, 0]], P[I[0, 2]] - P[I[0, 0]])[1] < 0 else I
     n = 0

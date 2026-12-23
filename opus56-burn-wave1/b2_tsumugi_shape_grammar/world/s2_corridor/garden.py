@@ -4,7 +4,7 @@ from small import *
 def podium(R=5.6, n=4, shape=octa):
     k = Kit(); pr = []; h = .17
     for j in range(n): r = R - .42 * j; y = -h * (n - 1 - j); pr += [(r, y - h), (r, y - .05), *arc((r - .02, y - .022), .022, -60, 90, 5)]
-    pr = [(R, -2.6)] + pr + [(R - .42 * (n - 1) - .5, .0)]; P, I = ngon(pr, shape, 256); k.add((P, I), 'pearl', paint(P, (.895, .030, 60), dL=.025, seed=91)); r0 = R - .42 * (n - 1) - .55
+    pr = [(R, -4.4)] + pr + [(R - .42 * (n - 1) - .5, .0)]; P, I = ngon(pr, shape, 256); k.add((P, I), 'pearl', paint(P, (.895, .030, 60), dL=.025, seed=91)); r0 = R - .42 * (n - 1) - .55
     for q0, q1, m, c in ((.9, 1.7, 16, 0), (1.76, 2.6, 24, 1), (2.66, r0, 32, 2)):
         for a in range(m): w = np.pi / m * .97; t = np.linspace(-1, 1, 7); q = np.concatenate([np.stack([np.sin(t * w), np.cos(t * w)], 1) * q0, np.stack([np.sin(-t * w), np.cos(-t * w)], 1) * (q1 - .03 + .0 * t)[:, None]]); A = 2 * np.pi * a / m; P, I = extrude(q @ np.array([[np.cos(A), -np.sin(A)], [np.sin(A), np.cos(A)]]), .05, .012); k.add((P - [0, .028, 0], I), 'tile', [(.90, .045, 200), (.915, .028, 60), (.89, .045, 20), (.88, .045, 310)][(a + c) % 2 * (c + 1)])
     P, I, u = star(.86, 8, .05, 200, 20); k.add((P, I), 'nacre', paint(P, (.92, .04, 40), seed=92)); return k
@@ -67,7 +67,7 @@ def shelltower(i):
     s = .30; L = [(np.array([(e + .5 * (f % 2)) * s, f * s * .3]) + np.stack([np.cos(t), np.sin(t)], 1) * s * .5, .016) for t in [np.linspace(0, np.pi, 24)] for f in range(30) for e in range(-3, 4)]; p, j = lace(clip(L, poly2), .016, 1.); D.add((p - [0, 0, .72], j), 'gold'); D.balls([[0, 1.1, -.66]], .07); Q, J, w, vv = scallop(.55, 13, .4, .06, 80, 24, 156, .04); D.add((Q, J), 'nacre', ribc(Q, SH[0], 1 - w), M=TRS([0, 2.22, .20])); p, j = box(1.9, .12, 1.7, .04); D.add((p + [0, -.14, -.55], j), 'pearl', (.90, .036, 40))
     o = np.array([0, .30, R * 1.0]); cut(o, 0, 1, poly2 * [1.10, 1.02], 1.4); k.join(D, TRS(o, 0, 1)); u, inv = np.unique(I[keep], return_inverse=True); k.add((P[u], inv.reshape(-1, 3)), 'pearl', paint(P, c[0], c[1], np.clip(ss(.26, .02, np.minimum(V, 1 - V)) * .80 + (1 - rb) * .12, 0, 1), seed=97)[u])
     a = np.linspace(0, tn * .985, 6000); X = wall(a, 0 * a); f = norm(X * [1, 0, 1]); rr = .034 + .085 * Rk(a) / R; d = np.cumsum(np.linalg.norm(np.diff(X, axis=0, prepend=X[:1]), axis=1) / (rr * 2.7)); g = np.searchsorted(d, np.arange(1, int(d[-1]))); k.balls(X[g] + f[g] * (rr[g] * .75)[:, None], rr[g])        # 縫い目の溝に載る真珠
-    P, I = ngon([(R * 1.55, -3), (R * 1.55, -.32), (R * 1.52, -.28), (R * 1.38, -.28), (R * 1.38, -.12), (R * 1.35, -.08), (R * 1.22, -.08), (R * 1.22, .10), (R * 1.18, .14), (R * .7, .16)], lambda T: 1 + .022 * (np.abs(np.cos(11 * T)) ** .7 - .5), 220, True); k.add((P, I), 'pearl', paint(P, (.89, .032, 60), seed=99)); t = float(Y(tn)); k.balls([[0, t + .10, 0]], .16, GOLD, 'gold'); k.balls([[0, t + .44, 0]], .24); return k
+    P, I = ngon([(R * 1.55, -5.5), (R * 1.55, -.32), (R * 1.52, -.28), (R * 1.38, -.28), (R * 1.38, -.12), (R * 1.35, -.08), (R * 1.22, -.08), (R * 1.22, .10), (R * 1.18, .14), (R * .7, .16)], lambda T: 1 + .022 * (np.abs(np.cos(11 * T)) ** .7 - .5), 220, True); k.add((P, I), 'pearl', paint(P, (.89, .032, 60), seed=99)); t = float(Y(tn)); k.balls([[0, t + .10, 0]], .16, GOLD, 'gold'); k.balls([[0, t + .44, 0]], .24); return k
 HEDGE = [((.875, .042, 45), (.945, .022, 70)), ((.865, .044, 165), (.94, .022, 150)), ((.865, .042, 315), (.945, .020, 330)), ((.875, .048, 15), (.945, .024, 40))]
 def polyp(k, X, N, rg, r, cs, n=6):
     """垣に咲く小さな花（花弁 n 枚の実体）を点 X・法線 N に"""

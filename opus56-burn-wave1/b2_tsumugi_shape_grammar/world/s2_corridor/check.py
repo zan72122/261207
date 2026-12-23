@@ -27,9 +27,18 @@ def shoot(Q, oth, up):                           # 底の点から下向きに�
         i = at[k, j]; rows[i] = (k, min(rows[i][1], float(np.abs(t[a:a + len(W)]).min())), *rows[i][2:]); a += len(W); left += [(k, j, W)] if rows[i][1] > .02 else []
     return left
 n0 = len(Q); Q = shoot(Q, ob, -.004); n1 = len(Q); ks = {q[0] for q in Q}; Q = shoot(Q, [o for o in ob if kn(o) not in ks], .03); print('地面に触れない物', n0, '→ 直下に支え無し', n1, '→ 埋め込みを除く', len(Q))
-emb = {}
+emb = {}; from scipy.spatial import cKDTree; IM = {}
+def close(oth, Q):                               # 調べる点の 12m 以内にある配置だけへ絞る（部品ごとの読み直しを軽くする）
+    T = cKDTree(np.concatenate([q[2] for q in Q])); out = []
+    for o in oth:
+        if 'insts' not in o: out.append(o); continue
+        if o['insts'] not in IM: IM[o['insts']] = np.fromfile(o['insts'], np.float32).reshape(-1, 15)
+        M = IM[o['insts']]; m = T.query(M[:, [3, 7, 11]])[0] < 12
+        if m.any(): f = os.path.join(CACHE, 's2_chk_' + os.path.basename(o['insts'])); M[m].tofile(f); out.append({**o, 'insts': f})
+    return out
+print('残りの内訳', {k: sum(q[0] == k for q in Q) for k in sorted({q[0] for q in Q})}, flush=True)
 for k in sorted({q[0] for q in Q}):              # 残りだけ部品ごとに。支えに差し込まれた点は、すぐ上（35cm 以内）に支えの面がある
-    oth = [o for o in ob if kn(o) != k]; L = shoot([q for q in Q if q[0] == k], oth, .03)
+    oth = close([o for o in ob if kn(o) != k], [q for q in Q if q[0] == k]); L = shoot([q for q in Q if q[0] == k], oth, .03)
     if not L: continue
     w = np.concatenate([q[2] for q in L]); r = rays(oth, w, np.array([[0, 1., 0]]), 's2chk'); t = np.where(r['t'] > 0, r['t'], 99); a = 0
     for k_, j, W in L:
@@ -40,3 +49,5 @@ g = np.array([r[1] for r in rows]); print('立っている物', len(rows), '（�
 for k in G:
     v = [r for r in rows if r[0] == k and r[1] > .02]
     if v: m = max(v, key=lambda r: r[1]); print('浮き', k, len(v), '/', len(G[k][0]), '最大 %.3f 場所 %.1f %.1f %.1f' % m[1:])
+import glob
+for f in glob.glob(os.path.join(CACHE, 's2_chk_*')): os.remove(f)
