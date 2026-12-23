@@ -33,6 +33,8 @@ rule Name(w=4, k=0) { ... }                 # 引数は既定値つき。呼び�
 - 制御: `if a<b { } else { }`　`for i=0..9 step 1 { }`　`choose { 3: Rule() | 1: { ... } }`（重みつき抽選）
 - 分割: `split y { 1.2: Base() | ~1: { ... } | .4: Cornice() }`（数は絶対寸法、`~` は残りの比。x/y/z。中で `sx/sy/sz` が区画寸法、`i` が番号）
 - 関数: `sin cos tan asin acos atan2`（度）`abs min max floor ceil round sqrt pow exp log mod clamp(x,a,b) mix(a,b,t) smooth(a,b,x) rnd(a,b) irnd(a,b) chance(p) pick(a,b,..) pickw(w,a,w,b,..) sel(i,a,b,..) noise(x,y,z) fbm() ridged() H(x,z) slope(x,z) road(x,z) sediment(x,z) dist(x0,z0,x1,z1) hash(k) sign fract pathlen("P")`
+- `paved(x,z)` = `terrain_road` に渡した道の舗装の上なら 1（0.5 m の目）。`road(x,z)` は造成した帯全体に反応するので、道の肩を植える規則では `paved` を使う
+- `mark` と `settle(n=1, up=1.5, sink=.04, align=.7)`：`mark` の直後に置いた n 個の部品（岩など）の実際の表面へ、今の枠の上方向 `up` から光線を撃って枠を移す。`align` は表面の向きへ傾ける割合。外れたときは、その `[ ]` の残りを作らない
 - `occ(x,z,r)` = 半径 r m の円の中で、すでに物が立っている面積の割合（0〜1）。導出の途中のどの時点でも呼べる。`occ(x,z,r,1)` は `Main` の段階で置いた物だけを数える
 - どの部品にも `curve=R` を付けられる：仕上がった形を半径 R の円い壁に沿って曲げる
 
