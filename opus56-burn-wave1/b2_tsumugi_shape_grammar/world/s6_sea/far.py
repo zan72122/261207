@@ -18,7 +18,7 @@ def peak(sd, H=200., nu=216, nv=190, fine=False):
     R_ = rr.reshape(-1) * (1 - ss(.90, 1., np.tile(v, nu))); cap = lambda A_, B_, m: A_ + (B_ - A_) * np.minimum(1, m * R_ / np.maximum(np.linalg.norm(B_ - A_, axis=1), 1e-6))[:, None]
     Q, I, C, top = carve(P / k, I, sd, .62, 1.25); Q = cap(P, P + (Q * k - P) * .80, .22); G2, _, C2, _ = carve(Q / 2.7, I, sd + 40, .46, 1.15); Q = cap(Q, G2 * 2.7, .15); lum = C2 @ [.2126, .7152, .0722]; C = C * np.clip(lum / np.median(lum), .72, 1.18)[:, None]; X, J = weld(np.c_[Q, C, top], I, nu, nv); return X[:, :3], J, X[:, 3:6], X[:, 6]
 from scipy.ndimage import map_coordinates, gaussian_filter
-SEAM = np.array([[.67, .052, 305], [.85, .100, 56], [.68, .055, 232], [.82, .095, 34], [.60, .055, 288], [.86, .092, 68], [.72, .046, 335]])      # 稜線の地層：藤・桃砂・青灰。となり合う層の明度を .10〜.18 離す
+SEAM = np.array([[.67, .050, 305], [.82, .064, 46], [.68, .046, 240], [.79, .066, 26], [.60, .052, 288], [.83, .056, 54], [.72, .046, 335]])      # 稜線の地層：藤・桃砂・青灰。となり合う層の明度を .10〜.18 離す
 def ridge(sd=21, L=330., D=120., H=88., nu=820, ncap=80):
     """帆船と列柱を載せる長い稜線：厚さのまちまちな地層を積み、層ごとに輪郭と出入りを変え、縦の割れ目で塊に切る（角の立つ崖）。頂は段のある岩の棚で、割れ目に砂が溜まる"""
     rg = np.random.default_rng(sd); a = np.arange(nu) * 2 * np.pi / nu; c, s_ = np.cos(a), np.sin(a); e = 2 / 2.6; O = np.stack([np.sign(c) * np.abs(c) ** e * L / 2, np.sign(s_) * np.abs(s_) ** e * D / 2], 1); seg = np.linalg.norm(np.roll(O, -1, 0) - O, axis=1); arc = np.r_[0, np.cumsum(seg)][:-1]; q = np.stack([O[:, 0], 0 * c, O[:, 1]], 1); w = 1 + .20 * fbm(q, 1 / 48., 4, sd).astype(float) + .09 * fbm(q, 1 / 13., 4, sd + 3, True).astype(float); w = gaussian_filter1d(w, 1.5, mode='wrap')
