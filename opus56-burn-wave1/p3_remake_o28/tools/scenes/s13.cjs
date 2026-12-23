@@ -1,0 +1,9 @@
+// 再検証13：5歳児が3分遊ぶ（たたく・押す・こする・運ぶをまぜる）。2秒に1コマ。街が混み合わないか・飽きないか・育つか
+const { probe, mark } = require('./_lib.cjs');
+const play = async (g, sec, every) => { const R = (() => { let s = 77; return () => (s = (s * 16807) % 2147483647) / 2147483647 })(); const W = await g.ev(() => innerWidth), t0 = g.t; let next = g.t; const adv = async s => { g.rec = false; await g.step(s); if (g.t >= next) { next = g.t + every; g.rec = true; await g.step(1 / g.fps); g.rec = false } }; let last = null;
+  while (g.t - t0 < sec) { const cs = (await g.clouds()).filter(c => c.px > W * .08 && c.px < W * .92); if (!cs.length) { await adv(.5); continue } let c = last && R() < .7 && cs.find(c => c.id === last) || cs[Math.floor(R() * cs.length)]; last = c.id; const u = R();
+    if (u < .5) { const n = 3 + Math.floor(R() * 6); mark(g, `連打${n}`); for (let i = 0; i < n; i++) { const k = (await g.clouds()).find(k => k.id === c.id) || c; await g.down(k.px + (R() - .5) * 40, k.py + (R() - .5) * 26); await adv(.1); await g.up(k.px, k.py); await adv(.2 + R() * .3) } }
+    else if (u < .7) { mark(g, '長押し'); await g.down(c.px, c.py); for (let i = 0; i < 6; i++) await adv(.5); await g.up(c.px, c.py) }
+    else if (u < .85) { mark(g, 'こする'); await g.down(c.px, c.py); for (let i = 0; i < 16; i++) { await g.move(c.px + (i % 2 ? -70 : 70), c.py + i * 3); await adv(.15) } await g.up(c.px, c.py) }
+    else { const o = cs[Math.floor(R() * cs.length)]; mark(g, '運ぶ'); await g.down(c.px, c.py); for (let i = 1; i <= 12; i++) { await g.move(c.px + (o.px - c.px) * i / 12, c.py + (o.py - c.py) * i / 12); await adv(.08) } await adv(.6); await g.up(o.px, o.py) } await adv(.6 + R() * 2) } };
+module.exports = { opts: { fps: 10, seed: 31 }, sheet: { n: 30, cols: 6, tw: 330 }, async run(g) { g.probe = probe; await g.step(1.5); await play(g, 180, 3) }, play };

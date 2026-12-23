@@ -1,0 +1,3 @@
+// 再検証16：ゆっくりな子（1.5秒おきに6回、別の触り方）で必ず山場へ届くか：タップ6回／引いて1秒／ゴシゴシ1回
+const { probe, mark } = require('./_lib.cjs');
+module.exports = { opts: { fps: 5, seed: 36 }, sheet: { n: 30, cols: 6, tw: 330 }, async run(g) { g.probe = probe; await g.step(1); g.rec = true; const c0 = await g.cloud(1), at = async () => (await g.clouds()).find(c => c.id === c0.id) || c0; for (let i = 0; i < 6; i++) { const c = await at(); mark(g, 'ゆっくりタップ' + (i + 1)); await g.tap(c.px, c.py, .2); await g.step(1.3) } await g.step(3); g.rec = false; await g.step(6); g.rec = true; let c = await at(); mark(g, '引いて1秒'); await g.drag([[c.px, c.py], [c.px + 6, c.py + 170]], .8, { hold: 1 }); await g.step(3.4) } };

@@ -1,0 +1,3 @@
+// 再検証14：しぼりきりの山場を3種の雲（雨・桃・雪）と夜のわた雲で1回ずつ。各9連打のあと3.5秒
+const { probe, mark } = require('./_lib.cjs');
+module.exports = { opts: { fps: 8, seed: 33 }, sheet: { n: 36, cols: 9, tw: 250 }, async run(g) { g.probe = probe; await g.step(1); const go = async (k, nm) => { const c0 = await g.cloud(k); g.rec = true; mark(g, nm + '9連打'); for (let i = 0; i < 9; i++) { const c = (await g.clouds()).find(c => c.id === c0.id) || c0; await g.tap(c.px, c.py, .125); await g.step(.125) } mark(g, nm + '待つ'); await g.step(3); g.rec = false; await g.step(3) }; await go(1, '雨'); await go(0, '桃'); await go(2, '雪'); await g.ev(() => __game.night(1)); await g.step(4); await go(0, '夜の桃') } };
