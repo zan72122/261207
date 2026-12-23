@@ -13,6 +13,13 @@ struct HS { int seed=1; float w=7,d=9.5f; int floors=3; float gf=3.0f,fh=2.6f,pi
 struct Info { float eave=0,ridge=0,zF=0,doorX=0,doorY=0; std::vector<std::array<float,5>> win; /*x y w h floor (front)*/ std::vector<vec3> chim; std::vector<float> oriels; };
 Bin house(World&W,const HS&s,Info*inf=nullptr);            // origin = centre of the footprint, front +z, local -x = south neighbour when facing the harbour
 // ---- parts
+// ::wallPanel draws the underside of every lapped board over the full bay even where the gable has already cut it off: on a gable end these
+// ledges stand in the air as thin dark lines in front of whatever is behind. Trim them to the roof line.
+inline Mesh wallPanel(float x0,float x1,float yb,const std::function<float(float)>&top,const std::vector<float>&brk,const std::vector<std::array<float,4>>&holes,float rev,float z,bool boards){
+  Mesh m=::wallPanel(x0,x1,yb,top,brk,holes,rev,z,boards);if(!boards)return m;
+  for(size_t i=0;i+3<m.P.size();i++){if(m.N[i].y>-.9f||m.N[i+3].y>-.9f)continue;vec3&b0=m.P[i],&a0=m.P[i+1],&a1=m.P[i+2],&b1=m.P[i+3];if(b0.x!=b1.x||a0.x!=a1.x||b0.y!=a1.y)continue;float y=b0.y,a=a0.x,b=b0.x;auto in=[&](float x){return top(x)>=y-1e-3f;};float e=b>a?1e-4f:-1e-4f;bool ia=in(a+e),ib=in(b-e);
+    if(!ia&&!ib){a0=a1=b0=b1;}else if(ia!=ib){float g=ia?a+e:b-e,h=ia?b-e:a+e;for(int k=0;k<18;k++){float q=(g+h)*.5f;(in(q)?g:h)=q;}if(ia)b0.x=b1.x=g;else a0.x=a1.x=g;}i+=3;}
+  return m;}
 Mesh polySlab(const std::vector<vec3>&p,float th);          // thick coplanar polygon, UV in metres (u along the eave p0->p1, v up the slope)
 Mesh beam(vec3 a,vec3 b,float w,float t,float bev=.008f);    // flat board from a to b lying in the xy plane facing +z (w = width in plane, t = thickness)
 void chimney(World&W,Bin&R,Bin&b,vec3 p,float yb,float yt,int type,int seed,float sx=.34f,float sz=.28f);

@@ -20,7 +20,7 @@ struct Mask { float x0=-2700,z0=-4400,d=4;int nx=1800,nz=2100;std::vector<uint8_
 };
 extern Mask occ,open_; // occ: nothing may grow; open_: clearings (forest density falls, meadows/fields)
 struct Protos; // prototype registry
-struct HouseSet { std::vector<int> chalet,farm,barn,shed,stack,church; std::vector<float> chaletR; };
+struct HouseSet { std::vector<int> chalet,farm,barn,shed,stack,church,rack; std::map<int,vec2> half; /* footprint half sizes */ std::vector<float> chaletR; };
 struct Kitset { // object ids shared between files
   std::vector<int> dense,sparse,steep,mixed,bare,young,single,snag,stump,logs,edge; // vegetation
   std::vector<int> crag,cragS,boulder,drift;                                        // rock
@@ -38,7 +38,15 @@ void forests(World&W);
 void lakeIce(World&W,float level,float x0,float z0,float x1,float z1,int seed,bool rink);
 std::vector<vec3> route(const World&W,const std::vector<vec2>&way,float maxGrade=.16f); // least-cost road between way points (switchbacks appear by themselves)
 void road(World&W,const std::vector<vec3>&p,float width,float dirt,int seed,bool walls=true,bool banks=true);
-void hamlets(World&W,const std::vector<LRow>&L); void landmarks(World&W,const std::vector<LRow>&L); void shipyard(World&W,const std::vector<LRow>&L); void sea(World&W,const std::vector<LRow>&L);
+float throughRoad(vec2 a,vec2&b,float reach); void roadsSeal(); // nearest point on a through road; seal: what is registered so far are the through roads
+void roadsReset(); void roadJoin(float x,float z,float w); void roadsTie(World&W); void buildRoads(World&W);
+float roadGap(float x,float z,float*w=nullptr); float roadClear(float x,float z,float yaw,float hx,float hz); // metres to the nearest road edge
+void hamlets(World&W,const std::vector<LRow>&L); void landmarks(World&W,const std::vector<LRow>&L,int pass); // pass 0 roads and big things, 1 after the hamlets: fields, fences, props
+void onRoadLater(int obj,float x,float z,float yaw,vec4 ia); float roadY(const World&W,float x,float z); // surface of the finished road (or the ground)
+vec2 footprint(const Bin&b); int houseObj(World&W,const Bin&b,bool reg=true); bool plotFree(float x,float z,float hx,float hz); void addPlot(float x,float z,float yaw,float hx,float hz);
+bool findPlot(World&W,int obj,float&x,float&z,float yaw,float reach); // nearest spot whose outline is clear of every road and every other house
+void plotReport(); void shipyard(World&W,const std::vector<LRow>&L); void sea(World&W,const std::vector<LRow>&L);
 Bin gableRoof(World&W,float w,float d,float eave,float pitch,int mat,float oe,float og,float snow,int seed,bool front=true); // roof slabs + snow, ridge along z
 int rockMat(World&W); // zone-local cliff rock
+bool inCouloir(float x,float z); // snow gully of the high-resolution faces
 }

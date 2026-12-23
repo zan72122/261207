@@ -99,3 +99,33 @@ garden -88 12 5 5 .3
 garden -84 -122 6 5 .3
 garden -46 48 6 5 0
 sledrun -88.5 -10 -80 -7 -70 1 -61.5 4
+# ---- the belt between these lanes and the northern town (Z3): one cross street, spurs to the ends of its lanes, a square with a fountain
+# belt width dirt x z ...   the first point lies on the forest road of Z6 ("road ridge" / "join" at -118 -133, 2.8 wide)
+belt 3.2 .50 -120.2 -130.3 -118.4 -133.6 -118.9 -139.5 -119.4 -147 -117.6 -156 -113 -163.3 -105.5 -167 -95.5 -168.2 -85.4 -167.6 -74 -168.2 -62 -169.2 -50 -168.8 -41 -167 -33 -165.2
+belt 2.2 .40 -110.6 -159 -112.6 -161.4 -114 -163
+belt 3.2 .45 -125.2 -175 -122.8 -169 -118.6 -163 -114.8 -161.6
+belt 3.2 .45 -105.6 -174.6 -105.5 -167.2
+belt 3.0 .45 -85.2 -174 -85.4 -167.8
+belt 3.0 .45 -36 -174.5 -35.2 -169 -33.2 -165.4
+plaza -76 -160.6 6.0
+# road3: lanes of the northern town that other things must keep clear of (not drawn here)
+road3 3.6 -124.3 -172.9 -126.5 -193.3
+road3 3.6 -105.7 -172.8 -104.4 -194.2
+road3 3.4 -85.4 -172 -82 -195.1
+road3 3.4 -35.8 -172.9 -34.6 -185 -31.1 -194.2
+# keep: footprints of the northern town's southernmost houses and walls  x0 z0 x1 z1
+keep -83.2 -192 -70.4 -177
+keep -75.8 -198 -66 -189.4
+keep -49.4 -184 -36.8 -173
+keep -47.4 -194.4 -35.4 -184
+keep -60 -198.6 -50.4 -187.4
+keep -117.4 -193.6 -107 -181
+keep -101.4 -183 -92.2 -171.6
+keep -103.8 -186.8 -85.2 -181
+# bhouse x z facing(deg, 0 = south) variant
+bhouse -64.2 -178.6 0 9
+bhouse -55.2 -179.0 4 14
+bhouse -102.4 -160.2 180 3
+bhouse -49.4 -161.4 180 22
+garden -58.4 -162.6 4 2.6 0
+orchard -92.5 -162.6 5 2.8 .1

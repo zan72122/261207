@@ -3,9 +3,9 @@
 # lake  level x0 z0 x1 z1 seed rink(1=swept skating rink)
 lake 81.6 60 -1190 480 -860 1 0
 lake 55.4 -560 -450 -425 -260 2 1
-# icefall x z width length   (snaps to the steepest hollow nearby)
-icefall 640 -2420 16 170
-icefall 300 -2380 12 150
+# icefall x z width drop height   (steepest step of the nearest couloir around that height)
+icefall 232 -2500 13 95 800
+icefall 560 -2540 15 80 760
 # stream width seed x z x z ...
 stream 7 3 590 -830 625 -720 690 -610 748 -545
 stream 6 5 -372 -600 -392 -520 -430 -470 -462 -430
@@ -15,7 +15,7 @@ open 215 -640 58 44 0 1
 open 216 -572 74 44 0 1
 open 70 -556 130 26 0 .8
 open 250 -1215 210 60 5 .95
-open -185 -110 50 150 0 .62
+open -190 -80 46 112 0 .62
 open -480 -340 95 130 0 .85
 open -390 100 90 60 40 .8
 open -560 60 90 70 0 .8
@@ -29,9 +29,14 @@ abbey 215 -640 0 0
 lookout 78 -668 20 1
 cable 18 -626 593 -2610
 # road name width dirt maxgradeflag seed  x z x z ...
-road abbeytown 3.4 .5 1 11   176 -642 150 -585 106 -523
+# join x z width : ends of lanes that belong to other zones (Z2 west gate, Z2 west lane, Z3 upper lane, town gate)
+join -118 -133 2.8
+join -121 36 3.0
+join 82 -478 2.2
+join -16 206 3.8
+road abbeytown 3.4 .5 1 11   176 -642 150 -585 106 -523 82 -478
 road abbeylake 3.4 .5 1 12   176 -642 140 -760 60 -860 45 -1010 90 -1190 200 -1236
-road hamleta 3.0 .5 1 13     150 -585 60 -590 -20 -585 -110 -570 -190 -523
+road hamleta 3.0 .5 1 13     150 -585 60 -590 -20 -585 -110 -570 -200 -528
 road pass 3.6 .55 1 14       260 -1240 430 -1400 700 -1700 900 -2050 985 -2262
 road coast 3.6 .55 1 15      200 -1236 480 -1180 640 -1010 760 -800 838 -680
 road coast2 3.6 .5 1 16      838 -680 690 -640 560 -560 470 -523
@@ -95,10 +100,10 @@ house 655 -1100 -30 1 3
 house 672 -1108 -10 2 0
 # ---------------------------------------------------------------- F2 west
 windmill -196 -128 48 1
-road ridge 3.4 .5 1 21       -121 -135 -138 -108 -165 -92 -192 -156 -222 -215 -232 -330 -240 -430 -214 -530
+road ridge 3.4 .5 1 21       -118 -133 -138 -108 -165 -92 -192 -156 -222 -215 -232 -330 -240 -430 -200 -528
 road pond 3.2 .5 1 22        -222 -215 -262 -235 -330 -270 -415 -285 -440 -230 -490 -165 -640 -120
 road southwest 3.2 .5 1 23   -165 -92 -178 0 -190 90 -160 190 -120 260 -66 290
-road westlane 3.0 .5 1 24     -121 36 -146 46 -184 52
+road westlane 3.0 .5 1 24     -121 36 -129 36 -146 46 -184 52
 hamlet -178 28 34 6 -1 23 90 .5
 hamlet -505 -185 48 10 2 24 160 .4
 avenue ridge 7 1

@@ -13,7 +13,7 @@ int cobbleWet(World&W,Lch c,float size,float dust);
 int glaze(World&W,Lch c,float rough=.12f);         // glazed / candied / waxed surface, no snow dust
 int crust(World&W,Lch c);                          // baked crust, flour-dusted
 int glassJar(World&W,Lch c);                       // tinted thin glass
-int iceGlow(World&W); int snowGlow(World&W);
+int trodSnow(World&W); int iceGlow(World&W); int snowGlow(World&W);
 int knit(World&W,Lch c,Lch c2,float stripe);       // chunky knit wool, stripes along object y
 // ---- timber & small solids
 Mesh beam(vec3 a,vec3 b,float w,float h,float rnd,float bev=.006f,vec3 up=vec3(0,1,0)); // squared timber a->b, UV.u along it
@@ -32,11 +32,11 @@ Bin basket(World&W,int seed,float r,float h,bool handle);
 Bin firewood(World&W,int seed,float len,float h,float logL);
 // ---- ground
 struct Ground; extern Ground*G;
-struct GS{float stone,trod,fresh,dirt;float top()const{return std::max(stone,std::max(trod,fresh));}};
+struct GS{float stone,trod,fresh,dirt,scuff=0;float top()const{return std::max(stone,std::max(trod,fresh));}};
 struct Ground {
   struct St{int t;vec2 a,b,d;float L,W,dep,rim,e,r;int side;}; std::vector<St> st; std::vector<std::vector<uint32_t>> hs;
   struct Cap{vec2 a,b;float hw,in;}; std::vector<Cap> lanes; struct Bank{std::vector<vec2> p;float h,w;uint32_t seed;}; std::vector<Bank> banks;
-  struct Rect{vec2 c;float hx,hz,ca,sa,amt;}; std::vector<Rect> shel; std::vector<vec2> trail; // princess trail points
+  struct Rect{vec2 c;float hx,hz,ca,sa,amt;}; std::vector<Rect> shel; std::vector<vec2> trail; /* princess trail points */ struct Drag{std::vector<vec2> p;float hw,dep,x0,x1,z0,z1;}; std::vector<Drag> drags; // bands pressed smooth by toboggans and shovel blades
   std::vector<std::vector<uint32_t>> bl,bb,bs; // z buckets
   void lane(vec2 a,vec2 b,float hw,float in){lanes.push_back({a,b,hw,in});}
   void bank(std::vector<vec2> p,float h,float w,uint32_t seed){banks.push_back({std::move(p),h,w,seed});}

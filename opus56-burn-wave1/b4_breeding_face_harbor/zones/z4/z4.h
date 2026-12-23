@@ -47,7 +47,10 @@ extern std::vector<std::array<float,6>> gDecks; // x0,z0,x1,z1,w,y of every timb
 // ---- breakwater.cpp
 void breakwater(Ctx&); void lighthouse(Ctx&,vec3 p);
 // ---- ice.cpp
-void iceFields(Ctx&); void brash(Ctx&); void wake(Ctx&,float x,float z,float yaw,float len,float w,float amp,int seed); void solidIce(Ctx&);
+void iceFields(Ctx&); float iceCover(Ctx&,float x,float z); float iceLaneD(float x,float z); bool iceFast(float x,float z);
+// ---- pack.cpp
+void packIce(Ctx&); bool packOcc(float x,float z); float packZone(float x,float z);
+ void brash(Ctx&); void wake(Ctx&,float x,float z,float yaw,float len,float w,float amp,int seed); void solidIce(Ctx&);
 // ---- critters.cpp
 Bin gull(Ctx&,int pose); Bin swan(Ctx&,int pose); Bin duck(Ctx&,int seed); Bin seal(Ctx&,int pose);
 int folk(Ctx&,int pose,int variant,float voxel); // cached villagers

@@ -40,8 +40,8 @@ boat schooner 100 -147 72 2 2 27 3
 boat schooner 139 -147 18 3 5 20 2
 boat schooner 82 -160.6 91 4 3 20 2
 boat paddler 31 -136 -100 1 0
-boat tug 55.5 -68.5 -150 1 0
-boat lighter 67.6 -47.6 -150 1 0
+boat tug 59 -69 -112 1 0
+boat lighter 81.5 -60.4 -108 1 0
 boat lighter 37.5 -117.5 84 2 1
 boat lighter 117 -139.5 62 3 2
 boat tree 17.0 -57 20 1 0
@@ -118,7 +118,7 @@ boat buoy 36 -58.5 0 1 4
 boat buoy 126 -134 0 1 4
 # wakes: x z yaw length width amplitude seed
 wake 45.4 -133.5 -100 46 5.4 .085 1
-wake 58.6 -62.9 -150 15 3.6 .06 2
+wake 65.6 -66.3 -112 9 3.6 .06 2
 wake 44.4 -70.4 -14.5 26 2.0 .06 3
 wake 92.8 27.9 46 60 2.0 .07 4
 # --- shore-fast ice with the ice harvest (story D4)
@@ -144,7 +144,7 @@ moor 22.4 .2 -71.0 20.8 -.1 -69.8 .15
 icedline 8.6 .35 -33.2 5.62 -.42 -34.6 .28
 icedline 13.6 -.05 -21.4 12.8 -1.0 -29.2 .55
 icedline 9.0 -.1 -44.2 8.6 -.9 -46.0 .12
-towline 58.9 -.6 -62.6 63.2 -.95 -55.2 .75
+towline 65.3 -.6 -66.45 73.2 -.95 -63.1 .75
 lights 8.7 2.25 -42.2 17.0 2.3 -40.0 .5 .55
 lights 17.0 2.3 -40.0 19.9 2.3 -46.0 .3 .55
 # --- repair float (trace + tools)
@@ -182,14 +182,14 @@ folk 5 43.6 -1.55 -67.6 -14 7 .028
 folk 0 43.4 -1.72 -64.4 -14 0 .028
 folk 1 13.0 -.45 -67.7 95 0 .028
 folk 2 18.0 -104 -71.8 95 8 .028
-folk 0 34.0 -106 -118.6 0 2 .034
-folk 1 42.0 -106 -116.8 84 8 .034
-folk 0 113.5 -106 -138.0 60 4 .034
-folk 0 53.0 -104 -72.8 -150 6 .030
+folk 0 34.0 -106 -118.6 0 2 .044
+folk 1 42.0 -106 -116.8 84 8 .044
+folk 0 113.5 -106 -138.0 60 4 .044
+folk 0 54.4 -104 -70.9 -112 6 .030
 folk 0 11.0 -.5 16.2 90 5 .028
 folk 1 9.4 -1.30 8.6 10 2 .028
-folk 0 12.0 -1.30 -150.6 40 8 .034
-folk 0 94.6 -1.72 29.6 46 0 .036
+folk 0 12.0 -1.30 -150.6 40 8 .044
+folk 0 94.6 -1.72 29.6 46 0 .046
 # --- wildlife: x y z yaw pose scale
 swan 19.2 -1.80 -26.2 60 0 1.05
 swan 20.3 -1.80 -25.4 85 1 1.0
@@ -210,21 +210,21 @@ seal 33.7 -1.70 -31.5 -60 0 .95
 seal 61.5 -1.66 -20.4 -120 0 1.1
 seal 63 -1.66 -19.6 200 1 1
 # --- crews, in ship space: crew <boat> seed lx ly(cast from) lz yaw pose variant voxel scale
-crew tall 1 -2.1 3.3 .9 -90 4 1 .034
-crew tall 1 1.4 3.3 -2.4 20 0 2 .034
-crew tall 1 -1.2 3.3 7.2 -60 2 4 .034
-crew tall 1 0 5.4 -10.2 0 3 0 .034
-crew tall 1 -1.7 5.6 -13.2 -80 0 7 .034
-crew tall 1 .8 6.4 12.0 10 0 6 .034
-crew paddler 1 -2.1 4.8 1.6 90 4 9 .034
-crew paddler 1 -2.0 4.8 -1.6 80 0 6 .034
-crew paddler 1 -2.2 4.8 -2.3 100 0 3 .034 .62
-crew paddler 1 2.0 4.8 6.6 20 0 0 .034
-crew paddler 1 -.6 3.0 12.4 -20 2 8 .034
-crew schooner 1 .8 4 0 40 3 2 .034
-crew schooner 2 -1.2 4.5 -2 -60 0 8 .034
-crew schooner 5 .4 4.4 -8.6 0 3 0 .036
-crew schooner 5 -1.0 4.4 3.0 -30 4 5 .036
+crew tall 1 -2.1 3.3 .9 -90 4 1 .044
+crew tall 1 1.4 3.3 -2.4 20 0 2 .044
+crew tall 1 -1.2 3.3 7.2 -60 2 4 .044
+crew tall 1 0 5.4 -10.2 0 3 0 .044
+crew tall 1 -1.7 5.6 -13.2 -80 0 7 .044
+crew tall 1 .8 6.4 12.0 10 0 6 .044
+crew paddler 1 -2.1 4.8 1.6 90 4 9 .044
+crew paddler 1 -2.0 4.8 -1.6 80 0 6 .044
+crew paddler 1 -2.2 4.8 -2.3 100 0 3 .044 .62
+crew paddler 1 2.0 4.8 6.6 20 0 0 .044
+crew paddler 1 -.6 3.0 12.4 -20 2 8 .044
+crew schooner 1 .8 4 0 40 3 2 .044
+crew schooner 2 -1.2 4.5 -2 -60 0 8 .044
+crew schooner 5 .4 4.4 -8.6 0 3 0 .046
+crew schooner 5 -1.0 4.4 3.0 -30 4 5 .046
 crew ketch 1 1.2 2.4 2.9 30 2 3 .03
 crew smack 3 .9 1.8 1.2 60 3 6 .03
 # --- open water to the south-east
@@ -234,7 +234,7 @@ skerry 132 34 21 6.5 1
 skerry 152 -6 25 4.2 0
 skerry 208 128 28 8.5 0
 raft 44 58 -38 1
-folk 3 45.6 -104 59.6 140 3 .034
+folk 3 45.6 -104 59.6 140 3 .044
 seal 128.6 -.75 38.6 40 0 1.1
 floe 126 42 2.8
 seal 125.6 -1.62 42 -30 0 1
@@ -251,3 +251,6 @@ swan 79.4 -1.80 -101.6 60 1 1
 swan 81.0 -1.80 -99.2 35 2 1
 boat launch 122 -92 -120 3 2
 wake 123.8 -91.0 -120 40 4 .06 4
+# --- audit round 1: buoy taken off the breakwater wall and moored in the fairway; the shipyard's launching ways (zone 6) stand here
+boat buoy 136 -99 0 1 0
+block 5 88 21 88 2.4

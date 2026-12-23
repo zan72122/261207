@@ -21,6 +21,8 @@ Mesh trodden(vec3 a,vec3 b,float w,int seed,float dirt=.5f);       // thin beate
 void stairsLite(World&W,Bin&b,vec3 lo,vec3 hi,float w,int mat,bool walls,int seed); // ~60 tris per step, world/any space
 Bin smallBoat(World&W,int seed,Lch hull,bool upturned,bool snow=true);
 struct Melt { vec3 p; float r; };
+float smax(float a,float b,float k); // rounded union
+void carveShape(World&W,Bin&b,float th,float w,float lip,const std::function<float(vec3)>&sd); // opens the snow where sd(p)>0; w = rounding width, lip = rim height as a share of th
 void carveSnow(World&W,Bin&b,float eaveY,float th,bool ridgeZ,float hw,float hd,const std::vector<Melt>&hot,float slide,int seed,bool drop=true); // heat rings round chimneys, avalanched strips along the eaves + the heaps they left
 Bin winFlat(World&W,float w,float h,int style,bool lit,Lch trim,int lod,float power,int seed,bool snowSill=true); // surface-mounted window for walls without openings (same arguments as makeWindow)
 void laneRoad(World&W,Bin&out,const Path&p,const RoadOpt&o); // snowRoad with both open ends feathered into the ground
@@ -45,7 +47,7 @@ bool obbHit(const OBB&a,const OBB&b,float grow);
 inline Xf pose(vec3 p,float ang,float s=1){return xfT(p)*xfR({0,1,0},ang)*xfS(s);}
 inline vec2 fdir(float a){return {std::sin(a),std::cos(a)};}
 // ---------------------------------------------------------------- prototypes shared by all blocks
-struct Props { int lampPost,lampPost2,barrel,barrels,crates,sacks,wood,woodBig,sled,logSledge,cart,wagon,bench,snowman,well,stall[4],xmas,boatUp,boatDown,netRack,coil,shrub[3],hay,hives,birdhouse,laundry,bollard,buckets,shovel,skis,hen,hesje,ladder,crane,fishRack,wheelbarrow,trough,kicksled,signpost,heapS[4],conA[8],conB[6],conC[5],bareA[6],bareB[6],rock[4],vil[18],kid[6],kidSled,adultLantern[4],horse,sleigh,gardenWall,picket[4],conD[4]; };
+struct Props { int lampPost,lampPost2,barrel,barrels,crates,sacks,wood,woodBig,sled,logSledge,cart,wagon,bench,snowman,well,stall[4],xmas,boatUp,boatDown,netRack,coil,shrub[3],hay,hives,birdhouse,laundry,bollard,buckets,shovel,skis,hen,hesje,ladder,crane,fishRack,wheelbarrow,trough,kicksled,signpost,heapS[4],conA[8],conB[6],conC[5],bareA[6],bareB[6],rock[4],vil[18],kid[6],kidSled,adultLantern[4],horse,sleigh,gardenWall,picket[4],conD[4],conG[7],hayV[3]; };
 Props makeProps(World&W);
 // ---------------------------------------------------------------- blocks
 void buildChurch(Town&T,Props&P,const std::vector<LRow>&L);

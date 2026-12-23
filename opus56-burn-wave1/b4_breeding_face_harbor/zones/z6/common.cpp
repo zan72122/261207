@@ -20,15 +20,4 @@ std::vector<vec3> route(const World&W,const std::vector<vec2>&way,float mg){std:
   // resample at 3 m, smooth, attach heights
   std::vector<vec3> o2;if(out.size()<2)return o2;for(int it=0;it<6;it++){auto n=out;for(size_t i=1;i+1<out.size();i++)n[i]=(out[i-1]+out[i]*2+out[i+1])*.25f;out.swap(n);}Path p(out,1);std::vector<vec3> pts;{Path q=p;int n=std::max(2,(int)(q.L/3));for(int i=0;i<=n;i++){vec3 a=q.at(q.L*i/n);a.y=gy(W,a.x,a.z);pts.push_back(a);}}
   for(int it=0;it<5;it++){auto n=pts;for(size_t i=1;i+1<pts.size();i++)n[i].y=(pts[i-1].y+pts[i].y*2+pts[i+1].y)*.25f;pts.swap(n);}return pts;}
-// road body: level bench cut into the slope, trodden snow with ruts and ploughed banks, dry-stone retaining wall on the valley side
-void road(World&W,const std::vector<vec3>&p,float w,float dirt,int seed,bool walls,bool banks){if(p.size()<2)return;Bin b;Mesh m,wl,ws;int st=W.K.stone({.46f,.02f,70},.7f,.32f,.45f);const int K=9;float hw=w*.5f;float prof[K]={-hw-1.1f,-hw-.45f,-hw,-hw*.45f,0,hw*.45f,hw,hw+.45f,hw+1.1f};int n=p.size();
-  // ends that run out at a zone border melt into the snow instead of stopping as an open slab
-  auto border=[](vec3 q){return (q.z>-532&&q.z<-516)||(std::fabs(q.x+121)<4&&q.z<60);};std::vector<float> fade(n,1.f);for(int e=0;e<2;e++)if(border(e?p[n-1]:p[0])){float l=0;for(int k=0;k<n;k++){int i=e?n-1-k:k;if(k)l+=length(p[i]-p[e?i+1:i-1]);fade[i]=std::min(fade[i],smooth(1.f,15.f,l));if(l>16)break;}}
-  for(int i=0;i<n;i++){float fd=fade[i];vec3 t=p[std::min(n-1,i+1)]-p[std::max(0,i-1)];t.y=0;t=normalize(t);vec3 r=normalize(cross(t,vec3(0,1,0)));float ymax=-1e9f;for(int j=1;j<K-1;j++){vec3 q=p[i]+r*prof[j];ymax=std::max(ymax,gtop(W,q.x,q.z));}float yc=std::min(ymax,p[i].y+1.6f)+.06f;yc=std::max(yc,p[i].y+.05f);yc=mix(p[i].y-.45f,yc,fd);
-    for(int j=0;j<K;j++){vec3 q=p[i]+r*prof[j];float g=gtop(W,q.x,q.z);float y=yc;float nn=noise(vec3(q.x*.4f,seed,q.z*.4f));if(j==0||j==K-1)y=(g>yc-.6f?g-.3f:yc-.5f)-.5f*(1-fd);else if(j==1||j==K-2)y=mix(g-.35f,std::max(yc,g)+(banks?.45f+.30f*nn:.08f),fd);else if(j==3||j==5)y=yc-.05f;m.P.push_back({q.x,y,q.z});m.A.push_back(vec4((j>1&&j<K-2)?dirt*(.75f+.5f*nn):0,0,0,0));}
-    // valley-side wall
-    for(int sd=0;sd<2;sd++){vec3 q=p[i]+r*(sd?hw+.55f:-hw-.55f);float g=gtop(W,q.x,q.z);float drop=yc-g;wl.P.push_back({q.x,yc+.10f,q.z});wl.P.push_back({q.x+(sd?1:-1)*r.x*.25f*std::max(0.f,drop),g-1.0f,q.z+(sd?1:-1)*r.z*.25f*std::max(0.f,drop)});wl.UV.push_back({drop,0});wl.UV.push_back({0,0});}}
-  for(int i=0;i+1<n;i++)for(int j=0;j+1<K;j++)m.quad(i*K+j,i*K+j+1,(i+1)*K+j+1,(i+1)*K+j);m.normals();if(m.N[K/2].y<0){for(auto&f:m.F)std::swap(f[1],f[2]);m.normals();}b.add(W.K.snowTrod(),m);
-  if(walls){Mesh q;q.P=wl.P;for(int i=0;i+1<n;i++)for(int sd=0;sd<2;sd++){uint32_t a=i*4+sd*2,c=(i+1)*4+sd*2;if(wl.UV[a].x>.7f||wl.UV[c].x>.7f){if(sd)q.quad(a,a+1,c+1,c);else q.quad(a,c,c+1,a+1);}}if(q.F.size()){Mesh z;for(auto&f:q.F){uint32_t o=z.P.size();vec3 nn=normalize(cross(q.P[f[1]]-q.P[f[0]],q.P[f[2]]-q.P[f[0]]));for(int k=0;k<3;k++){z.P.push_back(q.P[f[k]]);z.N.push_back(nn);}z.F.push_back({o,o+1,o+2});}b.add(st,z);}}
-  W.addStatic(b);occ.path(p,hw+2.2f);}
 }
