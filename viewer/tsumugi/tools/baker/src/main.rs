@@ -204,7 +204,7 @@ fn main() {
 }
 
 /// 焼き込み：入力は点ごとに f32×8（位置・法線・探り幅・種類）。出力は f32×4（放射照度/π の RGB と厚み）。
-/// 種類 0=面（法線側の半球）, 1=両面（薄布）, 2=全方向（糸）
+/// 種類 0=面（法線側の半球）, 1=両面の平均（薄布）, 2=全方向（糸・粒。探り幅=自分の半径）, 3=両面の明るい方（葉）
 fn bake(w: &World, file: &str, out: &str, spp: u32) {
     let b = std::fs::read(file).unwrap(); let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
     let n = v.len() / 8; let t0 = std::time::Instant::now(); let done = AtomicUsize::new(0);
@@ -214,20 +214,20 @@ fn bake(w: &World, file: &str, out: &str, spp: u32) {
         let mut p = p0; if kind == 0 && m > 0.0 { if let Some(h) = w.sc.hit(p0 + nn * m, -nn, 1e-6, m * 2.0) { let s = w.sc.surf(p0 + nn * m, -nn, &h); if !s.curve { p = s.p; } } }
         let p = p + nn * (if kind == 2 { 0.0 } else { 3e-5 });
         let mut thick = 0.0f32; if kind == 0 { let o = p - nn * 2e-4; thick = w.sc.hit(o, -nn, 1e-4, 1.0).map_or(0.6, |h| h.t + 2e-4); }
-        let mut sum = ZERO;
+        let mut sum = ZERO; let mut sum2 = ZERO;
         for sm in 0..spp {
             let mut r = Rng::new(i as u32, sm);
-            let side = match kind { 0 => nn, 1 => if sm % 2 == 0 { nn } else { -nn }, _ => { let z = 1.0 - 2.0 * r.f(); let ph = 2.0 * PI * r.f(); let s = (1.0 - z * z).max(0.0).sqrt(); v3(s * ph.cos(), s * ph.sin(), z) } };
-            let o = p + side * (if kind == 2 { 6e-5 } else { 0.0 });
+            let side = match kind { 0 => nn, 1 | 3 => if sm % 2 == 0 { nn } else { -nn }, _ => { let z = 1.0 - 2.0 * r.f(); let ph = 2.0 * PI * r.f(); let s = (1.0 - z * z).max(0.0).sqrt(); v3(s * ph.cos(), s * ph.sin(), z) } };
+            let o = p + side * (if kind == 2 { m * 1.08 + 2e-5 } else { 0.0 });
             let mut c = ZERO;
             // 直接光
             if let Some((dir, t, le, pl)) = w.pick(o, &mut r) { let cs = dir.dot(side); if cs > 0.0 && w.vis(o, dir, t - 1e-4) { let pb = cs / PI; c += le * (pb * pl / (pl * pl + pb * pb)); } }
             // 間接光
             let l = cos_hemi(r.f2()); let (t, bb) = onb(side); let dir = (t * l.x + bb * l.y + side * l.z).norm();
             c += w.trace_from(o, dir, &mut r, (l.z / PI).max(1e-4), false).c;
-            if c.finite() { let lm = c.maxc(); if lm > 14.0 { c = c * (14.0 / lm); } sum += c; }
+            if c.finite() { let lm = c.maxc(); if lm > 14.0 { c = c * (14.0 / lm); } if kind == 3 && sm % 2 == 1 { sum2 += c; } else { sum += c; } }
         }
-        let k = 1.0 / spp as f32; let k2 = done.fetch_add(1, Ordering::Relaxed) + 1; if k2 % (n / 10).max(1) == 0 { eprintln!("[bake] {}/{} {:.0}s", k2, n, t0.elapsed().as_secs_f32()); }
+        let mut k = 1.0 / spp as f32; if kind == 3 { if sum2.lum() > sum.lum() { sum = sum2; } k *= 2.0; } let k2 = done.fetch_add(1, Ordering::Relaxed) + 1; if k2 % (n / 10).max(1) == 0 { eprintln!("[bake] {}/{} {:.0}s", k2, n, t0.elapsed().as_secs_f32()); }
         [sum.x * k, sum.y * k, sum.z * k, thick]
     }).collect();
     let mut o: Vec<u8> = Vec::with_capacity(n * 16); for q in &res { for x in q { o.extend_from_slice(&x.to_le_bytes()); } } std::fs::write(out, o).unwrap();

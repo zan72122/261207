@@ -52,8 +52,8 @@ def vnormals(P, I): return normals(P, I)
 
 # ---------- 部品 ----------
 BUDGET = {  # 削減版の三角形予算（実体ごと、複数配置は1配置あたり）
- 'body_d': 390000, 'floor': 64000, 'water': 4000, 'dr_satin': 66000, 'dr_bodice': 66000, 'hall_shell': 26000, 'hall_end': 6000, 'hall_bricks': 24000, 'hall_arcade': 14000, 'hall_pillar': 36000,
- 'unicorn': 104000, 'base': 24000, 'swan': 26000, 'plinth': 5000, 'chand': 30000, 'eye_sclera': 9000, 'eye_cornea': 5000, 'eye_iris': 24000, 'eye_pupil': 384, 'tears': 1500, 'drops': 9000, 'uni_eye': 1,
+ 'body_d': 370000, 'floor': 56000, 'water': 4000, 'dr_satin': 66000, 'dr_bodice': 66000, 'hall_shell': 26000, 'hall_end': 6000, 'hall_bricks': 24000, 'hall_arcade': 14000, 'hall_pillar': 36000,
+ 'unicorn': 88000, 'base': 24000, 'swan': 26000, 'plinth': 5000, 'chand': 30000, 'eye_sclera': 9000, 'eye_cornea': 5000, 'eye_iris': 24000, 'eye_pupil': 384, 'tears': 1500, 'drops': 9000, 'uni_eye': 1,
  'gr0': 56, 'gr1': 56, 'gr2': 56, 'gr3': 56, 'gr4': 56, 'voids': 8, 'veil': 60, 'crystal': 44, 'flame': 40}
 FLOWER_TRIS = 230
 MARGIN = dict(body_d=4e-4, floor=2.5e-3, hall_shell=6e-3, hall_end=6e-3, unicorn=1.2e-3, dr_satin=8e-4, dr_bodice=6e-4)
@@ -66,7 +66,8 @@ def xf(M, P): return P @ M[:, :3].T + M[:, 3]
 def mesh_part(o, m, full):
     n = os.path.basename(o['file'])[:-4]; d = load(n)
     P = d['P'].astype(np.float64); I = d['I'].astype(np.int64); N = d['N'].astype(np.float64)
-    col = np.array(m['col'], np.float64) * (d['C'] if 'C' in d else np.ones((len(P), 3)))
+    if n in ('dr_satin', 'dr_bodice') and ((N * (P - [P[:, 0].mean(), 0, P[:, 2].mean()]))[:, [0, 2]].sum(1) > 0).mean() < .5: N = -N; I = I[:, ::-1]   # 法線を外向きに
+    col = np.array([1.0, 1, 1] if m.get('emit') else m['col'], np.float64) * (d['C'] if 'C' in d else np.ones((len(P), 3)))
     aux = d['A'].astype(np.float64) if 'A' in d else None; tg = d['T'].astype(np.float64) if 'T' in d else None
     if not full:
         target = BUDGET.get(n, FLOWER_TRIS if n.startswith('fl') else 4000)
@@ -100,7 +101,7 @@ def resample(S, k):
     u = np.linspace(0, d[-1], k); return np.stack([np.interp(u, d, S[:, j]) for j in range(S.shape[1])], 1)
 
 # 削減版の糸：(残す割合, 半径の倍率, 点の間隔m, 最小点数, 最大点数)
-STRANDS = dict(hair=(.115, 5.2, .028, 8, 18), vellus=(.14, 2.0, 1, 2, 2), lashes=(1, 1.1, .0017, 5, 8), brows=(.85, 1.15, .0022, 3, 5),
+STRANDS = dict(hair=(.095, 5.8, .028, 8, 18), vellus=(.14, 2.0, 1, 2, 2), lashes=(1, 1.1, .0017, 5, 8), brows=(.85, 1.15, .0022, 3, 5),
     dr_emb=(.8, 1.2, .0045, 2, 40), dr_semb=(.36, 1.9, .006, 2, 20), dr_semf=(.24, 2.6, .006, 2, 3), dr_trim=(.75, 1.3, .004, 2, 260), dr_belt=(.45, 2.0, .004, 2, 320), dr_cuff=(.30, 2.4, .003, 2, 500),
     tiara_wire=(1, 1, .003, 2, 80), jw_chain=(1, 1, .003, 2, 120), chain=(1, 1, .02, 2, 30))
 def curve_part(o, m, full):
@@ -187,17 +188,18 @@ def prep():
         if k in (0, 1):
             q = p['part']; counts[p['name']] = len(q['I']) * (len(p['inst'][0]) if p.get('inst') else 1)
             if p.get('inst'):
-                Ms = p['inst'][0]; c = q['P'].mean(0); X = np.stack([xf(M, c[None])[0] for M in Ms]); Nx = np.tile([0, 1.0, 0], (len(Ms), 1)); B = np.concatenate([X, Nx, np.zeros((len(X), 1)), np.full((len(X), 1), 2)], 1)
+                Ms = p['inst'][0]; c = q['P'].mean(0); X = np.stack([xf(M, c[None])[0] for M in Ms]); Nx = np.tile([0, 1.0, 0], (len(Ms), 1)); leafy = p['name'][:2] in ('fl', 'gr'); B = np.concatenate([X + Nx * (.012 if leafy else 0), Nx, np.full((len(X), 1), .006 if leafy else .002), np.full((len(X), 1), 2)], 1)
             else:
                 B = np.concatenate([q['P'], q['N'], np.full((len(q['P']), 1), MARGIN.get(p['name'], 1e-3 if k == 0 else 0)), np.full((len(q['P']), 1), k)], 1)
                 if p['mat'].startswith('eye_') or p['mat'] in ('tears',): B[:, 6] = 0
+                if p['mat'] in ('leaf', 'petal'): B[:, 7] = 3; B[:, 6] = 0
         elif k == 2:
             c = p['curve']; T, seg = ribbon_data(c); counts[p['name']] = len(seg) * 2; X = c['CP'][:, :3]
             if p['name'] in ON_CLOTH:
-                _, j = tree.query(X); B = np.concatenate([X + CN[j] * 6e-4, CN[j], np.zeros((len(X), 1)), np.zeros((len(X), 1))], 1); B[:, 6] = 0
-            else: B = np.concatenate([X, np.tile([0, 1.0, 0], (len(X), 1)), np.zeros((len(X), 1)), np.full((len(X), 1), 2)], 1)
+                _, j = tree.query(X); B = np.concatenate([X + CN[j] * 1.5e-3, CN[j], np.zeros((len(X), 1)), np.zeros((len(X), 1))], 1); B[:, 6] = 0
+            else: B = np.concatenate([X, np.tile([0, 1.0, 0], (len(X), 1)), c['CP'][:, 3:4] / STRANDS.get(p['name'], (1, 1))[1], np.full((len(X), 1), 2)], 1)
         else:
-            s = p['sph']; X = s['P']; counts[p['name']] = len(X) * (80 if np.median(s['r']) > .003 else 8); B = np.concatenate([X, np.tile([0, 1.0, 0], (len(X), 1)), np.zeros((len(X), 1)), np.full((len(X), 1), 2)], 1)
+            s = p['sph']; X = s['P']; counts[p['name']] = len(X) * (80 if np.median(s['r']) > .003 else 8); B = np.concatenate([X, np.tile([0, 1.0, 0], (len(X), 1)), s['r'][:, None], np.full((len(X), 1), 2)], 1)
         p['bake'] = (off, len(B)); off += len(B); pts.append(B.astype(np.float32))
     np.concatenate(pts).tofile(os.path.join(WORK, 'points.f32'))
     pickle.dump(parts, open(os.path.join(WORK, 'reduced.pkl'), 'wb'), protocol=4)
@@ -341,7 +343,7 @@ def write():
     g = GLB()
     for p in parts: o, n = p['bake']; add_part(g, p, mats, irr[o:o + n].copy(), False)
     g.write(os.path.join(VIEW, 'model.glb'), extras()); print('model.glb', os.path.getsize(os.path.join(VIEW, 'model.glb')) / 1e6, 'MB')
-    write_full(parts, irr, mats)
+    if "--no-full" not in sys.argv: write_full(parts, irr, mats)
 
 def write_full(red, irr, mats):
     """原寸版：放射照度は削減版の点から最近傍で移す"""
