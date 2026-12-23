@@ -253,7 +253,7 @@ void main(){
     float gap=smoothstep(.03,.16,m2-md);vec3 pc=mix(vec3(.45,.36,.26),mix(vec3(.54,.45,.36),vec3(.66,.56,.47),id)*(.82+.3*id),gap);
     vec3 dirt=vC*(.8+.4*nf.r);float gm=clamp(vX.y,0.,1.);
     A=mix(dirt,gc,gm);A=mix(A,pc,path*gm);N=bump(N,(nf.r-.5)*.35*(1.-path)+0.,(nf.g-.5)*.35*(1.-path));
-    {float fc=smoothstep(.30,.66,F.b+(nf.r-.5)*.42)*(1.-path*.55);A=mix(A,mix(vec3(.86,.30,.48),vec3(1.,.66,.76),smoothstep(.35,.7,nf.g)),fc*.72);}R=mix(.95,.8,path);
+    {float fc=smoothstep(.30,.66,F.b+(nf.r-.5)*.42)*(1.-path*.55);A=mix(A,mix(vec3(.80,.20,.40),vec3(.98,.50,.66),smoothstep(.35,.7,nf.g)),fc*.74);}R=mix(.95,.8,path);
     float sand=smoothstep(.2,.02,vP.y)*gm;A=mix(A,vec3(.72,.62,.42)*(.85+.3*nf.r),sand*.85);
     if(vP.y<uLevel)A*=mix(1.,.55,smoothstep(0.,-.4,vP.y-uLevel));
   }else if(m==7){ // 窓
@@ -395,12 +395,12 @@ void main(){vec4 f=uIVP*vec4(vU*2.-1.,1.,1.);vec3 ro=uEye,rd=normalize(f.xyz/f.w
   for(int c=0;c<uNC;c++){if(T<.02)break;vec3 oc=ro-uB[c].xyz;float R=uB[c].w;float b=dot(oc,rd);float h=b*b-dot(oc,oc)+R*R;if(h<0.)continue;h=sqrt(h);
     float t=-b-h,te=-b+h;vec4 Q=uQ[c];float fade=uR[c].z;
     vec3 lit=(vec3(1.10,.83,.90)*Q.x+vec3(.30,.47,.90)*Q.y+vec3(.86,1.02,1.16)*Q.z);
-    vec3 shd=(vec3(.92,.52,.82)*Q.x+vec3(.07,.15,.50)*Q.y+vec3(.38,.70,1.08)*Q.z);float ep=uE[c];lit=mix(lit,vec3(1.24,1.32,1.40),ep*.95);shd=mix(shd,vec3(.90,1.02,1.30),ep*.92);
+    vec3 shd=(vec3(.92,.52,.82)*Q.x+vec3(.07,.15,.50)*Q.y+vec3(.38,.70,1.08)*Q.z);float ep=pow(uE[c],1.6);lit=mix(lit,vec3(1.20,1.28,1.38),ep*.95);shd=mix(shd,vec3(.60,.72,1.08),ep*.92);
     float amp=.95*Q.x+.8*Q.y+1.15*Q.z,fr=.23*Q.x+.17*Q.y+.36*Q.z;float sp=Q.w;t+=jt*.12;
     for(int i=0;i<40;i++){if(t>te||T<.02)break;vec3 p=ro+rd*t;float d=mapC(c,p);
       if(d>.34){t+=d*.75;continue;}
       vec3 np=p-uB[c].xyz;float wy=np.y-uG[c].x,pin=uG[c].y*exp(-wy*wy*uG[c].w);np.x-=uG[c].z*np.y;np.x=(np.x-uR[c].w)/(1.-pin*.55)+uR[c].w;np/=mix(vec3(1.),uS[c].xyz,.6);float n=texture(uN3,np*fr+vec3(float(c)*0.,uTime*.006,uTime*.009)+Q.x*.3).r;float n2=texture(uN3,np*fr*2.9+.4).r;
-      float fold=sin(np.x*7.+n*3.+np.z*2.);float dd=d+(n*.7+n2*.32-.5)*amp*.62*(1.-pin*.5)+.02+fold*pin*.03*(1.-Q.x);float de=clamp(-dd*(6.5+Q.y*2.),0.,1.);
+      float fold=sin(np.x*7.+n*3.+np.z*2.);float dd=d+(n*.7+n2*.32-.5)*amp*.62*(1.-pin*.5)+.02+fold*pin*.03*(1.-Q.x);float de=clamp(-dd*(6.5+Q.y*2.+ep*6.),0.,1.);
       if(de>.004){float ld=mapC(c,p+L*.62);float li=clamp((ld-d)/.62*.55+.5,0.,1.);li*=li*(3.-2.*li);
         float hh=clamp((p.y-uB[c].y)/(uB[c].w*.55)*.5+.5,0.,1.);float cav=clamp(1.-(n*.75+n2*.4-.18)*.0-smoothstep(.0,.5,-d)*.25,0.,1.);float crease=mix(1.,.68+.5*smoothstep(.75,.25,n),.75);
         vec3 a=shd*(uAmb*.86+.12*uHor);vec3 s=lit*(uLC*.52+uAmb*.42);vec3 cc=mix(a,s,clamp(li*.8+hh*.28-.06,0.,1.))*crease*cav;
@@ -425,7 +425,7 @@ const FS_PART=`in vec2 vQ;flat in float vK;in vec4 vCo;in float vR;in float vWy;
   if(vK<.5){a=smoothstep(1.,0.,abs(vQ.x))*smoothstep(1.,.1,vQ.y)*smoothstep(-1.,-.8,vQ.y);float yy=vQ.y*.5+.5,rb=max(0.,.11-yy)/.11,wx=abs(vQ.x)/mix(1.,.42,yy)/max(.05,sqrt(1.-rb*rb));a=smoothstep(1.,.45,wx)*smoothstep(1.,.35,yy);float cr=smoothstep(.6,.1,abs(vQ.x+.16)/mix(1.,.4,yy))*smoothstep(.75,.05,yy);c=mix(c,vec3(.70,.92,1.15),cr*.6)*(uHor*.42+uAmb*.35+.20);ad=.06;}
   else if(vK<1.5){float an=atan(vQ.y,vQ.x);float arm=pow(abs(cos(an*3.)),8.)*smoothstep(1.,.0,r);a=max(smoothstep(.88,.42,r),arm*.85);c=mix(vec3(.50,.72,1.04),c*1.12,smoothstep(.72,.30,r+vQ.y*-.18))*(li+.10+.10*uNight);}
   else if(vK<2.5){vec2 q=vQ;float y=q.y*.5+.5;float wd=.92*sqrt(max(0.,1.-pow(abs(y*1.55-.95),2.6)));float nt=smoothstep(.0,.14,(1.-y)*1.3-(.22-abs(q.x)*1.1)*step(.6,y));a=smoothstep(wd,wd-.12,abs(q.x))*nt;c=mix(c*1.12,c*vec3(.95,.55,.65),smoothstep(.7,0.,y));c*=li*(.78+.32*abs(vR));}
-  else if(vK<3.5){float an=atan(vQ.y,vQ.x);float sa=abs(fract((an-1.5708)/1.25664+.5)-.5)*1.25664;vec2 sp=r*vec2(cos(sa),sin(sa));float sd=(sp.x*.588+sp.y*.95-.40)*.8;sd=max(dot(sp-vec2(.66,0.),normalize(vec2(.36,.36*1.05))),-9.);float st=smoothstep(.03,-.035,sd);float gl=exp(-r*3.4)*.75*smoothstep(1.,.6,r);a=st;c=mix(c*1.5,vec3(2.6,2.4,1.9),smoothstep(.32,0.,r));o=vec4((c*a+vCo.rgb*gl*1.5*(1.-a))*vCo.a,a*vCo.a*.9);return;}
+  else if(vK<3.5){float an=atan(vQ.y,vQ.x);float sa=abs(fract((an-1.5708)/1.25664+.5)-.5)*1.25664;vec2 sp=r*vec2(cos(sa),sin(sa));float sd=(sp.x*.588+sp.y*.95-.40)*.8;sd=max(dot(sp-vec2(.66,0.),normalize(vec2(.36,.36*1.05))),-9.);float st=smoothstep(.03,-.035,sd);float gl=exp(-r*3.4)*.75*smoothstep(1.,.6,r);a=st;c=mix(c*c*1.05,c*1.5,uNight);c=mix(c,mix(vec3(1.25,1.18,.95),vec3(2.6,2.4,1.9),uNight),smoothstep(.32,0.,r));o=vec4((c*a+vCo.rgb*gl*mix(.30,1.5,uNight)*(1.-a))*vCo.a,a*vCo.a*.9);return;}
   else if(vK<4.5){a=smoothstep(.22,0.,abs(r-.78))*.7;c=c*(uAmb*.7+uHor*.4);}
   else if(vK<5.5){float n=texture(uNoise,vQ*.11+vCo.rg).r;a=smoothstep(1.,.15,r+(n-.5)*.7);a*=a;c=c*li;}
   else if(vK<6.5){a=exp(-r*r*5.)*smoothstep(1.,.7,r);o=vec4(c*a*vCo.a,0.);return;}
@@ -484,7 +484,7 @@ void main(){float k=uDQ.x;vec2 q=vQ;vec3 li=uAmb*.8+uLC*.30;float px=fwidth(vQ.x
   { // 星だま
     float r=length(q);float cr=cos(.35*sin(uDQ.z)),sr=sin(.35*sin(uDQ.z));vec2 p=mat2(cr,sr,-sr,cr)*q;float d=star5(p*.98,.86,.50)-.14;float a=smoothstep(px*1.5,-px*1.5,d);float hh=clamp(-d*2.2,0.,1.);
     vec3 c=mix(vec3(2.3,1.15,.30),vec3(3.1,2.35,.95),smoothstep(-.7,.8,p.y+hh*.4));c+=vec3(1.6,1.5,1.1)*smoothstep(.30,.0,length((p-vec2(-.2,.30))/vec2(1.3,.7)))*.7;c=mix(c*.72,c,smoothstep(0.,.35,hh));
-    float gl=exp(-max(d,0.)*3.0)*.55*smoothstep(2.1,1.1,r);float ray=pow(abs(cos(atan(q.y,q.x)*4.+uTime*1.3)),10.)*exp(-r*1.4)*.7*smoothstep(2.1,1.2,r);o=vec4(c*a*.62+vec3(1.5,1.05,.5)*(gl+ray)*(1.-a),a+gl*.10*(1.-a))*al;}
+    float gl=exp(-max(d,0.)*3.0)*.55*smoothstep(2.1,1.1,r);float ray=pow(abs(cos(atan(q.y,q.x)*4.+uTime*1.3)),10.)*exp(-r*1.4)*.7*smoothstep(2.1,1.2,r);float dn=mix(.54,.62,uNight);o=vec4(c*a*dn+vec3(1.5,1.05,.5)*(gl+ray)*(1.-a)*mix(.4,1.,uNight),a+gl*.10*(1.-a))*al;}
 }`;
 const P={};
 function buildPrograms(){
@@ -893,7 +893,7 @@ const dropKind=c=>pearl(c)?3:[night>.5?3:2,0,1][domT(c)]; // 0水 1雪玉 2花 3
 /* つまむ・はなす */
 function newG(c,auto=0){return{c,fs:new Map(),auto,hold:0,used:0,mv:0,sp:0,x:c.x,y:c.y,lx:c.x,ly:c.y,sx:c.x,sy:c.y,ox:0,oy:0,far:0,idle:0}}
 function reply(c){c.pv+=5;c.sqv+=2.2;c.vy+=.9;for(let i=0;i<9;i++){const a=rnd(TAU);part(3,c.x+cos(a)*c.R*.9,c.y+sin(a)*c.R*.5,c.z+1,cos(a)*rnd(.5,1.4),rnd(.3,1.6),0,rnd(.11,.2)*VS_,pick(SC),1,rnd(.6,1.1),1)}snd.chime()}
-function press(c,G){c.grab=G;c.ct=0;c.npc=G.auto;if(c.dry&&c.m/c.M>.36)c.dry=0;
+function press(c,G){c.grab=G;c.ct=0;c.npc=G.auto;if(c.dry&&c.m/c.M>.25)c.dry=0;
   if(c.fin>0||c.dry){G.idle=1;reply(c);return}
   if(c.rl>0)letDrop(c);if(c.pn>.4)c.ro=.05;c.side*=-1;c.shv+=c.side*3.2;sqId++;c.kp+=1.3;if(!G.auto)snd.punyu(c.st,c.R)}
 function letGo(c,G){if(c.grab!==G)return;c.grab=null;c.ct=0;c.vx=clamp(c.vx,-2,2)*.35;c.rc=.5;if(G.idle||c.fin>0||c.dry)return;
@@ -936,16 +936,17 @@ function simClouds(dt){
       c.vx+=ax*dt;c.vx*=exp(-dt*(c.ct<2?2.4:.5));c.x+=c.vx*dt;c.hy+=(clamp(c.hy,9.1,11.0)-c.hy)*dt;const up=(1-clamp(c.m/c.M))*.45;c.vy+=((c.hy+up+.16*sin(time*.55+c.seed)-c.y)*34-c.vy*5.2)*dt;c.y+=c.vy*dt}
     /* 水が出る */
     let D=0;
-    if(on&&!c.want){D=max(.11+.135*min(h,3.2),h>.05?.15+.22*c.kn:0);if(h<.17)D=max(D,.36);D*=1+.35*max(0,G.fs.size-1);G.used+=D*dt}
+    if(on&&!c.want){D=max(.08+.18*min(h,3.2),h>.05?.15+.22*c.kn:0);if(h<.17)D=max(D,.36);D*=1+.35*max(0,G.fs.size-1);G.used+=D*dt}
     if(c.tail>0){const q=c.want?4:max(.25,c.tail*3.2);const t=min(c.tail,q*dt);c.tail-=t;D+=t/dt}
     if(D>0&&!c.dry&&!(c.fin>0)){const w=min(D*dt*c.M,c.m);c.m-=w;pour(c,w);c.emit=max(c.emit,min(4.5,D/.25));c.ct=0;if(!c.npc&&c.q[1]>.25){handRain=time;handX=c.x}const s=min(7,floor((1-c.m/c.M)*8+.35));if(s>c.st){c.st=s;if(on&&h>.2&&!c.npc)snd.step(s)}}
     c.emit=max(0,c.emit-dt*(D>0?1.5:5));
     if(D>0||c.dry||c.m<c.M){c.lt=(c.lt||0)-dt;if(c.lt<0){c.lt=.05;layout(c)}}
     /* しぼりきり：ためて、いちばん大きなしずく */
     if(!(c.fin>0)&&!c.dry&&c.m<c.M*.02&&(on||c.want||c.d)){c.fin=.0001;c.tail=0;c.rl=0;c.want=0;c.rg=c.rg||G;if(!c.npc&&c.q[1]>.25)dryT=time;snd.swell()}
-    if(c.fin>0){c.fin+=dt;c.ct=0;if(!c.d&&!c.dry)c.d={r:.05,v:0,tr:1};if(c.fin>.4&&!c.dry){c.dry=1;c.dt=0;c.hd=0;c.rg=c.rg||{auto:c.npc};letDrop(c,1);for(let i=0;i<20;i++){const t=rnd(TAU);puff(c.x+cos(t)*c.R*.8,c.y+sin(t)*c.R*.5,c.z+.7,cos(t)*rnd(1,2.6),sin(t)*rnd(.6,1.8),.2,rnd(.16,.34)*CS,[1,1,1.02],.6,rnd(.5,1))}for(let i=0;i<12;i++){const t=rnd(TAU);part(3,c.x+cos(t)*c.R,c.y+sin(t)*c.R*.6,c.z+1.2,cos(t)*rnd(1,2.2),sin(t)*rnd(.8,1.8),0,rnd(.14,.24)*VS_,pick(SC),1,rnd(.7,1.3),1)}}if(c.fin>.5)c.fin=0}
+    if(c.fin>0){c.fin+=dt;c.ct=0;if(!c.d&&!c.dry)c.d={r:.05,v:0,tr:1};if(c.fin>.4&&!c.dry){c.dry=1;c.dt=0;c.hd=0;c.rg=c.rg||{auto:c.npc};letDrop(c,1);if(c.M>1.8)c.M=max(1.6,c.M*.75); // 大きな合体雲は、しぼりきるたび少しずつふつうの大きさへ
+      for(let i=0;i<20;i++){const t=rnd(TAU);puff(c.x+cos(t)*c.R*.8,c.y+sin(t)*c.R*.5,c.z+.7,cos(t)*rnd(1,2.6),sin(t)*rnd(.6,1.8),.2,rnd(.16,.34)*CS,[1,1,1.02],.6,rnd(.5,1))}for(let i=0;i<12;i++){const t=rnd(TAU);part(3,c.x+cos(t)*c.R,c.y+sin(t)*c.R*.6,c.z+1.2,cos(t)*rnd(1,2.2),sin(t)*rnd(.8,1.8),0,rnd(.14,.24)*VS_,pick(SC),1,rnd(.7,1.3),1)}}if(c.fin>.5)c.fin=0}
     /* 水をすいあげて満タンへ */
-    if(c.dry)c.dt+=dt;const rest=c.dry?1.2:3;if(c.m<c.M&&!(c.fin>0)&&(c.fast||(c.dry?c.dt:c.ct)>rest&&(!G||c.dry))){c.m=min(c.M,c.m+c.M*dt/(c.fast?.9:c.dry?4.2:4.8));c.sip=(c.sip||0)+dt*(c.fast?0:26);while(c.sip>1){c.sip--;sip(c)}c.st=min(c.st,floor((1-c.m/c.M)*8+.35));
+    if(c.dry)c.dt+=dt;const rest=c.dry?1.2:3;if(c.m<c.M&&!(c.fin>0)&&(c.fast||(c.dry?c.dt:c.ct)>rest&&(!G||c.dry))){c.m=min(c.M,c.m+c.M*dt/(c.fast?.9:c.dry?4.2:4.8));c.sip=(c.sip||0)+dt*(c.fast?0:34);while(c.sip>1){c.sip--;sip(c)}c.st=min(c.st,floor((1-c.m/c.M)*8+.35));
       if(c.m>=c.M*.999){c.m=c.M;c.fast=0;c.st=0;layout(c);c.sqv+=2.6;if(c.dry){c.dry=0;if(G){G.idle=0;G.hold=0;G.used=0}else snd.full()}}}
     /* 形：左右からぎゅっとはさむ力。離すと、ぽよーん */
     let tg=0,w0=13.5,zz=.2;if(c.fin>0){tg=1.12+.05*sin(time*46);w0=30;zz=.8}else if(on){tg=mix(.8,1,sstep(0,2.4,h))+.035*sin(time*21)*sstep(.4,2.4,h)-.16*c.kn*(.5+.5*sin(c.kp*2.2));w0=36;zz=.85}else if(c.hd>0){c.hd-=dt;tg=.94;w0=36;zz=.85}else if(c.tail>.01){tg=.55;w0=16;zz=.5}
@@ -972,12 +973,12 @@ function simClouds(dt){
 function simSpawn(dt){spawnT-=dt;if(spawnT>0)return;spawnT=1.6;const n=clouds.filter(c=>!c.leave).length,N=CS>1.15?4:5;let tot=[0,0,0];for(const c of clouds)if(!c.leave)tot[domT(c)]++;
   if(n<N||tot.some(t=>!t)&&n<N+2){const t=tot.indexOf(min(...tot)),L=clouds.filter(c=>c.x<0).length<=n/2;const c=mkCloud(t,L?-15.5:15.5,rnd(9.3,10.9),rnd(.85,1.35));c.vx=L?5:-5;c.drift=(L?1:-1)*rnd(.12,.3)}}
 /* 見た目の縮み：横は細く、たては少しのびる。負のつまみは、ふっくら */
-function shapeOf(c){const p=c.pn,a=max(0,p),b=max(0,-p);return{sx:(1+.26*b)*(1+c.sq*.42),sy:(1+.1*b)*(1-c.sq*.55),sz:(1+.12*b)*(1+c.sq*.25),w:.34*a}}
+function shapeOf(c){const p=c.pn,a=max(0,p),b=max(0,-p);return{sx:(1+.26*b)*(1+c.sq*.42),sy:(1+.1*b)*(1-c.sq*.55),sz:(1+.12*b)*(1+c.sq*.25),w:.2*a}}
 /* つまむと、房が「上のもこもこ」と「下のもこもこ」に分かれて、まんなかがくびれる（X,Y,Z,Q＝見える位置と大きさ。どれも丸いこぶのまま） */
-const PU=[[0,.70,0,.50],[-.60,.48,.02,.42],[.60,.48,-.02,.42],[-.30,.46,.30,.40],[.34,.42,.30,.40],[0,.40,-.30,.42],[0,.86,.1,.34]],PL=[[0,-.50,.1,.38],[-.46,-.46,0,.34],[.46,-.46,0,.34],[-.22,-.62,.26,.30],[.24,-.62,.26,.30],[0,-.44,-.3,.34],[0,-.6,.3,.28]];
+const PU=[[0,.80,0,.48],[-.58,.60,.02,.42],[.58,.60,-.02,.42],[-.28,.54,.30,.38],[.32,.52,.30,.38],[0,.52,-.28,.40],[0,.98,.1,.32]],PL=[[0,-.50,.1,.36],[-.42,-.54,0,.34],[.42,-.54,0,.34],[-.20,-.68,.24,.30],[.22,-.68,.24,.30],[0,-.50,-.28,.32],[0,-.66,.28,.28]];
 function poseOf(c){const a=clamp(c.pn,0,1.12),R=c.R,n=c.p.length;let bt=9;for(let i=0;i<n;i++){const p=c.p[i];if(a<.004||p.dead){p.X=p.x;p.Y=p.y;p.Z=p.z;p.Q=p.r*(p.dead?1-min(1,a):1)}else{const w=min(.94,.9*a),t=(i%2?PL:PU)[min(6,i>>1)],jx=.05*sin(p.ph*3+c.kp),jy=.05*sin(p.ph*5+c.kp*1.2);p.X=mix(p.x,(t[0]+jx)*R+c.gx*.18,w);p.Y=mix(p.y,(t[1]+jy)*R+c.gy*.2,w);p.Z=mix(p.z,t[2]*R,w);p.Q=mix(p.r,t[3]*R*(1+.08*sin(p.ph*7)),w)}if(!p.dead)bt=min(bt,p.Y-p.Q*.94)}return bt}
 /* すいあげる水のつぶ */
-function sip(c){const k=dropKind(c),x=clamp(c.x+rnd(-2.6,2.6),-13,13),z=rnd(-1,6.4),y=max(gH[cell(x,z)],.05);if(pt.length>PM-80)return;const col=k===0?[.45,.78,1.15]:k===1?[.95,1,1.1]:k===2?pick(PC):pick(SC);part(k===0||k===1?8:3,x,y,z,0,0,0,rnd(.07,.13)*VS_*(k>1?1.2:1),col,.95,1.05);const p=pt[pt.length-1];p.up=c;p.x0=x;p.y0=y;p.z0=z;p.T=rnd(.8,1.05);p.ox=rnd(-.5,.5)}
+function sip(c){const k=dropKind(c),x=clamp(c.x+rnd(-2.6,2.6),-13,13),z=rnd(-1,6.4),y=max(gH[cell(x,z)],.05);if(pt.length>PM-80)return;const col=k===0?[.45,.78,1.15]:k===1?[.95,1,1.1]:k===2?pick(PC):pick(SC);part(k===0||k===1?8:3,x,y,z,0,0,0,rnd(.12,.2)*VS_*(k>1?1.1:1),col,.95,1.05);const p=pt[pt.length-1];p.up=c;p.x0=x;p.y0=y;p.z0=z;p.T=rnd(.8,1.05);p.ox=rnd(-.5,.5)}
 const PC=['#ff9fc0','#ff7fae','#ffc2d6','#ffe3ec','#ffb59a','#dfa0ff'].map(C),SC=['#ffe27a','#ffc2e0','#a8d8ff','#c9b4ff','#fff3c4'].map(C);
 const KW=[800,430,400,330],UW=[.5,.93,1,1.2]; // 水1あたりの粒の数（雨・雪・花・星）と、街への貢献
 function drop(c,near=0){const u=Math.random();let k;if(pearl(c))k=u<.62?3:2;else k=u<c.q[0]?(night>.5?3:2):u<c.q[0]+c.q[1]?0:1;
@@ -1116,9 +1117,9 @@ const snd=(()=>{let ac=null,out,rv,nb,rain,rainG,snowG,windG,hg,h1,h2,last={};co
     /* ぎゅ〜：絞っているあいだ鳴りつづける声。強さ h と、空っぽ度 hf で変わる */
     h:0,hf:0,
     punyu(st=0,R=1){if(!ok('pu',.06))return;const t=ac.currentTime,f=mf(key()+LD[clamp(st,0,7)]);tone(f*.7,t,.3,.13,'sine',{to:f*1.02,gt:.09,wet:.35});tone(f*2,t+.03,.2,.03,'triangle',{to:f*2.04,gt:.08});hiss(1300,.9,t,.12,.035)},
-    pon(st=0,au=0){if(!ok('po',.06))return;const t=ac.currentTime,f=mf(key()+12+LD[clamp(st,0,7)]),v=au?.05:.11;tone(f*.92,t,.42,v,'sine',{to:f,gt:.04});tone(f*3,t,.12,v*.16,'sine')},
+    pon(st=0,au=0){if(!ok('po',.06))return;const t=ac.currentTime,f=mf(key()+12+LD[clamp(st,0,7)]),v=au?.06:.14;tone(f*.92,t,.42,v,'sine',{to:f,gt:.04});tone(f*3,t,.12,v*.16,'sine')},
     step(st){if(!ok('stp',.08))return;const t=ac.currentTime;tone(mf(key()+12+LD[clamp(st,0,7)]),t,.36,.05,'triangle',{wet:.7})},
-    plip(r=.5,k=0,big=false,au=0){if(!ok('pi',.07))return;const t=ac.currentTime,v=(au?.55:1)*(big?1:.8),f=430/Math.pow(clamp(r,.3,1.4)+.25,.7);
+    plip(r=.5,k=0,big=false,au=0){if(!ok('pi',.07))return;const t=ac.currentTime,v=(au?.6:1)*(big?1.3:1),f=430/Math.pow(clamp(r,.3,1.4)+.25,.7);
       if(k===0){tone(f*.75,t,.2,.13*v,'sine',{to:f*2.2,gt:.07,wet:.7});tone(f*1.3,t+.085,.16,.055*v,'sine',{to:f*2.9,gt:.06,wet:.8});hiss(900,.5,t,big?.7:.22,(big?.075:.035)*v)}
       else if(k===1){hiss(520,.5,t,big?.6:.26,(big?.11:.07)*v);bell(key()+24,t+.05,.03*v);bell(key()+31,t+.13,.022*v)}
       else if(k===2){[0,4,7].forEach((n,i)=>tone(mf(key()+12+n),t+i*.055,.5,.045*v,'triangle',{wet:.8}))}
@@ -1151,7 +1152,7 @@ function simOrb(dt){
   // 湯気
   if(orb.heat>.5&&Math.random()<dt*16){const x=orb.x+rnd(-3,3),z=rnd(-5,7);if(smp(W,x,z)>.2)puff(x,max(gH[cell(x,z)],0)+.1,z,rnd(-.1,.1),rnd(.35,.8),0,rnd(.2,.4),[1,1,1],.26,rnd(1.2,2.2))}
   // 虹：濡れた街 × ひかり
-  bowS.wait-=dt;if(!orb.swap&&wetAvg>.045)bowS.charge+=dt*min(1,.3+wetAvg*3.5)*(orb.grab?.75:time-handRain<15&&!orb.kind?(time-dryT<12?.5:.13):.022);else bowS.charge=max(0,bowS.charge-dt*.02);
+  bowS.wait-=dt;if(!orb.swap&&wetAvg>.045)bowS.charge+=dt*min(1,.3+wetAvg*3.5)*(orb.grab?.75:time-handRain<15&&!orb.kind?(time-dryT<12?.26:.12):.022);else bowS.charge=max(0,bowS.charge-dt*.02);
   if(bowS.charge>1&&bowS.t<=0){bowS.charge=0;bowS.t=26;bowS.sweep=0;bowS.dir=(time-handRain<20?handX:orb.x)>0?1:-1;snd.bow();gain('bow');if(orb.grab&&!(au&&au.o))done.sun=1;for(const f of folks)if(f.st==='walk'&&Math.random()<.8){f.st='look';f.t=rnd(4,9)}}
   if(bowS.t>0){bowS.t-=dt;bowS.sweep=min(1.15,bowS.sweep+dt*.48);if(orb.grab&&wetAvg>.05)bowS.t=max(bowS.t,8)}
   bowS.a+=((bowS.t>0?1:0)-bowS.a)*min(1,dt*(bowS.t>0?2:.6));
