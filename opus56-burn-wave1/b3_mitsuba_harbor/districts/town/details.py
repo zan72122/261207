@@ -202,6 +202,27 @@ def sweep(tn):
     P=lambda x,y,e:np.array([x,-y,.02-y*tn+e]);L=3.4
     for o_ in(-.22,.22): m.cyl(P(-1.75+o_,0,.27),P(-1.75+o_,L,.25),.034,'wood_mid',n=6);m.tube([P(-1.75+o_,0,.27),np.array([-1.75+o_,.18,.20]),np.array([-1.75+o_,.42,.20-.42*tn+.12])],.024,'iron',n=5)
     [m.cyl(P(-1.75-.25,y,.29),P(-1.75+.25,y,.29),.025,'wood_mid',n=6) for y in np.arange(.2,L,.31)];return m
+def fine_bare(seed,h=4.5):
+    """手前から見える庭の裸木: 先ほど細くなる枝に小枝と冬芽。太い棒のY字に見えないよう、枝先を三段の細い小枝まで割る"""
+    r=np.random.default_rng(seed);m=MB(seed);sec=lambda n:[(np.cos(a),np.sin(a)) for a in np.linspace(0,2*np.pi,n+1)[:-1]]
+    def twig(p,d,l,rr,k):
+        q=[p]
+        for i in range(3): d=nrm(d+r.normal(0,.16,3)+[0,0,.10]);q.append(q[-1]+d*l/3)
+        m.sweep(q,sec(3),'bark',scl=np.linspace(rr,rr*.30,4),caps=False)
+        if k:
+            for i in(1,2,3): b=np.array(q[i]);s_=nrm(np.cross(d,r.normal(0,1,3)));twig(b,nrm(d*.80+s_*.62),l*r.uniform(.42,.66)*(1.05-.12*i),rr*.52,k-1)
+    def br(p,d,l,rr,k):
+        q=[p];e=d.copy()
+        for i in range(4): e=nrm(e+r.normal(0,.13,3)+[0,0,.05]);q.append(q[-1]+e*l/4)
+        m.sweep(q,sec(7 if k>2 else 5),'bark',scl=np.linspace(rr,rr*.66,5),caps=False);x=nrm(np.cross(e,[.3,.1,1.]));y=np.cross(e,x)
+        if abs(e[2])<.93: Q=np.array(q);Q[:,2]+=rr*.62;m.sweep(Q,[(-.55,1.0),(.55,1.0),(1,0),(0,.2),(-1,0)],'snow_fine',scl=np.linspace(rr,rr*.62,5)*.80+.003,caps=False,up=(0,0,1))
+        for i in range(2 if k>2 else 3): a=r.uniform(0,6.28);b=q[1+i] if k>2 else q[1+i];twig(b,nrm(e*.45+(x*np.cos(a)+y*np.sin(a))*.85+[0,0,.12]),l*r.uniform(.42,.70),rr*.30,1)
+        if k==0:
+            for i in range(3): a=r.uniform(0,6.28);twig(q[-1],nrm(e+(x*np.cos(a)+y*np.sin(a))*r.uniform(.25,.65)),l*r.uniform(.6,.9),rr*.55,1)
+            return
+        c=2 if r.random()<.45 else 3;a0=r.uniform(0,6.28)
+        for i in range(c): t=np.radians(r.uniform(20,46));a=a0+i*2*np.pi/c+r.normal(0,.4);br(q[-1],nrm(e*np.cos(t)+(x*np.cos(a)+y*np.sin(a))*np.sin(t)),l*r.uniform(.66,.86),rr*r.uniform(.56,.68),k-1)
+    br(np.zeros(3)-[0,0,.05],np.array([.03,.02,1.]),h*.25,h*.0165,4);return m.build()
 def _pj(p):
     from core.cameras import project
     return project([p])[0]
@@ -220,4 +241,14 @@ def build(o,F,occ,R,LN,HH,H,rng,log,B):
         for M,_,_ in o.d['inst'].get(n,[]):
             x,y,z=map(float,M[:3,3])
             if z-float(F.H(x,y))>.3 and not(-53<x<-14 and 123<y<181): F.pad(LY.fbox(x,y,0,(-.35,.35,-.35,.35)),z-.02,.9,.1,'fill')
+    fb=0
+    for i,hh in enumerate((4.5,6.,7.5,3.6)):   # 手前の庭木だけ細い枝の木に差し替える(場所と大きさは同じ)
+        I=o.d['inst'].get(f'bare_{i}',[]);near=[e for e in I if LY.in_view(float(e[0][0,3]),float(e[0][1,3])) and np.hypot(e[0][0,3],e[0][1,3]+5.3)<125]
+        if not near: continue
+        o.d['inst'][f'bare_{i}']=[e for e in I if not any(e is q for q in near)]
+        for e in near:
+            n=f'fbare_{fb%2}'
+            if n not in o.d['protos']: o.proto(n,fine_bare(41+fb%2))
+            o.place(n,e[0].astype(float)@scale(hh/4.5),e[1],e[2]);fb+=1
+    log('細枝の庭木',fb,[len(o.d['protos'][n]['mesh']['F']) for n in('fbare_0','fbare_1') if n in o.d['protos']])
     roads_mesh(o,F,R,LN,rng);stairs_mesh(o,F,LN,rng);GR=FL.Ground(F);log('道と石段');log('畝',FL.rowmesh(o,GR,rows,rng),'踏み跡の点',FL.trodmesh(o,F,GR,TD))

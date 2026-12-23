@@ -2,7 +2,7 @@
 import json,os
 from collections import Counter
 D=os.path.dirname(os.path.abspath(__file__));S=json.load(open(D+'/../../build/town_stats.json'));R={}
-KIND={'家':('cot','two','thr','fou','ware','row','court','inn','barn'),'人':('folk',),'樹':('bare','fir','pine','xtree','bigtree'),'街灯':('lamp',),'柵・生垣':('fence','hedge')}
+KIND={'家':('cot','two','thr','fou','ware','row','court','inn','barn'),'人':('folk',),'樹':('bare','fbare','fir','pine','xtree','bigtree'),'街灯':('lamp',),'柵・生垣':('fence','hedge')}
 for k,c in S.items():
     g=Counter()
     for n,v in c.items(): t=n.split('_')[0];g[next((a for a,b in KIND.items() if t in b),'小物')]+=v
