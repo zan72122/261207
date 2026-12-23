@@ -137,9 +137,9 @@
 
   /* ---- 0 丘の草原 ---- */
  // 紙飛行機の群れ: 輪になって回り、ハートを描いて飛び去る
- const flock = (g, w) => { const out = smooth((w.t - 9) / 2.5); if (w.t > 12) return; for (let i = 0; i < 14; i++) { const at = T => { const q = T - .1 - i * .11, e = smooth(q / 1.8), a = q * 1.7 - i * TAU / 14 * smooth((T - 1.5) / 2.2) * 1, h = smooth((T - 3.6) / 1.6) * (1 - smooth((T - 7) / 1.4)), cx = w.x + 260, cy = 470, R = 210, ex = cos(a) * R * 1.45, ey = sin(a) * R, z = a + PI / 2, hx = 16 * pow(sin(z), 3) * 15, hy = -(13 * cos(z) - 5 * cos(2 * z) - 2 * cos(3 * z) - cos(4 * z)) * 14; return [lerp(cx - 1300 + q * 260, cx + lerp(ex, hx, h), e) + out * 1500, lerp(cy + 300 - q * 90, cy + lerp(ey, hy, h), e) - out * 500]; }; const c = RAIN[i % 7], p = at(w.t), b = at(w.t - .05), th = atan2(b[1] - p[1], p[0] - b[0]); if (w.t < .1 + i * .11) continue; g.lineCap = 'round'; for (let k = 0; k < 4; k++) { g.globalAlpha = (1 - k / 4) * .6; ink(g, c, 11 - k * 2.4); g.beginPath(); for (let j = 0; j < 4; j++) g.lineTo(...at(w.t - .06 - (k * 3 + j) * .045)); g.stroke(); } g.globalAlpha = 1; plane(g, K, { x: p[0], y: p[1], s: .56, th, ph: -.3 + sin(w.t * 3 + i) * .3, hi: tone(c, .42), lo: tone(c, -.16), stripe: '#ffffff' }); } };
+ const flock = (g, w) => { const out = smooth((w.t - 9) / 2.5); if (w.t > 12) return; for (let i = 0; i < 14; i++) { const at = T => { const q = T - .1 - i * .11, e = smooth(q / 1.8), a = q * 1.7 - i * TAU / 14 * smooth((T - 1.5) / 2.2) * 1, h = smooth((T - 3.6) / 1.6) * (1 - smooth((T - 7) / 1.4)), cx = w.x + 260, cy = 470, R = 210, ex = cos(a) * R * 1.45, ey = sin(a) * R, z = a + PI / 2, hx = 16 * pow(sin(z), 3) * 15, hy = -(13 * cos(z) - 5 * cos(2 * z) - 2 * cos(3 * z) - cos(4 * z)) * 14; return [lerp(cx - 1300 + q * 260, cx + lerp(ex, hx, h), e) + out * 1500, lerp(cy + 300 - q * 90, cy + lerp(ey, hy, h), e) - out * 500]; }; const c = RAIN[i % 7], p = at(w.t), b = at(w.t - .05), th = atan2(b[1] - p[1], p[0] - b[0]); if (w.t < .1 + i * .11) continue; g.lineCap = 'round'; for (let k = 0; k < 2; k++) { g.globalAlpha = .55 - k * .3; ink(g, c, 10 - k * 4); g.beginPath(); for (let j = 0; j < 4; j++) g.lineTo(...at(w.t - .06 - (k * 3 + j) * .08)); g.stroke(); } g.globalAlpha = 1; plane(g, K, { x: p[0], y: p[1], s: .56, th, ph: -.3 + sin(w.t * 3 + i) * .3, hi: tone(c, .42), lo: tone(c, -.16), stripe: '#ffffff' }); } };
   const hill = {
-   sky: ['#4aa6ee', '#93d3f8', '#dcf3f6', '#f6fbe6'], sun: [1120, 170, '#fff2b8', 1], haze: '#e4f5f4', cloud: ['#ffffff', '#a9cdee'], L: 10000, S: 1500, midFill: '#7cc46a', nearFill: '#4a9c4c',
+   sky: ['#4aa6ee', '#93d3f8', '#dcf3f6', '#f6fbe6'], sun: [1120, 170, '#fff2b8', 1], haze: '#e4f5f4', cloud: ['#ffffff', '#a9cdee'], L: 9000, S: 1500, midFill: '#7cc46a', nearFill: '#4a9c4c',
    friends: ['bunny', 'sheep', 'fox', 'bear'], comp: ['bird', ['#6fb6f2', '#ffffff', '#ffb45c']], amb: { birds: .7, wind: .45, waves: 0, night: 0 }, sprout: 'flower',
    far(g, r) {
     const m = A.pf(3, 40, 620); for (const [x, y, w, h, c] of [[240, 700, 620, 250, '#a5c9ec'], [690, 700, 520, 190, '#aecfee'], [1180, 700, 700, 290, '#9ec4ea'], [1660, 700, 560, 210, '#a9ccec']]) A.wrap(g, x, w, () => A.peak(g, 0, y, w, h, c, '#f7fcff', r));
@@ -168,7 +168,7 @@
     hay: [130, 100, (g, r) => { shadow(g, 68, 86, 62, 10, .32, '#1f4a3a'); g.fillStyle = lin(g, 10, 20, 110, 88, ['#ffe9a0', '#f0c463', '#cf9640']); K.rr(g, 14, 20, 100, 66, 30); g.fill(); ink(g, 'rgba(160,100,30,.45)', 2.4); for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(46, 53, 5 + i * 6, 0, TAU); g.stroke(); } for (let i = 0; i < 26; i++) { ink(g, r() < .5 ? 'rgba(255,245,190,.8)' : 'rgba(170,110,40,.4)', 1.6); const x = 24 + r() * 86, y = 24 + r() * 56; pen(g, [x, y], [x + 12, y + (r() - .5) * 6]); g.stroke(); } }],
     fg1: [190, 160, (g, r) => { g.translate(95, 150); A.tuft(g, r, '#4fa24a', 17, 104, ['#ffffff', '#ffd357']); }], fg2: [190, 160, (g, r) => { g.translate(95, 150); A.tuft(g, r, '#5cb04e', 15, 92, ['#ff9db6', '#ffffff', '#bfa8ff']); }],
    },
-   props(add, r) { for (let x = 60, i = 0; x < 10600; i++) { if (abs(x - 700) > 210 && abs(x - 1500) > 210) add(['tree', 'fence', 'bush', 'pop', 'fence', 'tree2', 'hay', 'bush'][i % 8], x, 772 + r() * 14, .92 + r() * .2); x += 210 + r() * 210; } },
+   props(add, r) { for (let x = 60, i = 0; x < 9600; i++) { if (abs(x - 700) > 210 && abs(x - 1500) > 210) add(['tree', 'fence', 'bush', 'pop', 'fence', 'tree2', 'hay', 'bush'][i % 8], x, 772 + r() * 14, .92 + r() * .2); x += 210 + r() * 210; } },
    fg: { s: ['fg1', 'fg2'], gap: 205, y: 1068, par: 1.25 },
    sky2(g) { // とおくの凧
     for (let i = 0; i < 3; i++) { const u = E.t * .5 + i * 2.1, x = mod(420 + i * 560 - E.cam.x * .13, 1960) - 260 + sin(u) * 26, y = 250 + i * 74 - (i % 2) * 90 + sin(u * 1.7) * 18, a = .5 + sin(u * 1.3) * .14, c = ['#ff7d72', '#ffc53d', '#8a7df0'][i], s = 1 - i * .12;
@@ -216,20 +216,20 @@
    },
    mid2(g, r) { this.mid(g, r, true); },
    near(g, r) { A.meadow(g, r, A.pf(44, 7, 752), ['#9ed468', '#74c057', '#4c9a48'], '#58a648', { rs: 6, road: '#ecd7ae', n: 60, cols: ['#ffffff', '#ffe27a'] }); },
-   spr: { bud: [96, 170, plant(0, 3), 14], b1: [96, 170, plant(1, 5), 14], b2: [96, 170, plant(1, 9), 14], sakura: [300, 300, (g, r) => sakura(g, 146, 280, 1.24, r)], fg1: [190, 160, (g, r) => { g.translate(95, 150); A.tuft(g, r, '#58a84c', 13, 82); }] },
+   spr: { bud2: [150, 170, g => { plant(0, 3)(g); g.translate(52, 5); plant(0, 7)(g); }, 14], b12: [150, 170, g => { plant(1, 5)(g); g.translate(52, 5); plant(1, 13)(g); }, 14], b22: [150, 170, g => { plant(1, 9)(g); g.translate(52, -3); plant(1, 21)(g); }, 14], bud: [96, 170, plant(0, 3), 14], b1: [96, 170, plant(1, 5), 14], b2: [96, 170, plant(1, 9), 14], sakura: [300, 300, (g, r) => sakura(g, 146, 280, 1.24, r)], fg1: [190, 160, (g, r) => { g.translate(95, 150); A.tuft(g, r, '#58a84c', 13, 82); }] },
    props(add, r) { for (let x = 260; x < 6600;) { if (abs(x - 1500) > 230) add('sakura', x, 772, .95 + r() * .25); x += 520 + r() * 380; } },
    fg: { s: ['fg1'], gap: 420, y: 1080, par: 1.25 },
-   back(g, w) { const S = E.land.spr; rows(g, w, [[768, .46, 34, 1], [792, .5, 38, 2], [815, .5, 40, 6], [837, .5, 42, 7]], (b, h) => b < .3 ? S.bud : h < .5 ? S.b1 : S.b2); },
+   back(g, w) { const S = E.land.spr; rows(g, w, [[768, .46, 58, 1], [792, .5, 64, 2], [815, .5, 66, 6], [837, .5, 68, 7]], (b, h) => b < .3 ? S.bud2 : h < .5 ? S.b12 : S.b22); },
    front(g, w) { const S = E.land.spr; rows(g, w, [[1006, .84, 60, 3], [1050, 1.02, 72, 4], [1104, 1.26, 90, 5]], (b, h) => b < .3 ? S.bud : h < .5 ? S.b2 : S.b1); },
    show: {
     reveal: 820, up(w, dt) {
-     if (w.t < 1.7 && w.every(.05, dt, 1.7)) for (const d of [-1, 1]) { const x = w.x + d * w.t * 820; spin({ x, y: 800 + E.rand() * 200, vx: d * 130, vy: -330 - E.rand() * 240, g: 190, drag: .7, r: 9 + E.rand() * 6, kind: 'petal', color: E.pick(['#ffdf3a', '#fff3a0', '#ffc2d6', '#ffffff']), life: 2.8, sway: 70, spin: 3, rot: E.rand() * 6 }); }
+     if (w.t < 1.7 && w.every(.07, dt, 1.7)) for (const d of [-1, 1]) { const x = w.x + d * w.t * 820; spin({ x, y: 800 + E.rand() * 200, vx: d * 130, vy: -330 - E.rand() * 240, g: 190, drag: .7, r: 9 + E.rand() * 6, kind: 'petal', color: E.pick(['#ffdf3a', '#fff3a0', '#ffc2d6', '#ffffff']), life: 2.8, sway: 70, spin: 3, rot: E.rand() * 6 }); }
      if (w.every(.13, dt, 6)) { spin({ x: w.x + (E.rand() - .3) * 1200, y: 420 + E.rand() * 120, vx: 40, vy: 60, r: 9, kind: 'petal', color: '#ffc2d6', life: 5, sway: 80, spin: 2, rot: E.rand() * 6, drag: .1 }); }
      if (w.every(.12, dt, 1.4)) { sfx.note('musicbox', [0, 1, 2, 3, 5, 6, 7, 8, 10, 12, 13, 15][w.n++ % 12], { vol: .11 }); }
     },
     sky(g, w) { const a = smooth(w.t / .8) * (.55 + .45 * exp(-max(0, w.t - 4) * .3)); E.rays(g, 1060, 200, 900, '#fff3b0', a * .5); },
     front(g, w) { // 花びらの川が、宙返りしながら空へのぼる
-     for (let i = 0; i < 84; i++) { const u = (w.t - .5) * .3 - i * .0062; if (u <= 0 || u >= 1) continue; const f = TAU * smooth((u - .28) / .46), h = hash(i, 4), a = sin(u * PI), x = w.x - 640 + 2000 * u + sin(f) * 215 + (h - .5) * 60, y = 640 - 200 * smooth(u * 1.6) + (cos(f) - 1) * 175 + (hash(i, 5) - .5) * 60; g.globalAlpha = min(1, a * 3); dot(g, ['#ffb3cb', '#ffe04a', '#ffffff', '#ff96b8'][i % 4], x, y, 9 + h * 6, (5 + h * 3) * (.4 + .6 * abs(sin(w.t * 5 + i))), w.t * 2 + i); } g.globalAlpha = 1;
+     for (let i = 0; i < 72; i++) { const u = (w.t - .5) * .3 - i * .0072; if (u <= 0 || u >= 1) continue; const f = TAU * smooth((u - .28) / .46), h = hash(i, 4), a = sin(u * PI), x = w.x - 640 + 2000 * u + sin(f) * 215 + (h - .5) * 60, y = 640 - 200 * smooth(u * 1.6) + (cos(f) - 1) * 175 + (hash(i, 5) - .5) * 60; g.globalAlpha = min(1, a * 3); dot(g, ['#ffb3cb', '#ffe04a', '#ffffff', '#ff96b8'][i % 4], x, y, 9 + h * 6, (5 + h * 3) * (.4 + .6 * abs(sin(w.t * 5 + i))), w.t * 2 + i); } g.globalAlpha = 1;
      for (let i = 0; i < 9; i++) { const q = w.t - .5 - i * .16; if (q < 0) continue; const a = i * 2.4, R = 60 + easeOut(q / 2.4) * (200 + i * 34), x = w.x + 200 + cos(a + q * .7) * R * 1.35, y = 610 + sin(a * 1.3 + q * .9) * R * .55 - easeOut(q / 3) * 60; E.fly(g, x, y, .9 + (i % 3) * .22, ['#ffffff', '#ffe04a', '#ffb0cc', '#a9dcff'][i % 4], q * 12 + i, sin(q * 2 + i) * .4, clamp(q * 3, 0, 1) * clamp((13 - w.t) / 2, 0, 1)); } },
    },
   };
@@ -400,7 +400,7 @@
 
   /* ---- 7 夕焼けの海: 着いた所は大きなくじらの背中。金色の潮をふき上げる ---- */
   const wave = (g, y, amp, c0, c1, ph, h) => { const [x0, x1] = E.span(30); g.fillStyle = lin(g, 0, y - amp, 0, y + h, [c0, c1]); g.beginPath(); g.moveTo(x0, y + h); for (let x = x0; x <= x1 + 24; x += 24) g.lineTo(x, y + sin(x * .016 + E.t * 1.1 + ph) * amp + sin(x * .0071 - E.t * .7 + ph) * amp); g.lineTo(x1 + 24, y + h); g.fill(); ink(g, 'rgba(255,232,200,.6)', 3); g.beginPath(); for (let x = x0; x <= x1 + 24; x += 24) g.lineTo(x, y + sin(x * .016 + E.t * 1.1 + ph) * amp + sin(x * .0071 - E.t * .7 + ph) * amp); g.stroke(); };
-  const whaleY = w => { const p = E.pl; return w ? sin(E.t * 1.2) * 5 - 6 * smooth(w.t) : lerp(190, 0, smooth((p.x - 300) / 900)); };
+  const whaleY = w => { const p = E.pl; return w ? (sin(E.t * 1.2) * 5 - 6) * smooth(w.t) : lerp(190, 0, smooth((p.x - 300) / 900)); };
   const sunset = {
    sky: ['#5b55b8', '#b96bb4', '#ff8f84', '#ffcf86'], cloud: ['#ffd9cf', '#c983b8'], L: 7000, S: 1500, midFill: '#7a55ad', nearFill: '#4b3f94', wet: 1,
    friends: ['penguin', 'duck', 'mouse'], comp: ['bird', ['#fff3e4', '#ffd0b8', '#ffffff']], amb: { birds: .1, wind: .2, waves: .9, night: .2 }, sprout: 'splash', markC: ['#ff8a7a', '#ffc53d', '#ff9dc0', '#9a8cf5'], dabs: ['#ffe6c8', '#ffc2b0', '#ffffff'], dust: '#ffe4d0',
@@ -421,18 +421,21 @@
    front(g, w) { const [x0, x1] = E.span(700); wave(g, 936, 7, 'rgba(150,92,180,.86)', 'rgba(92,72,170,.9)', 2, 70); wave(g, 990, 8, 'rgba(112,78,178,.94)', '#4b3f94', 4, 170); if (w && x1 > 1500 && x0 < 2300) { const q = w.t - .5, F = clamp(q / .5, 0, 1) * lerp(1, .3, smooth((q - 7) / 3)); if (F <= 0) return; const x = 1920, y = GL - 90 + whaleY(w), H = 400 * F * (1 + sin(q * 6) * .05); // 潮
     g.save(); g.lineCap = 'round'; glow(g, x, y - H, 330 * F, '#ffd27a', .55); for (let k = 0; k < 14; k++) { const a = (k - 6.5) / 6.5; g.lineJoin = 'round'; ink(g, alpha(['#fff3c4', '#ffd98a', '#ffb8a0', '#ffe0f0', '#cfe0ff'][k % 5], .8), 12 - abs(a) * 4); g.beginPath(); const jet = u => g.lineTo(x + a * 330 * u * F, y - H * (1 - pow(u * 1.5 - 1, 2)) * (1 - abs(a) * .16) + (u > .666 ? (u - .666) * 260 : 0)); for (let i = 0; i <= 15; i++) jet(i / 18); g.stroke(); for (const [p, e] of [[.83, .92], [.92, 1]]) { g.globalAlpha *= .5; g.beginPath(); jet(p); jet((p + e) / 2); jet(e); g.stroke(); } g.globalAlpha = 1; } for (let i = 0; i < 46; i++) { const u = mod(q * .62 + hash(i, 1), 1), a = (hash(i, 2) - .5) * 2, px = x + a * 360 * u * F, py = y - H * 1.05 * (1 - pow(u * 1.5 - 1, 2)) * (1 - abs(a) * .14) + (u > .666 ? (u - .666) * 260 : 0); g.globalAlpha = 1 - u * .7; g.fillStyle = ['#ffffff', '#ffe89a', '#ffc4b4', '#ffd6f0', '#d6e4ff'][i % 5]; if (i % 4) ell(g, px, py, 5 + (i % 3) * 2, 6 + (i % 3) * 2); else { K.starPath(g, px, py, 13, q * 3 + i); g.fill(); } } g.restore(); } },
    show: {
+    mid(g, w) { if (E.land.lap && w.t < 14) for (let i = 0; i < 5; i++) { const q = w.t - 1.2 - i * .4; if (q > 0) fishJump(g, 150 + (i * 2 % 5) * 270, 850, 250, 330 + (i % 3) * 50, mod(q / 1.7, 1.9), ['#ff9dc0', '#8f9cf5', '#ffc46a'][(i + E.land.lap) % 3], 1.5); } },
     up(w, dt) { if (w.t > .45 && !w.sp) { w.sp = 1; sfx.fx('splash', { vol: 1 }); sfx.fx('whoosh', { vol: 1, deg: 3 }); } if (w.every(.42, dt, 7)) { const n = w.n++; sfx.note('bell', [0, 2, 4, 7, 5, 4, 2, 5][n % 8] + 2, { vol: .1 }); sfx.note('pad', [0, 0, 3, 3, 1, 1, 4, 4][n % 8] - 5, { vol: .12 }); spin({ x: w.x + 100 + E.rand() * 700, y: 700, vx: 30, vy: -90, r: 18, kind: 'heart', color: E.pick(['#ff9db6', '#ffd08a', '#fff0d8']), life: 2.6, sway: 40, spin: 1 }); } },
     sky(g, w) { arc(g, 930, 700, 520, 18, .5 * smooth((w.t - .8) / 1.4), smooth((w.t - .8) / 1.8)); E.rays(g, 930, 600, 1100, '#ffe0a0', .4 * smooth(w.t)); },
    },
   };
-  E.ride = x => E.land && E.land.d.wet && E.land.w && abs(x - 1500) < 420 ? whaleY(E.land.w) : 0;
+  E.ride = x => E.land && E.land.d.wet ? whaleY(E.land.w) * (1 - smooth((abs(x - 1500) - 330) / 110)) : 0;
 
   /* ---- 8 星の島: 流れ星がふりそそぎ、星がむすばれて空いっぱいの紙飛行機になる ---- */
   const CON = [[330, 0], [-250, -150], [-190, -30], [-150, 130], [-60, 20]], LINK = [[0, 1], [1, 2], [2, 0], [2, 4], [4, 3], [3, 0], [4, 0]];
   const starL = {
    sky: ['#171a52', '#373a92', '#7d60c0', '#f0a4cc'], cloud: ['#b9b4f2', '#6a62b8'], L: 4700, S: 1500, midFill: '#5a4aa6', nearFill: '#6d58b4', night: 1, noBirds: 1, noCl: 1, bounce: 1,
    friends: ['bunny', 'mouse', 'sheep'], comp: ['plane', RAIN], amb: { birds: 0, wind: .2, waves: 0, night: 1 }, sprout: 'star', markC: ['#ffe27a', '#ffb0d0', '#9fe0ff', '#c8f0a8'], dust: '#e6d8ff', leafC: '#ffe27a', leafK: 'spark', leafCs: ['#ffe27a', '#ffffff', '#ffb0d0'], dabs: ['#ffe27a', '#ffffff', '#cdb8ff'],
-   sky2b(g, w) { const V = E.view; for (let i = 0; i < 120; i++) { const h = hash(i, 1), x = V.x + h * V.w, y = V.y + hash(i, 2) * 660; g.fillStyle = `rgba(255,250,226,${.3 + .6 * abs(sin(E.t * (.6 + h) + i))})`; const q = 1.4 + hash(i, 3) * 2.6; g.fillRect(x, y, q, q); }
+   sky2b(g, w) { const V = E.view; if (E.land.lap) for (let k = 0; k < 4; k++) { // 2周目からはオーロラ
+     g.beginPath(); for (let i = 0; i <= 14; i++) g.lineTo(V.x + i / 14 * V.w, 250 + k * 44 + sin(i * .62 + E.t * .5 + k * .8) * 58 + sin(i * .27 - E.t * .3) * 40); for (let i = 14; i >= 0; i--) g.lineTo(V.x + i / 14 * V.w, 40 + k * 44 + sin(i * .62 + E.t * .5 + k * .8 - .4) * 58); g.fillStyle = lin(g, 0, 20 + k * 44, 0, 330 + k * 44, ['rgba(120,240,210,0)', alpha(['#6ff0c8', '#7fd4ff', '#b79cff', '#ff9fd8'][(k + E.land.lap) % 4], .36), 'rgba(120,240,210,0)']); g.fill(); }
+    for (let i = 0; i < 120; i++) { const h = hash(i, 1), x = V.x + h * V.w, y = V.y + hash(i, 2) * 660; g.fillStyle = `rgba(255,250,226,${.3 + .6 * abs(sin(E.t * (.6 + h) + i))})`; const q = 1.4 + hash(i, 3) * 2.6; g.fillRect(x, y, q, q); }
     const x = 1130 - (E.cam.x - 1070) * .02, y = 230, W = E.land.w, u = W ? smooth((W.t - .3) / .5) : 0; glow(g, x, y, 340, '#ffeeb0', .5 + u * .25); const m = g.createRadialGradient(x - 34, y - 40, 10, x, y, 112); m.addColorStop(0, '#fffbe2'); m.addColorStop(.7, '#ffe9a6'); m.addColorStop(1, '#f2c878'); dot(g, m, x, y, 106, 106); g.fillStyle = 'rgba(224,170,90,.28)'; for (const [a, b, c] of [[-52, -44, 17], [48, -56, 12], [64, 30, 15], [-30, 64, 13]]) ell(g, x + a, y + b, c, c * .85); dot(g, 'rgba(255,130,110,.4)', x - 50, y + 18, 15, 10); ell(g, x + 50, y + 18, 15, 10); g.strokeStyle = g.fillStyle = '#8a5a4a'; g.lineWidth = 6; g.lineCap = 'round'; for (const d of [-30, 30]) { if (u < .5) { g.beginPath(); g.arc(x + d, y - 6, 11, .15 * PI, .85 * PI); g.stroke(); } else { g.beginPath(); g.arc(x + d, y + 6, 12, 1.14 * PI, 1.86 * PI); g.stroke(); } } g.beginPath(); g.arc(x, y + 20, u < .5 ? 8 : 18, .12 * PI, .88 * PI); g.stroke(); },
    far(g, r) { for (let i = 0; i < 6; i++) { const x = i * 341 + r() * 140, y = 560 + r() * 130, w = 150 + r() * 130; A.wrap(g, x, w, () => { for (const [a, b, q] of [[0, .3, .17], [-.17, .17, .19], [.18, .16, .2], [-.32, .05, .15], [.33, .05, .15], [.02, .1, .25]]) K.ball(g, a * w, y + b * w, q * w, '#7f6fcc', { shine: 0 }); dot(g, lin(g, 0, y - 16, 0, y + 16, ['#c3b4f5', '#9484dc']), 0, y, w / 2, w * .1); K.shadow(g, 0, y, w * .3, 6, .2); for (let k = 0; k < 3; k++) { const px = (k - 1) * w * .24; glow(g, px, y - 26, 26, '#ffe9a0', .8, false); g.fillStyle = '#ffeaa0'; K.starPath(g, px, y - 26 - k % 2 * 10, 10); g.fill(); } }); } const n = A.pf(15, 40, 748); A.band(g, n, 690, 920, ['#a58be0', '#6d58b8'], 'rgba(255,230,255,.4)'); },
    mid(g, r) { const b = A.pf(38, 34, 790); A.band(g, b, 740, 980, ['#9a83e0', '#6752b4', '#5a4aa6'], 'rgba(255,225,255,.55)'); for (let i = 0; i < 520; i++) { const x = r() * TW, y = b(x) + 6 + r() * 170; g.fillStyle = ['rgba(255,240,180,.8)', 'rgba(255,200,230,.7)', 'rgba(200,225,255,.7)'][i % 3]; const q = 1.2 + r() * 2.2; ell(g, x, y, q, q); } for (let i = 0; i < 17; i++) { const x = i * 120 + r() * 60, h = 40 + r() * 44, c = ['#ff9fcb', '#8fd0ff', '#c9a6ff'][i % 3]; A.wrap(g, x, 60, () => { const y = b(x) + 8; glow(g, 0, y - h * .5, h, c, .4, false); for (const [a, k] of [[-14, .7], [12, .8], [0, 1]]) { shape(g, lin(g, a - 9, 0, a + 9, 0, [tone(c, .5), c, tone(c, -.25)]), [a - 9, y], [a - 8, y - h * k * .7], [a, y - h * k], [a + 8, y - h * k * .7], [a + 9, y]); } }); } },
@@ -471,7 +474,7 @@
    E.span = m => [wx(E.view.x) - m, wx(E.view.x + E.view.w) + m]; E.sx = sx; E.sy = sy;
    const worldT = g => { g.translate(683, GL); g.scale(cam.z, cam.z); g.translate(-683 - cam.x, -GL - cam.y); };
    E.put = (g, s, x, y, sc = 1, sway = 0) => { g.save(); g.transform(sc, 0, -sway * sc, sc, x, y); g.drawImage(s.c, -s.w / 2, -(s.h - s.oy), s.w, s.h); g.restore(); };
-   E.rays = (g, x, y, R, c, a, n = 12) => { if (a <= .01) return; g.save(); g.translate(x, y); g.rotate(E.t * .05); const q = g.createRadialGradient(0, 0, 30, 0, 0, R); q.addColorStop(0, alpha(c, a)); q.addColorStop(1, alpha(c, 0)); g.fillStyle = q; g.beginPath(); for (let i = 0; i < n; i++) { const b = i * TAU / n, d = .11 + (i % 3) * .035; g.moveTo(0, 0); g.lineTo(cos(b - d) * R, sin(b - d) * R); g.lineTo(cos(b + d) * R, sin(b + d) * R); } g.fill(); g.restore(); };
+   E.rays = (g, x, y, R, c, a, n = 12) => { if (E.land.moon) { a *= .4; c = '#cfdcff'; } if (a <= .01) return; g.save(); g.translate(x, y); g.rotate(E.t * .05); const q = g.createRadialGradient(0, 0, 30, 0, 0, R); q.addColorStop(0, alpha(c, a)); q.addColorStop(1, alpha(c, 0)); g.fillStyle = q; g.beginPath(); for (let i = 0; i < n; i++) { const b = i * TAU / n, d = .11 + (i % 3) * .035; g.moveTo(0, 0); g.lineTo(cos(b - d) * R, sin(b - d) * R); g.lineTo(cos(b + d) * R, sin(b + d) * R); } g.fill(); g.restore(); };
    E.fly = (g, x, y, s, c, ph, rot, a = 1) => { if (a <= .01) return; g.save(); g.globalAlpha *= a; g.translate(x, y); g.rotate(rot); g.scale(s, s); const f = .35 + .65 * abs(sin(ph)); for (const d of [-1, 1]) { g.save(); g.scale(d * f, 1); g.fillStyle = tone(c, d < 0 ? .1 : -.06); g.beginPath(); g.ellipse(11, -8, 12, 10, -.5, 0, TAU); g.ellipse(9, 7, 8, 7, .5, 0, TAU); g.fill(); dot(g, 'rgba(255,255,255,.55)', 12, -9, 5, 4, -.5); g.restore(); } dot(g, '#7a5a4a', 0, 0, 2.2, 8); g.restore(); };
    E.bird = (g, x, y, s, c, ph, rot, a = 1) => { if (a <= .01) return; g.save(); g.globalAlpha *= a; g.translate(x, y); g.rotate(rot); g.scale(s, s); const w = sin(ph), bel = tone(c, .6);
     shape(g, tone(c, -.22), [4, -4], [-8, -20 * w - 8, -26, -40 * w - 2], [-16, -12 * w + 2, -12, 2]); shape(g, tone(c, -.1), [-18, 0], [-42, -7], [-38, 4], [-17, 6]);
@@ -479,35 +482,46 @@
     shape(g, tone(c, .18), [9, -3], [2, -24 * w - 6, -14, -46 * w - 4], [-13, -14 * w + 4, -9, 4], [0, 6, 9, -3]); g.restore(); };
 
    /* ---- 土地の用意（少しずつ焼く） ---- */
-   function build(n) {
-    const d = LANDS[n % NL], seed = 211 + (n % NL) * 37, o = { n, d, spr: {}, props: [], rings: [], marks: [], old: [], jobs: [], w: null, L: d.L, pool: [] };
-    const strip = (k, y0, h, sc) => { if (d[k]) o.jobs.push(() => { const s = o[k] = mk(TW, h, sc, g => { g.translate(0, -y0); d[k](g, api.mulberry(seed)); }); s.y0 = y0; o.pool.push(s); }); };
+   // 2周目は夕方、3周目は月夜。夕焼けの海と星の島は、その色のまま
+   const TOD = [{}, { sky: ['#5f7fd8', '#b79be4', '#ffb3a0', '#ffe2a4'], c: '#ff7d4e', a: .2, sun: ['#ffbe70', 1], cloud: ['#ffe6d6', '#cf97c6'] }, { sky: ['#1c2566', '#3a4ba6', '#7a80d4', '#d8bbea'], c: '#3a30b0', a: .4, sun: ['#dbe4ff', .5], cloud: ['#b9c1f2', '#6f79c8'], moon: 1 }];
+   function build(n, home) {
+    const i = n % NL, d = LANDS[i], lap = floor(n / NL), q0 = d.wet || d.night ? TOD[0] : TOD[lap % 3], seed = 211 + i * 37, o = { n, i, d, lap, home, moon: q0.moon, sky: q0.sky || d.sky, sun: q0.sun ? [d.sun[0], d.sun[1], ...q0.sun] : d.sun, cloud: q0.cloud || d.cloud, spr: {}, props: [], rings: [], marks: [], old: [], jobs: [], w: null, L: d.L, pool: [] };
+    const dye = (g, a, x, y, w, h) => { if (!q0.c) return; g.globalCompositeOperation = 'source-atop'; g.fillStyle = alpha(q0.c, q0.a * a); g.fillRect(x, y, w, h); }, fill = c => c && q0.c ? mix(c, q0.c, q0.a) : c;
+    o.fill = [fill(d.midFill), fill(d.midFill2 || d.midFill), fill(d.nearFill)];
+    // 前に立てた旗と、そのとき会った動物
+    o.fl = flags[i].map(q => ({ x: q[0], kind: q[1], t: 9 })); if (!home) { let j = 0; for (const q of o.fl.slice(-5)) { const atS = abs(q.x - d.S) < 560; if (atS && (!i || j > 1)) continue; if (!o.old.some(f => f.kind === q.kind)) o.old.push({ kind: q.kind, x: atS ? d.S + (d.wet ? 800 : 440) + j++ * 128 : q.x - 118, y: GL, run: 0, joy: 0, hop: 0, look: 0, t: 0 }); } }
+    const strip = (k, y0, h, sc) => { if (d[k]) o.jobs.push(() => { const s = o[k] = mk(TW, h, sc, g => { g.translate(0, -y0); d[k](g, api.mulberry(seed)); dye(g, k === 'near' ? .75 : 1, 0, y0, TW, h); }); s.y0 = y0; o.pool.push(s); }); };
     strip('near', 700, 400, min(rs, 1.3)); strip('mid', 480, 500, min(rs, 1.15)); strip('mid2', 480, 500, min(rs, 1.15)); strip('far', 380, 540, 1);
-    for (const k in d.spr) { const q = d.spr[k]; o.jobs.push(() => { const s = o.spr[k] = mk(q[0], q[1], rs, g => q[2](g, api.mulberry(seed + k.length * 7 + k.charCodeAt(k.length - 1)))); s.oy = q[3] === undefined ? 20 : q[3]; o.pool.push(s); }); }
-    o.cl = []; for (let i = 0; i < 2; i++) o.jobs.push(() => { const s = mk(600, 330, 1, g => A.cumulus(g, 300, 302, 560, 262, api.mulberry(40 + i * 9), d.cloud[0], d.cloud[1], 19 + i * 3)); s.oy = 0; o.cl[i] = s; o.pool.push(s); });
+    for (const k in d.spr) { const q = d.spr[k]; o.jobs.push(() => { const s = o.spr[k] = mk(q[0], q[1], rs, g => { q[2](g, api.mulberry(seed + k.length * 7 + k.charCodeAt(k.length - 1))); dye(g, q0.moon ? .3 : .6, 0, 0, q[0], q[1]); }); s.oy = q[3] === undefined ? 20 : q[3]; o.pool.push(s); }); }
+    o.cl = []; for (let i = 0; i < 2; i++) o.jobs.push(() => { const s = mk(600, 330, 1, g => A.cumulus(g, 300, 302, 560, 262, api.mulberry(40 + i * 9), o.cloud[0], o.cloud[1], 19 + i * 3)); s.oy = 0; o.cl[i] = s; o.pool.push(s); });
     const r = api.mulberry(seed + 5); if (d.props) d.props((s, x, y, sc = 1, fl = 1) => o.props.push({ s, x, y, sc, fl, a: 0, v: 0, ph: r() * 6 }), r); o.props.sort((a, b) => a.y - b.y);
-    const alt = [300, 430, 235, 560, 340, 260, 480]; for (let x = (n ? d.S + 760 : 1480), i = 0; x < d.L - 420; x += 800, i++) o.rings.push({ x, tx: x, y: GL - alt[(i + n) % 7], t: 0, ph: i * 1.3 });
+    const alt = [300, 430, 235, 560, 340, 260, 480]; for (let x = (n && !home ? d.S + 1250 : 1480), i = 0; x < d.L - 420; x += 800, i++) o.rings.push({ x, tx: x, y: GL - (home && !i ? (been > 4 ? 450 : 300) : alt[(i + n) % 7]), t: 0, ph: i * 1.3 });
     return o;
    }
    // 雲の輪（にじ色がほんのり）。むこう半分と手前半分
-   const ringHalfArt = front => mk(220, 320, rs, g => { const r = api.mulberry(front ? 4 : 9), P = [], RB = ['#ff9db4', '#ffc48a', '#fff0a0', '#b6ecb0', '#a6dcff', '#cbbcff']; for (let i = 0; i < 17; i++) { const u = (front ? -PI / 2 : PI / 2) + i / 16 * PI, q = 19 + r() * 9 + (front ? 4 : -1); P.push([110 + cos(u) * 52 + (r() - .5) * 6, 160 + sin(u) * 112 + (r() - .5) * 6, q, RB[min(5, floor(abs((i - 8) / 8) * 5.9))]]); }
-    g.fillStyle = front ? '#bccdf0' : '#aebfe6'; for (const [x, y, q] of P) ell(g, x + 1, y + 4, q, q); for (const [x, y, q, c] of P) { const h = g.createRadialGradient(x - q * .35, y - q * .45, q * .1, x, y, q); h.addColorStop(0, '#ffffff'); h.addColorStop(.5, front ? mix(c, '#ffffff', .6) : mix(c, '#ffffff', .35)); h.addColorStop(1, alpha(mix(c, '#ffffff', .4), 0)); dot(g, h, x, y, q, q); } });
+   const ringHalfArt = front => mk(260, 300, rs, g => { const r = api.mulberry(front ? 4 : 9), P = [], RB = ['#ff86a6', '#ffb469', '#ffe27a', '#9fe39a', '#8ccfff', '#b9a4ff']; for (let i = 0; i < 17; i++) { const u = (front ? -PI / 2 : PI / 2) + i / 16 * PI, q = 18 + r() * 8 + (front ? 4 : -2); P.push([130 + cos(u) * 86 + (r() - .5) * 6, 158 + sin(u) * 102 + (r() - .5) * 6, q, RB[min(5, floor(abs((i - 8) / 8) * 5.9))]]); }
+    g.fillStyle = front ? '#bccdf0' : '#aebfe6'; for (const [x, y, q] of P) ell(g, x + 1, y + 4, q, q); for (const [x, y, q, c] of P) { const h = g.createRadialGradient(x - q * .35, y - q * .45, q * .1, x, y, q); h.addColorStop(0, '#ffffff'); h.addColorStop(.5, mix(c, '#ffffff', front ? .5 : .3)); h.addColorStop(1, alpha(mix(c, '#ffffff', .3), 0)); dot(g, h, x, y, q, q); }
+    if (front) { glow(g, 130, 48, 60, '#fff0a0', .7, false); g.lineJoin = 'round'; for (const [q, c] of [[36, '#ffffff'], [29, '#ffc531'], [15, '#ffe58c']]) { ink(g, g.fillStyle = c, 6); api.starPath(g, 130, 48, q, 0, 5, .56); g.fill(); g.stroke(); } } });
    const ringF = ringHalfArt(1), ringB = ringHalfArt(0);
    const work = (o, all) => { while (o.jobs.length) { o.jobs.shift()(); if (!all) break; } };
    const drop = o => { for (const s of o.pool) { s.c.width = s.c.height = 1; free.push(s.c); } o.pool.length = 0; };
-   let land = build(0), next = build(1); work(land, true); E.land = land;
+   // 思い出: n=着いた回数 f=土地ごとの旗 m=会った動物 d=羽の絵。知らない形なら、はじめから
+   const M = api.memo || {}, arrOf = v => Array.isArray(v) ? v : [], flags = LANDS.map((_, i) => arrOf(arrOf(M.f)[i]).filter(q => Array.isArray(q) && q[0] > 0 && q[0] < 20000 && PEN[q[1]]).slice(-8));
+   let visited = M.n > 0 ? min(9999, floor(M.n)) : 0; if ((visited + 1) % NL === 0) visited++; const been = visited; const lap0 = floor(visited / NL) * NL; E.met = arrOf(M.m).filter(k => PEN[k]).slice(-8);
+   let land = build(lap0, 1), next = build(visited + 1); work(land, true); E.land = land;
+   const save = () => { M.n = visited; M.f = flags; M.m = E.met.slice(); M.c = pl.cnt; M.d = pl.draws.map(q => [q.slot, q.kind, round(q.r * 100) / 100]); };
 
    /* ---- 状態 ---- */
-   let t = 0, mode = 'ready', throws = 0, ringsN = 0, veil = 0, windA = 0, touchT = 9, arr = null, seq = 0, spinN = 0, lastFx = 0, wait = 0, visited = 0;
-   const pl = E.pl = { x: 700, y: GL - 214, v: 0, th: .1, ph: -.4, ps: 0, s: 1.28, side: 1, roll: -.24, trick: 0, tl: 0, ft: 0, x0: 700, loops: 0, boost: 0, flex: api.spring(0, 150, 9), pop: api.spring(0, 200, 10), draws: [] };
+   let t = 0, mode = 'ready', throws = 0, ringsN = 0, veil = 0, windA = 0, touchT = 9, arr = null, seq = 0, spinN = 0, lastFx = 0, wait = 0;
+   const pl = E.pl = { x: 700, y: GL - 214, v: 0, th: .1, ph: -.4, ps: 0, s: 1.28, side: 1, roll: -.24, trick: 0, tl: 0, ft: 0, x0: 700, loops: 0, boost: 0, flex: api.spring(0, 150, 9), pop: api.spring(0, 200, 10), cnt: M.c > 0 ? floor(M.c) : 0, draws: arrOf(M.d).filter(q => Array.isArray(q) && SLOT[q[0]] && PEN[q[1]]).slice(0, 8).map(q => ({ slot: q[0], kind: q[1], k: PEN[q[1]][0], c: PEN[q[1]][1], a: 1, r: +q[2] || 0, t: 1 })) };
    const hand = { x: 0, y: 0, vx: 0, vy: 0, pk: 0, pvx: 0, pvy: 0, sx: 0, sy: 0, far: 0, ox: 0, oy: 0, lx: 0, ly: 0 };
    let fr = { kind: 'bunny', x: 700, y: GL, run: 0, joy: 0, hop: 0, look: 0, t: 0 };
    const poro = { x: 470, v: 0, joy: 0, hop: 0, step: 0 }, tr = [], comp = { a: 0, on: 0, leave: 0 }, tint = ['#ffffff'];
    cam.x = 700 - 430;
    const flyS = sfx.hold({ type: 'noise', kind: 'bandpass', f: 500, q: 1.1, vol: 0 }), amb = {}; for (const k of ['birds', 'wind', 'waves', 'night']) amb[k] = sfx.ambience(k, (land.d.amb[k] || 0));
    const windy = i => ({ x: api.range(-300, 1700), y: api.range(120, 780), l: api.range(90, 260), z: api.range(1.1, 1.9) }), winds = Array.from({ length: 9 }, windy);
-   const restY = () => GL - (fr && fr.kind === 'bunny' ? 226 : 206);
-   const V0 = 520, G = 900;
+   const restY = () => GL - (HOLD[fr && fr.kind] || 252), HOLD = { bunny: 262, elephant: 256, mouse: 262, frog: 262 };
+   const V0 = 520, G = 900, SCREEN = 1380; // SCREEN=1回で必ず進む長さ
 
    const puffRing = (x, y, c, n, sp, r, kind = 'puff') => { for (let i = 0; i < n; i++) { const a = i / n * TAU; mw.add({ x: x + cos(a) * 14, y: y + sin(a) * 14, vx: cos(a) * sp, vy: sin(a) * sp, r, kind, color: c, life: .7, drag: 3.2, spin: 2, rot: a }); } };
    const bumpProps = (x, k, rad, y) => { for (const p of land.props) { const d = p.x - x; if (abs(d) < rad) p.v += k * (1 - abs(d) / rad); } };
@@ -522,11 +536,11 @@
     let vx = hand.pvx, vy = hand.pvy, sp = hypot(vx, vy); const dx = p.x - p.sx, dy = p.y - p.sy, dl = hypot(dx, dy);
     if (sp < 240) { if (dl > 40) { vx = dx / dl * 260; vy = dy / dl * 260; sp = 260; } else { vx = 200; vy = -60; sp = 180; } }
     let th = atan2(-vy, vx); const k = smooth((sp - 200) / 1900); pl.v = 470 + 600 * k; pl.side = 1; pl.roll = pl.ph; pl.ps = 0;
-    if (cos(th) < -.12) { if (th < 0) th += TAU; th = clamp(th, 1.8, 3.35); pl.side = -1; pl.roll = PI; pl.v = max(pl.v, 620); } else { th = clamp(th, -.6, 1.4); if (k < .4) th = max(th, .16); }
+    if (cos(th) < -.12) { if (th < 0) th += TAU; th = clamp(th, 1.8, 3.35); pl.side = -1; pl.roll = PI; pl.v = max(pl.v, 620); } else { th = clamp(th, -.6, 1.2); if (k < .4) th = max(th, .16); }
     pl.th = th; mode = 'fly'; pl.ft = 0; pl.x0 = pl.x; pl.loops = 0; pl.boost = 0; pl.trick = 0; pl.pow = k; throws++; comp.on = 0; comp.leave = 0; tr.length = 0; pl.flex.kick(10 + k * 10); pl.pop.kick(-1.5); seq = 0; pl.saved = 0; E.air = true;
     sfx.fx('whoosh', { vol: .7 + k * .6, deg: k * 5 }); sfx.note('flute', 2 + round(clamp(th, 0, 1.4) * 4), { vol: .1 }); sfx.note('flute', 5 + round(clamp(th, 0, 1.4) * 4), { vol: .09, delay: .12 });
     puffRing(pl.x, pl.y, 'rgba(255,255,255,.75)', 9 + round(k * 7), 130 + k * 220, 12 + k * 8); for (let i = 0; i < 3 + k * 7; i++) mw.add({ x: pl.x, y: pl.y, vx: api.range(-260, 60), vy: api.range(-170, 170), r: api.range(6, 11), kind: 'spark', color: '#fff0a8', life: .8, drag: 2 });
-    if (fr) { fr.joy = 1; fr.hop = .5; land.old.push(fr); if (land.old.length > 7) land.old.shift(); fr = null; } poro.joy = 1; bumpProps(pl.x, 1.4 + k * 2, 420);
+    const nx = land.rings.find(q => !q.t && q.x > pl.x + 700); if (nx && land.w && abs(pl.x - land.d.S) < 200) nx.tx = pl.x + 900; if (fr) { fr.joy = 1; fr.hop = .5; land.old.push(fr); if (land.old.length > 7) land.old.shift(); fr = null; } poro.joy = 1; bumpProps(pl.x, 1.4 + k * 2, 420);
    }
    // 飛んでいる間のタップ: 上のほうなら宙返り、下のほうならきりもみ
    function trick(p) {
@@ -540,24 +554,26 @@
    function flight(dt) {
     const cth = cos(pl.th), alt = GL - 26 - pl.y, dist = pl.x - pl.x0; pl.ft += dt; let dth, V = V0;
     if (pl.trick > 0) { // 宙返り: 円をかきながら少し前へ
-     const w = min(pl.trick, 6.9 * dt); pl.trick -= w; pl.th += w; pl.v = lerp(pl.v, 700, .08); pl.x += 210 * dt; if (alt < 150) pl.y -= 160 * dt; if (pl.trick <= 0) { pl.th = pl.loops > 3 ? .05 : .22; pl.v = pl.loops > 3 ? 540 : 660; pl.tl = max(0, pl.tl - 1); if (pl.tl > 0) startLoop(); }
+     const w = min(pl.trick, 6.9 * dt); pl.trick -= w; pl.th += w; pl.v = lerp(pl.v, 700, .08); pl.x += 430 * dt; if (alt < 150) pl.y -= 160 * dt; if (pl.trick <= 0) { pl.th = pl.loops > 3 ? .05 : .22; pl.v = pl.loops > 3 ? 540 : 660; pl.tl = max(0, pl.tl - 1); if (pl.tl > 0) startLoop(); }
     } else {
      const late = pl.ft - 1.6 - pl.pow * 2; pl.v += (-G * sin(pl.th) - G / 7 * pow(pl.v / V, 2)) * dt; if (pl.boost > 0) { pl.boost -= dt; pl.v += 520 * dt; } pl.v = clamp(pl.v, 150, 1150);
      dth = G * (pl.side * pl.v / (V * V) - cth / pl.v);
      if (pl.side < 0) { dth = min(dth, -3.4); if (cth > .55 && pl.ft > .15) { pl.side = 1; pl.roll = PI; pl.th = atan2(sin(pl.th), cth); pl.v = max(pl.v, 520); } }
      else if (cos(pl.th) > .25 && sin(pl.th) < .95) { dth -= .85 * (atan2(sin(pl.th), cth) - .02); if (alt < 170 && pl.th < -.05 && late < .4) dth += (4 + pl.v / 90) * (1 - alt / 170) * (pl.v > 380 ? 1 : .3); }
      if (pl.y < 130 && sin(pl.th) > 0 && cth > 0) dth -= 5;
+     // どの向きに投げても、画面1つ分は前へ: 上がりきったら追い風、落ちてきたら地面の手前で引き起こす
+     if (dist < SCREEN && pl.side > 0) { if (cth < .5) pl.x += 330 * (.5 - max(-.5, cth)) * dt; if (alt < 300 && sin(pl.th) < -.35) dth = max(dth, 6.4 * (1.25 - alt / 300)); }
      // 弱い投げも、ひと休みする前に風がもう一度すくい上げる
-     if (dist < 1250 && alt < 135 && pl.side > 0 && pl.ft < 6) { dth += 3.2 * clamp(.36 - pl.th, 0, 1); pl.v = max(pl.v, 455); pl.y -= 70 * dt; if (pl.saved < 1) { pl.saved = 1; sfx.note('flute', 3, { vol: .08 }); sfx.note('flute', 6, { vol: .08, delay: .14 }); } if (floor(t * 24) !== floor((t - dt) * 24)) mw.add({ x: pl.x + api.range(-80, 120), y: GL + 10, vx: 120, vy: api.range(-260, -150), r: api.range(6, 11), kind: api.pick(['petal', 'leaf', 'puff']), color: api.pick(['#ffffff', '#d8f5b0', '#fff2b8']), life: 1.1, spin: 4 }); }
+     if (dist < SCREEN && alt < 135 && pl.side > 0) { dth += 3.2 * clamp(.36 - pl.th, 0, 1); pl.v = max(pl.v, 455); pl.y -= 70 * dt; if (pl.saved < 1) { pl.saved = 1; sfx.note('flute', 3, { vol: .08 }); sfx.note('flute', 6, { vol: .08, delay: .14 }); } if (floor(t * 24) !== floor((t - dt) * 24)) mw.add({ x: pl.x + api.range(-80, 120), y: GL + 10, vx: 120, vy: api.range(-260, -150), r: api.range(6, 11), kind: api.pick(['petal', 'leaf', 'puff']), color: api.pick(['#ffffff', '#d8f5b0', '#fff2b8']), life: 1.1, spin: 4 }); }
      // 雲の輪は少し引きよせる
      for (const q of land.rings) { const dx = q.x - pl.x; if (!q.t && late < 1.4 && dx > 0 && dx < 330 && abs(q.y - pl.y) < 190 && cth > .3) { const a = atan2(pl.y - q.y, dx + 60); dth += (a - pl.th) * 3.4 * (1 - dx / 400); pl.y += (q.y - pl.y) * .9 * dt; } }
-     pl.th += clamp(dth, -7, 7) * dt; if (late > 0 && dist > 1150) { pl.y += min(230, late * 95) * dt; if (late > .7 && pl.th > .06) pl.th -= 1.9 * dt; }
+     pl.th += clamp(dth, -7, 7) * dt; if (late > 0 && dist > SCREEN - 100) { pl.y += min(230, late * 95) * dt; if (late > .7 && pl.th > .06) pl.th -= 1.9 * dt; }
     }
     // 雲の門が近いと吸いこまれる
     if (pl.x > land.L - 650) { const u = clamp((pl.x - land.L + 650) / 500, 0, 1); if (pl.trick <= 0) { pl.side = 1; pl.th = lerp(atan2(sin(pl.th), cos(pl.th)), clamp((pl.y - (GL - 330)) / 400, -.5, .6), .1 * u); pl.v = max(pl.v, 560 + u * 200); } }
     const ox = pl.x; pl.x += cos(pl.th) * pl.v * dt; pl.y -= sin(pl.th) * pl.v * dt; pl.roll = lerp(pl.roll, pl.side < 0 ? PI : -.14 + sin(t * 2.2) * .12, pl.side > 0 ? .11 : 0);
     for (const q of land.rings) if (!q.t && ox < q.x && pl.x >= q.x && abs(q.y - pl.y) < 118) hitRing(q);
-    if (pl.y > GL - 26) { if (pl.x > land.L - 700) { pl.y = GL - 27; pl.th = .3; pl.v = max(pl.v, 560); } else if (pl.ft < 1.1) { pl.y = GL - 27; pl.th = .5; pl.v = max(pl.v * .92, 640); pl.flex.kick(9); landFx(pl.x, .8); } else touchDown(); }
+    if (pl.y > GL - 26) { if (pl.x > land.L - 700) { pl.y = GL - 27; pl.th = .3; pl.v = max(pl.v, 560); } else if (pl.ft < 1.1 || dist < SCREEN - 200) { pl.y = GL - 27; pl.th = .5; pl.v = max(pl.v * .92, 640); pl.flex.kick(9); landFx(pl.x, .8); } else touchDown(); }
    }
    function hitRing(q) {
     q.t = .001; const late = pl.ft > 1.6 + pl.pow * 2; pl.boost = late ? .06 : .16; pl.v = max(pl.v, late ? 520 : 585); pl.th = lerp(pl.th, late ? 0 : .12, .6); pl.flex.kick(9); ringsN++; spinN = max(spinN, 1); comp.on = 1; const n = seq++ % 5;
@@ -573,12 +589,13 @@
     const s = land.d.sprout; if (s === 'splash') { sfx.fx('splash', { vol: .6 * k }); for (let i = 0; i < 12; i++) mw.add({ x, y: GL - 6, vx: api.range(-190, 190), vy: api.range(-330, -120), g: 760, r: api.range(5, 10), kind: 'drop', color: '#dff5ff', life: .8 }); mw.add({ x, y: GL, r: 110, kind: 'ring', color: '#ffffff', life: .8 }); }
     else { sfx.fx('thud', { vol: .35 * k, deg: 4 }); for (let i = 0; i < 9; i++) mw.add({ x: x + api.range(-30, 60), y: GL + 6, vx: api.range(-70, 190), vy: api.range(-150, -30), g: 120, r: api.range(10, 20), kind: i % 3 ? 'puff' : 'leaf', color: i % 3 ? alpha(land.d.dust || '#fff6d8', .7) : (land.d.leafC || '#a8dd6c'), life: .8, drag: 1.6, spin: 3 }); }
    }
-   function callFriend() { const L = land.d.friends, kind = L[(throws + visited) % L.length]; fr = { kind, x: max(pl.x + 520, wx(E.view.x + E.view.w) + 90), y: GL, run: 0, joy: .5, hop: 0, look: 0, t: 0 }; }
+   const nextKind = (x = pl.x) => { const L = land.d.friends, q = L.filter(k => !land.old.some(f => f.kind === k && abs(f.x - x) < 1500)), Q = q.length ? q : L; return Q[(throws + visited) % Q.length]; };
+   function callFriend() { const kind = nextKind(); fr = { kind, x: max(pl.x + 520, wx(E.view.x + E.view.w) + 90), y: GL, run: 0, joy: .5, hop: 0, look: 0, t: 0 }; }
 
    /* ---- 新しい土地へ ---- */
    function enterLand() {
     drop(land); work(next, true); land = E.land = next; visited++; next = build(visited + 1); const keep = pl.x; pl.x = 0; pl.y = clamp(pl.y, 380, 600); cam.x += pl.x - keep; for (const q of tr) q.x += pl.x - keep; for (const m of mw.list) m.x += pl.x - keep; poro.x = -500; for (const k in amb) amb[k].set(land.d.amb[k] || 0);
-    mode = 'arrive'; pl.tl = 0; pl.trick = 0; arr = { t: 0, d: 3, y: pl.y }; const L = land.d.friends; fr = { kind: L[(throws + visited) % L.length], x: land.d.S + 210, y: GL, run: 0, joy: .6, hop: 0, look: 0, t: 0 }; [0, 2, 3, 5].forEach((n, i) => sfx.note('pad', n + 5, { vol: .07, delay: i * .1, dur: 1.6 })); comp.on = 1;
+    mode = 'arrive'; pl.tl = 0; pl.trick = 0; arr = { t: 0, d: 3, y: pl.y }; save(); fr = { kind: nextKind(land.d.S), x: land.d.S + 210, y: GL, run: 0, joy: .6, hop: 0, look: 0, t: 0 }; [0, 2, 3, 5].forEach((n, i) => sfx.note('pad', n + 5, { vol: .07, delay: i * .1, dur: 1.6 })); comp.on = 1;
    }
    function arriveStep(dt) {
     arr.t += dt; const u = clamp(arr.t / arr.d, 0, 1), S = land.d.S, X0 = 0, Y1 = GL - 26, h = (a, b, m0, m1, q) => (2 * q * q * q - 3 * q * q + 1) * a + (q * q * q - 2 * q * q + q) * m0 + (-2 * q * q * q + 3 * q * q) * b + (q * q * q - q * q) * m1;
@@ -587,19 +604,27 @@
    }
    function welcome() {
     land.w = { t: 0, x: pl.x, n: 0, every(p, dt, end) { return this.t < end && floor(this.t / p) !== floor((this.t - dt) / p); } }; if (land.d.show && land.d.show.start) land.d.show.start(land.w);
-    api.spark(sx(pl.x) + 60, sy(pl.y) - 60); sfx.fx('cheer', { vol: .9 }); poro.joy = 1; if (fr) { fr.joy = 1; fr.hop = .5; }
+    api.spark(sx(pl.x) + 60, sy(pl.y) - 60); sfx.fx('cheer', { vol: .9 }); poro.joy = 1; if (fr) { fr.joy = 1; fr.hop = .5; } for (const f of land.old) if (abs(f.x - pl.x) < 1100) { f.joy = 1; f.hop = .7; }
    }
 
    /* ---- 拾って、絵を足して、返す ---- */
-   function pickUp() { mode = 'pick'; pl.pt = 0; pl.px = pl.x; pl.py = pl.y; if (!fr) callFriend(); fr.fx = fr.x; fr.side = fr.x > pl.x ? 1 : -1; const q = land.rings.find(r => !r.t && r.x > pl.x + 330); if (q && q.x < land.L - 380) { q.tx = clamp(q.x, pl.x + 700, pl.x + 860); q.ty = GL - 330; } }
+   function pickUp() { mode = 'pick'; pl.pt = 0; pl.px = pl.x; pl.py = pl.y; if (!fr) callFriend(); fr.fx = fr.x; fr.side = fr.x > pl.x ? 1 : -1; if (land.w && land.w.t < 3) return;
+    // 近くの輪は、つぎの目あてとして前へすべっていく（持っている飛行機や顔に重ならない）
+    let k = 0; for (const q of land.rings) if (!q.t && q.x > pl.x - 420 && q.x < pl.x + 1250) { q.tx = pl.x + 790 + k * 760; q.ty = GL - (k ? 420 : 330); if (q.tx > land.L - 380) q.ty = GL - 640; k++; } }
    function pickStep(dt) {
     const a0 = pl.pt; pl.pt += dt; const T1 = .5, T2 = .78, T3 = 1.0, u = clamp(pl.pt / T1, 0, 1); fr.x = lerp(fr.fx, pl.px, easeOut(u)); fr.run = u < 1 ? 1 : 0;
     if (pl.pt > T1) { const q = easeBack(clamp((pl.pt - T1) / (T2 - T1), 0, 1)); pl.x = pl.px; pl.y = lerp(pl.py, restY(), q); pl.th = lerp(pl.th, .12, .2); pl.roll = lerp(pl.roll, -.24, .2); if (a0 <= T1) { sfx.fx('pop', { vol: .6 }); fr.hop = .3; } }
     if (a0 < T3 && pl.pt >= T3) { addDraw(fr.kind); mode = 'ready'; wait = 0; fr.joy = .9; fr.t = 0; }
    }
+   // 着いた所に、拾った動物の旗を立てる。花や星もさく
+   function plant(kind) {
+    const F = flags[land.i]; let x = round(pl.x + 122), n = 0; while (n++ < 4 && F.some(q => abs(q[0] - x) < 70)) x += 78; const j = F.findIndex(q => abs(q[0] - x) < 70); if (j >= 0) { F.splice(j, 1); land.fl.splice(j, 1); } if (F.length > 7) { F.shift(); land.fl.shift(); }
+    F.push([x, kind]); land.fl.push({ x, kind, t: 0 }); sfx.note('wood', 4, { vol: .12, delay: .1 }); if (land.d.sprout !== 'splash') for (let i = 0; i < 4; i++) { land.marks.push({ x: pl.x + [-150, -74, 200, 268][i], y: GL + [52, 74, 60, 40][i], k: land.d.sprout, c: api.pick(land.d.markC || ['#ff8fae', '#ffd357', '#ffffff', '#b79cff', '#ff9f6b']), t: -.12 * i, r: i, n: 5 + i % 3 }); if (land.marks.length > 36) land.marks.shift(); }
+   }
    function addDraw(kind) {
-    const [k, c] = PEN[kind], n = pl.cnt | 0; pl.cnt = n + 1; const slot = n % 8, i = pl.draws.findIndex(q => q.slot === slot); if (i >= 0) pl.draws.splice(i, 1); pl.draws.push({ slot, k, c, a: 0, r: api.range(-.35, .35), t: 0 });
-    if (!E.met.includes(kind)) E.met.push(kind); if (E.met.length > 8) E.met.shift(); for (let j = 0; j < 3; j++) sfx.fx('rub', { vol: .7, deg: 3 + j, delay: j * .09 }); sfx.note('marimba', 5 + n % 5, { vol: .13, delay: .28 }); sfx.fx('giggle', { vol: .7, delay: .34 }); pl.pop.kick(2);
+    plant(kind);
+    const [k, c] = PEN[kind], n = pl.cnt | 0; pl.cnt = n + 1; const slot = n % 8, i = pl.draws.findIndex(q => q.slot === slot); if (i >= 0) pl.draws.splice(i, 1); pl.draws.push({ slot, kind, k, c, a: 0, r: api.range(-.35, .35), t: 0 });
+    if (!E.met.includes(kind)) E.met.push(kind); if (E.met.length > 8) E.met.shift(); save(); for (let j = 0; j < 3; j++) sfx.fx('rub', { vol: .7, deg: 3 + j, delay: j * .09 }); sfx.note('marimba', 5 + n % 5, { vol: .13, delay: .28 }); sfx.fx('giggle', { vol: .7, delay: .34 }); pl.pop.kick(2);
     for (let j = 0; j < 9; j++) { const a = j / 9 * TAU; mw.add({ x: pl.x - 20, y: pl.y, vx: cos(a) * 170, vy: sin(a) * 130 - 40, r: 10, kind: j % 2 ? 'star' : 'spark', color: j % 2 ? c : '#fff2b0', life: .8, drag: 2, spin: 3 }); }
    }
 
@@ -633,11 +658,14 @@
     // 軌跡
     if (mode === 'fly' || mode === 'arrive' || mode === 'slide') tr.push({ x: pl.x - cos(pl.th) * 60, y: pl.y + sin(pl.th) * 60, n: pl.th, r: pl.ph, v: pl.v }); else tr.splice(0, 4); if (tr.length > 100) tr.shift(); if (mode === 'slide') tr.splice(0, 4);
     // 輪・小物のゆれ
-    for (const q of land.rings) { if (q.t) { q.t += dt; if (q.t > 6) q.t = 0; } if (q.tx !== q.x) q.x = lerp(q.x, q.tx, .08); if (q.ty) q.y = lerp(q.y, q.ty, .08); }
+    for (const q of land.rings) { if (q.t) { q.t += dt; if (q.t > 5 && mode !== 'fly' && abs(q.x - pl.x) < 520) q.t = 5; if (q.t > 6) q.t = 0; } if (q.tx !== q.x) q.x = lerp(q.x, q.tx, .08); if (q.ty) q.y = lerp(q.y, q.ty, .08); }
     const [a0, a1] = E.span(200); for (const q of land.props) if (q.x > a0 && q.x < a1) { if (E.air && abs(q.x - pl.x) < 90 && pl.y > 480) q.v += 5 * dt * (1 + (pl.y - 480) / 200); q.v += (-q.a * 60 - q.v * 3.2) * dt; q.a += q.v * dt; }
-    for (const m of land.marks) m.t += dt;
+    for (const m of land.marks) m.t += dt; for (const f of land.fl) f.t += dt;
+    if (land.moon && land.w && land.w.t < 7) skyFlowers(dt);
     // みんな
     const near = f => { f.t += dt; f.hop = max(0, f.hop - dt); f.joy = max(mode === 'held' && f === fr ? .3 : 0, f.joy - dt * (f === fr ? .3 : .22)); f.look = max(0, f.look - dt); }; if (fr) near(fr); land.old.forEach(near);
+    // 見送りの動物どうしは、重ならないように歩いてよける
+    for (const f of land.old) { let m = 0; for (const o of [fr, abs(poro.v) < 60 ? poro : null, ...land.old]) if (o && o !== f) { const q = f.x - o.x; if (abs(q) < (f.run ? 132 : 116)) m += o === fr || o === poro ? (q > 60 ? 1 : -1) : q > 0 || (q === 0 && land.old.indexOf(f) > land.old.indexOf(o)) ? 1 : -1; } f.run = m ? 1 : 0; if (m) { f.side = m < 0 ? 1 : -1; f.x += (m < 0 ? -210 : 210) * dt; } }
     if (mode === 'fly' && !fr && (pl.ft > 1.6 && pl.y > 520 && sin(pl.th) < 0)) callFriend(); if (fr && mode === 'fly') fr.x = max(fr.x, pl.x + 240);
     const px = mode === 'fly' || mode === 'arrive' ? pl.x - 250 : pl.x - 232, d = px - poro.x, tv = clamp(d * 3, -300, 900); if (poro.x < pl.x - 1300) poro.x = pl.x - 1300; poro.v = lerp(poro.v, abs(d) < 6 ? 0 : tv, .12); if (mode !== 'held') poro.x += poro.v * dt; poro.step += abs(poro.v) * dt * .045; poro.joy = max(land.w && land.w.t < 5 ? .9 : 0, poro.joy - dt * .45); poro.hop = max(0, poro.hop - dt);
     if (abs(poro.v) > 260 && floor(t * 9) !== floor((t - dt) * 9)) mw.add({ x: poro.x - 16, y: GL + 24, vx: -40, vy: -34, r: 12, kind: 'puff', color: alpha(land.d.dust || '#fff6d8', .6), life: .5, fade: .9 });
@@ -660,8 +688,8 @@
     if (fill) { const b = (view.y + view.h - GL) / z + GL + dy - s.y0 - s.h + 2; if (b > 0) { g.fillStyle = fill; g.fillRect(x0, s.y0 + s.h - 1, x1 - x0, b); } } g.restore();
    }
    function ringHalf(g, q, front) {
-    const a = q.t ? clamp((q.t - 5) / 1, 0, 1) : 1, b = q.t && q.t < .5 ? q.t / .5 : 0; if (a <= 0 && !b) return; const s = b ? 1 + easeOut(b) * .5 : easeBack(a), al = b ? 1 - b : a; g.save(); g.globalAlpha *= al; g.translate(q.x, q.y + sin(t * 1.4 + q.ph) * 7); g.rotate(.1); g.scale(s, s);
-    const r = front ? ringF : ringB; if (land.d.night) glow(g, 0, 0, 170, '#cfd8ff', .25); g.drawImage(r.c, -110, -160, 220, 320); g.restore();
+    const a = q.t ? clamp((q.t - 5) / 1, 0, 1) : 1, b = q.t && q.t < .5 ? q.t / .5 : 0; if (a <= 0 && !b) return; const s = b ? 1 + easeOut(b) * .5 : easeBack(a), al = b ? 1 - b : a; g.save(); g.globalAlpha *= al; g.translate(q.x, q.y + sin(t * 1.4 + q.ph) * 7); g.rotate(.14 + sin(t * 1.1 + q.ph) * .05); g.scale(s, s);
+    const r = front ? ringF : ringB; if (land.d.night) glow(g, 0, 0, 170, '#cfd8ff', .25); g.drawImage(r.c, -130, -158, 260, 300); g.restore();
    }
    function trail(g) {
     const n = tr.length; if (n < 3) return; const cols = ['#ffffff', '#ffffff', ...pl.draws.map(q => q.c)], m = cols.length; g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; const st = max(0, n - (E.air ? 100 : 60)), CH = 5, seg = ceil((n - st) / CH);
@@ -673,16 +701,33 @@
    }
    function tub(g, x, y, c, s) { g.save(); g.translate(x, y); g.scale(s, s); dot(g, 'rgba(255,255,255,.5)', 0, 12, 74, 11); shape(g, lin(g, -56, 0, 56, 0, [tone(c, .35), c, tone(c, -.28)]), [-58, -26], [-52, 14, -34, 17], [34, 17], [52, 14, 58, -26], [0, -12, -58, -26]); ink(g, tone(c, .55), 7); g.lineCap = 'round'; pen(g, [-58, -26], [0, -12, 58, -26]); g.stroke(); ink(g, 'rgba(255,255,255,.5)', 4); pen(g, [-50, -4], [0, 8, 50, -4]); g.stroke(); g.restore(); }
    function drawFriend(g, f, i) {
-    const cur = f === fr, wet = land.d.wet && !(land.w && abs(f.x - land.w.x) < 330), hop = f.hop > 0 ? abs(sin(f.hop * 12.5)) * 30 : 0, run = f.run ? sin(t * 26) : 0, ho = cur && (mode === 'ready' || (mode === 'pick' && pl.pt > .5)) ? 1 : 0, bob = wet ? sin(t * 1.8 + f.x) * 5 : 0, y = GL + bob - hop - (f.run ? abs(run) * 12 : 0) - (wet ? 6 : 0) + (E.ride ? E.ride(f.x) : 0);
-    if (!wet) shadow(g, f.x, GL + 3, 52 - hop * .4, 12, .32, '#2a3a5a'); api.friend(g, f.kind, { x: f.x, y, s: 1.42, joy: f.joy, arm: ho ? 1 : undefined, step: run, flip: f.run && f.side > 0, t: t + i, lookX: clamp((pl.x - f.x) / 260, -1, 1), lookY: ho ? -.8 : clamp((pl.y - GL + 100) / 240, -1, 1), blink: mod(t + i * .9, 4.1) < .13, tilt: f.run ? -.08 * (f.side || 1) : 0 }); if (wet) tub(g, f.x, GL + 10 + bob, ['#ffb45c', '#7ccf9a', '#ff8fae', '#8aa8f5'][abs(round(f.x)) % 4], 1);
+    const cur = f === fr, wet = land.d.wet ? smooth((abs(f.x - land.d.S) - 330) / 110) : 0, hop = f.hop > 0 ? abs(sin(f.hop * 12.5)) * 30 : 0, run = f.run ? sin(t * 26) : 0, ho = cur && (mode === 'ready' || (mode === 'pick' && pl.pt > .5)) ? 1 : 0, bob = sin(t * 1.8 + f.x * .01) * 5 * wet, y = GL + bob - hop - (f.run ? abs(run) * 12 : 0) - wet * 6 + (E.ride ? E.ride(f.x) : 0);
+    if (wet < .5) shadow(g, f.x, GL + 3, 52 - hop * .4, 12, .32, '#2a3a5a'); api.friend(g, f.kind, { x: f.x, y, s: 1.42, joy: f.joy, arm: ho ? 1 : undefined, step: run, flip: f.run && f.side > 0, t: t + i, lookX: clamp((pl.x - f.x) / 260, -1, 1), lookY: ho ? -.8 : clamp((pl.y - GL + 100) / 240, -1, 1), blink: mod(t + i * .9, 4.1) < .13, tilt: f.run ? -.08 * (f.side || 1) : 0 }); if (wet > .02) tub(g, f.x, GL + 10 + bob, PEN[f.kind][1], wet);
    }
    function drawPoro(g) {
-    const wet = land.d.wet && !(land.w && abs(poro.x - land.w.x) < 330), run = clamp(abs(poro.v) / 260, 0, 1), hop = poro.hop > 0 ? abs(sin(poro.hop * 12.5)) * 26 : 0, bob = wet ? sin(t * 1.9 + 2) * 5 - 6 : 0, y = GL + 14 - hop - abs(sin(poro.step)) * 9 * run + bob + (E.ride ? E.ride(poro.x) : 0), look = calmLook() && poro.joy < .3 && run < .1 && wait > 1.6, s = 1.12, lx = clamp((pl.x - poro.x) / 300, -1, 1), ly = clamp((pl.y - GL + 70) / 300, -1, 1);
-    if (!wet) shadow(g, poro.x, GL + 16, 46, 11, .32, '#2a3a5a'); api.buddy(g, { x: poro.x, y, s, joy: poro.joy, step: sin(poro.step) * run, tilt: run * .1, lookX: look ? .7 : lx, lookY: look ? -.3 : ly, t, blink: mod(t, 3.7) < .13 });
+    const wet = land.d.wet ? smooth((abs(poro.x - land.d.S) - 330) / 110) : 0, run = clamp(abs(poro.v) / 260, 0, 1), hop = poro.hop > 0 ? abs(sin(poro.hop * 12.5)) * 26 : 0, bob = (sin(t * 1.9 + 2) * 5 - 6) * wet, y = GL + 14 - hop - abs(sin(poro.step)) * 9 * run + bob + (E.ride ? E.ride(poro.x) : 0), look = calmLook() && poro.joy < .3 && run < .1 && wait > 1.6, s = 1.12, lx = clamp((pl.x - poro.x) / 300, -1, 1), ly = clamp((pl.y - GL + 70) / 300, -1, 1);
+    if (wet < .5) shadow(g, poro.x, GL + 16, 46, 11, .32, '#2a3a5a'); api.buddy(g, { x: poro.x, y, s, joy: poro.joy, step: sin(poro.step) * run, tilt: run * .1, lookX: look ? .7 : lx, lookY: look ? -.3 : ly, t, blink: mod(t, 3.7) < .13 });
     if (look) { g.save(); g.translate(poro.x + 5, y - 53 * s); g.rotate(-.12 + sin(t * .7) * .05); g.scale(s, s); for (const d of [-1, 1]) { g.fillStyle = lin(g, 0, -9, 0, 9, ['#7d8fc4', '#46548c']); api.rr(g, d * 13 - 9, -9, 19, 18, 6); g.fill(); dot(g, '#cfeaff', d * 13 + 1, 0, 6, 6.4); dot(g, 'rgba(255,255,255,.9)', d * 13 - 1, -2, 2, 2); } g.fillStyle = '#5b6aa6'; g.fillRect(-5, -4, 10, 7); dot(g, '#d58a4d', -24, 6, 8, 7); ell(g, 25, 6, 8, 7); g.restore(); }
-    if (wet) tub(g, poro.x, GL + 20 + bob * .8, '#e4574f', .84);
+    if (wet > .02) tub(g, poro.x, GL + 20 + bob * .8, '#e4574f', .84 * wet);
    }
    const calmLook = () => mode === 'ready';
+   // 旗: 白い布に、動物（丘では土地）の絵
+   const FC = {};
+   function flag(g, x, y, s, k, c, a, buoy) {
+    if (a <= .01) return; const key = k + c, C = FC[key] ||= mk(104, 84, rs, q => {
+     ink(q, tone(c, .1), 9); q.lineJoin = 'round'; pen(q, [8, 10], [40, 6, 92, 16], [84, 44, 92, 72], [42, 62, 8, 72]); q.closePath(); q.stroke(); q.fillStyle = lin(q, 8, 0, 92, 0, ['#ffffff', '#fff3dd', '#ffffff']); q.fill(); q.translate(48, 40); q.scale(20, 20); ink(q, q.fillStyle = c, .3); DOODLE[k](q, '#fff7d8'); });
+    FC.pole ||= mk(60, 176, rs, q => { shadow(q, 30, 166, 24, 6, .28); q.fillStyle = lin(q, 21, 0, 31, 0, ['#f0c795', '#b07a4c']); api.rr(q, 21, 12, 10, 154, 5); q.fill(); dot(q, '#ffd76a', 26, 11, 8, 8); });
+    const w = sin(t * 3.2 + x * .02); g.save(); g.translate(x, y); g.scale(s, s * a); if (buoy) shape(g, lin(g, -22, 0, 22, 0, [tone(c, .3), tone(c, -.2)]), [-24, 0], [0, -34, 24, 0], [0, 14, -24, 0]); g.drawImage(FC.pole.c, -26, -166, 60, 176); g.transform(1 + w * .04, w * .07, 0, 1, 4, -156); g.drawImage(C.c, -8, 0, 104, 84); g.restore();
+   }
+   // 丘には、旅で着いた土地の旗がならぶ
+   const TRIP = [, ['flower', '#f5ac12'], ['heart', '#ff7288'], ['fish', '#3fa6f2'], ['leaf', '#f2793a'], ['swirl', '#8f7df0'], ['sun', '#ff9a34'], ['wave', '#2a9fcb'], ['star', '#6a5cd6']];
+   function homeFlags(g) { const n = min(NL - 1, land.home ? been : NL - 1), x0 = land.home ? 858 : land.d.S + 120; for (let i = 1; i <= n; i++) flag(g, x0 + (i - 1) * 86, 784 + (i % 2) * 10, .86, TRIP[i][0], TRIP[i][1], 1); }
+   function moonSky(g) { const q = land.sun, y = q[1] - cam.y * .1; for (let k = 0; k < 3; k++) { g.fillStyle = alpha('#ffffff', .5 + .4 * sin(t * 1.7 + k * 2.1)); g.beginPath(); for (let i = k; i < 42; i += 3) { const x = -230 + (i * 337.7) % 1830, z = -40 + (i * 191.3) % 480 - cam.y * .1, r = 1.8 + (i * 7 % 5) * .55; g.moveTo(x + r, z); g.arc(x, z, r, 0, TAU); } g.fill(); } }
+   // 月夜のごほうびには、空に光の花がひらく
+   function skyFlowers(dt) {
+    const w = land.w; if (!w.every(.62, dt, 6.5)) return; const x = api.range(260, 1240), y = api.range(120, 380), c = api.pick(['#ffd76a', '#ff9dc0', '#8fd8ff', '#b8f0a0', '#d0b4ff']); sfx.note('musicbox', 4 + floor(w.t * 1.6) % 6, { vol: .07 });
+    ms.add({ x, y, r: 60, kind: 'glow', color: c, life: .8 }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, v = [270, 190, 230, 190][i % 4]; ms.add({ x, y, vx: cos(a) * v, vy: sin(a) * v, g: 70, r: i % 4 ? 6 : 12, kind: i % 4 ? 'dot' : 'star', color: i % 2 ? '#fff6d0' : c, life: 1.6, drag: 1.7, spin: 2, rot: a }); }
+   }
    function gate(g, x, dir) { // 雲の門（つぎの土地への入り口）
     const [a, b] = E.span(420); if (x < a - 900 || x > b + 500) return; const c = land.cl; for (let i = 0; i < 9; i++) { const y = 230 + i * 92, k = (i * 7) % 3; E.put(g, c[i % 2], x + dir * (220 + k * 70) + sin(t * .5 + i) * 14, y + 70, 1.15 + k * .16, 0); }
    }
@@ -697,23 +742,24 @@
 
    function draw(g, view) {
     E.view = view; const d = land.d, w = land.w, cx = cam.x, X = view.x, Y = view.y, VW = view.w, VH = view.h;
-    g.fillStyle = lin(g, 0, Y - cam.y * .1, 0, 880, d.sky); g.fillRect(X, Y, VW, VH); if (d.sun) { const [x, y, c, a] = d.sun; glow(g, x, y - cam.y * .1, 420, c, .6 * a, false); glow(g, x, y - cam.y * .1, 150, '#ffffff', .95 * a, false); } if (d.sky2b) d.sky2b(g); if (w && d.show && d.show.sky) d.show.sky(g, w);
+    g.fillStyle = lin(g, 0, Y - cam.y * .1, 0, 880, land.sky); g.fillRect(X, Y, VW, VH); if (land.moon) moonSky(g); if (land.sun) { const [x, y, c, a] = land.sun; glow(g, x, y - cam.y * .1, 420, c, .6 * a, false); glow(g, x, y - cam.y * .1, 150, '#ffffff', .95 * a, false); if (land.moon) { const z = y - cam.y * .1; dot(g, lin(g, x, z - 60, x, z + 60, ['#fffbe6', '#ffe9ae']), x, z, 58, 58); dot(g, 'rgba(230,190,120,.35)', x - 20, z - 16, 12, 11); ell(g, x + 22, z + 14, 9, 8); ell(g, x - 6, z + 28, 7, 6); } } if (d.sky2b) d.sky2b(g); if (w && d.show && d.show.sky) d.show.sky(g, w);
     if (land.cl[1] && !d.noCl) for (let i = 0; i < 6; i++) { const s = land.cl[i % 2], q = .26 + ((i * 5 + land.n * 3) % 4) * .12, x = mod(i * 420 + land.n * 290 + t * (5 + q * 9) - cx * (.03 + q * .09), 2520) - 560; if (x > X - 400 && x < X + VW + 400) { g.globalAlpha = .55 + q * .5; E.put(g, s, x, 150 + ((i * 137 + land.n * 71) % 230) - cam.y * .16, q, 0); } } g.globalAlpha = 1;
     if (d.sky2) d.sky2(g, w); strip(g, land.far, cx * .1, .3, view);
     for (let i = 0; i < 5; i++) { const x = mod(t * 46 + i * 34 - cx * .16 + 900, 2700) - 500, y = 330 + (i % 3) * 22 + i * 9 + sin(t * .7 + i) * 9, f = sin(t * 6 + i * 1.2) * 7; if (d.noBirds) break; ink(g, 'rgba(255,255,255,.9)', 3.4); g.lineCap = 'round'; pen(g, [x - 15, y - f], [x - 5, y - 5, x, y], [x + 5, y - 5, x + 15, y - f]); g.stroke(); }
     if (d.farDyn) d.farDyn(g, w);
-    const R = w && d.show && d.show.reveal ? w.t * d.show.reveal : 0; if (!(R > 1900 && land.mid2)) strip(g, land.mid, cx * .4, .6, view, d.midFill); if (R > 0 && land.mid2) { g.save(); if (R <= 1900) { g.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, q = R * (1 + sin(a * 9 + w.t * 3) * .03); g.lineTo(sx(w.x) + cos(a) * q, 850 + sin(a) * q * .8); } g.clip(); } strip(g, land.mid2, cx * .4, .6, view, d.midFill2 || d.midFill); g.restore(); }
+    const R = w && d.show && d.show.reveal ? w.t * d.show.reveal : 0; if (!(R > 1900 && land.mid2)) strip(g, land.mid, cx * .4, .6, view, land.fill[0]); if (R > 0 && land.mid2) { g.save(); if (R <= 1900) { g.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, q = R * (1 + sin(a * 9 + w.t * 3) * .03); g.lineTo(sx(w.x) + cos(a) * q, 850 + sin(a) * q * .8); } g.clip(); } strip(g, land.mid2, cx * .4, .6, view, land.fill[1]); g.restore(); }
     if (d.midDyn) d.midDyn(g, w); if (w && d.show && d.show.mid) d.show.mid(g, w);
-    strip(g, land.near, cx, 1, view, d.nearFill);
+    strip(g, land.near, cx, 1, view, land.fill[2]);
     g.save(); worldT(g); const [a0, a1] = E.span(180);
     for (const p of land.props) if (p.x > a0 && p.x < a1 && land.spr[p.s]) { g.save(); if (p.fl < 0) { g.translate(p.x * 2, 0); g.scale(-1, 1); } if (p.dy) g.translate(0, p.dy); if (p.sq) { g.translate(p.x, p.y); g.scale(1 - p.sq * .5, 1 + p.sq); g.translate(-p.x, -p.y); } E.put(g, land.spr[w && land.spr[p.s + '2'] && w.t * 760 > abs(p.x - w.x) + 90 ? p.s + '2' : p.s], p.x, p.y, p.sc, p.a * .16 + sin(t * 1.2 + p.ph) * .008); g.restore(); }
+    if (!land.i) homeFlags(g); for (const f of land.fl) if (f.x > a0 && f.x < a1) { const q = PEN[f.kind], wet = d.wet && abs(f.x - d.S) > 420, y = 806 + (E.ride ? E.ride(f.x) : 0) + (wet ? 34 + sin(t * 1.8 + f.x) * 5 : 0); if (wet) dot(g, 'rgba(255,255,255,.5)', f.x, y + 4, 40, 9); flag(g, f.x, y, .92, q[0], q[1], easeBack(clamp(f.t / .5, 0, 1)), wet); }
     if (d.back) d.back(g, w); if (w && d.show && d.show.back) d.show.back(g, w); for (const m of land.marks) if (m.x > a0 && m.x < a1 && m.y < GL + 10) mark(g, m);
-    land.old.forEach((f, i) => { if (f.x > a0 && f.x < a1) drawFriend(g, f, i); }); if (fr) drawFriend(g, fr, 3); drawPoro(g);
+    drawPoro(g); land.old.forEach((f, i) => { if (f.x > a0 && f.x < a1) drawFriend(g, f, i); }); if (fr) drawFriend(g, fr, 3);
     for (const m of land.marks) if (m.x > a0 && m.x < a1 && m.y >= GL + 10) mark(g, m);
     const h = clamp((GL - pl.y) / 700, 0, 1); shadow(g, pl.x, GL + 6, 92 - h * 46, 15 - h * 6, .34 - h * .2, '#2a3a5a');
     for (const q of land.rings) if (q.x > a0 && q.x < a1) ringHalf(g, q, false); trail(g); comps(g);
     if (mode === 'ready' || mode === 'held') glow(g, pl.x, pl.y, 190, '#fffbe2', .5 + sin(t * 2.6) * .12, false); const sq = pl.pop.v * .22; g.save(); g.translate(pl.x, pl.y); g.scale(1 + sq, 1 - sq * .5); plane(g, api, { s: pl.s, th: pl.th, ph: pl.ph, ps: pl.ps, flex: pl.flex.v, draws: pl.draws }); g.restore();
-    for (const q of land.rings) if (q.x > a0 && q.x < a1) ringHalf(g, q, true); if (d.front) d.front(g, w); if (w && d.show && d.show.front) d.show.front(g, w); mw.draw(g); gate(g, land.L, 1); if (land.n) gate(g, -60, -1); g.restore();
+    for (const q of land.rings) if (q.x > a0 && q.x < a1) ringHalf(g, q, true); if (d.front) d.front(g, w); if (w && d.show && d.show.front) d.show.front(g, w); mw.draw(g); gate(g, land.L, 1); if (land.n && !land.home) gate(g, -60, -1); g.restore();
     const F = d.fg; if (F) { const z = cam.z, par = F.par; g.save(); g.translate(683, GL); g.scale(z, z); g.translate(-683, -GL - cam.y * 1.1); const x0 = (X - 683) / z + 683 - 140, x1 = (X + VW - 683) / z + 683 + 140, o = cx * par; for (let i = floor((x0 + o) / F.gap); i * F.gap - o < x1; i++) { const q = sin(i * 91.7) * .5 + .5, s = land.spr[F.s[mod(i, F.s.length)]]; if (s) E.put(g, s, i * F.gap - o + q * F.gap * .5, F.y + q * 22, .95 + q * .35, sin(t * 1.3 + i * 1.1) * .07 + (E.air ? .12 : 0)); } g.restore(); }
     g.strokeStyle = '#ffffff'; g.lineCap = 'round'; for (const q of winds) { g.globalAlpha = windA * .5; g.lineWidth = 2.4 * q.z * .8; pen(g, [q.x, q.y], [q.x + q.l * .3, q.y - 14, q.x + q.l * .7, q.y + 14, q.x + q.l * (1 + windA), q.y - 4]); g.stroke(); } g.globalAlpha = 1; ms.draw(g);
     if (veil > .005) { g.fillStyle = alpha(tone(d.cloud[0], .5), min(1, veil * 1.15)); g.fillRect(X, Y, VW, VH); if (land.cl[1]) for (let i = 0; i < 5; i++) { g.globalAlpha = min(1, veil * 1.3); const x = mod(i * 470 - cx * 1.5, 2500) - 500; E.put(g, land.cl[i % 2], x, 330 + (i * 263 % 760), 1.35, 0); } g.globalAlpha = 1; g.save(); worldT(g); g.globalAlpha = veil; trail(g); plane(g, api, { x: pl.x, y: pl.y, s: pl.s, th: pl.th, ph: pl.ph, flex: pl.flex.v, draws: pl.draws }); g.restore(); }
@@ -728,12 +774,12 @@
     },
     move(p) {
      if (mode === 'held') { hand.x = wx(p.x); hand.y = wy(clamp(p.y, 40, 980)); hand.far = max(hand.far, hypot(p.x - p.sx, p.y - p.sy)); return; }
-     if (mode === 'ready') { const x = sx(pl.x), y = sy(pl.y), ax = p.x - p.px, ay = p.y - p.py, L = ax * ax + ay * ay, u = L ? clamp(((x - p.px) * ax + (y - p.py) * ay) / L, 0, 1) : 0; if (hypot(p.px + ax * u - x, p.py + ay * u - y) < 95) { grab(p); hand.sx = p.x; return; } }
+     if (mode === 'ready') { const x = sx(pl.x), y = sy(pl.y), ax = p.x - p.px, ay = p.y - p.py, L = ax * ax + ay * ay, u = L ? clamp(((x - p.px) * ax + (y - p.py) * ay) / L, 0, 1) : 0; if (hypot(p.px + ax * u - x, p.py + ay * u - y) < 95 || (fr && abs(p.x - sx(fr.x)) < 80 && p.y > y && p.y < GL + 20 && L > 16)) { grab(p); hand.sx = p.x; return; } }
      if (t - lastFx > .06) { lastFx = t; mw.add({ x: wx(p.x), y: wy(p.y), vy: -20, r: 9, kind: 'spark', color: '#ffffff', life: .5 }); if (p.y > 740) bumpProps(wx(p.x), .5, 140); }
     },
     up(p) { if (mode !== 'held') return; if (p.cancelled) { mode = 'ready'; if (!fr) { callFriend(); fr.x = pl.x; } return; } launch(p); },
     hint() { if (mode !== 'ready') return null; const x = round(sx(pl.x)), y = round(sy(pl.y)); return { path: [[x, y], [x - 40, y + 14], [x + 170, y - 40], [x + 420, y - 150]], ms: 620 }; },
-    state() { return { land: land.n % NL, visited, mode, throws, rings: ringsN, draws: pl.draws.length, x: round(pl.x), alt: round(GL - pl.y), th: +pl.th.toFixed(2), marks: land.marks.length, wind: round(winds[0].x), t: +t.toFixed(1) }; },
+    state() { return { land: land.i, flags: land.fl.length, visited, mode, throws, rings: ringsN, draws: pl.draws.length, x: round(pl.x), alt: round(GL - pl.y), th: +pl.th.toFixed(2), marks: land.marks.length, wind: round(winds[0].x), t: +t.toFixed(1) }; },
     dispose() { flyS.stop(); },
    };
   },
