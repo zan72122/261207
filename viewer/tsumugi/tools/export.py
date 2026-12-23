@@ -5,7 +5,7 @@
 元の build.sh を先に実行して opus56-methodtest/free/cache/ を作っておくこと。"""
 import os, sys, json, pickle, subprocess, math
 import numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); VIEW = os.path.dirname(HERE); SRC = os.path.abspath(os.path.join(VIEW, '../../opus56-methodtest/free')); WORK = os.path.join(VIEW, 'work')
+HERE = os.path.dirname(os.path.abspath(__file__)); VIEW = os.path.dirname(HERE); SRC = os.path.abspath(os.path.join(VIEW, '../../opus56-methodtest/free')); WORK = os.path.join(VIEW, 'work'); DIST = os.environ.get('DIST', VIEW)
 sys.path.insert(0, os.path.join(SRC, 'forge')); os.makedirs(WORK, exist_ok=True)
 import meshoptimizer as mo
 from scipy.spatial import cKDTree
@@ -123,7 +123,7 @@ def curve_part(o, m, full):
         if n == 'hair':   # 細かな縮れは間引くと折れ線になるので、先に均す
             from scipy.ndimage import gaussian_filter1d
             sg = 1.0 if br else 4.0; a0, a1 = S[0].copy(), S[-1].copy(); S = S.copy(); S[:, :3] = gaussian_filter1d(S[:, :3], sg, axis=0, mode='nearest'); S[0] = a0
-        R = resample(S, k); R[:, 3] *= rm * (.7 if br else 1)
+        R = resample(S, k); R[:, 3] *= rm * (1.7 if br else 1)
         if n == 'vellus' or (k == 2 and len(S) > 2): R = np.stack([S[0], S[-1]]); R = R.copy(); R[:, 3] = S[:, 3].max() * rm * .85
         out.append(R); lens.append(len(R))
     A = np.concatenate(out); return dict(CP=A[:, :4], off=np.concatenate([[0], np.cumsum(lens)]), col=A[:, 4:7])
@@ -175,6 +175,10 @@ def gather(full):
             if 'xf' in o: CP = CP.copy(); CP[:, :3] = xf(o['xf'][0], CP[:, :3])
             parts.append(dict(name=n, src=n, mat=mat, kind=3, sph=dict(P=CP[:, :3], r=CP[:, 3], C=col)))
     if not full: parts += sheet_parts(mats)
+    seen = {}   # 左右の目・二羽の白鳥などは同じ名になるので番号で区別する
+    for p in parts:
+        k = seen.get(p['name'], 0); seen[p['name']] = k + 1
+        if k: p['name'] += f'.{k}'
     return parts, mats
 
 # ---------- 糸の法線（刺繍は下地の布の向きを使う） ----------
@@ -288,7 +292,7 @@ def add_part(g, p, mats, E, full):
         arrays = [P, N, C] + ([q['A']] if q['A'] is not None else []) + ([q['T']] if q['T'] is not None else []) + ([] if inst else [E])
         J, arrays = reorder(I, len(P), arrays); it = iter(arrays); P, N, C = next(it), next(it), next(it)
         A = next(it) if q['A'] is not None else None; T = next(it) if q['T'] is not None else None; Ev = None if inst else next(it)
-        att = dict(NORMAL=g.attr(i8n(N), True) if True else None, COLOR_0=g.attr(u16c(C), True))
+        att = dict(NORMAL=g.attr(i8n(N)[:, :3], True), COLOR_0=g.attr(u16c(C), True))
         if inst:
             att['POSITION'] = g.attr(P.astype(np.float32), minmax=True)
         else:
@@ -320,7 +324,9 @@ def add_part(g, p, mats, E, full):
             g.mesh(name, att, g.line_index(I, len(X)), mi, node=node, mode=1, extras=dict(strands=int(len(off) - 1), onCloth=int(name in ON_CLOTH)))
     else:
         s = p['sph']; big = np.median(s['r']) > .003; V, F = icosphere(2 if len(s['r']) == 1 else 1 if (big or full) else 0)
-        att = dict(POSITION=g.attr(V, minmax=True), NORMAL=g.attr(i8n(V), True))
+        if not full and name == 'dr_semf_k': V, F = octahedron()          # 裾の極小の真珠と
+        if not full and name == 'chand_beads': V, F = icosphere(0)       # 遠い飾り玉は粗く（全体を200万以下に）
+        att = dict(POSITION=g.attr(V, minmax=True), NORMAL=g.attr(i8n(V / np.linalg.norm(V, axis=1, keepdims=True))[:, :3], True))
         ia = dict(TRANSLATION=g.attr(s['P'].astype(np.float32), target=None), SCALE=g.attr(np.repeat(s['r'][:, None], 3, 1).astype(np.float32), target=None), _COLOR_0=g.attr(s['C'].astype(np.float32), target=None), _IIRR=g.attr(E.astype(np.float32), target=None))
         g.mesh(name, att, g.index(F, len(V)), mi, inst=ia)
 
@@ -350,13 +356,17 @@ def write():
             for t in range(2):
                 first = np.zeros(n, bool); last = np.zeros(n, bool); first[off[:-1]] = True; last[off[1:] - 1] = True; a = np.arange(n)
                 E[:] = (E * 2 + E[np.where(first, a, a - 1)] + E[np.where(last, a, a + 1)]) / 4
+    # 髪の下の頭皮：削減版は本数が少なく透けるので、毛根の周りは髪の色と光に寄せる
+    hp = next(p for p in parts if p['name'] == 'hair'); o, n = hp['bake']; roots = hp['curve']['off'][:-1]; rt = cKDTree(hp['curve']['CP'][roots, :3])
+    bp = next(p for p in parts if p['name'] == 'body_d'); q = bp['part']; bo, bn = bp['bake']; d, j = rt.query(q['P']); cnt = rt.query_ball_point(q['P'], .009, return_length=True, workers=-1); w = (.8 * (1 - ss(.004, .009, d)) * ss(.35, 1.0, cnt / np.median(cnt[d < .003])))[:, None]
+    q['C'] = q['C'] * (1 - w) + np.array([.70, .52, .29]) * w; irr[bo:bo + bn, :3] = irr[bo:bo + bn, :3] * (1 - w) + np.maximum(irr[bo:bo + bn, :3], irr[o:o + n, :3][roots][j] * .9 + .1) * w
     envf = np.fromfile(os.path.join(WORK, 'env.f32'), np.float32).reshape(6, -1, 3)
     # 環境（反射用）は sqrt 符号化の PNG で同梱
     from PIL import Image
-    n = int(envf.shape[1] ** .5); Image.fromarray((np.sqrt(np.clip(envf.reshape(6 * n, n, 3) / EMAX, 0, 1)) * 255 + .5).astype(np.uint8)).save(os.path.join(VIEW, 'env.png'))
+    n = int(envf.shape[1] ** .5); Image.fromarray((np.sqrt(np.clip(envf.reshape(6 * n, n, 3) / EMAX, 0, 1)) * 255 + .5).astype(np.uint8)).save(os.path.join(DIST, 'env.png'))
     g = GLB()
     for p in parts: o, n = p['bake']; add_part(g, p, mats, irr[o:o + n].copy(), False)
-    g.write(os.path.join(VIEW, 'model.glb'), extras()); print('model.glb', os.path.getsize(os.path.join(VIEW, 'model.glb')) / 1e6, 'MB')
+    g.write(os.path.join(DIST, 'model.glb'), extras()); print('model.glb', os.path.getsize(os.path.join(DIST, 'model.glb')) / 1e6, 'MB')
     if "--no-full" not in sys.argv: write_full(parts, irr, mats)
 
 def write_full(red, irr, mats):
@@ -370,7 +380,7 @@ def write_full(red, irr, mats):
     def flush():
         nonlocal cur, size
         if not cur.j['nodes']: return
-        f = f'model_full_{len(files) + 1}.glb'; cur.write(os.path.join(VIEW, f), extras()); files.append(f); print(f, os.path.getsize(os.path.join(VIEW, f)) / 1e6, 'MB', flush=True); cur = GLB(); size = 0
+        f = f'model_full_{len(files) + 1}.glb'; cur.write(os.path.join(DIST, f), extras()); files.append(f); print(f, os.path.getsize(os.path.join(DIST, f)) / 1e6, 'MB', flush=True); cur = GLB(); size = 0
     for p in full:
         name = p['name']; r = by.get(name)
         if p['kind'] == 0:
@@ -385,9 +395,9 @@ def write_full(red, irr, mats):
         # 大きすぎる部品は分割して 1 ファイル 80MB 前後に保つ
         for q, Eq in split(p, np.asarray(E)):
             add_part(cur, q, mats, Eq.copy(), True)
-            if len(cur.bin) > 70e6: flush()
+            if len(cur.bin) > 60e6: flush()
     flush()
-    json.dump(dict(full=files), open(os.path.join(VIEW, 'manifest.json'), 'w'))
+    json.dump(dict(full=files), open(os.path.join(DIST, 'manifest.json'), 'w'))
 
 def split(p, E, maxv=2_000_000):
     if p['kind'] == 0 and not p.get('inst') and len(p['part']['P']) > maxv:

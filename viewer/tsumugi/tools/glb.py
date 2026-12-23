@@ -48,7 +48,7 @@ class GLB:
         while len(s.bin) % 4: s.bin.append(0)
         if extras: s.j['scenes'][0]['extras'] = extras
         s.j['buffers'] = [dict(byteLength=len(s.bin)), dict(byteLength=max(s.fb, 4), extensions=dict(EXT_meshopt_compression=dict(fallback=True)))]
-        s.j['extensionsUsed'] = sorted(s.ext); s.j['extensionsRequired'] = sorted(s.req)
+        s.ext.add('KHR_mesh_quantization'); s.req.add('KHR_mesh_quantization'); s.j['extensionsUsed'] = sorted(s.ext); s.j['extensionsRequired'] = sorted(s.req)
         js = json.dumps(s.j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
         with open(path, 'wb') as f:
             f.write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(s.bin))); f.write(struct.pack('<II', len(js), 0x4E4F534A)); f.write(js); f.write(struct.pack('<II', len(s.bin), 0x004E4942)); f.write(s.bin)
