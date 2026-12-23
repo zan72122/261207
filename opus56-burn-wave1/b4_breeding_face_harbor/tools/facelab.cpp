@@ -28,11 +28,11 @@ int main(int argc,char**argv){std::string gf="",out="wip/lab",one="";int w=204,h
   Human base=baseHuman();base.rig();const float Y0=0;{Human&H=base;H.world=xfT({0,.83f+Y0,0})*xfS(.1f);H.skin();}
   {Princess*b=new Princess;b->H=base;setPrincess(b);gFace=FaceProc();} // hair levels are grown on the average head
   if(!bald)for(int k=0;k<7;k++)labHair(k);printf("lab ready %.1fs, %zu genomes\n",el(),G.size());fflush(stdout);
-  vec3 eyeB=base.world.pt((base.jc("joint-l-eye")+base.jc("joint-r-eye"))*.5f);float SEP=.245f;vec3 mid=eyeB+vec3(single?0:SEP*.5f,-.004f,0);mid.z=0;Camera cm;cm.at=mid;cm.pos=mid+vec3(0,.12f,3.f);cm.w=single?w:2*w;cm.h=h;cm.fov=2*std::atan(.157f/3.f)*180/PI;cm.exposure=ex;if(nearCam){cm.pos=mid+vec3(0,.10f,1.72f);cm.fov=2*std::atan(.140f/1.72f)*180/PI;W.S.sun.E=lightcol(.085f,64,2.02f);}
+  vec3 eyeB=base.world.pt((base.jc("joint-l-eye")+base.jc("joint-r-eye"))*.5f);float SEP=.245f;vec3 mid=eyeB+vec3(single?0:SEP*.5f+(nearCam?.012f:0.f),-.004f,0);mid.z=0;Camera cm;cm.at=mid;cm.pos=mid+vec3(0,.12f,3.f);cm.w=single?w:2*w;cm.h=h;cm.fov=2*std::atan(.157f/3.f)*180/PI;cm.exposure=ex;if(nearCam){cm.pos=mid+vec3(0,.10f,1.72f);cm.fov=2*std::atan(.140f/1.72f)*180/PI;W.S.sun.E=lightcol(.085f,64,2.02f);}
   for(auto&g:G){double a=el();Princess P;P.H=base;gFace=FaceProc();{Human&H=P.H;Human b2=baseHuman();H.P=b2.P;H.loc.clear();H.glob.clear();applyFace(H,g);H.rig();H.skin();}setPrincess(&P);
     vec3 fc=vec3(0,0,3.f);placeEyes(P,vec3(0,eyeB.y+.06f,3.f));Scene S=W.S;size_t g0=S.geos.size(),i0=S.insts.size();HW hw(S);buildSkin(hw,4.2f);buildEyes(hw);buildLashes(hw);
     if(!bald){int k=(int)std::round((clampf(gFace.hairline,-1,1)+1)*3);Curves c=labHair(k);Warp wp=warpOf(base,P.H);const Xf&X=P.H.world;for(auto&p:c.P){vec3 q=(p.xyz()-vec3(0,.83f+Y0,0))*10.f;q+=wp.at(q);p=vec4(X.pt(q),p.w);}S.add(c,hairMat(hw));}
     {vec3 nk=P.H.world.pt(P.H.jpos("neck01"));Mesh c=gridMesh(72,20,[&](float u,float v){float t=2*PI*u,q=2*PI*v;vec3 n(std::sin(t),0,std::cos(t));return nk+vec3(0,-.020f-.018f*std::cos(t),.004f)+n*(vec3(.092f,0,.084f)*vec3(1,1,1)).x+n*(.034f*std::cos(q))+vec3(0,.030f*std::sin(q),0);},true);c.normals();S.add(c,1);}
-    if(!single){Xf R=xfT({SEP,0,0})*xfT(vec3(0,0,-.02f))*xfR({0,1,0},yaw*PI/180);cloneMoved(S,g0,i0,R);}
+    if(!single){Xf R=xfT({nearCam?SEP-.030f:SEP,0,0})*xfT(vec3(0,0,-.02f))*xfR({0,1,0},yaw*PI/180);cloneMoved(S,g0,i0,R);}
     RenderOpts o;o.spp=spp;o.out=out+"/"+g.id;o.bloom=0;o.clamp=6;o.maxDepth=14;renderScene(S,cm,o);if(system(("rm -f "+o.out+"*.raw").c_str())){}printf("FACE %s %.2fs\n",g.id.c_str(),el()-a);fflush(stdout);(void)fc;}
   printf("all %.1fs\n",el());fflush(stdout);_exit(0);}

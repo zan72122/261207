@@ -78,7 +78,7 @@ def nxt(a):
     g=a.g;P=loadG(g);R=ranks(g);r=random.Random(1000+g*17+a.seed);top=[k for k,_ in R[:a.pool]]
     for q in a.add.split(','):   # veterans of earlier generations called back into the pool
         if q and q not in top:top.append(q);P[q]=loadG(int(q[1:3]))[q] if q in loadG(int(q[1:3])) else P[q]
-    a.pool=len(top);wt=[(a.pool-i)/a.pool for i in range(len(top))]
+    n0=min(a.pool,len(R));a.pool=len(top);wt=[(n0-i)/n0 if i<n0 else .6 for i in range(len(top))]   # veterans weigh .6
     Q={};par={}
     for i in range(a.elite):Q[top[i]]=P[top[i]];par[top[i]]=['elite']
     groups=sorted(set(d['grp'] for d in DEF));k=0

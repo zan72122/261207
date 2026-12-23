@@ -116,14 +116,15 @@ farm 390 -505 1.0 2
 track 2.6 171 -372  186 -384  200 -402  204 -420  196 -446  190 -474  206 -496  214 -516
 track 2.4 200 -402  228 -418  262 -430  300 -442  340 -458  372 -482  388 -512
 track 2.2 340 -458  380 -430  416 -408  452 -430  476 -470
-track 1.8 243.5 -252  250 -244  256 -234  262 -226  266 -218       # ridge path to the beacon
-track 1.8 384 -188  366 -192  352 -204  346 -224  352 -250
+trail 1.4 243.5 -252  250 -244  256 -234  262 -226  266 -218       # ridge path to the beacon (draped over the rock)
 cove 379 -190  -1.75                  # jetty head / cabins of the back bay
 cabin 368 -200 1.6
 cabin 362 -186 1.9
 cabin 371 -174 1.5
 cabin 355 -214 1.7
-beacon 268 -215.5                     # signal fire on the ridge with watch hut
+beacon 263 -228 0                     # signal fire on the ridge (third number: search radius for a level spot)
+clearing 263 -228 6.8                 # no cliff trees or boulders here: beacon, watch hut
+clearing 257 -234 5.2
 daymark 236 -86
 islet 468 -150 24 15 1                # x z radius height light(1)
 islet 441 -96 13 7 0
@@ -135,3 +136,4 @@ skiff 432 -160 .4
 skiff 418 -128 2.1
 skiff 402 -196 -.9
 skiff 452 -238 1.2
+steps 373.5 -190.6  361.8 -193.2             # stone flight: jetty -> cabin ledge
