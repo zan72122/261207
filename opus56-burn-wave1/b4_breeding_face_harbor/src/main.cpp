@@ -9,14 +9,24 @@
 #include <sstream>
 #include <tbb/global_control.h>
 #include <malloc.h>
+#include <filesystem>
+#include <unistd.h>
+extern bool gKeepRenderer;
+// --serve DIR: keep the assembled scene and render every DIR/NAME.job ("px py pz ax ay az fov w h spp") to DIR/NAME.png; DIR/stop ends it.
+static void serve(Scene&S,Camera cm,RenderOpts o,const std::string&dir){namespace fs=std::filesystem;gKeepRenderer=true;fs::create_directories(dir);printf("serving %s\n",dir.c_str());fflush(stdout);
+  while(!fs::exists(dir+"/stop")){fs::path best;fs::file_time_type bt{};for(auto&e:fs::directory_iterator(dir))if(e.path().extension()==".job"){auto t=e.last_write_time();if(best.empty()||t<bt){best=e.path();bt=t;}}
+    if(best.empty()){usleep(250000);continue;}
+    std::ifstream f(best);float v[10]={0,0,0,0,0,0,30,1280,720,12};int n=0;while(n<10&&f>>v[n])n++;f.close();std::string base=(best.parent_path()/best.stem()).string();
+    if(n>=7){cm.pos={v[0],v[1],v[2]};cm.at={v[3],v[4],v[5]};cm.fov=v[6];cm.w=std::min(1920.f,v[7]);cm.h=std::min(1200.f,v[8]);o.scale=1;o.spp=std::min(48.f,v[9]);o.out=base+".tmp";renderScene(S,cm,o);for(auto x:{".raw",".alb.raw",".nrm.raw"})fs::remove(base+".tmp"+x);fs::rename(base+".tmp.png",base+".png");}
+    fs::rename(best,base+".done");fflush(stdout);}}
 static std::vector<ViewDef> views(){return {
 #include "views.inc"
 };}
 int main(int argc,char**argv){
-  RenderOpts o;o.spp=16;o.scale=.4f;o.bloom=.05f;o.clamp=8;std::string shot="full",zones="auto",cam="";bool hero=true,terrain=true,list=false;int threads=0;float ex=-1,sunMul=1,skyMul=1;std::string post="";World W;gCache="cache";gData="data";bool aerial=false;std::vector<float> C;float ap=0,fd=0;std::string heroOnly="";
+  RenderOpts o;o.spp=16;o.scale=.4f;o.bloom=.05f;o.clamp=8;std::string shot="full",zones="auto",cam="";bool hero=true,terrain=true,list=false;int threads=0;float ex=-1,sunMul=1,skyMul=1;std::string post="";World W;gCache="cache";gData="data";bool aerial=false;std::vector<float> C;float ap=0,fd=0;std::string heroOnly="",serveDir="";
   for(int i=1;i<argc;i++){std::string a=argv[i];auto nx=[&]{return std::string(argv[++i]);};auto nf=[&]{return (float)atof(argv[++i]);};
     if(a=="--shot")shot=nx();else if(a=="--zones")zones=nx();else if(a=="--spp")o.spp=nf();else if(a=="--scale")o.scale=nf();else if(a=="--out")o.out=nx();else if(a=="--no-hero")hero=false;else if(a=="--no-terrain")terrain=false;else if(a=="--time")o.timeLimit=nf();else if(a=="--threads")threads=nf();else if(a=="--ex")ex=nf();else if(a=="--cam"){for(int k=0;k<9;k++)C.push_back(nf());}/*px py pz ax ay az fov w h*/
-    else if(a=="--crop"){o.cx0=nf();o.cy0=nf();o.cx1=nf();o.cy1=nf();}else if(a=="--adapt")o.adaptive=nf();else if(a=="--cache")gCache=nx();else if(a=="--detail")gDetail=nf();else if(a=="--sun")sunMul=nf();else if(a=="--sky")skyMul=nf();else if(a=="--aerial")aerial=true;else if(a=="--dof"){ap=nf();fd=nf();}else if(a=="--no-lamps")W.lampsOn=false;else if(a=="--no-denoise")o.denoise=false;else if(a=="--clamp")o.clamp=nf();else if(a=="--post"){post=nx();}else if(a=="--bloom")o.bloom=nf();else if(a=="--list")list=true;else if(a=="--hero")heroOnly=nx();else{printf("unknown option %s\n",a.c_str());return 1;}}
+    else if(a=="--crop"){o.cx0=nf();o.cy0=nf();o.cx1=nf();o.cy1=nf();}else if(a=="--adapt")o.adaptive=nf();else if(a=="--cache")gCache=nx();else if(a=="--detail")gDetail=nf();else if(a=="--sun")sunMul=nf();else if(a=="--sky")skyMul=nf();else if(a=="--aerial")aerial=true;else if(a=="--dof"){ap=nf();fd=nf();}else if(a=="--no-lamps")W.lampsOn=false;else if(a=="--no-denoise")o.denoise=false;else if(a=="--clamp")o.clamp=nf();else if(a=="--post"){post=nx();}else if(a=="--bloom")o.bloom=nf();else if(a=="--list")list=true;else if(a=="--serve")serveDir=nx();else if(a=="--hero")heroOnly=nx();else{printf("unknown option %s\n",a.c_str());return 1;}}
   std::unique_ptr<tbb::global_control> gc;if(threads>0)gc=std::make_unique<tbb::global_control>(tbb::global_control::max_allowed_parallelism,threads);
   mallopt(M_MMAP_THRESHOLD,1<<20);if(system(("mkdir -p "+gCache).c_str())){}
   Camera cm;bool found=false;for(auto&v:views()){if(list)printf("%s\n",v.name);if(shot==v.name){cm.pos=v.pos;cm.at=v.at;cm.fov=v.fov;cm.w=v.w;cm.h=v.h;cm.exposure=v.exposure;if(!v.hero)hero=false;found=true;}}if(list)return 0;
@@ -30,4 +40,4 @@ int main(int argc,char**argv){
   for(int z:zl){if(z<=0)continue;std::string fn="./build/z"+std::to_string(z)+".so";void*h=dlopen(fn.c_str(),RTLD_NOW|RTLD_LOCAL);if(!h){if(zones!="auto"||access(fn.c_str(),F_OK)==0)printf("zone %d not loaded: %s\n",z,dlerror());continue;}auto f=(ZoneFn)dlsym(h,"zone_build");if(!f){printf("zone %d: no zone_build\n",z);continue;}W.curZone=z;double a=el();f(W);auto&s=W.stat[z];printf("zone %d built %.1fs  unique tris %.2fM  instances %zu  lamps %zu  prototypes %zu\n",z,el()-a,s[0]*1e-6,s[1],s[2],s[3]);W.curZone=0;}
   if(hero||heroOnly.size())buildHero(W,heroOnly);
   if(aerial){auto es=W.S.envSmooth;W.S.aerial.beta=1.f/5200;W.S.aerial.H=1100;W.S.aerial.start=90;W.S.aerial.skyDist=0;W.S.aerial.tint=vec3(.80f,1.f,1.28f);W.S.aerial.col=[es](vec3 d){vec3 q=normalize(vec3(d.x,std::max(.035f,d.y*.35f+.03f),d.z));return es(q)*.92f;};}
-  printf("scene %.1fs\n",el());renderScene(W.S,cm,o);printf("total %.1fs\n",el());fflush(stdout);_exit(0);}
+  printf("scene %.1fs\n",el());if(serveDir.size()){serve(W.S,cm,o,serveDir);_exit(0);}renderScene(W.S,cm,o);printf("total %.1fs\n",el());fflush(stdout);_exit(0);}

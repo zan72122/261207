@@ -116,7 +116,7 @@ farm 390 -505 1.0 2
 track 2.6 171 -372  186 -384  200 -402  204 -420  196 -446  190 -474  206 -496  214 -516
 track 2.4 200 -402  228 -418  262 -430  300 -442  340 -458  372 -482  388 -512
 track 2.2 340 -458  380 -430  416 -408  452 -430  476 -470
-trail 1.4 243.5 -252  250 -244  256 -234  262 -226  266 -218       # ridge path to the beacon (draped over the rock)
+trail 1.4 243.5 -252  249 -246  252.5 -240  253 -236       # ridge path to the beacon (draped over the rock)
 cove 379 -190  -1.75                  # jetty head / cabins of the back bay
 cabin 368 -200 1.6
 cabin 362 -186 1.9
