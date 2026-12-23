@@ -253,3 +253,11 @@ put('sled',.9,-18.3,yaw=70);put('shovel',-1.2,-15.95,M2=rotx(-14));put('snowman2
 r=np.random.default_rng(66)
 for y in np.arange(-24.2,-9.5,1.15):   # 西の家の戸口まわり
     if min(abs(y-d) for s_,d in doors if s_<0 and d<-6)>1.35: put(['barrel','crate','sack','milk','barrel2','cratea','pfir2'][r.integers(7)],-5.45+r.uniform(-.08,.08),y,yaw=r.uniform(0,360))
+# ---------------------------------------------------------------- 擁壁の妻側の笠石と踊り場(中景から見える隙間を塞ぐ)＋壁前の小物
+kp=MB(91)
+for y0,y1,sg in((43.82,45.4,1),(-10.2,-8.72,-1)):
+    for k in range(9):
+        u0=-5.02-.50*k;ua=u0-.25;ya=(y0+y1)/2;zt_=min(ZS(y0),ZS(y0))-.028*k+.17;kp.box((ux(ua,ya),ya,zt_-.45),(.505,y1-y0,.9),'granite',bevel=.02)
+kp.add(S.cap(kp.build(),depth=.12,res=.04,edge=.09,seed=9));o.mesh('coping',kp)
+gz2=lambda u,y:gz(u,y)-.02
+for n,u,y,yaw in(('snowman',-8.0,40.6,150),('snowman2',-9.0,39.3,170),('sled',-6.9,39.4,65),('barrel',-5.75,43.2,0),('barrel2',-6.35,43.35,0),('crate',-7.1,43.3,8),('wood2',-8.3,43.45,0),('icef',-7.7,42.0,0),('icef',-6.2,41.8,0),('folk6',-7.6,39.9,200)): put(n,u,y,yaw=yaw,z=gz2(u,y),lit=1.)

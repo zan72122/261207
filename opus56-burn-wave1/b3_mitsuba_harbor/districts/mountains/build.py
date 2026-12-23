@@ -36,7 +36,8 @@ def terrain_mesh(name,az,r,lod=1):
     pn=nt.fbm(c,1/14.,3,seed=101);rock=np.where(inn,(S<.60+.45*pn)|(nz<.62),nz<.66+.05*pn)&(c[:,2]>.8);sea=(c[:,2]<2.2)&(c[:,2]>-2);rock|=sea&(nz<.97)
     deb=(dep>.9)&~rock;w=nt.fbm(c[:,:2],1/900.,3,seed=102);rnd=.5+.35*nt.fbm(c,1/60.,2,seed=103)
     uvs=V[:,:2];th=.62;uvr=np.stack([V[:,0]*np.cos(th)+V[:,1]*np.sin(th)*.6,V[:,2]+.21*V[:,0]-.09*V[:,1]],-1)
-    k=~rock;o.mesh(name+'_snow',comp(V,n,uvs,F[k],['mountains_snow','mountains_debris'],deb[k].astype(int),rnd[k]));o.mesh(name+'_rock',comp(V,n,uvr,F[rock],['mountains_rock','mountains_rock2'],(w[rock]>.12).astype(int),rnd[rock]))
+    k=~rock;o.mesh(name+'_snow',comp(V,n,uvs,F[k],['mountains_snow','mountains_debris'],deb[k].astype(int),rnd[k]));Fr=F[rock];fn=np.cross(V[Fr[:,1]]-V[Fr[:,0]],V[Fr[:,2]]-V[Fr[:,0]]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-9;fn*=np.where(fn[:,2:]<0,-1,1);nn=.75*fn[:,None]+.25*n[Fr];nn/=np.linalg.norm(nn,axis=-1,keepdims=True)   # 岩は面ごとの法線で割れ口を鋭く
+    o.mesh(name+'_rock',comp(V[Fr].reshape(-1,3),nn.reshape(-1,3),uvr[Fr].reshape(-1,2),np.arange(len(Fr)*3).reshape(-1,3),['mountains_rock','mountains_rock2'],(w[rock]>.12).astype(int),rnd[rock]))
     log(name,f'{len(F)/1e6:.2f}M三角 岩{rock.mean()*100:.0f}% 可視区画{cell.mean()*100:.0f}%')
 FAST='--fast' in sys.argv;dq=.12 if FAST else .046;rq=.0030 if FAST else .00105
 az=np.radians(np.arange(-33.5,38.5,dq));r=np.geomspace(1185,8150,int(np.log(8150/1185)/rq));terrain_mesh('front',az,r,8)
@@ -99,11 +100,11 @@ def forest(keepout):
     az=lambda x,y:np.degrees(np.arctan2(x,y))
     line=lambda x,y:330+90*nt.fbm(np.stack([x,y],-1),1/500.,3,seed=203)
     def c1(x,y,h,sl,f): fl=np.where(RL.inF(x,y),RL.aux('flow',x,y),0);return (y>1262)&(h>9)&(h<line(x,y))&(sl<.95)&(fl<.10)&(f+.30*(1-h/330)-.25*np.clip(sl-.6,0,1)>(.02+.16*T._sstep(2200,3600,np.hypot(x,y))))&(az(x,y)>-34)&(az(x,y)<40)&(np.hypot(x,y)<4700)
-    go(-2200,2700,1262,4700,66,'far',c1,30,20.)
+    go(-2200,2700,1262,4700,72,'far',c1,30,20.)
     def c2(x,y,h,sl,f): d=T.coast_dist(x,y);return (d>215)&(h<330)&(sl<.95)&(f+.25*T._sstep(215,420,d)>-.02)
-    go(-420,1290,850,1250,36,'near',c2,20,8.);go(420,1290,-420,850,50,'near',lambda *a:c2(*a)&(a[4]>.0),22,8.);go(-900,700,-560,-70,56,'near',lambda *a:c2(*a)&(a[4]>.02),24,8.)
+    go(-420,1290,850,1250,39,'near',c2,20,8.);go(420,1290,-420,850,54,'near',lambda *a:c2(*a)&(a[4]>.0),22,8.);go(-900,700,-560,-70,62,'near',lambda *a:c2(*a)&(a[4]>.02),24,8.)
     def c3(x,y,h,sl,f): return (h>12)&(h<line(x,y)+60)&(sl<.9)&(f>.10)&(RL.basin_w(x,y)>0)
-    go(1300,3300,-1900,1262,96,'far',c3,30,20.);go(-2600,1300,-2300,-610,110,'far',c3,30,20.)
+    go(1300,3300,-1900,1262,108,'far',c3,30,20.);go(-2600,1300,-2300,-610,126,'far',c3,30,20.)
     log('森',n,sum(len(v) for k,v in o.d['inst'].items() if k.startswith('grove')))
 keep=[]
 if '--no-works' not in sys.argv:

@@ -21,4 +21,8 @@ for i,(n,x,y,yaw,z,lit,sec,d,side) in enumerate(HH):
 for k,f in (('details','details'),):
     if os.path.exists(f'{D}/{f}.py'): __import__(f).build(o,F,occ,R,LN,HH,H,rng,log,B)
 np.savez(O.BUILD+'/town_occ.npz',g=occ.g)
+import json;ST={}
+for n,I in o.d['inst'].items():
+    for M,_,_ in I: k='T3' if (-53<M[0,3]<-14 and 123<M[1,3]<181) else LY.sector(float(M[0,3]),float(M[1,3]));k='T1' if k=='T3' and M[0,3]<-53 else k;c=ST.setdefault(k,Counter());c[n]+=1
+json.dump({k:dict(c.most_common()) for k,c in sorted(ST.items())},open(O.BUILD+'/town_stats.json','w'),ensure_ascii=False,indent=0)
 log('灯り',*B.flush(o));o.ground_delta(F.x0,F.y0,F.res,F.delta().astype(np.float32));log('保存');o.save();log('完了')

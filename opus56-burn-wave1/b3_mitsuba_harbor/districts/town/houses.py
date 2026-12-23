@@ -197,15 +197,31 @@ SLIDE=dict(two_a=(-3.6,-.9,-1),two_e=(.4,3.9,-1),cot_c=(-2.6,.5,-1),two_l=(-3.7,
 def slide(h,x0,x1,sg,seed):
     '''屋根雪の滑落跡: 片側の斜面の一部で雪面を下地の下へ沈め(縁はぎざぎざの断面)、軒下に崩れた雪の山を足す'''
     from core import native as nt
-    m=h['mesh'];V=m['V'].copy();i=h['size'];sn=m['mats'].index('snow_fine');u=np.zeros(len(V),bool);u[m['F'][m['M']==sn].ravel()]=True;y=(V[:,1]-i['d']/2)*sg;n=.95*nt.fbm(V[:,:2].astype(float),.55,4,seed=seed)
+    m=h['mesh'];V=m['V'].copy();i=h['size'];sn=m['mats'].index('snow_fine');u=np.zeros(len(V),bool);u[m['F'][m['M']==sn].ravel()]=True;y=(V[:,1]-i['d']/2)*sg;n=.70*nt.fbm(V[:,:2].astype(float),.42,2,seed=seed)
     top=i['d']*(.08+.10*((seed*7)%5)/5);k=u&(V[:,2]>i['H']-.75)&(V[:,0]>x0+n)&(V[:,0]<x1+n)&(y>top+n);V[k,2]-=.42;mb=MB(seed);mb.add(dict(m,V=V));r=np.random.default_rng(seed);yb=i['d']/2+sg*(i['d']/2+.75)
     if sg<0:
         for q in range(9): x=r.uniform(x0,x1);s=r.uniform(.22,.6);mb.sphere((x,yb+r.normal(0,.22),-.02),(s*1.3,s*.85,s*.7),'snow_fine',11,7)
     h['mesh']=mb.build();return h
+def roof_bits(h,seed,hip):
+    '''屋根の上の暮らしの道具(積雪後に足す): 煙突掃除の梯子・雪止めの横木・風見・灯りのもれる天窓'''
+    i=h['size'];r=np.random.default_rng(seed+900);w,d,H,rg,ax=i['w'],i['d'],i['H'],i['ridge'],i['axis'];sp,ln=(d,w) if ax=='x' else (w,d);tn=(rg-H)/(sp/2);m=MB(seed);R=(trans(0,d/2,0) if ax=='x' else trans(0,d/2,0)@rotz(90))
+    P=lambda a,b,e=0.:xf(np.array([a,b,H+(sp/2-abs(b))*tn+e]),R)   # a: 棟方向, b: 流れ方向
+    sg=-1 if ax=='x' else r.choice([-1,1])
+    if r.random()<.75:   # 梯子
+        a=r.uniform(-.36,.36)*ln;b0,b1=sg*(sp/2-.15),sg*.12;[m.cyl(P(a+o,b0,.34),P(a+o,b1,.38),.028,'wood_mid',n=5) for o in(-.21,.21)];n=int((sp/2)/.30);[m.cyl(P(a-.21,b0+(b1-b0)*(k+.5)/n,.37),P(a+.21,b0+(b1-b0)*(k+.5)/n,.37),.02,'wood_mid',n=4) for k in range(n)]
+    for s_ in(-1,1):   # 雪止め
+        if r.random()<.5: b=s_*(sp/2-.55);q=[P(a,b,.33) for a in np.linspace(-ln/2+.3,ln/2-.3,7)];m.tube(np.array(q),.032,'iron',n=5);[m.cyl(p-[0,0,.35],p,.018,'iron',n=4) for p in q]
+    if not hip and r.random()<.7:   # 風見(魚・鶏・船・矢)
+        a=r.choice([-1,1])*(ln/2-.1);p=P(a,0,.0);m.cyl(p,p+[0,0,1.55],.022,'iron',n=5);m.sphere(p+[0,0,.75],.07,'gold_paint',7,5);k=int(r.integers(4));sh=[[(-.42,0),(-.2,.13),(.15,.12),(.32,.02),(.5,.16),(.5,-.14),(.32,-.02),(.15,-.10),(-.2,-.12)],[(-.4,.05),(-.1,-.12),(.2,-.08),(.45,.32),(.2,.2),(0,.16),(-.18,.36),(-.3,.3)],[(-.45,.1),(-.3,-.1),(.3,-.1),(.45,.1),(.05,.1),(.3,.2),(.02,.55),(.0,.1)],[(-.5,0),(-.3,.12),(-.3,.03),(.25,.03),(.45,.14),(.45,-.14),(.25,-.03),(-.3,-.03),(-.3,-.12)]][k];m.extrude(sh[::-1] if k!=1 else sh,.025,pick(r,['iron','gold_paint','iron']),M=trans(*(p+[0,0,1.35]))@rotz(r.uniform(-60,60))@rotx(90))
+    if r.random()<.6 and not hip:   # 天窓
+        a=r.uniform(-.3,.3)*ln;b=-sg*sp*.22 if ax=='x' else sg*sp*.24;s_=np.sign(b);A,B=(.36,.48);q=[P(a+x,b+y*np.sign(b)*1.,.40) for x,y in((-A,B),(A,B),(A,-B),(-A,-B))]
+        nn=np.cross(q[1]-q[0],q[2]-q[0]);q=q if nn[2]>0 else q[::-1];up=np.array([0,0,1.]);[m.cyl(q[k],q[(k+1)%4],.05,'trim_dark',n=5) for k in range(4)];[m.quad(q[k]-up*.42,q[(k+1)%4]-up*.42,q[(k+1)%4],q[k],'trim_dark') for k in range(4)];h['lights'].append(LO.light_quad(*[v-up*.015 for v in q],spd='window',L=11.,p=.5));m.poly([v-up*.03 for v in q],'pane_dark')
+    f=MB(seed);f.add(h['mesh']);f.add(m);h['mesh']=f.build();return h
 def make(name,st,res):
     seed,kind,k=st;rng=np.random.default_rng(seed)
     h=dict(house=G.house,row=rowhouse,court=court,barn=barn)[kind](rng,snow_res=k.pop('snow_res',res),**k)
     if name in SLIDE: h=slide(h,*SLIDE[name],seed)
+    if kind=='house': h=roof_bits(h,seed,k.get('hip',0.))
     h['lights']=lean_lights(h['lights'],seed)
     V=h['mesh']['V'];g=V[V[:,2]>.6];h['bbox']=(g[:,0].min(),g[:,0].max(),g[:,1].min(),g[:,1].max());h['top']=float(V[:,2].max());h['size']={q:h['size'][q] for q in('w','d','H','ridge','axis')};return h
 def load_all(res=.11,only=None,log=True):

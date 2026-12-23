@@ -42,10 +42,13 @@ def cape(X,steps=280):
     Lu=np.linalg.norm(np.roll(X0,-1,0)-X0,axis=-1)*1.0;Lu[-1]=Lu[-2];Lu=np.repeat(gaussian_filter1d(Lu.mean(0),3)[None],a,0);Lv=np.full((a,b),Lt/(b-1));W=np.ones((a,b));W[:,:2]=0
     cp=[np.r_[A(-.055,.008,1.000),.034,SHR+A(.0,0,-.002),.043],np.r_[A(.055,.008,1.000),.034,SHL+A(0,0,-.002),.043],np.r_[SHR,.045,ELR,.040],np.r_[SHL,.045,ELL_,.040],np.r_[ELR,.040,WRR,.036],np.r_[ELL_,.040,WRL,.036]]
     for zc,rx,ry in((.985,.110,.080),(.94,.113,.086),(.88,.103,.083),(.83,.096,.078)): cp.append(np.r_[A(-(rx-ry)*1.1,.0,zc),ry+.004,A((rx-ry)*1.1,.0,zc),ry+.004])
-    jp=int(.372/CP_L*b);gd=A(.268,.100,.806);pid=[];ptt=[]
-    for di in range(1):   # 左の前端はひじの後ろへ払ってある(つまむ手の邪魔をしない)
-        for dj in range(-2,3): pid.append(di*b+jp+dj);ptt.append(gd+A(.0015*dj*0,.0040*abs(dj)*0-.0012*dj,-.0102*dj))
-    X1=sc.cloth(X0,W,Lu,Lv,False,steps,11,.010,pins=(pid,ptt),ramp=int(steps*.3),wind=(.6,1.9,.10),drag=1.6,damp=.03,kbend=.35,thick=.0115,caps=np.array(cp),table=skirt_table(X),eps=.013,ground=(.03,0,-SLOPE),fr=.4);return X1
+    jp=int(.372/CP_L*b);gd=ELL_+A(.046,.040,.010);pid=[];ptt=[]
+    bk=nrm(A(-.62,.78,-.10));bi=nrm(A(-.95,.30,-.10));wd=float(Lu[0,jp])
+    for di in range(0,13,2):   # 左の前端はひじの後ろへ払ってある。端から数列を後ろ向きに並べて留め、隣の布が腕の前へ被さらないようにする
+        for dj in range(-1,2): pid.append(di*b+jp+dj);ptt.append(gd+(bk*(1-di/24)+bi*di/24)*wd*di*.93+A(0,-.0012*dj,-.0102*dj))
+    kw=dict(wind=(.6,1.9,.10),drag=1.6,kbend=.35,thick=.0115,caps=np.array(cp),table=skirt_table(X),eps=.013,ground=(.03,0,-SLOPE),fr=.4)
+    X1=sc.cloth(X0,W,Lu,Lv,False,steps,11,.010,pins=(pid,ptt),ramp=int(steps*.3),damp=.03,**kw)
+    return X1
 def cape_mesh(mb,Y):
     G=upsample(Y,2,2,False);S=Surf(G,False);S.wrap=False;c=G.mean((0,1));sg=1 if ((S.N*(G-A(0,.0,0))[...,:]*[1,1,0]).sum(-1).mean()>0) else -1;t=.0022
     out=G+S.N*sg*t*.5;inn=G-S.N*sg*t*.5

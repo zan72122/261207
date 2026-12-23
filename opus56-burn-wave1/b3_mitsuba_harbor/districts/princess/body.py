@@ -175,7 +175,7 @@ def flake(r,seed):
         if tip: S+= [r*np.array([[.9,0],[1.0,.10*s],[1.06,0]]) for s in(1,-1)]
         L+=[x@R.T for x in S]
     h=rng.uniform(.14,.26)*r;a=np.arange(7)*np.pi/3;L.append(np.stack([h*np.cos(a),h*np.sin(a)],-1));return L
-def embroider(mb,S,wu,hv,lines,mat='princess_thread',rad=.0009,off=.0008,step=.004):
+def embroider(mb,S,wu,hv,lines,mat='princess_thread',rad=.0009,off=.0015,step=.004):
     """2D折れ線(メートル)を布面へ写し、細い立体の糸として縫い付ける。wu(v)=その丈での周長m, hv=丈m"""
     B={}
     for L in lines:

@@ -169,5 +169,20 @@ def build(o):
         f=SC.foot(x,y,0,2.2,2.2)-[0,1.1]
         if np.hypot(x-CASTLE[0],y-CASTLE[1])<60 or not occ.free(f): continue
         d=float(T.coast_dist(x,y));n=f'fir{rng.integers(5)}' if rng.random()<np.interp(d,[0,60,160,240],[.35,.5,.75,.95]) else f'bare{rng.integers(4)}';s=rng.uniform(.6,1.1);o.place(n,trans(x,y,h1(x,y)-.15)@rotz(rng.uniform(0,360))@scale(s,s,s*rng.uniform(.9,1.15)));tr+=1
+    # 岬の北の斜面(x<-400): 離れた農家・石垣の牧・木立で空白を埋める
+    nh2=0;Hn=lambda q:T.height(q[:,0],q[:,1])
+    for x,y in SC.poisson(rng,-650,-340,985,1245,27.,mask=lambda q:(lambda d:np.where((d>9)&(d<120),np.interp(d,[9,50,120],[.95,.8,.4]),0.))(T.coast_dist(q[:,0],q[:,1]))):
+        if x>-405 and y<1010: continue
+        n=str(rng.choice(['cot1','cot2','cot3','cot5','cot6','flat1','gab2','barn1','barn2','flat6']));w,dp,_=size[n];g=np.array([float(T.coast_dist(x+3,y)-T.coast_dist(x-3,y)),float(T.coast_dist(x,y+3)-T.coast_dist(x,y-3))]);yaw=np.degrees(np.arctan2(g[1],g[0]))-90+rng.normal(0,14);f=SC.foot(x,y,yaw,w+.8,dp+.8);hz=Hn(f)
+        if hz.max()-hz.min()>4.5: continue
+        if x>-455: occ.add(f)
+        o.place(n,trans(x,y,max(hz.min()+.3,hz.max()-1.6))@rotz(yaw)@scale(rng.uniform(.92,1.06)),seed=int(rng.integers(1e6)),lit=float(rng.uniform(.6,1.4)));nh2+=1;c_=f.mean(0);houses.append((x,y,0,yaw,w,dp))
+        q=np.array([[x+rng.uniform(-9,9),y-rng.uniform(5,8)]]);o.place('lamp',trans(*q[0],float(Hn(q)[0])),seed=1)
+        for k in range(rng.integers(1,3)): q=c_+rng.normal(0,9,2);(o.place(f'clutter{rng.integers(len(lib["c"]))}',trans(*q,float(Hn(q[None])[0])-.1)@rotz(rng.uniform(0,360)),seed=1) if np.hypot(*(q-c_))>8.5 else None)
+    hq=np.array([v[:2] for v in houses[-nh2:]]);P=SC.poisson(rng,-690,-340,985,1258,5.6,mask=lambda q:(lambda d:np.where(d>7,np.clip(nt.fbm(q,1/46.,3,seed=77)*1.7+np.interp(d,[7,60,200],[.10,.30,.62]),0,.92),0.))(T.coast_dist(q[:,0],q[:,1])));zz=Hn(P)
+    for (x,y),z_ in zip(P,zz):
+        if np.hypot(hq[:,0]-x,hq[:,1]-y).min()<8.5 or (x>-455 and y<1150 and not occ.free(SC.foot(x,y,0,2.2,2.2)-[0,1.1])): continue
+        s=rng.uniform(.55,1.1);o.place(f'fir{rng.integers(5)}' if rng.random()<.86 else f'bare{rng.integers(4)}',trans(x,y,z_-.25)@rotz(rng.uniform(0,360))@scale(s,s,s*rng.uniform(.9,1.15)));tr+=1
+    print('北の斜面の家',nh2)
     print('小物',nc,'木',tr,round(time.time()-t0,1),flush=True)
     np.savez(O.BUILD+'/farshore_town_layout.npz',houses=np.array(houses))

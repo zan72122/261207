@@ -52,7 +52,7 @@ def mansion(rng,res=.12):
             r=1.9;X=s*(w/2);top=i['H']+1.6;m.lathe([(r+.1,-3.),(r+.1,.35),(r,.4),(r,top)],20,i['st']['wall'],M=trans(X,0,0),caps=False);m.lathe([(r+.05,top-.1),(r+.35,top+.05),(r+.35,top+.2)],20,'trim_white',M=trans(X,0,0));m.lathe([(r+.45,top+.1),(r*.62,top+2.0),(.04,top+4.6)],20,'slate',M=trans(X,0,0));m.sphere((X,0,top+4.7),.13,'gold',8,6);m.cyl((X,0,top+4.6),(X,0,top+5.6),.025,'iron',n=4)
             for z in(1.9,4.9,7.4):
                 for a in(-35,0,35) if z<7 else(-20,20): B=trans(X,0,z)@rotz(a+s*22)@trans(0,-r-.01,0);window(c,B,.72,1.55 if z<7 else 1.,i['st'],lit=.75,mull=(2,3),item=False,depth=.03,sill=True)
-        HS.balcony(3.4,3.2,1.6)(c,i);g=PR.greenhouse(4,4.6,9.);M=trans(w/2+4.4,1.2,0);m.add(g['mesh'],M);[c.L.append(HS.tl(l,M)) for l in g['lights']];HS.eave_lights('tungsten',80.)(c,i);m.box((w/2+1.6,4.,1.6),(2.,2.4,3.),i['st']['wall'])
+        g=PR.greenhouse(4,4.6,9.);M=trans(w/2+4.4,1.2,0);m.add(g['mesh'],M);[c.L.append(HS.tl(l,M)) for l in g['lights']];HS.eave_lights('tungsten',80.)(c,i);m.box((w/2+1.6,4.,1.6),(2.,2.4,3.),i['st']['wall'])
     return G.house(rng,w=12.,d=10.,floors=2,fh=(3.3,3.1),wall='stucco_cream',trim='trim_white',roof='slate',axis='x',hip=1.,pitch=40,dormers=0,chim=3,lit=.72,shutters='trim_blue',extra=ex,snow_res=res)
 def windmill(rng,ang=24.):
     c=G.Ctx(rng);m=c.m;st=dict(trim='trim_white',wall='stucco_cream',r=.4);m.lathe([(3.3,-3.5),(3.25,.4),(3.0,1.0),(2.1,8.6)],18,'stucco_cream');m.lathe([(3.45,-3.5),(3.4,.55),(3.1,.62)],18,'rubble');m.lathe([(2.05,8.5),(2.35,8.7),(2.35,8.95),(2.1,9.0)],18,'wood_dark');m.lathe([(2.3,8.95),(2.2,9.7),(1.5,10.8),(.6,11.4),(.05,11.6)],14,'shingle',M=I4())
@@ -76,7 +76,7 @@ def chapel(rng):
         [m.box((tw/2+s*(tw/2-.2),-.06,hT/2+.2),(.42,.16,hT-.4),K,M=A) for s in(-1,1)]
     c.L.append(LO.light_sphere((1.,1.,10.),.13,spd='gas',L=600.));m.lathe([(.55,0),(.42,.2),(.3,.75),(.04,.85)],14,'brass',M=trans(0,tw/2,9.3))
     m.lathe([(tw*.62,hT+.1),(tw*.42,hT+.9),(tw*.36,hT+1.6)],8,'town_verdigris',M=trans(0,tw/2,0)@rotz(22.5),smooth=False);cupola(c,trans(0,tw/2,0),1.35,hT+1.4,2.6,3.6)
-    D=trans(0,0,.4);[m.sweep(xf(P3(arch(1.4+.3*k,1.6),.2-.16*k),D),[(-.08,-.08),(.08,-.08),(.08,.08),(-.08,.08)],K,up=(0,1,0)) for k in range(3)];m.box((0,.4,1.5),(1.4,.1,2.3),'door_blue');q=MB();q.poly(P3(np.array([(x,z) for x,z in arch(1.3,.05,z=2.65)[1:-1]]),.33),'x');c.L.append(LO.light_mesh(q,spd='stained_gold',L=12.));lamp(c,trans(1.3,0,2.6));[m.box((0,-.3-.34*k,.25-.18*k-.4),(2.6+.5*k,.4,.8),'ashlar') for k in range(3)]
+    D=trans(0,0,.4);[m.sweep(xf(P3(arch(1.4+.3*k,1.6),.2-.16*k),D),[(-.08,-.08),(.08,-.08),(.08,.08),(-.08,.08)],K,up=(0,1,0)) for k in range(3)];m.box((0,.4,1.5),(1.4,.1,2.3),'door_blue');q=MB();q.poly(P3(np.array([(x,z) for x,z in arch(1.3,.05,z=2.65)[1:-1]]),.33),'x');c.L.append(LO.light_mesh(q,spd='stained_gold',L=12.));lamp(c,trans(1.3,0,2.6));[m.box((0,-.3-.34*k,.25-.18*k-.4),(2.6+.35*k,.4,.8),'ashlar') for k in range(7)]
     n0,n1=tw-.1,15.;w=7.2;h=5.2
     m.box((0,(n0+n1)/2,-3.6),(w+.4,n1-n0,8.),'rubble',skip='-z')
     for s in(-1,1):

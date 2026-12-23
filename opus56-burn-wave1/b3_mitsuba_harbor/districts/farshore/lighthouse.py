@@ -21,7 +21,7 @@ def rock_h(X,Y):
     r=np.hypot(X,Y);t=1-ss(5.2,7.2,r);H_=H_*(1-t)+(TZ+.05*n)*t
     H_=pad(H_,-13.2,3.6,6.8,5.0,HZ);H_=pad(H_,9.2,4.6,3.0,2.6,5.0,1.4);H_=pad(H_,19.3,-3.6,3.0,3.6,1.75,1.2);return H_
 def island():
-    r=.17;x=np.arange(-45,46,r);y=np.arange(-20,20,r);X,Y=np.meshgrid(x,y);Z=rock_h(X,Y);P=np.stack([X,Y],-1)
+    r=.195;x=np.arange(-45,46,r);y=np.arange(-20,20,r);X,Y=np.meshgrid(x,y);Z=rock_h(X,Y);P=np.stack([X,Y],-1)
     d=nt.edt(Z<.15)*r;ice=(.62+.42*nt.fbm(P,1/3.,4,seed=81)-.42*d)+.05*nt.fbm(P,1/.6,3,seed=82);ice=np.where(d>0,ice,.50+.42*nt.fbm(P,1/3.,4,seed=81)-.0)
     isice=(ice>Z)&(ice>.02);Zt=np.where(isice,np.maximum(ice,Z),Z);Zt=np.where((Zt<.02),np.minimum(Zt,-.25),Zt)
     ny,nx=Z.shape;V=np.stack([X,Y,Zt],-1);dx=nt.fbm(np.stack([X,Y,Zt*2],-1),1/1.6,3,seed=83);dy=nt.fbm(np.stack([X,Y,Zt*2],-1),1/1.6,3,seed=84);a=ss(.6,1.6,Zt)*.22;V[...,0]+=dx*a;V[...,1]+=dy*a
@@ -44,7 +44,7 @@ def tower_window(m,L,a,z,g,w=.62,h=1.25):
     r=tr(z);A=rotz(a)@trans(0,-r,z)@rotx(-3.5)
     for s in(-1,1): m.box((s*(w/2+.11),-.02,0),(.22,.34,h+.1),'ashlar',M=A,bevel=.02)
     m.box((0,-.05,h/2+.15),(w+.62,.44,.26),'ashlar',M=A,bevel=.03);m.box((0,-.08,-h/2-.10),(w+.60,.50,.18),'ashlar',M=A,bevel=.03);m.box((0,.10,0),(w,.10,h),'pane_dark',M=A)
-    L.append(LQ(*[xf(np.array(p),A) for p in((-w/2,.035,-h/2),(w/2,.035,-h/2),(w/2,.035,h/2),(-w/2,.035,h/2))],spd='window',L=21,group=g));m.box((0,.01,0),(.045,.05,h),'trim_white',M=A);[m.box((0,.01,zz),(w,.05,.04),'trim_white',M=A) for zz in(-h/6,h/6)]
+    L.append(LQ(*[xf(np.array(p),A) for p in((-w/2,.035,-h/2),(w/2,.035,-h/2),(w/2,.035,h/2),(-w/2,.035,h/2))],spd='window',L=12,group=g));m.box((0,.01,0),(.045,.05,h),'trim_white',M=A);[m.box((0,.01,zz),(w,.05,.04),'trim_white',M=A) for zz in(-h/6,h/6)]
 def ring(mb,prof,n,M):
     """閉じた断面の回転体(角は立てたまま、周方向だけ滑らか)。prof は反時計回り(r,z)"""
     p=list(prof)+[prof[0]]
@@ -98,7 +98,7 @@ def tower(o):
     for i in range(8):
         a=-20+i*45;B=T0@rotz(a)@trans(0,-2.12,21.9)
         if i==3: m.box((0,-.02,-.25),(.8,.10,1.9),'door_red',M=B);continue
-        m.lathe([(.25,-.02),(.36,-.02),(.36,.10),(.25,.10),(.25,-.02)],18,'brass',M=B@rotx(90),caps=False,smooth=False);k=np.arange(16)*np.pi/8;L.append(LM(MB().poly(xf(np.stack([.25*np.cos(k),np.full(16,-.015),.25*np.sin(k)],-1),B),'x'),spd='window',L=20,group=30+i))
+        m.lathe([(.25,-.02),(.36,-.02),(.36,.10),(.25,.10),(.25,-.02)],18,'brass',M=B@rotx(90),caps=False,smooth=False);k=np.arange(16)*np.pi/8;L.append(LM(MB().poly(xf(np.stack([.25*np.cos(k),np.full(16,-.015),.25*np.sin(k)],-1),B),'x'),spd='window',L=12,group=30+i))
     # 灯室
     n=16;R=1.92;zb,zt=23.10,26.75;m.lathe([(R+.05,zb),(R+.05,zb+.42),(R+.12,zb+.46),(R+.12,zb+.55),(R-.10,zb+.58)],n*2,'iron',M=T0,caps=False,smooth=False)
     for i in range(n):
@@ -123,12 +123,13 @@ def tower(o):
     k=folk(np.random.default_rng(5),'carry',1.74,coat='cloth_blue');B=T0@rotz(-38)@trans(0,-2.85,20.78);m.add(k,B);m.cyl(xf(np.array([.15,-.45,.55]),B),xf(np.array([.05,-.2,1.5]),B),.018,'wood_light',n=5);m.box((.17,-.5,.35),(.42,.05,.40),'wood_mid',M=B)
     [gull(m,T0@rotz(a)@trans(0,-3.45,21.93)@rotz(rng.uniform(0,360))) for a in(12,31,-75)]
     f=snowed(m,.20,.07,seed=4,exclude=('iron','brass','gold_paint','cloth_blue'));o.proto('tower',f,L,{'lead_crystal':lens.build(),'icicle':ice.build()});o.place('tower',I4()@ML,seed=3)
+def dimw(L,k=.66): return [dict(l,L=l['L']*k) if l['L']<60 else l for l in L]
 def keeper(o):
     rng=np.random.default_rng(31)
     ex=extras(['wood','barrels','bench','sled','garland'],rng)
-    h=G.house(np.random.default_rng(77),w=9.4,d=7.6,floors=2,fh=(2.8,2.5),wall='plank_white',base='rubble',roof='rooftile',trim='trim_red',pitch=48,axis='x',dormers=3,chim=2,lit=.85,shutters='trim_red',door='door_red',snow=.24,snow_res=.075,ice_len=.6,extra=ex);o.proto('keeper',h['mesh'],h['lights'],h['special']);o.place('keeper',ML@trans(-13.4,.2,HZ+.02)@rotz(-7),seed=8)
-    h=G.house(np.random.default_rng(78),w=4.6,d=4.0,floors=1,fh=(2.4,),wall='rubble',wall0='rubble',roof='slate',trim='trim_white',pitch=44,axis='y',dormers=0,chim=1,lit=1.,snow_res=.07);o.proto('oilstore',h['mesh'],h['lights'],h['special']);o.place('oilstore',ML@trans(9.2,2.9,5.0)@rotz(9),seed=2)
-    h=G.house(np.random.default_rng(79),w=5.0,d=6.4,floors=1,fh=(2.6,),wall='vplank_red',roof='shingle',trim='trim_white',pitch=46,axis='y',dormers=0,chim=0,lit=.9,snow_res=.075,blank=.4,extra=extras(['nets','ladder'],rng));o.proto('boathouse',h['mesh'],h['lights'],h['special']);o.place('boathouse',ML@trans(19.6,-4.4,1.75)@rotz(-10),seed=5)
+    h=G.house(np.random.default_rng(77),w=9.4,d=7.6,floors=2,fh=(2.8,2.5),wall='plank_white',base='rubble',roof='rooftile',trim='trim_red',pitch=48,axis='x',dormers=3,chim=2,lit=.85,shutters='trim_red',door='door_red',snow=.24,snow_res=.075,ice_len=.6,extra=ex);o.proto('keeper',h['mesh'],dimw(h['lights']),h['special']);o.place('keeper',ML@trans(-13.4,.2,HZ+.02)@rotz(-7),seed=8)
+    h=G.house(np.random.default_rng(78),w=4.6,d=4.0,floors=1,fh=(2.4,),wall='rubble',wall0='rubble',roof='slate',trim='trim_white',pitch=44,axis='y',dormers=0,chim=1,lit=1.,snow_res=.07);o.proto('oilstore',h['mesh'],dimw(h['lights']),h['special']);o.place('oilstore',ML@trans(9.2,2.9,5.0)@rotz(9),seed=2)
+    h=G.house(np.random.default_rng(79),w=5.0,d=6.4,floors=1,fh=(2.6,),wall='vplank_red',roof='shingle',trim='trim_white',pitch=46,axis='y',dormers=0,chim=0,lit=.9,snow_res=.075,blank=.4,extra=extras(['nets','ladder'],rng));o.proto('boathouse',h['mesh'],dimw(h['lights']),h['special']);o.place('boathouse',ML@trans(19.6,-4.4,1.75)@rotz(-10),seed=5)
 def stairs_path(m,P,w=1.3,tread=.34,rail=True,L=None):
     p,s=resample(np.asarray(P,float),tread);t,n=tangents(p);yaw=np.degrees(np.arctan2(t[:,1],t[:,0]))
     for i in range(len(p)): m.box((0,0,-.45),(tread*1.12,w,.9),'granite',M=trans(*p[i])@rotz(yaw[i]),bevel=.015);m.box((.03,0,.03),(tread*.8,w*.82,.06),'snow_packed',M=trans(*p[i])@rotz(yaw[i]),bevel=.02)

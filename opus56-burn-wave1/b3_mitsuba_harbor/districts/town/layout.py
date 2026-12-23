@@ -8,12 +8,20 @@ ROADS=(30,56,84,113,143,175,208,250,300)
 HALF=2.4
 PLAZA=np.array([(-14.6,123.7),(-14.6,147.2),(-52.6,147.2),(-52.6,123.7)],float);CHURCH=np.array([(-16.6,145),(-16.6,181),(-37.2,181),(-37.2,145)],float)
 HERO0=[('townhall',-79.,126.6,1.),('mansion',96.,47.,0.),('windmill',-212.,92.,150.),('windmill_b',-318.,52.,165.),('chapel',322.,628.,-60.),('windmill',262.,96.,20.)]   # 名前,x,y,yaw
-HERO=[]
+HERO=[];PENS=[]
 def reserve(F,occ,HE):
     '''目玉の敷地を先に押さえ、道の高さに合わせて地面を整える'''
     HERO.clear()
     for n,x,y,yaw in HERO0:
-        b=HE[n]['bbox'];f=fbox(x,y,yaw,b,1.2);z=float(np.max(F.H(f[:,0],f[:,1]))-.35 if n!='townhall' else F.H(x,121.5)+.0);HERO.append((n,x,y,yaw,z));occ.add(f,8)
+        b=HE[n]['bbox'];f=fbox(x,y,yaw,b,1.2);z=float(np.max(F.H(f[:,0],f[:,1]))-.35 if n!='townhall' else F.H(x,121.5)+.0);
+        if n=='chapel': a=np.radians(yaw);z=float(F.H(x+np.sin(a)*2.2,y-np.cos(a)*2.2))+.95
+        HERO.append((n,x,y,yaw,z));occ.add(f,8)
+    PENS.clear()
+    for x,y0,y1,d in((-262,0,120,128.5),(-335,-60,90,144),(-395,-80,60,144),(-60,-140,-20,276),(110,-140,-20,276)):   # 囲い場: 指定した海岸距離の所
+        ys=np.arange(y0,y1,.5);y=float(ys[np.argmin(np.abs(T.coast_dist(np.full(len(ys),x),ys)-d))]);g=np.array([T.coast_dist(x+3,y)-T.coast_dist(x-3,y),T.coast_dist(x,y+3)-T.coast_dist(x,y-3)]);PENS.append((x,y,float(np.degrees(np.arctan2(g[1],g[0])))+90))
+    for y,x0,x1,d in((480,330,410,148),(560,360,418,150)):
+        xs=np.arange(x0,x1,.5);x=float(xs[np.argmin(np.abs(T.coast_dist(xs,np.full(len(xs),y))-d))]);PENS.append((x,float(y),-72.))
+    for x,y,a in PENS: occ.add(fbox(x,y,a,(-7.4,7.4,-5.8,5.8)),8)
     occ.add(np.array([(83,33.6),(110,33.6),(110,46),(83,46)],float),8)   # 館の前庭
 def manual(o,F,occ,B,PP,cell):
     '''丘の館の前庭(幾何学式の庭)と、画面左手前の段の庭'''
@@ -141,10 +149,13 @@ def houses(F,occ,rds,H,rng):
                     if not allowed(f[:,0],f[:,1],.5).all() or not occ.free(f): continue
                     z=float(q[m][2])-.06
                     zl=zl0
-                    if z+h['top']>zl: continue
+                    if z+h['top']>zl or z-float(F.H(f[:,0],f[:,1]).min())>3.55*h.get('sc',1.): continue
                     occ.add(fbox(p[0],p[1],yaw,b,.35),4);k=rng.uniform(.96,1.05);lit=float(np.clip(.86+.55*nt.fbm(np.array([[p[0],p[1]]]),1/70.,2,seed=77)[0],.62,1.12))
                     rec.append((n,p[0],p[1],yaw,z,lit,sec,d,side));s+=w+(rng.uniform(.25,1.3) if rng.random()<.72 else rng.uniform(2.5,7.));done=True;break
                 if not done: s+=1.6
     for n,x,y,yaw,z,lit,sec,d,side in rec:
         b=H[n]['bbox'];F.pad(fbox(x,y,yaw,b),z,1.6,.35,'cut')
+    for n,x,y,yaw,z,lit,sec,d,side in rec:   # 隣の切土で基礎が足りなくなった敷地は盛り直す
+        f=fbox(x,y,yaw,H[n]['bbox'],.1);k=H[n].get('sc',1.)
+        if float(F.H(f[:,0],f[:,1]).min())<z-3.6*k: F.pad(f,z-3.1*k,1.2,.2,'fill')
     return rec

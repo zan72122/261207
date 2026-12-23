@@ -8,6 +8,7 @@ while lk is None:
         try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB);lk=f;break
         except BlockingIOError: f.close()
     else: time.sleep(.2)
+import signal;signal.alarm(780)   # 時間の上限は枠を取ってから数える
 print('開始',time.strftime('%H:%M:%S'),'street.pkl',time.strftime('%H:%M:%S',time.gmtime(os.path.getmtime(f'{R}/build/street.pkl'))),flush=True)
 import mitsuba as mi;mi.set_variant('llvm_ad_spectral')
 from core import assemble as AS, integ, cameras

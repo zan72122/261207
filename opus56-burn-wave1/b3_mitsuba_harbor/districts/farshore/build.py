@@ -3,8 +3,8 @@ import sys,os;H0=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,H0
 import importlib,time
 from core import out as O
 PARTS=['town','lighthouse','castle','harbor','sea','landmarks']
-BAKE=dict(town=52.,castle=40.,harbor=70.,sea=420.,landmarks=40.)   # 部品ごとの束ねる升目 m
-def bake(o,cell):
+BAKE=dict(town=(52.,.78,.80),castle=(40.,.58,1.),harbor=(70.,.75,.95),sea=(420.,.9,1.),landmarks=(40.,.55,.9))   # 部品ごとの (束ねる升目 m, 窓の輝度倍率, 灯具の輝度倍率)。窓は寄りで白飛びせず色が残る明るさへ
+def bake(o,cell,kw=1.,kl=1.):
     """複製の灯りを世界座標へ焼き込み、升目×光源種×明るさ3段×向き で1つの発光メッシュに束ねる(組立時間と灯り数の節約)"""
     import numpy as np
     from core.mb import xf
@@ -18,10 +18,10 @@ def bake(o,cell):
                 if g not in on: on[g]=r.random()<l['p']*lit
                 u=r.random()
                 if not on[g]: continue
-                L=l['L']*(.62+.80*u*u+.15*u)
+                L=l['L']*(.62+.80*u*u+.15*u)*(kw if l['L']<60 else kl)
                 if l['kind']=='sphere': o.light(dict(l,c=xf(l['c'][None],M)[0],L=L));n0+=1;continue
                 V=xf(l['V'],M);F=l['F'];F=F[:,::-1] if np.linalg.det(M[:3,:3])<0 else F;n=np.cross(V[F[0,1]]-V[F[0,0]],V[F[0,2]]-V[F[0,0]]);n/=np.linalg.norm(n)+1e-12;c=V.mean(0)
-                fc=0;sp=l['spd'] if L>60 else {'oil':'window_dim','tungsten':'window','candle':'window_dim'}.get(l['spd'],l['spd']);key=(sp,(0 if L<9 else 1 if L<20 else 2 if L<60 else 3),fc,int(c[0]//cell),int(c[1]//cell));bag.setdefault(key,[]).append((V,F,L));n0+=1
+                fc=0;sp=l['spd'] if L>60 else {'oil':'window_dim','tungsten':'window','candle':'window_dim'}.get(l['spd'],l['spd']);key=(sp,(0 if L<7 else 1 if L<14 else 2 if L<50 else 3),fc,int(c[0]//cell),int(c[1]//cell));bag.setdefault(key,[]).append((V,F,L));n0+=1
         pr['lights']=[]
     for key,v in bag.items():
         VV=[];FF=[];q=0;A=0;B=0
@@ -42,5 +42,5 @@ if __name__=='__main__':
     t=time.time();A=sys.argv[1:] or PARTS
     for p in A:
         if p=='merge' or not os.path.exists(f'{H0}/{p}.py'): continue
-        o=O.Out(f'farshore_{p}');importlib.import_module(p).build(o);(bake(o,BAKE[p]) if p in BAKE else None);o.save();print(p,round(time.time()-t,1),'秒',flush=True)
+        o=O.Out(f'farshore_{p}');importlib.import_module(p).build(o);(bake(o,*BAKE[p]) if p in BAKE else None);o.save();print(p,round(time.time()-t,1),'秒',flush=True)
     merge()

@@ -33,7 +33,7 @@ def wall(c,M,w,z0,z1,holes=(),mat=W,top=None):
     """外壁(穴あき)。原点=左下、X右、-Y外"""
     q=np.array([(0,z0),(w,z0),(w,z1)]+([tuple(t) for t in top] if top is not None else [])+[(0,z1)],float);hs=[np.asarray(h) for h in holes];uv=np.concatenate([q]+hs) if hs else q
     c.m.poly(xf(P3(q),M),mat,holes=[xf(P3(h[::-1]),M) for h in hs] or None,uv=np.concatenate([q]+[h[::-1] for h in hs]) if hs else q,r=.4)
-def lancet(c,M,w,hs,L=6.,depth=.32,cols=('stained_blue','stained_gold','lantern_red','stained_blue'),mull=True,frame=.13):
+def lancet(c,M,w,hs,L=2.8,depth=.32,cols=('stained_blue','stained_gold','lantern_red','stained_blue'),mull=True,frame=.13):
     """尖頭の色ガラス窓。M: 窓下端中央(壁外面)。壁側の穴は arch(w,hs)"""
     m=c.m;A=arch(w,hs);O=arch(w+2*frame,hs,x=0);n=len(A)
     V=np.stack([xf(P3(A,0),M),xf(P3(A,depth),M)],1);m.grid(V,K,smooth=False)
@@ -51,7 +51,7 @@ def lancet(c,M,w,hs,L=6.,depth=.32,cols=('stained_blue','stained_gold','lantern_
         q=MB(1);[q.poly(p,'x') for p in ps];c.L.append(LO.light_mesh(q,spd=k,L=L*(.75,1.3)[h]*(.62 if k=='stained_blue' else 1.),p=1.,group=0))
     m.poly(xf(P3(A,depth),M),'iron')
     for i in range(1,nx): x=-w/2+w*i/nx;zt=np.interp(abs(x),[0,w/2],[top,hs]);m.box((x,depth-.06,zt/2),(.07 if i*2==nx else .03,.10,zt),K if i*2==nx else 'iron',M=M)
-def rose(c,M,R=1.7,L=5.5,depth=.3):
+def rose(c,M,R=1.7,L=2.3,depth=.3):
     m=c.m;t=np.linspace(0,2*np.pi,41);C=lambda r,y:np.stack([r*np.cos(t),np.full(41,y),r*np.sin(t)],-1);m.grid(np.stack([xf(C(R,0),M),xf(C(R,depth),M)],1)[::-1],K,smooth=True)
     for r,y,w in((R+.12,-.05,.13),(R*.62,depth*.55,.05),(R*.26,depth*.55,.05)): m.tube(xf(C(r,y)[:-1],M),w,K,n=6,closed=True)
     n=12
@@ -62,7 +62,7 @@ def rose(c,M,R=1.7,L=5.5,depth=.3):
         q={}
         for i in range(k):
             a=np.linspace(i,i+1,5)*2*np.pi/k+ph;g=np.concatenate([np.stack([r1*np.cos(a),np.full(5,depth-.03),r1*np.sin(a)],-1),np.stack([r0*np.cos(a[::-1]),np.full(5,depth-.03),r0*np.sin(a[::-1])],-1)]);q.setdefault(kk[i%len(kk)],MB(1)).poly(xf(g,M),'x')
-        for s_,b in q.items(): c.L.append(LO.light_mesh(b,spd=s_,L=L*(.6 if 'blue' in s_ else 1.),p=1.,group=0))
+        for s_,b in q.items(): c.L.append(LO.light_mesh(b,spd=s_,L=L*(.8 if 'blue' in s_ else 1.),p=1.,group=0))
     f=2*np.pi/n/2;sec(R*.64,R*.98,n,f,('stained_blue','stained_gold'));sec(R*.28,R*.60,n,f,('lantern_red','stained_blue','stained_gold'));sec(.02,R*.24,6,0,('stained_gold',))
 def buttress(c,M,h,w=.7,d=1.1,steps=3):
     """段々に痩せる控え壁。原点=壁面の足元"""
@@ -72,7 +72,7 @@ def buttress(c,M,h,w=.7,d=1.1,steps=3):
         for s in(-1,1): t=np.array([(s*w/2,-dd,z1),(s*w/2,-dn,z1),(s*w/2,-dn,z1+(dd-dn)*1.1)]);c.m.poly(xf(t if s>0 else t[::-1],M),W)
 def clock(c,M,r=1.35):
     m=c.m;m.cyl(xf(np.array([0,.05,0]),M),xf(np.array([0,-.16,0]),M),r+.2,K,n=36);m.lathe([(r,0),(r+.14,0),(r+.14,.09),(r,.05)],36,'gold_paint',M=M@trans(0,-.16,0)@rotx(90),caps=False)
-    t=np.linspace(0,2*np.pi,37)[:-1];c.L.append(tri_light(xf(np.stack([(r-.02)*np.cos(t),np.full(36,-.18),(r-.02)*np.sin(t)],-1),M),'moon',8.))
+    t=np.linspace(0,2*np.pi,37)[:-1];c.L.append(tri_light(xf(np.stack([(r-.02)*np.cos(t),np.full(36,-.18),(r-.02)*np.sin(t)],-1),M),'moon',5.5))
     for i in range(12):
         A=M@trans(0,-.2,0)@roty(i*30);m.box((0,0,r*.83),(.10 if i%3 else .17,.03,r*.22),'trim_dark',M=A)
     for a,l,w in((139,r*.52,.14),(228,r*.80,.10)): m.box((0,-.24,l/2-.12),(w,.03,l+.24),'trim_dark',M=M@roty(a))
@@ -157,8 +157,8 @@ def build_church():
     nb=5;bl=(y1-y0)/nb
     for s in(-1,1):
         A=trans(s*(nw/2+aw),y0 if s>0 else y1,0)@rotz(90*s);L_=y1-y0
-        hs=[arch(1.15,1.9,x=(i+.5)*bl,z=1.7) for i in range(nb)];wall(c,A,L_,.6,ha,hs);[lancet(c,A@trans((i+.5)*bl,0,1.7),1.15,1.9,L=7.) for i in range(nb)]
-        U=trans(s*nw/2,y0 if s>0 else y1,0)@rotz(90*s);hs=[arch(1.25,1.9,x=(i+.5)*bl,z=7.7) for i in range(nb)];wall(c,U,L_,ha,hn,hs);[lancet(c,U@trans((i+.5)*bl,0,7.7),1.25,1.9,L=7.,cols=('stained_gold','stained_blue','stained_gold','lantern_red')) for i in range(nb)]
+        hs=[arch(1.15,1.9,x=(i+.5)*bl,z=1.7) for i in range(nb)];wall(c,A,L_,.6,ha,hs);[lancet(c,A@trans((i+.5)*bl,0,1.7),1.15,1.9,L=3.2) for i in range(nb)]
+        U=trans(s*nw/2,y0 if s>0 else y1,0)@rotz(90*s);hs=[arch(1.25,1.9,x=(i+.5)*bl,z=7.7) for i in range(nb)];wall(c,U,L_,ha,hn,hs);[lancet(c,U@trans((i+.5)*bl,0,7.7),1.25,1.9,L=3.2,cols=('stained_gold','stained_blue','stained_gold','lantern_red')) for i in range(nb)]
         m.box((L_/2,-.12,hn-.1),(L_,.36,.3),K,M=U);m.box((L_/2,-.10,ha-.1),(L_,.3,.24),K,M=A);[m.box((k*.55+.3,-.12,hn-.42),(.16,.26,.3),K,M=U) for k in range(int(L_/.55))]
         q=[(s*(nw/2+aw+.4),y0,ha-.12),(s*(nw/2+aw+.4),y1,ha-.12),(s*nw/2,y1,ha+2.1),(s*nw/2,y0,ha+2.1)];slab(m,np.array(q if s>0 else q[::-1],float),.18,'slate',K)
         for i in range(nb+1):
@@ -174,7 +174,7 @@ def build_church():
     # 後陣(半八角)
     R=nw/2-.1;an=np.radians(np.linspace(0,180,6));pt=np.stack([R*np.cos(an),y1+R*np.sin(an)*.92],-1);ze=8.4
     for i in range(5):
-        a,b=pt[i],pt[i+1];w=np.linalg.norm(b-a);u=nrm(b-a);A=np.eye(4);A[:3,0]=(u[0],u[1],0);A[:3,1]=(-u[1],u[0],0);A[:3,3]=(a[0],a[1],0);wall(c,A,w,-6.,ze,[arch(.95,3.0,x=w/2,z=2.4)]);lancet(c,A@trans(w/2,0,2.4),.95,3.,L=7.);buttress(c,A,7.6,.5,.9,3);m.box((w/2,-.1,ze),(w+.1,.35,.25),K,M=A)
+        a,b=pt[i],pt[i+1];w=np.linalg.norm(b-a);u=nrm(b-a);A=np.eye(4);A[:3,0]=(u[0],u[1],0);A[:3,1]=(-u[1],u[0],0);A[:3,3]=(a[0],a[1],0);wall(c,A,w,-6.,ze,[arch(.95,3.0,x=w/2,z=2.4)]);lancet(c,A@trans(w/2,0,2.4),.95,3.,L=3.2);buttress(c,A,7.6,.5,.9,3);m.box((w/2,-.1,ze),(w+.1,.35,.25),K,M=A)
         e=lambda p:np.array([p[0]*1.12,y1+(p[1]-y1)*1.12,ze-.1]);slab(m,np.array([e(a),e(b),(0,y1+.1,ze+5.6)]),.16,'slate',K)
     mesh=m.build()
     cap=S.cap(mesh,depth=.30,res=.13,seed=4,min_z=-1.,min_nz=.42,max_z=hT+3.);f=MB();f.add(mesh);f.add(cap);f.add(spire_snow(r*.93,z0+1.6,.10,z0+16.2,trans(0,tw/2,0)@rotz(22.5)));return dict(mesh=f.build(),lights=c.L,special={'icicle':c.ice.build()})

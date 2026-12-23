@@ -152,7 +152,7 @@ def stall(seed=0,w=2.6,d=1.7):
             else: m.cyl((x+s,y,z),(x+s,y,z+s*3),s*.35,mt,n=6)
             x+=2*s+.03
     for x in np.linspace(-w/2+.3,w/2-.3,5): m.tube([(x,-.40,2.08),(x,-.40,1.75)],.02,pick(r,['hay','berry','fir']),n=5);m.sphere((x,-.40,1.7),(.07,.07,.09),pick(r,['berry','gold_paint','fir','wood_mid']),7,5)
-    lantern(m,L,trans(0,.35,2.0),.8,520.,'oil');P=[(-w/2-.2,-.60,2.24),(w/2+.2,-.60,2.24)];L.append(LO.light_mesh(HS.beads(P,.032,.3),spd=['tungsten','window','gas'][seed%3],L=110.));q=MB();q.poly([(-w/2+.05,d-.03,1.),(w/2-.05,d-.03,1.),(w/2-.05,d-.03,2.2),(-w/2+.05,d-.03,2.2)],'x');L.append(LO.light_mesh(q,spd='oil',L=7.));return fin(m,L,.16,.07)
+    lantern(m,L,trans(0,.35,2.0),.8,330.,'oil');P=[(-w/2-.2,-.60,2.24),(w/2+.2,-.60,2.24)];L.append(LO.light_mesh(HS.beads(P,.032,.3),spd=['tungsten','window','gas'][seed%3],L=80.));q=MB();q.poly([(-w/2+.05,d-.03,1.),(w/2-.05,d-.03,1.),(w/2-.05,d-.03,2.2),(-w/2+.05,d-.03,2.2)],'x');L.append(LO.light_mesh(q,spd='oil',L=5.));return fin(m,L,.16,.07)
 def tent_lights(P,spd,L,r=.045,step=.5): return LO.light_mesh(HS.beads(P,r,step),spd=spd,L=L)
 def garden_tree(seed=0,h=4.):
     """豆電球を巻いた庭の樅"""

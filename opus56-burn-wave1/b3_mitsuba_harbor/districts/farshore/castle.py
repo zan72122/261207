@@ -11,12 +11,13 @@ PATH=np.array([(-60,-34,0),(-50,-43,0),(-34,-49,0),(-14,-51,0),(8,-50,0),(26,-46
 def path():
     p=spline(PATH[:,:2],150);s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]);z0=h1(CASTLE[0]+p[0,0],CASTLE[1]+p[0,1])+.2;t=s/s[-1];z=z0+(49.6-z0)*np.clip(t/.985,0,1)**1.0;return np.concatenate([p,z[:,None]],1),s
 def crag(PT):
-    r=.62;x=np.arange(-66,66,r);y=np.arange(-62,60,r);X,Y=np.meshgrid(x,y);P=np.stack([X,Y],-1);T0=H(X+CASTLE[0],Y+CASTLE[1]);w=np.stack([nt.fbm(P,1/22.,4,seed=31),nt.fbm(P,1/22.,4,seed=32)],-1)*4.;q=P+w
+    r=.56;x=np.arange(-66,66,r);y=np.arange(-62,60,r);X,Y=np.meshgrid(x,y);P=np.stack([X,Y],-1);T0=H(X+CASTLE[0],Y+CASTLE[1]);w=np.stack([nt.fbm(P,1/22.,4,seed=31),nt.fbm(P,1/22.,4,seed=32)],-1)*4.;q=P+w
     e=(np.abs(q[...,0]/47)**2.6+np.abs((q[...,1]+1)/29)**2.6)**(1/2.6);d=(e-1)*34;f=1-ss(-1.,24.,d+3.5*nt.fbm(P,1/11.,4,seed=33));top=zp(X)-.4;Hh=T0+(top-T0)*np.clip(f,0,1)**.8
     amp=ss(.5,3,d)*(1-ss(22,32,d));Hh=Hh+amp*(3.4*nt.fbm(P,1/11.,5,seed=34)+3.4*(nt.fbm(P*[1.,.55],1/6.,4,seed=35,kind='ridged')-.35));k=(Hh+.10*X)/3.4+.8*nt.fbm(P,1/25.,2,seed=36);fr=k-np.floor(k);Hh=Hh+(np.floor(k)+ss(.62,.98,fr)-k)*3.4*.95*amp
     t=1-ss(-3.,.5,d);Hh=Hh*(1-t)+top*t;Hh=np.maximum(Hh,T0-.6-4*(d>26))
     from scipy.spatial import cKDTree
-    dd,i=cKDTree(PT[:,:2]).query(P.reshape(-1,2));dd=dd.reshape(X.shape);zq=PT[i,2].reshape(X.shape);t=1-ss(2.25,4.0,dd);Hh=Hh*(1-t)+(zq-.12)*t
+    dd,i=cKDTree(PT[:,:2]).query(P.reshape(-1,2));dd=dd.reshape(X.shape);zq=PT[i,2].reshape(X.shape);t=1-ss(2.3,4.6+2.2*nt.fbm(P,1/8.,3,seed=39),dd);Hh=Hh*(1-t)+(zq-.12)*t
+    det=ss(2.45,3.5,dd)*ss(.5,2.5,d)*(1-ss(24,31,d));Hh=Hh+det*(1.2*nt.fbm(P,1/3.6,4,seed=40)+1.5*(nt.fbm(P*[1,.6],1/4.6,4,seed=41,kind='ridged')-.35));k=(Hh+.16*X-.05*Y)/4.4+.9*nt.fbm(P,1/13.,3,seed=42);fr=k-np.floor(k);Hh=Hh+(np.floor(k)+ss(.5,.99,fr)-k)*4.4*.95*det   # 路肩の外は岩棚の段へ
     m_=(np.abs(X+30)<8.5)&(Y>-31.8)&(Y<-23.4);Hh=np.where(m_,Hh-8.5*np.clip(1.25-np.abs(X+30)/8.5,0,1)*ss(-31.9,-30.6,Y)*(1-ss(-24.6,-23.3,Y)),Hh)
     dx=nt.fbm(np.stack([X,Y,Hh],-1),1/5.,3,seed=37)*1.1*amp;dy=nt.fbm(np.stack([X,Y,Hh],-1),1/5.,3,seed=38)*1.1*amp;t=ss(2.8,4.6,dd);V=np.stack([X+dx*t,Y+dy*t,Hh],-1);keep=(Hh>T0-1.2)&(d<30);I=np.arange(X.size).reshape(X.shape);k=keep[:-1,:-1]&keep[1:,1:]&keep[1:,:-1]&keep[:-1,1:];qd=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1)[k];F=np.concatenate([qd[:,[0,1,2]],qd[:,[0,2,3]]]);u,inv=np.unique(F,return_inverse=True);V=V.reshape(-1,3);m=MB(3);F=inv.reshape(-1,3);m.raw(V[u],F,'farshore_crag',uv=np.stack([V[u][:,0],V[u][:,1]*.5+V[u][:,2]],-1),r=.5);return m,(x,y,Hh)
 class C:
@@ -94,7 +95,7 @@ def build(o):
     from scipy.ndimage import map_coordinates
     gh=lambda x,y:map_coordinates(gz,[(np.asarray(y)-gy[0])/(gy[1]-gy[0]),(np.asarray(x)-gx[0])/(gx[1]-gx[0])],order=1,mode='nearest')
     for e in(-1,1):
-        a=p[:,:2]+n*e*2.25;lo=np.minimum(gh(*(a+n*e*2.5).T),zz)-1.5;V=np.stack([np.concatenate([a-n*.22,lo[:,None]],1),np.concatenate([a-n*.22,(zz+.85)[:,None]],1),np.concatenate([a+n*.22,(zz+.85)[:,None]],1),np.concatenate([a+n*.22,lo[:,None]],1)],1);k=gh(*(a+n*e*3.2).T)<zz+.7
+        a=p[:,:2]+n*e*2.25;lo=np.maximum(np.minimum(gh(*(a+n*e*1.2).T),zz)-1.0,zz-2.6);V=np.stack([np.concatenate([a-n*.22,lo[:,None]],1),np.concatenate([a-n*.22,(zz+.85)[:,None]],1),np.concatenate([a+n*.22,(zz+.85)[:,None]],1),np.concatenate([a+n*.22,lo[:,None]],1)],1);k=gh(*(a+n*e*3.2).T)<zz+.7
         idx=np.flatnonzero(np.diff(np.concatenate([[0],k.astype(int),[0]])))
         for i0,i1 in zip(idx[::2],idx[1::2]):
             if i1-i0>3: ro.grid(V[i0:i1],WD,smooth=False);[ro.poly(V[q],WD,flip=f) for q,f in((i0,False),(i1-1,True))]
@@ -111,7 +112,7 @@ def build(o):
     m.box((0,-2.75,7.1),(1.7,.12,1.6),'gold_paint',M=A,bevel=.03);m.box((0,-2.83,7.1),(1.3,.05,1.2),'trim_blue',M=A)
     m.box((0,-6.9,-.05),(3.7,8.6,.22),'wood_dark',M=A);[m.box((0,-2.9-.5*i,.09),(3.6,.42,.08),'wood_mid',M=A) for i in range(17)];[m.box((s*1.9,-6.9,.62),(.09,8.6,.09),'wood_dark',M=A) for s in(-1,1)];[m.box((s*1.9,-2.8-i*1.4,.35),(.10,.10,.7),'wood_dark',M=A) for s in(-1,1) for i in range(7)]
     for s in(-1,1): m.tube(catenary(xf(np.array([s*1.7,-2.6,8.2]),A),xf(np.array([s*1.8,-10.6,.3]),A),.25,12),.07,'iron',n=5);L_=MB();L_.lathe([(.16,0),(.24,.55)],8,'x',M=A@trans(s*2.5,-2.95,3.2),smooth=False);c.L.append(LM(L_,spd='oil',L=420,group=1));m.lathe([(.26,.56),(.05,.85)],8,'iron',M=A@trans(s*2.5,-2.95,3.2));m.box((s*2.5,-2.7,3.15),(.12,.7,.1),'iron',M=A)
-    c.L.append(LQ(*[xf(np.array(q),A) for q in((-1.9,2.2,.3),(1.9,2.2,.3),(1.9,2.2,4.4),(-1.9,2.2,4.4))],spd='hearth',L=9,group=2));m.box((0,2.35,2.4),(4.3,.1,5.),'wood_dark',M=A)
+    c.L.append(LQ(*[xf(np.array(q),A) for q in((-1.9,2.2,.3),(1.9,2.2,.3),(1.9,2.2,4.4),(-1.9,2.2,4.4))],spd='hearth',L=5,group=2));m.box((0,2.35,2.4),(4.3,.1,5.),'wood_dark',M=A)
     # 城壁
     Q=[(-34.6,-21.),(-43.5,-9.),(-43.,6.),(-33.,17.),(-8.,23.),(20.,22.5),(38.,14.),(43.,-3.),(33.,-19.5),(7.,-24.5),(-8.,-23.5),(-25.4,-21.)]
     for i in range(len(Q)-1): wall(c,*( (Q[i+1],Q[i])),h=8. if i not in(0,1,10) else 7.2)
@@ -132,6 +133,16 @@ def build(o):
     A=trans(-19.5,-12.,50.)@rotz(4);m.box((0,6,2.5),(7,12,13),W,M=A);[G.slab(m,xf(np.array([(-4.,-.5,8.6),(0,-.5,16.4),(0,12.4,16.4),(-4.,12.4,8.6)] if s<0 else [(0,-.5,16.4),(4.,-.5,8.6),(4.,12.4,8.6),(0,12.4,16.4)]),A),.18,RF) for s in(-1,1)];m.poly(xf(np.array([(-3.5,0,9.),(3.5,0,9.),(0,0,15.8)]),A),W);lit_arch(c,A@trans(0,-.05,5.8),2.6,6.0,spd='stained_blue',L=20,p=1.,mull=3);lit_arch(c,A@trans(0,-.05,11.6),1.2,1.8,spd='stained_gold',L=22,p=1.,mull=1)
     for s in(-1,1):
         for j in range(4): lit_arch(c,A@trans(s*3.52,1.8+2.9*j,4.8)@rotz(90*s),1.0,4.2,spd=['stained_blue','stained_gold'][j%2],L=18,p=.95);m.box((s*4.0,.4+2.9*j,2.),(1.1,.7,9.),'ashlar',M=A)
+    # 城壁の足元と曲輪のかがり火(鉄籠): 石壁を下から照らす
+    def brazier(x,y,z,k=1.,h=1.5):
+        A=trans(x,y,z);[m.cyl(xf(np.array([.34*np.cos(a),.34*np.sin(a),-.6]),A),xf(np.array([.12*np.cos(a),.12*np.sin(a),h]),A),.03,'iron',n=4) for a in np.arange(3)*2.094];m.lathe([(.12,h-.05),(.34,h+.42),(.38,h+.42),(.16,h-.08)],9,'iron',M=A,caps=False,smooth=False);g=MB();g.lathe([(.0,h+.1),(.30,h+.42),(.22,h+.8),(.10,h+1.15),(0,h+1.4)],8,'x',M=A);c.g+=1;c.L.append(LM(g,spd='hearth',L=520*k,group=c.g))
+    for a,b in zip(Q[:-1],Q[1:]):
+        a,b=np.array(a),np.array(b);L_=np.linalg.norm(b-a);t_=(b-a)/L_;out=np.array([-t_[1],t_[0]]);out=out if out@((a+b)/2)>0 else -out
+        if out[1]>.35: continue
+        for u in np.arange(4.5,L_-3,7.5): p_=a+t_*u+out*3.1;z_=float(gh([p_[0]],[p_[1]])[0]);(brazier(p_[0],p_[1],z_,1.) if abs(p_[0]+30)>9 and np.hypot(PT[:,0]-p_[0],PT[:,1]-p_[1]).min()>2.8 else None)
+    for x,y in((9.,-5.6),(16.,-6.),(28.5,-3.),(9.2,8.),(-6.,-3.),(-13.,-1.)): brazier(x,y,58.5 if x>-10 else 57.,1.5)
+    for x,y in((-24.,-8.),(-34.,-4.),(-29.,-9.)): brazier(x,y,50.,1.1)
+    # 天守の屋上・小塔の見張り火
     # 中庭の樅に灯り
     fir=TR.conifer(np.random.default_rng(5),11.,2,snow=.12,slim=.26);A=trans(-22.5,-15.5,50.);m.add(fir,A);g=MB()
     for i in range(120): u=i/120;a=i*2.4;r=11*.27*(1-u)**.8+.05;g.sphere(xf(np.array([r*np.cos(a),r*np.sin(a),.8+u*10]),A),.055,'x',5,3)
@@ -143,7 +154,7 @@ def build(o):
     rng=np.random.default_rng(8);k=0
     trees=[TR.conifer(np.random.default_rng(140+i),(6,9,12)[i],2,snow=.16) for i in range(3)];[o.proto(f'cfir{i}',q) for i,q in enumerate(trees)]
     sl=np.hypot(*np.gradient(gz,gy[1]-gy[0]))
-    for x,y in SC.poisson(rng,-64,64,-60,58,2.7,mask=lambda q:np.where(map_coordinates(sl,[(q[:,1]-gy[0])/.62,(q[:,0]-gx[0])/.62],order=1)<1.15,.85,.28)):
+    for x,y in SC.poisson(rng,-64,64,-60,58,2.7,mask=lambda q:np.where(map_coordinates(sl,[(q[:,1]-gy[0])/.56,(q[:,0]-gx[0])/.56],order=1)<1.15,.85,.55)):
         e=(abs(x/45)**2.6+abs((y+1)/27.5)**2.6)
         if e<1.04 or np.hypot(PT[:,0]-x,PT[:,1]-y).min()<3.3 or (abs(x+30)<6 and -33<y<-22) or np.hypot(x,y)>62: continue
         o.place(f'cfir{rng.integers(3)}',ML@trans(x,y,float(gh([x],[y])[0])-.25)@rotz(rng.uniform(0,360))@scale(rng.uniform(.45,1.05)));k+=1
@@ -152,6 +163,6 @@ def build(o):
     kb=0
     for x,y in SC.poisson(rng,-62,62,-60,56,2.6,mask=lambda q:np.clip(nt.fbm(q,1/14.,3,seed=52)*1.6+.45,0,.9)):
         e=(abs(x/45)**2.6+abs((y+1)/27.5)**2.6)
-        if e<1.05 or np.hypot(PT[:,0]-x,PT[:,1]-y).min()<3.0 or (abs(x+30)<5 and -33<y<-22) or np.hypot(x,y)>62: continue
+        if e<1.05 or np.hypot(PT[:,0]-x,PT[:,1]-y).min()<3.4 or (abs(x+30)<5 and -33<y<-22) or np.hypot(x,y)>62: continue
         sc_=rng.uniform(.8,2.3);o.place(f'boulder{rng.integers(6)}',ML@trans(x,y,float(gh([x],[y])[0])+.1*sc_)@rotz(rng.uniform(0,360))@rotx(rng.uniform(-16,16))@scale(sc_,sc_,sc_*rng.uniform(.8,1.5)));kb+=1
     print('転石',kb);print('岩山の木',k,'灯り',len(c.L),round(time.time()-t0,1),flush=True)

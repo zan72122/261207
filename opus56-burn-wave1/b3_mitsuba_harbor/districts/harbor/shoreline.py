@@ -18,6 +18,17 @@ def jetty(seed,L=13.,w=1.9):
     c=ctx(seed);rng=c.rng;cp=MB(seed);pl=[];sl=[];pier_part(c.m,cp,(0,0),(L,0),w,1.5,pl,rng,slabs=sl);c.m.add(pier_snow(sl,cp,seed,res=.10))
     for p,h in pl: c.m.cyl((p[0],p[1],-3),(p[0],p[1],.45),.13,'harbor_weed',n=7);c.m.cyl((p[0],p[1],.45),(p[0],p[1],h),.125,'wood_wet',n=7);c.m.sphere((p[0],p[1],h+.02),(.15,.15,.10),'snow_fine',7,4);c.m.lathe([(.13,.05),(.23,.10),(.25,.17),(.14,.24)],8,'harbor_rim',M=trans(p[0],p[1],0),caps=False)
     c.m.cyl((L-.4,w*.4,1.5),(L-.4,w*.4,3.5),.05,'wood_dark',n=6);lantern(c,(L-.4,w*.4,3.75),.12,300.,'oil');return c
+def workers(o,occ,rng,part,xr,yr,n):
+    """既設の物の脇(足場・炉・材木・網・荷から 0.3〜1.6m)に、その物を向いた働き手を立たせる"""
+    d=O.load('harbor_'+part);RR={'slipship':9.,'sheers':3.,'forge':4.6,'timber':4.2,'frames':4.,'logs':4.,'crates':2.6,'nets':2.6,'upboat':3.,'sacks':1.8,'barrels':2.2,'sledge':2.,'cart':2.2,'qlamp':.7,'anchor':2.,'rack1':4.2,'rack2':4.2,'rack3':4.2,'row0':2.6,'row1':2.6,'row2':2.6}
+    ob=np.array([(M[0,3],M[1,3],RR.get(k,11. if k[:4]=='ware' else 6.5 if k[:2]=='bh' else 3.)) for k,I in d['inst'].items() for M,_,_ in I if k[:3]!='fis']);sl=np.array([(150.,250.),(178.,222.)]);u=nrm(sl[1]-sl[0]);nf=0
+    for _ in range(9000):
+        q=np.array([rng.uniform(*xr),rng.uniform(*yr)]);cd=float(T.coast_dist(*q))
+        if cd<3.5 or cd>24 or nf>=n: continue
+        r=np.hypot(ob[:,0]-q[0],ob[:,1]-q[1])-ob[:,2];v=q-sl[0];ds=abs(v@np.array([-u[1],u[0]])) if -4<v@u<44 else 99
+        if r.min()<.25 or r.min()>1.6 or ds<8.6 or not occ.free(q+np.array([(-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5)]),.1): continue
+        j=int(r.argmin());occ.add(q+np.array([(-1,-1),(1,-1),(1,1),(-1,1)])*.8);o.place(f'folk{int(rng.integers(10))}',trans(q[0],q[1],float(T.height(*q)))@rotz(np.degrees(np.arctan2(ob[j,1]-q[1],ob[j,0]-q[0]))+rng.normal(0,20)-90.),seed=700+nf);nf+=1
+    return nf
 def build(o):
     rng=np.random.default_rng(123)
     for k in range(6): c=rock(40+k,1.5-.12*k,1.1+.05*k,.75+.07*(k%3));o.proto(f'srock{k}',c.m)
@@ -30,7 +41,7 @@ def build(o):
         except Exception: continue
         for n,(w,dp) in {'bh0':(6.4,9.),'bh1':(5.6,8.),'bh2':(6.8,9.5),'bh3':(5.8,8.5),'bh4':(7.6,10.5)}.items():
             for M,_,_ in d['inst'].get(n,[]): occ.add(SC.foot(M[0,3]-0*M[0,1],M[1,3],np.degrees(np.arctan2(M[1,0],M[0,0])),w,dp))
-    occ.add(Y.strip((150.,250.),(178.,222.),7.))
+    occ.add(Y.strip((147.,253.),(180.,220.),20.))
     for x,y,L,w in((176.,262.,30.,3.2),(192.,298.,26.,2.8),(128.,211.,20.,2.8)): from west import shore;a=shore(x,y,2.8);g=grad(*a);occ.add(Y.strip(a+g*2,a-g*L,w+1.4))
     nj=nb=nr=0;s=0
     wild=lambda p:(p[1]>332 and p[0]>150) or p[0]<-252
@@ -56,4 +67,5 @@ def build(o):
         if not occ.free(f,.5): continue
         occ.add(f);c=f.mean(0);o.place(kd,trans(c[0],c[1],float(T.height(*c))+.02)@rotz(yaw+rng.normal(0,10)),seed=k,lit=1.);n2+=1
         if n2>70: break
-    print('小桟橋',nj,'舟小屋',nb,'岩',nr,'物',n2)
+    nf=workers(o,occ,rng,'east',(112,206),(190,322),22)+workers(o,occ,rng,'west',(-250,-96),(130,210),24)
+    print('働き手',nf,'小桟橋',nj,'舟小屋',nb,'岩',nr,'物',n2)

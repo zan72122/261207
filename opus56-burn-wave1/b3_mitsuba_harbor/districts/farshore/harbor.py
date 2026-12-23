@@ -61,7 +61,7 @@ def ships():
     for s in(-1,1):
         for i in range(17): y=-20+i*2.5;x=xhull(V,y,2.55);k=np.arange(8)*np.pi/4;q=np.stack([np.full(8,s*(x+.07)),y+.19*np.cos(k)*s,2.55+.19*np.sin(k)],-1);L.append(LM(MB().poly(q,'x'),spd='window',L=18,p=.8,group=20+i))
         for i in range(4): boat(m,trans(s*2.7,-7+i*4.4,z+5.5),L=3.8,mat='hull_white',oars=False);[m.tube([(s*2.2,-7+i*4.4+e,z+4.9),(s*2.4,-7+i*4.4+e,z+6.8),(s*3.2,-7+i*4.4+e,z+7.)],.05,'trim_white',n=5) for e in(-1.2,1.2)]
-    cat=catenary((0,17,z+16.5),(0,-19,z+15.5),2.2,41);m.tube(cat,.014,'iron',n=3);g=MB();[g.sphere(q-[0,0,.1],.075,'x',5,3) for q in cat[1:-1]];L.append(LM(g,spd='oil',L=360,group=950));o['steamer']=(m,L,.22)
+    cat=catenary((0,17,z+16.5),(0,-19,z+15.5),2.2,41);m.tube(cat,.014,'iron',n=3);g=MB();[g.sphere(q-[0,0,.1],.075,'x',5,3) for q in cat[1:-1]];L.append(LM(g,spd='oil',L=360,group=950));o['steamer']=(m,L,.23)
     m=MB(8);boat(m,I4(),L=4.6,mat='hull_white');o['row1']=(m,[],.08);m=MB(9);boat(m,I4(),L=5.2,mat='hull_green');[barrel(m,trans(0,.4+.6*i,.2)@scale(.7)) for i in range(2)];o['row2']=(m,[],.08)
     return o
 def crane():
@@ -122,7 +122,7 @@ def build(o):
     from core.folk import folk
     t0=time.time();rng=np.random.default_rng(66);LEN={}
     for n,(m,L,d) in ships().items():
-        f=snowed(m,d,.10 if len(m.V)<900 else .15,seed=3,min_nz=.5,exclude=('rope','iron','gold_paint','farshore_flag','farshore_flag_blue','trim_dark'));o.proto(n,f,L);LEN[n]=len(f['F'])
+        f=snowed(m,d,.20 if n in('steamer','bark') else .11,seed=3,min_nz=.5,exclude=('rope','iron','gold_paint','farshore_flag','farshore_flag_blue','trim_dark'));o.proto(n,f,L);LEN[n]=len(f['F'])
     print('船',LEN,round(time.time()-t0,1),flush=True)
     m,L=crane();o.proto('crane',snowed(m,.18,.11,exclude=('rope','iron')),L);[o.proto(f'stack{i}',stacks(i)) for i in range(10)];o.proto('rack',rack())
     for i in range(3): m,L=boathouse(i);o.proto(f'boathouse{i}',m,L)

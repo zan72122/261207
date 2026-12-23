@@ -45,9 +45,9 @@ def surface(rng):
 def star(m_or_none,c,r,L,h=.16):
     q=MB();a=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;R=np.where(np.arange(10)%2==0,r,r*.42);P=np.stack([c[0]+R*np.cos(a),np.full(10,c[1]),c[2]+R*np.sin(a)],-1)
     for i in range(10): q.poly([P[i],P[(i+1)%10],(c[0],c[1]-h,c[2])],'x');q.poly([P[(i+1)%10],P[i],(c[0],c[1]+h,c[2])],'x')
-    L.append(LO.light_mesh(q,spd='gas',L=170.))
+    L.append(LO.light_mesh(q,spd='gas',L=120.))
 def bigtree(rng,h=17.):
-    t=TR.conifer(rng,h,1 if h<0 else 0,slim=.25,snow=.12);m=MB(2);m.add(t);L=[];R=lambda u:h*.25*(1-u)**.8
+    t=TR.conifer(rng,h,0,slim=.25,snow=0.);m=MB(2);m.add(t);m.add(S.cap(t,depth=.17,res=.095,min_nz=.10,tan_rep=2.6,edge=.10,seed=5,noise=.45,exclude=('bark',)));L=[];R=lambda u:h*.25*(1-u)**.8
     # 雪面側へ張り出した枝先に豆電球(螺旋の連なり)+色玉
     n=1100;u=1-np.sqrt(np.linspace(.001,.92,n));a=np.arange(n)*2.39996;col={}
     for i in range(0,n,1):
@@ -55,7 +55,7 @@ def bigtree(rng,h=17.):
         if i%4==0: m.sphere(p-[0,0,.12],.075+.03*rng.random(),['berry','gold','door_blue','silver'][i//4%4],8,6)
         else: col.setdefault((['tungsten','window','oil','tungsten','lantern_red','tungsten','lantern_blue'][i%7],int(u[i]*3)),[]).append(p)
     g=np.array([(1,0,0),(0,1,0),(-1,0,0),(0,-1,0),(0,0,1.2),(0,0,-1.2)])*.055;f=np.array([(0,1,4),(1,2,4),(2,3,4),(3,0,4),(1,0,5),(2,1,5),(3,2,5),(0,3,5)])
-    for (s,_),ps in col.items(): C=np.array(ps);L.append(LO.light_mesh(dict(V=(C[:,None]+g).reshape(-1,3).astype(np.float32),F=(f[None]+6*np.arange(len(C))[:,None,None]).reshape(-1,3).astype(np.uint32)),spd=s,L=260. if 'lantern' not in s else 140.))
+    for (s,_),ps in col.items(): C=np.array(ps);L.append(LO.light_mesh(dict(V=(C[:,None]+g).reshape(-1,3).astype(np.float32),F=(f[None]+6*np.arange(len(C))[:,None,None]).reshape(-1,3).astype(np.uint32)),spd=s,L=150. if 'lantern' not in s else 100.))
     star(None,(0,0,h+.55),.95,L);m.cyl((0,0,h-.3),(0,0,h+.2),.03,'brass',n=5)
     for k in range(9): m.box((1.6*np.cos(k*.7),1.6*np.sin(k*.7),.22),(.5,.4,.42),['cloth_red','gold_paint','cloth_blue','canvas_green'][k%4],bevel=.03)   # 根元の贈り物
     return dict(mesh=m.build(),lights=L)
@@ -101,16 +101,16 @@ def build(o,F,occ,rng,log,B,PP,FO):
     for x,y,a in((-36.9,128.1,0),(-30.2,128.0,0),(-18.6,126.0,0),(-17.0,136.,90),(-16.0,144.5,0),(-30.6,145.2,0),(-23.4,145.2,0),(-37.,145.,0),(-51.,145.6,0),(-51.2,129.2,0),(-40.8,130.2,40),(-29.6,138.9,0)): put('lamp_b' if (x+y)%2<1 else 'lamp_a',x,y,a)
     # 氷の輪を囲む豆電球の柱と幕
     C=[np.array([RINK[0]+RINK[2]*1.22*np.cos(a),RINK[1]+RINK[3]*1.24*np.sin(a)]) for a in np.arange(8)*np.pi/4+.39];pm=MB(4);L=[]
-    for i,c in enumerate(C): pm.cyl((*c,Z0-.4),(*c,Z0+3.2),.045,'wood_dark',n=6);pm.sphere((*c,Z0+3.25),.08,'gold_paint',6,4);d=C[(i+1)%8];P=catenary((*c,Z0+3.1),(*d,Z0+3.1),.45,12);pm.tube(P,.010,'iron',n=3);L.append(LO.light_mesh(HS.beads(P-[0,0,.06],.05,.42),spd=['tungsten','lantern_red','tungsten','lantern_blue'][i%4],L=150.))
+    for i,c in enumerate(C): pm.cyl((*c,Z0-.4),(*c,Z0+3.2),.045,'wood_dark',n=6);pm.sphere((*c,Z0+3.25),.08,'gold_paint',6,4);d=C[(i+1)%8];P=catenary((*c,Z0+3.1),(*d,Z0+3.1),.45,12);pm.tube(P,.010,'iron',n=3);L.append(LO.light_mesh(HS.beads(P-[0,0,.06],.05,.42),spd=['tungsten','lantern_red','tungsten','lantern_blue'][i%4],L=95.))
     tip=np.array([TREE[0],TREE[1],Z0+13.6])
     for k,(x,y,z) in enumerate(((-51.6,125.,13.4),(-51.6,146.,13.),(-37.,125.,14.2),(-18.4,125.,14.),(-15.,146.,13.2))):
-        pm.cyl((x,y,Z0-.5),(x,y,z),.06,'wood_dark',n=6);P=catenary((x,y,z),tip+nrm(np.array([x,y,0])-tip*[1,1,0])*.9,1.6,30);pm.tube(P,.012,'iron',n=3);L.append(LO.light_mesh(HS.beads(P-[0,0,.07],.055,.62),spd=['tungsten','gas'][k%2],L=150.))
+        pm.cyl((x,y,Z0-.5),(x,y,z),.06,'wood_dark',n=6);P=catenary((x,y,z),tip+nrm(np.array([x,y,0])-tip*[1,1,0])*.9,1.6,30);pm.tube(P,.012,'iron',n=3);L.append(LO.light_mesh(HS.beads(P-[0,0,.07],.055,.62),spd=['tungsten','gas'][k%2],L=95.))
     # 聖堂へ続く雪灯籠の小道
     lg=MB(5);cp=[]
     for y in np.arange(128.6,144.6,1.25):
         for s in(-1,1): x=-28.4+1.4*(y-128)/17+s*1.15+rng.normal(0,.05);cp.append((x,y)) if rink_d(x,y)>1.25 and np.hypot(x-TREE[0],y-TREE[1])>4.2 else None
     for x,y in cp+[(-36+.9*i,145.6) for i in range(4)]:
-        [lg.sphere((x+.20*np.cos(a+j*.4),y+.20*np.sin(a+j*.4),Z0+.09+.15*j),.085,'snow_fine',7,5) for j in range(3) for a in np.arange(6-j)*2*np.pi/(6-j)];q=MB();q.sphere((x,y,Z0+.16),(.045,.045,.10),'x',6,4);L.append(LO.light_mesh(q,spd='candle',L=900.))
+        [lg.sphere((x+.20*np.cos(a+j*.4),y+.20*np.sin(a+j*.4),Z0+.09+.15*j),.085,'snow_fine',7,5) for j in range(3) for a in np.arange(6-j)*2*np.pi/(6-j)];q=MB();q.sphere((x,y,Z0+.16),(.045,.045,.10),'x',6,4);L.append(LO.light_mesh(q,spd='candle',L=520.))
     o.mesh('plaza_misc',pm);o.mesh('plaza_lanterns',lg);B.add('plaza',L,I4(),1,1.,11.)
     # 小物
     for n,x,y,a in(('sleigh_a',-19.6,139.6,-80),('snowman_a',-30.6,142.8,20),('snowman_b',-20.4,143.2,-25),('sled_a',-36.6,132.2,40),('sled_c',-44.,139.6,110),('sled_b',-26.6,138.4,-60),('barrels_a',-47.6,129.2,0),('barrels_b',-37.2,142.6,30),('bench',-28.6,136.7,0),('bench',-18.2,136.5,-60),('bench',-30.8,130.0,80),('wood_b',-51.0,142.,90),('xtree_0',-31.4,146.0,0),('xtree_0',-22.4,146.0,40),('xtree_1',-19.6,125.9,0),('xtree_0',-51.,127.,0)): put(n,x,y,a)
@@ -128,5 +128,5 @@ def build(o,F,occ,rng,log,B,PP,FO):
     for i in range(11):
         y=141.6-1.18*i;x=-28.4+1.4*(y-128)/17+(.36 if i%2 else -.36)*(i>0);man('carry',x,y,180+rng.normal(0,5));q=MB();q.sphere((x,y+.34,Z0+1.22),(.045,.045,.085),'x',6,4)
         if i==0: [q.sphere((x+.10*np.cos(a),y+.10*np.sin(a),Z0+1.86),(.018,.018,.05),'x',5,4) for a in np.arange(6)*np.pi/3]
-        L.append(LO.light_mesh(q,spd='candle',L=700.))
+        L.append(LO.light_mesh(q,spd='candle',L=560.))
     B.add('procession',L,I4(),1,1.,11.);log('広場の人',used);return used

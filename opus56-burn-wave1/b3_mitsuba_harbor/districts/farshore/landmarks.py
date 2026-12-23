@@ -40,6 +40,12 @@ def church(o,name,R,wall,roof,seed,big=True):
     rg=np.random.default_rng(seed)
     for i in range(16 if big else 8): x,y=rg.uniform(x0,w/2),rg.uniform(-2.6,-1.4);m.box((x,y,.25),(.5,.14,1.0),'granite',M=I4(),bevel=.05);(c.L.append(LM(ball((x,y-.25,.18),.06),spd='candle',L=300,p=.7,group=700+i)))
     M,z=on_road(R['x'],R['d'],R['off']);f=snowed(m,.34,.16,seed=seed,min_nz=.35,tan_rep=2.4,exclude=('gold_paint','iron'));o.proto(name,f,c.L);o.place(name,M@trans(0,0,.35),seed=seed);return M,z
+class FL(list):
+    def put(s,a,A): s.append((a,A))
+FK={'child':(4,10),'carry':(2,8),'stand':(1,7),'walk':(0,3,5,6,9,11),'skate':(0,3)}
+def put_folk(o,fk,M):
+    """(folk の引数, 局所行列) の列を町の人の複製元へ割り当てて置く"""
+    for i,(a,A) in enumerate(fk): k=FK[a[1]];o.d['inst'].setdefault(f'folk{k[i%len(k)]}',[]).append(((M@A@rotz(0)).astype(np.float32),1,1.))
 def hall(o):
     """市庁舎と広場"""
     M,z=on_road(PLAZA[0],59.5,4.3);c=C();m=c.m;h=G.house(np.random.default_rng(611),w=23,d=11.5,floors=3,fh=(4.2,3.5),wall='stucco_ochre',wall0='ashlar',roof='rooftile',trim='trim_cream',axis='x',stepped=True,pitch=54,dormers=7,chim=4,lit=.92,ground='window',win_w=1.25,win_h=2.1,snow=0,shutters=None,ice_step=.3);m.add(h['mesh']);c.L+=[dict(l,group=l['group']+5000) for l in lights_filter(h['lights'])]
@@ -48,50 +54,50 @@ def hall(o):
     for i in range(8): m.box((0,-3.9-i*.42,.15-.19*i),(5.+.35*i,.55,.5),'granite',bevel=.02)
     f=snowed(m,.32,.15,seed=9,min_nz=.35,tan_rep=2.3,exclude=('gold_paint','iron'));o.proto('hall',f,c.L);o.place('hall',M@trans(0,0,.45),seed=9)
     # 広場(道 d=37.5 と 59.5 の間の台地)
-    B,zb=on_road(PLAZA[0],37.5,2.9);w,d=44.,13.2;c=C();m=c.m;zt=1.15;rg=np.random.default_rng(12);X,Y=np.meshgrid(np.linspace(-w/2,w/2,150),np.linspace(0,d,46),indexing='ij');P_=np.stack([X,Y],-1);n=nt.fbm(P_,1/3.,4,seed=3);tr=nt.fbm(P_,1/1.1,3,seed=6);m.grid(np.stack([X,Y,zt+.05*n+.03*np.where(tr>.1,1,0)],-1),'farshore_road')
+    B,zb=on_road(PLAZA[0],37.5,2.9);w,d=44.,13.2;c=C();m=c.m;fk=FL();zt=1.15;rg=np.random.default_rng(12);X,Y=np.meshgrid(np.linspace(-w/2,w/2,150),np.linspace(0,d,46),indexing='ij');P_=np.stack([X,Y],-1);n=nt.fbm(P_,1/3.,4,seed=3);tr=nt.fbm(P_,1/1.1,3,seed=6);m.grid(np.stack([X,Y,zt+.05*n+.03*np.where(tr>.1,1,0)],-1),'farshore_road')
     m.box((0,-.25,zt/2-1.4),(w+.5,.55,zt+3.9),'rubble');m.box((0,-.25,zt+.62),(w+.6,.62,.12),'snow_fine');[m.box((s*w/2,d/2,zt/2-1.4),(.5,d,zt+3.9),'rubble') for s in(-1,1)];m.box((0,d+.2,zt+.9),(w+.5,.6,4.),'rubble')
     for i in range(8): m.box((-13.,-.6-.36*i,zt-.16-.17*i),(4.6,.44,.7),'granite');m.box((13.,-.6-.36*i,zt-.16-.17*i),(4.6,.44,.7),'granite')
-    fir=TR.conifer(np.random.default_rng(5),13.,1,snow=.12,slim=.27);A=trans(-7.5,7.2,zt);m.add(fir,A);g=MB()
+    fir=TR.conifer(np.random.default_rng(5),13.,2,snow=.12,slim=.27);A=trans(-7.5,7.2,zt);m.add(fir,A);g=MB()
     for i in range(230): u=(i+.5)/230;a=i*2.39996;r=13*.27*(1-u)**.8+.06;g.sphere(xf(np.array([r*np.cos(a),r*np.sin(a),1.1+u*11.6]),A),.05,'x',5,3)
-    c.L.append(LM(g,spd='candle',L=460,group=1));a=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;r=np.where(np.arange(10)%2==0,.62,.26);st=MB();q=np.stack([r*np.cos(a),np.zeros(10),r*np.sin(a)+13.3],-1);st.poly(xf(q-[0,.05,0],A),'x');st.poly(xf(q[::-1]+[0,.05,0],A),'x');c.L.append(LM(st,spd='gas',L=150,group=1))
+    c.L.append(LM(g,spd='candle',L=300,group=1));a=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;r=np.where(np.arange(10)%2==0,.62,.26);st=MB();q=np.stack([r*np.cos(a),np.zeros(10),r*np.sin(a)+13.3],-1);st.poly(xf(q-[0,.05,0],A),'x');st.poly(xf(q[::-1]+[0,.05,0],A),'x');c.L.append(LM(st,spd='gas',L=150,group=1))
     for i,(x,y) in enumerate([(-19,9.8),(-15,10.4),(-1.,10.6),(3.2,10.4),(7.4,10.6),(11.6,10.4),(15.8,10.),(19.4,8.4),(-20,3.2),(19.6,3.4),(1.5,3.),(6.,2.6)]):   # 市の屋台
         A=trans(x,y,zt)@rotz([0,0,0,0,0,0,0,-60,70,-80,180,175][i]);w_=3.;[m.box((sx*1.4,sy*.9,1.2),(.09,.09,2.4+.4*(sy>0)),'wood_mid',M=A) for sx in(-1,1) for sy in(-1,1)];m.box((0,-.75,.5),(2.9,.6,1.),'wood_light',M=A)
         nn=10;xx=np.linspace(-1.65,1.65,nn+1);mt=['canvas_red','canvas_green','cloth_blue'][i%3]
         for k in range(nn): m.poly(xf(np.array([(xx[k],-1.35,2.15),(xx[k+1],-1.35,2.15),(xx[k+1],1.05,2.85),(xx[k],1.05,2.85)]),A),mt if k%2 else 'sailcloth');m.poly(xf(np.array([(xx[k],-1.35,1.92),(xx[k+1],-1.35,1.92),(xx[k+1],-1.35,2.15),(xx[k],-1.35,2.15)]),A),mt if k%2 else 'sailcloth')
         for k in range(9): m.sphere(xf(np.array([-1.2+.3*k,-.8+.1*(k%2),1.1]),A),.11,P(rg,['berry','stucco_ochre','gold_paint','cloth_cream','door_blue']),6,4)
         for s in(-.8,.8): c.g+=1;c.L.append(LM(ball(xf(np.array([s,-.5,1.95]),A),.10),spd='oil',L=420,group=c.g));m.lathe([(.12,.08),(.02,.2)],6,'iron',M=A@trans(s,-.5,1.95))
-        for s in range(rg.integers(1,4)): m.add(folk(np.random.default_rng(600+i*5+s),P(rg,['stand','carry','walk']),rg.uniform(1.5,1.75)),A@trans(rg.uniform(-1.6,1.6),-1.7-rg.uniform(0,1.1),0)@rotz(180+rg.normal(0,40)))
-        m.add(folk(np.random.default_rng(660+i),'stand'),A@trans(rg.uniform(-.5,.5),.1,0))
+        for s in range(rg.integers(1,4)): fk.put((np.random.default_rng(600+i*5+s),P(rg,['stand','carry','walk']),rg.uniform(1.5,1.75)),A@trans(rg.uniform(-1.6,1.6),-1.7-rg.uniform(0,1.1),0)@rotz(180+rg.normal(0,40)))
+        fk.put((np.random.default_rng(660+i),'stand'),A@trans(rg.uniform(-.5,.5),.1,0))
     # 凍った泉のまわりで滑る子ども
     A=trans(11.5,6.4,zt);m.lathe([(3.6,-.1),(3.6,.45),(3.3,.5),(3.3,.2)],28,'granite',M=A,caps=False,smooth=False);k=np.arange(28)*2*np.pi/28;m.poly(xf(np.stack([3.35*np.cos(k),3.35*np.sin(k),np.full(28,.24)],-1),A),'farshore_ice');m.lathe([(.5,.2),(.35,.8),(.3,1.6),(1.2,1.9),(1.25,2.05),(.25,2.0),(.2,2.9),(.6,3.1),(.12,3.15),(.10,3.7),(0,3.75)],16,'granite',M=A)
-    for i in range(6): m.add(folk(np.random.default_rng(680+i),'child' if i<4 else 'skate'),A@rotz(i*60+rg.uniform(-15,15))@trans(2.35,0,.24)@rotz(rg.choice([0,180])))
-    for i in range(16): m.add(folk(np.random.default_rng(700+i),P(rg,['walk','stand','carry','child'])),trans(rg.uniform(-19,18),rg.uniform(1.,9.),zt+.03)@rotz(rg.uniform(0,360)))
-    lm,ll=lamp_post(4.2,True,L=440);b=lm.build()
+    for i in range(6): fk.put((np.random.default_rng(680+i),'child' if i<4 else 'skate'),A@rotz(i*60+rg.uniform(-15,15))@trans(2.35,0,.24)@rotz(rg.choice([0,180])))
+    for i in range(16): fk.put((np.random.default_rng(700+i),P(rg,['walk','stand','carry','child'])),trans(rg.uniform(-19,18),rg.uniform(1.,9.),zt+.03)@rotz(rg.uniform(0,360)))
+    lm,ll=lamp_post(4.2,True,L=320);b=lm.build()
     for x,y in((-21,.8),(-10,.7),(0,.7),(10,.7),(21,.8),(-21,12),(21,12)): A=trans(x,y,zt);m.add(b,A);c.g+=1;c.L+=[dict(l,V=xf(l['V'],A),group=c.g) for l in ll]
     for a,e in (((-21,.8),(-10,.7)),((-10,.7),(0,.7)),((0,.7),(10,.7)),((10,.7),(21,.8))): garland(c,(*a,zt+4.),(*e,zt+4.),.6,14,L=260)
-    f=snowed(m,.12,.13,seed=2,exclude=('iron','farshore_road','snow_fine','farshore_ice','fir','berry'));o.proto('plaza',f,c.L);o.place('plaza',B,seed=3)
+    f=snowed(m,.12,.13,seed=2,exclude=('iron','farshore_road','snow_fine','farshore_ice','fir','berry'));o.proto('plaza',f,c.L);o.place('plaza',B,seed=3);put_folk(o,fk,B)
 def court(o):
     """下の広場: かがり火を囲む人、魚市の屋台、引き上げた舟、橇、雪合戦の子ども"""
-    M,_=on_road(COURT['x'],COURT['d'],COURT['off']);w,d=COURT['w'],COURT['dp'];c=C();m=c.m;rg=np.random.default_rng(31);X,Y=np.meshgrid(np.linspace(-w/2-1,w/2+1,90),np.linspace(-1.5,d+1,60),indexing='ij');W=xf(np.stack([X.ravel(),Y.ravel(),0*X.ravel()],-1),M);gz=np.maximum(H(W[:,0],W[:,1]),2.3).reshape(X.shape);P_=np.stack([X,Y],-1);M=M.copy();M[2,3]=0
+    M,_=on_road(COURT['x'],COURT['d'],COURT['off']);w,d=COURT['w'],COURT['dp'];c=C();m=c.m;fk=FL();rg=np.random.default_rng(31);X,Y=np.meshgrid(np.linspace(-w/2-1,w/2+1,90),np.linspace(-1.5,d+1,60),indexing='ij');W=xf(np.stack([X.ravel(),Y.ravel(),0*X.ravel()],-1),M);gz=np.maximum(H(W[:,0],W[:,1]),2.3).reshape(X.shape);P_=np.stack([X,Y],-1);M=M.copy();M[2,3]=0
     zg=lambda x,y:float(np.maximum(h1(*xf(np.array([x,y,0.]),M)[:2]),2.3))+.10
     m.grid(np.stack([X,Y,gz+.09+.05*nt.fbm(P_,1/2.,4,seed=5)],-1),'farshore_road');F_=(1.5,8.5)
     A=trans(F_[0],F_[1],zg(*F_));[m.cyl(xf(np.array([.85*np.cos(a),.85*np.sin(a),.05]),A),xf(np.array([-.12*np.cos(a),-.12*np.sin(a),1.25]),A),.09,'timber_tar',n=6) for a in np.arange(9)*.698];g=MB()
     for i in range(7): a=i*.9;r=.32*(i>0);g.lathe([(0,.25),(.22,.45),(.20,.8),(.09,1.35+.25*(i%3)),(0,1.75+.35*(i%3))],7,'x',M=A@trans(r*np.cos(a),r*np.sin(a),0)@rotx(rg.normal(0,7)))
     c.L.append(LM(g,spd='hearth',L=240,group=1));m.lathe([(1.25,-.1),(1.3,.22),(1.05,.28),(1.0,.05)],14,'rubble',M=A,caps=False,smooth=False)
-    for i in range(15): a=i*2*np.pi/15+rg.normal(0,.12);r=rg.uniform(2.3,3.4);x,y=F_[0]+r*np.cos(a),F_[1]+r*np.sin(a);m.add(folk(np.random.default_rng(1300+i),'stand' if i%4 else 'child',1.55+.03*(i%6)),trans(x,y,zg(x,y))@rotz(np.degrees(a)-90+rg.normal(0,15)))
+    for i in range(15): a=i*2*np.pi/15+rg.normal(0,.12);r=rg.uniform(2.3,3.4);x,y=F_[0]+r*np.cos(a),F_[1]+r*np.sin(a);fk.put((np.random.default_rng(1300+i),'stand' if i%4 else 'child',1.55+.03*(i%6)),trans(x,y,zg(x,y))@rotz(np.degrees(a)-90+rg.normal(0,15)))
     for i,(x,y,yaw) in enumerate(((-14,4,75),(-14.2,9,85),(-13.6,14,80),(14,5,-80),(14.4,10,-85),(-6,17.5,0),(9,17.5,0))):
         A=trans(x,y,zg(x,y))@rotz(yaw);[m.box((sx*1.4,sy*.9,1.2),(.09,.09,2.4+.4*(sy>0)),'wood_mid',M=A) for sx in(-1,1) for sy in(-1,1)];m.box((0,-.75,.5),(2.9,.6,1.),'wood_light',M=A);xx=np.linspace(-1.65,1.65,11);mt=['canvas_green','canvas_red','cloth_blue'][i%3]
         for k in range(10): m.poly(xf(np.array([(xx[k],-1.35,2.15),(xx[k+1],-1.35,2.15),(xx[k+1],1.05,2.85),(xx[k],1.05,2.85)]),A),mt if k%2 else 'sailcloth');m.poly(xf(np.array([(xx[k],-1.35,1.92),(xx[k+1],-1.35,1.92),(xx[k+1],-1.35,2.15),(xx[k],-1.35,2.15)]),A),mt if k%2 else 'sailcloth')
         for k in range(12): m.lathe([(0,-.2),(.06,-.1),(.05,.12),(0,.2)],5,'farshore_fish',M=A@trans(-1.25+.22*k,-.8,1.06)@rotx(90))
-        c.g+=1;c.L.append(LM(ball(xf(np.array([0,-.5,1.95]),A),.12),spd='oil',L=430,group=c.g+20));m.add(folk(np.random.default_rng(1340+i),'stand'),A@trans(.3,.1,0));m.add(folk(np.random.default_rng(1350+i),'carry'),A@trans(rg.uniform(-1.,1.),-1.9,0)@rotz(180+rg.normal(0,30)))
+        c.g+=1;c.L.append(LM(ball(xf(np.array([0,-.5,1.95]),A),.12),spd='oil',L=430,group=c.g+20));fk.put((np.random.default_rng(1340+i),'stand'),A@trans(.3,.1,0));fk.put((np.random.default_rng(1350+i),'carry'),A@trans(rg.uniform(-1.,1.),-1.9,0)@rotz(180+rg.normal(0,30)))
     for x,y,yaw,mt in((9,3,20,'hull_blue'),(12,14.5,-35,'hull_white'),(-9,2.6,-15,'hull_green')): boat(m,trans(x,y,zg(x,y)+.05)@rotz(yaw)@roty(9),L=5.,mat=mt)
-    for i in range(9): x,y=rg.uniform(-9,9),rg.uniform(12,18);m.add(folk(np.random.default_rng(1360+i),['child','walk','child','carry'][i%4]),trans(x,y,zg(x,y))@rotz(rg.uniform(0,360)))
+    for i in range(9): x,y=rg.uniform(-9,9),rg.uniform(12,18);fk.put((np.random.default_rng(1360+i),['child','walk','child','carry'][i%4]),trans(x,y,zg(x,y))@rotz(rg.uniform(0,360)))
     for x,y in((-3.5,14.5),(-1,13.),(6.5,12.6)): [m.sphere((x,y,zg(x,y)+z),r,'snow_fine',10,7) for z,r in((.35,.45),(.98,.32),(1.45,.22))]
-    lm,ll=lamp_post(4.0,True,L=430);b=lm.build()
+    lm,ll=lamp_post(4.0,True,L=300);b=lm.build()
     for x in(-16.5,-5.5,5.5,16.5):
         for y in(.6,19.5): A=trans(x,y,zg(x,y));m.add(b,A);c.g+=1;c.L+=[dict(l,V=xf(l['V'],A),group=c.g+40) for l in ll]
     for x0,x1 in((-16.5,-5.5),(-5.5,5.5),(5.5,16.5)): garland(c,(x0,.6,zg(x0,.6)+3.9),(x1,.6,zg(x1,.6)+3.9),.6,14,L=260);garland(c,(x0,19.5,zg(x0,19.5)+3.9),(x1,19.5,zg(x1,19.5)+3.9),.6,14,L=260)
-    f=snowed(m,.12,.13,seed=2,exclude=('iron','farshore_road','snow_fine','fir','berry','farshore_fish'));o.proto('court',f,c.L);o.place('court',M,seed=3)
+    f=snowed(m,.12,.13,seed=2,exclude=('iron','farshore_road','snow_fine','fir','berry','farshore_fish'));o.proto('court',f,c.L);o.place('court',M,seed=3);put_folk(o,fk,M)
 def cape(o):
     """岬の先の小さな灯標"""
     c=C();m=c.m;m.lathe([(2.3,-4),(2.2,.9),(1.75,1.2),(1.25,7.6),(1.8,8.0),(1.8,8.35),(.9,8.4)],28,'farshore_lh_red');m.lathe([(1.62,3.2),(1.45,5.4)],28,'farshore_lh_white',M=scale(1.02,1.02,1),caps=False);m.lathe([(1.05,10.),(1.12,10.2),(.55,11.0),(.05,11.4),(.03,12.4),(0,12.5)],18,'copper_green');k=np.arange(16)*np.pi/8
@@ -117,7 +123,7 @@ def trails(o):
                 for e in((-1.9,1.75) if d>9 else (-3,-1.8,1.6,2.6)):
                     if rg.random()<.48: x=trans(*(p[i]+nn[i]*e),z[i]+.03)@rotz(np.degrees(np.arctan2(*(p[i+1]-p[i])[::-1])))@roty(-np.degrees(np.arctan2(z[i+1]-z[i],7.)));o.place(f'trail{rg.integers(4)}',x);n+=1
     # 町の人: 道と石段口
-    for i in range(12): o.proto(f'folk{i}',folk(np.random.default_rng(1200+i),['walk','stand','carry','walk','child','walk'][i%6],1.52+.05*(i%5)))
+    for i in range(12): keep=o.d['inst'].get(f'folk{i}',[]);o.d['inst'][f'folk{i}']=keep;o.proto(f'folk{i}',folk(np.random.default_rng(1200+i),['walk','stand','carry','walk','child','walk'][i%6],1.52+.05*(i%5)))
     lay=np.load(O.BUILD+'/farshore_town_layout.npz')['houses'];nf=0
     for di,d in enumerate((37.5,59.5,82.,106.,132.,159.)):
         for q in road_lines(d):

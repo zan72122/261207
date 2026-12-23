@@ -18,7 +18,7 @@ def build(o):
     for k in range(46):   # 岸壁を行き交う人
         x=rng.uniform(-60,60);y=198.6+.8*np.sin(x*.05)+rng.uniform(-2.2,2.4);fk(pick(rng,[3,4,5,3,4,6,7]),x,y,Q-.02,rng.choice([90,-90])+rng.uniform(-20,20))
         if rng.random()<.25: fk(pick(rng,[8,9]),x+.6,y+.2,Q-.02,rng.choice([90,-90]))
-    for x,y,a,i in((-62.6,204.1,180,0),(-61.8,204.2,200,8),(-60.9,204.0,170,1),(-66.,206.2,190,2),(-19.5,203.4,165,1),(-3.,203.4,170,2),(-2.2,203.5,190,9),(4.2,203.3,180,0),(23.4,203.,120,2),(-48.,202.6,150,2),(39,203.4,200,1)): fk(i,x,y,Q if y<205 else 1.55,a)
+    for x,y,a,i in((-62.6,204.1,180,0),(-61.8,204.2,200,8),(-60.9,204.0,170,1),(-62.1,206.1,95,2),(-19.5,203.4,165,1),(-3.,203.4,170,2),(-2.2,203.5,190,9),(4.2,203.3,180,0),(23.4,203.,120,2),(-48.,202.6,150,2),(39,203.4,200,1)): fk(i,x,y,Q if y<205 else 1.46,a)
     # 桟橋・帆船の人
     h0,h1,w=Y.PIER_HEAD;d=(h1-h0)/np.linalg.norm(h1-h0);n=np.array([-d[1],d[0]]);L=np.linalg.norm(h1-h0);a0=np.degrees(np.arctan2(d[1],d[0]))
     for k in range(13): x=rng.uniform(3,L-3);q=h0+d*x+n*rng.uniform(-1.5,1.5);fk(pick(rng,[0,1,2,3,5,6,7]),*q,1.99,rng.uniform(0,360))
@@ -38,7 +38,7 @@ def build(o):
     c=__import__('boats').candle_float();o.proto('candle',c.m,c.L);S_=spline(Y.WAKE,200)
     for k in range(34): t=rng.random()**1.25*.86;i=int(t*199);tg=nrm(S_[min(i+1,199)]-S_[max(i-1,0)]);nn=np.array([-tg[1],tg[0]]);q=S_[i]+nn*rng.normal(0,.55+1.5*t);o.place('candle',trans(q[0],q[1],.03)@rotz(rng.uniform(0,360))@scale(1.25),seed=k)
     for k in range(28):   # 小舟の先、灯台へ流れていく灯り
-        t=rng.random()**1.1*.82;q=np.array([lx,ly])*(1-t)+np.array([-160.,462.])*t+rng.normal(0,1,2)*(2.2+5.5*t)
+        t=rng.random()**1.1*.82;q=np.array([lx,ly])*(1-t)+np.array([-157.,449.])*t+rng.normal(0,1,2)*(1.6+3.2*t)
         if np.hypot(q[0]-lx,q[1]-ly)>4.5: o.place('candle',trans(q[0],q[1],.03)@rotz(rng.uniform(0,360))@scale(1.35),seed=k+50)
     # 渡り板(舷梯)と舫い綱
     m=MB(5);c=ctx(5);A=np.array([4.6,5.55,1.98]);B=np.array([-2.6,5.25,float(hl.zs(.435))+.05]);dd=B-A;k=16
