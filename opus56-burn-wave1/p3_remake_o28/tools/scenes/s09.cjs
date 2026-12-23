@@ -1,0 +1,3 @@
+// 固定場面09：となりの雲へ引っぱって合体させ、できた大きな雲を3回しぼる
+const { probe, mark } = require('./_lib.cjs');
+module.exports = { opts: { fps: 8, seed: 19 }, sheet: { n: 24, cols: 6, tw: 330 }, async run(g) { g.probe = probe; await g.step(1); g.rec = true; await g.step(.4); const a = await g.cloud(1); const o = (await g.clouds()).filter(c => c.id !== a.id && c.px > 60 && c.px < 964).sort((p, q) => Math.abs(p.px - a.px) - Math.abs(q.px - a.px))[0]; mark(g, 'つかんで運ぶ'); await g.drag([[a.px, a.py], [o.px, o.py]], 1.2); await g.step(1.2); for (let i = 0; i < 3; i++) { const c = (await g.clouds()).sort((p, q) => q.m - p.m)[0]; mark(g, '大きい雲をタップ'); await g.tap(c.px, c.py, .12); await g.step(.7) } await g.step(3) } };

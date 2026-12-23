@@ -1,0 +1,3 @@
+// 固定場面12：混ざった雲（わた＋雨＋雪）をしぼる。音の検査(audio.cjs)と組みで使う
+const { probe, mark } = require('./_lib.cjs');
+module.exports = { opts: { fps: 8, seed: 22 }, sheet: { n: 24, cols: 6, tw: 330 }, async run(g) { g.probe = probe; await g.ev(() => { const a = clouds[1]; a.q = [.4, .3, .3]; a.m = 3.2; layout(a) }); await g.step(1.5); g.rec = true; await g.step(.4); const big = async () => (await g.clouds()).sort((p, q) => q.m - p.m)[0]; for (let i = 0; i < 2; i++) { const c = await big(); mark(g, '混合雲をタップ'); await g.tap(c.px, c.py, .12); await g.step(.8) } const c = await big(); mark(g, '混合雲を引く'); await g.drag([[c.px, c.py], [c.px, c.py + 170]], .6, { hold: 1 }); await g.step(3.4) } };

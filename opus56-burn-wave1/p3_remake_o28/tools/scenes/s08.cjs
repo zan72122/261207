@@ -1,0 +1,3 @@
+// 固定場面08：蓄積。雨雲を6回しぼったあと、街に何が残るか（前／直後／5／15／30秒後の静止画）
+const { probe, mark } = require('./_lib.cjs');
+module.exports = { opts: { fps: 2, seed: 18 }, sheet: { n: 20, cols: 5, tw: 380 }, async run(g) { g.probe = probe; await g.step(1); await g.ev(() => { scale = 1 }); await g.snap('still_0_before'); await g.ev(() => { scale = .5 }); g.rec = true; for (let i = 0; i < 6; i++) { const c = await g.cloud(1); mark(g, 'タップ'); await g.tap(c.px, c.py, .5); await g.step(1) } const S = async n => { g.rec = false; await g.ev(() => { scale = 1 }); await g.snap(n); await g.ev(() => { scale = .5 }); g.rec = true }; await S('still_1_just'); await g.step(5); await S('still_2_5s'); await g.step(10); await S('still_3_15s'); await g.step(15); await S('still_4_30s') } };
