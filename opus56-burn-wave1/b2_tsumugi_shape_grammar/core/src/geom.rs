@@ -114,7 +114,7 @@ impl Scene {
         let mut s = Surf { p: ZERO, ng: ZERO, ns: ZERO, tg: ZERO, col: ONE, aux: [0.0; 4], m: x.m, inst: h.inst, front: true, h: 0.0, curve: false, lp: ZERO, eps: 0.0, seed: 0.0 };
         match g.kind {
             Kind::Mesh => {
-                if !g.ms.is_empty() { s.m = self.slots[x.mt as usize + g.ms[id] as usize]; }
+                if !g.ms.is_empty() && x.mt != u32::MAX { s.m = self.slots[x.mt as usize + g.ms[id] as usize]; }
                 let t = g.idx[id]; let [i, j, k] = t.map(|a| a as usize); let w = 1.0 - h.u - h.v; let mix = |a: V3, b: V3, c: V3| a * w + b * h.u + c * h.v;
                 s.lp = mix(g.p[i], g.p[j], g.p[k]);
                 let ng = (g.p[j] - g.p[i]).cross(g.p[k] - g.p[i]); let mut ns = mix(g.n[i], g.n[j], g.n[k]); if ns.len2() < 1e-12 { ns = ng; }

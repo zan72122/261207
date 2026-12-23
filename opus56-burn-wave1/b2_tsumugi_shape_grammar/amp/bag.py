@@ -8,7 +8,7 @@ def prims(file):
     with open(path(file) if not file.endswith('.tsg') else file, 'rb') as f: h = struct.unpack('<6I', f.read(24))
     n = h[3] if h[1] == 0 else (max(h[2] - h[3], 0) if h[1] == 1 else h[2]); return n, n * (118 if h[1] == 0 else 96 if h[1] == 1 else 92) / 1e6
 class Bag:
-    def __init__(s, sector, note=''): s.name, s.note = sector, note; s.parts, s.buf, s.objs, s.lts, s.log = {}, {}, [], [], {}; s.t0 = time.time()
+    def __init__(s, sector, note=''): s.name, s.note = sector, note; s.parts, s.buf, s.objs, s.lts, s.log, s.mats = {}, {}, [], [], {}, {}; s.t0 = time.time()
     def part(s, name, *specs):
         """部品を登録：specs は Geo.save() の札や dict(file=, mat=)。複数なら同じ変換で一緒に置かれる"""
         s.parts[name] = [dict(x) for x in specs]; return name
@@ -29,6 +29,9 @@ class Bag:
         if tint is not None: d['tint'] = [float(x) for x in tint]
         s.objs.append(d)
     def light(s, **k): s.lts.append(k)
+    def mat(s, name, **k):
+        """区画専用の物質を足す（名前は s1_… のように区画の札を付ける）"""
+        s.mats[name] = k; return name
     def count(s, key, n=1): s.log[key] = s.log.get(key, 0) + n
     def write(s, extra=None):
         out, st = [], dict(sector=s.name, note=s.note, uniq=0, mb=0.0, inst=0, shown=0, bands={b[0]: dict(inst=0, prims=0) for b in BANDS}, parts={}); seen = set()
@@ -44,5 +47,5 @@ class Bag:
             if q['file'] not in seen: seen.add(q['file']); st['uniq'] += k; st['mb'] += mb
             st['shown'] += k
         st['grammar'] = s.log; st['sec'] = round(time.time() - s.t0, 1); st.update(extra or {})
-        json.dump(dict(objects=out, lights=s.lts, stats=st), open(os.path.join(CACHE, s.name + '.json'), 'w'), default=lambda x: np.asarray(x).tolist())
+        json.dump(dict(objects=out, lights=s.lts, mats=s.mats, stats=st), open(os.path.join(CACHE, s.name + '.json'), 'w'), default=lambda x: np.asarray(x).tolist())
         print(f"[{s.name}] 固有 {st['uniq'] / 1e6:.2f}M 実体 / 配置 {st['inst']} 個 → 見かけ {st['shown'] / 1e6:.1f}M 実体 / 約 {st['mb']:.0f} MB / {st['sec']}s", flush=True); return st
