@@ -10,7 +10,7 @@ PARTS = {**{f'柱_{n}': (lambda n=n: shaft(n)) for n in KINDS}, '柱_折': broke
          **{f'弧{i}': (lambda i=i: arch_part(i)) for i in range(6)}, '弧_素': lambda: arch_part(0, True), '弧_素2': lambda: arch_part(4, True), '軒': cornice, **{f'胸壁{i}': (lambda i=i: parapet(i)) for i in range(3)}, **{f'尖{i}': (lambda i=i: pinnacle(i)) for i in range(4)},
          '天井0': lambda: vault(True, 0), '天井1': lambda: vault(True, 3), '天井2': lambda: vault(True, 1), '骨': skeleton, '楼窓': domewin, '肋': lambda: vault(False), **{f'屋根{i}': (lambda i=i: roof(i)) for i in range(3)}, **{f'楼{i}': (lambda i=i: lantern_dome(i)) for i in range(3)},
          **{f'床{i}': (lambda i=i: floor(i)) for i in range(4)}, '基壇': stylobate, '腰0': course, '腰1': lambda: course(1), '橋弧0': viaduct_arch, '橋弧1': lambda: viaduct_arch(1), **{f'脚{i}': (lambda i=i: pier(i)) for i in range(3)},
-         **{f'貝{i}': (lambda i=i: shell_flat(i)) for i in range(7)}, **{f'珊{i}': (lambda i=i: coral(i)) for i in range(6)}, **{f'珊{6 + i}': (lambda i=i: coral([0, 1, 0, 4][i], [3, 4, 7, 5][i])) for i in range(4)}, **{f'花{i}': (lambda i=i: flower(i)) for i in range(4)}, **{f'鉢{i}': (lambda i=i: pot(i)) for i in range(3)}, **{f'藻{i}': (lambda i=i: weed(i)) for i in range(3)},
+         **{f'貝{i}': (lambda i=i: shell_flat(i)) for i in range(7)}, **{f'珊{i}': (lambda i=i: coral(i)) for i in range(6)}, **{f'珊{6 + i}': (lambda i=i: coral([0, 1, 0, 4][i], [3, 4, 7, 5][i])) for i in range(4)}, **{f'岩{i}': (lambda i=i: rock(i)) for i in range(3)}, **{f'花{i}': (lambda i=i: flower(i)) for i in range(4)}, **{f'鉢{i}': (lambda i=i: pot(i)) for i in range(3)}, **{f'藻{i}': (lambda i=i: weed(i)) for i in range(3)},
          '長椅子': bench, '水盤': fountain, '燈籠': lantern, '燈柱': lamppost, '連0': lambda: swag(.75, 58), '連1': lambda: swag(1.25, 68, True, 2), '連2': lambda: swag(.42, 52, False, 3), **{f'幕{i}': (lambda i=i: drape(i)) for i in range(3)}, '像0': seahorse, '像1': dolphin, '像2': shellstatue, '扉': door, **{f'片{i}': (lambda i=i: rubble(i)) for i in range(4)}, '竪琴': harp, '壺': jar, '珠0': lambda: pearls(14), '珠1': lambda: pearls(6, .07, .2, 3), '珠2': lambda: pearls(30, .035, .24, 5), **garden.PARTS}
 b.parts.update({n: [] for n in PARTS})            # 名前だけ先に登録（実体は最後にまとめて彫る）
 def _carve(a):
@@ -35,6 +35,7 @@ def loc(i, x, y, z, yaw=0, s=1.0): """柱間 i の局所座標へ小物を置く
 SKEL = lambda i: 1 < i < 11 or i % 3 == 0         # 骨組みの天井：姫の近くは多めに透かして、参道脇へ光を落とす
 GP = {}                                          # 谷：柱間ごとの地面までの深さ
 for i in range(NB): F = frame(i); q = np.array([F[:, :3] @ np.array([x, 0, z]) + F[:, 3] for x in (-3.3, 0, 3.3) for z in (-2.2, 0, 2.2)]); GP[i] = float((q[:, 1] - ground(q[:, 0], q[:, 2])).max())
+HUES = [lambda l: tint(8, .024, l), lambda l: tint(300, .040, l), lambda l: tint(40, .020, l), lambda l: tint(205, .062, l), lambda l: tint(345, .028, l), lambda l: tint(285, .046, l)]     # 柱ごとの色み：桃・藤・肌・水・薔薇・菫（白の色相 50 と掛け合わさった後にこの色へ寄る）
 def column(n, M, t=None, v=None): """柱＝座＋身＋頭（三つの部品を同じ変換で積む）"""; v = KINDS.index(n) % 3 if v is None else v; [b.put(q, M, t) for q in (f'座{v}', '柱_' + n, f'頭{v}')]
 # ---- 規則
 @g.rule('回廊')
@@ -50,7 +51,7 @@ def _(g, s):
     i = s.a['i']; n = KINDS[0] if i % 2 == 0 else g.rg.choice([k for k in KINDS[1:] if k != last[0]], p=None); last[0] = n if i % 2 else last[0]
     for side in (-1, 1):
         if (i, side) == (7, -1): M = TRS(node(i, side), 40); b.put('柱_折', M); b.put('座0', M); b.put('頭0', M); continue
-        column(n, TRS(node(i, side), np.degrees(np.arctan2(Tn[i, 0], Tn[i, 2])) + 90 * g.rg.integers(4)), tint(g.rg.uniform(0, 360), .010, g.rg.uniform(.97, 1.02))); g('頂', s, i=i, side=side)
+        column(n, TRS(node(i, side), np.degrees(np.arctan2(Tn[i, 0], Tn[i, 2])) + 90 * g.rg.integers(4)), HUES[(i * 2 + (side > 0) * 3 + i // 4) % 6](g.rg.uniform(.98, 1.02))); g('頂', s, i=i, side=side)
 @g.rule('頂')
 def _(g, s): i, side = s.a['i'], s.a['side']; v = 3 if i in TOWER or i - 1 in TOWER else [0, 1, 0, 2][i % 4]; b.put(f'尖{v}', TRS(node(i, side) + [0, HC + CT, 0], np.degrees(np.arctan2(Tn[i, 0], Tn[i, 2])), g.rg.uniform(1.0, 1.12) * (1.28 if v == 3 else 1)), tint(g.rg.uniform(-20, 60), .02))
 @g.rule('床')

@@ -46,7 +46,7 @@ def cascade():
     nx, nz = 350, 340; X, Z = np.meshgrid(np.linspace(-53, -23, nx), np.linspace(-124, -93, nz), indexing='ij'); Y, d, j, fl = terrace(X, Z); P = np.stack([X, Y, Z], -1).reshape(-1, 3); I = tri_grid(nx, nz)[:, ::-1]; keep = (Y > ground(X, Z) - .30).ravel(); I = I[keep[I].any(1)]; u, inv = np.unique(I, return_inverse=True); d, j, fl = d.ravel(), j.ravel(), fl.ravel(); hu = pools()[3][np.maximum(j, 0)]; c = paint(P, (.920, .024, 62), seed=120); c = mixc(c, lch(np.full(len(P), .81), .075, hu), (1 - ss(.78, .88, d)) * .9); c = mixc(c, lch(np.full(len(P), .79), .075, np.where(hu > 100, hu, 15)), ss(.97, 1.12, d) * (.20 + .75 * (1 - fl))); return Kit().add((P[u], inv.reshape(-1, 3)), 'pearl', c[u])
 def clampearl():
     """口を開けたシャコ貝と大粒の真珠（半径1）"""
-    return bivalve(1.0, 5, .40, 180, 48, .045, .05, ((.92, .035, 40), (.78, .10, 350)), (.86, .07, 5), .27, (78, -12))
+    return bivalve(1.0, 5, .40, 180, 48, .045, .05, ((.895, .055, 25), (.78, .10, 350)), (.86, .07, 5), .27, (78, -12))
 def shelltower(i):
     """巻き貝の塔：螺旋に沿う一枚の帯。隣り合う巻きが縫い目の線を共有するので、段の間に隙間が出来ない。窓と扉は面に穴を開け、奥行きのある額と敷居を付ける"""
     H, R, tn = [(15.0, 2.5, 9), (11.5, 2.3, 7), (19.0, 2.7, 12)][i]; k = Kit(); c = [((.915, .034, 45), (.80, .085, 15)), ((.91, .030, 200), (.78, .070, 230)), ((.91, .034, 320), (.79, .080, 335))][i]; q = .90; E = q ** tn
@@ -90,6 +90,15 @@ def mazegate():
     for x in X: n = norm(np.array([x[0], max(x[1] - 1.3, 0), rg.normal(0, .8)]) + rg.normal(0, .2, 3)); tw += branch(rg, x, n + [0, .4, 0], .13, .022, 2, (2, 3), (24, 44), (.65, .85), .76, 9, .2, seg=2)
     p, j, K = tubes(tw, 6); k.add((p, j), 'coral', mixc(lch(.86, .055, 20) + 0 * p, lch(.945, .022, 60) + 0 * p, ss(0, 2, K))); T = [(q[-1], norm(q[-1] - q[-2])) for q, r, d in tw if d == 2]; q = rg.permutation(len(T))[:26]; polyp(k, [T[a][0] for a in q], [T[a][1] for a in q], rg, .12, [(.95, .025, 20), (.94, .05, 90), (.93, .045, 330)])
     Q, J, w, v = scallop(.40, 13, .4, .06, 80, 24, 156, .04); [k.add((Q, J), 'nacre', ribc(Q, SH[0], 1 - w), M=TRS([0, 2.18, .13 * s], 90 - 90 * s)) for s in (-1, 1)]; k.balls([[0, 2.24, .24], [0, 2.24, -.24]], .075); return k
+_BED = []
+def bed(x, z):
+    """実際に彫られた海底の網（S6）の高さ。ground() の式との差は所により 0.4m を超えるので、小物と砂の盛りはこちらへ載せる。網が無い所・段丘の下へ掘り込まれた所は ground()"""
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); g0 = ground(x, z)
+    if not os.path.exists(os.path.join(CACHE, 's6_seabed.tsg')): return g0
+    if not _BED:
+        from scipy.spatial import cKDTree; d = load('s6_seabed'); P, I = d['P'].astype(float), d['I']; c = P[I].mean(1); m = (c[:, 0] > -82) & (c[:, 0] < 8) & (c[:, 2] > -142) & (c[:, 2] < 30); T = P[I[m]]; _BED.extend((T, cKDTree(c[m][:, [0, 2]])))
+    T, tr = _BED; q = np.stack([x.ravel(), z.ravel()], 1); _, j = tr.query(q, 14); A, B, C = (T[j][:, :, a] for a in range(3)); d = (B[..., 0] - A[..., 0]) * (C[..., 2] - A[..., 2]) - (C[..., 0] - A[..., 0]) * (B[..., 2] - A[..., 2]); d = np.where(np.abs(d) < 1e-12, 1e-12, d); X, Z = q[:, :1] - A[..., 0], q[:, 1:] - A[..., 2]
+    u = (X * (C[..., 2] - A[..., 2]) - (C[..., 0] - A[..., 0]) * Z) / d; v = ((B[..., 0] - A[..., 0]) * Z - X * (B[..., 2] - A[..., 2])) / d; h = np.where((u > -1e-4) & (v > -1e-4) & (u + v < 1.0002), A[..., 1] + u * (B[..., 1] - A[..., 1]) + v * (C[..., 1] - A[..., 1]), -1e9).max(1).reshape(x.shape); return np.where(h > g0 - .6, h, g0)
 def aprons(spots):
     """橋脚の裾の砂：斜面の高さに沿う一枚。壁ぎわで最も厚く、外へ向けて地面へ薄く消える。spots=[(x,z,yaw)]"""
     k = Kit(); na, nr = 96, 18; A, Q = np.meshgrid(np.arange(na) * 2 * np.pi / na, np.linspace(0, 1, nr), indexing='ij'); hx, hz = 2.12, 3.62
@@ -99,7 +108,7 @@ def aprons(spots):
 def dunes(X, S, rg):
     """散らした砂だまり：斜面の高さに沿い、潮の流れる側へ尾を引いて、縁は地面の中へ薄く消える"""
     k = Kit(); na, nr = 48, 22; A, Q = np.meshgrid(np.arange(na) * 2 * np.pi / na, np.linspace(0, 1, nr), indexing='ij'); t = norm(np.array([-.8, .6]))
-    for n, ((x, z), s) in enumerate(zip(X, S)): th = rg.normal(0, .25); d = np.array([t[0] * np.cos(th) - t[1] * np.sin(th), t[0] * np.sin(th) + t[1] * np.cos(th)]); w = 1 + .28 * fbm(np.stack([np.sin(A[:, 0]), np.cos(A[:, 0]), 0 * A[:, 0] + n * 2.3], -1), 1.1, 3, 92)[:, None]; u = np.cos(A) * Q * s * w; u = np.where(u > 0, u * 1.55, u * .85); v = np.sin(A) * Q * s * .74 * w; gx, gz = x + d[0] * u - d[1] * v, z + d[1] * u + d[0] * v; h = .125 * s * (1 - Q ** 2) ** 2; h = h + .011 * np.sin(u * 13 + 1.6 * np.sin(v * 2.2)) * ss(0, .35, 1 - Q); P = np.stack([gx, ground(gx, gz) + h - .06 * Q ** 4, gz], -1).reshape(-1, 3); c = seabed_col(P); f = (ss(.0, .8, 1 - Q) * .45).reshape(-1, 1); I = tri_grid(na, nr, True); N = np.cross(P[I[nr, 1]] - P[I[nr, 0]], P[I[nr, 2]] - P[I[nr, 0]]); k.add((P, I if N[1] > 0 else I[:, ::-1]), 'sand', c * (1 - f) + lch(.88, .034, 55) * f)
+    for n, ((x, z), s) in enumerate(zip(X, S)): th = rg.normal(0, .25); d = np.array([t[0] * np.cos(th) - t[1] * np.sin(th), t[0] * np.sin(th) + t[1] * np.cos(th)]); w = 1 + .28 * fbm(np.stack([np.sin(A[:, 0]), np.cos(A[:, 0]), 0 * A[:, 0] + n * 2.3], -1), 1.1, 3, 92)[:, None]; u = np.cos(A) * Q * s * w; u = np.where(u > 0, u * 1.55, u * .85); v = np.sin(A) * Q * s * .74 * w; gx, gz = x + d[0] * u - d[1] * v, z + d[1] * u + d[0] * v; h = .125 * s * (1 - Q ** 2) ** 2; h = h + .011 * np.sin(u * 13 + 1.6 * np.sin(v * 2.2)) * ss(0, .35, 1 - Q); P = np.stack([gx, bed(gx, gz) + h - .06 * Q ** 4, gz], -1).reshape(-1, 3); c = seabed_col(P); f = (ss(.0, .8, 1 - Q) * .45).reshape(-1, 1); I = tri_grid(na, nr, True); N = np.cross(P[I[nr, 1]] - P[I[nr, 0]], P[I[nr, 2]] - P[I[nr, 0]]); k.add((P, I if N[1] > 0 else I[:, ::-1]), 'sand', c * (1 - f) + lch(.88, .034, 55) * f)
     return k
 def seabed_col(P):
     """海底の網の色を最も近い頂点から借りる（継ぎ目の色の線を消す）。海底が無ければ砂の既定色"""

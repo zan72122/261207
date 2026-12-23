@@ -1,15 +1,15 @@
 """S6 海底・海藻林・泳ぐ者・海山：python3 world/s6_sea/gen.py → cache/s6.json（引数に段の名を並べると、その段だけ彫り直して合わせる：gen.py swim forest）
- 段の順＝海底の網(seabed) → 泳ぐ者(swim) → 岩礁と海藻林(forest) → 急斜面の岩棚(slope) → 左手前の小径(lane) → 海山・帆船・列柱(far) → 小物と物語(small)。後の段は前の段の実体（網の高さ・船の位置）を読む。"""
+ 段の順＝海底の網(seabed) → 泳ぐ者(swim) → 岩礁と海藻林(forest) → 急斜面の岩棚(slope) → 左手前の小径(lane) → 参道の背後と右の庭の手前(back) → 海山・帆船・列柱(far) → 小物と物語(small)。後の段は前の段の実体（網の高さ・船の位置）を読む。"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from world.s6_sea.common import *
-STAGES = ['seabed', 'swim', 'forest', 'slope', 'lane', 'far', 'small']
+STAGES = ['seabed', 'swim', 'forest', 'slope', 'lane', 'back', 'far', 'small']
 SWIM = ('鯨', 'anthias', 'silver', 'tang', 'butter', 'angel', 'veil', 'puff', '鱏', '亀', '海月')
 def clear(b):
     """他区画の実形状（solid.npz）に触れた物：泳ぐ者は 0.7m ずつ上へ逃がし（8回まで）、だめなら・植物や岩なら置かない"""
     from world.s6_sea.occupy import BOX, CV; n = ((BOX[1] - BOX[0]) / CV).astype(int); A = np.unpackbits(np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solid.npz'))['A'])[:n.prod()].astype(bool); up = gone = 0
     def hit(M, V): q = np.floor((np.einsum('nij,mj->nmi', M[:, :, :3], V) + M[:, None, :, 3] - BOX[0]) / CV).astype(int); k = ((q >= 0) & (q < n)).all(-1); q = np.clip(q, 0, n - 1); return (A[q[..., 0] * n[1] * n[2] + q[..., 1] * n[2] + q[..., 2]] & k).sum(1) >= 2
     for k in list(b.buf):
-        if k in ('泡', '珠', '真珠') or k[0] in '峰稜帆巨冠灯' or k.startswith(('蝶魚', '海馬')): continue
+        if k in ('泡', '珠', '真珠') or k[0] in '峰稜帆巨冠灯受' or k.startswith(('蝶魚', '海馬')): continue
         d = load(b.parts[k][0]['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); m = sum(len(q[0]) for q in b.buf[k]); V = V[np.random.default_rng(2).choice(len(V), min(len(V), 500 if m < 900 else 60), replace=False)]; L = []
         for M, t in b.buf[k]:
             M = np.array(M, copy=True); h = hit(M.astype(float), V)
@@ -37,6 +37,10 @@ def floating(b):
 def aside(b):
     """大シャコ貝の口に葉がかからないよう、丈に応じて植物をよける（葉は潮下へ流れるので、潮上側ほど広く）"""
     from world.s6_sea.small import clams; C = clams()
+    for k, L in b.buf.items():                                                              # 参道の端の広場と、その階段の先 6m は空ける
+        if k.startswith(SWIM) or k in ('泡', '真珠') or k[0] in '峰稜帆冠灯': continue
+        d = load(b.parts[k][0]['file']); R = min(np.hypot(*(d['P'] if 'P' in d else d['CP'][:, :3])[:, [0, 2]].T).max(), 6.)
+        for i, (M, t) in enumerate(L): m = R * np.linalg.norm(M[:, :, 0], axis=1) * (.6 if k != '円貝' else .1); keep = (apron(M[:, 0, 3], M[:, 2, 3]) > 2. + m) & (np.hypot(M[:, 0, 3] - PLAZA[0], M[:, 2, 3] - PLAZA[1]) > 6.2 + m); L[i] = (M[keep], t[keep] if t is not None and np.ndim(t) == 2 and len(t) == len(M) else t)
     for k, L in b.buf.items():
         if not k.startswith(('帯昆布', '大昆布', '海草', '羽藻', 'あおさ')): continue
         h = {'帯': 4.2, '大': 9., '海': .9, '羽': 1.2, 'あ': .5}[k[0]]

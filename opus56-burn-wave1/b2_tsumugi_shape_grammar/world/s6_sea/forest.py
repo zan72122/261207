@@ -56,7 +56,7 @@ def plan():
     return _PL
 def _plan():
     """岩群の骨格：谷の縁・丘の裾・林の縁・右の野に、間隔を保って中心と半径を決める（海底の吹きだまりと共有する）"""
-    C = poisson([-290, -300], [290, 70], 24, 6000, 11, lambda x, z: np.clip(.9 * np.exp(-((np.abs(z + 86 + .1 * x) - 24) / 9.) ** 2) * (np.abs(x) < 250) + .8 * (np.abs(np.hypot(x, z + 205) - 134) < 10) * (z > -150) + .22 * region('森')(x, z) + .10 * (x > 70), 0, 1)); rg = np.random.default_rng(6060); L = []
+    C = poisson([-290, -300], [290, 70], 24, 6000, 11, lambda x, z: np.clip(.9 * np.exp(-((np.abs(z + 86 + .1 * x) - 24) / 9.) ** 2) * (np.abs(x) < 250) + .8 * (np.abs(np.hypot(x, z + 205) - 134) < 10) * (z > -150) + .22 * region('森')(x, z) + .10 * (x > 70), 0, 1)); rg = np.random.default_rng(6060); q = (90.1383, 15.589, 7.6); L = [q] if free(np.array([q[0]]), np.array([q[1]]), 9.)[0] else []      # 揺り籠の橋の席だけは、他区画の形が変わっても動かさない
     for x, z in C:
         r = float(rg.uniform(4.5, 9.5)) * (1.25 if abs(x) > 90 else 1); k = r * 1.3
         if np.hypot(x + 96, z - 17) > 24 and free(np.array([x]), np.array([z]), k)[0] and all(np.hypot(x - a, z - c) > k + q * 1.3 for a, c, q in L) and not behind_head(np.array([x]), np.array([z]), 14.)[0]: L.append((float(x), float(z), r))

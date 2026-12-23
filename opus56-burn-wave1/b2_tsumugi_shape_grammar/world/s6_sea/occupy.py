@@ -26,18 +26,22 @@ def solid():
             if 'bub' in o['file']: continue
             d = load(o['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); M = np.eye(3, 4)[None]
             if 'insts' in o: M = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float); M = M[(np.abs(M[:, 0, 3]) < 310) & (M[:, 2, 3] > -540)]; V = V[np.random.default_rng(1).integers(0, len(V), int(min(len(V), max(40, min(3000, 4e6 // max(len(M), 1))))))]
-            for i in range(0, len(M), 20000): P = (V.astype(np.float32) @ M[i:i + 20000, :, :3].astype(np.float32).transpose(0, 2, 1) + (M[i:i + 20000, None, :, 3] - BOX[0]).astype(np.float32)).reshape(-1, 3) * np.float32(1 / CV); k = (P[:, 0] >= 0) & (P[:, 1] >= 0) & (P[:, 2] >= 0) & (P[:, 0] < n[0]) & (P[:, 1] < n[1]) & (P[:, 2] < n[2]); q = P[k].astype(np.int32).astype(np.int64); A[(q[:, 0] * n[1] + q[:, 1]) * n[2] + q[:, 2]] = True
+            if len(M) and s == 's5' and {'window', 's5_pane'} & set(o.get('mats') or []):                          # 家は中身まで詰める：壁に触れずに中へ入った珊瑚や岩も見つける
+                lo, hi = V.min(0), V.max(0); e = hi - lo; sc = np.linalg.norm(M[0, :, :3], axis=0); g = [np.linspace(lo[i] + a * e[i], lo[i] + b * e[i], max(2, int((b - a) * e[i] * sc[i] / .45) + 1)) for i, (a, b) in enumerate(((.12, .88), (.03, .62), (.12, .88)))]
+                if (e * sc)[1] > 2.5 and min((e * sc)[[0, 2]]) > 2 and len(g[0]) * len(g[1]) * len(g[2]) < 60000: V = np.concatenate([V, np.stack(np.meshgrid(*g, indexing='ij'), -1).reshape(-1, 3)])
+            for i in range(0, len(M), 20000 if len(V) < 4000 else 200): P = (V.astype(np.float32) @ M[i:i + 20000, :, :3].astype(np.float32).transpose(0, 2, 1) + (M[i:i + 20000, None, :, 3] - BOX[0]).astype(np.float32)).reshape(-1, 3) * np.float32(1 / CV); k = (P[:, 0] >= 0) & (P[:, 1] >= 0) & (P[:, 2] >= 0) & (P[:, 0] < n[0]) & (P[:, 1] < n[1]) & (P[:, 2] < n[2]); q = P[k].astype(np.int32).astype(np.int64); A[(q[:, 0] * n[1] + q[:, 1]) * n[2] + q[:, 2]] = True
     np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solid.npz'), A=np.packbits(A)); print('立体の表', int(A.sum()), '升')
 def touch():
     """足元の表：他区画の面が地面のそば（-2.5〜+0.6m）にある 1m 升。bbox でなく実際の面を撃つので、橋の下や建物の隣の急斜面は空いたまま残る。S1・S3 だけの表も別に持つ"""
-    T = {k: np.zeros((2000, 1900), bool) for k in ('all', 's1', 's3')}; rg = np.random.default_rng(7); a, b = np.meshgrid(np.arange(2000) - 999.5, np.arange(1900) - 1399.5, indexing='ij'); GG = ground(a.ravel(), b.ravel()).reshape(2000, 1900).astype(np.float32)      # 1m 格子の地面（点ごとに ground を呼ばず表を引く）
+    T = {k: np.zeros((2000, 1900), bool) for k in ('all', 's1', 's3', 'hard')}; SOFT = {'coral', 'weed', 'rock', 'bubble', 'nacre', 'pearl_s', 'soft'}; PE = []; rg = np.random.default_rng(7); a, b = np.meshgrid(np.arange(2000) - 999.5, np.arange(1900) - 1399.5, indexing='ij'); GG = ground(a.ravel(), b.ravel()).reshape(2000, 1900).astype(np.float32)      # 1m 格子の地面（点ごとに ground を呼ばず表を引く）
     for s in ('s1', 's2', 's3', 's4', 's5'):
         f = os.path.join(CACHE, s + '.json')
         if not os.path.exists(f): continue
         for o in json.load(open(f))['objects']:
             if 'bub' in o['file']: continue
-            d = load(o['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); M = np.eye(3, 4)[None]
+            d = load(o['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); M = np.eye(3, 4)[None]; mt = set(o.get('mats') or [o.get('mat')]); hard = not (mt <= SOFT or 's1_fall' in o['file']) or s == 's3'      # 岩・珊瑚・草だけの物は「足元」でなく、急斜面では岩肌を寄せてよい
             if 'insts' in o: M = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float)
+            if 'insts' in o and mt == {'rock'} and s in ('s2', 's4'): r = np.linalg.norm(V, axis=1).max() * np.linalg.norm(M[:, :, 0], axis=1); q = np.einsum('nij,mj->nmi', M[:, 1:2, :3], V[::max(1, len(V) // 300)])[..., 0].min(1) + M[:, 1, 3]; k = (r > .7) & (np.hypot(M[:, 0, 3], M[:, 2, 3]) < 260); PE.append(np.stack([M[k, 0, 3], q[k], M[k, 2, 3], r[k]], 1))
             if 'insts' in o:                                                                       # 地面から遠い実体（塔の上の飾りなど）は先に捨てる
                 a, c = M[:, 1, :3] * V.min(0), M[:, 1, :3] * V.max(0); yl, yh = np.minimum(a, c).sum(1) + M[:, 1, 3], np.maximum(a, c).sum(1) + M[:, 1, 3]; R = np.linalg.norm(M[:, :, :3], axis=(1, 2)) * np.abs(V).max() * 2.5; g = ground(M[:, 0, 3], M[:, 2, 3]); M = M[(yl < g + .6 + R) & (yh > g - 2.5 - R)]
                 if not len(M): continue
@@ -48,7 +52,8 @@ def touch():
             c = max(1, int(4e6 // len(V)))
             for i in range(0, len(M), c):
                 P = (V.astype(np.float32) @ M[i:i + c, :, :3].astype(np.float32).transpose(0, 2, 1) + M[i:i + c, None, :, 3].astype(np.float32)).reshape(-1, 3); a, b = (P[:, 0] + 1000).astype(np.int32), (P[:, 2] + 1400).astype(np.int32); k = np.flatnonzero((a >= 0) & (a < 2000) & (b >= 0) & (b < 1900)); a, b = a[k], b[k]; g = P[k, 1] - GG[a, b]; k = (g > -2.5) & (g < .6); T['all'][a[k], b[k]] = True
+                if hard: T['hard'][a[k], b[k]] = True
                 if s in T: T[s][a[k], b[k]] = True
-    np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'touch.npz'), **{k: np.packbits(v) for k, v in T.items()}); print('足元の表', {k: int(v.sum()) for k, v in T.items()})
+    np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'touch.npz'), **{k: np.packbits(v) for k, v in T.items()}, perch=np.concatenate(PE) if PE else np.zeros((0, 4))); print('足元の表', {k: int(v.sum()) for k, v in T.items()})
 if __name__ == '__main__':
     import time; t = time.time(); main(); print(f'{time.time() - t:.0f}s'); solid(); print(f'{time.time() - t:.0f}s'); touch(); print(f'{time.time() - t:.0f}s')

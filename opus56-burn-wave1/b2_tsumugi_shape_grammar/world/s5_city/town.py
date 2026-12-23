@@ -107,7 +107,7 @@ class Town:
     def gaps(s, r=1.7):
         """通りと通りの間に残る細い三角（B17）：台帳を閉じて見つけ、両側の通りの高さへ合わせた石張りの隅で埋める"""
         from scipy.ndimage import distance_transform_edt as edt, label, map_coordinates; H = np.maximum(s.rk, s.tk); road = H > -900; c = edt(edt(~road) * CS <= r) * CS; ij = edt(~road, return_distances=False, return_indices=True); near = H[ij[0], ij[1]]; shut = (c > r + .26) & ~road; from scipy.ndimage import maximum_filter, minimum_filter; shut &= maximum_filter(near, 5) - minimum_filter(near, 5) < 2.6      # 擁壁の上下の道を坂で繋がない
-         free = np.isin(s.occ, (0, 1)) | (s.occ == 2); G = shut & free; lb, n = label(G); s.fh = np.full(s.occ.shape, -999., np.float32); sz = np.bincount(lb.ravel()); ok = np.where((sz >= 6) & (np.arange(len(sz)) > 0))[0]; V, F, C, off, area, beds = [], [], [], 0, 0., []; rg = np.random.default_rng(1717)
+        free = np.isin(s.occ, (0, 1)) | (s.occ == 2); G = shut & free; lb, n = label(G); s.fh = np.full(s.occ.shape, -999., np.float32); sz = np.bincount(lb.ravel()); ok = np.where((sz >= 6) & (np.arange(len(sz)) > 0))[0]; V, F, C, off, area, beds = [], [], [], 0, 0., []; rg = np.random.default_rng(1717)
         from scipy.ndimage import find_objects; so = find_objects(lb)
         for l in ok:
             a, b = so[l - 1]; a = slice(max(a.start - 5, 0), a.stop + 5); b = slice(max(b.start - 5, 0), b.stop + 5); m = lb[a, b] == l; h = near[a, b]; wt = gaussian_filter((m | road[a, b]).astype(float), 1.2) + 1e-6; h = gaussian_filter(h * (m | road[a, b]), 1.2) / wt; h = np.minimum(h, near[a, b]) - .07; X, Z = np.meshgrid(X0 + (np.arange(a.start, a.stop) + .5) * CS, Z0 + (np.arange(b.start, b.stop) + .5) * CS, indexing='ij'); g = ground(X, Z); h = np.where(m, np.maximum(h, g + .05), h)
@@ -436,7 +436,7 @@ class Town:
                 if s.zat(*(p - e * 4)) != 4 or not np.isin(s.occ[s.ij(x, z)], (0, 1, 4, 255)).all(): continue
                 g = ground(*s.rect((p[0], 0, p[1]), rot([0, 1, 0], yaw), 1.4, L)); s.mark(x, z, 4); s.put('囲いd', TRS([p[0], float(np.median(g)) + .05, p[1]], yaw, (1, 1, np.hypot(*u) / L)), s.tint(4), key='街の囲い'); m2 += 1
         print('街の囲い', m, '＋ S2 の庭との境', m2)
-    def renew(s, gap=36.):
+    def renew(s):
         """左の都市の前列（C-N6）：並んだ箱の家を、約 40m ごとに塔・丸屋根・円い広場へ建て替え、間の家も背と屋根の形を散らす。乱数は別に持ち、右の谷の並びは変えない"""
         rg = np.random.default_rng(606); keep = s.rg, s.g.rg; s.rg = s.g.rg = rg; box_ = ('長屋', '寄棟', '崖の家', '段々住宅'); H = HERO[[0, 2]] - CL; H = H / np.hypot(*H); idr = np.full(s.occ.shape, -1, np.int32); dead = set(); by = {}; [by.setdefault(h['kind'] + h['st'], []).append(h) for h in s.H]
         for n, (o, R, w, d) in enumerate(s.houses): idr[s.ij(*s.rect(o, R, w, d, .3))] = n
@@ -449,41 +449,41 @@ class Town:
                     if not hs and not nm.startswith(('玉仕立', '長椅子', '壺', '付着', '砂丘')): continue
                     for i, (M, c) in enumerate(s.b.buf[nm]): v = M[:, :, 3] - o; u, z = v @ R[:, 0], v @ R[:, 2]; k = (np.hypot(v[:, 0], v[:, 2]) < .15) if hs else (np.abs(u) < w / 2 + .1) & (z > d / 2 - .1) & (z < d / 2 + 1.5) & (np.abs(v[:, 1]) < 2.5); s.b.buf[nm][i] = (M[~k], c[~k])
         def swap(n, h):
-            """n 番の家の間口に h を建てる。当たる隣家も箱なら一緒に退ける"""
-            o, R, w, d = s.houses[n]; q = o + R[:, 2] * (d - h['d']) / 2; c = cells(q, R, h['w'] + .3, h['d'] + .3); ids = set(np.unique(idr[c]).tolist()) - {-1} | {n}
-            if len(ids) > 3 or ids & dead or any(s.placed[i][0] not in box_ for i in ids): return False
-            old = s.occ.copy() if False else None; sv = [(cells(*s.houses[i]), None) for i in ids]; val = [s.occ[a].copy() for a, _ in sv]
-            for a, _ in sv: s.occ[a] = 0
-            if not s.lot(h, q, R, 'c', 3, emb=6.5, deep=19., slack=.2):
-                for (a, _), v in zip(sv, val): s.occ[a] = 3
-                return False
-            erase(ids); s.houses[-1] = (q, R, h['w'], h['d']); idr[cells(q, R, h['w'], h['d'])] = len(s.houses) - 1; return True
-        def round_(n):
-            """円い小広場：路面の高さの基壇に、並木・天幕・長椅子・像"""
-            o, R, w, d = s.houses[n]; m = R[:, 2]; q = o + m * (d / 2 - 8.4); a = s.ij(*s.disc((q[0], q[2]), 8.9)); ids = set(np.unique(idr[a]).tolist()) - {-1}
-            if len(ids) > 5 or ids & dead or any(s.placed[i][0] not in box_ for i in ids) or np.isin(s.occ[a], (1, 2, 5, 6, 7, 255)).any(): return False
-            G = ground(*s.disc((q[0], q[2]), 8.9)); y = o[1]
-            if G.max() > y + .5 or G.min() < y - 18: return False
-            for i in ids: s.occ[cells(*s.houses[i])] = 0
-            erase(ids); s.occ[a] = 5; idr[a] = -1; y = max(y - .02, G.max() + .04); s.put('張出c', np.c_[np.stack([np.cross([0, 1, 0], -m), [0, 1, 0], -m], 1), [q[0], y, q[2]]], key='張り出し広場'); c = Scope((q[0], y + .05, q[2]), (1, 1, 1)); s.put(['像c', '噴水b'][int(rg.integers(2))], c.M(), key='広場の物')
-            for v in c.polar(9, r=6.0, a0=20): i = v.a['i']; s.put([f'並木{i % 3}', '天幕c', '長椅子c'][i % 3], (v.sub(yaw=180) if i % 3 == 2 else v).M(), s.tint(1), key='広場の物')
+            """n 番の家の間口に h を建てる。左右と奥へ少しずらして納まる所を探し、当たる隣家も箱なら一緒に退ける"""
+            o, R, w, d = s.houses[n]
+            for dx, dz in ((0, 0), (1.6, 0), (-1.6, 0), (0, .7), (3.2, 0), (-3.2, 0), (1.6, .7), (-1.6, .7), (3.2, .7), (-3.2, .7)):
+                q = o + R[:, 2] * ((d - h['d']) / 2 - dz) + R[:, 0] * dx; ids = set(np.unique(idr[cells(q, R, h['w'] + .3, h['d'] + .3)]).tolist()) - {-1} | {n}
+                if len(ids) > 3 or ids & dead or any(s.placed[i][0] not in box_ for i in ids): continue
+                sv = [cells(*s.houses[i]) for i in ids]; val = [s.occ[a].copy() for a in sv]
+                for a in sv: s.occ[a] = np.where(s.occ[a] == 3, 0, s.occ[a])
+                if s.lot(h, q, R, 'c', 3, emb=6.5, deep=19., slack=.2): erase(ids); idr[cells(q, R, h['w'], h['d'])] = len(s.houses) - 1; return True
+                for a, v in zip(sv, val): s.occ[a] = v
+            return False
+        def round_(n, k):
+            """円い小広場：路面の高さの基壇に、並木・天幕・長椅子・像。k は基壇の縮め（敷地の奥行きに合わせる）"""
+            o, R, w, d = s.houses[n]; m = R[:, 2]; r = 8.4 * k; q = o + m * (d / 2 - r + .3); a = s.ij(*s.disc((q[0], q[2]), r + .4)); ids = set(np.unique(idr[a]).tolist()) - {-1}; oc = s.occ[a]
+            if len(ids) > 6 or ids & dead or any(s.placed[i][0] not in box_ for i in ids) or np.isin(oc, (5, 6, 7, 255)).any() or (oc == 2).mean() > .02: return False
+            G = ground(*s.disc((q[0], q[2]), r + .4)); y = o[1]
+            if G.max() > y + 1.1 or G.min() < y - 14: return False
+            for i in ids: c = cells(*s.houses[i]); s.occ[c] = np.where(s.occ[c] == 3, 0, s.occ[c])
+            erase(ids); s.occ[a] = np.where(oc == 2, 2, 5); idr[a] = -1; y = max(y - .02, G.max() + .04); s.put('張出c', np.c_[np.stack([np.cross([0, 1, 0], -m), [0, 1, 0], -m], 1) * k, [q[0], y, q[2]]], key='張り出し広場'); c = Scope((q[0], y + .05, q[2]), (1, 1, 1)); s.put(['噴水b', '像c'][C['広場'] % 2], c.M(), key='広場の物')
+            for v in c.polar(9, r=r - 2.3, a0=20): i = v.a['i']; s.put([f'並木{i % 3}', '天幕c', '長椅子c'][i % 3], (v.sub(yaw=180) if i % 3 == 2 else v).M(), s.tint(1), key='広場の物')
             return True
         def pos(n): e = s.houses[n][0][[0, 2]] - CL; r = np.hypot(*e); return r, float(e @ H) / max(r, 1e-6)
         N = [n for n in range(len(s.houses)) if s.placed[n][3] == 3 and s.placed[n][0] in box_ and pos(n)[0] > 150 and pos(n)[1] > .15]; got = []; T = [h for k in ('巻貝塔c', '鐘楼c', '重ね塔c', '燈台c') for h in by.get(k, [])]; D = [h for k in ('大会堂c', '玉葱館c', '劇場c', '市場c', '温室c') for h in by.get(k, [])]; C = {'塔': 0, '丸屋根': 0, '広場': 0}
-        for want in ('広場', '丸屋根', '塔'):
-            lim = {'広場': 82., '丸屋根': 62., '塔': 40.}[want]
+        for want, lim, near, k in (('広場', 62., 26., 1.), ('広場', 62., 26., .84), ('広場', 62., 26., .70), ('丸屋根', 50., 24., 1), ('塔', 38., 20., 1)):
             for n in rg.permutation(N):
                 if n in dead: continue
                 p = s.houses[n][0]
-                if any(np.hypot(p[0] - a, p[2] - b) < (lim if k == want else gap) for a, b, k in got): continue
-                ok = round_(n) if want == '広場' else swap(n, (T if want == '塔' else D)[C[want] % len(T if want == '塔' else D)])
+                if any(np.hypot(p[0] - a, p[2] - b) < (lim if c == want else near) for a, b, c in got): continue
+                L_ = T if want == '塔' else D; ok = round_(n, k) if want == '広場' else any(swap(n, L_[(C[want] + u) % len(L_)]) for u in range(3))
                 if ok: got.append((p[0], p[2], want)); C[want] += 1
-        S_ = [h for k in ('巻貝塔e', '玉葱館e', '巻貝家c', '玉葱館c', '潮車c') for h in by.get(k, [])]; m = 0
+        S_ = [h for k in ('巻貝塔e', '玉葱館e', '鐘楼c', '巻貝家c', '巻貝塔c', '潮車c', '玉葱館c') for h in by.get(k, [])]; m = 0
         for n in rg.permutation(N):                                              # 間の家：3 軒に 1 軒ほどを、丸い屋根と小さな塔へ
             p = s.houses[n][0]
-            if n in dead or pos(n)[0] < 195 or any(np.hypot(p[0] - a, p[2] - b) < 11.5 for a, b, k in got): continue
-            if swap(n, S_[m % len(S_)]): got.append((p[0], p[2], '小')); m += 1
-        s.houses, s.placed, s.hid = ([v for i, v in enumerate(X) if i not in dead] for X in (s.houses, s.placed, s.hid)); s.rg, s.g.rg = keep; s.marks += [(f'5c 前列の{k}{i + 1}', [round(float(a), 1), round(float(ground(a, b)), 1), round(float(b), 1)]) for i, (a, b, k) in enumerate(got) if k == '広場']; print('左の前列', len(N), '軒 → 塔・丸屋根・広場', C, '小', m, '退けた家', len(dead))
+            if n in dead or pos(n)[0] < 175 or any(np.hypot(p[0] - a, p[2] - b) < 9.5 for a, b, k in got): continue
+            if any(swap(n, S_[(m + u) % len(S_)]) for u in range(3)): got.append((p[0], p[2], '小')); m += 1
+        s.houses, s.placed, s.hid = ([v for i, v in enumerate(X) if i not in dead] for X in (s.houses, s.placed, s.hid)); s.rg, s.g.rg = keep; s.marks += [(f'5c 前列の広場{i + 1} 円い小広場', [round(float(a), 1), round(float(ground(a, b)), 1), round(float(b), 1)]) for i, (a, b, k) in enumerate(got) if k == '広場']; print('左の前列', len(N), '軒 → 塔・丸屋根・広場', C, '小', m, '退けた家', len(dead))
     def infill(s, r, n, seed, kinds, prob=1., smax=34.):
         """裏手の空き地を埋める：poisson の点に、斜面の下を向いた小さな家か庭"""
         P = poisson([X0, Z0], [X1, Z1], r, n, seed); z = s.zat(P[:, 0], P[:, 1]); i, j = s.ij(P[:, 0], P[:, 1]); P = P[(z > 0) & (s.occ[i, j] == 0)]; nr = gnormal(P[:, 0], P[:, 1], 3.); sl = np.degrees(np.arccos(nr[:, 1])); ids = [k for k, h in enumerate(s.H) if h['kind'] in kinds and h['w'] < 10.5 and h['h'] < 19]; m = 0

@@ -364,13 +364,15 @@ def sprout(r, xx, zz, far):
     e_ = .15; hy = fhs(xx, zz); nn = norm(np.stack([fhs(xx - e_, zz) - fhs(xx + e_, zz), 0 * xx + 2 * e_, fhs(xx, zz - e_) - fhs(xx, zz + e_)], 1)); nm = np.array(['mosC', 'mosA', 'daiA', 'aneB', 'stagS', 'fingB', 'rhoA', 'rhoC', 'daiC', 'spoC', 'graA', 'pebA', 'aneA', 'clubB'])[r.integers(14, size=len(xx))]; sc = r.uniform(.45, 1.0, len(xx)) * np.exp(-far / 16)
     for q in sorted(set(nm)):
         w = (nm == q) & (nn[:, 1] > (.80 if q in ('fingB', 'clubB', 'stagS') else .62)); t_ = sc[w] * (1.5 if q[:3] in ('rho', 'peb') else .62 if q in ('fingB', 'clubB') else 1); f = np.digitize(fbm(np.stack([xx[w], 0 * xx[w], zz[w]], 1), .10, 2, 8), [-.05, .07]); j = r.integers(0, 3, w.sum()); sl = np.sqrt(np.clip(1 - nn[w, 1] ** 2, 0, 1)); put(q, xx[w], zz[w], t_, r.uniform(0, 360, w.sum()), y=hy[w] - .5 * foot(q) * t_ * sl, sink=.05, up=norm(nn[w] + [0, .35, 0]), c=None if q[:3] in ('mos', 'gra', 'peb') else np.array([tint(q, FAMS[a][int(b_)])[0] for a, b_ in zip(f, j)]).reshape(-1, 3))
-def crag(GAP, NM, BK, rock):
+def crag(GAP, NM, BK, rock, area=None):
     """谷側の斜面の岩棚：棚の立った面に、裾の岩と縁へ頭を出す岩を二段に積み、下へ崩れ石をこぼす。向きは斜面の下る向き。返り値 (x,z,大きさ) の列"""
-    r = np.random.default_rng(188); X = poisson([60, -60], [88, -23], lambda x, z: 1.0 + .55 * ss(-.15, .25, fbm(np.stack([x, 0 * x, z], 1), .30, 2, 102)), 30000, 189); u = X[:, 0] - px(X[:, 1]); _, m, f = led(u, X[:, 1]); k = (m > .45) & (f > .40) & (f < .78) & (fbm(np.stack([u, 0 * u, X[:, 1]], 1), .28, 2, 103) > -.24); P = np.concatenate([X[k], np.array([(q + float(px(z)), z) for q, z in GAP]).reshape(-1, 2)]); got = []; n = c = 0
+    r = np.random.default_rng(188 if area is None else 388); X = poisson([60, -60], [88, -23], lambda x, z: 1.0 + .55 * ss(-.15, .25, fbm(np.stack([x, 0 * x, z], 1), .30, 2, 102)), 30000, 189); u = X[:, 0] - px(X[:, 1]); _, m, f = led(u, X[:, 1]); k = (m > .45) & (f > .40) & (f < .78) & (fbm(np.stack([u, 0 * u, X[:, 1]], 1), .28, 2, 103) > -.24); P = np.concatenate([X[k], np.array([(q + float(px(z)), z) for q, z in GAP]).reshape(-1, 2)])
+    if area is not None: P = np.zeros((0, 2))
+    lo, hi, ua, ub = area or ([60, -54], [86, -14], 60.3, 79); got = []; n = c = 0
     def todo():                                                                                             # 一巡したあと、まだ岩の無い急な面（布のように見える所）を探して埋める
         yield from P
         for _ in range(3):
-            Y = poisson([60, -54], [86, -14], .45, 30000, 190); e = .35; sl = np.hypot(fhs(Y[:, 0] + e, Y[:, 1]) - fhs(Y[:, 0] - e, Y[:, 1]), fhs(Y[:, 0], Y[:, 1] + e) - fhs(Y[:, 0], Y[:, 1] - e)) / (2 * e); K = np.concatenate([M.reshape(-1, 3, 4) for q in NM for M, _ in b.buf[q]]); K = K[np.linalg.norm(K[:, :, 0], axis=1) > .7][:, [0, 2], 3]; d = cKDTree(K).query(Y)[0]; Y = Y[(sl > .62) & (d > 1.05) & (Y[:, 0] - px(Y[:, 1]) > 60.3) & (Y[:, 0] - px(Y[:, 1]) < 79)]; t = []
+            Y = poisson(lo, hi, .45, 40000, 190); e = .35; sl = np.hypot(fhs(Y[:, 0] + e, Y[:, 1]) - fhs(Y[:, 0] - e, Y[:, 1]), fhs(Y[:, 0], Y[:, 1] + e) - fhs(Y[:, 0], Y[:, 1] - e)) / (2 * e); K = np.concatenate([M.reshape(-1, 3, 4) for q in NM for M, _ in b.buf[q]]); K = K[np.linalg.norm(K[:, :, 0], axis=1) > .7][:, [0, 2], 3]; d = cKDTree(K).query(Y)[0]; Y = Y[(sl > .62) & (d > 1.05) & (Y[:, 0] - px(Y[:, 1]) > ua) & (Y[:, 0] - px(Y[:, 1]) < ub)]; t = []
             for q in Y[r.permutation(len(Y))]:
                 if all(np.hypot(*(q - o)) > 1.5 for o in t): t.append(q)
             yield from t
@@ -385,10 +387,13 @@ def crag(GAP, NM, BK, rock):
         for i in range(m_):
             b.put(NM[nm[i]], T[i], C[i]); n += 1
             if s[i] > .30: c += encrust(NM[nm[i]], T[i], int(4 + 9 * s[i]), SML + BK[:3], 7000 + n, .32, .45 + .55 * min(s[i], 1), fam, .72, floor=fhs, top=.25)
-    b.count('谷側の岩棚の岩', n); b.count('土手の株', c); mark('3c', '中物', '谷側の斜面の岩棚と崩れ石', (float(P[0][0]), float(fhs(*P[0])) + .5, float(P[0][1]))); return np.array(got)
+    b.count('谷側の岩棚の岩' if area is None else '手前の段差の岩', n); b.count('土手の株', c)
+    if area is None: mark('3c', '中物', '谷側の斜面の岩棚と崩れ石', (float(P[0][0]), float(fhs(*P[0])) + .5, float(P[0][1])))
+    return np.array(got)
 def front():
     """庭の手前の縁（z>17）から砂へ：擁壁の端と縁に石を寄せ、小株と小石を数m〜十m散らす。離れるほど小さくまばら"""
     r = np.random.default_rng(288); NM = ['rocA', 'rocB', 'rocC']; BK = [('stagB', 1.), ('fingA', 1.), ('clubB', .9), ('brainA', .9), ('roseB', .9), ('spoB', .8), ('fingC', .7), ('clubA', .7)]; m = 900; u = np.where(r.random(m) < .45, np.array([uw(k, 18.) for k in range(4)] + [61.])[r.integers(5, size=m)] + r.normal(0, 1.3, m), r.uniform(7, 66, m)); z = 17.4 + r.gamma(1.4, 2.6, m); k = (r.random(m) < .60 * np.exp(-np.maximum(z - 19, 0) / 5) * ss(-.16, .10, fbm(np.stack([u, 0 * u, z], 1), .22, 2, 289))) & (u > 7) & (z < 33); u, z = u[k], z[k]; x = u + px(z); s = np.clip(.16 + .17 * r.pareto(1.7, len(x)), .16, 1.1) * np.exp(-np.maximum(z - 19, 0) / 14); nm = r.integers(3, size=len(x)); T = TRSn(np.stack([x, fhs(x, z) - .20 * s, z], 1), r.uniform(0, 360, len(x)), s, norm(r.normal(0, .25, (len(x), 3)) + [0, 1, 0])); C = np.clip(lch(np.clip(.90 + r.normal(0, .03, len(x)), .7, .95), .04, r.choice([20, 330, 60, 300], len(x))) / .86, .5, 1.25)
+    crag([], NM, BK, lambda m_: np.clip(lch(np.clip(.90 + r.normal(0, .03, m_), .7, .95), .04, r.choice([20, 330, 60, 300], m_)) / .86, .5, 1.25), area=([6, 17.3], [66, 27], 7.5, 60))          # 擁壁の先に残る地形の段差を岩で受ける
     # 小さな礁の島：石2〜4個を寄せた塊。庭の縁から z=31 まで、離れるほど間があいて小さい
     J = poisson([9, 18.6], [70, 31.5], lambda x, z: 2.6 + .16 * (z - 18), 6000, 292, lambda x, z: np.exp(-(z - 18.5) / 8)); J = J[J[:, 0] - px(J[:, 1]) > 8]; A = []
     for (x0, z0) in J:

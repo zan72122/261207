@@ -65,6 +65,10 @@ def steep(x, z):
     if _SG is None: import world.layout as L; H = gaussian_filter(L._grid().astype(float), .5); a, b = np.gradient(H, CELL); _SG = np.hypot(a, b).astype(np.float32)
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); return map_coordinates(_SG, [((x - LO[0]) / CELL).ravel(), ((z - LO[1]) / CELL).ravel()], order=1, mode='nearest').reshape(x.shape)
 LY = (1.9, .62)                                                                           # 地層の厚さ m：大きい層と細い層
+PLAZA = (-20.3, 64.6, 9.5)                                                                 # 参道の端の円い広場と帆立の門（S1）。この円には何も置かず、砂も盛らない
+def apron(x, z):
+    """広場の階段の下り口 (-22.4,72) から先 6m の空き地の中心線までの距離（この 2m 以内は砂だけ）"""
+    a, d = np.array([-22.4, 71.]), np.array([-1.7, 6.9]); x, z = np.asarray(x, float), np.asarray(z, float); t = np.clip(((x - a[0]) * d[0] + (z - a[1]) * d[1]) / (d @ d), 0, 1); return np.hypot(x - a[0] - t * d[0], z - a[1] - t * d[1])
 _BAND = np.array([[.865, .050, 42], [.775, .062, 330], [.83, .046, 200], [.90, .035, 70], [.80, .075, 18], [.785, .055, 290], [.855, .055, 165]])
 def layer(x, z, h):
     """地層の座標（m）。ゆるく波打ち、少し傾く。海底の網も、置く岩棚も同じ層の色と段を使う"""

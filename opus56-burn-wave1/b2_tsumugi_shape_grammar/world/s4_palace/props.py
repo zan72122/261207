@@ -97,9 +97,11 @@ def ledge(i):
             for dr, yy in ((-.035, y[l]), (0., y[l] - .035), (.012, (y[l] + y[l + 1]) / 2), (-.01, y[l + 1] + .02)): P_.append(np.stack([np.sin(T) * (R + dr) * 1.7, yy + tilt, np.cos(T) * (R + dr) * 1.15], 1))
         P_.append(np.stack([np.sin(T) * .5, 0 * T + y[-1] - .28, np.cos(T) * .3], 1)); P_.append(np.stack([0 * T, 0 * T + y[-1] - .3, 0 * T], 1)); m = len(P_); X = np.stack(P_, 1).reshape(-1, 3); I = tri_grid(180, m, cu=True); lay = np.tile(np.r_[0, 0, 0, np.repeat(np.arange(5), 4), 4, 4], 180); top = np.tile(np.arange(m) < 4, 180); f = fbm(X, 1.1, 4, 5); L = np.where(top, .845, np.array([.80, .70, .765, .68, .72])[lay]) + .05 * f; C = np.where(top, .050, np.array([.052, .062, .050, .066, .058])[lay]); h = np.where(top, 52, np.array([40, 22, 58, 12, 34])[lay]) + 24 * f; return Geo().add((X, I if (normals(X, I) * (X - X.mean(0))).sum() > 0 else I[:, ::-1]), 'rock', lch(np.clip(L, .3, .92), C, h))
     return memo(f'ledge{i}', mk)
-def footing():
+def footing(i):
     """根石（幅1・高さ1・奥行1 の切り石、上面が斜めに面取り）。岸壁の足もとへ段々に据える"""
-    return memo('footing', lambda: (lambda b_: Geo().add(b_, 'rock', lch(.79 + .04 * fbm(b_[0], 2, 3, 4), .050, 44 + 20 * fbm(b_[0], 1.2, 2, 6))))(box(.97, 1.0, 1.0, .07)))
+    def mk():
+        Q, J = ball(1., 96, 64); m = np.abs(Q) ** 7; X = Q / (m.sum(1) ** (1 / 7.))[:, None] * [.49, .5, .5]; f = fbm(X * [1.5, 3, 1.5] + i * 3.7, 2.2, 4, 4); X = X * (1 + .10 * f - .012 * np.cos(X[:, 1] * 46))[:, None] + [0, .5, 0]; return soft(Geo().add((X, J), 'rock', lch(np.clip(.80 + .10 * f + .02 * np.cos(X[:, 1] * 46), .3, .92), .052 + .02 * np.clip(-f, 0, 1), [40, 58, 22][i] + 40 * f)), 50)
+    return memo(f'footing{i}', mk)
 def shellet(i):
     """落ちている小貝 5種（約30cm）"""
     def mk():
