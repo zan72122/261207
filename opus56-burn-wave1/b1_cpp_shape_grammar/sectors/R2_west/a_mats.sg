@@ -12,9 +12,10 @@ material w2_roofc   like roof_coral { base=oklch(.68,.135,34) base2=oklch(.58,.1
 material w2_roofo   like roof_coral { base=oklch(.75,.120,56) base2=oklch(.66,.130,42) }
 material w2_roofr   like roof_rose  { base=oklch(.66,.120,10) base2=oklch(.56,.125,358) }
 material w2_rooft   like roof_teal  { base=oklch(.60,.080,188) base2=oklch(.50,.080,204) }
-material w2_shutter like wood { base=oklch(.62,.085,190) base2=oklch(.52,.080,200) }
-material w2_door    like wood { base=oklch(.52,.095,18) base2=oklch(.42,.090,12) }
-material w2_timber  like wood { base=oklch(.58,.075,62) base2=oklch(.44,.070,50) }
+material w2_shutter like wood { base=oklch(.60,.085,192) base2=oklch(.555,.082,198) pattern="fbm" scale=7 }
+material w2_door    like wood { base=oklch(.50,.095,17) base2=oklch(.455,.092,13) pattern="fbm" scale=7 }
+material w2_timber  like wood { base=oklch(.57,.072,61) base2=oklch(.51,.070,54) pattern="fbm" scale=9 }
+material w2_grain   like wood { base=oklch(.60,.074,63) base2=oklch(.53,.072,54) pattern="tip" }      # w2_beam, w2_pole: one tone per fibre strip, running the long way
 material w2_kelpa   like kelp { base=oklch(.47,.100,124) base2=oklch(.71,.140,113) trans=oklch(.74,.150,114) transamt=.5 bump=.012 bumpscale=5 bumpkind="ripple" }
 material w2_kelpb   like kelp_gold { base=oklch(.56,.115,112) base2=oklch(.80,.145,100) trans=oklch(.82,.150,103) transamt=.5 bump=.012 bumpscale=5 bumpkind="ripple" }
 material w2_kelpc   like kelp { base=oklch(.41,.090,142) base2=oklch(.62,.125,128) trans=oklch(.66,.140,128) transamt=.5 bump=.012 bumpscale=5 bumpkind="ripple" }

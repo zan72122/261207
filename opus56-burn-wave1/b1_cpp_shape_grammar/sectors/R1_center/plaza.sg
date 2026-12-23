@@ -93,7 +93,14 @@ rule Walkers {
   path O(closed=1) { for a=0..330 step 30 { p((4.6+.7*sin(a*2))*sin(a),5.2+1.1*sin(a*1.0+40),(4.2+.7*cos(a*3))*cos(a)) } } swarm O(n=90,r=.55,rv=.45,clump=.8) { fish(l=.26,style=0,var=irnd(0,2),s=rnd(.7,1.2),mat=pick("fish_gold","fish_gold","fish_coral")) } swarm O(n=26,r=1.4,rv=.9) { fish(l=.34,style=3,var=irnd(0,2),s=rnd(.7,1.2),mat=pick("fish_violet","fish_blue")) } tag("small","ring of reef fish")
   for k=0..4 { [ a=sel(k,30,140,205,265,330) move(6.2*sin(a),sel(k,2.2,4.4,5.4,3.2,2.6),6.2*cos(a)) roty(a+95) seahorse(h=.62,mat=sel(k,"pearl_gold","coral_pink","coral_yellow")) tag("small","seahorse") ] } }
 rule SquareB { zone("R1_center/B") at(0,YB,ZB) Paving() [ move(0,PT,0) Theatre() Fountain() Ring8() Walkers() ] [ GreatClam(-1) ] [ GreatClam(1) ] SideMouth(-1,YW,8.75,11) SideMouth(1,YE,10.7,15) }
-rule DressB { zone("R1_center/B") at(0,YB,ZB)
+# the rock shoulders between the square and the near quay: a low violet-to-teal garden in patches, grass tufts and small shells between them
+rule Shoulder { scatter(d=5.2,min=.30,smax=74,align=.6,clump=.3,cf=.13,tries=12,where=(H(px,pz)>YB+.12)*(paved(px,pz)<.5)*(occ(px,pz,.30)<.45)) { g=sel((sin(wx*62+wz*35)+.7*sin(wz*97-wx*23)+rnd(-.35,.35))>.05,3,1) choose {
+    7: BankCoral(.66,g)
+    3: { upright() ring(n=irnd(2,4),r=.13) { roty(rnd(0,360)) seagrass(h=.6,var=irnd(0,4),s=rnd(.55,1.15),mat=sel(g,"seagrass","weed_violet","seagrass","seagrass")) } }
+    2: scallop(w=.16,s=rnd(1.1,2.1),mat=sel(irnd(0,2),"shell_violet","shell_aqua","shell_cream"))
+    1: starfish(r=.13,var=irnd(0,2),s=rnd(1,1.7),mat=pick("star_blue","coral_bone"))
+    1: { [ scale(rnd(.5,1)) mark rock(r=.6,var=irnd(0,7),mat="rock_violet") settle(5,up=2,sink=.05,align=.6) { BankCoral(.5,g) } ] } } } tag("small","violet and teal garden of the rock shoulders") }
+rule DressB { zone("R1_center/B") at(0,YB,ZB) for q=-1..1 step 2 { [ at(q*10.4,YB,-59.2) size(13,6,5.4) Shoulder() ] }
   scatter(n=900,r=12,rin=4.6,on="all",top=5,smax=30,clump=.8,cf=.5) { ball(r=.020,s=rnd(.5,1.7),mat=pick("pearl_white","pearl_pink","pearl_aqua","pearl_white")) } tag("trace","pearls settled in the joints")
   scatter(n=170,r=12.2,rin=8.6,on="all",top=5,smax=30,min=.25) { Shellbit(.5) }
   [ scatter(d=2.6,r=15.0,rin=12.5,min=.24,clump=.25,cf=.3,where=(abs(pz-ZB)>3.2)*(abs(px)>4.5)*(pz>-60.9)) { choose { 5: Coral(.62) 4: Weed(.9) 2: Shellbit(1.4) 1: rock(r=.4,var=irnd(0,5),mat=pick("rock_rose","rock")) } } ]

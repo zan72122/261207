@@ -1,6 +1,6 @@
 # R2_west「西の海底都市と海藻の大森林」 QUOTA（最終）
 
-ファイル: `a_mats.sg` 材質 / `assets.cpp` 自前部品 22 種（本瓦葺きの屋根 2 種・貝ヴォールト・舟・荷車・洗濯物・天幕・網・窓・花箱・3 つの姿の海藻 `w2_kelp`・4 つの形の皿珊瑚 `w2_plate`・丸いうろこ瓦の屋根 `w2_scaledome` ほか） / `b_houses.sg` 家の規則 / `c_hill.sg` 段・敷地割り・階段・大聖堂 / `c_streets.sg` 門からの道・肩の道・階段下の小広場・海藻の干し場 / `d_port.sg` 港 / `e_forest.sg` 森の構造物 / `f_life.sg` 暮らしの跡と Dress 段の散布 / `m_main.sg` Main
+ファイル: `a_mats.sg` 材質 / `assets.cpp` 自前部品 24 種（本瓦葺きの屋根 2 種・貝ヴォールト・舟・荷車・洗濯物・天幕・網・窓・花箱・3 つの姿の海藻 `w2_kelp`・4 つの形の皿珊瑚 `w2_plate`・丸いうろこ瓦の屋根 `w2_scaledome`・木目が長さに沿う角材と丸材 `w2_beam` `w2_pole` ほか） / `b_houses.sg` 家の規則 / `c_hill.sg` 段・敷地割り・階段・大聖堂 / `c_streets.sg` 門からの道・肩の道・階段下の小広場・海藻の干し場 / `d_port.sg` 港 / `e_forest.sg` 森の構造物 / `f_life.sg` 暮らしの跡と Dress 段の散布 / `m_main.sg` Main
 
 | 区画 | 目玉 | 中物 | 小物 | 痕跡 | 物語 |
 |---|---|---|---|---|---|
@@ -19,21 +19,21 @@
 |---|---|---|---|---|---|
 | R2_west/A | 1種/1 (scallop lighthouse×1) | 8種/26 (conch fountain×1, customs tower×1, harbour inn×3, market shop×4, pier×6, sailors' court×1, tread-wheel crane×4, warehouse×6) | 12種/102 (basket×12, cask×9, clam×2, crate×7, drying net×4, gangplank×12, hand cart×4, market stall×15, moored shell boat×12, quay lamp×13, sailing shell boat×6, shell garland×6) | 4種/17 (bubble column with pearls×3, cart ruts along the quay×1, mooring ropes×12, tide line of barnacles and weed on the quay×1) | 1種/1 (runaway pearls, carried back by fish×1) |
 | R2_west/B | 1種/1 (cathedral of the coral shell×1) | 19種/110 (bell tower×5, cockle-vault house×5, conch fountain of the stair square×1, corner pier of the stair square×1, court house×1, court of the border lane×1, covered bridge over the stair street×20, jettied gable house×5, kelp farmer's house×2, landing before the round house×1, limpet round house×19, loggia house×15, pavilion house×2, roof-garden house×6, shop house×1, stacked house×13, turret house×9, walled garden×2, well of the border court×1) | 23種/554 (barrels and crates×1, basket×51, bench×39, cask×37, clam basin×15, crate×44, ferry turtle×3, flower pot×47, golden school×1, hand cart×21, kelp drying rack×11, lamp post×2, low bed×2, market stall×3, planted ledge under the street wall×8, potted tree×58, square lamp×10, stepped garden plot of the border valley×16, street lamp×77, street stall×30, terrace garden bed×28, terraced flower bed×4, washing line×46) | 3種/34 (growth on the terrace walls×1, sand drifted against the stair foot×32, wheel ruts worn in the paving×1) | 1種/1 (a young manta wearing the washing×1) |
-| R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/34 (forest house×17, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 16種/15319 (basket×3, bench×4, cask×3, coral×3200, coral knoll×630, crate×6, fish school×6, flower pot×6, jelly lamp post×48, jelly lantern×56, kelp drying rack×8, potted tree×13, reef at the foot of the city wall×1, rope bridge×8, shell by the path×127, weed tuft×11200) | 3種/6 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
+| R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/34 (forest house×17, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 21種/15313 (basket×3, bench×1, cask×3, clam basin×2, coral×3200, coral knoll×630, crate×5, fish school×6, flower pot×5, hand cart×1, jelly lamp post×47, jelly lantern×54, kelp drying rack×8, potted tree×13, reef at the foot of the city wall×1, reef on the bank behind the pink city×1, rope bridge×8, round look-out at the end of the shining path×1, shell by the path×122, street stall×2, weed tuft×11200) | 3種/6 (bubble column, pearls left in its wake×4, fallen blades swept to the path side×1, flipper prints of the turtle school×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 6.0M / 延べ 157.2M 三角形、28,740 インスタンス（R0_world を含まない自分の分）、灯り 286（上限 600）。
+- 固有 6.0M / 延べ 163.1M 三角形、30,702 インスタンス（R0_world を含まない自分の分）、灯り 284（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
 |---|---|
-| bake:R2_west:Cathedral | 318852 |
-| bake:R2_west:GrandKelp | 210588 |
+| bake:R2_west:Cathedral | 322404 |
+| bake:R2_west:GrandKelp | 213148 |
 | bake:R2_west:Lighthouse | 202896 |
-| bake:R2_west:CathFront | 143260 |
+| bake:R2_west:CathFront | 145660 |
 | bake:R2_west:HCourt0 | 112970 |
 | bake:R2_west:HCourt1 | 110562 |
-| bake:R2_west:TreeHouse2 | 100324 |
-| bake:R2_west:TreeHouse1 | 100068 |
+| bake:R2_west:TreeHouse2 | 100628 |
+| bake:R2_west:TreeHouse1 | 100372 |
 
 ## 境界と注意
 - 門からの道は (-34.5,-105.8)→(-41,-108.6)→(-51,-113)→階段 (-59,-117)→擁壁の上の小広場 (-65.5,-124.5)。そこから環状路 −1 と大階段へつながる。
@@ -78,6 +78,17 @@
 | E3-R4-07 | 境の小路に円い石畳の広場 `Court`（井戸・樽と木箱・腰掛け・低い花壇・街灯）を作り、下の道・中央の区画の小路・上の街路を階段 3 本と踊り場でつないだ。階段の脇は 4 段の花壇。道の敷石は地面の高さに合わせて敷き直した | a_2 → b_1、b_4 → c_1 |
 | E2-R4-09 | 大聖堂の正面の珊瑚を枝珊瑚に替え、窓の前から脇へ移した。柱の頭は 8 枚の葉の彫り（`w2_col` を使う柱はすべて） | a_3 |
 | E2-R4-12 | 階段の広場の擁壁に食い込んでいた、門からの道の手すりを消した | b_2 |
+
+## 第 5 回監査の直し（画は `wip/R2_west/r5/`）
+| 指摘 | 直し | 画 |
+|---|---|---|
+| E2-R5-07 | 鐘楼 `Campanile` の一番上の階は窓を無くし、貝の飾りをその階の中央に置いた | b_4 |
+| E2-R5-04 | 角材 `w2_beam`・丸材 `w2_pole` を作り、木目を長い向きの筋にした（材質 `w2_grain`、39 か所）。残りの `w2_timber`・`w2_door`・`w2_shutter` は横縞をやめ、色の差を半分以下にした | b_2、c_4 |
+| E2-R5-06 | `w2_hip` は小さい屋根で瓦を細かくして軒まで並べ、裏も瓦の色にした。倉庫の小塔は勾配を立て、壁の角が瓦を突き抜けないようにした | b_1 |
+| E2-R5-08 | `w2_col` の軸を柱頭の中まで伸ばし、継ぎ目を輪で覆った。大聖堂の正面は柱を窓の外側へ離し、窓を細くした | b_3、b_5 |
+| E3-R5-12 | 中央の城の裏の斜面に、岩・こぶ・珊瑚・海草を大小まぜて散布した | a_1、a_4 |
+| E3-R5-13 | 光る道の終わりを (−94, −262) に縮め、腰掛け・灯・鉢のある円い見晴らしで終わらせた。敷石は厚くした | c_1、c_3 |
+| E1-R5-10 | 富士壺を、大きい 1〜3 個に小さい物を添えたまばらな群れ `Barn` に替え、擁壁の上の数を減らした | a_3 |
 
 ## 弱い所
 - 境の広場の東（x > −43）、中央の区画の擁壁の前には砂が残る。中央の区画の側。
