@@ -122,11 +122,13 @@ track 2.4 200 -402  228 -418  262 -430  300 -442  340 -458  372 -482  388 -512
 track 2.2 340 -458  380 -430  416 -408  452 -430  476 -470
 trail 1.4 243.5 -252  249 -246  252.5 -240  253 -236       # ridge path to the beacon (draped over the rock)
 cove 379 -190  -1.75                  # jetty head / cabins of the back bay
-cabin 368 -200 1.6
-cabin 362 -186 1.9
-cabin 371 -174 1.5
-cabin 355 -214 1.7
-beacon 263 -228 0                     # signal fire on the ridge (third number: search radius for a level spot)
+cabin 363 -202 1.6 10.2               # x z turn, floor height: a yard free of rock is kept around each (hutClear)
+cabin 359 -191 1.9 12.4
+cabin 360 -179 1.5 9.1
+cabin 366 -213.5 1.7 12.0
+yard 378 -184 1.67 2.6 3.6              # boathouse of the cove
+yard 269 -222 -2.36 2.3 2.7             # watch hut by the beacon
+beacon 263 -228 0 269 -222 68.9                     # signal fire on the ridge (third number: search radius for a level spot)
 clearing 263 -228 6.8                 # no cliff trees or boulders here: beacon, watch hut
 clearing 257 -234 5.2
 daymark 236 -86

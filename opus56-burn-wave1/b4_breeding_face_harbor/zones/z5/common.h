@@ -11,6 +11,8 @@ struct Shared { World*W=nullptr; Mats M; Caster ground; bool groundReady=false; 
   float g0(float x,float z)const{vec3 p,n;int t;if(groundReady&&ground.down(x,z,160,p,n,t))return p.y;return W->T.h(x,z);}      // ground without the house pads
   float gy(float x,float z)const{float g=g0(x,z);vec3 p,n;int t;if(padReady&&padC.down(x,z,160,p,n,t)&&p.y>g&&p.y<g+6)g=p.y;return g;}
   std::vector<vec3> piers; /* x, z, clear radius of every viaduct pier */
+  // yard around the huts of the cape ("cabin x z a y", "yard x z a halfW halfD"): 0 within 4 m of the walls (6 m before the door), 1 outside; rock and boulders keep out
+  float hutClear(float x,float z)const{float v=1;for(auto&q:L){bool c=q.k=="cabin"&&q.v.size()>3,y=q.k=="yard";if(!c&&!y)continue;float dx=x-q.v[0],dz=z-q.v[1];if(dx*dx+dz*dz>400)continue;float a=q.v[2],hw=c?2.9f:q.v[3],hd=c?3.6f:q.v[4],u=std::fabs(dx*std::cos(a)-dz*std::sin(a))-hw,w=dx*std::sin(a)+dz*std::cos(a);w=w>0?w-hd-2:-w-hd;v=std::min(v,smooth(4.2f,6.8f,length(vec2(std::max(u,0.f),std::max(w,0.f)))));}return v;}
   bool blocked(float x,float z,float pad=0)const{for(auto&k:keep)if(sqr(x-k[0])+sqr(z-k[1])<sqr(k[2]+pad))return true;return false;} };
 inline Xf yaw(float a){return xfR({0,1,0},a);}
 inline Xf at(vec3 p,float a=0){return xfT(p)*yaw(a);}

@@ -55,9 +55,12 @@ int rockMat(World&W); // zone-local cliff rock
 int smallObj(World&W,const std::string&name,int variant); // props6.cpp: small things by name (-1 = unknown)
 void iceCamp(World&W,float x,float z,float R,int seed); void iceLead(World&W,float x,float z,float yaw,float L,float wd,int seed); void netLine(World&W,vec2 A,vec2 B,int seed); void sealRaft(World&W,float x,float z,float R,int n,int seed);
 void iceCake(Mesh&ice,Mesh&snow,Rng&r,vec3 c,float R,int n); // one drifting plate of old ice: worn corners, chipped edge, raised rim, drifts; large ones have cracked in two
+// check.cpp: every opening is registered and tested against the finished building (use obj6/stat6 instead of W.object/W.addStatic for anything with openings)
+void opening(Bin&b,const Xf&x,Bin unit,std::array<float,4> r,float z,int kind/*0 window 1 door 2 arch 3 open doorway*/,float side,bool loose); Bin makeWindowQ(World&W,float w,float h,int style,bool lit,Lch trim,int lod,float power,int seed,bool snow=true); Bin makeHouseQ(World&W,const HouseSpec&s);
+int obj6(World&W,Bin b,const char*f=__builtin_FILE(),int l=__builtin_LINE()); void stat6(World&W,Bin b,const char*f=__builtin_FILE(),int l=__builtin_LINE()); void openingReport();
 // rooms.cpp: cut openings with furnished rooms behind them, door ironwork, open arcades
-Mesh frontOff(Mesh m,float z); Mesh boxHoled(vec3 c,vec3 h,const std::vector<std::array<float,4>>&H); void boardDoor(World&W,Bin&b,const Xf&x,float w,float h,int leaf=-1);
-void room(World&W,Bin&b,const Xf&x,std::array<float,4> o,float rx0,float rx1,float top,float dp,int kind,int seed,float I); void arcadeWall(World&W,Bin&b,const Xf&x,float x0,float x1,int m,float w,float h,float y0,float yt,int wall,int stone);
+Mesh frontOff(Mesh m,float z); Mesh boxHoled(vec3 c,vec3 h,const std::vector<std::array<float,4>>&H); void boardDoor(World&W,Bin&b,const Xf&x,float w,float h,int leaf=-1,bool reg=true);
+void room(World&W,Bin&b,const Xf&x,std::array<float,4> o,float rx0,float rx1,float top,float dp,int kind,int seed,float I); void arcadeWall(World&W,Bin&b,const Xf&x,float x0,float x1,int m,float w,float h,float y0,float yt,int wall,int stone,float glow=4);
 int hayMat(World&W); // straw with visible strands
 bool inCouloir(float x,float z); // snow gully of the high-resolution faces
 }
