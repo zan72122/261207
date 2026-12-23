@@ -33,6 +33,7 @@ struct Hull { float L=6,B=1.9f,draft=.45f,free=.55f,sheerF=.45f,sheerA=.2f,rakeF
 struct HullPaint { int bottom,side,sheer,inner,rail,keel; int sheerN=1; int band=-1; int bandLo=0,bandHi=0; };
 void hullShell(Bin&b,const Hull&h,const HullPaint&p,float innerTo=0/*v from which the inner skin is drawn*/);
 void hullRail(Bin&b,const Hull&h,int mat,float w,float t,float dy=0,float out=0);
+void hullRailS(const Hull&h,int mat,float w,float t); void boatSnow(Ctx&c,Bin&b,const SnowOpt&o); // snow-carrying top rail (queued) and the snow pass that adds it
 void deck(Bin&b,const Hull&h,int mat,float below,float camber=.03f,float u0=0,float u1=1);
 Bin rowboat(Ctx&,int seed,int col,bool dbl,bool snowed=true,bool crewless=true); Bin smack(Ctx&,int seed,int col); Bin nordland(Ctx&,int seed,int col); Bin ketchFisher(Ctx&,int seed,int col); Bin drifter(Ctx&,int seed,int col); Bin punt(Ctx&,int seed,int col); Bin wreckBoat(Ctx&);
 void furled(Bin&b,Ctx&c,vec3 a,vec3 d,float r,int seed,int mat,float snow=.05f,int gaskets=0); // rolled sail lashed to a spar

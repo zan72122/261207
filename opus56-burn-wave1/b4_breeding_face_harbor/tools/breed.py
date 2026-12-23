@@ -28,7 +28,9 @@ def st(g):return json.load(open(sf(g)))
 def sv(g,s):json.dump(s,open(sf(g),'w'),ensure_ascii=False,indent=1)
 def log(m):
     t=time.strftime('%m-%d %H:%M:%S',time.gmtime(time.time()+9*3600));open(f'{D}/log.tsv','a').write(t+'\t'+m+'\n');print(t,m)
-def img(k):return f'{W}/faces/{k}.png'
+NEAR=5   # from this generation on: larger pictures at the distance and light of the delivery close-up
+FD=['faces']
+def img(k):return f'{W}/{FD[0]}/{k}.png'
 def font(s):
     try:return ImageFont.load_default(s)
     except TypeError:return ImageFont.load_default()
@@ -42,7 +44,7 @@ def init(a):
     for k in range(a.n):P[f'g00_{k:02d}']=[cols[i][k] for i in range(N)]
     saveG(0,P);o=list(P);r.shuffle(o);sv(0,dict(gen=0,round=0,alive=o,hist=[],parents={}));log(f'init\tgen0\tn={a.n}\tseed={a.seed}\tgenes={N}')
 def render(a):
-    P=loadG(a.g);os.makedirs(W+'/faces',exist_ok=True);todo=[k for k in P if not os.path.exists(img(k))]
+    P=loadG(a.g);os.makedirs(W+'/'+FD[0],exist_ok=True);todo=[k for k in P if not os.path.exists(img(k))]
     if not todo:print('nothing to render');return
     m=max(1,a.jobs);t0=time.time();ps=[]
     for j in range(m):
@@ -51,7 +53,7 @@ def render(a):
         fn=f'{W}/todo_{j}.txt'
         with open(fn,'w') as f:
             for k in ks:f.write(k+' '+' '.join('%.4f'%x for x in P[k])+'\n')
-        ps.append(subprocess.Popen(['timeout',str(a.limit),'build_dev/facelab_run','--genomes',fn,'--out',W+'/faces','--spp',str(a.spp),'--threads',str(a.threads)],stdout=open(f'{W}/render_{j}.log','w'),stderr=subprocess.STDOUT))
+        ps.append(subprocess.Popen(['timeout',str(a.limit),*(['build_dev/facelab_near','--near','--w','290','--h','372'] if a.g>=NEAR else ['build_dev/facelab_run']),'--genomes',fn,'--out',W+'/'+FD[0],'--spp',str(a.spp),'--threads',str(a.threads)],stdout=open(f'{W}/render_{j}.log','w'),stderr=subprocess.STDOUT))
     rc=[p.wait() for p in ps];dn=[k for k in todo if os.path.exists(img(k))];log(f'render\tgen{a.g}\timages={len(dn)}/{len(todo)}\tseconds={time.time()-t0:.0f}\tspp={a.spp}\trc={rc}')
 def sheet(a):
     s=st(a.g);al=s['alive'];pairs=[(al[i],al[i+1]) for i in range(0,len(al)-1,2)];per=a.per;fs=[]
@@ -73,7 +75,10 @@ def ranks(g):
         for k in h['win']:r[k]=h['round']+1
     return sorted(r.items(),key=lambda x:-x[1])
 def nxt(a):
-    g=a.g;P=loadG(g);R=ranks(g);r=random.Random(1000+g*17+a.seed);top=[k for k,_ in R[:a.pool]];wt=[(a.pool-i)/a.pool for i in range(len(top))]
+    g=a.g;P=loadG(g);R=ranks(g);r=random.Random(1000+g*17+a.seed);top=[k for k,_ in R[:a.pool]]
+    for q in a.add.split(','):   # veterans of earlier generations called back into the pool
+        if q and q not in top:top.append(q);P[q]=loadG(int(q[1:3]))[q] if q in loadG(int(q[1:3])) else P[q]
+    a.pool=len(top);wt=[(a.pool-i)/a.pool for i in range(len(top))]
     Q={};par={}
     for i in range(a.elite):Q[top[i]]=P[top[i]];par[top[i]]=['elite']
     groups=sorted(set(d['grp'] for d in DEF));k=0
@@ -89,7 +94,7 @@ def nxt(a):
             if r.random()<a.pmut:c[i]+=r.gauss(0,a.mut*d['sig']/.45)
             c[i]=clip(i,c[i])
         n=f'g{g+1:02d}_{k:02d}';k+=1;Q[n]=c;par[n]=[x,y]
-    saveG(g+1,Q);o=list(Q);r.shuffle(o);sv(g+1,dict(gen=g+1,round=0,alive=o,hist=[],parents=par));log(f'next\tgen{g+1}\tpop={a.pop}\telite={a.elite}\tpool={a.pool}\tpmut={a.pmut}\tmut={a.mut}')
+    saveG(g+1,Q);o=list(Q);r.shuffle(o);sv(g+1,dict(gen=g+1,round=0,alive=o,hist=[],parents=par));log(f'next\tgen{g+1}\tpop={a.pop}\telite={a.elite}\tpool={a.pool}\tpmut={a.pmut}\tmut={a.mut}\tadd={a.add}')
 def stats(a):
     P=loadG(a.g);s=st(a.g);R=dict(ranks(a.g));up=[k for k in R if R[k]>=2];dn=[k for k in R if R[k]==0];out=[]
     for i,d in enumerate(DEF):
@@ -116,8 +121,10 @@ ap=argparse.ArgumentParser();sp=ap.add_subparsers(dest='c');q=sp.add_parser('ini
 q=sp.add_parser('render');q.add_argument('g',type=int);q.add_argument('--spp',type=int,default=16);q.add_argument('--threads',type=int,default=2);q.add_argument('--jobs',type=int,default=2);q.add_argument('--limit',type=int,default=85)
 q=sp.add_parser('sheet');q.add_argument('g',type=int);q.add_argument('--per',type=int,default=8);q.add_argument('--cols',type=int,default=2);q.add_argument('--zoom',type=float,default=1)
 q=sp.add_parser('judge');q.add_argument('g',type=int);q.add_argument('votes');q.add_argument('note')
-q=sp.add_parser('next');q.add_argument('g',type=int);q.add_argument('--pop',type=int,default=32);q.add_argument('--elite',type=int,default=4);q.add_argument('--pool',type=int,default=16);q.add_argument('--pmut',type=float,default=.30);q.add_argument('--mut',type=float,default=.20);q.add_argument('--seed',type=int,default=0)
+q=sp.add_parser('next');q.add_argument('g',type=int);q.add_argument('--pop',type=int,default=32);q.add_argument('--elite',type=int,default=4);q.add_argument('--pool',type=int,default=16);q.add_argument('--pmut',type=float,default=.30);q.add_argument('--mut',type=float,default=.20);q.add_argument('--seed',type=int,default=0);q.add_argument('--add',default='')
 q=sp.add_parser('stats');q.add_argument('g',type=int);q.add_argument('--top',type=int,default=14)
 q=sp.add_parser('champ');q.add_argument('g',type=int);q.add_argument('out');q.add_argument('--i',type=int,default=0)
 q=sp.add_parser('record');q.add_argument('g',type=int)
-a=ap.parse_args();dict(record=record,init=init,render=render,sheet=sheet,judge=judge,next=nxt,stats=stats,champ=champ)[a.c](a)
+a=ap.parse_args()
+if getattr(a,'g',0)>=NEAR:FD[0]='near'
+dict(record=record,init=init,render=render,sheet=sheet,judge=judge,next=nxt,stats=stats,champ=champ)[a.c](a)

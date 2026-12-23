@@ -34,7 +34,7 @@ void bartizan(World&W,Mats&M,Bin&b,const Xf&x,float r,float y0,float y1,float ro
 void gableRoof(World&W,Mats&M,Bin&b,const Xf&x,float hw/*half run*/,float z0,float z1,float eave,float ridge,int mat,int seed,float cover=.75f,float over=.45f,float thick=.28f); // ridge along z
 void chimney(World&W,Mats&M,Bin&b,vec3 p,float w,float h,int seed);
 void hangLantern(World&W,Mats&M,Bin&b,vec3 p,float pw);                      // small wrought-iron lantern (origin = centre of the light)
-Bin rockProto(World&W,int mat,int seed,vec3 rr,float snow); Bin dory(World&W,Mats&M,int seed,float L,Lch col,bool oars); Bin barrel(World&W,Mats&M,int seed); Bin crates(World&W,Mats&M,int seed); Bin boathouse(World&W,Mats&M,int seed,Lch c,bool open,Bin*inside,bool piles=false);
+Bin rockProto(World&W,int mat,int seed,vec3 rr,float snow); Bin dory(World&W,Mats&M,int seed,float L,Lch col,bool oars); Bin barrel(World&W,Mats&M,int seed); Bin tuft(World&W,int seed); Bin crates(World&W,Mats&M,int seed); Bin boathouse(World&W,Mats&M,int seed,Lch c,bool open,Bin*inside,bool piles=false);
 // builders
 void buildCliff(Shared&S); void buildCastle(Shared&S); void buildRail(Shared&S); void buildVillage(Shared&S); void buildWild(Shared&S);
 }

@@ -1,16 +1,16 @@
 // cliff.cpp — E2/E1: the castle rock. Amplifier: terrain height field -> 3D displacement SDF (strata benches, joint columns, blocks, gullies, crags) -> snow deposition
 // -> switchback road carved along solved contour lines, retaining walls, lamps -> ray-traced frozen fall -> clinging trees, boulders.
 #include "common.h"
-#define CLIFF_V 5 // bump when the rock SDF changes
+#define CLIFF_V 6 // bump when the rock SDF changes
 namespace z5 {
 struct Fld{float x0,z0,d;int nx,nz;std::vector<float> v;Fld(float a,float b,float c,float e,float dd):x0(a),z0(b),d(dd),nx((c-a)/dd+1),nz((e-b)/dd+1),v((size_t)nx*nz,0){}
   float operator()(float x,float z)const{float u=clampf((x-x0)/d,0,nx-1.001f),w=clampf((z-z0)/d,0,nz-1.001f);int i=u,j=w;float a=u-i,b=w-j;const float*q=&v[(size_t)j*nx+i];return (q[0]*(1-a)+q[1]*a)*(1-b)+(q[nx]*(1-a)+q[nx+1]*a)*b;}
   template<class F>void fill(F f){pfor(nz,[&](size_t j){for(int i=0;i<nx;i++)v[j*nx+i]=f(x0+i*d,z0+j*d);});}
   void blur(int r,int it){std::vector<float> t(v.size());for(int k=0;k<it;k++){pfor(nz,[&](size_t j){for(int i=0;i<nx;i++){float s=0;int n=0;for(int a=std::max(0,i-r);a<=std::min(nx-1,i+r);a++){s+=v[j*nx+a];n++;}t[j*nx+i]=s/n;}});pfor(nz,[&](size_t j){for(int i=0;i<nx;i++){float s=0;int n=0;for(int a=std::max(0,(int)j-r);a<=std::min(nz-1,(int)j+r);a++){s+=t[(size_t)a*nx+i];n++;}v[j*nx+i]=s/n;}});}}};
 Bin rockProto(World&W,int mat,int seed,vec3 rr,float snow){Bin b;float ex=seed*4.37f;Mesh m=ball({0,0,0},{1,1,1},34);for(auto&p:m.P){vec3 d=normalize(p);Vor v=worley(d*1.5f+vec3(ex),1),w=worley(d*3.6f+vec3(ex*2),1);float n=.74f+.42f*(v.f2-v.f1)+.13f*(w.f2-w.f1)+.16f*noise(d*2.1f+vec3(ex))+.04f*noise(d*9.f+vec3(ex));vec3 q=d*n;q.y=q.y>.42f?.42f+(q.y-.42f)*.45f:q.y;p=q*rr;}m.normals();b.add(mat,m);if(snow>0)b.add(W.K.snow(),snowCap(b,{.cell=std::max(.05f,maxc(rr)*.08f),.thick=snow,.edge=maxc(rr)*.30f,.overhang=.02f,.maxSlope=50,.step=maxc(rr)*.45f,.seed=seed}));return b;}
-void buildCliff(Shared&S){World&W=*S.W;Mats&M=S.M;const float X0=174,Z0=-392,X1=312,Z1=-104;Fld H(X0,Z0,X1,Z1,1),B(X0,Z0,X1,Z1,1);H.fill([&](float x,float z){return W.T.h(x,z);});B.v=H.v;B.blur(2,2);
+void buildCliff(Shared&S){World&W=*S.W;Mats&M=S.M;const float X0=174,Z0=-392,X1=394,Z1=-104;Fld H(X0,Z0,X1,Z1,1),B(X0,Z0,X1,Z1,1);H.fill([&](float x,float z){return W.T.h(x,z);});B.v=H.v;B.blur(2,2);
   Fld C(X0,Z0,X1,Z1,1),K(X0,Z0,X1,Z1,1);C.fill([&](float x,float z){float gx=(B(x+1.5f,z)-B(x-1.5f,z))/3,gz=(B(x,z+1.5f)-B(x,z-1.5f))/3;return std::sqrt(gx*gx+gz*gz);});
-  K.fill([&](float x,float z){float s=std::atan(C(x,z))*180/PI;float e=std::min(std::min(x-X0,X1-x),std::min(z-Z0,Z1-z));return smooth(27,39,s)*smooth(1.5f,9,e)*smooth(3.5f,7,H(x,z));});K.blur(2,1);
+  K.fill([&](float x,float z){float s=std::atan(C(x,z))*180/PI;float e=std::min(std::min(x-X0,X1-x),std::min(z-Z0,Z1-z));return smooth(27,39,s)*smooth(1.5f,9,e)*smooth(3.5f,7,H(x,z));});{std::vector<vec3> rl;for(auto&r:S.L)if(r.k=="rail2")rl.push_back({r[0],r[1],r[2]});if(rl.size()>2){Path P(rl);std::vector<vec3> c;for(float d=0;d<P.L;d+=3)c.push_back(P.at(d));K.fill([&](float x,float z){float v=K(x,z);if(v<=0||x<286)return v;for(auto&p:c)if(H(x,z)>p.y-9)v=std::min(v,smooth(4.5f,9.f,length(vec2(p.x-x,p.z-z))));return v;});}}K.blur(2,1); // keep the railway corridor clear
   // ---- switchback road: rows "roadp x y z" are fixed points, "roadc y z" follow the contour y of the west face
   auto xAt=[&](float y,float z){for(float x=176;x<290;x+=.25f)if(B(x,z)>=y)return x;return 290.f;};std::vector<vec3> rp;for(auto&r:S.L){if(r.k=="roadp")rp.push_back({r[0],r[1],r[2]});else if(r.k=="roadc")rp.push_back({-1,r[0],r[1]});}
   float hw=S.roadW*.5f;auto outDir=[&](float x,float z){float gx=B(x+2,z)-B(x-2,z),gz=B(x,z+2)-B(x,z-2);return normalize(vec3(-gx,0,-gz));};
@@ -33,10 +33,11 @@ void buildCliff(Shared&S){World&W=*S.W;Mats&M=S.M;const float X0=174,Z0=-392,X1=
   auto cull=[&](const Mesh&cl){std::vector<uint8_t> up(cl.P.size());pfor(cl.P.size(),[&](size_t i){up[i]=cl.P[i].y>H(cl.P[i].x,cl.P[i].z)-.35f;},4096);Mesh q;std::vector<int> id(cl.P.size(),-1);for(auto&f:cl.F)if(up[f[0]]||up[f[1]]||up[f[2]]){std::array<uint32_t,3> g;for(int k=0;k<3;k++){int&i=id[f[k]];if(i<0){i=q.P.size();q.P.push_back(cl.P[f[k]]);q.N.push_back(cl.N[f[k]]);}g[k]=i;}q.F.push_back(g);}return q;};
   uint32_t hk=7;for(auto&r:S.L)if(r.k=="roadp"||r.k=="roadc"||r.k=="crag")for(float v:r.v)hk=hashc(hk,(uint32_t)(int)(v*100));for(int i=0;i<200;i++)hk=hashc(hk,(uint32_t)(int)(W.T.h(180+i*.6f,-330+i)*50));char kb[64];snprintf(kb,64,"z5_cliff_v%d_%08x",CLIFF_V,hk);std::string key=kb;
   // fine rock on the harbour side, coarser on the hidden eastern slopes (cached: pure function of layout + terrain + CLIFF_V)
-  Mesh cl=cached(key+"a",[&]{return cull(meshSDF(sdf,{X0+1,6,Z0+30},{262,110,Z1-1},.44f,2.2f,true));});cl.append(cached(key+"b",[&]{return cull(meshSDF(sdf,{261.5f,4,Z0+1},{X1-1,110,Z1-1},.85f,2.2f,true));}));
-  Bin out;Mesh sn=cached(key+"s",[&]{return snowCap({&cl},{.cell=.46f,.thick=.72f,.edge=.95f,.overhang=.10f,.maxSlope=53,.step=.8f,.patch=.10f,.drift=.6f,.seed=5,.smooth=2});});
+  Mesh cl=cached(key+"a",[&]{return cull(meshSDF(sdf,{X0+1,6,Z0+30},{262,110,Z1-1},.44f,2.2f,true));});cl.append(cached(key+"b",[&]{return cull(meshSDF(sdf,{261.5f,4,Z0+1},{311,110,Z1-1},.85f,2.2f,true));}));Mesh ce=cached(key+"d",[&]{return cull(meshSDF(sdf,{307.5f,3,Z0+1},{X1-1,88,Z1-1},1.05f,2.2f,true));});
+  Bin out;Mesh sn=cached(key+"s",[&]{return snowCap({&cl},{.cell=.46f,.thick=.72f,.edge=.95f,.overhang=.10f,.maxSlope=53,.step=.8f,.patch=.10f,.drift=.6f,.seed=5,.smooth=2});});sn.append(cached(key+"t",[&]{return snowCap({&ce},{.cell=.80f,.thick=.72f,.edge=1.1f,.overhang=.10f,.maxSlope=53,.step=1.1f,.patch=.10f,.drift=.6f,.seed=6,.smooth=2});}));
   // icicles under overhanging lips
   {Rng r(91);int n=0;for(size_t i=0;i<cl.P.size()&&n<900;i+=1+r.i(260))if(cl.N[i].y<-.22f&&cl.P[i].y>18&&cl.N[i].x<.3f){vec3 p=cl.P[i],t=normalize(cross(cl.N[i],vec3(0,1,0)));float l=r.f(.7f,2.2f);icicles(W,out,p-t*l*.5f,p+t*l*.5f,r.f(.6f,2.6f),r.f(3,6),(int)i);n++;}}
+  cl.append(ce);
   S.ground.addTerrain(W,164,-524,524,-20,2);S.ground.add(cl,1);S.ground.add(sn,2);S.ground.commit();S.groundReady=true;
   printf("  z5 cliff: rock %.2fM snow %.2fM tris, road %d m\n",cl.F.size()*1e-6,sn.F.size()*1e-6,nr);
   // ---- road deck, retaining walls, parapet, lamps, tracks

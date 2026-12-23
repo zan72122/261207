@@ -24,6 +24,7 @@ struct Melt { vec3 p; float r; };
 void carveSnow(World&W,Bin&b,float eaveY,float th,bool ridgeZ,float hw,float hd,const std::vector<Melt>&hot,float slide,int seed,bool drop=true); // heat rings round chimneys, avalanched strips along the eaves + the heaps they left
 Bin winFlat(World&W,float w,float h,int style,bool lit,Lch trim,int lod,float power,int seed,bool snowSill=true); // surface-mounted window for walls without openings (same arguments as makeWindow)
 void laneRoad(World&W,Bin&out,const Path&p,const RoadOpt&o); // snowRoad with both open ends feathered into the ground
+void thinWindowLamps(Bin&b); // one lamp for every two glowing windows, same total light
 void lampSmall(World&W,Bin&b,vec3 p,float power=2.5f);             // hand/wall lantern
 // ---------------------------------------------------------------- the town registry
 struct OBB { vec2 c,u; float hw,hd; int tag=0; };                  // u = unit local x axis on the xz plane

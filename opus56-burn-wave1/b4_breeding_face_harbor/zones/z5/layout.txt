@@ -84,9 +84,9 @@ wharf 164 -143.6  140 -142.6  4.4          # shore x z -> sea end x z, width
 wharf 172 -107.8  152 -106  3.2
 boathouse 0 -160.0  .05               # z on the quay (x follows the shore), small turn
 boathouse 0 -151.8 -.06
-boathouse 0 -122.0  .04
-boathouse 0 -114.2 -.05
-boathouse 0 -101.5  .08
+boathouse 0 -113.2 -.04
+boathouse 0 -101.8  .05
+boathouse 0 -93.6 -.05
 boatyard 169.4 -161.5  2.9             # half-built boat on stocks, two shipwrights and a lantern (story)
 rack 184 -145 .5
 rack 187 -137 .6
