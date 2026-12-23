@@ -15,6 +15,9 @@ NEAR=('bakery','tailor','books','lampshop')
 def tone(L,f):
     """窓面の輝度だけを f 倍(近い窓が白飛びして色を失うのを防ぐ)。電球・火屋・天井灯は変えない"""
     return [dict(l,L=l['L']*f) if l['kind']=='mesh' and l['L']<25 else l for l in L]
+def dimshop(L):
+    """灯り屋の店内灯だけ .45 倍(赤い壁紙が飽和するため)"""
+    return [dict(l,L=l['L']*.45) if l['kind']=='mesh' and l['spd']=='tungsten' and l['L']>100 else l for l in L]
 def simplify(L):
     """窓明かりを2段階の輝度・2種の色温度へ量子化し、束ね後の灯り数を抑える(近景の専用棟は除く)"""
     q=[]
@@ -24,7 +27,7 @@ def simplify(L):
         q.append(l)
     return q
 def house(name,seed,**k):
-    h=cached(f'{name}|{seed}|{k}',lambda:_b(H.rowhouse(np.random.default_rng(seed),**k)),('houses.py',));o.proto('h_'+name,h['mesh'],tone(h['lights'],.42) if name in NEAR else tone(simplify(h['lights']),.5 if name[0]=='l' or name in('end','inn') else .75),h['special']);HI[name]=h['info'];return h
+    h=cached(f'{name}|{seed}|{k}',lambda:_b(H.rowhouse(np.random.default_rng(seed),**k)),('houses.py',));o.proto('h_'+name,h['mesh'],tone(dimshop(h['lights']) if name=='lampshop' else h['lights'],.42) if name in NEAR else tone(simplify(h['lights']),.42 if name[0]=='l' or name in('end','inn') else .22),h['special']);HI[name]=h['info'];return h
 def _b(h): h['special']={k:(v.build() if hasattr(v,'build') else v) for k,v in h['special'].items()};return h
 HI={}
 def part(name,fn,files=('parts.py',)):

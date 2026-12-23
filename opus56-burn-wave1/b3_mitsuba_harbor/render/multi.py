@@ -27,10 +27,10 @@ while lk is None:
 import mitsuba as mi;mi.set_variant('llvm_ad_spectral');import cv2
 from core import assemble as AS,integ
 from render import post
-hide=set(a.hide.split(','));s=AS.Asm([x for x in (AS.DISTRICTS if a.only=='all' else a.only.split(',')) if x not in hide]);os.makedirs(a.dir,exist_ok=True);air=s.air(a.air) if a.air>0 else None;ims=[];W=[float(v) for v in a.gain.split(',')] if a.gain else None
+hide=set(a.hide.split(','));s=AS.Asm([x for x in (AS.DISTRICTS if a.only=='all' else a.only.split(',')) if x not in hide-{'princess'}],figure='princess' not in hide);os.makedirs(a.dir,exist_ok=True);air=s.air(a.air) if a.air>0 else None;ims=[];GW=[float(v) for v in a.gain.split(',')] if a.gain else None
 for c in L:
     t=time.time();W,H=map(int,(c.get('res') or a.res).split('x'));r=integ.render(s.scene,s.sensor(c['o'],c['t'],c['fov'],W,H),c['fov'],W,H,c.get('spp',a.spp),max_depth=a.depth,clamp=30.,air=air,groups=s.groups)
-    e=post.grade(post.bloom(post.mix(r,W)*a.exp),1.)[...,::-1];fn=f"{a.dir}/{c['name']}."+('jpg' if a.jpg else 'png');cv2.imwrite(fn,e,[cv2.IMWRITE_JPEG_QUALITY,88]);ims.append((c['name'],e));a.raw and np.savez(f"{a.dir}/{c['name']}.npz",**r);print(fn,round(time.time()-t,1),'s',flush=True)
+    e=post.grade(post.bloom(post.mix(r,GW)*a.exp),1.)[...,::-1];fn=f"{a.dir}/{c['name']}."+('jpg' if a.jpg else 'png');cv2.imwrite(fn,e,[cv2.IMWRITE_JPEG_QUALITY,88]);ims.append((c['name'],e));a.raw and np.savez(f"{a.dir}/{c['name']}.npz",**r);print(fn,round(time.time()-t,1),'s',flush=True)
 json.dump(L,open(a.dir+'/cameras.json','w'),indent=0)
 if a.sheet:
     k=3;tw=640;S=[]

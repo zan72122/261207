@@ -85,7 +85,7 @@ def chapel(rng):
     for y,f in((n0,1),(n1,0)): q=np.array([(-w/2,y,.4),(w/2,y,.4),(w/2,y,h),(0,y,h+4.9),(-w/2,y,h)]);m.poly(q if f else q[::-1],W)
     m.lathe([(2.6,-4.),(2.6,3.8)],12,W,M=trans(0,n1,0));m.lathe([(2.85,3.7),(.05,6.6)],12,'slate',M=trans(0,n1,0));mesh=m.build();cap=S.cap(mesh,depth=.26,res=.11,seed=3,min_z=-1.);f=MB();f.add(mesh);f.add(cap);return dict(mesh=f.build(),lights=c.L,special={'icicle':c.ice.build()},size=dict(w=w,d=n1+2.6,H=h,ridge=h+5))
 def load_all():
-    f=O.BUILD+'/town_heroes.pkl';D=os.path.dirname(os.path.abspath(__file__));k=hashlib.md5(b''.join(open(f'{D}/{x}.py','rb').read() for x in('heroes','church','houses'))).hexdigest()
+    f=O.BUILD+'/town_heroes.pkl';D=os.path.dirname(os.path.abspath(__file__));k=hashlib.md5(b''.join(open(f'{D}/{x}.py','rb').read() for x in('heroes','church','houses','props'))).hexdigest()
     if os.path.exists(f):
         q=pickle.load(open(f,'rb'))
         if q['k']==k or os.environ.get('TOWN_KEEP'): return q['p']

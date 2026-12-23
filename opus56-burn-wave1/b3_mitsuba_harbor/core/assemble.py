@@ -22,11 +22,15 @@ def table(M):
         for f in ('rough','f0','metal','snow','cw','ch','off','mortar','jit','celld','swap','su','sv','ncol','nh','dust','sheen','sss','lap','stain','glint','warp'): t[i,BS.IDX[f]]=float(d[f])
     return ids,t
 class Asm:
-    def __init__(s,names,ground_on=True,sky=None,quality=1.,fine=True,lights=True,visible=None,water=True,verbose=True):
+    def __init__(s,names,ground_on=True,sky=None,quality=1.,fine=True,lights=True,visible=None,water=True,verbose=True,figure=True):
+        # figure=False: 姫と連れ(と手灯り)だけを外し、足跡つきの雪面は残す
         import mitsuba as mi, drjit as dr
         s.mi=mi;t0=time.time();s.names=[n for n in names if os.path.exists(f'{O.BUILD}/{n}.pkl')];M,G=all_mats();s.G=G
         s.ids,tab=table(M);BS.HarborBSDF.TABLE=tab;BS.register();s.bsdf=mi.load_dict({'type':'harbor'});s.gl={};s.em={};s.sc={'type':'scene','emitter_tree':True};s.bag={};s.nl=0;s.tris=0;s.vt=0
-        data=[O.load(n) for n in s.names];cuts=[c for d in data for c in d['cuts']];del_=[c for d in data for c in d['delta']]
+        data=[O.load(n) for n in s.names]
+        for d in data:
+            if d['name']=='princess' and not figure: d.update(meshes={k:m for k,m in d['meshes'].items() if k=='snow'},special={},raw={},protos={},inst={},lights=[])
+        cuts=[c for d in data for c in d['cuts']];del_=[c for d in data for c in d['delta']]
         if ground_on:
             for i,g in enumerate(ground.build(cuts,del_,fine,quality)): s.sc[f'ground{i}']=s.shape(f'ground{i}',g)
         s.dark=mi.load_dict({'type':'diffuse','reflectance':{'type':'rgb','value':[.02,.02,.025]}})

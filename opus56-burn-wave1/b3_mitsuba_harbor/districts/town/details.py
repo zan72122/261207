@@ -178,7 +178,7 @@ def stories(o,F,occ,HH,H,FO,B,PP,rng,log):
         if i>=9: break
         x=rng.uniform(-64,6);y=-60-rng.uniform(0,26)
         if any(occ.pt(x+u,y+v,1|2|4|8|16) for u,v in((0,0),(1.6,0),(-1.6,0),(.8,-.6),(0,3),(0,-3),(2.5,9))): continue
-        z=float(F.H(x,y));F.dent(np.array([(x,y-14),(x+rng.normal(0,1),y),(x+rng.normal(0,2),y+16)]),.5,.16,.3);occ.add(LY.fbox(x,y,0,(-2,2,-3,3)),16)
+        z=float(F.H(x,y));F.dent(np.array([(x,y-14),(x+rng.normal(0,1),y),(x+rng.normal(0,2),y+16)]),.65,.30,.35);occ.add(LY.fbox(x,y,0,(-2,2,-3,3)),16)
         if i%3==0: o.place('snowman_b',trans(x+2.5,y+9,float(F.H(x+2.5,y+9)))@rotz(180));occ.add(LY.fbox(x+2.5,y+9,0,(-1,1,-1,1)),16)
         o.place(['sled_a','sled_b'][i%2],trans(x,y,z-.1)@rotz(180));o.place(C[i%len(C)],trans(x+.8,y-.6,float(F.H(x+.8,y-.6)))@rotz(170));i+=1
     log('橇の子',i)

@@ -246,7 +246,7 @@ def kama():
     V,F,N=D.mesh(f,(-1.6,-1.6,-.1),(1.6,1.6,1.8),.055);m=MB(1);m.raw(V,F,'snow',N=N);l=MB(2)
     m.cyl((0,.35,-.05),(0,.35,.26),.24,'snow_packed',n=14);m.cyl((0,.35,.26),(0,.35,.34),.035,'street_wax',n=10);l.sphere((0,.35,.41),(.028,.028,.07),'x',10,8);r=np.random.default_rng(3)
     for i in range(9): m.box((0,0,0),(.42,.26,.24),'snow',M=trans(-1.95-.44*(i%3)+.2*(i//6),-.55+.46*((i//3)%2),.12+.245*(i//6))@rotz(r.normal(0,9)),bevel=.03)
-    return m.build(),[LM(l,spd='gas',L=1500.)]
+    return m.build(),[LM(l,spd='gas',L=420.)]
 part('kama',kama,files=('dress.py',));kx,ky=-2.7,-16.6;o.place('kama',trans(kx,ky,zf(kx,ky)-.06)@rotz(150),seed=1)
 for k,u,y,yaw in((6,.55,-17.2,95),(5,-.75,-15.5,150),(1,1.6,-20.4,10),(7,.7,-22.3,175)): man(k,u,y,yaw)
 put('sled',.9,-18.3,yaw=70);put('shovel',-1.2,-15.95,M2=rotx(-14));put('snowman2',-3.75,-13.2,yaw=60);put('icef',-3.55,-18.9);put('icef',-1.75,-19.0)

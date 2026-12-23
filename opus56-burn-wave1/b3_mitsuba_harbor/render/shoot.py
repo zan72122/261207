@@ -16,8 +16,8 @@ if os.path.exists(f) and not a.fresh:
     if q['env'].shape[:2]==(h,w): st={k:q[k] for k in q.files}
 done=int(st['spp']) if st else 0
 if done>=a.spp: print(name,'既に',done,'spp');sys.exit(0)
-hide=set(a.hide.split(','));n=[x for x in (AS.DISTRICTS if a.only=='all' else a.only.split(',')) if x not in hide]+[x for x in a.extra.split(',') if x]
-s=AS.Asm(n,quality=a.quality);c=cameras.CAM.get(a.shot) or {}
+hide=set(a.hide.split(','));n=[x for x in (AS.DISTRICTS if a.only=='all' else a.only.split(',')) if x not in hide-{'princess'}]+[x for x in a.extra.split(',') if x]
+s=AS.Asm(n,quality=a.quality,figure='princess' not in hide);c=cameras.CAM.get(a.shot) or {}
 o=[float(x) for x in a.o.split(',')] if a.o else c['o'];t=[float(x) for x in a.t.split(',')] if a.t else c['t'];fov=a.fov or c['fov'];sen=s.sensor(o,t,fov,w,h);air=s.air(a.air) if a.air>0 else None
 t1=time.time();print(f'{name} 準備 {t1-t0:.1f}s 開始spp {done}',flush=True);last=0
 while done<a.spp:

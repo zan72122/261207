@@ -10,6 +10,7 @@ MATS=dict(
  mountains_steam=dict(a=(.88,.018,60),b=(.78,.03,300),su=.8,sv=.8,ncol=.6,rough=.95,sss=.5,stain=.05),
  mountains_track=dict(a=(.66,.03,258),b=(.56,.03,262),snow=.4,su=.5,sv=2.,ncol=.6,nh=.02,rough=.6,stain=.15),
 )
+for _n in('mountains_rock','mountains_rock2'): MATS[_n+'_edge']=dict(MATS[_n],dust=.80)
 def _spd():
     # 月光: 暗所視と青い夜の色順応を含めた見かけの色として 7600K の分光を登録(mitsuba 側の spd 表へ追記)
     try:
