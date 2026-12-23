@@ -957,7 +957,7 @@ function simClouds(dt){
     c.idleE-=dt;if(c.idleE<0){c.idleE=rnd(.5,1.2);if(!g&&!c.dry)drop(c,1)}}
   for(const a of clouds)if(a.join){const J=a.join;J.t-=dt;if(a.grab||J.b.grab||a.dry&&a.fin||!clouds.includes(J.b)){a.join=null;continue}if(J.t<=0){a.join=null;mergeC(a,J.b);return simSpawn(dt)}}
   // くっつく：空の上へ運んで、重ねてすこし待った時だけ
-  for(const a of clouds){const g=a.grab;if(!g||a.leave)continue;for(const b of clouds){if(b===a||b.grab||b.leave||b.alpha<.6)continue;const near=hyp(b.x-a.x,(b.y-a.y)*.6)<(cloudR(a.cap)+b.R)*.8&&a.ride<.35&&g.mv>46&&g.spd<190;a.mt[b.id]=near?(a.mt[b.id]||0)+dt:0;if(near&&a.mt[b.id]>.25){mergeC(a,b);return simSpawn(dt)}}}
+  for(const a of clouds){const g=a.grab;if(!g||a.leave)continue;for(const b of clouds){if(b===a||b.grab||b.leave||b.alpha<.6)continue;const dd=hyp(b.x-a.x,(b.y-a.y)*.6),near=dd<(cloudR(a.cap)+b.R)*.6&&hyp(b.x-g.cx,(b.y-g.cy)*.6)-dd>1.2&&a.ride<.35&&g.mv>46&&g.spd<120;a.mt[b.id]=near?(a.mt[b.id]||0)+dt:0;if(near&&a.mt[b.id]>.25){mergeC(a,b);return simSpawn(dt)}}}
   simSpawn(dt)}
 function suckUp(c){const wet=Math.random()<.55;let x,z;if(wet){const a=rnd(TAU),r=sqrt(rnd());x=POND[0]+cos(a)*r*POND[2]*.8;z=POND[1]+sin(a)*r*POND[3]*.8}else{const p=RIV[floor(rnd(5,RIV.length-3))];x=p[0]+rnd(-.4,.4);z=p[1]+rnd(-.3,.3)}
   const col=c.q[1]>=max(c.q[0],c.q[2])?[.45,.78,1.12]:c.q[2]>c.q[0]?[.92,.97,1.05]:pick(PC);if(pt.length>PM-300)return;pt.push({k:10,x,y:.1,z,vx:0,vy:0,vz:0,s:rnd(.075,.14),c:col,a:1,life:1.05,l0:1.05,t:0,r:rnd(TAU),r2:0,vr:0,tw:0,land:0,ph:rnd(TAU),cl:c,sx:x,sz:z});if(Math.random()<.3)ring(x,z,.35)}
