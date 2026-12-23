@@ -19,7 +19,7 @@ def frame(c,M,w,h,tr,mull=(2,3),sill=True,t=.055,ym=.055,fancy=False):
     for sx in(-1,1): m.box((sx*(hw+t/2),-.02,0),(t*1.5,.10,h+2*t),tr,M=M,bevel=.008)
     m.box((0,-.025,hh+t),(w+4*t,.12,t*1.9),tr,M=M,bevel=.008);m.box((0,-.05,hh+2.3*t),(w+5.5*t,.17,t*.8),tr,M=M)
     if fancy:   # 低い櫛形の飾り(厚み3cm・高さ13cm)
-        a=np.linspace(0,np.pi,13);q=[(hw*1.10*np.cos(b),hh+.135+.125*np.sin(b)) for b in a];m.extrude(q,.035,tr,M=M@trans(0,-.045,0)@rotx(90));m.tube(xq([(x*1.02,-.085,z+.012) for x,z in q],M),.014,tr,n=6)
+        a=np.linspace(0,np.pi,13);q=[(hw*1.10*np.cos(b),hh+.135+.125*np.sin(b)) for b in a];m.extrude(q,.035,tr,M=M@trans(0,-.045,0)@rotx(90));[m.tube(xq([(hw*.16*np.cos(b),-.085,hh+.150+.018*np.sin(b)),(hw*.92*np.cos(b),-.082,hh+.140+.100*np.sin(b))],M),[.006,.013],tr,n=5) for b in np.linspace(.22,np.pi-.22,9)];m.sphere((0,-.085,hh+.150),(hw*.15,.020,.022),tr,10,6,M=M);m.tube(xq([(x*1.02,-.085,z+.012) for x,z in q],M),.014,tr,n=6)
     if sill: m.box((0,-.075,-hh-t*.6),(w+4.5*t,.23,t*1.2),tr,M=M,bevel=.01)
     for a,b in(((-hw,-hh),(-hw,hh)),((hw,hh),(hw,-hh)),((-hw,hh),(hw,hh)),((hw,-hh),(-hw,-hh))): m.quad(*[xf(np.array(p),M) for p in((a[0],0,a[1]),(b[0],0,b[1]),(b[0],.13,b[1]),(a[0],.13,a[1]))],tr)
     for i in range(1,mull[0]): m.box((-hw+w*i/mull[0],ym,0),(.030 if i*2!=mull[0] else .05,.035,h),tr,M=M)
@@ -31,9 +31,10 @@ def drape(c,M,w,h,mat,open_=.3,y=.12):
 def deepwin(c,M,w,h,st,lit=.8,L=1.,mull=(2,3),shutter=None,fancy=False,sw=None):
     """奥行きのある灯った部屋の窓(近景用)"""
     m,rng=c.m,c.rng;frame(c,M,w,h,st['trim'],mull,fancy=fancy)
-    if rng.random()>lit:
-        z=M@trans(0,.14,0);m.poly(xq([(-w/2,0,-h/2),(w/2,0,-h/2),(w/2,0,h/2),(-w/2,0,h/2)],z),'pane_dark')
-        if rng.random()<.6: drape(c,M,w,h,'curtain',.28,.10)
+    on=rng.random()<=lit;c.g+=1;c.L.append(LQ(*xq([(-w*.40,.030,h/2-.012),(w*.40,.030,h/2-.012),(w*.40,.085,h/2-.012),(-w*.40,.085,h/2-.012)][::-1],M),spd='window' if on else 'window_dim',L=(95. if on else 42.)*L,group=c.g))   # 帷の手前上に隠した灯り: 帷の襞を上から照らし、下へ暗くなる
+    if not on:
+        room(c,M,w,h,.95,'street_wallpaper');drape(c,M,w,h,G.pick(rng,['curtain_red','cloth_cream','cloth_cream']),rng.uniform(.30,.42),.11);m.tube(xq([(-w*.48,.105,h/2-.05),(w*.48,.105,h/2-.05)],M),.010,'brass',n=5);m.box((0,.90,-.05),(.40,.03,.50),'gold_paint',M=M);m.box((0,.88,-.05),(.32,.02,.42),'street_teal',M=M)
+        if rng.random()<.8: garl_sill(c,M,w,h)
     else:
         dep=1.25;wl=G.pick(rng,['street_wallpaper','street_wallred','street_wallgreen','street_wallblue','street_wallpaper']);z0,z1=room(c,M,w,h,dep,wl);A=M
         m.box((rng.uniform(-.2,.2),dep-.02,.10),(.34,.03,.42),'gold_paint',M=A);m.box((0,dep-.02,-.35*h),(w+.4,.03,.05),'wood_dark',M=A)
@@ -42,7 +43,7 @@ def deepwin(c,M,w,h,st,lit=.8,L=1.,mull=(2,3),shutter=None,fancy=False,sw=None):
         elif k==1: m.lathe([(.16,0),(.02,.03),(.02,.5),(.03,.52)],10,'wood_dark',M=A@trans(-w*.15,.75,z0));m.sphere((-w*.15,.75,z0+.75),(.22,.22,.26),'fir',10,7,M=A)
         elif k==2: m.box((0,.7,z0+.72),(1.1,.6,.05),'wood_mid',M=A);[m.cyl(xf(np.array([x,.7,z0+.745]),A),xf(np.array([x,.7,z0+.745+q]),A),.018,'street_wax',n=7) for x,q in((-.2,.2),(0,.26),(.2,.18))]
         c.g+=1;zl=h*.24;x=rng.uniform(-.12,.12)*w;m.lathe([(.05,.13),(.17,-.02),(.165,-.025),(.045,.12)],14,G.pick(rng,['cloth_cream','cloth_red','door_green']),M=A@trans(x,.72,zl),caps=False);m.cyl(xf(np.array([x,.72,zl+.12]),A),xf(np.array([x,.72,z1]),A),.006,'iron',n=4)
-        c.L.append(LS(xf(np.array([[x,.72,zl-.01]]),A)[0],.062,spd=G.pick(rng,['window','oil','tungsten','window_dim']),L=430*L*rng.uniform(.75,1.25),group=c.g));drape(c,M,w,h,G.pick(rng,['curtain','curtain','curtain_red','cloth_cream']),rng.uniform(.2,.36))
+        c.L.append(LS(xf(np.array([[x,.72,zl-.01]]),A)[0],.062,spd=G.pick(rng,['window','oil','tungsten','window_dim']),L=430*L*rng.uniform(.75,1.25),group=c.g));drape(c,M,w,h,G.pick(rng,['cloth_cream','curtain_red','curtain_red','cloth_cream']),rng.uniform(.2,.32))
         if rng.random()<.6: garl_sill(c,M,w,h)
     if shutter: DC.shutters2(m,M,w,h,sw or w*.44,shutter,rng)
 def garl_sill(c,M,w,h):
@@ -81,13 +82,15 @@ def stock(c,M,w,h,dep,kind,z0,z1):
         col=list(rng.permutation(['cloth_red','cloth_blue','cloth_cream','street_purple','street_teal','door_green']));xs=[-w*.30,w*.02,w*.32];md=list(rng.permutation([1,1,0]))
         for j in range(3): B=T_(xs[j]+w*.15*(1 if j<2 else -2.0),.24,-h/2+.02);m.lathe([(.05,0),(.012,.02),(.010,.22),(.03,.24)],9,'brass',M=B);m.lathe([(.13,.245),(.13,.255),(.07,.262),(.066,.35),(.03,.365),(0,.367)],16,col[j+3],M=B)
         for x,cl,dr in zip(xs,col,md):
-            A=T_(x,.42,-h/2-.02);m.lathe([(.12,0),(.02,.04),(.018,.30)],10,'wood_dark',M=A);p=[(.30,.22),(.26,.30),(.16,.52),(.095,.66),(.12,.80),(.135,.90),(.10,.98),(.045,1.01),(.04,1.07),(0,1.09)] if dr else [(.02,.30),(.13,.42),(.10,.62),(.13,.82),(.13,.92),(.10,.98),(.045,1.01),(.04,1.07),(0,1.09)];a=np.linspace(0,2*np.pi,41);p=np.array(p);fl=np.clip((.66-p[:,1])/.44,0,1)*.10*dr;V=np.stack([np.cos(a)[:,None]*p[:,0]*(1+fl*np.cos(9*a)[:,None]),np.sin(a)[:,None]*p[:,0]*(1+fl*np.cos(9*a)[:,None])*.8,np.broadcast_to(p[:,1],(41,len(p)))],-1);m.grid(xf(V.reshape(-1,3)*[1,1,min(1,h/1.25)],A).reshape(V.shape),cl,wrapu=True);m.lathe([(.098,.66),(.102,.68),(.098,.70)],16,'gold_paint',M=A@scale(1,.8,min(1,h/1.25)),caps=False)
-        for j in range(3): shelf(m,M,w*.95,dep-.16,-h/2+.25+.38*j,.22,'wood_dark');[m.cyl(xf(np.array([x,dep-.28,-h/2+.32+.38*j]),M),xf(np.array([x,dep-.05,-h/2+.32+.38*j]),M),.05,G.pick(rng,['cloth_red','cloth_blue','cloth_cream','street_purple','door_green','street_teal','stucco_ochre']),n=10) for x in np.arange(-w*.45,w*.46,.115)]
+            A=T_(x,.42+.14*(dr-.5),-h/2-.02)@scale(min(1.42,h/1.30));m.lathe([(.12,0),(.02,.04),(.018,.30)],10,'wood_dark',M=A);p=[(.30,.22),(.26,.30),(.16,.52),(.095,.66),(.12,.80),(.135,.90),(.10,.98),(.045,1.01),(.04,1.07),(0,1.09)] if dr else [(.02,.30),(.13,.42),(.10,.62),(.13,.82),(.13,.92),(.10,.98),(.045,1.01),(.04,1.07),(0,1.09)];a=np.linspace(0,2*np.pi,41);p=np.array(p);fl=np.clip((.66-p[:,1])/.44,0,1)*.10*dr;V=np.stack([np.cos(a)[:,None]*p[:,0]*(1+fl*np.cos(9*a)[:,None]),np.sin(a)[:,None]*p[:,0]*(1+fl*np.cos(9*a)[:,None])*.8,np.broadcast_to(p[:,1],(41,len(p)))],-1);m.grid(xf(V.reshape(-1,3)*[1,1,min(1,h/1.25)],A).reshape(V.shape),cl,wrapu=True);m.lathe([(.098,.66),(.102,.68),(.098,.70)],16,'gold_paint',M=A@scale(1,.8,min(1,h/1.25)),caps=False)
+        sidestock(c,M,w,h,dep,kind,z0,z1)
+        for j in range(4): shelf(m,M,w*.95,dep-.16,-h/2+.25+.38*j,.22,'wood_dark');[m.cyl(xf(np.array([x,dep-.28,-h/2+.32+.38*j]),M),xf(np.array([x,dep-.05,-h/2+.32+.38*j]),M),.05,G.pick(rng,['cloth_red','cloth_blue','cloth_cream','street_purple','door_green','street_teal','stucco_ochre']),n=10) for x in np.arange(-w*.45,w*.46,.115)]
     elif kind=='books':
-        for j in range(3):
-            z=-h/2+.02+.42*j;y=(.35,dep-.18,dep-.18)[j];shelf(m,M,w*.98,y,z-.015,.24,'wood_dark');x=-w*.46
+        sidestock(c,M,w,h,dep,kind,z0,z1)
+        for j in range(5):
+            z=-h/2+.02+.38*j;y=.35 if j==0 else dep-.18;shelf(m,M,w*.98,y,z-.015,.24,'wood_dark');x=-w*.46
             while x<w*.45:
-                t=rng.uniform(.022,.05);hh=rng.uniform(.19,.29);m.box((x+t/2,y-.02,z+hh/2),(t*.94,.17,hh),G.pick(rng,['cloth_red','cloth_blue','door_green','wood_mid','street_purple','stucco_ochre','street_teal','trim_dark']),M=M@trans(0,0,0),bevel=.004);x+=t+(.09 if rng.random()<.06 else .001)
+                t=rng.uniform(.022,.05);hh=rng.uniform(.19,.29);m.box((x+t/2,y-.02,z+hh/2),(t*.94,.17,hh),G.pick(rng,['cloth_red','cloth_blue','door_green','wood_mid','street_purple','stucco_ochre','street_teal','trim_dark']),M=M);x+=t+(.09 if rng.random()<.06 else .001)
         m.sphere((w*.25,.30,-h/2+.52),.13,'street_teal',18,12,M=M);m.lathe([(.09,0),(.02,.03),(.015,.10)],10,'brass',M=T_(w*.25,.30,-h/2+.30))
     elif kind=='toys':
         for j in range(3):
@@ -104,6 +107,20 @@ def stock(c,M,w,h,dep,kind,z0,z1):
         for j in range(3):
             z=zs[j];y=(.36,.7,1.)[j];shelf(m,M,w*.98,y,z-.015,.26,'wood_dark')
             for x in np.arange(-w*.44,w*.45,.13): A=T_(x,y,z);k=rng.integers(3);r=rng.uniform(.03,.045);(m.lathe([(r,0),(r,.15),(r*.35,.20),(r*.35,.27)],9,G.pick(rng,['door_green','street_choc','cloth_cream','rooftile']),M=A) if k else m.sphere((0,0,.05),.05,G.pick(rng,['street_orange','street_apple']),9,6,M=A))
+def sidestock(c,M,w,h,dep,kind,z0,z1):
+    """坂下側の側壁いっぱいの棚。坂上の道から斜めに覗くと正面に見える"""
+    m,rng=c.m,c.rng;x0=-w/2-.085;n=int((z1-z0-.35)/.36);m.box((x0+.012,dep/2+.06,(z0+z1)/2),(.02,dep-.16,z1-z0),'wood_mid',M=M)
+    for y in(.16,dep*.55,dep-.04): m.box((x0+.14,y,(z0+z1)/2),(.27,.03,z1-z0),'wood_dark',M=M)
+    for j in range(n):
+        z=z0+.30+.36*j;m.box((x0+.14,dep/2+.06,z-.014),(.28,dep-.14,.026),'wood_dark',M=M);y=.19
+        while y<dep-.12:
+            if abs(y-dep*.55)<.05: y+=.07;continue
+            if kind=='books':
+                t=rng.uniform(.026,.055);hh=rng.uniform(.19,.30);q=G.pick(rng,['cloth_red','cloth_blue','door_green','wood_light','street_purple','stucco_ochre','street_teal','trim_red','cloth_cream']);m.box((x0+.17,y+t/2,z+hh/2),(.18,t*.93,hh),q,M=M);m.box((x0+.262,y+t/2,z+hh*.72),(.004,t*.94,.014),'gold_paint',M=M);y+=t+(.07 if rng.random()<.05 else .001)
+            else:
+                rr=rng.uniform(.046,.060)
+                for i in range(2 if rng.random()<.75 else 1): q=G.pick(rng,['cloth_red','cloth_blue','cloth_cream','street_purple','door_green','street_teal','stucco_ochre','stucco_pink']);p=(y+rr+(rr*.35 if i else 0),z+rr+i*rr*1.86);m.cyl(xf(np.array([x0+.03,*p]),M),xf(np.array([x0+.30,*p]),M),rr,q,n=11);m.cyl(xf(np.array([x0+.30,*p]),M),xf(np.array([x0+.306,*p]),M),rr*.36,'wood_light',n=8)
+                y+=rr*2.08
 def shopfront(c,M,w,h,st,kind,mat,L=1.,nmull=3,aw=None):
     """M=窓の中心。大窓の奥に照明つき陳列部屋(パン屋だけは2つの窓をまたぐ1部屋を bakery_room で作る)"""
     m=c.m;dep=1.35;hw,hh=w/2,h/2;t=.09
@@ -114,7 +131,7 @@ def shopfront(c,M,w,h,st,kind,mat,L=1.,nmull=3,aw=None):
     m.box((0,.055,h*.27),(w,.028,.024),mat,M=M)
     for s in(-1,1): m.box((s*(w/2+.15),-.05,-.0),(.14,.12,h+.24),mat,M=M,bevel=.012);m.box((s*(w/2+.15),-.115,-.05),(.08,.02,h*.8),mat,M=M,bevel=.005)
     if kind=='bakery': return
-    z0,z1=room(c,M,w,h,dep,{'lamps':'street_wallblue','tailor':'street_wallblue','books':'street_wallgreen','toys':'street_wallpaper'}.get(kind,'wood_mid'),lo=.05,mg=.09);stock(c,M,w,h,dep,kind,z0,z1);c.g+=1
+    z0,z1=room(c,M,w,h,dep,{'lamps':'street_wallblue','tailor':'street_wallpaper','books':'street_wallpaper','toys':'street_wallpaper'}.get(kind,'wood_mid'),lo=.05,mg=.09);stock(c,M,w,h,dep,kind,z0,z1);c.g+=1
     n=max(1,int(round(w/1.1)));k=.55 if kind=='lamps' else 1.
     for i in range(n): x=-w/2+w*(i+.5)/n;q=xq([(x-.20,.22,z1-.03),(x+.20,.22,z1-.03),(x+.20,.42,z1-.03),(x-.20,.42,z1-.03)][::-1],M);c.L.append(LQ(*q,spd='tungsten',L=(250 if kind=='lamps' else 120)*L*k,group=c.g));m.box((x,.32,z1-.012),(.46,.26,.03),'brass',M=M)
 def fascia(c,M,x0,x1,zt,mat,aw,name):
@@ -122,7 +139,7 @@ def fascia(c,M,x0,x1,zt,mat,aw,name):
     m=c.m;xm=(x0+x1)/2;W=x1-x0;m.box((xm,-.07,zt+.29),(W+.42,.16,.32),mat,M=M,bevel=.012);m.box((xm,-.13,zt+.475),(W+.60,.34,.07),mat,M=M,bevel=.012);m.box((xm,-.105,zt+.425),(W+.48,.22,.035),mat,M=M)
     if aw: awn(c,M@trans(xm,-.14,zt+.42),W+.5,aw,int(c.rng.integers(99)))
     if name:
-        B=M@trans(xm,0,zt+(.665 if aw else .285));Wb=min(W*.86,.34*len(name)+.5);y=-.215 if aw else -.150;m.box((0,y+.014,0),(Wb,.030,.285 if aw else .235),'trim_dark',M=B,bevel=.006);[m.box((0,y-.004,e*(.128 if aw else .103)),(Wb-.03,.012,.012),'gold_paint',M=B) for e in(-1,1)];DC.text(m,B@trans(0,y-.001,0),name,.165 if aw else .145,gap=.42)
+        B=M@trans(xm,0,zt+(.665 if aw else .285));Lt=DC.text(MB(9),np.eye(4),name,.185 if aw else .160,gap=.42);Wb=min(W*.86,Lt+.42);y=-.215 if aw else -.150;m.box((0,y+.014,0),(Wb,.030,.285 if aw else .235),'trim_dark',M=B,bevel=.006);[m.box((0,y-.004,e*(.128 if aw else .103)),(Wb-.03,.012,.012),'gold_paint',M=B) for e in(-1,1)];DC.text(m,B@trans(0,y-.001,0),name,.185 if aw else .160,gap=.42)
         if aw: [m.cyl(xf(np.array([e*Wb*.42,-.02,.05]),B),xf(np.array([e*Wb*.42,y+.02,.05]),B),.010,'iron',n=6) for e in(-1,1)]
 def bakery_room(c,M,ws,fh,L=1.):
     """パン屋: 2つの窓の奥は1部屋。坂上(+X)の道から斜めに覗くと見える、坂下側の壁の棚・帳場・売り子を主に作る。奥ほど暗い"""
@@ -153,11 +170,11 @@ def bakery_room(c,M,ws,fh,L=1.):
                 if rng.random()<.26: DC.basket(m,B@trans(x+.115,y,zz),.112,.10,rng);x+=.27;continue
                 bread_(m,B@trans(x+s*(1. if k!=5 else 1.7),y,zz)@rotz(rng.uniform(-22,22)),k,s,rng,.8);x+=(2.*s if k!=5 else 3.4*s)+rng.uniform(.025,.07)
         for i,(x,l,g_) in enumerate(((-.34,.10,.9),(.02,.19,1.15),(.37,.06,.8))):   # 大きさと向きの違う吊りパン
-            C=B@trans(x*b,.20+.06*(i%2),h-.20-l)@rotz(35-40*i)@scale(g_);m.tube(xf(spline(np.array([(-.05,0,-.10),(.03,0,-.01),(.09,0,.05),(.05,0,.10),(0,0,.03),(-.05,0,.10),(-.09,0,.05),(-.03,0,-.01),(.05,0,-.10)]),30),C),np.interp(np.linspace(0,1,30),[0,.5,1],[.011,.021,.011]),'street_crust',n=7);m.cyl(xf(np.array([0,0,.03]),C),xf(np.array([0,0,.03+l+.14]),C),.003,'rope',n=4)
+            C=B@trans(x*b,.20+.06*(i%2),h-.20-l)@rotz(35-40*i)@scale(g_);m.tube(xf(spline(np.array([(-.05,0,-.10),(.03,0,-.01),(.09,0,.05),(.05,0,.10),(0,0,.03),(-.05,0,.10),(-.09,0,.05),(-.03,0,-.01),(.05,0,-.10)]),36),C),np.interp(np.linspace(0,1,36),[0,.5,1],[.012,.022,.012]),'street_crust',n=9);m.cyl(xf(np.array([0,0,.085]),C),xf(np.array([0,0,.03+(l+.20)/g_]),C),.0032,'rope',n=5);m.tube(xf(np.array([(-.02,0,.10),(0,0,.125),(.02,0,.10)]),C),.0032,'rope',n=4)
     # 帳場と売り子
     m.box((2.12,1.25,.49),(.46,1.30,.92),'wood_dark',M=M,bevel=.012);m.box((2.12,1.25,.97),(.56,1.42,.05),'wood_light',M=M,bevel=.012);[m.box((2.36,.82+.43*i,.50),(.02,.34,.62),'wood_mid',M=M,bevel=.006) for i in range(3)]
     C=M@trans(2.12,0,.997);DC.basket(m,C@trans(0,.74,0),.15,.12,rng,1);m.lathe([(.07,0),(.075,.012),(.014,.03),(.014,.13),(.14,.145),(.145,.16)],18,'silver',M=C@trans(.03,1.08,0),caps=False);bread_(m,C@trans(.03,1.08,.15),7,.105,rng,1.);bread_(m,C@trans(0,1.42,0),1,.13,rng,.8);bread_(m,C@trans(.02,1.70,0)@rotz(80),5,.09,rng,.8)
-    DC.seller(m,M@trans(1.34,1.08,z0)@rotz(52))
+    DC.seller(m,M@trans(1.44,.90,z0)@rotz(56))
     m.box((3.3,yb-.22,1.15),(2.0,.40,2.1),'wood_dark',M=M);[m.box((3.3,yb-.40,z),(1.9,.30,.03),'wood_mid',M=M) for z in(.7,1.15,1.6)];[bread_(m,M@trans(2.5+.24*i,yb-.42,z+.015),1,.10,rng,.4) for i in range(7) for z in(1.15,1.6)]
     c.g+=1;g=c.g
     for a,z,b,h in ws: c.L.append(LQ(*xq([(a-b/2+.05,.08,z+h/2+.10),(a+b/2-.05,.08,z+h/2+.10),(a+b/2-.05,.24,z+h/2+.10),(a-b/2+.05,.24,z+h/2+.10)][::-1],M),spd='tungsten',L=105*L,group=g))
@@ -220,7 +237,7 @@ def oriel(c,M,w,h,z,st,wall,deep=True):
     kz=.34
     for j in range(4):   # 浅い持送り: 4段の繰形
         k0,k1=[np.cos(np.pi/2*v)**.8 if v<1 else .0 for v in(j/4,(j+1)/4)];zz0,zz1=-h/2-.05-kz*j/4,-h/2-.05-kz*(j+1)/4;f=lambda p,k,zz:(p[0]*(.30+.70*k),p[1]*k,zz)
-        for i in range(3): p,q=P[i],P[i+1];m.poly(xq([f(p,k1,zz1),f(q,k1,zz1),f(q,k0,zz0),f(p,k0,zz0)],M),tr)
+        for i in range(3): p,q=P[i],P[i+1];m.poly(xq([f(p,k1,zz1),f(q,k1,zz1),f(q,k0,zz0),f(p,k0,zz0)],M),tr);m.tube(xq([f(p,k0*1.01,zz0),f(q,k0*1.01,zz0)],M),.020 if j else .032,tr if j%2 else wall,n=7)
     # 部屋
     W,Hh=w*.84,h-.16;dep=2.1;wl=G.pick(rng,['street_wallgreen','street_wallred','street_wallblue']);z0,z1=room(c,M@trans(0,.0,0),W,Hh,dep,wl,mg=.55,lo=.0);m.box((-W*.30,dep-.20,z0+.75),(.80,.36,1.5),'wood_dark',M=M,bevel=.01)
     for j in range(3):
@@ -230,6 +247,10 @@ def oriel(c,M,w,h,z,st,wall,deep=True):
     m.lathe([(.08,0),(.085,.02),(.02,.05),(.03,.14),(.012,.22)],14,'brass',M=M@trans(W*.25,.95,z0+.705));m.lathe([(.075,.32),(.155,.17),(.150,.168),(.068,.318)],18,G.pick(rng,['cloth_cream','cloth_red','door_green']),M=M@trans(W*.25,.95,z0+.705),caps=False);c.g+=1;c.L.append(LS(xf(np.array([[W*.25,.95,z0+.705+.235]]),M)[0],.055,spd='oil',L=520,group=c.g))
     m.lathe([(.07,0),(.10,.14),(.10,.15)],12,'rooftile',M=M@trans(-W*.22,-.36,-h/2+.055));[m.sphere((-W*.22+.09*np.cos(q),-.36+.07*np.sin(q),-h/2+.30+.05*(j%2)),(.08,.06,.09),'leaf_red' if j%3==0 else 'fir',8,6,M=M) for j,q in enumerate(np.linspace(0,6.28,7)[:-1])]
 def frame4(p,t): X=np.array([t[0],t[1],0.]);Y=np.array([-t[1],t[0],0.]);M=np.eye(4);M[:3,0]=X;M[:3,1]=Y;M[:3,3]=(p[0],p[1],0);return M
+def door2(c,A,w,h,st,near):
+    """core の戸に、密な輪飾りと縁の明るい枠を付ける(管だけの輪飾りは取り除く)"""
+    m0,c.m=c.m,MB(4);q=st['trim'];st=dict(st,trim='trim_cream' if near and q in('trim_dark','street_timber') else q);G.door(c,A,w,h,st,lit=.95);t=c.m;c.m=m0;b=t.build();k=[i for i,n in enumerate(b['mats']) if n in('fir','berry')];had=np.isin(b['M'],k).any();s=~np.isin(b['M'],k);b=dict(b,F=b['F'][s],M=b['M'][s],R=b['R'][s]);c.m.add(b)
+    if had or near: DC.wreath2(c.m,A@trans(0,.022,h*.60),.17,560 if near else 130,int(abs(A[0,3])*100)%97,1. if near else 1.25)
 def facade(c,M,W,floors,st,ops,near=False,lit=.62,shutters=None,zbase=0.,slope=0.,g0=0.,shop=None,shopmat='door_green',aw=None,timber=False,Lw=1.,doorH=2.12,name=None):
     """ops: 階ごとの柱間記号列。'd'戸口 's'店窓 'w'窓 'W'大窓 'o'張出し '.'壁 'v'地下明かり取り。g0+slope*x が正面の地面(M局所)"""
     rng=c.rng;m=c.m;z=zbase;out={}
@@ -251,14 +272,14 @@ def facade(c,M,W,floors,st,ops,near=False,lit=.62,shutters=None,zbase=0.,slope=0
         for o in O_:
             A=M@trans(o[1],0,o[2])
             if o[0]=='d':
-                G.door(c,A,o[3],o[4],st,lit=.95);c.L[-1]=dict(c.L[-1],spd='window_dim',L=8.,p=1.);[m.box((e*o[3]*.30,.085,o[4]*.9),(o[3]*.34,.012,o[4]*.19),'curtain',M=A) for e in(-1,1)];HH=max(.12,z-(g0+slope*o[1]));y=steps(m,0,o[3]+.55,HH,A);out['door']=(o[1],HH,y)
-                if rng.random()<.75: G.lamp(c,A@trans((o[3]/2+.30)*(1 if o[1]<W/2 else -1),0,o[4]*.92),L=300)
+                door2(c,A,o[3],o[4],st,near);c.L[-1]=dict(c.L[-1],spd='window_dim',L=8.,p=1.);[m.box((e*o[3]*.30,.085,o[4]*.9),(o[3]*.34,.012,o[4]*.19),'curtain',M=A) for e in(-1,1)];HH=max(.12,z-(g0+slope*o[1]));y=steps(m,0,o[3]+.55,HH,A);out['door']=(o[1],HH,y)
+                if rng.random()<.75: (DC.walllamp if near else G.lamp)(c,A@trans((o[3]/2+.30)*(1 if o[1]<W/2 else -1),0,o[4]*.92),L=300)
                 if HH>.5:
                     for s in(-1,1):
                         xx=s*(o[3]/2+.24);m.tube(xq([(xx,-.10,.86),(xx,-.55,.86),(xx,-y+.06,.86-HH*.8)],A),.016,'iron',n=6);m.cyl(xf(np.array([xx,-.55,0]),A),xf(np.array([xx,-.55,.86]),A),.013,'iron',n=5);m.cyl(xf(np.array([xx,-y+.08,-HH]),A),xf(np.array([xx,-y+.06,.86-HH*.8]),A),.013,'iron',n=5);[m.cyl(xf(np.array([xx,-.55+(-y+.6)*t,-HH*t*.9]),A),xf(np.array([xx,-.55+(-y+.6)*t,.86-HH*.8*t]),A),.008,'iron',n=4) for t in(.33,.66)]
             elif o[0]=='o': pass
             elif o[0]=='s': (shopfront(c,A,o[3],o[4],st,shop or 'food',shopmat,L=Lw,nmull=max(2,int(round(o[3]/.80)))) if near else (shopwin(c,A,o[3],o[4],st),awn(c,A@trans(0,0,o[4]/2+.22),o[3]+.5,G.pick(rng,['canvas_red','canvas_green']),int(rng.integers(99))) if rng.random()<.6 else 0))
-            elif near: deepwin(c,A,o[3],o[4],st,lit=lit,L=Lw,mull=st.get('mull',(2,3)),shutter=shutters if bw>o[3]*2.0 else None,sw=min(o[3]*.46,(bw-o[3])/2-.17),fancy=st.get('fancy',False) and f>0)
+            elif near: deepwin(c,A,o[3],o[4],st,lit=lit,L=Lw,mull=st.get('mull',(2,3)),shutter=shutters if bw>o[3]*2.0 else None,sw=min(o[3]*.46,(bw-o[3])/2-.17),fancy=st.get('fancy',False) and f==1)
             else:
                 G.window(c,A,o[3],o[4],st,lit=lit,L=rng.uniform(7,17)*Lw,mull=st.get('mull',(2,3)))
                 if shutters and bw>o[3]*2.05: DC.LOD=.45;DC.shutters2(m,A,o[3],o[4],min(o[3]*.46,(bw-o[3])/2-.15),shutters,rng)
@@ -272,7 +293,7 @@ def facade(c,M,W,floors,st,ops,near=False,lit=.62,shutters=None,zbase=0.,slope=0
             for i in range(k+1): m.box((np.clip(i*bw,.08,W-.08),-D/2,z+fh/2),(.15,D,fh),tm,M=M)
             for zz in(z+.07,z+fh-.07): m.box((W/2,-D/2-.002,zz),(W,D,.15),tm,M=M)
             for i,ch in enumerate(row):
-                if ch in'wW.':
+                if ch in'wW.' and not(ch=='.' and 'o' in row) and not('o' in row[max(0,i-1):i+2]):
                     x0,x1=i*bw+.08,(i+1)*bw-.08;ww=[o for o in O_ if abs(o[1]-(i+.5)*bw)<.01];lo=(ww[0][2]-ww[0][4]/2-.09) if ww else z+fh-.15;s=1 if (i+f)%2 else -1
                     if ww: m.box(((x0+x1)/2,-D/2-.001,lo),(x1-x0,D,.12),tm,M=M)
                     a,b=((x0,z+.12),(x1,lo-.03));a,b=(a,b) if s>0 else ((x1,a[1]),(x0,b[1]));a=np.array(a);b=np.array(b);d=b-a;l=np.linalg.norm(d);m.box((0,0,0),(l,D*.9,.12),tm,M=M@trans(*(np.array([(a+b)[0]/2,-D/2+.002,(a+b)[1]/2])))@roty(-np.degrees(np.arctan2(d[1],d[0]))))
@@ -291,10 +312,11 @@ def chimney(c,w,d,z,h,a,axis,x,y,H,seed,mat='brick',near=False):
     p=xf(np.array([[x*ln,yy,top]]),R)[0];c.soot.append(p)
 def dormer(c,R,x,e,sp,z,h,a,st,near,wall,dw=1.25,dh=1.30,lit=.7):
     m=c.m;y=sp/2*.70;zr=z+h-y*np.tan(a);A=R@trans(x,e*y,zr)@(rotz(0) if e<0 else rotz(180));L=dh/np.tan(a)+.1;mt=st['roof'];tr=st['trim']
-    hq=[(-.34,.28),(.34,.28),(.34,1.14),(-.34,1.14)];m.poly(xf(np.array([(-dw/2,0,-.3),(dw/2,0,-.3),(dw/2,0,dh),(0,0,dh+.62),(-dw/2,0,dh)]),A),wall,holes=[xf(np.array([(p,0,q) for p,q in hq]),A)],r=st['r']);B=A@trans(0,0,.71)
+    hq=[(-.34,.28),(.34,.28),(.34,1.14),(-.34,1.14)];m.poly(xf(np.array([(-dw/2,0,-.3),(dw/2,0,-.3),(dw/2,0,dh),(0,0,dh+.62),(-dw/2,0,dh)]),A),wall,holes=[xf(np.array([(p,0,q) for p,q in hq]),A)],r=st['r']);B=A@trans(0,0,.71);m.sphere((0,.02,.0),(dw/2+.30,.30,.235),'snow_fine',18,9,M=A);m.box((0,-.012,-.02),(dw+.08,.03,.50),'cloth_cream' if near else 'snow',M=A)   # 足元に寄った雪と水切り板
     (deepwin(c,B,.68,.86,st,lit=lit,mull=(2,2)) if near else G.window(c,B,.68,.86,st,lit=lit,L=c.rng.uniform(7,16),mull=(2,2),item=False))
-    for s in(-1,1): m.poly(xf(np.array([(s*dw/2,0,-.3),(s*dw/2,L,dh),(s*dw/2,0,dh)][::s]),A),wall,r=st['r']);L2=(dh+.62)/np.tan(a)+.15;G.slab(m,xf(np.array([(s*(dw/2+.18),-.22,dh-.17),(s*(dw/2+.18),L,dh-.17),(0,L2,dh+.62),(0,-.22,dh+.62)][::s]),A),.10,mt,tr);m.box((s*(dw/2+.0),-.02,dh*.5-.1),(.10,.08,dh+.2),tr,M=A)
+    for s in(-1,1): m.poly(xf(np.array([(s*dw/2,0,-.3),(s*dw/2,L,dh),(s*dw/2,0,dh)][::s]),A),wall,r=st['r']);L2=(dh+.62)/np.tan(a)+.15;G.slab(m,xf(np.array([(s*(dw/2+.18),-.22,dh-.17),(s*(dw/2+.18),L,dh-.17),(0,L2,dh+.62),(0,-.22,dh+.62)][::s]),A),.10,mt,tr);m.box((s*(dw/2+.0),-.02,dh*.5-.1),(.10,.08,dh+.2),tr,M=A);p0,p1=np.array([s*(dw/2+.20),-.235,dh-.215]),np.array([0,-.235,dh+.575]);v=p1-p0;l_=np.linalg.norm(v);m.box((0,0,0),(l_+.02,.045,.17),tr,M=A@trans(*((p0+p1)/2))@roty(-np.degrees(np.arctan2(v[2],v[0]))))   # 破風板
 def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),side=.2,roof='slate',trim='trim_white',pitch=48,axis='y',base='stone',stepped=False,hip=0.,near=False,lit=.62,shutters=None,dormers=0,chim=1,snow=.24,res=.085,shop=None,shopmat='door_green',aw=None,timber=False,sign=None,Lw=1.,over=.36,extra=None,fancy=False,door=None,sides=(1,1),mull=(2,3),orielwall=None,chm='brick',win_w=1.02,garl=False,ice=.45,ice_step=.14,sidelit=.12,upside=None,gstar=False,cover=1.,title=None,sky=1,backlit=.70,gwall=None,hoist=False):
+    roof={'rooftile':'street_rooftile','slate':'street_slate'}.get(roof,roof);fl=[(q[0],{'ashlar':'street_ashlar','stone':'street_wallstone','stucco_blue':'street_blueboard'}.get(q[1],q[1])) for q in fl]
     c=G.Ctx(rng);c.soot=[];m=c.m;st=dict(wall=fl[-1][1],roof=roof,trim=trim,r=float(rng.random()),icicles=True,ice_len=ice,ice_step=ice_step,mull=mull,fancy=fancy,win_w=win_w);st.update(dict(door=door) if door else {});st.update(dict(orielwall=orielwall) if orielwall else {})
     b=.35;H=sum(f[0] for f in fl);a=np.radians(pitch);s=side;g=lambda x:.05-abs(s)*w/2+s*x
     m.box((0,d/2,-1.85),(w+.14,d+.14,4.4),base,skip='-z')
@@ -320,7 +342,8 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
         for k in range(dormers): x_=(k+.5)/dormers*ln*.86-ln*.43;dormer(c,R,x_,e,sp,z,h,a,st,near and axis=='x' and e<0,fl[-1][1]);holes.append((x_,e,1.25/2-.06,sp/2*.70-.02))
     c.m=m
     gab=stepped and axis=='y' and w<6.3;upe=-1 if s>=0 else 1   # 小さな段破風の家: 坂上から見える斜面の通り寄りに煙突と天窓を必ず置く
-    for k in range(chim): x_=(-.30,.28,.05)[k]+rng.uniform(-.05,.05);sg=rng.choice([-1,1]);sg=upe if gab and k==0 else sg;feet.append(RF.chimney(cm,c,w,d,z,h,a,axis,x_,(sg*rng.uniform(.12,.4) if not(gab and k==0) else sg*(.13+0*rng.uniform(.12,.4))),rng.uniform(.30,.70),k,chm,near))
+    kc=0 if gab else (int(w*10)+int(d*10)+int(pitch))%3
+    for k in range(chim): x_=(-.30,.28,.02)[(k+kc)%3]+rng.uniform(-.05,.05);sg=rng.choice([-1,1]);sg=upe if gab and k==0 else sg;feet.append(RF.chimney(cm,c,w,d,z,h,a,axis,x_,(sg*rng.uniform(.12,.4) if not(gab and k==0) else sg*(.13+0*rng.uniform(.12,.4))),rng.uniform(.30,.70),k,chm,near))
     r2=np.random.default_rng(int(w*1000+d*77+pitch*13+len(ops)*5));scars=[]
     if gab and sky: feet.append(RF.skylight(cm,c,w,d,z,h,a,axis,-.27,upe*.52))
     if hip<.5:
@@ -330,14 +353,14 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
                 for _ in range(10):
                     x_=r2.uniform(-.38,.38);y_=e*r2.uniform(.38,.58)
                     if all(abs(x_*ln-q)>1.15 for q in busy): feet.append(RF.skylight(cm,c,w,d,z,h,a,axis,x_,y_));busy.append(x_*ln);break
-            for _ in range(2 if ln>7 else int(r2.integers(1,3))): t_=r2.uniform(-.42,.42)*ln;scars.append((e,t_,r2.uniform(.9,2.3),min(r2.uniform(.55,1.9),sp*.36)))
+            for _ in range(1 if r2.random()<.75 else 0): t_=r2.uniform(-.42,.42)*ln;scars.append((e,t_,r2.uniform(.9,2.3),min(r2.uniform(.55,1.9),sp*.36)))
     info=dict(w=w,d=d,H=b+H,b=b,g0=.05-abs(s)*w/2,s=s,fl=fl,st=st,door=inf.get('door'),ridge=z+h,ops=ops)
     if sign:   # 看板は1階の上。(絵柄, 位置[, 腕の長さ])
-        xs=w/2*np.sign(s)*.02 if sign[1] is None else sign[1];DC.bracket2(m,trans(xs,-.02,b+fl[0][0]+.42),sign[0],sign[2] if len(sign)>2 else .85,sign_bracket)
+        xs=w/2*np.sign(s)*.02 if sign[1] is None else sign[1];DC.bracket2(m,trans(xs,-.02,b+fl[0][0]+.42+(sign[3] if len(sign)>3 else 0)),sign[0],sign[2] if len(sign)>2 else .85,sign_bracket)
     if garl:
         zg=b+fl[0][0]+.05;n=max(2,int(w/1.6));bw_=w/len(ops[min(1,len(ops)-1)]);ox=[-w/2+(i+.5)*bw_ for i,q in enumerate(ops[min(1,len(ops)-1)]) if q=='o'];kb=sum(q=='s' for q in ops[0])
         for i in range(n):
-            xa,xb=-w/2+w*i/n,-w/2+w*(i+1)/n
+            xa,xb=-w/2+.24+(w-.48)*i/n,-w/2+.24+(w-.48)*(i+1)/n
             if any(xb>q-1.05 and xa<q+1.05 for q in ox): continue   # 張出し窓の下には通さない
             up=.30 if aw and xa<-w/2+kb*w/len(ops[0]) else 0;DC.garland2(m,(xa,-.17,zg+up),(xb,-.17,zg+up),.20,seed=i,L=c.L if garl=='lit' else None,dens=520 if near else 260);DC.bow(m,(xa,-.21,zg+up+.02),.085)
             if i==n-1 or any(xb+w/n>q-1.05 and xb<q+1.05 for q in ox): DC.bow(m,(xb,-.21,zg+up+.02),.085)
@@ -350,24 +373,30 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
         B=trans(w/2+.012,d/2,b+H)@rotz(90);tm=trim;hh=h
         m.box((0,-.03,.10),(d,.05,.14),tm,M=B);m.box((0,-.03,hh*.30),(d*.66,.05,.12),tm,M=B)
         for e in(-1,1): m.box((e*d*.17,-.03,hh*.17),(.11,.05,hh*.30),tm,M=B)
-        A_=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;q=np.where(np.arange(10)%2==0,.30,.125);st5=MB(3);st5.extrude(np.stack([q*np.cos(A_),q*np.sin(A_)],-1),.07,'x',M=B@trans(0,-.03,hh*.80-.05)@rotx(90));c.g+=1;c.L.append(LM(st5,spd='gas',L=26,group=c.g));DC.garland2(m,xf(np.array([[-d*.46,-.10,.12]]),B)[0],xf(np.array([[0,-.10,.12]]),B)[0],.26,seed=3,L=c.L);DC.garland2(m,xf(np.array([[0,-.10,.12]]),B)[0],xf(np.array([[d*.46,-.10,.12]]),B)[0],.26,seed=4,L=c.L)
+        c.g+=1;B5=B@trans(0,-.05,hh*.80-.05);L5,R5=DC.star3(B5,.32,.135,.085,13.,c.g);c.L+=[dict(l,L=l['L']) for l in L5];m.tube(xf(R5,B5),.012,'gold_paint',n=5,closed=True);DC.garland2(m,xf(np.array([[-d*.46,-.10,.12]]),B)[0],xf(np.array([[0,-.10,.12]]),B)[0],.26,seed=3,L=c.L);DC.garland2(m,xf(np.array([[0,-.10,.12]]),B)[0],xf(np.array([[d*.46,-.10,.12]]),B)[0],.26,seed=4,L=c.L)
     if extra: extra(c,info)
     hs=int(w*10)*3+int(d*10)+int(pitch)*7
     if hip<.5 and feet and not stepped and hs%2==0:
         fx,fy=feet[0][0],feet[0][1];e=1 if fy>0 else -1;x_=fx+(.62 if fx<0 else -.62)
         if not any(q[1]==e and abs(q[0]-x_)<.95 for q in holes) and not any(q is not feet[0] and q[1]*e>0 and abs(q[0]-x_)<.65 for q in feet): RF.ladder(cm,w,d,z,h,a,axis,over,x_,e)
     if hip<.5 and hs%3==0: RF.vane(cm,w,d,z,h,axis,(-.40 if hs%2 else .40)*ln)
+    if hip<.5:
+        for e in(-1,1):
+            q_=[p for p in(-.33,.33,-.12,.14,.0) if not any(q[1]==e and abs(q[0]-p*ln)<1.35 for q in holes) and not any(q[1]*e>0 and abs(q[0]-p*ln)<1.05 for q in feet)]
+            if q_ and (hs+e)%5<2: RF.bough(cm,w,d,z,h,a,axis,q_[hs%len(q_)]*ln,e*(.36+.10*(hs%4)),hs+e,1.15+.1*(hs%4))
+        if hs%4<2: [RF.crow(cm,w,d,z,h,axis,(-.20+.17*i+.02*(hs%5))*ln,hs+i) for i in range(1+hs%3)]
     if hoist and axis=='x':   # 坂上側の破風の荷揚げ: 梁・滑車・綱・灯籠と麻袋
-        B=trans(w/2,d/2,b+H)@rotz(90);zb=h*.60;m.box((0,-.50,zb),(.15,1.25,.17),'wood_dark',M=B,bevel=.012);m.tube(xf(np.array([(0,-.02,zb-.62),(0,-.62,zb-.08)]),B),.045,'wood_dark',n=6);m.lathe([(.0,-.03),(.085,-.03),(.070,0),(.085,.03),(0,.03)],14,'iron',M=B@trans(0,-.98,zb-.17)@roty(90))
-        m.tube(xf(np.array([(.0,-1.06,zb-.17),(.0,-1.06,zb-h*.60-.35)]),B),.012,'rope',n=5);C=B@trans(0,-1.06,zb-h*.60-.62);m.sphere((0,0,0),(.24,.20,.27),'hay',14,9,M=C);m.lathe([(.05,.24),(.03,.29),(.075,.36)],10,'hay',M=C,caps=False)
+        B=trans(w/2,d/2,b+H)@rotz(90)#m.box((0,-.50,zb),(.15,1.25,.17),'wood_dark',M=B,bevel=.012);m.tube(xf(np.array([(0,-.02,zb-.62),(0,-.62,zb-.08)]),B),.045,'wood_dark',n=6);m.lathe([(.0,-.03),(.085,-.03),(.070,0),(.085,.03),(0,.03)],14,'iron',M=B@trans(0,-.98,zb-.17)@roty(90))
+        #m.tube(xf(np.array([(.0,-1.06,zb-.17),(.0,-1.06,zb-h*.60-.35)]),B),.012,'rope',n=5);C=B@trans(0,-1.06,zb-h*.60-.62);m.sphere((0,0,0),(.24,.20,.27),'hay',14,9,M=C);m.lathe([(.05,.24),(.03,.29),(.075,.36)],10,'hay',M=C,caps=False)
         C=B@trans(.52,-.16,h*.60);m.tube(xf(np.array([(0,.16,.16),(0,0,.20),(0,-.10,.14)]),C),.012,'iron',n=5);m.lathe([(.09,.05),(.03,.11),(.01,.14)],8,'iron',M=C@trans(0,-.10,0),caps=False);m.lathe([(0,-.16),(.075,-.16),(.075,-.13)],8,'iron',M=C@trans(0,-.10,0),caps=False);[m.cyl(xf(np.array([.065*np.cos(q),-.10+.065*np.sin(q),-.14]),C),xf(np.array([.075*np.cos(q),-.10+.075*np.sin(q),.06]),C),.007,'iron',n=4) for q in np.arange(4)*np.pi/2+.4];c.g+=1;c.L.append(LS(xf(np.array([[0,-.10,-.04]]),C)[0],.042,spd='oil',L=380,group=c.g))
     vg=0.;cracks=[];gs_=[e for e in(-1,1) if not any(q[1]==e for q in holes)]
     if hip<.5:
         if gs_ and (int(w*10)+int(d*10)+int(pitch))%5<3: vg=float(np.clip(sp*.16,.85,1.3));RF.snowguard(cm,w,d,z,h,a,axis,over,vg,gs_);scars=[(e,t_,wd,min(vt,vg*.8)) for e,t_,wd,vt in scars]
-        for e in(-1,1): cracks.append((e,r2.uniform(-.25,.25)*ln,r2.uniform(.35,.7)*ln,sp/2*r2.uniform(.62,.80)+over))
+        for e in(-1,1):
+            for _ in range(int(r2.choice([0,1,1,2]))): cracks.append((e,r2.uniform(-.36,.36)*ln,r2.uniform(.16,.55)*ln,sp/2*r2.uniform(.42,.80)+over))
     raw=m.build();EX=('fir','berry','sailcloth','canvas_red','canvas_green','street_kerb','snow_fine','wood_wet','cloth_red','iron','gold_paint','trim_dark','curtain')
     cap=RF.cap2(raw,snow,res,int(rng.integers(9999)),(axis,w,d,z,h,a,over),EX,cover,scars,feet,holes=holes,guard=vg,sides=gs_,cracks=cracks);full=MB();full.add(raw);full.add(cap)
-    if dm.n: q=dm.build();full.add(q);full.add(S.cap(q,depth=snow*.8,res=min(res,.075),seed=7,min_z=b+H,exclude=EX))
+    if dm.n: q=dm.build();full.add(q);full.add(S.cap(q,depth=snow*.72,res=min(res,.075),seed=int(w*31+d*7),min_z=b+H,exclude=EX,noise=.60,edge=.24))
     if cm.n: full.add(cm)
     c.L=DC.bake(c.L,np.random.default_rng(int(w*100+d*31+pitch)))
     h_=dict(mesh=full.build(),lights=c.L,special={'icicle':c.ice.build()} if c.ice.n else {});mesh=h_['mesh']

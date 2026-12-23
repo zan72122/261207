@@ -152,7 +152,7 @@ def height(x,y,detail=True,sites=2):
         if (a>0).any():
             i=a>0;q2=samp3(Z['Hs'],FG,x[o][i],y[o][i]);q[i]=q[i]*(1-a[i])+q2*a[i]
         if detail:
-            P=np.stack([x[o],y[o]],-1);S=samp(Z['Sb'],FG,x[o],y[o])*a*(1-fall(x[o],y[o]));S=np.where((np.hypot(x[o],y[o])<2050)&(samp(Z['sl'],FG,x[o],y[o])<.8),np.maximum(S,1.6),S);rk=np.clip(1.15-S/1.3,0,1)*(a>0)*(q>4);sl=samp(Z['sl'],FG,x[o],y[o])*a;st=np.clip((sl-.42)/.5,0,1)*np.clip((q-60)/160,.25,1);wq=np.stack([x[o]+7*nt.fbm(P,1/38.,3,seed=95),y[o]+7*nt.fbm(P,1/38.,3,seed=96)],-1)
+            P=np.stack([x[o],y[o]],-1);S=samp(Z['Sb'],FG,x[o],y[o])*a;S=np.where((np.hypot(x[o],y[o])<2050)&(samp(Z['sl'],FG,x[o],y[o])<.8),np.maximum(S,1.6),S);rk=np.clip(1.15-S/1.3,0,1)*(a>0)*(q>4);sl=samp(Z['sl'],FG,x[o],y[o])*a;st=np.clip((sl-.42)/.5,0,1)*np.clip((q-60)/160,.25,1);wq=np.stack([x[o]+7*nt.fbm(P,1/38.,3,seed=95),y[o]+7*nt.fbm(P,1/38.,3,seed=96)],-1)
             tq=(q+.21*x[o]-.09*y[o]+9*nt.fbm(P,1/70.,3,seed=97))/(12.5*(1+.35*nt.fbm(P,1/260.,2,seed=98)));fr=tq-np.floor(tq);led=np.where(fr<.6,fr*.35,.21+(fr-.6)*1.975)-fr
             q=q+rk*((3.+10.5*st)*(nt.fbm(wq,1/58.,5,seed=91,kind='ridged',gain=.6)-.42)+st*led*9.5+1.0*nt.fbm(P,1/8.,2,seed=94))+(1-rk)*(q>4)*.5*nt.fbm(P,1/26.,3,seed=92)
             c=a<=0;q=q+c*(q>4)*6*nt.fbm(P,1/120.,4,seed=93)
@@ -180,15 +180,9 @@ def carve(x,y,h):
     try: _KT
     except NameError: _KT=cKDTree(P[:,:2])
     d,i=_KT.query(np.stack([x[b],y[b]],-1));z=P[i,2]-.75;q=h[b];cut=z+np.maximum(d-4.6,0)*1.45;q=np.minimum(q,cut);f=z-np.maximum(d-3.2,0)*.75;q=np.where(z-h[b]<2.4,np.maximum(q,f),q);h[b]=q;return h
-def fall(x,y):
-    """大氷瀑(方位-2.6°)の両脇の岩壁: ここだけ雪を落として岩を出す"""
-    a=np.radians(-2.6);X=np.asarray(x,float)-.35;Y=np.asarray(y,float)+5.3;v=X*np.cos(a)-Y*np.sin(a);r=X*np.sin(a)+Y*np.cos(a)
-    near=(np.abs(v)<90)&(np.abs(r-4670)<140);q=np.zeros(np.shape(v))
-    if near.any(): P=np.stack([v[near],r[near]],-1);n=nt.fbm(P,1/46.,5,seed=140);q[near]=np.clip((1.05+.75*n-np.hypot(v[near]/50,(r[near]-4676)/100))/.16,0,1)
-    return q
 def aux(name,x,y):
     q=samp(data()[name],FG,x,y)*inF(np.asarray(x),np.asarray(y),0)
-    return q*(1-fall(x,y)) if name in('S','Sc') else q
+    return q
 def grad(x,y,e=4.): return (height(x+e,y,False)-height(x-e,y,False))/(2*e),(height(x,y+e,False)-height(x,y-e,False))/(2*e)
 def preview(f=R_+'/wip/mountains/relief.png'):
     import cv2;z=data();H=z['H'];gy,gx=np.gradient(H,FG['dx']);n=1/np.sqrt(1+gx*gx+gy*gy);s=np.clip((gx*.5+gy*.35+.8)*n,0,1);S=z['S'];c=np.stack([s*255]*3,-1);rk=S<.35;c[rk]=c[rk]*[.55,.5,.5];c[H<0]=[120,70,30];c[z['flow']>.25]=c[z['flow']>.25]*[1,.8,.6];cv2.imwrite(f,c[::-1].astype(np.uint8))

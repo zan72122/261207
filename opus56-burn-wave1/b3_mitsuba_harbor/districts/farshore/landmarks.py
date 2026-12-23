@@ -7,9 +7,9 @@ import time
 def slab2(m,M,hw,zl,zr,y0,y1,t,mat,over=.5):
     for s in(-1,1): e=(zr-zl)/hw*over;P_=[(-hw-over,y0,zl-e),(0,y0,zr),(0,y1,zr),(-hw-over,y1,zl-e)] if s<0 else [(0,y0,zr),(hw+over,y0,zl-e),(hw+over,y1,zl-e),(0,y1,zr)];G.slab(m,xf(np.array(P_,float),M),t,mat,'trim_dark')
 def clock(c,M,r):
-    m=c.m;m.lathe([(r*1.02,-.02),(r*1.18,-.02),(r*1.18,.14),(r*1.02,.14),(r*1.02,-.02)],32,'gold_paint',M=M@rotx(90),caps=False,smooth=False);k=np.linspace(0,2*np.pi,33)[:-1];c.g+=1;c.L.append(LM(MB().poly(xf(np.stack([r*np.cos(k),np.full(32,-.03),r*np.sin(k)],-1),M),'x'),spd='window',L=9,group=c.g))
-    for i in range(12): m.box((0,-.06,r*.86),(.10*r,.05,.20*r),'trim_dark',M=M@roty(i*30))
-    m.box((0,-.08,r*.36),(.10*r,.04,r*.78),'trim_dark',M=M@roty(24));m.box((0,-.08,r*.24),(.13*r,.04,r*.54),'trim_dark',M=M@roty(-128))
+    m=c.m;m.lathe([(r*1.02,-.02),(r*1.18,-.02),(r*1.18,.14),(r*1.02,.14),(r*1.02,-.02)],32,'gold_paint',M=M@rotx(90),caps=False,smooth=False);k=np.linspace(0,2*np.pi,33)[:-1];c.g+=1;c.L.append(LM(MB().poly(xf(np.stack([r*np.cos(k),np.full(32,-.03),r*np.sin(k)],-1),M),'x'),spd='window',L=5.,group=c.g))
+    for i in range(12): m.box((0,-.06,r*(.80 if i%3==0 else .86)),((.15 if i%3==0 else .09)*r,.05,(.30 if i%3==0 else .18)*r),'trim_dark',M=M@roty(i*30))
+    m.box((0,-.09,r*.34),(.12*r,.05,r*.86),'trim_dark',M=M@roty(228));m.box((0,-.09,r*.20),(.18*r,.05,r*.56),'trim_dark',M=M@roty(139));m.cyl(xf(np.array([0,-.05,0]),M),xf(np.array([0,-.14,0]),M),.13*r,'trim_dark',n=10)   # 4時38分(町の教会と同じ)
 def spire_tower(c,x,y,z,w,h,rh,wall,roof,clocky=None,bell=True,trim='ashlar',flag=None,rows=4):
     """角塔: 胴(隅石・帯・尖頭窓)→鐘室(開口と鐘)→時計→八角の尖塔+四隅の小尖塔"""
     m=c.m;A=trans(x,y,z);m.box((0,0,h/2-2.5),(w,w,h+5),wall,M=A,r=.4);m.box((0,0,.3),(w+.7,w+.7,1.6),'stone',M=A,bevel=.15)
@@ -18,7 +18,9 @@ def spire_tower(c,x,y,z,w,h,rh,wall,roof,clocky=None,bell=True,trim='ashlar',fla
     for q in(.24,.48,.72,1.): m.box((0,0,h*q),(w+.5,w+.5,.30),trim,M=A)
     for f in(0,90,-90,180):
         B=A@rotz(f)@trans(0,-w/2-.02,0)
-        for i in range(rows-1): lit_arch(c,B@trans(0,0,h*(.13+.24*i)),w*.17,h*.13,p=.75,L=17,mull=1)
+        for i in range(rows-1):
+            if clocky and abs(.13+.24*i-clocky)*h<w*.36+h*.075: continue   # 文字盤と重なる窓は作らない(鍵穴に見える: 監査E3-105)
+            lit_arch(c,B@trans(0,0,h*(.13+.24*i)),w*.17,h*.13,p=.75,L=17,mull=1)
         if clocky: clock(c,B@trans(0,0,h*clocky),w*.30)
         for s in(-1,1): lit_arch(c,B@trans(s*w*.21,0,h*.86),w*.22,h*.17,spd='window_dim',p=1.,L=13,mull=1)
         m.poly(xf(np.array([(-w*.36,-.1,h+.15),(w*.36,-.1,h+.15),(0,-.1,h+2.4)]),B),wall)
@@ -59,7 +61,7 @@ def hall(o):
     for i in range(8): m.box((-13.,-.6-.36*i,zt-.16-.17*i),(4.6,.44,.7),'granite');m.box((13.,-.6-.36*i,zt-.16-.17*i),(4.6,.44,.7),'granite')
     fir=TR.conifer(np.random.default_rng(5),13.,2,snow=.12,slim=.27);A=trans(-7.5,7.2,zt);m.add(fir,A);g=MB()
     for i in range(230): u=(i+.5)/230;a=i*2.39996;r=13*.27*(1-u)**.8+.06;g.sphere(xf(np.array([r*np.cos(a),r*np.sin(a),1.1+u*11.6]),A),.05,'x',5,3)
-    c.L.append(LM(g,spd='candle',L=2100,group=1));a=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;r=np.where(np.arange(10)%2==0,.62,.26);st=MB();q=np.stack([r*np.cos(a),np.zeros(10),r*np.sin(a)+13.3],-1);st.poly(xf(q-[0,.05,0],A),'x');st.poly(xf(q[::-1]+[0,.05,0],A),'x');c.L.append(LM(st,spd='gas',L=420,group=1))
+    c.L.append(LM(g,spd='candle',L=1450,group=1));a=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;r=np.where(np.arange(10)%2==0,.62,.26);st=MB();q=np.stack([r*np.cos(a),np.zeros(10),r*np.sin(a)+13.3],-1);st.poly(xf(q-[0,.05,0],A),'x');st.poly(xf(q[::-1]+[0,.05,0],A),'x');c.L.append(LM(st,spd='gas',L=420,group=1))
     for i,(x,y) in enumerate([(-19,9.8),(-15,10.4),(-1.,10.6),(3.2,10.4),(7.4,10.6),(11.6,10.4),(15.8,10.),(19.4,8.4),(-20,3.2),(19.6,3.4),(1.5,3.),(6.,2.6)]):   # 市の屋台
         A=trans(x,y,zt)@rotz([0,0,0,0,0,0,0,-60,70,-80,180,175][i]);w_=3.;[m.box((sx*1.4,sy*.9,1.2),(.09,.09,2.4+.4*(sy>0)),'wood_mid',M=A) for sx in(-1,1) for sy in(-1,1)];m.box((0,-.75,.5),(2.9,.6,1.),'wood_light',M=A)
         nn=10;xx=np.linspace(-1.65,1.65,nn+1);mt=['canvas_red','canvas_green','cloth_blue'][i%3]

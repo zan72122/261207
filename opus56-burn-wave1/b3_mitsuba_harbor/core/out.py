@@ -30,7 +30,19 @@ class Out:
     def raw(s,name,d): s.d['raw'][name]=d   # 生の Mitsuba 辞書(髪の曲線など)
     def cut(s,poly,dz=-.6): s.d['cuts'].append((np.asarray(poly,np.float32),float(dz)))   # 地面をこの多角形内で dz 下げる(自前の路面・岸壁を敷く所)
     def ground_delta(s,x0,y0,res,dz): s.d['delta'].append(dict(x0=x0,y0=y0,res=res,dz=np.asarray(dz,np.float32)))   # 雪面への加算高さ格子(吹きだまり・足跡・道)
+    def check(s):
+        """面・材質・乱数・法線の数と非有限値の検査。不整合の一覧を返す(空なら良い)"""
+        bad=[]
+        for n,m in list(s.d['meshes'].items())+[(k,p['mesh']) for k,p in s.d['protos'].items()]:
+            F,M,R,V,N=(m.get(k) for k in('F','M','R','V','N'))
+            if not(len(F)==len(M)==len(R)): bad.append((n,'面/材質/乱数の数',len(F),len(M),len(R)))
+            if len(F) and int(F.max())>=len(V): bad.append((n,'添字が頂点数を超える'))
+            if N is not None and len(N)!=len(V): bad.append((n,'法線の数',len(V),len(N)))
+            if not np.isfinite(V).all() or (N is not None and not np.isfinite(N).all()): bad.append((n,'非有限値'))
+        return bad
     def save(s):
+        b=s.check()
+        if b: raise ValueError(f'{s.name}: 形状データの不整合 {b[:8]} (前の pkl は残した)')
         os.makedirs(BUILD,exist_ok=True);t=sum(len(m['F']) for m in s.d['meshes'].values());p=sum(len(q['mesh']['F']) for q in s.d['protos'].values());i=sum(len(v) for v in s.d['inst'].values());v=sum(len(s.d['protos'][k]['mesh']['F'])*len(q) for k,q in s.d['inst'].items())
         s.d['stats']=dict(world_tris=t,proto_tris=p,protos=len(s.d['protos']),instances=i,instanced_tris=v,lights=len(s.d['lights']));f=f'{BUILD}/{s.name}.pkl'
         with open(f+'.tmp','wb') as h: pickle.dump(s.d,h,4)

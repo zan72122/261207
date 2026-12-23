@@ -14,8 +14,10 @@ def isle(seed,R=(120,46),h=48,n=150,nsite=0,sc=1.):
         k=(np.abs(X-u)<pr[0])&(np.abs(Y-v)<pr[1])
         if k.sum()<6 or Z[k].min()<1.2 or np.ptp(Zw[k])>4.6/sc*1.3: continue
         zf=float(np.percentile(Zw[k],38));e=np.maximum(np.abs(X-u)/(pr[0]+1.2/sc),np.abs(Y-v)/(pr[1]+1.2/sc));w_=1-ss(1.,1.45,e);Z=Z*(1-w_)+zf*w_;site.append((u,v,zf))
-    m=MB(seed);V=np.stack([X,Y,Z],-1);I=np.arange(n*n).reshape(n,n);qd=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1);k=np.maximum.reduce([Z[:-1,:-1],Z[1:,1:],Z[1:,:-1],Z[:-1,1:]])>-1.4;qd=qd[k];F=np.concatenate([qd[:,[0,1,2]],qd[:,[0,2,3]]]);u,inv=np.unique(F,return_inverse=True);m.raw(V.reshape(-1,3)[u],inv.reshape(-1,3),'farshore_isle',r=.5);b=m.build();c=S.cap(b,depth=1.4,res=R[1]/38,seed=seed,min_nz=.66,tan_rep=1.1,edge=2.5 if R[1]>=20 else .8,noise=.6,min_z=3. if R[1]>=20 else 1.1);f=MB();f.add(b);f.add(c)
-    gh=lambda x_,y_:float(Z[np.clip(int((y_/R[1]/1.25+1)/2*n),0,n-1),np.clip(int((x_/R[0]/1.25+1)/2*n),0,n-1)]);return f,gh,site
+    from scipy.ndimage import map_coordinates
+    k_=min(3.,max(.42,R[0]/44.));res={130:2.0,85:1.55,60:1.35,34:.86,20:.60}[R[0]];r_=max(.5,res*.6);xu=np.arange(x[0]*R[0],x[-1]*R[0],r_);yu=np.arange(x[0]*R[1],x[-1]*R[1],r_);XU,YU=np.meshgrid(xu,yu);Hu=map_coordinates(Z,[(YU/R[1]-x[0])/(x[1]-x[0]),(XU/R[0]-x[0])/(x[1]-x[0])],order=1,mode='nearest')
+    mr,ms_,nt_,gh=rocksolid(xu,yu,Hu,-1.4,k_*.62,res,seed+300,site=[(q[0],q[1],q[2]) for q in site]);print('島',R,'岩',nt_[0],'雪',nt_[1],flush=True);f=MB();f.add(mr);f.add(ms_)   # 岩は割れ目のある塊、棚の雪は縁の丸い吹きだまり(監査E2-05)
+    return f,gh,site
 def buoy(spd):
     m=MB(1);m.lathe([(.0,-1.2),(1.1,-.6),(1.25,.3),(1.1,.6),(.35,.75)],14,'hull_red' if spd=='lantern_red' else 'hull_green');[m.cyl((.8*np.cos(a),.8*np.sin(a),.6),(.22*np.cos(a),.22*np.sin(a),3.4),.05,'iron',n=5) for a in np.arange(4)*np.pi/2+.4];m.lathe([(.34,3.3),(.34,3.42)],10,'iron');m.lathe([(.28,3.95),(.05,4.25)],10,'iron');g=MB();g.lathe([(.2,3.45),(.22,3.9)],10,'x');return snowed(m,.10,.07),[LM(g,spd=spd,L=230,group=1)]
 def build(o):
@@ -51,7 +53,7 @@ def build(o):
         for u,v,z in site[:nh]:
             P=xf(np.array([u,v,z]),M);n_=int(rng.integers(4));yw=rng.normal(0,9);dp_=IHD[n_];B=trans(*P)@rotz(yw)@trans(0,-dp_/2,.12);o.place(f'ih{n_}',B,seed=int(rng.integers(1e6)));o.place('yard',trans(*P)@rotz(yw),seed=1);nh_[0]+=1
             if rng.random()<.45: o.place('lamp',trans(*P)@rotz(yw)@trans(rng.choice([-1,1])*4.9,-3.6,-.25),seed=1)
-            for q in range(3): o.place(f'fir{rng.integers(2)}',trans(*P)@rotz(rng.uniform(0,360))@trans(0,8.4,-.9)@scale(rng.uniform(.45,.8)))
+            for q in range(3): a_=rng.uniform(0,2*np.pi);p_=P+8.4*np.array([np.cos(a_),np.sin(a_),0]);l_=np.linalg.inv(M)@np.append(p_,1.);p_[2]=gh(l_[0],l_[1])*s-.5;o.place(f'fir{rng.integers(2)}',trans(*p_)@scale(rng.uniform(.45,.8)))
         for i in range(int(R[0]*.55)):
             u,v=rng.uniform(-.8,.8)*R[0],rng.uniform(-.7,.7)*R[1];z=gh(u,v)
             if z>5: P=xf(np.array([u,v,z]),M);o.place(f'fir{rng.integers(2)}',trans(*P)@trans(0,0,-.6)@scale(rng.uniform(.6,1.2)))
@@ -63,9 +65,9 @@ def build(o):
     for n,x,y,yaw,s in(('sailing',-430,1010,62,1.),('steamer',-640,1200,72,1.),('schooner',-395,650,40,1.),('sailing',-1010,2050,-70,1.),('cutter',-330,560,120,1.),('steamer',-1300,2350,-85,1.),('bark',-560,1120,15,1.),('schooner',-820,1130,-50,1.),('tug',-300,690,150,1.),('cutter',-470,870,75,1.),('schooner',-1230,1500,110,1.),('cutter',-640,900,20,1.),('sailing',-1650,3000,100,1.)): o.place(n,trans(x,y,0)@rotz(yaw)@roty(rng.normal(0,2)),seed=int(rng.integers(1e6)))
     for i,(spd,x,y) in enumerate((('lantern_red',-262,560),('lantern_green',-214,590),('lantern_red',-318,640),('lantern_green',-268,665),('lantern_red',-385,740),('lantern_green',-342,770),('lantern_red',-470,960),('lantern_green',-425,930))): (o.proto(f'buoy{i%2}',*buoy(spd)) if i<2 else None);o.place(f'buoy{i%2}',trans(x,y,0)@roty(rng.uniform(-9,9))@rotx(rng.uniform(-9,9)),seed=1)
     # 流氷帯
-    for i in range(6): k=int(rng.integers(6,10));a=np.linspace(0,2*np.pi,k,endpoint=False)+rng.uniform(-.25,.25,k);r=rng.uniform(.7,1.15,k);m=MB(i);m.extrude(np.stack([r*np.cos(a)*1.3,r*np.sin(a)],-1),.5,'farshore_ice',M=trans(0,0,-.25));o.proto(f'floe{i}',snowed(m,.14,.10,seed=i,min_nz=.8))
+    for i in range(6): o.proto(f'floe{i}',floe(i))
     P=np.concatenate([SC.poisson(rng,-900,-200,520,1500,15.,mask=lambda q:np.clip(nt.fbm(q*[1,.45],1/90.,4,seed=25)*2.4-.30,0,.8)),SC.poisson(rng,-420,-205,520,800,6.5,mask=lambda q:np.clip(nt.fbm(q*[1,.6],1/45.,4,seed=26)*2.2-.35,0,.75))]);n=0
     for x,y in P:
         if float(T.coast_dist(x,y))>-4: continue
-        s=rng.uniform(.8,3.0)*(1 if y<800 else 1.6);o.place(f'floe{rng.integers(6)}',trans(x,y,0)@rotz(rng.uniform(0,360))@scale(s,s,rng.uniform(.8,1.3)));n+=1
+        s=float(np.clip(rng.lognormal(.35,.55),.45,4.2))*(1 if y<800 else 1.5);put_floe(o,rng,'floe',6,trans(x,y,0),s);n+=1
     print('島の平場の家',nh_[0]);print('外海 流氷',n,round(time.time()-t0,1),flush=True)

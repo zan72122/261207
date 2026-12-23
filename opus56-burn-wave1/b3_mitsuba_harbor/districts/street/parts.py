@@ -30,21 +30,16 @@ def lamp(L=600.,r=.13,arm=1.05,hz=3.15,seed=1,wreath=True):
     R=.11*(1-t)**.8+.015;A=-.2*np.pi+t*3.1*np.pi;m.tube(np.stack([.62+R*np.cos(A),0*t,top-.06+R*np.sin(A)],-1),np.linspace(.011,.006,34),I,n=6);m.tube([(.03,0,3.10),(.18,0,3.18),(.34,0,3.42),(.52,0,top-.02),(.70,0,top+.10)],.011,I,n=6)
     # 火屋: 六角の籠
     B=trans(arm,0,hz);m.cyl((arm,0,top),(arm,0,hz+.36),.012,I,n=6);m.lathe([(.045,-.285),(.06,-.27),(.115,-.215),(.128,-.20),(.128,-.18)],6,I,M=B,smooth=False);m.lathe([(.012,-.36),(.022,-.33),(.03,-.30),(.045,-.285)],8,I,M=B);m.sphere((0,0,-.37),.018,I,8,5,M=B)
-    m.lathe([(.222,.17),(.232,.19),(.225,.21),(.13,.29),(.075,.325),(.075,.35),(.03,.39),(.012,.42)],6,I,M=B,smooth=False,caps=False);m.lathe([(0,.168),(.222,.17)],6,I,M=B,smooth=False,caps=False)
+    m.lathe([(.222,.17),(.232,.19),(.225,.21),(.13,.29),(.075,.325),(.075,.35),(.03,.39),(.012,.42)],6,I,M=B,smooth=False,caps=False);0
     for k in range(6):
         c,s=np.cos(k*np.pi/3),np.sin(k*np.pi/3);m.cyl(xf(np.array([.122*c,.122*s,-.19]),B),xf(np.array([.205*c,.205*s,.175]),B),.0085,I,n=5);m.sphere((.228*c,.228*s,.215),.016,I,6,4,M=B)
         c2,s2=np.cos((k+1)*np.pi/3),np.sin((k+1)*np.pi/3);m.cyl(xf(np.array([.16*c,.16*s,-.02]),B),xf(np.array([.16*c2,.16*s2,-.02]),B),.0045,I,n=4)
     m.cyl((arm,0,hz-.20),(arm,0,hz-.10),.018,'brass',n=8)
-    if wreath:   # 冬の輪飾り: 坂上・坂下の両面
-        rng=np.random.default_rng(seed)
-        for sd in(-1,1):
-            W=lambda q:np.asarray(q,float)*[1,sd,1];t=np.linspace(0,2*np.pi,19)[:-1];y0=-.085;zc=2.40;R=.185;p=np.stack([R*np.cos(t),0*t+y0,zc+R*np.sin(t)],-1);m.tube(W(p),.046,'fir',n=6,closed=True)
-            for i in range(110):
-                a=rng.uniform(0,6.28);b=rng.uniform(0,6.28);c0=np.array([R*np.cos(a),y0,zc+R*np.sin(a)]);q=np.array([(R+.05*np.cos(b))*np.cos(a),y0+.05*np.sin(b),zc+(R+.05*np.cos(b))*np.sin(a)]);d=nrm(q-c0+rng.normal(0,.02,3))*.048;e=nrm(np.cross(d,[.3,1,.2]))*.007;m.raw(W([q-e,q+e,q+d]),[[0,1,2],[0,2,1]],'fir',smooth=False)
-            for a in np.linspace(0,6.28,8)[:-1]: m.sphere(W((R*np.cos(a),y0-.05,zc+R*np.sin(a))),.017,'berry',7,5)
-            for s in(-1,1): m.sphere(W((s*.055,y0-.05,zc-R-.01)),(.050,.018,.030),'cloth_red',8,5);v=W([(s*.01,y0-.05,zc-R-.02),(s*.085,y0-.055,zc-R-.17),(s*.040,y0-.055,zc-R-.18)]);m.raw(v,[[0,1,2],[0,2,1]],'cloth_red',smooth=False)
-            m.sphere(W((0,y0-.055,zc-R-.01)),.022,'cloth_red',7,5)
-    g=[LS((arm,0,hz),r,spd='gas',L=L)]
+    import deco as DC
+    if wreath:
+        for sd in(-1,1): DC.wreath2(m,trans(0,sd*.080,2.40)@rotz(0 if sd<0 else 180),.185,620,seed+sd)   # 冬の輪飾り: 坂上・坂下の両面
+    m.lathe([(.0,.262),(.070,.256),(.140,.210),(.196,.172)],6,'cloth_cream',M=B,smooth=False,caps=False);m.lathe([(.034,-.105),(.036,-.095),(.020,-.082),(.012,-.074)],14,'brass',M=B,caps=False)
+    g=DC.flame(B@trans(0,0,-.010),L*3.4,1.15)+[DC.halo(B,.166,.050,.190,L*1.15)]
     ice=MB(seed);S.icicles(np.random.default_rng(seed+3),(arm-.19,-.11,hz+.172),(arm+.19,-.11,hz+.172),step=.04,lmax=.14,rmax=.008,mb=ice)
     return snowed(m,.085,.022,seed,edge=.05,exclude=('fir','berry')),g,{'icicle':ice}
 # ---------------------------------------------------------------- 欄干
@@ -266,12 +261,13 @@ def garland(m,a,b,sag=.25,r=.05,n=20,berry=True,seed=1,L=None,bulb=.013,spd='tun
         q=np.linspace(.03,.97,max(4,k//12));L.append(LM(bulbs(np.stack([np.interp(q,np.linspace(0,1,n),P[:,j]) for j in range(3)],-1)+rng.normal(0,.025,(len(q),3)),bulb),spd=spd,L=Lv))
 def cat(seed=1,col='street_cat'):
     from core import sdf as D
-    f=lambda P:D.smin(D.smin(D.smin(D.ellipsoid(P,(0,.05,.12),(.075,.10,.115)),D.ellipsoid(P,(0,-.02,.17),(.055,.06,.115)),.05),D.ellipsoid(P,(0,-.055,.305),(.052,.055,.048)),.025),D.smin(D.polycapsule(P,[(.035,-.06,.16),(.032,-.085,.06),(.032,-.10,.015)],[.022,.018,.02]),D.polycapsule(P,[(-.035,-.06,.16),(-.032,-.085,.06),(-.032,-.10,.015)],[.022,.018,.02]),.01),.02)
-    g=lambda P:np.minimum(D.smin(f(P),np.minimum(D.capsule(P,(.032,-.045,.335),(.040,-.04,.375),.018,.004),D.capsule(P,(-.032,-.045,.335),(-.040,-.04,.375),.018,.004)),.01),D.smin(f(P),D.polycapsule(P,[(0,.13,.05),(.08,.17,.03),(.13,.10,.025),(.12,.0,.025)],[.022,.02,.018,.014]),.02))
+    f=lambda P:D.smin(D.smin(D.smin(D.ellipsoid(P,(0,.05,.12),(.075,.10,.115)),D.ellipsoid(P,(0,-.02,.17),(.055,.06,.115)),.05),D.smin(D.ellipsoid(P,(0,-.066,.290),(.058,.055,.050)),D.ellipsoid(P,(0,-.108,.276),(.026,.022,.019)),.012),.025),D.smin(D.polycapsule(P,[(.035,-.06,.16),(.032,-.085,.06),(.032,-.10,.015)],[.022,.018,.02]),D.polycapsule(P,[(-.035,-.06,.16),(-.032,-.085,.06),(-.032,-.10,.015)],[.022,.018,.02]),.01),.02)
+    g=lambda P:np.minimum(D.smin(f(P),np.minimum(D.capsule(P,(.034,-.058,.322),(.044,-.052,.368),.019,.004),D.capsule(P,(-.034,-.058,.322),(-.044,-.052,.368),.019,.004)),.01),D.smin(f(P),D.polycapsule(P,[(0,.13,.05),(.08,.17,.03),(.13,.10,.025),(.12,.0,.025)],[.022,.02,.018,.014]),.02))
     V,F,N=D.mesh(g,(-.2,-.2,-.02),(.2,.25,.42),.012);m=MB(seed);c=V[F].mean(1);x,y,z=c[:,0],c[:,1],c[:,2]   # 白黒: 胸・口元・足先・尾の先が白い
     w=((y<-.045)&(z<.262)&(np.abs(x)<.052+.02*np.sin(z*40)))|((y<-.088)&(np.abs(x)<.020+.25*np.clip(.315-z,0,.05))&(z<.345))|(z<.036)&(y<0)|((x>.09)&(y<.05)&(y>-.02))|((np.hypot(y-.11,z-.17)<.050)&(x>0))
     for q,ma in((w,'street_catw'),(~w,'street_catb')): m.raw(V,F[q],ma,N=N)
-    for s in(-1,1): m.sphere((s*.022,-.103,.312),.007,'gold_paint',6,4)
+    for s in(-1,1): m.sphere((s*.025,-.1135,.300),(.0125,.0060,.0110),'gold_paint',10,7);m.sphere((s*.0255,-.1190,.300),(.0045,.0030,.0085),'timber_tar',7,5);[m.cyl((s*.018,-.127,.274+.004*k),(s*.075,-.128,.268+.013*k),.0011,'cloth_cream',n=3) for k in range(3)]
+    m.sphere((0,-.1310,.2815),(.0060,.0040,.0045),'street_blush',7,5)
     return m.build()
 def swan():
     """氷の白鳥(彫刻)。胴・首・折り重ねた翼をSDFで融合し、羽の溝を刻む"""
@@ -310,3 +306,15 @@ def lantern_small(L=260.,spd='oil',col='iron'):
     g=MB(1);g.lathe([(.046,.045),(.057,.08),(.060,.13),(.052,.19),(.040,.235),(.0375,.235),(.0495,.19),(.0575,.13),(.0545,.08),(.0435,.045)],28,'x',caps=False)
     f=MB(1);f.lathe([(.001,0),(.011,.010),(.015,.026),(.012,.045),(.004,.075),(.0005,.085)],10,'x',M=trans(0,0,.075),caps=False);m.cyl((0,0,.03),(0,0,.078),.012,'brass',n=8);return m.build(),[LM(f,spd=spd,L=L*3)],{'street_pane':g}
 def person_things(): return None
+def bare2(seed,h=3.4,depth=6,snow=.05,mat='bark',spread=33.):
+    """裸木: 枝先ほど細く尖らせ、末端に2〜3本の小枝を分ける。雪は太い枝の上面だけ"""
+    rng=np.random.default_rng(seed);m=MB(seed);C=lambda n:[(np.cos(a),np.sin(a)) for a in np.linspace(0,2*np.pi,n+1)[:-1]]
+    def br(p,d,l,r,k):
+        q=[p];e=d.copy()
+        for i in range(3): e=nrm(e+rng.normal(0,.13,3)+[0,0,.06]);q.append(q[-1]+e*l/3)
+        m.sweep(q,C(6 if k>4 else 4 if k>2 else 3),mat,scl=np.linspace(r,r*(.66 if k>0 else .10),4),caps=False)
+        if snow>0 and k>2 and abs(e[2])<.93: Q=np.array(q);Q[:,2]+=r*.55;m.sweep(Q,[(-1,0),(0,.2),(1,0),(.55,1.1),(-.55,1.1)][::-1],'snow_fine',scl=np.linspace(r,r*.7,4)*.95+snow*.10,caps=False,up=(0,0,1))
+        if k==0: return
+        c=2 if rng.random()<.75 else 3;a0=rng.uniform(0,6.28);x=nrm(np.cross(e,[.3,.1,1.]));y=np.cross(e,x)
+        for i in range(c): t=np.radians(spread*rng.uniform(.55,1.25));a=a0+i*2*np.pi/c+rng.normal(0,.4);br(q[-1],nrm(e*np.cos(t)+(x*np.cos(a)+y*np.sin(a))*np.sin(t)),l*rng.uniform(.70,.88),r*(.64 if k>2 else .50),k-1)
+    br(np.zeros(3),nrm(np.array([rng.normal(0,.05),rng.normal(0,.05),1.])),h*.27,h*.022,depth);return m

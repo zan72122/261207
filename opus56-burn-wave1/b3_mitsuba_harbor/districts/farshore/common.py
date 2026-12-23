@@ -160,3 +160,84 @@ def cols(P,seed,cells=((4.4,.55),(1.9,.28))):
     for c,a in cells:
         gx,gy=np.meshgrid(np.arange(lo[0]-c,hi[0]+c,c),np.arange(lo[1]-c,hi[1]+c,c*.86));X=np.stack([gx.ravel(),gy.ravel()],-1)+rg.uniform(-.45,.45,(gx.size,2))*c;d,i=cKDTree(X).query(q,k=2);cl+=(rg.uniform(-1,1,len(X))[i[:,0]]*a).reshape(cl.shape);cr=np.maximum(cr,np.exp(-((d[:,1]-d[:,0])/(.05*c+.14))**2).reshape(cl.shape))
     return cl,cr
+
+def floe(seed,hh=.26):
+    """流氷1枚: 角ばった不規則な板。縁は所々低く欠け、上面は風下へ流れる雪の筋と氷の地肌がまだらに出る(監査E2-111)"""
+    rg=np.random.default_rng(seed+4000);k=int(rg.integers(5,9));a=np.sort((np.arange(k)+rg.uniform(-.38,.38,k))*2*np.pi/k);r=rg.uniform(.58,1.22,k);P=np.stack([r*np.cos(a),r*np.sin(a)],-1);sx=rg.uniform(1.,1.75);P=P*[sx,1/sx**.5];n=32;Q=np.concatenate([P,P[:1]]);s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]);u=np.linspace(0,s[-1],n,endpoint=False);O=np.stack([np.interp(u,s,Q[:,j]) for j in(0,1)],-1);O=O*(1+.05*rg.normal(size=(n,1)));ce=O.mean(0)
+    ch=np.interp(np.arange(n),np.arange(-1,n+2,3)[:12],rg.choice([.18,.45,.8,1.,1.15],12));rings=[(1.0,-.30,0),(1.03,-.03,0),(.985,.62,1),(.90,.92,1),(.68,1.,0),(.45,1.06,0),(.22,1.1,0),(.0,1.1,0)];V=[]
+    for f,z,c in rings:
+        p=ce+(O-ce)*f*(1+(.03*rg.normal(size=(n,1)) if .3<f<.95 else 0));zz=np.full(n,z*hh) if z<=0 else z*hh*(ch if c else .72+.28*ch)
+        if z>.9: w=.55*p[:,0]+.84*p[:,1];zz=zz+.075*np.clip(np.sin(w*7.5+1.7*nt.fbm(p,1.1,2,seed=seed)+seed),0,1)**1.5+.03*nt.fbm(p,2.4,3,seed=seed+9)
+        V.append(np.concatenate([p,zz[:,None]],1))
+    V=np.stack(V,1);V=np.concatenate([V,V[:1]]);m=MB(seed);I=np.arange((n+1)*len(rings)).reshape(n+1,len(rings));q=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);v=V.reshape(-1,3);c=v[F].mean(1);ring=np.tile(np.tile(np.arange(len(rings)-1),n),2);w=-.84*c[:,0]+.55*c[:,1];sn=(ring>2)&(nt.fbm(np.stack([w*2.6,(.55*c[:,0]+.84*c[:,1])*.9],-1),1.,3,seed=seed+30)>-.16)
+    for k_,mt in((~sn,'farshore_ice'),(sn,'snow_fine')):
+        if k_.any(): uq,iv=np.unique(F[k_],return_inverse=True);m.raw(v[uq],iv.reshape(-1,3),mt,uv=v[uq][:,:2],r=rg.random())
+    return m.build()
+def put_floe(o,rng,name,n,M,s,tilt=3.):
+    """1枚置く。4枚に1枚は、小さい板が乗り上げて重なる"""
+    o.place(f'{name}{rng.integers(n)}',M@rotz(rng.uniform(0,360))@rotx(rng.normal(0,tilt))@roty(rng.normal(0,tilt*.7))@scale(s,s,min(s,1.6)*rng.uniform(.75,1.35)))
+    if rng.random()<.26: a=rng.uniform(0,360);o.place(f'{name}{rng.integers(n)}',M@rotz(a)@trans(.75*s,0,.20*min(s,1.6))@roty(rng.uniform(7,17)*rng.choice([-1,1]))@rotz(rng.uniform(0,360))@scale(.55*s,.55*s,min(s,1.6)*.8))
+GL=dict(A=[(0,0,2,6),(2,6,4,0),(.8,2.2,3.2,2.2)],S=[(4,5,3,6),(3,6,1,6),(1,6,0,5),(0,5,0,4),(0,4,4,2),(4,2,4,1),(4,1,3,0),(3,0,1,0),(1,0,0,1)],T=[(0,6,4,6),(2,6,2,0)],R=[(0,0,0,6),(0,6,3,6),(3,6,4,5),(4,5,4,4),(4,4,3,3),(3,3,0,3),(1.8,3,4,0)],I=[(2,0,2,6)],D=[(0,0,0,6),(0,6,2.6,6),(2.6,6,4,4.4),(4,4.4,4,1.6),(4,1.6,2.6,0),(2.6,0,0,0)],N=[(0,0,0,6),(0,6,4,0),(4,0,4,6)],O=[(1,0,3,0),(3,0,4,1.4),(4,1.4,4,4.6),(4,4.6,3,6),(3,6,1,6),(1,6,0,4.6),(0,4.6,0,1.4),(0,1.4,1,0)],L=[(0,6,0,0),(0,0,4,0)],Y=[(0,6,2,3),(4,6,2,3),(2,3,2,0)],H=[(0,0,0,6),(4,0,4,6),(0,3,4,3)],E=[(0,0,0,6),(0,6,4,6),(0,3,3.2,3),(0,0,4,0)],F=[(0,0,0,6),(0,6,4,6),(0,3,3.2,3)],V=[(0,6,2,0),(2,0,4,6)],G=[(4,5,3,6),(3,6,1,6),(1,6,0,4.6),(0,4.6,0,1.4),(0,1.4,1,0),(1,0,3,0),(3,0,4,1.4),(4,1.4,4,2.8),(4,2.8,2.4,2.8)])
+def lettering(m,M,text,h,mat='gold_paint',t=.03):
+    """立体の切り文字(線分)。M の XZ 面、-Y 向き、中央揃え"""
+    k=h/6;w=len(text)*5.6-1.6
+    for i,ch in enumerate(text):
+        for x0,z0,x1,z1 in GL[ch]:
+            a=np.array([x0,z0]);b=np.array([x1,z1]);c=(a+b)/2;d=b-a;L=np.hypot(*d)+.8;m.box((0,0,0),(L*k,t,.95*k),mat,M=M@trans((i*5.6+c[0]-w/2)*k,-t/2,(c[1]-3)*k)@roty(-np.degrees(np.arctan2(d[1],d[0]))))
+def stern(m,Ls,V,name,win=0,keel=1.2,mats=('wood_mid','wood_light'),bul=.7):
+    """船尾: 横張りの板・船名・窓・舵・縁の雪(監査E2-115: 黒い板に見える船尾をなくす)"""
+    x,y0,z=V[0,:,0],V[0,0,1],V[0,:,2];top=z[-1];hw=lambda q:float(np.interp(q,z,x));h=top/8 if top<2.4 else top/11;q=.12*top;i=0
+    while q<top-.06: b=min(h*.92,top-.04-q);w=2*min(hw(q),hw(q+b))-.10;(m.box((0,y0-.03,q+b/2),(w,.08,b),mats[i%2]) if w>.3 else None);q+=h;i+=1
+    m.box((0,y0-.10,.80*top),(2*hw(.80*top)*.80,.08,.20*top),'trim_dark');lettering(m,trans(0,y0-.15,.80*top),name,min(.135*top,2*hw(.8*top)*.70/len(name)*1.05))
+    for i in range(win): xx=(i-(win-1)/2)*2*hw(.5*top)*.74/win;ww=min(.62,1.2*hw(.5*top)/win*.8);m.box((xx,y0-.09,.52*top),(ww+.18,.08,.20*top+.16),'trim_cream');Ls.append(LQ((xx-ww/2,y0-.15,.42*top),(xx+ww/2,y0-.15,.42*top),(xx+ww/2,y0-.15,.62*top),(xx-ww/2,y0-.15,.62*top),spd='window',L=11.*(1. if i%2 else .55),group=960+i));m.box((xx,y0-.17,.52*top),(.05,.03,.20*top),'trim_cream');m.box((xx,y0-.17,.53*top),(ww,.03,.04),'trim_cream')
+    m.box((0,y0-.32,.10*top-keel/2),(.14,.62,.75*top+keel),'wood_dark',bevel=.03);[m.box((0,y0-.22,c),(.22,.5,.10),'iron') for c in(-.1,.34*top)];m.box((0,y0-.02,top+.05),(2*hw(top)+.06,.34,.13),'snow_fine',bevel=.05)
+def rocksolid(x,y,Hh,keepz,sc,res,seed,flat=.95,depth=1.3,site=()):
+    """岩の島・崖を立体として網目化(castle.solid と同じ考え方、尺度 sc)。戻り (岩 MB, 雪 MB)"""
+    from scipy.ndimage import gaussian_filter,map_coordinates,minimum_filter,maximum_filter
+    from scipy.spatial import cKDTree
+    from skimage.measure import marching_cubes
+    r=x[1]-x[0];X,Y=np.meshgrid(x,y);rg=np.random.default_rng(seed);Hs=gaussian_filter(Hh,1.2*sc/r);gy,gx=np.gradient(Hs,r);g=np.hypot(gx,gy);nx,ny=[-gaussian_filter(q/np.maximum(g,1e-3),.9*sc/r) for q in(gx,gy)];q=np.maximum(np.hypot(nx,ny),.3);nx/=q;ny/=q
+    mk=gaussian_filter(ss(.70,1.5,g),.6*sc/r)
+    for u,v,_ in site: mk*=ss(6.,10.,np.hypot(X-u,Y-v))
+    S=lambda G,a,b:map_coordinates(G,[(b-y[0])/r,(a-x[0])/r],order=1,mode='nearest');th=rg.choice([1.3,2.4,3.6,5.2,7.0],70,p=[.16,.22,.28,.22,.12])*sc;gr=rg.uniform(-.25,.95,71).clip(0,1);zb=np.cumsum(th)-14*sc;KD=[]
+    for i in range(70): c=float(np.clip(th[i]*rg.uniform(.9,1.9),2.6*sc,8.*sc));qx,qy=np.meshgrid(np.arange(x[0],x[-1]+c,c),np.arange(y[0],y[-1]+c,c));P=np.stack([qx.ravel(),qy.ravel()],-1)+rg.uniform(-.48,.48,(qx.size,2))*c;KD.append((cKDTree(P),sc*(rg.normal(0,.85,len(P)).clip(-1.5,1.6)*min(1.,.35+.15*c/sc)+rg.uniform(-.5,.6))))
+    def f(P):
+        a,b,z_=P.T;m=S(mk,a,b);o=np.zeros(len(P));k=np.flatnonzero(m>.02)
+        if len(k):
+            Q=P[k];wz=Q[:,2]+.16*Q[:,0]+.08*Q[:,1]+4.6*sc*nt.fbm(Q[:,:2],1/(26.*sc),3,seed=seed+1)+.8*sc*nt.fbm(Q,1/(5.*sc),3,seed=seed+2);L=np.clip(np.searchsorted(zb,wz),1,len(zb)-1);u_=zb[L]-wz<wz-zb[L-1];dz=np.where(u_,zb[L]-wz,wz-zb[L-1]);W2=Q[:,:2]+.7*sc*np.stack([nt.fbm(Q,1/(3.*sc),2,seed=seed+3),nt.fbm(Q,1/(3.*sc),2,seed=seed+4)],-1);v=np.zeros(len(k))
+            for l in np.unique(L): j=L==l;D_,I_=KD[l][0].query(W2[j],k=2);v[j]=KD[l][1][I_[:,0]]-.6*sc*np.exp(-((D_[:,1]-D_[:,0])/(.42*sc))**2)
+            o[k]=m[k]*(v-.85*sc*gr[np.where(u_,L,L-1).clip(0,70)]*np.exp(-(dz/(.34*sc))**2)+.55*sc*nt.fbm(Q,1/(2.2*sc),4,seed=seed+5))
+        return z_-S(Hh,a-S(nx,a,b)*o,b-S(ny,a,b)*o)
+    lo=np.array([x[0],y[0],keepz-.6]);hi=np.array([x[-1],y[-1],Hh.max()+3.]);n=np.ceil((hi-lo)/res).astype(int)+1;ax=[lo[i]+res*np.arange(n[i]) for i in range(3)];GX,GY=np.meshgrid(ax[0],ax[1],indexing='ij');sz=int(2*round(3.2*sc/r)+1);e=lambda G:S(G,GX.ravel(),GY.ravel()).reshape(GX.shape);mn,mx,h0=e(minimum_filter(Hh,sz)),e(maximum_filter(Hh,sz)),e(Hh);Z3=np.broadcast_to(ax[2],(*GX.shape,n[2]));G=(Z3-h0[...,None]).astype(np.float32);w=(Z3>mn[...,None]-res*2)&(Z3<mx[...,None]+res*2);i,j,k=np.nonzero(w);G[w]=f(np.stack([ax[0][i],ax[1][j],ax[2][k]],-1));G=np.clip(G,-2.6*res,2.6*res)
+    V,F,_,_=marching_cubes(G,0.,spacing=(res,)*3);V=V+lo;fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);F=F[:,::-1] if fn[:,2].sum()<0 else F;F=F[V[F][:,:,2].max(1)>keepz];u,iv=np.unique(F,return_inverse=True);V=V[u];m=MB(seed);m.raw(V,iv.reshape(-1,3),'farshore_isle',uv=np.stack([V[:,0]+.35*V[:,1],V[:,2]+.45*V[:,1]],-1),r=.5)
+    c=res*.95;A,B=np.meshgrid(np.arange(x[0]+c,x[-1]-c,c),np.arange(y[0]+c,y[-1]-c,c));up=G<0;ix=np.clip(np.round((A-lo[0])/res).astype(int),0,n[0]-1);iy=np.clip(np.round((B-lo[1])/res).astype(int),0,n[1]-1);col=G[ix,iy];kt=np.where((col<0).any(-1),n[2]-1-np.argmax((col<0)[...,::-1],-1),0);k1=np.minimum(kt+1,n[2]-1);ga=np.take_along_axis(col,kt[...,None],-1)[...,0];gb=np.take_along_axis(col,k1[...,None],-1)[...,0];ZT=ax[2][kt]+res*np.clip(-ga/np.maximum(gb-ga,1e-3),0,1)
+    sl=np.minimum(np.hypot(*np.gradient(ZT,c)),1.15*np.hypot(*np.gradient(gaussian_filter(ZT,.9*sc/c),c)));fl=((sl<flat)&(ZT>.9+.5*nt.fbm(np.stack([A,B],-1),1/7.,3,seed=seed+7))).astype(float);sg=max(.62*sc/c,.8);Mw=gaussian_filter(fl,sg);ZF=gaussian_filter(ZT*fl,sg*1.15)/np.maximum(gaussian_filter(fl,sg*1.15),1e-4);T_=depth*(1+.35*nt.fbm(np.stack([A,B],-1),1/(6.*sc),3,seed=seed+8))*np.clip((Mw-.36)/.60,-.56,1.);ZS=ZF+T_
+    for u,v,zf in site: k=1-ss(5.,8.5,np.hypot(A-u,B-v));ZS=ZS*(1-k)+np.minimum(ZS,zf+.10)*k
+    kp=Mw>.40;T1=depth*(1+.35*nt.fbm(np.stack([A,B],-1),1/(6.*sc),3,seed=seed+8))
+    for u,v,zf in site: k=1-ss(5.,8.5,np.hypot(A-u,B-v));T1=T1*(1-k)+.12*k;ZF=ZF*(1-k)+np.minimum(ZF,zf-.02)*k
+    sw,ns=drift(A,B,ZF,T1,Mw,c,seed+1,lip=.5*sc+.2);ZS=ZF+T1*np.sqrt(np.clip((Mw-.3)/.42,0,1))
+    zg=np.where(kp,np.maximum(ZT,ZS),ZT);nb=lambda a,b:zg[np.clip(int((b-B[0,0])/c),0,zg.shape[0]-2):,np.clip(int((a-A[0,0])/c),0,zg.shape[1]-2):][:2,:2]
+    return m,sw,(len(F),ns),lambda a,b:float(nb(a,b).min())
+def slide(cap,rng,axis,w,d,depth):
+    """屋根雪の滑り跡: 棟の下から軒まで雪を屋根の中へ沈め、瓦を見せる。縁は雪の厚みの斜面になる(監査E2-128)"""
+    c=cap.build();V=np.array(c['V'],float);t,u,ln,hf=(V[:,1],V[:,0],d,w/2) if axis=='y' else (V[:,0],V[:,1],w,d/2)
+    kk=np.zeros(len(V))
+    for e in(-1,1):
+        for _ in range(2 if ln>9 else 1):
+            c0=rng.uniform(-.30,.30)*ln;hw=rng.uniform(.13,.24)*ln;top=rng.uniform(.16,.34)*hf;nz=.35*nt.fbm(np.stack([t,u],-1),1/.9,3,seed=int(rng.integers(1000)));k=np.clip((hw-np.abs(t-c0)+nz)/.22,0,1)*np.clip((e*u-top-.5*np.abs(t-c0)/hw+nz)/.22,0,1);V[:,2]-=k*(depth*1.25+.16);kk=np.maximum(kk,k)
+    c['V']=V.astype(c['V'].dtype);n=len(c['F']);g=~(kk[c['F']]>.55).all(1);return {q:(v[g] if q in('F','M','R') and len(v)==n else v) for q,v in c.items()}   # 沈めた面は取り除き、瓦をはっきり見せる
+def drift(A,B,ZF,T0,Mw,c,seed,lo=.30,lip=.42,valid=None):
+    """棚の吹きだまり: 滑らかな場 φ の等値線で三角形を切り、縁は丸い断面と下へ巻き込む裏面で閉じる(監査E3-28: 縁の鋸歯をなくす)。戻り (MB, 三角形数)"""
+    from scipy.ndimage import gaussian_filter
+    gy,gx=np.gradient(gaussian_filter(ZF,.55/c),c);ph=np.minimum(Mw-lo,.32*(1.75-np.hypot(gx,gy)));ph=np.where(valid,ph,-1.) if valid is not None else ph;ph=gaussian_filter(ph,.8);ph=np.where(np.abs(ph)<1e-4,1e-4,ph);T=T0*np.sqrt(np.clip(ph/.42,0,1));Z=ZF+T
+    fy,fx=np.gradient(ph,c);q=np.maximum(np.hypot(fx,fy),1e-5);ind=np.stack([fx/q,fy/q],-1).reshape(-1,2);hy,hx=np.gradient(Z,c);N=np.stack([-hx,-hy,np.ones_like(hx)],-1).reshape(-1,3);N/=np.linalg.norm(N,axis=1,keepdims=True);P=np.stack([A,B,Z],-1).reshape(-1,3);PF=np.stack([A,B,ZF],-1).reshape(-1,3);f=ph.ravel()
+    I=np.arange(A.size).reshape(A.shape);qd=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);F=np.concatenate([qd[:,[0,1,2]],qd[:,[0,2,3]]]);ins=f[F]>0;n=ins.sum(1);full=F[n==3];m=MB(seed)
+    if not len(full): return m,0
+    def cut(a,b): lo_,hi=np.minimum(a,b),np.maximum(a,b);return lo_*A.size+hi
+    F1=F[n==1];k=ins[n==1].argmax(1);r=np.arange(len(F1));a,b,d=[F1[r,(k+j)%3] for j in range(3)];ab,ad=cut(a,b),cut(a,d)
+    F2=F[n==2];k=(~ins[n==2]).argmax(1);r=np.arange(len(F2));e,g,h=[F2[r,(k+j)%3] for j in range(3)];eg,eh=cut(e,g),cut(e,h)
+    ke=np.unique(np.concatenate([ab,ad,eg,eh]));i0,i1=ke//A.size,ke%A.size;t=(f[i0]/(f[i0]-f[i1]))[:,None];E=PF[i0]*(1-t)+PF[i1]*t;di=ind[i0]*(1-t)+ind[i1]*t;di/=np.maximum(np.linalg.norm(di,axis=1,keepdims=True),1e-6);Ne=np.concatenate([-di*.92,np.full((len(ke),1),.30)],1);w=lambda x:A.size+np.searchsorted(ke,x)
+    Ft=np.concatenate([full,np.stack([a,w(ab),w(ad)],-1),np.stack([w(eg),g,h],-1),np.stack([w(eg),h,w(eh)],-1)]);V=np.concatenate([P,E]);NN=np.concatenate([N,Ne]);u,iv=np.unique(Ft,return_inverse=True);m.raw(V[u],iv.reshape(-1,3),'snow_fine',N=NN[u],uv=V[u][:,:2],r=.5)
+    # 裏へ巻き込む縁
+    s0,s1=np.concatenate([w(ab),w(eh)])-A.size,np.concatenate([w(ad),w(eg)])-A.size;k=len(ke);R=[(0.,0.,.0),(.10,-.7*lip,-.5),(1.3,-lip*1.2,-1.)];Vs=np.concatenate([E+np.concatenate([di*x,np.full((k,1),z)],1) for x,z,_ in R]);Ns=np.concatenate([np.concatenate([-di*(1-abs(zn)*.8),np.full((k,1),zn if zn else .30)],1) for _,_,zn in R]);Ns/=np.linalg.norm(Ns,axis=1,keepdims=True)
+    Fs=np.concatenate([np.concatenate([np.stack([s0+j*k,s0+(j+1)*k,s1+(j+1)*k],-1),np.stack([s0+j*k,s1+(j+1)*k,s1+j*k],-1)]) for j in range(2)]);fn=np.cross(Vs[Fs[:,1]]-Vs[Fs[:,0]],Vs[Fs[:,2]]-Vs[Fs[:,0]]);fl=(fn*Ns[Fs].mean(1)).sum(1)<0;Fs[fl]=Fs[fl][:,::-1];m.raw(Vs,Fs,'snow_fine',N=Ns,uv=Vs[:,:2]+Vs[:,2:]*.3,r=.5);return m,len(Ft)+len(Fs)

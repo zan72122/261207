@@ -90,6 +90,7 @@ def roof(c,x0,x1,y0,y1,z,h,ov=.45,mat='slate'):
         xe=x0-ov if s<0 else x1+ov;q=[(xe,y0,zb),(xm,y0,z+h),(xm,y1,z+h),(xe,y1,zb)];slab(m,np.array(q if s<0 else q[::-1],float),.2,mat,K)   # 上向きの面を屋根材に(滑落跡で下地が見えるため)
     m.sweep([(xm,y0,z+h+.05),(xm,y1,z+h+.05)],[(-.14,-.08),(.14,-.08),(.05,.16),(-.05,.16)],'town_verdigris',smooth=False)
     for y in np.arange(y0+.8,y1,.9): m.lathe([(.05,0),(.03,.22),(.09,.3),(0,.46)],5,'town_verdigris',M=trans(xm,y,z+h+.18),caps=False)
+def ss(a,b,x): t=np.clip((np.asarray(x,float)-a)/(b-a),0,1);return t*t*(3-2*t)
 def spire_snow(r0,z0,r1,z1,M,n=8,seed=3):
     '''尖塔の雪: 風下(西南西)の面にまとまって付き、境は高さ方向へゆるく波打つ一本の縁。ほかの面は裾の吹きだまりと稜線際の細い筋だけ'''
     from core import native as nt

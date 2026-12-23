@@ -8,6 +8,7 @@ from scipy.spatial import cKDTree, Voronoi
 from scipy.ndimage import map_coordinates, gaussian_filter
 from skimage.draw import polygon2mask
 import layout as Y
+from hull import emit
 X0,X1,Y0,Y1,R=-420.,330.,40.,760.,.5
 def obstacles():
     P=[Y.rect(x,y,a,*Y.LB[n],m=.35) for n,x,y,a in Y.BOATS if n!='candle']+[np.array([(-64.4,205.),(-56.8,205.),(-56.8,207.5),(-64.4,207.5)]),np.array([(29.7,205.),(37.4,205.),(37.4,207.5),(29.7,207.5)])]+Y.mole_strips(17.);return P
@@ -41,13 +42,13 @@ def icefield(x,y,cd):
     Q=np.stack([np.ravel(x),np.ravel(y)],-1).astype(float);X,Yy=Q.T;d=-smp(cd,X,Yy);u=Y.DRIFT;v=np.array([-u[1],u[0]]);W=np.stack([Q@u/38.,Q@v/11.],-1);n1=nt.fbm(W,1.,4,seed=41);n2=nt.fbm(W*2.6+7,1.,3,seed=42);nz=1.15*n1+.45*n2
     wc=np.interp(X,[-330,-250,-200,-150,-105,-72,-20,60,100,160,225],[24,42,50,38,22,11,6,6,9,13,12]);c=[1-np.clip(d-.5,0,None)/wc]
     # 防波堤の内側に寄った氷
-    from scipy.spatial import cKDTree as K;M=np.concatenate([np.linspace(a,b,24,endpoint=False) for a,b in zip(Y.MOLE[:-1],Y.MOLE[1:])]);dm,im=K(M).query(Q);ins=X>M[im,0];wm=np.interp(Yy,[150,220,300,370,430],[44,28,15,8,4]);c.append(np.where(ins,1-np.clip(dm-8,0,None)/wm,-1))
+    from scipy.spatial import cKDTree as K;M=np.concatenate([np.linspace(a,b,24,endpoint=False) for a,b in zip(Y.MOLE[:-1],Y.MOLE[1:])]);dm,im=K(M).query(Q);ins=X>M[im,0];wn=np.clip(.75+1.3*nt.fbm(Q,1/26.,3,seed=45),.25,1.5);wm=np.interp(Yy,[150,220,300,345],[44,28,15,8])*wn;c.append(np.where(ins&(Yy<352),1-np.clip(dm-8,0,None)/wm,-1))
     # 長桟橋の風上(東)側に溜まる氷。西側は風下で水が開く
     a,b=np.array(Y.PIER_ARM[0]),np.array(Y.PIER_ARM[1]);L=np.linalg.norm(b-a);e=(b-a)/L;q=Q-a;t=q@e/L;s_=q@np.array([e[1],-e[0]]);wp=np.interp(t,[-.05,.3,.75,1.],[13,17,10,2]);c.append(np.where((t>-.1)&(t<1.05)&(s_>-1),1-np.clip(s_-2,0,None)/wp,-1));lee=np.where((t>0)&(t<1.1)&(s_<0),np.exp(-(s_/22)**2),0)
     # 灯り流しの水路の両岸(風下の西が広い)
-    P=spline(Y.WAKE,160);wd,i=K(P).query(Q);wi=i/159.;tg=np.gradient(P,axis=0)[i];side=tg[:,0]*(Q-P[i])[:,1]-tg[:,1]*(Q-P[i])[:,0];ww=np.where(side>0,np.interp(wi,[0,.25,.5,.8,1.],[30,24,17,10,5]),np.interp(wi,[0,.25,.5,.8,1.],[13,9,8,6,3]));ch=1-np.clip(wd-1,0,None)/ww
-    op=np.maximum(np.exp(-(((X+116)/24)**2+((Yy-402)/24)**2)**2),np.exp(-(((X+24)/26)**2+((Yy-356)/18)**2)**2));f=np.maximum.reduce(c)-1.3*op-.9*lee;pu,pv=(Q-[-166,425])@u,(Q-[-166,425])@v;pt=np.exp(-((pu/27)**2+(pv/11)**2)**1.6)*1.2-.38
-    f=np.maximum.reduce([f+.86*nz,np.where(wd<34,ch,-1)+.62*nz-.25*op,pt+.55*nz])
+    P=spline(Y.WAKE,160);wd,i=K(P).query(Q);wi=i/159.;tg=np.gradient(P,axis=0)[i];side=tg[:,0]*(Q-P[i])[:,1]-tg[:,1]*(Q-P[i])[:,0];ww=np.where(side>0,np.interp(wi,[0,.25,.5,.8,1.],[30,24,17,10,5]),np.interp(wi,[0,.25,.5,.8,1.],[13,9,8,6,3]));ch=1-np.clip(wd-1,0,None)/(ww*np.clip(.85+1.5*nt.fbm(Q,1/19.,3,seed=46),.35,1.7))
+    op=np.maximum(np.exp(-(((X+116)/24)**2+((Yy-402)/24)**2)**2),np.exp(-(((X+24)/26)**2+((Yy-356)/18)**2)**2));f=np.maximum.reduce(c)-1.3*op-.9*lee;pu,pv=(Q-[-166,425])@u,(Q-[-166,425])@v;pe=np.exp(-((pu/27)**2+(pv/11.5)**2)**1.6);pt=pe*1.2-.38
+    f=np.maximum.reduce([f+.86*nz,np.where(wd<34,ch,-1)+.62*nz-.25*op,pt+.95*nz*np.clip(pe*3,0,1)])
     st=np.zeros(len(Q))
     for k,(pp,hw) in enumerate(Y.STREAKS): S=spline(np.array(pp,float),80);ds,js=K(S).query(Q);g=np.sin(np.pi*np.clip(js/79.,.02,.98))**.6;st=np.maximum(st,np.clip(1.15-ds/(hw*(.35+.9*g)*(1+.8*n2)),0,1)*np.clip(.75+1.6*n1,0,1))
     ok=d>.6;sh=np.shape(x);return np.where(ok,f,-1).reshape(sh),np.where(ok,st,0).reshape(sh),wd.reshape(sh),wi.reshape(sh),d.reshape(sh)
@@ -75,10 +76,10 @@ def floes(o,Fo,cd,seed=3,nmax=3700):
     for u,v in((0,1),(1,0)):
         i_,j_=pr[:,u],pr[:,v];b=L*rad[i_]/(rad[i_]+rad[j_])-gp/2;th=np.arctan2(P[j_,1]-P[i_,1],P[j_,0]-P[i_,0]);cs=np.cos(a[None]-th[:,None]);lim=np.where(cs>.05,b[:,None]/np.maximum(cs,.05),99.);np.minimum.at(R0,i_,lim)
     R0=np.maximum(R0,.30*rad[:,None]);R0=.80*R0+.10*(np.roll(R0,1,1)+np.roll(R0,-1,1))
-    rf=np.array([.97,1.0,.90,.70]);zf=np.array([-.05,.06,.185,.115]);h=(.55+.9*r.random(n))*np.clip(rad,.6,1.6)**.5;til=r.normal(0,.022,(n,2));V=np.zeros((n,len(rf)*S+1,3))
+    rf=np.array([.98,1.0,.93,.72]);zf=np.array([-.05,.022,.082,.105]);h=(.55+.9*r.random(n))*np.clip(rad,.6,1.6)**.5;til=r.normal(0,.018,(n,2))*(1+3.0*(r.random((n,1))<.13));chip=1-np.clip(r.normal(-.02,.07,(n,S)),0,.22);R0=R0*(.5*chip+.5*np.roll(chip,1,1));V=np.zeros((n,len(rf)*S+1,3))
     for j,(q,z) in enumerate(zip(rf,zf)):
-        x=R0*q*np.cos(a);y=R0*q*np.sin(a);zz=z*h[:,None]+(r.normal(0,.030,(n,S))*h[:,None] if j>1 else 0)+(x*til[:,:1]+y*til[:,1:]);V[:,j*S:(j+1)*S]=np.stack([P[:,:1]+x,P[:,1:]+y,zz],-1)
-    V[:,-1]=np.stack([P[:,0],P[:,1],.11*h],-1);V[:,:,2]+=height(P[:,0],P[:,1],Fo,cd)[:,None];i=np.arange(S);j=(i+1)%S;F=[];rm=[]
+        x=R0*q*np.cos(a);y=R0*q*np.sin(a);zz=z*h[:,None]+(r.normal(0,.034 if j==2 else .016,(n,S))*h[:,None] if j>1 else 0)+(x*til[:,:1]+y*til[:,1:]);V[:,j*S:(j+1)*S]=np.stack([P[:,:1]+x,P[:,1:]+y,zz],-1)
+    V[:,-1]=np.stack([P[:,0],P[:,1],.112*h],-1);V[:,:,2]+=height(P[:,0],P[:,1],Fo,cd)[:,None];i=np.arange(S);j=(i+1)%S;F=[];rm=[]
     for q in range(len(rf)-1): F+=[np.stack([q*S+i,q*S+j,(q+1)*S+j],-1),np.stack([q*S+i,(q+1)*S+j,(q+1)*S+i],-1)];rm+=[q in(1,2)]*(2*S)
     F+=[np.stack([(len(rf)-1)*S+i,(len(rf)-1)*S+j,np.full(S,len(rf)*S)],-1)];rm+=[False]*S;F=np.concatenate(F);nv=V.shape[1];FF=(F[None]+np.arange(n)[:,None,None]*nv).reshape(-1,3);V=V.reshape(-1,3);N=smooth_normals_fast(V,FF);rr=np.repeat(r.random(n),len(F));rm=np.tile(np.array(rm),n);kd=np.repeat(r.random(n),len(F))   # kd: 雪の乗った氷 / 風に払われた青い氷
     m=MB()
@@ -86,12 +87,24 @@ def floes(o,Fo,cd,seed=3,nmax=3700):
     # 氷の間に浮く細かい欠片
     q=P[r.integers(0,n,5200)];q=q+r.normal(0,1,q.shape)*1.9;s_=np.clip(r.lognormal(-1.5,.5,len(q)),.10,.55);k=(cKDTree(P).query(q)[0]>.2)&(smp(Fo,*q.T)>.5)&(smp(cd,*q.T)<-.6)&(wake_d(*q.T)[0]>1.2);D,I=cKDTree(P).query(q,k=4);fr=np.all(D>rad[I]*1.0+s_[:,None]*.4,1);q,s_=q[k&fr],s_[k&fr];hz=height(q[:,0],q[:,1],Fo,cd)
     for c_,z_,b in zip(q,hz,s_): nn=int(r.integers(4,7));t=np.sort(r.uniform(0,6.283,nn));m.extrude(c_+b*np.stack([np.cos(t),np.sin(t)],-1)*r.uniform(.7,1.1,(nn,1)),.07,'harbor_rim' if r.random()<.6 else 'harbor_floe2',M=trans(0,0,z_-.02),r=r.random())
+    # 風下(南西)へ流れる雪の筋と、押し合って乗り上げた割れ板
+    u=Y.DRIFT;v=np.array([-u[1],u[0]]);hp=height(P[:,0],P[:,1],Fo,cd);nb_=0
+    for i in np.flatnonzero(rad>.95):
+        for _ in range(int(r.integers(1,2+int(min(rad[i],3))))):
+            L_=rad[i]*r.uniform(.35,.75);w_=L_*r.uniform(.10,.20);c_=P[i]+v*r.normal(0,.33)*rad[i]+u*r.normal(0,.14)*rad[i];tt=np.linspace(-1,1,6);G_=[]
+            for y_,zz in((-1,0.),(-.45,.55),(.15,1.),(1,0.)): G_.append(np.column_stack([c_+np.outer(tt*L_,u)+np.outer(y_*w_*(1-tt**2)**.6+.10*L_*np.sin(tt*2+i),v),hp[i]+.100*h[i]+((c_-P[i])@til[i])+.012+zz*.075*(1-tt**2)]))
+            emit(m,np.stack(G_,1),'harbor_floe',out=(*c_,-9.),r=.5)
+        if r.random()<.16:
+            a0_=r.uniform(0,6.28)
+            for k in range(int(r.integers(2,5))):
+                a1_=a0_+k*.42+r.normal(0,.1);sz=rad[i]*r.uniform(.16,.36);q_=P[i]+rad[i]*r.uniform(.72,.95)*np.array([np.cos(a1_),np.sin(a1_)]);nn=int(r.integers(4,7));t_=np.sort(r.uniform(0,6.283,nn));m.extrude(sz*np.stack([np.cos(t_),np.sin(t_)],-1)*r.uniform(.7,1.1,(nn,1)),.055,'harbor_rim' if k%2 else 'harbor_floe3',M=trans(q_[0],q_[1],hp[i]+.10+sz*.22)@rotz(np.degrees(a1_))@roty(float(-r.uniform(12,42))),r=r.random());nb_+=1
+    print('乗り上げ',nb_)
     print('欠片',len(q),'蓮葉氷の三角',len(FF));o.mesh('floes',m);return P,rad
 def thin(o,Fo,cd,P,rad,seed=8):
     """薄氷: 岸近くに張った板。ボロノイの割れ目で分かれ、航跡に沿って細かく砕けて押し除けられる"""
     rng=np.random.default_rng(seed);N=150000;A=np.stack([rng.uniform(-275,232,N),rng.uniform(140,452,N)],-1);f,_,wd,wi,d=icefield(*A.T,cd);k=(f>-.30)&(d>-1.5)&(wd<60);k=(f>-.30)&(d>-1.5);A,f,wd,wi,d=A[k],f[k],wd[k],wi[k],d[k];nr=smp(Fo,*A.T)
     # 板の大きさ: 縁は0.6m、内は最大10m超。船・岸・水路のきわは小さく。大きい種から先に置く(可変半径の間引き)
-    e=wd-Y.WAKEW(wi);mn=(.62+9.*np.clip((f-.08)/.75,0,1)**1.5)*np.exp(rng.normal(0,.42,len(A)));mn=np.minimum(mn,.6+.75*np.clip(nr,0,None));mn=np.minimum(mn,.8+.9*np.clip(d,0,None));mn=np.clip(np.where(e<9,np.minimum(mn,.48+.34*np.clip(e,0,None)),mn),.46,13.);Q=np.zeros((0,2));R_=np.zeros(0)
+    e=wd-Y.WAKEW(wi);mn=(.62+11.*np.clip((f-.05)/.60,0,1)**1.1*np.clip(.42+1.9*nt.fbm(A,1/11.,3,seed=47),.03,1.)**1.4)*np.exp(rng.normal(0,.50,len(A)));mn=np.minimum(mn,.6+.75*np.clip(nr,0,None));mn=np.minimum(mn,.8+.9*np.clip(d,0,None));mn=np.clip(np.where(e<9,np.minimum(mn,.48+.34*np.clip(e,0,None)),mn),.46,13.);Q=np.zeros((0,2));R_=np.zeros(0)
     for lo,hi in((7.,99),(4.5,7.),(3.,4.5),(2.,3.),(1.35,2.),(.95,1.35),(.68,.95),(0,.68)):
         g_=np.flatnonzero((mn>=lo)&(mn<hi));g_=g_[rng.permutation(len(g_))]
         if len(Q) and len(g_): D,I=cKDTree(Q).query(A[g_],k=min(8,len(Q)));g_=g_[np.all(D.reshape(len(g_),-1)>.5*(R_[I].reshape(len(g_),-1)+mn[g_][:,None]),1)]
@@ -127,10 +140,14 @@ def thin(o,Fo,cd,P,rad,seed=8):
         if len(sol)>=17: break
         S=Y.STREAKS[int(rs.integers(len(Y.STREAKS)))];c=spline(np.array(S[0],float),60)[int(rs.integers(60))]+rs.normal(0,S[1]*.9,2) if rs.random()<.72 else np.array([rs.uniform(-225,190),rs.uniform(235,560)]);R1=float(np.clip(rs.lognormal(1.15,.42),2.0,6.5));q=lambda F_,s_=1.:float(smp(F_,np.array([c[0]]),np.array([c[1]]))[0])
         if q(Fo)<R1+1.2 or -q(cd)<R1+6 or icefield(c[:1],c[1:],cd)[0][0]>-.1 or wake_d(c[:1],c[1:])[0][0]<R1+9 or np.hypot(c[0]+117,(c[1]-398)*.8)<44 or any(np.hypot(*(c-a))<R1+b+7 for a,b in sol): continue
-        sol.append((c,R1));t=np.sort(rs.uniform(0,2*np.pi,int(rs.integers(6,10))));a_=rs.uniform(0,np.pi);p=np.stack([np.cos(t),np.sin(t)*rs.uniform(.62,.95)],-1)*R1*rs.uniform(.82,1.08,(len(t),1));p=p@np.array([[np.cos(a_),np.sin(a_)],[-np.sin(a_),np.cos(a_)]]);p=np.stack([.8*p+.2*np.roll(p,1,0),.8*p+.2*np.roll(p,-1,0)],1).reshape(-1,2);p=np.stack([.8*p+.2*np.roll(p,1,0),.8*p+.2*np.roll(p,-1,0)],1).reshape(-1,2)+c;nn=len(p);a0=np.arange(nn);a1=(a0+1)%nn;zc=float(height(c[:1],c[1:],Fo,cd)[0]);T_=.22+.03*R1;kk=[(1.,-.05),(1.015,T_*.55),(.975,T_),(.90,T_+.03),(.60,T_+.015)];r_=rs.random()
-        rg_=[np.column_stack([c+(p-c)*k_*(1+(rs.normal(0,.012,(nn,1)) if 0<j<4 else 0)),np.full(nn,zc+z_)+(rs.normal(0,.03,nn) if j==3 else 0)]) for j,(k_,z_) in enumerate(kk)]
+        sol.append((c,R1));t=np.sort(rs.uniform(0,2*np.pi,int(rs.integers(6,10))));a_=rs.uniform(0,np.pi);p=np.stack([np.cos(t),np.sin(t)*rs.uniform(.62,.95)],-1)*R1*rs.uniform(.82,1.08,(len(t),1));p=p@np.array([[np.cos(a_),np.sin(a_)],[-np.sin(a_),np.cos(a_)]]);p=np.stack([.8*p+.2*np.roll(p,1,0),.8*p+.2*np.roll(p,-1,0)],1).reshape(-1,2);p=np.stack([.8*p+.2*np.roll(p,1,0),.8*p+.2*np.roll(p,-1,0)],1).reshape(-1,2)+c;nn=len(p);a0=np.arange(nn);a1=(a0+1)%nn;zc=float(height(c[:1],c[1:],Fo,cd)[0]);T_=.13+.02*R1;kk=[(1.,-.05),(1.01,T_*.30),(.96,T_*.75),(.86,T_+.02),(.55,T_+.01)];r_=rs.random()
+        rg_=[np.column_stack([c+(p-c)*k_*(1+(rs.normal(0,.022,(nn,1)) if 0<j<4 else 0)),np.full(nn,zc+z_)+(rs.normal(0,.03,nn) if j==3 else 0)]) for j,(k_,z_) in enumerate(kk)]
         for j in range(4): put('harbor_floe3' if j==0 else 'harbor_rim' if j<3 else 'harbor_floe',np.concatenate([rg_[j],rg_[j+1]]),np.concatenate([np.stack([a0,a1,a1+nn],-1),np.stack([a0,a1+nn,a0+nn],-1)]),r_)
         put('harbor_floe',np.concatenate([rg_[4],[[*c,zc+T_]]]),np.stack([a0,a1,np.full(nn,nn)],-1),r_)
+    u_=Y.DRIFT;v_=np.array([-u_[1],u_[0]])
+    for c,R1 in sol:   # 氷盤の上の雪の筋
+        zc=float(height(c[:1],c[1:],Fo,cd)[0])+.13+.02*R1
+        for k in range(int(3+R1)): L_=R1*rs.uniform(.25,.55);w_=L_*rs.uniform(.08,.16);q=c+v_*rs.uniform(-.55,.55)*R1+u_*rs.normal(0,.16)*R1;tt=np.linspace(-1,1,8);emit(m,np.stack([np.column_stack([q+np.outer(tt*L_,u_)+np.outer(y_*w_*(1-tt**2)**.6+.08*L_*np.sin(tt*2.3+k),v_),zc+.012+zz*.13*(1-tt**2)]) for y_,zz in((-1,0.),(-.45,.55),(.15,1.),(1,0.))],1),'harbor_rim',out=(*q,-9.),r=.4)
     print('氷盤',len(sol),[round(b,1) for _,b in sol])
     for mt,(V,F,r_,_) in B.items(): V=np.concatenate(V);m.raw(V,np.concatenate(F),mt,uv=V[:,:2],r=np.concatenate(r_))
     o.mesh('thinice',m);print('薄氷',n,'三角',sum(len(f) for f in m.F))

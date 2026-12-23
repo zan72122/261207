@@ -74,11 +74,14 @@ def hoist_extra(c,i):
     """倉庫の妻: 滑車の腕木, 荷揚げ扉の縦列, 看板, 荷を吊る綱"""
     m,rng=c.m,c.rng;w,d,H,rg=i['w'],i['d'],i['H'],i['ridge']
     for y,s in((0,-1),(d,1)):
-        M=trans(0,y,0) if s<0 else trans(0,y,0)@rotz(180);z=rg-1.3;m.box((0,-.75,z),(.20,1.9,.24),'wood_dark',M=M);m.box((0,-.75,z+.25),(.7,1.9,.08),'wood_dark',M=M);m.sweep(xf(np.array([(0,-.1,z-1.1),(0,-1.2,z-.12)]),M),[(-.06,-.06),(.06,-.06),(.06,.06),(-.06,.06)],'wood_dark',smooth=False);m.cyl(xf(np.array([-.05,-1.5,z-.28]),M),xf(np.array([.05,-1.5,z-.28]),M),.17,'iron',n=12)
+        M=trans(0,y,0) if s<0 else trans(0,y,0)@rotz(180);z=rg-1.3;m.box((0,-.75,z),(.20,1.9,.24),'wood_dark',M=M);[m.sweep(xf(np.array([(q*.62,-.06,z-.85),(q*.62,-1.0,z+.02)]),M),[(-.055,-.055),(.055,-.055),(.055,.055),(-.055,.055)],'trim_cream',smooth=False) for q in(-1,1)];m.box((0,-.95,z+.05),(1.5,.12,.12),'trim_cream',M=M)
+        for q in(-1,1):   # 滑車の小屋根(切妻・雪): 妻壁から出た棒に見えないよう、庇の形で読ませる
+            R_=[xf(np.array(v,float),M) for v in((q*.95,-1.95,z+.10),(q*.95,.02,z+.10),(0,.02,z+.92),(0,-1.95,z+.92))];G.slab(m,R_ if q>0 else R_[::-1],.07,'wood_dark','trim_cream');S_=[v+np.array([0,0,.12]) for v in R_];G.slab(m,S_ if q>0 else S_[::-1],.14,'snow_fine','snow_fine')
+        m.poly([xf(np.array(v,float),M) for v in((-.86,-1.90,z+.12),(.86,-1.90,z+.12),(0,-1.90,z+.86))],'trim_cream');m.cyl(xf(np.array([-.05,-1.5,z-.28]),M),xf(np.array([.05,-1.5,z-.28]),M),.17,'iron',n=12)
         zl=rng.uniform(H*.35,H*.75);
         for e in(-.05,.05): m.cyl(xf(np.array([e,-1.5,z-.3]),M),xf(np.array([e,-1.5,zl+.9]),M),.015,'harbor_line',n=4)
         A=M@trans(0,-1.5,zl)
-        if s<0: m.box((0,0,.3),(.7,.7,.6),'wood_light',M=A,bevel=.02);m.tube(xf(np.array([(-.35,0,.6),(0,0,.9),(.35,0,.6)]),A),.014,'harbor_line',n=4)
+        m.box((0,0,.3),(.8,.8,.7),'wood_light',M=A,bevel=.02);m.tube(xf(np.array([(-.35,0,.6),(0,0,.9),(.35,0,.6)]),A),.014,'harbor_line',n=4)
         zz=3.3;fh=2.6
         while zz+1.9<z-.4:
             m.box((0,-.035,zz+.95),(1.35,.07,1.9),'wood_dark',M=M)
@@ -105,14 +108,14 @@ def treadcrane(o):
     a=np.radians(38);p0=np.array([0,1.2,9.4]);p1=p0+np.array([0,np.cos(a),np.sin(a)])*11.;
     for s in(-.42,.42): m.sweep([p0+[s,0,0],p1+[s*.5,0,0]],[(-.16,-.24),(.16,-.24),(.16,.24),(-.16,.24)],'harbor_newwood',smooth=False);m.sweep([(s,2.4,7.0),p0+(p1-p0)*.52+[s*.75,0,-.1]],[(-.12,-.15),(.12,-.15),(.12,.15),(-.12,.15)],'wood_mid',smooth=False)
     for t in np.linspace(.2,.95,7): q=p0+(p1-p0)*t;m.box(q,(.95-.35*t,.14,.14),'wood_dark')
-    up_=np.array([0,-np.sin(a),np.cos(a)]);lit_string(c,p0+(p1-p0)*.12+up_*1.55,p1+up_*1.25,.12,step=.8,r=.07,L=165.,chunk=20);[m.cyl(p0+(p1-p0)*t_+up_*.3,p0+(p1-p0)*t_+up_*(1.55-.3*t_),.03,'iron',n=4) for t_ in(.13,.55,.985)]
+    up_=np.array([0,-np.sin(a),np.cos(a)]);lit_string(c,p0+(p1-p0)*.12+up_*1.55,p1+up_*1.25,.12,step=1.6,r=.07,L=70.,chunk=20);[m.cyl(p0+(p1-p0)*t_+up_*.3,p0+(p1-p0)*t_+up_*(1.55-.3*t_),.03,'iron',n=4) for t_ in(.13,.55,.985)]
     P=[p0+(p1-p0)*t+np.array([0,-np.sin(a),np.cos(a)])*.45 for t in(0,1)];m.sweep(P,[(-.62,-.05),(.62,-.05),(.0,.40)],'copper_green',smooth=False)
     m.cyl(p1+[-.3,0,-.15],p1+[.3,0,-.15],.34,'iron',n=16);hk=np.array([0,p1[1]+.32,3.1])
     for e in(-.06,.06): m.cyl((e,p1[1]+.32,p1[2]-.15),hk+[e,0,.6],.022,'harbor_line',n=4)
-    m.box(hk+[0,0,.45],(.3,.2,.5),'wood_dark');[barrel(m,hk+[x,y,-1.35],.30,.85) for x in(-.33,.33) for y in(-.32,.32)];[m.cyl(hk+[0,0,.2],hk+[x,y,-.5],.015,'harbor_line',n=4) for x in(-.6,.6) for y in(-.6,.6)]
+    m.box(hk+[0,0,.45],(.3,.2,.5),'wood_dark');rowboat(m,4.6,1.7,'harbor_hull_white','wood_mid',M=trans(*(hk+[0,0,-1.75]))@rotz(28),oars=False,rng=np.random.default_rng(4),hi='harbor_hull_red');cs,sn=np.cos(np.radians(28)),np.sin(np.radians(28));[m.cyl(hk+[0,0,.2],hk+[x*cs-y*sn,x*sn+y*cs,-1.25],.022,'harbor_line',n=4) for x in(-1.6,1.6) for y in(-.62,.62)]
     for s in(-1,1):   # 踏車
-        R=2.25;t=np.linspace(0,2*np.pi,29)[:-1];cx=s*2.55
-        for dx in(-.42,.42): m.sweep(np.stack([np.full(28,cx+dx),R*np.cos(t),8.0+R*np.sin(t)],-1),[(-.06,-.10),(.06,-.10),(.06,.10),(-.06,.10)],'wood_mid',up=(1,0,0),closed=True,smooth=False);[m.box((cx+dx,0,8.0),(.09,2*R,.12),'wood_mid',M=trans(0,0,8.)@trans(cx+dx,0,0)@rotx(q)@trans(-cx-dx,0,-8.)) for q in(0,45,90,135)]
+        R=2.6;t=np.linspace(0,2*np.pi,29)[:-1];cx=s*2.95
+        for dx in(-.42,.42): m.sweep(np.stack([np.full(28,cx+dx),R*np.cos(t),8.0+R*np.sin(t)],-1),[(-.09,-.16),(.09,-.16),(.09,.16),(-.09,.16)],'harbor_newwood',up=(1,0,0),closed=True,smooth=False);[m.box((cx+dx,0,8.0),(.09,2*R,.12),'wood_mid',M=trans(0,0,8.)@trans(cx+dx,0,0)@rotx(q)@trans(-cx-dx,0,-8.)) for q in(0,45,90,135)]
         for q in t: m.box((cx,(R-.06)*np.cos(q),8.+(R-.06)*np.sin(q)),(.86,.24,.05),'wood_light',M=trans(0,0,8.)@rotx(0)@trans(0,0,-8.)) if False else m.box((0,0,-R+.06),(.86,.40,.05),'wood_light',M=trans(cx,0,8.)@rotx(np.degrees(q)))
         m.cyl((cx-.6*s*1.2,0,8.),(cx+.55*s,0,8.),.16,'iron',n=10);m.sweep([(cx+.55*s,0,8.1),(s*1.9,-0,6.4)],[(-.08,-.08),(.08,-.08),(.08,.08),(-.08,.08)],'wood_dark',smooth=False)
         A=wallM(np.array([s*0,-2.55 if s<0 else 2.55,8.5]),(0,s,0))
@@ -124,7 +127,7 @@ def treadcrane(o):
     for g_,z_ in((90,1.35),(90,3.1),(18,4.75),(162,4.75),(18,3.0),(162,1.35),(234,3.1),(306,4.75),(90,4.95)):
         q=np.radians(g_);rr=(2.6-(z_+.3-.7)*.0273)*np.cos(np.pi/10)+.105;G.window(c,wallM(np.array([rr*np.cos(q),rr*np.sin(q),z_]),(np.cos(q),np.sin(q),0)),.62,.85,dict(trim='trim_cream',r=.5),depth=.07,lit=1.,L=21,spd='window',mull=(2,2),item=False)
     q=np.radians(54);G.lamp(c,wallM(np.array([2.42*np.cos(q),2.42*np.sin(q),2.75]),(np.cos(q),np.sin(q),0)),L=500.);q=np.radians(126);G.lamp(c,wallM(np.array([2.42*np.cos(q),2.42*np.sin(q),2.75]),(np.cos(q),np.sin(q),0)),L=500.)
-    G.door(c,wallM(np.array([0,-2.52,.75]),(0,-1,0)),1.0,2.0,dict(trim='trim_cream',r=.5),mat='door_green');G.window(c,wallM(np.array([0,-2.47,4.95]),(0,-1,0)),.6,.8,depth=.07,st=dict(trim='trim_cream',r=.5),lit=1.,L=20,spd='window',mull=(2,2),item=False);G.lamp(c,wallM(np.array([.9,-2.42,2.7]),(0,-1,0)),L=500.);lantern(c,(p1[0],p1[1]+.1,p1[2]+.75),.13,360.,'oil');c.m.cyl(p1,(p1[0],p1[1]+.1,p1[2]+.55),.03,'iron',n=5);c.m.lathe([(.05,0),(.02,.9),(.10,.95),(.02,1.05)],8,'harbor_gilt',M=trans(0,-2.6,12.35));finish(c,depth=.26,res=.08,seed=5);S.icicles(c.rng,(-2.35,-2.8,9.3),(-2.35,2.8,9.3),lmax=.7,mb=c.ice,step=.2);S.icicles(c.rng,(2.35,2.8,9.3),(2.35,-2.8,9.3),lmax=.7,mb=c.ice,step=.2);o.proto('treadcrane',c.m,c.L,{'icicle':c.ice.build()});o.place('treadcrane',trans(-50,199.6,QZ+.02)@rotz(-52),seed=1)
+    G.door(c,wallM(np.array([0,-2.52,.75]),(0,-1,0)),1.0,2.0,dict(trim='trim_cream',r=.5),mat='door_green');G.window(c,wallM(np.array([0,-2.47,4.95]),(0,-1,0)),.6,.8,depth=.07,st=dict(trim='trim_cream',r=.5),lit=1.,L=20,spd='window',mull=(2,2),item=False);G.lamp(c,wallM(np.array([.9,-2.42,2.7]),(0,-1,0)),L=500.);lantern(c,(p1[0],p1[1]+.1,p1[2]+.75),.13,360.,'oil');c.m.cyl(p1,(p1[0],p1[1]+.1,p1[2]+.55),.03,'iron',n=5);c.m.lathe([(.05,0),(.02,.9),(.10,.95),(.02,1.05)],8,'harbor_gilt',M=trans(0,-2.6,12.35));finish(c,depth=.26,res=.08,seed=5);S.icicles(c.rng,(-2.35,-2.8,9.3),(-2.35,2.8,9.3),lmax=.7,mb=c.ice,step=.2);S.icicles(c.rng,(2.35,2.8,9.3),(2.35,-2.8,9.3),lmax=.7,mb=c.ice,step=.2);o.proto('treadcrane',c.m,c.L,{'icicle':c.ice.build()});o.place('treadcrane',trans(-50,199.6,QZ+.02)@rotz(-52)@scale(1.18),seed=1)
 def ironcrane(o):
     c=ctx(24);m=c.dk;m.lathe([(1.5,-.2),(1.5,.35),(1.1,.5),(1.0,.9)],20,'granite')
     for k in range(4): a=k*np.pi/2+np.pi/4;m.cyl((.75*np.cos(a),.75*np.sin(a),.8),(.32*np.cos(a),.32*np.sin(a),6.4),.07,'iron',n=6)

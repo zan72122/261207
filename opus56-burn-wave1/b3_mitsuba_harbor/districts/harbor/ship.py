@@ -15,11 +15,14 @@ def crate(m,p,s,yaw=0.,mat='wood_light'):
     for sx in(-1,1):
         for sy in(-1,1): m.box((sx*s[0]*.46,sy*s[1]*.46,s[2]/2),(s[0]*.11,s[1]*.11,s[2]),mat,M=M)
         m.box((sx*s[0]*.0,sx*s[1]*.485,s[2]*.5),(s[0]*.95,.03,s[2]*.13),mat,M=M@trans(0,0,0));m.box((sx*s[0]*.485,0,s[2]*.5),(.03,s[1]*.95,s[2]*.13),mat,M=M)
-def cloth(c,Q,bd,belly,roach=0.,mat='harbor_sail',seed=1,nu=20,nv=16,reef=0):
+def cloth(c,Q,bd,belly,roach=0.,mat='harbor_sail',seed=1,nu=28,nv=18,reef=0):
     """張った帆布。Q: (下A,下B,上B,上A) の四隅(三角帆は上A=上B)。bd: 膨らむ向き、roach: 下縁の弧の高さ。表裏2枚と縁綱・縮帆紐"""
     Q=np.asarray(Q,float);bd=nrm(np.asarray(bd,float));U,V=np.meshgrid(np.linspace(0,1,nu+1),np.linspace(0,1,nv+1),indexing='ij');P=((1-U)*(1-V))[...,None]*Q[0]+(U*(1-V))[...,None]*Q[1]+(U*V)[...,None]*Q[2]+((1-U)*V)[...,None]*Q[3];up=nrm((Q[2]+Q[3]-Q[0]-Q[1]))
-    n=nt.fbm(np.stack([U*4+seed,V*3],-1),1.,3,seed=seed);b=belly*(np.sin(np.pi*np.clip(U,0,1))**.8*np.sin(np.pi*(.10+.82*V))**.9)+.07*n*np.sin(np.pi*U);P=P+bd*b[...,None]+up*(roach*np.sin(np.pi*U)*(1-V)**2.2)[...,None]
-    for s in(-1,1): emit(c.m,P+bd*s*.012,mat,out=P.mean((0,1))-bd*s*60)
+    n=nt.fbm(np.stack([U*4+seed,V*3],-1),1.,3,seed=seed);b=belly*(np.sin(np.pi*np.clip(U,0,1))**.8*np.sin(np.pi*(.10+.82*V))**.9)+.09*n*np.sin(np.pi*U)+.045*np.sin(np.pi*U)**.5*(1-V)**1.5*np.sin(U*34+3*n+seed)+.05*np.exp(-((U-.06)/.10)**2)*np.sin(V*26+seed)+.05*np.exp(-((U-.94)/.10)**2)*np.sin(V*24+seed*2);P=P+bd*b[...,None]+up*(roach*np.sin(np.pi*U)*(1-V)**2.2)[...,None]
+    r_=np.random.default_rng(int(seed*7)+3)
+    for k in range(0,nu,4):   # 縦に継いだ帆布: 一枚ごとに濃さが少し違い、継ぎ目に畝が立つ
+        for s in(-1,1): emit(c.m,(P+bd*s*.012)[k:k+5],mat,out=P.mean((0,1))-bd*s*60,r=float(r_.random()))
+        if k: [c.m.tube(P[k]+bd*s*.016,.020,'harbor_line',n=3,caps=False) for s in(-1,1)]
     for e in(P[:,0],P[0],P[-1]): c.m.tube(e,.035,'harbor_line',n=5)
     for k in range(reef):   # 縮帆帯と結び紐
         j=nv-2-2*k;c.m.tube(P[:,j]+bd*.03,.016,'harbor_line',n=3,caps=False)

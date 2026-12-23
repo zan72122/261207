@@ -37,7 +37,7 @@ class Field:
         ter=ST(W_TER[1]+.5,W_TER[1]-.5,y)*ST(W_TER[0]-.5,W_TER[0]+.5,y)
         hE=(.17+.11*n1+.035*n2)*np.exp(-((u-4.10)/.42)**2)*(1+.35*fb(x,y,1/4.,2,75));hW=(.17+.11*n1+.035*n2)*np.exp(-((u+4.10)/.42)**2)*(1-ter)+ter*(.07+.08*n1)*np.exp(-((u+4.25)/.30)**2);fade=ST(196,186,y);hE=np.clip(hE,0,1)
         if near.any():   # 手前右の雪堤: ここは滑らかな芯だけ。塊・崩れ・新雪は bank.py が立体の網目で重ねる
-            bm=np.clip(berm(u,y,s.doors)-.045,0,1);hE=hE*gap*(1-near)+near*bm;ex=ex*(1-near*ST(.0,.05,bm))
+            bm=np.clip(berm(u,y,s.doors)-.075,0,1);hE=hE*gap*(1-near)+near*bm;ex=ex*(1-near*ST(.0,.05,bm))
         else: hE=hE*gap
         Z+=(hE+np.clip(hW,0,1)*gap)*fade
         cl=(1-gap)*ST(2.6,3.4,np.abs(u))*ST(6.,5.,np.abs(u));Z=Z*(1-cl)+(z0+.045+.01*n2)*cl;ex=np.maximum(ex,cl*(.55+.5*n1))

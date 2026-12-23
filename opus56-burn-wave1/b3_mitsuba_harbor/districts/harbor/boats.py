@@ -29,7 +29,26 @@ def boomsail(c,a,b,r,mat,seed=1):
     a=np.asarray(a,float);b=np.asarray(b,float);Y=MB(seed);r=r*.62;l=np.linalg.norm(b-a);Y.cyl(a,b,.07,'harbor_spar',r1=.05,n=7);t=np.linspace(.05,.94,max(10,int(l*6)));n=nt.fbm(np.stack([t*l*1.2+seed,t*0],-1),1.,3,seed=seed);gk=np.abs((t*l/.8)%1-.5)<.15;q=np.linspace(0,2*np.pi,9)[:-1]
     Y.sweep(a+(b-a)*t[:,None]+np.array([0,0,r*1.05]),[(np.cos(k),1.2*np.sin(k)) for k in q],mat,scl=np.where(gk,.78,1)*r*(1+.4*n)*(1-.35*t));c.m.add(S_cap(Y,.045,.05,seed))
 def sidelights(c,hl,u,dz=.7,r=.10,L=240.):
-    for s,sp in((1,'lantern_red'),(-1,'lantern_green')): p=hl.P(u,hl.zs(u),s)+np.array([0,-s*.10,dz]);lantern(c,p,r*.6,L*.075,sp);c.m.box(p+[0,-s*.03,r*2.2],(r*4.6,r*3.8,.02),'iron');c.m.box(p+[0,-s*r*1.7,0],(r*5,.02,r*4.2),'timber_tar');c.m.box(p+[-r*2.2,-s*r*.2,0],(.02,r*3.2,r*4.2),'iron');c.m.cyl(p-[0,0,r*1.6],hl.P(u,hl.zs(u),s)-[0,s*.10,.05],.025,'wood_dark',n=4)
+    """舷灯: 船べりに直に付けた低い塗り板(左舷赤・右舷緑)と小さな灯。遠目に黒い四角に見えない高さにする"""
+    for s,sp,mt in((1,'lantern_red','harbor_hull_red'),(-1,'lantern_green','harbor_hull_green')):
+        q=hl.P(u,hl.zs(u),s)+np.array([0,-s*.10,0]);c.m.box(q+[0,-s*.05,.13],(.62,.03,.20),mt);c.m.box(q+[0,-s*.05,.245],(.66,.06,.025),'harbor_hull_white');c.m.box(q+[-.24,s*.01,.13],(.025,.11,.20),mt);lantern(c,q+[.02,.02*s,.16],r*.5,L*.075,sp)
+NAME={'A':[[(0,0),(.5,1),(1,0)],[(.2,.4),(.8,.4)]],'D':[[(0,0),(0,1),(.7,.85),(1,.5),(.7,.15),(0,0)]],'E':[[(1,0),(0,0),(0,1),(1,1)],[(0,.5),(.75,.5)]],'F':[[(0,0),(0,1),(1,1)],[(0,.5),(.75,.5)]],'I':[[(.5,0),(.5,1)]],'K':[[(0,0),(0,1)],[(1,1),(0,.45),(1,0)]],'L':[[(0,1),(0,0),(1,0)]],'M':[[(0,0),(.1,1),(.5,.4),(.9,1),(1,0)]],'N':[[(0,0),(0,1),(1,0),(1,1)]],'O':[[(.5,0),(0,.3),(0,.7),(.5,1),(1,.7),(1,.3),(.5,0)]],'R':[[(0,0),(0,1),(.8,1),(1,.75),(.8,.5),(0,.5)],[(.5,.5),(1,0)]],'S':[[(0,.1),(.7,0),(1,.25),(.8,.5),(.2,.55),(0,.8),(.3,1),(1,.92)]],'T':[[(0,1),(1,1)],[(.5,1),(.5,0)]],'V':[[(0,1),(.5,0),(1,1)]]}
+def stern(c,h,mat,trim,name,win=0,nk=7,rudder=True):
+    """船尾の鏡板: 重ね張りの板目・塗った縁取り・船名・舵・雪の乗る笠木。win: 小さな灯り窓の数"""
+    m=c.m;d=c.dk;zt=float(h.zs(0.));zb=.30;zz=np.linspace(zb,zt-.03,40);A=h.P(np.zeros(40),zz,1)
+    def q(t,z,o_=0.):
+        x=np.interp(z,A[:,2],A[:,0]);y=np.interp(z,A[:,2],A[:,1]);k=(np.interp(z+.05,A[:,2],A[:,0])-np.interp(z-.05,A[:,2],A[:,0]))/.1;n=np.array([-1.,0,k])/np.hypot(1.,k);t=np.asarray(t,float);return np.stack([x-.10*(1-t*t)*ss(0,1.5,z),y*t,np.full(t.shape,float(z))],-1)+n*o_
+    e=np.linspace(zb,zt-.02,nk+1);T_=np.linspace(-.985,.985,11)
+    for k in range(nk):   # 下端が外へ出る重ね張り。段ごとに濃さが少し違う
+        lo,mi,hi=q(T_,e[k],.050),q(T_,e[k]+.02,.052),q(T_,e[k+1]+.015,.012);emit(m,np.stack([q(T_,e[k],0.),lo,mi,hi],1),mat if k<nk-1 else trim,out=(50.,0,0),r=float((k*.37+.1)%1))
+    for s in(-1,1): P=np.array([q(np.array(s*.985),z,.05) for z in np.linspace(zb,zt,9)]);m.tube(P,.045,trim,n=5)
+    P=q(np.linspace(-1,1,11),zt-.02,.03);d.sweep(P+[0,0,.05],[(-.11,-.05),(.11,-.05),(.11,.05),(-.11,.05)],'wood_mid',smooth=False)
+    w=2*float(np.interp(zt-.3,A[:,2],A[:,1]));n=len(name);H=min(.26,(zt-zb)*.20);lw=min(H*.72,w*.62/(n*1.35));y0=(n*1.35-.35)*lw/2;zc=e[nk-1]-H*1.25
+    for i,ch in enumerate(name):   # 後ろから見て左から右へ読む向き(+Y が左舷)
+        for st_ in NAME[ch]: P=np.array([q(np.array(np.clip((y0-(i*1.35+a)*lw)/max(np.interp(zc,A[:,2],A[:,1]),.1),-1,1)),zc+b*H,.075) for a,b in st_]);m.tube(P,.020+.012*H/.26,'harbor_hull_cream',n=4)
+    for i in range(win):
+        y=(i-(win-1)/2)*w*.34;z=zc-.50;p=q(np.array(y/max(np.interp(z,A[:,2],A[:,1]),.1)),z,.06);m.box(p,(.05,.50,.40),'harbor_hull_cream');porthole(c,p+[-.05,0,0],np.array([-1.,0,0]),.13,20.,lit=1.)
+    if rudder: p0,p1=q(np.array(0.),max(zb+.55,.45*zt),.03),q(np.array(0.),zb,.03);m.sweep([p0+[-.22,0,0],p1+[-.30,0,0],p1+[-.42,0,-1.2]],[(-.05,-.26),(.05,-.26),(.05,.26),(-.05,.26)],'wood_mid',up=(0,1,0),smooth=False);[m.box((p0*(1-f)+p1*f)+[-.05,0,0],(.24,.16,.05),'iron') for f in(.2,.8)]
 def netpile(m,c0,rx,ry,h,seed,mat='harbor_net',floats=10):
     """網の山: 凹凸のある塚+畳み筋+浮き"""
     rng=np.random.default_rng(seed);nu,nv=26,9;a=np.linspace(0,2*np.pi,nu+1);v=np.linspace(0,1,nv+1);A,V=np.meshgrid(a,v,indexing='ij');n=nt.fbm(np.stack([np.cos(A)*2+seed,np.sin(A)*2+V*2],-1),1.3,3,seed=seed);R=np.cos(V*np.pi/2)**.7*(1+.22*n)*(1+.05*np.sin(V*40+A*3));Z=h*np.sin(V*np.pi/2)*(1+.25*n);P=np.stack([c0[0]+rx*R*np.cos(A),c0[1]+ry*R*np.sin(A),c0[2]+Z],-1);P[-1]=P[0];m.grid(P,mat,wrapu=True)
@@ -59,14 +78,14 @@ def fishing(seed,k,sail=False):
         h=Hull(L=14.,B=4.2,T=1.3,D=1.35,sf=1.2,sa=.5,um=.5,pb=2.4,ps=2.2,tw=.5,Rb=.9,Rs=.9,eb=1.3,es=1.8);h.shell(d,[(.78,'harbor_hull_blue'),(1.,'harbor_hull_white')],nu=40,nl=4,nt=9);h.rail(d,'wood_mid',w=.16,h=.08,n=36);h.wale(d,'harbor_hull_white',.62,.05,.10,n=36);z=lambda u:.75+.9*np.clip(np.asarray(u)-.55,0,1)**1.5;h.deck(d,'harbor_deck',z,.02,.97,n=26,inset=.12,inner='harbor_hull_white')
         zt=cabin(c,-3.3,0,.75,2.6,2.2,2.05,'harbor_hull_white',win=(2,3),wh=.55,ww=.48,L=26.,door='x-');d.cyl((-3.9,.6,zt-.1),(-3.9,.6,zt+1.0),.09,'iron',n=8);d.box((-.9,0,1.05),(2.0,1.7,.6),'wood_dark');d.box((-.9,0,1.38),(1.8,1.5,.08),'sailcloth',bevel=.03)
         P=pole(c,2.0,.9,10.2,.12,hl=h,shr=3);boomsail(c,(1.75,0,2.5),(-2.8,0,3.5),.20,'harbor_sail',seed);P2=pole(c,-5.4,.75,6.2,.08,hl=h,shr=1,stay=False);boomsail(c,(-5.5,0,1.9),(-7.4,0,2.3),.13,'harbor_sail',seed+1);lantern(c,P(5.4)+[.35,0,0],.12,340.,'gas',hang=.2);sidelights(c,h,.42,1.0);lit_string(c,h.P(.99,h.zs(.99))*[1,0,1],P(9.9),.5,step=.9);lit_string(c,P(9.9),P2(6.0),.6,step=.9)
-        netpile(d,(4.2,.2,1.0),.8,.9,.6,seed,'harbor_net_blue');coil(d,(.9,1.1,.80));crate(d,(.8,-1.1,.78),.55,12)
+        netpile(d,(4.2,.2,1.0),.8,.9,.6,seed,'harbor_net_blue');coil(d,(.9,1.1,.80));crate(d,(.8,-1.1,.78),.55,12);stern(c,h,'harbor_hull_oak','harbor_hull_white','FRIDA')
     if k==2:
         h=Hull(L=21.,B=5.4,T=1.9,D=1.9,sf=1.9,sa=.9,um=.5,pb=2.5,ps=2.4,tw=.45,Rb=.6,Rs=1.7,eb=1.3,es=2.);h.shell(d,[(.86,'harbor_iron_hull'),(1.,'harbor_hull_white')],nu=48,nl=4,nt=10);h.rail(d,'wood_dark',w=.18,h=.08,n=44);z=lambda u:1.05+1.4*np.clip(np.asarray(u)-.5,0,1)**1.4;h.deck(d,'harbor_deck',z,.02,.97,n=30,inset=.14,inner='harbor_hull_ochre')
         cabin(c,-3.8,0,1.05,6.4,2.7,1.9,'harbor_hull_ochre',win=(5,2),wh=.45,ww=.45,L=20.,door='x-');zt=cabin(c,-1.6,0,3.1,2.2,2.5,1.95,'harbor_hull_white',win=(2,3),wh=.65,ww=.52,L=26.,door='x-');funnel(c,-4.4,0,3.05,.52,3.3,'harbor_funnel');P=pole(c,5.0,1.4,11.5,.15,hl=h,shr=4);P2=pole(c,-8.1,1.05,8.6,.11,hl=h,shr=2,stay=False);boomsail(c,(-8.2,0,2.6),(-10.8,0,3.0),.15,'harbor_sail_tan',seed)
         c.m.cyl((4.8,0,2.9),(.9,0,5.4),.09,'harbor_spar',n=7);line(c,(.9,0,5.4),P(10.4),.018,.05);d.cyl((1.4,-.8,1.75),(1.4,.8,1.75),.32,'iron',n=12);[d.box((1.4,s*.9,1.5),(.7,.12,1.0),'iron') for s in(-1,1)]
         for s in(-1,1): g=np.array([[3.4,s*2.35,1.6],[3.3,s*2.45,3.5],[3.9,s*2.45,3.5],[4.0,s*2.35,1.6]]);c.m.tube(g,.07,'iron',n=6)
         for s in(1,-1): [porthole(c,p+n*.02,n,.14,20.,lit=.9) for p,n in h.ports((.14,.20,.26,.86,.90),1.15,s)]
-        lantern(c,P(8.2)+[.4,0,0],.13,380.,'gas',hang=.3);lantern(c,P(5.2)+[-.45,0,0],.13,380.,'tungsten',hang=.3);sidelights(c,h,.47,2.6);netpile(d,(-6.2,1.2,1.1),.9,.7,.6,seed);[crate(d,(6.4+.6*(i%2),-.5+.62*(i//2),1.62),.5,rng.uniform(-8,8)) for i in range(4)];smoke_ring=None
+        lantern(c,P(8.2)+[.4,0,0],.13,380.,'gas',hang=.3);lantern(c,P(5.2)+[-.45,0,0],.13,380.,'tungsten',hang=.3);sidelights(c,h,.47,2.6);netpile(d,(-6.2,1.2,1.1),.9,.7,.6,seed);[crate(d,(6.4+.6*(i%2),-.5+.62*(i//2),1.62),.5,rng.uniform(-8,8)) for i in range(4)];stern(c,h,'harbor_hull_ochre','harbor_hull_white','NORDVIK',win=2)
     if k==3:
         h=Hull(L=17.,B=4.7,T=1.6,D=1.55,sf=1.1,sa=.6,um=.5,pb=2.4,ps=2.2,tw=.55,Rb=1.5,Rs=1.3,eb=1.4,es=1.9);h.shell(d,[(.80,'harbor_hull_tar'),(.9,'harbor_hull_red'),(1.,'harbor_hull_tar')],nu=44,nl=4,nt=10);h.rail(d,'wood_mid',w=.16,h=.08,n=40);z=lambda u:.95+.8*np.clip(np.asarray(u)-.5,0,1)**1.5;h.deck(d,'harbor_deck',z,.02,.97,n=28,inset=.12,inner='harbor_hull_green')
         cabin(c,-4.2,0,.95,2.8,2.4,1.15,'wood_mid',win=(3,2),wh=.32,ww=.42,L=24.,door='x+');d.box((.2,0,1.2),(2.4,2.,.5),'wood_dark');d.box((.2,0,1.48),(2.2,1.8,.08),'sailcloth',bevel=.03);P=pole(c,2.9,1.1,13.4,.16,hl=h,shr=4);P2=pole(c,-5.6,.95,10.2,.12,hl=h,shr=3,stay=False);
@@ -75,12 +94,12 @@ def fishing(seed,k,sail=False):
             c.m.cyl((2.6,0,2.4),(-4.2,1.3,3.0),.08,'harbor_spar',n=7);c.m.cyl((2.4,0,9.0),(-2.7,1.6,12.2),.07,'harbor_spar',n=7);setsail(c,[(2.55,.0,2.6),(-4.0,1.28,3.15),(-2.6,1.55,12.0),(2.35,.0,9.0)],seed=seed);c.m.cyl((-5.8,0,2.4),(-10.2,.9,2.8),.06,'harbor_spar',n=6);c.m.cyl((-5.9,0,7.4),(-9.2,1.,9.6),.05,'harbor_spar',n=6);setsail(c,[(-5.85,0,2.6),(-10.,.88,2.95),(-9.1,.98,9.5),(-5.95,0,7.4)],seed=seed+1,belly=.35);q0=np.array([12.4,0,3.5]);setsail(c,[q0,(3.6,1.4,3.2),(2.95,.12,11.4),(3.05,.1,11.6)],seed=seed+2,belly=.5)
         p=h.P(1.,h.zs(1.))*[1,0,1];c.m.cyl(p+[-1.6,0,.1],p+[4.2,0,1.1],.12,'harbor_spar',r1=.06,n=8);boomsail(c,p+[.2,0,.5],p+[3.4,0,1.05],.13,'harbor_sail_tan',seed+5);line(c,p+[4.1,0,1.1],P(12.6),.016,.1);line(c,p+[4.1,0,1.1],h.P(.99,.5)*[1,0,1],.018,0);tr=[p+[4.1,0,1.15],P(13.2),P2(10.1),h.P(0,h.zs(0))*[1,0,1]+[0,0,.4]]
         for a_,b_ in zip(tr[:-1],tr[1:]): lit_string(c,a_,b_,.05*np.linalg.norm(b_-a_),step=1.2)
-        lantern(c,P(6.4)+[.4,0,0],.12,320.,'gas',hang=.2);sidelights(c,h,.62,.8);coil(d,(-1.7,1.2,1.0));coil(d,(-1.9,-1.3,1.0));[barrel(d,(5.0+.62*i,.1+.3*i,1.25),.26,.7) for i in range(3)];lantern(c,(-7.7,0,2.3),.11,260.,'oil');c.m.cyl((-7.7,0,2.1),(-7.7,0,1.2),.035,'wood_dark',n=5)
+        lantern(c,P(6.4)+[.4,0,0],.12,320.,'gas',hang=.2);sidelights(c,h,.62,.8);coil(d,(-1.7,1.2,1.0));coil(d,(-1.9,-1.3,1.0));[barrel(d,(5.0+.62*i,.1+.3*i,1.25),.26,.7) for i in range(3)];lantern(c,(-7.7,0,2.3),.11,260.,'oil');c.m.cyl((-7.7,0,2.1),(-7.7,0,1.2),.035,'wood_dark',n=5);stern(c,h,'harbor_hull_red','harbor_hull_ochre','SELMA')
     if k==4:
-        h=Hull(L=8.2,B=2.7,T=.7,D=.95,sf=.8,sa=.25,um=.48,pb=2.3,ps=2.1,tw=.6,Rb=.5,Rs=.35,eb=1.2,es=1.4);h.shell(d,[(.75,'harbor_hull_white'),(1.,'harbor_hull_red')],zw=.2,nu=32,nl=4,nt=7);h.rail(d,'wood_mid',w=.12,h=.06,n=30);h.deck(d,'harbor_deck',lambda u:.42+0*np.asarray(u),.03,.95,n=20,inset=.09,inner='wood_light');cabin(c,.7,0,.42,1.7,1.5,1.75,'harbor_hull_ochre',win=(2,2),wh=.45,ww=.42,L=26.,door='x-');P=pole(c,1.7,.42,5.2,.07,hl=h,shr=1);lantern(c,P(3.7)+[.28,0,0],.10,300.,'gas',hang=.15);sidelights(c,h,.60,.75,.085);netpile(d,(-1.8,.1,.44),.7,.6,.45,seed);crate(d,(-3.0,-.3,.44),.48,20);crate(d,(-2.9,.45,.44),.42,-8);d.box((3.,0,.95),(1.2,1.3,.07),'wood_mid')
+        h=Hull(L=8.2,B=2.7,T=.7,D=.95,sf=.8,sa=.25,um=.48,pb=2.3,ps=2.1,tw=.6,Rb=.5,Rs=.35,eb=1.2,es=1.4);h.shell(d,[(.75,'harbor_hull_white'),(1.,'harbor_hull_red')],zw=.2,nu=32,nl=4,nt=7);h.rail(d,'wood_mid',w=.12,h=.06,n=30);h.deck(d,'harbor_deck',lambda u:.42+0*np.asarray(u),.03,.95,n=20,inset=.09,inner='wood_light');cabin(c,.7,0,.42,1.7,1.5,1.75,'harbor_hull_ochre',win=(2,2),wh=.45,ww=.42,L=26.,door='x-');P=pole(c,1.7,.42,5.2,.07,hl=h,shr=1);lantern(c,P(3.7)+[.28,0,0],.10,300.,'gas',hang=.15);sidelights(c,h,.60,.75,.085);netpile(d,(-1.8,.1,.44),.7,.6,.45,seed);crate(d,(-3.0,-.3,.44),.48,20);crate(d,(-2.9,.45,.44),.42,-8);d.box((3.,0,.95),(1.2,1.3,.07),'wood_mid');stern(c,h,'harbor_hull_oak','harbor_hull_red','LISE',nk=5)
     return finish(c,h,seed=seed)
 def funnel(c,x,y,z,r,h,mat,rake=5.):
-    M=trans(x,y,z)@roty(-rake);c.m.lathe([(r*1.12,0),(r*1.12,.15),(r,.2),(r,h*.70)],18,mat,M=M,caps=False);c.m.lathe([(r*1.02,h*.70),(r*1.02,h*.80)],18,'harbor_hull_white',M=M,caps=False);c.m.lathe([(r,h*.80),(r,h),(r*1.08,h+.02),(r*1.08,h+.10),(r*.86,h+.10),(r*.86,h-.8),(.01,h-.8)],18,'iron',M=M,caps=False);c.m.cyl(xf(np.array([r*1.15,0,.1]),M),xf(np.array([r*1.15,0,h*.92]),M),.05,'brass',n=6)
+    M=trans(x,y,z)@roty(-rake);c.m.lathe([(r*1.12,0),(r*1.12,.15),(r,.2),(r,h*.70)],18,mat,M=M,caps=False);c.m.lathe([(r*1.02,h*.70),(r*1.02,h*.80)],18,'harbor_hull_white',M=M,caps=False);c.m.lathe([(r,h*.80),(r,h),(r*1.08,h+.02),(r*1.08,h+.10),(r*.86,h+.10),(r*.86,h-.8),(.01,h-.8)],18,'iron',M=M,caps=False);c.m.cyl(xf(np.array([r*1.15,0,.1]),M),xf(np.array([r*1.15,0,h*.92]),M),.04,'iron',n=6)
     for a in(60,180,300): p=xf(np.array([r*np.cos(np.radians(a)),r*np.sin(np.radians(a)),h*.75]),M);line(c,p,p+np.array([np.cos(np.radians(a))*1.6,np.sin(np.radians(a))*1.2,-h*.7]),.012,0)
 def tug(seed=41):
     c=ctx(seed);d=c.dk;h=Hull(L=18.,B=5.2,T=1.8,D=1.55,sf=1.3,sa=.35,um=.48,pb=2.6,ps=2.6,tw=.35,Rb=.4,Rs=1.4,eb=1.2,es=2.);h.shell(d,[(.82,'harbor_iron_hull'),(1.,'harbor_hull_red')],nu=46,nl=4,nt=9);h.rail(d,'wood_dark',w=.22,h=.10,n=44);h.wale(d,'timber_tar',.72,.12,.22,n=46);z=lambda u:.95+.9*np.clip(np.asarray(u)-.5,0,1)**1.4;h.deck(d,'harbor_deck',z,.02,.97,n=28,inset=.14,inner='harbor_hull_white')
@@ -91,7 +110,7 @@ def tug(seed=41):
         for u in(.25,.4,.55,.7): p=h.P(u,h.zs(u)-.55,s)+[0,s*.22,0];d.cyl(p+[0,0,.35],p-[0,0,.35],.16,'rope',n=8);line(c,p+[0,0,.3],h.P(u,h.zs(u),s),.02,0,'harbor_line')
         for p,n in h.ports((.80,.86),1.05,s): porthole(c,p+n*.02,n,.14,20.)
         d.lathe(np.stack([.38+.09*np.cos(np.linspace(0,2*np.pi,9)),.09*np.sin(np.linspace(0,2*np.pi,9))],-1),14,'harbor_flag_w',M=trans(-1.6,s*.70,4.35)@rotx(90),caps=False)
-    q=h.P(1.,h.zs(1.))*[1,0,1];netpile(d,q+[.05,0,-.75],.30,.55,.8,3,'rope',0);sidelights(c,h,.60,2.5,.11,300.);lit_string(c,q+[0,0,.3],P(9.3),.6);lit_string(c,P(9.3),(-8.6,0,2.2),.5);flag(c.m,(-8.7,0,3.6),1.6,.95,nordic('harbor_flag_r','harbor_flag_w'),wind=(-.8,-.5));c.m.cyl((-8.6,0,1.6),(-8.75,0,3.7),.035,'harbor_spar',n=5);return finish(c,h,seed=seed)
+    q=h.P(1.,h.zs(1.))*[1,0,1];netpile(d,q+[.05,0,-.75],.30,.55,.8,3,'rope',0);sidelights(c,h,.60,2.5,.11,300.);lit_string(c,q+[0,0,.3],P(9.3),.6);lit_string(c,P(9.3),(-8.6,0,2.2),.5);flag(c.m,(-8.7,0,3.6),1.6,.95,nordic('harbor_flag_r','harbor_flag_w'),wind=(-.8,-.5));c.m.cyl((-8.6,0,1.6),(-8.75,0,3.7),.035,'harbor_spar',n=5);stern(c,h,'harbor_hull_red','harbor_hull_cream','TOR');return finish(c,h,seed=seed)
 PACKH=dict(L=38.,B=7.0,T=2.6,D=2.6,sf=1.7,sa=.8,um=.5,pb=3.0,ps=2.7,tw=.42,Rb=1.1,Rs=2.2,eb=1.35,es=2.)
 def packet(seed=43):
     """沿岸客船: 灯りの点いた舷窓2段と遊歩甲板。水面に窓の列が映る"""
@@ -107,7 +126,7 @@ def packet(seed=43):
         for x in(-9.,-4.,1.,6.): lantern(c,(x,s*3.05,3.75),.10,220.,'tungsten',hang=.2)
     sidelights(c,h,.70,4.3,.13,320.);lantern(c,P(12.5)+[.4,0,0],.14,420.,'gas',hang=.3);tr=[h.P(1.,h.zs(1.))*[1,0,1]+[0,0,.3],P(15.3),P2(12.8),h.P(0,h.zs(0))*[1,0,1]+[0,0,.4]]
     for a_,b_ in zip(tr[:-1],tr[1:]): lit_string(c,a_,b_,.05*np.linalg.norm(b_-a_),step=1.2)
-    e=h.P(0,h.zs(0))*[1,0,1];c.m.cyl(e+[.1,0,0],e+[-.5,0,2.6],.04,'harbor_spar',n=5);flag(c.m,e+[-.5,0,2.5],2.2,1.3,nordic('harbor_flag_b','harbor_flag_y'),wind=(-.8,-.5));[crate(d,(13.2+.8*(i%2),-.8+.85*(i//2),2.45),.65,i*7) for i in range(4)];return finish(c,h,seed=seed,res=.08)
+    e=h.P(0,h.zs(0))*[1,0,1];c.m.cyl(e+[.1,0,0],e+[-.5,0,2.6],.04,'harbor_spar',n=5);flag(c.m,e+[-.5,0,2.5],2.2,1.3,nordic('harbor_flag_b','harbor_flag_y'),wind=(-.8,-.5));[crate(d,(13.2+.8*(i%2),-.8+.85*(i//2),2.45),.65,i*7) for i in range(4)];stern(c,h,'harbor_hull_ochre','harbor_hull_white','NORDSOL',win=3);return finish(c,h,seed=seed,res=.08)
 def barge(seed,kind):
     """艀。kind 0:石炭 1:木材・樅の木"""
     c=ctx(seed);d=c.dk;rng=c.rng;h=Hull(L=16.,B=4.8,T=.9,D=.95,sf=.45,sa=.35,um=.5,pb=5.,ps=5.,tw=.7,Rb=1.6,Rs=1.4,eb=1.2,es=1.4,a=4.5,c=3.);h.shell(d,[(.85,'harbor_hull_tar' if kind==0 else 'harbor_hull_oak'),(1.,'harbor_hull_ochre')],nu=36,nl=4,nt=7);h.rail(d,'wood_dark',w=.26,h=.10,n=34);h.deck(d,'harbor_deck',lambda u:.62+0*np.asarray(u),.01,.985,n=22,inset=.10,inner='wood_dark');cabin(c,-6.0,0,.62,2.2,2.6,1.55,'plank_green' if kind else 'plank_red',win=(2,2),wh=.42,ww=.42,L=24.,door='x+',st=WT);d.cyl((-6.5,.7,2.2),(-6.5,.7,3.0),.08,'iron',n=7)
@@ -153,11 +172,15 @@ def duck(seed,kind):
     def f(P): b=D.ellipsoid(P,(0,0,.05),(.21,.105,.085));t=D.ellipsoid(P,(-.21,0,.09),(.08,.045,.025));n=D.capsule(P,(.13,0,.09),(.17,0,.20),.042,.036);h=D.ellipsoid(P,(.19,0,.225),(.055,.043,.045));return D.smin(D.smin(D.smin(b,t,.04),n,.05),h,.02)
     c=ctx(seed);V,F,N=D.mesh(f,(-.33,-.14,-.06),(.28,.14,.30),.022);cz=V[F].mean(1);gull=kind=='gull';mt=np.where(cz[:,2]>.175,'harbor_gull' if gull else 'harbor_duck_g',np.where((cz[:,2]>.085)&(cz[:,0]<.1)&(cz[:,0]>-.2),'harbor_gullw' if gull else 'harbor_duck','harbor_gull' if gull else 'harbor_duck'));c.m.raw(V*(1.15 if gull else 1),F,list(mt),N=N);c.m.box((.265*(1.15 if gull else 1),0,.215*(1.15 if gull else 1)),(.07,.035,.018),'harbor_bill');return c
 def flygull(seed,ph):
-    """飛ぶ鴎"""
+    """飛ぶ鴎: 丸い頭と嘴・扇形の尾・手首で折れる長い翼(先が黒い)。ph: 羽ばたきの相(正=打ち上げ)"""
     from core import sdf as D
-    c=ctx(seed);f=lambda P:D.smin(D.smin(D.ellipsoid(P,(0,0,0),(.21,.06,.06)),D.ellipsoid(P,(.20,0,.02),(.06,.042,.042)),.03),D.ellipsoid(P,(-.24,0,0),(.09,.06,.012)),.04);V,F,N=D.mesh(f,(-.35,-.1,-.09),(.3,.1,.1),.022);c.m.raw(V,F,'harbor_gull',N=N);t=np.linspace(0,1,9);y=.05+t*.62;z=.02+ph*np.sin(t*np.pi*.62)*.26;x=.05+.10*np.sin(t*np.pi)-.16*t**2;w=.17*(1-t**2.2*.85)
+    c=ctx(seed);f=lambda P:D.smin(D.smin(D.ellipsoid(P,(0,0,0),(.25,.085,.085)),D.ellipsoid(P,(.25,0,.045),(.085,.062,.062)),.05),D.ellipsoid(P,(-.24,0,0),(.12,.05,.035)),.05);V,F,N=D.mesh(f,(-.42,-.14,-.13),(.38,.14,.15),.026);c.m.raw(V,F,'harbor_gull',N=N)
+    c.m.cyl((.32,0,.035),(.43,0,.015),.020,'harbor_bill',r1=.006,n=6);T_=np.array([(-.26,.03),(-.50,.15),(-.54,.0),(-.50,-.15),(-.26,-.03)]);c.m.extrude(T_,.014,'harbor_gull',M=trans(0,0,-.004))
+    t=np.linspace(0,1,13);y=.04+t*.74;wr=.42;z=.04+np.where(t<wr,t/wr*(.10+.20*ph),(.10+.20*ph)+(t-wr)/(1-wr)*(-.10+.22*ph));x=.06+np.where(t<wr,.13*t/wr,.13-.34*((t-wr)/(1-wr))**1.3);w=np.where(t<wr,.24-.03*t/wr,.21*(1-((t-wr)/(1-wr))**1.7*.92))
     for s in(-1,1):
-        for sd in(1,-1): P=np.stack([np.stack([x+w*.45-w*q,s*y,z+sd*.010*np.sin(max(q,.02)*np.pi)**.5],-1) for q in(0,.35,.7,1)],1);emit(c.m,P,'harbor_gullw' if sd>0 else 'harbor_gull',out=(0,0,-20.*sd))
+        for sd in(1,-1):
+            P=np.stack([np.stack([x+w*.45-w*q,s*y,z+sd*.012*np.sin(max(q,.02)*np.pi)**.5],-1) for q in(0,.35,.7,1)],1)
+            for a_,b_,mt in((0,11,'harbor_gullw' if sd>0 else 'harbor_gull'),(10,13,'iron')): emit(c.m,P[a_:b_],mt,out=(0,0,-20.*sd))
     return c
 def lograft():
     """筏: 造船所へ曳く丸太の筏と竿を持つ筏師の小屋"""
@@ -173,10 +196,13 @@ def lograft():
     for l in c.L: l['V'][:,0]-=12.6
     return c
 def weir(seed=77):
-    """定置網: 杭の列と網の垣、浮き"""
-    c=ctx(seed);r=c.rng;m=c.m;P=[(i*2.2,0.) for i in range(13)]+[(26.4+4.2*np.sin(a),4.2-4.2*np.cos(a)) for a in np.linspace(.35,5.9,15)]
-    for x,y in P: h=1.5+r.uniform(-.2,.35);m.cyl((x+r.normal(0,.08),y,-2.5),(x+r.normal(0,.1),y,h),.06,'bark',n=6);m.sphere((x,y,h),(.085,.085,.06),'snow_fine',6,4);m.lathe([(.06,.02),(.16,.07),(.17,.13),(.07,.18)],7,'harbor_rim',M=trans(x,y,0),caps=False)
+    """定置網: 潮で曲がった垣網と、いびつな袋網。太い杭・帆立の浮き・雪の乗った網の縁"""
+    c=ctx(seed);r=c.rng;m=c.m;x=np.cumsum(np.r_[0,r.uniform(1.6,2.9,11)]);y=1.5*np.sin(x*.16+.5)+.5*np.sin(x*.5+1)-1.0;A=np.linspace(.5,5.75,17)+r.normal(0,.05,17);x0,y0=x[-1],y[-1];R_=1+.20*np.cos(A*2+.7)+.12*np.cos(A*3+2.);P=[(a,b) for a,b in zip(x,y)]+[(x0+5.4*R_[i]*np.sin(A[i]),y0+4.3-4.3*R_[i]*np.cos(A[i])) for i in range(17)]
+    n=len(P)
+    for i,(a,b) in enumerate(P):
+        h=1.5+r.uniform(-.35,.75);t_=r.normal(0,.12,2);m.cyl((a-t_[0],b-t_[1],-2.5),(a+t_[0],b+t_[1],h),.10,'bark',n=7);m.sphere((a+t_[0],b+t_[1],h),(.14,.14,.10),'snow_fine',7,5)
+        if r.random()<.6: q=r.normal(0,.35,2);m.lathe([(.10,.0),(.22,.07),(.23,.16),(.09,.24)],8,pick(r,['harbor_hull_red','harbor_hull_cream','harbor_hull_ochre']),M=trans(a+q[0],b+q[1],0),caps=False)
     for a,b in zip(P[:-1],P[1:]):
-        for z in(.95,.70,.45,.20): m.tube(catenary((*a,z),(*b,z),.07,5),.012,'harbor_net',n=3,caps=False)
-        for t in np.linspace(.1,.9,6): x,y=a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t;m.cyl((x,y,.1),(x,y,.90),.010,'harbor_net',n=3,caps=False)
-    m.cyl((26.4,4.2,-2),(26.4,4.2,2.2),.08,'wood_wet',n=7);lantern(c,(26.4,4.2,2.42),.10,60.,'lantern_green');return c
+        for z in(1.0,.75,.5,.25): m.tube(catenary((*a,z),(*b,z),.05+.10*r.random(),5),.024 if z<1 else .045,'harbor_net' if z<1 else 'rope',n=3,caps=False)
+        for t in np.linspace(.08,.92,7): X,Y_=a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t;m.cyl((X,Y_,.1),(X,Y_,.95),.018,'harbor_net',n=3,caps=False)
+    m.cyl((x0,y0+4.2,-2),(x0,y0+4.2,2.2),.09,'wood_wet',n=7);lantern(c,(x0,y0+4.2,2.42),.10,60.,'lantern_green');return c

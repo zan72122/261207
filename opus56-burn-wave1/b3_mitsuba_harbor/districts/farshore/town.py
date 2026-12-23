@@ -8,14 +8,14 @@ def specs():
     S=[];a=lambda n,k,ex=(),**kw:S.append((n,k,kw,ex))
     a('han1','h',('sign','garland'),wall='brick',wall0='ashlar',axis='y',stepped=True,trim='trim_cream',floors=3,w=6.4,d=10,ground='shop',pitch=54)
     a('han2','h',('sign','barrels'),wall='stucco_ochre',axis='y',stepped=True,trim='trim_white',floors=4,w=6.8,d=10.5,ground='shop',pitch=56,roof='rooftile',shutters='trim_blue')
-    a('han3','h',('garland','heap'),wall='stucco_pink',axis='y',stepped=True,trim='trim_white',floors=3,w=5.6,d=10,ground='door',pitch=58,shutters='trim_green')
-    a('han4','h',('crates',),wall='stucco_cream',axis='y',stepped=True,trim='trim_red',floors=4,w=7.4,d=11,ground='shop',pitch=52,shutters='trim_red')
-    a('gab1','h',('balcony','wood'),wall='plank_ochre',axis='y',floors=3,w=6.2,d=9.5,pitch=56,shutters='trim_green')
+    a('han3','h',('garland','heap'),wall='stucco_pink',axis='y',stepped=True,trim='trim_white',floors=3,w=5.6,d=10,ground='door',pitch=58,shutters='trim_green',dormers=2)
+    a('han4','h',('crates',),wall='stucco_cream',axis='y',stepped=True,trim='trim_red',floors=4,w=7.4,d=11,ground='shop',pitch=52,shutters='trim_red',dormers=3)
+    a('gab1','h',('balcony','wood'),wall='plank_ochre',axis='y',floors=3,w=6.2,d=9.5,pitch=56,shutters='trim_green',dormers=2)
     a('gab2','h',('ladder','sled'),wall='plank_red',axis='y',floors=2,w=6.6,d=9,pitch=58)
-    a('gab3','h',('balcony','bench'),wall='plank_white',axis='y',floors=3,w=6.0,d=9,pitch=60,shutters='trim_blue',trim='trim_blue')
-    a('gab4','h',('stair','wood_front'),wall='plank_teal',axis='y',floors=2,w=7.0,d=9.5,pitch=52,roof='shingle')
+    a('gab3','h',('balcony','bench'),wall='plank_white',axis='y',floors=3,w=6.0,d=9,pitch=60,shutters='trim_blue',trim='trim_blue',dormers=2)
+    a('gab4','h',('stair','wood_front'),wall='plank_teal',axis='y',floors=2,w=7.0,d=9.5,pitch=52,roof='shingle',dormers=3)
     a('gab5','h',('sign','heap'),wall='plank_rose',axis='y',floors=3,w=5.4,d=9,pitch=62,ground='shop')
-    a('gab6','h',('leanto','barrels'),wall='plank_blue',axis='y',floors=2,w=6.4,d=8.5,pitch=55)
+    a('gab6','h',('leanto','barrels'),wall='plank_blue',axis='y',floors=2,w=6.4,d=8.5,pitch=55,dormers=2)
     a('flat1','h',('fence','wood'),wall='plank_red',axis='x',floors=2,w=8.6,d=7.6,pitch=48,dormers=2)
     a('flat2','h',('garland','bench'),wall='plank_cream',axis='x',floors=2,w=9.2,d=8,pitch=46,dormers=3,shutters='trim_red')
     a('flat3','h',('porch',),wall='plank_green',axis='x',floors=2,w=8.4,d=8,pitch=50,dormers=1)
@@ -30,26 +30,26 @@ def specs():
     a('row3','l',('wood','barrels'),wall='plank_brown',axis='x',floors=2,w=14,d=7.2,pitch=52,dormers=3,chim=3,roof='shingle')
     a('cot1','s',('fence','wood'),wall='plank_red',axis='x',floors=1,w=6.4,d=6,pitch=52,dormers=1,chim=1)
     a('cot2','s',('nets','barrels'),wall='plank_white',axis='y',floors=1,w=5.4,d=7,pitch=56,chim=1)
-    a('cot3','s',('leanto','sled'),wall='plank_ochre',axis='y',floors=1,w=5.8,d=6.6,pitch=58,chim=1,roof='shingle')
+    a('cot3','s',('leanto','sled'),wall='plank_ochre',axis='y',floors=1,w=5.8,d=6.6,pitch=58,chim=1,roof='shingle',dormers=1)
     a('cot4','s',('nets','wood_front'),wall='vplank_tar',axis='x',floors=1,w=6.8,d=6,pitch=50,dormers=2,chim=1,trim='trim_red')
     a('cot5','s',('fence','heap'),wall='plank_teal',axis='x',floors=1,w=6.0,d=6.4,pitch=60,dormers=1,chim=1)
-    a('cot6','s',('ladder','bench'),wall='rubble',wall0='rubble',axis='y',floors=1,w=6.2,d=7.4,pitch=57,chim=1,roof='shingle')
-    a('ware1','w',('hoist','crates'),wall='vplank_red',axis='y',floors=4,w=9.6,d=14.5,pitch=50,ground='door',blank=.35)
+    a('cot6','s',('ladder','bench'),wall='rubble',wall0='rubble',axis='y',floors=1,w=6.2,d=7.4,pitch=57,chim=1,roof='shingle',dormers=1)
+    a('ware1','w',('hoist','crates'),wall='vplank_red',axis='y',floors=4,w=9.6,d=14.5,pitch=50,ground='door',blank=.35,dormers=2)
     a('ware2','w',('hoist','barrels'),wall='brick',axis='y',floors=4,w=8.6,d=14,pitch=54,ground='door',stepped=True,trim='trim_cream',blank=.25)
-    a('ware3','w',('hoist','crates','ladder'),wall='vplank_ochre',axis='y',floors=3,w=10.4,d=14,pitch=48,blank=.3)
+    a('ware3','w',('hoist','crates','ladder'),wall='vplank_ochre',axis='y',floors=3,w=10.4,d=14,pitch=48,blank=.3,dormers=2)
     a('ware4','w',('hoist','leanto'),wall='vplank_tar',axis='y',floors=3,w=8.8,d=15,pitch=56,blank=.4,roof='shingle',trim='trim_red')
-    a('barn1','b',('ladder','wood'),wall='vplank_red',axis='y',floors=2,w=8.4,d=12,pitch=50,blank=.7,chim=0,trim='trim_white')
+    a('barn1','b',('ladder','wood'),wall='vplank_red',axis='y',floors=2,w=8.4,d=12,pitch=50,blank=.7,chim=0,trim='trim_white',dormers=1)
     a('barn2','b',('leanto',),wall='vplank_grey',axis='x',floors=1,w=11,d=8,pitch=55,blank=.7,chim=0,dormers=0,roof='shingle')
     a('mill','b',('wheel','wood_front'),wall='rubble',wall0='rubble',axis='x',floors=2,w=8.,d=8,pitch=54,dormers=2,chim=1,roof='shingle')
-    a('tall1','h',('garland','heap'),wall='plank_white',axis='y',floors=4,w=5.4,d=9,pitch=62,trim='trim_green')
+    a('tall1','h',('garland','heap'),wall='plank_white',axis='y',floors=4,w=5.4,d=9,pitch=62,trim='trim_green',dormers=1)
     a('tall2','h',('bellcote','sign'),wall='stucco_pink',axis='x',floors=3,w=7.2,d=9,pitch=56,dormers=2,roof='rooftile')
     return S
 def make_house(i,sp):
-    n,k,kw,ex=sp;rng=np.random.default_rng(500+i*17);kw=dict(kw);w=kw['w'];snow=float(rng.choice([.10,.18,.26,.34]));slid=i%4==1
+    n,k,kw,ex=sp;rng=np.random.default_rng(500+i*17);kw=dict(kw);w=kw['w'];snow=float(rng.choice([.10,.18,.26,.34]));slid=i%3==1
     h=G.house(np.random.default_rng(900+i),snow=0,ice_step=.56,ice_len=float(rng.uniform(.35,.8)),lit=.66 if k in 'hgl' else .58 if k=='s' else .38,extra=extras(ex,rng),**kw)
-    cap=S.cap(h['mesh'],depth=snow,res=.135,seed=i,min_z=-1.,exclude=('fir','berry','iron','rope'),cover=.62 if slid else 1.,wind=(.5,-.3));f=MB();f.add(h['mesh']);f.add(cap);return f.build(),lights_filter(h['lights']),h['special'],(w,kw['d'],h['size']['ridge'])
+    cap=S.cap(h['mesh'],depth=snow,res=.135,seed=i,min_z=-1.,exclude=('fir','berry','iron','rope'),wind=(.5,-.3));cap=slide(cap,rng,kw.get('axis','x'),w,kw['d'],snow) if slid else cap;f=MB();f.add(h['mesh']);f.add(cap);return f.build(),lights_filter(h['lights']),h['special'],(w,kw['d'],h['size']['ridge'])
 def protos(cache):
-    src=open(os.path.dirname(os.path.abspath(__file__))+'/props.py').read()+repr(specs());key=hashlib.md5(src.encode()).hexdigest()
+    src=open(os.path.dirname(os.path.abspath(__file__))+'/props.py').read()+repr(specs())+'slide4';key=hashlib.md5(src.encode()).hexdigest()
     if os.path.exists(cache):
         d=pickle.load(open(cache,'rb'))
         if d['key']==key: return d
@@ -111,10 +111,12 @@ def build(o):
         tp=np.clip(np.minimum(s,s[-1]-s)/11.,0,1);tp=tp*tp*(3-2*tp) if di else np.ones(len(s));Z=Z-(1-tp)[:,None]*.75   # 端は雪の斜面へ潜らせる
         V=np.concatenate([Q,Z[...,None]],-1);rm.grid(V[:,:4],'farshore_road');rm.grid(V[:,3:5],'farshore_rut');rm.grid(V[:,4:8],'farshore_road');rm.grid(V[:,7:9],'farshore_rut');rm.grid(V[:,8:],'farshore_road')
         if di:   # 谷側の石垣 + 笠石の雪
-            a=p-n*wd;ha=H(a[:,0],a[:,1]);lo=np.minimum(ha,z)-1.2;z0_=z;z=z*tp+(np.minimum(ha,z)-1.0)*(1-tp)
+            a=p-n*wd;ha=H(a[:,0],a[:,1]);lo=np.minimum(ha,z)-1.2;z0_=z;tq=np.clip(np.minimum(s,s[-1]-s)/26.,0,1);tq=tq*tq*(3-2*tq);z=z*tq+(np.minimum(ha,z)-1.0)*(1-tq)
+            hh=np.clip(z+.44-ha,0,6);qb=np.clip(.50+1.25*nt.fbm(np.stack([s,np.full(len(s),di*9.1)],-1),1/17.,3,seed=41),0,1.05)*(1 if di>1 else .6);hb=hh*qb;ha_=ha+.02   # 石垣に寄せた吹きだまり: 所々で天端まで埋め、黒い直線を途切れさせる
+            V=np.stack([np.concatenate([a-n*(.30+1.35*hb)[:,None],(ha_-.22)[:,None]],1),np.concatenate([a-n*(.24+.55*hb)[:,None],(ha_+.42*hb)[:,None]],1),np.concatenate([a-n*.08,(ha_+1.06*hb-.05)[:,None]],1)],1);rm.grid(V,'snow_fine')
             for i in range(3,len(p)-3,3):   # 石垣の裾の木と茂み: 長い直線を割る
                 if di>=3 and rng.random()<.42: q=a[i]-n[i]*rng.uniform(1.3,2.6);occ.add(circ(q,1.6));o.place(f'fir{rng.integers(5)}' if rng.random()<.7 else f'bare{rng.integers(4)}',trans(*q,float(H(q[:1],q[1:])[0])-.25)@rotz(rng.uniform(0,360))@scale(rng.uniform(.38,.75)))
-            V=np.stack([np.concatenate([a-n*.22,lo[:,None]],1),np.concatenate([a-n*.10,(z+.42)[:,None]],1),np.concatenate([a+n*.28,(z+.42)[:,None]],1),np.concatenate([a+n*.28,(z-.2)[:,None]],1)],1);rm.grid(V,'rubble',smooth=False)
+            V=np.stack([np.concatenate([a-n*.22,lo[:,None]],1),np.concatenate([a-n*.10,(z+.42)[:,None]],1),np.concatenate([a+n*.28,(z+.42)[:,None]],1),np.concatenate([a+n*.28,(z-.2)[:,None]],1)],1);rm.grid(V,'farshore_terrace',smooth=False)
             V=np.stack([np.concatenate([a-n*.16,(z+.41)[:,None]],1),np.concatenate([a-n*.10,(z+.54+.04*N)[:,None]],1),np.concatenate([a+n*.1,(z+.60+.05*N)[:,None]],1),np.concatenate([a+n*.27,(z+.53)[:,None]],1),np.concatenate([a+n*.33,(z+.41)[:,None]],1)],1);rm.grid(V,'snow_fine');z=z0_
             k=(p[:,1]<950);ii=np.flatnonzero(k)
             if len(ii)>4: L=np.concatenate([(p+n*(wd+1.2))[ii],(p-n*(wd-.2))[ii][::-1]]);o.cut(L,-.9)

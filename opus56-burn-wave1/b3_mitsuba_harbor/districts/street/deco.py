@@ -46,8 +46,8 @@ def shutters2(m,M,w,h,sw,mat,rng):
         for e in(-1,1): m.box((e*(sw/2-.035),0,0),(.07,.042,H),mat,M=A,bevel=.004)
         for z in(-H/2+.045,0,H/2-.045): m.box((0,0,z),(sw-.13,.040,.085),mat,M=A)
         for k in(0,1):
-            z0,z1=((-H/2+.09,-.045),(.045,H/2-.09))[k];pt=.062 if LOD>.5 else .12;n=max(3,int((z1-z0)/pt))
-            for i in range(n): m.box((0,0,0),(sw-.135,.010,pt),mat,M=A@trans(0,0,z0+(z1-z0)*(i+.5)/n)@rotx(-38),skip='-x+x')
+            z0,z1=((-H/2+.09,-.045),(.045,H/2-.09))[k];pt=.040 if LOD>.5 else .085;n=max(3,int((z1-z0)/pt))
+            for i in range(n): m.box((0,.002,0),(sw-.135,.007,pt*1.16),mat,M=A@trans(0,0,z0+(z1-z0)*(i+.5)/n)@rotx(-32),skip='-x+x')
         for z in(-H*.36,H*.36): m.box((-sx*(sw/2-.05),-.026,z),(.14,.010,.028),'iron',M=A)
 def bracket2(m,M,emblem,L,old):
     """吊り看板。本・杯は絵柄を彫った板、ほかは従来の輪"""
@@ -60,6 +60,34 @@ def bracket2(m,M,emblem,L,old):
         elif emblem=='cup':
             m.poly(xf(np.array([(-.13,-.004,.06),(-.085,-.004,-.13),(.085,-.004,-.13),(.13,-.004,.06)]),C),g);m.tube(xf(np.array([(.115+.055*np.cos(t),-.006,-.02+.055*np.sin(t)) for t in np.linspace(-1.9,1.7,9)]),C),.011,g,n=6);m.box((0,-.006,-.155),(.24,.010,.022),g,M=C)
             for x in(-.05,.0,.05): m.tube(xf(np.array([(x+.012*np.sin(t*4),-.006,.09+.11*t) for t in np.linspace(0,1,7)]),C),.006,'cloth_cream',n=5)
+def wreath2(m,A,R=.17,n=640,seed=1,k=1.):
+    """密な針葉の輪飾り(手前左の街灯と同じ作り)。A の原点が輪の中心、-Y が表。赤い実・蝶結び・上の雪つき"""
+    rng=np.random.default_rng(seed);F0=lambda q:xf(np.asarray(q,float).reshape(-1,3),A).reshape(np.shape(q));t=np.linspace(0,2*PI,25)[:-1];m.tube(F0(np.stack([R*np.cos(t),0*t,R*np.sin(t)],-1)),.030*k,'fir',n=7,closed=True)
+    a=rng.uniform(0,2*PI,n);b=rng.uniform(0,2*PI,n);c0=np.stack([R*np.cos(a),0*a,R*np.sin(a)],-1);nn=np.stack([np.cos(b)*np.cos(a),np.sin(b),np.cos(b)*np.sin(a)],-1);tg=np.stack([-np.sin(a),0*a,np.cos(a)],-1);d=nrm(nn*.75+tg*.8+rng.normal(0,.18,(n,3)))*rng.uniform(.040,.062,(n,1))*k;q=c0+nn*.022*k;e=nrm(np.cross(d,nn+rng.normal(0,.3,(n,3))))*.0030*k
+    m.raw(F0(np.stack([q-e,q+e,q+d],1).reshape(-1,3)),np.concatenate([np.arange(3*n).reshape(-1,3),np.arange(3*n).reshape(-1,3)[:,[0,2,1]]]),'fir',smooth=False)
+    for a in np.linspace(.2,6.48,9)[:-1]: [m.sphere((R*np.cos(a)+dx,-.042*k,R*np.sin(a)+dz),.0125*k,'berry',8,6,M=A) for dx,dz in((0,0),(.022,.010),(.004,.024))]
+    for s in(-1,1): m.sphere((s*.050*k,-.048*k,-R+.004),(.046*k,.017*k,.028*k),'cloth_red',10,6,M=A);m.box((0,0,-.080*k),(.030*k,.006,.16*k),'cloth_red',M=A@trans(s*.025*k,-.046*k,-R)@roty(-s*12))
+    m.sphere((0,-.054*k,-R+.003),.019*k,'cloth_red',9,6,M=A)
+    for a in np.linspace(.18*PI,.82*PI,9): m.sphere(((R+.024*k)*np.cos(a),0,(R+.024*k)*np.sin(a)),(.030*k,.030*k,.017*k),'snow_fine',9,5,M=A)
+def flame(B,L,s=1.,spd='gas',g=0):
+    """灯りの芯: 縦長の炎。中ほどだけ明るく、根元と先は暗い暖色"""
+    f=lambda q,P:q.lathe([(r*s,z*s) for r,z in P],12,'x',M=B,caps=False);a,b=MB(1),MB(1);f(a,[(.004,-.075),(.022,-.062),(.033,-.038)]);f(a,[(.026,.036),(.014,.066),(.003,.100)]);f(b,[(.033,-.038),(.038,-.012),(.034,.016),(.026,.036)]);return [LM(a,spd='oil',L=L*.13,group=g),LM(b,spd=spd,L=L,group=g)]
+def halo(B,z,r0,r1,L,spd='gas',g=0):
+    """傘の裏の反射板が下へ返す光(下向きの輪。目の高さの画角からは直接見えない)"""
+    a=np.linspace(0,2*PI,13);q=MB(1);V=np.stack([np.stack([r*np.cos(a),r*np.sin(a),0*a+z],-1) for r in(r0,r1)],1);q.grid(V,'x',M=B);b=q.build();n=np.cross(b['V'][b['F'][0,1]]-b['V'][b['F'][0,0]],b['V'][b['F'][0,2]]-b['V'][b['F'][0,0]])
+    if n[2]>0: b['F']=b['F'][:,::-1].copy();b['N']=-b['N']
+    return LM(b,spd=spd,L=L,group=g)
+def walllamp(c,M,L=300.,arm=.32):
+    """壁付け灯。硝子板を光らせず、籠の中の炎と傘裏の反射板で照らす"""
+    m=c.m;m.tube(xf(np.array([(0,0,-.12),(0,-arm*.6,-.02),(0,-arm,.10)]),M),.014,'iron',n=6);b=M@trans(0,-arm,-.14);m.lathe([(0,-.055),(.010,-.045),(.012,-.03),(.035,0),(.05,.02),(.05,.04),(.0,.04)],6,'iron',M=b);m.lathe([(.112,.245),(.112,.258),(.05,.31),(.030,.325),(.030,.345),(.010,.36),(0,.385)],6,'iron',M=b);m.lathe([(0,.290),(.045,.285),(.100,.252)],6,'cloth_cream',M=b,caps=False)
+    for k in range(6): a=k*PI/3;b2=a+PI/3;m.cyl(xf(np.array([.05*np.cos(a),.05*np.sin(a),.03]),b),xf(np.array([.090*np.cos(a),.090*np.sin(a),.25]),b),.0055,'iron',n=5);m.cyl(xf(np.array([.068*np.cos(a),.068*np.sin(a),.13]),b),xf(np.array([.068*np.cos(b2),.068*np.sin(b2),.13]),b),.0035,'iron',n=4)
+    m.lathe([(.020,.04),(.022,.055),(.010,.065),(.010,.085)],10,'brass',M=b,caps=False);c.g+=1;c.L+=flame(b@trans(0,0,.140),L*3.0,.78,g=c.g)+[halo(b,.249,.030,.085,L*1.35,g=c.g)]
+def star3(B,q0,q1,th,L,LMg=0):
+    """面に折れのある立体の星: 稜線の片側ずつ明るさを変え、縁に金の枠"""
+    A_=np.linspace(0,2*PI,11)[:-1]+PI/2;q=np.where(np.arange(10)%2==0,q0,q1);R_=np.stack([q*np.cos(A_),0*q,q*np.sin(A_)],-1);out=[];ms=[MB(1),MB(1)]
+    for i in range(10): ms[i%2].raw(xf(np.array([[0,-th,0],R_[i],R_[(i+1)%10]]),B),[[0,1,2]],'x',smooth=False)
+    for k,mm in enumerate(ms): b=mm.build();out.append(LM(b,spd=('gas','oil')[k],L=L*(1.,.34)[k],group=LMg))
+    return out,R_
 # ------------------------------------------------ パンと売り子
 LOD=1.
 class _Q:
@@ -91,18 +119,28 @@ def basket(m,A,r,h,rng,kind=None):
     n=20;z=np.linspace(0,h,6);a=np.linspace(0,2*PI,n+1);R=r*(.78+.24*z/h);V=np.stack([np.stack([R*(1+.035*np.where((np.arange(n+1)[i]+np.arange(6))%2,1,-1))*np.cos(a[i]),R*(1+.035*np.where((i+np.arange(6))%2,1,-1))*np.sin(a[i]),z],-1) for i in range(n+1)]);V[-1]=V[0];m.grid(V,'hay',M=A,smooth=False);m.tube(xf(np.stack([r*1.03*np.cos(a[:-1]),r*1.03*np.sin(a[:-1]),0*a[:-1]+h],-1),A),.012,'rope',n=6,closed=True);m.lathe([(0,h*.72),(r*.98,h*.70)],14,'cloth_cream',M=A,caps=False);m.lathe([(r*.98,h*.70),(0,h*.72)],14,'cloth_cream',M=A,caps=False)
     k=int(rng.integers(3)) if kind is None else kind
     if k==0:
-        for i in range(7): b=rng.uniform(0,2*PI);B=A@trans(r*.35*np.cos(b),r*.35*np.sin(b),h*.45)@rotz(rng.uniform(0,360))@roty(-rng.uniform(58,80));m.sphere((r*1.1,0,0),(r*1.5,r*.20,r*.18),'street_bread' if i%2 else 'street_crust',14,8,M=B)
+        for i in range(7): b=rng.uniform(0,2*PI);B=A@trans(r*.35*np.cos(b),r*.35*np.sin(b),h*.45)@rotz(rng.uniform(0,360))@roty(-rng.uniform(58,80));m.tube(xf(np.array([(r*(-.2+.52*u),0,r*.05*np.sin(u)) for u in range(6)]),B),r*np.array([.13,.195,.205,.205,.19,.12]),'street_bread' if i%2 else 'street_crust',n=8);[m.sphere((r*(.75+.42*u),-r*.02,r*.150),(r*.15,r*.045,r*.060),'street_crumb',7,4,M=B@rotx(20)@rotz(24)) for u in range(4)]
     else:
         for i in range(12): b=i*2.4;q=r*.68*np.sqrt((i%7)/7);m.sphere((q*np.cos(b),q*np.sin(b),h*.86+(.0 if i<7 else r*.42)),(r*.33,r*.31,r*.25),'street_bread' if i%3 else 'street_crust',11,7,M=A)
 def seller(m,A,h=1.62):
-    """売り子: 青い服と白い前掛け、頭巾、丸いパンの籠を抱える。-Y を向く"""
-    B=A@scale(h/1.62);m.lathe([(.27,0),(.25,.30),(.19,.80),(.135,1.00),(.150,1.12),(.175,1.27),(.155,1.36),(.06,1.42),(.045,1.46)],20,'cloth_blue',M=B@scale(1.08,.92,1),caps=False)
-    a=np.linspace(-1.15,1.15,9)-PI/2;z=np.array([.12,.45,.80,1.00,1.13,1.24]);R=np.array([.268,.238,.198,.143,.158,.172]);V=np.stack([np.stack([R*1.10*np.cos(q)*(1 if True else 1),R*.96*np.sin(q),z],-1) for q in a]);m.grid(V,'cloth_cream',M=B)
-    for s in(-1,1): m.tube(xf(np.array([(s*.165,0,1.30),(s*.235,-.05,1.12),(s*.20,-.20,1.02),(s*.12,-.30,1.05)]),B),[.058,.052,.044,.036],'cloth_blue',n=10);m.sphere((s*.105,-.315,1.055),(.032,.042,.03),'street_skin',10,7,M=B)
-    m.cyl(xf(np.array([0,0,1.42]),B),xf(np.array([0,-.005,1.50]),B),.042,'street_skin',n=12);m.sphere((0,-.012,1.565),(.078,.088,.104),'street_skin',22,16,M=B);m.sphere((0,.022,1.600),(.090,.094,.098),'wood_mid',18,12,M=B);m.sphere((0,.10,1.56),.048,'wood_mid',12,8,M=B)
-    m.sphere((0,.020,1.628),(.098,.098,.085),'cloth_cream',18,9,M=B);m.lathe([(.094,1.602),(.104,1.606),(.104,1.622),(.094,1.628)],20,'cloth_cream',M=B@trans(0,.012,0),caps=False)
-    for s in(-1,1): m.sphere((s*.029,-.092,1.578),(.0105,.006,.0075),'trim_dark',9,6,M=B);m.box((s*.030,-.093,1.597),(.026,.006,.004),'wood_mid',M=B@roty(0));m.sphere((s*.045,-.078,1.548),(.016,.010,.012),'street_blush',9,6,M=B)
-    m.sphere((0,-.102,1.558),(.0085,.012,.013),'street_skin',9,6,M=B);m.sphere((0,-.095,1.529),(.019,.006,.0055),'street_blush',10,6,M=B);basket(m,B@trans(0,-.36,.99),.155,.11,np.random.default_rng(3),1)
+    """売り子: 胴・肩・袖を1枚の滑らかな形で作り、籠を両腕で抱える。-Y を向く。腰から下は帳場に隠れる"""
+    from core import sdf as Q
+    B=A@scale(h/1.62);X=lambda P:np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1)
+    def body(P):
+        q=X(P);f=Q.ellipsoid(P,(0,.005,1.17),(.142,.098,.175));f=Q.smin(f,Q.ellipsoid(P,(0,-.030,1.215),(.118,.082,.075)),.05);f=Q.smin(f,Q.capsule(P,(0,.005,1.03),(0,.02,.84),.112,.185),.07);f=Q.smin(f,Q.capsule(q,(0,.008,1.362),(.096,.008,1.322),.046,.050),.05)   # なで肩
+        f=Q.smin(f,Q.capsule(q,(.108,.005,1.308),(.170,-.030,1.105),.050,.043),.045);f=Q.smin(f,Q.capsule(q,(.170,-.030,1.105),(.118,-.235,1.050),.043,.034),.028);return Q.smax(f,-(P[...,2]-.80),.01)-.003*np.sin(P[...,2]*38+q[...,0]*22)*np.clip(q[...,0]/.12-.6,0,1)
+    V,F,N=Q.mesh(body,(-.27,-.33,.78),(.27,.24,1.46),.020);m.raw(xf(V,B),F,'cloth_blue',N=N@B[:3,:3].T/(h/1.62))
+    apr=lambda P:Q.smax(body(P)-.010,Q.box(P,(0,-.16,1.02),(.102,.17,.235),.02),.012);V,F,N=Q.mesh(apr,(-.15,-.30,.78),(.15,.02,1.27),.020);k=V[F].mean(1);F=F[(k[:,1]<-.02)];m.raw(xf(V,B),F,'cloth_cream',N=N@B[:3,:3].T/(h/1.62))
+    for s in(-1,1): m.lathe([(.040,-.012),(.043,0),(.040,.014)],12,'cloth_cream',M=B@trans(s*.122,-.224,1.052)@rot(nrm(np.array([-s*.30,-.95,-.25])),0)@rotz(s*17)@rotx(82),caps=False);m.tube(xf(spline(np.array([(s*.112,-.255,1.045),(s*.085,-.300,1.030),(s*.052,-.335,1.020)]),7),B),np.array([.024,.026,.027,.026,.023,.019,.013]),'street_skin',n=9)   # 袖口と、籠の下へ添えた手
+    B0=B;B=B@trans(0,0,-.058)@trans(0,0,1.40)@scale(1.07)@trans(0,0,-1.40);h=h*1.07
+    head=lambda P:Q.smin(Q.smin(Q.smin(Q.ellipsoid(P,(0,.005,1.592),(.076,.088,.092)),Q.ellipsoid(P,(0,-.022,1.545),(.054,.060,.058)),.04),Q.smin(Q.ellipsoid(P,(0,-.094,1.562),(.0095,.016,.012)),Q.capsule(P,(0,-.078,1.592),(0,-.092,1.566),.007,.008),.01),.012),Q.smin(Q.capsule(P,(0,.012,1.42),(0,.004,1.52),.044,.038),Q.capsule(X(P),(.024,-.074,1.552),(.034,-.066,1.550),.016,.014),.02),.028)+Q.bump(X(P),(.030,-.088,1.590),(.018,.02,.012),.006)+Q.bump(P,(0,-.088,1.5335),(.020,.02,.0045),.0035)
+    V,F,N=Q.mesh(head,(-.095,-.125,1.40),(.095,.11,1.70),.0085);m.raw(xf(V,B),F,'street_skin',N=N@B[:3,:3].T/(h/1.62))
+    for s in(-1,1): m.sphere((s*.030,-.0755,1.5885),(.0120,.0075,.0068),'cloth_cream',10,7,M=B);m.sphere((s*.0295,-.0815,1.5880),(.0058,.0030,.0062),'wood_dark',9,6,M=B);m.tube(xf(np.array([(s*.0175,-.0815,1.5925),(s*.030,-.0850,1.5965),(s*.0425,-.0770,1.5915)]),B),[.0012,.0022,.0012],'wood_dark',n=5);m.tube(xf(np.array([(s*.0165,-.0855,1.6090),(s*.031,-.0865,1.6125),(s*.0455,-.0760,1.6080)]),B),[.0016,.0026,.0012],'wood_mid',n=5)
+    m.tube(xf(np.array([(-.0185,-.0790,1.5350),(-.008,-.0855,1.5325),(0,-.0865,1.5332),(.008,-.0855,1.5325),(.0185,-.0790,1.5350)]),B),[.0014,.0034,.0036,.0034,.0014],'street_blush',n=6)
+    hair=lambda P:Q.smax(Q.smin(Q.ellipsoid(P,(0,.022,1.606),(.090,.094,.096)),Q.ellipsoid(P,(0,.105,1.575),(.042,.036,.044)),.02),-Q.ellipsoid(P,(0,-.105,1.565),(.070,.088,.070)),.012)+.0022*np.sin(P[...,0]*150+P[...,2]*40);V,F,N=Q.mesh(hair,(-.11,-.09,1.49),(.11,.155,1.72),.013);m.raw(xf(V,B),F,'wood_mid',N=N@B[:3,:3].T/(h/1.62))
+    cap_=lambda P:Q.smax(Q.ellipsoid(P,(0,.026,1.640),(.100,.103,.078)),-(P[...,2]-1.632+.10*(P[...,1]-.03)),.008)+.0025*np.sin(np.arctan2(P[...,1]-.026,P[...,0])*14);V,F,N=Q.mesh(cap_,(-.12,-.10,1.60),(.12,.15,1.74),.013);m.raw(xf(V,B),F,'cloth_cream',N=N@B[:3,:3].T/(h/1.62));a=np.linspace(0,2*PI,25)[:-1];m.tube(xf(np.stack([.099*np.cos(a),.026+.102*np.sin(a),1.634-.10*(.102*np.sin(a)-.004)],-1),B),.0075,'cloth_cream',n=6,closed=True)
+    B=B0
+    basket(m,B@trans(0,-.345,1.022),.150,.10,np.random.default_rng(3),1)
 # ------------------------------------------------ 窓明かりの束ね
 def bake(L,rng,split=True,off=.30,scale_=1.):
     """窓明かり(L<40)を家ごとに焼き込む: 窓ごとに消灯か点灯を決め、上は明るく下は暗い2段に割り、正面/それ以外×3段の輝度の網目へ束ねる。値は中央値4前後"""

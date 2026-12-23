@@ -22,7 +22,8 @@ def rock_h(X,Y):
     H_=pad(H_,-13.2,3.6,6.8,5.0,HZ);H_=pad(H_,9.2,4.6,3.0,2.6,5.0,1.4);H_=pad(H_,19.3,-3.6,3.0,3.6,1.75,1.2);return H_
 def island():
     r=.25;x=np.arange(-45,46,r);y=np.arange(-20,20,r);X,Y=np.meshgrid(x,y);Z=rock_h(X,Y);P=np.stack([X,Y],-1)
-    d=nt.edt(Z<.15)*r;ice=(.62+.42*nt.fbm(P,1/3.,4,seed=81)-.42*d)+.05*nt.fbm(P,1/.6,3,seed=82);ice=np.where(d>0,ice,.50+.42*nt.fbm(P,1/3.,4,seed=81)-.0)
+    d=nt.edt(Z<.15)*r;lee=.5+.5*np.cos(np.arctan2(Y/20,X/45)-2.5);wd_=np.clip(.10+4.6*lee**2*(.55+1.3*nt.fbm(P,1/9.,3,seed=86))+.9*nt.fbm(P,1/5.,3,seed=87),.06,6.);ice=np.where(wd_>.35,.40+.30*nt.fbm(P,1/3.,4,seed=81)-.40*d/wd_,-1.)+.05*nt.fbm(P,1/.6,3,seed=82)   # 岸の氷: 風下に広く、風上はほぼ無し(監査E2-140)
+    ice=np.where(d>0,ice,np.where(wd_>.35,.32+.30*nt.fbm(P,1/3.,4,seed=81),-1.))
     isice=(ice>Z)&(ice>.02);Zt=np.where(isice,np.maximum(ice,Z),Z);Zt=np.where((Zt<.02),np.minimum(Zt,-.25),Zt)
     ny,nx=Z.shape;V=np.stack([X,Y,Zt],-1);dx=nt.fbm(np.stack([X,Y,Zt*2],-1),1/1.6,3,seed=83);dy=nt.fbm(np.stack([X,Y,Zt*2],-1),1/1.6,3,seed=84);a=ss(.6,1.6,Zt)*.22;V[...,0]+=dx*a;V[...,1]+=dy*a
     I=np.arange(nx*ny).reshape(ny,nx);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1);z4=np.maximum.reduce([Zt[:-1,:-1],Zt[:-1,1:],Zt[1:,1:],Zt[1:,:-1]]);k=z4>-.24;q=q[k];ic=isice[:-1,:-1][k];zc=z4[k]+.5*nt.fbm(np.stack([X,Y],-1),1/2.,3,seed=85)[:-1,:-1][k]
@@ -158,10 +159,11 @@ def grounds(o):
     m.box(tip-[0,0,3.8],(.95,.8,.75),'wood_light',M=A,bevel=.02);[m.box(tip-[0,0,3.8]+[x,0,0],(.06,.84,.79),'rope',M=A) for x in(-.25,.25)];m.tube([xf(tip-[.45,0,3.42],A),xf(tip-[0,0,3.0],A),xf(tip-[-.45,0,3.42],A)],.018,'rope',n=4);S.icicles(rng,xf(np.array([.6,0,1.6]),A),xf(tip-[.2,0,.15],A),lmax=.5,mb=ice)
     for i in range(7): crate(m,trans(10.2+.85*(i%4)+.4*(i//4),-9.4-.15*(i%2),1.95+.56*(i//4))@rotz(rng.normal(0,7)),s=.72)
     for i in range(5): barrel(m,trans(12.8+.7*i,-8.9-.3*(i%2),1.95))
-    # 樅の木を積んだ舟(小さな物語)
-    B=trans(12.2,-16.2,-.08)@rotz(-72);boat(m,B,L=6.2,mat='hull_green',oars=False);fir=TR.conifer(np.random.default_rng(8),3.8,1,snow=.05,slim=.24);m.add(fir,B@trans(.05,-1.9,.75)@rotx(-83));m.tube([xf(np.array([-.5,-.6,.8]),B),xf(np.array([0,-.5,1.35]),B),xf(np.array([.5,-.6,.8]),B)],.03,'rope',n=5)
-    m.add(folk(np.random.default_rng(21),'carry',1.7,coat='cloth_red'),B@trans(0,2.0,.35)@rotz(180));m.add(folk(np.random.default_rng(22),'stand',1.72),B@trans(0,-2.6,.35)@rotz(150));m.cyl(xf(np.array([.3,2.6,.7]),B),xf(np.array([.3,2.6,1.7]),B),.03,'wood_dark',n=5);li=MB();li.lathe([(.07,0),(.10,.26)],6,'x',M=B@trans(.3,2.6,1.72),smooth=False);L.append(LM(li,spd='oil',L=420,group=201));m.lathe([(.13,.27),(.02,.42)],6,'iron',M=B@trans(.3,2.6,1.72))
-    m.tube(catenary(xf(np.array([0,2.9,.75]),B),(12.1,-13.0,2.3),.35,12),.022,'rope',n=5)
+    # 樅の木を積んだ舟(小さな物語)。俯瞰で樅と分かるよう、灯りの橙から離した暗い水面に、赤い舟と大きめの樅(監査E3-41)
+    B=trans(14.6,-19.4,-.08)@rotz(-62);boat(m,B,L=8.4,mat='cloth_red',oars=False);rv=hull_grid(8.4,8.4*.36,8.4*.15,8.4*.05)[:,-1];rv=np.concatenate([rv,rv[::-1]*[-1,1,1]])*[.93,.95,0]+[0,0,.98];m.poly(xf(rv,B),'snow_fine');fir=TR.conifer(np.random.default_rng(8),5.5,1,snow=0.,slim=.23);m.add(fir,B@trans(.0,-2.75,1.45)@rotx(-88))   # 舟底の雪の上に寝かせ、樅の三角の輪郭を見せる
+    m.tube([xf(np.array([-.5,-.6,.8]),B),xf(np.array([0,-.5,1.35]),B),xf(np.array([.5,-.6,.8]),B)],.03,'rope',n=5)
+    m.add(folk(np.random.default_rng(21),'carry',1.7,coat='cloth_red'),B@trans(-.1,3.15,.8)@rotz(180));m.add(folk(np.random.default_rng(22),'stand',1.72),B@trans(0,-3.45,.8)@rotz(170));m.cyl(xf(np.array([.3,2.6,.7]),B),xf(np.array([.3,2.6,1.7]),B),.03,'wood_dark',n=5);li=MB();li.lathe([(.07,0),(.10,.26)],6,'x',M=B@trans(.3,2.6,1.72),smooth=False);L.append(LM(li,spd='oil',L=140,group=201));m.lathe([(.13,.27),(.02,.42)],6,'iron',M=B@trans(.3,2.6,1.72))
+    m.tube(catenary(xf(np.array([0,4.0,.95]),B),(12.1,-13.0,2.3),.9,12),.022,'rope',n=5)
     m.add(folk(np.random.default_rng(23),'stand',1.62,coat='curtain_red'),trans(12.6,-11.8,1.95)@rotz(15));m.add(folk(np.random.default_rng(24),'child',1.1),trans(13.4,-11.9,1.95)@rotz(-10));m.add(folk(np.random.default_rng(25),'walk',1.7),trans(-9.2,-2.7,6.42)@rotz(95))
     # 引き上げた舟と滑り
     for s in(-.5,.5): m.box((0,0,0),(.16,7.5,.16),'timber_tar',M=trans(20.6+s,-9.0,.95)@rotz(-10)@rotx(14))
@@ -180,7 +182,7 @@ def grounds(o):
     Bz=trans(4.6,-6.6,zr1(4.6,-6.6)-.1);[m.box((s*.6,0,1.2),(.14,.14,2.6),'wood_dark',M=Bz) for s in(-1,1)];[G.slab(m,xf(np.array([(-.95,-.6,2.45),(.95,-.6,2.45),(.95,0,2.95),(-.95,0,2.95)] if s<0 else [(.95,.6,2.45),(-.95,.6,2.45),(-.95,0,2.95),(.95,0,2.95)]),Bz),.07,'shingle','wood_dark') for s in(-1,1)];m.lathe([(.36,1.55),(.33,1.62),(.24,1.85),(.20,2.1),(.05,2.2)],14,'brass',M=Bz)
     # 街灯
     for x,y in((10.2,-8.7),(19.6,-9.1),(4.4,-4.4),(-5.4,-4.2),(-10.5,-3.4),(-18.8,-2.0),(6.8,3.0),(16.6,-6.9)):
-        lm,ll=lamp_post(2.9,L=430,r=.10,base=1.2);z_=max(zr1(x,y),1.95 if y<-8 else -1);A=trans(x,y,z_-.03);m.add(lm,A);L+=[dict(l,V=xf(l['V'],A),group=300+int(x*10)) for l in ll]
+        lm,ll=lamp_post(2.9,L=430 if y>-8 else 230,r=.10,base=1.2);z_=max(zr1(x,y),1.95 if y<-8 else -1);A=trans(x,y,z_-.03);m.add(lm,A);L+=[dict(l,V=xf(l['V'],A),group=300+int(x*10)) for l in ll]
     for x,y in((-24.5,-3.5),(-26.6,-1.2),(2.6,-12.4),(4.2,-13.3),(27.2,5.4),(-35.,-6.6),(-19.4,-9.),(33.9,-5.8)): gull(m,trans(x,y,zr1(x,y)+.12)@rotz(rng.uniform(0,360)))
     for i in range(7): gull(m,trans(rng.uniform(-30,32),rng.uniform(-14,8),rng.uniform(9,30))@rotz(rng.uniform(-90,90))@rotx(rng.uniform(-15,15))@roty(rng.uniform(-25,25)),fly=True)
     f=snowed(m,.13,.12,seed=9,exclude=('rope','iron','cloth_red','cloth_cream','cloth_blue','curtain_red','farshore_flag','sailcloth','slate','gold_paint','brass','fir','wood_wet','snow_packed'));o.proto('grounds',f,L,{'icicle':ice.build()});o.place('grounds',ML,seed=4)
@@ -260,13 +262,13 @@ def floes(o):
     """島の風下に寄せた流氷。不規則多角形の厚い板+雪"""
     rng=np.random.default_rng(77);
     for i in range(8):
-        k=int(rng.integers(6,10));a=np.sort(rng.uniform(0,2*np.pi,k)+np.linspace(0,.01,k));a=np.linspace(0,2*np.pi,k,endpoint=False)+rng.uniform(-.25,.25,k);r=rng.uniform(.7,1.15,k);q=np.stack([r*np.cos(a)*1.25,r*np.sin(a)],-1);m=MB(i);m.extrude(q,.42,'farshore_ice',M=trans(0,0,-.24));o.proto(f'floe{i}',snowed(m,.13,.07,seed=i,min_nz=.8))
-    P=SC.poisson(rng,-62,75,-42,52,2.3,mask=lambda q:np.clip(nt.fbm(q,1/17.,3,seed=15)*1.9-.12+.35*np.exp(-(np.hypot(q[:,0]/46,(q[:,1])/22)-1)**2*9),0,1))
+        o.proto(f'floe{i}',floe(i+20))
+    P=SC.poisson(rng,-62,75,-42,52,2.3,mask=lambda q:np.clip(nt.fbm(q,1/17.,3,seed=15)*1.9-.12+(.55*np.clip(.35+.95*np.cos(np.arctan2(q[:,1]/22,q[:,0]/46)-2.5)+.8*nt.fbm(q,1/14.,2,seed=16),0,1.2))*np.exp(-(np.hypot(q[:,0]/46,(q[:,1])/22)-1.02)**2*7),0,1))
     bw=w2l(BW);n=0
     for x,y in P:
         if abs(x)<45 and abs(y)<20 and zr1(x,y)>-1.6: continue
-        if min(np.hypot(*(bw-[x,y]).T).min(),9)<7 or (6<x<24 and -20<y<-9): continue
-        s=rng.uniform(.5,1.9);o.place(f'floe{rng.integers(8)}',ML@trans(x,y,rng.uniform(-.06,.04))@rotz(rng.uniform(0,360))@scale(s,s,rng.uniform(.7,1.3))@rotx(rng.normal(0,1.5)));n+=1
+        if min(np.hypot(*(bw-[x,y]).T).min(),9)<7 or (4<x<27 and -27<y<-9): continue
+        s=float(np.clip(rng.lognormal(0.,.5),.35,2.6));put_floe(o,rng,'floe',8,ML@trans(x,y,rng.uniform(-.05,.03)),s,2.5);n+=1
     print('流氷',n)
 def root(o):
     """防波堤の根元: 岸へ取り付く斜路・袖の石積み・踏み跡・街灯。堤の天端 z=3.0 から岸の雪面へ下る"""
@@ -278,7 +280,7 @@ def root(o):
     zr=lambda q:np.where(q[:,1]>133.6,np.interp(-q[:,1],-P_[:,1],z)+.0,H(q[:,0],q[:,1]))   # 斜路から岸の道(town)まで轍つきの踏み跡、浜(harbor)への枝道
     m.box((0,0,3.02),(5.2,1.0,.24),'snow_packed',M=trans(p0[0]-t[0]*.1,p0[1]-t[1]*.1,0)@rotz(np.degrees(np.arctan2(n[1],n[0]))),bevel=.05)
     trail(m,spline(np.array([(-251.55,144.),(-251.2,137.),(-251.4,130.),(-251.9,124.),(-250.5,118.4)]),40),zr,w=1.15,seed=2,ruts=True,fade=1.2);trail(m,spline(np.array([(-251.2,134.),(-249.6,132.4),(-247.4,133.),(-245.6,135.2)]),20),zr,w=.5,seed=3)
-    rk=rocks(6,res=.21);rg=np.random.default_rng(92)
+    rk=rocks(6,res=.32);rg=np.random.default_rng(92)
     for e in(-1,1):   # 袖から自然の岸へ移る捨石
         for i in range(17): q=p0+n*e*rg.uniform(2.9,8.5)+t*rg.uniform(-5.,1.5);d=float(T.coast_dist(*q));q=q+(0 if d<3 else -t*(d-1.));m.add(rk[i%6][1] if i%2 else dict(rk[i%6][0],mats=['farshore_wetrock']),trans(q[0],q[1],max(h1(*q),-.6)+.05)@rotz(rg.uniform(0,360))@rotx(rg.uniform(-14,14))@scale(rg.uniform(.6,1.25)))
     lm,ll=lamp_post(3.4,L=430);b=lm.build()

@@ -9,7 +9,7 @@ from boats import ctx,finish
 import layout as Y
 def build(o):
     rng=np.random.default_rng(91);Q=2.24
-    for i,(p,h) in enumerate([('stand',1.68),('stand',1.62),('stand',1.75),('walk',1.70),('walk',1.60),('walk',1.76),('carry',1.68),('carry',1.72),('child',1.1),('child',.98),('row',1.68)]): o.proto(f'folk{i}',FK.folk(np.random.default_rng(500+i),p,h))
+    for i,(p,h) in enumerate([('stand',1.68),('stand',1.62),('stand',1.75),('walk',1.70),('walk',1.60),('walk',1.76),('carry',1.68),('carry',1.72),('child',1.1),('child',.98),('row',1.68)]): o.proto(f'folk{i}',FK.folk(np.random.default_rng(500+i),p,h,coat=['cloth_blue','canvas_green','wood_mid','trim_blue','cloth_red','door_green','harbor_hull_ochre','trim_dark','curtain_red','harbor_hull_cream','wood_dark'][i]))
     fk=lambda i,x,y,z,a,s=1.:o.place(f'folk{i}',trans(x,y,z)@rotz(a)@scale(s))
     ST=[(-10.5,190.5,8),(-15.2,190.9,-3),(-20,190.4,4),(-24.8,191,-5),(-29.6,190.3,3),(-34.5,191,-6),(-39.2,190.6,5),(10.5,190.6,-6),(15.2,190.2,4),(20,190.8,-4),(-12.5,186.4,-4),(-18,186.2,3),(-23.4,186.5,-2),(-29,186.2,4),(12.5,186.4,3),(17.4,186.2,-3)]
     for x,y,a in ST:   # 屋台の売り手と客
@@ -72,12 +72,12 @@ def build(o):
     o.mesh('festoon',c.m);[o.light(l) for l in c.L]
     # 水鳥
     D_=__import__('boats')
-    for n,c in(('duck',D_.duck(1,'duck')),('gull',D_.duck(2,'gull')),('fly0',D_.flygull(3,.9)),('fly1',D_.flygull(4,-.25))): o.proto(n,c.m)
+    for n,c in(('duck',D_.duck(1,'duck')),('gull',D_.duck(2,'gull')),('fly0',D_.flygull(3,.55)),('fly1',D_.flygull(4,-.25))): o.proto(n,c.m)
     for cx,cy,k,s in((-4,330,13,3.),(-46,322,11,3.),(-152,340,10,3.),(-9,216,14,3.),(12,220,10,2.6),(-76,222,16,3.2),(-60,262,9,2.4),(3,281,12,3.),(-118,236,12,3.),(30,262,8,2.),(-160,246,10,2.6)):
         for q in np.array([cx,cy])+rng.normal(0,s,(k,2))*[1.5,.8]:
             if T.coast_dist(*q)<-2: o.place('duck',trans(q[0],q[1],-.02)@rotz(rng.normal(150,40))@scale(rng.uniform(1.05,1.25)))
-    for k in range(26): q=np.array([-24,330])+rng.normal(0,1,2)*[34,22];o.place(pick(rng,['fly0','fly1']),trans(q[0],q[1],rng.uniform(7,30))@rotz(rng.normal(200,35))@rotx(rng.uniform(-28,28))@scale(rng.uniform(1.6,2.0)))
-    for k in range(9): q=np.array([-126,418])+rng.normal(0,1,2)*[16,9];o.place(pick(rng,['fly0','fly1']),trans(q[0],q[1],rng.uniform(12,32))@rotz(rng.normal(200,35))@rotx(rng.uniform(-28,28))@scale(rng.uniform(1.6,2.0)))
+    for k in range(26): q=np.array([-24,330])+rng.normal(0,1,2)*[34,22];o.place(pick(rng,['fly0','fly1']),trans(q[0],q[1],rng.uniform(7,30))@rotz(rng.choice([-90,90])+rng.normal(0,28))@rotx(rng.uniform(-24,24))@scale(rng.uniform(1.6,2.0)))
+    for k in range(9): q=np.array([-126,418])+rng.normal(0,1,2)*[16,9];o.place(pick(rng,['fly0','fly1']),trans(q[0],q[1],rng.uniform(12,32))@rotz(rng.choice([-90,90])+rng.normal(0,28))@rotx(rng.uniform(-24,24))@scale(rng.uniform(1.6,2.0)))
     for x in np.arange(-87,90,8.7)[::2]:
         if rng.random()<.6: o.place('gull',trans(x+.03,203.75,Q+.78)@rotz(rng.uniform(0,360))@scale(1.15))
     for k in range(18): q=np.array([rng.uniform(-60,40),rng.uniform(204.4,204.9)]);o.place('gull',trans(q[0],q[1],2.40)@rotz(rng.uniform(0,360))@scale(1.1))

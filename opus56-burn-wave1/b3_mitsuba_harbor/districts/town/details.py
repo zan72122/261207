@@ -177,7 +177,7 @@ def cat():
 def sweep(tn):
     """煙突掃除: 棟にまたがって煙突へ身を乗り出し、丸ブラシを口へ差し込む横向きの人。原点=棟、X=棟方向、煙突は x=0"""
     m=MB(5);el=lambda a,b:[(a*np.cos(t),b*np.sin(t)) for t in np.linspace(0,2*np.pi,11)[:-1]];ct='town_soot'
-    m.box((0,0,-.12),(.66,.62,2.1),'brick');m.box((0,0,.93),(.80,.76,.11),'stone');m.box((0,0,.62),(.72,.68,.07),'stone');m.lathe([(.135,.96),(.115,1.18),(.15,1.23),(.15,1.29),(.11,1.30),(.10,1.10)],12,'rooftile');m.lathe([(.47,.10),(.44,.26),(.36,.33)],10,'snow_fine',M=I4(),caps=False)
+    m.box((0,0,-.12),(.66,.62,2.1),'brick');m.box((0,0,.93),(.80,.76,.11),'stone');m.box((0,0,.62),(.72,.68,.07),'stone');m.lathe([(.135,.96),(.115,1.18),(.15,1.23),(.15,1.29),(.11,1.30),(.10,1.10)],12,'rooftile');[m.sweep(np.array([(x,s*(.34+.10*abs(np.sin(x*3))),.24-.40*tn) for x in np.linspace(-.52,.52,9)]),el(.20,.16),'snow_fine',scl=np.array([.5,.8,1,1.1,.95,1.1,1,.8,.5])) for s in(-1,1)]
     # ブラシと竿
     rod=np.array([(.0,0,1.26),(-.05,0,1.6),(-.14,0,2.1),(-.27,0,2.75)]);m.tube(spline(rod,12),.016,'wood_light',n=6);m.lathe([(.02,1.29),(.15,1.33),(.185,1.38),(.15,1.43),(.02,1.47)],16,'timber_tar');m.lathe([(.03,1.47),(.03,1.53)],8,'brass')
     # 体: 腰→肩(前傾)、足は両側の斜面へ
@@ -209,7 +209,7 @@ def build(o,F,occ,R,LN,HH,H,rng,log,B):
     log('街灯',lamps(o,F,occ,R,B,PP,rng));log('吊り灯り',festoons(o,F,occ,R,B,rng))
     LY.manual(o,F,occ,B,PP,cell)
     log('石垣m',FL.walls(o,F,occ,R,rng));cnt,put=yards(o,F,occ,HH,H,B,PP,rng,R);log('庭',{k:v for k,v in cnt.items() if len(k)==2},sum(v for k,v in cnt.items() if len(k)>2))
-    log('温室と物置',glass(o,F,occ,put,rng));log('囲い場',farm(o,F,occ,put,PP,rng));log('段の庭と果樹',field_rows(o,F,occ,put,PP,rng));pc,rows=FL.plots(o,F,occ,put,rng);log('畑と果樹園',dict(pc));PZ_X=[[(-14.0,150.4),(-14.1,152.3),(-14.9,153.4),(-15.9,152.6)],*FL.shore(R),[(-15.8,175.6),(-15.7,179.6),(-16.6,182.4),(-24,182.7),(-33,182.6),(-38.6,181.6),(-39.6,177.4)]];TD=FL.trods(F,occ,HH,H,R,LN,rng,PZ_X);[occ.add(quad_along(p[k],p[min(k+3,len(p)-1)],.6),64) for p in TD for k in range(0,len(p)-1,3) if np.linalg.norm(np.subtract(p[k][:2],p[min(k+3,len(p)-1)][:2]))>.01];log('踏み跡の小道',len(TD));log('木立',groves(o,F,occ,put,PP,rng))
+    log('温室と物置',glass(o,F,occ,put,rng));log('囲い場',farm(o,F,occ,put,PP,rng));log('段の庭と果樹',field_rows(o,F,occ,put,PP,rng));import copy;oc=copy.copy(occ);oc.g=occ.g.copy();FL._plots_v1(F,oc,rng);pc,rows=FL.plots(o,F,occ,put,np.random.default_rng(631),R);log('畑と果樹園',dict(pc));PZ_X=[[(-14.0,150.4),(-14.1,152.3),(-14.9,153.4),(-15.9,152.6)],*FL.shore(R),[(-15.8,175.6),(-15.7,179.6),(-16.6,182.4),(-24,182.7),(-33,182.6),(-38.6,181.6),(-39.6,177.4)]];TD=FL.trods(F,occ,HH,H,R,LN,rng,PZ_X);[occ.add(quad_along(p[k],p[min(k+3,len(p)-1)],.6),64) for p in TD for k in range(0,len(p)-1,3) if np.linalg.norm(np.subtract(p[k][:2],p[min(k+3,len(p)-1)][:2]))>.01];log('踏み跡の小道',len(TD));log('木立',groves(o,F,occ,put,PP,rng))
     PZ.build(o,F,occ,rng,log,B,PP,FO);stories(o,F,occ,HH,H,FO,B,PP,rng,log);log('通りの人',people(o,F,occ,R,LN,FO,rng))
     for n in('lamp_a','lamp_b','lamp_c'):   # 後の切土で根元が出た街灯は盛り直す
         for M,_,_ in o.d['inst'].get(n,[]):

@@ -13,12 +13,12 @@ def ring(m,r0,r1,z,mat,n=8,M=None): m.lathe([(r0,z),(r1,z+.12),(r1,z+.28),(r0,z+
 def cupola(c,M,r=1.15,z=0.,h=3.2,spire=3.4,mat='town_verdigris',L=260.,onion=True):
     """八角の灯り塔: 開口のある鐘楼＋玉葱/釣鐘形の屋根"""
     m=c.m;A=M@trans(0,0,z)@rotz(22.5);m.lathe([(r*1.1,0),(r*1.1,.8)],8,'trim_cream',M=A,smooth=False);ring(m,r*1.05,r*1.32,.75,'trim_cream',8,A)
-    for k in range(8): a=k*np.pi/4;m.box((r*np.cos(a),r*np.sin(a),1.1+h*.36),(.17,.17,h*.75),'trim_cream',M=A@I4());
+    for k in range(8): a=k*np.pi/4;m.box((r*np.cos(a),r*np.sin(a),1.1+h*.375),(.17,.17,h*.83),'trim_cream',M=A@I4());
     for k in range(8):
         B=M@trans(0,0,z)@rotz(k*45)@trans(0,-r*np.cos(np.pi/8),0);a=arch(r*.62,h*.45,6,.62,z=1.1);m.sweep(xf(P3(a,0),B),[(-.05,-.06),(.05,-.06),(.05,.06),(-.05,.06)],'trim_cream',smooth=False,up=B[:3,1])
     zt=1.1+h*.75;ring(m,r,r*1.35,zt,'trim_cream',8,A);p=[(r*1.30,zt+.3),(r*1.05,zt+.6),(r*.80,zt+.95),(r*.95,zt+1.35),(r*1.0,zt+1.7),(r*.78,zt+2.15),(r*.40,zt+2.6),(r*.16,zt+3.1),(.05,zt+spire+.6)] if onion else [(r*1.35,zt+.3),(r*.7,zt+1.1),(r*.3,zt+2.2),(.05,zt+spire)]
     m.lathe(p,8 if not onion else 16,mat,M=A,smooth=onion);tip=p[-1][1];m.cyl(xf(np.array([0,0,tip-.2]),A),xf(np.array([0,0,tip+1.4]),A),.03,'iron',n=5);m.sphere(xf(np.array([0,0,tip+.12]),A),.14,'gold',8,6);m.extrude([(0,0),(.7,.12),(.55,.28),(.7,.46),(0,.5)],.03,'gold',M=A@trans(0,0,tip+.8)@rotx(90))
-    m.lathe([(.38,0),(.30,.1),(.22,.4),(.05,.5)],10,'brass',M=A@trans(0,0,1.5+h*.25));c.L.append(LO.light_sphere(xf(np.array([.35,0,1.35]),A),.14,spd='gas',L=L));c.L.append(LO.light_sphere(xf(np.array([-.35,0,1.35]),A),.14,spd='gas',L=L));return z+tip+1.4
+    m.lathe([(.38,0),(.30,.1),(.22,.4),(.05,.5)],10,'brass',M=A@trans(0,0,1.5+h*.25));fl=MB(2);[fl.sphere((x,0,1.38),(.075,.075,.14),'x',8,6) for x in(-.35,.35)];fq=fl.build();c.L.append(LO.light_mesh(dict(fq,V=xf(fq['V'].astype(float),A).astype(np.float32)),spd='oil',L=L*1.3));return z+tip+1.4
 def townhall(rng,res=.12):
     """市庁舎: 煉瓦の段状破風、正面の尖頭アーケード、棟の灯り塔と大時計、二階の露台、電飾"""
     def ex(c,i):
@@ -44,6 +44,25 @@ def townhall(rng,res=.12):
         for s in(-1,1): m.tube([(s*2.6,-1.9,H+1),(s*2.8,-2.9,H+2.6)],.035,'iron',n=5);V=np.array([[(s*2.62+s*.2*u,-2.0-.9*u+.08*np.sin(v*7)*1,H+1.2+1.4*u-1.3*v*(1-.2*u)) for v in np.linspace(0,1,6)] for u in np.linspace(0,1,6)]);m.grid(V,'cloth_red' if s<0 else 'cloth_blue');m.grid(V[::-1]+[0,.01,0],'cloth_red' if s<0 else 'cloth_blue')
         r=i['ridge'];m.box((0,i['d']/2,r-.95),(2.5,2.5,4.7),'brick');m.box((0,i['d']/2,r+.55),(2.68,2.68,.14),'trim_cream');[m.box((s*1.27,i['d']/2,r-.05),(.05,.9,.75),'pane_dark') for s in(-1,1)];m.box((0,i['d']/2,r+1.45),(2.9,2.9,.2),'trim_cream');cupola(c,trans(0,i['d']/2,r+1.5),1.12,h=3.0,spire=3.2)
     return G.house(rng,w=15.,d=10.5,floors=2,fh=(3.4,3.1),wall='brick',wall0='ashlar',trim='trim_cream',roof='slate',axis='x',stepped=True,pitch=47,dormers=2,chim=2,ground='window',lit=.8,shutters=None,extra=ex,snow_res=res)
+def valley(h):
+    """市庁舎の屋根の谷(張り出し破風と主屋根の取り合い、灯り塔の根元)に詰まった雪。縁は丸く、瓦の黒いぎざぎざを残さない"""
+    i=h['size'];tn=np.tan(np.radians(47));bh=i['H'];m=MB(7);n=26;u=np.linspace(0,1,n)
+    for s in(-1,1):
+        x=s*2.42*(1.04-u*1.0);zg=bh+.52+3.2*(1-abs(x)/2.42);y=(zg-i['H'])/tn+.02;P=np.stack([x,y,zg+.16],-1);w=.50+.16*nt.fbm(np.stack([u*5+s*9,u*0],-1),1.,2,seed=3)
+        a=np.linspace(0,2*np.pi,13)[:-1];m.sweep(P,[(1.05*np.cos(t),.62*np.sin(t)) for t in a],'snow_fine',scl=w*np.interp(u,[0,.06,.9,1],[.55,1,1,.8]))
+    c=np.array([0,i['d']/2]);R=1.25   # 塔の根元: 四辺の吹きだまり
+    a=np.linspace(0,2*np.pi,57)[:-1];sq=(abs(np.cos(a))**6+abs(np.sin(a))**6)**(-1/6);q=c+(R+.06)*sq[:,None]*np.stack([np.cos(a),np.sin(a)],-1);z=i['ridge']-abs(q[:,1]-c[1])*tn+.09   # 角の丸い一周
+    m.sweep(np.stack([q[:,0],q[:,1],z],-1),[(.40*np.cos(x),.34*np.sin(x)) for x in np.linspace(0,2*np.pi,11)[:-1]],'snow_fine',scl=.92+.30*nt.fbm(np.stack([np.cos(a)*2.,np.sin(a)*2.],-1),1.,2,seed=4),closed=True)
+    # 丸屋根: 自動の積雪(粗い三角の縁)を外し、波のような縁の雪を輪切りで作る
+    q=h['mesh'];z0=i['ridge']+1.5;zt=z0+1.1+3.*.75;R0=1.12;C=q['V'][q['F']].mean(1);sn=q['mats'].index('snow_fine');rr=np.hypot(C[:,0],C[:,1]-i['d']/2);bad=(q['M']==sn)&(rr<1.9)&(C[:,2]>zt+.2);h['mesh']=q=dict(q,F=q['F'][~bad],M=q['M'][~bad],R=q['R'][~bad])
+    zp=np.array([.3,.6,.95,1.35,1.7,2.15,2.6,3.1]);rp=np.array([1.30,1.05,.80,.95,1.0,.78,.40,.16])*R0;pr=lambda z:np.interp(z,zp,rp);a=np.linspace(0,2*np.pi,65);wv=.10*np.sin(3*a+.6)+.07*np.sin(5*a+2.)+.035*np.sin(9*a+1.);lee=.5+.5*np.cos(a-np.radians(205))
+    def shell(lo,hi,th):
+        T=np.array([0,.03,.10,.22,.42,.65,.85,.95,1.])[:,None];Z_=lo+(hi-lo)*T;t=th*np.array([0,.55,.9,1,1,1,.8,.45,0])[:,None]-.02;Rr=pr(Z_)+t*.8;m.grid(np.stack([Rr*np.cos(a),i['d']/2+Rr*np.sin(a),zt+Z_+t*.45],-1),'snow_fine')
+    shell(1.72-.30*lee+wv,np.full(65,3.02),.13);shell(np.full(65,.31),.72+.16*lee+.8*wv,.11)
+    ic=MB(3);rg=np.random.default_rng(8)
+    for x in rg.uniform(0,2*np.pi,22): l=rg.uniform(.10,.30);p=np.array([1.27*R0*np.cos(x),i['d']/2+1.27*R0*np.sin(x),zt+.31]);ic.cyl(p-[0,0,l],p,.004,'icicle',r1=.022,n=5)
+    sp_=h['special'].get('icicle');jj=MB(3);jj.add(sp_) if sp_ else None;jj.add(ic);h['special']['icicle']=jj.build()
+    f=MB(1);f.add(h['mesh']);f.add(m);h['mesh']=f.build();return HS.roof_dress(h,5,nv=3,trim='trim_cream')
 def CHx(c): return c
 def mansion(rng,res=.12):
     def ex(c,i):
@@ -88,11 +107,11 @@ def load_all():
     f=O.BUILD+'/town_heroes.pkl';D=os.path.dirname(os.path.abspath(__file__));k=hashlib.md5(b''.join(open(f'{D}/{x}.py','rb').read() for x in('heroes','church','houses','props'))).hexdigest()
     if os.path.exists(f):
         q=pickle.load(open(f,'rb'))
-        if q['k']==k or os.environ.get('TOWN_KEEP'): return q['p']
+        if q['k']==k or os.environ.get('TOWN_KEEP'): return HS.pin(q['p'])
     P={}
     for n,fn in(('townhall',townhall),('mansion',mansion),('windmill',windmill),('windmill_b',lambda r:windmill(r,58.)),('chapel',chapel)):
-        h=fn(np.random.default_rng(len(n)));HS.sculpt(h,dict(townhall=5,mansion=9)[n],0. if n=='townhall' else 1.,.95) if n in('townhall','mansion') else None;h=HS.add_pots(h);h['lights']=HS.lean_lights(h['lights'],3);V=h['mesh']['V'];g=V[V[:,2]>.6];h['bbox']=(g[:,0].min(),g[:,0].max(),g[:,1].min(),g[:,1].max());h['top']=float(V[:,2].max());P[n]=h;print(n,len(h['mesh']['F']),len(h['lights']),[round(float(x),1) for x in h['bbox']],round(h['top'],1),flush=True)
-    pickle.dump(dict(k=k,p=P),open(f,'wb'),4);return P
+        h=fn(np.random.default_rng(len(n)));HS.sculpt(h,dict(townhall=5,mansion=9)[n],0. if n=='townhall' else 1.,dict(townhall=0.,mansion=.3)[n]) if n in('townhall','mansion') else None;h=valley(h) if n=='townhall' else h;h=HS.add_pots(h);h['lights']=HS.lean_lights(h['lights'],3);V=h['mesh']['V'];g=V[V[:,2]>.6];h['bbox']=(g[:,0].min(),g[:,0].max(),g[:,1].min(),g[:,1].max());h['top']=float(V[:,2].max());P[n]=h;print(n,len(h['mesh']['F']),len(h['lights']),[round(float(x),1) for x in h['bbox']],round(h['top'],1),flush=True)
+    pickle.dump(dict(k=k,p=P),open(f,'wb'),4);return HS.pin(P)
 if __name__=='__main__':
     P=load_all();o=O.Out('town_view_heroes');x=0
     for n,p in P.items(): b=p['bbox'];o.proto(n,p['mesh'],p['lights'],p['special']);o.place(n,trans(x-b[0],0,.0));x+=b[1]-b[0]+4

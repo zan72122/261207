@@ -28,7 +28,7 @@ def roof(c,w,d,z,pitch,st,axis='x',over=.38,rake=.28,stepped=False,wall=None,hip
     # 軒裏の持送り(屋根板の下面に沿わせる)、上の開いた半円の樋と受け金具、縦樋
     n=max(2,int(ln/.75));th=np.linspace(PI,2*PI,9);sec=np.concatenate([np.stack([.066*np.cos(th),.066*np.sin(th)],-1),np.stack([.054*np.cos(th[::-1]),.054*np.sin(th[::-1])],-1)]);yg=sp/2+ov+.030;zg=zb-.085
     for e in(-1,1):
-        for i in range(n+1): x=-ln/2+.1+(ln-.2)*i/n;m.box((0,0,0),(.08,ov*.86/np.cos(a),.10),tr,M=R@trans(x,e*(sp/2+ov*.46),z-ov*.46*np.tan(a)-(t+.055)/np.cos(a))@rotx(-e*pitch))
+        for i in range(n+1): x=-ln/2+.1+(ln-.2)*i/n;m.box((0,0,0),(.055,ov*.62/np.cos(a),.065),tr,M=R@trans(x,e*(sp/2+ov*.34),z-ov*.34*np.tan(a)-(t+.036)/np.cos(a))@rotx(-e*pitch))
         q=np.array([(-X+.03,e*yg,zg),(X-.03,e*yg,zg)]);m.sweep(xf(q,R),sec,'iron')
         for x in np.arange(-X+.35,X-.2,.85): m.tube(P(*[(x,e*yg+.070*np.cos(b),zg+.070*np.sin(b)) for b in np.linspace(PI,2*PI,6)]),.006,'iron',n=4)
         if axis=='y' or e<0:
@@ -64,6 +64,14 @@ def ladder(cm,w,d,z,h,a,axis,over,x,e):
     for dx in(-.19,.19): cm.tube(xf(np.array([p(dx,r1),p(dx,r0)]),R),.030,'wood_dark',n=5)
     L=(r1-r0)/np.cos(a)
     for r in np.linspace(r1-.12,r0+.12,max(3,int(L/.34))): cm.cyl(xf(p(-.19,r),R),xf(p(.19,r),R),.020,'wood_dark',n=5)
+def bough(cm,w,d,z,h,a,axis,x,y,seed,L=1.2):
+    """風で落ちて雪に半分埋まった樅の枝"""
+    r=np.random.default_rng(seed);R,sp,ln=frame_of(axis,w,d);yy=y*sp/2;e=1 if yy>0 else -1;A=R@trans(x,yy,z+h-abs(yy)*np.tan(a))@(rotz(0) if e<0 else rotz(180))@rotx(np.degrees(a))@trans(0,0,.285)@rotz(r.uniform(-40,40));s=np.linspace(0,1,7);P=np.stack([(s-.5)*L,.10*np.sin(s*3+seed),.02+.05*s],-1);cm.tube(xf(P,A),.020*(1-.75*s)+.004,'bark',n=5)
+    for i in range(11):
+        t=.12+.80*i/10;p=np.array([np.interp(t,s,P[:,k]) for k in range(3)]);sd=1 if i%2 else -1;l=L*.36*(1-.62*t);q=p+np.array([l*.72,sd*l*.72,.03]);cm.tube(xf(np.array([p,(p+q)/2+[0,0,.025],q]),A),[.030,.036,.008],'fir',n=5)
+def crow(cm,w,d,z,h,axis,x,seed):
+    """棟に止まる烏"""
+    r=np.random.default_rng(seed);R,sp,ln=frame_of(axis,w,d);A=R@trans(x,0,z+h+.20)@rotz(r.uniform(0,360));k='trim_dark';cm.sphere((0,0,.13),(.075,.150,.085),k,12,8,M=A@rotx(-24));cm.sphere((0,-.125,.235),(.052,.060,.052),k,10,7,M=A);cm.lathe([(.017,0),(.010,.035),(0,.065)],6,'iron',M=A@trans(0,-.175,.232)@rotx(100));cm.box((0,.20,.055),(.075,.17,.018),k,M=A@rotx(-20));[cm.cyl(xf(np.array([s*.025,0,-.03]),A),xf(np.array([s*.025,0,.08]),A),.007,'iron',n=4) for s in(-1,1)]
 def vane(cm,w,d,z,h,axis,x):
     """風見: 矢と魚"""
     R,sp,ln=frame_of(axis,w,d);A=R@trans(x,0,z+h);cm.cyl(xf(np.array([0,0,-.1]),A),xf(np.array([0,0,1.05]),A),.016,'iron',n=6);B=A@trans(0,0,.95)@rotz(35);cm.box((0,0,0),(.80,.014,.020),'iron',M=B);cm.lathe([(.045,0),(0,.13)],6,'gold_paint',M=B@trans(.38,0,0)@roty(90));cm.sphere((-.02,0,.12),(.20,.012,.075),'gold_paint',12,8,M=B);cm.box((-.24,0,.12),(.10,.012,.13),'gold_paint',M=B@trans(0,0,0));cm.sphere((0,0,.13),.03,'iron',8,6,M=A@trans(0,0,.95))
@@ -110,6 +118,8 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),g
     U=depth*sky*(1+.25*n1);wv=np.sin(2*PI*(v/1.05+.55*n1+t*.10));U=np.where(on,depth*(1+.34*n1+.20*wv+.10*n2)*(1+.22*ST(.9,.15,v)),U);rem=np.zeros_like(ok)
     for e,tc,wd,vt in scars:
         k=np.clip(1-np.abs((t-tc)/(wd/2))**3,0,1)**.5*vt*(1+.22*n1+.10*n2);rem|=on&(np.sign(q)==e)&(v<k)&~((n2>.55)&(v<k*.45))
+    for e,tc,wd,vc in cracks:   # 口の開いた割れ目: 上の雪が引かれて裂け、瓦の帯が弓なりに出る。両側に雪の厚みの断面が立つ
+        s_=(t-tc)/(wd/2);l=v-vc+(.05+.34*((abs(tc)*7.3+wd*3.1)%1))*s_**2+.30*((abs(vc)*5.7+wd)%1-.5)*s_+.13*n2+.06*n1;rem|=on&(np.sign(q)==e)&(np.abs(l)<(.085+.05*n2)*np.sqrt(np.clip(1-s_**2,0,1))*max(1.,res/.075))
     if guard: U=np.where(on&np.isin(np.sign(q),sides),U*(.66+.70*ST(guard-.07,guard+.05,v)-.22*ST(guard+.05,guard+1.3,v)),U)   # 雪止め: 上に溜まり、下は薄い
     if cover<.8: lim=(.8-cover)*1.9*np.clip(.55+1.1*n1,0,2);rem|=on&(np.abs(q)<lim);U=np.where(on,U*ST(0.,.55,np.abs(q)-lim+.05),U)   # 棟は風で払われ、薄く瓦が出る
     for fx,fy,hx,hy in feet:
@@ -120,7 +130,7 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),g
     # 均した後に刻む細部: 弓なりの亀裂と段(下の板がずれて厚い)、転がり落ちた雪玉の筋と止まった玉
     vm=sp/2+over
     for e,tc,wd,vc in cracks:
-        s_=(t-tc)/(wd/2);l=v-vc+.42*s_**2+.13*n2+.06*n1;w=on&(np.sign(q)==e);k=ST(1.,.70,np.abs(s_));U=np.where(w,U*(1+k*(.30*ST(-.9,-.10,l)*ST(.02,-.04,l)-.28*ST(.0,.10,l)*ST(1.6,.3,l)))*(1-.93*k*np.exp(-(l/max(.10,res*1.15))**2)),U)
+        s_=(t-tc)/(wd/2);l=v-vc+(.05+.34*((abs(tc)*7.3+wd*3.1)%1))*s_**2+.30*((abs(vc)*5.7+wd)%1-.5)*s_+.13*n2+.06*n1;w=on&(np.sign(q)==e);k=ST(1.,.70,np.abs(s_));U=np.where(w,U*(1+k*(.30*ST(-.9,-.10,l)*ST(.02,-.04,l)-.28*ST(.0,.10,l)*ST(1.6,.3,l))),U)
     rg=np.random.default_rng(seed+17)
     for e in(-1,1):
         for _ in range(int(ln/1.7)):

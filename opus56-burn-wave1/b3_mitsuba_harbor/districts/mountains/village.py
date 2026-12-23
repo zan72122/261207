@@ -80,7 +80,7 @@ def walled(m,C,hw,seed=0,wall=1.05):
     """斜面を横切る道: 踏み面を谷側へ約15°傾けて下からも見せる。山側は雪の切り土で、石垣は所々だけ顔を出す。両端はなだらかに雪へ消える"""
     from scipy.ndimage import gaussian_filter1d
     P=C[:,:2];t=nrm(np.gradient(P,axis=0));u=np.stack([-t[:,1],t[:,0]],-1);z=C[:,2];nb=nt.fbm(P,1/5.,3,seed=seed);nw=gaussian_filter1d(nt.fbm(P,1/26.,3,seed=seed+8),2);G=lambda a,l:RL.height(P[:,0]+u[:,0]*a,P[:,1]+u[:,1]*a,False,l);dz=gaussian_filter1d(G(hw+3,0)-G(-hw-3,0),5);sg=np.clip(dz/1.4,-1,1)
-    q=lambda a,h:np.column_stack([P+u*a,h]);bed=[]
+    q=lambda a,h:np.column_stack([P+u*np.reshape(a,(-1,1)),h]);bed=[]
     for a in(-hw,-hw*.4,hw*.4,hw): bed.append(q(a,z+.30+.26*a*sg+.05*nb))   # 横断勾配 26%
     m.grid(np.stack(bed,1),'mountains_track')
     for sd in(-1,1):
@@ -89,6 +89,11 @@ def walled(m,C,hw,seed=0,wall=1.05):
         for k in np.split(np.arange(len(C)),np.flatnonzero(np.diff(show.astype(int)))+1):
             k=np.arange(k[0],min(k[-1]+2,len(C)));h=g[k];m.grid(h[:,::-1] if fl else h,'rubble' if show[k[0]] else 'snow_far')
         m.grid(cp[:,::-1] if fl else cp,'snow_far')
+    # 吹きだまり: 山側から踏み面へ雪が張り出し、所々では道幅をすっかり覆って線を途切れさせる(踏み跡のくぼみだけ残る)
+    S_=np.where(sg>=0,1,-1);cov=np.clip(.10+2.6*gaussian_filter1d(nt.fbm(P,1/19.,3,seed=seed+21),1.5),0,1);on=cov>.02
+    for k in np.split(np.arange(len(C)),np.flatnonzero((np.diff(on.astype(int))!=0)|(np.diff(S_)!=0))+1):
+        if not on[k[0]] or len(k)<4: continue
+        c=cov[k];b=lambda a:z[k]+.30+.26*a*sg[k];Q=lambda a,h:np.column_stack([P[k]+u[k]*a[:,None],b(a)+h]);s0=S_[k]*hw;f=lambda v:s0*(1-2*np.clip(c*v,0,1));g=np.stack([Q(s0*1.02,.10+.45*c),Q(f(.45),.06+.30*c),Q(f(.8),.04+.14*c),Q(f(1.),0*c-.05+.10*(c>.98))],1);m.grid(g[:,::-1] if S_[k[0]]<0 else g,'snow_far')
     return u
 def ribbon(m,C,hw,seed=0,bank=.42,track='mountains_path'):
     """踏み固めた道: 沈んだ路面と、除けた雪の縁。横断面は水平、外側は斜面へ潜る"""

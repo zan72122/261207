@@ -46,11 +46,11 @@ def star(m,c,r,L,h=.15):
     """梢の星: 金の枠と、明暗を交互にした十の面(平たい白い切り抜きにしない)"""
     a=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;R=np.where(np.arange(10)%2==0,r,r*.44);P=np.stack([c[0]+R*np.cos(a),np.full(10,c[1]),c[2]+R*np.sin(a)],-1);q=[MB(),MB()]
     for i in range(10): q[i%2].poly([P[i],P[(i+1)%10],(c[0],c[1]-h,c[2])],'x');q[i%2].poly([P[(i+1)%10],P[i],(c[0],c[1]+h,c[2])],'x')
-    L.append(LO.light_mesh(q[0],spd='oil',L=8.));L.append(LO.light_mesh(q[1],spd='oil',L=2.6));m.tube(P,.022,'gold',n=6,closed=True)
+    L.append(LO.light_mesh(q[0],spd='oil',L=11.));L.append(LO.light_mesh(q[1],spd='oil',L=4.2));m.tube(P,.022,'gold',n=6,closed=True)
     for i in range(10): [m.cyl(P[i],(c[0],c[1]+e*h,c[2]),.011,'gold',n=4) for e in(-1,1)]
 def bigfir(rng,h):
     """大樅: 段を詰めた枝に針葉の房。梢ほど段を密にして幹を隠し、雪は枝ごとの細い筋。戻り: MB, 枝先, 枝の中ほど"""
-    m=MB(31);R=lambda t:h*.232*(1-t)**.93+.04;m.cyl((0,0,-.6),(0,0,h),h*.016,'bark',r1=.02,n=9)
+    m=MB(31);R=lambda t:h*.212*(1-t)**.93+.04;m.cyl((0,0,-.6),(0,0,h),h*.016,'bark',r1=.02,n=9)
     # 芯: 見通しを塞ぐ暗い針葉のかたまり(でこぼこの円錐)
     t=np.linspace(.05,.975,46);an=np.linspace(0,2*np.pi,33);TT,AN=np.meshgrid(t,an,indexing='ij');n=nt.fbm(np.stack([AN*2.2,TT*h*1.1],-1).reshape(-1,2),1.,3,seed=8).reshape(TT.shape);n[:,-1]=n[:,0];rr=R(TT)*(.60+.16*n+.10*((TT*h/.42)%1.));m.grid(np.stack([rr*np.cos(AN),rr*np.sin(AN),TT*h],-1),'fir',smooth=False)
     tips=[];mids=[];z=.045*h;lev=0
@@ -62,7 +62,7 @@ def bigfir(rng,h):
                 v=.16+.84*(u+.5)/nn;b=np.array([np.interp(v,s,P[:,x]) for x in range(3)]);sg=1 if u%2 else -1;tl=(l*.36*(1-.66*v)+.10)*rng.uniform(.8,1.2);e=nrm(d*.80+q*sg*.78);tip=b+e*tl+[0,0,-tl*rng.uniform(.18,.45)];mid=(b+tip)/2+[0,0,tl*.05];f=np.array([-e[1],e[0],0.]);ww=tl*.21+.015
                 V=np.array([b+f*ww*.5,b+[0,0,ww*.6],b-f*ww*.5,mid+f*ww-[0,0,ww*.5],mid+[0,0,ww*.8],mid-f*ww-[0,0,ww*.5],tip]);m.raw(V,[[0,3,4],[0,4,1],[1,4,5],[1,5,2],[3,6,4],[4,6,5],[0,2,5],[0,5,3],[3,5,6]],'fir',smooth=False)
             tip=P[-1]+d*l*.05;tips.append(tip);mids.append(np.array([np.interp(.62,s,P[:,x]) for x in range(3)]))
-            if rng.random()<.78:   # 枝の背に載った雪(枝ごと、ところどころ途切れる)
+            if rng.random()<.60:   # 枝の背に載った雪(枝ごと、ところどころ途切れる)
                 v0=rng.uniform(.28,.5);v1=rng.uniform(.68,.97);v=np.linspace(v0,v1,5);Q=np.stack([np.interp(v,s,P[:,x]) for x in range(3)],-1)+[0,0,.035+l*.012];w=.05+l*.050;m.sweep(Q,[(-1,-.25),(1,-.25),(.75,.32),(0,.52),(-.75,.32)],'snow_fine',scl=w*np.array([.4,1.15,1.35,1.05,.4]))
         z+=.17+.27*(1-t)
     # 芯の若枝: 上向きの短い房を重ねて一本の穂にすぼめる。星はこの穂先に載る(裸の棒を見せない)
@@ -76,16 +76,16 @@ def bulbs(C,r):
     """二十面体の電球(菱形に見えないよう面を増やす)"""
     p=(1+5**.5)/2;V=nrm(np.array([(-1,p,0),(1,p,0),(-1,-p,0),(1,-p,0),(0,-1,p),(0,1,p),(0,-1,-p),(0,1,-p),(p,0,-1),(p,0,1),(-p,0,-1),(-p,0,1)],float))*r;F=np.array([(0,11,5),(0,5,1),(0,1,7),(0,7,10),(0,10,11),(1,5,9),(5,11,4),(11,10,2),(10,7,6),(7,1,8),(3,9,4),(3,4,2),(3,2,6),(3,6,8),(3,8,9),(4,9,5),(2,4,11),(6,2,10),(8,6,7),(9,8,1)]);C=np.asarray(C,float)
     return dict(V=(C[:,None]+V).reshape(-1,3).astype(np.float32),F=(F[None]+12*np.arange(len(C))[:,None,None]).reshape(-1,3).astype(np.uint32))
-def bigtree(rng,h=17.):
+def bigtree(rng,h=19.):
     m,tips,mids=bigfir(rng,h);L=[];col={};o=rng.permutation(len(tips))
     for j,i in enumerate(o):   # 飾りは必ず枝先に: 電球か、短い紐で下げた玉
         p=tips[i];u=p[2]/h
         if u>.955: continue   # 穂先には玉を付けない(頂が平らに見える)
-        if j%5<3: col.setdefault((['tungsten','oil','window','tungsten','oil','lantern_blue','tungsten','window','lantern_red'][j%9],int(u*2.99)),[]).append(p+[0,0,.05])
+        if j%5<2: col.setdefault((['tungsten','tungsten','window','tungsten','lantern_blue','tungsten','window','tungsten','lantern_red'][j//5%9],int(u*2.99)),[]).append(p+[0,0,.05])
         elif j%5==3: r=.07+.045*rng.random()*(1.2-u);m.sphere(p-[0,0,.05+r],r,['berry','gold','gold','door_blue'][j//5%4],10,7);m.cyl(p,p-[0,0,.06],.008,'gold',n=4)
-    for i in range(0,len(mids),3): col.setdefault(('oil',int(mids[i][2]/h*2.99)),[]).append(mids[i]+[0,0,.10])
-    for (s,_),ps in col.items(): L.append(LO.light_mesh(bulbs(ps,.050),spd=s,L=62.))
-    rs=.50;star(m,(0,0,h+rs*.44-.05),rs,L);m.cyl((0,0,h-.16),(0,0,h+.02),.060,'gold',r1=.035,n=8)   # 星の下の谷が穂先をまたぐ
+    for i in range(0,len(mids),7): col.setdefault(('tungsten',int(mids[i][2]/h*2.99)),[]).append(mids[i]+[0,0,.10])
+    for (s,_),ps in col.items(): L.append(LO.light_mesh(bulbs(ps,.050),spd=s,L=54.))
+    rs=.60;star(m,(0,0,h+rs*.44-.05),rs,L);m.cyl((0,0,h-.16),(0,0,h+.02),.060,'gold',r1=.035,n=8)   # 星の下の谷が穂先をまたぐ
     for k in range(9): m.box((1.6*np.cos(k*.7),1.6*np.sin(k*.7),.22),(.5,.4,.42),['cloth_red','gold_paint','cloth_blue','canvas_green'][k%4],bevel=.03)   # 根元の贈り物
     return dict(mesh=m.build(),lights=L)
 def folks():
@@ -131,9 +131,9 @@ def build(o,F,occ,rng,log,B,PP,FO):
     put('gate',-15.9,147.0,180)   # 主街路の抜け道(y=150)から石段で広場へ入る門
     # 氷の輪を囲む豆電球の柱と幕
     C=[np.array([RINK[0]+RINK[2]*1.22*np.cos(a),RINK[1]+RINK[3]*1.24*np.sin(a)]) for a in np.arange(8)*np.pi/4+.39];pm=MB(4);L=[]
-    for i,c in enumerate(C): pm.cyl((*c,Z0-.4),(*c,Z0+3.2),.045,'wood_dark',n=6);pm.sphere((*c,Z0+3.25),.08,'gold_paint',6,4);d=C[(i+1)%8];P=catenary((*c,Z0+3.1),(*d,Z0+3.1),.45,12);pm.tube(P,.010,'iron',n=3);L.append(LO.light_mesh(HS.beads(P-[0,0,.06],.05,.55),spd='lantern_red' if i==5 else 'tungsten',L=44.))
+    for i,c in enumerate(C): pm.cyl((*c,Z0-.4),(*c,Z0+3.2),.045,'wood_dark',n=6);pm.sphere((*c,Z0+3.25),.08,'gold_paint',6,4);d=C[(i+1)%8];P=catenary((*c,Z0+3.1),(*d,Z0+3.1),.45,12);pm.tube(P,.010,'iron',n=3);L.append(LO.light_mesh(HS.beads(P-[0,0,.06],.05,.55),spd='arc',L=40.))
     tip=np.array([TREE[0],TREE[1],Z0+13.6])
-    for k,(x,y,z) in enumerate(((-51.6,125.,13.4),(-51.6,146.,13.),(-37.,125.,14.2),(-18.4,125.,14.),(-15.,146.,13.2))):
+    for k,(x,y,z) in enumerate(((-51.6,125.,13.4),(-51.6,146.,13.),(-15.,146.,13.2))):
         pm.cyl((x,y,Z0-.5),(x,y,z),.06,'wood_dark',n=6);P=catenary((x,y,z),tip+nrm(np.array([x,y,0])-tip*[1,1,0])*.9,1.6,30);pm.tube(P,.012,'iron',n=3);L.append(LO.light_mesh(HS.beads(P-[0,0,.07],.055,.62),spd='tungsten',L=52.))
     # 聖堂へ続く雪灯籠の小道
     lg=MB(5);cp=[]

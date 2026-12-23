@@ -84,24 +84,13 @@ def main(W=4096,only_clear=False,t0=time.time()):
         for (sa,se,am,sg,tc) in((338.,10.6,.42,2.6,5600),(338.,10.6,.10,7.,5200),(341.9,13.0,.85,.55,8200),(334.3,13.7,.62,.55,6500),(345.6,11.2,.50,.5,7400),(331.2,12.3,.36,.5,5000),(349.4,13.9,.62,.5,9000),(354.6,12.1,.42,.5,6000)):
             r=(90-se)/180*H-.5;cc=sa/360*W-.5;w=int(4*sg)+3;rr=np.arange(int(r)-w,int(r)+w+1);ccc=np.arange(int(cc)-w,int(cc)+w+1);kn=np.exp(-.5*((rr[:,None]-r)/sg)**2-.5*((ccc[None]-cc)*np.cos(np.radians(se))/sg)**2);st[rr[:,None],ccc[None]%W]+=(kn*am)[...,None]*(planck_rgb(tc)**.8).astype(np.float32)
         print(f'[空] 星 {k} 個 {time.time()-t0:.1f}s')
-        # オーロラ(3Dの幕3枚)
-        au=np.zeros((nu,W,3),np.float32);res=2.;x0,y0,gx,gy=-1300.,100.,1300,900;from scipy.spatial import cKDTree
-        for (ox,oy,amp,wd,sd) in((-60,560,1.,3.0,1),(120,760,.65,4.5,2),(330,470,.45,2.6,3)):
-            r2=np.random.default_rng(sd);t=np.linspace(-900,1000,2600);y=oy+60*np.sin(t/210+r2.uniform(0,6))+34*np.sin(t/83+r2.uniform(0,6))+13*np.sin(t/29+r2.uniform(0,6))+.00012*t*t;x=ox+t*.75+30*np.sin(t/64+r2.uniform(0,6));c=np.stack([x,y],-1);s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]);X_,Y_=np.meshgrid(x0+np.arange(gx)*res,y0+np.arange(gy)*res);dd,ii=cKDTree(c).query(np.stack([X_.ravel(),Y_.ravel()],-1),workers=3);Dg=np.ascontiguousarray(dd.reshape(gy,gx),np.float32);Sg=np.ascontiguousarray(s[ii].reshape(gy,gx)+sd*777,np.float32)
-            def fau(q,sh,ch):
-                g_,r_,v_=[np.zeros(len(q),np.float32) for _ in range(3)];L.aurora(f32(q),C.c_int64(len(q)),f32(Dg),f32(Sg),gx,gy,f(x0),f(y0),f(res),f(wd),f32(g_),f32(r_),f32(v_));lim=lambda x,m:x/(1+x/m);return np.stack([lim(g_,7.),lim(r_,8.),lim(v_,8.)],-1).reshape(sh+(3,))
-            o=np.maximum(win(fau,3),0);line=lambda nm:np.maximum(gamut((cmf(np.array([float(nm)]))@M.T))[0],0);CG=line(557.7);CG=CG/CG.max();CR=np.array([1.,.16,.20]);CV=np.array([.42,.16,1.])
-            au+=amp*(o[...,:1]*CG*.0150+o[...,1:2]*CR*.0070+o[...,2:]*CV*.0120).astype(np.float32)
-        au*=AURORA*np.clip((np.degrees(E[:nu])-4)/7,0,1)[:,None,None];print(f'[空] オーロラ最大 {au.max():.3f} {time.time()-t0:.1f}s')
-        au*=np.clip(.75/(S@np.array([.2126,.7152,.0722],np.float32)+.12),0,1)[...,None]   # 明るい残照の前では見えにくい
-        azd=(np.degrees(A)[None]+180)%360-180+.32*(np.degrees(E[:nu])[:,None]-10);au*=(1+AUR_ONE*sum(k*np.exp(-.5*((azd-c)/w)**2) for c,w,k in((-3.4,.8,.45),(-.6,1.0,1.),(1.9,.7,.6),(4.3,.6,.35)))*np.clip((np.degrees(E[:nu])[:,None]-5.5)/5,0,1)**1.5).astype(np.float32)[...,None]   # 主峰の左上に1筋だけ読める明るさ(手合わせ)
-        sky[:nu]=(S+st+au)*T+cl*aer
+        sky[:nu]=(S+st)*T+cl*aer
     sky=west(horizon(sky))
     sky=np.maximum(sky,1e-4);w=np.cos(E)[:,None]*np.maximum(np.sin(E),0)[:,None]*(np.pi/H)*(2*np.pi/W);Eh=(sky*w[...,None]).sum((0,1));Yl=lambda c:float(np.dot(c,[.2126,.7152,.0722]))
     print(f'[空] 雪面照度 E={Eh.round(3)} Y={Yl(Eh):.3f} 雪輝度≒{Yl(Eh)*.93/np.pi:.3f} 天頂={sky[:8].mean((0,1)).round(3)} Ymax={(sky@[.2126,.7152,.0722]).max():.2f}')
     for a in(-38,-20,-5,12,28): print('az',a,[tuple(sky[int((90-e)/180*H),int((a%360)/360*W)].round(3).tolist()) for e in(.5,3,7,12,20,45)])
     out=R_+'/build/sky.npy';np.save(out+'.tmp.npy',sky.astype(np.float32));os.replace(out+'.tmp.npy',out);print(out,sky.shape,f'{time.time()-t0:.1f}s');return sky
-CLOUD_GAIN=1.3;GLOW_GAIN=4.6;AURORA=2.4;AUR_ONE=3.;WEST=(272.,26.,11.,4.)
+CLOUD_GAIN=1.3;GLOW_GAIN=4.6;WEST=(272.,26.,11.,4.)
 def preview(sky):
     import cv2;from render import post;H,W=sky.shape[:2];o=R_+'/wip/mountains/'
     x=cv2.resize(np.roll(sky,W//2,1),(2048,1024),interpolation=cv2.INTER_AREA);cv2.imwrite(o+'sky_all.png',post.grade(x*.7)[...,::-1])
