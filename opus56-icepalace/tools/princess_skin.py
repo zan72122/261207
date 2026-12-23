@@ -127,7 +127,7 @@ for _ in range(45):
     for l_ in (.60,-.625): Y=Y+(AF_@Y/dF_-Y)*(l_*wF_)[:,None]
 for (f_,s_),(cv,web,T2,T3,LT,d_) in FC.items():
     F_=WF_[:,[bones.index(f'{f_}_0{i}_{s_}') for i in (1,2,3)]].sum(1); id_=np.where(F_>.45)[0]; P_=Y[id_]; k_=cKDTree(cv).query(P_)[1]; tg=np.gradient(cv,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True); tg=tg[k_]; r_=P_-cv[k_]; al=(r_*tg).sum(1); s1_=k_/159*LT+al; r_=r_-tg*al[:,None]; R_=np.linalg.norm(r_,axis=1); b1=np.cross(tg,[.13,.9,.2]); b1/=np.linalg.norm(b1,axis=1,keepdims=True); b2=np.cross(tg,b1); th_=np.arctan2((r_*b2).sum(1),(r_*b1).sum(1))
-    K_=np.exp(-((s1_[:,None]-s1_[None])/.042)**2)*np.exp((np.cos(th_[:,None]-th_[None])-1)/.16)*(F_[id_][None]>.7); Rn=(K_@R_)/np.maximum(K_.sum(1),1e-9); Rn*=1+.045*np.exp(-((s1_-T2)/.055)**2)+.030*np.exp(-((s1_-T3)/.045)**2)-.030*np.exp(-((s1_-(T2+T3)/2)/.05)**2)
+    K_=np.exp(-((s1_[:,None]-s1_[None])/.080)**2)*np.exp((np.cos(th_[:,None]-th_[None])-1)/.16)*(F_[id_][None]>.7); Rn=(K_@R_)/np.maximum(K_.sum(1),1e-9); Rn*=1+.026*np.exp(-((s1_-T2)/.060)**2)+.016*np.exp(-((s1_-T3)/.050)**2)-.008*np.exp(-((s1_-(T2+T3)/2)/.06)**2) # 若い手: 節のふくらみは、なでて分かるくらい（強いと、指が波打つ管に見える）
     mk_=smooth((s1_-web+.05)/.08)*smooth((LT-.10-s1_)/.05)*smooth((F_[id_]-.45)/.30); print(f_,s_,'段の直し最大 %.2fmm'%(np.abs((Rn-R_)*mk_).max()*100)); Y[id_]=P_+r_*(((Rn/np.maximum(R_,1e-6)-1)*mk_+1)*(1-.26*np.clip((s1_-LT+.085)/.085,0,1)**2)-1)[:,None]
 FW={s:np.array([2*WRAP*eyes[s][0][0],0,1.])/np.hypot(1,2*WRAP*eyes[s][0][0]) for s in 'lr'} # 目の開きの正面（顔を丸く巻いたぶん外を向く）
 # まぶた: 縁を眼球へ密着させる（すき間から奥が見えないように）
@@ -199,7 +199,7 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
     wu=smooth((.17-X_)/.05)*smooth((Y[:,1]-M_[1]-.02)/.03)*smooth((M_[1]+.175-Y[:,1])/.05)*(Y[:,2]>M_[2]-.3)*(1-smooth(wl/.10)) # 上唇のすぐ上の細い段をならす
     for _ in range(14): Y=Y+(Aq@Y/dq[:,None]-Y)*(.55*wu)[:,None]
     for s in 'lr': # 目尻の皮膚の厚み: 斜めから見たとき、遠い側の白目が背景に直接触れず、目尻の皮膚が外側に細く回り込んで見えるようにする
-        c,r=eyes[s]; D=Y-c; R_=np.linalg.norm(D,axis=1); a_=np.arctan2(D[:,0]*np.sign(c[0]),D[:,2]); w_=smooth((a_-.62)/.45)*smooth((2.3-a_)/.7)*smooth((R_/r-.99)/.03)*smooth((2.5-R_/r)/1.25)*np.exp(-(D[:,1]/(r*1.05))**2); Y=Y+D/R_[:,None]*(r*.062*w_)[:,None]
+        c,r=eyes[s]; D=Y-c; R_=np.linalg.norm(D,axis=1); a_=np.arctan2(D[:,0]*np.sign(c[0]),D[:,2]); w_=smooth((a_-.62)/.45)*smooth((2.3-a_)/.7)*smooth((R_/r-.99)/.03)*smooth((2.5-R_/r)/1.25)*np.exp(-(D[:,1]/(r*1.05))**2); Y=Y+D/R_[:,None]*(r*.115*w_)[:,None]
     N=normals(Y,quads)
     wn=np.zeros(len(Y)) # 目の下から頬: 面の向きだけを、まわりから張った膜のように広くならす（目頭から斜めに落ちる溝と、その下のふくらみの照りを消し、頬まで一つの丸い面に見せる）
     for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0])/r; Y2=(Y[:,1]-c[1])/r; wn=np.maximum(wn,smooth((X2+1.35)/.45)*smooth((1.75-X2)/.5)*smooth((-.72-Y2)/.22)*smooth((Y2+2.6)/.6)*smooth((np.abs(Y[:,0])/r-.88-.35*smooth((-1.1-Y2)/.4))/.30)*(Y[:,2]>c[2]-.6*r))

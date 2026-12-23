@@ -4,7 +4,7 @@ import { O, oklch } from './color.js';
 export const SUN = new T.Vector3(.90, .36, .24).normalize();
 export const U = { // 共有 uniform
   uTime: { value: 0 }, uSun: { value: SUN }, uSunCol: { value: oklch(.90, .085, 72, 5.2 / Math.PI, 'キー(朝日)') },
-  uShOp: { value: null }, uShTr: { value: null }, uShTc: { value: null }, uTreC: { value: new T.Vector4(0, 0, 0, 0) }, uShIce: { value: null }, uShM: { value: new T.Matrix4() }, uShTexel: { value: 1 / 2048 },
+  uShOp: { value: null }, uShTr: { value: null }, uShTc: { value: null }, uTreC: { value: new T.Vector4(0, 0, 0, 0) }, uHush: { value: 0 }, uWet: { value: new T.Vector2(0, 0) }, uShIce: { value: null }, uShM: { value: new T.Matrix4() }, uShTexel: { value: 1 / 2048 },
   uPrR: { value: null }, uPrG: { value: null }, uPrB: { value: null }, uEnv: { value: null }, uEnvLod: { value: 8 }, uN3: { value: null },
   uRefr: { value: null }, uRefD: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uEnc: { value: 0 }, uMirP: { value: new T.Vector3() }, uVP: { value: new T.Matrix4() },
   uOcc: { value: Array.from({ length: 10 }, () => new T.Vector4(0, -50, 0, .01)) }, uOccK: { value: new Float32Array(10) },
@@ -20,7 +20,7 @@ precision highp float; precision highp sampler3D; precision highp samplerCube;
 #define SHMAP uShOp
 #define TRSH (in_?treeSh(p,q.xy):1.)
 #endif
-uniform float uEnc; uniform vec3 uMirP; uniform vec2 uRes; uniform float uTime; uniform vec3 uSun,uSunCol; uniform sampler2D uShOp,uShIce,uShTr,uShTc;uniform vec4 uTreC; uniform mat4 uShM; uniform float uShTexel;
+uniform float uEnc,uHush;uniform vec2 uWet; uniform vec3 uMirP; uniform vec2 uRes; uniform float uTime; uniform vec3 uSun,uSunCol; uniform sampler2D uShOp,uShIce,uShTr,uShTc;uniform vec4 uTreC; uniform mat4 uShM; uniform float uShTexel;
 uniform sampler3D uPrR,uPrG,uPrB,uN3; uniform samplerCube uEnv; uniform float uEnvLod; uniform vec4 uOcc[10]; uniform float uOccK[10];
 float sat(float x){return clamp(x,0.,1.);} float sq(float x){return x*x;} float lum(vec3 c){return dot(c,vec3(.25,.65,.10));}
 vec4 n3(vec3 p){return texture(uN3,p);}

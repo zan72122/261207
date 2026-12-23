@@ -12,12 +12,13 @@ vec3 inner(vec3 p,vec3 d,float th){float cr=0.,bu=0.,cl=0.;float j=hash1(gl_Frag
 struct IceI{vec3 p,n,v;float th;vec3 nb;float frost,melt,ao;vec3 E;float milk,dens,snowy;};
 float gLit=0.,gRim=0.,gBl=0.; /* gBl: 氷の曇り（透けた像のぼけ）, gLit: 内側で散った光の強さの上乗せ, gRim: 丸まった稜線が光を集める白い線 */
 float gGl=0.; /* 窓の鋭い映り込みの強さ */
+float gThn=0.; /* 薄い板（花びら・羽）: 両面がほぼ平行なので、景色はほとんど曲がらずに透ける */
 float gRO=1.; /* 映り込みの見通し: 0=すぐ近くの氷にさえぎられる */
 vec3 shadeIce(IceI s){
  vec3 w=(n3(s.p*1.45).xyz-.5)*mix(.16,.10,s.melt)+(n3(s.p*4.6+.4).xyz-.5)*mix(.10,.02,s.melt);vec3 N=normalize(s.n+w);if(dot(N,s.v)<.02)N=normalize(N+s.v*(.03-dot(N,s.v)));
  float rough=mix(mix(.10,.34,s.frost),.035,s.melt);float nv=sat(dot(N,s.v));float F=F_S(.018,nv);
  vec3 t=refract(-s.v,N,.763);float th=max(s.th,.01);vec3 q=s.p+t*th;vec3 nb=normalize(mix(normalize(-s.n+w*.8+t*.35),s.nb+w*.6,smoothstep(.015,.075,s.th)));
- float ci=max(dot(t,nb),0.),kk=1.-1.7161*(1.-ci*ci);float tir=smoothstep(.16,-.10,kk);vec3 t2=normalize(mix(1.31*t+(sqrt(max(kk,.02))-1.31*ci)*nb,reflect(t,-nb)*vec3(1.,.8,1.),tir));t2=normalize(mix(normalize(-s.v+(t+s.v)*.35),t2,smoothstep(.02,.16,s.th)));float path=th*(1.+.9*tir);{vec3 a=dFdx(t2),b=dFdy(t2);gSp=min(length(a)+length(b),2.);}
+ float ci=max(dot(t,nb),0.),kk=1.-1.7161*(1.-ci*ci);float tir=smoothstep(.16,-.10,kk);vec3 t2=normalize(mix(1.31*t+(sqrt(max(kk,.02))-1.31*ci)*nb,reflect(t,-nb)*vec3(1.,.8,1.),tir));t2=normalize(mix(normalize(-s.v+(t+s.v)*.35),t2,smoothstep(.02,.16,s.th)));float path=th*(1.+.9*tir);t2=normalize(mix(t2,-s.v+(t+s.v)*.30+N*.05,gThn));{vec3 a=dFdx(t2),b=dFdy(t2);gSp=min(length(a)+length(b),2.);}
  vec3 bg=bgAt(q,t2,max(rough*.8,gBl));
  vec3 sl=sunLight(s.p,6.);vec3 amb=s.E;vec3 inn=inner(s.p,t,min(th,.7));
  vec3 ext=exp(-path*s.dens*vec3(2.1,.72,.34));
