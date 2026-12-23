@@ -11,42 +11,36 @@
 #include <OpenImageDenoise/oidn.hpp>
 #endif
 namespace {
-enum { M_OPAQUE=1, M_TRANS=2, M_LIGHT=4 };
 struct Ray { vec3 o,d; float tn=0; };
 struct MedStack { int8_t s[6]; int n=0; int top()const{return n?s[n-1]:-1;} void push(int m){if(n<6)s[n++]=m;} void pop(int m){for(int i=n-1;i>=0;i--)if(s[i]==m){for(int j=i;j<n-1;j++)s[j]=s[j+1];n--;return;}} };
 struct Photon { vec3 p; vec3 f; vec3 wi; };
 
 struct Renderer {
-  Scene&S; RTCDevice dev; RTCScene top; std::vector<Geo*> topGeo; std::vector<int> instOf; std::vector<RTCScene> sssScenes; float eps=2e-5f;
-  std::vector<Photon> ph; std::vector<uint32_t> cellStart; float cell=.01f; uint32_t hsize=0; float phR=.008f; bool usePh=false; float pixAng=.0005f; float clampV=12; int maxDepth=24;
-  RTCGeometry makeGeo(Geo*g,unsigned mask){
-    RTCGeometry e;
-    if(g->type==0){auto&m=g->mesh;if(m.N.size()!=m.P.size())m.normals();m.P.reserve(m.P.size()+2);e=rtcNewGeometry(dev,RTC_GEOMETRY_TYPE_TRIANGLE);rtcSetSharedGeometryBuffer(e,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT3,m.P.data(),0,12,m.P.size());rtcSetSharedGeometryBuffer(e,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT3,m.F.data(),0,12,m.F.size());}
-    else if(g->type==1){auto&c=g->cur;e=rtcNewGeometry(dev,g->ribbon?RTC_GEOMETRY_TYPE_FLAT_BSPLINE_CURVE:RTC_GEOMETRY_TYPE_ROUND_BSPLINE_CURVE);if(g->ribbon)rtcSetGeometryTessellationRate(e,3);rtcSetSharedGeometryBuffer(e,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT4,c.P.data(),0,16,c.P.size());rtcSetSharedGeometryBuffer(e,RTC_BUFFER_TYPE_INDEX,0,RTC_FORMAT_UINT,c.I.data(),0,4,c.I.size());}
-    else {auto&c=g->sph;e=rtcNewGeometry(dev,RTC_GEOMETRY_TYPE_SPHERE_POINT);rtcSetSharedGeometryBuffer(e,RTC_BUFFER_TYPE_VERTEX,0,RTC_FORMAT_FLOAT4,c.P.data(),0,16,c.P.size());}
-    rtcSetGeometryMask(e,mask);rtcCommitGeometry(e);return e;}
-  unsigned maskOf(int mat){auto&m=S.mats[mat];return (m.kind==MK::DIELECTRIC||m.thin)?M_TRANS:M_OPAQUE;}
+  Scene&S; RTCDevice dev; RTCScene top; std::vector<Geo*> topGeo; std::vector<InstRange> instOf; LightGrid grid; std::vector<RTCScene> sssScenes; float eps=2e-5f;
+  std::vector<Photon> ph; std::vector<uint32_t> cellStart; float cell=.01f; uint32_t hsize=0; float phR=.008f; bool usePh=false; float pixAng=.0005f; float clampV=12; int maxDepth=24; int maxB=7;
+  RTCGeometry makeGeo(Geo*g,unsigned mask){return embreeGeo(g,mask);}
+  unsigned maskOf(int mat){return matMask(S,mat);}
+  static float epsAt(vec3 p){return std::max(2e-5f,maxc(vabs(p))*1.6e-6f);}
   Renderer(Scene&s):S(s){
-    dev=rtcNewDevice(nullptr);top=rtcNewScene(dev);rtcSetSceneFlags(top,RTC_SCENE_FLAG_ROBUST);
+    dev=embreeDevice();top=rtcNewScene(dev);rtcSetSceneFlags(top,RTC_SCENE_FLAG_ROBUST);
     for(auto&g:S.geos){bool empty=g->type==0?g->mesh.F.empty():(g->type==1?g->cur.I.empty():g->sph.P.empty());if(empty)continue;auto e=makeGeo(g.get(),maskOf(g->mat));unsigned id=rtcAttachGeometry(top,e);if(topGeo.size()<=id)topGeo.resize(id+1);topGeo[id]=g.get();
       int sg=S.mats[g->mat].sssGroup;if(sg>=0){if((int)sssScenes.size()<=sg)sssScenes.resize(sg+1,nullptr);if(!sssScenes[sg])sssScenes[sg]=rtcNewScene(dev);rtcAttachGeometry(sssScenes[sg],e);}rtcReleaseGeometry(e);}
     for(auto&x:sssScenes)if(x)rtcCommitScene(x);
     for(size_t i=0;i<S.quads.size();i++){auto&q=S.quads[i];auto g=std::make_shared<Geo>();g->mesh.P={q.c-q.u-q.v,q.c+q.u-q.v,q.c+q.u+q.v,q.c-q.u+q.v};g->mesh.F={{0,1,2},{0,2,3}};g->mat=-2-(int)i;S.geos.push_back(g);auto e=makeGeo(g.get(),M_LIGHT);unsigned id=rtcAttachGeometry(top,e);if(topGeo.size()<=id)topGeo.resize(id+1);topGeo[id]=g.get();rtcReleaseGeometry(e);}
-    for(auto&o:S.objs){o.rs=rtcNewScene(dev);unsigned k=0;for(auto&g:o.g)rtcAttachGeometryByID(o.rs,makeGeo(g.get(),maskOf(g->mat)),k++);rtcCommitScene(o.rs);}
-    for(size_t i=0;i<S.insts.size();i++){auto&I=S.insts[i];auto e=rtcNewGeometry(dev,RTC_GEOMETRY_TYPE_INSTANCE);rtcSetGeometryInstancedScene(e,S.objs[I.obj].rs);rtcSetGeometryTransform(e,0,RTC_FORMAT_FLOAT3X4_COLUMN_MAJOR,&I.x);rtcSetGeometryMask(e,0xffffffff);rtcCommitGeometry(e);unsigned id=rtcAttachGeometry(top,e);if(instOf.size()<=id)instOf.resize(id+1,-1);instOf[id]=i;rtcReleaseGeometry(e);}
+    sortInstances(S);attachInstances(S,top,instOf,false);
     rtcCommitScene(top);int er=rtcGetDeviceError(dev);if(er)printf("embree error %d\n",er);
-    ptW.clear();for(auto&p:S.pts)ptW.push_back(lum(p.I));
+    ptW.clear();for(auto&p:S.pts)ptW.push_back(lum(p.I));grid.build(S.pts,ptW);
   }
   std::vector<float> ptW;
   bool isect(const Ray&r,Hit&h,float tmax,unsigned mask,RTCScene sc=nullptr){
-    RTCRayHit q;q.ray.org_x=r.o.x;q.ray.org_y=r.o.y;q.ray.org_z=r.o.z;q.ray.dir_x=r.d.x;q.ray.dir_y=r.d.y;q.ray.dir_z=r.d.z;q.ray.tnear=r.tn;q.ray.tfar=tmax;q.ray.time=0;q.ray.mask=mask;q.ray.flags=0;q.hit.geomID=RTC_INVALID_GEOMETRY_ID;q.hit.instID[0]=RTC_INVALID_GEOMETRY_ID;
+    RTCRayHit q;q.ray.org_x=r.o.x;q.ray.org_y=r.o.y;q.ray.org_z=r.o.z;q.ray.dir_x=r.d.x;q.ray.dir_y=r.d.y;q.ray.dir_z=r.d.z;q.ray.tnear=r.tn;q.ray.tfar=tmax;q.ray.time=0;q.ray.mask=mask;q.ray.flags=0;q.hit.geomID=RTC_INVALID_GEOMETRY_ID;q.hit.instID[0]=RTC_INVALID_GEOMETRY_ID;q.hit.instPrimID[0]=RTC_INVALID_GEOMETRY_ID;
     rtcIntersect1(sc?sc:top,&q);if(q.hit.geomID==RTC_INVALID_GEOMETRY_ID)return false;
     if(sc){h.t=q.ray.tfar;h.p=r.o+r.d*h.t;h.ng=normalize(vec3(q.hit.Ng_x,q.hit.Ng_y,q.hit.Ng_z));return true;}
     fill(r,q,h);return true;}
   void fill(const Ray&r,const RTCRayHit&q,Hit&h){
     h.t=q.ray.tfar;h.p=r.o+r.d*h.t;h.wo=-r.d;h.prim=q.hit.primID;h.u=q.hit.u;h.v=q.hit.v;h.geom=q.hit.geomID;h.curve=false;h.pix=h.t*pixAng;h.A=vec4();h.uv=vec2();h.T=vec3(0);h.ia=vec4();
-    const Instance*I=nullptr;Geo*g;if(q.hit.instID[0]!=RTC_INVALID_GEOMETRY_ID){h.inst=instOf[q.hit.instID[0]];I=&S.insts[h.inst];g=S.objs[I->obj].g[q.hit.geomID].get();h.ia=I->a;}else{h.inst=~0u;g=topGeo[q.hit.geomID];}
-    h.mat=g->mat;vec3 ng(q.hit.Ng_x,q.hit.Ng_y,q.hit.Ng_z);h.po=I?I->inv.pt(h.p):h.p;
+    const Instance*I=nullptr;Geo*g;if(q.hit.instID[0]!=RTC_INVALID_GEOMETRY_ID){h.inst=instOf[q.hit.instID[0]].first+q.hit.instPrimID[0];I=&S.insts[h.inst];g=S.objs[I->obj].g[q.hit.geomID].get();h.ia=vec4(I->a.x+g->tint.x,I->a.y+g->tint.y,I->a.z+g->tint.z,I->a.w+g->tint.w);}else{h.inst=~0u;g=topGeo[q.hit.geomID];}
+    h.mat=g->mat;vec3 ng(q.hit.Ng_x,q.hit.Ng_y,q.hit.Ng_z);if(!I)h.po=h.p;else if(g->type!=0)h.po=xfInv(I->x).pt(h.p);
     if(g->type==0){auto&m=g->mesh;auto&f=m.F[h.prim];float w=1-h.u-h.v;h.bary=vec3(w,h.u,h.v);vec3 p0=m.P[f[0]],p1=m.P[f[1]],p2=m.P[f[2]];ng=cross(p1-p0,p2-p0);vec3 ns=m.N.empty()?ng:m.N[f[0]]*w+m.N[f[1]]*h.u+m.N[f[2]]*h.v;
       h.po=p0*w+p1*h.u+p2*h.v; if(!I)h.p=h.po;else h.p=I->x.pt(h.po);
       if(m.UV.size()){h.uv=m.UV[f[0]]*w+m.UV[f[1]]*h.u+m.UV[f[2]]*h.v;vec2 a=m.UV[f[1]]-m.UV[f[0]],b=m.UV[f[2]]-m.UV[f[0]];float d=a.x*b.y-a.y*b.x;if(std::fabs(d)>1e-20f)h.T=((p1-p0)*b.y-(p2-p0)*a.y)/d;}
@@ -58,14 +52,14 @@ struct Renderer {
     else{if(I)ng=I->x.nrm(ng);h.ng=h.ns=normalize(ng);h.no=h.ns;h.uv={(float)h.prim,0};}
   }
   // ---- transmittance for NEE rays: opaque -> 0; dielectric/thin -> straight pass with Fresnel & absorption
-  vec3 shadow(vec3 p,vec3 d,float dist,MedStack ms,bool killCaustic,int chan){
-    RTCRay r;r.org_x=p.x;r.org_y=p.y;r.org_z=p.z;r.dir_x=d.x;r.dir_y=d.y;r.dir_z=d.z;r.tnear=1e-5f;r.tfar=dist;r.time=0;r.mask=M_OPAQUE;r.flags=0;rtcOccluded1(top,&r);if(r.tfar<0)return vec3(0);
+  vec3 shadow(vec3 p,vec3 d,float dist,MedStack ms,bool killCaustic,int chan,bool walkTrans=true){
+    RTCRay r;r.org_x=p.x;r.org_y=p.y;r.org_z=p.z;r.dir_x=d.x;r.dir_y=d.y;r.dir_z=d.z;r.tnear=1e-5f;r.tfar=dist;r.time=0;r.mask=M_OPAQUE;r.flags=0;rtcOccluded1(top,&r);if(r.tfar<0)return vec3(0);if(!walkTrans&&ms.n==0)return vec3(1);
     vec3 T(1);Ray q{p,d,1e-5f};float left=dist;
     for(int i=0;i<40;i++){Hit h;h.t=INF;bool ok=isect(q,h,left,M_TRANS);float seg=ok?h.t:std::min(left,50.f);int m=ms.top();if(m>=0){auto&M=S.media[m];T*=vexp((M.sigA+vec3(M.sigS*.22f*(M.dens?.5f:1.f)))*-seg);}
       if(!ok)return T;auto&mt=S.mats[h.mat];
       if(mt.kind==MK::DIELECTRIC){if(killCaustic&&usePh&&mt.caustic)return vec3(0);bool ent=dot(d,h.ng)<0;float ci=absdot(d,h.ns);float ior=S.media[mt.medium].ior;T*=1-frDiel(ent?ci:std::max(ci,.8f),ior);Surf s;s.n=h.ns;s.sh=true;mt.eval(h,s);T*=1-s.frost*.7f;if(ent)ms.push(mt.medium);else ms.pop(mt.medium);}
       else{Surf s;s.n=h.ns;s.T=h.T;mt.eval(h,s);T*=s.alphaTint*(1-s.alpha);}
-      if(maxc(T)<1e-3f)return vec3(0);q.o=h.p+d*2e-5f;left-=h.t+2e-5f;if(left<=0)return T;}
+      if(maxc(T)<1e-3f)return vec3(0);{float e2=epsAt(h.p);q.o=h.p+d*e2;left-=h.t+e2;}if(left<=0)return T;}
     return vec3(0);}
   // ---- light selection ----
   struct LSample { vec3 wi; float dist; vec3 L; float pdf; bool mis=false; bool sun=false; bool card=false; };
@@ -73,12 +67,15 @@ struct Renderer {
   float ptwt(size_t i,vec3 p){return ptW[i]/(length2(S.pts[i].p-p)+.01f);}
   float sunW(vec3 n,bool hemi){return lum(S.sun.E)*(hemi?std::max(0.f,dot(n,S.sun.dir))*.9f+.05f:.5f);}
   bool sampleLight(vec3 p,vec3 n,bool hemi,Sampler&sm,LSample&o){
-    float w[160];int nq=S.quads.size(),np=std::min<int>(S.pts.size(),120);float sum=0;w[0]=sunW(n,hemi);sum=w[0];for(int i=0;i<nq;i++)sum+=w[1+i]=quadW(S.quads[i],p,n,hemi);for(int i=0;i<np;i++)sum+=w[1+nq+i]=ptwt(i,p);
-    if(sum<=0)return false;vec2 us=sm.d2(),u=sm.d2();float r=us.x*sum;int k=0,N=1+nq+np;for(;k<N-1;k++){if(r<w[k])break;r-=w[k];}while(w[k]<=0){if(--k<0)return false;}float ps=w[k]/sum;
-    if(k==0){Frame f(S.sun.dir);vec2 d=uniDisk(u)*S.sun.sinA;o.wi=normalize(S.sun.dir+f.t*d.x+f.b*d.y);o.dist=200;o.L=S.sunFlag?S.sun.E*S.sunFlag(p):S.sun.E;o.pdf=ps;o.sun=true;return true;}
+    float w[96];uint32_t id[96];int nq=S.quads.size();float sum=0;w[0]=sunW(n,hemi);sum=w[0];for(int i=0;i<nq;i++)sum+=w[1+i]=quadW(S.quads[i],p,n,hemi);int N=1+nq;
+    if(grid.hs){uint32_t c=grid.h((int)std::floor(p.x/grid.cell),(int)std::floor(p.y/grid.cell),(int)std::floor(p.z/grid.cell));for(uint32_t q=grid.start[c];q<grid.start[c+1]&&N<96;q++){uint32_t k=grid.idx[q];vec3 d=S.pts[k].p-p;float x=ptwt(k,p);if(hemi&&dot(d,n)<-S.pts[k].r)x=0;id[N]=k;sum+=w[N]=x;N++;}}
+    if(sum<=0)return false;vec2 us=sm.d2(),u=sm.d2();float r=us.x*sum;int k=0;for(;k<N-1;k++){if(r<w[k])break;r-=w[k];}while(w[k]<=0){if(--k<0)return false;}float ps=w[k]/sum;
+    if(k==0){Frame f(S.sun.dir);vec2 d=uniDisk(u)*S.sun.sinA;o.wi=normalize(S.sun.dir+f.t*d.x+f.b*d.y);o.dist=S.far;o.L=S.sunFlag?S.sun.E*S.sunFlag(p):S.sun.E;o.pdf=ps;o.sun=true;return maxc(o.L)>0;}
     if(k<=nq){auto&q=S.quads[k-1];vec3 x=q.c+q.u*(2*u.x-1)+q.v*(2*u.y-1);vec3 d=x-p;float d2=length2(d);o.dist=std::sqrt(d2);o.wi=d/o.dist;float c=dot(-o.wi,q.n);if(c<=1e-4f)return false;o.L=q.L*((q.spread<1?std::pow(c,1/q.spread-1):1.f)*q.shape(x));o.pdf=ps*d2/(c*q.area);o.dist*=.9999f;o.mis=true;o.card=!q.camVisible;return true;}
-    auto&q=S.pts[k-1-nq];vec3 x=q.p+uniSphere(u)*q.r;vec3 d=x-p;float d2=length2(d);o.dist=std::sqrt(d2);o.wi=d/o.dist;o.dist=std::max(1e-4f,o.dist-q.r*2.5f);o.L=q.I/d2;o.pdf=ps;return true;}
-  float quadPdf(int i,vec3 p,vec3 n,bool hemi,float t,float c){int nq=S.quads.size(),np=std::min<int>(S.pts.size(),120);float sum=sunW(n,hemi),wi=0;for(int k=0;k<nq;k++){float w=quadW(S.quads[k],p,n,hemi);sum+=w;if(k==i)wi=w;}for(int k=0;k<np;k++)sum+=ptwt(k,p);return sum>0?wi/sum*t*t/(c*S.quads[i].area):0;}
+    auto&q=S.pts[id[k]];vec3 x=q.p+uniSphere(u)*q.r;vec3 d=x-p;float d2=length2(d);o.dist=std::sqrt(d2);o.wi=d/o.dist;o.dist=std::max(1e-4f,o.dist-q.r*2.5f);o.L=q.I/std::max(d2,q.r*q.r);o.pdf=ps;return true;}
+  float quadPdf(int i,vec3 p,vec3 n,bool hemi,float t,float c){int nq=S.quads.size();float sum=sunW(n,hemi),wi=0;for(int k=0;k<nq;k++){float w=quadW(S.quads[k],p,n,hemi);sum+=w;if(k==i)wi=w;}
+    if(grid.hs){uint32_t ce=grid.h((int)std::floor(p.x/grid.cell),(int)std::floor(p.y/grid.cell),(int)std::floor(p.z/grid.cell));int N=1+nq;for(uint32_t q=grid.start[ce];q<grid.start[ce+1]&&N<96;q++,N++){uint32_t k=grid.idx[q];if(hemi&&dot(S.pts[k].p-p,n)<-S.pts[k].r)continue;sum+=ptwt(k,p);}}
+    return sum>0?wi/sum*t*t/(c*S.quads[i].area):0;}
   // ---- principled surface ----
   struct BS { Frame f; vec3 wo,F0,diff,trans,sheen; float ax,ay,coat,ca,cF0,sr; float pd,pt,ps,pc; float specI;
     BS(const Surf&s,vec3 woW,vec3 n):f(n,s.T){wo=f.toLocal(woW);wo.z=std::max(wo.z,1e-3f);wo=normalize(wo);float a=std::max(.0015f,s.rough*s.rough);float as=std::sqrt(1-.9f*std::fabs(s.aniso));ax=a/as;ay=a*as;if(s.aniso<0)std::swap(ax,ay);float f0=sqr((s.ior-1)/(s.ior+1))*s.spec;F0=mix(s.specTint*f0,s.base,s.metal);specI=s.metal;
@@ -117,12 +114,13 @@ struct Renderer {
 
   struct Aov { vec3 alb{0},nrm{0}; float depth=0; };
   vec3 trace(Ray ray,Sampler&sm,Aov&av){
-    vec3 L(0),beta(1);MedStack ms;bool noCard=false,sawRefl=false,spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1;float gl=1;bool avDone=false;vec3 avb(1);
+    vec3 L(0),beta(1);MedStack ms;float primT=-1;bool noCard=false,sawRefl=false,spec=true,hadDiff=false,caus=false,hemi=false,camChain=true;float lastPdf=1;vec3 lastP=ray.o,lastN;int chan=-1,ndiff=0,pass=0,glD=-1;float gl=1;bool avDone=false;vec3 avb(1);
     auto add=[&](vec3 c){c=c*beta;if(!(c.x>=0&&c.y>=0&&c.z>=0)||!std::isfinite(c.x+c.y+c.z))return;if(hadDiff){float m=maxc(c);if(m>clampV)c*=clampV/m;}else{float m=maxc(c);if(m>200)c*=200/m;}L+=c;};
     for(int depth=0;depth<maxDepth;){
-      Hit h;h.t=INF;bool ok=isect(ray,h,INF,~0u);float tmax=ok?h.t:60.f;int med=ms.top();
-      if(depth==0&&pass==0&&S.haze>0&&med<0){float far=tmax;if(ok&&h.mat<-1){Hit g;g.t=INF;far=isect(ray,g,INF,M_OPAQUE|M_TRANS)?g.t:60.f;}/* invisible light cards must not cut the dust short */float TT=std::min(far,22.f),t=sm.r()*TT;vec3 p=ray.o+ray.d*t;float hz=S.haze*std::exp(-std::max(0.f,p.y)/S.hazeTop)*(1+.35f*fbm(p*.55f+vec3(4,0,1),2));if(S.hazeDens)hz*=S.hazeDens(p);vec2 u{sm.r(),sm.r()};Frame f(S.sun.dir);vec2 d=uniDisk(u)*S.sun.sinA;vec3 wi=normalize(S.sun.dir+f.t*d.x+f.b*d.y);
-        vec3 T=shadow(p,wi,200,ms,false,-1);if(maxc(T)>0){float c=dot(ray.d,wi),g=.55f;float phf=(1-g*g)/(4*PI*std::pow(1+g*g-2*g*c,1.5f));add(S.sun.E*T*S.hazeCol*(hz*phf*TT));}}
+      Hit h;h.t=INF;bool ok=isect(ray,h,INF,~0u);float tmax=ok?h.t:S.far;if(S.water&&ms.n==0){vec3 T=vexp(S.waterSig*-tmax);add(S.waterGlow(ray.o,ray.d)*(vec3(1)-T));beta*=T;}int med=ms.top();
+      if(depth==0&&pass==0&&S.haze>0&&med<0){float far=tmax;if(ok&&h.mat<-1){Hit g;g.t=INF;far=isect(ray,g,INF,M_OPAQUE|M_TRANS)?g.t:S.far;}/* invisible light cards must not cut the shafts short */float TT=std::min(far,S.hazeFar);
+        for(int k=0;k<S.hazeSamples;k++){float t=(k+sm.r())/S.hazeSamples*TT;vec3 p=ray.o+ray.d*t;float hz=S.haze;if(S.hazeDens)hz*=S.hazeDens(p);if(hz<=0)continue;vec3 E=S.sunFlag?S.sun.E*S.sunFlag(p):S.sun.E;if(maxc(E)<=0)continue;vec2 u{sm.r(),sm.r()};Frame f(S.sun.dir);vec2 d=uniDisk(u)*S.sun.sinA;vec3 wi=normalize(S.sun.dir+f.t*d.x+f.b*d.y);
+          vec3 T=shadow(p,wi,S.far,ms,false,-1,false);if(maxc(T)>0){float c=dot(ray.d,wi),g=S.hazeG;float phf=(1-g*g)/(4*PI*std::pow(1+g*g-2*g*c,1.5f));vec3 tr=S.water?vexp(S.waterSig*-t):vec3(1);add(E*T*tr*S.hazeCol*(hz*phf*TT/S.hazeSamples));}}}
       if(med>=0){auto&M=S.media[med];if(M.sigS>0){float t=0;bool sc=false;while(true){t-=std::log(std::max(1e-7f,1-sm.r()))/M.sigS;if(t>=tmax)break;if(!M.dens||sm.r()<M.dens(ray.o+ray.d*t)){sc=true;break;}}
           if(sc){beta*=vexp(M.sigA*-t);vec3 p=ray.o+ray.d*t;if(!avDone){avDone=true;av.alb=avb*oklch(.93f,.03f,215);av.nrm=-ray.d*.2f;}hadDiff=true;if(++ndiff>12)break;
             auto phase=[&](float c){float g=M.g;return (1-g*g)/(4*PI*std::pow(std::max(1e-5f,1+g*g-2*g*c),1.5f));};
@@ -133,8 +131,9 @@ struct Renderer {
       if(!ok){vec3 e=S.env?S.env(ray.d):vec3(0);add(e);if(spec&&!hadDiff&&dot(ray.d,S.sun.dir)>S.sun.cosA)add(S.sun.E/(PI*sqr(S.sun.sinA)));if(!avDone){av.alb=avb*vmin(e,vec3(1));}break;}
       if(h.mat<-1){int qi=-2-h.mat;auto&q=S.quads[qi];float c=dot(-ray.d,q.n);bool prim=(depth==0);if(c<=0||((prim||noCard)&&!q.camVisible)){ray.o=h.p+ray.d*1e-4f;if(++pass>60)break;continue;}
         vec3 Le=q.L*((q.spread<1?std::pow(c,1/q.spread-1):1.f)*q.shape(h.p));if(!caus){float w=1;if(!spec){float pl=quadPdf(qi,lastP,lastN,hemi,length(h.p-lastP),c);w=lastPdf/(lastPdf+pl);}if(glD==depth)w*=gl;add(Le*w);}if(!avDone)av.alb=avb;break;}
-      auto&mt=S.mats[h.mat];Surf s;s.n=h.ns;s.T=h.T;if(mt.eval)mt.eval(h,s);
-      if(mt.thin&&s.alpha<1&&sm.r()>=s.alpha){beta*=s.alphaTint;ray.o=h.p+ray.d*2e-5f;ray.tn=0;if(++pass>80)break;continue;}
+      if(depth==0&&primT<0)primT=h.t;
+      const float eps=epsAt(h.p);auto&mt=S.mats[h.mat];Surf s;s.n=h.ns;s.T=h.T;if(mt.eval)mt.eval(h,s);
+      if(mt.thin&&s.alpha<1&&sm.r()>=s.alpha){beta*=s.alphaTint;ray.o=h.p+ray.d*eps;ray.tn=0;if(++pass>80)break;continue;}
       if(maxc(s.emit)>0&&!(s.nee&&hadDiff))add(s.emit);
       if(mt.kind==MK::DIELECTRIC&&!(s.frost>0&&sm.r()<s.frost)){
         auto&M=S.media[mt.medium];bool ent=dot(ray.d,h.ng)<0;vec3 gn=ent?h.ng:-h.ng;vec3 n=s.n;if(dot(n,gn)<0)n=-n;if(dot(ray.d,n)>-1e-3f)n=normalize(n+gn*(1e-2f-dot(ray.d,n)*-1.f>0?.0f:0)+(-ray.d)*(dot(ray.d,n)+.02f));if(dot(ray.d,n)>=0)n=gn;
@@ -169,11 +168,11 @@ struct Renderer {
         Frame f(pn);vec3 d=cosHemi(sm.d2());lastPdf=d.z*INVPI;lastP=pp;lastN=pn;hemi=true;noCard=false;spec=false;ray={pp+pn*eps*2,f.toWorld(d),0};depth++;if(ndiff>1){float q=std::min(.95f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}continue;}
       BS Be=B;if(doSSS){Be.diff=vec3(0);} // NEE only for specular lobes here; diffuse handled by the walk
       bool wasDiff=hadDiff;
-      {LSample ls;bool hemL=lum(B.trans)<=0;if(sampleLight(p,n,hemL,sm,ls)){vec3 wi=B.f.toLocal(ls.wi);float pb;bool side=dot(ls.wi,gn)>0;if((wi.z>0)==side){vec3 fv=Be.eval(wi,pb);bool mc=s.mirror&&(ls.card||!ls.sun);if(mc)fv=Be.diff*(INVPI*std::max(0.f,wi.z));if(maxc(fv)>0){vec3 T=shadow(p+(side?gn:-gn)*eps,ls.wi,ls.dist,ms,ls.sun&&!wasDiff,chan);if(maxc(T)>0){float w=ls.mis&&!mc?ls.pdf/(ls.pdf+pb):1;bool sv=hadDiff;hadDiff=true;add(T*ls.L*fv*(w/ls.pdf));hadDiff=sv;}}}}}
+      {LSample ls;bool hemL=lum(B.trans)<=0;if(sampleLight(p,n,hemL,sm,ls)){vec3 wi=B.f.toLocal(ls.wi);float pb;bool side=dot(ls.wi,gn)>0;if((wi.z>0)==side){vec3 fv=Be.eval(wi,pb);bool mc=s.mirror&&(ls.card||!ls.sun);if(mc)fv=Be.diff*(INVPI*std::max(0.f,wi.z));if(maxc(fv)>0){vec3 T=shadow(p+(side?gn:-gn)*eps,ls.wi,ls.dist,ms,ls.sun&&!wasDiff,chan,ndiff<2);if(maxc(T)>0){float w=ls.mis&&!mc?ls.pdf/(ls.pdf+pb):1;bool sv=hadDiff;hadDiff=true;add(T*ls.L*fv*(w/ls.pdf));hadDiff=sv;}}}}}
       if(usePh&&!wasDiff&&ms.n==0){vec3 g=gather(p,n);if(maxc(g)>0){bool sv=hadDiff;hadDiff=false;add(g*B.diff*INVPI);hadDiff=sv;}}
       vec3 wi,w;float pdf;if(!B.sample(ul,sm.d2(),wi,w,pdf))break;if(doSSS){float pb;vec3 e=Be.eval(wi,pb);w=e/pdf;if(wi.z>0&&maxc(w)<=0)break;}
       vec3 wd=B.f.toWorld(wi);if((dot(wd,gn)>0)!=(wi.z>0))break;
-      bool smoothS=(ul>=B.pd+B.pt)&&std::min(B.ax,B.ay)<.004f;if(s.mirror&&ul>=B.pd+B.pt+B.ps&&!hadDiff)smoothS=true;/* lamps are seen in the ice, not sampled as glossy light */if(!smoothS||hadDiff){hadDiff=true;}ndiff++;beta*=w;lastPdf=pdf;lastP=p;lastN=n;hemi=lum(B.trans)<=0;noCard=s.mirror;spec=false;caus=false;ray={p+(wi.z>0?gn:-gn)*eps,wd,0};depth++;if(ndiff>7)break;
+      bool smoothS=(ul>=B.pd+B.pt)&&std::min(B.ax,B.ay)<.004f;if(s.mirror&&ul>=B.pd+B.pt+B.ps&&!hadDiff)smoothS=true;/* lamps are seen in the ice, not sampled as glossy light */if(!smoothS||hadDiff){hadDiff=true;}ndiff++;beta*=w;lastPdf=pdf;lastP=p;lastN=n;hemi=lum(B.trans)<=0;noCard=s.mirror;spec=false;caus=false;ray={p+(wi.z>0?gn:-gn)*eps,wd,0};depth++;if(ndiff>(primT>60?std::min(maxB,4):maxB))break;
       if(ndiff>1){float q=std::min(.95f,maxc(beta));if(sm.r()>q)break;beta=beta/q;}
     }
     return L;}
@@ -191,7 +190,7 @@ void denoiseImg(int w,int h,std::vector<vec3>&col,std::vector<vec3>&alb,std::vec
 
 void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
   auto t0=std::chrono::steady_clock::now();auto el=[&]{return std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();};
-  Renderer R(S);R.clampV=o.clamp;R.maxDepth=o.maxDepth;printf("bvh %.1fs\n",el());R.buildPhotons(o.photons,o.photonR);if(o.photons)printf("photon map %.1fs\n",el());
+  Renderer R(S);R.clampV=o.clamp;R.maxDepth=o.maxDepth;R.maxB=o.bounces;if(!o.quiet)printf("bvh %.1fs\n",el());R.buildPhotons(o.photons,o.photonR);if(o.photons)printf("photon map %.1fs\n",el());
   int W=C.w*o.scale+.5f,H=C.h*o.scale+.5f;int x0=o.cx0*W,y0=o.cy0*H,x1=o.cx1*W,y1=o.cy1*H;int w=x1-x0,h=y1-y0;
   vec3 fw=normalize(C.at-C.pos),rt=normalize(cross(fw,C.up)),up=cross(rt,fw);float th=std::tan(C.fov*PI/360);R.pixAng=2*th/H;
   std::vector<vec3> sum(w*h),alb(w*h),nrm(w*h);std::vector<float> cnt(w*h,0),l2(w*h,0);const int T=24;int tx=(w+T-1)/T,ty=(h+T-1)/T;std::vector<float> terr(tx*ty,1e9f);

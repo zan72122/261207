@@ -34,12 +34,14 @@ struct QuadLight { vec3 c,u,v,n; vec3 L; bool camVisible=true; float area; float
 }; // emits along +n
 struct PointLight { vec3 p; float r; vec3 I; };           // small sphere, L=I/(pi r^2)
 struct Sun { vec3 dir{0,1,0}; vec3 E{0}; float cosA=.9999f,sinA=.01f; }; // dir = towards sun
-struct Geo { int type=0; Mesh mesh; Curves cur; Spheres sph; int mat=0; bool ribbon=true; };
-struct Object { std::vector<std::shared_ptr<Geo>> g; RTCScene rs=nullptr; };
-struct Instance { int obj; Xf x,inv; vec4 a; };
+struct Geo { int type=0; Mesh mesh; Curves cur; Spheres sph; int mat=0; bool ribbon=true; vec4 tint; /*added to the instance tint (baked prefabs)*/ };
+struct Object { std::vector<std::shared_ptr<Geo>> g; RTCScene rs=nullptr; std::string name; bool cast=true; /*may scattered things land on it?*/ };
+struct Instance { int obj; Xf x; vec4 a; /* tint: dL,dC,dH(deg),random */ };
 struct Scene {
   std::vector<Material> mats; std::vector<Medium> media; std::vector<std::shared_ptr<Geo>> geos; std::vector<Object> objs; std::vector<Instance> insts;
-  std::vector<QuadLight> quads; std::vector<PointLight> pts; Sun sun; std::function<vec3(vec3)> env; std::function<float(vec3)> sunFlag; /* film-style flag: dims the moon where it is unwanted */ float haze=0; vec3 hazeCol{1}; float hazeTop=20; std::function<float(vec3)> hazeDens;
+  std::vector<QuadLight> quads; std::vector<PointLight> pts; Sun sun; std::function<vec3(vec3)> env; std::function<float(vec3)> sunFlag; /* film-style flag: dims the moon where it is unwanted */ float haze=0; vec3 hazeCol{1}; float hazeTop=20; std::function<float(vec3)> hazeDens; int hazeSamples=1; float hazeFar=22; float hazeG=.55f;
+  // sea water (switched on only after the background audit): extinction, glow colour by direction
+  bool water=false; vec3 waterSig{0}; std::function<vec3(vec3,vec3)> waterGlow; float far=4000;
   std::vector<std::pair<vec3,float>> causticTargets; float causticY=-1e9f;
   int mat(const Material&m){mats.push_back(m);return mats.size()-1;} int medium(const Medium&m){media.push_back(m);return media.size()-1;}
   static std::shared_ptr<Geo> G(Mesh m,int mat){auto g=std::make_shared<Geo>();g->mesh=std::move(m);g->mat=mat;return g;}
@@ -47,10 +49,18 @@ struct Scene {
   static std::shared_ptr<Geo> G(Spheres m,int mat){auto g=std::make_shared<Geo>();g->type=2;g->sph=std::move(m);g->mat=mat;return g;}
   template<class M> void add(M m,int mat){geos.push_back(G(std::move(m),mat));} void addC(Curves m,int mat,bool ribbon){geos.push_back(G(std::move(m),mat,ribbon));}
   int object(std::vector<std::shared_ptr<Geo>> g){objs.push_back({std::move(g)});return objs.size()-1;}
-  void inst(int o,const Xf&x,vec4 a=vec4()){insts.push_back({o,x,xfInv(x),a});}
+  void inst(int o,const Xf&x,vec4 a=vec4()){insts.push_back({o,x,a});}
   void quad(vec3 c,vec3 u,vec3 v,vec3 L,bool vis=true,float spread=1){QuadLight q;q.c=c;q.u=u;q.v=v;vec3 n=cross(u,v);q.area=4*length(n);q.n=normalize(n);q.L=L;q.camVisible=vis;q.spread=spread;quads.push_back(q);} // u,v half extents
 };
 struct Camera { vec3 pos{0,1.5f,6},at{0,1.2f,0},up{0,1,0}; float fov=35/*vertical deg*/,aperture=0,focus=0; int w=1600,h=900; float exposure=.62f; };
-struct RenderOpts { int spp=32,maxDepth=24; float scale=1; float cx0=0,cy0=0,cx1=1,cy1=1; std::string out="out"; bool denoise=true; float clamp=12; int64_t photons=0; float photonR=.008f; float timeLimit=0; float adaptive=0; float bloom=.06f; };
+struct RenderOpts { int spp=32,maxDepth=24; float scale=1; float cx0=0,cy0=0,cx1=1,cy1=1; std::string out="out"; bool denoise=true; float clamp=12; int64_t photons=0; float photonR=.008f; float timeLimit=0; float adaptive=0; float bloom=.06f; int bounces=7; bool quiet=false; };
 void renderScene(Scene&s,const Camera&c,const RenderOpts&o);
+// ---- shared acceleration structures (accel.cpp): one BVH per object, instance arrays on top ----
+enum { M_OPAQUE=1, M_TRANS=2, M_LIGHT=4 };
+RTCDevice embreeDevice(); RTCGeometry embreeGeo(Geo*g,unsigned mask); unsigned matMask(const Scene&S,int mat); RTCScene objectScene(Scene&S,int obj);
+struct InstRange{int first=-1,count=0;}; // for a top-level geometry id: slice of Scene::insts (sorted by object)
+void sortInstances(Scene&S); void attachInstances(Scene&S,RTCScene top,std::vector<InstRange>&rng,bool castOnly);
+struct RayCaster { Scene&S; RTCScene top=nullptr; std::vector<InstRange> rng; struct R{bool ok=false;vec3 p,n;float t=0;int obj=-1;}; explicit RayCaster(Scene&s); ~RayCaster(); R cast(vec3 o,vec3 d,float tmax)const; };
+// many small lamps: hashed grid, each cell keeps its strongest neighbours
+struct LightGrid { float cell=8; std::vector<uint32_t> start; std::vector<uint32_t> idx; uint32_t hs=0; void build(const std::vector<PointLight>&L,const std::vector<float>&w); uint32_t h(int x,int y,int z)const{return hash32((uint32_t)x*73856093u^(uint32_t)y*19349663u^(uint32_t)z*83492791u)%hs;} };
 void postProcess(const std::string&base,float exposure,float bloom,const std::string&png);
