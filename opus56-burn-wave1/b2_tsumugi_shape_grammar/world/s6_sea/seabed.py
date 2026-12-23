@@ -18,17 +18,27 @@ def ripple(x, z, lam, seed, m=16, spread=.20, dl=.16, d=TIDE):
 def pathinfo(x, z):
     from scipy.spatial import cKDTree
     d, i = cKDTree(PATH[:, [0, 2]]).query(np.stack([x, z], 1), workers=2); return d, PATH[i, 0]
+_OM = None
+def used(x, z):
+    """他区画の物が実際に載っている床の覆い 0..1（occ.npz を 4m 太らせてぼかす）。ここは起伏を抑え、網が ground() から離れないようにする"""
+    global _OM
+    if _OM is None:
+        from scipy.ndimage import binary_dilation, gaussian_filter
+        f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'occ.npz'); H = np.unpackbits(np.load(f)['H'])[:950000].reshape(1000, 950).astype(bool); _OM = gaussian_filter(binary_dilation(H, iterations=2).astype(np.float32), 1.0)
+    return ss(.35, .80, map_coordinates(_OM, [(x + 1000) / 2 - .5, (z + 1400) / 2 - .5], order=1, mode='nearest'))
 def zones(x, z):
     """built=建物の敷地(1=ずれ3cm以内)、road=参道の下(1=平ら)"""
     d, _ = pathinfo(x, z); pxz = np.interp(z, PATH[::-1, 2], PATH[::-1, 0]); cd = np.abs(x - pxz + 10.5 + 3.5 * ss(-20, -110, z)); q = np.hypot(x - PALACE['o'][0], z - PALACE['o'][2]); gd = ss(1.2, 3.5, x - pxz) * ss(66, 62, x) * ss(-70, -64, z) * ss(26, 22, z)
-    b = np.maximum.reduce([ss(6.5, 4.5, d), ss(8.5, 6.0, cd) * (z > -141) * (z < 18), ss(PALACE['r'] * 1.45, PALACE['r'] * 1.25, q), gd] + [.85 * ss(1.35, 1.15, np.hypot(x - c['o'][0], z - c['o'][2]) / c['r']) for c in (CITY_R, CITY_L)]); return b, ss(3.4, 2.7, d) * (z < 60.5), d
+    b = np.maximum.reduce([ss(6.5, 4.5, d), ss(8.5, 6.0, cd) * (z > -141) * (z < 18), ss(PALACE['r'] * 1.45, PALACE['r'] * 1.25, q), gd] + [.85 * ss(1.35, 1.15, np.hypot(x - c['o'][0], z - c['o'][2]) / c['r']) for c in (CITY_R, CITY_L)] + [used(x, z)]); return b, ss(3.4, 2.7, d) * (z < 60.5), d
 HOT = [(-88., 28., 4.2, .085), (-103., 10., 8., .22), (-94., 38., 4., .13)]                                          # 近寄って見られる場所 (x,z,半径,辺の長さ)。物語の足元などで細かくする
 def want(P):
-    x, z = P[:, 0].astype(float), P[:, 2].astype(float); dx, dz = x - EYE[0], z - EYE[2]; r = np.hypot(dx, dz) + 1e-3; az = np.degrees(np.arctan2(dx, -dz)) - np.degrees(np.arctan2(_look[0], -_look[1])); az = np.abs((az + 180) % 360 - 180); k = np.where(r < 60, .0036, .0036 + .0030 * ss(50, 260, r)); o = ss(30.5, 38, az); k = np.exp(np.log(k) * (1 - o) + np.log(.027) * o); e = np.clip(k * np.maximum(r, 1.), .0135, 7.0)
+    x, z = P[:, 0].astype(float), P[:, 2].astype(float); dx, dz = x - EYE[0], z - EYE[2]; r = np.hypot(dx, dz) + 1e-3; az = np.degrees(np.arctan2(dx, -dz)) - np.degrees(np.arctan2(_look[0], -_look[1])); az = np.abs((az + 180) % 360 - 180); k = np.where(r < 60, .0036, .0037 + .0034 * ss(50, 260, r)); o = ss(30.5, 38, az); k = np.exp(np.log(k) * (1 - o) + np.log(.038) * o); e = np.clip(k * np.maximum(r, 1.), .0135, 7.0)
     g = np.maximum.reduce([np.abs(x - 30) - 33, np.abs(z + 24) - 46, 0 * x]); e = np.minimum(e, .36 + .09 * g)                       # 庭と回廊のまわりは、どの向きから寄られても砂紋が残る細かさ
     g = np.maximum.reduce([np.abs(x + 40) - 34, np.abs(z + 30) - 46, 0 * x]); e = np.minimum(e, .33 + .08 * g)
     for hx, hz, hr, he in HOT: e = np.minimum(e, he + .05 * np.maximum(np.hypot(x - hx, z - hz) - hr, 0))
+    e = np.where((np.abs(P[:, 1] / YS - ground(x, z)) > .06) & (used(x, z) > .5), np.minimum(e, 1.3), e)                         # 使われている床：辺の中点が地面から 5cm 離れたら割り足す
     d, _ = pathinfo(x, z); return np.where((d < 2.0) & (z < 60), np.maximum(e, .25), e)                                              # 参道の下は見えない
+YS = .01                                                                                  # 割るあいだだけ高さを 1/100 で運び、辺の長さは平面で測る
 _look = np.array(CAMS['wide']['look'], float)[[0, 2]] - EYE[[0, 2]]
 CRAWL = spline(np.array([[-101.5, 0, 45.], [-97.5, 0, 42.], [-94.6, 0, 40.4], [-93., 0, 37.4], [-91.4, 0, 35.8]]), 300); ROCK_PLAN = []
 def smooth_ground(x, z):
@@ -75,8 +85,15 @@ def paint(P, v):
     return mix(s, r, v['rock'])
 def build():
     global ROCK_PLAN; from world.s6_sea.forest import plan; ROCK_PLAN = plan(); s = Stage('seabed'); x = np.arange(-1000, 1000.1, 2000 / 180); z = np.arange(-1400, 500.1, 1900 / 172); X, Z = np.meshgrid(x, z, indexing='ij'); P = np.stack([X, 0 * X, Z], -1).reshape(-1, 3); I = tri_grid(len(x), len(z)); I = I[:, ::-1] if np.cross(P[I[0, 1]] - P[I[0, 0]], P[I[0, 2]] - P[I[0, 0]])[1] < 0 else I
-    q = refine(P, I, want, it=13); P0, I = q[0].astype(float), q[1]; print('  網', len(P0), len(I), f'{time.time() - s.t:.1f}s', flush=True)
+    n = 0
+    for _ in range(18):
+        P[:, 1] = ground(P[:, 0], P[:, 2]) * YS; P, I = refine(P, I, want, it=1)[:2]; P = P.astype(float)
+        if len(P) - n < 60: break
+        n = len(P)
+    P0 = P; print('  網', len(P0), len(I), f'{time.time() - s.t:.1f}s', flush=True)
     P, v = relief(P0[:, 0], P0[:, 2]); C = paint(P, v); N = normals(P, I); S = (v['rock'][I].mean(1) > .5).astype(np.uint8); A = np.zeros((len(P), 4), np.float32); mesh('s6_seabed', P, I, N=N, C=C, A=None, S=S); s.b.obj(dict(file='s6_seabed', mats=['sand', 'rock'])); d = P[:, 1] - ground(P[:, 0], P[:, 2])
-    for k, m in (('参道の下', v['R'] > .9), ('敷地', v['B'] > .9), ('野', (v['B'] < .1) & (v['sl'] < .4) & (v['far'] < .1))): print('  ずれ', k, np.round(np.percentile(d[m], [0, 1, 50, 99, 100]), 3))
+    # ずれは頂点でなく面の上で測る（頂点だけ見ると辺の途中の浮きを見逃す）
+    import world.s6_sea.common as K; K._SB = None; rg = np.random.default_rng(3); x, z = np.concatenate([rg.uniform(-980, 980, 400000), rg.uniform(-80, 80, 200000)]), np.concatenate([rg.uniform(-1380, 480, 400000), rg.uniform(-120, 70, 200000)]); d = stick(x, z) - ground(x, z); U, (B, R, _) = used(x, z), zones(x, z)
+    for k, m in (('参道の下', R > .95), ('他区画の床', U > .95), ('敷地', B > .95), ('野', B < .05)): print('  面のずれ', k, int(m.sum()), np.round(np.percentile(d[m], [0, 1, 50, 99, 100]), 3), '12cm超', round(float((np.abs(d[m]) > .12).mean()), 4))
     s.save()
 if __name__ == '__main__': build(); merge(['seabed', 'swim']).write()

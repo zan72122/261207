@@ -63,14 +63,17 @@ def go(b):
     K = 4
     for k in range(K):
         for nm, q in (('A', 1.), ('B', .4)): b.part(f'親柱{k}{nm}', post(k, q, k).save(f's1_po{k}{nm}', smooth=False))
-    X0 = HW - .135; yt = .142; XY, RR, CO = [], [], []; low = np.array([-1.45, 1.45]); up = np.sort(np.r_[POSTS, low]); up2 = np.sort(np.r_[POSTS[POSTS >= UB1], [UB1 + .6 + 5.0 * i for i in range(1)]]) if (POSTS >= UB1).any() else np.array([UB1 + .6]); seq = np.array([0, 2, 0, 1, 0, 2, 0, 0, 1])
+    X0 = HW - .135; yt = .142; XY, RR, CO = [], [], []; HC = []; low = np.array([-1.45, 1.45]); up = np.sort(np.r_[POSTS, low]); up2 = np.sort(np.r_[POSTS[POSTS >= UB1], [UB1 + .6 + 5.0 * i for i in range(1)]]) if (POSTS >= UB1).any() else np.array([UB1 + .6]); seq = np.array([0, 2, 0, 1, 0, 2, 0, 0, 1])
     for sg in (-1, 1):
         tip, lows = [], []
         for i, u in enumerate(up):
             p0 = at(u, sg * X0); lo = abs(u) < 2 or bool(crowns(p0, p0[1] + yt + 1.12)); lows.append(lo); k = 3 if lo else int(seq[(i + (2 if sg > 0 else 0)) % len(seq)]); M = Ms([u], sg * X0, yt, -90 * sg if k != 1 else 0, level=True); s = 1.12 if not lo else 1.0; M[:, :, :3] *= s; d = dist(M[0, :, 3]); b.put(f'親柱{k}' + ('A' if d < 14 else 'B'), M, lch(1, .012, rg.uniform(0, 360))); tip.append(M[0, :, 3] + [0, (.60 if not lo else .10) * s, 0]); b.count('親柱')
         for i in range(len(up) - 1):
-            a, c = tip[i], tip[i + 1]; n = 2 if not lows[i] and not lows[i + 1] else 1; L = np.linalg.norm(a - c); d = dist((a + c) / 2); r = max(.013, d * PX * .55)
+            a, c = tip[i], tip[i + 1]; n = 2 if not lows[i] and not lows[i + 1] else 1; HC.append((sg, up[i], a, c)); L = np.linalg.norm(a - c); d = dist((a + c) / 2); r = max(.013, d * PX * .55)
             for j in range(n): q, rr = swag(a - [0, .02 + .10 * j, 0], c - [0, .02 + .10 * j, 0], (.20 + .13 * j) * L / 5 if n == 2 else .16, r * (1.15 if j == 0 else .85), r * (2.3 if d < 40 else 2.9)); XY.append(q); RR.append(rr); h = np.where(np.arange(len(q)) % 6 == 0, [350, 205, 20, 300][(i + j) % 4], 70); CO.append(lch(np.where(np.arange(len(q)) % 6 == 0, .86, .93), np.where(np.arange(len(q)) % 6 == 0, .065, .022), h))
+    # 物語 1c：左の鎖に尾を巻きつけて一休みする、海馬の親子（鎖は尾の渦の芯を通る）
+    b.part('鎖の海馬', seahorse(.4).save('s1_shkid', smooth=True)); a, c = next((a, c) for sg, u, a, c in HC if sg < 0 and 9 < u < 11); q, _ = swag(a - [0, .02, 0], c - [0, .02, 0], .20 * np.linalg.norm(a - c) / 5, .013, .03); t = norm((c - a) * [1, 0, 1]); fw = np.cross(t, [0, 1., 0]); fw = fw * np.sign(fw @ frame(12.)[1][0])
+    for f, s_, hu, dy in ((.40, .27, 60, 12), (.52, .19, 350, -14), (.60, .15, 200, 8)): o = q[int(f * (len(q) - 1))]; F = fw * np.cos(np.radians(dy)) + t * np.sin(np.radians(dy)); R_ = np.stack([np.cross([0, 1., 0], F), [0, 1., 0], F], 1) * s_; b.put('鎖の海馬', np.c_[R_, o - R_ @ [0, .235, -.02]], lch(.97, .06, hu)); b.count('物語1c 鎖の海馬')
     XY, RR, CO = map(np.concatenate, (XY, RR, CO)); b.obj(dict(file=spheres('s1_beads', XY, RR, C=CO), mat='pearl_s')); b.count('鎖の珠', len(XY))
     # ---- 燈柱（12〜18m ごと。右は大きく左は低い）
     for k in range(3):
@@ -105,7 +108,7 @@ def story(b, rg, D):
     U = np.array([3.55, 3.18, 2.80, 2.43, 1.98])
     for i, (g, m) in enumerate(sh): b.part(f'ヤドカリ{i}', g_crab(1., g, m, [(.76, .115, 34), (.72, .12, 18), (.80, .10, 60), (.74, .11, 350), (.77, .11, 40)][i]).save(f's1_crab{i}', smooth=True)); s = [.21, .17, .19, .17, .14][i]; M = Ms([U[i]], -(HW - .135) + rg.normal(0, .015), .150, 180 + rg.normal(0, 9), s); b.put(f'ヤドカリ{i}', M)
     b.part('運ぶ真珠', g_pearl(1., None).save('s1_cpearl', smooth=True)); b.put('運ぶ真珠', Ms([U[4] + .15], -(HW - .135), .148, 0, .075), lch(.97, .03, 340)); b.count('物語1a ヤドカリ', 5)
-    b.part('割れ壺', amphora().save('s1_jar', smooth=True)); JU, JX, JY = 4.75, 1.60, -30.; b.put('割れ壺', Ms([JU], JX, .004, JY, 1.05)); n = 90; t = .80 + rg.beta(1.0, 1.9, n) * 3.0; d = np.radians(JY + rg.normal(0, 9 + 0 * t, n)); u = JU - t * np.cos(d); x = JX + t * np.sin(d) * ss(3.6, .6, t) + .10 * rg.normal(0, 1, n) * t ** .6; x = np.minimum(x, 1.95); r = rg.uniform(.020, .042, n); q = np.stack([u, x], 1); k = _apart(q, r) & (np.hypot(u, x) > 1.15); b.put('運ぶ真珠', Ms(u[k], x[k], -.004, 0, 2 * r[k]), lch(np.full(k.sum(), .97), .03, rg.choice([20., 80, 205, 300, 340], k.sum()))); b.count('物語1c 割れ壺の真珠', int(k.sum()))
+    b.part('割れ壺', amphora().save('s1_jar', smooth=True)); JU, JX, JY = 4.75, 1.60, -30.; b.put('割れ壺', Ms([JU], JX, .004, JY, 1.05)); n = 90; t = .80 + rg.beta(1.0, 1.9, n) * 3.0; d = np.radians(JY + rg.normal(0, 9 + 0 * t, n)); u = JU - t * np.cos(d); x = JX + t * np.sin(d) * ss(3.6, .6, t) + .10 * rg.normal(0, 1, n) * t ** .6; x = np.minimum(x, 1.95); r = rg.uniform(.020, .042, n); q = np.stack([u, x], 1); k = _apart(q, r) & (np.hypot(u, x) > 1.15); b.put('運ぶ真珠', Ms(u[k], x[k], -.004, 0, 2 * r[k]), lch(np.full(k.sum(), .97), .03, rg.choice([20., 80, 205, 300, 340], k.sum()))); b.count('物語1a 割れ壺の真珠', int(k.sum()))
 def _apart(X, r):
     k = np.ones(len(X), bool)
     for i in range(len(X)): k[i] = not (k[:i] & (np.linalg.norm(X[:i] - X[i], axis=1) < r[:i] + r[i])).any()

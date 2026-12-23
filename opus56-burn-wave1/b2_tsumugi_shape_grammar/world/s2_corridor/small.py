@@ -63,7 +63,7 @@ def fountain():
     """水盤：二段の貝皿、溢れる真珠の筋、頂に小さな巻き貝"""
     k = Kit()
     for y, R, h in ((0, .80, .62), (.62, .46, .46)): P, I = lathe(mold((R * .46, y), (R * .50, y + .05), (R * .24, y + .12), (R * .20, y + h * .5), (R * .34, y + h * .72), (R * .92, y + h * .92), (R, y + h), (R * .94, y + h + .01), (R * .7, y + h * .90), (0, y + h * .86)), 160, mod=lambda T, K: 1 + .06 * np.abs(np.cos(8 * T)) * ss(.5, .8, K), sub=70); a = np.arctan2(P[:, 0], P[:, 2]); k.add((P, I), 'nacre', paint(P, (.905, .036, 50), ROSE, (1 - np.abs(np.cos(8 * a))) * .5, seed=83)); k.balls(ring(R * .97, y + h + .02, int(R * 60)), .022)
-    P, I, u, v = spire(.50, .13, 6, .9, 0, 0, 18); k.add((P + [0, 1.0, 0], I), 'nacre', ribc(P, SH[1], np.abs(v - .5))); k.balls([[0, 1.53, 0]], .05); t = np.linspace(0, 1, 12)
+    P, I, u, v = spire(.50, .13, 6, .9, 0, 0, 18); k.add((P + [0, 1.0, 0], I), 'nacre', ribc(P, SH[1], np.abs(v - .5))); k.balls([[0, 1.495, 0]], .05); t = np.linspace(0, 1, 12)
     for a in range(8): A = a * np.pi / 4; k.balls(np.stack([np.sin(A) * (.46 + .16 * t), 1.08 - .5 * t ** 2, np.cos(A) * (.46 + .16 * t)], 1), .015, (.90, .05, 200))
     return k
 def lantern(hang=True):
@@ -119,7 +119,7 @@ def door():
         for i in range(0, 7): t = np.linspace(0, np.pi, 26); W_ += [(np.array([(i + .5 * (j % 2)) * s, 1.15 + j * s * .29]) + np.stack([np.cos(t), np.sin(t)], 1) * s * q, .011) for q in (.5, .28)]
     L += clip(W_, np.array([[0, 1.15], [a, 1.15], [a, 2.35], [0, 2.35]])); 
     for i in range(6): L.append((np.array([[a * (i + .5) / 6, .06], [a * (i + .5) / 6, 1.15]]), .013))
-    P, I = lace(L, .0165, .8, .5); k.add((P, I), 'gold'); q, J, w, v = scallop(.30, 11, .3, .06, 60, 20, 156, .05); [k.add((q, J), 'nacre', ribc(q, SH[0], 1 - w), M=TRS([a / 2, 2.22, z], 0 if z > 0 else 180)) for z in (.035, -.035)]; k.balls([[a - .07, 1.75, .06], [a - .07, 1.75, -.06]], .05); return k
+    P, I = lace(L, .019, .8, .5); k.add((P, I), 'gold'); q, J, w, v = scallop(.30, 11, .3, .06, 60, 20, 156, .05); [k.add((q, J), 'nacre', ribc(q, SH[0], 1 - w), M=TRS([a / 2, 2.22, z], 0 if z > 0 else 180)) for z in (.035, -.035)]; k.balls([[a - .07, 1.75, .06], [a - .07, 1.75, -.06]], .05); return k
 def rough_cut(P, I, y, sgn=1, seed=0):
     """柱を y の辺りでざらりと割る：越えた頂点を割れ口の面へ寄せる"""
     P = P.copy(); c = y + .16 * fbm(P * [1, 0, 1], 5, 3, seed) + .10 * P[:, 0] / .3; d = (P[:, 1] - c) * sgn; m = d > 0; s = np.exp(-d[m] * 26)[:, None]; P[m] = np.c_[P[m][:, :1] * s, (c[m] + sgn * .05 * fbm(P[m] * 9, 1, 3, seed + 2) * (1 - s[:, 0]))[:, None], P[m][:, 2:] * s]; keep = ~((d[I] > .16).all(1)); return P, I[keep]

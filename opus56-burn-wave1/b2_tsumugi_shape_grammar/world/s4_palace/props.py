@@ -56,8 +56,8 @@ def ctree(i):
         r = np.random.default_rng(350 + i); c = [(.74, .10, 8), (.80, .075, 45), (.72, .09, 340), (.78, .06, 200)][i]; br = branch(r, L=1.25, r=.15, depth=4, n=(2, 3), spread=(24, 46), ratio=(.60, .78), up=.25, wander=8); P_, I, _ = tubes(br, 9, 7); g = Geo().add((P_, I), 'coral', tone(P_, (.84, .045, 50), .03, .01, 10, 2, 3))
         for X, R, d in br:
             if d >= 3:
-                s_ = r.uniform(.26, .46); Q, J = ball(1.0, 30, 16); k = 1 + .17 * np.abs(np.sin(Q[:, 0] * 7 + 1) * np.sin(Q[:, 1] * 7) * np.sin(Q[:, 2] * 7 + 2)) + .10 * fbm(Q + d, 3, 2, i); y = Q[:, 1]; g.add((Q * k[:, None] * s_ * [1, .82, 1], J), 'coral', lch(np.clip(c[0] + .08 * y + .30 * (k - 1.08), .3, .93), c[1], c[2] + 8 * y), M=TRS(X[-1]))
-        return soft(g, 70)
+                s_ = r.uniform(.26, .46); Q, J = ball(1.0, 40, 22); k = 1.03 + .24 * (np.sin(Q[:, 0] * 6 + 1) * np.sin(Q[:, 1] * 6 + .6) * np.sin(Q[:, 2] * 6 + 2)) + .10 * fbm(Q + d, 2.2, 2, i); y = Q[:, 1]; g.add((Q * k[:, None] * s_ * [1, .82, 1], J), 'coral', lch(np.clip(c[0] + .08 * y + .30 * (k - 1.08), .3, .93), c[1], c[2] + 8 * y), M=TRS(X[-1]))
+        return soft(g, 120)
     return memo(f'ctree{i}', mk)
 def rock(i):
     """裾の岩（径約2m）：割れた面と、上面に砂と藻"""

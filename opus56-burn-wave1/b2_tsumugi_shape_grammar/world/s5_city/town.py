@@ -149,7 +149,7 @@ class Town:
                 y = s.sup(c.o)
                 if abs(y - c.o[1]) > 1.6: return
                 c.o = np.array([c.o[0], y + .02, c.o[2]])
-            P = dict(鉢=[f'玉仕立{st}', f'玉仕立{g.rg.choice(list("abcd"))}'], 椅子=[f'長椅子{st}'], 壺=[f'壺{st}', '付着1'], 砂=['砂丘0', '砂丘1', '砂丘2'], 庭=[f'木{k}' for k in range(7)] + [f'玉仕立{st}'] * 2, 裏=['干場0', '干場1', '干場2', f'壺{st}', f'舟{st}', '砂丘1'], 広場=[f'天幕{st}', f'天幕{st}', f'天幕{g.rg.choice(list("abcd"))}', f'長椅子{st}', f'壺{st}', f'玉仕立{st}', f'像{st}'], 痕=[f'瓦礫{st}', '砂丘0', '砂丘2', '付着0', '付着2'])[c.a['pool']]; n = P[g.rg.integers(len(P))]; k = g.rg.uniform(.85, 1.15) * c.a.get('k', 1.); s.put(n, np.c_[c.R * k, c.o - [0, .04, 0]], None if n[:2] in ('砂丘', '付着') else s.tint(1, .8), key='小物:' + ''.join(q for q in n if ord(q) > 255))
+            P = dict(鉢=[f'玉仕立{st}', f'玉仕立{g.rg.choice(list("abcd"))}'], 椅子=[f'長椅子{st}'], 壺=[f'壺{st}', '付着1'], 砂=['砂丘0', '砂丘1', '砂丘2'], 庭=[f'木{k}' for k in range(7)] + [f'玉仕立{st}'] * 2, 裏=['干場0', '干場1', '干場2', f'壺{st}', f'舟{st}', '砂丘1'], 広場=[f'天幕{st}', f'天幕{st}', f'天幕{g.rg.choice(list("abcd"))}', f'長椅子{st}', f'壺{st}', f'玉仕立{st}', f'像{st}'], 痕=[f'瓦礫{st}', '砂丘0', '砂丘2', '付着0', '付着2'])[c.a['pool']]; n = P[g.rg.integers(len(P))]; k = g.rg.uniform(.85, 1.15) * c.a.get('k', 1.); s.put(n, np.c_[c.R * k, c.o - [0, .04 - (c.a.get('坂', 0) if n[0] == '木' else 0), 0]], None if n[:2] in ('砂丘', '付着') else s.tint(1, .8), key='小物:' + ''.join(q for q in n if ord(q) > 255))
     def catalog(s):
         """街区×場所ごとの好み"""
         base = dict(巻貝塔=1.5, 玉葱館=1.7, 長屋=1.15, 劇場=.16, 鐘楼=.30, 神殿=.16, 段々住宅=1.3, 市場=.20, 燈台=.16, 潮車=.30, 崖の家=.02, 門塔=.0, 温室=.12, 巻貝家=.45, 寄棟=1.5, 重ね塔=.8); zs = {1: dict(重ね塔=2.2, 長屋=1.4, 巻貝家=.0, 寄棟=.25, 神殿=2., 巻貝塔=1.5, 市場=2, 段々住宅=1.5), 2: dict(巻貝塔=1.2, 段々住宅=1.3, 潮車=1.5, 燈台=1.6, 温室=1.5), 3: dict(燈台=2, 鐘楼=1.5, 巻貝塔=1.4, 温室=2.), 4: dict(崖の家=170., 巻貝家=3.0, 寄棟=2.2, 重ね塔=.35, 段々住宅=.35, 神殿=.4, 劇場=.8, 市場=.8, 潮車=2.2, 玉葱館=.8)}; stw = {1: dict(a=1, d=.12, b=.10, c=.10, e=.05, f=.20), 2: dict(b=1, d=.30, a=.22, c=.02, e=.10, f=1.1), 3: dict(c=1, b=.08, a=.14, d=.03, e=1.1, f=.12), 4: dict(d=1, b=.22, a=.10, c=.05, e=.04, f=.9)}
@@ -265,4 +265,4 @@ class Town:
                 if not s.free(x, z): continue
                 lo = ground(*s.disc(p, 1.3 if pool == '裏' else .5))
                 if lo.max() - lo.min() > 1.1: continue
-                s.mark(x, z, 4); g_ = Scope((p[0], lo.min() - .02, p[1]), yaw=rg.uniform(0, 360)); s.g('小物', g_, pool=pool, st='abcd'[zn - 1], k=rg.uniform(.8, 1.25) if pool == '庭' else 1.)
+                s.mark(x, z, 4); g_ = Scope((p[0], lo.min() - .02, p[1]), yaw=rg.uniform(0, 360)); s.g('小物', g_, pool=pool, st='abcd'[zn - 1], k=rg.uniform(.8, 1.25) if pool == '庭' else 1., 坂=.8 * float(lo.max() - lo.min()))

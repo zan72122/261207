@@ -64,7 +64,7 @@ def _(g, s): b.put('基壇', frame(s.a['i'])); BIG.append(s.a['i'])
 @g.rule('天井', when=lambda s: s.a['role'] == '楼')
 def _(g, s): i = s.a['i']; M = mul(frame(i), TRS([0, HC, 0])); b.put('肋', M); r = np.degrees(np.arctan2(-M[2, 0], M[0, 0])); Q = TRS(M[:, 3] - [0, .12, 0], r); b.put(f'楼{i % 3}', Q); b.put('楼窓', np.stack([mul(Q, w) for w in DOMEWIN]))
 @g.rule('天井', when=lambda s: s.a['role'] != '楼' and not SKEL(s.a['i']))
-def _(g, s): i = s.a['i']; M = mul(frame(i), TRS([0, HC, 0])); b.put(f'天井{int(g.rg.integers(3))}', M); b.put(f'屋根{int(g.rg.integers(3))}', M, tint(g.rg.uniform(0, 60), .02))
+def _(g, s): i = s.a['i']; M = mul(frame(i), TRS([0, HC, 0])); b.put(f'天井{int(g.rg.integers(3))}', M); b.put(f'屋根{int(g.rg.integers(2))}', M, tint(g.rg.uniform(0, 60), .02))
 @g.rule('天井', when=lambda s: s.a['role'] != '楼' and SKEL(s.a['i']))
 def _(g, s): b.put('骨', mul(frame(s.a['i']), TRS([0, HC, 0])))
 ARCHSEQ = [0, 4, 0, 2, 5, 0, 1, 3]

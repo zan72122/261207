@@ -120,7 +120,7 @@ def border(b, rg):
             for i, n in enumerate(N_):
                 w = m & (k % len(N_) == i)
                 if w.any(): b.put(n, M[w], T[w])
-        q = u[::2] + L[::2] / 2; r = np.where(dist(at(q, sg * X0)) < 30, .017, .030); Q = Ms(q, sg * X0, .002, 0, r); b.put('鋲座', Q); Q2 = Ms(q, sg * X0, .002 + r * .30, 0, r); b.put('鋲', Q2, lch(.93, .035, rg.choice([20., 80, 205, 300], len(q)))); b.count('縁帯の石', len(u))
+        q = u[::2] + L[::2] / 2; q = q[q < US0 - .7]; r = np.where(dist(at(q, sg * X0)) < 30, .017, .030); Q = Ms(q, sg * X0, .002, 0, r); b.put('鋲座', Q); Q2 = Ms(q, sg * X0, .002 + r * .30, 0, r); b.put('鋲', Q2, lch(.93, .035, rg.choice([20., 80, 205, 300], len(q)))); b.count('縁帯の石', len(u))
 def curb(b, rg):
     """縁石と基壇：上は丸い縁石、外側は腰の石積みで地面まで降りる。欠けて落ちた石もある"""
     W, H = .27, .15; nA = [b.part(f'縁A{i}', G(block(.90, W, H + .05, 500 + i, .0085, .032, flute=.007 if i % 2 else 0), name=f's1_cuA{i}')) for i in range(5)]; nB = [b.part(f'縁B{i}', G(block(.90, W, H + .05, 510 + i, .035, .030, flute=.007 if i % 2 else 0), name=f's1_cuB{i}')) for i in range(4)]; nC = [b.part('縁C0', G(block(.90, W, H + .05, 520, .10, .03), name='s1_cuC0'))]
@@ -151,7 +151,7 @@ def drift(P, u, x):
     n1 = fbm(P * [1, 0, 1], .55, 4, 71); n2 = fbm(P * [1, 0, 1], 2.3, 3, 72); e = ss(1.05, 2.05, np.abs(x)); e2 = ss(1.62, 2.06, np.abs(x)); h = .030 * e2 * ss(.08, .45, n1 + .5 * n2 + .08) + .018 * ss(.30, .50, n1 + .25 * n2 + .10 * e) * ss(2.0, 4.0, np.hypot(u, x)); rp = np.sin((x * .7 + u * 1.0) * 2 * np.pi / .085 + 5 * n1 + 2 * n2); return h * (1 + .22 * rp * ss(.017, .034, h)) + .002 * n2
 def bed(b, rg):
     """目地の床と、その上へ溢れた薄い砂。一枚の網：砂が石より高い所だけが顔を出す"""
-    for nm, us, nx in (('near', np.arange(-9, 9.01, .021), 190), ('mid1', np.arange(-24, -8.99, .10), 60), ('mid2', np.arange(9, 30.05, .06), 90), ('far0', np.linspace(U0 + .2, -24, 160), 30), ('far', np.arange(30, US0, .16), 44)):
+    for nm, us, nx in (('near', np.arange(-9, 9.01, .0235), 175), ('mid1', np.arange(-24, -8.99, .10), 60), ('mid2', np.arange(9, 30.05, .06), 90), ('far0', np.linspace(U0 + .2, -24, 160), 30), ('far', np.arange(30, US0, .16), 44)):
         x = np.linspace(-2.05, 2.05, nx); U, X = np.meshgrid(us, x, indexing='ij'); P = at(U.ravel(), X.ravel()); h = drift(P, U.ravel(), X.ravel()); y = -.013 + h - .010 * (1 - ss(1.4, 2.4, np.hypot(U, X).ravel())); N = frame(U.ravel())[2]; P = P + N * y[:, None]; b.obj(mesh_(f's1_bed_{nm}', P, tri_grid(len(us), nx)[:, ::-1], tone(P, (.83, .038, 54), .03, .006, 6, 1.7, 5, 4)))
     b.count('砂の舌', 1)
 def mesh_(name, P, I, C, mat='sand', A=None):

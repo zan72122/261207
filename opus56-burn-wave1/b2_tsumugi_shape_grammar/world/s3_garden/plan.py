@@ -53,10 +53,11 @@ def relief(u, z):
     e = samp('E', u, z); P = np.stack([u, 0 * np.asarray(u, float), z], -1).reshape(-1, 3); b = ss(.02, .35, e) * .10 + ss(.3, 2.2, e) * .20; n = fbm(P, .9, 3, 5).reshape(np.shape(u)); r = np.sin((np.asarray(z) * .8 + np.asarray(u) * .6 + 1.2 * n) * 17) * .006 * (1 - ss(.0, .2, e)); return b * (1 + .5 * n) + r + .012 * n
 def lift(u, z):
     """敷地の縁で床を地面の下へ沈める"""
-    return ss(4.6, 5.5, u) * ss(20, 18, z) * ss(-52, -50, z) * ss(66, 64.4, u)
+    u, z = np.broadcast_arrays(np.asarray(u, float), np.asarray(z, float)); n = fbm(np.stack([u, 0 * u, z], -1).reshape(-1, 3), .33, 3, 71).reshape(u.shape)
+    return ss(4.6, 5.5, u) * ss(19.8, 18, z) * ss(-51.9, -50, z + 1.6 * n - .3) * ss(65.6, 63.4, u + 2.6 * n)                # 縁の線は波打たせる（直線の継ぎ目を見せない）
 def reef_y(x, z):
     """3d 礁の床：ground() に薄い岩棚と砂を重ねた自前の面。縁は地面の下へ沈む（他区画の海底との隙間を残さない）"""
-    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); u = x - px(z); P = np.stack([x, 0 * x, z], -1).reshape(-1, 3); n = fbm(P, .16, 4, 61).reshape(x.shape); c = fbm(P, .9, 4, 62).reshape(x.shape); e = np.min([(u - 5.6) / 1.6, (67.5 - u) / 3.0, (-50.0 - z) / 1.6, (z + 95) / 3.5], 0); e = np.clip(e, 0, 1); e = e * e * (3 - 2 * e); g = ground(x, z); y = g + .10 + (.55 * np.maximum(n, -.1) + .10 * c) * ss(-51, -56, z)
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); u = x - px(z); P = np.stack([x, 0 * x, z], -1).reshape(-1, 3); n = fbm(P, .16, 4, 61).reshape(x.shape); c = fbm(P, .9, 4, 62).reshape(x.shape); e = np.min([(u - 5.6) / 1.6, (66.6 + 3.0 * n - u) / 3.0, (-50.0 - z) / 1.6, (z + 95) / 3.5], 0); e = np.clip(e, 0, 1); e = e * e * (3 - 2 * e); g = ground(x, z); y = g + .10 + (.55 * np.maximum(n, -.1) + .10 * c) * ss(-51, -56, z)
     # 崖の岩棚：傾いた所だけ、水平に近い棚と立った面へ段をつける（棚の厚みは場所で変わる）
     e1 = 1.6; sl = np.hypot(ground(x + e1, z) - ground(x - e1, z), ground(x, z + e1) - ground(x, z - e1)) / (2 * e1); T_ = 1.25 + .8 * fbm(P, .07, 2, 64).reshape(x.shape); q = (y + .8 * n + .22 * c) / T_ + 40; f = q % 1; st = (np.floor(q) + ss(.30, .95, f) - 40) * T_ - .8 * n - .22 * c; w = ss(.28, .62, sl) * ss(5.8, 9.0, u) * ss(1.1, 2.8, np.abs(x - (15.2 - .12 * (z + 52)))); return np.maximum(g + .08, y * (1 - w) + (st + .42) * w) - 4.5 * (1 - e)
 def fh(x, z, k=None):

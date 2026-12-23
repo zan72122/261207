@@ -140,8 +140,10 @@ def flags_():
         m = int(2 * np.pi * r / (1.9 if i % 3 else 2.7)); a = (np.arange(m) + .5 * (i % 2)) * 2 * np.pi / m; x, z = np.sin(a) * r, np.cos(a) * r; k = (np.hypot(x, z - 43) > 22.5) & ~((np.abs(x) < 9.6) & (z > 53)); A.append(np.stack([x, z, a, np.full(m, 2 * np.pi * r / m), np.full(m, i)], 1)[k])
     A = np.concatenate(A); x, z = A[:, 0], A[:, 1]; k = T.query(A[:, :2])[0] > 1.45
     for cx, cz, w, d in RECT[:1] + RECT[2:11]: k &= ~((np.abs(x - cx) < w / 2 - .4) & (np.abs(z - cz) < d / 2 - .4))
-    g_ = fbm(np.c_[x, 0 * x, z], .075, 3, 12) > .13; k &= ~(g_ & free(x, z, -1)); A = A[k]; n = len(A); ring_ = (A[:, 4] % 6 == 0)[:, None]; c = np.where(ring_, [[.835, .058, 14]], [[.895, .030, 62]]) + rg.normal(0, 1, (n, 3)) * [.014, .004, 6]; print('敷石', n)
-    for j in range(3): i = np.arange(n) % 3 == j; B.put(pave(j), mul(ORG.M()[None], TRSn(np.stack([A[i, 0], 0 * A[i, 0] - .045, A[i, 1]], 1), np.degrees(A[i, 2]), np.stack([A[i, 3], 0 * A[i, 3] + 1, 0 * A[i, 3] + 1.45], 1))), lch(*c[i].T) / lch(.93, .014, 70))
+    g_ = fbm(np.c_[x, 0 * x, z], .075, 3, 12) > .13; k &= ~(g_ & free(x, z, -1)); A = A[k]
+    ca, sa = np.cos(A[:, 2]), np.sin(A[:, 2]); G4 = np.stack([gy(A[:, 0] + u * A[:, 3] * ca + v * 1.45 * sa, A[:, 1] - u * A[:, 3] * sa + v * 1.45 * ca) for u in (-.5, .5) for v in (-.5, .5)], 1); hi = G4.max(1); k = hi - G4.min(1) < .15; A, hi = A[k], hi[k]      # 四隅の地面が石の厚み（22cm）に収まる所だけに敷き、地面なりに沈める
+    n = len(A); ring_ = (A[:, 4] % 6 == 0)[:, None]; c = np.where(ring_, [[.835, .058, 14]], [[.895, .030, 62]]) + rg.normal(0, 1, (n, 3)) * [.014, .004, 6]; print('敷石', n)
+    for j in range(3): i = np.arange(n) % 3 == j; B.put(pave(j), mul(ORG.M()[None], TRSn(np.stack([A[i, 0], hi[i] + .05 - .22, A[i, 1]], 1), np.degrees(A[i, 2]), np.stack([A[i, 3], 0 * A[i, 3] + 2.2, 0 * A[i, 3] + 1.45], 1))), lch(*c[i].T) / lch(.93, .014, 70))
 def windowside(s):
     """4b の物語：最初の露台に、椅子と竪琴と、弾きかけて置かれた真珠の首飾り"""
     e = s.polar(1, r=12.75, a0=-24)[0]; P(harp(), e.sub(x=-.9, y=.02, yaw=25), k=1.45); P(bench(), e.sub(x=.9, y=.02, yaw=-18), k=.95); P(urn(1), e.sub(x=2.5, y=.02), k=.9); P(grass(3), e.sub(x=2.5, y=1.05), k=.7); a = np.linspace(0, 2 * np.pi, 27)[:-1]; B.put(PEARL, mul(e.sub(x=1.1, y=.62, z=.02).M()[None], TRSn(np.stack([np.cos(a) * .30, 0 * a, np.sin(a) * .13], 1), 0, .038)))

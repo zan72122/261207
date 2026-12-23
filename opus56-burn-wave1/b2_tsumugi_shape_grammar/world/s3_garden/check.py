@@ -20,6 +20,17 @@ for n, P, M in H_:
     X = np.einsum('nij,mj->nmi', M[:, :, :3], P[r.choice(len(P), min(700, len(P)), replace=False)]) + M[:, None, :, 3]; k = np.take_along_axis(X, np.argsort(X[..., 1], 1)[:, :6, None], 1); d = (k[..., 1] - fh(k[..., 0], k[..., 2])).min(1); w = np.nonzero(d > .02)[0]; print('主', n, len(M), '床より上', len(w), [(round(float(d[i]), 2), *M[i, :, 3].round(1)) for i in w[:3]]) if len(w) else None
 O = np.concatenate([a for a, _ in Ob]); U = np.concatenate([a for _, a in Ob]); f = O[:, 1] - fh(O[:, 0], O[:, 2]); down = rays(host, O + U * .002, -U)['t']; q2 = rays(host, O + [0, .002, 0], np.broadcast_to([0, -1., 0], O.shape)); q3 = rays(host, O + [0, .002, 0], np.broadcast_to([0, 1., 0], O.shape)); dn2 = q2['t']; upw = rays(host, O, U)['t']; inside = (q2['t'] > 0) & (q3['t'] > 0) & (q2['inst'] == q3['inst'])                                       # 上下が同じ一個の岩＝中に根がある
 down, dn2 = np.where(down < 0, 9, down), np.where(dn2 < 0, 9, dn2); upw = np.where(upw < 0, 9, upw); g = np.where(f < .02, 0, np.minimum(np.minimum(down, dn2), np.where((upw < .35) | inside, 0, 9))).reshape(-1, 6); near, far = g.min(1), np.median(g, 1); print('客', len(near), '触れていない(根元のどの点も>2cm)', int((near > .02).sum()), '>5cm', int((near > .05).sum()), '片側が浮く(中央>8cm)', int((far > .08).sum())); bad = {}
-for w, a, m in zip(Ow, near, far):
-    if a > .02: bad.setdefault(w[0], []).append((round(float(a), 2), *w[1:4]))
-[print(' ', n, len(v), [tuple(float(c) for c in q) for q in v[:4]]) for n, v in sorted(bad.items(), key=lambda t: -len(t[1]))]
+HT = {n: (P, M) for n, P, M in H_ if n.startswith(('roc', 'stone'))}; KT = {}; Ox = O.reshape(-1, 6, 3)
+def inside_rock(X):
+    """光線で決まらなかった株の再判定：近い岩の網への最短距離と法線で、中にあるか・触れているかを見る"""
+    for n, (P, M) in HT.items():
+        if n not in KT: d = load('s3_' + n); q = d['P'].astype(float); KT[n] = (cKDTree(q), q, normals(q, d['I']))
+        t, q, N = KT[n]
+        for j in np.argsort(np.linalg.norm(M[:, :, 3] - X.mean(0), axis=1))[:5]:
+            L = (X - M[j][:, 3]) @ np.linalg.inv(M[j][:, :3]).T; d, h = t.query(L)
+            if ((((L - q[h]) * N[h]).sum(1) < 0) | (d * np.linalg.norm(M[j][:, 1]) < .02)).any(): return True
+    return False
+left = 0
+for i, (w, a, m) in enumerate(zip(Ow, near, far)):
+    if a > .02 and not inside_rock(Ox[i]): left += 1; bad.setdefault(w[0], []).append((round(float(a), 2), *w[1:4]))
+print('再判定のあと残った浮き', left); [print(' ', n, len(v), [tuple(float(c) for c in q) for q in v[:4]]) for n, v in sorted(bad.items(), key=lambda t: -len(t[1]))]
