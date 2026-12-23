@@ -39,7 +39,7 @@ def mast(c,hl,mk,sp):
             l=hl_*sc;dx={'course':.55,'topsail':.78,'tgallant':.85,'royal':.80}[nm]*sc;o=P(z,dx);tl=np.radians(mk.get('tilt',0.)+rng.normal(0,.5));d=np.array([np.sin(b),np.cos(b)*np.cos(tl),np.sin(tl)]);t=np.linspace(-1,1,15);rr=r*sc*(1-.55*np.abs(t)**1.7)
             Y=MB(3);Y.sweep(o+np.outer(t*l,d),[(np.cos(q),np.sin(q)) for q in np.linspace(0,2*np.pi,9)[:-1]],spar,scl=rr);Y.box(o-np.array([dx*.45,0,0]),(dx*.7,.18*sc,.16*sc),'iron')
             # 畳んだ帆: 中央が太いこぶ状の束と括り索
-            k=int(l*7);t=np.linspace(-.93,.93,k);n=nt.fbm(np.stack([t*l*1.1+z,np.zeros(k)],-1),1.,3,seed=int(z));sr=(r*1.55+.10*np.exp(-(t/.18)**2)+.02)*sc*(1+.42*n)*(1-.42*np.abs(t)**2.5);gk=np.abs(((t*l/1.05)%1)-.5)<.13;sr=np.where(gk,sr*.80,sr);f=np.array([np.cos(b),-np.sin(b),0]);C=o+np.outer(t*l,d)+f*(r*.75*sc)+np.array([0,0,1.])*(r*.95*sc+sr*.55)[:,None]
+            k=int(l*7);t=np.linspace(-.93,.93,k);n=nt.fbm(np.stack([t*l*1.1+z,np.zeros(k)],-1),1.,3,seed=int(z));sr=(r*2.05+.20*np.exp(-(t/.20)**2)+.05)*sc*(1+.42*n)*(1-.42*np.abs(t)**2.5);gk=np.abs(((t*l/1.05)%1)-.5)<.13;sr=np.where(gk,sr*.80,sr);f=np.array([np.cos(b),-np.sin(b),0]);C=o+np.outer(t*l,d)+f*(r*.75*sc)+np.array([0,0,1.])*(r*.95*sc+sr*.55)[:,None]
             q=np.linspace(0,2*np.pi,11)[:-1];Y.sweep(C,np.stack([np.cos(q),.86*np.sin(q)+.10*np.cos(3*q)],-1),sp.get('sail','harbor_sail'),scl=sr)
             for i in np.flatnonzero(np.diff(gk.astype(int))==1): j=min(i+1,k-1);rg=max(sr[j],r*sc)+.03;Y.tube(C[j]-np.array([0,0,.4*r*sc])+np.outer(np.cos(q)*rg*1.02,f)+np.outer(np.sin(q)*(rg+.45*r*sc),[0,0,1.]),.016,'harbor_line',n=3,closed=True)
             c.m.add(S_cap(Y,.13*sc,.055,int(z)));yards.append(dict(nm=nm,o=o,l=l,d=d,f=f,r=r*sc,z=z))

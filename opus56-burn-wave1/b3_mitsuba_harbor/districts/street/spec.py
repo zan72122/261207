@@ -1,0 +1,40 @@
+"""家と足跡の仕様データ"""
+HERO=[('inn',11,dict(w=6.,d=8.6,fl=((3.0,'ashlar'),(2.7,'stucco_ochre'),(2.5,'stucco_ochre')),ops=('ssd','www','www'),near=False,timber=True,shop='tavern',pitch=52,sign=('horse',1.1),garl=True,res=.085,chim=2)),
+ ('lampshop',12,dict(w=6.,d=8.6,fl=((3.0,'plank_green'),(2.7,'plank_green'),(2.4,'plank_green')),ops=('sd','ww','ww'),near=True,shop='lamps',shopmat='trim_dark',aw=None,axis='x',dormers=2,pitch=50,sign=('lantern',.6),garl='lit',res=.075,trim='trim_cream')),
+ ('bakery',3,dict(w=7.,d=8.6,fl=((3.2,'ashlar'),(2.8,'brick'),(2.6,'brick')),ops=('ssd','wow','www'),near=True,stepped=True,trim='trim_cream',shop='bakery',shopmat='door_green',aw='canvas_red',sign=('pretzel',1.0),garl='lit',res=.05,ice=.6,shutters='trim_green',Lw=.9)),
+ ('tailor',21,dict(w=6.2,d=8.6,fl=((3.0,'stone'),(2.7,'stucco_cream'),(2.5,'stucco_cream')),ops=('ssd','woW','www'),near=True,timber=True,shop='tailor',shopmat='door_red',aw=None,sign=('scissors',.95),garl='lit',res=.055,pitch=54,roof='rooftile',orielwall='vplank_red',ice=.55,Lw=.9)),
+ ('books',31,dict(w=6.5,d=8.6,fl=((3.1,'stucco_blue'),(2.7,'stucco_blue'),(2.4,'stucco_blue')),ops=('ssd','www','www'),near=True,axis='x',dormers=2,shop='books',shopmat='trim_dark',aw='canvas_green',sign=('book',1.0),garl=True,res=.06,pitch=50,shutters='trim_cream',fancy=True,ice=.55,Lw=.9))]
+HERO_AT=[('inn',-9.6),('lampshop',-3.25),('bakery',3.05),('tailor',10.3),('books',16.75)]
+def g(w,d,fl,ops,**k): return dict(dict(w=w,d=d,fl=fl,ops=ops,side=.19,res=.10,snow=.26),**k)
+GENERIC=[  # l=低い(眺望を塞がない) m=中 t=高い。side>0 は坂上が +X
+ ('l0',101,g(6.6,6.6,((2.6,'plank_red'),),('wwd',),axis='x',pitch=42,dormers=2,garl=True)),
+ ('l1',102,g(5.6,7.4,((2.6,'plank_ochre'),),('wd',),axis='y',pitch=50,shutters='trim_green')),
+ ('l2',103,g(7.2,6.4,((2.7,'stucco_cream'),),('ssd',),axis='x',pitch=43,dormers=2,roof='rooftile',shop='toys',shopmat='door_red',near=True,sign=('horse',1.0),garl='lit',res=.085)),
+ ('l3',104,g(5.4,7.6,((2.5,'vplank_tar'),),('wwd',),axis='y',pitch=52,trim='trim_cream',win_w=.8)),
+ ('l4',105,g(6.4,6.6,((2.6,'plank_blue'),),('wwd',),axis='x',pitch=42,dormers=1,shutters='trim_white')),
+ ('l5',106,g(6.0,7.0,((2.7,'brick'),),('sd',),axis='y',pitch=46,stepped=True,trim='trim_cream',shop='food',sign=('fish',.9),near=True,shopmat='door_blue',res=.085)),
+ ('l6',107,g(7.0,6.4,((2.6,'plank_rose'),),('wdw',),axis='x',pitch=42,dormers=3)),
+ ('l7',108,g(5.8,7.0,((2.6,'plank_teal'),),('wd',),axis='y',pitch=48,shutters='trim_cream',roof='shingle',garl='lit')),
+ ('l8',109,g(6.8,6.6,((2.6,'vplank_ochre'),),('wwd',),axis='x',pitch=43,dormers=2,roof='rooftile',trim='trim_dark')),
+ ('m0',201,g(6.4,8.0,((2.9,'plank_white'),(2.6,'plank_white')),('ssd','www'),axis='y',pitch=48,shutters='trim_blue',shop='food',sign=('cup',1.0))),
+ ('m1',202,g(7.4,7.6,((2.9,'ashlar'),(2.6,'plank_red')),('wwd','www'),axis='x',pitch=45,dormers=2)),
+ ('m2',203,g(5.8,8.2,((3.0,'brick'),(2.7,'brick')),('sd','ww'),axis='y',pitch=50,stepped=True,trim='trim_cream',shop='food',sign=('key',.8))),
+ ('m3',204,g(6.6,7.8,((2.8,'stone'),(2.6,'stucco_ochre')),('wwd','www'),axis='y',pitch=52,timber=True,roof='rooftile')),
+ ('m4',205,g(7.8,7.6,((2.9,'plank_green'),(2.6,'plank_green')),('wwd','wwww'),axis='x',hip=1.,pitch=42,chim=2)),
+ ('m5',206,g(6.0,8.0,((2.8,'plank_ochre'),(2.6,'plank_ochre')),('wd','ww'),axis='y',pitch=48,shutters='trim_white',garl=True)),
+ ('m6',207,g(7.0,7.6,((3.0,'stucco_pink'),(2.7,'stucco_pink')),('ssd','www'),axis='x',pitch=46,dormers=2,roof='rooftile',shutters='trim_green',shop='food',sign=('boot',1.0))),
+ ('m7',208,g(6.2,8.2,((2.8,'plank_violet'),(2.5,'plank_violet')),('wwd','ww'),axis='y',pitch=50,trim='trim_cream')),
+ ('m8',209,g(6.8,7.8,((2.9,'stone'),(2.6,'plank_brown')),('wdw','www'),axis='x',pitch=47,dormers=1,trim='trim_cream',roof='shingle')),
+ ('t0',301,g(6.6,8.6,((3.1,'ashlar'),(2.7,'brick'),(2.6,'brick')),('ssd','www','www'),axis='y',pitch=50,stepped=True,trim='trim_cream',shop='food',sign=('lantern',1.))),
+ ('t1',302,g(7.4,8.2,((3.0,'stucco_cream'),(2.7,'stucco_cream'),(2.5,'stucco_cream')),('wwd','wow','www'),axis='x',pitch=46,dormers=2,shutters='trim_blue',chim=2)),
+ ('t2',303,g(6.0,8.6,((3.0,'plank_blue'),(2.7,'plank_blue'),(2.4,'plank_blue')),('wd','ww','ww'),axis='y',pitch=52)),
+ ('t3',304,g(7.0,8.4,((3.0,'stone'),(2.7,'stucco_ochre'),(2.6,'stucco_ochre')),('ssd','www','www'),axis='y',pitch=50,timber=True,roof='rooftile',shop='food',sign=('cup',1.))),
+]
+FLAT=[('f0',401,g(7.4,8.6,((3.2,'brick'),(2.8,'brick'),(2.6,'brick')),('sdss','wwww','w.w.'),side=.001,axis='y',pitch=48,stepped=True,trim='trim_cream',shop='food',sign=('fish',0.))),
+ ('f1',402,g(8.4,8.4,((3.1,'stucco_ochre'),(2.7,'stucco_ochre')),('ssdw','wwww'),side=.001,axis='x',pitch=46,dormers=3,roof='rooftile',shop='food',sign=('cup',0.),garl='lit')),
+ ('f2',403,g(6.8,8.6,((3.0,'vplank_red'),(2.8,'vplank_red'),(2.4,'vplank_red')),('wdw','www','.w.'),side=.001,axis='y',pitch=46,trim='trim_white')),
+ ('f3',404,g(7.6,8.6,((3.2,'ashlar'),(2.8,'plank_white'),(2.6,'plank_white')),('dss','www','www'),side=.001,axis='y',pitch=50,shutters='trim_green'))]
+_s=dict(step=.60,L=.27,dep=.045);_o=dict(step=.62,L=.28,dep=.028);_c=dict(step=.40,L=.19,dep=.032,wid=.07)
+TRAILS=[  # (u,y) の折れ線: 町の人の古い足跡
+ ([(-2.3,-8),(-2.35,0),(-2.2,8),(-2.45,16),(-1.6,24),(-.6,34),(.3,46),(.2,60)],_o),([(3.9,-6),(3.0,2),(2.85,9),(3.3,15),(2.2,20),(.8,26),(-.5,36),(-.4,48)],_s),
+ ([(.55,17.3),(.5,22),(.9,30),(.4,42),(-.2,56),(.3,75)],dict(step=.42,L=.21,dep=.040,wid=.07)),([(-4.2,-7.5),(-4.15,-1),(-4.25,5),(-4.1,12),(-4.2,20),(-3.9,27)],_c),([(-3.6,3),(-4.25,4.6)],_s),([(2.2,20),(4.3,21.5)],_o),([(-3.4,34.5),(-1.,26.6),(2.8,24.9),(5.8,24.9)],_s),([(-2.4,30),(0,31),(3.9,33)],_o),([(1.4,60),(.4,52),(1.9,40),(1.2,30),(2.0,19)],_o),([(-.4,17.4),(-.5,23),(-1.9,30),(-3.6,38)],_c)]

@@ -74,7 +74,7 @@ static float gn(float x,float y,float z,uint32_t s){int i=floorf(x),j=floorf(y),
 static float fb(float x,float y,float z,int o,uint32_t s,float g=.5f){float a=1,t=0,n=0;for(int i=0;i<o;i++){t+=a*gn(x,y,z,s+i*131u);n+=a;a*=g;x*=2.03f;y*=2.03f;z*=2.03f;}return t/n;}
 // ---------- 雲の密度場(km)。層ごと: 高度、厚み、風向への引き伸ばし、被覆率
 struct Lay{float z0,z1,len,wid,cov,den,wind;uint32_t seed;float fine;};
-static const Lay LY[4]={{3.1f,3.75f,17.f,4.2f,.14f,.55f,68.f,5u,.55f},{5.0f,6.0f,34.f,8.0f,.03f,.22f,80.f,17u,.7f},{8.6f,10.2f,60.f,7.f,.02f,.075f,96.f,29u,1.f},{10.4f,11.3f,30.f,4.f,.12f,.035f,112.f,43u,1.f}};
+static const Lay LY[4]={{3.1f,3.9f,15.f,4.0f,.20f,.60f,62.f,5u,.6f},{5.0f,6.2f,26.f,6.5f,.20f,.28f,74.f,17u,.8f},{8.6f,10.2f,48.f,6.f,.17f,.09f,96.f,29u,1.f},{10.4f,11.3f,24.f,3.4f,.20f,.045f,112.f,43u,1.f}};
 static float cloud(float x,float y,float z,int L,bool lo){const Lay&q=LY[L];if(z<q.z0||z>q.z1)return 0;float a=q.wind*.0174533f,cx=sinf(a),cy=cosf(a);float u=x*cx+y*cy,v=-x*cy+y*cx;
   float w1=fb(x*.021f,y*.021f,1.3f,2,q.seed+7),w2=fb(x*.05f,y*.05f,4.1f,2,q.seed+9);u+=w1*14;v+=w2*5+w1*6;
   float zz=(z-q.z0)/(q.z1-q.z0);float shear=(zz-.5f)*q.len*.10f;
@@ -87,7 +87,8 @@ static float cloud(float x,float y,float z,int L,bool lo){const Lay&q=LY[L];if(z
 void clouds(const float*dir,int64_t n,const float*qd,const float*qL,int K,float saz,const float*sunrgb,int nsh,int nss,float ds_s,float gain,float glow_grow,float*outL,float*outT){
   float sx=sinf(saz),sy=cosf(saz);
 #pragma omp parallel for schedule(dynamic,512)
-  for(int64_t i=0;i<n;i++){float dx=dir[3*i],dy=dir[3*i+1],dz=dir[3*i+2];float C[3]={0,0,0},T=1;if(dz>.004f)for(int L=0;L<4;L++){const Lay&q=LY[L];
+  for(int64_t i=0;i<n;i++){float dx=dir[3*i],dy=dir[3*i+1],dz=dir[3*i+2];float C[3]={0,0,0},T=1;float PA[3]={0,0,0},PB[3]={0,0,0},PC[3]={0,0,0};for(int m=0;m<K;m++){float c=dx*qd[3*m]+dy*qd[3*m+1]+dz*qd[3*m+2];float ph=.72f*(float)hg(.62,c)+.28f*(float)hg(-.15,c);float toS=qd[3*m]*sx+qd[3*m+1]*sy;float*Q=toS>.5f&&qd[3*m+2]<.35f?PA:toS>0?PB:PC;for(int c3=0;c3<3;c3++)Q[c3]+=qL[3*m+c3]*ph;}
+    if(dz>.004f)for(int L=0;L<4;L++){const Lay&q=LY[L];
       // 球面の地球: 高度zに達する距離
       auto dist=[&](double z){double b=RG*dz;return (float)(-b+sqrt(b*b+2*RG*z+z*z));};float t0=dist(q.z0),t1=dist(q.z1);if(t0>420)continue;int ns=L<2?26:18;ns=std::min(60,std::max(ns,(int)((t1-t0)/2.2f)));float dt=(t1-t0)/ns;float jit=(h3((int)i,L,3,77)&0xffff)/65536.f;
       // まず粗く有無を見る
@@ -96,7 +97,7 @@ void clouds(const float*dir,int64_t n,const float*qd,const float*qL,int K,float 
         float ext=d,al=1-expf(-ext*dt);float S[3]={0,0,0};float s=x*sx+y*sy;float grow=expf(glow_grow*std::min(std::max(s,-150.f),300.f));
         float od=0;for(int m=0;m<4;m++){float r=(L<2?.9f:2.5f)*(m*m+.6f);od+=cloud(x+sx*r,y+sy*r,z-r*.02f,L,true)*(L<2?.9f:2.5f)*(m==0?1:2*m);} // 残照方向の遮蔽
         float up=cloud(x,y,z+.22f*(q.z1-q.z0),L,true)*(q.z1-z);
-        for(int m=0;m<K;m++){float c=dx*qd[3*m]+dy*qd[3*m+1]+dz*qd[3*m+2];float ph=.72f*(float)hg(.62,c)+.28f*(float)hg(-.15,c);float toS=qd[3*m]*sx+qd[3*m+1]*sy;float tr=toS>.5f&&qd[3*m+2]<.35f?expf(-od*.8f)*.8f+.2f/(1+od):expf(-up*.8f)*.7f+.3f/(1+up);for(int c3=0;c3<3;c3++)S[c3]+=qL[3*m+c3]*ph*tr*(toS>0?grow:1);}
+        float trA=(expf(-od*.8f)*.8f+.2f/(1+od))*grow,trB=expf(-up*.8f)*.7f+.3f/(1+up);for(int c3=0;c3<3;c3++)S[c3]+=PA[c3]*trA+PB[c3]*trB*grow+PC[c3]*trB;
         // 太陽直達(遠方の高い雲だけに当たる)
         float hh=(z-3.f)/9.f*(nsh-1);int ih=std::min(nsh-2,std::max(0,(int)hh));float fh=std::min(1.f,std::max(0.f,hh-ih));float ss=std::max(0.f,s)/ds_s;int is=std::min(nss-2,(int)ss);float fs=std::min(1.f,ss-is);float c=dx*sx+dy*sy;float ph=.72f*(float)hg(.62,c)+.28f*(float)hg(-.15,c);float tr=expf(-od*.6f);
         for(int c3=0;c3<3;c3++){const float*Q=sunrgb;float v=(Q[(ih*nss+is)*3+c3]*(1-fs)+Q[(ih*nss+is+1)*3+c3]*fs)*(1-fh)+(Q[((ih+1)*nss+is)*3+c3]*(1-fs)+Q[((ih+1)*nss+is+1)*3+c3]*fs)*fh;S[c3]+=v*ph*tr;}

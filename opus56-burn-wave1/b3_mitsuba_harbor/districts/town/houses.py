@@ -21,7 +21,7 @@ def sub(c,M,**k): absorb(c,G.house(np.random.default_rng(int(c.rng.integers(1<<3
 # ---- 付属
 def wing(side=1,w=4.2,d=5.,y=1.5,floors=1,**k):
     def f(c,i):
-        kk=dict(wall=i['st']['wall'],roof=i['st']['roof'],trim=i['st']['trim'],pitch=i['pitch'],axis='y',ground='window',dormers=0,chim=int(c.rng.random()<.4));kk.update(k);sub(c,trans(side*(i['w']/2-.1),y+w/2,0)@rotz(90*side),w=w,d=d,floors=floors,**kk)
+        kk=dict(wall=i['st']['wall'],roof=i['st']['roof'],trim=i['st']['trim'],pitch=i['pitch'],axis='y',ground='window',dormers=0,chim=int(c.rng.random()<.4));kk.update(k);sub(c,trans(side*(i['w']/2-.1+d),y+w/2,0)@rotz(90*side),w=w,d=d,floors=floors,**kk)
     return f
 def lean(side=1,L=3.2,d=1.9,y=1.,h0=2.5,h1=1.8,mat=None,open_=False):
     def f(c,i):

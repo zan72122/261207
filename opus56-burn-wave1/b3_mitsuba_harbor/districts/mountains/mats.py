@@ -1,0 +1,17 @@
+"""山の区画の材質。UV: 雪=水平メートル、岩=(走向方向, 標高)メートル"""
+MATS=dict(
+ mountains_snow=dict(a=(.95,.012,240),b=(.92,.02,252),snow=1,rough=.85,su=.035,sv=.05,ncol=.5,nh=.35,stain=.05),
+ mountains_debris=dict(a=(.90,.018,245),b=(.80,.022,255),snow=.9,rough=.8,su=.25,sv=.25,ncol=.8,nh=.30,stain=.10),
+ mountains_rock=dict(a=(.40,.030,285),b=(.24,.028,270),su=.022,sv=.16,ncol=.95,nh=1.1,rough=.88,stain=.35,dust=.60),
+ mountains_rock2=dict(a=(.46,.040,48),b=(.28,.030,300),su=.03,sv=.20,ncol=.95,nh=.9,rough=.88,stain=.35,dust=.58),
+ mountains_fir=dict(a=(.29,.040,162),b=(.20,.034,185),su=1.2,sv=1.2,ncol=.9,nh=.05,rough=.9,dust=.44,stain=.2),
+ mountains_fir_snow=dict(a=(.33,.035,170),b=(.23,.03,190),su=1.2,sv=1.2,ncol=.9,nh=.05,rough=.9,dust=.62,stain=.2),
+ mountains_ice=dict(a=(.80,.055,222),b=(.66,.075,232),su=.06,sv=.30,ncol=.8,nh=.4,rough=.35,f0=.03,dust=.50,stain=.1),
+ mountains_track=dict(a=(.66,.03,258),b=(.56,.03,262),snow=.4,su=.5,sv=2.,ncol=.6,nh=.02,rough=.6,stain=.15),
+)
+def _spd():
+    # 月光: 暗所視と青い夜の色順応を含めた見かけの色として 7600K の分光を登録(mitsuba 側の spd 表へ追記)
+    try:
+        from core import spd;spd.LIGHT.setdefault('mountains_moon',spd.norm(spd.planck(7600)))
+    except Exception: pass
+_spd()

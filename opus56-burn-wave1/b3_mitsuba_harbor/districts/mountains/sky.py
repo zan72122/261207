@@ -1,6 +1,6 @@
 """薄明の空 → build/sky.npy (H,W,3) 線形sRGB放射輝度。使い方: sky.py [W=4096] [--clear-only]。式と係数は NOTES.md。"""
-import sys,os;R_=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));sys.path.insert(0,R_)
-import numpy as np,ctypes as C,subprocess,time
+import sys,os;os.environ.setdefault("OMP_WAIT_POLICY","passive");os.environ.setdefault("OMP_NUM_THREADS","4");R_=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));sys.path.insert(0,R_)
+import numpy as np,ctypes as C,subprocess,time,hashlib
 from scipy.interpolate import RectBivariateSpline,PchipInterpolator
 from core import native as nt
 D_=os.path.dirname(os.path.abspath(__file__));SO=R_+'/build/mountains_sky.so'
@@ -18,8 +18,10 @@ def gamut(x,mn=.02):
     """sRGB色域外(負)を輝度保存で彩度圧縮"""
     Y=np.maximum((x*[.2126,.7152,.0722]).sum(-1,keepdims=True),1e-9);lo=x.min(-1,keepdims=True);t=np.where(lo<mn*Y,(Y-mn*Y)/np.maximum(Y-lo,1e-9),1.);return Y+(x-Y)*t
 def clear(p,ne=150,na=73):
+    c=R_+'/build/mountains_clear_%s.npz'%hashlib.md5(repr((sorted(p.items()),ne,na)).encode()).hexdigest()[:10]
+    if os.path.exists(c): z=np.load(c);return z['el'],z['az'],z['o'],z['tr']
     u=np.linspace(0,1,ne);el=np.pi/2*u**2.2;az=np.pi*np.linspace(0,1,na)**1.25;o=np.zeros((ne,na,NL));tr=np.zeros((ne,NL))
-    L.clear_sky(d(np.radians(p['sun_el'])),d(p['aod']),d(p['saod']),d(p['du']),d(p['alb']),f64(el),ne,f64(az),na,f64(o),f64(tr));return el,az,o,tr
+    L.clear_sky(d(np.radians(p['sun_el'])),d(p['aod']),d(p['saod']),d(p['du']),d(p['alb']),f64(el),ne,f64(az),na,f64(o),f64(tr));np.savez(c,el=el,az=az,o=o,tr=tr);return el,az,o,tr
 def sample(el,az,G,E,A):
     """el>=0, A: 太陽方位からの差(絶対値)"""
     u=(np.maximum(E,0)/(np.pi/2))**(1/2.2);v=(np.abs(A)/np.pi)**(1/1.25);iu=np.linspace(0,1,len(el));iv=np.linspace(0,1,len(az));return np.stack([RectBivariateSpline(iu,iv,G[...,k],kx=3,ky=3).ev(u,v) for k in range(3)],-1)
@@ -28,13 +30,13 @@ def main(W=4096,only_clear=False,t0=time.time()):
     H=W//2;p=P;el,az,sp,tr=clear(p);G=rgb(sp)
     hor=G[4,0]@[.2126,.7152,.0722];mxY=(G@[.2126,.7152,.0722]).max();zen=G[-1].mean(0)@[.2126,.7152,.0722]
     print(f'[空] 単位系の比: 残照最大/天頂={mxY/zen:.1f}  {time.time()-t0:.1f}s')
-    SCL=4.6/mxY;G=G*SCL;G=gamut(G)
+    SCL=4.0/mxY;G=G*SCL;G=gamut(G)
     E=np.pi/2-(np.arange(H)+.5)/H*np.pi;A=(np.arange(W)+.5)/W*2*np.pi;saz=np.radians(p['sun_az']);dA=np.angle(np.exp(1j*(A-saz)))
     # 晴天: 方位・仰角の双3次補間
     EE,AA=np.meshgrid(E,dA,indexing='ij');sky=np.zeros((H,W,3),np.float32);up=E>-.02
     sky[up]=np.maximum(sample(el,az,G,EE[up],AA[up]),1e-4)
     if not only_clear:
-        nu=int((E>0).sum());dirs=np.stack([np.cos(E[:nu,None])*np.sin(A[None]),np.cos(E[:nu,None])*np.cos(A[None]),np.broadcast_to(np.sin(E[:nu,None]),(nu,W))],-1).astype(np.float32);DD=np.ascontiguousarray(dirs.reshape(-1,3));n=len(DD)
+        nu=int((E>0).sum())
         # 雲を照らす空の求積: 残照側の水平線を密に
         qd=[];ql=[]
         for ea,eb,nz in((0,4,14),(4,10,12),(10,25,8),(25,55,6),(55,90,3)):
@@ -45,8 +47,16 @@ def main(W=4096,only_clear=False,t0=time.time()):
         # 太陽へ 100km 進んだ地点の残照の増え方(実計算)
         q=dict(p,sun_el=p['sun_el']+.9);_,_,s2,_=clear(q,40,19);Y=lambda g:float((np.maximum(rgb(g),0)@[.2126,.7152,.0722])[2:14,:6].mean());grow=np.log(Y(s2)/Y(clear(p,40,19)[2]))/100
         nsh,nss,ds=24,40,12.;hh=np.repeat(np.linspace(3,12,nsh),nss);ss=np.tile(np.arange(nss)*ds,nsh);so=np.zeros((nsh*nss,NL));L.sun_at(d(np.radians(p['sun_el'])),d(p['aod']),d(p['saod']),d(p['du']),f64(hh),f64(ss),nsh*nss,f64(so));sr=np.maximum(gamut(rgb(so)*SCL),0).astype(np.float32);sr=np.ascontiguousarray(sr)
-        cl=np.zeros((n,3),np.float32);ct=np.ones(n,np.float32);L.clouds(f32(DD),C.c_int64(n),f32(qd),f32(ql),len(qd),f(saz),f32(sr),nsh,nss,f(ds),f(CLOUD_GAIN),f(grow),f32(cl),f32(ct));print(f'[空] 雲 {time.time()-t0:.1f}s grow/100km={np.exp(grow*100):.2f} 直達最大={sr.max():.2f} T平均={ct.mean():.3f}')
-        cl=cl.reshape(nu,W,3);ct=ct.reshape(nu,W)
+        def win(fn,ch):
+            """上半球を1024幅で粗く、主カメラの窓(方位-46..44°, 仰角<26°)を原寸で計算して継ぐ"""
+            w2=min(W,1024);h2=int(w2/2);E2=np.pi/2-(np.arange(h2//2)+.5)/h2*np.pi;A2=(np.arange(w2)+.5)/w2*2*np.pi;mk=lambda e,a:np.ascontiguousarray(np.stack(np.broadcast_arrays(np.cos(e)[:,None]*np.sin(a)[None],np.cos(e)[:,None]*np.cos(a)[None],np.sin(e)[:,None]),-1).reshape(-1,3).astype(np.float32))
+            import cv2;o=fn(mk(E2,A2),(h2//2,w2),ch);o=np.concatenate([o[:,-8:],o,o[:,:8]],1);k=W/w2;xx,yy=np.meshgrid((np.arange(W)+.5)/k-.5+8,(np.arange(nu)+.5)/k-.5);o=cv2.remap(o,xx.astype(np.float32),yy.astype(np.float32),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+            if W>w2:
+                r0=int((np.pi/2-np.radians(26))/np.pi*H);c=np.arange(-int(46/360*W),int(44/360*W));q=fn(mk(E[r0:nu],A[c%W]),(nu-r0,len(c)),ch);wy=np.clip((np.arange(nu-r0))/(.03*H),0,1)[:,None];wx=np.clip(np.minimum(np.arange(len(c)),np.arange(len(c))[::-1])/(.012*W),0,1)[None];m=(wy*wx)[...,None];o[r0:nu,c%W]=o[r0:nu,c%W]*(1-m)+q*m
+            return o
+        def fcl(q,sh,ch):
+            n=len(q);cl=np.zeros((n,3),np.float32);ct=np.ones(n,np.float32);L.clouds(f32(q),C.c_int64(n),f32(qd),f32(ql),len(qd),f(saz),f32(sr),nsh,nss,f(ds),f(CLOUD_GAIN),f(grow),f32(cl),f32(ct));return np.concatenate([cl,ct[:,None]],1).reshape(sh+(4,))
+        o=win(fcl,4);cl=np.maximum(o[...,:3],0);ct=np.clip(o[...,3],0,1);print(f'[空] 雲 {time.time()-t0:.1f}s grow/100km={np.exp(grow*100):.2f} T平均={ct.mean():.3f}')
         # 遠い雲は手前の大気で空の色へ馴染む(消散は550nmの透過で代表)
         dist=np.minimum(6./np.maximum(np.sin(E[:nu]),.012),300);aer=np.exp(-dist/190.)[:,None,None]
         S=sky[:nu];T=1-(1-ct)[...,None]*aer
@@ -63,9 +73,10 @@ def main(W=4096,only_clear=False,t0=time.time()):
         au=np.zeros((nu,W,3),np.float32);res=2.;x0,y0,gx,gy=-1300.,100.,1300,900;from scipy.spatial import cKDTree
         for (ox,oy,amp,wd,sd) in((-60,560,1.,3.0,1),(120,760,.65,4.5,2),(330,470,.45,2.6,3)):
             r2=np.random.default_rng(sd);t=np.linspace(-900,1000,2600);y=oy+60*np.sin(t/210+r2.uniform(0,6))+34*np.sin(t/83+r2.uniform(0,6))+13*np.sin(t/29+r2.uniform(0,6))+.00012*t*t;x=ox+t*.75+30*np.sin(t/64+r2.uniform(0,6));c=np.stack([x,y],-1);s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]);X_,Y_=np.meshgrid(x0+np.arange(gx)*res,y0+np.arange(gy)*res);dd,ii=cKDTree(c).query(np.stack([X_.ravel(),Y_.ravel()],-1),workers=3);Dg=np.ascontiguousarray(dd.reshape(gy,gx),np.float32);Sg=np.ascontiguousarray(s[ii].reshape(gy,gx)+sd*777,np.float32)
-            sel=np.flatnonzero((E[:nu]>np.radians(2))&(E[:nu]<np.radians(62)));lo,hi=sel[0],sel[-1]+1;q=np.ascontiguousarray(dirs[lo:hi].reshape(-1,3));g_,r_,v_=[np.zeros(len(q),np.float32) for _ in range(3)];L.aurora(f32(q),C.c_int64(len(q)),f32(Dg),f32(Sg),gx,gy,f(x0),f(y0),f(res),f(wd),f32(g_),f32(r_),f32(v_))
-            sh=(hi-lo,W);line=lambda nm:np.maximum(gamut((cmf(np.array([float(nm)]))@M.T))[0],0);CG=line(557.7);CG=CG/CG.max();CR=np.array([1.,.16,.20]);CV=np.array([.42,.16,1.])
-            au[lo:hi]+=amp*(g_.reshape(sh)[...,None]*CG*.0105+r_.reshape(sh)[...,None]*CR*.0042+v_.reshape(sh)[...,None]*CV*.0085).astype(np.float32)
+            def fau(q,sh,ch):
+                g_,r_,v_=[np.zeros(len(q),np.float32) for _ in range(3)];L.aurora(f32(q),C.c_int64(len(q)),f32(Dg),f32(Sg),gx,gy,f(x0),f(y0),f(res),f(wd),f32(g_),f32(r_),f32(v_));lim=lambda x,m:x/(1+x/m);return np.stack([lim(g_,16.),lim(r_,16.),lim(v_,16.)],-1).reshape(sh+(3,))
+            o=np.maximum(win(fau,3),0);line=lambda nm:np.maximum(gamut((cmf(np.array([float(nm)]))@M.T))[0],0);CG=line(557.7);CG=CG/CG.max();CR=np.array([1.,.16,.20]);CV=np.array([.42,.16,1.])
+            au+=amp*(o[...,:1]*CG*.0150+o[...,1:2]*CR*.0070+o[...,2:]*CV*.0120).astype(np.float32)
         au*=AURORA*np.clip((np.degrees(E[:nu])-4)/7,0,1)[:,None,None];print(f'[空] オーロラ最大 {au.max():.3f} {time.time()-t0:.1f}s')
         sky[:nu]=(S+st+au)*T+cl*aer
     # 地平線の下: 幾何の水平線(水面の端 -0.23°)までは地平の色を延ばし、以下は暗い青へ

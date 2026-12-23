@@ -1,0 +1,49 @@
+"""港区画の統合。部品ごとの pkl を結合し、船を配置して build/harbor.pkl を作る。
+再生成: build.py [ship boats quay water west east all]  引数なしは既存の部品を結合するだけ"""
+import sys,os,time,subprocess;H=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[os.path.dirname(os.path.dirname(H)),H]
+import numpy as np
+from core.mb import *
+from core import out as O, terrain as T
+import layout as Y
+PARTS=['ship','boats','quay','water','west','east','life']
+def compact(L,rng,cell=11.):
+    """複製元の灯りを (分光, 輝度段, 向き or 位置) ごとに1つの発光メッシュへまとめる(見た目は同じで発光体数だけ減らす)"""
+    g={};on={}
+    for l in L:
+        k=l['group'] or id(l)
+        if k not in on: on[k]=rng.random()<l['p']
+        if not on[k]: continue
+        V,F=l['V'],l['F'];n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);A=np.linalg.norm(n,axis=1).sum();s=n.sum(0);flat=np.linalg.norm(s)>.5*A;c=V.mean(0);cl=cell if not flat else cell*1.6
+        key=(l['spd'],round(np.log(l['L'])/1.6),*(np.round(s/A*1.3).astype(int) if flat else (9,9,9)),*np.floor((c+cl/2)/cl).astype(int));g.setdefault(key,[]).append((V,F,l['L'],A))
+    o=[]
+    for (sp,*_),v in g.items():
+        n=0;VV=[];FF=[]
+        for V,F,_,_ in v: VV.append(V);FF.append(F+n);n+=len(V)
+        o.append(O.Out.light_mesh(dict(V=np.concatenate(VV),F=np.concatenate(FF)),spd=sp,L=sum(a*l for _,_,l,a in v)/sum(a for *_,a in v),p=1.,group=len(o)+1))
+    return o
+def merge():
+    o=O.Out('harbor');d=o.d
+    for p in PARTS:
+        f=f'{O.BUILD}/harbor_{p}.pkl'
+        if not os.path.exists(f): print('未生成',p);continue
+        q=O.load('harbor_'+p)
+        for k in('meshes','protos','special','raw'):
+            for n,v in q[k].items(): assert n not in d[k] or k=='protos',(p,k,n);d[k][n]=v
+        if p not in('ship','boats'):
+            for n,v in q['inst'].items(): d['inst'].setdefault(n,[]).extend(v)
+        else:
+            for n in q['inst']: d['inst'].setdefault(n,[])
+        d['lights']+=q['lights'];d['cuts']+=q['cuts'];d['delta']+=q['delta']
+    rng=np.random.default_rng(12)
+    for i,(n,x,y,a) in enumerate(Y.BOATS):
+        if n not in d['protos']: n={'fish3s':'fish3'}.get(n,n)
+        s=1. if n in('ship1','ship2','packet') else rng.uniform(.94,1.05);o.place(n,trans(x,y,.0)@rotz(a)@rotx(rng.normal(0,.7))@roty(rng.normal(0,.35))@scale(s),seed=i+100)
+    for i,(k,v) in enumerate(d['protos'].items()): v['lights']=compact(v['lights'],np.random.default_rng(900+i),*((13.,) if k in('ship1','ship2','packet') else (30.,)) if True else ())
+    d['protos']={k:v for k,v in d['protos'].items() if d['inst'].get(k)};d['inst']={k:v for k,v in d['inst'].items() if v};o.save();return o
+def count(o):
+    """描画時の発光体数(まとめた後)の見積り"""
+    c={k:sum(1 for x in I if x[2]>0)*len(o.d['protos'][k]['lights']) for k,I in o.d['inst'].items()};print(sorted([(v,k) for k,v in c.items() if v],reverse=True)[:16]);return sum(c.values())+len(o.d['lights'])
+if __name__=='__main__':
+    t=time.time();a=sys.argv[1:];a=PARTS if a==['all'] else a
+    for p in a: subprocess.run([sys.executable,f'{H}/build_{p}.py'],check=True,timeout=115)
+    o=merge();print('灯り見積り',count(o),'cuts',len(o.d['cuts']),round(time.time()-t,1),'s')

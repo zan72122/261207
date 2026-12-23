@@ -34,10 +34,10 @@ def specs():
     a('cot4','s',('nets','wood_front'),wall='vplank_tar',axis='x',floors=1,w=6.8,d=6,pitch=50,dormers=2,chim=1,trim='trim_red')
     a('cot5','s',('fence','heap'),wall='plank_teal',axis='x',floors=1,w=6.0,d=6.4,pitch=60,dormers=1,chim=1)
     a('cot6','s',('ladder','bench'),wall='rubble',wall0='rubble',axis='y',floors=1,w=6.2,d=7.4,pitch=57,chim=1,roof='shingle')
-    a('ware1','w',('hoist','crates'),wall='vplank_red',axis='y',floors=4,w=9.6,d=17,pitch=50,ground='door',blank=.35)
-    a('ware2','w',('hoist','barrels'),wall='brick',axis='y',floors=4,w=8.6,d=16,pitch=54,ground='door',stepped=True,trim='trim_cream',blank=.25)
-    a('ware3','w',('hoist','crates','ladder'),wall='vplank_ochre',axis='y',floors=3,w=10.4,d=15,pitch=48,blank=.3)
-    a('ware4','w',('hoist','leanto'),wall='vplank_tar',axis='y',floors=3,w=8.8,d=18,pitch=56,blank=.4,roof='shingle',trim='trim_red')
+    a('ware1','w',('hoist','crates'),wall='vplank_red',axis='y',floors=4,w=9.6,d=14.5,pitch=50,ground='door',blank=.35)
+    a('ware2','w',('hoist','barrels'),wall='brick',axis='y',floors=4,w=8.6,d=14,pitch=54,ground='door',stepped=True,trim='trim_cream',blank=.25)
+    a('ware3','w',('hoist','crates','ladder'),wall='vplank_ochre',axis='y',floors=3,w=10.4,d=14,pitch=48,blank=.3)
+    a('ware4','w',('hoist','leanto'),wall='vplank_tar',axis='y',floors=3,w=8.8,d=15,pitch=56,blank=.4,roof='shingle',trim='trim_red')
     a('barn1','b',('ladder','wood'),wall='vplank_red',axis='y',floors=2,w=8.4,d=12,pitch=50,blank=.7,chim=0,trim='trim_white')
     a('barn2','b',('leanto',),wall='vplank_grey',axis='x',floors=1,w=11,d=8,pitch=55,blank=.7,chim=0,dormers=0,roof='shingle')
     a('mill','b',('wheel','wood_front'),wall='rubble',wall0='rubble',axis='x',floors=2,w=8.,d=8,pitch=54,dormers=2,chim=1,roof='shingle')
@@ -59,7 +59,7 @@ def protos(cache):
     for i in range(4): d['t'][f'bare{i}']=TR.bare(np.random.default_rng(60+i),(5.5,7,8.5,6.5)[i],5,snow=.08)
     d['c']=[clutter(np.random.default_rng(80+i)) for i in range(10)]
     pickle.dump(d,open(cache,'wb'),4);return d
-ROADS=[8.5,34.,57.,81.,106.,132.,159.,188.,219.,252.]
+ROADS=[8.5,37.5,59.5,82.,106.,132.,159.,188.,219.,252.]
 STAIRX=[-318,-262,-205,-158,-108,-72,-30,4,140,178,226,272]
 def stair_path(x0,d1=212.):
     """海岸から等高線に直交して登る石段の道筋"""
@@ -79,7 +79,7 @@ def build(o):
     for n,m in lib['t'].items(): o.proto(n,m)
     for i,m in enumerate(lib['c']): o.proto(f'clutter{i}',m)
     m,l=lamp_post(3.7);o.proto('lamp',m,l);m,l=lamp_post(4.6,True,L=420.);o.proto('lamp2',m,l)
-    occ=SC.Occupancy();circ=lambda c,r,n=12:np.stack([c[0]+r*np.cos(np.arange(n)*2*np.pi/n),c[1]+r*np.sin(np.arange(n)*2*np.pi/n)],-1)
+    occ=Raster();circ=lambda c,r,n=12:np.stack([c[0]+r*np.cos(np.arange(n)*2*np.pi/n),c[1]+r*np.sin(np.arange(n)*2*np.pi/n)],-1)
     occ.add(circ(CASTLE,57));px,py=PLAZA;plz=np.array([(px-23,py-13),(px+23,py-13),(px+23,py+30),(px-23,py+30)]);occ.add(plz)
     roads=[]
     for di,d in enumerate(ROADS):
@@ -132,22 +132,22 @@ def build(o):
         else: pool=[n for n in names if kind[n] in 's']*2+['gab2','gab4','flat1','flat3','flat4','flat6','barn1','barn2','row3','hip1','mill']
         c=[n for n in pool if n not in recent[-7:]] or pool;n=c[int(r.integers(len(c)))];recent.append(n);return n
     for di,d,q in roads:
-        p,s=resample(q,3.);z=[v for v in RZ if v[1] is not None and v[0]==d]
-        cur=[p[len(p)//2,0]]
-        def widths(r):
-            n=choose(r,cur[0],di);return n,size[n][0]+.5
-        wd=3.0 if di else 4.6
-        L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))])
-        # rows は位置を知らないので、区間ごとに分けて呼ぶ
-        for a in range(0,len(p)-3,20):
-            seg=p[a:a+21];cur[0]=float(seg[:,0].mean())
-            for (n,x,y,yaw) in SC.rows(seg,widths,rng,setback=wd+.75+(1.6 if di else 1.0),gap=(.1,1.6) if di<5 else (1.,6.),side=1,jitter=2.2):
-                w,dp,_=size[n];cdist=float(T.coast_dist(x,y));sc=rng.uniform(.94,1.07);yaw+=(rng.choice([-1,1])*rng.uniform(4,14) if di>5 or x<-120 else 0)
-                f=SC.foot(x,y,yaw,(w+.7)*sc,(dp+.6)*sc)
-                if rng.random()>dens(x,y,cdist) or not occ.free(f,.1): continue
-                if (T.coast_dist(f[:,0],f[:,1])<2).any(): continue
-                hz=H(f[:,0],f[:,1]);best=min(((np.hypot(v[1][:,0]-x,v[1][:,1]-y).min(),v) for v in z),key=lambda k:k[0])[1];rz=best[2][np.hypot(best[1][:,0]-x,best[1][:,1]-y).argmin()];zb=max(rz+.12,hz.max()-1.4)
-                occ.add(f);cnt[n]+=1;houses.append((x,y,zb,yaw,w,dp));o.place(n,trans(x,y,zb)@rotz(yaw)@scale(sc,sc,sc*rng.uniform(.96,1.06)),seed=int(rng.integers(1e6)),lit=float(np.clip(rng.normal(1.0,.28)*(1.12 if di<4 else .9),.15,1.5)))
+        p,s=resample(q,3.);v=min((v for v in RZ if v[0]==d),key=lambda v:np.hypot(*(v[1][0]-q[0])));rz_=np.interp(s,np.linspace(0,s[-1],len(v[2])),v[2])
+        wd=3.0 if di else 4.6;L=s[-1];tt,nn=tangents(p);c=rng.uniform(0,3)
+        while c<L-3:
+            i=min(np.searchsorted(s,c+4),len(s)-1);x0,y0=p[i];cd=float(T.coast_dist(x0+nn[i,0]*8,y0+nn[i,1]*8))
+            if rng.random()>dens(x0,y0,cd): c+=rng.uniform(4,10);continue
+            done=False
+            for tr in range(6):
+                n=choose(rng,x0,di) if tr<4 else str(rng.choice(['cot2','gab5','cot3','tall1','han3']));w,dp,_=size[n];sc=rng.uniform(.94,1.06);u=c+w*sc/2
+                if u>L-w/2: continue
+                q=np.array([np.interp(u,s,p[:,k]) for k in(0,1)]);ta=np.array([np.interp(max(u-w/2,0),s,p[:,k]) for k in(0,1)]);tb=np.array([np.interp(u+w/2,s,p[:,k]) for k in(0,1)]);tg=nrm(tb-ta);nr=np.array([-tg[1],tg[0]])
+                yaw=np.degrees(np.arctan2(nr[1],nr[0]))-90+rng.normal(0,1.8)+(rng.choice([-1,1])*rng.uniform(3,12) if di>5 or x0<-130 else 0)
+                x,y=q+nr*(wd+.75+(1.5 if di else 1.)+rng.uniform(0,1.2 if di else .5));f=SC.foot(x,y,yaw,(w+.7)*sc,(dp+.6)*sc)
+                if not occ.free(f) or (T.coast_dist(f[:,0],f[:,1])<2).any(): continue
+                hz=H(f[:,0],f[:,1]);rz=float(np.interp(u,s,rz_));zb=max(rz+.12,hz.max()-1.4)
+                occ.add(f);cnt[n]+=1;houses.append((x,y,zb,yaw,w,dp));o.place(n,trans(x,y,zb)@rotz(yaw)@scale(sc,sc,sc*rng.uniform(.96,1.06)),seed=int(rng.integers(1e6)),lit=float(np.clip(rng.normal(1.0,.28)*(1.12 if di<4 else .9),.15,1.5)));c+=w*sc+rng.uniform(.15,1.5 if di<5 else 5.);done=True;break
+            if not done: c+=1.5
     # 二列目: 道の谷側の空き地に背中合わせの離れ
     P=SC.poisson(rng,-330,330,700,1010,15.,mask=lambda q:(lambda d:np.where((d>14)&(d<232),.9,0.))(T.coast_dist(q[:,0],q[:,1])))
     for x,y in P:
@@ -160,7 +160,7 @@ def build(o):
     for x,y in SC.poisson(rng,-335,330,700,1000,7.,mask=lambda q:(lambda d:np.where((d>14)&(d<225),.75,0.))(T.coast_dist(q[:,0],q[:,1]))):
         yaw=rng.uniform(0,360);f=SC.foot(x,y,yaw,4.4,4.4);f=f-f.mean(0)+[x,y]
         if rng.random()>dens(x,y,float(T.coast_dist(x,y)))+.15 or not occ.free(f): continue
-        occ.add(f);nc+=1;n=T.normal(np.array([x]),np.array([y]))[0];u=nrm(n);xx=nrm(np.cross([0,1.,0],u));o.place(f'clutter{rng.integers(len(lib["c"]))}',frame((x,y,h1(x,y)),xx,np.cross(u,xx),u)@rotz(yaw),seed=1)
+        occ.add(f);nc+=1;u=normal1(x,y);xx=nrm(np.cross([0,1.,0],u));o.place(f'clutter{rng.integers(len(lib["c"]))}',frame((x,y,h1(x,y)),xx,np.cross(u,xx),u)@rotz(yaw),seed=1)
     tr=0;T_=SC.poisson(rng,-350,370,665,1110,lambda q:np.interp(T.coast_dist(q[:,0],q[:,1]),[0,150,240,330],[5.2,5.2,6.,9.]),mask=lambda q:(lambda d:np.where(d>9,np.interp(d,[9,60,150,230,330],[.35,.6,.8,.8,.45]),0.))(T.coast_dist(q[:,0],q[:,1])))
     for x,y in T_:
         f=SC.foot(x,y,0,2.2,2.2)-[0,1.1]

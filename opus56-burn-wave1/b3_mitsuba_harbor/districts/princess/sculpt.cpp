@@ -14,24 +14,25 @@ static inline D sph(D x,D y,D z,D cx,D cy,D cz,D r){return sqrt(sq(x-cx)+sq(y-cy
 static inline D cap(D x,D y,D z,D ax,D ay,D az,D bx,D by,D bz,D r0,D r1){D dx=bx-ax,dy=by-ay,dz=bz-az,t=std::clamp(((x-ax)*dx+(y-ay)*dy+(z-az)*dz)/(dx*dx+dy*dy+dz*dz+1e-12),0.,1.);return sqrt(sq(x-ax-t*dx)+sq(y-ay-t*dy)+sq(z-az-t*dz))-(r0+(r1-r0)*t);}
 static inline D gs(D a,D ra){D q=a/ra;return exp(-q*q);}
 // 頭部: 原点=両目の中点の高さ・正中、f=前方、z=上。単位m。頭頂 z=.108、顎先 z=-.105
-#define EX .0318
-#define EF .0545
+#define EX .0335
+#define EF .0520
 #define EZ .0
-#define ER .0165
+#define ER .0185
 static D skull(D ax,D f,D z){   // 目鼻のない頭(髪の土台にも使う)
   D d=ell(ax,f,z,0,-.014,.0235,.0730,.0895,.0835);
-  d=smin(d,ell(ax,f,z,0,.010,-.036,.0560,.0610,.0640),.030);
+  d=smin(d,ell(ax,f,z,0,.010,-.036,.0585,.0610,.0600),.030);
   d=smin(d,ell(ax,f,z,0,.026,.040,.0560,.0500,.0420),.030);
-  d=smin(d,sph(ax,f,z,.0300,.0400,-.0345,.0275),.020);
-  d=smin(d,ell(ax,f,z,0,.0560,-.0850,.0150,.0160,.0140),.024);
+  d=smin(d,sph(ax,f,z,.0305,.0375,-.0415,.0285),.022);
+  d=smin(d,ell(ax,f,z,.0200,.0300,-.0640,.0240,.0270,.0200),.024);
+  d=smin(d,ell(ax,f,z,0,.0535,-.0790,.0230,.0190,.0160),.030);
   return d;}
-static void lids(D t,D&vU,D&vL){D q=std::max(0.,1-t*t);D tilt=.055*t;vU=tilt+.47*pow(q,.62)*(1-.06*t);vL=tilt-.36*pow(q,.80)*(1+.10*t);}
-#define UC .02
-#define UW 1.06
+static void lids(D t,D&vU,D&vL){D q=std::max(0.,1-t*t);D tilt=.055*t;vU=tilt+.415*pow(q,.60)*(1-.05*t);vL=tilt-.375*pow(q,.78)*(1+.10*t);}
+#define UC .055
+#define UW .985
 static D aper(D u,D v){D t=(u-UC)/UW;auto g=[&](D uu,D vv){D tt=(uu-UC)/UW,a,b;lids(tt,a,b);D m=std::max(vv-a,b-vv);D o=fabs(tt)-1;return o>0?std::max(m,0.)+o*UW:m;};
   D e=.01,g0=g(u,v),gu=(g(u+e,v)-g(u-e,v))/(2*e);return g0/sqrt(1+std::min(gu*gu,9.));}
-static D mouthz(D ax){return -.0590+.0030*sq(ax/.0195)-.0006*gs(ax,.004)+.0006*gs(ax-.007,.004);}
-static void lipshape(D ax,D z,D&tu,D&tl,D&m){D q=std::clamp(1-sq(ax/.0192),0.,1.);m=mouthz(ax);D hu=.0064*pow(q,.62)-.0011*gs(ax,.0032)*q+1e-5,hl=.0078*pow(q,.62)+1e-5;tu=(z-m)/hu;tl=(m-z)/hl;}
+static D mouthz(D ax){return -.0575+.0026*sq(ax/.0185)-.0006*gs(ax,.004)+.0006*gs(ax-.007,.004);}
+static void lipshape(D ax,D z,D&tu,D&tl,D&m){D q=std::clamp(1-sq(ax/.0185),0.,1.);m=mouthz(ax);D hu=.0048*pow(q,.62)-.0008*gs(ax,.0034)*q+1e-5,hl=(.0062*pow(q,.45)+.65*(m+.0581)*sqrt(q))+1e-5;tu=(z-m)/hu;tl=(m-z)/hl;}
 static D head(D x,D f,D z){
   D ax=fabs(x),d=skull(ax,f,z);if(d>.06)return d-.02;
   D fr=sstep(.005,.045,f);
@@ -40,24 +41,24 @@ static D head(D x,D f,D z){
   d-=fr*(.0016*gs(ax-.029,.017)*gs(z-.0215,.0065));
   // 鼻
   D n=cap(ax,f,z,0,.0670,.0060,0,.0775,-.0270,.0060,.0070);d=smin(d,n,.0110);
-  d=smin(d,ell(ax,f,z,0,.0815,-.0310,.0080,.0088,.0074),.0070);
-  d=smin(d,ell(ax,f,z,.0090,.0748,-.0338,.0050,.0068,.0052),.0045);
+  d=smin(d,ell(ax,f,z,0,.0815,-.0300,.0074,.0082,.0070),.0070);
+  d=smin(d,ell(ax,f,z,.0086,.0748,-.0338,.0047,.0066,.0050),.0045);
   // 口の台(口輪筋)と人中
   d-=fr*(.0064*gs(ax,.0215)*gs(z+.0565,.0185));
   d+=fr*(.0011*gs(ax,.0024)*sstep(-.0535,-.050,z)*(1-sstep(-.0445,-.041,z)));
-  D tu,tl,m;lipshape(ax,z,tu,tl,m);D wm=1-sstep(.0170,.0215,ax);
+  D tu,tl,m;lipshape(ax,z,tu,tl,m);D wm=(1-sstep(.0155,.0205,ax))*pow(std::clamp(1-sq(ax/.0185),0.,1.),.35);
   if(f>.03){
     if(tu>=0&&tu<1.35){D q=std::clamp(tu/1.35,0.,1.);d-=wm*.0030*pow(sin(M_PI*pow(q,.62)),1.0);}
     if(tl>0&&tl<1.30){D q=std::clamp(tl/1.30,0.,1.);d-=wm*.0037*pow(sin(M_PI*pow(q,.72)),.9);}
-    d+=.0019*gs(z-m,.0011)*(1-sstep(.0185,.0225,ax));
-    d+=.0014*gs(ax-.0222,.0032)*gs(z-m,.0032);            // 口角のくぼみ
-    d+=.0012*gs(ax,.012)*gs(z+.0735,.0040);               // 下唇の下
+    d+=.0019*gs(z-m,.0011)*(1-sstep(.0170,.0212,ax));
+    d+=.0014*gs(ax-.0212,.0038)*gs(z-m,.0036)*.3;            // 口角のくぼみ
+    d+=.0012*gs(ax,.012)*gs(z+.0700,.0040);               // 下唇の下
   }
   // 微笑みの頬、鼻唇溝はごく浅く
   d-=fr*.0016*gs(ax-.0345,.013)*gs(z+.0300,.0120);
   d+=fr*.0005*gs((ax-.0215)+(z+.045)*.45,.0028)*gs(z+.0440,.0085);
   // 鼻孔
-  d=smax(d,-ell(ax,f,z,.0046,.0800,-.0388,.0023,.0036,.0026),.0020);
+  d=smax(d,-ell(ax,f,z,.0044,.0785,-.0388,.0025,.0040,.0032),.0016);
   // 耳
   {D X=ax-.0735,Y=f+.0140,Z=z+.0080;D c=cos(.38),s=sin(.38);D a=X*c+Y*s,b=-X*s+Y*c;D c2=cos(-.15),s2=sin(-.15);D b2=b*c2-Z*s2,z2=b*s2+Z*c2; // a:外 b:前後 z
    D e=ell(a,b2,z2,0,0,0,.0060,.0165,.0270);e=smin(e,sph(a,b2,z2,-.001,.0040,-.0225,.0062),.006);
@@ -65,30 +66,30 @@ static D head(D x,D f,D z){
    d=smin(d,e,.0050);}
   // まぶた: 眼球の殻 → 開口を彫る → 二重の線
   D dx=ax-EX,df=f-EF,dz=z-EZ,rr=sqrt(dx*dx+df*df+dz*dz);
-  if(rr<.034&&df>-.004){D u=atan2(dx,std::max(df,1e-6)),v=asin(std::clamp(dz/std::max(rr,1e-6),-1.,1.));
+  if(rr<.037&&df>-.004){D u=atan2(dx,std::max(df,1e-6)),v=asin(std::clamp(dz/std::max(rr,1e-6),-1.,1.));
     D w=1-sstep(.95,1.45,fabs(u));D sh=rr-(ER+.0019*w-.004*(1-w));d=smin(d,sh,.0062);
     D g=aper(u,v),t=(u-UC)/UW,vU,vL;lids(std::clamp(t,-1.,1.),vU,vL);
-    D ct=std::max(0.,1-sq(t*.92));D c=vU+.10+.15*pow(ct,.5);d+=.0013*gs((v-c)*ER,.0010)*sstep(0.,.25,ct)*sstep(.0145,.0175,rr);
-    D c2=vL-.20;d+=.0004*gs((v-c2)*ER,.0014)*sstep(.1,.5,ct);     // 下まぶたの浅い線
-    D hole=std::max(g*ER,(ER-.0022)-rr);d=smax(d,-hole,.0008);}
+    D ct=std::max(0.,1-sq(t*.92));D c=vU+.10+.15*pow(ct,.5);d+=.0013*gs((v-c)*ER,.0010)*sstep(0.,.35,ct)*sstep(ER-.002,ER+.001,rr)*(1-sstep(ER+.0045,ER+.0085,rr));
+    D c2=vL-.20;d+=.0004*gs((v-c2)*ER,.0014)*sstep(.1,.5,ct)*(1-sstep(ER+.0045,ER+.0085,rr));     // 下まぶたの浅い線
+    D hole=std::max(g*ER+1.1*std::max(0.,rr-ER-.0032),(ER-.0022)-rr);d=smax(d,-hole,.0008);}
   return d;}
 extern "C"{
 void f_head(const D*P,int64_t n,D*o){
-  #pragma omp parallel for schedule(dynamic,4096)
+  #pragma omp parallel for schedule(dynamic,4096) if(n>4096)
   for(int64_t i=0;i<n;i++)o[i]=head(P[3*i],P[3*i+1],P[3*i+2]);}
 void f_skull(const D*P,int64_t n,D*o){
-  #pragma omp parallel for schedule(dynamic,4096)
+  #pragma omp parallel for schedule(dynamic,4096) if(n>4096)
   for(int64_t i=0;i<n;i++)o[i]=skull(fabs(P[3*i]),P[3*i+1],P[3*i+2]);}
 // 顔の色・材質づけ用の領域量: (開口距離m, 眼球中心からの距離, tu, tl, 口線z, t, vU, v)
 void f_face_reg(const D*P,int64_t n,D*o){
-  #pragma omp parallel for schedule(static)
+  #pragma omp parallel for schedule(static) if(n>4096)
   for(int64_t i=0;i<n;i++){D ax=fabs(P[3*i]),f=P[3*i+1],z=P[3*i+2],dx=ax-EX,df=f-EF,dz=z-EZ,rr=sqrt(dx*dx+df*df+dz*dz),u=atan2(dx,std::max(df,1e-6)),v=asin(std::clamp(dz/std::max(rr,1e-6),-1.,1.)),t=(u-UC)/UW,a,b;lids(std::clamp(t,-1.,1.),a,b);
     D*q=o+8*i;q[0]=aper(u,v)*ER;q[1]=rr;lipshape(ax,z,q[2],q[3],q[4]);q[5]=t;q[6]=a;q[7]=v;}}
 void lid_curve(const D*t,int64_t n,D*o){for(int64_t i=0;i<n;i++){D a,b;lids(t[i],a,b);D u=UC+UW*t[i];o[3*i]=u;o[3*i+1]=a;o[3*i+2]=b;}}
 void eye_const(D*o){o[0]=EX;o[1]=EF;o[2]=EZ;o[3]=ER;}
 // 汎用プリミティブ列。1個24要素: type,op,k, c3, r3, R9(世界→局所の行), extra... type0 楕円体 1 先細りカプセル(c3=a,r3=b,R0=r0,R1=r1) 2 角丸箱(R後に丸みを extra) 3 ガウス変位(amp=k)  op 0 和 1 差 
 void f_prims(const D*P,int64_t n,const D*Q,int m,const D*M,D*o){
-  #pragma omp parallel for schedule(dynamic,2048)
+  #pragma omp parallel for schedule(dynamic,2048) if(n>4096)
   for(int64_t i=0;i<n;i++){D p0=P[3*i],p1=P[3*i+1],p2=P[3*i+2];
     D x=M[0]*p0+M[1]*p1+M[2]*p2+M[3],y=M[4]*p0+M[5]*p1+M[6]*p2+M[7],z=M[8]*p0+M[9]*p1+M[10]*p2+M[11],d=1e3;
     for(int j=0;j<m;j++){const D*q=Q+24*j;int ty=(int)q[0];D k=q[2],e;
@@ -130,7 +131,7 @@ void cloth(int a,int b,int wrap,D*X,const D*W,const D*Lu,const D*Lv,int steps,in
         if(k<0){k=-k;if(l>=q.l)continue;}   // 曲げ: 縮み(折れ)だけに抵抗
         D e=k*(l-q.l)/(l*ws);for(int c=0;c<3;c++){A[c]+=wa*e*d[c];B[c]-=wb*e*d[c];}}
       if(it%3==2||it==iters-1){
-        #pragma omp parallel for schedule(static)
+        #pragma omp parallel for schedule(static) if(n>4096)
         for(int p=0;p<n;p++){if(w[p]==0)continue;D*A=&Y[3*p];const D*O=&X[3*p];bool hit=false;
           for(int q=0;q<nc;q++){const D*c=C+8*q;D dx=c[4]-c[0],dy=c[5]-c[1],dz_=c[6]-c[2],t=std::clamp(((A[0]-c[0])*dx+(A[1]-c[1])*dy+(A[2]-c[2])*dz_)/(dx*dx+dy*dy+dz_*dz_+1e-12),0.,1.);
             D e[3]={A[0]-c[0]-t*dx,A[1]-c[1]-t*dy,A[2]-c[2]-t*dz_},l=sqrt(e[0]*e[0]+e[1]*e[1]+e[2]*e[2])+1e-9,r=c[3]+(c[7]-c[3])*t+eps;if(l<r){for(int k=0;k<3;k++)A[k]+=e[k]*(r-l)/l;hit=true;}}

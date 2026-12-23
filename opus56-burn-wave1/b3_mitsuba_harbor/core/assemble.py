@@ -61,8 +61,8 @@ class Asm:
         else:
             V=xf(l['V'],M);F=l['F'];F=F[:,::-1] if np.linalg.det(M[:3,:3])<0 else F
             # 遠い灯りは近所同士で1つの発光メッシュへまとめ、形状数(=組立時間)を抑える
-            c=V.mean(0);d=np.hypot(c[0],c[1]);g=0 if d<70 else 9. if d<260 else 22.;nn=np.cross(V[F[0,1]]-V[F[0,0]],V[F[0,2]]-V[F[0,0]]);nn=nn/(np.linalg.norm(nn)+1e-12)
-            key=(name,) if g==0 else (l['spd'],round(np.log(l['L'])/.4),*np.round(nn*1.3).astype(int),int(c[0]//g),int(c[1]//g),int(c[2]//g));s.bag.setdefault(key,[]).append((V,F,l['spd'],l['L']))
+            c=V.mean(0);d=np.hypot(c[0],c[1]);g=0 if d<70 else 10. if d<200 else 24. if d<420 else 48.;nn=np.cross(V[F[0,1]]-V[F[0,0]],V[F[0,2]]-V[F[0,0]]);nn=nn/(np.linalg.norm(nn)+1e-12)
+            ax=int(np.abs(nn).argmax());key=(name,) if g==0 else (l['spd'],round(np.log(l['L'])/(.4 if g<20 else .6)),ax,int(nn[ax]>0),int(c[0]//g),int(c[1]//g),int(c[2]//g));s.bag.setdefault(key,[]).append((V,F,l['spd'],l['L']))
     def flush(s):
         for i,(k,v) in enumerate(s.bag.items()):
             o=0;VV=[];FF=[];A=[]

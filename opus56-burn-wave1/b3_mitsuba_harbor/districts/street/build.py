@@ -1,0 +1,91 @@
+"""street 区画: 坂の主街路と両側の家並み。python districts/street/build.py → build/street.pkl"""
+import sys,os,time;_d=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,os.path.dirname(os.path.dirname(_d)));sys.path.insert(0,_d)
+import numpy as np, pickle, hashlib
+from core.mb import *
+from core import out as O, terrain as T, grammar as G, snow as S, trees as TR, native as nt, streetsurf as SS, cameras as C
+import parts as P, houses as H, road as RD
+from spec import *
+t0=time.time();log=lambda *a:print(f'[{time.time()-t0:5.1f}s]',*a,flush=True)
+o=O.Out('street');rng=np.random.default_rng(20261223);SX=lambda y:float(T.street_x(y));ZS=lambda y:float(T.street_z(y))
+def cached(key,fn,files=('houses.py','parts.py')):
+    h=hashlib.md5((key+''.join(open(f'{_d}/{f}').read() for f in files)).encode()).hexdigest()[:12];f=f'{O.BUILD}/street_c_{h}.pkl'
+    if os.path.exists(f): os.utime(f);return pickle.load(open(f,'rb'))
+    v=fn();pickle.dump(v,open(f+'.tmp','wb'),4);os.replace(f+'.tmp',f);return v
+def simplify(L):
+    """窓明かりを2段階の輝度・2種の色温度へ量子化し、束ね後の灯り数を抑える(近景の専用棟は除く)"""
+    q=[]
+    for l in L:
+        l=dict(l)
+        if l['kind']=='mesh' and l['L']<40: l['spd']={'oil':'window_dim','tungsten':'window'}.get(l['spd'],l['spd']);l['L']=3.2 if l['L']<5 else 7.6 if l['L']<10.5 else 13.
+        q.append(l)
+    return q
+def house(name,seed,**k):
+    h=cached(f'{name}|{seed}|{k}',lambda:_b(H.rowhouse(np.random.default_rng(seed),**k)),('houses.py',));o.proto('h_'+name,h['mesh'],h['lights'] if name in('bakery','tailor','books','lampshop') else simplify(h['lights']),h['special']);HI[name]=h['info'];return h
+def _b(h): h['special']={k:(v.build() if hasattr(v,'build') else v) for k,v in h['special'].items()};return h
+HI={}
+def part(name,fn,files=('parts.py',)):
+    def f():
+        r=fn();r=r if isinstance(r,tuple) else (r,);b=lambda x:x.build() if hasattr(x,'build') else x;return b(r[0]),list(r[1]) if len(r)>1 else [],{k:b(v) for k,v in (r[2] if len(r)>2 else {}).items()}
+    o.proto(name,*cached('p|'+name+'|'+fn.__name__+str(fn.__code__.co_consts)+str(fn.__defaults__),f,files))
+# ================================================================ 家
+for n,s,k in HERO+GENERIC+FLAT: house(n,s,**k)
+log('家',len(HI),sum(len(o.d['protos'][k]['mesh']['F']) for k in o.d['protos']))
+doors=[];placed=[]
+def yawof(y,sd): d=(SX(y+.5)-SX(y-.5));return np.degrees(np.arctan2(-1.,-d)) if sd>0 else np.degrees(np.arctan2(1.,d))
+def put_house(name,sd,y0,seed,lit=1.,u=5.9):
+    """坂上側の端 y0 から坂下へ 1棟。鏡映で反対側にも使う"""
+    i=HI[name];w=i['w'];yc=y0+w/2;M=trans(SX(yc)+sd*u,yc,ZS(y0)+.085)@rotz(yawof(yc,sd))
+    if (i['s']>=0)!=(sd>0): M=M@scale(-1,1,1)
+    o.place('h_'+name,M,seed=seed,lit=lit);x,HH,yy=i['door'] if i['door'] else (0,0,0)
+    dw=xf(np.array([[x-w/2,-.5,0]]),M)[0];doors.append((sd,dw[1]));q=xf(np.array([[-w/2,i['d'],0],[w/2,i['d'],0]]),M);zmin=min(float(T.height(a[0],a[1])) for a in q);placed.append((name,sd,y0,y0+w,M,i,dw))
+    if zmin<M[2,3]-3.7: EXB.box((0,i['d']/2,-6.),(w+.10,i['d']+.10,6.),'rubble',M=M,skip='-z+z')
+    return y0+w
+EXB=MB(9)
+for name,y in HERO_AT: put_house(name,1,y,int(y*7)+200)
+def fill(sd,y0,y1,pool,seed,gap=(.10,.45),lit=1.):
+    """家並みの割り付け: 直前2棟と違う型を選び、端まで詰める"""
+    r=np.random.default_rng(seed);y=y0;last=[]
+    while True:
+        c=[p for p in pool if p not in last and y+HI[p]['w']<=y1+.05]
+        if not c: break
+        p=c[int(r.integers(len(c)))];y=put_house(p,sd,y,int(r.integers(9999)),lit)+r.uniform(*gap);last=(last+[p])[-3:]
+    return y
+LOW=[n for n,_,_ in GENERIC if n[0]=='l'];MID=[n for n,_,_ in GENERIC if n[0]=='m'];TALL=[n for n,_,_ in GENERIC if n[0]=='t'];FL=[n for n,_,_ in FLAT]
+for sd,a,b,pool,seed in ((1,-25.8,-9.7,MID+TALL,1),(-1,-25.8,-9.3,MID,2),(1,26.2,60.2,LOW,3),(1,63.,103.6,LOW[2:]+MID,4),(1,106.4,150.,MID+TALL,5),(1,152.6,178.,MID+TALL,6),(1,179.,201.,FL,7),(-1,35.5,60.6,LOW,18),(-1,63.4,90.6,LOW[::2]+MID[:5],9),(-1,106.,130.,MID,10),(-1,177.5,200.5,FL,11)): fill(sd,a,b,pool,seed)
+log('配置',len(placed),[p[0] for p in placed])
+# ================================================================ 街灯
+LAMPS=[(-1,-2.3),(1,13.6),(-1,29.6),(1,45.),(-1,61.6),(1,77.),(-1,92.),(1,108.),(-1,124.),(1,140.),(-1,156.),(1,172.),(-1,188.),(1,-18.5)]
+part('lamp',lambda:P.lamp(600.,.13,1.05,3.15,1));part('lampb',lambda:P.lamp(560.,.13,1.05,3.15,2));lamps=[]
+for i,(sd,y) in enumerate(LAMPS):
+    a=yawof(y,sd)-90*sd+(180 if sd>0 else 0);a=np.degrees(np.arctan2(0,-sd))-np.degrees(np.arctan(SX(y+.5)-SX(y-.5)));M=trans(SX(y)+sd*4.60,y,ZS(y))@rotz(a);o.place('lampb' if i%3==1 else 'lamp',M,seed=i);lamps.append((SX(y)+sd*4.60,y))
+# ================================================================ 路面
+PR=[]
+for pth,st in TRAILS: PR+=RD.trail([(SX(y)+u,y) for u,y in pth],rng,**st)
+F=RD.Field(doors=doors,lamps=lamps,prints=PR);p=SS.PATCH;hole=(p[0]+.03,p[1]-.03,p[2]+.03,p[3]-.03);W0=-5.1
+rg=[('a0',W0,6.35,-8.6,-3.6,.05,.05,None),('a1',W0,-1.87,-3.6,8.,.018,.022,None),('a2',2.57,6.35,-3.6,8.,.026,.026,None),('a3',W0,-1.87,8.,17.,.030,.032,None),('a4',2.57,6.35,8.,17.,.030,.034,None),('a5',W0,6.35,17.,24.6,.038,.045,None),('a6',W0,6.35,24.6,33.,.05,.06,None),('b0',-6.35,6.35,33.,60.,.065,.08,None),('b1',-6.35,6.35,60.,110.,.12,.14,None),('b2',-6.35,6.35,110.,204.4,.15,.22,None),('s6',-6.35,6.35,-27.,-8.6,.09,.10,None)]
+KEY=repr((doors,lamps,PR))
+for n,u0,u1,y0,y1,rx,ry,h in rg: o.mesh('road_'+n,cached('road'+repr((n,u0,u1,y0,y1,rx,ry,h))+KEY,lambda:RD.grid(F,u0,u1,y0,y1,rx,ry,h,rim=.35 if max(abs(u0),abs(u1))>6 else 0,coarse_tex=y0>=33 or y0<-20),('road.py',)))
+# パッチの上下(y<-3.6 は a0、y=17 は a5 が受ける)。x -1.87..2.57 の帯は princess 担当で空ける
+nc=0
+for u0,u1,y0,y1,l in((-4.5,-1.9,-8.,24.4,5),(2.4,4.4,-8.,24.4,4),(-4.5,4.5,24.4,34.,3)):
+    g,n=cached('cob'+repr((u0,u1,y0,y1,l))+KEY,lambda:RD.cobbles(F,np.random.default_rng(int(y0*3+99)),u0,u1,y0,y1,skip=p,lod=l),('road.py',));nc+=n;o.mesh(f'cob{len(o.d["meshes"])}',g)
+kb=RD.kerbs(np.random.default_rng(4),1,-26,60);kb.add(RD.kerbs(np.random.default_rng(5),-1,33.,60));o.mesh('kerb',kb)
+log('路面 丸石',nc,'三角',sum(len(m['F']) for m in o.d['meshes'].values()))
+# 地面: 自前の路面の下を下げ、欄干の外は一段低い庭のテラスにする
+def delta(x0,x1,y0,y1,r):
+    X,Y=np.meshgrid(np.arange(x0,x1+r/2,r),np.arange(y0,y1+r/2,r));u=X-T.street_x(Y);Zh=T.height(X,Y);z0=T.street_z(Y);d=np.zeros_like(X);ter=(Y>-8.6)&(Y<33.1);lo=np.where(ter,-5.0,-5.95);k=(u>lo)&(u<5.95);d[k]=-.6
+    g=ter&(u<=-5.0)&(u>-11.);tz=z0-2.55+.10*nt.fbm(np.stack([X,Y],-1),.4,3,seed=8);d[g]=np.minimum(0,tz-Zh)[g]
+    n=Y>202.;d[n]=0
+    # 家の前後の吹きだまり
+    e=(np.abs(u)>14.8)&(np.abs(u)<18.);d[e]+=.12*np.abs(nt.fbm(np.stack([X,Y],-1),.35,3,seed=9))[e];return d
+o.ground_delta(-22.,-27.2,.16,delta(-22.,20.,-27.2,60.,.16));o.ground_delta(-34.,60.16,.4,delta(-34.,26.,60.16,204.,.4))
+F0={}
+def zf(x,y):
+    k=int(y//4)
+    if k not in F0: F0[k]=RD.Field(doors=[d for d in doors if abs(d[1]-k*4-2)<6],lamps=[l for l in lamps if abs(l[1]-k*4-2)<6])
+    return float(F0[k].z(np.array([x]),np.array([y]))[0][0])
+log('地面');exec(open(_d+'/dress.py').read());log('小道具')
+if EXB.n: o.mesh('exbase',EXB)
+# ================================================================ 集計
+nl=len(o.d['lights'])+sum(len(o.d['protos'][k]['lights'])*len(v) for k,v in o.d['inst'].items());tr=sum(len(m['F']) for m in o.d['meshes'].values())+sum(len(q['mesh']['F'])+sum(len(g['F']) for g in q['special'].values()) for q in o.d['protos'].values())+sum(len(m['F']) for _,m in o.d['special'].values())
+log('固有三角',tr,'灯り(束ね前)',nl);o.save();log('完')

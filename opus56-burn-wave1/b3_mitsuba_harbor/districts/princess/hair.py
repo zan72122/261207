@@ -1,0 +1,81 @@
+"""P1 髪: 頭皮の地の面 + 流れ場に沿う房 + 片側へ流した三つ編み + 後れ毛。頭部局所(x,f,z)で梳かし、三つ編みは模型座標で編む"""
+import numpy as np, sc, face as FC
+from body import *
+GX=A(.050,-.066,-.066)        # 髪を集める所(左うなじ)
+PART=.014                     # 分け目の x(姫の左寄り)
+def hairline(phi):
+    """生え際の高さ z。phi: 0=正面 → π=後頭部"""
+    d=np.degrees(np.abs(phi));return np.interp(d,[0,18,34,48,60,72,84,96,112,135,180],[.0610,.0620,.0590,.0500,.0350,.0150,-.0060,-.0280,-.0480,-.0660,-.0740])
+def capsdf(P):    # 髪の流れる土台: 目鼻のない頭をなめらかに膨らませた形
+    P=np.asarray(P,float);d=sc.skull(P);b=sc.Sculpt();b.ell((0,-.022,.020),(.0745,.0850,.0820));e=b(P);return SD.smin(d,e,.02)
+def grad(P): return FC.grad(capsdf,P,5e-4)
+def surf(P,h,it=4):
+    for _ in range(it):
+        g=grad(P);P=P-((capsdf(P)-h))[:,None]*g/np.maximum((g*g).sum(-1,keepdims=True),.3)
+    return P
+def phi_of(P): return np.arctan2(np.abs(P[:,0]),P[:,1]+.012)
+def roots(n,rng,near=0.):
+    """頭皮上の根元(生え際より上)"""
+    out=[];
+    while sum(len(o) for o in out)<n:
+        d=nrm(rng.normal(size=(n*3,3)));P=surf(d*.085+[0,-.012,.02],0.,8);k=P[:,2]>hairline(phi_of(P))+rng.normal(0,.0012,len(P));out.append(P[k])
+    return np.concatenate(out)[:n]
+def comb_dir(P,rng_ph):
+    """梳かす向き: 分け目から両側へ流れ、耳の上を通って左うなじへ集まる"""
+    side=np.where(P[:,0]>=PART-.0,1.,-1.);f=P[:,1];z=P[:,2];top=SDs((z-.035)/.05)
+    out=np.stack([side*1.0,-.35-0*f,-.55+0*f],-1);back=np.stack([side*.10,-1.0+0*f,-.42+0*f],-1);a=(1-top)[:,None];d=nrm(out*(1-a)+back*a)
+    q=GX-P;l=np.linalg.norm(q,axis=1,keepdims=True);bk=SDs((-f+.010)/.055)[:,None];g=nrm(q);d=nrm(d*(1-bk*.88)+g*bk*.88);return d
+def strands(n,rng,h0,step=.0055,kmax=52):
+    """根元から流れ場に沿って進む房の中心線 (n,k,3)"""
+    P=roots(n,rng);h=h0*rng.uniform(.25,1.,n);Q=[P.copy()];done=np.zeros(n,bool);cur=P.copy();ph=rng.random(n);J=rng.normal(0,.10,(n,3));lay=h.copy()
+    for k in range(1,kmax):
+        g=nrm(grad(cur));d=comb_dir(cur,ph)+J*(1-min(k/20,1))*.8+.22*np.stack([nt.fbm(cur+3.1,34.,2,seed=51),nt.fbm(cur+7.7,34.,2,seed=52),nt.fbm(cur-2.2,34.,2,seed=53)],-1);d=nrm(d-g*(d*g).sum(1,keepdims=True))
+        nx=cur+d*step;rise=1-np.exp(-k/3.5);nx=surf(nx,lay*rise*vol(nx)+.0012,1);l=np.linalg.norm(GX-nx,axis=1);nd=l<.016;nx=np.where(done[:,None],cur,nx);done|=nd;cur=nx;Q.append(cur.copy())
+        if done.all(): break
+    Q=np.stack(Q,1);K=20;out=np.zeros((n,K,3))
+    seg=np.linalg.norm(np.diff(Q,axis=1),axis=-1);L=np.concatenate([np.zeros((n,1)),np.cumsum(seg,1)],1)
+    for i in range(n): t=np.linspace(0,max(L[i,-1],1e-4),K);out[i]=np.stack([np.interp(t,L[i],Q[i,:,c]) for c in range(3)],-1)
+    ok=L[:,-1]>.012;return out[ok],L[ok,-1]
+def scalp(mb,res=.0022):
+    """地の髪の面。生え際では房に隠れて見えない"""
+    f=lambda P:np.maximum(capsdf(P)-.0022,(hairline(phi_of(P))+.004-P[:,2])*.8)
+    V,F,N=SD.mesh(f,(-.09,-.12,-.09),(.09,.10,.125),res,chunk=32);N=nrm(grad(V));C=V[F].mean(1);k=capsdf(C)>.0004;F=F[k];mb.raw(xf(V,H),F[:,::-1],'princess_hair_d',N=nrm(N@np.linalg.inv(H[:3,:3])),r=.4)
+def to_model(P): return P@H[:3,:3].T+H[:3,3]
+def vol(P):
+    '''ふくらみ: 頭頂と耳の上で厚く、生え際で薄い'''
+    return .55+.75*SDs((P[:,2]-.02)/.06)+.75*np.exp(-((P[:,2]+.004)/.030)**2)*SDs((np.abs(P[:,0])-.045)/.02)
+def braid_path():
+    g=pt(H,GX);return spline(np.array([g+A(-.006,.004,.012),g+A(.010,.002,-.012),A(.098,.046,1.052),A(.116,-.012,1.040),A(.110,-.064,1.005),A(.098,-.098,.950),A(.092,-.112,.880),A(.094,-.118,.800),A(.098,-.124,.735)]),150)
+def braid(mb,rng):
+    C=braid_path();n=len(C);l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))];T=path_frame(C);X=np.zeros_like(C);x=nrm(np.cross(T[0],A(0,-1,.2)))
+    for i in range(n): x=nrm(x-T[i]*(x@T[i]));X[i]=x
+    out=np.where((C[:,1]<.0)[:,None],A(0,-1.,.25),A(.55,.3,.8));out=nrm(gaussian_filter1d(out,10,axis=0));Z=nrm(out-T*(out*T).sum(1,keepdims=True));X=np.cross(T,Z)   # Z=表向き, X=横
+    s=l/l[-1];w=np.interp(s,[0,.08,.25,.6,.90,1],[.0125,.0165,.0180,.0160,.0115,.0085]);om=2*np.pi*l/np.interp(s,[0,1],[.062,.050]);end=int(n*.90)
+    for q in range(3):
+        ph=om+q*2*np.pi/3;a=np.sin(ph);b=np.sin(2*ph);c=C+X*(a*w)[:,None]+Z*(b*w*.50)[:,None];t2=path_frame(c);rs=w*.70;m=130
+        u=np.sqrt(rng.random(m));v=rng.uniform(0,2*np.pi,m);e1=nrm(np.cross(t2,Z));e2=np.cross(e1,t2);tw=(l*16)[None]+v[:,None];wob=1+.10*np.sin(l[None]*rng.uniform(60,120,(m,1))+rng.uniform(0,6,(m,1)));rr=(np.where(u>.45,.90+.12*rng.random(m),u))[:,None]*rs[None]*wob
+        P=c[None]+(np.cos(tw)*rr*1.0)[...,None]*e1[None]+(np.sin(tw)*rr*.72)[...,None]*e2[None];P=P[:,:end:2];k=P.shape[1];r=np.full((m,k),.00125)*rng.uniform(.6,1.15,(m,1));add_tubes(mb,P,r,'princess_hair',4,.6,seed=70+q);mb.tube(c[:end:3],rs[:end:3]*.80,'princess_hair_d',n=8,r=.5)
+        fly=rng.choice(m,14,replace=False)   # 編み目から飛び出す短い毛
+        for i in fly: j=rng.integers(4,k-12);p=P[i,j:j+9]+(np.linspace(0,1,9)[:,None]**1.6)*(nrm(P[i,j]-c[j*2])*rng.uniform(.004,.011)+rng.normal(0,.002,3));mb.tube(p,.00022*np.linspace(1,.3,9),'princess_hair',n=3,caps=False)
+    # 結び目のリボンと毛先
+    e=C[end-2];Tt=T[end-2];q=np.linspace(0,2*np.pi,24,endpoint=False)
+    for j in range(4): cc=C[end-6+j*2];mb.tube(cc+(X[end]*np.cos(q)[:,None]*.0135+Z[end]*np.sin(q)[:,None]*.0105),.0026,'princess_ribbon',n=6,closed=True)
+    for sx in(-1,1):   # 蝶結び
+        for k_,(L,hh,zz) in enumerate(((.030,.0125,.006),)):
+            a=np.linspace(0,2*np.pi,30);loop=np.stack([sx*L*(.5-.5*np.cos(a)),hh*np.sin(a)*(.45+.55*np.sin(a/2)),0*a],-1);
+            for w_ in np.linspace(-.0045,.0045,1): Lp=e+Z[end]*.012+X[end]*loop[:,:1]+Z[end]*(.006*np.sin(a/2))[:,None]-Tt*loop[:,1:2];mb.sweep(Lp,np.array([[-.0006,-.0050],[.0006,-.0050],[.0006,.0050],[-.0006,.0050]]),'princess_ribbon',up=Z[end],smooth=False)
+        t=np.linspace(0,1,14)[:,None];mb.sweep(e+Z[end]*.012+X[end]*sx*(.004+.016*t+.004*np.sin(t*5))+Tt*(.055*t)+Z[end]*(.004*np.sin(t*4)),np.array([[-.0055,-.0005],[.0055,-.0005],[.0055,.0005],[-.0055,.0005]]),'princess_ribbon',up=Z[end],smooth=False)
+    m=240;u=np.sqrt(rng.random(m))*.0085;v=rng.uniform(0,6.28,m);t=np.linspace(0,1,14);L_=rng.uniform(.040,.066,m)[:,None];bul=1+.55*np.sin(np.pi*np.clip(t*1.15,0,1))-.55*t**2;P=e[None,None]+(X[end]*(np.cos(v)*u)[:,None]+Z[end]*(np.sin(v)*u)[:,None])[:,None]*bul[None,:,None]+Tt*(L_*t)[...,None]+X[end]*(.006*np.sin(t*3+.5)*t)[None,:,None];add_tubes(mb,P,np.full((m,1),.0009)*np.linspace(1,.2,14)[None],'princess_hair',4,.6,seed=77)
+def build(mb,n1=2300,n2=1900):
+    rng=np.random.default_rng(12);scalp(mb)
+    for n,h,r,sd in((n1,.0130,.00100,1),(n2,.0165,.00055,2)):
+        P,L=strands(n,rng,h);k=P.shape[1];t=np.linspace(0,1,k);prof=np.interp(t,[0,.06,.25,.8,1],[.25,.7,1,.95,.8]);add_tubes(mb,to_model(P),r*rng.uniform(.6,1.2,(len(P),1))*prof[None],'princess_hair',4,.55,seed=sd)
+    # 後れ毛: 耳前と生え際
+    def lock(side,root,L,m,sp,cu,seed):
+        g=np.random.default_rng(seed);t=np.linspace(0,1,22);c0=A(*root)
+        base=c0+np.stack([side*(.0060*np.sin(np.pi*t*.9)+.0100*cu*np.sin(t*7.2+seed)*t),.0070*np.sin(t*3.0)+.0050*cu*np.cos(t*6.8+seed)*t,-L*t],-1);o=g.normal(0,1,(m,3))*[sp,sp,sp*.6];tw=g.uniform(.2,1.,(m,1))
+        P=base[None]+o[:,None]*(.5+.9*t[None,:,None]-.55*t[None,:,None]**3)+(np.sin(t[None]*9+g.uniform(0,6,(m,1)))*.0012*t[None])[...,None]*g.normal(0,1,(m,1,3));d=capsdf(P.reshape(-1,3)).reshape(m,-1);gn=nrm(grad(P.reshape(-1,3))).reshape(m,-1,3);P=P+gn*np.maximum(.0022-d,0)[...,None];add_tubes(mb,to_model(P),.00040*g.uniform(.6,1.3,(m,1))*np.linspace(1,.25,22)[None],'princess_hair',3,seed=seed)
+    lock(1,(.0665,.0290,.0300),.100,70,.0016,1.0,5);lock(-1,(-.0665,.0290,.0300),.112,80,.0017,1.1,6);lock(-1,(-.0655,.0340,.0380),.066,34,.0011,1.3,8);lock(1,(.0655,.0340,.0380),.060,30,.0011,1.2,9)
+    m=420;P=roots(6000,rng);ph=phi_of(P);k=(P[:,2]<hairline(ph)+.0075)&(ph<1.5);P=P[k][:m];gn=nrm(grad(P));d=comb_dir(P,None);d=nrm(d-gn*(d*gn).sum(1,keepdims=True));t=np.linspace(0,1,8)[None,:,None];L=rng.uniform(.010,.026,(len(P),1,1));Q=P[:,None]+d[:,None]*L*t+gn[:,None]*(.0045*np.sin(np.pi*t*.8)*rng.uniform(.3,1.4,(len(P),1,1)))+rng.normal(0,.0016,(len(P),1,3))*t**2;add_tubes(mb,to_model(Q),np.full((len(P),1),.00016)*np.linspace(1,.3,8)[None],'princess_hair',3,seed=15)
+    m=150;P=roots(m,rng);gn=nrm(grad(P));P=P+gn*.008;d=comb_dir(P,None);t=np.linspace(0,1,9)[None,:,None];Q=P[:,None]+nrm(d)[:,None]*rng.uniform(.02,.05,(m,1,1))*t+gn[:,None]*.010*np.sin(np.pi*t*.7)*rng.uniform(.2,1.,(m,1,1));add_tubes(mb,to_model(Q),np.full((m,1),.00014)*np.linspace(1,.4,9)[None],'princess_hair',3,seed=16)   # 浮き毛
+    braid(mb,rng)

@@ -1,0 +1,140 @@
+"""街路網と家の割り付け。等高線の横道(iso_road)×縦の石段 → 街区 → 両側に家(文法の複製元) → 敷地を切土。"""
+from field import *
+from core import scatter as SC
+from core.mb import *
+from skimage.draw import polygon as skpoly
+from scipy.ndimage import gaussian_filter1d
+ROADS=(30,56,84,113,143,175,208,250,300)
+HALF=2.4
+PLAZA=np.array([(-14.6,123.7),(-14.6,147.2),(-52.6,147.2),(-52.6,123.7)],float);CHURCH=np.array([(-16.6,145),(-16.6,181),(-37.2,181),(-37.2,145)],float)
+HERO0=[('townhall',-79.,126.6,1.),('mansion',96.,47.,0.),('windmill',-212.,92.,150.),('windmill_b',-318.,52.,165.),('chapel',322.,628.,-60.),('windmill',262.,96.,20.)]   # 名前,x,y,yaw
+HERO=[]
+def reserve(F,occ,HE):
+    '''目玉の敷地を先に押さえ、道の高さに合わせて地面を整える'''
+    HERO.clear()
+    for n,x,y,yaw in HERO0:
+        b=HE[n]['bbox'];f=fbox(x,y,yaw,b,1.2);z=float(np.max(F.H(f[:,0],f[:,1]))-.35 if n!='townhall' else F.H(x,121.5)+.0);HERO.append((n,x,y,yaw,z));occ.add(f,8)
+    occ.add(np.array([(83,33.6),(110,33.6),(110,46),(83,46)],float),8)   # 館の前庭
+def manual(o,F,occ,B,PP,cell):
+    '''丘の館の前庭(幾何学式の庭)と、画面左手前の段の庭'''
+    def put(n,x,y,a,s=1.):
+        M=trans(x,y,float(F.H(x,y))-.04)@rotz(a)@scale(s);o.place(n,M);c,v=cell(x,y);B.add(n,PP[n]['lights'],M,int(x*7+y),1.,c,v);b=PP[n]['box'];occ.add(fbox(x,y,a,b),16)
+    zc=float(F.H(96,40));F.pad(np.array([(83.5,34.2),(109.5,34.2),(109.5,45),(83.5,45)],float),zc,1.8,.0,'both')
+    put('gate',96,34.6,0)
+    for k in range(4): [put('hedge',96+s*(2.7+3.05*k),34.7,0) for s in(-1,1)]
+    for k in range(3): [put('hedge',96+s*(2.3 if k<2 else 2.3),37.2+3.05*k,90) for s in(-1,1)]
+    for s in(-1,1): put('xtree_1',96+s*5.2,38.6,0);put('xtree_2',96+s*9.6,40.6,30);put('bench',96+s*7.6,37.2,0);put('snowman_a' if s>0 else 'dove',96+s*4.6,42.6,0);put('bare_0',96+s*11.6,37.2,s*40)
+    put('sleigh_a',96.,38.8,180)
+class Occ:
+    def __init__(s,F): s.F=F;s.g=np.zeros((F.ny,F.nx),np.uint8)
+    def _rc(s,q): return skpoly((q[:,1]-s.F.y0)/s.F.res,(q[:,0]-s.F.x0)/s.F.res,s.g.shape)
+    def free(s,q,bits=255): r,c=s._rc(q);return len(r)>0 and not (s.g[r,c]&bits).any()
+    def add(s,q,bit=1): r,c=s._rc(np.asarray(q));s.g[r,c]|=bit
+    def pt(s,x,y,bits=255): return bool(s.g[min(max(int((y-s.F.y0)/s.F.res+.5),0),s.F.ny-1),min(max(int((x-s.F.x0)/s.F.res+.5),0),s.F.nx-1)]&bits)
+# bit: 1=道 2=石段 4=家 8=予約(広場など) 16=庭の物
+def fbox(x,y,yaw,b,m=0.):
+    a=np.radians(yaw);c,s=np.cos(a),np.sin(a);q=np.array([[b[0]-m,b[2]-m],[b[1]+m,b[2]-m],[b[1]+m,b[3]+m],[b[0]-m,b[3]+m]]);return np.stack([x+q[:,0]*c-q[:,1]*s,y+q[:,0]*s+q[:,1]*c],-1)
+def sector(x,y):
+    if y<-10: return 'T6'
+    if x<-140: return 'T4'
+    if y>200 or x>170: return 'T5'
+    if x<T.street_x(y): return 'T3' if (-54<x and 117<y) else 'T1'
+    return 'T2'
+def in_view(x,y): return -39<np.degrees(np.arctan2(x-CAMO[0],y-CAMO[1]))<29 and y>5
+def zlimit(x,y,sec):
+    """屋根の上端の標高の上限"""
+    if sec in('T1','T3') and y>5:
+        a=np.degrees(np.arctan2(x-CAMO[0],y-CAMO[1]));D=np.hypot(x-CAMO[0],y-CAMO[1]);k=ss(-44,-39.5,a);return 34.-(34-(35.95-np.tan(np.radians(6.0))*D))*k if D<230 else 34.
+    if sec=='T2' and in_view(x,y): return 35.95-np.tan(np.radians(2.6))*np.hypot(x,y+5.3)
+    return 1e9
+def smooth(p,s=5.):
+    if len(p)<8: return p
+    q=np.stack([gaussian_filter1d(p[:,k],s/4.,mode='nearest') for k in(0,1)],-1);q[0],q[-1]=p[0],p[-1];return q
+def split(p,ok):
+    i=np.flatnonzero(np.diff(np.concatenate([[0],ok.astype(int),[0]])));return [p[a:b] for a,b in zip(i[::2],i[1::2]) if b-a>4]
+def roads(F,occ):
+    out=[]
+    for d in ROADS:
+        for l in T.iso_road(d,step=2.,xr=(-480,420),yr=(-300,656)):
+            l=smooth(l,10.);w=np.stack([np.cumsum(nrm(np.gradient(l,axis=0)),0)*0],0)[0];n=nrm(np.gradient(l,axis=0));n=np.stack([-n[:,1],n[:,0]],-1);l=l+n*(1.6*nt.fbm(l,1/55.,2,seed=d))[:,None]
+            ok=allowed(l[:,0],l[:,1],.3)&~Path(np.array([(-14.,123.),(-14.,181.5),(-37.6,181.5),(-37.6,146.),(-52,146.),(-53,123.)])).contains_points(l)
+            x,y=l[:,0],l[:,1]
+            if d in(56,84,143): ok&=~((x<-300))
+            if d in(113,): ok&=(x>-420)
+            if d in(143,175): ok&=~((y>430))
+            if d>=208: ok&=(y<140)&(x>-330)
+            if d>=250: ok&=(x>-270)&(x<270)&(y<0)
+            for q in split(l,ok): out.append((d,F.road(q,HALF+.5,2.4)))
+    for d,q in out:
+        for a in range(0,len(q)-1,10): b=min(a+11,len(q)-1);occ.add(quad_along(q[a],q[b],HALF+.15),1)
+    return out
+def lanes(F,occ,rds,rng):
+    """横道と横道を結ぶ縦の石段。海岸距離の勾配に沿って登る"""
+    out=[];by={}
+    for d,q in rds: by.setdefault(d,[]).append(q)
+    ds=sorted(by)
+    for d0,d1 in zip(ds[:-1],ds[1:]):
+        for q in by[d0]:
+            s=rng.uniform(6,20);L=.4*len(q)
+            while s<L-3:
+                p=q[int(s/.4)][:2].copy();far=np.hypot(p[0],p[1]-60);s+=rng.uniform(30,46)*(1. if far<170 else 1.8)
+                P=[p.copy()];ok=True
+                for i in range(200):
+                    g=np.array([T.coast_dist(p[0]+4,p[1])-T.coast_dist(p[0]-4,p[1]),T.coast_dist(p[0],p[1]+4)-T.coast_dist(p[0],p[1]-4)],float);p=p+nrm(g)*.8;P.append(p.copy())
+                    if not allowed(p[0],p[1],1.6): ok=False;break
+                    if occ.pt(p[0],p[1],8): ok=False;break
+                    if i>14 and occ.pt(p[0],p[1],1): break
+                    if T.coast_dist(*p)>d1+3: ok=False;break
+                if not ok or len(P)<14: continue
+                P=np.array(P);P=smooth(P,8.);c=F.road(P,1.25,1.6,smooth=2.5)
+                for a in range(0,len(c)-1,10): b=min(a+11,len(c)-1);occ.add(quad_along(c[a],c[b],1.35),2)
+                out.append(c)
+    return out
+TALL=['thr_a','thr_b','thr_c','thr_d','thr_e','thr_f'];TWO=['two_'+c for c in 'abcdefghijkl'];COT=['cot_'+c for c in 'abcdef']
+def pool(sec,d,rng):
+    if sec in('T1','T3'):
+        if d<45: return TALL*2+['fou_a','fou_b','ware_a','ware_b','ware_c','row_c','inn']+TWO
+        if d<100: return TALL+TWO*2+['row_a','row_b','court','inn','fou_a','court_b']
+        return TWO*2+COT*2+['row_a','row_b','court_b']+TALL[:2]
+    if sec=='T2':
+        if d<60: return TALL*2+['fou_a','fou_b','ware_b','row_c']+TWO
+        return TALL+TWO*3+COT+['row_a','row_b','court','court_b','inn']
+    if sec=='T5': return (TALL*2+TWO+['row_b','row_c','ware_a','ware_c','fou_a','inn'] if d<60 else TWO*2+COT+['row_a','court'])
+    if sec=='T4': return (TWO*2+COT+['row_a','ware_c'] if d<60 else COT*2+TWO+['barn_a','barn_b'])
+    return TWO+COT*2+['barn_a','barn_b','court_b']
+def dens(x,y,sec,d):
+    if sec=='T4': return float(np.clip(1-(-150-x)/300.,.22,.95))*(1. if d<120 else .55)
+    if sec=='T5': return float(np.clip(1.-(d-45)/95.,.10,1))*(.8 if in_view(x,y) or d<40 else .6)
+    if sec=='T6': return .30 if d<240 else .22
+    if sec=='T2' and d>150: return .8
+    return 1.
+def houses(F,occ,rds,H,rng):
+    out=[];rec=[]
+    order=sorted(range(len(rds)),key=lambda i:(rds[i][0]))
+    for ri in order:
+        d,q=rds[ri];L=.4*len(q);xy=q[:,:2]
+        for side in(1,-1):
+            s=rng.uniform(.3,2.)
+            while s<L-3:
+                i=int(s/.4);x,y=xy[i];sec=sector(x,y)
+                if rng.random()>dens(x,y,sec,d): s+=rng.uniform(5,12);continue
+                P=pool(sec,d,rng);done=False;near=[r[0] for r in rec if (r[1]-x)**2+(r[2]-y)**2<38**2]
+                C=list(dict.fromkeys(rng.permutation(P).tolist()));C.sort(key=lambda n:near.count(n));C=C[:14]
+                for n in C:
+                    h=H[n];b=h['bbox'];w=b[1]-b[0]
+                    if s+w>L-.2: continue
+                    j=min(int((s+w)/.4),len(q)-1);m=min(int((s-b[0])/.4),len(q)-1);t=nrm(xy[j]-xy[i]);nn=np.array([-t[1],t[0]])*side
+                    # 局所 -Y が道を向く。side=+1 では局所+X は道の進行と逆向きになるので間口の偏りも裏返す
+                    yaw=np.degrees(np.arctan2(nn[1],nn[0]))-90;ex=np.array([np.cos(np.radians(yaw)),np.sin(np.radians(yaw))]);c0=xy[i]+t*(s-i*.4)+t*w/2;c=c0-ex*(b[0]+b[1])/2
+                    sb=HALF+max(.35,-b[2]-.35)+(rng.uniform(0,.8) if rng.random()<.7 else rng.uniform(1,2.4));dyaw=rng.normal(0,1.5);p=c+nn*sb;yaw+=dyaw
+                    f=fbox(p[0],p[1],yaw,b,.12)
+                    if not allowed(f[:,0],f[:,1],.5).all() or not occ.free(f): continue
+                    z=float(q[m][2])-.06
+                    zl=zlimit(p[0],p[1],sec)
+                    if z+h['top']>zl: continue
+                    occ.add(fbox(p[0],p[1],yaw,b,.35),4);k=rng.uniform(.96,1.05);lit=float(np.clip(.86+.55*nt.fbm(np.array([[p[0],p[1]]]),1/70.,2,seed=77)[0],.62,1.12))
+                    rec.append((n,p[0],p[1],yaw,z,lit,sec,d,side));s+=w+(rng.uniform(.25,1.3) if rng.random()<.72 else rng.uniform(2.5,7.));done=True;break
+                if not done: s+=1.6
+    for n,x,y,yaw,z,lit,sec,d,side in rec:
+        b=H[n]['bbox'];F.pad(fbox(x,y,yaw,b),z,1.6,.35,'cut')
+    return rec
