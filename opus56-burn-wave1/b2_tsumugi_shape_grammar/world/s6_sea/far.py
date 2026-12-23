@@ -18,6 +18,25 @@ def peak(sd, H=200., nu=216, nv=190, fine=False):
     R_ = rr.reshape(-1) * (1 - ss(.90, 1., np.tile(v, nu))); cap = lambda A_, B_, m: A_ + (B_ - A_) * np.minimum(1, m * R_ / np.maximum(np.linalg.norm(B_ - A_, axis=1), 1e-6))[:, None]
     Q, I, C, top = carve(P / k, I, sd, .62, 1.25); Q = cap(P, P + (Q * k - P) * .80, .22); G2, _, C2, _ = carve(Q / 2.7, I, sd + 40, .46, 1.15); Q = cap(Q, G2 * 2.7, .15); lum = C2 @ [.2126, .7152, .0722]; C = C * np.clip(lum / np.median(lum), .72, 1.18)[:, None]; X, J = weld(np.c_[Q, C, top], I, nu, nv); return X[:, :3], J, X[:, 3:6], X[:, 6]
 from scipy.ndimage import map_coordinates, gaussian_filter
+def horn(sd=31, H=229., nu=250, nv=240):
+    """最高峰（峰0 の外形）：裾が反って広がり頂へ鋭く細る凹んだ側線（半径 ∝ (1−h)^1.5）。頂から下る6本の稜は強さも間隔も不揃いで、うち2本は肩に副峰を持つ。角度は最高峰の個体を全景の目から見た左右で決める（0＝手前、＋＝画面の右）"""
+    f3 = lambda q, *k: fbm(q.reshape(-1, 3), *k).reshape(q.shape[:-1]).astype(float); a = np.arange(nu) * 2 * np.pi / nu; v = np.linspace(0, 1, nv) ** .94; A, V = np.meshgrid(a, v, indexing='ij'); u = np.stack([np.sin(A), 0 * A, np.cos(A)], -1); e = u * 1.25
+    R0 = 104. * (1 + .35 * (f3(e, 1.25, 4, sd, True) - .18) + .34 * f3(e, .8, 3, sd + 9)); rg_ = np.radians(-40 + np.array([-160., -92., -40., 14., 80., 146.])); st = np.array([.8, 1., .55, 1.05, .9, .75]); W = A + .16 * f3(np.stack([u[..., 0], V * 2.6, u[..., 2]], -1), 1.3, 3, sd + 21) * np.minimum(1, 3 * V) + .10 * np.sin(5 * V + sd)          # 稜は下るうちに少しうねる
+    d = (W[..., None] - rg_ + np.pi) % (2 * np.pi) - np.pi; L = np.where(d >= 0, d, 9.).min(-1); iL = np.where(d >= 0, d, 9.).argmin(-1); Rr = np.where(d < 0, -d, 9.).min(-1); iR = np.where(d < 0, -d, 9.).argmin(-1); g = L + Rr; t = L / g; s_ = st[iL] * (1 - t) + st[iR] * t; w = 2 * np.minimum(t, 1 - t); crest = s_ * (1 - w) ** 1.25 - .58 * np.sin(np.pi * np.minimum(w, 1) / 2) ** 2      # 稜は尖り、谷は丸い
+    env = ss(.0, .22, V) * (1 - .45 * ss(.70, 1., V)); G = 1 + .72 * env * crest
+    gul = f3(np.stack([u[..., 0] * 3.2, V * 1.5, u[..., 2] * 3.2], -1), 1.25, 4, sd + 31, True) - .2; G *= 1 + .34 * gul * ss(.03, .25, V) * (1 - .6 * ss(.72, .97, V)); prof = (1 - V) ** 1.66 + .085 * (1 - V) ** .6 * V ** 2; rr = R0 * prof * np.maximum(G, .25); y = H * V - 14. - (H * .07 - 14.) * ss(0, .3, V) + H * .05 * V * (1 - V) * 2 * f3(e * 2.2, 1., 3, sd + 5); le = H * .075 * V ** 1.6; P = np.stack([u[..., 0] * rr + le * np.sin(sd * 2.1), y, u[..., 2] * rr + le * np.cos(sd * 2.1)], -1).reshape(-1, 3); R_ = (R0 * prof).reshape(-1) * (1 - ss(.93, 1., V.reshape(-1))); ck = cell(P * [1, .62, 1] + 5 * f3(P, 1 / 30., 3, sd + 41)[:, None], 1 / 21., sd + 42); P[:, [0, 2]] += (u.reshape(-1, 3) * (R_ * .30 * (ck[:, 2] - .5) * ss(0, .22, ck[:, 1] - ck[:, 0]) * ss(.02, .2, V.reshape(-1)))[:, None])[:, [0, 2]]      # 稜の線を、ところどころで折る
+    for i, rs, ys, sl in ((1, 38., .775, 2.6), (4, 55., .615, 2.4), (2, 62., .42, 2.0)):          # 肩の副峰：稜の上に、凹んだ側線の小さな峰を重ねる（奥に鞍部が残る）
+        an = rg_[i] + .04; D = np.hypot(P[:, 0] - np.sin(an) * rs, P[:, 2] - np.cos(an) * rs) * (1 + .35 * f3(P, 1 / 14., 3, sd + 50 + i)); yc = H * (ys - .07) - sl * 24 * (1 - np.exp(-D / 17.)) - .95 * D + np.minimum(D * .22, 3.5) * f3(P * [1, 0, 1], 1 / 9., 3, sd + 60 + i); yc -= 1.05 * np.sin(6.283 * (yc / 7.5 + .5 * f3(P * [1, 0, 1], 1 / 25., 2, sd + 70))); yc -= 90 * ss(.40, .14, V.reshape(-1)); P[:, 1] = np.where(V.reshape(-1) < .93, np.maximum(P[:, 1], yc), P[:, 1])      # 裾は持ち上げない（据える高さが狂う）
+    k = 11.; I = tri_grid(nu, nv, True)[:, ::-1]
+    cap = lambda A_, B_, m: A_ + (B_ - A_) * np.minimum(1, m * R_ / np.maximum(np.linalg.norm(B_ - A_, axis=1), 1e-6))[:, None]
+    Q, I, C, top = carve(P / k, I, sd, .50, 1.25); Q = cap(P, P + (Q * k - P) * .75, .16); G2, _, C2, _ = carve(Q / 2.7, I, sd + 40, .40, 1.15); Q = cap(Q, G2 * 2.7, .11); lum = C2 @ [.2126, .7152, .0722]; C = C * np.clip(lum / np.median(lum), .72, 1.18)[:, None]; sh = np.clip(1 + .62 * (crest.reshape(-1) + .5 * gul.reshape(-1) - .12), .52, 1.16); X, J = weld(np.c_[Q, C, sh], I, nu, nv); return X[:, :3], J, X[:, 3:6], X[:, 6]
+def seats(P, I, M, n, sd, w):
+    """峰の家の席：面から多めに拾い、家の足元（半径 2.6m）の高低差が小さい所を間隔を空けて選ぶ。床は中央の面に合わせ、谷側のすき間は岩の台（転石）が受ける"""
+    k = np.linalg.norm(M[:, 1]); p, _, _ = on_mesh(P, I, n * 16, sd, w); a = np.arange(8) * np.pi / 4; X = p[:, :1] + np.r_[0, np.sin(a)] * 2.6 / k; Z = p[:, 2:] + np.r_[0, np.cos(a)] * 2.6 / k; H = drop(P, I, X.ravel().copy(), Z.ravel().copy()).reshape(X.shape); sp = np.where((H.min(1) > -1e8) & (np.abs(H[:, 0] - p[:, 1]) < 1.5) & (H.max(1) < 135), H.max(1) - H.min(1), 1e3); o = []      # 張り出しの下と頂のそばは使わない
+    for gap, lim in ((7., 6.), (6., 9.), (4., 14.), (0., 900.)):
+        for i in np.argsort(sp, kind='stable'):
+            if len(o) < n and sp[i] * k < lim and i not in o and (not o or np.linalg.norm(p[o] - p[i], axis=1).min() * k > gap): o.append(i)
+    p = p[o]; p[:, 1] = H[o, 0] + 1.0 / k; return p, sp[o] * k
 SEAM = np.array([[.67, .050, 305], [.82, .064, 46], [.68, .046, 240], [.79, .066, 26], [.60, .052, 288], [.83, .056, 54], [.72, .046, 335]])      # 稜線の地層：藤・桃砂・青灰。となり合う層の明度を .10〜.18 離す
 def ridge(sd=21, L=330., D=120., H=88., nu=820, ncap=80):
     """帆船と列柱を載せる長い稜線：厚さのまちまちな地層を積み、層ごとに輪郭と出入りを変え、縦の割れ目で塊に切る（角の立つ崖）。頂は段のある岩の棚で、割れ目に砂が溜まる"""
@@ -115,7 +134,7 @@ def build():
     for nm in ('角0', '角1', '棚0', '棚2'): m = (u < .30) & (r2.integers(0, 4, len(p)) == ('角0', '角1', '棚0', '棚2').index(nm)); k_ = np.clip(r2.lognormal(.75, .40, m.sum()), 1.1, 4.2); b.put(nm, mul(M0[None], TRSn(p[m] - [0, .25, 0] * k_[:, None], r2.uniform(0, 360, m.sum()), k_, norm(np.c_[r2.normal(0, .10, m.sum()), np.ones(m.sum()), r2.normal(0, .10, m.sum())]))), np.asarray(lch(np.full(m.sum(), .80), np.full(m.sum(), .055), r2.choice([300., 45., 258., 326.], m.sum()))))
     for i in np.unique(q[u >= .30]): m = (u >= .30) & (q == i); b.put(cv[i], mul(M0[None], TRSn(p[m] - [0, .1, 0], r2.uniform(0, 360, m.sum()), COVER[i][1] * np.clip(r2.lognormal(1.05, .35, m.sum()), 1.6, 5.), np.tile([0., 1, 0], (m.sum(), 1)))), np.exp(r2.normal(0, .08, (m.sum(), 3))))
     # ---- 海山の峰：四方の遠景に尖峰の束。全景では宮殿と帯の間の空に淡く立つ
-    for i in range(2): P, I, C, tp = peak(31 + 7 * i, fine=True); b.part(f'峰{i}', Geo().add((P, I), 's6_rock', bluish(C, .42)).save(f's6_peak{i}', deg=42)); globals()[f'_pk{i}'] = peak(31 + 7 * i)[:2]; globals()[f'_pf{i}'] = (P, I)      # 家の席は元の網で選び、描く網の面へ載せ直す
+    for i in range(2): P, I, C, tp = peak(38, fine=True) if i else horn(); b.part(f'峰{i}', Geo().add((P, I), 's6_rock', bluish(C, .42) if i else bluish(C, .42) * tp[:, None]).save(f's6_peak{i}', deg=42)); globals()[f'_pf{i}'] = (P, I)      # 峰0 は horn（谷ほど暗く塗る）。家の席は描く網の上で選ぶ
     L = [(700, 1180, .80, 0), (752, 1120, .56, 1), (806, 1240, .66, 0), (862, 1100, .42, 1), (636, 1290, .74, 1), (1092, 1010, .66, 0), (548, 1330, .78, 0)]; pk = [(unscreen(x, 424, d), k, i) for x, d, k, i in L]
     for a in np.r_[np.linspace(48, 325, 17)]: d = rg.uniform(560, 900); q = np.array([np.sin(np.radians(a)), -np.cos(np.radians(a))]) * d; pk.append((np.array([q[0], 0, q[1] - 40]), rg.uniform(.45, .95), int(rg.integers(2))))
     sub = []                                                                              # 一つの海山＝主峰＋肩に寄り添う脇の峰（大・中・小）
@@ -129,13 +148,13 @@ def build():
         b.put(f'峰{i}', M, t3); HM.append((M, i, k))
     # ---- 中腹の灯の村：峰の緩い肩に家が身を寄せる
     for i, c_ in enumerate(((.80, .09, 15), (.80, .08, 200), (.84, .09, 70))): b.part(f'灯家{i}', hut(i, c_).save(f's6_hut{i}', deg=40))
-    nh = 0
+    b.part('村の台', *b.parts['転石1']); nh = 0; SP = []
     for M, i, k in sorted(HM[:35], key=lambda q: -q[2])[:9] + HM[35::11]:
-        P, I = globals()[f'_pk{i}']; N = normals(P, I); f = (P[:, 1] > 18) & (P[:, 1] < 120); Wp = xf(P, M); Nw = N @ M[:, :3].T; face = ((EYE - Wp) * Nw).sum(1) > 0; w = f * face * ss(.10, .5, N[:, 1]) * ss(.02, .22, fbm(P, 1 / 26., 2, 5)); p, _, _ = on_mesh(P, I, 34, 11 + nh, w + 1e-12); h = drop(*globals()[f'_pf{i}'], p[:, 0].copy(), p[:, 2].copy()); h0 = drop(P, I, p[:, 0].copy(), p[:, 2].copy()); p[:, 1] += np.where((h > -1e8) & (h0 > -1e8), h - h0, 0); y = p + [0, -.8, 0]; T = TRSn(xf(y, M), rg.uniform(0, 360, len(y)), rg.uniform(.8, 1.35, len(y))); [b.put(f'灯家{j}', T[j::3]) for j in range(3)]; nh += len(y)
+        P, I = globals()[f'_pf{i}']; N = normals(P, I); f = (P[:, 1] > 18) & (P[:, 1] < 120); Wp = xf(P, M); Nw = N @ M[:, :3].T; face = ((EYE - Wp) * Nw).sum(1) > 0; w = f * face * ss(.10, .5, N[:, 1]) * ss(.02, .22, fbm(P, 1 / 26., 2, 5)); p, sp_ = seats(P, I, M, 34, 11 + nh, w + 1e-12); SP.append(sp_); q = xf(p, M) - [0, .8, 0]; T = TRSn(q, rg.uniform(0, 360, len(p)), rg.uniform(.8, 1.35, len(p))); [b.put(f'灯家{j}', T[j::3]) for j in range(3)]; hy = np.clip(sp_ * .55 + 1.2, 2.2, 7.) / .62; a_ = hash1(p[:, 0] * 91.7, 3) * 6.283; X_ = np.stack([np.cos(a_), 0 * a_, np.sin(a_)], 1) * 4.6; Z_ = np.stack([-np.sin(a_), 0 * a_, np.cos(a_)], 1) * 4.6; b.put('村の台', np.stack([X_, np.array([0, 1., 0]) * hy[:, None], Z_, q + [0, -.10, 0] - np.array([0, .62, 0]) * hy[:, None]], -1), np.array([.80, .92, 1.12])); nh += len(p)
     # ---- 遠い礁：稜線の裾と遠野に岩群と昆布
     for i in range(70):
         a, d = rg.uniform(0, 360), rg.uniform(430, 860); x, z = np.sin(np.radians(a)) * d, -60 - np.cos(np.radians(a)) * d
         if abs(x) > 950 or not -1350 < z < 450 or min(np.hypot(x - 165, z + 330) / 190, np.hypot(x + 170, z + 400) / 165) < 1.8: continue
         put_rock(b, rg, f'{rg.choice(["岩柱0", "岩柱1", "岩柱2", "天然橋0", "段礁0", "段礁2"])}', x, z, rg.uniform(1.2, 3.4), rg.uniform(0, 360), .8, cover=.6)
-    print('  村の家', nh, '峰', len(HM)); s.save()
+    print('  村の家', nh, '峰', len(HM), '家の足元の高低差 中央値と最大', np.round([np.median(np.concatenate(SP)), np.concatenate(SP).max()], 1)); s.save()
 if __name__ == '__main__': build(); merge(['seabed', 'swim', 'forest', 'far']).write()
