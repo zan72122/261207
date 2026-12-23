@@ -508,7 +508,7 @@
         if (v) weave(v, show.order); puff(pile.x, pile.y - 20, 20, 220); sl.to = 1; sl.wakeT = 99; sl.joy = 99; [0, 3, 5].forEach((n, i) => sfx.note('pad', n, { vol: .14, delay: i * .1, dur: 3 })); sfx.fx('whoosh', { vol: .5 });
       }
       const TUNES = [[7, 5, 5, 8, 7, 7, 5, 3, 4, 5, null, 5, 9, 8, 7, 8, 7, 5, 7, 5, 3, 5, null, null], [5, 7, 9, 10, 9, 7, 8, 7, 5, 7, null, null, 5, 7, 9, 10, 12, 10, 9, 7, 8, 5, null, null], [3, 5, 5, 7, 8, 8, 7, 5, 5, 3, null, 3, 5, 7, 7, 10, 9, 9, 8, 7, 7, 5, null, null]];
-      const SHOW = 8.6, HALT = .1;
+      const SHOW = 8.6, HALT = .13;
       function bloom(x, y, big) { frost(x, y, big ? 150 : 105, tone(COL[pick(show ? show.order : [0, 1, 2, 3, 4])], .3)); }
       function runShow(dt) {
         const s = show; s.t += dt; s.boost = max(0, s.boost - dt * .5); s.w = lerp(s.w, .62, dt * .5); if (s.stop) { const u = min(1, s.out / 1.5), [a0, v, d] = s.stop; s.a = a0 + v * u * (1 - u) * (1 - u) + d * u * u * (3 - 2 * u); } else s.a += s.w * dt * smooth((s.t - .6) / 1.2);

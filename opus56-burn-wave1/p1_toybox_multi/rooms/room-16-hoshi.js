@@ -236,7 +236,7 @@
       if (old) { births = int(old.n, 0, 9999); farN = int(old.f, 0, 9999); sheet.n = int(old.s, 0, 9999); }
       function save() {
         const M = api.memo, one = a => [NAMES.indexOf(a.name), Math.round(a.lane), Math.round(a.grow * 100), a.born, a.mode === 'far' || a.mode === 'leave' ? a.slot : -1, a.cols.map(c => COL.indexOf(c)), a.nodes.map(n => n.c)]; saveT = 1; keep = false;
-        M.v = 2; M.n = births; M.f = farN; M.s = sheet.n - 1; M.a = far.concat(animals).slice(-12).map(one); M.k = items.filter(o => (o.k === 'moon' || o.k === 'sat') && !o.poro && !o.slot && (o.mode === 'stuck' || o.mode === 'fly' || (o.from === 'stuck' && (o.mode === 'peel' || o.mode === 'unpeel' || o.mode === 'carry')))).slice(-3).map(o => [o.k === 'moon' ? 0 : 1, ...(o.mode === 'fly' ? [o.tx, o.ty] : o.mode === 'stuck' ? [o.x, o.y] : [o.bx, o.by]).map(Math.round)]); M.t = town.map(f => f.here ? 1 : 0);
+        M.v = 2; M.n = births; M.f = farN; M.s = sheet.n - 1; M.a = far.concat(animals).slice(-12).map(one); M.k = items.filter(o => (o.k === 'moon' || o.k === 'sat') && !o.poro && !o.slot && (o.mode === 'stuck' || o.mode === 'fly' || (o.from === 'stuck' && (o.mode === 'peel' || o.mode === 'unpeel' || o.mode === 'carry')))).filter((o, i, l) => o.k !== 'moon' || !l.slice(i + 1).some(q => q.k === 'moon')).slice(-3).map(o => [o.k === 'moon' ? 0 : 1, ...(o.mode === 'fly' ? [o.tx, o.ty] : o.mode === 'stuck' ? [o.x, o.y] : [o.bx, o.by]).map(Math.round)]); M.t = town.map(f => f.here ? 1 : 0);
       }
       function recall() {
         arr(old.t).forEach((v, i) => { if (v && town[i]) town[i].here = 1; });
@@ -316,6 +316,7 @@
           for (;;) { let best = null, bd = LINK; for (const p of g) for (const q of st) if (!comp.has(q)) { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < bd) { bd = d; best = [p, q]; } } if (!best || g.length >= 8) break; comp.set(best[1], g); g.push(best[1]); const o = old.find(l => (l.a === best[0] && l.b === best[1]) || (l.a === best[1] && l.b === best[0])); if (o) links.push(o); else { links.push({ a: best[1].age < .2 ? best[1] : best[0], b: best[1].age < .2 ? best[0] : best[1], u: 0, vib: 1, ph: rand() * 6 }); } } }
         const oc = clusters.splice(0);
         for (const g of groups) if (g.length >= 3) { const key = g.map(o => o.ph.toFixed(4)).sort().join(); const o = oc.find(c => c.key === key); if (o) { clusters.push(o); continue; } const c = fit(g); c.key = key; c.wait = 0; c.need = g.length >= 8 ? .5 : g.length === 3 ? 2.3 : 2; c.show = 0; c.beat = 0; clusters.push(c); }
+        for (const o of oc) if (o.show > .1 && !clusters.includes(o)) { ghosts.push(o); o.v = 1; if (ghosts.length > 2) ghosts.shift(); }
       }
       // 数とならび方 → 動物。同じ形が続いたら、近いなかまに変わる
       const POOL = { tall: [['penguin', 'giraffe', 'bunny'], ['giraffe', 'penguin', 'bunny', 'unicorn'], ['giraffe', 'unicorn', 'penguin', 'bunny']], wide: [['turtle', 'fish', 'whale', 'bird'], ['fish', 'whale', 'turtle'], ['whale', 'turtle', 'fish']], round: [['bird', 'penguin', 'turtle'], ['fish', 'cat', 'bird'], ['bunny', 'cat', 'elephant']] };
@@ -396,7 +397,7 @@
           case 'drop': st.t0 += dt; st.vy += 700 * dt; st.x += st.vx * dt; st.y += st.vy * dt; st.rot += dt * 5; if (st.y > 1120) st.mode = 'gone'; break;
         }
       }
-      function launch(st) { let dx = st.dirx, dy = st.diry; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d; meteors.push({ x: st.x, y: st.y, vx: Math.sign(dx) * 300, vy: -lerp(40, 270, clamp((st.y - 60) / 260, 0, 1)) + dy * 150, ax: Math.sign(dx), ay: 0, t: 0, r: 34, trail: [], seen: new Set() }); if (meteors.length > 4) meteors.shift(); sfx.fx('whoosh', { vol: .8 }); [0, 1, 2, 3, 4, 5, 7].forEach((n, i) => sfx.note('musicbox', n + 3, { vol: .08, delay: i * .07 })); look.w = 2.5; }
+      function launch(st) { let dx = st.dirx, dy = st.diry; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d; meteors.push({ x: st.x, y: st.y, vx: Math.sign(dx) * 300, vy: -lerp(40, 270, clamp((st.y - 60) / 260, 0, 1)) + dy * 150, ax: Math.sign(dx), ay: 0, t: 0, r: 34, trail: [st.x, st.y, st.x, st.y, st.x, st.y], seen: new Set() }); if (meteors.length > 4) meteors.shift(); sfx.fx('whoosh', { vol: .8 }); [0, 1, 2, 3, 4, 5, 7].forEach((n, i) => sfx.note('musicbox', n + 3, { vol: .08, delay: i * .07 })); look.w = 2.5; }
       function sprinkle(st) { sfx.fx('sparkle', { vol: 1.2 }); burst(st.x, st.y, '#bdeaff', 14, 330); for (let i = 0; i < 11; i++) { const a = i * 2.4, d = 26 + Math.sqrt(i) * 44; const m = { hx: clamp(st.x + Math.cos(a) * d, 20, W - 20), hy: clamp(st.y + Math.sin(a) * d * .8, 20, SKYB), s: 15 + rand() * 17, c: i % 4, ph: rand() * TAU, sp: 1.4 + rand() * 2, x: st.x, y: st.y, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, b: 1.6, big: i % 3 === 0, own: 1 }; micro.push(m); } while (micro.length > 140) { const i = micro.findIndex(m => m.own); micro.splice(i < 0 ? 0 : i, 1); } }
       // 生まれる場所（巣）。まわりの動物・月・土星は外へどく
       const nests = [];
@@ -414,6 +415,7 @@
       }
       function aside(st, dt) { // 月や土星も、生まれる場所からは、すいっとどく
         if (st.k === 'star' || st.fuse !== undefined) return; PUSH[0] = PUSH[1] = 0; for (const n of nests) if (n[3] > .3) push(st.x, st.y, n[0], n[1], n[2] + 34, 900); for (const o of items) if (o !== st && o.fuse === undefined && (o.mode === 'stuck' || (o.mode === 'fly' && !o.poro))) push(st.x, st.y, o.mode === 'fly' ? o.tx : o.x, o.mode === 'fly' ? o.ty : o.y, o.k === 'star' ? 92 : 134, o.k === 'star' ? 900 : 400);
+        for (const a of far) push(st.x, st.y, a.x, a.y, 112, 700);
         if (parade.on) { const d = st.y - (arch(st.x) - 26); if (Math.abs(d) < 150) PUSH[1] += (d < -20 ? -1 : 1) * (1 - Math.abs(d) / 150) * 700; }
         const e = 1 - Math.exp(-7 * dt); st.gx = (st.gx || 0) + (clamp(PUSH[0], -420, 420) - (st.gx || 0)) * e; st.gy = (st.gy || 0) + (clamp(PUSH[1], -420, 420) - (st.gy || 0)) * e; const v = Math.hypot(st.gx, st.gy); if (v < 2) { st.gone_ = 0; return; } if (v > 40 && !st.gone_) { st.gone_ = 1; st.sq.kick(4); sfx.note('marimba', 6, { vol: .09 }); keep = true; }
         const q = inSky(st.x + st.gx * dt, st.y + st.gy * dt); st.x = q[0]; st.y = q[1]; st.sw.to = clamp(st.gx * .0011, -.35, .35);
@@ -453,12 +455,13 @@
         sheet.flap -= dt; if (sheet.flap <= 0) { sheet.flap = range(1.6, 3); const on = sheet.slots.filter(s => s.st && s.st.mode === 'sheet'); if (on.length && !held) { const o = pick(on).st; o.wind = range(20, 34); o.u = -PI / 2 + range(-.7, .7); } }
         // シール
         for (let i = items.length - 1; i >= 0; i--) { const st = items[i]; upItem(st, dt); if (st.mode === 'gone') { if (st.slot) st.slot.st = null; items.splice(i, 1); } }
-        const loose = items.filter(o => o.k === 'star' && o.mode === 'stuck'); if (loose.length > 17) { loose[0].mode = 'gone'; meteors.push({ x: loose[0].x, y: loose[0].y, vx: 120, vy: 60, ax: .9, ay: .4, t: 0, r: 22, trail: [], seen: new Set() }); dirty = true; }
+        const loose = items.filter(o => o.k === 'star' && o.mode === 'stuck'); if (loose.length > 17) { loose[0].mode = 'gone'; meteors.push({ x: loose[0].x, y: loose[0].y, vx: 120, vy: 60, ax: .9, ay: .4, t: 0, r: 22, trail: [loose[0].x, loose[0].y, loose[0].x, loose[0].y, loose[0].x, loose[0].y], seen: new Set() }); dirty = true; }
         if (dirty) relink();
+        for (let i = ghosts.length - 1; i >= 0; i--) if ((ghosts[i].v -= dt * 4) <= 0) ghosts.splice(i, 1);
         for (const l of links) { l.u = Math.min(1, l.u + dt * 3.6); l.vib *= Math.exp(-3 * dt); }
         // 星座ができるまで: 光が線を走り、星が順にはねる
         for (const c of clusters) { c.show = Math.min(1, c.show + dt * 1.6); const more = (held && held.k === 'star') || items.some(o => o.k === 'star' && (o.auto || o.mode === 'fly')); if (more && c.stars.length < 6) { c.wait = Math.max(0, c.wait - dt * .3); continue; } c.wait += more ? dt * .5 : dt; const u = c.wait / c.need, b = Math.floor((u * 1.15 - .1) * c.nodes.length); if (b > c.beat && b <= c.nodes.length) { c.beat = b; const s = c.nodes[b - 1].st; s.sq.kick(5); sfx.note('musicbox', b + 1, { vol: .1 }); ring(s.x, s.y, COL[s.c], 80, .45); } }
-        setNests(); const rdy = clusters.findIndex(c => c.wait >= c.need && (c.wait > c.need + 1.6 || cleared(c)) && !(parade.on && parade.t < 6)); if (rdy >= 0 && !animals.some(a => a.mode === 'birth')) { if (parade.on) endParade(); const c = clusters.splice(rdy, 1)[0]; hatch(c); relink(); }
+        setNests(); const rdy = clusters.findIndex(c => c.wait >= c.need && (c.wait > c.need + 1.6 || cleared(c)) && !(parade.on && parade.t < 6)); if (rdy >= 0 && !animals.some(a => a.mode === 'birth')) { if (parade.on) endParade(); const c = clusters.splice(rdy, 1)[0]; c.v = 1; ghosts.push(c); hatch(c); relink(); }
         // 動物と行進
         if (parade.wait) { parade.wait -= dt; if (parade.wait <= 0) { parade.wait = 0; const L = animals.filter(a => a.mode !== 'leave'); if (L.length >= 3) { parade.on = 1; parade.t = 0; parade.n++; parade.hit = 0; } } }
         if (parade.on) { parade.list = animals.filter(a => a.mode === 'walk'); parade.t += dt; if (parade.t > 1.9 && !parade.hit) { parade.hit = 1; api.spark(683, 236); sfx.fx('cheer', { vol: .8 }); flash = 1; } joy = Math.max(joy, .7); town.forEach(f => { f.joy = Math.max(f.joy, .7); }); if (rand() < .5) { const x = range(-40, 1400); dust.add({ x, y: arch(x) + range(-70, 70), vy: range(-26, 8), vx: 40, r: range(4, 9), kind: 'spark', color: pick(['#ffe9a8', '#ffc6e6', '#a4ecff', '#d9c0ff']), life: range(.8, 1.6) }); } if (parade.t > 10.6) endParade(); }
@@ -581,7 +584,7 @@
         if (moonL > .02 || flash > .02 || parade.amt > .02) { g.globalCompositeOperation = 'lighter'; const la = .16 * moonL + .12 * flash + .1 * parade.amt; g.fillStyle = lin(g, 0, 540, 0, 700, [0, 'rgba(110,140,240,0)', 1, `rgba(110,140,240,${la})`]); g.fillRect(view.x, 540, view.w, 272); g.globalCompositeOperation = op; }
         // ここから山より手前
         // できあがりの下がき（ほのかに見える）
-        for (const c of clusters) if (c.show > .02) drawAnimal(g, { sp: c.sp, nodes: c.nodes, cols: [COL[c.stars[0].c]], x: c.x, y: c.y, sc: c.sc, f: c.f, ph: 0, m: 0, joy: 0, lx: 0, ly: 0 }, { reveal: smooth(c.show), fill: 0, warp: .46, a: (.34 + .1 * S(t * 4) + .4 * clamp(c.wait / c.need, 0, 1)) * c.show, node: 0, join: 0 });
+        for (const c of ghosts.concat(clusters)) if (c.show > .02) drawAnimal(g, { sp: c.sp, nodes: c.nodes, cols: [COL[c.stars[0].c]], x: c.x, y: c.y, sc: c.sc, f: c.f, ph: 0, m: 0, joy: 0, lx: 0, ly: 0 }, { reveal: smooth(c.show), fill: 0, warp: .46, a: (.34 + .1 * S(t * 4) + .4 * clamp(c.wait / c.need, 0, 1)) * c.show * (c.v === undefined ? 1 : clamp(c.v, 0, 1)), node: 0, join: 0 });
         drawLinks(g); for (const o of items) if (o.mode === 'stuck' && o.k === 'star' && !o.back) drawItem(g, o);
         for (const a of born) { const q = a.mode === 'leap' ? 9 : a.age; drawAnimal(g, a, { reveal: smooth(q / .8) * .999 + (q > .8 ? .01 : 0), fill: smooth((q - .55) / .8), eye: a.up, a: 1, node: 1, join: smooth(q / .9), halo: .3 + .5 * smooth(q / 1.4) }); }
         for (const m of meteors) if (!m.mini) drawMeteor(g, m);

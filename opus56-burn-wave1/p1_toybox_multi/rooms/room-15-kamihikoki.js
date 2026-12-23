@@ -336,7 +336,7 @@
   };
   const bigMount = red => (g, r) => { // 顔のある丸い山
    g.translate(520, 600); const f = x => -560 * pow(cos(min(1, abs(x) / 505) * PI / 2), .86) + sin(x * .03) * 5, P = () => { g.beginPath(); g.moveTo(-512, 20); for (let x = -510; x <= 510; x += 10) g.lineTo(x, f(x)); g.lineTo(512, 20); g.closePath(); }; P(); g.fillStyle = lin(g, -300, -500, 340, 20, red ? ['#ffd27a', '#f59a4a', '#d9603f'] : ['#b5dc9c', '#7fbe80', '#5a9c78']); g.fill(); g.save(); P(); g.clip();
-   const C = red ? FALL : ['#7cc276', '#93cd7c', '#66b070', '#a5d684']; const T = []; for (let i = 0; i < 520; i++) { const x = (r() - .5) * 1010, y = f(x) + 26 + r() * (20 - f(x)); if (abs(x) < 206 && y > -384 && y < -196) continue; if (y < -478 + abs(x) * .3) continue; T.push([x, y]); } T.sort((a, b) => a[1] - b[1]); for (const [x, y] of T) { const q = 12 + r() * 12; K.ball(g, x, y, q, C[floor(r() * C.length)], { shine: 0 }); }
+   const C = red ? FALL : ['#7cc276', '#93cd7c', '#66b070', '#a5d684']; const T = []; for (let i = 0; i < 520; i++) { const x = (r() - .5) * 1010, y = f(x) + 26 + r() * (20 - f(x)); if (abs(x) < 206 && y > -384 && y < -196) continue; if (y < -478 + abs(x) * .3) continue; T.push([x, y]); } for (let i = 0; i < 260; i++) { const w = 196 + i % 130 * 2.36, x = i < 130 ? w : -w, y = f(x) + 12 + r() * 96; if (y > -478 + w * .3 && y < 16) T.push([x + r() * 8, y]); } T.sort((a, b) => a[1] - b[1]); for (const [x, y] of T) { const q = 12 + r() * 12; K.ball(g, x, y, q, C[floor(r() * C.length)], { shine: 0 }); }
    g.globalAlpha = .95; const FC = red ? '#ffd9a4' : '#c4e2b2', h = g.createRadialGradient(-30, -320, 30, 0, -290, 220); h.addColorStop(0, FC); h.addColorStop(.72, FC); h.addColorStop(1, alpha(FC, 0)); dot(g, h, 0, -290, 216, 104); g.globalAlpha = 1;
    g.fillStyle = lin(g, 0, -570, 0, -400, ['#ffffff', '#eaf1ff']); pen(g, [-230, -640], [-206, -440]); for (let i = 0; i < 9; i++) g.quadraticCurveTo(-190 + i * 46, -388 - (i % 2) * 34, -160 + i * 46, -446 + (i % 3) * 8); g.lineTo(260, -640); g.fill(); shape(g, 'rgba(120,140,210,.2)', [20, -600], [90, -480, 60, -400], [300, -400], [260, -600]); g.restore(); };
   mount.spr.big = [1040, 620, bigMount(0), 0]; mount.spr.bigr = [1040, 620, bigMount(1), 0];
@@ -536,7 +536,7 @@
     if (sp < 240) { if (dl > 40) { vx = dx / dl * 260; vy = dy / dl * 260; sp = 260; } else { vx = 200; vy = -60; sp = 180; } }
     let th = atan2(-vy, vx); const k = smooth((sp - 200) / 1900); pl.v = 470 + 600 * k; pl.side = 1; pl.roll = pl.ph; pl.ps = 0;
     if (cos(th) < -.12) { if (th < 0) th += TAU; th = clamp(th, 1.8, 3.35); pl.da = th; pl.side = -1; pl.roll = PI; pl.v = max(pl.v, 620); } else { th = clamp(th, -.6, 1.2); if (k < .4) th = max(th, .16); }
-    pl.th = th; mode = 'fly'; pl.ft = 0; pl.x0 = pl.x; const D = land.L + 260 - pl.x; pl.cut = D > 3000 && D < 4000 && k < .5 ? 1 : 0; pl.loops = 0; pl.boost = 0; pl.trick = 0; pl.pow = k; throws++; comp.on = 0; comp.leave = 0; tr.length = 0; pl.flex.kick(10 + k * 10); pl.pop.kick(-1.5); seq = 0; pl.saved = 0; E.air = true;
+    pl.th = th; mode = 'fly'; pl.ft = 0; pl.x0 = pl.x; const D = land.L + 260 - pl.x; pl.cut = D > (land.home ? 2800 : 2540) && D < 3500 && k < .5 ? 1 : 0; pl.loops = 0; pl.boost = 0; pl.trick = 0; pl.pow = k; throws++; comp.on = 0; comp.leave = 0; tr.length = 0; pl.flex.kick(10 + k * 10); pl.pop.kick(-1.5); seq = 0; pl.saved = 0; E.air = true;
     sfx.fx('whoosh', { vol: .7 + k * .6, deg: k * 5 }); sfx.note('flute', 2 + round(clamp(th, 0, 1.4) * 4), { vol: .1 }); sfx.note('flute', 5 + round(clamp(th, 0, 1.4) * 4), { vol: .09, delay: .12 });
     puffRing(pl.x, pl.y, 'rgba(255,255,255,.75)', 9 + round(k * 7), 130 + k * 220, 12 + k * 8); for (let i = 0; i < 3 + k * 7; i++) mw.add({ x: pl.x, y: pl.y, vx: api.range(-260, 60), vy: api.range(-170, 170), r: api.range(6, 11), kind: 'spark', color: '#fff0a8', life: .8, drag: 2 });
     const nx = land.rings.find(q => !q.t && q.x > pl.x + 700); if (nx && land.w && abs(pl.x - land.d.S) < 200) nx.tx = pl.x + 900; if (fr) { fr.joy = 1; fr.hop = .5; land.old.push(fr); if (land.old.length > 7) land.old.shift(); fr = null; } poro.joy = 1; bumpProps(pl.x, 1.4 + k * 2, 420);
@@ -567,7 +567,7 @@
      // 雲の輪は少し引きよせる
      for (const q of land.rings) { const dx = q.x - pl.x; if (!q.t && late < 1.4 && dx > 0 && dx < 330 && abs(q.y - pl.y) < 190 && cth > .3) { const a = atan2(pl.y - q.y, dx + 60); dth += (a - pl.th) * 3.4 * (1 - dx / 400); pl.y += (q.y - pl.y) * .9 * dt; } }
      pl.th += clamp(dth, -7, 7) * dt; if (late > 0 && dist > SCREEN - 100) { pl.y += min(230, late * 95) * dt; if (late > .7 && pl.th > .06) pl.th -= 1.9 * dt; }
-     if (pl.cut && dist > SCREEN - 200) pl.y += min(460, alt / max(80, land.L - 860 - pl.x) * pl.v) * dt;
+     if (pl.cut && dist > 700) pl.y += min(420, alt / max(80, land.L - 830 - pl.x) * pl.v) * dt;
     }
     // 雲の門が近いと吸いこまれる
     if (pl.x > land.L - 650) { const u = clamp((pl.x - land.L + 650) / 500, 0, 1); if (pl.trick <= 0) { pl.side = 1; pl.th = lerp(atan2(sin(pl.th), cos(pl.th)), clamp((pl.y - (GL - 330)) / 400, -.5, .6), .1 * u); pl.v = max(pl.v, 640 + u * 420); } }

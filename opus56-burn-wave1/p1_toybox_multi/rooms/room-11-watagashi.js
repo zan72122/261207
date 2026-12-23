@@ -346,7 +346,7 @@ const RS = 480, rays = api.layer(RS, RS, g => { g.translate(240, 240); for (let 
         }
         // 円をかく向きに合わせて棒も回る
         if (sp > 120) { const cr = st.lvx * st.vy - st.lvy * st.vx; if (cr) st.cross = lerp(st.cross || 0, cr > 0 ? 1 : -1, .06); if (abs(st.cross) > .4) dir = st.cross > 0 ? 1 : -1; } st.lvx = st.vx; st.lvy = st.vy;
-        if (st.mode !== 'bloom') st.om += ((st.mode === 'held' ? 2 + Math.min(10, st.sp * .013) : .8) - st.om) * dt * (st.mode === 'held' ? 4 : 1.1); if (st.mode !== 'bloom') st.spin += st.om * dir * dt; if (st.spin > 1e4 || st.spin < -1e4) st.spin %= TAU;
+        if (st.mode !== 'bloom') st.om += ((st.mode === 'held' ? 2 + 6 * (1 - Math.exp(-st.sp / 450)) : .8) - st.om) * dt * (st.mode === 'held' ? 4 : 1.1); if (st.mode !== 'bloom') st.spin += st.om * dir * dt; if (st.spin > 1e4 || st.spin < -1e4) st.spin %= TAU;
         for (const f of tf) f.g += (1 - f.g) * dt * 9; if (st.shr > 0) { const d = Math.min(dt, st.shr); st.shr -= d; const k = Math.pow(st.shk, d / .16); for (let i = 0; i < NB; i++) A[i] *= k; measure(); } for (let i = wraps.length - 1; i >= 0; i--) if ((wraps[i].t += dt) > .75) wraps.splice(i, 1);
         if (st.mode === 'held' && st.n > 14 && st.sp > 950 && api.rand() < dt * 9 && fluffs.length < 50) { const f = tf[floor(api.rand() * tf.length)]; fluffs.push({ x: st.x + sin(f.th + st.spin) * st.Rm * .9, y: st.y + f.h, vx: -st.vx * .12, vy: -st.vy * .12 - 30, s: 9 + api.rand() * 9, c: f.c, v: f.v, rot: api.rand() * 6, t: 0, life: .9 + api.rand() * .7 }); }
         if (st.mode === 'held') {
