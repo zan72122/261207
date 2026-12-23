@@ -22,7 +22,7 @@ ASSET(c1_bridge,"a z0 z1 y0 y1 hump n(arches) w abut pier foot(abs. y) depth ris
 ASSET(c1_fan,"r open(half angle deg) ribs cup beads(0/1)  great ribbed fan shell with a gilt, pearl-set rim; hollow side toward +z"){
   float r=c.f("r",3),A=c.f("open",80)*PI/180,cup=c.f("cup",.34);int n=c.i("ribs",13);
   auto f=[=](float u,float v,float th){float a=mix(-A,A,u);float g=std::pow(std::fabs(std::cos(u*PI*n+PI*.5f)),.75f)*2-1;float R=r*v*(.90f+.10f*std::cos(a))*(1+.040f*g*v*v);float z=cup*r*std::pow(v,1.8f)*(.55f+.45f*std::cos(a))-.045f*r*g*v*(1-.35f*v);return vec3(R*std::sin(a),R*std::cos(a),z-th);};
-  c.add(gridMesh(n*16,30,[&](float u,float v){return f(u,mix(.02f,1.f,v),0);}),"inner","nacre");
+  c.add(gridMesh(n*16,30,[&](float u,float v){return f(u,mix(.02f,1.f,v),0);}),"inner","c1_nacre");
   c.add(gridMesh(n*16,30,[&](float u,float v){return f(1-u,mix(.02f,1.f,v),r*.022f*(1.4f-.6f*v));}),"outer","shell_cream");
   std::vector<vec3> rim;for(int i=0;i<=n*8;i++)rim.push_back(f(i/float(n*8),1,r*.008f));Mesh g=tubeAlong(rim,[=](float){return r*.019f;},8,2);
   for(int s=0;s<2;s++){std::vector<vec3> e;for(int i=0;i<=12;i++)e.push_back(f(s,.03f+.97f*i/12.f,r*.01f));g.append(tubeAlong(e,[=](float){return r*.017f;},8,2));}
@@ -33,12 +33,12 @@ ASSET(c1_fan,"r open(half angle deg) ribs cup beads(0/1)  great ribbed fan shell
 // ---- boats ----
 ASSET(c1_boat,"l w h style(0 clinker wood,1 shell) hole(0/1)  open boat, bow +z, keel at y=0"){
   float l=c.f("l",3.4),w=c.f("w",1.25),h=c.f("h",.62);int st=c.i("style",0);auto bm=[=](float t){return std::pow(std::max(0.f,1-std::pow(std::fabs(t),st?2.0f:2.6f)),.62f)*(t<0&&!st?.86f+.14f*(1+t):1);};
-  auto f=[=](float u,float v,float th){float t=u*2-1;float a=(v*2-1)*1.38f;float b=bm(t*.985f)*w*.5f+.01f;float sh=h*(1+.55f*t*t*(t>0?1.25f:.8f));float x=b*std::sin(a)/std::sin(1.38f)*(1+.08f*std::cos(a));float y=sh*(1-std::pow(std::max(0.f,std::cos(a)),.75f))+h*.20f*std::pow(std::fabs(t),4.f);
+  auto f=[=](float u,float v,float th){float t=u*2-1;float a=(v*2-1)*1.38f;float b=bm(t)*w*.5f+.006f;float sh=h*(1+.55f*t*t*(t>0?1.25f:.8f));float x=b*std::sin(a)/std::sin(1.38f)*(1+.08f*std::cos(a));float y=sh*(1-std::pow(std::max(0.f,std::cos(a)),.75f))+h*.20f*std::pow(std::fabs(t),4.f);
       if(st)x*=1+.05f*std::fabs(std::sin(t*PI*6)),y+=.015f*l*std::fabs(std::sin(t*PI*6))*std::sin(std::fabs(a));else{float q=std::fabs(v*2-1)*6;x*=1+.035f*(1-(q-std::floor(q)));}
       vec3 n=normalize(vec3(-std::sin(a),std::cos(a)*.8f+.1f,0));return vec3(x,y,t*l*.5f)+n*th;};
   Mesh o=gridMesh(70,48,[&](float u,float v){return f(u,v,0);}),in=gridMesh(70,48,[&](float u,float v){return f(1-u,v,w*.028f);});
   if(c.f("hole",0)>0)for(Mesh*m:{&o,&in}){std::vector<std::array<uint32_t,3>> F;for(auto&t:m->F){vec3 q=(m->P[t[0]]+m->P[t[1]]+m->P[t[2]])/3.f;float d=std::sqrt(sqr((q.z-l*.13f)/.42f)+sqr((q.y-h*.45f)/.26f))+.25f*noise(q*7.f);if(q.x>0&&d<1)continue;F.push_back({t[0],t[1],t[2]});}m->F.assign(F.begin(),F.end());}
-  c.add(o,"hull",st?"shell_pink":"wood");c.add(in,"inside",st?"nacre":"wood");
+  c.add(o,"hull",st?"shell_pink":"wood");c.add(in,"inside",st?"c1_nacre":"wood");
   Mesh g;for(int s=0;s<2;s++){std::vector<vec3> e;for(int i=0;i<=24;i++)e.push_back(f(i/24.f,s,0));g.append(tubeAlong(e,[=](float){return w*.030f;},8,2));}
   {std::vector<vec3> e;for(int i=0;i<=24;i++)e.push_back(f(i/24.f,.5f,-w*.012f));g.append(tubeAlong(e,[=](float){return w*.028f;},8,2));}
   if(st){std::vector<vec3> e;vec3 b=f(1,.5f,0);b.y=h*1.65f;for(int i=0;i<=34;i++){float t=i/34.f,a=-PI*.5f+t*PI*2.6f;float R=h*.62f*(1-t*.80f);e.push_back(b+vec3(0,h*.62f+R*std::sin(a),R*std::cos(a)*1.0f+h*.05f));}std::vector<vec3> k={f(.93f,.5f,0),b+vec3(0,-h*.7f,h*.02f)};k.insert(k.end(),e.begin(),e.end());g.append(tubeAlong(k,[=](float t){return h*.12f*(1.05f-.75f*t);},10,2));}
@@ -53,10 +53,4 @@ ASSET(c1_dolphin,"h  leaping dolphin balanced on a curl of foam, nose up and tow
   fin({0,.80f,-.17f},{0,.25f,-1},{1,0,0},.085f,.045f);for(int q=-1;q<=1;q+=2){fin({q*.12f,.76f,.10f},{q*1.f,-.5f,-.35f},{0,.5f,1},.105f,.038f);fin({q*.075f,.19f,.11f},{q*1.f,.1f,.45f},{0,1,.2f},.10f,.042f);}
   m.N.clear();m.UV.clear();c.add(m,"body","pearl_white");
   Mesh f;for(int k=0;k<7;k++){float a=k*2*PI/7;vec3 o(std::cos(a),0,std::sin(a));std::vector<vec3> e;for(int i=0;i<=10;i++){float t=i/10.f,b=t*4.3f;e.push_back((o*(.05f+.15f*t+.045f*std::cos(b)*(1-t*.5f))+vec3(0,.02f+.17f*std::sin(t*2.4f)+.03f*std::sin(b),0))*h);}f.append(tubeAlong(e,[=](float t){return h*.030f*(1.1f-t*.7f);},9,2));}c.add(f,"foam","pearl_aqua");
-}
-// ---- one voluted leaf of broderie: flat scroll outline, lies in XZ ----
-ASSET(c1_scroll,"r turns w h tail  flat scroll (volute with a tail) lying on the ground, starts at the origin and runs to +z"){
-  float r=c.f("r",.9),T=c.f("turns",1.35),w=c.f("w",.10),h=c.f("h",.07),tl=c.f("tail",1.6);Path P;P.up=vec3(0,1,0);for(int i=0;i<8;i++){float t=i/8.f;P.P.push_back({-r*.5f*std::sin(t*PI)*.6f,0,tl*t});P.w.push_back(.45f+.55f*t);}
-  int N=54;for(int i=0;i<=N;i++){float t=i/float(N),a=T*2*PI*t,q=r*(1-.80f*std::pow(t,.8f));P.P.push_back({r-q*std::cos(a),0,tl+q*std::sin(a)});P.w.push_back(1-.45f*t);}P.finish();float L=P.len();
-  c.add(sweepPoly(P,[&](float t){return profile("deck",w*P.width(t*L),h);},.06f),"body","pearl_gold");c.add(ellipsoid({r-.02f,h*.6f,tl},vec3(r*.17f),20),"eye","pearl_white");
 }

@@ -1,0 +1,37 @@
+# plan.sg — R2_center "the middle city and the acropolis": materials, town plan, terraces, dispatch.
+# Town plan: the hill is an amphitheatre around the peak C = (0,CZ). Five ring terraces (streets) climb towards three acropolis
+# terraces; one axis (avenue -> stairs -> great stair) cuts through all of them. Every address in the city is (ring k, angle a).
+const CZ = -238
+const DR = 10.5          # depth of one ring terrace
+const R0 = 105           # outer radius of the lowest ring (z = -133 on the axis)
+const FRONT = 3.5        # street width in front of the lots
+material c2_wall  like limestone_block { base=oklch(.88,.022,62) base2=oklch(.81,.032,32) scale=1.7 silt=.16 algae=.05 film=.25 rough=.5 }
+material c2_peach like limestone_block { base=oklch(.835,.052,48) base2=oklch(.765,.060,30) scale=1.8 silt=.18 algae=.06 }
+material c2_rose  like limestone_block { base=oklch(.80,.055,14) base2=oklch(.73,.062,4) scale=1.8 silt=.18 algae=.06 }
+material c2_cream like limestone_block { base=oklch(.86,.045,84) base2=oklch(.79,.055,70) scale=1.7 silt=.18 algae=.08 }
+material c2_ramp  like limestone_block { base=oklch(.80,.034,50) base2=oklch(.70,.044,28) scale=1.2 silt=.30 algae=.32 rough=.7 }
+material c2_royal like limestone_block { base=oklch(.90,.020,70) base2=oklch(.85,.030,20) scale=1.1 silt=.05 algae=0 film=.5 rough=.36 coat=.35 }
+material c2_rib   like pearl_white { base=oklch(.90,.022,66) base2=oklch(.85,.036,10) film=.7 }
+material c2_roof_pearl like roof_rose { base=oklch(.80,.060,18) base2=oklch(.70,.080,6) film=.8 }
+material c2_roof_peach like roof_coral { base=oklch(.74,.095,44) base2=oklch(.64,.110,32) }
+material c2_roof_plum  like roof_rose { base=oklch(.58,.090,350) base2=oklch(.48,.095,340) }
+material c2_pave  { base=oklch(.80,.032,55) base2=oklch(.72,.046,28) base3=oklch(.85,.036,82) pattern="mosaic" scale=1.5 rough=.5 coat=.3 coatrough=.3 silt=.15 world=1 bump=.004 }
+material c2_pave2 { base=oklch(.70,.050,18) base2=oklch(.62,.055,5) pattern="mosaic" base3=oklch(.76,.050,40) scale=2.2 rough=.5 coat=.3 coatrough=.3 silt=.12 world=1 }
+material c2_rut   { base=oklch(.60,.040,45) base2=oklch(.52,.045,35) pattern="fbm" scale=3 rough=.8 world=1 }
+material c2_glass like glass_warm { glow=2.3 }
+material c2_moon  like pearl_white { base=oklch(.90,.030,60) base2=oklch(.87,.045,350) film=1.5 emit=oklch(.90,.055,66) glow=1.15 coat=1 coatrough=.05 }
+
+rule RingPad(r1,r0,y,te,s0,k0=.85) { at(0,0,CZ) rm=(r0+r1)/2 n=ceil(te/3)          # a level ring; near its ends it melts into the natural slope
+  path P { for i=-n..n { a=te*i/n f=smooth(s0,te,abs(a))*k0 p(rm*sin(a),mix(y,H(rm*sin(a),CZ+rm*cos(a)),f),rm*cos(a)) } } terrain_road("P",w=(r1-r0)/2-.1,blend=.9,paint=.55) }
+rule Strip(z,hw,y,x=37) { at(0,0,0) path P { for i=-9..9 { q=x*i/9 f=smooth(16,x,abs(q)) p(q,mix(y,H(q,z),f),z) } } terrain_road("P",w=hw,blend=1.1,paint=.6) }
+rule Terraces {
+  Strip(-101.4,3.2,9.0,33) Strip(-109.2,4.6,9.9,36) Strip(-119,5.2,11.2,38) Strip(-128.4,4.4,12.5,40)
+  RingPad(R0,R0-DR,14.5,25,14) RingPad(R0-DR,R0-2*DR,19,30,17) RingPad(R0-2*DR,R0-3*DR,23.7,37,22) RingPad(R0-3*DR,R0-4*DR,28.6,48,30)
+  RingPad(63,52,34,128,52,.8)
+  at(0,39.3,CZ) terrain_flat(r=51.6,blend=.8,paint=.4) at(0,44.7,CZ) terrain_flat(r=41.2,blend=.8,paint=.4) at(0,50.2,CZ) terrain_flat(r=30.7,blend=.8,paint=.7)
+  at(0,0,0) path A { p(0,9,-96) p(0,9,-102) p(0,9.8,-108) p(0,11.2,-115) p(0,11.2,-123) p(0,12.5,-127.5) p(0,12.5,-131) } terrain_road("A",w=4.2,blend=1.0,paint=1)
+  at(0,11.2,-119) terrain_flat(r=7.6,blend=1,paint=1)
+  path W { p(-4,9.8,-107) p(-14,9.6,-106.4) p(-24,mix(9.4,H(-24,-106),.5),-106) p(-33,H(-33,-106),-106) } terrain_road("W",w=1.8,blend=1.2,paint=1)
+  path E { p(4,9.8,-107) p(14,9.8,-106.6) p(24,mix(9.8,H(24,-106.8),.5),-106.8) p(33,H(33,-107),-107) } terrain_road("E",w=1.8,blend=1.2,paint=1) }
+rule Main { at(0,0,0) zone("R2_center/A") GateDistrict() zone("R2_center/B") HillCity() zone("R2_center/C") Acropolis() }
+rule Dress { at(0,0,0) DressA() DressB() DressC() }

@@ -1,0 +1,104 @@
+# palace.sg — zone C: the acropolis. Derivation: hill -> ring walls -> great stair -> plinth -> main tower -> sub towers -> wings -> crown.
+
+# ---------- wall bays: the alphabet of the palace. Facade plane at z=0, faces +z, w x h ----------
+rule Bay(w=3, h=6, k=0) { bake("Bay"+round(w*20)+"_"+round(h*20)+"_"+k) {
+  if k!=1 { [ move(0,0,-.2) box(w=w+.06,h=h,d=.4,b=0,mat="c2_royal") ] }
+  [ move(-w/2,0,.10) c2_col(h=h*.90,r=.09+.028*w) ]
+  [ move(0,h*.90,0) c2_frieze(w=w+.06,h=h*.07,d=.14) move(0,h*.07,.12) box(w=w+.12,h=h*.03,d=.5,b=0,mat="c2_rib") ]
+  if k==0 { [ move(0,h*.19,0) c2_win(w=w*.44,h=h*.60,style="pointed",d=.22,mat_glass="c2_glass") ] [ move(0,h*.03,0) c2_frieze(w=w*.62,h=h*.12,d=.12) ] for q=-1..1 step 2 { [ move(q*w*.33,h*.74,.0) rosette(r=w*.075) ] } }
+  else if k==1 { archwall(w=w+.06,h=h*.9,ow=w*.66,oh=h*.78,d=.5,style="ogee",mat="c2_royal") archband(ow=w*.66,oh=h*.78,t=w*.06,d=.66,style="ogee",mat="gold") [ move(0,0,-1.2) box(w=w,h=h*.9,d=.2,b=0,mat="c2_peach") move(0,.1,.1) c2_win(w=w*.4,h=h*.6,mat_glass="c2_glass") ] [ move(0,0,.12) c2_rail(w=w*.66,h=.85,post=0) ] }
+  else if k==2 { for q=-1..1 step 2 { [ move(q*w*.19,h*.16,0) c2_win(w=w*.25,h=h*.46,d=.18,mat_glass="c2_glass") ] } [ move(0,h*.76,0) rosette(r=w*.13) ] archband(ow=w*.72,oh=h*.86,t=w*.05,d=.3,style="round",mat="c2_rib") [ move(0,h*.02,0) c2_frieze(w=w*.72,h=h*.10,d=.12) ] }
+  else if k==3 { [ move(0,h*.56,.02) torus(r=.1,r2=.01) [ rotx(90) torus(r=w*.30,r2=w*.035,mat="gold") cyl(r=w*.29,h=.06,n=40,mat="c2_glass") ] ring(n=1,r=0) { for a=0..7 { [ rotz(a*45) move(0,w*.15,.06) box(w=.05,h=w*.16,d=.05,b=0,mat="pearl_gold") ] } } rosette(r=w*.11) ] for q=-1..1 { [ move(q*w*.24,h*.10,0) c2_win(w=w*.15,h=h*.22,d=.14,mat_glass="glass_rose") ] } }
+  else { [ move(0,h*.10,-.05) archband(ow=w*.5,oh=h*.66,t=w*.07,d=.5,style="round",mat="c2_rib") c2_frieze(w=w*.5,h=.1) ] [ move(0,h*.10,.05) cyl(r=w*.17,h=h*.07,n=16,mat="marble_rose") move(0,h*.07,0) c2_maiden(h=h*.46,pose=mod(k,3)) ] [ move(0,h*.60,.0) scallop(w=w*.42,mat="shell_cream") ] } } }
+rule Drum(r, h, n, k=0, alt=-1) { [ move(0,0,0) cyl(r=r*.985,h=h,n=n,mat="c2_royal") ] ring(n=n,r=r) { Bay(sx,h,(alt>=0&&mod(i,2)==1)?alt:k) } }
+rule Terrace(r0, r1, h=1.2, rail=1) {                               # shell-ribbed corbel carrying a balcony ring
+  lathe(n=96,rib=24,amp=.045,scallop=1,mat="shell_cream",smooth=4) { p(r0*.98,0) p(r0*1.0,h*.2) p(mix(r0,r1,.55),h*.62) p(r1,h*.86) } move(0,h*.84,0) cyl(r=r1*1.02,h=h*.16,n=72,mat="c2_rib") torus(r=r1*1.02,r2=.07,mat="gold") move(0,h*.16,0)
+  if rail { ring(n=round(r1*2.1),r=r1*.985) { c2_rail(w=sx,h=.95) } } }
+rule TurretRoof(r, k) {
+  if k==0 { spire(r=r*1.15,h=r*4.4,style="trumpet",mat="c2_roof_peach",n=12) move(0,r*4.35,0) finial(h=r*1.0,style="ball") }
+  else if k==1 { dome(r=r*1.08,h=r*2.5,style="onion",mat="c2_roof_pearl",n=12) move(0,r*2.45,0) finial(h=r*1.2,style="star") }
+  else if k==2 { turritella(r=r*1.10,h=r*4.2,turns=7,mat="shell_pink") move(0,r*4.15,0) finial(h=r*.8,style="ball") }
+  else if k==3 { spire(r=r*1.15,h=r*3.8,style="twist",mat="roof_gold",n=10) move(0,r*3.75,0) finial(h=r*1.1,style="trident") }
+  else { dome(r=r*1.08,h=r*1.2,style="scallop",mat="c2_roof_plum",n=12) move(0,r*1.15,0) ring(n=6,r=r*.38) { c2_col(h=r*.9,r=r*.07) } move(0,r*.9,0) cyl(r=r*.5,h=r*.1,mat="gold") dome(r=r*.48,h=r*1.0,style="onion",mat="c2_roof_pearl") move(0,r*.98,0) finial(h=r*.9,style="shell") } }
+rule Turret(r=1.7, h=20, k=0) { bake("Turret"+r+"_"+h+"_"+k) {       # slender palace tower: fluted shaft, window tiers, shell corbel, belvedere, roof
+  lathe(n=72,mat="c2_rib") { p(r*1.35,-1.5) p(r*1.35,r*.5) p(r*1.12,r*.75) p(r*1.18,r*1.0) p(r,r*1.15) p(.01,r*1.15) }
+  sh=h-r*2.6 lathe(n=96,rib=12,amp=.035,scallop=1,mat="c2_royal") { p(r,r) p(r*.95,sh*.5) p(r*.90,sh) p(.01,sh) }
+  lv=max(2,round(sh/4.2)) for q=0..lv-1 { [ yy=mix(r*1.4,sh-2.6,q/max(1,lv-1)) move(0,yy,0) roty(q*30) ring(n=6,r=r*.965) { if mod(i+q,2)==0 { c2_win(w=r*.40,h=min(2.3,r*1.25),style=sel(q,"round","pointed","ogee"),mat_glass=sel(i+q*2,"c2_glass","c2_glass","glass_rose")) } else { move(0,.5,.02) rosette(r=r*.16) } } ] [ move(0,mix(r*1.4,sh-2.6,q/max(1,lv-1))-.55,0) torus(r=r*.99,r2=r*.05,mat="pearl_gold") ] }
+  move(0,sh,0) lathe(n=60,rib=15,amp=.06,scallop=1,mat="shell_cream",smooth=4) { p(r*.90,-r*.4) p(r*.96,-r*.1) p(r*1.25,r*.28) p(r*1.34,r*.42) } move(0,r*.42,0) cyl(r=r*1.38,h=r*.12,n=40,mat="c2_rib") move(0,r*.12,0) ring(n=8,r=r*1.28) { c2_rail(w=sx,h=.75,step=.3) }
+  ring(n=8,r=r*.86) { c2_col(h=r*1.75,r=r*.085) } cyl(r=r*.55,h=r*1.75,n=24,mat="c2_glass") move(0,r*1.7,0) lathe(n=48,mat="c2_rib") { p(.01,0) p(r*1.02,0) p(r*1.10,r*.10) p(r*1.10,r*.26) p(.01,r*.3) } torus(r=r*1.10,r2=r*.05,mat="gold")
+  move(0,r*.26,0) TurretRoof(r*.95,k) } }
+
+# ---------- the main tower ----------
+rule Crown {                                                         # two rings of shell petals hold the great pearl of the realm
+  lathe(n=120,rib=16,amp=.06,scallop=1,mat="shell_cream",smooth=5) { p(3.2,0) p(3.3,.5) p(4.3,1.6) p(5.0,2.1) p(4.6,2.5) p(.01,2.5) } torus(r=3.35,r2=.16,mat="gold") move(0,2.1,0) torus(r=5.0,r2=.13,mat="gold") move(0,.2,0)
+  ring(n=9,r=3.2) { roty(0) rotx(6) c2_petal(w=3.5,h=6.4,bulge=.34,curl=.30,ribs=9,mat="c2_roof_pearl") }
+  ring(n=9,r=2.9,a0=20,a1=340) { rotx(-2) c2_petal(w=3.0,h=7.6,bulge=.26,curl=.10,ribs=7,mat="shell_cream") }
+  move(0,6.2,0) [ ball(r=3.9,n=96,mat="c2_moon") ]
+  [ rotz(16) rotx(10) torus(r=6.4,r2=.10,n=120) ring(n=12,r=6.4) { ball(r=.30,mat="pearl_gold") } ] [ rotz(-24) rotx(-14) torus(r=7.3,r2=.08,n=120) ring(n=8,r=7.3) { ball(r=.36,mat="pearl_pink") } ]
+  ring(n=6,r=5.3) { move(0,-2.6,0) light(r=.24,power=46,c=.075,h=68,glow=9) } ring(n=6,r=3.6,a0=30,a1=330) { move(0,3.9,0) light(r=.16,power=26,c=.07,h=60,glow=9) } }
+rule HelixStair(r, a0, a1, y) {                                      # processional stair winding round the drum
+  path S { arcpt(r,a0,a1,0,96,y) } sweep S(profile="deck",w=1.5,h=.34,mat="c2_rib") sweep S(profile="cornice",w=.5,h=.6,xoff=-.35,yoff=-.55,mat="shell_cream") path S2 { arcpt(r+.68,a0,a1,.95,96,y+.95) } sweep S2(profile="round",r=.07,mat="gold") along S(step=.42,x=.68,y=.02) { balus(h=.92,r=.06) } along S(step=.42,x=-.68,y=.02) { balus(h=.92,r=.06) }
+  along S(step=3.0,x=0) { move(0,-.4,0) urn(h=.01) } }
+rule MainTower {
+  Drum(15.5,4.2,24,4,1) [ ring(n=12,r=16.4) { move(0,-.4,0) box(w=1.0,h=5.4,d=1.6,b=.03,mat="c2_rib") move(0,5.4,0) finial(h=2.0,style="ball") } ]
+  move(0,4.2,0) Terrace(15.5,16.3,.7)  move(0,0,0)
+  Drum(11.6,6.0,18,1) move(0,6.0,0) Terrace(11.6,12.5,.9)
+  [ ring(n=9,r=8.9) { move(0,-1,0) rotz(0) [ roty(-90) move(-4.1,-.2,0) c2_buttress(span=4.0,h=10,d=.6) move(-.35,-1.2,0) box(w=1.1,h=5.4,d=1.1,b=.03,mat="c2_rib") move(0,5.4,0) spire(r=.72,h=3.6,style="twist",mat="c2_roof_peach") move(0,3.5,0) finial(h=.9,style="star") ] } ]
+  Drum(8.8,12.0,14,0,2) [ for q=0..13 { roty(360/14) [ move(0,12.3,8.7) c2_maiden(h=2.6,pose=mod(q,3)) ] } ] move(0,12.0,0) Terrace(8.8,10.0,1.3)
+  [ HelixStair(8.35,-150,330,10.2) ]
+  Drum(7.0,4.8,12,3) move(0,4.8,0) torus(r=7.1,r2=.22,mat="gold") Drum(6.8,5.4,12,0) move(0,5.4,0) Terrace(6.8,9.0,1.5)
+  Drum(5.4,6.6,10,0,2) [ ring(n=10,r=6.6) { spire(r=.42,h=3.0,style="cone",mat="roof_gold") move(0,3,0) finial(h=.7) } ] move(0,6.6,0) Terrace(5.4,6.3,1.0)
+  lathe(n=144,rib=12,amp=.055,scallop=1,twist=.22,mat="c2_royal",smooth=5) { p(4.9,0) p(4.6,1.2) p(3.9,3.6) p(3.35,6.2) p(3.2,7.4) } [ for q=0..2 { move(0,1.9,0) torus(r=sel(q,4.52,4.0,3.55),r2=.13,mat="gold") } ] [ move(0,3.0,0) ring(n=6,r=3.98) { rotx(-10) c2_win(w=.95,h=2.5,style="pointed",mat_glass="c2_glass") } ]
+  move(0,7.4,0) Crown() }
+
+# ---------- wings, portico, court ----------
+rule Dormer { bake("Dormer") { [ move(0,0,-1) box(w=1.5,h=1.7,d=2.4,b=0,mat="c2_royal") ] [ move(0,.3,.2) c2_win(w=.8,h=1.15,mat_glass="c2_glass") ] [ move(0,1.65,-.9) c2_gable(w=1.5,d=2.4,h=1.3,over=.2,mat="c2_roof_peach",mat_gable="c2_royal") ] } }
+rule Pinnacle(h=3) { bake("Pinn"+h) { box(w=.62,h=h*.34,d=.62,mat="c2_rib") move(0,h*.34,0) box(w=.8,h=.12,d=.8,mat="gold") move(0,.1,0) spire(r=.34,h=h*.55,style="twist",mat="c2_rib") move(0,h*.54,0) finial(h=h*.22) } }
+rule Wing(n=5, bw=2.7, d=7.6, fl=3) {                                 # n bays x fl floors, both faces; roof: ribbed shell vault with dormers
+  L=n*bw size(L,0,d) [ move(0,-1.2,0) box(w=L+.8,h=1.4,d=d+.9,mat="c2_rib") ] [ move(0,0,0) box(w=L-.1,h=fl*4.3,d=d-.5,b=0,mat="c2_royal") ]
+  for f=0..fl-1 { [ move(0,.2+f*4.3,0) for s=0..1 { [ roty(180*s) move(0,0,d/2) repeat x (n=n) { Bay(bw,4.3,sel(f,1,2,0)) if f==1&&mod(i,2)==1 { [ move(0,.55,.1) Balcony(1.8) ] } } ] } ] }
+  move(0,.2+fl*4.3,0) box(w=L+.7,h=.3,d=d+.7,mat="c2_rib") [ move(0,.3,0) roty(90) c2_vault(w=d,d=L,h=3.5,rib=bw/2,mat="c2_roof_pearl") ]
+  for s=0..1 { [ roty(180*s) move(0,.3,d/2) repeat x (n=n) { move(0,.1,-.55) Dormer() } ] [ roty(180*s) move(0,.3,d/2+.1) repeat x (n=n) { move(sx/2,0,0) Pinnacle(2.6) } ] } }
+rule Pavilion(w=8, fl=3) {                                            # square end block under a scallop dome
+  h=fl*4.6 bw=w/3 size(w,h,w) [ move(0,-1.2,0) box(w=w+1.2,h=1.5,d=w+1.2,mat="c2_rib") ] [ box(w=w-.1,h=h,d=w-.1,b=0,mat="c2_royal") ]
+  walls { repeat x (n=3) { q=i for f=0..fl-1 { [ move(0,f*4.6,0) Bay(bw,4.6,q==1?sel(f,1,3,0):sel(f,0,2,4)) ] } } }
+  for a=0..3 { [ roty(45+a*90) move(0,0,w*.707) Turret(.95,h+4,sel(a+fl,0,3)) ] }
+  move(0,h,0) box(w=w+.9,h=.4,d=w+.9,mat="c2_rib") [ size(w+.6,0,w+.6) move(0,.4,0) walls { c2_rail(w=sx,h=.9) } ] move(0,.4,0) cyl(r=w*.42,h=.6,n=48,mat="c2_rib") move(0,.6,0) Drum(w*.40,2.8,12,2) move(0,2.8,0) dome(r=w*.43,h=w*.44,style="scallop",n=16,mat="c2_roof_peach") [ ring(n=8,r=w*.44) { finial(h=1.3,style="ball") } ] move(0,w*.43,0) cyl(r=w*.12,h=.4,mat="gold") ring(n=6,r=w*.09) { c2_col(h=1.5,r=.09) } move(0,1.5,0) dome(r=w*.125,h=1.7,style="onion",mat="roof_gold") move(0,1.65,0) finial(h=1.6,style="star") }
+rule Portico {                                                        # three ogee gates under a giant scallop, nave behind
+  [ move(0,-.8,0) box(w=16,h=1.0,d=9,mat="c2_rib") ] [ move(0,-.6,-4) box(w=9.4,h=13.4,d=11,b=0,mat="c2_royal") move(0,13.4,0) c2_vault(w=9.4,d=11.2,h=4.0,rib=1.4,mat="c2_roof_pearl") ]
+  for s=0..1 { [ move(0,0,-4) mirror() roty(90-180*s) move(0,0,4.75) for q=-1..1 { [ move(q*3.2,.2,0) Bay(3.2,12.6,0) ] } ] }
+  [ move(0,.2,2.6) for q=-1..1 { [ move(q*4.4,0,0) Gatearch(q==0?4.6:3.4,q==0?9.2:7.2) ] } [ move(0,q*0+9.6,-.6) box(w=9.2,h=1.0,d=1.6,mat="c2_rib") ] ]
+  [ move(0,9.8,1.7) c2_frieze(w=9.4,h=1.1,d=.3) move(0,1.0,.1) scallop(w=8.6,ribs=17,mat="shell_pink") move(0,3.2,1.0) ball(r=.85,mat="c2_moon") light(r=.12,power=14,h=66) ]
+  for q=-1..1 step 2 { [ move(q*7.0,0,1.2) Turret(1.6,19,3) ] [ move(q*3.0,.2,5.4) box(w=1.2,h=1.2,d=1.2,mat="marble_rose") move(0,1.2,0) seahorse(h=3.0,mat="gold") ] } }
+rule Gatearch(w,h) { bake("Gatearch"+w+"_"+h) { [ archwall(w=w+1.0,h=h+1.1,ow=w,oh=h,d=1.4,style="ogee",mat="c2_royal") ] archband(ow=w,oh=h,t=.42,d=1.8,style="ogee",mat="gold") [ move(0,0,0) archband(ow=w+.9,oh=h+.5,t=.2,d=1.6,style="ogee",mat="c2_rib") ] for q=-1..1 step 2 { [ move(q*(w/2+.5),0,.9) c2_col(h=h*.72,r=.26) ] } [ move(0,0,-2.4) door(w=w*.7,h=h*.7,mat_leaf="gold_old") ] [ move(0,h*.72,-2.4) rosette(r=w*.14) ] } }
+
+rule GreatPalace {
+  MainTower()
+  # sub towers: height falls off with distance from the axis, so that the skyline is one triangle
+  [ ring(n=12,r=14.0) { if abs(wx)>2 { hh=37-1.35*abs(wx)+sel(i,3.0,-2.2,.8) q=round(hh/2)*2 Turret(sel(i,1.7,1.35,1.5),q,sel(i,0,2,1,3,4)) } } ]
+  [ for s=-1..1 step 2 { for f=-1..1 step 2 { [ move(s*11.6,0,f*11.0) Turret(2.5,f>0?26:30,sel(s+f+4,1,0,4,0,1)) ] } } ]
+  [ move(0,0,17.2) Portico() ]
+  for s=-1..1 step 2 { [ move(s*18.4,0,4.6) roty(s*-16) Wing(4,2.7,7.4,3) ] [ move(s*17.0,0,-10.6) roty(s*24) Wing(3,2.7,7.0,2) ] [ move(s*26.0,0,7.4) roty(s*-16) scale(.86) Pavilion(8,3) ] [ move(s*22.8,0,-15.4) roty(s*24) scale(.78) Pavilion(8,2) ] [ move(s*22.5,0,0.2) Turret(2.0,s>0?22:24,s>0?2:0) ] [ move(s*29.4,0,2.0) Turret(1.5,16,1) ] }
+  [ move(0,0,-18) roty(180) Wing(5,2.7,8,3) ] [ move(-9,0,-19) Turret(1.7,22,2) ] [ move(9.4,0,-19) Turret(1.7,20,4) ] }
+
+# ---------- acropolis: ring walls, bastions, great stair, terrace gardens ----------
+rule Rampart(k=0) { bake("Rampart"+k) {                               # 4 m x 5.4 m bay of an acropolis wall, top at y=0, face at z=.9
+  [ move(0,-5.6,.1) box(w=4.02,h=5.6,d=1.4,b=0,mat="c2_wall") ] [ move(-2,-5.6,.75) box(w=.95,h=4.7,d=.8,b=.03,mat="c2_rib") move(0,4.7,0) scallop(w=.95,mat="shell_pink") ]
+  [ move(0,-.75,.8) c2_frieze(w=4.02,h=.6,d=.16) move(0,.6,.05) box(w=4.05,h=.16,d=.5,b=0,mat="c2_rib") ] [ move(0,0,.72) c2_rail(w=4,h=.95) ]
+  move(0,-5.6,.8) if k==0 { archband(ow=2.3,oh=4.3,t=.22,d=.4,style="round",mat="gold") c2_win(w=2.2,h=4.2,mat_glass="c2_peach") [ move(0,.0,.3) cyl(r=.55,h=.9,n=20,mat="marble_rose") move(0,.9,0) c2_maiden(h=2.6,pose=0) ] }
+  else if k==1 { for q=-1..1 step 2 { [ move(q*.78,1.0,0) c2_win(w=.85,h=2.3,style="pointed",mat_glass="c2_glass") ] } [ move(0,3.95,0) rosette(r=.42) ] [ move(0,.25,0) c2_frieze(w=2.6,h=.5) ] }
+  else if k==2 { archband(ow=2.3,oh=4.3,t=.22,d=.4,style="ogee",mat="c2_rib") [ move(0,2.9,.05) scallop(w=1.5,mat="shell_cream") ] [ move(0,1.5,.1) rotx(35) scallop(w=1.6,mat="pearl_aqua") ] [ move(0,.0,.4) lathe(n=40,rib=10,amp=.05,scallop=1,mat="pearl_white") { p(.4,0) p(.5,.3) p(1.1,.8) p(1.0,.8) p(.01,.55) } ] }
+  else { archband(ow=2.6,oh=4.5,t=.2,d=.35,style="keel",mat="c2_rib") [ move(0,.5,0) c2_win(w=1.7,h=3.4,style="keel",mat_glass="glass_rose") ] } } }
+rule RampartCourse { bake("RampartCourse") { [ move(0,-2.7,.25) box(w=4.02,h=2.7,d=1.4,b=0,mat="c2_ramp") ] [ move(-2,-2.7,.95) box(w=1.15,h=2.75,d=1.0,b=.05,mat="c2_ramp") ] [ move(0,-1.9,.92) archband(ow=1.6,oh=1.5,t=.16,d=.25,style="round",mat="c2_ramp") ] } }
+rule AcroWall(R, y, te=180, gap=6.2) { n=round(R*2*te*PI/180/4) at(0,y,CZ) for i=0..n-1 { a=-te+(i+.5)*2*te/n if abs(R*sin(a))>gap || cos(a)<0 { [ roty(a) move(0,0,R) scale(R*2*te*PI/180/n/4,1,1) Rampart(sel(i,0,1,2,1,3,1))
+    yo=H((R+2.4)*sin(a),CZ+(R+2.4)*cos(a)) m=ceil((y-5.2-yo)/2.7) for j=0..m-1 { [ move(0,-5.6-2.7*j,.08*j) RampartCourse() ] } ] } } }
+rule Bastion(k=0) { bake("Bastion"+k) { r=3.1                        # round corner bastion; platform at y=0
+  lathe(n=72,mat="c2_ramp") { p(r*1.35,-14) p(r*1.18,-6) p(r*1.05,-1.6) p(.01,-1.6) } move(0,-1.6,0) lathe(n=80,rib=20,amp=.05,scallop=1,mat="shell_cream",smooth=4) { p(r*1.05,-.6) p(r*1.08,0) p(r*1.28,.9) p(r*1.34,1.4) } move(0,1.4,0) cyl(r=r*1.36,h=.2,n=48,mat="c2_rib") move(0,.2,0) ring(n=10,r=r*1.28) { c2_rail(w=sx,h=.95) }
+  [ move(0,-6.4,0) ring(n=6,r=r*1.12) { c2_win(w=.8,h=2.2,style="pointed",mat_glass="c2_glass") } ]
+  if k==0 { ring(n=8,r=r*.72) { c2_col(h=3.4,r=.17) } [ move(0,.3,0) c2_maiden(h=2.4,pose=1) ] move(0,3.4,0) cyl(r=r*.86,h=.35,n=48,mat="c2_rib") move(0,.35,0) dome(r=r*.86,h=r*1.0,style="scallop",n=14,mat="c2_roof_peach") move(0,r*.98,0) finial(h=1.5,style="shell") }
+  else { Drum(r*.75,4.4,8,0) move(0,4.4,0) TurretRoof(r*.76,sel(k,0,1,0,3)) } } }
+rule Flight(w=7, dy=4.5, run=7.9, nn=26, mid=0) { bake("Flight"+w+"_"+round(dy*100)+"_"+round(run*100)) {  # one straight flight, climbs toward -z, solid, with shell-capped cheeks
+  steps(w=w,n=nn,rise=dy/nn,run=run/nn) if mid { [ steps(w=1.1,n=nn,rise=dy/nn+.004,run=run/nn,mat="marble_rose",mat_tread="pearl_pink") ] }
+  for q=-1..1 step 2 { [ move(q*(w/2+.35),0,0) extrudeSide(dy,run) ] } } }
+rule extrudeSide_ { }
+rule GreatStair { zz=CZ+31.9 }

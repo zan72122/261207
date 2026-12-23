@@ -1,0 +1,97 @@
+# ---------- R1_east/A: the clipped maze, the pergola, the seahorse stables ----------
+rule Pergola {                                                    # follows path R: low twisted columns, bowed beams, a roof of leaf coral and hanging racemes
+  if phase==2 { zone("R1_east/A") tag("mid","weed pergola")
+    along R(step=1.75,start=.5,end=.4) { for q=-1..1 step 2 { [ move(q*1.45,0,0) ground(-.12) PergPost() ] }
+      ground() [ sweep(r=.055,mat="wood") { p(-1.75,2.28,0) p(-1.45,2.42,0) p(0,2.86,0) p(1.45,2.42,0) p(1.75,2.28,0) } ]
+      if mod(i,2)==0 { [ move(0,2.25,0) lantern(h=.42,style=0,hue=70,power=2.2) tag("small","pergola lantern") ] [ move(0,2.62,0) cyl(r=.012,h=.22,mat="gold_old") ] } }
+    for q=-1..1 step 1 { sweep R(profile="round",r=.045,xoff=q*1.25,yoff=2.48+.38*(1-abs(q)),mat="wood") } }
+  if phase==3 { zone("R1_east/A")
+    along R(step=.42,start=.4,end=.3) { ground() for q=-2..2 { [ xx=q*.62+rnd(-.22,.22) yy=2.86-.2*xx*xx [ move(xx,yy-.02,rnd(-.2,.2)) if chance(.85) { scale(rnd(.7,1.15)) roty(rnd(0,360)) e1_wisteria(var=irnd(0,2),mat=sel(floor(s/3.2),"e1_wist_lilac","e1_wist_blue","e1_wist_pearl")) } ]
+          [ move(xx+rnd(-.2,.2),yy-.03,rnd(-.2,.2)) scale(rnd(.55,.95),rnd(.22,.36),rnd(.55,.95)) roty(rnd(0,360)) tintrnd(.04,.01,8) lettuce(r=.5,var=irnd(0,2),mat=pick("e1_hedge_aqua","e1_hedge_lilac")) ] ] } }
+    along R(step=.55) { [ move(rnd(-1.2,1.2),0,0) ground(.02,1) PetalFall() ] } tag("trace","fallen petals") } }
+rule PergPost { bake("PergPost") { column(h=2.42,r=.105,style=1,cap=1,mat="pearl_lilac") } }
+rule PetalFall { for q=0..4 { [ move(rnd(-.4,.4),0,rnd(-.4,.4)) rotx(rnd(-20,20)) roty(rnd(0,360)) scale(1,.3,1) scallop(w=.05,mat=pick("shell_violet","pearl_lilac")) ] } }
+
+rule Hedge(ty=0) {                                                # one 2 m side of a cell, along x. Colour and cut say how near the court is
+  tintrnd(.03,.012,7) if ty==0 { e1_hedge(kind=0,h=1.25,l=2.08,top=2,var=irnd(0,2),mat="e1_hedge_aqua") } else if ty==1 { e1_hedge(kind=1,h=1.12,l=2.08,var=irnd(0,2),mat="e1_hedge_lilac") } else if ty==2 { e1_hedge(kind=1,h=1.05,l=2.08,top=1,var=irnd(0,1),mat="e1_hedge_blue") } else { e1_hedge(kind=0,h=1.0,l=2.08,var=irnd(0,1),mat="e1_hedge_rose") } }
+rule HedgeType(i=0, j=0) { d=max(abs(i*2+MX-CX),abs(j*2+MZ-CZ))  Hedge(d<4.2 ? 3 : (d<8.2 ? 1 : (mod(i+j,5)==0 ? 0 : 2))) }
+rule Maze {
+  if phase==1 { at(MX+10,MY,MZ+12) terrain_rect(21.4,25.4,2.6,.85) }
+  if phase==2 { zone("R1_east/A") MazeWalls() [ at(CX,MY,CZ) Armillary() tag("hero","armillary carried by seahorses") ]
+    [ at(22.5,MY,MZ+24) MazeGate() tag("mid","maze gate") ] [ at(22.5,MY,MZ) roty(180) MazeGate() ] [ at(MX,MY,-26) roty(-90) MazeGate() tag("mid","maze gate") ] [ at(MX+20,MY,-22) roty(90) MazeGate() ]
+    Rim() }
+  if phase==3 { zone("R1_east/A") MazeLife() } }
+rule MazeWalls { at(MX,MY,MZ)                                      # binary-tree maze: every cell opens either north or west, so each point reaches the court
+  for j=0..11 { for i=0..9 { a=hash(i*7.13+j*31.7+3.1) nn=(j>0 && (i==0 || a<.5)) ww=(i>0 && !nn) c=(i>=2 && i<=4 && j>=2 && j<=4) cn=(i>=2 && i<=4 && j>=3 && j<=4) cw=(i>=3 && i<=4 && j>=2 && j<=4)
+      if hash(i*3.7+j*11.9)<.07 { nn=1 ww=(i>0) }                   # a few extra gaps, so that there are loops
+      gN=(j==0 && i==4) gW=(i==0 && j==6)
+      if !nn && !cn && !gN { [ move(i*2+1,0,j*2) HedgeType(i,j) ] }
+      if !ww && !cw && !gW { [ move(i*2,0,j*2+1) roty(90) HedgeType(i,j) ] }
+      [ move(i*2,0,j*2) h=hash(i*5.3+j*17.1+.7) if !c || (i==2 || j==2) { if h<.13 { NodeTopiary(floor(h*77)) tag("mid","clipped spiral") } else if h<.24 { NodePost(0) tag("small","gate pearl") } else if h<.31 { NodePost(1) tag("small","urn") } } ] } }
+  for i=0..9 { if i!=4 { [ move(i*2+1,0,24) HedgeType(i,12) ] } } for j=0..11 { if j!=8 { [ move(20,0,j*2+1) roty(90) HedgeType(10,j) ] } }
+  for q=0..3 { [ move(20*mod(q,2),0,24*floor(q/2)) NodeTopiary(q) ] } }
+rule NodeTopiary(k=0) { bake("NodeTopiary"+mod(k,6)) { m=mod(k,6) box(w=.86,h=.9,d=.86,b=.04,mat="limestone") move(0,.9,0) box(w=.98,h=.10,d=.98,b=.02,mat="marble_white") move(0,.08,0) urn(h=.62,mat="pearl_lilac") move(0,.5,0)
+    e1_topiary(form=sel(m,0,1,2,0,3,4),kind=sel(m,1,0,1,1,0,1),h=sel(m,3.0,2.7,2.9,3.4,2.2,2.3),r=.72,var=m,mat=sel(m,"e1_hedge_aqua","e1_hedge_lilac","e1_hedge_blue","e1_hedge_lilac","e1_hedge_rose","e1_hedge_rose")) } }
+rule NodePost(k=0) { bake("NodePost"+k) { box(w=.76,h=1.3,d=.76,b=.04,mat="limestone") for q=0..3 { [ roty(q*90) move(0,.72,.38) rosette(r=.22) ] } move(0,1.3,0) box(w=.92,h=.12,d=.92,b=.02,mat="marble_white") move(0,.12,0) if k==0 { [ torus(r=.2,r2=.05) ] move(0,.27,0) ball(r=.30,mat="pearl_white") } else { urn(h=.75,mat="pearl_aqua") move(0,.7,0) softtree(h=.9,mat="e1_wist_pearl") } } }
+rule MazeGate { bake("MazeGate") { for q=-1..1 step 2 { [ move(q*1.12,0,0) box(w=.62,h=.8,d=.7,b=.04,mat="limestone") move(0,.8,0) column(h=2.0,r=.17,style=1,cap=0,mat="marble_white") ] } move(0,2.78,0)
+    box(w=3.1,h=.24,d=.62,mat="limestone") move(0,.22,0) archband(ow=1.9,oh=1.1,t=.24,d=.42,style="ogee",mat="pearl_lilac") [ move(0,.1,0) scallop(w=1.55,mat="shell_aqua") move(0,.35,.22) ball(r=.17,mat="pearl_white") ] [ move(0,1.25,0) finial(h=.7,style="star") ] for q=-1..1 step 2 { [ move(q*1.35,.02,0) turritella(r=.17,h=.9,mat="shell_violet") ] } } }
+rule Rim { # low balustrade on the plaza side and the north side of the raised garden, where the queue of guests looks at the maze
+  for q=0..5 { if q!=3 { [ at(MX-1.15,MY-.02,MZ+2+q*4) roty(90) Rail(3.9,.62) tag("small","balustrade") ] } } }
+rule Armillary { zone("R1_east/A")                                 # three seahorses carry the celestial rings; the court floor is the dial
+  bake("Armillary") {
+    lathe(n=72,rib=12,amp=.02,scallop=1,mat="limestone") { p(2.75,-.1) p(2.75,.16) p(2.45,.17) p(2.45,.36) p(2.1,.37) p(2.1,.55) p(.01,.55) } [ move(0,.55,0) torus(r=2.02,r2=.045) lathe(n=48,mat="marble_aqua") { p(1.95,0) p(1.95,.03) p(.01,.03) } ]
+    ring(n=3,r=1.30,a0=20,a1=380) { move(0,.55,0) [ cyl(r=.42,h=.32,mat="pearl_aqua") ] move(0,.26,0) seahorse(h=2.35,mat=sel(i,"pearl_gold","pearl_lilac","pearl_aqua")) }
+    [ move(0,.5,0) lathe(n=40,rib=8,amp=.08,scallop=1,smooth=5,mat="pearl_white") { p(.55,0) p(.28,.5) p(.2,1.2) p(.42,1.9) p(.75,2.25) p(.5,2.3) } ]
+    move(0,4.45,0) rotz(-24) [ ball(r=.72,n=60,mat="pearl_white") ] cc=1.92
+    [ rotx(90) torus(r=cc,r2=.075,n=96) ] [ roty(60) rotx(90) torus(r=cc*.97,r2=.045,n=96,mat="pearl_gold") ] [ roty(120) rotx(90) torus(r=cc*.97,r2=.045,n=96,mat="pearl_gold") ]
+    [ torus(r=cc*1.02,r2=.07,n=96) ring(n=24,r=cc*1.02) { box(w=.035,h=.16,d=.05,mat="gold_old") } ] [ rotx(23.5) lathe(n=96,mat="e1_flag2") { p(cc*1.10,-.15) p(cc*1.14,-.15) p(cc*1.14,.15) p(cc*1.10,.15) p(cc*1.10,-.15) } ring(n=12,r=cc*1.14) { starfish(r=.11,var=mod(i,3),mat="gold") } ]
+    [ move(0,cc*.62,0) torus(r=cc*.80,r2=.035,n=80) ] [ move(0,-cc*.62,0) torus(r=cc*.80,r2=.035,n=80) ]
+    [ move(0,-cc*1.28,0) cyl(r=.04,h=cc*2.56,mat="gold") move(0,cc*2.5,0) finial(h=.75,style="star") ] }
+  ring(n=12,r=2.72) { move(0,.02,.0) if mod(i,3)==0 { DialLamp() tag("small","hour lamp") } else { rotx(-20) scallop(w=.42,mat=pick("shell_violet","shell_aqua")) } } }
+rule DialLamp { bake("DialLamp") { cyl(r=.2,h=.30,r2=.15,mat="limestone") move(0,.28,0) lantern(h=.5,style=1,hue=72,power=3) } }
+rule MazeLife { at(MX,MY,MZ)                                       # what is found in the cells
+  for j=0..11 { for i=0..9 { h=hash(i*9.1+j*4.3+1.9) c=(i>=2 && i<=4 && j>=2 && j<=4) if !c { [ move(i*2+1,0,j*2+1) ground(0) [ size(1.3,1,1.3) for q=0..5 { [ move(rnd(-.65,.65),.0,rnd(-.65,.65)) ground(.0,1) tintrnd(.05,.02,15) choose { 4: pebble(r=.04,var=irnd(0,5),s=rnd(.6,1.6)) 1: Shellbit(.6) 1: Clipping() } ] } ]
+        [ roty(90*floor(rnd(0,4))) e1_rake(r=.35+.1*irnd(0,2),n=4,gap=.12) ]
+        if h<.09 { roty(floor(h*400)*90) move(0,0,-.35) GardenBench() tag("small","bench") } else if h<.17 { ShellBath() tag("small","shell bath") } else if h<.24 { move(.55,0,.55) AnemonePot(irnd(0,3)) tag("small","anemone pot") move(-1.1,0,0) AnemonePot(irnd(0,3)) } else if h<.31 { move(.6,0,-.6) DialLamp() tag("small","path lamp") } else if h<.35 { roty(rnd(0,360)) Barrow() tag("small","clipping barrow") } else if h<.39 { roty(rnd(0,360)) Statue(irnd(0,1)) tag("small","small statue") } ] } } }
+  # story: a baby turtle found its way in by laying pearls, and has fallen asleep in a dead end with the last one beside it
+  for q=0..1 { path T { p(9,.03,24.6) p(9.05,.03,23) p(8.9,.03,21) p(9.3,.03,19.4) p(11,.03,19) p(12.9,.03,19.1) p(13.1,.03,17) } along T(step=.20) { move(rnd(-.03,.03),0,0) if chance(.93) { ball(r=.030,n=14,mat="pearl_white") } } }
+  tag("trace","pearl trail") [ move(13.15,.06,16.6) roty(160) turtle(l=.55) tag("story","baby turtle at the end of its pearl trail") move(.35,.02,.15) ball(r=.05,mat="pearl_pink") ]
+  # story: the gardener stopped half-way through a hedge
+  [ at(24.5,MY,-39.9) ground() roty(8) HalfClipped() tag("story","gardener left the hedge half clipped") tag("trace","heap of clippings") ]
+  at(CX,MY,CZ) [ e1_rake(r=3.15,n=9,gap=.15) tag("trace","raked sand") ] }
+rule Clipping { rotx(rnd(-40,40)) lettuce(r=.08,var=irnd(0,2),mat=pick("e1_hedge_lilac","e1_hedge_blue")) }
+rule GardenBench { bake("GardenBench") { for q=-1..1 step 2 { [ move(q*.55,0,0) turritella(r=.13,h=.42,turns=4,mat="shell_violet") ] } move(0,.36,0) box(w=1.5,h=.09,d=.46,b=.03,mat="marble_white") [ move(0,.06,-.2) scallop(w=1.25,mat="shell_aqua",cup=.12) ] } }
+rule ShellBath { bake("ShellBath") { column(h=.72,r=.09,style=1,cap=1,mat="pearl_white") move(0,.80,0) [ rotx(-90) move(0,-.33,-.12) scallop(w=.75,mat="nacre") ] for q=0..5 { [ move(rnd(-.17,.17),.03,rnd(-.17,.17)) ball(r=rnd(.03,.05),n=16,mat=pick("pearl_white","pearl_pink","pearl_aqua")) ] } } }
+rule AnemonePot(k=0) { bake("AnemonePot"+k) { urn(h=.5,mat=sel(k,"pearl_aqua","pearl_lilac","shell_cream","pearl_white")) move(0,.40,0) anemone(r=.26,h=.42,var=mod(k,2),mat=sel(k,"e1_anem_lilac","e1_anem_aqua","e1_anem_rose","e1_anem_cream")) } }
+rule Barrow { bake("Barrow") { [ move(0,.22,0) rotx(-78) clam(w=.01,pearl=0) ] [ move(0,.28,0) rotx(-90) move(0,-.45,-.2) scallop(w=1.0,cup=.5,mat="shell_brown") ] for q=0..12 { [ move(rnd(-.26,.26),rnd(.28,.42),rnd(-.25,.25)) rotx(rnd(-50,50)) lettuce(r=.14,var=irnd(0,2),mat=pick("e1_hedge_lilac","e1_hedge_blue","e1_hedge_aqua")) ] } [ move(0,.2,.62) rotz(90) torus(r=.19,r2=.03) for q=0..2 { [ roty(q*60) rotz(90) move(0,-.19,0) cyl(r=.012,h=.38,mat="wood") ] } ] for q=-1..1 step 2 { sweep(r=.022,mat="wood") { p(q*.12,.2,.6) p(q*.30,.27,0) p(q*.32,.42,-.95) } [ move(q*.28,0,-.35) cyl(r=.025,h=.28,mat="wood") ] } } }
+rule Statue(k=0) { bake("Statue"+k) { cyl(r=.34,h=.62,r2=.28,n=8,mat="limestone") move(0,.62,0) if k==0 { seahorse(h=1.05,mat="pearl_lilac") } else { [ move(0,.1,0) roty(40) scale(1) nautilus(r=.36,mat="pearl_aqua") ] } } }
+rule HalfClipped { [ e1_topiary(form=3,kind=1,h=1.9,r=.7,mat="e1_hedge_rose") ] [ move(1.6,0,0) for q=0..6 { [ move(rnd(-.35,.35),.25+.16*q,rnd(-.3,.3)) lettuce(r=.45,var=mod(q,3),mat="e1_hedge_rose") ] } ]
+  [ move(.95,0,.7) rotx(-14) for q=-1..1 step 2 { [ move(q*.2,0,0) cyl(r=.028,h=2.1,mat="wood") ] } for q=1..6 { [ move(0,q*.31,0) rotz(90) move(0,-.2,0) cyl(r=.02,h=.4,mat="wood") ] } ]
+  [ move(.2,.0,.95) for q=0..24 { [ rr=rnd(0,.7) aa=rnd(0,360) move(rr*sin(aa),.12*(1-rr)+.02,rr*cos(aa)) rotx(rnd(-60,60)) lettuce(r=.12,var=irnd(0,2),mat="e1_hedge_rose") ] } ] [ move(2.3,.0,.9) roty(50) Barrow() ] [ move(1.0,.62,.78) rotx(70) for q=-1..1 step 2 { sweep(r=.016,mat="gold") { p(0,0,0) p(q*.05,.16,0) p(q*.03,.3,0) } } ] }
+
+# ---------- stables ----------
+rule Stable {
+  if phase==1 { at(30,.55,-5) terrain_rect(14,9,2.5,.5) at(44.5,1.7,-1.5) terrain_rect(12,14,3.5,.45) }
+  if phase==2 { zone("R1_east/A") [ at(30,.55,-6.2) StableHouse() tag("mid","seahorse stables") ] Paddock()
+    for q=0..4 { [ at(24.4+q*2.6,.55,-2.2+rnd(-.4,.4)) roty(rnd(-25,25)) choose { 2: Bale(irnd(0,1)) 1: Trough() 1: NodePost(1) } tag("small","yard things") ] } }
+  if phase==3 { zone("R1_east/A") [ at(30,.55,-1.2) size(12,1,3) scatter(n=60,min=.25) { ground(.02,1) choose { 3: Wisp() 1: pebble(r=.06,var=irnd(0,5)) } } tag("trace","spilled grass") ]
+    for q=0..7 { [ at(42.5+4.6*sin(q*47),0,-1.5+5.0*cos(q*47)) ground() roty(rnd(0,360)) seahorse(h=rnd(1.0,1.6),mat=pick("pearl_gold","fish_gold","pearl_lilac","coral_bone")) if chance(.5) { scale(1.3) e1_saddle(h=1) } tag("small","grazing seahorse") ] }
+    # hoof-less tails draw loops in the sand
+    for q=0..5 { [ at(44+rnd(-3.5,3.5),0,-1.5+rnd(-4,4)) ground(.0,1) e1_rake(r=.8,n=2,gap=.16,a0=0,a1=250) tag("trace","tail loops in the sand") ] } } }
+rule Wisp { rotz(80) seagrass(h=.3,n=12,var=irnd(0,2),mat=pick("e1_grass_lilac","seagrass")) }
+rule Bale(k=0) { bake("Bale"+k) { for q=0..1+k { [ move((q-.5)*.75*(q<2),.32+.58*(q>1),0) rotx(90) move(0,-.4,0) lathe(n=40,rib=20,amp=.04,mat="e1_kelp_teal") { p(.01,0) p(.30,.0) p(.34,.05) p(.34,.75) p(.30,.8) p(.01,.8) } for z=0..1 { [ move(0,.2+.4*z,0) torus(r=.345,r2=.018,mat="rope") ] } ] } } }
+rule Trough { bake("Trough") { scale(1,.8,1) move(0,.5,0) sweep(profile="gutter",w=.7,h=.42,mat="limestone_aqua") { p(-.9,0,0) p(.9,0,0) } for q=-1..1 step 2 { [ move(q*.7,-.52,0) box(w=.2,h=.55,d=.6,mat="limestone") ] } for q=0..8 { [ move(-.8+q*.2,.2,0) scale(.8) seagrass(h=.34,var=mod(q,3),mat="seagrass") ] } } }
+rule StableHouse { bake("StableHouse") { size(12.6,3.1,4.6)          # five open stalls under a rolling scale roof with a shell cupola
+    [ move(0,0,-2.15) box(w=12.6,h=3.1,d=.3,mat="limestone_lilac") ] for q=-1..1 step 2 { [ move(q*6.15,0,0) box(w=.3,h=3.1,d=4.6,mat="limestone_lilac") move(q*.17,1.2,0) roty(90*q) window(w=1.1,h=1.3,style="trefoil",mat_glass="glass_warm") ] } box(w=12.6,h=.12,d=4.6,mat="e1_flag")
+    repeat x (n=5) { [ move(0,0,2.1) archwall(w=sx,h=3.1,ow=1.75,oh=2.5,d=.3,style="ogee",mat="limestone_lilac") archband(ow=1.75,oh=2.5,t=.14,d=.46,style="ogee") [ move(0,2.62,.17) nautilus(r=.17,mat="shell_violet") ] move(sx/2,0,.18) column(h=2.7,r=.11,style=1,cap=0) ]
+      [ move(sx/2,.1,0) box(w=.12,h=1.5,d=4,mat="wood") ] [ move(0,.1,2.12) roty(sel(i,0,-55,0,0,-70)) for q=0..1 { [ move(0,.12+q*.62,0) box(w=1.6,h=.14,d=.06,mat="wood") ] } for q=-2..2 { [ move(q*.36,.08,.0) box(w=.13,h=.95+.1*cos(q*45),d=.05,b=.03,mat="wood") ] } ]
+      if i!=1 { [ move(rnd(-.2,.2),.45,1.0) roty(rnd(-20,20)) seahorse(h=1.9,mat=sel(i,"pearl_gold","pearl_gold","fish_gold","pearl_lilac","coral_bone")) ] } [ move(0,2.35,-.6) lantern(h=.4,style=0,hue=70,power=2) ] [ move(.5,.1,-1.3) scale(.8) Bale(0) ] }
+    move(0,3.1,0) sweep(profile="cornice",w=.4,h=.26,mat="limestone") { p(-6.4,0,2.2) p(6.4,0,2.2) } move(0,.2,0)
+    [ rotz(90) scale(1.25,1,2.45) move(0,-6.6,0) lathe(n=48,rib=0,mat="roof_lilac") { p(.01,0) p(1.0,0) p(1.02,.1) p(1.02,13.1) p(1.0,13.2) p(.01,13.2) } ] for q=-2..2 { [ move(q*2.52,.05,0) rotz(90) scale(1.27,1,2.5) torus(r=1.03,r2=.05,mat="pearl_gold") ] }
+    [ move(0,1.15,0) cyl(r=.85,h=.9,n=8,mat="limestone") ring(n=8,r=.80) { move(0,.2,0) window(w=.32,h=.55,sill=0) } move(0,.9,0) dome(r=.98,h=1.2,style="scallop",mat="roof_teal") move(0,1.15,0) seahorse(h=.95,mat="gold") ] for q=-1..1 step 2 { [ move(q*4.4,1.22,0) turritella(r=.3,h=1.3,mat="shell_cream") ] } } }
+rule Paddock { zone("R1_east/A") tag("mid","paddock") path F(closed=1) { p(38.6,0,-7.6) p(43,0,-8.6) p(48.5,0,-8) p(50.2,0,-3) p(49.6,0,3.4) p(45,0,5.6) p(39.8,0,4.8) p(38.3,0,-1) }
+  along F(step=1.5) { ground(-.05) if i!=21 { FencePost() } } for q=0..1 { along F(step=1.5,mid=1) { ground() if i!=20 && i!=21 { roty(rnd(-1,1)) rotz(rnd(-1.5,1.5)) move(0,.45+.42*q,0) FenceRail(mod(i,3)) } } }
+  for q=0..2 { [ at(41.6+q*2.9,0,-4.6+3.2*mod(q,2)) ground() roty(60+q*50) Jump(q) tag("small","jump") ] } [ at(47.6,0,1.6) ground() roty(-60) Trough() tag("small","trough") ] [ at(40.6,0,2.6) ground() Bale(1) tag("small","bales") ] }
+rule FencePost { bake("FencePost") { cyl(r=.075,h=1.1,r2=.06,mat="wood") move(0,1.1,0) ball(r=.09,mat="pearl_aqua") } }
+rule FenceRail(k=0) { bake("FenceRail"+k) { sweep(r=.04,mat="wood") { p(0,0,-.78) p(.02,-.02-.01*k,-.1) p(0,0,.78) } } }
+rule Jump(k=0) { bake("Jump"+k) { for q=-1..1 step 2 { [ move(q*1.0,0,0) cyl(r=.12,h=.9,mat="pearl_lilac") move(0,.9,0) scallop(w=.4,mat="shell_pink") ] } for q=0..k { [ move(-1,.35+.22*q,0) rotz(-90) sweep(r=.04,mat=sel(q,"cloth_rose","cloth_aqua","cloth_gold")) { p(0,0,0) p(0,2,0) } ] } } }

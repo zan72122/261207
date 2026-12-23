@@ -1,0 +1,56 @@
+# R1_center — the axis of the garden: grand stair -> pearl-sand pool -> square of the pearl -> serpentine bridge -> city gate
+# Heights are chosen on the sight line of the main camera (1.9,1.75,7.4) over the stair head (y=0, z=-14.8): it falls 7.9 cm per metre,
+# so the square lies at -1.7 (fully visible from z=-38 on), its rear half climbs like a shell, and the bridge climbs in an S to the gate.
+const YA = -2.05    # sea garden (ground), paving top = YA+.10
+const YB = -1.80    # square of the pearl (ground), paving top = YB+.10
+const YQ = -.42     # near quay
+const YC = -5.4     # bed of the blue channel
+const YF = 2.3      # far quay
+const YG = 8.5      # threshold of the city gate
+const ZB = -48      # centre of the square
+const BA = 5.6      # swing of the bridge
+const BZ0 = -61.6   # bridge: south end
+const BZ1 = -97.4   # bridge: north end
+const BY0 = -.22    # deck height at the south end
+const BH = .6       # camber
+const BW = 4.6      # width of the body
+
+material c1_nacre like pearl_pink { base=oklch(.86,.040,30) base2=oklch(.82,.050,345) film=1.0 filmscale=7 }
+material c1_white like marble_white { base=oklch(.88,.020,68) base2=oklch(.80,.030,40) silt=.18 rough=.30 coat=.5 }
+material c1_rose like marble_rose { base=oklch(.76,.070,18) base2=oklch(.67,.080,8) silt=.12 rough=.30 coat=.5 }
+material c1_aqua like marble_aqua { base=oklch(.70,.075,205) base2=oklch(.60,.080,222) silt=.10 rough=.28 coat=.5 }
+material c1_gold like pearl_gold { base=oklch(.80,.105,82) base2=oklch(.74,.105,66) silt=.08 }
+material c1_mosaic { base=oklch(.80,.040,195) base2=oklch(.70,.065,215) base3=oklch(.86,.030,75) pattern="mosaic" scale=9 rough=.35 coat=.4 silt=.10 bump=.003 bumpscale=20 }
+material c1_river { base=oklch(.60,.085,222) base2=oklch(.70,.080,205) base3=oklch(.52,.090,240) pattern="mosaic" scale=5 rough=.30 coat=.5 bump=.006 bumpscale=8 world=1 }
+material c1_river2 { base=oklch(.76,.065,200) base2=oklch(.82,.045,190) base3=oklch(.68,.080,215) pattern="mosaic" scale=6 rough=.30 coat=.5 bump=.006 bumpscale=8 world=1 }
+material c1_psand like sand { base=oklch(.88,.028,75) base2=oklch(.84,.036,20) scale=3 film=.5 rough=.55 sparkle=.9 bump=.004 bumpscale=60 bumpkind="grain" }
+material c1_rsand like sand { base=oklch(.78,.070,14) base2=oklch(.73,.075,5) scale=3 bump=.005 bumpscale=50 bumpkind="grain" }
+material c1_asand like sand { base=oklch(.74,.060,205) base2=oklch(.69,.066,215) scale=3 bump=.005 bumpscale=50 bumpkind="grain" }
+material c1_roof like roof_teal { scale=3.2 bump=.02 silt=.2 }
+material c1_roof2 like roof_coral { scale=3.2 bump=.02 silt=.2 }
+material c1_tide like limestone_block { base=oklch(.70,.040,130) base2=oklch(.60,.050,160) algae=.6 silt=.3 }
+
+rule Terraces {
+  at(0,YA,-25.6) terrain_rect(w=23.6,d=19.5,blend=2.4)
+  at(0,YB,ZB) terrain_flat(r=12.5,blend=2.6)
+  path CH { p(-40,YC+3.5,-84) p(-28,YC+.6,-83) p(-14,YC,-81.8) p(0,YC,-81) p(14,YC,-81.8) p(28,YC+.6,-83.5) p(42,YC+3.5,-85.5) } terrain_road("CH",w=6.2,blend=5.2,paint=.6)
+  at(0,YQ,-64.2) terrain_rect(w=27,d=5.6,blend=2.2)
+  at(0,YF,-92.4) terrain_rect(w=30,d=4.4,blend=2.0)
+  at(0,YG-.12,-98.6) terrain_rect(w=13,d=3.4,blend=2.0) }
+
+rule Main { GardenA() SquareB() BridgeC() }
+rule Dress { DressA() DressB() DressC() }
+
+# ---- shared small vocabulary ----
+rule RingBand(r0,r1,y,m) { lathe(n=144,mat=m) { p(r1,0) p(r1-.01,y) p(r0+.01,y) p(r0,0) } }
+rule Pedestal(h=.9,r=.42) { bake("ped"+h+"_"+r) { box(w=r*2.4,h=.10,d=r*2.4,b=.02,mat="limestone") move(0,.10,0) lathe(n=48,rib=12,amp=.03,scallop=1,mat="c1_white") { p(r*1.05,0) p(r*1.0,h*.10) p(r*.80,h*.20) p(r*.76,h*.70) p(r*.92,h*.82) p(r*1.08,h*.88) p(.01,h*.88) } [ move(0,h*.76,0) torus(r=r*.84,r2=.022,mat="gold") ] [ ring(n=4,r=r*.77) { move(0,h*.32,-.02) rosette(r=r*.30) } ] } }
+rule Statue(k=0) { bake("statue"+mod(k,6)) { m=mod(k,6) Pedestal(1.0,.44) move(0,.98,0)
+    if m==0 { c1_dolphin(h=1.35) } else if m==1 { move(0,.05,0) seahorse(h=1.35,mat="pearl_white") move(0,0,.05) ball(r=.16,mat="pearl_pink") }
+    else if m==2 { roty(90) nautilus(r=.52,mat="pearl_pink") move(0,1.02,0) ball(r=.12,mat="gold") } else if m==3 { [ c1_fan(r=.95,ribs=9,open=74) ] move(0,.36,.24) ball(r=.25,mat="pearl_white") }
+    else if m==4 { turritella(r=.34,h=1.35,turns=6,mat="shell_cream") for q=0..2 { [ roty(q*120) move(0,.05,.42) rotx(-25) scallop(w=.30,mat="shell_aqua") ] } }
+    else { rotx(-38) move(0,.35,.10) turtle(l=.95,mat_shell="pearl_gold",mat_body="pearl_aqua") } } }
+rule ShellLamp(h=2.6,hue=70,pw=6) { bake("slamp"+h+"_"+hue) { cyl(r=.22,h=.14,r2=.17,mat="limestone") [ move(0,.14,0) column(h=h-.55,r=.055,style=1,cap=1,mat_shaft="pearl_gold") ] move(0,h-.42,0) for q=0..2 { [ roty(q*120) move(0,-.04,.06) rotx(20) scallop(w=.30,cup=.4,mat="shell_cream") ] } lantern(h=.44,style=1,hue=hue,power=pw) } }
+rule Flag(k=0,h=3.6) { bake("flag"+k+"_"+h) { cyl(r=.17,h=.22,r2=.12,mat="limestone") cyl(r=.045,r2=.03,h=h,n=12,mat="c1_white") [ move(0,h,0) finial(h=.5,style="shell") ] move(0,h-.12,0) [ move(.42,0,0) banner(w=.72,h=1.9,wave=.10,mat=sel(k,"cloth_aqua","cloth_gold","cloth_rose")) ] [ move(.42,-.95,.05) scallop(w=.30,mat="gold") ] } }
+rule Tuft(k,s0=.3) { scale(s0*rnd(.85,1.15)) tintrnd(.03,.01,6) if k==0 { lettuce(r=.5,var=irnd(0,2),mat="coral_pink") } else if k==1 { brain(r=.5,var=irnd(0,2),mat="coral_teal") } else if k==2 { lettuce(r=.5,var=irnd(0,2),mat="coral_yellow") } else if k==3 { anemone(r=.42,h=.55,var=irnd(0,2),mat="anemone_pink") } else if k==4 { brain(r=.5,var=irnd(0,2),mat="coral_green") } else { softtree(h=1.0,var=irnd(0,2),mat=pick("coral_magenta","coral_orange")) } }
+rule Basket(k=0) { bake("basket"+k) { lathe(n=44,rib=22,amp=.05,mat="rope",smooth=3) { p(.20,0) p(.27,.10) p(.30,.22) p(.27,.25) p(.24,.18) p(.01,.14) } sweep(profile="cord",r=.018,mat="rope") { for a=0..180 step 20 { p(.27*cos(a),.22+.24*sin(a),0) } }
+    if k<2 { for q=0..20 { a=q*137.5 e=.045*sqrt(q) [ move(e*sin(a),.20+.05*(1-q/21),e*cos(a)) ball(r=.036+.012*mod(q,3),mat=sel(q,"pearl_white","pearl_pink","pearl_aqua")) ] } } else { for q=0..5 { [ roty(q*60) move(0,.18,.10) rotx(25) scale(.30) lettuce(r=.5,var=mod(q,3),mat=sel(q,"coral_pink","coral_yellow")) ] } } } }

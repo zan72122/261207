@@ -1,7 +1,0 @@
-rule Main { at(0,40,0)
- [ move(-9,0,0) e1_hedge(kind=0,mat="e1_hedge_aqua") move(0,0,-1.6) e1_hedge(kind=1,top=1,mat="e1_hedge_lilac") move(0,0,-1.6) e1_hedge(kind=1,top=2,mat="e1_hedge_blue") ]
- [ move(-6.5,0,0) e1_topiary(form=0,mat="e1_hedge_aqua") move(1.7,0,0) e1_topiary(form=1,kind=0,mat="e1_hedge_lilac") move(1.6,0,0) e1_topiary(form=2,mat="e1_hedge_blue") move(1.6,0,0) e1_topiary(form=3,kind=0,mat="e1_hedge_rose") move(1.6,0,0) e1_topiary(form=4,mat="e1_hedge_rose") ]
- [ move(-6,4.4,0) e1_wisteria(mat="e1_wist_lilac") move(.5,0,0) e1_wisteria(var=1,mat="e1_wist_blue") move(.5,0,0) e1_wisteria(var=2,mat="e1_wist_pearl") ]
- [ move(3,0,-6) e1_bandshell(r=4,mat="e1_shell_in",mat_outer="e1_shell_out") ] [ move(9.5,0,-4) roty(-20) e1_nautilus(r=3.4) ]
- [ move(4,0,2) seahorse(h=1.6) scale(1.6) e1_saddle(h=1) ] [ move(-1,.02,3.5) e1_rake(r=.6,n=6) ]
- [ box(w=40,h=.02,d=30,mat="sand") move(0,0,2) anemone(r=.5,h=.6,mat="e1_anem_lilac") move(1.2,0,0) anemone(r=.5,h=.6,mat="e1_anem_aqua") move(1.2,0,0) anemone(r=.5,h=.6,mat="e1_anem_cream") ] }

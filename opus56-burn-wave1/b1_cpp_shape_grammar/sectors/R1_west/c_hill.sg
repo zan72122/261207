@@ -1,0 +1,42 @@
+# zone C — the old theatre on the west hill, half given back to the coral; the moon tholos on the crest; the giants
+rule ZoneC { zone("R1_west/C") Theatre() Tholos() Giants() }
+rule Theatre { [ at(TX,TY,TZ)
+    # orchestra: worn mosaic, altar shell, stage lamp
+    cyl(r=5.2,h=.07,n=96,mat="w1_oldmosaic") torus(r=5.15,r2=.09,mat="ruin") [ move(0,.075,0) for q=0..15 { [ roty(q*22.5) move(0,0,2.9) rotx(-90) scale(1,1,.16) scallop(w=1.75,mat=sel(q,"shell_pink","shell_cream")) ] } ]
+    # rows of seats: broken arcs, never two alike
+    for i=0..9 { r=5.9+.8*i for s=0..13 { a=172-i*.6+(196+1.2*i)*s/14 da=(196+1.2*i)/14
+        if mod(s,14)!=0 && mod(s,7)==0 { } 
+        if chance(sel(s,.55,.75,.95,1,1,1,1,1,1,.95,.85,.6,.45,.3)) { [ move(0,rnd(-.05,.02),0) roty(rnd(-.5,.5)) tint(rnd(-.04,.03),0,0)
+          sweep(profile="square",w=.72,h=.46,yoff=-.0,mat=pick("ruin","ruin","w1_oldpink"),step=.5) { arcpt(r,a+.5+9/r,a+da-.5,.5*i+.02,5) } 
+          sweep(profile="cornice",w=.16,h=.10,xoff=.0,mat="limestone") { arcpt(r-.36,a+.5+9/r,a+da-.5,.5*i+.40,5) } ] } 
+        else { if chance(.8) { [ aa=a+da*.5 move((r+.1)*sin(aa),.5*i+.1,(r+.1)*cos(aa)) roty(rnd(0,360)) rotz(rnd(-14,14)) box(w=.9,h=.42,d=.6,b=.06,mat="ruin") tag("trace","崩れた客席の石") ] } } } }
+    # two stairways climbing through the rows
+    for w=0..2 { aa=sel(w,222,270,318) for i=0..19 { r=5.55+.4*i [ move(r*sin(aa),.25*i-.02,r*cos(aa)) roty(aa) box(w=1.05,h=.30,d=.46,b=.03,mat="limestone_dark") ] } }
+    tag("hero","珊瑚に抱かれた円形劇場")
+    # colonnade on the rim: whole, snapped and fallen
+    ring(n=17,r=14.7,a0=176,a1=364) { [ move(0,4.95,0) k=sel(i,2,0,1,0,0,3,0,0,1,0,0,2,0,1,3,0,2)
+        if k==0 { [ column(h=4.0,r=.30,style=0,cap=2,mat="limestone",mat_cap="ruin",mat_trim="gold_old") tint(-.05,0,0) ] tag("small","劇場の列柱") } else if k==3 { box(w=1.1,h=.35,d=1.1,mat="ruin") move(rnd(-.4,.4),.05,1.3) roty(rnd(0,180)) w1_drum(r=.34,h=1.1,var=i) } else { w1_brokencol(h=sel(k,1,1.4,2.5),r=.33,var=mod(i,4)) tag("trace","折れた柱") } ] }
+    for i=0..15 { k0=sel(i,2,0,1,0,0,3,0,0,1,0,0,2,0,1,3,0,2) k1=sel(i+1,2,0,1,0,0,3,0,0,1,0,0,2,0,1,3,0,2) if k0==0 && k1==0 { [ sweep(profile="deck",w=.62,h=.42,mat="ruin") { arcpt(14.7,175.0+11.75*i,177.0+11.75*(i+1),8.95,6) } sweep(profile="cornice",w=.8,h=.24,mat="limestone") { arcpt(14.7,175.0+11.75*i,177.0+11.75*(i+1),9.37,6) } ] } }
+    # retaining ends
+    for q=0..1 { a=sel(q,165.5,374.5) for i=0..5 { r=6.6+1.55*i [ move(r*sin(a),-.9,r*cos(a)) roty(a+90) box(w=.8,h=.9+.92*i+rnd(0,.25),d=1.6,b=.05,mat="ruin") ] } [ move(5.6*sin(a),0,5.6*cos(a)) box(w=1.0,h=.9,d=1.0,mat="limestone_dark") move(0,.9,0) if q==0 { urn(h=1.0,mat="shell_cream") tag("small","劇場の壺") } else { roty(80) seahorse(h=1.5,mat="gold_old") tag("mid","海馬の古像") } ] }
+    # tonight's little concert
+    [ move(1.2,.08,0) [ roty(-90) scale(1,1,1) clam(w=2.6,open=62,pearl=0) tag("mid","貝の舞台") ] [ move(-.35,.95,0) roty(-90) fish(l=.75,style=3,mat="fish_coral") ] [ move(-1.6,0,1.35) Post(1.7,60,7) ] [ move(-1.6,0,-1.35) Post(1.7,350,6) ] [ move(-1.5,0,-.1) roty(90) MusicStand() ] tag("story","一匹のさかなの独演会：灯りの前で歌う魚、客席に子亀とやどかり") ]
+    for i=0..12 { row=sel(i,0,0,1,1,2,0,3,2,1,4,3,5,2) aa=sel(i,258,276,249,284,266,300,257,292,238,279,303,261,236) r=5.9+.8*row [ move(r*sin(aa),.5*row+.48,r*cos(aa)) roty(aa+180+rnd(-12,12)) Listener(i) tag("small","聴衆") ] }
+    ring(n=5,r=5.0,a0=25,a1=155) { if i!=2 { cyl(r=.13,h=.5,mat="limestone") move(0,.5,0) lantern(h=.4,style=1,hue=60,power=3) tag("small","足もと灯") } } ]
+  # stair of the axis, from the parterre
+  [ at(-49.9,.2,-14) roty(90) Stair(3.4,25,.17,.31) tag("mid","劇場の大階段") for q=-1..1 step 2 { for e=0..2 { [ move(q*3.1,.1+1.75*e,-1.3-2.7*e) box(w=1.7,h=1.9,d=2.4,b=.04,mat="limestone_pink",s=1) move(0,1.9,0) box(w=1.45,h=.05,d=2.15,mat="w1_soil") for u=0..11 { [ move(rnd(-.6,.6),.04,rnd(-.95,.95)) Plant(sel(e,1,6,2),.75,irnd(0,3)) ] } ] } } ] }
+rule MusicStand { bake("musicstand") { cyl(r=.02,h=.95,mat="gold") cyl(r=.16,h=.04,mat="gold") move(0,.95,0) rotx(-60) scallop(w=.6,mat="shell_cream") } }
+rule Listener(k=0) { m=mod(k,4) if m==0 { turtle(l=.6) } else if m==1 { w1_crab(s0=.42,var=mod(k,3)) move(0,.10,-.26) roty(180) conch(h=.62,mat=sel(k,"shell_pink","shell_brown","shell_violet")) } else if m==2 { seahorse(h=.75,mat=pick("coral_yellow","coral_pink")) } else { w1_cushion(w=.55,mat="cloth_rose") move(0,.12,0) turtle(l=.45) } }
+rule Tholos { [ at(-53.6,7.5,-61)
+    for s=0..2 { [ move(0,-1.0+s*.28,0) cyl(r=4.3-s*.42,h=.75,n=72,mat=sel(s,"ruin","limestone_dark")) ] } move(0,.30,0)
+    ring(n=12,r=2.95) { if i<8 { column(h=4.3,r=.26,style=0,cap=0,mat="limestone_pink") } else { w1_brokencol(h=sel(i,1.2,2.8,.8,2.0),r=.27,var=mod(i,4)) tag("trace","折れた柱") } }
+    sweep(profile="deck",w=.62,h=.5,mat="limestone_pink") { arcpt(2.95,-4,214,4.3,20) } sweep(profile="cornice",w=.8,h=.34,mat="marble_white") { arcpt(2.98,-4,214,4.8,20) }
+    ring(n=15,r=3.26,a0=0,a1=210) { move(0,4.38,0) rosette(r=.19,mat="shell_pink") }
+    # what is left of the dome: seven shells of twelve
+    for q=0..6 { a=12+q*30 path RB { for u=0..8 { p(2.9*cos(u*10.5)*sin(a),5.1+3.0*sin(u*10.5),2.9*cos(u*10.5)*cos(a)) } } sweep RB(r=.085,mat="pearl_gold") }
+    for q=0..5 { [ roty(27+q*30) move(0,5.1,2.55) rotx(-32) scallop(w=2.35,cup=.22,mat=sel(q,"roof_rose","pearl_pink")) ] }
+    [ move(0,0,0) cyl(r=.8,h=.5,mat="limestone") move(0,.5,0) clam(w=1.5,open=50,pearl=1.5) tag("mid","月の円堂") ] [ move(0,1.75,0) light(r=.10,power=9,h=350,c=.10) ] ]
+  for q=0..5 { a=q*63+20 [ at(-53.6+(5.2+mod(q,3)*.7)*sin(a),0,-61+(5.2+mod(q,3)*.7)*cos(a)) ground(-.12,.6) roty(rnd(0,360)) w1_drum(r=.27,h=.9+.3*mod(q,3),var=mod(q,3)) tag("trace","転がる柱の石") ] } }
+rule Giant(k=0, h=9) { bake("giant"+k) { w1_giantcoral(h=9,var=k,lv=5,stems=1+mod(k,3),spread=sel(k,.60,.72,.52,.66),flat=sel(k,.72,.5,1.0,.62),mat=sel(k,"coral_pink","w1_rosecoral","coral_bone","coral_orange")) } }
+rule Giants { for i=0..21 { x=sel(i,-58.5,-49,-62,-57,-66,-70,-48.5,-61,-67,-55,-74,-72,-58,-65,-76,-70,-63,-54,-75,-69,-60,-47.5)
+      z=sel(i,-57,-66,-64,-68,-55,-62,-58.5,-49,-46,-49,-52,-41,-41,-37,-36,-31,3.5,7,1,8,10,-70) [ at(x,0,z) ground(-.15) roty(i*137) k=mod(i*3+floor(i/4),4) scale(sel(i,.98,.80,.92,.84,1.05,.85,.62,.9,1,.62,.9,.95,.8,.92,.8,.85,.95,.75,.9,.85,.8,.6)) tint(rnd(-.03,.03),0,rnd(-8,8)) Giant(k) tag("mid","巨大な枝珊瑚") ] } }

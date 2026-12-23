@@ -1,0 +1,107 @@
+# zone A — the curved gallery, its rotunda and pavilion, the scallop parterre inside, the ripple beds outside, the nursery to the south
+rule ZoneA { zone("R1_west/A") Gallery() Rotunda() Pavilion() Parterre() RippleBeds() }
+
+# ---------- the gallery ----------
+rule BayBody(k=0, roof="roof_rose") { bake("bay"+k+roof) {            # one 8 degree bay: two arcades, entablatures, swelling shell vault, hanging lamp
+  for q=-1..1 step 2 { L=2*(CR-q*1.75)*tan(4)
+    [ move(q*1.75,0,0) roty(90*q)
+      archwall(w=L,h=3.15,ow=L*.74,oh=2.86,d=.26,style=sel(k,"round","ogee"),mat="limestone_pink")
+      archband(ow=L*.74,oh=2.86,t=.12,d=.38,style=sel(k,"round","ogee"))
+      [ move(0,3.10,0) Entablature(L+.05,.55) ]
+      for e=-1..1 step 2 { [ move(e*L*.435,2.55,.13) rosette(r=.17,mat="shell_pink") ] } ] }
+  [ move(0,3.62,0) w1_vault(r=CR,w=4.6,h=1.45,ang=8,mat=roof) ]
+  if k==2 { [ move(0,5.2,0) cyl(r=.95,h=.5,mat="limestone") ring(n=8,r=.93) { move(0,.06,0) window(w=.34,h=.40,sill=0,n=0) } move(0,.5,0) dome(r=1.05,h=1.5,style="onion",mat="roof_coral",n=12) move(0,1.48,0) finial(h=.9,style="shell") ] }
+  [ move(0,2.35,0) lantern(h=.55,style=0,hue=62,power=5) move(0,.5,0) cyl(r=.014,h=2.0,mat="gold") ] } }
+rule BayJoint { bake("bayjoint") { for q=-1..1 step 2 { [ move(q*1.75,0,0)
+    [ move(q*.12,-.1,0) column(h=3.3,r=.155,style=1,cap=0) ] move(0,-.5,0) box(w=.62,h=.55,d=.66,mat="limestone") ] } } }
+rule Drape(side=1, col="cloth_rose") { L=2*(CR-side*1.75)*tan(4)       # a curtain gathered to one pier
+  [ move(side*1.62,2.95,L*.22) roty(90) banner(w=.62,h=2.35,wave=.10,mat=col) ] [ move(side*1.62,3.0,-L*.05) roty(90) banner(w=1.7,h=.62,wave=.07,mat=col) ] }
+rule Gallery { [ at(CX,0,CZ)
+    path G { arcpt(CR,74,133,.02,16) arcpt(CR,137,199,.15,18,2.12) }
+    path GO { arcpt(CR+1.9,75.5,133,-.02,16) arcpt(CR+1.9,137,198,.11,18,2.08) } path GI { arcpt(CR-1.9,75.5,133,-.02,16) arcpt(CR-1.9,137,198,.11,18,2.08) }
+    sweep G(profile="deck",w=3.7,h=.55,yoff=-.55,mat="marble_rose",step=.6)
+    sweep G(profile="ribbon",w=1.05,h=.02,yoff=.0,mat="pearl_white",step=.6)
+    sweep GO(profile="base",w=.85,h=1.1,yoff=-1.06,mat="limestone") sweep GI(profile="base",w=.85,h=1.0,yoff=-.96,mat="limestone")
+    along G(step=1.43,y=.03) { rotx(-90) rosette(r=.26,n=8,mat="shell_pink") }
+    for i=0..14 { a=77+8*(i+.5) y=2.1*clamp((a-135)/64,0,1)  [ move(CR*sin(a),y,CR*cos(a)) roty(a+90)
+        BayBody(sel(i,0,1,0,2,1),sel(i,"roof_rose","pearl_pink","roof_coral")) if i==7 { tag("hero","珊瑚貝の回廊") }
+        if mod(i*7,3)!=1 { Drape(1-2*mod(i,2),pick("cloth_rose","w1_silk","cloth_rose")) }
+        if mod(i,3)==1 { [ move(-1.2,.0,.6) Bench() ] }
+        if mod(i,4)==2 { [ move(1.35,.0,-1.25) urn(h=.7,mat="shell_pink") move(0,.62,0) scale(.55) softtree(h=1,var=i,mat="coral_magenta") ] } ] }
+    for i=0..15 { a=77+8*i y=2.1*clamp((a-135)/64,0,1) [ move(CR*sin(a),y,CR*cos(a)) roty(a+90) BayJoint() ] } ] }
+rule Bench { bake("w1bench") { for q=-1..1 step 2 { [ move(0,0,q*.55) box(w=.42,h=.40,d=.14,mat="marble_white") ] } move(0,.40,0) box(w=.52,h=.09,d=1.5,b=.03,mat="marble_rose") } }
+
+rule Kiosk(k=0) { bake("kiosk"+k) {                                    # round open temple with a shell dome, radius 3
+    for s=0..1 { [ move(0,-.75+s*.18,0) cyl(r=3.95-s*.4,h=.6,n=64,mat=sel(s,"limestone","marble_white")) ] }
+    move(0,.02,0) [ cyl(r=2.6,h=.02,n=48,mat="marble_rose") move(0,.02,0) for q=0..11 { [ roty(q*30) move(0,0,1.7) rotx(-90) scale(1,1,.25) scallop(w=1.0,mat=sel(q,"shell_pink","shell_cream")) ] } ]
+    ring(n=10,r=2.85) { column(h=3.4,r=.17,style=sel(k,1,3),cap=0) }
+    path E { arcpt(2.85,0,337.5,3.4,15) } path EE(closed=1) { for q=0..15 { p(2.85*sin(q*22.5),3.4,2.85*cos(q*22.5)) } }
+    sweep EE(profile="deck",w=.5,h=.42,mat="limestone") move(0,.40,0) path EF(closed=1) { for q=0..15 { p(2.92*sin(q*22.5),3.4,2.92*cos(q*22.5)) } } sweep EF(profile="cornice",w=.55,h=.26,mat="marble_white")
+    ring(n=20,r=3.10) { move(0,3.2,0) rosette(r=.16,mat="shell_pink") }
+    ring(n=10,r=3.05) { move(0,3.68,0) scallop(w=.62,mat="shell_cream") }
+    move(0,3.62,0) dome(r=2.95,h=2.35,style="scallop",mat=sel(k,"roof_coral","roof_rose"),n=14) [ move(0,2.32,0) cyl(r=.5,h=.35,mat="limestone") move(0,.35,0) ball(r=.62,mat="pearl_pink") move(0,.55,0) finial(h=1.0,style="shell") ]
+    [ move(0,-1.15,0) lantern(h=.8,style=0,hue=60,power=9) move(0,.74,0) cyl(r=.02,h=1.2,mat="gold") ] } }
+rule Rotunda { [ at(-16.6,.02,-5.6) roty(20) Kiosk(0) tag("mid","西口の円堂") ]
+  [ at(-13.0,-.5,-4.1) box(w=2.6,h=.52,d=3.2,mat="marble_rose") for q=-1..1 step 2 { [ move(-.2,.5,q*1.6) Rail(2.0,.8) ] } ]
+  for q=0..5 { [ at(-19.9+.2*q,0,-3.2+q*.75) ground(.0) Post2(q) ] } }
+rule Post2(q=0) { if mod(q,5)==0 { Post(2.8,60,7) tag("small","貝の灯柱") } }
+rule Pavilion { [ at(-48.4,2.12,-32.5) roty(35) Kiosk(1) tag("mid","庭の東屋")
+    [ bake("teatable") { cyl(r=.10,h=.62,mat="marble_white") cyl(r=.34,h=.06,mat="limestone") move(0,.62,0) cyl(r=.62,h=.06,mat="marble_rose") move(0,.06,0) [ move(.15,0,.1) urn(h=.26,mat="shell_cream") ] for q=0..1 { [ roty(q*150) move(0,0,.36) cyl(r=.055,h=.07,r2=.075,mat="pearl_pink") cyl(r=.10,h=.012,mat="pearl_white") ] } [ move(-.25,.0,-.12) box(w=.22,h=.035,d=.30,b=.01,mat="cloth_aqua") ] [ move(-.05,.05,-.30) ball(r=.05,mat="pearl_gold") ] } ]
+    for q=0..2 { [ roty(q*75) move(0,0,1.35) w1_cushion(w=.62,mat=sel(q,"cloth_rose","cloth_gold","cloth_lilac")) ] }
+    [ move(1.0,.02,1.15) roty(40) turtle(l=.42) tag("story","お茶会の忘れ物：カップ二つと本、待ちくたびれて眠る子亀") ] ] }
+
+# ---------- the scallop parterre inside the gallery ----------
+rule Plant(c=0, h=.5, v=0) {                                          # one bedding plant of species c
+  tintrnd(.03,.015,6) roty(rnd(0,360)) scale(rnd(.85,1.15))
+  if c==0 { lettuce(r=.5,var=v,s=h*.8,mat="coral_pink") } else if c==1 { staghorn(h=1,var=v,s=h*1.1,mat="coral_pink") } else if c==2 { softtree(h=.9,var=mod(v,4),s=h*1.2,mat="coral_magenta") }
+  else if c==3 { brain(r=.5,var=mod(v,3),s=h*.75,mat="coral_bone") } else if c==4 { anemone(r=.3,h=.4,var=mod(v,3),s=h*1.7,mat="anemone_pink") } else if c==5 { lettuce(r=.5,var=v,s=h*.8,mat="coral_magenta") }
+  else if c==6 { staghorn(h=1,var=v,s=h*1.1,mat="coral_orange") } else if c==7 { seagrass(h=.6,var=mod(v,5),s=h*1.7,mat="weed_red") } else if c==8 { staghorn(h=1,var=v,s=h*1.1,mat="coral_bone") }
+  else if c==9 { tubes(h=.7,var=mod(v,4),s=h*1.3,mat="sponge_orange") } else if c==10 { table(r=.55,h=.45,var=mod(v,4),s=h*1.2,mat="coral_pink") } else { fan(h=1.1,var=mod(v,5),s=h*1.3,mat="coral_red") } }
+rule FanBed(a0=0, a1=18, r0=6.6, r1=14.8, m=0) { g=.48                 # a rib of the scallop: kerb, raised soil, growth rings of one species each
+  path K(closed=1) { for q=0..4 { a=a0+asin(g/r0)+(a1-a0-2*asin(g/r0))*q/4 p(r0*sin(a),0,r0*cos(a)) } for q=1..5 { r=r0+(r1-r0)*q/6 a=a1-asin(g/r) p(r*sin(a),0,r*cos(a)) }
+    for q=0..10 { a=a1-asin(g/r1)-(a1-a0-2*asin(g/r1))*q/10 r=r1+1.5*sin(180*q/10) p(r*sin(a),0,r*cos(a)) } for q=1..5 { r=r1-(r1-r0)*q/6 a=a0+asin(g/r) p(r*sin(a),0,r*cos(a)) } }
+  extrude(h=.24,mat="w1_soil",bevel=.01) { for q=0..4 { a=a0+asin(g/r0)+(a1-a0-2*asin(g/r0))*q/4 p(r0*sin(a),r0*cos(a)) }
+    for q=0..10 { a=a1-asin(g/r1)-(a1-a0-2*asin(g/r1))*q/10 r=r1+1.5*sin(180*q/10) p(r*sin(a),r*cos(a)) } }
+  sweep K(profile="cornice",w=.36,h=.36,mat=sel(m,"marble_white","limestone_pink"))
+  for j=0..11 { r=r0+.5+.80*j if r<r1+1.0 { L=(a1-a0)*PI/180*r-2*g-.55 st=.50+.012*r n=max(1,1+floor(L/st)) for q=0..n-1 { am=(a0+a1)/2 a=am+(q-(n-1)/2)*(L/max(1,n-1))*(n>1)/r*180/PI
+      rr=r+(r>r1-.9)*.95*(cos((a-am)*180/(a1-a0))-.35)
+      [ move(rr*sin(a)+rnd(-.05,.05),.20,rr*cos(a)+rnd(-.05,.05)) Plant(sel(j+12*m,3,4,0,0,8,1,5,5,2,2,1,1, 8,3,10,10,6,6,9,7,1,6,2,2),.52+.034*j,irnd(0,3)) ] } } } }
+rule Parterre { [ at(CX,.15,CZ)
+    # paving: hinge circle, ribs, rim walk and the axis to the theatre stair
+    cyl(r=6.4,h=.05,n=72,mat="w1_path") ring(n=11,r=10.8,a0=16,a1=206) { move(0,.012,0) box(w=.95,h=.05,d=12.6,mat="w1_path") }
+    [ move(-6.7,0,0) box(w=8.4,h=.06,d=3.2,mat="w1_path") for q=-1..1 step 2 { [ move(0,0,q*1.7) box(w=8.4,h=.16,d=.22,mat="limestone") ] } ]
+    for i=0..9 { FanBed(16+19*i,35+19*i,6.6,14.8,mod(i,2)) tag("small","扇貝の花壇") }
+    path RM { arcpt(17.35,30,200,.0,40) } sweep RM(profile="ribbon",w=1.5,h=.05,mat="w1_path",step=.5)
+    Fountain() tag("mid","大真珠の泉")
+    ring(n=10,r=17.4,a0=25.5,a1=196.5) { if i>4 && i<10 { [ move(0,.0,-.1) urn(h=.62,mat="shell_cream") move(0,.55,0) anemone(r=.3,h=.4,var=mod(i,3),s=.8,mat="anemone_pink") tag("small","貝の壺") ] } }
+    ring(n=10,r=4.75,a0=25.5,a1=196.5) { [ if mod(i,3)==0 { Post(2.3,60,5) tag("small","貝の灯柱") } else { cyl(r=.19,h=.3,mat="limestone") move(0,.42,0) ball(r=.2,mat=sel(i,"pearl_white","pearl_pink")) tag("small","真珠の球飾り") } ] }
+    [ move(-1.2,.05,3.55) roty(200) Bench() tag("small","石の長椅子") ] [ move(-1.2,.05,-3.55) roty(-20) Bench() tag("small","石の長椅子") ] ] }
+rule Fountain { bake("fountain") {                                    # three seahorses hold a great pearl over nested shell basins
+    lathe(n=96,rib=16,amp=.045,scallop=1,mat="marble_rose") { p(2.7,-.1) p(2.7,.18) p(2.55,.24) p(2.75,.55) p(2.85,.62) p(2.6,.62) p(2.45,.35) p(.01,.30) }
+    lathe(n=64,mat="glass_aqua") { p(2.5,.50) p(.01,.50) }
+    lathe(n=72,rib=12,amp=.07,scallop=1,mat="pearl_pink",smooth=3) { p(.55,.3) p(.34,.7) p(.30,1.1) p(.9,1.55) p(1.45,1.85) p(1.38,1.86) p(.8,1.66) p(.01,1.55) }
+    ring(n=3,r=.62) { move(0,1.62,0) roty(180) seahorse(h=1.75,mat="pearl_gold") } move(0,3.35,0) ball(r=.72,mat="pearl_white")
+    ring(n=8,r=2.05) { move(0,.45,0) rotx(-20) scallop(w=.55,mat=sel(i,"shell_pink","shell_cream")) }
+    ring(n=8,r=2.35) { move(0,.52,0) ball(r=.085,mat="pearl_white") } } }
+
+# ---------- ripple beds between the gallery and the plaza: what the hall sees ----------
+rule RBed(a0=80, a1=92, r0=24.9, r1=27.6, m=0) { g=.5 L=26.1           # polar bed clipped at the sector border x=-12.9
+  path K(closed=1) { for q=0..8 { a=a0+asin(g/r0)+(a1-a0-2*asin(g/r0))*q/8 r=min(r0,L/sin(a)-1) p(r*sin(a),0,r*cos(a)) } for q=0..8 { a=a1-asin(g/r1)-(a1-a0-2*asin(g/r1))*q/8 r=min(r1,L/sin(a)) p(r*sin(a),0,r*cos(a)) } }
+  extrude(h=.26,mat="w1_soil",bevel=.01) { for q=0..8 { a=a0+asin(g/r0)+(a1-a0-2*asin(g/r0))*q/8 r=min(r0,L/sin(a)-1) p(r*sin(a),r*cos(a)) } for q=0..8 { a=a1-asin(g/r1)-(a1-a0-2*asin(g/r1))*q/8 r=min(r1,L/sin(a)) p(r*sin(a),r*cos(a)) } }
+  sweep K(profile="cornice",w=.32,h=.36,mat="marble_white")
+  am=(a0+a1)/2
+  for j=0..4 { r=r0+.45+(r1-r0-.9)*j/4 st=sel(j,.5,.56,.62) n=floor(((a1-a0)*PI/180*r-1.5)/st) for q=0..n-1 { a=am+(q-(n-1)/2)*st/r*180/PI if r<L/sin(a)-.35 { [ move(r*sin(a),.22,r*cos(a))
+      if j==2 { if mod(q,5)==2 { Topiary(mod(m+q,4)) } else { Plant(sel(m,1,6,2,11),.95,irnd(0,3)) } } else if j==1||j==3 { Plant(sel(m,5,0,1,6),.68,irnd(0,3)) } else { Plant(sel(m,0,3,4,8),.48,irnd(0,3)) } ] } } } }
+rule Topiary(k=0) { tintrnd(.02,.01,5) bake("topiary"+k) {              # clipped coral trees, 2.2-3.4 m
+    if k==0 { cyl(r=.07,h=1.6,mat="coral_bone") for q=0..2 { [ move(0,.95+q*.62,0) brain(r=.52-.13*q,var=q,mat="coral_magenta") move(0,-.05,0) ] } move(0,2.5,0) ball(r=.13,mat="pearl_gold") }
+    else if k==1 { fan(h=2.9,w=2.2,lv=8,var=1,mat="coral_red") [ roty(70) fan(h=2.3,w=1.7,lv=7,var=2,mat="coral_red") ] }
+    else if k==2 { staghorn(h=2.7,lv=5,var=3,mat="coral_pink") }
+    else { lathe(n=48,rib=12,amp=.08,scallop=1,twist=.5,mat="shell_pink",smooth=3) { p(.42,0) p(.55,.4) p(.42,1.2) p(.22,2.1) p(.03,2.8) } move(0,2.8,0) ball(r=.12,mat="pearl_white") } } }
+rule RippleBeds { [ at(CX,-.30,CZ)
+    for i=0..6 { [ move(0,.03*max(0,i-4)*4,0) RBed(81+12*i,93+12*i,25.1,27.8,mod(i,4)) tag("small","波紋の花壇") ] }
+    for i=0..2 { RBed(116+11.6*i,127.6+11.6*i,29.2,32.4,mod(i+2,4)) tag("small","波紋の花壇") }
+    RBed(130.5,143,33.8,36.4,1) tag("small","波紋の花壇")
+    path R1 { arcpt(28.5,113,160,.0,26) } sweep R1(profile="ribbon",w=1.1,h=.05,mat="w1_path",step=.5) path R0 { arcpt(23.75,79,133,.10,20) arcpt(23.75,137,186,.2,18,2.0) } sweep R0(profile="ribbon",w=1.9,h=.06,mat="w1_path",step=.5)
+    path R2 { arcpt(33.1,128.5,147,.0,12) } sweep R2(profile="ribbon",w=1.1,h=.05,mat="w1_path",step=.5)
+    along R1(step=5.2,x=0) { if i>0 { [ move(.75,0,0) Post(2.6,60,6) tag("small","貝の灯柱") ] } }
+  ] }

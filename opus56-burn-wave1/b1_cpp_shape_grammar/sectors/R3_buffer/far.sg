@@ -1,0 +1,25 @@
+# R3_buffer — the outer ring (may be dropped at the deadline): banks of the blue channel, reef skirts, seamount hamlets, high-water life
+rule BigReef(k0=1) { scale(k0*rnd(.7,1.5)) tintrnd(.04,.015,10) choose { 6: Bommie(irnd(0,5)) 2: rock(r=2.0,var=irnd(0,7),mat=pick("rock_rose","rock_violet","rock")) 1: [ scale(3.2) table(r=.55,h=.6,var=irnd(0,3),mat=pick("coral_teal","coral_bone","coral_pink")) ] 1: [ scale(3.6) staghorn(h=1,var=irnd(0,5),mat=pick("coral_pink","coral_bone","coral_orange")) ] 1: [ scale(3.4) fan(h=1.1,var=irnd(0,4),mat=pick("coral_purple","coral_red","coral_magenta")) ] } }
+rule FarHamlet { # a lamp-lit village on a shelf of the seamount: one tower, houses round a court, kelp and a wall of coral
+  [ Tower(irnd(0,17)) ] ring(n=9,r=11) { move(rnd(-1,1),-.6,rnd(-2,3)) roty(rnd(-25,25)) House(irnd(0,19)) } ring(n=5,r=21) { move(rnd(-2,2),-1.2,rnd(-2,2)) roty(rnd(-40,40)) House(irnd(0,19)) } ring(n=14,r=16.5) { move(0,-.6,0) scale(rnd(.6,1.1)) Bommie(i) } }
+rule Shoal(n,r,l) { swarm S(n=n,r=r,rv=r*.45,jitter=9,clump=.65,taper=.8) { fish(l=1,style=irnd(0,1),var=0,s=l*rnd(.8,1.25),mat=pick("fish_silver","fish_silver","fish_blue","fish_gold")) } }
+rule Skiff(k) { bake("skiff"+mod(k,3)) { [ rotx(-90) roty(180) scale(1,1.7,1) scallop(w=2.0,cup=.34,mat=sel(k,"shell_pink","shell_aqua","shell_cream")) ] [ move(0,.1,.9) cyl(r=.045,h=2.6,mat="wood") move(0,2.5,0) lantern(h=.42,style=0,power=2) ] [ move(-.3,.0,1.9) urn(h=.45) ] [ move(.35,.1,1.3) ball(r=.22,mat="pearl_pink") ] } }
+rule Main {
+  zone("R3/channel")
+  for s=-1..1 step 2 { [ path Q(drape=1) { for k=0..12 { p(s*(14+k*14),0.2,-71.5-3*sin(k*40)) } } sweep Q(profile="base",w=1.1,h=1.0,mat="limestone") along Q(step=5.5) { move(0,.7,0) choose { 3: Post(2.8,70,4) 1: urn(h=.8) 1: Obelisk(2.6) } tag("small","quay post") } tag("mid","quay wall") ]
+    for k=0..8 { [ at(s*(20+k*17+rnd(-4,4)),0,-83+rnd(-3,3)) ground(rnd(3.2,5.5)) roty(90+rnd(-30,30)) Skiff(k) tag("mid","pearl skiff") ] }
+    [ path S { p(s*16,1,-82) p(s*60,2.5,-86) p(s*110,1,-84) p(s*150,3,-74) } Shoal(420,3.2,.5) tag("mid","channel shoal") ] }
+  zone("R3/skies")
+  [ path S { p(-190,58,-150) p(-90,74,-210) p(20,92,-250) p(120,78,-215) p(200,60,-140) } Shoal(1500,11,1.25) tag("hero","great silver shoal") ]
+  [ path S { p(-150,34,-60) p(-70,42,-95) p(-10,52,-150) p(50,64,-210) } Shoal(700,6,.95) tag("mid","spiral shoal") ]
+  [ path S { p(170,30,-50) p(90,38,-100) p(30,46,-140) } Shoal(620,5.5,.9) tag("mid","spiral shoal") ]
+  for k=0..8 { [ at(-150+k*38,46+26*hash(k),-120-70*hash(k,2)) roty(90+rnd(-50,50)) rotz(rnd(-12,12)) manta(w=5.5,flap=.32,s=rnd(.8,1.4)) tag("small","manta") ] }
+  for k=0..16 { [ at(-170+k*21,30+34*hash(k,5),-90-130*hash(k,3)) jellyfish(r=.9,h=3.6,var=irnd(0,2),s=rnd(.8,1.8)) tag("small","jellyfish") ] }
+}
+rule Dress {
+  zone("R3/channel") for s=-1..1 step 2 { [ at(s*106,0,-84) size(186,1,30) scatter(n=330,min=2.4,clump=.45,where=.35+.65*(H(px,pz)<1.5)) { BigReef(.85) } scatter(n=1700,min=.7,clump=.6) { choose { 3: Coral(1.1) 3: Weed(1.6) 1: Shellbit(2) } } scatter(n=36,min=9,where=H(px,pz)<2) { KelpGrove(8,3,8) } ] }
+  zone("R3/skirts") for s=-1..1 step 2 { [ at(s*147,0,-28) size(136,1,138) scatter(n=620,min=3.2,clump=.55,cf=.05) { BigReef(1.25) } scatter(n=3600,min=.9,clump=.7,cf=.07) { choose { 4: Coral(1.6) 3: Weed(2.2) 1: rock(r=.8,var=irnd(0,7),s=rnd(.5,2),mat=pick("rock_rose","rock_violet","rock")) } } scatter(n=70,min=10,clump=.5) { KelpGrove(9,4.5,13) } scatter(n=9,min=34,smax=22) { ground(-.5) FarHamlet() tag("mid","far hamlet") } ] }
+  [ at(0,0,58) size(190,1,46) scatter(n=420,min=2.6,clump=.5) { BigReef(1.1) } scatter(n=1500,min=.9,clump=.6) { choose { 4: Coral(1.4) 3: Weed(2) } } scatter(n=34,min=8) { KelpGrove(8,4,11) } ]
+  zone("R3/seamounts") [ at(0,0,-420) size(940,1,290) scatter(n=1500,min=7,clump=.5,cf=.02) { BigReef(3.4) } scatter(n=2600,min=4,clump=.6,cf=.02) { scale(4.5) choose { 4: Coral(1) 2: Weed(1.3) } } scatter(n=30,min=52,smax=24,where=dist(px,pz,0,-300)<330) { ground(-.8) scale(1.35) FarHamlet() tag("mid","seamount hamlet") } scatter(n=130,min=16) { scale(2.0) KelpGrove(8,5,11) } ]
+  for s=-1..1 step 2 { [ at(s*300,0,-60) size(170,1,420) scatter(n=520,min=7,clump=.5,cf=.03) { BigReef(2.8) } scatter(n=1200,min=4,clump=.6,cf=.03) { scale(3.6) Coral(1) } ] }
+}
