@@ -50,7 +50,8 @@ ASSET(c1_dolphin,"h  leaping dolphin balanced on a curl of foam, nose up and tow
   float h=c.f("h",1.4);std::vector<vec3> s={{0,.93f,.44f},{0,.93f,.36f},{0,.92f,.28f},{0,.88f,.16f},{0,.78f,.02f},{0,.62f,-.09f},{0,.44f,-.12f},{0,.28f,-.06f},{0,.20f,.05f}};for(auto&p:s)p=p*h;std::vector<float> R={.018f,.030f,.040f,.085f,.108f,.105f,.080f,.046f,.022f};
   Mesh m=sweep(s,[&](float t,float a){float r=interp(R,t)*h;return vec2(r*.86f*std::cos(a),r*std::sin(a));},70,22);
   auto fin=[&](vec3 p,vec3 d,vec3 n,float L,float W){vec3 z=normalize(d),x=normalize(cross(n,z)),y=cross(z,x);m.append(ellipsoid(vec3(0),vec3(1),16),xfBasis(x*(W*h),y*(h*.014f),z*(L*h),p*h));};
-  fin({0,.80f,-.17f},{0,.25f,-1},{1,0,0},.085f,.045f);for(int q=-1;q<=1;q+=2){fin({q*.12f,.76f,.10f},{q*1.f,-.5f,-.35f},{0,.5f,1},.105f,.038f);fin({q*.075f,.19f,.11f},{q*1.f,.1f,.45f},{0,1,.2f},.10f,.042f);}
-  m.N.clear();m.UV.clear();c.add(m,"body","pearl_white");
+  fin({0,.70f,-.20f},{0,-.35f,-1},{1,0,0},.100f,.055f);for(int q=-1;q<=1;q+=2){fin({q*.12f,.76f,.10f},{q*1.f,-.5f,-.35f},{0,.5f,1},.105f,.038f);fin({q*.075f,.19f,.11f},{q*1.f,.1f,.45f},{0,1,.2f},.10f,.042f);}
+  m.append(ellipsoid({0,.93f*h,.445f*h},{.021f*h,.015f*h,.03f*h},14));m.append(ellipsoid({0,.900f*h,.385f*h},{.026f*h,.013f*h,.075f*h},14));m.append(ellipsoid({0,.935f*h,.245f*h},{.066f*h,.058f*h,.085f*h},20)); /* beak, lower jaw, melon */
+  m.N.clear();m.UV.clear();c.add(m,"body","pearl_white");Mesh ey;for(int q=-1;q<=1;q+=2)ey.append(sphereMesh({q*.062f*h,.905f*h,.235f*h},.012f*h,14));c.add(ey,"eye","glass_dark");
   Mesh f;for(int k=0;k<7;k++){float a=k*2*PI/7;vec3 o(std::cos(a),0,std::sin(a));std::vector<vec3> e;for(int i=0;i<=10;i++){float t=i/10.f,b=t*4.3f;e.push_back((o*(.05f+.15f*t+.045f*std::cos(b)*(1-t*.5f))+vec3(0,.02f+.17f*std::sin(t*2.4f)+.03f*std::sin(b),0))*h);}f.append(tubeAlong(e,[=](float t){return h*.030f*(1.1f-t*.7f);},9,2));}c.add(f,"foam","pearl_aqua");
 }

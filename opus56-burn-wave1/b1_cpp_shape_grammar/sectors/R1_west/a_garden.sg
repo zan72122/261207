@@ -77,7 +77,7 @@ rule Parterre { [ at(CX,.15,CZ)
     [ move(-1.2,.05,3.55) roty(200) Bench() tag("small","石の長椅子") ] [ move(-1.2,.05,-3.55) roty(-20) Bench() tag("small","石の長椅子") ] ] }
 rule Fountain { bake("fountain") {                                    # three seahorses hold a great pearl over nested shell basins
     lathe(n=96,rib=16,amp=.045,scallop=1,mat="marble_rose") { p(2.7,-.1) p(2.7,.18) p(2.55,.24) p(2.75,.55) p(2.85,.62) p(2.6,.62) p(2.45,.35) p(.01,.30) }
-    lathe(n=64,mat="glass_aqua") { p(2.5,.50) p(.01,.50) }
+    lathe(n=96,mat="w1_pool",smooth=5) { for q=0..16 { p(2.52-.157*q,.50+.016*(mod(q,2)*2-1)) } } for q=0..10 { a=q*137.5 r=1.0+1.2*fract(q*.38) [ move(r*sin(a),.525,r*cos(a)) if mod(q,3)==0 { rotx(-88) w1_shell(w=.42,ribs=7,cup=.18,mat=sel(q,"shell_pink","shell_cream")) } else { ball(r=.05+.012*mod(q,4),mat=sel(q,"pearl_white","pearl_pink")) } ] }
     lathe(n=72,rib=12,amp=.07,scallop=1,mat="pearl_pink",smooth=3) { p(.55,.3) p(.34,.7) p(.30,1.1) p(.9,1.55) p(1.45,1.85) p(1.38,1.86) p(.8,1.66) p(.01,1.55) }
     ring(n=3,r=.62) { move(0,1.62,0) roty(180) seahorse(h=1.75,mat="pearl_gold") } move(0,3.35,0) ball(r=.72,mat="pearl_white")
     ring(n=8,r=2.05) { move(0,.45,0) rotx(-20) scallop(w=.55,mat=sel(i,"shell_pink","shell_cream")) }

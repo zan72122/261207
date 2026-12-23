@@ -47,3 +47,4 @@ material w1_wood like wood { base=oklch(.70,.050,58) base2=oklch(.58,.055,45) al
 material w1_ruin like ruin { base=oklch(.77,.040,35) base2=oklch(.66,.050,15) algae=.28 algaecol=oklch(.60,.075,8) silt=.5 }
 material w1_redkelp like kelp { base=oklch(.42,.095,12) base2=oklch(.62,.115,28) trans=oklch(.66,.13,24) }
 material w1_rosegrass like seagrass { base=oklch(.56,.090,5) base2=oklch(.80,.070,18) trans=oklch(.82,.08,14) }
+material w1_pool like pearl_aqua { base=oklch(.70,.085,196) base2=oklch(.82,.055,185) scale=.8 rough=.12 coat=1 film=.8 }

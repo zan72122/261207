@@ -76,7 +76,7 @@ rule Groves {
 rule Knoll(k=0) { bake("Knoll"+k) { rock(r=1.5,var=k,flat=.15,mat=sel(k,"rock_violet","rock_rose")) for q=1..3 { [ move(rnd(-1.3,1.3),-.2,rnd(-1.3,1.3)) rock(r=rnd(.5,.9),var=q+k,mat=sel(q+k,"rock_rose","rock_violet")) ] }
     for q=0..21 { a=q*137.5 e=1.5*sqrt((q+.5)/22) [ move(e*sin(a),1.15*sqrt(max(0,1-pow(e/1.75,2)))-.12,e*cos(a)) rotx(cos(a)*e*30) rotz(-sin(a)*e*30) tintrnd(.05,.02,10) scale(rnd(.45,.8)) choose { 2: brain(r=.5,var=irnd(0,1),mat=pick("e1_hedge_aqua","e1_hedge_rose")) 2: tubes(h=.7,n=5,var=irnd(0,1),mat=pick("sponge_violet","sponge_yellow")) 2: lettuce(r=.5,n=4,var=irnd(0,1),mat=pick("e1_hedge_lilac","e1_hedge_blue")) 1: staghorn(h=1,lv=3,var=irnd(0,1),mat="coral_bone") 1: softtree(h=.9,var=0,mat="e1_wist_lilac") 1: anemone(r=.3,h=.4,n=50,var=0,mat="e1_anem_aqua") } ] } } }
 rule Cover { zone("R1_east/A")
-  [ at(45,0,-30) size(66,1,84) scatter(n=2700,min=.6,clump=.5,cf=.13,top=9,where=pow(1-road(px,pz),2)*(H(px,pz)>-4)) { CoralE(rnd(.55,1.25)) }
+  [ at(45,0,-30) size(66,1,84) scatter(n=3300,min=.6,clump=.35,cf=.13,top=9,where=pow(1-road(px,pz),2)*(H(px,pz)>-4)) { CoralE(rnd(.55,1.25)) }
     scatter(n=420,min=1.4,clump=.5,cf=.1,top=9,where=1-road(px,pz)) { ground(-.12,.6) tintrnd(.05,.012,14) rock(r=.5,var=irnd(0,5),s=rnd(.4,1.9),mat=pick("rock_violet","rock_rose","rock_violet")) }
     scatter(n=15000,min=.13,clump=.93,cf=.13,top=9,where=1-road(px,pz)) { scale(rnd(.6,1.25)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_lilac","e1_grass_aqua","seagrass")) }
     scatter(n=2800,min=.15,top=9,smax=24,where=1-.7*road(px,pz)) { Shellbit(rnd(.7,1.4)) }

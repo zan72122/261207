@@ -16,7 +16,7 @@ material c2_roof_pearl like roof_rose { base=oklch(.80,.060,18) base2=oklch(.70,
 material c2_roof_shell like roof_rose { base=oklch(.87,.036,55) base2=oklch(.78,.055,30) film=.9 }
 material c2_roof_peach like roof_coral { base=oklch(.785,.080,42) base2=oklch(.69,.098,30) }
 material c2_roof_plum  like roof_rose { base=oklch(.64,.080,352) base2=oklch(.54,.088,342) }
-material c2_pave  { base=oklch(.80,.032,55) base2=oklch(.72,.046,28) base3=oklch(.85,.036,82) pattern="mosaic" scale=1.5 rough=.5 coat=.3 coatrough=.3 silt=.15 world=1 bump=.004 }
+material c2_pave  { base=oklch(.80,.032,55) base2=oklch(.72,.046,28) base3=oklch(.87,.026,40) pattern="mosaic" scale=1.5 rough=.5 coat=.3 coatrough=.3 silt=.15 world=1 bump=.004 }
 material c2_pave2 { base=oklch(.70,.050,18) base2=oklch(.62,.055,5) pattern="mosaic" base3=oklch(.76,.050,40) scale=2.2 rough=.5 coat=.3 coatrough=.3 silt=.12 world=1 }
 material c2_rut   { base=oklch(.60,.040,45) base2=oklch(.52,.045,35) pattern="fbm" scale=3 rough=.8 world=1 }
 material c2_petal_out like shell_pink { base=oklch(.90,.035,40) base2=oklch(.76,.095,8) film=.6 glow=.10 emit=oklch(.9,.06,10) }
