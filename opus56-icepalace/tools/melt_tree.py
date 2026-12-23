@@ -88,7 +88,7 @@ def poses(p,node,tb,vox,cut,sched,K=5,f0=.42,sub=10,gx=GX,fat=None,tris=None,har
                     j=np.clip(i0+[a,b,c],0,dim-1); w=np.abs(1-a-f[:,0])*np.abs(1-b-f[:,1])*np.abs(1-c-f[:,2])*wt; np.add.at(H,(j[:,0],j[:,1],j[:,2]),w)
         nb=max(int(round((cut-lo[1])/gx)),1); H[:,:nb]=np.maximum(H[:,:nb],H[:,nb:nb+3].max(1)[:,None,:]*.9) # 台の中へも続いている扱い（裾が台になじむ）
         E=gaussian_filter(H,q['sig']/gx); tt=None; fw=ss((t-f0)/.40)
-        n_=int(q['vol']*len(P0)*(.02/gx)**3); tt=np.partition(E[:,nb:].ravel(),-n_)[-n_]
+        n_=int(q['vol']*len(P0)*(.02/gx)**3); tt=q['thr']*(gx/.02)**3 if 'thr' in q else np.partition(E[:,nb:].ravel(),-n_)[-n_]
         if fw>0: F_=np.maximum.accumulate(H[:,::-1],1)[:,::-1]; E=gaussian_filter(H+(F_-H)*fw,q['sig']/gx) # 終わりの山は下まで詰まった形にする（首の下のすき間や、台から浮いた端を残さない）
         far=gaussian_filter(H,.16/gx)*.03; L=np.log(E+far+1e-7); lt=np.log(tt+far.mean()*0+1e-7); Gd=np.stack([spline_filter(a,3,mode='nearest') for a in np.gradient(L,gx)],0); L=spline_filter(L,3,mode='nearest'); D=X-P1
         for _ in range(NS): D=W@D
