@@ -4,7 +4,7 @@ rule Plinth(r=4, d=5, w="e2_ashlar", top="limestone_lilac") {            # terra
   lathe(n=48,mat=top) { p(r*.98,.08) p(r*1.08,.12) p(r*1.09,.24) p(r*1.05,.32) p(.01,.33) } }
 rule DoorLamp(hue=70) { cyl(r=.13,h=.12,mat="limestone") column(h=1.9,r=.05,style=1,cap=1) move(0,1.9,0) lantern(h=.46,style=1,hue=hue,power=3.4) }
 rule DoorGlow(hue=1) { cyl(r=.13,h=.12,mat="limestone") column(h=1.7,r=.05,style=1,cap=1) move(0,1.7,0) lantern(h=.42,style=1,hue=sel(hue,70,70,190),power=0) }
-rule FrontSteps(w=1.8, n=2) { move(0,-(n-2)*.16,(n-1)*.34) steps(w=w,n=n,rise=.16,run=.34,mat="limestone",mat_tread="pearl_white") }
+rule FrontSteps(w=1.8, n=2) { move(0,-1.28,(n+7)*.34) steps(w=w,n=n+8,rise=.16,run=.34,mat="limestone",mat_tread="pearl_white") }
 rule Pots(r=4, n=4, a0=100, a1=260) { ring(n=n,r=r,a0=a0,a1=a1) { choose { 2: urn(h=.8) 1: { cyl(r=.35,h=.45,r2=.45,mat="e2_clay") move(0,.4,0) seagrass(h=.9,var=1,mat=pick("seagrass","weed_violet")) } 1: { cyl(r=.32,h=.4,r2=.42,mat="pearl_lilac") move(0,.38,0) lettuce(r=.42,var=1,mat="coral_magenta") } } } }
 rule Pennant(h=3, c="cloth_lilac") { cyl(r=.04,h=h,r2=.025,n=8,mat="gold") move(0,h,0) ball(r=.09,mat="pearl_white") move(0,-.12,.02) move(.42,0,0) banner(w=.7,h=1.5,mat=c) }
 # --- kind table: 0-1 auger, 2-3 whelk, 4-5 wentletrap, 6-7 top shell, 8-9 moon snail, 10-11 nautilus, 12-13 ammonite, 14-15 scallop, 16-17 urchin
@@ -50,6 +50,10 @@ rule ShellHouse(k=0) { bake("SH"+mod(k,18)) { m=mod(k,18)
     if m==16 { UrchinHouse(6,"e2_plum",0) } if m==17 { UrchinHouse(9,"e2_teal",1) } } }
 rule HouseTag(k) { m=mod(k,18) tag("mid",sel(floor(m/2),"錐貝の塔","法螺貝の家","糸掛貝の塔","高瀬貝の家","玉貝の家","鸚鵡貝の家","菊石の家","帆立の家","海胆の塔")) }
 
+rule Cot(k=0) { bake("Cot"+mod(k,5)) { Plinth(1.5,3.4,sel(k,"e2_ashlar","e2_ashaqua")) move(0,.32,0) [ move(0,.2,0) scale(1.18) MiniHut(k) ] [ move(0,-.32,1.75) FrontSteps(.9,2) ] [ move(.9,0,.95) scale(.8) DoorGlow(0) ] } }      # one-room cottages that fill the slopes
+rule Infill(n) { scatter(n=n,min=5.2,smax=36,align=0,sink=.10,tries=60,where=(road(px,pz)<.04)*(road(px+3,pz)<.04)*(road(px-3,pz)<.04)*(road(px,pz+3)<.04)*(road(px,pz-3)<.04)*(road(px+2.2,pz+2.2)<.04)*(road(px-2.2,pz-2.2)<.04)*(road(px+2.2,pz-2.2)<.04)*(road(px-2.2,pz+2.2)<.04)*(px>.25*abs(pz)+13)) {
+    face(2*wx-98,2*wz+178) roty(rnd(-30,30)) tintrnd(.04,.012,12) if chance(.5) { k=pick(8,9,11,12,14,16,17,6) tag("mid","斜面の小さな貝の家") scale(rnd(.50,.66)) ShellHouse(k) } else { tag("small","一間の小屋") scale(rnd(1.0,1.5)) Cot(irnd(0,4)) } } }
+rule Garland { bake("Garland"+irnd(0,2)) { for q=-1..1 step 2 { [ move(q*2.75,-.3,0) cyl(r=.075,h=5.0,r2=.05,mat="wood") move(0,5.0,0) nautilus(r=.2) ] } for r=0..1 { [ sweep(profile="round",r=.018,mat="rope",step=.4) { p(-2.75,4.65-r*.5,0) sag(2.75,4.65-r*.5,0,.55,10) } for q=1..8 { t=q/9 [ move(-2.75+5.5*t,4.65-r*.5-.55*4*t*(1-t),0) if r==0 { banner(w=.36,h=.55,mat=pick("cloth_rose","cloth_aqua","cloth_lilac","cloth_gold")) } else { if mod(q,2) { ball(r=.11,mat="glow_warm") } else { rotx(180) scallop(w=.28,mat=pick("shell_pink","shell_cream")) } } ] } ] } } }
 # --- signs of living: ten baked yard sets
 rule Cloths(n=4, w=3.4) { for q=-1..1 step 2 { [ move(q*w/2,0,0) cyl(r=.05,h=2.1,mat="wood") move(0,2.1,0) ball(r=.09,mat="pearl_white") ] } sweep(profile="round",r=.018,mat="rope") { p(-w/2,2.05,0) sag(w/2,2.05,0,.14,8) } size(w*.9,1,1) repeat x (n=n) { move(0,1.95,0) banner(w=.62,h=pick(.9,1.2),mat=pick("cloth_rose","cloth_aqua","cloth_lilac","cloth_gold")) } }
 rule Basket(c="pearl_white") { lathe(n=30,rib=14,amp=.04,mat="rope") { p(.26,0) p(.38,.3) p(.40,.36) p(.34,.34) p(.01,.26) } for q=0..11 { [ move(.24*sqrt(q/12)*sin(q*137.5),.33+.05*(1-q/12),.24*sqrt(q/12)*cos(q*137.5)) ball(r=.075,mat=c) ] } }

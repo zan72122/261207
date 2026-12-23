@@ -30,11 +30,14 @@ rule GateTower(h=5.6,k=0) { bake("gtower"+h+"_"+k) { r=.95
 rule Chain(q,x0,x1,z,y) { path C { p(x0,y,z) sag(x1,y,z,.35,12) } sweep C(profile="round",r=.02,mat="gold") along C(step=.24) { ball(r=.055,mat=sel(i,"pearl_white","pearl_pink")) } }
 
 # ---- quays ----
-rule NearQuay { L=24.4 [ at(0,YQ-.30,-64.0) box(w=L,h=.36,d=5.0,b=.03,mat="limestone") move(0,.355,0) grid(20,4,1.2,1.2) { if abs(wx)>2.75 || wz>-61.6 { bake("qt"+mod(i+j,2)) { box(w=1.16,h=.04,d=1.16,b=.012,mat=sel(mod(i+j,2),"c1_white","c1_rose")) move(0,.038,0) cyl(r=.16,h=.014,n=20,b=.004,mat="c1_aqua") } } } ]
-  for q=-1..1 step 2 { [ at(q*7.55,YQ+.06,-66.35) Rail(4.2,.8,1) ] [ at(q*4.55,YQ+.05,-63.9) GateTower(5.4,0) tag("mid","gate tower") ] [ at(q*3.35,YQ+.05,-61.9) Flag(sel(q+1,0,1,2),3.6) tag("small","flag") ]
-    # retaining wall with blind arches down to the channel
-    [ at(q*7.4,YQ-3.1,-66.55) size(9.4,3.1,.5) repeat x (n=3) { archwall(w=sx,h=3.1,ow=2.0,oh=2.35,d=.55,style="round") archband(ow=2.0,oh=2.35,t=.18,d=.72,style="round") [ move(0,.0,-.30) box(w=2.6,h=2.9,d=.2,mat="c1_tide") ] [ move(0,.1,.05) clam(w=1.0,open=40,mat_flesh="coral_pink") tag("small","niche clam") ] } ]
-    [ at(q*11.0,YQ+.05,-63.6) ShellLamp(2.6) tag("small","shell lamp") ] }
+rule NearQuay { L=24.4 [ at(0,YQ-.30,-64.0) box(w=L,h=.36,d=5.0,b=.03,mat="limestone") move(0,.355,0) grid(20,4,1.2,1.2) { bake("qt"+mod(i+j,2)) { box(w=1.16,h=.04,d=1.16,b=.012,mat=sel(mod(i+j,2),"c1_white","c1_rose")) move(0,.038,0) for a=0..3 { [ roty(a*90) Lobe(.30,.012,sel(mod(i+j,2),"c1_aqua","c1_gold")) ] } cyl(r=.10,h=.02,n=20,b=.004,mat="pearl_white") } } ]
+  for k=0..2 { [ at(sel(k,-9.4,-3.6,9.6),YQ+.06,-66.35) Rail(sel(k,5.6,5.8,5.2),.8,1) ] }
+  # retaining wall with blind arches down to the channel, one shell in every niche
+  [ at(0,YQ-3.8,-66.55) size(24.2,3.8,.5) repeat x (n=8) { archwall(w=sx,h=3.8,ow=2.0,oh=2.75,d=.55,style="round") archband(ow=2.0,oh=2.75,t=.18,d=.72,style="round") [ move(0,.0,-.30) box(w=2.6,h=3.4,d=.2,mat="c1_tide") ] [ move(sx/2,.0,.24) pilaster(w=.40,h=3.8,d=.16) ] if mod(i,2)==0 { move(0,.55,.05) clam(w=1.0,open=40,mat_flesh="coral_pink") tag("small","niche clam") } else { move(0,1.0,-.05) c1_fan(r=.72,ribs=9,open=78) } } ]
+  for q=-1..1 step 2 { [ at(q*7.5,YQ+.05,-63.9) GateTower(5.4,0) tag("mid","gate tower") ] [ at(q*2.95,YQ+.05,-61.75) Flag(sel(q+1,0,1,2),3.6) tag("small","flag") ]
+    [ at(q*11.2,YQ+.05,-62.4) ShellLamp(2.6) tag("small","shell lamp") ] [ at(q*4.9,YQ+.05,-61.7) bake("vase") { cyl(r=.30,h=.10,mat="limestone") move(0,.10,0) urn(h=.62) } move(0,.60,0) Tuft(2,.55) tag("small","planted vase") ] [ at(q*9.9,YQ+.05,-61.9) roty(180) c1_boat(l=2.2,w=.95,style=1,mat=sel(q+1,"shell_violet","shell_pink")) tag("small","boat hauled out") ] }
+  # story: a net of pearls is being mended on the quay — float line, needle basket, two curious fish
+  [ at(-5.6,YQ+.07,-65.2) for k=0..5 { sweep(profile="round",r=.012,mat="rope") { for u=0..8 { p(-1.1+u*.28,.02+.03*sin(u*70+k*40),-.6+k*.22+.07*sin(u*50+k*90)) } } } for k=0..7 { sweep(profile="round",r=.012,mat="rope") { for u=0..5 { p(-1.1+k*.31+.05*sin(u*80+k*50),.03+.03*sin(u*60+k*30),-.65+u*.24) } } } for k=0..8 { [ move(-1.1+k*.28,.07,-.68) ball(r=.075,mat=sel(k,"coral_pink","pearl_white")) ] } [ move(1.6,0,.2) Basket(1) ] [ move(.2,.75,.5) roty(200) rotx(25) fish(l=.36,style=2,mat="fish_blue") ] [ move(-.5,.55,.6) roty(150) rotx(20) fish(l=.28,style=2,mat="fish_gold") ] tag("story","pearl net spread out for mending, two fish inspect the knots") tag("trace","half-mended net") ]
   Landing() }
 rule Landing {                                                       # stairs and jetty on the east side, with a moored shell boat
   [ at(10.9,YQ-3.9,-66.9-3.4) [ roty(0) ] ] 
@@ -67,9 +70,9 @@ rule FarQuay { [ at(0,YF-.25,-91.9) box(w=51,h=.32,d=3.7,b=.03,mat="limestone") 
 
 # ---- the blue channel ----
 rule Channel {
-  path W { p(-30,YC+.92,-83.2) p(-22,YC+.46,-82.5) p(-14,YC+.02,-81.8) p(0,YC+.02,-81) p(14,YC+.02,-81.8) p(22,YC+.46,-82.8) p(30,YC+.92,-83.8) }
+  path W { p(-46,YC+3.0,-85.5,.7) p(-38,YC+2.1,-84.4) p(-30,YC+.95,-83.2) p(-22,YC+.46,-82.5) p(-14,YC+.02,-81.8) p(0,YC+.02,-81) p(14,YC+.02,-81.8) p(22,YC+.46,-82.8) p(30,YC+.95,-83.8) p(38,YC+2.1,-85.1) p(47,YC+3.0,-86.8,.7) }
   sweep W(profile="deck",w=11.4,h=.16,yoff=-.12,step=.5,mat="c1_river")
-  for k=-3..3 { sweep(profile="deck",w=.55+.15*mod(k,2),h=.09,yoff=.01,step=.4,mat="c1_river2") { for u=0..30 { x=-29+u*1.93 yy=YC+.02+max(0,abs(x)-14)*.056 p(x,yy,-81-.0042*x*x*(x<0?1:1.1)+k*1.45+.42*sin(x*22+k*95)) } } }
+  for k=-3..3 { sweep(profile="deck",w=.55+.15*mod(k,2),h=.09,yoff=.01,step=.4,mat="c1_river2") { for u=0..44 { x=-43+u*1.95 yy=YC+.02+max(0,abs(x)-14)*.056+max(0,abs(x)-30)*.075 p(x,yy,-81-.0042*x*x*(x<0?1:1.1)+k*1.45+.42*sin(x*22+k*95)) } } }
   tag("small","ribbons of the blue current") 
   # story: a shell gondola drawn by seahorses passes under the bridge, a silver school parts before it
   [ at(-7.4,YC+1.55,-79.2) roty(78) c1_boat(l=4.4,w=1.6,h=.72,style=1) tag("mid","shell gondola") [ move(0,.42,-1.2) bake("canopy") { for a=-1..1 step 2 { for b=0..1 { [ move(a*.55,0,b*1.1) cyl(r=.025,h=1.35,n=10,mat="gold") ] } } move(0,1.33,.55) scale(1,.45,1) dome(r=.92,h=1.1,style="scallop",n=12,mat="cloth_rose") } ] [ move(0,1.9,2.55) lantern(h=.42,style=1,hue=70,power=7) ] [ move(0,.55,.55) Basket(0) ]
@@ -80,10 +83,12 @@ rule Channel {
   path S1 { p(-22,-1.6,-80) p(-11,-2.6,-82) p(-3,-2.2,-80) p(5,-2.8,-83.5) p(13,-1.8,-80) p(24,-1.0,-84) } swarm S1(n=260,r=1.5,rv=.9,clump=.8) { fish(l=.30,style=1,var=irnd(0,2),s=rnd(.7,1.2),mat=pick("fish_silver","fish_silver","fish_blue")) } tag("small","silver school")
   path S2 { p(12,3.0,-70) p(7,2.4,-74) p(6,4.4,-79) p(9,6.8,-84) p(4,9.0,-89) } swarm S2(n=110,r=1.1,rv=.8,clump=.7) { fish(l=.36,style=0,var=irnd(0,2),s=rnd(.7,1.2),mat=pick("fish_gold","fish_coral")) } tag("small","golden school") }
 rule BridgeC { zone("R1_center/C") Bridge() NearQuay() FarQuay() Channel() }
+rule Knoll(k=0) { bake("knoll"+k) { rock(r=1.3,var=k,flat=.2,mat=sel(k,"rock_rose","rock_violet")) [ move(1.1,-.1,.5) rock(r=.7,var=k+3,mat="rock_rose") ] for q=0..15 { a=q*137.5 e=1.3*sqrt((q+.5)/16) [ move(e*sin(a),1.0*sqrt(max(0,1-pow(e/1.55,2)))-.10,e*cos(a)) rotx(cos(a)*e*30) rotz(-sin(a)*e*30) Coral(.72) ] } } }
 rule DressC { zone("R1_center/C")
-  [ at(0,YC,-81) size(58,2,17) scatter(d=.5,min=.4,clump=.75,cf=.16,under=1,where=clamp((abs(pz+81.2+.004*px*px)-5.0)*.8,.05,1)) { choose { 3: rock(r=.55,var=irnd(0,7),s=rnd(.4,1.5),mat=pick("rock","rock_violet","rock_rose")) 5: Coral(.95) 5: Weed(1.4) 2: Shellbit(1.8) 1: pebble(r=.2,var=irnd(0,5)) } } tag("small","reef of the banks") ]
+  [ at(0,YC,-81) size(62,2,17) scatter(d=1.25,min=.34,clump=.6,cf=.16,under=1,where=clamp((abs(pz+81.2+.004*px*px)-5.0)*.8,.05,1)) { choose { 3: rock(r=.55,var=irnd(0,7),s=rnd(.4,1.5),mat=pick("rock","rock_violet","rock_rose")) 5: Coral(.95) 5: Weed(1.4) 2: Shellbit(1.8) 1: pebble(r=.2,var=irnd(0,5)) } } tag("small","reef of the banks") ]
   [ at(0,0,-96.6) size(56,4,4.4) scatter(d=.8,min=.45,where=(abs(px)>5.6)) { choose { 6: Coral(1.0) 2: Weed(1.2) 2: rock(r=.6,var=irnd(0,7),s=rnd(.5,1.3),mat="rock_rose") } } ]
-  for q=0..3 { [ at(sel(q,-10.5,-6,5.5,10.8),0,sel(q,-86.8,-75.2,-76.2,-87)) ground(-.2) Bommie(q) tag("mid","coral knoll") ] }
+  for q=-1..1 step 2 { [ at(q*21,YC,-73) size(17,4,6) scatter(d=1.1,min=.4,smax=85,clump=.4,where=(pz<-71.5)) { choose { 6: Coral(1.0) 3: Weed(1.3) 2: rock(r=.6,var=irnd(0,7),s=rnd(.5,1.3),mat=pick("rock_rose","rock_violet")) } } ] [ at(q*14.2,YC,-69.5) size(4,4,7) scatter(d=1.6,min=.35,smax=88) { choose { 6: Coral(.85) 3: Weed(1.2) 1: rock(r=.5,var=irnd(0,7),mat="rock_rose") } } ] }
+  for q=0..3 { [ at(sel(q,-10.5,-6,5.5,10.8),0,sel(q,-86.8,-75.2,-76.2,-87)) ground(-.2) Knoll(q) tag("mid","coral knoll") ] }
   for q=0..5 { [ at(sel(q,-11,-8.5,-3.8,3.2,9.6,11.6),0,sel(q,-76.5,-87.2,-87.4,-75,-87.6,-77.5)) ground(-.1) KelpGrove(5,1.0,7) ] } tag("small","kelp")
   # growth on the feet of the piers and the wreck
   [ at(0,YC,-81) size(15,3.2,24) encrust(n=520,bias=1.8,jitter=.5) { choose { 4: barnacles(r=.16,var=irnd(0,2)) 3: Coral(.42) 2: Weed(.5) 1: starfish(r=.16,var=irnd(0,2)) } } tag("trace","barnacles and corals on the tide line of the piers") ]

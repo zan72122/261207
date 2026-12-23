@@ -1,12 +1,13 @@
 # ---------- R1_east/B: the shell theatre and the anemone meadow ----------
 const ROWS=6 const R0=7.7 const RD=1.25 const RH=.48 const HALF=40            # rows of seats, first radius, depth and drop of a row, half angle of the fan
 rule Theatre { at(TX,TY,TZ) roty(TYAW)
-  if phase==1 { for b=0..1 { for k=0..ROWS { path Q { arcpt(R0+k*RD,-HALF-2,HALF+2,-.02-RH*k,18) } terrain_road("Q",w=.66,blend=3-2.5*b,paint=.6) } terrain_flat(r=6.6-.3*b,blend=2.6-1.6*b,paint=.7) } }
+  if phase==1 { for b=0..1 { for k=0..ROWS { path Q { arcpt(R0+k*RD,-HALF-2,HALF+2,-.02-RH*k,18) } terrain_road("Q",w=.66,blend=3-2.5*b,paint=b) } terrain_flat(r=6.6-.3*b,blend=2.6-1.6*b,paint=b) } }
   if phase==2 { zone("R1_east/B") [ Stage() ] for k=0..ROWS-1 { Row(k) } [ Aisle() ] [ LightLines() ] [ OnStage() ] [ Guests() ] }
   if phase==3 { zone("R1_east/B")
     scatter(n=90,r=15.5,rin=6.4,on="all",top=2.5,min=.4,where=(abs(px-TX)<16)*(pz>TZ-2)) { move(0,.01,0) choose { 4: pebble(r=.045,var=irnd(0,5)) 2: Shellbit(.55) 1: Programme() 1: PetalFall() } } tag("trace","programmes dropped between the seats")
     [ size(16,2.6,4) move(0,-.4,-3.5) encrust(130,bias=2.2,depth=3) { scale(rnd(.7,1.2)) choose { 3: barnacles(r=.13,n=9,var=irnd(0,1)) 2: Shellbit(.8) 2: Coral(.32) } } tag("trace","barnacles on the stage wall") ]
-    scatter(n=60,r=12.5,rin=6.2,min=.7,where=(pz<TZ-1.5)) { CoralE(rnd(.8,1.7)) } } }                                  # the bank behind the shell
+    scatter(n=60,r=12.5,rin=6.2,min=.7,where=(pz<TZ-1.5)) { CoralE(rnd(.8,1.7)) }
+    scatter(n=230,r=18.5,rin=6.5,min=.55,top=9,where=pow(1-road(px,pz),2)*(px>12.6)) { CoralE(rnd(.65,1.3)) } scatter(n=900,r=19,rin=6.5,min=.2,top=9,where=pow(1-road(px,pz),2)*(px>12.6)) { scale(rnd(.8,1.5)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_lilac","e1_grass_aqua","seagrass")) } } }                                  # the bank behind the shell
 rule Programme { rotx(rnd(-8,8)) roty(rnd(0,360)) box(w=.16,h=.006,d=.22,b=.002,mat="e1_paper") }
 rule Stage { bake("Stage") {                                      # half-moon stage with a shell front
     extrude(h=.94,bevel=.02,mat="limestone_lilac") { arcpt(5.9,-78,78,0,40) p(5.0,0,-3.6) p(-5.0,0,-3.6) } move(0,.94,0) extrude(h=.10,bevel=.03,mat="marble_white") { arcpt(6.08,-78,78,0,44) p(5.2,0,-3.7) p(-5.2,0,-3.7) }
@@ -19,7 +20,7 @@ rule ShellButtress { bake("ShellButtress") { box(w=1.1,h=1.4,d=1.1,b=.05,mat="li
 rule Row(k=0) { r=R0+k*RD y=-RH*k a=asin(.92/r)
   for q=0..1 { a0=q*(HALF+a)-HALF a1=q*(HALF+a)-a
     [ move(0,y-.92,0) extrude(h=.90,bevel=.02,mat=sel(k,"limestone_lilac","limestone","limestone_aqua")) { arcpt(r+.61,a0,a1,0,16) arcpt(r-.66,a1,a0,0,16) } ] [ move(0,y-.05,0) extrude(h=.09,bevel=.02,mat="marble_white") { arcpt(r+.68,a0,a1,0,16) arcpt(r-.64,a1,a0,0,16) } ]
-    m=floor((a1-a0)*PI/180*r/.92) ring(n=m,r=r-.05,a0=a0+2.4,a1=a1-2.2) { move(0,y+.04,0) roty(180+rnd(-5,5)) tintrnd(.025,.01,6) if chance(.965) { ShellChair(mod(k,3)) tag("small","shell chair") } else { rotx(-82) move(0,.0,.3) ShellChair(mod(k,3)) tag("trace","toppled chair") } }
+    m=floor((a1-a0)*PI/180*r/.80) ring(n=m,r=r-.05,a0=a0+2.4,a1=a1-2.2) { move(0,y+.04,0) roty(180+rnd(-5,5)) tintrnd(.025,.01,6) if chance(.965) { ShellChair(mod(k,3)) tag("small","shell chair") } else { rotx(-82) move(0,.0,.3) ShellChair(mod(k,3)) tag("trace","toppled chair") } }
     ring(n=floor(m*.62),r=r+.615,a0=a0+2,a1=a1-2) { move(0,y-.33,0) if mod(i,3)==1 { rosette(r=.14) } else { scale(1,1,.5) move(0,-.12,0) scallop(w=.32,mat=sel(i+k,"shell_aqua","shell_violet","pearl_white")) } } } }
 rule ShellChair(k=0) { bake("ShellChair"+k) { for q=0..2 { [ roty(q*120) move(0,0,.13) rotx(12) cyl(r=.022,h=.38,r2=.03,mat="gold") ] } [ move(0,.40,0) scale(1,.30,1) ball(r=.27,mat=sel(k,"cloth_lilac","cloth_aqua","cloth_rose")) ] [ move(0,.36,-.20) rotx(-10) scallop(w=.66,mat=sel(k,"shell_violet","shell_aqua","shell_cream"),cup=.22) ] } }
 rule Aisle { for k=0..ROWS-1 { [ r=R0+k*RD move(0,-RH*(k+1),r+RD*.5+.12) steps(w=1.78,n=3,rise=RH/3,run=RD/3,mat="limestone") ] } [ move(0,0,6.5) box(w=1.7,h=.04,d=1.7,mat="marble_white") ] 
@@ -46,7 +47,7 @@ rule Horns { bake("Horns") { for q=-1..1 { [ move(q*.8,0,-.2*abs(q)) cyl(r=.18,h
 rule Xylo { bake("Xylo") { for q=-1..1 step 2 { sweep(r=.03,mat="wood") { p(-.7,.55,q*.26) p(.7,.55,q*.16) } for e=-1..1 step 2 { [ move(e*.6,0,q*.2) cyl(r=.025,h=.56,mat="wood") ] } } for q=0..7 { [ move(-.62+q*.175,.58,0) box(w=.13,h=.035,d=.72-.05*q,b=.012,mat=sel(q,"shell_pink","pearl_gold","shell_aqua","pearl_lilac")) ] } } }
 rule InstrumentCase { bake("InstrumentCase") { clam(w=.85,open=62,pearl=0,mat_shell="shell_brown",mat_flesh="cloth_rose") } }
 rule Guests { # some came early
-  for k=0..ROWS-1 { r=R0+k*RD ring(n=floor(r*1.1),r=r-.1,a0=-HALF+3,a1=HALF-3) { if abs(ang)>7 && chance(.30) { move(0,-RH*k+.86,0) roty(180+rnd(-25,25)) tintrnd(.05,.02,14) choose { 5: fish(l=.52,style=irnd(0,3),mat=pick("fish_gold","fish_blue","fish_violet","fish_coral","fish_silver")) 1: { move(0,-.36,0) seahorse(h=.85,mat=pick("pearl_gold","coral_pink","pearl_lilac")) } 1: { move(0,-.30,.1) turtle(l=.62) } } tag("small","early guest") } } } }
+  for k=0..ROWS-1 { r=R0+k*RD ring(n=floor(r*1.1),r=r-.1,a0=-HALF+3,a1=HALF-3) { if abs(ang)>7 && chance(.42) { move(0,-RH*k+.86,0) roty(180+rnd(-25,25)) tintrnd(.05,.02,14) choose { 5: fish(l=.52,style=irnd(0,3),mat=pick("fish_gold","fish_blue","fish_violet","fish_coral","fish_silver")) 1: { move(0,-.36,0) seahorse(h=.85,mat=pick("pearl_gold","coral_pink","pearl_lilac")) } 1: { move(0,-.30,.1) turtle(l=.62) } } tag("small","early guest") } } } }
 
 # ---------- the meadow ----------
 rule AnemE(k=0) { anemone(r=.30,h=.42,var=irnd(0,1),mat=sel(k,"e1_anem_lilac","e1_anem_aqua","e1_anem_rose","e1_anem_cream","e1_anem_blue","anemone_green")) }

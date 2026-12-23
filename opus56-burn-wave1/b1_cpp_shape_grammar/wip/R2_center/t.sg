@@ -1,1 +1,0 @@
-rule Main { at(0,60,60) for k=0..17 { [ move(-26+mod(k,9)*6.6,floor(k/9)*-14,0) roty(18) TownHouse(k) ] } for k=0..4 { [ move(-24+k*5,-30,0) roty(18) TowerHouse(k) ] } [ move(4,-28,2) StreetTree(0) move(3.5,0,0) StreetTree(3) move(3,0,0) StreetTree(5) move(3,0,0) Stall(0) move(3,0,0) Stall(1) move(3,0,0) Planter(0) move(2,0,0) Bench() move(3,0,0) Flagpole(1) ] }

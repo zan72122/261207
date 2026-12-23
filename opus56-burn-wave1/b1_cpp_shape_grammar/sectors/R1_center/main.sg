@@ -19,6 +19,7 @@ const BH = .5       # camber
 const BW = 4.6      # width of the body
 
 material c1_nacre like pearl_white { base=oklch(.90,.026,55) base2=oklch(.86,.034,350) film=.75 filmscale=6 transamt=.05 }
+material c1_shell like shell_cream { base=oklch(.90,.022,75) base2=oklch(.85,.045,28) film=.6 }
 material c1_white like marble_white { base=oklch(.88,.020,68) base2=oklch(.80,.030,40) silt=.18 rough=.30 coat=.5 }
 material c1_rose like marble_rose { base=oklch(.76,.070,18) base2=oklch(.67,.080,8) silt=.12 rough=.30 coat=.5 }
 material c1_aqua like marble_aqua { base=oklch(.70,.075,205) base2=oklch(.60,.080,222) silt=.10 rough=.28 coat=.5 }

@@ -23,7 +23,7 @@ ASSET(c1_fan,"r open(half angle deg) ribs cup beads(0/1)  great ribbed fan shell
   float r=c.f("r",3),A=c.f("open",80)*PI/180,cup=c.f("cup",.34);int n=c.i("ribs",13);
   auto f=[=](float u,float v,float th){float a=mix(-A,A,u);float g=std::pow(std::fabs(std::cos(u*PI*n+PI*.5f)),.75f)*2-1;float R=r*v*(.90f+.10f*std::cos(a))*(1+.040f*g*v*v);float z=cup*r*std::pow(v,1.8f)*(.55f+.45f*std::cos(a))-.045f*r*g*v*(1-.35f*v);return vec3(R*std::sin(a),R*std::cos(a),z-th);};
   c.add(gridMesh(n*16,30,[&](float u,float v){return f(u,mix(.02f,1.f,v),0);}),"inner","c1_nacre");
-  c.add(gridMesh(n*16,30,[&](float u,float v){return f(1-u,mix(.02f,1.f,v),r*.022f*(1.4f-.6f*v));}),"outer","shell_cream");
+  c.add(gridMesh(n*16,30,[&](float u,float v){return f(1-u,mix(.02f,1.f,v),r*.022f*(1.4f-.6f*v));}),"outer","c1_shell");
   std::vector<vec3> rim;for(int i=0;i<=n*8;i++)rim.push_back(f(i/float(n*8),1,r*.008f));Mesh g=tubeAlong(rim,[=](float){return r*.019f;},8,2);
   for(int s=0;s<2;s++){std::vector<vec3> e;for(int i=0;i<=12;i++)e.push_back(f(s,.03f+.97f*i/12.f,r*.01f));g.append(tubeAlong(e,[=](float){return r*.017f;},8,2));}
   c.add(g,"rim","gold");

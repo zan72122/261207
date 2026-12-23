@@ -11,7 +11,7 @@ material e1_anem_aqua   like anemone_pink { base=oklch(.66,.080,205) base2=oklch
 material e1_anem_cream  like anemone_pink { base=oklch(.74,.085,62)  base2=oklch(.93,.045,90) }
 material e1_anem_rose   like anemone_pink { base=oklch(.66,.125,356) base2=oklch(.90,.060,345) }
 material e1_nautilus    like shell_cream  { base=oklch(.88,.026,320) base2=oklch(.60,.115,302) pattern="stripes" scale=9 film=.5 rough=.30 coat=.7 }
-material e1_shell_in    like pearl_pink   { base=oklch(.76,.070,305) base2=oklch(.90,.034,335) pattern="uvv" film=.9 }
+material e1_shell_in    like pearl_pink   { base=oklch(.76,.070,300) base2=oklch(.89,.034,285) pattern="uvv" film=.9 }
 material e1_shell_out   like shell_violet { base=oklch(.66,.085,300) base2=oklch(.82,.050,325) }
 material e1_grass_lilac like seagrass     { base=oklch(.46,.085,300) base2=oklch(.72,.085,312) }
 material e1_grass_aqua  like seagrass     { base=oklch(.46,.075,190) base2=oklch(.74,.075,178) }

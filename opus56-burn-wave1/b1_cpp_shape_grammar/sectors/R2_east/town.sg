@@ -2,10 +2,15 @@
 const HX = 98
 const HZ = -183
 const HY = 38.4
-rule PlacesB(mode) { Palace(mode) SnailPlaza(mode) SkyNet(mode) }
+rule PlacesB(mode) { Palace(mode) SnailPlaza(mode) SkyNet(mode) if mode==1 { MovingHouse() at(98,0,-182) size(104,1,88) Infill(95) } }
+rule MovingHouse { at(66.4,0,-151) face(63.6,-156) ground(.05,.9) tag("story","巻貝の家の引っ越し(海馬が曳き、子亀が押す)")               # a snail-shell house on rollers
+  for q=-2..2 { [ move(0,.16,q*.85) rotz(90) move(0,-1.45,0) cyl(r=.16,h=2.9,mat="wood") ] } [ move(0,.32,0) box(w=2.7,h=.18,d=4.4,b=.04,mat="wood") ]
+  [ move(-.35,.5,-.2) roty(150) scale(.40) e2_shell(kind=4,R=4.4,h=6.6,T=3.6,W=2.6,ledge=0,mat="e2_aqua",mat_inner="pearl_pink") ] sweep(profile="cord",r=.03,mat="rope") { p(-1.3,.5,.5) p(-.9,2.2,.3) p(.2,3.1,.1) p(1.0,2.0,0) p(1.3,.5,-.1) }
+  for q=-1..1 step 2 { [ sweep(profile="cord",r=.03,mat="rope") { p(q*.9,.45,2.2) sag(q*.85,1.45,5.5,.25,8) } move(q*.85,.25,5.6) seahorse(h=2.4,mat=sel((q+1)/2,"fish_gold","shell_violet")) ] }
+  [ move(.1,.55,-3.0) rotx(-12) turtle(l=1.5) ] [ move(1.0,0,-4.6) rotz(84) urn(h=.7,mat="e2_clay") ] [ move(-.8,0,-5.4) roty(40) scale(.7) Yard(9) ] [ move(.2,.02,-6.8) roty(70) scallop(w=.4,mat="shell_pink") ] }
 rule Palace(mode) { at(HX,HY,HZ) face(0,0) if mode==0 { terrain_flat(r=13.6,blend=4.5,paint=.6) }
   if mode==1 { tag("hero","三つの捻れ塔を持つ貝の宮") ShellPalace() [ move(0,1.4,12.2) GrandStair() ] } }
-rule ShellPalace() { bake("ShellPalace") {
+rule ShellPalace() { [
   lathe(n=120,rib=28,amp=.022,scallop=1,mat="e2_ashaqua") { p(13.6,-12) p(12.9,-.2) p(12.6,1.05) p(12.9,1.15) p(12.9,1.38) p(.01,1.40) }           # scalloped terrace
   move(0,1.4,0) ring(n=64,r=12.5,a0=16,a1=344) { balus(h=.85,r=.09) } path T { arcpt(12.5,16,344,.9,60) } sweep T(profile="cornice",w=.3,h=.14,mat="marble_white") ring(n=13,r=12.5,a0=16,a1=344) { box(w=.5,h=1.15,d=.5,b=.05,mat="limestone") move(0,1.32,0) ball(r=.26,mat="pearl_white") }
   [ size(13,6.4,13) lathe(n=132,rib=22,amp=.018,scallop=1,mat="limestone_aqua") { p(7.4,0) p(7.0,.4) p(6.9,5.7) p(7.5,6.2) p(7.6,6.5) p(.01,6.5) }              # the round hall
@@ -22,7 +27,7 @@ rule ShellPalace() { bake("ShellPalace") {
   for q=0..2 { [ move(sel(q,-9,9,1.5),sel(q,28,24,36)*.98,sel(q,1.5,1,-7.6)) light(r=.16,power=16,c=.09,h=sel(q,190,190,70),glow=9) ] }
   # flying walks between the towers
   SkyWalk(-6.4,11.9,.6, -.6,15.4,-5.4) SkyWalk(6.6,10.3,.2, 3.4,15.4,-5.2)
-  for q=0..5 { [ ring(n=6,r=11.4) { if i==q { move(0,0,0) lantern(h=1.1,style=1,hue=sel(q,70,190),power=7) } } ] } } }
+  for q=0..5 { [ ring(n=6,r=11.4) { if i==q { move(0,0,0) lantern(h=1.1,style=1,hue=sel(q,70,190),power=7) } } ] } ] }
 rule SpireFoot(r) { lathe(n=96,rib=12,amp=.05,scallop=1,mat="pearl_white") { p(r*1.75,0) p(r*1.7,.5) p(r*1.42,.9) p(r*1.36,1.5) p(r*1.22,1.8) p(r*1.0,1.8) } }
 rule SkyWalk(x0,y0,z0,x1,y1,z1) { path B { p(x0,y0,z0) p((x0+x1)/2,(y0+y1)/2+.9,(z0+z1)/2) p(x1,y1,z1) } sweep B(profile="deck",w=1.5,h=.34,mat="marble_white",yoff=-.34) for q=-1..1 step 2 { along B(step=.5,x=q*.62) { balus(h=.75,r=.05) } sweep B(profile="round",r=.055,xoff=q*.62,yoff=.8,mat="gold") } along B(step=1.6,mid=1,y=-.36) { rotx(180) finial(h=.6,style="ball") } }
 rule GrandStair { bake("GrandStair") { for f=0..2 { [ move(0,-f*4.5,f*11.0) roty(180) for q=0..0 { } roty(180)
@@ -43,6 +48,7 @@ rule SkyTower(g=13, v=0) { bake("SkyTower"+g+"_"+v) { Plinth(3.1,6,"e2_ashlar") 
     move(0,g-.32,0) lathe(n=80,rib=14,amp=.05,scallop=1,mat="pearl_white") { p(1.1,-1.5) p(1.5,-.9) p(2.5,-.2) p(2.7,-.12) p(2.7,0) p(.6,.02) } ring(n=26,r=2.55) { if mod(i,13)>1 { balus(h=.8,r=.05) } } [ move(0,.84,0) torus(r=2.55,r2=.05,mat="gold") ]
     ring(n=4,r=2.4) { [ move(0,.9,0) lantern(h=.6,style=0,hue=70,power=sel(i,3,0)) ] } } }
 rule SkyT(mode, x, z, g, v) { at(x,0,z) ground() if mode==0 { terrain_flat(r=3.8,blend=3,paint=.5) } if mode==1 { face(0,0) tag("mid","空の回廊の塔") print("SKY",wx,wz) SkyTower(g,v) } }
+rule StreetGarlands { along R(step=15,start=9,end=9) { ground() tag("small","祭りの飾り綱") Garland() } }
 rule RopeBridge(x0,z0,g0,x1,z1,g1) { L=dist(x0,z0,x1,z1) ux=(x1-x0)/L uz=(z1-z0)/L y0=H(x0,z0)+g0 y1=H(x1,z1)+g1 if L>8 {
     at(0,0,0) path B { p(x0+ux*2.55,y0,z0+uz*2.55) sag(x1-ux*2.55,y1,z1-uz*2.55,L*.06,12) }
     along B(step=.42) { box(w=1.15,h=.06,d=.33,mat="wood") }                                                               # planks

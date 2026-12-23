@@ -1,8 +1,0 @@
-SG warning: asset 'c2_win' has 150+ distinct variants; quantise its parameters
-SG warning: asset 'box' has 150+ distinct variants; quantise its parameters
-   1.5s structures: 3022 instances, 1489 shapes
-   2.7s dressed: 5330 instances, 1580 shapes, 5.2M unique / 30.4M instanced triangles, 119 lamps
-light grid: 119 lamps, 4103 cells
-done 1040x715 8 spp 18.5s
-  21.1s done wip/R2_center/b1.png
-13:58:27

@@ -31,10 +31,9 @@ rule Gallery { [ at(CX,0,CZ)
     for i=0..15 { a=77+8*i y=2.1*clamp((a-135)/64,0,1) [ move(CR*sin(a),y,CR*cos(a)) roty(a+90) BayJoint() ] } ] }
 rule Bench { bake("w1bench") { for q=-1..1 step 2 { [ move(0,0,q*.55) box(w=.42,h=.40,d=.14,mat="marble_white") ] } move(0,.40,0) box(w=.52,h=.09,d=1.5,b=.03,mat="marble_rose") } }
 
-rule Kiosk(k=0) { bake("kiosk"+k) {                                    # round open temple with a shell dome, radius 3
+rule Kiosk(k=0) { [ move(0,.02,0) ring(n=10,r=2.85) { column(h=3.4,r=.17,style=sel(k,1,3),cap=0) } ] bake("kiosk"+k) {                                    # round open temple with a shell dome, radius 3
     for s=0..1 { [ move(0,-.75+s*.18,0) cyl(r=3.95-s*.4,h=.6,n=64,mat=sel(s,"limestone","marble_white")) ] }
     move(0,.02,0) [ cyl(r=2.6,h=.02,n=48,mat="marble_rose") move(0,.02,0) for q=0..11 { [ roty(q*30) move(0,0,1.7) rotx(-90) scale(1,1,.25) w1_shell(w=1.0,mat=sel(q,"shell_pink","shell_cream")) ] } ]
-    ring(n=10,r=2.85) { column(h=3.4,r=.17,style=sel(k,1,3),cap=0) }
     path E { arcpt(2.85,0,337.5,3.4,15) } path EE(closed=1) { for q=0..15 { p(2.85*sin(q*22.5),3.4,2.85*cos(q*22.5)) } }
     sweep EE(profile="deck",w=.5,h=.42,mat="limestone") move(0,.40,0) path EF(closed=1) { for q=0..15 { p(2.92*sin(q*22.5),3.4,2.92*cos(q*22.5)) } } sweep EF(profile="cornice",w=.55,h=.26,mat="marble_white")
     ring(n=20,r=3.10) { move(0,3.2,0) rosette(r=.16,mat="shell_pink") }

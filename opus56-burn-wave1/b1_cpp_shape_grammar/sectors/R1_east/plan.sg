@@ -39,9 +39,10 @@ rule Stream { yo=0 if phase==1 { yo=-.55 }
   if phase==1 { terrain_road("R",w=.75,blend=1.5) at(38,-.35,-9.5) terrain_flat(r=2.9,blend=1.8) }
   if phase==2 { zone("R1_east/B")
     along R(step=.6) { for q=-1..1 step 2 { [ move(q*rnd(.95,1.35),0,rnd(-.2,.2)) ground(-.06,.5) roty(rnd(0,360)) tintrnd(.05,.015,20) choose { 5: pebble(r=.2,var=irnd(0,5),s=rnd(.7,1.8),mat=pick("pebble","rock_violet","pebble")) 1: rock(r=.4,var=irnd(0,3),s=rnd(.6,1),mat="rock_violet") } ] } }      # banks
-    along R(step=.34) { move(rnd(-.12,.12),0,0) ground(.0,1) rotz(90) scale(1,rnd(1.0,1.5),1) if mod(i,3)==0 { [ rotz(-90) roty(rnd(-10,10)) e1_rake(r=3.2,n=4,gap=.16,a0=-11,a1=11) ] } }                       # ripples left by the running sand
+    along R(step=.62) { ground(.0,1) move(rnd(-.1,.1),0,-3.45) e1_rake(r=3.2,n=4,gap=.15,a0=-10,a1=10) } tag("trace","ripples of the running sand")
     [ at(34.7,2.9,-44.6) roty(108) Bridge(3.4) tag("mid","shell bridge") ] [ at(36.7,.22,-22) roty(91) Bridge(3.8) tag("mid","shell bridge") ]
-    [ at(41.9,0,-59.4) ground(.1) roty(-35) SandSpring() tag("mid","spring of white sand") ] [ at(38,0,-9.5) ground() SandPool() tag("mid","sand pool") ] } }
+    [ at(41.9,0,-59.4) ground(.1) roty(-35) SandSpring() tag("mid","spring of white sand") ] [ at(38,0,-9.5) ground() SandPool() tag("mid","sand pool") ] }
+  if phase==3 { zone("R1_east/B") for q=-1..1 step 2 { along R(step=.42) { move(q*rnd(1.35,3.4),0,rnd(-.3,.3)) if chance(1-road(wx,wz)) { ground(-.02,.5) choose { 5: { scale(rnd(1,1.8)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_lilac","e1_grass_aqua")) } 3: CoralE(rnd(.6,1.1)) 2: { scale(rnd(.7,1.3)) AnemE(irnd(0,5)) } } } } } } }
 rule Bridge(len=3.6) { bake("Bridge"+len) { L=len/2                       # small humped bridge along z
     path R { p(0,.02,-L-.5) p(0,.32,-L*.45) p(0,.44,0) p(0,.32,L*.45) p(0,.02,L+.5) } sweep R(profile="deck",w=1.9,h=.24,yoff=-.20,mat="limestone_lilac") along R(step=.36,y=.045) { box(w=1.72,h=.035,d=.31,b=.01,mat=pick("e1_flag","e1_flag2")) }
     for q=-1..1 step 2 { along R(step=.42,x=q*.86,y=.04,start=.4,end=.4) { balus(h=.52,r=.05) } sweep(profile="rail",w=.15,h=.11,mat="pearl_white") { p(q*.86,.50,-L-.2) p(q*.86,.86,-L*.45) p(q*.86,1.0,0) p(q*.86,.86,L*.45) p(q*.86,.50,L+.2) } for e=-1..1 step 2 { [ move(q*.86,-.1,e*(L+.25)) box(w=.24,h=.85,d=.24,b=.03,mat="limestone") move(0,1.0,0) ball(r=.15,mat="pearl_lilac") ] } 

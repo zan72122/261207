@@ -18,6 +18,8 @@ rule Paving {
 rule Tier(k,a0,a1) { r=8.75+.60*k extrude(h=.24*(k+1),bevel=.025,mat=sel(k,"c1_white","limestone")) { for a=a1..a0 step -1.25 { q=r-.13*abs(sin((a-a0)*180/7.8)) p(q*sin(a),q*cos(a)) } for a=a0..a1 step 2.5 { p(12.5*sin(a),12.5*cos(a)) } } }
 rule Theatre {
   for q=0..1 { [ if q { mirror() } for k=0..5 { Tier(k,129,168) } 
+      for k=0..5 { [ move(0,.24*(k+1)-.004,0) ring(n=round(16+k),r=9.02+.60*k,a0=131.5,a1=166.5) { bake("seat"+mod(i,2)) { Lobe(.25,.016,sel(mod(i,2),"c1_aqua","c1_rose")) Lobe(.13,.024,"c1_gold") } } ] }
+      for k=0..3 { [ a=sel(k,136,147,155,163) r=9.12+.60*sel(k,4,1,3,2) move(r*sin(a),.24*(sel(k,4,1,3,2)+1)+.02,r*cos(a)) roty(a+180) bake("cushion"+mod(k,2)) { scale(1,.34,1) dome(r=.24,h=.28,style="scallop",n=9,mat=sel(k,"cloth_rose","cloth_aqua")) } tag("small","shell cushion") ] }
       # gilt line and pearls on every riser, urns at the cheek
       for k=0..5 { [ move(0,.24*(k+1)+.004,0) sweep(profile="deck",w=.06,h=.02,mat="c1_gold") { for a=130..167 step 1.5 { r=8.98+.60*k p(r*sin(a),0,r*cos(a)) } } ] }
       for k=0..5 { [ rr=8.75+.60*k move((rr+.30)*sin(128),0,(rr+.30)*cos(128)) roty(128) box(w=.42,h=.24*(k+1)+.30,d=.62,b=.03,mat="limestone") if mod(k,2)==0 { move(0,.24*(k+1)+.30,0) bake("cheekurn") { urn(h=.55) } move(0,.42,0) Tuft(sel(k/2,0,2,3),.45) tag("small","planted urn") } ] }
@@ -44,10 +46,10 @@ rule PearlShell {                                                    # two valve
   [ move(0,2.18,-1.30) [ roty(180) rotx(-79) c1_fan(r=3.05,open=76,ribs=13,cup=.33) ] [ rotx(-7) c1_fan(r=3.45,open=82,ribs=15,cup=.30) ] ]
   [ move(0,3.60,.18) ball(r=1.06,n=72,mat="pearl_white") ] 
   bake("f_cradle") { [ move(0,2.62,.18) torus(r=.62,r2=.07,mat="gold") ring(n=12,r=.86) { move(0,.10,0) rotx(28) lettuce(r=.26,var=1,mat="coral_pink") } ] ring(n=9,r=1.35,a0=-70,a1=70) { move(0,2.68,.05) ball(r=.10+.05*mod(i,2),mat=sel(i,"pearl_pink","pearl_gold")) } }
-  for q=-1..1 step 2 { [ move(q*1.95,2.75,.75) light(r=.09,power=5,c=.05,h=72,glow=5) ] [ move(q*2.2,.72,2.6) light(r=.09,power=7,c=.08,h=195,glow=5) ] } }
+  for q=-1..1 step 2 { [ move(q*1.95,2.75,.75) light(r=.08,power=3,c=.03,h=80,glow=4) ] [ move(q*2.2,.72,2.6) light(r=.09,power=7,c=.08,h=195,glow=5) ] } }
 rule Fountain { FountainBasin() FountainStem() PearlShell() tag("hero","bubble fountain of the great pearl")
   # the process: the shell breathes, bubbles rise and swell, nacre settles along their paths as strings of pearls
-  [ move(-.95,3.6,.30) plume(n=230,h=15,r0=.030,r1=.20,spread=.55,swirl=.75,trails=3) ] [ move(1.0,3.6,.25) plume(n=230,h=17,r0=.030,r1=.20,spread=.55,swirl=.75,trails=3) ] [ move(0,4.7,-.1) plume(n=170,h=20,r0=.035,r1=.24,spread=.35,swirl=.6,trails=2) ]
+  for q=-1..1 step 2 { [ move(q*1.15,3.5,.35) plume(n=420,h=15+q*2,r0=.05,r1=.34,spread=.75,swirl=.8) plume(n=8,h=13+q*2,r0=.03,r1=.13,spread=.55,swirl=.8,trails=2) ] } [ move(0,4.7,-.1) plume(n=330,h=21,r0=.05,r1=.40,spread=.6,swirl=.7) plume(n=8,h=17,r0=.03,r1=.14,spread=.35,swirl=.6,trails=2) ]
   tag("trace","strings of pearls left by the bubbles")
   ring(n=8,r=3.25) { roty(rnd(-12,12)) move(0,.42,0) clam(w=.72,open=42,var=mod(i,2),mat_flesh="coral_pink") tag("small","breathing clam") move(0,.2,.05) plume(n=26,h=4.5+mod(i,3),r0=.012,r1=.055,spread=.10,swirl=.4,trails=1) } }
 
@@ -86,6 +88,7 @@ rule SquareB { zone("R1_center/B") at(0,YB,ZB) Paving() [ move(0,PT,0) Theatre()
 rule DressB { zone("R1_center/B") at(0,YB,ZB)
   scatter(n=900,r=12,rin=4.6,on="all",top=5,smax=30,clump=.8,cf=.5) { ball(r=.020,s=rnd(.5,1.7),mat=pick("pearl_white","pearl_pink","pearl_aqua","pearl_white")) } tag("trace","pearls settled in the joints")
   scatter(n=170,r=12.2,rin=8.6,on="all",top=5,smax=30,min=.25) { Shellbit(.5) }
-  [ scatter(d=.75,r=14.6,rin=12.6,min=.28,clump=.4,cf=.3,where=(abs(pz-ZB)>3.2)*(abs(px)>4.5)) { choose { 5: Coral(.62) 4: Weed(.9) 2: Shellbit(1.4) 1: rock(r=.4,var=irnd(0,5),mat=pick("rock_rose","rock")) } } ]
+  [ scatter(d=2.6,r=15.0,rin=12.5,min=.24,clump=.25,cf=.3,where=(abs(pz-ZB)>3.2)*(abs(px)>4.5)) { choose { 5: Coral(.62) 4: Weed(.9) 2: Shellbit(1.4) 1: rock(r=.4,var=irnd(0,5),mat=pick("rock_rose","rock")) } } ]
+  for q=-1..1 step 2 { [ at(q*7.0,YB,-37.0) size(4.6,2,3.2) scatter(d=3.4,min=.24,where=(dist(px,pz,0,ZB)>12.5)*(abs(px)>4.4)) { choose { 6: Tuft(irnd(0,5),.5) 2: fan(h=.8,var=irnd(0,3),mat=pick("coral_magenta","coral_yellow","coral_purple")) 3: Weed(.8) 1: Shellbit(1.5) } } tag("mid","shell corner garden") ] }
   # drifts of silt blown against the lowest tier and worn hollow in the aisle
   for q=-1..1 step 2 { [ move(q*6.6,PT+.02,-5.2) roty(q*52) scale(1.5,.12,.42) ball(r=1,mat="sand") tag("trace","silt drift under the theatre") ] } }

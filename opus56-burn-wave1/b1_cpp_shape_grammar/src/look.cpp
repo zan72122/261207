@@ -1,5 +1,6 @@
 // look.cpp — light of the scene and the shot list. Light is authored in OKLCH: warm key from the surface, cool fill, blue-violet from below.
 #include "world.h"
+#include "amplify/caustics.h"
 static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
 std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;
   auto C=[&](const char*n,vec3 p,vec3 a,float fov,int w,int h,float ex,const char*d){Shot s;s.c.pos=p;s.c.at=a;s.c.fov=fov;s.c.w=w;s.c.h=h;s.c.exposure=ex;s.desc=d;s.c.focus=length(a-p);m[n]=s;};
@@ -12,6 +13,14 @@ void lights(Scene&s,bool water){
   // light bounced to her by three nacre panels of the hall: warm key, cool edge, soft aqua fill (never seen by the camera, narrow, falls off within a few metres)
   {vec3 f(-.40f,1.45f,.40f);aim(s,f+vec3(-1.55f,1.55f,2.30f),f,.42f,.42f,lightcol(.050f,66,E("KI",9.f)),.10f);aim(s,f+vec3(2.1f,1.9f,-2.2f),f+vec3(0,-.1f,0),.40f,.55f,lightcol(.060f,228,E("RI",7.f)),.12f);aim(s,f+vec3(1.9f,.5f,2.6f),f+vec3(0,-.3f,0),.8f,.8f,lightcol(.045f,200,E("FI",.8f)),.5f);}
   s.sun.dir=normalize(vec3(E("SX",-.55f),E("SY",.78f),E("SZ",.28f)));s.sun.sinA=.012f;s.sun.cosA=std::sqrt(1-s.sun.sinA*s.sun.sinA);s.sun.E=lightcol(E("SC",.034f),E("SH",74),E("SI",6.2f));
+  if(water){ // finishing pass, allowed only after the background audit: extinction, glow of the water column, focused sunlight, shafts
+    s.water=true;float ws=E("WS",1.f);s.waterSig=vec3(.0066f,.0027f,.0021f)*ws;
+    s.waterGlow=[](vec3,vec3 d){float y=d.y;vec3 k=mix(lightcol(.075f,222,.40f),lightcol(.065f,206,.66f),smooth(-.05f,.55f,y));k=mix(k,lightcol(.075f,262,.20f),smooth(.02f,-.45f,y));return k+lightcol(.05f,120,.30f)*std::pow(sat(dot(d,normalize(vec3(-.55f,.78f,.28f)))),6.f);};
+    auto fine=std::make_shared<CausticMap>(),big=std::make_shared<CausticMap>();fine->build(1024,11.f,3.6f,.105f,3,26,34,11,s.sun.dir);big->build(512,150.f,58.f,.060f,3,22,26,29,s.sun.dir);vec3 sd=s.sun.dir;float ca=E("CA",.75f);
+    auto proj=[sd](vec3 p){float t=(40.f-p.y)/sd.y;return vec2(p.x+sd.x*t,p.z+sd.z*t);};
+    s.sunFlag=[=](vec3 p){vec2 q=proj(p);float a=fine->at(q.x,q.y),b=big->at(q.x,q.y);return mix(1.f,std::min(a,5.f),ca)*mix(1.f,std::min(b,3.f),.65f)*1.05f;};
+    s.haze=E("HZ",.0032f);s.hazeCol=oklch(.93f,.045f,195);s.hazeFar=260;s.hazeSamples=2;s.hazeG=.55f;
+    s.hazeDens=[=](vec3 p){vec2 q=proj(p);float b=big->at(q.x,q.y);return std::pow(std::min(b,3.f),1.5f)*smooth(-6.f,6.f,p.y);};}
   s.env=[](vec3 d){float y=d.y;vec3 top=lightcol(.060f,212,1.05f),hor=lightcol(.085f,228,.60f),low=lightcol(.070f,285,.20f);vec3 k=y>0?mix(hor,top,std::pow(sat(y),.6f)):mix(hor,low,smooth(0,.35f,-y));
     // the surface far above: a bright rippled window where the sun stands
     if(y>.05f){vec2 q(d.x/y*3.1f,d.z/y*3.1f);float w=ridged(vec3(q.x,1.3f,q.y),4);float sn=std::pow(sat(dot(d,normalize(vec3(-.55f,.78f,.28f)))),18.f);k=k*mix(1.f,.86f+.34f*w,smooth(.05f,.45f,y))+lightcol(.06f,95,1.3f)*sn*(.5f+.7f*w)*smooth(.05f,.2f,y);}return k;};

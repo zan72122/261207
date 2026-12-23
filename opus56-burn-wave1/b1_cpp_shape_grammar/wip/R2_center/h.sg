@@ -1,1 +1,0 @@
-rule Main { for z=-90..-290 step -8 { s="z"+z+": " for x=-88..88 step 8 { s=s+round(H(x,z)*1)+" " } print(s) } }

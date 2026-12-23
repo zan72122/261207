@@ -1,6 +1,6 @@
 # R2_west/A — the harbour: quay, piers, shell boats, warehouses, market square, scallop lighthouse
-rule PtsQ(o=0) { p(-150,1.5,-99-o) p(-128,1.7,-98-o) p(-104,2.2,-97.5-o) p(-80,2.6,-97.5-o) p(-56,3.2,-98.5-o) p(-37,4.2,-101-o*.8) }
-rule PortTerraces() { path B { p(-152,-3,-89) p(-120,-3.2,-88.5) p(-80,-3.4,-88.5) p(-48,-3,-89.5) } terrain_road("B",w=6,blend=3.4,paint=.1)
+rule PtsQ(o=0,ab=0) { for q=0..5 { y=sel(q,1.5,1.7,2.2,2.6,3.2,4.2) p(sel(q,-150,-128,-104,-80,-56,-37),ab<0?ab:y,sel(q,-99,-98,-97.5,-97.5,-98.5,-101)-o) } }
+rule PortTerraces() { path B { PtsQ(-7.4,-3.3) } terrain_road("B",w=6.6,blend=1.6,paint=.1)
   path Q2 { PtsQ(9.5) } terrain_road("Q2",w=5.5,blend=1.5,paint=.6) path Q1 { PtsQ(3.2) } terrain_road("Q1",w=3.0,blend=.6,paint=1)
   at(-69,3.1,-107.5) terrain_rect(w=23,d=12,blend=1.2,paint=1) }
 rule QuayPanel(v=0) { bake("Quay"+v) { h=8 move(0,-h,-.35) box(w=2.34,h=h,d=.9,mat="w2_wall") move(0,h-.28,.08) box(w=2.34,h=.34,d=1.2,mat="w2_cream")
@@ -36,7 +36,7 @@ rule PortMain() { zone("R2_west/A")
   along S(step=9,start=4,x=1.0) { roty(-90) [ Post(3.4,70,5) tag("small","quay lamp") ] }
   path Q3 { PtsQ(3.0) } sweep Q3(profile="deck",w=5.2,h=.2,yoff=-.12,step=1.5,mat="w2_pave")
   # warehouse row, front to the water; the customs tower breaks the roof line
-  for q=0..7 { x=-146+q*8.6 [ at(x,H(x,-108)+.05,-103.8) tintrnd(.05,.012,10) if q==4 { Campanile(0) tag("mid","customs tower") } else if q==1 { HCourt(1) tag("mid","sailors' court") } else if x<-84 { scale(1,rnd(.94,1.1),1) Ware(mod(q*2+floor(q/3),3)) tag("mid","warehouse") } ] }
+  for q=0..7 { x=-146+q*8.6 [ at(x,H(x,-108)+.05,-103.8) tintrnd(.05,.012,10) if q==4 { Campanile(0) tag("mid","customs tower") } else if q==1 { HCourt(1) tag("mid","sailors' court") } else if x<-84 { scale(1,rnd(.94,1.1),1) Ware(sel(q,0,1,2,1,0,0,2,1)) tag("mid","warehouse") } ] }
   for q=0..3 { x=sel(q,-137,-114,-94,-49) [ at(x,H(x,-100.4),-100.4) roty(sel(q,-12,10,24,-20)) Crane() tag("mid","tread-wheel crane") ] }
   for q=0..5 { x=sel(q,-143,-128,-107,-91,-62,-46) L=sel(q,9,11,11,9,11,8) [ at(x,H(x,-100)-.05,-97.6-(q>3)*.8) Pier(L,mod(q,2)) tag("mid","pier")
       for e=-1..1 step 2 { [ move(e*rnd(3.0,3.5),-1.35,rnd(4,L-1)) rotz(rnd(-5,5)) roty(rnd(-12,12)+90*(1-e)) Boat(irnd(0,2)) tag("small","moored shell boat") ] } ] }
