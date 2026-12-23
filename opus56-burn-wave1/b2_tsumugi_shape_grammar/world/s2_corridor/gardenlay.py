@@ -44,7 +44,7 @@ def lay(b, g, rg, G):
     def _(g, s):
         v = s.a['v']; b.put('東屋_基', s.M()); [G['column'](['braid', 'net', 'vine'][v], p.M(k=.52)) for p in s.polar(6, r=1.72, a0=30)]; b.put(f'東屋{v}', s.sub(y=HC * .52 - .06 * (v == 2)).M(), tint(g.rg.uniform(0, 80), .012)); b.put('長椅子', s.sub(z=-.9).M(k=.85)); b.put('燈籠', s.sub(y=HC * .52 + .75).M(k=.9)); [b.put(f'鉢{int(g.rg.integers(3))}', s.sub(x=x, z=2.05, y=-.17).M(k=.8)) for x in (-1.1, 1.1)]
     def seat(x, z, r, up=.55): a = np.linspace(0, 6.28, 25); q = ground(x + r * np.sin(a), z + r * np.cos(a)); OBST.append((x, z, r + .6)); return np.array([x, max(q.max() - .15, gy(x, z) + up), z])
-    g('円堂', Scope(seat(-41, -129.5, 5.6), yaw=20)); arb = [(-27.5, -33, 0), (-62, -4, 1), (-60, -31, 2), (-37, -70, 0), (-23.5, -118, 1)]
+    g('円堂', Scope(seat(-30, -131, 5.6), yaw=20)); arb = [(-27.5, -33, 0), (-62, -4, 1), (-60, -31, 2), (-37, -70, 0), (-23.5, -118, 1)]
     for x, z, v in arb: g('東屋', Scope(seat(x, z, 2.75), yaw=float(np.degrees(np.arctan2(-2 - x, 9 - z)))), v=v)
     # ---- 巻き貝の塔：谷底と斜面に。候補をポアソンで撒き、骨格の三つは全景の柱の間に立つ所
     tw = [(-25.5, -76, 2), (-21.5, -89, 0), (-46, -68, 1), (-54, -119, 0), (-23, -8, 1), (-68, -52, 0), (-57, -88, 2)]
@@ -88,7 +88,7 @@ def lay(b, g, rg, G):
         else: b.put(['花0', '珊4', '貝3', '花1'][j % 4], TRS([x, y - .01, z], 70 * j, g.rg.uniform(1.0, 1.7)))
     OBST.extend([(x, z, r * 1.12) for (x, z), r in zip(PC, PR)]); print('養い床の貝と珠', len(C0), '大貝', C0[j0].round(1), round(Y0[j0], 2))
     # ---- 散歩道：骨格の折れ点を滑らかにつなぎ、三列の敷石・縁の貝・燈柱を along で
-    f = foot; roads = [[(f[0], f[2]), (-31, -27.5), (-33.5, -36), (-36, -47), (-32, -60), (-41, -78), (-37, -95), (-25.5, -106), (-28, -121), (-34, -133), (-20, -138)], [(f[0], f[2]), (-32, -20), (-37.2, -17)], [(-33.5, -36), (-45, -34), (-57, -33.5)], [(-55.6, -13), (-60, -9), (-62, -6.4)]]; line = []; cr = None; road = Kit()
+    f = foot; roads = [[(f[0], f[2]), (-31, -27.5), (-33.5, -36), (-36, -47), (-32, -60), (-41, -78), (-37, -95), (-25.5, -106), (-28, -115.5), (-37, -122.5), (-39.5, -131), (-32, -139.3), (-20, -139)], [(f[0], f[2]), (-32, -20), (-37.2, -17)], [(-33.5, -36), (-45, -34), (-57, -33.5)], [(-55.6, -13), (-60, -9), (-62, -6.4)]]; line = []; cr = None; road = Kit()
     for jr, q in enumerate(roads):
         q = np.array(q, float); C = spline(np.c_[q[:, 0], 0 * q[:, 0], q[:, 1]], 400); line.append(C[::4, [0, 2]])
         T_ = norm(np.gradient(C, axis=0)); w_ = np.array([-1.62, -1.56, -1.45, -.9, -.3, .3, .9, 1.45, 1.56, 1.62]); X_ = C[:, None, 0] - T_[:, None, 2] * w_; Z_ = C[:, None, 2] + T_[:, None, 0] * w_; g_ = np.maximum(ground(X_, Z_), ground(X_, Z_ + .2)); Y_ = g_ + np.array([-.25, .01, .045, .018, .012, .012, .018, .045, .01, -.25]); P_ = np.stack([X_, Y_, Z_], -1).reshape(-1, 3); road.add((P_, tri_grid(len(C), 10)[:, ::-1]), 'pearl', paint(P_, (.800, .062, 350), (.77, .085, 20), np.tile(np.abs(w_) > 1.4, len(C)).astype(float), f=1.4, seed=130))     # 砕いた貝殻の路床
@@ -122,7 +122,7 @@ def lay(b, g, rg, G):
     strew(['花0', '花1', '花2', '花3'], .42, 160000, lambda x, z: ss(4.2, 1.6, near(x, z)) * ss(-.05, .2, nz_(x, z, .16, 6)) * .9 + .25 * ss(.18, .3, nz_(x, z, .12, 7)), (.9, 1.9), .02, .3, 22, .03)
     strew(['貝0', '貝1', '貝2', '貝3', '貝4', '貝5', '貝6', '珠0', '珠1', '片2'], 1.3, 30000, lambda x, z: .30 + .4 * ss(6, 2, near(x, z)), (.8, 2.4), .02, 1.0, 23, .03)
     strew(['藻0', '藻1', '藻2'], .8, 60000, lambda x, z: ss(.16, .32, nz_(x, z, .10, 8)) * .55, (1.0, 2.4), .03, .2, 24, .02)
-    strew(['砂0', '砂1'], 6.0, 8000, lambda x, z: .9 * (gnormal(x, z)[..., 1] > .965), (1.6, 3.4), .01, 1.0, 25, .008, -1.0)
+    X = poisson(lo, hi, 7.0, 8000, 25, keep=lambda x, z: .9 * (gnormal(x, z)[..., 1] > .93) * ok(x, z)); X = X[free(X, .5)]; b.obj(dunes(X, 1.6 * 2.1 ** rg.random(len(X)) ** 1.5, rg).save('dunes', 60)[0]); print('砂だまり', len(X))
     for x, z, v in [(a, d, 0) for a, d, _ in tw] + arb:  # 塔と東屋の足元は花と貝の輪で受ける
         a = np.sort(rg.uniform(0, 6.28, 26)); r = rg.uniform(4.3, 5.2, 26) if v == 0 and (x, z) not in [(p, q) for p, q, _ in arb] else rg.uniform(3.2, 3.9, 26); X = np.stack([x + np.sin(a) * r, z + np.cos(a) * r], 1); T = on_ground(X, rg.uniform(0, 360, 26), rg.uniform(1.0, 2.0, 26), .02, .4); [b.put(['花0', '珊4', '花1', '貝5', '花3', '珊0'][rg.integers(6)], q) for q in T]
     # ================= 回廊の小物・痕跡・物語 =================

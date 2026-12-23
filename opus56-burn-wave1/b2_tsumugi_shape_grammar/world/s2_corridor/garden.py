@@ -80,7 +80,7 @@ def hedge(i):
     for j in range(len(X)):                      # 芽の間隔をとる
         if all(np.linalg.norm(X[j] - X[q]) > .137 for q in g): g.append(j)
     for j in g: x, n = X[j], N[j]; br += branch(rg, x - n * .03, n * [.6, .8, 1] + [0, .75, 0], rg.uniform(.13, .19) * (1 + .35 * (n[1] > .6)), rg.uniform(.024, .031), 2, (2, 3), (24, 44), (.62, .82), .78, 9, .25, seg=2)
-    p, j, K = tubes(br, 6); h = ss(.2, 1.35, p[:, 1]); k.add((p, j), 'coral', mixc(mixc(lch(c[0] - .06, c[1] * 1.2, c[2]) + 0 * p, lch(*c) + 0 * p, h), lch(*dc) + 0 * p, ss(.6, 2, K) * .9))
+    p, j, K = tubes(br, 5); h = ss(.2, 1.35, p[:, 1]); k.add((p, j), 'coral', mixc(mixc(lch(c[0] - .06, c[1] * 1.2, c[2]) + 0 * p, lch(*c) + 0 * p, h), lch(*dc) + 0 * p, ss(.6, 2, K) * .9))
     cup, ci = lathe(mold((.55, -.6), (.95, .2), (1.05, .55), (.90, .62), (.62, .25), (0, .05)), 9, sub=8); T = [(q[-1], norm(q[-1] - q[-2]), r[-1]) for q, r, d in br if d == 2]
     for x, n, r in T[::3]: b = np.linalg.svd(n[None])[2][1:]; k.add((cup, ci), 'coral', lch(*dc) + (cup[:, 1:2] < .5) * (np.hypot(cup[:, 0], cup[:, 2])[:, None] < .8) * -.10, M=TRS(x, R=np.stack([b[0], n, np.cross(b[0], n)], 1), s=r * 1.9))
     q = rg.permutation(len(T))[:11]; polyp(k, [T[a][0] for a in q], [norm(T[a][1] + [0, .5, 0]) for a in q], rg, .105, [(.95, .025, 20), (.94, .05, 90), (.93, .045, 330)]); return k
@@ -94,9 +94,14 @@ def mazegate():
     Q, J, w, v = scallop(.40, 13, .4, .06, 80, 24, 156, .04); [k.add((Q, J), 'nacre', ribc(Q, SH[0], 1 - w), M=TRS([0, 2.18, .13 * s], 90 - 90 * s)) for s in (-1, 1)]; k.balls([[0, 2.24, .24], [0, 2.24, -.24]], .075); return k
 def aprons(spots):
     """橋脚の裾の砂：斜面の高さに沿う一枚。壁ぎわで最も厚く、外へ向けて地面へ薄く消える。spots=[(x,z,yaw)]"""
-    k = Kit(); na, nr = 96, 18; A, Q = np.meshgrid(np.arange(na) * 2 * np.pi / na, np.linspace(0, 1, nr), indexing='ij'); hx, hz = 1.12, 2.72
+    k = Kit(); na, nr = 96, 18; A, Q = np.meshgrid(np.arange(na) * 2 * np.pi / na, np.linspace(0, 1, nr), indexing='ij'); hx, hz = 2.12, 3.62
     for n, (x, z, yaw) in enumerate(spots):
         e = (np.abs(np.sin(A) / hx) ** 6 + np.abs(np.cos(A) / hz) ** 6) ** (-1 / 6); wob = fbm(np.stack([np.sin(A[:, 0]) * 1.3, np.cos(A[:, 0]) * 1.3, 0 * A[:, 0] + n * 3.7], -1), 1.0, 3, 91)[:, None]; reach = 1.7 + 1.1 * wob; r = e - .30 + (reach + .30) * Q; lx, lz = np.sin(A) * r, np.cos(A) * r; c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw)); X = x + c * lx + s * lz; Z = z - s * lx + c * lz; h = (.34 + .30 * wob) * (1 - Q) ** 2.4; rip = .010 * np.sin(r * 26 + 4 * wob) * ss(.05, .3, Q) * ss(1, .6, Q); Y = ground(X, Z) + h + rip - .07 * Q ** 3 + .012 * ss(0, .5, Q) * ss(1, .85, Q); P = np.stack([X, Y, Z], -1).reshape(-1, 3); k.add((P, tri_grid(na, nr, True)[:, ::-1]), 'sand', seabed_col(P))
+    return k
+def dunes(X, S, rg):
+    """散らした砂だまり：斜面の高さに沿い、潮の流れる側へ尾を引いて、縁は地面の中へ薄く消える"""
+    k = Kit(); na, nr = 48, 22; A, Q = np.meshgrid(np.arange(na) * 2 * np.pi / na, np.linspace(0, 1, nr), indexing='ij'); t = norm(np.array([-.8, .6]))
+    for n, ((x, z), s) in enumerate(zip(X, S)): th = rg.normal(0, .25); d = np.array([t[0] * np.cos(th) - t[1] * np.sin(th), t[0] * np.sin(th) + t[1] * np.cos(th)]); w = 1 + .28 * fbm(np.stack([np.sin(A[:, 0]), np.cos(A[:, 0]), 0 * A[:, 0] + n * 2.3], -1), 1.1, 3, 92)[:, None]; u = np.cos(A) * Q * s * w; u = np.where(u > 0, u * 1.55, u * .85); v = np.sin(A) * Q * s * .74 * w; gx, gz = x + d[0] * u - d[1] * v, z + d[1] * u + d[0] * v; h = .125 * s * (1 - Q ** 2) ** 2; h = h + .011 * np.sin(u * 13 + 1.6 * np.sin(v * 2.2)) * ss(0, .35, 1 - Q); P = np.stack([gx, ground(gx, gz) + h - .06 * Q ** 4, gz], -1).reshape(-1, 3); c = seabed_col(P); f = (ss(.0, .8, 1 - Q) * .45).reshape(-1, 1); I = tri_grid(na, nr, True); N = np.cross(P[I[nr, 1]] - P[I[nr, 0]], P[I[nr, 2]] - P[I[nr, 0]]); k.add((P, I if N[1] > 0 else I[:, ::-1]), 'sand', c * (1 - f) + lch(.88, .034, 55) * f)
     return k
 def seabed_col(P):
     """海底の網の色を最も近い頂点から借りる（継ぎ目の色の線を消す）。海底が無ければ砂の既定色"""

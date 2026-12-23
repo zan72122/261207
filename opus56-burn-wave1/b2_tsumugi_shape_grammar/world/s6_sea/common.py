@@ -52,6 +52,18 @@ def stick(x, z):
     if not os.path.exists(path('s6_seabed')): return h
     if _SB is None: d = load('s6_seabed'); P, I = d['P'].astype(np.float64), d['I'].astype(np.int64); _SB = (P, I) + _bins(P, I, 800, 760, 2.5)
     P, I, st, ad = _SB; return _hit(P, I, st, ad, 800, 760, 2.5, x.ravel().copy(), z.ravel().copy(), h.ravel().copy()).reshape(x.shape)
+_TD, _SG = {}, None
+def near(x, z, who='all'):
+    """他区画の足元（touch.npz の 1m 升）までの水平距離 m"""
+    from scipy.ndimage import distance_transform_edt, map_coordinates
+    if who not in _TD: T = np.unpackbits(np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'touch.npz'))[who])[:3800000].reshape(2000, 1900).astype(bool); _TD[who] = distance_transform_edt(~T).astype(np.float32) if T.any() else np.full(T.shape, 999., np.float32)
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); return map_coordinates(_TD[who], [(x + 999.5).ravel(), (z + 1399.5).ravel()], order=1, mode='nearest').reshape(x.shape)
+def steep(x, z):
+    """地面の勾配（格子 2.5m の表を引く）"""
+    global _SG
+    from scipy.ndimage import map_coordinates, gaussian_filter
+    if _SG is None: import world.layout as L; H = gaussian_filter(L._grid().astype(float), .5); a, b = np.gradient(H, CELL); _SG = np.hypot(a, b).astype(np.float32)
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); return map_coordinates(_SG, [((x - LO[0]) / CELL).ravel(), ((z - LO[1]) / CELL).ravel()], order=1, mode='nearest').reshape(x.shape)
 _RIM = {}
 def rim(file):
     """部品の裾の輪：方位48等分ごとの、いちばん低い点（下から1割の高さの中で選ぶ）"""

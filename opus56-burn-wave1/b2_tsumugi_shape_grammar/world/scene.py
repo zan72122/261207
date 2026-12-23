@@ -51,5 +51,7 @@ def scene(only=None, princess_mode=None, princess_=None, water=False, **k):
         obs.append(dict(file='ground_base', mat='sand'))
     E = dict(ENV)
     if not os.path.exists(ENV['caustic']['file']): caustic()
+    f = os.path.join(CACHE, 'swell.f32')
+    if os.path.exists(f): E['swell'] = dict(file=f, x0=-700., z0=-1150., x1=900., z1=450.)      # うねりの斑（world/swell.py）
     if water: E['water'] = WATER
     return dict(objects=obs, materials=m, lights=L, env=E, cam=cam(CAMS['wide']['pos'], CAMS['wide']['look'], CAMS['wide']['fov']), depth=24, clamp=8.0)

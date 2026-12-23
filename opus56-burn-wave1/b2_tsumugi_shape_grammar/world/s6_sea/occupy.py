@@ -25,7 +25,7 @@ def solid():
         for o in json.load(open(f))['objects']:
             if 'bub' in o['file']: continue
             d = load(o['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); M = np.eye(3, 4)[None]
-            if 'insts' in o: M = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float); M = M[(np.abs(M[:, 0, 3]) < 230) & (M[:, 2, 3] > -340)]; V = V[np.random.default_rng(1).choice(len(V), int(min(len(V), max(40, min(3000, 4e6 // max(len(M), 1))))), replace=False)]
+            if 'insts' in o: M = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float); M = M[(np.abs(M[:, 0, 3]) < 230) & (M[:, 2, 3] > -340)]; V = V[np.random.default_rng(1).integers(0, len(V), int(min(len(V), max(40, min(3000, 4e6 // max(len(M), 1))))))]
             for i in range(0, len(M), 20000): P = (np.einsum('nij,mj->nmi', M[i:i + 20000, :, :3], V) + M[i:i + 20000, None, :, 3]).reshape(-1, 3); q = np.floor((P - BOX[0]) / CV).astype(int); q = q[((q >= 0) & (q < n)).all(1)]; A[np.ravel_multi_index(q.T, n)] = True
     np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solid.npz'), A=np.packbits(A)); print('立体の表', int(A.sum()), '升')
 def touch():
@@ -38,13 +38,17 @@ def touch():
             if 'bub' in o['file']: continue
             d = load(o['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); M = np.eye(3, 4)[None]
             if 'insts' in o: M = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float)
-            n = int(np.clip(3e7 / len(M), 60, 1500)) if 'insts' in o else 0
+            if 'insts' in o:                                                                       # 地面から遠い実体（塔の上の飾りなど）は先に捨てる
+                a, c = M[:, 1, :3] * V.min(0), M[:, 1, :3] * V.max(0); yl, yh = np.minimum(a, c).sum(1) + M[:, 1, 3], np.maximum(a, c).sum(1) + M[:, 1, 3]; R = np.linalg.norm(M[:, :, :3], axis=(1, 2)) * np.abs(V).max() * 2.5; g = ground(M[:, 0, 3], M[:, 2, 3]); M = M[(yl < g + .6 + R) & (yh > g - 2.5 - R)]
+                if not len(M): continue
+            n = int(np.clip(1.2e7 / len(M), 50, 1500)) if 'insts' in o else 0
             if 'I' in d and len(d['I']):
-                I = d['I'].astype(np.int64); ar = np.linalg.norm(np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]), axis=1) / 2; y = V[I, 1].min(1); k = ar * (y < V[:, 1].min() + max(3.5 / max(np.linalg.norm(M[0, :, 1]), 1e-6), .15 * np.ptp(V[:, 1]))) if n else ar; m = n or int(np.clip(ar.sum() * 5, 200, 400000)); t = rg.choice(len(I), m, p=k / k.sum()) if k.sum() > 0 else np.zeros(m, int); u = rg.random((m, 2)); u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u); S = V[I[t, 0]] * (1 - u.sum(1))[:, None] + V[I[t, 1]] * u[:, :1] + V[I[t, 2]] * u[:, 1:]; V = np.concatenate([S, V[rg.choice(len(V), min(len(V), max(n // 3, 20)), replace=False)] if n else V[::2]])
-            elif n: V = V[rg.choice(len(V), min(len(V), n), replace=False)]
+                I = d['I'].astype(np.int64); ar = np.linalg.norm(np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]), axis=1) / 2; y = V[I, 1].min(1); k = ar * (y < V[:, 1].min() + max(3.5 / max(np.linalg.norm(M[0, :, 1]), 1e-6), .15 * np.ptp(V[:, 1]))) if n else ar; m = n or int(np.clip(ar.sum() * 5, 200, 400000)); cs = np.cumsum(k); t = np.clip(np.searchsorted(cs, rg.random(m) * cs[-1]), 0, len(I) - 1); u = rg.random((m, 2)); u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u); S = V[I[t, 0]] * (1 - u.sum(1))[:, None] + V[I[t, 1]] * u[:, :1] + V[I[t, 2]] * u[:, 1:]; V = np.concatenate([S, V[rg.integers(0, len(V), max(n // 3, 20))] if n else V[::2]])
+            elif n: V = V[rg.integers(0, len(V), n)]
             c = max(1, int(4e6 // len(V)))
             for i in range(0, len(M), c):
                 P = (np.einsum('nij,mj->nmi', M[i:i + c, :, :3], V) + M[i:i + c, None, :, 3]).reshape(-1, 3); g = P[:, 1] - ground(P[:, 0], P[:, 2]); P = P[(g > -2.5) & (g < .6)]; a, b = np.floor(P[:, 0] + 1000).astype(int), np.floor(P[:, 2] + 1400).astype(int); k = (a >= 0) & (a < 2000) & (b >= 0) & (b < 1900); T['all'][a[k], b[k]] = True
                 if s in T: T[s][a[k], b[k]] = True
     np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'touch.npz'), **{k: np.packbits(v) for k, v in T.items()}); print('足元の表', {k: int(v.sum()) for k, v in T.items()})
-if __name__ == '__main__': main(); solid(); touch()
+if __name__ == '__main__':
+    import time; t = time.time(); main(); print(f'{time.time() - t:.0f}s'); solid(); print(f'{time.time() - t:.0f}s'); touch(); print(f'{time.time() - t:.0f}s')

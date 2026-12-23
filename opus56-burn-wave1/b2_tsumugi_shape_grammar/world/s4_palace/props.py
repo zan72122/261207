@@ -131,7 +131,7 @@ def boat():
 def crate(i):
     """荷の箱（幅1.1）：0=閉じた箱 1=真珠を詰めた箱 2=珊瑚の枝を詰めた箱。金の帯と貝の錠"""
     def mk():
-        r = np.random.default_rng(520 + i); c = [(.66, .095, 200), (.72, .105, 18), (.74, .085, 70)][i]; W, H, D = 1.1, .74, .78; g = Geo()
+        r = np.random.default_rng(520 + i); c = [(.75, .095, 200), (.78, .105, 18), (.82, .085, 74)][i]; W, H, D = 1.1, .74, .78; g = Geo()
         for y in range(3): [g.add(box(W, H / 3 - .012, .06, .012), 'chalk', (c[0] + r.normal(0, .02), c[1], c[2] + r.normal(0, 4)), M=TRS([0, y * H / 3, sz * (D / 2 - .03)])) for sz in (-1, 1)]; [g.add(box(.06, H / 3 - .012, D - .10, .012), 'chalk', (c[0] - .03, c[1], c[2]), M=TRS([sx * (W / 2 - .03), y * H / 3, 0])) for sx in (-1, 1)]
         g.add(box(W - .1, .05, D - .1, 0), 'chalk', (c[0] - .1, c[1], c[2]), M=TRS([0, .02, 0])); [g.add(box(.09, H + .02, .09, .02), 'gold', M=TRS([sx * (W / 2 - .02), 0, sz * (D / 2 - .02)])) for sx in (-1, 1) for sz in (-1, 1)]; [g.add(box(W + .03, .06, D + .03, .01), 'gold', M=TRS([0, y, 0])) if y < .1 else None for y in (.0,)]
         F = petal(.17, 7, 29, 8, dome=.2, th=.02); g.add((F[0] + [0, H * .42, D / 2 + .01], F[1]), 'gold')
@@ -209,10 +209,10 @@ def hermit():
             g.add(ball(.045), 'coral', (.72, .14, 28), M=TRS([s_ * .09, .07, .24])).add(tube(np.array([[s_ * .03, .15, .15], [s_ * .04, .23, .18]]), .008, 5), 'coral', (.80, .10, 40)).add(ball(.018, 8, 6), 'chalk', (.30, .03, 280), M=TRS([s_ * .04, .24, .18]))
         return g
     return memo('hermit', mk)
-URNP = lambda: spline(np.array([(.34, 0, 0), (.36, .08, 0), (.16, .16, 0), (.13, .26, 0), (.42, .52, 0), (.52, .82, 0), (.40, 1.06, 0), (.34, 1.14, 0), (.48, 1.24, 0)]), 48)[:, :2]
+URNP = lambda: spline(np.array([(.34, 0, 0), (.36, .08, 0), (.16, .16, 0), (.13, .26, 0), (.42, .52, 0), (.52, .82, 0), (.40, 1.06, 0), (.34, 1.14, 0), (.48, 1.24, 0)]), 110)[:, :2]
 def _urnbody():
     """割れ壺の網：外は深い水色の釉、金の帯と口縁、内は乳白。割れ目は背（-z）側"""
-    p = URNP(); P_, I = lathe(np.r_[p, p[::-1] * [.88, 1] + [0, .01]], 150); n = len(P_) // (2 * len(p)); inn = np.tile(np.arange(2 * len(p)) >= len(p), n) if len(P_) == n * 2 * len(p) else np.hypot(P_[:, 0], P_[:, 2]) < 0; y = P_[:, 1]; a = np.arctan2(P_[:, 0], P_[:, 2]); wave = .045 * np.sin(a * 9); band = (np.abs(y - .62 - wave) < .022) | (np.abs(y - 1.02) < .02); C = lch(.60 + .10 * np.sin(y * 9) + .03 * fbm(P_, 6, 2, 3), .105, 200 + 18 * y); C[inn] = lch(.93, .035, 60); C[band & ~inn] = lch(.82, .10, 84); c = P_[I].mean(1); a = np.arctan2(c[:, 0], -c[:, 2]); hole = (c[:, 1] > .50 + .13 * np.sin(a * 5) + .08 * np.sin(a * 11 + 1)) & (np.abs(a) < 1.15 + .12 * np.sin(c[:, 1] * 17)); return P_, I, C, hole, a, inn
+    p = URNP(); P_, I = lathe(np.r_[p, p[::-1] * [.88, 1] + [0, .01]], 280); n = len(P_) // (2 * len(p)); inn = np.tile(np.arange(2 * len(p)) >= len(p), n) if len(P_) == n * 2 * len(p) else np.hypot(P_[:, 0], P_[:, 2]) < 0; y = P_[:, 1]; a = np.arctan2(P_[:, 0], P_[:, 2]); wave = .045 * np.sin(a * 9); band = (np.abs(y - .62 - wave) < .022) | (np.abs(y - 1.02) < .02); C = lch(.60 + .10 * np.sin(y * 9) + .03 * fbm(P_, 6, 2, 3), .105, 200 + 18 * y); C[inn] = lch(.93, .035, 60); C[band & ~inn] = lch(.82, .10, 84); c = P_[I].mean(1); a = np.arctan2(c[:, 0], -c[:, 2]); hole = (c[:, 1] > .50 + .13 * np.sin(a * 5) + .08 * np.sin(a * 11 + 1)) & (np.abs(a) < 1.15 + .12 * np.sin(c[:, 1] * 17)); return P_, I, C, hole, a, inn
 def broken_urn():
     """割れて横たわる壺。口は +z、割れ目は上を向き、内の乳白と真珠が覗く"""
     def mk():

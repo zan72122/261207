@@ -136,8 +136,8 @@ def flags_():
     """敷地全体の床：主塔を中心にした輪の敷石。海草の芝の島（場の高い所）と、建物・区・花壇は避ける"""
     used = [b_[:, :, 3] for n, L in B.buf.items() if ('bed' in n or 'pond' in n) for b_, _ in L]; from scipy.spatial import cKDTree
     T = cKDTree(np.concatenate(used)[:, [0, 2]] - O[[0, 2]]); A = []
-    for i, r in enumerate(np.arange(18, 78.4, 1.45)):
-        m = int(2 * np.pi * r / (1.9 if i % 3 else 2.7)); a = (np.arange(m) + .5 * (i % 2)) * 2 * np.pi / m; x, z = np.sin(a) * r, np.cos(a) * r; k = (np.hypot(x, z - 43) > 22.5) & ~((np.abs(x) < 9.6) & (z > 53)); A.append(np.stack([x, z, a, np.full(m, 2 * np.pi * r / m), np.full(m, i)], 1)[k])
+    for i, r in enumerate(np.arange(18, 82.0, 1.45)):
+        m = int(2 * np.pi * r / (1.9 if i % 3 else 2.7)); a = (np.arange(m) + .5 * (i % 2)) * 2 * np.pi / m; x, z = np.sin(a) * r, np.cos(a) * r; w_ = np.degrees(a); w_ = np.where(w_ > 180, w_ - 360, w_); k = (r + .73 < rw(w_) - np.where(np.abs(w_) < 50, 1.5, 2.2)) & (np.hypot(x, z - 43) > 22.5) & ~((np.abs(x) < 9.6) & (z > 53)); A.append(np.stack([x, z, a, np.full(m, 2 * np.pi * r / m), np.full(m, i)], 1)[k])
     A = np.concatenate(A); x, z = A[:, 0], A[:, 1]; k = T.query(A[:, :2])[0] > 1.45
     for cx, cz, w, d in RECT[:1] + RECT[2:11]: k &= ~((np.abs(x - cx) < w / 2 - .4) & (np.abs(z - cz) < d / 2 - .4))
     g_ = fbm(np.c_[x, 0 * x, z], .075, 3, 12) > .13; k &= ~(g_ & free(x, z, -1)); A = A[k]
@@ -158,10 +158,15 @@ def flags_():
     for A, dz, k0 in ((A, 1.45, .0), (S_, .3625, 1.)):
         hi = np.minimum(gy(A[:, 0], A[:, 1]), .01); n = len(A); ring_ = (A[:, 4] % 6 == 0)[:, None]; c = np.where(ring_, [[.835, .058, 14]], [[.895 - .035 * k0, .030 + .018 * k0, 62]]) + rg.normal(0, 1, (n, 3)) * [.014, .004, 6]
         for j in range(3): i = np.arange(n) % 3 == j; B.put(pave(j), mul(ORG.M()[None], TRSn(np.stack([A[i, 0], hi[i] + .05 - .22 - .006 * k0, A[i, 1]], 1), np.degrees(A[i, 2]), np.stack([A[i, 3], 0 * A[i, 3] + 2.2, 0 * A[i, 3] + dz], 1))), lch(*c[i].T) / lch(.93, .014, 70))
+def verge():
+    """欄干の根の寄り植え：吹き溜まりの高い所ほど海草・貝・小珊瑚が集まる。稜堡と船着き場の口は空ける"""
+    r_ = np.random.default_rng(71); n = 2600; a = r_.uniform(G1 + 3, 360 + G0 - 3, n); w = np.where(a > 180, a - 360, a); d = .55 + 1.5 * r_.random(n) ** 1.6; r = rw(w) - d; x, z = np.sin(np.radians(a)) * r, np.cos(np.radians(a)) * r; h = hill(x, z); k = (h > .09) & (r_.random(n) < .20 + 1.3 * np.clip(h - .09, 0, .5)); x, z, h, j = x[k], z[k], h[k], r_.random(k.sum())
+    for lo, hi, L, s_, dn in ((0, .42, [grass(i) for i in range(4)], .62, .05), (.42, .70, [shellet(i) for i in range(5)], .95, .03), (.70, .84, [coral(i) for i in range(7)], .42, .04), (.84, .93, [anem(i) for i in range(3)], .7, .03), (.93, 1, [rock(i) for i in range(5)], .24, .06)): i = (j >= lo) & (j < hi); scat(L, x[i], h[i] - dn, z[i], s_, .35)
+    print('欄干の根', len(x))
 def windowside(s):
     """4b の物語：最初の露台に、椅子と竪琴と、弾きかけて置かれた真珠の首飾り"""
     e = s.polar(1, r=12.75, a0=-24)[0]; P(harp(), e.sub(x=-.9, y=.02, yaw=25), k=1.45); P(bench(), e.sub(x=.9, y=.02, yaw=-18), k=.95); P(urn(1), e.sub(x=2.5, y=.02), k=.9); P(grass(3), e.sub(x=2.5, y=1.05), k=.7); a = np.linspace(0, 2 * np.pi, 27)[:-1]; B.put(PEARL, mul(e.sub(x=1.1, y=.62, z=.02).M()[None], TRSn(np.stack([np.cos(a) * .30, 0 * a, np.sin(a) * .13], 1), 0, .038)))
     e = s.polar(1, r=12.75, a0=38)[0]; P(urn(0), e.sub(y=.02)); P(coral(0), e.sub(y=1.0), k=.7); X = rg.uniform(-3, 3, 9); [P(shard(int(rg.integers(0, 5))), s.polar(1, r=12.9, a0=x * 28)[0].sub(y=.02), k=1.1) for x in X]
 G.hook = windowside
 def site():
-    curtain(); G('円堂', ORG.sub(54, 0, 20), R=6.8, rcol=TEAL_R, rc2=ROSE_R, col=WC); G('円堂', ORG.sub(-53, 0, 20), R=5.6, rcol=ROSE_R, rc2=TEAL_R, col=WP, roof='bulb'); plots(); small_plots(); cascade(); flags_()
+    curtain(); G('円堂', ORG.sub(54, 0, 20), R=6.8, rcol=TEAL_R, rc2=ROSE_R, col=WC); G('円堂', ORG.sub(-53, 0, 20), R=5.6, rcol=ROSE_R, rc2=TEAL_R, col=WP, roof='bulb'); plots(); small_plots(); cascade(); flags_(); verge()

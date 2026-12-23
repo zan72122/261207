@@ -62,7 +62,7 @@ def go(b):
         if (v > 0).sum() < 25 or v.max() < .012: continue
         PI, C, A = stone(f, bx, relief=kinds[n % 6], res=.0075, edge_=.0040, b=.0065, seed=200 + n, sand=.6); g.add(PI, 'tile', C * tint(at([u], [x]), rg), M=Ms([u], [x], -.0006)[0], aux=A)
     b.obj(g.save('s1_cut', smooth=True))
-    medal(b, rg); sills(b, rg); border(b, rg); curb(b, rg); gold(b, rg); bed(b, rg)
+    medal(b, rg); sills(b, rg); border(b, rg); curb(b, rg); retain(b); gold(b, rg); bed(b, rg)
 def wedge(a0, a1): return s_and(s_half((0, 0), (np.cos(a1), -np.sin(a1))), s_half((0, 0), (-np.cos(a0), np.sin(a0))))        # 角は +z から +x へ
 def sills(b, rg):
     """見切り石：親柱の対ごとに参道を横切る一列。わずかに高く、金の細筋に挟まれ、奥への拍子になる"""
@@ -134,6 +134,24 @@ def curb(b, rg):
                         w = m & (k % len(N_) == i)
                         if w.any(): b.put(q, M[w], T[w])
                 b.count(nm, n)
+def retain(b):
+    """土留めの石積み：参道が地面より高く持ち上がる所（橋の両たもと）は、腰石の下を地中まで石で埋める。下の段ほど外へ張り出し、所々に控えの石柱を立てる"""
+    rg = np.random.default_rng(131); H = .40; Y0 = -.64; pa = [b.part(f'土留め{i}', G(block(1.0, .40, H + .02, 560 + i, .030, .024, base=[(.90, .024, 60), (.885, .034, 28), (.89, .026, 330)][i % 3]), mat='pearl', name=f's1_rw{i}')) for i in range(6)]; n = 0
+    def low(u, x): return np.min([ground(*at(u + d, x + e)[:, [0, 2]].T) for d in (-.55, 0, .55) for e in (0, .35)], 0)
+    for sg in (-1, 1):
+        for a, c in ((30., UB0 + .25), (UB1 - .25, US0 + .3)):
+            for k in range(8):
+                u, L = runs(a + .37 * (k % 2), c, rg, .75, 1.25); xx = HW - .17 + .035 * (k + 1); top = at(u, sg * xx)[:, 1] + Y0 - H * k; w = top > low(u, sg * xx) - .22; u, L = u[w], L[w]
+                if not len(u): break
+                M = tilt(Ms(u, sg * (xx + rg.normal(0, .008, len(u))), Y0 - H * (k + 1), 0 if sg > 0 else 180, np.stack([1 + 0 * u, 1 + 0 * u, (L - .012) / 1.0], 1)), rg, .5); q = rg.integers(0, 6, len(u)); T = tint(at(u, sg * xx), rg, (.55, .2, .04, .08, .10, .03), .01, .8)
+                for i in range(6): (q == i).any() and b.put(pa[i], M[q == i], T[q == i])
+                n += len(u)
+            for u0 in np.arange(a + 1.2, c, 2.7):                                             # 控え：天端は腰石の下、根は地中
+                for k in range(8):
+                    u1 = np.array([u0]); xx = HW + .07 + .05 * k; top = at(u1, sg * xx)[:, 1] + Y0 + .16 - H * k
+                    if top[0] < low(u1, sg * xx)[0] - .22 or at(u0, sg * HW)[1] + Y0 < low(u1, sg * HW)[0] + .10: break
+                    b.put(pa[(k + int(u0)) % 6], Ms(u1, sg * xx, Y0 + .16 - H * (k + 1), 0 if sg > 0 else 180, np.array([[1 + .10 * k, 1, .52 + .05 * k]])), tint(at(u1, sg * xx), rg, (.2, .5, .04, .16, .05, .05), 0, 1.)); n += 1
+    b.count('土留めの石', n)
 def gold(b, rg):
     """金の象嵌：二筋の蔓が編まれて奥へ流れる。遠くほど幅を足して細り切らないようにする。編み目の目に真珠母の雫"""
     g = Geo(); u = np.arange(-24, US0, .05); u = np.concatenate([np.arange(U0 + .4, -24, .2), u]); d = np.maximum(dist(at(u)), 5); w = np.maximum(.0085, d * PX * .55); amp = .335; Lw = 4.6

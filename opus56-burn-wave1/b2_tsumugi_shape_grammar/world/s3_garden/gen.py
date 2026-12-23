@@ -24,7 +24,7 @@ SOIL = [(.810, .062, 28), (.800, .050, 72), (.800, .052, 318), (.760, .062, 172)
 SEA = np.array([.79, .455, .455])                                                                    # 他区画（S6）の海底の砂の色。敷地の縁はこの色へ溶かす
 def grade(P):
     """段の庭の奥ほど暗く冷たく（全景で、明るい参道・白い街との間に一段沈んだ層を作る）。3a と外縁・礁はそのまま"""
-    P = np.asarray(P, float).reshape(-1, 3); u = P[:, 0] - px(P[:, 2]); k = ss(21, 46, np.hypot(P[:, 0] + 2.6, P[:, 2] - 9.2)) * ss(66, 58, u) * ss(-60, -50, P[:, 2]); return 1 - k[:, None] * (1 - np.array([.60, .67, .78]))
+    P = np.asarray(P, float).reshape(-1, 3); u = P[:, 0] - px(P[:, 2]); k = ss(21, 46, np.hypot(P[:, 0] + 2.6, P[:, 2] - 9.2)) * ss(66, 58, u) * ss(-60, -50, P[:, 2]); return 1 - k[:, None] * (1 - np.array([.66, .71, .80]))
 def gsv(g, name, *a, **k):
     for i, P in enumerate(g.V): g.K[i] = g.K[i] * grade(P)
     return g.save(name, *a, **k)
@@ -33,11 +33,11 @@ def floors():
     for k in range(5):
         z = np.concatenate([np.arange(20, 8, -.13), np.arange(8, -10, -.055), np.arange(-10, -52.3, -.13)]) if k == 0 else np.arange(20, -52.3, -(.10 if k < 3 else .14)); m = 200 if k == 0 else 136 if k < 3 else 96 if k == 3 else 190; s = np.linspace(0, 1, m); a = np.full(len(z), 4.6) if k == 0 else uw(k - 1, z) + .06; e = uw(k, z) - .06 if k < 4 else np.full(len(z), 76.); u = a[:, None] + (e - a)[:, None] * s[None]; Z = np.repeat(z[:, None], m, 1); X = u + px(Z); Y = fh(X, Z, k); P = np.stack([X, Y, Z], -1).reshape(-1, 3); I = tri_grid(len(z), m)
         E = samp('E', u, Z).ravel(); B = samp('B', u, Z, 0).ravel().astype(int); c = np.array([SOIL[RECIPE.get(int(q), (1,))[0]] for q in range(G['n'] + 1)])[B]; t = ss(.02, .22, E); L0, C0, h0 = .862, .040, 64; n = fbm(P, 1.6, 4, 9); lf = np.clip(lift(u, Z).ravel() * 1.15 - .1 + .35 * n, 0, 1); I = I if normals(P, I)[:, 1].mean() > 0 else I[:, ::-1]; Ny = normals(P, I)[:, 1]; D = samp('D', u, Z).ravel(); V = samp('V', u, Z).ravel(); _, ra, rf = [q.ravel() for q in rip(u, Z)]; ur = u.ravel()
-        q0 = lch(.84 + (L0 - .84) * lf + .03 * n, C0, 48 + (h0 - 48) * lf); q0 = mix(q0, lch(np.clip(.79 + .05 * n, .6, .9), .058, 345), ss(.0, .20, fbm(P, .24, 3, 95)) * .55); q0 = q0 * (1 - ss(.1, -1.0, ra)[:, None] * [.17, .23, .20])                    # 湿った藤色の砂の斑、砂紋の谷の濃い色
+        q0 = lch(.84 + (L0 - .84) * lf + .03 * n, C0, 48 + (h0 - 48) * lf); q0 = mix(q0, lch(np.clip(.79 + .05 * n, .6, .9), .058, 345), ss(.0, .20, fbm(P, .24, 3, 95)) * .55); q0 = q0 * (1 - ss(.1, -1.0, ra)[:, None] * [.24, .30, .25])                    # 湿った藤色の砂の斑、砂紋の谷の濃い色
         q0 = mix(q0, lch(np.clip(.75 + .10 * fbm(P, 5, 2, 96), .5, .9), .075, 26), ss(-.42, -.02, D) * (E <= .02) * (.25 + .75 * ss(-.12, .12, fbm(P, .6, 2, 97))) * .75); q0 = mix(q0, lch(np.full(len(P), .72), .055, 38), ss(.03, -.03, V) * .8)            # 縁に寄った貝の砂、敷石の目地
         if k == 4: sc = sea(X, Z)[1].reshape(-1, 3); v_ = bankv(u, Z).ravel(); q0 = mix(q0, blend((.68, .065, 335), (.84, .050, 35), .5 + 1.3 * fbm(P * [.4, 3.2, .4], 1., 3, 98)), ss(.93, .74, Ny) * ss(-.05, .1, v_) * ss(1.5, 1.0, v_)); se = np.maximum(ss(.55, 1.35, v_ + 1.1 * fbm(P, .4, 3, 99)), ss(17, 19.5, Z.ravel()))
         else: sc = SEA * (1 + .25 * n[:, None]); se = ss(17, 19.5, Z.ravel()) * ss(6, 9, ur)
-        so = lch(np.clip(c[:, 0] + .09 * n, .3, .93), c[:, 1] * (1 + .5 * fbm(P, 2.6, 3, 14)), c[:, 2] + 22 * fbm(P, .7, 2, 4)); so = mix(so, lch(np.clip(c[:, 0] - .10 + .06 * n, .3, .9), c[:, 1] * 1.15, c[:, 2] + 34), ss(-.02, .14, fbm(P, 1.0, 3, 94)) * .8); so = so * (1 - ss(.1, -1.0, rf)[:, None] * [.20, .24, .20])        # 花壇の土：二色の斑と鋤き目
+        so = lch(np.clip(c[:, 0] + .09 * n, .3, .93), c[:, 1] * (1 + .5 * fbm(P, 2.6, 3, 14)), c[:, 2] + 22 * fbm(P, .7, 2, 4)); so = mix(so, lch(np.clip(c[:, 0] - .10 + .06 * n, .3, .9), c[:, 1] * 1.15, c[:, 2] + 34), ss(-.02, .14, fbm(P, 1.0, 3, 94)) * .8); so = so * (1 - ss(.1, -1.0, rf)[:, None] * [.30, .36, .30])        # 花壇の土：二色の斑と鋤き目
         g_ = grade(P); Q = mix(mix(q0, so, t) * g_, sc, se); b.obj(Geo().add((P, I), 'sand', Q).save(f's3_floor{k}', smooth=True))
     x = np.arange(9.5, 81, .20); z = np.concatenate([np.arange(-49.95, -78, -.17), np.arange(-78, -95.1, -.30)]); Z, U = np.meshgrid(z, x - 4.5, indexing='ij'); X = U + px(Z); Y = reef_y(X, Z); P = np.stack([X, Y, Z], -1).reshape(-1, 3); I = tri_grid(len(z), len(x)); I = I if normals(P, I)[:, 1].mean() > 0 else I[:, ::-1]; N = normals(P, I); n = fbm(P, .55, 4, 9); q = ss(.86, .66, N[:, 1] + .18 * n) ; ed = ss(6.0, 11.0, U.ravel() + 5 * fbm(P, .35, 3, 13)); q = q * ed; a = ss(-.05, .35, fbm(P, .62, 4, 12)) * ss(-.1, .1, fbm(P, .16, 2, 15)) * .75 * ed; L = .84 + .05 * n; C = lch(L, .036, 48) * (1 - q[:, None]) + blend((.74, .055, 330), (.86, .045, 30), .5 + 1.2 * n) * q[:, None]; C = C * (1 - .55 * a[:, None]) + blend((.72, .10, 350), (.70, .085, 160), ss(-.1, .1, fbm(P, .13, 2, 44))) * (.55 * a[:, None]); se = np.maximum(ss(59, 69, U.ravel() + 13 * fbm(P, .17, 3, 97) + 3 * n), ss(-84, -92, Z.ravel() + 5 * n)); C = mix(C, np.where((U.ravel() > 50)[:, None], sea(X, Z)[1].reshape(-1, 3), SEA * (1 + .3 * n[:, None])), se); b.obj(Geo().add((P, I), 'sand', C).save('s3_reef', smooth=True))
 # ================================================================ 擁壁・欄干・階段
@@ -113,15 +113,15 @@ def curbs():
 def pave():
     """不ぞろいの敷石：場 V の内側へ点を撒き、ボロノイの升を縮めて角を丸め、面取りした石にする。擦り減った所は石が抜けて砂がのぞく"""
     from scipy.spatial import Voronoi
-    g = Geo(); r = np.random.default_rng(63); X = poisson([4, -52], [52, 19.5], lambda x, z: .27 + .15 * ss(-.2, .3, fbm(np.stack([x, 0 * x, z], 1), .8, 2, 64)), 120000, 63, lambda x, z: (samp('V', x - px(z), z) < .25) * (x - px(z) > 5.6)); vo = Voronoi(X); v0 = samp('V', X[:, 0] - px(X[:, 1]), X[:, 1]); wear = fbm(np.c_[X[:, 0], 0 * v0, X[:, 1]], .55, 3, 65); n = 0; PAL = [(.86, .055, 22), (.89, .038, 72), (.82, .055, 330), (.82, .045, 205), (.86, .050, 48), (.85, .042, 160)]
+    g = Geo(); r = np.random.default_rng(63); X = poisson([4, -52], [52, 19.5], lambda x, z: .25 + .13 * ss(-.2, .3, fbm(np.stack([x, 0 * x, z], 1), .8, 2, 64)), 120000, 63, lambda x, z: (samp('V', x - px(z), z) < .25) * (x - px(z) > 5.6)); vo = Voronoi(X); v0 = samp('V', X[:, 0] - px(X[:, 1]), X[:, 1]); wear = fbm(np.c_[X[:, 0], 0 * v0, X[:, 1]], .55, 3, 65); n = 0; PAL = [(.86, .055, 22), (.89, .038, 72), (.82, .055, 330), (.84, .034, 215), (.86, .050, 48), (.85, .042, 160)]
     pi = fbm(np.c_[X[:, 0], 0 * v0, X[:, 1]], .5, 2, 66)
     for i in np.nonzero(v0 < .02)[0]:
         q = vo.regions[vo.point_region[i]]
-        if -1 in q or len(q) < 4 or wear[i] + r.normal(0, .05) > .30: continue
+        if -1 in q or len(q) < 4 or wear[i] + r.normal(0, .05) > .33: continue
         A = vo.vertices[q]; c = A.mean(0); d = A - c; L = np.linalg.norm(d, axis=1)
         if L.max() > .62 or L.max() < .08 or (samp('E', A[:, 0] - px(A[:, 1]), A[:, 1]) > .0).any(): continue
         A = c + d * np.maximum(1 - .020 / L, .2)[:, None]
-        for _ in range(2 if dist([c[0], 0, c[1]]) < 34 else 1): A = np.stack([A * .78 + np.roll(A, -1, 0) * .22, A * .22 + np.roll(A, -1, 0) * .78], 1).reshape(-1, 2)
+        for _ in range(2 if dist([c[0], 0, c[1]]) < 34 else 1): A = np.stack([A * .84 + np.roll(A, -1, 0) * .16, A * .16 + np.roll(A, -1, 0) * .84], 1).reshape(-1, 2)
         m = len(A); d = A - c; L = np.linalg.norm(d, axis=1)[:, None]; y = float(fh(c[0], c[1])); tl = r.normal(0, .012, 2); h = .020 + r.uniform(-.006, .010); T = np.array([(1, -.06, 0), (1, h - .014, 0), (1, h, .016)]); P = np.concatenate([np.c_[c[0] + (d * (1 - o / L))[:, 0], y + dy + (d @ tl), c[1] + (d * (1 - o / L))[:, 1]] for _, dy, o in T] + [[[c[0], y + h + .006, c[1]]]]); j = np.arange(m); k = (j + 1) % m; I = np.concatenate([np.stack([j + a * m, k + a * m, k + (a + 1) * m, j + a * m, k + (a + 1) * m, j + (a + 1) * m], 1).reshape(-1, 3) for a in (0, 1)] + [np.stack([j + 2 * m, k + 2 * m, 0 * j + 3 * m], 1)]); I = I if normals(P, I)[-1, 1] > 0 else I[:, ::-1]; a = PAL[int(np.clip((pi[i] + .5) * 6 + r.normal(0, 1.1), 0, 5))]; g.add((P, I), 'tile', tone(P, (a[0] + r.normal(0, .022), a[1], a[2] + r.normal(0, 8)), .02, .006, 6, 5)); n += 1
     b.count('敷石', n); b.obj(gsv(g, 's3_pave', smooth=True))
 def B_at(X): u = X[:, 0] - px(X[:, 2]); v = [int(samp('B', u[i:i + 1] + d, X[i:i + 1, 2] + e, 0)[0]) for i in range(0, len(X), max(1, len(X) // 6)) for d, e in ((.4, 0), (-.4, 0), (0, .4), (0, -.4))]; v = [q for q in v if q]; return max(set(v), key=v.count) if v else 0
@@ -329,7 +329,7 @@ def reef():
     r = np.random.default_rng(31); g0 = fhs; R = lambda x, z: 1.45 + 1.0 * ss(-54, -70, z) + .8 * (fbm(np.stack([x, 0 * x, z], 1), .12, 2, 3) > .05); X = poisson([8, -93], [80, -51.5], R, 19000, 5, lambda x, z: (1 - .86 * ss(60, 73, x - px(z) + 14 * fbm(np.stack([x, 0 * x, z], 1), .17, 3, 97))) * (x - px(z) > np.where(z < -57, 7.4, 6.4)) * (.35 + .65 * (np.hypot(x - 18.5, z + 58) > 4)) * ((np.abs(x - 15.2 + .12 * (z + 52)) > 1.7) | (z < -70))); X = X[~((np.hypot(X[:, 0] - 19.3, X[:, 1] + 49.5) < 3))]; tot = 0
     for i, (x, z) in enumerate(X):
         d = dist([x, 0, z]); s = float(np.clip(r.lognormal(.52, .42), .8, 3.6)) * (1.0 if z < -58 else .75) * (1 - .5 * float(ss(60, 74, x - px(z)))); n = ['rocA', 'rocB', 'rocC'][r.integers(3)]; up = norm(gnormal(np.array([x]), np.array([z]))[0] * .6 + [0, .5, 0]); M = TRSn([[x, float(g0(x, z)) - .20 * s, z]], r.uniform(0, 360), s, up[None])[0]; b.put(n, M, lch(.94 + r.normal(0, .02), .035, r.choice([20, 330, 60, 290])) / .86); f = fbm(np.array([[x, 0, z]]), .06, 2, 8)[0]; fk = 0 if f < -.06 else 1 if f < .08 else 2; fam = FAMS[fk]; ROCKS.append((x, z, s * .62, fk))
-        kinds = [BIG, [('fanA', .5), ('fanB', .5), ('stagB', 1.1), ('spoB', 1.), ('roseB', .9), ('clubB', 1.), ('fingA', .9)], [('tabA', .8), ('fanC', .5), ('stagC', .9), ('roseA', .9), ('brainA', .8), ('brainC', .8), ('stagA', .8), ('fingC', .8)]][i % 3]; tot += encrust(n, M, 11, kinds, 200 + i, .6, 1.5 + .35 * min(s, 2.4), fam, .60, floor=g0, top=.05); tot += encrust(n, M, 26, SML, 700 + i, .5, 1.25, fam[::-1], .72, floor=g0)
+        kinds = [BIG, [('fanA', .5), ('fanB', .5), ('stagB', 1.1), ('spoB', 1.), ('roseB', .9), ('clubB', 1.), ('fingA', .9)], [('tabA', .8), ('fanC', .5), ('stagC', .9), ('roseA', .9), ('brainA', .8), ('brainC', .8), ('stagA', .8), ('fingC', .8)]][i % 3]; kinds = kinds if x - px(z) < 60 else [('stagB', 1.), ('fingA', 1.), ('clubB', 1.), ('brainA', .9), ('roseB', .9), ('fanC', .35), ('spoB', .8)]; tot += encrust(n, M, 11, kinds, 200 + i, .6, 1.5 + .35 * min(s, 2.4), fam, .60, floor=g0, top=.05); tot += encrust(n, M, 26, SML, 700 + i, .5, 1.25, fam[::-1], .72, floor=g0)
     b.count('3d 礁の株', tot); b.count('3d 岩', len(X))
     # 岩の裾：子岩→小株が、離れるほど小さくまばらに散る（岩ごとに同じ色の家系）
     rk = np.array(ROCKS); m = 15; c = np.repeat(rk, m, 0); t = r.uniform(0, 6.28, len(c)); q = c[:, 2] * (.62 + .42 * r.gamma(1.5, .55, len(c))); Y = np.stack([c[:, 0] + np.sin(t) * q, c[:, 1] + np.cos(t) * q], 1); fall = np.exp(-(q / c[:, 2] - .7) * .8) * r.uniform(.6, 1.15, len(c)); ok = (Y[:, 0] - px(Y[:, 1]) > np.where(Y[:, 1] < -57, 7.2, 6.2)) & (np.abs(Y[:, 0] - 15.2 + .12 * (Y[:, 1] + 52)) > 1.1) & (Y[:, 1] < -51.5) & (Y[:, 1] > -93) & (fall > .18); d, i_ = cKDTree(rk[:, :2]).query(Y); ok &= d > rk[i_, 2] * .55; Y, c, fall, q = Y[ok], c[ok], fall[ok], q[ok]; up = gnormal(Y[:, 0], Y[:, 1]); nm = np.array(['rocA', 'rocB', 'rocC', 'stagS', 'rhoA', 'fingB', 'daiA', 'aneB', 'pebA', 'mosC', 'rocB', 'spoC'])[r.integers(12, size=len(Y))]
@@ -384,10 +384,12 @@ def bank():
 def grove():
     """円錐の仕立て木立：全景の目から見て、門の輪の奥と大扇の奥に、静かな濃い青緑の面を作る（奥の街の細かさを受け止める）。画面の横位置と距離から置き場所を逆算し、花壇の中だけに植える"""
     c = CAMS['wide']; P = np.array(c['pos'], float); F = norm(np.array(c['look'], float) - P); Rt = norm(np.cross(F, [0, 1, 0])); t = np.tan(np.radians(c['fov']) / 2); r = np.random.default_rng(52); got = []; hz = P[1]
-    for (x0, x1), (d0, d1), n, (h0, h1) in (((925, 1045), (30, 46), 7, (3.0, 4.4)), ((1105, 1210), (27, 50), 8, (2.6, 4.6)), ((1045, 1110), (40, 60), 3, (2.6, 3.6)), ((800, 925), (44, 62), 5, (2.8, 4.0))):
+    for (x0, x1), (d0, d1), n, (h0, h1) in (((905, 1056), (30, 46), 7, (3.0, 4.4)), ((1105, 1210), (27, 50), 8, (2.6, 4.6)), ((1045, 1110), (40, 60), 3, (2.6, 3.6)), ((800, 925), (44, 62), 5, (2.8, 4.0))):
         k = 0
         for _ in range(4000):
-            a = (r.uniform(x0, x1) - 600) / 600 * t * 1.6; d = r.uniform(d0, d1); q = P + d * (F + a * Rt); x, z = q[0], q[2]; u = x - float(px(z))
+            xp = r.uniform(x0, x1)
+            if 958 < xp < 1003: continue                                                                # 門の輪の真ん中は奥まで抜く
+            a = (xp - 600) / 600 * t * 1.6; d = r.uniform(d0, d1); q = P + d * (F + a * Rt); x, z = q[0], q[2]; u = x - float(px(z))
             if z < -49.5 or u < 6 or u > 58 or samp('E', u, z) < .34 or any(np.hypot(x - g[0], z - g[1]) < 1.15 for g in got) or any(np.hypot(u - c_[0], z - c_[1]) < r_ + .35 for c_, r_ in KEEPOUT): continue
             y = float(fh(x, z)); top = hz + d * (463 - r.uniform(402, 432)) / 1089; h = top - y
             if h < 2.2 or h > 7.2: continue

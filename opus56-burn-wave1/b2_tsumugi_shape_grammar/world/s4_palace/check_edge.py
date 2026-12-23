@@ -6,7 +6,8 @@ from world.layout import *
 from kit import load
 O = np.array([0, 8., -205]); J = json.load(open(R_ + '/cache/s4.json')); S6 = json.load(open(R_ + '/cache/s6.json')); bed = [o for o in S6['objects'] if o['file'].endswith('s6_seabed') or 's6_seabed' in o['file']]; ob = J['objects'] + bed
 def rim(P, I):
-    """網の境の辺の中点"""
+    """網の境の辺の中点（折り目で分かれた頂点は座標で溶接してから数える）"""
+    _, f, v = np.unique(np.round(P, 4), axis=0, return_index=True, return_inverse=True); P, I = P[f], v.reshape(-1)[I]
     E = np.sort(np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]), 1); u, n = np.unique(E, axis=0, return_counts=True); u = u[n == 1]; return (P[u[:, 0]] + P[u[:, 1]]) / 2
 def exposed(X):
     """切り口の点が、上から物に覆われる(隠れる)か、下の空きが 5cm 以下なら良い。戻り値=見える空き(m)"""

@@ -2,7 +2,7 @@
  段の順＝海底の網(seabed) → 泳ぐ者(swim) → 岩礁と海藻林(forest) → 海山・帆船・列柱(far) → 小物と物語(small)。後の段は前の段の実体（網の高さ・船の位置）を読む。"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from world.s6_sea.common import *
-STAGES = ['seabed', 'swim', 'forest', 'far', 'small']
+STAGES = ['seabed', 'swim', 'forest', 'slope', 'lane', 'far', 'small']
 SWIM = ('鯨', 'anthias', 'silver', 'tang', 'butter', 'angel', 'veil', 'puff', '鱏', '亀', '海月')
 def clear(b):
     """他区画の実形状（solid.npz）に触れた物：泳ぐ者は 0.7m ずつ上へ逃がし（8回まで）、だめなら・植物や岩なら置かない"""

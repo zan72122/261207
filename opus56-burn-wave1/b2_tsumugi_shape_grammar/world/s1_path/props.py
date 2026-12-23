@@ -41,8 +41,8 @@ def lamp(kind, q=1.0):
     for i in range(8):                                                                         # 台座の帆立の浮彫り
         a = i * 45; v = valve(.45 * q + .2, CC['cream'][0], CC['peach'][1], 11, i, dome=.30); g.join(v, np.c_[rot([0, 1, 0], a) * .21, rot([0, 1, 0], a) @ np.array([0, .53, .355])])
     if kind in (0, 3):
-        g.join(seahorse(q, *(((.90, .040, 40), None) if kind == 0 else ((.80, .085, 190), (.62, .110, 215)))), TRS([0, 1.10, -.10], 0, 1.30)); c0 = np.array([0, 2.72, .98]); P, I = ellip(c0, .185, int(80 * max(q, .4)), int(50 * max(q, .4))); g.add((P, I), 'pearl_s', (.95, .035, 60)); g.add(lathe([(.175, -.10), (.20, -.105), (.18, -.135), (.10, -.18), (.045, -.23), (.0, -.23)], n), 's1_gold', M=TRS(c0))
-        b2 = spline(np.array([[0, 1.10, .40], [0, 1.30, .56], [0, 1.70, .80], [0, 2.15, .97], [0, 2.52, .98]]), 40); g.add(tube(b2, np.linspace(.045, .026, 40), 14), 's1_gold'); t = np.linspace(0, 1, 40); w_ = np.stack([0 * t, 1.62 - .20 * np.cos(4.6 * t) * (1 - .75 * t) + .16, .93 + .20 * np.sin(4.6 * t) * (1 - .75 * t)], 1); g.add(tube(w_, .018 * (1 - .5 * t), 10), 's1_gold')      # 杖は台座の前縁から外へ反り、一枚の巻き蔓を持つ
+        g.join(seahorse(q, *(((.90, .040, 40), None) if kind == 0 else ((.80, .085, 190), (.62, .110, 215)))), TRS([0, 1.10, -.10], 0, 1.30)); c0 = np.array([0, 2.72, .84]); P, I = ellip(c0, .185, int(80 * max(q, .4)), int(50 * max(q, .4))); g.add((P, I), 'pearl_s', (.95, .035, 60)); g.add(lathe([(.175, -.10), (.20, -.105), (.18, -.135), (.10, -.18), (.045, -.23), (.0, -.23)], n), 's1_gold', M=TRS(c0))
+        b2 = spline(np.array([[0, 1.10, .40], [0, 1.30, .54], [0, 1.70, .73], [0, 2.15, .84], [0, 2.52, .84]]), 40); g.add(tube(b2, np.linspace(.045, .026, 40), 14), 's1_gold'); t = np.linspace(0, 1, 40); w_ = np.stack([0 * t, 1.62 - .20 * np.cos(4.6 * t) * (1 - .75 * t) + .16, .83 + .20 * np.sin(4.6 * t) * (1 - .75 * t)], 1); g.add(tube(w_, .018 * (1 - .5 * t), 10), 's1_gold')      # 杖は台座の前縁から外へ反り、一枚の巻き蔓を持つ
     elif kind == 1:
         P, I, u, w = raup(9, 1.33, .40, 1.62, .53, 1.1, int(520 * max(q, .35)), int(44 * max(q, .5)), .28, .05); P = P * .46; H = P[:, 1].max(); g.add((P + [0, 1.08, 0], I), 'nacre', bands(P, w * 2 + u * .5, CC['cream'][0], CC['rose'][1], 1, 5, .55), aux=(.06, 0, .3, 0)); y = 1.08 + H; g.add(lathe([(.03, y - .10), (.07, y - .03), (.15, y + .03), (.19, y + .07), (.17, y + .05), (.0, y + .02)], n), 's1_gold'); P, I = ellip((0, y + .19, 0), .165, int(70 * max(q, .4)), int(44 * max(q, .4))); g.add((P, I), 'pearl_s', (.95, .035, 60))
         for i in range(5): a = i * 1.2566; g.add(lathe([(.012, 0), (.02, .06), (.004, .16)], 10), 's1_gold', M=TRS([np.sin(a) * .185, y + .06, np.cos(a) * .185]))
@@ -84,7 +84,7 @@ def go(b):
     # ---- 燈柱（12〜18m ごと。右は大きく左は低い）
     for k in range(3):
         for nm, q in (('A', 1.), ('B', .55)): b.part(f'燈柱{k}{nm}', lamp(k, q).save(f's1_la{k}{nm}', smooth=False))
-    LP = []; HT = [4.2, 4.4, 4.2]; HERO = .392
+    LP = []; HT = [4.2, 4.4, 4.2]; HERO = .398
     def stand(uu, sg, off, k, s):
         """燈柱を立てる場所：姫の頭の後ろに立つなら、参道に沿って前後へずらす（近い方を採る）"""
         for d in sorted(np.arange(-24, 24.1, .5), key=abs):

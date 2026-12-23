@@ -49,7 +49,6 @@ def build():
     Q, T, W = targets(); i = ((Q[:, 0] - X0) / (X1 - X0) * (N - 1)).round().astype(int); j = ((Q[:, 1] - Z0) / (Z1 - Z0) * (N - 1)).round().astype(int); print('下絵の升ごとの倍率', ' '.join('%s:%+.1f→%.2f' % (P[:2], P[4], LO_ + (HI_ - LO_) * t[i, j][(T == P[4]) & (W == P[5])].mean()) for P in PLAN)); print('着地後の相関 %.2f' % np.corrcoef(t[i, j], T)[0, 1])
     t = t * t * (3 - 2 * t); S = LO_ + (HI_ - LO_) * t
     S.astype(np.float32).tofile(os.path.join(CACHE, 'swell.f32')); print('うねり：光子 %.1fM、着地密度 p5 %.2f / p50 %.2f / p95 %.2f、倍率の平均 %.2f' % (2600 ** 2 / 1e6, *np.percentile(B, [5, 50, 95]), S.mean())); return B, S
-SPEC = dict(file=os.path.join(CACHE, 'swell.f32'), x0=X0, z0=Z0, x1=X1, z1=Z1)
 if __name__ == '__main__':
     B, S = build()
     if '--png' in sys.argv: from PIL import Image; Image.fromarray((np.clip(S.T / HI_, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, 'swell.png'))

@@ -1,0 +1,34 @@
+"""急斜面と谷の壁：勾配から自動で {露頭（地層の棚の束）｜岩棚｜崩れ石｜着生} を大中小で据える。他区画の足元（touch.npz）からの距離で大きさを決めるので、建物の隣でも刺さらない。
+ もう一つの規則「縁のほどけ」：S3 の庭の礁の外側 7m に、離れるほど小さくまばらな珊瑚と小石を散らす。"""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from world.s6_sea.common import *
+def build():
+    from world.s6_sea.rocks import coral_parts, rock_parts, ROCKS, COVER; from world.s6_sea.plants import plants; from world.s6_sea.forest import pathd, plan, behind_head; from world.s6_sea.small import clams; import numba as nb
+    nb.set_num_threads(1); s = Stage('slope'); b = s.b; plants(b); coral_parts(b); rock_parts(b); rg = np.random.default_rng(5150); cov = np.array([c[2] for c in COVER]); cov = cov / cov.sum(); CL = np.array([(c[0], c[1], c[2]) for c in clams()]); RP = np.array(plan()); cnt = {}
+    def frame(x, z): N = gnormal(x, z, 1.2); D = norm(N * [1, 0, 1] + [1e-6, 0, 0]); return N, D
+    def ledge(x, z, k, dip=6., cover=.8, y=None):
+        """岩棚：地層の板の束を等高線に沿わせ、谷側へ半分張り出させる"""
+        if not len(x): return
+        N, D = frame(x, z); n = len(x); a = np.degrees(np.arctan2(D[:, 0], D[:, 2])) + rg.normal(0, 16, n); P = np.stack([x, stick(x, z) if y is None else y, z], 1) - D * (.20 * k)[:, None] - [0, 1, 0] * (.10 * k)[:, None]; up = norm(np.stack([rg.normal(0, np.radians(dip), n), np.ones(n), rg.normal(0, np.radians(dip), n)], 1) + N * .12); M = TRSn(P, a, 1., up); M[:, :, :3] *= (k[:, None] * np.stack([rg.uniform(.85, 1.35, n), rg.uniform(.75, 1.15, n), rg.uniform(.85, 1.15, n)], 1))[:, None]; q = rg.integers(0, 3, n); T = np.exp(rg.normal(0, .06, (n, 3)))
+        for i in range(3):
+            nm = f'棚{i}'; m = np.flatnonzero(q == i); L, c = ROCKS[nm]
+            if not len(m): continue
+            b.put(nm, M[m], T[m]); A = np.concatenate([mul(M[j][None], L) for j in m]); kk = np.repeat(k[m], len(L)); A[:, :, :3] /= (kk ** .45)[:, None, None]; cc = np.tile(c, len(m)); w = rg.random(len(cc)) < cover
+            for u in np.unique(cc[w]): v = w & (cc == u); b.put(COVER[u][0], A[v], np.exp(rg.normal(0, .08, (v.sum(), 3))))
+    def ok(x, z, m): return (near(x, z) > m) & (pathd(x, z) > 3.4 + m) & (np.hypot(x[:, None] - CL[:, 0], z[:, None] - CL[:, 1]) > 2 * CL[:, 2] + m).all(1) & (np.hypot(x - EYE[0], z - EYE[2]) > 9)
+    lo, hi = [-420, -760], [430, 80]; ey = lambda x, z: np.hypot(x - EYE[0], z - EYE[2]); W1 = lambda x, z: ss(.24, .50, steep(x, z)) * ss(780, 420, ey(x, z))
+    # ---- 大：露頭 → 高さをずらした 2〜4 枚の棚の束
+    X = poisson(lo, hi, 5.2, 90000, 51, W1); x, z = X.T; k = np.clip(rg.lognormal(.92, .28, len(x)), 1.5, 4.2); k = np.minimum(k, near(x, z) / 1.05); m = (k > 1.3) & ok(x, z, 0) & (steep(x, z) > .3); x, z, k = x[m], z[m], k[m]; N, D = frame(x, z); C = np.stack([D[:, 2], -D[:, 0]], 1); cnt['露頭'] = len(x); BIG = np.stack([x, z, k], 1)
+    for i in range(4): m = rg.random(len(x)) < (1., .85, .6, .35)[i]; f = (1., .78, .62, .5)[i]; u = rg.normal(0, .55, len(x)) * k * (i > 0); v = (.0, .55, -.50, 1.0)[i] * k; xx, zz = x + C[:, 0] * u + D[:, 0] * v, z + C[:, 1] * u + D[:, 2] * v; kk = np.minimum(k * f, near(xx, zz) / 1.05); m &= kk > .45; ledge(xx[m], zz[m], kk[m])
+    # ---- 中：単独の岩棚
+    X = poisson(lo, hi, 2.3, 300000, 52, lambda x, z: W1(x, z) * ss(620, 300, ey(x, z))); x, z = X.T; k = np.minimum(np.clip(rg.lognormal(-.12, .34, len(x)), .42, 1.7), near(x, z) / 1.05); m = (k > .38) & ok(x, z, 0); ledge(x[m], z[m], k[m], 9., .7); cnt['岩棚'] = int(m.sum())
+    # ---- 小：崩れ石。露頭の谷側に扇のように溜まる
+    from scipy.spatial import cKDTree; KB = cKDTree(BIG[:, :2]); X = poisson(lo, hi, 1.0, 900000, 53, lambda x, z: np.clip(ss(.12, .34, steep(x, z)) * (.25 + .6 * np.exp(-KB.query(np.stack([x, z], 1))[0] / 4.)), 0, 1) * ss(420, 180, ey(x, z))); x, z = X.T; k = np.minimum(np.clip(rg.lognormal(-1.25, .5, len(x)), .10, .95), near(x, z) / 1.2); m = (k > .09) & ok(x, z, 0); x, z, k = x[m], z[m], k[m]; q = rg.integers(0, 3, len(x)); P = np.stack([x, stick(x, z) - .12 * k, z], 1); N = gnormal(x, z, 1.); [b.put(f'転石{i}', TRSn(P[q == i], rg.uniform(0, 360, (q == i).sum()), k[q == i], norm(N[q == i] + [0, 1, 0])), np.exp(rg.normal(0, .07, ((q == i).sum(), 3)))) for i in range(3)]; cnt['崩れ石'] = len(x)
+    # ---- 着生：面の向きへ伸びる珊瑚・海綿・藻。群れて生え、間に岩肌を残す
+    X = poisson(lo, hi, .80, 1200000, 54, lambda x, z: np.clip(ss(.10, .30, steep(x, z)) * ss(-.06, .16, fbm(np.stack([x, 0 * x, z], 1), 1 / 5.5, 3, 55).astype(float)), 0, 1) * ss(330, 130, ey(x, z))); x, z = X.T; m = ok(x, z, .55); x, z = x[m], z[m]; k = np.clip(rg.lognormal(-.15, .38, len(x)), .35, 1.8); N = gnormal(x, z, 1.); P = np.stack([x, stick(x, z), z], 1) - N * .03; q = rg.choice(len(COVER), len(x), p=cov); sc = np.array([c[1] for c in COVER])
+    for i in np.unique(q): m = q == i; b.put(COVER[i][0], TRSn(P[m], rg.uniform(0, 360, m.sum()), k[m] * sc[i], norm(N[m] * .8 + [0, .5, 0])), np.exp(rg.normal(0, .08, (m.sum(), 3))))
+    cnt['着生'] = len(x)
+    # ---- 縁のほどけ：庭の礁(S3)から砂側へ数m。離れるほど小さく、まばらに
+    X = poisson([40, -92], [100, 40], .62, 90000, 56, lambda x, z: np.exp(-np.maximum(near(x, z, 's3') - .6, 0) / 2.6) * (near(x, z, 's3') < 8.5) * ss(.0, .8, near(x, z, 's3')) * ((x > 60) | (z < -62))); x, z = X.T; m = ok(x, z, .4); x, z = x[m], z[m]; d3 = near(x, z, 's3'); k = np.clip(rg.lognormal(.05, .32, len(x)) * np.exp(-d3 / 7.), .28, 1.5); P = np.stack([x, stick(x, z) - .04, z], 1); N = gnormal(x, z, 1.); nm = [c[0] for c in COVER] + ['転石0', '転石1', '転石2']; p = np.r_[cov * .82, .06, .06, .06]; q = rg.choice(len(nm), len(x), p=p / p.sum()); [b.put(nm[i], TRSn(P[q == i], rg.uniform(0, 360, (q == i).sum()), k[q == i] * (sc[i] if i < len(COVER) else .42), norm(N[q == i] * .7 + [0, .6, 0])), np.exp(rg.normal(0, .08, ((q == i).sum(), 3)))) for i in np.unique(q)]; cnt['縁のほどけ'] = len(x)
+    print('  斜面', cnt); s.save()
+if __name__ == '__main__': build()

@@ -28,8 +28,8 @@ def base(k, u, z):
     """花壇と小径を除いた段の床：擁壁まで土を盛る"""
     g = ground(u + px(z), z); L = level(k, z); rim = U0 + STEP * k + 8.0; t = ss(rim - 1.0, rim + .6, u); h = g * (1 - t) + np.maximum(g, L) * t
     if k == 4:                                                                                          # 最後の段の外：岩棚三段で下り、裾は砂の寄りが舌のように伸びる
-        v = bankv(u, z); x = np.clip(v, 0, 1) * 3; f = x % 1; st = np.where(v >= 1, 1, (np.floor(x) + ss(.22, .80, f)) / 3); h = g + (h - g) * (1 - st) + .42 * np.exp(-1.6 * np.maximum(v - 1, 0)) * ss(.5, 1, v) * np.interp(-np.asarray(z, float), -_zb, ss(-.9, 1.4, _w3))
-    return h
+        v = bankv(u, z); x = np.clip(v, 0, 1) * 3; f = x % 1; st = np.where(v >= 1, 1, (np.floor(x) + ss(.22, .80, f)) / 3); h = g + (h - g) * (1 - st) + .16 * fbm(np.stack([u, 0 * u, z], -1).reshape(-1, 3), 1.1, 3, 86).reshape(u.shape) * ss(0, .12, v) * ss(1.5, .9, v) + .42 * np.exp(-1.6 * np.maximum(v - 1, 0)) * ss(.5, 1, v) * np.interp(-np.asarray(z, float), -_zb, ss(-.9, 1.4, _w3))
+    return g + (h - g) * ss(-52.1, -48.6, z) * ss(19.8, 16.6, z)                                        # 段の両端（手前と谷側）でも盛土を地面へ下ろし、床の網の端を浮かせない
 # ---------------------------------------------------------------- 小径 (段, 点列(u,z), 幅)
 def loop(c, r, n=60): a = np.linspace(0, 2 * np.pi, n); return np.stack([c[0] + r * np.sin(a), c[1] + r * np.cos(a)], 1)
 def ways():
@@ -65,7 +65,7 @@ def relief(u, z):
 def rip(u, z):
     """(高さ, 道の砂紋の相 -1..1×強さ, 花壇の鋤き目の相×強さ)。砂紋は流れに直交し、所々で消える。鋤き目は縁石に平行"""
     u, z = np.broadcast_arrays(np.asarray(u, float), np.asarray(z, float)); P = np.stack([u, 0 * u, z], -1).reshape(-1, 3); w = fbm(P, .35, 3, 91).reshape(u.shape); m = ss(-.16, .10, fbm(P, .28, 2, 92)).reshape(u.shape); e = samp('E', u, z); v = samp('V', u, z); ph = (z * .92 + u * .40 + 1.5 * w) * 2 * np.pi / .46
-    a = (np.sin(ph) + .28 * np.sin(2 * ph + .8)) * m * (1 - ss(-.12, .02, e - .06)) * ss(-.10, .12, v); f = np.sin((e + .10 * w) * 2 * np.pi / .33) * ss(.22, .45, e) * ss(-.12, .12, fbm(P, .5, 2, 93)).reshape(u.shape); return .017 * a + .015 * f, a, f
+    a = (np.sin(ph) + .28 * np.sin(2 * ph + .8)) * m * (1 - ss(.0, .08, e)) * ss(-.10, .12, v); f = np.sin((e + .10 * w) * 2 * np.pi / .33) * ss(.22, .45, e) * ss(-.12, .12, fbm(P, .5, 2, 93)).reshape(u.shape); return .023 * a + .022 * f, a, f
 def lift(u, z):
     """敷地の縁で床を地面の下へ沈める"""
     u, z = np.broadcast_arrays(np.asarray(u, float), np.asarray(z, float)); n = fbm(np.stack([u, 0 * u, z], -1).reshape(-1, 3), .33, 3, 71).reshape(u.shape)
@@ -74,7 +74,7 @@ def reef_y(x, z):
     """3d 礁の床：ground() に薄い岩棚と砂を重ねた自前の面。縁は地面の下へ沈む（他区画の海底との隙間を残さない）"""
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); u = x - px(z); P = np.stack([x, 0 * x, z], -1).reshape(-1, 3); n = fbm(P, .16, 4, 61).reshape(x.shape); c = fbm(P, .9, 4, 62).reshape(x.shape); e = np.min([(u - 5.6) / 1.6, (-50.0 - z) / 1.6, (z + 95) / 3.5], 0); e = np.clip(e, 0, 1); e = e * e * (3 - 2 * e); g = ground(x, z); y = g + .10 + (.55 * np.maximum(n, -.1) + .10 * c) * ss(-51, -56, z)
     # 崖の岩棚：傾いた所だけ、水平に近い棚と立った面へ段をつける（棚の厚みは場所で変わる）
-    e1 = 1.6; sl = np.hypot(ground(x + e1, z) - ground(x - e1, z), ground(x, z + e1) - ground(x, z - e1)) / (2 * e1); T_ = 1.25 + .8 * fbm(P, .07, 2, 64).reshape(x.shape); q = (y + .8 * n + .22 * c) / T_ + 40; f = q % 1; st = (np.floor(q) + ss(.30, .95, f) - 40) * T_ - .8 * n - .22 * c; ew = ss(74.5, 63, u + 11 * n + 3 * c); w = ew * ss(.28, .62, sl) * ss(5.8, 9.0, u) * ss(1.1, 2.8, np.abs(x - (15.2 - .12 * (z + 52)))); h = np.maximum(g + .08, y * (1 - w) + (st + .42) * w); return g + (h - g) * ew - .16 * (1 - ew) - 4.5 * (1 - e)        # 東の縁は隣の砂丘と同じ高さへ溶ける
+    e1 = 1.6; sl = np.hypot(ground(x + e1, z) - ground(x - e1, z), ground(x, z + e1) - ground(x, z - e1)) / (2 * e1); T_ = 1.25 + .8 * fbm(P, .07, 2, 64).reshape(x.shape); q = (y + .8 * n + .22 * c) / T_ + 40; f = q % 1; st = (np.floor(q) + ss(.30, .95, f) - 40) * T_ - .8 * n - .22 * c; ew = ss(74.5, 63, u + 11 * n + 3 * c); w = ew * ss(.28, .62, sl) * ss(5.8, 9.0, u) * ss(1.1, 2.8, np.abs(x - (15.2 - .12 * (z + 52)))); h = np.maximum(g + .08, y * (1 - w) + (st + .42) * w); return g + (h - g) * ew - .16 * (1 - ew) - 4.5 * (1 - e) - 1.8 * ss(72.5, 76, u)        # 東の縁は隣の砂丘と同じ高さへ溶ける
 def fh(x, z, k=None):
     """床の高さ（正本）：段の床と礁の床の高い方"""
     h = _fh(x, z, k); x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); m = z < -49.9
@@ -85,7 +85,7 @@ def _fh(x, z, k=None):
     for q in range(5):
         m = t == q
         if m.any(): h[m] = base(q, u[m], z[m])
-    l = lift(u, z); return h + .06 * l - .10 * (1 - l) + relief(u, z) * l * (z > -56)
+    l = lift(u, z); return h + .06 * l - .10 * (1 - l) + relief(u, z) * l * (z > -56) - 1.8 * ss(72.5, 75.6, u)
 _SEA = None
 def sea(x, z):
     """他区画（S6）の海底の高さと色。cache/s6_seabed があれば光線で写し取り、無ければ ground() と砂の既定色"""

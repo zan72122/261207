@@ -15,16 +15,29 @@ def anchors(rg):
         u += rg.uniform(1.7, 2.7)
     return np.array(A)
 ANC = anchors(np.random.default_rng(55)); _T = cKDTree(ANC[:, :2])
+WIN = (-7.5, 11.0)                                                                         # 全景の左手前に写る砂地（左側・道のり）。ここは「群れと空き」で組む
+def herds():
+    """左手前の群れ：中心を 3.8〜5.6m おきに置き、間は砂だけにする。(道のり, 右, 半径)"""
+    rg = np.random.default_rng(5150); A = []; u = WIN[0] + 1.2
+    while u < WIN[1] - .6: A.append((u, -(HW + .30 + rg.uniform(.75, 1.25)), rg.uniform(1.05, 1.35))); u += rg.uniform(3.8, 5.6)
+    return np.array(A)
+HERD = herds()
+SEA = np.array([-18, -6, 6, 18, 30, 42, 52, 59.]), np.array([[(.79, .42, .33), (.88, .49, .37), (.88, .50, .39), (.85, .44, .35), (.85, .43, .37), (.88, .48, .43), (.86, .41, .43), (.83, .39, .43)], [(.90, .51, .41), (.90, .53, .40), (.89, .50, .38), (.86, .45, .38), (.86, .46, .41), (.89, .51, .45), (.89, .48, .46), (.88, .48, .46)]])
+sea = lambda u, sg: np.stack([np.interp(u, SEA[0], SEA[1][int(sg > 0), :, k]) for k in range(3)], 1)  # 路肩の外の海底の色（道のりごとに網から測った平均、線形sRGB。左・右）
 def sh(u, x):
     """敷き砂の高さ（世界の y）。貝も海草もこの面に置く"""
-    u, x = np.broadcast_arrays(np.asarray(u, float), np.asarray(x, float)); f = u.ravel(), x.ravel(); p = at(*f); g = ground(p[:, 0], p[:, 2]); a = np.abs(f[1]); s = SPR(p); q = np.stack([f[0], 0 * f[0] + np.sign(f[1]) * 9, 0 * f[0]], 1); e = 5.05 + 1.1 * fbm(q, .33, 3, 12) + 1.25 * s; t = ss(e, e - 1.1, a); P = np.stack([p[:, 0], 0 * g, p[:, 2]], 1); n1 = fbm(P, .8, 4, 91); n2 = fbm(P, 3.0, 3, 92); rp = np.sin((p[:, 0] * .55 + p[:, 2] * .83) * 2 * np.pi / .115 + 7 * n1 + 2.0 * n2); m = np.zeros(len(g)); d, i = _T.query(np.stack(f, 1), k=3)
+    u, x = np.broadcast_arrays(np.asarray(u, float), np.asarray(x, float)); f = u.ravel(), x.ravel(); p = at(*f); g = ground(p[:, 0], p[:, 2]); a = np.abs(f[1]); s = SPR(p); q = np.stack([f[0], 0 * f[0] + np.sign(f[1]) * 9, 0 * f[0]], 1); e = 5.05 + 1.1 * fbm(q, .33, 3, 12) + 1.25 * s; P = np.stack([p[:, 0], 0 * g, p[:, 2]], 1); L = f[1] < 0; e = e + L * (1.1 * fbm(P, .95, 3, 13) + .30 * fbm(P, 3.1, 3, 14)); t = np.where(L, ss(e, e - 1.9, a), ss(e, e - 1.1, a)); n1 = fbm(P, .8, 4, 91); n2 = fbm(P, 3.0, 3, 92); rp = np.sin((p[:, 0] * .55 + p[:, 2] * .83) * 2 * np.pi / .115 + 7 * n1 + 2.0 * n2); m = np.zeros(len(g)); d, i = _T.query(np.stack(f, 1), k=3)
     for k in range(3): r = ANC[i[:, k], 2]; m = np.maximum(m, .085 * r * np.exp(-(d[:, k] / (r * .75)) ** 2))
-    h = .046 + .030 * n1 + .0075 * rp * ss(-.25, .25, n1 + .2) + m + .16 * np.exp(-np.maximum(a - 2.30, 0) / .17) * ss(-.25, .30, n1 + .3 * n2); base = g * (1 - s) + s * FLOOR(a); h = h * (1 - s) + s * (.0030 * rp + .10 * np.exp(-np.maximum(a - 2.30, 0) / .12) * ss(-.1, .3, n1)); return (base + h * t - .10 * (1 - t)).reshape(u.shape)
+    w = L & (f[0] > WIN[0]) & (f[0] < WIN[1]); m = np.where(w, 0, m)
+    for c in HERD: d2 = np.hypot((f[0] - c[0]) / 1.25, f[1] - c[1]); m = np.where(w, np.maximum(m, .20 * np.exp(-(d2 / (c[2] * .80)) ** 2)), m)      # 群れの根元の砂の盛り
+    h = .046 + .030 * n1 + .0075 * rp * ss(-.25, .25, n1 + .2) + m + .16 * np.exp(-np.maximum(a - 2.30, 0) / .17) * ss(-.25, .30, n1 + .3 * n2); base = g * (1 - s) + s * FLOOR(a); h = h * (1 - s) + s * (.0030 * rp + .10 * np.exp(-np.maximum(a - 2.30, 0) / .12) * ss(-.1, .3, n1)); hi = np.where(L, p[:, 1] - g - .55, 0); h = h + np.where(hi > 0, .55 * np.minimum(hi, 1.1) * np.exp(-np.maximum(a - 2.30, 0) / .75) * (1 + .5 * n1), 0); return (base + h * t - .10 * (1 - t)).reshape(u.shape)      # 高く持ち上がった参道の左の足元には砂が吹き寄せる
 def ground_layer(b):
     for sg in (-1, 1):
         for nm, us, nx in (('n', np.arange(-9, 14.01, .036), 110), ('m', np.arange(14, 34.01, .07), 60), ('f', np.arange(34, UB0 + .6, .16), 34), ('b', np.arange(U0 + .4, -8.99, .20), 30)):
             if sg > 0 and nm == 'n': nx = 135
-            x = sg * np.linspace(2.18, 6.0 if sg < 0 else 7.2, nx); U, X = np.meshgrid(us, x, indexing='ij'); p = at(U.ravel(), X.ravel()); p[:, 1] = sh(U, X).ravel(); n = fbm(p, 1.1, 3, 6); C = tone(p, (.842, .050, 44), .016, .006, 6, 1.4, 4) * (1 + .06 * n)[:, None]; I = tri_grid(len(us), nx); mesh(f's1_sh{nm}{int(sg > 0)}', p, I if sg < 0 else I[:, ::-1], C=C); b.obj(dict(file=f's1_sh{nm}{int(sg > 0)}', mat='sand'))
+            x = sg * np.linspace(2.18, 6.0 if sg < 0 else 7.2, nx); U, X = np.meshgrid(us, x, indexing='ij'); p = at(U.ravel(), X.ravel()); p[:, 1] = sh(U, X).ravel(); n = fbm(p, 1.1, 3, 6); C = tone(p, (.842, .050, 44), .016, .006, 6, 1.4, 4) * (1 + .06 * n)[:, None]
+            if sg < 0 or nm in 'mf': a = np.abs(X.ravel()); e = 4.55 + 1.3 * fbm(p, .42, 4, 15) + .6 * fbm(p, 2.4, 3, 16); w = (.85 * ss(e - 1.5, e + .35, a))[:, None]; C = C * (1 - w) + sea(U.ravel(), sg) * (1 + .10 * n)[:, None] * w      # 外の 1〜2m で海底の色へ移る
+            I = tri_grid(len(us), nx); mesh(f's1_sh{nm}{int(sg > 0)}', p, I if sg < 0 else I[:, ::-1], C=C); b.obj(dict(file=f's1_sh{nm}{int(sg > 0)}', mat='sand'))
     b.count('路肩の敷き砂', 8)
 SHOBJ = [dict(file=f's1_sh{n}1', mat='sand') for n in 'nb']
 def bouquet(q, i):
@@ -60,6 +73,24 @@ def go(b):
     def flush():
         u, x, s, k, a, c, yw = np.array([q[1:8] for q in Q], float).T; p = at(u, x); p[:, 1] = sh(u, x) - k * s; M = TRSn(p, yw, s, norm(np.stack([a, 1 + 0 * a, c], 1))); nn = np.array([q[0] for q in Q]) + np.where(dist(p) < 13, 'A', 'B').astype(object); T = np.array([q[8] for q in Q])
         for n in np.unique(nn.astype(str)): w_ = nn == n; b.put(n, M[w_], T[w_])
+    def herd():
+        """左手前：それまでに置いた物を外し、主（大きな貝）＋小株＋三日月に並ぶ中・小の貝＋片側の草の株立ち、を群れごとに組む。乱数は独立（ほかの場所を変えない）"""
+        rs = np.random.default_rng(5151); Q[:] = [q for q in Q if not (q[2] < 0 and WIN[0] < q[1] < WIN[1])]; T_ = []; ok = lambda u, x, r: abs(x) > HW + .10 + r and abs(x) < 5.1 and all(np.hypot(u - a, x - c) > r + q for a, c, q in T_); tn = lambda: lch(np.clip(rs.normal(.99, .025), .9, 1.03), .012, rs.uniform(0, 360))
+        def add(nm, u, x, s, sink, tl=4, yaw=None, k=.42): Q.append((nm, float(u), float(x), float(s), sink, rs.normal(0, np.radians(tl)), rs.normal(0, np.radians(tl)), rs.uniform(0, 360) if yaw is None else yaw, tn())); T_.append((u, x, s * k))
+        mains = ['法螺貝', '帆立_rose', '鸚鵡貝', '仰向け帆立と真珠', '帆立_lilac']
+        for h, (u0, x0, r0) in enumerate(HERD):
+            Bk = frame(u0)[3][0]; cam_ = np.degrees(np.arctan2(*(EYE - at(u0, x0))[[0, 2]])); a0 = rs.uniform(0, 360); nm = mains[h % len(mains)]; add(nm, u0, x0, big[nm] * rs.uniform(1.25, 1.45), D[nm][2] + .02, 3, cam_ + rs.uniform(-25, 25)); a = np.radians(a0 + 200); add(f'小株{h % 4}', u0 + .62 * r0 * np.cos(a), x0 + .50 * r0 * np.sin(a), rs.uniform(1.05, 1.35), .03, 3); add('灯籠', u0 + .95 * r0, -(HW + .38), 1.0, .03, 0, 0)
+            for j, (lo, hi, n) in enumerate(((.22, .34, 5), (.10, .19, 16), (.05, .10, 46))):                         # 大きさの三段：外へ行くほど小さく、三日月の片側に寄る
+                m = 0
+                for _ in range(n * 12):
+                    if m >= n: break
+                    a = np.radians(a0 + rs.normal(0, 62)); d = r0 * ((.42, .55, .72)[j] + abs(rs.normal(0, (.16, .24, .36)[j]))); u, x = u0 + 1.25 * d * np.cos(a), x0 + d * np.sin(a); z = rs.uniform(lo, hi); q = names[rs.choice(len(names), p=w)]
+                    if j < 2 and q.startswith('小石') and rs.random() < .6 or not ok(u, x, z * .36): continue
+                    add(q, u, x, z, D[q][2] + .02, D[q][4]); m += 1
+            for v, (aa, nn_) in enumerate(((a0 + 150, 9), (a0 + 255, 6))):                                       # 草は株立ち二つ：芯が高く、外が低い
+                c = np.array([u0 + r0 * .95 * np.cos(np.radians(aa)), x0 + r0 * .80 * np.sin(np.radians(aa))])
+                for _ in range(nn_): e = rs.normal(0, .15, 2); z = .62 * np.exp(-(np.hypot(*e) / .26) ** 2) + rs.uniform(.12, .20); (HW + .18 < abs(c[1] + e[1]) < 5.1) and add(f'草むら{(h + v) % 4}', c[0] + e[0], c[1] + e[1], z, .02, 5, None, .1)
+        b.count('左手前の群れ', len(HERD))
     @G_.rule('寄せ')
     def _(g, s):
         r, sg = s.a['r'], s.a['sg']; u, x = s.a['u'], s.a['x']; k = rg.random()
@@ -91,8 +122,9 @@ def go(b):
             x = sg * (HW + .36)
             if np.abs(POSTS - u).min() > .5 and cKDTree(LP[:, [0, 2]]).query(at(u, x)[[0, 2]])[0] > 1.0: put('灯籠', u, x, 1.0 if sg < 0 else .9, .03, 0, 0, np.ones(3)); b.count('灯籠')
         u += rg.uniform(2.7, 3.5); i += 1
+    herd()
     flush()
     # 間を埋める薄い散り：流れの筋に沿う小さな貝屑だけ
-    X = poisson([-16, -5.0], [UB0 - .5, 5.0], .16, 26000, 7, keep=lambda u, x: ss(.12, .34, fbm(np.stack([u * .5, 0 * u, x], 1), .9, 3, 81))); u, x = X.T; k = (np.abs(x) > HW + .10) & (SPR(at(u, x)) < .3); u, x = u[k], x[k]; p = at(u, x); p[:, 1] = sh(u, x); n = len(u); t = rg.choice(len(names), n, p=w); s0 = np.array([D[m][1] for m in names])[t] * rg.uniform(.35, .75, n); sk = np.array([D[m][2] for m in names])[t] + .03; p[:, 1] -= sk * s0; M = TRSn(p, rg.uniform(0, 360, n), s0, norm(np.stack([rg.normal(0, .10, n), 1 + 0 * u, rg.normal(0, .10, n)], 1)))
+    X = poisson([-16, -5.0], [UB0 - .5, 5.0], .16, 26000, 7, keep=lambda u, x: ss(.12, .34, fbm(np.stack([u * .5, 0 * u, x], 1), .9, 3, 81))); u, x = X.T; k = (np.abs(x) > HW + .10) & (SPR(at(u, x)) < .3) & ~((x < 0) & (u > WIN[0]) & (u < WIN[1]) & (np.min([np.hypot((u - c[0]) / 1.3, x - c[1]) / c[2] for c in HERD], 0) > .95 + .5 * fbm(np.stack([u, 0 * u, x], 1), .8, 2, 82))); u, x = u[k], x[k]; p = at(u, x); p[:, 1] = sh(u, x); n = len(u); t = rg.choice(len(names), n, p=w); s0 = np.array([D[m][1] for m in names])[t] * rg.uniform(.35, .75, n); sk = np.array([D[m][2] for m in names])[t] + .03; p[:, 1] -= sk * s0; M = TRSn(p, rg.uniform(0, 360, n), s0, norm(np.stack([rg.normal(0, .10, n), 1 + 0 * u, rg.normal(0, .10, n)], 1)))
     for i, m in enumerate(names): q = t == i; q.any() and b.lod([m + 'A', m + 'B'], M[q], None, cuts=(11,))
     b.count('路肩の貝屑', n); b.count('寄せの部品', len(taken)); G_.done(); print('  寄せ', len(ANC), '部品', len(taken), '貝屑', n)

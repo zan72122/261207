@@ -30,6 +30,18 @@ def clam_mesh():
     for k, (el, sg) in enumerate(((13, -1), (52, 1))):
         P, I, v = tridacna(.86); n = len(P) // 2; u = np.repeat(np.linspace(0, 1, 290), 112); u = np.tile(u, 2); gl = np.sin(v * 58 + 1.5 * np.sin(u * 40)); P[:n, 2] += (.010 * gl * ss(.10, .4, v[:n].mean() * 0 + v[:n]) if False else .011 * gl[:n] * ss(.12, .4, v[:n])) ; P[:n, 2] += .035 * ss(.55, .95, np.abs((v[:n] * 6) % 1)) * ss(.2, .5, v[:n]) * ss(.2, .9, np.cos(u[:n] * 10 * np.pi)); y = norm(f * np.cos(np.radians(el)) + up * np.sin(np.radians(el))); z = sg * norm(up * np.cos(np.radians(el)) - f * np.sin(np.radians(el))); x = np.cross(y, z); R = np.stack([x, y, z], 1); inner = np.r_[np.zeros(n, bool), np.ones(n, bool)]; J = I if np.linalg.det(R) > 0 else I[:, ::-1]; out.append((P @ R.T + hinge, J, inner, v, u))
     return out, hinge, f
+def hinge_plate(shells, hinge, f, nv=230, nw=84):
+    """蝶番：上下の殻の後ろの縁どうしを、左右いっぱいの幅で結ぶ厚い板。合わせ目は歯が噛み合う山形の溝、裏は波打つ靭帯。見た目だけの別の網（堆積と転がりの計算には入れない）"""
+    side = np.cross([0, 1., 0], f); E = [(P[:len(P) // 2].reshape(290, 112, 3) + P[len(P) // 2:].reshape(290, 112, 3)) / 2 for P, *_ in shells]; g = Geo(); v0 = np.linspace(0, 1, 112); tri = lambda x: 2 * np.abs((x % 1) * 2 - 1) - 1
+    for i in (0, -1):
+        lo, hi = E[0][i], E[1][-1 - i]; ed = lambda c, v: np.stack([np.interp(v, v0, c[:, k]) for k in range(3)], -1); sg = np.sign((lo[-1] - hinge) @ side)
+        def F(U, V):
+            v, w = U, -.05 + 1.10 * V; h = np.sin(np.pi * np.clip(w, 0, 1)); q = v * (1 - .20 * h ** 1.4); z = .5 + .15 * tri(v * 8.5 + .25) * ss(0, .12, v); gr = np.exp(-((w - z) / .028) ** 2); rib = np.cos(2 * np.pi * (v * 8.5 + .25)) * np.sign(w - z) * ss(.0, .08, np.abs(w - z)) * h; dep = .15 * h ** .8 * ss(-.05, .35, v) + .016 * gr - .009 * rib
+            return ed(lo, q) * (1 - w)[..., None] + ed(hi, q) * w[..., None] - f * dep[..., None] + side * (sg * .02 * h)[..., None]
+        P, I = surf(F, nv, nw); Q, J = thick(P, nv, nw, .034); n = nv * nw; N = normals(Q, J); fr = (N @ f) > 0; U, V = [np.tile(a.ravel(), 2) for a in np.meshgrid(np.linspace(0, 1, nv), np.linspace(-.05, 1.05, nw), indexing='ij')]; seam = np.exp(-((V - (.5 + .15 * tri(U * 8.5 + .25) * ss(0, .12, U))) / .045) ** 2)[:, None]
+        ci = tone(Q, (.925, .030, 350), .015, .010, 22, 2.2, 8); ci = ci * (1 - .6 * seam) + lch(.80, .085, 340) * .6 * seam; co = bands(Q, U * .9 + .02 * np.sin(V * 40), (.905, .032, 60), (.80, .075, 25), 7, 5, .8); co = co * (1 - .5 * seam) + lch(.74, .09, 20) * .5 * seam; a = np.zeros((len(Q), 4)); a[:, 0] = np.where(fr, -.04, .20); a[:, 2] = np.where(fr, 0, .7); g.add((Q, J), 'nacre', np.where(fr[:, None], ci, co), aux=a)
+        t = np.linspace(.0, .74, 120); h = .5; c = ed(lo, t * .80) * .5 + ed(hi, t * .80) * .5 - f * (.15 * ss(-.05, .35, t) + .030)[:, None]; g.add(tube(c, (.018 + .010 * np.sin(np.pi * t / .74) + .0022 * np.sin(t * 150)) * ss(.76, .60, t) ** .5, 26), 'nacre', (.84, .070, 62), aux=(.12, 0, .6, 0))      # 靭帯
+    P, I = ellip(hinge - f * .055, (.085, .075, .065), 60, 40); g.add((P, I), 'nacre', bands(P, np.linalg.norm(P - hinge, axis=1) * 9, (.905, .032, 60), (.80, .075, 25), 2, 5, .8), aux=(.1, 0, .5, 0)); return g
 @nb.njit(cache=True)
 def _walk(st, ad, V, start, vol, D, seed, steps, loss):
     """堆積の滴り：量を持った滴が、網の上を一番低い隣へ歩きながら少しずつ残していく"""
@@ -59,22 +71,23 @@ def flow(X, t):
     if _FL is None:
         h = .085; n = (54, 130, 94); G_ = np.stack(np.meshgrid(*[np.arange(k) * h for k in n], indexing='ij'), -1).reshape(-1, 3); _FL = [(curl(G_, .85, 5) * .055 + curl(G_, 2.6, 9) * .012).reshape(n + (3,)), h]
     F, h = _FL; q = [(X[:, 0] - 2.0) / h, (X[:, 1] + 1 - .14 * t) / h, (X[:, 2] + 5.0) / h]; return np.stack([mc(F[..., k], q, order=1, mode='wrap') for k in range(3)], 1)
-YU = 1.90                                                                                  # ここから上は「外の澄んだ水」と混ざる層
+YU, YL = 1.90, .55                                                                                  # ここから上は「外の澄んだ水」と混ざる層
 _y = np.linspace(1.5, 11, 400); lean = lambda y: .295 * ss(2.3, 3.0, y) * ss(6.0, 5.0, y); _x = np.cumsum(lean(_y)) * (_y[1] - _y[0])
 def axis(y, z):
     """筋の芯：上の弱い横流れに傾き（1m 昇るごとに最大 30cm 右へ）、ゆるく蛇行する"""
-    side = z > -1.2; w = ss(2.5, 4, y); return np.stack([np.where(side, 4.4, 4.27 + np.interp(y, _y, _x) + .07 * np.sin(y * 1.7) * w), np.where(side, z, -2.45 + .06 * np.sin(y * 1.3 + 1) * w)], 1)
-def ascend(U, T, dt=.04, back=34.0, kd=.0087):
+    side = z > -1.2; w = ss(2.5, 4, y); return np.stack([np.where(side, 4.4, 4.27 + np.interp(y, _y, _x) + .07 * np.sin(y * 1.7) * w + .10 * np.sin(y * 2.3 - .6) * ss(.6, 1.6, y) * ss(4.0, 2.6, y)), np.where(side, z, -2.45 + .06 * np.sin(y * 1.3 + 1) * w + .09 * np.cos(y * 1.9) * ss(.6, 1.6, y) * ss(4.0, 2.6, y))], 1)
+def ascend(UP, UL, T, dt=.04, back=34.0, kd=.0087):
     """(2') 柱がほどける段。U=高さ YU を横切った泡の記録 (時刻, 位置, 半径, 位相)。乱れで広がり、混ざる層で溶けて縮み、大粒は速く抜け、割れ、まれに合体する。乱数は独立（下の段と真珠の連鎖を変えない）"""
-    rs = np.random.default_rng(4041); U = U[U[:, 0] > T - back]; U = U[np.argsort(U[:, 0], kind='stable')]; X = np.zeros((0, 3)); r = np.zeros(0); ph = np.zeros(0); W = np.zeros((0, 3)); i = 0; mg = br = gone = 0
+    rs = np.random.default_rng(4041); M = UL.copy(); gust = ss(-.10, .22, fbm(np.stack([M[:, 0], 0 * M[:, 0], 0 * M[:, 0]], 1), .55, 3, 44)); M = M[rs.random(len(M)) < .07 + .36 * gust]      # 主の柱：息づくように群れて出る（群れと群れの間が空く）
+    M[:, 4] = np.clip(M[:, 4] * np.exp(rs.normal(-.42, .62, len(M))), .0034, .036); U = np.concatenate([UP, M]); U = U[U[:, 0] > T - back]; U = U[np.argsort(U[:, 0], kind='stable')]; X = np.zeros((0, 3)); r = np.zeros(0); ph = np.zeros(0); W = np.zeros((0, 3)); i = 0; mg = br = gone = 0
     for k in range(int((T - back) / dt), int(T / dt)):
         t = k * dt; j = np.searchsorted(U[:, 0], t + 1e-9, side='right')
         if j > i: X = np.concatenate([X, U[i:j, 1:4]]); r = np.r_[r, U[i:j, 4]]; ph = np.r_[ph, U[i:j, 5]]; W = np.concatenate([W, np.zeros((j - i, 3))]); i = j
         if not len(X): continue
-        y = X[:, 1]; a = ss(2.05, 2.7, y); mix = a * (1 - .90 * ss(2.9, 3.7, y)); vt = .74 * np.sqrt(9.8 * r) + .02; sg = .03 + .085 * ss(2.0, 4.5, y); e = np.exp(-dt / .7)
+        y = X[:, 1]; a = ss(2.05, 2.7, y); mix = a * (1 - .90 * ss(2.9, 3.7, y)); vt = .74 * np.sqrt(9.8 * r) + .02; mz = X[:, 2] < -1.2; sg = np.where(mz, .10 + .13 * ss(.7, 2.8, y), .03 + .085 * ss(2.0, 4.5, y)); e = np.exp(-dt / .7)
         W = W * e + rs.normal(0, 1, X.shape) * (sg * np.sqrt(1 - e * e))[:, None] * [1, 1.6, 1]; v = flow(X, t) * (1 + .5 * a)[:, None] + W; v[:, 1] += vt; h = 2 * np.pi * 1.5 * t + ph; am = .055 * np.minimum(1, .010 / r)
-        v[:, 0] += am * np.cos(h) + lean(y) * vt; v[:, 2] += am * np.sin(h); v[:, [0, 2]] += (axis(y, X[:, 2]) - X[:, [0, 2]]) * (.75 - .45 * ss(2.4, 6.0, y))[:, None]; X = X + v * dt
-        r = r + (.11 * r / (1 + .11 * y) * vt - kd * mix * (1 + .010 / np.maximum(r, .002))) * dt
+        v[:, 0] += am * np.cos(h) + lean(y) * vt; v[:, 2] += am * np.sin(h); v[:, [0, 2]] += (axis(y, X[:, 2]) - X[:, [0, 2]]) * np.where(mz, .60 - .42 * ss(.8, 2.6, y), .75 - .45 * ss(2.4, 6.0, y))[:, None]; X = X + v * dt
+        r = r + (.11 * r / (1 + .11 * y) * vt - kd * np.where(mz, .68, 1.) * mix * (1 + .010 / np.maximum(r, .002))) * dt
         if k % 3 == 0 and len(X) > 2:
             pa = cKDTree(X).query_pairs(.09, output_type='ndarray'); dd = np.linalg.norm(X[pa[:, 0]] - X[pa[:, 1]], axis=1); pa = pa[(dd < .45 * (r[pa[:, 0]] + r[pa[:, 1]])) & (X[pa[:, 0], 1] > 2.6)]; used = np.zeros(len(X), bool)
             for p, q in pa:
@@ -92,14 +105,14 @@ def cap_bubble():
     t = np.radians(np.linspace(0, 66, 26)); rim = np.array([[.945, .36], [.945, .32], [.915, .292]]); q = np.linspace(.86, 0, 14); P = np.concatenate([np.stack([np.sin(t), np.cos(t)], 1), rim, np.stack([q, .285 + .10 * (1 - (q / .86) ** 2)], 1)]); P[:, 1] -= .62; return Geo().add(lathe(P[::-1] / .625, 40), 'bubble', (.95, .02, 220))
 def bubbles(V, N, E, rg, ball, T=46.0, dt=.04, rate=760):
     """(1)→(2)：強さ E に比例した数と大きさの泡を生み、浮力＋渦で昇らせる。戻り値 最後の瞬間の泡 (位置,半径)、触れた記録 (位置, 重み)、統計"""
-    pr = np.cumsum(E) / E.sum(); tree = cKDTree(V); X = np.zeros((0, 3)); m = np.zeros(0); y0 = np.zeros(0); ph = np.zeros(0); lif = np.zeros(0); axz = np.zeros((0, 2)); CX, CW, UP = [], [], []; born = merged = split = touched = 0; Em = E.max(); grow = lambda y, y0: 1 + .11 * np.maximum(y - y0, 0)
+    pr = np.cumsum(E) / E.sum(); tree = cKDTree(V); X = np.zeros((0, 3)); m = np.zeros(0); y0 = np.zeros(0); ph = np.zeros(0); lif = np.zeros(0); axz = np.zeros((0, 2)); CX, CW, UP, UL = [], [], [], []; born = merged = split = touched = 0; Em = E.max(); grow = lambda y, y0: 1 + .11 * np.maximum(y - y0, 0)
     for k in range(int(T / dt)):
         t = k * dt; puls = 1 + .6 * np.sin(t * .8) * np.sin(t * .31 + 1); n = rg.poisson(rate * dt * max(puls, .1))
         if n: i = np.minimum(np.searchsorted(pr, rg.random(n)), len(V) - 1); i = i[(V[i, 2] >= -1.2) | (rg.random(n) < .30)]; n = len(i)
         if n: main = V[i, 2] < -1.2; r = np.where(main, .0105 + .0140 * (E[i] / Em) ** .5, .0016 + .0125 * (E[i] / Em) ** .5) * rg.lognormal(0, .42, n); X = np.concatenate([X, V[i] + N[i] * (r[:, None] + .004)]); m = np.r_[m, r]; y0 = np.r_[y0, V[i, 1]]; ph = np.r_[ph, rg.uniform(0, 6.28, n)]; lif = np.r_[lif, rg.uniform(5.2, 10.2, n)]; axz = np.concatenate([axz, V[i][:, [0, 2]]]); born += n
         r = m * grow(X[:, 1], y0); vt = .74 * np.sqrt(9.8 * np.minimum(r, .035)) + .02; h = np.maximum(X[:, 1] - GY, 0); v = np.zeros_like(X); v[:, 1] = vt
         c = flow(X, t); v += c * ss(.02, .5, h)[:, None]; w = 2 * np.pi * 1.5; v[:, 0] += .055 * np.cos(w * t + ph) * ss(.1, .6, h); v[:, 2] += .055 * np.sin(w * t + ph) * ss(.1, .6, h); cx, cz = CRACK[:, 0], CRACK[:, 2]
-        core = np.stack([np.interp(-axz[:, 1], -cz, cx) + np.where(axz[:, 1] < -1.2, .05, -.055) * h - .10 * np.sin(h * .75 + axz[:, 1]) * ss(0, 2, h), np.where(axz[:, 1] < -1.2, -2.55, np.where(axz[:, 1] < .5, axz[:, 1], 1.0)) + .035 * h + .10 * np.sin(h * .62 + 1.3) * ss(0, 2, h)], 1); v[:, [0, 2]] += (core - X[:, [0, 2]]) * (.30 * ss(.1, 1.0, h))[:, None]; yo = X[:, 1]; X = X + v * dt; q = np.flatnonzero((yo < YU) & (X[:, 1] >= YU)); UP.append(np.c_[np.full(len(q), t), X[q], r[q], ph[q]])
+        core = np.stack([np.interp(-axz[:, 1], -cz, cx) + np.where(axz[:, 1] < -1.2, .05, -.055) * h - .10 * np.sin(h * .75 + axz[:, 1]) * ss(0, 2, h), np.where(axz[:, 1] < -1.2, -2.55, np.where(axz[:, 1] < .5, axz[:, 1], 1.0)) + .035 * h + .10 * np.sin(h * .62 + 1.3) * ss(0, 2, h)], 1); v[:, [0, 2]] += (core - X[:, [0, 2]]) * (.30 * ss(.1, 1.0, h))[:, None]; yo = X[:, 1]; X = X + v * dt; q = np.flatnonzero((yo < YU) & (X[:, 1] >= YU)); q = q[axz[q, 1] >= -1.2]; UP.append(np.c_[np.full(len(q), t), X[q], r[q], ph[q]]); q = np.flatnonzero((yo < YL) & (X[:, 1] >= YL) & (axz[:, 1] < -1.2)); UL.append(np.c_[np.full(len(q), t), X[q], r[q], ph[q]])      # 主の柱は YL から、脇の筋は YU から、見せる方の段へ渡す（真珠に触れる計算はこの下でそのまま続く）
         lo = X[:, 1] < 1.35
         if lo.any():
             q = np.flatnonzero(lo); d, j = tree.query(X[q], distance_upper_bound=.05, workers=2); ok = np.isfinite(d); q, j = q[ok], j[ok]; dn = ((X[q] - V[j]) * N[j]).sum(1); hit = dn < r[q] + .003; q, j, dn = q[hit], j[hit], dn[hit]; X[q] += N[j] * (r[q] + .003 - dn)[:, None]; touched += len(q); CX.append(V[j]); CW.append((r[q] / .006) ** 2 * dt)
@@ -112,7 +125,7 @@ def bubbles(V, N, E, rg, ball, T=46.0, dt=.04, rate=760):
             r = m * grow(X[:, 1], y0); big = np.flatnonzero((r > .036) & ~dead & (rg.random(len(r)) < np.clip(.10 * (r / .036) ** 5, 0, .9))); dead |= X[:, 1] > lif
             if len(big): m[big] *= .5 ** (1 / 3); e = norm(rg.normal(0, 1, (len(big), 3)) * [1, .3, 1]) * r[big][:, None] * .9; X = np.concatenate([X, X[big] + e]); m = np.r_[m, m[big]]; y0 = np.r_[y0, y0[big]]; ph = np.r_[ph, ph[big] + 3.1]; lif = np.r_[lif, lif[big]]; axz = np.concatenate([axz, axz[big]]); dead = np.r_[dead, np.zeros(len(big), bool)]; split += len(big)
             K = ~dead; X, m, y0, ph, lif, axz = X[K], m[K], y0[K], ph[K], lif[K], axz[K]
-    r = m * grow(X[:, 1], y0); K = X[:, 1] < YU; Xu, ru, su = ascend(np.concatenate(UP), T); X = np.concatenate([X[K], Xu]); r = np.r_[r[K], ru]
+    r = m * grow(X[:, 1], y0); K = X[:, 1] < np.where(axz[:, 1] < -1.2, YL, YU); Xu, ru, su = ascend(np.concatenate(UP), np.concatenate(UL), T); X = np.concatenate([X[K], Xu]); r = np.r_[r[K], ru]
     return X, r, np.concatenate(CX), np.concatenate(CW), dict(生まれた泡=born, 合体=merged, 分裂=split, 触れた回数=touched, 残っている泡=len(X), **su)
 @numba.njit(cache=True)
 def _push(X, R, pr):
@@ -151,7 +164,7 @@ def go(b):
     o = nr; g = Geo()
     for k, (P, J, inn, v, u) in enumerate(shells):
         co = bands(P, v + .012 * np.sin(u * 60), (.905, .032, 60), (.80, .075, 25), 7, 5 + k, .8) * (1 - .16 * ss(.3, -.6, np.cos(u * 10 * np.pi))[:, None]); ci = tone(P, (.925, .030, 350), .015, .010, 22, 2.2, 8 + k); rim = ss(.86, 1.0, v)[:, None]; ci = ci * (1 - .55 * rim) + lch(.84, .075, 330) * .55 * rim; C = np.where(inn[:, None], ci, co); a = np.zeros((len(P), 4)); a[:, 2] = np.where(inn, 0, .7 * ss(.004, .0, film[o:o + len(P)])); a[:, 0] = np.where(inn, -.04, .20); a[:, 3] = .25 * v; g.add((P, J), 'nacre', C, aux=a); o += len(P)
-    b.obj(g.save('s1_clam', smooth=True)); k = film > .0011; T = AI[k[AI].any(1)]; use = np.unique(T); mp = np.full(len(A), -1); mp[use] = np.arange(len(use)); W = A[use] + AN[use] * (film[use] - .0016)[:, None]; aux = np.zeros((len(use), 4)); aux[:, 3] = np.clip(-.30 + film[use] * 42, -.3, .6); aux[:, 0] = -.10; b.obj(dict(file=mesh('s1_drip', W, mp[T], C=tone(W, (.925, .034, 352), .012, .012, 50, 3.5, 21), A=aux), mat='nacre'))
+    b.obj(g.save('s1_clam', smooth=True)); b.obj(hinge_plate(shells, hinge, f).save('s1_hinge', smooth=True)); k = film > .0011; T = AI[k[AI].any(1)]; use = np.unique(T); mp = np.full(len(A), -1); mp[use] = np.arange(len(use)); W = A[use] + AN[use] * (film[use] - .0016)[:, None]; aux = np.zeros((len(use), 4)); aux[:, 3] = np.clip(-.30 + film[use] * 42, -.3, .6); aux[:, 0] = -.10; b.obj(dict(file=mesh('s1_drip', W, mp[T], C=tone(W, (.925, .034, 352), .012, .012, 50, 3.5, 21), A=aux), mat='nacre'))
     tick('滴り')
     # (4) 量の多い所に真珠が芽生える：径は量の立方根、層の数は径÷0.5mm、膜厚の増分も量から
     c = np.flatnonzero((D > ref * .38) & (AN[:, 1] > -.25) & (A[:, 1] > GY + .05)); c = c[np.argsort(-D[c] * rg.lognormal(0, .5, len(c)))][:60000]; R = np.clip(.0185 * (D[c] / ref) ** (1 / 3) * rg.lognormal(-.10, .34, len(c)), .005, .062); PQ, PR, PD, NV = [], [], [], []; tr = None; cap = 900
