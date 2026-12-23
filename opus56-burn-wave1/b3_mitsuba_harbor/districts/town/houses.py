@@ -241,25 +241,26 @@ def sculpt(h,seed,hip,n_bald=None):
         if r.random()<.72:   # 滑り割れ: 棟と平行な裂け目。下側の雪がわずかに盛り上がる
             y0=sp/2*r.uniform(.22,.55);a0,a1=sorted(r.uniform(-ln/2,ln/2,2));a0-=1.2;a1+=1.2;t=b-y0-.45*N3-.25*N1;z=on&(A>a0)&(A<a1);dz[z]+=(-.20*np.exp(-(t/.13)**2)+.07*np.exp(-((t-.42)/.28)**2))[z]
         for _ in range(int(r.integers(1,4))):   # 雪玉の転がり筋
-            a0=r.uniform(-.44,.44)*ln;s0,s1=sp/2*r.uniform(.05,.35),sp/2*r.uniform(.55,.9);w_=r.normal(0,.10);t=A-a0-w_*(b-s0)-.10*np.sin(b*2.2+a0);z=on&(b>s0)&(b<s1);dz[z]-=(.12*np.exp(-(t/.12)**2))[z];q=(a0+w_*(s1-s0),sg*s1);R=.10+.09*r.random();hv=any(g==sg and x0-.6<q[0]<x1+.6 and s1>t0-.6 for g,x0,x1,t0 in Z0);p=(q[0],q[1]+d/2) if ax=='x' else (-q[1],q[0]+d/2);None if hv else mb.sphere((*p,H+(sp/2-s1)*tn+.28),R,'snow_fine',9,6)
+            a0=r.uniform(-.44,.44)*ln;s0,s1=sp/2*r.uniform(.05,.35),sp/2*r.uniform(.55,.9);w_=r.normal(0,.10);t=A-a0-w_*(b-s0)-.10*np.sin(b*2.2+a0);z=on&(b>s0)&(b<s1);dz[z]-=(.12*np.exp(-(t/.12)**2))[z];q=(a0+w_*(s1-s0),sg*s1);R=.10+.09*r.random();hv=any(g==sg and x0-.6<q[0]<x1+.6 and s1>t0-.6 for g,x0,x1,t0 in Z0) or (hip>=.99 and sp/2-s1>ln/2-abs(q[0])-.3) or abs(q[0])>ln/2-.3;p=(q[0],q[1]+d/2) if ax=='x' else (-q[1],q[0]+d/2);None if hv else mb.sphere((*p,H+(sp/2-s1)*tn+.28),R,'snow_fine',9,6)
     h['bare']=Z0;V[u,2]+=np.maximum(dz[u],-.50);f=MB(seed);f.add(dict(m,V=V.astype(np.float32)));f.add(mb);h['mesh']=f.build();return bald
 def roof_bits(h,seed,hip,bald={}):
     """屋根の上の暮らしの道具(積雪後に足す): 煙突掃除の梯子・雪止め(上手に雪だまり)・風見・天窓"""
     i=h['size'];r=np.random.default_rng(seed+900);w,d,H,rg,ax=i['w'],i['d'],i['H'],i['ridge'],i['axis'];sp,ln=(d,w) if ax=='x' else (w,d);tn=(rg-H)/(sp/2);m=MB(seed);R=(trans(0,d/2,0) if ax=='x' else trans(0,d/2,0)@rotz(90))
     P=lambda a,b,e=0.:xf(np.array([a,b,H+(sp/2-abs(b))*tn+e]),R)   # a: 棟方向, b: 流れ方向
     sg=-1 if ax=='x' else r.choice([-1,1])
-    if r.random()<.7 and hip<.9:   # 屋根梯子(棟へ鉤で掛け、雪に半分沈む)
-        a=r.uniform(-.36,.36)*ln;b0,b1=sg*(sp/2-.15),sg*.05;[m.cyl(P(a+o,b0,.24),P(a+o,b1,.30),.032,'wood_mid',n=5) for o in(-.21,.21)];[m.cyl(P(a+o,b1,.30),P(a+o,-b1*5,.27),.022,'iron',n=5) for o in(-.21,.21)];n=int((sp/2)/.30);[m.cyl(P(a-.24,b0+(b1-b0)*(k+.5)/n,.29),P(a+.24,b0+(b1-b0)*(k+.5)/n,.29),.024,'wood_mid',n=5) for k in range(n)]
+    HP=hip>=.99
+    if r.random()<.7 or HP:   # 屋根梯子(棟へ鉤で掛け、雪に半分沈む)
+        a=r.uniform(-.36,.36)*ln if not HP else .3;b0,b1=sg*(sp/2-.15),sg*(.05 if not HP else .55);[m.cyl(P(a+o,b0,.24),P(a+o,b1,.30),.032,'wood_mid',n=5) for o in(-.21,.21)];[m.cyl(P(a+o,b1,.30),P(a+o,-b1*5,.27),.022,'iron',n=5) for o in(-.21,.21)];n=int((sp/2)/.30);[m.cyl(P(a-.24,b0+(b1-b0)*(k+.5)/n,.29),P(a+.24,b0+(b1-b0)*(k+.5)/n,.29),.024,'wood_mid',n=5) for k in range(n)]
     for s_ in(-1,1):   # 雪止め: 二段の横木、下地まで届く支え、上手の雪だまり
-        if r.random()<.6 and not bald.get(s_,0) and hip<.9:
-            b=s_*(sp/2-.62);X=ln/2-.35
+        if (r.random()<.6 or HP) and not (bald.get(s_,0) and not HP):
+            b=s_*(sp/2-.62);X=ln/2-(.35 if not HP else 1.05)
             for e in(.20,.37): m.cyl(P(-X-.1,b,e),P(X+.1,b,e),.030,'iron',n=6)
             for a in np.linspace(-X,X,max(3,int(ln/1.3))): m.box(P(a,b,.14),(.05,.05,.62),'iron',M=I4());m.cyl(P(a,b,.36),P(a,b+s_*.42,.02),.020,'iron',n=4)
             A=np.linspace(-X,X,25);jt=r.uniform(.75,1.15,25);m.sweep(np.array([P(a,b-s_*.24,.20) for a in A]),[(-.34,-.12),(.26,-.12),(.24,.10),(.05,.18),(-.16,.12)] if (s_<0)==(ax=='x') else [(-.26,-.12),(.34,-.12),(.16,.12),(-.05,.18),(-.24,.10)],'snow_fine',scl=jt)
     if not hip and r.random()<.75:   # 風見(魚・鶏・船・矢)
         a=r.choice([-1,1])*(ln/2-.1);p=P(a,0,.0);m.cyl(p,p+[0,0,1.55],.022,'iron',n=5);m.sphere(p+[0,0,.75],.07,'gold_paint',7,5);k=int(r.integers(4));sh=[[(-.42,0),(-.2,.13),(.15,.12),(.32,.02),(.5,.16),(.5,-.14),(.32,-.02),(.15,-.10),(-.2,-.12)],[(-.4,.05),(-.1,-.12),(.2,-.08),(.45,.32),(.2,.2),(0,.16),(-.18,.36),(-.3,.3)],[(-.45,.1),(-.3,-.1),(.3,-.1),(.45,.1),(.05,.1),(.3,.2),(.02,.55),(.0,.1)],[(-.5,0),(-.3,.12),(-.3,.03),(.25,.03),(.45,.14),(.45,-.14),(.25,-.03),(-.3,-.03),(-.3,-.12)]][k];m.extrude(sh[::-1] if k!=1 else sh,.025,pick(r,['iron','gold_paint','iron']),M=trans(*(p+[0,0,1.35]))@rotz(r.uniform(-60,60))@rotx(90))
-    if r.random()<.55 and not hip:   # 天窓: 桟入り。室内の弱い灯り
-        a=r.uniform(-.3,.3)*ln;b=-sg*sp*.22 if ax=='x' else sg*sp*.24;t_=np.sign(b);U,W=(.36,.48);clash=[z for z in h.get('bare',[]) if z[0]==t_ and z[1]-.7<a<z[2]+.7];a=(clash[0][1]-1.1 if clash[0][1]-1.1>-ln/2+.8 else clash[0][2]+1.1) if clash else a;Q=lambda x,y,e:P(a+x,b+y*t_,e);q=[Q(x,y,.36) for x,y in((-U,W),(U,W),(U,-W),(-U,-W))]
+    if (r.random()<.55 and not hip) or HP:   # 天窓: 桟入り。室内の弱い灯り
+        a=r.uniform(-.3,.3)*ln if not HP else -1.25;b=(-sg if not HP else sg)*sp*.22 if ax=='x' else sg*sp*.24;t_=np.sign(b);U,W=(.36,.48);clash=[z for z in h.get('bare',[]) if z[0]==t_ and z[1]-.7<a<z[2]+.7];a=(clash[0][1]-1.1 if clash[0][1]-1.1>-ln/2+.8 else clash[0][2]+1.1) if clash else a;Q=lambda x,y,e:P(a+x,b+y*t_,e);q=[Q(x,y,.36) for x,y in((-U,W),(U,W),(U,-W),(-U,-W))]
         nn=np.cross(q[1]-q[0],q[2]-q[0]);q=q if nn[2]>0 else q[::-1];up=np.array([0,0,1.]);[m.cyl(q[k],q[(k+1)%4],.055,'trim_dark',n=5) for k in range(4)];[m.quad(q[k]-up*.42,q[(k+1)%4]-up*.42,q[(k+1)%4],q[k],'trim_dark') for k in range(4)];h['lights'].append(LO.light_quad(*[v-up*.02 for v in q],spd='skylight',L=9.,p=.42));m.poly([v-up*.035 for v in q],'pane_dark')
         m.cyl(Q(0,-W,.37),Q(0,W,.37),.022,'trim_dark',n=4);[m.cyl(Q(-U,y,.37),Q(U,y,.37),.018,'trim_dark',n=4) for y in(-.16,.16)]
         m.sweep(np.array([Q(x,-W-.16,.34) for x in np.linspace(-U-.12,U+.12,6)]),[(-.14,-.1),(.14,-.1),(.10,.09),(-.10,.09)],'snow_fine')

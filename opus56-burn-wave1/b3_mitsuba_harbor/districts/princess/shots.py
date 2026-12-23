@@ -2,13 +2,16 @@
 import sys,os,time,fcntl,argparse,numpy as np
 D=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(os.path.dirname(D));sys.path.insert(0,R)
 ap=argparse.ArgumentParser();A=ap.add_argument;A('v',nargs='+');A('--only',default='princess,princess_testlight');A('--spp',type=int,default=16);A('--depth',type=int,default=5);A('--day',action='store_true');A('--look',action='store_true');a=ap.parse_args()
-lk=None
-while lk is None:   # 共有の2枠に従う
-    for i in range(2):
-        f=open(f'/tmp/harbor_render_{i}.lock','w')
-        try: fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB);lk=f;break
-        except BlockingIOError: f.close()
-    else: time.sleep(.2)
+import threading,queue   # 共有の2枠に従う: 2つの錠を待ち行列で待ち、先に取れた方だけを使う(もう一方は取れ次第すぐ返す)
+_q=queue.Queue();_got=threading.Event();_mx=threading.Lock()
+def _wait(i):
+    f=open(f'/tmp/harbor_render_{i}.lock','w');fcntl.flock(f,fcntl.LOCK_EX)
+    with _mx:
+        if _got.is_set(): f.close();return
+        _got.set()
+    _q.put(f)
+for _i in range(2): threading.Thread(target=_wait,args=(_i,),daemon=True).start()
+lk=_q.get()
 import mitsuba as mi;mi.set_variant('llvm_ad_spectral')
 from core import assemble as AS, integ, cameras, streetsurf as SS
 from render import post

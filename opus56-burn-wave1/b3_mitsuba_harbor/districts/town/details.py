@@ -46,7 +46,9 @@ def lamps(o,F,occ,R,B,PP,rng):
                 a=p[:2]+np.array([-t[1],t[0]])*2.62*sd
                 if not occ.pt(*a,4|2|8): break
             else: s+=2.;continue
-            side=-side;n=['lamp_a','lamp_c','lamp_b'][int(rng.choice(3,p=[.5,.35,.15]))];M=trans(a[0],a[1],p[2]-.02)@rotz(np.degrees(np.arctan2(t[1],t[0])));o.place(n,M);ce,_=cell(*a);B.add(n,PP[n]['lights'],M,int(k),1.,ce,v);k+=1;s+=rng.uniform(17,25)*(1. if sec in('T1','T2','T3') else 1.5 if sec!='T6' else 2.6)
+            side=-side;n=['lamp_a','lamp_c','lamp_b'][int(rng.choice(3,p=[.5,.35,.15]))];hz=float(F.H(*a))
+            if abs(hz-p[2])>.42: s+=2.;continue
+            M=trans(a[0],a[1],hz-.04)@rotz(np.degrees(np.arctan2(t[1],t[0])));o.place(n,M);ce,_=cell(*a);B.add(n,PP[n]['lights'],M,int(k),1.,ce,v);k+=1;s+=rng.uniform(17,25)*(1. if sec in('T1','T2','T3') else 1.5 if sec!='T6' else 2.6)
     return k
 def festoons(o,F,occ,R,B,rng):
     """横道を跨ぐ祭りの吊り灯り(町の中心だけ)"""
@@ -146,25 +148,11 @@ def farm(o,F,occ,put,PP,rng):
 def _r(a): a=np.radians(a);return np.array([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]])
 def stories(o,F,occ,HH,H,FO,B,PP,rng,log):
     '''小さな物語: 屋根の上の煙突掃除人と黒猫(T1) / 灯りを持って礼拝堂へ登る列(T5) / 裏の斜面の橇遊び(T6)'''
-    o.proto('cat',cat());S=[]
-    for n,x,y,yaw,z,lit,sec,d,side in HH:
-        h=H[n]['size']
-        if sec!='T1' or h['axis']!='x' or n[:3] not in('two','cot','thr') or n=='two_g': continue
-        q=_pj((x,y,z+h['ridge']+1))
-        if 60<q[0]<1500 and q[2]<115: S.append((abs(q[0]-250)*.02+q[2],n,x,y,yaw,z,h))
-    S.sort(key=lambda s:s[0])
-    from matplotlib.path import Path as _P
-    HB=[(np.array([x,y]),_P(LY.fbox(x,y,yaw,H[n]['bbox'])),z+H[n]['size']['ridge']) for n,x,y,yaw,z,*_ in HH if x<-5 and y<130];e0=np.array([.35,-5.3,35.95])
-    def seen(s):
-        """主カメラから棟の人が遮られず見えるか(手前の家の棟の高さで判定)。氷の白鳥の方位は避ける"""
-        _,n,x,y,yaw,z,h=s;c=np.array([x,y])+h['d']/2*np.array([-np.sin(np.radians(yaw)),np.cos(np.radians(yaw))]);p=np.array([*c,z+h['ridge']+.5]);az=np.degrees(np.arctan2(p[0]-e0[0],p[1]-e0[1]))
-        if not(-33<az<-29.3 or -25.6<az<-20.5): return 0
-        t=np.linspace(.1,(np.linalg.norm(p-e0)-6.5)/np.linalg.norm(p-e0),160)[:,None];l=e0+(p-e0)*t;return int(not any((q.contains_points(l[:,:2])&(l[:,2]<zt)).any() for c_,q,zt in HB if np.hypot(*(c_-c))>.5))
-    S=[s for s in S if seen(s)] or S;S.sort(key=lambda s:(s[1][:3]=='cot')*25+np.hypot(s[2],s[3]));log('棟が見える家',[(s[1],round(s[2]),round(s[3])) for s in S[:9]])
-    for s_ in S[:1]:
-        _,n,x,y,yaw,z,h=s_;tn=(h['ridge']-h['H'])/(h['d']/2);o.proto('sweep',sweep(tn));k=H[n].get('sc',1.);pt=[np.asarray(p)[0,3] for p in H[n].get('pots',[]) if abs(np.asarray(p)[1,3]-h['d']/2)<1.4]+[-h['w']/2,h['w']/2]
-        X=np.linspace(-h['w']/2+2.2,h['w']/2-1.,60);a=X[int(np.argmax([min(min(abs(q-(v-.8)) for q in pt),9) for v in X]))];Y=np.linspace(-h['w']/2+.5,h['w']/2-.5,60);c=Y[int(np.argmax([min([abs(q-v) for q in pt[:-2]]+[max(abs(v-a+.6)-.6,0),2.6]) for v in Y]))]
-        M=trans(x,y,z)@rotz(yaw)@trans(0,h['d']/2,h['ridge']+.05);o.place('sweep',M@trans(a,0,0));o.place('cat',M@trans(c,0,.20)@rotz(0 if a>c else 180)@scale(1.2));log('屋根の物語',n,round(x),round(y),'煙突',np.round(pt,1),'掃除人',round(a,1),'猫',round(c,1),_pj((x,y,z+h['ridge']+1)).round())
+    # 屋根の物語: 掃除人は市庁舎の棟(背後が残照の海なので、横向きの輪郭だけが立つ)。猫は手前の家の棟から見上げる
+    th=HR.load_all()['townhall']['size'];M=o.d['inst']['townhall'][0][0].astype(float);o.proto('sweep',sweep((th['ridge']-th['H'])/(th['d']/2)));o.place('sweep',M@trans(5.3,th['d']/2,th['ridge']+.05))
+    C=[(np.hypot(x+32.4,y-58),n,x,y,yaw,z) for n,x,y,yaw,z,*_ in HH if H[n]['size']['axis']=='x'];r_,n,x,y,yaw,z=min(C)
+    if r_<16: h=H[n]['size'];o.proto('cat',cat());a=np.radians(yaw);X=(((-33.15 if r_<4 else x-1.)-x)*np.cos(a));o.place('cat',trans(x,y,z)@rotz(yaw)@trans(float(np.clip(X,-h['w']/2+.5,h['w']/2-.5)),h['d']/2,h['ridge']+.17)@rotz(-yaw)@scale(1.25))
+    log('屋根の物語 猫',n,round(x),round(y),round(r_,1))
     K=[k for k in FO if 'carry' in k];L=[]
     for i in range(16):   # 礼拝堂への列: 道沿い
         a=np.radians(-60);u=np.array([np.sin(a),-np.cos(a)]);v=np.array([np.cos(a),np.sin(a)]);p=np.array([322.,628.])+u*(3.6 if i else 3.0)-v*(.95*i-.3);zz=float(F.H(*p));o.place(K[i%len(K)],trans(p[0],p[1],zz)@rotz(120 if i==0 else -60+90+180));q=MB();q.sphere((p[0]-.2,p[1]+.2,zz+1.25),(.05,.05,.09),'x',6,4);L.append(LO.light_mesh(q,spd='candle',L=900.))

@@ -116,7 +116,7 @@ def bake(L,rng,split=True,off=.30,scale_=1.):
         n=np.cross(V[F[0,1]]-V[F[0,0]],V[F[0,2]]-V[F[0,0]]);fr=n[1]<-.6*np.linalg.norm(n) if split else True;pane=len(V)==4 and len(F)==2
         def put(tag,V,F): b=B.setdefault((bool(fr),tag),[[],[],0]);b[0].append(V);b[1].append(np.asarray(F)+b[2]);b[2]+=len(V)
         if not pane: put('c',V,F);continue
-        hi,lo=(('c','c'),('b','a'),('d','b'))[k-1] if fr else (('a','a'),('a','a'),('b','b'))[k-1];t=rng.uniform(.38,.55);q0=V[0]+(V[3]-V[0])*t;q1=V[1]+(V[2]-V[1])*t
+        hi,lo=(('c','c'),('b','a'),('d','b'))[k-1] if fr else (('a','a'),('b','b'),('d','b'))[k-1];t=rng.uniform(.38,.55);q0=V[0]+(V[3]-V[0])*t;q1=V[1]+(V[2]-V[1])*t
         if hi==lo: put(hi,V,F)
         else: put(lo,np.array([V[0],V[1],q1,q0]),F);put(hi,np.array([q0,q1,V[2],V[3]]),F)
     lv=dict(a=(2.2,'window_dim'),b=(4.3,'window'),c=(1.25,'window_dim'),d=(7.2,'window'))

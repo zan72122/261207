@@ -76,7 +76,7 @@ def lantern(c,p,r=.11,L=300.,spd='oil',hang=0.,p1=1.):
     for k in range(6): a=k*np.pi/3;m.cyl((x+R*.95*np.cos(a),y+R*.95*np.sin(a),z-r*1.25),(x+R*.95*np.cos(a),y+R*.95*np.sin(a),z+r*1.3),r*.09,'brass',n=4,caps=False)
     if hang: m.cyl((x,y,z+r*2.1),(x,y,z+r*2.1+hang),r*.12,'iron',n=4)
     c.g+=1;c.L.append(O.Out.light_mesh(ball(p,r,8,5),spd=spd,L=L,p=p1,group=c.g))
-def lit_string(c,a,b,sag,step=.9,r=.055,L=150.,spd='tungsten',chunk=9,drop=.10,wire=.012,ends=.5):
+def lit_string(c,a,b,sag,step=1.15,r=.05,L=70.,spd='tungsten',chunk=9,drop=.10,wire=.012,ends=.5):
     """a→b の電飾。球をまとめて発光メッシュにする(chunk 個で1灯)"""
     d=np.linalg.norm(np.subtract(b,a));n=max(2,int(d/step));w=catenary(a,b,sag,max(8,n+1));c.m.tube(w,wire,'harbor_rig',n=3,caps=False);q=catenary(a,b,sag,n+1)[1:-1];q=q[:]
     for i in range(0,len(q),chunk):

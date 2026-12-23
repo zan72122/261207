@@ -9,8 +9,8 @@ X0,X1,Y0,Y1=SS.PATCH;RES=.012;NX=int(round((X1-X0)/RES/4))*4+1;NY=int(round((Y1-
 gx=X0+RX*np.arange(NX);gy=Y0+RY*np.arange(NY);AC=RX*RY
 RHO0,RHOM,RHOR=115.,420.,185.      # 新雪・圧密の上限・縁の密度 kg/m3
 SINK=.035                         # 今の足が沈んでいる深さ(姫の置き高さと一致させる)
-WALK_T=24*60.;RATE=.025/3600       # 街路17mを灯りの前で立ち止まりながら24分、降雪 2.5cm/h(42分前から)
-T0=-190*60.;RATE0=.006/3600       # それより前(3時間10分前から)は小雪 0.6cm/h
+WALK_T=24*60.;RATE=.025/3600       # 街路17mを灯りの前で立ち止まりながら24分、降雪 2.5cm/h(姫が坂下に着く42分前から)
+T0=-190*60.;RATE0=.006/3600       # それより前(姫が坂下に着く3時間10分前から)は小雪 0.6cm/h
 KAPPA=1.3e-7                      # 角の丸まり(風と焼結の実効拡散) m2/s。小雪の間は降雪量に比例して弱い
 W0T,W1T=-34*60.,WALK_T-9.5*60      # 風が雪粒を運んだ時間帯(北西の風。9分半前に凪いだ)
 WIND=-45.;HOP=.105;HOPB=17.;QW=.00038;CREEP=.30;CYC=18.;GUST=-15*60.;GHOP=.22;GHOPB=10.;GQ=.0008   # 風下の向き(+x,-y) / 跳躍距離 m / 起伏への感度 / 1巡で動く雪の厚さ m / 匍匐 / 1巡の秒数
@@ -171,7 +171,7 @@ class Snow:
         cx=float(path_x(y+.25));w,X,Y=s.win(cx,y+.25,.36);sl=(path_x(Y+.05)-path_x(Y-.05))/.10;u=(X-path_x(Y))/np.sqrt(1+sl*sl);v=Y-(y+.25);st=np.clip(.65+.7*nt.fbm(np.stack(np.broadcast_arrays(X*1.,Y*.10),-1),1/.030,3,seed=71),.15,1.2);k=1/(1+np.exp(np.clip((np.abs(u)-.225)/.012,-40,40)))*np.exp(-(v/.27)**6)
         h=s.h[w];m=s.m[w];rho=m/h;lv=gaussian_filter(h,9*s.sg);top=np.clip(h-(lv-.010*st),0,.014)*np.clip((h-.045)/.02,0,1);dm=top*rho*k*.75;e=np.exp(-((np.abs(u)-.270)/.032)**2)*np.exp(-(v/.27)**6)*np.clip(1+.9*nt.fbm(np.stack(np.broadcast_arrays(X,Y),-1),1/.14,2,seed=73),.5,1.4)*np.clip(1-(s.h[w]-.098)/.02,0,1);M=dm.sum()
         if M<=0 or e.sum()<=0: return
-        q=e/e.sum()*M;m2=m-dm;r2=np.maximum(rho,rho+(165.-rho)*np.clip(k*.8,0,1)*(rho<165));s.h[w]=np.maximum(m2/r2+q/RHOR,.004);s.m[w]=m2+q;s.led['drag']+=M*s.AC;s.relax(w,.70,20)
+        q=e/e.sum()*M;m2=m-dm;r2=np.maximum(rho,rho+(215.-rho)*np.clip(k*.8,0,1)*(rho<215));s.h[w]=np.maximum(m2/r2+q/RHOR,.004);s.m[w]=m2+q;s.led['drag']+=M*s.AC;s.relax(w,.70,20)
     def fine_mark(s,e,rng):
         """橇の滑り板・猫の足・小鳥の足と翼・雪玉の転がり筋。どれも 圧力→圧密→一部を縁へ の同じ式"""
         t,x,y,yaw,side,kind=e;a=np.radians(yaw);mvf=.10;tn=2.1
@@ -237,9 +237,9 @@ def simulate(log=print):
     Fn.snowfall(WALK_T);H=S.h.copy();k=(ny-1)//FX;H[:k-10]=Fn.h[::FX,::FX][:k-10];snap(1.,H)
     bal=lambda s_:(s_.M0+s_.fall-s_.led.get('out',0)-s_.led.get('ball',0),s_.m.sum()*s_.AC);rel=None
     bg=float(np.median(S.h));e0,M=bal(S);e1,Mf=bal(Fn);err=M-e0;from scipy.ndimage import gaussian_filter as gf;q=S.P;kk=(q[...,1]>5)&(q[...,1]<16)&(q[...,0]>.9)&(q[...,0]<1.35);rl=(S.h-gf(S.h,7))[kk];rb=(gf(S.h,7)-gf(S.h,50))[kk];xs_=gx;js=[int((v-Y0)/RY) for v in np.arange(-2.,12,.25)];gd=[float(np.median(S.h[j,(np.abs(np.abs(gx-sled_x(gy[j]))-.31)>.08)&(np.abs(np.abs(gx-sled_x(gy[j]))-.31)<.14)])-S.h[j,np.abs(np.abs(gx-sled_x(gy[j]))-.31)<.02].mean()) for j in js]
-    P=['# 足跡と雪面の過程・質量収支(自己計測)','',f'格子 {NX}x{NY}、間隔 {RX*1e3:.1f}x{RY*1e3:.1f} mm、範囲 x {X0}..{X1} m, y {Y0}..{Y1} m。最前 y<{FY1} は最後の {(WALK_T-TF)/60:.1f} 分を {Fn.RX*1e3:.1f} mm 格子({Fn.NX}x{Fn.NY})で計算し直した。初期の雪(3時間10分前) 厚さ {(SS.SNOW_D-snow_acc(T0,WALK_T))*100:.2f}cm → 今 {SS.SNOW_D*100:.0f}cm・密度 {RHO0:.0f} kg/m3。','降雪は 42分前まで 0.6 cm/h、それ以後 2.5 cm/h。','',
+    P=['# 足跡と雪面の過程・質量収支(自己計測)','',f'格子 {NX}x{NY}、間隔 {RX*1e3:.1f}x{RY*1e3:.1f} mm、範囲 x {X0}..{X1} m, y {Y0}..{Y1} m。最前 y<{FY1} は最後の {(WALK_T-TF)/60:.1f} 分を {Fn.RX*1e3:.1f} mm 格子({Fn.NX}x{Fn.NY})で計算し直した。初期の雪(今から3時間34分前) 厚さ {(SS.SNOW_D-snow_acc(T0,WALK_T))*100:.2f}cm → 今 {SS.SNOW_D*100:.0f}cm・密度 {RHO0:.0f} kg/m3。','降雪は 今から66分前まで 0.6 cm/h、それ以後 2.5 cm/h。','',
      '## 出来事(古い順)','(時刻は「今」から数えた分。姫が坂下に着いたのが24分前)','1. 64・49・33分前: 大人3人が右側を通る。37分前: 薪の橇を引いた人が右側を上る(2本筋とその間の靴跡)。',f'2. 58分前〜9分半前: 北西の風。雪粒が跳ねて動き({int((W1T-W0T)/CYC)+1} 巡)、風紋が育つ。同時に古い足跡と橇の筋を半ば埋める。','3. 24分前〜今: 姫が坂下から、灯りの前で3回立ち止まりながら登る。子ぎつねが後を追う。','4. 9分半前: 風がやんだ直後、灯油の樽を積んだ荷車が港へ下る。鉄輪が雪を押し退け、深い所で石畳が帯状に出る。姫は y=8 の窓の前で脇へよけている。','5. 9分前〜: 雪玉が転がり、8分前に猫が手前を斜めに横切り、5〜3分前にツグミ3羽が赤い実をつついて飛び立つ。','',
-     '## 式','- 発生源の場: 歩容(歩幅 約0.42m、踵→爪先の転がり8段)・橇の滑り板・猫の掌球と指球・鳥の指 から、雪面の最大圧力場を作る。','- 荷車: 雪の質量の25〜93%(荷の揺れでむら)を縁へ押し退ける。残った雪の厚さが丸石の頂より薄い所だけ石畳が出る(石は1個ずつ高さ・幅・向きの違う起伏として計算)。','- 圧密: 密度 ρ=ρ0+1.42√p。靴の下の質量の13%(橇は20%)を縁へ押し退け、安息角を超えた分を崩す。爪先の蹴り上げは放物線で飛ばし、着地点へ積む。',f'- 飛砂(西森・大内の漂砂模型): 1巡で厚さ {QW*1e3:.2f}mm の粒が、風下へ L={HOP*100:.1f}cm+{HOPB:.0f}×(まわりとの高低差) だけ跳ぶ。高い所ほど遠くへ跳ぶので凹凸が育ち、匍匐(係数 {CREEP}) がならす。踏み固めた雪は削れにくく、窪みは溜まる一方。北西の手すりの風下にあたる左端(x<-1.4 付近)は風が弱い。',f'- 丸まり: 流束形の拡散 κ={KAPPA:.1e} m2/s(降雪量に比例)。窪みには降雪が多めに積もる。','',
+     '## 式','- 発生源の場: 歩容(歩幅 約0.42m、踵→爪先の転がり8段)・橇の滑り板・猫の掌球と指球・鳥の指 から、雪面の最大圧力場を作る。','- 荷車: 雪の質量の35〜95%(荷の揺れでむら)を縁へ押し退ける。残った雪の厚さが丸石の頂より薄い所だけ石畳が出る(石は1個ずつ高さ・幅・向きの違う起伏として計算)。','- 圧密: 密度 ρ=ρ0+1.42√p。靴の下の質量の13%(橇は20%)を縁へ押し退け、安息角を超えた分を崩す。爪先の蹴り上げは放物線で飛ばし、着地点へ積む。',f'- 飛砂(西森・大内の漂砂模型): 1巡で厚さ {QW*1e3:.2f}mm の粒が、風下へ L={HOP*100:.1f}cm+{HOPB:.0f}×(まわりとの高低差) だけ跳ぶ。高い所ほど遠くへ跳ぶので凹凸が育ち、匍匐(係数 {CREEP}) がならす。踏み固めた雪は削れにくく、窪みは溜まる一方。北西の手すりの風下にあたる左端(x<-1.4 付近)は風が弱い。',f'- 丸まり: 流束形の拡散 κ={KAPPA:.1e} m2/s(降雪量に比例)。窪みには降雪が多めに積もる。','',
      '## 時刻ごとの記録(12mm 格子)','| 進行 | 時刻 min | 累計歩数(全員) | 雪の総質量 kg | 累積降雪 kg | 圧密された質量 kg | 縁へ押し退け kg | 蹴り上げ kg | 崩れ kg | 裾の擦れ kg | 風で動いた延べ kg | 厚さ中央値 mm | 最小 mm | 最大 mm |','|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
     for q,t,n,m,f,l,md,mn,mx,_ in R: P.append(f'| {q*100:.0f}% | {t/60:.1f} | {n} | {m:.3f} | {f:.3f} | {l["press"]:.3f} | {l["rim"]:.4f} | {l["kick"]:.4f} | {l["slide"]:.4f} | {l["drag"]:.4f} | {l["wind"]:.1f} | {md*1e3:.1f} | {mn*1e3:.1f} | {mx*1e3:.1f} |')
     P+=['',f'- 質量収支(12mm 格子): 初期+降雪−範囲外 = {e0:.6f} kg、最終 {M:.6f} kg、差 {err:.2e} kg({abs(err)/M*100:.1e} %)。',f'- 質量収支(4mm 格子): 起点+降雪−範囲外−雪玉 = {e1:.6f} kg、最終 {Mf:.6f} kg、差 {Mf-e1:.2e} kg({abs(Mf-e1)/Mf*100:.1e} %)。雪玉が拾った雪 {Fn.led.get("ball",0)*1e3:.1f} g。',f'- 風紋の高さ(x 0.9〜1.35, y 5〜16 の起伏の 3〜97% 幅): {(np.percentile(rl,97)-np.percentile(rl,3))*1e3:.1f} mm。',f'- 吹きだまりの高さ(同じ所、波長 0.3m 以上の成分の 3〜97% 幅): {(np.percentile(rb,97)-np.percentile(rb,3))*1e3:.1f} mm。',f'- 橇の筋の今の深さ(y -2〜12 の中央値): {np.median(gd)*1e3:.1f} mm。',f'- 姫の靴の沈み込み(踏んだ直後の平均): {np.mean(S.sinks)*1e3:.1f} mm(最小 {min(S.sinks)*1e3:.1f}、最大 {max(S.sinks)*1e3:.1f})。','- 図: process_000/025/050/075/100.png(左端が坂下 y=17、右端が手前 y=-3.6。光は北西=街灯の側から)。100% だけ最前を 4mm 計算の結果で差し替えている。','- 近似: 密度と圧力の関係、拡散係数、縁への配分率、跳躍距離とその感度は、見た目と既知の桁に合わせた仮定値(自己申告・未検証)。'];open(here+'/PROCESS.md','w').write('\n'.join(P)+'\n')
@@ -251,10 +251,11 @@ def surface(d):
     rx,ry=RX/FX,RY/FX;nx,ny=(NX-1)*FX+1,(NY-1)*FX+1;x=X0+rx*np.arange(nx);y=Y0+ry*np.arange(ny);J,I=np.meshgrid(np.arange(ny)/FX,np.arange(nx)/FX,indexing='ij');up=lambda A,o:map_coordinates(A,[J,I],order=o,mode='nearest')
     P=np.stack(np.meshgrid(gx,gy),-1);ini=(SS.SNOW_D-snow_acc(T0,WALK_T))*INI*nt.fbm(P,1/.7,3,seed=61);b0=SS.base(P[...,0],P[...,1]);D=up(d['h'].astype(float)-d['bg']-ini,3);rho=up(d['rho'],1)
     k=len(d['hf']);w=np.clip((k-1-np.arange(k))/(.12/ry),0,1)[:,None];w=w*w*(3-2*w);D[:k]=D[:k]*(1-w)+(d['hf']-d['bg']-up(ini,1)[:k])*w;rho[:k]=rho[:k]*(1-w)+d['rf']*w
-    ex=np.minimum(x-X0,X1-x)[None];ey=np.minimum(y-Y0,Y1-y)[:,None];f=np.clip(np.minimum(ex,ey)/.16,0,1);f=f*f*(3-2*f);D*=f
+    ex=np.minimum(x-X0,X1-x)[None];ey=np.minimum((y-Y0)/.16,(Y1-y)/2.5)[:,None];f=np.clip(np.minimum(ex/.16,ey),0,1);f=f*f*(3-2*f);D*=f
     # 古さ t(0=新雪 1=締まった古い雪): 踏み固め + 風食で出た所 + 風紋の谷。外周では 0(street の新雪と色もつなぐ)
-    comp=.90*np.clip((rho-135)/150,0,1)**.8;sc_=np.clip(-up(cv2.GaussianBlur(d['net'],(0,0),1.2),1)/.013-.10,0,1);tr=np.clip(-(D-cv2.GaussianBlur(D.astype(np.float32),(0,0),21))/.006,0,1);t=(1-(1-comp)*(1-.62*sc_)*(1-.30*tr))*f
-    X,Y=np.meshgrid(x,y);Zs=up(b0,3)+D;nr=np.abs(np.abs(X-cart_x(Y))-CW)<.30;st,sr=np.full(X.shape,-9.),np.zeros(X.shape);a,b=stones(X[nr],Y[nr]);st[nr]=a;sr[nr]=b;fl=up(b0,3)-d['bg']-up(ini,1);st=np.where((f>.97)&nr,fl+st,-9.);cob=st>Zs+.0004;return x,y,np.where(cob,st,Zs),D,rho,np.where(cob,2.+.98*sr,t),cob
+    comp=.95*np.clip((cv2.dilate(rho.astype(np.float32),np.ones((9,5),np.uint8))-135)/130,0,1)**.8;   # 壁も踏まれて締まるので、底の密度を 1〜2cm 外まで効かせる
+    sc_=np.clip(-up(cv2.GaussianBlur(d['net'],(0,0),1.2),1)/.013-.10,0,1);tr=np.clip(-(D-cv2.GaussianBlur(D.astype(np.float32),(0,0),21))/.006,0,1);t=(1-(1-comp)*(1-.62*sc_)*(1-.30*tr))*f
+    X,Y=np.meshgrid(x,y);Zs=up(b0,3)+D;nr=np.abs(np.abs(X-cart_x(Y))-CW)<.30;st,sr=np.full(X.shape,-9.),np.zeros(X.shape);a,b=stones(X[nr],Y[nr]);st[nr]=a;sr[nr]=b;dp=d['bg']+up(ini,1);fx_=np.clip(ex/.16,0,1);cob=nr&(fx_>.97)&(y[:,None]>Y0+.16)&(st>(Zs-up(b0,3))/np.maximum(f,.02)+dp+.0004);st=up(b0,3)-dp*f+st;return x,y,np.where(cob,st,Zs),D,rho,np.where(cob,2.+.98*sr,t),cob
 def stones(X,Y):
     """丸石の頂の形: 街路区画と同じ大きさ(11.8×15.8cm)の千鳥の列。戻り値 = 床からの高さ, 石ごとの乱数"""
     h=lambda a,b:(lambda v:v-np.floor(v))(np.sin(a*127.1+b*311.7)*43758.5453);pu,py=.118,.158;Y1_=Y-.05*np.sin(X*1.1);j=np.floor(Y1_/py);u=X/pu-.5*(j%2);i=np.floor(u);r1,r2,r3,r4=[h(i+17*k,j+5*k) for k in range(4)]

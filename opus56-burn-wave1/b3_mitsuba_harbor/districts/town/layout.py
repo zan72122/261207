@@ -79,7 +79,7 @@ def diag(P,n=60):
     for t in np.linspace(0,1,n):
         a=a0+(a1-a0)*t;d=d0+(d1-d0)*(t+.06*np.sin(6.28*t));s=np.linspace(lo,hi,400);c=T.coast_dist(np.full(400,a),s) if ax=='x' else T.coast_dist(s,np.full(400,a));k=int(np.argmin(abs(c-d)));out.append((a,s[k]) if ax=='x' else (s[k],a))
     return smooth(np.array(out),9.)
-DIAG=[('x',(-46.,145.),(-128.,58.),(10,190)),('x',(-176.,111.),(-262.,56.),(20,200)),('x',(40.,112.),(128.,176.),(0,190)),('x',(118.,57.),(64.,112.),(30,190)),('y',(236.,58.),(338.,113.),(170,420)),('y',(470.,86.),(396.,32.),(200,420))]
+DIAG=[('x',(-46.,145.),(-128.,58.),(10,190)),('x',(-176.,111.),(-262.,56.),(20,200)),('x',(46.,143.),(80.,176.),(0,190)),('x',(118.,57.),(64.,112.),(30,190)),('y',(236.,58.),(338.,113.),(170,420)),('y',(470.,86.),(396.,32.),(200,420))]
 def roads(F,occ):
     out=[];EX=exits();cut=Path(np.array([(-13.6,123.6),(-13.6,181.5),(-37.6,181.5),(-37.6,146.),(-52,146.),(-53,123.6)]))
     def ok_(l): return allowed(l[:,0],l[:,1],.05)&~cut.contains_points(l)
@@ -165,7 +165,7 @@ def houses(F,occ,rds,H,rng):
     out=[];rec=[]
     order=sorted(range(len(rds)),key=lambda i:(rds[i][0]))
     for ri in order:
-        d,q=rds[ri];L=.4*len(q);xy=q[:,:2]
+        d,q=rds[ri];L=.4*len(q);xy=q[:,:2];rng=np.random.default_rng([int(d*100),int(q[0][0])+5000,int(q[0][1])+5000])   # 道ごとの乱数: 一本の変更が他の道の並びに波及しない
         for side in(1,-1):
             s=rng.uniform(.3,2.)
             while s<L-3:
@@ -196,5 +196,12 @@ def houses(F,occ,rds,H,rng):
     ok=[]
     for t in rec:   # 切土できない縁(大通りの受け持ち内)で山側が埋まる敷地は建てない
         f=fbox(*t[1:4],H[t[0]]['bbox'])
-        if float(F.H(f[:,0],f[:,1]).max())<=t[4]+1.35: ok.append(t)
+        if float(F.H(f[:,0],f[:,1]).max())<=t[4]+1.35 and all(np.hypot(t[1]-u[1],t[2]-u[2])>26 or sep(f,fbox(*u[1:4],H[u[0]]['bbox'])) for u in ok): ok.append(t)
     return ok
+def sep(p,q):
+    """凸四角形どうしが離れているか(分離軸)。占有格子の粗さで見逃した角の触れ合いを落とす"""
+    for A in(p,q):
+        for i in range(4):
+            e=A[(i+1)%4]-A[i];k=np.array([-e[1],e[0]])/np.linalg.norm(e);a=p@k;b=q@k
+            if a.max()<=b.min()+.02 or b.max()<=a.min()+.02: return True
+    return False

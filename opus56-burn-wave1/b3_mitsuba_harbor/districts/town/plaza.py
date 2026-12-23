@@ -6,7 +6,7 @@ from core import trees as TR, snow as S, native as nt, folk as FK
 import church as CH, houses as HS, props as PR
 Z0=9.0;CX,CY=-27.,147.3
 POLY=np.array([(-17.7,124.),(-14.7,146.6),(-17.4,146.6),(-17.4,180.4),(-36.6,180.4),(-36.6,146.6),(-52.,146.6),(-52.,124.)],float)
-STAIR=(-36.,-31.);DOWN=(-46.,-43.);RINK=(-23.3,131.6,5.6,4.2);TREE=(-34.9,136.2)
+STAIR=(-36.,-31.);DOWN=(-46.,-43.);RINK=(-23.3,131.6,5.6,4.2);TREE=(-33.0,136.2)
 def rink_d(x,y): return np.hypot((x-RINK[0])/RINK[2],(y-RINK[1])/RINK[3])
 def wallrun(m,F,p,q,zt,thick=.55,par=.85,mat='rubble',posts=True):
     """p→q の石垣(下は地面の下まで)＋胸壁"""
@@ -146,7 +146,7 @@ def build(o,F,occ,rng,log,B,PP,FO):
         c,s=np.cos(np.radians(a)),np.sin(np.radians(a));f=lambda u,v:(x+u*c-v*s,y+u*s+v*c);man('stand',*f(rng.uniform(-.5,.5),.75),a)
         for u in((-.6,.5) if i%3==0 else (rng.uniform(-.6,.6),)): man(['stand','carry','child'][int(rng.integers(3))],*f(u,-1.0-rng.uniform(0,.4)),a+180+rng.normal(0,18))
     for x,y in((-31.5,131.8),(-37.,130.),(-27.6,141.2),(-28.6,142.6),(-25.6,143.5),(-40.4,137.2),(-42.6,131.),(-34,129.),(-40.,128.4),(-22.,141.),(-46.6,140.6),(-35.6,141.8)): man('walk',x,y,rng.uniform(0,360))
-    for x,y,a in((-31.4,141.9,200),(-30.2,141.6,150),(-29.9,132.6,-80),(-30.1,133.6,-100),(-20.9,142.2,20),(-34.8,130.9,10),(-33.4,130.8,-5),(-32.2,131.2,-20)): man(['child','stand'][int(rng.integers(2))],x,y,a)
+    for x,y,a in((-31.4,141.9,200),(-30.2,141.6,150),(-29.9,132.6,-80),(-29.0,133.4,-100),(-20.9,142.2,20),(-34.8,130.9,10),(-33.4,130.8,-5),(-32.2,131.2,-20)): man(['child','stand'][int(rng.integers(2))],x,y,a)
     # 冬至の灯りの行列(聖堂へ向かう。先頭は冠に灯り)
     L=[]
     for i in range(11):

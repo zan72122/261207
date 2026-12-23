@@ -112,16 +112,16 @@ def greenhouse(seed=0,w=3.4,d=6.,big=False):
         y0,y1=ys[j]+.03,ys[j+1]-.03;ym=(y0+y1)/2
         for s in(-1,1):
             X=s*(w/2-g);gz=r.uniform(.9,1.45)
-            for z0,z1,kind in((.57,gz,'lantern_green'),(gz,h,'oil')): p=[(X,y0,z0),(X,y1,z0),(X,y1,z1),(X,y0,z1)];pane(p if s>0 else p[::-1],(kind,(.55 if kind!='oil' else 1.)*gl(ym,(z0+z1)/2)*r.uniform(.6,1.2)+.06))
+            for z0,z1,kind in((.57,gz,'lantern_green' if r.random()<.35 else 'gas'),(gz,h,'oil')): p=[(X,y0,z0),(X,y1,z0),(X,y1,z1),(X,y0,z1)];pane(p if s>0 else p[::-1],(kind,(.34 if kind=='gas' else .16 if kind!='oil' else 1.)*gl(ym,(z0+z1)/2)*r.uniform(.6,1.2)+.06))
             for u0,u1 in((0.,.5),(.5,1.)):
-                p=[(s*(w/2-g)*(1-u),y,h+(hr-g)*u) for y,u in((y0,u0),(y1,u0),(y1,u1),(y0,u1))];pane(p if s>0 else p[::-1],('oil' if r.random()<.7 else 'lantern_green',.62*gl(ym,h,s*w*.25)*r.uniform(.45,1.15)+.05))
+                p=[(s*(w/2-g)*(1-u),y,h+(hr-g)*u) for y,u in((y0,u0),(y1,u0),(y1,u1),(y0,u1))];pane(p if s>0 else p[::-1],('oil',.62*gl(ym,h,s*w*.25)*r.uniform(.45,1.15)+.05))
             m.sweep([(s*w/4,y0,h+hr/2+.01),(s*w/4,y1,h+hr/2+.01)],[(-.022,-.02),(.022,-.02),(.022,.02),(-.022,.02)],t,smooth=False)
     for y,f_ in((g,1),(d-g,0)):
         for a in range(4):
-            xa,xb=xs[a]+.03,xs[a+1]-.03;za,zb=[h+hr*(1-abs(x)/(w/2))-g for x in(xa,xb)];p=[(xa,y,.57),(xb,y,.57),(xb,y,1.25),(xa,y,1.25)];q_=[(xa,y,1.25),(xb,y,1.25),(xb,y,zb),(xa,y,za)];pane(p if f_ else p[::-1],('lantern_green',.5*gl(y,1.)));pane(q_ if f_ else q_[::-1],('oil',gl(y,1.7,(xa+xb)/2)))
+            xa,xb=xs[a]+.03,xs[a+1]-.03;za,zb=[h+hr*(1-abs(x)/(w/2))-g for x in(xa,xb)];p=[(xa,y,.57),(xb,y,.57),(xb,y,1.25),(xa,y,1.25)];q_=[(xa,y,1.25),(xb,y,1.25),(xb,y,zb),(xa,y,za)];pane(p if f_ else p[::-1],('gas',.34*gl(y,1.)));pane(q_ if f_ else q_[::-1],('oil',gl(y,1.7,(xa+xb)/2)))
     for (sp,l),q in Q.items(): L.append(LO.light_mesh(q,spd=sp,L=float(np.exp(l))))
     for s in(-1,1):   # 棚の苗: ガラス越しの葉影
-        for i in range(int(d*3.2)): y=r.uniform(.2,d-.2);z=r.uniform(.72,1.5);m.sphere((s*(w/2+.004),y,z),(.014,r.uniform(.08,.22),r.uniform(.14,.42)),'fir',7,5)
+        for i in range(int(d*5)): y=r.uniform(.2,d-.2);z=r.uniform(.68,1.35);m.sphere((s*(w/2+.004),y,z),(.014,r.uniform(.08,.22),r.uniform(.14,.42)),'fir',7,5)
     return fin(m,L,.13,.06,cover=.42)
 def gate(seed=0):
     m=MB(seed);L=[];[m.box((s*1.0,0,1.0),(.42,.42,2.6),'stone') for s in(-1,1)];[m.box((s*1.0,0,2.33),(.54,.54,.1),'ashlar') for s in(-1,1)];[lantern(m,L,trans(s*1.0,0,2.43),.9,300.) for s in(-1,1)];t=np.linspace(0,np.pi,13);m.tube(np.stack([1.0*np.cos(t),0*t,2.2+.9*np.sin(t)],-1),.03,'iron',n=5);m.tube(np.stack([1.0*np.cos(t),0*t,2.0+.9*np.sin(t)],-1),.02,'iron',n=5)

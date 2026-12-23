@@ -32,9 +32,9 @@ def terrain_mesh(name,az,r,lod=1):
     if lod>1: q=np.concatenate([q,quads(I[c],Zc,ins[c],~vb)])
     # 対角線は曲率の小さい方へ
     z=Z.ravel();alt=np.abs(z[q[:,0]]-z[q[:,2]])>np.abs(z[q[:,1]]-z[q[:,3]]);F=np.concatenate([q[~alt][:,[0,2,1]],q[~alt][:,[0,3,2]],q[alt][:,[0,3,1]],q[alt][:,[1,3,2]]])
-    V=np.stack([X.ravel(),Y.ravel(),z],-1);n=np.nan_to_num(N.reshape(-1,3),nan=0.);n[(n==0).all(1)]=(0,0,1);c=V[F].mean(1);nz=n[F][:,:,2].mean(1);wx,wy=[7*nt.fbm(c,1/22.,3,seed=q) for q in(111,112)];S=RL.aux('S',c[:,0]+wx,c[:,1]+wy);dep=RL.aux('dep',c[:,0],c[:,1]);inn=RL.inF(c[:,0],c[:,1],20)   # 雪の厚さは8m升なので、引く位置を揺らして角ばった境を消す
+    V=np.stack([X.ravel(),Y.ravel(),z],-1);n=np.nan_to_num(N.reshape(-1,3),nan=0.);n[(n==0).all(1)]=(0,0,1);c=V[F].mean(1);nz=n[F][:,:,2].mean(1);wx,wy=[24*nt.fbm(c,1/34.,5,seed=q) for q in(111,112)];S=RL.aux('S',c[:,0]+wx,c[:,1]+wy);dep=RL.aux('dep',c[:,0],c[:,1]);inn=RL.inF(c[:,0],c[:,1],20)   # 雪の厚さは8m升なので、引く位置を揺らして角ばった境を消す
     near=np.hypot(c[:,0],c[:,1])<2050;S=np.where(near&(nz>.80),np.maximum(S,1.2),S)   # 近い緩斜面に四角い岩の斑を出さない
-    pn=nt.fbm(c,1/14.,3,seed=101);rock=np.where(inn,(S<.60+.45*pn)|(nz<.62),nz<.66+.05*pn)&(c[:,2]>.8);sea=(c[:,2]<2.2)&(c[:,2]>-2);rock|=sea&(nz<.97)
+    pn=nt.fbm(c,1/14.,3,seed=101);rock=np.where(inn,(S<.60+.45*pn)|(nz<.62),nz<.66+.05*pn)&(c[:,2]>.8);cz=np.degrees(np.arctan2(c[:,0]-CAMO[0],c[:,1]-CAMO[1]));rock&=~((cz>-23.5)&(cz<-13)&(np.hypot(c[:,0],c[:,1])<1800)&(nz>.42)&(c[:,2]>8));sea=(c[:,2]<2.2)&(c[:,2]>-2);rock|=sea&(nz<.97)
     deb=(dep>.9)&~rock;w=nt.fbm(c[:,:2],1/900.,3,seed=102);rnd=.5+.35*nt.fbm(c,1/60.,2,seed=103)
     uvs=V[:,:2];th=.62;uvr=np.stack([V[:,0]*np.cos(th)+V[:,1]*np.sin(th)*.6,V[:,2]+.21*V[:,0]-.09*V[:,1]],-1)
     k=~rock;o.mesh(name+'_snow',comp(V,n,uvs,F[k],['mountains_snow','mountains_debris'],deb[k].astype(int),rnd[k]));vs=np.zeros(len(V),bool);vs[F[~rock]]=True;edge=vs[F[rock]].any(1).astype(int)   # 雪と接する縁の岩: 雪をかぶりやすい材質にして境のギザギザを和らげる

@@ -145,7 +145,7 @@ def east(o,QL):
     nz=nt.fbm(P_,1/.9,3,seed=54);Z=T.height(X,Y)+e*(1-quay)*np.maximum(und,.10);Z=Z-e*(1-quay)*(.24+.09*np.sign(nz))*np.exp(-(f_/.62)**4)+e*.10*np.exp(-((f_-1.05)/.35)**2)*(1-quay)-e*(.20*np.exp(-(g_/.75)**4)-.10*np.exp(-((g_-1.15)/.3)**2))*(1-quay);Z=np.where(e<=0,Z-.35,Z)-.6*quay
     kt=cKDTree(q);Zr=Z.ravel();zt=lambda p:(lambda r:(Zr[r[1]]/(r[0]+.1)).sum(1)/(1/(r[0]+.1)).sum(1))(kt.query(p,k=4))
     m=MB(520)
-    for i,k in enumerate(foot): trail(m,k,zt,w=.62 if i<len(J) else 1.05,seed=i,ruts=i==len(J),lift=.10)   # 桟橋→道の踏み跡 / 岸に沿う荷橇の轍
+    for i,k in enumerate(foot): trail(m,k,zt,w=.42 if i<len(J) else 1.0,seed=i,ruts=i==len(J),lift=.10)   # 桟橋→道の踏み跡 / 岸に沿う荷橇の轍
     for i,k in enumerate(drag): trail(m,k,zt,w=.55,mat='farshore_road',seed=40+i,berm=.20,lift=.08)
     m.grid(np.stack([X,Y,Z],-1)[:,::-1],'snow_fine');zz=lambda p:float(H(np.array([p[0]]),np.array([p[1]]))[0])+.12
     # 柵(道側の境): 数区画
@@ -155,7 +155,8 @@ def east(o,QL):
     # 網干し: 支柱に渡した綱へ掛けた漁網
     for y,d in((412,13.),(458,8.),(488,16.),(510,8.5),(561,16.),(604,13.5),(633,14.)):
         a=at(y,d);b=at(y+7.5,d+rg.uniform(-1,1));u_=nrm(b-a);[m.cyl((*(a+(b-a)*w_),zz(a)-.4),(*(a+(b-a)*w_),zz(a)+2.5),.075,'wood_dark',n=6) for w_ in(0,.5,1)];tt=np.linspace(0,1,15);top=np.stack([a[0]+(b-a)[0]*tt,a[1]+(b-a)[1]*tt,zz(a)+2.35-.35*np.abs(np.sin(tt*2*np.pi))],-1);m.tube(top,.03,'rope',n=5);nr=np.array([-u_[1],u_[0],0.])
-        G_=np.stack([top+nr*(.10+.5*h)*s_-np.array([0,0,1.])*h*(1.35+.25*np.sin(tt*9+y))[:,None] for s_,h in((-1,1.),(-1,.5),(1,0.),(1,.5),(1,1.))],1);m.grid(G_,'farshore_net');m.grid(G_[:,::-1]-[0,0,.012],'farshore_net')
+        for pn in range(5):   # 綱から束ねて垂らした網: 1枚ずつ間を空け、裾は波形
+            w0=np.linspace(pn/5+.012,(pn+1)/5-.012-.05*(pn%2),9);tp=np.stack([np.interp(w0,tt,top[:,q]) for q in range(3)],-1);sc_=np.linspace(0,np.pi,9);dp=(1.05+.35*rg.random())*(.62+.38*np.abs(np.sin(sc_+pn)));G_=np.stack([tp+nr*(.05+.16*h*np.sin(w0*60+pn))[:,None]+u_[0]*0-np.array([0,0,1.])*(h*dp)[:,None] for h in(0.,.35,.7,1.)],1);G_[:,:,:2]+=(np.stack([np.interp(.5,[0,1],[tp[0,q],tp[-1,q]])*np.ones(9) for q in(0,1)],-1)[:,None]-G_[:,:,:2])*np.array([0,.10,.22,.14])[None,:,None];m.grid(G_,'farshore_net');m.grid(G_[:,::-1]-[0,0,.012],'farshore_net')
     o.mesh('east',m)
     # 薪の山・荷・干し棚・引き上げた舟
     for i in range(20): y=rg.uniform(400,648);d=rg.uniform(13,24);p=at(y,d);(o.place(f'stack{rg.integers(10)}',trans(*p,zz(p)-.12)@rotz(rg.uniform(0,360))@scale(rg.uniform(.7,1.)),seed=1) if min(np.hypot(*(np.concatenate(foot)-p).T))>2.6 else None)

@@ -12,6 +12,9 @@ def rast(V,F,M,k,w,h):
 def load(names):
     import mats as PM;T=dict(BM.MATS,**PM.MATS);V=[];N=[];F=[];K=[];n=0
     col=lambda c:okl.lch(*c)
+    for q in list(T):   # 材質の「雪」の割合を色に反映(本番の材質と同じ混ぜ方の近似)
+        k=T[q].get('snow',0) if isinstance(T[q],dict) else 0
+        if 0<k<1 and q.startswith('princess_firn'): T[q]=dict(T[q],a=PM._mix(T[q]['a'],(.95,.01,240),k),b=PM._mix(T[q]['b'],(.93,.015,250),k))
     for nm in names:
         d=O.load(nm);ms=list(d['meshes'].values())+[dict(m,special=g) for g,m in d['special'].values()]
         for pn,pr in d['protos'].items():

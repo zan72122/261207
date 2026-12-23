@@ -19,7 +19,7 @@ def sep(p,q):
     return False
 C=np.array([f.mean(0) for _,f,_ in Q])
 for i in range(len(Q)):
-    for j in np.flatnonzero(np.linalg.norm(C[i+1:]-C[i],axis=1)<26)+i+1: bad['overlap']+=not sep(Q[i][1],Q[j][1])
+    for j in np.flatnonzero(np.linalg.norm(C[i+1:]-C[i],axis=1)<26)+i+1: o_=not sep(Q[i][1],Q[j][1]);bad['overlap']+=o_;o_ and print('  重なり',Q[i][0],C[i].round(1),Q[j][0],C[j].round(1))
 print('家',len(Q),'異常',{k:int(v) for k,v in bad.items()},'T1視界内の屋根最高',round(max(top),1));fl=0;nn=0
 for n in P:
     if n in HN or n[:4] in('chur','bigt','folk','stal','slei','cat','swee','wind'): continue

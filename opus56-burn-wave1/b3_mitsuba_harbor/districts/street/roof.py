@@ -50,6 +50,12 @@ def chimney(cm,c,w,d,z,h,a,axis,x,y,H,seed,mat='brick',near=False):
         (x0,y0),(x1,y1)=q[i],q[(i+1)%4];f=lambda u,v,o:(X+u,yy+v,zc-e*v*np.tan(a)+o);V=np.array([f(x0,y0,-.05),f(x1,y1,-.05),f(x1,y1,.40),f(x0,y0,.40)]);n=np.cross(V[1]-V[0],V[2]-V[0]);out=np.array([(x0+x1)/2,(y0+y1)/2,0]);k.poly(xf(V if n@out>0 else V[::-1],R),'street_lead')
     for o in(-.13,.13): k.lathe([(.10,0),(.085,.05),(.075,.26),(.095,.30),(.095,.33),(.07,.33),(.065,.05)],10,'rooftile',M=R@trans(X+o,yy,top+.05),caps=False)
     b=k.build();cm.add(b);cm.add(S.cap(b,depth=.11,res=.055,edge=.08,seed=seed,min_z=top-.02,max_z=top+.15));p=xf(np.array([[X,yy,top]]),R)[0];c.soot.append(p);return (X,yy,sx/2,.23)
+def snowguard(cm,w,d,z,h,a,axis,over,vg,sides=(-1,1)):
+    """雪止め: 軒から vg の高さに金具と丸棒"""
+    R,sp,ln=frame_of(axis,w,d);r=sp/2+over-vg;zz=z+h-r*np.tan(a)
+    for e in sides:
+        n=np.array([0,e*np.sin(a),np.cos(a)]);p=np.array([0,e*r,zz])+n*.235;cm.tube(xf(np.array([p+[-ln/2+.1,0,0],p+[ln/2-.1,0,0]]),R),.020,'iron',n=5)
+        for x in np.arange(-ln/2+.25,ln/2-.1,1.15): cm.cyl(xf(p+[x,0,0]-n*.26,R),xf(p+[x,0,0]+n*.05,R),.014,'iron',n=4)
 def skylight(cm,c,w,d,z,h,a,axis,x,y,L=4.,lit=.7):
     """天窓: 勾配に沿う箱枠と桟、灯った硝子"""
     R,sp,ln=frame_of(axis,w,d);yy=y*sp/2;e=1 if yy>0 else -1;A=R@trans(x*ln,yy,z+h-abs(yy)*np.tan(a))@(rotz(0) if e<0 else rotz(180))@rotx(np.degrees(a));W,Hh=.70,.95
@@ -78,7 +84,7 @@ def surf2(out,GX,GY,x0,y0,res,ok,B,T,lev,mat,J):
     E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]);key=E.min(1)*(len(V)+1)+E.max(1);u2,ix,ct=np.unique(key,return_index=True,return_counts=True);be=E[ix[ct==1]]
     m=np.zeros(len(V),bool);m[be.ravel()]=True;bv=np.flatnonzero(m);mp=np.full(len(V),-1);mp[bv]=np.arange(len(bv))+len(V);iy,ix_=np.nonzero(u);base=B[iy[bv],ix_[bv]]+dz[bv]-.015;cen=V[bv].copy();cen[:,2]=np.minimum(base,V[bv,2]-.01);V2=np.concatenate([V,cen]);F2=np.concatenate([F,np.stack([be[:,1],be[:,0],mp[be[:,0]]],-1),np.stack([be[:,1],mp[be[:,0]],mp[be[:,1]]],-1)])
     N=smooth_normals_fast(V2,F2);out.raw(V2,F2,mat,uv=V2[:,:2],N=N,r=.5);return out
-def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),mat='snow_fine',edge=.17,min_z=-1.,min_area=.05):
+def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),guard=0.,sides=(-1,1),cracks=(),mat='snow_fine',edge=.17,min_z=-1.,min_area=.05):
     """geo=(axis,w,d,z,h,a,over)。scars=[(面±1, 棟方向の中心, 幅, 軒からの高さ)] 雪が滑り落ちた跡。feet=煙突など(屋根枠 x,y,半幅2つ)の根元には雪を寄せる"""
     m=mesh.build() if hasattr(mesh,'build') else mesh;out=MB(seed);V,F=m['V'],m['F'];axis,w,d,z,h,a,over=geo;R,sp,ln=frame_of(axis,w,d);ta=np.tan(a)
     x0,y0=V[:,0].min()-4*res,V[:,1].min()-4*res;nx=int((V[:,0].max()-x0)/res)+5;ny=int((V[:,1].max()-y0)/res)+5
@@ -89,9 +95,12 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),m
         for di in(-2,-1,0,1,2): cn+=(np.abs(np.roll(Z,(dj,di),(0,1))-Z)<.05+.10*np.hypot(dj,di)*res/.06*.5)&np.roll(ok,(dj,di),(0,1))
     ok&=on|(cn>=12)
     hz=np.where(hit,Z,Z[ok].min());sky=np.clip(1-.8*np.clip(gaussian_filter(np.maximum(hz,Z[ok].min()),6)-hz,0,1.5)/1.5,.25,1);sky=np.where(on,1.,sky)
-    U=depth*sky*(1+.25*n1);wv=np.sin(2*PI*(v/1.05+.55*n1+t*.10));U=np.where(on,depth*(1+.22*n1+.15*wv+.06*n2)*(1+.22*ST(.9,.15,v)),U);rem=np.zeros_like(ok)
+    U=depth*sky*(1+.25*n1);wv=np.sin(2*PI*(v/1.05+.55*n1+t*.10));U=np.where(on,depth*(1+.34*n1+.20*wv+.10*n2)*(1+.22*ST(.9,.15,v)),U);rem=np.zeros_like(ok)
     for e,tc,wd,vt in scars:
         k=np.clip(1-np.abs((t-tc)/(wd/2))**3,0,1)**.5*vt*(1+.22*n1+.10*n2);rem|=on&(np.sign(q)==e)&(v<k)&~((n2>.55)&(v<k*.45))
+    if guard: U=np.where(on&np.isin(np.sign(q),sides),U*(.66+.70*ST(guard-.07,guard+.05,v)-.22*ST(guard+.05,guard+1.3,v)),U)   # 雪止め: 上に溜まり、下は薄い
+    for e,tc,wd,vc in cracks:   # ずり落ちかけた雪の亀裂(弓なり)
+        s_=(t-tc)/(wd/2);U=np.where(on&(np.sign(q)==e),U*(1-.92*np.exp(-((v-vc+.42*s_**2+.10*n2)/.085)**2)*ST(1.,.75,np.abs(s_))),U)
     if cover<.8: lim=(.8-cover)*1.9*np.clip(.55+1.1*n1,0,2);rem|=on&(np.abs(q)<lim);U=np.where(on,U*ST(0.,.55,np.abs(q)-lim+.05),U)   # 棟は風で払われ、薄く瓦が出る
     for fx,fy,hx,hy in feet:
         dd=np.hypot(np.clip(np.abs(t-fx)-hx,0,9),np.clip(np.abs(q-fy)-hy,0,9));up=np.clip((np.abs(fy)-np.abs(q))/.3,-1,1);U=np.where(on,U*(1-.25*np.exp(-(dd/.30)**2))+.10*np.exp(-(dd/.16)**2)*(1.1+.7*up),U);rem&=~(dd<.28)

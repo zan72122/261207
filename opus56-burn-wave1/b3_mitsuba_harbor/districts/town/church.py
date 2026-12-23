@@ -87,7 +87,7 @@ def roof(c,x0,x1,y0,y1,z,h,ov=.45,mat='slate'):
     """棟が Y 方向の急な切妻"""
     m=c.m;xm=(x0+x1)/2;sl=h/((x1-x0)/2);zb=z-ov*sl
     for s in(-1,1):
-        xe=x0-ov if s<0 else x1+ov;q=[(xe,y0,zb),(xm,y0,z+h),(xm,y1,z+h),(xe,y1,zb)];slab(m,np.array(q if s<0 else q[::-1],float)[::-1] if False else (np.array(q[::-1] if s<0 else q,float)),.2,mat,K)
+        xe=x0-ov if s<0 else x1+ov;q=[(xe,y0,zb),(xm,y0,z+h),(xm,y1,z+h),(xe,y1,zb)];slab(m,np.array(q if s<0 else q[::-1],float),.2,mat,K)   # 上向きの面を屋根材に(滑落跡で下地が見えるため)
     m.sweep([(xm,y0,z+h+.05),(xm,y1,z+h+.05)],[(-.14,-.08),(.14,-.08),(.05,.16),(-.05,.16)],'town_verdigris',smooth=False)
     for y in np.arange(y0+.8,y1,.9): m.lathe([(.05,0),(.03,.22),(.09,.3),(0,.46)],5,'town_verdigris',M=trans(xm,y,z+h+.18),caps=False)
 def spire_snow(r0,z0,r1,z1,M,n=8,seed=3):
@@ -96,7 +96,7 @@ def spire_snow(r0,z0,r1,z1,M,n=8,seed=3):
     m=MB(seed)
     for k in range(n):
         a0,a1=np.radians([k*360/n,(k+1)*360/n]);A=np.array([np.cos(a0),np.sin(a0)]);B=np.array([np.cos(a1),np.sin(a1)]);u=np.linspace(0,1,15);v=np.linspace(0,1,110);U,W_=np.meshgrid(u,v,indexing='ij');R=r0+(r1-r0)*W_;Z=z0+(z1-z0)*W_
-        X=(A[0]*(1-U)+B[0]*U)*R;Y=(A[1]*(1-U)+B[1]*U)*R;c=nrm(A+B);sl=(r0-r1)/(z1-z0);nn=nrm(np.array([c[0],c[1],sl]));wd=M[:3,:3]@np.array([c[0],c[1],0]);bias=.72*(wd@nrm(np.array([-.9,-.42,0])))+.06
+        X=(A[0]*(1-U)+B[0]*U)*R;Y=(A[1]*(1-U)+B[1]*U)*R;c=nrm(A+B);sl=(r0-r1)/(z1-z0);nn=nrm(np.array([c[0],c[1],sl]));wd=M[:3,:3]@np.array([c[0],c[1],0]);bias=.56*(wd@nrm(np.array([-.9,-.42,0])))+.02
         P=np.stack([U*R*.76+k*7.,Z],-1);t=.55*nt.fbm(P*[1.,.45],1.1,4,seed=seed+k)+bias+.30*np.exp(-W_*(z1-z0)/1.2)-.02;edge=np.minimum(U,1-U)*R*.76;t=t-.35*np.exp(-edge/.10);t=np.clip(t,0,.8)*.17
         V=np.stack([X,Y,Z],-1)+nn*(t-.02)[...,None];m.grid(V,'snow_fine',M=M,smooth=True,r=.5)
     return m
@@ -174,9 +174,10 @@ def build_church():
         for i in range(nb+1):
             y=np.clip(i*bl,.36,L_-.36);buttress(c,A@trans(y,0,0),ha+1.6,.62,1.1,3);B=A@trans(y,-.35,ha+1.6);pinnacle(m,B,2.6,.55)
             # 飛び梁: 側廊の控え壁の頂から身廊壁へ
+            if i%2==0: continue   # 一つおき。斜めから見ても弧と隙間が分かれて読める間隔
             Y=A@trans(y,0,0);ph=np.linspace(0,np.pi/2,12);bx=lambda w_,h_:[(-w_/2,-h_/2),(w_/2,-h_/2),(w_/2,h_/2),(-w_/2,h_/2)]
             m.sweep(xf(np.array([(0,-.3,ha+2.7),(0,aw+.05,ha+5.3)]),Y),bx(.40,.26),W,smooth=False);ar=np.stack([0*ph,aw-(aw+.2)*np.cos(ph),ha+1.4+2.6*np.sin(ph)],-1);m.sweep(xf(ar,Y),bx(.36,.24),K,smooth=False)   # 弧の梁と上の斜めの桁(間は抜ける)
-            for v in(.55,1.35,2.15,2.75): z1=ha+2.7+2.6*(v+.3)/(aw+.35);z0=ha+1.4+2.6*np.sqrt(max(1-((aw-v)/(aw+.2))**2,0));m.box((0,v,(z0+z1)/2),(.16,.13,z1-z0),K,M=Y)
+            for v in(.55,1.35,2.15,2.75): zt_=ha+2.7+2.6*(v+.3)/(aw+.35);zb_=ha+1.4+2.6*np.sqrt(max(1-((aw-v)/(aw+.2))**2,0));m.box((0,v,(zb_+zt_)/2),(.16,.13,zt_-zb_),K,M=Y)
             m.sweep(xf(np.array([(0,-.15,ha+2.95),(0,aw-.1,ha+5.42)]),Y),[(-.24,-.10),(.24,-.10),(.17,.10),(0,.16),(-.17,.10)],'snow_fine',scl=[.9,1.1],smooth=True)
             S.icicles(c.rng,xf(np.array([y-.2,.3,ha+1.5]),A),xf(np.array([y-.2,aw*.8,ha+3.2]),A),lmax=.5,mb=c.ice,skip=.3,step=.22)
         S.icicles(c.rng,(s*(nw/2+aw+.45),y0,ha-.3),(s*(nw/2+aw+.45),y1,ha-.3),lmax=.8,mb=c.ice,skip=.3,step=.2);S.icicles(c.rng,(s*(nw/2+.45),y0,hn-.6),(s*(nw/2+.45),y1,hn-.6),lmax=.9,mb=c.ice,skip=.3,step=.2)

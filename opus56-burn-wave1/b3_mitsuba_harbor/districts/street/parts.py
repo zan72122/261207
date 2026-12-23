@@ -224,7 +224,7 @@ def well():
     return snowed(m,.22,.05,1)
 def pottedfir(h=1.0,seed=1,lights=True):
     from core import trees as TR
-    m=MB(seed);m.lathe([(.13,0),(.17,.05),(.20,.28),(.22,.30),(.22,.35),(.19,.35),(.18,.31),(0,.31)],16,'rooftile');t=TR.conifer(np.random.default_rng(seed),h,1,snow=0,slim=.34);sn=S.cap(t,depth=.030,res=.020,edge=.028,min_nz=.30,min_area=.0010,seed=seed).build();V=sn['V'];c=V[sn['F']];k=(c[...,2].max(1)-c[...,2].min(1))<.045;m.add(t,trans(0,0,.28));m.raw(V[:]+[0,0,.28],sn['F'][k],'snow_fine',N=sn['N']) if k.any() else None;L=[]
+    m=MB(seed);m.lathe([(.13,0),(.17,.05),(.20,.28),(.22,.30),(.22,.35),(.19,.35),(.18,.31),(0,.31)],16,'rooftile');t=TR.conifer(np.random.default_rng(seed),h,1,snow=0,slim=.34);sn=S.cap(t,depth=.030,res=.020,edge=.028,min_nz=.52,min_area=.0030,seed=seed).build();V=sn['V'];c=V[sn['F']];k=(c[...,2].max(1)-c[...,2].min(1))<.045;m.add(t,trans(0,0,.28));m.raw(V[:]+[0,0,.28],sn['F'][k],'snow_fine',N=sn['N']) if k.any() else None;L=[]
     if lights:
         a=np.linspace(.1,.92,18);R=h*.34*(1-a)**.8*.92;P=np.stack([R*np.cos(a*24),R*np.sin(a*24),.28+a*h-.04],-1);L=[LM(bulbs(P,.012),spd='tungsten',L=120)]
     return m.build(),L

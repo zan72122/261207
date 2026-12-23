@@ -2,7 +2,7 @@
 from common import *
 import harbor as HB, time
 def isle(seed,R=(120,46),h=48,n=150,nsite=0,sc=1.):
-    x=np.linspace(-1.25,1.25,n);X,Y=np.meshgrid(x*R[0],x*R[1]);P=np.stack([X,Y],-1);w=np.stack([nt.fbm(P,1/45.,4,seed=seed),nt.fbm(P,1/45.,4,seed=seed+1)],-1)*R[1]*.45;q=(P+w)/np.array(R);d=np.sqrt((q*q).sum(-1));Z=h*np.clip(1-d**1.5,-.3,1)*(.62+.55*nt.fbm(P,1/60.,5,seed=seed+2))+h*.24*nt.fbm(P,1/22.,5,seed=seed+3,kind='ridged')*np.clip(1.1-d,0,1);Z=np.where(Z>0,Z,Z-1.5)
+    l0=min(45.,R[0]*.50);x=np.linspace(-1.25,1.25,n);X,Y=np.meshgrid(x*R[0],x*R[1]);P=np.stack([X,Y],-1);w=np.stack([nt.fbm(P,1/l0,4,seed=seed),nt.fbm(P,1/l0,4,seed=seed+1)],-1)*R[1]*(.45 if R[1]>=20 else .85);q=(P+w)/np.array(R);d=np.sqrt((q*q).sum(-1));Z=h*np.clip(1-d**1.5,-.3,1)*(.62+.55*nt.fbm(P,1/min(60.,R[0]*.7),5,seed=seed+2))+h*.24*nt.fbm(P,1/min(22.,R[0]*.4),5,seed=seed+3,kind='ridged')*np.clip(1.1-d,0,1);Z=np.where(Z>0,Z,Z-1.5)
     from scipy.ndimage import gaussian_filter
     rx,ry=x[1]*R[0]-x[0]*R[0],(x[1]-x[0])*R[1];sg=lambda m:(m/ry,m/rx);g_=np.hypot(*np.gradient(gaussian_filter(Z,sg(3.5)),ry,rx));top=ss(.62,.90,Z/max(Z.max(),1e-6));mk=ss(.50,.95,g_)*ss(1.5,5.,Z)*(1-.75*top)
     Z=cliffs(P,Z,mk,seed+20,cells=((R[1]*.20+2.,1.),(R[1]*.085+1.4,.6)),crack=(1.8,.8),tilt=.14,warp=1.6,jump=.34);Zs=gaussian_filter(Z,sg(2.6));Z=Z*(1-top)+Zs*top   # 峰の先端は丸める
@@ -14,7 +14,7 @@ def isle(seed,R=(120,46),h=48,n=150,nsite=0,sc=1.):
         k=(np.abs(X-u)<pr[0])&(np.abs(Y-v)<pr[1])
         if k.sum()<6 or Z[k].min()<1.2 or np.ptp(Zw[k])>4.6/sc*1.3: continue
         zf=float(np.percentile(Zw[k],38));e=np.maximum(np.abs(X-u)/(pr[0]+1.2/sc),np.abs(Y-v)/(pr[1]+1.2/sc));w_=1-ss(1.,1.45,e);Z=Z*(1-w_)+zf*w_;site.append((u,v,zf))
-    m=MB(seed);V=np.stack([X,Y,Z],-1);I=np.arange(n*n).reshape(n,n);qd=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1);k=np.maximum.reduce([Z[:-1,:-1],Z[1:,1:],Z[1:,:-1],Z[:-1,1:]])>-1.4;qd=qd[k];F=np.concatenate([qd[:,[0,1,2]],qd[:,[0,2,3]]]);u,inv=np.unique(F,return_inverse=True);m.raw(V.reshape(-1,3)[u],inv.reshape(-1,3),'farshore_isle',r=.5);b=m.build();c=S.cap(b,depth=1.4,res=R[1]/38,seed=seed,min_nz=.66,tan_rep=1.1,edge=2.5,noise=.6,min_z=3.);f=MB();f.add(b);f.add(c)
+    m=MB(seed);V=np.stack([X,Y,Z],-1);I=np.arange(n*n).reshape(n,n);qd=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1);k=np.maximum.reduce([Z[:-1,:-1],Z[1:,1:],Z[1:,:-1],Z[:-1,1:]])>-1.4;qd=qd[k];F=np.concatenate([qd[:,[0,1,2]],qd[:,[0,2,3]]]);u,inv=np.unique(F,return_inverse=True);m.raw(V.reshape(-1,3)[u],inv.reshape(-1,3),'farshore_isle',r=.5);b=m.build();c=S.cap(b,depth=1.4,res=R[1]/38,seed=seed,min_nz=.66,tan_rep=1.1,edge=2.5 if R[1]>=20 else .8,noise=.6,min_z=3. if R[1]>=20 else 1.1);f=MB();f.add(b);f.add(c)
     gh=lambda x_,y_:float(Z[np.clip(int((y_/R[1]/1.25+1)/2*n),0,n-1),np.clip(int((x_/R[0]/1.25+1)/2*n),0,n-1)]);return f,gh,site
 def buoy(spd):
     m=MB(1);m.lathe([(.0,-1.2),(1.1,-.6),(1.25,.3),(1.1,.6),(.35,.75)],14,'hull_red' if spd=='lantern_red' else 'hull_green');[m.cyl((.8*np.cos(a),.8*np.sin(a),.6),(.22*np.cos(a),.22*np.sin(a),3.4),.05,'iron',n=5) for a in np.arange(4)*np.pi/2+.4];m.lathe([(.34,3.3),(.34,3.42)],10,'iron');m.lathe([(.28,3.95),(.05,4.25)],10,'iron');g=MB();g.lathe([(.2,3.45),(.22,3.9)],10,'x');return snowed(m,.10,.07),[LM(g,spd=spd,L=230,group=1)]
@@ -37,7 +37,7 @@ def build(o):
     [o.proto(f'rk{i}',rk[i][1]) for i in range(6)]
     for x_,y_,h_ in((-3.,1.,6.5),(2.2,-.5,5.),(4.5,1.8,7.4)): m.add(TR.bare(np.random.default_rng(int(h_*10)),h_,4),trans(x_,y_,1.6))
     [LH.gull(m,trans(rg.uniform(-9,9),rg.uniform(-5,4),3.4)@rotz(rg.uniform(0,360))@scale(1.6)) for _ in range(7)];o.proto('skerry',m)
-    for i,(R,h,sd) in enumerate((((130,50),52,1),((85,36),34,5),((60,40),22,9),((34,18),12,13),((20,12),7,17))): f,gh,site=isle(sd,R,h,(144,120,100,60,46)[i],(12,7,4,1,0)[i],(1.05,.9,.8,1.,1.)[i]);o.proto(f'isle{i}',f);IS.append((gh,site))
+    for i,(R,h,sd) in enumerate((((130,50),52,1),((85,36),34,5),((60,40),22,9),((34,18),12,13),((20,12),7,17))): f,gh,site=isle(sd,R,h,(138,114,96,58,44)[i],(12,7,4,1,0)[i],(1.05,.9,.8,1.,1.)[i]);o.proto(f'isle{i}',f);IS.append((gh,site))
     hs=[]
     for i,kw in enumerate((dict(wall='plank_red',floors=2,w=8),dict(wall='plank_white',floors=1,w=7,axis='x'),dict(wall='plank_ochre',floors=2,w=6.5,axis='y'),dict(wall='vplank_red',floors=1,w=9,d=11,axis='y'))): h=G.house(np.random.default_rng(820+i),snow_res=.2,ice_step=1.,lit=.95,**kw);o.proto(f'ih{i}',h['mesh'],lights_filter(h['lights'],.6))
     from props import lamp_post
@@ -56,8 +56,9 @@ def build(o):
             u,v=rng.uniform(-.8,.8)*R[0],rng.uniform(-.7,.7)*R[1];z=gh(u,v)
             if z>5: P=xf(np.array([u,v,z]),M);o.place(f'fir{rng.integers(2)}',trans(*P)@trans(0,0,-.6)@scale(rng.uniform(.6,1.2)))
         if k==4:
-            o.place('skerry',M@trans(0,0,-.2),seed=1)
-            for i in range(30): a_=i/30*2*np.pi+rng.normal(0,.12);r_=rng.uniform(.80,1.03);o.place(f'rk{rng.integers(6)}',M@trans(17.5*r_*np.cos(a_),9.5*r_*np.sin(a_),rng.uniform(-.2,.5))@rotz(rng.uniform(0,360))@rotx(rng.uniform(-15,15))@scale(rng.uniform(.8,2.1)))
+            zc=min(gh(x_,y_) for x_,y_ in((-3.,1.),(2.2,-.5),(4.5,1.8)));o.place('skerry',M@trans(0,0,zc-1.9),seed=1)
+            for i in range(34):   # 実際の水際に沿って大小の岩
+                a_=i/34*2*np.pi+rng.normal(0,.08);q=next((q for q in np.linspace(1.2,.3,46) if gh(q*R[0]*np.cos(a_),q*R[1]*np.sin(a_))>.25),.6)+rng.uniform(-.10,.05);o.place(f'rk{rng.integers(6)}',M@trans(q*R[0]*np.cos(a_),q*R[1]*np.sin(a_),rng.uniform(-.3,.6))@rotz(rng.uniform(0,360))@rotx(rng.uniform(-15,15))@scale(rng.uniform(1.0,2.9)))
         if lt: u=max(((gh(a_,b_),a_,b_) for a_ in np.linspace(-.7,.7,9)*R[0] for b_ in np.linspace(-.6,.2,5)*R[1]));P=xf(np.array([u[1],u[2],u[0]]),M);o.place('minor_light',trans(*P)@scale(1.25),seed=2)
     for n,x,y,yaw,s in(('sailing',-430,1010,62,1.),('steamer',-640,1200,72,1.),('schooner',-395,650,40,1.),('sailing',-1010,2050,-70,1.),('cutter',-330,560,120,1.),('steamer',-1300,2350,-85,1.),('bark',-560,1120,15,1.),('schooner',-820,1130,-50,1.),('tug',-300,690,150,1.),('cutter',-470,870,75,1.),('schooner',-1230,1500,110,1.),('cutter',-640,900,20,1.),('sailing',-1650,3000,100,1.)): o.place(n,trans(x,y,0)@rotz(yaw)@roty(rng.normal(0,2)),seed=int(rng.integers(1e6)))
     for i,(spd,x,y) in enumerate((('lantern_red',-262,560),('lantern_green',-214,590),('lantern_red',-318,640),('lantern_green',-268,665),('lantern_red',-385,740),('lantern_green',-342,770),('lantern_red',-470,960),('lantern_green',-425,930))): (o.proto(f'buoy{i%2}',*buoy(spd)) if i<2 else None);o.place(f'buoy{i%2}',trans(x,y,0)@roty(rng.uniform(-9,9))@rotx(rng.uniform(-9,9)),seed=1)

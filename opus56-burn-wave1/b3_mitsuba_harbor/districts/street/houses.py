@@ -116,7 +116,7 @@ def shopfront(c,M,w,h,st,kind,mat,L=1.,nmull=3,aw=None):
     if kind=='bakery': return
     z0,z1=room(c,M,w,h,dep,{'lamps':'street_wallblue','tailor':'street_wallblue','books':'street_wallgreen','toys':'street_wallpaper'}.get(kind,'wood_mid'),lo=.05,mg=.09);stock(c,M,w,h,dep,kind,z0,z1);c.g+=1
     n=max(1,int(round(w/1.1)));k=.55 if kind=='lamps' else 1.
-    for i in range(n): x=-w/2+w*(i+.5)/n;q=xq([(x-.20,.22,z1-.03),(x+.20,.22,z1-.03),(x+.20,.42,z1-.03),(x-.20,.42,z1-.03)][::-1],M);c.L.append(LQ(*q,spd='tungsten',L=250*L*k,group=c.g));m.box((x,.32,z1-.012),(.46,.26,.03),'brass',M=M)
+    for i in range(n): x=-w/2+w*(i+.5)/n;q=xq([(x-.20,.22,z1-.03),(x+.20,.22,z1-.03),(x+.20,.42,z1-.03),(x-.20,.42,z1-.03)][::-1],M);c.L.append(LQ(*q,spd='tungsten',L=(250 if kind=='lamps' else 120)*L*k,group=c.g));m.box((x,.32,z1-.012),(.46,.26,.03),'brass',M=M)
 def fascia(c,M,x0,x1,zt,mat,aw,name):
     """店の間口を通す幕板と蛇腹(zt=窓の上端)。日除けの店は屋号の板を蛇腹の上に立てる"""
     m=c.m;xm=(x0+x1)/2;W=x1-x0;m.box((xm,-.07,zt+.29),(W+.42,.16,.32),mat,M=M,bevel=.012);m.box((xm,-.13,zt+.475),(W+.60,.34,.07),mat,M=M,bevel=.012);m.box((xm,-.105,zt+.425),(W+.48,.22,.035),mat,M=M)
@@ -160,9 +160,9 @@ def bakery_room(c,M,ws,fh,L=1.):
     DC.seller(m,M@trans(1.34,1.08,z0)@rotz(52))
     m.box((3.3,yb-.22,1.15),(2.0,.40,2.1),'wood_dark',M=M);[m.box((3.3,yb-.40,z),(1.9,.30,.03),'wood_mid',M=M) for z in(.7,1.15,1.6)];[bread_(m,M@trans(2.5+.24*i,yb-.42,z+.015),1,.10,rng,.4) for i in range(7) for z in(1.15,1.6)]
     c.g+=1;g=c.g
-    for a,z,b,h in ws: c.L.append(LQ(*xq([(a-b/2+.05,.08,z+h/2+.10),(a+b/2-.05,.08,z+h/2+.10),(a+b/2-.05,.24,z+h/2+.10),(a-b/2+.05,.24,z+h/2+.10)][::-1],M),spd='tungsten',L=190*L,group=g))
+    for a,z,b,h in ws: c.L.append(LQ(*xq([(a-b/2+.05,.08,z+h/2+.10),(a+b/2-.05,.08,z+h/2+.10),(a+b/2-.05,.24,z+h/2+.10),(a-b/2+.05,.24,z+h/2+.10)][::-1],M),spd='tungsten',L=105*L,group=g))
     for x,y,z in((1.62,.92,2.02),(3.05,1.05,2.08)):
-        P_=M@trans(x,y,z);m.lathe([(.035,.12),(.060,.105),(.17,.0),(.165,-.004),(.055,.098)],20,'door_green',M=P_,caps=False);m.lathe([(.05,.095),(.158,-.002)],20,'cloth_cream',M=P_,caps=False);m.cyl(xf(np.array([0,0,.11]),P_),xf(np.array([0,0,z1-z]),P_),.005,'iron',n=5);c.L.append(LS(xf(np.zeros((1,3)),P_@trans(0,0,.012))[0],.050,spd='oil',L=620*L,group=g))
+        P_=M@trans(x,y,z);m.lathe([(.035,.12),(.060,.105),(.17,.0),(.165,-.004),(.055,.098)],20,'door_green',M=P_,caps=False);m.lathe([(.05,.095),(.158,-.002)],20,'cloth_cream',M=P_,caps=False);m.cyl(xf(np.array([0,0,.11]),P_),xf(np.array([0,0,z1-z]),P_),.005,'iron',n=5);c.L.append(LS(xf(np.zeros((1,3)),P_@trans(0,0,.012))[0],.050,spd='oil',L=380*L,group=g))
 def bread_(m,A,k,s,rng,lod=1.):
     DC.LOD=lod;DC.bread(m,A,k,s,rng)
 def shopwin(c,M,w,h,st):
@@ -323,9 +323,9 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
     if hip<.5:
         for e in(-1,1):
             busy=[q[0] for q in holes if q[1]==e]+[q[0] for q in feet if q[1]*e>0]
-            if sky and r2.random()<(.75 if e>0 or not dormers else .3):
-                for _ in range(8):
-                    x_=r2.uniform(-.36,.36);y_=e*r2.uniform(.40,.58)
+            for _k in range((2 if ln>7.2 else 1) if sky and r2.random()<(.95 if e>0 or not dormers else .3) else 0):
+                for _ in range(10):
+                    x_=r2.uniform(-.38,.38);y_=e*r2.uniform(.38,.58)
                     if all(abs(x_*ln-q)>1.15 for q in busy): feet.append(RF.skylight(cm,c,w,d,z,h,a,axis,x_,y_));busy.append(x_*ln);break
             for _ in range(2 if ln>7 else int(r2.integers(1,3))): t_=r2.uniform(-.42,.42)*ln;scars.append((e,t_,r2.uniform(.9,2.3),min(r2.uniform(.55,1.9),sp*.36)))
     info=dict(w=w,d=d,H=b+H,b=b,g0=.05-abs(s)*w/2,s=s,fl=fl,st=st,door=inf.get('door'),ridge=z+h,ops=ops)
@@ -337,6 +337,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
             xa,xb=-w/2+w*i/n,-w/2+w*(i+1)/n
             if any(xb>q-1.05 and xa<q+1.05 for q in ox): continue   # 張出し窓の下には通さない
             up=.30 if aw and xa<-w/2+kb*w/len(ops[0]) else 0;DC.garland2(m,(xa,-.17,zg+up),(xb,-.17,zg+up),.20,seed=i,L=c.L if garl=='lit' else None,dens=520 if near else 260);DC.bow(m,(xa,-.21,zg+up+.02),.085)
+            if i==n-1 or any(xb+w/n>q-1.05 and xb<q+1.05 for q in ox): DC.bow(m,(xb,-.21,zg+up+.02),.085)
     if stepped and axis=='y':   # 段状破風の表に浅い窓を付ける(破風の壁は厚み .17 手前)
         for zz,ww,hh in((b+H+h*.24,.80,min(1.15,h*.30)),(b+H+h*.62,.50,min(.75,h*.22))):
             if ww<w*(1-(zz-b-H)/h)-.5: flatwin(c,trans(0,-.175,zz),ww,hh,st,lit=lit,L=8*Lw)
@@ -348,8 +349,12 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
         for e in(-1,1): m.box((e*d*.17,-.03,hh*.17),(.11,.05,hh*.30),tm,M=B)
         A_=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;q=np.where(np.arange(10)%2==0,.30,.125);st5=MB(3);st5.extrude(np.stack([q*np.cos(A_),q*np.sin(A_)],-1),.07,'x',M=B@trans(0,-.03,hh*.80-.05)@rotx(90));c.g+=1;c.L.append(LM(st5,spd='gas',L=26,group=c.g));DC.garland2(m,xf(np.array([[-d*.46,-.10,.12]]),B)[0],xf(np.array([[0,-.10,.12]]),B)[0],.26,seed=3,L=c.L);DC.garland2(m,xf(np.array([[0,-.10,.12]]),B)[0],xf(np.array([[d*.46,-.10,.12]]),B)[0],.26,seed=4,L=c.L)
     if extra: extra(c,info)
+    vg=0.;cracks=[];gs_=[e for e in(-1,1) if not any(q[1]==e for q in holes)]
+    if hip<.5:
+        if gs_ and (int(w*10)+int(d*10)+int(pitch))%5<3: vg=float(np.clip(sp*.16,.85,1.3));RF.snowguard(cm,w,d,z,h,a,axis,over,vg,gs_);scars=[(e,t_,wd,min(vt,vg*.8)) for e,t_,wd,vt in scars]
+        for e in(-1,1): cracks.append((e,r2.uniform(-.25,.25)*ln,r2.uniform(.35,.7)*ln,sp/2*r2.uniform(.62,.80)+over))
     raw=m.build();EX=('fir','berry','sailcloth','canvas_red','canvas_green','street_kerb','snow_fine','wood_wet','cloth_red','iron','gold_paint','trim_dark','curtain')
-    cap=RF.cap2(raw,snow,res,int(rng.integers(9999)),(axis,w,d,z,h,a,over),EX,cover,scars,feet,holes=holes);full=MB();full.add(raw);full.add(cap)
+    cap=RF.cap2(raw,snow,res,int(rng.integers(9999)),(axis,w,d,z,h,a,over),EX,cover,scars,feet,holes=holes,guard=vg,sides=gs_,cracks=cracks);full=MB();full.add(raw);full.add(cap)
     if dm.n: q=dm.build();full.add(q);full.add(S.cap(q,depth=snow*.8,res=min(res,.075),seed=7,min_z=b+H,exclude=EX))
     if cm.n: full.add(cm)
     c.L=DC.bake(c.L,np.random.default_rng(int(w*100+d*31+pitch)))

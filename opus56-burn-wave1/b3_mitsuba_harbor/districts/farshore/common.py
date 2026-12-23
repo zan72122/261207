@@ -132,7 +132,7 @@ def firm(rng,h=9.,snow=.16):
     return m.build()
 def ss(a,b,x): t=np.clip((np.asarray(x,float)-a)/(b-a),0,1);return t*t*(3-2*t)
 
-def bands(P,Z,mask,seed,S=8.5,cells=((5.2,.30),(2.1,.11)),wave=.55,ledge=.17,r0=.74,r1=.90,crack=.9):
+def bands(P,Z,mask,seed,S=8.5,cells=((5.2,.30),(2.1,.11)),wave=.55,ledge=.32,r0=.68,r1=.86,crack=.9):
     """高さ場を、等高線に沿って続く大きな崖の帯(高さSの立ち面)と雪の棚へ置き換える。
     ボロノイの柱ごとに立ち面の位置をずらすので、崖面に縦の割れ目と控え壁の凹凸が出る"""
     from scipy.spatial import cKDTree
@@ -148,7 +148,15 @@ def trail(m,path,zf,w=.55,mat='farshore_rut',seed=0,berm=.13,lift=.05,fade=2.5,r
     """踏み跡の帯: 幅が揺らぐ踏み固めた中央と、両脇へ押しのけた雪の縁。zf(P)=雪面の高さ。端は雪面へ潜る"""
     p,s=resample(np.asarray(path,float),.65);t,n=tangents(p);N=nt.fbm(np.stack([s,np.full(len(s),seed*7.3)],-1),1/2.2,3,seed=seed+3);W=w*(1+.55*N);p=p+n*(.25*w*nt.fbm(np.stack([s,np.full(len(s),seed*3.1+50)],-1),1/5.,2,seed=seed+4))[:,None];e=np.clip(np.minimum(s,s[-1]-s)/fade,0,1);z=zf(p)
     prof=[(-1,-.62,-.12),(-1,-.30,berm),(-1,-.04,.03),(0,0,-.01),(1,.04,.03),(1,.30,berm*.85),(1,.62,-.12)]
-    if ruts: prof=[(-1,-.62,-.12),(-1,-.30,berm),(-1,0,.03),(-.62,0,-.03),(-.36,0,.05),(.36,0,.05),(.62,0,-.03),(1,0,.03),(1,.30,berm*.85),(1,.62,-.12)]
+    if ruts: prof=[(-1,-.62,-.12),(-1,-.30,berm),(-1,0,.04),(-.78,0,.03),(-.63,0,-.03),(-.48,0,.04),(.48,0,.04),(.63,0,-.03),(.78,0,.03),(1,0,.04),(1,.30,berm*.85),(1,.62,-.12)]
     V=np.stack([np.concatenate([p+n*(a*W+b)[:,None],(z+lift*e-.22*(1-e)+c*e*(1+.5*N))[:,None]],1) for a,b,c in prof],1)[:,::-1]
-    if ruts: m.grid(V[:,:4],'snow_fine');m.grid(V[:,2:5],mat);m.grid(V[:,4:6],'farshore_road');m.grid(V[:,5:8],mat);m.grid(V[:,6+1:],'snow_fine')
+    if ruts: [m.grid(V[:,i:j],q) for i,j,q in((0,3,'snow_fine'),(2,4,'farshore_road'),(3,6,mat),(5,7,'farshore_road'),(6,9,mat),(8,10,'farshore_road'),(9,12,'snow_fine'))]
     else: m.grid(V[:,:3],'snow_fine');m.grid(V[:,2:5],mat);m.grid(V[:,4:],'snow_fine')
+
+def cols(P,seed,cells=((4.4,.55),(1.9,.28))):
+    """岩柱: ボロノイの柱ごとの乱数(-1..1)と、柱の境の割れ目(0..1)"""
+    from scipy.spatial import cKDTree
+    rg=np.random.default_rng(seed);q=(P+np.stack([nt.fbm(P,1/6.,3,seed=seed+1),nt.fbm(P,1/6.,3,seed=seed+2)],-1)*.8).reshape(-1,2);lo,hi=q.min(0),q.max(0);cl=np.zeros(P.shape[:-1]);cr=np.zeros(P.shape[:-1])
+    for c,a in cells:
+        gx,gy=np.meshgrid(np.arange(lo[0]-c,hi[0]+c,c),np.arange(lo[1]-c,hi[1]+c,c*.86));X=np.stack([gx.ravel(),gy.ravel()],-1)+rg.uniform(-.45,.45,(gx.size,2))*c;d,i=cKDTree(X).query(q,k=2);cl+=(rg.uniform(-1,1,len(X))[i[:,0]]*a).reshape(cl.shape);cr=np.maximum(cr,np.exp(-((d[:,1]-d[:,0])/(.05*c+.14))**2).reshape(cl.shape))
+    return cl,cr

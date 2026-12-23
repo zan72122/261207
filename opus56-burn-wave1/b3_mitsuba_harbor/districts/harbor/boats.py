@@ -29,7 +29,7 @@ def boomsail(c,a,b,r,mat,seed=1):
     a=np.asarray(a,float);b=np.asarray(b,float);Y=MB(seed);r=r*.62;l=np.linalg.norm(b-a);Y.cyl(a,b,.07,'harbor_spar',r1=.05,n=7);t=np.linspace(.05,.94,max(10,int(l*6)));n=nt.fbm(np.stack([t*l*1.2+seed,t*0],-1),1.,3,seed=seed);gk=np.abs((t*l/.8)%1-.5)<.15;q=np.linspace(0,2*np.pi,9)[:-1]
     Y.sweep(a+(b-a)*t[:,None]+np.array([0,0,r*1.05]),[(np.cos(k),1.2*np.sin(k)) for k in q],mat,scl=np.where(gk,.78,1)*r*(1+.4*n)*(1-.35*t));c.m.add(S_cap(Y,.045,.05,seed))
 def sidelights(c,hl,u,dz=.7,r=.10,L=240.):
-    for s,sp in((1,'lantern_red'),(-1,'lantern_green')): p=hl.P(u,hl.zs(u),s)+np.array([0,-s*.10,dz]);lantern(c,p,r*.7,L*.1,sp);c.m.box(p+[0,-s*.03,r*2.2],(r*4.6,r*3.8,.02),'iron');c.m.box(p+[0,-s*r*1.7,0],(r*5,.02,r*4.2),'timber_tar');c.m.box(p+[-r*2.2,-s*r*.2,0],(.02,r*3.2,r*4.2),'iron');c.m.cyl(p-[0,0,r*1.6],hl.P(u,hl.zs(u),s)-[0,s*.10,.05],.025,'wood_dark',n=4)
+    for s,sp in((1,'lantern_red'),(-1,'lantern_green')): p=hl.P(u,hl.zs(u),s)+np.array([0,-s*.10,dz]);lantern(c,p,r*.6,L*.075,sp);c.m.box(p+[0,-s*.03,r*2.2],(r*4.6,r*3.8,.02),'iron');c.m.box(p+[0,-s*r*1.7,0],(r*5,.02,r*4.2),'timber_tar');c.m.box(p+[-r*2.2,-s*r*.2,0],(.02,r*3.2,r*4.2),'iron');c.m.cyl(p-[0,0,r*1.6],hl.P(u,hl.zs(u),s)-[0,s*.10,.05],.025,'wood_dark',n=4)
 def netpile(m,c0,rx,ry,h,seed,mat='harbor_net',floats=10):
     """網の山: 凹凸のある塚+畳み筋+浮き"""
     rng=np.random.default_rng(seed);nu,nv=26,9;a=np.linspace(0,2*np.pi,nu+1);v=np.linspace(0,1,nv+1);A,V=np.meshgrid(a,v,indexing='ij');n=nt.fbm(np.stack([np.cos(A)*2+seed,np.sin(A)*2+V*2],-1),1.3,3,seed=seed);R=np.cos(V*np.pi/2)**.7*(1+.22*n)*(1+.05*np.sin(V*40+A*3));Z=h*np.sin(V*np.pi/2)*(1+.25*n);P=np.stack([c0[0]+rx*R*np.cos(A),c0[1]+ry*R*np.sin(A),c0[2]+Z],-1);P[-1]=P[0];m.grid(P,mat,wrapu=True)
@@ -74,7 +74,7 @@ def fishing(seed,k,sail=False):
         else:
             c.m.cyl((2.6,0,2.4),(-4.2,1.3,3.0),.08,'harbor_spar',n=7);c.m.cyl((2.4,0,9.0),(-2.7,1.6,12.2),.07,'harbor_spar',n=7);setsail(c,[(2.55,.0,2.6),(-4.0,1.28,3.15),(-2.6,1.55,12.0),(2.35,.0,9.0)],seed=seed);c.m.cyl((-5.8,0,2.4),(-10.2,.9,2.8),.06,'harbor_spar',n=6);c.m.cyl((-5.9,0,7.4),(-9.2,1.,9.6),.05,'harbor_spar',n=6);setsail(c,[(-5.85,0,2.6),(-10.,.88,2.95),(-9.1,.98,9.5),(-5.95,0,7.4)],seed=seed+1,belly=.35);q0=np.array([12.4,0,3.5]);setsail(c,[q0,(3.6,1.4,3.2),(2.95,.12,11.4),(3.05,.1,11.6)],seed=seed+2,belly=.5)
         p=h.P(1.,h.zs(1.))*[1,0,1];c.m.cyl(p+[-1.6,0,.1],p+[4.2,0,1.1],.12,'harbor_spar',r1=.06,n=8);boomsail(c,p+[.2,0,.5],p+[3.4,0,1.05],.13,'harbor_sail_tan',seed+5);line(c,p+[4.1,0,1.1],P(12.6),.016,.1);line(c,p+[4.1,0,1.1],h.P(.99,.5)*[1,0,1],.018,0);tr=[p+[4.1,0,1.15],P(13.2),P2(10.1),h.P(0,h.zs(0))*[1,0,1]+[0,0,.4]]
-        for a_,b_ in zip(tr[:-1],tr[1:]): lit_string(c,a_,b_,.05*np.linalg.norm(b_-a_),step=.95)
+        for a_,b_ in zip(tr[:-1],tr[1:]): lit_string(c,a_,b_,.05*np.linalg.norm(b_-a_),step=1.2)
         lantern(c,P(6.4)+[.4,0,0],.12,320.,'gas',hang=.2);sidelights(c,h,.62,.8);coil(d,(-1.7,1.2,1.0));coil(d,(-1.9,-1.3,1.0));[barrel(d,(5.0+.62*i,.1+.3*i,1.25),.26,.7) for i in range(3)];lantern(c,(-7.7,0,2.3),.11,260.,'oil');c.m.cyl((-7.7,0,2.1),(-7.7,0,1.2),.035,'wood_dark',n=5)
     if k==4:
         h=Hull(L=8.2,B=2.7,T=.7,D=.95,sf=.8,sa=.25,um=.48,pb=2.3,ps=2.1,tw=.6,Rb=.5,Rs=.35,eb=1.2,es=1.4);h.shell(d,[(.75,'harbor_hull_white'),(1.,'harbor_hull_red')],zw=.2,nu=32,nl=4,nt=7);h.rail(d,'wood_mid',w=.12,h=.06,n=30);h.deck(d,'harbor_deck',lambda u:.42+0*np.asarray(u),.03,.95,n=20,inset=.09,inner='wood_light');cabin(c,.7,0,.42,1.7,1.5,1.75,'harbor_hull_ochre',win=(2,2),wh=.45,ww=.42,L=26.,door='x-');P=pole(c,1.7,.42,5.2,.07,hl=h,shr=1);lantern(c,P(3.7)+[.28,0,0],.10,300.,'gas',hang=.15);sidelights(c,h,.60,.75,.085);netpile(d,(-1.8,.1,.44),.7,.6,.45,seed);crate(d,(-3.0,-.3,.44),.48,20);crate(d,(-2.9,.45,.44),.42,-8);d.box((3.,0,.95),(1.2,1.3,.07),'wood_mid')
@@ -106,7 +106,7 @@ def packet(seed=43):
             for e in(-1.9,1.9): c.m.tube(spline([(x+e,s*1.9,4.2),(x+e,s*2.0,6.4),(x+e,s*2.4,7.1),(x+e,s*2.8,7.0)],10),.05,'harbor_hull_white',n=6);line(c,(x+e,s*2.8,7.),(x+e,s*2.75,6.1),.018,0,'harbor_line')
         for x in(-9.,-4.,1.,6.): lantern(c,(x,s*3.05,3.75),.10,220.,'tungsten',hang=.2)
     sidelights(c,h,.70,4.3,.13,320.);lantern(c,P(12.5)+[.4,0,0],.14,420.,'gas',hang=.3);tr=[h.P(1.,h.zs(1.))*[1,0,1]+[0,0,.3],P(15.3),P2(12.8),h.P(0,h.zs(0))*[1,0,1]+[0,0,.4]]
-    for a_,b_ in zip(tr[:-1],tr[1:]): lit_string(c,a_,b_,.05*np.linalg.norm(b_-a_),step=1.0)
+    for a_,b_ in zip(tr[:-1],tr[1:]): lit_string(c,a_,b_,.05*np.linalg.norm(b_-a_),step=1.2)
     e=h.P(0,h.zs(0))*[1,0,1];c.m.cyl(e+[.1,0,0],e+[-.5,0,2.6],.04,'harbor_spar',n=5);flag(c.m,e+[-.5,0,2.5],2.2,1.3,nordic('harbor_flag_b','harbor_flag_y'),wind=(-.8,-.5));[crate(d,(13.2+.8*(i%2),-.8+.85*(i//2),2.45),.65,i*7) for i in range(4)];return finish(c,h,seed=seed,res=.08)
 def barge(seed,kind):
     """艀。kind 0:石炭 1:木材・樅の木"""
@@ -140,7 +140,7 @@ def buoy(k):
     return finish(c,None,seed=k+1,depth=.09,res=.05,excl=('iron','brass'))
 def candle_float():
     """灯り流し: 氷の皿に蝋燭"""
-    c=ctx(70);t=np.linspace(0,2*np.pi,15)[:-1];c.m.lathe([(.01,-.06),(.24,-.05),(.30,.02),(.29,.09),(.24,.10),(.20,.04),(.01,.035)],14,'harbor_rim',caps=False);c.m.cyl((0,0,.03),(0,0,.17),.035,'cloth_cream',n=8);c.g+=1;c.L.append(O.Out.light_mesh(ball((0,0,.235),(.028,.028,.055),6,5),spd='candle',L=1500.,p=1.,group=c.g));return c
+    c=ctx(70);t=np.linspace(0,2*np.pi,15)[:-1];c.m.lathe([(.01,-.06),(.24,-.05),(.30,.02),(.29,.09),(.24,.10),(.20,.04),(.01,.035)],14,'harbor_rim',caps=False);g=MB(1);g.lathe([(.095,.05),(.108,.13),(.100,.27)],10,'x',caps=False);c.m.lathe([(.104,.27),(.112,.285),(.085,.30)],10,'wood_dark',caps=False);[c.m.cyl((.107*np.cos(a),.107*np.sin(a),.04),(.107*np.cos(a),.107*np.sin(a),.29),.006,'wood_dark',n=3) for a in np.arange(5)*1.2566];c.g+=1;c.L.append(O.Out.light_mesh(g,spd='candle',L=85.,p=1.,group=c.g));return c   # 紙の灯籠: 小さく強い炎でなく、面で弱く光らせて粒に見せる
 def pile(seed,h=2.4):
     c=ctx(seed);m=c.dk;m.cyl((0,0,-2.5),(0,0,.55),.17,'harbor_weed',n=9);m.cyl((0,0,.55),(0,0,h),.16,'wood_wet',r1=.15,n=9);m.lathe([(.165,h-.4),(.175,h-.38),(.175,h-.3),(.165,h-.28)],9,'iron',caps=False);m.lathe([(.16,.12),(.24,.16),(.25,.22),(.17,.30)],9,'harbor_rim',caps=False);return finish(c,None,depth=.16,res=.04,seed=seed)
 def dolphin(seed):

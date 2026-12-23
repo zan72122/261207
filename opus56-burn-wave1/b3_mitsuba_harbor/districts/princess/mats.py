@@ -31,6 +31,6 @@ for _n,_k in LV.items():
     for _i in range(_k): _c=_mix(_c0,_c1,_i/(_k-1));MATS[f'{_n}{_i:02d}']=dict(dict(a=_c,b=_c,ncol=0.,stain=0.,nh=0.,su=1.,sv=1.,jit=0.),**_o)
 # 締まった雪・風が削って出た古い雪(粒が粗く、吸収が増えてやや暗く青い。表面は固くなめらか)。t=1/8..1 の8段
 for _i in range(8):
-    _t=(_i+1)/8;MATS[f'princess_firn{_i}']=dict(a=(.745,.046,250),b=(.705,.050,253),snow=1-.88*_t,rough=.42,f0=.034,su=30,sv=30,ncol=.35,nh=.0013*(1-.5*_t),glint=1.-.4*_t,stain=.02)
+    _t=(_i+1)/8;MATS[f'princess_firn{_i}']=dict(a=(.640,.056,252),b=(.595,.060,255),snow=1-.88*_t,rough=.42,f0=.034,su=30,sv=30,ncol=.35,nh=.0013*(1-.5*_t),glint=1.-.4*_t,stain=.02)
 MATS['princess_cob']=dict(a=(.42,.024,268),b=(.29,.022,258),rough=.26,f0=.05,dust=.10,su=22,sv=22,ncol=.45,nh=.0016,stain=.22)   # 轍の底の丸石(street_cob に合わせた自前の材質)
 GLASS=dict(princess_pane=dict(ior='crown',absorb='clear',alpha=0.,dispersive=False,wobble=.02,wobble_scale=40.), princess_frost=dict(ior='crown',absorb='clear',alpha=.18))
