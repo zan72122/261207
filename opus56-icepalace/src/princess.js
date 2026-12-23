@@ -15,7 +15,7 @@ vec3 sssN(float nl,float cv){vec3 w=vec3(.46,.30,.23)*cv;vec3 x=clamp((vec3(nl)+
 /* 毛穴ときめ: 1.1mm と 0.6mm の升に、くぼみを1つずつ。返り値 xyz=高さの傾き w=くぼみの深さ */
 vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 vec4 pores(vec3 p,float s,float r){vec3 x=p*s,i=floor(x-.5);vec4 o=vec4(0.);for(int k=0;k<8;k++){vec3 c=i+vec3(float(k&1),float(k>>1&1),float(k>>2)),h=h33(c);vec3 d=x-(c+.2+.6*h);float q=dot(d,d)/(r*r*(.5+.9*h.x));if(q>=1.)continue;float g=1.-q;o.xyz+=d*g*(2.6*h.y+.5);o.w+=g*g*h.y;}return o;}
-float gWg=0.;float gBW=1.; /* 奥の大窓が縁取る光。髪に囲まれた顔と首には届かない */
+float gWg=0.,gSh=1.;float gBW=1.; /* 奥の大窓が縁取る光。髪に囲まれた顔と首には届かない */
 vec3 skinShade(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 alb,float ao,float rough,float cv,float spk,float oc){vec3 sl;{float m=winMask(p);sl=m>.001?uSunCol*m*shIce(p):vec3(0.);}float sh=shOpaque(p+gn*.004,11.);vec3 shc=pow(vec3(sh),vec3(.62,.92,1.0));
  float a2=mix(.30,1.,ao*oc);vec3 aoc=pow(vec3(max(a2,.02)),vec3(.76,.93,1.00)); // 遮蔽部は血色を帯びる
  vec3 E=vec3(irr(p,mix(n,gn,.8)).r*.5+irr(p,normalize(gn+v*.5)).r*.5,irr(p,n).g,irr(p,n).b);E=mix(E,lum(E)*vec3(1.175,.958,.925),.82)*mix(1.34,1.20,smoothstep(.35,.95,lum(E))); // 人物は寒色フィルを控えめに（肌の血色を保つ）
@@ -25,6 +25,7 @@ vec3 skinShade(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 alb,float ao,float rough,float 
  {/* 窓の目地の濃淡を照りに写さない: まわり9cmで平均した光を使う */vec3 t1=normalize(cross(uSun,vec3(0.,1.,0.))),t2=cross(t1,uSun);float m=0.;for(int i=0;i<5;i++){vec2 o=i==0?vec2(0.):vec2(i<3?1.:-1.,(i&1)==0?1.:-1.)*.09;m+=winMask(p+t1*o.x+t2*o.y)*.2;}c+=uSunCol*m*smoothstep(.06,.42,ao)*sh*(specB(n,v,uSun,rough,.028)*.62+specB(normalize(mix(n,gn,.4)),v,uSun,rough*.70,.028)*.18)*spk;}
  c+=gBW*backWin(p,n,v)*mix(alb,vec3(lum(alb)),.35)*.60*smoothstep(.62,1.,1.-nv)*a2*spk; // 奥の大窓が輪郭を縁取る
  c+=irr(p,v)*alb*vec3(1.08,.96,.90)*pow(1.-nv,4.)*.20*a2*mix(.15,1.,dn); // 産毛の柔らかい縁
+ {/* 正面上からの広い柔らかな照り: 額・鼻すじ・頬骨・唇に、うすい皮脂と潤いのつや。左右でわずかに強さを変える */vec3 sd=normalize(cross(vec3(0.,1.,0.),v)),L1=normalize(v+vec3(0.,.72,0.)+sd*.42),L2=normalize(v+vec3(0.,.30,0.)-sd*.75);float g=specB(n,v,L1,rough*.92,.028)*sat(dot(n,L1))+.35*specB(n,v,L2,rough*1.05,.028)*sat(dot(n,L2));c+=mix(irr(p,L1),vec3(lum(irr(p,L1)))*vec3(1.04,1.,.96),.6)*g*gSh*a2*so;}
  {/* 小鼻の脇など、肌のくぼみに青い氷の照り返しだけが残ると灰紫のあざに見える: 血色を下回らせない */float L=lum(c),q=c.r/max(c.b,1e-3);c=mix(c,L*vec3(1.30,.93,.80),smoothstep(1.62,1.30,q)*.85*smoothstep(2.6,1.2,L));}
  return c;}
 `;
@@ -75,7 +76,7 @@ export function buildPrincess(pk) {
  {/* まぶたの内側の縁: 赤くしすぎず、白目へ静かにつなぐ */float dE=length(vec3(abs(vO.x)-abs(uEL.x),vO.yz-uEL.yz))/uEL.w,k=smoothstep(1.17,1.05,dE)*(1.-lip);alb=mix(alb,${O(.80, .040, 40)}*.92,k*.85);/* 目尻の縁は、まつ毛の根元に続く濃い線。眼球とのすき間に見えないように */float lat=(abs(vO.x)-abs(uEL.x))/uEL.w;if(lat>.4&&dE<1.30){vec3 ro=normalize(vec3(vO.x-sign(vO.x)*abs(uEL.x),vO.yz-uEL.yz)),no=normalize(cross(dFdx(vO),dFdy(vO)));gWg=smoothstep(1.29,1.20,dE)*smoothstep(.45,.75,lat)*smoothstep(.62,.25,dot(no,ro))*(1.-lip);alb=mix(alb,mix(${O(.86, .022, 50)},${O(.70, .060, 34)},smoothstep(1.16,1.22,dE)),gWg*.94);/* 眼球に近い側は白目の続きに見せ、外側の縁だけをまつ毛の根元の濃い線にする */}}
  float rough=mix(mix(.52,.35,lip)-.05*vK.w,.20,nm);float oc=occl(vP,gn)*.0+1.;
  float pm=smoothstep(.0022,.0005,abs(vO.x-.0011+(n3(vO*46.).x-.5)*.0022))*smoothstep(.0,.03,vO.z)*smoothstep(.02,.4,vA.z)*smoothstep(1.62,1.595,vO.y)*.42;/* 分け目の地肌: 髪の影で茶色く沈まないように */
- oC=vec4(skinShade(vP,n,gn,v,mix(alb,${O(.80, .060, 56)},pm),mix(mix(vA.y*mix(1.,vA.y,.55),.9,pm),.80,gWg),rough,1.,mix(1.,1.35,lip)*(1.-.92*smoothstep(.02,.4,vA.z)),mix(oc,1.,pm)),1.);{float sk=smoothstep(.10,.55,vA.z)*.92;oC.rgb=mix(oC.rgb,min(lum(oC.rgb),.62)*.80*vec3(1.52,.87,.38),sk);/* 画面の色へ直すと明るい所の色味が抜けて灰色になるので、髪の根元の色まで濃くしておく */}{/* 遠い側の小鼻だけが橙の玉に見えないよう、まわりの陰の肌の色へそろえる */float na=exp(-sq((abs(fq.x)-.60)/.15)-sq((fq.y+1.68)/.24))*face*smoothstep(.95,1.3,fq.z)*smoothstep(-.05,.25,gn.z);float L=lum(oC.rgb);oC.rgb=mix(oC.rgb,min(L,.50+.35*max(L-.50,0.))*vec3(1.40,.91,.74),na*.85*smoothstep(1.62,2.05,oC.r/max(oC.g,1e-3)));}if(pm>0.)oC.rgb=mix(oC.rgb,min(lum(oC.rgb)*1.16,.60)*vec3(1.40,.91,.72),min(1.,pm*1.6));}` });
+ gSh=mix(1.,2.6,lip)*(1.-.9*smoothstep(.02,.4,vA.z));oC=vec4(skinShade(vP,n,gn,v,mix(alb,${O(.80, .060, 56)},pm),mix(mix(vA.y*mix(1.,vA.y,.55),.9,pm),.80,gWg),rough,1.,mix(1.,1.35,lip)*(1.-.92*smoothstep(.02,.4,vA.z)),mix(oc,1.,pm)),1.);{float sk=smoothstep(.10,.55,vA.z)*.92;oC.rgb=mix(oC.rgb,min(lum(oC.rgb),.62)*.80*vec3(1.52,.87,.38),sk);/* 画面の色へ直すと明るい所の色味が抜けて灰色になるので、髪の根元の色まで濃くしておく */}{/* 遠い側の小鼻だけが橙の玉に見えないよう、まわりの陰の肌の色へそろえる */float na=exp(-sq((abs(fq.x)-.60)/.15)-sq((fq.y+1.68)/.24))*face*smoothstep(.95,1.3,fq.z)*smoothstep(-.05,.25,gn.z);float L=lum(oC.rgb);oC.rgb=mix(oC.rgb,min(L,.50+.35*max(L-.50,0.))*vec3(1.40,.91,.74),na*.85*smoothstep(1.62,2.05,oC.r/max(oC.g,1e-3)));}if(pm>0.)oC.rgb=mix(oC.rgb,min(lum(oC.rgb)*1.16,.60)*vec3(1.40,.91,.72),min(1.,pm*1.6));}` });
   const DV = `${SK}${MORPH}${ELB}in vec3 aA;void main(){vec3 p=position,n=normal;elb(p,n);morph(p,aA.x,aA.x);skin(p,n);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);}`;
   P.skin = add(g, skinM, depthM(DV, mu));
   // まつげ・眉
