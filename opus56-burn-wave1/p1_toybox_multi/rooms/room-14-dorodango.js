@@ -15,53 +15,51 @@
   ].map(c => ({ dry: c.dry.map(hex), p: c.p.map(hex), ph: c.p, dh: c.dry }));
   const PATS = ['marble', 'stars', 'rings', 'stripes', 'planet'];
 
-  /* ---- 全部の玉で使い回す、表面の凸凹（最初の1回だけ作る） ---- */
-  let F = null;
+  /* ---- 全部の玉で使い回す、表面の凸凹（最初の1回だけ作る）。24画素四方の小片600枚に分け、入室の時は手前に見える分だけ、裏は続くコマで作る ---- */
+  const TL = 24, TN = K / TL, TC = 6 * TN * TN; let F = null;
   const texDir = (f, a, b, o) => { let x, y, z; if (f < 2) { x = f ? -1 : 1; y = b; z = a; } else if (f < 4) { y = f === 3 ? -1 : 1; x = a; z = b; } else { z = f === 5 ? -1 : 1; x = a; y = b; } const l = 1 / Math.sqrt(1 + a * a + b * b); o[0] = x * l; o[1] = y * l; o[2] = z * l; return l; };
   function fields(mulberry) {
     if (F) return F;
-    const r = mulberry(1414), tab = new Float32Array(4096); for (let i = 0; i < 4096; i++) tab[i] = r();
+    const G = 0x6D2B79F5, tab = new Float32Array(4096); { const q = mulberry(1414); for (let i = 0; i < 4096; i++) tab[i] = q(); }
+    const nth = n => { const a = 1414 + Math.imul(n, G) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, r = mulberry(1414 + Math.imul(4096 + 2 * NT, G) | 0); // n 番目の乱数をじかに出す（どの小片から作っても同じ表になる）
     // 16×16×16 の格子をくり返すなめらかな雑音
     const vn = (x, y, z) => { x += 64; y += 64; z += 64; const X = x | 0, Y = y | 0, Z = z | 0; let a = x - X, b = y - Y, c = z - Z; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c); const x0 = (X & 15) << 8, x1 = (X + 1 & 15) << 8, y0 = (Y & 15) << 4, y1 = (Y + 1 & 15) << 4, z0 = Z & 15, z1 = Z + 1 & 15, p = tab[x0 | y0 | z0], q = tab[x0 | y1 | z0], u = tab[x0 | y0 | z1], v = tab[x0 | y1 | z1], e = p + (tab[x1 | y0 | z0] - p) * a, f = q + (tab[x1 | y1 | z0] - q) * a, g = u + (tab[x1 | y0 | z1] - u) * a, h = v + (tab[x1 | y1 | z1] - v) * a, i = e + (f - e) * b, j = g + (h - g) * b; return i + (j - i) * c; };
     const lump = new Float32Array(NT), low = new Float32Array(NT), low2 = new Float32Array(NT), H = new Float32Array(NT), crack = new Float32Array(NT), grit = new Float32Array(NT), mark = new Uint8Array(NT), BH = new Int8Array(NT * 4), d = new Float64Array(3);
-    // 大きなうねりは粗い格子で作って、間をならす（速く終わらせるため）
-    const Q = KG + 1, [A0, A1, A2, A3, A4, A5] = [0, 1, 2, 3, 4, 5].map(() => new Float32Array(Q * Q)), mid = (A, j, a, b) => { const p = A[j] + (A[j + 1] - A[j]) * a, q = A[j + Q] + (A[j + Q + 1] - A[j + Q]) * a; return p + (q - p) * b; };
-    for (let f = 0, i = 0; f < 6; f++) {
-      for (let v = 0, j = 0; v < Q; v++) for (let u = 0; u < Q; u++, j++) { texDir(f, u / KG * 2 - 1, v / KG * 2 - 1, d); const x = d[0], y = d[1], z = d[2]; A0[j] = vn(x * 3.1, y * 3.1, z * 3.1); A1[j] = vn(x * 7.3 + 9, y * 7.3, z * 7.3); A2[j] = vn(x * 1.8 + 20, y * 1.8, z * 1.8) * .66 + vn(x * 3.9, y * 3.9 + 20, z * 3.9) * .34 - .5; A3[j] = vn(x * 2.6, y * 2.6, z * 2.6 + 31) * .7 + vn(x * 7.9, y * 7.9, z * 7.9 + 31) * .3 - .5; A4[j] = vn(x * 4.4 + 40, y * 4.4, z * 4.4) - .5; A5[j] = st(.42, .62, vn(x * 2.1, y * 2.1 + 50, z * 2.1)); }
-      for (let v = 0; v < K; v++) for (let u = 0; u < K; u++, i++) {
-        texDir(f, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); const x = d[0], y = d[1], z = d[2], gu = (u + .5) * KG / K, gv = (v + .5) * KG / K, iu = gu | 0, iv = gv | 0, a = gu - iu, b = gv - iv, j = iv * Q + iu;
-        const l1 = mid(A0, j, a, b), l2 = mid(A1, j, a, b), l3 = vn(x * 17 + 3, y * 17, z * 17), g1 = vn(x * 38, y * 38, z * 38 + 5); lump[i] = l1 * .5 + l2 * .32 + l3 * .18; low[i] = mid(A2, j, a, b); low2[i] = mid(A3, j, a, b);
-        crack[i] = (1 - st(.004, .032, Math.abs(mid(A4, j, a, b) + (l3 - .5) * .13))) * mid(A5, j, a, b); grit[i] = g1 * .6 + r() * .4; H[i] = l1 * .042 + l2 * .030 + l3 * .017 + g1 * .0095 + r() * .0022 - crack[i] * .016;
-      }
-    }
-    // 小石と、わらのかけら
-    const splat = (rad, fn) => { const f = Math.floor(r() * 6), m = rad * .75, a = (r() * 2 - 1) * (.99 - m), b = (r() * 2 - 1) * (.99 - m), c = [0, 0, 0], q = Math.ceil(rad * K * .95), cu = Math.floor((a + 1) / 2 * K), cv = Math.floor((b + 1) / 2 * K); texDir(f, a, b, c); for (let v = Math.max(0, cv - q); v <= Math.min(K - 1, cv + q); v++) for (let u = Math.max(0, cu - q); u <= Math.min(K - 1, cu + q); u++) { texDir(f, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); fn(f * K * K + v * K + u, d[0] - c[0], d[1] - c[1], d[2] - c[2]); } };
-    for (let k = 0; k < 110; k++) { const rad = .016 + r() * r() * .04, id = 1 + Math.floor(r() * 4); splat(rad, (i, x, y, z) => { const q = Math.sqrt(x * x + y * y + z * z) / rad; if (q < 1) { H[i] += Math.sqrt(1 - q * q) * rad * .34; if (q < .93) mark[i] = id; } }); }
-    for (let k = 0; k < 64; k++) { const len = .05 + r() * .08, t = r() * TAU, e = [Math.cos(t), Math.sin(t), r() - .5], n = Math.hypot(...e); splat(len, (i, x, y, z) => { const s = (x * e[0] + y * e[1] + z * e[2]) / n, w = Math.sqrt(Math.max(0, x * x + y * y + z * z - s * s)); if (Math.abs(s) < len * .9 && w < .0085) { mark[i] = 9; H[i] += .006; } }); }
-    // 高さ → 法線のずれ（接平面のベクトル）
-    for (let f = 0, i = 0; f < 6; f++) for (let v = 0; v < K; v++) for (let u = 0; u < K; u++, i++) {
-      const a = (u + .5) / K * 2 - 1, b = (v + .5) / K * 2 - 1, l = texDir(f, a, b, d), j = i - u - v * K, u0 = Math.max(0, u - 1), u1 = Math.min(K - 1, u + 1), v0 = Math.max(0, v - 1), v1 = Math.min(K - 1, v + 1);
-      const ga = (H[j + v * K + u1] - H[j + v * K + u0]) / ((u1 - u0) * 2 / K) / l, gb = (H[j + v1 * K + u] - H[j + v0 * K + u]) / ((v1 - v0) * 2 / K) / l;
-      const ua = f < 2 ? 2 : 0, ub = f < 2 ? 1 : f < 4 ? 2 : 1, da = d[ua], db = d[ub], na = 1 / Math.max(.3, 1 - da * da), nb = 1 / Math.max(.3, 1 - db * db);
-      const q = ga * na * da + gb * nb * db; let w0 = q * d[0], w1 = q * d[1], w2 = q * d[2]; if (f < 2) { w2 -= ga * na; w1 -= gb * nb; } else if (f < 4) { w0 -= ga * na; w2 -= gb * nb; } else { w0 -= ga * na; w1 -= gb * nb; }
-      const m = Math.sqrt(w0 * w0 + w1 * w1 + w2 * w2), c = (m > .95 ? .95 / m : 1) * 127; BH[i * 4] = w0 * c; BH[i * 4 + 1] = w1 * c; BH[i * 4 + 2] = w2 * c;
-    }
-    let mn = 9, mx = -9; for (let i = 0; i < NT; i++) { if (H[i] < mn) mn = H[i]; if (H[i] > mx) mx = H[i]; } for (let i = 0; i < NT; i++) { H[i] = (H[i] - mn) / (mx - mn); BH[i * 4 + 3] = H[i] * 127; }
+    // 小石と、わらのかけら: 置き場所だけ先に決め、その小片を作る時に高さの足し分を置く（mark は何番目のかけらか、kind は種類）
+    let add = new Float64Array(NT); const kind = new Uint8Array(175), bits = [[], [], [], [], [], []];
+    for (let k = 0; k < 174; k++) { const peb = k < 110, rad = peb ? .016 + r() * r() * .04 : .05 + r() * .08; let e = null, n = 1; if (peb) kind[k + 1] = 1 + Math.floor(r() * 4); else { const t = r() * TAU; kind[k + 1] = 9; e = [Math.cos(t), Math.sin(t), r() - .5]; n = Math.hypot(...e); } const f = Math.floor(r() * 6), m = rad * .75, a = (r() * 2 - 1) * (.99 - m), b = (r() * 2 - 1) * (.99 - m), q = Math.ceil(rad * K * .95), cu = Math.floor((a + 1) / 2 * K), cv = Math.floor((b + 1) / 2 * K); bits[f].push({ k: k + 1, rad, e, n, f, a, b, u0: Math.max(0, cu - q), u1: Math.min(K - 1, cu + q), v0: Math.max(0, cv - q), v1: Math.min(K - 1, cv + q), put: false }); }
+    const put = s => { s.put = true; const c = [0, 0, 0], { rad, e, n, f, k } = s, R2 = rad * rad * 1.01; texDir(f, s.a, s.b, c); const dot = (i, x, y, z, D) => { if (!e) { const q = Math.sqrt(D) / rad; if (q < 1) { add[i] += Math.sqrt(1 - q * q) * rad * .34; if (q < .93 && k > mark[i]) mark[i] = k; } } else { const s = (x * e[0] + y * e[1] + z * e[2]) / n, w = Math.sqrt(Math.max(0, D - s * s)); if (Math.abs(s) < rad * .9 && w < .0085) { if (k > mark[i]) mark[i] = k; add[i] += .006; } } }; for (let v = s.v0; v <= s.v1; v++) for (let u = s.u0; u <= s.u1; u++) { texDir(f, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); const x = d[0] - c[0], y = d[1] - c[1], z = d[2] - c[2], D = x * x + y * y + z * z; if (D < R2) dot((f * K + v) * K + u, x, y, z, D); } };
+    // 大きなうねりは粗い格子で作って間をならし、細かい雑音・ひび・小石を足して高さにする
+    const Q = KG + 1; let A = [0, 1, 2, 3, 4, 5, 6].map(() => new Float32Array(6 * Q * Q)), raw = new Float32Array(NT), got = new Uint8Array(NT), left = TC; const done = new Uint8Array(TC);
+    const coarse = (f, v, j0, j1) => { const [A0, A1, A2, A3, A4, A5, A6] = A, o = (f * Q + v) * Q; for (let j = o + j0; j <= o + j1; j++) { if (A6[j]) continue; A6[j] = 1; texDir(f, (j - o) / KG * 2 - 1, v / KG * 2 - 1, d); const x = d[0], y = d[1], z = d[2]; A0[j] = vn(x * 3.1, y * 3.1, z * 3.1); A1[j] = vn(x * 7.3 + 9, y * 7.3, z * 7.3); A2[j] = vn(x * 1.8 + 20, y * 1.8, z * 1.8) * .66 + vn(x * 3.9, y * 3.9 + 20, z * 3.9) * .34 - .5; A3[j] = vn(x * 2.6, y * 2.6, z * 2.6 + 31) * .7 + vn(x * 7.9, y * 7.9, z * 7.9 + 31) * .3 - .5; A4[j] = vn(x * 4.4 + 40, y * 4.4, z * 4.4) - .5; A5[j] = st(.42, .62, vn(x * 2.1, y * 2.1 + 50, z * 2.1)); } };
+    const mid = (B, j, a, b) => { const p = B[j] + (B[j + 1] - B[j]) * a, q = B[j + Q] + (B[j + Q + 1] - B[j + Q]) * a; return p + (q - p) * b; };
+    const fine = (f, v, u0, u1) => { const [A0, A1, A2, A3, A4, A5] = A, gv = (v + .5) * KG / K, iv = gv | 0, b = gv - iv; for (let u = u0, i = (f * K + v) * K + u0; u <= u1; u++, i++) {
+      if (got[i]) continue; got[i] = 1; texDir(f, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); const x = d[0], y = d[1], z = d[2], gu = (u + .5) * KG / K, iu = gu | 0, a = gu - iu, j = (f * Q + iv) * Q + iu;
+      const l1 = mid(A0, j, a, b), l2 = mid(A1, j, a, b), l3 = vn(x * 17 + 3, y * 17, z * 17), g1 = vn(x * 38, y * 38, z * 38 + 5); lump[i] = l1 * .5 + l2 * .32 + l3 * .18; low[i] = mid(A2, j, a, b); low2[i] = mid(A3, j, a, b);
+      crack[i] = (1 - st(.004, .032, Math.abs(mid(A4, j, a, b) + (l3 - .5) * .13))) * mid(A5, j, a, b); grit[i] = g1 * .6 + nth(4097 + i * 2) * .4; raw[i] = l1 * .042 + l2 * .030 + l3 * .017 + g1 * .0095 + nth(4098 + i * 2) * .0022 - crack[i] * .016; raw[i] += add[i];
+    } };
+    // 高さ → 法線のずれ（接平面のベクトル）と、0〜1 にそろえた高さ、磨きあとのふちのゆらぎ
+    const slope = (f, v, s0, s1) => { const j = f * K * K, b = (v + .5) / K * 2 - 1, v0 = v ? v - 1 : 0, v1 = v < K - 1 ? v + 1 : v, dv = (v1 - v0) * 2 / K, ua = f < 2 ? 2 : 0, ub = f < 2 ? 1 : f < 4 ? 2 : 1; for (let u = s0, i = j + v * K + s0; u <= s1; u++, i++) {
+      const l = texDir(f, (u + .5) / K * 2 - 1, b, d), u0 = u ? u - 1 : 0, u1 = u < K - 1 ? u + 1 : u, d0 = d[0], d1 = d[1], d2 = d[2], ga = (raw[j + v * K + u1] - raw[j + v * K + u0]) / ((u1 - u0) * 2 / K) / l, gb = (raw[j + v1 * K + u] - raw[j + v0 * K + u]) / dv / l;
+      const da = d[ua], db = d[ub], na = 1 / Math.max(.3, 1 - da * da), nb = 1 / Math.max(.3, 1 - db * db), q = ga * na * da + gb * nb * db; let w0 = q * d0, w1 = q * d1, w2 = q * d2; if (f < 2) { w2 -= ga * na; w1 -= gb * nb; } else if (f < 4) { w0 -= ga * na; w2 -= gb * nb; } else { w0 -= ga * na; w1 -= gb * nb; }
+      const m = Math.sqrt(w0 * w0 + w1 * w1 + w2 * w2), c = (m > .95 ? .95 / m : 1) * 127, h = (raw[i] - .006395133212208748) / .08117887191474438; H[i] = h; BH[i * 4] = w0 * c; BH[i * 4 + 1] = w1 * c; BH[i * 4 + 2] = w2 * c; BH[i * 4 + 3] = H[i] * 127; if (!(u & 1 || v & 1)) NQ[(f * KG + (v >> 1)) * KG + (u >> 1)] = low2[i] * .11 + (H[i] - .5) * .05;
+    } };
+    const NQ = new Float32Array(NG), tile = t => { if (done[t]) return; done[t] = 1; const f = t / TN / TN | 0, u = t % TN * TL, v = (t / TN | 0) % TN * TL, u0 = u ? u - 1 : 0, v0 = v ? v - 1 : 0, u1 = Math.min(K - 1, u + TL), v1 = Math.min(K - 1, v + TL); for (const s of bits[f]) if (!s.put && s.u0 <= u1 && s.u1 >= u0 && s.v0 <= v1 && s.v1 >= v0) put(s); for (let j = Math.max(0, (v >> 1) - 1); j <= Math.min(KG, (v + TL >> 1) + 1); j++) coarse(f, j, Math.max(0, (u >> 1) - 1), Math.min(KG, (u + TL >> 1) + 1)); for (let y = v0; y <= v1; y++) fine(f, y, u0, u1); for (let y = v; y < v + TL; y++) slope(f, y, u, u + TL - 1); if (!--left) A = raw = got = add = null; };
     // つやの表のほう（粗い格子）: 向きと面積
     const GX = new Float32Array(NG), GY = new Float32Array(NG), GZ = new Float32Array(NG), GW = new Float32Array(NG); let sum = 0;
-    for (let f = 0, i = 0; f < 6; f++) for (let v = 0; v < KG; v++) for (let u = 0; u < KG; u++, i++) { const l = texDir(f, (u + .5) / KG * 2 - 1, (v + .5) / KG * 2 - 1, d); GX[i] = d[0]; GY[i] = d[1]; GZ[i] = d[2]; sum += GW[i] = l * l * l; } for (let i = 0; i < NG; i++) GW[i] /= sum;
-    // 磨きあとのふちを、まん丸でなくゆらがせるための値と、玉の表面を48か所に分けた区分け（どこがまだざらざらかを見る）
-    const bd = [], bk = new Uint8Array(NG), bw = new Float32Array(48), NQ = new Float32Array(NG); for (let i = 0; i < 48; i++) { const y = 1 - (i + .5) / 24, a = i * 2.39996, q = Math.sqrt(1 - y * y); bd.push([Math.cos(a) * q, y, Math.sin(a) * q]); }
-    for (let f = 0; f < 6; f++) for (let v = 0; v < KG; v += 2) for (let u = 0; u < KG; u += 2) { const i = (f * KG + v) * KG + u; let b = 0, bv = -2; for (let k = 0; k < 48; k++) { const c = bd[k], q = GX[i] * c[0] + GY[i] * c[1] + GZ[i] * c[2]; if (q > bv) { bv = q; b = k; } } for (const j of [i, i + 1, i + KG, i + KG + 1]) { bk[j] = b; bw[b] += GW[j]; } }
-    for (let i = 0; i < NG; i++) { const j = ((i / KG / KG | 0) * K + (i / KG | 0) % KG * 2) * K + i % KG * 2; NQ[i] = low2[j] * .11 + (H[j] - .5) * .05; }
+    const dirs = (f, v) => { for (let u = 0, i = (f * KG + v) * KG; u < KG; u++, i++) { const l = texDir(f, (u + .5) / KG * 2 - 1, (v + .5) / KG * 2 - 1, d); GX[i] = d[0]; GY[i] = d[1]; GZ[i] = d[2]; sum += GW[i] = l * l * l; } }; for (let f = 0; f < 6; f++) for (let v = 0; v < KG; v++) dirs(f, v); for (let i = 0; i < NG; i++) GW[i] /= sum;
+    // 玉の表面を48か所に分けた区分け（どこがまだざらざらかを見る）
+    const bd = [], bk = new Uint8Array(NG), bw = new Float32Array(48); for (let i = 0; i < 48; i++) { const y = 1 - (i + .5) / 24, a = i * 2.39996, q = Math.sqrt(1 - y * y); bd.push([Math.cos(a) * q, y, Math.sin(a) * q]); }
+    const bx = Float64Array.from(bd.flat()), part = i => { const x = GX[i], y = GY[i], z = GZ[i]; let b = 0, bv = -2; for (let k = 0; k < 48; k++) { const q = x * bx[k * 3] + y * bx[k * 3 + 1] + z * bx[k * 3 + 2]; if (q > bv) { bv = q; b = k; } } bk[i] = bk[i + 1] = bk[i + KG] = bk[i + KG + 1] = b; bw[b] += GW[i]; bw[b] += GW[i + 1]; bw[b] += GW[i + KG]; bw[b] += GW[i + KG + 1]; };
+    for (let f = 0; f < 6; f++) for (let v = 0; v < KG; v += 2) for (let u = 0; u < KG; u += 2) part((f * KG + v) * KG + u);
     // 画面の画素ごとの向き
-    const disc = (n, rad) => { const id = [], x = [], y = [], z = [], cov = [], rho = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = (i + .5 - n / 2) / rad, b = (j + .5 - n / 2) / rad, q = Math.sqrt(a * a + b * b), c = Math.min(1, (1 - q) * rad + .5); if (c <= 0) continue; const k = q > .9995 ? .9995 / q : 1; id.push(j * n + i); x.push(a * k); y.push(b * k); z.push(Math.sqrt(Math.max(0, 1 - (a * a + b * b) * k * k))); cov.push(c); rho.push(q); } return { n: id.length, id: Int32Array.from(id), x: Float32Array.from(x), y: Float32Array.from(y), z: Float32Array.from(z), cov: Float32Array.from(cov), rho: Float32Array.from(rho) }; };
+    const disc = (n, rad) => { const w = n * n, id = new Int32Array(w), [x, y, z, cov, rho] = [0, 1, 2, 3, 4].map(() => new Float32Array(w)); let m = 0; const line = j => { const b = (j + .5 - n / 2) / rad; for (let i = 0; i < n; i++) { const a = (i + .5 - n / 2) / rad, q = Math.sqrt(a * a + b * b), c = Math.min(1, (1 - q) * rad + .5); if (c <= 0) continue; const k = q > .9995 ? .9995 / q : 1; id[m] = j * n + i; x[m] = a * k; y[m] = b * k; z[m] = Math.sqrt(Math.max(0, 1 - (a * a + b * b) * k * k)); cov[m] = c; rho[m++] = q; } }; for (let j = 0; j < n; j++) line(j); return { n: m, id: id.slice(0, m), x: x.slice(0, m), y: y.slice(0, m), z: z.slice(0, m), cov: cov.slice(0, m), rho: rho.slice(0, m) }; };
     const big = disc(N, N / 2 - 1.5), small = disc(M, (N / 2 - 1.5) / N * M);
     // ぼやけた映りこみ（空・緑・床）と、下からの照り返し
     big.er = new Float32Array(big.n); big.eg = new Float32Array(big.n); big.eb = new Float32Array(big.n); big.ao = new Float32Array(big.n);
-    for (let i = 0; i < big.n; i++) { const y = big.y[i] - big.x[i] * big.x[i] * .28 + .16, s = st(.12, -.55, y), w = st(.12, .62, y), c = [0, 1, 2].map(k => { const v = [150, 178, 96][k]; return (v + ([226, 246, 255][k] - v) * s) * (1 - w) + [150, 104, 78][k] * w; }), e = .55 + .45 * Math.pow(1 - big.z[i], 1.6) + .8 * Math.max(0, 1 - Math.hypot(big.x[i] + .4, big.y[i] + .5) / .5) ** 2; big.er[i] = c[0] * e; big.eg[i] = c[1] * e; big.eb[i] = c[2] * e; big.ao[i] = 1 - .34 * st(.35, 1, big.y[i]) * (.6 + .4 * big.x[i]) - .10 * st(.8, 1, big.rho[i]); }
+    const ch = (lo, hi, fl, s, w) => (lo + (hi - lo) * s) * (1 - w) + fl * w, soft = i => { const X = big.x[i], Y = big.y[i], y = Y - X * X * .28 + .16, s = st(.12, -.55, y), w = st(.12, .62, y), e = .55 + .45 * Math.pow(1 - big.z[i], 1.6) + (X < .1 && Y < 0 ? .8 * Math.max(0, 1 - Math.hypot(X + .4, Y + .5) / .5) ** 2 : 0); big.er[i] = ch(150, 226, 150, s, w) * e; big.eg[i] = ch(178, 246, 104, s, w) * e; big.eb[i] = ch(96, 255, 78, s, w) * e; big.ao[i] = 1 - .34 * st(.35, 1, Y) * (.6 + .4 * X) - .10 * st(.8, 1, big.rho[i]); }; for (let i = 0; i < big.n; i++) soft(i);
     small.fr = new Float32Array(small.n); for (let i = 0; i < small.n; i++) small.fr[i] = Math.pow(1 - small.z[i], 1.7);
-    return F = { lump, low, low2, crack, grit, mark, H, BH, GX, GY, GZ, GW, NQ, bd, bk, bw, big, small };
+    new Uint32Array(BH.buffer).fill(64 << 24); return F = { tile, kind, lump, low, low2, crack, grit, mark, H, BH, GX, GY, GZ, GW, NQ, bd, bk, bw, big, small };
   }
   // 磨き具合（64段）ごとの見え方
   const LUT = (() => {
@@ -232,16 +230,16 @@
         }
         const z = .93 + .14 * lu; o[0] = clamp(o[0] * z, 0, 255); o[1] = clamp(o[1] * z, 0, 255); o[2] = clamp(o[2] * z, 0, 255);
       }
-      const spotCol = (C, s) => C === CLAY[3] && s.c === 3 ? [255, 246, 176] : C.p[s.c], spotW = (s, x, y, D) => { const th = Math.abs(((Math.atan2(y, x) + s.rot + 12.566) % 1.2566) - .6283), rr = s.r * (s.dot ? 1 : .2939 / (Math.sin(th) * .5955 + Math.cos(th) * .2939)); return 1 - st(rr - .012, rr + .008, D); };
+      const spotCol = (C, s) => C === CLAY[3] && s.c === 3 ? [255, 246, 176] : C.p[s.c], spotW = (s, x, y, D) => { if (D > s.r + .008) return 0; const th = Math.abs(((Math.atan2(y, x) + s.rot + 12.566) % 1.2566) - .6283), rr = s.r * (s.dot ? 1 : .2939 / (Math.sin(th) * .5955 + Math.cos(th) * .2939)); return 1 - st(rr - .012, rr + .008, D); };
       // 泥と模様の色を1面ずつ作る（6回に分けて、動きを止めない）
-      function paintFace(face) {
-        const { lump, low, low2, crack, grit, mark, H } = f, C = B.clay, D0 = C.dry[0], D1 = C.dry[1], d = new Float64Array(3), gold = C === CLAY[3], peb = [[232, 218, 196], [150, 132, 128], [206, 168, 128], [120, 96, 92]];
-        for (let v = 0, i = face * K * K; v < K; v++) for (let u = 0; u < K; u++, i++) {
+      function paintFace(face, u0 = 0, v0 = 0, w = K) {
+        const { lump, low, low2, crack, grit, mark, kind, H } = f, C = B.clay, D0 = C.dry[0], D1 = C.dry[1], d = new Float64Array(3), gold = C === CLAY[3], peb = [[232, 218, 196], [150, 132, 128], [206, 168, 128], [120, 96, 92]];
+        for (let v = v0; v < v0 + w; v++) for (let u = u0, i = (face * K + v) * K + u0; u < u0 + w; u++, i++) {
           texDir(face, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); const j = i * 8, t = st(.30, .68, lump[i]); mx(D1, D0, t); // かわいた泥
-          const s = .80 + .34 * H[i] + (grit[i] - .5) * .34 - crack[i] * .42; o[0] *= s; o[1] *= s; o[2] *= s; const m = mark[i]; if (m) { if (m === 9) add([238, 208, 132], .85); else add(peb[m - 1], .72); } if (gold && grit[i] > .72) add([255, 226, 120], .8);
+          const s = .80 + .34 * H[i] + (grit[i] - .5) * .34 - crack[i] * .42; o[0] *= s; o[1] *= s; o[2] *= s; const m = kind[mark[i]]; if (m) { if (m === 9) add([238, 208, 132], .85); else add(peb[m - 1], .72); } if (gold && grit[i] > .72) add([255, 226, 120], .8);
           TX[j] = clamp(o[0], 0, 255); TX[j + 1] = clamp(o[1], 0, 255); TX[j + 2] = clamp(o[2], 0, 255); tint(C, B.pat, d, low[i], low2[i], lump[i]); TX[j + 4] = o[0]; TX[j + 5] = o[1]; TX[j + 6] = o[2];
         }
-        for (const s of B.spots) if (s.f === face) { const q = Math.ceil(s.r * K * .95), cu = Math.floor((s.a + 1) / 2 * K), cv = Math.floor((s.b + 1) / 2 * K), col = spotCol(C, s), c = s.at; for (let v = Math.max(0, cv - q); v <= Math.min(K - 1, cv + q); v++) for (let u = Math.max(0, cu - q); u <= Math.min(K - 1, cu + q); u++) { texDir(face, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); const w = spotW(s, (u - cu) / K * 2, (v - cv) / K * 2, Math.hypot(d[0] - c[0], d[1] - c[1], d[2] - c[2])); if (w > 0) { const i = (face * K * K + v * K + u) * 8 + 4; for (let k = 0; k < 3; k++) TX[i + k] += (col[k] - TX[i + k]) * w; } } }
+        for (const s of B.spots) if (s.f === face) { const q = Math.ceil(s.r * K * .95), cu = Math.floor((s.a + 1) / 2 * K), cv = Math.floor((s.b + 1) / 2 * K), col = spotCol(C, s), c = s.at; for (let v = Math.max(v0, cv - q); v <= Math.min(v0 + w - 1, cv + q); v++) for (let u = Math.max(u0, cu - q); u <= Math.min(u0 + w - 1, cu + q); u++) { texDir(face, (u + .5) / K * 2 - 1, (v + .5) / K * 2 - 1, d); const w = spotW(s, (u - cu) / K * 2, (v - cv) / K * 2, Math.hypot(d[0] - c[0], d[1] - c[1], d[2] - c[2])); if (w > 0) { const i = (face * K * K + v * K + u) * 8 + 4; for (let k = 0; k < 3; k++) TX[i + k] += (col[k] - TX[i + k]) * w; } } }
       }
       // 何番目の玉かで、土・模様・星の散り方が決まる（出て入りなおしても同じ玉になる）
       const clayOf = j => clays[j % 5], patOf = j => pats[(j + Math.floor(j / 5)) % 5], spotsOf = j => { const r = api.mulberry(mem.s + j * 131), a = []; if (patOf(j) === 'stars') for (let i = 0; i < 190; i++) { const dot = i > 44, q = dot ? .010 + r() * .014 : .075 + r() * .085, z = { f: Math.floor(r() * 6), a: r() * 1.72 - .86, b: r() * 1.72 - .86, r: q, rot: r() * 6, c: dot ? 2 : r() < .62 ? 3 : 2, dot, at: [0, 0, 0] }; texDir(z.f, z.a, z.b, z.at); a.push(z); } return a; };
@@ -328,9 +326,13 @@
       const L = { full: 0, az: 0, on: false, fx: null, fy: 0, cast: [{ kind: 'buddy', az: .82, el: -.86, k: .0112, v: 0, on: false, o: { t: 0 } }, { kind: 'bunny', az: -1.1, el: -.52, k: .0062, v: 0, on: false, o: { t: 0 } }], cast2: [] };
       const leaves = [[96, 990, .4, '#d98b3f'], [300, 962, 2.2, '#c9b04a'], [560, 936, 1.1, '#cf6d3a'], [662, 1000, 2.9, '#dba648'], [1100, 868, .2, '#c98a44'], [1330, 1000, 1.7, '#cf6d3a']].map(a => ({ x: a[0], y: a[1], r: a[2], c: a[3], h: 0, vh: 0, vx: 0 }));
       const flies = [{ x: 260, y: 380, c: '#ffd95e', s: .4, k: 0 }, { x: 1120, y: 330, c: '#ff9fc0', s: 2.6, k: 0 }], rings = [];
-      { const cx = (c, w) => { const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, w / 2, w / 2); return q; }; // 前に光らせた玉を、飾り台と庭へもどす
+      { if (n) for (let t = 0; t < TC; t++) f.tile(t); const cx = (c, w) => { const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, w / 2, w / 2); return q; }; // 前に光らせた玉を、飾り台と庭へもどす
         for (let j = Math.max(0, n - 8); j < n; j++) { const s = cells[j % 8]; mini(j, cx(s.c, 112), 55); s.on = true; s.ph = clayOf(j).ph[1]; } for (let j = Math.max(0, n - 14); j < n - 8; j++) { const y = yard[j % 6]; mini(j, cx(y.c, 72), 35); y.on = true; y.t = 1; } for (const c of L.cast) c.v = 0; }
-      newBall(n); for (let i = 0; i < 6; i++) paintFace(i); spin(.5, .8, .2, 1); measure();
+      newBall(n); spin(.5, .8, .2, 1); measure();
+      // 入室の時は、まん中の小片だけ仕上げる。残りは土の平らな色で始め、部屋がひらく動きのあいだ（指はまだ届かない）に、手前から外へ仕上げる
+      { const C = B.clay, c = k => C.dry[0][k] * .8 + C.dry[1][k] * .2; for (let k = 0; k < 3; k++) { TX[k] = c(k) * .95; TX[k + 4] = C.p[1][k]; } for (let k = 8; k < TX.length; k *= 2) TX.copyWithin(k, 0, k); }
+      const deep = t => { const m = B.m, d = [0, 0, 0]; texDir(t / TN / TN | 0, (t % TN + .5) / TN * 2 - 1, ((t / TN | 0) % TN + .5) / TN * 2 - 1, d); return m[6] * d[0] + m[7] * d[1] + m[8] * d[2]; }, tiles = Array.from({ length: TC }, (_, t) => [deep(t), t]).sort((a, b) => b[0] - a[0]); let nextT = 0;
+      const prep = k => { if (nextT < TC) B.ver++; for (; k > 0 && nextT < TC; k--) { const t = tiles[nextT++][1]; f.tile(t); paintFace(t / TN / TN | 0, t % TN * TL, (t / TN | 0) % TN * TL, TL); } }; prep(16);
       const rough = () => { const c = f.bd[B.aim], m = B.m, x = m[0] * c[0] + m[1] * c[1] + m[2] * c[2], y = m[3] * c[0] + m[4] * c[1] + m[5] * c[2], z = m[6] * c[0] + m[7] * c[1] + m[8] * c[2], h = Math.hypot(x, y); return B.mean > .99 ? [0, 0, 0] : h < .02 ? [1, 0, z > 0 ? 0 : 3] : [x / h, y / h, Math.acos(clamp(z, -1, 1))]; }; // いちばんざらざらの残る所の向きと、手前からの角度
       const help = () => clamp((B.work / 26 * .78 - B.mean) * 5, 0, 1) * st(5, 11, B.work); // こすっているのに進みが遅い子ほど、ひとなでがよく効く（0〜1）
       const onBall = (x, y, k = 1.1) => Math.hypot(x - B.x, y - B.y) < B.r * k;
@@ -373,7 +375,7 @@
       peek(-1, true); over.clear(); measure();
       return {
         update(dt) {
-          t += dt; pt += dt; if (!held) untouched += dt; motes.update(dt); over.update(dt); lift.step(dt); sq.step(dt); swayK.step(dt); bell.step(dt); buddyJoy = Math.max(0, buddyJoy - dt); buddyHop = Math.max(0, buddyHop - dt * 2.2); stars4 = Math.max(0, stars4 - dt * 1.25);
+          prep(20); t += dt; pt += dt; if (!held) untouched += dt; motes.update(dt); over.update(dt); lift.step(dt); sq.step(dt); swayK.step(dt); bell.step(dt); buddyJoy = Math.max(0, buddyJoy - dt); buddyHop = Math.max(0, buddyHop - dt * 2.2); stars4 = Math.max(0, stars4 - dt * 1.25);
           if (build < 7) { if (build < 6) paintFace(build); else world(unit(envLand), api, LAND[B.pat]); build++; } // 次の玉の支度は、玉が見えていない間に1コマ1つずつ
           lit = lerp(lit, ph === 'party' ? 1 : 0, 1 - Math.exp(-dt * (ph === 'party' ? 5 : 4))); if (ph === 'party') lm = B.m; if (dotsOld && lit < .02) { paintDots(); dotsOld = false; } if (mark && (ph === 'play' || ph === 'enter')) marking(dt / .5);
           if (ph === 'play' && B.began && untouched < 4.5) B.work += dt;
@@ -445,7 +447,7 @@
           for (const q of puffs) { const r = q.r * (.6 + easeOut(q.t) * .9); shadow(g, q.x, q.y, r, r * .8, .42 * (1 - q.t) * Math.min(1, q.t * 8), q.c); } over.draw(g);
         },
         down(p) {
-          say(p.x, p.y); untouched = 0; F0.sp = 0; F0.dx = F0.dy = 0; const D = (x, y, r) => Math.hypot(p.x - x, p.y - y) < r;
+          prep(TC); say(p.x, p.y); untouched = 0; F0.sp = 0; F0.dx = F0.dy = 0; const D = (x, y, r) => Math.hypot(p.x - x, p.y - y) < r;
           if (ph !== 'build' && onBall(p.x, p.y, 1.24)) { held = true; if (ph === 'play') B.began = true; F0.x = p.x; F0.y = p.y; const v = normal(p.x, p.y); [F0.nx, F0.ny, F0.nz] = v; F0.g = shineAt(...v); F0.path = 0; sq.kick(2.6); if (ph === 'party') { sfx.note('bell', 3 + Math.floor(rand() * 5), { vol: .1 }); over.add({ x: p.x, y: p.y, r: 90, kind: 'ring', color: '#fff6c8', life: .5 }); } else { rub(...v, .13, .36); if (F0.g < .55) { crumbs(p.x, p.y, 3, 0, 0); sfx.fx('crumble', { vol: .6 }); } else { sfx.note('wood', 3 + Math.floor(F0.g * 6), { vol: .12 }); over.add({ x: p.x, y: p.y, r: 16, kind: 'spark', color: '#fff3c0', life: .45, spin: 3 }); } } return; }
           held = false;
           const i = cells.findIndex(c => c.on && D(c.x, c.y, 54)); if (i >= 0) { cells[i].b.kick(6); cells[i].glint = 1; sfx.note('bell', i, { vol: .14 }); for (const d of [-1, 1]) if (cells[i + d] && cells[i + d].on) wet.push({ t: .14, k: 'ring', i: i + d }); return; }

@@ -254,7 +254,7 @@
       const memo = api.memo, num = (v, d, a, b) => Number.isFinite(v) ? clamp(Math.round(v), a, b) : d;
       let t = 0, down = null, notch = 0, towers = num(memo.towers, 0, 0, 9999), placed = num(memo.placed, 0, 0, 99999), landed = 0, rainbowA = 0;
       const cam = { lift: 0, lv: 0, x: W / 2, z: 1, cy: H / 2, craneLift: 0, clv: 0, zu: 0 };
-      const cr = { ph: 'hang', x: HOME, v: 0, L: L0, Lv: 0, th: .12, om: 0, pa: 0, pv: 0, goal: HOME, amp: 0, plan: null, wild: 0, lt: 0, carry: false, rest: HOME, step: 0, eager: false, off: 0, offY: 0, squeeze: spring(0, 260, 12), hum: 0 };
+      const cr = { ph: 'hang', x: HOME, v: 0, L: L0, Lv: 0, th: .12, om: 0, pa: 0, pv: 0, goal: HOME, amp: 0, plan: null, wild: 0, lt: 0, carry: false, rest: HOME, step: 0, eager: false, wish: null, soft: false, off: 0, offY: 0, squeeze: spring(0, 260, 12), hum: 0 };
       const el = { u: 0, on: null };            // 昇降台（次の積み木を運んでくる）
       let cols = [], fly = [], town = [], fire = [], air0 = [], lan = [], recs = [], fin = null, mood = 0, moodA = 0, bag = [], lastRoom = -1, queue = [], wind = 0;
       const later = (s, f) => queue.push({ s, f });
@@ -407,7 +407,7 @@ const bunAt = (c, i, q) => { // 塔の足もとから見た、風船の場所
       };
 
       /* ---- クレーン ---- */
-      const drop = p => { cr.plan = p; cr.goal = p.x; cr.ph = 'lower'; cr.carry = Math.abs(cr.x - p.x) > 70; cr.Lv = cr.carry ? 0 : 30; cr.lt = 0; cr.wild = clamp((cr.amp - .5) / .4, 0, 1); sfx.fx(cr.carry ? 'whoosh' : 'drop', { vol: .6 }); };
+      const drop = p => { cr.soft = false; cr.plan = p; cr.goal = p.x; cr.ph = 'lower'; cr.carry = Math.abs(cr.x - p.x) > 70; cr.Lv = cr.carry ? 0 : 30; cr.lt = 0; cr.wild = clamp((cr.amp - .5) / .4, 0, 1); sfx.fx(cr.carry ? 'whoosh' : 'drop', { vol: .6 }); };
       const release = () => { const [lx] = loadAt(); drop(aim(clamp(cr.goal * .8 + lx * .2, 160, 1090))); };
       // 荷をつつくと、クレーンが塔のほうへ一歩ずつ運ぶ。3回目で、ひとりでに下ろす
       const nudge = () => { const g = target(), d = g - cr.rest; cr.step++; sfx.note('wood', 3 + cr.step * 2, { vol: .14 }); if (cr.step > 2 || Math.abs(d) < 90) { cr.amp = Math.min(cr.amp, .3); drop(plan(g)); return; } cr.rest += d / (4 - cr.step); cr.goal = cr.rest; poro.joy = Math.max(poro.joy, .7); };
@@ -415,8 +415,8 @@ const bunAt = (c, i, q) => { // 塔の足もとから見た、風船の場所
       const stepCrane = dt => {
         const gust = Math.sin(t * .43) * .5 + .75; wind = Math.sin(t * 3.7) * gust; let goal = cr.goal, damp = .55, Lg = L0;
         if (cr.ph === 'drag' && down) { const [wx, wy] = toWorld(down.x, down.y); cr.off *= Math.exp(-2.4 * dt); cr.offY *= Math.exp(-2 * dt); goal = cr.goal = clamp(wx + cr.off, 172, 1086); const p = aim(goal); cr.plan = p; const ty = TY - cam.craneLift; Lg = clamp(wy + cr.offY - ty, 176, Math.max(180, p.y - 34 - BH / 2 - ty)); damp = .5; }
-        else if (cr.ph === 'hang') goal = cr.goal = cr.rest; else if (cr.ph === 'lower') { goal = cr.goal; damp = cr.carry ? 2.2 : lerp(3, 9 - cr.wild * 5.6, smooth(cr.lt / .3)); } else if (cr.ph === 'back' || cr.ph === 'rest') { goal = HOME; Lg = L0 - 46; damp = 5; }
-        const fast = cr.ph === 'back' ? (down && down.want ? 150 : 74) : 84, lim = cr.ph === 'hang' ? 2600 : cr.ph === 'lower' && cr.carry ? 4600 : 7000, a = clamp((goal - cr.x) * fast - cr.v * 2 * Math.sqrt(fast) * .92, -lim, lim); cr.v += a * dt; cr.x += cr.v * dt;
+        else if (cr.ph === 'hang') goal = cr.goal = cr.rest; else if (cr.ph === 'lower') { goal = cr.goal; damp = cr.carry ? (cr.soft ? 6 : 2.2) : lerp(3, 9 - cr.wild * 5.6, smooth(cr.lt / .3)); } else if (cr.ph === 'back' || cr.ph === 'rest') { goal = HOME; Lg = L0 - 46; damp = 5; }
+        const fast = cr.ph === 'back' ? (down && down.want ? 150 : 74) : 84, lim = cr.ph === 'hang' ? 2600 : cr.ph === 'lower' && cr.carry ? (cr.soft ? 2900 : 4600) : 7000, a = clamp((goal - cr.x) * fast - cr.v * 2 * Math.sqrt(fast) * .92, -lim, lim); cr.v += a * dt; cr.x += cr.v * dt;
         if (cr.ph === 'lower' && cr.carry) { // 塔より高い所を通って、真上まで運ぶ
           let hi = PAD; for (const c of open()) hi = Math.min(hi, topY(c)); const ty = TY - cam.craneLift, safe = Math.max(176, hi - 34 - BH / 2 - ty); cr.Lv += ((Math.min(cr.L, hi < PAD ? safe : cr.L) - cr.L) * 14 - cr.Lv) * Math.min(1, dt * 14); if (Math.abs(cr.x - cr.goal) < 46) { cr.carry = false; cr.lt = 0; cr.Lv = 30; sfx.fx('drop', { vol: .6 }); } }
         else if (cr.ph === 'lower') { cr.lt += dt; const ty = TY - cam.craneLift, gap = cr.plan.y - (ty + Math.cos(cr.th) * (cr.L - HK) + Math.cos(cr.pa) * HK + (load.roof ? 86 : BH / 2)); const want = gap < 70 ? 250 : 760; cr.Lv += (Math.min(want, 40 + cr.lt * cr.lt * 1900) - cr.Lv) * Math.min(1, dt * 12); if (gap <= 2) { land(); cr.ph = fin ? 'rest' : 'back'; cr.Lv = -260; cr.om *= .4; el.u = 0; el.on = null; } }
@@ -428,7 +428,7 @@ const bunAt = (c, i, q) => { // 塔の足もとから見た、風船の場所
         const nq = Math.floor(cr.x / 58); if (nq !== notch) { notch = nq; if (Math.abs(cr.v) > 60 && cr.ph === 'drag') sfx.note('wood', 5 + ((nq % 5) + 5) % 5, { vol: clamp(Math.abs(cr.v) / 5000, .03, .11) }); }
         const hv = cr.ph === 'lower' ? .035 : cr.ph === 'back' ? .012 : 0; cr.hum = lerp(cr.hum, hv, dt * 9); humH.set({ f: 150 + clamp(400 - cr.L * .3, 0, 300), vol: cr.hum });
         // 昇降台が次の積み木を持って上がってくる → フックがつかむ
-        if (cr.ph === 'back') { if (!el.on) { el.on = mk(); } el.u = Math.min(1, el.u + dt / ((down && down.want) || cr.eager ? .36 : .66)); if (el.u >= 1 && Math.abs(cr.x - HOME) < 22 && Math.abs(cr.th) < .3 && cr.L < L0 + 20) { load = el.on; el.on = null; cr.ph = 'hang'; cr.goal = cr.rest = HOME; cr.step = 0; cr.eager = false; cr.amp = 0; cr.om *= .25; cr.th *= .5; cr.pa = cr.th; cr.pv = 0; load.sq.kick(1.5); cr.Lv = -60; sfx.fx('snap', { vol: .6 }); sfx.note('wood', 7, { vol: .12 }); if (down && down.want) grab(down.x, down.y); } }
+        if (cr.ph === 'back') { if (!el.on) { el.on = mk(); } el.u = Math.min(1, el.u + dt / ((down && down.want) || cr.eager ? .36 : .66)); if (el.u >= 1 && Math.abs(cr.x - HOME) < 22 && Math.abs(cr.th) < .3 && cr.L < L0 + 20) { load = el.on; el.on = null; cr.ph = 'hang'; cr.goal = cr.rest = HOME; cr.step = 0; cr.eager = false; cr.amp = 0; cr.om *= .25; cr.th *= .5; cr.pa = cr.th; cr.pv = 0; load.sq.kick(1.5); cr.Lv = -60; sfx.fx('snap', { vol: .6 }); sfx.note('wood', 7, { vol: .12 }); if (down && down.want) grab(down.x, down.y); else if (cr.wish !== null) call(cr.wish); cr.wish = null; } }
         else el.u = Math.max(0, el.u - dt / .7);
         if (load) { load.sq.step(dt); }
       };
@@ -548,17 +548,20 @@ const SLC = [['#c23f5c', '#ff6f86', '#ffb3bf', '#ffd9de'], ['#c9861a', '#ffc83d'
 
       /* ---- さわった所の小さな反応 ---- */
 const poke = (x, y) => { // 世界座標
-        for (const c of cols) for (let i = c.list.length - 1; i >= 0; i--) { const b = c.list[i], y0 = PAD - i * BH; if (Math.abs(x - b.x) < 146 && y < y0 + 6 && y > y0 - (b.roof ? 150 : BH)) { b.joy = 1.5; b.sq.kick(2.4); c.sw.kick(clamp((b.x - x) / 128, -1, 1) * .3); sfx.note('marimba', [0, 2, 3, 5, 7, 8][i % 6], { vol: .18 }); sfx.fx('pop', { vol: .5, deg: i }); if (!b.roof) rise(b.k, b.x, y0 - BH + 30); else burst(b.x, y0 - 90, 8, ['#ffd35c', '#ffffff'], 'star', 200); return true; } }
+        for (const c of cols) for (let i = c.list.length - 1; i >= 0; i--) { const b = c.list[i], y0 = PAD - i * BH; if (Math.abs(x - b.x) < 146 && y < y0 + 6 && y > y0 - (b.roof ? 150 : BH)) { if (!c.done && down) down.at = topOf(c).x; b.joy = 1.5; b.sq.kick(2.4); c.sw.kick(clamp((b.x - x) / 128, -1, 1) * .3); sfx.note('marimba', [0, 2, 3, 5, 7, 8][i % 6], { vol: .18 }); sfx.fx('pop', { vol: .5, deg: i }); if (!b.roof) rise(b.k, b.x, y0 - BH + 30); else burst(b.x, y0 - 90, 8, ['#ffd35c', '#ffffff'], 'star', 200); return true; } }
         for (const f of crowd) if (Math.abs(x - f.x) < 62 && y < f.y + 24 && y > f.y - 140) { f.joy = 1.6; f.hv = 330; sfx.fx('giggle', { vol: .8, deg: f.i * 2 }); burst(f.x, f.y - 120, 6, ['#ff9db6', '#ffd35c'], 'heart', 130, { r: 9 }); return true; }
         const cy = TY - cam.craneLift; if (Math.abs(x - MAST) < 84 && y > cy - 30 && y < cy + 170) { poro.joy = 1.8; poro.hop.kick(9); sfx.note('flute', 5, { vol: .12, dur: .22 }); sfx.note('flute', 7, { vol: .12, dur: .3, delay: .16 }); burst(MAST, cy + 30, 7, ['#ffd35c', '#ffffff', '#ff9db6'], 'star', 190, { r: 8 }); return true; }
         if (Math.abs(x - 1310) < 110 && y > 880) { digger.k += 1.4; sfx.fx('crumble', { vol: .7 }); for (let i = 0; i < 10; i++) motes.add({ x: 1230 + api.range(-20, 20), y: 970, vx: api.range(-150, 90), vy: api.range(-330, -140), g: 800, r: api.range(4, 9), color: api.pick(['#f6d79c', '#dcaa66']), life: .8 }); return true; }
         return false;
       };
+      // 置き場所の台や、作りかけの塔をつつくと、荷がそこへ動いて下りる（次の荷を待つ間なら、来てすぐ下りる）
+      const call = x => { cr.amp = Math.min(cr.amp, .3); drop(aim(clamp(x, 160, 1090))); cr.soft = true; };
       const touch = (sx, sy) => {
         const [x, y] = toWorld(sx, sy); motes.add({ x, y, r: 62 / cam.z, kind: 'ring', color: '#ffffff', life: .45 }); if (poke(x, y)) return;
         for (const e of town) { const [ex, ey] = midScreen(e.x, e.y); if (Math.abs(sx - ex) < 62 && sy < ey + 20 && sy > ey - e.h * e.s - 10) { e.b.kick(6); [0, 2, 4].forEach((q, i) => sfx.note('musicbox', q + 3, { vol: .1, delay: i * .07 })); burst(x, y, 7, ['#ffd35c', '#ffffff', '#ff9db6'], 'star', 150, { r: 7 }); return; } }
         for (const c of cloudL) { const m = midCam(c.f), x0 = ((c.x + t * c.v + 700) % 2500 + 2500) % 2500 - 560, cx = (x0 - m.x) * m.z + W / 2, cy = (c.y - m.y) * m.z + H / 2; if (Math.abs(sx - cx) < 130 * c.s && Math.abs(sy - cy) < 70 * c.s) { c.b.kick(7); c.nap = 2; sfx.fx(c.who ? 'giggle' : 'drop', { vol: .7, deg: c.who ? 0 : -3 }); for (let i = 0; i < 8; i++) motes.add({ x: x + api.range(-50, 50), y: y + 20, vy: api.range(20, 90), g: 420, r: api.range(5, 8), kind: 'drop', color: '#8fd6ff', life: .8 }); return; } }
-        if (y > 838) { const d = Math.pow((x - 620) / 740, 2) + Math.pow((y - 912) / 88, 2) < 1; if (d) { dust(x, y, 16, 9); sfx.fx('rub', { vol: .8 }); } else { sfx.fx('pop', { vol: .6, deg: 5 }); } burst(x, y, d ? 5 : 9, d ? ['#f6d79c', '#dcaa66'] : ['#ff9db6', '#ffd35c', '#ffffff', '#8fd066'], d ? 'dot' : 'petal', 190, { r: 8, g: 520 }); return; }
+        const pad = y > 800 && x > 34 && x < 984; if (y > 838 || pad) { const d = pad || Math.pow((x - 620) / 740, 2) + Math.pow((y - 912) / 88, 2) < 1; if (d) { if (down) down.at = x; dust(x, y, 16, 9); sfx.fx('rub', { vol: .8 }); } else { sfx.fx('pop', { vol: .6, deg: 5 }); } burst(x, y, d ? 5 : 9, d ? ['#f6d79c', '#dcaa66'] : ['#ff9db6', '#ffd35c', '#ffffff', '#8fd066'], d ? 'dot' : 'petal', 190, { r: 8, g: 520 }); return; }
+        const up = open().find(c => Math.abs(x - topOf(c).x) < 150 && y < topY(c)); if (up && down) down.at = topOf(up).x; // 塔のすぐ上の空も、塔のうち
         // 空や丘: 風がふいて、つり荷がゆれる
         const d = Math.sign(cr.x - x) || 1; cr.om += d * .9; laundry.kick(d * 2); sfx.fx('whoosh', { vol: .55 }); for (let i = 0; i < 9; i++) motes.add({ x: x + api.range(-30, 30), y: y + api.range(-26, 26), vx: d * api.range(140, 380), vy: api.range(-60, 20), drag: 1.3, r: api.range(7, 12), kind: i % 3 ? 'leaf' : 'petal', color: api.pick(['#8fd066', '#6cbb5a', '#ff9db6', '#ffd35c']), life: api.range(.7, 1.3), spin: api.range(-5, 5), sway: 50, rot: i });
       };
@@ -604,7 +607,7 @@ const poke = (x, y) => { // 世界座標
         move(p) {
           if (!down) return; down.x = p.x; down.y = p.y; const far2 = down.far = Math.max(down.far, Math.hypot(p.x - p.sx, p.y - p.sy)); if (fin && far2 > 60 && fin.t > fin.T1 + 2.4) fin.end = Math.min(fin.end, fin.t + .4); if (cr.ph === 'drag' || fin) return; if (far2 > 34) { if (cr.ph === 'hang' && load) grab(p.x, p.y); else if (cr.ph === 'back') down.want = true; }
         },
-        up(p) { if (!down) return; const tap = Math.max(down.far, Math.hypot(p.x - p.sx, p.y - p.sy)) < 26; down = null; if (!fin && !tap && (cr.ph === 'back' || cr.ph === 'lower')) cr.eager = true; if (cr.ph !== 'drag') return; if (tap) { cr.ph = 'hang'; cr.goal = cr.rest; const [lx] = loadAt(); cr.om += (Math.sign(lx - p.x) || -1) * 1.6; sfx.fx('whoosh', { vol: .6 }); if (!p.cancelled) nudge(); return; } release(); },
+        up(p) { if (!down) return; const tap = Math.max(down.far, Math.hypot(p.x - p.sx, p.y - p.sy)) < 26, at = down.at; down = null; if (!fin && tap && !p.cancelled) { if (at !== undefined && load && cr.ph === 'hang') { call(at); return; } if (at !== undefined && cr.ph === 'back') cr.wish = at; } if (!fin && !tap && (cr.ph === 'back' || cr.ph === 'lower')) cr.eager = true; if (cr.ph !== 'drag') return; if (tap) { cr.ph = 'hang'; cr.goal = cr.rest; const [lx] = loadAt(); cr.om += (Math.sign(lx - p.x) || -1) * 1.6; sfx.fx('whoosh', { vol: .6 }); if (!p.cancelled) nudge(); return; } release(); },
         hint() { if (fin && !fin.out && fin.t > fin.T1 + 1.2 && fin.end - fin.t > .6) { const [x, y] = toScreen(fin.x, PAD - fin.rise - BH * 1.5); return { path: [[x, y]], ms: 120 }; } if (cr.ph !== 'hang' || !load || fin || Math.abs(cr.x - cr.rest) > 60) return null; const [lx, ly] = loadAt(), a = toScreen(lx, ly), b = toScreen(target(), ly); return { path: [[a[0], a[1]], [lerp(a[0], b[0], .5), a[1] - 8], [b[0], b[1]]], ms: 920 }; },
         state() { return { ph: fin ? 'fin' : cr.ph, x: Math.round(cr.x), L: Math.round(cr.L), th: +cr.th.toFixed(3), load: load ? (load.roof ? 'roof' : load.k) : -1, cols: cols.map(c => c.list.map(b => [b.roof ? 9 : b.k, Math.round(b.x)])), town: town.length, towers, lift: Math.round(cam.lift), t: +t.toFixed(2) }; },
       };

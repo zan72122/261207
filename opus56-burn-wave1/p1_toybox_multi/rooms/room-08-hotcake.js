@@ -346,7 +346,7 @@
         lastKind = to + n;
       }
       function fling(to, n, s, dir) {
-        const [x0, y0] = air ? [air.x, air.y] : [PX + pan.x + slide.v, PY + pan.y + 14 - cake.T * .45], e = to === 'pan' ? [PX, PY + 14 - cake.T * .45] : to === 'plate' ? (() => { const q = topPos(); return [PLX + clamp((dir || 0) * 40, -26, 26), q.y - TT * .45]; })() : [118, 968 - 158];
+        const [x0, y0] = air ? [air.x, air.y] : [PX + pan.x + slide.v, PY + pan.y + 14 - cake.T * .45], e = to === 'pan' ? [PX, PY + 14 - cake.T * .45] : to === 'plate' ? (() => { const q = topPos(); return [PLX + clamp((dir || 0) * 24, -26, 26), q.y - TT * .45]; })() : [118, 968 - 158];
         const rise = to === 'pan' ? lerp(150, 475, Math.pow(s, .8)) : to === 'plate' ? lerp(280, 470, s) : 330, ya = Math.max(188, Math.min(y0, e[1]) - rise), v = Math.sqrt(2 * G * Math.max(30, y0 - ya)), T = v / G + Math.sqrt(2 * Math.max(10, e[1] - ya) / G);
         cake.mode = 'air'; air = { to, n, s, t: 0, T, x0, y0, x1: e[0], y1: e[1], v, x: x0, y: y0, a: PAN_A, psi: 0, R0: air ? air.R : cakeR(), R: cakeR(), R1: to === 'pan' ? PR * 1.03 : to === 'plate' ? TR : 104, a1: to === 'plate' ? PLATE_A : PAN_A, trail: 0, a0: air ? PAN_A : PAN_A };
         cake.show = 1;
@@ -557,13 +557,14 @@
       function up(p) {
         if (!held) return; held = false; grip.kick(-3); if (p.cancelled) { peak = 0; return; } const H = hold, h = -pan.y, dx = fx - gx; if (H.n) return;
         if (H.hi > 26 || h > 22) ask(Math.max(peak, 345 + Math.min(150, H.hi * .6)), dirX);                     // 上げて離した
-        else if (Math.abs(dx) > 60 || H.far > 70 || H.lo > 24) { if (H.lo > 24) pan.vy -= 260; ask(430 + Math.min(120, Math.abs(dx) * .3), clamp(dx / 150, -1, 1)); }   // 横や下へ引いて離した（お皿のほうなら、お皿へ）
+        else if (Math.abs(dx) > 60 || H.far > 70 || H.lo > 24) { if (H.lo > 24) pan.vy -= 260; ask(430 + Math.min(120, Math.abs(dx) * .3), clamp(dx / 150, -1, .5)); }   // 横や下へ引いて離した（お皿のほうなら、お皿へ）
         else { // つつく: ぽこっ → もう一度で ぺたん
           peak = 0; armed = false; flare = 1; pan.vy -= 190; const [x, y] = panC(); puff(x, y - 10, 44, .6, 0, -80, .8); for (let i = 0; i < 5; i++) motes.add({ x: x + api.range(-150, 150), y: y + api.range(-20, 40), vx: api.range(-70, 70), vy: api.range(-300, -140), g: 1000, r: api.range(3, 5), color: '#ffe9ae', life: .6 });
           if (cake && cake.mode === 'pan') { const c = cake.c, d = 1 - cake.up; c[d] = Math.min(.62, Math.max(c[d], c[d] + .1)); if (++pokes >= 2 || cued) ask(365, 0); else if (hz <= 0) { hv = 300; hz = .5; sfx.note('marimba', 1 + pokes, { vol: .12 }); } }
         }
       }
-      function hint() { if (cam > .02 || show.t > -1 || held || !cake || cake.mode !== 'pan' || cake.grow < 1 || hz > 4 || cake.c[1 - cake.up] < (cake.flips ? .16 : .26)) return null; const x = PX + pan.x + GRIP.x + 8, y = PY + pan.y + GRIP.y + 4; return { path: [[x, y], [x - 4, y + 10], [x - 115, y - 226]], ms: 370 }; }
+      // お手本: 生なら上へはねる、焼けた面が上ならお皿へ運ぶ
+      function hint() { if (cam > .02 || show.t > -1 || held || !cake || cake.mode !== 'pan' || cake.grow < 1 || hz > 4 || cake.c[1 - cake.up] < (cake.flips ? .16 : .26)) return null; if (cake.flips) return { path: [[590, 712], [800, 736], [1000, 772]], ms: 480 }; const x = PX + pan.x + GRIP.x + 8, y = PY + pan.y + GRIP.y + 4; return { path: [[x, y], [x - 4, y + 10], [x - 115, y - 226]], ms: 370 }; }
       function state() { return { mode: cake ? cake.mode : 'none', shape: cake ? cake.shape : '', cook: cake ? cake.c.map(v => +v.toFixed(2)) : [], flips: cake ? cake.flips : 0, grow: cake ? +cake.grow.toFixed(2) : 0, tower: tw.cakes.length, shows: show.n, kind: show.kind, show: +show.t.toFixed(2), cam: +cam.toFixed(2), sky: +sky.toFixed(2), eating: eat.on, last: lastKind, flings, made, panY: Math.round(pan.y), held, guests: guests.map(g => g.kind).join(' '), t: +t.toFixed(1) }; }
       /* ---------- 描く ---------- */
       const DAY = [{ w: [255, 255, 255], r: [255, 255, 255], g: 0, s: 0, l: 0 }, { w: [255, 218, 158], r: [255, 240, 214], g: .7, s: 0, l: 0 }, { w: [240, 150, 150], r: [255, 218, 204], g: 1, s: .25, l: .5 }, { w: [66, 78, 150], r: [204, 194, 232], g: 0, s: 1, l: 1 }];

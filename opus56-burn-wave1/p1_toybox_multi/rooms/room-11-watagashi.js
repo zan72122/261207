@@ -205,7 +205,7 @@ const RS = 480, rays = api.layer(RS, RS, g => { g.translate(240, 240); for (let 
           const dx = st.x - x, dy = st.y - y, D = hyp(dx, dy), R = st.Rm + 130; if (D < R && st.mode !== 'bloom') { const f = (1 - D / R); x += dx * f * f * .5 * pull; y += dy * f * f * .5 * pull; } P[j * 2] = x; P[j * 2 + 1] = y;
         }
       };
-      const tuftR = (f, R) => (14 + R * .185 + st.Rm * .205) * f.s * f.g;
+      const tuftR = (f, R) => (14 + R * .185 + st.Rm * .205) * f.s * (.6 + .4 * f.g);
       const radAt = h => { const u = clamp(h / DH + (NB - 1) / 2, 0, NB - 1.001), i = floor(u); return lerp(rad[i], rad[i + 1], u - i); };
       function measure() { let m = 0, lo = NB, hi = -1; for (let i = 0; i < NB; i++) { rad[i] = Math.sqrt(A[i]); if (rad[i] > m) m = rad[i]; } for (let i = 0; i < NB; i++) if (rad[i] > 14 + m * .12) { lo = Math.min(lo, i); hi = Math.max(hi, i); } st.Rm = m; st.ext = hi >= lo ? (hi - lo + 1) * DH : 0; st.mid = hi >= lo ? ((hi + lo) / 2 - (NB - 1) / 2) * DH : 0; }
       // 巻きついた1本ぶんを、棒の h の高さに太らせる
@@ -214,7 +214,7 @@ const RS = 480, rays = api.layer(RS, RS, g => { g.translate(240, 240); for (let 
         const R0 = radAt(s.h), wf = lerp(.52, 1.34, smooth(st.fv / .84)), w = clamp((20 + R0) * wf, 16, 150), v0 = VFULL * Math.pow(st.n / FULL, 1.62), v1 = VFULL * Math.pow((st.n + 1) / FULL, 1.62), dv = v1 - v0;
         for (let i = 0; i < NB; i++) { const x = ((i - (NB - 1) / 2) * DH - s.h) / w; if (abs(x) < 1) A[i] += dv * (1 - x * x) * .75 / w; } for (let i = 1; i < NB - 1; i++) A[i] += (A[i - 1] + A[i + 1] - 2 * A[i]) * .03; measure();
         const hh = s.big ? clamp((api.rand() - .5) * 1.5, -.75, .75) : clamp((s.h + (api.rand() - .5) * w * 1.5 - st.mid) / Math.max(20, st.ext / 2), -.96, .96);
-        tf.push({ u: hh, h: 0, th: (s.big ? (api.rand() - .5) * 2.1 : s.th * .62) - st.spin, f: .66 + api.rand() * .34, s: (.86 + api.rand() * .48) * (s.big ? 1.16 : 1), c: s.c, v: floor(api.rand() * 4), rot: (api.rand() - .5) * 1.1, g: 0, a: 0 }); // 新しい綿は、いちばん手前の面に出る if (tf.length > 170) tf.shift();
+        tf.push({ u: hh, h: 0, th: (s.big && st.mode !== 'held' ? (api.rand() - .5) * 2.1 : -dir * (s.big ? .1 + api.rand() * 1.1 : .55 + api.rand() * .9)) - st.spin, f: .66 + api.rand() * .34, s: (.86 + api.rand() * .48) * (s.big ? 1.16 : 1), c: s.c, v: floor(api.rand() * 4), rot: (api.rand() - .5) * 1.1, g: 0, r: api.rand() + st.n * .003 + (s.big ? .3 : 0), top: true, n: deposits }); // 新しい綿は いちばん手前の面に出て、うらへ回った後は決まった重なりの順（r）に入る if (tf.length > 170) tf.shift();
         wraps.push({ u: clamp((s.h - st.mid) / Math.max(20, st.ext / 2), -.9, .9), c: s.c, t: 0, a: api.rand() * 1.2, l: 1.1 + api.rand() * 1.1 }); if (wraps.length > 7) wraps.shift(); st.n++; deposits++; hist.push(s.c); sq.kick(.35 * (1 - st.n / FULL * .5)); if (hist.length > 400) hist.shift();
         if (st.n % 4 === 1) { sfx.note('musicbox', [0, 2, 4, 5, 7, 5, 4, 2][noteN++ % 8] + floor(st.n / FULL * 4), { vol: .055 }); } if (st.n % 9 === 0) sparkle(st.x, st.y, 2, 180);
         for (const m of [.34, .68]) if (floor(FULL * m) === st.n) { sq.kick(4.5); sfx.fx('pop', { deg: m * 6 }); sfx.note('bell', m * 8, { vol: .09 }); puffAt(st.x, st.y, 7, -1, 230, 24); cheerT = 1.1; for (const c of queue) c.hop.kick(6); poro.hop.kick(6); }
@@ -240,12 +240,14 @@ const RS = 480, rays = api.layer(RS, RS, g => { g.translate(240, 240); for (let 
       // 巻いた形に近いなかまから、まだ見ていない形を先に選ぶ。ぜんぶ見たら、いちばん前に見た形
       function pickShape(cls, asp) { const near = cls === 0 ? [0, 1, 2] : cls === 2 ? [2, 1, 0] : asp > 1 ? [1, 2, 0] : [1, 0, 2]; for (const c of near) for (const n of ORDER[c]) if (!log.includes(n)) return n; return ORDER[cls].reduce((a, b) => log.indexOf(b) < log.indexOf(a) ? b : a); }
       // 巻いた色の割合が、いちばんそのまま見える向き
-      function bestFace() { const N = [0, 0, 0, 0, 0, 0]; for (const c of hist) N[c] += 1 / hist.length; let best = 0, bd = 1e9; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, V = [0, 0, 0, 0, 0, 0]; let sum = .001, e = 0; for (const f of tf) { const z = cos(f.th + a); if (z > .1) { V[f.c] += z * f.s; sum += z * f.s; } } for (let c = 0; c < 6; c++) e += abs(V[c] / sum - N[c]); if (e < bd) { bd = e; best = a; } } return best; }
+      function bestFace() { const N = [0, 0, 0, 0, 0, 0]; for (const c of hist) N[c] += 1 / hist.length; let best = 0, bd = 1e9; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, V = [0, 0, 0, 0, 0, 0]; let e = 0; for (const c of seen(a, 7)) V[c] += 1 / 49; for (let c = 0; c < 6; c++) e += abs(V[c] - N[c]); if (e < bd) { bd = e; best = a; } } return best; }
       // いま見えている綿の表面の色を、12×12 のます目に写しとる。動物はこの色のまま ふくらむ
+      function seen(S, N) {
+        const F = []; for (const f of tf) { const z = cos(f.th + S); if (z < -.35) continue; const h = st.mid + f.u * st.ext * .5, R = radAt(h); F.push([sin(f.th + S) * R * f.f * .84, h * .94 + z * R * .1, tuftR(f, R) * .85, z > .3 ? f.r : z - 2, f.c]); } F.sort((a, b) => b[3] - a[3]);
+        let out = ''; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = ((i + .5) / N * 2 - 1) * st.Rm * .92, y = st.mid * .94 + ((j + .5) / N * 2 - 1) * st.ext * .5; let c = -1, bd = 1e9, nc = color; for (const f of F) { const d = hyp(x - f[0], y - f[1]) - f[2]; if (d < 0) { c = f[4]; break; } if (d < bd) { bd = d; nc = f[4]; } } out += c < 0 ? nc : c; } return out;
+      }
       function surface() {
-        const F = []; for (const f of tf) { const z = cos(f.th + st.spin); if (z < -.35) continue; const h = st.mid + f.u * st.ext * .5, R = radAt(h); F.push([sin(f.th + st.spin) * R * f.f * .84, h * .94 + z * R * .1, tuftR(f, R) * .85, z, f.c]); } F.sort((a, b) => b[3] - a[3]);
-        let out = ''; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = ((i + .5) / GN * 2 - 1) * st.Rm * .92, y = st.mid * .94 + ((j + .5) / GN * 2 - 1) * st.ext * .5; let c = -1, bd = 1e9, nc = color; for (const f of F) { const d = hyp(x - f[0], y - f[1]) - f[2]; if (d < 0) { c = f[4]; break; } if (d < bd) { bd = d; nc = f[4]; } } out += c < 0 ? nc : c; }
-        return [...out].map((c, k) => { const x = k % GN, y = floor(k / GN), n = [0, 0, 0, 0, 0, 0]; let q = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if ((i || j) && x + i >= 0 && x + i < GN && y + j >= 0 && y + j < GN) n[out[k + j * GN + i]]++; if (n[c] > 2) return c; for (let i = 1; i < 6; i++) if (n[i] > n[q]) q = i; return '' + q; }).join(''); // ぽつんと1ますだけの色は、まわりになじませる
+        const out = seen(st.spin, GN); return [...out].map((c, k) => { const x = k % GN, y = floor(k / GN), n = [0, 0, 0, 0, 0, 0]; let q = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if ((i || j) && x + i >= 0 && x + i < GN && y + j >= 0 && y + j < GN) n[out[k + j * GN + i]]++; if (n[c] > 2) return c; for (let i = 1; i < 6; i++) if (n[i] > n[q]) q = i; return '' + q; }).join(''); // ぽつんと1ますだけの色は、まわりになじませる
       }
       function startBloom() {
         const asp = st.ext / Math.max(1, st.Rm * 2), cls = asp > 1.2 ? 2 : asp < .84 ? 0 : 1, name = pickShape(cls, asp);
@@ -345,7 +347,7 @@ const RS = 480, rays = api.layer(RS, RS, g => { g.translate(240, 240); for (let 
         // 円をかく向きに合わせて棒も回る
         if (sp > 120) { const cr = st.lvx * st.vy - st.lvy * st.vx; if (cr) st.cross = lerp(st.cross || 0, cr > 0 ? 1 : -1, .06); if (abs(st.cross) > .4) dir = st.cross > 0 ? 1 : -1; } st.lvx = st.vx; st.lvy = st.vy;
         if (st.mode !== 'bloom') st.om += ((st.mode === 'held' ? 2 + Math.min(10, st.sp * .013) : .8) - st.om) * dt * (st.mode === 'held' ? 4 : 1.1); if (st.mode !== 'bloom') st.spin += st.om * dir * dt; if (st.spin > 1e4 || st.spin < -1e4) st.spin %= TAU;
-        for (const f of tf) { f.g += (1 - f.g) * dt * 11; f.a += dt; } if (st.shr > 0) { const d = Math.min(dt, st.shr); st.shr -= d; const k = Math.pow(st.shk, d / .16); for (let i = 0; i < NB; i++) A[i] *= k; measure(); } for (let i = wraps.length - 1; i >= 0; i--) if ((wraps[i].t += dt) > .75) wraps.splice(i, 1);
+        for (const f of tf) f.g += (1 - f.g) * dt * 9; if (st.shr > 0) { const d = Math.min(dt, st.shr); st.shr -= d; const k = Math.pow(st.shk, d / .16); for (let i = 0; i < NB; i++) A[i] *= k; measure(); } for (let i = wraps.length - 1; i >= 0; i--) if ((wraps[i].t += dt) > .75) wraps.splice(i, 1);
         if (st.mode === 'held' && st.n > 14 && st.sp > 950 && api.rand() < dt * 9 && fluffs.length < 50) { const f = tf[floor(api.rand() * tf.length)]; fluffs.push({ x: st.x + sin(f.th + st.spin) * st.Rm * .9, y: st.y + f.h, vx: -st.vx * .12, vy: -st.vy * .12 - 30, s: 9 + api.rand() * 9, c: f.c, v: f.v, rot: api.rand() * 6, t: 0, life: .9 + api.rand() * .7 }); }
         if (st.mode === 'held') {
           if (st.sp > 60) { const v = abs(st.vy) / (abs(st.vx) + abs(st.vy) + 1); st.fv += (v - st.fv) * dt * Math.min(1.4, st.sp / 340); } st.yr += (st.y - st.yr) * dt * .9;
@@ -414,9 +416,11 @@ const RS = 480, rays = api.layer(RS, RS, g => { g.translate(240, 240); for (let 
       }
       function paintCandy() { // 棒のまわりの けば を、回りこむ順に重ねて1つの雲にする
         const g = sg; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, CS, CS); g.translate(CS / 2, CS / 2); const cs = tf.length; idx.length = 0; const S = st.spin;
-        for (let i = 0; i < cs; i++) { const f = tf[i]; f.z = cos(f.th + S); f.h = st.mid + f.u * st.ext * .5; f.k = f.z + Math.max(0, 1 - f.a / 1.1) * .7; if (f.z > -.62) idx.push(f); } idx.sort((a, b) => a.k - b.k); // 巻いたばかりの色は、しばらく上にのる
+        for (let i = 0; i < cs; i++) { const f = tf[i]; f.z = cos(f.th + S); f.h = st.mid + f.u * st.ext * .5; if (f.z < -.3) f.top = false; f.k = f.r + (f.top ? 10 + f.n * .001 : 0); if (f.z > -.62) idx.push(f); }
         if (st.Rm > 16 && cs) { g.fillStyle = mix(mix(PAL[baseP].c, PAL[baseP].d, .3), mix(PAL[baseC].c, PAL[baseC].d, .3), baseK); g.beginPath(); let first = true; for (let i = 0; i < NB; i++) if (rad[i] > st.Rm * .42) { const y = (i - (NB - 1) / 2) * DH, x = rad[i] * .72; if (first) { g.moveTo(-x, y); first = false; } else g.lineTo(-x, y); } for (let i = NB - 1; i >= 0; i--) if (rad[i] > st.Rm * .42) g.lineTo(rad[i] * .72, (i - (NB - 1) / 2) * DH); g.fill(); }
-        for (const f of idx) { const R = radAt(f.h), si = sin(f.th + S), q = tuftR(f, R), x = si * R * f.f * .84, y = f.h * .94 + cos(f.th + S) * R * .1; tuft(g, x, y, q, f.c, f.v, f.rot + si * .25, .72 + .28 * abs(f.z)); }
+        // 下の層は奥から順。上の層（正面）は けばごとに決まった順で重ね、はしで少しずつあらわれる。正面で色がぱっと入れかわらず、横へ流れて うらへ回る
+        const put = (f, a) => { if (a < .01) return; const R = radAt(f.h), si = sin(f.th + S), q = tuftR(f, R); g.globalAlpha = a * Math.min(1, f.g * 1.15); tuft(g, si * R * f.f * .84, f.h * .94 + f.z * R * .1, q, f.c, f.v, f.rot + si * .25, .72 + .28 * abs(f.z)); };
+        idx.sort((a, b) => a.z - b.z); for (const f of idx) if (f.z < .9) put(f, 1 - smooth((f.z - .62) / .26)); idx.sort((a, b) => a.k - b.k); for (const f of idx) if (f.z > .12) put(f, smooth((f.z - .12) / .4)); g.globalAlpha = 1;
         // ひとかたまりに見せる光と影
         const Rm = st.Rm + 26, eh = st.ext / 2 + 26; g.globalCompositeOperation = 'source-atop'; g.save(); g.scale(Rm / 100, eh / 100); let m = g.createRadialGradient(-34, -42, 6, 0, 0, 122); m.addColorStop(0, 'rgba(255,253,244,.4)'); m.addColorStop(.36, 'rgba(255,248,244,.12)'); m.addColorStop(.62, 'rgba(170,70,160,.06)'); m.addColorStop(1, 'rgba(98,36,140,.55)'); g.fillStyle = m; g.fillRect(-300, -300, 600, 600); g.restore(); g.globalCompositeOperation = 'source-over';
       }
@@ -449,11 +453,12 @@ const RS = 480, rays = api.layer(RS, RS, g => { g.translate(240, 240); for (let 
         api.glow(g, 1010, 204, 130, '#fff0c0', .5); api.ball(g, 1010, 204, 40, '#ffedb8', { shine: 0 });
         for (let i = 0; i < 4; i++) { const x = ((i * 470 + t * (5 + i)) % 1900) - 260, y = 330 + i * 38; g.globalAlpha = .3; g.fillStyle = mix('#b67cc4', '#ffd3dc', u); g.beginPath(); g.ellipse(x, y, 190, 9, 0, 0, TAU); g.ellipse(x + 60, y - 11, 110, 7, 0, 0, TAU); g.fill(); } g.globalAlpha = 1;
         g.globalAlpha = 1 - u * .85; g.drawImage(bank[0], BLEED.x, 310, BLEED.w, 230); g.globalAlpha = u; g.drawImage(bank[1], BLEED.x, 310, BLEED.w, 230); g.globalAlpha = 1;
-        for (const tr of treats) drawRays(g, tr); for (const c of clouds) if (c.t > 1.7) drawCloud(g, c);
+        for (const tr of treats) drawRays(g, tr);
         g.drawImage(mid, BLEED.x, MY, BLEED.w, MH);
         /* 糸につるした小さなちょうちん */
         g.strokeStyle = 'rgba(66,40,96,.75)'; g.lineWidth = 2.5; for (const [x0, y0, x1, y1, sag] of strings) { g.beginPath(); for (let i = 0; i <= 10; i++) { const q = i / 10; g.lineTo(lerp(x0, x1, q), lerp(y0, y1, q) + sin(q * Math.PI) * sag); } g.stroke(); }
         for (const o of mini) { const a = sin(t * 1.3 + o.ph) * .12; g.save(); g.translate(o.x, o.y); g.rotate(a); if (o.lit > .02) api.glow(g, 0, 17, 46, o.c, .85 * o.lit); g.fillStyle = mix(mix(o.c, '#5a4a92', .5), mix(o.c, '#fff6c8', .5), o.lit); g.beginPath(); g.ellipse(0, 17, 12.5, 14, 0, 0, TAU); g.fill(); g.fillStyle = '#5b3a6c'; g.fillRect(-6, 1, 12, 4); g.fillRect(-5, 30, 10, 3.5); g.restore(); }
+        for (const c of clouds) if (c.t > 1.7) drawCloud(g, c); // 空の子は電球のひもより手前（顔に電球が重ならない）
         /* やぐらとおどりの輪 */
         const ring = (front) => { for (const d of dancers) { const s = sin(d.a); if ((s > 0) !== front) continue; const q = .6 + s * .09, b = sin(beat / 1.9 * TAU), hop = Math.max(0, d.hop.v) * 16 + abs(sin(beat / 1.9 * Math.PI * 2)) * 5, x = 205 + cos(d.a) * 172, y = 664 + s * 30; api.shadow(g, x, y, 25 * q * 1.4, 7, .35); api.friend(g, d.kind, { x, y: y - hop, s: q * 1.12, arm: .5 + b * .5, joy: cheerT > 0 ? 1 : .2, lookX: clamp(-cos(d.a), -1, 1) * .5, step: sin(beat / 1.9 * TAU * 2), t: t + d.a, tilt: b * .07, scarf: d.sc }); } };
         api.shadow(g, 205, 662, 130, 22, .5, '#2a1c50'); ring(false); g.drawImage(yagura, 55, 300, 300, 380); drawDrum(g); ring(true);

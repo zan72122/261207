@@ -385,7 +385,7 @@
       function invite() { // 新しい、ぬれた友だち
         const set = round < SETS.length ? SETS[round] : k.FRIENDS.filter(q => q in INST); const kinds = [], src = set.slice(); while (kinds.length < 4) kinds.push(round === 0 ? src.shift() : src.splice(Math.floor(rand() * src.length), 1)[0]);
         friends.length = 0; order = 0; entering = 0; eager = 0; tries = 0; const z = ZONES; if (round && !held) { L.tx = 560; called = 0; }
-        kinds.forEach((kind, i) => { const zone = z[i].slice(), home = (zone[0] + zone[1]) / 2; friends.push({ kind, i, x: home, y: GY + [2, 12, 5, 9][i], vx: 0, zone, to: home, st: 'wait', wt: range(.3, 1.6), dryT: 0, shake: 0, hop: 0, run: 0, side: 0, mk: 0, dash: false, ph: rand() * 6, ord: -1, joy: 0, wor: 1, sing: 0, look: 0, arr: round > 0, ar: round ? -.3 - i * .38 : 2, fx: 0 }); });
+        kinds.forEach((kind, i) => { const zone = z[i].slice(), home = (zone[0] + zone[1]) / 2; friends.push({ kind, i, x: home, y: GY + [2, 12, 5, 9][i], vx: 0, zone, to: home, st: 'wait', wt: range(.3, 1.6), dryT: 0, shake: 0, hop: 0, run: 0, side: 0, mk: 0, dash: false, ph: rand() * 6, ord: -1, joy: 0, wor: 1, sing: 0, look: 0, arr: round > 0, ar: round ? -.3 - i * .38 : 2, fx: 0, lp: 0 }); });
       }
       invite();
       const row = d => friends.filter(a => a.st === 'follow' && a.side === d).sort((a, b) => (a.x - b.x) * d);   // 葉の下の列（d = -1 左 / 1 右）。ぽろに近い順
@@ -418,6 +418,8 @@
         const ws = friends.filter(a => a.st === 'wait'); for (const a of ws) for (const b of ws) if (a !== b && Math.abs(a.x - b.x) < 88) a.x += (a.x < b.x || (a.x === b.x && a.i < b.i) ? -1 : 1) * 70 * dt;
         for (const a of ws) if (!a.arr) for (const b of friends) if (b.st === 'follow' && Math.abs(a.x - b.x) < 88) a.x = Math.max(34, a.x + (a.x < b.x ? -1 : 1) * (88 - Math.abs(a.x - b.x)) * 9 * dt);   // 待っている子は、列に場所をゆずる
         for (const a of friends) if (a.st !== 'home') { const v = Math.abs(a.x - (a.px === undefined ? a.x : a.px)) / dt; a.px = a.x; a.ph += Math.min(v, 700) * dt / 21; a.fx = Math.abs(Math.sin(a.ph)) * 13 * Math.min(1, v / 130); }
+        // ぽろの所を通りぬける時は、後ろにかくれず、前を小さくとびこえる
+        for (const a of friends) { const go = (a.st === 'enter' && !a.ent) || (a.st === 'follow' && a.mk < 1), rise = Math.max(0, GY - poro.y), up = go && rise < 100 ? (96 + rise * .7) * k.smooth(clamp(2 - Math.abs(a.x - poro.x) / 76, 0, 1)) : 0; a.lp += clamp(up - a.lp, -600 * dt, 640 * dt); }
         // 行列の歌: 助けた順に、自分の楽器で歌う
         const go = friends.filter(a => a.st === 'follow'), moving = Math.abs(L.vx) > 45; singT = moving ? 1.1 : singT - dt; beatT -= dt;
         if (go.length && singT > 0 && beatT <= 0) { beatT = .27; const s = go.slice().sort((a, b) => a.ord - b.ord)[beat % go.length]; inst(s.kind, MEL[(beat * (go.length > 1 ? 1 : 2)) % 8], .085); s.sing = 1; beat++; }
@@ -441,12 +443,13 @@
       const cast = [];   // 窓からとびだして遊ぶ友だち
       function launch(n, x0, x1, y, v) { const M = mood(); for (let i = 0; i < n; i++) { if (orbs.length > 92) orbs.shift(); const x = lerp(x0, x1, (i + rand()) / n), c = api.pick(M.cols), kind = api.pick(M.kinds), rho = 200 + 350 * rand(), arm = Math.floor(rand() * 3); SPR[kind](c); orbs.push({ x, y, vx: (x - (x0 + x1) / 2) * 1.6 + range(-50, 50), vy: -v * range(.55, 1.05), r: lerp(6, 15, rand() * rand() + .1), c, kind, t: 0, life: range(4.4, 6.6), p: arm * TAU / 3 - rho * .0072 + range(-.13, .13), rho, h: 70 - (rho - 200) * .62 + range(-20, 20), rot: range(0, 6), back: false }); } }
       function bounceLeaf(pow) { L.hop.kick(-900 * pow); L.fl.kick(520 * pow); L.fr.kick(520 * pow); L.pit.kick(2.4 * pow); hopBeads(420 * pow); }
+      const FLOAT = [[122, 800], [345, 812], [1040, 662], [1226, 372], [400, 232], [640, 218], [836, 770]];   // 落下傘の席（足もと）: 大きな葉・ランプ・どんぐりの家にかからない所
       function openCast() {
         cast.length = 0; const S = scn(); wins.forEach((w, i) => { if (w.kind) cast.push({ kind: w.kind, w, hx: w.x, hy: w.y + w.r * 1.06, hs: w.r / 47 * .84 }); });
-        const more = Math.min(3, (S === 3 ? 3 : 0) + (lap() > 0 ? 2 : 0)), rest = res.concat(k.FRIENDS.filter(q => q in INST)).filter((q, i, A) => A.indexOf(q) === i && !cast.some(c => c.kind === q)); for (let i = 0; i < more && rest[i]; i++) cast.push({ kind: rest[i], ex: true, hx: S === 3 ? [460, 760, 220][i] : -150 - i * 60, hy: S === 3 ? 60 : 640, hs: .8 });
-        cast.forEach((c, i) => Object.assign(c, { i, t0: .12 + i * .2, x: c.hx, y: c.hy, s: c.hs, rot: 0, h: 0, vh: 0, con: .06, nx: 1, rv: 0, spinA: 0, j: 0, vj: 0, a: 0, b: 0, joy: 1, sq: spr(0, 220, 9), px: [170, 330, 905, 1040, 470, 740, 250][i], py: S === 3 ? 190 + (i * 137 % 230) : 470 + (i * 97 % 150), vx: 0, vy: 0, um: c.ex ? 1 : 0 }));
+        const more = Math.min(3, (S === 3 ? 3 : 0) + (lap() > 0 ? 2 : 0)), rest = res.concat(k.FRIENDS.filter(q => q in INST)).filter((q, i, A) => A.indexOf(q) === i && !cast.some(c => c.kind === q)); for (let i = 0; i < more && rest[i]; i++) cast.push({ kind: rest[i], ex: true, hx: S === 3 ? FLOAT[4 + i][0] : -150 - i * 60, hy: S === 3 ? 60 : 640, hs: .8 });
+        cast.forEach((c, i) => Object.assign(c, { i, t0: .12 + i * .2, x: c.hx, y: c.hy, s: c.hs, rot: 0, h: 0, vh: 0, con: .06, nx: 1, rv: 0, spinA: 0, j: 0, vj: 0, a: 0, b: 0, joy: 1, sq: spr(0, 220, 9), px: S === 3 ? FLOAT[i][0] : [170, 330, 905, 1040, 470, 740, 250][i], py: S === 3 ? FLOAT[i][1] - (c.ex ? 40 : 120) : 470 + (i * 97 % 150), vx: 0, vy: 0, um: c.ex ? 1 : 0 }));
       }
-      const seat = S => S === 0 ? [600, 566] : S === 1 ? [545, 296] : S === 2 ? [590 + 250 * Math.sin((sunT - .7) * .85), 372 + 44 * Math.sin(sunT * 1.3)] : S === 3 ? [600 + 110 * Math.sin(sunT * .8), 366 + 34 * Math.sin(sunT * 1.4)] : [600, 580];
+      const seat = S => S === 0 ? [600, 566] : S === 1 ? [545, 296] : S === 2 ? [590 + 250 * Math.sin((sunT - .7) * .85), 372 + 44 * Math.sin(sunT * 1.3)] : S === 3 ? [600 + 50 * Math.sin(sunT * .8), 366 + 26 * Math.sin(sunT * 1.4)] : [600, 580];
       function land(c, a) { // 葉のトランポリンに着地: 葉が大きくしなって、はねかえす
         const w = c.ex ? .6 : 1; L.hop.kick(820 * w); L.fl.kick((a < 0 ? -980 : -420) * w); L.fr.kick((a < 0 ? -420 : -980) * w); L.th.kick(a / R * 1.5); L.pit.kick(2 * w); c.sq.kick(9); const x = L.x + a * cosT(), y = surfY(a, 0); spray(x, y, 4, 330, 7); launch(4, x - 40, x + 40, y - 10, 560); sfx.note('marimba', MEL[(pulse + c.i * 2) % 8], { vol: .11 }); if (pulse++ % 3 === 0) sfx.note('bass', [0, 4, 2][pulse % 3], { vol: .1 }); sfx.fx('thud', { vol: .22, deg: 4 });
       }
@@ -466,7 +469,7 @@
         if (S === 1) { const q = [[112, 880], [232, 872], [907, 872], [1030, 880], [36, 862], [1162, 884], [172, 842]][i], b = Math.sin((sunT - 1) * TAU / .92 + i * 2.4); return [q[0] + Math.sin((sunT - 1) * TAU / 1.84) * 22, q[1], c.ex ? .9 : 1.2, b * .12]; }
         if (S === 2) { if (c.ex) { const u = sunT - .95, x = 590 + 250 * Math.sin((u - .7) * .85), y = 236 + 30 * Math.sin(u * 1.3 + 1); c.bx = x; c.by = y; return [x + [-42, 42, 0][i - 4], y - 2, .66, Math.cos((u - .7) * .85) * -.06]; } const a = [-184, -96, 96, 184][i]; return [L.x + a * cosT(), surfY(a, 8) + 10, .92, L.th.v + Math.sin(t * 2 + i) * .05]; }
         if (S === 3) {
-          if (live) { c.um = Math.min(1, c.um + dt * 3); const v = c.ex ? 54 : 74 + i * 6; c.vy += (v - c.vy) * 1.5 * dt; c.py += c.vy * dt; c.vx += ((c.hx0 - c.px) * .7 + Math.sin(t * 1.1 + i * 2) * 60 - c.vx * 1.4) * dt; if (Math.abs(L.vx) > 260) c.vx += L.vx * dt * 1.4; c.px = clamp(c.px + c.vx * dt, 60, 1290); if (c.py > GY + 6) { c.py = GY + 6; c.vy = -470; sfx.fx('whoosh', { vol: .2, deg: 3 + i }); inst(c.kind, 4 + i % 3, .1); for (let q = 0; q < 5; q++) air.add({ x: c.px + range(-50, 50), y: GY, vx: range(-60, 60), vy: range(-190, -90), r: range(14, 22), kind: 'fluff', color: '#fff', life: 2.6, sway: 40 }); }
+          if (live) { c.um = Math.min(1, c.um + dt * 3); c.vy += ((FLOAT[i][1] - c.py) * .9 + Math.sin(t * 1.3 + i * 2) * 26 - c.vy * 1.3) * dt; c.py += c.vy * dt; c.vx += ((c.hx0 - c.px) * .7 + Math.sin(t * 1.1 + i * 2) * 26 - c.vx * 1.4) * dt; if (Math.abs(L.vx) > 260) c.vx += L.vx * dt * 1.4; c.px = clamp(c.px + c.vx * dt, 60, 1290); if (c.py > GY + 6) { c.py = GY + 6; c.vy = -300; sfx.fx('whoosh', { vol: .2, deg: 3 + i }); inst(c.kind, 4 + i % 3, .1); for (let q = 0; q < 5; q++) air.add({ x: c.px + range(-50, 50), y: GY, vx: range(-60, 60), vy: range(-190, -90), r: range(14, 22), kind: 'fluff', color: '#fff', life: 2.6, sway: 40 }); }
             for (const o of cast) if (o !== c && o.a >= 1 && Math.abs(o.px - c.px) < 150 && Math.abs(o.py - c.py) < 190) c.vx += (c.px < o.px ? -1 : 1) * 260 * dt; }
           return [c.px, c.py, c.ex ? .74 : 1.08, clamp(c.vx / 420, -.3, .3) + Math.sin(t * 1.7 + i * 1.4) * .1];
         }
@@ -614,8 +617,8 @@
       }
       function drawFriend(g, a) {
         if (a.arr) return;
-        const cov = a.st !== 'wait', sh = a.shake > 0 ? Math.sin(a.shake * 62) * .22 * Math.min(1, a.shake * 2.4) : 0, up = Math.sin(a.hop * Math.PI) * 34 + a.fx, s = FS, inn = a.st === 'enter' ? clamp(a.ent / .42, 0, 1) : 0, y = a.y - inn * 12 - up - Math.sin(inn * Math.PI) * 26, cold = a.st === 'wait' ? Math.sin(t * 38) * .012 : 0;
-        if (!inn) k.shadow(g, a.x, a.y + 2, 48, 11, .34 * (1 - up / 90), '#33402c'); g.save(); if (inn) { g.beginPath(); g.rect(DOOR - 300, 560, 358, 322); g.clip(); g.globalAlpha = clamp((1 - inn) * 3, 0, 1); }
+        const cov = a.st !== 'wait', sh = a.shake > 0 ? Math.sin(a.shake * 62) * .22 * Math.min(1, a.shake * 2.4) : 0, up = Math.sin(a.hop * Math.PI) * 34 + a.fx + a.lp, s = FS, inn = a.st === 'enter' ? clamp(a.ent / .42, 0, 1) : 0, y = a.y - inn * 12 - up - Math.sin(inn * Math.PI) * 26, cold = a.st === 'wait' ? Math.sin(t * 38) * .012 : 0;
+        if (!inn) k.shadow(g, a.x, a.y + 2, 48, 11, .34 * Math.max(.2, 1 - up / 90), '#33402c'); g.save(); if (inn) { g.beginPath(); g.rect(DOOR - 300, 560, 358, 322); g.clip(); g.globalAlpha = clamp((1 - inn) * 3, 0, 1); }
         const cov2 = cov && !a.dash;
         k.friend(g, a.kind, { x: a.x, y, s: s * (1 - inn * .34), lookX: a.look, lookY: a.st === 'wait' ? -.35 : poro.up ? -.7 : -.15, joy: a.joy > 0 || a.sing > .35 ? 1 : 0, arm: a.st === 'wait' ? 1 : a.shake > 0 ? .3 : a.joy > 0 ? .9 : a.wor > .5 ? 1 : .15 + a.sing * .5, worry: a.shake > .3 ? 0 : a.wor, blink: (t + a.i * 1.3) % 3.9 < .13, tilt: sh + cold + clamp(a.vx / 4200, -.09, .09), step: Math.sin(a.ph), t: t + a.i });
         if (!cov2 && !inn) { const ear = a.kind === 'bunny' ? 24 : 0, w = 122; g.translate(a.x, y - 153 - ear); g.rotate(Math.sin(t * 2 + a.i) * .07 + cold * 2 - a.vx * .0012); g.strokeStyle = '#5faa4c'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(12, 26, 32, 52 + ear); g.stroke(); g.drawImage(leafC, -w / 2, -26, w, w * .45); }
@@ -704,10 +707,10 @@
           drawRain(g, 0, .42);
           // 葉の影と、ぬれていない地面
           k.shadow(g, L.x + 14, GY + 10, 250 - (REST - L.y) * .12, 34, .30, '#2b4a33');
-          friends.filter(a => a.st === 'enter').forEach(a => drawFriend(g, a)); const list = friends.filter(a => a.st === 'wait' || a.st === 'follow').sort((a, b) => a.y - b.y);
+          const over = a => (a.st === 'enter' && !a.ent) || (a.st === 'follow' && a.lp > 0); friends.filter(a => a.st === 'enter' && !over(a)).sort((a, b) => b.ent - a.ent).forEach(a => drawFriend(g, a)); const list = friends.filter(a => (a.st === 'wait' || a.st === 'follow') && !over(a)).sort((a, b) => a.y - b.y);
           if (ride < .3) k.shadow(g, poro.x, GY + 8, poro.up ? 34 : 46, poro.up ? 8 : 11, poro.up ? .18 : .36, '#33402c'); let done = ride > .5; stemLine(g);
           for (const a of friends) if (a.arr) drawPeek(g, a, true); const look = list.find(a => a.st === 'wait');
-          for (const a of list) { if (!done && a.y > GY + 6) { done = true; drawPoro(g, look); } drawFriend(g, a); } if (!done) drawPoro(g, look); air.draw(g);
+          for (const a of list) { if (!done && a.y > GY + 6) { done = true; drawPoro(g, look); } drawFriend(g, a); } if (!done) drawPoro(g, look); friends.filter(over).forEach(a => drawFriend(g, a)); air.draw(g);
           for (const c of cast) if (c.ex && scn() !== 0) { if (scn() === 2 && c.i === 4 && c.a > .02) { g.save(); g.translate(c.bx, c.by); g.globalAlpha = Math.min(1, c.a * 2) * (1 - c.b); g.drawImage(leafC, -150, -62, 300, 140); g.restore(); } drawCast(g, c); }
           drawLeaf(g); if (ride > .5) drawPoro(g, null); for (const c of cast) if (!c.ex || scn() === 0) drawCast(g, c);
           for (const f of falls) { if (f.r < 9) { const z = f.r / 10, i = f.vy < 0 ? 1 : 0; g.drawImage(dropS, i * 48, 0, 48, 72, f.x - 12 * z, f.y - (i ? 14 : 22) * z, 24 * z, 36 * z); continue; } const v = clamp(Math.abs(f.vy) / 1700, 0, .42), wb = Math.sin(f.t * 30) * f.w * .3; drawBead(g, dropC, f.x, f.y, f.r, 1 - v * .45 + wb, 1 + v - wb, Math.atan2(-f.vx, Math.max(200, Math.abs(f.vy)) * Math.sign(f.vy || 1)) * .9); }
