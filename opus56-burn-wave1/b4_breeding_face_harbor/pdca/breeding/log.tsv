@@ -97,3 +97,8 @@
 12-24 02:50:51	judge	gen11	round4	duels=1	g11_20 は額がやや広く、鼻先が片側へ寄る
 12-24 02:50:51	judge	gen11	round5	duels=1	g11_13 を代表にする。頭の高さ・目の大きさ・鼻筋・わずかな微笑みがそろう。残る癖は右目の下の明るい斑
 12-24 03:43:29	next	gen12	pop=34	elite=1	pool=8	pmut=0.28	mut=0.14	add=g10_36,g11_12,g11_05	drop=
+12-24 03:53:30	render	gen12	images=14/33	seconds=600	spp=14	rc=[124, 124]
+12-24 04:03:19	render	gen12	images=19/19	seconds=589	spp=14	rc=[0, 0]
+12-24 04:03:38	judge	gen12	round0	duels=17	口角が下がる案、口が横一文字で広い案、片側だけ上がる案、まぶたの重い案が落選
+12-24 04:03:48	judge	gen12	round1	duels=8	口角がなめらかに上がり、頭の高さがある案が残る。口が片側へ寄る案、額が広い案が落選
+12-24 04:26:27	judge	gen12	round2	duels=4	本番の髪と衣装で判定。頭頂の低い案（10・19・15・04）が落選
