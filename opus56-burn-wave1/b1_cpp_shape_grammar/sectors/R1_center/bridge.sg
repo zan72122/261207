@@ -79,7 +79,7 @@ rule FarQuay { [ at(0,YF-.25,-91.9) box(w=34.7,h=.32,d=3.7,b=.03,mat="limestone"
   # paving of the quay, crates of shells, a hoist, nets on the wall
   [ at(0,YF+.06,-91.55) grid(28,2,1.22,1.18) { if abs(wx)>5.2 || wz>-90.6 { bake("fq"+mod(i+j,3)) { box(w=1.17,h=.035,d=1.13,b=.01,mat=sel(mod(i+j,3),"c1_white","c1_mosaic","limestone")) } } } ]
   for q=0..5 { [ at(sel(q,-7.6,-12.0,-12.5,7.6,12.4,17.0),YF+.09,sel(q,-92.2,-92.5,-92.2,-92.3,-92.4,-92.0)) roty(rnd(-20,20)) bake("crate"+mod(q,2)) { box(w=.74,h=.50,d=.52,b=.02,mat="wood") for e=-1..1 step 2 { [ move(e*.26,-.01,0) box(w=.07,h=.53,d=.56,b=.01,mat="c1_gold") ] } move(0,.48,0) for u=0..8 { [ move(-.24+mod(u,3)*.24,.02,-.14+floor(u/3)*.14) roty(u*47) rotx(-60) scallop(w=.20,mat=sel(u,"shell_pink","shell_aqua","shell_violet")) ] } } tag("small","crate of shells") ] }
-  for q=-1..1 step 2 { [ at(q*6.35,YF,-93.4) GateTower(9.4,1) tag("mid","city-side tower") ] Chain(q,q*1.9,q*4.6,-91.0,YG+2.2) } }
+  for q=-1..1 step 2 { [ at(q*6.35,YF,-93.4) GateTower(8.9,1) tag("mid","city-side tower") ] Chain(q,q*1.9,q*4.6,-91.0,YG+2.2) } }
 
 # ---- the blue channel ----
 rule Channel {

@@ -64,7 +64,7 @@ rule FanBed(a0=0, a1=18, r0=6.6, r1=14.8, m=0) { g=.48                 # a rib o
   sweep K(profile="cornice",w=.36,h=.36,mat=sel(m,"marble_white","limestone_pink"))
   for j=0..11 { r=r0+.5+.80*j if r<r1+1.0 { L=(a1-a0)*PI/180*r-2*g-.55 st=.50+.012*r n=max(1,1+floor(L/st)) for q=0..n-1 { am=(a0+a1)/2 a=am+(q-(n-1)/2)*(L/max(1,n-1))*(n>1)/r*180/PI
       rr=r+(r>r1-.9)*.95*(cos((a-am)*180/(a1-a0))-.35)
-      [ move(rr*sin(a)+rnd(-.05,.05),.20,rr*cos(a)+rnd(-.05,.05)) Plant(sel(j+12*m,3,4,0,0,8,1,5,5,2,2,1,1, 8,3,10,10,6,6,9,7,1,6,2,2),.52+.034*j,irnd(0,3)) ] } } } }
+      [ move(rr*sin(a)+rnd(-.05,.05),.20,rr*cos(a)+rnd(-.05,.05)) Plant(sel(j+12*m,3,4,0,0,8,1,5,5,2,2,8,3, 8,3,10,10,6,6,9,7,6,6,8,3),.52+.034*j,irnd(0,3)) ] } } } }
 rule Parterre { [ at(CX,.15,CZ)
     # paving: hinge circle, ribs, rim walk and the axis to the theatre stair
     cyl(r=6.4,h=.05,n=72,mat="w1_path") ring(n=11,r=10.8,a0=16,a1=206) { move(0,.012,0) box(w=.95,h=.05,d=12.6,mat="w1_path") }

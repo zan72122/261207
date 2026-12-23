@@ -71,7 +71,7 @@ rule Portico {                                                        # three og
   [ move(0,.2,2.6) for q=-1..1 { [ move(q*4.4,0,0) Gatearch(q==0?4.6:3.4,q==0?9.2:7.2) ] } [ move(0,q*0+9.6,-.6) box(w=9.2,h=1.0,d=1.6,mat="c2_rib") ] ]
   [ move(0,9.8,1.7) c2_frieze(w=9.4,h=1.1,d=.3) move(0,1.0,.1) scallop(w=8.6,ribs=17,mat="shell_pink") move(0,3.2,1.0) ball(r=.85,mat="c2_moon") light(r=.12,power=14,h=66) ]
   for q=-1..1 step 2 { [ move(q*7.0,0,1.2) Turret(1.6,19,3) ] [ move(q*3.0,.2,5.4) box(w=1.2,h=1.2,d=1.2,mat="marble_rose") move(0,1.2,0) seahorse(h=3.0,mat="gold") ] } }
-rule Gatearch(w,h) { bake("Gatearch"+w+"_"+h) { [ archwall(w=w+1.0,h=h+1.1,ow=w,oh=h,d=1.4,style="ogee",mat="c2_royal") ] archband(ow=w,oh=h,t=.42,d=1.8,style="ogee",mat="gold") [ move(0,0,0) archband(ow=w+.9,oh=h+.5,t=.2,d=1.6,style="ogee",mat="c2_rib") ] for q=-1..1 step 2 { [ move(q*(w/2+.5),0,.9) c2_col(h=h*.72,r=.26) ] } [ move(0,0,-1.05) door(w=w*.74,h=h*.66,mat_leaf="gold_old") ] [ move(0,h*.74,-1.05) c2_boss(r=w*.13) ] [ move(0,h*.62,-1.1) c2_frieze(w=w,h=h*.05) ] } }
+rule Gatearch(w,h) { bake("Gatearch"+w+"_"+h) { [ archwall(w=w+1.0,h=h+1.1,ow=w,oh=h,d=1.4,style="ogee",mat="c2_royal") ] archband(ow=w,oh=h,t=.42,d=1.8,style="ogee",mat="gold") [ move(0,0,0) archband(ow=w+.9,oh=h+.5,t=.2,d=1.6,style="ogee",mat="c2_rib") ] for q=-1..1 step 2 { [ move(q*(w/2+.5),0,.9) c2_col(h=h*.72,r=.26) ] } [ move(0,0,-1.05) door(w=w*.74,h=h*.66,mat_leaf="marble_rose") ] [ move(0,h*.74,-1.05) c2_boss(r=w*.13) ] [ move(0,h*.62,-1.1) c2_frieze(w=w,h=h*.05) ] } }
 
 rule GreatPalace {
   MainTower()
@@ -106,4 +106,5 @@ rule Acropolis {
   AcroWall(51.7,39.3) AcroWall(41.3,44.7) AcroWall(30.8,50.2)
   FlightAt(51.7,34,39.3,10,8.0,1) FlightAt(41.3,39.3,44.7,10,8.0,1) FlightAt(30.8,44.7,50.2,10,8.0,1)
   for q=-1..1 step 2 { for j=0..2 { R=sel(j,51.7,41.3,30.8) y=sel(j,39.3,44.7,50.2) [ at(0,y,CZ) roty(q*sel(j,40,62,58)) move(0,0,R+.4) scale(sel(j,1,.9,.8)) Bastion(sel(j+(q>0),0,1,2,3)) tag("mid","round bastion") ] [ at(0,y,CZ) roty(q*sel(j,84,118,122)) move(0,0,R+.4) scale(sel(j,1,.9,.8)) Bastion(sel(j+(q>0)+2,0,1,2,3)) ] [ at(0,y,CZ) roty(q*sel(j,9.6,11.5,15)) move(0,0,R+.3) scale(.62) Bastion(sel(j,2,1,2)) ] } }
+  for j=0..2 { R=sel(j,51.7,41.3,30.8) y=sel(j,34,39.3,44.7) for q=-1..1 step 2 { [ at(q*6.9,y,CZ+R+9.4) cyl(r=.7,h=1.3,n=8,mat="marble_rose") move(0,1.3,0) c2_maiden(h=3.4,pose=sel(j,2,0,1)) tag("small","maiden of the great stair") ] [ at(q*6.6,y,CZ+R+5.6) Flagpole(j+q+1) tag("small","procession flag") ] [ at(q*6.5,y,CZ+R+7.4) Post(3.4,70,7) tag("small","stair lamp") ] [ at(q*6.6,y,CZ+R+3.6) Bed(j+q+1) ] } }
   at(0,50.2,CZ) tag("hero","great palace with the pearl crown") GreatPalace() AcroLife() }

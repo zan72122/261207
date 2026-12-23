@@ -8,7 +8,7 @@ static Mesh bandOf(const Poly&in,float t,float z0,float z1){ // solid band outsi
   m.normals();return m;}
 ASSET(c2_win,"w h style(round pointed ogee keel) d  light window for far facades, faces +z"){float w=c.f("w",.9),h=c.f("h",1.6),d=c.f("d",.16);std::string st=c.s("style","round");Poly in=archCurve(w,h,st,12);
   Mesh fr=bandOf(in,w*.13f,-.02f,d);fr.append(bandOf(in,w*.06f,-.02f,d*1.45f));fr.append(box(w*1.42f,w*.11f,d*2.1f,.012f,{0,-w*.11f,d*.55f}));fr.append(ellipsoid({0,h+w*.10f,d*.9f},{w*.12f,w*.15f,w*.10f},8));c.add(fr,"frame","pearl_white");
-  Mesh g=extrudeZ(archCurve(w*1.01f,h,st,12),.03f);for(auto&q:g.P)q.z+=.012f;c.add(g,"glass","glass_warm");
+  Mesh g=extrudeZ(archCurve(w*1.01f,h,st,12),.03f);for(auto&q:g.P)q.z+=.012f;c.add(g,"glass","c2_warm");
   Mesh m;m.append(box(w*.05f,h*.90f,.05f,0,{0,0,.04f}));int rows=std::max(1,(int)(h/w*1.1f));for(int i=1;i<=rows;i++)m.append(box(w*.98f,w*.045f,.045f,0,{0,(h-w*.5f)*i/rows,.04f}));c.add(m,"mullion","pearl_gold");}
 static void tiles(Mesh&m,std::function<vec2(vec3)> f){for(size_t i=0;i<m.P.size();i++)m.UV[i]=f(m.P[i]);}
 ASSET(c2_gable,"w d h over curve  pitched shell-tile roof, ridge along z, with gable walls, barge boards and a beaded crest"){float w=c.f("w",5),d=c.f("d",5),h=c.f("h",3),ov=c.f("over",.35),p=c.f("curve",1.22),T=.34f;float W=w*.5f+ov,D=d*.5f+ov*.8f;
