@@ -158,14 +158,18 @@ for s in (1,-1):
             v=(o-.42)/.58; fr_=[(.0925+.002*v+j(.001),1.402,.004-.046*v),(.0945+.001*v,1.360,-.020-.040*v),(.0890+.003*v,1.310,-.050-.032*v),(.0915+.003*v,1.250,-.074-.026*v),(.0950+.003*v+j(.002),1.190+j(.01),-.088-.022*v),(.0970+j(.003),1.140+j(.015),-.094-.020*v)]
             lock(0,0,0,.0080,jst=.0040,rt=.62,strands=2,minis=14,fray=.35,cutm=.26,cutp=1.2,path=framed(s,on,fr_,58)[:5]+((78+16*v)*s,))
     def hair1(on,ln_,w0,b0,fr=0.): # 地肌から生えて、頭の丸みに沿って流れる細い1束
-        on=np.array(on,float); H=headpt(on[:,0]*s,on[:,1],on[:,2]); c=np.r_[0,np.cumsum(np.linalg.norm(np.diff(H,axis=0),axis=1))]; m_=16; P=CubicSpline(c,H)(np.linspace(0,min(ln_,c[-1]),m_)); t=tan_(P); NN=sd(P)[1]; h_=hull(P,NN); h_=unit(h_-t*(h_*t).sum(1,keepdims=True)); u=np.linspace(0,1,m_); w=w0*np.interp(u,[0,.12,.34,.70,.90,1],[.06,.42,1,1,.6,.05]); a=np.column_stack([np.full(m_,(on[0,0]*s+180)/360),swy(P),np.full(m_,rng.random()),np.zeros(m_)]); ribbon(L_,P,h_,t,w,a,np.column_stack([np.clip(b0+u*.6,0,1),.10+u*.35]),.16)
+        on=np.array(on,float); H=headpt(on[:,0]*s,on[:,1],on[:,2]); c=np.r_[0,np.cumsum(np.linalg.norm(np.diff(H,axis=0),axis=1))]; m_=16; P=CubicSpline(c,H)(np.linspace(0,min(ln_,c[-1]),m_)); t=tan_(P); NN=sd(P)[1]; h_=hull(P,NN); tf=unit(t-NN*(t*NN).sum(1,keepdims=True)); h_=unit(h_-tf*(h_*tf).sum(1,keepdims=True)); u=np.linspace(0,1,m_); w=w0*np.interp(u,[0,.10,.30,.55,.80,1],[.10,.34,.72,1,.7,.05]); a=np.column_stack([np.full(m_,(on[0,0]*s+180)/360),swy(P),np.full(m_,rng.random()),np.zeros(m_)]); ribbon(L_,P,h_,t,w,a,np.column_stack([np.clip(b0+u*.6,0,1),.10+u*.35]),.16)
     F2=lambda a_,o_,x=0.: (hairline(a_)+1.6)*(1-o_)+(BRD(a_)+1.5)*o_+x
-    for k in range(340): # 分け目: 左右から不ぞろいに生えそろい、細い地肌の線だけを残す
+    for k in range(620): # 分け目: 左右から不ぞろいに生えそろい、細い地肌の線だけを残す
         o=rng.uniform(-.02,1.02); e0=F2(3.,o); x0=(.00055+.00035*np.sin(e0*.23)*s)*s+rng.exponential(.00018)+.00004; a0=np.degrees(np.arctan2(x0,.098*np.cos(np.radians(e0)))); g=lambda d:rng.normal(0,d); of=.0052+rng.uniform(-.0012,.0007); dz=g(.5)
-        hair1([(a0,e0+g(.4),.0003),(a0+1.6,e0+.35+dz*.4,.0017),(a0+5,F2(8.,o)+.4+dz,.0036),(19,F2(19.,o)+.3+dz,of+.0008),(34,F2(34.,o)+dz,of+.0052),(48,F2(48.,o)+dz,of+.0085)],rng.uniform(.022,.066),rng.uniform(.00028,.00075),.95)
+        hair1([(a0,e0+g(.4),.0003),(a0+2.4,e0+.35+dz*.4,.0011),(a0+7,F2(9.,o)+.4+dz,.0030),(19,F2(19.,o)+.3+dz,of+.0008),(34,F2(34.,o)+dz,of+.0052),(48,F2(48.,o)+dz,of+.0085)],rng.uniform(.030,.074),rng.uniform(.00016,.00050),.70)
+    for q in range(12): # こめかみの下の層: 前髪は頭から浮いて流れるので、そのすき間を、同じ向きに流れて耳の前から後ろの長い髪へ入る束で埋める（短い毛や暗い溝を見せない）
+        o=q/11; j=lambda k:rng.normal(0,k); r_=.0022+.0012*(q%2); on=[(30,hairline(30)+3+o*20,.0030),(42,hairline(42)+1.6+o*17,r_+.0022),(53+2*o,hairline(53)+.9+o*18,r_+.0024),(62+7*o,hairline(62)+.8+o*17,r_+.0026),(69+14*o,hairline(69)+.8+o*12,r_+.0030),(75+21*o,-5+o*7,r_+.0040)]
+        on+=[(80+20*o,-15+6*o,r_+.0036),(86+17*o,-26+6*o,r_+.0024)]
+        lock(0,0,0,.0072,jst=.0020,rt=.62,strands=2,minis=13,fray=.0,cutm=.42,cutp=1.,path=framed(s,on,[],40)[:5]+((82+10*o)*s,))
     for k in range(420): # 額の生え際: 肌から1束ずつ生えて、前髪の下へなめらかに合流する（髪が帽子のように額へ載って見えないように）
-        a0=2.+rng.random()**.85*62; dn=rng.random()**1.6*2.8; g=lambda d:rng.normal(0,d); da=rng.uniform(9,17); up=rng.uniform(.2,1.6)
-        hair1([(a0,hairline(a0)+.9-dn,.0002),(a0+da*.22,hairline(a0+da*.22)+1.05-dn*.86+up*.12,.0010),(a0+da*.6,hairline(a0+da*.6)+1.35-dn*.50+up*.5,.0024+.0050*min(1,a0/40)),(a0+da,hairline(a0+da)+1.9+up,.0040+.0085*min(1,a0/40)),(a0+da*1.6,hairline(a0+da*1.6)+2.6+up,.0044+.0100*min(1,a0/40))],rng.uniform(.020,.050),rng.uniform(.00012,.00036)*(1-.16*dn),.98)
+        a0=2.+rng.random()**.85*62; dn=rng.random()**1.6*2.8; tp=float(sm_(a0,30,50)); g=lambda d:rng.normal(0,d); da=rng.uniform(9,17); up=rng.uniform(.2,1.6)
+        hair1([(a0,hairline(a0)+.9-dn,.0002),(a0+da*.22,hairline(a0+da*.22)+1.05-dn*.86+up*.12,.0010),(a0+da*.6,hairline(a0+da*.6)+1.35-dn*.50+up*.5,(.0024+.0050*min(1,a0/40))*(1-.80*tp)),(a0+da,hairline(a0+da)+1.9+up,(.0040+.0085*min(1,a0/40))*(1-.80*tp)),(a0+da*1.6,hairline(a0+da*1.6)+2.6+up,(.0044+.0100*min(1,a0/40))*(1-.76*tp))],rng.uniform(.020,.050)*(1+.5*tp),rng.uniform(.00012,.00036)*(1-.16*dn),.98)
     for k in range(3): # ごく細い後れ毛
         on=[(44+9*k,33-7*k,.003),(52+8*k,24-7*k,.0050),(60+6*k,12-6*k,.0060),(65+5*k,-4-4*k,.0060)]; fr_=[(.076+.002*k,1.405,.053-.006*k),(.083,1.36,.056),(.080,1.318+.01*k,.066)]
         lock(0,0,0,.0034,strands=4,minis=6,fray=0.,cutm=.35,cutp=1.,sc=.75,path=framed(s,on,fr_,46)[:5]+((60+8*k)*s,))

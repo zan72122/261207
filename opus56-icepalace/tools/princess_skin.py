@@ -200,6 +200,25 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
 # 笑うと頬の肉が持ち上がって丸くなる（目が笑って見える決め手）: 頬骨の下の前面を、外と上へふくらませる
 for s in 'lr':
     c,r=eyes[s]; my=x[455][1]; P0=np.array([c[0]*1.22,my+.56*(c[1]-my),0.]); q_=np.exp(-(((Y[:,0]-P0[0])/.20)**2+((Y[:,1]-P0[1])/.145)**2))*(Y[:,2]>x[455][2]-.75)*(1-smooth(S@lip/.2)); near=np.clip((np.linalg.norm(Y-c,axis=1)/r-1.15)/.5,0,1); morphs['smile']+=(N*.040+np.array([0,.022,0]))*(q_*near)[:,None]
+# 閉じた目: 上まぶたの縁を下まぶたの縁へぴったり合わせる（元の変形のままだと鼻側にすき間が残り、目尻では縁を通り越して段になる）
+for s in 'lr':
+    c,r=eyes[s]; sg=np.sign(c[0]); D=Y-c; R_=np.linalg.norm(D,axis=1); az_=np.arctan2(D[:,0]*sg,D[:,2]); hz=np.hypot(D[:,0],D[:,2]); el_=np.arctan2(D[:,1],hz)
+    fr=(D[:,2]>r*.30)&(N[:,2]>.24); up1=np.where(fr&(R_<r*1.30)&(D[:,1]>-.012))[0]; lo1=np.where(fr&(R_<r*1.16)&(D[:,1]<-.012))[0]; as_=np.linspace(-1.0,1.35,100); eu=[];el1=[];elb=[];eub=[];ak=[]
+    def el_of(i,k): P=Y[i]+morphs[k][i]-c; return np.arctan2(P[1],np.hypot(P[0],P[2]))
+    for a in as_:
+        u_=up1[np.abs(az_[up1]-a)<.05]; l_=lo1[np.abs(az_[lo1]-a)<.05]
+        if len(u_)==0 or len(l_)==0: continue
+        i=u_[np.argmin(D[u_,1])]; j=l_[np.argmax(D[l_,1])]
+        if D[i,1]-D[j,1]<.012: continue
+        ak.append(a); eu.append(el_[i]); el1.append(el_[j]); eub.append(el_of(i,'blink')); elb.append(el_of(j,'blink'))
+    ak,eu,el1=map(np.array,(ak,eu,el1)); Pb=Y+morphs['blink']-c; eb_=np.arctan2(Pb[:,1],np.hypot(Pb[:,0],Pb[:,2])); em0=np.interp(az_,ak,(eu+el1)/2); ring=(R_>r*.985)&(R_<r*1.22)&(D[:,2]>r*.25)&(np.linalg.norm(Pb,axis=1)>r*.985); eub=[];elb=[] # 縁の厚みまで含めて、閉じたときに実際に見える上の端と下の端を測る
+    for a in ak:
+        w_=ring&(np.abs(az_-a)<.055); u_=w_&(el_>em0); l_=w_&(el_<em0); eub.append(eb_[u_].min()); elb.append(eb_[l_].max())
+    eub,elb=map(np.array,(eub,elb)); print('まぶた',s,'幅 %.2f..%.2f'%(ak[0],ak[-1]),'閉じ残り',np.round((eub-elb)[::8],3))
+    de=elb-.022-eub
+    for _ in range(6): de[1:-1]=(de[:-2]+de[1:-1]*2+de[2:])/4
+    q_=np.clip(az_,ak[0],ak[-1]); dv=np.interp(q_,ak,de); eu_=np.interp(q_,ak,eu); em_=np.interp(q_,ak,(eu+el1)/2); h_=el_-eu_
+    W_l=smooth(1-np.maximum(h_,0)/.36)*(el_>em_)*(R_<r*1.9)*(D[:,2]>0)*np.exp(-((az_-q_)/.16)**2); P=Y+morphs['blink']-c; ep=np.arctan2(P[:,1],np.hypot(P[:,0],P[:,2])); dd=dv*W_l; hp=np.hypot(P[:,0],P[:,2]); rp=np.linalg.norm(P,axis=1); e2=ep+dd; k_=np.where(hp>1e-6,rp*np.cos(e2)/np.maximum(hp,1e-6),1.); P2=np.column_stack([P[:,0]*k_,rp*np.sin(e2),P[:,2]*k_]); on=W_l>.004; morphs['blink'][on]=(P2+c-Y)[on]
 lidw=np.zeros(len(Y))
 for s in 'lr':
     c,r=eyes[s]; near=np.linalg.norm(Y-c,axis=1)<r*2.2
@@ -270,6 +289,12 @@ def lashes(s,upper):
     rI=np.array([i for _,i in rim]); m_=44; tt=np.linspace(0,1,m_); src=np.linspace(0,1,len(R)); C_=np.column_stack([np.interp(tt,src,R[:,k]) for k in range(3)])
     for _ in range(2): C_[1:-1]=(C_[:-2]+C_[1:-1]*2+C_[2:])/4
     o_=(C_-c)/np.linalg.norm(C_-c,axis=1,keepdims=True); addv(C_+o_*.0015*r,r*np.interp(tt,[0,.12,.5,.88,1],[.002,.012,.024,.020,.001] if upper else [.001,.002,.003,.006,.002]),rI[np.round(tt*(len(rI)-1)).astype(int)],0)
+    # まばたき: まつげは根元をまぶたの縁につけたまま、眼球の中心のまわりに縁と一緒に回す（高さだけ縮めると目尻で団子になる）
+    MB=np.array([morphs['blink'][i] for i in rI])
+    for _ in range(6): MB[1:-1]=(MB[:-2]+MB[1:-1]*2+MB[2:])/4
+    def spin(V,p,a):
+        mb=np.array([interp(a,A,MB[:,k]) for k in range(3)]); e0=np.arctan2(p[1]-c[1],p[2]-c[2]); e1=np.arctan2(p[1]+mb[1]-c[1],p[2]+mb[2]-c[2]); th=e0-e1; rl=V-p; cs,sn=np.cos(th*.92),np.sin(th*.92)
+        return np.column_stack([rl[:,0],rl[:,1]*cs-rl[:,2]*sn,rl[:,1]*sn+rl[:,2]*cs])-rl
     n=96 if upper else 30
     for j in range(n):
         t=(j+.5)/n; a=A[0]+(A[-1]-A[0])*t+rng.normal(0,.014 if upper else .02); p=np.array([interp(a,A,R[:,k]) for k in range(3)]); i=rim[int(np.argmin(np.abs(A-a)))][1]
@@ -281,7 +306,7 @@ def lashes(s,upper):
         path=p+out*.0010+d0*ln*s_*(1-.36*s_**2)+up2*ln*((.60+rng.normal(0,.05)) if upper else .42)*s_**2.3+side*(fan*.30+clump*.12)*ln*s_**2
         path+=rng.normal(0,.0022,3)*s_**2; rad=(.0024 if upper else .0011)*rng.uniform(.65,1.1)*(1-np.linspace(0,1,7)**1.25*.90)
         rel=path-path[0]; bl=np.zeros((7,3))
-        if upper: bl[:,1]=-(rel[:,1]*1.35)-np.linspace(0,1,7)*ln*.18
+        if upper: bl=spin(path,p,a)
         add(path,rad,{k:morphs[k][i] for k in morphs},0,4,bl)
 for s in 'lr': lashes(s,True); lashes(s,False)
 nl=nv
