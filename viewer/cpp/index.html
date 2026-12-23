@@ -114,8 +114,9 @@ vec3 env(vec3 d, float lod){ return textureLod(tEnv, vec3(-d.x, d.y, d.z), lod).
 
 const FRAG_OPAQUE = COMMON + `
 uniform float metal;
+uniform vec3 gain;
 void main(){
-  vec3 c = vL;
+  vec3 c = vL * gain;
   if(metal > 0.0){
     vec3 v = normalize(cameraPosition - vW), n = normalize(vN); if(dot(n,v)<0.0) n=-n;
     c = mix(c, env(reflect(-v,n), 1.5) * vC.rgb, metal);
@@ -253,7 +254,10 @@ function material(mesh, src, laceMap){
     if(cls==='lace'){ defines.USE_LACE=1; o.uniforms.map={value:laceMap}; }
     o.fragmentShader=FRAG_THIN; o.transparent=true; o.depthWrite=false;
   } else if(cls==='sky'){ o.fragmentShader=FRAG_SKY;
-  } else { o.fragmentShader=FRAG_OPAQUE; o.uniforms.metal={value: name==='silver'||name==='gold' ? 0.55 : 0}; }
+  } else { o.fragmentShader=FRAG_OPAQUE; o.uniforms.metal={value: name==='silver'||name==='gold' ? 0.55 : 0};
+    // 髪: 円柱化+頂点焼き込みでは毛の透過散乱(金色の照り返し)が弱く出るため、元の shots/ に合わせて補正する
+    const hg = (Q.get('hg') || '1.55,1.8,1.95').split(',').map(Number);
+    o.uniforms.gain={value: new THREE.Vector3(...(name==='hair' ? hg : name==='lash' ? [0.32,0.24,0.18] : [1,1,1]))}; }
   const m = new THREE.ShaderMaterial(o); m.userData.cls=cls; cache.set(key,m); return m;
 }
 
