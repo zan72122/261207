@@ -47,7 +47,7 @@ bool obbHit(const OBB&a,const OBB&b,float grow);
 inline Xf pose(vec3 p,float ang,float s=1){return xfT(p)*xfR({0,1,0},ang)*xfS(s);}
 inline vec2 fdir(float a){return {std::sin(a),std::cos(a)};}
 // ---------------------------------------------------------------- prototypes shared by all blocks
-struct Props { int lampPost,lampPost2,barrel,barrels,crates,sacks,wood,woodBig,sled,logSledge,cart,wagon,bench,snowman,well,stall[4],xmas,boatUp,boatDown,netRack,coil,shrub[3],hay,hives,birdhouse,laundry,bollard,buckets,shovel,skis,hen,hesje,ladder,crane,fishRack,wheelbarrow,trough,kicksled,signpost,heapS[4],conA[8],conB[6],conC[5],bareA[6],bareB[6],rock[4],vil[18],kid[6],kidSled,adultLantern[4],horse,sleigh,gardenWall,picket[4],conD[4],conG[7],hayV[3]; };
+struct Props { int lampPost,lampPost2,barrel,barrels,crates,sacks,wood,woodBig,sled,logSledge,cart,wagon,bench,snowman,well,stall[4],xmas,boatUp,boatDown,netRack,coil,shrub[3],hay,hives,birdhouse,laundry,bollard,buckets,shovel,skis,hen,hesje,ladder,crane,fishRack,wheelbarrow,trough,kicksled,signpost,heapS[4],conA[8],conB[6],conC[5],bareA[6],bareB[6],rock[4],vil[18],kid[6],kidSled,adultLantern[4],horse,sleigh,gardenWall,picket[4],conD[4],conG[7],hayV[3],hesjeV[3]; };
 Props makeProps(World&W);
 // ---------------------------------------------------------------- blocks
 void buildChurch(Town&T,Props&P,const std::vector<LRow>&L);

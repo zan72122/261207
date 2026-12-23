@@ -49,6 +49,8 @@ void breakwater(Ctx&); void lighthouse(Ctx&,vec3 p);
 // ---- ice.cpp
 void iceFields(Ctx&); float iceCover(Ctx&,float x,float z); float iceLaneD(float x,float z); bool iceFast(float x,float z);
 // ---- pack.cpp
+typedef std::vector<vec2> Poly; struct Plate{Poly p;vec2 c;float A,R;uint32_t id;bool fixed;std::vector<uint8_t> cut;/* 1 = edge made by a fresh crack */int style=0;/* 1 harbour pancake, 2 thin dark ice */};
+std::vector<Plate> crackSplit(const Plate&p,int cuts,float gap,float step); void addPlates(Ctx&,const std::vector<Plate>&,const std::vector<vec2>*ride,const char*name);
 void packIce(Ctx&); bool packOcc(float x,float z); float packZone(float x,float z);
  void brash(Ctx&); void wake(Ctx&,float x,float z,float yaw,float len,float w,float amp,int seed); void solidIce(Ctx&);
 // ---- critters.cpp

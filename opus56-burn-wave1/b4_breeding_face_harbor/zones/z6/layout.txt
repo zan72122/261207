@@ -33,7 +33,7 @@ cable 18 -626 593 -2610
 join -118 -133 2.8
 join -121 36 3.0
 join 82 -478 2.2
-join -16 206 3.8
+join -17.5 199 3.0
 road abbeytown 3.4 .5 1 11   176 -642 150 -585 106 -523 82 -478
 road abbeylake 3.4 .5 1 12   176 -642 140 -760 60 -860 45 -1010 90 -1190 200 -1236
 road hamleta 3.0 .5 1 13     150 -585 60 -590 -20 -585 -110 -570 -200 -528
@@ -102,7 +102,7 @@ house 672 -1108 -10 2 0
 windmill -196 -128 48 1
 road ridge 3.4 .5 1 21       -118 -133 -138 -108 -165 -92 -192 -156 -222 -215 -232 -330 -240 -430 -200 -528
 road pond 3.2 .5 1 22        -222 -215 -262 -235 -330 -270 -415 -285 -440 -230 -490 -165 -640 -120 -720 -60 -790 -20
-road southwest 3.2 .5 1 23   -165 -92 -178 0 -190 90 -160 190 -120 260 -66 290
+road southwest 3.2 .5 1 23   -165 -92 -178 0 -190 90 -160 190 -120 260 -106 272 -97 283
 road westlane 3.0 .5 2 24     -121 36 -128 37 -137 41.5 -147 47 -158 48 -170 52 -184 52
 hamlet -178 28 34 6 -1 23 90 .5
 hamlet -505 -185 48 10 2 24 160 .4
@@ -133,11 +133,51 @@ prop -168 -98 30 2
 prop -322 -302 60 2
 house -352 -252 40 1 3
 house -372 -246 100 2 2
+# small things of the west hill (props6.cpp): put name x z yaw variant scale
+put signpost -160.5 -98.5 40 0
+put signpost -216.5 -211 -60 1
+put signpost -92.5 288.5 120 2
+put signpost -186.5 86 90 0
+put trough -188.5 -117.5 48
+put trough -190 41 10
+put chop -207 -87 20
+put woodpile -219.5 -87 110
+put woodpile -205 57 70
+put churns -181 -91.5 200
+put churns -183.5 62 100
+put dog -170.2 -58 170 0
+walker -169.6 -56.5 170 4
+put dog -190 -130 60 1
+put snowman -161.5 -122 150
+put kid -159.8 -121 -100 0
+put kid -162.6 -120.2 150 2
+put cairn -236 -66 0 0
+put cairn -224 -196 40 1
+put cairn -262 -58 70 0
+put deer -252 -146 120 0
+put deer -249 -142.5 60 1
+put deer -255.5 -141 170 1
+put feeder -158.5 -133 60
+put handsled -178.2 -6 175
+walker -178.6 -4.2 175 103
+walker -177.6 -3.6 178 6
+sledge -188 70 -5 1
+put well -163 38 0
+put lantern -182 24 90
 # ---------------------------------------------------------------- F3 south (shipyard in shipyard.cpp)
 hamlet -74 128 42 11 -1 31 90 .15
 hamlet -262 436 46 11 2 32 30 .3
-road southcoast 3.8 .6 1 31  -16 206 -62 292 -150 370 -240 424 -330 520 -520 690
+road southgate 3.4 .6 2 31  -17.5 199 -17.5 206.5 -18.5 214 -24 224 -33 235 -43 247 -56 258 -70 270 -85 279 -98 284 -110 300 -121 321 -135 345 -152 369 -180 390 -240 424
+road southcoast 3.8 .6 1 32  -240 424 -330 520 -520 690
 roadlamps southcoast 40
+roadlamps southgate 21
+track southgate
+track southwest
+sledge -39 242.4 -42 1
+walker -20.3 217.5 158 2
+walker -21.6 218.3 160 7
+walker -19.2 211.5 176 104
+walker -67 267.6 48 9
 pasture -46 176 13 20 5 17 0
 pasture -58 78 14 11 20 18 3
 prop -34 86 30 8 1
@@ -190,3 +230,14 @@ buoy 520 14 1
 floes 930 -575 120 120 3
 floes 60 330 120 90 4
 floes 560 380 220 110 5
+# small things on the water (sea.cpp / props6.cpp)
+icecamp 352 24 19 1
+lead 418 12 -62 96 15 2
+fisher 456 -8 118 1
+net 400 52 438 60 3
+net 470 34 508 22 4
+net 300 96 338 110 5
+raft 392 34 4.6 4 1
+raft 330 62 3.8 3 2
+raft 470 8 5 5 3
+raft 262 128 3.6 3 4

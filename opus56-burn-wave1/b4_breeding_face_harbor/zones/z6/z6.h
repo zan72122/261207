@@ -52,5 +52,8 @@ bool seat(World&W,int obj,float x,float z,float yaw,float&y); // height of a hou
 void plotReport(); void shipyard(World&W,const std::vector<LRow>&L); void sea(World&W,const std::vector<LRow>&L);
 Bin gableRoof(World&W,float w,float d,float eave,float pitch,int mat,float oe,float og,float snow,int seed,bool front=true); // roof slabs + snow, ridge along z
 int rockMat(World&W); // zone-local cliff rock
+int smallObj(World&W,const std::string&name,int variant); // props6.cpp: small things by name (-1 = unknown)
+void iceCamp(World&W,float x,float z,float R,int seed); void iceLead(World&W,float x,float z,float yaw,float L,float wd,int seed); void netLine(World&W,vec2 A,vec2 B,int seed); void sealRaft(World&W,float x,float z,float R,int n,int seed);
+int hayMat(World&W); // straw with visible strands
 bool inCouloir(float x,float z); // snow gully of the high-resolution faces
 }
