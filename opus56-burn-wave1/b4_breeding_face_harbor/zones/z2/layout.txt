@@ -79,6 +79,15 @@ lane 3.0 .40 -44 10 -54 19 -66 24 -80 22 -92 29 -106 28 -121 36
 lane 2.4 .30 -80 22 -84 8 -92 -4 -96 -18 -94 -32 -88 -42 -85 -52
 lane 2.2 .30 -66 24 -68 36 -76 46 -80 58
 lane 2.2 .30 -50 -120 -60 -128 -74 -134 -88 -142 -100 -152 -112 -160
+# join x z w: a road of Z6 starts here (level bed). loose x z: a lane that thins out in the snow. path width x z ...: footpath, ends on the centre line of a lane
+join -118 -133 2.8
+join -121 36 3.0
+loose -97 -80
+loose -80 58
+# extend x z  x2 z2: the lane that ends at x z is trodden on to x2 z2
+extend -112 -160 -113.4 -163
+path 1.7 -100.45 -42.1 -100.1 -39.6 -98.0 -37.2 -95.2 -36.0 -92.4 -34.7
+path 1.5 -106 -135.5 -105 -131 -106.8 -127.4 -110 -125
 # steps: x0 z0 (low) x1 z1 (high) width
 steps -30.6 -48.2 -53.6 -48.2 1.7
 steps -30.6 -92.7 -52.0 -92.7 1.6

@@ -49,6 +49,6 @@ struct Rect { float cx,cz,hx,hz,a; float y=0; /*rotation about y*/ };
 float rectDist(const Rect&r,float x,float z); // <0 inside
 struct Trail { std::vector<vec2> p; float w; float dirt; };
 struct Ground { World*W=nullptr; std::vector<Rect> houses; std::vector<Trail> trails; std::vector<std::array<float,4>> piles; /*x z r h*/ std::vector<std::array<float,4>> cuts; /*x0 z0 x1 z1 lowered (stairs)*/ 
-  float base(float x,float z)const; float h(float x,float z)const; void emit(World&W); float trail(float x,float z)const; mutable std::vector<uint8_t> dummy; };
+  float base(float x,float z)const; float h(float x,float z)const; void emit(World&W); float trail(float x,float z)const; std::function<vec2(float,float)> way; /* hill lanes: surface height, metres from the edge */ mutable std::vector<uint8_t> dummy; };
 bool overlap(const Rect&a,const Rect&b,float gap);
 }
