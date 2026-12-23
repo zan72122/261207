@@ -25,7 +25,7 @@ rule Glade(q=0) {                                                    # floor, ho
   n0=sel(q,4,3,3,4,3) for k=0..n0-1 { [ a=sel(q,205,190,215,200,190)+(k-(n0-1)/2)*sel(q,44,56,60,46,58)+rnd(-6,6) roty(a) move(0,0,G+1.6) ground(.1) roty(180) tintrnd(.05,.015,14) scale(rnd(.85,1.0)) kk=mod(k+q,4) if road(wx,wz)>.5 { kk=9 } if kk==9 { } else if kk==0 { HRound(mod(k+q,3)) } else if kk==1 { HStack(mod(k,3)) } else if kk==2 { HRound(mod(k+q+1,3)) } else { HVault(mod(q,3)) } tag("mid","forest house") ] }
   for k=0..2 { [ roty(40+k*120) move(0,rnd(9,13),rnd(3,6)) JellyLamp(rnd(2.0,2.9)) tag("small","jelly lantern") ] }
   for k=0..6 { [ roty(20+k*51) move(0,0,G-1.2) ground(.05) Prop() ] } }
-rule KelpCrown(v=0) { bake("Crown"+v) { for q=0..8 { [ roty(q*40+rnd(-9,9)) move(0,0,.25) rotx(sel(q,38,62,18)+rnd(-8,8)) w2_kelp(h=9,n=34,var=mod(q+v,5),s=rnd(.62,.95),mat=sel(q+v,"w2_kelpa","w2_kelpb","w2_kelpc")) ] } } }
+rule KelpCrown(v=0) { bake("Crown"+v) { for q=0..8 { [ roty(q*40+rnd(-9,9)) move(0,0,.25) rotx(sel(q,38,62,18)+rnd(-8,8)) w2_kelp(h=9,n=72,var=mod(q+v,3),s=rnd(.62,.95),mat=sel(q+v,"w2_kelpa","w2_kelpb","w2_kelpc")) ] } } }
 rule TreeHouse(v=0) { bake("TreeHouse"+v) { P=10                      # three braided stipes carry a platform at 10 m, a limpet-roofed hut and a crow's nest
     for q=0..2 { a=q*120 path K { for g=0..9 { yy=-1+g*2.4 p(.62*sin(a+g*38)*(1-g*.05),yy,.62*cos(a+g*38)*(1-g*.05)) } } sweep K(profile="round",r=.55,taper=.45,step=.4,mat="w2_bark") }
     for q=0..8 { a=q*40+rnd(-10,10) sweep(profile="round",r=.26,taper=.75,step=.3,mat="w2_bark") { p(.5*sin(a),1.7,.5*cos(a)) p(1.5*sin(a),.5,1.5*cos(a)) p(3.1*sin(a+14),-.4,3.1*cos(a+14)) } }

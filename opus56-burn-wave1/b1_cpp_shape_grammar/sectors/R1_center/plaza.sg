@@ -58,7 +58,7 @@ rule Fountain { FountainBasin() FountainStem() PearlShell() tag("hero","bubble f
 # round 2 (E1-4, N8): the clams lie low beside the walk stairs, not in front of them, turned to the palace so that the pearl shows.
 # West: a thin column and one string of tiny pearls; east: a dozen specks only, so that the houses right of the gate stay clear in the full view.
 rule GreatClam(q) { at(q*8.5,YB,-37.3) [ move(0,-.28,0) scale(.95,.42,.80) rock(r=1.0,var=2+q,flat=.5,mat="rock_rose") ] move(0,.10,0) roty(-q*sel(q+1,17,0,12)) clam(w=1.25,open=50,pearl=0,mat_flesh="coral_pink") tag("mid","breathing great clam")
-  [ move(0,.52,.10) ball(r=.235,n=48,mat="pearl_white") ] [ move(.0,.62,-.20) light(r=.035,power=1.6,c=.03,h=60,glow=2) ]
+  [ move(0,.52,.10) ball(r=.235,n=48,mat="pearl_white") ] for e=-1..1 step 2 { [ move(e*.36,.50,.40) light(r=.026,power=.9,c=.04,h=60,glow=2) ] }
   move(0,.75,.1) if q<0 { plume(n=14,h=3.4,r0=.014,r1=.060,spread=.14,swirl=.25,trails=1) tag("trace","strings of pearls left by the bubbles") } else { plume(n=12,h=2.8,r0=.012,r1=.050,spread=.12,swirl=.25) } }
 
 # ---- furniture of the ring ----

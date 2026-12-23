@@ -57,3 +57,5 @@ material w1_frame like wood { base=oklch(.83,.050,62) base2=oklch(.74,.060,48) a
 material w1_edge_a like marble_rose { base=oklch(.86,.040,30) base2=oklch(.80,.050,8) rough=.4 }
 material w1_edge_b like marble_aqua { base=oklch(.80,.045,195) base2=oklch(.74,.050,210) rough=.4 }
 material w1_edge_c like marble_white { base=oklch(.90,.020,70) base2=oklch(.85,.028,40) rough=.45 silt=.3 }
+material w1_fan_in like shell_cream { base=oklch(.94,.026,68) base2=oklch(.74,.105,12) pattern="tip" contrast=1 rough=.28 coat=.7 film=.7 }
+material w1_fan_out like shell_cream { base=oklch(.90,.040,60) base2=oklch(.82,.070,25) pattern="tip" contrast=1 rough=.4 coat=.4 film=.35 }

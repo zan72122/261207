@@ -23,3 +23,7 @@ material e1_paper       like cloth_aqua   { base=oklch(.88,.035,85) base2=oklch(
 material e1_anem_blue   like anemone_pink { base=oklch(.62,.095,258) base2=oklch(.89,.055,225) }
 material e1_table_pearl like coral_bone   { base=oklch(.70,.045,335) base2=oklch(.90,.030,20) }
 material e1_whitesand  like sand          { base=oklch(.93,.016,85) base2=oklch(.89,.020,300) }
+material e1_gravel     like pebble       { base=oklch(.86,.020,75)  base2=oklch(.78,.026,40) }
+material e1_gravel2    like pebble       { base=oklch(.78,.030,215) base2=oklch(.70,.038,235) }
+material e1_gravel3    like pebble       { base=oklch(.76,.036,310) base2=oklch(.68,.045,295) }
+material e1_lane       like limestone_block { base=oklch(.83,.030,285) base2=oklch(.77,.042,215) pattern="brick" scale=1.3 }

@@ -32,6 +32,7 @@ material c2_pool   like pearl_aqua { base=oklch(.76,.095,205) base2=oklch(.68,.1
 material c2_fall   { base=oklch(.88,.055,205) base2=oklch(.74,.095,212) pattern="fbm" scale=4 rough=.2 coat=1 coatrough=.08 glow=.38 emit=oklch(.88,.07,203) }
 material c2_foam   like pearl_white { base=oklch(.95,.018,205) base2=oklch(.90,.030,205) glow=.30 emit=oklch(.95,.02,205) }
 material c2_nacre  like nacre_light { base=oklch(.92,.030,40) base2=oklch(.87,.045,10) film=.5 glow=.16 emit=oklch(.93,.035,40) }
+material c2_shade  like shell_cream { base=oklch(.90,.050,66) base2=oklch(.84,.075,48) glow=.85 emit=oklch(.90,.075,64) film=.3 }
 material c2_timber like wood { base=oklch(.62,.075,55) base2=oklch(.52,.075,45) }
 
 rule RingPad(r1,r0,y,te,s0,k0=.85) { at(0,0,CZ) rm=(r0+r1)/2 n=ceil(te/3)          # a level ring; near its ends it melts into the natural slope

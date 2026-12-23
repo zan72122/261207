@@ -6,9 +6,9 @@ const MX=13.5 const MZ=-39 const MY=.1                          # clipped maze: 
 const TUX=16.5 const TUZ=-28.0                                  # where the baby turtle sleeps
 const CX=20.5 const CZ=-32                                      # court of the armillary
 
-rule Terraces { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() HillPath() Plots() Pavilion() }
-rule Main     { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() HillPath() Plots() Pavilion() Schools() }
-rule Dress    { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() HillPath() Plots() Pavilion() Meadow() Cover() }
+rule Terraces { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() HillPath() EastWalk() Plots() Pavilion() }
+rule Main     { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() HillPath() EastWalk() Plots() Pavilion() Schools() }
+rule Dress    { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() HillPath() EastWalk() Plots() Pavilion() Meadow() Cover() }
 
 # ---------- walks ----------
 rule Slab(k=0) { bake("Slab"+k) { size(1.7,.1,.86) repeat x (n=2+mod(k,2)) { w=sx*.47 d=sz*.46  move(0,-.05,0) roty(rnd(-3,3)) tintrnd(.035,.008,8)
@@ -33,12 +33,25 @@ rule Walks {
   Stream() }
 rule HillPath { path R { p(48.5,3.4,-26.6) p(53,4.1,-30) p(57,6.0,-35) p(58.4,7.7,-41) p(57,9.2,-46.5) p(58.6,10,-51) } # stamped after the paddies, so that it climbs through their walls as one flight of treads
   if phase==1 { terrain_road("R",w=1.05,blend=.8) }
-  if phase==2 { zone("R1_east/C") tag("mid","stair through the paddies") along R(step=.50,start=.3) { ground(-.40) Tread(irnd(0,3)) } for q=-1..1 step 2 { along R(step=1.5,start=.8,x=q*1.16) { ground(-.08) if mod(i,2)==0 { cyl(r=.10,h=.52,r2=.075,mat="limestone_aqua") move(0,.52,0) ball(r=.09,n=20,mat="pearl_lilac") } else { roty(90*q) scale(1.5) EdgeShell(irnd(0,3)) } } } Lamps(7,1.6) } }
+  if phase==2 { zone("R1_east/C") tag("mid","stair through the paddies") along R(step=.50,start=2.1) { ground(-.40) Tread(irnd(0,3)) } for q=-1..1 step 2 { along R(step=1.5,start=2.6,x=q*1.16) { ground(-.08) if mod(i,2)==0 { cyl(r=.10,h=.52,r2=.075,mat="limestone_aqua") move(0,.52,0) ball(r=.09,n=20,mat="pearl_lilac") } else { roty(90*q) scale(1.5) EdgeShell(irnd(0,3)) } } } Lamps(7,1.6) } }
 rule Tread(k=0) { bake("Tread"+k) { roty(rnd(-1.5,1.5)) move(rnd(-.04,.04),0,0) box(w=1.86,h=.60,d=.56,b=.02,mat="limestone_lilac") move(0,.60,0) tintrnd(.03,.008,8) box(w=1.94,h=.055,d=.58,b=.02,mat=sel(mod(k,2),"e1_flag","e1_flag2")) } }
-rule Causeway(w=.85) { # a walk on a low kerbed bank, clear of the weed on the slope below the palace; uses path R of the caller
+rule Causeway(w=.85, hill=0) { # a walk on a low kerbed bank, clear of the weed on the slope below the palace; uses path R of the caller
   if phase==1 { terrain_road("R",w=w+.2,blend=1.3) }
-  if phase==2 { zone("R1_east/A") sweep R(profile="deck",w=2*w+.34,h=.80,yoff=-.60,mat="limestone_lilac",step=.5) tag("mid","kerbed causeway") along R(step=.90,start=.3,end=.2) { move(rnd(-.04,.04),.19,0) if chance(.9) { Slab(irnd(0,7)) } else { rotx(rnd(-3,3)) rotz(rnd(-3,3)) Slab(irnd(0,7)) tag("trace","heaved flagstone") } }
-    for q=-1..1 step 2 { along R(step=.52,x=q*(w+.30)) { ground(-.06,.6) if chance(.8) { roty(90*q+rnd(-14,14)) scale(rnd(.8,1.3)) EdgeShell(irnd(0,3)) } } } } }
+  if phase==2 { if hill { zone("R1_east/C") } else { zone("R1_east/A") } sweep R(profile="deck",w=2*w+.40,h=.80,yoff=-.62,mat="limestone_lilac",step=.4) tag("mid","kerbed causeway") sweep R(profile="deck",w=2*w+.10,h=.09,yoff=.12,mat="e1_lane",step=.4)
+    for q=-1..1 step 2 { sweep R(profile="square",w=.17,h=.27,xoff=q*(w+.10),mat="marble_white",step=.4) along R(step=.52,x=q*(w+.42)) { ground(-.06,.6) if chance(.8) { roty(90*q+rnd(-14,14)) scale(rnd(.8,1.3)) EdgeShell(irnd(0,3)) } } } } }
+# ---------- the east walk: from the fork at the foot of the paddies up to the gate, where the high road of the outer villages begins (77, -25) ----------
+rule Landing(k=0) { bake("Landing"+k) { lathe(n=72,mat="limestone_lilac") { p(1.9,-.7) p(1.9,.10) p(1.87,.13) p(1.70,.13) p(1.68,.09) p(.01,.09) } # a round of wedge-cut flags about a shell star
+    for q=0..11 { [ roty(q*30) extrude(h=.12,bevel=.012,mat=sel(mod(q+k,3),"e1_flag","e1_flag2","e1_flag")) { p(.62*sin(-13),.62*cos(13)) p(.62*sin(13),.62*cos(13)) p(1.66*sin(14.2),1.66*cos(14.2)) p(1.67*sin(5),1.67*cos(5)) p(1.67*sin(-5),1.67*cos(5)) p(1.66*sin(-14.2),1.66*cos(14.2)) } ] }
+    cyl(r=.56,h=.12,n=48,mat="marble_aqua") [ move(0,.12,0) starfish(r=.44,var=0,mat="pearl_gold") ] } }
+rule SignPost { bake("SignPost") { cyl(r=.24,h=.12,mat="limestone") turritella(r=.12,h=.7,turns=6,mat="shell_violet") cyl(r=.05,h=2.35,mat="wood") move(0,2.35,0) ball(r=.12,mat="pearl_white") move(0,-.42,0) # four arrow boards, each with the emblem of the place it points to
+    for q=0..3 { [ move(0,-.30*q,0) roty(sel(q,-2,37,-66,184)) rotx(90) [ move(0,-.03,0) extrude(h=.055,bevel=.012,mat=sel(q,"pearl_aqua","pearl_lilac","shell_cream","e1_hedge_aqua")) { p(-.16,-.12) p(.82,-.12) p(1.02,0) p(.82,.12) p(-.16,.12) p(-.09,0) } ] for w=-1..1 step 2 { [ move(.55,.0+.030*w,0) if w<0 { rotx(180) } if q==0 { rotx(-90) move(0,-.04,0) scallop(w=.17,cup=.2,mat="pearl_gold") } else if q==1 { starfish(r=.075,var=0,mat="gold") } else if q==2 { rotx(-90) move(0,-.04,0) scallop(w=.17,cup=.2,mat="shell_violet") } else { ball(r=.05,mat="pearl_white") } ] } ] } } }
+rule EastWalk {
+  if phase==1 { at(48.7,3.40,-26.5) terrain_flat(r=2.0,blend=1.2,paint=1) at(75.3,H(75.3,-25),-25) terrain_flat(r=2.0,blend=1.4,paint=1) }
+  { path R(drape=1) { p(50.4,0,-26.0) p(54,0,-25.5) p(58,0,-25.3) p(62,0,-25.5) p(65.6,0,-25.6) } if phase==1 { terrain_road("R",w=1.1,blend=.9) }
+    if phase==2 { zone("R1_east/C") tag("mid","stair of the east walk") along R(step=.50,start=.1) { ground(-.40) Tread(irnd(0,3)) } for q=-1..1 step 2 { along R(step=1.5,start=.8,x=q*1.16) { ground(-.08) if mod(i,2)==0 { cyl(r=.10,h=.52,r2=.075,mat="limestone_aqua") move(0,.52,0) ball(r=.09,n=20,mat="pearl_lilac") } else { roty(90*q) scale(1.5) EdgeShell(irnd(0,3)) } } } Lamps(6,1.6) } }
+  { path R(drape=1) { p(65.7,0,-25.6) p(68.6,0,-25.5) p(71.4,0,-25.1) p(73.8,0,-25.0) } Causeway(.95,1) Lamps(6,1.9) }
+  if phase==2 { zone("R1_east/C") [ at(48.7,0,-26.5) ground() Landing(0) ] [ at(49.75,0,-25.45) ground(.10) SignPost() tag("small","signpost at the fork") ] [ at(75.3,0,-25) ground(.07) Landing(1) ]
+    [ at(72.9,0,-25.05) ground(-.10) roty(90) scale(1.3) MazeGate() tag("mid","east gate") ] for q=-1..1 step 2 { [ at(75.6,0,-25+q*2.35) ground(-.03) AnemonePot(1+q) tag("small","anemone pot") ] } } }
 const PX=53.4 const PY=2.6 const PZ=-8.4                        # the shell-flower pavilion: where the paddock walk ends and the causeway begins
 rule Pavilion {
   if phase==1 { at(PX,PY,PZ) terrain_flat(r=3.3,blend=1.8,paint=.9) }
@@ -60,15 +73,20 @@ rule GardenLamp(k=0) { bake("GardenLamp"+k) { if k==0 {                      # a
     else { cyl(r=.20,h=.10,mat="limestone") move(0,.1,0) turritella(r=.13,h=1.15,turns=7,mat="shell_violet") move(0,1.05,0) lantern(h=.52,style=1,hue=72,power=3) } } }
 
 # ---------- the stream of white sand ----------
-rule Stream { yo=0 if phase==1 { yo=-.55 }
+rule Stream { yo=0 if phase==1 { yo=-.48 }
   path R { p(39.4,H(39.4,-54.4)+yo,-54.4) p(37.9,H(37.9,-53)+yo,-53) p(36.2,H(36.2,-51.6)+yo,-51.6) p(35.4,H(35.4,-48)+yo,-48) p(35,2.35,-44.8) p(35.8,H(35.8,-41)+yo,-41) p(37.2,H(37.2,-36.5)+yo,-36.5) p(37.4,H(37.4,-31)+yo,-31) p(36.6,H(36.6,-26)+yo,-26) p(36.7,-.25,-22) p(36,-.3,-17) p(37.2,-.25,-12.6) }
-  if phase==1 { terrain_road("R",w=.75,blend=1.5) at(38,-.35,-9.5) terrain_flat(r=2.9,blend=1.8) }
-  if phase==2 { zone("R1_east/B")
-    along R(step=.6) { for q=-1..1 step 2 { [ move(q*rnd(.95,1.35),0,rnd(-.2,.2)) ground(-.06,.5) roty(rnd(0,360)) tintrnd(.05,.015,20) choose { 5: pebble(r=.2,var=irnd(0,5),s=rnd(.7,1.8),mat=pick("pebble","rock_violet","pebble")) 1: rock(r=.4,var=irnd(0,3),s=rnd(.6,1),mat="rock_violet") } ] } }      # banks
-    along R(step=.165,start=.8) { ground(.004,1) move(.07*sin(s*150),0,-1.35) tintrnd(.012,.004,5) e1_rake(r=1.35,n=1,gap=.17,a0=-29,a1=29,mat="e1_whitesand") } tag("trace","ripples of the running sand")
+  if phase==1 { terrain_road("R",w=1.25,blend=1.3) at(38,-.35,-9.5) terrain_flat(r=2.9,blend=1.8) }
+  if phase==2 { zone("R1_east/B")                                # a dry brook: a bed of rounded gravel between kerbstones, with stepping stones down the middle
+    for q=-1..1 step 2 { sweep R(profile="square",w=.20,h=.66,xoff=q*1.12,yoff=-.44,mat="limestone_lilac",step=.4) }
+    along R(step=.10,start=.1,end=.05) { for q=0..7 { [ move(-.98+.245*(q+rnd(0,1)),0,rnd(-.07,.07)) ground(-.005,.6) roty(rnd(0,360)) pebble(r=.085,var=irnd(0,5),s=rnd(.55,1.45),mat=pick("e1_gravel","e1_gravel","e1_gravel2","e1_gravel3")) ] } }
+    along R(step=.92,start=1.5,end=.9) { move(.30*(1-2*mod(i,2))+rnd(-.07,.07),0,0) ground(.035,1) roty(rnd(0,360)) StepStone(irnd(0,3)) }
+    for e=0..1 { along R(step=99,start=.35+e*(pathlen("R")-.8)) { for q=-1..1 step 2 { [ move(q*1.12,0,0) ground(-.30) box(w=.36,h=.82,d=.36,b=.03,mat="limestone") move(0,.82,0) box(w=.44,h=.07,d=.44,b=.02,mat="marble_white") move(0,.20,0) ball(r=.16,mat="pearl_lilac") ] } } }
+    along R(step=.8) { for q=-1..1 step 2 { [ move(q*rnd(1.42,1.85),0,rnd(-.25,.25)) ground(-.06,.5) roty(rnd(0,360)) tintrnd(.05,.015,20) choose { 5: pebble(r=.2,var=irnd(0,5),s=rnd(.6,1.6),mat=pick("pebble","rock_violet","pebble")) 1: rock(r=.4,var=irnd(0,3),s=rnd(.6,1),mat="rock_violet") 2: { } } ] } }      # banks
+    along R(step=2.6,start=2) { if chance(.6) { e=1-2*irnd(0,1) for q=0..4 { [ move(e*rnd(1.27,1.75),0,rnd(-.4,.4)) ground(-.005,.8) roty(rnd(0,360)) pebble(r=.085,var=irnd(0,5),s=rnd(.5,1.1),mat=pick("e1_gravel","e1_gravel2")) ] } tag("trace","gravel washed over the kerb") } }
     [ at(34.7,2.9,-44.6) roty(108) Bridge(3.4) tag("mid","shell bridge") ] [ at(36.7,.22,-22) roty(91) Bridge(3.8) tag("mid","shell bridge") ]
     [ at(39.9,0,-54.9) ground(.12) roty(-48) SandSpring() tag("mid","spring of white sand") ] [ at(38,0,-9.5) ground() SandPool() tag("mid","sand pool") ] }
   if phase==3 { zone("R1_east/B") for q=-1..1 step 2 { along R(step=.42) { move(q*rnd(1.35,3.4),0,rnd(-.3,.3)) if road(wx,wz)<.6 { ground(-.02,.5) choose { 5: { scale(rnd(1,1.8)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_lilac","e1_grass_aqua")) } 3: CoralE(rnd(.6,1.1)) 2: { scale(rnd(.7,1.3)) AnemE(irnd(0,5)) } } } } } } }
+rule StepStone(k=0) { bake("StepStone"+k) { extrude(h=.115,bevel=.022,mat=sel(mod(k,2),"e1_flag","e1_flag2")) { for q=0..10 { a=q*32.727 e=.36+.05*sin(a*2+k*70)+.03*sin(a*3+k*40) p(e*sin(a)*1.12,e*cos(a)) } } } }
 rule Bridge(len=3.6) { bake("Bridge"+len) { L=len/2                       # small humped bridge along z
     path R { p(0,.02,-L-.5) p(0,.32,-L*.45) p(0,.44,0) p(0,.32,L*.45) p(0,.02,L+.5) } sweep R(profile="deck",w=1.9,h=.24,yoff=-.20,mat="limestone_lilac") along R(step=.36,y=.045) { box(w=1.72,h=.035,d=.31,b=.01,mat=pick("e1_flag","e1_flag2")) }
     for q=-1..1 step 2 { along R(step=.42,x=q*.86,y=.04,start=.4,end=.4) { balus(h=.52,r=.05) } sweep(profile="rail",w=.15,h=.11,mat="pearl_white") { p(q*.86,.50,-L-.2) p(q*.86,.86,-L*.45) p(q*.86,1.0,0) p(q*.86,.86,L*.45) p(q*.86,.50,L+.2) } for e=-1..1 step 2 { [ move(q*.86,-.1,e*(L+.25)) box(w=.24,h=.85,d=.24,b=.03,mat="limestone") move(0,1.0,0) ball(r=.15,mat="pearl_lilac") ] } 

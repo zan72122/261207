@@ -11,17 +11,26 @@ rule RingPts(k=0, ins=0, a0=0, a1=352.5, raw=0, dy=0) {                    # emi
     p(CX+(RX-STEP*k-ins)*wb*sin(a)*fx, y+dy, CZ+(RZ-STEP*k-ins)*wb*cos(a)) } }
 rule RingT(k, a0=0, a1=352.5, cl=1) { path Q(closed=cl) { RingPts(k,3.4,a0,a1,1) } path R(closed=cl) { RingPts(k,0,a0,a1,1) }
   terrain_road("Q",w=3.0,blend=1.4,paint=.45) terrain_road("R",w=1.7,blend=.8,paint=1) }
-rule Terraces { [ path O { RingPts(-1,-4.7,-30,34,1,-7.5) } terrain_road("O",w=2.3,blend=.9,paint=.3) ] PortCut() RingT(-1,-52,34,0) RingT(0) RingT(1) RingT(2)
+rule GardenT() { for g=0..2 { path GB { RingPts(0,-(3.7+g*2.9),37,92,1,-(1.6+g*1.9)) } terrain_road("GB",w=1.25,blend=.3,paint=.2) } }
+rule GardenWall(v=0) { bake("GWall"+v) { [ move(0,-4.6,0) box(w=2.34,h=4.6,d=.5,mat=sel(v,"w2_wall","w2_stone","w2_wall")) ] move(0,-.02,.03) box(w=2.36,h=.16,d=.62,mat="w2_cream") if v==1 { for q=0..4 { [ move(rnd(-.9,.9),-rnd(.1,1.2),.22) rotx(100) w2_sprout(r=rnd(.25,.4),var=mod(q,3),mat=pick("w2_kelpa","w2_kelpb")) ] } } if v==2 { [ move(-.6,.14,0) w2_pot(h=.55) move(0,.45,0) w2_sprout(r=.32,mat="coral_yellow") ] [ move(.7,.14,0) ball(r=.13,n=12,mat="pearl_gold") ] } } }
+rule Bed(v=0) { bake("Bed"+v) { box(w=2.1,h=.16,d=1.3,mat="sand") for a=0..3 { for b=0..1 { [ move(-.78+a*.52,.14,-.32+b*.64) roty(a*70+b*30) if v==0 { w2_sprout(r=.30,var=mod(a,3),mat="coral_green") } else if v==1 { w2_sprout(r=.28,var=mod(a,3),mat=sel(b,"coral_magenta","coral_pink")) } else if v==2 { whip(h=.75,var=0,n=7,mat="coral_orange") } else { w2_sprout(r=.30,var=mod(a+b,3),mat=sel(mod(a+b,2),"coral_yellow","w2_kelpa")) } ] } } } }
+rule HillGardens() { # dry walls, beds in rows, a trellis now and then
+  for g=0..2 { [ path GB { RingPts(0,-(4.72+g*2.9),37,92) } along GB(step=2.3) { if road(wx,wz)>.12&&road(wx,wz)<.30&&dist(wx,wz,SQX,SQZ)>6.4&&wx<-(.25*abs(wz)+9.5) { roty(-90) tintrnd(.04,.01,10) GardenWall(pickw(3,0,2,1,2,2)) } } ]
+    [ path GC { RingPts(0,-(3.55+g*2.9),37,92) } along GC(step=2.3) { if road(wx,wz)>.18&&road(wx,wz)<.23&&dist(wx,wz,SQX,SQZ)>7&&wx<-(.25*abs(wz)+9.5) { roty(-90) move(0,.02,0) if mod(i+g*2,6)==5 { choose { 1: { scale(.9) PotTree(irnd(0,2)) } 1: Bench() 1: { Rack(irnd(0,3)) } } } else { Bed(mod(floor(i/3)+g,4)) } tag("small","terrace garden bed") } } ] } }
+rule Terraces { GardenT() [ path O { RingPts(-1,-4.7,-30,34,1,-7.5) } terrain_road("O",w=2.3,blend=.9,paint=.3) ] PortCut() RingT(-1,-52,34,0) RingT(0) RingT(1) RingT(2)
   [ at(CX,TOP,CZ) terrain_rect(w=30,d=20,blend=4,paint=.7) terrain_flat(r=14,blend=3,paint=.7) ] path P3(closed=1) { for a=0..345 step 15 { p(CX+20*sin(a),TOP,CZ+15*cos(a)) } } terrain_road("P3",w=1.5,blend=.6,paint=.7)
   StreetsT() PortTerraces() RampsT() ForestTerraces() }
 
 # stairs: angle of flight e at ring k. Flight 0 is the grand stair on the axis toward the palace.
-rule Lot(w, k, s) {                                                  # one plot, front edge at the origin, +z = street. Use assignment by position: shops near stairs, towers rarely
-  tintrnd(.06,.018,12) f=w<4.9 ? 0 : (w<6.3 ? 1 : 2)
-  if f==0 { scale((w-.2)/4.4,rnd(.94,1.12),1) choose { 2: { HSlim(irnd(0,2)) tag("mid","loggia house") } 3: { [ scale(.80,1,.80) HRound(irnd(0,2)) ] tag("mid","limpet round house") } 3: { HStack(irnd(0,2)) tag("mid","stacked house") } 1: { HGable(2) tag("mid","jettied gable house") } .5: { Campanile(1) tag("mid","bell tower") } } }
-  else if f==1 { scale((w-.2)/5.7,rnd(.92,1.12),1) choose { 4: { HGable(irnd(0,3)) tag("mid","jettied gable house") } 2.5: { HVault(irnd(0,2)) tag("mid","cockle-vault house") } 1.5: { HRound(irnd(0,2)) tag("mid","limpet round house") } 2: { HShop(irnd(0,2)) tag("mid","shop house") } 2: { HTurret(irnd(0,2)) tag("mid","turret house") } 1.6: { HTerrace(irnd(0,1)) tag("mid","roof-garden house") } .8: { Garden(irnd(0,1)) tag("mid","walled garden") } } }
-  else if w<7.4 { scale((w-.2)/6.7,rnd(.92,1.08),1) choose { 3: { HTerrace(irnd(0,2)) tag("mid","roof-garden house") } 2: { HNaut(irnd(0,1)) tag("mid","nautilus house") } 3: { HTurret(irnd(0,2)) tag("mid","turret house") } .7: { Garden(irnd(0,1)) tag("mid","walled garden") } } }
-  else { scale((w-.2)/8.3,rnd(.95,1.1),1) choose { 3: { HCourt(irnd(0,1)) tag("mid","court house") } 1: { Garden(irnd(0,1)) tag("mid","walled garden") } } } }
+rule Mark(e=6,b=5.6) { }                                             # e = width over the eaves, b = depth to the back eave (read by the overlap test)
+rule Lot(w, k, s, dz=1) {                                            # one plot of clear width w, front edge at the origin, +z = street. The house is scaled so that its eaves stay inside the plot
+  tintrnd(.06,.018,12) f=w<5.5 ? 0 : (w<6.7 ? 1 : (w<8.2 ? 2 : 3)) t=0 v=0 e=6 b=5.7
+  if f==0 { t=pickw(2,0,3,1,3,2,.5,3) } if f==1 { t=pickw(4,4,2.5,5,1.5,1,2,6,2,7,1.6,8,.8,9) } if f==2 { t=pickw(3,8,2,10,3,7,1.5,4,.7,9) } if f==3 { t=pickw(3,11,1,9) }
+  v=irnd(0,2) if t==4 { v=irnd(0,3) } if t>8 { v=irnd(0,1) } if t==3 { v=1 }
+  e=sel(t,sel(v,4.8,5.2,4.9),sel(v,6.3,6.8,6.1),5.3,4.2,sel(v,6.3,6.9,6.5,7.3),sel(v,6.6,7.5,6.3),sel(v,6.1,6.7,6.3),sel(v,6.7,7.3,6.9),sel(v,6.7,6.1,7.3),6.3,7.1,9.0)  b=sel(t,5.4,sel(v,5.6,6.0,5.4),5.2,4.2,5.9,5.6,5.6,5.8,5.6,5.4,5.7,5.8)
+  hh=rnd(.94,1.10) kx=min(w/e,1.18) if t==1 { scale(kx,hh,min(kx,dz)) } else { scale(kx,hh,dz) } Mark(e,b)
+  if t==0 { HSlim(v) tag("mid","loggia house") } if t==1 { HRound(v) tag("mid","limpet round house") } if t==2 { HStack(v) tag("mid","stacked house") } if t==3 { Campanile(1) tag("mid","bell tower") } if t==4 { HGable(v) tag("mid","jettied gable house") } if t==5 { HVault(v) tag("mid","cockle-vault house") }
+  if t==6 { HShop(v) tag("mid","shop house") } if t==7 { HTurret(v) tag("mid","turret house") } if t==8 { HTerrace(v) tag("mid","roof-garden house") } if t==9 { Garden(v) tag("mid","walled garden") } if t==10 { HNaut(v) tag("mid","nautilus house") } if t==11 { HCourt(v) tag("mid","court house") } }
 
 rule RetPanel(v=0) { bake("Ret"+v) { h=9.5                            # retaining wall of a terrace, top at y=0, face to +z, 2.3 m wide
     move(0,-h,0) box(w=2.34,h=h+.05,d=.7,mat="w2_wall") [ move(0,h-.12,.1) box(w=2.34,h=.2,d=1.0,mat="w2_cream") ] [ move(0,h-1.6,.32) box(w=2.34,h=.16,d=.2,mat="w2_cream") ]
@@ -39,11 +48,14 @@ rule SkyBridge(v=0) { bake("Sky"+v) { L=5.4                           # covered 
 rule Ring(k, a0=0, a1=352.5, cl=1) { path R(closed=cl) { RingPts(k,0,a0,a1) } L=pathlen("R")-(cl?0:4)
   sweep R(profile="deck",w=3.0,h=.22,yoff=-.10,step=1.2,mat="w2_pave")
   BT=0 X=0 Z=0 s=cl?0:2
-  for q=0..600 { if s<L { ww=pick(4.9,5.6,6.0,6.5,7.3,8.8) ok=1  along R(start=s+ww/2,end=pathlen("R")-s-ww/2-.01,n=1) { X=wx Z=wz }
-      for e=0..8 { an=e==0 ? GRAND : (e*40-10+(k%2)*13)  wb=1+.045*sin(3*an+40)+.03*sin(5*an+10) if dist(X,Z,CX+(RX-STEP*k)*wb*sin(an)*(sin(an)<0?.90:.95),CZ+(RZ-STEP*k)*wb*cos(an))<ww/2+(e==0?3.4:1.7) { ok=0 } }
-      if X>-(.25*abs(Z)+11.5) { ok=0 } if cl&&s+ww*1.1>L { ok=0 } if k<1 && dist(X,Z,SQX,SQZ)<ww/2+5 { ok=0 }
-      A0=atan2(X-CX,Z-CZ) RC=mix(pow(RX-STEP*k,2)/(RZ-STEP*k),pow(RZ-STEP*k,2)/(RX-STEP*k),pow(sin(A0),2))        # radius of curvature here: lots that fan inward stand further apart
-      if ok { along R(start=s+ww/2,end=pathlen("R")-s-ww/2-.01,n=1) { roty(-90) move(0,0,-1.65) A=atan2(X-CX,Z-CZ) if BT==0 && ((k==0&&A>66)||(k==1&&A<-40)||(k==2&&A>40)||(k<0&&A>-30)) { BT=1 tint(sel(k+1,.10,0,.07,.12),sel(k+1,-.045,0,-.02,-.05),sel(k+1,34,0,26,-18)) scale(1,sel(k+1,.9,1.12,1.0,.8),1) Campanile(0) tag("mid","bell tower") } else { Lot(ww*(1-2.4/RC),k,s) } } s=s+ww*(1+4.6/RC)+(A0<-50&&A0>-135?1.35:.2) } else { s=s+.7 } } }
+  LR=pathlen("R") QX=0 QZ=0 VX=0 VZ=0 FX=0 FZ=0 TX=0 TZ=0 CX2=0 CZ2=0 PX=0 PZ=0 UX=0 UZ=0 PW=-1
+  for q=0..900 { if s<L { ww=pick(4.5,4.5,5.1,5.4,6.0,6.5,7.2,7.8,9.0) ok=1 dz=k==2 ? .9 : 1 sw=ww+.25 if s+sw+(cl?1.2:0)>L { ok=0 }
+      along R(start=s+sw/2,end=max(0,LR-s-sw/2-.01),n=1) { X=wx Z=wz roty(-90) move(0,0,-1.65) FX=wx FZ=wz [ move(-ww/2,0,-5.9*dz) QX=wx QZ=wz ] [ move(ww/2,0,-5.9*dz) VX=wx VZ=wz ] [ move(1,0,0) TX=wx-FX TZ=wz-FZ ] }
+      along R(start=s+sw/2+.4,end=max(0,LR-s-sw/2-.41),n=1) { CX2=wx-X CZ2=wz-Z } if TX*CX2+TZ*CZ2<0 { TX=-TX TZ=-TZ }                            # T = along the street
+      if PW>0 && min((QX-PX)*UX+(QZ-PZ)*UZ,(VX-PX)*UX+(VZ-PZ)*UZ)<PW/2+.06 { ok=0 }                                                           # both back corners stay on this side of the neighbour's party line
+      for e=0..8 { an=e==0 ? GRAND : (e*40-10+(k%2)*13)  wb=1+.045*sin(3*an+40)+.03*sin(5*an+10) if dist(X,Z,CX+(RX-STEP*k)*wb*sin(an)*(sin(an)<0?.90:.95),CZ+(RZ-STEP*k)*wb*cos(an))<sw/2+(e==0?3.4:1.7) { ok=0 } }
+      if X>-(.25*abs(Z)+11.5) { ok=0 } if k<1 && dist(X,Z,SQX,SQZ)<ww/2+5 { ok=0 }
+      if ok { along R(start=s+sw/2,end=LR-s-sw/2-.01,n=1) { roty(-90) move(0,0,-1.65) A=atan2(X-CX,Z-CZ) if BT==0 && ((k==0&&A>66)||(k==1&&A<-40)||(k==2&&A>40)||(k<0&&A>-30)) { BT=1 tint(sel(k+1,.10,0,.07,.12),sel(k+1,-.045,0,-.02,-.05),sel(k+1,34,0,26,-18)) scale(1,sel(k+1,.9,1.12,1.0,.8),1) Mark(4.8,5) Campanile(0) tag("mid","bell tower") } else { Lot(ww,k,s,dz) } } s=s+sw PX=FX PZ=FZ UX=TX UZ=TZ PW=ww } else { s=s+.4 } } }
   along R(step=2.3) { roty(-90) near=0 [ move(0,0,1.75) tintrnd(.04,.008,8) RetPanel(pickw(4,0,2,1,4,2,3,3)) ]
       if k>-1 { for e=0..8 { an=e==0 ? GRAND : (e*40-10+((k-1)%2)*13)  wb=1+.045*sin(3*an+40)+.03*sin(5*an+10) if dist(wx,wz,CX+(RX-STEP*k)*wb*sin(an)*(sin(an)<0?.90:.95),CZ+(RZ-STEP*k)*wb*cos(an))<(e==0?3.4:2.0) { near=1 } } }
       if near==0 { move(0,.12,1.62) Parapet() } } }
@@ -75,7 +87,7 @@ rule Cathedral() { bake("Cathedral") {
       move(0,6.4,0) box(w=10,h=.5,d=3.8,mat="w2_cream") move(0,.35,1.0) scallop(w=13.5,ribs=21,cup=.16,mat="shell_pink") [ move(0,2.7,1.9) rosette(r=1.7,n=16) torus(r=0+.01,r2=.01) ] [ move(0,1.0,1.75) for q=-4..4 { [ rotz(q*15) move(0,4.7,-.1) ball(r=.26,mat="pearl_white") ] } ] ]
     for q=-1..1 step 2 { [ move(q*6.6,0,7.4) cyl(r=2.0,h=2,n=40,mat="w2_stone") move(0,2,0) for g=0..2 { [ move(0,g*3.6,0) cyl(r=1.75-.07*g,r2=1.70-.07*g,h=3.6,n=40,mat=sel(g,"w2_coral","w2_apricot")) ring(n=7,r=1.72-.07*g) { move(0,.9,0) w2_win(w=.62,h=1.9,style=sel(g,"round","ogee","pointed"),mat_glass=pick("glass_warm","glass_warm","glass_dark")) } move(0,3.5,0) torus(r=1.75-.07*g,r2=.12,mat="pearl_gold") ] }
         move(0,10.8,0) lathe(n=64,rib=14,amp=.05,scallop=1,mat="w2_cream",smooth=4) { p(1.5,-.4) p(1.7,.2) p(2.2,.6) p(2.2,.8) p(.1,.8) } move(0,.8,0) ring(n=12,r=2.0) { w2_rail(w=1.05,h=.7) } ring(n=6,r=1.3) { w2_col(h=2.4,r=.14,tw=1) } [ move(0,1.1,0) bell(h=1.2) ] move(0,2.4,0) cyl(r=1.7,h=.3,mat="w2_cream") move(0,.3,0) turritella(r=1.6,h=5.4,turns=7,mat=sel(q+1,"shell_cream","shell_cream","shell_pink")) move(0,5.3,0) finial(h=1.4,style="shell") ] } } }
-rule HillMain() { Ring(-1,-52,34,0) Ring(0) Ring(1) Ring(2) Stairs(-1) Stairs(0) Stairs(1) Stairs(2)
+rule HillMain() { HillGardens() Ring(-1,-52,34,0) Ring(0) Ring(1) Ring(2) Stairs(-1) Stairs(0) Stairs(1) Stairs(2)
   [ at(CX,TOP,CZ-1) face(0,-20) Cathedral() ] [ at(CX,TOP+.02,CZ) lathe(n=64,mat="w2_plaza") { p(0,.06) p(1,.06) p(1.0,0) } ]
   path P3(closed=1) { for a=0..345 step 15 { p(CX+22.2*sin(a),TOP,CZ+17.2*cos(a)) } } along P3(step=2.3) { roty(-90) tintrnd(.04,.008,8) move(0,0,.1) RetPanel(pickw(2,0,3,2,2,3)) if dist(wx,wz,CX+22.2*sin(GRAND),CZ+17.2*cos(GRAND))>3.2 { move(0,.12,-.1) Parapet() } }
   sweep P3(profile="deck",w=5.5,h=.2,yoff=-.10,xoff=2.4,step=1.2,mat="w2_plaza") }

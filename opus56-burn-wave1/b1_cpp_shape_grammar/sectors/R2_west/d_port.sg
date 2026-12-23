@@ -14,7 +14,7 @@ rule Pier(L=11, v=0) { bake("Pier"+L+"_"+v) {                        # planked p
     for g=0..round(L/2.8) { for q=-1..1 step 2 { [ move(q*1.22,-6.4,g*L/round(L/2.8)-.1+.2*(g==0)) cyl(r=.15,h=7.1,r2=.13,n=12,mat="w2_timber") move(0,7.1,0) ball(r=.17,n=10,mat="copper") ] } }
     path C { p(1.22,.55,0) for g=1..round(L/2.8) { sag(1.22,.55,g*L/round(L/2.8),.22,6) } } sweep C(profile="cord",r=.03,mat="rope",step=.12)
     [ move(-.8,0,L-1.0) w2_crate(w=.7) move(.1,.68,0) rotz(3) w2_crate(w=.5) ] [ move(.7,0,L-2.2) w2_barrel(h=.8) ] [ move(-.75,0,L*.45) w2_basket(r=.32) ] [ move(-1.05,0,L-.3) cyl(r=.05,h=2.4,n=10,mat="w2_timber") move(0,2.3,0) lantern(h=.5,hue=70,power=5) ] } }
-rule Boat(v=0) { scale(rnd(.85,1.2)) w2_boat(l=sel(v,5,6.5,8),sail=v!=0,mat=sel(v+floor(rnd(0,3)),"shell_pink","shell_cream","shell_aqua"),mat_sail=pick("cloth_gold","cloth_rose","cloth_gold","cloth_aqua")) }
+rule Boat(v=0,k=0) { scale(k>0?k:rnd(.85,1.2)) w2_boat(l=sel(v,5,6.5,8),sail=v!=0,mat=sel(v+floor(rnd(0,3)),"shell_pink","shell_cream","shell_aqua"),mat_sail=pick("cloth_gold","cloth_rose","cloth_gold","cloth_aqua")) }
 rule Crane() { bake("Crane") {                                       # quay crane with a tread wheel; jib toward +z
     box(w=2.2,h=.4,d=2.6,mat="w2_stone") move(0,.4,0) for q=-1..1 step 2 { [ move(q*.62,0,0) box(w=.24,h=5.4,d=.3,mat="w2_timber") ] [ sweep(profile="square",w=.18,h=.18,mat="w2_timber") { p(q*.62,3.4,0) p(q*.95,0,-1.1) } ] } [ move(0,5.2,0) box(w=1.7,h=.3,d=.5,mat="w2_timber") ]
     sweep(profile="square",w=.26,h=.3,mat="w2_timber") { p(0,4.6,-1.4) p(0,5.4,0) p(0,7.4,3.9) } sweep(profile="round",r=.035,mat="rope") { p(0,5.0,-1.4) p(0,7.6,3.9) } [ move(0,7.3,3.9) rotz(90) torus(r=.24,r2=.06,mat="copper") ] sweep(profile="round",r=.03,mat="rope") { p(0,7.1,4.1) p(0,3.0,4.1) }
@@ -40,18 +40,21 @@ rule PortMain() { zone("R2_west/A")
   for q=0..7 { x=-146+q*8.6 [ at(x,H(x,-108)+.05,-103.8) tintrnd(.05,.012,10) if q==4 { Campanile(0) tag("mid","customs tower") } else if q==1 { HCourt(1) tag("mid","sailors' court") } else if x<-84 { scale(1,rnd(.94,1.1),1) Ware(sel(q,0,1,2,1,0,0,2,1)) tag("mid","warehouse") } ] }
   for q=0..3 { x=sel(q,-137,-114,-94,-49) [ at(x,H(x,-100.4),-100.4) roty(sel(q,-12,10,24,-20)) Crane() tag("mid","tread-wheel crane") ] }
   for q=0..5 { x=sel(q,-143,-128,-107,-91,-62,-46) L=sel(q,9,11,11,9,11,8) [ at(x,H(x,-100)-.05,-97.6-(q>3)*.8) Pier(L,mod(q,2)) tag("mid","pier")
-      for e=-1..1 step 2 { bx=e*rnd(3.0,3.5) bz=rnd(4,L-1) sweep(profile="cord",r=.035,mat="rope",step=.15) { p(e*1.22,.45,bz-1.6) sag(bx-e*.55,-.25,bz-.6,.28,8) } sweep(profile="cord",r=.035,mat="rope",step=.15) { p(e*1.22,.45,bz+1.4) sag(bx-e*.55,-.25,bz+.6,.28,8) } tag("trace","mooring ropes") [ move(bx,-1.35,bz) rotz(rnd(-5,5)) roty(rnd(-12,12)+90*(1-e)) Boat(irnd(0,2)) tag("small","moored shell boat") ] } ] }
+      for e=-1..1 step 2 { v=irnd(0,2) k=rnd(.85,1.1) BL=sel(v,5,6.5,8)*k HB=BL*.19 bx=e*(1.95+HB) bz=3.2+BL/2+rnd(0,.8) gy=-1.35+BL*.15       # stern 3 m off the quay wall
+        for g=-1..1 step 2 { sweep(profile="cord",r=.035,mat="rope",step=.15) { p(e*1.22,.45,min(L-.3,max(.4,bz+g*BL*.42))) sag(bx-e*HB*.45,gy+.12,bz+g*BL*.30,.25,8) } } tag("trace","mooring ropes")
+        gz=min(L-1.2,bz-.4) sweep(profile="deck",w=.62,h=.07,mat="w2_timber",step=.5) { p(e*1.05,.05,gz) p(e*(1.95+HB*.35),gy+.16,gz) } for g=0..3 { [ move(e*(1.25+g*.32),mix(.10,gy+.22,(g+.6)/4.2),gz) box(w=.07,h=.05,d=.6,mat="w2_door") ] } tag("small","gangplank")
+        [ move(bx,-1.35,bz) rotz(rnd(-3,3)) roty(rnd(-4,4)+90*(1-e)) Boat(v,k) tag("small","moored shell boat") ] } ] }
   for q=0..5 { [ at(sel(q,-56,-98,-112,-126,-141,-150),sel(q,6.5,8,14,9,17,8),sel(q,-86,-84,-88,-83,-87,-90)) roty(sel(q,75,-80,100,-95,85,110)) rotx(sel(q,-4,2,-6,3,-5,4)) Boat(sel(q,1,1,2,1,2,1)) tag("small","sailing shell boat") ] }      # sails ride off the quay, west of the market axis
   [ at(-78,2.7,-90.5) Lighthouse() tag("hero","scallop lighthouse") ] [ at(-78,2.75,-98) size(3.6,1,3) box(w=3.6,h=.2,d=5,mat="w2_pave") ]
   # market square: grid of canopies jittered, conch fountain in the middle
   [ at(-69,3.1,-107.5) [ move(0,.02,0) box(w=22.6,h=.10,d=11.6,mat="w2_plaza") ] move(0,.1,0) [ move(0,0,.4) ConchFountain() tag("mid","conch fountain") ]
     grid(6,3,3.6,3.7) { if abs(i-2.5)>1||j!=1 { move(rnd(-.25,.25),0,rnd(-.3,.3)) if j!=1||chance(.8) { roty(j==0?180:rnd(-6,6)) Stall(mod(i*2+j*3,4)) tag("small","market stall") } } }
     ring(n=6,r=4.2,a0=20,a1=380) { [ Post(3.0,70,5) ] } ]
-  for q=0..3 { [ at(-77.6+q*5.8,3.1,-112.9) tintrnd(.05,.012,10) scale(1.02,rnd(.95,1.12),1) HShop(mod(q,3)) tag("mid","market shop") ] }
+  for q=0..3 { [ at(-77.6+q*5.8,3.1,-112.9) tintrnd(.05,.012,10) scale(5.7/sel(mod(q,3),6.1,6.7,6.3),rnd(.95,1.12),.8) Mark(sel(mod(q,3),6.1,6.7,6.3),5.6) HShop(mod(q,3)) tag("mid","market shop") ] }
   # strings of paper shells over the market and the quay
   for q=0..5 { [ path G { p(-80+q*4.4,7.2,-101.6) sag(-79+q*4.4,7.4,-113.2,1.3,10) } sweep G(profile="round",r=.02,mat="rope") along G(step=.95,start=.4) { move(0,-.16,0) if mod(i,3)==1 { ball(r=.13,n=12,mat=pick("glow_warm","glow_warm","glow_pink")) } else { roty(rnd(-40,40)+90) rotz(180) scallop(w=.34,ribs=5,mat=pick("shell_pink","shell_aqua","w2_roofo")) } } tag("small","shell garland") ] }
   # inns of the east quay
-  for q=0..2 { x=-55+q*6.6 [ at(x,H(x,-104.5)+.05,-103.9-q*.5) roty(6) tintrnd(.05,.012,10) if q==0 { HNaut(0) } else if q==1 { HTerrace(1) } else { HTurret(2) } tag("mid","harbour inn") ] }
+  for q=0..2 { x=-55+q*6.6 [ at(x,H(x,-104.5)+.05,-103.9-q*.5) roty(6) tintrnd(.05,.012,10) if q==0 { scale(6.5/7.1,1,1) Mark(7.1,5.7) HNaut(0) } else if q==1 { Mark(6.1,5.6) HTerrace(1) } else { scale(6.4/6.9,1,1) Mark(6.9,5.8) HTurret(2) } tag("mid","harbour inn") ] }
   # story A: a cart has lost a wheelful of pearls; the fish of the harbour carry them back to the lighthouse, one each
   [ at(-84.5,H(-84.5,-100.6)+.12,-100.6) roty(40) [ rotz(64) move(.3,.15,0) w2_cart(load=1) ] tag("story","runaway pearls, carried back by fish") for q=0..60 { a=q*137.5 r=.35*sqrt(q)*.8 [ move(1.0+r*sin(a)*1.2,.05,.4+r*cos(a)) ball(r=.07,s=rnd(.8,1.2),n=12,mat=pick("pearl_white","pearl_pink","pearl_gold")) ] } ]
   path T { p(-83,3.6,-99.6) p(-81,5.5,-97) p(-82.5,8.5,-93) p(-78,11.5,-86.5) p(-73.5,14.5,-90) p(-76.5,17,-92.5) } along T(step=1.05,pitch=1) { [ fish(l=.7,style=sel(i,0,2,0,3),mat=pick("fish_gold","fish_coral","fish_violet")) move(0,-.03,.42) ball(r=.11,n=12,mat="pearl_white") ] }

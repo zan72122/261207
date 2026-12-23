@@ -32,7 +32,7 @@ rule Ring(k, te, wl, al, wr, ar) {                                    # one terr
   Block(k,-e,al-hl) Site(k,al) Block(k,al+hl,-ax) Block(k,ax,ar-hr) Site(k,ar) Block(k,ar+hr,e) }
 rule HillCity {
   Ring(0,24.5,15.6,-13.5,11.4,10) Ring(1,29.5,13,-9.5,18.4,14.5) Ring(2,36.5,7,-14.5,13.4,20) Ring(3,47,10,-22,13,11) Ring(4,126,8.4,-24,8.4,30)
-  for k=0..4 { y0=sel(k,12.5,14.73,19.23,23.93,28.83) y1=sel(k,14.5,19,23.7,28.6,34) run=sel(k,3.4,7.0,7.0,7.0,7.0) R=R0-k*DR FlightAt(R,y0,y1,7,run,k) if k<4 { Landing(y1,CZ+R+.95,CZ+R-DR+.95+6.7,7) }
+  for k=0..4 { y0=sel(k,12.5,14.73,19.23,23.93,28.83) y1=sel(k,14.5,19,23.7,28.6,34) run=sel(k,3.4,7.0,7.0,7.0,7.0) R=R0-k*DR FlightAt(R,y0,y1,7,run,k) if k<4 { Landing(y1,CZ+R+.95,CZ+R-DR+.95+6.7,7) StairSide(R,y1) }
     for q=-1..1 step 2 { [ at(q*5.0,y1,CZ+R-.2) c2_maiden(h=2.6,pose=mod(k+(q>0),3)) tag("small","stair statue") ] [ at(q*4.7,y0-.2,CZ+R+1.2+run) Post(3.2,68) ] } }
   [ at(0,28.8,CZ+R0-3*DR+.2) StairGate(4.0,5.2) tag("mid","golden gate on the great stair") ]
   at(0,19,CZ+R0-DR-1.8) SkyBridge(10.6,6.2) tag("mid","sky corridor over the avenue") }

@@ -26,11 +26,9 @@ rule ScallopHouse(pal="e2_lilac", pal2="e2_cream", v=0) {            # two scall
   Plinth(3.7,5,sel(v,"e2_ashlar","e2_ashaqua")) move(0,.32,0)
   cyl(r=2.75,h=2.9,n=48,mat=sel(v,"limestone_lilac","limestone_aqua")) ring(n=8,r=2.74) { if i==0 { door(w=1.15,h=2.2) } else { [ move(0,.85,0) window(w=.75,h=1.35,style="ogee",n=1,mat_glass=pick("glass_warm","glass_warm","glass_aqua")) ] } }
   move(0,2.9,0) torus(r=2.78,r2=.14,mat="pearl_gold")
-  [ cyl(r=1.75,h=2.3,n=36,mat="pearl_lilac") ring(n=7,r=1.74) { move(0,.55,0) window(w=.62,h=1.2,style="round",n=1,sill=0) } ]
-  [ move(0,.25,-3.3) rotx(78) scallop(w=8.6,ribs=15,cup=.24,mat=pal2) ]
-  [ move(0,.55,-3.2) roty(180) rotx(-38) scallop(w=9.6,ribs=17,cup=.26,mat=pal) ]
-  [ move(0,.95,2.55) ball(r=.62,mat="pearl_pink") cyl(r=.45,h=.12,mat="gold") ]
-  path C { arcpt(3.25,-62,62,1.0,14) } along C(step=.5) { balus(h=.62,r=.05) } [ move(0,.66,0) sweep C(profile="round",r=.055,mat="gold") ]
+  cyl(r=2.05,h=2.0,n=40,mat="pearl_lilac") ring(n=7,r=2.04) { move(0,.4,0) window(w=.66,h=1.2,style="round",n=1,sill=1) }
+  [ move(0,2.0,0) dome(r=2.85,h=1.75,style="scallop",n=15,mat=pal) torus(r=2.80,r2=.09,mat="pearl_white") [ move(0,.7,-.35) rotx(-7) scallop(w=5.4,ribs=17,cup=.22,mat=pal2) ] [ move(0,.55,-.75) roty(180) rotx(-10) scallop(w=4.6,ribs=15,cup=.22,mat=pal) ] [ move(0,1.55,.85) ball(r=.42,mat="pearl_pink") ] ]      # the roof: one ribbed valve closes the drum, two more rise from it as a crest
+  path C { arcpt(2.62,-62,62,.70,14) } along C(step=.5) { move(0,-.70,0) balus(h=.66,r=.05) } sweep C(profile="round",r=.055,mat="gold")
   [ move(1.35,-2.9,3.35) DoorLamp(70) ] [ move(-1.35,-2.9,3.35) DoorGlow(1) ] move(0,-2.9,0) Pots(3.45,4,110,250) }
 rule UrchinHouse(h=6, pal="e2_plum", v=0) {                          # fluted drum tower under an urchin-test dome
   Plinth(3.0,5,sel(v,"e2_ashaqua","e2_ashlar")) move(0,.32,0) size(5,h,5)
@@ -49,9 +47,9 @@ rule ShellHouse(k=0) { bake("SH"+mod(k,18)) { m=mod(k,18)
     if m==12 { CoilHouse(4.5,.31,15,"e2_mint",4.1,1) } if m==13 { CoilHouse(5.1,.29,18,"e2_gold",4.4,0) }
     if m==14 { ScallopHouse("e2_lilac","e2_cream",0) } if m==15 { ScallopHouse("e2_teal","e2_aqua",1) }
     if m==16 { UrchinHouse(6,"e2_plum",0) } if m==17 { UrchinHouse(9,"e2_teal",1) } } }
-rule Stoop(w=1.8, sc=1) { move(0,0,2.4) gl=H(wx,wz) move(0,0,-2.4) dr=wy-gl if dr<1.3*sc { FrontStair(w) } else { StoopTerrace(w) } }          # steps where they reach the ground; on a steep bank a walled door terrace instead
+rule Stoop(w=1.8, sc=1) { move(0,0,2.4) gl=H(wx,wz) move(0,0,-2.4) dr=wy-gl move(0,0,2.3*sc) rr=road(wx,wz) move(0,0,-2.3*sc) if dr<1.3*sc { FrontStair(w) } else { if rr>.62 { StoopTerrace(w,1.15) } else { StoopTerrace(w,2.3) } } }          # steps where they reach the ground; on a steep bank a walled door terrace instead
 rule FrontStair(w=1.8) { bake("FrontStair"+w) { FrontSteps(w,2) } }
-rule StoopTerrace(w=1.8) { bake("StoopT"+w) { move(0,-6.4,.55) box(w=w+1.5,h=6.66,d=2.3,b=.06,mat="e2_ashlar") move(0,6.66,0) box(w=w+1.7,h=.12,d=2.5,b=.04,mat="pearl_white") move(0,.12,0) for q=-1..1 step 2 { [ move(q*(w/2+.68),0,0) for a=-2..2 { [ move(0,0,a*.46) balus(h=.7,r=.05) ] } move(0,.7,0) box(w=.2,h=.1,d=2.3,b=.03,mat="marble_white") ] } [ move(0,0,1.08) for a=-3..3 { [ move(a*(w+1.2)/6.4,0,0) balus(h=.7,r=.05) ] } move(0,.7,0) box(w=w+1.5,h=.1,d=.2,b=.03,mat="marble_white") ] } }
+rule StoopTerrace(w=1.8, dd=2.3) { bake("StoopT"+w+"_"+dd) { move(0,-6.4,dd/2-.6) box(w=w+1.5,h=6.66,d=dd,b=.06,mat="e2_ashlar") move(0,6.66,0) box(w=w+1.7,h=.12,d=dd+.2,b=.04,mat="pearl_white") move(0,.12,0) for q=-1..1 step 2 { [ move(q*(w/2+.68),0,0) for a=-2..2 { [ move(0,0,a*(dd-.46)/4) balus(h=.7,r=.05) ] } move(0,.7,0) box(w=.2,h=.1,d=dd,b=.03,mat="marble_white") ] } [ move(0,0,dd/2-.07) for a=-3..3 { [ move(a*(w+1.2)/6.4,0,0) balus(h=.7,r=.05) ] } move(0,.7,0) box(w=w+1.5,h=.1,d=.2,b=.03,mat="marble_white") ] } }      # dd: a shallow one where a street passes in front
 rule Stoops(k, sc=1) { m=mod(k,18) [ move(sel(m,1.51,1.68,2.38,2.16,1.97,2.09,2.73,2.49,1.94,1.63,3.31,2.95,2.95,3.17,0.00,0.00,0.00,0.00),0,sel(m,2.98,3.27,4.68,4.28,3.62,3.81,4.86,4.48,4.89,4.17,3.61,3.25,3.25,3.47,3.95,3.95,3.35,3.35)) if m>9 && m<14 { roty(45) } Stoop(sel(floor(m/16),1.9,1.7),sc) ] }
 rule HouseTag(k) { m=mod(k,18) tag("mid",sel(floor(m/2),"錐貝の塔","法螺貝の家","糸掛貝の塔","高瀬貝の家","玉貝の家","鸚鵡貝の家","菊石の家","帆立の家","海胆の塔")) }
 

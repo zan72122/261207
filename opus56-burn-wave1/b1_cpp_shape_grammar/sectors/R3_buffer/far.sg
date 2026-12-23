@@ -44,7 +44,7 @@ rule Lanes(phase) { for s=-1..1 step 2 { # one road network: garden gate -> high
 rule Plot(k) { m=mod(k,6) bake("farmbed") { # a walled bed of the sea farmers: rows of one crop, a path in the middle, a jar at the corner
     box(w=8.6,h=.34,d=6.2,b=.05,mat="limestone_block") for e=-1..1 step 2 { [ move(0,.30,e*3.0) box(w=8.9,h=.26,d=.34,b=.05,mat="marble_white") ] [ move(e*4.3,.30,0) box(w=.34,h=.26,d=6.2,b=.05,mat="marble_white") ] [ move(e*4.3,.5,e*3.0) urn(h=.8) ] [ move(e*4.3,.5,-e*3.0) ball(r=.26,mat="pearl_white") ] } }
     move(0,.34,0) for r=0..4 { for q=0..11 { if q!=5 && q!=6 { [ move(-3.75+q*.68,0,-2.3+r*1.15) roty(rnd(0,360)) scale(rnd(.8,1.15)) if m==0 { seagrass(h=.8,var=mod(q,5),mat="seagrass") } else if m==1 { tubes(h=.7,var=mod(q,4),mat="sponge_orange") } else if m==2 { lettuce(r=.36,var=mod(q,4),mat="coral_green") } else if m==3 { anemone(r=.3,h=.4,var=mod(q,3),mat="anemone_pink") } else if m==4 { staghorn(h=.8,var=mod(q,6),mat="coral_pink") } else { softtree(h=.8,var=mod(q,4),mat="coral_purple") } ] } } } }
-rule Farms { for s=-1..1 step 2 { for q=0..5 { [ at(s*(HX+mod(q,3)*HS),0,HZ+floor(q/3)*HT) ring(n=11,r=30.5) { move(rnd(-1.5,1.5),0,rnd(-1,3)) roty(rnd(-9,9)) if slope(wx,wz)<11 && road(wx,wz)<.05 && abs(wx)>86 && !(wx<-36 && wx>-160 && wz<-72) { upright() ground(-.06,1) Plot(q*5+i) tag("small","sea farm plot") } } ] } } }
+rule Farms { for s=-1..1 step 2 { for q=0..5 { [ at(s*(HX+mod(q,3)*HS),0,HZ+floor(q/3)*HT) ring(n=11,r=30.5) { move(rnd(-1.5,1.5),0,rnd(-1,3)) roty(rnd(-9,9)) if slope(wx,wz)<16 && road(wx,wz)<.05 && abs(wx)>86 && !(wx<-36 && wx>-160 && wz<-72) { upright() ground(-.06,1) Plot(q*5+i) tag("small","sea farm plot") } } ] } } }
 rule Terraces { HamletSites(0) Lanes(0) }
 rule Mount(s0) { # every mountain has its own leading form: thickets of staghorn, forests of fans, chimneys of rock and sponge, terraces of plate coral
   f=floor(mod((sin(wx*1.3+40)+sin(wz*1.7+wx*.6))*1.6+4,4)) scale(s0*(.4+1.5*pow(rnd(0,1),2.2))) tintrnd(.04,.015,8) choose { 4: Bommie(f+4*irnd(0,1)) 2: rock(r=2.0,var=irnd(0,7),mat=sel(f,"rock_rose","rock_violet","rock","rock_violet"))
@@ -78,16 +78,20 @@ rule Main {
   zone("R3/skirts") HamletSites(1) Lanes(1) Farms()
   for k=0..63 { IslandAt(k,0) }  [ at(82,0,19) OldRuin(0) ] [ at(-91,0,-8) OldRuin(1) ]
 }
+rule Tussock { f=mod(floor(3+2*sin(wx*.09)+2*sin(wz*.11+1)),4) g=rnd(.7,1.3) ring(n=6,r=.42*g) { roty(rnd(0,360)) seagrass(h=.8,var=irnd(0,4),s=g*rnd(.8,1.3),mat=sel(f,"seagrass","coral_purple","seagrass","coral_teal")) }
+  seagrass(h=.8,var=irnd(0,4),s=1.5*g,mat=sel(f,"seagrass","coral_purple","seagrass","coral_teal")) if rnd(0,1)<.35 { [ move(rnd(.6,1.1),0,0) PCoral(f,rnd(.5,.9)) ] } }
 rule Dress {
   [ at(0,0,-290) size(460,1,44) zone("R3/seamounts") scatter(n=420,min=3.2,clump=.4,cf=.04) { BigReef(1.6) } scatter(n=1700,min=1.1,clump=.5,cf=.05) { choose { 4: Coral(2.0) 3: Weed(2.4) 1: rock(r=1.1,var=irnd(0,7),s=rnd(.5,2),mat=pick("rock_rose","rock_violet","rock")) } } scatter(n=60,min=9,clump=.4) { KelpGrove(8,4.5,13) } ]
   zone("R3/channel") for s=-1..1 step 2 { [ at(s*106,0,-84) size(186,1,30) port=(s<0) scatter(n=300,min=2.4,clump=.6,where=(.35+.65*(H(px,pz)<1.5))*(1-port*(px<-42)*(px>-156)*(pz<-77))) { BigReef(.85) } scatter(n=1300,min=.7,clump=.8,where=1-.8*port*(px<-42)*(px>-156)*(pz<-77)) { choose { 3: FCoral(1.2) 3: Weed(1.4) 1: Shellbit(2) } } scatter(n=30,min=8,clump=.6,where=(abs(px)>66)*(pz>-87)*(H(px,pz)<2)*(1-port*(px<-36)*(px>-160)*(pz<-74))) { FKelp(8) } ] }
   zone("R3/skirts") for s=-1..1 step 2 { [ at(s*147,0,-28) size(136,1,138) Field(540,2300,64,1,s<0) ] [ at(s*158,0,76) size(150,1,72) Field(260,1300,30) ] }
   # sea meadows close the gaps between villages, gardens and mountains: drifts of grass, pebble bands, small shells
   zone("R3/skirts") for s=-1..1 step 2 { [ at(s*148,0,-20) size(140,1,150) port=(s<0) scatter(n=6500,min=.7,clump=.55,cf=.06,smax=22,where=(1-road(px,pz))*(1-port*(px<-42)*(px>-156)*(pz<-77))) { choose { 5: Weed(1.7) 2: pebble(r=.24,var=irnd(0,5),s=rnd(.6,2.2)) 1: FCoral(.8) 1: Shellbit(2.2) } } ] }
+  # lawns: tussocks of sea grass that grow together into drifts of one colour, with small flowers of coral at their edges
+  zone("R3/skirts") for s=-1..1 step 2 { [ at(s*140,0,-20) size(124,1,150) port=(s<0) scatter(n=1500,min=1.5,clump=.86,cf=.045,smax=30,where=(1-road(px,pz))*(1-port*(px<-42)*(px>-156)*(pz<-77))) { Tussock() } ] }
   for k=0..63 { IslandAt(k,1) }  HamletSites(2)
   [ at(0,0,58) size(190,1,46) Field(300,1000,14,.8) ]
   # the land behind the palace and the far corners of the bowl
-  [ at(0,0,166) size(860,1,170) Field(620,1900,60,2.2) scatter(n=9,min=46,smax=22,align=0) { ground(-.3) scale(1.15) FarHamlet() tag("mid","hamlet behind the palace") } ]
+  [ at(0,0,166) size(860,1,170) Field(1000,4200,80,2.0) scatter(n=1500,min=3,clump=.85,cf=.03,smax=32) { scale(2.0) Tussock() } scatter(n=9,min=46,smax=22,align=0) { ground(-.3) scale(1.15) FarHamlet() tag("mid","hamlet behind the palace") } ]
   for q=0..1 { [ at(sel(q,82,-91),0,sel(q,19,-8)) scatter(n=34,r=12,rin=6,min=1.1,clump=.5) { choose { 3: FCoral(1.7) 1: Weed(1.8) } } scatter(n=9,r=11,rin=6.4,min=2.6) { scale(rnd(.4,.8)) FBommie(1) } scatter(n=40,r=5,min=.5,on="all") { Shellbit(1.6) } ] }
   # what the tides have done out here: fallen columns of an older reef town, sand tails, strings of pearls left by springs of bubbles
   for s=-1..1 step 2 { for k=0..5 { [ at(s*(118+mod(k*37,95)),0,sel(mod(k,3),28,36,-27)+k) if road(wx,wz)<.05 { upright() ground(-.1) if mod(k,2)==0 { for q=0..4 { [ move(q*1.7-3,.32,rnd(-.8,.8)) roty(rnd(-30,30)) rotz(90) column(h=2.4,r=.30,style=0,cap=0,mat_shaft="ruin") ] } FBommie(1) } else { clam(w=2.4,open=54) [ move(0,1.1,.3) plume(n=70,h=20,r0=.05,r1=.20,spread=.7,swirl=1.0,trails=1,gap=2.6) ] ring(n=7,r=2.6) { scale(rnd(.7,1.3)) PCoral(mod(k,4),1) } } } tag("trace","old columns and bubble springs") ] } }
