@@ -45,7 +45,7 @@ def townhall(rng,res=.12):
         m.box((0,-1.3,-1.2),(13.,3.4,2.6),'ashlar');[m.box((0,-3.1-.36*k,.0-.17*k-.4),(5.+.6*k,.4,.8),'ashlar') for k in range(3)]
         c.L.append(LO.light_mesh(HS.beads([(-6.1,-1.9,H+.95),(6.1,-1.9,H+.95)],.04,.4),spd='tungsten',L=90.,p=1.))
         for s in(-1,1): m.tube([(s*2.6,-1.9,H+1),(s*2.8,-2.9,H+2.6)],.035,'iron',n=5);V=np.array([[(s*2.62+s*.2*u,-2.0-.9*u+.08*np.sin(v*7)*1,H+1.2+1.4*u-1.3*v*(1-.2*u)) for v in np.linspace(0,1,6)] for u in np.linspace(0,1,6)]);m.grid(V,'cloth_red' if s<0 else 'cloth_blue');m.grid(V[::-1]+[0,.01,0],'cloth_red' if s<0 else 'cloth_blue')
-        r=i['ridge'];m.box((0,i['d']/2,r-.95),(2.5,2.5,4.7),'brick');m.box((0,i['d']/2,r+.55),(2.68,2.68,.14),'trim_cream');[m.box((s*1.27,i['d']/2,r-.05),(.05,.9,.75),'pane_dark') for s in(-1,1)];m.box((0,i['d']/2,r+1.45),(2.9,2.9,.2),'trim_cream');cupola(c,trans(0,i['d']/2,r+1.5),1.12,h=3.0,spire=3.2)
+        r=i['ridge'];m.box((0,i['d']/2,r-.95),(2.5,2.5,4.7),'brick');m.box((0,i['d']/2,r+.55),(2.68,2.68,.14),'trim_cream');m.box((-1.27,i['d']/2,r-.05),(.05,.9,.75),'pane_dark');m.box((0,i['d']/2,r+1.45),(2.9,2.9,.2),'trim_cream');cupola(c,trans(0,i['d']/2,r+1.5),1.12,h=3.0,spire=3.2)
     return G.house(rng,w=15.,d=10.5,floors=2,fh=(3.4,3.1),wall='brick',wall0='ashlar',trim='trim_cream',roof='slate',axis='x',stepped=True,pitch=47,dormers=2,chim=2,ground='window',lit=.8,shutters=None,extra=ex,snow_res=res)
 def valley(h):
     """市庁舎の屋根の谷(張り出し破風と主屋根の取り合い、灯り塔の根元)に詰まった雪。縁は丸く、瓦の黒いぎざぎざを残さない"""
@@ -54,8 +54,12 @@ def valley(h):
         x=s*2.42*(1.04-u*1.0);zg=bh+.52+3.2*(1-abs(x)/2.42);y=(zg-i['H'])/tn+.02;P=np.stack([x,y,zg+.16],-1);w=.50+.16*nt.fbm(np.stack([u*5+s*9,u*0],-1),1.,2,seed=3)
         a=np.linspace(0,2*np.pi,13)[:-1];m.sweep(P,[(1.05*np.cos(t),.62*np.sin(t)) for t in a],'snow_fine',scl=w*np.interp(u,[0,.06,.9,1],[.55,1,1,.8]))
     c=np.array([0,i['d']/2]);R=1.25   # 塔の根元: 四辺の吹きだまり
-    a=np.linspace(0,2*np.pi,57)[:-1];sq=(abs(np.cos(a))**6+abs(np.sin(a))**6)**(-1/6);q=c+(R+.06)*sq[:,None]*np.stack([np.cos(a),np.sin(a)],-1);z=i['ridge']-abs(q[:,1]-c[1])*tn+.09   # 角の丸い一周
+    a=np.linspace(0,2*np.pi,57)[:-1];sq=(abs(np.cos(a))**6+abs(np.sin(a))**6)**(-1/6);q=c+(R+.06)*sq[:,None]*np.stack([np.cos(a),np.sin(a)],-1);z=i['ridge']-abs(q[:,1]-c[1])*tn+.09-.42*np.exp(-(np.minimum(a,2*np.pi-a)/.62)**4)   # 角の丸い一周。右の面(煙突の側)は下の吹きだまりに任せて沈める
     m.sweep(np.stack([q[:,0],q[:,1],z],-1),[(.40*np.cos(x),.34*np.sin(x)) for x in np.linspace(0,2*np.pi,11)[:-1]],'snow_fine',scl=.92+.30*nt.fbm(np.stack([np.cos(a)*2.,np.sin(a)*2.],-1),1.,2,seed=4),closed=True)
+    # 塔と煙突の間(右の斜面): 塔の壁と煙突の右面へなだらかに寄る、勾配に沿った低い吹きだまり一枚。自動の積雪の高い塊は外す
+    q=h['mesh'];C=q['V'][q['F']].mean(1);sn=q['mats'].index('snow_fine');rf=lambda y:i['ridge']-(np.sqrt((y-c[1])**2+.16)-.12)*tn;xw=lambda y:1.24+.50*HS.ss(-4.62,-4.40,-y);hz=lambda x,y:rf(y)+.17+.21*np.exp(-(np.maximum(x-xw(y),0)/.40)**1.4)
+    bad=(q['M']==sn)&(C[:,0]>1.0)&(C[:,0]<2.1)&(C[:,1]>3.55)&(C[:,1]<6.2)&(C[:,2]>hz(C[:,0],C[:,1])-.02);h['mesh']=q=dict(q,F=q['F'][~bad],M=q['M'][~bad],R=q['R'][~bad])
+    Y=np.linspace(2.9,6.9,41);X=np.linspace(0,1,15)[:,None];x=1.18+1.37*X+0*Y;y=Y+0*X;ed=np.clip(np.minimum(np.minimum(X/1,1-X)*0+(1-X)/.22,np.minimum((Y-2.9)/.5,(6.9-Y)/.5)),0,1);z=hz(x,y)-.22*(1-ed*ed*(3-2*ed))+.05*nt.fbm(np.stack([x*1.3,y*1.1],-1).reshape(-1,2),1.,2,seed=12).reshape(x.shape);G_=np.stack([x,y,z],-1);nn=np.cross(G_[8,20]-G_[7,20],G_[7,21]-G_[7,20]);m.grid(G_ if nn[2]>0 else G_[:,::-1],'snow_fine')
     # 丸屋根: 自動の積雪(粗い三角の縁)を外し、波のような縁の雪を輪切りで作る
     q=h['mesh'];z0=i['ridge']+1.5;zt=z0+1.1+3.*.75;R0=1.12;C=q['V'][q['F']].mean(1);sn=q['mats'].index('snow_fine');rr=np.hypot(C[:,0],C[:,1]-i['d']/2);bad=(q['M']==sn)&(rr<1.9)&(C[:,2]>zt+.2);h['mesh']=q=dict(q,F=q['F'][~bad],M=q['M'][~bad],R=q['R'][~bad])
     zp=np.array([.3,.6,.95,1.35,1.7,2.15,2.6,3.1]);rp=np.array([1.30,1.05,.80,.95,1.0,.78,.40,.16])*R0;pr=lambda z:np.interp(z,zp,rp);a=np.linspace(0,2*np.pi,65);wv=.10*np.sin(3*a+.6)+.07*np.sin(5*a+2.)+.035*np.sin(9*a+1.);lee=.5+.5*np.cos(a-np.radians(205))
@@ -84,7 +88,7 @@ def windmill(rng,ang=24.):
     for k in range(4):
         A=H_@roty(ang+90*k);m.box((0,0,3.6),(.20,.14,7.2),'wood_dark',M=A);[m.box((.75,.02,z),(1.5,.05,.06),'wood_mid',M=A) for z in np.arange(1.2,7.2,.42)];[m.box((x,.02,4.1),(.05,.05,6.0),'wood_mid',M=A) for x in(.5,1.,1.48)]
         u=np.linspace(0,1,5);V=np.array([[(.08+1.38*a,-.04-.10*np.sin(a*3.1)*np.sin(b*3.1),1.2+(5.9 if k%2 else 3.6)*b) for b in np.linspace(0,1,7)] for a in u]);m.grid(V,'sailcloth',M=A);m.grid(V[::-1]+[0,.012,0],'sailcloth',M=A)
-        c.L.append(LO.light_mesh(HS.beads(xf(np.array([(0,-.12,.8),(0,-.12,7.1)]),A),.05,.5),spd='tungsten',L=120.,p=1.))
+        [c.L.append(LO.light_mesh(HS.beads(xf(np.array([(x_,y_,.8 if x_<1 else 1.2),(x_,y_,7.1)]),A),.07,.5),spd='tungsten',L=75.,p=1.)) for x_,y_ in((0,-.14),(0,.14),(1.55,.02))]   # 表・裏・外縁の三本。裏からも俯瞰からも羽根の形が灯りで読める
     return G.finish(c,dict(w=6.8,d=6.8,H=9,ridge=11.6,axis='x'),.22,.10)
 def chapel(rng):
     """白壁・玉葱屋根の礼拝堂"""

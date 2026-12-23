@@ -33,10 +33,10 @@ def height(x,y,Fo,cd):
     d=smp(Fo,x,y);k=np.exp(-np.clip(d,0,None)/4.5);z+=.013*np.sin(2*np.pi*d/2.1)*k*(d<22)
     tg=[b for b in Y.BOATS if b[0]=='tug'][0];z+=kelvin(x,y,*tg[1:],18,.060,3.2)+kelvin(x,y,*Y.LAMPBOAT,5.6,.024,1.7);inb=(x>X0+30)&(x<X1-20)&(y>Y0+20)&(y<Y1-10);return np.where(inb,z,0)
 def sea(o,Fo,cd):
-    g=lambda a,b,n:np.geomspace(a,b,n);xs=np.concatenate([-g(290,9000,34)[::-1],np.arange(-286,196,1.25),196+g(3,1804,24)]);ys=np.concatenate([150-g(4,3150,18)[::-1],np.arange(150,470,1.25),np.arange(470,770,2.4),770+g(5,8230,30)]);Xg,Yg=np.meshgrid(xs,ys,indexing='ij');Z=height(Xg,Yg,Fo,cd)
-    cdv=T.coast_dist(Xg,Yg);inside=cdv>14   # 陸の下は省く
-    ny=len(ys);nx=len(xs);I=np.arange(nx*ny).reshape(nx,ny);keep=~(inside[:-1,:-1]&inside[1:,:-1]&inside[1:,1:]&inside[:-1,1:]);keep|=(Xg[:-1,:-1]<-1390)|(Xg[1:,1:]>1690)|(Yg[1:,1:]>1690)|(Yg[:-1,:-1]<-880);q=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1)[keep];F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);w,inv=np.unique(F,return_inverse=True);V=np.stack([Xg.ravel()[w],Yg.ravel()[w],Z.ravel()[w]],-1)
-    m=MB();m.raw(V,inv.reshape(-1,3),'snow',uv=V[:,:2]);o.special('sea','water',m);print('海',len(F))
+    g=lambda a,b,n:np.geomspace(a,b,n);xs=np.concatenate([[-150000,-60000,-28000,-15000],-g(290,9000,34)[::-1],np.arange(-286,196,1.25),196+g(3,1804,24)]);ys=np.concatenate([150-g(4,3150,18)[::-1],np.arange(150,470,1.25),np.arange(470,770,2.4),770+g(5,8230,30),[15000,28000,60000,150000]]);Xg,Yg=np.meshgrid(xs,ys,indexing='ij');Z=height(Xg,Yg,Fo,cd)
+    # 海面は省かず通しで張る(監査4回目 E3-301: 基準地形で陸の所を省くと、farshore が海に変えた沖で穴になった)
+    ny=len(ys);nx=len(xs);I=np.arange(nx*ny).reshape(nx,ny);q=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);V=np.stack([Xg.ravel(),Yg.ravel(),Z.ravel()],-1)
+    m=MB();m.raw(V,F,'snow',uv=V[:,:2]);o.special('sea','water',m);print('海',len(F))
 def icefield(x,y,cd):
     """氷の張り方(監査2回目): 北東の風で南西へ寄せた氷。f: 板氷の内側らしさ(縁で0, 内で1), st: 砕け氷の筋, 向きに引き伸ばした雑音で縁が風下へ流れる"""
     Q=np.stack([np.ravel(x),np.ravel(y)],-1).astype(float);X,Yy=Q.T;d=-smp(cd,X,Yy);u=Y.DRIFT;v=np.array([-u[1],u[0]]);W=np.stack([Q@u/38.,Q@v/11.],-1);n1=nt.fbm(W,1.,4,seed=41);n2=nt.fbm(W*2.6+7,1.,3,seed=42);nz=1.15*n1+.45*n2
@@ -53,7 +53,7 @@ def icefield(x,y,cd):
     op=np.maximum(np.exp(-(((X+116)/24)**2+((Yy-402)/24)**2)**2),np.exp(-(((X+24)/26)**2+((Yy-356)/18)**2)**2));f=np.maximum.reduce(c)-1.3*op-.9*lee-.9*lead;pu,pv=(Q-[-166,425])@u,(Q-[-166,425])@v;pe=np.exp(-((pu/27)**2+(pv/11.5)**2)**1.6);pt=pe*1.2-.38
     f=np.maximum.reduce([f+.86*nz,np.where(wd<34,ch,-1)+.62*nz-.25*op-.35*np.where(side>0,lead,0),pt+.95*nz*np.clip(pe*3,0,1)])
     st=np.zeros(len(Q))
-    for k,(pp,hw) in enumerate(Y.STREAKS): S=spline(np.array(pp,float),160);ds,js=K(S).query(Q);w=np.interp(js/159.,np.linspace(0,1,len(hw)),hw)*(1+.9*n2);st=np.maximum(st,np.clip(1.25-ds/np.maximum(w,.3),0,1)*np.clip(.72+1.9*nt.fbm(Q,1/17.,3,seed=50+k),0,1))
+    for k,(pp,hw) in enumerate(Y.STREAKS): S=spline(np.array(pp,float),160);ds,js=K(S).query(Q);w=np.interp(js/159.,np.linspace(0,1,len(hw)),hw)*(1+.9*n2);st=np.maximum(st,np.where(w>.7,np.clip(1.25-ds/np.maximum(w,.3),0,1),0)*np.clip(.72+1.9*nt.fbm(Q,1/17.,3,seed=50+k),0,1))
     ok=d>.6;sh=np.shape(x);return np.where(ok,f,-1).reshape(sh),np.where(ok,st,0).reshape(sh),wd.reshape(sh),wi.reshape(sh),d.reshape(sh)
 def density(x,y,cd):
     """蓮葉氷・砕け氷の目標被覆率: 板氷の縁の帯、風下へ流れる筋、外海側の岸。ほかは広い水面(ごくまばら)"""

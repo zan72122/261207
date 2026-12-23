@@ -241,14 +241,14 @@ def vent(m,Q,w,ht,e0,trim,tn):
     for v,X,f in((-.22,w+.10,.0),(-.20,w+.13,.55),(-.12,w+.17,.9),(.06,w+.16,.62),(.22*bk,w+.30,.90),(.45*bk,w+.40,1.),(.70*bk,w+.40,.94),(bk,w+.34,.86),(bk+.25,w+.22,.45),(bk+.45,w*.7,.0)):
         base=v*tn if v>0 else 0.;top=e0+ht+.13;zz=np.array([(base+e0-.09+(max(top-base-e0,0)+.09)*ro(abs(u))*f if v>.05 else max(-.03, .03+(e0+ht)*max(0,1-abs(u)*X/(w+.12))+.11*f*np.sqrt(max(1-u**4,0)))) for u in t]);G_.append([Q(u*X,v,z) for u,z in zip(t,zz)])
     G_=np.array(G_);n=np.cross(G_[4,6]-G_[3,6],G_[3,8]-G_[3,6]);m.grid(G_ if n[2]>0 else G_[:,::-1],'snow_fine')
-def roof_dress(h,seed,sides=(-1,1),nv=None,trim='trim_cream',guard=True):
+def roof_dress(h,seed,sides=(-1,1),nv=None,trim='trim_cream',guard=True,vents=True):
     """空いている屋根面へ: 三角の換気窓を0〜3個、軒の雪止め(上手に雪だまり)。場所は屋根の地図で確かめてから置く"""
     M_=RoofMap(h);r=np.random.default_rng(seed+4100);m=MB(seed);sp,ln,tn=M_.sp,M_.ln,M_.tn;out=[]
     for sg in sides:
         k=int(r.choice([0,1,2,3],p=[.30,.28,.27,.15])) if nv is None else nv;b=sg*sp/2*r.uniform(.40,.56);w=float(r.uniform(.34,.46)) if sp>7 else .30;ht=w*r.uniform(.85,1.05)
         for a in (np.linspace(-1,1,k+2)[1:-1]*ln*.5 if k else []):
             for da in(0,.5,-.5,.95,-.95):
-                if M_.free(a+da,b-sg*.12,w+.22,.55):
+                if vents and M_.free(a+da,b-sg*.12,w+.22,.55):
                     a_=a+da;e0=float(np.median(M_.e(np.array([a_-w,a_,a_+w]),np.full(3,b))));vent(m,lambda u,v,z:M_.P(a_+u,b-sg*v,z-v*tn),w,ht,min(e0,.30),trim,tn);out.append((sg,round(a_,2),round(b,2)));break
         if guard and (r.random()<.55 or nv):
             b=sg*(sp/2-.62);A=np.arange(-ln/2+.3,ln/2-.29,.12);e=M_.e(A,np.full(len(A),b));ok=(e>.05)&(e<.60);i=np.flatnonzero(np.diff(np.concatenate([[0],ok.astype(int),[0]])))
@@ -339,7 +339,7 @@ def make(name,st,res):
     if kind=='house': h=roof_bits(h,seed,k.get('hip',0.),bald)
     if name in('court','court_b'): h=court_roof(h,seed)
     if ry: pass
-    elif h['size'].get('axis') and name not in('court','court_b') and k.get('hip',0.)<.99: h=roof_dress(h,seed,trim=['trim_cream','trim_white','trim_dark'][seed%3])
+    elif h['size'].get('axis') and name not in('court','court_b') and k.get('hip',0.)<.99: h=roof_dress(h,seed,trim=['trim_cream','trim_white','trim_dark'][seed%3],vents=name!='cot_d')   # cot_d は主カメラから屋根を真横に見るため、換気窓の雪が割れた板に見える
     elif k.get('hip',0.)>=.99: h=roof_dress(h,seed,nv=2)
     h=add_pots(h)
     h['lights']=lean_lights(h['lights'],seed)

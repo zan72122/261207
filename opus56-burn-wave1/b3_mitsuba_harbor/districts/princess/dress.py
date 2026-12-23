@@ -92,17 +92,19 @@ def tiara(mb,o):
     C=trans(0,-.010,.0960)@rotx(8);R=A(.0535,.0570);a=np.linspace(0,2*np.pi,97)[:-1];ringp=lambda a,z,k=1.:np.stack([R[0]*k*np.cos(a),R[1]*k*np.sin(a),0*a+z],-1);M=HM@C
     def drop(P):   # 輪を髪の表面へ沿わせる
         return P
-    for z,r in((0,.0021),(.0090,.0016)): mb.tube(xf(ringp(a,z),M),r,'princess_silver',n=8,closed=True)
-    for i in range(48): t=a[i*2];mb.sphere(xf(ringp(A(t),.0045)[0],M),.0021,'princess_silver',8,6)
+    for z,r in((-.0004,.0030),(.0106,.0024)): mb.tube(xf(ringp(a,z),M),r,'princess_crown',n=8,closed=True)
+    ac=np.linspace(0,2*np.pi,97);pl=lambda k,z:ringp(ac,z,k);mb.grid(xf(np.stack([pl(1.012,0.),pl(1.012,.0105),pl(.988,.0105),pl(.988,0.)],0).reshape(-1,3),M).reshape(4,97,3)[::-1],'princess_crown',r=.5)   # 帯: 全景でも読めるよう、透かしでなく厚さ 2.6mm の板
+    for i in range(48): t=a[i*2];mb.sphere(xf(ringp(A(t),.0053,1.018)[0],M),.0023,'princess_silver',8,6)
     gm=MB();lead=MB();N=11
     for i in range(N):
         t=-np.pi/2+(i-(N-1)/2)*.36;h=.0310*np.exp(-((i-(N-1)/2)/3.4)**2)+.0090;b=ringp(A(t),.009)[0];top=ringp(A(t),.009+h,1.+.10*h/.031)[0];o_=nrm(A(np.cos(t),np.sin(t),0));sd=A(-np.sin(t),np.cos(t),0);w=.0098
         for s in(1,-1):
-            q=np.linspace(0,1,16)[:,None];P=b+sd*s*w*(1-q)**.8*(1+.25*np.sin(q*np.pi))+(top-b)*(q**1.15);mb.tube(xf(P,M),.00125*np.linspace(1.1,.7,16),'princess_silver',n=6)
+            q=np.linspace(0,1,16)[:,None];P=b+sd*s*w*(1-q)**.8*(1+.25*np.sin(q*np.pi))+(top-b)*(q**1.15);mb.tube(xf(P,M),.00230*np.linspace(1.1,.75,16),'princess_crown',n=8)
             t2=np.linspace(0,4.4,18);e=np.exp(-t2*.30)[:,None];P=b+(top-b)*.24+sd*s*(.0040)+(sd*s*np.cos(t2)[:,None]+A(0,0,1)*np.sin(t2)[:,None])*e*.0036;mb.tube(xf(P,M),.0008,'princess_silver',n=5)
             for q0,l in((.62,.20),(.80,.14)): p0=b+(top-b)*q0;mb.tube(xf(np.array([p0,p0+sd*s*l*h*.72+(top-b)*l*.55]),M),.0009,'princess_silver',n=5)
-        mb.tube(xf(np.array([b+(top-b)*.45,top+(top-b)*.10]),M),.0010,'princess_silver',n=6)
-        rg=.0050*(.62+.38*h/.040);cg=b+(top-b)*.30+o_*.0018;Mg=M@frame(cg,sd,np.cross(o_,sd),o_);gem(gm,Mg,rg);mb.tube(xf(np.stack([rg*1.03*np.cos(a[::6]),rg*1.03*np.sin(a[::6]),0*a[::6]],-1),Mg),.0008,'princess_silver',n=5,closed=True)
+        mb.tube(xf(np.array([b+(top-b)*.45,top+(top-b)*.10]),M),.0017,'princess_crown',n=8)
+        q=np.linspace(0,.56,10);v=np.linspace(-1,1,7);G=np.array([[b+sd*x*w*(1-p)**.8*(1+.25*np.sin(p*np.pi))+(top-b)*p**1.15 for x in v] for p in q]);G=np.concatenate([G+o_*.0007,(G-o_*.0007)[::-1]]);nn=np.cross(G[1,0]-G[0,0],G[0,1]-G[0,0])@o_;G=G if nn>0 else G[:,::-1];mb.grid(xf(G.reshape(-1,3),M).reshape(G.shape),'princess_crown',r=.5)   # 山の下半分は厚さ 1.4mm の板
+        rg=.0050*(.62+.38*h/.040);cg=b+(top-b)*.30+o_*.0032;Mg=M@frame(cg,sd,np.cross(o_,sd),o_);gem(gm,Mg,rg);mb.tube(xf(np.stack([rg*1.03*np.cos(a[::6]),rg*1.03*np.sin(a[::6]),0*a[::6]],-1),Mg),.0008,'princess_silver',n=5,closed=True)
         if h>.018:   # 先端の雫形の鉛ガラス
             ct=top+(top-b)*.10+A(0,0,.0034);Mt=M@trans(*ct);p=[(0,-.0052),(.0022,-.0022),(.0030,.0),(.0022,.0026),(0,.0066)];tmp=MB();tmp.lathe(p,6,'snow',Mt,smooth=False,caps=False);lead.add(tmp)
         else: mb.sphere(xf(top+A(0,0,.0012),M),.0017,'princess_silver',8,6)

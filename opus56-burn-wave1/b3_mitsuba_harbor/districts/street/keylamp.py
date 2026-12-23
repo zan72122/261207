@@ -78,14 +78,8 @@ def keylamp(L=600.,arm=.826,hz=3.20):
     sn.sphere((0,0,3.70),(.052,.052,.030),'snow_fine',18,10);a=np.linspace(0,2*PI,44);r=.128+.012*np.sin(a*3+1)
     for z,q,w in((.488,.122,.020),(.172,.168,.018)): b=a[3:36] if z<.3 else a[8:41];mound(sn,np.stack([q*np.cos(b),q*np.sin(b),0*b+z],-1),w*(1+.3*np.sin(b*4)),seed=int(z*100))
     # ---- 冬の輪飾り(針葉を密に)と房
-    rng=np.random.default_rng(5);y0=-.075;zc_=2.36;R=.19
-    for sd in(-1,1):
-        W=lambda q:np.asarray(q,float)*[1,sd,1];t=np.linspace(0,2*PI,33)[:-1];m.tube(W(np.stack([R*np.cos(t),0*t+y0,zc_+R*np.sin(t)],-1)),.030,'fir',n=8,closed=True);n=900;a=rng.uniform(0,2*PI,n);b=rng.uniform(0,2*PI,n);c0=np.stack([R*np.cos(a),0*a+y0,zc_+R*np.sin(a)],-1);nn=np.stack([np.cos(b)*np.cos(a),np.sin(b),np.cos(b)*np.sin(a)],-1);tg=np.stack([-np.sin(a),0*a,np.cos(a)],-1)
-        d=nrm(nn*.75+tg*.8+rng.normal(0,.18,(n,3)))*rng.uniform(.040,.062,(n,1));q=c0+nn*.022;e=nrm(np.cross(d,nn+rng.normal(0,.3,(n,3))))*.0024;f=nrm(np.cross(d,e))*.0024;VV=np.stack([q-e,q+e,q+f,q+d],1).reshape(-1,3);FF=(np.array([[0,1,3],[1,2,3],[2,0,3]])[None]+4*np.arange(n)[:,None,None]).reshape(-1,3);m.raw(W(VV),FF if sd>0 else FF[:,::-1],'fir',smooth=False)
-        for a in np.linspace(.2,6.48,10)[:-1]: [m.sphere(W((R*np.cos(a)+dx,y0-.040,zc_+R*np.sin(a)+dz)),.0125,'berry',12,8) for dx,dz in((0,0),(.022,.010),(.004,.024))]
-        for s in(-1,1): m.sphere(W((s*.055,y0-.045,zc_-R+.005)),(.052,.018,.030),'cloth_red',14,8,M=None);m.box((0,0,-.095),(.034,.007,.19),'cloth_red',M=trans(*W((s*.028,y0-.045,zc_-R)))@roty(-s*11))
-        m.sphere(W((0,y0-.052,zc_-R+.004)),.021,'cloth_red',12,8)
-        a=np.linspace(.15*PI,.85*PI,26);mound(sn,W(np.stack([R*np.cos(a),0*a+y0,zc_+R*np.sin(a)+.022],-1)),.026,seed=8+sd)
+    import deco as DC
+    for sd in(-1,1): DC.wreath2(m,trans(0,sd*.085,2.36)@rotz(0 if sd<0 else 180),.19,1500,11+sd,1.0,twigs=44)   # 監査4回目 E3-302: 太い管に毛がまばらに見えたので、右の街灯と同じ密な針葉と小枝の束に
     ice=MB(9);r=np.random.default_rng(4);p6=[xf(np.array([.240*np.cos(a),.240*np.sin(a),.176]),B) for a in h6]
     for i in range(6): S.icicles(r,p6[i],p6[(i+1)%6],step=.032,lmax=.11,rmax=.0065,mb=ice,skip=.38)
     m.add(sn);return m.build(),g,{'icicle':ice}

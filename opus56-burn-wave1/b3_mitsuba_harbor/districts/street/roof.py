@@ -81,10 +81,10 @@ def skylight(cm,c,w,d,z,h,a,axis,x,y,L=4.,lit=.85):
     R,sp,ln=frame_of(axis,w,d);yy=y*sp/2;e=1 if yy>0 else -1;A=R@trans(x*ln,yy,z+h-abs(yy)*np.tan(a))@(rotz(0) if e<0 else rotz(180))@rotx(np.degrees(a));W,Hh=.70,.95
     for s in(-1,1): cm.box((s*W/2,0,.13),(.07,Hh+.07,.44),'street_lead',M=A);cm.box((0,s*Hh/2,.13),(W+.07,.07,.44),'street_lead',M=A)
     cm.box((0,0,.335),(.03,Hh,.03),'street_lead',M=A);cm.box((0,0,.335),(W,.03,.03),'street_lead',M=A)
-    # 監査3回目: 硝子を一色に光らせない。枠の奥 25cm の灯りは下の 2/3 だけ、上は暗い小屋裏の板、垂木2本と横木・筋交いが手前を横切る
+    # 監査3回目: 硝子を一色に光らせない。灯りは枠の口から 11cm 奥(深いと俯瞰から縁に隠れる)、下の 3/4 だけ、上は暗い小屋裏の板、垂木2本と横木・筋交いが手前を横切る
     for s in(-1,1): cm.box((s*(W/2-.045),0,.13),(.02,Hh-.07,.36),'vplank_grey',M=A);cm.box((0,s*(Hh/2-.045),.13),(W-.07,.02,.36),'vplank_grey',M=A)
-    q=xf(np.array([(-W/2,-Hh/2,-.05),(W/2,-Hh/2,-.05),(W/2,Hh/2,-.05),(-W/2,Hh/2,-.05)]),A);cm.poly(q,'vplank_grey');[cm.box((dx,0,.17),(.055,Hh-.09,.10),'wood_mid',M=A) for dx in(-.17,.17)];cm.box((0,.13,.21),(W-.09,.07,.05),'wood_mid',M=A);cm.box((.02,-.02,.12),(.045,Hh*.95,.05),'wood_mid',M=A@rotz(33))
-    k=xf(np.array([(-W/2+.06,-Hh/2+.06,.085),(W/2-.06,-Hh/2+.06,.085),(W/2-.06,.17,.085),(-W/2+.06,.17,.085)]),A);cm.box((0,.17+(Hh/2-.23)/2,.10),(W-.08,Hh/2-.23,.02),'vplank_grey',M=A);c.g+=1;c.L.append(LQ_(*k,spd='window',L=L,p=lit,group=c.g));return (x*ln,yy,W/2+.05,Hh/2*np.cos(a)+.05)
+    q=xf(np.array([(-W/2,-Hh/2,-.05),(W/2,-Hh/2,-.05),(W/2,Hh/2,-.05),(-W/2,Hh/2,-.05)]),A);cm.poly(q,'vplank_grey');[cm.box((dx,0,.272),(.045,Hh-.09,.05),'wood_mid',M=A) for dx in(-.17,.17)];cm.box((0,.10,.282),(W-.09,.055,.04),'wood_mid',M=A);cm.box((.02,-.02,.262),(.038,Hh*.95,.03),'wood_mid',M=A@rotz(33))
+    zl=.225;yt=.26;k=xf(np.array([(-W/2+.06,-Hh/2+.06,zl),(W/2-.06,-Hh/2+.06,zl),(W/2-.06,yt,zl),(-W/2+.06,yt,zl)]),A);cm.box((0,(yt+Hh/2-.06)/2,zl+.02),(W-.08,Hh/2-.06-yt,.02),'vplank_grey',M=A);c.g+=1;c.L.append(LQ_(*k,spd='window',L=L,p=lit,group=c.g));return (x*ln,yy,W/2+.05,Hh/2*np.cos(a)+.05)
 from core.out import Out
 LQ_=Out.light_quad
 from core.mb import smooth_normals_fast
@@ -108,7 +108,7 @@ def surf2(out,GX,GY,x0,y0,res,ok,B,T,lev,mat,J):
     E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]);key=E.min(1)*(len(V)+1)+E.max(1);u2,ix,ct=np.unique(key,return_index=True,return_counts=True);be=E[ix[ct==1]]
     m=np.zeros(len(V),bool);m[be.ravel()]=True;bv=np.flatnonzero(m);mp=np.full(len(V),-1);mp[bv]=np.arange(len(bv))+len(V);iy,ix_=np.nonzero(u);base=B[iy[bv],ix_[bv]]+dz[bv]-.015;cen=V[bv].copy();cen[:,2]=np.minimum(base,V[bv,2]-.01);V2=np.concatenate([V,cen]);F2=np.concatenate([F,np.stack([be[:,1],be[:,0],mp[be[:,0]]],-1),np.stack([be[:,1],mp[be[:,0]],mp[be[:,1]]],-1)])
     N=smooth_normals_fast(V2,F2);out.raw(V2,F2,mat,uv=V2[:,:2],N=N,r=.5);return out
-def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),guard=0.,sides=(-1,1),mat='snow_fine',edge=.17,min_z=-1.,min_area=.05):
+def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),guard=0.,sides=(-1,1),steps=(),mat='snow_fine',edge=.17,min_z=-1.,min_area=.05):
     """geo=(axis,w,d,z,h,a,over)。scars=[(面±1, 棟方向の中心, 幅, 軒からの高さ)] 雪が滑り落ちた跡。feet=煙突など(屋根枠 x,y,半幅2つ)の根元には雪を寄せる"""
     m=mesh.build() if hasattr(mesh,'build') else mesh;out=MB(seed);V,F=m['V'],m['F'];axis,w,d,z,h,a,over=geo;R,sp,ln=frame_of(axis,w,d);ta=np.tan(a)
     x0,y0=V[:,0].min()-4*res,V[:,1].min()-4*res;nx=int((V[:,0].max()-x0)/res)+5;ny=int((V[:,1].max()-y0)/res)+5
@@ -133,6 +133,7 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),g
     ok&=~rem;ful=ok.copy();ok&=~hol;U=np.where(ok,U,0);B=np.where(ok,Z,np.where(hit,Z,-1e3)).astype(np.float32);U,_=nt.snow_relax(B,ok,U,res,1.9,20)
     # 均した後に刻む細部: 風の段(棟と平行に曲がる低い波。切れ切れ)、転がり落ちた雪玉の筋と止まった玉
     vm=sp/2+over;ph=(v+.30*n2+.12*n1+.10*np.sin(t*1.3+seed%7))/.62;fr=ph-np.floor(ph);U=np.where(on,U+.042*(ST(0,.72,fr)*ST(1.,.80,fr)-.45)*ST(-.35,.25,n1+.4*n2)*ST(.15,.6,v),U)
+    for v0,am in steps: l_=v-v0-.22*n2-.09*n1-.13*np.sin(t*1.5+v0*3);U=np.where(on,U*(1+am*ST(.07,-.07,l_))+.05*np.exp(-((l_+.10)/.09)**2),U)   # 浅い段: 下の板がずれて止まり、上の縁が丸く盛り上がる(穴は開けない)
     for e,tc,wd,dp in scars:   # 均した後に刻む(均す前だと埋まって見えない)。下端には止まった雪の小さな畝
         top=[abs(fy) for fx,fy,hx,hy in feet if fy*e>0 and abs(fx-tc)<hx+.25];vt=(sp/2+over-max(top)) if top else 99.;s_=(t-tc-.16*n2-.10*np.sin(v*1.1+tc*5))/(wd/2*(1+.18*ST(1.5,0,v)));w=on&(np.sign(q)==e);g=ST(vt+.05,vt-.35,v)*(1-.65*ST(vm-.65,vm-.10,v))
         U=np.where(w,U*(1-dp*np.exp(-s_**4)*g*(1+.18*n1))+.105*np.exp(-((np.abs(s_)-1.22)/.20)**2)*g*(1+n1)+.10*np.exp(-s_**4)*np.exp(-((v-.30)/.16)**2)*g,U)

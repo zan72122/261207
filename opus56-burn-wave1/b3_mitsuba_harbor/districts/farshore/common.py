@@ -249,9 +249,10 @@ def cap_protos(o,n,P):
 def plain_roof(b):
     """遠岸の屋根瓦: 雪まぶしの斑が黒い走り書きに見えるので、斑の少ない瓦に替える(監査E3-204)"""
     b['mats']=[dict(slate='farshore_slate',shingle='farshore_shingle',rooftile='farshore_tile').get(q,q) for q in b['mats']];return b
+FULL=('barn2',)   # 屋根雪を欠かさない型: 広い無地の屋根に抜けが1つだと黒い窓形の穴に見える(監査E1-305)
 def caps(o,n,M,rs,p=.24):
     """屋根雪の片を置く。p の家だけ軒側か棟側の1片か2片を欠く(6通り)。乱数は配置と別の列(家の並びを変えない)"""
-    r,k=rs.random(),int(rs.integers(6));cut=('a','b','ab','c','d','cd')[k] if r<p else ''
+    r,k=rs.random(),int(rs.integers(6));cut=('a','b','ab','c','d','cd')[k] if r<p and n not in FULL else ''
     for q in 'abcd':
         if q not in cut and f'{n}_s{q}' in o.d['protos']: o.place(f'{n}_s{q}',M,seed=1)
 def drift(A,B,ZF,T0,Mw,c,seed,lo=.30,lip=.42,valid=None):

@@ -1,8 +1,8 @@
-"""監査カメラの画素が何に当たるか: who.py カメラ名 区画,区画 x,y x,y ...  (cameras.json は critique/r3)"""
+"""監査カメラの画素が何に当たるか: who.py カメラ名 区画,区画 x,y x,y ...  (cameras.json は critique/r4)"""
 import sys,json,os,numpy as np;R0=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));sys.path.insert(0,R0)
 from core import out as O
 from core.mb import xf
-L={c['name']:c for c in json.load(open(R0+'/critique/r3/cameras.json'))};cn=[k for k in L if sys.argv[1] in k][0];c=L[cn];W,H=1280,720
+L={c['name']:c for c in json.load(open(R0+'/critique/r4/cameras.json'))};cn=[k for k in L if sys.argv[1] in k][0];c=L[cn];W,H=1280,720
 o=np.array(c['o'],float);t=np.array(c['t'],float);f=t-o;f/=np.linalg.norm(f);r=np.cross(f,[0,0,1.]);r/=np.linalg.norm(r);u=np.cross(r,f);k=W/2/np.tan(np.radians(c['fov']/2))
 Q=[tuple(float(v) for v in a.split(',')) for a in sys.argv[3:]];R=np.array([f*k+r*(x-W/2)-u*(y-H/2) for x,y in Q]);R/=np.linalg.norm(R,axis=1,keepdims=True)
 best=[(1e9,'-',None)]*len(Q)

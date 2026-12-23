@@ -105,8 +105,8 @@ put('scope',-4.25,12.2,yaw=62,dz=-.03);put('snowman',4.0,33.6,yaw=-60);put('cart
 def off_head(Q):
     """主カメラの全景(1280幅)で姫の頭(769,404)の両脇20画素分に来る電球を外す: 頭に光が刺さって見えないように"""
     k=np.ones(len(Q),bool)
-    for o_,t_,fv,hx,hy,rx,ry in(((.35,-5.3,35.95),(-6.6,80.,28.4),66.,769,406,37,34),((.15,-3.1,35.55),(.62,0.,34.66),34.,642,32,130,150)):   # 全景, 姫の画
-        o_=np.array(o_);f=np.array(t_)-o_;f/=np.linalg.norm(f);r_=nrm(np.cross(f,[0,0,1.]));u_=np.cross(r_,f);K=640/np.tan(np.radians(fv/2));q=np.asarray(Q,float)-o_;d=q@f;x=640+q@r_/d*K;y=360-q@u_/d*K;k&=~((np.abs(x-hx)<rx)&(np.abs(y-hy)<ry))
+    for o_,t_,fv,hx,hy,rx,ry,dm in(((.35,-5.3,35.95),(-6.6,80.,28.4),66.,769,406,37,34,62.),((.15,-3.1,35.55),(.62,0.,34.66),34.,642,32,130,150,45.)):   # 全景, 姫の画
+        o_=np.array(o_);f=np.array(t_)-o_;f/=np.linalg.norm(f);r_=nrm(np.cross(f,[0,0,1.]));u_=np.cross(r_,f);K=640/np.tan(np.radians(fv/2));q=np.asarray(Q,float)-o_;d=q@f;x=640+q@r_/d*K;y=360-q@u_/d*K;k&=~((np.abs(x-hx)<rx)&(np.abs(y-hy)<ry)&(d<dm))   # dm より遠い小さな灯りは残す(監査4回目 E3-08)
     return np.asarray(Q)[k]
 sm=MB(51);cols=['tungsten','window','gas'];FLAG=['cloth_red','cloth_cream','cloth_blue','stucco_ochre','door_green']
 for i,(y,h_,flag) in enumerate(((46.4,3.7,1),(58.5,3.8,0),(70.,3.9,1),(86.,4.1,0),(103.,4.2,1),(121.,4.3,0),(141.,4.4,1),(163.,4.4,0))):

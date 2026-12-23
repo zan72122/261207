@@ -254,12 +254,14 @@ def surface(d):
     rx,ry=RX/FX,RY/FX;nx,ny=(NX-1)*FX+1,(NY-1)*FX+1;x=X0+rx*np.arange(nx);y=Y0+ry*np.arange(ny);J,I=np.meshgrid(np.arange(ny)/FX,np.arange(nx)/FX,indexing='ij');up=lambda A,o:map_coordinates(A,[J,I],order=o,mode='nearest')
     P=np.stack(np.meshgrid(gx,gy),-1);ini=(SS.SNOW_D-snow_acc(T0,WALK_T))*INI*nt.fbm(P,1/.7,3,seed=61);b0=SS.base(P[...,0],P[...,1]);D=up(d['h'].astype(float)-d['bg']-ini,3);rho=up(d['rho'],1)
     k=len(d['hf']);w=np.clip((k-1-np.arange(k))/(.12/ry),0,1)[:,None];w=w*w*(3-2*w);D[:k]=D[:k]*(1-w)+(d['hf']-d['bg']-up(ini,1)[:k])*w;rho[:k]=rho[:k]*(1-w)+d['rf']*w
-    ex=np.minimum(x-X0,X1-x)[None];ey=np.minimum((y-Y0)/.16,(Y1-y)/2.5)[:,None];f=np.clip(np.minimum(ex/.16,ey),0,1);f=f*f*(3-2*f);D*=f
+    # 轍だけは坂の肩の縁 16cm 手前まで深さを保つ(前は 2.5m かけて浅くなり、そこで轍が途切れて見えた)
+    ex=np.minimum(x-X0,X1-x)[None];kr=T._sstep(.42,.26,np.abs(np.abs(x[None]-cart_x(y)[:,None])-CW));ey=np.minimum((y[:,None]-Y0)/.16,(Y1-y[:,None])/(2.5-2.34*kr));f=np.clip(np.minimum(ex/.16,ey),0,1);f=f*f*(3-2*f);D=np.where(y[:,None]>14.5,np.maximum(D,-.066+.026*T._sstep(14.5,16.8,y)[:,None]),D)*f
     # 古さ t(0=新雪 1=締まった古い雪): 踏み固め + 風食で出た所 + 風紋の谷。外周では 0(street の新雪と色もつなぐ)
     comp=.95*np.clip((cv2.dilate(rho.astype(np.float32),np.ones((9,5),np.uint8))-135)/130,0,1)**.8;   # 壁も踏まれて締まるので、底の密度を 1〜2cm 外まで効かせる
     bx_=np.exp(-((x[None]-path_x(y)[:,None])/.17)**4);comp=comp*(1-bx_*(1-np.clip(.40+.16*(y-.6),.40,.90))[:,None])   # 姫の足跡の底は、締まってもまだ新しい雪: 手前ほど明るい
-    sc_=np.clip(-up(cv2.GaussianBlur(d['net'],(0,0),1.2),1)/.013-.10,0,1);tr=np.clip(-(D-cv2.GaussianBlur(D.astype(np.float32),(0,0),21))/.006,0,1);t=(1-(1-comp)*(1-.62*sc_)*(1-.30*tr))*f
-    X,Y=np.meshgrid(x,y);Zs=up(b0,3)+D;nr=np.abs(np.abs(X-cart_x(Y))-CW)<.30;st,sr=np.full(X.shape,-9.),np.zeros(X.shape);a,b=stones(X[nr],Y[nr]);st[nr]=a;sr[nr]=b;dp=d['bg']+up(ini,1);fx_=np.clip(ex/.16,0,1);cob=nr&(fx_>.97)&(y[:,None]>Y0+.16)&(st>(Zs-up(b0,3))/np.maximum(f,.02)+dp+.0004);st=up(b0,3)-dp*f+st;return x,y,np.where(cob,st,Zs),D,rho,np.where(cob,2.+.98*sr,t),cob
+    sc_=np.clip(-up(cv2.GaussianBlur(d['net'],(0,0),1.2),1)/.013-.10,0,1);tr=np.clip(-(D-cv2.GaussianBlur(D.astype(np.float32),(0,0),21))/.006,0,1);t=(1-(1-comp)*(1-.62*sc_)*(1-.30*tr))*f*(1-.45*kr*T._sstep(12.5,16.,y)[:,None])
+    X,Y=np.meshgrid(x,y);Zs=up(b0,3)+D;nr=np.abs(np.abs(X-cart_x(Y))-CW)<.30;st,sr=np.full(X.shape,-9.),np.zeros(X.shape);a,b=stones(X[nr],Y[nr]);st[nr]=a-.045*T._sstep(12.,15.5,Y[nr])   # 坂の肩へ向けて丸石は雪に沈む
+    sr[nr]=b;dp=d['bg']+up(ini,1);fx_=np.clip(ex/.16,0,1);cob=nr&(fx_>.97)&(y[:,None]<15.6)&(y[:,None]>Y0+.16)&(st>(Zs-up(b0,3))/np.maximum(f,.02)+dp+.0004);st=up(b0,3)-dp*f+st;return x,y,np.where(cob,st,Zs),D,rho,np.where(cob,2.+.98*sr,t),cob
 def stones(X,Y):
     """丸石の頂の形: 街路区画と同じ大きさ(11.8×15.8cm)の千鳥の列。戻り値 = 床からの高さ, 石ごとの乱数"""
     h=lambda a,b:(lambda v:v-np.floor(v))(np.sin(a*127.1+b*311.7)*43758.5453);pu,py=.118,.158;Y1_=Y-.05*np.sin(X*1.1);j=np.floor(Y1_/py);u=X/pu-.5*(j%2);i=np.floor(u);r1,r2,r3,r4=[h(i+17*k,j+5*k) for k in range(4)]

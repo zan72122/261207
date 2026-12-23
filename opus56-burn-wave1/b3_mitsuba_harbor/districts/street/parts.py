@@ -228,7 +228,10 @@ def sign_bracket(m,M,emblem,L=.85):
     P=lambda q:xf(np.array(q,float),M);I='iron';m.tube(P([(0,0,.0),(0,-L,.0)]),.016,I,n=6);m.sphere((0,-L-.02,0),.03,'gold_paint',8,6,M=M);m.box((0,-.01,-.05),(.07,.02,.55),I,M=M,bevel=.004)
     t=np.linspace(0,1,40);R=.20*(1-t)**.75+.015;A=np.pi*.5+t*3.0*np.pi;m.tube(P(np.stack([0*t,-.23+R*np.cos(A)*.9,-.215+R*np.sin(A)],-1)),np.linspace(.012,.006,40),I,n=5);R=.13*(1-t)**.75+.012;A=-np.pi*.5-t*2.8*np.pi;m.tube(P(np.stack([0*t,-.55+R*np.cos(A),.14+R*np.sin(A)],-1)),np.linspace(.010,.005,40),I,n=5);R=.10*(1-t)**.75+.012;A=-np.pi*.5+t*2.8*np.pi;m.tube(P(np.stack([0*t,-.28+R*np.cos(A),.11+R*np.sin(A)],-1)),np.linspace(.010,.005,40),I,n=5)
     y0=-L+.28
-    for d in(-.19,.19): m.cyl(P((0,y0+d,0)),P((0,y0+d,-.12)),.006,I,n=5)
+    rg_=emblem in('pretzel','key','scissors','lantern','fish','boot')
+    for d in(-.19,.19):   # 輪の看板は、輪の肩(z=-.42+√(.30²-d²))まで棒を延ばし、小さな環で留める
+        z_=-.42+np.sqrt(.30**2-d*d) if rg_ else -.12;m.cyl(P((0,y0+d,0)),P((0,y0+d,z_+(.012 if rg_ else 0))),.006,I,n=5)
+        if rg_: q_=np.linspace(0,2*np.pi,11)[:-1];m.tube(P(np.stack([.0*q_,y0+d+.021*np.cos(q_),z_+.021*np.sin(q_)],-1)),.0045,I,n=5,closed=True);m.sphere((0,y0+d,0),.013,I,8,6,M=M)
     B=M@trans(0,y0,-.42);h=.30
     if emblem in('pretzel','key','scissors','lantern','fish','boot'):
         m.tube(xf(np.stack([0*t,.30*np.cos(t*6.283),.30*np.sin(t*6.283)],-1)[:-1],B),.013,'gold_paint',n=6,closed=True)
@@ -277,21 +280,13 @@ def swan():
         q=P.copy();q[...,0]=np.abs(q[...,0]);b=D.ellipsoid(P,(0,.01,.085),(.098,.185,.080));b=D.smin(b,D.capsule(P,(0,.14,.11),(0,.245,.165),.045,.008),.05);b=D.smin(b,D.polycapsule(P,nk,nr),.028);b=D.smin(b,D.capsule(P,(0,-.20,.448),(0,-.252,.432),.013,.006),.010)
         w=9.
         for k in range(4): w=D.smin(w,D.ellipsoid(q,(.088-.012*k,.055+.040*k,.135+.036*k),(.020,.145-.012*k,.040),None),.010)
-        w=w+.0035*np.sin((q[...,1]*1.0+q[...,2]*1.2)*95.);b=D.smin(b,w,.018);return np.maximum(b,.012-P[...,2])
-    V,F,N=D.mesh(f,(-.14,-.28,-.01),(.14,.27,.50),.0075);m=MB(1);m.raw(V,F,'x',N=N);b=MB(2);rng=np.random.default_rng(5)
-    # 気泡: 胴の芯に白く濁った群れ、首に沿う筋、散る大粒。背と翼の縁には霜の粒
-    for i in range(230):
-        if i<150: p=np.array([rng.normal(0,.030),rng.normal(.01,.075),.085+rng.normal(0,.024)])
-        elif i<200: t=rng.random();p=np.array([np.interp(t,np.linspace(0,1,14),nk[:,j]) for j in range(3)])+rng.normal(0,.007,3)
-        else: p=np.array([rng.choice([-1,1])*rng.normal(.075,.008),rng.normal(.09,.06),.15+rng.normal(0,.025)])
-        r=.0011+.0034*rng.random()**2.5;b.sphere(p,(r,r,r*1.7),'snow_fine',5,3)
-    k=np.flatnonzero((N[:,2]>.55)&(V[:,2]>.10));k=rng.choice(k,min(170,len(k)),replace=False)
-    for i in k: r=.0016+.0022*rng.random();b.sphere(V[i]+N[i]*.0008,(r*1.5,r*1.5,r*.8),'snow_fine',5,3)
-    b.lathe([(.16,0),(.165,.008),(.15,.014),(0,.014)],24,'snow_fine',M=scale(.9,1.45,1),caps=False);b.add(S.cap(m.build(),depth=.015,res=.009,edge=.020,min_nz=.42,min_area=.0004,min_z=.06,seed=3));return b.build(),[],{'street_icemilk':m}
+        w=w+.0011*np.sin((q[...,1]*1.0+q[...,2]*1.2)*70.);b=D.smin(b,w,.018);return np.maximum(b,.012-P[...,2])
+    V,F,N=D.mesh(f,(-.14,-.28,-.01),(.14,.27,.50),.0076);m=MB(1);m.raw(V,F,'x',N=N);b=MB(2);rng=np.random.default_rng(5);Vc,Fc,Nc=D.mesh(lambda P:f(P)+.0085,(-.14,-.28,-.01),(.14,.27,.50),.0115);b.raw(Vc,Fc,'street_milkice',N=Nc)   # 監査4回目 E1-207: 皮の下 8.5mm から内側は乳白の氷。暗い背景の屈折と硬い金茶の映り込みを止める
+    b.lathe([(.16,0),(.165,.008),(.15,.014),(0,.014)],24,'snow_fine',M=scale(.9,1.45,1),caps=False);b.add(S.cap(m.build(),depth=.010,res=.010,edge=.026,min_nz=.60,min_area=.0012,min_z=.06,max_z=.40,seed=3,noise=.10));return b.build(),[],{'street_icemilk':m}
 def telescope():
     m=MB(1)
     for k in range(3): a=k*2.094+.5;m.cyl((.36*np.cos(a),.36*np.sin(a),0),(.04*np.cos(a),.04*np.sin(a),1.12),.016,'street_timber',r1=.022,n=8);m.cyl((.20*np.cos(a),.20*np.sin(a),.50),(0,0,.62),.006,'brass',n=5)
-    m.lathe([(.05,1.08),(.06,1.12),(.03,1.17),(.03,1.24)],14,'brass');A=trans(0,0,1.30)@rotx(-4)
+    m.lathe([(.05,1.08),(.06,1.12),(.03,1.17),(.03,1.225),(.045,1.235),(.045,1.250),(0,1.252)],14,'brass');A=trans(0,0,1.30)@rotx(-4);[m.box((s*.049,.10,1.272),(.012,.060,.090),'brass') for s in(-1,1)];m.box((0,.10,1.240),(.110,.075,.024),'brass');m.cyl((-.066,.10,1.293),(.066,.10,1.293),.010,'gold',n=10)   # 三脚の頭に U 字の受け金具と軸で筒を抱える
     for a,b,r in((-.42,-.05,.032),(-.06,.34,.040),(.33,.62,.049)): m.cyl(xf(np.array([0,a,0.]),A),xf(np.array([0,b,0.]),A),r,'brass',n=20);m.lathe([(r+.001,-.02),(r+.007,-.012),(r+.007,.012),(r+.001,.02)],20,'gold',M=A@trans(0,b-.02,0)@rotx(-90),caps=False)
     m.cyl(xf(np.array([0,-.50,0.]),A),xf(np.array([0,-.42,0.]),A),.020,'timber_tar',r1=.026,n=14);return snowed(m,.035,.014,1,edge=.03)
 def easel():

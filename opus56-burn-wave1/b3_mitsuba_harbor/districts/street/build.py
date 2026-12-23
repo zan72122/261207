@@ -35,7 +35,7 @@ def part(name,fn,files=('parts.py',)):
         r=fn();r=r if isinstance(r,tuple) else (r,);b=lambda x:x.build() if hasattr(x,'build') else x;return b(r[0]),list(r[1]) if len(r)>1 else [],{k:b(v) for k,v in (r[2] if len(r)>2 else {}).items()}
     o.proto(name,*cached('p|'+name+'|'+fn.__name__+str(fn.__code__.co_consts)+str(fn.__defaults__),f,files))
 # ================================================================ 家
-for n,s,k in HERO+GENERIC+FLAT: house(n,s,**k)
+for n,s,k in HERO+GENERIC+FLAT: house(n,s,**({'res':.098}|k if len(n)==2 and n[0] in 'tf' else k))   # y>100 の家は屋根雪の格子を少し粗く
 log('家',len(HI),sum(len(o.d['protos'][k]['mesh']['F']) for k in o.d['protos']))
 doors=[];placed=[]
 def yawof(y,sd): d=(SX(y+.5)-SX(y-.5));return np.degrees(np.arctan2(-1.,-d)) if sd>0 else np.degrees(np.arctan2(1.,d))
