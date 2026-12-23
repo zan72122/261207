@@ -5,9 +5,9 @@ rule Theatre { at(TX,TY,TZ) roty(TYAW)
   if phase==2 { zone("R1_east/B") [ Stage() ] for k=0..ROWS-1 { Row(k) } [ Aisle() ] [ LightLines() ] [ OnStage() ] [ Guests() ] }
   if phase==3 { zone("R1_east/B")
     scatter(n=90,r=15.5,rin=6.4,on="all",top=2.5,min=.4,where=(abs(px-TX)<16)*(pz>TZ-2)) { move(0,.01,0) choose { 4: pebble(r=.045,var=irnd(0,5)) 2: Shellbit(.55) 1: Programme() 1: PetalFall() } } tag("trace","programmes dropped between the seats")
-    [ size(16,2.6,4) move(0,-.4,-3.5) encrust(130,bias=2.2,depth=3) { scale(rnd(.7,1.2)) choose { 3: barnacles(r=.13,n=9,var=irnd(0,1)) 2: Shellbit(.8) 2: Coral(.32) } } tag("trace","barnacles on the stage wall") ]
+    [ size(16,2.6,4) move(0,-.4,-3.5) encrust(130,bias=2.2,depth=3) { scale(rnd(.7,1.2)) choose { 3: barnacles(r=.13,n=9,var=irnd(0,1)) 2: Shellbit(.8) 2: CoralE(.32) } } tag("trace","barnacles on the stage wall") ]
     scatter(n=60,r=12.5,rin=6.2,min=.7,where=(pz<TZ-1.5)) { CoralE(rnd(.8,1.7)) }
-    scatter(n=230,r=18.5,rin=6.5,min=.55,top=9,where=pow(1-road(px,pz),2)*(px>12.6)) { CoralE(rnd(.65,1.3)) } scatter(n=900,r=19,rin=6.5,min=.2,top=9,where=pow(1-road(px,pz),2)*(px>12.6)) { scale(rnd(.8,1.5)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_lilac","e1_grass_aqua","seagrass")) } } }                                  # the bank behind the shell
+    scatter(n=260,r=18.5,rin=6.5,min=.55,top=9,where=(road(px,pz)<.55)*(px>12.6)) { CoralE(rnd(.65,1.3)) } scatter(n=1100,r=19,rin=6.5,min=.2,top=9,where=(road(px,pz)<.6)*(px>12.6)) { scale(rnd(.8,1.5)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_lilac","e1_grass_aqua","seagrass")) } } }                                  # the bank behind the shell
 rule Programme { rotx(rnd(-8,8)) roty(rnd(0,360)) box(w=.16,h=.006,d=.22,b=.002,mat="e1_paper") }
 rule Stage { bake("Stage") {                                      # half-moon stage with a shell front
     extrude(h=.94,bevel=.02,mat="limestone_lilac") { arcpt(5.9,-78,78,0,40) p(5.0,0,-3.6) p(-5.0,0,-3.6) } move(0,.94,0) extrude(h=.10,bevel=.03,mat="marble_white") { arcpt(6.08,-78,78,0,44) p(5.2,0,-3.7) p(-5.2,0,-3.7) }
@@ -52,8 +52,8 @@ rule Guests { # some came early
 # ---------- the meadow ----------
 rule AnemE(k=0) { anemone(r=.30,h=.42,var=irnd(0,1),mat=sel(k,"e1_anem_lilac","e1_anem_aqua","e1_anem_rose","e1_anem_cream","e1_anem_blue","anemone_green")) }
 rule CoralE(s0=1) { scale(s0*rnd(.65,1.25)) tintrnd(.05,.02,10) choose {   # corals in the key of the garden
-    3: staghorn(h=1,var=irnd(0,2),mat=pick("coral_blue","coral_bone","coral_pink","e1_hedge_lilac")) 2: fan(h=1.1,lv=6,var=irnd(0,2),mat=pick("coral_purple","coral_magenta","e1_hedge_blue")) 2: brain(r=.5,var=irnd(0,1),mat=pick("e1_hedge_aqua","e1_hedge_rose","coral_bone"))
-    1: { scale(.8) table(r=.55,h=.45,var=irnd(0,2),mat=pick("coral_teal","e1_table_pearl","coral_pink")) } 2: tubes(h=.7,var=irnd(0,2),mat=pick("sponge_violet","sponge_yellow","e1_hedge_blue")) 2: lettuce(r=.5,var=irnd(0,2),mat=pick("e1_hedge_lilac","e1_hedge_aqua","e1_hedge_rose")) 1: softtree(h=.9,var=irnd(0,2),mat=pick("e1_wist_lilac","coral_pink")) 1: whip(h=1.3,var=irnd(0,1),mat=pick("coral_orange","coral_yellow")) } }
+    3: staghorn(h=1,var=irnd(0,2),mat=pick("coral_blue","coral_bone","coral_pink","e1_hedge_lilac")) 2: fan(h=1.1,lv=6,var=irnd(0,1),mat=pick("coral_purple","coral_magenta","e1_hedge_blue")) 2: brain(r=.5,var=irnd(0,1),mat=pick("e1_hedge_aqua","e1_hedge_rose","coral_bone"))
+    1: { scale(.8) table(r=.55,h=.45,var=irnd(0,2),mat=pick("coral_teal","e1_table_pearl","coral_pink")) } 2: tubes(h=.7,var=irnd(0,2),mat=pick("sponge_violet","sponge_yellow","e1_hedge_blue")) 2: lettuce(r=.5,n=6,var=irnd(0,2),mat=pick("e1_hedge_lilac","e1_hedge_aqua","e1_hedge_rose")) 1: softtree(h=.9,var=irnd(0,2),mat=pick("e1_wist_lilac","coral_pink")) 1: whip(h=1.3,var=irnd(0,1),mat=pick("coral_orange","coral_yellow")) } }
 rule Meadow { zone("R1_east/B")                                    # colour drifts: the hue of an anemone follows a slow noise, not a coin toss
   [ at(41,0,-52) size(24,1,40) scatter(n=3600,min=.36,clump=.55,cf=.16,top=9,where=(1-road(px,pz))*(dist(px,pz,TX,TZ)>13.5)*(dist(px,pz,LX,LZ)>9.6)*(px>31)) { k=floor(6*clamp(.5+1.9*noise(px*.19,2.3,pz*.19),0,.999)) scale(rnd(.55,1.25)+(chance(.05)?1.1:0)) tintrnd(.04,.02,10) AnemE(k) } tag("mid","anemone meadow") ]
   [ at(16.5,0,-61) size(13,1,22) scatter(n=900,min=.4,clump=.5,cf=.2,top=9,where=(1-road(px,pz))*(dist(px,pz,TX,TZ)>13.2)) { k=floor(6*clamp(.5+1.9*noise(px*.21,7.3,pz*.21),0,.999)) scale(rnd(.6,1.3)) tintrnd(.04,.02,10) AnemE(k) } ]

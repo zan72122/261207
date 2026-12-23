@@ -15,9 +15,9 @@ material w2_rooft   like roof_teal  { base=oklch(.60,.080,188) base2=oklch(.50,.
 material w2_shutter like wood { base=oklch(.62,.085,190) base2=oklch(.52,.080,200) }
 material w2_door    like wood { base=oklch(.52,.095,18) base2=oklch(.42,.090,12) }
 material w2_timber  like wood { base=oklch(.58,.075,62) base2=oklch(.44,.070,50) }
-material w2_kelpa   like kelp { base=oklch(.46,.095,116) base2=oklch(.70,.135,100) transamt=.5 }
-material w2_kelpb   like kelp_gold { base=oklch(.54,.110,102) base2=oklch(.79,.140,90) transamt=.5 }
-material w2_kelpc   like kelp { base=oklch(.40,.085,135) base2=oklch(.62,.120,118) transamt=.5 }
+material w2_kelpa   like kelp { base=oklch(.47,.100,124) base2=oklch(.71,.140,113) trans=oklch(.74,.150,114) transamt=.5 }
+material w2_kelpb   like kelp_gold { base=oklch(.56,.115,112) base2=oklch(.80,.145,100) trans=oklch(.82,.150,103) transamt=.5 }
+material w2_kelpc   like kelp { base=oklch(.41,.090,142) base2=oklch(.62,.125,128) trans=oklch(.66,.140,128) transamt=.5 }
 material w2_bark    like rope { base=oklch(.52,.085,92) base2=oklch(.42,.080,112) }
 material w2_path    like glow_aqua { base=oklch(.88,.09,165) base2=oklch(.86,.09,150) glow=2.2 }
 material w2_pearl   like limestone { base=oklch(.90,.026,62) base2=oklch(.83,.045,24) }

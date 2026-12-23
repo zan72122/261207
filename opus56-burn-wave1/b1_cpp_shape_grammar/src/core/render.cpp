@@ -190,7 +190,7 @@ void denoiseImg(int w,int h,std::vector<vec3>&col,std::vector<vec3>&alb,std::vec
 
 void renderScene(Scene&S,const Camera&C,const RenderOpts&o){
   auto t0=std::chrono::steady_clock::now();auto el=[&]{return std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();};
-  Renderer R(S);R.clampV=o.clamp;R.maxDepth=o.maxDepth;R.maxB=o.bounces;if(!o.quiet)printf("bvh %.1fs\n",el());R.buildPhotons(o.photons,o.photonR);if(o.photons)printf("photon map %.1fs\n",el());
+  static std::unique_ptr<Renderer> keep;static size_t nk=0;if(!keep||nk!=S.insts.size()+S.geos.size()*1000003){keep.reset();keep.reset(new Renderer(S));nk=S.insts.size()+S.geos.size()*1000003;}Renderer&R=*keep;R.clampV=o.clamp;R.maxDepth=o.maxDepth;R.maxB=o.bounces;if(!o.quiet)printf("bvh %.1fs\n",el());R.buildPhotons(o.photons,o.photonR);if(o.photons)printf("photon map %.1fs\n",el());
   int W=C.w*o.scale+.5f,H=C.h*o.scale+.5f;int x0=o.cx0*W,y0=o.cy0*H,x1=o.cx1*W,y1=o.cy1*H;int w=x1-x0,h=y1-y0;
   vec3 fw=normalize(C.at-C.pos),rt=normalize(cross(fw,C.up)),up=cross(rt,fw);float th=std::tan(C.fov*PI/360);R.pixAng=2*th/H;
   std::vector<vec3> sum(w*h),alb(w*h),nrm(w*h);std::vector<float> cnt(w*h,0),l2(w*h,0);const int T=24;int tx=(w+T-1)/T,ty=(h+T-1)/T;std::vector<float> terr(tx*ty,1e9f);

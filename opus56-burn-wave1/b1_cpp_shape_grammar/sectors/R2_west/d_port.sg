@@ -23,7 +23,7 @@ rule Lighthouse() { bake("Lighthouse") {                             # the hero 
     [ move(0,-7,0) cyl(r=6.0,r2=5.2,h=7.0,n=48,mat="w2_wall") move(0,6.9,0) cyl(r=5.5,h=.35,n=64,mat="w2_cream") ] move(0,.25,0) ring(n=18,r=5.0) { if i!=9 { w2_rail(w=1.75,h=.75) } }
     cyl(r=3.3,h=1.0,n=48,mat="w2_stone") move(0,1.0,0) [ roty(0) move(0,-1,2.7) w2_door(w=1.4,h=2.6) move(0,2.7,.2) rotx(50) scallop(w=2.4,mat="shell_pink") ]
     lathe(n=80,rib=20,amp=.028,scallop=1,mat="w2_cream",smooth=5) { p(2.9,0) p(2.5,2.4) p(2.05,7) p(1.75,11.5) p(1.72,13) }
-    path U { for q=0..60 { a=q*24 yy=.6+q*.205 rr=2.86-.12*yy+.0022*yy*yy p((rr+.02)*sin(a),yy,(rr+.02)*cos(a)) } } sweep U(profile="ribbon",w=.55,h=.16,mat="w2_roofc",rmf=1,step=.25) sweep U(profile="round",r=.20,mat="w2_roofc",step=.25)
+    path U { for q=0..50 { a=q*24+150 yy=2.6+q*.205 rr=2.86-.12*yy+.0022*yy*yy p((rr+.02)*sin(a),yy,(rr+.02)*cos(a)) } } sweep U(profile="ribbon",w=.55,h=.16,mat="w2_roofc",rmf=1,step=.25) sweep U(profile="round",r=.20,mat="w2_roofc",step=.25)
     for q=0..6 { [ roty(25+q*62) move(0,1.6+q*1.6,2.55-.13*q) w2_win(w=.7,h=1.3) ] }
     move(0,13,0) lathe(n=80,rib=20,amp=.05,scallop=1,mat="shell_pink",smooth=4) { p(1.7,-.5) p(2.0,.0) p(3.0,.7) p(3.1,.95) p(.1,.95) } move(0,.95,0) ring(n=16,r=2.85) { w2_rail(w=1.14,h=.8) }
     cyl(r=1.5,h=.6,mat="w2_stone") ring(n=8,r=1.55) { column(h=3.4,r=.11,style=1,cap=1) } [ move(0,1.9,0) light(r=.75,power=95,h=72,glow=9) torus(r=1.0,r2=.06,mat="gold") ] [ move(0,.4,-1.3) rotx(-12) scallop(w=6.2,ribs=17,cup=.34,mat="shell_cream") ] for q=-1..1 step 2 { [ roty(q*70) move(0,.3,-1.55) rotx(-26) scallop(w=4.2,ribs=15,cup=.3,mat="shell_pink") ] }

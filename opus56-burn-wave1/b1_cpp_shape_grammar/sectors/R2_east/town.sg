@@ -30,11 +30,11 @@ rule ShellPalace() { [
   for q=0..5 { [ ring(n=6,r=11.4) { if i==q { move(0,0,0) lantern(h=1.1,style=1,hue=sel(q,70,190),power=7) } } ] } ] }
 rule SpireFoot(r) { lathe(n=96,rib=12,amp=.05,scallop=1,mat="pearl_white") { p(r*1.75,0) p(r*1.7,.5) p(r*1.42,.9) p(r*1.36,1.5) p(r*1.22,1.8) p(r*1.0,1.8) } }
 rule SkyWalk(x0,y0,z0,x1,y1,z1) { path B { p(x0,y0,z0) p((x0+x1)/2,(y0+y1)/2+.9,(z0+z1)/2) p(x1,y1,z1) } sweep B(profile="deck",w=1.5,h=.34,mat="marble_white",yoff=-.34) for q=-1..1 step 2 { along B(step=.5,x=q*.62) { balus(h=.75,r=.05) } sweep B(profile="round",r=.055,xoff=q*.62,yoff=.8,mat="gold") } along B(step=1.6,mid=1,y=-.36) { rotx(180) finial(h=.6,style="ball") } }
-rule GrandStair { bake("GrandStair") { for f=0..2 { [ move(0,-f*4.5,f*11.0) roty(180) for q=0..0 { } roty(180)
-      [ move(0,-4.5,9.0) steps(w=5.6,n=28,rise=.1607,run=.32,mat="limestone_lilac",mat_tread="marble_white") ] [ move(0,-10,4.6) box(w=5.5,h=5.6,d=9.0,mat="e2_ashaqua") ]
-      [ move(0,-10,-1.0) box(w=6.6,h=9.9,d=2.2,b=.06,mat="e2_ashaqua") move(0,9.9,0) box(w=6.8,h=.12,d=2.3,mat="marble_white") ]
-      for s=-1..1 step 2 { [ move(s*3.0,0,0) sweep(profile="cornice",w=.5,h=.4,mat="limestone") { p(0,-.1,.1) p(0,-4.5,9.05) } path Q { p(0,.25,.1) p(0,-4.2,9.05) } along Q(step=.55) { balus(h=.7,r=.08) } sweep(profile="cornice",w=.34,h=.15,mat="marble_white") { p(0,.95,.1) p(0,-3.5,9.05) }
-          move(.15,0,-1.0) box(w=.75,h=1.5,d=.75,b=.06,mat="limestone") move(0,1.5,0) if f==1 { seahorse(h=1.6,mat="gold_old") } else { lantern(h=1.0,style=1,hue=70,power=6) } ] } ] } } }
+rule GrandStair { bake("GrandStair") { for f=0..2 { [ move(0,-f*4.5,f*9.0)                                              # three flights of 28 steps down to the plaza of the snail
+      [ move(0,-4.5,7.28) steps(w=5.6,n=28,rise=.1607,run=.26,mat="limestone_lilac",mat_tread="marble_white") ] [ move(0,-10,3.7) box(w=5.5,h=5.6,d=7.4,mat="e2_ashaqua") ]
+      [ move(0,-10,-.85) box(w=6.6,h=9.9,d=1.8,b=.06,mat="e2_ashaqua") move(0,9.9,0) box(w=6.8,h=.12,d=1.9,mat="marble_white") ]
+      for s=-1..1 step 2 { [ move(s*3.0,0,0) sweep(profile="cornice",w=.5,h=.4,mat="limestone") { p(0,-.1,.1) p(0,-4.5,7.35) } path Q { p(0,.25,.1) p(0,-4.2,7.35) } along Q(step=.55) { balus(h=.7,r=.08) } sweep(profile="cornice",w=.34,h=.15,mat="marble_white") { p(0,.95,.1) p(0,-3.5,7.35) }
+          move(.15,0,-.85) box(w=.75,h=1.5,d=.75,b=.06,mat="limestone") move(0,1.5,0) if f==1 { seahorse(h=1.6,mat="gold_old") } else { lantern(h=1.0,style=1,hue=70,power=6) } ] } ] } } }
 rule SnailPlaza(mode) { at(78.5,26.4,-144) if mode==0 { terrain_flat(r=6.6,blend=3,paint=1) }
   if mode==1 { bake("SnailPlaza") { lathe(n=72,mat="e2_ashlar") { p(7.4,-9) p(6.9,-.1) p(6.9,.12) p(.01,.13) }
       for a=0..150 { r=.7+a*.041 [ roty(a*13.5) move(0,.02,r) box(w=.26+.0088*a,h=.15,d=.56,b=.02,mat=sel(floor(a/1),"e2_pavea","e2_stage","e2_pave")) ] }                     # a spiral of paving

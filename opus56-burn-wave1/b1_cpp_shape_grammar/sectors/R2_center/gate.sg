@@ -37,7 +37,7 @@ rule RowS(x0, x1, z, rot) {                                           # straight
   L=x1-x0 if L>8.4 { m=mix(x0,x1,rnd(.36,.64)) RowS(x0,m,z,rot) RowS(m,x1,z,rot) } else if L>3.2 { x=(x0+x1)/2 q=floor(hash(x*2.3+z*1.7)*17.99) w=4.6+.6*mod(q*3,5) at(x,H(x,z),z) roty(rot+rnd(-2,2)) if L<4.7 { scale(L/4.2,rnd(.62,.8),1) TowerHouse(q) } else { [ tintrnd(.035,.012,9) scale(clamp((L-.3)/(w+.3),.75,1.2),rnd(.88,1.12),1) TownHouse(q) ] } tag("mid","town house") [ move(rnd(-1.5,1.5),.03,3.7) Furniture() tag("small","street furniture") ] } }
 rule GateDistrict {
   at(0,9,-100) CityGate() tag("hero","city gate of the two shell towers")
-  Avenue() Quay() SideRoad(-1) SideRoad(1)
+  Avenue() Quay() SideRoad(-1) SideRoad(1) for q=-1..1 step 2 { CrossStreet(q,-116,8.2,36) CrossStreet(q,-125,4.6,38) CrossStreet(q,-101.6,13.5,32,2.8,"c2_pave2") }
   for q=-1..1 step 2 {
     [ at(q*6.1,H(q*8,-111),-111.2) roty(-q*90) scale(.86,1,1) Stoa(3) tag("mid","colonnaded hall") ]
     [ at(q*13.6,H(q*13.6,-111),-111) Stoa(4) tag("mid","colonnaded hall") ] }
@@ -47,3 +47,6 @@ rule GateDistrict {
   [ at(1.9,H(1.9,-109.4)+.16,-109.4) roty(168) Cart(1) ] for q=0..33 { t=sqrt((q+.5)/34) x=1.6+3.0*sin(q*47)*t*.8-.8*t z=-108.6+10.5*t [ at(clamp(x,-3.2,3.3),0,z) y=mix(9.72,9.05,smooth(0,1,(z+108)/6)) at(wx,max(y,H(wx,wz))+.30,wz) ball(r=.16,mat=sel(q,"pearl_white","pearl_pink","pearl_gold")) ] }
   path Q { p(1.0,10.3,-106) p(-1.2,10.6,-107.5) p(-2.4,11.2,-110) p(-3.0,12.4,-113) p(-7,13.2,-116.5) } along Q(n=11) { [ fish(l=.55,style=mod(i,3),mat=sel(i,"fish_gold","fish_coral","fish_blue")) move(0,-.02,.42) ball(r=.12,mat="pearl_white") ] } tag("story","a pearl cart lost its wheel; little fish queue up to carry the spilled pearls to the guild") tag("trace","spilled pearls rolling down the avenue")
   [ at(-3.4,H(-3.4,-104.5)+.1,-104.6) roty(20) Cart(0) ] }
+rule CrossStreet(sd, z, x0, x1, w=2.5, m="c2_pave") { at(0,0,0) n=ceil(abs(x1-x0)/2.5) path C { for i=0..n { x=sd*mix(x0,x1,i/n) p(x,H(x,z)+.03,z) } }
+  sweep C(profile="deck",w=w,h=.10,mat=m,step=.8) for q=-1..1 step 2 { sweep C(profile="square",w=.18,h=.15,xoff=q*(w/2+.05),mat="c2_rib",step=.8) sweep C(profile="square",w=.12,h=.107,xoff=q*.45,mat="c2_rut",step=.8) }
+  along C(step=6.5,start=3) { [ move(sd*-1*(w/2+.35),0,0) if mod(i,2)==0 { Post(3.0,sel(i/2,70,350),4) tag("small","lamp post") } else { Planter(i) tag("small","planter") } ] } }

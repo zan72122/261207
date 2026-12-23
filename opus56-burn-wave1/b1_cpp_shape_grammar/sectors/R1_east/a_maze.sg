@@ -7,7 +7,7 @@ rule Pergola {                                                    # follows path
     for q=-1..1 step 1 { sweep R(profile="round",r=.045,xoff=q*1.25,yoff=2.48+.38*(1-abs(q)),mat="wood") } }
   if phase==3 { zone("R1_east/A")
     along R(step=.42,start=.4,end=.3) { ground() for q=-2..2 { [ xx=q*.62+rnd(-.22,.22) yy=2.86-.2*xx*xx [ move(xx,yy-.02,rnd(-.2,.2)) if chance(.85) { scale(rnd(.7,1.15)) roty(rnd(0,360)) e1_wisteria(var=irnd(0,2),mat=sel(floor(s/3.2),"e1_wist_lilac","e1_wist_blue","e1_wist_pearl")) } ]
-          [ move(xx+rnd(-.2,.2),yy-.03,rnd(-.2,.2)) scale(rnd(.55,.95),rnd(.22,.36),rnd(.55,.95)) roty(rnd(0,360)) tintrnd(.04,.01,8) lettuce(r=.5,var=irnd(0,2),mat=pick("e1_hedge_aqua","e1_hedge_lilac")) ] ] } }
+          [ move(xx+rnd(-.2,.2),yy-.03,rnd(-.2,.2)) scale(rnd(.55,.95),rnd(.22,.36),rnd(.55,.95)) roty(rnd(0,360)) tintrnd(.04,.01,8) lettuce(r=.5,n=6,var=irnd(0,2),mat=pick("e1_hedge_aqua","e1_hedge_lilac")) ] ] } }
     along R(step=.55) { [ move(rnd(-1.2,1.2),0,0) ground(.02,1) PetalFall() ] } tag("trace","fallen petals") } }
 rule PergPost { bake("PergPost") { column(h=2.42,r=.105,style=1,cap=1,mat="pearl_lilac") } }
 rule PetalFall { for q=0..4 { [ move(rnd(-.4,.4),0,rnd(-.4,.4)) rotx(rnd(-20,20)) roty(rnd(0,360)) scale(1,.3,1) scallop(w=.05,mat=pick("shell_violet","pearl_lilac")) ] } }
@@ -75,7 +75,7 @@ rule Stable {
   if phase==2 { zone("R1_east/A") [ at(30,.55,-6.2) StableHouse() tag("mid","seahorse stables") ] Paddock()
     for q=0..4 { [ at(24.4+q*2.6,.55,-2.2+rnd(-.4,.4)) roty(rnd(-25,25)) choose { 2: Bale(irnd(0,1)) 1: Trough() 1: NodePost(1) } tag("small","yard things") ] } }
   if phase==3 { zone("R1_east/A") [ at(30,.55,-1.2) size(12,1,3) scatter(n=60,min=.25) { ground(.02,1) choose { 3: Wisp() 1: pebble(r=.06,var=irnd(0,5)) } } tag("trace","spilled grass") ]
-    for q=0..7 { [ at(42.5+4.6*sin(q*47),0,-1.5+5.0*cos(q*47)) ground() roty(rnd(0,360)) seahorse(h=rnd(1.0,1.6),mat=pick("pearl_gold","fish_gold","pearl_lilac","coral_bone")) if chance(.5) { scale(1.3) e1_saddle(h=1) } tag("small","grazing seahorse") ] }
+    for q=0..7 { [ at(42.5+4.6*sin(q*47),0,-1.5+5.0*cos(q*47)) ground() roty(rnd(0,360)) seahorse(h=1.3,s=rnd(.8,1.25),mat=pick("pearl_gold","fish_gold","pearl_lilac","coral_bone")) if chance(.5) { scale(1.3) e1_saddle(h=1) } tag("small","grazing seahorse") ] }
     [ at(44.3,0,-1.4) size(12,1,13.5) scatter(n=2600,min=.12,clump=.75,cf=.35,where=1-road(px,pz)) { scale(rnd(.5,.9)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_aqua","seagrass","e1_grass_lilac")) } ]
     # hoof-less tails draw loops in the sand
     for q=0..5 { [ at(44+rnd(-3.5,3.5),0,-1.5+rnd(-4,4)) ground(.0,1) e1_rake(r=.8,n=2,gap=.16,a0=0,a1=250) tag("trace","tail loops in the sand") ] } } }
