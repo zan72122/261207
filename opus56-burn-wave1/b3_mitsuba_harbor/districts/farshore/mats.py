@@ -1,0 +1,21 @@
+"""遠岸区画の独自材質(OKLCH)。"""
+MATS=dict(
+ farshore_road=dict(a=(.80,.018,255),b=(.62,.022,262),snow=.55,rough=.5,su=1.1,sv=1.1,ncol=.9,nh=.02,glint=.3,stain=.35),
+ farshore_rut=dict(a=(.46,.022,265),b=(.60,.02,258),snow=.2,rough=.3,su=2.4,sv=2.4,ncol=.9,nh=.01,stain=.4),
+ farshore_step=dict(a=(.74,.016,255),b=(.55,.02,265),snow=.35,rough=.6,su=4,sv=4,ncol=.9,nh=.006,stain=.3,dust=.6),
+ farshore_castle=dict(a=(.72,.022,85),b=(.58,.024,72),m=(.44,.02,280),cw=1.05,ch=.48,off=.47,mortar=.03,jit=.9,celld=.02,su=3,sv=3,ncol=.35,nh=.006,rough=.82,warp=.02,stain=.34,dust=.35),
+ farshore_castle_dark=dict(a=(.54,.022,75),b=(.42,.024,275),m=(.34,.02,285),cw=1.2,ch=.55,off=.45,mortar=.04,jit=1.,celld=.03,su=3,sv=3,ncol=.4,nh=.01,rough=.85,warp=.04,stain=.35,dust=.45),
+ farshore_spire=dict(a=(.40,.055,250),b=(.30,.045,256),m=(.20,.03,285),cw=.34,ch=.26,off=.5,mortar=.012,jit=.9,celld=.012,lap=.8,su=6,sv=6,ncol=.3,nh=.001,rough=.5,stain=.2,dust=.55),
+ farshore_crag=dict(a=(.46,.02,275),b=(.28,.022,268),su=.25,sv=.6,ncol=.9,nh=.25,rough=.88,stain=.4,dust=.75),
+ farshore_wetrock=dict(a=(.26,.022,262),b=(.17,.02,255),su=1.4,sv=2.4,ncol=.8,nh=.05,rough=.30,f0=.05,stain=.3,dust=.15),
+ farshore_lh_white=dict(a=(.88,.018,88),b=(.80,.024,80),m=(.70,.02,75),cw=1.0,ch=.52,off=.5,mortar=.016,jit=.45,celld=.008,su=3,sv=1.4,ncol=.45,nh=.003,rough=.62,stain=.32,dust=.12),
+ farshore_lh_red=dict(a=(.47,.150,28),b=(.40,.130,27),m=(.33,.10,25),cw=1.0,ch=.52,off=.5,mortar=.016,jit=.5,celld=.008,su=3,sv=1.4,ncol=.5,nh=.003,rough=.55,stain=.30,dust=.12),
+ farshore_flag=dict(a=(.50,.15,27),b=(.44,.13,25),su=9,sv=9,ncol=.3,rough=.85,sheen=.2),
+ farshore_flag_blue=dict(a=(.46,.11,258),b=(.40,.10,262),su=9,sv=9,ncol=.3,rough=.85,sheen=.2),
+ farshore_net=dict(a=(.40,.05,190),b=(.30,.045,200),su=20,sv=20,ncol=.8,nh=.006,rough=.9,dust=.4),
+ farshore_fish=dict(a=(.74,.025,85),b=(.58,.03,75),su=20,sv=6,ncol=.7,nh=.002,rough=.6,dust=.2),
+ farshore_ice=dict(a=(.86,.03,225),b=(.76,.045,230),snow=.6,rough=.22,su=1.3,sv=1.3,ncol=.8,nh=.05,glint=.3,stain=.1),
+)
+GLASS=dict(
+ farshore_spray_ice=dict(ior='ice',absorb='glacier',density=1.2,alpha=.06,wobble=.10,wobble_scale=6.),
+)

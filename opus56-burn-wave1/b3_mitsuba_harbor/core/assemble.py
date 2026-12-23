@@ -111,5 +111,9 @@ class Asm:
         sky=np.asarray(sky,np.float32);s.sky_arr=sky
         # Mitsuba envmap: Y上、u=atan2(x,-z)/2π。Z上へ回し、列を対応させる
         s.sc['env']={'type':'envmap','bitmap':mi.Bitmap(np.ascontiguousarray(sky)),'to_world':mi.ScalarTransform4f().rotate([1,0,0],90)}
+    def air(s,k=1.,sig=1/16000.,H=700.):
+        """空気遠近(監査通過後の仕上げ)。空気光は空の同方位・仰角2〜9度の平均放射輝度"""
+        import mitsuba as mi;a=s.sky_arr;h,w=a.shape[:2];r0,r1=int(h*(90-9)/180),int(h*(90-2)/180);q=a[r0:r1].mean(0);b=np.stack([q[np.arange(int(w*(i-.5)/72),int(w*(i+1.5)/72)+1)%w].mean(0) for i in range(72)]);b=(np.roll(b,1,0)+2*b+np.roll(b,-1,0))/4
+        return dict(sig=sig*k,H=H,z0=0.,hor=mi.Float((b*.85).astype(np.float32).ravel()))
     def sensor(s,o,t,fov,w,h,up=(0,0,1)):
         mi=s.mi;return mi.load_dict({'type':'perspective','fov':float(fov),'fov_axis':'x','near_clip':.02,'far_clip':3e4,'to_world':mi.ScalarTransform4f().look_at(origin=[float(x) for x in o],target=[float(x) for x in t],up=[float(x) for x in up]),'film':{'type':'hdrfilm','width':w,'height':h,'rfilter':{'type':'box'}}})
