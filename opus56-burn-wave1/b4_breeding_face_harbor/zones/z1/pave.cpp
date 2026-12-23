@@ -22,7 +22,7 @@ GS Ground::eval(float x,float z,float cell)const{GS o;vec3 p(x,0,z);vec2 q(x,z);
   // setts: identical cell pattern to Kit::cobble so that relief and colour line up
   float k=1-smooth(.05f,.11f,cell);Vor v=worley(vec3(x/.15f,0,z/.15f),.55f);o.stone=-.013f+.006f*noise(p*.45f)+k*(.017f*(smooth(0.f,.30f,v.f2-v.f1)-1)+.007f*(v.id.x-.5f))-.045f*wt;
   float n1=noise(p*.42f+vec3(7,0,3)),n2=noise(p*1.45f),n3=noise(p*4.6f);float fine=cell<.05f?.0050f*noise(p*11.f)+(cell<.02f?.0022f*noise(p*27.f):0):0;
-  float wear=smooth(.35f,1.f,t)*sat(.50f+1.05f*n1+.35f*n2);o.trod=.006f+.009f*n2+.006f*n3+fine-.034f*wear-.05f*sh*sat(.75f+.5f*n2);o.trod=mix(o.trod,.0f+fine*.5f+.0035f*n3*smooth(.18f,.6f,r0),wt);
+  float wear=smooth(.32f,.88f,t)*sat(.56f+1.0f*n1+.45f*n2);o.trod=.006f+.009f*n2+.006f*n3+fine-.045f*wear-.05f*sh*sat(.75f+.5f*n2);o.trod=mix(o.trod,.0f+fine*.5f+.0035f*n3*smooth(.18f,.6f,r0),wt);
   // soft snow left at the sides + shovelled banks
   float bh=0;for(auto k2:bb[bz(z)]){auto&b=banks[k2];float d=1e9f;for(size_t i=0;i+1<b.p.size();i++)d=std::min(d,dseg(q,b.p[i],b.p[i+1]));d+=.10f*n2+.05f*n3;if(d<b.w*2.4f){float g=std::exp(-sqr(d/b.w)*1.25f);bh=std::max(bh,b.h*g*(1+.38f*noise(vec3(x*1.2f,b.seed,z*1.2f))+.16f*n3));}}
   if(bh>.012f){Vor c=worley(vec3(x*5.6f,3,z*5.6f),1);float amt=sat(bh/.16f);bh+=amt*(.060f*(sat(.95f-c.f1)-.42f)+(cell<.05f?.020f*(.6f-worley(vec3(x*15.f,9,z*15.f),1).f1):0));}

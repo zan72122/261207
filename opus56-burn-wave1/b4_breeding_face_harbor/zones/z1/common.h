@@ -21,7 +21,7 @@ void board(World&W,Bin&b,int mat,vec3 a,vec3 c,float w,float h,Rng&r,float bev=.
 void planksX(World&W,Bin&b,int mat,float x0,float x1,float y0,float y1,float z,float t,float bw,Rng&r,bool vertical=true); // plank panel in the xy plane
 Mesh torus(vec3 c,vec3 n,float R,float r,int nu=20,int nv=8);
 Mesh coilRope(float r0,float r1,int turns,int layers,float r,uint32_t seed);
-Bin firSprig(World&W,int seed,float len);          // flat fir twig
+Bin firSprig(World&W,int seed,float len,float snow=.7f);          // flat fir twig
 void garland(World&W,Bin&b,const std::vector<vec3>&path,float r,int seed,bool berries=true,float dens=1);
 void bow(World&W,Bin&b,vec3 c,float s,int mat,float yaw=0);
 void lantern(World&W,Bin&b,vec3 top,float s,float power,bool lamp=true); // hanging glass lantern
