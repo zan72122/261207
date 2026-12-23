@@ -75,7 +75,8 @@ float F_S(float f0,float c){return f0+(1.-f0)*pow(1.-c,5.);}
 float specB(vec3 n,vec3 v,vec3 l,float rough,float f0){vec3 h=normalize(v+l);float a=rough*rough;return D_GGX(sat(dot(n,h)),a)*V_S(abs(dot(n,v))+1e-4,sat(dot(n,l)),a)*F_S(f0,sat(dot(v,h)))*sat(dot(n,l))*PI;}
 `;
 // 本描画だけ c/(1+max) に可逆圧縮して書き、MSAA の平均後に post で戻す（明るい窓を背にした輪郭がギザつかない）
-const ENC = f => f.replace(/void main\(\)/, 'void shade_()') + '\nvoid main(){shade_();if(uEnc>.5){vec3 c=max(oC.rgb,vec3(0.));oC.rgb=c/(1.+max(c.r,max(c.g,c.b)));}else if(uEnc<-.5){/* 水鏡の絵: アルファに「水面からの近さ」を入れる（視線が水面を通る奥行きは画面上で逆数が一次式） */vec2 q=gl_FragCoord.xy/(uRes*.5)*2.-1.;float iz=max(uMirP.x*q.x+uMirP.y*q.y+uMirP.z,1e-3);oC.a=1.+exp(-max(iz/gl_FragCoord.w-1.,0.)/iz*7.);}}';
+// 極細の三角形では補間が破綻し、まれに1標本だけ数でない値になる（白い壁に黒い点が出る）。その標本は淡い氷色に置き換える。最適化に消されないようビット列で判定
+const ENC = f => f.replace(/void main\(\)/, 'void shade_()') + '\nvoid main(){shade_();if(any(equal(floatBitsToUint(oC.rgb)&uvec3(0x7f800000u),uvec3(0x7f800000u))))oC=vec4(.3,.34,.4,1.);if(uEnc>.5){vec3 c=max(oC.rgb,vec3(0.));oC.rgb=c/(1.+max(c.r,max(c.g,c.b)));}else if(uEnc<-.5){/* 水鏡の絵: アルファに「水面からの近さ」を入れる（視線が水面を通る奥行きは画面上で逆数が一次式） */vec2 q=gl_FragCoord.xy/(uRes*.5)*2.-1.;float iz=max(uMirP.x*q.x+uMirP.y*q.y+uMirP.z,1e-3);oC.a=1.+exp(-max(iz/gl_FragCoord.w-1.,0.)/iz*7.);}}';
 // 受け渡す値はすべて centroid 補間にする: 縁の画素で三角形の外へはみ出した値（ひだの縁の白黒の点線）を防ぐ。床だけは微分の滑らかさを優先して普通の補間
 const CEN = (s, q, on) => on ? s.replace(new RegExp('(^|[;}\\n])(\\s*)' + q + ' (vec[234]|float) ', 'g'), '$1$2centroid ' + q + ' $3 ') : s;
 export function mat(o) {
