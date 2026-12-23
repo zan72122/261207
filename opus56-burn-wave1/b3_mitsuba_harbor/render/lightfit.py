@@ -4,7 +4,7 @@
 光輸送は光源の強さに線形なので、群ごとの寄与画像 I_k(480x270, 雑音除去済み) を作れば  画像 = Σ exp(θ_k) I_k  が厳密に成り立ち、
 その先の露出・トーンカーブ・OKLab 明度まで微分して目標の明暗設計へ合わせる。
  1) render/multi.py --raw --shots full,princess,mid,far,aerial --res 480x270 --spp 32 --dir wip/fit
- 2) render/lightfit.py wip/fit        → render/gains.json と docs/lightfit.json"""
+ 2) render/lightfit.py wip/fit        → docs/lightfit.json(--write を付けると render/gains.json も書き換える)"""
 import sys,os,json,numpy as np
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,R)
 import mitsuba as mi;mi.set_variant('llvm_ad_rgb');import drjit as dr
@@ -33,15 +33,15 @@ def main(d):
         if not os.path.exists(f): continue
         q=np.load(f);q={k:q[k] for k in q.files};A={k:post.denoise(dict(q,rgb=q[k])) for k in G};A.update(depth=q['depth'],nrm=q['nrm'])
         for nm,m,t,w in regions(n,A): i=np.flatnonzero(m.ravel());i=i[np.linspace(0,len(i)-1,min(len(i),6000)).astype(int)];T.append((n+':'+nm,[[mi.Float(A[k].reshape(-1,3)[i,c].astype(np.float32)) for c in range(3)] for k in G],t,w))
-    opt=mi.ad.Adam(lr=.03);opt['th']=mi.Float([0.]*5)
+    L0=post.look();g00=L0['gain'];wb=[w*L0['exp'] for w in L0['wb']];opt=mi.ad.Adam(lr=.02);th0=[float(np.log(v)) for v in g00];opt['th']=mi.Float(th0);lim=float(np.log(1.35))   # 手で決めた倍率を出発点に ±35% だけ動かす
     def fwd():
         g=[dr.exp(dr.gather(mi.Float,opt['th'],k)) for k in range(5)];out=[]
-        for nm,I,t,w in T: c=tone([sum(g[k]*I[k][j] for k in range(5)) for j in range(3)]);L,a,b=okL(*c);out.append((dr.mean(L),w,t,dr.mean(a),dr.mean(b)))
+        for nm,I,t,w in T: c=tone([wb[j]*sum(g[k]*I[k][j] for k in range(5)) for j in range(3)]);L,a,b=okL(*c);out.append((dr.mean(L),w,t,dr.mean(a),dr.mean(b)))
         return out
     hist=[]
     for it in range(400):
-        o=fwd();loss=sum(w*dr.square(L-t) for L,w,t,_,_ in o)+.004*dr.sum(dr.square(opt['th']));dr.backward(loss);opt.step();opt['th']=dr.clip(opt['th'],-1.2,1.2)
+        o=fwd();loss=sum(w*dr.square(L-t) for L,w,t,_,_ in o)+.02*dr.sum(dr.square(opt['th']-mi.Float(th0)));dr.backward(loss);opt.step();opt['th']=dr.clip(opt['th'],mi.Float([v-lim for v in th0]),mi.Float([v+lim for v in th0]))
         if it in(0,399) or it%100==0: hist.append((it,float(loss[0]),[round(float(q[0][0]),3) for q in o]));print(it,hist[-1][1:],flush=True)
     g=[round(float(np.exp(v)),3) for v in np.array(opt['th'])];o0=hist[0][2]
-    res=dict(groups=['空','主光','街灯','窓','遠景'],gain=g,regions=[dict(name=T[i][0],target=T[i][2],before=o0[i],after=hist[-1][2][i]) for i in range(len(T))],loss=[h[:2] for h in hist]);json.dump(res,open(R+'/docs/lightfit.json','w'),ensure_ascii=False,indent=1);json.dump(dict(post.look(),gain=g),open(R+'/render/gains.json','w'));print(json.dumps(res,ensure_ascii=False,indent=1))
+    res=dict(groups=['空','主光','街灯','窓','遠景'],gain_before=g00,gain=g,regions=[dict(name=T[i][0],target=T[i][2],before=o0[i],after=hist[-1][2][i]) for i in range(len(T))],loss=[h[:2] for h in hist]);json.dump(res,open(R+'/docs/lightfit.json','w'),ensure_ascii=False,indent=1);'--write' in sys.argv and json.dump(dict(post.look(),gain=g),open(R+'/render/gains.json','w'));print(json.dumps(res,ensure_ascii=False,indent=1))
 main(sys.argv[1])
