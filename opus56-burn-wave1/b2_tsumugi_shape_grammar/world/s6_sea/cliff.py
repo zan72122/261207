@@ -30,7 +30,7 @@ def build():
         for i in range(4):
             m = q[o] == i; b.put(f'壁板{i}', M[o[m]], T[m])
             for w in o[m]:                                                                  # 段の上の崩れ石と小さな着生
-                e = SEAT[i][rg.random(len(SEAT[i])) < (.24 if k[w] > .5 else .06)]; pp = xf(e, M[w]); st = rg.random(len(e)) < .72; h = rg.integers(0, 3, len(e))
+                e = SEAT[i][rg.random(len(SEAT[i])) < (.24 if k[w] > .5 else .06)]; pp = xf(e, M[w]); st = rg.random(len(e)) < .72; sf = pp - nh[w] * .6; st &= pp[:, 1] - stick(sf[:, 0], sf[:, 2]) < .02; h = rg.integers(0, 3, len(e))
                 for u in range(3): z_ = st & (h == u); b.put(f'転石{u}', TRSn(pp[z_] + [0, .01, 0], rg.uniform(0, 360, z_.sum()), np.clip(rg.lognormal(-1.95, .4, z_.sum()), .07, .3), np.tile([0., 1, 0], (z_.sum(), 1)))) if z_.any() else None
                 z_ = np.flatnonzero(~st)
                 for u in z_: y = rg.choice(len(COVER), p=np.array([g[2] for g in COVER]) / sum(g[2] for g in COVER)); b.put(COVER[y][0], TRSn(pp[u][None] - [0, .01, 0], np.array([rg.uniform(0, 360)]), np.array([COVER[y][1] * rg.uniform(.28, .6)]), norm(nh[w][None] * .5 + [0, 1, 0])))

@@ -42,7 +42,7 @@ def floating(b):
         if k.startswith(RIM): g = np.array([gap(f, m)[1].max() for m in M])
         else: d = load(f); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); V = V[np.argsort(V[:, 1])]; lo = np.concatenate([V[:: max(1, len(V) // 400)], V[:20]]); W_ = np.einsum('nij,mj->nmi', M[:, :, :3], lo) + M[:, None, :, 3]; g = (W_[..., 1] - stick(W_[..., 0], W_[..., 2])).min(1)
         if k.startswith('転石'):                                                            # 崖の岩板の段に載る小石は、壁の側へ .7m 寄せた所の海底と比べる
-            from world.s6_sea.cliff import zone; z_ = np.flatnonzero((g > .04) & (zone(M[:, 0, 3], M[:, 2, 3]) > .5))
+            from world.s6_sea.cliff import zone; z_ = np.flatnonzero((g > .04) & (zone(M[:, 0, 3], M[:, 2, 3]) > 0))
             if len(z_): nh = norm(gnormal(M[z_, 0, 3], M[z_, 2, 3], 1.6) * [1, 0, 1]); X_ = W_[z_] - nh[:, None] * .7; g[z_] = (W_[z_][..., 1] - stick(X_[..., 0], X_[..., 2])).min(1)
         q = g > .04; n += len(M); bad += int(q.sum())
         if q.any(): print('   浮き:', k, int(q.sum()), '/', len(M), '最大', round(float(g.max()), 2), 'm', M[g.argmax(), :, 3].round(1))
