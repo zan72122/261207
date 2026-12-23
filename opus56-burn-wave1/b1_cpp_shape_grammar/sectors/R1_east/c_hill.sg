@@ -16,7 +16,7 @@ rule Lighthouse {
 rule NautilusTower { bake("NautilusTower") {
     lathe(n=80,rib=20,amp=.02,scallop=1,mat="limestone") { p(3.0,-.5) p(3.0,.25) p(2.7,.27) p(2.7,.55) p(2.45,.6) p(.01,.6) }
     lathe(n=112,rib=9,amp=.045,twist=.55,smooth=5,mat="limestone_lilac") { p(2.05,.5) p(1.85,1.1) p(1.58,2.6) p(1.50,3.7) p(1.68,4.5) p(1.9,4.7) }
-    for q=0..8 { [ h=.9+q*.40 a=-20+q*44 roty(a) move(0,h,1.72-.02*q) rotx(-3) if mod(q,2)==0 { window(w=.46,h=.8,style="ogee",n=1,mat_glass="glass_warm") } else { rosette(r=.2) } ] }
+    for q=0..8 { [ h=.95+q*.35 a=34+q*47 roty(a) move(0,h,.09+sel(q,1.93,1.82,1.75,1.69,1.62,1.585,1.55,1.525,1.52)) rotx(-3) if mod(q,2)==0 { window(w=.46,h=.8,style="ogee",n=1,mat_glass="glass_warm") } else { rosette(r=.2) } ] }
     [ roty(0) move(0,.6,1.80) door(w=.95,h=1.75) move(0,2.0,.1) scallop(w=1.1,mat="shell_aqua") ] [ roty(0) move(0,.58,2.95) steps(w=1.6,n=4,rise=.15,run=.28) ]
     move(0,4.65,0) lathe(n=80,rib=18,amp=.07,scallop=1,smooth=4,mat="pearl_white") { p(1.75,0) p(2.0,.2) p(2.6,.5) p(2.75,.6) p(.01,.62) } [ move(0,.6,0) cyl(r=2.85,h=.12,n=64,mat="marble_white") move(0,.12,0) ring(n=34,r=2.68) { balus(h=.62,r=.05) } move(0,.66,0) torus(r=2.68,r2=.06) ring(n=6,r=2.68) { move(0,.05,0) ball(r=.13,mat="pearl_white") } ]
     move(0,.70,0) [ lathe(n=48,mat="pearl_lilac") { p(1.5,0) p(1.35,.4) p(.9,.75) p(.01,.8) } ] move(0,.42,0) e1_nautilus(r=4.2)

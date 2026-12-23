@@ -46,7 +46,7 @@ rule PearlShell {                                                    # two valve
   [ move(0,2.18,-1.30) [ roty(180) rotx(-79) c1_fan(r=3.05,open=76,ribs=13,cup=.33) ] [ rotx(-7) c1_fan(r=3.45,open=82,ribs=15,cup=.30) ] ]
   [ move(0,3.60,.18) ball(r=1.06,n=72,mat="pearl_white") ] 
   bake("f_cradle") { [ move(0,2.62,.18) torus(r=.62,r2=.07,mat="gold") ring(n=12,r=.86) { move(0,.10,0) rotx(28) lettuce(r=.26,var=1,mat="coral_pink") } ] ring(n=9,r=1.35,a0=-70,a1=70) { move(0,2.68,.05) ball(r=.10+.05*mod(i,2),mat=sel(i,"pearl_pink","pearl_gold")) } }
-  for q=-1..1 step 2 { [ move(q*1.95,2.75,.75) light(r=.08,power=3,c=.03,h=80,glow=4) ] [ move(q*2.2,.72,2.6) light(r=.07,power=2.2,c=.08,h=195,glow=3) ] } }
+  for q=-1..1 step 2 { [ move(q*1.95,2.75,.75) light(r=.08,power=3,c=.03,h=80,glow=4) ] [ move(q*2.2,.72,2.6) light(r=.06,power=.5,c=.07,h=195,glow=2) ] } }
 rule Fountain { FountainBasin() FountainStem() PearlShell() tag("hero","bubble fountain of the great pearl")
   # the process: the shell breathes, bubbles rise and swell, nacre settles along their paths as strings of pearls
   for q=-1..1 step 2 { [ move(q*1.15,3.5,.35) plume(n=420,h=15+q*2,r0=.05,r1=.34,spread=.75,swirl=.8) plume(n=8,h=13+q*2,r0=.03,r1=.13,spread=.55,swirl=.8,trails=2) ] } [ move(0,4.7,-.1) plume(n=330,h=21,r0=.05,r1=.40,spread=.6,swirl=.7) plume(n=8,h=17,r0=.03,r1=.14,spread=.35,swirl=.6,trails=2) ]
