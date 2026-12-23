@@ -10,7 +10,7 @@ std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;
   C("face",{-.80f,1.53f,2.05f},{-.455f,1.528f,.385f},17,1280,1600,.80f,"顔寄り");
   C("mid",{1.2f,1.75f,-13.6f},{-6.2f,1.2f,-44},30,1800,1200,.80f,"中景の寄り");
   C("far",{1.4f,3.4f,-14.3f},{-1.0f,27.5f,-200},11,1800,1200,.80f,"遠景の寄り（望遠）");
-  C("material",{.9f,1.25f,1.55f},{2.45f,.50f,-1.95f},32,1800,1200,.80f,"素材の見せ場の寄り");
+  C("material",{1.55f,1.28f,1.60f},{3.10f,.56f,-1.90f},32,1800,1200,.80f,"素材の見せ場の寄り");
   C("map",{0,420,-131},{0,0,-130},50,1500,1500,.80f,"真上");
   return m;}
 static void aim(Scene&s,vec3 c,vec3 to,float hu,float hv,vec3 L,float spread){vec3 n=normalize(to-c),u=normalize(cross(vec3(0,1,0),n)),v=cross(n,u);s.quad(c,u*hu,v*hv,L,false,spread);if(dot(s.quads.back().n,n)<0){auto&q=s.quads.back();q.n=-q.n;std::swap(q.u,q.v);}}

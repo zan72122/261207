@@ -4,16 +4,26 @@ material pal_wall2 like limestone_block { base=oklch(.87,.030,15) base2=oklch(.8
 rule Terraces { [ at(0,-2.7,29) terrain_rect(w=78,d=36,blend=7) ] for s=-1..1 step 2 { HangingGarden(s,0) } }
 rule Parapet { repeat x (step=1.0) { box(w=.52,h=.55,d=.34,mat="pal_wall") [ move(0,.55,0) scallop(w=.5,mat="shell_cream") ] } }
 rule Storey(st="round",k=0) { # scope: one storey of a facade, +z out
-  repeat x (step=2.3) { [ move(0,sy*.16,0) window(w=min(1.25,sx*.58),h=sy*.64,style=st,n=2,mat_glass=pick("glass_warm","glass_warm","glass_aqua","glass_rose")) ] [ move(sx/2,0,0) pilaster(w=.36,h=sy*.94,d=.18,mat="pal_wall") ] }
-  [ move(0,sy*.93,0) sweep(profile="cornice",w=.5,h=sy*.09,mat="pearl_white") { p(-sx/2-.12,0,0) p(sx/2+.12,0,0) } ] }
-rule Block(w,d,n,wall="pal_wall",roof=0,rm="roof_teal") { bake("palblock2"+w+"_"+d+"_"+n+wall+roof+rm) { fh=4.2 size(w,.8,d) box(w=w+.8,h=.8,d=d+.8,mat="limestone") move(0,.8,0) size(w,n*fh,d) box(w=w,h=n*fh,d=d,b=.05,mat=wall)
+  repeat x (step=2.3) { [ move(0,sy*.16,0) window(w=min(1.25,sx*.58),h=sy*.64,style=st,n=2,mat_glass=pick("glass_warm","glass_warm","glass_aqua","glass_rose")) ] [ move(sx/2,0,0) pilaster(w=.42,h=sy*.94,d=.18,mat="pal_wall",mat_trim="pal_wall2") ] }
+  [ move(0,sy*.93,0) sweep(profile="cornice",w=.5,h=sy*.09,mat="marble_white") { p(-sx/2-.12,0,0) p(sx/2+.12,0,0) } ] }
+rule RoofBed(w,d,f) { box(w=w,h=.42,d=d,b=.04,mat="pal_wall2") [ move(0,.38,0) box(w=w-.24,h=.08,d=d-.24,mat="bed_soil") ] for q=0..round(w*2.6)-1 { [ move(-w/2+.3+(w-.6)*hash(q,3),.42,(hash(q,5)-.5)*(d-.5)) roty(rnd(0,360)) if mod(q,3)==0 { Weed(1.0) } else { PCoral(f,rnd(.5,1.0)) } ] } }
+rule Kiosk(rm) { ring(n=6,r=1.15) { cyl(r=.07,h=2.1,mat="pal_wall") } [ move(0,2.1,0) torus(r=1.2,r2=.09,mat="gold") dome(r=1.45,h=1.0,style="scallop",mat=rm) move(0,.98,0) finial(h=.7,style="shell") ] }
+rule RoofTop(u,w,d,rm,ce,cf) { # what the flat roof is used for; ce,cf = the corner taken by a tower (0 = none), which every use keeps clear
+  [ box(w=w-.8,h=.06,d=d-.8,mat="court_b") move(0,.06,0) size(w-1.4,1,d-1.4) grid(round(w/1.6),round(d/1.6)) { if mod(i+j,2)==0 { box(w=1.15,h=.02,d=1.1,mat="court_a") } else { box(w=.9,h=.02,d=.85,mat="court_c") } } ] move(0,.07,0)
+  if u==0 { n2=round(w/3.4) for a=0..n2-1 { x=-w/2+(a+.5)*w/n2 if !(ce!=0 && cf<0 && abs(x-ce*w/2)<4.2) { [ move(x,0,-d*.24) dome(r=min(d*.5,w/n2)*.43,h=1.5+.5*mod(a,2),style=sel(a,"scallop","shell"),mat=rm) move(0,1.45+.5*mod(a,2),0) finial(h=.8,style="ball") ] } } [ move(-ce*w*.2,0,d*.2) RoofBed(w*.42,1.3,mod(n2,4)) ] [ move(-w*.36*sel(ce!=0,1,ce),0,d*.2) urn(h=1.0) ] }
+  else if u==1 { # an arbour of sea vines over planted beds
+    m=round((w-6)/1.15) for a=0..m { [ move(-(w-6)/2+a*(w-6)/m,0,0) roty(90) archband(ow=d*.42,oh=2.5,t=.09,d=.09,style="round",mat="gold") ] } for e=-1..1 step 2 { [ move(0,1.5,e*d*.225) box(w=w-6,h=.06,d=.06,mat="gold") ] [ move(0,0,e*d*.32) RoofBed(w-6.4,1.0,1+e) ] } [ move(0,2.5,0) box(w=w-6,h=.06,d=.06,mat="gold") ]
+    for q=0..round(w*2.2) { [ a=180*hash(q,7) move((hash(q,2)-.5)*(w-6.4),.9+1.55*sin(a),d*.22*cos(a)) rotx(rnd(100,180)) seagrass(h=.8,var=mod(q,5),s=rnd(.7,1.5),mat=sel(q,"seagrass","weed_violet","seagrass")) ] } [ move(-ce*(w/2-2.0),0,-cf*(d*.18)) table(r=.6,h=.55,var=1,mat="coral_bone") ] }
+  else if u==2 { # the belfry: a great pearl bell under an open canopy
+    [ box(w=3.6,h=.5,d=3.6,b=.04,mat="pal_wall2") move(0,.5,0) for e=-1..1 step 2 { for f=-1..1 step 2 { [ move(e*1.35,0,f*1.35) column(h=3.1,r=.19,style=mod(e+f+2,4)/2,cap=0) ] } } move(0,3.1,0) box(w=3.6,h=.35,d=3.6,b=.04,mat="pal_wall") [ move(0,-1.35,0) lathe(n=48,rib=12,amp=.02,mat="gold",smooth=4) { p(.72,0) p(.62,.12) p(.46,.55) p(.34,.95) p(.05,1.15) } move(0,-.12,0) ball(r=.17,mat="pearl_white") ] move(0,.35,0) spire(r=2.1,h=3.4,style="trumpet",mat=rm) move(0,3.35,0) finial(h=1.1,style="ball") ]
+    for e=-1..1 step 2 { if !(ce==e) || w>13 { [ move(e*w*.33,0,-cf*d*.12) roty(90) RoofBed(min(d*.5,4.2),1.2,mod(e+3,4)) ] } } for e=-1..1 step 2 { [ move(e*2.6,0,d*.33) urn(h=1.0) ] } }
+  else { # a roof pool with a pearl fountain and shades
+    [ size(w*.46,1,d*.44) box(w=sx+.5,h=.34,d=sz+.5,b=.05,mat="marble_white") [ move(0,.30,0) box(w=sx,h=.06,d=sz,mat="glass_aqua") ] [ move(0,.2,0) lathe(n=40,rib=10,amp=.05,scallop=1,mat="pearl_white") { p(.30,0) p(.12,.5) p(.75,.95) p(.70,.95) p(.01,.8) } move(0,1.1,0) ball(r=.34,mat="pearl_pink") ] for q=0..9 { a=q*36+10 [ move(.40*sx*cos(a),.36,.38*sz*sin(a)) ball(r=.09+.05*hash(q),mat=sel(q,"pearl_white","pearl_gold","pearl_lilac")) ] } ]
+    [ move(-sel(ce!=0,1,ce)*w*.36,0,-d*.16) Kiosk(rm) ] [ move(sel(ce!=0,1,ce)*w*.34,0,-cf*d*.28) table(r=.7,h=.6,var=1,mat="coral_bone") ] [ move(-w*.12,0,d*.36) RoofBed(w*.4,.9,2) ] } }
+rule Block(w,d,n,wall="pal_wall",roof=0,rm="roof_teal",ce=0,cf=0) { bake("palblock3"+w+"_"+d+"_"+n+wall+roof+rm+ce+cf) { fh=4.2 size(w,.8,d) box(w=w+.8,h=.8,d=d+.8,mat="limestone") move(0,.8,0) size(w,n*fh,d) box(w=w,h=n*fh,d=d,b=.05,mat=wall)
     [ repeat y (n=n) { q=i walls { Storey(sel(q,"round","pointed","shell"),q) } } ] move(0,n*fh,0) [ size(w+.2,1,d+.2) walls { Parapet() } ]
-    if roof==0 { size(w,0,d) dome(r=min(w,d)*.40,h=min(w,d)*.36,style="rib",mat=rm) move(0,min(w,d)*.355,0) cyl(r=min(w,d)*.10,h=1.5,mat="pal_wall") move(0,1.5,0) dome(r=min(w,d)*.12,h=min(w,d)*.18,style="onion",mat=rm) move(0,min(w,d)*.175,0) finial(h=1.2,style="shell") }
-    else if roof==1 { n2=round(w/3.4) for a=0..n2-1 { [ move(-w/2+(a+.5)*w/n2,0,-d*.24) dome(r=min(d*.5,w/n2)*.43,h=1.8,style=sel(a,"scallop","shell"),mat=rm) move(0,1.75,0) finial(h=.8,style="ball") ] }
-      [ move(0,.0,d*.20) box(w=w-1.2,h=.06,d=d*.46,mat="court_b") move(0,.06,0) size(w-1.6,1,d*.40) grid(round(w/1.5),3) { if mod(i+j,2)==0 { box(w=1.1,h=.02,d=.9,mat="court_a") } else { box(w=.9,h=.02,d=.7,mat="court_c") } } ]
-      for a=0..n2 { [ move(-w/2+.55+a*(w-1.1)/n2,0,d*.40) lathe(n=20,rib=10,amp=.05,mat="pearl_white") { p(.01,0) p(.30,0) p(.42,.45) p(.36,.42) p(.01,.36) } move(0,.36,0) if mod(a,2)==0 { Coral(1.0) } else { Weed(1.5) } ] }
-      [ move(-w*.22,.08,d*.18) for e=-1..1 step 2 { for f=-1..1 step 2 { [ move(e*1.3,0,f*.8) cyl(r=.07,h=2.1,mat="pal_wall") ] } } move(0,2.1,0) dome(r=1.7,h=.8,style="scallop",mat="roof_coral") ] [ move(w*.2,.08,d*.2) table(r=.7,h=.6,var=1,mat="coral_bone") ] [ move(w*.34,.06,d*.18) rotx(-90) scale(1.6) scallop(w=1,cup=.2,mat="shell_pink") ] }
-    else { [ size(w*.8,1,d*.7) grid(4,3) { choose { 2: urn(h=.9) 2: Coral(.9) 1: { Post(2.4,70,0) } } } ] } } }
+    if roof==0 { size(w,0,d) if ce!=0 { move(-ce*w*.09,0,-cf*d*.07) scale(.86) } dome(r=min(w,d)*.40,h=min(w,d)*.36,style="rib",mat=rm) move(0,min(w,d)*.355,0) cyl(r=min(w,d)*.10,h=1.5,mat="pal_wall") move(0,1.5,0) dome(r=min(w,d)*.12,h=min(w,d)*.18,style="onion",mat=rm) move(0,min(w,d)*.175,0) finial(h=1.2,style="shell") }
+    else { RoofTop(roof-1,w,d,rm,ce,cf) } } }
 const PALVAR = 4       # another number, another palace (also: --seed N, or --set PALVAR=3)
 rule PTower(k,rm="roof_teal") { bake("ptower"+k+rm) { RoundTower(r=1.9+.35*mod(k,3),h=15+3.1*mod(k*2,5),kind=sel(k,1,0,4,2,3),roof=rm,wall=sel(k,"pal_wall","pal_wall2","pal_wall"),levels=4) } }
 rule Rotunda(st,rm,nw=20) { bake("rotunda"+st+rm+nw) { r=7.4 lathe(n=96,mat="pal_wall") { p(r+.9,0) p(r+.9,.7) p(r+.2,.9) p(r,1) p(r,8.4) p(.01,8.4) }
@@ -22,7 +32,10 @@ rule Rotunda(st,rm,nw=20) { bake("rotunda"+st+rm+nw) { r=7.4 lathe(n=96,mat="pal
     move(0,8.4,0) cyl(r=r*.88,h=2.2,n=80,mat="pal_wall2") ring(n=16,r=r*.88) { move(0,.4,0) window(w=.9,h=1.4,style="round",n=1,mat_glass="glass_aqua") }
     move(0,2.2,0) dh=sel(st,7.2,8.6,6.6,7.8) dome(r=r*.93,h=dh,style=sel(st,"shell","onion","rib","scallop"),n=sel(st,18,20,16,18),mat=rm) ring(n=18,r=r*.93) { finial(h=1.1,style=sel(mod(i,2),"shell","ball")) } move(0,dh-.1,0) lathe(n=48,rib=8,amp=.08,scallop=1,mat="pearl_gold",smooth=4) { p(1.2,0) p(1.0,.4) p(1.3,.9) p(1.0,1.5) } move(0,1.4,0) ring(n=7,r=.62) { rotx(24) scallop(w=1.9,mat="shell_cream") } move(0,1.0,0) ball(r=.95,mat="pearl_white",n=48) } }
 rule HighTower(k,rm) { bake("hightower"+k+rm) { RoundTower(r=3.4,h=22+k*2.2,kind=sel(k,5,3,0,4),roof=rm,wall="pal_wall",levels=5) } }
-rule CourtGarden(w,d,k) { bake("pcourt"+w+"_"+d+"_"+k) { r=min(w,d)*.24 # an open court: a basin heaped with pearls under a ring of columns, beds in the corners
+rule LowWall(l,o=2.2) { # a garden wall with an opening in the middle: coping, coral hedge on top, posts with pearls
+  for e=-1..1 step 2 { [ g=(l-o)/2 if g>.6 { move(e*(o/2+g/2),0,0) box(w=g,h=.95,d=.46,b=.03,mat="pal_wall") [ move(0,.95,0) box(w=g+.1,h=.12,d=.60,b=.03,mat="marble_white") ] [ move(0,1.02,0) for q=0..round(g*2.2)-1 { [ move(-g/2+(q+.5)*g/round(g*2.2),0,(hash(q,3)-.5)*.18) roty(rnd(0,360)) if mod(q,4)==3 { Weed(.8) } else { PCoral(mod(floor(l*3),4),rnd(.42,.75)) } ] } ] [ move(-e*(g/2-.05),0,0) box(w=.62,h=1.5,d=.62,b=.04,mat="pal_wall2") move(0,1.5,0) lathe(n=24,mat="gold") { p(.01,0) p(.30,0) p(.22,.10) p(.01,.12) } move(0,.30,0) ball(r=.24,mat="pearl_white") ] } ] } }
+rule CourtGarden(w,d,k) { bake("pcourt2"+w+"_"+d+"_"+k) { r=min(w,d)*.24
+  size(w-1,1,d-1) walls { LowWall(sx) } # an open court: a basin heaped with pearls under a ring of columns, beds in the corners
   lathe(n=72,rib=18,amp=.03,scallop=1,mat="pearl_white",smooth=3) { p(.01,0) p(r+.2,0) p(r+.3,.12) p(r+.12,.30) p(r+.30,.72) p(r+.12,.76) p(r-.10,.42) p(.01,.34) }
   for q=0..110 { a=q*137.5 e=r*.92*sqrt(hash(q)) [ move(e*cos(a),.46+.42*(1-e/r)+.05*hash(q,3),e*sin(a)) ball(r=.10+.10*hash(q,7),mat=sel(mod(q,5),"pearl_white","pearl_pink","pearl_white","pearl_gold","pearl_lilac")) ] }
   [ move(0,.80,0) if mod(k,2)==0 { clam(w=r*1.1,open=52) } else { ball(r=r*.34,mat="pearl_white",n=48) ring(n=5,r=r*.30) { rotx(38) scallop(w=r*.62,mat="shell_pink") } } ]
@@ -33,11 +46,12 @@ rule Gate(w) { bake("palgate"+w) { archwall(w=w+1.0,h=4.6,ow=w-.5,oh=3.5,d=.7,st
 rule Use(w,d,sd,id,th,front) { # one lot gets its use: court, tower garth, gallery or domed hall; the roofs follow the colour theme of the palace
   u=hash(id,sd+11) ww=floor(max(w,d)*2)/2 dd=floor(min(w,d)*2)/2 k=floor(97*hash(id,sd+23)) nn=2+(hash(id,sd+5)>.42)-(front>.5)*(hash(id,sd+5)>.75)
   if d>w { roty(90) }
+  ce=0 cf=0 if u>.22 && dd>5.2 && hash(id,sd+31)>.35 { ce=1-2*(hash(id,sd+37)>.5) cf=1-2*(hash(id,sd+41)>.5) }
   if dd<5.2 { PTower(mod(k,5),sel(th,"roof_teal","roof_coral","roof_teal","roof_lilac")) tag("mid","tower garth") }
   else if u<.22 { CourtGarden(ww,dd,mod(k,2)) tag("mid","pearl court") }
-  else if ww/dd>1.45 { Block(ww-1,dd-1,nn,sel(mod(k,2),"pal_wall","pal_wall2"),1,sel(mod(k,2),sel(th,"roof_lilac","roof_gold","roof_coral","roof_rose"),sel(th,"roof_rose","roof_teal","roof_lilac","roof_gold"))) tag("mid","gallery wing") }
-  else { Block(ww-1,dd-1,nn,sel(mod(k,2),"pal_wall2","pal_wall"),sel(mod(k,3),0,0,1),sel(th,"roof_teal","roof_coral","roof_blue","roof_lilac")) tag("mid","domed hall") }
-  if u>.22 && dd>5.2 && hash(id,sd+31)>.35 { e=1-2*(hash(id,sd+37)>.5) f=1-2*(hash(id,sd+41)>.5) [ move(e*(ww/2-.6),0,f*(dd/2-.6)) PTower(mod(k,5),sel(th,"roof_teal","roof_coral","roof_teal","roof_lilac")) tag("mid","corner tower") ] } }
+  else if ww/dd>1.45 { Block(ww-1,dd-1,nn,sel(mod(k,2),"pal_wall","pal_wall2"),1+mod(floor(k/2)+id,4),sel(mod(k,2),sel(th,"roof_lilac","roof_gold","roof_coral","roof_rose"),sel(th,"roof_rose","roof_teal","roof_lilac","roof_gold")),ce,cf) tag("mid","gallery wing") }
+  else { Block(ww-1,dd-1,nn,sel(mod(k,2),"pal_wall2","pal_wall"),sel(mod(k,3),0,0,1+mod(id,4)),sel(th,"roof_teal","roof_coral","roof_blue","roof_lilac"),ce,cf) tag("mid","domed hall") }
+  if ce!=0 { [ move(ce*(ww/2-.6),0,cf*(dd/2-.6)) PTower(mod(k,5),sel(th,"roof_teal","roof_coral","roof_teal","roof_lilac")) tag("mid","corner tower") ] } }
 rule Lot(side,x0,z0,w,d,lv,id,sd,th) { # recursive subdivision of a side of the palace into lots with alleys (and a gate at the head of every alley)
   if lv<3 && max(w,d)>12.5 && w*d>125 { q=.38+.24*hash(id,sd) g=1.3
     if w*(.75+.5*hash(id,sd+3))>d { c=w*q Lot(side,x0,z0,c-g,d,lv+1,id*2,sd,th) Lot(side,x0+c+g,z0,w-c-g,d,lv+1,id*2+1,sd,th) for e=0..1 { [ move(side*(x0+c),0,z0+e*d) Gate(2.4) tag("small","palace gate") ] } }
@@ -48,8 +62,10 @@ rule Main { Courts() zone("R0/palace") at(0,-2.7,24) sd=irnd(0,999)+PALVAR th=fl
   Rotunda(st,sel(th,"roof_rose","roof_teal","roof_lilac","roof_gold"),sel(floor(3*hash(3,sd)),16,18,20)) tag("hero","rotunda of the pearl") [ move(0,0,15) HighTower(floor(4*hash(4,sd)),sel(th,"roof_teal","roof_gold","roof_coral","roof_rose")) tag("mid","high tower") ]
   for s=-1..1 step 2 { Lot(s,11,-10.2,26.5,29.5,0,1,sd+(s>0)*(hash(5,sd)>.62)*57,th) }
   for s=-1..1 step 2 { [ move(s*8.6,0,-10.6) Block(3.2,3.2,3,"pal_wall",0,sel(th,"roof_gold","roof_rose","roof_teal","roof_lilac")) tag("mid","hall turret") ] } }
+rule Planter(k) { bake("palplanter"+k) { # a shell tub with one kind of coral, weed trailing over its rim
+  lathe(n=48,rib=12,amp=.05,scallop=1,mat=sel(k,"pearl_white","limestone","shell_cream"),smooth=3) { p(.01,0) p(.42,0) p(.36,.10) p(.62,.46) p(.74,.70) p(.64,.68) p(.01,.56) } move(0,.56,0) for q=0..10 { a=q*137.5 g=.17*sqrt(q) [ move(g*cos(a),0,g*sin(a)) roty(a) if mod(q,4)==3 { Weed(.9) } else { PCoral(mod(k,4),rnd(.5,1.0)) } ] } } }
 rule Dress { zone("R0/palace")
   CourtDress()
-  [ at(0,-2.7,31) size(80,1,34) scatter(n=150,min=1.2,clump=.75,cf=.12) { choose { 4: Coral(1.1) 3: Weed(1.2) 1: rock(r=.5,var=irnd(0,5),s=rnd(.5,1.6),mat=pick("rock_rose","rock_violet")) } } ]
-  [ at(0,-2.7,24) size(78,30,30) encrust(n=900,bias=2.6) { choose { 2: Coral(.55) 1: barnacles(r=.35,var=irnd(0,2)) 2: Weed(.8) } } ]
+  [ at(0,-2.7,31) size(80,1,34) scatter(n=26,min=5.5,where=occ(px,pz,1.6)<.35) { Planter(irnd(0,5)) tag("small","court planter") } ]
+  [ at(0,-2.7,24) size(78,30,30) encrust(n=1300,bias=2.6) { if !(ny>.86 && py<-1.9) { choose { 2: Coral(.55) 1: barnacles(r=.35,var=irnd(0,2)) 2: Weed(.8) } } } ]
   for a=0..6 { [ at(-33+a*11,-2.7,42) KelpGrove(7,3,8) tag("small","palace kelp") ] } }

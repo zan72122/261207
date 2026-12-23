@@ -37,7 +37,7 @@ rule TowerTop(r=2, kind=0, roof="roof_teal") {                      # roof ornam
   if kind==0 { dome(r=r*1.06,h=r*1.9,style="onion",mat=roof,n=12) move(0,r*1.88,0) finial(h=r*.8,style="shell") }
   else if kind==1 { spire(r=r*1.12,h=r*3.0,style="trumpet",mat=roof) move(0,r*2.95,0) finial(h=r*.7,style="ball") }
   else if kind==2 { turritella(r=r*1.08,h=r*3.0,turns=6,mat=pick("shell_cream","shell_pink","shell_aqua")) }
-  else if kind==3 { dome(r=r*1.06,h=r*1.15,style="scallop",mat=roof,n=11) move(0,r*1.1,0) cyl(r=r*.28,h=r*.5,mat="limestone") ring(n=6,r=r*.28) { move(0,r*.05,0) window(w=r*.18,h=r*.38,sill=0) } move(0,r*.5,0) dome(r=r*.32,h=r*.5,style="onion",mat=roof) move(0,r*.5,0) finial(h=r*.5,style="star") }
+  else if kind==3 { dome(r=r*1.06,h=r*1.15,style="scallop",mat=roof,n=11) move(0,r*1.1,0) cyl(r=r*.28,h=r*.5,mat="limestone") ring(n=6,r=r*.28) { move(0,r*.05,0) window(w=r*.18,h=r*.38,d=.06,curve=r*.28,sill=0) } move(0,r*.5,0) dome(r=r*.32,h=r*.5,style="onion",mat=roof) move(0,r*.5,0) finial(h=r*.5,style="star") }
   else if kind==4 { spire(r=r*1.12,h=r*2.6,style="twist",mat=roof) move(0,r*2.55,0) finial(h=r*.7,style="trident") }
   else { dome(r=r*1.06,h=r*1.0,style="rib",mat=roof) move(0,r*.98,0) finial(h=r*.9,style="ball") } }
 rule RoundTower(r=2, h=11, kind=0, roof="roof_teal", wall="limestone_block", levels=3) {
@@ -46,11 +46,11 @@ rule RoundTower(r=2, h=11, kind=0, roof="roof_teal", wall="limestone_block", lev
     r*.45: { lathe(n=48,mat="limestone") { p(r*1.22,0) p(r*1.22,sy*.35) p(r*1.10,sy*.5) p(r*1.12,sy*.8) p(r*1.0,sy) p(.01,sy) } }
     ~1: { repeat y (n=levels) { lr=r*(1-.035*i)
         cyl(r=lr,r2=lr*.975,h=sy,n=56,mat=wall)
-        [ ring(n=sel(i,6,8,6),r=lr-.018) { move(0,sy*.30,0) window(w=r*.30,h=sy*.42,style=sel(i,"round","pointed","ogee"),n=1,mat_glass=pick("glass_warm","glass_warm","glass_warm","glass_dark","glass_aqua")) } ]
+        [ ring(n=sel(i,6,8,6),r=lr*.992) { move(0,sy*.30,0) window(w=r*.30,h=sy*.42,d=.13,curve=lr,style=sel(i,"round","pointed","ogee"),n=1,mat_glass=pick("glass_warm","glass_warm","glass_warm","glass_dark","glass_aqua")) } ]
         [ move(0,sy*.94,0) torus(r=lr*.99,r2=r*.05,mat="pearl_gold") ] } }
     r*.95: { lathe(n=64,rib=16,amp=.05,scallop=1,mat="pearl_white",smooth=4) { p(r*.90,0) p(r*.98,sy*.22) p(r*1.22,sy*.55) p(r*1.28,sy*.62) }      # shell-ribbed corbel
       [ move(0,sy*.6,0) cyl(r=r*1.30,h=sy*.12,n=56,mat="limestone") ring(n=round(r*14),r=r*1.20) { move(0,sy*.12,0) balus(h=sy*.34,r=.05) } move(0,sy*.46,0) torus(r=r*1.20,r2=.06,mat="gold") ]
-      move(0,sy*.6,0) cyl(r=r*.80,h=sy*.5,n=40,mat=wall) ring(n=6,r=r*.80) { move(0,sy*.16,0) window(w=r*.3,h=sy*.30,sill=0) } }
+      move(0,sy*.6,0) cyl(r=r*.80,h=sy*.5,n=40,mat=wall) ring(n=6,r=r*.80) { move(0,sy*.16,0) window(w=r*.3,h=sy*.30,d=.13,curve=r*.8,sill=0) } }
     r*.35: { cyl(r=r*.80,h=sy,n=40,mat=wall) [ move(0,sy*.8,0) torus(r=r*.82,r2=r*.06,mat="gold") ] } }
   move(0,h,0) TowerTop(r*.80,kind,roof) }
 rule Tower(k=0) { bake("Tower"+mod(k,18)) { m=mod(k,18)              # 18 baked towers, 14-30 m; use  scale()  for size and  tint()  for colour

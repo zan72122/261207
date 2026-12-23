@@ -24,6 +24,6 @@ struct AssetReg{AssetReg(const char*n,const char*doc,AssetFn f){if(assetTable().
 // ---- material registry ----
 struct MatSpec { // colours are OKLCH triples (L,C,H deg)
   std::string name; vec3 base{.8f,.03f,60},base2{.7f,.03f,60},base3{0,0,0}; std::string pattern="fbm"; float scale=1,contrast=1; float rough=.5f,rough2=-1,spec=1,ior=1.5f,metal=0,coat=0,coatRough=.1f;
-  vec3 trans{0,0,0}; float transAmt=0; vec3 sheen{0,0,0}; float sheenAmt=0; float film=0,filmScale=9; float bump=0,bumpScale=10; std::string bumpKind="fbm"; vec3 emit{.8f,.08f,70}; float glow=0; float silt=0; vec3 siltCol{.84f,.028f,65}; float algae=0; vec3 algaeCol{.50f,.07f,150}; float cavity=.35f; float sparkle=0; float alpha=1; std::string kind="surface"; float tintVar=0; float world=0; };
+  vec3 trans{0,0,0}; float transAmt=0; vec3 sheen{0,0,0}; float sheenAmt=0; float film=0,filmScale=9; float bump=0,bumpScale=10; std::string bumpKind="fbm"; vec3 emit{.8f,.08f,70}; float glow=0; float silt=0; vec3 siltCol{.84f,.028f,65}; float algae=0; vec3 algaeCol{.50f,.07f,150}; float cavity=.35f; float sparkle=0; float alpha=1; std::string kind="surface"; float tintVar=0; float world=0; float pane=0; /* 1 = leaded window pane: needs uv = (x/w, y/h) and A = (w,h,..) from the window asset */ };
 void registerMat(const MatSpec&s); MatSpec* findMatSpec(const std::string&n); bool matKnown(const std::string&n); int materialId(Scene&S,const std::string&name); // creates on first use
 void registerMatFn(const std::string&n,std::function<int(Scene&)> f); std::vector<std::string> materialNames();
