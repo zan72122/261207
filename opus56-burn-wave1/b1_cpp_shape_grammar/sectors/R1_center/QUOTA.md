@@ -51,7 +51,7 @@
 | 番号 | 直した内容 |
 |---|---|
 | E1-R3-04 | いるかの像 `c1_dolphin` を作り直した。胴は尾の付け根から口先まで 1 枚の閉じた面（15 か所の断面を滑らかにつなぐ）。尾びれは左右の羽が付け根に食い込む水平な三日月、背びれ・胸びれも胴の中から生える。棒の束の台は、ねじれて立ち上がる波（回転体）と、裾を巡る渦 8 本の掃引、縁の泡の粒に替えた |
-| E2-R3-13 | 橋の下と岸の岩場の散布（`bridge.sg` の `DressC` 2 か所）を `Coral` から `BankCoral` に替えた。一枚板の卓珊瑚をやめて重なる棚（`Plates`）にし、場所ごとの色の家族、径 0.5〜1.6 倍、傾き ±16 度で振った。斜面への寝かせ方も align=.8→.5 |
+| E2-R3-13 | 橋の下と岸の岩場の散布（`bridge.sg` の `DressC` 2 か所）を `Coral` から `BankCoral` に替えた。一枚板の卓珊瑚をやめ、枝・ひだ・塊の珊瑚を主にした。棚珊瑚は桃色を外し、数を減らし、斜面に寝かせず水平に重ねた（`Plates`）。色は場所ごとの家族、径 0.5〜1.6 倍、傾き ±16 度で振った。散布全体の寝かせ方も align=.8→.5 |
 | 水の帯の端 | 青い水底の帯の両端を、最後の 3 点で幅 1→.84→.5→.08 と絞り、角張った切り口をなくした |
 
 ## 弱い所
@@ -74,24 +74,24 @@
 
 固有三角形とインスタンス数（合計には海底の 5.61M を含む）:
 
-- 1.7s sea bed 5610000 triangles
-- 2.7s structures: 6026 instances, 860 shapes
-- 5.1s dressed: 13839 instances, 1128 shapes, 10.5M unique / 135.4M instanced triangles, 110 lamps
+- 1.5s sea bed 5610000 triangles
+- 2.4s structures: 6026 instances, 860 shapes
+- 5.5s dressed: 13581 instances, 1123 shapes, 10.5M unique / 133.8M instanced triangles, 110 lamps
 
 | shape（上位 20） | instances | instanced triangles |
 |---|---|---|
-| lettuce | 1233 | 34800192 |
-| fan | 370 | 24835800 |
-| brain | 985 | 9534800 |
-| softtree | 395 | 7408800 |
+| lettuce | 1261 | 35590464 |
+| fan | 370 | 24841500 |
+| brain | 983 | 9515440 |
+| softtree | 391 | 7317072 |
 | anemone | 522 | 5867280 |
-| table | 658 | 5479824 |
 | rock | 489 | 4412736 |
-| staghorn | 353 | 4074222 |
+| staghorn | 376 | 4325444 |
 | bake:R1_center:knoll1 | 6 | 3120576 |
+| table | 357 | 2973096 |
 | clam | 56 | 2740704 |
 | c1_fan | 112 | 2076016 |
-| tubes | 375 | 1900500 |
+| tubes | 373 | 1890364 |
 | c1_drape | 238 | 1795500 |
 | bake:R1_center:knoll0 | 6 | 1560612 |
 | ball | 2104 | 1538984 |

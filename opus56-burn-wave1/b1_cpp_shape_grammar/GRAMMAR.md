@@ -33,6 +33,8 @@ rule Name(w=4, k=0) { ... }                 # 引数は既定値つき。呼び�
 - 制御: `if a<b { } else { }`　`for i=0..9 step 1 { }`　`choose { 3: Rule() | 1: { ... } }`（重みつき抽選）
 - 分割: `split y { 1.2: Base() | ~1: { ... } | .4: Cornice() }`（数は絶対寸法、`~` は残りの比。x/y/z。中で `sx/sy/sz` が区画寸法、`i` が番号）
 - 関数: `sin cos tan asin acos atan2`（度）`abs min max floor ceil round sqrt pow exp log mod clamp(x,a,b) mix(a,b,t) smooth(a,b,x) rnd(a,b) irnd(a,b) chance(p) pick(a,b,..) pickw(w,a,w,b,..) sel(i,a,b,..) noise(x,y,z) fbm() ridged() H(x,z) slope(x,z) road(x,z) sediment(x,z) dist(x0,z0,x1,z1) hash(k) sign fract pathlen("P")`
+- `occ(x,z,r)` = 半径 r m の円の中で、すでに物が立っている面積の割合（0〜1）。導出の途中のどの時点でも呼べる。`occ(x,z,r,1)` は `Main` の段階で置いた物だけを数える
+- どの部品にも `curve=R` を付けられる：仕上がった形を半径 R の円い壁に沿って曲げる
 
 ### 操作
 | 操作 | 意味 |
@@ -51,7 +53,7 @@ rule Name(w=4, k=0) { ... }                 # 引数は既定値つき。呼び�
 | `path P { p(x,y,z,w) sag(x,y,z,s,n) arcpt(r,a0,a1,y,n,y1) }` | 曲線（Catmull-Rom）。`path P(closed=1,drape=1)` は閉曲線 / 海底に沿わせ y は高さ（入れ子の座標系で y が 0 でないときは `drape=2`）。`sag` は垂れるロープ |
 | `sweep P(profile="round",r=.05)` / `(profile="deck",w=2,h=.3,taper=,twist=,yoff=,xoff=,step=)` | 断面掃引。断面: round cord rail cornice base ribbon gutter deck square。`sweep(...) { p() p() }` と直接書いてもよい |
 | `along P(step=1.5 か n=, x=(横ずれ), y=, start=, end=, pitch=1) {}` | 曲線に沿って並べる（+z が進行方向、`s` は距離、`t` は 0..1） |
-| `swarm P(n, r, rv, jitter, clump, taper) {}` | 魚群など。+z が進行方向。`fish()` は鼻先が +z |
+| `swarm P(n, r, rv, jitter, clump, taper, min=) {}` | 魚群など。`min` は隣との最小間隔（省略時は群れの体積から自動）。+z が進行方向。`fish()` は鼻先が +z |
 | `extrude(h=,bevel=,mat=) { p(x,z) ... }` `lathe(n=,rib=,amp=,scallop=1,twist=,smooth=,mat=) { p(r,y) ... }` | 平面形の押し出し / 回転体（リブつき） |
 | `bake("鍵") { ... }` | 中身を 1 個の形にまとめて以後は使い回す（**最重要の増幅器**）。中の乱数は鍵で固定。鍵には変わる引数を全部入れる: `bake("Shop"+k+"_"+w)`。中の light も複製される。中の `tag` は数えない |
 | `light(r=,power=,c=,h=,glow=)` | 光る球の灯り（周囲を照らす）。h は色相（70=暖色, 190=水色, 350=桃） |
