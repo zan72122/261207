@@ -8,22 +8,38 @@ t0=time.time();log=lambda *a:print('[山]',*a,f'{time.time()-t0:.1f}s',flush=Tru
 o=O.Out('mountains');CAMO=np.array([.35,-5.3])
 if not os.path.exists(RL.C_): RL.run()
 def comp(V,N,UV,F,mats,M,R): u,inv=np.unique(F,return_inverse=True);return dict(V=V[u].astype(np.float32),N=N[u].astype(np.float32),UV=UV[u].astype(np.float32),F=inv.reshape(-1,3).astype(np.uint32),M=M.astype(np.int32),R=R.astype(np.float32),mats=mats)
-def terrain_mesh(name,az,r,split=True):
-    """極座標の格子(主カメラから見て画素密度が揃う)。盆地の内側は 0.5m 下げて重ね、奥は間引く"""
-    R,A=np.meshgrid(r,az);X=CAMO[0]+R*np.sin(A);Y=CAMO[1]+R*np.cos(A);Z=RL.height(X,Y);b=T.BASIN;ins=np.minimum(np.minimum(X-b[0],b[1]-X),np.minimum(Y-b[2],b[3]-Y));Z=Z-.5*T._sstep(0,12,ins)
-    dr=np.gradient(Z,axis=1)/np.gradient(r)[None];da=np.gradient(Z,axis=0)/(R*np.gradient(az)[:,None]);gx=dr*np.sin(A)+da*np.cos(A);gy=dr*np.cos(A)-da*np.sin(A);N=np.stack([-gx,-gy,np.ones_like(gx)],-1);N/=np.linalg.norm(N,axis=-1,keepdims=True)
-    na,nr=Z.shape;I=np.arange(na*nr).reshape(na,nr);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1)   # 上向き: r→ × az(時計回り)
-    mn=lambda K:np.maximum.reduce([K[:-1,:-1],K[:-1,1:],K[1:,1:],K[1:,:-1]]);mi=lambda K:np.minimum.reduce([K[:-1,:-1],K[:-1,1:],K[1:,1:],K[1:,:-1]]);keep=(mn(Z)>-1.1)&(mi(ins)<45)
+def visible_blocks(X,Y,Z,k,margin=.35):
+    """主カメラから見える k×k 区画(縁を1区画ふくらませる)。Z は区画の角の高さ"""
+    from scipy.ndimage import binary_dilation
+    d=np.hypot(X-CAMO[0],Y-CAMO[1]);e=np.degrees(np.arctan2(Z-35.95,d));m=np.maximum.accumulate(e,1);v=e>=m-margin;b=v[:-1,:-1]|v[1:,:-1]|v[:-1,1:]|v[1:,1:];return binary_dilation(b,np.ones((3,3),bool))
+def terrain_mesh(name,az,r,lod=1):
+    """極座標の格子(主カメラから見て画素密度が揃う)。盆地の内側は 0.5m 下げて重ねる。lod>1: 主カメラから見えない区画は lod 倍に間引く"""
+    if lod>1: az=az[:(len(az)-1)//lod*lod+1];r=r[:(len(r)-1)//lod*lod+1]
+    R,A=np.meshgrid(r,az);X=CAMO[0]+R*np.sin(A);Y=CAMO[1]+R*np.cos(A);b=T.BASIN;ins=np.minimum(np.minimum(X-b[0],b[1]-X),np.minimum(Y-b[2],b[3]-Y));na,nr=X.shape;I=np.arange(na*nr).reshape(na,nr)
+    if lod>1:
+        c=(slice(None,None,lod),)*2;Zc=RL.height(X[c],Y[c]);vb=visible_blocks(X[c],Y[c],Zc,lod);cell=np.repeat(np.repeat(vb,lod,0),lod,1);need=np.zeros(X.shape,bool)
+        from scipy.ndimage import binary_dilation
+        need[:-1,:-1]|=cell;need[1:,1:]|=cell;need[1:,:-1]|=cell;need[:-1,1:]|=cell;need=binary_dilation(need,np.ones((3,3),bool));need&=ins<60;Z=np.full(X.shape,np.nan);Z[need]=RL.height(X[need],Y[need]);Z[c]=np.where(np.isnan(Z[c]),Zc,Z[c])
+    else: Z=RL.height(X,Y);cell=np.ones((na-1,nr-1),bool)
+    Z=Z-.5*T._sstep(0,12,ins)
+    def nrmls(Z,r,az,R,A):
+        dr=np.gradient(Z,axis=1)/np.gradient(r)[None];da=np.gradient(Z,axis=0)/(R*np.gradient(az)[:,None]);gx=dr*np.sin(A)+da*np.cos(A);gy=dr*np.cos(A)-da*np.sin(A);N=np.stack([-gx,-gy,np.ones_like(gx)],-1);return N/np.linalg.norm(N,axis=-1,keepdims=True)
+    N=nrmls(Z,r,az,R,A)
+    if lod>1: Nc=nrmls(Zc,r[::lod],az[::lod],R[c],A[c]);N[c]=np.where(np.isnan(N[c]),Nc,N[c])
+    def quads(I,Z,ins,ok): 
+        q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1);mx=np.maximum.reduce([Z[:-1,:-1],Z[:-1,1:],Z[1:,1:],Z[1:,:-1]]);mi=np.minimum.reduce([ins[:-1,:-1],ins[:-1,1:],ins[1:,1:],ins[1:,:-1]]);return q[ok&(mx>-1.1)&(mi<45)]
+    q=quads(I,Z,ins,cell)
+    if lod>1: q=np.concatenate([q,quads(I[c],Zc,ins[c],~vb)])
     # 対角線は曲率の小さい方へ
-    q=q[keep];z=Z.ravel();alt=np.abs(z[q[:,0]]-z[q[:,2]])>np.abs(z[q[:,1]]-z[q[:,3]]);F=np.concatenate([q[~alt][:,[0,2,1]],q[~alt][:,[0,3,2]],q[alt][:,[0,3,1]],q[alt][:,[1,3,2]]])
-    V=np.stack([X.ravel(),Y.ravel(),z],-1);n=N.reshape(-1,3);c=V[F].mean(1);nz=n[F][:,:,2].mean(1);S=RL.aux('S',c[:,0],c[:,1]);dep=RL.aux('dep',c[:,0],c[:,1]);inn=RL.inF(c[:,0],c[:,1],20)
-    pn=nt.fbm(c,1/14.,3,seed=101);rock=np.where(inn,(S<.55+.35*pn)|(nz<.60),nz<.66+.05*pn)&(c[:,2]>.8);sea=(c[:,2]<2.2)&(c[:,2]>-2);rock|=sea&(nz<.97)
-    deb=(dep>.9)&~rock;w=nt.fbm(c[:,:2],1/900.,3,seed=102);rnd=np.random.default_rng(1).random(len(F))*.0+.5+.35*nt.fbm(c,1/60.,2,seed=103)
+    z=Z.ravel();alt=np.abs(z[q[:,0]]-z[q[:,2]])>np.abs(z[q[:,1]]-z[q[:,3]]);F=np.concatenate([q[~alt][:,[0,2,1]],q[~alt][:,[0,3,2]],q[alt][:,[0,3,1]],q[alt][:,[1,3,2]]])
+    V=np.stack([X.ravel(),Y.ravel(),z],-1);n=np.nan_to_num(N.reshape(-1,3),nan=0.);n[(n==0).all(1)]=(0,0,1);c=V[F].mean(1);nz=n[F][:,:,2].mean(1);S=RL.aux('S',c[:,0],c[:,1]);dep=RL.aux('dep',c[:,0],c[:,1]);inn=RL.inF(c[:,0],c[:,1],20)
+    pn=nt.fbm(c,1/14.,3,seed=101);rock=np.where(inn,(S<.60+.45*pn)|(nz<.62),nz<.66+.05*pn)&(c[:,2]>.8);sea=(c[:,2]<2.2)&(c[:,2]>-2);rock|=sea&(nz<.97)
+    deb=(dep>.9)&~rock;w=nt.fbm(c[:,:2],1/900.,3,seed=102);rnd=.5+.35*nt.fbm(c,1/60.,2,seed=103)
     uvs=V[:,:2];th=.62;uvr=np.stack([V[:,0]*np.cos(th)+V[:,1]*np.sin(th)*.6,V[:,2]+.21*V[:,0]-.09*V[:,1]],-1)
     k=~rock;o.mesh(name+'_snow',comp(V,n,uvs,F[k],['mountains_snow','mountains_debris'],deb[k].astype(int),rnd[k]));o.mesh(name+'_rock',comp(V,n,uvr,F[rock],['mountains_rock','mountains_rock2'],(w[rock]>.12).astype(int),rnd[rock]))
-    log(name,f'{len(F)/1e6:.2f}M三角 岩{rock.mean()*100:.0f}%')
-FAST='--fast' in sys.argv;dq=.12 if FAST else .06;rq=.0036 if FAST else .0018
-az=np.radians(np.arange(-33.5,38.5,dq));r=np.geomspace(1185,8150,int(np.log(8150/1185)/rq));terrain_mesh('front',az,r)
+    log(name,f'{len(F)/1e6:.2f}M三角 岩{rock.mean()*100:.0f}% 可視区画{cell.mean()*100:.0f}%')
+FAST='--fast' in sys.argv;dq=.12 if FAST else .046;rq=.0030 if FAST else .00105
+az=np.radians(np.arange(-33.5,38.5,dq));r=np.geomspace(1185,8150,int(np.log(8150/1185)/rq));terrain_mesh('front',az,r,8)
 az=np.radians(np.arange(38,327.1,1.0));r=np.geomspace(560,6300,240);terrain_mesh('around',az,r)
 # ---- 沖の島(方位-33°, 8.2km)
 def island(cx,cy,rad,h,seed,res):
@@ -94,5 +110,5 @@ if '--no-works' not in sys.argv:
     import works;keep=works.build(o,log)
 if '--no-forest' not in sys.argv: forest(keep)
 # ---- 月(画面外の高い右前方)。雪山へ冷たい縁光
-az_,el_,D=np.radians(60.),np.radians(35.),20000.;mr=D*np.tan(np.radians(.6));o.light(O.Out.light_sphere((D*np.cos(el_)*np.sin(az_),D*np.cos(el_)*np.cos(az_),D*np.sin(el_)),mr,spd='mountains_moon',L=700.))
+az_,el_,D=np.radians(60.),np.radians(35.),20000.;mr=D*np.tan(np.radians(.6));o.light(O.Out.light_sphere((D*np.cos(el_)*np.sin(az_),D*np.cos(el_)*np.cos(az_),D*np.sin(el_)),mr,spd='mountains_moon',L=950.))
 o.save();log('完了')

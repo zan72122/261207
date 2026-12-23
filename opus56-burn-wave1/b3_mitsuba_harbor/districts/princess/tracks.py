@@ -108,7 +108,7 @@ def simulate(log=print):
 def surface(d):
     X,Y=np.meshgrid(gx,gy);dl=(d['h']-d['bg']);P=np.stack([X,Y],-1);dl=dl-(SS.SNOW_D-RATE*(42*60+WALK_T))*.10*nt.fbm(P,1/.7,3,seed=61);e=np.minimum.reduce([X-X0,X1-X,Y-Y0,Y1-Y]);f=np.clip(e/.16,0,1);f=f*f*(3-2*f);return X,Y,SS.base(X,Y)+dl*f,dl*f
 def snow_mesh(mb,d):
-    X,Y,Z,dl=surface(d);b=4;by,bx=(NY-1)//b,(NX-1)//b;A_=np.abs(dl)>.0017;fine=np.zeros((by,bx),bool)
+    X,Y,Z,dl=surface(d);b=4;by,bx=(NY-1)//b,(NX-1)//b;A_=np.abs(dl)>.0033;fine=np.zeros((by,bx),bool)
     for j in range(b+1):
         for i in range(b+1): fine|=A_[j:j+by*b-b+1+0:b,i:i+bx*b-b+1:b][:by,:bx] if j<b and i<b else False
     fine=binary_dilation(fine,iterations=1);Zc=Z.copy()

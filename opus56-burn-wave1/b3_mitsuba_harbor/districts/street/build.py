@@ -11,6 +11,10 @@ def cached(key,fn,files=('houses.py','parts.py')):
     h=hashlib.md5((key+''.join(open(f'{_d}/{f}').read() for f in files)).encode()).hexdigest()[:12];f=f'{O.BUILD}/street_c_{h}.pkl'
     if os.path.exists(f): os.utime(f);return pickle.load(open(f,'rb'))
     v=fn();pickle.dump(v,open(f+'.tmp','wb'),4);os.replace(f+'.tmp',f);return v
+NEAR=('bakery','tailor','books','lampshop')
+def tone(L,f):
+    """窓面の輝度だけを f 倍(近い窓が白飛びして色を失うのを防ぐ)。電球・火屋・天井灯は変えない"""
+    return [dict(l,L=l['L']*f) if l['kind']=='mesh' and l['L']<25 else l for l in L]
 def simplify(L):
     """窓明かりを2段階の輝度・2種の色温度へ量子化し、束ね後の灯り数を抑える(近景の専用棟は除く)"""
     q=[]
@@ -20,7 +24,7 @@ def simplify(L):
         q.append(l)
     return q
 def house(name,seed,**k):
-    h=cached(f'{name}|{seed}|{k}',lambda:_b(H.rowhouse(np.random.default_rng(seed),**k)),('houses.py',));o.proto('h_'+name,h['mesh'],h['lights'] if name in('bakery','tailor','books','lampshop') else simplify(h['lights']),h['special']);HI[name]=h['info'];return h
+    h=cached(f'{name}|{seed}|{k}',lambda:_b(H.rowhouse(np.random.default_rng(seed),**k)),('houses.py',));o.proto('h_'+name,h['mesh'],tone(h['lights'],.42) if name in NEAR else tone(simplify(h['lights']),.5 if name[0]=='l' or name in('end','inn') else .75),h['special']);HI[name]=h['info'];return h
 def _b(h): h['special']={k:(v.build() if hasattr(v,'build') else v) for k,v in h['special'].items()};return h
 HI={}
 def part(name,fn,files=('parts.py',)):
@@ -52,7 +56,7 @@ def fill(sd,y0,y1,pool,seed,gap=(.10,.45),lit=1.):
     return y
 put_house('end',-1,46.9,77)
 LOW=[n for n,_,_ in GENERIC if n[0]=='l'];MID=[n for n,_,_ in GENERIC if n[0]=='m'];TALL=[n for n,_,_ in GENERIC if n[0]=='t'];FL=[n for n,_,_ in FLAT]
-for sd,a,b,pool,seed in ((1,-25.8,-9.7,MID+TALL,1),(-1,-25.8,-9.3,MID,2),(1,26.2,60.2,LOW,3),(1,63.,103.6,LOW[2:]+MID,4),(1,106.4,150.,MID+TALL,5),(1,152.6,178.,MID+TALL,6),(1,179.,201.,FL,7),(-1,54.2,60.9,LOW,18),(-1,63.4,90.6,LOW[::2]+MID[:5],9),(-1,106.,130.,MID,10),(-1,177.5,200.5,FL,11)): fill(sd,a,b,pool,seed)
+for sd,a,b,pool,seed,*lt in ((1,-25.8,-9.7,MID+TALL,1,.45),(-1,-25.8,-9.3,MID,2,.45),(1,26.2,60.2,LOW,3),(1,63.,103.6,LOW[2:]+MID,4),(1,106.4,150.,MID+TALL,5,.85),(1,152.6,178.,MID+TALL,6),(1,179.,201.,FL,7),(-1,54.2,60.9,LOW,18),(-1,63.4,90.6,LOW[::2]+MID[:5],9),(-1,106.,130.,MID,10),(-1,177.5,200.5,FL,11)): fill(sd,a,b,pool,seed,lit=lt[0] if lt else 1.)
 log('配置',len(placed),[p[0] for p in placed])
 # ================================================================ 街灯
 LAMPS=[(-1,-2.3),(1,13.6),(-1,29.6),(1,45.),(-1,61.6),(1,77.),(-1,92.),(1,108.),(-1,124.),(1,140.),(-1,156.),(1,172.),(-1,188.),(1,-18.5)]
@@ -77,6 +81,7 @@ def delta(x0,x1,y0,y1,r):
     X,Y=np.meshgrid(np.arange(x0,x1+r/2,r),np.arange(y0,y1+r/2,r));u=X-T.street_x(Y);Zh=T.height(X,Y);z0=T.street_z(Y);d=np.zeros_like(X);ter=(Y>-8.6)&(Y<44.1);lo=np.where(ter,-5.0,-5.95);k=(u>lo)&(u<5.95);d[k]=-.6
     g=ter&(u<=-5.0)&(u>-11.);tz=z0-2.55+.10*nt.fbm(np.stack([X,Y],-1),.4,3,seed=8);d[g]=np.minimum(0,tz-Zh)[g]
     n=Y>202.;d[n]=0
+    pz=(u<-6.2)&(u>-14.8)&(Y>91.2)&(Y<104.6);d[pz]-=.35
     # 家の前後の吹きだまり
     e=(np.abs(u)>14.8)&(np.abs(u)<18.);d[e]+=.12*np.abs(nt.fbm(np.stack([X,Y],-1),.35,3,seed=9))[e];return d
 o.ground_delta(-22.,-27.2,.16,delta(-22.,20.,-27.2,60.,.16));o.ground_delta(-34.,60.16,.4,delta(-34.,26.,60.16,204.,.4))
@@ -94,3 +99,10 @@ import glob
 for f in glob.glob(f'{O.BUILD}/street_c_*.pkl'):   # 今回使わなかった自区画のキャッシュを消す
     if os.path.getmtime(f)<t0-5: os.remove(f)
 if os.path.exists(f'{O.BUILD}/street_t.pkl'): os.remove(f'{O.BUILD}/street_t.pkl')
+# 戸口の踏み段に掛かる小物の自己点検
+for n,I in o.d['inst'].items():
+    if n[:2]=='h_' or n[:4]in('folk','lamp','fenc','shov','broo','hois'): continue
+    for M,_,_ in I:
+        y=M[1,3];u=M[0,3]-SX(y)
+        for sd,dy in doors:
+            if u*sd>4.6 and u*sd<6.4 and abs(y-dy)<(1.55 if n=='bench' else 1.0): print('戸口と重なり?',n,round(u,2),round(y,2),'戸口',round(dy,2))

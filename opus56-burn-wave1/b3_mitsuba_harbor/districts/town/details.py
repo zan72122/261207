@@ -12,10 +12,10 @@ def roads_mesh(o,F,R,LN,rng):
     for d,q in R:
         c=q[len(q)//2];near=LY.in_view(*c[:2]) or np.hypot(c[0],c[1]-80)<230
         for a in range(0,len(q)-1,400):
-            p=q[a:a+401];st=1 if False else (2 if near else 4);p=p[::st] if len(p[::st])>3 else p;t=nrm(np.gradient(p[:,:2],axis=0));n=np.stack([-t[:,1],t[:,0]],-1);u=np.array([-3.0,-2.75,-2.5,-2.2,-1.9,-1.6,-1.3,-1.08,-.9,-.72,-.5,-.2,.2,.5,.72,.9,1.08,1.3,1.6,1.9,2.2,2.5,2.75,3.0]);s=np.arange(len(p))*.4*st+a*.4
+            p=q[a:a+401];st=1 if d in(56,84,113,143) and -140<c[0]<130 and c[1]<205 else (2 if near else 4);p=p[::st] if len(p[::st])>3 else p;t=nrm(np.gradient(p[:,:2],axis=0));n=np.stack([-t[:,1],t[:,0]],-1);u=np.array([-3.0,-2.75,-2.5,-2.2,-1.9,-1.6,-1.3,-1.08,-.9,-.72,-.5,-.2,.2,.5,.72,.9,1.08,1.3,1.6,1.9,2.2,2.5,2.75,3.0]);s=np.arange(len(p))*.4*st+a*.4
             wob=.35*nt.fbm(np.stack([s,s*0+d],-1),1/14.,2,seed=3);P=p[:,None,:2]+n[:,None]*u[None,:,None];Q=P.reshape(-1,2);N=nt.fbm(Q,1/1.3,3,seed=41).reshape(P.shape[:2]);N2=nt.fbm(Q,1/6.,2,seed=43).reshape(P.shape[:2]);gap=np.repeat(E.query(p[:,:2])[0][:,None],len(u),1);bm=np.clip((gap-1.6)/1.2,0,1)
-            au=np.abs(u);z=.03*N+bm*.34*np.exp(-((au-2.45)/.33)**2)*(1+.7*N);w=u[None]-wob[:,None];rut=np.exp(-((np.abs(w)-.72)/.17)**2);foot=np.exp(-(w/.42)**2)*(.5+.5*N);z=z-.085*rut-.04*foot+.05;z=np.where(au>=2.95,-.55,z);V=np.concatenate([P,(p[:,None,2]+z)[...,None]],-1)
-            k=rut+.55*foot+.35*N2+.25*N;kk=.25*(k[:-1,:-1]+k[1:,:-1]+k[:-1,1:]+k[1:,1:]);ua=.5*(au[:-1]+au[1:]);mt=np.where(ua>2.15,'snow_fine',np.where(kk>.62,'town_rut','town_road'));mt=np.where((ua>1.75)&(kk<.25),'snow_fine',mt)
+            au=np.abs(u);z=.03*N+bm*.34*np.exp(-((au-2.45)/.33)**2)*(1+.7*N);w=u[None]-wob[:,None];rut=np.exp(-((np.abs(w)-.72)/.20)**2);foot=np.exp(-(w/.42)**2)*(.5+.5*N);z=z-.085*rut-.04*foot+.05;z=np.where(au>=2.95,-.55,z);V=np.concatenate([P,(p[:,None,2]+z)[...,None]],-1)
+            k=rut+.55*foot+.35*N2+.25*N;kk=.25*(k[:-1,:-1]+k[1:,:-1]+k[:-1,1:]+k[1:,1:]);ua=.5*(au[:-1]+au[1:]);mt=np.where(ua>2.15,'snow_fine',np.where(kk>.60,'town_rut','town_road'));mt=np.where((ua>1.75)&(kk<.25),'snow_fine',mt)
             na,nb=V.shape[:2];I=np.arange(na*nb).reshape(na,nb);g=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4)[:,::-1];FF=np.concatenate([g[:,[0,1,2]],g[:,[0,2,3]]]);VV=V.reshape(-1,3);nn=np.cross(VV[FF[0,1]]-VV[FF[0,0]],VV[FF[0,2]]-VV[FF[0,0]])
             if nn[2]<0: FF=FF[:,::-1]
             m.raw(VV,FF,np.concatenate([mt.ravel()]*2),uv=VV[:,:2],r=rng.random(len(FF)))
@@ -110,6 +110,70 @@ def people(o,F,occ,R,LN,FO,rng,n=90):
         x,y,z,a,_=C[i];g=int(rng.choice([1,2,2,3,4]));dr=rng.choice([90,-90]);t=np.radians(a);off=rng.uniform(-1.2,1.2)
         for j in range(g): q=[k_ for k_ in K if 'skate' not in k_][int(rng.integers(len(K)-4))];u=off+(j-(g-1)/2)*.65;v=rng.normal(0,.35);o.place(q,trans(x-np.sin(t)*u+np.cos(t)*v,y+np.cos(t)*u+np.sin(t)*v,z+.0)@rotz(a+dr+rng.normal(0,14))@scale(rng.uniform(.95,1.05)));k+=1
     return k
+def field_rows(o,F,occ,put,PP,rng):
+    '''段の庭と畑: 横道に平行な石垣の段・果樹の列・菜園の囲い(T1上段 / T4 / T5 / T6)。空いた街区を規則で埋める'''
+    k=0
+    for d in range(36,330,7):
+        for l in T.iso_road(d+.01,step=3.2,xr=(-440,410),yr=(-150,650)):
+            if len(l)<6: continue
+            t=nrm(np.gradient(l,axis=0));a=np.degrees(np.arctan2(t[:,1],t[:,0]));n=nt.fbm(l,1/42.,2,seed=300+d//21)
+            for i in range(1,len(l)-1):
+                x,y=l[i];s=LY.sector(x,y);up=s=='T1' and y<112
+                if not up and s not in('T4','T5','T6'): continue
+                if s=='T6' and rng.random()<.45: continue
+                m=(d//7)%3
+                if up: q=['lowwall','bare_3','hedge'][m] if n[i]>-.25 else ['fence_w',('xtree_0' if i%4==0 else 'bare_3'),'lowwall'][m]
+                else:
+                    if n[i]<.12: continue
+                    q=['fence_r','bare_3','bare_0'][m] if n[i]<.45 else ['fence_r','hedge','bare_3'][m]
+                k+=put(q,x,y,a[i]+rng.normal(0,1.2),-.15 if m!=1 else 0.)
+    return k
+def glass(o,F,occ,put,rng):
+    '''左手前の段の庭に、灯りのともる温室と物置を散らす'''
+    k=0
+    for _ in range(400):
+        x=rng.uniform(-105,-20);y=rng.uniform(22,112)
+        if LY.sector(x,y)!='T1' or k>=11: continue
+        k+=put(['green','shed_a','shed_c','green','well','hives'][int(rng.integers(6))],x,y,rng.choice([0,90,180])+rng.normal(0,5),.5)
+    return k
+def farm(o,F,occ,put,PP,rng):
+    '''納屋の周りの囲い場: 柵の四角・干し草・山羊'''
+    c=Counter()
+    for x,y,a in((-262,60,20),(-300,30,25),(-372,8,10),(-190,40,22),(300,250,-60),(330,420,-72),(60,-75,3),(-90,-90,12),(180,-60,5)):
+        for i in range(4): c['f']+=put('fence_r',*(np.array([x,y])+_r(a)@np.array([-5.1+3.4*i,-5.2])),a);c['f']+=put('fence_r',*(np.array([x,y])+_r(a)@np.array([-5.1+3.4*i,5.2])),a) if i!=1 else 0
+        for i in range(3): [put('fence_r',*(np.array([x,y])+_r(a)@np.array([s*6.9,-3.4+3.4*i])),a+90) for s in(-1,1)]
+        put('hay',*(np.array([x,y])+_r(a)@np.array([3.6,2.4])),0);put('shed_b',*(np.array([x,y])+_r(a)@np.array([-4.2,2.])),a);[put('goat',*(np.array([x,y])+_r(a)@rng.uniform([-5,-4],[5,1.])),rng.uniform(0,360)) for _ in range(7)]
+    return c
+def _r(a): a=np.radians(a);return np.array([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]])
+def stories(o,F,HH,H,FO,B,PP,rng,log):
+    '''小さな物語: 屋根の上の煙突掃除人と黒猫(T1) / 灯りを持って礼拝堂へ登る列(T5) / 裏の斜面の橇遊び(T6)'''
+    c=MB(4);bk='timber_tar';c.sphere((0,0,.16),(.10,.17,.13),bk,10,7);c.sphere((0,-.15,.33),(.075,.08,.07),bk,8,6);[c.lathe([(.03,0),(.003,.07)],4,bk,M=trans(s*.04,-.15,.38)) for s in(-1,1)];c.tube([(0,.15,.1),(.05,.28,.2),(.02,.32,.42),(.08,.33,.5)],.022,bk,n=5);[c.sphere((s*.05,-.12,.04),(.03,.05,.05),bk,6,4) for s in(-1,1)];o.proto('cat',c)
+    sw=MB(5);sw.cyl((.23,-.10,.35),(.40,-.15,2.3),.014,'wood_light',n=5);sw.sphere((.40,-.15,2.34),(.17,.17,.07),bk,10,5);sw.tube([(-.2+.14*np.cos(t),.1+.02*np.sin(3*t),1.1+.24*np.sin(t)) for t in np.linspace(0,2*np.pi,15)[:-1]],.02,'rope',n=5,closed=True)
+    for r in range(8): sw.box((.0,-.75,-2.6+.33*r),(.42,.03,.035),'wood_light')
+    o.proto('sweeptool',sw);S=[]
+    for n,x,y,yaw,z,lit,sec,d,side in HH:
+        h=H[n]['size']
+        if sec!='T1' or h['axis']!='x' or n[:3] not in('two','cot','thr'): continue
+        q=_pj((x,y,z+h['ridge']+1))
+        if 60<q[0]<1500 and q[2]<115: S.append((q[2],n,x,y,yaw,z,h))
+    S.sort(key=lambda s:s[0])
+    for j,s in enumerate(S[:1]+S[4:5]):
+        _,n,x,y,yaw,z,h=s;M=trans(x,y,z)@rotz(yaw)@trans(.12*h['w'],h['d']/2,h['ridge']+.16);
+        if j==0: o.place([k for k in FO if 'stand' in k][2],M@rotz(-yaw+25));o.place('sweeptool',M@rotz(-yaw+25));o.place('cat',M@trans(1.5,0,.02)@rotz(70))
+        else: o.place('cat',M@rotz(-yaw+60))
+        log('屋根の物語',n,round(x),round(y),_pj((x,y,z+h['ridge']+1)).round())
+    K=[k for k in FO if 'carry' in k];L=[]
+    for i in range(16):   # 礼拝堂への列: 道沿い
+        a=np.radians(-60);u=np.array([np.sin(a),-np.cos(a)]);v=np.array([np.cos(a),np.sin(a)]);p=np.array([322.,628.])+u*(2.4+.3*i)+v*(1.3*i*.9);zz=float(F.H(*p));o.place(K[i%len(K)],trans(p[0],p[1],zz)@rotz(-60+180-60));q=MB();q.sphere((p[0]-.2,p[1]+.2,zz+1.25),(.05,.05,.09),'x',6,4);L.append(LO.light_mesh(q,spd='candle',L=900.))
+    B.add('t5line',L,I4(),1,1.,40.)
+    C=[k for k in FO if 'child' in k]
+    for i in range(9):
+        x=-60+i*7+rng.normal(0,1.5);y=-62-rng.uniform(0,22);z=float(F.H(x,y));F.dent(np.array([(x,y-14),(x+rng.normal(0,1),y),(x+rng.normal(0,2),y+16)]),.5,.10,.3)
+        if i%3==0: o.place('snowman_b',trans(x+2.5,y+9,float(F.H(x+2.5,y+9)))@rotz(180))
+        o.place(['sled_a','sled_b'][i%2],trans(x,y,z)@rotz(180));o.place(C[i%len(C)],trans(x+.8,y-.6,z)@rotz(170))
+def _pj(p):
+    from core.cameras import project
+    return project([p])[0]
 def build(o,F,occ,R,LN,HH,H,rng,log,B):
     PP=PR.load_all();HE=HR.load_all();FO=PZ.folks()
     for n,p in PP.items(): p['top']=float(p['mesh']['V'][:,2].max());o.proto(n,p['mesh'],[])
@@ -119,6 +183,6 @@ def build(o,F,occ,R,LN,HH,H,rng,log,B):
     log('街灯',lamps(o,F,occ,R,B,PP,rng));log('吊り灯り',festoons(o,F,occ,R,B,rng))
     LY.manual(o,F,occ,B,PP,cell)
     cnt,put=yards(o,F,occ,HH,H,B,PP,rng);log('庭',{k:v for k,v in cnt.items() if len(k)==2},sum(v for k,v in cnt.items() if len(k)>2))
-    log('木立',groves(o,F,occ,put,PP,rng))
-    PZ.build(o,F,occ,rng,log,B,PP,FO);log('通りの人',people(o,F,occ,R,LN,FO,rng))
+    log('温室と物置',glass(o,F,occ,put,rng));log('囲い場',farm(o,F,occ,put,PP,rng));log('段の庭と果樹',field_rows(o,F,occ,put,PP,rng));log('木立',groves(o,F,occ,put,PP,rng))
+    PZ.build(o,F,occ,rng,log,B,PP,FO);stories(o,F,HH,H,FO,B,PP,rng,log);log('通りの人',people(o,F,occ,R,LN,FO,rng))
     roads_mesh(o,F,R,LN,rng);stairs_mesh(o,F,LN,rng);log('道と石段')

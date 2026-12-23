@@ -35,7 +35,7 @@ class Hull:
     def us(s,n): t=np.linspace(0,1,n+1);return .5-.5*np.cos(t*np.pi)*.55-(.5-t)*.45   # 両端を細かく
     def shell(s,m,mats,zw=.32,nu=56,nl=6,nt=14,boot='harbor_hull_boot'):
         """mats: [(割合上端, 材質)...] 喫水線上〜舷縁を下から塗り分け"""
-        u=s.us(nu);r=m.rng.random();br=[0]+[x[0] for x in mats];rows=[];mm=[]
+        s.skin=sorted({x[1] for x in mats}|{boot});u=s.us(nu);r=m.rng.random();br=[0]+[x[0] for x in mats];rows=[];mm=[]
         for (hi,mt),lo in zip(mats,br[:-1]): k=max(1,int(round((hi-lo)*nt)));rows+=list(np.linspace(lo,hi,k,endpoint=False));mm+=[mt]*k
         rows=np.array(rows+[mats[-1][0]]);zs=s.zs(u);zk=s.zk(u);lo=np.stack([zk+(zw-zk)*t for t in np.linspace(0,1,nl+1)],-1);hi=zw+(zs-zw)[:,None]*rows[None];Z=np.concatenate([lo[:,:-1],hi],1);mm=[boot]*nl+mm
         for side in(1,-1):

@@ -177,7 +177,7 @@ def woodstack(w=1.5,h=.95,d=.42,seed=1):
     while z<h:
         x=-w/2+.06*(j%2)
         while x<w/2-.05:
-            r=rng.uniform(.045,.07);y=rng.normal(0,.02);m.cyl((x+r,-d/2+y,z+r*.6),(x+r,d/2+y,z+r*.6),r,'bark',n=8,caps=False);n=8;c=circ(n,r*.99);V=np.stack([x+r+c[:,0],np.full(n,-d/2+y-.001),z+r*.6+c[:,1]],-1);m.poly(V,'wood_light');x+=2*r+.004
+            r=rng.uniform(.045,.07);y=rng.normal(0,.02);m.cyl((x+r,-d/2+y,z+r*.6),(x+r,d/2+y,z+r*.6),r,'bark',n=8,caps=False);n=8;c=circ(n,r*.99);V=np.stack([x+r+c[:,0],np.full(n,-d/2+y-.001),z+r*.6+c[:,1]],-1);m.poly(V,'wood_light');V=V.copy();V[:,1]=d/2+y+.001;m.poly(V[::-1],'wood_light');x+=2*r+.004
         z+=.098;j+=1
     m.box((0,.02,h+.12),(w+.25,d+.18,.035),'wood_dark',M=rotx(0));return snowed(m,.16,.04,seed)
 def snowman(seed=1,h=1.25,hat=True):

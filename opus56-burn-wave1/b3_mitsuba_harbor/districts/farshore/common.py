@@ -74,4 +74,5 @@ def on_road(x,d,off=0.):
     return best[1],float(best[2])
 def quad_at(M,w,d,m=.5): return xf(np.array([(-w/2-m,-m,0),(w/2+m,-m,0),(w/2+m,d+m,0),(-w/2-m,d+m,0)]),M)[:,:2]
 CHURCH=dict(x=-138,d=82.,off=4.4,w=31,dp=12.5);CHAPEL=dict(x=-252,d=59.5,off=4.2,w=16,dp=9.);CHURCH2=dict(x=186,d=82.,off=4.4,w=24,dp=11.);RES=[CHURCH,CHAPEL,CHURCH2]
-def res_quads(): return [quad_at(on_road(r['x'],r['d'],r['off'])[0],r['w'],r['dp'],1.) for r in RES]
+COURT=dict(x=-62,d=8.5,off=5.2,w=35,dp=21.)   # 岸に開いた下の広場(市庁舎への眺めを通す)
+def res_quads(): return [quad_at(on_road(COURT['x'],COURT['d'],COURT['off'])[0],COURT['w'],COURT['dp'],0.)]+[quad_at(on_road(r['x'],r['d'],r['off'])[0],r['w'],r['dp'],1.) for r in RES]

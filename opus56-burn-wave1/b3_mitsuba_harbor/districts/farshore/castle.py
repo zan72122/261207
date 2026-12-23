@@ -13,12 +13,12 @@ def path():
 def crag(PT):
     r=.62;x=np.arange(-66,66,r);y=np.arange(-62,60,r);X,Y=np.meshgrid(x,y);P=np.stack([X,Y],-1);T0=H(X+CASTLE[0],Y+CASTLE[1]);w=np.stack([nt.fbm(P,1/22.,4,seed=31),nt.fbm(P,1/22.,4,seed=32)],-1)*4.;q=P+w
     e=(np.abs(q[...,0]/47)**2.6+np.abs((q[...,1]+1)/29)**2.6)**(1/2.6);d=(e-1)*34;f=1-ss(-1.,24.,d+3.5*nt.fbm(P,1/11.,4,seed=33));top=zp(X)-.4;Hh=T0+(top-T0)*np.clip(f,0,1)**.8
-    amp=ss(.5,3,d)*(1-ss(22,32,d));Hh=Hh+amp*(3.2*nt.fbm(P,1/12.,5,seed=34)+2.4*(nt.fbm(P,1/7.,4,seed=35,kind='ridged')-.35));k=(Hh+.10*X)/3.4+.8*nt.fbm(P,1/25.,2,seed=36);fr=k-np.floor(k);Hh=Hh+(np.floor(k)+ss(.62,.98,fr)-k)*3.4*.95*amp
+    amp=ss(.5,3,d)*(1-ss(22,32,d));Hh=Hh+amp*(3.4*nt.fbm(P,1/11.,5,seed=34)+3.4*(nt.fbm(P*[1.,.55],1/6.,4,seed=35,kind='ridged')-.35));k=(Hh+.10*X)/3.4+.8*nt.fbm(P,1/25.,2,seed=36);fr=k-np.floor(k);Hh=Hh+(np.floor(k)+ss(.62,.98,fr)-k)*3.4*.95*amp
     t=1-ss(-3.,.5,d);Hh=Hh*(1-t)+top*t;Hh=np.maximum(Hh,T0-.6-4*(d>26))
     from scipy.spatial import cKDTree
-    dd,i=cKDTree(PT[:,:2]).query(P.reshape(-1,2));dd=dd.reshape(X.shape);zq=PT[i,2].reshape(X.shape);t=1-ss(2.3,6.5,dd);Hh=Hh*(1-t)+(zq-.12)*t
+    dd,i=cKDTree(PT[:,:2]).query(P.reshape(-1,2));dd=dd.reshape(X.shape);zq=PT[i,2].reshape(X.shape);t=1-ss(2.25,4.0,dd);Hh=Hh*(1-t)+(zq-.12)*t
     m_=(np.abs(X+30)<8.5)&(Y>-31.8)&(Y<-23.4);Hh=np.where(m_,Hh-8.5*np.clip(1.25-np.abs(X+30)/8.5,0,1)*ss(-31.9,-30.6,Y)*(1-ss(-24.6,-23.3,Y)),Hh)
-    dx=nt.fbm(np.stack([X,Y,Hh],-1),1/5.,3,seed=37)*1.1*amp;dy=nt.fbm(np.stack([X,Y,Hh],-1),1/5.,3,seed=38)*1.1*amp;t=ss(4,7,dd);V=np.stack([X+dx*t,Y+dy*t,Hh],-1);keep=(Hh>T0-1.2)&(d<30);I=np.arange(X.size).reshape(X.shape);k=keep[:-1,:-1]&keep[1:,1:]&keep[1:,:-1]&keep[:-1,1:];qd=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1)[k];F=np.concatenate([qd[:,[0,1,2]],qd[:,[0,2,3]]]);u,inv=np.unique(F,return_inverse=True);V=V.reshape(-1,3);m=MB(3);F=inv.reshape(-1,3);m.raw(V[u],F,'farshore_crag',uv=np.stack([V[u][:,0],V[u][:,1]*.5+V[u][:,2]],-1),r=.5);return m,(x,y,Hh)
+    dx=nt.fbm(np.stack([X,Y,Hh],-1),1/5.,3,seed=37)*1.1*amp;dy=nt.fbm(np.stack([X,Y,Hh],-1),1/5.,3,seed=38)*1.1*amp;t=ss(2.8,4.6,dd);V=np.stack([X+dx*t,Y+dy*t,Hh],-1);keep=(Hh>T0-1.2)&(d<30);I=np.arange(X.size).reshape(X.shape);k=keep[:-1,:-1]&keep[1:,1:]&keep[1:,:-1]&keep[:-1,1:];qd=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1)[k];F=np.concatenate([qd[:,[0,1,2]],qd[:,[0,2,3]]]);u,inv=np.unique(F,return_inverse=True);V=V.reshape(-1,3);m=MB(3);F=inv.reshape(-1,3);m.raw(V[u],F,'farshore_crag',uv=np.stack([V[u][:,0],V[u][:,1]*.5+V[u][:,2]],-1),r=.5);return m,(x,y,Hh)
 class C:
     def __init__(s): s.m=MB(9);s.L=[];s.g=1000;s.rng=np.random.default_rng(99)
 def lit_arch(c,M,w,h,spd='window',L=18.,p=.8,mull=2,frame='ashlar',proud=.10):
@@ -143,8 +143,15 @@ def build(o):
     rng=np.random.default_rng(8);k=0
     trees=[TR.conifer(np.random.default_rng(140+i),(6,9,12)[i],2,snow=.16) for i in range(3)];[o.proto(f'cfir{i}',q) for i,q in enumerate(trees)]
     sl=np.hypot(*np.gradient(gz,gy[1]-gy[0]))
-    for x,y in SC.poisson(rng,-64,64,-60,58,3.4,mask=lambda q:np.where(map_coordinates(sl,[(q[:,1]-gy[0])/.62,(q[:,0]-gx[0])/.62],order=1)<.95,.75,.10)):
+    for x,y in SC.poisson(rng,-64,64,-60,58,2.7,mask=lambda q:np.where(map_coordinates(sl,[(q[:,1]-gy[0])/.62,(q[:,0]-gx[0])/.62],order=1)<1.15,.85,.28)):
         e=(abs(x/45)**2.6+abs((y+1)/27.5)**2.6)
-        if e<1.04 or np.hypot(PT[:,0]-x,PT[:,1]-y).min()<3.6 or (abs(x+30)<6 and -33<y<-22) or np.hypot(x,y)>62: continue
+        if e<1.04 or np.hypot(PT[:,0]-x,PT[:,1]-y).min()<3.3 or (abs(x+30)<6 and -33<y<-22) or np.hypot(x,y)>62: continue
         o.place(f'cfir{rng.integers(3)}',ML@trans(x,y,float(gh([x],[y])[0])-.25)@rotz(rng.uniform(0,360))@scale(rng.uniform(.45,1.05)));k+=1
-    print('岩山の木',k,'灯り',len(c.L),round(time.time()-t0,1),flush=True)
+    import lighthouse as LH
+    for i,(a_,b_) in enumerate(LH.rocks()): o.proto(f'boulder{i}',b_)
+    kb=0
+    for x,y in SC.poisson(rng,-62,62,-60,56,2.6,mask=lambda q:np.clip(nt.fbm(q,1/14.,3,seed=52)*1.6+.45,0,.9)):
+        e=(abs(x/45)**2.6+abs((y+1)/27.5)**2.6)
+        if e<1.05 or np.hypot(PT[:,0]-x,PT[:,1]-y).min()<3.0 or (abs(x+30)<5 and -33<y<-22) or np.hypot(x,y)>62: continue
+        sc_=rng.uniform(.8,2.3);o.place(f'boulder{rng.integers(6)}',ML@trans(x,y,float(gh([x],[y])[0])+.1*sc_)@rotz(rng.uniform(0,360))@rotx(rng.uniform(-16,16))@scale(sc_,sc_,sc_*rng.uniform(.8,1.5)));kb+=1
+    print('転石',kb);print('岩山の木',k,'灯り',len(c.L),round(time.time()-t0,1),flush=True)

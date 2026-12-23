@@ -15,7 +15,7 @@ def world(m): m=m.build() if hasattr(m,'build') else m;return dict(m,V=(m['V']+W
 GAZE=A(-.56,-1.50,1.165)      # 注視点(模型座標): 手灯りの先、カメラのすぐ脇
 def do_head():
     mb=MB(1);Hi=np.linalg.inv(H);NS=sc.Sculpt();NS.cap(B.NECK0,A(0,-.012,1.110),.0365,.0330);NS.ell(A(0,.008,.985),(.092,.060,.050),.03);nk=lambda P:NS(P,H)
-    V,F,N=FC.head_skin(.00105,nk);m,R=FC.skin_faces(V,F);Vw=xf(V,H);k=Vw[F].mean(1)[:,2]>1.000;FC.addmat(mb,Vw,F[k][:,::-1],nrm(N@np.linalg.inv(H[:3,:3])),m[k],R[k]);tg=xf(GAZE,Hi);log('注視点(頭部局所)',tg.round(3))
+    V,F,N=FC.head_skin(.00115,nk);m,R=FC.skin_faces(V,F);Vw=xf(V,H);k=Vw[F].mean(1)[:,2]>1.000;FC.addmat(mb,Vw,F[k][:,::-1],nrm(N@np.linalg.inv(H[:3,:3])),m[k],R[k]);tg=xf(GAZE,Hi);log('注視点(頭部局所)',tg.round(3))
     for s in(1,-1): FC.eyeball(mb,s,tg,H)
     rng=np.random.default_rng(3);FC.lashes(mb,H,rng);FC.brows(mb,H,rng);return mb.build()
 def do_hands():

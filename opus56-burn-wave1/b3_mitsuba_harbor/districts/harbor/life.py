@@ -28,7 +28,7 @@ def build(o):
     for u,yy,i,aa in((.30,1.8,2,40),(.46,-2.6,6,120),(.50,2.9,0,180),(.57,-3.0,1,0),(.73,1.6,2,220),(.76,-1.9,7,60)): p=xf(np.array([hl.L*(u-.5),yy,float(zm(u))+.05]),W);fk(i,*p,aa)
     zp=float(hl.zs(.24))-.35
     for u,yy,i,aa in((.08,.9,2,300),(.13,-1.6,0,120)): p=xf(np.array([hl.L*(u-.5),yy,zp+.5*float(np.maximum(hl.zs(u)-hl.zs(.24),0))+.12]),W);fk(i,*p,aa)
-    lx,ly,la=Y.LAMPBOAT;M=trans(lx,ly,0)@rotz(la);p=xf(np.array([.15,0,.12]),M);o.place('folk10',trans(*p)@rotz(la-90),seed=1);p=xf(np.array([-1.35,0,.12]),M);o.place('folk8',trans(*p)@rotz(la+90),seed=1)
+    lx,ly,la=Y.LAMPBOAT;import water as WA;Fo,cd=WA.field();M=trans(lx,ly,.03+float(WA.height(np.array([lx]),np.array([ly]),Fo,cd)[0]))@rotz(la);p=xf(np.array([.15,0,.12]),M);o.place('folk10',trans(*p)@rotz(la-90),seed=1);p=xf(np.array([-1.35,0,.12]),M);o.place('folk8',trans(*p)@rotz(la+90),seed=1)
     for x_,y_,a_ in((-126.,205.,20),(-149.,196.,80),(-172,190.,150),(-196,178,220),(-218,168,40)):
         for k in range(2): q=np.array([x_,y_])+rng.uniform(-8,-4)*np.array([.3,1.])+rng.normal(0,1.2,2);z=float(T.height(*q));fk(pick(rng,[0,2,5,6,7]),*q,max(z,1.72) if T.coast_dist(*q)>3 else 1.72,rng.uniform(0,360)) if T.coast_dist(*q)>4 else None
     for k in range(9):
@@ -37,6 +37,9 @@ def build(o):
     # 灯り流し: 石段から航跡沿いに漂う。遠いほど散る
     c=__import__('boats').candle_float();o.proto('candle',c.m,c.L);S_=spline(Y.WAKE,200)
     for k in range(34): t=rng.random()**1.25*.86;i=int(t*199);tg=nrm(S_[min(i+1,199)]-S_[max(i-1,0)]);nn=np.array([-tg[1],tg[0]]);q=S_[i]+nn*rng.normal(0,.55+1.5*t);o.place('candle',trans(q[0],q[1],.03)@rotz(rng.uniform(0,360))@scale(1.25),seed=k)
+    for k in range(28):   # 小舟の先、灯台へ流れていく灯り
+        t=rng.random()**1.1*.82;q=np.array([lx,ly])*(1-t)+np.array([-160.,462.])*t+rng.normal(0,1,2)*(2.2+5.5*t)
+        if np.hypot(q[0]-lx,q[1]-ly)>4.5: o.place('candle',trans(q[0],q[1],.03)@rotz(rng.uniform(0,360))@scale(1.35),seed=k+50)
     # 渡り板(舷梯)と舫い綱
     m=MB(5);c=ctx(5);A=np.array([4.6,5.55,1.98]);B=np.array([-2.6,5.25,float(hl.zs(.435))+.05]);dd=B-A;k=16
     for i in range(k): t=(i+.5)/k;m.box(xf(A+dd*t,W),(.34,.85,.05),'wood_light',M=trans(*xf(A+dd*t,W))@rotz(yaw)@trans(*-xf(A+dd*t,W)))
@@ -48,6 +51,15 @@ def build(o):
     p=hl.P(.97,zr(.97),-1);line(c,xf(p,W),(*Y.DOLPH[0],3.2),.034,1.4,'harbor_line',n=14,sides=5);p=hl.P(.03,zr(.03),-1);line(c,xf(p,W),(*Y.DOLPH[1],3.2),.034,1.4,'harbor_line',n=14,sides=5)
     o.mesh('lines',c.m)
     for i in range(10): t=np.linspace(0,1,2);u=.14+.08*i;p=hl.P(u,1.4,1);m2=c.m   # 防舷材
+    # 灯り祭りの電飾: 長桟橋の灯柱どうし, 市の広場の上
+    c=ctx(9);a,b,wa=Y.PIER_ARM;nn=np.array([-da[1],da[0]]);tp=[np.array([*(a+(b-a)*(i/10.)+nn*(wa/2-.22)*(1 if i%2 else -1)),1.95+3.45*.86]) for i in range(1,10)]
+    for p_,q_ in zip(tp[:-1],tp[1:]): lit_string(c,p_,q_,.75,step=1.05,r=.062,L=165.,chunk=14)
+    M2=np.eye(4);d2=(h1-h0)/L;M2[:3,0]=(*d2,0);M2[:3,1]=(-d2[1],d2[0],0);M2[:3,3]=(*h0,0);hp=[]
+    for i in range(9): x=1.2+i*(L-2.4)/8;q1=xf(np.array([x,w/2-.25,1.95+3.45*.86]),M2);q2=xf(np.array([x,-(w/2-.25),1.95+3.45*.86]),M2);hp.append(q1 if q1[1]<q2[1] else q2)
+    for p_,q_ in zip(hp[:-1],hp[1:]): lit_string(c,p_,q_,.45,step=.95,r=.06,L=165.,chunk=14)
+    G_=[(-41,202.9),(-35,193.6),(-28,202.9),(-14,193.6),(-17,202.9),(-28,202.9),(-14,193.6),(-6.8,202.9),(7.2,202.9),(14,193.6),(20,202.9),(33,202.9)]
+    for (x0,y0),(x1,y1) in ((G_[0],G_[1]),(G_[1],G_[2]),(G_[2],G_[3]),(G_[3],G_[4]),(G_[3],G_[7]),(G_[8],G_[9]),(G_[9],G_[10]),(G_[10],G_[11]),(G_[1],G_[3])): lit_string(c,(x0,y0,2.2+3.5),(x1,y1,2.2+3.5),.9,step=1.05,r=.06,L=150.,chunk=14)
+    o.mesh('festoon',c.m);[o.light(l) for l in c.L]
     # 水鳥
     D_=__import__('boats')
     for n,c in(('duck',D_.duck(1,'duck')),('gull',D_.duck(2,'gull')),('fly0',D_.flygull(3,.9)),('fly1',D_.flygull(4,-.25))): o.proto(n,c.m)

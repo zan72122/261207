@@ -70,9 +70,12 @@ def stair_path(x0,d1=212.):
         g=np.array([float(T.coast_dist(p[0]+3,p[1])-T.coast_dist(p[0]-3,p[1])),float(T.coast_dist(p[0],p[1]+3)-T.coast_dist(p[0],p[1]-3))]);g=nrm(g);t=np.array([-g[1],g[0]]);p=p+nrm(g+t*.38*np.sin(i*.06+ph))*1.5;o.append(p.copy())
     return np.array(o)
 def dens(x,y,d):
-    if x<-90: return np.interp(d,[0,40,90,140,200,250],[.95,.92,.72,.5,.24,.08])
+    if x<-90: return np.interp(d,[0,40,90,140,200,250],[.97,.96,.88,.66,.36,.12])
     if x<130: return np.interp(d,[0,130,180,220,260],[1,.98,.78,.45,.18])
-    return np.interp(d,[0,60,110,160,220,260],[.95,.88,.66,.42,.2,.08])
+    return np.interp(d,[0,60,110,160,220,260],[.96,.93,.80,.56,.28,.10])
+def glow(x,y,rng):
+    """灯りの粗密: 岸と広場・教会・石段口は明るく、上の段と町外れは疎ら。大きな斑で暗い一角も作る"""
+    d=float(T.coast_dist(x,y));g=lambda c,r:np.exp(-((x-c[0])**2+(y-c[1])**2)/r**2);n=float(nt.fbm(np.array([[x,y]]),1/55.,3,seed=91)[0]);return float(np.clip((.46+.42*np.exp(-(d/42)**2)+.55*g(PLAZA,42)+.30*g((-138,842),30)+.30*g((186,780),28)+.75*n)*rng.normal(1,.16),.10,1.4))
 def build(o):
     rng=np.random.default_rng(20261);t0=time.time();lib=protos(O.BUILD+'/farshore_cache_town.pkl');print('複製元',round(time.time()-t0,1),flush=True)
     for n,(k,m,l,sp,sz) in lib['h'].items(): o.proto(n,m,l,sp)
@@ -146,14 +149,14 @@ def build(o):
                 x,y=q+nr*(wd+.75+(1.5 if di else 1.)+rng.uniform(0,1.2 if di else .5));f=SC.foot(x,y,yaw,(w+.7)*sc,(dp+.6)*sc)
                 if not occ.free(f) or (T.coast_dist(f[:,0],f[:,1])<2).any(): continue
                 hz=H(f[:,0],f[:,1]);rz=float(np.interp(u,s,rz_));zb=max(rz+.12,hz.max()-1.4)
-                occ.add(f);cnt[n]+=1;houses.append((x,y,zb,yaw,w,dp));o.place(n,trans(x,y,zb)@rotz(yaw)@scale(sc,sc,sc*rng.uniform(.96,1.06)),seed=int(rng.integers(1e6)),lit=float(np.clip(rng.normal(1.0,.28)*(1.12 if di<4 else .9),.15,1.5)));c+=w*sc+rng.uniform(.15,1.5 if di<5 else 5.);done=True;break
+                occ.add(f);cnt[n]+=1;houses.append((x,y,zb,yaw,w,dp));o.place(n,trans(x,y,zb)@rotz(yaw)@scale(sc,sc,sc*rng.uniform(.96,1.06)),seed=int(rng.integers(1e6)),lit=glow(x,y,rng));c+=w*sc+rng.uniform(.15,1.5 if di<5 else 5.);done=True;break
             if not done: c+=1.5
     # 二列目: 道の谷側の空き地に背中合わせの離れ
     P=SC.poisson(rng,-330,330,700,1010,15.,mask=lambda q:(lambda d:np.where((d>14)&(d<232),.9,0.))(T.coast_dist(q[:,0],q[:,1])))
     for x,y in P:
         n=str(rng.choice(['cot1','cot2','cot3','cot4','cot5','cot6','barn2','gab2','flat6','gab6']));w,dp,_=size[n];d=float(T.coast_dist(x,y));g=np.array([float(T.coast_dist(x+3,y)-T.coast_dist(x-3,y)),float(T.coast_dist(x,y+3)-T.coast_dist(x,y-3))]);yaw=np.degrees(np.arctan2(g[1],g[0]))-90+rng.choice([0,0,90,-90,0])+rng.normal(0,7);f=SC.foot(x,y,yaw,w+.8,dp+.8)
         if rng.random()>dens(x,y,d) or not occ.free(f,.25): continue
-        hz=H(f[:,0],f[:,1]);occ.add(f);cnt[n]+=1;houses.append((x,y,0,yaw,w,dp));o.place(n,trans(x,y,max(hz.min()+.35,hz.max()-1.5))@rotz(yaw)@scale(rng.uniform(.92,1.06)),seed=int(rng.integers(1e6)),lit=float(rng.uniform(.5,1.3)))
+        hz=H(f[:,0],f[:,1]);occ.add(f);cnt[n]+=1;houses.append((x,y,0,yaw,w,dp));o.place(n,trans(x,y,max(hz.min()+.35,hz.max()-1.5))@rotz(yaw)@scale(rng.uniform(.92,1.06)),seed=int(rng.integers(1e6)),lit=glow(x,y,rng))
     print('家',len(houses),cnt,round(time.time()-t0,1),flush=True)
     # 庭の小物と木
     nc=0

@@ -28,7 +28,7 @@ class Field:
         e1=ST(.05,.45,.62*np.exp(-((u+3.05)/.95)**2)*(ST(-7,-3,y)*ST(24,12,y)+.45*ST(20,30,y))+.62*n1+.28*n2-.10)*ST(1.7,1.1,np.abs(u+3.05))
         e2=ST(.10,.42,.75*np.exp(-((u-3.2)/.55)**4)*ST(-26,-20,y)*(ST(60,20,y)*.7+.42)+.45*n1+.25*n2-.05)*ST(1.0,.55,np.abs(u-3.15))
         ew=ST(.10,.46,(.44+.22*n1)*np.exp(-((u+3.35-.18*n1)/.38)**4)*ST(43,48,y)+.45*n1+.25*n2-.05)*ST(1.0,.55,np.abs(u+3.3))*ST(43,46,y)
-        e=np.maximum.reduce([e1,e2,ew]);floor=z0-.053+.012*n2+.006*n3;Z=Z*(1-e)+np.minimum(Z,floor)*e;ex=np.maximum(ex,e)
+        e=np.maximum.reduce([e1,e2,ew]);floor=z0-.063+.008*n2+.005*n3;Z=Z*(1-e)+np.minimum(Z,floor)*e;ex=np.maximum(ex,e)
         # --- 雪堤(縁石際)。戸口の前は切れ目。欄干側は低い
         gap=np.ones_like(Z);
         for sd,yd in s.doors: gap*=np.where(np.sign(u)==sd,1-np.exp(-((y-yd)/.85)**4),1.)
@@ -91,3 +91,22 @@ def trail(path,rng,step=.62,L=.27,dep=.045,wid=.10,jit=.02):
     while t<s[-1]-.1:
         p=np.array([np.interp(t,s,P[:,0]),np.interp(t,s,P[:,1])]);q=np.array([np.interp(t+.1,s,P[:,0]),np.interp(t+.1,s,P[:,1])]);d=q-p;yaw=np.arctan2(d[1],d[0]);n=np.array([-np.sin(yaw),np.cos(yaw)]);p=p+n*k*wid+rng.normal(0,jit,2);o.append((p[0],p[1],yaw+k*.12+rng.normal(0,.08),dep*rng.uniform(.6,1.2),L));t+=step*rng.uniform(.92,1.08);k=-k
     return o
+def stamp(Z,x,y,prints,mul=1.):
+    for (px,py,yaw,dep,L) in prints:
+        k=(np.abs(x-px)<.35)&(np.abs(y-py)<.35)
+        if not k.any(): continue
+        c_,s_=np.cos(yaw),np.sin(yaw);dx,dy=x[k]-px,y[k]-py;a=dx*c_+dy*s_;q=-dx*s_+dy*c_;l=L/.27;f=np.minimum(((a-.055*l)/(.085*l))**2+(q/(.05*l))**2,((a+.085*l)/(.045*l))**2+(q/(.036*l))**2);Z[k]+=(-dep*ST(1.25,.75,f)+dep*.30*np.exp(-((np.sqrt(f)-1.32)/.20)**2))*mul
+    return Z
+def plaza(cx,cy,paths,rng,u0,u1,y0,y1,r=.075):
+    """小広場の踏み跡: 樹を囲む輪と、店・井戸への小道が踏み固められる"""
+    nu=int((u1-u0)/r);ny=int((y1-y0)/r);U,Y=np.meshgrid(np.linspace(u0,u1,nu),np.linspace(y0,y1,ny));X=U+SX(Y);Z=T.height(X,Y)+.05+.03*fb(X,Y,1/1.6,3,91);d=np.hypot(X-cx,Y-cy);n=fb(X,Y,1/.6,3,92);t=np.exp(-((d-2.75)/.75)**4)*.9
+    for p in paths:
+        p=np.asarray(p,float);P=spline(p,60) if len(p)>2 else np.linspace(p[0],p[1],60);q=np.full(X.shape,9.)
+        for a in P: q=np.minimum(q,np.hypot(X-a[0],Y-a[1]))
+        t=np.maximum(t,np.exp(-(q/.55)**4)*.85)
+    t=np.clip(t+.30*n*(t>.05),0,1);Z-=.085*t;pr=[]
+    for i in range(360):
+        a=rng.uniform(0,6.28);R=rng.choice([2.75,rng.uniform(1.8,6.5)])+rng.normal(0,.3);pr.append((cx+R*np.cos(a),cy+R*np.sin(a),a+rng.choice([-1,1])*1.57+rng.normal(0,.5),rng.uniform(.02,.045),rng.choice([.19,.25,.28])))
+    for p in paths: pr+=trail(p,rng,dep=.03)
+    Z=stamp(Z,X,Y,pr);e=np.minimum.reduce([U-u0,u1-U,Y-y0,y1-Y]);Z-=np.clip(1-e/.45,0,1)**1.5*.45;I=np.arange(nu*ny).reshape(ny,nu);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);V=np.stack([X,Y,Z],-1).reshape(-1,3);Fc=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);A=np.concatenate([V,smooth_normals_fast(V,Fc),V[:,:2],t.reshape(-1,1)],1);A,Fc=_cut(A,Fc,.5);m=(A[Fc,-1].mean(1)>.5).astype(np.int32)
+    return dict(V=A[:,:3].astype(np.float32),N=nrm(A[:,3:6]).astype(np.float32),UV=A[:,6:8].astype(np.float32),F=Fc.astype(np.uint32),M=m,R=np.full(len(Fc),.5,np.float32),mats=['snow','snow_packed'])

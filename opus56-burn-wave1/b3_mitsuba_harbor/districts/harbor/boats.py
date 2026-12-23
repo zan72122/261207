@@ -35,7 +35,7 @@ def netpile(m,c0,rx,ry,h,seed,mat='harbor_net',floats=10):
     rng=np.random.default_rng(seed);nu,nv=26,9;a=np.linspace(0,2*np.pi,nu+1);v=np.linspace(0,1,nv+1);A,V=np.meshgrid(a,v,indexing='ij');n=nt.fbm(np.stack([np.cos(A)*2+seed,np.sin(A)*2+V*2],-1),1.3,3,seed=seed);R=np.cos(V*np.pi/2)**.7*(1+.22*n)*(1+.05*np.sin(V*40+A*3));Z=h*np.sin(V*np.pi/2)*(1+.25*n);P=np.stack([c0[0]+rx*R*np.cos(A),c0[1]+ry*R*np.sin(A),c0[2]+Z],-1);P[-1]=P[0];m.grid(P,mat,wrapu=True)
     for k in range(floats): a=rng.uniform(0,6.28);v=rng.uniform(.2,.9);r=np.cos(v*np.pi/2)**.7*1.05;m.sphere((c0[0]+rx*r*np.cos(a),c0[1]+ry*r*np.sin(a),c0[2]+h*np.sin(v*np.pi/2)+.04),.075,pick(rng,['berry','harbor_newwood','harbor_flag_y']),7,5)
 def finish(c,hl=None,depth=.12,res=.06,ice=True,seed=1,excl=('iron','brass','harbor_gilt')):
-    c.m.add(snowcap(c.dk,depth,res,seed,exclude=excl,edge=.09))
+    excl=tuple(excl)+(tuple(hl.skin) if hl is not None else ());c.m.add(snowcap(c.dk,depth,res,seed,exclude=excl,edge=.09))
     if hl is not None and ice:
         for s in(1,-1): S.icicles(c.rng,hl.P(.93,hl.zs(.93)-.06,s)+[0,s*.05,0],hl.P(.62,hl.zs(.62)-.06,s)+[0,s*.05,0],lmax=.32,mb=c.ice,step=.22,rmax=.018)
     c.hl=hl;return c
@@ -158,3 +158,24 @@ def flygull(seed,ph):
     for s in(-1,1):
         for sd in(1,-1): P=np.stack([np.stack([x+w*.45-w*q,s*y,z+sd*.010*np.sin(max(q,.02)*np.pi)**.5],-1) for q in(0,.35,.7,1)],1);emit(c.m,P,'harbor_gullw' if sd>0 else 'harbor_gull',out=(0,0,-20.*sd))
     return c
+def lograft():
+    """筏: 造船所へ曳く丸太の筏と竿を持つ筏師の小屋"""
+    c=ctx(76);r=c.rng;d=c.dk
+    for q in range(4):
+        for j in range(15): d.cyl((q*7.2+r.uniform(-.25,.25),(j-7)*.47,.02+r.normal(0,.03)),(q*7.2+6.7+r.uniform(-.2,.3),(j-7)*.47,.02+r.normal(0,.03)),r.uniform(.19,.24),'bark',n=8)
+        for x in(1.2,5.6): d.cyl((q*7.2+x,-3.5,.28),(q*7.2+x,3.5,.28),.09,'wood_mid',n=6)
+        if q<3: [line(c,(q*7.2+6.5,y,.3),(q*7.2+7.6,y,.3),.03,0,'harbor_line') for y in(-2.4,0,2.4)]
+    for s in(-1,1): d.poly([(22.2,s*1.1-.0,.25),(25.2,s*1.1,.25),(23.7,s*1.1,2.1)],'sailcloth',flip=s<0)
+    d.quad((22.1,-1.25,.2),(23.7,-1.25,2.15),(23.7,1.25,2.15),(22.1,1.25,.2),'sailcloth');d.quad((25.3,1.25,.2),(23.7,1.25,2.15),(23.7,-1.25,2.15),(25.3,-1.25,.2),'sailcloth');d.quad((22.1,1.25,.2),(23.7,1.25,2.13),(23.7,-1.25,2.13),(22.1,-1.25,.2),'sailcloth');d.quad((25.3,-1.25,.2),(23.7,-1.25,2.13),(23.7,1.25,2.13),(25.3,1.25,.2),'sailcloth')
+    c.m.cyl((20.5,.6,.2),(20.5,.6,2.0),.05,'wood_dark',n=5);lantern(c,(20.5,.6,2.2),.12,320.,'oil');c.m.cyl((1.,-.5,.2),(1.,-.5,1.9),.05,'wood_dark',n=5);lantern(c,(1.,-.5,2.1),.12,320.,'lantern_red');finish(c,None,depth=.13,res=.09,seed=4)
+    for V in c.m.V: V[:,0]-=12.6
+    for l in c.L: l['V'][:,0]-=12.6
+    return c
+def weir(seed=77):
+    """定置網: 杭の列と網の垣、浮き"""
+    c=ctx(seed);r=c.rng;m=c.m;P=[(i*2.2,0.) for i in range(13)]+[(26.4+4.2*np.sin(a),4.2-4.2*np.cos(a)) for a in np.linspace(.35,5.9,15)]
+    for x,y in P: h=1.5+r.uniform(-.2,.35);m.cyl((x+r.normal(0,.08),y,-2.5),(x+r.normal(0,.1),y,h),.06,'bark',n=6);m.sphere((x,y,h),(.085,.085,.06),'snow_fine',6,4);m.lathe([(.06,.02),(.16,.07),(.17,.13),(.07,.18)],7,'harbor_rim',M=trans(x,y,0),caps=False)
+    for a,b in zip(P[:-1],P[1:]):
+        for z in(.95,.70,.45,.20): m.tube(catenary((*a,z),(*b,z),.07,5),.012,'harbor_net',n=3,caps=False)
+        for t in np.linspace(.1,.9,6): x,y=a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t;m.cyl((x,y,.1),(x,y,.90),.010,'harbor_net',n=3,caps=False)
+    m.cyl((26.4,4.2,-2),(26.4,4.2,2.2),.08,'wood_wet',n=7);lantern(c,(26.4,4.2,2.42),.11,300.,'lantern_green');return c

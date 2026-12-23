@@ -30,7 +30,7 @@ def main(W=4096,only_clear=False,t0=time.time()):
     H=W//2;p=P;el,az,sp,tr=clear(p);G=rgb(sp)
     hor=G[4,0]@[.2126,.7152,.0722];mxY=(G@[.2126,.7152,.0722]).max();zen=G[-1].mean(0)@[.2126,.7152,.0722]
     print(f'[空] 単位系の比: 残照最大/天頂={mxY/zen:.1f}  {time.time()-t0:.1f}s')
-    SCL=4.0/mxY;G=G*SCL;G=gamut(G)
+    SCL=3.7/mxY;G=G*SCL;G=gamut(G)
     E=np.pi/2-(np.arange(H)+.5)/H*np.pi;A=(np.arange(W)+.5)/W*2*np.pi;saz=np.radians(p['sun_az']);dA=np.angle(np.exp(1j*(A-saz)))
     # 晴天: 方位・仰角の双3次補間
     EE,AA=np.meshgrid(E,dA,indexing='ij');sky=np.zeros((H,W,3),np.float32);up=E>-.02
@@ -55,7 +55,7 @@ def main(W=4096,only_clear=False,t0=time.time()):
                 r0=int((np.pi/2-np.radians(26))/np.pi*H);c=np.arange(-int(46/360*W),int(44/360*W));q=fn(mk(E[r0:nu],A[c%W]),(nu-r0,len(c)),ch);wy=np.clip((np.arange(nu-r0))/(.03*H),0,1)[:,None];wx=np.clip(np.minimum(np.arange(len(c)),np.arange(len(c))[::-1])/(.012*W),0,1)[None];m=(wy*wx)[...,None];o[r0:nu,c%W]=o[r0:nu,c%W]*(1-m)+q*m
             return o
         def fcl(q,sh,ch):
-            n=len(q);cl=np.zeros((n,3),np.float32);ct=np.ones(n,np.float32);L.clouds(f32(q),C.c_int64(n),f32(qd),f32(ql),len(qd),f(saz),f32(sr),nsh,nss,f(ds),f(CLOUD_GAIN),f(grow),f32(cl),f32(ct));return np.concatenate([cl,ct[:,None]],1).reshape(sh+(4,))
+            n=len(q);cl=np.zeros((n,3),np.float32);ct=np.ones(n,np.float32);L.clouds(f32(q),C.c_int64(n),f32(qd),f32(ql),len(qd),f(saz),f32(sr),nsh,nss,f(ds),f(CLOUD_GAIN),f(GLOW_GAIN),f(grow),f32(cl),f32(ct));return np.concatenate([cl,ct[:,None]],1).reshape(sh+(4,))
         o=win(fcl,4);cl=np.maximum(o[...,:3],0);ct=np.clip(o[...,3],0,1);print(f'[空] 雲 {time.time()-t0:.1f}s grow/100km={np.exp(grow*100):.2f} T平均={ct.mean():.3f}')
         # 遠い雲は手前の大気で空の色へ馴染む(消散は550nmの透過で代表)
         dist=np.minimum(6./np.maximum(np.sin(E[:nu]),.012),300);aer=np.exp(-dist/190.)[:,None,None]
@@ -63,11 +63,12 @@ def main(W=4096,only_clear=False,t0=time.time()):
         # 星(等級分布 logN∝0.5m)
         rng=np.random.default_rng(1221);N=5200;st=np.zeros((nu,W,3),np.float32);z=rng.uniform(.03,1,N);a=rng.uniform(0,2*np.pi,N);mw=rng.random(N)<.38;g=rng.normal(0,.13,N);t=rng.uniform(0,2*np.pi,N);pol=np.array([.55,-.25,.80]);pol/=np.linalg.norm(pol);x1=np.cross(pol,[0,0,1.]);x1/=np.linalg.norm(x1);y1=np.cross(pol,x1);v=(np.cos(t)[:,None]*x1+np.sin(t)[:,None]*y1)+g[:,None]*pol;v/=np.linalg.norm(v,axis=1,keepdims=True);z=np.where(mw,np.abs(v[:,2]),z);a=np.where(mw,np.arctan2(v[:,0],v[:,1])%(2*np.pi),a)
         u=rng.random(N);m=np.clip(6.0+np.log10(u)/.5,-.6,6.);Tc=np.clip(rng.lognormal(np.log(6800),.38,N),2900,16000);X=1/(z+.50572*(np.degrees(np.arcsin(z))+6.07995)**-1.6364);fl=10**(-.4*(m-6))*10**(-.4*.28*(X-1))
-        k=0;pe=np.arcsin(z)
+        k=0;pe=np.arcsin(z);z[0]=np.sin(np.radians(10.6));pe[0]=np.radians(10.6);a[0]=np.radians(338.);Tc[0]=5600   # 0番は宵の明星
         for i in range(N):
             r=(np.pi/2-pe[i])/np.pi*H-.5;cc=a[i]/(2*np.pi)*W-.5;bg=float(S[min(nu-1,int(r)),int(cc)%W].mean());amp=.040*fl[i]**.78*np.clip(.30/(bg+.05),0,1.6)*np.clip((np.degrees(pe[i])-3.5)/7,0,1)
+            if i==0: amp=7.
             if amp<.012: continue
-            k+=1;sg=.50*(W/4096)**.5;sx=sg/np.cos(pe[i]);r0,r1=int(np.floor(r-2)),int(np.floor(r+3));w=int(np.ceil(3*sx))+1;c0=int(np.floor(cc))-w;rr=np.arange(max(r0,0),min(r1+1,nu));ccc=np.arange(c0,c0+2*w+2);kn=np.exp(-.5*((rr[:,None]-r)/sg)**2-.5*((ccc[None]-cc)/sx)**2);st[rr[:,None],ccc[None]%W]+=(kn*min(amp,2.6))[...,None]*(planck_rgb(Tc[i])**.8).astype(np.float32)
+            k+=1;sg=.50*(W/4096)**.5;sx=sg/np.cos(pe[i]);r0,r1=int(np.floor(r-2)),int(np.floor(r+3));w=int(np.ceil(3*sx))+1;c0=int(np.floor(cc))-w;rr=np.arange(max(r0,0),min(r1+1,nu));ccc=np.arange(c0,c0+2*w+2);kn=np.exp(-.5*((rr[:,None]-r)/sg)**2-.5*((ccc[None]-cc)/sx)**2);st[rr[:,None],ccc[None]%W]+=(kn*min(amp,2.6 if i else 7.))[...,None]*(planck_rgb(Tc[i])**.8).astype(np.float32)
         print(f'[空] 星 {k} 個 {time.time()-t0:.1f}s')
         # オーロラ(3Dの幕3枚)
         au=np.zeros((nu,W,3),np.float32);res=2.;x0,y0,gx,gy=-1300.,100.,1300,900;from scipy.spatial import cKDTree
@@ -78,6 +79,7 @@ def main(W=4096,only_clear=False,t0=time.time()):
             o=np.maximum(win(fau,3),0);line=lambda nm:np.maximum(gamut((cmf(np.array([float(nm)]))@M.T))[0],0);CG=line(557.7);CG=CG/CG.max();CR=np.array([1.,.16,.20]);CV=np.array([.42,.16,1.])
             au+=amp*(o[...,:1]*CG*.0150+o[...,1:2]*CR*.0070+o[...,2:]*CV*.0120).astype(np.float32)
         au*=AURORA*np.clip((np.degrees(E[:nu])-4)/7,0,1)[:,None,None];print(f'[空] オーロラ最大 {au.max():.3f} {time.time()-t0:.1f}s')
+        au*=np.clip(.75/(S@np.array([.2126,.7152,.0722],np.float32)+.12),0,1)[...,None]   # 明るい残照の前では見えにくい
         sky[:nu]=(S+st+au)*T+cl*aer
     # 地平線の下: 幾何の水平線(水面の端 -0.23°)までは地平の色を延ばし、以下は暗い青へ
     hi=int(np.argmax(E<np.radians(.05)));h0=sky[hi-1].copy();h0=(np.roll(h0,1,0)+h0+np.roll(h0,-1,0))/3;b=np.degrees(-E[hi:]);t=np.clip((b-.25)/3.,0,1);t=t*t*(3-2*t);deep=np.array([.030,.044,.095]);k=np.clip((b-3)/40,0,1)[:,None,None]
@@ -86,7 +88,7 @@ def main(W=4096,only_clear=False,t0=time.time()):
     print(f'[空] 雪面照度 E={Eh.round(3)} Y={Yl(Eh):.3f} 雪輝度≒{Yl(Eh)*.93/np.pi:.3f} 天頂={sky[:8].mean((0,1)).round(3)} Ymax={(sky@[.2126,.7152,.0722]).max():.2f}')
     for a in(-38,-20,-5,12,28): print('az',a,[tuple(sky[int((90-e)/180*H),int((a%360)/360*W)].round(3).tolist()) for e in(.5,3,7,12,20,45)])
     out=R_+'/build/sky.npy';np.save(out+'.tmp.npy',sky.astype(np.float32));os.replace(out+'.tmp.npy',out);print(out,sky.shape,f'{time.time()-t0:.1f}s');return sky
-CLOUD_GAIN=2.8;AURORA=2.4
+CLOUD_GAIN=1.3;GLOW_GAIN=4.6;AURORA=2.4
 def preview(sky):
     import cv2;from render import post;H,W=sky.shape[:2];o=R_+'/wip/mountains/'
     x=cv2.resize(np.roll(sky,W//2,1),(2048,1024),interpolation=cv2.INTER_AREA);cv2.imwrite(o+'sky_all.png',post.grade(x*.7)[...,::-1])

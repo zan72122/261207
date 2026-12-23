@@ -69,8 +69,8 @@ def train(o,C,s,at,cars=6):
         q+=ln+.45
     # 煙: 煙突から後ろへ流れる湯気の塊(雑音で変位した球の連なり = 不透明の雪雲状の立体)
     st=MB(12);k=0
-    for i in range(26):
-        t=i/25.;p=stack-mv*(1.+t*46)+np.array([rng.normal(0,.35+1.2*t),rng.normal(0,.35+1.2*t),.5+7.*t**.6+rng.normal(0,.3+t)]);r=.55+2.7*t**.75*rng.uniform(.75,1.2);n1,n2=18,11;u=np.linspace(0,2*np.pi,n1+1);v=np.linspace(-np.pi/2,np.pi/2,n2);U,Vv=np.meshgrid(u,v,indexing='ij');D=np.stack([np.cos(U)*np.cos(Vv),np.sin(U)*np.cos(Vv),np.sin(Vv)],-1);q1=nt.fbm((D*r+p).astype(np.float32),1/(r*.75),3,seed=5,kind='billow');st.grid(p+D*(r*(1+.28*q1))[...,None],'mountains_steam',smooth=True)
+    for i in range(64):
+        t=i/63.;p=stack-mv*(1.+t*46)+np.array([rng.normal(0,.3+1.6*t),rng.normal(0,.3+1.5*t),.5+7.*t**.6+rng.normal(0,.3+t)]);r=(.5+1.9*t**.75)*rng.uniform(.6,1.25);n1,n2=22,13;u=np.linspace(0,2*np.pi,n1+1);v=np.linspace(-np.pi/2,np.pi/2,n2);U,Vv=np.meshgrid(u,v,indexing='ij');D=np.stack([np.cos(U)*np.cos(Vv),np.sin(U)*np.cos(Vv),np.sin(Vv)],-1);q1=nt.fbm((D*r+p).astype(np.float32),1/(r*.8),4,seed=5,kind='billow');st.grid(p+D*(r*(1+.42*q1))[...,None],'mountains_steam',smooth=True)
     o.mesh('train',m);o.mesh('steam',st);return q
 # ------------------------------------------------ 建物の小道具
 def gable(m,M,w,d,h,rh,wall,roof='slate',snowt=.35,eave=.5):
@@ -93,7 +93,7 @@ def monastery(o,log,keep):
     th=np.linspace(0,2*np.pi,15)[:-1];R=np.array([1.,.95,1.05,.92,1.,1.08,.95,1.,1.04,.93,1.,1.06,.95,1.])*1;b=np.stack([np.cos(th)*30*R,np.sin(th)*17*R],-1)
     m.extrude(b,17,'rubble',M@trans(0,0,-16.4));m.extrude(b*.985,.5,'snow_far',M@trans(0,0,.55))
     for i in range(14):   # 胸壁と控え壁
-        a,c=b[i],b[(i+1)%14];F,l=local(a,c,0.);m.box((l/2,0,1.2),(l,.6,2.2),'stone',M@F);m.box((l/2,0,2.42),(l,.9,.3),'snow_far',M@F);m.box((0,-.5,-5.5),(1.5,1.9,13),'stone',M@F);m.box((0,-.5,1.15),(1.5,1.9,.35),'snow_far',M@F)
+        a,c=b[i],b[(i+1)%14];F,l=local(a,c,0.);m.box((l/2,0,.75),(l,.6,1.5),'stone',M@F);m.box((l/2,0,1.62),(l,.9,.3),'snow_far',M@F);m.box((0,-.5,-5.5),(1.5,1.9,13),'stone',M@F);m.box((0,-.5,1.15),(1.5,1.9,.35),'snow_far',M@F)
     # 聖堂: 身廊+側廊+後陣+鐘楼
     N=M@trans(2,2,0);gable(m,N@rotz(90),9.5,27,10.5,7.2,'ashlar','slate');
     for sy in(-1,1):
@@ -111,12 +111,13 @@ def monastery(o,log,keep):
         for s_ in(-1.35,1.35): c=n3*3.32+u*s_;win(o,m,K,c[0],c[1],19.6,1.35,4.9,n_,38.,'candle')
         c=n3*3.32;win(o,m,K,c[0],c[1],11.0,1.2,3.2,n_,15.)
     # 回廊・宿坊
-    for (cx,cy,rz,w,d,h,rh,nw) in((-3,-11.6,0,8,30,5.2,4.2,8),(-23.5,-3,90,7.4,15,6.4,4.4,4),(22,-6.5,90,7,13,4.6,3.8,3)):
+    for (cx,cy,rz,w,d,h,rh,nw) in((-3,-11.6,0,8,30,7.6,4.2,8),(-23.5,-3,90,7.4,15,6.4,4.4,4),(22,-6.5,90,7,13,6.4,3.8,3)):
         B=M@trans(cx,cy,0)@rotz(90-rz);gable(m,B,w,d,h,rh,'stucco_cream' if w<8 else 'stone','rooftile')
         for k in range(nw):
             Y=-d/2+(k+.5)*d/nw
             for sx in(-1,1):
-                if rng.random()<.72: win(o,m,B,sx*(w/2+.02),Y,1.7,1.0,1.35,(sx,0,0),rng.uniform(12,24),rng.choice(['window','window_dim','oil']),frame_mat='trim_dark')
+                for z0 in(1.75,4.5):
+                    if rng.random()<.74 and z0+1.5<h: win(o,m,B,sx*(w/2+.02),Y,z0,1.15,1.6,(sx,0,0),rng.uniform(14,28),rng.choice(['window','window_dim','oil']),frame_mat='trim_dark')
         for sy in(-1,1): win(o,m,B,0,sy*(d/2+.02),h+.6,.9,1.2,(0,sy,0),16.)
         p=xf(np.array([[w*.22,d*.2,h+rh*.55]]),B)[0];m.box(tuple(p+[0,0,1.2]),(1.,1.,3.4),'brick',None);m.box(tuple(p+[0,0,3.05]),(1.3,1.3,.3),'snow_far')
     # 糸杉ならぬ唐檜の植え込み、中庭の灯
@@ -124,8 +125,8 @@ def monastery(o,log,keep):
     o.mesh('monastery',m);[keep.append((x+a,y+b_)) for a in range(-32,33,12) for b_ in range(-20,21,12)];log('修道院 z',round(z,1));return M
 def zigzag(o,log,keep):
     """港町の裏から修道院へのつづら折り: 圧雪の道(両側に雪の土手)と灯りの列"""
-    P=[(60,1075),(150,1100),(215,1130),(120,1158),(45,1180),(120,1207),(205,1228),(120,1250),(60,1272),(115,1296),(185,1312),(150,1334)];P=spline(np.array(P,float),150);x,y=P[:,0],P[:,1];z=RL.height(x,y);m=MB(31);t=nrm(np.gradient(P,axis=0));nn=np.stack([-t[:,1],t[:,0]],-1);prof=[(-3.4,-.9,0),(-2.4,.45,0),(-1.75,.5,0),(-1.3,-.02,1),(1.3,-.02,1),(1.75,.5,0),(2.4,.45,0),(3.4,-.9,0)];zz=np.maximum(np.maximum(RL.height(x+nn[:,0]*1.6,y+nn[:,1]*1.6),RL.height(x-nn[:,0]*1.6,y-nn[:,1]*1.6)),z)+.05
-    G_=np.stack([np.stack([x+nn[:,0]*a,y+nn[:,1]*a,zz+b],-1) for a,b,_ in prof],1);m.grid(G_[:,:4][:, ::-1],'snow_far');m.grid(G_[:,3:5][:,::-1],'mountains_track');m.grid(G_[:,4:][:,::-1],'snow_far');n=0
+    P=[(118,1118),(170,1122),(205,1136),(120,1158),(45,1180),(120,1207),(205,1228),(120,1250),(60,1272),(115,1296),(185,1312),(150,1334)];P=spline(np.array(P,float),150);x,y=P[:,0],P[:,1];z=RL.height(x,y);m=MB(31);t=nrm(np.gradient(P,axis=0));nn=np.stack([-t[:,1],t[:,0]],-1);prof=[(-6.4,-.9,0),(-2.5,.28,0),(-1.75,.34,0),(-1.3,-.02,1),(1.3,-.02,1),(1.75,.34,0),(2.5,.28,0),(6.4,-.9,0)];zz=np.maximum(np.maximum(RL.height(x+nn[:,0]*1.6,y+nn[:,1]*1.6),RL.height(x-nn[:,0]*1.6,y-nn[:,1]*1.6)),z)+.05
+    ed=lambda a:np.minimum(RL.height(x+nn[:,0]*a,y+nn[:,1]*a)-.35,zz);G_=np.stack([np.stack([x+nn[:,0]*a,y+nn[:,1]*a,ed(a) if abs(a)>3 else zz+b],-1) for a,b,_ in prof],1);m.grid(G_[:,:4],'snow_far');m.grid(G_[:,3:5],'mountains_track');m.grid(G_[:,4:],'snow_far');n=0
     for i in range(0,len(P),4):
         s=1 if (i//4)%2 else -1;p=np.array([x[i]+nn[i,0]*2.6*s,y[i]+nn[i,1]*2.6*s,zz[i]]);m.cyl(p-[0,0,.8],p+[0,0,2.6],.07,'timber_tar',n=5);m.box(tuple(p+[0,0,3.25]),(.55,.55,.10),'iron');m.box(tuple(p+[0,0,3.36]),(.5,.5,.14),'snow_far');o.light(lamp_box(p+[0,0,2.92],.23,'oil',260));n+=1
     for i in range(0,len(P),3): keep.append((x[i],y[i]))
@@ -156,28 +157,53 @@ def ropeway(o,log,keep):
 # ------------------------------------------------ 山小屋・松明・塔・氷瀑・スキー跡
 def hut(o,m,x,y,yaw,w=8,d=11,sc=1.,L=26.):
     z=H(x,y);M=trans(x,y,z-.3)@rotz(yaw)@scale(sc);gable(m,M,w,d,3.6,3.2,'rubble','shingle',.55);[win(o,m,M,sx*(w/2+.02),Y,1.4,1.2,1.3,(sx,0,0),L,frame_mat='trim_red') for sx in(-1,1) for Y in(-2.8,2.8)];win(o,m,M,-2,-d/2-.02,1.4,1.3,1.4,(0,-1,0),L,frame_mat='trim_red');win(o,m,M,2,-d/2-.02,1.4,1.3,1.4,(0,-1,0),L,frame_mat='trim_red');win(o,m,M,0,-d/2-.02,4.2,.9,1.1,(0,-1,0),L*.8,frame_mat='trim_red');m.box((w*.2,d*.15,6.6),(1,1,3.),'rubble',M);m.box((w*.2,d*.15,8.2),(1.3,1.3,.35),'snow_far',M);p=xf(np.array([[0,-d/2-1.6,2.9]]),M)[0];m.cyl(p-[0,0,3.6],p,.07,'timber_tar',n=5);o.light(lamp_box(p+[0,0,.3],.3,'oil',380));return M
+def trail(m,P,w=1.1,mat='mountains_track'):
+    P=spline(np.array(P,float),max(40,len(P)*8));t=nrm(np.gradient(P,axis=0));u=np.stack([-t[:,1],t[:,0]],-1);z=RL.height(P[:,0],P[:,1])
+    R=[(-1.9,-.5),(-1.2,.32),(-.8,.10),(.8,.10),(1.2,.32),(1.9,-.5)];V=np.stack([np.stack([P[:,0]+u[:,0]*a*w,P[:,1]+u[:,1]*a*w,.6*RL.height(P[:,0]+u[:,0]*a*w,P[:,1]+u[:,1]*a*w)+.4*z+b if abs(a)<1.9 else RL.height(P[:,0]+u[:,0]*3.4*np.sign(a)*w,P[:,1]+u[:,1]*3.4*np.sign(a)*w)-.4],-1) for a,b in R],1);V[:,0,:2]-=u*1.5*w;V[:,-1,:2]+=u*1.5*w;m.grid(V[:,:3],'snow_far');m.grid(V[:,2:4],mat);m.grid(V[:,3:],'snow_far')
 def stories(o,log,keep):
     m=MB(51);rng=np.random.default_rng(12)
     hut(o,m,1330,4700,10,sc=1.3,L=34.);hut(o,m,-395,3985,-20,sc=1.15,L=30.);hut(o,m,905,1935,14);hut(o,m,-4470,6860,0,sc=1.1,L=40.)
     keep+= [(905,1935),(-395,3985)]
     # 松明滑降: 主峰の南東の谷を蛇行して下る列。各灯は人(滑り手)が持つ
     P=[];x,y=1150.,4330.;x0=x
-    for i in range(46): t=i/45.;xx=870+150*t+62*np.sin(t*15)*(1-.35*t);yy=4120-330*t;P.append((xx,yy))
-    sk=MB(5);sk.lathe([(.05,0),(.22,.3),(.27,.9),(.24,1.35),(.10,1.5)],7,'cloth_blue');sk.sphere((0,0,1.66),.15,'skin_tone' if False else 'cloth_red',nu=8,nv=6);[sk.box((sx*.12,0,.03),(.10,1.8,.04),'wood_light') for sx in(-1,1)];sk.cyl((.3,-.1,1.1),(.5,-.2,1.95),.03,'wood_dark',n=5);o.proto('skier',sk,[lamp_box((.5,-.2,2.12),.24,'candle',900)])
+    for i in range(30): t=i/29.;xx=870+150*t+62*np.sin(t*15)*(1-.35*t);yy=4120-330*t;P.append((xx,yy))
+    sk=MB(5);sk.lathe([(.05,0),(.22,.3),(.27,.9),(.24,1.35),(.10,1.5)],7,'cloth_blue');sk.sphere((0,0,1.66),.15,'skin_tone' if False else 'cloth_red',nu=8,nv=6);[sk.box((sx*.12,0,.03),(.10,1.8,.04),'wood_light') for sx in(-1,1)];sk.cyl((.3,-.1,1.1),(.5,-.2,1.95),.03,'wood_dark',n=5);vb=MB(6);vb.lathe([(.30,0),(.33,.5),(.27,1.0),(.23,1.35),(.10,1.5)],8,'cloth_red');vb.sphere((0,0,1.62),.15,'cloth_cream',nu=8,nv=6);vb.lathe([(.17,1.62),(.15,1.75),(.03,1.92)],8,'cloth_blue');o.proto('villager',vb);sg=__import__('core.trees',fromlist=['x']).conifer(np.random.default_rng(70),16,2,snow=.09,slim=.25);o.proto('grove_single',sg);o.proto('skier',sk,[lamp_box((.5,-.2,2.12),.22,'candle',560)])
     for i,(a,b) in enumerate(P): o.place('skier',trans(a,b,H(a,b)-.02)@rotz(rng.uniform(0,360)),seed=i)
     # スキー跡(溝の両側が盛り上がった帯)
-    def trail(P,w=1.1,mat='mountains_track'):
-        P=spline(np.array(P,float),max(40,len(P)*8));t=nrm(np.gradient(P,axis=0));u=np.stack([-t[:,1],t[:,0]],-1);z=np.maximum(np.maximum(RL.height(P[:,0]+u[:,0]*w,P[:,1]+u[:,1]*w),RL.height(P[:,0]-u[:,0]*w,P[:,1]-u[:,1]*w)),RL.height(P[:,0],P[:,1]))
-        R=[(-1.9,-.5),(-1.2,.32),(-.8,.10),(.8,.10),(1.2,.32),(1.9,-.5)];V=np.stack([np.stack([P[:,0]+u[:,0]*a*w,P[:,1]+u[:,1]*a*w,z+b],-1) for a,b in R],1)[:,::-1];m.grid(V[:,:3],'snow_far');m.grid(V[:,2:4],mat);m.grid(V[:,3:],'snow_far')
-    trail([(870+150*t+62*np.sin(t*15)*(1-.35*t),4120-330*t) for t in np.linspace(0,1,40)],1.5)
-    for k,(cx,cy,ln,amp,fr) in enumerate(((-150,4990,380,34,17),(-95,4960,330,26,21),(40,5030,250,30,13),(2130,4480,330,36,15),(1480,2085,95,14,9),(1000,2075,100,13,10))): trail([(cx+amp*np.sin(t*fr+k)*(.5+.5*t)+30*t,cy-ln*t) for t in np.linspace(0,1,46)],1.3 if cy>4000 else .6)
+    trail(m,[(870+150*t+62*np.sin(t*15)*(1-.35*t),4120-330*t) for t in np.linspace(0,1,40)],1.5)
+    for k,(cx,cy,ln,amp,fr) in enumerate(((-150,4990,380,34,17),(-95,4960,330,26,21),(40,5030,250,30,13),(2130,4480,330,36,15),(1480,2085,95,14,9),(1000,2075,100,13,10))): trail(m,[(cx+amp*np.sin(t*fr+k)*(.5+.5*t)+30*t,cy-ln*t) for t in np.linspace(0,1,46)],1.3 if cy>4000 else .6)
     # 岬の見張り塔(篝火)
     x,y=-600.,2950.;z=H(x,y);M=trans(x,y,z-1);m.lathe([(5.6,-4),(4.9,3),(4.4,17),(5.3,18.2),(5.3,20.2),(4.5,20.2),(4.5,18.6),(0.01,18.6)],16,'rubble',M,smooth=False,caps=False)
     for k in range(8): a=k*np.pi/4;m.box((4.95*np.cos(a),4.95*np.sin(a),20.8),(1.3,1.3,1.4),'rubble',M@trans(0,0,0));m.box((4.95*np.cos(a),4.95*np.sin(a),21.6),(1.35,1.35,.3),'snow_far',M)
-    m.lathe([(.4,18.6),(.5,20.6),(1.5,21.6),(1.6,22.0),(1.3,21.8),(.1,21.4)],10,'iron',M);o.light(dict(lamp_box((x,y,z+22.),1.25,'hearth',420)));win(o,m,M,0,-4.72,7,.9,1.8,(0,-1,0),30.);win(o,m,M,1.2,-4.6,12.5,.8,1.4,(0,-1,0),24.);hut(o,m,x+13,y-6,20,6.5,8);keep.append((x,y))
+    m.lathe([(.4,18.6),(.5,20.6),(1.5,21.6),(1.6,22.0),(1.3,21.8),(.1,21.4)],10,'iron',M);o.light(dict(lamp_box((x,y,z+22.),1.25,'hearth',260)));win(o,m,M,0,-4.72,7,.9,1.8,(0,-1,0),30.);win(o,m,M,1.2,-4.6,12.5,.8,1.4,(0,-1,0),24.);hut(o,m,x+13,y-6,20,6.5,8);keep.append((x,y))
     # 沖の島の灯標
     x,y=-4430.,6880.;z=o_island(o);m.lathe([(2.2,-3),(1.7,9),(2.2,9.3),(2.2,9.9),(1.2,10)],10,'plank_white',trans(x,y,z));m.lathe([(1.4,12.2),(.1,13.6)],10,'hull_red',trans(x,y,z));o.light(lamp_box((x,y,z+11.2),.9,'lighthouse',700))
     o.mesh('stories',m);log('小物語 滑り手',len(P))
+def hamlet(o,log,keep):
+    """高原の冬村(方位20〜31°, 距離2.0km の棚地): 小屋・風車・焚き火を囲む人・橇道・干し草小屋"""
+    m=MB(81);rng=np.random.default_rng(31);pol=lambda a,r:(.35+r*np.sin(np.radians(a)),-5.3+r*np.cos(np.radians(a)));pts=[(21.2,2035),(21.9,2062),(22.5,2030),(23.3,2055),(24.0,2024),(24.7,2052),(25.5,2030),(26.4,2056),(20.6,2066),(27.6,2040)]
+    for i,(a,r) in enumerate(pts): x,y=pol(a,r);hut(o,m,x,y,-a+rng.uniform(-28,28),rng.uniform(6.5,9),rng.uniform(8,12),rng.uniform(.9,1.15),rng.uniform(20,32));keep.append((x,y))
+    # 焚き火と輪になる人
+    x,y=pol(23.75,2012);z=H(x,y);keep.append((x,y));o.light(dict(lamp_box((x,y,z+1.5),1.1,'candle',240)));[m.cyl((x+1.7*np.cos(t),y+1.7*np.sin(t),z-.2),(x-.2*np.cos(t),y-.2*np.sin(t),z+1.9),.13,'wood_dark',n=5) for t in np.arange(0,6.28,.785)]
+    for k in range(16): t=k*2*np.pi/16+rng.normal(0,.08);R=rng.uniform(4.6,6.2);px,py=x+R*np.cos(t),y+R*np.sin(t);o.place('villager',trans(px,py,H(px,py))@rotz(np.degrees(t)+90)@scale(rng.uniform(.85,1.08)),seed=k)
+    # 風車
+    x,y=pol(28.9,2052);z=H(x,y);keep.append((x,y));M=trans(x,y,z-.5)@rotz(-28);m.lathe([(4.3,-3),(3.9,2),(2.9,12.5)],12,'stucco_cream',M,smooth=False,caps=False);m.lathe([(3.3,12.5),(2.9,14.2),(1.4,16.2),(.05,16.8)],12,'shingle',M,caps=False);m.lathe([(2.95,14.3),(1.45,16.35),(.05,17.05)],12,'snow_far',M,caps=False);m.cyl(xf(np.array([[0,-2,14.]]),M)[0],xf(np.array([[0,-4.6,14.3]]),M)[0],.28,'wood_dark',n=8)
+    for k in range(4):
+        F=M@trans(0,-4.4,14.3)@roty(k*90+21);m.box((0,0,5.),(.24,.24,10.4),'wood_dark',F)
+        for j in range(9): m.box((.85,0,1.6+j*.98),(1.7,.08,.09),'wood_mid',F)
+        for xx in(.05,.85,1.68): m.box((xx,.02,5.4),(.08,.08,8.2),'wood_mid',F)
+        m.box((.85,.05,4.4),(1.6,.05,5.6),'sailcloth',F)
+    for zz,a in((3.,0),(7.,0),(5,90)): win(o,m,M@rotz(a),0,-(4.0-.1*zz),zz,.9,1.3,(0,-1,0),26.,frame_mat='trim_red')
+    trail(m,[pol(a,r) for a,r in((20.3,2012),(21.4,2010),(22.6,2006),(23.75,2003),(25,2008),(26.3,2016),(27.8,2024),(28.7,2036))],1.0);trail(m,[pol(a,r) for a,r in((23.75,2003),(24.2,1992),(23.2,1982),(24.4,1972),(23.4,1962))],.9)
+    for a,r in((20.9,2014),(22,2011),(23,2007),(24.4,2009),(25.6,2014),(27,2022),(28.2,2034)): x,y=pol(a,r);z=H(x,y);m.cyl((x,y,z-1),(x,y,z+3.),.08,'timber_tar',n=5);m.box((x,y,z+3.75),(.6,.6,.1),'iron');m.box((x,y,z+3.87),(.55,.55,.14),'snow_far');o.light(lamp_box((x,y,z+3.38),.25,'oil',280))
+    # 村の飾り木(大きな唐檜に灯り)
+    x,y=pol(24.9,2016);z=H(x,y);keep.append((x,y))
+    for k in range(34): t=k/34.;an=k*2.4;rr=3.4*(1-t)**.85;o.light(lamp_box((x+rr*np.cos(an),y+rr*np.sin(an),z+1.8+13.*t),.13,('gas','lantern_red','oil','stained_gold')[k%4],300))
+    o.place('grove_single',trans(x,y,z-.3)@scale(.92,.92,.92));o.mesh('hamlet',m);log('高原の村 小屋',len(pts))
+def summit(o,log):
+    """主峰の頂の十字架と塔守の小径"""
+    az=np.radians(np.arange(8,16,.05));r=np.arange(4500,5400,5.);R,A=np.meshgrid(r,az);X=.35+R*np.sin(A);Y=-5.3+R*np.cos(A);Z=RL.height(X,Y);k=np.unravel_index(Z.argmax(),Z.shape);x,y,z=X[k],Y[k],Z[k];m=MB(91);m.cyl((x,y,z-2),(x,y,z+9),.28,'timber_tar',n=6);m.box((x,y,z+6.6),(5.2,.5,.5),'timber_tar');m.box((x,y,z+6.95),(5.1,.55,.22),'snow_far');[m.cyl((x,y,z+7.5),(x+6*np.cos(t),y+6*np.sin(t),H(x+6*np.cos(t),y+6*np.sin(t))-.5),.05,'iron',n=4) for t in(0.6,2.7,4.7)]
+    trail(m,[(-588,2944),(-570,2925),(-545,2915),(-520,2885),(-500,2850),(-515,2815),(-490,2780)],.8);o.mesh('summit',m);log('頂',round(x),round(y),round(z))
 def o_island(o):
     V=o.d['meshes']['isle0']['V'];d=np.hypot(V[:,0]+4430,V[:,1]-6880);return float(V[d.argmin(),2])
 def icefall(o,log):
@@ -185,10 +211,21 @@ def icefall(o,log):
     m=MB(61);rng=np.random.default_rng(5);best=[]
     r=np.arange(1960,2120,4.)
     for a in np.arange(26,34,.25):
-        t=np.radians(a);h=RL.height(r*np.sin(t),r*np.cos(t)-5);i=int((h[8:]-h[:-8]).argmax());best.append((h[i+8]-h[i],a,r[i],h[i],h[i+8]))
+        t=np.radians(a);h=RL.height(r*np.sin(t),r*np.cos(t)-5,False);i=int((h[8:]-h[:-8]).argmax());best.append((h[i+8]-h[i],a,r[i],h[i],h[i+8]))
     best.sort(reverse=True);a0=best[0][1];n=0
     for k in range(70):
-        a=np.radians(a0+rng.normal(0,.28));h=RL.height(r*np.sin(a),r*np.cos(a)-5);i=int((h[8:]-h[:-8]).argmax());zt,zb=h[i+8]-rng.uniform(0,6),h[i]-1;R0=r[i]+18*rng.uniform(.2,.7);L=zt-zb;q=np.linspace(0,1,9);p=np.stack([np.sin(a)*(R0-q*rng.uniform(5,14)),np.cos(a)*(R0-q*rng.uniform(5,14))-5,zt-L*q*rng.uniform(.6,1.)],-1);p[:,2]=np.maximum(p[:,2],RL.height(p[:,0],p[:,1])-.5);m.sweep(p,[(np.cos(t),np.sin(t)) for t in np.linspace(0,2*np.pi,8)[:-1]],'mountains_ice',scl=np.interp(q,[0,.15,.7,1],[.5,1.,1.1,1.8])*rng.uniform(.5,1.5)*(1+.25*rng.random(9)));n+=1
+        a=np.radians(a0+rng.normal(0,.28));h=RL.height(r*np.sin(a),r*np.cos(a)-5,False);i=int((h[8:]-h[:-8]).argmax());zt,zb=h[i+8]-rng.uniform(0,6),h[i]-1;R0=r[i]+18*rng.uniform(.2,.7);L=zt-zb;q=np.linspace(0,1,9);p=np.stack([np.sin(a)*(R0-q*rng.uniform(5,14)),np.cos(a)*(R0-q*rng.uniform(5,14))-5,zt-L*q*rng.uniform(.6,1.)],-1);p[:,2]=np.maximum(p[:,2],RL.height(p[:,0],p[:,1],False)-.5);m.sweep(p,[(np.cos(t),np.sin(t)) for t in np.linspace(0,2*np.pi,8)[:-1]],'mountains_ice',scl=np.interp(q,[0,.15,.7,1],[.5,1.,1.1,1.8])*rng.uniform(.5,1.5)*(1+.25*rng.random(9)));n+=1
     o.mesh('icefall',m);log('氷瀑',n,'方位',a0,'落差',round(best[0][0],1))
+def cornices(o,log):
+    """雪庇: 主カメラから見た稜線を抽出し、西風の風下(手前=南東)へ張り出す雪の庇を掃引する"""
+    az=np.radians(np.arange(-15,37,.11));r=np.arange(2700,8000,11.);R,A=np.meshgrid(r,az);X=.35+R*np.sin(A);Y=-5.3+R*np.cos(A);Z=RL.height(X,Y,False);E=(Z-36)/R;i=E.argmax(1);j=np.arange(len(az));P=np.stack([X[j,i],Y[j,i],Z[j,i]],-1);rr=r[i];cut=np.flatnonzero(np.abs(np.diff(rr))>70)+1;m=MB(71);n=0;pr=np.array([(-7,-1.2),(-4,.5),(0,1.7),(3.4,1.6),(5.6,.5),(5.9,-.7),(4.2,-1.3),(2.,-2.2),(-1,-3.5)])
+    from scipy.ndimage import gaussian_filter1d
+    for q in np.split(P,cut):
+        if len(q)<12 or q[:,2].max()<330: continue
+        q=np.stack([gaussian_filter1d(q[:,k],1.2) for k in range(3)],-1);q,_=resample(q,7.);w=np.clip(nt.fbm(q[:,:2],1/210.,3,seed=72)*2.2+.35,0,1)*np.clip((q[:,2]-300)/120,0,1);q[:,2]=np.maximum(q[:,2],RL.height(q[:,0],q[:,1]));k=w>.12;d=np.flatnonzero(np.diff(np.concatenate([[0],k.astype(int),[0]])))
+        for a,b in zip(d[::2],d[1::2]):
+            if b-a<5: continue
+            e=np.minimum(np.arange(b-a),np.arange(b-a)[::-1])/4.;m.sweep(q[a:b],pr,'mountains_snow',scl=(w[a:b]*np.clip(e,0.05,1)*1.15+.02),smooth=True,caps=False);n+=1
+    o.mesh('cornice',m);log('雪庇',n)
 def build(o,log):
-    keep=[];C,s=viaduct(o,log,keep);train(o,C,s,205.);monastery(o,log,keep);zigzag(o,log,keep);ropeway(o,log,keep);stories(o,log,keep);icefall(o,log);return keep
+    keep=[];C,s=viaduct(o,log,keep);train(o,C,s,400.);monastery(o,log,keep);zigzag(o,log,keep);ropeway(o,log,keep);stories(o,log,keep);icefall(o,log);cornices(o,log);hamlet(o,log,keep);summit(o,log);return keep

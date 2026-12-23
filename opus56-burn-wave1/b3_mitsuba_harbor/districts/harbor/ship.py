@@ -196,7 +196,7 @@ def tallship(seed,sp):
     for s,spn in((1,'lantern_red'),(-1,'lantern_green')): u_=MS[0]['x0']/L+.5-.05;p=hl.P(u_,hl.zs(u_),s)+[0,s*.38,1.5];lantern(c,p,.13,300.,spn);dk.box(p-[0,s*.24,0],(.8,.04,.5),'harbor_hull_red' if s>0 else 'harbor_hull_green');dk.cyl(p-[0,s*.24,.2],hl.P(u_,hl.zs(u_),s),.04,'wood_dark',n=5)
     lantern(c,f['P'](f['zt']-2.6*f['sc'],1.0),.14,380.,'gas',hang=.5)
     for u_,y in sp.get('deck_lamps',()): z=zdk(u_)+2.3;lantern(c,(X(u_),y,z),.12,260.,'oil',hang=.0);m.cyl((X(u_)-.22,y,zdk(u_)),(X(u_)-.22,y,z+.45),.04,'wood_dark',n=5);m.cyl((X(u_)-.22,y,z+.42),(X(u_)+.05,y,z+.42),.03,'wood_dark',n=4)
-    c.m.add(snowcap(dk,.13,.085,seed,exclude=('harbor_gilt','iron')));S.icicles(rng,hl.P(.86,hl.zs(.86)-.1,1),hl.P(.70,hl.zs(.70)-.1,1),lmax=.5,mb=c.ice,step=.2);S.icicles(rng,p1+[0,0,-.2],p0+d*2.6+[0,0,-.25],lmax=.55,mb=c.ice,step=.16)
+    c.m.add(snowcap(dk,.13,.085,seed,exclude=('harbor_gilt','iron',*hl.skin)));S.icicles(rng,hl.P(.86,hl.zs(.86)-.1,1),hl.P(.70,hl.zs(.70)-.1,1),lmax=.5,mb=c.ice,step=.2);S.icicles(rng,p1+[0,0,-.2],p0+d*2.6+[0,0,-.25],lmax=.55,mb=c.ice,step=.16)
     c.hl=hl;c.MS=MS;c.zm=zm;return c
 from core.grammar import pick
 SHIP1=dict(hull=dict(L=40.,B=9.8,T=2.6,D=4.3,sf=1.5,sa=2.5,um=.52,pb=2.9,ps=2.4,tw=.66,Rb=3.2,Rs=2.4,eb=1.35,es=2.3,tumble=.13,mb=1.9),cols=[(.55,'harbor_hull_tar'),(.78,'harbor_hull_cream'),(1.,'harbor_hull_tar')],bul=1.25,poop=.24,fcsl=.83,masts=[dict(u=.80,H=32.,sc=.95,brace=9),dict(u=.525,H=35.5,sc=1.04,brace=9,nsh=7),dict(u=.225,H=27.5,sc=.76,brace=9,nsh=5,rake=.05)],gaff={2:(6.5,8.5)},houses=((.665,3.6,4.6,2.0),),hatches=((.42,2.6,2.4),(.33,1.8,1.8)),capstans=(.88,.36),deck_lamps=((.30,2.2),(.30,-2.2),(.48,-2.8),(.59,2.8),(.86,1.2),(.10,-1.4)),bowsprit=11.5)

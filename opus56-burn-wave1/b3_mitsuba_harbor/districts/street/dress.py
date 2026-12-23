@@ -2,6 +2,10 @@
 LQ,LM,LS=P.LQ,P.LM,P.LS
 ux=lambda u,y:SX(y)+u
 def put(name,u,y,yaw=0.,dz=0.,s=1.,seed=0,z=None,M2=None,lit=1.):
+    if 4.6<abs(u)<6.4 and name[:4] not in('folk','lamp','fenc','shov','broo'):   # 戸口の踏み段を避けて横へずらす
+        g=1.65 if name=='bench' else 1.12
+        for sd_,dy in doors:
+            if u*sd_>0 and abs(y-dy)<g: y=dy+g*(1 if y>=dy else -1)
     x=ux(u,y);zz=(zf(x,y) if z is None else z)+dz;M=trans(x,y,zz)@rotz(yaw)@scale(s);o.place(name,M if M2 is None else M@M2,seed=seed or int(abs(x*97+y*31)*10)%9973,lit=lit);return zz
 def shear(sl): m=np.eye(4);m[2,1]=sl;return m
 # ---------------------------------------------------------------- 欄干 y -8.6..43.65
@@ -107,7 +111,8 @@ def ftree():
     for i in range(60): a=r.random()**1.4;R=h*.27*(1-a)**.8*.88;A=r.uniform(0,6.28);m.sphere((R*np.cos(A),R*np.sin(A),.06*h+.92*h*a-.36*R),.07,['berry','gold','silver','street_foil'][i%4],9,6)
     s=MB(2);A=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;q=np.where(np.arange(10)%2==0,.38,.16);s.extrude(np.stack([q*np.cos(A),q*np.sin(A)],-1),.10,'x',M=trans(0,.05,h+.30)@rotx(90));L.append(LM(s,spd='gas',L=130));m.box((0,0,.10),(1.3,1.3,.5),'wood_mid',bevel=.03);return m.build(),L
 part('ftree',ftree);PZ=98.5;px_=SX(PZ)-9.6;pz=float(T.height(px_,PZ));o.place('ftree',trans(px_,PZ,pz+.05),seed=1);wx,wy=SX(94.)-9.8,94.2;o.place('well',trans(wx,wy,float(T.height(wx,wy))+.02)@rotz(25),seed=1)
-part('foot0',lambda:P.barrel())
+w2=lambda u,y:(SX(y)+u,y)
+o.mesh('plaza',cached('plaza2',lambda:RD.plaza(px_,PZ,[[w2(-5.6,96.),w2(-7.2,97.),(px_+2.6,PZ-.6)],[w2(-5.6,95.),w2(-7.5,94.6),(wx+1.1,wy)],[w2(-5.6,101.5),w2(-7.,101.8),w2(-7.8,102.2)],[(wx,wy+1.1),(px_-1.5,PZ-2.6)],[w2(-7.4,93.9),w2(-6.4,95.2)]],np.random.default_rng(6),-15.2,-5.75,90.8,105.0),('road.py',)))
 # ---------------------------------------------------------------- 町の人
 from core import folk as FK
 FP=[('walk',1.66),('stand',1.70),('carry',1.6),('walk',1.58),('stand',1.6),('child',1.1),('child',1.0),('walk',1.72),('carry',1.68),('stand',1.55)]
@@ -160,6 +165,16 @@ def fence():
     for s in(-1,1): m.box((s*1.2,.03,.4),(.09,.09,1.7),'wood_dark')
     return P.snowed(m,.08,.03,1,edge=.05)
 part('fence',fence)
+def laundry():
+    m=MB(1);r=np.random.default_rng(1)
+    for x in(-2.2,2.2): m.cyl((x,0,-.4),(x,0,2.2),.05,'wood_dark',n=7);m.box((x,0,2.1),(.06,.7,.06),'wood_dark')
+    for y in(-.28,.28):
+        W=catenary((-2.2,y,2.1),(2.2,y,2.1),.12,20);m.tube(W,.006,'rope',n=4);x=-1.95
+        while x<1.7:
+            w=r.uniform(.35,.75);h=r.uniform(.5,1.05);k=9;t=np.linspace(0,1,k);z0=np.interp(x+t*w,W[:,0],W[:,2]);v=np.linspace(0,1,6);V=np.stack([np.stack([x+t*w,y+.05*np.sin(t*9+q*2+x)*q,z0-h*q],-1) for q in v],1);c=['cloth_cream','sailcloth','cloth_blue','cloth_red','street_teal','stucco_pink'][r.integers(6)];m.grid(V,c);m.grid(V[::-1]+[0,.004,0],c);x+=w+.09
+    return m.build()
+part('laundry',laundry)
+for y in(8.,33.,71.,96.,131.): put('laundry',15.9,y,yaw=yawof(y,1),z=float(T.height(ux(15.9,y),y))-.05)
 for y in np.arange(-25,177,2.52):
     yaw=yawof(y,1)
     for e in(1,): put('fence',17.4+r.normal(0,.05),y,yaw=yaw,z=gh(ux(17.4,y),y)-.03,M2=None)
@@ -194,3 +209,47 @@ for y in np.arange(178,202,1.7):
         for _ in range(2): put(['barrel','crate','barrel2','sack','crate','milk'][r.integers(6)],sd*(4.9+r.uniform(-.3,.4)),y+r.uniform(-.5,.5),yaw=r.uniform(0,360))
 for sd in(-1,1):
     m=MB(5);m.box((0,0,.8),(.7,.7,2.6),'ashlar',bevel=.03);m.box((0,0,2.12),(.92,.92,.16),'granite',bevel=.03);o.proto(f'gatepost{sd}',P.snowed(m,.18,.05,1));o.place(f'gatepost{sd}',trans(ux(sd*4.9,202.),202.,2.2));o.place('icef',trans(ux(sd*4.9,202.),202.,2.2+2.34)@scale(1.6))
+# ---------------------------------------------------------------- S5 目玉: 倉庫の荷揚げ(破風の張り出し梁・滑車・吊り荷・綱を引く人)
+def hoist():
+    """倉庫の正面を y=0(外は -y)とする局所座標。梁の高さ 8.75"""
+    m=MB(1);z=8.75;m.box((0,-.55,z),(.22,2.7,.26),'street_timber',bevel=.02);m.cyl((0,-1.55,z-.12),(0,.02,z-1.05),.06,'street_timber',n=8);m.box((0,-.02,z-1.05),(.30,.06,.5),'iron')
+    for s in(-1,1): m.box((s*.13,-1.72,z-.32),(.03,.16,.42),'iron')
+    m.cyl((-.11,-1.72,z-.40),(.11,-1.72,z-.40),.17,'wood_dark',n=16);h=4.6;m.cyl((0,-1.72-.17,z-.40),(0,-1.80,h+1.15),.018,'rope',n=6);m.tube(np.array([(0,-1.55,z-.40),(.05,-1.7,5.),(.25,-2.35,1.30),(.30,-2.45,.75),(.1,-2.6,.10),(-.35,-2.5,.06),(-.1,-2.9,.06)]),.016,'rope',n=5)
+    m.box((0,-1.80,h),(1.05,.85,.07),'wood_mid')   # 吊り板と荷
+    for a in(-1,1):
+        for b in(-1,1): m.cyl((a*.50,-1.80+b*.40,h+.02),(0,-1.80,h+1.18),.012,'rope',n=5)
+    m.add(P.crate(),trans(-.22,-1.80,h+.035)@rotz(8)@scale(.85));m.add(P.sack(),trans(.30,-1.78,h+.03)@scale(.8));return P.snowed(m,.09,.03,2,edge=.06)
+part('hoist',hoist,files=('dress.py',));hm=[p for p in placed if p[0]=='f0' and p[1]<0][0][4];o.place('hoist',hm@trans(-.55,0,0),seed=1)
+q=xf(np.array([[-.55+.30,-2.75,0]]),hm)[0];o.place('folk2',trans(q[0],q[1],zf(q[0],q[1]))@rotz(80),seed=5);q=xf(np.array([[1.3,-2.6,0]]),hm)[0];o.place('folk4',trans(q[0],q[1],zf(q[0],q[1]))@rotz(100),seed=6)
+# ---------------------------------------------------------------- S6 目玉: 坂の上の門 と 雪の室(かまくら)。物語: 子供が雪の塊を運んで室を仕上げる
+def gate():
+    m=MB(1);R=3.0;zc=2.6;W=.9;s='ashlar'
+    for e in(-1,1): m.box((e*(R+.75),0,zc/2-1.2),(1.5,1.5,zc+2.4),s,bevel=.04);m.box((e*(R+.75),0,zc),(1.7,1.7,.20),'granite',bevel=.03);m.box((e*(R+.75),0,zc+1.95),(1.5,1.3,3.7),s,bevel=.04)
+    a=np.linspace(np.pi,0,19);N=len(a)-1
+    for i in range(N):
+        g=.012;a0,a1=a[i]-g,a[i+1]+g;b=R+.62+.10*(i%2);m.extrude([(R*np.cos(a0),R*np.sin(a0)),(R*np.cos(a1),R*np.sin(a1)),(b*np.cos(a1),b*np.sin(a1)),(b*np.cos(a0),b*np.sin(a0))],1.36,'granite',M=trans(0,.68,zc)@rotx(90))
+    # アーチの上の壁: 円弧の外側を細い柱に割って埋める
+    x=np.linspace(-R,R,25)
+    for x0,x1 in zip(x[:-1],x[1:]): xm=(x0+x1)/2;z0=zc+np.sqrt(max((R+.3)**2-xm*xm,0));m.box((xm,0,(z0+zc+R+.8)/2),(x1-x0+.004,1.16,zc+R+.8-z0),s)
+    m.box((0,0,zc+R+.88),(2*R+3.3,1.6,.18),'granite',bevel=.03)
+    for k in range(9): m.box((-4.0+k,0,zc+R+1.27),(.58,1.3,.62),s,bevel=.03)
+    f=P.snowed(m,.20,.06,3,edge=.12);l=MB(2)
+    m2=MB(3);m2.add(f)
+    for e in(-1,1): p=(e*(R+.75),-.98,2.05);l.lathe([(.07,-.13),(.11,.07)],6,'x',M=trans(*p),caps=False,smooth=False);m2.lathe([(.14,.07),(.05,.16),(.01,.20)],6,'iron',M=trans(*p),smooth=False,caps=False);m2.tube([(p[0],-.74,2.45),(p[0],-.98,2.45),(p[0],-.98,2.24)],.014,'iron',n=5)
+    return m2.build(),[LM(l,spd='oil',L=230)]
+part('gate',gate,files=('dress.py',));o.place('gate',trans(SX(-25.),-25.,ZS(-25.)+.05)@rotz(180),seed=1)
+def kama():
+    from core import sdf as D
+    n3=lambda q:nt.fbm(q.reshape(-1,3).astype(float),1.6,3,seed=4).reshape(q.shape[:-1])
+    def f(p):
+        d=np.maximum(D.ellipsoid(p,(0,0,0),(1.45,1.40,1.65)),-D.ellipsoid(p,(0,0,0),(1.02,.98,1.22)));door=D.smin(D.box(p,(0,-1.1,.30),(.33,.9,.42),.10),D.capsule(p,(0,-2.,.70),(0,-.3,.70),.33),.05);return D.smax(d,-door,.06)+.03*n3(p)
+    V,F,N=D.mesh(f,(-1.6,-1.6,-.1),(1.6,1.6,1.8),.055);m=MB(1);m.raw(V,F,'snow',N=N);l=MB(2)
+    m.cyl((0,.35,-.05),(0,.35,.26),.24,'snow_packed',n=14);m.cyl((0,.35,.26),(0,.35,.34),.035,'street_wax',n=10);l.sphere((0,.35,.41),(.028,.028,.07),'x',10,8);r=np.random.default_rng(3)
+    for i in range(9): m.box((0,0,0),(.42,.26,.24),'snow',M=trans(-1.95-.44*(i%3)+.2*(i//6),-.55+.46*((i//3)%2),.12+.245*(i//6))@rotz(r.normal(0,9)),bevel=.03)
+    return m.build(),[LM(l,spd='gas',L=1500.)]
+part('kama',kama,files=('dress.py',));kx,ky=-2.7,-16.6;o.place('kama',trans(kx,ky,zf(kx,ky)-.06)@rotz(150),seed=1)
+for k,u,y,yaw in((6,.55,-17.2,95),(5,-.75,-15.5,150),(1,1.6,-20.4,10),(7,.7,-22.3,175)): man(k,u,y,yaw)
+put('sled',.9,-18.3,yaw=70);put('shovel',-1.2,-15.95,M2=rotx(-14));put('snowman2',-3.75,-13.2,yaw=60);put('icef',-3.55,-18.9);put('icef',-1.75,-19.0)
+r=np.random.default_rng(66)
+for y in np.arange(-24.2,-9.5,1.15):   # 西の家の戸口まわり
+    if min(abs(y-d) for s_,d in doors if s_<0 and d<-6)>1.35: put(['barrel','crate','sack','milk','barrel2','cratea','pfir2'][r.integers(7)],-5.45+r.uniform(-.08,.08),y,yaw=r.uniform(0,360))

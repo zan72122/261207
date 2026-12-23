@@ -74,7 +74,7 @@ def hand(pose):
     for x in(-.0143,0.,.0140): S.bump((x,.066,.0085),(.0024,.0060,.005),-.0012)
     # 手首
     S.cap(A(0,-.055,.0005),A(0,.006,.0),.0170,.0165,.010);return S,nails
-def hand_mesh(mb,S,nails,M,mirror=False,res=.0012):
+def hand_mesh(mb,S,nails,M,mirror=False,res=.00135):
     lo,hi=(-.06,-.045,-.085),(.055,.15,.035);V,F,N=SD.mesh(S,lo,hi,res,chunk=32);C=V[F].mean(1);k=C[:,1]>-.040;F=F[k];C=C[k]
     red=np.zeros(len(F))
     for c,x,d,dn,a,b in nails: red=np.maximum(red,np.exp(-(((C-c)**2).sum(1))/.0085**2))
@@ -100,7 +100,7 @@ def arms(mb):
         n=56;T=path_frame(P);X=nrm(np.cross(T,A(0,0,1)+0*T));Y=np.cross(X,T);a=np.linspace(0,2*np.pi,n+1);Q=P[:,None]+0
         cr=np.exp(-((t-.55)/.13)**2)[:,None];ph=(t*70*.5)[:,None];wr=.0028*np.sin(ph*2.1+1.6*np.cos(a)[None]+.8*np.sin(2*a))*cr*(1-.5*np.cos(a))+.0016*nt.fbm(np.stack(np.broadcast_arrays(np.cos(a)[None]*.03,np.sin(a)[None]*.03,(t*.35)[:,None]),-1),45.,3,seed=4+s)
         R=r[:,None]+wr;V=P[:,None]+X[:,None]*(np.cos(a)[None]*R)[...,None]+Y[:,None]*(np.sin(a)[None]*R)[...,None];mb.grid(V[::-1] if True else V,'princess_dress',wrapv=True)
-        c=W+(E-W)*.06;d=nrm(W-E);x=nrm(np.cross(d,A(0,0,1)));y=np.cross(x,d);q=np.linspace(0,2*np.pi,40,endpoint=False);ring=c+.0235*(np.cos(q)[:,None]*x+np.sin(q)[:,None]*y);fur_tube(mb,ring,.0125,.0125,3400,seed=31+s,closed=True,comb_along=.2,gravity=.5,r=.00042)
+        c=W+(E-W)*.06;d=nrm(W-E);x=nrm(np.cross(d,A(0,0,1)));y=np.cross(x,d);q=np.linspace(0,2*np.pi,40,endpoint=False);ring=c+.0235*(np.cos(q)[:,None]*x+np.sin(q)[:,None]*y);fur_tube(mb,ring,.0125,.0125,2600,seed=31+s,closed=True,comb_along=.2,gravity=.5,r=.00065)
 def legs_caps():
     c=[]
     for h,f in((HIPL,FTL),(HIPR,FTR)):
@@ -114,7 +114,7 @@ def boots(mb):
         V,F,N=SD.mesh(S,(-.06,-.14,-.004),(.06,.09,.19),.0032,chunk=32);C=V[F].mean(1);F=F[C[:,2]>.0012];mb.raw(xf(V,M),F,'princess_leather',N=N@M[:3,:3].T,r=.5)
         t=np.linspace(0,2*np.pi,60,endpoint=False);w=lambda y:np.interp(y,[-.125,-.10,-.06,-.01,.03,.075],[.012,.028,.036,.030,.029,.018]);y=-.028-.098*np.cos(t);p=np.stack([np.sign(np.sin(t))*w(y)*np.abs(np.sin(t))**.5,y],-1);mb.extrude(p[::-1] if True else p,.011,'princess_sole',M=M@trans(0,0,-.004))
         mb.box((0,.050,-.004),(.052,.050,.014),'princess_sole',M=M,bevel=.003)
-        q=np.linspace(0,2*np.pi,36,endpoint=False);ring=xf(np.stack([.043*np.cos(q),.030+.043*np.sin(q),0*q+.172],-1),M);fur_tube(mb,ring,.013,.013,2600,seed=41+s,closed=True)
+        q=np.linspace(0,2*np.pi,36,endpoint=False);ring=xf(np.stack([.043*np.cos(q),.030+.043*np.sin(q),0*q+.172],-1),M);fur_tube(mb,ring,.013,.013,1200,seed=41+s,closed=True,r=.0009)
         # 靴ひもと銀の留め具
         for i,z in enumerate((.052,.066,.080)): a=np.linspace(-1.1,1.1,12);R=.0355+.0;mb.tube(xf(np.stack([R*np.sin(a),.030-R*np.cos(a)-.004,z+.006*np.cos(a*2)*0+0*a],-1),M),.0016,'princess_ribbon',n=5)
 # ---------------- ドレス
@@ -131,7 +131,7 @@ def bodice(mb):
     # 帯(サッシュ)と背中のリボン
     a=np.linspace(0,2*np.pi,121)
     for j,(zz,rr) in enumerate(((.806,.0030),(.797,.0040),(.788,.0040),(.779,.0030))): mb.tube(np.stack([(.0955+rr)*np.cos(a[:-1]),(.0785+rr)*np.sin(a[:-1]),zz+.0012*np.sin(5*a[:-1]+j)],-1),A(.0062)*1.,'princess_ribbon',n=8,closed=True)
-    mb.sphere((0,-.0850,.7925),(.011,.0045,.011),'princess_silver',20,10)
+    mb.sphere((0,-.0890,.7925),(.011,.0050,.011),'princess_silver',20,10)
     return front
 def bell(z):  # パニエの張り(半径)
     t=np.clip((.79-z)/.70,0,1);return .098+.040*SDs(t/.16)+.185*t**.80
@@ -180,4 +180,4 @@ def embroider(mb,S,wu,hv,lines,mat='princess_thread',rad=.0009,off=.0008,step=.0
     B={}
     for L in lines:
         L=np.asarray(L,float);d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(L,axis=0),axis=1))];k=max(3,int(np.ceil(d[-1]/step))+1);t=np.linspace(0,d[-1],k);x=np.interp(t,d,L[:,0]);y=np.interp(t,d,L[:,1]);P=S((x/wu(y))%1. if S.wrap else np.clip(x/wu(y),0,1),np.clip(y/hv,0,1),off);B.setdefault(k,[]).append(P)
-    for k,v in B.items(): add_tubes(mb,np.array(v),np.full((len(v),k),rad),mat,4,seed=k)
+    for k,v in B.items(): add_tubes(mb,np.array(v),np.full((len(v),k),rad),mat,3,seed=k)

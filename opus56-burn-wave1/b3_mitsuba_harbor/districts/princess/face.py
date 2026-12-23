@@ -18,20 +18,23 @@ G=lambda a,r:np.exp(-np.square(a/r))
 def flush(P):
     """寒さの赤み 0..1 (頭部局所座標)"""
     ax=np.abs(P[:,0]);f=P[:,1];z=P[:,2];from core import native as nt
-    r=.10+.44*G(ax-.0420,.0200)*G(z+.0330,.0165)*(f>.0)+.30*G(ax,.0105)*G(z+.0310,.0090)*(f>.07)+.16*G(ax,.013)*G(z+.088,.012)+.50*G(ax-.077,.012)*G(f+.014,.022)*G(z+.012,.04)+.10*G(ax-.031,.014)*G(z-.006,.008)+.10*G(ax,.025)*G(z+.048,.012)
+    r=.10+.35*G(ax-.0420,.0200)*G(z+.0330,.0165)*(f>.0)+.30*G(ax,.0105)*G(z+.0310,.0090)*(f>.07)+.16*G(ax,.013)*G(z+.088,.012)+.50*G(ax-.077,.012)*G(f+.014,.022)*G(z+.012,.04)+.10*G(ax-.031,.014)*G(z-.006,.008)+.10*G(ax,.025)*G(z+.048,.012)
     return np.clip(r+.05*nt.fbm(P*1.0,160.,3,seed=5)+.05*nt.fbm(P*1.0,40.,2,seed=6),0,1)
 def skin_faces(V,F):
     """面ごとの材質名と連続パラメータ"""
     C=V[F].mean(1);q=sc.face_reg(C);ax=np.abs(C[:,0]);f=C[:,1];p=flush(C);m=np.full(len(F),'princess_skin',object);R=p.copy()
     # 唇
-    tu,tl,mz=q[:,2],q[:,3],q[:,4];z=C[:,2];front=(f>.045)&(ax<.0190)&(np.abs(z+.0575)<.0125);d=np.where(z>=mz,tu,tl);edge=1-SDs((d-.86)/.22);side=1-SDs((ax-.0155)/.0036);w=np.where(front,edge*side,0.);w=w*np.where(z>=mz,.62,.74)+.0;inner=np.exp(-np.square((z-mz)/.0014))*front*side;w=np.clip(w+.25*inner,0,1);k=w>.02;m[k]='princess_lip';R[k]=w[k]
-    ns=.62*np.exp(-np.square((ax-.0045)/.0021)-np.square((z+.0374)/.0019))*(f>.0745)*(f<.0845);k=ns>.03;m[k]='princess_lidline';R[k]=ns[k]
+    tu,tl,mz=q[:,2],q[:,3],q[:,4];z=C[:,2];front=(f>.045)&(ax<.0190)&(np.abs(z+.0575)<.0125);d=np.where(z>=mz,tu,tl);edge=1-SDs((d-.86)/.22);side=1-SDs((ax-.0155)/.0036);w=np.where(front,edge*side,0.);w=w*np.where(z>=mz,.50,.62)+.0;inner=np.exp(-np.square((z-mz)/.0014))*front*side;w=np.clip(w+.25*inner,0,1);k=w>.02;m[k]='princess_lip';R[k]=w[k]
+    ns=.50*np.exp(-np.square((ax-.0045)/.0021)-np.square((z+.0374)/.0019))*(f>.0745)*(f<.0845);k=ns>.03;m[k]='princess_lidline';R[k]=ns[k]
     # まぶたの縁(睫毛の生え際)
-    ap,rr,t,vU,v=q[:,0],q[:,1],q[:,5],q[:,6],q[:,7];near=(rr<.0235)&(f>.055)&(np.abs(t)<1.12);up=v>vU-.12;ln=np.where(up,.95*np.exp(-np.square(ap/.00115)),.42*np.exp(-np.square(ap/.0009)))*near*(1-.55*SDs((-t-.55)/.4));k=ln>.03;m[k]='princess_lidline';R[k]=ln[k]
+    ap,rr,t,vU,v=q[:,0],q[:,1],q[:,5],q[:,6],q[:,7];near=(rr<.0235)&(f>.055)&(np.abs(t)<1.12);up=v>vU-.12;ln=np.where(up,.84*np.exp(-np.square(ap/.00115)),.24*np.exp(-np.square(ap/.0009)))*near*(1-.55*SDs((-t-.55)/.4));k=ln>.03;m[k]='princess_lidline';R[k]=ln[k]
     return m,np.clip(R,0,1)
 def SDs(t): t=np.clip(t,0,1);return t*t*(3-2*t)
 def addmat(mb,V,F,N,m,R,uv=None):
-    n=mb.n;mb.raw(V,F,'princess_skin',uv=uv,N=N,r=0.);names,inv=np.unique(m.astype(str),return_inverse=True);lut=np.array([mb._mat(str(x)) for x in names]);mb.M[-1]=lut[inv].astype(np.int32);mb.R[-1]=np.asarray(R,np.float32);return mb
+    from mats import LV;n=mb.n;m=np.array(m,object);dz=np.random.default_rng(len(F)).random(len(F));R=np.asarray(R,float)
+    for q,k in LV.items():
+        j=np.flatnonzero(m==q);i=np.clip(np.floor(np.clip(R[j],0,1)*(k-1)+dz[j]),0,k-1).astype(int);nm=np.array([f'{q}{z:02d}' for z in range(k)],object);m[j]=nm[i]
+    R=np.full(len(F),.5);mb.raw(V,F,'princess_skin00',uv=uv,N=N,r=0.);names,inv=np.unique(m.astype(str),return_inverse=True);lut=np.array([mb._mat(str(x)) for x in names]);mb.M[-1]=lut[inv].astype(np.int32);mb.R[-1]=np.asarray(R,np.float32);return mb
 def head_skin(res=.0009,neck=None,H=None,fine=True):
     """皮膚網目。neck: 頭部局所での首・胸の距離関数を返す関数(任意)"""
     f=(lambda P:SD.smin(sc.head(P),neck(P),.016)) if neck else sc.head
@@ -41,12 +44,12 @@ def head_skin(res=.0009,neck=None,H=None,fine=True):
     C=V[F].mean(1);keep=~((C[:,2]>.088)|((C[:,1]<-.035)&(C[:,2]>-.055)))if neck else np.ones(len(F),bool);F=F[keep]
     if fine:
         for it in range(1):
-            C=V[F].mean(1);q=sc.face_reg(C);mk=((q[:,1]<.0240)&(q[:,0]<.0045)&(C[:,1]>.05))|((np.abs(C[:,0])<.0215)&(np.abs(C[:,2]+.0575)<.0115)&(C[:,1]>.05));V,F=refine(V,F,None,mk,lambda Q:project(f,Q,2,.0006))
+            C=V[F].mean(1);q=sc.face_reg(C);mk=((q[:,1]<.0240)&(q[:,0]<.0045)&(C[:,1]>.05))|((np.abs(C[:,0])<.0215)&(np.abs(C[:,2]+.0575)<.0115)&(C[:,1]>.05))|((np.abs(C[:,0])<.0115)&(np.abs(C[:,2]+.0370)<.0065)&(C[:,1]>.066));V,F=refine(V,F,None,mk,lambda Q:project(f,Q,2,.0006))
     u,inv=np.unique(F,return_inverse=True);V=V[u];F=inv.reshape(-1,3);N=nrm(grad(f,V,2.2e-4));return V,F,N
 def eyeball(mb,s,tgt,H):
     """s=±1。tgt: 頭部局所での注視点。虹彩は放射状の筋、濃い縁、瞳孔"""
     c=np.array([s*sc.EX,sc.EF,sc.EZ]);w=nrm(np.asarray(tgt,float)-c);u=nrm(np.cross(w,[0,0,1.]));v=np.cross(u,w);R=sc.ER;ir=.00840/R;pr=.00345/R
-    th=np.concatenate([np.linspace(0,pr,8)[:-1],np.linspace(pr,ir*1.04,46)[:-1],np.linspace(ir*1.04,2.0,70)]);n=220;ph=np.linspace(0,2*np.pi,n+1);T_,Ph=np.meshgrid(th,ph,indexing='ij')
+    th=np.concatenate([np.linspace(0,pr,8)[:-1],np.linspace(pr,ir*1.04,38)[:-1],np.linspace(ir*1.04,2.0,44)]);n=168;ph=np.linspace(0,2*np.pi,n+1);T_,Ph=np.meshgrid(th,ph,indexing='ij')
     r=R+.00055*np.clip(1-(T_/(ir*1.12))**2,0,1)**.8;P=c+(np.cos(T_)*r)[...,None]*w+(np.sin(T_)*r)[...,None]*(np.cos(Ph)[...,None]*u+np.sin(Ph)[...,None]*v)
     i=np.arange(P.shape[0]*(n+1)).reshape(P.shape[:2]);q=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);V=P.reshape(-1,3);fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);ar=np.linalg.norm(fn,axis=1);F=F[ar>1e-16];C=V[F].mean(1);g=sc.face_reg(c+(C-c)*[1,1,1])[:,0];F=F[g<.0036];C=V[F].mean(1)
     if (np.einsum('ij,ij->i',np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),C-c)<0).mean()>.5: F=F[:,::-1]

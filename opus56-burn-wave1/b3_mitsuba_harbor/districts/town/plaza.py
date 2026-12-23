@@ -113,7 +113,7 @@ def build(o,F,occ,rng,log,B,PP,FO):
         [lg.sphere((x+.20*np.cos(a+j*.4),y+.20*np.sin(a+j*.4),Z0+.09+.15*j),.085,'snow_fine',7,5) for j in range(3) for a in np.arange(6-j)*2*np.pi/(6-j)];q=MB();q.sphere((x,y,Z0+.16),(.045,.045,.10),'x',6,4);L.append(LO.light_mesh(q,spd='candle',L=900.))
     o.mesh('plaza_misc',pm);o.mesh('plaza_lanterns',lg);B.add('plaza',L,I4(),1,1.,11.)
     # 小物
-    for n,x,y,a in(('sleigh_a',-19.6,139.6,-80),('snowman_a',-30.6,142.8,20),('snowman_b',-20.4,143.2,-25),('sled_a',-36.6,132.2,40),('sled_c',-44.,139.6,110),('sled_b',-26.6,138.4,-60),('barrels_a',-47.6,129.2,0),('barrels_b',-37.2,142.6,30),('bench',-28.6,136.7,0),('bench',-18.2,136.5,-60),('bench',-30.8,130.0,80),('wood_b',-51.0,142.,90),('xtree_0',-31.4,146.0,0),('xtree_0',-22.4,146.0,40),('xtree_1',-16.4,127.9,0),('xtree_0',-51.,127.,0),('hay',-14.9-1.6,142.4,0)): put(n,x,y,a)
+    for n,x,y,a in(('sleigh_a',-19.6,139.6,-80),('snowman_a',-30.6,142.8,20),('snowman_b',-20.4,143.2,-25),('sled_a',-36.6,132.2,40),('sled_c',-44.,139.6,110),('sled_b',-26.6,138.4,-60),('barrels_a',-47.6,129.2,0),('barrels_b',-37.2,142.6,30),('bench',-28.6,136.7,0),('bench',-18.2,136.5,-60),('bench',-30.8,130.0,80),('wood_b',-51.0,142.,90),('xtree_0',-31.4,146.0,0),('xtree_0',-22.4,146.0,40),('xtree_1',-19.6,125.9,0),('xtree_0',-51.,127.,0)): put(n,x,y,a)
     # 人々
     K=list(FO);g=lambda s:[k for k in K if k.endswith(s)];used=0
     def man(kind,x,y,a,z=Z0): nonlocal used;q=g(kind);o.place(q[int(rng.integers(len(q)))],trans(x,y,z)@rotz(a)@scale(rng.uniform(.95,1.05)));used+=1
@@ -121,6 +121,12 @@ def build(o,F,occ,rng,log,B,PP,FO):
     for i,(x,y,a) in enumerate(ST):
         c,s=np.cos(np.radians(a)),np.sin(np.radians(a));f=lambda u,v:(x+u*c-v*s,y+u*s+v*c);man('stand',*f(rng.uniform(-.5,.5),.75),a)
         for u in((-.6,.5) if i%3==0 else (rng.uniform(-.6,.6),)): man(['stand','carry','child'][int(rng.integers(3))],*f(u,-1.0-rng.uniform(0,.4)),a+180+rng.normal(0,18))
-    for x,y in((-31.5,131.8),(-37.,130.),(-27.6,141.2),(-28.6,142.6),(-25.6,143.5),(-40.4,137.2),(-42.6,131.),(-34,129.),(-33.,128.2),(-22.,141.),(-46.6,140.6),(-35.6,141.8)): man('walk',x,y,rng.uniform(0,360))
+    for x,y in((-31.5,131.8),(-37.,130.),(-27.6,141.2),(-28.6,142.6),(-25.6,143.5),(-40.4,137.2),(-42.6,131.),(-34,129.),(-40.,128.4),(-22.,141.),(-46.6,140.6),(-35.6,141.8)): man('walk',x,y,rng.uniform(0,360))
     for x,y,a in((-31.4,141.9,200),(-30.2,141.6,150),(-29.9,132.6,-80),(-30.1,133.6,-100),(-20.9,142.2,20),(-34.8,130.9,10),(-33.4,130.8,-5),(-32.2,131.2,-20)): man(['child','stand'][int(rng.integers(2))],x,y,a)
-    log('広場の人',used);return used
+    # 冬至の灯りの行列(聖堂へ向かう。先頭は冠に灯り)
+    L=[]
+    for i in range(11):
+        y=141.6-1.18*i;x=-28.4+1.4*(y-128)/17+(.36 if i%2 else -.36)*(i>0);man('carry',x,y,180+rng.normal(0,5));q=MB();q.sphere((x,y+.34,Z0+1.22),(.045,.045,.085),'x',6,4)
+        if i==0: [q.sphere((x+.10*np.cos(a),y+.10*np.sin(a),Z0+1.86),(.018,.018,.05),'x',5,4) for a in np.arange(6)*np.pi/3]
+        L.append(LO.light_mesh(q,spd='candle',L=700.))
+    B.add('procession',L,I4(),1,1.,11.);log('広場の人',used);return used

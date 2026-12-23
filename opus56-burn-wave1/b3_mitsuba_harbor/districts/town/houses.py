@@ -117,11 +117,6 @@ def base_props(k=3):
     return f
 def barrel(m,M,rng,s=1.):
     m.lathe(np.array([(.26,0),(.31,.22),(.33,.42),(.31,.62),(.26,.84)])*s,10,'wood_mid',M=M);[m.lathe(np.array([(r+.008,z),(r+.008,z+.05)])*s,10,'iron',M=M,caps=False) for r,z in((.285,.10),(.325,.30),(.325,.50),(.285,.70))]
-def cat_sweep(c,i):
-    """小さな物語: 棟の上の煙突掃除人と、煙突に寄る黒猫"""
-    m=c.m;z=i['ridge']+.1
-    x=1.2
-    m.sweep([(x-.12,0,z+0),(x-.12,.02,z+.75)],[(np.cos(a)*.085,np.sin(a)*.085) for a in np.linspace(0,6.28,7)[:-1]],'trim_dark');m.sweep([(x+.12,0,z),(x+.12,.02,z+.75)],[(np.cos(a)*.085,np.sin(a)*.085) for a in np.linspace(0,6.28,7)[:-1]],'trim_dark')
 def multi(*fs):
     def f(c,i):
         for q in fs: q(c,i)
@@ -198,9 +193,20 @@ def lean_lights(L,seed):
         if l['spd'] in('window','tungsten','oil','window_dim') and l['L']<40: l['spd']=A if l['L']>8.5 else 'window_dim';l['L']=float(np.exp(np.round(np.log(l['L'])/.7)*.7))
         o.append(l)
     return o
+SLIDE=dict(two_a=(-3.6,-.9,-1),two_e=(.4,3.9,-1),cot_c=(-2.6,.5,-1),two_l=(-3.7,-1.4,1),thr_b=(.6,3.2,-1),two_h=(-2.4,.6,1),row_b=(-8.4,-4.2,1),inn=(1.2,4.6,1),two_c=(-3.2,.4,1))
+def slide(h,x0,x1,sg,seed):
+    '''屋根雪の滑落跡: 片側の斜面の一部で雪面を下地の下へ沈め(縁はぎざぎざの断面)、軒下に崩れた雪の山を足す'''
+    from core import native as nt
+    m=h['mesh'];V=m['V'].copy();i=h['size'];sn=m['mats'].index('snow_fine');u=np.zeros(len(V),bool);u[m['F'][m['M']==sn].ravel()]=True;y=(V[:,1]-i['d']/2)*sg;n=.95*nt.fbm(V[:,:2].astype(float),.55,4,seed=seed)
+    top=i['d']*(.08+.10*((seed*7)%5)/5);k=u&(V[:,2]>i['H']-.75)&(V[:,0]>x0+n)&(V[:,0]<x1+n)&(y>top+n);V[k,2]-=.42;mb=MB(seed);mb.add(dict(m,V=V));r=np.random.default_rng(seed);yb=i['d']/2+sg*(i['d']/2+.75)
+    if sg<0:
+        for q in range(9): x=r.uniform(x0,x1);s=r.uniform(.22,.6);mb.sphere((x,yb+r.normal(0,.22),-.02),(s*1.3,s*.85,s*.7),'snow_fine',11,7)
+    h['mesh']=mb.build();return h
 def make(name,st,res):
     seed,kind,k=st;rng=np.random.default_rng(seed)
-    h=dict(house=G.house,row=rowhouse,court=court,barn=barn)[kind](rng,snow_res=k.pop('snow_res',res),**k);h['lights']=lean_lights(h['lights'],seed)
+    h=dict(house=G.house,row=rowhouse,court=court,barn=barn)[kind](rng,snow_res=k.pop('snow_res',res),**k)
+    if name in SLIDE: h=slide(h,*SLIDE[name],seed)
+    h['lights']=lean_lights(h['lights'],seed)
     V=h['mesh']['V'];g=V[V[:,2]>.6];h['bbox']=(g[:,0].min(),g[:,0].max(),g[:,1].min(),g[:,1].max());h['top']=float(V[:,2].max());h['size']={q:h['size'][q] for q in('w','d','H','ridge','axis')};return h
 def load_all(res=.11,only=None,log=True):
     f=O.BUILD+'/town_houses.pkl';src=open(os.path.abspath(__file__),'rb').read();sg=open(G.__file__,'rb').read();sv=hashlib.md5(src+sg+str(res).encode()).hexdigest()

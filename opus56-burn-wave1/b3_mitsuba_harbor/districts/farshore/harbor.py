@@ -12,14 +12,17 @@ def hull(m,L,B,Hh,mat,sheer=.5,transom=.6,keel=1.2,rub='wood_light',deck='wood_m
     rr=np.concatenate([rim,(rim*[-1,1,1])[::-1]]);m.tube(rr,.07+.002*L,rub,n=6)
     st=V[:,-3]*[1.012,1,1];m.tube(st,.035+.0015*L,'gold_paint' if 'black' in mat or 'green' in mat else rub,n=5);m.tube(st*[-1,1,1],.035+.0015*L,'gold_paint' if 'black' in mat or 'green' in mat else rub,n=5)
     return V
+def xhull(V,y,z):
+    """外板の y,z における半幅"""
+    return float(np.interp(y,V[:,0,1],[np.interp(z,V[i,:,2],V[i,:,0]) for i in range(len(V))]))
 def zdeck(V,y,bul=.7): return float(np.interp(y,V[:,-1,1],V[:,-1,2]))-bul
 def xrim(V,y): return float(np.interp(y,V[:,-1,1],V[:,-1,0]))
 def cabin(m,L_,g,c,sz,mat='plank_white',roof='wood_dark',nwin=3,spd='window',L=17,port=False):
     x,y,z=c;w,d,h=sz;m.box((x,y,z+h/2),(w,d,h),mat);m.box((x,y,z+h+.05),(w+.35,d+.35,.10),roof);m.sphere((x,y,z+h+.09),(w*.52,d*.52,.16),'snow_fine',10,6)
     for s in(-1,1):
         for i in range(nwin):
-            yy=y-d/2+d*(i+.5)/nwin;zz=z+h*.60;a=(.34,.42) if not port else (.3,.3);xx=x+s*(w/2+.03);q=[(xx,yy-a[0]/2*s,zz-a[1]/2),(xx,yy+a[0]/2*s,zz-a[1]/2),(xx,yy+a[0]/2*s,zz+a[1]/2),(xx,yy-a[0]/2*s,zz+a[1]/2)];L_.append(LQ(*q,spd=spd,L=L,p=.8,group=g));m.box((xx-s*.012,yy,zz),(.03,a[0]+.12,a[1]+.12),'trim_dark')
-    for s in(-1,1): q=[(x-s*w*.25,y+s*(d/2+.03),z+h*.45),(x+s*w*.25,y+s*(d/2+.03),z+h*.45),(x+s*w*.25,y+s*(d/2+.03),z+h*.78),(x-s*w*.25,y+s*(d/2+.03),z+h*.78)];q=q if s<0 else q;L_.append(LQ(*([q[1],q[0],q[3],q[2]] if False else q),spd=spd,L=L,p=.8,group=g))
+            yy=y-d/2+d*(i+.5)/nwin;zz=z+h*.60;a=(.34,.42) if not port else (.3,.3);xx=x+s*(w/2+.03);q=[(xx,yy-a[0]/2*s,zz-a[1]/2),(xx,yy+a[0]/2*s,zz-a[1]/2),(xx,yy+a[0]/2*s,zz+a[1]/2),(xx,yy-a[0]/2*s,zz+a[1]/2)];L_.append(LQ(*q,spd=spd,L=L,p=.8,group=g));m.box((xx-s*.035,yy,zz),(.03,a[0]+.12,a[1]+.12),'trim_dark')
+    for s in(-1,1): q=[(x-s*w*.25,y+s*(d/2+.03),z+h*.45),(x+s*w*.25,y+s*(d/2+.03),z+h*.45),(x+s*w*.25,y+s*(d/2+.03),z+h*.78),(x-s*w*.25,y+s*(d/2+.03),z+h*.78)];L_.append(LQ(q[1],q[0],q[3],q[2],spd=spd,L=L,p=.8,group=g))
 def mast(m,V,y,h,r,bul=.7,rig=True,gaff=0.,aft=1.,sq=0,flag=None,rake=.02):
     z=zdeck(V,y,bul);top=np.array([0,y-h*rake,z+h]);b=np.array([0,y,z-.3]);m.cyl(b,b+(top-b)*.72,r,'wood_light',r1=r*.8,n=8);m.cyl(b+(top-b)*.68+[0,.0,0],top,r*.62,'wood_light',r1=r*.3,n=7);hd=b+(top-b)*.72
     if rig:
@@ -56,7 +59,7 @@ def ships():
     for y in(-7.,.5): m.lathe([(1.12,0),(1.08,6.2),(1.2,6.3),(1.2,7.),(1.05,7.)],20,'timber_tar',M=trans(0,y,z+4.9)@rotx(5));m.lathe([(1.13,3.6),(1.12,5.)],20,'trim_red',M=trans(0,y,z+4.9)@rotx(5),caps=False)
     for y,h in((17.,17),(-19.,16)): t,hd=mast(m,V,y,h,.20,bul=1.,rig=True);masthead(m,L,hd+[0,.3,0],spd='gas',L=480,g=905+int(y));[m.cyl(hd,(s*2.2,y-np.sign(y)*7.,z+4.),.07,'wood_light',n=5) for s in(-1,1)]
     for s in(-1,1):
-        for i in range(17): y=-20+i*2.5;x=np.interp(y,V[:,-3,1],V[:,-3,0]);k=np.arange(8)*np.pi/4;q=np.stack([np.full(8,s*(x+.02)),y+.19*np.cos(k)*s,2.55+.19*np.sin(k)],-1);L.append(LM(MB().poly(q,'x'),spd='window',L=18,p=.8,group=20+i))
+        for i in range(17): y=-20+i*2.5;x=xhull(V,y,2.55);k=np.arange(8)*np.pi/4;q=np.stack([np.full(8,s*(x+.07)),y+.19*np.cos(k)*s,2.55+.19*np.sin(k)],-1);L.append(LM(MB().poly(q,'x'),spd='window',L=18,p=.8,group=20+i))
         for i in range(4): boat(m,trans(s*2.7,-7+i*4.4,z+5.5),L=3.8,mat='hull_white',oars=False);[m.tube([(s*2.2,-7+i*4.4+e,z+4.9),(s*2.4,-7+i*4.4+e,z+6.8),(s*3.2,-7+i*4.4+e,z+7.)],.05,'trim_white',n=5) for e in(-1.2,1.2)]
     cat=catenary((0,17,z+16.5),(0,-19,z+15.5),2.2,41);m.tube(cat,.014,'iron',n=3);g=MB();[g.sphere(q-[0,0,.1],.075,'x',5,3) for q in cat[1:-1]];L.append(LM(g,spd='oil',L=360,group=950));o['steamer']=(m,L,.22)
     m=MB(8);boat(m,I4(),L=4.6,mat='hull_white');o['row1']=(m,[],.08);m=MB(9);boat(m,I4(),L=5.2,mat='hull_green');[barrel(m,trans(0,.4+.6*i,.2)@scale(.7)) for i in range(2)];o['row2']=(m,[],.08)
@@ -152,7 +155,7 @@ def build(o):
     def quayM(i,off): return trans(*(a[i]+n[i]*off),0)@rotz(np.degrees(np.arctan2(t[i,1],t[i,0])))
     e=[i for i in range(len(a)) if a[i,0]>240 and 585<a[i,1]<660]
     if e: i=e[len(e)//2];o.place('steamer',quayM(i,-6.)@rotz(-90),seed=11)
-    o.place('bark',trans(-138,716,0)@rotz(68),seed=12);o.place('steamer',trans(-196,668,0)@rotz(-78),seed=17);o.place('bark',trans(196,664,0)@rotz(128),seed=13)
+    o.place('bark',trans(-138,716,0)@rotz(68),seed=12);o.place('steamer',trans(-181,672,0)@rotz(-80),seed=17);o.place('bark',trans(196,664,0)@rotz(128),seed=13)
     for j,x in enumerate((-82,-40,36,84,128)): o.place('crane',quayM(at(x),3.1)@trans(0,0,2.3)@rotz(rng.uniform(-35,35)),seed=j)
     for i in range(6,len(a)-6,4):
         if rng.random()<.62: o.place(f'stack{rng.integers(10)}',quayM(i,rng.uniform(2.,3.6))@trans(0,0,2.34)@rotz(rng.choice([0,90])+rng.normal(0,8))@scale(rng.uniform(.8,1.1)))
@@ -173,11 +176,8 @@ def build(o):
     nr=0
     for p in T.iso_road(.8,step=1.5,xr=(-640,-116),yr=(700,1260)):
         n1=nrm(np.gradient(p,axis=0));n1=np.stack([-n1[:,1],n1[:,0]],-1)
-        for i in range(len(p)):
-            g=float(nt.fbm(p[i:i+1],1/28.,3,seed=44)[0])
-            for k in range(3):
-                if rng.random()>.62+.5*g: continue
-                off=rng.normal(0,2.4);x,y=p[i]+n1[i]*off;d=float(T.coast_dist(x,y));sc=rng.uniform(.45,1.3)*(1+1.4*max(g,0));z=max(float(T.height(x,y)),-.7);o.place(f'rock{"w" if d<.8 and rng.random()<.6 else ""}{rng.integers(6)}',trans(x,y,z+.12*sc)@rotz(rng.uniform(0,360))@rotx(rng.uniform(-14,14))@scale(sc));nr+=1
+        G_=nt.fbm(p,1/28.,3,seed=44);i=np.repeat(np.arange(len(p)),3);i=i[rng.random(len(i))<.62+.5*G_[i]];q=p[i]+n1[i]*rng.normal(0,2.4,(len(i),1));dd=T.coast_dist(q[:,0],q[:,1]);zz=np.maximum(T.height(q[:,0],q[:,1]),-.7);sc=rng.uniform(.45,1.3,len(i))*(1+1.4*np.maximum(G_[i],0));nr+=len(i)
+        for k in range(len(i)): o.place(f'rock{"w" if dd[k]<.8 and rng.random()<.6 else ""}{rng.integers(6)}',trans(q[k,0],q[k,1],zz[k]+.12*sc[k])@rotz(rng.uniform(0,360))@rotx(rng.uniform(-14,14))@scale(sc[k]))
     print('岩浜',nr)
     for i in range(9):
         x=rng.uniform(-330,-190);y=coast_y(x)+rng.uniform(9,16);d=float(T.coast_dist(x,y))

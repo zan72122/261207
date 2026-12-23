@@ -82,7 +82,9 @@ def stock(c,M,w,h,dep,kind,z0,z1):
         for i,z in enumerate(zs[:2]):
             for x in np.arange(-w*.42,w*.43,.21): A=T_(x,(.4,.8)[i],z);m.lathe([(.055,0),(.06,.02),(.02,.04),(.045,.10),(.02,.14),(.025,.15)],10,'brass',M=A);m.lathe([(.07,.17),(.03,.25)],10,G.pick(rng,['door_green','cloth_red','cloth_cream','street_teal']),M=A,caps=False)
     elif kind=='tailor':
-        for x,cl,dr in((-w*.27,'cloth_red',1),(w*.05,'cloth_blue',1),(w*.33,'cloth_cream',0)):
+        col=list(rng.permutation(['cloth_red','cloth_blue','cloth_cream','street_purple','street_teal','door_green']));xs=[-w*.30,w*.02,w*.32];md=list(rng.permutation([1,1,0]))
+        for j in range(3): B=T_(xs[j]+w*.15*(1 if j<2 else -2.0),.24,-h/2+.02);m.lathe([(.05,0),(.012,.02),(.010,.22),(.03,.24)],9,'brass',M=B);m.lathe([(.13,.245),(.13,.255),(.07,.262),(.066,.35),(.03,.365),(0,.367)],16,col[j+3],M=B)
+        for x,cl,dr in zip(xs,col,md):
             A=T_(x,.42,-h/2-.02);m.lathe([(.12,0),(.02,.04),(.018,.30)],10,'wood_dark',M=A);p=[(.30,.22),(.26,.30),(.16,.52),(.095,.66),(.12,.80),(.135,.90),(.10,.98),(.045,1.01),(.04,1.07),(0,1.09)] if dr else [(.02,.30),(.13,.42),(.10,.62),(.13,.82),(.13,.92),(.10,.98),(.045,1.01),(.04,1.07),(0,1.09)];a=np.linspace(0,2*np.pi,41);p=np.array(p);fl=np.clip((.66-p[:,1])/.44,0,1)*.10*dr;V=np.stack([np.cos(a)[:,None]*p[:,0]*(1+fl*np.cos(9*a)[:,None]),np.sin(a)[:,None]*p[:,0]*(1+fl*np.cos(9*a)[:,None])*.8,np.broadcast_to(p[:,1],(41,len(p)))],-1);m.grid(xf(V.reshape(-1,3)*[1,1,min(1,h/1.25)],A).reshape(V.shape),cl,wrapu=True);m.lathe([(.098,.66),(.102,.68),(.098,.70)],16,'gold_paint',M=A@scale(1,.8,min(1,h/1.25)),caps=False)
         for j in range(3): shelf(m,M,w*.95,dep-.16,-h/2+.25+.38*j,.22,'wood_dark');[m.cyl(xf(np.array([x,dep-.28,-h/2+.32+.38*j]),M),xf(np.array([x,dep-.05,-h/2+.32+.38*j]),M),.05,G.pick(rng,['cloth_red','cloth_blue','cloth_cream','street_purple','door_green','street_teal','stucco_ochre']),n=10) for x in np.arange(-w*.45,w*.46,.115)]
     elif kind=='books':
@@ -208,7 +210,7 @@ def dormer(c,R,x,e,sp,z,h,a,st,near,wall,dw=1.25,dh=1.30,lit=.7):
     hq=[(-.34,.28),(.34,.28),(.34,1.14),(-.34,1.14)];m.poly(xf(np.array([(-dw/2,0,-.3),(dw/2,0,-.3),(dw/2,0,dh),(0,0,dh+.62),(-dw/2,0,dh)]),A),wall,holes=[xf(np.array([(p,0,q) for p,q in hq]),A)],r=st['r']);B=A@trans(0,0,.71)
     (deepwin(c,B,.68,.86,st,lit=lit,mull=(2,2)) if near else G.window(c,B,.68,.86,st,lit=lit,L=c.rng.uniform(7,16),mull=(2,2),item=False))
     for s in(-1,1): m.poly(xf(np.array([(s*dw/2,0,-.3),(s*dw/2,L,dh),(s*dw/2,0,dh)][::s]),A),wall,r=st['r']);L2=(dh+.62)/np.tan(a)+.15;G.slab(m,xf(np.array([(s*(dw/2+.18),-.22,dh-.17),(s*(dw/2+.18),L,dh-.17),(0,L2,dh+.62),(0,-.22,dh+.62)][::s]),A),.10,mt,tr);m.box((s*(dw/2+.0),-.02,dh*.5-.1),(.10,.08,dh+.2),tr,M=A)
-def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),side=.2,roof='slate',trim='trim_white',pitch=48,axis='y',base='stone',stepped=False,hip=0.,near=False,lit=.62,shutters=None,dormers=0,chim=1,snow=.24,res=.085,shop=None,shopmat='door_green',aw=None,timber=False,sign=None,Lw=1.,over=.36,extra=None,fancy=False,door=None,sides=(1,1),mull=(2,3),orielwall=None,chm='brick',win_w=1.02,garl=False,ice=.45,ice_step=.14,sidelit=.12,upside=None,gstar=False):
+def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),side=.2,roof='slate',trim='trim_white',pitch=48,axis='y',base='stone',stepped=False,hip=0.,near=False,lit=.62,shutters=None,dormers=0,chim=1,snow=.24,res=.085,shop=None,shopmat='door_green',aw=None,timber=False,sign=None,Lw=1.,over=.36,extra=None,fancy=False,door=None,sides=(1,1),mull=(2,3),orielwall=None,chm='brick',win_w=1.02,garl=False,ice=.45,ice_step=.14,sidelit=.12,upside=None,gstar=False,cover=1.):
     c=G.Ctx(rng);c.soot=[];m=c.m;st=dict(wall=fl[-1][1],roof=roof,trim=trim,r=float(rng.random()),icicles=True,ice_len=ice,ice_step=ice_step,mull=mull,fancy=fancy,win_w=win_w);st.update(dict(door=door) if door else {});st.update(dict(orielwall=orielwall) if orielwall else {})
     b=.35;H=sum(f[0] for f in fl);a=np.radians(pitch);s=side;g=lambda x:.05-abs(s)*w/2+s*x
     m.box((0,d/2,-1.85),(w+.14,d+.14,4.4),base,skip='-z')
@@ -217,7 +219,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
     kd=max(1,int(round(d/2.7)));ro=[''.join(rng.choice(list('w.'),kd,p=[.62,.38])) for _ in fl]
     for i in(1,3):
         if i==1 and upside: facade(c,A[i],d,fl,st,upside,True,.95,shutters,timber=timber,Lw=Lw)
-        elif sides[0 if i==1 else 1]: facade(c,A[i],d,fl,st,ro,False,sidelit,None,timber=timber,Lw=Lw)
+        elif sides[0 if i==1 else 1]: facade(c,A[i],d,fl,st,ro if not near else ['.'+q[1:] if i==1 else q[:-1]+'.' for q in ro],False,sidelit,None,timber=timber,Lw=Lw)
         else: m.poly(xq([(0,0,0),(d,0,0),(d,0,H),(0,0,H)],A[i]),fl[-1][1])
     facade(c,A[2],w,fl,st,[''.join(rng.choice(list('w.'),len(ops[0]),p=[.7,.3])) for _ in fl],False,lit*.5,None,Lw=Lw)
     if not timber or True:
@@ -248,7 +250,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
         for e in(-1,1): m.box((e*d*.17,-.03,hh*.17),(.11,.05,hh*.30),tm,M=B)
         A_=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;q=np.where(np.arange(10)%2==0,.30,.125);st5=MB(3);st5.extrude(np.stack([q*np.cos(A_),q*np.sin(A_)],-1),.07,'x',M=B@trans(0,-.03,hh*.80-.05)@rotx(90));c.g+=1;c.L.append(LM(st5,spd='gas',L=26,group=c.g));garland(m,xf(np.array([[-d*.46,-.10,.12]]),B)[0],xf(np.array([[0,-.10,.12]]),B)[0],.26,seed=3,L=c.L);garland(m,xf(np.array([[0,-.10,.12]]),B)[0],xf(np.array([[d*.46,-.10,.12]]),B)[0],.26,seed=4,L=c.L)
     if extra: extra(c,info)
-    raw=m.build();cap=S.cap(raw,depth=snow,res=res,seed=int(rng.integers(9999)),min_z=-1.,exclude=('fir','berry','sailcloth','canvas_red','canvas_green','street_kerb','snow_fine','wood_wet'));full=MB();full.add(raw);full.add(cap);h_=dict(mesh=full.build(),lights=c.L,special={'icicle':c.ice.build()} if c.ice.n else {});mesh=h_['mesh']
+    raw=m.build();cap=S.cap(raw,depth=snow,res=res,seed=int(rng.integers(9999)),min_z=-1.,cover=cover,exclude=('fir','berry','sailcloth','canvas_red','canvas_green','street_kerb','snow_fine','wood_wet'));full=MB();full.add(raw);full.add(cap);h_=dict(mesh=full.build(),lights=c.L,special={'icicle':c.ice.build()} if c.ice.n else {});mesh=h_['mesh']
     # 煤: 煙突の周りの雪を汚す
     if c.soot and 'snow_fine' in mesh['mats']:
         k=mesh['mats'].index('snow_fine');sel=np.flatnonzero(mesh['M']==k);cen=mesh['V'][mesh['F'][sel]].mean(1);n=nt.fbm(cen,3.,3,seed=3);dirt=np.zeros(len(sel),bool)

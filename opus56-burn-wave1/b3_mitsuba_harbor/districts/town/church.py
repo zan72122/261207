@@ -75,7 +75,7 @@ def clock(c,M,r=1.35):
     t=np.linspace(0,2*np.pi,37)[:-1];c.L.append(tri_light(xf(np.stack([(r-.02)*np.cos(t),np.full(36,-.18),(r-.02)*np.sin(t)],-1),M),'moon',8.))
     for i in range(12):
         A=M@trans(0,-.2,0)@roty(i*30);m.box((0,0,r*.83),(.10 if i%3 else .17,.03,r*.22),'trim_dark',M=A)
-    for a,l,w in((-52,r*.52,.14),(130,r*.80,.10)): m.box((0,-.24,l/2-.12),(w,.03,l+.24),'trim_dark',M=M@roty(a))
+    for a,l,w in((139,r*.52,.14),(228,r*.80,.10)): m.box((0,-.24,l/2-.12),(w,.03,l+.24),'trim_dark',M=M@roty(a))
     m.cyl(xf(np.array([0,-.18,0]),M),xf(np.array([0,-.28,0]),M),.12,'gold_paint',n=10)
 def pinnacle(m,M,h=2.6,w=.55):
     m.box((0,0,h*.2),(w,w,h*.4),W,M=M);m.lathe([(w*.78,h*.38),(w*.70,h*.44),(.03,h)],4,K,M=M@rotz(45),smooth=False);m.sphere(xf(np.array([0,0,h]),M),.09,K,6,4)

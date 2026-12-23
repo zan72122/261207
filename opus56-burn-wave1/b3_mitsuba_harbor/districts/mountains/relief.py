@@ -54,7 +54,7 @@ def design(X,Y):
     for r in RIDGES:
         d,h=seg_field(wx,wy,r['p']);jag=1+.20*nt.fbm(P,1/520.,4,seed=41);h=h*jag;w=np.maximum(h,60)*r['w']*1.5;u=np.clip(d/w,0,1);s+=np.maximum(h*(1-u*u)**1.5*(.55+.45*(1-u)),0)**8
     b=np.interp(Y,[-3000,-600,1200,1700,3000,6000],[120,120,130,120,150,200])*(.9+.35*nt.fbm(P,1/800.,4,seed=35));return (s+np.maximum(b,20)**8)**.125
-SKY=np.array([(-60,1.),(-30,.3),(-27,.7),(-24,1.2),(-21,2.0),(-18,2.7),(-15,3.4),(-12,4.2),(-9,5.2),(-6,6.5),(-4,7.4),(-2,6.2),(1,5.6),(4,6.2),(7,7.0),(10,8.5),(12,9.8),(14,8.6),(17,6.9),(20,7.4),(23,8.7),(25,9.0),(28,7.6),(32,7.0),(36,7.3),(60,7.)])
+SKY=np.array([(-60,1.),(-30,.3),(-27,.7),(-24,1.2),(-21,2.0),(-18,2.7),(-15,3.4),(-12,4.2),(-9,5.2),(-6,6.5),(-4,6.6),(-2,6.2),(1,5.6),(4,6.2),(7,7.0),(10,8.5),(12,8.5),(14,8.6),(17,6.9),(20,7.4),(23,8.7),(25,8.4),(28,7.6),(32,7.0),(36,7.3),(60,7.)])
 NEAR=np.array([(-60,.3),(-34,.4),(-28,.3),(-24,.8),(-20,1.5),(-15,2.2),(-9,3.0),(-5,3.6),(-1,2.9),(3,3.9),(8,4.5),(12,4.4),(17,4.8),(24,5.6),(32,6.2),(45,6.6),(60,6.6)])
 def fit_sky(H,x,y,far=True,near=True):
     """主カメラから見た稜線の仰角が設計曲線に乗るよう、方位ごとの滑らかな倍率を掛ける(前山 NEAR → 主稜線 SKY)"""
@@ -97,6 +97,10 @@ def finish(t0=time.time()):
     log=lambda *a:print('[仕上]',*a,f'{time.time()-t0:.1f}s',flush=True)
     z=np.load(R_+'/build/mountains_h0.npz');HC,H,A,sd=z['HC'],z['H'].astype(float),z['A'],z['sd'];g=FG;x,y=grid(g);P=np.stack([x,y],-1);dx=g['dx'];sea=sd<0;bw=basin_w(x,y)
     sl=lambda h:np.hypot(*np.gradient(h,dx))
+    # 稜を鋭く(曲率の強調)、主要な峰には三面の岩塔(ホルン)を立てる
+    hk=ss(240,560,H)*bw;dH=H-gaussian_filter(H,3.2);H=H+hk*(.85*np.maximum(dH,0)+.25*np.minimum(dH,0))
+    for (x0,x1,y0,y1,add,an,st) in HORNS:
+        q=np.where((x>x0)&(x<x1)&(y>y0)&(y<y1),H,-1);j,i=np.unravel_index(q.argmax(),q.shape);px,py,top=x[j,i],y[j,i],H[j,i]+add;u=x-px+14*nt.fbm(P,1/90.,3,seed=82);v=y-py+14*nt.fbm(P,1/90.,3,seed=83);d=np.max([(u*np.sin(np.radians(a))+v*np.cos(np.radians(a)))*k for a,k in zip(an,st)],0);c=top-d*(1+.0011*np.clip(d,0,200)*-1)-18*np.abs(nt.fbm(P,1/75.,4,seed=84));t=np.clip((c-H)/26+.5,0,1);H=H*(1-t)+c*t+26*t*(1-t)*.5
     # 岩稜: 高いほど・急なほど強い、谷筋では弱い
     s0=gaussian_filter(sl(H),2);hi=ss(260,620,H);st=ss(.45,.95,s0);rg=nt.fbm(np.stack([x+30*nt.fbm(P,1/150.,3,seed=61),y+30*nt.fbm(P,1/150.,3,seed=62)],-1),1/105.,5,gain=.55,seed=63,kind='ridged')-.45
     H=H+rg*26*(.25+.75*hi)*(.15+.85*st)*bw
@@ -121,9 +125,10 @@ def finish(t0=time.time()):
             np.add.at(Fz,(ii[al],jj[al]),1);step=v/np.maximum(sv,1e-6)[:,None]*7.;px=np.where(al,px+step[:,0],px);py=np.where(al,py+step[:,1],py)
     Fz=gaussian_filter(Fz,.8);Dp=gaussian_filter(Dp,1.1);fl=np.clip(Fz/6,0,1);dep=5.2*(1-np.exp(-Dp/2.2));lump=.55+.9*np.clip(nt.fbm(P,1/17.,3,seed=81)+.35,0,1.4)
     S=S*(1-.72*fl)+dep*lump;log('雪崩',f'流路{(fl>.2).sum()*dx*dx/1e4:.0f}ha 堆積最大{dep.max():.1f}m')
-    tot=H+S;sm=gaussian_filter(tot,1.1);k=ss(.8,2.6,S)*(1-np.clip(dep/2,0,1));tot=tot*(1-k)+sm*k;H=tot
+    tot=H+S;sm=gaussian_filter(tot,.8);k=ss(.8,2.6,S)*(1-np.clip(dep/2,0,1));tot=tot*(1-k)+sm*k;H=tot
     H=shape_works(H,x,y)
-    S=np.where(sea,0,S);np.savez(C_,HC=HC,H=H.astype(np.float32),S=S.astype(np.float32),A=A.astype(np.float32),flow=(fl+np.clip(dep/2,0,1)).astype(np.float32),dep=dep.astype(np.float32),sd=sd);log('保存',H.max().round(1));return True
+    S=np.where(sea,0,S);np.savez(C_,sl=gaussian_filter(sl(H),1.).astype(np.float32),HC=HC,H=H.astype(np.float32),S=S.astype(np.float32),A=A.astype(np.float32),flow=(fl+np.clip(dep/2,0,1)).astype(np.float32),dep=dep.astype(np.float32),sd=sd);log('保存',H.max().round(1));return True
+HORNS=[(650,1450,4450,5400,125,(205,318,82),(1.05,1.75,1.55)),(-850,60,4850,5600,85,(190,300,60),(1.2,1.7,1.4)),(1750,2500,4300,5000,60,(215,330,95),(.95,1.6,1.5))]
 AVAL=[(-120,4560,60,2600),(1210,4300,85,4200),(2230,4150,70,3200),(700,3500,45,1500)]
 def shape_works(H,x,y): return H   # 鉄道・道の切土盛土は works.py が後から加算する
 _Z=None
@@ -143,7 +148,9 @@ def height(x,y,detail=True):
         if (a>0).any():
             i=a>0;q2=samp3(Z['Hs'],FG,x[o][i],y[o][i]);q[i]=q[i]*(1-a[i])+q2*a[i]
         if detail:
-            P=np.stack([x[o],y[o]],-1);S=samp(Z['S'],FG,x[o],y[o])*a;rk=np.clip(1-S/1.2,0,1)*(a>0)*(q>4);q=q+rk*(2.6*nt.fbm(P,1/21.,4,seed=91,kind='ridged')-1.1)+(1-rk)*(q>4)*.5*nt.fbm(P,1/26.,3,seed=92)
+            P=np.stack([x[o],y[o]],-1);S=samp(Z['S'],FG,x[o],y[o])*a;rk=np.clip(1.15-S/1.3,0,1)*(a>0)*(q>4);sl=samp(Z['sl'],FG,x[o],y[o])*a;st=np.clip((sl-.42)/.5,0,1)*np.clip((q-60)/160,.25,1);wq=np.stack([x[o]+7*nt.fbm(P,1/38.,3,seed=95),y[o]+7*nt.fbm(P,1/38.,3,seed=96)],-1)
+            tq=(q+.21*x[o]-.09*y[o]+9*nt.fbm(P,1/70.,3,seed=97))/(12.5*(1+.35*nt.fbm(P,1/260.,2,seed=98)));fr=tq-np.floor(tq);led=np.where(fr<.6,fr*.35,.21+(fr-.6)*1.975)-fr
+            q=q+rk*((3.+10.5*st)*(nt.fbm(wq,1/58.,5,seed=91,kind='ridged',gain=.6)-.42)+st*led*9.5+1.0*nt.fbm(P,1/8.,2,seed=94))+(1-rk)*(q>4)*.5*nt.fbm(P,1/26.,3,seed=92)
             c=a<=0;q=q+c*(q>4)*6*nt.fbm(P,1/120.,4,seed=93)
         h[o]=q
     h=carve(x,y,h) if (w>=0).any() else h

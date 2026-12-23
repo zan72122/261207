@@ -44,7 +44,7 @@ def in_view(x,y): return -39<np.degrees(np.arctan2(x-CAMO[0],y-CAMO[1]))<29 and 
 def zlimit(x,y,sec):
     """屋根の上端の標高の上限"""
     if sec in('T1','T3') and y>5:
-        a=np.degrees(np.arctan2(x-CAMO[0],y-CAMO[1]));D=np.hypot(x-CAMO[0],y-CAMO[1]);k=ss(-44,-39.5,a);return 34.-(34-(35.95-np.tan(np.radians(5.2-1.0*float(nt.fbm(np.array([[x,y]]),1/30.,2,seed=55)[0]))*1.)*D))*k if D<230 else 34.
+        a=np.degrees(np.arctan2(x-CAMO[0],y-CAMO[1]));D=np.hypot(x-CAMO[0],y-CAMO[1]);k=ss(-44,-39.5,a);return 34.-(34-(35.95-np.tan(np.radians(4.75-.8*float(nt.fbm(np.array([[x,y]]),1/30.,2,seed=55)[0]))*1.)*D))*k if D<230 else 34.
     if sec=='T2' and in_view(x,y): return 35.95-np.tan(np.radians(2.6))*np.hypot(x,y+5.3)
     return 1e9
 def smooth(p,s=5.):
@@ -72,6 +72,14 @@ def lanes(F,occ,rds,rng):
     """横道と横道を結ぶ縦の石段。海岸距離の勾配に沿って登る"""
     out=[];by={}
     for d,q in rds: by.setdefault(d,[]).append(q)
+    # 主街路の家並みの裏を通る路地(横道の端どうしをつなぐ)
+    for sg,y0,y1 in((-1,27.,118.),(1,20.,178.)):
+        y=np.arange(y1,y0,-.8);x=T.street_x(y)+sg*20.3;P=np.stack([x,y],-1);ok=np.array([not occ.pt(a,b,1|8) for a,b in P])
+        for q in split(P,ok):
+            if len(q)<10: continue
+            c=F.road(smooth(q,8.),1.25,1.6,smooth=2.5)
+            for a in range(0,len(c)-1,10): b=min(a+11,len(c)-1);occ.add(quad_along(c[a],c[b],1.35),2)
+            out.append(c)
     ds=sorted(by)
     for d0,d1 in zip(ds[:-1],ds[1:]):
         for q in by[d0]:
@@ -86,11 +94,13 @@ def lanes(F,occ,rds,rng):
                     if i>14 and occ.pt(p[0],p[1],1): break
                     if T.coast_dist(*p)>d1+3: ok=False;break
                 if not ok or len(P)<14: continue
-                P=np.array(P);P=smooth(P,8.);c=F.road(P,1.25,1.6,smooth=2.5)
+                P=np.array(P);P=P[np.linalg.norm(P-P[0],axis=1)>HALF+.35]
+                if len(P)<10: continue
+                P=smooth(P,8.);c=F.road(P,1.25,1.6,smooth=2.5)
                 for a in range(0,len(c)-1,10): b=min(a+11,len(c)-1);occ.add(quad_along(c[a],c[b],1.35),2)
                 out.append(c)
     return out
-TALL=['thr_a','thr_b','thr_c','thr_d','thr_e','thr_f'];TWO=['two_'+c for c in 'abcdefghijkl'];COT=['cot_'+c for c in 'abcdef']
+TALL=['thr_a','thr_b','thr_c','thr_d','thr_e','thr_f'];TWO=['two_'+c for c in 'abcdefghijkl'];COT=['cot_'+c for c in 'abcdef'];SMALL=[c+'_s' for c in COT]
 def pool(sec,d,rng):
     if sec in('T1','T3'):
         if d<45: return TALL*2+['fou_a','fou_b','ware_a','ware_b','ware_c','row_c','inn']+TWO
@@ -119,7 +129,7 @@ def houses(F,occ,rds,H,rng):
                 i=int(s/.4);x,y=xy[i];sec=sector(x,y)
                 if rng.random()>dens(x,y,sec,d): s+=rng.uniform(5,12);continue
                 P=pool(sec,d,rng);done=False;q0=xy[i]+np.array([-(xy[min(i+5,len(q)-1)]-xy[i])[1],(xy[min(i+5,len(q)-1)]-xy[i])[0]])*side*1.5;zl0=zlimit(q0[0],q0[1],sec);near=[r[0] for r in rec if (r[1]-x)**2+(r[2]-y)**2<38**2]
-                C=list(dict.fromkeys(rng.permutation(P).tolist()));C.sort(key=lambda n:near.count(n));C=C[:14]
+                av=zl0-float(q[i][2]);P=[n for n in P if H[n]['top']<av]+([n for n in SMALL if H[n]['top']<av] if av<9 and sec=='T1' else []);C=list(dict.fromkeys(rng.permutation(P).tolist()));C.sort(key=lambda n:near.count(n));C=C[:14]
                 for n in C:
                     h=H[n];b=h['bbox'];w=b[1]-b[0]
                     if s+w>L-.2: continue

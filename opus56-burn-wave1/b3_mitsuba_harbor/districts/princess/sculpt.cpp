@@ -55,11 +55,12 @@ static D head(D x,D f,D z){
     d+=.0012*gs(ax,.012)*gs(z+.0700,.0040);               // 下唇の下
   }
   d-=fr*.0014*gs(ax-.0400,.0140)*gs(z+.0205,.0075);
+  d-=fr*.0024*gs(ax-.0550,.0085)*gs(z+.0130,.0130);
   // 微笑みの頬、鼻唇溝はごく浅く
   d-=fr*.0016*gs(ax-.0345,.013)*gs(z+.0300,.0120);
   d+=fr*.0005*gs((ax-.0215)+(z+.045)*.45,.0028)*gs(z+.0440,.0085);
   // 鼻孔
-  d+=fr*.0026*exp(-sq((ax-.0045)/.0024)-sq((f-.0795)/.0042)-sq((z+.0372)/.0030));
+  d+=fr*.0026*exp(-sq((ax-.0045)/.0024)-sq((f-.0795)/.0042)-sq((z+.0374)/.0028));
   // 耳
   {D X=ax-.0735,Y=f+.0140,Z=z+.0080;D c=cos(.38),s=sin(.38);D a=X*c+Y*s,b=-X*s+Y*c;D c2=cos(-.15),s2=sin(-.15);D b2=b*c2-Z*s2,z2=b*s2+Z*c2; // a:外 b:前後 z
    D e=ell(a,b2,z2,0,0,0,.0060,.0165,.0270);e=smin(e,sph(a,b2,z2,-.001,.0040,-.0225,.0062),.006);
@@ -68,7 +69,7 @@ static D head(D x,D f,D z){
   // まぶた: 眼球の殻 → 開口を彫る → 二重の線
   D dx=ax-EX,df=f-EF,dz=z-EZ,rr=sqrt(dx*dx+df*df+dz*dz);
   if(rr<.037&&df>-.004){D u=atan2(dx,std::max(df,1e-6)),v=asin(std::clamp(dz/std::max(rr,1e-6),-1.,1.));
-    D w=1-sstep(.95,1.45,fabs(u));D sh=rr-(ER+.0019*w-.004*(1-w));d=smin(d,sh,.0090);
+    D w=1-sstep(.95,1.75,fabs(u));D sh=rr-(ER+.0019*w-.003*(1-w));d=smin(d,sh,.0090);
     D g=aper(u,v),t=(u-UC)/UW,vU,vL;lids(std::clamp(t,-1.,1.),vU,vL);
     D ct=std::max(0.,1-sq(t*.92));D c=vU+.10+.15*pow(ct,.5);d+=.0013*gs((v-c)*ER,.0010)*sstep(0.,.35,ct)*sstep(ER-.002,ER+.001,rr)*(1-sstep(ER+.0045,ER+.0085,rr));
     D c2=vL-.20;d+=.0004*gs((v-c2)*ER,.0014)*sstep(.1,.5,ct)*(1-sstep(ER+.0045,ER+.0085,rr));     // 下まぶたの浅い線

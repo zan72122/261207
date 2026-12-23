@@ -4,48 +4,55 @@ from body import *
 def dress_mesh(mb,X):
     G=upsample(X,2,2,True);G[-1]=G[0];S=Surf(G,True);S.wrap=True;a,b=G.shape[:2];j=np.linspace(0,1,b)
     mb.grid(G,'princess_dress',wrapu=True);nF=2*(a-1)*(b-1);v=np.repeat(((j[:-1]+j[1:])*.5)[None],a-1,0).reshape(-1);m=len(mb.R[-1]);vv=np.concatenate([v,v])[:m];mb.R[-1]=np.clip(.05+.95*vv**1.4,0,1).astype(np.float32) if m==nF else mb.R[-1]
+    q=mb.F[-1]-(mb.n-a*b);vc=(q%b).mean(1)/(b-1)*SK_L;uc=(q//b);uc=np.where(np.ptp(uc,axis=1)>a//2,0,uc.mean(1))/(a-1);mb.M[-1][vc>SK_L-.150+.010*np.sin(2*np.pi*uc*17)]=mb._mat('princess_band')   # 裾の濃い帯(白い刺繍の地)
     mb.tube(G[:-1,-1],.0022,'princess_satin',n=6,closed=True)
     hv=SK_L;cw,ch=1.02,2.95;wu=lambda y:cw+(ch-cw)*np.clip(np.asarray(y)/hv,0,1)**.9;rng=np.random.default_rng(8);L=[];x=0.
     # 裾の帯: 大きな雪の結晶と小さな結晶、蔓草、点々
     W=ch
     n=17
-    for i in range(n): c=A((i+.5)/n*W,hv-.078+.006*np.sin(i*2.1));r=.030+.007*(i%3==0);a0=rng.uniform(0,1);L+=[(x@np.array([[np.cos(a0),-np.sin(a0)],[np.sin(a0),np.cos(a0)]])+c) for x in flake(r,i)]
+    for i in range(n): c=A((i+.5)/n*W,hv-.078+.006*np.sin(i*2.1));r=.034+.007*(i%3==0);a0=rng.uniform(0,1);L+=[(x@np.array([[np.cos(a0),-np.sin(a0)],[np.sin(a0),np.cos(a0)]])+c) for x in flake(r,i)]
     for i in range(n): c=A((i+1.)/n*W,hv-.125+.012*np.sin(i*1.7));L+=[x+c for x in flake(.015+.004*(i%2),40+i)]
-    for i in range(46): c=A(rng.uniform(0,1)*W,hv-.17-.30*rng.random()**1.6);L+=[x+c for x in flake(rng.uniform(.006,.012),90+i)]
-    x=np.linspace(0,W,900);embroider(mb,S,lambda y:W+0*y,hv,L,rad=.00085)
-    v1=[np.stack([x,hv-.030+.0060*np.sin(2*np.pi*x/W*34)],-1),np.stack([x,hv-.030-.0060*np.sin(2*np.pi*x/W*34)],-1),np.stack([x,0*x+hv-.014],-1),np.stack([x,0*x+hv-.0105],-1),np.stack([x,hv-.150+.010*np.sin(2*np.pi*x/W*17)],-1)];embroider(mb,S,lambda y:W+0*y,hv,v1,rad=.0010)
+    for i in range(70): c=A(rng.uniform(0,1)*W,hv-.17-.36*rng.random()**1.4);L+=[x+c for x in flake(rng.uniform(.007,.015),90+i)]
+    x=np.linspace(0,W,900);embroider(mb,S,lambda y:W+0*y,hv,L,rad=.00125)
+    v1=[np.stack([x,hv-.030+.0060*np.sin(2*np.pi*x/W*34)],-1),np.stack([x,hv-.030-.0060*np.sin(2*np.pi*x/W*34)],-1),np.stack([x,0*x+hv-.014],-1),np.stack([x,0*x+hv-.0105],-1),np.stack([x,hv-.150+.010*np.sin(2*np.pi*x/W*17)],-1)];embroider(mb,S,lambda y:W+0*y,hv,v1,rad=.0014)
     cr=[]
     for i in range(68):
         cx=(i+.5)/68*W;s=1 if i%2 else -1;t=np.linspace(0,4.6,12);cr.append(np.stack([cx+.010*np.exp(-t*.28)*np.cos(t)*.8,hv-.150+s*(.006+.010*np.exp(-t*.28)*np.sin(t))],-1))
-    embroider(mb,S,lambda y:W+0*y,hv,cr,rad=.0007)
+    embroider(mb,S,lambda y:W+0*y,hv,cr,rad=.0010)
     u=rng.random(1500);vv=1-rng.random(1500)**1.8*.72;P=S(u,vv,.0012);q=S(u,vv,.0);   # 縫い付けた小さな銀の玉
     for i in range(520): mb.sphere(P[i],.0013+.0008*rng.random(),'princess_silver',6,4)
     # パニエの裾(ひだ飾り)
-    a=np.linspace(0,2*np.pi,721);z=np.linspace(0,1,9);C0=X[:,-1].mean(0);R0=np.linalg.norm(X[:,-1,:2]-C0[:2],axis=1);rr=np.minimum(np.interp(a,np.linspace(0,2*np.pi,len(R0)+1),np.r_[R0,R0[0]]),9);rr=gaussian_filter1d(rr,14,mode='wrap')-.030;hz=np.interp(a,np.linspace(0,2*np.pi,len(R0)+1),np.r_[X[:,-1,2],X[0,-1,2]]);hz=gaussian_filter1d(hz,14,mode='wrap')
+    a=np.linspace(0,2*np.pi,721);z=np.linspace(0,1,9);C0=X[:,-1].mean(0);R0=np.linalg.norm(X[:,-1,:2]-C0[:2],axis=1);rr=np.minimum(np.interp(a,np.linspace(0,2*np.pi,len(R0)+1),np.r_[R0,R0[0]]),9);from scipy.ndimage import minimum_filter1d;rr=gaussian_filter1d(minimum_filter1d(rr,60,mode='wrap'),14,mode='wrap')-.026;hz=np.interp(a,np.linspace(0,2*np.pi,len(R0)+1),np.r_[X[:,-1,2],X[0,-1,2]]);hz=gaussian_filter1d(hz,14,mode='wrap')
     for k,(dr,dz,am) in enumerate(((0,.012,.006),(-.018,.004,.007))):
-        V=np.stack([np.stack([C0[0]+(rr+dr+am*q*np.sin(a*(70+9*k)))*np.cos(a),C0[1]+(rr+dr+am*q*np.sin(a*(70+9*k)))*np.sin(a),hz+dz+.07-.095*q],-1) for q in z],1);gmin=.012-SLOPE*V[...,1];V[...,2]=np.maximum(V[...,2],gmin);mb.grid(V,'princess_dress_in',wrapu=True)
+        V=np.stack([np.stack([C0[0]+(rr+dr+am*q*np.sin(a*(70+9*k)))*np.cos(a),C0[1]+(rr+dr+am*q*np.sin(a*(70+9*k)))*np.sin(a),hz+dz+.045-.070*q],-1) for q in z],1);gmin=.012-SLOPE*V[...,1];V[...,2]=np.maximum(V[...,2],gmin);mb.grid(V,'princess_dress_in',wrapu=True)
     return S
-def skirt_table(X,z0=.02,dz=.0135,nz=60,nth=72):
+def skirt_table(X,z0=.02,dz=.0135,nz=70,nth=72):
     """スカート外形の (高さ, 方位)→半径 表。ケープの衝突に使う"""
     zc=z0+dz*np.arange(nz);G=upsample(X,1,3,True).reshape(-1,3);ax=np.zeros((nz,2));cz=np.array([np.r_[G[np.abs(G[:,2]-z)<.02][:,:2].mean(0)] if (np.abs(G[:,2]-z)<.02).any() else [0,0] for z in zc]);ax=gaussian_filter1d(cz,3,axis=0);k=np.clip(((G[:,2]-z0)/dz).round().astype(int),0,nz-1);d=G[:,:2]-ax[k];r=np.hypot(d[:,0],d[:,1]);t=((np.arctan2(d[:,1],d[:,0])/(2*np.pi)%1)*nth).astype(int)%nth;R=np.zeros((nz,nth));np.maximum.at(R,(k,t),r);R[zc>.80]=0
-    from scipy.ndimage import maximum_filter;R=np.where(R==0,maximum_filter(R,(5,5),mode=('nearest','wrap')),R);R=maximum_filter(R,(1,3),mode=('nearest','wrap'));R=gaussian_filter(R,(.8,.8),mode=('nearest','wrap'));return z0,dz,ax,R
+    from scipy.ndimage import maximum_filter;R=np.where(R==0,maximum_filter(R,(5,5),mode=('nearest','wrap')),R);R=maximum_filter(R,(1,3),mode=('nearest','wrap'));R=gaussian_filter(R,(.8,.8),mode=('nearest','wrap'))
+    kt=int((.79-z0)/dz)   # 腰の上は胴へなだらかに絞る(段があるとケープの背に筋が出る)
+    for k in range(kt+1,nz): q=np.clip((zc[k]-zc[kt])/.115,0,1);q=q*q*(3-2*q);R[k]=0 if zc[k]>.915 else R[kt]*(1-q)+.080*q;ax[k]=ax[kt]*(1-q)
+    return z0,dz,ax,R
 CP_L=.86
 def cape(X,steps=280):
     a,b=232,84;Lt=CP_L;j=np.linspace(0,1,b);nt_=lambda:0
-    op=np.interp(j,[0,.10,.30,1],[13,34,62,58]);opL=np.interp(j,[0,.10,.30,1],[13,36,70,62]);i=np.linspace(0,1,a)[:,None];th=np.radians((-90+opL)[None]*(1-i)+(270-op)[None]*i)   # 左前(姫の左 +X)→背中→右前
+    op=np.interp(j,[0,.10,.30,1],[13,34,62,58]);opL=np.interp(j,[0,.10,.30,1],[13,40,90,84]);i=np.linspace(0,1,a)[:,None];th=np.radians((-90+opL)[None]*(1-i)+(270-op)[None]*i)   # 左前(姫の左 +X)→背中→右前
     rn=np.interp(j,[0,.05,.12,.25,.45,1],[.066,.098,.150,.225,.300,.440]);z=np.interp(j,[0,.05,.12,.25,.45,1],[1.022,1.018,.998,.925,.80,.360]);z=z-0*j;cy=.008+.02*j
     X0=np.stack([rn[None]*np.cos(th),cy[None]+rn[None]*np.sin(th)*np.interp(j,[0,.15,1],[.86,.92,1.])[None],np.broadcast_to(z,(a,b))],-1);k=30;w=1+.0*th;X0[...,:2]*=1+(.020*np.sin(th*17+1.3*np.sin(th*3))*j[None]**.7)[...,None]
     Lu=np.linalg.norm(np.roll(X0,-1,0)-X0,axis=-1)*1.0;Lu[-1]=Lu[-2];Lu=np.repeat(gaussian_filter1d(Lu.mean(0),3)[None],a,0);Lv=np.full((a,b),Lt/(b-1));W=np.ones((a,b));W[:,:2]=0
     cp=[np.r_[A(-.055,.008,1.000),.034,SHR+A(.0,0,-.002),.043],np.r_[A(.055,.008,1.000),.034,SHL+A(0,0,-.002),.043],np.r_[SHR,.045,ELR,.040],np.r_[SHL,.045,ELL_,.040],np.r_[ELR,.040,WRR,.036],np.r_[ELL_,.040,WRL,.036]]
     for zc,rx,ry in((.985,.110,.080),(.94,.113,.086),(.88,.103,.083),(.83,.096,.078)): cp.append(np.r_[A(-(rx-ry)*1.1,.0,zc),ry+.004,A((rx-ry)*1.1,.0,zc),ry+.004])
-    X1=sc.cloth(X0,W,Lu,Lv,False,steps,11,.010,wind=(.6,1.9,.10),drag=1.6,damp=.03,kbend=.35,thick=.0085,caps=np.array(cp),table=skirt_table(X),eps=.013,ground=(.03,0,-SLOPE),fr=.4);return X1
+    jp=int(.372/CP_L*b);gd=A(.268,.100,.806);pid=[];ptt=[]
+    for di in range(1):   # 左の前端はひじの後ろへ払ってある(つまむ手の邪魔をしない)
+        for dj in range(-2,3): pid.append(di*b+jp+dj);ptt.append(gd+A(.0015*dj*0,.0040*abs(dj)*0-.0012*dj,-.0102*dj))
+    X1=sc.cloth(X0,W,Lu,Lv,False,steps,11,.010,pins=(pid,ptt),ramp=int(steps*.3),wind=(.6,1.9,.10),drag=1.6,damp=.03,kbend=.35,thick=.0115,caps=np.array(cp),table=skirt_table(X),eps=.013,ground=(.03,0,-SLOPE),fr=.4);return X1
 def cape_mesh(mb,Y):
     G=upsample(Y,2,2,False);S=Surf(G,False);S.wrap=False;c=G.mean((0,1));sg=1 if ((S.N*(G-A(0,.0,0))[...,:]*[1,1,0]).sum(-1).mean()>0) else -1;t=.0022
     out=G+S.N*sg*t*.5;inn=G-S.N*sg*t*.5
-    a_=mb.n;mb.grid(out if sg>0 else out[::-1],'princess_cape',r=.5);mb.grid(inn[::-1] if sg>0 else inn,'princess_cape_in',r=.5)
+    a_=mb.n;mb.grid(out if sg>0 else out[::-1],'princess_cape',r=.5);inn=inn[::2,::2] if inn.shape[1]%2 else inn[::2];mb.grid(inn[::-1] if sg>0 else inn,'princess_cape_in',r=.5)
     g=lambda Q,s:gaussian_filter1d(Q,s,axis=0,mode='nearest')
     e1,e2,hem=g(G[0,2:],2),g(G[-1,2:],2),g(G[:,-1],2)
-    fur_tube(mb,e1[::2],.0125,.0140,7500,seed=1);fur_tube(mb,e2[::2],.0125,.0140,7500,seed=2);fur_tube(mb,hem[::3],.0155,.0165,15000,seed=3)
+    fur_tube(mb,e1[::2],.0125,.0140,4000,seed=1,r=.00098);fur_tube(mb,e2[::2],.0125,.0140,4000,seed=2,r=.00098);fur_tube(mb,hem[::3],.0155,.0165,7600,seed=3,r=.00110)
     # 銀糸の縁どり刺繍(毛皮の内側)
     S.N=S.N*sg;W=2.6;L=[];rng=np.random.default_rng(4);al=lambda u0:None
     for d in(.040,.047): P=S(np.linspace(d/2.4,1-d/2.4,1400),np.full(1400,1-.052/CP_L-(d-.040)/CP_L),.0016);mb.tube(P[::2],.0010,'princess_gold',n=4)
@@ -54,12 +61,12 @@ def cape_mesh(mb,Y):
     for i in range(24): c=A((i+1.)/24*W,CP_L-.145);L+=[x+c for x in flake(.009,260+i)]
     t_=np.linspace(0,W,1200);L.append(np.stack([t_,CP_L-.128+.012*np.sin(t_/W*2*np.pi*24+np.pi*.5)],-1)[8:-8]);embroider(mb,S,wu,CP_L,L,mat='princess_gold',rad=.00085,off=.0018)
     # 襟: 首まわりの厚い毛皮と、背に垂れたフード
-    q=np.linspace(np.radians(-90+20),np.radians(270-20),60);col=np.stack([.079*np.cos(q),.010+.070*np.sin(q),1.040+.012*np.sin(q)-.014*np.clip(-np.sin(q),0,1)],-1);fur_tube(mb,col,np.interp(np.linspace(0,1,60),[0,.12,.5,.88,1],[.015,.022,.027,.022,.015]),.0185,12500,seed=6,comb_along=.25,gravity=.35,r=.00055)
+    q=np.linspace(np.radians(-90+20),np.radians(270-20),60);col=np.stack([.079*np.cos(q),.010+.070*np.sin(q),1.040+.012*np.sin(q)-.014*np.clip(-np.sin(q),0,1)],-1);fur_tube(mb,col,np.interp(np.linspace(0,1,60),[0,.12,.5,.88,1],[.015,.022,.027,.022,.015]),.0185,7200,seed=6,comb_along=.25,gravity=.35,r=.00100)
     q=np.linspace(-1,1,61);rim=spline(np.array([A(-.080,.030,1.030),A(-.098,.078,.996),A(-.070,.112,.944),A(0,.128,.918),A(.070,.112,.944),A(.098,.078,.996),A(.080,.030,1.030)]),61);v=np.linspace(0,1,14)[:,None]
     neck=np.stack([.060*q,.050+.022*(1-q*q),1.040+0*q],-1);HG=np.stack([neck*(1-t)+rim*t+A(0,.016,-.004)*np.sin(np.pi*t)+.0025*np.sin(9*q+4*t)[:,None]*A(0,1,.3)*np.sin(np.pi*t) for t in v[:,0]],1);mb.grid(HG,'princess_cape',r=.5);pouch=np.stack([rim+A(0,-.004,-.004)*k-A(0,.030,.012)*np.sin(k*np.pi*.5)+A(0,0,-.050)*np.sin(k*np.pi*.5)*(1-(q*q))[:,None] for k in v[:,0]],1);mb.grid(pouch,'princess_cape',r=.5)
-    fur_tube(mb,rim,.0125,.0145,7000,seed=7,gravity=.6)
+    fur_tube(mb,rim,.0125,.0145,3300,seed=7,gravity=.6,r=.0010)
     # 留め具: 雪の結晶のブローチと鎖
-    br=A(0,-.068,1.012)
+    br=A(0,-.094,1.006)
     return br,(e1,e2)
 def brooch(mb,o,br):
     M=trans(*br)@rotx(-12)@rotx(90);r=.0165

@@ -6,7 +6,7 @@ from core.grammar import pick
 from hull import *
 from ship import line,coil,barrel,crate
 from boats import ctx,finish
-from quay import pier_part
+from quay import pier_part,pier_snow
 from west import grad,shore,boathouse
 import layout as Y
 def slipship(o,cx,cy,yaw,zg):
@@ -74,20 +74,24 @@ def build(o):
     occ=SC.Occupancy();occ.add(Y.strip(p-g*16,p+g*24,15.));occ.add(SC.foot(*W(9,14),yaw+90,8,8))
     m=MB(1);pl=[];caps=MB(2)   # 艤装桟橋
     for (x,y,L,w) in((176.,262.,30.,3.2),(192.,298.,26.,2.8),(128.,211.,20.,2.8)):
-        a=shore(x,y,2.8);g2=grad(*a);cp=MB(int(L));pier_part(m,cp,a,a-g2*(L+3),w,1.8,pl,rng);caps.add(snowcap(cp,.13,.12,30,edge=.12,cover=.8));o.place('qlamp',trans(*(a-g2*(L+2.4)),1.8)@scale(.85),seed=int(x));o.place('qlamp',trans(*(a-g2*L*.4),1.8)@scale(.85),seed=int(x)+1);occ.add(Y.strip(a+g2*5,a-g2*L,w+1.5))
+        a=shore(x,y,2.8);g2=grad(*a);cp=MB(int(L));sl=[];pier_part(m,cp,a,a-g2*(L+3),w,1.8,pl,rng,slabs=sl);caps.add(pier_snow(sl,cp,30));o.place('qlamp',trans(*(a-g2*(L+2.4)),1.8)@scale(.85),seed=int(x));o.place('qlamp',trans(*(a-g2*L*.4),1.8)@scale(.85),seed=int(x)+1);occ.add(Y.strip(a+g2*5,a-g2*L,w+1.5))
         n2=np.array([-g2[1],g2[0]])
         for k,(s,kd) in enumerate(((1,'fish1'),(-1,'row1'),(-1,'row0'),(-1,'fish4'))): q=a-g2*({0:17,1:11.5,2:17,3:24.5}[k])+n2*s*(w/2+(2.6 if kd=='fish1' else 1.9 if kd=='fish4' else 1.4));o.place(kd,trans(q[0],q[1],0)@rotz(np.degrees(np.arctan2(g2[1],g2[0]))+(180 if k%2 else 0)),seed=k+int(x),lit=.8) if T.coast_dist(*q)<-3 else None
     o.mesh('epier_under',m);o.mesh('epier_deck',caps);c2=MB(5)
     for p_,h in pl: c2.cyl((p_[0],p_[1],-3),(p_[0],p_[1],.45),.15,'harbor_weed',n=8);c2.cyl((p_[0],p_[1],.45),(p_[0],p_[1],h),.145,'wood_wet',n=8);c2.sphere((p_[0],p_[1],h+.02),(.17,.17,.11),'snow_fine',8,5)
     o.mesh('epiles',c2);nb=0;wd=[9.4,8.2,10.5,8.8,9.]
     XY=np.stack([np.interp(np.linspace(0,1,80),[0,.3,.62,1],[96,140,176,206]),np.interp(np.linspace(0,1,80),[0,.3,.62,1],[206,216,251,330])],-1)
+    last=-1
     for k,(x,y) in enumerate(XY[::2]):   # 岸沿いの倉庫と舟小屋
-        d0=10.;p2=shore(x,y,d0);g2=grad(*p2);yw=np.degrees(np.arctan2(g2[1],g2[0]))-90+rng.normal(0,2);i=int(rng.integers(5));f=SC.foot(p2[0],p2[1],yw,wd[i]+1.,12.5)
-        if occ.free(f,.6) and rng.random()<.8: occ.add(f);o.place(f'ware{i}',trans(p2[0],p2[1],2.15)@rotz(yw),seed=400+k);nb+=1
-    nr=0
+        d0=10.;p2=shore(x,y,d0);g2=grad(*p2);yw=np.degrees(np.arctan2(g2[1],g2[0]))-90+rng.normal(0,2);i=int(rng.choice([v for v in range(5) if v!=last]));f=SC.foot(p2[0],p2[1],yw,wd[i]+1.,12.5)
+        if occ.free(f,.6) and rng.random()<.8: occ.add(f);o.place(f'ware{i}',trans(p2[0],p2[1],2.15)@rotz(yw),seed=400+k);nb+=1;last=i
+    nr=0;LP=[]
     for k in range(400):
         i=int(rng.integers(80));p2=shore(*XY[i],rng.uniform(4,21));g2=grad(*p2);yw=np.degrees(np.arctan2(g2[1],g2[0]))-90+rng.normal(0,8);kd=pick(rng,['timber','timber','frames','logs','crates','barrels','upboat','anchor','sledge','cart','qlamp','qlamp','nets','sacks']);r={'timber':(7.,3.2),'frames':(7.4,3.4),'logs':(6.6,2.6),'upboat':(5,2.),'qlamp':(.8,.8)}.get(kd,(3.2,2.8));f=SC.foot(p2[0],p2[1],yw,*r)
         if not occ.free(f,.4): continue
+        if kd=='qlamp':
+            if any(np.hypot(*(p2-q))<16 for q in LP): continue
+            LP.append(p2)
         occ.add(f);cx,cy=f.mean(0);o.place(kd,trans(cx,cy,float(T.height(cx,cy))+.02)@rotz(yw),seed=k);nr+=1
         if nr>60: break
     print('倉庫',nb,'置き物',nr,'船台',p,yaw)

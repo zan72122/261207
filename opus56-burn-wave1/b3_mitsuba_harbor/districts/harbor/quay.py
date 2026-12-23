@@ -23,8 +23,8 @@ def ground(o):
     o.cut([(-6.5,204.3),(6.5,204.3),(6.5,207.),(-6.5,207.)],dz=-1.0)
     m=MB(1);mats=np.array(['harbor_setts','snow_packed','snow'])
     for x0,x1,y0 in((-90.5,-5.2,183.2),(-5.2,5.2,203.2),(5.2,90.5,183.2)):
-        x=np.arange(x0,x1+.01,.20 if x1<=5.5 and x0>-6 else .2);x[-1]=x1;y=np.linspace(y0,204.35,int((204.35-y0)/.2)+1);X,Yy=np.meshgrid(x,y,indexing='ij');s,mt=pave_z(X,Yy);Z=QZ+s;w=ss(185.4,183.8,Yy) if y0<190 else ss(204.3,203.5,Yy);tz=T.height(X,Yy)+.05*nt.fbm(np.stack([X,Yy],-1),1/3.1,3,seed=21);wx=ss(6.6,5.6,np.abs(X))*(y0<190)*(Yy<204.2);w=np.maximum(w,wx);Z=Z*(1-w)+(tz+.035)*w;mt=np.where(w>.5,2,mt)
-        ed=np.minimum(Yy-y0,9) if y0<190 else np.minimum(Yy-y0,9);ex=(np.minimum(np.abs(X)-5.2,9) if y0<190 else 9.);e=np.where(Yy<204.2,np.minimum(ed,ex),ed);Z-=.16*np.clip(1-e/.45,0,1)**1.5
+        x=np.arange(x0,x1+.01,.20 if x1<=5.5 and x0>-6 else .2);x[-1]=x1;y=np.linspace(y0,204.35,int((204.35-y0)/.2)+1);X,Yy=np.meshgrid(x,y,indexing='ij');s,mt=pave_z(X,Yy);Z=QZ+s;w=ss(187.2,184.0,Yy) if y0<190 else ss(204.3,203.5,Yy);tz=T.height(X,Yy)+.05*nt.fbm(np.stack([X,Yy],-1),1/3.1,3,seed=21);wx=ss(8.2,6.0,np.abs(X))*(y0<190)*(Yy<204.2);w=np.maximum(w,wx);Z=Z*(1-w)+(tz+.014)*w;mt=np.where(w>.5,2,mt)
+        ed=np.minimum(Yy-y0,9) if y0<190 else np.minimum(Yy-y0,9);ex=(np.minimum(np.abs(X)-5.2,9) if y0<190 else 9.);e=np.where(Yy<204.2,np.minimum(ed,ex),ed);Z-=.045*np.clip(1-e/.8,0,1)**1.3
         a,b=X.shape;I=np.arange(a*b).reshape(a,b);q=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);V=np.stack([X,Yy,Z],-1).reshape(-1,3);N=smooth_normals_fast(V,F);fm=np.tile(mt[:-1,:-1].ravel(),2)
         for k in range(3):
             f=F[fm==k]
@@ -47,8 +47,8 @@ def wall(o):
         if abs(x+13)<4: continue
         m.cyl((x,205.42,.25),(x,205.42,1.8),.15,'wood_wet',n=8);th=np.linspace(0,2*np.pi,13)[:-1];m.tube(np.stack([x+2.+.15*np.cos(th),np.full(12,205.27),1.3+.15*np.sin(th)],-1),.022,'rust',n=5,closed=True)
     for xs,d in((-64.,1),(37.,-1)):   # 石段
-        for k in range(11): m.box((xs+d*k*.42,206.15,1.0-.19*k*.5+.0),(.44,1.9,2.4-.19*k),'harbor_wetstone' if k>7 else 'ashlar',bevel=.02)
-        m.box((xs+d*(11*.42+1.1),206.2,-.5),(2.4,2.0,1.42),'harbor_weed',bevel=.03)
+        for k in range(11): cap.box((xs+d*k*.42,206.15,1.0-.19*k*.5+.0),(.44,1.9,2.4-.19*k),'harbor_wetstone' if k>7 else 'ashlar',bevel=.02)
+        cap.box((xs+d*(11*.42+1.1),206.2,-.5),(2.4,2.0,1.42),'harbor_wetstone',bevel=.03)
         for z in(0,1): pass
         P=[(xs-d*.3,207.0,3.2),(xs+d*4.4,207.0,1.3)];m.tube(P,.028,'iron',n=5);[m.cyl((xs+d*(k*1.45),207.0,2.1-.62*k),(xs+d*(k*1.45),207.0,3.1-.60*k),.024,'iron',n=5) for k in range(4)]
     o.mesh('wall',m);o.mesh('coping',snowcap(cap,.14,.09,3,edge=.10,cover=.75));o.special('quay_ice','icicle',ice)
@@ -63,7 +63,7 @@ def stall(seed,mat):
     c=ctx(seed);d=c.dk;rng=c.rng;w,dp=3.2,1.7
     for x in(-w/2,w/2):
         for y,h in((0,2.15),(dp,2.55)): d.box((x,y,h/2),(.09,.09,h),'wood_mid')
-    c.m.box((0,.12,.5),(w,.55,1.0),'vplank_red' if seed%2 else 'vplank_ochre');c.m.box((0,.10,1.03),(w+.15,.75,.06),'wood_light');d.box((0,dp-.02,1.3),(w,.05,2.3),'wood_dark');n=int(w/.32);X=np.linspace(-w/2-.2,w/2+.2,n+1);y0,y1,z0,z1=-.55,dp+.25,2.12,2.72
+    c.m.box((0,.12,.5),(w,.55,1.0),'vplank_red' if seed%2 else 'vplank_ochre');c.m.box((0,.10,1.03),(w+.15,.75,.06),'wood_light');d.box((0,dp-.02,1.3),(w,.05,2.3),'vplank_tar' if seed%2 else 'vplank_red');[d.box((0,dp+.02,q),(w,.04,.10),'trim_cream') for q in(.5,2.0)];t_=np.linspace(0,2*np.pi,15)[:-1];c.m.tube(np.stack([.34*np.cos(t_),np.full(14,dp+.07),1.35+.34*np.sin(t_)],-1),.075,'fir',n=6,closed=True);[c.m.sphere((.34*np.cos(q),dp+.14,1.35+.34*np.sin(q)),.035,'berry',6,4) for q in t_[::2]];n=int(w/.32);X=np.linspace(-w/2-.2,w/2+.2,n+1);y0,y1,z0,z1=-.55,dp+.25,2.12,2.72
     for i in range(n): a=[(X[i],y0,z0),(X[i+1],y0,z0),(X[i+1],y1,z1),(X[i],y1,z1)];mt=mat if i%2 else 'sailcloth';d.poly(a,mt,r=.5);d.poly(np.array(a)-[0,0,.02],mt,r=.5,flip=True);x0,x1=X[i],X[i+1];v=[(x0,y0,z0-.22),((x0+x1)/2,y0,z0-.30),(x1,y0,z0-.22),(x1,y0,z0),(x0,y0,z0)];d.poly(v,mt,r=.5);d.poly(v[::-1],mt,r=.5)
     G.goods(c,trans(0,-.12,1.55),w*.98,1.1)
     for i in range(9):
@@ -158,10 +158,14 @@ def furniture(o):
     for i,x in enumerate((-35,-14,14,)): o.place('qlamp',trans(x,193.6,QZ+.05),seed=i+31)
     for i,mt in enumerate(('canvas_red','canvas_green','canvas_red')): c=stall(81+i,mt);o.proto(f'stall{i}',c.m,c.L)
     for i,(x,y,a) in enumerate([(-10.5,190.5,8),(-15.2,190.9,-3),(-20,190.4,4),(-24.8,191,-5),(-29.6,190.3,3),(-34.5,191,-6),(-39.2,190.6,5),(10.5,190.6,-6),(15.2,190.2,4),(20,190.8,-4),(-12.5,186.4,-4),(-18,186.2,3),(-23.4,186.5,-2),(-29,186.2,4),(12.5,186.4,3),(17.4,186.2,-3)]): o.place(f'stall{i%3}',trans(x,y,QZ+.05)@rotz(a),seed=i+11)
-def pier_part(m,cap,a,b,w,z,piles,rng,ends=True):
+def pier_snow(slabs,planks,seed,res=.11,cover=.80):
+    """床板の隙間に影響されないよう、無垢の床を下地に雪を積もらせて載せる"""
+    m=MB(seed);[m.box((L/2,0,z-.05),(L,w,.10),'wood_mid',M=M) for M,L,w,z in slabs];c=S.cap(m.build(),depth=.13,res=res,seed=seed,edge=.13,cover=cover,noise=.55);o=MB(seed);o.add(planks);o.add(c);return o
+def pier_part(m,cap,a,b,w,z,piles,rng,ends=True,slabs=None):
     """桟橋: 杭(3m間隔・筋交い)・桁・床板。cap 側に雪を載せる床"""
     a=np.asarray(a,float);b=np.asarray(b,float);L=np.linalg.norm(b-a);d=(b-a)/L;M=np.eye(4);M[:3,0]=(d[0],d[1],0);M[:3,1]=(-d[1],d[0],0);M[:3,3]=(a[0],a[1],0);n=int(L/.27)
     for i in range(n): cap.box(((i+.5)*L/n,rng.normal(0,.03),z-.04+rng.normal(0,.006)),(L/n-.018,w+rng.uniform(-.05,.08),.08),'wood_mid' if rng.random()<.8 else 'wood_light',M=M)
+    if slabs is not None: slabs.append((M,L,w,z))
     for y in(-w*.42,0,w*.42): m.box((L/2,y,z-.20),(L,.18,.24),'wood_wet',M=M)
     k=max(1,int(round(L/3.1)))
     for i in range(k+1):
@@ -171,7 +175,7 @@ def pier_part(m,cap,a,b,w,z,piles,rng,ends=True):
     return M,L
 def pier(o):
     """H2 桟橋: 取付部+船に沿う頭部。船への渡り板・灯り・荷"""
-    rng=np.random.default_rng(31);m=MB(1);cap=MB(2);pl=[];z=1.95;a,b,w=Y.PIER_ARM;pier_part(m,cap,a,b,w,z-.02,pl,rng);h0,h1,wh=Y.PIER_HEAD;M,L=pier_part(m,cap,h0,h1,wh,z,pl,rng);c=ctx(3)
+    rng=np.random.default_rng(31);m=MB(1);cap=MB(2);pl=[];z=1.95;sl=[];a,b,w=Y.PIER_ARM;pier_part(m,cap,a,b,w,z-.02,pl,rng,slabs=sl);h0,h1,wh=Y.PIER_HEAD;M,L=pier_part(m,cap,h0,h1,wh,z,pl,rng,slabs=sl);c=ctx(3)
     for i in range(9):   # 桟橋灯(電飾で結ぶ)
         x=1.2+i*(L-2.4)/8;s=-1 if True else 1;y=-s*(wh/2-.25);p=xf(np.array([x,y,z]),M);p2=xf(np.array([x,-y,z]),M);q=p if p[1]<p2[1] else p2;o.place('qlamp',trans(*q)@scale(.86),seed=i+51)
     d=(b-a)/np.linalg.norm(b-a);nn=np.array([-d[1],d[0]])
@@ -179,7 +183,7 @@ def pier(o):
     for i,(n,x,y,r) in enumerate([('crates',5,.6,10),('barrels',10.5,-.4,80),('nets',27,.5,0),('sacks',31.5,-.3,20),('crates',36,.5,-10),('sledge',20,.2,10),('barrels',34,1.0,10)]): q=xf(np.array([x,y,z+.02]),M);o.place(n,trans(*q)@scale(.85)@rotz(r+np.degrees(np.arctan2(M[1,0],M[0,0]))),seed=i)
     for i,(n,t,o_) in enumerate([('crates',.12,1.2),('nets',.2,-1.2),('barrels',.31,1.3),('sledge',.42,-.6),('crates',.5,-1.3),('nets',.58,1.2),('sacks',.67,-1.2),('cart',.75,.5),('barrels',.86,-1.3),('upboat',.37,1.2)]): q=a+(b-a)*t+nn*o_;o.place(n,trans(q[0],q[1],z)@rotz(np.degrees(np.arctan2(d[1],d[0]))+rng.uniform(-12,12))@scale(.62),seed=i+20)
     for i,x in enumerate(np.linspace(2,L-2,6)): q=xf(np.array([x,(wh/2-.3),z]),M);r=xf(np.array([x,-(wh/2-.3),z]),M);q=q if q[1]>r[1] else r;o.place('bollard',trans(*q)@scale(.8)@rotz(x*50),seed=i)
-    o.mesh('pier_under',m);o.mesh('pier_deck',snowcap(cap,.13,.115,4,edge=.12,cover=.72,noise=.5))
+    o.mesh('pier_under',m);o.mesh('pier_deck',pier_snow(sl,cap,4,.12))
     c2=ctx(5);m2=c2.m
     for p,h in pl: m2.cyl((p[0],p[1],-3),(p[0],p[1],.45),.165,'harbor_weed',n=8);m2.cyl((p[0],p[1],.45),(p[0],p[1],h),.16,'wood_wet',r1=.15,n=8);m2.sphere((p[0],p[1],h+.02),(.19,.19,.12),'snow_fine',8,5);m2.lathe([(.16,.05),(.27,.10),(.29,.17),(.17,.24)],9,'harbor_rim',M=trans(p[0],p[1],0),caps=False)
     o.mesh('pier_piles',m2);return M,L,z

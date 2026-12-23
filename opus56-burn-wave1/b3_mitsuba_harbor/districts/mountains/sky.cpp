@@ -74,13 +74,13 @@ static float gn(float x,float y,float z,uint32_t s){int i=floorf(x),j=floorf(y),
 static float fb(float x,float y,float z,int o,uint32_t s,float g=.5f){float a=1,t=0,n=0;for(int i=0;i<o;i++){t+=a*gn(x,y,z,s+i*131u);n+=a;a*=g;x*=2.03f;y*=2.03f;z*=2.03f;}return t/n;}
 // ---------- 雲の密度場(km)。層ごと: 高度、厚み、風向への引き伸ばし、被覆率
 struct Lay{float z0,z1,len,wid,cov,den,wind;uint32_t seed;float fine;};
-static const int NLAY=5;static const Lay LY[5]={{3.1f,3.9f,15.f,4.0f,.19f,.50f,62.f,5u,.6f},{5.0f,6.2f,26.f,6.5f,.22f,.26f,74.f,17u,.8f},{8.6f,10.2f,40.f,6.f,.20f,.10f,96.f,29u,1.f},{10.4f,11.3f,24.f,3.4f,.22f,.05f,112.f,43u,1.f},{1.55f,2.95f,1.f,1.f,0.f,4.2f,82.f,59u,1.f}};
+static const int NLAY=5;static const Lay LY[5]={{3.1f,3.9f,15.f,4.0f,.19f,.75f,62.f,5u,.6f},{5.0f,6.2f,26.f,6.5f,.24f,.42f,74.f,17u,.8f},{8.6f,10.2f,40.f,6.f,.20f,.10f,96.f,29u,1.f},{10.4f,11.3f,24.f,3.4f,.22f,.05f,112.f,43u,1.f},{1.55f,2.95f,1.f,1.f,0.f,4.2f,82.f,59u,1.f}};
 // 山越え気流の笠雲(レンズ雲)。{方位, 距離, 高度, 長半径, 奥行, 半厚} km
 struct Lens{float az,d,z,a,b,h;};
-static const Lens LN[9]={{17.5f,11.f,2.27f,1.25f,.75f,.075f},{18.8f,11.2f,2.45f,.92f,.6f,.055f},{16.2f,10.8f,2.12f,.95f,.6f,.045f},{-7.f,14.f,2.42f,1.7f,.8f,.060f},{-5.2f,14.2f,2.58f,1.1f,.6f,.040f},{-24.f,16.f,2.05f,2.3f,.9f,.060f},{-21.5f,16.3f,2.22f,1.5f,.7f,.040f},{31.f,12.f,2.35f,1.6f,.8f,.055f},{5.5f,13.f,2.30f,.75f,.5f,.030f}};
+static const Lens LN[9]={{17.5f,11.f,2.27f,1.25f,.75f,.075f},{18.8f,11.2f,2.45f,.92f,.6f,.055f},{16.2f,10.8f,2.12f,.95f,.6f,.045f},{-7.f,14.f,2.42f,2.9f,.8f,.045f},{-2.5f,14.2f,2.53f,1.9f,.6f,.028f},{-13.f,13.8f,2.31f,1.9f,.6f,.030f},{-26.f,16.f,2.05f,3.4f,.9f,.042f},{-18.f,16.3f,2.18f,2.2f,.7f,.030f},{31.f,12.f,2.35f,1.6f,.8f,.055f}};
 static float lens(float x,float y,float z){float s=0;for(int i=0;i<9;i++){const Lens&l=LN[i];float a=l.az*.0174533f,cx=sinf(a)*l.d,cy=cosf(a)*l.d;float dx=x-cx,dy=y-cy;if(dx*dx+dy*dy>(l.a+l.b)*(l.a+l.b)*1.6f)continue;float u=dx*cosf(a)-dy*sinf(a),v=dx*sinf(a)+dy*cosf(a);
-  float w=fb(u*1.1f,v*1.1f,i*3.7f,3,59);u+=w*.30f;v+=w*.25f;float zc=l.z-.055f*(u/l.a)*(u/l.a)+.03f*fb(u*.9f,v*.9f,i*1.3f+9.f,2,61);float r=u*u/(l.a*l.a)+v*v/(l.b*l.b);if(r>=1)continue;float t=l.h*powf(1-r,.75f);float q=(z-zc)/std::max(t,1e-4f);if(q>1.15f||q<-1.f)continue;
-  float e=1-fabsf(q<0?q:q/1.15f);float ly=.72f+.28f*sinf((z-zc)/l.h*9.f+2.f*fb(u*2.5f,v*2.5f,i,2,63));float f=fb(u*5.f,v*5.f,z*14.f,4,65);float d=std::min(1.f,e*2.2f)*(1-r*r)*ly*(.85f+.55f*f);if(d>0)s+=d;}return s;}
+  float w=fb(u*1.1f,v*1.1f,i*3.7f,3,59);u+=w*.75f*l.a*.6f;v+=w*.45f;float zc=l.z-.055f*(u/l.a)*(u/l.a)+.03f*fb(u*.9f,v*.9f,i*1.3f+9.f,2,61);float r=u*u/(l.a*l.a)+v*v/(l.b*l.b);if(r>=1)continue;float t=l.h*powf(1-r,.75f);float q=(z-zc)/std::max(t,1e-4f);if(q>1.15f||q<-1.f)continue;
+  float e=1-fabsf(q<0?q:q/1.15f);float ly=.72f+.28f*sinf((z-zc)/l.h*9.f+2.f*fb(u*2.5f,v*2.5f,i,2,63));float f=fb(u*5.f,v*5.f,z*14.f,4,65);float d=std::min(1.f,e*2.2f)*(1-r*r)*ly*(.8f+1.1f*f)-.10f;if(d>0)s+=d;}return s;}
 static float cloud(float x,float y,float z,int L,bool lo){const Lay&q=LY[L];if(z<q.z0||z>q.z1)return 0;if(L==4)return q.den*lens(x,y,z);float a=q.wind*.0174533f,cx=sinf(a),cy=cosf(a);float u=x*cx+y*cy,v=-x*cy+y*cx;
   float w1=fb(x*.021f,y*.021f,1.3f,2,q.seed+7),w2=fb(x*.05f,y*.05f,4.1f,2,q.seed+9);u+=w1*14;v+=w2*5+w1*6;
   float zz=(z-q.z0)/(q.z1-q.z0);float shear=(zz-.5f)*q.len*.10f;
@@ -90,7 +90,7 @@ static float cloud(float x,float y,float z,int L,bool lo){const Lay&q=LY[L];if(z
   if(!lo){float f=fb(u/q.len*8.f,v/q.wid*9.f,z*2.2f,5,q.seed+3,.62f);float rp=sinf((u*.55f+v*1.3f)/q.wid*19.f+6.f*fb(u*.08f,v*.08f,z,2,q.seed+5));d+=(f*.95f+rp*.10f*(L==1||L==2))*q.fine*(1-std::min(.85f,d*.9f));if(d<=0)return 0;}
   return q.den*std::min(1.f,d)*std::min(1.f,d)*(.4f+.6f*std::min(1.f,d*1.4f));}
 // 雲: nd方向のうち quad(K本, dir+RGB放射*立体角) で照らす。 sunT: [2層×..] は省略し直達は表(高度2×距離NS)で渡す
-void clouds(const float*dir,int64_t n,const float*qd,const float*qL,int K,float saz,const float*sunrgb,int nsh,int nss,float ds_s,float gain,float glow_grow,float*outL,float*outT){
+void clouds(const float*dir,int64_t n,const float*qd,const float*qL,int K,float saz,const float*sunrgb,int nsh,int nss,float ds_s,float gain,float glow_gain,float glow_grow,float*outL,float*outT){
   float sx=sinf(saz),sy=cosf(saz);
 #pragma omp parallel for schedule(dynamic,512)
   for(int64_t i=0;i<n;i++){float dx=dir[3*i],dy=dir[3*i+1],dz=dir[3*i+2];float C[3]={0,0,0},T=1;float PA[3]={0,0,0},PB[3]={0,0,0},PC[3]={0,0,0};for(int m=0;m<K;m++){float c=dx*qd[3*m]+dy*qd[3*m+1]+dz*qd[3*m+2];float ph=.72f*(float)hg(.62,c)+.28f*(float)hg(-.15,c);float toS=qd[3*m]*sx+qd[3*m+1]*sy;float*Q=toS>.5f&&qd[3*m+2]<.35f?PA:toS>0?PB:PC;for(int c3=0;c3<3;c3++)Q[c3]+=qL[3*m+c3]*ph;}
@@ -103,7 +103,7 @@ void clouds(const float*dir,int64_t n,const float*qd,const float*qL,int K,float 
         float ext=d,al=1-expf(-ext*dt);float S[3]={0,0,0};float s=x*sx+y*sy;float grow=expf(glow_grow*std::min(std::max(s,-150.f),300.f));
         float od=0;for(int m=0;m<4;m++){float R0=L==4?.10f:L<2?.9f:2.5f;float r=R0*(m*m+.6f);od+=cloud(x+sx*r,y+sy*r,z+r*(L==4?.05f:-.02f),L,true)*R0*(m==0?1:2*m);} // 残照方向の遮蔽
         float up=L==4?cloud(x,y,z+.05f,L,true)*.09f:cloud(x,y,z+.22f*(q.z1-q.z0),L,true)*(q.z1-z);
-        float trA=(expf(-od*.8f)*.8f+.2f/(1+od))*grow,trB=expf(-up*.8f)*.7f+.3f/(1+up);for(int c3=0;c3<3;c3++)S[c3]+=PA[c3]*trA+PB[c3]*trB*grow+PC[c3]*trB;
+        float trA=(expf(-od*.8f)*.8f+.2f/(1+od))*grow,trB=expf(-up*.8f)*.7f+.3f/(1+up);for(int c3=0;c3<3;c3++)S[c3]+=PA[c3]*trA*glow_gain+PB[c3]*trB*grow+PC[c3]*trB;
         // 太陽直達(遠方の高い雲だけに当たる)
         float hh=(z-3.f)/9.f*(nsh-1);int ih=std::min(nsh-2,std::max(0,(int)hh));float fh=std::min(1.f,std::max(0.f,hh-ih));float ss=std::max(0.f,s)/ds_s;int is=std::min(nss-2,(int)ss);float fs=std::min(1.f,ss-is);float c=dx*sx+dy*sy;float ph=.72f*(float)hg(.62,c)+.28f*(float)hg(-.15,c);float tr=expf(-od*.6f);
         for(int c3=0;c3<3;c3++){const float*Q=sunrgb;float v=(Q[(ih*nss+is)*3+c3]*(1-fs)+Q[(ih*nss+is+1)*3+c3]*fs)*(1-fh)+(Q[((ih+1)*nss+is)*3+c3]*(1-fs)+Q[((ih+1)*nss+is+1)*3+c3]*fs)*fh;S[c3]+=v*ph*tr;}
