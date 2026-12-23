@@ -1,0 +1,33 @@
+"""現像: OIDN で雑音除去 → 露出 → OKLab 明度のフィルム曲線 → 色域内へ彩度を圧縮 → 純白/純黒/無彩色画素を避けて8bit化"""
+import numpy as np, sys, os
+sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from core import okl
+def denoise(r,strength=1.):
+    import pyoidn
+    c,a,n=[np.ascontiguousarray(r[k].astype(np.float32)) for k in ('rgb','alb','nrm')]
+    o=pyoidn.denoise(np.maximum(c,0),albedo=a,normal=n,hdr=True);o=o[0] if isinstance(o,tuple) else o
+    return c*(1-strength)+np.asarray(o)*strength
+def bloom(x,amt=.05,thr=2.5):
+    import cv2
+    h=x.shape[0];b=np.maximum(x-thr,0);b=b/(1+b.max(-1,keepdims=True)/60);o=np.zeros_like(x)
+    for s,w in ((h*.0022,.45),(h*.007,.3),(h*.022,.17),(h*.07,.08)): o+=w*cv2.GaussianBlur(b,(0,0),max(s,.6))
+    return x+amt*o
+def grade(x,exposure=1.,contrast=1.08,toe=.018,white=9.,sat=1.06,cool=.010):
+    x=np.maximum(x*exposure,1e-6);Y=np.maximum((x*[.2126,.7152,.0722]).sum(-1),1e-6)
+    t=np.power(Y,contrast)/(.18**(contrast-1));y=(t*(1+t/white**2)/(1+t))   # Reinhard拡張(輝度)
+    m=(y/Y)[...,None];z=x*m;lab=okl.lin2oklab(np.maximum(z,1e-7));L=lab[...,0];C=np.hypot(lab[...,1],lab[...,2]);h=np.arctan2(lab[...,2],lab[...,1])
+    C=C*sat*np.clip(1.25-np.clip(L-.55,0,1)*1.1,.35,1.25);L=toe*3+L*(1-toe*3-.012);sh=np.clip(1-L/.35,0,1)   # 影は青紫へ寄せる
+    a=C*np.cos(h)+sh*cool*np.cos(np.radians(285));b=C*np.sin(h)+sh*cool*np.sin(np.radians(285));C=np.hypot(a,b);h=np.arctan2(b,a);C=np.maximum(C,.0045);L=np.clip(L,.06,.985)
+    lo=np.zeros_like(C);hi=C.copy();f=lambda c:okl.oklab2lin(np.stack([L,c*np.cos(h),c*np.sin(h)],-1));r=f(C);bad=(r.min(-1)<.0006)|(r.max(-1)>.993)
+    if bad.any():
+        Lb,hb,l,u=L[bad],h[bad],lo[bad],hi[bad]
+        for _ in range(12):
+            m=.5*(l+u);q=okl.oklab2lin(np.stack([Lb,m*np.cos(hb),m*np.sin(hb)],-1));k=(q.min(-1)<.0006)|(q.max(-1)>.993);u=np.where(k,m,u);l=np.where(k,l,m)
+        r[bad]=okl.oklab2lin(np.stack([Lb,l*np.cos(hb),l*np.sin(hb)],-1))
+    v=okl.srgb_enc(np.clip(r,.0006,.993));rng=np.random.default_rng(1);e=np.clip(np.round(v*255+rng.random(v.shape[:2])[...,None]-.5),0,255).astype(np.uint8)
+    g=(e[...,0]==e[...,1])&(e[...,1]==e[...,2])   # 8bit丸めで生じた無彩色を1段だけ色へ戻す
+    if g.any():
+        w=e[g].astype(int);warm=a[g]*0+b[g]>0;w[:,2]+=np.where(warm,-1,1);w[:,0]+=np.where(warm,1,-1);e[g]=np.clip(w,1,254)
+    return e
+def check(e):
+    r=e.reshape(-1,3).astype(int);return dict(pure_white=int((r==255).all(1).sum()),pure_black=int((r==0).all(1).sum()),neutral=int(((r[:,0]==r[:,1])&(r[:,1]==r[:,2])).sum()),pixels=len(r))

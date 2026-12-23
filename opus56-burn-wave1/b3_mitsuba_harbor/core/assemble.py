@@ -1,0 +1,107 @@
+"""build/*.pkl を集めて Mitsuba シーンを組む。"""
+import numpy as np, os, sys, time, importlib.util, glob
+from . import mats as BM, spd, bsdfs as BS, out as O, ground, okl, terrain as T
+ROOT=O.ROOT;DISTRICTS=['princess','street','town','harbor','farshore','mountains']
+def all_mats(names=DISTRICTS):
+    M=dict(BM.MATS);G=dict(BM.GLASS)
+    for n in names:
+        f=f'{ROOT}/districts/{n}/mats.py'
+        if os.path.exists(f):
+            s=importlib.util.spec_from_file_location(f'mats_{n}',f);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);M.update(getattr(m,'MATS',{}));G.update(getattr(m,'GLASS',{}))
+    return M,G
+def table(M):
+    import mitsuba as mi
+    ids={k:i for i,k in enumerate(M)};t=np.zeros((len(M),BS.NF),np.float32)
+    def coef(c): return np.array(mi.srgb_model_fetch(mi.ScalarColor3f([float(v) for v in okl.lch(*c)])))
+    for k,i in ids.items():
+        d=dict(BM.D);u=set(M[k])-set(d)
+        if u: raise ValueError(f'材質 {k} に未知の項目 {u}')
+        d.update(M[k]);d['b']=d['b'] or d['a']
+        for p,q in (('a','a'),('b','b'),('m','m')): t[i,[BS.IDX[p+str(j)] for j in range(3)]]=coef(d[q])
+        for f in ('rough','f0','metal','snow','cw','ch','off','mortar','jit','celld','swap','su','sv','ncol','nh','dust','sheen','sss','lap','stain','glint','warp'): t[i,BS.IDX[f]]=float(d[f])
+    return ids,t
+class Asm:
+    def __init__(s,names,ground_on=True,sky=None,quality=1.,fine=True,lights=True,visible=None,water=True,verbose=True):
+        import mitsuba as mi, drjit as dr
+        s.mi=mi;t0=time.time();s.names=[n for n in names if os.path.exists(f'{O.BUILD}/{n}.pkl')];M,G=all_mats();s.G=G
+        s.ids,tab=table(M);BS.HarborBSDF.TABLE=tab;BS.register();s.bsdf=mi.load_dict({'type':'harbor'});s.gl={};s.em={};s.sc={'type':'scene','emitter_tree':True};s.nl=0;s.tris=0;s.vt=0
+        data=[O.load(n) for n in s.names];cuts=[c for d in data for c in d['cuts']];del_=[c for d in data for c in d['delta']]
+        if ground_on:
+            for i,g in enumerate(ground.build(cuts,del_,fine,quality)): s.sc[f'ground{i}']=s.shape(f'ground{i}',g)
+        s.dark=mi.load_dict({'type':'diffuse','reflectance':{'type':'rgb','value':[.02,.02,.025]}})
+        for d in data: s.district(d,lights,visible)
+        if water and not any(sp[0]=='water' for d in data for sp in d['special'].values()):
+            q=dict(V=np.array([[-9000,-3000,0],[2000,-3000,0],[2000,9000,0],[-9000,9000,0]],np.float32),N=np.tile([[0,0,1.]],(4,1)).astype(np.float32),UV=np.zeros((4,2),np.float32),F=np.array([[0,1,2],[0,2,3]],np.uint32),M=np.zeros(2,np.int32),R=np.zeros(2,np.float32),mats=['snow']);s.sc['water']=s.shape('water',q,s.glass('water'))
+        s.sky(sky);s.n=len(s.sc);t1=time.time();s.scene=mi.load_dict(s.sc)
+        if verbose: print(f'[組立] 区画={s.names} 形状={s.n} 灯り={s.nl} 固有三角={s.tris/1e6:.2f}M 複製込み={s.vt/1e6:.1f}M 準備{t1-t0:.1f}s 読込{time.time()-t1:.1f}s',flush=True)
+    def shape(s,name,m,bsdf=None,emitter=None):
+        mi=s.mi;p=mi.Properties();p['bsdf']=bsdf or s.bsdf
+        if emitter is not None: p['emitter']=emitter
+        p.set_id(name);me=mi.Mesh(p);V,N,UV,F=[np.ascontiguousarray(m[k]) for k in ('V','N','UV','F')]
+        me.from_fields(mi.TensorXu(F.astype(np.uint32)),mi.TensorXf(V.astype(np.float32)),mi.TensorXf(N.astype(np.float32)),mi.TensorXf(UV.astype(np.float32)))
+        if bsdf is None and emitter is None:
+            lut=np.array([s.ids[q] for q in m['mats']],np.float32);me.add_attribute('face_data',mi.TensorXf(np.stack([lut[m['M']],m['R'],np.zeros(len(F),np.float32)],-1).astype(np.float32)))
+        s.tris+=len(F);return me
+    def glass(s,n):
+        if n not in s.gl:
+            if n.startswith('water'): s.gl[n]=s.mi.load_dict({'type':'harbor_water'})
+            else:
+                g=dict(s.G[n]);A,B=spd.IOR[g.pop('ior')];s.gl[n]=s.mi.load_dict(dict(type='harbor_glass',A=A,B=B,**g))
+        return s.gl[n]
+    def emitter(s,spdn,L):
+        # 輝度を8%刻みに量子化して発光スペクトルの種類を抑える
+        q=round(np.log(max(L,1e-3))/.08);k=(spdn,q)
+        if k not in s.em:
+            v=spd.LIGHT[spdn]*np.exp(q*.08);s.em[k]=s.mi.load_dict({'type':'regular','wavelength_min':360.,'wavelength_max':830.,'values':','.join(f'{x:.6g}' for x in v)})
+        return s.mi.load_dict({'type':'area','radiance':s.em[k]})
+    def add_light(s,name,l,M=None):
+        from .mb import xf;M=np.eye(4) if M is None else np.asarray(M,float);s.nl+=1
+        if l['kind']=='sphere':
+            sc=float(np.cbrt(abs(np.linalg.det(M[:3,:3]))));c=xf(l['c'][None],M)[0];s.sc[name]={'type':'sphere','center':[float(x) for x in c],'radius':l['r']*sc,'bsdf':s.dark,'emitter':s.emitter(l['spd'],l['L'])}
+        else:
+            V=xf(l['V'],M);F=l['F'];F=F[:,::-1] if np.linalg.det(M[:3,:3])<0 else F
+            m=s.mi;p=m.Properties();p['bsdf']=s.dark;p['emitter']=s.emitter(l['spd'],l['L']);p.set_id(name);p['face_normals']=True;me=m.Mesh(p);me.from_fields(m.TensorXu(np.ascontiguousarray(F.astype(np.uint32))),m.TensorXf(V.astype(np.float32)));s.sc[name]=me
+    def district(s,d,lights,visible):
+        n=d['name'];mi=s.mi
+        for k,m in d['meshes'].items():
+            if len(m['F']): s.sc[f'{n}_{k}']=s.shape(f'{n}_{k}',m);s.vt+=len(m['F'])
+        for k,(g,m) in d['special'].items(): s.sc[f'{n}_sp_{k}']=s.shape(f'{n}_sp_{k}',m,s.glass(g));s.vt+=len(m['F'])
+        for k,r in d['raw'].items(): s.sc[f'{n}_raw_{k}']=r
+        for pn,pr in d['protos'].items():
+            I=d['inst'].get(pn,[])
+            if not I: continue
+            g={'type':'shapegroup'}
+            if len(pr['mesh']['F']): g['m']=s.shape(f'{n}_{pn}',pr['mesh'])
+            for gn,gm in pr['special'].items(): g['g_'+gn]=s.shape(f'{n}_{pn}_{gn}',gm,s.glass(gn))
+            if len(g)==1: continue
+            sg=mi.load_dict(g);tr=len(pr['mesh']['F'])
+            for i,(M,seed,lit) in enumerate(I):
+                s.sc[f'{n}_{pn}_{i}']={'type':'instance','sg':sg,'to_world':mi.ScalarTransform4f(M.astype(float).tolist())};s.vt+=tr
+                if lights and pr['lights'] and lit>0:
+                    r=np.random.default_rng(seed*7919+13);on={};acc={}
+                    for l in pr['lights']:
+                        gk=l['group'] or id(l)
+                        if gk not in on: on[gk]=r.random()<l['p']*lit
+                        if not on[gk]: r.random();continue
+                        L=l['L']*(.72+.56*r.random())
+                        if l['kind']=='sphere': s.add_light(f'{n}_{pn}_{i}_s{len(acc)}_{s.nl}',dict(l,L=l['L']),M);continue
+                        V,F=l['V'],l['F'];nn=np.cross(V[F[0,1]]-V[F[0,0]],V[F[0,2]]-V[F[0,0]]);nn=nn/(np.linalg.norm(nn)+1e-12)
+                        acc.setdefault((l['spd'],round(np.log(L)/.35),*np.round(nn*1.4).astype(int)),[]).append((V,F,L))
+                    for (sp,*_),v in acc.items():
+                        o=0;VV=[];FF=[]
+                        for V,F,L in v: VV.append(V);FF.append(F+o);o+=len(V)
+                        s.add_light(f'{n}_{pn}_{i}_e{s.nl}',dict(kind='mesh',V=np.concatenate(VV),F=np.concatenate(FF),spd=sp,L=float(np.mean([x[2] for x in v]))),M)
+        for i,l in enumerate(d['lights']):
+            if lights: s.add_light(f'{n}_light{i}',l)
+    def sky(s,sky):
+        mi=s.mi;f=ROOT+'/build/sky.npy'
+        if sky is None and os.path.exists(f): sky=np.load(f)
+        if sky is None:   # 仮の空: 左(北西)水平線に残照、天頂は濃紺
+            h,w=256,512;el=np.pi/2-(np.arange(h)+.5)/h*np.pi;az=(np.arange(w)+.5)/w*2*np.pi;E,A=np.meshgrid(el,az,indexing='ij');dx,dy=np.sin(A),np.cos(A);g=np.exp(-np.clip(E,0,None)/.10)*np.clip(.5+.5*(dx*np.sin(np.radians(-30))+dy*np.cos(np.radians(-30))),0,1)**5
+            base=np.exp(-np.clip(E,0,None)/.5)[...,None]*np.array([.16,.27,.52])+np.array([.035,.075,.20]);sky=(base+g[...,None]*np.array([1.9,.85,.45]))*np.where(E>-.02,1,.15)[...,None]*.8
+        # sky[行,列]: 行=天頂→天底、列=方位角 0..360(北=0、東=90)
+        sky=np.asarray(sky,np.float32);s.sky_arr=sky
+        # Mitsuba envmap: Y上、u=atan2(x,-z)/2π。Z上へ回し、列を対応させる
+        s.sc['env']={'type':'envmap','bitmap':mi.Bitmap(np.ascontiguousarray(sky)),'to_world':mi.ScalarTransform4f().rotate([0,0,1],180).rotate([1,0,0],90)}
+    def sensor(s,o,t,fov,w,h,up=(0,0,1)):
+        mi=s.mi;return mi.load_dict({'type':'perspective','fov':float(fov),'fov_axis':'x','near_clip':.02,'far_clip':3e4,'to_world':mi.ScalarTransform4f().look_at(origin=[float(x) for x in o],target=[float(x) for x in t],up=[float(x) for x in up]),'film':{'type':'hdrfilm','width':w,'height':h,'rfilter':{'type':'box'}}})
