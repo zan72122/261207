@@ -8,7 +8,7 @@ def pedestal(var=0):
     P, I = ngon(pr, quad, 176); k.add((P, I), 'pearl', paint(P, base, ROSE, ss(.22, .18, P[:, 1]) * .3, seed=3))
     q, J, w, v = scallop(.17, 11, .30, .07, 74, 20, 150, .04)                         # 胴の四面の帆立
     for a in range(4): k.add((q, J), 'nacre', mixc(lch(*(.915, .035, 35)) + 0 * q, lch(*(.80, .085, 15)) + 0 * q, 1 - w), M=mul(TRS(yaw=90 * a), TRS([0, .335, .385]))); k.balls([[0, .315, .425]], .024, GOLD, 'gold', M=TRS(yaw=90 * a)); k.balls([[s * .33, y, .398] for s in (-1, 1) for y in (.33, .46)], .013, M=TRS(yaw=90 * a))
-    r2 = mold((.40, .645), arc((.375, .69), .045, -90, 90, 9), (.352, .737), arc((.375, .775), .046, 235, 125, 7), (.345, .815), arc((.34, .845), .03, -90, 90, 7), (.318, .878), (.312, .90), (.312, .93)); P, I = lathe(r2, 112); k.add((P, I), 'pearl', paint(P, IVORY, ROSE, ss(.03, 0, np.abs(P[:, 1] - .775)) * .5, seed=5)); k.balls(ring(.352, .775, 34), .0245); return k
+    r2 = mold((.40, .645), arc((.375, .69), .045, -90, 90, 9), (.352, .737), arc((.375, .775), .046, 235, 125, 7), (.345, .815), arc((.34, .845), .03, -90, 90, 7), (.318, .878), (.312, .90), (.312, .928), (.16, .934), (0, .934)); P, I = lathe(r2, 112); k.add((P, I), 'pearl', paint(P, IVORY, ROSE, ss(.03, 0, np.abs(P[:, 1] - .775)) * .5, seed=5)); k.balls(ring(.352, .775, 34), .0245); return k
 def _rings(k, ys, R, base=IVORY, n=28):
     """柱身の節：玉入りの帯"""
     for y in ys: P, I = lathe(mold((R - .03, y - .07), arc((R, y - .052), .018, -90, 90, 6), (R - .006, y - .03), (R - .006, y + .03), arc((R, y + .052), .018, -90, 90, 6), (R - .03, y + .07)), 96); k.add((P, I), 'gold'); k.balls(ring(R + .004, y, n), .0235)

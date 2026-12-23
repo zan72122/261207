@@ -32,10 +32,10 @@ def zones(x, z):
     b = np.maximum.reduce([ss(6.5, 4.5, d), ss(8.5, 6.0, cd) * (z > -141) * (z < 18), ss(PALACE['r'] * 1.45, PALACE['r'] * 1.25, q), gd] + [.85 * ss(1.35, 1.15, np.hypot(x - c['o'][0], z - c['o'][2]) / c['r']) for c in (CITY_R, CITY_L)] + [used(x, z)]); return b, ss(3.4, 2.7, d) * (z < 60.5), d
 HOT = [(-77.6, 35.2, 2.4, .042), (-81.5, 31., 2.4, .055), (-88., 28., 4.2, .085), (-103., 10., 8., .22), (-94., 38., 4., .13)]                                          # 近寄って見られる場所 (x,z,半径,辺の長さ)。物語の足元などで細かくする
 def want(P):
-    x, z = P[:, 0].astype(float), P[:, 2].astype(float); dx, dz = x - EYE[0], z - EYE[2]; r = np.hypot(dx, dz) + 1e-3; az = np.degrees(np.arctan2(dx, -dz)) - np.degrees(np.arctan2(_look[0], -_look[1])); az = np.abs((az + 180) % 360 - 180); k = np.where(r < 60, .0036, .0037 + .0034 * ss(50, 260, r)); o = ss(30.5, 38, az); k = np.exp(np.log(k) * (1 - o) + np.log(.040) * o); e = np.clip(k * np.maximum(r, 1.), .0135, 7.0)
+    x, z = P[:, 0].astype(float), P[:, 2].astype(float); dx, dz = x - EYE[0], z - EYE[2]; r = np.hypot(dx, dz) + 1e-3; az = np.degrees(np.arctan2(dx, -dz)) - np.degrees(np.arctan2(_look[0], -_look[1])); az = np.abs((az + 180) % 360 - 180); k = np.where(r < 60, .0036, .0037 + .0037 * ss(50, 260, r)); o = ss(30.5, 38, az); k = np.exp(np.log(k) * (1 - o) + np.log(.047) * o); e = np.clip(k * np.maximum(r, 1.), .0135, 7.0)
     g = np.maximum.reduce([np.abs(x - 30) - 33, np.abs(z + 24) - 46, 0 * x]); e = np.minimum(e, .36 + .09 * g)                       # 庭と回廊のまわりは、どの向きから寄られても砂紋が残る細かさ
     g = np.maximum.reduce([np.abs(x + 40) - 34, np.abs(z + 30) - 46, 0 * x]); e = np.minimum(e, .33 + .08 * g)
-    for hx, hz, hr, he in HOT: e = np.minimum(e, he + .05 * np.maximum(np.hypot(x - hx, z - hz) - hr, 0))
+    for hx, hz, hr, he in HOT: e = np.minimum(e, he + (.25 if hr == 2.4 else .05) * np.maximum(np.hypot(x - hx, z - hz) - hr, 0))
     e = np.where((np.abs(P[:, 1] / YS - ground(x, z)) > .06) & (used(x, z) > .5), np.minimum(e, 1.3), e)                         # 使われている床：辺の中点が地面から 5cm 離れたら割り足す
     d, _ = pathinfo(x, z); return np.where((d < 2.0) & (z < 60), np.maximum(e, .25), e)                                              # 参道の下は見えない
 YS = .01                                                                                  # 割るあいだだけ高さを 1/100 で運び、辺の長さは平面で測る

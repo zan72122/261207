@@ -52,7 +52,7 @@ def _(g, s):
         if (i, side) == (7, -1): M = TRS(node(i, side), 40); b.put('柱_折', M); b.put('座0', M); b.put('頭0', M); continue
         column(n, TRS(node(i, side), np.degrees(np.arctan2(Tn[i, 0], Tn[i, 2])) + 90 * g.rg.integers(4)), tint(g.rg.uniform(0, 360), .010, g.rg.uniform(.97, 1.02))); g('頂', s, i=i, side=side)
 @g.rule('頂')
-def _(g, s): i, side = s.a['i'], s.a['side']; v = 3 if i in TOWER or i - 1 in TOWER else [0, 1, 0, 2][i % 4]; b.put(f'尖{v}', TRS(node(i, side) + [0, HC + CT, 0], np.degrees(np.arctan2(Tn[i, 0], Tn[i, 2])), g.rg.uniform(.92, 1.12) * (1.28 if v == 3 else 1)), tint(g.rg.uniform(-20, 60), .02))
+def _(g, s): i, side = s.a['i'], s.a['side']; v = 3 if i in TOWER or i - 1 in TOWER else [0, 1, 0, 2][i % 4]; b.put(f'尖{v}', TRS(node(i, side) + [0, HC + CT, 0], np.degrees(np.arctan2(Tn[i, 0], Tn[i, 2])), g.rg.uniform(1.0, 1.12) * (1.28 if v == 3 else 1)), tint(g.rg.uniform(-20, 60), .02))
 @g.rule('床')
 def _(g, s): i = s.a['i']; b.put(f"床{2 if s.a['role'] == '楼' else [0, 1, 0, 3][i % 4]}", frame(i), tint(g.rg.uniform(0, 360), .012))
 @g.rule('足元', when=lambda s: GP[s.a['i']] < 3.4)
@@ -67,6 +67,7 @@ def _(g, s): i = s.a['i']; M = mul(frame(i), TRS([0, HC, 0])); b.put('肋', M); 
 def _(g, s): i = s.a['i']; M = mul(frame(i), TRS([0, HC, 0])); b.put(f'天井{int(g.rg.integers(3))}', M); b.put(f'屋根{int(g.rg.integers(2))}', M, tint(g.rg.uniform(0, 60), .02))
 @g.rule('天井', when=lambda s: s.a['role'] != '楼' and SKEL(s.a['i']))
 def _(g, s): b.put('骨', mul(frame(s.a['i']), TRS([0, HC, 0])))
+FULL = {3}                                       # 左側が扉・像・竪琴で埋まっている柱間（長椅子と鉢を重ねない）
 ARCHSEQ = [0, 4, 0, 2, 5, 0, 1, 3]
 @g.rule('側')
 def _(g, s):
@@ -75,10 +76,10 @@ def _(g, s):
 @g.rule('面', w=7)
 def _(g, s): i = s.a['i']; b.put(f"弧{ARCHSEQ[(i + (s.a['side'] < 0) * 3) % 8]}", s.a['M'], s.a['t']); g('垂れ', s)
 @g.rule('面', w=2.2, when=lambda s: s.a['side'] < 0 and s.a['i'] not in (6, 7))
-def _(g, s): b.put('弧_素', s.a['M'], s.a['t']); F = s.a['M']; b.put(f"像{g.rg.integers(3)}", loc(s.a['i'], -HW - .05, 0, 0, 90 + g.rg.uniform(-12, 12), 1.12), tint(g.rg.uniform(20, 90), .012)); [b.put(f'鉢{int(g.rg.integers(3))}', loc(s.a['i'], -HW - .1, 0, z, g.rg.uniform(0, 360), .8)) for z in (-1.15, 1.15)]
+def _(g, s): FULL.add(s.a['i']); b.put('弧_素', s.a['M'], s.a['t']); F = s.a['M']; b.put(f"像{g.rg.integers(3)}", loc(s.a['i'], -HW - .05, 0, 0, 90 + g.rg.uniform(-12, 12), 1.12), tint(g.rg.uniform(20, 90), .012)); [b.put(f'鉢{int(g.rg.integers(3))}', loc(s.a['i'], -HW - .1, 0, z, g.rg.uniform(0, 360), .8)) for z in (-1.15, 1.15)]
 @g.rule('面', w=1.8, when=lambda s: s.a['side'] < 0 and s.a['i'] not in (6, 7))
 def _(g, s):                                     # 透かしの扉：左右の扉が違う角度で開いている
-    b.put('弧_素2', s.a['M'], s.a['t']); i = s.a['i']
+    b.put('弧_素2', s.a['M'], s.a['t']); i = s.a['i']; FULL.add(i)
     for q, z in ((1, 1.72), (-1, -1.72)): a = g.rg.uniform(15, 75); b.put('扉', mul(loc(i, -HW, .0, z, 90), TRS(R=np.diag([1., 1, 1]) @ rot([0, 1, 0], a if q > 0 else 180 - a))))
 @g.rule('垂れ', w=1.3)
 def _(g, s): b.put(f"連{int(g.rg.integers(3))}", mul(s.a['M'], TRS([0, -.10, .10 * s.a['side']]))); g.rg.random() < .5 and b.put('連2', mul(s.a['M'], TRS([0, -.06, -.12])))
@@ -91,9 +92,9 @@ def _(g, s):
     i = s.a['i']; r = g.rg
     if i % 2 == 0 or s.a['role'] == '楼': b.put('燈籠', loc(i, 0, HC + RISE - .45, 0, r.uniform(0, 90)))
     if s.a['role'] == '楼': b.put('水盤', loc(i, -.2, 0, 0, 0, .95))
-    elif r.random() < .55: b.put('長椅子', loc(i, -HW + .25, 0, r.uniform(-.3, .3), 90))
+    elif r.random() < .55 and i not in FULL: b.put('長椅子', loc(i, -HW + .25, 0, r.uniform(-.3, .3), 90))
     for z in (-1, 1):
-        if r.random() < .55: b.put(f'鉢{int(r.integers(3))}', loc(i, HW * r.choice([-1, 1]) , 0, z * 1.25, r.uniform(0, 360), r.uniform(.85, 1.1)), tint(r.uniform(0, 360), .015))
+        if r.random() < .55: b.put(f'鉢{int(r.integers(3))}', loc(i, HW * (1 if i in FULL else r.choice([-1, 1])), 0, z * 1.25, r.uniform(0, 360), r.uniform(.85, 1.1)), tint(r.uniform(0, 360), .015))
 g('回廊', Scope(K[0]))
 # ---- 両端の妻面：横断のアーチ・軒・胸壁
 for i, f in ((0, True), (NB, False)): M = between(node(i, -1), node(i, 1), BAY, HC, flip=not f); b.put('弧0', M); b.put('軒', M); b.put('胸壁0', M)

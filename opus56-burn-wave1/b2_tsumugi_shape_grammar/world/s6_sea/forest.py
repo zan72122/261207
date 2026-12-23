@@ -30,6 +30,7 @@ def plant(b, names, X, s, rg, w=None, sink=.12, shear=.16, tint=.045, hue_=None,
     if hue_ is not None: t = t * hue_(x, z)
     L = b.buf.get('天然橋0'); keep = np.ones(len(X), bool)                                      # いちばん近い天然橋の下は、揺り籠の物語のために砂地に空ける
     if L: o = np.concatenate([a[:, [0, 2], 3] for a, _ in L]); o = o[np.argmin(np.hypot(o[:, 0], o[:, 1]))]; keep = np.hypot(x - o[0], z - o[1]) > 4.6 + (2.0 if names[0][0] in '大帯' else 0)
+    from world.s6_sea.small import trail; T = trail(); keep &= cKDTree(T[:, [0, 2]]).query(np.stack([x, z], 1))[0] > (.9 if names[0][0] == '海' else 2.2)      # 行列の跡に草を被せない
     for i, n in enumerate(names):
         if ((q == i) & keep).any(): b.put(n, M[(q == i) & keep], t[(q == i) & keep])
     b.count('株', len(X)); return len(X)
