@@ -107,13 +107,64 @@ def bed(x, z):
         from scipy.spatial import cKDTree; d = sea(); P, I = d['P'].astype(float), d['I']; c = P[I].mean(1); m = (c[:, 0] > -82) & (c[:, 0] < 8) & (c[:, 2] > -142) & (c[:, 2] < 30); T = P[I[m]]; _BED.extend((T, cKDTree(c[m][:, [0, 2]])))
     T, tr = _BED; q = np.stack([x.ravel(), z.ravel()], 1); _, j = tr.query(q, 14); A, B, C = (T[j][:, :, a] for a in range(3)); d = (B[..., 0] - A[..., 0]) * (C[..., 2] - A[..., 2]) - (C[..., 0] - A[..., 0]) * (B[..., 2] - A[..., 2]); d = np.where(np.abs(d) < 1e-12, 1e-12, d); X, Z = q[:, :1] - A[..., 0], q[:, 1:] - A[..., 2]
     u = (X * (C[..., 2] - A[..., 2]) - (C[..., 0] - A[..., 0]) * Z) / d; v = ((B[..., 0] - A[..., 0]) * Z - X * (B[..., 2] - A[..., 2])) / d; h = np.where((u > -1e-4) & (v > -1e-4) & (u + v < 1.0002), A[..., 1] + u * (B[..., 1] - A[..., 1]) + v * (C[..., 1] - A[..., 1]), -1e9).max(1).reshape(x.shape); return np.where(h > g0 - .6, h, g0)
-def settle(b, n='貝5', R=.24):
-    """蛤の後始末：下の椀の前縁が砂に隠れる分だけ持ち上げ（底が離れない .02×倍率 まで）、それでも縁の6割が出ない急斜面の物は置かない"""
-    P, _, v, _ = valve(R, 5, .38, 92, 22, .05); P = xf(P, TRS([0, .28 * R, -.6 * R], R=rot([1, 0, 0], 80))); P = P[(v > .97) & (P[:, 2] > -.02)][::4]; n0 = n1 = 0
-    def rim(M): W = np.einsum('nij,mj->nmi', M[:, :, :3], P) + M[:, None, :, 3]; return W[..., 1] - np.maximum(bed(W[..., 0], W[..., 2]), terrace(W[..., 0], W[..., 2])[0])
-    for a, (M, T) in enumerate(b.buf[n]):
-        M = np.array(M, float).reshape(-1, 3, 4); s = np.cbrt(np.abs(np.linalg.det(M[:, :, :3]))); M[:, 1, 3] += np.clip(.012 * s - np.quantile(rim(M), .15, axis=1), 0, .020 * s); k = (rim(M) > 0).mean(1) >= .6; n0 += len(k); n1 += k.sum(); b.buf[n][a] = (M[k], np.asarray(T).reshape(len(k), -1)[k])
-    b.buf[n] = [q for q in b.buf[n] if len(q[0])]; print('蛤', n0, '→', n1)
+PILES, _PT = [], []                             # 海底の上に盛った物（砂だまり・株の盛り・根石）の網。gardenlay が作った順に入れる
+def _topmesh(T, tr, x, z, k=14):
+    """三角形の束 T への真上からの光線：当たった一番高い点の y（外れは -1e9）"""
+    q = np.stack([x.ravel(), z.ravel()], 1); _, j = tr.query(q, k); A, B, C = (T[j][:, :, a] for a in range(3)); d = (B[..., 0] - A[..., 0]) * (C[..., 2] - A[..., 2]) - (C[..., 0] - A[..., 0]) * (B[..., 2] - A[..., 2]); d = np.where(np.abs(d) < 1e-12, 1e-12, d); X, Z = q[:, :1] - A[..., 0], q[:, 1:] - A[..., 2]
+    u = (X * (C[..., 2] - A[..., 2]) - (C[..., 0] - A[..., 0]) * Z) / d; v = ((B[..., 0] - A[..., 0]) * Z - X * (B[..., 2] - A[..., 2])) / d; return np.where((u > -1e-4) & (v > -1e-4) & (u + v < 1.0002), A[..., 1] + u * (B[..., 1] - A[..., 1]) + v * (C[..., 1] - A[..., 1]), -1e9).max(1).reshape(x.shape)
+def top(x, z):
+    """小物が実際に載る面：海底・段丘・砂の盛り・根石のうち一番高い所"""
+    from scipy.spatial import cKDTree; x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); h = np.maximum(bed(x, z), terrace(x, z)[0])
+    if len(_PT) != len(PILES): _PT[:] = [(lambda T: (T, cKDTree(T.mean(1)[:, [0, 2]])))(np.asarray(P, float)[np.asarray(I)]) for P, I in PILES]
+    for T, tr in _PT: h = np.maximum(h, _topmesh(T, tr, x, z, 24))
+    return h
+def _slope(x, z, e): return norm(np.stack([(top(x - e, z) - top(x + e, z)) / (2 * e), 0 * x + 1, (top(x, z - e) - top(x, z + e)) / (2 * e)], -1))
+def _retilt(M, n):
+    """向き（回り）を保ったまま上向きを n へ回す"""
+    U = norm(M[:, :, 1]); ax = np.cross(U, n); s_ = np.linalg.norm(ax, axis=1); c = (U * n).sum(1); K = np.zeros((len(M), 3, 3)); K[:, 0, 1], K[:, 0, 2], K[:, 1, 0], K[:, 1, 2], K[:, 2, 0], K[:, 2, 1] = -ax[:, 2], ax[:, 1], ax[:, 2], -ax[:, 0], -ax[:, 1], ax[:, 0]; R = np.eye(3) + K + (K @ K) * ((1 - c) / np.maximum(s_ ** 2, 1e-12))[:, None, None]; M = M.copy(); M[:, :, :3] = R @ M[:, :, :3]; return M
+def settle(b, parts, R=.24):
+    """小物の後始末。①盛りに沈んだ物を盛りの面へ載せ直す ②それでも見えない物は置かない ③蛤は下の椀の縁の8割と真珠の上半分が面より上に出ることを条件に、持ち上げる → 2m 以内の平らな所へ移す → 外す"""
+    size = lambda M: np.cbrt(np.abs(np.linalg.det(M[:, :, :3]))); at = lambda M, P: np.einsum('nij,mj->nmi', M[:, :, :3], P) + M[:, None, :, 3]; over = lambda W: W[..., 1] - top(W[..., 0], W[..., 2]); log = {}
+    for n in [n for n in b.buf if n.startswith(('貝', '花', '珠', '壺', '片', 'やど')) and b.buf[n]]:
+        M = np.concatenate([np.array(m, float).reshape(-1, 3, 4) for m, _ in b.buf[n]]); T = np.concatenate([np.asarray(t, float).reshape(-1, 3) for _, t in b.buf[n]]); s = size(M); x, y, z = M[:, :, 3].T; h = top(x, z); g = np.maximum(bed(x, z), terrace(x, z)[0]); k = (h > g + .012) & (y < h - .03 * s) & (y > g - .6)
+        if k.any(): M[k] = _retilt(M[k], _slope(x[k], z[k], .18 * np.maximum(s[k], .8))); M[k, 1, 3] = np.minimum(h[k], top(x[k], z[k] + .08 * s[k])) - .012 * s[k]
+        kit = parts[n](); L = np.concatenate([q for q in ([kit.g.arrays()[0]] if kit.g.n else []) + [p + [0, 1, 0] * np.asarray(r)[:, None] for v in kit.b.values() for p, r, _ in v] + [q[:, :3] for v in kit.t.values() for S, _ in v for q in S]]); L = L[::max(1, len(L) // 160)]; vis = (over(at(M, L)) > .004).mean(1); keep = vis >= .15; log[n] = (int(k.sum()), int((~keep).sum())); b.buf[n] = [(M[keep], T[keep])]
+    print('盛りへ載せ直し／見えず外した', {k: v for k, v in log.items() if any(v)})
+    P, _, v, _ = valve(R, 5, .38, 92, 22, .05); P = xf(P, TRS([0, .28 * R, -.6 * R], R=rot([1, 0, 0], 80))); P = P[(v > .97) & (P[:, 2] > -.02)][::4]; a = np.radians(80); o = np.array([[0, .28 * R + .56 * R * np.cos(a) - .38 * R * np.sin(a) + .29 * R + .025 * R, -.6 * R + .56 * R * np.sin(a) + .38 * R * np.cos(a)]]); pe = o + .29 * R * np.array([[0, 0, 0]] + [[np.sin(t), .05, np.cos(t)] for t in np.arange(0, 6.28, .785)])
+    ok = lambda M: ((over(at(M, P)) > 0).mean(1) >= .85) & (over(at(M, pe)) > 0).all(1); M, T = b.buf['貝5'][0]; s = size(M); M[:, 1, 3] += np.clip(.012 * s - np.quantile(over(at(M, P)), .10, axis=1), 0, .020 * s); good = ok(M); from scipy.spatial import cKDTree; oth = cKDTree(np.concatenate([m[:, [0, 2], 3] if np.ndim(m) == 3 else np.asarray(m, float).reshape(-1, 3, 4)[:, [0, 2], 3] for n, B in b.buf.items() if n != '貝5' for m, _ in B])); mv = 0
+    for i in np.flatnonzero(~good):
+        A = np.arange(24) * 2.39996; q = M[i, [0, 2], 3] + np.stack([np.sin(A), np.cos(A)], 1) * np.linspace(.4, 2.0, 24)[:, None]; n = _slope(q[:, 0], q[:, 1], .2 * s[i]); C = _retilt(np.repeat(M[i:i + 1], 24, 0), n); C[:, 0, 3], C[:, 2, 3] = q.T; C[:, 1, 3] = top(q[:, 0], q[:, 1]) - .004 * s[i]; f = np.flatnonzero(ok(C) & (n[:, 1] > .86) & (oth.query(q)[0] > .32 * s[i]) & (np.abs(C[:, 1, 3] - bed(*q.T)) < .7))
+        if len(f): M[i] = C[f[0]]; good[i] = True; mv += 1
+    b.buf['貝5'] = [(M[good], T[good])]; print('蛤', len(good), '→', int(good.sum()), '（移した', mv, '・外した', int((~good).sum()), '）')
+def crossings(scn, W, up=2.0, k=12):
+    """点から真上へ面を横切る回数（奇数＝何かの中）。描画核の光線で実物を数える"""
+    w = W.reshape(-1, 3); q = w + [0, .002, 0]; y1 = w[:, 1] + up; n = np.zeros(len(w), int); act = np.arange(len(w))
+    for _ in range(k):
+        if not len(act): break
+        t = np.asarray(rays(scn, q[act], np.array([[0, 1., 0]]), 's2chk')['t']); h = (t > 0) & (q[act][:, 1] + t < y1[act]); act = act[h]; n[act] += 1; q[act, 1] += t[h] + .001
+    return n.reshape(W.shape[:2])
+def clam_probe(R=.24):
+    """蛤の検査点：下の椀の前縁と、真珠の赤道から上"""
+    P, _, v, _ = valve(R, 5, .38, 92, 22, .05); P = xf(P, TRS([0, .28 * R, -.6 * R], R=rot([1, 0, 0], 80))); P = P[(v > .97) & (P[:, 2] > -.02)][::3]; a = np.radians(80); o = np.array([0, .28 * R + .56 * R * np.cos(a) - .38 * R * np.sin(a) + .315 * R, -.6 * R + .56 * R * np.sin(a) + .38 * R * np.cos(a)]); t = np.arange(0, 6.28, .52); f = lambda r, y: np.stack([np.sin(t) * r, y + 0 * t, np.cos(t) * r], 1)
+    return P, o + .29 * R * np.concatenate([[[0, 1, 0]], f(.98, .2), f(.7, .7)])
+def unbury(n='貝5', nc=14):
+    """書き出しの後の検査：全区画の実物に対し、蛤の椀の縁の8割と真珠の上半分が何の中にも入っていないかを光線で確かめ、だめなら 2m 以内へ移す。移せない物は外す"""
+    import json; f = os.path.join(CACHE, f's2__{n}.ins'); D = np.fromfile(f, np.float32).reshape(-1, 15); scn = []
+    for z in range(1, 7):
+        j = os.path.join(CACHE, f's{z}.json')
+        if os.path.exists(j): scn += [{**o, **({'insts': os.path.join(ROOT, o['insts'])} if 'insts' in o else {})} for o in json.load(open(j))['objects'] if not o.get('insts', '').endswith(f's2__{n}.ins')]
+    E, B = clam_probe(); Q = np.concatenate([E, B]); at = lambda M: np.einsum('nij,mj->nmi', M[:, :, :3], Q) + M[:, None, :, 3]; soil = lambda W: W[..., 1] > top(W[..., 0], W[..., 2])
+    def ok(M): W = at(M); c = (crossings(scn, W) % 2 == 0) & soil(W); return (c[:, :len(E)].mean(1) >= .8) & c[:, len(E):].all(1)
+    M = D[:, :12].reshape(-1, 3, 4).astype(float); good = ok(M); bad = np.flatnonzero(~good); s = np.cbrt(np.abs(np.linalg.det(M[:, :, :3]))); C, I = [], []; A = np.arange(40) * 2.39996
+    for i in bad:
+        q = M[i, [0, 2], 3] + np.stack([np.sin(A), np.cos(A)], 1) * np.linspace(.35, 2.0, 40)[:, None]; h = top(*q.T); m = _slope(q[:, 0], q[:, 1], .2 * s[i]); c = _retilt(np.repeat(M[i:i + 1], 40, 0), m); c[:, 0, 3], c[:, 2, 3] = q.T; c[:, 1, 3] = h - .004 * s[i]; W = at(c); z = soil(W); k = np.flatnonzero((m[:, 1] > .84) & (z[:, :len(E)].mean(1) >= .85) & z[:, len(E):].all(1) & (np.abs(h - M[i, 1, 3]) < 1.4))[:nc]; C.append(c[k]); I += [i] * len(k)
+    mv = 0; I = np.array(I, int); done = [M[good][:, :, 3]]
+    if len(I):
+        C = np.concatenate(C); g = ok(C)
+        for i in bad:
+            for a in np.flatnonzero((I == i) & g):
+                if np.linalg.norm(np.concatenate(done) - C[a, :, 3], axis=1).min() > .55 * s[i]: M[i] = C[a]; good[i] = True; done.append(C[a][None, :, 3]); mv += 1; break
+    D[:, :12] = M.reshape(-1, 12); D[good].astype(np.float32).tofile(f); print('蛤の光線の検査', len(D), '→', int(good.sum()), '（不合格', len(bad), '・移した', mv, '・外した', int((~good).sum()), '）')
 def _cells(P, size, seed):
     """立体のボロノイ（急斜面でも石が伸びない）：近い核の乱数3つと、割れ目（二つの核から等距離の面）までの近さ"""
     q = P / size; i0 = np.floor(q); hs = lambda c, k: np.modf(np.abs(np.sin(c @ np.array([127.1, 311.7, 191.3]) + k * 74.7 + seed * 19.19) * 43758.5453))[0]; D, H = [], []

@@ -83,7 +83,7 @@ def _(g, s):
     R, H, kd = s.a['R'], s.a['H'], s.a['roof']; hd = s.a.get('head', 1.0); Rt = round(R * .86 * hd, 2); body = H - RK[kd] * Rt - 1.0 - 2.4 * Rt / 3; P(ring('base', R), s, t=wt(s)); N = max(8, int(2 * np.pi * R / 2.3) // 2 * 2); top = min(6.5, max(3.6, body * .17)); mid = min(8.5, max(3.8, body * .20)); low = body - top - mid - 1.6 - 1.7 - 1.6; R1, R2 = round(R * .95, 2), round(R * .90, 2); ri = R + (R1 - R) * 1.62 / low if low > 1.62 else R1 if low > .02 else R2      # ri=台座の天端(1.62m)での胴の半径。背の低い塔は窓の段まで細る
     if R - ri > .02: P(lid(R, round(ri - .05, 2)), s.sub(y=1.60), t=wt(s))
     for q in s.polar(3, r=R + .02, a0=rg.uniform(-50, 50)): P(barn(int(rg.integers(0, 3))), q.sub(y=rg.uniform(1.9, 3.2)), k=rg.uniform(.7, 1.4))
-    if s.a.get('ban') is not None: P(banner(s.a['ban'], 1.5, 5.5), s.sub(y=round(low, 2) - .4).polar(1, r=R1, a0=s.a.get('bana', 0))[0])
+    if s.a.get('ban') is not None: P(banner(s.a['ban'], 1.5, 2.2, .34), s.sub(y=round(low, 2) - .18).polar(1, r=R1, a0=s.a.get('bana', 0))[0])
     y = 0.; g('静かな段', s.sub(h=round(low, 2)), R=R, R1=R1); y += round(low, 2); g('見切り', s.sub(y=y), mk='string', R=R1); g('帯', s.sub(y=y + .5), R=R1, k=.9); P(drum(R1, R1, 1.6, 0), s.sub(y=y), t=wt(s)); g('見切り', s.sub(y=y + 1.1), mk='string', R=R1); y += 1.6; P(disc(R1), s.sub(y=y - .06))
     g('窓の段', s.sub(y=y, h=round(mid, 2)), R=R2, N=N); y += round(mid, 2); g('露台', s.sub(y=y), R=R2, crest=s.a.get('crest', 'shell')); P(disc(R2), s.sub(y=y + 1.66)); y += 1.68
     if s.a.get('tur'):
@@ -91,6 +91,9 @@ def _(g, s):
     g(s.a.get('mode', '窓の段'), s.sub(y=y, h=round(top, 2)), R=Rt, N=max(6, int(2 * np.pi * Rt / 2.0) // 2 * 2), core=.62)
     if s.a.get('bell'): P(bellpart(), s.sub(y=y + top * .30), k=Rt * .42)
     y += round(top, 2); g('見切り', s.sub(y=y), mk='cornice', R=Rt); y += 1.55; g('頂', s.sub(y=y), R=round(Rt * 1.06, 2))
+def headtop(R, H, kd):
+    """『塔』の頭の段の天端（軒の輪の下）の高さ"""
+    Rt = round(R * .86, 2); body = H - RK[kd] * Rt - 1.0 - 2.4 * Rt / 3; top = min(6.5, max(3.6, body * .17)); mid = min(8.5, max(3.8, body * .20)); return round(body - top - mid - 4.9, 2) + 1.6 + round(mid, 2) + 1.68 + round(top, 2)
 def bellpart():
     def mk(): p = pj((1.0, 0), (1.02, .06), q((.98, .08), (.62, .75), 'cove', 10)[::1], (.55, 1.15), q((.50, 1.25), (.12, 1.5), 'cove', 6)); g = Geo().add(lathe(p, 64), 'gold').add(ball(.22), 'pearl_s', V, M=TRS([0, -.08, 0])); return g
     return memo('bell', mk)

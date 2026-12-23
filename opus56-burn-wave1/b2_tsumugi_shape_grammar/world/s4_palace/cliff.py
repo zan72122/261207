@@ -95,6 +95,7 @@ def rootstones(q_):
             p = a + e * u * L + o * (d + .05 * 7); s_ = s_ * (1.25 - .22 * d); x, z = q_.at(p[0], 0, p[1])[[0, 2]] - O[[0, 2]]
             if slope(x, z) < 1.6: P(rock(int(r.integers(0, 5))), ORG.sub(x, float(gy(x, z)) - .30 * s_, z, yaw=r.uniform(0, 360)), k=s_); n += 1
     print('根石と捨て石', n)
+PLACE = P
 def ledges():
     """急な面の岩の載せ替え：谷へ向けて棚岩を差し込み、下に小さな持ち出しを添え、岩・草・珊瑚は棚の上へ"""
     r = np.random.default_rng(82); X = []; n = 0
@@ -102,7 +103,9 @@ def ledges():
         if any(np.hypot(x - a, z - b) < 2.7 for a, b in X): continue
         X.append((x, z)); e = .9; g = np.array([gy(x + e, z) - gy(x - e, z), gy(x, z + e) - gy(x, z - e)]); yw = np.degrees(np.arctan2(-g[0], -g[1])); s_ = np.clip(k, .7, 1.5) * r.uniform(.85, 1.1); t = ORG.sub(x, float(gy(x, z)) + .10, z, yaw=yw + r.normal(0, 8)); M = [TRSn([[*t.o]], yw + r.normal(0, 8), s_), TRSn([[*t.sub(x=r.uniform(-.5, .5), y=-.80 * s_, z=-.35 * s_).o]], yw + r.normal(0, 14), s_ * .68)]
         if not all(off_city(ledge(0), m).all() for m in M): continue
-        for m in M: B.put(ledge(int(r.integers(0, 4))), m); n += 1
+        K = [ledge(int(r.integers(0, 4))) for m in M]; ok = not (CUT and any(CUT[0](a_, np.asarray(m).reshape(-1, 3, 4)).any() for a_, m in zip(K, M))); P = PLACE if ok else (lambda *a_, **k_: None)      # 水の帯を突き抜ける棚は、載る物ごと外す（乱数は同じだけ引く）
+        if ok:
+            for a_, m in zip(K, M): B.put(a_, m); n += 1
         P(rock(int(r.integers(0, 5))), t.sub(x=r.uniform(-.7, .7) * s_, y=-.10, z=-.10 * s_, yaw=r.uniform(0, 360)), k=.48 * s_)
         for _ in range(4): P([grass(int(r.integers(0, 4))), coral(int(r.integers(0, 7))), anem(int(r.integers(0, 3)))][int(r.choice(3, p=[.5, .3, .2]))], t.sub(x=r.uniform(-1.15, 1.15) * s_, y=-.03, z=r.uniform(-.2, .45) * s_, yaw=r.uniform(0, 360)), k=r.uniform(.45, .8) * s_)
     print('急な面の岩', len(STEEP), '→ 棚岩', n)

@@ -153,6 +153,7 @@ def off_city(name, M):
     """部品の外周（足元の広がり）まで含めて、街の升に掛からない配置だけ True"""
     from kit import load
     D = load(name); P_ = (D['P'] if 'P' in D else D['CP'])[:, :3]; r = np.percentile(np.hypot(P_[:, 0], P_[:, 2]), 90) * np.linalg.norm(M[:, :3, 0], axis=1); a = np.arange(8) * np.pi / 4; x, z = M[:, 0, 3], M[:, 2, 3]; return ~(in_city(x, z) | in_city(x[:, None] + r[:, None] * np.cos(a), z[:, None] + r[:, None] * np.sin(a)).any(1))
+CUT = []                                                                       # 水の帯を突き抜ける物を見つける関数（段瀑が決まってから入る）
 STEEP = []                                                                     # 急な面に落ちた岩（後で棚岩に載せ替える）
 def slope(x, z, e=.9): return np.hypot(gy(x + e, z) - gy(x - e, z), gy(x, z + e) - gy(x, z - e)) / (2 * e)
 def scat(names, X, Y, Z, s=1.0, ds=.25, t=None, sc=ORG, yaw=None):
@@ -162,6 +163,7 @@ def scat(names, X, Y, Z, s=1.0, ds=.25, t=None, sc=ORG, yaw=None):
         if (j == k).any(): i = np.nonzero(j == k)[0]; f = off_city(nm, M[i]); DROP[0] += int((~f).sum()); i = i[f]
         if (j == k).any() and 'rock' in nm and len(i):      # 岩は載る所にだけ置く：傾き 45 度を超える面では外して控えに回す
             x, z = M[i, 0, 3] - O[0], M[i, 2, 3] - O[2]; v = (slope(x, z) > 1.0) & (np.hypot(x, z) > rw(np.degrees(np.arctan2(x, z)))); STEEP.extend((a_, b_, np.linalg.norm(M[q_, :, 0])) for a_, b_, q_ in zip(x[v], z[v], i[v])); i = i[~v]
+        if CUT and len(i) and ('rock' in nm or 'coral' in nm or 'anem' in nm): i = i[~CUT[0](nm, M[i])]
         if (j == k).any(): len(i) and B.put(nm, M[i], None if t is None else np.broadcast_to(t, (n, 3))[i])      # 乱数を引き終えてから外すので、ほかの配置は動かない
 def court():
     C = ORG.sub(0, 0, 43)

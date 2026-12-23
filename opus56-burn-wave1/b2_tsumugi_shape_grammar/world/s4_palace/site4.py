@@ -16,7 +16,7 @@ def curtain():
                 m = 4; [P(merlon(), q_.sub(x=(j + .5) / m * L - L / 2, y=H + .08, z=-.10), k=L / m * .97) for j in range(m)] if yw == 0 else None
             B.put(memo('slab', None), at(d, r, H - .22).M(k=(L, 1, 1.35)))
         for d in (a0, a1): w = d - 360 if d > 180 else d; P(memo('cpier', lambda: Geo().add(box(1.1, H + .5, 1.9, .06), 'pearl', WARM).add(box(1.4, .22, 2.2, .05), 'pearl', V, M=TRS([0, H + .5, 0])).add(ball(.55), 'pearl_s', V, M=TRS([0, H + 1.2, 0]))), at(d, rw(w) - 1.7, -.3))      # 城壁の切り口を門柱で留める
-    for a, R, H_, kd, rc, wc, kw in CORNER: w = a; G('塔', at(a, rw(a) - 1.6, 0), R=R, H=H_, roof=kd, rcol=rc, col=wc, **{'mode': '窓の段', **kw}); G('塔の足', at(a, rw(a) - 1.6, 0), R=R); P(banner(int(abs(a)) % 3, 1.5, 5.5), at(a, rw(a) - 1.6, 0).sub(y=12.5).polar(1, r=R * .96, a0=(np.round(-a * .6 / (360 / (n_ := max(8, int(2 * np.pi * R / 2.3) // 2 * 2))) - .5) + .5) * 360 / n_)[0])
+    for a, R, H_, kd, rc, wc, kw in CORNER: w = a; G('塔', at(a, rw(a) - 1.6, 0), R=R, H=H_, roof=kd, rcol=rc, col=wc, **{'mode': '窓の段', **kw}); G('塔の足', at(a, rw(a) - 1.6, 0), R=R); P(banner(int(abs(a)) % 3, 1.2, 2.0, .34), at(a, rw(a) - 1.6, 0).sub(y=headtop(R, H_, kd) - .14).polar(1, r=round(R * .86, 2), a0=(np.round(-a * .6 / (360 / (n_ := max(8, int(2 * np.pi * R / 2.3) // 2 * 2))) - .5) + .5) * 360 / n_)[0])      # 軒の下から露台の上まで：頭の段の付け柱の前
 @G.rule('塔の足')
 def _(g, s): R = s.a['R']; P(drum(round(R * 1.42, 2), round(R * 1.17, 2), 13.0, 1.0), s.sub(y=-13.0)); P(disc(round(R * 1.17, 2)), s.sub(y=-.02)); P(ring('string', round(R * 1.17, 2)), s.sub(y=-.5))
 @G.rule('円堂')
@@ -85,23 +85,38 @@ def pool(i):
     def mk():
         f = [7, 9, 6][i]; p = pj((.10, -2.9), q((.22, -2.7), (.62, -1.1), 'cyma', 14), q((.64, -1.05), (1.0, -.16), 'ovolo', 12), q((1.0, -.14), (1.0, .02), 'tor', 7), (.93, .02), q((.90, -.02), (.62, -.24), 'cove', 6)[::1], (.0, -.26)); lob = lambda T, K: 1 + (.10 * np.abs(np.cos(f * T / 2)) + .030 * np.abs(np.cos(f * 2.5 * T))) * ss(.0, .5, K) * ss(1.0, .80, K); P_, I = lathe(p, 360, mod=lob); y = np.clip(-P_[:, 1] / 2.6, 0, 1); inn = (P_[:, 1] > -.27) & (np.hypot(P_[:, 0], P_[:, 2]) < .90); st = fbm(P_ * [6, .5, 6], 1, 3, i); L = np.where(inn, .90, .915 - .17 * y + .05 * st); C = np.where(inn, .045, .032 + .035 * y); h = np.where(inn, 205, 62 - 46 * y + 40 * st); return soft(Geo().add((P_, I), 'nacre', lch(np.clip(L, .3, .94), C, h)), 60)
     return memo(f'pool{i}', mk)
-def fall(i):
-    """真珠母の薄い滝（幅1・落差1・出1の単位形）：縦の襞が流れ、裾が房に分かれる"""
-    def mk():
-        nu, nv = 91, 40; g_ = lambda U, W: fbm(np.stack([U * 9 + i * 3.3 + .5 * np.sin(W * 2 + U * 4), .55 * W, 0 * U + i], -1).reshape(-1, 3), 1., 3, 11 + i).reshape(U.shape).astype(float); f = lambda U, W: np.stack([(U - .5) * (1 + .16 * W + .05 * np.sin(W * 5 + i)), .02 - W ** 1.75 * (1 - .10 * np.abs(g_(U, 0 * W)) * 2), W ** .8 + .30 * g_(U, W) * (.25 + W)], -1); P_, I = surf(f, nu, nv); Q, J = thicken(P_, I, nu, nv, .012); U, W = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing='ij'); w = np.tile(g_(U, W).ravel(), 2); h = np.tile(fbm(np.stack([U * 3, W * .8, 0 * U + i], -1).reshape(-1, 3), 1., 2, 5), 2); return soft(Geo().add((Q, J), 'nacre', lch(np.clip(.880 + .15 * w, .3, .930), .054 + .022 * np.abs(h) - .02 * np.clip(w, 0, .3), 212 + 40 * np.clip(h, -.5, .5))), 60)
-    return memo(f'fall{i}', mk)
+def fallform(i, U, W):
+    """真珠母の薄い滝（幅1・落差1・出1の単位形）：縦の襞が流れ、裾が房に分かれる。戻り値 (点, 襞の場)"""
+    g_ = lambda U, W: fbm(np.stack([U * 9 + i * 3.3 + .5 * np.sin(W * 2 + U * 4), .55 * W, 0 * U + i], -1).reshape(-1, 3), 1., 3, 11 + i).reshape(U.shape).astype(float); return np.stack([(U - .5) * (1 + .16 * W + .05 * np.sin(W * 5 + i)), .02 - W ** 1.75 * (1 - .10 * np.abs(g_(U, 0 * W)) * 2), W ** .8 + .30 * g_(U, W) * (.25 + W)], -1), g_(U, W)
+def falls(F, T):
+    """帯 F と真珠の筋 T をまとめて崖の手前へ通し、受け皿へ沈めて置く。着水は泡の真珠と波の輪で受ける（乱数は別の種なので、ほかの配置に触れない）"""
+    import water as WA_; r = np.random.default_rng(94); nu, nv = 73, 40; U, W = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing='ij'); form = {i: fallform(i, U, W) for i in range(3)}; fr = np.array([[q_.o, q_.R[:, 0], q_.R[:, 2]] for _, q_, _, _ in F]); Y = WA_.settle(np.stack([form[i][0] * k for i, _, k, _ in F]), fr, np.array([t for *_, t in F])); m = 0
+    for n, (i, q_, k, t) in enumerate(F):
+        w = np.tile(form[i][1].ravel(), 2); h = np.tile(fbm(np.stack([U * 3, W * .8, 0 * U + i], -1).reshape(-1, 3), 1., 2, 5), 2)
+        def mk(): P_, I = surf(lambda *_: Y[n], nu, nv); Q, J = thicken(P_, I, nu, nv, .022); return soft(Geo().add((Q, J), 'nacre', lch(np.clip(.880 + .15 * w, .3, .930), .054 + .022 * np.abs(h) - .02 * np.clip(w, 0, .3), 212 + 40 * np.clip(h, -.5, .5))), 60)
+        P(memo(f'fall{n}', mk), q_); WA_.STRIPS.append((q_.o, q_.R[:, 0], q_.R[:, 2], Y[n]))
+        e = Y[n, :, -1]; xc, zc, yw, R = t; c = int(16 + 11 * np.ptp(e[:, 0])); j = r.integers(0, nu, c); x, z = e[j, 0] + r.normal(0, .09 * R, c), e[j, 2] + r.normal(.05 * R, .10 * R, c); a = np.clip(np.exp(r.normal(-2.65, .42, c)), .035, .16); g = np.hypot(x - xc, z - zc) < .66 * R; m += g.sum(); y = yw + .02 * R + .25 * a; X = q_.o + x[:, None] * q_.R[:, 0] + y[:, None] * [0, 1, 0] + z[:, None] * q_.R[:, 2]; B.put(PEARL, TRSn(X[g], 0, a[g]), lch(np.full(g.sum(), .925), .040, r.choice([200., 215, 320, 20], c, p=[.4, .3, .15, .15])[g]) / lch(*V))
+        for x_ in np.linspace(-.28, .28, 2) * np.ptp(e[:, 0]): z_ = np.interp(x_ + e[:, 0].mean(), e[:, 0], e[:, 2]); s_ = min(.30 * R, .62 * R - np.hypot(x_ + e[:, 0].mean() - xc, z_ - zc)); s_ > .12 and P(WA_.ripple(), q_.sub(x=x_ + e[:, 0].mean(), y=yw + .025 * R, z=z_, yaw=r.uniform(0, 360)), k=s_)
+    fr = np.array([t[0] for t in T]); tt = np.linspace(0, 1, 90); C = WA_.settle(np.stack([np.stack([0 * tt, -t[2] * tt ** 1.75, t[1] * tt ** .8], -1)[None] for t in T]), fr, np.array([t[6] for t in T]), clear=.16)[:, 0]
+    for (f, l, dy, t, nz, sz, tg, col), c in zip(T, C):      # 真珠の筋：曲がって開いた間には粒を足す
+        p = np.stack([np.interp(t, tt, c[:, a]) for a in range(3)], 1); p = f[0] + p[:, :1] * f[1] + p[:, 1:2] * [0, 1, 0] + p[:, 2:] * f[2] + nz; p[-1] -= nz[-1]; X, Z_ = [p[0]], [sz[0]]
+        for a in range(1, len(p)): c_ = max(1, int(np.ceil(np.linalg.norm(p[a] - p[a - 1]) / .215))); X += [p[a - 1] + (p[a] - p[a - 1]) * b / c_ for b in range(1, c_ + 1)]; Z_ += [sz[a - 1] + (sz[a] - sz[a - 1]) * b / c_ for b in range(1, c_ + 1)]
+        B.put(PEARL, TRSn(np.array(X), 0, np.array(Z_)), col)
+    print('水の帯', len(F), '真珠の筋', len(T), '着水の泡', m)
 def cascade():
     """水源の大貝 → 水盤 → 下の水盤 … と斜面を降りる。縁からは真珠の筋と海藻が次の盤へ落ちる"""
     X = poisson([9, 78], [36, 112], lambda x, z: 2.9 + .055 * np.maximum(z - 82, 0) * 0 + 1.2 * (fbm(np.c_[x, 0 * x, z], .15, 2, 3) > .05), 9000, 17); a, r = np.degrees(np.arctan2(X[:, 0], X[:, 1])), np.hypot(*X.T); k = (X[:, 0] > 12.4) & (a < 17.6) & (r > rw(a) + 1.6) & (r < 110); X = X[k]; X = X[np.argsort(np.hypot(*X.T))]; n = len(X); from scipy.spatial import cKDTree
     d = cKDTree(X).query(X, 2)[0][:, 1]; R = np.clip(d * .60, 1.5, 2.9) * rg.uniform(.92, 1.12, n); y = gy(X[:, 0], X[:, 1]) + R * .72
+    FL, ST = [], []
     for i in range(n):
         s = ORG.sub(X[i, 0], y[i], X[i, 1], yaw=rg.uniform(0, 360)); P(pool(int(rg.integers(0, 3))), s, k=R[i], t=lch(.9 + rg.normal(0, .02), .04, rg.choice([20, 60, 320, 200])) / lch(.9, .012, 60)); m = int(20 * R[i]); u, v = rg.uniform(0, 6.28, m), np.sqrt(rg.random(m)) * R[i] * .80; q_ = rg.uniform(.08, .17, m); B.put(PEARL, mul(s.M()[None], TRSn(np.stack([np.sin(u) * v, -.22 * R[i] + q_, np.cos(u) * v], 1), 0, q_)), lch(.93, .032, rg.choice([20., 70, 200, 320], m)) / lch(*V))
         lo = [j for j in range(n) if y[j] < y[i] - .8 and np.hypot(*(X[j] - X[i])) < 6.5]; lo = sorted(lo, key=lambda j: np.hypot(*(X[j] - X[i])))[:2]
         for j in lo:                                           # 真珠の筋：縁を越え、放物線で次の盤へ
             D = X[j] - X[i]; L = np.linalg.norm(D); e = D / L; az = np.degrees(np.arctan2(e[0], e[1]))
-            l = max(L - R[i] * .98 - R[j] * .55, .35); q_ = ORG.sub(X[i, 0], y[i] + .07, X[i, 1], yaw=az).sub(z=R[i] * .985); B.put(fall(int(rg.integers(0, 3))), q_.M(k=(R[i] * rg.uniform(.80, 1.05), y[i] - y[j] + .12, l)))
-            for w in np.linspace(-.42, .42, 7): f = rot([0, 1, 0], w * 62) @ np.array([e[0], 0, e[1]]); g0 = np.array([X[i, 0], y[i], X[i, 1]]) + f * R[i] * 1.03 + [0, .10, 0]; dy = y[i] - y[j] + .1; l = max(L - R[i] * 1.03 - R[j] * .55, .35); tt = np.linspace(0, 1, 90); sl = np.r_[0, np.cumsum(np.hypot(np.diff(l * tt ** .8), np.diff(dy * tt ** 1.75)))]; t = np.interp(np.linspace(0, 1, max(6, int(sl[-1] / .165))) * sl[-1], sl, tt); pt = g0 + f * (l * t ** .8)[:, None] - np.array([0, 1, 0]) * (dy * t ** 1.75)[:, None] + rg.normal(0, .02, (len(t), 3)); B.put(PEARL, mul(ORG.M()[None], TRSn(pt, 0, .092 - .03 * t + rg.normal(0, .008, len(t)))), lch(.915, .055, 208 if abs(w) > .2 else 12) / lch(*V))
+            l = max(L - R[i] * .98 - R[j] * .55, .35); q_ = ORG.sub(X[i, 0], y[i] + .07, X[i, 1], yaw=az).sub(z=R[i] * .985); kd = int(rg.integers(0, 3)); FL.append((kd, q_, np.array([R[i] * rg.uniform(.80, 1.05), y[i] - y[j] + .12, l]), (0., L - R[i] * .985, y[j] - .27 * R[j] - y[i] - .07, R[j])))
+            for w in np.linspace(-.42, .42, 7): f = rot([0, 1, 0], w * 62) @ np.array([e[0], 0, e[1]]); g0 = np.array([X[i, 0], y[i], X[i, 1]]) + f * R[i] * 1.03 + [0, .10, 0]; dy = y[i] - y[j] + .1; l = max(L - R[i] * 1.03 - R[j] * .55, .35); tt = np.linspace(0, 1, 90); sl = np.r_[0, np.cumsum(np.hypot(np.diff(l * tt ** .8), np.diff(dy * tt ** 1.75)))]; t = np.interp(np.linspace(0, 1, max(6, int(sl[-1] / .165))) * sl[-1], sl, tt); nz = rg.normal(0, .02, (len(t), 3)); v = np.array([X[j, 0], y[j], X[j, 1]]) - g0; fx = np.cross([0, 1, 0], f); ST.append((np.array([g0 + O, fx, f]), l, dy, t, nz, .092 - .03 * t + rg.normal(0, .008, len(t)), (v @ fx, v @ f, v[1] - .21 * R[j], R[j]), lch(.915, .055, 208 if abs(w) > .2 else 12) / lch(*V)))
             P(kelp(int(rg.integers(0, 6))), ORG.sub(X[i, 0], y[i] + .02, X[i, 1], yaw=az + rg.choice([-62, 62]) + rg.uniform(-10, 10)).sub(z=R[i] * 1.04), k=rg.uniform(.45, .8))
+    falls(FL, ST); import water, court; court.CUT[:] = [water.cuts]      # この後に散らす岩と珊瑚は、水の帯を突き抜ける物を外す
     s = at(12.2, rw(12.2) + .1, -.2); B.put('s4_bigshell', np.c_[s.R * .40, s.at(0, -.4, .5)]); P(lathe_seat(), s.sub(y=-1.2, z=.3)); B.put(PEARL, s.sub(y=.55, z=1.0).M(k=.62)); print('水盤', n)
     # 岩になじむ基礎：盤の間と両脇に大岩・珊瑚・海草
     Y = poisson([9, 78], [40, 118], 1.25, 9000, 18); a, r = np.degrees(np.arctan2(*Y.T)), np.hypot(*Y.T); k = (Y[:, 0] > 11.6) & (a < 19) & (r > rw(a) + .6) & (r < 116); Y = Y[k]; dd, j = cKDTree(X).query(Y); g_ = gy(Y[:, 0], Y[:, 1]); far = dd > R[j] * .95

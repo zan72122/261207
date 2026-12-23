@@ -122,7 +122,7 @@ def lay(b, g, rg, G):
     strew(['花0', '花1', '花2', '花3'], .42, 160000, lambda x, z: ss(4.2, 1.6, near(x, z)) * ss(-.05, .2, nz_(x, z, .16, 6)) * .9 + .25 * ss(.18, .3, nz_(x, z, .12, 7)), (.9, 1.9), .02, .3, 22, .03)
     strew(['貝0', '貝1', '貝2', '貝3', '貝4', '貝5', '貝6', '珠0', '珠1', '片2'], 1.3, 30000, lambda x, z: .30 + .4 * ss(6, 2, near(x, z)), (.8, 2.4), .02, 1.0, 23, .03)
     strew(['藻0', '藻1', '藻2'], .8, 60000, lambda x, z: ss(.16, .32, nz_(x, z, .10, 8)) * .55, (1.0, 2.4), .03, .2, 24, .02)
-    X = poisson(lo, hi, 7.0, 8000, 25, keep=lambda x, z: .9 * (gnormal(x, z)[..., 1] > .93) * ok(x, z)); X = X[free(X, .5)]; b.obj(dunes(X, 1.6 * 2.1 ** rg.random(len(X)) ** 1.5, rg).save('dunes', 60)[0]); print('砂だまり', len(X))
+    X = poisson(lo, hi, 7.0, 8000, 25, keep=lambda x, z: .9 * (gnormal(x, z)[..., 1] > .93) * ok(x, z)); X = X[free(X, .5)]; kd = dunes(X, 1.6 * 2.1 ** rg.random(len(X)) ** 1.5, rg); PILES.append(kd.g.arrays()[:2]); b.obj(kd.save('dunes', 60)[0]); print('砂だまり', len(X))
     for x, z, v in [(a, d, 0) for a, d, _ in tw] + arb:  # 塔と東屋の足元は花と貝の輪で受ける
         a = np.sort(rg.uniform(0, 6.28, 26)); r = rg.uniform(4.3, 5.2, 26) if v == 0 and (x, z) not in [(p, q) for p, q, _ in arb] else rg.uniform(3.2, 3.9, 26); X = np.stack([x + np.sin(a) * r, z + np.cos(a) * r], 1); T = on_ground(X, rg.uniform(0, 360, 26), rg.uniform(1.0, 2.0, 26), .02, .4); [b.put(['花0', '珊4', '花1', '貝5', '花3', '珊0'][rg.integers(6)], q) for q in T]
     # ================= 回廊の小物・痕跡・物語 =================
@@ -147,7 +147,7 @@ def lay(b, g, rg, G):
         for j in range(3): put(fam[j], a0 + 1.3 + 1.75 * j, r.uniform(.30, .46), [1.45, 1.05, .8][j] * r.uniform(.85, 1.1), .02, .25, tint(h0 + 25 * j, .02))
         if A_: put('貝5', .75, .62, 1.05, .0, .3, tint(20, .015), 38.); put('貝2', 1.9, .78, .95, .0, .3, tint(40, .015), 60.)
         for j in range(r.integers(4, 8)): put(r.choice(['花0', '花1', '花2', '花3', '貝2', '貝4', '貝5', '貝1', '珠0']), a0 + .9 * j + r.uniform(-.2, .2), r.uniform(.50, .82), r.uniform(.7, 1.15), .0, .4, tint(r.uniform(0, 360), .02))
-    b.obj(dunes(np.array(B), np.array(BS), r).save('banks', 60)[0]); print('参道側の株', len(B))
+    kd = dunes(np.array(B), np.array(BS), r); PILES.append(kd.g.arrays()[:2]); b.obj(kd.save('banks', 60)[0]); print('参道側の株', len(B))
     # 物語(2a)：長椅子に忘れられた貝の竪琴と、足元の割れ壺から床を転がる真珠
     b.put('長椅子', loc(3, -2.12, 0, -.30, 90)); b.put('竪琴', loc(3, -2.02, .455, -.62, 60, .95)); b.put('壺', loc(4, 1.25, 0, 1.4, 200, 1.0))
     # 痕跡・物語(2b)：柱7の破片が庭の側と床に散る。継いだ珊瑚の足元に小さな群れ
@@ -159,7 +159,7 @@ def lay(b, g, rg, G):
     for (x, z), q in zip(p, rad): j = i0 - int((z + 2.25) // BAY); j = max(j, 0); PP.append(loc(j, x, q * .95, (z + 2.25) % BAY - 2.25)[:, 3])
     spheres('s2_roll', PP, rad, lch(r.uniform(.90, .95, m), .03, r.uniform(0, 360, m))); b.obj(dict(file='s2_roll', mat='pearl_s'))
     # 痕跡(2c)：橋脚の足元に崩れた切石と砂、付着の珊瑚。根石は割れた石の段
-    FT = [(K[i][0], K[i][2], np.degrees(np.arctan2(-Tn[i, 2], Tn[i, 0]))) for i in G['PIER']]; b.obj(aprons(FT).save('apron', 60)[0])
+    FT = [(K[i][0], K[i][2], np.degrees(np.arctan2(-Tn[i, 2], Tn[i, 0]))) for i in G['PIER']]; kd = aprons(FT); PILES.append(kd.g.arrays()[:2]); b.obj(kd.save('apron', 60)[0])
     for i in range(16, 28, 2):
         for _ in range(9): a = r.uniform(0, 6.28); q = K[i][[0, 2]] + np.array([np.sin(a), np.cos(a)]) * r.uniform(2.9, 4.6); b.put(r.choice(['片2', '片2', '片0', '珊2', '珊7', '珊0', '貝1', '藻1']), on_ground(q[None], r.uniform(0, 360, 1), r.uniform(1.0, 2.3), .05, .6))
     rubble_foot(b, FT, tint)

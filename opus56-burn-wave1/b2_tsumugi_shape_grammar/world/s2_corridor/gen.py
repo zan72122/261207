@@ -121,7 +121,7 @@ if BIG:
 _t = np.linspace(0, L_[-1], 420); _j = (np.arange(.26, L_[-1] - .1, 1.52)[:, None] + np.array([-.03, -.012, 0, .012, .03])).ravel(); b.obj(steps(np.array([pt(s) for s in np.r_[_t, _j][np.argsort(np.r_[_t, _j])]])).save('steps')[0])       # 基壇の段は一筆で
 garden.lay(b, g, rg, globals())
 g.done()
-garden.settle(b)
+garden.settle(b, PARTS)
 used = {n for n in b.buf}
 if __name__ == '__main__':
     names = [n for n in PARTS if n in used]
@@ -136,3 +136,4 @@ if __name__ == '__main__':
     for n in names:
         if not b.parts[n]: del b.buf[n]
     b.write()
+    garden.unbury()
