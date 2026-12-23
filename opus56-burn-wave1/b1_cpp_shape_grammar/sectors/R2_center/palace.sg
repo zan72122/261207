@@ -79,8 +79,8 @@ rule GreatPalace {
   [ ring(n=12,r=14.0) { if abs(wx)>2 { hh=37-1.35*abs(wx)+sel(i,3.0,-2.2,.8) q=round(hh/4)*4 Turret(sel(i,1.7,1.35,1.5),q,sel(i,0,2,1,3,4)) tag("mid","palace turret") } } ]
   [ for s=-1..1 step 2 { for f=-1..1 step 2 { [ move(s*11.6,0,f*11.0) Turret(2.5,f>0?26:30,sel(s+f+4,1,0,4,0,1)) ] } } ]
   [ move(0,0,17.2) Portico() tag("mid","portico with a giant scallop") ]
-  for s=-1..1 step 2 { [ move(s*18.4,0,4.6) roty(s*-16) Wing(4,2.7,7.4,3) tag("mid","palace wing") ] [ move(s*17.0,0,-10.6) roty(s*24) Wing(3,2.7,7.0,2) ] [ move(s*26.0,0,7.4) roty(s*-16) scale(.86) Pavilion(8,3) tag("mid","domed pavilion") ] [ move(s*22.8,0,-15.4) roty(s*24) scale(.78) Pavilion(8,2) ] [ move(s*22.5,0,0.2) Turret(2.0,s>0?22:24,s>0?2:0) ] [ move(s*29.4,0,2.0) Turret(1.5,16,1) ] }
-  [ move(0,0,-18) roty(180) Wing(5,2.7,8,3) ] [ move(-9,0,-19) Turret(1.7,22,2) ] [ move(9.4,0,-19) Turret(1.7,20,4) ] }
+  for s=-1..1 step 2 { [ move(s*18.4,0,4.6) roty(s*-16) Wing(4,2.7,7.4,3) tag("mid","palace wing") ] [ move(s*17.0,0,-10.6) roty(s*24) Wing(3,2.7,7.0,2) ] [ move(s*26.0,0,7.4) roty(s*-16) scale(.86) Pavilion(8,3) tag("mid","domed pavilion") ] [ move(s*22.8,0,-15.4) roty(s*24) scale(.78) Pavilion(8,2) ] [ move(s*22.5,0,0.2) scale(1.18,s>0?.80:.86,1.18) Turret(1.5,28,s>0?2:0) ] [ move(s*29.4,0,2.0) Turret(1.5,16,1) ] }
+  [ move(0,0,-18) roty(180) Wing(5,2.7,8,3) ] [ move(-9,0,-19) scale(1.1,.80,1.1) Turret(1.5,28,2) ] [ move(9.4,0,-19) Turret(1.7,20,4) ] }
 
 # ---------- acropolis: ring walls, bastions, great stair, terrace gardens ----------
 rule Rampart(k=0) { bake("Rampart"+k) {                               # 4 m x 5.4 m bay of an acropolis wall, top at y=0, face at z=.9
@@ -108,7 +108,7 @@ rule Spring(k=0) { bake("Spring"+k) { if k==0 { lathe(n=48,rib=12,amp=.05,scallo
   else { box(w=1.0,h=.7,d=.9,mat="marble_rose") move(0,.7,0) [ move(0,.0,-.30) c2_shell(w=1.7,mat="shell_pink") ] seahorse(h=2.3,mat="gold") } } }   # 0 = bowl below a cascade, 1 = golden sea horse above it
 rule FlightAt(Rt, y0, y1, w, run, k=0) { z0=CZ+Rt+.95+run dy=y1-y0 sw=w*.5 pw=w*.045 aw=w*.115 xc=sw/2+pw*1.2+aw/2 xb=xc+aw at(0,y0,z0) Flight(w,dy,run,round(dy/.19))   # lands on the wall line of radius Rt
   m=round(dy/1.0) for q=-1..1 step 2 { for j=0..m-1 { [ at(q*xb,y0+dy*(j+.35)/m,z0-run*(j+.5)/m) scale(aw*1.02,1,run/m*1.0) StairBed(j+k+(q>0)) tag("small","planted step beside the cascade") ] }
-    for j=0..(run>5?2:1) { u=run>5?.1+.4*j:.15+.7*j [ at(q*(sw/2+pw*.6),y0+dy*u+1.45,z0-run*u) StairLamp() tag("small","shell lantern on the stair parapet") ] }
+    if run>5 { for j=0..2 { u=.1+.4*j [ at(q*(sw/2+pw*.6),y0+dy*u+1.45,z0-run*u) StairLamp() tag("small","shell lantern on the stair parapet") ] } }
     [ at(q*xc,y0+.02,z0+.62) scale(aw*.85) Spring(0) ] [ at(q*xc,y1+.2,z0-run-.55) scale(aw*.95) Spring(1) tag("small","golden sea horse feeding a cascade") ] } }
 rule Landing(y, z0, z1, w) { at(0,y-3.2,(z0+z1)/2) d=z0-z1 cw=w*.26 [ box(w=w*1.17,h=3.43,d=d,b=.02,mat="c2_rib") ] [ move(0,3.43,0) box(w=w*1.17,h=.02,d=d*.98,b=0,mat="c2_pave") move(0,.02,0) box(w=cw,h=.02,d=d,b=0,mat="c2_carpet") for q=-1..1 step 2 { [ move(q*cw*.53,0,0) box(w=cw*.055,h=.03,d=d,b=0,mat="gold") ] } ] [ move(0,2.9,d/2-.10) box(w=cw,h=.545,d=.26,b=0,mat="c2_carpet") for q=-1..1 step 2 { [ move(q*cw*.53,0,.005) box(w=cw*.055,h=.555,d=.27,b=0,mat="gold") ] } ] tag("small","carpeted landing") }
 rule StairSide(R, y) { for q=-1..1 step 2 { [ at(q*4.86,y-.05,CZ+R-DR*.5-1.35) box(w=1.5,h=.17,d=DR-4.4,b=.02,mat="c2_pave") ] for j=0..3 { [ at(q*4.92,y+.06,CZ+R-4.4-1.62*j) scale(1.12,.9,1.45) StairBed(j+(q>0)+round(y)) ] tag("small","hedge between the houses and the great stair") } } }   # paved strip with a hedge, z from the ring street back to the next wall

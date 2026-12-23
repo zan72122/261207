@@ -48,7 +48,7 @@ rule SkyTower(g=13, v=0) { bake("SkyTower"+g+"_"+v) { Plinth(3.1,6,"e2_ashlar") 
     move(0,g-.32,0) lathe(n=80,rib=14,amp=.05,scallop=1,mat="pearl_white") { p(1.1,-1.5) p(1.5,-.9) p(2.5,-.2) p(2.7,-.12) p(2.7,0) p(.6,.02) } ring(n=26,r=2.55) { if mod(i,13)>1 { balus(h=.8,r=.05) } } [ move(0,.84,0) torus(r=2.55,r2=.05,mat="gold") ]
     ring(n=4,r=2.4) { [ move(0,.9,0) lantern(h=.6,style=0,hue=70,power=sel(i,3,0)) ] } } }
 rule SkyT(mode, x, z, g, v) { at(x,0,z) ground() if mode==0 { terrain_flat(r=3.8,blend=3,paint=.5) } if mode==1 { face(0,0) tag("mid","空の回廊の塔") print("SKY",wx,wz) SkyTower(g,v) [ move(1.46,0,3.3) Stoop(1.7) ] } }
-rule StreetGarlands { along R(step=15,start=9,end=9) { ground() tag("small","祭りの飾り綱") Garland() } }
+rule StreetGarlands(st=9) { along R(step=15,start=st,end=9) { ground() tag("small","祭りの飾り綱") Garland() } }
 rule RopeBridge(x0,z0,g0,x1,z1,g1) { L=dist(x0,z0,x1,z1) ux=(x1-x0)/L uz=(z1-z0)/L y0=H(x0,z0)+g0 y1=H(x1,z1)+g1 if L>8 {
     at(0,0,0) path B { p(x0+ux*2.55,y0,z0+uz*2.55) sag(x1-ux*2.55,y1,z1-uz*2.55,L*.06,12) }
     along B(step=.42) { box(w=1.15,h=.06,d=.33,mat="wood") }                                                               # planks
