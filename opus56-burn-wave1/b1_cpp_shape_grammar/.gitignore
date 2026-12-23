@@ -7,3 +7,4 @@ wip/tmp*
 *.a
 __pycache__/
 build.log
+build_dev/

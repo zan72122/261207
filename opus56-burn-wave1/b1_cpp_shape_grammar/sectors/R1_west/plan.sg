@@ -1,0 +1,1 @@
+rule Main { for z=-72..12 step 6 { r="" for x=-78..-12 step 6 { r=r+round(H(x,z)*10)/10+" " } print("z",z,":",r) } }

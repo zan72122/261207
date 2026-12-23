@@ -1,0 +1,81 @@
+# R0_hall — the great hall of the pearl palace: bays -> columns, arches, clerestory, lattice vault -> ornaments
+const HW = 7.2      # half width between column axes
+const BAY = 4.2     # bay length
+const NB = 5        # number of bays; the hall runs z = +10.5 .. -10.5
+const YS = 6.2      # top of the columns
+const YV = 10.4     # springing of the vault
+const RV = 4.4      # rise of the vault
+material floor_a like marble_white { rough=.10 coat=.9 coatrough=.05 silt=0 }
+material floor_b like marble_rose  { rough=.10 coat=.9 coatrough=.05 silt=0 }
+material floor_c like marble_aqua  { rough=.10 coat=.9 coatrough=.05 silt=0 }
+material floor_d { base=oklch(.93,.02,70) base2=oklch(.86,.03,20) pattern="cells" scale=14 rough=.14 coat=.9 coatrough=.05 film=.5 }
+material hall_stone like limestone { base=oklch(.89,.018,55) base2=oklch(.83,.026,20) film=.25 silt=.10 algae=0 rough=.45 }
+material hall_rib like pearl_white { base=oklch(.90,.022,62) base2=oklch(.86,.032,350) film=.9 }
+material carpet { base=oklch(.66,.105,12) base2=oklch(.60,.110,2) pattern="fbm" scale=9 rough=.9 }
+
+rule Terraces { at(0,-2.7,-1) terrain_rect(w=24,d=34,blend=5) }
+
+# ---- floor: podium, tiles, inlaid carpet of stone, great medallion ----
+rule Podium(w,d,h) { size(w,h,d) box(w=w,h=h-.35,d=d,mat="hall_stone") [ move(0,h-.35,0) box(w=w+.5,h=.13,d=d+.5,mat="hall_stone") move(0,.13,0) box(w=w+.3,h=.215,d=d+.3,mat="floor_a") ]
+  walls { move(0,0,0) repeat x (step=2.1) { [ move(0,.25,.02) archband(ow=1.35,oh=h*.62,t=.12,d=.16,style="shell") move(0,.12,.05) scallop(w=1.05,mat="shell_cream") ] [ move(sx/2,0,0) pilaster(w=.34,h=h-.35,d=.12,mat="hall_stone") ] } box(w=sx+.3,h=.2,d=.35,mat="hall_stone") } }
+rule Tile(k) { bake("tile"+k) { box(w=1.182,h=.02,d=1.182,b=.006,mat=sel(k,"floor_a","floor_d")) if k==1 { move(0,.02,0) roty(45) box(w=.36,h=.0025,d=.36,b=.002,mat="floor_b") } else { for a=0..3 { [ roty(a*90) move(.50,.0195,.50) box(w=.12,h=.003,d=.12,b=.002,mat="floor_c") ] } } } }
+rule RingInlay(r0,r1,m,y=.022) { lathe(n=160,mat=m) { p(r0,0) p(r0+.004,y) p(r1-.004,y) p(r1,0) } }
+rule Medallion(R=3.3) { bake("medallion") {
+  lathe(n=180,mat="floor_a") { p(.001,.018) p(R,.018) p(R+.004,0) }
+  RingInlay(R*.965,R,"gold") RingInlay(R*.86,R*.955,"floor_b",.021) RingInlay(R*.845,R*.86,"gold") RingInlay(R*.50,R*.515,"gold") RingInlay(R*.21,R*.225,"gold")
+  ring(n=48,r=R*.907) { move(0,.018,0) scale(1,.12,1) ball(r=.055,mat="pearl_white") }
+  ring(n=16,r=0) { extrude(h=.0215,bevel=.002,mat=sel(i,"floor_c","floor_b")) { for k=0..8 { a=k*22.5 p(.30*R*.42*sin(a),R*.68+R*.150*cos(a)) } } extrude(h=.0225,bevel=.002,mat="pearl_pink") { for k=0..8 { a=k*22.5 p(.13*R*.42*sin(a),R*.68+R*.085*cos(a)) } } }
+  ring(n=8,r=0) { extrude(h=.0215,bevel=.002,mat="floor_c") { p(-.02*R,R*.23) p(0,R*.49) p(.02*R,R*.23) } extrude(h=.0215,bevel=.002,mat="floor_b") { p(.035*R,R*.23) p(.10*R,R*.40) p(.075*R,R*.225) } extrude(h=.0215,bevel=.002,mat="floor_b") { p(-.035*R,R*.23) p(-.075*R,R*.225) p(-.10*R,R*.40) } }
+  ring(n=9,r=0) { extrude(h=.022,bevel=.003,mat="pearl_white") { p(0,.02) p(.05*R,R*.17) p(0,R*.20) p(-.05*R,R*.17) } } } }
+rule Floor { [ grid(12,20,1.2,1.2) { m=mod(i+j,2) wdx=wx if dist(wx,wz,0,-3.2)>0 { Tile(m) } } ]
+  [ move(0,.022,-3.2) Medallion() ]
+  for q=-1..1 step 2 { [ move(q*5.55,.021,-1) box(w=.10,h=.004,d=23,b=.002,mat="gold") ] [ move(q*5.25,.021,-1) box(w=.34,h=.0035,d=23,b=.002,mat="floor_c") ] [ move(q*4.95,.021,-1) box(w=.10,h=.004,d=23,b=.002,mat="gold") ] } }
+
+# ---- one side bay: column, arch with carved spandrels, gallery cornice, clerestory ----
+rule BigColumn(h=YS,k=0) { bake("bigcol"+h+"_"+k) { box(w=1.18,h=.24,d=1.18,b=.04,mat="hall_stone") [ move(0,.24,0) lathe(n=48,rib=12,amp=.035,scallop=1,mat="pearl_gold",smooth=4) { p(.56,0) p(.60,.10) p(.54,.24) p(.46,.34) } ]
+    move(0,.3,0) column(h=h-.3,r=.40,style=k,cap=0,mat_shaft="hall_rib")
+    [ move(0,(h-.3)*.33,0) torus(r=.43,r2=.045,mat="gold") ring(n=10,r=.455) { ball(r=.05,mat="pearl_white") } move(0,.12,0) torus(r=.425,r2=.03,mat="gold") ] } }
+rule SideBay { bake("sidebay") { size(BAY,YV-YS,.6)
+    archwall(w=BAY,h=2.75,ow=3.30,oh=2.25,d=.52,style="trefoil",mat="hall_stone") archband(ow=3.30,oh=2.25,t=.20,d=.72,style="trefoil",mat="hall_rib")
+    for q=-1..1 step 2 { [ move(0,0,q*.27) if q<0 { roty(180) } for e=-1..1 step 2 { [ move(e*(BAY/2-.02),1.55,0) rosette(r=.40) ] [ move(e*1.42,2.42,.0) rosette(r=.17,mat="pearl_pink") ] } [ move(0,2.30,.10) rotx(-12) scallop(w=.62,mat="shell_cream") move(0,.10,.12) ball(r=.10,mat="pearl_white") ] ] }
+    move(0,2.75,0) [ sweep(profile="cornice",w=.95,h=.34,mat="hall_rib") { p(-BAY/2,0,0) p(BAY/2,0,0) } ] move(0,.34,0)
+    archwall(w=BAY,h=1.10,ow=1.0,oh=.80,y0=.14,d=.34,style="shell",mat="hall_stone") [ move(0,.14,0) archband(ow=1.0,oh=.80,t=.10,d=.46,style="shell",mat="gold") ]
+    for e=-1..1 step 2 { [ move(e*1.3,.14,0) archband(ow=.55,oh=.62,t=.07,d=.44,style="round") move(0,.05,.17) scallop(w=.42,mat="nacre") ] }
+    [ move(0,.98,0) sweep(profile="cornice",w=.62,h=.20,mat="hall_rib") { p(-BAY/2,0,0) p(BAY/2,0,0) } ] } }
+rule Banner(k) { bake("hallbanner"+k) { banner(w=.95,h=2.3,wave=.07,mat=sel(k,"cloth_rose","cloth_aqua","cloth_lilac","cloth_gold")) [ move(0,-.95,.03) scale(.9) scallop(w=.34,mat="gold") ] [ move(0,.02,0) for q=-1..1 step 2 { [ move(q*.52,0,0) ball(r=.055,mat="gold") move(0,-.16,0) ball(r=.04,mat="pearl_pink") move(0,-.09,0) ball(r=.028,mat="pearl_white") ] } ] } }
+
+# ---- lattice vault: ribs, purlins and diagonals generated on the barrel; the lower band is closed by carved shells ----
+rule VaultPoint(a,z) { p(HW*cos(a),YV+RV*sin(a),z) }
+rule Rib(z,r=.20) { sweep(profile="base",w=.46,h=.40,step=.35,mat="hall_rib") { for a=0..180 step 12 { p(HW*cos(a),YV+RV*sin(a),z) } } for a=12..168 step 12 { [ move(HW*.965*cos(a),YV+RV*.955*sin(a),z) ball(r=.085,mat="pearl_white") ] } }
+rule VaultBay(z0) { bake("vaultbay") { m=15
+    for k=0..11 { a=k*m b=(k+1)*m   for q=0..1 { sweep(profile="round",r=.055,step=.25,mat="hall_rib") { for e=0..4 { t=e/4 aa=a+(b-a)*t zz=q*BAY*.5+BAY*.5*t p(HW*cos(aa),YV+RV*sin(aa),-zz) } }  sweep(profile="round",r=.055,step=.25,mat="hall_rib") { for e=0..4 { t=e/4 aa=b+(a-b)*t zz=q*BAY*.5+BAY*.5*t p(HW*cos(aa),YV+RV*sin(aa),-zz) } } }
+      if k>0 { [ move(HW*cos(a),YV+RV*sin(a),0) move(0,0,-BAY*.5) box(w=.09,h=.09,d=BAY,mat="hall_rib") ] for q=0..2 { [ move(HW*.985*cos(a),YV+RV*.98*sin(a),-q*BAY*.5) ball(r=.10,mat="pearl_pink") ] } } }
+    for q=-1..1 step 2 { for u=0..2 { [ move(q*HW*1.0,YV-.05,-(u+.5)*BAY/3) roty(-90*q) scallop(w=1.55,cup=.22,mat="shell_cream") ] } } } }
+rule Keystone { bake("keystone") { [ rotx(8) scallop(w=1.9,cup=.32,mat="shell_cream") ] move(0,.42,.42) ball(r=.30,mat="pearl_white") for q=-1..1 step 2 { [ move(q*1.02,-.15,.05) scale(1,1,1) if q<0 { mirror() } rotz(-20) nautilus(r=.42,mat="pearl_gold") ] } } }
+
+# ---- the great portal to the garden ----
+rule Portal { bake("portal") { W=14.4+1.7 OW=11.4 OH=10.3
+    archwall(w=W,h=13.0,ow=OW,oh=OH,d=.70,style="round",mat="hall_stone") archband(ow=OW,oh=OH,t=.46,d=1.05,style="round",mat="hall_rib") archband(ow=OW+.98,oh=OH+.49,t=.14,d=.86,style="round",mat="gold")
+    sp=OH-OW/2  for q=0..1 { [ if q { roty(180) } move(0,0,.53) for a=0..180 step 6 { [ move((OW/2+.23)*cos(a),sp+(OW/2+.23)*sin(a),0) ball(r=.095,mat=sel(floor(a/6),"pearl_white","pearl_pink")) ] }
+      for e=-1..1 step 2 { [ move(e*5.95,0,0) column(h=sp-.3,r=.20,style=1,cap=1,mat_shaft="hall_rib") ] [ move(e*6.55,sp+1.7,-.13) rosette(r=.62) ] [ move(e*5.4,11.6,-.13) rosette(r=.42,mat="pearl_lilac") ] }
+      [ move(0,OH-.15,.06) Keystone() ] ] }
+    [ move(0,13,0) sweep(profile="cornice",w=1.5,h=.5,mat="hall_rib") { p(-W/2,0,0) p(W/2,0,0) } move(0,.5,0) size(W,1,1) repeat x (step=.95) { finial(h=.9,style=sel(i,"shell","ball")) } ] } }
+rule HangLamp(L=2) { bake("hanglamp"+L) { path C { p(0,0,0) p(0,-L,0) } sweep C(profile="round",r=.014,mat="gold") along C(step=.22) { ball(r=.028,mat="gold") } move(0,-L,0) torus(r=.42,r2=.026,mat="gold") ring(n=6,r=.42) { [ sweep(profile="round",r=.010,mat="gold") { p(0,0,0) p(0,L*.35,-.42) } ] scale(.55) scallop(w=.5,mat="shell_pink") move(0,.12,.05) ball(r=.10,mat="pearl_white") } ring(n=6,r=.42) { roty(30) } [ move(0,-.30,0) light(r=.15,power=9,c=.075,h=66,glow=5) ] [ move(0,-.52,0) ball(r=.05,mat="gold") move(0,-.10,0) ball(r=.032,mat="pearl_pink") ] ring(n=8,r=.20) { sweep(profile="round",r=.008,mat="gold") { p(0,0,.22) p(0,-.3,.02) p(0,-.52,-.2) } } } }
+
+# ---- planters, clam source, small life ----
+rule Planter(k) { bake("planter"+k) { lathe(n=72,rib=14,amp=.05,scallop=1,mat="pearl_white",smooth=4) { p(.30,0) p(.34,.05) p(.30,.12) p(.46,.30) p(.56,.48) p(.52,.50) p(.40,.42) p(.01,.40) } move(0,.38,0) for q=0..8 { a=q*137.5 e=.13*sqrt(q) [ move(e*sin(a),0,e*cos(a)) rotx(cos(a)*e*50) rotz(-sin(a)*e*50) Coral(.55) ] } for q=0..5 { [ roty(q*60+20) move(0,-.02,.36) Weed(.6) ] } } }
+rule Hall {
+  [ move(0,-2.75,-1.2) Podium(18.4,27.2,2.75) ]  Floor()
+  for q=-1..1 step 2 { for b=0..NB { [ move(q*HW,.0,10.5-b*BAY) BigColumn(YS,mod(b,2)) ] }
+    for b=0..NB-1 { [ move(q*HW,YS,10.5-(b+.5)*BAY) roty(90) SideBay() ] } }
+  for b=0..NB { Rib(10.5-b*BAY) }  for b=0..NB-1 { [ move(0,0,10.5-b*BAY) VaultBay(0) ] }
+  [ move(0,0,-10.95) Portal() ]
+  for b=0..NB-1 { for q=-1..1 step 2 { [ move(q*(HW-.55),YS+1.85,10.5-(b)*BAY-BAY*.5) roty(-90*q) Banner(b*2+(q+1)/2) ] } [ move(0,YV+RV-.1,10.5-(b+.5)*BAY) HangLamp(sel(b,3.2,3.6,3.2,4.4,3.4)) tag("small","hanging lamp") ] }
+  for b=0..NB { for q=-1..1 step 2 { [ move(q*(HW-1.15),.02,10.5-b*BAY) Planter(mod(b*2+(q+1)/2,5)) tag("small","coral planter") ] } } }
+rule Terrace { # in front of the portal, with the head of the stairs left open
+  for q=-1..1 step 2 { [ move(q*6.4,0,-14.5) Rail(5.2,.9) ] [ move(q*9.0,0,-12.6) roty(90) Rail(3.4,.9) ] for b=0..4 { [ move(q*9.0,0,8.4-b*BAY) if !(b==3) { roty(90) Rail(4.0,.9) } ] } [ move(q*8.6,0,-14.2) Post(3.4,70,6) tag("small","terrace lamp") ] [ move(q*4.2,0,-13.9) urn(h=1.1) tag("small","urn") ] } }
+rule Links { # covered passages to the west and east galleries (doors at x = -12 / +12, z = -4)
+  for q=-1..1 step 2 { [ move(q*10.6,0,-4.2) roty(90*q) bake("link") { move(0,-2.75,0) box(w=4.4,h=2.72,d=3.2,mat="hall_stone") move(0,2.72,0) box(w=4.6,h=.05,d=3.3,mat="floor_a") for e=-1..1 step 2 { [ move(e*2.0,0,0) roty(90) Arcade(2.8,3.4,2.8,"trefoil","hall_stone") ] } [ move(0,3.9,1.5) archband(ow=3.4,oh=.1,t=.3,d=.4) ] move(0,3.82,0) box(w=4.7,h=.16,d=3.3,mat="hall_stone") move(0,.16,0) rotx(-90) scale(1,1,1) archband(ow=.01,oh=.02,t=.01,d=.01) } [ move(0,3.95,0) for e=0..2 { [ move(0,0,-1.1+e*1.1) dome(r=.62,h=.8,style="scallop",mat="roof_rose") move(0,.78,0) finial(h=.4) ] } ] ] } }
+rule Main { zone("R0/hall") at(0,0,0)
+  Hall() Terrace() Links() tag("hero","great portal") tag("mid","lattice vault") tag("mid","column arcade") tag("mid","floor medallion") tag("mid","banners") tag("mid","terrace")
+  [ at(2.55,.02,-1.9) roty(-32) clam(w=1.55,open=46,mat_flesh="coral_pink") tag("mid","mother clam") ] }
