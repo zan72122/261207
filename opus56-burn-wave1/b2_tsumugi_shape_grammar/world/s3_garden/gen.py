@@ -150,6 +150,17 @@ def pool(name):
     """部品の表面の見本点を一度だけ作って使い回す"""
     if name not in _S: P, I = local(name); X, N, _ = on_mesh(P, I, 9000, 1); _S[name] = (X, N)
     return _S[name]
+_W = {}
+def foot(name):
+    """株の根元の半径（底から 6cm までの点の広がり）"""
+    if name not in _W: d = load(REG[name][0]['file']); P = np.asarray(d['P'] if 'P' in d else d['CP'][:, :3], float); q = P[P[:, 1] < max(P[:, 1].min(), -.03) + .07]; _W[name] = float(np.percentile(np.hypot(q[:, 0], q[:, 2]), 85)) if len(q) else .05
+    return _W[name]
+_V, _K = {}, {}
+def rooted(host, M, name, T):
+    """株 name を変換 T(n,3,4) で置いたとき、根元の点が host の面に触れるか中にあるか、床に入っているか"""
+    if host not in _V: P, I = local(host); _V[host] = (cKDTree(P), P, normals(P, I))
+    if name not in _K: d = load(REG[name][0]['file']); P = np.asarray(d['P'] if 'P' in d else d['CP'][:, :3], float); q = P[P[:, 1] < P[:, 1].min() + .05]; _K[name] = q[np.random.default_rng(0).choice(len(q), min(24, len(q)), replace=False)]
+    t, P, N = _V[host]; X = np.einsum('nij,mj->nmi', T[:, :, :3], _K[name]) + T[:, None, :, 3]; A = np.linalg.inv(M[:, :3]); sc = np.linalg.norm(M[:, 1]); L = (X - M[:, 3]) @ A.T; d, i = t.query(L); ins = ((L - P[i]) * N[i]).sum(-1) < 0; return ((d * sc < .02) | ins | (X[..., 1] < fh(X[..., 0], X[..., 2]) - .01)).mean(1) > .3
 def encrust(name, M, n, kinds, seed, smin=.35, smax=1.0, fam=(ROS, APR, LEM, LIL), pack=.62, floor=None, top=0.0, face=None):
     """部品 name を変換 M で置いた面へ、大→小の順に株を生やす。日当たり（SUN と法線）の良い所ほど大株。kinds=[(名前,重み)]"""
     r = np.random.default_rng(seed); X, N = pool(name); k = r.choice(len(X), max(n * 14, 600), replace=False); X, N = X[k], N[k]; A = M[:, :3]; X = xf(X, M); N = norm(N @ np.linalg.inv(A)); sun = N @ SUN; k = (N[:, 1] > top) & (X[:, 1] > (fh(X[:, 0], X[:, 2]) if floor is None else floor(X[:, 0], X[:, 2])) + .02) & (sun > -.35)
@@ -163,7 +174,8 @@ def encrust(name, M, n, kinds, seed, smin=.35, smax=1.0, fam=(ROS, APR, LEM, LIL
         if len(keep) >= n: break
     keep = np.array(keep); ci = np.clip(np.digitize(fbm(X[keep], .5, 2, seed + 9), [-.1, .06, .2]), 0, 3)
     for j in np.unique(a[keep]):
-        q = nm[j]; m = a[keep] == j; i = keep[m]; up = norm(N[i] * (.22 if q.startswith(('tab', 'fan', 'lily')) else .75) + [0, .6, 0]); yaw = -20 + r.normal(0, 25, len(i)) if q.startswith('fan') else r.uniform(0, 360, len(i)); b.put(q, TRSn(X[i] - up * .03 * s[i, None], yaw, s[i], up), None if q.startswith(('mos', 'gra', 'rib', 'roc')) else np.concatenate([tint(q, fam[w]) for w in ci[m]]))
+        q = nm[j]; m = a[keep] == j; i = keep[m]; up = norm(N[i] * (.22 if q.startswith(('tab', 'fan', 'lily')) else .75) + [0, .6, 0]); yaw = -20 + r.normal(0, 25, len(i)) if q.startswith('fan') else r.uniform(0, 360, len(i)); sn = np.sqrt(np.clip(1 - (N[i] * up).sum(1) ** 2, 0, 1)); T_ = TRSn(X[i] - up * .03 * s[i, None] - N[i] * np.minimum(foot(q) * s[i] * sn * .85, .22)[:, None], yaw, s[i], up); g_ = rooted(name, M, q, T_); LOST[0] += int((~g_).sum())
+        if g_.any(): b.put(q, T_[g_], None if q.startswith(('mos', 'gra', 'rib', 'roc')) else np.concatenate([tint(q, fam[w]) for w in ci[m]])[g_])
     return len(keep)
 BIG = [('stagA', 1.0), ('stagB', .8), ('stagC', .8), ('fanA', .45), ('tabA', .5), ('brainA', .8), ('roseA', .9), ('fingA', 1.), ('fingB', .8), ('clubA', .7), ('spoA', .7)]
 SML = [('aneA', 1.), ('aneB', .9), ('aneC', .8), ('daiA', 1.), ('daiC', .8), ('mosA', .9), ('mosC', .8), ('rhoA', 1.), ('graA', .8), ('stagS', .7), ('bubA', .5), ('spoC', .7)]
@@ -195,7 +207,7 @@ def frame3a():
     for u, z, s in ((6.2, -1.9, .13), (6.35, -6.6, .11), (7.0, -9.4, .14), (8.4, -11.0, .12)): x, y, z = lay('crabA', u, z, s, rg.uniform(-60, 60), 0.0); mark('3a', '小物', '蟹', (x, y, z))
     lay('horseA', 6.75, -7.1, .30, 30, -.5); lay('horseB', 6.45, -7.75, .24, -10, -.9); mark('3a', '小物', '生きた海馬（海の花の茎のそば）', (6.75 + px(-7.1), fh(6.75 + px(-7.1), -7.1) + .3, -7.1))
     [lay('shard', 6.1 + .5 * i, -10.0 - i, .8, 77 * i, 0) for i in range(3)]; mark('3a', '痕跡', '割れた殻の破片だまり', (6.1 + px(-10), fh(6.1 + px(-10), -10), -10)); mark('3a', '痕跡', '岩の風下に寄った砂の吹きだまり', (R[1][1] + .3, fh(R[1][1] + .3, R[1][2] - .6), R[1][2] - .6)); mark('3a', '痕跡', '岩に付いた桃色の石灰藻と小株', (R[4][1], fh(R[4][1], R[4][2]) + .9, R[4][2]))
-DRIFT = []
+DRIFT = []; STRING = []; LOST = [0]
 # ================================================================ 庭の造作の配置
 def features():
     at = lambda c: (c[0] + float(px(c[1])), c[1])
@@ -214,7 +226,7 @@ def features():
     for nm, c, s, yaw, fam, sec in (('treeA', KNOT, 1.0, 0, (ROS, CRM, APR), '3c'), ('treeB', GROVE, 1.12, 40, (LIL, CRM, FUC), '3d'), ('treeA', (45.0, 13.8), .8, 120, (LEM, CRM, APR), '3c'), ('treeB', (57.5, -44.5), .95, 200, (CRM, ROS, APR), '3c')):
         x, z = at(c); y = float(fh(x, z)); M = TRS([x, y - .05, z], yaw, s); b.put(nm, M); KEEPOUT.append((c, 1.2 * s)); T = TIPS[nm]; r = np.random.default_rng(4); Q = xf(T, M); ctr = np.array([x, y + 3.6 * s, z]); up = norm(Q - ctr + [0, 1.2, 0]); sc = r.uniform(.62, 1.10, len(Q)) * s; w = np.digitize(fbm(Q, .45, 2, 5), [-.12, .12]); cl = np.array([tint('puff', fam[i])[0] for i in w]); b.put('puff', TRSn(Q - up * .05, r.uniform(0, 360, len(Q)), sc, up), cl); j = r.permutation(len(Q))[:len(Q) // 5]
         for i in j:                                                                                       # 枝から垂れる真珠の簾
-            m = int(r.integers(5, 12)); b.put('pearl', TRSn(Q[i] + np.stack([0 * np.arange(m), -.10 - .085 * np.arange(m), 0 * np.arange(m)], 1), 0, .026 + .016 * (np.arange(m) == m - 1)), lch(.93, .03, 40))
+            m = int(r.integers(5, 12)); STRING.append(np.c_[Q[i][0] + 0 * np.arange(4), Q[i][1] + .03 - (.13 + .085 * (m - 1)) * np.linspace(0, 1, 4), Q[i][2] + 0 * np.arange(4), np.full(4, .0045)]); b.put('pearl', TRSn(Q[i] + np.stack([0 * np.arange(m), -.10 - .085 * np.arange(m), 0 * np.arange(m)], 1), 0, .026 + .016 * (np.arange(m) == m - 1)), lch(.93, .03, 40))
         mark(sec, '目玉' if c is KNOT else '中物', '珊瑚の大樹（花房と真珠の簾）', (x, y + 4.2 * s, z))
         m = 46; t, q = r.uniform(0, 6.28, m), r.uniform(.8, 3.0, m) * s; put('puff', x + np.sin(t) * q, z + np.cos(t) * q, r.uniform(.10, .2, m), c=fam[0], sink=.0) if nm == 'treeA' else None
     mark('3c', '痕跡', '大樹の下に散った花房', (KNOT[0] + px(KNOT[1]) + 1.5, fh(KNOT[0] + px(KNOT[1]) + 1.5, KNOT[1] + 1), KNOT[1] + 1))
@@ -286,7 +298,7 @@ def stories():
 # ================================================================ 3d 庭の奥と谷の縁：野生の礁
 FAMS = [(ROS, APR, CRM, FUC), (LIL, SKY, AQ, FUC), (LEM, APR, CRM, ROS)]; ROCKS = []
 def reef():
-    r = np.random.default_rng(31); g0 = fh; R = lambda x, z: 1.45 + 1.0 * ss(-54, -70, z) + .8 * (fbm(np.stack([x, 0 * x, z], 1), .12, 2, 3) > .05); X = poisson([8, -93], [68, -51.5], R, 16000, 5, lambda x, z: (x - px(z) > np.where(z < -57, 7.4, 6.4)) * (.35 + .65 * (np.hypot(x - 18.5, z + 58) > 4)) * ((np.abs(x - 15.2 + .12 * (z + 52)) > 1.7) | (z < -70))); X = X[~((np.hypot(X[:, 0] - 19.3, X[:, 1] + 49.5) < 3))]; tot = 0
+    r = np.random.default_rng(31); g0 = fh; R = lambda x, z: 1.45 + 1.0 * ss(-54, -70, z) + .8 * (fbm(np.stack([x, 0 * x, z], 1), .12, 2, 3) > .05); X = poisson([8, -93], [68, -51.5], R, 16000, 5, lambda x, z: (x - px(z) > np.where(z < -57, 7.4, 6.4)) * (.35 + .65 * (np.hypot(x - 18.5, z + 58) > 4)) * ((np.abs(x - 15.2 + .12 * (z + 52)) > 1.7) | (z < -70))); X = X[~((np.hypot(X[:, 0] - 19.3, X[:, 1] + 49.5) < 3))]; Xb = poisson([55, -51], [72, 19], 1.75, 6000, 6, lambda x, z: np.exp(-((x - px(z) - 62.3) / .9) ** 2)); X = np.concatenate([X, Xb]); b.count('土手の岩', len(Xb)); tot = 0
     for i, (x, z) in enumerate(X):
         d = dist([x, 0, z]); s = float(np.clip(r.lognormal(.52, .42), .8, 3.6)) * (1.0 if z < -58 else .75); n = ['rocA', 'rocB', 'rocC'][r.integers(3)]; up = norm(gnormal(np.array([x]), np.array([z]))[0] * .6 + [0, .5, 0]); M = TRSn([[x, float(g0(x, z)) - .20 * s, z]], r.uniform(0, 360), s, up[None])[0]; b.put(n, M, lch(.94 + r.normal(0, .02), .035, r.choice([20, 330, 60, 290])) / .86); f = fbm(np.array([[x, 0, z]]), .06, 2, 8)[0]; fk = 0 if f < -.06 else 1 if f < .08 else 2; fam = FAMS[fk]; ROCKS.append((x, z, s * .62, fk))
         kinds = [BIG, [('fanA', .5), ('fanB', .5), ('stagB', 1.1), ('spoB', 1.), ('roseB', .9), ('clubB', 1.), ('fingA', .9)], [('tabA', .8), ('fanC', .5), ('stagC', .9), ('roseA', .9), ('brainA', .8), ('brainC', .8), ('stagA', .8), ('fingC', .8)]][i % 3]; tot += encrust(n, M, 11, kinds, 200 + i, .6, 1.5 + .35 * min(s, 2.4), fam, .60, floor=g0, top=.05); tot += encrust(n, M, 26, SML, 700 + i, .5, 1.25, fam[::-1], .72, floor=g0)
@@ -349,5 +361,5 @@ def main():
     global NURS; import numba; numba.set_num_threads(1)                                                  # 小さな雑音計算を何千回も呼ぶので、並列の待ち合わせを避ける
     recipes(); c = [(np.hypot(v[3][0] - 41.8, v[3][1] + 18), q) for q, v in RECIPE.items() if v[2] == 3]; NURS = min(c)[1]; v = RECIPE[NURS]; RECIPE[NURS] = (1, '苗床') + v[2:]; MIX['苗床'] = (1, ['stagS'], ['stagS'], ['mosC', 'rhoC'], [ROS] * 4, (0, 0, .03))
     floors(); lap('床'); walls(); lap('擁壁'); stairs(); curbs(); lap('階段・縁石'); features(); frame3a(); lap('造作・3a'); planting(); lap('植え込み'); stories(); reef(); lap('物語・礁'); critters()
-    g = Geo(); [g.add(q, 'sand', (.905, .024, 72)) for q in DRIFT]; b.obj(g.save('s3_drift', smooth=True)); b.log['花壇'] = len(RECIPE); quota(); return b.write()
+    g = Geo(); [g.add(q, 'sand', (.905, .024, 72)) for q in DRIFT]; b.obj(g.save('s3_drift', smooth=True)); curves('s3_strings', STRING, C=lch(.86, .06, 80)); b.obj(dict(file='s3_strings', mat='pearl')); b.log['花壇'] = len(RECIPE); b.log['根が浮くので外した株'] = LOST[0]; quota(); return b.write()
 if __name__ == '__main__': main(); lap('完')

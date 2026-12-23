@@ -52,6 +52,16 @@ def stick(x, z):
     if not os.path.exists(path('s6_seabed')): return h
     if _SB is None: d = load('s6_seabed'); P, I = d['P'].astype(np.float64), d['I'].astype(np.int64); _SB = (P, I) + _bins(P, I, 800, 760, 2.5)
     P, I, st, ad = _SB; return _hit(P, I, st, ad, 800, 760, 2.5, x.ravel().copy(), z.ravel().copy(), h.ravel().copy()).reshape(x.shape)
+_RIM = {}
+def rim(file):
+    """部品の裾の輪：方位48等分ごとの、いちばん低い点（下から1割の高さの中で選ぶ）"""
+    if file not in _RIM:
+        P = load(file)['P'].astype(float); y0, y1 = P[:, 1].min(), P[:, 1].max(); P = P[P[:, 1] < y0 + .10 * (y1 - y0)]; c = P.mean(0); a = ((np.arctan2(P[:, 0] - c[0], P[:, 2] - c[2]) / (2 * np.pi) % 1) * 48).astype(int); o = np.lexsort((P[:, 1], a)); _RIM[file] = P[o[np.unique(a[o], return_index=True)[1]]]
+    return _RIM[file]
+def gap(file, M): W_ = xf(rim(file), M); return W_, W_[:, 1] - stick(W_[:, 0], W_[:, 2])
+def settle(file, M, bury=.05, slope=.55):
+    """大きな物を斜面へ据える：裾の下の地面へ平面を当てて鉛直に剪断し（柱や峰は立ったまま、裾だけ斜面に沿う）、残る隙間は沈めて埋める"""
+    M = M.copy(); W_, q = gap(file, M); X = np.c_[np.ones(len(W_)), W_[:, [0, 2]] - M[[0, 2], 3]]; b = np.linalg.lstsq(X, W_[:, 1] - q, rcond=None)[0][1:]; b = b * min(1, slope / max(np.hypot(*b), 1e-9)); M[1, :3] += b[0] * M[0, :3] + b[1] * M[2, :3]; M[1, 3] -= max(0., float(gap(file, M)[1].max()) + bury); return M
 class Stage:
     """段：一つの主題（海底・魚・海藻…）が作った袋を保存し、後で合わせる"""
     def __init__(s, name): s.name = name; s.b = Bag('s6', name); s.t = time.time()

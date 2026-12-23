@@ -49,7 +49,7 @@ def rock_parts(b):
         p, N = p[keep], N[keep]; q = rg.choice(len(COVER), len(p), p=np.array([c[2] for c in COVER]) / sum(c[2] for c in COVER)); s = np.array([COVER[k][1] for k in q]) * np.exp(rg.normal(0, .28, len(p))) * (1.25 if nm[0] != '転' else .5); ROCKS[nm] = (TRSn(p - N * .04, rg.uniform(0, 360, len(p)), s, norm(N * .55 + [0, .6, 0])), q)
 def put_rock(b, rg, nm, x, z, s=1., yaw=0., sink=.3, dy=0., cover=1.0):
     """岩を据え、その上の覆いも一緒に置く"""
-    M = TRS([x, float(ground(x, z)) - sink * s + dy, z], yaw, s); t = np.exp(rg.normal(0, .05, 3)) * rg.uniform(.94, 1.05); b.put(nm, M, t); L, q = ROCKS[nm]; A = mul(M[None], L); k = rg.random(len(q)) < cover; A[:, :, :3] /= s ** .5
+    M = TRS([x, float(stick(x, z)) - sink * s + dy, z], yaw, s); M = settle(b.parts[nm][0]['file'], M) if dy == 0 else M; t = np.exp(rg.normal(0, .05, 3)) * rg.uniform(.94, 1.05); b.put(nm, M, t); L, q = ROCKS[nm]; A = mul(M[None], L); k = rg.random(len(q)) < cover; A[:, :, :3] /= s ** .5
     for i in np.unique(q[k]): m = k & (q == i); b.put(COVER[i][0], A[m], np.exp(rg.normal(0, .08, (m.sum(), 3))))
     return M
 if __name__ == '__main__':

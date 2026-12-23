@@ -15,6 +15,7 @@ def curtain():
                 B.put(rail('string'), q_.sub(y=H - .4).M(k=(L, 1, 1)), wt(q_)); P(lesene(H, .5, .28), q_.sub(x=-L / 2, z=.03)); [P(corbel(.5, .22), q_.sub(x=x * L, y=H - .75)) for x in (-.25, 0, .25)]
                 m = 4; [P(merlon(), q_.sub(x=(j + .5) / m * L - L / 2, y=H + .08, z=-.10), k=L / m * .97) for j in range(m)] if yw == 0 else None
             B.put(memo('slab', None), at(d, r, H - .22).M(k=(L, 1, 1.35)))
+        for d in (a0, a1): w = d - 360 if d > 180 else d; P(memo('cpier', lambda: Geo().add(box(1.1, H + .5, 1.9, .06), 'pearl', WARM).add(box(1.4, .22, 2.2, .05), 'pearl', V, M=TRS([0, H + .5, 0])).add(ball(.55), 'pearl_s', V, M=TRS([0, H + 1.2, 0]))), at(d, rw(w) - 1.7, -.3))      # 城壁の切り口を門柱で留める
     for a, R, H_, kd, rc, wc, kw in CORNER: w = a; G('塔', at(a, rw(a) - 1.6, 0), R=R, H=H_, roof=kd, rcol=rc, col=wc, **{'mode': '窓の段', **kw}); G('塔の足', at(a, rw(a) - 1.6, 0), R=R); P(banner(int(abs(a)) % 3, 1.5, 5.5), at(a, rw(a) - 1.6, 0).sub(y=12.5).polar(1, r=R * .96, a0=(np.round(-a * .6 / (360 / (n_ := max(8, int(2 * np.pi * R / 2.3) // 2 * 2))) - .5) + .5) * 360 / n_)[0])
 @G.rule('塔の足')
 def _(g, s): R = s.a['R']; P(drum(round(R * 1.42, 2), round(R * 1.17, 2), 13.0, 1.0), s.sub(y=-13.0)); P(ring('string', round(R * 1.17, 2)), s.sub(y=-.5))
@@ -47,7 +48,7 @@ def _(g, s):
     """真珠の池：花弁の縁、蓮のように浮かべた貝"""
     R = s.s[0] * .36; G('円庭', s, R=s.s[0] * .5, r0=R + .1); P(memo('pond', lambda: Geo().add(lathe(pj((1.09, 0), (1.09, .10), q((1.07, .12), (1.07, .20), 'tor', 5), (.99, .21), (.95, .05), (0, .05)), 160, mod=lambda T, K: 1 + .06 * np.abs(np.cos(4 * T))), 'nacre', (.90, .035, 205))), s, k=R); X = poisson([-R, -R], [R, R], .24, 1500, int(rg.integers(1 << 30)), keep=lambda x, z: (np.hypot(x, z) < R * .93) * (.25 + .75 * (fbm(np.c_[x, 0 * x, z], .5, 2, 7) > 0))); n = len(X); r = rg.uniform(.08, .16, n); B.put(PEARL, mul(s.M()[None], TRSn(np.c_[X[:, 0], .05 * R + r * .8, X[:, 1]], 0, r)), lch(.93, .032, rg.choice([20., 70, 200, 320], n)) / lch(*V))
     for q_ in s.polar(5, r=R * .55, a0=rg.uniform(0, 70)): P(shellet(0), q_.sub(y=.05 * R + .08), k=3.0); P(anem(int(rg.integers(0, 3))), q_.sub(y=.05 * R, x=.9), k=1.1)
-    for q_ in s.polar(4, r=s.s[0] * .47, a0=45): P(urn(int(rg.integers(0, 3))), q_.sub(y=.05)); P(grass(int(rg.integers(0, 4))), q_.sub(y=1.1), k=.6)
+    for q_ in s.polar(4, r=s.s[0] * .47, a0=45): u_ = int(rg.integers(0, 3)); P(urn(u_), q_.sub(y=.05)); P(grass(int(rg.integers(0, 4))), q_.sub(y=(1.08, 1.12, .18)[u_]), k=.6 + .3 * (u_ == 2))
 @G.rule('区', w=2.6)
 def _(g, s):
     """木立：海草の芝に珊瑚の木を三、四本、長椅子"""
@@ -99,17 +100,17 @@ def cascade():
         for j in lo:                                           # 真珠の筋：縁を越え、放物線で次の盤へ
             D = X[j] - X[i]; L = np.linalg.norm(D); e = D / L; az = np.degrees(np.arctan2(e[0], e[1]))
             l = max(L - R[i] * .98 - R[j] * .55, .35); q_ = ORG.sub(X[i, 0], y[i] + .07, X[i, 1], yaw=az).sub(z=R[i] * .985); B.put(fall(int(rg.integers(0, 3))), q_.M(k=(R[i] * rg.uniform(.80, 1.05), y[i] - y[j] + .12, l)))
-            for w in np.linspace(-.42, .42, 7): f = rot([0, 1, 0], w * 62) @ np.array([e[0], 0, e[1]]); g0 = np.array([X[i, 0], y[i], X[i, 1]]) + f * R[i] * 1.03 + [0, .10, 0]; dy = y[i] - y[j] + .1; l = max(L - R[i] * 1.03 - R[j] * .55, .35); t = np.linspace(0, 1, max(6, int(np.hypot(dy, l) / .20))); pt = g0 + f * (l * t ** .8)[:, None] - np.array([0, 1, 0]) * (dy * t ** 1.75)[:, None] + rg.normal(0, .02, (len(t), 3)); B.put(PEARL, mul(ORG.M()[None], TRSn(pt, 0, .092 - .03 * t + rg.normal(0, .008, len(t)))), lch(.94, .028, 205 if abs(w) > .2 else 40) / lch(*V))
+            for w in np.linspace(-.42, .42, 7): f = rot([0, 1, 0], w * 62) @ np.array([e[0], 0, e[1]]); g0 = np.array([X[i, 0], y[i], X[i, 1]]) + f * R[i] * 1.03 + [0, .10, 0]; dy = y[i] - y[j] + .1; l = max(L - R[i] * 1.03 - R[j] * .55, .35); tt = np.linspace(0, 1, 90); sl = np.r_[0, np.cumsum(np.hypot(np.diff(l * tt ** .8), np.diff(dy * tt ** 1.75)))]; t = np.interp(np.linspace(0, 1, max(6, int(sl[-1] / .165))) * sl[-1], sl, tt); pt = g0 + f * (l * t ** .8)[:, None] - np.array([0, 1, 0]) * (dy * t ** 1.75)[:, None] + rg.normal(0, .02, (len(t), 3)); B.put(PEARL, mul(ORG.M()[None], TRSn(pt, 0, .092 - .03 * t + rg.normal(0, .008, len(t)))), lch(.94, .028, 205 if abs(w) > .2 else 40) / lch(*V))
             P(kelp(int(rg.integers(0, 6))), ORG.sub(X[i, 0], y[i] + .02, X[i, 1], yaw=az + rg.choice([-62, 62]) + rg.uniform(-10, 10)).sub(z=R[i] * 1.04), k=rg.uniform(.45, .8))
     s = at(12.2, rw(12.2) + .1, -.2); B.put('s4_bigshell', np.c_[s.R * .40, s.at(0, -.4, .5)]); P(lathe_seat(), s.sub(y=-1.2, z=.3)); B.put(PEARL, s.sub(y=.55, z=1.0).M(k=.62)); print('水盤', n)
     # 岩になじむ基礎：盤の間と両脇に大岩・珊瑚・海草
     Y = poisson([9, 78], [40, 118], 1.25, 9000, 18); a, r = np.degrees(np.arctan2(*Y.T)), np.hypot(*Y.T); k = (Y[:, 0] > 11.6) & (a < 19) & (r > rw(a) + .6) & (r < 116); Y = Y[k]; dd, j = cKDTree(X).query(Y); g_ = gy(Y[:, 0], Y[:, 1]); far = dd > R[j] * .95
-    i = far & (rg.random(len(Y)) < .72); scat([rock(q_) for q_ in range(5)], Y[i, 0], g_[i] - .35, Y[i, 1], 1.35, .45); i = far & (rg.random(len(Y)) < .42); scat([coral(q_) for q_ in range(7)], Y[i, 0] + .5, gy(Y[i, 0] + .5, Y[i, 1]) + .25, Y[i, 1], 1.15, .4); i = far & (rg.random(len(Y)) < .6); scat([grass(q_) for q_ in range(4)], Y[i, 0] - .4, gy(Y[i, 0] - .4, Y[i, 1]) + .1, Y[i, 1], 1.3, .4); i = far & (rg.random(len(Y)) < .25); scat([anem(q_) for q_ in range(3)], Y[i, 0], g_[i] + .30, Y[i, 1] + .4, 1.4, .3)
+    i = far & (rg.random(len(Y)) < .72); scat([rock(q_) for q_ in range(5)], Y[i, 0], g_[i] - .35, Y[i, 1], 1.35, .45); i = far & (rg.random(len(Y)) < .42); scat([coral(q_) for q_ in range(7)], Y[i, 0] + .5, gy(Y[i, 0] + .5, Y[i, 1]) + .25, Y[i, 1], 1.15, .4); i = far & (rg.random(len(Y)) < .6); scat([grass(q_) for q_ in range(4)], Y[i, 0] - .4, gy(Y[i, 0] - .4, Y[i, 1]) + .1, Y[i, 1], 1.3, .4); i = far & (rg.random(len(Y)) < .25); scat([anem(q_) for q_ in range(3)], Y[i, 0], gy(Y[i, 0], Y[i, 1] + .4) - .06, Y[i, 1] + .4, 1.4, .3)
 def lathe_seat(): return memo('seat2', lambda: Geo().add(lathe(pj((.3, -2.6), q((.4, -2.4), (1.5, -.4), 'cyma', 12), q((1.55, -.35), (1.55, 0), 'tor', 6), (1.3, .02), (1.1, -.3), (0, -.35)), 96, mod=lambda T, K: 1 + .05 * np.abs(np.cos(5 * T))), 'nacre', (.90, .04, 40)))
 @G.rule('小区', w=2)
 def _(g, s):
     """小花壇と燈・壺"""
-    g('花壇', s.sub(w=4.6, d=2.6)); P(lamp_post(), s.sub(x=2.7, z=1.7)); [P(urn(int(rg.integers(0, 3))), s.sub(x=x, z=-1.9), k=.9) for x in (-1.6, 0, 1.6)]; [P(grass(int(rg.integers(0, 4))), s.sub(x=x, y=.95, z=-1.9), k=.55) for x in (-1.6, 0, 1.6)]
+    g('花壇', s.sub(w=4.6, d=2.6)); P(lamp_post(), s.sub(x=2.7, z=1.7)); [(P(urn(u_), s.sub(x=x, z=-1.9), k=.9), P(grass(int(rg.integers(0, 4))), s.sub(x=x, y=(.92, .95, .12)[u_], z=-1.9), k=.55 + .3 * (u_ == 2))) for x in (-1.6, 0, 1.6) for u_ in [int(rg.integers(0, 3))]]
 @G.rule('小区', w=1.4)
 def _(g, s):
     """渦の生け垣：海草がオウムガイの線に沿って植わる"""

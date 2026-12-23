@@ -99,7 +99,7 @@ def _(g, s):
     """八本柱の亭：台座・柱・輪の梁・葱花の丸屋根"""
     R = s.a['R']; H = s.a.get('h', 3.2); P(memo(f'kbase_{f1(R)}', lambda: Geo().add(lathe(pj((R + .75, -1.6), (R + .75, .16), (R + .72, .19), (R + .45, .20), (R + .45, .36), (R + .42, .39), (0, .40)), 96), 'pearl', V)), s); n = s.a.get('n', 8); e = s.sub(y=.39); W = 2 * np.pi * R / n
     for q_ in e.polar(n, r=R, a0=180 / n): P(column(round(H * .66, 2), round(R * .055 + .05, 2), 'twist'), q_)
-    PV(bay(W, H, round(W * .80, 2), round(H - .45, 2), 0, R=R, kind='ogee', spring=.60, thick=.26, trac=False, sill=False, hood=False, fw=.12, key='k'), e.polar(n, r=R), t=wt(s)); g('見切り', e.sub(y=H), mk='string', R=R, gold=True); g('頂', e.sub(y=H + .35), R=round(R * 1.02, 2), roof=s.a.get('roof', 'bulb'), rcol=s.a['rcol'], ribs=n, tw=.34, te=.28); P(lantern(), e.sub(y=H - .1), k=1.2)
+    PV(bay(W, H, round(W * .80, 2), round(H - .45, 2), 0, R=R, kind='ogee', spring=.60, thick=.26, trac=False, sill=False, hood=False, fw=.12, key='k'), e.polar(n, r=R), t=wt(s)); g('見切り', e.sub(y=H), mk='string', R=R, gold=True); g('頂', e.sub(y=H + .35), R=round(R * 1.02, 2), roof=s.a.get('roof', 'bulb'), rcol=s.a['rcol'], ribs=n, tw=.34, te=.28); P(disc(round(R * 1.0, 2)), e.sub(y=H + .28)); P(lantern(), e.sub(y=H + .30), k=1.2)
 def gateblock():
     """正門の躯体：四重に奥まる葱花アーチ、細い捻り柱、真珠の輪飾り、奥に両開きの扉"""
     W, H, w0, h0, dz = 17.0, 17.5, 8.6, 13.4, .62
@@ -148,9 +148,9 @@ def court():
     G('基壇', ORG.sub(0, 0, 21.4, w=70, h=Y1, d=21.6), gap=9.2, skip=(2,)); G('大階段', ORG.sub(0, 0, 41.8, h=Y1), w0=18.5, w1=16.0); G('正門', ORG.sub(0, Y1, 29.0))
     # --- 小物：燈・壺・鉢植え・長椅子・旗
     for a in (-100, -72, 72, 100): q_ = Scope(C.at(np.sin(np.radians(a)) * 15.4, .05, np.cos(np.radians(a)) * 15.4), R=rot([0, 1, 0], a + 180)); P(bench(), q_); P(urn(0), q_.sub(x=1.7), k=1.1); P(urn(1), q_.sub(x=-1.7), k=1.1); P(grass(int(rg.integers(0, 4))), q_.sub(x=1.7, y=1.3), k=.8); P(anem(int(rg.integers(0, 3))), q_.sub(x=-1.7, y=1.35), k=.8)
-    for a in (-128, -58, 58, 128, 30, -30): P(lamp_post(), C.sub(np.sin(np.radians(a)) * 13.2, .04, np.cos(np.radians(a)) * 13.2), k=1.2)
+    for a in (-128, -58, 58, 128, 47, -47): P(lamp_post(), C.sub(np.sin(np.radians(a)) * 13.2, .04, np.cos(np.radians(a)) * 13.2), k=1.2)
     for sg in (-1, 1):
-        P(urn(2), ORG.sub(sg * 9.8, Y1, 31.2), k=1.5); P(coral(0), ORG.sub(sg * 9.8, Y1 + .75, 31.2), k=1.2); P(armill(), ORG.sub(sg * 5.6, .05, 49.5), k=1.15); P(ctree(0 if sg < 0 else 1), C.sub(sg * 20.6 * .60, .05, -8.6 + .0), k=1.0)
+        P(urn(2), ORG.sub(sg * 9.8, Y1, 31.2), k=1.5); P(coral(0), ORG.sub(sg * 9.8, Y1 + .22, 31.2), k=1.6); P(armill(), ORG.sub(sg * 5.6, .05, 49.5), k=1.15); P(ctree(0 if sg < 0 else 1), C.sub(sg * 20.6 * .60, .05, -8.6 + .0), k=1.0)
         for x in (13.5, 19, 26, 31.5): P(ctree(int(rg.integers(0, 4))), ORG.sub(sg * x + rg.normal(0, .3), Y1, 28.7), k=.62); P(urn(2), ORG.sub(sg * (x + 2.4), Y1, 29.6), k=.9); P(anem(int(rg.integers(0, 3))), ORG.sub(sg * (x + 2.4), Y1 + .45, 29.6), k=1.1)
     # --- 物語：割れた壺から転がった真珠が、大階段の段々を下っている
     P(broken_urn(), ORG.sub(5.2, Y1 + .02, 31.9, yaw=35), k=1.25); n = 95; u = np.sort(rg.beta(1.0, 1.7, n)); z = 32.4 + 10.6 * u; k = np.clip(np.ceil((41.8 - z) / .30), 0, 27); z2 = 41.8 - z; i = np.where(z2 < 13 * .30 + .3, np.floor(z2 / .30), np.where(z2 < 13 * .3 + 1.8, 13, np.floor((z2 - 1.5) / .30))); y = np.clip(i, 0, 26) * .1667; y = np.where(z > 41.8, .06, y + .1667 * (z <= 41.8)); r = rg.uniform(.07, .12, n); x = 5.2 + 1.2 * u + rg.normal(0, .25 + 1.3 * u, n); B.put(PEARL, mul(ORG.M()[None], TRSn(np.stack([x, y + r * .85, z], 1), 0, r)), lch(.93, .035, rg.choice([20., 70, 200, 320], n)) / lch(*V))
@@ -158,4 +158,4 @@ def court():
     for a in np.linspace(-112, 112, 23):
         if abs(a) > 46: P(drift(int(rg.integers(0, 3))), Scope(C.at(np.sin(np.radians(a)) * 16.6, .10, np.cos(np.radians(a)) * 16.6), R=rot([0, 1, 0], a + 180)), k=rg.uniform(.6, 1.2))
     for x in np.r_[np.arange(-34, -10, 2.7), np.arange(11, 35, 2.7)]: P(drift(int(rg.integers(0, 3))), ORG.sub(x, .0, 32.5), k=rg.uniform(.8, 1.5))
-    X = poisson([-16, 30], [16, 60], 1.5, 3000, 8, keep=lambda x, z: (np.hypot(x, z - 43) < 16.5) * (np.hypot(x, z - 46.2) > 4.2) * ((np.abs(x) > 10.5) | (z > 43)) * .5); scat([shellet(i) for i in range(5)], X[:, 0], .06, X[:, 1], .8); X = poisson([-34, 27.5], [34, 31.6], .9, 900, 9, keep=lambda x, z: (np.abs(x) > 9.5) * .5); scat([shard(i) for i in range(5)] + [shellet(0), shellet(4)], X[:, 0], Y1 + .01, X[:, 1], .9)
+    X = poisson([-16, 30], [16, 60], 1.5, 3000, 8, keep=lambda x, z: (np.hypot(x, z - 43) < 16.5) * (np.hypot(x, z - 46.2) > 4.2) * ((np.abs(x) > 10.5) | (z > 43)) * ((np.abs(x) > 9.4) | (z < 52.2)) * .5); scat([shellet(i) for i in range(5)], X[:, 0], .06, X[:, 1], .8); X = poisson([-34, 27.5], [34, 31.6], .9, 900, 9, keep=lambda x, z: (np.abs(x) > 9.5) * .5); scat([shard(i) for i in range(5)] + [shellet(0), shellet(4)], X[:, 0], Y1 + .01, X[:, 1], .9)

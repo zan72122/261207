@@ -74,18 +74,31 @@ def load(name):
 import contextlib, fcntl, time
 @contextlib.contextmanager
 def slot(need=2.5):
-    """計算の順番待ち：同時に描く数を TSUMUGI_SLOTS（既定2）までに抑え、空きメモリが need GB を切る間は待つ。機械を溢れさせない"""
-    n = int(os.environ.get('TSUMUGI_SLOTS', 2)); f = None; t0 = time.time(); os.makedirs('/tmp/tsumugi_slots', exist_ok=True)
+    """計算の順番待ち：同時に描く数を TSUMUGI_SLOTS（既定2）までに抑え、空きメモリが need GB を切る間は待つ。始まったばかりの隣の描画がこれから使う分も差し引く"""
+    n = int(os.environ.get('TSUMUGI_SLOTS', 2)); f = None; t0 = time.time(); D = '/tmp/tsumugi_slots'; os.makedirs(D, exist_ok=True)
     while f is None:
-        free = int([l for l in open('/proc/meminfo') if l.startswith('MemAvailable')][0].split()[1]) / 1048576
+        free = int([l for l in open('/proc/meminfo') if l.startswith('MemAvailable')][0].split()[1]) / 1048576 - 1.3
         for k in range(n):
-            if free < need and time.time() - t0 < 240: break
-            g = open(f'/tmp/tsumugi_slots/{k}', 'w')
-            try: fcntl.flock(g, fcntl.LOCK_EX | fcntl.LOCK_NB); f = g; break
+            try: a, b = open(f'{D}/{k}.need').read().split(); free -= float(b) if time.time() - float(a) < 30 else 0
+            except Exception: pass
+        for k in range(n):
+            if free < need and time.time() - t0 < 600: break
+            g = open(f'{D}/{k}', 'w')
+            try: fcntl.flock(g, fcntl.LOCK_EX | fcntl.LOCK_NB); f = g; q = f'{D}/{k}.need'; open(q, 'w').write(f'{time.time()} {need}'); break
             except OSError: g.close()
         if f is None: time.sleep(.4)
     try: yield
-    finally: fcntl.flock(f, fcntl.LOCK_UN); f.close()
+    finally:
+        try: os.remove(q)
+        except OSError: pass
+        fcntl.flock(f, fcntl.LOCK_UN); f.close()
+def mem_gb(objects):
+    """場面が載るのに要るメモリの見積り(GB)：実体1個 約100B＋配置"""
+    n = 0
+    for f in {o['file'] for o in objects}:
+        with open(f, 'rb') as q: h = struct.unpack('<6I', q.read(24))
+        n += h[3] if h[1] == 0 else max(h[2] - h[3], 0) if h[1] == 1 else h[2]
+    return n * 1.05e-7
 def render(scene, name, w, h, spp, crop=None, mode='', quiet=False, sample0=0, threads=None):
     s = dict(scene); s.update(w=w, h=h, spp=spp, out=os.path.join(OUT, name + '.raw'), mode=mode, sample0=sample0)
     if crop: s['crop'] = list(crop)
@@ -94,7 +107,7 @@ def render(scene, name, w, h, spp, crop=None, mode='', quiet=False, sample0=0, t
     js = os.path.join(OUT, name + '.json'); json.dump(s, open(js, 'w'), default=lambda x: np.asarray(x).tolist())
     env = dict(os.environ); 
     if threads: env['RAYON_NUM_THREADS'] = str(threads)
-    with slot(): r = subprocess.run([BIN, js], capture_output=True, text=True, env=env, timeout=float(os.environ.get('TSUMUGI_TIMEOUT', 7200)))
+    with slot(max(2.5, 1.0 + mem_gb(s['objects']))): r = subprocess.run([BIN, js], capture_output=True, text=True, env=env, timeout=float(os.environ.get('TSUMUGI_TIMEOUT', 7200)))
     if r.returncode: raise RuntimeError(r.stderr[-2000:])
     lines = [l for l in r.stderr.strip().split('\n') if '%' not in l]; quiet or print(name, '|', ' | '.join(l[10:] for l in lines), flush=True)
     return raw(name)

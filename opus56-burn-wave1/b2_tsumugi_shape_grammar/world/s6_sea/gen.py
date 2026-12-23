@@ -1,0 +1,25 @@
+"""S6 海底・海藻林・泳ぐ者・海山：python3 world/s6_sea/gen.py → cache/s6.json（引数に段の名を並べると、その段だけ彫り直して合わせる：gen.py swim forest）
+ 段の順＝海底の網(seabed) → 泳ぐ者(swim) → 岩礁と海藻林(forest) → 海山・帆船・列柱(far) → 小物と物語(small)。後の段は前の段の実体（網の高さ・船の位置）を読む。"""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from world.s6_sea.common import *
+STAGES = ['seabed', 'swim', 'forest', 'far', 'small']
+RIM = ('岩柱', '天然橋', '段礁', '峰', '稜線')                                          # 裾の全周が埋まっているべき物
+LOW = ('大昆布', '帯昆布', '海草', '転石', '帆立', '巻貝', '海星', '雲丹', '円貝', '蟹', 'ヤドカリ', '砂の宮殿', '大巻貝', '大シャコ', '壺', '錨')   # いちばん低い所が触れていればよい物
+def floating(b):
+    """浮き検査：大きな物は裾の全周、小さな物は最下部が、彫った網より 4cm 以上浮いていないか（稜線の棚の上の物は棚に置くので除く）"""
+    c = b.buf['稜線'][0][0][0][:, 3].astype(float); bad = n = 0
+    for k, L in b.buf.items():
+        if not k.startswith(RIM + LOW): continue
+        M = np.concatenate([a for a, _ in L]).astype(float); M = M if k == '稜線' or k[0] == '峰' else M[np.hypot(M[:, 0, 3] - c[0], M[:, 2, 3] - c[2]) > 175]; f = b.parts[k][0]['file']
+        if not len(M): continue
+        if k.startswith(RIM): g = np.array([gap(f, m)[1].max() for m in M])
+        else: d = load(f); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); V = V[np.argsort(V[:, 1])]; lo = np.concatenate([V[:: max(1, len(V) // 400)], V[:20]]); W_ = np.einsum('nij,mj->nmi', M[:, :, :3], lo) + M[:, None, :, 3]; g = (W_[..., 1] - stick(W_[..., 0], W_[..., 2])).min(1)
+        q = g > .04; n += len(M); bad += int(q.sum())
+        if q.any(): print('   浮き:', k, int(q.sum()), '/', len(M), '最大', round(float(g.max()), 2), 'm', M[g.argmax(), :, 3].round(1))
+    print(f'  浮き検査：{n} 個中 {bad} 個'); return bad
+def main(only):
+    t = time.time()
+    for n in STAGES:
+        if not only or n in only: __import__(f'world.s6_sea.{n}', fromlist=['build']).build()
+    b = merge(STAGES); b.write(dict(浮き=floating(b))); print(f'S6 通し {time.time() - t:.0f}s')
+if __name__ == '__main__': main(sys.argv[1:])

@@ -8,10 +8,10 @@ from world.s6_sea.plants import mixc, balls, ribbons, plants
 from world.s6_sea.creatures import outward, sheet
 import numba as nb
 def bluish(C, w): """遠さの色：霧ではなく岩そのものを淡い藤青へ寄せる"""; L = lin2lab(C); L[:, 0] = np.maximum(.70 + .62 * (L[:, 0] - .70), .60); return mixc(np.maximum(lab2lin(L), 1e-4), lch(.86, .042, 268), np.full(len(C), w))
-def peak(sd, H=200., nu=300, nv=270):
+def peak(sd, H=200., nu=280, nv=250):
     """海山：稜線の立った尖峰の束。半径方向の尾根（リッジ状の揺らぎ）を層理で刻む"""
     a = np.arange(nu) * 2 * np.pi / nu; v = np.linspace(0, 1, nv); A, V = np.meshgrid(a, v, indexing='ij'); prof = np.interp(v, [0, .12, .30, .50, .68, .84, .95, 1], [1.0, .80, .62, .50, .37, .24, .13, .0005] if sd < 35 else [1.0, .74, .46, .33, .23, .15, .075, .0005]); prof = gaussian_filter(prof, nv / 70, mode='nearest'); prof[-1] = .0005; q = np.stack([np.sin(A) * 1.25, V * 1.1, np.cos(A) * 1.25], -1).reshape(-1, 3); r = 1 + .95 * (fbm(q, 1.25, 4, sd, True).reshape(A.shape) - .18) * np.sin(np.pi * np.clip(V * .85 + .12, 0, 1)) + .85 * fbm(q, .8, 3, sd + 9).reshape(A.shape) * (.4 + V); rr = prof[None] * r * H * .52; y = H * (V ** .94) - H * .07 + H * .16 * V * fbm(q * [2.2, 0, 2.2], 1., 3, sd + 5).reshape(A.shape); lean = H * .17 * V ** 2 * np.array([np.sin(sd * 2.1), np.cos(sd * 2.1)])[:, None, None]; P = np.stack([np.sin(A) * rr + lean[0], y, np.cos(A) * rr + lean[1]], -1).reshape(-1, 3); k = 11.; Q, I, C, top = carve(P / k, tri_grid(nu, nv, True)[:, ::-1], sd, .62, 1.25); return Q * k, I, C, top
-def ridge(sd=21, L=330., D=120., H=88., nx=340, nz=150):
+def ridge(sd=21, L=330., D=120., H=88., nx=300, nz=132):
     """帆船と列柱を載せる長い稜線：頂が平らな棚、縁は崖。左へ段々に低くなる"""
     x = np.linspace(-1, 1, nx); z = np.linspace(-1, 1, nz); X, Z = np.meshgrid(x, z, indexing='ij'); q = np.stack([X * L / 2, 0 * X, Z * D / 2], -1).reshape(-1, 3); n = fbm(q, 1 / 55., 4, sd).reshape(X.shape); m = fbm(q, 1 / 17., 4, sd + 3, True).reshape(X.shape); d = np.maximum(np.abs(X) ** 2.6 + np.abs(Z) ** 2.6, 1e-6) ** (1 / 2.6) + .30 * n + .16 * m; top = H * (np.interp(X, [-1, -.62, -.58, -.28, -.24, .10, .15, .8, 1], [.62, .66, .74, .76, .85, .88, 1.0, 1.0, .9])); h = top * ss(1.0, .70, d) ** .8 + 2.2 * m * ss(.95, .6, d) - 10 * ss(.7, 1.2, d); P = np.stack([q[:, 0], h.ravel(), q[:, 2]], 1); I = tri_grid(nx, nz); I = I if np.cross(P[I[9, 1]] - P[I[9, 0]], P[I[9, 2]] - P[I[9, 0]])[1] > 0 else I[:, ::-1]; k = 7.; Q, I, C, tp = carve(P / k, I, sd, .95, 1.6); return Q * k, I, C, tp
 def ship():
@@ -99,7 +99,7 @@ def build():
         sub.append((p, k, i)); a0 = rg.uniform(0, 360)
         for j, r in enumerate((.62, .44, .33, .24)): a = np.radians(a0 + 137 * j + rg.uniform(-20, 20)); sub.append((p + np.array([np.sin(a), 0, np.cos(a)]) * k * 200 * (.24 + .10 * j) * rg.uniform(.9, 1.2), k * r * rg.uniform(.85, 1.15), int(rg.integers(2))))
     pk = [(p, k, i) for p, k, i in sub if abs(p[0]) < 975 and -1375 < p[2] < 475]; HM = []
-    for p, k, i in pk: M = TRS([p[0], float(ground(p[0], p[2])) - 14 * k - 2, p[2]], rg.uniform(0, 360), np.array([1., rg.uniform(.9, 1.2), 1.]) * k); b.put(f'峰{i}', M, np.exp(rg.normal(0, .03, 3))); HM.append((M, i, k))
+    for p, k, i in pk: M = TRS([p[0], float(ground(p[0], p[2])) - 14 * k - 2, p[2]], rg.uniform(0, 360), np.array([1., rg.uniform(.9, 1.2), 1.]) * k); M = settle(f's6_peak{i}', M, 1.5); b.put(f'峰{i}', M, np.exp(rg.normal(0, .03, 3))); HM.append((M, i, k))
     # ---- 中腹の灯の村：峰の緩い肩に家が身を寄せる
     for i, c_ in enumerate(((.80, .09, 15), (.80, .08, 200), (.84, .09, 70))): b.part(f'灯家{i}', hut(i, c_).save(f's6_hut{i}', deg=40))
     nh = 0

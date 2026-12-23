@@ -2,8 +2,8 @@
 from parts import *
 from floor import POSTS
 from shoulder import SHOBJ
-import time
-GY = -.322; CEN = np.array([4.28, 1.30])                                                       # 地面の高さ、シャコ貝の中心 (x,z)
+import time, numba
+GY = -.235; CEN = np.array([4.28, 1.30])                                                       # 地面の高さ、シャコ貝の中心 (x,z)
 CRACK = spline(np.array([[3.95, 0, 2.25], [4.30, 0, 1.75], [4.62, 0, 1.0], [4.52, 0, .2], [4.22, 0, -.7], [4.30, 0, -1.6], [4.12, 0, -2.6], [4.18, 0, -3.2]], float), 240)   # 裂け目の骨格（手で決めるのはこれだけ）
 def rocks(rg):
     """裂け目の両岸に丸い岩を積む。岸からの距離と高さは裂け目に沿った場で決まる"""
@@ -64,7 +64,7 @@ def bubbles(V, N, E, rg, ball, T=46.0, dt=.04, rate=760):
     pr = np.cumsum(E) / E.sum(); tree = cKDTree(V); X = np.zeros((0, 3)); m = np.zeros(0); y0 = np.zeros(0); ph = np.zeros(0); lif = np.zeros(0); axz = np.zeros((0, 2)); CX, CW = [], []; born = merged = split = touched = 0; Em = E.max(); grow = lambda y, y0: 1 + .11 * np.maximum(y - y0, 0)
     for k in range(int(T / dt)):
         t = k * dt; puls = 1 + .6 * np.sin(t * .8) * np.sin(t * .31 + 1); n = rg.poisson(rate * dt * max(puls, .1))
-        if n: i = np.minimum(np.searchsorted(pr, rg.random(n)), len(V) - 1); r = (.0016 + .0125 * (E[i] / Em) ** .45) * rg.lognormal(0, .42, n); X = np.concatenate([X, V[i] + N[i] * (r[:, None] + .004)]); m = np.r_[m, r]; y0 = np.r_[y0, V[i, 1]]; ph = np.r_[ph, rg.uniform(0, 6.28, n)]; lif = np.r_[lif, rg.uniform(5.2, 10.2, n)]; axz = np.concatenate([axz, V[i][:, [0, 2]]]); born += n
+        if n: i = np.minimum(np.searchsorted(pr, rg.random(n)), len(V) - 1); main = V[i, 2] < -1.2; r = np.where(main, .0062 + .0150 * (E[i] / Em) ** .5, .0016 + .0125 * (E[i] / Em) ** .5) * rg.lognormal(0, .42, n); X = np.concatenate([X, V[i] + N[i] * (r[:, None] + .004)]); m = np.r_[m, r]; y0 = np.r_[y0, V[i, 1]]; ph = np.r_[ph, rg.uniform(0, 6.28, n)]; lif = np.r_[lif, rg.uniform(5.2, 10.2, n)]; axz = np.concatenate([axz, V[i][:, [0, 2]]]); born += n
         r = m * grow(X[:, 1], y0); vt = .74 * np.sqrt(9.8 * np.minimum(r, .035)) + .02; h = np.maximum(X[:, 1] - GY, 0); v = np.zeros_like(X); v[:, 1] = vt
         c = flow(X, t); v += c * ss(.02, .5, h)[:, None]; w = 2 * np.pi * 1.5; v[:, 0] += .055 * np.cos(w * t + ph) * ss(.1, .6, h); v[:, 2] += .055 * np.sin(w * t + ph) * ss(.1, .6, h); cx, cz = CRACK[:, 0], CRACK[:, 2]
         core = np.stack([np.interp(-axz[:, 1], -cz, cx) - .055 * h - .10 * np.sin(h * .75 + axz[:, 1]) * ss(0, 2, h), np.where(axz[:, 1] < -1.2, -2.55, np.where(axz[:, 1] < .5, axz[:, 1], 1.0)) + .035 * h + .10 * np.sin(h * .62 + 1.3) * ss(0, 2, h)], 1); v[:, [0, 2]] += (core - X[:, [0, 2]]) * (.30 * ss(.1, 1.0, h))[:, None]; X = X + v * dt
@@ -77,20 +77,23 @@ def bubbles(V, N, E, rg, ball, T=46.0, dt=.04, rate=760):
             for a, b_ in pa:
                 if used[a] or used[b_]: continue
                 used[a] = used[b_] = True; g = (r[a] ** 3 + r[b_] ** 3) ** (1 / 3); wa = r[a] ** 3 / g ** 3; X[a] = X[a] * wa + X[b_] * (1 - wa); m[a] = g / grow(X[a, 1], y0[a]); dead[b_] = True; merged += 1
-            r = m * grow(X[:, 1], y0); big = np.flatnonzero((r > .036) & ~dead & (rg.random(len(r)) < .10)); dead |= X[:, 1] > lif
+            r = m * grow(X[:, 1], y0); big = np.flatnonzero((r > .036) & ~dead & (rg.random(len(r)) < np.clip(.10 * (r / .036) ** 5, 0, .9))); dead |= X[:, 1] > lif
             if len(big): m[big] *= .5 ** (1 / 3); e = norm(rg.normal(0, 1, (len(big), 3)) * [1, .3, 1]) * r[big][:, None] * .9; X = np.concatenate([X, X[big] + e]); m = np.r_[m, m[big]]; y0 = np.r_[y0, y0[big]]; ph = np.r_[ph, ph[big] + 3.1]; lif = np.r_[lif, lif[big]]; axz = np.concatenate([axz, axz[big]]); dead = np.r_[dead, np.zeros(len(big), bool)]; split += len(big)
             K = ~dead; X, m, y0, ph, lif, axz = X[K], m[K], y0[K], ph[K], lif[K], axz[K]
     r = m * grow(X[:, 1], y0); return X, r, np.concatenate(CX), np.concatenate(CW), dict(生まれた泡=born, 合体=merged, 分裂=split, 触れた回数=touched, 残っている泡=len(X))
-def roll(X0, R0, H, x0, z0, h, wall, rg, T=9.0, dt=.02):
+@numba.njit(cache=True)
+def _push(X, R, pr):
+    for a in range(len(pr)):
+        i, j = pr[a]; ex = X[i, 0] - X[j, 0]; ez = X[i, 1] - X[j, 1]; l = (ex * ex + ez * ez) ** .5 + 1e-9; o = R[i] + R[j] - l
+        if o > 0: o *= .5 / l; X[i, 0] += ex * o; X[i, 1] += ez * o; X[j, 0] -= ex * o; X[j, 1] -= ez * o
+def roll(X0, R0, H, x0, z0, h, wall, rg, T=10.0, dt=.02):
     """(5) 育ちすぎた真珠を斜面へ転がす：高さの場の勾配で加速、転がり摩擦で止まる。珠どうしは押し合う"""
     from scipy.ndimage import map_coordinates as mc
-    X = X0[:, [0, 2]].copy(); n = len(X); v = rg.normal(0, .10, (n, 2)) + [-.12, .0]; f = lambda q: mc(H, [(q[:, 0] - x0) / h, (q[:, 1] - z0) / h], order=1, mode='nearest'); L = [X.copy()]; t0 = rg.uniform(0, 2.0, n)
+    X = X0[:, [0, 2]].astype(np.float64).copy(); R0 = np.asarray(R0, float); R0m = 2 * R0.max(); n = len(X); v = rg.normal(0, .10, (n, 2)) + [-.12, .0]; f = lambda q: mc(H, [(q[:, 0] - x0) / h, (q[:, 1] - z0) / h], order=1, mode='nearest'); L = [X.copy()]; t0 = rg.uniform(0, 2.0, n)
     for k in range(int(T / dt)):
-        on = (k * dt > t0)[:, None]; g = np.stack([f(X + [h, 0]) - f(X - [h, 0]), f(X + [0, h]) - f(X - [0, h])], 1) / (2 * h); g = np.clip(g, -1.6, 1.6); a = -9.8 * .10 * g / (1 + (g * g).sum(1, keepdims=True)); sp = np.linalg.norm(v, axis=1, keepdims=True); v = v + a * dt * on; v *= np.maximum(1 - (.055 / np.maximum(sp, .02) + .25) * dt, 0); X = X + v * dt * on
+        on = (k * dt > t0)[:, None]; g = np.stack([f(X + [h, 0]) - f(X - [h, 0]), f(X + [0, h]) - f(X - [0, h])], 1) / (2 * h); g = np.clip(g, -1.6, 1.6); a = -9.8 * .30 * g / (1 + (g * g).sum(1, keepdims=True)); sp = np.linalg.norm(v, axis=1, keepdims=True); v = v + a * dt * on; v *= np.maximum(1 - (.055 / np.maximum(sp, .02) + .25) * dt, 0); X = X + v * dt * on
         d, nr = wall(X); q = R0 - d; b = q > 0; X[b] += nr[b] * q[b, None]; vn = (v * nr).sum(1); v[b & (vn < 0)] -= (1.4 * vn[:, None] * nr)[b & (vn < 0)]
-        for i, j in cKDTree(X).query_pairs(2 * R0.max()):
-            e = X[i] - X[j]; l = np.linalg.norm(e) + 1e-9; o = R0[i] + R0[j] - l
-            if o > 0: X[i] += e / l * o * .5; X[j] -= e / l * o * .5
+        pr = cKDTree(X).query_pairs(R0m, output_type='ndarray'); pr = pr[np.lexsort((pr[:, 1], pr[:, 0]))]; _push(X, R0, pr)
         if k % 25 == 0: L.append(X.copy())
     return X, np.array(L)
 def go(b):
@@ -98,12 +101,12 @@ def go(b):
     # 全ての面を一つの点の集まりに（岩 → 下殻 → 上殻 → 参道の腰石の壁）
     VV, II, NN = [V], [I], [N]; o = nr
     for P, J, inn, v, u in shells: VV.append(P); II.append(J + o); NN.append(normals(P, J).astype(float)); o += len(P)
-    Pw = P = None; prof = np.array([[HW + .010, GY - .02 + .02 * i] for i in range(20)] + [[HW + .008, .070], [HW - .004, .088], [HW - .022, .0985]] + [[HW - .022 - .02 * i, .100] for i in range(1, 11)]); ua = np.arange(-1.5, 4.2, .02); us, ks = np.meshgrid(ua, np.arange(len(prof)), indexing='ij'); P, R, U, _ = frame(us.ravel()); Pw = P + R * prof[ks.ravel(), 0][:, None]; Pw[:, 1] = P[:, 1] + prof[ks.ravel(), 1]; wi = tri_grid(*us.shape); VV.append(Pw); wn = normals(Pw, wi).astype(float); wn = wn * np.sign((wn * R).sum(1).mean() + 1e-9); II.append(wi + o); NN.append(wn); A, AI, AN = np.concatenate(VV), np.concatenate(II), np.concatenate(NN)
+    Pw = P = None; prof = np.array([[HW + .010, -.34 + .021 * i] for i in range(20)] + [[HW + .010, .08 + .02 * i] for i in range(3)] + [[HW + .004, .136], [HW - .010, .146], [HW - .026, .1505]] + [[HW - .026 - .02 * i, .1515] for i in range(1, 11)]); ua = np.arange(-1.5, 4.2, .02); us, ks = np.meshgrid(ua, np.arange(len(prof)), indexing='ij'); P, R, U, _ = frame(us.ravel()); Pw = P + R * prof[ks.ravel(), 0][:, None]; Pw[:, 1] = P[:, 1] + prof[ks.ravel(), 1]; wi = tri_grid(*us.shape); VV.append(Pw); wn = normals(Pw, wi).astype(float); wn = wn * np.sign((wn * R).sum(1).mean() + 1e-9); II.append(wi + o); NN.append(wn); A, AI, AN = np.concatenate(VV), np.concatenate(II), np.concatenate(NN)
     # (1) 発生源の強さの場：裂け目への近さ × 凹み × むら。貝は蝶番の内側に弱い場
     d, i = cKDTree(CRACK[:, [0, 2]]).query(A[:, [0, 2]]); y = A[:, 1]; vent = .35 + 1.0 * np.exp(-((CRACK[i, 2] + 2.55) / .30) ** 2) * 5.0 + .8 * np.exp(-((CRACK[i, 2] - 1.75) / .30) ** 2) + .5 * np.exp(-((CRACK[i, 2] + .5) / .25) ** 2); E = np.exp(-(d / .075) ** 2) * vent * ss(GY - .03, GY + .05, y) * ss(.42, -.05, y) * np.clip(.35 + 1.8 * fbm(A, 3.2, 3, 17), .02, 2); cre = np.zeros(nr); S3 = np.arange(nr)[::3]
     for k in np.unique(K):                                                                  # 岩と岩の合わせ目も裂け目（隣の岩までの近さ）
         w = K == k; t_ = cKDTree(V[S3[K[S3] != k]]); q = t_.query(V[w], distance_upper_bound=.05)[0]; cre[w] = np.exp(-(np.where(np.isfinite(q), q, 9) / .020) ** 2)
-    E[:nr] += .34 * cre * ss(GY + .01, GY + .06, V[:, 1]) * ss(.45, .30, V[:, 1]) * np.clip(.2 + 2.2 * fbm(V, 2.6, 3, 19), 0, 2) * (.35 + ss(1.6, .6, np.hypot(V[:, 0] - CEN[0], V[:, 2] - CEN[1]))); E[nr:] = 0; o = nr
+    E[:nr] += .34 * cre * ss(GY + .01, GY + .06, V[:, 1]) * ss(.45, .30, V[:, 1]) * np.clip(.2 + 2.2 * fbm(V, 2.6, 3, 19), 0, 2) * (.35 + ss(1.6, .6, np.hypot(V[:, 0] - CEN[0], V[:, 2] - CEN[1]))); E[:nr] *= np.where(V[:, 2] < -1.2, 3.4, .75); E[nr:] = 0; o = nr
     for P, J, inn, v, u in shells: E[o:o + len(P)] = inn * np.exp(-(v / .16) ** 2) * .16; o += len(P)
     tick('岩と貝と裂け目')
     big = hinge + f * .60 + np.array([0, .10, 0])
@@ -129,9 +132,9 @@ def go(b):
     # (5) 重い真珠は落ちて転がる（一つの芽から量に応じて何代も）
     x0, z0, h = 1.2, -4.2, .025; gx, gz = np.meshgrid(np.arange(x0, 6.2, h), np.arange(z0, 4.4, h), indexing='ij'); H = drop([dict(file='s1_sprock', mat='rock'), dict(file='s1_clam', mat='nacre'), *SHOBJ], gx, gz, top=6.)['p'][:, 1].reshape(gx.shape) 
     from scipy.ndimage import gaussian_filter
-    Hs = gaussian_filter(H, 1.2); hv = np.flatnonzero(heavy); gen = 1 + rg.poisson(np.clip(PD[hv], 0, 4) * 1.6); src = np.repeat(hv, gen); S0 = PQ[src] + rg.normal(0, .03, (len(src), 3)); SR = PR[src] * rg.uniform(.65, 1.0, len(src)); gu = np.arange(-6, 7, .02); W0, WR, _, _ = frame(gu); W0 = W0 + WR * (HW + .03); wt = cKDTree(W0[:, [0, 2]])
+    Hs = gaussian_filter(H, 1.2); hv = np.flatnonzero(heavy); gen = 1 + rg.poisson(np.clip(PD[hv], 0, 4) * 2.4); src = np.repeat(hv, gen); S0 = PQ[src] + rg.normal(0, .03, (len(src), 3)); SR = PR[src] * rg.uniform(.65, 1.0, len(src)); gu = np.arange(-6, 7, .02); W0, WR, _, _ = frame(gu); W0 = W0 + WR * (HW + .03); wt = cKDTree(W0[:, [0, 2]])
     def wall(q): _, i = wt.query(q); nn = WR[i][:, [0, 2]]; return ((q - W0[i][:, [0, 2]]) * nn).sum(1), nn
-    XR, tr = roll(S0, SR, Hs, x0, z0, h, wall, rg); yy = drop([dict(file='s1_sprock', mat='rock'), dict(file='s1_clam', mat='nacre'), *SHOBJ], XR[:, 0], XR[:, 1], top=6.)['p'][:, 1]; Pr = np.stack([XR[:, 0], np.maximum(yy, GY) + SR * .90, XR[:, 1]], 1); keep = ~heavy; allP = np.concatenate([PQ[keep], Pr]); allR = np.r_[PR[keep], SR]; allD = np.r_[PD[keep], PD[src]]
+    XR, tr = roll(S0, SR, Hs, x0, z0, h, wall, rg); yy = drop([dict(file='s1_sprock', mat='rock'), dict(file='s1_clam', mat='nacre'), *SHOBJ], XR[:, 0], XR[:, 1], top=6.)['p'][:, 1]; Pr = np.stack([XR[:, 0], yy + SR * .90, XR[:, 1]], 1); keep = ~heavy; allP = np.concatenate([PQ[keep], Pr]); allR = np.r_[PR[keep], SR]; allD = np.r_[PD[keep], PD[src]]
     tick('転がり')
     for j in range(8): b.part(f'育つ真珠{j}', pearl_layers(j).save(f's1_gp{j}', smooth=True))
     kk = np.clip((np.log(allR / .005) / np.log(.062 / .005) * 8).astype(int), 0, 7); M = TRSn(allP - [0, 0, 0], rg.uniform(0, 360, len(allP)), allR, norm(rg.normal(0, .5, (len(allP), 3)) + [0, 1, 0])); hue = np.array([20., 75, 205, 305, 340])[rg.choice(5, len(allP), p=[.28, .30, .12, .14, .16])]

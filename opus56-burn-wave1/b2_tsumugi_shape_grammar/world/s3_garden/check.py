@@ -5,19 +5,21 @@ r = np.random.default_rng(0); u = r.uniform(5, 63, 6000); z = r.uniform(-90, 19,
 h = drop(o, x, z)['p'][:, 1]; g = ground(x, z); d = h - g
 for nm, m in (('段の庭 z>-50', z > -50), ('奥 z<-53', z < -53)): print(nm, '海底-ground()  中央', np.round(np.percentile(d[m], [0, 1, 5, 50, 95, 99, 100]), 3))
 f = fh(x, z); m = (z < 17) & (z > -93) & (u > 7.4) & (u < 61) & (np.min([np.abs(u - uw(k, z)) for k in range(4)], 0) > .6); e = h - f; print("海底-自分の床", np.round(np.percentile(e[m], [1, 5, 50, 95, 99, 100]), 3), "突き出し率", (e[m] > 0).mean()); i = np.argsort(-e * m)[:12]; print(np.c_[u[i], z[i], e[i]].round(2))
-# ---- 置いた物の浮き：各インスタンスの低い点が、床より下か、すぐ下（または脇）に他の面があるか
-J = json.load(open(os.path.join(CACHE, 's3.json'))); bad = {}; tot = 0; O, W_ = [], []
+# ---- 置いた物の浮き。主（床・岩・石・壁・木・鉢…）と客（株）に分け、主は低い点と床の差、客は根元の点から主だけへ光線を撃って測る
+J = json.load(open(os.path.join(CACHE, 's3.json'))); GUEST = ('stag', 'fing', 'club', 'tab', 'brain', 'fan', 'rose', 'spo', 'par', 'ane', 'lily', 'rho', 'gra', 'mos', 'dai', 'bubA', 'bubB', 'puff', 'star', 'rib', 'peb', 'hed', 'top')
+AIR = ('fish', 'pearl', 'bub'); host, G_, H_ = [], [], []
 for q in J['objects']:
-    n = os.path.basename(q['file'])[3:]
-    if 'insts' not in q or n.startswith(('fish', 'bub', 'pearl', 'treeAk')) or (n.endswith('k') and n[:-1] in REG) : continue
-    D = load(os.path.basename(q['file'])); P = (D['P'] if 'P' in D else D['CP'][:, :3]).astype(float); P = P[r.choice(len(P), min(500, len(P)), replace=False)]; M = np.fromfile(os.path.join(ROOT, q['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float); X = np.einsum('nij,mj->nmi', M[:, :, :3], P) + M[:, None, :, 3]; i = np.argsort(X[..., 1], 1)[:, :3]; L = np.take_along_axis(X, i[..., None], 1); f = fh(L[..., 0], L[..., 2]); g = ground(L[..., 0], L[..., 2]); up = (L[..., 1] - np.maximum(f, g)).min(1); m = up > .02; tot += len(M)
-    for a in np.nonzero(m)[0]: O.append(L[a]); W_.append((n, up[a], M[a, :, 3]))
-O = np.array(O); print('置いた物', tot, '床に触れていない物', len(O))
-ob = [dict({a: c for a, c in q.items() if a in ('file', 'mat', 'mats')}, **({'insts': os.path.join(ROOT, q['insts'])} if 'insts' in q else {})) for q in J['objects']]
-ds = np.concatenate([norm(np.array([[0, -1, 0], [.8, -.6, 0], [-.8, -.6, 0], [0, -.6, .8], [0, -.6, -.8], [0, 1., 0]]))]); g = np.full((len(O), 3 * len(ds)), 9.0)
-for j, d in enumerate(ds):
-    h = rays(ob, O.reshape(-1, 3) + d * .002, np.broadcast_to(d, (len(O) * 3, 3)))['t'].reshape(-1, 3); g[:, j * 3:j * 3 + 3] = np.where(h < 0, 9, h)
-gap = g.min(1); k = gap > .08
-for (n, u_, p), w, z_ in zip(W_, k, gap):
-    if w: bad.setdefault(n, []).append((round(u_, 2), round(float(z_), 2), *p.round(2)))
-print('浮きの疑い', int(k.sum())); [print(' ', n, len(v), v[:4]) for n, v in sorted(bad.items(), key=lambda t: -len(t[1]))]
+    n = os.path.basename(q['file'])[3:]; o = dict({a: c for a, c in q.items() if a in ('file', 'mat', 'mats')}, **({'insts': os.path.join(ROOT, q['insts'])} if 'insts' in q else {})); g_ = n.startswith(GUEST)
+    if not g_ and not n.startswith(('fish', 'bub.', 'crab', 'herm', 'horse')): host.append(o)
+    if 'insts' not in q or n.endswith('k') or n in ('bub', 'pearl') or n.startswith(('fish', 'puff')): continue  # puff は枝先の座標へ直接付けているので対象外
+    D = load(os.path.basename(q['file']) if not (n.startswith('lily') and os.path.exists(path('s3_' + n + 'k'))) else 's3_' + n + 'k'); P = (D['P'] if 'P' in D else D['CP'][:, :3]).astype(float); M = np.fromfile(os.path.join(ROOT, q['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float); (G_ if g_ else H_).append((n, P, M))
+Ob, Ow = [], []
+for n, P, M in G_:
+    c = P[P[:, 1] < P[:, 1].min() + .05]; k = c[r.choice(len(c), min(6, len(c)), replace=False)]; k = np.concatenate([k, np.repeat(k[-1:], 6 - len(k), 0)]); X = np.einsum('nij,mj->nmi', M[:, :, :3], k) + M[:, None, :, 3]; up = norm(M[:, :, 1]); Ob.append((X.reshape(-1, 3), np.repeat(up, 6, 0))); Ow += [(n, *p.round(2), float(np.linalg.norm(m[:, 1]))) for p, m in zip(M[:, :, 3], M)]
+for n, P, M in H_:
+    X = np.einsum('nij,mj->nmi', M[:, :, :3], P[r.choice(len(P), min(700, len(P)), replace=False)]) + M[:, None, :, 3]; k = np.take_along_axis(X, np.argsort(X[..., 1], 1)[:, :6, None], 1); d = (k[..., 1] - fh(k[..., 0], k[..., 2])).min(1); w = np.nonzero(d > .02)[0]; print('主', n, len(M), '床より上', len(w), [(round(float(d[i]), 2), *M[i, :, 3].round(1)) for i in w[:3]]) if len(w) else None
+O = np.concatenate([a for a, _ in Ob]); U = np.concatenate([a for _, a in Ob]); f = O[:, 1] - fh(O[:, 0], O[:, 2]); down = rays(host, O + U * .002, -U)['t']; q2 = rays(host, O + [0, .002, 0], np.broadcast_to([0, -1., 0], O.shape)); q3 = rays(host, O + [0, .002, 0], np.broadcast_to([0, 1., 0], O.shape)); dn2 = q2['t']; upw = rays(host, O, U)['t']; inside = (q2['t'] > 0) & (q3['t'] > 0) & (q2['inst'] == q3['inst'])                                       # 上下が同じ一個の岩＝中に根がある
+down, dn2 = np.where(down < 0, 9, down), np.where(dn2 < 0, 9, dn2); upw = np.where(upw < 0, 9, upw); g = np.where(f < .02, 0, np.minimum(np.minimum(down, dn2), np.where((upw < .35) | inside, 0, 9))).reshape(-1, 6); near, far = g.min(1), np.median(g, 1); print('客', len(near), '触れていない(根元のどの点も>2cm)', int((near > .02).sum()), '>5cm', int((near > .05).sum()), '片側が浮く(中央>8cm)', int((far > .08).sum())); bad = {}
+for w, a, m in zip(Ow, near, far):
+    if a > .02: bad.setdefault(w[0], []).append((round(float(a), 2), *w[1:4]))
+[print(' ', n, len(v), [tuple(float(c) for c in q) for q in v[:4]]) for n, v in sorted(bad.items(), key=lambda t: -len(t[1]))]

@@ -78,7 +78,7 @@ def found_wall(h, R, H, n, col='base'):
     """円い大基壇（下は谷へ深く下りる）：高いアーチの連なり"""
     st = h.st; h.raw([it(lathe(np.array([(R + 2.4, -H), (R + .9, -H * .35), (R + .7, -7.6), (R + 1.0, -7.5), (R + 1.0, -6.9), (R + .6, -6.8), (R + .5, -.9), (R + .9, -.7), (R + 1.0, -.2), (R + .9, .35), (R + .2, .4), (.5, .4)]), 128), 'pearl', st[col])])
     for q in Scope((0, 0, 0), (1, 1, 1)).polar(n, r=R): L = [it(box(1.0, H - 1.2, 1.4, .1), 'pearl', st['trim'], TRS([0, -H, .8])), it(ball(.4, 14, 10), 'pearl_s', (.95, .02, 30), TRS([0, 1.9, .55])), it(box(.7, 1.2, .7, .06), 'pearl', st['trim'], TRS([0, .3, .55]))]; h.raw(L, np.c_[q.R, q.o])
-    for q in Scope((0, 0, 0), (1, 1, 1)).polar(n, r=R, a0=180 / n): w = 2 * np.pi * R / n - 1.5; h.raw(window(st, w, 4.6, 'round', 'lit' if h.rg.random() < .35 else 'dark', False, 15, 2, 2), np.c_[q.R, q.at(0, -6.2, .62)]); h.raw(window(st, w, 5.2, 'round', 'dark', False, 15, 0, 0), np.c_[q.R, q.at(0, -13.8, 1.0 + 1.5 * (13.9 - H * .35) / (H * .65))])
+    for q in Scope((0, 0, 0), (1, 1, 1)).polar(n, r=R, a0=180 / n): w = 2 * np.pi * R / n - 1.5; h.raw(window(st, w, 4.6, 'round', 'lit' if h.rg.random() < .35 else 'dark', False, 15, 2, 2), np.c_[q.R, q.at(0, -6.2, .62)]); h.raw(window(st, w, 5.2, 'round', 'lit' if h.rg.random() < .25 else 'dark', False, 15, 2, 2), np.c_[q.R, q.at(0, -13.8, 1.0 + 1.5 * (13.9 - H * .35) / (H * .65))])
     a = np.radians(np.arange(0, 360, 4)); h.raw(railing(st, np.stack([np.sin(a) * (R + .55), 0 * a + .4, np.cos(a) * (R + .55)], 1), 1.0, .5, True))
 def twin_cathedral():
     """5c 目玉：藤の双塔大聖堂。巨大な帆立の薔薇窓、鱗屋根の身廊、飛び梁、二本の尖塔（62mと54m）"""
@@ -117,7 +117,7 @@ def canal(t, P, w=6.0, name='s5_canal'):
     t.wy[t.ij(X[:, 0], X[:, 2])] = X[:, 1]; t.b.obj(dict(file=mesh(name + '_w', X, I, C=C), mat='s5_milk')); V, F, o = [], [], 0; st_ = ST['a']; k = np.arange(0, n, 4); Mx = [];
     for e in (-1, 1):
         pr = np.array([(w / 2 - .15, -.5), (w / 2 - .15, .55), (w / 2 + .05, .75), (w / 2 + .75, .75), (w / 2 + .95, .55), (w / 2 + .95, -3.2)]); yy = gaussian_filter1d(maximum_filter1d(yw, 9), 3); Z = np.stack([np.stack([Q[k, 0] + e * N[k, 0] * a, (yy[k] + b) if b > -3 else np.minimum(yy[k] - 1., ground(Q[k, 0] + e * N[k, 0] * a, Q[k, 1] + e * N[k, 1] * a) - .8), Q[k, 1] + e * N[k, 1] * a], 1) for a, b in pr], 1); V.append(Z.reshape(-1, 3)); I = tri_grid(len(k), len(pr)); F.append((I if e < 0 else I[:, ::-1]) + o); o += len(k) * len(pr)
-        for i in range(0, n, 10): Mx.append(np.c_[np.eye(3) * .34, [Q[i, 0] + e * N[i, 0] * (w / 2 + .4), yy[i] + .95, Q[i, 1] + e * N[i, 1] * (w / 2 + .4)]])
+        for i in range(0, n, 10): abs(yy[min(i + 3, n - 1)] - yy[max(i - 3, 0)]) < .7 and Mx.append(np.c_[np.eye(3) * .34, [Q[i, 0] + e * N[i, 0] * (w / 2 + .4), yy[i] + .95, Q[i, 1] + e * N[i, 1] * (w / 2 + .4)]])
     P2, I2, Nn, _ = crease(np.concatenate(V), np.concatenate(F), 38); t.b.obj(dict(file=mesh(name + '_e', P2, I2, N=Nn, C=tone(P2, st_['trim'], .02, .006, 8, .4, 3)), mat='pearl')); t.put('水縁の玉', np.array(Mx)); o_ = np.arange(-w / 2 - 1.2, w / 2 + 1.21, .4); t.mark(Q[:, :1] + N[:, :1] * o_, Q[:, 1:] + N[:, 1:] * o_, 6); return Q, yw
 if __name__ == '__main__':
     import json; r = []

@@ -2,7 +2,7 @@
 from parts import *
 from floor import POSTS, UB0, UB1, US0, gmat
 SPR = lambda p: ss(5.2, 3.6, np.abs(p[..., 2] - .2)) * (p[..., 0] > .5)                        # 泉の床（平らに均す範囲）
-FLOOR = -.322                                                                             # 泉の床の高さ
+FLOOR = lambda a: -.318 + .083 * ss(HW + .15, HW + 1.75, a)                                  # 泉の床：岩の足元から参道の脇へ下る緩い斜面（真珠が転がり落ちる）
 def anchors(rg):
     """寄せの中心：親柱の足元と、その間。左は回廊との間の広い砂地なので大きめに"""
     A = []; u = -20.0
@@ -17,9 +17,9 @@ def anchors(rg):
 ANC = anchors(np.random.default_rng(55)); _T = cKDTree(ANC[:, :2])
 def sh(u, x):
     """敷き砂の高さ（世界の y）。貝も海草もこの面に置く"""
-    u, x = np.broadcast_arrays(np.asarray(u, float), np.asarray(x, float)); f = u.ravel(), x.ravel(); p = at(*f); g = ground(p[:, 0], p[:, 2]); a = np.abs(f[1]); s = SPR(p); q = np.stack([f[0], 0 * f[0] + np.sign(f[1]) * 9, 0 * f[0]], 1); e = 5.05 + 1.1 * fbm(q, .33, 3, 12) + 1.7 * s; t = ss(e, e - 1.1, a); P = np.stack([p[:, 0], 0 * g, p[:, 2]], 1); n1 = fbm(P, .8, 4, 91); n2 = fbm(P, 3.0, 3, 92); rp = np.sin((p[:, 0] * .55 + p[:, 2] * .83) * 2 * np.pi / .115 + 7 * n1 + 2.0 * n2); m = np.zeros(len(g)); d, i = _T.query(np.stack(f, 1), k=3)
+    u, x = np.broadcast_arrays(np.asarray(u, float), np.asarray(x, float)); f = u.ravel(), x.ravel(); p = at(*f); g = ground(p[:, 0], p[:, 2]); a = np.abs(f[1]); s = SPR(p); q = np.stack([f[0], 0 * f[0] + np.sign(f[1]) * 9, 0 * f[0]], 1); e = 5.05 + 1.1 * fbm(q, .33, 3, 12) + 1.25 * s; t = ss(e, e - 1.1, a); P = np.stack([p[:, 0], 0 * g, p[:, 2]], 1); n1 = fbm(P, .8, 4, 91); n2 = fbm(P, 3.0, 3, 92); rp = np.sin((p[:, 0] * .55 + p[:, 2] * .83) * 2 * np.pi / .115 + 7 * n1 + 2.0 * n2); m = np.zeros(len(g)); d, i = _T.query(np.stack(f, 1), k=3)
     for k in range(3): r = ANC[i[:, k], 2]; m = np.maximum(m, .085 * r * np.exp(-(d[:, k] / (r * .75)) ** 2))
-    h = .046 + .030 * n1 + .0075 * rp * ss(-.25, .25, n1 + .2) + m + .16 * np.exp(-np.maximum(a - 2.30, 0) / .17) * ss(-.25, .30, n1 + .3 * n2); base = g * (1 - s) + s * FLOOR; h = h * (1 - s) + s * (.0030 * rp + .10 * np.exp(-np.maximum(a - 2.30, 0) / .12) * ss(-.1, .3, n1)); return (base + h * t - .10 * (1 - t)).reshape(u.shape)
+    h = .046 + .030 * n1 + .0075 * rp * ss(-.25, .25, n1 + .2) + m + .16 * np.exp(-np.maximum(a - 2.30, 0) / .17) * ss(-.25, .30, n1 + .3 * n2); base = g * (1 - s) + s * FLOOR(a); h = h * (1 - s) + s * (.0030 * rp + .10 * np.exp(-np.maximum(a - 2.30, 0) / .12) * ss(-.1, .3, n1)); return (base + h * t - .10 * (1 - t)).reshape(u.shape)
 def ground_layer(b):
     for sg in (-1, 1):
         for nm, us, nx in (('n', np.arange(-9, 14.01, .036), 110), ('m', np.arange(14, 34.01, .07), 60), ('f', np.arange(34, UB0 + .6, .16), 34), ('b', np.arange(U0 + .4, -8.99, .20), 30)):

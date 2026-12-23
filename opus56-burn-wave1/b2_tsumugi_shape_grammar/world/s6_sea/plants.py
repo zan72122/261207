@@ -1,7 +1,7 @@
 """6b 海藻の部品：大昆布（浮き袋つきの葉が連なる）・帯昆布・海草・羽藻・扇藻。潮(+z)へたなびく形で彫り、置くときに向きと剪断で曲げる。"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from world.s6_sea.common import *
-LEAF = dict(MATS['weed'], trans=.55, trans_col=lcl(.98, .025, 100), rough=.36, sheen=[.05, .06, .04])
+LEAF = dict(MATS['weed'], trans=.55, trans_col=lcl(.985, .014, 170), rough=.36, sheen=[.05, .06, .04])
 def mixc(a, b, w): w = np.clip(np.asarray(w, float), 0, 1)[..., None]; return np.asarray(a) * (1 - w) + np.asarray(b) * w
 def ribbons(C, S, w, th, ruf=0., rf=9., ph=0., cup=.0, nv=5):
     """帯の束：中心線 C(n,k,3)、幅の向き S(n,k,3)、幅 w(n,k)。縁だけが波打つ薄い葉（両面・縁で厚み0）。戻り値 (P,I,長さの割合,幅の位置)"""
@@ -16,7 +16,7 @@ def kelp(name, seed, H=16., stipes=4, base=JADE, tip=GOLD, step=.34):
     for q in range(stipes):
         h = H * rg.uniform(.62, 1.0) if q else H; n = 90; t = np.linspace(0, 1, n); a = rg.uniform(0, 6.28); o = np.array([np.sin(a), 0, np.cos(a)]) * rg.uniform(.15, .55); sw = rg.uniform(0, 6.28); L = np.stack([o[0] + .35 * np.sin(t * 5 + sw) * t + o[0] * 4.5 * t, h * (t - .10 * t ** 3), o[2] + h * (.05 * t + .30 * t ** 2.4) + .4 * np.sin(t * 6.3 + sw) * t + o[2] * 3.2 * t], 1); g.add(tube(L, np.linspace(.050, .012, n), 7), 's6_leaf', mixc(lch(*base) * np.ones((n * 7 + 2, 3)) * .85, lch(*tip), np.r_[np.repeat(t, 7), 0, 1]))
         ln = np.linalg.norm(np.diff(L, axis=0), axis=1).sum(); m = int(ln / step); u = (np.arange(m) + .5) / m; u = u[u > .10]; m = len(u); p = np.stack([np.interp(u, t, L[:, k]) for k in range(3)], 1); side = np.where(np.arange(m) % 2, 1., -1.) * np.pi / 2 + rg.normal(0, .55, m); out = np.stack([np.sin(side), 0 * side + .15, np.cos(side) * .5 + .35], 1); k = 20; s = np.linspace(0, 1, k); bl = rg.uniform(1.0, 1.9, m) * (.55 + .75 * np.sin(np.pi * np.clip(u * .95 + .05, 0, 1)) ** .6); fl = np.array([0, .02, 1.0]) + rg.normal(0, .16, (m, 3)); w8 = (1 - np.exp(-s * 3.2))[None, :, None]; C = p[:, None] + bl[:, None, None] * (out[:, None] * s[None, :, None] * (1 - w8 * .72) + norm(fl)[:, None] * (s[None, :, None] ** 1.35) * .85 + np.array([0, -.16, 0]) * (s ** 2)[None, :, None] + (np.array([0, .05, 0]) * np.sin(s * 7)[None, :, None])); bul = .06; W_ = bl[:, None] * .115 * np.interp(s, [0, .06, .10, .28, .55, .85, 1], [.10, .12, .45, 1, .92, .42, .03])[None]; S = np.stack([np.cos(side), rg.normal(.35, .5, m), -np.sin(side)], 1)[:, None] * np.ones((1, k, 1)); P, I, uu, vv = ribbons(C, S, W_, .010, .26, 2.8, rg.uniform(0, 6.28, m), .22, 5)
-        hh = np.tile(np.repeat(u, k * 5), 2); j = np.tile(np.repeat(rg.normal(0, 1, m), k * 5), 2); c = mixc(mixc(lch(*base), lch(*tip), np.clip(.05 + .80 * hh + .22 * j, 0, 1)), lch(.95, .05, 95), .55 * uu ** 2 + .25 * np.abs(vv) ** 3); c = c * (.90 + .10 * np.cos(vv * 9) * (1 - uu))[:, None]; g.add((P, I), 's6_leaf', c); g.add(balls(C[:, 1], .042 * bl ** .5, 7, 6, 1.6), 's6_leaf', (.86, .105, 92))
+        hh = np.tile(np.repeat(u, k * 5), 2); j = np.tile(np.repeat(rg.normal(0, 1, m), k * 5), 2); c = mixc(mixc(lch(*base), lch(*tip), np.clip(.05 + .80 * hh + .22 * j, 0, 1)), mixc(lch(*tip), lch(.96, .03, 95), .5), .55 * uu ** 2 + .25 * np.abs(vv) ** 3); c = c * (.90 + .10 * np.cos(vv * 9) * (1 - uu))[:, None]; g.add((P, I), 's6_leaf', c); g.add(balls(C[:, 1], .042 * bl ** .5, 7, 6, 1.6), 's6_leaf', tuple(np.array(tip) * [1, 1.5, 1]))
     for q in range(9): a = q * 2.4; e = np.array([np.sin(a), 0, np.cos(a)]) * rg.uniform(.35, .7); g.add(tube(spline(np.array([[0, .35, 0], e * .5 + [0, .12, 0], e + [0, -.18, 0]]), 9), np.linspace(.05, .016, 9), 6), 's6_leaf', tuple(np.array(base) * [.9, .9, 1]))
     return g.save(name, smooth=True)
 def beltkelp(name, seed, n=8, L=6., base=JADE, tip=GOLD):
@@ -40,8 +40,8 @@ def lettuce(name, seed, n=9, R=.32, base=(.74, .12, 135), tip=(.90, .09, 115)):
     return g.save(name, smooth=True)
 def plants(b):
     b.mat('s6_leaf', **LEAF)
-    for i, (H, n, a, t) in enumerate(((17., 4, JADE, GOLD), (14., 3, (.86, .045, 200), (.94, .045, 45)), (21., 4, TEAL, (.94, .045, 105)))): b.part(f'大昆布{i}', kelp(f's6_kelp{i}', 10 + i, H, n, a, t, step=.40))
-    for i, (n, L, a, t) in enumerate(((11, 6., JADE, GOLD), (9, 4.2, (.80, .070, 172), (.92, .06, 120)), (9, 5., (.86, .065, 12), (.94, .045, 50)))): b.part(f'帯昆布{i}', beltkelp(f's6_belt{i}', 20 + i, n, L, a, t))
+    for i, (H, n, a, t) in enumerate(((17., 4, JADE, (.94, .055, 115)), (14., 3, (.85, .070, 325), (.95, .040, 5)), (21., 4, TEAL, (.94, .040, 150)))): b.part(f'大昆布{i}', kelp(f's6_kelp{i}', 10 + i, H, n, a, t, step=.40))
+    for i, (n, L, a, t) in enumerate(((11, 6., JADE, GOLD), (9, 4.2, (.80, .070, 172), (.92, .06, 120)), (9, 5., (.87, .065, 350), (.95, .040, 15)))): b.part(f'帯昆布{i}', beltkelp(f's6_belt{i}', 20 + i, n, L, a, t))
     for i in range(4): b.part(f'海草{i}', grass(f's6_grass{i}', 30 + i, 14 + 2 * i, .7 + .15 * i, *(((.76, .085, 155), (.92, .07, 112)), ((.80, .07, 175), (.94, .05, 130)))[i % 2]))
     b.part('羽藻0', feather('s6_feat0', 40)); b.part('羽藻1', feather('s6_feat1', 41, 8, .8, (.78, .085, 312), (.92, .05, 330))); b.part('あおさ0', lettuce('s6_lett0', 50, 9, .32, (.80, .10, 140), (.93, .07, 115))); b.part('あおさ1', lettuce('s6_lett1', 51, 8, .30, (.78, .10, 10), (.92, .06, 40)))
 if __name__ == '__main__':

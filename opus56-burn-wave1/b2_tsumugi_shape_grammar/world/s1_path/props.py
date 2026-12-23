@@ -51,10 +51,10 @@ def lamp(kind, q=1.0):
     return g
 def amphora():
     """横倒しの割れ壺：口縁が欠け、胴に金の帯"""
-    prof = [(.05, 0), (.10, .01), (.115, .03), (.10, .05), (.15, .14), (.21, .28), (.215, .40), (.16, .54), (.085, .62), (.08, .70), (.13, .75), (.135, .765), (.11, .755), (.068, .70), (.072, .62), (.145, .53), (.195, .40), (.19, .28), (.13, .15), (.0, .08)]; P, I = lathe(prof, 120, sub=200); a = np.arctan2(P[:, 0], P[:, 2]); q = P[I].mean(1); aa = np.arctan2(q[:, 0], q[:, 2]); hole = (np.hypot(aa * .20, q[:, 1] - .40) < .10 + .045 * fbm(q, 9, 2, 4)) | ((q[:, 1] > .60 + .12 * np.abs(aa - 2.0) + .03 * fbm(q, 14, 2, 5)) & (np.abs(aa - 2.0) < .9)); w = ss(.35, .65, .5 + .5 * np.sin(P[:, 1] * 60 + 2 * np.sin(6 * a))) * ss(.24, .27, P[:, 1]) * ss(.45, .42, P[:, 1]); C = tone(P, (.86, .050, 200), .02, .01, 8, 6, 3) * (1 - w[:, None]) + lch(.92, .03, 70) * w[:, None]; g = Geo().add((P, I[~hole]), 'pearl', C)
+    prof = [(.05, 0), (.10, .01), (.115, .03), (.10, .05), (.15, .14), (.21, .28), (.215, .40), (.16, .54), (.085, .62), (.08, .70), (.13, .75), (.135, .765), (.11, .755), (.068, .70), (.072, .62), (.145, .53), (.195, .40), (.19, .28), (.13, .15), (.0, .08)]; P, I = lathe(prof, 120, sub=200); a = np.arctan2(P[:, 0], P[:, 2]); q = P[I].mean(1); aa = np.arctan2(q[:, 0], q[:, 2]); hole = (np.hypot((aa - np.pi / 2) * .20, q[:, 1] - .40) < .10 + .045 * fbm(q, 9, 2, 4)) | ((q[:, 1] > .60 + .12 * np.abs(aa - 1.2) + .03 * fbm(q, 14, 2, 5)) & (np.abs(aa - 1.2) < .9)); w = ss(.35, .65, .5 + .5 * np.sin(P[:, 1] * 60 + 2 * np.sin(6 * a))) * ss(.24, .27, P[:, 1]) * ss(.45, .42, P[:, 1]); C = tone(P, (.80, .080, 38), .02, .01, 8, 6, 3) * (1 - w[:, None]) + lch(.93, .03, 78) * w[:, None]; g = Geo().add((P, I[~hole]), 'pearl', C)
     for y, r in ((.235, .197), (.46, .204)): g.add(lathe([(r, y - .007), (r + .008, y), (r, y + .007)], 80), 's1_gold')
     for s in (-1, 1): g.add(tube(spline(np.array([[0, .665, s * .078], [0, .70, s * .16], [0, .64, s * .215], [0, .54, s * .19], [0, .50, s * .185]]), 40), .014, 12), 's1_gold')
-    h = Geo(); return h.join(g, np.c_[rot([1, 0, 0], 90 + 4), [0, .185, 0]])
+    h = Geo(); return h.join(g, np.c_[rot([1, 0, 0], 90 + 4) @ rot([0, 1, 0], 62), [0, .185, 0]])
 def go(b):
     from kit import insts
     if 's1_gold' not in b.mats: gmat(b)
@@ -63,25 +63,31 @@ def go(b):
     K = 4
     for k in range(K):
         for nm, q in (('A', 1.), ('B', .4)): b.part(f'親柱{k}{nm}', post(k, q, k).save(f's1_po{k}{nm}', smooth=False))
-    X0 = HW - .135; yt = .085; XY, RR, CO = [], [], []; low = np.array([-1.45, 1.45]); up = np.sort(np.r_[POSTS, low]); up2 = np.sort(np.r_[POSTS[POSTS >= UB1], [UB1 + .6 + 5.0 * i for i in range(1)]]) if (POSTS >= UB1).any() else np.array([UB1 + .6]); seq = np.array([0, 2, 0, 1, 0, 2, 0, 0, 1])
+    X0 = HW - .135; yt = .142; XY, RR, CO = [], [], []; low = np.array([-1.45, 1.45]); up = np.sort(np.r_[POSTS, low]); up2 = np.sort(np.r_[POSTS[POSTS >= UB1], [UB1 + .6 + 5.0 * i for i in range(1)]]) if (POSTS >= UB1).any() else np.array([UB1 + .6]); seq = np.array([0, 2, 0, 1, 0, 2, 0, 0, 1])
     for sg in (-1, 1):
-        tip = []
+        tip, lows = [], []
         for i, u in enumerate(up):
-            lo = abs(u) < 2; k = 3 if lo else int(seq[(i + (2 if sg > 0 else 0)) % len(seq)]); M = Ms([u], sg * X0, yt, -90 * sg if k != 1 else 0, level=True); s = 1.12 if not lo else 1.0; M[:, :, :3] *= s; d = dist(M[0, :, 3]); b.put(f'親柱{k}' + ('A' if d < 14 else 'B'), M, lch(1, .012, rg.uniform(0, 360))); tip.append(M[0, :, 3] + [0, (.60 if not lo else .10) * s, 0]); b.count('親柱')
+            p0 = at(u, sg * X0); lo = abs(u) < 2 or bool(crowns(p0, p0[1] + yt + 1.12)); lows.append(lo); k = 3 if lo else int(seq[(i + (2 if sg > 0 else 0)) % len(seq)]); M = Ms([u], sg * X0, yt, -90 * sg if k != 1 else 0, level=True); s = 1.12 if not lo else 1.0; M[:, :, :3] *= s; d = dist(M[0, :, 3]); b.put(f'親柱{k}' + ('A' if d < 14 else 'B'), M, lch(1, .012, rg.uniform(0, 360))); tip.append(M[0, :, 3] + [0, (.60 if not lo else .10) * s, 0]); b.count('親柱')
         for i in range(len(up) - 1):
-            a, c = tip[i], tip[i + 1]; n = 2 if abs(up[i]) >= 2 and abs(up[i + 1]) >= 2 else 1; L = np.linalg.norm(a - c); d = dist((a + c) / 2); r = max(.013, d * PX * .55)
+            a, c = tip[i], tip[i + 1]; n = 2 if not lows[i] and not lows[i + 1] else 1; L = np.linalg.norm(a - c); d = dist((a + c) / 2); r = max(.013, d * PX * .55)
             for j in range(n): q, rr = swag(a - [0, .02 + .10 * j, 0], c - [0, .02 + .10 * j, 0], (.20 + .13 * j) * L / 5 if n == 2 else .16, r * (1.15 if j == 0 else .85), r * (2.3 if d < 40 else 2.9)); XY.append(q); RR.append(rr); h = np.where(np.arange(len(q)) % 6 == 0, [350, 205, 20, 300][(i + j) % 4], 70); CO.append(lch(np.where(np.arange(len(q)) % 6 == 0, .86, .93), np.where(np.arange(len(q)) % 6 == 0, .065, .022), h))
     XY, RR, CO = map(np.concatenate, (XY, RR, CO)); b.obj(dict(file=spheres('s1_beads', XY, RR, C=CO), mat='pearl_s')); b.count('鎖の珠', len(XY))
     # ---- 燈柱（12〜18m ごと。右は大きく左は低い）
     for k in range(3):
         for nm, q in (('A', 1.), ('B', .55)): b.part(f'燈柱{k}{nm}', lamp(k, q).save(f's1_la{k}{nm}', smooth=False))
-    LP = []; u = 10.5; i = 0
+    LP = []; HT = [3.6, 4.4, 4.2]; u = 10.5; i = 0
+    def stand(uu, sg, off, k, s):
+        """燈柱を立てる場所：姫の頭の後ろに立つなら、参道に沿って前後へずらす（近い方を採る）"""
+        for d in sorted(np.arange(-24, 24.1, .5), key=abs):
+            q = uu + d; p = at(q, sg * off); p[1] = ground(p[0], p[2]) - .06; near = [np.hypot(*(p - o)[[0, 2]]) for o in LP]
+            if 8.5 < q < UB0 - 1 and not crowns(p, p[1] + HT[k] * s) and not (.18 < ratio(p) < .38) and min(near, default=99) > 6.5: return q, p
+        return None, None
     while u < UB0 - 1.5:
         for sg, off, s in ((1, HW + .85, 1.0), (-1, HW + .70, .72)):
             if sg < 0 and i % 2 == 0 and u < 20: continue
-            uu = u + (0 if sg > 0 else 6.5)
-            if uu > UB0 - 1: continue
-            p = at(uu, sg * off); p[1] = ground(p[0], p[2]) - .06; k = [0, 2, 1][i % 3] if sg > 0 else [1, 2, 1, 0][i % 4]; R, B = frame(uu)[1][0], frame(uu)[3][0]; yw = np.degrees(np.arctan2(B[0], B[2])) - 24 * sg; b.put(f'燈柱{k}' + ('A' if dist(p) < 30 else 'B'), TRS(p, yw, s * rg.uniform(.95, 1.08)), lch(1, .015, rg.uniform(0, 360))); LP.append(p); b.count('燈柱')
+            k = [0, 2, 1][i % 3] if sg > 0 else [1, 2, 1, 0][i % 4]; uu, p = stand(u + (0 if sg > 0 else 6.5), sg, off, k, s)
+            if uu is None: continue
+            B = frame(uu)[3][0]; yw = np.degrees(np.arctan2(B[0], B[2])) - 24 * sg; b.put(f'燈柱{k}' + ('A' if dist(p) < 30 else 'B'), TRS(p, yw, s * rg.uniform(.95, 1.05)), lch(1, .015, rg.uniform(0, 360))); LP.append(p); b.count('燈柱')
         u += rg.uniform(12, 17); i += 1
     for uu, sg, k in ((-10, 1, 1), (-24, 1, 2), (-22, -1, 0), (-40, 1, 0), (-44, -1, 1), (-56, 1, 2)): p = at(uu, sg * (HW + .8)); p[1] = ground(p[0], p[2]) - .06; b.put(f'燈柱{k}B', TRS(p, 20 * sg, 1.)); LP.append(p)
     LP = np.array(LP); np.save(os.path.join(CACHE, 's1_lamps.npy'), LP)
@@ -97,9 +103,9 @@ def story(b, rg, D):
     """小さな物語 1a：左の縁石の上をゆくヤドカリの行列／1c：割れ壺から転がった真珠"""
     sh = [(g_turban(.8, CC['peach']), TRS([0, .10, -.05], 160, .72)), (g_turret(.8, CC['lilac'], 7, .17, False), np.c_[rot([1, 0, 0], -62) * .82, [0, .24, .14]]), (g_turban(.8, CC['aqua']), TRS([0, .10, -.05], 160, .72)), (g_nautilus(.8, CC['coral']), TRS([0, .10, -.05], 90, .70)), (g_urchin(.8, CC['rose']), TRS([0, .10, -.02], 0, .68))]
     U = np.array([3.55, 3.18, 2.80, 2.43, 1.98])
-    for i, (g, m) in enumerate(sh): b.part(f'ヤドカリ{i}', g_crab(1., g, m, [(.76, .115, 34), (.72, .12, 18), (.80, .10, 60), (.74, .11, 350), (.77, .11, 40)][i]).save(f's1_crab{i}', smooth=True)); s = [.21, .17, .19, .17, .14][i]; M = Ms([U[i]], -(HW - .135) + rg.normal(0, .015), .098, 180 + rg.normal(0, 9), s); b.put(f'ヤドカリ{i}', M)
-    b.part('運ぶ真珠', g_pearl(1., None).save('s1_cpearl', smooth=True)); b.put('運ぶ真珠', Ms([U[4] + .15], -(HW - .135), .098, 0, .075), lch(.97, .03, 340)); b.count('物語1a ヤドカリ', 5)
-    b.part('割れ壺', amphora().save('s1_jar', smooth=True)); b.put('割れ壺', Ms([13.6], -1.45, .012, 128, .95)); n = 46; t = rg.beta(1.1, 2.2, n) * 4.2; d = np.radians(35 + rg.normal(0, 16, n)); u = 13.6 + .15 - t * np.cos(d) * .92; x = np.clip(-1.45 + .42 + t * np.sin(d) * .85, -1.7, 1.75); r = rg.uniform(.018, .040, n); q = np.stack([u, x], 1); k = _apart(q, r); b.put('運ぶ真珠', Ms(u[k], x[k], -.004, 0, 2 * r[k]), lch(np.full(k.sum(), .97), .03, rg.choice([20., 80, 205, 300, 340], k.sum()))); b.count('物語1c こぼれ真珠', int(k.sum()))
+    for i, (g, m) in enumerate(sh): b.part(f'ヤドカリ{i}', g_crab(1., g, m, [(.76, .115, 34), (.72, .12, 18), (.80, .10, 60), (.74, .11, 350), (.77, .11, 40)][i]).save(f's1_crab{i}', smooth=True)); s = [.21, .17, .19, .17, .14][i]; M = Ms([U[i]], -(HW - .135) + rg.normal(0, .015), .150, 180 + rg.normal(0, 9), s); b.put(f'ヤドカリ{i}', M)
+    b.part('運ぶ真珠', g_pearl(1., None).save('s1_cpearl', smooth=True)); b.put('運ぶ真珠', Ms([U[4] + .15], -(HW - .135), .148, 0, .075), lch(.97, .03, 340)); b.count('物語1a ヤドカリ', 5)
+    b.part('割れ壺', amphora().save('s1_jar', smooth=True)); JU, JX, JY = 4.75, 1.60, -30.; b.put('割れ壺', Ms([JU], JX, .004, JY, 1.05)); n = 90; t = .80 + rg.beta(1.0, 1.9, n) * 3.0; d = np.radians(JY + rg.normal(0, 9 + 0 * t, n)); u = JU - t * np.cos(d); x = JX + t * np.sin(d) * ss(3.6, .6, t) + .10 * rg.normal(0, 1, n) * t ** .6; x = np.minimum(x, 1.95); r = rg.uniform(.020, .042, n); q = np.stack([u, x], 1); k = _apart(q, r) & (np.hypot(u, x) > 1.15); b.put('運ぶ真珠', Ms(u[k], x[k], -.004, 0, 2 * r[k]), lch(np.full(k.sum(), .97), .03, rg.choice([20., 80, 205, 300, 340], k.sum()))); b.count('物語1c 割れ壺の真珠', int(k.sum()))
 def _apart(X, r):
     k = np.ones(len(X), bool)
     for i in range(len(X)): k[i] = not (k[:i] & (np.linalg.norm(X[:i] - X[i], axis=1) < r[:i] + r[i])).any()

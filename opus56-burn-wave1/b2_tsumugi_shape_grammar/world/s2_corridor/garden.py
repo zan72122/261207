@@ -25,17 +25,25 @@ def arbor(i):
     elif i == 1: P, I, u, v = spire(2.5, 2.15, 6, 1.0, 9, 900, 40); k.add((P + [0, -.05, 0], I), 'nacre', ribc(P, ((.92, .032, 60), (.80, .085, 30)), ss(.25, .5, np.abs(v - .5)) * .9)); k.balls([[0, 2.62, 0]], .14); k.balls(ring(2.0, .02, 40), .055)
     else: P, I, v, r = onion(1.95, 2.9, 20, .06, 300, 100); k.add((P + [0, .06, 0], I), 'pearl', paint(P, (.905, .030, 200), (.80, .07, 230), (1 - r) * .8, seed=95)); k.balls(ring(1.98, .06, 44), .055); P, I = lathe(mold((.14, 2.75), (.20, 2.9), (.08, 3.0), (.02, 3.7)), 32, sub=24); k.add((P, I), 'gold'); k.balls([[0, 3.05, 0], [0, 3.72, 0]], [.13, .08])
     return k
-CASC = (-52., -23.5, -122., -97.)                # 養い床の範囲 x0,x1,z0,z1
+_POOL = None
+def pools():
+    """池の中心 (x,z)・半径・水面の高さ・色相・縁の波。間隔はポアソン、半径は間隔より大きく取り、高い池が低い池へ被さる"""
+    global _POOL
+    if _POOL is None:
+        rg = np.random.default_rng(31); q = lambda x, z: (((x + 38 + .15 * (z + 109.5)) / 10.5) ** 2 + ((z + 109.5) / 10.0) ** 2 < 1.0).astype(float); C = poisson([-51, -121], [-25, -98], lambda x, z: 1.7 + 1.0 * ss(-.2, .25, fbm(np.stack([x, 0 * x, z], -1), .2, 2, 46)), 40000, 12, q); n = len(C); from scipy.spatial import cKDTree
+        d = cKDTree(C).query(C, 3)[0][:, 1:].mean(1); R = np.minimum(d * rg.uniform(.92, 1.22, n), 2.65); _POOL = C, R, ground(C[:, 0], C[:, 1]) + .30 + rg.uniform(0, .22, n), rg.choice([20, 200, 320, 60, 185], n), rg.integers(7, 12, n)
+    return _POOL
 def terrace(x, z):
-    """養い床の高さ：地面を等高線で割った真珠層の棚田。細胞の中心ほど高さを足して縁を帆立形に膨らませる。戻り値 (高さ, 段の中の位置0..1, 覆い0..1, 細胞の札, 襞)"""
-    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); sh = x.shape; X = np.stack([x.ravel(), 0 * x.ravel(), z.ravel()], 1); X = X + .35 * np.stack([fbm(X, .5, 2, 41), 0 * X[:, 0], fbm(X, .5, 2, 42)], 1); D = 1.05; q = X * .40; ci = np.floor(q); best = np.full(len(X), 9.); idc = np.zeros(len(X)); ang = np.zeros(len(X))
-    for a in (-1, 0, 1):
-        for c in (-1, 0, 1):
-            j = ci + [a, 0, c]; h = lambda k: (np.sin(j[:, 0] * 127.1 + j[:, 2] * 311.7 + k * 74.7) * 43758.5453) % 1; dx, dz = j[:, 0] + .15 + .7 * h(1) - q[:, 0], j[:, 2] + .15 + .7 * h(2) - q[:, 2]; r = np.hypot(dx, dz); m = r < best; best = np.where(m, r, best); idc = np.where(m, h(3), idc); ang = np.where(m, np.arctan2(dx, dz), ang)
-    g = ground(X[:, 0], X[:, 2]); fl = np.abs(np.cos(ang * 7)); t = (g + .95 * (.55 - best ** 1.6) + .035 * fl) / D; n = np.floor(t); f = t - n; wall = ss(0, .13, f); y = (n + wall) * D + .13 * np.exp(-((f - .17) / .055) ** 2) - .10 * ss(.22, .45, f) + .40
-    cx, cz = (CASC[0] + CASC[1]) / 2, (CASC[2] + CASC[3]) / 2; e = np.maximum(np.abs(x.ravel() - cx) / (CASC[1] - CASC[0]) * 2, np.abs(z.ravel() - cz) / (CASC[3] - CASC[2]) * 2); rr = np.hypot((x.ravel() - cx - .15 * (z.ravel() - cz)) / 11.5, (z.ravel() - cz) / 11.5) + .16 * fbm(X, .22, 3, 43) - .10 * (best < .5); mk = ss(1.0, .955, rr) * ss(1, .97, e); g0 = ground(x.ravel(), z.ravel()); return tuple(v.reshape(sh) for v in ((g0 - .5) * (1 - mk) + np.maximum(y, g0 + .06) * mk, f, mk, idc, fl))
+    """養い床の高さ：石灰華段丘と同じ成り立ち。各池は「平らな底→丸い縁→外へ膨らんで落ちる壁」の輪郭を持ち、全体は最大値で重ねる。
+    戻り値 (高さ, 輪郭の位置 d（<.84 が底、≈.93 が縁、>1 が壁）, 池の番号 (-1=池の外), 壁の襞)"""
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); C, R, H, _, M = pools(); y = ground(x, z) - .5; dd = np.full(x.shape, 9.); idx = np.full(x.shape, -1); fl = np.zeros(x.shape)
+    for j in range(len(C)):
+        u, v = x - C[j, 0], z - C[j, 1]; r = np.hypot(u, v) / R[j]
+        if not (r < 1.9).any(): continue
+        t = np.arctan2(u, v); lobe = np.abs(np.cos(M[j] * t / 2 + j)); d = r / (1 + .085 * (lobe ** .6 - .5) + .05 * np.sin(2 * t + j)); w = np.maximum(d - .95, 0) * R[j]; f2 = np.abs(np.cos(M[j] * 2 * t)); h = H[j] - .15 * (1 - ss(.80, .90, d)) + .05 * np.exp(-((d - .925) / .035) ** 2) - (1.25 * w + 5.5 * w ** 2) * (1 + .22 * f2) - .05 * ss(0, .1, w); k = h > y; y = np.where(k, h, y); dd = np.where(k, d, dd); idx = np.where(k, j, idx); fl = np.where(k, f2, fl)
+    return y, dd, idx, fl
 def cascade():
-    nx, nz = 330, 300; X, Z = np.meshgrid(np.linspace(CASC[0], CASC[1], nx), np.linspace(CASC[2], CASC[3], nz), indexing='ij'); Y, f, mk, idc, fl = terrace(X, Z); P = np.stack([X, Y, Z], -1).reshape(-1, 3); I = tri_grid(nx, nz)[:, ::-1]; I = I[(mk.ravel()[I] > 0).any(1)]; u, inv = np.unique(I, return_inverse=True); hu = np.array([20, 205, 320, 60, 180])[(idc.ravel() * 5).astype(int)]; w = (1 - ss(.10, .16, f)).ravel(); pool = ss(.24, .5, f).ravel(); c = paint(P, (.920, .024, 62), seed=120); c = mixc(c, lch(np.full(len(P), .845), .058, hu), pool * .75); c = mixc(c, lch(np.full(len(P), .80), .075, hu), w * (1 - fl.ravel()) * .9); return Kit().add((P[u], inv.reshape(-1, 3)), 'pearl', c[u])
+    nx, nz = 420, 390; X, Z = np.meshgrid(np.linspace(-53, -23, nx), np.linspace(-124, -95.5, nz), indexing='ij'); Y, d, j, fl = terrace(X, Z); P = np.stack([X, Y, Z], -1).reshape(-1, 3); I = tri_grid(nx, nz)[:, ::-1]; keep = (Y > ground(X, Z) - .30).ravel(); I = I[keep[I].any(1)]; u, inv = np.unique(I, return_inverse=True); d, j, fl = d.ravel(), j.ravel(), fl.ravel(); hu = pools()[3][np.maximum(j, 0)]; c = paint(P, (.920, .024, 62), seed=120); c = mixc(c, lch(np.full(len(P), .81), .075, hu), (1 - ss(.78, .88, d)) * .9); c = mixc(c, lch(np.full(len(P), .79), .075, np.where(hu > 100, hu, 15)), ss(.97, 1.12, d) * (.20 + .75 * (1 - fl))); return Kit().add((P[u], inv.reshape(-1, 3)), 'pearl', c[u])
 def clampearl():
     """口を開けたシャコ貝と大粒の真珠（半径1）"""
     k = Kit(); c = ((.92, .035, 40), (.78, .10, 350))

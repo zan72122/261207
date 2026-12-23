@@ -26,6 +26,11 @@ def to_ux(p):
 def tilt(M, rg, deg):
     """わずかな傾きのゆれ"""
     n = len(M); a = np.radians(rg.normal(0, deg, (n, 2))); L = np.tile(np.eye(3), (n, 1, 1)); L[:, 1, 0] = a[:, 0]; L[:, 0, 1] = -a[:, 0]; L[:, 1, 2] = -a[:, 1]; L[:, 2, 1] = a[:, 1]; return mul(M, np.concatenate([L, np.zeros((n, 3, 1))], -1))
+EYE, HEADY = np.array([-2.6, 2.0, 9.2]), 1.70
+def ratio(p): """全景の目から見た横の比 (x+2.6)/(9.2-z)。姫の頭は約 .283"""; p = np.asarray(p, float); return (p[..., 0] - EYE[0]) / np.maximum(EYE[2] - p[..., 2], 1e-3)
+def crowns(p, top):
+    """姫の頭の後ろに立って見えるか：比が .20〜.36 で、頂 top(y) が目と頭頂を結ぶ線より上へ出る物は True（置かない規則）"""
+    p = np.asarray(p, float); r = ratio(p); d = EYE[2] - p[..., 2]; return (d > 9.2) & (r > .20) & (r < .36) & (np.asarray(top) > EYE[1] + (HEADY - EYE[1]) * d / 9.2)
 # ---------- 平面図形の内側距離（正=内側、m） ----------
 def s_circ(c, r, out=False): return (lambda X: (np.linalg.norm(X - np.asarray(c, float), axis=1) - r) * (1 if out else -1))
 def s_half(p, n): n = np.asarray(n, float) / np.linalg.norm(n); return lambda X: (np.asarray(p, float) - X) @ n          # n の側が外
@@ -51,9 +56,9 @@ def stone(sd, box_, H=.05, b=.006, res=.006, gap=.004, edge_=.003, relief=None, 
     k = (f(c) > 1e-5) & (np.abs(ar) > 1e-10); T = np.where(ar[:, None] > 0, T[:, ::-1], T)[k]; d = np.maximum(f(X), 0); P3 = np.c_[X[:, 0], 0 * d, X[:, 1]] + [seed * 3.7, 0, 0]
     y = -b * (1 - np.sqrt(np.maximum(1 - (1 - np.minimum(d / b, 1)) ** 2, 0))) + crown * ss(0, .06, d) - crown; v = np.zeros(len(X))
     if relief is not None: r = relief(X); v = r * ss(b * .8, b * 3.2, d); y = y + v
-    if chip: q = ss(.16, .42, fbm(P3, 26, 3, seed + 5)) * chip; y = y - q * .009 * (1 - ss(0, .020, d)) * (1 + .5 * fbm(P3, 160, 2, seed + 9)); q2 = ss(.30, .45, fbm(P3, 60, 3, seed + 6)) * chip; y = y - q2 * .0016
+    if chip: q = ss(.215, .245, fbm(P3, 21, 3, seed + 5)) * min(chip, 1.4); y = y - q * np.maximum(.0085 - .55 * d, 0) * (1 + .7 * fbm(P3, 130, 3, seed + 9)); q2 = ss(.37, .40, fbm(P3, 60, 3, seed + 6)) * chip; y = y - q2 * .0011
     if wear: y = y - wear * ss(.02, .10, d) * (.6 + .8 * fbm(P3, 7, 2, seed + 3))
-    y = y + .00035 * fbm(P3, 90, 3, seed + 2)
+    y = y + .00022 * fbm(P3, 110, 3, seed + 2) + .0006 * fbm(P3, 8, 2, seed + 4)
     # 底面の縁を下ろす：外周は n0 個。隣は T の境界辺から拾う
     E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); key = E[:, 0].astype(np.int64) * len(X) + E[:, 1]; rk = E[:, 1].astype(np.int64) * len(X) + E[:, 0]; B = E[~np.isin(key, rk)]; m = len(X); P = np.c_[X[:, 0], y, X[:, 1]]; L = P.copy(); L[:, 1] = -H; V = np.concatenate([P, L]); W = np.concatenate([np.stack([B[:, 1], B[:, 0], B[:, 0] + m], 1), np.stack([B[:, 1], B[:, 0] + m, B[:, 1] + m], 1)])
     I = np.concatenate([T, W]); use = np.unique(I); mp = np.full(2 * m, -1); mp[use] = np.arange(len(use)); V = V[use]; I = mp[I]

@@ -46,12 +46,12 @@ def lamp(st, kind=0):
     return q
 def tree(seed, H=4.5, kind=0):
     """珊瑚の街路樹：枝は再帰の規則、枝先に丸いポリプの房"""
-    rg = np.random.default_rng(seed); c = CORALS[[0, 2, 3, 5, 8, 4, 7][seed % 7]]; br = branch(rg, (0, -.2, 0), (0, 1, 0), H * .34, H * .032, 4 if kind == 0 else 5, (2, 3), (22, 44) if kind == 0 else (18, 34), (.70, .86), .72, 8, .22, seg=3); v, i, k = tubes(br, 6); cc = lch(np.clip(c[0] + .06 * k, 0, .92), c[1] * .85, c[2]); q = [(v, i, 'coral', cc)]; tip = np.array([P[-1] for P, R, d in br if d >= 3]); b = ball(1., 7, 5)
+    rg = np.random.default_rng(seed); c = CORALS[[0, 2, 3, 5, 8, 4, 7][seed % 7]]; br = branch(rg, (0, -.2, 0), (0, 1, 0), H * .34, H * .032, 4 if kind == 0 else 5, (2, 3), (22, 44) if kind == 0 else (18, 34), (.70, .86), .72, 8, .22, seg=3); v, i, k = tubes(br, 9); cc = lch(np.clip(c[0] + .06 * k, 0, .92), c[1] * .85, c[2]); q = [(v, i, 'coral', cc)]; tip = np.array([P[-1] for P, R, d in br if d >= 3]); b = ball(1., 13, 9)
     n = len(tip); m = 2 if n < 160 else 1; X = np.repeat(tip, m, 0) + rg.normal(0, H * .025, (n * m, 3)); r = rg.uniform(.028, .055, n * m) * H; V = (b[0][None] * r[:, None, None] + X[:, None]).reshape(-1, 3); I = (b[1][None] + np.arange(n * m)[:, None, None] * len(b[0])).reshape(-1, 3); c2 = lch(np.clip(c[0] + .13 + rg.normal(0, .03, n * m), 0, .93), c[1] * .72, c[2] + rg.normal(0, 9, n * m)); q.append((V, I, 'coral', np.repeat(c2, len(b[0]), 0))); s = ST['a']; q.append(it(lathe(np.array([(.62, -.3), (.62, .22), (.56, .30), (.46, .30), (.40, .16), (.05, .14)]) * H / 4.5, 16), 'pearl', s['trim'])); return q
 def topiary(st, seed):
     """玉仕立ての珊瑚の鉢"""
     rg = np.random.default_rng(seed); s = ST[st]; c = CORALS[[7, 0, 5, 4, 8][seed % 5]]; q = [it(lathe(np.array([(.30, 0), (.38, .08), (.34, .14), (.50, .62), (.56, .70), (.48, .70), (.05, .60)]), 14), 'pearl', s['roof2']), it(tube(np.array([[0, .5, 0], [.03, 1.3, 0], [0, 2.4, 0]]), .07, 6), 'coral', c)]
-    for y, r in ((1.35, .55), (2.05, .42), (2.6, .28)): P, I = ball(1., 26, 16); P = P * r * (1 + .10 * np.abs(np.sin(P[:, :1] * 9 + 1) * np.sin(P[:, 1:2] * 9) * np.sin(P[:, 2:] * 9 + 2))) + [0, y, 0]; q.append((P, I, 'coral', lch(np.clip(c[0] + .10 + .05 * fbm(P, 3, 2, seed), 0, .95), c[1] * .8, c[2])))
+    for y, r in ((1.35, .55), (2.05, .42), (2.6, .28)): P, I = ball(1., 44, 28); P = P * r * (1 + .10 * np.abs(np.sin(P[:, :1] * 9 + 1) * np.sin(P[:, 1:2] * 9) * np.sin(P[:, 2:] * 9 + 2))) + [0, y, 0]; q.append((P, I, 'coral', lch(np.clip(c[0] + .10 + .05 * fbm(P, 3, 2, seed), 0, .95), c[1] * .8, c[2])))
     return q
 def tent(st, R=1.7, H=3.0):
     """市の天幕（円錐の縞布と支柱と売り台）"""

@@ -11,6 +11,10 @@ def PV(n, S, k=1.0, t=None):
     if len(S): B.put(n, np.stack([s.M(k=k) for s in S]), t)
 def lit(s, p=.26):
     r = rg.random(); return 's4_lit' if r < p * .8 else 's4_litc' if r < p else 'nacre'
+def tiptop(name):
+    """彫った頂飾りの実際の頂の高さ（旗竿は必ずここへ挿す）"""
+    from kit import load
+    D = load(name); return max(float(D[k][:, 1].max()) for k in ('P', 'CP') if k in D)
 def disc(R): return memo(f'disc_{f1(R)}', lambda: Geo().add(lathe([(R, 0), (R, .02), (.01, .05)], seg(R, .3)), 'tile', (.88, .03, 60)))
 # ---------------------------------------------------------------- 塔の段
 @G.rule('静かな段')
@@ -62,8 +66,8 @@ def _(g, s):
     if kd == 'conch':
         n, b = conch(R * 1.12, s.a.get('RH', R * 4.6), s.a.get('turns', 8), key=s.a.get('ck', '')); P(ring('eave', R, gold=True), s, t=wt(s)); e = s.sub(y=.7, yaw=s.a.get('spin', 0)); P(n, e, t=tint(col, (.86, .04, 40), .55)); B.put(PEARL, mul(e.M()[None], b)); top, rt = .7 + s.a.get('RH', R * 4.6) - .25, .16
     else: P(ring('eave', R, gold=True), s, t=wt(s)); r, y = roof(s.sub(y=.72).M(), kd, R, col, ribs=s.a.get('ribs', 0), w=s.a.get('tw', .44), e=s.a.get('te', .36), seed=int(R * 100) % 97, k=s.a.get('rk', 1.0)); top, rt = y + .72, r
-    f = s.sub(y=top + .1); kk = max(rt / .36, .45) * 1.05; P(finial(int(s.a.get('fin', rg.integers(0, 5)))), f, k=kk)
-    if s.a.get('flag'): P(flag(int(rg.integers(0, 3))), f.sub(y=2.6 * kk, yaw=0).sub(yaw=rg.uniform(-8, 12)), k=.9)
+    f = s.sub(y=top + .1); kk = max(rt / .36, .45) * 1.05; fi = finial(int(s.a.get('fin', rg.integers(0, 5)))); P(fi, f, k=kk)
+    if s.a.get('flag'): P(flag(int(rg.integers(0, 3))), f.sub(y=tiptop(fi) * kk - .30, yaw=0).sub(yaw=rg.uniform(-8, 12)), k=.9)
 @G.rule('小塔')
 def _(g, s):
     """壁から張り出す小塔：貝の持送り → 胴 → 軒 → 尖り屋根"""

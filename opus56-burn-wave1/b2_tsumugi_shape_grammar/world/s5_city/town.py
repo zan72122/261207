@@ -37,7 +37,9 @@ class Town:
     def street(s, P, w, kind, st, zs=(1, 2, 3, 4)):
         """中心線 P(n,2) → 1m 刻みに直し、路面の高さ（幅の中の地面の最大を均す）を決めて台帳へ。範囲外で切れる"""
         P = np.asarray(P, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = max(4, int(L[-1])); u = np.linspace(0, L[-1], n); Q = np.stack([np.interp(u, L, P[:, k]) for k in (0, 1)], 1); ok = maximum_filter1d(np.isin(s.zat(Q[:, 0], Q[:, 1]), zs).astype(int), 5).astype(bool) & (s.zat(Q[:, 0], Q[:, 1]) > 0);      # 街区の境を2mだけ越えて止まる
-        T = norm(np.gradient(Q, axis=0)); N = np.stack([-T[:, 1], T[:, 0]], 1); off = np.linspace(-w / 2 - .2, w / 2 + .2, 7); G = ground(Q[:, :1] + N[:, :1] * off, Q[:, 1:] + N[:, 1:] * off); m = G.max(1); y = gaussian_filter1d(maximum_filter1d(m, 3 if kind == 'stair' else 5), 1.2 if kind == 'stair' else 3.0); y = np.maximum(y, m + .03) + .14; wy = s.wy[s.ij(Q[:, 0], Q[:, 1])]; c = np.maximum(gaussian_filter1d(maximum_filter1d(np.where(wy > -900, wy + 1.5, -999.), 5), .1), -999.); k = c > -900; y = np.where(k, np.maximum(y, c), y); y = np.maximum(y, gaussian_filter1d(maximum_filter1d(y, 5 if k.any() else 1), 2.0)) if k.any() else y; i = 0; out = []      # 水路の上は太鼓橋に持ち上げる
+        T = norm(np.gradient(Q, axis=0)); N = np.stack([-T[:, 1], T[:, 0]], 1); off = np.linspace(-w / 2 - .2, w / 2 + .2, 7); G = ground(Q[:, :1] + N[:, :1] * off, Q[:, 1:] + N[:, 1:] * off); m = G.max(1); y = gaussian_filter1d(maximum_filter1d(m, 3 if kind == 'stair' else 5), 1.2 if kind == 'stair' else 3.0); y = np.maximum(y, m + .03) + .14; wy = s.wy[s.ij(Q[:, 0], Q[:, 1])]; c = np.maximum(gaussian_filter1d(maximum_filter1d(np.where(wy > -900, wy + 1.5, -999.), 5), .1), -999.); k = c > -900; y = np.where(k, np.maximum(y, c), y); y = np.maximum(y, gaussian_filter1d(maximum_filter1d(y, 5 if k.any() else 1), 2.0)) if k.any() else y
+        if kind == 'stair': c = s.sy[s.ij(Q[:, 0], Q[:, 1])] - .03; D = np.abs(u[:, None] - u[None]); y = np.maximum(y, (np.where(c > -900, c, -9e3)[None] - 1.15 * D).max(1))      # 先に敷いた通りの高さへ必ず登り着く（崖では急な段）
+        i = 0; out = []      # 水路の上は太鼓橋に持ち上げる
         while i < n:
             if not ok[i]: i += 1; continue
             j = i
@@ -84,7 +86,7 @@ class Town:
                 a, b_ = i * 2.5, min((i + 1) * 2.5, tot); A, B = (np.array([f(c, P[:, j]) for j in range(3)]) for c in (a, b_)); d = B - A; L = np.hypot(d[0], d[2])
                 if L < .3: continue
                 t = np.array([d[0] / L, 0, d[2] / L]); x = np.array([t[2], 0, -t[0]])
-                if sl < .22: g_('舗道', Scope((A + B) / 2, (w, 1, L), np.stack([x, [0, 1, 0], t], 1), dict(dy=d[1] / L, st=st)))
+                if sl < .22: ta, tb = ([f(c, T[:, j]) for j in (0, 1)] for c in (a, b_)); g_('舗道', Scope((A + B) / 2, (w, 1, L), np.stack([x, [0, 1, 0], t], 1), dict(dy=d[1] / L, st=st, k=((tb[1] - ta[1]) * t[0] - (tb[0] - ta[0]) * t[2]) / L)))      # k=曲がり
                 else:
                     ns = max(2, int(np.ceil(max(L / .42, abs(d[1]) / .20)))); up = np.sign(d[1]) or 1; Rm = np.stack([x * up, [0, 1, 0], -t * up], 1) if up > 0 else np.stack([-x, [0, 1, 0], t], 1); c = (np.arange(ns) + .5) / ns; Q = A + d * c[:, None]; Q[:, 1] = A[1] + d[1] * (c + (.5 / ns if up > 0 else .5 / ns)); M = np.concatenate([np.broadcast_to(Rm * [w / 4., 1.0, 1.0], (ns, 3, 3)), Q[:, :, None]], -1); s.put(f'段{st}', M, key='段')
         for q in s.st:                                                     # 通りの両端は円い見晴らしの堡で納める
@@ -115,9 +117,9 @@ class Town:
         g, rg = s.g, s.rg
         @g.rule('舗道')
         def _(g, c):
-            for q in c.split('x', ['1r'] * max(1, round(c.s[0] / 4.4))): g('敷石', q)
+            for q in c.split('x', ['1r'] * max(1, round(c.s[0] / 3.6))): g('敷石', q, 伸=max(.6, 1 + c.a['k'] * float((q.o - c.o) @ c.R[:, 0]) + abs(c.a['k']) * q.s[0] / 2))      # 弧の外側ほど長い石
         @g.rule('敷石')
-        def _(g, c): t = c.R[:, 2] + [0, c.a['dy'], 0]; s.put(f"舗装{c.a['st']}{g.rg.integers(2)}", np.c_[np.stack([c.R[:, 0] * c.s[0] / 4., [0, 1, 0], t * c.s[2] / 2.5 * 1.01], 1), c.o], key='舗装')
+        def _(g, c): t = c.R[:, 2] + [0, c.a['dy'], 0]; s.put(f"舗装{c.a['st']}{g.rg.integers(2)}", np.c_[np.stack([c.R[:, 0] * c.s[0] / 4., [0, 1, 0], t * c.s[2] / 2.5 * 1.01 * c.a.get('伸', 1.)], 1), c.o], key='舗装')
         @g.rule('敷地')                                                      # 敷地 → 基礎 ＋ 一軒 ＋ 玄関まわりの添え物
         def _(g, c): h = c.a['h']; g('基礎', c); s.put(h['name'], c.M(), s.tint(c.a['z']), key='建物:' + h['kind']); g('玄関先', c.sub(z=c.s[2] / 2 + .55, y=0, d=1.1))
         @g.rule('基礎')
@@ -221,9 +223,9 @@ class Town:
         def spill(q, i, n, span, c):
             """転がった真珠：粒は坂を下り、勢いを失うほど散って踏み面に止まる"""
             d = down(q, i); u = np.sort(rg.exponential(span * .45, n)).clip(.2, span); M = []
-            for v in u: w_ = int(np.clip(i + d * v, 0, len(q['P']) - 1)); r = rg.uniform(.09, .22); o = at(q, i + d * v) + nr(q, w_) * rg.normal(0, .25 + .04 * v) * min(1, q['w'] / 4); M.append(np.c_[np.eye(3) * r, o + [0, r + .02, 0]])
+            for v in u: w_ = int(np.clip(i + d * v, 0, len(q['P']) - 1)); r = rg.uniform(.09, .22); o = at(q, i + d * v) + nr(q, w_) * rg.normal(0, .25 + .04 * v) * min(1, q['w'] / 4); M.append(np.c_[np.eye(3) * r, o + [0, r - .01, 0]])
             s.put('水縁の玉', np.array(M), lch(.95, .03, c), key='転がる真珠')
-        q, i = s.spot('stair', LM['a'] + [26, 44], 1, (.0, .9)); o = at(q, i); s.put('割れ壺', TRS(o + [0, .02, 0], 40, 1.3), key='物語'); spill(q, i, 70, 16, 20); rec('5a 物語 割れた壺から転がる真珠', o)
+        q, i = s.spot('stair', LM['a'] + [26, 44], 1, (.0, .9)); o = at(q, i); T = q['T'][i] * down(q, i); s.put('割れ壺', TRS(o + [0, .02, 0], np.degrees(np.arctan2(T[0], T[1])) + 12, 1.3), key='物語'); spill(q, i, 70, 16, 20); rec('5a 物語 割れた壺から転がる真珠', o)
         q, i = s.spot('stair', np.array([246., -470.]), 2, (.35, 2.)); d = down(q, i); s.boat_ = 0
         for k in range(11): u = i - d * k * 1.05; w_ = int(np.clip(u, 0, len(q['P']) - 1)); T = q['T'][w_] * -d; s.put('やどかり', TRS(at(q, u) + nr(q, w_) * .5 * np.sin(k * .8) + [0, .06, 0], np.degrees(np.arctan2(T[0], T[1])), 1.0 - .055 * k), s.tint(2, 2), key='物語')
         rec('5b 物語 階段坂を登るやどかりの行列', at(q, i))
