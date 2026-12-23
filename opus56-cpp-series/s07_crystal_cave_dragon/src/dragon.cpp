@@ -16,6 +16,11 @@ float grin(float x){return 9.5f*x*x;} // corners of the mouth curl up
 vec3 toJaw(vec3 p){p.y-=.55f*grin(p.x);return xfR({1,0,0},-JA).vec(p-JH)+JH;}
 float mouthCut(vec3 p){p.y-=grin(p.x);vec3 q=xfR({1,0,0},-JA*.5f).vec(p-JH)+JH;float d=sdEll(q,{0,-.0355f,.082f},{.0440f,.0140f,.0530f});return d;}
 // ---- head (head space)
+// signed offset from the edge of the eye opening (negative inside), roughly in metres; r = distance to the eyeball centre
+static float lidWin(vec3 q,float&r,float&sy,float&lz){Frame f=eyeF(1);vec3 e=q-eyeC(1);r=length(e);vec3 l=f.toLocal(e);lz=l.z;float sx=l.x/ER;sy=(l.y-.0010f+.10f*l.x)/ER;
+  float top=.77f+.05f*sx,bot=.66f,ep=sy>0?2.25f:2.6f; // a round, slightly squashed opening: wide soft arc above, flatter smiling lid below, no corners
+  return l.z<0?.02f:(std::pow(std::pow(std::fabs(sx)/.985f,ep)+std::pow(std::fabs(sy)/(sy>0?top:bot),ep),1/ep)-1)*mix(.80f,.96f,sat(1.3f*std::fabs(sx)))*ER;}
+static float lidRim(vec3 q){float r,sy,lz,w=lidWin(q,r,sy,lz);return std::hypot(w-.0013f,r-ER-.0040f)-mix(.0011f,.0018f,smooth(-.35f,.45f,sy));} // signed distance to the rolled lid margin, fuller above than below
 float headSDF(vec3 p){float ax=std::fabs(p.x);vec3 q(ax,p.y,p.z);
   float d=sdEll(p,{0,.018f,-.010f},{.101f,.092f,.096f});
   d=smin(d,sdEll(q,{.052f,-.032f,.036f},{.047f,.036f,.045f}),.040f);              // cheeks
@@ -25,11 +30,10 @@ float headSDF(vec3 p){float ax=std::fabs(p.x);vec3 q(ax,p.y,p.z);
   float mc=mouthCut(p);d=smax(d,-mc,.007f);
   d=smax(d,-sdEll(q,{.0145f,.0005f,.1210f},{.0034f,.0026f,.0060f}),.004f);
   // eyes: socket, then lids as a thin shell opened by an almond-shaped window
-  Frame f=eyeF(1);vec3 e=q-eyeC(1);float r=length(e);d=smax(d,-(r-ER-.0004f),.003f);
-  vec3 l=f.toLocal(e);float sx=l.x/ER,sy=(l.y-.0010f+.10f*l.x)/ER;float top=.75f+.05f*sx,bot=.63f,ep=sy>0?2.25f:2.6f; // a round, slightly squashed opening: wide soft arc above, flatter smiling lid below, no corners
-  float win=(std::pow(std::pow(std::fabs(sx)/.985f,ep)+std::pow(std::fabs(sy)/(sy>0?top:bot),ep),1/ep)-1)*.62f*ER;if(l.z<0)win=.02f;
+  float r,sy,lz,win=lidWin(q,r,sy,lz);d=smax(d,-(r-ER-.0004f),.003f);
   float shell=std::fabs(r-ER-.0024f)-.0021f;float lid=smax(shell,-win,.0028f);d=smin(d,lid,.0100f);
-  d+=-.0011f*gauss(r-ER-.0082f,.0014f)*smooth(.0f,.4f,l.z/ER)*smooth(.10f,.5f,sy); // upper lid fold
+  d=smin(d,lidRim(q),.0016f); // like a gecko's: a thick rolled margin around the whole opening
+  d+=-.0011f*gauss(r-ER-.0082f,.0014f)*smooth(.0f,.4f,lz/ER)*smooth(.10f,.5f,sy); // upper lid fold
   d=smin(d,sdCap(q,{.028f,.066f,.064f},{.074f,.055f,.038f},.0085f,.0065f),.020f);  // brow
   return d;}
 float horn(vec3 p){vec3 q(std::fabs(p.x),p.y,p.z);vec3 a(.046f,.084f,-.012f),b(.060f,.118f,-.034f),c(.060f,.140f,-.066f);float d=smin(sdCap(q,a,b,.0150f,.0108f),sdCap(q,b,c,.0108f,.0036f),.006f);float t=dot(q-a,normalize(c-a));return d+.0007f*std::sin(t*900);}
@@ -73,7 +77,7 @@ void attrs(vec3 p,vec3 n,vec4&A,vec2&uv){vec3 h=P().HdI.pt(p);float hs=length(h)
     float dm=sdEll(vec3(std::fabs(h.x),h.y,h.z),{0,-.052f,.070f},{.068f,.044f,.084f});belly=mix(belly,smooth(.007f,-.007f,dm),hw);}
   float blush=0;for(int s:{1,-1}){vec3 c(s*.0800f,-.024f,.056f);blush+=std::exp(-length2(h-c)/sqr(.0205f));}
   float in=smooth(.0012f,-.0010f,mouthCut(h))*(length(h)<.2f);float pad=0;for(int s:{1,-1}){pad=std::max(pad,smooth(.0190f,.0145f,length(p-vec3(s*.106f,.036f,.168f))));for(int k=-1;k<=1;k++)pad=std::max(pad,smooth(.0075f,.0050f,length(p-vec3(s*(.106f+k*.0195f),.0525f-.007f*std::abs(k),.1730f))));}
-  A=vec4(belly,hk>pk?hk:-pk,sat(blush),in>.02f?-in:pad);float back=n.y*.5f+.5f;uv={back,head?1.f:0.f};(void)n;}
+  A=vec4(belly,hk>pk?hk:-pk,sat(blush),in>.02f?-in:pad);float back=n.y*.5f+.5f;uv={back,head?smooth(.0015f,.0003f,lidRim(vec3(std::fabs(h.x),h.y,h.z))):0.f};}
 }
 Xf dragonWorld(){return P().W;} Xf dragonHead(){return P().W*P().Hd;}
 vec3 dragonEyes(){return dragonHead().pt({0,.006f,.075f});}
@@ -85,7 +89,7 @@ void buildDragon(World&w){Scene&S=w.s;Pose&o=P();Xf X=o.W,HX=o.W*o.Hd;
       float n=fbm(p*17.f,3),n2=fbm(p*55.f+vec3(5),2);
       vec3 mint=mix(oklch(.80f,.085f,172),oklch(.67f,.105f,186),smooth(.45f,1.0f,back+.20f*n));Vor sp=worley(p*30.f+vec3(1.5f*n),.95f);float spot=smooth(.36f,.24f,sp.f1)*smooth(.50f,.80f,back+.15f*n)*(sp.id.x<.55f);mint=mix(mint,oklch(.58f,.105f,200),.60f*spot);
       vec3 cream=mix(oklch(.915f,.050f,82),oklch(.88f,.065f,58),sat(.4f+.6f*n));vec3 c=mix(mint,cream,smooth(.25f,.75f,belly+.10f*n2));c=mix(c,oklch(.74f,.135f,16),.62f*blush);
-      c=mix(c,mix(oklch(.86f,.070f,75),oklch(.93f,.040f,90),sat(.5f+n)),horn);c=mix(c,mix(oklch(.74f,.130f,350),oklch(.82f,.095f,20),sat(.5f+n)),plate);c=mix(c,oklch(.80f,.095f,12),.8f*pad);c=mix(c,oklch(.62f,.135f,14),in);
+      c=mix(c,mix(oklch(.86f,.070f,75),oklch(.93f,.040f,90),sat(.5f+n)),horn);c=mix(c,mix(oklch(.74f,.130f,350),oklch(.82f,.095f,20),sat(.5f+n)),plate);c=mix(c,oklch(.80f,.095f,12),.8f*pad);c=mix(c,oklch(.62f,.135f,14),in);c=mix(c,oklch(.895f,.078f,98),.85f*h.uv.y);
       s.base=c;s.sss=true;s.sssW=.80f;s.sssMfp=mix(vec3(2.4f,1.7f,1.3f),vec3(3.0f,1.5f,1.0f),std::max(belly,in))*.001f;s.ior=1.45f;s.spec=1.1f;s.rough=.42f+.08f*n;s.coat=.30f+.5f*in+.3f*horn;s.coatRough=mix(.26f,.08f,std::max(in,.6f*horn));s.sheen=oklch(.86f,.07f,200)*.10f;
       if(h.pix<.0022f){float k=(1-in)*(1-horn)*(1-.8f*pad);float e=std::max(.00025f,h.pix*.6f);float big=mix(1.f,.45f,belly);s.n=bump(h.ns,p,e,[&](vec3 q){/* gecko-like: soft round granules that meet in shallow valleys, a few larger ones, not cracked plates */Vor v=worley(q*vec3(225.f,250.f,225.f)+vec3(.35f*noise(q*60.f)),.72f);float R=.52f+.20f*v.id.x;float dome=std::max(0.f,1-sqr(v.f1/R));float r=.00062f*big*(.55f+.75f*v.id.y*v.id.y)*dome*(1+.35f*(1-dome))+.00010f*fbm(q*90.f,2);if(h.pix<.0007f)r+=.00006f*noise(q*900.f);return r*k+.0004f*horn*std::sin(q.y*700)+.00012f*in*noise(q*420.f);});}};
   int mSk=S.mat(sk);
