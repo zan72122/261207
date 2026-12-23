@@ -196,6 +196,10 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
     for s in 'lr': # 目尻の皮膚の厚み: 斜めから見たとき、遠い側の白目が背景に直接触れず、目尻の皮膚が外側に細く回り込んで見えるようにする
         c,r=eyes[s]; D=Y-c; R_=np.linalg.norm(D,axis=1); a_=np.arctan2(D[:,0]*np.sign(c[0]),D[:,2]); w_=smooth((a_-.62)/.45)*smooth((2.3-a_)/.7)*smooth((R_/r-.99)/.03)*smooth((2.5-R_/r)/1.25)*np.exp(-(D[:,1]/(r*1.05))**2); Y=Y+D/R_[:,None]*(r*.062*w_)[:,None]
     N=normals(Y,quads)
+    wn=np.zeros(len(Y)) # 目の下から頬: 面の向きだけを、まわりから張った膜のように広くならす（目頭から斜めに落ちる溝と、その下のふくらみの照りを消し、頬まで一つの丸い面に見せる）
+    for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0])/r; Y2=(Y[:,1]-c[1])/r; wn=np.maximum(wn,smooth((X2+1.35)/.45)*smooth((1.75-X2)/.5)*smooth((-.72-Y2)/.22)*smooth((Y2+2.6)/.6)*(Y[:,2]>c[2]-.6*r))
+    for _ in range(260): N=N+(Aq@N/dq[:,None]-N)*(.80*wn)[:,None]
+    N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-12
     we=np.zeros(len(Y)) # 目尻の外の小じわも同じ方法でならす
     for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0]); we=np.maximum(we,smooth((X2/r-.78)/.18)*smooth((2.3-X2/r)/.5)*smooth((1.1-np.abs(Y[:,1]-c[1])/r)/.4)*smooth((np.linalg.norm(Y-c,axis=1)/r-1.04)/.14))
     for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0])/r; Y2=(Y[:,1]-c[1])/r; we=np.maximum(we,.9*smooth((X2+1.6)/.4)*smooth((1.7-X2)/.4)*smooth((-.62-Y2)/.22)*smooth((Y2+2.3)/.5)*(Y[:,2]>c[2]-.6*r)) # 笑ったときの下まぶたの下: 袋のような段にせず、頬へなだらかにつなぐ
@@ -334,7 +338,7 @@ def brow(s):
 for s in 'lr': brow(s)
 bm=np.zeros(len(Y)) # 眉の下のやわらかな影
 for s in 'lr':
-    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=BY; X_=np.linspace(.17,.515,40); Y_=interp1d(bx,by,'cubic',fill_value='extrapolate')(X_)+cy; q_=np.sqrt(((Y[:,0]*sg)[:,None]-X_[None])**2+(Y[:,1][:,None]-Y_[None])**2).min(1); bm=np.maximum(bm,.80*np.exp(-(q_/.0205)**2)*(Y[:,2]>c[2]-.5))
+    c,r=eyes[s]; sg=np.sign(c[0]); bx=np.array([.115,.20,.30,.40,.49,.575]); by=BY; X_=np.linspace(.135,.535,60); Y_=interp1d(bx,by,'cubic',fill_value='extrapolate')(X_)+cy; dd=np.sqrt(((Y[:,0]*sg)[:,None]-X_[None])**2+(Y[:,1][:,None]-Y_[None])**2); tb_=np.linspace(0,1,60); wd_=np.interp(tb_,[0,.22,.45,.72,1],[.0165,.0235,.0220,.0150,.0075]); am_=np.interp(tb_,[0,.12,.32,.62,.86,1],[.18,.50,.86,.80,.56,.16]); bm=np.maximum(bm,(am_[None]*np.exp(-(dd/wd_[None])**2)).max(1)*(Y[:,2]>c[2]-.5)) # 眉頭は淡く広く、眉山で濃く、眉尻へ細く消える
 print('lash verts',nl,'brow verts',nv-nl)
 hair=dict(p=np.vstack(HP),t=np.vstack(HN),f=np.vstack(HF),k=np.vstack(HK),m={k:np.vstack(v) for k,v in HM.items()})
 def M(a): return (a+OFF)*SC
