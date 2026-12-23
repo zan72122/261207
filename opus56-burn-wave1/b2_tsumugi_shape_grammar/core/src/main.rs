@@ -2,28 +2,35 @@
 mod bvh; mod geom; mod mat; mod noise; mod rng; mod vec;
 use geom::*; use mat::*; use rayon::prelude::*; use rng::*; use serde::Deserialize; use std::f32::consts::PI; use std::sync::atomic::{AtomicUsize, Ordering}; use vec::*;
 
-#[derive(Deserialize)] struct Obj { file: String, mat: String, #[serde(default)] insts: Option<String>, #[serde(default = "one3")] tint: [f32; 3] }
+#[derive(Deserialize)] struct Obj { file: String, #[serde(default)] mat: String, #[serde(default)] mats: Vec<String>, #[serde(default)] insts: Option<String>, #[serde(default = "one3")] tint: [f32; 3] }
 fn one3() -> [f32; 3] { [1.0; 3] }
-#[derive(Deserialize, Clone)] #[serde(default)] struct Light { p: [f32; 3], u: [f32; 3], v: [f32; 3], r: f32, le: [f32; 3], focus: f32, nee: bool, cam: bool, two: bool, edge: f32, wide: f32 }
-impl Default for Light { fn default() -> Light { Light { p: [0.0; 3], u: [1.0, 0.0, 0.0], v: [0.0, 0.0, 1.0], r: 0.0, le: [1.0; 3], focus: 0.0, nee: true, cam: true, two: false, edge: 0.0, wide: 1.0 } } }
-#[derive(Deserialize, Clone)] #[serde(default)] struct Env { up: [f32; 3], mid: [f32; 3], down: [f32; 3], fog: f32, fog_g: f32, fog_top: f32 }
-impl Default for Env { fn default() -> Env { Env { up: [0.5; 3], mid: [0.4; 3], down: [0.2; 3], fog: 0.0, fog_g: 0.5, fog_top: 1e9 } } }
+#[derive(Deserialize, Clone)] #[serde(default)] struct Light { p: [f32; 3], u: [f32; 3], v: [f32; 3], r: f32, le: [f32; 3], focus: f32, nee: bool, cam: bool, two: bool, edge: f32, wide: f32, sun: f32 /* 角半径(度)。>0 なら p は光の来る向き */ }
+impl Default for Light { fn default() -> Light { Light { p: [0.0; 3], u: [1.0, 0.0, 0.0], v: [0.0, 0.0, 1.0], r: 0.0, le: [1.0; 3], focus: 0.0, nee: true, cam: true, two: false, edge: 0.0, wide: 1.0, sun: 0.0 } } }
+#[derive(Deserialize, Clone)] #[serde(default)] struct Env { up: [f32; 3], mid: [f32; 3], down: [f32; 3], pu: f32, pd: f32, glow: [f32; 3], glow_dir: [f32; 3], glow_pow: f32, fog: f32, fog_g: f32, fog_top: f32, water: Option<Water>, caustic: Option<Caus> }
+/// 水：監査を通過するまで使わない。目から最初の面までの減衰・水の色・光の柱
+#[derive(Deserialize, Clone)] struct Water { sig_a: [f32; 3], sig_s: [f32; 3], #[serde(default = "g6")] g: f32, #[serde(default = "one")] beam: f32, #[serde(default = "far")] top: f32, #[serde(default)] start: f32 }
+fn g6() -> f32 { 0.6 } fn one() -> f32 { 1.0 } fn far() -> f32 { 1e9 }
+/// 集光模様：波を抜けた光の粒の着地密度（自作の光子計算の結果）を、太陽の向きに沿って場へ投影する
+#[derive(Deserialize, Clone)] struct Caus { file: String, size: f32, amt: f32, #[serde(default = "one")] mix2: f32 }
+impl Default for Env { fn default() -> Env { Env { up: [0.5; 3], mid: [0.4; 3], down: [0.2; 3], pu: 0.6, pd: 0.5, glow: [0.0; 3], glow_dir: [0.0, 1.0, 0.0], glow_pow: 8.0, fog: 0.0, fog_g: 0.5, fog_top: 1e9, water: None, caustic: None } } }
 #[derive(Deserialize, Clone)] struct Cam { pos: [f32; 3], look: [f32; 3], #[serde(default = "upv")] up: [f32; 3], fov: f32, #[serde(default)] aperture: f32, #[serde(default)] focus: f32, #[serde(default)] shift: [f32; 2] }
 fn upv() -> [f32; 3] { [0.0, 1.0, 0.0] }
-#[derive(Deserialize)] struct Job { objects: Vec<Obj>, materials: std::collections::HashMap<String, Mat>, lights: Vec<Light>, #[serde(default)] env: Env, cam: Cam, w: usize, h: usize, #[serde(default = "crop0")] crop: [f32; 4], spp: u32, #[serde(default)] sample0: u32, out: String, #[serde(default)] mode: String, #[serde(default = "clamp0")] clamp: f32, #[serde(default = "depth0")] depth: u32 }
+#[derive(Deserialize)] struct Job { objects: Vec<Obj>, materials: std::collections::HashMap<String, Mat>, lights: Vec<Light>, #[serde(default)] env: Env, cam: Cam, w: usize, h: usize, #[serde(default = "crop0")] crop: [f32; 4], spp: u32, #[serde(default)] sample0: u32, out: String, #[serde(default)] mode: String, #[serde(default = "clamp0")] clamp: f32, #[serde(default = "depth0")] depth: u32, #[serde(default = "ao0")] ao: f32, #[serde(default)] rays: String }
+fn ao0() -> f32 { 0.6 }
 fn crop0() -> [f32; 4] { [0.0, 0.0, 1.0, 1.0] } fn clamp0() -> f32 { 12.0 } fn depth0() -> u32 { 48 }
 
-struct Lt { p: V3, u: V3, v: V3, n: V3, area: f32, r: f32, le: V3, focus: f32, nee: bool, cam: bool, two: bool, uu: f32, vv: f32, edge: f32 }
+struct Lt { p: V3, u: V3, v: V3, n: V3, area: f32, r: f32, le: V3, focus: f32, nee: bool, cam: bool, two: bool, uu: f32, vv: f32, edge: f32, cs: f32, om: f32 }
 impl Lt {
     /// 氷を抜けた光（集光模様）用：光源を k 倍に広げ放射を 1/k² に薄めた代役。総量を保ったまま輝点のノイズを減らす
-    fn widened(l: &Light) -> Lt { let k = l.wide.max(1.0); let mut m = l.clone(); if l.r > 0.0 { m.r = l.r * k; } else { for q in 0..3 { m.p[q] = l.p[q] - (l.u[q] + l.v[q]) * 0.5 * (k - 1.0); m.u[q] = l.u[q] * k; m.v[q] = l.v[q] * k; } } for q in 0..3 { m.le[q] = l.le[q] / (k * k); } Lt::new(&m) }
-    fn new(l: &Light) -> Lt { let (u, v) = (V3::from(l.u), V3::from(l.v)); let c = u.cross(v); let a = if l.r > 0.0 { 4.0 * PI * l.r * l.r } else { c.len() }; Lt { p: V3::from(l.p), u, v, n: c.norm(), area: a, r: l.r, le: V3::from(l.le), focus: l.focus, nee: l.nee, cam: l.cam, two: l.two, uu: u.len2(), vv: v.len2(), edge: l.edge } }
+    fn widened(l: &Light) -> Lt { if l.sun > 0.0 { let k = l.wide.max(1.0); let mut m = l.clone(); m.sun = l.sun * k; let a = Lt::new(l); let mut b = Lt::new(&m); b.le = b.le * (a.om / b.om); return b; } let k = l.wide.max(1.0); let mut m = l.clone(); if l.r > 0.0 { m.r = l.r * k; } else { for q in 0..3 { m.p[q] = l.p[q] - (l.u[q] + l.v[q]) * 0.5 * (k - 1.0); m.u[q] = l.u[q] * k; m.v[q] = l.v[q] * k; } } for q in 0..3 { m.le[q] = l.le[q] / (k * k); } Lt::new(&m) }
+    fn new(l: &Light) -> Lt { if l.sun > 0.0 { let cs = (l.sun * PI / 180.0).cos(); let om = 2.0 * PI * (1.0 - cs as f64) as f32; let n = V3::from(l.p).norm(); let (u, v) = onb(n); return Lt { p: n, u, v, n, area: 1.0, r: 0.0, le: V3::from(l.le), focus: 0.0, nee: l.nee, cam: l.cam, two: false, uu: 1.0, vv: 1.0, edge: 0.0, cs, om }; } let (u, v) = (V3::from(l.u), V3::from(l.v)); let c = u.cross(v); let a = if l.r > 0.0 { 4.0 * PI * l.r * l.r } else { c.len() }; Lt { p: V3::from(l.p), u, v, n: c.norm(), area: a, r: l.r, le: V3::from(l.le), focus: l.focus, nee: l.nee, cam: l.cam, two: l.two, uu: u.len2(), vv: v.len2(), edge: l.edge, cs: 0.0, om: 0.0 } }
     #[inline(always)] fn rad(&self, c: f32, a: f32, b: f32) -> V3 { // c: 面の法線と射出方向の余弦
         let c = if self.two { c.abs() } else { c }; if c <= 0.0 { return ZERO; }
         let mut l = self.le; if self.focus > 0.0 { l = l * c.powf(self.focus); }
         if self.edge > 0.0 { let e = |x: f32| smooth(0.0, self.edge, x) * smooth(0.0, self.edge, 1.0 - x); l = l * (e(a) * e(b)); } l }
     /// 光線との交差： (t, 放射輝度, 面積pdf→立体角pdf)
     fn hit(&self, o: V3, d: V3, tmax: f32) -> Option<(f32, V3, f32)> {
+        if self.om > 0.0 { return if tmax >= 1e8 && d.dot(self.p) > self.cs { Some((9e7, self.le, 1.0 / self.om)) } else { None }; }
         if self.r > 0.0 { let w = self.p - o; let b = w.dot(d); let q = (w - d * b).len2(); let k = self.r * self.r - q; if k <= 0.0 { return None; } let t = b - k.sqrt(); if t <= 1e-4 || t >= tmax { return None; }
             let d2 = w.len2(); let cm = (1.0 - self.r * self.r / d2).max(0.0).sqrt(); return Some((t, self.le, 1.0 / (2.0 * PI * (1.0 - cm).max(1e-9)))); }
         let c = d.dot(self.n); if c.abs() < 1e-7 { return None; } let t = (self.p - o).dot(self.n) / c; if t <= 1e-4 || t >= tmax { return None; }
@@ -31,12 +38,13 @@ impl Lt {
         let l = self.rad(-c, a, b); if l.maxc() <= 0.0 { return if self.two { None } else { None }; } Some((t, l, t * t / (self.area * c.abs())))
     }
     fn sample(&self, o: V3, u: (f32, f32)) -> Option<(V3, f32, V3, f32)> { // dir, dist, Le, pdf
+        if self.om > 0.0 { let c = 1.0 - u.0 * (1.0 - self.cs); let s = (1.0 - c * c).max(0.0).sqrt(); let (sp, cp) = (2.0 * PI * u.1).sin_cos(); return Some(((self.u * (s * cp) + self.v * (s * sp) + self.p * c).norm(), 9e7, self.le, 1.0 / self.om)); }
         if self.r > 0.0 { let w = self.p - o; let d2 = w.len2(); if d2 <= self.r * self.r { return None; } let cm = (1.0 - self.r * self.r / d2).max(0.0).sqrt(); let c = 1.0 - u.0 * (1.0 - cm); let s = (1.0 - c * c).max(0.0).sqrt(); let z = w.norm(); let (x, y) = onb(z); let (sp, cp) = (2.0 * PI * u.1).sin_cos(); let d = (x * (s * cp) + y * (s * sp) + z * c).norm(); let b = w.dot(d); let k = (self.r * self.r - (w - d * b).len2()).max(0.0).sqrt(); return Some((d, b - k, self.le, 1.0 / (2.0 * PI * (1.0 - cm).max(1e-9)))); }
         let q = self.p + self.u * u.0 + self.v * u.1 - o; let d2 = q.len2(); let t = d2.sqrt(); let d = q * (1.0 / t); let c = -d.dot(self.n); let l = self.rad(c, u.0, u.1); if l.maxc() <= 0.0 { return None; } Some((d, t, l, d2 / (self.area * c.abs())))
     }
-    #[inline(always)] fn guess(&self, o: V3) -> f32 { if !self.nee { return 0.0; } let c = if self.r > 0.0 { self.p } else { self.p + (self.u + self.v) * 0.5 }; let w = o - c; let d2 = w.len2(); let k = if self.r > 0.0 { 0.25 } else { let c = w.dot(self.n) / d2.sqrt(); let c = if self.two { c.abs() } else { c }; (c + 0.3).max(0.02) }; self.le.lum() * self.area * k / (d2 + 0.25 * self.area) }
+    #[inline(always)] fn guess(&self, o: V3) -> f32 { if !self.nee { return 0.0; } if self.om > 0.0 { return self.le.lum() * self.om; } let c = if self.r > 0.0 { self.p } else { self.p + (self.u + self.v) * 0.5 }; let w = o - c; let d2 = w.len2(); let k = if self.r > 0.0 { 0.25 } else { let c = w.dot(self.n) / d2.sqrt(); let c = if self.two { c.abs() } else { c }; (c + 0.3).max(0.02) }; self.le.lum() * self.area * k / (d2 + 0.25 * self.area) }
 }
-struct World { sc: Scene, mats: Vec<Mat>, lts: Vec<Lt>, lts2: Vec<Lt>, env: Env, clamp: f32, depth: u32, mode: u8 }
+struct World { ao: f32, cau: Vec<f32>, cn: usize, cd: V3, sc: Scene, mats: Vec<Mat>, lts: Vec<Lt>, lts2: Vec<Lt>, env: Env, clamp: f32, depth: u32, mode: u8 }
 struct Out { c: V3, alb: V3, n: V3, z: f32, m: f32, }
 
 fn cloud(m: &Mat, p: V3, seed: f32) -> f32 { // 氷の内部の白濁（微小気泡の濃度）。芯ほど濃い筋状
@@ -49,13 +57,18 @@ fn hg_s(d: V3, g: f32, u: (f32, f32)) -> V3 { let c = if g.abs() < 1e-3 { 1.0 - 
 fn lam_rgb(l: f32) -> V3 { let g = |c: f32| { let mut s = 0.0; for k in -1..2 { let x = (l - c + k as f32) / 0.17; s += (-x * x).exp(); } s / 0.30132 }; v3(g(0.8333), g(0.5), g(0.1667)) }
 
 impl World {
-    fn env(&self, d: V3) -> V3 { let e = &self.env; let (u, m, w) = (V3::from(e.up), V3::from(e.mid), V3::from(e.down)); if d.y > 0.0 { m.lerp(u, d.y.powf(0.6)) } else { m.lerp(w, (-d.y).powf(0.5)) } }
+    fn env(&self, d: V3) -> V3 { let e = &self.env; let (u, m, w) = (V3::from(e.up), V3::from(e.mid), V3::from(e.down)); let c = if d.y > 0.0 { m.lerp(u, d.y.powf(e.pu)) } else { m.lerp(w, (-d.y).powf(e.pd)) };
+        if e.glow[0] > 0.0 { c + V3::from(e.glow) * (0.5 + 0.5 * d.dot(V3::from(e.glow_dir).norm())).max(0.0).powf(e.glow_pow) } else { c } }
+    /// 集光模様の倍率（平均1）。大小二枚を掛けて繰り返しを隠す
+    fn caus(&self, p: V3) -> f32 { let k = match &self.env.caustic { Some(k) => k, None => return 1.0 }; let q = p - self.cd * (p.y / self.cd.y); let n = self.cn;
+        let s = |u: f32, v: f32| { let (u, v) = ((u - u.floor()) * n as f32, (v - v.floor()) * n as f32); let (i, j) = (u as usize % n, v as usize % n); let (a, b) = (u.fract(), v.fract()); let (i2, j2) = ((i + 1) % n, (j + 1) % n); let g = |i: usize, j: usize| self.cau[i * n + j]; (g(i, j) * (1.0 - a) + g(i2, j) * a) * (1.0 - b) + (g(i, j2) * (1.0 - a) + g(i2, j2) * a) * b };
+        let c = s(q.x / k.size, q.z / k.size); let r = k.size * 4.37; let c2 = s((q.x * 0.819 - q.z * 0.574) / r, (q.x * 0.574 + q.z * 0.819) / r); (1.0 + k.amt * (c - 1.0)) * (1.0 + 0.45 * k.amt * k.mix2 * (c2 - 1.0)) }
     fn vis(&self, o: V3, d: V3, t: f32) -> bool { !self.sc.occluded(o, d, 1e-5, t, |m| self.mats[m as usize].shadow_skip) }
     /// 光源を一つ選び、方向と見込みを返す
     fn pick(&self, o: V3, r: &mut Rng) -> Option<(V3, f32, V3, f32)> {
         let mut w = [0.0f32; 96]; let n = self.lts.len().min(96); let mut s = 0.0; for i in 0..n { w[i] = self.lts[i].guess(o); s += w[i]; } if s <= 0.0 { return None; }
         let mut u = r.f() * s; let mut k = n - 1; for i in 0..n { if u < w[i] { k = i; break; } u -= w[i]; } if w[k] <= 0.0 { return None; }
-        let q = self.lts[k].sample(o, r.f2())?; Some((q.0, q.1, q.2, q.3 * w[k] / s))
+        let q = self.lts[k].sample(o, r.f2())?; let c = if self.lts[k].om > 0.0 { self.caus(o) } else { 1.0 }; Some((q.0, q.1, q.2 * c, q.3 * w[k] / s))
     }
     fn lpdf(&self, o: V3, k: usize, p: f32) -> f32 { let mut s = 0.0; for l in &self.lts { s += l.guess(o); } if s <= 0.0 { 0.0 } else { p * self.lts[k].guess(o) / s } }
     fn off(&self, s: &Surf, d: V3) -> V3 { let e = 1.2e-5 + 1e-6 * (s.p.x.abs() + s.p.y.abs() + s.p.z.abs()); if s.curve { s.p + s.ng * e + d * (s.eps * 0.05) } else { s.p + s.ng * if s.ng.dot(d) > 0.0 { e } else { -e } } }
@@ -89,6 +102,12 @@ impl World {
         let mut bounce = 0u32; let add = |out: &mut Out, c: V3, b: u32| { if c.finite() { let c = if b > 0 { let l = c.maxc(); if l > self.clamp { c * (self.clamp / l) } else { c } } else { c }; out.c += c; } };
         while bounce < self.depth {
             let h = self.sc.hit(o, d, 1e-6, 1e9); let mut tm = h.map_or(1e9, |x| x.t);
+            // 水：目から最初の面まで。減衰と水の色は解析的に、太陽の筋は一点だけ標本を取り影を確かめる
+            if bounce == 0 && cam_ray { if let (Some(wt), None) = (&self.env.water, inside) {
+                let (a, sg) = (V3::from(wt.sig_a), V3::from(wt.sig_s)); let st = a + sg; let l = (tm.min(4e3) - wt.start).max(0.0); let tr = (st * -l).exp(); let amb = self.env(d); let mut c = amb * (ONE - tr);
+                if let Some(k) = self.lts.iter().position(|x| x.om > 0.0) { let sun = &self.lts[k]; let s0 = st.y; let q = 1.0 - (-s0 * l).exp(); if q > 1e-5 { let t = -(1.0 - r.f() * q).max(1e-12).ln() / s0; let p = o + d * (t + wt.start); let pd = s0 * (-s0 * t).exp() / q;
+                    if p.y < wt.top && self.vis(p, sun.p, 1e8) { let cc = self.caus(p); let f = wt.beam * hg(sun.p.dot(d), wt.g) * sun.om / pd * cc; c += sun.le * sg * (st * -t).exp() * f; } } }
+                if c.finite() { let l = c.maxc(); out.c += if l > self.clamp { c * (self.clamp / l) } else { c }; } beta *= tr; } }
             // 光源
             let mut lh: Option<(usize, V3, f32)> = None; let ls = if pdf == 0.0 && bounce > 0 { &self.lts2 } else { &self.lts }; for (k, l) in ls.iter().enumerate() { if cam_ray && !l.cam { continue; } if let Some((t, le, p)) = l.hit(o, d, tm) { tm = t; lh = Some((k, le, p)); } }
             // 媒質
@@ -103,8 +122,8 @@ impl World {
                         if first { first = false; out.alb = v3(0.9, 0.9, 0.9); out.n = -d; out.z = t; }
                         beta = beta * 0.98; if let Some((w, t, le, pl)) = self.pick(p, r) { let ph = hg(w.dot(d), g); if self.vis(p, w, t - 1e-4) { let c = beta * le * (ph / pl * pl * pl / (pl * pl + ph * ph)); add(&mut out, c, bounce + 1); } }
                         let nd = hg_s(d, g, r.f2()); pdf = hg(nd.dot(d), g); d = nd; o = p; no = p; bounce += 1; cam_ray = false; diff += 1; if diff > 4 { break; } continue; } } }
-            if let Some((k, le, p)) = lh { let w = if pdf <= 0.0 || !self.lts[k].nee { 1.0 } else { let dt = (o + d * tm - no).len(); let c = p * (dt * dt) / (tm * tm).max(1e-12); let q = self.lpdf(no, k, if self.lts[k].r > 0.0 { p } else { c }); pdf * pdf / (pdf * pdf + q * q) };
-                if first { out.alb = ONE; out.n = -d; out.z = tm; } add(&mut out, beta * le * w, bounce); break; }
+            if let Some((k, le, p)) = lh { let w = if pdf <= 0.0 || !self.lts[k].nee { 1.0 } else { let dt = (o + d * tm - no).len(); let c = p * (dt * dt) / (tm * tm).max(1e-12); let q = self.lpdf(no, k, if self.lts[k].r > 0.0 || self.lts[k].om > 0.0 { p } else { c }); pdf * pdf / (pdf * pdf + q * q) };
+                let le = if self.lts[k].om > 0.0 { le * self.caus(no) } else { le }; if first { out.alb = ONE; out.n = -d; out.z = tm; } add(&mut out, beta * le * w, bounce); break; }
             let h = match h { Some(h) => h, None => { if first { out.alb = v3(0.7, 0.7, 0.7); out.n = -d; out.z = 100.0; } add(&mut out, beta * self.env(d), bounce); break; } };
             let mut s = self.sc.surf(o, d, &h); let mut m = &self.mats[s.m as usize]; let mut rime = false; let fm;
             // 霜：氷の肌の一部は白い霜の薄層。覆い率の確率で霜か素肌かを選ぶ
@@ -112,9 +131,9 @@ impl World {
             if cam_ray && m.cam_hide { o = s.p + d * 2e-5; continue; }
             self.bump(m, &mut s);
             let wo = -d;
-            if m.emit[0] + m.emit[1] + m.emit[2] > 0.0 { add(&mut out, beta * V3::from(m.emit) * s.col, bounce); }
+            if m.emit[0] + m.emit[1] + m.emit[2] > 0.0 && (!m.emit_cam || bounce == 0 || pdf == 0.0) { add(&mut out, beta * V3::from(m.emit) * s.col, bounce); }
             if self.mode == 1 { // 粘土表示：形だけを見る
-                let mut n = s.ns; if n.dot(wo) < 0.0 { n = -n; } let mut c = 0.0; for _ in 0..1 { let (t, b) = onb(n); let l = cos_hemi(r.f2()); let w = t * l.x + b * l.y + n * l.z; if self.vis(s.p + n * 2e-5, w, 0.6) { c = 0.4 + 0.25 * w.y; } } let k = n.dot(v3(-0.5, 0.65, 0.57)).max(0.0); let sh = if k > 0.0 && self.vis(s.p + n * 2e-5, v3(-0.5, 0.65, 0.57).norm(), 9.0) { k } else { 0.0 }; out.c = v3(0.9, 0.84, 0.78) * (sh * 0.75) + v3(0.42, 0.5, 0.62) * c; out.alb = ONE; out.n = n; out.z = h.t; out.m = s.m as f32; return out; }
+                let mut n = s.ns; if n.dot(wo) < 0.0 { n = -n; } let mut c = 0.0; for _ in 0..1 { let (t, b) = onb(n); let l = cos_hemi(r.f2()); let w = t * l.x + b * l.y + n * l.z; let e = 2e-5 + 1e-6 * (s.p.x.abs() + s.p.y.abs() + s.p.z.abs()); if self.vis(s.p + n * e, w, self.ao) { c = 0.4 + 0.25 * w.y; } } let ld = self.cd; let k = n.dot(ld).max(0.0); let sh = if k > 0.0 && self.vis(s.p + n * (2e-5 + 1e-6 * (s.p.x.abs() + s.p.y.abs() + s.p.z.abs())), ld, 1e4) { k } else { 0.0 }; out.c = (v3(0.9, 0.84, 0.78) * (sh * 0.75) + v3(0.42, 0.5, 0.62) * c) * (s.col.min(ONE) * 0.6 + v3(0.4, 0.4, 0.4)); out.alb = ONE; out.n = n; out.z = h.t; out.m = s.m as f32; return out; }
             if self.mode == 2 { let n = s.ns; out.c = n * 0.5 + v3(0.5, 0.5, 0.5); out.n = n; out.z = h.t; out.m = s.m as f32; return out; }
             if first { out.z = h.t; out.m = s.m as f32; out.n = if s.ns.dot(wo) < 0.0 { -s.ns } else { s.ns }; out.alb = match m.kind { MK::Glass => v3(0.9, 0.95, 1.0), MK::Metal => V3::from(m.col) * s.col, _ => (V3::from(m.col) * s.col).min(ONE) }; }
             match m.kind {
@@ -167,15 +186,20 @@ fn main() {
     let a: Vec<String> = std::env::args().collect(); let t0 = std::time::Instant::now();
     let j: Job = serde_json::from_str(&std::fs::read_to_string(&a[1]).expect("scene.json")).expect("scene parse");
     let mut names: Vec<String> = j.materials.keys().cloned().collect(); names.sort(); let mats: Vec<Mat> = names.iter().map(|n| j.materials[n].clone()).collect();
-    let mut files: Vec<String> = Vec::new(); let mut insts = Vec::new();
-    for ob in &j.objects { let g = match files.iter().position(|f| *f == ob.file) { Some(k) => k, None => { files.push(ob.file.clone()); files.len() - 1 } }; let m = names.iter().position(|n| *n == ob.mat).unwrap_or_else(|| panic!("no material {}", ob.mat)) as u32; let tint = V3::from(ob.tint);
-        match &ob.insts { None => insts.push(Inst { g: g as u32, m, fwd: M34([1.,0.,0.,0.,0.,1.,0.,0.,0.,0.,1.,0.]), inv: M34([1.,0.,0.,0.,0.,1.,0.,0.,0.,0.,1.,0.]), ident: true, tint, scale: 1.0, seed: 0.0 }),
+    let mut files: Vec<String> = Vec::new(); let mut insts: Vec<Inst> = Vec::new(); let mut slots: Vec<u32> = Vec::new(); let mut fidx: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for ob in &j.objects { let g = match fidx.get(&ob.file) { Some(&k) => k, None => { files.push(ob.file.clone()); fidx.insert(ob.file.clone(), files.len() - 1); files.len() - 1 } }; let mi = |q: &String| names.iter().position(|n| n == q).unwrap_or_else(|| panic!("no material {} for {}", q, ob.file)) as u32; let mt = slots.len() as u32; for q in &ob.mats { let k = mi(q); assert!(!(mats[k as usize].kind == MK::Glass), "glass in multi-material mesh {}", ob.file); slots.push(k); } let m = if ob.mats.is_empty() { mi(&ob.mat) } else { slots[mt as usize] }; let tint = V3::from(ob.tint);
+        match &ob.insts { None => insts.push(Inst { g: g as u32, m, mt, fwd: M34([1.,0.,0.,0.,0.,1.,0.,0.,0.,0.,1.,0.]), inv: M34([1.,0.,0.,0.,0.,1.,0.,0.,0.,0.,1.,0.]), ident: true, tint, scale: 1.0, seed: 0.0 }),
             Some(f) => { let b = std::fs::read(f).unwrap(); let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect(); // 12変換+3色
-                for q in v.chunks_exact(15) { let mut m12 = [0.0; 12]; m12.copy_from_slice(&q[..12]); let f = M34(m12); let sc = f.dir(v3(1.0, 0.0, 0.0)).len(); insts.push(Inst { g: g as u32, m, fwd: f, inv: f.inv(), ident: false, tint: tint * v3(q[12], q[13], q[14]), scale: sc, seed: 0.0 }); } } } }
-    let geoms: Vec<Geom> = files.iter().map(|f| Geom::load(f)).collect();
+                for q in v.chunks_exact(15) { let mut m12 = [0.0; 12]; m12.copy_from_slice(&q[..12]); let f = M34(m12); let sc = f.dir(v3(1.0, 0.0, 0.0)).len(); insts.push(Inst { g: g as u32, m, mt, fwd: f, inv: f.inv(), ident: false, tint: tint * v3(q[12], q[13], q[14]), scale: sc, seed: ((q[3] * 12.9898 + q[7] * 4.1414 + q[11] * 78.233).sin() * 43758.547).fract() }); } } } }
+    let geoms: Vec<Geom> = if files.len() > 64 { files.par_iter().map(|f| Geom::load(f)).collect() } else { files.iter().map(|f| Geom::load(f)).collect() };
     let np: usize = geoms.iter().map(|g| g.idx.len() + g.seg.len() + if g.seg.is_empty() { g.cp.len() } else { 0 }).sum();
     eprintln!("[tsumugi] {} objects, {} instances, {:.2}M primitives, load+bvh {:.1}s", files.len(), insts.len(), np as f64 / 1e6, t0.elapsed().as_secs_f32());
-    let sc = Scene::new(geoms, insts); let w = World { sc, mats, lts: j.lights.iter().map(Lt::new).collect(), lts2: j.lights.iter().map(Lt::widened).collect(), env: j.env.clone(), clamp: j.clamp, depth: j.depth, mode: match j.mode.as_str() { "clay" => 1, "normal" => 2, _ => 0 } };
+    let sc = Scene::new(geoms, insts, slots); let (cau, cn) = match &j.env.caustic { Some(k) => { let b = std::fs::read(&k.file).expect("caustic"); let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect(); let n = (v.len() as f64).sqrt() as usize; (v, n) } None => (vec![], 0) }; let cd = j.lights.iter().find(|l| l.sun > 0.0).map_or(v3(-0.5, 0.65, 0.57).norm(), |l| V3::from(l.p).norm()); let w = World { ao: j.ao, cau, cn, cd, sc, mats, lts: j.lights.iter().map(Lt::new).collect(), lts2: j.lights.iter().map(Lt::widened).collect(), env: j.env.clone(), clamp: j.clamp, depth: j.depth, mode: match j.mode.as_str() { "clay" => 1, "normal" => 2, _ => 0 } };
+    let mem = std::fs::read_to_string("/proc/self/status").unwrap_or_default().lines().find(|l| l.starts_with("VmRSS")).map(|l| l.split_whitespace().nth(1).unwrap_or("0").parse::<f64>().unwrap_or(0.0) / 1048576.0).unwrap_or(0.0); eprintln!("[tsumugi] scene ready {:.1}s, resident {:.2} GB", t0.elapsed().as_secs_f32(), mem);
+    if !j.rays.is_empty() { // 物差し：任意の光線の束を撃ち、当たった所（距離・位置・法線・物質・色）を返す
+        let b = std::fs::read(&j.rays).expect("rays"); let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+        let o: Vec<f32> = v.par_chunks_exact(6).flat_map_iter(|q| { let (o, d) = (v3(q[0], q[1], q[2]), v3(q[3], q[4], q[5]).norm()); let r = match w.sc.hit(o, d, 1e-6, 1e9) { None => [-1.0f32; 12], Some(h) => { let s = w.sc.surf(o, d, &h); let n = if s.ns.dot(d) > 0.0 { -s.ns } else { s.ns }; [h.t, s.p.x, s.p.y, s.p.z, n.x, n.y, n.z, s.m as f32, h.inst as f32, s.col.x, s.col.y, s.col.z] } }; r.into_iter() }).collect();
+        let mut f = Vec::with_capacity(o.len() * 4); for q in &o { f.extend_from_slice(&q.to_le_bytes()); } std::fs::write(&j.out, f).unwrap(); eprintln!("[tsumugi] rays {} {:.1}s", o.len() / 12, t0.elapsed().as_secs_f32()); return; }
     let c = &j.cam; let pos = V3::from(c.pos); let f = (V3::from(c.look) - pos).norm(); let rt = f.cross(V3::from(c.up)).norm(); let up = rt.cross(f); let th = (c.fov * PI / 360.0).tan(); let asp = j.w as f32 / j.h as f32;
     let (x0, y0) = ((j.crop[0] * j.w as f32) as usize, (j.crop[1] * j.h as f32) as usize); let (x1, y1) = (((j.crop[2] * j.w as f32).ceil() as usize).min(j.w), ((j.crop[3] * j.h as f32).ceil() as usize).min(j.h)); let (cw, ch) = (x1 - x0, y1 - y0);
     let mut img = vec![0.0f32; cw * ch * 12]; let ts = 16usize; let (tx, ty) = (cw.div_ceil(ts), ch.div_ceil(ts)); let done = AtomicUsize::new(0); let ptr = img.as_mut_ptr() as usize; let t1 = std::time::Instant::now();

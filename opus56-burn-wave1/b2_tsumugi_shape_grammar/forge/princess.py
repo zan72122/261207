@@ -6,7 +6,7 @@ def Y(a): return rot([0, 1, 0], a)
 def Z(a): return rot([0, 0, 1], a)
 # 体座標：+Z が前、+X が本人の左。脊柱の S 字と重心の片寄りで静かな立ち姿にする
 SPEC = dict(
- rot={'root': Z(1.5), 'spine05': Z(-2.5) @ X(1), 'spine04': Z(-1.5) @ X(-1), 'spine03': X(2) @ Y(1), 'spine02': X(3) @ Y(2) @ Z(1), 'spine01': X(1) @ Y(1), 'neck01': X(8) @ Y(1), 'neck02': X(2) @ Y(1) @ Z(-1), 'neck03': Y(1) @ Z(-1), 'head': X(4) @ Y(3) @ Z(-3.5),
+ rot={'root': Z(1.5) @ X(2.0), 'spine05': Z(-2.5) @ X(1), 'spine04': Z(-1.5) @ X(-1), 'spine03': X(2) @ Y(1), 'spine02': X(3) @ Y(2) @ Z(1), 'spine01': X(1) @ Y(1), 'neck01': X(8) @ Y(1), 'neck02': X(2) @ Y(1) @ Z(-1), 'neck03': Y(1) @ Z(-1), 'head': X(4) @ Y(3) @ Z(-3.5),
       'clavicle.R': Z(-5) @ Y(8), 'clavicle.L': Z(-3), 'shoulder01.R': Z(-4)},
  arm=dict(
   R=dict(wrist=[-.245, 1.335, .445], pole=[-.75, -1, -.2], point=[-.10, .30, 1.0], back=[-.42, 1, -.25], curl=[(0, 4, 6), (-6, -4, -2), (2, 2, 2), (9, 8, 5), (12, 12, 8)], spread=[42, -5, 0, 5, 11]),

@@ -35,12 +35,12 @@ def _w(name, head, arrs):
         f.write(struct.pack('<6I', 0x474d5354, *head))
         for a in arrs: np.ascontiguousarray(a).tofile(f)
     return name
-def mesh(name, P, I, N=None, C=None, A=None, T=None):
+def mesh(name, P, I, N=None, C=None, A=None, T=None, S=None):
     P = np.asarray(P, np.float32); I = np.asarray(I, np.uint32); N = normals(P, I) if N is None else np.asarray(N, np.float32)
-    fl = (C is not None) | (A is not None) << 1 | (T is not None) << 2; ar = [P, N]
+    fl = (C is not None) | (A is not None) << 1 | (T is not None) << 2 | (S is not None) << 3; ar = [P, N]
     for q, k in ((C, 3), (A, 4), (T, 3)):
         if q is not None: ar.append(np.broadcast_to(np.asarray(q, np.float32), (len(P), k)))
-    return _w(name, (0, len(P), len(I), 0, fl), ar + [I])
+    return _w(name, (0, len(P), len(I), 0, fl), ar + [I] + ([np.asarray(S, np.uint8)] if S is not None else []))
 def curves(name, strands=None, CP=None, off=None, S=None, C=None):
     """strands: [(n,4)配列...] もしくは CP(点列 xyz+半径) と off"""
     if strands is not None: off = np.concatenate([[0], np.cumsum([len(s) for s in strands])]); CP = np.concatenate(strands)
@@ -71,7 +71,22 @@ def load(name):
     return r
 
 # ---------- 描画と現像 ----------
-def render(scene, name, w, h, spp, crop=None, mode='', quiet=True, sample0=0, threads=None):
+import contextlib, fcntl, time
+@contextlib.contextmanager
+def slot(need=2.5):
+    """計算の順番待ち：同時に描く数を TSUMUGI_SLOTS（既定2）までに抑え、空きメモリが need GB を切る間は待つ。機械を溢れさせない"""
+    n = int(os.environ.get('TSUMUGI_SLOTS', 2)); f = None; t0 = time.time(); os.makedirs('/tmp/tsumugi_slots', exist_ok=True)
+    while f is None:
+        free = int([l for l in open('/proc/meminfo') if l.startswith('MemAvailable')][0].split()[1]) / 1048576
+        for k in range(n):
+            if free < need and time.time() - t0 < 240: break
+            g = open(f'/tmp/tsumugi_slots/{k}', 'w')
+            try: fcntl.flock(g, fcntl.LOCK_EX | fcntl.LOCK_NB); f = g; break
+            except OSError: g.close()
+        if f is None: time.sleep(.4)
+    try: yield
+    finally: fcntl.flock(f, fcntl.LOCK_UN); f.close()
+def render(scene, name, w, h, spp, crop=None, mode='', quiet=False, sample0=0, threads=None):
     s = dict(scene); s.update(w=w, h=h, spp=spp, out=os.path.join(OUT, name + '.raw'), mode=mode, sample0=sample0)
     if crop: s['crop'] = list(crop)
     for o in s['objects']:
@@ -79,9 +94,9 @@ def render(scene, name, w, h, spp, crop=None, mode='', quiet=True, sample0=0, th
     js = os.path.join(OUT, name + '.json'); json.dump(s, open(js, 'w'), default=lambda x: np.asarray(x).tolist())
     env = dict(os.environ); 
     if threads: env['RAYON_NUM_THREADS'] = str(threads)
-    r = subprocess.run([BIN, js], capture_output=True, text=True, env=env)
+    with slot(): r = subprocess.run([BIN, js], capture_output=True, text=True, env=env, timeout=float(os.environ.get('TSUMUGI_TIMEOUT', 7200)))
     if r.returncode: raise RuntimeError(r.stderr[-2000:])
-    lines = r.stderr.strip().split('\n'); print(name, '|', lines[0][10:], '|', lines[-1][10:], flush=True)
+    lines = [l for l in r.stderr.strip().split('\n') if '%' not in l]; quiet or print(name, '|', ' | '.join(l[10:] for l in lines), flush=True)
     return raw(name)
 def raw(name):
     b = np.fromfile(os.path.join(OUT, name + '.raw'), np.float32); w, h = np.frombuffer(b[1:3].tobytes(), np.uint32); return b[4:].reshape(h, w, 12).copy()

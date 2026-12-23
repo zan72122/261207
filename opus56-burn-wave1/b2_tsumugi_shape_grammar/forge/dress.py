@@ -32,7 +32,10 @@ def cone(y, y0=1.03):
     """ペチコートの半径"""
     t = np.clip((y0 - y) / y0, 0, 1); return np.interp(t, [0, .08, .2, .4, .7, 1], [.098, .140, .195, .275, .385, .470])
 def petti(f):
-    n = f['g'].shape; ax = [f['o'][k] + np.arange(n[k]) * f['h'] for k in range(3)]; lo = stance.ORIGIN + [-1.15, -.02, -1.15]; hi = stance.ORIGIN + [1.15, 1.32, 1.15]; h = .011; m = np.ceil((hi - lo) / h).astype(int); P = np.stack(np.meshgrid(*[lo[k] + np.arange(m[k]) * h for k in range(3)], indexing='ij'), -1); b = tb(P.reshape(-1, 3)); t = np.clip((1.03 - b[:, 1]) / 1.03, 0, 1); c = np.stack([.0 + 0 * t, -.17 * t ** 1.6 + .02], 1); rho = np.hypot(b[:, 0] - c[:, 0], b[:, 2] - c[:, 1]); d = (rho - cone(b[:, 1])) * .9; d = np.where(b[:, 1] > 1.0, d + (b[:, 1] - 1.0) * 3, d)
+    n = f['g'].shape; ax = [f['o'][k] + np.arange(n[k]) * f['h'] for k in range(3)]; lo = stance.ORIGIN + [-1.35, -.02, -1.35]; hi = stance.ORIGIN + [1.35, 1.32, 1.35]; h = .011; m = np.ceil((hi - lo) / h).astype(int); P = np.stack(np.meshgrid(*[lo[k] + np.arange(m[k]) * h for k in range(3)], indexing='ij'), -1); b = tb(P.reshape(-1, 3)); t = np.clip((1.03 - b[:, 1]) / 1.03, 0, 1); c = np.stack([.0 + 0 * t, -.17 * t ** 1.6 + .02], 1); rho = np.hypot(b[:, 0] - c[:, 0], b[:, 2] - c[:, 1]); d = (rho - cone(b[:, 1])) * .9; d = np.where(b[:, 1] > 1.0, d + (b[:, 1] - 1.0) * 3, d)
+    # 歩み：前に出した脚（腿→膝→足先）の丸みを土台に足す。布はこの上に掛かって歩幅が見える
+    for (p0, p1, r0, r1) in (((.075, .88, .02), (.080, .50, .30), .10, .085), ((.080, .50, .30), (.085, .06, .40), .085, .070)):
+        p0, p1 = np.array(p0), np.array(p1); u = np.clip(((b - p0) @ (p1 - p0)) / ((p1 - p0) @ (p1 - p0)), 0, 1); d = np.minimum(d, np.linalg.norm(b - p0 - u[:, None] * (p1 - p0), axis=1) - (r0 + (r1 - r0) * u))
     s = _batch(f, P.reshape(-1, 3)); inside = ((P.reshape(-1, 3) > f['o']) & (P.reshape(-1, 3) < f['o'] + (np.array(n) - 1) * f['h'])).all(1); s = np.where(inside, s, 1); return dict(o=lo, h=h, g=np.minimum(d, s).reshape(P.shape[:3]).astype(np.float32))
 def skirt_init(surf, nu, nv, length, gather, hem, lift, front=0.0, jitter=0.0, seed=0, flare=1.0):
     """腰の輪から円錐状に広げた初期形と休止長"""
@@ -53,11 +56,14 @@ def envelope(X, pf, lift):
     Q = gaussian_filter(Q, (2.0, 1.2), mode='nearest')[20:-20] + lift; n = pf['g'].shape; P = np.stack(np.meshgrid(*[pf['o'][k] + np.arange(n[k]) * pf['h'] for k in range(3)], indexing='ij'), -1).reshape(-1, 3); b = tb(P); t = np.clip((1.03 - b[:, 1]) / 1.03, 0, 1); x = b[:, 0]; z = b[:, 2] + .17 * t ** 1.6 - .02
     from scipy.ndimage import map_coordinates
     e = map_coordinates(np.concatenate([Q, Q[:2]]), [(np.degrees(np.arctan2(x, z)) % 360) / 360 * na, np.clip(b[:, 1] / 1.06 * ny - .5, 0, ny - 1)], order=1, mode='nearest'); d = (np.hypot(x, z) - e) * .85; d = np.where(b[:, 1] > 1.0, d + (b[:, 1] - 1.0) * 3, d); return dict(o=pf['o'], h=pf['h'], g=np.minimum(d.reshape(n), pf['g']).astype(np.float32))
+TRAIN = .30   # 後ろへ引く裾の長さ(m)
+DRIFT = tuple(np.array([0, 0, -1.7]) @ RB.T)   # 水の中を歩く抵抗：布を後ろへ流す加速度(m/s2)
+def back(t): return ss(-.15, 1.0, -np.cos(np.asarray(t))) ** 1.3
 def drape(which='all'):
     f = bodyfield(); th, v, surf = bodice(f); pf = petti(f)
-    if which in ('all', 'satin'): X, nu, nv = twolevel(surf, pf, 'sk_satin', 440, 150, 1.095, 1.9, 4.7, .0010, .006, 2.4, .6, 3e-7, .010, 1)
+    if which in ('all', 'satin'): X, nu, nv = twolevel(surf, pf, 'sk_satin', 440, 150, lambda t: 1.085 + TRAIN * back(t), 1.9, 5.0, .0010, .006, 2.6, .6, 3e-7, .010, 1, wind=DRIFT)
     else: X = np.load(os.path.join(CACHE, 'sk_satin.npz'))['X']
-    len2 = lambda t: 1.035 + .022 * np.abs(np.sin(t * 7)); X2, _, _ = twolevel(surf, envelope(X, pf, .002), 'sk_tulle1', 520, 130, len2, 2.5, 6.0, .0030, .004, 2.0, .5, 4e-7, .009, 2, jitter=.018, flare=1.05)
+    len2 = lambda t: 1.030 + .022 * np.abs(np.sin(t * 7)) + TRAIN * .92 * back(t); X2, _, _ = twolevel(surf, envelope(X, pf, .002), 'sk_tulle1', 520, 130, len2, 2.5, 6.3, .0030, .004, 2.0, .5, 4e-7, .009, 2, jitter=.018, flare=1.05, wind=DRIFT)
 # ---------- 縫製：網・織・刺繍・真珠・布の花 ----------
 def rest(X, nu, nv, y0=.0042):
     """襞の筒口を床へ寝かせる：裾の最後の 7cm で襞の高さを床まで下ろし、暗い口が開かないようにする"""

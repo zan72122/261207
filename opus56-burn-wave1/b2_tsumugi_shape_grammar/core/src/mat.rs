@@ -17,9 +17,10 @@ pub struct Mat {
     pub mfp: [f32; 3], // 肌の平均自由行程(m)
     pub ior: f32, pub disp: f32, pub sig_a: [f32; 3], pub sig_s: f32, pub g: f32, pub cloud: f32, pub cloud_f: f32, pub cloud_y: f32, pub cavity: bool, pub clear: [f32; 4], pub frost: f32, pub frost_col: [f32; 3], pub shadow_skip: bool, pub bump: f32, pub bump_f: f32,
     pub beta_m: f32, pub beta_n: f32, pub tilt: f32,
-    pub glint: f32, pub glint_size: f32, pub emit: [f32; 3], pub cam_hide: bool,
+    pub glint: f32, pub glint_size: f32, pub emit: [f32; 3], pub emit_cam: bool, pub cam_hide: bool,
+    pub nacre: f32, pub film: f32, pub film_f: f32, pub film_v: f32, // 真珠層：干渉の強さ、膜厚(μm)、むらの細かさ(1/m)、むらの幅
 }
-impl Default for Mat { fn default() -> Mat { Mat { kind: MK::Solid, col: [0.8; 3], rough: 0.5, rough2: 0.3, mix2: 0.0, f0: 0.04, aniso: 0.0, spec: [1.0; 3], sheen: [0.0; 3], sheen_rough: 0.4, trans: 0.0, trans_col: [1.0; 3], mfp: [0.0015, 0.0007, 0.0004], ior: 1.31, disp: 0.0, sig_a: [0.0; 3], sig_s: 0.0, g: 0.7, cloud: 0.0, cloud_f: 6.0, cloud_y: 1.0, cavity: false, clear: [0.0; 4], frost: 0.0, frost_col: [0.90, 0.93, 0.97], shadow_skip: false, bump: 0.0, bump_f: 40.0, beta_m: 0.25, beta_n: 0.3, tilt: 2.0, glint: 0.0, glint_size: 0.0008, emit: [0.0; 3], cam_hide: false } } }
+impl Default for Mat { fn default() -> Mat { Mat { kind: MK::Solid, col: [0.8; 3], rough: 0.5, rough2: 0.3, mix2: 0.0, f0: 0.04, aniso: 0.0, spec: [1.0; 3], sheen: [0.0; 3], sheen_rough: 0.4, trans: 0.0, trans_col: [1.0; 3], mfp: [0.0015, 0.0007, 0.0004], ior: 1.31, disp: 0.0, sig_a: [0.0; 3], sig_s: 0.0, g: 0.7, cloud: 0.0, cloud_f: 6.0, cloud_y: 1.0, cavity: false, clear: [0.0; 4], frost: 0.0, frost_col: [0.90, 0.93, 0.97], shadow_skip: false, bump: 0.0, bump_f: 40.0, beta_m: 0.25, beta_n: 0.3, tilt: 2.0, glint: 0.0, glint_size: 0.0008, emit: [0.0; 3], emit_cam: false, cam_hide: false, nacre: 0.0, film: 0.42, film_f: 14.0, film_v: 0.10 } } }
 
 #[inline(always)] pub fn cos_hemi(u: (f32, f32)) -> V3 { let r = u.0.sqrt(); let (s, c) = (2.0 * PI * u.1).sin_cos(); v3(r * c, r * s, (1.0 - u.0).max(0.0).sqrt()) }
 #[inline(always)] pub fn fres(cosi: f32, eta: f32) -> f32 { // eta = n_t / n_i
@@ -52,12 +53,20 @@ impl Bsdf {
         let (kd, kt) = if m.kind == MK::Metal || m.kind == MK::Skin { (ZERO, ZERO) } else { (col * ((1.0 - tr) * ko), col * V3::from(m.trans_col) * (tr * ko)) };
         let gl = if m.glint > 0.0 { let c = noise::cell(s.lp * (1.0 / m.glint_size)); if c.2 < m.glint { let th = c.0.sqrt() * 0.9; let (sp, cp) = (c.1 * 2.0 * PI).sin_cos(); Some((v3(th.sin() * cp, th.sin() * sp, th.cos()), 0.012)) } else { None } } else { None };
         let (wd, wt, ws) = (kd.lum() + 0.3 * sh.lum(), kt.lum(), fo.max(0.02) * if m.kind == MK::Metal || m.kind == MK::Skin { 1.0 } else { 1.0 }); let k = 1.0 / (wd + wt + ws);
-        Bsdf { t, b, n, ng, wo: l, kd, kt, f0, ax, ay, a2: m.rough2 * m.rough2, mix2: m.mix2, sheen: sh, sa: m.sheen_rough, pd: wd * k, pt: wt * k, ps: ws * k, gl }
+        let mut q = Bsdf { t, b, n, ng, wo: l, kd, kt, f0, ax, ay, a2: m.rough2 * m.rough2, mix2: m.mix2, sheen: sh, sa: m.sheen_rough, pd: wd * k, pt: wt * k, ps: ws * k, gl }; q.nacre(m, s); q
     }
     #[inline(always)] fn loc(&self, w: V3) -> V3 { v3(w.dot(self.t), w.dot(self.b), w.dot(self.n)) }
     #[inline(always)] fn spec1(&self, wi: V3, h: V3, ax: f32, ay: f32) -> (f32, f32) {
         let lo = lam(self.wo, ax, ay); let li = lam(wi, ax, ay); let d = dggx(h, ax, ay);
         (d / ((1.0 + lo + li) * 4.0 * self.wo.z), d / ((1.0 + lo) * 4.0 * self.wo.z))
+    }
+    /// 真珠層：霰石の薄膜の重なりで、見る角度と厚みにより色が巡る。艶の色に干渉色を、地の色にその補色を淡く乗せる
+    pub fn nacre(&mut self, m: &Mat, s: &Surf) {
+        if m.nacre <= 0.0 { return; } let k = m.nacre * (1.0 - s.aux[2]).clamp(0.0, 1.0);
+        let q = s.lp * m.film_f + v3(s.seed * 17.3, s.seed * 5.1, s.seed * 29.7); let d = (m.film * (1.0 + s.aux[3])) * (1.0 + m.film_v * (noise::noise(q) * 1.6 + 0.6 * noise::noise(q * 2.7)));
+        let si = 1.0 - self.wo.z * self.wo.z; let ct = (1.0 - si / (1.56 * 1.56)).max(0.0).sqrt(); let ph = 2.0 * PI * 2.0 * 1.56 * d * ct; let f = |l: f32| 0.5 + 0.5 * (ph / l).cos();
+        let c = v3(f(0.612), f(0.549), f(0.464)); let g = (c.x + c.y + c.z) / 3.0; let c = c * (1.0 / g.max(0.18)); let c = c.min(v3(1.9, 1.9, 1.9)); let w = ONE.lerp(c, k);
+        self.f0 = (self.f0 * w).min(v3(0.9, 0.9, 0.9)); let comp = (v3(2.0, 2.0, 2.0) - c).max(v3(0.25, 0.25, 0.25)); self.kd = (self.kd * ONE.lerp(comp, k * 0.22)).min(v3(0.95, 0.95, 0.95));
     }
     /// (f*cos, pdf)
     pub fn eval(&self, wi_w: V3) -> (V3, f32) {

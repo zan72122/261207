@@ -24,7 +24,7 @@ def grow(P0, D0, lay, L, n, g, o, h, hc, up, back, side, stiff, rnd):
             dd = q - p; l = np.sqrt(dd @ dd) + 1e-12; d = d * .35 + dd / l * .65; d = d / np.sqrt(d @ d); p = p + dd / l * st; X[i, k] = p
     return X
 @nb.njit(parallel=True, cache=True)
-def comb(P0, D0, lay, L, n, g, o, h, hc, up, wp, fr, free):
+def comb(P0, D0, lay, L, n, g, o, h, hc, up, wp, fr, free, cur):
     """結い流す：経由点 wp（後頭部や肩先）まで頭の面に沿って梳き、そこから先は重みで落とす。fr=落ちる時に寄る水平方向"""
     m = len(P0); X = np.empty((m, n, 3))
     for i in nb.prange(m):
@@ -37,7 +37,8 @@ def comb(P0, D0, lay, L, n, g, o, h, hc, up, wp, fr, free):
                 
                 if r < .026 or hv > .0: ph += 1
                 t = t / r; tn = t @ G; t = t - G * tn * min(1.0, max(0.0, 1 - (sd - tgt) / .03)); d = d + t * (w * 1.7) + np.array([0., -1., 0.]) * (w * .10)
-            else: since += st; f = min(1.0, since / .10); d = d + np.array([0., -1., 0.]) * (w * (.35 + 1.5 * f)) + fr[i] * (w * .30 * (1 - f))
+            else:
+                since += st; f = min(1.0, since / .10); q1 = np.sin(p[1] * 13. + p[0] * 5.) ; q2 = np.cos(p[1] * 11. + p[2] * 6. + 1.); d = d + np.array([0., -1., 0.]) * (w * (.35 + .78 * f)) + fr[i] * (w * .30 * (1 - f)) + (cur * (1. + .5 * q1) + np.array([.28 * q2, .10 * q1, .28 * q1])) * (w * f * min(1.0, since / .30))
             near = max(0.0, 1 - max(sd - tgt, 0.0) / .02); dn = d @ G
             if dn < 0: d = d - G * dn * near
             d = d / np.sqrt(d @ d); q = p + d * st; sd2 = samp(g, o, h, q[0], q[1], q[2])
@@ -66,6 +67,7 @@ def braid(path, nrm, nh, w, th, turns, rg, r):
         x = (q[:, None] * np.cos(a[:, None] + tw)) * ra * (1 + .06 * rg.normal(size=(nh, 1))); y = (q[:, None] * np.sin(a[:, None] + tw)) * rb; out.append(C[None] + Sb[None] * (x * env)[..., None] + Nb[None] * (y * env)[..., None] + np.cumsum(rg.normal(0, .00003, (nh, n, 3)), 1))
     return np.concatenate(out)
 def tw_dir(v): import_ = __import__('stance'); return np.asarray(v) @ rot([0, 1, 0], import_.YAW).T
+CUR = [.10, .06, -.62]   # 体座標での水の流れ（前へ歩くぶん後ろへ）
 def build(dens=1.0, seed=7):
     D = np.load(os.path.join(CACHE, 'head.npz')); B = np.load(os.path.join(CACHE, 'posed.npz')); H, E = D['H'], D['E']; rg = np.random.default_rng(seed); tr = lambda p: p @ H[:3, :3].T + H[:3, 3]; Rm = H[:3, :3]
     hw = tr(E - [0, -.03, .08]); f = field.bake(B['v'], B['I'], hw - [.26, .86, .26], hw + [.26, .22, .26], .005); g, o, h = f['g'], f['o'], f['h']
@@ -89,7 +91,7 @@ def build(dens=1.0, seed=7):
     # 顔まわりの後れ毛：こめかみから頬へ、ゆるく巻いて落ちる
     tm = (np.abs(X0[:, 0]) > 48) & (X0[:, 2] > -46) & (X0[:, 1] > 0) & (X0[:, 1] < 44) & (gk > -.05) & (rg.uniform(0, 1, n) < .17); hd_ = X0[:, 1] - np.interp(phi[idx], [0, 14, 26, 38, 50, 62, 74, 86, 100], [55.5, 54.5, 51.5, 44, 31, 11, -2, -6, -22]); t2 = (np.abs(X0[:, 0] - px) > 5) & (np.abs(X0[:, 0]) < 60) & (hd_ < 15) & (X0[:, 2] > -50) & (fbm(p0, 1 / .011, 2, 77) > .02) & (rg.uniform(0, 1, n) < .62); tm = tm | t2; L[tm] = rg.uniform(.18, .34, tm.sum()); sg = np.sign(X0[tm, 0]); sg = np.where(X0[tm, 0] > px, 1., -1.); wp[tm, 0] = to(np.stack([sg * (.079 + rg.normal(0, .003, tm.sum())), 0 * sg + .012, 0 * sg + .018], 1)); wp[tm, 1] = to(np.stack([sg * .083, 0 * sg - .062, 0 * sg + .006], 1)); fr[tm] = 0; lay[tm] = rg.uniform(.004, .014, tm.sum()); d0[tm] = norm(np.stack([sg * 1.0, 0 * sg + .25, 0 * sg - .05], 1) + n0[tm] * .55)
     bb = (X0[:, 1] - np.interp(phi[idx], [0, 14, 26, 38, 50, 62, 74, 86, 100], [55.5, 54.5, 51.5, 44, 31, 11, -2, -6, -22]) < 5.5) & (X0[:, 2] > -60) & (rg.uniform(0, 1, n) < .45) & ~tm; L[bb] = rg.uniform(.012, .055, bb.sum()); lay[bb] = rg.uniform(.001, .006, bb.sum())
-    G = comb(tr(p0), d0 @ Rm.T, lay, L, np_, g, o, h, hw, H[:3, 1], wp, fr, tm.astype(float))
+    G = comb(tr(p0), d0 @ Rm.T, lay, L, np_, g, o, h, hw, H[:3, 1], wp, fr, tm.astype(float), np.array(tw_dir(CUR)))
     s = np.linspace(0, 1, np_); arc = s[None] * L[:, None]
     # 房：大房→小房へ二段に集める。波は房ごとに位相をそろえる
     def clump(X, k, amt, seed, prof):
