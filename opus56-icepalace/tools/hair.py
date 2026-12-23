@@ -10,7 +10,7 @@ hd=Y[:,1]>1.36; PT=np.vstack([Y[hd],bc[bc[:,1]<1.38]]); PN=np.vstack([N[hd],bn[b
 def sd(p,k=5):
     d,i=T.query(p,k=k); w=1/(d+2e-3)**2; w/=w.sum(-1,keepdims=True); n=(PN[i]*w[...,None]).sum(-2); n/=np.linalg.norm(n,axis=-1,keepdims=True); return (((p[...,None,:]-PT[i])*PN[i]).sum(-1)*w).sum(-1),n
 def ang(p): d=p-C; return np.degrees(np.arctan2(d[...,0],d[...,2])),np.degrees(np.arcsin(np.clip(d[...,1]/np.linalg.norm(d,axis=-1),-1,1)))
-HX=[0,18,38,56,70,82,96,112,135,180]; HY=[28.6,28.2,25.2,17.0,4.0,-9.5,-10,-24,-40,-44]
+HX=[0,18,38,56,70,82,96,112,135,180]; HY=[26.4,26.1,23.6,16.2,4.0,-9.5,-10,-24,-40,-44]
 def hairline(az): return np.interp(np.abs(az),HX,HY)
 def scalp(p): a,e=ang(p); return e-hairline(a)
 hq=Q[(Y[Q].mean(1)[:,1]>1.36)]; sv=scalp(Y); out={}

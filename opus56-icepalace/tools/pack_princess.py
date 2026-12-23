@@ -3,7 +3,7 @@ from pack import *; from clay_lib import tri
 d=pickle.load(open('build/skin_vis.pkl','rb')); P=Pack()
 p,ix=d['Y'],tri(d['quads']); order,i=reorder(p,ix)
 ao=np.load('build/ao_skin.npy') if os.path.exists('build/ao_skin.npy') else np.ones((len(p),2))
-P.quant('skin.p',p[order]); P.snorm('skin.n',d['N'][order],16); P.index('skin.i',i); P.raw('skin.ji',d['ji'][order].astype('u1')); P.raw('skin.jw',np.round(d['jw'][order]*255).astype('u1'),q=255); P.quant('skin.mask',np.column_stack([d['mask'],d['lid'],ao[:,0],np.load('build/scalp.npy')])[order],8)
+P.quant('skin.p',p[order]); P.snorm('skin.n',d['N'][order],16); P.index('skin.i',i); P.raw('skin.ji',d['ji'][order].astype('u1')); P.raw('skin.jw',np.round(d['jw'][order]*255).astype('u1'),q=255); P.quant('skin.mask',np.column_stack([d['mask'],d['lid'],ao[:,0],np.load('build/scalp.npy'),d['browm']])[order],8)
 P.quant('skin.nl',d['nail'][order],16)
 for k,v in d['morph'].items(): P.quant('skin.m_'+k,v[order],16)
 f=d['fine']; order,i=reorder(f['p'],tri(f['f'])); P.quant('fine.p',f['p'][order]); P.snorm('fine.n',f['t'][order],8); P.index('fine.i',i); P.quant('fine.k',f['k'][order],8)
