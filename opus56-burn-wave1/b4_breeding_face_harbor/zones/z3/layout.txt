@@ -1,0 +1,174 @@
+# zone 3 layout. "kind numbers..." per line; angles in degrees (0 = front faces south/+z)
+# ---- C3 landmark: church. x z yaw(rad)   tower axis at the anchor (70,-332)
+church 70 -332 0.17
+# zigzag stairs: xa xb z_first y_base
+zigzag 60.5 67.5 -286.6 23.0
+# town square: cx cz halfW halfD y
+square 63.5 -277.5 13 6.6 23.0
+keep 63.5 -277.5 13.6 7.2 0
+keep 64 -292 7.5 7 0
+# ---- C1 landmarks: x z yaw
+townhall 18 -184.2 0
+market 78 -184.6 0
+# merchants' row: x z w d floors roof(0 gable 1 eaves 2 stepped 3 gambrel 4 hip) wall(0 plaster 1 clapboard 2 timber 3 brick 4 stone 5 plank) L C H shop hoist yaw
+merchant -23.5 -183.4 7.4 9.6 3 1 0 .84 .04 78 1 0 0
+merchant -16.2 -183.2 6.8 9.6 3 0 1 .62 .05 235 0 0 0
+merchant -9.6 -183.4 6.2 9.8 3 0 0 .74 .10 82 1 0 0
+merchant -3.4 -183.2 6.0 9.6 4 0 1 .46 .12 30 0 1 0
+merchant 32.9 -183.4 6.0 10 3 2 3 .47 .10 34 1 0 0
+merchant 38.6 -183.6 5.2 9.8 4 0 1 .80 .05 165 0 0 0
+merchant 50.4 -183.4 6.0 10 4 0 5 .46 .12 30 0 1 0
+merchant 56.5 -183.6 6.0 10 4 0 1 .76 .10 82 0 1 0
+merchant 62.4 -183.4 5.6 9.6 3 0 1 .90 .02 88 1 0 0
+merchant 96.6 -183.4 6.4 10 4 0 1 .50 .13 28 0 1 0
+merchant 103.1 -183.6 6.4 10 4 0 1 .62 .06 150 0 1 0
+merchant 109.6 -183.3 6.4 10 4 0 5 .44 .07 48 0 1 0
+merchant 116.0 -183.6 6.2 10 3 2 0 .86 .06 85 1 0 0
+merchant 122.3 -183.4 6.2 10 4 0 1 .60 .06 240 0 1 0
+merchant 128.6 -183.5 6.2 10 4 0 1 .74 .11 75 0 1 0
+merchant 139.4 -183.6 7.4 9.6 2 1 2 .86 .03 85 1 0 0
+merchant 146.6 -182.6 6.6 9.0 2 3 5 .46 .11 32 0 0 0
+# alleys through the row: x width
+alley 44.6 4.8
+alley 28.2 2.2
+alley 133.8 3.6
+alley 1.6 3.4
+# landing stairs in the sea wall
+landing 31
+landing 111
+# contour streets: ground level, x start (east), x end (west), width
+street 2.6 146 -58 3.4
+street 6.1 160 -96 3.6
+street 11.6 160 -128 3.4
+street 17.1 159 -134 3.2
+street 22.6 158 -140 3.6
+street 28.0 158 -140 3.0
+street 33.5 157 -142 3.0
+street 38.9 158 -138 3.0
+street 44.5 160 -138 3.0
+street 49.9 161 -134 2.8
+street 55.4 162 -132 2.8
+street 61.0 162 -126 2.8
+street 66.5 163 -110 2.6
+# steep lanes: from (x z) to (x z) width lamps. The first is the lantern axis that lines up with the main camera
+climb 44.6 -191 60.6 -270.6 3.4 1
+climb 134 -191 129.5 -236 2.6 1
+climb 1.6 -191 -3 -259 2.6 1
+climb -30 -194 -36 -276 2.4 1
+climb 100 -209 101.5 -292 2.2 1
+climb 22 -192 27 -300 2.2 1
+climb -62 -236 -66 -330 2.0 1
+climb 20 -318 14 -404 2.0 1
+climb 112 -356 109 -428 2.0 1
+# ---- quay set pieces: prop name x z yaw scale
+prop xmas 31.5 -171.6 0 1.45
+dance 31.5 -171.6
+prop crane 121 -168.6 10
+prop lamp -20 -167.4
+prop lamp -8 -167.4
+prop lamp 4 -168.2
+prop lamp 14 -167.4
+prop lamp 24.5 -167.4
+prop lamp 40 -167.4
+prop lamp 51 -167.4
+prop lamp 62 -167.4
+prop lamp 73 -167.4
+prop lamp 84 -167.4
+prop lamp 95 -167.4
+prop lamp 106 -167.4
+prop lamp 116 -167.4
+prop lamp 128 -167.4
+prop lamp 138 -167.4
+prop lamp 148 -167.4
+prop stall0 53 -170.2 180
+prop stall1 57.2 -170.4 175
+prop stall2 9 -171.5 10
+prop stall3 5.2 -172.2 25
+prop sleigh 66.6 -171.8 80
+prop horse 69.4 -171.4 80
+prop sacks 64.2 -173 20
+prop crates 90.2 -172 15
+prop barrels 87.8 -174.8 60
+prop wagon 99.5 -170.4 95
+prop cart 107.5 -173.2 -70
+prop logs 113.4 -170.6 88
+prop crates 118.2 -172.8 -20
+prop sacks 124.6 -171.2 40
+prop barrels 126.2 -173.6 0
+prop crates 103 -167.9 0
+prop barrels 94 -169 70
+prop boatdown 134.5 -169.6 78
+prop boatup 139.8 -170.4 105
+prop boatdown 144.6 -171.6 60
+prop netrack 142 -174.2 5
+prop fishrack 135.2 -174.6 -4
+prop fishrack 148.4 -175.2 8
+prop coil 130.8 -167.4 0
+prop snowman 26.2 -173.4 20
+prop bench 45.2 -167.8 180
+prop bench 79 -168 180
+prop bench 20.2 -168 180
+prop trough 47.5 -174.6 0
+prop signpost 42.2 -172.4 30
+prop barrow 60.4 -173.2 130
+prop kick 11.4 -169.6 90
+prop kidsled 36.8 -168.8 -80
+prop woodbig -12.8 -176.4 0
+prop cart -6.4 -171.4 100
+prop crates -18 -171 10
+prop heapbig 0 -166.6 4
+prop heapbig 88 -166.7 -3
+prop ladder 151 -176 0
+prop boatup 155.2 -181 172
+prop boatdown 155.6 -175.5 5
+# light strings: ax ay az bx by bz sag
+string 40.6 7.4 -178.4 47.8 7.2 -178.4 .6
+string 40.6 6.2 -186 47.8 6.2 -186 .6
+string 31.5 13.6 -171.6 32.9 8.6 -178.5 .7
+string 31.5 13.6 -171.6 18 11 -176.4 1.5
+string 50.4 7.6 -178.3 62.4 7.6 -178.4 1.0
+string 96.6 7.6 -178.3 109.6 7.6 -178.2 1.0
+# ---- C4 and the brow of the hill
+mill -4 -452 8
+farm -92 -372 20
+farm -150 -300 50
+farm -112 -455 10
+farm -168 -420 30
+farm 46 -462 -5
+farm 118 -470 8
+farm -160 -222 70
+farm -60 -478 0
+farm 82 -492 6
+farm 152 -452 -8
+orchard -120 -330 16 14 35
+orchard -132 -258 14 16 65
+orchard 14 -478 18 9 0
+orchard -88 -418 16 9 10
+orchard 100 -447 11 6 0
+field -140 -375 6
+field -172 -345 6
+field -78 -440 5
+field 60 -482 4
+field 20 -500 5
+field 140 -492 5
+field -178 -258 4
+field -100 -494 5
+lane 2.6 -92 -356 -110 -330 -122 -300 -126 -270 -118 -236
+lane 2.6 -92 -356 -118 -364 -148 -372 -166 -402
+lane 2.6 -40 -438 -20 -444 8 -446 40 -444 80 -447 116 -452 150 -436
+lane 2.4 -40 -438 -72 -444 -104 -436 -140 -430 -166 -402
+lane 2.4 -126 -270 -140 -278 -148 -284
+lane 2.2 80 -447 84 -470 82 -478
+drywall -140 -345 -112 -352 -92 -340
+drywall -190 -330 -160 -334 -138 -320
+drywall 24 -452 28 -486 52 -492
+drywall 96 -456 100 -492
+fence -190 -382 -160 -386 -132 -392 -128 -412
+fence -184 -286 -170 -262 -172 -240
+fence -46 -462 -30 -482 0 -492 26 -488
+fence 126 -488 160 -484
+fence 60 -447 62 -476
+fence -84 -455 -86 -486
+skis -150 -505 -120 -400 1.2
+skis 30 -512 62 -452 1.5
+skis -20 -508 -12 -470 .8

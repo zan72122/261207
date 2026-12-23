@@ -1,6 +1,7 @@
-#include "z2.h"
+// zone.cpp — Z2: the west shore street and the hillside behind it (B1 B2 B3 B4)
+#include "street.h"
 using namespace z2;
-extern "C" void zone_build(World&W){
-  struct{Bin(*f)(World&);float x;const char*n;}L[5]={{marketHall,0,"hall"},{oldInn,20,"inn"},{fireHouse,42,"fire"},{chapel,62,"chapel"},{windTower,80,"mill"}};
-  for(auto&l:L){Bin b=l.f(W);printf("%s tris %zu lamps %zu\n",l.n,b.tris(),b.lamps.size());W.place(W.object(b),at(-200+l.x,60,0,0));}
-}
+extern "C" void zone_build(World&W){auto t0=std::chrono::steady_clock::now();auto el=[&]{return std::chrono::duration<double>(std::chrono::steady_clock::now()-t0).count();};
+  Zone Z(W);Z.rows=readLayout("zones/z2/layout.txt");for(auto&r:Z.rows)if(r.k=="pal")Z.pal[(int)r[0]]={r[1],r[2],r[3]};Z.G.W=&W;
+  auto rep=[&](const char*n){auto&s=W.stat[W.curZone];printf("  z2 %-8s %.1fs tris %.2fM inst %zu lamps %zu\n",n,el(),s[0]*1e-6,s[1],s[2]);};
+  Z.L.build(W);rep("props");Z.street();rep("street");Z.yards();rep("yards");Z.rowTwo();rep("rowtwo");Z.hill();rep("hill");Z.stories();rep("stories");Z.G.emit(W);W.addStatic(std::move(Z.st));rep("ground");}

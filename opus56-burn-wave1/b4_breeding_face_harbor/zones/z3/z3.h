@@ -20,6 +20,8 @@ Mesh heap(float lx,float h,float lz,int seed,int n=10);            // shovelled 
 Mesh trodden(vec3 a,vec3 b,float w,int seed,float dirt=.5f);       // thin beaten track on flat ground
 void stairsLite(World&W,Bin&b,vec3 lo,vec3 hi,float w,int mat,bool walls,int seed); // ~60 tris per step, world/any space
 Bin smallBoat(World&W,int seed,Lch hull,bool upturned,bool snow=true);
+struct Melt { vec3 p; float r; };
+void carveSnow(World&W,Bin&b,float eaveY,float th,bool ridgeZ,float hw,float hd,const std::vector<Melt>&hot,float slide,int seed,bool drop=true); // heat rings round chimneys, avalanched strips along the eaves + the heaps they left
 void lampSmall(World&W,Bin&b,vec3 p,float power=2.5f);             // hand/wall lantern
 // ---------------------------------------------------------------- the town registry
 struct OBB { vec2 c,u; float hw,hd; int tag=0; };                  // u = unit local x axis on the xz plane
@@ -40,7 +42,7 @@ bool obbHit(const OBB&a,const OBB&b,float grow);
 inline Xf pose(vec3 p,float ang,float s=1){return xfT(p)*xfR({0,1,0},ang)*xfS(s);}
 inline vec2 fdir(float a){return {std::sin(a),std::cos(a)};}
 // ---------------------------------------------------------------- prototypes shared by all blocks
-struct Props { int lampPost,lampPost2,barrel,barrels,crates,sacks,wood,woodBig,sled,logSledge,cart,wagon,bench,snowman,well,stall[4],xmas,boatUp,boatDown,netRack,coil,shrub[3],hay,hives,birdhouse,laundry,bollard,buckets,shovel,skis,hen,hesje,ladder,crane,fishRack,wheelbarrow,trough,kicksled,signpost,heapS[4],conA[8],conB[6],conC[5],bareA[6],bareB[6],rock[4],vil[18],kid[6],kidSled,adultLantern[4],horse,sleigh,gardenWall; };
+struct Props { int lampPost,lampPost2,barrel,barrels,crates,sacks,wood,woodBig,sled,logSledge,cart,wagon,bench,snowman,well,stall[4],xmas,boatUp,boatDown,netRack,coil,shrub[3],hay,hives,birdhouse,laundry,bollard,buckets,shovel,skis,hen,hesje,ladder,crane,fishRack,wheelbarrow,trough,kicksled,signpost,heapS[4],conA[8],conB[6],conC[5],bareA[6],bareB[6],rock[4],vil[18],kid[6],kidSled,adultLantern[4],horse,sleigh,gardenWall,picket[4],conD[4]; };
 Props makeProps(World&W);
 // ---------------------------------------------------------------- blocks
 void buildChurch(Town&T,Props&P,const std::vector<LRow>&L);

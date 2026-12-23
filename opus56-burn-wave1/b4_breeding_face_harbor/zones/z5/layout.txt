@@ -50,3 +50,25 @@ crag 258 -205 5.0 9
 crag 251 -188 4.0 10
 # --- frozen fall: x z ytop width strands
 fall 215.5 -319 90 8 150
+# --- railway: rail1 = harbour-side viaduct (west portal -> ridge tunnel), rail2 = east channel viaduct
+rail1 176.5 37 -334
+rail1 176 37 -314
+rail1 177 37 -297
+rail1 182 37 -278
+rail1 192.5 37 -260
+rail1 206 37 -244.5
+rail1 221 37 -233
+rail1 238 37 -223
+rail1 252 37 -217
+rail2 318 36.5 -214
+rail2 332 36.5 -217
+rail2 352 36.2 -222
+rail2 380 35.5 -236
+rail2 415 34 -262
+rail2 450 31.5 -300
+rail2 478 29.5 -350
+rail2 490 28 -405
+rail2 494 27 -455
+rail2 497 26 -500
+rail2 498 26 -510
+train 62    # head of the locomotive: metres before the ridge tunnel mouth is reached = path length from the west portal + n

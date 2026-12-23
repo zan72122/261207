@@ -33,6 +33,7 @@ static float fringeOf(vec3 Q){return smooth(.36f,.16f,std::fabs(Q.x-PART))*smoot
 static Path comb(vec3 root,vec3 n,vec3 Q,float len,float depth){const VoxSDF&F=hairField();HeadFrame&h=hf();float st=len/ST,s=sideOf(Q),bang=bangOf(Q),dp=std::fabs(Q.x-PART);Path o;o.reserve(ST+1);vec3 p=root-n*.0016f;
   float fg=fringeOf(Q),np=mix(.30f,1.f,smooth(0.f,.30f,dp));float up0=smooth(6.5f,7.75f,Q.y);float lay=(mix(.004f,.015f,up0)*mix(.35f,1.25f,depth)+.009f*bang*mix(.5f,1.f,depth))*mix(np,.55f,fg);vec3 d=normalize(n*(.55f+.45f*bang+.3f*up0)*np+h.X.vec(normalize(vec3(s*(.35f+.5f*bang),.12f,-.75f+.45f*bang))));o.push_back(p);
   float side=smooth(66,82,std::atan2(std::fabs(Q.x),Q.z-.25f)*180/PI);
+  float phi=std::atan2(std::fabs(Q.x),Q.z-.25f)*180/PI;const float fwdK=gHairCfg.lab?0.f:smooth(58,68,phi)*smooth(112,98,phi)*smooth(7.30f,7.05f,Q.y); // side locks are brought forward over the shoulder
   for(int i=1;i<=ST;i++){float t=i*st;vec3 q=h.I.pt(p);float up=smooth(6.72f,7.72f,q.y),ax=std::fabs(q.x);
     // crown and sides: back and away from the parting, then down behind the ears
     vec3 c(s*(.62f*up+.05f)*smooth(-.05f,.35f,dp+t*4),-(1.02f-up)*1.05f-.04f,-(.95f*up+.55f*smooth(-.55f,.9f,q.z)*(1-up)+.02f)*smooth(-.55f,.15f,q.z));
@@ -42,18 +43,19 @@ static Path comb(vec3 root,vec3 n,vec3 Q,float len,float depth){const VoxSDF&F=h
     {vec3 b(s*mix(1.f,-.05f,smooth(.50f,.80f,ax)),-.12f-1.5f*smooth(.34f,.74f,ax),-.30f*smooth(.30f,.62f,ax)-.10f+.12f*smooth(6.75f,6.45f,q.y));{vec3 g(s*mix(1.f,-.02f,smooth(.42f,.76f,ax)),-.62f-1.1f*smooth(.34f,.72f,ax),.02f-.22f*smooth(.45f,.7f,ax));b=mix(b,g,fg);}c=mix(c,b,bang*(1-.35f*smooth(0.f,.55f,dp)*smooth(.95f,.75f,Q.z)));}
     if(q.y<6.55f){float fr=bang;vec3 e(s*mix(.10f,.02f,fr),-1,mix(-.10f,.16f,fr)*smooth(6.5f,5.7f,q.y));c=mix(c,e,smooth(6.55f,6.35f,q.y));}
     float D0=F(p);vec3 g0=F.grad(p);float ex=std::max(0.f,D0-lay-.003f);vec3 hug=g0*(-std::min(.80f,ex*38.f)*smooth(5.4f,6.4f,q.y));
-    vec3 cw=normalize(h.X.vec(c));float ff=smooth(6.75f,6.0f,q.y)*smooth(.05f,.16f,t);vec3 want=normalize(mix(cw,geff(p),ff*.86f)+hug);
+    vec3 cw=normalize(h.X.vec(c));float ff=smooth(6.75f,6.0f,q.y)*smooth(.05f,.16f,t);vec3 gv=geff(p);if(fwdK>0){float a=fwdK*smooth(6.35f,5.9f,q.y);gv=normalize(gv+normalize(h.X.vec(vec3(s*.42f*smooth(5.0f,5.7f,q.y),0,1.f)))*(a*mix(.10f,.95f,smooth(4.6f,5.3f,q.y))));}vec3 want=normalize(mix(cw,gv,ff*.86f)+hug);
     d=normalize(mix(d,want,q.y>6.4f?.42f:.22f));p+=d*st;float L=lay*smooth(0,.040f,t)+.0010f;float D=F(p);if(D<L){vec3 g=F.grad(p);p+=g*(L-D);d=normalize(d-g*std::min(0.f,dot(d,g))*.9f);}
     o.push_back(p);}
   return o;}
 // strands never cross the open face: the lock they belong to frames it instead
-static bool onFace(vec3 x){vec3 q=hf().I.pt(x);return q.z>.78f&&q.y>5.95f&&q.y<7.24f-hls()&&std::fabs(q.x)<mix(.50f,.40f,smooth(6.75f,7.24f,q.y));}
+static bool onFace(vec3 x){vec3 q=hf().I.pt(x);if(q.y<5.72f&&q.y>4.3f&&q.z>.05f&&std::fabs(q.x)<.56f)return true;/* throat */return q.z>.78f&&q.y>5.95f&&q.y<7.24f-hls()&&std::fabs(q.x)<mix(.50f,.40f,smooth(6.75f,7.24f,q.y));}
+static bool onFaceOnly(vec3 x){vec3 q=hf().I.pt(x);return q.z>.78f&&q.y>5.95f&&q.y<7.24f-hls()&&std::fabs(q.x)<mix(.50f,.40f,smooth(6.75f,7.24f,q.y));}
 static vec3 at(const Path&p,float t){return catmull(p,t);}
 // a tress: centre line with a transported frame, wave parameters and tint shared by everything that belongs to it
 struct Tress{vec3 p,n,Q;float len,depth;Path path;std::vector<vec3> X,Y;float ph,amp,wl,tone;int up=-1;};
 static void frames(Tress&c){int n=c.path.size();c.X.resize(n);c.Y.resize(n);vec3 x=normalize(cross(vec3(0,0,1),vec3(0,1,0)));for(int i=0;i<n;i++){vec3 T=normalize(c.path[std::min(n-1,i+1)]-c.path[std::max(0,i-1)]);if(i==0){x=std::fabs(T.x)<.9f?vec3(1,0,0):vec3(0,0,1);}x=normalize(x-T*dot(x,T));c.X[i]=x;c.Y[i]=cross(T,x);}}
 int hairMat(HW&w){Scene&S=w.s;
-  Material m;m.name="hair";m.kind=MK::HAIR;m.eval=[](const Hit&h,Surf&s){float tone=h.A.w,r=h.A.z,t=h.uv.x;vec3 c=mix(oklch(.375f,.046f,63),oklch(.625f,.074f,75),smooth(.18f,.95f,tone+.14f*(r-.5f)+.16f*t));c=mix(oklch(.305f,.036f,60),c,smooth(0.f,.16f,t));c=mix(c,oklch(.665f,.070f,77),.30f*smooth(.60f,1.f,t));s.base=c;s.hairSigma=hairSigmaFromColor(c,.3f);s.hairBm=.21f;s.hairBn=.30f;};return S.mat(m);}
+  Material m;m.name="hair";m.kind=MK::HAIR;m.eval=[](const Hit&h,Surf&s){float tone=h.A.w,r=h.A.z,t=h.uv.x;vec3 c=mix(oklch(.47f,.070f,68),oklch(.735f,.090f,80),smooth(.18f,.95f,tone+.14f*(r-.5f)+.16f*t));c=mix(oklch(.40f,.060f,64),c,smooth(0.f,.16f,t));c=mix(c,oklch(.79f,.085f,84),.30f*smooth(.60f,1.f,t));s.base=c;s.hairSigma=hairSigmaFromColor(c,.3f);s.hairBm=.21f;s.hairBn=.30f;};return S.mat(m);}
 void buildHair(HW&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();const VoxSDF&F=hairField();const bool lo=gDetail<.8f;
   PolyMesh pm;pm.P=H.W;pm.V.assign(3,std::vector<float>(H.P.size()));for(size_t i=0;i<H.P.size();i++)for(int c=0;c<3;c++)pm.V[c][i]=H.P[i][c];int body=H.gid["body"];for(auto&f:H.F)if(f.grp==body){bool k=false;for(auto v:f.v)if(H.P[v].y>5.7f&&scalpMask(H.P[v])>-.3f&&!(sampleMask(H.mEars,H.VT[f.t[0]])>.3f))k=true;if(k)pm.F.push_back(f.v);}pm=catmullClark(catmullClark(pm));Mesh sm=triangulate(pm);
   std::vector<float> cdf;float A=0;for(auto&f:sm.F){vec3 c(0);for(int k=0;k<3;k++)c+=vec3(pm.V[0][f[k]],pm.V[1][f[k]],pm.V[2][f[k]])/3.f;float a=length(cross(sm.P[f[1]]-sm.P[f[0]],sm.P[f[2]]-sm.P[f[0]]))*.5f;if(scalpMask(c)<-.10f)a=0;A+=a;cdf.push_back(A);}
@@ -79,7 +81,7 @@ void buildHair(HW&w){Scene&S=w.s;Human&H=princess().H;HeadFrame&hfm=hf();const V
         for(int i=0;i<=ST;i++){float s=len*i/ST;vec3 x=own[i];x=mix(x,at(c1.path,std::min(1.f,s/c1.len)),K1(s)*loose);x=mix(x,at(c2.path,std::min(1.f,s/c2.len)),K2(s)*loose);x=mix(x,at(c3.path,std::min(1.f,s/c3.len)),K3(s)*loose);
           x+=wave(c1,s,c3.ph,c3.amp*(fly?.7f:1.f),c3.wl);x+=vec3(jd.x,0,jd.y)*(.0011f*smooth(.03f,.2f,s));
           float na=(.0008f*smooth(0,.04f,s)+.0005f*smooth(.2f,.6f,s))*fz;x+=vec3(noise(vec3(s*17,0,0)+sd),noise(vec3(s*17,5,0)+sd),noise(vec3(s*17,0,5)+sd))*na;
-          float D=F(x);float mn=.0006f+.0040f*smooth(.015f,.09f,s)*mix(.5f,1.6f,dep);if(D<mn&&i>1)x+=F.grad(x)*(mn-D);if(i>3&&(onFace(x)||(s>.10f&&length2(x-at(c2.path,std::min(1.f,s/c2.len))-wave(c1,s,c2.ph,c2.amp,c2.wl))>sqr(.021f))))break;/* a fibre that has lost its lock is trimmed */pts.push_back(x);}if(pts.size()<4)continue;
+          float D=F(x);float mn=.0006f+.0040f*smooth(.015f,.09f,s)*mix(.5f,1.6f,dep);if(D<mn&&i>1)x+=F.grad(x)*(mn-D);if(i>3&&((gHairCfg.lab?false:onFace(x))||onFaceOnly(x)||(s>.10f&&length2(x-at(c2.path,std::min(1.f,s/c2.len))-wave(c1,s,c2.ph,c2.amp,c2.wl))>sqr(.021f))))break;/* a fibre that has lost its lock is trimmed */pts.push_back(x);}if(pts.size()<4)continue;
         float tone=sat(.30f*c1.tone+.30f*c2.tone+.22f*c3.tone+.18f*r.f()+.10f*bangOf(Q));float R=rad*(1-.45f*edge)*r.f(.85f,1.12f);C.strand(pts,[&](float t){return R*(1-.75f*smooth(.70f,1,t));},r.f(),tone);}});Curves o;for(auto&p:parts)o.append(p);return o;});
   // ---- crown braids: from each temple round to the back of the head, fibres laid along a three-strand plait
   Curves br=cachedC(gHairCfg.key+(lo?"_blo":"_bhi"),[&]{Curves o;Rng r(5);for(int sg=-1;sg<=1;sg+=2){std::vector<vec3> ax;std::vector<vec3> key={{.40f,7.52f,.62f},{.66f,7.40f,.36f},{.76f,7.16f,.00f},{.68f,6.98f,-.36f},{.44f,6.88f,-.66f},{.04f,6.82f,-.80f}};

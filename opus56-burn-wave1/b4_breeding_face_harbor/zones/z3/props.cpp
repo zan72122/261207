@@ -63,5 +63,7 @@ Props makeProps(World&W){Props P;Kit&K=W.K;Rng r(3131);
   for(int k=0;k<4;k++){Villager v;v.seed=k*9+100;v.h=1.62f+.04f*k;v.pose=1;v.skirt=k%2;v.coat=ct[(k*2+1)%9];v.hat=ct[(k*3+4)%9];v.scarf=ct[(k+6)%9];v.voxel=.034f;Bin b=makeVillager(W,v);b.add(K.metal({.3f,.02f,260},.5f,0),cyl({.24f,1.0f,.32f},{.24f,.86f,.34f},.008f,.008f,4));lampSmall(W,b,{.24f,.74f,.36f},2.6f);P.adultLantern[k]=W.object(b);}
   P.horse=W.object(horse(W));P.sleigh=W.object(sleigh(W));
   {Bin b;Path p({{-2.f,0,0},{2.f,0,0}});stoneWall(W,b,p,.8f,.35f,K.stone({.55f,.02f,70},.4f,.2f,.4f));P.gardenWall=W.object(b);}
+  for(int k=0;k<4;k++){Bin b;static const Lch fc[4]={{.88f,.018f,88},{.48f,.06f,52},{.50f,.05f,165},{.56f,.04f,70}};int m=k==0||k==2?K.paint(fc[k],.6f,.3f):K.wood(fc[k],.3f);float L=3.f,H=k==1?1.15f:.95f;for(int s=0;s<3;s++){float x=-L*.5f+s*L*.5f;b.add(m,box({x,H*.5f-.2f,0},{.055f,H*.5f+.3f,.055f}));b.add(K.snow(),heap(.09f,.10f,.09f,s,8),xfT({x,H+.09f,0}));}if(k==1||k==3){for(float y:{.42f,.82f}){b.add(m,box({0,y,0},{L*.5f,.055f,.025f}));b.add(K.snow(),heap(L*.5f,.075f,.045f,k,10),xfT({0,y+.05f,0}));}if(k==3)b.add(m,cyl({-L*.5f+.1f,.1f,.03f},{-.1f,.9f,.03f},.03f,.03f,4));}else{for(float y:{.28f,.70f})b.add(m,box({0,y,-.03f},{L*.5f,.035f,.018f}));for(int i=0;i<17;i++){float x=-L*.5f+.09f+i*.176f;b.add(m,box({x,.47f,0},{.045f,.42f+.03f*(i&1),.012f}));}b.add(K.snow(),heap(L*.5f,.07f,.06f,k,14),xfT({0,H-.03f,0}));}P.picket[k]=W.object(b);}
+  for(int k=0;k<4;k++)P.conD[k]=W.object(fir(W,k*11+31,6.5f+k*2.2f,1));
   (void)r;return P;}
 }

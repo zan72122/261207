@@ -1,13 +1,125 @@
-# F1 north -------------------------------------------------------------
-# lake  level x0 z0 x1 z1 seed rink
+# Z6 placement data. metres, degrees. order matters only inside one kind of row.
+# ---------------------------------------------------------------- water
+# lake  level x0 z0 x1 z1 seed rink(1=swept skating rink)
 lake 81.6 60 -1190 480 -860 1 0
-# open  x z rx rz yawdeg [strength]   : clearings (fields, village greens, ski run)
-open 215 -640 62 46 0 1
-open -55 -588 70 34 5 1
-open 250 -1215 210 60 5 .95
-open 980 -2270 90 60 0 1
-# icefall x z width length
-
-
+lake 55.4 -560 -450 -425 -260 2 1
+# icefall x z width length   (snaps to the steepest hollow nearby)
 icefall 640 -2420 16 170
 icefall 300 -2380 12 150
+# stream width seed x z x z ...
+stream 7 3 590 -830 625 -720 690 -610 748 -545
+stream 6 5 -372 -600 -392 -520 -430 -470 -462 -430
+stream 8 6 -432 40 -396 128 -330 184 -268 242 -205 304 -140 372
+# ---------------------------------------------------------------- open: clearings  x z rx rz yaw strength
+open 215 -640 58 44 0 1
+open 100 -556 150 26 0 .8
+open 250 -1215 210 60 5 .95
+open -190 -110 60 170 0 .8
+open -480 -340 95 130 0 .85
+open -390 100 90 60 40 .8
+open -560 60 90 70 0 .8
+open -330 -560 70 60 0 .7
+open -700 -420 110 80 20 .8
+open 560 -1180 120 60 -10 .8
+open -60 -1180 90 70 0 .8
+open -260 -1010 120 70 20 .8
+# ---------------------------------------------------------------- F1 north
+abbey 215 -640 0 0
+lookout 78 -668 20 1
+cable 18 -626 593 -2610
+# road name width dirt maxgradeflag seed  x z x z ...
+road abbeytown 3.4 .5 1 11   176 -642 150 -585 118 -523
+road abbeylake 3.4 .5 1 12   176 -642 140 -760 60 -860 45 -1010 90 -1190 200 -1236
+road hamleta 3.0 .5 1 13     150 -585 60 -590 -20 -585 -110 -570 -190 -523
+road pass 3.6 .55 1 14       260 -1240 430 -1400 700 -1700 900 -2050 985 -2262
+road coast 3.6 .55 1 15      200 -1236 480 -1180 640 -1010 760 -800 840 -712
+road coast2 3.6 .5 1 16      840 -712 690 -640 560 -560 470 -523
+hamlet -55 -592 46 10 1 11 0 .25
+hamlet 235 -1238 78 20 0 12 0 .35
+hamlet 1003 -2292 70 15 2 13 0 .2
+hamlet 850 -694 60 13 2 14 45 .35
+roadlamps abbeytown 15
+roadlamps abbeylake 45
+roadlamps pass 60
+roadlamps coast2 60
+procession abbeytown 34 18 1
+track abbeylake
+track coast2
+pasture 62 -551 34 15 4 1 9
+pasture 10 -548 18 13 -8 2 0
+pasture 420 -1262 60 34 10 3 12
+pasture 110 -1290 55 36 -12 4 0
+pasture 760 -640 38 22 -40 5 8
+logging 395 -735 52 21
+logging -330 -760 60 22
+skirun 3.2 120 -640 128 -600 112 -560 122 -530
+skirun 5 640 -2290 610 -2220 660 -2140 620 -2060
+prop 150 -575 40 2
+prop 90 -1190 0 2
+prop 560 -556 -30 2
+bridge 668 -640 -20 13 4.2 2.2 0
+sledge 128 -742 200 1
+sledge 700 -652 110 0
+# ---------------------------------------------------------------- F2 west
+windmill -196 -128 48 1
+road ridge 3.4 .5 1 21       -121 -70 -165 -92 -186 -160 -188 -260 -160 -380 -205 -523
+road pond 3.2 .5 1 22        -186 -160 -262 -235 -330 -270 -415 -285 -440 -230 -490 -165 -640 -120
+road southwest 3.2 .5 1 23   -165 -92 -178 0 -190 90 -160 190 -120 260
+hamlet -178 28 34 6 -1 23 90 .5
+hamlet -505 -185 48 10 2 24 160 .4
+avenue ridge 9 1
+avenue southwest 9 2
+roadlamps ridge 40
+roadlamps pond 45
+skaters -487 -350 24 44 34 55.4
+track pond
+track ridge
+pasture -232 -40 30 44 0 6 10
+pasture -262 -330 28 44 20 7 0
+pasture -150 -318 20 40 5 8 0
+pasture -395 -330 24 40 10 9 9
+logging -590 -420 66 25
+sledge -414 -285 -80 1
+sledge -187 -200 10 0
+prop -168 -98 30 2
+prop -322 -302 60 2
+house -352 -252 40 1 3
+house -372 -246 100 2 2
+# ---------------------------------------------------------------- F3 south (shipyard in shipyard.cpp)
+hamlet -74 128 42 11 -1 31 90 .15
+hamlet -262 436 46 11 2 32 30 .3
+road southcoast 3.8 .6 1 31  -16 206 -62 292 -150 370 -240 424 -330 520 -520 690
+roadlamps southcoast 40
+pasture -130 320 32 24 -30 11 8
+terraces -128 150 110 5 2.6
+# ---------------------------------------------------------------- F4 sea and far shore (Ring 3)
+hamlet 1580 -560 70 14 0 41 200 .1
+hamlet -520 1210 60 10 1 42 80 .1
+isle 640 420 120 80 44 20 1 3 70
+isle 900 760 190 110 74 -30 2 5 120
+isle 330 620 60 42 20 50 3 0 26
+isle 1500 700 260 150 120 10 4 4 160
+isle 1250 260 70 48 24 -20 5 1 26
+isle 180 1050 150 100 62 60 6 3 90
+isle 430 330 26 18 9 10 7 0 4
+light 432 331
+sailboat 300 250 40 0
+sailboat 560 160 -20 1
+sailboat 820 380 70 2
+sailboat 720 -260 150 3
+sailboat 1100 60 10 0
+sailboat 160 560 95 1
+fisher 220 190 20 0
+fisher 262 205 200 1
+fisher 640 -120 80 2
+fisher 900 -420 -30 0
+fisher 420 90 140 1
+fisher 1180 -520 60 2
+buoy 170 60 1
+buoy 215 95 0
+buoy 300 20 1
+buoy 390 170 0
+buoy 520 -40 1
+floes 700 -430 170 130 3
+floes 60 330 120 90 4
+floes 560 380 220 110 5

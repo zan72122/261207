@@ -99,3 +99,355 @@ chain 4.78 -8.0 -3.9
 chain 4.78 -1.3 4.6
 chain 4.78 6.2 10
 chain 4.78 11.8 16.5
+# ---- market stalls: kind roof x z yaw w d seed   kinds: 0 apples 1 bread 2 toys 3 wool 4 candles 5 wine 6 fish 7 wreaths 8 cheese 9 gingerbread 10 pottery 11 ornaments 12 baskets
+#                     roofs: 0 gable canvas 1 lean-to canvas 2 chalet 3 chalet gable+star 4 pavilion
+stall 1 0 -6.15 -15.4 90 3.0 1.7 1
+stall 0 1 -6.10 -19.9 90 2.7 1.6 2
+stall 4 3 -6.15 -24.6 90 3.2 1.8 3
+stall 2 0 -6.10 -29.3 90 2.9 1.7 5
+stall 9 4 -6.05 -33.6 90 2.5 1.7 6
+stall 5 2 -6.15 -47.6 90 3.4 1.8 7
+stall 3 1 -6.10 -52.3 90 2.8 1.6 8
+stall 8 0 -6.15 -56.8 90 3.0 1.7 9
+stall 11 3 -6.10 -61.4 90 2.7 1.7 10
+stall 10 1 -6.10 -66.0 90 3.0 1.6 11
+stall 7 4 -6.05 -70.6 90 2.6 1.7 12
+stall 7 2 3.10 -28.4 -90 3.0 1.7 13
+stall 3 0 3.10 -32.8 -90 2.6 1.6 14
+stall 6 1 3.10 -46.6 -90 3.2 1.7 15
+stall 12 0 3.10 -51.8 -90 2.8 1.6 16
+stall 0 3 3.10 -62.4 -90 2.8 1.7 17
+stall 9 1 3.10 -67.2 -90 2.7 1.6 18
+# ---- A1 R0: the foreground
+shelter -5.9 -7.0 .30 .95 0 .6
+prop snowlantern 2.30 0.55 0 1 1
+prop snowlantern -3.75 -4.9 40 .92 2
+prop icelantern 1.98 -2.7 0 1 1
+prop icelantern 1.93 -5.9 50 1 2
+prop icelantern 1.88 -9.0 100 1 3
+prop icelantern 1.95 -12.2 150 1 1
+prop icelantern -3.35 -7.9 30 1 2
+prop icelantern -3.45 -11.2 80 1 3
+prop icelantern -3.3 -1.6 10 1 1
+prop icelantern -3.35 2.2 10 1 2
+prop icelantern 2.35 4.9 10 1 3
+# story A1: a red mitten was dropped; small tracks pass it, turn round by the kerb and come back
+prop mitten 1.62 -1.75 -35 1 1
+walk .36 .10 .165 .075 .016 31 2.6 -9.9 1.9 -7.4 1.55 -4.4 1.60 -2.0 1.9 -.2 3.0 1.0 4.3 -1.2 4.35 -4.2 3.9 -7.6
+person 3.92 -8.05 195 1.06 1 1 0 0 0 9 -8
+# around the bench and the shovelled bank
+prop bench -5.85 -7.0 78 1 1
+prop basket -5.1 -5.75 20 1 4
+prop sledge -4.35 -8.9 200 1 5 1
+lean shovel -5.25 -3.05 70 -14
+lean broom -5.45 -2.7 90 -10
+prop barrel -5.75 -2.2 0 1 1
+prop keg -6.25 -1.75 0 1 2
+prop crate -6.0 -2.95 12 1 3 2
+prop firewood -6.35 1.6 90 .9 4
+prop milkcan -5.75 3.35 0 1
+prop milkcan -6.1 3.6 0 .92
+prop coil 4.45 -3.35 20 1 1
+prop crate 4.25 -5.05 -12 1 5 1
+prop pot 4.3 3.05 95 1
+prop buoys 4.35 5.4 0 .9 3
+prop bird 5.12 -2.62 200 1 1 0 .62
+prop bird 1.12 -4.05 140 1 1 1
+prop bird .95 -4.25 30 1 2 1
+prop bird 1.32 -4.32 -70 1 3 1
+prop bird 1.22 -3.78 200 1 4 1
+prop bird -3.02 -3.35 60 1 1 2
+paws .052 21 4.6 -11.5 3.2 -9.4 2.6 -6.6 3.1 -3.9 4.2 -2.4 4.1 1.6 2.9 3.2 2.7 7.5
+wheel 1.12 .030 .016 -2.35 9 -2.45 2 -2.7 -6 -2.9 -14 -2.6 -24 -1.2 -32 -.2 -44 -.4 -60 -.6 -80 -1.0 -100
+wheel .38 .016 .013 .95 9 1.15 2 .85 -5 .45 -12 .3 -20 .75 -29.2
+wheel .38 .016 .013 -3.2 9 -3.4 3 -3.6 -3 -4.3 -8.5
+wheel 1.30 .034 .018 .4 -44 .9 -60 .8 -80 1.0 -98.5
+crowd -3.4 -12 1.9 8 1.5 5
+crowd -5.2 -36 2.6 -12 2.2 6
+crowd -7.4 -76 2.6 -36 1.7 7
+crowd -3.6 -166 2.6 -76 .55 8
+crowd -3.8 8 1.0 60 .8 9
+crowd -7.8 -12 -6.2 60 1.0 10
+crowd 1.6 -76 4.7 -20 1.1 11
+walk .66 .15 .29 .108 .022 41 2.7 -9.5 3.0 -7.6 3.6 -5.6 4.55 -5.4
+walk .68 .15 .30 .11 .024 42 -3.9 2.0 -4.3 .3 -5.2 -.7 -6.4 -.9
+# ---- A2: the winter market
+prop tree -4.45 -40.3 0 1
+shelter -4.45 -40.3 .9 .9 0 .3
+prop bench -1.75 -42.6 -120 1 2
+prop bench -6.9 -44.2 150 1 3
+prop chestnut 2.55 -19.2 -35 1
+melt 2.55 -19.0 .75
+prop snowman 3.0 -37.2 -30 1 1 2
+prop sledge .75 -30.0 0 1 7 3
+prop sledge -7.0 -37.2 60 1 8 1
+prop barrow .85 -56.0 180 1 2 2
+prop cart 2.2 -72.6 160 1 1 3
+prop firewood 2.5 -21.9 60 .7 2
+prop barrel -7.35 -13.2 0 1 3
+prop barrel -7.4 -12.5 0 1 4
+prop crate -6.55 -12.55 30 1 6 2
+prop crate -6.6 -12.6 5 .9 7 2 .40
+prop barrel -4.75 -22.3 0 1 5
+prop keg -4.35 -22.05 0 1 6
+prop barrel -4.8 -49.9 0 1 1
+prop barrel -4.35 -50.2 0 1 2
+prop keg -4.75 -49.2 0 1 3
+prop crate -4.75 -31.3 80 1 8 2
+prop crate -4.6 -31.2 70 .85 9 1 .40
+prop basket -4.45 -31.9 0 1 5
+prop sack -4.7 -17.6 60 1 2
+prop sack -4.85 -18.1 100 1 3
+prop milkcan -4.8 -59.1 0 1
+prop milkcan -4.5 -59.2 0 .9
+prop crate 1.65 -30.7 20 1 4 1
+prop barrel 1.7 -30.0 0 1 6
+prop crate 1.75 -49.2 -10 1 3 2
+prop fishbox 1.7 -45.0 70 1 1
+prop fishbox 1.75 -44.9 60 1 2 .17
+prop keg 1.75 -54.0 0 1 4
+prop basket 1.7 -60.4 0 1.1 7
+prop sack 1.8 -64.7 -70 1 5
+prop crate -4.7 -63.7 85 1 5 2
+prop crate -4.6 -63.8 65 .9 6 2 .40
+prop barrel -4.65 -68.4 0 1 3
+prop planter 1.45 -35.2 0 1 1
+prop planter 1.5 -43.3 0 1 2
+prop planter -4.6 -36.6 0 1 3
+prop planter -4.55 -74.0 0 1 4
+prop planter 1.6 -58.0 0 1 1
+prop icelantern -4.55 -13.4 0 1 2
+prop icelantern -3.9 -25.9 0 1 1
+prop icelantern 1.9 -25.6 0 1 3
+prop icelantern -2.9 -38.6 0 1 2
+prop icelantern -3.2 -42.5 0 1 1
+prop icelantern -5.9 -42.6 0 1 3
+prop icelantern -5.6 -38.2 0 1 1
+prop snowlantern .9 -36.6 0 1 1
+prop snowlantern .95 -42.0 0 1 2
+prop coil 4.5 -26.6 0 1 1
+prop coil 4.45 -53.6 0 1.1 1
+prop net 4.0 -72.3 90 .55 1
+prop pot 4.35 -56.6 85 1
+prop pot 4.35 -57.3 95 1
+prop pot 4.35 -56.95 90 1 0 0 .33
+prop dog -2.95 -48.6 160 .8 1 1
+prop bird 5.12 -28 170 1 1 0 .70
+prop bird -1.4 -24.4 80 1 1 1
+prop bird -1.2 -24.7 -20 1 2 1
+prop bird -1.65 -24.8 190 1 3 1
+prop bird 3.1 -36.9 30 1 1 2 1.95
+prop gifts -5.35 -38.7 20 1.1 11
+# story A2: a child on tiptoe is handed a bun over the counter, mother waits behind
+person -6.20 -14.95 90 1.66 9 1 2 5 5 21 8 -.01
+person -4.62 -14.92 -90 1.10 8 1 0 1 0 22 0
+person -3.75 -14.35 -112 1.66 10 0 3 1 4 23 10
+# keepers behind their counters
+person -6.65 -19.9 90 1.72 13 1 2 6 0 24 -15 -.01
+person -6.70 -24.4 90 1.62 6 2 3 5 0 25 20 -.01
+person -6.65 -29.4 90 1.74 7 0 5 2 0 26 -20 -.01
+person -6.60 -33.6 90 1.64 0 2 3 5 0 27 0 -.01
+person -6.70 -47.3 90 1.76 6 0 1 6 2 28 10 -.01
+person -6.65 -52.3 90 1.62 7 2 3 5 0 29 0 -.01
+person 3.65 -28.3 -90 1.66 7 0 0 1 0 30 -10 -.01
+person 3.65 -46.7 -90 1.78 9 1 2 6 0 31 10 -.01
+person 3.65 -32.9 -90 1.60 6 2 3 5 0 32 15 -.01
+# customers, walkers, talkers
+person -4.35 -20.3 -80 1.68 12 0 1 0 0 33 -10
+person -3.70 -24.0 -95 1.64 13 3 6 1 3 34 0
+person -4.25 -29.6 -90 1.02 0 1 0 1 0 35 5
+person -4.05 -28.7 -60 1.76 10 0 5 0 0 36 15
+person -1.95 -27.3 8 1.74 2 1 2 0 1 37 0
+person .55 -27.9 172 1.72 14 0 1 0 0 38 0
+person .75 -30.05 172 .92 5 1 0 1 0 39 0 -.17
+person -2.75 -20.6 25 1.66 1 3 4 1 6 40 0
+person 1.55 -18.2 118 1.60 6 2 3 1 0 41 0
+person 1.75 -20.0 60 1.08 0 1 0 0 0 42 10
+person 3.15 -18.1 200 1.74 9 0 1 6 0 43 -10
+person 2.15 -36.7 85 1.06 4 1 0 0 0 44 0
+person 3.45 -36.2 215 1.00 11 1 4 1 7 45 0
+person -3.65 -46.4 -30 1.78 6 0 5 2 2 46 -20
+person -3.05 -47.3 -95 1.66 7 0 0 1 0 47 0
+person -4.0 -47.9 40 1.70 6 3 6 1 2 48 0
+person .85 -54.75 180 1.75 3 1 2 0 0 49 0
+person 1.75 -46.6 90 1.62 10 2 3 1 4 50 0
+person -1.70 -42.55 -120 1.70 5 0 5 2 0 51 0
+person -1.6 -61.5 185 1.70 1 0 1 0 0 52 0
+person -.95 -61.7 178 1.62 1 2 3 1 4 53 -20
+# poles and overhead lights
+pole -7.35 -13.9 4.6 90
+pole -7.35 -22.3 4.6 90
+pole -7.35 -31.4 4.6 90
+pole -7.3 -45.6 4.6 90
+pole -7.35 -54.6 4.6 90
+pole -7.35 -63.8 4.6 90
+pole -7.35 -73.0 4.6 90
+pole 4.45 -17.9 4.4 -90
+pole 4.45 -31.0 4.4 -90
+pole 4.45 -44.0 4.4 -90
+pole 4.45 -57.0 4.4 -90
+pole 4.45 -70.0 4.4 -90
+lights -7.35 4.55 -13.9 4.45 4.35 -17.9 .62
+lights 4.45 4.35 -17.9 -7.35 4.55 -22.3 .70
+lights -7.35 4.55 -22.3 4.42 3.4 -24.4 .55
+lights -7.35 4.55 -22.3 4.45 4.35 -31.0 .75
+lights 4.45 4.35 -31.0 -7.35 4.55 -31.4 .62
+lights -7.35 4.55 -31.4 -4.45 6.9 -40.3 .55
+lights 4.45 4.35 -31.0 -4.45 6.9 -40.3 .80
+lights 4.45 4.35 -44.0 -4.45 6.9 -40.3 .75
+lights -7.3 4.55 -45.6 -4.45 6.9 -40.3 .35
+lights -7.3 4.55 -45.6 4.45 4.35 -44.0 .66
+lights 4.45 4.35 -44.0 -7.35 4.55 -54.6 .80
+lights -7.35 4.55 -54.6 4.45 4.35 -57.0 .60
+lights 4.45 4.35 -57.0 -7.35 4.55 -63.8 .70
+lights -7.35 4.55 -63.8 4.45 4.35 -70.0 .70
+lights 4.45 4.35 -70.0 -7.35 4.55 -73.0 .60
+# ---- A3: cargo yard
+shelter 3.0 -97.5 1.4 1.3 0 .75
+prop crane 3.0 -97.5 0 1
+prop cart .9 -100.6 170 1 2 1
+prop cart -3.2 -123.0 15 1 3 2
+prop cart -6.1 -84.6 95 .95 5 0
+prop timber -6.1 -80.0 0 1 1
+prop timber -6.2 -146.5 4 1 2
+prop boat -6.1 -90.2 4 1 1
+prop boat -6.2 -138.2 -5 1 2
+prop boat 3.0 -138.0 8 .95 3
+prop fishrack -6.2 -97.6 90 1 1
+prop fishrack -6.2 -114.8 90 1 2
+prop fishrack 3.1 -121.5 90 1 3
+prop net 2.6 -86.6 30 1 1
+prop net 3.4 -112.6 -20 1 2
+prop net -6.0 -120.6 80 .9 2
+prop net 3.3 -147.0 100 1 1
+melt 1.5 -91.6 .8
+prop brazier 1.5 -91.6 0 1 1
+prop brazier -4.9 -131.2 0 1 2
+melt -4.9 -131.2 .7
+prop barrel 3.4 -90.6 0 1 1
+prop barrel 3.95 -90.9 0 1 2
+prop barrel 3.6 -91.3 0 1 3
+prop barrel 3.65 -90.9 0 .98 4 0 .80
+prop barrel 2.5 -103.0 0 1 5
+prop barrel 3.1 -103.2 0 1 1
+prop keg 2.75 -102.4 0 1 2
+prop crate 3.6 -105.6 10 1 1 2
+prop crate 3.6 -106.3 4 1 2 2
+prop crate 3.6 -105.95 -8 1 3 2 .40
+prop crate 2.85 -106.0 30 1 4 1
+prop crate -5.9 -103.6 85 1.1 5 2
+prop crate -5.9 -104.4 95 1.1 6 2
+prop crate -5.9 -104.0 80 1.1 7 2 .44
+prop sack -5.8 -108.9 0 1.05 1
+prop sack -6.2 -109.2 60 1 2
+prop sack -5.7 -109.4 120 1.1 3
+prop sack -6.1 -109.8 30 1 4
+prop pot 3.7 -117.2 85 1.1
+prop pot 3.7 -118.0 95 1.1
+prop pot 3.7 -117.6 90 1.1 0 0 .36
+prop pot 3.0 -117.5 60 1.1
+prop buoys 3.9 -125.6 0 1 1
+prop buoys 4.0 -84.2 0 1 2
+prop buoys -5.9 -125.4 0 1 4
+lean anchor -6.6 -127.0 90 14
+lean anchor 4.3 -131.6 -60 16
+prop coil 4.45 -84.9 0 1.2 1
+prop coil 4.4 -94.4 0 1.1 1
+prop coil 4.45 -106.6 0 1.2 1
+prop coil 4.4 -122.8 0 1.2 1
+prop coil 3.0 -132.6 0 1.4 1
+prop barrow -1.9 -88.4 60 1 3 3
+prop barrow -6.0 -155.6 80 1 4 0
+prop sledge -5.7 -152.2 70 1.3 6 2
+prop firewood -6.4 -133.6 90 1 3
+prop firewood -6.4 -159.2 90 1 5
+prop barrel -5.7 -141.9 0 1 2
+prop barrel -6.3 -142.1 0 1 3
+prop keg 3.7 -152.6 0 1 5
+prop barrel 4.0 -153.2 0 1 4
+prop crate 3.3 -158.4 15 1.2 8 2
+prop crate 3.4 -159.2 -5 1.2 9 2
+prop crate 3.3 -158.8 5 1.2 3 2 .48
+prop bench 3.9 -162.4 -90 1 2
+# story A3: the cat stalks a box of herring while the fisherman mends his net
+prop fishbox 2.95 -81.6 -20 1.1 3
+prop fishbox 3.05 -81.7 -8 1.1 5 0 .175
+prop fishbox 3.75 -81.4 15 1.1 4
+prop cat 2.05 -80.9 120 1.25 0 0
+prop cat 3.75 -81.35 -100 1.2 1 1 .17
+person 2.35 -85.3 150 1.72 11 1 0 2 0 61 0
+person 2.35 -91.2 -105 1.74 12 1 2 2 0 62 0
+person .75 -91.0 115 1.70 6 0 1 0 0 63 0
+person 2.05 -98.6 60 1.76 3 1 0 0 0 64 0
+person 1.2 -96.0 60 1.70 4 0 1 0 0 65 0
+person -3.4 -125.9 10 1.72 2 1 2 2 1 66 0
+person -1.4 -108.0 5 1.66 1 2 3 1 4 67 0
+person -4.1 -131.5 -80 1.70 6 1 1 2 0 68 0
+person -1.0 -139.4 180 1.72 14 0 1 0 0 69 0
+prop sledge -.80 -141.5 180 1 9 2
+prop bird 5.12 -93 190 1 1 0 .62
+prop bird 3.7 -117.6 100 1 1 0 .75
+prop bird 2.4 -121.2 200 1 1 0
+prop bird 1.7 -120.7 80 1 1 0
+prop bird -6.1 -139.0 60 1 1 0 1.45
+# ---- A4: the square behind the camera
+prop hut -6.35 21.4 90 1
+shelter -6.2 21.4 1.9 1.1 90 .85
+prop notice -5.75 11.6 90 1
+prop planter -6.0 18.7 0 1 2
+prop planter -6.0 24.1 0 1 4
+prop bench 3.65 19.0 -90 1 1
+prop bench 3.55 33.6 -90 1 2
+prop bench -5.7 47.0 90 1 3
+prop dogsled .55 31.0 0 1
+prop dog .30 33.55 -6 1 1 0
+prop dog .92 33.65 10 1 2 1
+prop dog .28 34.95 14 1 3 2
+prop dog .95 35.05 -16 1 4 0
+prop dog .60 36.4 5 1.05 0 0
+person -.35 30.4 20 1.76 4 0 1 2 0 71 10
+person -5.95 20.7 90 1.64 5 2 3 1 0 72 25 -.02
+person -5.95 21.5 90 1.72 5 0 5 2 0 73 -25 -.02
+# story A4: a half-built snowman, the trail its next ball has rolled, and the child pushing it
+prop snowman 2.95 25.4 -120 1 2 1
+person 1.35 23.0 -150 1.10 3 1 0 1 0 74 0
+prop shovel 2.2 26.2 30 1 1 0 -.03
+wheel .34 .11 .040 2.6 24.6 3.2 23.0 2.6 21.0 1.6 20.6 .9 21.2 1.0 22.2
+prop firewood -6.35 28.8 90 1 1
+prop firewood -6.35 31.3 90 .8 3
+lean skis -5.35 19.05 90 12 1
+lean skis -5.35 19.35 90 11 2
+prop sledge -4.6 26.6 100 1 4 0
+prop barrow -5.7 34.0 80 1 5 2
+prop milkcan -5.7 36.4 0 1
+prop milkcan -5.45 36.65 0 .95
+prop milkcan -5.85 36.8 0 .9
+prop cart -5.9 40.6 175 1 7 4
+prop barrel -6.0 44.0 0 1 1
+prop barrel -6.4 44.5 0 1 2
+prop crate -5.7 44.6 20 1 2 2
+prop timber -6.2 52.8 -3 1 3
+prop boat 3.0 47.4 -6 1 1
+prop boat 3.1 53.2 4 .95 3
+prop net 3.4 42.8 80 .8 2
+prop pot 4.0 38.6 90 1.1
+prop pot 3.9 39.3 80 1.1
+prop buoys 4.1 36.9 0 1 1
+prop coil 4.4 21.0 0 1.2 1
+prop coil 4.4 34.2 0 1.2 1
+prop crate 3.9 13.0 12 1 4 2
+prop barrel 3.95 12.2 0 1 5
+prop icelantern -3.6 12.9 0 1 2
+prop icelantern 1.7 14.2 0 1 1
+prop icelantern -4.1 19.6 0 1 3
+prop icelantern -4.1 23.2 0 1 1
+prop icelantern -4.2 27.8 0 1 2
+prop snowlantern 2.0 16.6 0 1 1
+prop snowlantern -3.9 40.0 0 1 2
+prop bird 3.1 25.35 60 1 1 2 1.42
+prop bird 3.65 33.4 90 1 1 0 .50
+walk .38 .10 .18 .08 .020 51 2.9 26.6 2.2 25.6 2.5 24.2 3.0 23.2 2.5 21.3 1.7 20.9
+walk .64 .15 .29 .108 .022 52 -4.6 21.4 -2.6 24.0 -.8 28.2 -.4 30.0
+walk .64 .15 .29 .108 .020 53 2.9 47.0 1.2 43.0 .6 38.0
+paws .060 22 .5 60 .8 48 .6 38 .6 37
+wheel .52 .024 .022 .55 60 .75 50 .60 40 .55 31.6

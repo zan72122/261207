@@ -31,10 +31,12 @@ endif()
 # ZS at CMakeLists.txt:28 (file)
 file(GLOB NEW_GLOB LIST_DIRECTORIES true "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/*.cpp")
 set(OLD_GLOB
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/animals.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/common.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/goods.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/pave.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/people.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/props.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/quay.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/stall.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/zone.cpp"
@@ -47,9 +49,62 @@ endif()
 # ZS at CMakeLists.txt:28 (file)
 file(GLOB NEW_GLOB LIST_DIRECTORIES true "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z2/*.cpp")
 set(OLD_GLOB
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z2/grand.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z2/ground.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z2/hill.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z2/houses.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z2/parts.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z2/props.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z2/street.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z2/zone.cpp"
+  )
+if(NOT "${NEW_GLOB}" STREQUAL "${OLD_GLOB}")
+  message("-- GLOB mismatch!")
+  file(TOUCH_NOCREATE "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/build_dev/CMakeFiles/cmake.verify_globs")
+endif()
+
+# ZS at CMakeLists.txt:28 (file)
+file(GLOB NEW_GLOB LIST_DIRECTORIES true "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z3/*.cpp")
+set(OLD_GLOB
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z3/church.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z3/farms.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z3/hill.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z3/kit.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z3/props.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z3/quay.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z3/zone.cpp"
+  )
+if(NOT "${NEW_GLOB}" STREQUAL "${OLD_GLOB}")
+  message("-- GLOB mismatch!")
+  file(TOUCH_NOCREATE "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/build_dev/CMakeFiles/cmake.verify_globs")
+endif()
+
+# ZS at CMakeLists.txt:28 (file)
+file(GLOB NEW_GLOB LIST_DIRECTORIES true "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z4/*.cpp")
+set(OLD_GLOB
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z4/breakwater.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z4/critters.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z4/hull.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z4/ice.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z4/pier.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z4/steam.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z4/tallship.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z4/util.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z4/zone.cpp"
+  )
+if(NOT "${NEW_GLOB}" STREQUAL "${OLD_GLOB}")
+  message("-- GLOB mismatch!")
+  file(TOUCH_NOCREATE "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/build_dev/CMakeFiles/cmake.verify_globs")
+endif()
+
+# ZS at CMakeLists.txt:28 (file)
+file(GLOB NEW_GLOB LIST_DIRECTORIES true "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z5/*.cpp")
+set(OLD_GLOB
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z5/castle.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z5/cliff.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z5/common.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z5/rail.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z5/zone.cpp"
   )
 if(NOT "${NEW_GLOB}" STREQUAL "${OLD_GLOB}")
   message("-- GLOB mismatch!")
@@ -61,7 +116,11 @@ file(GLOB NEW_GLOB LIST_DIRECTORIES true "/home/user/261207/opus56-burn-wave1/b4
 set(OLD_GLOB
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z6/common.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z6/forest.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z6/landmarks.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z6/rocks.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z6/sea.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z6/shipyard.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z6/village.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z6/zone.cpp"
   )
 if(NOT "${NEW_GLOB}" STREQUAL "${OLD_GLOB}")

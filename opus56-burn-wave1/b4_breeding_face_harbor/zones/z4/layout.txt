@@ -1,0 +1,216 @@
+# zone 4 layout. metres, x east, z south, sea level y=-1.8. angles in degrees (yaw: bow direction = (sin, cos) in (x,z))
+# --- navigation leads (width, then x z ...). ice is broken along them
+lane 11   230 260  150 130  104 50  84 0  66 -40  52 -72  40 -84
+lane 8    66 -40  80 -78  92 -112  96 -134  132 -138
+lane 13   84 0  88 -60  90 -118  60 -131  31 -136  12 -140
+lane 3.6  52 -72  43 -62  40 -47  38 -34  28 -33.5  19 -29
+lane 1.9  70 0  44 -5  33 -8.5  24 -12.5  17.5 -12.6  12.5 -16.6
+lane 3    40 -47  30 -53  22 -52  11 -52
+lane 4    40 -84  28 -90  24 -112  31 -136
+lane 3    84 0  40 9  18 12.5
+# --- breakwater (shore -> tip) and lighthouse
+breakwater 163 -133
+breakwater 152 -127
+breakwater 138 -119
+breakwater 122 -115
+breakwater 105 -118
+lightdoor 72
+# --- piers: x0 z0 x1 z1 width deckY seed head
+pier 5.5 -20.5 14.4 -20.5 2.2 -0.45 1 0
+pier 5.5 -43 16.6 -43 2.8 -0.35 2 1
+pier 5.5 -67 21.5 -68.5 2.4 -0.50 3 0
+pier 5.5 16 15.5 16 2.0 -0.55 4 0
+pier 5.5 -112 15.5 -112.6 2.0 -0.50 5 0
+pontoon 12.6 -31.2 82 8.4 4.4 1
+pontoon 12.2 -152 10 9 3.2 2
+pontoon 9.4 7.8 4 6 2.6 3
+dolphin 27.5 -83.5 1
+dolphin 26.5 -101.5 2
+dolphin 76.5 -90.5 3
+dolphin 77.0 -107 4
+dolphin 28.5 -62.6 5
+dolphin 44 -121.5 6
+# --- D2 centrepiece and anchorage (boat kind x z yaw seed colour [length] [masts])
+boat tall 50 -95 99 1 0
+boat schooner 20.5 -99 152 1 1 22 2
+boat schooner 100 -147 72 2 2 27 3
+boat schooner 139 -147 18 3 5 20 2
+boat schooner 82 -160.6 91 4 3 20 2
+boat paddler 31 -136 -100 1 0
+boat tug 55.5 -68.5 -150 1 0
+boat lighter 67.6 -47.6 -150 1 0
+boat lighter 37.5 -117.5 84 2 1
+boat lighter 117 -139.5 62 3 2
+boat tree 17.0 -57 20 1 0
+boat launch 43.2 -66 -14.5 1 0
+boat launch 96 31 46 2 0
+# --- D1 fishing fleet
+boat smack 8.3 -28.2 3 1 1
+boat row 17.0 -12.9 -118 2 2 0 1
+boat rowd 10.6 -18.2 86 3 8
+boat nordland 36.2 -27.8 -64 1 1
+boat ketch 12.8 -39.2 90 1 2
+boat rowd 12.6 -45.6 -88 2 4
+boat punt 9.2 -48.5 4 3 1
+boat drifter 15.6 -72.0 95 1 6
+boat smack 12.4 -64.8 -85 4 0
+boat punt 20.4 -48.6 30 1 1
+boat rowd 21.5 -27.0 38 5 3
+boat row 31.8 -23.6 118 6 1
+boat row 38.4 -51.5 72 7 0
+boat row 26.2 -36.4 110 4 6
+boat rowd 34.5 -45.4 140 9 1
+boat punt 8.0 -58.0 3 3 0
+boat row 18.6 -34.4 60 10 8
+# west quay further north
+boat ketch 8.6 -83.5 180 2 7
+boat smack 8.2 -97.4 1 6 3
+boat nordland 8.0 -106.5 178 2 0
+boat drifter 9.0 -125 179 2 3
+boat smack 8.2 -139.2 3 7 1
+boat rowd 9.3 -146.4 20 11 2
+boat punt 14.6 -115 84 2 1
+# north quay
+boat smack 20 -162.8 90 8 2
+boat drifter 34.5 -162.0 -90 3 1
+boat ketch 51 -162.3 90 3 4
+boat smack 64 -162.8 -91 9 5
+boat nordland 98 -163.0 90 3 1
+boat smack 110 -162.8 -90 10 0
+boat ketch 123 -162.4 90 4 1
+boat rowd 72.5 -159 60 12 6
+# inner harbour behind the breakwater
+boat smack 129 -127.6 104 1 1
+boat nordland 111 -128.6 66 1 1
+boat smack 146.5 -139.5 38 2 4
+boat rowd 119 -124.5 100 3 8
+boat rowd 134 -132.5 20 5 3
+boat row 104.8 -138 140 6 1
+boat row 92 -152.5 30 7 0
+# south-east: D4
+boat rowd 9.3 11.2 82 8 4
+boat punt 11.6 18.9 92 2 1
+boat smack 8.4 32.5 4 3 3
+boat rowd 11.0 47.2 60 9 1
+boat row 14.5 50.0 140 10 8
+boat nordland 46 24 70 2 0
+boat rowd 58 -14 20 11 2
+boat ketch 118 16 -40 1 2
+# buoys: seed colour(0 red can,1 green cone,2 ochre,3 orange ball,4 white ball)
+boat buoy 46.6 -53.5 0 1 1
+boat buoy 57.5 -57.2 0 1 0
+boat buoy 30.2 -28.8 0 1 3
+boat buoy 22.6 -30.2 0 1 4
+boat buoy 60 -26 0 1 1
+boat buoy 76.5 -31 0 1 0
+boat buoy 76 6 0 1 1
+boat buoy 93 1 0 1 0
+boat buoy 97 56 0 1 1
+boat buoy 112 48 0 1 0
+boat buoy 136 122 0 1 1
+boat buoy 158 116 0 1 0
+boat buoy 88 -100 0 1 2
+boat buoy 102 -131 0 1 3
+boat buoy 36 -58.5 0 1 4
+boat buoy 126 -134 0 1 4
+# wakes: x z yaw length width amplitude seed
+wake 45.4 -133.5 -100 46 5.4 .085 1
+wake 58.6 -62.9 -150 15 3.6 .06 2
+wake 44.4 -70.4 -14.5 26 2.0 .06 3
+wake 92.8 27.9 46 60 2.0 .07 4
+# --- shore-fast ice with the ice harvest (story D4)
+fastice 5.6 23  14 21.8  27 24.5  33.5 32  31.5 46  22 53.5  12 55.5  5.6 54
+icepool 20.5 38 2.6 4.2
+floe 36.5 -29.5 2.1
+floe 33.6 -31.6 1.5
+floe 24.6 -15.4 1.6
+floe 62 -20 3.4
+# --- mooring lines: a(xyz) b(xyz) sag radius
+moor 34.6 2.75 -90.2  27.6 .55 -83.7  .9 .045
+moor 33.9 2.75 -94.8  26.7 .55 -101.3 .9 .045
+moor 64.0 2.6 -95.6  76.3 .55 -90.7  1.0 .045
+moor 63.6 2.6 -98.8  76.8 .55 -106.8 1.0 .045
+moor 20.6 -1.2 -58.2 28.2 .5 -62.2 .5 .03
+moor 16.0 -1.2 -60.4 15.6 -.35 -66.6 .3 .03
+moor 7.6 -.4 -23.8 7.0 -.1 -21.8 .12
+moor 17.6 .1 -40.0 18.6 .1 -39.9 .1
+moor 8.0 -.25 -40.2 7.2 -.05 -41.6 .12
+moor 10.2 -.9 -45.4 9.0 -.05 -44.5 .12
+moor 8.4 -.2 -70.2 7.6 -.1 -68.5 .15
+moor 22.4 .2 -71.0 20.8 -.1 -69.8 .15
+icedline 8.6 .35 -33.2 5.62 -.42 -34.6 .28
+icedline 13.6 -.05 -21.4 12.8 -1.0 -29.2 .55
+icedline 9.0 -.1 -44.2 8.6 -.9 -46.0 .12
+towline 58.9 -.6 -62.6 63.2 -.95 -55.2 .75
+lights 8.7 2.25 -42.2 17.0 2.3 -40.0 .5 .55
+lights 17.0 2.3 -40.0 19.9 2.3 -46.0 .3 .55
+# --- repair float (trace + tools)
+wreck 13.4 -1.36 -31.2 82
+prop brazier 9.4 -1.34 -32.2 0 1
+prop oars 10.0 -1.34 -29.7 172 1
+prop bucket 10.4 -1.34 -32.0 0 1
+prop logs 16.0 -1.34 -29.8 82 2
+prop crates 11.6 -1.30 -152 10 3
+prop barrels 11.4 -1.30 -149.6 10 4
+prop lamp 12.6 -1.42 -155.6 20 1
+prop lamp 9.0 -1.42 -29.4 100 1
+prop coil 9.0 -1.30 9.6 0 1
+prop net 9.6 -1.32 6.6 0 2
+prop lamp 10.5 -1.42 5.2 -90 1
+# --- people: pose x y z yaw variant voxel scale (y<-90: dropped onto whatever is below that height)
+folk 4 17.1 -1.86 -12.75 212 1 .022
+lantern 16.72 .02 -12.62
+folk 5 18.6 -1.95 -13.5 -118 4 .024
+folk 4 13.7 -.42 -19.75 28 1 .020 .66
+folk 0 12.85 -.42 -19.9 34 7 .022 .97
+folk 0 13.2 -.42 -20.7 60 3 .022 .52
+folk 3 11.6 -1.34 -32.4 40 2 .024
+folk 0 15.2 -1.34 -32.9 -20 6 .024
+folk 2 8.4 -103 -25.6 20 5 .026
+folk 1 11.0 -.30 -42.7 -90 2 .026
+folk 2 13.6 -.30 -43.3 90 8 .028
+folk 0 18.6 -.30 -42.0 50 3 .026
+folk 4 19.4 -.30 -43.1 70 9 .026 .7
+folk 0 19.3 -.30 -44.4 80 5 .026
+folk 0 18.7 -104 -57.9 -40 6 .028
+folk 4 15.1 -104 -55.0 -60 3 .028 .72
+folk 5 42.9 -1.55 -67.4 -14 4 .028
+folk 5 43.6 -1.55 -67.6 -14 7 .028
+folk 0 43.4 -1.72 -64.4 -14 0 .028
+folk 1 13.0 -.45 -67.7 95 0 .028
+folk 2 18.0 -104 -71.8 95 8 .028
+folk 0 46.0 -110 -94.0 185 0 .034
+folk 4 41.5 -110 -92.0 200 1 .034
+folk 0 38.0 -110 -93.4 120 5 .034
+folk 3 56.5 -110 -96.0 95 2 .034
+folk 0 61.5 -110 -96.6 170 7 .034
+folk 4 36.0 -110 -134 170 3 .034
+folk 0 38.5 -110 -134.4 170 6 .034
+folk 0 26.0 -110 -137 -100 0 .034
+folk 0 34.0 -106 -118.6 0 2 .034
+folk 1 42.0 -106 -116.8 84 8 .034
+folk 0 113.5 -106 -138.0 60 4 .034
+folk 0 53.0 -104 -72.8 -150 6 .030
+folk 0 11.0 -.5 16.2 90 5 .028
+folk 1 9.4 -1.30 8.6 10 2 .028
+folk 0 12.0 -1.30 -150.6 40 8 .034
+folk 0 94.6 -1.72 29.6 46 0 .036
+# --- wildlife: x y z yaw pose scale
+swan 19.2 -1.80 -26.2 60 0 1.05
+swan 20.3 -1.80 -25.4 85 1 1.0
+swan 18.6 -1.80 -24.9 30 0 .95
+swan 17.8 -1.80 -26.6 120 2 1.0
+swan 48 -1.80 -44 40 0 1
+swan 49.4 -1.80 -43 70 1 1
+duck 14.9 -1.80 -9.6 100 0 1
+duck 15.6 -1.80 -9.9 80 1 1
+duck 14.4 -1.80 -10.3 130 0 1
+duck 16.4 -1.80 -9.2 60 1 1
+duck 13.9 -1.80 -9.3 -40 1 1
+duck 12.9 -1.80 -26.8 20 0 1
+duck 13.6 -1.80 -26.3 60 1 1
+seal 36.4 -1.70 -29.4 -140 0 1
+seal 37.4 -1.70 -28.7 -100 1 1
+seal 33.7 -1.70 -31.5 -60 0 .95
+seal 61.5 -1.66 -20.4 -120 0 1.1
+seal 63 -1.66 -19.6 200 1 1

@@ -3,10 +3,10 @@
 #include "amp.h"
 namespace z5 {
 struct Win { float x,y,w,h; int type=2; float lit=1; bool lamp=false; float turn=0; };        // x = position along the wall (or arc length on a drum), y = sill height, h = total height
-enum { SLIT=0, RECT=1, ROUND=2, POINT=3, OCULUS=4, STAIN=5 };
+enum { SLIT=0, RECT=1, ROUND=2, POINT=3, OCULUS=4, STAIN=5, DOOR=6 /*open arch, no glass*/ };
 struct Mats { int stone,dress,dark,brick,slate,green,snow,wood,beam,iron,gold,red,blue,cream,ice,pane,plast,trod,rock; void init(World&W); };
 struct Shared { World*W=nullptr; Mats M; Caster ground; bool groundReady=false; // ground = terrain + modelled cliff (tag 1) ; filled by the cliff builder
-  std::vector<vec3> road; float roadW=3.2f; std::vector<vec3> rail1,rail2; std::vector<LRow> L; std::vector<std::array<float,3>> keep; /* x,z,r: do not scatter here */
+  std::vector<vec3> road; float roadW=2.7f; std::vector<vec3> rail1,rail2; std::vector<LRow> L; std::vector<std::array<float,3>> keep; /* x,z,r: do not scatter here */
   float gy(float x,float z)const{vec3 p,n;int t;if(groundReady&&ground.down(x,z,160,p,n,t))return p.y;return W->T.h(x,z);}
   bool blocked(float x,float z,float pad=0)const{for(auto&k:keep)if(sqr(x-k[0])+sqr(z-k[1])<sqr(k[2]+pad))return true;return false;} };
 inline Xf yaw(float a){return xfR({0,1,0},a);}

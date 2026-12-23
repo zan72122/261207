@@ -103,6 +103,15 @@ def champ(a):
         f.write(f'# {k} (gen {a.g}, rank {a.i+1})\n')
         for d,x in zip(DEF,P[k]):f.write('%s %.4f # %s\n'%(d['name'],x,d['jp']))
     print(k,a.out)
+def record(a):
+    """世代の代表画像 pdca/genNN.png: 上段=上位4案、下段=1回戦敗退のうち勝者平均から最も遠い4案（典型的な失敗）"""
+    P=loadG(a.g);R=ranks(a.g);top=[k for k,_ in R[:4]];up=[k for k,v in R if v>=2] or top;dn=[k for k,v in R if v==0];mu=[sum(P[k][i] for k in up)/len(up) for i in range(N)]
+    far=lambda k:sum(((P[k][i]-mu[i])/DEF[i]['sig'])**2 for i in range(N));bad=sorted(dn,key=far,reverse=True)[:4]
+    im=Image.open(img(top[0]));w,h=im.size;S=Image.new('RGB',(4*(w+8)+8,2*(h+30)+8),(40,44,70));dr=ImageDraw.Draw(S)
+    for r,L in enumerate((top,bad)):
+        for i,k in enumerate(L):
+            X=8+i*(w+8);Y=r*(h+30);S.paste(Image.open(img(k)),(X,Y+28));dr.text((X+4,Y+4),('TOP %d  '%(i+1) if r==0 else 'REJECTED  ')+k,fill=(255,225,150),font=font(18))
+    fn=f'pdca/gen{a.g:02d}.png';S.save(fn);print(fn,top,bad)
 ap=argparse.ArgumentParser();sp=ap.add_subparsers(dest='c');q=sp.add_parser('init');q.add_argument('--n',type=int,default=64);q.add_argument('--seed',type=int,default=1)
 q=sp.add_parser('render');q.add_argument('g',type=int);q.add_argument('--spp',type=int,default=16);q.add_argument('--threads',type=int,default=2);q.add_argument('--jobs',type=int,default=2);q.add_argument('--limit',type=int,default=85)
 q=sp.add_parser('sheet');q.add_argument('g',type=int);q.add_argument('--per',type=int,default=8);q.add_argument('--cols',type=int,default=2);q.add_argument('--zoom',type=float,default=1)
@@ -110,4 +119,5 @@ q=sp.add_parser('judge');q.add_argument('g',type=int);q.add_argument('votes');q.
 q=sp.add_parser('next');q.add_argument('g',type=int);q.add_argument('--pop',type=int,default=32);q.add_argument('--elite',type=int,default=4);q.add_argument('--pool',type=int,default=16);q.add_argument('--pmut',type=float,default=.30);q.add_argument('--mut',type=float,default=.20);q.add_argument('--seed',type=int,default=0)
 q=sp.add_parser('stats');q.add_argument('g',type=int);q.add_argument('--top',type=int,default=14)
 q=sp.add_parser('champ');q.add_argument('g',type=int);q.add_argument('out');q.add_argument('--i',type=int,default=0)
-a=ap.parse_args();dict(init=init,render=render,sheet=sheet,judge=judge,next=nxt,stats=stats,champ=champ)[a.c](a)
+q=sp.add_parser('record');q.add_argument('g',type=int)
+a=ap.parse_args();dict(record=record,init=init,render=render,sheet=sheet,judge=judge,next=nxt,stats=stats,champ=champ)[a.c](a)

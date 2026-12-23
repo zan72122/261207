@@ -1,0 +1,101 @@
+# zones/z2/layout.txt — west shore street (B1 B2 B3) and hillside lanes (B4).  x=east z=south, metres
+# pal idx L C H
+pal 0 .47 .115 32    # falu red
+pal 1 .75 .085 77    # ochre
+pal 2 .88 .040 88    # cream
+pal 3 .43 .050 165   # pine green
+pal 4 .58 .045 243   # blue grey
+pal 5 .73 .060 18    # rose
+pal 6 .68 .040 72    # sand
+pal 7 .92 .015 90    # warm white
+pal 8 .70 .100 82    # mustard
+pal 9 .78 .040 165   # mint
+pal 10 .48 .085 31   # brick red
+pal 11 .37 .050 48   # tarred brown
+pal 12 .68 .035 310  # lilac grey
+pal 13 .62 .095 45   # terracotta
+pal 14 .47 .065 248  # steel blue
+pal 15 .62 .015 100  # grey stone
+pal 16 .40 .100 18   # burgundy
+pal 20 .90 .018 90   # trims
+pal 21 .85 .040 85
+pal 22 .36 .050 155
+pal 23 .36 .050 45
+pal 24 .62 .030 245
+pal 25 .44 .100 30
+pal 26 .62 .015 80
+pal 30 .40 .080 155  # doors
+pal 31 .46 .130 27
+pal 32 .42 .080 250
+pal 33 .76 .110 85
+pal 34 .38 .070 45
+pal 35 .55 .070 200
+# lot zSouth width depth floors gf fh pitch roof wall col trim door acc setback jet shop dorm chim lod seed  tokens
+# roof 0 gable 1 eaves 2 stepped 3 gambrel 4 hip 5 half-hip 6 mansard 7 bell   wall 0 plaster 1 clapboard 2 timber 3 brick 4 stone 5 plank
+# ---- B3 behind the camera (south to north)
+lot 60.0 5.7 8.6 2 2.9 2.5 52 3 1 0 20 30 11 0 0 0 0 1 1 101 shutters wreath sg:9
+lot 54.2 6.6 9.2 3 3.0 2.6 54 0 1 1 21 32 11 0 0 0 0 1 1 102 gwood carved finial boxes drainN sg:6
+lot 47.5 6.4 9.6 3 3.1 2.6 52 2 3 10 20 30 6 0 0 1 0 1 1 103 ties lintel awnG sg:0
+fire 33.5 -9.55
+lot 26.0 5.6 9.0 3 2.9 2.5 55 0 0 5 20 32 25 0 0 0 0 2 1 104 oriel orN orwood quoins finial slide
+lot 20.3 7.6 9.4 3 3.2 2.7 46 4 4 6 20 34 14 .3 0 2 0 2 1 105 dentil pediment vane awnB noband sg:12
+lot 12.6 6.2 9.2 3 3.0 2.6 54 0 2 2 21 31 16 0 .28 1 0 1 0 106 gplaster carved boxes sg:8 awnY balcony woodBal
+lot 3.9 6.8 9.4 2 3.0 2.7 50 3 1 3 20 33 11 0 0 0 0 1 0 107 shutters balcony ironBal boxes wreath doorS
+lot -3.0 6.9 9.2 3 3.0 2.6 50 1 0 2 20 35 32 .2 0 2 2 1 0 108 dentil quoins stoop oriel orS sg:10 awnB noawn
+# ---- B1 the front street
+lot -10.0 6.8 9.6 3 3.0 2.6 55 0 1 0 20 30 1 0 0 0 0 1 0 1 oriel orN wreath carved finial boxes doorS slide
+lot -16.95 7.5 9.4 3 3.1 2.6 53 0 2 2 21 31 16 0 .28 1 0 2 0 2 gstone carved balcony woodBal boxes doorN dark sg:0 roofladder
+lot -27.1 5.8 9.8 4 3.0 2.5 56 2 3 10 20 32 6 0 0 0 0 1 0 3 ties lintel hoist load doorN vane drainS
+lot -33.05 7.4 9.0 2 3.0 2.6 52 1 1 4 20 33 14 .35 0 2 2 2 0 4 xgable boxes shutters eaveLights sg:10 awnG thin
+lot -40.5 6.1 9.4 3 2.9 2.6 55 5 0 5 20 30 25 0 0 0 0 1 0 5 quoins patch vine wreath oriel orS or2 orwood slide sg:4
+hall -56.3 -9.0
+lot -65.2 6.0 9.6 4 3.0 2.5 57 0 2 1 23 30 11 0 .25 1 0 1 1 6 gstone carved balcony wideBal woodBal balGar dark sg:3 awnR
+# ---- B2 further along
+lot -71.35 7.9 9.6 3 3.3 2.7 46 4 4 6 20 32 14 .4 0 2 0 2 1 7 dentil pediment vane awnB noband sg:6 stoop
+lot -79.4 5.6 9.0 2 2.9 2.6 52 3 1 3 20 31 11 0 0 0 0 1 1 8 boxes shutters wreath doorC sg:5
+lot -85.1 6.4 9.8 4 3.1 2.5 55 7 0 13 21 30 6 0 0 0 0 1 1 9 hoist load quoins band drainN
+inn -101.3 -9.32
+lot -108.7 6.1 9.2 3 3.0 2.5 52 1 3 10 20 34 6 .3 0 0 0 2 1 10 xgable ties lintel eaveLights
+lot -114.95 7.0 9.4 3 3.0 2.6 55 0 0 8 20 31 11 0 0 1 0 1 1 11 gwood carved balcony wideBal woodBal boxes finial awnY sg:1
+lot -122.05 5.2 9.4 4 3.0 2.4 55 2 0 7 24 32 14 0 0 0 0 1 1 12 quoins blind shutters vane
+lot -130.1 7.4 9.2 3 3.0 2.6 50 6 1 14 20 33 14 .25 0 2 3 2 1 13 dentil boxes sg:11 awnR eaveLights
+lot -137.6 5.6 8.8 2 2.8 2.5 54 0 5 16 21 30 11 0 0 0 0 1 1 14 carved gwood slide wreath sg:9
+lot -143.3 7.9 9.6 4 3.1 2.5 54 5 2 2 25 31 25 0 .24 0 0 2 1 15 gplaster boxes oriel orN lowtop
+lot -151.3 6.2 9.4 3 3.0 2.6 54 7 3 13 20 32 6 0 0 1 0 1 1 16 lintel doorC sg:3 awnG
+lot -157.6 6.9 10.0 3 3.2 2.7 48 0 4 15 25 32 11 0 0 0 0 1 1 17 hoist load lintel vane
+# alley zcentre width type(0 open 1 stone arch 2 bridge room) clothes lampside
+alley 39.7 2.9 0 1
+alley 5.2 2.4 2 0
+alley -25.75 2.5 1 1
+alley -48.2 3.0 0 0
+alley -64.0 2.2 2 1
+alley -92.75 2.4 1 1
+alley -128.7 2.5 0 1
+# ---- B4 lanes: lane width dirt  x z x z ...
+lane 3.2 .42 -31 21 -40 14 -50 0 -55 -20 -56 -46 -55 -72 -54 -96 -50 -120 -41 -138 -31 -147
+lane 2.8 .36 -55 -50 -64 -49 -74 -42 -82 -44 -86 -56 -84 -70 -88 -80 -97 -80
+lane 2.8 .36 -54 -96 -64 -101 -76 -108 -90 -106 -101 -113 -110 -125 -118 -133
+lane 3.0 .40 -44 10 -54 19 -66 24 -80 22 -92 29 -106 28 -121 36
+lane 2.4 .30 -80 22 -84 8 -92 -4 -96 -18 -94 -32 -88 -42 -85 -52
+lane 2.2 .30 -66 24 -68 36 -76 46 -80 58
+lane 2.2 .30 -50 -120 -60 -128 -74 -134 -88 -142 -100 -152 -112 -160
+# steps: x0 z0 (low) x1 z1 (high) width
+steps -30.6 -48.2 -53.6 -48.2 1.7
+steps -30.6 -92.7 -52.0 -92.7 1.6
+steps -30.6 5.2 -44.5 5.2 1.6
+chapel -101 -62
+mill -108 -139 .5
+farm -104 14
+# plots: cx cz hx hz angle
+orchard -71 -24 7 11 .1
+orchard -72 -73 6 9 -.15
+orchard -70 -118 8 6 .5
+orchard -98 44 9 8 .2
+garden -65 -10 5 6 0
+garden -68 -60 5 5 .2
+garden -66 -88 6 5 -.1
+garden -58 34 5 6 .1
+garden -88 12 5 5 .3
+garden -84 -122 6 5 .3
+garden -46 48 6 5 0
+sledrun -101 -6 -92 6 -76 2 -63 6
