@@ -44,7 +44,7 @@ rule SnailPlaza(mode) { at(78.5,26.4,-144) if mode==0 { terrain_flat(r=6.6,blend
 
 # --- sky bridges: slender towers with a ring gallery, tied by rope bridges
 rule SkyTower(g=13, v=0) { bake("SkyTower"+g+"_"+v) { Plinth(3.1,6,"e2_ashlar") move(0,.32,0)
-    e2_shell(kind=0,R=2.6,h=g*2.05,T=9,W=1.27,ledge=2.2,win=1,mat=sel(v,"e2_gold","e2_lilac","e2_mint"),mat_inner="nacre",var=v)
+    e2_shell(kind=0,R=2.6,h=g*2.05,T=9,W=1.27,ledge=1.55,win=1,skip0=g-2.05,skip1=g+.18,mat=sel(v,"e2_gold","e2_lilac","e2_mint"),mat_inner="nacre",var=v)
     move(0,g-.32,0) lathe(n=80,rib=14,amp=.05,scallop=1,mat="pearl_white") { p(1.1,-1.5) p(1.5,-.9) p(2.5,-.2) p(2.7,-.12) p(2.7,0) p(.6,.02) } ring(n=26,r=2.55) { if mod(i,13)>1 { balus(h=.8,r=.05) } } [ move(0,.84,0) torus(r=2.55,r2=.05,mat="gold") ]
     ring(n=4,r=2.4) { [ move(0,.9,0) lantern(h=.6,style=0,hue=70,power=sel(i,3,0)) ] } } }
 rule SkyT(mode, x, z, g, v) { at(x,0,z) ground() if mode==0 { terrain_flat(r=3.8,blend=3,paint=.5) } if mode==1 { face(0,0) tag("mid","空の回廊の塔") print("SKY",wx,wz) SkyTower(g,v) [ move(1.46,0,3.3) Stoop(1.7) ] } }

@@ -14,7 +14,7 @@ rule HelixHouse(kd=0, R=3, h=12, T=5, W=1.4, led=2, pal="e2_lilac", inner="nacre
   Plinth(rp,5,sel(v,"e2_ashlar","e2_ashaqua")) move(0,.32,0)
   e2_shell(kind=kd,R=R,h=h,T=T,W=W,ledge=led,mat=pal,mat_inner=inner)
   ze=sqrt(rp*rp-cx*cx)
-  [ move(cx-R*tf*1.25,0,ze*.92) DoorLamp(sel(v,70,70,190)) ] [ move(min(rp*.93,cx+R*tf*1.2),0,ze*.55) DoorGlow(v) ]
+  [ move(min(rp*.95,cx+R*tf*1.25),0,ze*.55) DoorLamp(sel(v,70,70,190)) ] [ move(cx-R*tf*1.12,0,ze*.86) urn(h=.8,mat="e2_clay") move(0,.7,0) seagrass(h=.8,n=22,var=v) ]      # the lamp stands beside the mouth, so that no post cuts a window
   Pots(rp*.93,3+v,120,250) }
 rule CoilHouse(R=5, wf=.42, ribs=0, pal="e2_plum", rp=4.6, v=0) {    # nautilus / ammonite: the coil stands on edge, mouth to the front right
   Plinth(rp,5,sel(v,"e2_ashaqua","e2_ashlar")) move(0,.32,0)
