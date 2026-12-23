@@ -21,9 +21,10 @@
 | 3 装飾 | `Dress` | できた物の表面へ光線を撃ち、珊瑚・貝・藻・砂利・真珠を付ける |
 
 階層の例（宮殿の広間）: `Hall` → 柱間 `BAY` 5 つ → `SideBay`（三つ葉アーチ・高窓）・`Rib`・`VaultBay`（格子ヴォールト）・`Portal`（正面アーチ）→ `Keystone`・`Banner`・`HangLamp`・`Planter` → 床は `Medallion`（輪・放射・貝）と `Tile`。
+宮殿本体の例（`sectors/R0_palace/palace.sg`）: 軸（`Rotunda`・`HighTower`）→ 左右の敷地を `Lot` が再帰分割（分割の向きと比を番号から決め、間に路地と `Gate`）→ `Use` が面積と縦横比で用途を割り当て（中庭 `CourtGarden`・細長い棟・丸屋根の広間・塔の庭）→ `Block` が階 → 壁面 → 柱間 → 窓へ割る → 屋根の色は 4 つの配色から選ぶ。左右は約 6 割の確率で鏡写し、残りは別々に導出する。
 家並みの例: 道の曲線 → `along` で敷地 → `choose` で建物の型 → `split y` で基壇・階・軒・屋根 → `walls` / `repeat x` で柱間 → 窓の様式を抽選 → `Dress` で付着物。
 
-規則は乱数種 `--seed` で導出が決まる。種を変える、または `const`（柱間の数・幅・高さ）や `choose` の重みを変えると別の宮殿になる（§8）。
+規則は乱数種 `--seed` で導出が決まる。種を変える、または `const` を `--set 名前=値` で上書きすると別の宮殿になる（§8）。
 
 ## 3. 増幅器
 | 増幅器 | 書き方 | 中身 |
@@ -82,3 +83,13 @@ build/palace --shot full --scale .5 --spp 16 --time 40 --out wip/try
 ```
 導出の検査だけなら `build/palace --noprincess --check --stats wip/stats.md`（描画せず、区画ごとの集計表を書く）。
 
+## 8. 種と規則を変えると別の宮殿になるか
+| 変え方 | 何が変わったか（描いて確認） | 証拠 |
+|---|---|---|
+| `--set PALVAR=0`〜`5` | 宮殿の敷地割り、棟と中庭の位置、塔の数と形、左右対称か非対称か、大屋根の形と配色 | `gen/seeds_palace_PALVAR0-5.png` |
+| `--seed 7 / 8 / 9` | 都市の家の型・色・細かい位置、段丘の家並み、海藻 | `gen/seeds_city_7_8_9.png` |
+
+**変わらないもの**: 都市の大通り・段丘・城壁・水道橋・円形劇場の位置は規則ファイルの中の定数で決めてあり、種だけでは動かない。別の都市計画にするには `sectors/R2_*/*.sg` の定数や道の点を書き換える。納品画は種 7・`PALVAR=4`。
+```bash
+build/palace --only R0_palace,R0_hall --set PALVAR=2 --noprincess --cam "0,62,82,0,0,18,50" --out wip/other_palace
+```
