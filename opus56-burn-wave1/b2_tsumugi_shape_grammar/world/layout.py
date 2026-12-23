@@ -55,8 +55,8 @@ def base_mesh():
     s = np.concatenate([[0], np.cumsum(np.geomspace(.5, 26, 190))]); s = s[s < 1400]; u = np.concatenate([-s[::-1][:-1], s]); X, Z = np.meshgrid(u, u - 30, indexing='ij'); k = (X > -1000) & (X < 1000) & (Z > -1400) & (Z < 500); X, Z = np.clip(X, -999, 999), np.clip(Z, -1399, 499); P = np.stack([X, ground(X, Z), Z], -1).reshape(-1, 3); n = len(u); mesh('ground_base', P, tri_grid(n, n), C=tone(P, (.84, .036, 48), .02, .006, 5, 1 / 9.))
 CAMS = dict(
  wide=dict(pos=[-2.6, 2.0, 9.2], look=[-1.22, 2.75, .0], fov=38),                 # (1)(2) 全景。横 2560×1600
- hero=dict(pos=[-1.5, 1.45, 4.4], look=[.05, .86, 0], fov=26),                    # (3) 主人公寄り
- face=dict(pos=[-.55, 1.50, 1.75], look=[0, 1.45, .06], fov=11),                  # (4) 顔寄り（姫の配置後に決め直す）
+ hero=dict(pos=[-1.60, 1.42, 4.95], look=[-.02, .90, .0], fov=25),                   # (3) 主人公寄り（顔カメラと同じ向き＝瞳の明かりが両方で入る）
+ face=dict(pos=[-.606, 1.545, 1.784], look=[-.02, 1.462, .10], fov=11.5),             # (4) 顔寄り
  mid=dict(pos=[2.2, 3.2, 6.0], look=[-8.0, 3.2, -34.0], fov=20),                 # (5) 中景の寄り
  far=dict(pos=[-2.6, 6.0, 9.2], look=[150.0, 10.0, -330.0], fov=6),                # (6) 遠景の寄り（望遠）
  aerial=dict(pos=[95, 210, 95], look=[10, -10, -190], fov=48),                    # (7) 上空俯瞰

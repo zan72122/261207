@@ -17,14 +17,19 @@ def princess(mode):
         if 'insts' in o: M = np.fromfile(o['insts'], np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4); o['insts'] = insts(os.path.basename(o['insts'])[:-4] + '_w', mul(T[None], M))
         else: o['insts'] = P
         ob.append(o)
-    m = dict(look.MATS); m.update(hair.MATS); m.update(dress.MATS); m['satin'] = dict(col=lcl(.775, .098, 5), rough=.50, f0=.050, spec=[1.0, .82, .84], sheen=[.16, .09, .10], sheen_rough=.35, aniso=.55); return ob, m
+    m = dict(look.MATS); m.update(hair.MATS); m.update(dress.MATS); m['hair'] = dict(m['hair'], col=[1.0, .90, .97])          # 青い水の光の下で金髪が緑へ転ばないよう、緑だけ少し抑える
+    m['eye_iris'] = dict(m['eye_iris'], col=[1.25, 1.5, 1.42]); m['satin'] = dict(col=lcl(.775, .098, 5), rough=.50, f0=.050, spec=[1.0, .82, .84], sheen=[.16, .09, .10], sheen_rough=.35, aniso=.55); return ob, m
 def proxy():
     """下見用の軽い写し：胴着・スカート・手足と頭・まばらな髪。衣の下は作らない"""
     import cloth, dress; d = np.load(os.path.join(CACHE, 'sk_satin.npz')); f = dress.bodyfield(); th, v, sf = dress.bodice(f, 360, 90); T, V = np.meshgrid(th, v, indexing='ij'); B = sf(T.ravel(), V.ravel(), .002); I0 = cloth.gridtris(int(d['nu']), int(d['nv'])); mesh('px_dress', np.concatenate([d['X'], B]), np.concatenate([I0, tri_grid(360, 90, True) + len(d['X'])]))
     m = load('body_d'); o = m['I'][::1]; q = np.round(m['P'] / .006).astype(np.int64); _, fi, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); I = inv.ravel()[o.ravel()].reshape(-1, 3); I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]; mesh('px_body', m['P'][fi], np.unique(I, axis=0))
     h = load('hair'); o = h['off'].ravel(); curves('px_hair', [h['CP'][o[i]:o[i + 1]][::3] * [1, 1, 1, 9] for i in np.arange(0, len(o) - 1, 60)])
-LIGHTS = [dict(p=list(map(float, SUN)), sun=1.3, wide=5, le=light(.955, .062, 58, 2300))]
+def panel(c, aim, w, h, le, **k):
+    c, a = np.array(c, float), np.array(aim, float); n = norm(a - c); u = norm(np.cross([0, 1, 0], n)) * w; v = norm(np.cross(n, u)) * h; return dict(p=(c - u / 2 - v / 2).tolist(), u=u.tolist(), v=v.tolist(), le=le, **k)
+LIGHTS = [dict(p=list(map(float, SUN)), sun=1.3, wide=5, le=light(.955, .062, 58, 2300)),
+          panel([-2.17, .35, 1.24], [-.07, 1.49, .17], .50, .80, light(.97, .040, 66, 17), cam=False, focus=5)]      # 瞳に映る小さな明かり（位置は tools/glint.py が視線と画角の反射から逆算）
 ENV = dict(up=light(.84, .080, 222, 1.05), mid=light(.60, .115, 246, .62), down=light(.52, .095, 300, .34), pu=.70, pd=.45, glow=light(.93, .060, 200, 1.1), glow_dir=list(map(float, SUN)), glow_pow=9.0, caustic=dict(file=os.path.join(CACHE, 'caustic.f32'), size=9.0, amt=.85))
+WATER_ON = False                                  # 背景監査を通過するまで水の霞みと被写界深度は切る（通過後に True）
 WATER = dict(sig_a=[.0042, .0011, .0007], sig_s=[.0006, .0010, .0013], g=.55, beam=1.0, start=6.0)
 def sectors():
     """出来ている区画と、まだ無い区画の代わりの量塊(m*)"""
