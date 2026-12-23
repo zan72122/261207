@@ -32,6 +32,8 @@ export async function open(browser, html, { w = 1024, h = 768, dpr = 1, seed = 7
     state: () => page.evaluate(() => JSON.parse(JSON.stringify(window.__game.state()))),
     targets: () => page.evaluate(() => JSON.parse(JSON.stringify(window.__game.targets()))),
     reset: () => page.evaluate(() => window.__game.reset()),
+    // 描画を間引く案でも古い絵を撮らないよう、描画が追いつくのを待つ
+    settle: async (ms = 160) => { await sleep(ms); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); },
     shot: (file, q = 82) => page.screenshot({ path: file, type: /\.png$/.test(file) ? 'png' : 'jpeg', ...(/\.png$/.test(file) ? {} : { quality: q }), timeout: 20000 }),
     buf: () => page.screenshot({ type: 'png', timeout: 20000 }),
   };

@@ -10,7 +10,7 @@ for (const s of steps) {
   if (s.tap) await P.tap(s.tap[0], s.tap[1], step); if (s.drag) await P.drag(s.drag, s.ms || 600, step);
   if (s.auto) for (let i = 0; i < s.auto; i++) { const t = (await P.targets())[0]; if (t) await P.act(t, step); await step(s.gap || 0.35); }
   if (s.eval) console.log('eval:', JSON.stringify(await P.ev(s.eval)));
-  if (s.shot) { const f = `${out}/${s.shot}.jpg`; await P.shot(f, 88); shots.push(f); console.log('shot:', f); }
+  if (s.shot) { const f = `${out}/${s.shot}.jpg`; await P.settle(); await P.shot(f, 88); shots.push(f); console.log('shot:', f); }
   if (s.film) { const fps = s.fps || 4, fs2 = []; for (let i = 0; i < Math.min(60, s.film * fps); i++) { await step(1 / fps); const f = `${out}/_f${i}.jpg`; await P.shot(f); fs2.push(f); } const o = `${out}/${s.name || 'film' + k++}.jpg`; sheet(fs2, o, 4, 480); fs2.forEach(f => fs.unlinkSync(f)); console.log('film:', o); }
   if (s.sheet) { sheet(shots, `${out}/${s.sheet}.jpg`); console.log('sheet:', `${out}/${s.sheet}.jpg`); }
   if (s.state) console.log('state:', JSON.stringify(await P.state())); if (s.targets) console.log('targets:', JSON.stringify(await P.targets()));

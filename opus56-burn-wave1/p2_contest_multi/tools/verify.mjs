@@ -16,13 +16,13 @@ const idle = part('放置', async P => {
   const d = []; for (let i = 1; i < 4; i++) d.push(await diff(P, s[i - 1], s[i])); fs.writeFileSync(out + '/idle.png', s[3]);
   ok('放置_画面が動く', d.every(x => x > 0.15), '画素差% ' + d.join(' / '));
   const txt = await P.ev(() => ({ dom: document.body.innerText.trim().slice(0, 80), canvas: [...new Set(window.__txt)].slice(0, 8), svg: [...document.querySelectorAll('svg text')].length })); ok('文字に頼らない', !txt.dom && !txt.canvas.length && !txt.svg, txt);
-  await P.pause(true); const a = await P.buf(); await P.adv(45); const c = await P.buf(); const bad = Object.entries(num(await P.state())).filter(([k, v]) => v === null).map(x => x[0]); ok('放置_45秒後も健全', await diff(P, a, c) > 0.15 && !bad.length, 'null/NaN: ' + bad.join(','));
+  await P.pause(true); const a = await P.buf(); await P.adv(45); await P.settle(); const c = await P.buf(); const bad = Object.entries(num(await P.state())).filter(([k, v]) => v === null).map(x => x[0]); ok('放置_45秒後も健全', await diff(P, a, c) > 0.15 && !bad.length, 'null/NaN: ' + bad.join(','));
 });
 const op = part('操作', async P => {
   const Q = await open(b, html, {}); await Q.ready(); for (const X of [P, Q]) await X.pause(true); await P.adv(1.5); await Q.adv(1.5);
   let sim = 0; const step = async s => { sim += s; await P.adv(s); }; const used = [];
   for (let i = 0; i < 4; i++) { const t = (await P.targets())[0]; if (!t) break; used.push(t.kind + '@' + Math.round(t.x) + ',' + Math.round(t.y) + (t.note ? ' ' + t.note : '')); await P.act(t, step); await step(0.5); }
-  await Q.adv(sim); const A = num(await P.state()), B = num(await Q.state()); const ch = Object.keys(A).filter(k => !/^(t|time|clock)$/.test(k) && JSON.stringify(A[k]) !== JSON.stringify(B[k])); const d = await diff(P, await P.buf(), await Q.buf());
+  await Q.adv(sim); await P.settle(); await Q.settle(); const A = num(await P.state()), B = num(await Q.state()); const ch = Object.keys(A).filter(k => !/^(t|time|clock)$/.test(k) && JSON.stringify(A[k]) !== JSON.stringify(B[k])); const d = await diff(P, await P.buf(), await Q.buf());
   ok('操作_状態が変わる', ch.length > 0 && d > 0.3, { 変化した状態: ch.slice(0, 12), 操作なしとの画素差: d, 操作: used }); R.info.audioContexts = await P.ev(() => window.__ac); allErr.push(...Q.log.errors); await Q.ctx.close();
 });
 const play = part('通し', async P => {
