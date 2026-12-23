@@ -1,0 +1,43 @@
+// z6.h — zone 6 (mountains, forest, alpine villages, west hill, south shipyard, far shore). Shared helpers.
+#pragma once
+#include "world.h"
+#include "amp.h"
+#include <string>
+namespace z6 {
+// ---- ground of the *rendered* mesh (1 m core, 3 m middle ring sunk .25 m, 10.7 m far grid sunk 1.2 m)
+float gy(const World&W,float x,float z);
+vec3 gn(const World&W,float x,float z,float e=4);
+inline float gslope(const World&W,float x,float z,float e=5){return std::acos(clampf(gn(W,x,z,e).y,-1,1))*180/PI;}
+inline vec3 gp(const World&W,float x,float z,float up=0){return {x,gy(W,x,z)+up,z};}
+// ---- occupancy raster: 0 free .. 1 blocked (roads, houses, fields)
+struct Mask { float x0=-2700,z0=-4400,d=4;int nx=1800,nz=2100;std::vector<uint8_t> v;Mask():v((size_t)nx*nz,0){}
+  float at(float x,float z)const{int i=(x-x0)/d,j=(z-z0)/d;return i<0||j<0||i>=nx||j>=nz?0.f:v[(size_t)j*nx+i]/255.f;}
+  void put(float x,float z,float k){int i=(x-x0)/d,j=(z-z0)/d;if(i<0||j<0||i>=nx||j>=nz)return;uint8_t q=sat(k)*255;auto&o=v[(size_t)j*nx+i];if(q>o)o=q;}
+  void disk(float x,float z,float r,float soft=6,float k=1){for(float b=z-r-soft;b<=z+r+soft;b+=d)for(float a=x-r-soft;a<=x+r+soft;a+=d){float l=length(vec2(a-x,b-z));put(a,b,k*(1-smooth(r,r+soft,l)));}}
+  void field(float x,float z,float rx,float rz,float yaw,float rough=.35f,float k=1); // noisy ellipse clearing
+  void path(const std::vector<vec3>&p,float r){for(size_t i=0;i+1<p.size();i++){float L=length(p[i+1]-p[i]);int n=1+L/3;for(int q=0;q<n;q++){vec3 c=mix(p[i],p[i+1],q/float(n));disk(c.x,c.z,r,2);}}}
+};
+extern Mask occ,open_; // occ: nothing may grow; open_: clearings (forest density falls, meadows/fields)
+struct Protos; // prototype registry
+struct HouseSet { std::vector<int> chalet,farm,barn,shed,stack,church; std::vector<float> chaletR; };
+struct Kitset { // object ids shared between files
+  std::vector<int> dense,sparse,steep,mixed,bare,young,single,snag,stump,logs,edge; // vegetation
+  std::vector<int> crag,cragS,boulder,drift;                                        // rock
+  HouseSet H; std::vector<int> folk,torch,kid; int post=-1,lantern=-1,sled=-1,sledWood=-1,cow=-1,bench=-1,cross=-1,woodpile=-1,well=-1,shrine=-1,cart=-1,horse=-1,gondola=-1,skier=-1;
+};
+extern Kitset K6;
+// ---- placement helpers
+Xf onGround(const World&W,float x,float z,float yaw,float s=1,float sink=0,float tilt=0); // tilt 0..1 = follow the slope
+Xf shearOn(const World&W,float x,float z,float yaw,float s,float r);                      // groves: trunks stay vertical, base follows the slope
+inline float hash1(int a,int b=0){return u2f(hashc(a*7919+17,b*104729+3));}
+// ---- modules
+void buildVegetationProtos(World&W); void buildRockProtos(World&W); void buildVillageProtos(World&W);
+void seams(World&W); void naturalShores(World&W); void cliffs(World&W); void rockFaces(World&W); void iceFalls(World&W,const std::vector<LRow>&L);
+void forests(World&W);
+void lakeIce(World&W,float level,float x0,float z0,float x1,float z1,int seed,bool rink);
+std::vector<vec3> route(const World&W,const std::vector<vec2>&way,float maxGrade=.16f); // least-cost road between way points (switchbacks appear by themselves)
+void road(World&W,const std::vector<vec3>&p,float width,float dirt,int seed,bool walls=true,bool banks=true);
+void hamlets(World&W,const std::vector<LRow>&L); void landmarks(World&W,const std::vector<LRow>&L); void shipyard(World&W,const std::vector<LRow>&L); void sea(World&W,const std::vector<LRow>&L);
+Bin gableRoof(World&W,float w,float d,float eave,float pitch,int mat,float oe,float og,float snow,int seed,bool front=true); // roof slabs + snow, ridge along z
+Bin bareHull();
+}

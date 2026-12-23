@@ -1,0 +1,39 @@
+// common.h — Z5 (castle headland): shared masonry / roof / snow builders. All local frames: +y up, front = +z.
+#pragma once
+#include "amp.h"
+namespace z5 {
+struct Win { float x,y,w,h; int type=2; float lit=1; bool lamp=false; float turn=0; };        // x = position along the wall (or arc length on a drum), y = sill height, h = total height
+enum { SLIT=0, RECT=1, ROUND=2, POINT=3, OCULUS=4, STAIN=5 };
+struct Mats { int stone,dress,dark,brick,slate,green,snow,wood,beam,iron,gold,red,blue,cream,ice,pane,plast,trod,rock; void init(World&W); };
+struct Shared { World*W=nullptr; Mats M; Caster ground; bool groundReady=false; // ground = terrain + modelled cliff (tag 1) ; filled by the cliff builder
+  std::vector<vec3> road; float roadW=3.2f; std::vector<vec3> rail1,rail2; std::vector<LRow> L; std::vector<std::array<float,3>> keep; /* x,z,r: do not scatter here */
+  float gy(float x,float z)const{vec3 p,n;int t;if(groundReady&&ground.down(x,z,160,p,n,t))return p.y;return W->T.h(x,z);}
+  bool blocked(float x,float z,float pad=0)const{for(auto&k:keep)if(sqr(x-k[0])+sqr(z-k[1])<sqr(k[2]+pad))return true;return false;} };
+inline Xf yaw(float a){return xfR({0,1,0},a);}
+inline Xf at(vec3 p,float a=0){return xfT(p)*yaw(a);}
+void Q(Mesh&m,vec3 a,vec3 b,vec3 c,vec3 d);                                  // flat quad, ccw from the front, uv in metres
+Mesh roofPatch(vec3 a,vec3 b,vec3 c,vec3 d,int nu,int nv);                   // a,b = eave left/right, c,d = top right/left; shared vertices, uv metres
+Mesh coneRoof(float r,float h,float flare,int nu,int nv,float y0=0);         // bell-cast cone, uv metres
+Mesh snowCling(const Mesh&m,int seed,float cover,float thick,float scale=.35f,vec3 lee=vec3(0)); // wind-packed patches with tapering edges on steep surfaces
+Mesh snowPad(vec3 c,float hw,float hd,float t,int seed=0);                   // small pillow lying on a flat top (c = centre of the top face)
+Mesh snowSill(vec3 a,vec3 b,float depth,float t);                            // long pillow along an edge (outer edge a->b, depth towards the left of a->b)
+void windowUnit(World&W,Mats&M,Bin&b,const Xf&x,const Win&w,int seed);       // stone-framed castle window; origin = sill centre on the wall plane
+void flatWall(World&W,Mats&M,Bin&b,const Xf&x,float x0,float x1,float y0,float y1,std::vector<Win> wins,int mat,int seed,const std::function<float(float)>*top=nullptr,const std::vector<float>&brk={});
+void drumWall(World&W,Mats&M,Bin&b,const Xf&x,float r,float y0,float y1,std::vector<Win> wins,int mat,int seed);  // Win.x = angle (rad), 0 = +z
+void course(Mats&M,Bin&b,const Xf&x,float x0,float x1,float y,float d=.16f,float h=.22f,bool snow=true);    // straight string course
+void courseRing(Mats&M,Bin&b,const Xf&x,float r,float y,float d=.15f,float h=.22f,bool snow=true,int n=40);
+void battlement(World&W,Mats&M,Bin&b,const Xf&x,float len,int seed,float jut=.5f,bool walk=true,float walkD=2.0f); // outer wall face z=0, top of wall y=0
+void battlementRing(World&W,Mats&M,Bin&b,const Xf&x,float r,int seed,float jut=.55f);
+void lucarne(World&W,Mats&M,Bin&b,const Xf&x,float w,float h,float depth,float lit,int seed,int roofMat);
+void finial(World&W,Mats&M,Bin&b,vec3 p,float h,int flag,int seed);          // flag 0 none, 1 pennant, 2 weathervane, 3 big flag
+void bannerDown(World&W,Mats&M,Bin&b,const Xf&x,float w,float h,int col,int seed); // hanging banner, top centre at origin, with a raised snow-crystal emblem
+void buttress(Mats&M,Bin&b,const Xf&x,float w,float d,float y0,float y1,int steps,int mat); // against wall plane z=0
+struct Tower { float r=4,h=14,below=6,batter=.09f; int style=0/*0 corbelled top storey + cone, 1 battlement ring + inner drum + cone, 2 battlement only, 3 plain cone*/; float topH=3.2f,roofH=9,flare=.16f; int roof=-1; int luc=3; int flag=1; std::vector<Win> wins; int topWins=8; float topLit=.8f; int seed=1; float snow=.5f; int stairs=0; float stairA=0; int mat=-1; };
+void roundTower(World&W,Mats&M,Bin&b,const Xf&x,const Tower&t);
+void bartizan(World&W,Mats&M,Bin&b,const Xf&x,float r,float y0,float y1,float roofH,int seed,int roofMat,float lit); // corbelled turret; origin on the corner
+void gableRoof(World&W,Mats&M,Bin&b,const Xf&x,float hw/*half run*/,float z0,float z1,float eave,float ridge,int mat,int seed,float cover=.75f,float over=.45f,float thick=.28f); // ridge along z
+void chimney(World&W,Mats&M,Bin&b,vec3 p,float w,float h,int seed);
+void hangLantern(World&W,Mats&M,Bin&b,vec3 p,float pw);                      // small wrought-iron lantern (origin = centre of the light)
+// builders
+void buildCliff(Shared&S); void buildCastle(Shared&S); void buildRail(Shared&S); void buildVillage(Shared&S); void buildWild(Shared&S);
+}

@@ -1,0 +1,71 @@
+# 顔の遺伝子（59 個）。v は -1..+1。値 v>0 なら pos を v*gain、v<0 なら neg を -v*gain だけ素体に加える。
+# kind: M=中央の変形, B=左右同じ変形(@ -> l/r, # -> Left/Right), A=左右差(左に +v/2, 右に -v/2), P=手続き(名前で C++ 側が解釈)
+# sigma: 初期世代のばらつき（平均は全て 0＝MakeHuman CC0 の平均的な素体。過去作で手直しした値は一切入れていない）
+# lo/hi: 許す範囲。 日本語名は最後の列。
+#name kind neg pos gain lo hi sigma label
+# ---- 輪郭・額 (12)
+head_oval M - head/head-oval 1.0 0 1 .45 卵形
+head_width M head/head-scale-horiz-decr head/head-scale-horiz-incr .8 -1 1 .45 頭の幅
+head_height M head/head-scale-vert-decr head/head-scale-vert-incr .7 -1 1 .45 頭の高さ
+head_fat M head/head-fat-decr head/head-fat-incr .8 -1 1 .45 肉付き
+head_age M head/head-age-decr head/head-age-incr .8 -1 1 .45 年齢感
+head_taper M head/head-triangular head/head-invertedtriangular .8 -1 1 .40 上広・下すぼまり
+head_round M head/head-rectangular head/head-round .7 -1 1 .40 丸顔
+fore_vert M forehead/forehead-scale-vert-decr forehead/forehead-scale-vert-incr .9 -1 1 .45 額の高さ
+fore_depth M forehead/forehead-trans-backward forehead/forehead-trans-forward .8 -1 1 .40 額の前後
+fore_round M forehead/forehead-nubian-decr forehead/forehead-nubian-incr .6 -1 1 .40 額の丸み
+temple M forehead/forehead-temple-decr forehead/forehead-temple-incr .9 -1 1 .45 こめかみ
+hairline P - - 1 -1 1 .50 生え際の高さ(+で低い)
+# ---- 眼 (13)
+eye_scale B eyes/@-eye-scale-decr eyes/@-eye-scale-incr 1.0 -1 1 .45 眼の大きさ
+eye_sep B eyes/@-eye-trans-in eyes/@-eye-trans-out 1.0 -1 1 .45 眼の間隔
+eye_y B eyes/@-eye-trans-down eyes/@-eye-trans-up 1.0 -1 1 .45 眼の高さ
+eye_open_in B eyes/@-eye-height1-decr eyes/@-eye-height1-incr .8 -1 1 .40 開き(内側)
+eye_open_mid B eyes/@-eye-height2-decr eyes/@-eye-height2-incr .8 -1 1 .40 開き(中央)
+eye_open_out B eyes/@-eye-height3-decr eyes/@-eye-height3-incr .8 -1 1 .40 開き(外側)
+eye_corner_in B eyes/@-eye-corner1-down eyes/@-eye-corner1-up .8 -1 1 .40 目頭の上下
+eye_corner_out B eyes/@-eye-corner2-down eyes/@-eye-corner2-up .8 -1 1 .40 目尻の上下
+eye_depth B eyes/@-eye-push1-in eyes/@-eye-push1-out .7 -1 1 .40 眼の奥行き
+eye_bag B eyes/@-eye-bag-decr eyes/@-eye-bag-incr .8 -1 .6 .40 涙袋
+eye_fold B eyes/@-eye-eyefold-down eyes/@-eye-eyefold-up .8 -1 1 .40 まぶたの溝
+eye_lid B face/eyeSquint# face/eyeWide# .7 -1 1 .40 まぶたの力(細め/見開き)
+iris P - - 1 -1 1 .45 虹彩の大きさ
+# ---- 眉 (4)
+brow_y P - - 1 -1 1 .50 眉の高さ
+brow_angle P - - 1 -1 1 .45 眉の傾き
+brow_arch P - - 1 -1 1 .45 眉の弓なり
+brow_x P - - 1 -1 1 .45 眉頭の間隔
+# ---- 鼻 (10)
+nose_y M nose/nose-trans-down nose/nose-trans-up .9 -1 1 .45 鼻の位置
+nose_len M nose/nose-scale-vert-decr nose/nose-scale-vert-incr .9 -1 1 .45 鼻の長さ
+nose_wide M nose/nose-scale-horiz-decr nose/nose-scale-horiz-incr .9 -1 1 .45 鼻の幅
+nose_high M nose/nose-scale-depth-decr nose/nose-scale-depth-incr .9 -1 1 .45 鼻の高さ
+nose_bridge M nose/nose-width1-decr nose/nose-width1-incr .8 -1 1 .40 鼻筋の太さ
+nose_wing M nose/nose-width3-decr nose/nose-width3-incr .8 -1 1 .40 小鼻の幅
+nose_tip_w M nose/nose-point-width-decr nose/nose-point-width-incr .8 -1 1 .40 鼻先の太さ
+nose_tip_y M nose/nose-point-down nose/nose-point-up .8 -1 1 .40 鼻先の上下
+nose_base M nose/nose-base-down nose/nose-base-up .8 -1 1 .40 鼻の付け根下面
+nose_curve M nose/nose-curve-convex nose/nose-curve-concave .8 -1 1 .40 鼻筋の反り
+# ---- 口 (9)
+mouth_y M mouth/mouth-trans-down mouth/mouth-trans-up .9 -1 1 .45 口の位置
+mouth_wide M mouth/mouth-scale-horiz-decr mouth/mouth-scale-horiz-incr .9 -1 1 .45 口の幅
+mouth_tall M mouth/mouth-scale-vert-decr mouth/mouth-scale-vert-incr .8 -1 1 .45 唇の高さ
+mouth_depth M mouth/mouth-trans-backward mouth/mouth-trans-forward .7 -1 1 .40 口元の前後
+lip_up M mouth/mouth-upperlip-volume-decr mouth/mouth-upperlip-volume-incr .9 -1 1 .45 上唇の厚さ
+lip_low M mouth/mouth-lowerlip-volume-decr mouth/mouth-lowerlip-volume-incr .9 -1 1 .45 下唇の厚さ
+cupid M mouth/mouth-cupidsbow-decr mouth/mouth-cupidsbow-incr .8 -1 1 .40 上唇の山
+mouth_angle M mouth/mouth-angles-down mouth/mouth-angles-up .8 -1 1 .40 口角の形
+smile B face/mouthFrown# face/mouthSmile# .7 -.6 1 .40 微笑み
+# ---- 頬・顎 (7)
+chin_wide M chin/chin-width-decr chin/chin-width-incr .9 -1 1 .45 顎先の幅
+chin_tall M chin/chin-height-decr chin/chin-height-incr .9 -1 1 .45 顎の長さ
+chin_out M chin/chin-prominent-decr chin/chin-prominent-incr .8 -1 1 .40 顎先の前後
+jaw_bone M chin/chin-bones-decr chin/chin-bones-incr .9 -1 1 .45 えらの張り
+cheek_vol B cheek/@-cheek-volume-decr cheek/@-cheek-volume-incr .7 -1 1 .40 頬の丸み
+cheek_bone B cheek/@-cheek-bones-decr cheek/@-cheek-bones-incr .7 -1 1 .40 頬骨
+cheek_y B cheek/@-cheek-trans-down cheek/@-cheek-trans-up .7 -1 1 .40 頬の高さ
+# ---- 左右差 (4) わずかな非対称
+asym_eye_y A eyes/@-eye-trans-down eyes/@-eye-trans-up .35 -1 1 .45 左右差: 眼の高さ
+asym_eye_open A eyes/@-eye-height2-decr eyes/@-eye-height2-incr .45 -1 1 .45 左右差: 眼の開き
+asym_smile A face/mouthFrown# face/mouthSmile# .35 -1 1 .45 左右差: 口角
+asym_brow P - - 1 -1 1 .45 左右差: 眉の高さ

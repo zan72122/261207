@@ -1,0 +1,11 @@
+# F1 north -------------------------------------------------------------
+# lake  level x0 z0 x1 z1 seed rink
+lake 81.6 60 -1190 480 -860 1 0
+# open  x z rx rz yawdeg [strength]   : clearings (fields, village greens, ski run)
+open 215 -640 62 46 0 1
+open -55 -588 70 34 5 1
+open 250 -1215 210 60 5 .95
+open 980 -2270 90 60 0 1
+# icefall x z width length
+icefall 420 -2560 13 190
+icefall 60 -2520 10 170
