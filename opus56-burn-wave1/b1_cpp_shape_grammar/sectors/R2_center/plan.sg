@@ -49,6 +49,7 @@ rule Terraces {
   [ at(0,11.16,-119) terrain_flat(r=7.6,blend=1,paint=1) ]
   path W { p(-6.8,9.95,-106.8) p(-14,9.6,-106.4) p(-24,mix(9.4,H(-24,-106),.5),-106) p(-33,H(-33,-106),-106) } terrain_road("W",w=1.8,blend=1.2,paint=1)
   path E { p(6.8,9.95,-106.9) p(14,9.8,-106.6) p(22,mix(9.8,H(22,-106.6),.4),-106.5) p(28,9.15,-106.6) p(33.4,9.3,-108.4) } terrain_road("E",w=1.8,blend=1.2,paint=1)
-  path L { p(38.8,9.5,-111.0) p(38.8,10.0,-113.6) p(38.8,10.4,-116.5) p(38.8,10.5,-120.5) p(38.8,H(38.8,-125),-125) } terrain_road("L",w=1.05,blend=.7,paint=1) }
+  path L { p(38.8,9.5,-111.0) p(38.8,10.0,-113.6) p(38.8,10.4,-116.5) p(38.8,10.5,-120.5) p(38.8,H(38.8,-125),-125) } terrain_road("L",w=1.05,blend=.7,paint=1)
+  path B1 { p(-38.85,8.1,-118.4) p(-38.85,8.1,-121.0) } terrain_road("B1",w=1.0,blend=.6,paint=1) path B2 { p(-39.9,10.1,-126.4) p(-40.5,10.1,-128.5) p(-40.65,10.3,-130.5) p(-40.65,10.6,-132.4) } terrain_road("B2",w=.95,blend=.6,paint=1) [ at(-40.3,11.45,-135.05) terrain_flat(r=1.7,blend=.5,paint=1) ] }
 rule Main { at(0,0,0) zone("R2_center/A") GateDistrict() zone("R2_center/B") HillCity() zone("R2_center/C") Acropolis() }
 rule Dress { at(0,0,0) DressA() DressB() DressC() }

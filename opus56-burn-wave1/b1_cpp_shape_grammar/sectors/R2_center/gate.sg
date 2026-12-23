@@ -52,7 +52,7 @@ rule GateDistrict {
     [ at(q*8.6,H(q*8.6,-111),-111.4) roty(-q*90) scale(.86,1,1) Stoa(3) tag("mid","colonnaded hall") ]
     [ at(q*17.4,H(q*17.4,-111),-111) Stoa(4) tag("mid","colonnaded hall") ] }
   [ at(-13.6,H(-13.6,-119.5),-119.8) roty(38) PearlGuild() tag("mid","pearl divers' guild with a clam roof") ] [ at(13.6,H(13.6,-119.5),-120) roty(-34) WeaverGuild() tag("mid","sea-silk weavers' guild") ]
-  RowS(-35.5,-23.2,-111.2,0) RowS(23.2,33.0,-111.2,0) BorderSquare() LinkLane() [ at(35.5,9.55,-113.7) scale(.88,.95,.9) TownHouse(5) tag("mid","town house") ] RowS(-37,-19.5,-120.6,2) RowS(19.8,37,-120.6,-2) RowS(-38.5,-5.4,-129.2,1) RowS(5.4,38.5,-129.2,-1)
+  RowS(-35.5,-23.2,-111.2,0) RowS(23.2,33.0,-111.2,0) BorderSquare() LinkLane() [ at(35.5,9.55,-113.7) scale(.88,.95,.9) TownHouse(5) tag("mid","town house") ] RowS(-37,-19.5,-120.6,2) RowS(19.8,37,-120.6,-2) RowS(-38.5,-5.4,-129.2,1) RowS(5.4,38.5,-129.2,-1) BorderLane()
   # story: a pearl cart lost its wheel below the fountain; its load rolls down the avenue and a queue of little fish carries the pearls home
   [ at(1.9,H(1.9,-109.4)+.24,-109.4) roty(168) Cart(1) ] for q=0..33 { t=sqrt((q+.5)/34) x=1.6+3.0*sin(q*47)*t*.8-.8*t z=-108.6+10.5*t [ at(clamp(x,-3.2,3.3),0,z) y=mix(9.72,9.05,smooth(0,1,(z+108)/6)) at(wx,max(y,H(wx,wz))+.38,wz) ball(r=.16,mat=sel(q,"pearl_white","pearl_pink","pearl_gold")) ] }
   path Q { p(1.0,10.3,-106) p(-1.2,10.6,-107.5) p(-2.4,11.2,-110) p(-3.0,12.4,-113) p(-7,13.2,-116.5) } along Q(n=11) { [ fish(l=.55,style=mod(i,3),mat=sel(i,"fish_gold","fish_coral","fish_blue")) move(0,-.02,.42) ball(r=.12,mat="pearl_white") ] } tag("story","a pearl cart lost its wheel; little fish queue up to carry the spilled pearls to the guild") tag("trace","spilled pearls rolling down the avenue")
@@ -75,3 +75,29 @@ rule BorderSquare { [ at(0,9.02,0) extrude(h=.32,bevel=0,mat="c2_pave") { p(28.4
   yb=H(27.4,-101.6)+.12 [ at(27.85,yb,-101.6) roty(-90) steps(w=2.6,n=5,rise=(9.35-yb)/5,run=.31,mat="c2_rib") ] tag("trace","worn steps from the quay to the square") }
 rule LinkLane { at(0,0,0) path L { for i=0..12 { z=mix(-111.0,-125.2,i/12) p(38.8,max(max(H(37.9,z),H(39.7,z)),H(38.8,z))+.04,z) } }
   sweep L(profile="deck",w=1.9,h=.60,yoff=-.50,mat="c2_pave2",step=.7) for q=-1..1 step 2 { sweep L(profile="square",w=.18,h=.15,xoff=q*1.0,mat="c2_rib",step=.7) } along L(step=5.5,start=3.6) { [ move(sel(i,-1.2,1.2),0,0) Post(3.0,sel(i,350,70),4) tag("small","lamp post") ] } }
+# ---------- the lane on the border with the western quarter: quay stair, long stair, upper lane, look-out ----------
+rule LaneFlight(w, y0, y1, n, run) { r=(y1-y0)/n steps(w=w,n=n,rise=r,run=run,mat="c2_ramp") for q=-1..1 step 2 { [ move(q*(w/2+.14),0,0) c2_cheek(rise=y1-y0,run=run*n,w=.26) ] } }     # climbs toward -z
+rule Solid(x0, x1, z0, z1, y0, y1, m="c2_pave") { [ at((x0+x1)/2,y0,(z0+z1)/2) box(w=x1-x0,h=y1-y0-.14,d=z0-z1,b=.03,mat="c2_wall") move(0,y1-y0-.16,0) box(w=x1-x0+.10,h=.16,d=z0-z1+.10,b=.02,mat=m) ] }   # paved terrace on a stone base; z0 = its southern edge
+rule RoundPad(r) { lathe(n=72,mat="c2_ramp") { p(r+.22,-1.5) p(r+.12,-.3) p(r+.08,-.02) p(.01,-.02) } [ move(0,-.12,0) cyl(r=r,h=.17,n=72,mat="c2_pave") ] lathe(n=72,mat="c2_rib") { p(r+.12,-.10) p(r+.12,.10) p(r-.08,.10) p(r-.08,.02) } }
+rule Foot(x, z, k, sx=1) { [ at(x,H(x,z)-.06,z) scale(sx,.78,.95) StairBed(k) tag("small","low bed at the foot of the houses") ] }
+rule BorderLane { X=-38.85 at(0,0,0) tag("mid","border lane between the central and the western quarter")
+  # quay stair: from the end of the western quay up to the central quay street; its base closes the gap in the quay wall
+  yq=H(-35.4,-103.2)+.12 yu=H(-32.0,-101.6)+.14 Solid(-36.2,-31.7,-100.35,-103.05,-3.7,yq) Solid(-33.55,-31.7,-100.40,-103.0,3.9,yu) Solid(-36.2,-34.1,-103.0,-104.0,3.8,yq) [ at(-36.0,yq,-101.7) roty(-90) LaneFlight(2.2,yq,yu,8,.306) ]
+  [ at(-35.7,yq,-103.55) roty(180) Planter(1) tag("small","planter") ] [ at(-34.45,yq,-103.5) Post(3.0,70,4) tag("small","lamp post") ]
+  # long stair: 4 m up the bank, beside the house fronts, to a small terrace that also ends the cross street
+  y0=H(X,-111)+.05 y1=H(X,-119.6)+.14 [ at(X,y0,-110.2) LaneFlight(2.0,y0,y1,22,.27) ] Solid(-39.95,-36.7,-109.15,-110.3,3.9,y0+.01) Solid(X-1.27,X+1.27,-116.1,-118.2,3.8,y1) Solid(X+1.27,-35.1,-114.7,-117.45,3.8,y1) [ at(-36.35,y1,-114.86) c2_rail(w=2.4,h=.88) ]
+  [ at(-35.75,y1,-115.4) Planter(2) tag("small","planter") ] [ at(-37.25,y1,-115.15) Post(3.0,350,4) tag("small","lamp post") ]
+  for q=0..3 { Foot(-37.05,-110.9-q*.95,q,.74) } [ at(-41.2,H(-41.2,-113)-.03,-113.0) roty(90) Bed(3) tag("small","low bed") ] [ at(-40.75,H(-40.75,-115.6),-115.7) roty(80) scale(.95) Cargo(0) tag("small","barrels and crates") ]
+  # upper lane and second stair
+  path U { p(X,y1-.10,-118.1) p(X,y1-.10,-119.5) p(X,y1-.10,-121.0) } sweep U(profile="deck",w=1.8,h=.60,yoff=-.50,mat="c2_pave",step=.7) for q=-1..1 step 2 { sweep U(profile="square",w=.18,h=.15,xoff=q*.95,mat="c2_rib",step=.7) }
+  y2=max(H(-38,-125),H(-38.6,-125.4))+.20 [ at(X,y1,-120.9) LaneFlight(1.7,y1,y2,10,.28) ] for q=0..3 { Foot(-37.50,-118.4-q*.95,q+1,.60) }
+  [ at(-40.45,H(-40.4,-119.2),-119.2) roty(90) Bench() tag("small","nautilus bench") ] [ at(-40.4,H(-40.4,-120.7),-120.8) Post(3.0,70,4) tag("small","lamp post") ] [ at(-41.7,H(-41.7,-118.6)-.05,-118.7) scale(.9) StreetTree(1) tag("small","potted coral tree") ]
+  [ at(-39.2,y2,-125.25) RoundPad(1.78) [ move(-1.25,.05,.75) roty(60) Planter(0) tag("small","planter") ] ]
+  # along the end walls of the third row to a look-out below the first ring street
+  path V { p(-39.95,y2-.09,-126.6) for i=1..6 { t=i/6 z=mix(-126.6,-132.4,t) x=mix(-40.15,-40.65,smooth(0,.6,t)) p(x,max(max(H(x-.8,z),H(x+.8,z)),H(x,z))+.04,z) } }
+  sweep V(profile="deck",w=1.6,h=.60,yoff=-.50,mat="c2_pave",step=.7) for q=-1..1 step 2 { sweep V(profile="square",w=.18,h=.15,xoff=q*.85,mat="c2_rib",step=.7) }
+  for q=0..5 { Foot(-38.98,-127.6-q*.95,q,.72) }
+  y3=max(H(-41.4,-132.3),max(H(-39.9,-132.3),H(-40.65,-132.3)))+.14 y4=max(H(-40.3,-135.1)+.14,y3+.5) [ at(-40.6,y3,-132.3) LaneFlight(1.5,y3,y4,4,.30) ]
+  [ at(-41.95,H(-41.95,-128.9),-128.9) Post(3.0,350,4) tag("small","lamp post") ] [ at(-42.2,H(-42.2,-131.2),-131.1) roty(90) Planter(3) tag("small","planter") ]
+  [ at(-40.3,y4,-135.05) RoundPad(1.62) [ move(0,.05,-.95) Bench() tag("small","nautilus bench") ] [ move(1.25,.05,-.35) Post(3.0,70,4) tag("small","lamp post") ] for q=0..4 { [ roty(q*36+108) move(0,-.30,2.30) scale(1,.9,1) StairBed(q) tag("small","planted bank of the look-out") ] } ]
+  for q=0..2 { [ at(-36.9+q*3.9,H(-36.9+q*3.9,-134.4)-.03,-134.5) roty(-3+q*4) Bed(q+1) tag("small","low bed") ] } }
