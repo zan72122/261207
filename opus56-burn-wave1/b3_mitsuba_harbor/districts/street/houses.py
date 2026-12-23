@@ -343,7 +343,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
     c.m=m
     gab=stepped and axis=='y' and w<6.3;upe=-1 if s>=0 else 1   # 小さな段破風の家: 坂上から見える斜面の通り寄りに煙突と天窓を必ず置く
     kc=0 if gab else (int(w*10)+int(d*10)+int(pitch))%3
-    for k in range(chim): x_=(-.30,.28,.02)[(k+kc)%3]+rng.uniform(-.05,.05);sg=rng.choice([-1,1]);sg=upe if gab and k==0 else sg;feet.append(RF.chimney(cm,c,w,d,z,h,a,axis,x_,(sg*rng.uniform(.12,.4) if not(gab and k==0) else sg*(.13+0*rng.uniform(.12,.4))),rng.uniform(.30,.70),k,chm,near))
+    for k in range(chim): x_=(-.30,.28,.02)[(k+kc)%3]+rng.uniform(-.05,.05);sg=rng.choice([-1,1]);sg=upe if gab and k==0 else sg;yc,hc=(sg*rng.uniform(.12,.4) if not(gab and k==0) else sg*(.13+0*rng.uniform(.12,.4))),rng.uniform(.30,.70);x_,yc,hc=(.0,-.44,.30) if hoist else (x_,yc,hc);feet.append(RF.chimney(cm,c,w,d,z,h,a,axis,x_,yc,hc,k,chm,near))   # hoist=手前左の端の家: 全景の帆船の船体を隠さないよう、街路側の屋根窓の間に立てる
     r2=np.random.default_rng(int(w*1000+d*77+pitch*13+len(ops)*5));scars=[]
     if gab and sky: feet.append(RF.skylight(cm,c,w,d,z,h,a,axis,-.27,upe*.52))
     if hip<.5:
