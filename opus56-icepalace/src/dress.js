@@ -15,7 +15,7 @@ vec3 fabric(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 T,vec3 alb,float ao,float gloss,fl
  float a1=exp(-sq(th/.34))*pow(nh,14.),a2=exp(-sq(th/.13))*pow(nh,60.);float F=.045+.5*pow(1.-nv,5.);
  c+=sl*sat(nl*1.3+.05)*(a1*.35*alb*1.6+a2*.32)*gloss;
  vec3 r=reflect(-v,normalize(n+B*dot(v,B)*.35));c+=(envR(p,r,.46)*.65+envR(p,r,.25)*.35)*F*gloss*ao*1.5*mix(vec3(1.),alb*1.3,.35);
- c+=irr(p,v)*mix(alb,vec3(lum(alb)),.3)*pow(1.-nv,3.)*.30*ao+backWin(p,n,v)*mix(alb,vec3(lum(alb)),.3)*1.45*ao;c*=mix(vec3(.70,.56,.62),vec3(1.),sat((hk-.4)/.6));return c;}
+ c+=irr(p,v)*mix(alb,vec3(lum(alb)),.3)*pow(1.-nv,3.)*.30*ao+backWin(p,n,v)*mix(alb,vec3(lum(alb)),.45)*2.3*mix(ao,1.,.35);c*=mix(vec3(.70,.56,.62),vec3(1.),sat((hk-.4)/.6));return c;}
 float weave(vec2 q){return (sin(q.x)*sin(q.y))*.5+.5;}
 vec3 sparkle(vec3 p,vec3 n,vec3 v,vec3 sl,vec3 E,float dist){float s=0.;vec3 q=p*170.;vec3 c=floor(q),f=fract(q)-.5;vec3 h=hash33(c);if(h.x<.86)return vec3(0.);vec3 m=normalize(n+(hash33(c+3.)-.5)*1.3);float d=max(dot(m,normalize(v+uSun)),0.),d2=max(dot(m,normalize(v+vec3(.2,.9,.5))),0.);float r=smoothstep(.40,.05,length(f-(h-.5)*.5));return (sl*pow(d,160.)*26.+E*pow(d2,120.)*9.)*r*smoothstep(7.,1.8,dist);}
 `;

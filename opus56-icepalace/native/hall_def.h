@@ -44,7 +44,7 @@ inline float hallSnow(V3 p,bool detail=true){float f=-snowAir(p); // f<0 が雪�
   float r=sdBox({a-.10f,q.z-.03f,0},{.13f,.11f,1},.012f);r=smax(r,-(hypotf(a-.115f,q.z-.148f)-.030f),.006f);f=smin(f,r,.022f);
   V3 b={std::fabs(q.x)-1.02f,q.y,q.z-.05f};float cap=sdBox(b-V3(0,.08f,0),{.185f,.18f,.17f},.012f);cap=std::min(cap,sdBox(b-V3(0,.295f,0),{.155f,.028f,.145f},.020f));
   f=std::min(f,cap);
-  float sill=sdBox({q.x,q.y-.86f,q.z-.02f},{1.0f,.10f,.17f},.012f);f=smin(f,sill,.02f);}
+  float sill=sdBox({q.x,q.y-.86f,q.z+.03f},{1.04f,.10f,.13f},.012f)/* 両端は細柱の中まで差し込む（柱の手前で切り口を見せない） */;f=smin(f,sill,.02f);}
  p=p0;
  // 手彫りのゆらぎ
  f+=.013f*fbm(p*1.1f,3)+.0040f*fbm(p*5.f,2);
