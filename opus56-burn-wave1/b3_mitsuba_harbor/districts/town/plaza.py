@@ -63,6 +63,16 @@ def folks():
     P={};r=np.random.default_rng(7)
     for i,ps in enumerate(['stand']*7+['walk']*8+['carry']*4+['skate']*4+['child']*5): P[f'folk_{i}_{ps}']=FK.folk(np.random.default_rng(300+i),ps,1.55+.2*r.random() if ps!='child' else 1.05)
     return P
+def cached(n,fn,deps):
+    import pickle,hashlib
+    from core import out as O
+    D=os.path.dirname(os.path.abspath(__file__));src=b''.join(open(f'{D}/{x}.py','rb').read() for x in deps)
+    if n=='bigtree': t=src.decode();src=t[t.index('def star('):t.index('def folks(')].encode()
+    k=hashlib.md5(src).hexdigest();f=f'{O.BUILD}/town_c_{n}.pkl'
+    if os.path.exists(f):
+        q=pickle.load(open(f,'rb'))
+        if q['k']==k: return q['p']
+    p=fn();pickle.dump(dict(k=k,p=p),open(f,'wb'),4);return p
 def build(o,F,occ,rng,log,B,PP,FO):
     m=MB(77);H=lambda x,y:float(F.H(x,y))
     zs=H(-34,122.)   # 上の横道の高さ
@@ -82,8 +92,8 @@ def build(o,F,occ,rng,log,B,PP,FO):
     for k in range(70):   # 滑った筋
         a=rng.uniform(0,6.28);r0=rng.uniform(.25,.85);w=rng.uniform(.4,1.8);u=np.linspace(0,w,12);rr=r0+rng.uniform(-.12,.12)*np.sin(u*rng.uniform(1,3));p=np.stack([RINK[0]+RINK[2]*rr*np.cos(a+u),RINK[1]+RINK[3]*rr*np.sin(a+u),np.full(12,Z0-.066)],-1);ic.sweep(p,[(-.018,0),(0,.004),(.018,0)],'town_icecut',caps=False,smooth=False)
     o.mesh('rink',ic)
-    ch=CH.build_church();o.proto('church',ch['mesh'],[],ch['special']);M=trans(CX,CY,Z0);o.place('church',M);B.add('church',ch['lights'],M,1,1.,11.)
-    bt=bigtree(np.random.default_rng(12));o.proto('bigtree',bt['mesh'],[]);M=trans(TREE[0],TREE[1],Z0-.02);o.place('bigtree',M);B.add('bigtree',bt['lights'],M,1,1.,11.);log('教会・大樅',len(ch['mesh']['F']),len(bt['mesh']['F']))
+    ch=cached('church',CH.build_church,('church',));o.proto('church',ch['mesh'],[],ch['special']);M=trans(CX,CY,Z0);o.place('church',M);B.add('church',ch['lights'],M,1,1.,11.)
+    bt=cached('bigtree',lambda:bigtree(np.random.default_rng(12)),('plaza',));o.proto('bigtree',bt['mesh'],[]);M=trans(TREE[0],TREE[1],Z0-.02);o.place('bigtree',M);B.add('bigtree',bt['lights'],M,1,1.,11.);log('教会・大樅',len(ch['mesh']['F']),len(bt['mesh']['F']))
     def put(n,x,y,yaw,z=Z0,s=1.,seed=0): M=trans(x,y,z)@rotz(yaw)@scale(s);o.place(n,M);B.add(n,PP[n]['lights'],M,seed+int(abs(x*31+y*17)),1.,11.)
     # 市の屋台(12軒): 正面は -Y
     ST=[(-49.6,126.6,180),(-46.0,126.4,184),(-42.4,126.7,177),(-38.7,126.5,181),(-50.4,131.6,90),(-50.2,135.4,94),(-50.5,139.2,88),(-48.9,143.6,2),(-40.2,143.9,-3),(-38.6,139.6,-88),(-41.8,134.2,-30),(-45.6,136.8,20)]

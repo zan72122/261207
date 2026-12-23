@@ -13,12 +13,12 @@ def roads_mesh(o,F,R,LN,rng):
         c=q[len(q)//2];near=LY.in_view(*c[:2]) or np.hypot(c[0],c[1]-80)<230
         for a in range(0,len(q)-1,400):
             p=q[a:a+401];st=1 if False else (2 if near else 4);p=p[::st] if len(p[::st])>3 else p;t=nrm(np.gradient(p[:,:2],axis=0));n=np.stack([-t[:,1],t[:,0]],-1);u=np.array([-3.0,-2.75,-2.5,-2.2,-1.9,-1.6,-1.3,-1.08,-.9,-.72,-.5,-.2,.2,.5,.72,.9,1.08,1.3,1.6,1.9,2.2,2.5,2.75,3.0]);s=np.arange(len(p))*.4*st+a*.4
-            wob=.35*nt.fbm(np.stack([s,s*0+d],-1),1/14.,2,seed=3);P=p[:,None,:2]+n[:,None]*u[None,:,None];Q=P.reshape(-1,2);N=nt.fbm(Q,1/1.3,3,seed=41).reshape(P.shape[:2]);N2=nt.fbm(Q,1/6.,2,seed=43).reshape(P.shape[:2]);gap=E.query(Q)[0].reshape(P.shape[:2]);bm=np.clip((gap-1.6)/1.2,0,1)
+            wob=.35*nt.fbm(np.stack([s,s*0+d],-1),1/14.,2,seed=3);P=p[:,None,:2]+n[:,None]*u[None,:,None];Q=P.reshape(-1,2);N=nt.fbm(Q,1/1.3,3,seed=41).reshape(P.shape[:2]);N2=nt.fbm(Q,1/6.,2,seed=43).reshape(P.shape[:2]);gap=np.repeat(E.query(p[:,:2])[0][:,None],len(u),1);bm=np.clip((gap-1.6)/1.2,0,1)
             au=np.abs(u);z=.03*N+bm*.34*np.exp(-((au-2.45)/.33)**2)*(1+.7*N);w=u[None]-wob[:,None];rut=np.exp(-((np.abs(w)-.72)/.17)**2);foot=np.exp(-(w/.42)**2)*(.5+.5*N);z=z-.085*rut-.04*foot+.05;z=np.where(au>=2.95,-.55,z);V=np.concatenate([P,(p[:,None,2]+z)[...,None]],-1)
             k=rut+.55*foot+.35*N2+.25*N;kk=.25*(k[:-1,:-1]+k[1:,:-1]+k[:-1,1:]+k[1:,1:]);ua=.5*(au[:-1]+au[1:]);mt=np.where(ua>2.15,'snow_fine',np.where(kk>.62,'town_rut','town_road'));mt=np.where((ua>1.75)&(kk<.25),'snow_fine',mt)
             na,nb=V.shape[:2];I=np.arange(na*nb).reshape(na,nb);g=np.stack([I[:-1,:-1],I[1:,:-1],I[1:,1:],I[:-1,1:]],-1).reshape(-1,4)[:,::-1];FF=np.concatenate([g[:,[0,1,2]],g[:,[0,2,3]]]);VV=V.reshape(-1,3);nn=np.cross(VV[FF[0,1]]-VV[FF[0,0]],VV[FF[0,2]]-VV[FF[0,0]])
             if nn[2]<0: FF=FF[:,::-1]
-            m.raw(VV,FF,list(np.concatenate([mt.ravel()]*2)),uv=VV[:,:2],r=rng.random(len(FF)))
+            m.raw(VV,FF,np.concatenate([mt.ravel()]*2),uv=VV[:,:2],r=rng.random(len(FF)))
         F.dent(q,2.55,.30,.5)
     o.mesh('roads',m)
 def stairs_mesh(o,F,LN,rng):
@@ -94,12 +94,12 @@ def groves(o,F,occ,put,PP,rng):
     """街区の隙間と町外れの木立: ポアソン散布"""
     def mask(P):
         x,y=P[:,0],P[:,1];d=T.coast_dist(x,y);n=nt.fbm(P,1/38.,3,seed=91);ok=allowed(x,y,1.);far=np.hypot(x,y-90);dens=np.clip(.35+.9*n,0.02,1);edge=ss(150,420,d)+ss(170,420,np.abs(x))+ss(-20,-140,y);return ok*np.clip(dens*(.55+.8*np.clip(edge,0,1)),0,1)*(y<640)
-    P=SC.poisson(rng,-478,418,-300,640,lambda P:np.where((np.abs(P[:,0])<180)&(P[:,1]>-20)&(P[:,1]<200),4.2,7.0+4*nt.fbm(P,1/50.,2,seed=17)),mask,k=1.8);k=0;sm=['bare_0','bare_3','bare_1','fir_0','bare_2','fir_1'];bg=['fir_1','fir_2','fir_3','pine_0','pine_1','pine_2','pine_1','bare_1','bare_2']
+    P=SC.poisson(rng,-478,418,-300,640,lambda P:np.where((np.abs(P[:,0])<180)&(P[:,1]>-20)&(P[:,1]<200),4.6,10.5+5*nt.fbm(P,1/50.,2,seed=17)),mask,k=1.8);k=0;sm=['bare_0','bare_3','bare_1','fir_0','bare_2','fir_1'];bg=['fir_1','fir_2','fir_3','pine_0','pine_1','pine_2','pine_1','bare_1','bare_2']
     for x,y in P:
         town=abs(x)<180 and -20<y<200;c=sm if town else bg;q=c[int(rng.integers(len(c)))]
         if put(q,x,y,rng.uniform(0,360),0.,rng.uniform(.75,1.2)): k+=1
     return k
-def people(o,F,occ,R,LN,FO,rng,n=62):
+def people(o,F,occ,R,LN,FO,rng,n=90):
     K=list(FO);C=[]
     for d,q in R:
         for i in range(0,len(q),25):

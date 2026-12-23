@@ -76,7 +76,7 @@ def build(o):
     for (x,y,L,w) in((176.,262.,30.,3.2),(192.,298.,26.,2.8),(128.,211.,20.,2.8)):
         a=shore(x,y,2.8);g2=grad(*a);cp=MB(int(L));pier_part(m,cp,a,a-g2*(L+3),w,1.8,pl,rng);caps.add(snowcap(cp,.13,.12,30,edge=.12,cover=.8));o.place('qlamp',trans(*(a-g2*(L+2.4)),1.8)@scale(.85),seed=int(x));o.place('qlamp',trans(*(a-g2*L*.4),1.8)@scale(.85),seed=int(x)+1);occ.add(Y.strip(a+g2*5,a-g2*L,w+1.5))
         n2=np.array([-g2[1],g2[0]])
-        for k,(s,kd) in enumerate(((1,'fish1'),(-1,'row1'),(1,'row0'),(-1,'fish4'))): q=a-g2*(12+k*4.5 if k!=0 else 17)+n2*s*(w/2+(2.6 if kd=='fish1' else 1.9 if kd=='fish4' else 1.4));o.place(kd,trans(q[0],q[1],0)@rotz(np.degrees(np.arctan2(g2[1],g2[0]))+(180 if k%2 else 0)),seed=k+int(x),lit=.8) if T.coast_dist(*q)<-3 else None
+        for k,(s,kd) in enumerate(((1,'fish1'),(-1,'row1'),(-1,'row0'),(-1,'fish4'))): q=a-g2*({0:17,1:11.5,2:17,3:24.5}[k])+n2*s*(w/2+(2.6 if kd=='fish1' else 1.9 if kd=='fish4' else 1.4));o.place(kd,trans(q[0],q[1],0)@rotz(np.degrees(np.arctan2(g2[1],g2[0]))+(180 if k%2 else 0)),seed=k+int(x),lit=.8) if T.coast_dist(*q)<-3 else None
     o.mesh('epier_under',m);o.mesh('epier_deck',caps);c2=MB(5)
     for p_,h in pl: c2.cyl((p_[0],p_[1],-3),(p_[0],p_[1],.45),.15,'harbor_weed',n=8);c2.cyl((p_[0],p_[1],.45),(p_[0],p_[1],h),.145,'wood_wet',n=8);c2.sphere((p_[0],p_[1],h+.02),(.17,.17,.11),'snow_fine',8,5)
     o.mesh('epiles',c2);nb=0;wd=[9.4,8.2,10.5,8.8,9.]

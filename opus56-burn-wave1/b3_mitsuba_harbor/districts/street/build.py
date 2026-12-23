@@ -40,7 +40,7 @@ def put_house(name,sd,y0,seed,lit=1.,u=5.9):
     dw=xf(np.array([[x-w/2,-.5,0]]),M)[0];doors.append((sd,dw[1]));q=xf(np.array([[-w/2,i['d'],0],[w/2,i['d'],0]]),M);zmin=min(float(T.height(a[0],a[1])) for a in q);placed.append((name,sd,y0,y0+w,M,i,dw))
     if zmin<M[2,3]-3.7: EXB.box((0,i['d']/2,-6.),(w+.10,i['d']+.10,6.),'rubble',M=M,skip='-z+z')
     return y0+w
-EXB=MB(9)
+EXB=MB(9);USE={}
 for name,y in HERO_AT: put_house(name,1,y,int(y*7)+200)
 def fill(sd,y0,y1,pool,seed,gap=(.10,.45),lit=1.):
     """家並みの割り付け: 直前2棟と違う型を選び、端まで詰める"""
@@ -48,7 +48,7 @@ def fill(sd,y0,y1,pool,seed,gap=(.10,.45),lit=1.):
     while True:
         c=[p for p in pool if p not in last and y+HI[p]['w']<=y1+.05]
         if not c: break
-        p=c[int(r.integers(len(c)))];y=put_house(p,sd,y,int(r.integers(9999)),lit)+r.uniform(*gap);last=(last+[p])[-3:]
+        mn=min(USE.get(p,0) for p in c);c=[p for p in c if USE.get(p,0)==mn];p=c[int(r.integers(len(c)))];USE[p]=USE.get(p,0)+1;y=put_house(p,sd,y,int(r.integers(9999)),lit)+r.uniform(*gap);last=(last+[p])[-3:]
     return y
 put_house('end',-1,46.9,77)
 LOW=[n for n,_,_ in GENERIC if n[0]=='l'];MID=[n for n,_,_ in GENERIC if n[0]=='m'];TALL=[n for n,_,_ in GENERIC if n[0]=='t'];FL=[n for n,_,_ in FLAT]
@@ -90,3 +90,7 @@ if EXB.n: o.mesh('exbase',EXB)
 # ================================================================ 集計
 nl=len(o.d['lights'])+sum(len(o.d['protos'][k]['lights'])*len(v) for k,v in o.d['inst'].items());tr=sum(len(m['F']) for m in o.d['meshes'].values())+sum(len(q['mesh']['F'])+sum(len(g['F']) for g in q['special'].values()) for q in o.d['protos'].values())+sum(len(m['F']) for _,m in o.d['special'].values())
 log('固有三角',tr,'灯り(束ね前)',nl);o.save();log('完')
+import glob
+for f in glob.glob(f'{O.BUILD}/street_c_*.pkl'):   # 今回使わなかった自区画のキャッシュを消す
+    if os.path.getmtime(f)<t0-5: os.remove(f)
+if os.path.exists(f'{O.BUILD}/street_t.pkl'): os.remove(f'{O.BUILD}/street_t.pkl')

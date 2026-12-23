@@ -25,6 +25,7 @@ def skin_faces(V,F):
     C=V[F].mean(1);q=sc.face_reg(C);ax=np.abs(C[:,0]);f=C[:,1];p=flush(C);m=np.full(len(F),'princess_skin',object);R=p.copy()
     # 唇
     tu,tl,mz=q[:,2],q[:,3],q[:,4];z=C[:,2];front=(f>.045)&(ax<.0190)&(np.abs(z+.0575)<.0125);d=np.where(z>=mz,tu,tl);edge=1-SDs((d-.86)/.22);side=1-SDs((ax-.0155)/.0036);w=np.where(front,edge*side,0.);w=w*np.where(z>=mz,.62,.74)+.0;inner=np.exp(-np.square((z-mz)/.0014))*front*side;w=np.clip(w+.25*inner,0,1);k=w>.02;m[k]='princess_lip';R[k]=w[k]
+    ns=.62*np.exp(-np.square((ax-.0045)/.0021)-np.square((z+.0374)/.0019))*(f>.0745)*(f<.0845);k=ns>.03;m[k]='princess_lidline';R[k]=ns[k]
     # まぶたの縁(睫毛の生え際)
     ap,rr,t,vU,v=q[:,0],q[:,1],q[:,5],q[:,6],q[:,7];near=(rr<.0235)&(f>.055)&(np.abs(t)<1.12);up=v>vU-.12;ln=np.where(up,.95*np.exp(-np.square(ap/.00115)),.42*np.exp(-np.square(ap/.0009)))*near*(1-.55*SDs((-t-.55)/.4));k=ln>.03;m[k]='princess_lidline';R[k]=ln[k]
     return m,np.clip(R,0,1)
@@ -67,7 +68,7 @@ def lashes(mb,H,rng):
                 mb.tube(xf(P,H),w*np.array([1,.95,.8,.6,.38,.12]),'princess_lash',n=3,caps=False)
 def brows(mb,H,rng):
     for s in(1,-1):
-        for i in range(330):
-            t=rng.random()**.9;x=.0165+.0345*t;zc=.0232+.0056*np.sin(np.pi*min(t*.80+.06,1))-.0034*t**3;hw=.0027*(1-.72*t)*min(1,.35+t*5);z=zc+rng.uniform(-1,1)*hw;p0=np.array([[s*x,.075,z]]);P=project(sc.head,p0,14,.004)[0]
+        for i in range(420):
+            t=rng.beta(1.15,1.45);x=.0165+.0345*t;zc=.0222+.0056*np.sin(np.pi*min(t*.80+.06,1))-.0034*t**3;hw=.0027*(1-.72*t)*min(1,.35+t*5);z=zc+rng.uniform(-1,1)*hw;p0=np.array([[s*x,.075,z]]);P=project(sc.head,p0,14,.004)[0]
             n=nrm(grad(sc.head,P[None])[0]);lift=.9*(1-t)**2.2+.10;d=nrm(np.array([s*(1-lift*.55),0,lift*.95-.30*t-.35*(z-zc)/.0027*.5]));d=nrm(d-n*(d@n));l=rng.uniform(.0040,.0066)*(1-.25*t);a=np.linspace(0,1,5)[:,None];Q=P+n*(.0000+.0009*np.sin(a*np.pi*.8))+d*l*a+np.array([0,0,-.0010])*a**2*l/.007
-            mb.tube(xf(Q,H),.00010*np.array([.8,1,.9,.6,.15])*rng.uniform(.8,1.15),'princess_brow',n=3,caps=False)
+            mb.tube(xf(Q,H),.000125*np.array([.8,1,.9,.6,.15])*rng.uniform(.8,1.15),'princess_brow',n=3,caps=False)

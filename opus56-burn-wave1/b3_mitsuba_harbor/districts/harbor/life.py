@@ -23,7 +23,7 @@ def build(o):
     h0,h1,w=Y.PIER_HEAD;d=(h1-h0)/np.linalg.norm(h1-h0);n=np.array([-d[1],d[0]]);L=np.linalg.norm(h1-h0);a0=np.degrees(np.arctan2(d[1],d[0]))
     for k in range(13): x=rng.uniform(3,L-3);q=h0+d*x+n*rng.uniform(-1.5,1.5);fk(pick(rng,[0,1,2,3,5,6,7]),*q,1.99,rng.uniform(0,360))
     a,b,wa=Y.PIER_ARM;da=(b-a)/np.linalg.norm(b-a)
-    for k in range(6): q=a+(b-a)*rng.uniform(.1,.95)+np.array([-da[1],da[0]])*rng.uniform(-1,1);fk(pick(rng,[3,4,5,6]),*q,1.97,np.degrees(np.arctan2(da[1],da[0]))+90+rng.choice([0,180]))
+    for k in range(26): q=a+(b-a)*rng.uniform(.03,.97)+np.array([-da[1],da[0]])*rng.uniform(-1,1);fk(pick(rng,[3,4,5,6]),*q,1.97,np.degrees(np.arctan2(da[1],da[0]))+90+rng.choice([0,180]))
     import ship as SH;hl=Hull(**SH.SHIP1['hull']);x,y,yaw=Y.SHIP1;W=trans(x,y,0)@rotz(yaw);zm=lambda u:hl.zs(.45)-SH.SHIP1['bul']+.35*(np.abs(np.asarray(u)-.45)/.5)**2
     for u,yy,i,aa in((.30,1.8,2,40),(.46,-2.6,6,120),(.50,2.9,0,180),(.57,-3.0,1,0),(.73,1.6,2,220),(.76,-1.9,7,60)): p=xf(np.array([hl.L*(u-.5),yy,float(zm(u))+.05]),W);fk(i,*p,aa)
     zp=float(hl.zs(.24))-.35
@@ -45,16 +45,16 @@ def build(o):
         for t in np.linspace(.03,.97,5): m.cyl(xf(A+dd*t+[0,s,0],W),xf(A+dd*t+[0,s,1.02],W),.025,'harbor_hull_white',n=5)
     c.m=m;zr=lambda u:hl.zs(u)-.35
     for u,xp,sg in((.97,20.,1.2),(.93,14.,.7),(.86,24.,1.1),(.06,-14.5,.8),(.03,-22.,1.2),(.12,-24.,1.3),(.5,8.,.5),(.45,-8.,.5)): p=hl.P(u,zr(u),1);line(c,xf(p+[0,.05,0],W),xf(np.array([np.clip(xp,-21,16.5),8.2-2.1,2.25]),W),.034,sg,'harbor_line',n=12,sides=5)
-    p=hl.P(.97,zr(.97),-1);line(c,xf(p,W),(-46.,232.,3.2),.034,1.4,'harbor_line',n=14,sides=5);p=hl.P(.03,zr(.03),-1);line(c,xf(p,W),(6.,262.,3.2),.034,1.4,'harbor_line',n=14,sides=5)
+    p=hl.P(.97,zr(.97),-1);line(c,xf(p,W),(*Y.DOLPH[0],3.2),.034,1.4,'harbor_line',n=14,sides=5);p=hl.P(.03,zr(.03),-1);line(c,xf(p,W),(*Y.DOLPH[1],3.2),.034,1.4,'harbor_line',n=14,sides=5)
     o.mesh('lines',c.m)
     for i in range(10): t=np.linspace(0,1,2);u=.14+.08*i;p=hl.P(u,1.4,1);m2=c.m   # 防舷材
     # 水鳥
     D_=__import__('boats')
     for n,c in(('duck',D_.duck(1,'duck')),('gull',D_.duck(2,'gull')),('fly0',D_.flygull(3,.9)),('fly1',D_.flygull(4,-.25))): o.proto(n,c.m)
-    for cx,cy,k,s in((-9,216,14,3.),(12,214,10,2.6),(-76,222,16,3.2),(-60,262,9,2.4),(3,281,12,3.),(-118,236,12,3.),(30,262,8,2.),(-160,246,10,2.6)):
+    for cx,cy,k,s in((-4,330,13,3.),(-46,322,11,3.),(-140,352,10,3.),(-9,216,14,3.),(12,220,10,2.6),(-76,222,16,3.2),(-60,262,9,2.4),(3,281,12,3.),(-118,236,12,3.),(30,262,8,2.),(-160,246,10,2.6)):
         for q in np.array([cx,cy])+rng.normal(0,s,(k,2))*[1.5,.8]:
             if T.coast_dist(*q)<-2: o.place('duck',trans(q[0],q[1],-.02)@rotz(rng.normal(150,40))@scale(rng.uniform(1.05,1.25)))
-    for k in range(26): q=np.array([-22,226])+rng.normal(0,1,2)*[30,16];o.place(pick(rng,['fly0','fly1']),trans(q[0],q[1],rng.uniform(7,30))@rotz(rng.normal(200,35))@rotx(rng.uniform(-28,28))@scale(rng.uniform(1.6,2.0)))
+    for k in range(26): q=np.array([-24,330])+rng.normal(0,1,2)*[34,22];o.place(pick(rng,['fly0','fly1']),trans(q[0],q[1],rng.uniform(7,30))@rotz(rng.normal(200,35))@rotx(rng.uniform(-28,28))@scale(rng.uniform(1.6,2.0)))
     for x in np.arange(-87,90,8.7)[::2]:
         if rng.random()<.6: o.place('gull',trans(x+.03,203.75,Q+.78)@rotz(rng.uniform(0,360))@scale(1.15))
     for k in range(18): q=np.array([rng.uniform(-60,40),rng.uniform(204.4,204.9)]);o.place('gull',trans(q[0],q[1],2.40)@rotz(rng.uniform(0,360))@scale(1.1))

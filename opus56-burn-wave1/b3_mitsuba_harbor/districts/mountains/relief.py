@@ -146,8 +146,28 @@ def height(x,y,detail=True):
             P=np.stack([x[o],y[o]],-1);S=samp(Z['S'],FG,x[o],y[o])*a;rk=np.clip(1-S/1.2,0,1)*(a>0)*(q>4);q=q+rk*(2.6*nt.fbm(P,1/21.,4,seed=91,kind='ridged')-1.1)+(1-rk)*(q>4)*.5*nt.fbm(P,1/26.,3,seed=92)
             c=a<=0;q=q+c*(q>4)*6*nt.fbm(P,1/120.,4,seed=93)
         h[o]=q
+    h=carve(x,y,h) if (w>=0).any() else h
     if (w<1).any(): b=w<1;h[b]=h[b]*w[b]+T.height(x[b],y[b])*(1-w[b])
     return h.reshape(sh)
+RAIL=np.array([(-398,1760,114),(-405,1655,115.6),(-392,1550,117),(-342,1462,118.6),(-252,1404,120.4),(-160,1368,122),(-72,1334,123.8),(12,1303,125.5),(112,1276,127),(230,1266,128.8),(400,1266,131.4),(560,1268,133.8),(672,1290,135.6)],float)
+_R=None
+def rail():
+    """鉄道の中心線(x,y,軌面標高)、2m間隔"""
+    global _R
+    if _R is None:
+        from core.mb import spline
+        _R=spline(RAIL,620)
+    return _R
+def carve(x,y,h):
+    """線路の切土・盛土を高さへ反映"""
+    from scipy.spatial import cKDTree
+    b=(x>-560)&(x<760)&(y>1225)&(y<1830)
+    if not b.any(): return h
+    global _KT
+    P=rail()
+    try: _KT
+    except NameError: _KT=cKDTree(P[:,:2])
+    d,i=_KT.query(np.stack([x[b],y[b]],-1));z=P[i,2]-.75;q=h[b];cut=z+np.maximum(d-4.6,0)*1.45;q=np.minimum(q,cut);f=z-np.maximum(d-3.2,0)*.75;q=np.where(z-h[b]<2.4,np.maximum(q,f),q);h[b]=q;return h
 def aux(name,x,y): return samp(data()[name],FG,x,y)*inF(np.asarray(x),np.asarray(y),0)
 def grad(x,y,e=4.): return (height(x+e,y,False)-height(x-e,y,False))/(2*e),(height(x,y+e,False)-height(x,y-e,False))/(2*e)
 def preview(f=R_+'/wip/mountains/relief.png'):

@@ -66,7 +66,7 @@ def stair_path(x0,d1=212.):
     y=np.arange(700,900,1.);y0=y[np.argmax(T.coast_dist(np.full(200,float(x0)),y)>13)] if x0<240 else 660;p=np.array([x0,y0],float);o=[p.copy()];ph=x0*.7
     for i in range(400):
         d=float(T.coast_dist(p[0],p[1]))
-        if d>d1: break
+        if d>d1 or p[0]>322 or p[1]>1000: break
         g=np.array([float(T.coast_dist(p[0]+3,p[1])-T.coast_dist(p[0]-3,p[1])),float(T.coast_dist(p[0],p[1]+3)-T.coast_dist(p[0],p[1]-3))]);g=nrm(g);t=np.array([-g[1],g[0]]);p=p+nrm(g+t*.38*np.sin(i*.06+ph))*1.5;o.append(p.copy())
     return np.array(o)
 def dens(x,y,d):
@@ -80,7 +80,7 @@ def build(o):
     for i,m in enumerate(lib['c']): o.proto(f'clutter{i}',m)
     m,l=lamp_post(3.7);o.proto('lamp',m,l);m,l=lamp_post(4.6,True,L=420.);o.proto('lamp2',m,l)
     occ=Raster();circ=lambda c,r,n=12:np.stack([c[0]+r*np.cos(np.arange(n)*2*np.pi/n),c[1]+r*np.sin(np.arange(n)*2*np.pi/n)],-1)
-    occ.add(circ(CASTLE,57));px,py=PLAZA;plz=np.array([(px-23,py-13),(px+23,py-13),(px+23,py+30),(px-23,py+30)]);occ.add(plz)
+    occ.add(circ(CASTLE,57));[occ.add(q) for q in res_quads()];px,py=PLAZA;plz=np.array([(px-23,py-13),(px+23,py-13),(px+23,py+30),(px-23,py+30)]);occ.add(plz)
     roads=[]
     for di,d in enumerate(ROADS):
         for q in road_lines(d):

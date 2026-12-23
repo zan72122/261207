@@ -30,7 +30,7 @@ def height(x,y,Fo,cd):
     r=np.random.default_rng(4);z=np.zeros_like(x);sh=np.clip(-smp(cd,x,y)/40,.15,1)
     for lam,a in((38,.030),(27,.024),(19,.018),(13,.013),(9.5,.009)): th=np.radians(205+r.normal(0,28));z+=a*np.sin(2*np.pi/lam*(x*np.cos(th)+y*np.sin(th))+r.uniform(0,6)+1.2*np.sin(x*.021+y*.017*r.uniform(.5,1)))*sh
     d=smp(Fo,x,y);k=np.exp(-np.clip(d,0,None)/4.5);z+=.013*np.sin(2*np.pi*d/2.1)*k*(d<22)
-    z+=kelvin(x,y,34,298,168,18,.055,3.2)+kelvin(x,y,-99,322,113,5.6,.022,1.7);inb=(x>X0+30)&(x<X1-20)&(y>Y0+20)&(y<Y1-10);return np.where(inb,z,0)
+    tg=[b for b in Y.BOATS if b[0]=='tug'][0];z+=kelvin(x,y,*tg[1:],18,.060,3.2)+kelvin(x,y,*Y.LAMPBOAT,5.6,.024,1.7);inb=(x>X0+30)&(x<X1-20)&(y>Y0+20)&(y<Y1-10);return np.where(inb,z,0)
 def sea(o,Fo,cd):
     g=lambda a,b,n:np.geomspace(a,b,n);xs=np.concatenate([-g(290,9000,34)[::-1],np.arange(-286,196,1.25),196+g(3,1804,24)]);ys=np.concatenate([150-g(4,3150,18)[::-1],np.arange(150,470,1.25),np.arange(470,770,2.4),770+g(5,8230,30)]);Xg,Yg=np.meshgrid(xs,ys,indexing='ij');Z=height(Xg,Yg,Fo,cd)
     cdv=T.coast_dist(Xg,Yg);inside=cdv>14   # 陸の下は省く
@@ -39,7 +39,7 @@ def sea(o,Fo,cd):
 def density(x,y,cd):
     """蓮葉氷の目標被覆率: 岸ほど濃く、流れの筋で途切れる。画面中央の水面と帆船の周りは開ける"""
     d=-smp(cd,x,y);n=nt.fbm(np.stack([x,y],-1),1/34.,4,seed=5);n2=nt.fbm(np.stack([x*.6+y*.5,(y-x*.2)*2.1],-1),1/60.,3,seed=6);west=np.clip((-78-x)/40,0,1);east=np.clip((x-95)/30,0,1)
-    c=.92*np.exp(-np.clip(d-2,0,None)/(5+26*np.maximum(west,east)))*(.75+.9*n)+.62*np.clip(n2*2.6-.80,0,1)*np.clip((d-15)/40,0,1);op=np.exp(-(((x+22)/42)**2+((y-250)/26)**2)**2);cen=np.exp(-(((x+5)/70)**2+((y-430)/120)**2)**2);return np.clip(c*(1-.96*op)*(1-.80*cen),0,.9)*(d>.6)
+    c=.92*np.exp(-np.clip(d-2,0,None)/(5+26*np.maximum(west,east)))*(.75+.9*n)+.62*np.clip(n2*2.6-.80,0,1)*np.clip((d-15)/40,0,1);op=np.exp(-(((x+24)/40)**2+((y-330)/42)**2)**2);cen=np.exp(-(((x+20)/75)**2+((y-450)/130)**2)**2);return np.clip(c*(1-.96*op)*(1-.80*cen),0,.9)*(d>.6)
 def floes(o,Fo,cd,seed=3,nmax=4700):
     rng=np.random.default_rng(seed);t=time.time();N=60000;P=np.stack([rng.uniform(-330,250,N),rng.uniform(100,730,N)],-1);far=np.clip((P[:,1]-330)/300,0,1);rad=np.clip(rng.lognormal(-.28,.50,N),.32,2.6)*(1+.9*far);dn=density(P[:,0],P[:,1],cd);cell=580*630/N;p=1-np.exp(-dn*cell/(np.pi*rad**2)*1.25);k=(rng.random(N)<p)&(smp(Fo,P[:,0],P[:,1])>.5);P,rad=P[k],rad[k];wd,_=wake_d(P[:,0],P[:,1]);k=wd>1.0;P,rad=P[k],rad[k]
     if len(P)>nmax: i=rng.permutation(len(P))[:nmax];P,rad=P[i],rad[i]

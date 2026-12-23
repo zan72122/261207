@@ -18,5 +18,5 @@ for i,(n,x,y,yaw,z,lit,sec,d,side) in enumerate(HH):
     M=trans(x,y,z)@rotz(yaw);o.place(n,M);v=LY.in_view(x,y);r=np.hypot(x,y);B.add(n,H[n]['lights'],M,i+1,lit,(20. if r<150 else 26. if r<260 else 40.) if v else 64.,fine=v)
 for k,f in (('details','details'),):
     if os.path.exists(f'{D}/{f}.py'): __import__(f).build(o,F,occ,R,LN,HH,H,rng,log,B)
-if '--dump' in sys.argv: import pickle;pickle.dump(dict(HH=HH,R=R,LN=LN),open(O.BUILD+'/town_layout.pkl','wb'))
+np.savez(O.BUILD+'/town_occ.npz',g=occ.g)
 log('灯り',*B.flush(o));o.ground_delta(F.x0,F.y0,F.res,F.delta().astype(np.float32));log('保存');o.save();log('完了')

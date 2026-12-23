@@ -11,7 +11,7 @@ PX,PY=.62,0.;Z0=float(SS.base(PX,PY));SINK=.035;W0=trans(PX,PY,Z0-SINK)   # 靴�
 SLOPE=float((SS.T.street_z(-.4)-SS.T.street_z(.4))/.8)   # 坂: -Y へ登る勾配
 gz=lambda y:-SLOPE*y
 # ---- 姿勢
-PIV=A(0,-.030,1.133);HL=A(0,.012,-.050);HROT=rotz(-13)@rotx(1.5)@roty(3.5)
+PIV=A(0,-.030,1.119);HL=A(0,.012,-.050);HROT=rotz(-17)@rotx(1.5)@roty(3.5)
 H=trans(*PIV)@HROT@trans(*(-HL))@FC.FL             # 頭部局所(x,f,z) → 模型
 def SDs(t): t=np.clip(t,0,1);return t*t*(3-2*t)
 NECK0=A(0,.012,1.015)
@@ -74,7 +74,7 @@ def hand(pose):
     for x in(-.0143,0.,.0140): S.bump((x,.066,.0085),(.0024,.0060,.005),-.0012)
     # 手首
     S.cap(A(0,-.055,.0005),A(0,.006,.0),.0170,.0165,.010);return S,nails
-def hand_mesh(mb,S,nails,M,mirror=False,res=.0010):
+def hand_mesh(mb,S,nails,M,mirror=False,res=.0012):
     lo,hi=(-.06,-.045,-.085),(.055,.15,.035);V,F,N=SD.mesh(S,lo,hi,res,chunk=32);C=V[F].mean(1);k=C[:,1]>-.040;F=F[k];C=C[k]
     red=np.zeros(len(F))
     for c,x,d,dn,a,b in nails: red=np.maximum(red,np.exp(-(((C-c)**2).sum(1))/.0085**2))
@@ -111,7 +111,7 @@ def boots(mb):
         S=sc.Sculpt();S.ell((0,-.045,.030),(.0345,.062,.0290),.012);S.ell((s*-.004,-.088,.024),(.0310,.030,.0210),.014);S.ell((0,.040,.034),(.0285,.032,.0340),.016);S.cap((0,.034,.045),(0,.030,.170),.0320,.0400,.022);S.bump((0,-.012,.062),(.03,.020,.02),.004)
         for z in(.075,.092,.112): S.bump((0,.030,z),(.06,.06,.0035),-.0016)
         S.box((0,-.028,-.012),(.06,.13,.0125),.001,.001,op=1);M=trans(*f['c'])@rotz(f['yaw'])@rotx(np.degrees(np.arctan(SLOPE)))@(trans(0,-.085,0)@rotx(-f['pitch'])@trans(0,.085,0) if f['pitch']<0 else trans(0,.05,0)@rotx(-f['pitch'])@trans(0,-.05,0))
-        V,F,N=SD.mesh(S,(-.06,-.14,-.004),(.06,.09,.19),.0022,chunk=32);C=V[F].mean(1);F=F[C[:,2]>.0012];mb.raw(xf(V,M),F,'princess_leather',N=N@M[:3,:3].T,r=.5)
+        V,F,N=SD.mesh(S,(-.06,-.14,-.004),(.06,.09,.19),.0032,chunk=32);C=V[F].mean(1);F=F[C[:,2]>.0012];mb.raw(xf(V,M),F,'princess_leather',N=N@M[:3,:3].T,r=.5)
         t=np.linspace(0,2*np.pi,60,endpoint=False);w=lambda y:np.interp(y,[-.125,-.10,-.06,-.01,.03,.075],[.012,.028,.036,.030,.029,.018]);y=-.028-.098*np.cos(t);p=np.stack([np.sign(np.sin(t))*w(y)*np.abs(np.sin(t))**.5,y],-1);mb.extrude(p[::-1] if True else p,.011,'princess_sole',M=M@trans(0,0,-.004))
         mb.box((0,.050,-.004),(.052,.050,.014),'princess_sole',M=M,bevel=.003)
         q=np.linspace(0,2*np.pi,36,endpoint=False);ring=xf(np.stack([.043*np.cos(q),.030+.043*np.sin(q),0*q+.172],-1),M);fur_tube(mb,ring,.013,.013,2600,seed=41+s,closed=True)
@@ -135,7 +135,7 @@ def bodice(mb):
     return front
 def bell(z):  # パニエの張り(半径)
     t=np.clip((.79-z)/.70,0,1);return .098+.040*SDs(t/.16)+.185*t**.80
-SK_L=.612
+SK_L=.668
 def skirt(steps=300):
     a,b=288,76;j=np.linspace(0,1,b);Lt=SK_L;th=np.arange(a)*2*np.pi/a;zz=.785-(Lt-.03)*j**1.02*.93
     rng=np.random.default_rng(5);ph=np.cumsum(1+.35*nt.fbm(np.stack([np.cos(th)*1.3,np.sin(th)*1.3],-1),1.4,2,seed=3));ph=ph/ph[-1]*2*np.pi*21
@@ -147,7 +147,7 @@ def skirt(steps=300):
         amp[q]=lo
     amp=np.minimum(amp,.004+.045*j**.6);amp=gaussian_filter1d(amp,2);r=R[None]+amp[None]*np.sin(ph[:,None]+.5*np.sin(j*2.2)[None]);r[:,0]=1.
     X=np.stack([r*np.cos(th)[:,None],r*np.sin(th)[:,None],np.broadcast_to(zz,(a,b))],-1);X[:,0]=np.stack([.0965*np.cos(th),.0795*np.sin(th),0*th+.788],-1);X[:,1]=np.stack([.101*np.cos(th),.084*np.sin(th),0*th+.783],-1);X[...,1]+=.038*(j**1.4)[None]
-    Lv=np.full((a,b),Lt/(b-1));W=np.ones((a,b));W[:,:2]=0
+    Lv=np.full((a,b),Lt/(b-1))*(1+.13*(.5+.5*np.sin(th))**1.5)[:,None];W=np.ones((a,b));W[:,:2]=0
     # つまむ手: 左前の布を手元へ引き上げる
     ang=np.arctan2(PINCH_P[1]*.9,PINCH_P[0]);ic=int(round((ang%(2*np.pi))/(2*np.pi)*a));jc=int(.40*b);ids=[];tg=[]
     for di in range(-4,5):

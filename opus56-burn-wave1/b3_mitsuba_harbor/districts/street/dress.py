@@ -101,10 +101,10 @@ for i,(y,h_,flag) in enumerate(((46.4,3.7,1),(58.5,3.8,0),(70.,3.9,1),(86.,4.1,0
 o.mesh('strings',sm)
 # ---------------------------------------------------------------- 祭りの樹と井戸の小広場(西 y91-105)
 def ftree():
-    h=8.2;m=MB(1);t=TR.conifer(np.random.default_rng(8),h,1,snow=.14,slim=.27);m.add(t);L=[];r=np.random.default_rng(3)
+    h=8.2;m=MB(1);t=TR.conifer(np.random.default_rng(8),h,0,snow=.12,slim=.27);m.add(t);L=[];r=np.random.default_rng(3)
     for k,(spd,Lv) in enumerate((('tungsten',150),('gas',150),('lantern_red',110),('stained_gold',120))):
-        a=(np.arange(46)+k*.25)/46;R=h*.27*(1-a)**.8*1.02;A=a*52+k*1.6;L.append(LM(P.bulbs(np.stack([R*np.cos(A),R*np.sin(A),.06*h+.92*h*a-.22*R],-1),.042),spd=spd,L=Lv))
-    for i in range(60): a=r.random()**1.4;R=h*.27*(1-a)**.8*.98;A=r.uniform(0,6.28);m.sphere((R*np.cos(A),R*np.sin(A),.06*h+.92*h*a-.36*R),.07,['berry','gold','silver','street_foil'][i%4],9,6)
+        a=(np.arange(46)+k*.25)/46;R=h*.27*(1-a)**.8*.86;A=a*52+k*1.6;L.append(LM(P.bulbs(np.stack([R*np.cos(A),R*np.sin(A),.06*h+.92*h*a-.22*R],-1),.042),spd=spd,L=Lv))
+    for i in range(60): a=r.random()**1.4;R=h*.27*(1-a)**.8*.88;A=r.uniform(0,6.28);m.sphere((R*np.cos(A),R*np.sin(A),.06*h+.92*h*a-.36*R),.07,['berry','gold','silver','street_foil'][i%4],9,6)
     s=MB(2);A=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;q=np.where(np.arange(10)%2==0,.38,.16);s.extrude(np.stack([q*np.cos(A),q*np.sin(A)],-1),.10,'x',M=trans(0,.05,h+.30)@rotx(90));L.append(LM(s,spd='gas',L=130));m.box((0,0,.10),(1.3,1.3,.5),'wood_mid',bevel=.03);return m.build(),L
 part('ftree',ftree);PZ=98.5;px_=SX(PZ)-9.6;pz=float(T.height(px_,PZ));o.place('ftree',trans(px_,PZ,pz+.05),seed=1);wx,wy=SX(94.)-9.8,94.2;o.place('well',trans(wx,wy,float(T.height(wx,wy))+.02)@rotz(25),seed=1)
 part('foot0',lambda:P.barrel())
@@ -126,7 +126,7 @@ def arch(w=2.3,h=3.1):
     m=MB(1);s='ashlar';a=np.linspace(np.pi,0,15);R=w/2;zc=h-R+.0
     for e in(-1,1): m.box((e*(R+.24),0,zc/2-.5),(.48,.55,zc+1.),s,bevel=.02);m.box((e*(R+.24),0,zc-.06),(.58,.65,.14),'granite',bevel=.02)
     for i in range(14):
-        a0,a1=a[i],a[i+1];q=np.array([(R*np.cos(a0),R*np.sin(a0)),(R*np.cos(a1),R*np.sin(a1)),((R+.46)*np.cos(a1),(R+.46)*np.sin(a1)),((R+.46)*np.cos(a0),(R+.46)*np.sin(a0))]);m.extrude(q[::-1],.55,'granite',M=trans(0,.275,zc)@rotx(90))
+        a0,a1=a[i],a[i+1];q=np.array([(R*np.cos(a0),R*np.sin(a0)),(R*np.cos(a1),R*np.sin(a1)),((R+.46)*np.cos(a1),(R+.46)*np.sin(a1)),((R+.46)*np.cos(a0),(R+.46)*np.sin(a0))]);m.extrude(q,.55,'granite',M=trans(0,.275,zc)@rotx(90))
     m.box((0,0,h+.62),(w+1.05,.50,.30),s,bevel=.02);m.box((0,0,h+.80),(w+1.25,.66,.10),'granite',bevel=.02)
     for e in(-1,1): m.extrude([(e*(R+.46)*.0+e*.2,h-.02),(e*(R+.48),h-.02),(e*(R+.48),h+.5),(e*.2,h+.5)][::e],.46,s,M=trans(0,.23,0)@rotx(90))
     m.cyl((0,0,h),(0,0,h-.35),.008,'iron',n=5);l=MB(2);l.lathe([(.06,-.13),(.10,.06)],6,'x',M=trans(0,0,h-.45),caps=False,smooth=False);m.lathe([(.12,.06),(.05,.14),(.01,.18)],6,'iron',M=trans(0,0,h-.45),smooth=False,caps=False);m.lathe([(.02,-.16),(.065,-.13)],6,'iron',M=trans(0,0,h-.45))

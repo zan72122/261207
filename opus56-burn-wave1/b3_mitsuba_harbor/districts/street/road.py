@@ -27,8 +27,8 @@ class Field:
         # --- 轍の間から手前の広い露出(左手前) と 右の店先沿いの除雪帯
         e1=ST(.05,.45,.62*np.exp(-((u+3.05)/.95)**2)*(ST(-7,-3,y)*ST(24,12,y)+.45*ST(20,30,y))+.62*n1+.28*n2-.10)*ST(1.7,1.1,np.abs(u+3.05))
         e2=ST(.10,.42,.75*np.exp(-((u-3.2)/.55)**4)*ST(-26,-20,y)*(ST(60,20,y)*.7+.42)+.45*n1+.25*n2-.05)*ST(1.0,.55,np.abs(u-3.15))
-        ew=ST(.10,.42,.60*np.exp(-((u+3.3)/.5)**4)*ST(43,48,y)+.45*n1+.25*n2-.05)*ST(1.0,.55,np.abs(u+3.3))*ST(43,46,y)
-        e=np.maximum.reduce([e1,e2,ew]);floor=z0-.045+.012*n2+.006*n3;Z=Z*(1-e)+np.minimum(Z,floor)*e;ex=np.maximum(ex,e)
+        ew=ST(.10,.46,(.44+.22*n1)*np.exp(-((u+3.35-.18*n1)/.38)**4)*ST(43,48,y)+.45*n1+.25*n2-.05)*ST(1.0,.55,np.abs(u+3.3))*ST(43,46,y)
+        e=np.maximum.reduce([e1,e2,ew]);floor=z0-.053+.012*n2+.006*n3;Z=Z*(1-e)+np.minimum(Z,floor)*e;ex=np.maximum(ex,e)
         # --- 雪堤(縁石際)。戸口の前は切れ目。欄干側は低い
         gap=np.ones_like(Z);
         for sd,yd in s.doors: gap*=np.where(np.sign(u)==sd,1-np.exp(-((y-yd)/.85)**4),1.)
@@ -55,11 +55,20 @@ def grid(F,u0,u1,y0,y1,rx,ry,hole=None,rim=0.,coarse_tex=False):
     I=np.arange(nu*ny).reshape(ny,nu);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);cx=X.ravel()[q].mean(1);cy=Y.ravel()[q].mean(1);ce=E.ravel()[q].mean(1);cu=U.ravel()[q].mean(1)
     k=np.ones(len(q),bool)
     if hole: k=~((cx>hole[0])&(cx<hole[1])&(cy>hole[2])&(cy<hole[3]))
-    q,ce,cu=q[k],ce[k],cu[k];side=np.abs(cu)>4.62;m=np.full(len(q),0);m[ce>.38]=1;m[ce>.66]=2;m[(ce>.66)&side]=3
+    q=q[k];V=np.stack([X,Y,Z],-1).reshape(-1,3);gy,gx=np.gradient(Z,Y[:,0],U[0]);N=np.stack([-gx,-gy+gx*np.gradient(SX(Y[:,0]),Y[:,0])[:,None],np.ones_like(gx)],-1).reshape(-1,3);N/=np.linalg.norm(N,axis=1,keepdims=True)
+    # 四角形は露出度の差が小さい対角線で割り、露出度の等値線で三角形を切って材質の境目を滑らかにする
+    e=gaussian_filter(E,.7).ravel();alt=np.abs(e[q[:,0]]-e[q[:,2]])>np.abs(e[q[:,1]]-e[q[:,3]]);F1=np.where(alt[:,None],q[:,[0,1,3]],q[:,[0,1,2]]);F2=np.where(alt[:,None],q[:,[1,2,3]],q[:,[0,2,3]]);Fc=np.concatenate([F1,F2]);A=np.concatenate([V,N,np.stack([U,Y*1.02],-1).reshape(-1,2),U.reshape(-1,1),e[:,None]],1)
+    for lv in(.38,.66): A,Fc=_cut(A,Fc,lv)
+    c=A[Fc].mean(1);ce=c[:,-1];side=np.abs(c[:,-2])>4.62;m=np.zeros(len(Fc),int);m[ce>.38]=1;m[ce>.66]=2;m[(ce>.66)&side]=3
     if coarse_tex: m[(ce>.66)&~side]=4
-    V=np.stack([X,Y,Z],-1).reshape(-1,3);gy,gx=np.gradient(Z,Y[:,0],U[0]);N=np.stack([-gx,-gy+gx*np.gradient(SX(Y[:,0]),Y[:,0])[:,None],np.ones_like(gx)],-1).reshape(-1,3);N/=np.linalg.norm(N,axis=1,keepdims=True)
-    Fc=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);mm=np.concatenate([m,m]);u_,inv=np.unique(Fc,return_inverse=True);names=['snow','snow_packed','street_slush','street_flag','street_cobtex']
-    return dict(V=V[u_].astype(np.float32),N=N[u_].astype(np.float32),UV=np.stack([U,Y*1.02],-1).reshape(-1,2)[u_].astype(np.float32),F=inv.reshape(-1,3).astype(np.uint32),M=mm.astype(np.int32),R=np.full(len(Fc),.5,np.float32),mats=names)
+    u_,inv=np.unique(Fc,return_inverse=True);A=A[u_];n=A[:,3:6]/np.linalg.norm(A[:,3:6],axis=1,keepdims=True)
+    return dict(V=A[:,:3].astype(np.float32),N=n.astype(np.float32),UV=A[:,6:8].astype(np.float32),F=inv.reshape(-1,3).astype(np.uint32),M=m.astype(np.int32),R=np.full(len(Fc),.5,np.float32),mats=['snow','snow_packed','street_slush','street_flag','street_cobtex'])
+def _cut(A,F,lv):
+    """頂点属性 A の最終列=lv の等値線で三角形を分割"""
+    s=A[F,-1]>lv;k=s.sum(1);x=(k==1)|(k==2);G=F[x];s=s[x];odd=np.where((s.sum(1)==1)[:,None],s,~s).argmax(1);r=np.arange(len(G));a,b,c=G[r,odd],G[r,(odd+1)%3],G[r,(odd+2)%3]
+    def mid(i,j):
+        p,q=np.minimum(i,j),np.maximum(i,j);d=A[q,-1]-A[p,-1];t=np.clip((lv-A[p,-1])/np.where(np.abs(d)<1e-9,1e-9,d),.02,.98);return A[p]*(1-t[:,None])+A[q]*t[:,None]
+    n=len(A);P,Q=mid(a,b),mid(a,c);ip=n+r;iq=n+len(G)+r;return np.concatenate([A,P,Q]),np.concatenate([F[~x],np.stack([a,ip,iq],-1),np.stack([ip,b,c],-1),np.stack([ip,c,iq],-1)])
 def cobbles(F,rng,u0,u1,y0,y1,skip=None,pu=.118,py=.158,lod=5):
     """露出部の丸石。煉瓦積み状の配列に揺らぎ。雪面より上に出る石だけ残す"""
     nu=int((u1-u0)/pu);ny=int((y1-y0)/py);j,i=np.mgrid[0:ny,0:nu];U=u0+(i+.5+.5*(j%2)*1.)*pu+rng.normal(0,.010,i.shape);Y=y0+(j+.5)*py+rng.normal(0,.010,i.shape)

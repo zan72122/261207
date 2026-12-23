@@ -44,7 +44,7 @@ def in_view(x,y): return -39<np.degrees(np.arctan2(x-CAMO[0],y-CAMO[1]))<29 and 
 def zlimit(x,y,sec):
     """屋根の上端の標高の上限"""
     if sec in('T1','T3') and y>5:
-        a=np.degrees(np.arctan2(x-CAMO[0],y-CAMO[1]));D=np.hypot(x-CAMO[0],y-CAMO[1]);k=ss(-44,-39.5,a);return 34.-(34-(35.95-np.tan(np.radians(6.0))*D))*k if D<230 else 34.
+        a=np.degrees(np.arctan2(x-CAMO[0],y-CAMO[1]));D=np.hypot(x-CAMO[0],y-CAMO[1]);k=ss(-44,-39.5,a);return 34.-(34-(35.95-np.tan(np.radians(5.2-1.0*float(nt.fbm(np.array([[x,y]]),1/30.,2,seed=55)[0]))*1.)*D))*k if D<230 else 34.
     if sec=='T2' and in_view(x,y): return 35.95-np.tan(np.radians(2.6))*np.hypot(x,y+5.3)
     return 1e9
 def smooth(p,s=5.):
@@ -105,7 +105,7 @@ def pool(sec,d,rng):
 def dens(x,y,sec,d):
     if sec=='T4': return float(np.clip(1-(-150-x)/300.,.22,.95))*(1. if d<120 else .55)
     if sec=='T5': return float(np.clip(1.-(d-45)/95.,.10,1))*(.8 if in_view(x,y) or d<40 else .6)
-    if sec=='T6': return .30 if d<240 else .22
+    if sec=='T6': return .22 if d<240 else .17
     if sec=='T2' and d>150: return .8
     return 1.
 def houses(F,occ,rds,H,rng):
@@ -118,7 +118,7 @@ def houses(F,occ,rds,H,rng):
             while s<L-3:
                 i=int(s/.4);x,y=xy[i];sec=sector(x,y)
                 if rng.random()>dens(x,y,sec,d): s+=rng.uniform(5,12);continue
-                P=pool(sec,d,rng);done=False;near=[r[0] for r in rec if (r[1]-x)**2+(r[2]-y)**2<38**2]
+                P=pool(sec,d,rng);done=False;q0=xy[i]+np.array([-(xy[min(i+5,len(q)-1)]-xy[i])[1],(xy[min(i+5,len(q)-1)]-xy[i])[0]])*side*1.5;zl0=zlimit(q0[0],q0[1],sec);near=[r[0] for r in rec if (r[1]-x)**2+(r[2]-y)**2<38**2]
                 C=list(dict.fromkeys(rng.permutation(P).tolist()));C.sort(key=lambda n:near.count(n));C=C[:14]
                 for n in C:
                     h=H[n];b=h['bbox'];w=b[1]-b[0]
@@ -130,7 +130,7 @@ def houses(F,occ,rds,H,rng):
                     f=fbox(p[0],p[1],yaw,b,.12)
                     if not allowed(f[:,0],f[:,1],.5).all() or not occ.free(f): continue
                     z=float(q[m][2])-.06
-                    zl=zlimit(p[0],p[1],sec)
+                    zl=zl0
                     if z+h['top']>zl: continue
                     occ.add(fbox(p[0],p[1],yaw,b,.35),4);k=rng.uniform(.96,1.05);lit=float(np.clip(.86+.55*nt.fbm(np.array([[p[0],p[1]]]),1/70.,2,seed=77)[0],.62,1.12))
                     rec.append((n,p[0],p[1],yaw,z,lit,sec,d,side));s+=w+(rng.uniform(.25,1.3) if rng.random()<.72 else rng.uniform(2.5,7.));done=True;break

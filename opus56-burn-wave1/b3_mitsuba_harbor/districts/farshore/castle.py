@@ -13,7 +13,7 @@ def path():
 def crag(PT):
     r=.62;x=np.arange(-66,66,r);y=np.arange(-62,60,r);X,Y=np.meshgrid(x,y);P=np.stack([X,Y],-1);T0=H(X+CASTLE[0],Y+CASTLE[1]);w=np.stack([nt.fbm(P,1/22.,4,seed=31),nt.fbm(P,1/22.,4,seed=32)],-1)*4.;q=P+w
     e=(np.abs(q[...,0]/47)**2.6+np.abs((q[...,1]+1)/29)**2.6)**(1/2.6);d=(e-1)*34;f=1-ss(-1.,24.,d+3.5*nt.fbm(P,1/11.,4,seed=33));top=zp(X)-.4;Hh=T0+(top-T0)*np.clip(f,0,1)**.8
-    amp=ss(.5,3,d)*(1-ss(22,32,d));Hh=Hh+amp*(3.2*nt.fbm(P,1/12.,5,seed=34)+2.4*(nt.fbm(P,1/7.,4,seed=35,kind='ridged')-.35));k=(Hh+.10*X)/3.4+.8*nt.fbm(P,1/25.,2,seed=36);fr=k-np.floor(k);Hh=Hh+(np.floor(k)+ss(.55,.97,fr)-k)*3.4*.75*amp
+    amp=ss(.5,3,d)*(1-ss(22,32,d));Hh=Hh+amp*(3.2*nt.fbm(P,1/12.,5,seed=34)+2.4*(nt.fbm(P,1/7.,4,seed=35,kind='ridged')-.35));k=(Hh+.10*X)/3.4+.8*nt.fbm(P,1/25.,2,seed=36);fr=k-np.floor(k);Hh=Hh+(np.floor(k)+ss(.62,.98,fr)-k)*3.4*.95*amp
     t=1-ss(-3.,.5,d);Hh=Hh*(1-t)+top*t;Hh=np.maximum(Hh,T0-.6-4*(d>26))
     from scipy.spatial import cKDTree
     dd,i=cKDTree(PT[:,:2]).query(P.reshape(-1,2));dd=dd.reshape(X.shape);zq=PT[i,2].reshape(X.shape);t=1-ss(2.3,6.5,dd);Hh=Hh*(1-t)+(zq-.12)*t
@@ -138,7 +138,7 @@ def build(o):
     c.g+=1;c.L.append(LM(g,spd='candle',L=420,group=c.g));st=MB();st.sphere(xf(np.array([0,0,11.3]),A),.30,'x',8,6);c.L.append(LM(st,spd='gas',L=180,group=c.g))
     for i,(x,y,z,ps) in enumerate(((-30.6,-28.,50.2,'walk'),(-29.5,-31.,50.1,'walk'),(-32.6,-34.6,49.6,'stand'),(-27.9,-34.4,49.6,'stand'))): m.add(folk(np.random.default_rng(70+i),ps),trans(x,y,z)@rotz([5,170,20,-20][i]))
     cap=S.cap(m.build(),depth=.42,res=.26,seed=5,min_nz=.32,tan_rep=2.6,exclude=('iron','gold_paint','fir','farshore_flag','farshore_flag_blue'),noise=.4,edge=.4);f=MB();f.add(m);f.add(cap);o.proto('castle',f,c.L);o.place('castle',ML,seed=5)
-    g=cr.build();cap=S.cap(g,depth=.7,res=.55,seed=6,min_nz=.60,tan_rep=1.1,noise=.6,edge=.9,min_z=5.);f=MB();f.add(g);f.add(cap);f.add(ro);o.proto('crag',f);o.place('crag',ML);print('城',round(time.time()-t0,1),flush=True)
+    g=cr.build();cap=S.cap(g,depth=.85,res=.50,seed=6,min_nz=.50,tan_rep=1.5,noise=.55,edge=.8,min_z=5.);f=MB();f.add(g);f.add(cap);f.add(ro);o.proto('crag',f);o.place('crag',ML);print('城',round(time.time()-t0,1),flush=True)
     # 岩山の裾と棚の樅・岩
     rng=np.random.default_rng(8);k=0
     trees=[TR.conifer(np.random.default_rng(140+i),(6,9,12)[i],2,snow=.16) for i in range(3)];[o.proto(f'cfir{i}',q) for i,q in enumerate(trees)]

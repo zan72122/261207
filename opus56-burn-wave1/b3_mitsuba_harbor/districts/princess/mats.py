@@ -13,7 +13,7 @@ MATS=dict(
  princess_sclera=ramp((.905,.012,85),(.74,.060,25),rough=.09,f0=.035,sss=.25), princess_caruncle=dict(a=(.70,.095,22),b=(.66,.10,20),rough=.15,f0=.04,sss=.4,ncol=0,stain=0),
  princess_brow=dict(a=(.60,.065,68),b=(.52,.062,64),rough=.55,ncol=.2,stain=0,su=2,sv=2), princess_lash=dict(a=(.26,.035,50),b=(.21,.03,45),rough=.45,ncol=.2,stain=0,su=2,sv=2),
  princess_nail=ramp((.86,.045,50),(.76,.085,25),rough=.22,f0=.04,sss=.35),
- princess_hair=dict(a=(.83,.085,84),b=(.66,.085,73),rough=.36,f0=.05,su=9.,sv=2600.,ncol=.55,nh=.00009,stain=.10,sheen=.12), princess_hair_d=dict(a=(.62,.075,72),b=(.50,.07,66),rough=.5,f0=.045,su=9.,sv=900.,ncol=.6,nh=.0001,stain=.1),
+ princess_hair=dict(a=(.83,.085,84),b=(.66,.085,73),rough=.36,f0=.05,su=9.,sv=2600.,ncol=.55,nh=.00009,stain=.10,sheen=.12), princess_hair_d=dict(a=(.74,.085,80),b=(.60,.082,72),rough=.5,f0=.045,su=9.,sv=900.,ncol=.6,nh=.0001,stain=.1),
  princess_dress=dict(a=(.83,.038,232),b=(.76,.045,236),rough=.52,f0=.05,su=420,sv=420,ncol=.22,nh=.00005,sheen=.45,stain=.04), princess_dress_in=dict(a=(.80,.025,240),b=(.72,.03,245),rough=.8,su=300,sv=300,ncol=.2,nh=.00005,sheen=.2,stain=.05),
  princess_satin=dict(a=(.74,.060,240),b=(.66,.065,244),rough=.34,f0=.06,su=500,sv=60,ncol=.2,nh=.00004,sheen=.3,stain=.03),
  princess_silver=dict(a=(.90,.012,250),b=(.82,.014,250),metal=1,rough=.24,su=60,sv=60,ncol=.3,stain=.05), princess_thread=dict(a=(.93,.014,240),b=(.84,.018,242),metal=.55,rough=.34,su=900,sv=900,ncol=.4,stain=0), princess_gold=dict(a=(.82,.12,88),b=(.74,.115,80),metal=1,rough=.26,su=60,sv=60,ncol=.3,stain=.05),

@@ -35,14 +35,15 @@ def lamp(L=600.,r=.13,arm=1.05,hz=3.15,seed=1,wreath=True):
         c,s=np.cos(k*np.pi/3),np.sin(k*np.pi/3);m.cyl(xf(np.array([.122*c,.122*s,-.19]),B),xf(np.array([.205*c,.205*s,.175]),B),.0085,I,n=5);m.sphere((.228*c,.228*s,.215),.016,I,6,4,M=B)
         c2,s2=np.cos((k+1)*np.pi/3),np.sin((k+1)*np.pi/3);m.cyl(xf(np.array([.16*c,.16*s,-.02]),B),xf(np.array([.16*c2,.16*s2,-.02]),B),.0045,I,n=4)
     m.cyl((arm,0,hz-.20),(arm,0,hz-.10),.018,'brass',n=8)
-    if wreath:
-        t=np.linspace(0,2*np.pi,19)[:-1];p=np.stack([.0*t+.0,.17*np.cos(t),2.42+.17*np.sin(t)],-1);p[:,0]=.075;m.tube(p,.045,'fir',n=6,closed=True)
+    if wreath:   # 冬の輪飾り: 坂上・坂下の両面
         rng=np.random.default_rng(seed)
-        for i in range(70):
-            a=rng.uniform(0,6.28);b=rng.uniform(0,6.28);q=np.array([.075+.05*np.sin(b),(.17+.05*np.cos(b))*np.cos(a),2.42+(.17+.05*np.cos(b))*np.sin(a)]);d=nrm(q-np.array([.075,.17*np.cos(a),2.42+.17*np.sin(a)])+rng.normal(0,.02,3))*.045;e=nrm(np.cross(d,[1,0,.3]))*.006;m.raw([q-e,q+e,q+d],[[0,1,2]],'fir');m.raw([q-e,q+e,q+d],[[0,2,1]],'fir')
-        for a in np.linspace(0,6.28,8)[:-1]: m.sphere((.13,.17*np.cos(a),2.42+.17*np.sin(a)),.016,'berry',7,5)
-        for s in(-1,1): m.sphere((.125,s*.05,2.255),(.016,.045,.028),'cloth_red',8,5);m.poly([(.125,s*.01,2.25),(.13,s*.075,2.10),(.13,s*.035,2.09)][::s],'cloth_red')
-        m.sphere((.13,0,2.255),.02,'cloth_red',7,5)
+        for sd in(-1,1):
+            W=lambda q:np.asarray(q,float)*[1,sd,1];t=np.linspace(0,2*np.pi,19)[:-1];y0=-.085;zc=2.40;R=.185;p=np.stack([R*np.cos(t),0*t+y0,zc+R*np.sin(t)],-1);m.tube(W(p),.046,'fir',n=6,closed=True)
+            for i in range(110):
+                a=rng.uniform(0,6.28);b=rng.uniform(0,6.28);c0=np.array([R*np.cos(a),y0,zc+R*np.sin(a)]);q=np.array([(R+.05*np.cos(b))*np.cos(a),y0+.05*np.sin(b),zc+(R+.05*np.cos(b))*np.sin(a)]);d=nrm(q-c0+rng.normal(0,.02,3))*.048;e=nrm(np.cross(d,[.3,1,.2]))*.007;m.raw(W([q-e,q+e,q+d]),[[0,1,2],[0,2,1]],'fir',smooth=False)
+            for a in np.linspace(0,6.28,8)[:-1]: m.sphere(W((R*np.cos(a),y0-.05,zc+R*np.sin(a))),.017,'berry',7,5)
+            for s in(-1,1): m.sphere(W((s*.055,y0-.05,zc-R-.01)),(.050,.018,.030),'cloth_red',8,5);v=W([(s*.01,y0-.05,zc-R-.02),(s*.085,y0-.055,zc-R-.17),(s*.040,y0-.055,zc-R-.18)]);m.raw(v,[[0,1,2],[0,2,1]],'cloth_red',smooth=False)
+            m.sphere(W((0,y0-.055,zc-R-.01)),.022,'cloth_red',7,5)
     g=[LS((arm,0,hz),r,spd='gas',L=L)]
     ice=MB(seed);S.icicles(np.random.default_rng(seed+3),(arm-.19,-.11,hz+.172),(arm+.19,-.11,hz+.172),step=.04,lmax=.14,rmax=.008,mb=ice)
     return snowed(m,.085,.022,seed,edge=.05,exclude=('fir','berry')),g,{'icicle':ice}
@@ -243,7 +244,7 @@ def sign_bracket(m,M,emblem,L=.85):
     elif emblem=='scissors':
         for s in(-1,1): m.tube(W(circ(14,.05)*[1,1.3]+[s*.07,-.15]),.013,g,n=6,closed=True);m.tube(W([(s*.05,-.09),(-s*.015,.02),(-s*.05,.21)]),[.014,.018,.004],g,n=6)
     elif emblem=='lantern': m.lathe([(.05,-.16),(.06,-.15),(.10,.05),(.12,.07),(.03,.16),(.01,.2)],6,g,M=B,smooth=False)
-    elif emblem=='fish': m.sweep(W([(-.2,0),(-.12,.0),(0,.0),(.12,0),(.17,0),(.24,0)]),circ(12)*[.35,1],'silver',scl=[.01,.07,.095,.045,.03,.085],up=(1,0,0))
+    elif emblem=='fish': m.sweep(W([(-.2,0),(-.12,.0),(0,.0),(.12,0),(.17,0),(.24,0)]),circ(12)*[1,.35],'silver',scl=[.01,.07,.095,.045,.03,.085],up=(1,0,0))
     elif emblem=='boot': m.sweep(W([(-.03,.19),(-.03,.02),(-.02,-.10),(.05,-.15),(.14,-.16)]),circ(12)*[.7,1],'street_choc',scl=[.075,.065,.07,.055,.035],up=(1,0,0))
     elif emblem=='book':
         for s in(-1,1):

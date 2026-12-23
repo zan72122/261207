@@ -74,7 +74,7 @@ def main(W=4096,only_clear=False,t0=time.time()):
         for (ox,oy,amp,wd,sd) in((-60,560,1.,3.0,1),(120,760,.65,4.5,2),(330,470,.45,2.6,3)):
             r2=np.random.default_rng(sd);t=np.linspace(-900,1000,2600);y=oy+60*np.sin(t/210+r2.uniform(0,6))+34*np.sin(t/83+r2.uniform(0,6))+13*np.sin(t/29+r2.uniform(0,6))+.00012*t*t;x=ox+t*.75+30*np.sin(t/64+r2.uniform(0,6));c=np.stack([x,y],-1);s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]);X_,Y_=np.meshgrid(x0+np.arange(gx)*res,y0+np.arange(gy)*res);dd,ii=cKDTree(c).query(np.stack([X_.ravel(),Y_.ravel()],-1),workers=3);Dg=np.ascontiguousarray(dd.reshape(gy,gx),np.float32);Sg=np.ascontiguousarray(s[ii].reshape(gy,gx)+sd*777,np.float32)
             def fau(q,sh,ch):
-                g_,r_,v_=[np.zeros(len(q),np.float32) for _ in range(3)];L.aurora(f32(q),C.c_int64(len(q)),f32(Dg),f32(Sg),gx,gy,f(x0),f(y0),f(res),f(wd),f32(g_),f32(r_),f32(v_));lim=lambda x,m:x/(1+x/m);return np.stack([lim(g_,16.),lim(r_,16.),lim(v_,16.)],-1).reshape(sh+(3,))
+                g_,r_,v_=[np.zeros(len(q),np.float32) for _ in range(3)];L.aurora(f32(q),C.c_int64(len(q)),f32(Dg),f32(Sg),gx,gy,f(x0),f(y0),f(res),f(wd),f32(g_),f32(r_),f32(v_));lim=lambda x,m:x/(1+x/m);return np.stack([lim(g_,7.),lim(r_,8.),lim(v_,8.)],-1).reshape(sh+(3,))
             o=np.maximum(win(fau,3),0);line=lambda nm:np.maximum(gamut((cmf(np.array([float(nm)]))@M.T))[0],0);CG=line(557.7);CG=CG/CG.max();CR=np.array([1.,.16,.20]);CV=np.array([.42,.16,1.])
             au+=amp*(o[...,:1]*CG*.0150+o[...,1:2]*CR*.0070+o[...,2:]*CV*.0120).astype(np.float32)
         au*=AURORA*np.clip((np.degrees(E[:nu])-4)/7,0,1)[:,None,None];print(f'[空] オーロラ最大 {au.max():.3f} {time.time()-t0:.1f}s')
@@ -86,7 +86,7 @@ def main(W=4096,only_clear=False,t0=time.time()):
     print(f'[空] 雪面照度 E={Eh.round(3)} Y={Yl(Eh):.3f} 雪輝度≒{Yl(Eh)*.93/np.pi:.3f} 天頂={sky[:8].mean((0,1)).round(3)} Ymax={(sky@[.2126,.7152,.0722]).max():.2f}')
     for a in(-38,-20,-5,12,28): print('az',a,[tuple(sky[int((90-e)/180*H),int((a%360)/360*W)].round(3).tolist()) for e in(.5,3,7,12,20,45)])
     out=R_+'/build/sky.npy';np.save(out+'.tmp.npy',sky.astype(np.float32));os.replace(out+'.tmp.npy',out);print(out,sky.shape,f'{time.time()-t0:.1f}s');return sky
-CLOUD_GAIN=1.6;AURORA=1.
+CLOUD_GAIN=2.8;AURORA=2.4
 def preview(sky):
     import cv2;from render import post;H,W=sky.shape[:2];o=R_+'/wip/mountains/'
     x=cv2.resize(np.roll(sky,W//2,1),(2048,1024),interpolation=cv2.INTER_AREA);cv2.imwrite(o+'sky_all.png',post.grade(x*.7)[...,::-1])

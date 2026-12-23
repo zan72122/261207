@@ -7,6 +7,7 @@ MATS=dict(
  mountains_fir=dict(a=(.29,.040,162),b=(.20,.034,185),su=1.2,sv=1.2,ncol=.9,nh=.05,rough=.9,dust=.44,stain=.2),
  mountains_fir_snow=dict(a=(.33,.035,170),b=(.23,.03,190),su=1.2,sv=1.2,ncol=.9,nh=.05,rough=.9,dust=.62,stain=.2),
  mountains_ice=dict(a=(.80,.055,222),b=(.66,.075,232),su=.06,sv=.30,ncol=.8,nh=.4,rough=.35,f0=.03,dust=.50,stain=.1),
+ mountains_steam=dict(a=(.88,.018,60),b=(.78,.03,300),su=.8,sv=.8,ncol=.6,rough=.95,sss=.5,stain=.05),
  mountains_track=dict(a=(.66,.03,258),b=(.56,.03,262),snow=.4,su=.5,sv=2.,ncol=.6,nh=.02,rough=.6,stain=.15),
 )
 def _spd():

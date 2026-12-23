@@ -175,10 +175,11 @@ def pier(o):
     for i in range(9):   # 桟橋灯(電飾で結ぶ)
         x=1.2+i*(L-2.4)/8;s=-1 if True else 1;y=-s*(wh/2-.25);p=xf(np.array([x,y,z]),M);p2=xf(np.array([x,-y,z]),M);q=p if p[1]<p2[1] else p2;o.place('qlamp',trans(*q)@scale(.86),seed=i+51)
     d=(b-a)/np.linalg.norm(b-a);nn=np.array([-d[1],d[0]])
-    for i in range(1,5): q=a+(b-a)*(i/5.2)+nn*(w/2-.22)*(1 if i%2 else -1);o.place('qlamp',trans(q[0],q[1],z)@scale(.86),seed=i+61)
+    for i in range(1,10): q=a+(b-a)*(i/10.)+nn*(w/2-.22)*(1 if i%2 else -1);o.place('qlamp',trans(q[0],q[1],z)@scale(.86),seed=i+61)
     for i,(n,x,y,r) in enumerate([('crates',5,.6,10),('barrels',10.5,-.4,80),('nets',27,.5,0),('sacks',31.5,-.3,20),('crates',36,.5,-10),('sledge',20,.2,10),('barrels',34,1.0,10)]): q=xf(np.array([x,y,z+.02]),M);o.place(n,trans(*q)@scale(.85)@rotz(r+np.degrees(np.arctan2(M[1,0],M[0,0]))),seed=i)
+    for i,(n,t,o_) in enumerate([('crates',.12,1.2),('nets',.2,-1.2),('barrels',.31,1.3),('sledge',.42,-.6),('crates',.5,-1.3),('nets',.58,1.2),('sacks',.67,-1.2),('cart',.75,.5),('barrels',.86,-1.3),('upboat',.37,1.2)]): q=a+(b-a)*t+nn*o_;o.place(n,trans(q[0],q[1],z)@rotz(np.degrees(np.arctan2(d[1],d[0]))+rng.uniform(-12,12))@scale(.62),seed=i+20)
     for i,x in enumerate(np.linspace(2,L-2,6)): q=xf(np.array([x,(wh/2-.3),z]),M);r=xf(np.array([x,-(wh/2-.3),z]),M);q=q if q[1]>r[1] else r;o.place('bollard',trans(*q)@scale(.8)@rotz(x*50),seed=i)
-    o.mesh('pier_under',m);o.mesh('pier_deck',snowcap(cap,.13,.085,4,edge=.12,cover=.72,noise=.5))
+    o.mesh('pier_under',m);o.mesh('pier_deck',snowcap(cap,.13,.115,4,edge=.12,cover=.72,noise=.5))
     c2=ctx(5);m2=c2.m
     for p,h in pl: m2.cyl((p[0],p[1],-3),(p[0],p[1],.45),.165,'harbor_weed',n=8);m2.cyl((p[0],p[1],.45),(p[0],p[1],h),.16,'wood_wet',r1=.15,n=8);m2.sphere((p[0],p[1],h+.02),(.19,.19,.12),'snow_fine',8,5);m2.lathe([(.16,.05),(.27,.10),(.29,.17),(.17,.24)],9,'harbor_rim',M=trans(p[0],p[1],0),caps=False)
     o.mesh('pier_piles',m2);return M,L,z

@@ -167,6 +167,18 @@ def build(o):
             i=int(u)
             if i<len(p) and rng.random()<.62: k=int(rng.integers(3));o.place(f'boathouse{k}',trans(*(p[i]-n[i]*2.6),0)@rotz(np.degrees(np.arctan2(n[i,1],n[i,0]))-90+rng.normal(0,5))@trans(0,0,-.1),seed=int(rng.integers(1e6)));(o.place(str(rng.choice(['cutter','row1','row2','trawler'])),trans(*(p[i]-n[i]*(12+rng.uniform(0,3))),0)@rotz(rng.uniform(0,360)),seed=int(rng.integers(1e6))) if rng.random()<.7 else None);u+=rng.uniform(8.5,15)
             else: u+=rng.uniform(5,12)
+    # 岬の岩浜: 波打ち際に岩と打ち上げ氷
+    import lighthouse as LH
+    for i,(a_,b_) in enumerate(LH.rocks()): o.proto(f'rock{i}',b_);o.proto(f'rockw{i}',dict(a_,mats=['farshore_wetrock']))
+    nr=0
+    for p in T.iso_road(.8,step=1.5,xr=(-640,-116),yr=(700,1260)):
+        n1=nrm(np.gradient(p,axis=0));n1=np.stack([-n1[:,1],n1[:,0]],-1)
+        for i in range(len(p)):
+            g=float(nt.fbm(p[i:i+1],1/28.,3,seed=44)[0])
+            for k in range(3):
+                if rng.random()>.62+.5*g: continue
+                off=rng.normal(0,2.4);x,y=p[i]+n1[i]*off;d=float(T.coast_dist(x,y));sc=rng.uniform(.45,1.3)*(1+1.4*max(g,0));z=max(float(T.height(x,y)),-.7);o.place(f'rock{"w" if d<.8 and rng.random()<.6 else ""}{rng.integers(6)}',trans(x,y,z+.12*sc)@rotz(rng.uniform(0,360))@rotx(rng.uniform(-14,14))@scale(sc));nr+=1
+    print('岩浜',nr)
     for i in range(9):
         x=rng.uniform(-330,-190);y=coast_y(x)+rng.uniform(9,16);d=float(T.coast_dist(x,y))
         if 8<d<30: o.place('rack',trans(x,y,h1(x,y))@rotz(rng.uniform(-30,30)))

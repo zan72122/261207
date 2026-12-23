@@ -117,11 +117,19 @@ def shopfront(c,M,w,h,st,kind,mat,L=1.,nmull=3,aw=None):
     rng=c.rng;x=-w*.30
     while x<w*.30: hh=.11;q=rng.integers(4);A=M@trans(x,-.168,h/2+.30);(m.box((0,0,0),(.02,.012,hh),'gold_paint',M=A),m.box((.03,0,(hh/2-.01)*(1 if q<2 else -1)),(.055,.012,.018),'gold_paint',M=A),m.box((.03,0,0) if q%2 else (.055,0,0),(.05,.012,.018) if q%2 else (.018,.012,hh),'gold_paint',M=A));x+=.115
     for s in(-1,1): m.box((s*(w/2+.15),-.05,-.0),(.16,.12,h+.24),mat,M=M,bevel=.012);m.box((s*(w/2+.15),-.115,-.05),(.09,.02,h*.8),mat,M=M,bevel=.005)
-    if aw: G.awning(c,M@trans(0,-.14,h/2+.44),w+.5,.72,aw)
-def steps(m,x,w,H,M,mat='ashlar',n=None):
+    if aw: awn(c,M@trans(0,-.14,h/2+.44),w+.5,aw,int(rng.integers(99)))
+def awning_snow(m,M,w,d=.72,seed=1,t=.10):
+    """日除けの上の雪: 縁の丸い厚みの板(ずり落ちた端は不揃い)"""
+    nu,nv=max(8,int(w/.09)),11;u=np.linspace(-1,1,nu);v=np.linspace(0,1,nv);U,W=np.meshgrid(u,v,indexing='ij');n=nt.fbm(np.stack([U*w*.5,W*d],-1),2.6,3,seed=seed);lo=.86+.16*nt.fbm(np.stack([u*w*.5,0*u+3.],-1),2.2,2,seed=seed+5);V=.02+W*lo[:,None]*(d+.02);e=np.minimum((1-np.abs(U))*w*.5/.10,np.minimum(1.,(1-W)/.16));T_=t*np.sqrt(np.clip(1-(1-np.clip(e,0,1))**2,0,1))*(1+.45*n)+.004;x=U*w*.5*.985;y=-V;z=-V/ d*.34+T_
+    P_=xf(np.stack([x,y,z],-1).reshape(-1,3),M).reshape(nu,nv,3);m.grid(P_[::-1],'snow_fine')
+def awn(c,M,w,mat,seed): G.awning(c,M,w,.72,mat);awning_snow(c.m,M@trans(0,0,.012),w,.72,seed)
+def steps(m,x,w,H,M,mat='street_kerb',n=None):
     """戸口の踏み段: 上端 z=0 から H 下がる"""
     n=max(1,int(np.ceil(H/.175)));r=H/n
-    for i in range(n): y1=.62+.30*i;m.box((x,-y1/2,-r*(i+.5)-.15),(w+.12*i,y1,r+.30),mat,M=M,bevel=.012)
+    for i in range(n):
+        y1=.62+.30*i;m.box((x,-y1/2,-r*(i+.5)-.15),(w+.12*i,y1,r+.30),mat,M=M,bevel=.012)
+        for sd in(-1,1):   # 踏まれない両脇だけ雪が残る
+            q=(w+.12*i)/2;dy=(.62 if i==0 else .30);m.box((x+sd*(q-.13-.02*((i*3)%2)),-y1+dy/2,-r*i+.022),(.25+.05*((i*5)%3),dy*.96,.085),'snow_fine',M=M,bevel=.035)
     return .62+.30*(n-1)
 def rail(m,M,x,H,L):
     for s in(-1,1):
@@ -136,7 +144,7 @@ def oriel(c,M,w,h,z,st,wall,deep=True):
     """張出し窓: 3面の窓と裾・屋根。M=壁左下原点系ではなく窓中心"""
     m=c.m;d=.62;a=.42;tr=st['trim'];P=[(-w/2,0),(-w/2+a,-d),(w/2-a,-d),(w/2,0)]
     for i in range(3):
-        p,q=np.array(P[i]),np.array(P[i+1]);l=np.linalg.norm(q-p);t=(q-p)/l;A=M@frame4((p+q)/2,t);ww=l*.70;hh=h*.60;m.poly(xq([(-l/2,0,-h/2),(l/2,0,-h/2),(l/2,0,h/2),(-l/2,0,h/2)],A),wall,holes=[xq([(-ww/2,0,-hh/2+.05),(ww/2,0,-hh/2+.05),(ww/2,0,hh/2+.05),(-ww/2,0,hh/2+.05)],A)],r=st['r']);G.window(c,A@trans(0,0,.05),ww,hh,st,lit=1.,L=7.5,mull=(2 if i!=1 else 3,3),depth=.10,item=False)
+        p,q=np.array(P[i]),np.array(P[i+1]);l=np.linalg.norm(q-p);t=(q-p)/l;A=M@frame4((p+q)/2,t);ww=l*.70;hh=h*.60;m.poly(xq([(-l/2,0,-h/2),(l/2,0,-h/2),(l/2,0,h/2),(-l/2,0,h/2)],A),wall,holes=[xq([(-ww/2,0,-hh/2+.05),(ww/2,0,-hh/2+.05),(ww/2,0,hh/2+.05),(-ww/2,0,hh/2+.05)],A)],r=st['r']);G.window(c,A@trans(0,0,.05),ww,hh,st,lit=1.,L=4.6,spd='window_dim',mull=(2 if i!=1 else 3,3),depth=.10,item=False)
         for e in(-1,1): m.box((e*(l/2-.02),-.01,0),(.09,.07,h),tr,M=A)
     for z_,k in((-h/2,1.),(h/2,1.12)):
         Q=np.array(P)*[1,1];Q=np.concatenate([Q*k,[[w/2*k,.05],[-w/2*k,.05]]]);m.extrude(Q,.11,tr,M=M@trans(0,0,z_-.05))
@@ -170,7 +178,7 @@ def facade(c,M,W,floors,st,ops,near=False,lit=.62,shutters=None,zbase=0.,slope=0
                 if HH>.5:
                     for s in(-1,1):
                         xx=s*(o[3]/2+.24);m.tube(xq([(xx,-.10,.86),(xx,-.55,.86),(xx,-y+.06,.86-HH*.8)],A),.016,'iron',n=6);m.cyl(xf(np.array([xx,-.55,0]),A),xf(np.array([xx,-.55,.86]),A),.013,'iron',n=5);m.cyl(xf(np.array([xx,-y+.08,-HH]),A),xf(np.array([xx,-y+.06,.86-HH*.8]),A),.013,'iron',n=5);[m.cyl(xf(np.array([xx,-.55+(-y+.6)*t,-HH*t*.9]),A),xf(np.array([xx,-.55+(-y+.6)*t,.86-HH*.8*t]),A),.008,'iron',n=4) for t in(.33,.66)]
-            elif o[0]=='s': (shopfront(c,A,o[3],o[4],st,shop or 'food',shopmat,L=Lw,nmull=max(2,int(round(o[3]/.62))),aw=aw) if near else (G.window(c,A,o[3],o[4],st,lit=1.,L=rng.uniform(13,22),mull=(max(2,int(o[3]/.55)),2),item=False),G.goods(c,A,o[3],o[4]),G.awning(c,A@trans(0,0,o[4]/2+.22),o[3]+.5) if rng.random()<.6 else 0))
+            elif o[0]=='s': (shopfront(c,A,o[3],o[4],st,shop or 'food',shopmat,L=Lw,nmull=max(2,int(round(o[3]/.62))),aw=aw) if near else (G.window(c,A,o[3],o[4],st,lit=1.,L=rng.uniform(13,22),mull=(max(2,int(o[3]/.55)),2),item=False),G.goods(c,A,o[3],o[4]),awn(c,A@trans(0,0,o[4]/2+.22),o[3]+.5,G.pick(rng,['canvas_red','canvas_green']),int(rng.integers(99))) if rng.random()<.6 else 0))
             elif near: deepwin(c,A,o[3],o[4],st,lit=lit,L=Lw,mull=st.get('mull',(2,3)),shutter=shutters if bw>o[3]*2.1 else None,fancy=st.get('fancy',False) and f>0)
             else: G.window(c,A,o[3],o[4],st,lit=lit,L=rng.uniform(7,17)*Lw,shutter=shutters if bw>o[3]*2.15 else None,mull=st.get('mull',(2,3)))
         if timber and f>0:   # 木骨: 柱・胴差・筋違い
@@ -192,7 +200,7 @@ def facade(c,M,W,floors,st,ops,near=False,lit=.62,shutters=None,zbase=0.,slope=0
 def chimney(c,w,d,z,h,a,axis,x,y,H,seed,mat='brick',near=False):
     """屋根上の煙突。煤の位置を c.soot に残す。x=棟方向 y=勾配方向(-1..1)"""
     m=c.m;sp,ln=(d,w) if axis=='x' else (w,d);R=trans(0,d/2,0) if axis=='x' else trans(0,d/2,0)@rotz(90);yy=y*sp/2;zc=z+h-abs(yy)*np.tan(a);top=z+h+H;sx=.54
-    m.box((x*ln,yy,(zc-.7+top)/2),(sx,.46,top-zc+.7),mat,M=R,bevel=.006 if near else 0);m.box((x*ln,yy,top-.12),(sx+.08,.54,.07),mat,M=R);m.box((x*ln,yy,top),(sx+.13,.59,.09),'granite',M=R)
+    m.box((x*ln,yy,(zc-.7+top)/2),(sx,.46,top-zc+.7),mat,M=R,bevel=.006 if near else 0);m.box((x*ln,yy,top-.12),(sx+.08,.54,.07),mat,M=R);m.box((x*ln,yy,top),(sx+.13,.59,.09),'street_kerb',M=R)
     for o in(-.13,.13): m.lathe([(.10,0),(.085,.05),(.075,.26),(.095,.30),(.095,.33),(.07,.33),(.065,.05)],10,'rooftile',M=R@trans(x*ln+o,yy,top+.05),caps=False)
     p=xf(np.array([[x*ln,yy,top]]),R)[0];c.soot.append(p)
 def dormer(c,R,x,e,sp,z,h,a,st,near,wall,dw=1.25,dh=1.30,lit=.7):
@@ -240,10 +248,10 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
         for e in(-1,1): m.box((e*d*.17,-.03,hh*.17),(.11,.05,hh*.30),tm,M=B)
         A_=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;q=np.where(np.arange(10)%2==0,.30,.125);st5=MB(3);st5.extrude(np.stack([q*np.cos(A_),q*np.sin(A_)],-1),.07,'x',M=B@trans(0,-.03,hh*.80-.05)@rotx(90));c.g+=1;c.L.append(LM(st5,spd='gas',L=26,group=c.g));garland(m,xf(np.array([[-d*.46,-.10,.12]]),B)[0],xf(np.array([[0,-.10,.12]]),B)[0],.26,seed=3,L=c.L);garland(m,xf(np.array([[0,-.10,.12]]),B)[0],xf(np.array([[d*.46,-.10,.12]]),B)[0],.26,seed=4,L=c.L)
     if extra: extra(c,info)
-    h_=G.finish(c,info,snow,res);mesh=h_['mesh']
+    raw=m.build();cap=S.cap(raw,depth=snow,res=res,seed=int(rng.integers(9999)),min_z=-1.,exclude=('fir','berry','sailcloth','canvas_red','canvas_green','street_kerb','snow_fine','wood_wet'));full=MB();full.add(raw);full.add(cap);h_=dict(mesh=full.build(),lights=c.L,special={'icicle':c.ice.build()} if c.ice.n else {});mesh=h_['mesh']
     # 煤: 煙突の周りの雪を汚す
     if c.soot and 'snow_fine' in mesh['mats']:
         k=mesh['mats'].index('snow_fine');sel=np.flatnonzero(mesh['M']==k);cen=mesh['V'][mesh['F'][sel]].mean(1);n=nt.fbm(cen,3.,3,seed=3);dirt=np.zeros(len(sel),bool)
-        for p in c.soot: q=cen-p;dd=np.sqrt((q[:,0]*1.0)**2+(q[:,1]*1.0)**2);dirt|=(dd+.35*n)<.62
+        for p in c.soot: q=cen-p;dd=np.sqrt((q[:,0]*1.0)**2+(q[:,1]*1.0)**2);dirt|=(dd+.38*n)<.50
         mesh['mats']=mesh['mats']+['street_soot'];mesh['M'][sel[dirt]]=len(mesh['mats'])-1
     h_['info']=info;return h_

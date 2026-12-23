@@ -6,7 +6,7 @@ MATS=dict(
  farshore_castle=dict(a=(.72,.022,85),b=(.58,.024,72),m=(.44,.02,280),cw=1.05,ch=.48,off=.47,mortar=.03,jit=.9,celld=.02,su=3,sv=3,ncol=.35,nh=.006,rough=.82,warp=.02,stain=.34,dust=.35),
  farshore_castle_dark=dict(a=(.54,.022,75),b=(.42,.024,275),m=(.34,.02,285),cw=1.2,ch=.55,off=.45,mortar=.04,jit=1.,celld=.03,su=3,sv=3,ncol=.4,nh=.01,rough=.85,warp=.04,stain=.35,dust=.45),
  farshore_spire=dict(a=(.40,.055,250),b=(.30,.045,256),m=(.20,.03,285),cw=.34,ch=.26,off=.5,mortar=.012,jit=.9,celld=.012,lap=.8,su=6,sv=6,ncol=.3,nh=.001,rough=.5,stain=.2,dust=.55),
- farshore_crag=dict(a=(.46,.02,275),b=(.28,.022,268),su=.25,sv=.6,ncol=.9,nh=.25,rough=.88,stain=.4,dust=.75),
+ farshore_crag=dict(a=(.54,.018,262),b=(.36,.022,270),su=.25,sv=.6,ncol=.9,nh=.22,rough=.88,stain=.4,dust=.95),
  farshore_wetrock=dict(a=(.26,.022,262),b=(.17,.02,255),su=1.4,sv=2.4,ncol=.8,nh=.05,rough=.30,f0=.05,stain=.3,dust=.15),
  farshore_lh_white=dict(a=(.88,.018,88),b=(.80,.024,80),m=(.70,.02,75),cw=1.0,ch=.52,off=.5,mortar=.016,jit=.45,celld=.008,su=3,sv=1.4,ncol=.45,nh=.003,rough=.62,stain=.32,dust=.12),
  farshore_lh_red=dict(a=(.47,.150,28),b=(.40,.130,27),m=(.33,.10,25),cw=1.0,ch=.52,off=.5,mortar=.016,jit=.5,celld=.008,su=3,sv=1.4,ncol=.5,nh=.003,rough=.55,stain=.30,dust=.12),

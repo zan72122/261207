@@ -26,15 +26,15 @@ static D skull(D ax,D f,D z){   // 目鼻のない頭(髪の土台にも使う)
   d=smin(d,ell(ax,f,z,.0200,.0300,-.0640,.0240,.0270,.0200),.024);
   d=smin(d,ell(ax,f,z,0,.0535,-.0790,.0230,.0190,.0160),.030);
   return d;}
-static void lids(D t,D&vU,D&vL){D q=std::max(0.,1-t*t);D tilt=.055*t;vU=tilt+.415*pow(q,.60)*(1-.05*t);vL=tilt-.375*pow(q,.78)*(1+.10*t);}
+static void lids(D t,D&vU,D&vL){D q=std::max(0.,1-t*t);D tilt=.055*t;vU=tilt+.385*pow(q,.60)*(1-.05*t);vL=tilt-.350*pow(q,.78)*(1+.10*t);}
 #define UC .055
 #define UW .985
 static D aper(D u,D v){D t=(u-UC)/UW;auto g=[&](D uu,D vv){D tt=(uu-UC)/UW,a,b;lids(tt,a,b);D m=std::max(vv-a,b-vv);D o=fabs(tt)-1;return o>0?std::max(m,0.)+o*UW:m;};
   D e=.01,g0=g(u,v),gu=(g(u+e,v)-g(u-e,v))/(2*e);return g0/sqrt(1+std::min(gu*gu,9.));}
-static D mouthz(D ax){return -.0575+.0026*sq(ax/.0185)-.0006*gs(ax,.004)+.0006*gs(ax-.007,.004);}
-static void lipshape(D ax,D z,D&tu,D&tl,D&m){D q=std::clamp(1-sq(ax/.0185),0.,1.);m=mouthz(ax);D hu=.0048*pow(q,.62)-.0008*gs(ax,.0034)*q+1e-5,hl=(.0062*pow(q,.45)+.65*(m+.0581)*sqrt(q))+1e-5;tu=(z-m)/hu;tl=(m-z)/hl;}
+static D mouthz(D ax){return -.0575+.0034*sq(ax/.0185)-.0006*gs(ax,.004)+.0006*gs(ax-.007,.004);}
+static void lipshape(D ax,D z,D&tu,D&tl,D&m){D q=std::clamp(1-sq(ax/.0185),0.,1.);m=mouthz(ax);D hu=.0045*pow(q,.62)-.0008*gs(ax,.0034)*q+1e-5,hl=(.0062*pow(q,.45)+.65*(m+.0581)*sqrt(q))+1e-5;tu=(z-m)/hu;tl=(m-z)/hl;}
 static D head(D x,D f,D z){
-  D ax=fabs(x),d=skull(ax,f,z);if(d>.06)return d-.02;
+  D ax=fabs(x),d=skull(sqrt(x*x+3.6e-5),f,z);if(d>.06)return d-.02;
   D fr=sstep(.005,.045,f);
   // 眼窩・眉の高まり・こめかみ
   d+=fr*(.0050*gs(ax-.0300,.0150)*gs(z-.0065,.0125)+.0022*gs(ax-.0170,.0075)*gs(z-.0045,.0100));
@@ -54,11 +54,12 @@ static D head(D x,D f,D z){
     d+=.0014*gs(ax-.0212,.0038)*gs(z-m,.0036)*.3;            // 口角のくぼみ
     d+=.0012*gs(ax,.012)*gs(z+.0700,.0040);               // 下唇の下
   }
+  d-=fr*.0014*gs(ax-.0400,.0140)*gs(z+.0205,.0075);
   // 微笑みの頬、鼻唇溝はごく浅く
   d-=fr*.0016*gs(ax-.0345,.013)*gs(z+.0300,.0120);
   d+=fr*.0005*gs((ax-.0215)+(z+.045)*.45,.0028)*gs(z+.0440,.0085);
   // 鼻孔
-  d=smax(d,-ell(ax,f,z,.0044,.0785,-.0388,.0025,.0040,.0032),.0016);
+  d+=fr*.0026*exp(-sq((ax-.0045)/.0024)-sq((f-.0795)/.0042)-sq((z+.0372)/.0030));
   // 耳
   {D X=ax-.0735,Y=f+.0140,Z=z+.0080;D c=cos(.38),s=sin(.38);D a=X*c+Y*s,b=-X*s+Y*c;D c2=cos(-.15),s2=sin(-.15);D b2=b*c2-Z*s2,z2=b*s2+Z*c2; // a:外 b:前後 z
    D e=ell(a,b2,z2,0,0,0,.0060,.0165,.0270);e=smin(e,sph(a,b2,z2,-.001,.0040,-.0225,.0062),.006);
@@ -67,7 +68,7 @@ static D head(D x,D f,D z){
   // まぶた: 眼球の殻 → 開口を彫る → 二重の線
   D dx=ax-EX,df=f-EF,dz=z-EZ,rr=sqrt(dx*dx+df*df+dz*dz);
   if(rr<.037&&df>-.004){D u=atan2(dx,std::max(df,1e-6)),v=asin(std::clamp(dz/std::max(rr,1e-6),-1.,1.));
-    D w=1-sstep(.95,1.45,fabs(u));D sh=rr-(ER+.0019*w-.004*(1-w));d=smin(d,sh,.0062);
+    D w=1-sstep(.95,1.45,fabs(u));D sh=rr-(ER+.0019*w-.004*(1-w));d=smin(d,sh,.0090);
     D g=aper(u,v),t=(u-UC)/UW,vU,vL;lids(std::clamp(t,-1.,1.),vU,vL);
     D ct=std::max(0.,1-sq(t*.92));D c=vU+.10+.15*pow(ct,.5);d+=.0013*gs((v-c)*ER,.0010)*sstep(0.,.35,ct)*sstep(ER-.002,ER+.001,rr)*(1-sstep(ER+.0045,ER+.0085,rr));
     D c2=vL-.20;d+=.0004*gs((v-c2)*ER,.0014)*sstep(.1,.5,ct)*(1-sstep(ER+.0045,ER+.0085,rr));     // 下まぶたの浅い線
@@ -79,7 +80,7 @@ void f_head(const D*P,int64_t n,D*o){
   for(int64_t i=0;i<n;i++)o[i]=head(P[3*i],P[3*i+1],P[3*i+2]);}
 void f_skull(const D*P,int64_t n,D*o){
   #pragma omp parallel for schedule(dynamic,4096) if(n>4096)
-  for(int64_t i=0;i<n;i++)o[i]=skull(fabs(P[3*i]),P[3*i+1],P[3*i+2]);}
+  for(int64_t i=0;i<n;i++)o[i]=skull(sqrt(sq(P[3*i])+3.6e-5),P[3*i+1],P[3*i+2]);}
 // 顔の色・材質づけ用の領域量: (開口距離m, 眼球中心からの距離, tu, tl, 口線z, t, vU, v)
 void f_face_reg(const D*P,int64_t n,D*o){
   #pragma omp parallel for schedule(static) if(n>4096)
@@ -104,7 +105,7 @@ void f_prims(const D*P,int64_t n,const D*Q,int m,const D*M,D*o){
 struct Hash{D h;int nb;std::vector<int>head,next;};
 void cloth(int a,int b,int wrap,D*X,const D*W,const D*Lu,const D*Lv,int steps,int iters,D dt,const D*g,const D*wind,D drag,D damp,D kbend,D thick,
            int nc,const D*C,int nz,int nth,D z0,D dz,const D*ax,const D*R,D eps,int np,const int*pi,const D*pt,int ramp,const D*gp,D fr){
-  int n=a*b;std::vector<D>V(3*n,0.),Y(3*n),N(3*n),P0(3*np);for(int i=0;i<np;i++)for(int c=0;c<3;c++)P0[3*i+c]=X[3*pi[i]+c];
+  int n=a*b;std::vector<D>Cr(3*n,0.),V(3*n,0.),Y(3*n),N(3*n),P0(3*np);for(int i=0;i<np;i++)for(int c=0;c<3;c++)P0[3*i+c]=X[3*pi[i]+c];
   std::vector<D>w(W,W+n);for(int i=0;i<np;i++)w[pi[i]]=0;
   auto id=[&](int i,int j){return ((i%a+a)%a)*b+j;};struct Co{int i,j;D l,k;};std::vector<Co>co;
   int aa=wrap?a:a-1;
@@ -125,11 +126,12 @@ void cloth(int a,int b,int wrap,D*X,const D*W,const D*Lu,const D*Lv,int steps,in
     for(int p=0;p<n;p++){if(w[p]==0){for(int c=0;c<3;c++)Y[3*p+c]=X[3*p+c];continue;}
       D rv=0;for(int c=0;c<3;c++)rv+=(wind[c]*gust-V[3*p+c])*N[3*p+c];
       for(int c=0;c<3;c++){V[3*p+c]=(V[3*p+c]+dt*(g[c]+drag*rv*N[3*p+c]))*(1-damp);Y[3*p+c]=X[3*p+c]+dt*V[3*p+c];}}
-    D rp=ramp>0?std::min(1.,(s+1.)/ramp):1.;rp=rp*rp*(3-2*rp);for(int i=0;i<np;i++)for(int c=0;c<3;c++)Y[3*pi[i]+c]=P0[3*i+c]*(1-rp)+pt[3*i+c]*rp;
+    std::fill(Cr.begin(),Cr.end(),0.);D rp=ramp>0?std::min(1.,(s+1.)/ramp):1.;rp=rp*rp*(3-2*rp);for(int i=0;i<np;i++)for(int c=0;c<3;c++)Y[3*pi[i]+c]=P0[3*i+c]*(1-rp)+pt[3*i+c]*rp;
     for(int it=0;it<iters;it++){
       for(auto&q:co){D*A=&Y[3*q.i],*B=&Y[3*q.j];D wa=w[q.i],wb=w[q.j],ws=wa+wb;if(ws==0)continue;D d[3]={B[0]-A[0],B[1]-A[1],B[2]-A[2]},l=sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2])+1e-12,k=q.k;
         if(k<0){k=-k;if(l>=q.l)continue;}   // 曲げ: 縮み(折れ)だけに抵抗
         D e=k*(l-q.l)/(l*ws);for(int c=0;c<3;c++){A[c]+=wa*e*d[c];B[c]-=wb*e*d[c];}}
+      if(it>=iters-2)for(int i=0;i<a;i++)for(int j=1;j<b;j++){int p=i*b+j;if(w[p]==0)continue;D*A=&Y[3*p],*B=A-3;D d[3]={A[0]-B[0],A[1]-B[1],A[2]-B[2]},l=sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2])+1e-12,m=Lv[p-1]*1.02;if(l>m)for(int c=0;c<3;c++){D q=B[c]+d[c]*m/l;Cr[3*p+c]+=q-A[c];A[c]=q;}}   // 丈方向の伸び止め(上から順に)
       if(it%3==2||it==iters-1){
         #pragma omp parallel for schedule(static) if(n>4096)
         for(int p=0;p<n;p++){if(w[p]==0)continue;D*A=&Y[3*p];const D*O=&X[3*p];bool hit=false;
@@ -146,6 +148,6 @@ void cloth(int a,int b,int wrap,D*X,const D*W,const D*Lu,const D*Lv,int steps,in
       for(int p=0;p<n;p++){int bx=(int)floor(Y[3*p]/h),by=(int)floor(Y[3*p+1]/h),bz=(int)floor(Y[3*p+2]/h),pi_=p/b,pj=p%b;
         for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++)for(int q=hd[hs(bx+x,by+y,bz+z)];q>=0;q=nx[q]){if(q<=p)continue;int di=abs(pi_-q/b),dj=abs(pj-q%b);if(wrap)di=std::min(di,a-di);if(di<=2&&dj<=2)continue;
           D e[3]={Y[3*q]-Y[3*p],Y[3*q+1]-Y[3*p+1],Y[3*q+2]-Y[3*p+2]},l=sqrt(e[0]*e[0]+e[1]*e[1]+e[2]*e[2])+1e-9;if(l>=h)continue;D ws=w[p]+w[q];if(ws==0)continue;D c=.5*(h-l)/(l*ws);for(int k=0;k<3;k++){Y[3*p+k]-=w[p]*c*e[k];Y[3*q+k]+=w[q]*c*e[k];}}}}
-    for(int p=0;p<n;p++)for(int c=0;c<3;c++){D v=(Y[3*p+c]-X[3*p+c])/dt;V[3*p+c]=std::clamp(v,-6.,6.);X[3*p+c]=Y[3*p+c];}
+    for(int p=0;p<n;p++)for(int c=0;c<3;c++){D v=(Y[3*p+c]-X[3*p+c]-.97*Cr[3*p+c])/dt;V[3*p+c]=std::clamp(v,-2.5,2.5);X[3*p+c]=Y[3*p+c];}
   }}
 }

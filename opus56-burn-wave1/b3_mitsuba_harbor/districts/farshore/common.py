@@ -62,3 +62,16 @@ class Raster:
     def add(s,q):
         w,k=s._k(q)
         if w is not None: s.m[w]|=k
+def road_z(d,p):
+    from scipy.ndimage import gaussian_filter1d
+    return gaussian_filter1d(H(p[:,0],p[:,1]),3,mode='nearest')+.10
+def on_road(x,d,off=0.):
+    """道 d の、東西位置 x に最も近い点から山側へ off(m) の枠(局所 +Y=山側)と、その道の路面高さ"""
+    best=None
+    for q in road_lines(d):
+        p,s=resample(q,2.2);t,n=tangents(p);z=road_z(d,p);i=int(np.argmin(np.abs(p[:,0]-x)))
+        if best is None or abs(p[i,0]-x)<best[0]: best=(abs(p[i,0]-x),trans(p[i,0]+n[i,0]*off,p[i,1]+n[i,1]*off,z[i])@rotz(np.degrees(np.arctan2(n[i,1],n[i,0]))-90),z[i])
+    return best[1],float(best[2])
+def quad_at(M,w,d,m=.5): return xf(np.array([(-w/2-m,-m,0),(w/2+m,-m,0),(w/2+m,d+m,0),(-w/2-m,d+m,0)]),M)[:,:2]
+CHURCH=dict(x=-138,d=82.,off=4.4,w=31,dp=12.5);CHAPEL=dict(x=-252,d=59.5,off=4.2,w=16,dp=9.);CHURCH2=dict(x=186,d=82.,off=4.4,w=24,dp=11.);RES=[CHURCH,CHAPEL,CHURCH2]
+def res_quads(): return [quad_at(on_road(r['x'],r['d'],r['off'])[0],r['w'],r['dp'],1.) for r in RES]
