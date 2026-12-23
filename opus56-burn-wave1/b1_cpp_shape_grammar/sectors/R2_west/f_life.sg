@@ -1,6 +1,6 @@
 # R2_west — lived-in streets, reefs on every slope, the forest itself. Placement is by rule: along streets, by scatter with masks, by swarm.
 rule Bench() { bake("Bench") { for q=-1..1 step 2 { [ move(q*.6,0,0) box(w=.12,h=.42,d=.42,mat="w2_stone") ] } move(0,.42,0) box(w=1.6,h=.07,d=.46,mat="w2_timber") move(0,.1,-.2) rotx(-12) scallop(w=1.3,mat="shell_cream") } }
-rule PotTree(v=0) { bake("PotTree"+v) { w2_pot(h=.9) move(0,.75,0) if v==0 { softtree(h=1.9,mat="coral_orange") } else if v==1 { w2_kelp(h=9,s=.28,n=72,mat="w2_kelpb") for q=0..5 { w2_sprout(r=.35,var=mod(q,3)) } } else { staghorn(h=1.3,mat="coral_yellow") } } }
+rule PotTree(v=0) { bake("PotTree"+v) { w2_pot(h=.9) move(0,.75,0) if v==0 { staghorn(h=1.5,var=1,lv=4,mat="coral_orange") } else if v==1 { w2_kelp(h=9,s=.28,n=72,mat="w2_kelpb") for q=0..5 { w2_sprout(r=.35,var=mod(q,3)) } } else { staghorn(h=1.3,mat="coral_yellow") } } }
 rule Fishwife() { bake("StallSmall") { box(w=1.3,h=.75,d=.6,mat="w2_timber") for q=-1..1 { [ move(q*.4,.75,0) w2_basket(r=.2,mat_goods=sel(q+1,"coral_orange","shell_pink","pearl_white")) ] } move(0,0,-.3) for q=-1..1 step 2 { [ move(q*.6,0,0) cyl(r=.03,h=2,n=8,mat="w2_timber") ] } } }
 rule Prop() { tintrnd(.05,.012,12) choose {
     4: { roty(rnd(-20,20)) w2_crate(w=.7) if chance(.5) { move(.04,.68,0) roty(20) w2_crate(w=.5) } tag("small","crate") }
@@ -9,15 +9,16 @@ rule Prop() { tintrnd(.05,.012,12) choose {
     6: { PotTree(irnd(0,2)) tag("small","potted tree") }   5: { w2_pot(h=.8) move(0,.62,0) w2_sprout(r=.38,var=irnd(0,2),mat=pick("coral_magenta","w2_kelpb","coral_yellow")) tag("small","flower pot") }
     3: { Bench() tag("small","bench") }   2: { roty(rnd(60,120)) w2_cart(load=irnd(0,2)) tag("small","hand cart") }   2: { Fishwife() tag("small","street stall") }   1: { scale(.8) clam(w=1,open=34,pearl=1) tag("small","clam basin") } } }
 rule StreetLife(k=0, dens=.62) {                                      # needs path R of the caller; +x of the path is uphill (house fronts)
-  along R(step=2.1,x=1.28) { roty(-90) if chance(dens) { move(rnd(-.5,.5),.10,0) Prop() } }
-  along R(step=11,start=3,x=-1.25) { roty(-90) move(0,.1,0) Post(3.2,70,5) tag("small","street lamp") }
-  along R(step=13,start=8) { if chance(.75) { move(0,rnd(3.7,4.6),0) w2_laundry(w=3.4,var=irnd(0,7)) [ move(-1.62,-4.6,0) cyl(r=.05,h=4.7,n=8,mat="w2_timber") ] tag("small","washing line") } }
-  for e=-1..1 step 2 { sweep R(profile="ribbon",w=.16,h=.03,xoff=e*.42,yoff=.105,step=1.5,mat="limestone_dark") } }
+  along R(step=2.1,x=1.28) { roty(-90) if chance(dens)&&!(k==9&&wz<-126&&wz>-147) { move(rnd(-.5,.5),.10,0) Prop() } }
+  along R(step=11,start=3,x=-1.25) { roty(-90) if !(k==9&&wz<-126&&wz>-147) { move(0,.1,0) Post(3.2,70,5) tag("small","street lamp") } }
+  along R(step=13,start=8) { if chance(.75)&&!(k==9&&wz<-126&&wz>-147) { move(0,rnd(3.7,4.6),0) w2_laundry(w=3.4,var=irnd(0,7)) [ move(-1.62,-4.6,0) cyl(r=.05,h=4.7,n=8,mat="w2_timber") ] tag("small","washing line") } }
+  if k!=9 { for e=-1..1 step 2 { sweep R(profile="ribbon",w=.16,h=.03,xoff=e*.42,yoff=.105,step=1.5,mat="limestone_dark") } } }                  # k=9: the shoulder street, which has its own court and stairs between z -126 and -147
 rule HillLife() {
   for k=-1..2 { [ if k<0 { path R { RingPts(-1,0,-52,34) } StreetLife(-1) } else { path R(closed=1) { RingPts(k) } StreetLife(k) } ] } tag("trace","wheel ruts worn in the paving")
-  [ path R { PtsW() } StreetLife(0,.8) ] [ path R { PtsE() } StreetLife(0,.6) ]
+  [ path R { PtsW() } StreetLife(0,.8) ] [ path R { PtsEM() } StreetLife(9,.6) ]
   # cathedral square
-  at(CX,TOP+.1,CZ) for q=0..9 { a=GRAND+18+q*36 [ move(18.2*sin(a),0,14*cos(a)) Post(3.4,70,8) tag("small","square lamp") ] [ move(16.5*sin(a+18),0,13*cos(a+18)) if mod(q,2) { scale(1.6) PotTree(mod(q,3)) tag("small","potted tree") } else { face(CX,CZ) roty(180) Bench() tag("small","bench") } ] }
+  at(CX,TOP+.1,CZ) for q=0..9 { a=GRAND+18+q*36 [ move(18.2*sin(a),0,14*cos(a)) Post(3.4,70,8) tag("small","square lamp") ] [ move(16.5*sin(a+18),0,13*cos(a+18)) if mod(q,2) { u=(wx-CX)*sin(GRAND)+(wz-CZ)*cos(GRAND) if abs((wx-CX)*cos(GRAND)-(wz-CZ)*sin(GRAND))>6.5||u<0 { scale(1.6) PotTree(mod(q,3)) tag("small","potted tree") } } else { face(CX,CZ) roty(180) Bench() tag("small","bench") } ] }
+  for e=-1..1 step 2 { [ move(14.6*sin(GRAND)+e*6.6*cos(GRAND),0,14.6*cos(GRAND)-e*6.6*sin(GRAND)-1) scale(1.35) PotTree(e>0?0:2) tag("small","potted tree") ] }          # two branch corals beside the portal, clear of its windows
   for q=0..2 { [ move(sel(q,14.8,-14.5,5),0,sel(q,8,8.5,13.4)) scale(1.1) Stall(q) tag("small","market stall") ] }
   # gilded fish schools round the spires, sea turtles that carry travellers up the hill
   path K1(closed=1) { p(0,30,20) p(17,33,2) p(2,27,-17) p(-19,31,1) } swarm K1(n=170,r=2.6,rv=1.8,clump=.75) { tintrnd(.05,.02,14) fish(l=.75,style=pick(0,1),bend=.1,s=rnd(.7,1.25),mat=pick("fish_gold","fish_gold","fish_coral")) } tag("small","golden school")
@@ -82,7 +83,7 @@ rule KelpCrown2(v=0) { for q=0..2 { [ roty(q*50-50) rotx(sel(q,30,55,42)) w2_kel
 rule Plot(v=0) { bake("Plot"+v) { move(0,-4.4,0) box(w=2.40,h=4.4,d=2.40,mat=sel(v,"w2_wall","w2_stone","w2_wall","w2_stone","w2_wall")) move(0,4.4,0)                                        # solid stepped plot, top at y=0, +z = valley side
     box(w=2.44,h=.14,d=2.44,mat="w2_cream") move(0,.14,0) box(w=2.04,h=.05,d=2.04,mat="sand") move(0,.05,0)
     if v<3 { for a=0..3 { for b=0..3 { [ move(-.78+a*.52,0,-.78+b*.52) roty(a*70+b*31) if v==0 { w2_sprout(r=.33,var=mod(a+b,3),mat=sel(mod(b,2),"coral_green","w2_kelpa")) } else if v==1 { w2_sprout(r=.31,var=mod(a,3),mat=sel(mod(b,3),"coral_magenta","coral_pink","coral_yellow")) } else { whip(h=.8,var=0,n=7,mat=sel(mod(b,2),"coral_orange","coral_yellow")) } ] } } }
-    else if v==3 { scale(1.15) softtree(h=2.1,mat="coral_orange") for q=0..5 { [ roty(q*60) move(0,0,.72) w2_sprout(r=.26,var=mod(q,3),mat="coral_green") ] } }
+    else if v==3 { scale(1.15) staghorn(h=1.9,var=0,lv=4,mat="coral_orange") for q=0..5 { [ roty(q*60) move(0,0,.72) w2_sprout(r=.26,var=mod(q,3),mat="coral_green") ] } }
     else { [ move(-.35,0,-.3) roty(20) staghorn(h=1.5,var=0,lv=3,mat="coral_yellow") ] [ move(.5,0,.35) w2_plate(r=.55,var=2,mat="coral_teal") ] for q=0..4 { [ move(-.8+q*.4,0,.80) w2_sprout(r=.24,var=mod(q,3),mat="coral_magenta") ] } } } }
 rule ValleyPlots() { Y=0                                             # the bank toward the pink city (centre sector): stepped plots on the bare ground only, two or three deep, following the border
   for q=0..14 { for c=0..2 { z=-146.5-q*2.46-.25*2.46*(c-1) o=-1.9+c*2.46 x=-(.25*abs(z)+8)+o if occ(x,z,1,1)<.15 && occ(x-.8,z-.8,.5,1)<.5 && occ(x+.8,z+.8,.5,1)<.5 { Y=max(H(x,z),H(x-1.0,z-.6),H(x-.6,z+1.0),H(x+.6,z-1.0),H(x+1.0,z+.6))
@@ -90,10 +91,12 @@ rule ValleyPlots() { Y=0                                             # the bank 
   [ at(-49,0,-162) size(26,1,44) scatter(n=800,min=.45,clump=.35,where=(occ(px,pz,.8,1)<.2)*(abs(px+.25*abs(pz)+8.2)<3.0)) { choose { 3: C2(1.2) 4: Tuft(1.5) 2: { scale(rnd(.4,.8)) Knoll(irnd(0,4)) } } } ] }
 rule DressTown() { zone("R2_west/B")                                  # slopes and gaps of the hill: reef gardens, kelp trees, moss of weed on the walls
   ValleyPlots()
-  [ at(-92,0,-163) size(112,1,94) scatter(n=2600,min=.55,clump=.35,where=(1-road(px,pz))*(abs(road(px,pz)-.2)>.03)*(px<-(.25*abs(pz)+9))) { choose { 4: C2(1.1) 5: Tuft(1.4) 2: { scale(rnd(.35,.8)) Knoll(irnd(0,4)) } 1: pebble(r=.09,s=rnd(2,5),var=irnd(0,5)) } }
-    scatter(n=130,min=3.0,clump=.3,where=(1-road(px,pz))*(px<-(.25*abs(pz)+10)),align=0) { K(rnd(.6,1.15)) } ]
-  [ at(-46,0,-138) size(24,1,74) scatter(n=900,min=.5,clump=.3,where=(1-road(px,pz))*(px<-(.25*abs(pz)+8.4))*(px>-(.25*abs(pz)+24))) { choose { 4: C2(1.3) 5: Tuft(1.6) 3: { scale(rnd(.5,1.2)) Knoll(irnd(0,4)) } 2: pebble(r=.09,s=rnd(3,8),var=irnd(0,5)) } }
-    scatter(n=46,min=2.4,clump=.4,where=(1-road(px,pz))*(px<-(.25*abs(pz)+9.2))*(px>-(.25*abs(pz)+20)),align=0) { K(rnd(.6,1.25)) } ]    # the eastern shoulder, open toward the avenue
+  [ at(-92,0,-163) size(112,1,94) scatter(n=2600,min=.55,clump=.35,where=(dist(px,pz,-45.3,-131.8)>3.7)*(dist(px,pz,-47.9,-140.2)>3.3)*(dist(px,pz,-50.4,-143.4)>2.1)*(dist(px,pz,-47,-136.6)>1.7)*(1-road(px,pz))*(abs(road(px,pz)-.2)>.03)*(px<-(.25*abs(pz)+9))) { choose { 4: C2(1.1) 5: Tuft(1.4) 2: { scale(rnd(.35,.8)) Knoll(irnd(0,4)) } 1: pebble(r=.09,s=rnd(2,5),var=irnd(0,5)) } }
+    scatter(n=130,min=3.0,clump=.3,where=(dist(px,pz,-45.3,-131.8)>3.7)*(dist(px,pz,-47.9,-140.2)>3.3)*(dist(px,pz,-50.4,-143.4)>2.1)*(dist(px,pz,-47,-136.6)>1.7)*(1-road(px,pz))*(px<-(.25*abs(pz)+10)),align=0) { K(rnd(.6,1.15)) } ]
+  [ at(-46,0,-138) size(24,1,74) scatter(n=900,min=.5,clump=.3,where=(dist(px,pz,-45.3,-131.8)>3.7)*(dist(px,pz,-47.9,-140.2)>3.3)*(dist(px,pz,-50.4,-143.4)>2.1)*(dist(px,pz,-47,-136.6)>1.7)*(1-road(px,pz))*(px<-(.25*abs(pz)+8.4))*(px>-(.25*abs(pz)+24))) { choose { 4: C2(1.3) 5: Tuft(1.6) 3: { scale(rnd(.5,1.2)) Knoll(irnd(0,4)) } 2: pebble(r=.09,s=rnd(3,8),var=irnd(0,5)) } }
+    scatter(n=46,min=2.4,clump=.4,where=(dist(px,pz,-45.3,-131.8)>3.7)*(dist(px,pz,-47.9,-140.2)>3.3)*(dist(px,pz,-50.4,-143.4)>2.1)*(dist(px,pz,-47,-136.6)>1.7)*(1-road(px,pz))*(px<-(.25*abs(pz)+9.2))*(px>-(.25*abs(pz)+20)),align=0) { K(rnd(.6,1.25)) } ]    # the eastern shoulder, open toward the avenue
+  [ at(-49.0,0,-135.8) size(3.2,1,6.4) scatter(n=420,min=.36,clump=.05,where=(dist(px,pz,-45.3,-131.8)>3.5)*(occ(px,pz,.22,1)<.2)) { choose { 3: C2(.6) 5: Tuft(1.0) 2: { scale(rnd(.22,.35)) Knoll(irnd(0,4)) } } } ]
+  [ at(-45,0,-137.6) size(7,1,9) scatter(n=700,min=.36,clump=.05,where=(dist(px,pz,-45.3,-131.8)>3.6)*(road(px,pz)<.8)*(px<-(.25*abs(pz)+7.9))*(occ(px,pz,.25,1)<.2)) { choose { 4: C2(.8) 4: Tuft(1.1) 2: { scale(rnd(.25,.45)) Knoll(irnd(0,4)) } } } ]                          # the bank between the court and the terrace wall of the central quarter
   [ at(-97,0,-163) size(100,1,94) scatter(n=230,min=1.5,where=(road(px,pz)>.28)*(road(px,pz)<.62)*(px<-(.25*abs(pz)+9.5)),align=0) { Prop() } scatter(n=70,min=3,where=(road(px,pz)>.28)*(road(px,pz)<.62)*(px<-(.25*abs(pz)+9.5)),align=0) { scale(rnd(1.3,2.0)) PotTree(irnd(0,2)) } ]
   [ at(-97,12,-163) size(98,26,90) encrust(n=1500,bias=1.2,sink=.03,align=.8) { if py<TOP+1 { choose { 3: w2_sprout(r=.5,s=rnd(.4,1),var=irnd(0,2),mat=pick("w2_kelpa","w2_kelpb","coral_green")) 2: barnacles(r=.3,s=rnd(.8,1.6)) 1: C2(.35) } } } tag("trace","growth on the terrace walls") ] }
 rule DressPort() { zone("R2_west/A")
