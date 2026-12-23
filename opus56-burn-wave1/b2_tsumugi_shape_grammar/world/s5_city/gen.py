@@ -48,14 +48,14 @@ def main():
     # 街道 → 環状 → 放射
     t.road(np.array([74., -140.]), LM['a'] + [-30, 20], 5.4, 'd', .17); t.road(np.array([-88., -178.]), LM['c'] + [18, 24], 5.4, 'd', .17)
     for i, y in enumerate((2.0, -11.5, -24.5)):                      # 麓：丘を巻く等高線の小路
-        a = np.radians(np.arange(0, 361, 1.5)); r = np.arange(86, 150, .5); A, Rr = np.meshgrid(a, r, indexing='ij'); G = ground(PC[0] + np.sin(A) * Rr, PC[1] + np.cos(A) * Rr); k = (G < y).argmax(1); hit = (G < y).any(1) & (k > 0); rr = gaussian_filter1d(np.where(hit, r[k], 150.), 1.4, mode='wrap'); j = 0
+        a = np.radians(np.arange(0, 361, 1.5)); r = np.arange(94, 150, .5); A, Rr = np.meshgrid(a, r, indexing='ij'); G = ground(PC[0] + np.sin(A) * Rr, PC[1] + np.cos(A) * Rr); k = (G < y).argmax(1); hit = (G < y).any(1) & (k > 0); rr = gaussian_filter1d(np.where(hit, r[k], 150.), 1.4, mode='wrap'); j = 0
         while j < len(a):
             if not hit[j]: j += 1; continue
             m = j
             while m < len(a) and hit[m] and (m == j or abs(rr[m] - rr[m - 1]) < 3): m += 1
             if m - j > 6: t.street(np.stack([PC[0] + np.sin(a[j:m]) * rr[j:m], PC[1] + np.cos(a[j:m]) * rr[j:m]], 1), 2.8, 'ring', 'd', (4,))
             j = max(m, j + 1)
-    for i in range(13): t.radial(PC, 360 / 13 * i + 11 + rg.uniform(-5, 5), 88, 152, 2.4, 'd', i, (4,))
+    for i in range(13): t.radial(PC, 360 / 13 * i + 11 + rg.uniform(-5, 5), 93, 152, 2.4, 'd', i, (4,))
     z = np.arange(-745., -300., 2.); xs = np.arange(-200., 260., 1.); A, B = np.meshgrid(xs, z, indexing='ij'); D = np.hypot(A - CR[0], B - CR[1]) / 190 - np.hypot(A - CL[0], B - CL[1]) / 165; bx = xs[(D < 0).argmax(0)]; t.street(np.stack([gaussian_filter1d(bx, 4) + 5 * np.sin(z / 23), z], 1), 10., 'road', 'b')      # 二つの谷の境は大通り
     for c, sty, R0, zs in ((CR, 'ab', 190., (1, 2)), (CL, 'cc', 165., (3,))):
         f = R0 * 1.25 / 9
@@ -75,5 +75,6 @@ def main():
     if '--map' in sys.argv: from PIL import Image; pal = np.array([[60, 70, 90], [0, 0, 0], [235, 220, 190], [230, 130, 110], [120, 190, 120], [250, 220, 90], [90, 190, 240], [200, 200, 230]] + [[30, 30, 40]] * 248, np.uint8); Image.fromarray(pal[t.occ].transpose(1, 0, 2)).save(os.path.join(OUT, 's5_map.png'))      # 台帳の地図（確認用）
     for n in [n for n in b.buf if n.startswith(('木', '並木', '草むら', '岩棚'))]:             # 枝の張る木は 6m、草むらは 2.5m、船着き場と S2 の庭の範囲から離す
         for i, (M, c) in enumerate(b.buf[n]): pd = 2.5 if n.startswith('草') else 6.; k = ~(dock(M[:, 0, 3], M[:, 2, 3], pd) | court(M[:, 0, 3], M[:, 2, 3], pd - 1.5)); b.buf[n][i] = (M[k], c[k] if c is not None and len(np.shape(c)) == 2 and len(c) == len(M) else c)
+    np.savez_compressed(os.path.join(CACHE, 's5_occ.npz'), occ=t.occ, x0=X0, z0=Z0, cell=CS)      # 敷地の台帳：occ[i,j] は x=x0+(i+.5)*cell, z=z0+(j+.5)*cell。2=通り 3=家 4=庭・段庭 5=目玉 6=水 7=水道橋 255=範囲外
     from settle import settle; settle(b); quota(t); st = b.write(dict(counts=t.n)); print({k: v for k, v in sorted(t.n.items(), key=lambda x: -x[1])}); print('計 %.0fs' % (time.time() - t0)); return t
 if __name__ == '__main__': main()

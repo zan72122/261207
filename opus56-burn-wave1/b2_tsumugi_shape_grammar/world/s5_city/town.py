@@ -6,7 +6,7 @@ CR, CL, PC = CITY_R['o'][[0, 2]], CITY_L['o'][[0, 2]], np.array([0., -205.])
 LM = dict(a=np.array([206., -338.]), b=np.array([290., -566.]), c=np.array([-128., -452.]), d=np.array([99., -180.])); LR = dict(a=28.6, b=31.5, c=23.0, d=11.0)   # 目玉の位置（骨格）
 def zone(x, z):
     """街区：0=範囲外 1=a 都心 2=b 斜面 3=c 左の谷 4=d 麓の下町"""
-    x, z = np.asarray(x, float), np.asarray(z, float); qr, ql, qp = np.hypot(x - CR[0], z - CR[1]) / 190, np.hypot(x - CL[0], z - CL[1]) / 165, np.hypot(x - PC[0], z - PC[1]); o = np.where(qr < ql, np.where(qr < .50, 1, 2), 3); o = np.where((qp < 146) & (ground(x, z) > -29), 4, o); bad = (np.minimum(qr, ql) > 1.70) | (qp < 86) | forbid(x, z); return np.where(bad, 0, o)
+    x, z = np.asarray(x, float), np.asarray(z, float); qr, ql, qp = np.hypot(x - CR[0], z - CR[1]) / 190, np.hypot(x - CL[0], z - CL[1]) / 165, np.hypot(x - PC[0], z - PC[1]); o = np.where(qr < ql, np.where(qr < .50, 1, 2), 3); o = np.where((qp < 146) & (ground(x, z) > -29), 4, o); bad = (np.minimum(qr, ql) > 1.70) | (qp < 92) | forbid(x, z); return np.where(bad, 0, o)
 _T = None
 def dock(x, z, pad=0.):
     """S4 の裏の船着き場と、その海側（中心から右手 -26〜22m、海へ -16〜34m）"""
