@@ -30,6 +30,7 @@ vec3 hash33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);ret
 const vec3 G0=vec3(-5.0,.12,-6.6),G1=vec3(5.2,4.2,6.4),GN=vec3(20.,9.,24.);
 void probe(vec3 p,out vec4 r,out vec4 g,out vec4 b){vec3 u=clamp((p-G0)/(G1-G0),0.,1.);u=(u*(GN-1.)+.5)/GN;r=texture(uPrR,u);g=texture(uPrG,u);b=texture(uPrB,u);}
 vec3 irr(vec3 p,vec3 n){vec4 r,g,b;probe(p,r,g,b);vec4 k=vec4(1.,2.*n);return max(vec3(dot(r,k),dot(g,k),dot(b,k)),vec3(r.x,g.x,b.x)*.12);}
+float ffill(vec3 p){return 1.+.75*smoothstep(1.0,4.2,p.z);} /* 広間の手前側で人物に返る、雪の床からの明るい照り返し（作っていない手前の壁のぶん、焼いた光が暗い） */
 vec3 irrAvg(vec3 p){vec4 r,g,b;probe(p,r,g,b);return vec3(r.x,g.x,b.x);}
 // PMREM（three 0.188: キューブ, lod=maxLod*(1-(1-rough)^2)）。箱視差補正つき
 vec3 envR(vec3 p,vec3 d,float rough){vec3 lo=vec3(-5.4,-.05,-7.3),hi=vec3(6.1,6.4,9.5),c=vec3(0.,1.7,.6);vec3 t=max((hi-p)/d,(lo-p)/d);float k=min(t.x,min(t.y,t.z));vec3 q=p+d*max(k,0.)-c;return textureLod(uEnv,q,uEnvLod*(1.-sq(1.-rough))).rgb;}

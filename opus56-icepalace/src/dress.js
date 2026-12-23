@@ -7,7 +7,7 @@ const FAB = /* glsl */`
 const vec3 F_ROSE=${O(.735, .115, 5)},F_PINK=${O(.830, .078, 6)},F_PALE=${O(.905, .042, 15)},F_LILAC=${O(.835, .062, 335)},F_GOLD=${O(.775, .128, 72)},F_LEAF=${O(.62, .078, 134)},F_CREAM=${O(.93, .035, 75)};
 // サテン: 回り込む拡散＋糸方向に伸びた二つの艶＋斜めで白む毛羽。tr=裏からの透け
 uniform vec4 uHnd[8];/* 手が布に触れる所の影: 掌・指の付け根・指先を小さな球に見立てる */float handAO(vec3 p,vec3 n){float o=1.;for(int i=0;i<8;i++){vec3 d=uHnd[i].xyz-p-vec3(0.,.014,0.);/* 光は上から来るので、影は手の少し下へ落ちる */float l2=dot(d,d),r2=uHnd[i].w*uHnd[i].w*1.9;if(l2>r2*18.)continue;float l=sqrt(l2);o*=1.-.86*pow(r2/max(l2,r2),.92)*smoothstep(18.,6.,l2/r2)*sat(dot(n,d)/l*.7+.55);}return mix(.40,1.,o);/* 指が重なる所でも、布の色が残る薄い陰まで（濃くすると、しみに見える） */}
-vec3 fabric(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 T,vec3 alb,float ao,float gloss,float tr){float hk=handAO(p,gn);ao*=hk;vec3 sl=sunLight(p+gn*.006,8.)*mix(.55,1.,hk);float nl=dot(n,uSun);vec3 E=irr(p,n);E=mix(E,lum(E)*vec3(1.09,.985,.95),.38);/* 陰の布が灰紫に濁らないよう、照り返しのあたたかさを残す */
+vec3 fabric(vec3 p,vec3 n,vec3 gn,vec3 v,vec3 T,vec3 alb,float ao,float gloss,float tr){float hk=handAO(p,gn);ao*=hk;vec3 sl=sunLight(p+gn*.006,8.)*mix(.55,1.,hk);float nl=dot(n,uSun);vec3 E=ffill(p)*irr(p,n);E=mix(E,lum(E)*vec3(1.09,.985,.95),.38);/* 陰の布が灰紫に濁らないよう、照り返しのあたたかさを残す */
  vec3 aoc=pow(vec3(max(ao,.03)),vec3(.72,1.02,.92)); // 谷は布どうしの照り返しで赤紫に沈む
  vec3 c=alb*(E*aoc+sl*(sat(nl*.88+.12)*.92*mix(.6,1.,ao)));
  c+=alb*alb*(irr(p,-n)*.35+sl*sat(-nl*.8+.2)*.9)*tr*(.4+.6*ao);
