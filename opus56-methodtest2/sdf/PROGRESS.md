@@ -40,4 +40,8 @@
   （`pdca/v08_crown_flowers_before_after.jpg`）
   - 花壇の外れに花の切れ端が浮いていた → 計算を打ち切る境目より内側だけに植えた
 
-STATUS: IN PROGRESS
+- **仕上げ** 6カットすべてを同じ `world.frag` で描き直した（合計約5時間、4コアCPU）。原画との並べ比べは `pdca/v08_vs_benchmark_hall.jpg` と `pdca/v08_vs_benchmark_unicorn.jpg`。
+  完成画像の画素を数え、純白 0・純黒 0 を確認。赤緑青が同じ値になった画素は1枚あたり0〜21個で、8ビットへの丸めで偶然そろったもの。
+  `shoot.sh` は別フォルダに写して、白鳥の1枚を少ない標本数で描けることを確かめた。
+
+STATUS: COMPLETED
