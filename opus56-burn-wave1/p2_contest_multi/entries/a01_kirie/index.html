@@ -251,6 +251,8 @@ function buildRig(name, parent, handsParent) {
   R.eyes = {}; R.mouth = {}; root.querySelectorAll('[data-e]').forEach(g => { R.eyes[g.dataset.e] = g; show(g, g.dataset.e === 'o'); }); root.querySelectorAll('[data-m]').forEach(g => { R.mouth[g.dataset.m] = g; show(g, g.dataset.m === '0'); });
   R.ring = gx(P1('M-27 -5C-27 -16 27 -16 27 -5C27 8 -27 8 -27 -5ZM-15 -6C-15 -1 15 -1 15 -6C15 -11 -15 -11 -15 -6Z', CREAM, { nosh: 1 }).replace(/<path /g, '<path fill-rule="evenodd" ') + [0, 1, 2, 3].map(i => `<path d="M${-23 + i * 13} ${i % 3 ? 3 : 0}L${-17 + i * 13} ${i % 3 ? 4 : 2}L${-14 + i * 11} ${i % 3 ? -1 : -3}L${-19 + i * 11} ${i % 3 ? -2 : -5}Z" fill="${ok(C.red)}"/>`).join(''), root); show(R.ring, false); root.insertBefore(R.ring, R.parts.lU0);
   R.setFace = (e, m) => { for (const k in R.eyes) show(R.eyes[k], k === e); for (const k in R.mouth) show(R.mouth[k], k === m); };
+  /* 紙の質感は大きい2面（頭・胴）だけ。小さい紙片では見えず、毎フレームの塗りだけ重くなる */
+  [...root.querySelectorAll('.t')].map(e => { const b = e.getBBox(); return [b.width * b.height, e]; }).sort((a, b) => b[0] - a[0]).slice(2).forEach(q => q[1].remove());
   R.setFace('o', '0'); return R;
 }
 const _ik = [0, 0, 0, 0];

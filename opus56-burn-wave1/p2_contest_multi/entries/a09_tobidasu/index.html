@@ -8,7 +8,7 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#6d4630;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #stage{position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#7a5038}
-#world,#ground{position:absolute;left:0;top:0;width:0;height:0;-webkit-transform-style:preserve-3d;transform-style:preserve-3d;transform-origin:0 0;will-change:transform}
+#world,#ground{position:absolute;left:0;top:0;width:0;height:0}
 .p{position:absolute;left:0;top:0;transform-origin:0 0;background-size:100% 100%;background-repeat:no-repeat;will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;pointer-events:none}
 .p.two{-webkit-backface-visibility:visible;backface-visibility:visible}
 .k{position:absolute;background-size:100% 100%;background-repeat:no-repeat;will-change:transform;pointer-events:none}
@@ -79,21 +79,33 @@ function rayDir(sx, sy) { // 画面の点 → ワールドの向き
   const y = Y * cos(b) + Z * sin(b), z1 = -Y * sin(b) + Z * cos(b); return [X * cos(a) - z1 * sin(a), y, X * sin(a) + z1 * cos(a)];
 }
 
-// ───────── 紙の部品（world 直下の1枚ずつ。入れ子にしないので Safari でも崩れにくい） ─────────
-const n5 = v => { const s = v.toFixed(5); return s === '-0.00000' ? '0' : s; }, n2 = v => v.toFixed(2);
-function setM(el, O, X, Y, w, q) { // w,q: 表示寸法に対する実寸の倍率
-  const Z = cross(X, Y), S = view.S, l = hyp(Z[0], Z[1], Z[2]) || 1, i = 1 / q;
-  const m = `matrix3d(${n5(X[0] * i)},${n5(X[1] * i)},${n5(X[2] * i)},0,${n5(Y[0] * i)},${n5(Y[1] * i)},${n5(Y[2] * i)},0,${n5(Z[0] / l)},${n5(Z[1] / l)},${n5(Z[2] / l)},0,${n2(O[0] * S)},${n2(O[1] * S)},${n2(O[2] * S)},1)`;
+// ───────── 紙の部品 ─────────
+// 1枚ずつが、カメラと遠近まで掛けあわせた自分だけの matrix3d を持つ。重なりの前後も自分で決める（setZ）。
+// ブラウザ任せの奥行き並べ替え（preserve-3d の交差分割）に頼らないので、端末ごとの欠けやちらつきが出ない。
+const n5 = v => { const s = v.toFixed(5); return s === '-0.00000' ? '0' : s; }, n8 = v => v.toFixed(8), n2 = v => v.toFixed(2);
+const VM = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+function viewMat() { // 世界→画面。遠近は 1 - z/P を w に入れる
+  const a = rad(cam.yaw), b = -rad(cam.pitch), k = cam.zoom * view.S, ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b);
+  VM[0] = ca * k; VM[1] = 0; VM[2] = sa * k; VM[3] = sa * sb * k; VM[4] = cb * k; VM[5] = -ca * sb * k; VM[6] = -sa * cb * k; VM[7] = sb * k; VM[8] = ca * cb * k; VM[9] = view.P;
+}
+function setM(el, O, X, Y, w, q) { // q: 表示寸法に対する実寸の倍率
+  const V = VM, P = V[9], i = 1 / (q * view.S), Z = cross(X, Y), l = 1 / ((hyp(Z[0], Z[1], Z[2]) || 1) * view.S), cx = view.cx, cy = view.cy;
+  const col = (v, s) => { const x = V[0] * v[0] + V[1] * v[1] + V[2] * v[2], y = V[3] * v[0] + V[4] * v[1] + V[5] * v[2], z = V[6] * v[0] + V[7] * v[1] + V[8] * v[2], r = -z / P; return n5((x + cx * r) * s) + ',' + n5((y + cy * r) * s) + ',' + n5(z * s) + ',' + n8(r * s); };
+  const ox = O[0] - cam.fx, oy = O[1] - cam.fy, oz = O[2] - cam.fz, x = V[0] * ox + V[1] * oy + V[2] * oz, y = V[3] * ox + V[4] * oy + V[5] * oz, z = V[6] * ox + V[7] * oy + V[8] * oz, r = 1 - z / P;
+  const m = `matrix3d(${col(X, i)},${col(Y, i)},${col(Z, l)},${n2(x + cx * r)},${n2(y + cy * r)},${n2(z)},${n8(r)})`;
   if (el._m !== m) { el._m = m; el.style.transform = m; }
 }
+const setZ = (el, z) => { if (el._z !== z) { el._z = z; el.style.zIndex = z; } };
 const show = (el, v) => { if (el._s !== v) { el._s = v; el.style.display = v ? 'block' : 'none'; } };
 // 仲間とかぼちゃの紙は、見開き2つぶんだけ作って使い回す（前の見開きの分を次の次の見開きが借りる）
 let RIG = {}; const rigEl = (key, make) => { if (RIG[key]) return RIG[key]; const e = make(); e._rig = true; return (RIG[key] = e); };
 const claim = (e, who) => { if (e._rig) e._own = who; }, park = (e, who) => { if (!e._rig) { show(e, false); return; } if (e._own && e._own !== who) return; e._own = null; if (e._s) warm(e); };
-function warm(e) { if (e._m !== 'w') { e._m = 'w'; e.style.transform = 'translate3d(60px,12px,0) scale3d(.02,.02,.02)'; } }
+function warm(e) { const m = `translate3d(${n2(view.cx)}px,${n2(view.cy)}px,0) scale3d(.02,.02,1)`; if (e._m !== m) { e._m = m; e.style.transform = m; } setZ(e, 0); } // 本の下で小さくたたんで先に刷っておく
 const allEl = []; // 画面サイズ変更時に寸法を付け直す
-function sizeEl(e) { // 512px を超える紙は合成時に細切れになるので、見た目が保てる範囲で1枚に収める
-  let q = e._qb * view.Q; if (view.Q > 1.2) { const cap = 511 / (max(e._w, e._h) * view.S); if (q > cap && cap > e._qb * .93) q = cap; } const k = view.S * (e._q = q); e.style.width = n2(e._w * k) + 'px'; e.style.height = n2(e._h * k) + 'px'; e._m = ''; }
+function sizeEl(e) { // 512px の升目からわずかにはみ出す紙は合成時に欠けやすいので、見た目が保てる範囲で升目に合わせて小さく刷る
+  let q = e._qb * view.Q; const D = view.S * (window.devicePixelRatio || 1), bad = v => v > 511 && (v % 510) < 190, big = max(e._w, e._h) * D;
+  if (big * q > 511) { const lo = view.Q > 1.2 ? .93 / view.Q : .8, c = 511 / big; if (c >= q * lo) q = c; else for (let i = 0; i < 24; i++) { const t = q * (1 - i * .01); if (!bad(e._w * D * t) && !bad(e._h * D * t)) { q = t; break; } } }
+  const k = view.S * (e._q = q); e.style.width = n2(e._w * k) + 'px'; e.style.height = n2(e._h * k) + 'px'; e._m = ''; }
 function mk(w, h, img, o = {}) {
   const e = document.createElement('div'); e.className = 'p' + (o.cls ? ' ' + o.cls : ''); e._w = w; e._h = h; e._qb = o.q || 1; if (img) e.style.backgroundImage = img; if (o.bg) e.style.background = o.bg;
   sizeEl(e); (o.parent || world).appendChild(e); allEl.push(e); e.style.display = 'none'; e._s = false; return e;
@@ -146,7 +158,7 @@ const imgRaw = (b, s, defs = '') => wrap(b[0], b[1], b[2], b[3], defs, s);
 // 切り口の線をじかに引く（大きな紙はフィルタを使わず軽くする）
 const rim = (d, w = 3.4) => `<g stroke-linejoin="round">` + P(d, CARD, `stroke="${CARD}" stroke-width="${w * 2}" transform="translate(.9 1.7)"`) + P(d, CREAM, `stroke="${CREAM}" stroke-width="${w * 2}"`) + '</g>';
 // 裏（白い紙。えんぴつの線がうっすら）
-const imgBack = (b, s, o = {}) => { if (o.plainBack) return wrap(b[0], b[1], b[2], b[3], '', TF('scale(-1 1)', o.plainBack)); const c = rgb01(CREAM2); const e = o.edge === undefined ? 3 : o.edge; return wrap(b[0], b[1], b[2], b[3], (o.defs || '') + `<filter id="b" filterUnits="userSpaceOnUse" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" color-interpolation-filters="sRGB">${e ? `<feMorphology in="SourceAlpha" operator="dilate" radius="${e}" result="d"/>` : '<feOffset in="SourceAlpha" result="d"/>'}<feFlood flood-color="${CREAM2}" result="c"/><feComposite in="c" in2="d" operator="in" result="p"/><feColorMatrix in="SourceGraphic" values=".12 0 0 0 ${(c[0] * .84).toFixed(3)} 0 .12 0 0 ${(c[1] * .83).toFixed(3)} 0 0 .12 0 ${(c[2] * .82).toFixed(3)} 0 0 0 .8 0" result="g"/><feMerge><feMergeNode in="p"/><feMergeNode in="g"/></feMerge></filter>`, `<g filter="url(#b)">${s}</g>`); };
+const imgBack = (b, s, o = {}) => { if (o.plainBack) return wrap(b[0], b[1], b[2], b[3], '', TF('scale(-1 1)', o.plainBack)); const c = rgb01(CREAM2); const e = o.edge === undefined ? 3 : o.edge; return wrap(b[0], b[1], b[2], b[3], (o.defs || '') + `<filter id="b" filterUnits="userSpaceOnUse" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" color-interpolation-filters="sRGB">${e ? `<feMorphology in="SourceAlpha" operator="dilate" radius="${e}" result="d"/>` : '<feOffset in="SourceAlpha" result="d"/>'}<feFlood flood-color="${CREAM2}" result="c"/><feComposite in="c" in2="d" operator="in" result="p"/><feColorMatrix in="SourceGraphic" values=".46 0 0 0 ${(c[0] * .5).toFixed(3)} 0 .46 0 0 ${(c[1] * .49).toFixed(3)} 0 0 .46 0 ${(c[2] * .48).toFixed(3)} 0 0 0 1 0" result="g"/><feMerge><feMergeNode in="p"/><feMergeNode in="g"/></feMerge></filter>`, `<g filter="url(#b)">${s}</g>`); };
 // 影（ぼかした形）
 const imgShade = (b, s, o = {}) => wrap(b[0], b[1], b[2], b[3], (o.defs || '') + `<filter id="s" filterUnits="userSpaceOnUse" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="${o.blur || 4.5}" result="a"/><feColorMatrix in="a" values="0 0 0 0 .2 0 0 0 0 .1 0 0 0 0 .2 0 0 0 ${o.dark || .42} 0"/></filter>`, `<g filter="url(#s)">${s}</g>`);
 // 版ずれした主線
@@ -300,6 +312,9 @@ const music = { t: 0, i: 0, step(dt) { if (!AC || bulk) return; this.t += dt; co
 const NL = 5; // 見開きの数。leaf k は見開き k の右ページであり k+1 の左ページ
 const book = { a: new Array(NL + 1).fill(0), pos: 0, turn: null, flip: null, wob: 0 };
 let quality = 1; // 1=影あり 0=影を減らす
+// 重なり順：全部のページは谷の軸を共有するので、目の角度から遠いページほど先に描けば必ず正しい
+const Zs = { th: 90, leaf(k) { return (book.a[k] > this.th ? 2 * k : 2 * (NL - k)) * 100000; }, wedge(i) { const L = book.a[i - 1], R = book.a[i], t = this.th; return (R > t ? 2 * i - 1 : L <= t ? 2 * (NL - i) + 1 : 11) * 100000; }, set() { const e = eyePos(); this.th = Math.atan2(-e[1], e[0]) * 180 / PI; } };
+const zStand = (base, key) => base + 5000 + Math.round((clamp(key, -390, 900) + 400) * 8); // 立っている紙は、谷の線での奥行きの順
 class Spread {
   constructor(i) { this.i = i; this.pieces = []; this.live = -1; this.phi = 0; this.wob = { x: 0, v: 0 }; this.t = 0; this.fr = [null, null]; this.f = [0, -1, 0]; this.q = [0, 0, 1]; this.warm = 0; }
   frames() {
@@ -307,7 +322,7 @@ class Spread {
     this.phi = aL - aR; const c = max(1e-4, cos(this.phi / 2)); const e = Math.atan2(KF, c) + this.wob.x * ss(1.6, 3, this.phi); this.eps = e;
     const b = [cos(th), -sin(th), 0]; this.f = add([b[0] * sin(e), b[1] * sin(e), 0], EZ, cos(e)); this.q = add([-b[0] * cos(e), -b[1] * cos(e), 0], EZ, sin(e));
     this.fr[0] = { e: [cos(aL), -sin(aL), 0], m: [sin(aL), cos(aL), 0], y: -yL, a: book.a[this.i - 1] }; this.fr[1] = { e: [cos(aR), -sin(aR), 0], m: [-sin(aR), -cos(aR), 0], y: -yR, a: book.a[this.i] };
-    this.up = ss(.06, .5, sin(e)); this.wid = sin(this.phi / 2);
+    this.zb = Zs.wedge(this.i); this.up = ss(.06, .5, sin(e)); this.wid = sin(this.phi / 2);
   }
   pagePt(x, z, h = 0) { const F0 = this.fr[x < 0 ? 0 : 1]; let O = add([0, 0, 0], F0.e, abs(x)); O[2] = z; O = add(O, F0.m, F0.y + .8); return add(O, this.f, h); }
   axisX(side, d) { const F0 = this.fr[side < 0 ? 0 : 1], g = add([0, 0, 0], F0.e, cos(d)); g[2] = -sin(d); return side < 0 ? [-g[0], -g[1], -g[2]] : g; }
@@ -318,7 +333,7 @@ class Spread {
     if (this.live === n) return; this.live = n;
   }
 }
-const tintR = ok(.35, .09, 300);
+const KZ = Math.tan(DELTA); const tintR = ok(.35, .09, 300);
 class Piece {
   constructor(sp, o) {
     Object.assign(this, { sp, x: 0, z: 0, d: 0, lift: 0, off: 0, rot: 0, sx: 1, sy: 1, sway: 0, vis: true, ord: sp.pieces.length % 24, shadow: true, back: true, q: 1, dirty: true, post: null }, o);
@@ -334,17 +349,18 @@ class Piece {
     if (this.rot || this.sx !== 1 || this.sy !== 1 || this.cross) { const c = cos(this.rot), n = sin(this.rot), px = this.px || 0, py = this.py || 0, sx = this.sx * (this.cross ? s.wid : 1); O = add(add(O, X, px), Y, py); const X1 = add([X[0] * c * sx, X[1] * c * sx, X[2] * c * sx], Y, n * sx), Y1 = add([Y[0] * c * this.sy, Y[1] * c * this.sy, Y[2] * c * this.sy], X, -n * this.sy); O = add(add(O, X1, -px), Y1, -py); X = X1; Y = Y1; }
     if (this.post) [O, X, Y] = this.post(O, X, Y); return [O, X, Y];
   }
+  zkey() { return this.zk !== undefined ? this.zk : this.z + KZ * abs(this.zx === undefined ? this.x : this.zx) + this.off + (this.zo || 0); }
   render(on) {
     const s = this.sp; if (!on || !this.vis) { for (const e of this.els) park(e, s); return; } for (const e of this.els) claim(e, s);
     const [O, X, Y] = this.pose(), b = this.box, A = add(add(O, X, b[0]), Y, b[1]); this.w = [O, X, Y]; this.A = A;
-    show(this.front, true); setM(this.front, A, X, Y, b[2], this.front._q);
-    if (this.bk) { const t = s.phi < 3.06 || this.alwaysBack; show(this.bk, t || s.warmBack); if (t || s.warmBack) setM(this.bk, add(A, X, b[2]), [-X[0], -X[1], -X[2]], Y, b[2], this.bk._q); }
+    const zi = this.flat ? s.zb + 1000 + this.flat : zStand(s.zb, this.zkey()); show(this.front, true); setM(this.front, A, X, Y, b[2], this.front._q); setZ(this.front, zi);
+    if (this.bk) { const t = s.phi < 3.06 || this.alwaysBack; show(this.bk, t || s.warmBack); if (t || s.warmBack) setM(this.bk, add(A, X, b[2]), [-X[0], -X[1], -X[2]], Y, b[2], this.bk._q); setZ(this.bk, zi); }
     if (this.sh) this.castShadow(this.sh, O, X, Y, this.sb);
   }
   castShadow(el, O, X, Y, sb) {
     const s = this.sp, F0 = s.fr[(this.shSide || this.side) < 0 ? 0 : 1], k = -dot(LIGHT, F0.m); if (k < .2 || s.phi < .5 || (!quality && el._w * el._h < 9000)) { show(el, false); return; }
     const pr = (p, off) => add(p, LIGHT, (dot(p, F0.m) - off) / k), h0 = F0.y + .45 + this.ord * .012 + (this.shH || 0);
-    const O2 = pr(add(add(O, X, sb[0]), Y, sb[1]), h0), X2 = pr(X, 0), Y2 = pr(Y, 0); show(el, true); setM(el, O2, X2, Y2, sb[2], el._q);
+    const O2 = pr(add(add(O, X, sb[0]), Y, sb[1]), h0), X2 = pr(X, 0), Y2 = pr(Y, 0); show(el, true); setM(el, O2, X2, Y2, sb[2], el._q); setZ(el, s.zb + 100 + this.ord);
   }
   kill() { killEls(this.els.filter(e => !e._rig)); }
   // 画面の点 → この紙の上の座標（足もと原点）。はずれたら null
@@ -374,8 +390,10 @@ class Friend {
     let O = add([0, 0, 0], F0.e, abs(this.x)); O[2] = this.z; O = add(O, F0.m, F0.y + 1 + (this.ord || 0) * .4 * (1 - s.up)); const bob = gh ? sin(this.ph * 1.9) * 5 + 12 : 0; O = add(O, s.f, this.h + bob);
     const br = sin(this.ph * 2.3) * .012, sy = this.s * (1 + br - this.sq.x * .9 - this.push * .1), sx = this.s * (1 - br * .6 + this.sq.x * .7 + this.push * .07), r = this.rot + (this.hopRot || 0) + (this.wad || 0) + (gh ? sin(this.ph * 1.3) * .06 : 0), c = cos(r), n = sin(r);
     const X1 = add([X[0] * c * sx, X[1] * c * sx, X[2] * c * sx], Y, n * sx), Y1 = add([Y[0] * c * sy, Y[1] * c * sy, Y[2] * c * sy], X, -n * sy); const A = add(add(O, X1, -60), Y1, -142); this.w = [O, X1, Y1];
-    show(this.el, true); setM(this.el, A, X1, Y1, 120, this.el._q);
-    const back = s.phi < 3.06; show(this.bk, back); if (back) setM(this.bk, add(A, X1, 120), [-X1[0], -X1[1], -X1[2]], Y1, 120, this.bk._q);
+    const px = s.party && this.joined ? s.party.x : 0, zi = zStand(s.zb, this.z + KZ * (abs(px) + abs(this.x - px)) + (this.ord || 0) * .13), under = clamp((8 + max(0, -(this.h + bob)) / sy) / 150); // ページの下に隠れているぶんは切る
+    const cl = this.h + bob < -1 && s.phi > 1 ? `inset(-30% -30% ${n2(under * 100)}% -30%)` : ''; if (this._cl !== cl) { this._cl = cl; this.el.style.clipPath = cl; this.el.style.webkitClipPath = cl; }
+    show(this.el, under < .97); setM(this.el, A, X1, Y1, 120, this.el._q); setZ(this.el, zi);
+    const back = s.phi < 3.06 && this.h > -20; show(this.bk, back); setZ(this.bk, zi); if (back) setM(this.bk, add(A, X1, 120), [-X1[0], -X1[1], -X1[2]], Y1, 120, this.bk._q);
     Piece.prototype.castShadow.call({ sp: s, side, ord: 20, shH: this.shH }, this.sd, O, X1, Y1, [-74, -156, 148, 178]);
     // 手足と顔（平らな紙の上の 2D の動き）
     const tr = (e, v) => { if (e._t !== v) { e._t = v; e.style.transform = v; } }, vs = (e, v) => { if (e._v !== v) { e._v = v; e.style.visibility = v ? 'visible' : 'hidden'; } };
@@ -411,11 +429,11 @@ class Pumpkin {
   update(dt) { spring(this.sq, 0, 190, 9, dt); spring(this.rollSp, 0, 120, 8, dt); this.blink -= dt; if (this.blink < -.14) this.blink = 2 + rnd() * 3; }
   // 毎フレーム：高さと位置を全部品へ配る
   layout() {
-    const sp = this.sp, h = this.h * this.k; { const k = clamp(1 - (h - (this.gnd || 0)) / 260, .55, 1), c = this.ct, sd = this.x < 0 ? 0 : 1, F0 = sp.fr[sd]; c.vis = sp.phi > 2.9; c.front.style.opacity = n2(clamp(1.1 - (h - (this.gnd || 0)) / 210, .3, 1)); c.hinge = () => { const O = sp.pagePt(this.x || .001, this.z + 14, this.gnd || 0); O[1] -= .3; return [O, [k * (this.k || 1), 0, 0], [0, 0, k * (this.k || 1)]]; }; } this.piv = sp.pagePt(this.x || .001, this.z, h); const one = abs(this.x) > .5, side = this.x < 0 ? -1 : 1, open = ss(2, 3, sp.phi);
+    const sp = this.sp, h = this.h * this.k; { const k = clamp(1 - (h - (this.gnd || 0)) / 260, .55, 1), c = this.ct, sd = this.x < 0 ? 0 : 1, F0 = sp.fr[sd]; c.zk = this.z + KZ * abs(this.x) - 16; c.vis = sp.phi > 2.9; c.front.style.opacity = n2(clamp(1.1 - (h - (this.gnd || 0)) / 210, .3, 1)); c.hinge = () => { const O = sp.pagePt(this.x || .001, this.z + 14, this.gnd || 0); O[1] -= .3; return [O, [k * (this.k || 1), 0, 0], [0, 0, k * (this.k || 1)]]; }; } this.piv = sp.pagePt(this.x || .001, this.z, h); const one = abs(this.x) > .5, side = this.x < 0 ? -1 : 1, open = ss(2, 3, sp.phi);
     const f = this.face === 1 && this.blink < 0 ? 0 : this.face; this.faces.forEach((a, i) => a.forEach(p => { p.vis = i === f; }));
     for (const p of [...this.parts, ...this.faces[f]]) {
       if (p.kind === 'pumpkin' && this.cap) p.vis = !this.opened || p.layer === 0 && false; if (p.kind === 'cut' || p.kind === 'cap') p.vis = !!this.opened; if (this.opened && (p.kind === 'cap' || p.kind === 'stem')) p.off = this.capOff + (p.kind === 'stem' ? 3 : 0);
-      p.lift = h; if (p.kind === 'stem') p.lift = h + p.ly + this.capUp; if (p.kind === 'cap') p.lift = h + this.capUp; if (p.kind === 'stem' || p.kind === 'cap') { p.rot = p.kind === 'cap' && p.half < 0 ? this.capRot : this.capRot; p.px = 0; p.py = p.kind === 'cap' ? -200 : 0; }
+      p.zx = this.x; p.lift = h; if (p.kind === 'stem') p.lift = h + p.ly + this.capUp; if (p.kind === 'cap') p.lift = h + this.capUp; if (p.kind === 'stem' || p.kind === 'cap') { p.rot = p.kind === 'cap' && p.half < 0 ? this.capRot : this.capRot; p.px = 0; p.py = p.kind === 'cap' ? -200 : 0; }
       p.sx = p.sy = this.k; if (one) p.hinge = q => this.single(q, side, open); else { p.hinge = null; p.side = p.half || 1; p.x = p.side * .001; }
     }
   }
@@ -426,7 +444,10 @@ class Pumpkin {
   top() { return this.sp.pagePt(this.x || .001, this.z, this.h * this.k + 230 * this.k); }
   mid() { return add(this.sp.pagePt(this.x || .001, this.z, this.h * this.k + 120 * this.k), this.sp.q, 40); }
 }
-function buildPumpkin(C) { PSET = { full: pumpkinSet(C, false), cut: pumpkinSet(C, true), stem: stemArt(C), backs: [[-3, 3], [-2, 2], [-1, 1], [0]].map(a => a.map(k => P(lobe(k).d, CREAM2, `stroke="${CARD}" stroke-width="1.6"`)).join('')) }; PSET.backs[0] = [-3, 3, -2, 2, -1, 1, 0].map(k => P(lobe(k).d, CREAM2, `stroke="${CARD}" stroke-width="1.6"`)).join(''); }
+function buildPumpkin(C) {
+  const bk = k => { const d = lobe(k).d; return rim(d, 1.9) + P(d, C.a) + P(d, CREAM, `opacity=".28" stroke="${C.b}" stroke-width="3"`); }; // 裏もうすく刷ってある
+  PSET = { full: pumpkinSet(C, false), cut: pumpkinSet(C, true), stem: stemArt(C), backs: [[-3, 3, -2, 2, -1, 1, 0], [-2, 2], [-1, 1], [0]].map(a => a.map(bk).join('')) };
+}
 
 // ───────── 運ぶ一行 ─────────
 const CARRY = 84; // かかげた手の高さ
@@ -474,8 +495,9 @@ function sunS(x, y, r, c) { let s = ''; for (let i = 0; i < 16; i++) { const a =
 const SKYTOP = [[-345, -236, 74, 66], [-238, -276, 92, 74], [-92, -300, 98, 66], [62, -296, 104, 72], [208, -272, 96, 74], [336, -234, 78, 68]];
 const SKYD = 'M-400 0H400V-262H-400Z' + SKYTOP.map(b => ov(b[0], b[1] + 6, b[2], b[3])).join('');
 const SKYB = [-416, -386, 832, 388];
-const SKYBACK = P(SKYD, CREAM2, `stroke="${CREAM2}" stroke-width="6.8" stroke-linejoin="round"`) + [-300, -100, 100, 300].map(x => L(`M${x} -8V-60M${x - 14} -8H${x + 14}`, CARD, 1.6, 'opacity=".7" stroke-dasharray="5 5"')).join('');
-const SKYO = { edge: 0, plainBack: SKYBACK };
+let skb = {}; const skyBack = () => skb[THEME.id] || (skb[THEME.id] = (() => { // 空の紙の裏：うすい空色に星と水玉
+  let s = rim(SKYD) + P(SKYD, THEME.sky[0]) + P(SKYD, INK, 'opacity=".1"'); for (let j = 0; j < 8; j++) for (let i = 0; i < 15; i++) { const x = -385 + i * 55 + (j % 2) * 27, y = -24 - j * 44; if (y < -262 - (abs(x) < 330 ? 40 : -20)) continue; s += (i + j) % 3 === 0 ? starS(x, y, 9, CREAM) : E(x, y, 4, 4, CREAM); } return s;
+})()); const SKYO = { edge: 0, get plainBack() { return skyBack(); } };
 const skyPanel = (c, inner, dk) => rim(SKYD) + `<defs>${grad('sk', [[c[0], 0], [c[1], .55], [c[2], 1]], 'gradientUnits="userSpaceOnUse" x1="0" y1="-370" x2="0" y2="0"')}<clipPath id="skc"><path d="${SKYD}"/></clipPath></defs>` + P(SKYD, 'url(#sk)') + `<g clip-path="url(#skc)">` + tone((x, y) => ss(-150, -380, y) * .85, -400, -370, 400, -90, dk, null, 6, 28, .32) + inner + '</g>' + SKYTOP.map(b => L(`M${b[0] - b[2] * .7} ${b[1] - b[3] * .55}q${b[2] * .35} ${-b[3] * .42} ${b[2] * .8} ${-b[3] * .3}`, CREAM, 3, 'opacity=".55"')).join('');
 const hillS = (pts, c, dk, x0 = -400, x1 = 400, yT = -170) => { const d = smooth(pts, false) + `L${x1} 4L${x0} 4Z`; return P(d, c) + tone((x, y) => ss(-90, 0, y) * .8, x0, yT, x1, 4, dk, d, 5.4, 28, .4); };
 
@@ -506,6 +528,7 @@ class BookBody {
   setCover() { this.els.front.style.backgroundImage = this.cv.f; this.els.backc.style.backgroundImage = this.cv.b; }
   newCover() { this.cv = coverArt(THEME, PC); }
   render() {
+    const zl = k => Zs.leaf(k); { const S = this.els, t = book.turn; setZ(S.front, zl(0)); setZ(S.rimL, zl(0)); setZ(S.rimR, zl(NL)); setZ(S.backc, zl(NL)); setZ(S.edL, zl(0) + 1); setZ(S.edR, zl(NL) + 1); setZ(S.shR, 1); setZ(S.shL, 1); if (t) { setZ(S.leafE, zl(t.k) + 2); setZ(S.castR, t.k < NL ? Zs.wedge(t.k + 1) + 10 : 5); setZ(S.castL, t.k > 0 ? Zs.wedge(t.k) + 10 : 5); setZ(S.dimF, t.k > 0 ? Zs.wedge(t.k) + 11 : 5); setZ(S.dimB, t.k < NL ? Zs.wedge(t.k + 1) + 11 : 5); } }
     const S = this.els, a0 = rad(book.a[0]), a5 = rad(book.a[NL]), bw = this.bw, bd = this.bd, pos = book.pos, tn = book.turn;
     // leaf 0（表紙）と leaf NL（裏表紙）
     const plate = (el, a, off, up) => { const e = [cos(a), -sin(a), 0], m = [-sin(a), -cos(a), 0]; const n = up ? 1 : -1; show(el, true); // up: m 側を向く面
@@ -566,11 +589,12 @@ class Flap {
       if (me.mode === 'page') { O = add([0, 0, 0], F0.e, abs(p.x)); O[2] = p.z; O = add(O, F0.m, F0.y + 1.6); X = ex; Y = add([EZ[0] * cos(th), 0, EZ[2] * cos(th)], F0.m, sin(th)); }
       else { X = ex; Y = [-sp.f[0], -sp.f[1], -sp.f[2]]; O = add([0, 0, 0], F0.e, abs(p.x)); O[2] = p.z; O = add(add(O, F0.m, F0.y + 1.2), sp.f, me.lift || 0); N = cross(X, Y); if (me.mode === 'bottom') Y = add([Y[0] * cos(th), Y[1] * cos(th), Y[2] * cos(th)], N, -sin(th)); else if (me.mode === 'left') X = add([X[0] * cos(th), X[1] * cos(th), X[2] * cos(th)], N, sin(th)); else if (me.mode === 'right') { X = add([X[0] * cos(th), X[1] * cos(th), X[2] * cos(th)], N, -sin(th)); } else if (me.mode === 'top') Y = add([Y[0] * cos(th), Y[1] * cos(th), Y[2] * cos(th)], N, sin(th)); }
       return back ? [O, [-X[0], -X[1], -X[2]], Y] : [O, X, Y]; };
-    this.pf.hinge = pose(false); this.pb.hinge = pose(true); const g = o.grab; this.h = new Handle({ flap: this, keep: true, r: o.r || 56, near: .4, at: p => { const t = me.th; me.th = p * me.max; const q = pose(false)(me.pf); me.th = t; return add(add(q[0], q[1], g[0]), q[2], g[1]); }, onDrag: p => { me.to = p > .3 ? 1 : 0; }, onGrab: () => { snd.paper(.5); }, onRelease: () => { me.to = me.h.raw > .3 || me.tapped ? 1 : 0; } });
+    this.pf.hinge = pose(false); this.pb.hinge = pose(true); this.zfix(); const g = o.grab; this.h = new Handle({ flap: this, keep: true, r: o.r || 56, near: .4, at: p => { const t = me.th; me.th = p * me.max; const q = pose(false)(me.pf); me.th = t; return add(add(q[0], q[1], g[0]), q[2], g[1]); }, onDrag: p => { me.to = p > .3 ? 1 : 0; }, onGrab: () => { snd.paper(.5); }, onRelease: () => { me.to = me.h.raw > .3 || me.tapped ? 1 : 0; } });
   }
   tap() { this.tapped = true; this.to = 1; this.kick = 1; }
+  zfix() { for (const p of [this.pf, this.pb]) { p.flat = this.mode === 'page' && this.th > 2.2 ? 40 : this.mode === 'bottom' && this.th > 1.1 ? 30 : 0; p.zo = this.mode === 'page' ? 62 : 14; } }
   update(dt) {
-    const h = this.h; if (h.held && !this.tapped) { const g = h.raw * this.max; this.v = (g - this.th) * 22; this.th += (g - this.th) * min(1, dt * 34); }
+    this.zfix(); const h = this.h; if (h.held && !this.tapped) { const g = h.raw * this.max; this.v = (g - this.th) * 22; this.th += (g - this.th) * min(1, dt * 34); }
     else { const wig = !this.open && this.hint > 0 ? max(0, sin(this.sp.t * 9)) * .13 * min(1, this.hint) : 0; const g = this.to * this.max + wig; this.v += ((g - this.th) * 130 - this.v * 13) * dt; this.th += this.v * dt; if (this.th > this.max) { this.th = this.max; if (this.v > 1.6) snd.pat(.5); this.v *= -.32; } if (this.th < 0) { this.th = 0; this.v *= -.3; } h.p = this.th / this.max; }
     if (h.held) h.p = this.th / this.max; if (this.hint > 0) this.hint -= dt; this.k = this.th / this.max; if (!this.open && this.k > .62 && this.to) { this.open = true; if (this.onOpen) this.onOpen(); }
   }
@@ -629,8 +653,8 @@ class SceneField extends Scene {
     this.party = new Party(this, { z: 8 }); const me = this; this.party.addFriend('nezumi'); this.extra = [];
     const hide = [[-306, 62, 0], [322, -58, 1], [-196, 176, 2]]; this.hid = K.field.map((k, n) => { const f = new Friend(this, k); f.x = hide[n][0]; f.z = hide[n][1]; f.ord = 4 + n; f.nest = n; f.armT = 40; this.party.fr.push(f); f.joined = false; f.hidden = () => fl[n].k < .3; fl[n].fr = f; fl[n].onOpen = () => { snd.pop(); FX.leaves(add(this.pagePt(f.x, f.z + 20, 60), [0, 0, 0]), 7, T); f.wait = .55; f.happy = 2; f.wave = .8; f.mouth = .8; }; return f; });
     // つまみ
-    const col = ok(.66, .16, 28); this.tab = new Handle({ r: 60, at: p => this.pagePt(158, 214 + p * 84, 0), near: .5, onGrab() { snd.paper(.6); }, onDrag() { }, onRelease() { snd.paper(.3); } }); this.tabP = this.add({ x: 158, z: 150, art: { box: [-48, 0, 96, 106], body: pullArt(90, col, ok(.5, .15, 25)), edge: 2 }, back: false, shadow: true, hinge: () => { const O = this.pagePt(158, 150 + this.tab.p * 84 - 6, 0); O[1] -= 1.5; return [O, this.fr[1].e, EZ]; } });
-    this.add({ x: 158, z: 145, art: { box: [-66, -10, 132, 20], body: R(-60, -5, 120, 10, 5, ok(.35, .06, 40)) + R(-62, -8, 124, 7, 3, T.ground2), edge: 2 }, back: false, shadow: false, hinge: () => { const O = this.pagePt(158, 146, 0); O[1] -= 2.6; return [O, this.fr[1].e, EZ]; } });
+    const col = ok(.66, .16, 28); this.tab = new Handle({ r: 60, at: p => this.pagePt(158, 214 + p * 84, 0), near: .5, onGrab() { snd.paper(.6); }, onDrag() { }, onRelease() { snd.paper(.3); } }); this.tabP = this.add({ x: 158, z: 150, art: { box: [-48, 0, 96, 106], body: pullArt(90, col, ok(.5, .15, 25)), edge: 2 }, back: false, shadow: true, flat: 50, hinge: () => { const O = this.pagePt(158, 150 + this.tab.p * 84 - 6, 0); O[1] -= 1.5; return [O, this.fr[1].e, EZ]; } });
+    this.add({ x: 158, z: 145, art: { box: [-66, -10, 132, 20], body: R(-60, -5, 120, 10, 5, ok(.35, .06, 40)) + R(-62, -8, 124, 7, 3, T.ground2), edge: 2 }, back: false, shadow: false, flat: 60, hinge: () => { const O = this.pagePt(158, 146, 0); O[1] -= 2.6; return [O, this.fr[1].e, EZ]; } });
     this.handles = [this.tab, ...fl.map(f => f.h)]; this.L = 0; this.vL = 0; this.beat = 0;
   }
   lim() { return [0, .1, .34, .64, 1][min(4, this.party.members().length)]; }
@@ -699,7 +723,7 @@ class SceneHill extends Scene {
     this.goalFlag = null;
     // つまみ：丘そのものと、手前の円盤
     const C0 = HR - HC; const me = this; const dc = ok(.66, .16, 28), dn = 70; let da = E(0, 0, dn, dn, dc) + tone((x, y) => ss(-30, 80, x + y), -dn, -dn, dn, dn, ok(.45, .14, 25), ov(0, 0, dn, dn), 5, 28, .5); for (let k = 0; k < 16; k++) da += TF(`rotate(${k * 22.5})`, R(-5, -dn - 6, 10, 14, 3, dc)); da += E(0, 0, 55, 55, ok(.95, .025, 85)); for (let k = 0; k < 6; k++) da += TF(`rotate(${k * 60})`, P('M0 0L-9 -46A48 48 0 0 1 24 -40Z', [T.sun, T.tree[1], ok(.72, .1, 200)][k % 3])); da += E(0, -36, 13, 13, ok(.4, .06, 45)) + E(0, 0, 9, 9, ok(.8, .12, 85)) + E(-3, -3, 3, 3, CREAM);
-    this.dial = this.add({ x: 318, z: 178, art: { box: [-80, -80, 160, 160], body: da, edge: 2.2 }, back: false, hinge: () => { const O = this.pagePt(318, 176, 0), a = rad(-this.rot * 3 - 20), F0 = this.fr[1]; O[1] -= 2.4; const X = add([F0.e[0] * cos(a), F0.e[1] * cos(a), 0], EZ, sin(a)), Y = add([-F0.e[0] * sin(a), -F0.e[1] * sin(a), 0], EZ, cos(a)); return [O, X, Y]; } });
+    this.dial = this.add({ x: 318, z: 178, art: { box: [-80, -80, 160, 160], body: da, edge: 2.2 }, back: false, flat: 50, hinge: () => { const O = this.pagePt(318, 176, 0), a = rad(-this.rot * 3 - 20), F0 = this.fr[1]; O[1] -= 2.4; const X = add([F0.e[0] * cos(a), F0.e[1] * cos(a), 0], EZ, sin(a)), Y = add([-F0.e[0] * sin(a), -F0.e[1] * sin(a), 0], EZ, cos(a)); return [O, X, Y]; } });
     const rayPage = (x, y) => { const e = eyePos(), d = rayDir(x, y), t = -e[1] / d[1]; return add(e, d, t); }, rayZ = (x, y, z) => { const e = eyePos(), d = rayDir(x, y), t = (z - e[2]) / d[2]; return add(e, d, t); };
     const turn = d => { const was = this.rot; let k = d; if (this.rot + d < 0) k *= .25; this.rot = clamp(this.rot + k, -9, this.GOAL + 14); this.rv = this.rv * .5 + (this.rot - was) * 60 * .5; };
     this.dH = new Dial({ gain: -1, r: 80, turn, ang: (x, y) => { const p = rayZ(x, y, 80); return Math.atan2(p[0], max(40, -p[1] + C0)) * 180 / PI; }, hitFn: (x, y) => { const p = rayZ(x, y, 90); return abs(p[0]) < 300 && p[1] < 8 && p[1] > -(HC + 130) ? .9 : 9; }, onGrab: () => { snd.paper(.4); }, scr: () => project([170, -50, 52]) });
@@ -707,7 +731,7 @@ class SceneHill extends Scene {
     this.dD.gain = -1 / 3; this.handles = [this.dD, this.dH]; this.stepSnd = 0; this.tk = 0;
   }
   wheel(z, hc, art, c, cd, hs, seed, front) { // 扇形を並べた円盤
-    const T = this.T, R0 = HR, sil = (() => { const w = Math.sqrt(R0 * R0 - (R0 - hc) * (R0 - hc)); let d = `M${F(-w)} 2`; for (let i = 0; i <= 24; i++) { const x = -w + i / 24 * w * 2; d += `L${F(x)} ${F(-(Math.sqrt(R0 * R0 - x * x) - (R0 - hc)))}`; } return P(d + `L${F(w)} 2Z`, c || INK); })();
+    const T = this.T, R0 = HR, sil = (() => { const w = Math.sqrt(R0 * R0 - (R0 - hc) * (R0 - hc)); let d = `M${F(-w)} 2`; for (let i = 0; i <= 24; i++) { const x = -w + i / 24 * w * 2; d += `L${F(x)} ${F(-(Math.sqrt(R0 * R0 - x * x) - (R0 - hc)))}`; } return P(d + `L${F(w)} 2Z`, c || ok(.84, .12, 84)); })();
     const W0 = 296, H0 = hc + hs, w = new WinV(this, z, [-W0, -H0, W0 * 2, H0], sil, { edge: 0 }); w.hc = hc; w.sec = []; const half = R0 * Math.tan(rad(SEC / 2)) + 2, yb = R0 - hc - 60, bx = [-62, -R0 - hs + 4, 124, R0 + hs - yb]; const n = 24, imgs = [];
     const a1 = rad(SEC / 2 + .25), wed = r2 => `M${F(-r2 * Math.sin(a1))} ${F(-r2 * cos(a1))}A${r2} ${r2} 0 0 1 ${F(r2 * Math.sin(a1))} ${F(-r2 * cos(a1))}`;
     for (let k = 0; k < 6; k++) { const inner = `L${F(yb * Math.sin(a1))} ${F(-yb * cos(a1))}L${F(-yb * Math.sin(a1))} ${F(-yb * cos(a1))}Z`, d = wed(R0) + inner; const cc = front ? [ok(.88, .11, 90), ok(.8, .13, 78)][k % 2] : c; let s = art(k) + P(d, cc) + tone((x, y) => { const q = hyp(x, y); return ss(R0 - 8, R0 - 150, q) * .9; }, -62, -R0, 62, -yb, cd, d, 5.4, 28, .6) + L(wed(R0 - 4), CREAM, 2.4, 'opacity=".55"') + L(wed(R0 - 24), cd, 3, 'opacity=".55" stroke-dasharray="7 9"'); if (front) s += TF(`translate(0 ${-R0 + 48}) rotate(90)`, P('M-9 -16H9V4H20L0 24L-20 4H-9Z', k % 2 ? CREAM : ok(.66, .16, 30))) + L(wed(R0 - 74), CREAM, 2, 'opacity=".4"'); else if (k % 2) s += P(wed(R0 - 14) + `L${F((R0 - 40) * Math.sin(a1))} ${F(-(R0 - 40) * cos(a1))}A${R0 - 40} ${R0 - 40} 0 0 0 ${F(-(R0 - 40) * Math.sin(a1))} ${F(-(R0 - 40) * cos(a1))}Z`, cd, 'opacity=".22"'); imgs.push(img(bx, s, { edge: 1.6, seed: seed + k })); }
@@ -743,13 +767,13 @@ class SceneRiver extends Scene {
     // 両岸の台
     const top = img([0, 0, 330, 262], R(0, 0, 330, 262, 5, T.grass) + tone((x, y) => .2 + ss(200, 0, x) * .3, 0, 0, 330, 262, T.grass2, null, 6, 28, .5) + [...Array(18)].map(() => flowerS(14 + r() * 300, 12 + r() * 236, 4.4, r() < .5 ? T.flower : CREAM)).join('') + P('M0 96H330V178H0Z', T.ground) + tone(() => .5, 0, 96, 330, 178, T.ground2, null, 6, 28, .5), { edge: 0 });
     const soil = w => { let s = R(0, 0, w, RH, 2, ok(.6, .09, 55)) + tone((x, y) => ss(0, RH, y), 0, 0, w, RH, ok(.4, .08, 45), null, 5, 30, .6) + [...Array(Math.round(w / 34))].map((_, k) => E(16 + k * 34 + r() * 10, 26 + r() * 10, 7, 4.6, ok(.78, .05, 70))).join(''); let d = `M0 0H${w}V9`; for (let x = w; x > 0; x -= 13) d += `q-3 9 -6.5 9q-3.5 0 -6.5 -9`; return img([0, 0, w, RH], s + P(d + 'Z', T.grass2), { edge: 0 }); }; const s1 = soil(330), s2 = soil(262), z0 = -160, zl = 262;
-    for (const k of [-1, 1]) { const b = (w, h, im, hinge, sh) => { const p = this.add({ x: k, side: k, z: 0, art: { box: [0, 0, w, h], body: R(0, 0, w, h, 2, INK), img: im, edge: 0 }, back: false, shadow: !!sh, hinge }); return p; }; b(330, zl, top, () => [this.pagePt(k < 0 ? -RX - 322 : RX, z0, RH), this.axisX(k, 0), EZ]); b(330, RH, s1, () => { const O = this.pagePt(k < 0 ? -RX - 322 : RX, z0 + zl, RH); return [O, this.axisX(k, 0), [-this.f[0], -this.f[1], -this.f[2]]]; }, true); const w3 = b(zl, RH, s2, () => { const O = this.pagePt(k * RX, k < 0 ? z0 + zl : z0, RH); return [O, k < 0 ? [0, 0, -1] : EZ, [-this.f[0], -this.f[1], -this.f[2]]]; }); w3.front.className = 'p two'; }
+    for (const k of [-1, 1]) { const b = (w, h, im, hinge, sh, zk) => { const p = this.add({ x: k, side: k, z: 0, zk, art: { box: [0, 0, w, h], body: R(0, 0, w, h, 2, INK), img: im, edge: 0 }, back: false, shadow: !!sh, hinge }); return p; }; b(330, zl, top, () => [this.pagePt(k < 0 ? -RX - 322 : RX, z0, RH), this.axisX(k, 0), EZ], false, -176); b(330, RH, s1, () => { const O = this.pagePt(k < 0 ? -RX - 322 : RX, z0 + zl, RH); return [O, this.axisX(k, 0), [-this.f[0], -this.f[1], -this.f[2]]]; }, true, -174); const w3 = b(zl, RH, s2, () => { const O = this.pagePt(k * RX, k < 0 ? z0 + zl : z0, RH); return [O, k < 0 ? [0, 0, -1] : EZ, [-this.f[0], -this.f[1], -this.f[2]]]; }, false, -178); w3.front.className = 'p two'; }
     // 波の紙
     const wave = (c, d, h) => { let p = 'M-190 4V' + F(-h); for (let x = -190; x < 190; x += 38) p += `q9.5 -13 19 -6q7 6 3 11q9 2 16 -5`; return P(p + 'V4Z', c) + tone((x, y) => ss(-h, 4, y) * .9, -190, -h - 12, 190, 4, d, p + 'V4Z', 5, 28, .5); };
-    this.waves = [[-112, 24], [-60, 22], [86, 25]].map(([z, h], n) => { const w = new WinV(this, z, [-RX, -h - 20, RX * 2, h + 20], R(-RX, -h - 6, RX * 2, h + 8, 0, INK), { shadow: false, edge: 0 }); w.k = w.add([-192, -h - 22, 384, h + 28], img([-192, -h - 22, 384, h + 28], wave([T.water2, T.water, T.water2][n], T.water, h), { edge: 2 })); return w; });
+    this.waves = [[-112, 24], [-60, 22], [86, 25]].map(([z, h], n) => { const w = new WinV(this, z, [-RX, -h - 20, RX * 2, h + 20], R(-RX, -h - 6, RX * 2, h + 8, 0, T.water2), { shadow: false, edge: 0 }); w.k = w.add([-192, -h - 22, 384, h + 28], img([-192, -h - 22, 384, h + 28], wave([T.water2, T.water, T.water2][n], T.water, h), { edge: 2 })); return w; });
     // 橋
-    this.span = .22; this.sag = { x: 0, v: 0 }; this.panW = (RX * 2 + 6) / BN; const wo = [ok(.72, .1, 62), ok(.64, .1, 52)]; this.pans = []; for (let k = 0; k < BN; k++) { const q = this.panW, im = img([0, 0, q, 112], R(0, 0, q, 112, 2, wo[k % 2]) + L(`M${q / 2} 3V109`, ok(.48, .08, 45), 1.6) + tone((x, y) => ss(-4, q, x), 0, 0, q, 112, ok(.42, .08, 40), null, 4.6, 30, .35) + E(q / 4, 8, 2, 2, ok(.45, .07, 45)) + E(q * .75, 104, 2, 2, ok(.45, .07, 45)) + R(0, 0, q, 5, 0, CREAM, 'opacity=".7"') + R(0, 107, q, 5, 0, CREAM, 'opacity=".7"'), { edge: 0 }); const p = this.add({ x: k < BN / 2 ? -1 : 1, z: 0, art: { box: [0, 0, q, 112], body: R(0, 0, q, 112, 2, INK), img: im, edge: 0 }, back: false, shadow: true, hinge: () => this.panPose(k) }); p.front.className = 'p two'; const e = this.add({ x: k < BN / 2 ? -1 : 1, z: 0, art: { box: [0, 0, q, 7], body: R(0, 0, q, 7, 0, INK), img: imgRaw([0, 0, q, 7], R(0, 0, q, 7, 0, ok(.86, .06, 75)) + L(`M0 6H${q}`, ok(.5, .08, 45), 2)), edge: 0 }, back: false, shadow: false, hinge: () => { const [O, X] = this.panPose(k); return [add(O, EZ, 112.4), X, [0, 1, 0]]; } }); e.front.className = 'p two'; this.pans.push(p); }
-    const rc = ok(.66, .16, 28); this.ring = this.add({ x: 1, z: 40, d: 0, art: { box: [-42, -84, 84, 86], body: L('M0 0V-20', ok(.5, .15, 25), 9) + E(0, -44, 33, 33, rc) + tone((x, y) => ss(-20, 40, x + y + 44), -34, -78, 34, -10, INK, ov(0, -44, 33, 33), 4.6, 30, .22) + E(0, -44, 24, 24, ok(.96, .02, 85)) + arrowS(0, -44, -90, .78, rc), edge: 2.2 }, back: false, hinge: () => { const O = this.pagePt(this.ex() < 0 ? -.01 : .01, 58, RH + 4 + (this.latB ? -200 : 0)); O[0] += this.ex(); return [O, [1, 0, 0], [0, -this.f[1], -this.f[2]]]; } });
+    this.span = .22; this.sag = { x: 0, v: 0 }; this.panW = (RX * 2 + 6) / BN; const wo = [ok(.72, .1, 62), ok(.64, .1, 52)]; this.pans = []; for (let k = 0; k < BN; k++) { const q = this.panW, im = img([0, 0, q, 112], R(0, 0, q, 112, 2, wo[k % 2]) + L(`M${q / 2} 3V109`, ok(.48, .08, 45), 1.6) + tone((x, y) => ss(-4, q, x), 0, 0, q, 112, ok(.42, .08, 40), null, 4.6, 30, .35) + E(q / 4, 8, 2, 2, ok(.45, .07, 45)) + E(q * .75, 104, 2, 2, ok(.45, .07, 45)) + R(0, 0, q, 5, 0, CREAM, 'opacity=".7"') + R(0, 107, q, 5, 0, CREAM, 'opacity=".7"'), { edge: 0 }); const p = this.add({ x: k < BN / 2 ? -1 : 1, z: 0, zk: -50 + k * .3, art: { box: [0, 0, q, 112], body: R(0, 0, q, 112, 2, INK), img: im, edge: 0 }, back: false, shadow: true, hinge: () => this.panPose(k) }); p.front.className = 'p two'; const e = this.add({ x: k < BN / 2 ? -1 : 1, z: 0, zk: -46 + k * .3, art: { box: [0, 0, q, 7], body: R(0, 0, q, 7, 0, INK), img: imgRaw([0, 0, q, 7], R(0, 0, q, 7, 0, ok(.86, .06, 75)) + L(`M0 6H${q}`, ok(.5, .08, 45), 2)), edge: 0 }, back: false, shadow: false, hinge: () => { const [O, X] = this.panPose(k); return [add(O, EZ, 112.4), X, [0, 1, 0]]; } }); e.front.className = 'p two'; this.pans.push(p); }
+    const rc = ok(.66, .16, 28); this.ring = this.add({ x: 1, z: 40, zk: 150, d: 0, art: { box: [-42, -84, 84, 86], body: L('M0 0V-20', ok(.5, .15, 25), 9) + E(0, -44, 33, 33, rc) + tone((x, y) => ss(-20, 40, x + y + 44), -34, -78, 34, -10, INK, ov(0, -44, 33, 33), 4.6, 30, .22) + E(0, -44, 24, 24, ok(.96, .02, 85)) + arrowS(0, -44, -90, .78, rc), edge: 2.2 }, back: false, hinge: () => { const O = this.pagePt(this.ex() < 0 ? -.01 : .01, 58, RH + 4 + (this.latB ? -200 : 0)); O[0] += this.ex(); return [O, [1, 0, 0], [0, -this.f[1], -this.f[2]]]; } });
     this.br = new Handle({ r: 60, near: .5, at: p => [lerp(-RX, RX, this.sp(p)) + 4, -RH - 46, 58], onGrab: () => snd.paper(.5), off2: () => this.latB, onDrag: () => { this.sld = (this.sld || 0) + 1; if (this.sld % 3 === 0) snd.tick(this.br.raw); }, onRelease: () => snd.paper(.3) });
     // ふた（大きな波）
     const fw = `M-56 0C-60 -30 -52 -58 -22 -66C4 -74 22 -58 16 -44C10 -34 -4 -40 -2 -48C-14 -44 -10 -24 8 -22C34 -20 40 -44 56 -42C60 -20 58 -8 56 0Z`; this.fl = new Flap(this, { x: 54, z: 104, side: 1, mode: 'bottom', grab: [0, -40], r: 58, art: { box: [-66, -80, 132, 82], body: P(fw, T.water) + tone((x, y) => ss(-70, 0, y), -60, -76, 60, 0, ok(.5, .1, 245), fw, 5, 28, .5) + L('M-46 -20C-46 -44 -34 -56 -14 -56M-30 -10q10 -9 20 0t20 0t20 0', CREAM, 4), edge: 2.4 } }); this.fl.h.off2 = () => !this.latB || !this.stuck; this.flaps.push(this.fl);
@@ -846,7 +870,7 @@ class SceneFest extends Scene {
     this.gifts = [[0, 0, 108], [-66, -.34, 92], [66, .34, 92], [-104, -.72, 74], [104, .72, 74]].map(([x, a, h], n) => this.add({ x: .001, z: 8, d: 0, off: n === 0 ? -3 : -6 - n, cross: true, art: { box: [-92, -h - 170, 184, h + 172], body: stem(h, n % 2 ? 14 : -14) + TF(`translate(0 ${-h})`, heads[n]), edge: 2.4 }, shadow: false, back: false, vis: false, gx: x, ga: a, n, gk: { x: 0, v: 0 } }));
     const zz = (() => { let d = 'M-16 0'; for (let k = 0; k < 9; k++) d += `L${k % 2 ? -16 : 16} ${-8 - k * 13}`; return d; })(); this.spr = this.add({ x: .001, z: 8, d: 0, off: -31, cross: true, art: { box: [-26, -118, 52, 122], body: L(zz, ok(.86, .1, 85), 7) + L(zz, ok(.6, .12, 45), 1.6), edge: 1.6 }, shadow: false, back: false, vis: false });
     this.party = new Party(this, { z: 8, face: 1, cut: true }); for (const k of roster(5)) this.party.addFriend(k); this.extra = [];
-    const col = ok(.66, .16, 28); this.tab = new Handle({ r: 62, near: .5, at: p => this.pagePt(158, 214 + p * 84, 0), onGrab: () => snd.paper(.6), onRelease: () => this.toss() }); this.add({ x: 158, z: 150, art: { box: [-48, 0, 96, 106], body: pullArt(90, col, ok(.5, .15, 25)), edge: 2 }, back: false, hinge: () => { const O = this.pagePt(158, 144 + this.tab.p * 84, 0); O[1] -= 1.5; return [O, this.fr[1].e, EZ]; } }); this.add({ x: 158, z: 145, art: { box: [-66, -10, 132, 20], body: R(-60, -5, 120, 10, 5, ok(.35, .06, 40)) + R(-62, -8, 124, 7, 3, st[0]), edge: 2 }, back: false, shadow: false, hinge: () => { const O = this.pagePt(158, 146, 0); O[1] -= 2.6; return [O, this.fr[1].e, EZ]; } });
+    const col = ok(.66, .16, 28); this.tab = new Handle({ r: 62, near: .5, at: p => this.pagePt(158, 214 + p * 84, 0), onGrab: () => snd.paper(.6), onRelease: () => this.toss() }); this.add({ x: 158, z: 150, art: { box: [-48, 0, 96, 106], body: pullArt(90, col, ok(.5, .15, 25)), edge: 2 }, back: false, flat: 50, hinge: () => { const O = this.pagePt(158, 144 + this.tab.p * 84, 0); O[1] -= 1.5; return [O, this.fr[1].e, EZ]; } }); this.add({ x: 158, z: 145, art: { box: [-66, -10, 132, 20], body: R(-60, -5, 120, 10, 5, ok(.35, .06, 40)) + R(-62, -8, 124, 7, 3, st[0]), edge: 2 }, back: false, shadow: false, flat: 60, hinge: () => { const O = this.pagePt(158, 146, 0); O[1] -= 2.6; return [O, this.fr[1].e, EZ]; } });
     this.handles = [this.tab]; this.cheer = 0; this.air = { on: false, h: 0, v: 0 }; this.open = 0; this.n = 0; this.capS = { x: 0, v: 0 }; this.big = 0;
   }
   night() { return .6 * ss(1.6, 3, this.phi) * (1 - .45 * this.open); }
@@ -912,7 +936,7 @@ class Desk {
   }
   retheme() { const old = this.props.filter(p => p.themed); this.props = this.props.filter(p => !p.themed); old.forEach((p, i) => { killEls([p.el]); this.themedProp(p.x, p.z, p.r * 57, i); }); }
   update(dt) { for (const p of this.props) { spring(p.w, 0, 90, 5, dt); spring(p.h, 0, 170, 9, dt); if (p.vx) { p.dx += p.vx * dt; p.vx *= Math.exp(-2.2 * dt); if (abs(p.vx) < 1) p.vx = 0; } else p.dx *= Math.exp(-.35 * dt); } }
-  render() { const b = this.box, k = 2.4; show(this.el, true); setM(this.el, [b[0] * k + 30, TH + 2.4, b[1] * k - 420], [k, 0, 0], [0, 0, k], 0, this.el._q); show(this.el2, true); setM(this.el2, [(b[0] + b[2] / 2 - 1) * k + 30, TH + 2.4, b[1] * k - 420], [k, 0, 0], [0, 0, k], 0, this.el2._q); for (const p of this.props) { const r = p.r + p.w.x, X = [cos(r), 0, sin(r)], Y = [-sin(r), 0, cos(r)], h = max(0, p.h.x), O = [p.x - sin(p.r) * p.dx * (p.kind === 'roll' ? 1 : 0), TH - 2 - h, p.z + cos(p.r) * p.dx * (p.kind === 'roll' ? 1 : 0)]; p.o = O; const q = project(O), vis = q[0] > -90 && q[0] < view.w + 90 && q[1] > -90 && q[1] < view.h + 90; show(p.el, vis); if (vis) setM(p.el, add(add(O, X, p.box[0]), Y, p.box[1]), X, Y, 0, p.el._q); } }
+  render() { setZ(this.el, 0); setZ(this.el2, 0); const b = this.box, k = 2.4; show(this.el, true); setM(this.el, [b[0] * k + 30, TH + 2.4, b[1] * k - 420], [k, 0, 0], [0, 0, k], 0, this.el._q); show(this.el2, true); setM(this.el2, [(b[0] + b[2] / 2 - 1) * k + 30, TH + 2.4, b[1] * k - 420], [k, 0, 0], [0, 0, k], 0, this.el2._q); for (const p of this.props) { const r = p.r + p.w.x, X = [cos(r), 0, sin(r)], Y = [-sin(r), 0, cos(r)], h = max(0, p.h.x), O = [p.x - sin(p.r) * p.dx * (p.kind === 'roll' ? 1 : 0), TH - 2 - h, p.z + cos(p.r) * p.dx * (p.kind === 'roll' ? 1 : 0)]; p.o = O; setZ(p.el, 2); const q = project(O), vis = q[0] > -90 && q[0] < view.w + 90 && q[1] > -90 && q[1] < view.h + 90; show(p.el, vis); if (vis) setM(p.el, add(add(O, X, p.box[0]), Y, p.box[1]), X, Y, 0, p.el._q); } }
   poke(sx, sy) { for (const p of this.props) { if (!p.o) continue; const q = project(p.o); if (hyp(q[0] - sx, q[1] - sy) < max(40, 52 * view.S)) { p.h.v += 170; p.w.v += (rnd() < .5 ? -1 : 1) * (p.kind === 'spin' ? 16 : 5); if (p.kind === 'roll') p.vx += (rnd() < .5 ? -1 : 1) * 120; snd.pop(); if (p.kind === 'snip') { snd.noise(.05, .3, 2400); snd.noise(.05, .3, 2400, .8, .13); } if (p.kind === 'cup') FX.dust(add(p.o, [0, -10, 0]), 4); return true; } } return false; }
 }
 
@@ -938,7 +962,7 @@ function beginTurn(k, dirBack) { if (book.turn || book.flip) return false; if (k
 function stepTurn(dt) {
   const T = book.turn; if (!T) return; const k = T.k; let a = book.a[k];
   if (T.held) { let g = T.aim; if (T.limit < 180) g = T.limit * (1 - Math.exp(-g / T.limit)); T.v = (g - a) * 24; a += (g - a) * min(1, dt * 26); T.rust = (T.rust || 0) + abs(T.v) * dt; if (T.rust > 26) { T.rust = 0; snd.slide(.4); } }
-  else { const d = T.to - a, s = Math.sign(d), want = s * clamp(abs(d) * 3.1, 34, 270); T.v += (want - T.v) * min(1, dt * 9); a += T.v * dt; if ((s > 0 && a >= T.to - .3) || (s < 0 && a <= T.to + .3) || s === 0) { a = T.to; book.a[k] = a; endTurn(T); return; } }
+  else { const d = T.to - a, s = Math.sign(d), want = s * clamp(abs(d) * 2.7, 30, 178); T.v += (want - T.v) * min(1, dt * 9); a += T.v * dt; if ((s > 0 && a >= T.to - .3) || (s < 0 && a <= T.to + .3) || s === 0) { a = T.to; book.a[k] = a; endTurn(T); return; } }
   book.a[k] = clamp(a, 0, 180);
 }
 function endTurn(T) {
@@ -1015,9 +1039,9 @@ function tick(dt) {
   let p = G.prog; if (book.pos >= 1 && book.pos <= NL) { const S = G.built[book.pos]; p = max(p, (.02 + (book.pos - 1 + (S ? S.prog() : 0) * .92) / NL * .98)); } G.prog = min(G.finished ? 1 : .985, p); if (G.finished) G.prog = 1;
 }
 function render() {
-  const c = view; ground.style.transform = world.style.transform = `translate3d(${n2(c.cx)}px,${n2(c.cy)}px,0) scale3d(${n5(cam.zoom)},${n5(cam.zoom)},${n5(cam.zoom)}) rotateX(${n5(-cam.pitch)}deg) rotateY(${n5(cam.yaw)}deg) translate3d(${n2(-cam.fx * c.S)}px,${n2(-cam.fy * c.S)}px,${n2(-cam.fz * c.S)}px)`;
+  viewMat(); Zs.set();
   desk.render(); body3.render();
-  for (let i = 1; i <= NL; i++) { const S = G.built[i]; if (!S) continue; S.frames(); const vis = S.phi > .165 && !book.flip; const pages = (S.phi > .004 && !book.flip) || i === book.pos; S.pages.forEach((e, k) => { const F0 = S.fr[k], hide = !pages; show(e, !hide || i === book.pos + 1); if (hide) { if (i === book.pos + 1) warm(e); return; } const X = k ? F0.e : [-F0.e[0], -F0.e[1], 0], O = add(add([0, 0, -D / 2], F0.m, F0.y), F0.e, k ? 0 : W); setM(e, O, X, EZ, W, e._q); });
+  for (let i = 1; i <= NL; i++) { const S = G.built[i]; if (!S) continue; S.frames(); const vis = S.phi > .165 && !book.flip; const pages = (S.phi > .004 && !book.flip) || i === book.pos; S.pages.forEach((e, k) => { const F0 = S.fr[k], hide = !pages; show(e, !hide || i === book.pos + 1); if (hide) { if (i === book.pos + 1) warm(e); return; } const X = k ? F0.e : [-F0.e[0], -F0.e[1], 0], O = add(add([0, 0, -D / 2], F0.m, F0.y), F0.e, k ? 0 : W); setM(e, O, X, EZ, W, e._q); setZ(e, S.zb + k); });
     if (vis) { S.layout(); S.allDraw(true); } else if (i === book.pos + 1 && !book.flip) S.warmAll(); else if (S._w !== 0) { S.allDraw(false); } S._w = vis ? 1 : i === book.pos + 1 ? 2 : 0; }
   { const S = G.scene, n = S && S.night ? S.night() : 0; G.nt = n; if (nightEl._o !== n2(n)) { nightEl._o = n2(n); nightEl.style.opacity = n2(n); } }
   FX.render(); renderOver();
@@ -1027,7 +1051,7 @@ Scene.prototype.warmAll = function () { this.wc = this.wc || 0; const L0 = [...t
 
 function resize() {
   const w = window.innerWidth || 1024, h = window.innerHeight || 768; view.w = w; view.h = h; view.portrait = h > w * 1.05; view.S = view.portrait ? w / 640 : min(w / 1010, h / 742); view.P = 1750 * view.S; const dpr = window.devicePixelRatio || 1; view.Q = dpr < 1.6 ? 1.4 : 1; view.cx = w / 2; view.cy = view.portrait ? h * .5 : h * .515;
-  stage.style.perspective = view.P + 'px'; stage.style.webkitPerspective = view.P + 'px'; stage.style.perspectiveOrigin = `${view.cx}px ${view.cy}px`; for (const e of allEl) { sizeEl(e); e._m = ''; }
+  for (const e of allEl) { sizeEl(e); e._m = ''; }
   nightEl.style.background = `radial-gradient(70% 62% at 50% 44%, ${ok(.5, .1, 285, 0)} 0%, ${ok(.36, .1, 280, .3)} 55%, ${ok(.2, .08, 280, .74)} 100%)`;
 }
 let paused = false, last = 0, acc = 0;
