@@ -61,7 +61,7 @@ static Bin churchBin(World&W){
   // ridge cresting
   for(float q=nx0+.4f;q<33.6f;q+=.55f)if(std::fabs(q-24.2f)>1.1f)b.add(M.cu,pyr(4,.10f,rg+.22f,.02f,rg+.62f,0),xfT({q,0,0}));
   // sacristy on the north side
-  {Xf x=xfT({31.f,0,-8.0f});b.add(M.st,box({0,1.2f,0},{2.6f,3.2f,3.4f}),x);for(int s:{-1,1})R.add(M.sl,roofQuad(s>0?vec3(3.f,4.2f,3.4f):vec3(-3.f,4.2f,-3.8f),s>0?vec3(3.f,4.2f,-3.8f):vec3(-3.f,4.2f,3.4f),s>0?vec3(0,7.6f,-3.8f):vec3(0,7.6f,3.4f),s>0?vec3(0,7.6f,3.4f):vec3(0,7.6f,-3.8f)),x);chimney(W,b,x.pt({1.f,6.2f,-2.f}),2.4f,3);b.merge(makeWindow(W,.9f,1.4f,1,true,{.8f,.02f,80},2,1.2f,5),x*rot(PI)*xfT({0,2.2f,3.41f}));b.merge(makeWindow(W,.9f,1.4f,1,true,{.8f,.02f,80},2,1.2f,6),x*rot(PI/2)*xfT({0,2.2f,2.61f}));}
+  {Xf x=xfT({31.f,0,-8.0f});b.add(M.st,box({0,1.2f,0},{2.6f,3.2f,3.4f}),x);for(int s:{-1,1})R.add(M.sl,roofQuad(s>0?vec3(3.f,4.2f,3.4f):vec3(-3.f,4.2f,-3.8f),s>0?vec3(3.f,4.2f,-3.8f):vec3(-3.f,4.2f,3.4f),s>0?vec3(0,7.6f,-3.8f):vec3(0,7.6f,3.4f),s>0?vec3(0,7.6f,3.4f):vec3(0,7.6f,-3.8f)),x);chimney(W,b,x.pt({1.f,6.2f,-2.f}),2.4f,3);b.merge(winFlat(W,.9f,1.4f,1,true,{.8f,.02f,80},2,1.2f,5),x*rot(PI)*xfT({0,2.2f,3.41f}));b.merge(winFlat(W,.9f,1.4f,1,true,{.8f,.02f,80},2,1.2f,6),x*rot(PI/2)*xfT({0,2.2f,2.61f}));}
   Mesh cap=snowCap(R,{.cell=.17f,.thick=.34f,.edge=.4f,.overhang=.07f,.maxSlope=66,.step=.3f,.patch=.10f,.drift=.8f,.seed=21,.smooth=3});b.merge(R);b.add(M.sn,cap);
   // sheltered snow heaps slid off the aisle roofs
   for(int s:{-1,1})for(int k=0;k<4;k++)b.add(M.sn,heap(1.5f,.75f,.9f,k*3+s+5,14),xfT({nx0+2.f+k*4,-.05f,s*10.f}));

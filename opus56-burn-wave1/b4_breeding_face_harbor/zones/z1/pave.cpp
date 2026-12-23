@@ -22,7 +22,7 @@ GS Ground::eval(float x,float z,float cell)const{GS o;vec3 p(x,0,z);vec2 q(x,z);
   // setts: identical cell pattern to Kit::cobble so that relief and colour line up
   float k=1-smooth(.05f,.11f,cell);Vor v=worley(vec3(x/.15f,0,z/.15f),.55f);o.stone=-.013f+.006f*noise(p*.45f)+k*(.017f*(smooth(0.f,.30f,v.f2-v.f1)-1)+.007f*(v.id.x-.5f))-.045f*wt;
   float n1=noise(p*.42f+vec3(7,0,3)),n2=noise(p*1.45f),n3=noise(p*4.6f);float fine=cell<.05f?.0050f*noise(p*11.f)+(cell<.02f?.0022f*noise(p*27.f):0):0;
-  float wear=smooth(.35f,1.f,t)*sat(.42f+1.05f*n1+.35f*n2);o.trod=.006f+.009f*n2+.006f*n3+fine-.030f*wear-.05f*sh*sat(.75f+.5f*n2);o.trod=mix(o.trod,.0f+fine*.5f+.0035f*n3*smooth(.18f,.6f,r0),wt);
+  float wear=smooth(.35f,1.f,t)*sat(.50f+1.05f*n1+.35f*n2);o.trod=.006f+.009f*n2+.006f*n3+fine-.034f*wear-.05f*sh*sat(.75f+.5f*n2);o.trod=mix(o.trod,.0f+fine*.5f+.0035f*n3*smooth(.18f,.6f,r0),wt);
   // soft snow left at the sides + shovelled banks
   float bh=0;for(auto k2:bb[bz(z)]){auto&b=banks[k2];float d=1e9f;for(size_t i=0;i+1<b.p.size();i++)d=std::min(d,dseg(q,b.p[i],b.p[i+1]));d+=.10f*n2+.05f*n3;if(d<b.w*2.4f){float g=std::exp(-sqr(d/b.w)*1.25f);bh=std::max(bh,b.h*g*(1+.38f*noise(vec3(x*1.2f,b.seed,z*1.2f))+.16f*n3));}}
   if(bh>.012f){Vor c=worley(vec3(x*5.6f,3,z*5.6f),1);float amt=sat(bh/.16f);bh+=amt*(.060f*(sat(.95f-c.f1)-.42f)+(cell<.05f?.020f*(.6f-worley(vec3(x*15.f,9,z*15.f),1).f1):0));}
@@ -49,8 +49,8 @@ static void band(World&W,Bin&out,const std::vector<float>&X,const std::vector<fl
     for(int j=0;j+1<nz;j++)for(int i=0;i+1<nx;i++){size_t k=(size_t)j*nx+i;if(!(vis(k)||vis(k+1)||vis(k+nx)||vis(k+nx+1)))continue;if(h(k)<-.3f&&h(k+1)<-.3f)continue;uint32_t a=V(i,j),b=V(i+1,j),c=V(i+1,j+1),d=V(i,j+1);m.F.push_back({a,d,c});m.F.push_back({a,c,b});}
     out.add(mats[L],m);}}
 void buildPaving(World&W){Bin b;int st=W.K.cobble({.47f,.022f,268},.15f,.20f);
-  auto Xn=graded({{-9.3f,.040f},{-3.2f,.034f},{-.80f,.0125f},{.80f,.0125f},{3.0f,.030f},{5.56f,.030f}}),Xm=graded({{-9.3f,.065f},{5.3f,.065f},{5.56f,.04f}}),Xf_=graded({{-9.3f,.10f},{5.2f,.10f},{5.56f,.05f}}),Xs=graded({{-9.3f,.085f},{5.2f,.085f},{5.56f,.045f}});
-  band(W,b,Xn,graded({{-13,.036f},{-3.4f,.0135f},{1.4f,.0125f},{5.5f,.024f},{13,.040f}}),&Xm,&Xs,st);
-  band(W,b,Xm,graded({{-46,.095f},{-13,.070f}}),&Xf_,nullptr,st);band(W,b,Xf_,graded({{-165.4f,.18f},{-90,.13f},{-46,.11f}}),nullptr,nullptr,st);band(W,b,Xs,graded({{13,.08f},{60.6f,.13f}}),nullptr,nullptr,st);
+  auto Xn=graded({{-9.3f,.046f},{-3.2f,.036f},{-.80f,.0135f},{.80f,.0135f},{3.0f,.034f},{5.56f,.034f}}),Xm=graded({{-9.3f,.076f},{5.3f,.076f},{5.56f,.045f}}),Xf_=graded({{-9.3f,.125f},{5.2f,.125f},{5.56f,.05f}}),Xs=graded({{-9.3f,.11f},{5.2f,.11f},{5.56f,.045f}});
+  band(W,b,Xn,graded({{-13,.042f},{-3.4f,.0145f},{1.4f,.0135f},{5.5f,.027f},{13,.046f}}),&Xm,&Xs,st);
+  band(W,b,Xm,graded({{-46,.115f},{-13,.080f}}),&Xf_,nullptr,st);band(W,b,Xf_,graded({{-165.4f,.21f},{-90,.16f},{-46,.125f}}),nullptr,nullptr,st);band(W,b,Xs,graded({{13,.095f},{60.6f,.16f}}),nullptr,nullptr,st);
   printf("z1 paving: %zu tris, %zu stamps\n",b.tris(),G->st.size());W.addStatic(std::move(b));}
 }

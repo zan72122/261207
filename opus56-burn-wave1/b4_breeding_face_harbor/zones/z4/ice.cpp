@@ -8,7 +8,7 @@ static float laneD(float x,float z){float d=1e9f;for(auto&l:gLanes)d=std::min(d,
 static float cover(Ctx&c,float x,float z){ // 0..1 share of the sea under ice
   float s=c.W.T.shore(x,z);if(s>-.4f&&x>6)return 0;float w=1-smooth(8,44,x-5.5f+7*noise(vec3(1,2,z*.03f))),n=1-smooth(5,30,z+165),h=x>100&&z<20?1-smooth(2,20,-s):0;
   float br=noise(vec3(x*.055f,1,z*.055f))+.5f*noise(vec3(x*.14f,7,z*.14f));float row=noise(vec3((x*.75f+z*.65f)*.020f,3,(x*-.65f+z*.75f)*.060f));float se=smooth(-30,45,z+x*.12f)*smooth(-.22f,.30f,row+.25f*br)*.95f;float mid=.55f*smooth(.25f,.55f,row+.3f*br);
-  float a=std::max(std::max(w,.85f*n),std::max(.8f*h,std::max(se,mid)));return sat(a*1.15f+.42f*br*(a>.02f?1:0)-.06f);}
+  float a=std::max(std::max(w,.85f*n),std::max(.8f*h,std::max(se,mid)));if(a<.02f)return 0;/* packs and pools: a steep threshold keeps clear dark water between dense rafts */float v=a*.95f+.95f*br+.30f*noise(vec3(x*.31f,4,z*.31f));return smooth(.30f,.52f,v)*mix(.80f,.97f,a);}
 static float sizeR(float x,float z){float a=mix(.50f,1.15f,smooth(12,42,x));float se=smooth(-10,70,z)*smooth(6,40,x);float n=smooth(-70,-150,z);return a+2.0f*se+.35f*n+.5f*smooth(60,140,x);}
 struct Floe { float x,z,r; int tier; };
 static void floeMesh(const std::vector<Floe>&F,size_t i,const std::vector<std::pair<int,float>>&nb,uint32_t seed,int lod,Mesh&top,Mesh&side,bool&nilas){

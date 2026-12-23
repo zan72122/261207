@@ -60,7 +60,8 @@ rail1 206 37 -244.5
 rail1 221 37 -233
 rail1 238 37 -223
 rail1 252 37 -217
-rail2 318 36.5 -214
+rail2 296 36.5 -208
+rail2 316 36.5 -213
 rail2 332 36.5 -217
 rail2 352 36.2 -222
 rail2 380 35.5 -236
@@ -72,3 +73,33 @@ rail2 494 27 -455
 rail2 497 26 -500
 rail2 498 26 -510
 train 62    # head of the locomotive: metres before the ridge tunnel mouth is reached = path length from the west portal + n
+# --- E1 hamlet: lane width  x z  x z ...   (houses are grown along both sides), wharf, slips, yards
+lane 3.0 212.5 -216  207 -207  199 -199  190 -193  180 -187  171 -181  165 -172
+lane 2.4 190 -193  191 -210  187 -226  180 -240
+lane 2.4 199 -199  202 -184  201 -168  196 -152  190 -140  184 -128
+lane 2.6 171 -181  175 -168  176 -155  174 -141  176 -127  181 -113  188 -101
+lane 2.0 176 -155  188 -160  201 -168
+lane 2.0 184 -128  196 -121  208 -116  219 -108
+wharf 164 -146  142 -141  4.4          # shore x z -> sea end x z, width
+wharf 172 -112  157 -106  3.2
+boathouse 165 -160.5  -1.75
+boathouse 165.8 -154  -1.65
+boathouse 167 -136  -1.55
+boathouse 168.6 -128.6  -1.45
+boathouse 170.5 -121  -1.5
+boathouse 178 -98  -1.2
+boatyard 167.5 -170.5  2.6             # half-built boat on stocks, two shipwrights and a lantern (story)
+rack 184 -145 .5
+rack 187 -137 .6
+rack 180 -119 1.2
+rack 193 -112 .2
+rack 206 -126 1.9
+nets 178.5 -148 1.5
+nets 169.5 -143.5 .2
+smokehouse 196 -135 -1.2
+well 186 -190.5
+boat 150 -149 .5
+boat 147 -136.5 -.4
+boat 154 -101 .9
+boat 158 -114 2.3
+boat 143 -148 1.1

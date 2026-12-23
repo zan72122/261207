@@ -13,6 +13,7 @@ int cobbleWet(World&W,Lch c,float size,float dust);
 int glaze(World&W,Lch c,float rough=.12f);         // glazed / candied / waxed surface, no snow dust
 int crust(World&W,Lch c);                          // baked crust, flour-dusted
 int glassJar(World&W,Lch c);                       // tinted thin glass
+int iceGlow(World&W); int snowGlow(World&W);
 int knit(World&W,Lch c,Lch c2,float stripe);       // chunky knit wool, stripes along object y
 // ---- timber & small solids
 Mesh beam(vec3 a,vec3 b,float w,float h,float rnd,float bev=.006f,vec3 up=vec3(0,1,0)); // squared timber a->b, UV.u along it

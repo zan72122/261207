@@ -42,3 +42,6 @@
 53	22256	1798034352424889103	CMakeFiles/harbor.dir/src/hair.cpp.o	587e603bfad46142
 53	25277	1798034355444889282	CMakeFiles/harbor.dir/src/render.cpp.o	83a5a2b9c6aef94
 25277	25425	1798034355596085437	harbor	16621e18d16dd74b
+2	56	0	/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/build_dev/CMakeFiles/cmake.verify_globs	a5d25d231ac3b26a
+58	4221	1798034466956895911	CMakeFiles/harbor.dir/src/sky.cpp.o	e9dfa989d362bf2a
+4222	4408	1798034467147944466	harbor	16621e18d16dd74b

@@ -41,7 +41,7 @@ void shrouds(Ctx&c,Bin&b,vec3 top,const std::vector<vec3>&feet,float r,float rat
 // ---- tallship.cpp / steam.cpp
 Bin tallShip(Ctx&); Bin schooner(Ctx&,int seed,int col,float L,int masts); Bin paddler(Ctx&); Bin tug(Ctx&,int seed); Bin lighter(Ctx&,int seed,int cargo); Bin treeBarge(Ctx&); Bin launch(Ctx&,int seed);
 // ---- pier.cpp
-void quayWall(Ctx&); void pier(Ctx&,float x0,float z0,float x1,float z1,float w,float y,int seed,bool head); void dolphin(Ctx&,float x,float z,int seed); void pontoon(Ctx&,float x,float z,float yaw,float L,float w,int seed); void clutter(Ctx&,const std::string&k,float x,float y,float z,float yaw,int seed);
+void quayWall(Ctx&); void pier(Ctx&,float x0,float z0,float x1,float z1,float w,float y,int seed,bool head,float dens=1); void dolphin(Ctx&,float x,float z,int seed); void pontoon(Ctx&,float x,float z,float yaw,float L,float w,int seed); void clutter(Ctx&,const std::string&k,float x,float y,float z,float yaw,int seed);
 extern std::vector<std::array<float,6>> gDecks; // x0,z0,x1,z1,w,y of every timber deck
 // ---- breakwater.cpp
 void breakwater(Ctx&); void lighthouse(Ctx&,vec3 p);
