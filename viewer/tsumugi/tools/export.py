@@ -52,10 +52,10 @@ def vnormals(P, I): return normals(P, I)
 
 # ---------- 部品 ----------
 BUDGET = {  # 削減版の三角形予算（実体ごと、複数配置は1配置あたり）
- 'body_d': 370000, 'floor': 56000, 'water': 4000, 'dr_satin': 66000, 'dr_bodice': 66000, 'hall_shell': 26000, 'hall_end': 6000, 'hall_bricks': 24000, 'hall_arcade': 14000, 'hall_pillar': 36000,
- 'unicorn': 88000, 'base': 24000, 'swan': 26000, 'plinth': 5000, 'chand': 30000, 'eye_sclera': 9000, 'eye_cornea': 5000, 'eye_iris': 24000, 'eye_pupil': 384, 'tears': 1500, 'drops': 9000, 'uni_eye': 1,
+ 'body_d': 290000, 'floor': 56000, 'water': 4000, 'dr_satin': 52000, 'dr_bodice': 52000, 'hall_shell': 26000, 'hall_end': 6000, 'hall_bricks': 24000, 'hall_arcade': 14000, 'hall_pillar': 36000,
+ 'unicorn': 68000, 'base': 24000, 'swan': 26000, 'plinth': 5000, 'chand': 20000, 'eye_sclera': 9000, 'eye_cornea': 5000, 'eye_iris': 24000, 'eye_pupil': 384, 'tears': 1500, 'drops': 9000, 'uni_eye': 1,
  'gr0': 56, 'gr1': 56, 'gr2': 56, 'gr3': 56, 'gr4': 56, 'voids': 8, 'veil': 60, 'crystal': 44, 'flame': 40}
-FLOWER_TRIS = 230
+FLOWER_TRIS = 180
 MARGIN = dict(body_d=4e-4, floor=2.5e-3, hall_shell=6e-3, hall_end=6e-3, unicorn=1.2e-3, dr_satin=8e-4, dr_bodice=6e-4)
 
 def mat34s(o):
@@ -101,8 +101,8 @@ def resample(S, k):
     u = np.linspace(0, d[-1], k); return np.stack([np.interp(u, d, S[:, j]) for j in range(S.shape[1])], 1)
 
 # 削減版の糸：(残す割合, 半径の倍率, 点の間隔m, 最小点数, 最大点数)
-STRANDS = dict(hair=(.095, 5.8, .028, 8, 18), vellus=(.14, 2.0, 1, 2, 2), lashes=(1, 1.1, .0017, 5, 8), brows=(.85, 1.15, .0022, 3, 5),
-    dr_emb=(.8, 1.2, .0045, 2, 40), dr_semb=(.36, 1.9, .006, 2, 20), dr_semf=(.24, 2.6, .006, 2, 3), dr_trim=(.75, 1.3, .004, 2, 260), dr_belt=(.45, 2.0, .004, 2, 320), dr_cuff=(.30, 2.4, .003, 2, 500),
+STRANDS = dict(hair=(.14, 6.0, .040, 7, 13), vellus=(.14, 1.2, 1, 2, 2), lashes=(1, 1.45, .0017, 5, 8), brows=(.9, 2.1, .0022, 3, 5),
+    dr_emb=(.8, 1.2, .0045, 2, 40), dr_semb=(.36, 1.9, .006, 2, 20), dr_semf=(.18, 4.0, .006, 2, 3), dr_trim=(.75, 1.3, .004, 2, 260), dr_belt=(.45, 2.0, .004, 2, 320), dr_cuff=(.30, 2.4, .003, 2, 500),
     tiara_wire=(1, 1, .003, 2, 80), jw_chain=(1, 1, .003, 2, 120), chain=(1, 1, .02, 2, 30))
 def curve_part(o, m, full):
     n = os.path.basename(o['file'])[:-4]; d = load(n); CP = d['CP'].astype(np.float64); off = d['off'].ravel().astype(np.int64)
@@ -114,10 +114,16 @@ def curve_part(o, m, full):
     if full: return dict(CP=CP, off=off, col=col)
     frac, rm, step, kmin, kmax = STRANDS.get(n, (1, 1, .005, 2, 40))
     rg = np.random.default_rng(5); ns = len(off) - 1; keep = np.sort(rg.permutation(ns)[:max(1, int(round(ns * frac)))])
+    NB = 2040 if n == 'hair' else 0   # 末尾の 2040 本は三つ編み：多めに残して細かく折る
+    if NB: keep = np.concatenate([keep[keep < ns - NB], ns - NB + np.sort(rg.permutation(NB)[:620])])
     A = np.concatenate([CP, col], 1); out = []; lens = []
     for i in keep:
-        S = A[off[i]:off[i + 1]]; L = np.linalg.norm(np.diff(S[:, :3], axis=0), axis=1).sum(); k = int(np.clip(math.ceil(L / step) + 1, kmin, kmax))
-        R = resample(S, k); R[:, 3] *= rm
+        S = A[off[i]:off[i + 1]]; L = np.linalg.norm(np.diff(S[:, :3], axis=0), axis=1).sum(); br = NB and i >= ns - NB
+        k = int(np.clip(math.ceil(L / (.007 if br else step)) + 1, kmin, 55 if br else kmax))
+        if n == 'hair':   # 細かな縮れは間引くと折れ線になるので、先に均す
+            from scipy.ndimage import gaussian_filter1d
+            sg = 1.0 if br else 4.0; a0, a1 = S[0].copy(), S[-1].copy(); S = S.copy(); S[:, :3] = gaussian_filter1d(S[:, :3], sg, axis=0, mode='nearest'); S[0] = a0
+        R = resample(S, k); R[:, 3] *= rm * (.7 if br else 1)
         if n == 'vellus' or (k == 2 and len(S) > 2): R = np.stack([S[0], S[-1]]); R = R.copy(); R[:, 3] = S[:, 3].max() * rm * .85
         out.append(R); lens.append(len(R))
     A = np.concatenate(out); return dict(CP=A[:, :4], off=np.concatenate([[0], np.cumsum(lens)]), col=A[:, 4:7])
@@ -144,6 +150,8 @@ def gather(full):
         if n == 'gobo': continue   # カメラに写らない光の型抜き。影は焼き込みに入る
         kind = int(np.fromfile(o['file'], np.uint32, 2)[1]); inst = mat34s(o); mat = o['mat']
         if not full and n in ('dr_net1', 'dr_net2', 'dr_sleeveL', 'dr_sleeveR'): continue
+        if kind != 0 and inst:   # 糸と粒の配置変換（シャンデリアの飾り・鎖）
+            M, t = inst[0][0], inst[1][0]; inst = None; o['xf'] = (M, t)
         if kind == 0:
             part = mesh_part(o, m, full)
             if inst and len(inst[0]) <= 6 and n != 'veil':   # 少数の配置は世界座標へ展開（配置ごとに光が違う）
@@ -157,12 +165,14 @@ def gather(full):
                 parts.append(dict(name=n, src=n, mat=mat, kind=0, part=part, inst=inst))
             else: parts.append(dict(name=n, src=n, mat=mat, kind=0, part=part))
         elif kind == 1:
-            parts.append(dict(name=n, src=n, mat=mat, kind=2, curve=curve_part(o, m, full), inst=inst))
+            c = curve_part(o, m, full)
+            if 'xf' in o: c['CP'] = c['CP'].copy(); c['CP'][:, :3] = xf(o['xf'][0], c['CP'][:, :3])
+            parts.append(dict(name=n, src=n, mat=mat, kind=2, curve=c))
         else:
             d = load(n); CP = d['CP'].astype(np.float64); h = np.fromfile(o['file'], np.uint32, 6)
             cc = np.fromfile(o['file'], np.float32)[-len(CP) * 3:].reshape(-1, 3) if h[5] else np.ones((len(CP), 3))
             col = np.array(m['col']) * cc
-            if n == 'uni_eye' or len(CP) == 1: pass
+            if 'xf' in o: CP = CP.copy(); CP[:, :3] = xf(o['xf'][0], CP[:, :3])
             parts.append(dict(name=n, src=n, mat=mat, kind=3, sph=dict(P=CP[:, :3], r=CP[:, 3], C=col)))
     if not full: parts += sheet_parts(mats)
     return parts, mats
@@ -199,7 +209,9 @@ def prep():
                 _, j = tree.query(X); B = np.concatenate([X + CN[j] * 1.5e-3, CN[j], np.zeros((len(X), 1)), np.zeros((len(X), 1))], 1); B[:, 6] = 0
             else: B = np.concatenate([X, np.tile([0, 1.0, 0], (len(X), 1)), c['CP'][:, 3:4] / STRANDS.get(p['name'], (1, 1))[1], np.full((len(X), 1), 2)], 1)
         else:
-            s = p['sph']; X = s['P']; counts[p['name']] = len(X) * (80 if np.median(s['r']) > .003 else 8); B = np.concatenate([X, np.tile([0, 1.0, 0], (len(X), 1)), s['r'][:, None], np.full((len(X), 1), 2)], 1)
+            s = p['sph']; X = s['P']; counts[p['name']] = len(X) * (80 if np.median(s['r']) > .003 else 20); B = np.concatenate([X, np.tile([0, 1.0, 0], (len(X), 1)), s['r'][:, None], np.full((len(X), 1), 2)], 1)
+        if k == 3 and p['name'].startswith('dr_'):   # 布の上の真珠は、布の外向きに少し浮かせて測る
+            _, j = tree.query(X); B = np.concatenate([X + CN[j] * (s['r'][:, None] + 8e-4), CN[j], np.zeros((len(X), 2))], 1)
         p['bake'] = (off, len(B)); off += len(B); pts.append(B.astype(np.float32))
     np.concatenate(pts).tofile(os.path.join(WORK, 'points.f32'))
     pickle.dump(parts, open(os.path.join(WORK, 'reduced.pkl'), 'wb'), protocol=4)
@@ -307,7 +319,7 @@ def add_part(g, p, mats, E, full):
             att = dict(POSITION=g.attr(Q, minmax=True), COLOR_0=g.attr(u16c(col), True), _IRR=g.attr(enc_irr(E), True), _RADIUS=g.attr(r.astype(np.float32)))
             g.mesh(name, att, g.line_index(I, len(X)), mi, node=node, mode=1, extras=dict(strands=int(len(off) - 1), onCloth=int(name in ON_CLOTH)))
     else:
-        s = p['sph']; big = np.median(s['r']) > .003; V, F = icosphere(2 if len(s['r']) == 1 else 1 if (big or full) else 0) if (full or big or len(s['r']) == 1) else octahedron()
+        s = p['sph']; big = np.median(s['r']) > .003; V, F = icosphere(2 if len(s['r']) == 1 else 1 if (big or full) else 0)
         att = dict(POSITION=g.attr(V, minmax=True), NORMAL=g.attr(i8n(V), True))
         ia = dict(TRANSLATION=g.attr(s['P'].astype(np.float32), target=None), SCALE=g.attr(np.repeat(s['r'][:, None], 3, 1).astype(np.float32), target=None), _COLOR_0=g.attr(s['C'].astype(np.float32), target=None), _IIRR=g.attr(E.astype(np.float32), target=None))
         g.mesh(name, att, g.index(F, len(V)), mi, inst=ia)
@@ -332,7 +344,9 @@ def write():
                 w = np.array([1, .75, .55]) if kind == 'skin' else 1
                 E[:, :3] = E[:, :3] * (1 - w) + S * w
         elif k == 2:
-            off = p['curve']['off']; 
+            off = p['curve']['off']
+            if p['name'] == 'hair':   # 髪の光は近くの毛で均す（一本ごとの粒はざらつきになる）
+                X = p['curve']['CP'][:, :3]; _, J = cKDTree(X).query(X, 24, workers=-1); E[:, :3] = E[J, :3].mean(1)
             for t in range(2):
                 first = np.zeros(n, bool); last = np.zeros(n, bool); first[off[:-1]] = True; last[off[1:] - 1] = True; a = np.arange(n)
                 E[:] = (E * 2 + E[np.where(first, a, a - 1)] + E[np.where(last, a, a + 1)]) / 4

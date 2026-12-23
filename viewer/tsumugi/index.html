@@ -104,7 +104,7 @@ uniform float uScaleQ;
 #endif
 uniform float uEMax, uTMax, uFocal;
 uniform mat4 uReflMat;
-varying vec3 vCol, vP, vN, vT, vLocal; varying vec4 vIrr, vAux; varying float vCov, vH; varying vec4 vReflPos;
+varying vec3 vCol, vP, vN, vT, vLocal; varying vec4 vIrr, vAux; varying float vCov, vH, vPx, vSeed; varying vec4 vReflPos;
 void main(){
   vec3 pos = position;
   vec3 col = vec3(1);
@@ -122,7 +122,7 @@ void main(){
   #ifndef NO_NORMAL
   n = normalize(mat3(M)*normal);
   #endif
-  vCov = 1.; vH = 0.; vT = vec3(0,1,0);
+  vCov = 1.; vH = 0.; vPx = 0.; vSeed = 0.; vT = vec3(0,1,0);
   vec4 wp = M*vec4(pos,1);
   #ifdef RIBBON
     // 静的な帯を中心線へ戻し、画面を向く帯に作り直す
@@ -130,7 +130,7 @@ void main(){
     vec3 t = normalize(_ht.xyz); float r = abs(_ht.w), sg = sign(_ht.w);
     vec3 V = normalize(cameraPosition-ctr); vec3 side = normalize(cross(t,V));
     float d = length(cameraPosition-ctr); float px = r*uFocal/d;
-    float minPx = .55; if(px<minPx){ vCov = px/minPx; r = minPx*d/uFocal; }
+    float minPx = .55; vPx = px; vSeed = fract(dot(_ht.xyz, vec3(3.1,5.7,7.3)) + r*1e4); if(px<minPx){ vCov = px/minPx; r = minPx*d/uFocal; }
     wp = vec4(ctr + side*sg*r, 1); vH = sg; vT = t; n = normalize(cross(side,t)); if(dot(n,V)<0.) n=-n;
   #endif
   #ifdef LINES
@@ -160,7 +160,7 @@ uniform sampler2D uScene, uRefl; uniform vec2 uRes; uniform mat4 projectionMatri
 uniform vec3 uBase, uSpecCol, uSheen, uSigA, uFrostCol, uEmit;
 uniform float uRough, uRough2, uMix2, uF0, uFrost, uSigS, uCloud, uCloudF, uIor, uGlint, uGlintSize, uAlpha, uTrans;
 uniform vec4 uClear;
-varying vec3 vCol, vP, vN, vT, vLocal; varying vec4 vIrr, vAux; varying float vCov, vH; varying vec4 vReflPos;
+varying vec3 vCol, vP, vN, vT, vLocal; varying vec4 vIrr, vAux; varying float vCov, vH, vPx, vSeed; varying vec4 vReflPos;
 
 void main(){
   if(uReflPass>.5 && vP.y<uWaterY) discard;
@@ -177,19 +177,26 @@ void main(){
   // 髪：繊維の色 × 焼き込んだ全方向の光 ＋ 毛軸に沿う二つの艶
   vec3 T = normalize(vT);
   vec3 cc = albedo;
-  c = cc*E*1.55*(1.+.25*abs(vH));
+  #ifdef HEAD_HAIR
+  cc = pow(mix(albedo, vec3(.66,.52,.33), .72), vec3(.82,.80,.86));
+  E = E*.92 + vec3(.10,.095,.10);
+  #endif
+  // 帯の中に細い毛筋を刻む（寄っても藁に見えないように）
+  if(vPx>1.2){ float x=(vH*.5+.5)*floor(clamp(vPx*1.3,2.,9.)); float id=floor(x)+floor(vSeed*997.); float h=hash13(vec3(id,vSeed*31.,7.));
+    float line=1.-smoothstep(.22,.5,abs(fract(x)-.5)); alpha*=mix(1., line*(.55+.9*h), clamp(vPx-1.2,0.,1.)*.85); cc*=.93+.14*h; }
+  c = cc*E*1.7*(1.+.2*abs(vH));
   for(int i=0;i<2;i++){
     vec3 L = normalize(uLp[i]+.5*(uLu[i]+uLv[i]) - vP);
     float solid = length(cross(uLu[i],uLv[i]))/dot(uLp[i]-vP,uLp[i]-vP);
     float th = dot(T,L)+dot(T,V);
-    float r1 = exp(-pow((th+.09)/.16,2.)), r2 = exp(-pow((th-.14)/.3,2.));
+    float r1 = exp(-pow((th+.09)/.22,2.)), r2 = exp(-pow((th-.14)/.35,2.));
     c += uLe[i]*solid*(r1*.010+r2*.035*cc)*occ;
   }
   c += envS(reflect(-V,N),.6)*.012;
 #elif defined(K_GLASS)
   float thick = clamp(vIrr.a, .004, .35);
   float cl = 1.;
-  if(uCloud>0.){ vec3 q=vP*uCloudF; float w=fbm3(q*.6); float n=fbm3(q*1.4+w*1.6); float k=smoothstep(.40,.72,n); cl=(1.-uCloud)+uCloud*k*k*3.2; }
+  if(uCloud>0.){ vec3 q=vP*uCloudF; float w=fbm3(q*.6); float n=fbm3(q*1.4+w*1.6); float k=smoothstep(.40,.72,n); cl=(1.-uCloud)+uCloud*k*k*3.2; cl=mix(1.,cl,.55); }
   if(uClear.w>0.) cl *= .04+.96*smoothstep(uClear.w*.35,uClear.w,length(vP-uClear.xyz));
   // 凹凸の細かい揺らぎ
   vec3 Ng = normalize(N + (vec3(vn(vP*55.),vn(vP*55.+9.),vn(vP*55.+21.))-.5)*uRough*.5);
@@ -198,17 +205,23 @@ void main(){
   vec3 refl = envS(R, uRough*.8) + lightsSpec(vP,R,uRough+.02,occ);
   vec3 Tr = refract(-V, Ng, 1./uIor);
   vec3 behind;
+  #ifdef NO_SCENE
+  if(false){
+#else
   if(uReflPass<.5){
+#endif
     vec4 clip = projectionMatrix*viewMatrix*vec4(vP+Tr*thick*1.3,1);
     vec2 uv = clamp(clip.xy/clip.w*.5+.5, .001, .999);
     behind = textureLod(uScene, uv, uRough*9.).rgb;
   } else behind = envS(Tr, uRough);
-  float milk = 1.-exp(-uSigS*cl*thick*1.1);
+  float milk = (1.-exp(-uSigS*cl*thick*1.1))*mix(.8,.55,step(20.,uSigS));
   vec3 absorb = exp(-uSigA*thick*1.7);
-  vec3 inner = E*exp(-uSigA*.14)*.95;
+  if(uSigS>20.){ float key = dot(N, normalize(vec3(-.55,.55,.62))); E *= mix(vec3(.66,.76,.93), vec3(1.04,1.02,1.02), smoothstep(-.35,.85,key)); }
+  vec3 inner = E*exp(-uSigA*(.14+.16*step(20.,uSigS)))*(.95-.12*step(20.,uSigS))*(.55+.45*nv)*(1.-.1*step(20.,uSigS));
   c = mix(behind*absorb, inner, milk);
   float fr = clamp(uFrost+vAux.y, 0., 1.);
-  if(fr>0.){ float g = fbm3(vP*260.); c = mix(c, uFrostCol*E*(.86+.28*g), clamp(fr*(1.5+1.2*(fbm3(vP*23.)-.5)),0.,.92)); }
+  if(uClear.w>0.) fr *= .1+.9*smoothstep(uClear.w*.3,uClear.w,length(vP-uClear.xyz));
+  if(fr>0.){ float g = fbm3(vP*260.); c = mix(c, uFrostCol*E*(.86+.28*g), clamp(fr*(1.05+1.4*(fbm3(vP*23.)-.5)),0.,.9)); }
   c = c*(1.-F) + refl*F;
 #elif defined(K_CORNEA)
   vec3 R = reflect(-V,N); float F = fres(nv,.022);
@@ -239,6 +252,11 @@ void main(){
   #endif
   vec3 R = reflect(-V,N);
   vec3 F = F0 + (1.-F0)*pow(1.-nv,5.)*(1.-rough*.7);
+  #ifdef FOLIAGE
+    // 花と葉は一株一つの光なので、面の向きと根元の陰で立体感を戻す
+    float sun = max(dot(N, normalize(vec3(-.5,.62,.6))),0.);
+    E *= (.42 + .95*sun) * mix(.45, 1.1, smoothstep(0., .035, vLocal.y));
+  #endif
   float eo = clamp(dot(E,vec3(.333))*1.3, 0., 1.);
   vec3 spec = envS(R, rough)*F*eo*.8 + lightsSpec(vP,R,rough,occ)*F;
   if(uMix2>0.) spec = mix(spec, envS(R,uRough2)*F*eo*.8 + lightsSpec(vP,R,uRough2,occ)*F, uMix2);
@@ -267,6 +285,8 @@ function makeMaterial(mesh, src) {
   const ribbon = !!g.attributes._ht;
   let K = '';
   if (kind === 'hair') K = 'K_HAIR';
+  if (src.name === 'hair') defines.HEAD_HAIR = 1;
+  if (src.name === 'leaf' || src.name === 'petal') defines.FOLIAGE = 1;
   if (kind === 'sheer') K = 'K_SHEER';
   if (kind === 'glass') K = 'K_GLASS';
   if (kind === 'metal') K = 'K_METAL';
@@ -320,6 +340,7 @@ function stageOf(mesh) {
 /* 気泡・宝石・水晶は小さいので、不透明の明るい粒として描く（氷の屈折越しに見える） */
 function smallGlass(mesh) {
   const n = mesh.material.name;
+  if (n === 'gem' || n === 'crystal') mesh.material.defines.NO_SCENE = 1;
   if (n === 'pvoid' || n === 'void') { delete mesh.material.defines.K_GLASS; delete mesh.material.defines.HAS_IIRR; delete mesh.material.defines.HAS_IRR; mesh.material.uniforms.uBase.value.set(.85, .9, .95); mesh.material.uniforms.uF0.value = .06; mesh.material.uniforms.uRough.value = .1; }
 }
 
@@ -332,7 +353,7 @@ function install(gltf, target) {
   gltf.scene.traverse(o => { if (o.isMesh || o.isLineSegments) list.push(o); });
   for (const o of list) {
     const g = o.geometry, src = o.material;
-    if (g.attributes._iirr && !g.attributes._iirr.isInstancedBufferAttribute) { const a = g.attributes._iirr; g.setAttribute('_iirr', new THREE.InstancedBufferAttribute(a.array, a.itemSize, a.normalized)); }
+    if (g.attributes._IIRR) { const a = g.attributes._IIRR; g.deleteAttribute('_IIRR'); g.setAttribute('_iirr', new THREE.InstancedBufferAttribute(a.array, a.itemSize, a.normalized)); }
     o.material = makeMaterial(o, src);
     smallGlass(o);
     o.userData.stage = stageOf(o);
