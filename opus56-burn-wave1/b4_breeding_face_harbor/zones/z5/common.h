@@ -37,6 +37,8 @@ void hangLantern(World&W,Mats&M,Bin&b,vec3 p,float pw);                      // 
 Bin rockProto(World&W,int mat,int seed,vec3 rr,float snow); Bin dory(World&W,Mats&M,int seed,float L,Lch col,bool oars); Bin barrel(World&W,Mats&M,int seed); Bin tuft(World&W,int seed); Bin crates(World&W,Mats&M,int seed); Bin boathouse(World&W,Mats&M,int seed,Lch c,bool open,Bin*inside,bool piles=false);
 // foot trail / cart track draped on S.gy: width w0->w1, both edges sink under the snow; tapered ends narrow and fade out instead of being cut
 void footTrail(Shared&S,Bin&out,const std::vector<vec3>&pts,float w0,float w1,bool taperA,bool taperB,int seed,float dirt=.5f,float bank=.12f);
+// drop faces steeper than minNy and connected scraps smaller than minArea (keeps thin snow sheets from showing as shards against rock)
+void pruneSheet(Mesh&m,float minNy,float minArea);
 // snow embankment around a rectangular plinth (half size hw x hd, wall top of the snow = y0) down to the ground; front door gap on +z
 void snowSkirt(Shared&S,Bin&out,const Xf&x,float hw,float hd,float y0,float gapX,float gapW,int seed);
 // builders

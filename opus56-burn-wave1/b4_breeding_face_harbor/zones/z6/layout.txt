@@ -28,7 +28,7 @@ open -260 -1010 120 70 20 .8
 abbey 215 -640 0 0
 lookout 78 -668 20 1
 cable 18 -626 593 -2610
-# road name width dirt maxgradeflag seed  x z x z ...
+# road name width dirt grade(1 = 15 %, 0 = 22 %, 2 = drawn exactly through the points) seed  x z x z ...
 # join x z width : ends of lanes that belong to other zones (Z2 west gate, Z2 west lane, Z3 upper lane, town gate)
 join -118 -133 2.8
 join -121 36 3.0
@@ -103,7 +103,7 @@ windmill -196 -128 48 1
 road ridge 3.4 .5 1 21       -118 -133 -138 -108 -165 -92 -192 -156 -222 -215 -232 -330 -240 -430 -200 -528
 road pond 3.2 .5 1 22        -222 -215 -262 -235 -330 -270 -415 -285 -440 -230 -490 -165 -640 -120
 road southwest 3.2 .5 1 23   -165 -92 -178 0 -190 90 -160 190 -120 260 -66 290
-road westlane 3.0 .5 1 24     -121 36 -129 36 -146 46 -184 52
+road westlane 3.0 .5 2 24     -121 36 -128 37 -137 41.5 -147 47 -158 48 -170 52 -184 52
 hamlet -178 28 34 6 -1 23 90 .5
 hamlet -505 -185 48 10 2 24 160 .4
 avenue ridge 7 1

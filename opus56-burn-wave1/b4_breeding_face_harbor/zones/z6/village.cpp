@@ -84,12 +84,13 @@ static std::vector<vec3> pathOf(World&W,float x,float z,vec2 d0,float len,float 
 void hamlets(World&W,const std::vector<LRow>&L){plots.clear();std::vector<Ham> hm;
   // 1. all lanes of all hamlets, tied to the road network, before the first house is placed
   for(auto&l:L)if(l.k=="hamlet"){hm.push_back({&l,Rng((int)l[5]*771+3),{}});Ham&H=hm.back();Rng&r=H.r;float cx=l[0],cz=l[1],R=l[2],face=l[6]*PI/180;int ch=l[4],seed=l[5];open_.field(cx,cz,R*1.22f,R*.98f,0,.35f,gslope(W,cx,cz,20)>25?.72f:.93f);
-    int nl=R>60?3:2;vec3 g=gn(W,cx,cz,20);vec2 c(-g.z,g.x);float gl=length(c);if(gl<.12f)c={std::cos(face),-std::sin(face)};else c=c*(1/gl);vec2 dn(-c.y,c.x);bool tied=false;
+    int nl=R>60?3:R<40?1:2;vec3 g=gn(W,cx,cz,20);vec2 c(-g.z,g.x);float gl=length(c);if(gl<.12f)c={std::cos(face),-std::sin(face)};else c=c*(1/gl);vec2 dn(-c.y,c.x);bool tied=false;
     for(int k=0;k<nl;k++){float off=(k-(nl-1)*.5f)*R*.62f+(ch>=0?10:0);float x=cx+dn.x*off,z=cz+dn.y*off;for(int t=0;t<12&&roadGap(x,z)<9;t++){x+=dn.x*3*(k?1:-1);z+=dn.y*3*(k?1:-1);}std::vector<vec3> p;for(int s=-1;s<=1;s+=2){auto q=pathOf(W,x,z,c*float(s),R*r.f(.8f,1.1f),.2f,seed,r);if(q.size()>1&&roadGap(q.back().x,q.back().z)<.2f)tied=true;if(s<0){std::reverse(q.begin(),q.end());p=q;}else p.insert(p.end(),q.begin()+1,q.end());}for(int it=0;it<3;it++){auto q=p;for(size_t i=1;i+1<p.size();i++)q[i]=(p[i-1]+p[i]*2+p[i+1])*.25f;p.swap(q);}if(p.size()<6)continue;road(W,p,3.0f,.45f,seed+k,true,true);H.lanes.push_back(p);}
     // cross lanes between the lanes, then a link to the nearest through road
     auto link=[&](vec2 a,vec2 b,float w,int sd){auto q=route(W,{a,b},.2f);{/* worn footways are never straight */auto o=q;int n=q.size();for(int i=1;i+1<n;i++){vec3 d=normalize(o[i+1]-o[i-1]);float v=std::sin(PI*i/float(n-1)),m=v*(5.5f*noise(vec3(i*.105f,sd*1.7f,2))+2.f*noise(vec3(i*.31f,sd*.9f,6)))*std::min(1.f,n/16.f);q[i].x+=-d.z*m;q[i].z+=d.x*m;q[i].y=gtop(W,q[i].x,q[i].z);}for(int t=0;t<3;t++){auto e=q;for(int i=1;i+1<n;i++)q[i].y=(e[i-1].y+e[i].y*2+e[i+1].y)*.25f;}}if(q.size()>2)road(W,q,w,.4f,sd,true,true);};
     for(size_t k=0;k+1<H.lanes.size();k++){auto&A=H.lanes[k];auto&B=H.lanes[k+1];size_t i=A.size()*(k%2?.7f:.35f);float bd=1e9f;size_t m=0;for(size_t j=1;j+1<B.size();j++){float d=length(vec2(B[j].x-A[i].x,B[j].z-A[i].z));if(d<bd){bd=d;m=j;}}if(bd>7&&bd<70)link({A[i].x,A[i].z},{B[m].x,B[m].z},2.3f,seed+40+k);}
     if(!tied&&H.lanes.size()){float bd=170;vec2 A,B;for(auto&p:H.lanes)for(size_t i=0;i<p.size();i+=(i+1==p.size()?1:std::max<size_t>(1,p.size()/6))){vec2 a(p[i].x,p[i].z),b;float d=throughRoad(a,b,170);if(d<bd){bd=d;A=a;B=b;tied=true;}}if(tied&&bd>4)link(A,B,2.5f,seed+60);}
+    if(R<40){auto q=throughWithin(cx,cz,R*1.25f);if(q.size()>6)H.lanes.push_back(q);} // a handful of farms simply lines the through road
     printf("  hamlet %d lanes %zu %s\n",seed,H.lanes.size(),tied?"tied":"footpaths only");}
   roadsTie(W);
   // 2. churches, houses, props

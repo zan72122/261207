@@ -39,6 +39,7 @@ void lakeIce(World&W,float level,float x0,float z0,float x1,float z1,int seed,bo
 std::vector<vec3> route(const World&W,const std::vector<vec2>&way,float maxGrade=.16f); // least-cost road between way points (switchbacks appear by themselves)
 void road(World&W,const std::vector<vec3>&p,float width,float dirt,int seed,bool walls=true,bool banks=true);
 float throughRoad(vec2 a,vec2&b,float reach); void roadsSeal(); // nearest point on a through road; seal: what is registered so far are the through roads
+std::vector<vec3> throughWithin(float x,float z,float R);
 void roadsReset(); void roadJoin(float x,float z,float w); void roadsTie(World&W); void buildRoads(World&W);
 float roadGap(float x,float z,float*w=nullptr); float roadClear(float x,float z,float yaw,float hx,float hz); // metres to the nearest road edge
 void hamlets(World&W,const std::vector<LRow>&L); void landmarks(World&W,const std::vector<LRow>&L,int pass); // pass 0 roads and big things, 1 after the hamlets: fields, fences, props
