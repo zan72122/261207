@@ -15,7 +15,7 @@ async function open(o) {
   page.on('request', r => { const u = r.url(); if (!u.startsWith('file:') && !u.startsWith('data:') && !u.startsWith('blob:')) log.net.push(u) });
   await page.addInitScript(({ seed, real }) => {
     let s = seed * 7919 | 0; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
-    if (!real) { window.__vt = 1000; performance.now = () => window.__vt; }
+    if (!real) { window.__vt = 1000; performance.now = () => window.__vt; window.requestAnimationFrame = () => 0; window.AudioContext = undefined; window.webkitAudioContext = undefined; } // 手動コマ送りに入る前に実時間で進むと分担ごとに世界がずれるため、rAF を止める。音は実時間で乱数を消費するので映像撮影では切る（音は audio.cjs で検査）
   }, { seed, real });
   if (init) await page.addInitScript(init);
   await page.goto('file://' + path.resolve(file), { waitUntil: 'load', timeout: 120000 });
