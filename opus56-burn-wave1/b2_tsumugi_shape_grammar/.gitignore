@@ -1,0 +1,8 @@
+cache/
+out/
+witness/
+core/target/
+__pycache__/
+*.tsg
+*.ins
+*.raw
