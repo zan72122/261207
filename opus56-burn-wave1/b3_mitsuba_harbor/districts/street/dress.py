@@ -143,7 +143,7 @@ for sd,y in((1,24.65),(1,61.6),(1,105.),(1,151.3),(-1,62.),(-1,105.2)): o.place(
 # 西の石段(テラスへ下りる)
 sw=MB(71)
 for i in range(15): u=-5.3-.31*i;y=45.2;sw.box((ux(u,y),y,ZS(y)-.17*(i+1)-.6),(.34,2.0,1.2),'ashlar',bevel=.015)
-sw.add(S.cap(sw.build(),depth=.07,res=.04,edge=.06));o.mesh('wsteps',sw)
+sw.add(S.cap(sw.build(),depth=.07,res=.06,edge=.06));o.mesh('wsteps',sw)
 # ---------------------------------------------------------------- 欄干の下の庭のテラス(俯瞰と望遠で効く。頂部は手すりより低く)
 r=np.random.default_rng(91);gh=lambda x,y:float(T.height(x,y))
 part('bush0',lambda:TR.conifer(np.random.default_rng(1),1.3,1,snow=.09,slim=.52));part('bush1',lambda:TR.conifer(np.random.default_rng(2),2.4,1,snow=.10,slim=.36));part('bare0',lambda:TR.bare(np.random.default_rng(3),3.0,5));part('bare1',lambda:TR.bare(np.random.default_rng(4),4.6,6));part('fir4',lambda:TR.conifer(np.random.default_rng(6),4.4,1,snow=.12,slim=.27))
@@ -245,7 +245,7 @@ def kama():
     n3=lambda q:nt.fbm(q.reshape(-1,3).astype(float),1.6,3,seed=4).reshape(q.shape[:-1])
     def f(p):
         d=np.maximum(D.ellipsoid(p,(0,0,0),(1.45,1.40,1.65)),-D.ellipsoid(p,(0,0,0),(1.02,.98,1.22)));door=D.smin(D.box(p,(0,-1.1,.30),(.33,.9,.42),.10),D.capsule(p,(0,-2.,.70),(0,-.3,.70),.33),.05);return D.smax(d,-door,.06)+.03*n3(p)
-    V,F,N=D.mesh(f,(-1.6,-1.6,-.1),(1.6,1.6,1.8),.055);m=MB(1);m.raw(V,F,'snow',N=N);l=MB(2)
+    V,F,N=D.mesh(f,(-1.6,-1.6,-.1),(1.6,1.6,1.8),.075);m=MB(1);m.raw(V,F,'snow',N=N);l=MB(2)
     m.cyl((0,.35,-.05),(0,.35,.26),.24,'snow_packed',n=14);m.cyl((0,.35,.26),(0,.35,.34),.035,'street_wax',n=10);l.sphere((0,.35,.41),(.028,.028,.07),'x',10,8);r=np.random.default_rng(3)
     for i in range(9): m.box((0,0,0),(.42,.26,.24),'snow',M=trans(-1.95-.44*(i%3)+.2*(i//6),-.55+.46*((i//3)%2),.12+.245*(i//6))@rotz(r.normal(0,9)),bevel=.03)
     return m.build(),[LM(l,spd='gas',L=420.)]
@@ -260,16 +260,16 @@ kp=MB(91)
 for y0,y1,sg in((43.82,45.4,1),(-10.2,-8.72,-1)):
     for k in range(9):
         u0=-5.02-.50*k;ua=u0-.25;ya=(y0+y1)/2;zt_=min(ZS(y0),ZS(y0))-.028*k+.17;kp.box((ux(ua,ya),ya,zt_-.45),(.505,y1-y0,.9),'granite',bevel=.02)
-kp.add(S.cap(kp.build(),depth=.12,res=.04,edge=.09,seed=9));o.mesh('coping',kp)
+kp.add(S.cap(kp.build(),depth=.12,res=.06,edge=.09,seed=9));o.mesh('coping',kp)
 gz2=lambda u,y:gz(u,y)-.02
 for n,u,y,yaw in(('snowman',-8.0,40.6,150),('snowman2',-9.0,39.3,170),('sled',-6.9,39.4,65),('barrel',-5.75,43.2,0),('barrel2',-6.35,43.35,0),('crate',-7.1,43.3,8),('wood2',-8.3,43.45,0),('icef',-7.7,42.0,0),('icef',-6.2,41.8,0),('folk6',-7.6,39.9,200)): put(n,u,y,yaw=yaw,z=gz2(u,y),lit=1.)
 
 # ---------------------------------------------------------------- 手前右の雪堤の細部: 切り出した塊・刺したままのスコップ・炉の灰・松葉
-for k in range(4): part(f'clod{k}',eval(f'lambda:KL.clods({k+1},{(7,5,9,4)[k]},{(.13,.16,.09,.19)[k]})'),files=('keylamp.py',))
+for k in range(4): part(f'clod{k}',eval(f'lambda:KL.clods({k+1},{(7,6,9,5)[k]},{(.11,.13,.08,.14)[k]})'),files=('keylamp.py',))
 r=np.random.default_rng(321)
 for y in np.arange(-3.2,16.5,.47):
     for u,sp in((3.55,.13),(4.15,.20)):
         q=y+r.uniform(-.2,.2)
-        if r.random()<(.62 if u<4 else .5) and min(abs(q-d) for s_,d in doors if s_>0)>.75: put(f'clod{r.integers(4)}',u+r.normal(0,sp),q,yaw=r.uniform(0,360),dz=-.02,s=r.uniform(.6,1.1))
+        if r.random()<(.62 if u<4 else .5) and min(abs(q-d) for s_,d in doors if s_>0)>.75: put(f'clod{r.integers(4)}',u+r.normal(0,sp),q,yaw=r.uniform(0,360),dz=-.02 if u<4 else -.045,s=r.uniform(.6,1.1))
 put('shovel',4.02,2.25,yaw=-70,dz=-.13,M2=rotx(-11));put('shovel',4.25,7.05,yaw=35,dz=-.12,M2=rotx(9))
 o.mesh('litter',cached('litter4'+KEY,lambda:KL.litter(zf,np.random.default_rng(77)),('keylamp.py','road.py')))

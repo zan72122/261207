@@ -37,11 +37,12 @@ class Field:
         ter=ST(W_TER[1]+.5,W_TER[1]-.5,y)*ST(W_TER[0]-.5,W_TER[0]+.5,y)
         hE=(.17+.11*n1+.035*n2)*np.exp(-((u-4.10)/.42)**2)*(1+.35*fb(x,y,1/4.,2,75));hW=(.17+.11*n1+.035*n2)*np.exp(-((u+4.10)/.42)**2)*(1-ter)+ter*(.07+.08*n1)*np.exp(-((u+4.25)/.30)**2);fade=ST(196,186,y);hE=np.clip(hE,0,1)
         if near.any():   # 手前右の雪堤: 店の人がスコップで積んだ塊の山を、道側から切り立てて掻いた跡
-            top=.21+.07*n1+.03*n2;bk=np.exp(-((u-4.22)/.40)**4);lump=lumps(u,y)*ST(.0,.5,bk);hE=hE*(1-near)+near*(top*bk+lump*(.55+.9*np.clip(n1+.5,0,1)))
+            low=1-.62*np.exp(-((y-1.95)/.42)**4)-.55*np.exp(-((y-6.75)/.45)**4);top=(.165+.075*n1+.02*n2)*low;bk=np.exp(-((u-4.22)/.40)**4);lump=lumps(u,y)*ST(.0,.5,bk);hE=hE*(1-near)+near*(top*bk+lump*(.45+.8*np.clip(n1+.5,0,1))*low)
         Z+=(hE+np.clip(hW,0,1))*gap*fade
         if near.any():
-            yy=y+.05*n1;k_=np.floor(yy/.265);fr=yy/.265-k_;r1,r2=hsh(k_,3.),hsh(k_,7.);uf=3.74+.17*(r1-.5)+.10*n1;d_=u-uf   # 1掻き=幅26.5cm。掻くごとに面の位置と傾きが変わる
-            fl=z0+.012+.030*r2+.010*np.abs(fr-.5)*2+.012*n2;cutz=fl+np.clip(d_,0,9)*(3.2+2.6*r2)+.012*np.sin(d_*42+r1*6)*(d_>0)*(d_<.16);w_=near*ST(3.15,3.32,u)*(u<4.6);Zc=np.minimum(Z,cutz);Z=Z*(1-w_)+Zc*w_;scr=w_*(d_<.01)*ST(-.55,-.10,d_);ex=np.maximum(ex,scr*(.46+.35*n1))
+            # 1掻き=幅26.5cm の平らな面。掻くごとに位置・向き・傾きが少し違い、境目は角が立つ。一部は二段掻きで棚が残る
+            yy=y+.035*n1;k_=np.floor(yy/.265);fr=yy/.265-k_;r1,r2,r3,r4,r5=[hsh(k_,q) for q in(3.,7.,11.,19.,23.)];uf=3.76+.10*(r1-.5)+.10*n1+.085*(r3-.5)*(fr-.5)*2;d_=u-uf
+            sl=4.2+2.8*r2;hl=.10+.07*r5;ld=np.where(r4<.42,.055+.05*r5,0.);dd=d_-np.clip(d_-hl/sl,0,ld);fl=z0+.012+.022*r2+.014*np.clip(np.abs(fr-.5)*2-.8,0,1)*5+.012*n2;cutz=fl+np.clip(dd,0,9)*sl;w_=near*ST(3.15,3.32,u)*(u<4.6);Z=Z*(1-w_)+np.minimum(Z,cutz)*w_;scr=w_*(d_<.01)*ST(-.55,-.10,d_);ex=np.maximum(ex,scr*(.46+.35*n1))
         cl=(1-gap)*ST(2.6,3.4,np.abs(u))*ST(6.,5.,np.abs(u));Z=Z*(1-cl)+(z0+.045+.01*n2)*cl;ex=np.maximum(ex,cl*(.55+.5*n1))
         # --- 歩道(家並み側): 縁石 +.12、踏み固めた雪
         for sd,on in((1,np.ones_like(Z)),(-1,1-ter)):
@@ -67,14 +68,14 @@ def lumps(u,y,c=.215):
     i0,j0=np.floor(u/c),np.floor(y/c);H=np.zeros(np.broadcast(u,y).shape)
     for di in(-1,0,1):
         for dj in(-1,0,1):
-            i,j=i0+di,j0+dj;r=[hsh(i+17.*k,j) for k in range(8)];cu,cy=(i+.15+.7*r[0])*c,(j+.15+.7*r[1])*c;a=r[2]*3.1416;p,q=(u-cu)*np.cos(a)+(y-cy)*np.sin(a),-(u-cu)*np.sin(a)+(y-cy)*np.cos(a);s1,s2=c*(.34+.42*r[3]),c*(.26+.34*r[4]);e=(np.abs(p/s1)**5+np.abs(q/s2)**5)**.2;h=(.028+.105*r[5]**1.6)*(1+.8*(r[6]-.5)*p/s1+.8*(r[7]-.5)*q/s2);H=np.maximum(H,h*np.clip((1.18-e)/.30,0,1)**.7)
+            i,j=i0+di,j0+dj;r=[hsh(i+17.*k,j) for k in range(8)];cu,cy=(i+.15+.7*r[0])*c,(j+.15+.7*r[1])*c;a=r[2]*3.1416;p,q=(u-cu)*np.cos(a)+(y-cy)*np.sin(a),-(u-cu)*np.sin(a)+(y-cy)*np.cos(a);s1,s2=c*(.34+.42*r[3]),c*(.26+.34*r[4]);e=(np.abs(p/s1)**5+np.abs(q/s2)**5)**.2;h=(.028+.105*r[5]**1.6)*(1+.8*(r[6]-.5)*p/s1+.8*(r[7]-.5)*q/s2);H=np.maximum(H,h*np.clip((1.12-e)/.17,0,1)**.7)
     return H
 def uaxis(u0,u1,rx):
     if np.isscalar(rx): return np.linspace(u0,u1,max(2,int(round((u1-u0)/rx))+1))
     rc,rf,a,b=rx;t=np.linspace(u0,u1,4001);w=np.where((np.abs(t)>a)&(np.abs(t)<b),1/rf,1/rc);w=gaussian_filter(w,60,mode='nearest');c=np.concatenate([[0],np.cumsum((w[1:]+w[:-1])/2*np.diff(t))]);n=int(round(c[-1]))+1;return np.interp(np.linspace(0,c[-1],n),c,t)
 def grid(F,u0,u1,y0,y1,rx,ry,hole=None,rim=0.,coarse_tex=False):
     """u(=x-street_x) と y の格子を1枚。hole=(x0,x1,y0,y1) を抜く"""
-    ua=uaxis(u0,u1,rx);nu=len(ua);ny=max(2,int(round((y1-y0)/ry))+1);rf=rx if np.isscalar(rx) else rx[1];F.res=max(rf,ry);U,Y=np.meshgrid(ua,np.linspace(y0,y1,ny));X=U+SX(Y);Z,E=F.z(X,Y);p=SS.PATCH;kp=ST(.05,.30,np.maximum.reduce([p[0]-X,X-p[1],p[2]-Y,Y-p[3]]));Z=Z+(gaussian_filter(Z,(.028/ry,.028/rf),mode='nearest')-Z)*kp
+    ua=uaxis(u0,u1,rx);nu=len(ua);ny=max(2,int(round((y1-y0)/ry))+1);rf=rx if np.isscalar(rx) else rx[1];F.res=max(rf,ry);U,Y=np.meshgrid(ua,np.linspace(y0,y1,ny));X=U+SX(Y);Z,E=F.z(X,Y);p=SS.PATCH;kp=ST(.05,.30,np.maximum.reduce([p[0]-X,X-p[1],p[2]-Y,Y-p[3]]));sm=1-.80*ST(3.2,3.4,U)*ST(5.0,4.8,U)*ST(-7,-6,Y)*ST(20,17,Y);Z=Z+(gaussian_filter(Z,(.028/ry,.028/rf),mode='nearest')-Z)*kp*sm
     if rim>0: d=np.minimum(np.where(np.isclose(u0,-6.35),U-u0,9),np.where(np.isclose(u1,6.35),u1-U,9));Z=Z-np.clip(1-d/rim,0,1)**1.5*.55
     I=np.arange(nu*ny).reshape(ny,nu);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);cx=X.ravel()[q].mean(1);cy=Y.ravel()[q].mean(1);ce=E.ravel()[q].mean(1);cu=U.ravel()[q].mean(1)
     k=np.ones(len(q),bool)
@@ -85,8 +86,10 @@ def grid(F,u0,u1,y0,y1,rx,ry,hole=None,rim=0.,coarse_tex=False):
     for lv in(.38,.66): A,Fc=_cut(A,Fc,lv)
     c=A[Fc].mean(1);ce=c[:,-1];side=np.abs(c[:,-2])>4.62;m=np.zeros(len(Fc),int);m[ce>.38]=1;m[ce>.66]=2;m[(ce>.66)&side]=3
     if coarse_tex: m[(ce>.66)&~side]=4
+    ac=A[Fc,:2].mean(1);an=fb(ac[:,0],ac[:,1],1/.16,3,93)
+    for ax,ay,ar in((4.38,.62,.26),(3.95,.86,.17),(4.45,7.75,.20)): m[(np.hypot(ac[:,0]-ax,(ac[:,1]-ay)*.8)+.30*an<ar)&(m<2)]=5   # 炉の灰を捨てた跡
     u_,inv=np.unique(Fc,return_inverse=True);A=A[u_];n=A[:,3:6]/np.linalg.norm(A[:,3:6],axis=1,keepdims=True)
-    return dict(V=A[:,:3].astype(np.float32),N=n.astype(np.float32),UV=A[:,6:8].astype(np.float32),F=inv.reshape(-1,3).astype(np.uint32),M=m.astype(np.int32),R=np.full(len(Fc),.5,np.float32),mats=['snow','snow_packed','street_slush','street_flag','street_cobtex'])
+    return dict(V=A[:,:3].astype(np.float32),N=n.astype(np.float32),UV=A[:,6:8].astype(np.float32),F=inv.reshape(-1,3).astype(np.uint32),M=m.astype(np.int32),R=np.full(len(Fc),.5,np.float32),mats=['snow','snow_packed','street_slush','street_flag','street_cobtex','street_soot'])
 def _cut(A,F,lv):
     """頂点属性 A の最終列=lv の等値線で三角形を分割"""
     s=A[F,-1]>lv;k=s.sum(1);x=(k==1)|(k==2);G=F[x];s=s[x];odd=np.where((s.sum(1)==1)[:,None],s,~s).argmax(1);r=np.arange(len(G));a,b,c=G[r,odd],G[r,(odd+1)%3],G[r,(odd+2)%3]
@@ -99,8 +102,8 @@ def cobbles(F,rng,u0,u1,y0,y1,skip=None,pu=.118,py=.158,lod=5):
     # 石は坂を横切る列。列ごとにわずかに弧を描く
     Y=Y+.05*np.sin(U*1.1);U,Y=U.ravel(),Y.ravel();X=U+SX(Y);h=zs(Y)-.030+rng.normal(0,.007,len(U))+.012*fb(X,Y,1/.9,2,77);Z,E=F.z(X,Y);k=(Z<h-.001)&(E>.4)
     if skip: k&=~((X>skip[0]-.1)&(X<skip[1]+.1)&(Y>skip[2]-.1)&(Y<skip[3]+.1))
-    X,Y,h=X[k],Y[k],h[k];n=len(X);t=np.linspace(-1,1,lod);A,B=np.meshgrid(t,t);r=(np.abs(A)**3.4+np.abs(B)**3.4)**(1/3.4);S=np.maximum(np.abs(A),np.abs(B));f=np.where(r>1e-6,S/np.maximum(r,1e-6),1.);A2,B2=A*f,B*f;H=np.clip(1-S**2.6,0,1)**.55
-    hx=pu*.5*rng.uniform(.82,.95,n);hy=py*.5*rng.uniform(.82,.95,n);a=rng.normal(0,.07,n);tx,ty=rng.normal(0,.05,(2,n));H0=.034*rng.uniform(.8,1.15,n)
+    X,Y,h=X[k],Y[k],h[k];n=len(X);t=np.linspace(-1,1,lod);t=np.sign(t)*np.abs(t)**.45;A,B=np.meshgrid(t,t);r=(np.abs(A)**3.4+np.abs(B)**3.4)**(1/3.4);S=np.maximum(np.abs(A),np.abs(B));f=np.where(r>1e-6,S/np.maximum(r,1e-6),1.);A2,B2=A*f,B*f;H=np.clip(1-S**4.5,0,1)**.5
+    hx=pu*.5*rng.uniform(.87,.97,n);hy=py*.5*rng.uniform(.87,.97,n);a=rng.normal(0,.07,n);tx,ty=rng.normal(0,.05,(2,n));H0=.034*rng.uniform(.8,1.15,n)
     P=np.stack([A2.ravel()[None]*hx[:,None],B2.ravel()[None]*hy[:,None]],-1);wob=1+.05*np.sin(np.arctan2(B2,A2).ravel()[None]*3+rng.uniform(0,6.28,n)[:,None]);P*=wob[...,None];c,s=np.cos(a)[:,None],np.sin(a)[:,None];px=P[...,0]*c-P[...,1]*s;py_=P[...,0]*s+P[...,1]*c
     V=np.stack([X[:,None]+px,Y[:,None]+py_,h[:,None]-H0[:,None]*(1-H.ravel()[None])+px*tx[:,None]+py_*(ty[:,None]-.2)],-1);I=np.arange(lod*lod).reshape(lod,lod);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);f0=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);Fc=(f0[None]+np.arange(n)[:,None,None]*lod*lod).reshape(-1,3);V=V.reshape(-1,3)
     return dict(V=V.astype(np.float32),N=smooth_normals_fast(V,Fc).astype(np.float32),UV=V[:,:2].astype(np.float32),F=Fc.astype(np.uint32),M=np.zeros(len(Fc),np.int32),R=np.repeat(rng.random(n),len(f0)).astype(np.float32),mats=['street_cob']),n

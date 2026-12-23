@@ -1,7 +1,7 @@
 """確認描画をまとめて行う(場面の組立は1回)。python shots.py [--only a,b] 名:cam名|az,el,dist,dx,dy,dz:fov:露出:WxH ...  az等は姫の足元中心"""
 import sys,os,time,fcntl,argparse,numpy as np
 D=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(os.path.dirname(D));sys.path.insert(0,R)
-ap=argparse.ArgumentParser();A=ap.add_argument;A('v',nargs='+');A('--only',default='princess,princess_testlight');A('--spp',type=int,default=16);A('--depth',type=int,default=5);A('--day',action='store_true');a=ap.parse_args()
+ap=argparse.ArgumentParser();A=ap.add_argument;A('v',nargs='+');A('--only',default='princess,princess_testlight');A('--spp',type=int,default=16);A('--depth',type=int,default=5);A('--day',action='store_true');A('--look',action='store_true');a=ap.parse_args()
 lk=None
 while lk is None:   # 共有の2枠に従う
     for i in range(2):
@@ -19,4 +19,4 @@ for q in a.v:
     if ',' in c:
         az,el,ds,dx,dy,dz=[float(x) for x in c.split(',')];t=np.array([.62+dx,dy,z+dz]);u,l=np.radians(az),np.radians(el);o=t+ds*np.array([np.sin(u)*np.cos(l),-np.cos(u)*np.cos(l),np.sin(l)]);fov=float(fov or 25)
     else: k=cameras.CAM[c];o,t=k['o'],k['t'];fov=float(fov or k['fov'])
-    t1=time.time();r=integ.render(s.scene,s.sensor(o,t,fov,w,h),fov,w,h,a.spp,max_depth=a.depth,clamp=30.,lanes=5_000_000);e=post.grade(post.bloom(post.denoise(r)*ex,.05),1.);cv2.imwrite(f'{R}/wip/princess/{n}.png',e[...,::-1]);print(n,f'{time.time()-t1:.1f}s 計{time.time()-t0:.1f}s',flush=True)
+    t1=time.time();r=integ.render(s.scene,s.sensor(o,t,fov,w,h),fov,w,h,a.spp,max_depth=a.depth,clamp=30.,lanes=5_000_000,groups=s.groups if a.look else None);x=post.mix(r) if a.look else post.denoise(r);e=post.grade(post.bloom(x*ex,.05),1.);cv2.imwrite(f'{R}/wip/princess/{n}.png',e[...,::-1]);print(n,f'{time.time()-t1:.1f}s 計{time.time()-t0:.1f}s',flush=True)

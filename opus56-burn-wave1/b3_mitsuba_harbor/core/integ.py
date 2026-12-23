@@ -6,6 +6,7 @@ def D65(w):
     for i in range(4): o[i]=mi.cie_d65(mi.Float(w[i]))
     return o
 def mis(a,b): a2=a*a;return dr.select(a>0,a2/(a2+b*b),0)
+FAST_SHADOW=False
 @dr.syntax
 def trace(scene,ray,rng,max_depth,rr,pix,clamp,air=None,grp=None,ng=0):
     """air: None か dict(sig=消散係数1/m(550nm), H=尺度高m, z0, hor=Float(72*3)方位5°刻みの空気光RGB線形)。監査通過後の仕上げ専用
@@ -38,7 +39,11 @@ def trace(scene,ray,rng,max_depth,rr,pix,clamp,air=None,grp=None,ng=0):
         isd=bsdf.has_flag(mi.BSDFFlags.DeltaTransmission)
         act=active&val&(depth+1<max_depth)
         # 次イベント推定(エミッターツリー、氷ガラスは透過影)
-        dsn,ew=scene.sample_emitter_direction(si,rng.next_2d(),True,True,act&~isd)
+        if dr.hint(FAST_SHADOW,mode='scalar'):   # 氷・硝子は影を落とさない近似(不透明物だけを遮蔽とみなす)。すりぬけの減衰を毎回計算するより速い
+            dsn,ew=scene.sample_emitter_direction(si,rng.next_2d(),False,True,act&~isd)
+            shr=si.spawn_ray(dsn.d);shr.maxt=dsn.dist*(1-1e-4);blk=scene.ray_test(shr,False,ray_mask=mi.UInt32(2),active=act&~isd&(dsn.pdf>0));ew=dr.select(blk,0,ew)
+        else:
+            dsn,ew=scene.sample_emitter_direction(si,rng.next_2d(),True,True,act&~isd)
         wo=si.to_local(dsn.d);ne=act&~isd&(dsn.pdf>0)
         bv,bp,bs,bw=bsdf.eval_pdf_sample(ctx,si,wo,rng.next_1d(),rng.next_2d(),act)
         D=beta*bv*ew*dr.select(dsn.delta,1.,mis(dsn.pdf,bp))

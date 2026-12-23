@@ -21,31 +21,35 @@ def keylamp(L=600.,arm=.826,hz=3.20):
     # ---- 台座: 八角の礎石、裾の繰形、縦溝の壺、葉の帯
     m.lathe([(.205,-.40),(.205,.055),(.195,.075),(.0,.075)],8,'granite',smooth=False)
     m.lathe([(.172,.06),(.176,.075),(.176,.105),(.168,.118),(.158,.122),(.158,.140),(.166,.150),(.166,.166),(.152,.180)],48,I,caps=False)
-    z=np.linspace(0,1,16);rev(m,.178+.27*z,.150-.028*z+.012*np.sin(PI*z),I,96,.085*np.sin(PI*np.clip(z*1.02,0,1))**.5,16,1.4)
+    z=np.linspace(0,1,16);rev(m,.178+.27*z,.150-.028*z+.012*np.sin(PI*z),I,64,.085*np.sin(PI*np.clip(z*1.02,0,1))**.5,16,1.4)
     m.lathe([(.120,.440),(.136,.452),(.140,.466),(.136,.480),(.118,.490),(.106,.500)],48,I,caps=False)
-    z=np.linspace(0,1,18);rev(m,.498+.24*z,.108-.036*z**.7+.020*np.sin(PI*z)**2,I,96,.10*np.sin(PI*z)**.5,12,1.4)
+    z=np.linspace(0,1,18);rev(m,.498+.24*z,.108-.036*z**.7+.020*np.sin(PI*z)**2,I,72,.10*np.sin(PI*z)**.5,12,1.4)
     m.lathe([(.070,.730),(.084,.742),(.088,.756),(.084,.770),(.066,.782),(.056,.80)],40,I,caps=False)
     for k in range(8):    # 裾の葉飾り
         a=k*PI/4+PI/8;A=rotz(np.degrees(a));t=np.linspace(0,1,9);w=.036*np.sin(PI*(.12+.86*t))**.8;r=.160-.020*t+.012*np.sin(PI*t)+.018*t**4;v=np.linspace(-1,1,5);P=np.stack([r[:,None]+.006*(1-v[None]**2),w[:,None]*v[None],np.broadcast_to((.185+.17*t)[:,None],(9,5))],-1);m.grid(P,I,M=A)
     # ---- 柱: 12条の溝、2つの節、梯子受け
-    z=np.array([.79,1.0,1.4,1.52]);rev(m,z,.0535-.0045*(z-.79),I,96,[.0,.13,.13,.0],12,1.2);z=np.array([1.62,1.72,2.3,2.60,2.68]);rev(m,z,.0500-.0045*(z-1.6),I,96,[.0,.13,.13,.13,0],12,1.2)
+    z=np.array([.79,1.0,1.4,1.52]);rev(m,z,.0535-.0045*(z-.79),I,72,[.0,.13,.13,.0],12,1.2);z=np.array([1.62,1.72,2.3,2.60,2.68]);rev(m,z,.0500-.0045*(z-1.6),I,72,[.0,.13,.13,.13,0],12,1.2)
     for zz,q in((1.57,.058),(2.72,.050)): m.lathe([(q*.84,zz-.06),(q*1.0,zz-.05),(q*1.0,zz-.04),(q*1.18,zz-.028),(q*1.34,zz-.008),(q*1.34,zz+.008),(q*1.18,zz+.028),(q,zz+.04),(q,zz+.05),(q*.8,zz+.06)],40,I,caps=False)
     m.cyl((0,-.25,2.80),(0,.25,2.80),.011,I,n=12);[m.sphere((0,s*.262,2.80),.020,I,14,10) for s in(-1,1)];[m.tube([(0,s*.17,2.80),(0,s*.10,2.77),(0,s*.04,2.70)],.006,I,n=8) for s in(-1,1)]
     m.lathe([(.040,2.77),(.043,2.86),(.058,2.89),(.058,2.905),(.040,2.93),(.034,3.0),(.032,3.62),(.046,3.645),(.050,3.665),(.046,3.685),(.026,3.70),(.020,3.73),(.030,3.76),(.034,3.785),(.026,3.82),(.012,3.86),(.004,3.94),(0,3.95)],36,I)
     # ---- 腕の唐草: 二重の主桁、渦巻3つ、葉と実
     top=hz+.50;P=spline([(.02,0,2.98),(.05,0,3.34),(.18,0,top+.02),(.46,0,top+.135),(arm-.09,0,top+.085),(arm,0,top)],54);m.tube(P,np.linspace(.0205,.0145,54),I,n=14)
-    Q=spline([(.03,0,2.93),(.16,0,3.10),(.27,0,3.33),(.40,0,3.52),(.58,0,top+.085)],36);m.tube(Q,np.linspace(.013,.009,36),I,n=12)
-    for c,R0,R1,a0,tn in(((.165,3.455),.118,.012,-.50*PI,1.65),((.425,3.665),.070,.009,1.25*PI,-1.45),((.300,3.115),.100,.010,.80*PI,-1.55),((.630,3.585),.075,.008,.55*PI,1.5)):
-        S_=spiral(c,R0,R1,a0,tn);m.tube(S_,np.linspace(.0100,.0055,len(S_)),I,n=10);m.sphere(S_[-1],.0125,I,12,8)
-        for j in(6,15,24): d=S_[j+1]-S_[j];o_=S_[j]-np.array([c[0],0,c[1]]);leaf(m,S_[j],(d[0]+.9*o_[0]*np.linalg.norm(d)/np.linalg.norm(o_),d[2]+.9*o_[2]*np.linalg.norm(d)/np.linalg.norm(o_)),.060-.0011*j,.0125)
+    Q=spline([(.03,0,2.93),(.16,0,3.10),(.27,0,3.33),(.40,0,3.50),tuple(P[37]-[0,0,.008])],36);m.tube(Q,np.linspace(.013,.009,36),I,n=12)
+    def scroll(p0,d,R0,sense,turns,r0=.0105,R1=.009,lv=(5,13,21,29),ll=.058):
+        """梁の上の点 p0 から向き d に離れ、巻き込んで実で終わる蔓。sense=+1 は左巻き"""
+        d=np.array(d,float);d/=np.hypot(*d);nn=np.array([-d[1],d[0]])*sense;c=np.array(p0)+nn*R0;A0=np.arctan2(p0[1]-c[1],p0[0]-c[0]);S_=spiral(c,R0,R1,A0,sense*turns,54);m.tube(S_,np.linspace(r0,.0052,54),I,n=12);m.sphere(S_[-1],.0135,I,14,10);arcs.append((c,R0,S_))
+        for j in lv:
+            q=S_[j+1]-S_[j];o_=S_[j]-np.array([c[0],0,c[1]]);q=q/np.linalg.norm(q);o_=o_/np.linalg.norm(o_);leaf(m,S_[j],(q[0]+.75*o_[0],q[2]+.75*o_[2]),ll*(1-.012*j),.0125)
+    arcs=[];pt=lambda C_,t:(np.interp(t,np.linspace(0,1,len(C_)),C_[:,0]),np.interp(t,np.linspace(0,1,len(C_)),C_[:,2]));tg=lambda C_,t:np.subtract(pt(C_,t+.02),pt(C_,t-.02))
+    scroll(pt(P,.30),tg(P,.30)*[1,1],.118,-1,1.75);scroll(pt(Q,.52),-tg(Q,.52),.080,-1,1.5);scroll(pt(Q,.30),tg(Q,.30),.092,-1,1.6);scroll(pt(P,.70),tg(P,.70),.062,-1,1.45,lv=(5,14,23));scroll(pt(Q,.80),tg(Q,.80),.070,-1,1.45,lv=(5,14,23))
     for j in(20,30,40): d=P[j+1]-P[j];leaf(m,P[j],(d[0]-.8*d[2],d[2]+.8*abs(d[0])),.062,.013)
-    for x,z in((.105,3.30),(.36,3.44),(.52,3.655)): m.lathe([(.0,-.016),(.018,-.012),(.021,0),(.018,.012),(0,.016)],16,I,M=trans(x,0,z)@rotx(90))
+    for x,z in(pt(P,.30),pt(Q,.30),pt(Q,.52),pt(Q,.80)): m.lathe([(.0,-.016),(.018,-.012),(.021,0),(.018,.012),(0,.016)],16,I,M=trans(x,0,z)@rotx(90))
     # ---- 火屋: 六角の籠。底の受け皿、飾り縁、煙出しつきの傘
     B=trans(arm,0,hz);h6=[k*PI/3 for k in range(6)];m.cyl((arm,0,top+.01),(arm,0,hz+.44),.012,I,n=12);m.lathe([(.012,.47),(.022,.475),(.022,.492),(.012,.50)],20,I,M=B,caps=False)
-    m.lathe([(.134,-.196),(.134,-.184),(.128,-.176),(.105,-.176),(.105,-.188)],6,I,M=B,smooth=False,caps=False);m.lathe([(.0,-.186),(.118,-.186),(.134,-.196),(.122,-.215),(.080,-.250),(.052,-.272),(.040,-.282)],6,I,M=B,smooth=False,caps=False)
-    m.lathe([(.040,-.278),(.046,-.290),(.040,-.304),(.024,-.315),(.030,-.332),(.024,-.350),(.010,-.362),(.012,-.376),(0,-.392)],24,I,M=B)
+    m.lathe([(.134,-.196),(.134,-.184),(.128,-.176),(.105,-.176),(.105,-.188)],6,I,M=B,smooth=False,caps=False);m.lathe([(.040,-.282),(.052,-.272),(.080,-.250),(.122,-.215),(.134,-.196),(.118,-.186),(.0,-.186)],6,I,M=B,smooth=False,caps=False)
+    m.lathe([(0,-.392),(.012,-.376),(.010,-.362),(.024,-.350),(.030,-.332),(.024,-.315),(.040,-.304),(.046,-.290),(.040,-.278)],24,I,M=B)
     m.lathe([(.206,.166),(.222,.170),(.240,.178),(.244,.190),(.236,.200)],6,I,M=B,smooth=False,caps=False);t=np.linspace(0,1,9);m.lathe(np.stack([.236-.160*t**.72,.200+.135*t**1.35],-1),6,I,M=B,smooth=False,caps=False)
-    m.lathe([(.204,.168),(.150,.215),(.070,.262),(.0,.268)],6,'cloth_cream',M=B,smooth=False,caps=False)   # 白い内張り(反射板)
+    m.lathe([(.0,.268),(.070,.262),(.150,.215),(.204,.168)],6,'cloth_cream',M=B,smooth=False,caps=False)   # 白い内張り(反射板)
     m.lathe([(.078,.330),(.078,.342),(.062,.346)],24,I,M=B,caps=False);[m.cyl(xf(np.array([.064*np.cos(a),.064*np.sin(a),.342]),B),xf(np.array([.064*np.cos(a),.064*np.sin(a),.388]),B),.0045,I,n=6) for a in np.linspace(0,2*PI,13)[:-1]];m.lathe([(.050,.342),(.050,.390)],16,'street_soot',M=B,caps=False)
     m.lathe([(.082,.384),(.084,.392),(.060,.412),(.030,.432),(.014,.446)],24,I,M=B,caps=False)
     for a in h6:
@@ -64,10 +68,12 @@ def keylamp(L=600.,arm=.826,hz=3.20):
     def hat(p):
         q=p-np.array([0,0,0.]);r=np.sqrt(q[...,0]**2+q[...,1]**2);a=np.arctan2(q[...,1],q[...,0]);hexr=np.cos((a+PI/6)%(PI/3)-PI/6);rr=r*hexr/np.cos(PI/6)*1.02;n=nt.fbm((q*[1,1,1.4]).reshape(-1,3),7.,3,seed=11).reshape(r.shape);sl=.5+.5*np.cos(a-2.2)   # 風下へずれる
         roof=.198+.135*np.clip((.236-rr)/.160,0,1)**(1.35/.72);thick=.078*(1+.55*n)*np.clip((.262+.020*sl+.012*n-rr)/.075,0,1)**.5+.026*sl;return np.maximum(np.maximum(q[...,2]-(roof+thick),(roof-.022-.030*sl*np.clip((rr-.20)/.05,0,1))-q[...,2])*.75,np.maximum(rr-(.250+.022*sl+.010*n),.070-r))
-    V,F,N=D.mesh(hat,(-.33,-.33,.12),(.33,.33,.46),.0085);sn.raw(xf(V,B),F,'snow_fine',N=N)
+    V,F,N=D.mesh(hat,(-.33,-.33,.12),(.33,.33,.46),.0105);sn.raw(xf(V,B),F,'snow_fine',N=N)
     cap=lambda p:D.ellipsoid(p,(0,.0,.418),(.078,.078,.052))+.007*nt.fbm(p.reshape(-1,3).astype(float),16.,2,seed=3).reshape(p.shape[:-1]);V,F,N=D.mesh(cap,(-.1,-.1,.35),(.1,.1,.49),.008);sn.raw(xf(V,B),F,'snow_fine',N=N)
     mound(sn,P[17:47]+[0,0,.014],.021,seed=2);mound(sn,np.stack([np.zeros(24),np.linspace(-.235,-.02,24),np.full(24,2.812)],-1),.015,seed=5);mound(sn,np.stack([np.zeros(24),np.linspace(.03,.235,24),np.full(24,2.812)],-1),.015,seed=6)
-    for c,R0,a0,a1 in(((.165,3.455),.118,.25*PI,.8*PI),((.300,3.115),.100,.2*PI,.75*PI),((.630,3.585),.070,.3*PI,.8*PI)): a=np.linspace(a0,a1,16);mound(sn,np.stack([c[0]+R0*np.cos(a),0*a,c[1]+R0*np.sin(a)+.006],-1),.0085,n=7,seed=int(c[0]*100))
+    for c,R0,S_ in arcs:
+        k=[i for i in range(4,30) if S_[i,2]>c[1]+.45*R0]
+        if len(k)>5: k=[i for j,i in enumerate(k) if i-j==k[0]];mound(sn,S_[k]+[0,0,.007],.0095,n=7,seed=int(c[0]*100))
     sn.sphere((0,0,3.70),(.052,.052,.030),'snow_fine',18,10);a=np.linspace(0,2*PI,44);r=.128+.012*np.sin(a*3+1)
     for z,q,w in((.488,.122,.020),(.172,.168,.018)): b=a[3:36] if z<.3 else a[8:41];mound(sn,np.stack([q*np.cos(b),q*np.sin(b),0*b+z],-1),w*(1+.3*np.sin(b*4)),seed=int(z*100))
     # ---- 冬の輪飾り(針葉を密に)と房
@@ -81,7 +87,7 @@ def keylamp(L=600.,arm=.826,hz=3.20):
         a=np.linspace(.15*PI,.85*PI,26);mound(sn,W(np.stack([R*np.cos(a),0*a+y0,zc_+R*np.sin(a)+.022],-1)),.026,seed=8+sd)
     ice=MB(9);r=np.random.default_rng(4);p6=[xf(np.array([.240*np.cos(a),.240*np.sin(a),.176]),B) for a in h6]
     for i in range(6): S.icicles(r,p6[i],p6[(i+1)%6],step=.032,lmax=.11,rmax=.0065,mb=ice,skip=.38)
-    S.icicles(r,P[22]-[0,0,.012],P[40]-[0,0,.012],step=.045,lmax=.07,rmax=.005,mb=ice,skip=.4);m.add(sn);return m.build(),g,{'icicle':ice}
+    m.add(sn);return m.build(),g,{'icicle':ice}
 def side_area(rb=.074,rm=.0625,el=-31.,az=0.):
     """三つのマントルを仰角 el から見た合併投影面積(球1個の強さへ合わせるため)"""
     d=np.array([np.cos(np.radians(el))*np.cos(az),np.cos(np.radians(el))*np.sin(az),np.sin(np.radians(el))]);u=nrm(np.cross(d,[0,0,1.]));v=np.cross(u,d);g=np.linspace(-.2,.2,801);X,Y=np.meshgrid(g,g);k=np.zeros_like(X,bool)
@@ -92,7 +98,7 @@ def clods(seed,n=7,big=.13):
     """スコップで切り出された雪の塊: 角の立った不整形の六面体の寄せ集め"""
     m=MB(seed);r=np.random.default_rng(seed)
     for i in range(n):
-        s=big*(.25+.75*r.random()**1.8);V=np.array([(x,y,z) for z in(-.5,.5) for y in(-.5,.5) for x in(-.5,.5)])*[1.,.8,.62]*s;V+=r.normal(0,.10*s,V.shape);c=np.array([r.normal(0,.20),r.normal(0,.12),s*.22]);A=trans(*c)@rot(nrm(r.normal(0,1,3)),r.uniform(0,34))@rotz(r.uniform(0,360))
+        s=big*(.25+.75*r.random()**1.8);V=np.array([(x,y,z) for z in(-.5,.5) for y in(-.5,.5) for x in(-.5,.5)])*[1.,.8,.62]*s;V+=r.normal(0,.15*s,V.shape);c=np.array([r.normal(0,.20),r.normal(0,.12),s*.22]);A=trans(*c)@rot(nrm(r.normal(0,1,3)),r.uniform(0,34))@rotz(r.uniform(0,360))
         # 面を4x4に割り、縁を丸め、欠けの凹凸を付ける
         for q in((0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)):
             k=5;t=np.linspace(0,1,k);a,b=np.meshgrid(t,t,indexing='ij');P=((1-a)*(1-b))[...,None]*V[q[0]]+(a*(1-b))[...,None]*V[q[1]]+(a*b)[...,None]*V[q[2]]+((1-a)*b)[...,None]*V[q[3]];L=np.linalg.norm(P/([.5*s,.4*s,.31*s]),axis=-1,keepdims=True);P=P*(1-.16*np.clip(L-1.15,0,1));P=P*(1+.05*nt.fbm((P/s).reshape(-1,3)*1.+i,3.,2,seed=seed).reshape(k,k)[...,None]);m.grid(P,'snow_packed' if (i+q[1])%3 else 'snow_fine',M=A)

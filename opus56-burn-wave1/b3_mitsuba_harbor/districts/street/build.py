@@ -74,12 +74,12 @@ for i,(sd,y) in enumerate(LAMPS):
 PR=[]
 for pth,st in TRAILS: PR+=RD.trail([(SX(y)+u,y) for u,y in pth],rng,**st)
 F=RD.Field(doors=doors,lamps=lamps,prints=PR,key=KP);p=SS.PATCH;hole=(p[0]+.03,p[1]-.03,p[2]+.03,p[3]-.03);W0=-5.1
-rg=[('a0',W0,6.35,-8.6,-3.6,.05,.05,None),('a1',W0,-1.87,-3.6,8.,.018,.022,None),('a2',2.57,6.35,-3.6,8.,(.034,.017,3.30,4.78),.0195,None),('a3',W0,-1.87,8.,17.,.030,.032,None),('a4',2.57,6.35,8.,17.,.030,.034,None),('a5',W0,6.35,17.,24.6,.038,.045,None),('a6',W0,6.35,24.6,34.,.05,.06,None),('a7',W0,6.35,34.,44.,.06,.08,None),('b0',-6.35,6.35,44.,60.,.07,.085,None),('b1',-6.35,6.35,60.,100.,(.15,.070,2.5,5.0),.082,None),('b2',-6.35,6.35,100.,140.,(.15,.075,2.5,5.0),.092,None),('b3',-6.35,6.35,140.,204.4,(.17,.10,2.5,5.0),.17,None),('s6',-6.35,6.35,-27.,-8.6,.09,.10,None)]
+rg=[('a0',W0,6.35,-8.6,-3.6,.05,.05,None),('a1',W0,-1.87,-3.6,8.,.018,.022,None),('a2',2.57,6.35,-3.6,8.,(.034,.017,3.30,4.78),.0195,None),('a3',W0,-1.87,8.,17.,.030,.032,None),('a4',2.57,6.35,8.,17.,.030,.034,None),('a5',W0,6.35,17.,24.6,.042,.050,None),('a6',W0,6.35,24.6,34.,.05,.06,None),('a7',W0,6.35,34.,44.,.06,.08,None),('b0',-6.35,6.35,44.,60.,.07,.085,None),*[(f'b{i}{q}',a_,b_,y0,y1,rx,ry,None) for i,(y0,y1) in enumerate(((60.,100.),(100.,140.)),1) for q,a_,b_,rx,ry in(('w',-6.35,-2.5,(.15,.075,2.4,5.0),.10),('c',-2.62,2.62,.050,.115),('e',2.5,6.35,(.15,.075,2.4,5.0),.10))],*[(f'b3{q}',a_,b_,140.,204.4,rx,ry,None) for q,a_,b_,rx,ry in(('w',-6.35,-2.5,(.18,.12,2.4,5.0),.18),('c',-2.62,2.62,.060,.26),('e',2.5,6.35,(.18,.12,2.4,5.0),.18))],('s6',-6.35,6.35,-27.,-8.6,.12,.135,None)]
 KEY=repr((doors,lamps,PR))
 for n,u0,u1,y0,y1,rx,ry,h in rg: o.mesh('road_'+n,cached('road'+repr((n,u0,u1,y0,y1,rx,ry,h))+KEY,lambda:RD.grid(F,u0,u1,y0,y1,rx,ry,h,rim=.35 if max(abs(u0),abs(u1))>6 else 0,coarse_tex=y0>=34 or y0<-20),('road.py',)))
 # パッチの上下(y<-3.6 は a0、y=17 は a5 が受ける)。x -1.87..2.57 の帯は princess 担当で空ける
 nc=0
-for u0,u1,y0,y1,l in((-4.5,-1.9,-8.,24.4,5),(2.4,4.4,-8.,24.4,4),(-4.5,4.5,24.4,34.,3)):
+for u0,u1,y0,y1,l in((-4.5,-1.9,-8.,24.4,5),(2.4,4.4,-8.,24.4,5),(-4.5,4.5,24.4,34.,3)):
     g,n=cached('cob'+repr((u0,u1,y0,y1,l))+KEY,lambda:RD.cobbles(F,np.random.default_rng(int(y0*3+99)),u0,u1,y0,y1,skip=p,lod=l),('road.py',));nc+=n;o.mesh(f'cob{len(o.d["meshes"])}',g)
 kb=RD.kerbs(np.random.default_rng(4),1,-26,60);kb.add(RD.kerbs(np.random.default_rng(5),-1,44.,60));o.mesh('kerb',kb)
 log('路面 丸石',nc,'三角',sum(len(m['F']) for m in o.d['meshes'].values()))
@@ -99,6 +99,7 @@ def zf(x,y):
     return float(F0[k].z(np.array([x]),np.array([y]))[0][0])
 log('地面');exec(open(_d+'/dress.py').read());log('小道具')
 if EXB.n: o.mesh('exbase',EXB)
+for k in [k for k in o.d['protos'] if not o.d['inst'].get(k)]: log('未使用の複製元を除く',k);o.d['protos'].pop(k);o.d['inst'].pop(k,None)
 # ================================================================ 集計
 nl=len(o.d['lights'])+sum(len(o.d['protos'][k]['lights'])*len(v) for k,v in o.d['inst'].items());tr=sum(len(m['F']) for m in o.d['meshes'].values())+sum(len(q['mesh']['F'])+sum(len(g['F']) for g in q['special'].values()) for q in o.d['protos'].values())+sum(len(m['F']) for _,m in o.d['special'].values())
 log('固有三角',tr,'灯り(束ね前)',nl);o.save();log('完')

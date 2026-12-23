@@ -6,7 +6,7 @@
 import argparse,os,sys,time,json,fcntl,numpy as np
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert(0,R)
 ap=argparse.ArgumentParser();A=ap.add_argument
-A('--list',default='');A('--audit',type=int,default=-1);A('--shots',default='');A('--dir',default='wip');A('--res',default='960x540');A('--spp',type=int,default=24);A('--exp',type=float,default=1.);A('--hide',default='');A('--only',default='all');A('--depth',type=int,default=5);A('--jpg',action='store_true');A('--sheet',default='');A('--gain',default='');A('--raw',action='store_true',help='群ごとの生データも npz で残す');A('--air',type=float,default=0.)
+A('--list',default='');A('--audit',type=int,default=-1);A('--shots',default='');A('--dir',default='wip');A('--res',default='960x540');A('--spp',type=int,default=24);A('--exp',type=float,default=1.);A('--hide',default='');A('--only',default='all');A('--depth',type=int,default=5);A('--jpg',action='store_true');A('--skip',action='store_true',help='既にある画像は描かない');A('--sheet',default='');A('--gain',default='');A('--raw',action='store_true',help='群ごとの生データも npz で残す');A('--air',type=float,default=0.)
 a=ap.parse_args();t0=time.time();w,h=map(int,a.res.split('x'));L=[]
 from core import cameras,terrain as T
 if a.list: L+=json.load(open(a.list))
@@ -29,6 +29,7 @@ from core import assemble as AS,integ
 from render import post
 hide=set(a.hide.split(','));s=AS.Asm([x for x in (AS.DISTRICTS if a.only=='all' else a.only.split(',')) if x not in hide-{'princess'}],figure='princess' not in hide);os.makedirs(a.dir,exist_ok=True);air=s.air(a.air) if a.air>0 else None;ims=[];GW=[float(v) for v in a.gain.split(',')] if a.gain else None
 for c in L:
+    if a.skip and os.path.exists(f"{a.dir}/{c['name']}."+('jpg' if a.jpg else 'png')): continue
     t=time.time();W,H=map(int,(c.get('res') or a.res).split('x'));r=integ.render(s.scene,s.sensor(c['o'],c['t'],c['fov'],W,H),c['fov'],W,H,c.get('spp',a.spp),max_depth=a.depth,clamp=30.,air=air,groups=s.groups)
     e=post.grade(post.bloom(post.mix(r,GW)*a.exp),1.)[...,::-1];fn=f"{a.dir}/{c['name']}."+('jpg' if a.jpg else 'png');cv2.imwrite(fn,e,[cv2.IMWRITE_JPEG_QUALITY,88]);ims.append((c['name'],e));a.raw and np.savez(f"{a.dir}/{c['name']}.npz",**r);print(fn,round(time.time()-t,1),'s',flush=True)
 json.dump(L,open(a.dir+'/cameras.json','w'),indent=0)

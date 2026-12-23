@@ -72,6 +72,6 @@ def lashes(mb,H,rng):
 def brows(mb,H,rng):
     for s in(1,-1):
         for i in range(420):
-            t=rng.beta(1.15,1.45);x=.0165+.0345*t;zc=.0222+.0056*np.sin(np.pi*min(t*.80+.06,1))-.0034*t**3;hw=.0027*(1-.72*t)*min(1,.35+t*5);z=zc+rng.uniform(-1,1)*hw;p0=np.array([[s*x,.075,z]]);P=project(sc.head,p0,14,.004)[0]
+            t=rng.beta(1.15,1.45);x=.0165+.0345*t;zc=.0222+.0056*np.sin(np.pi*min(t*.80+.06,1))-.0034*t**3;hw=.0027*(1-.72*t)*min(1,.35+t*5);z=zc+rng.uniform(-1,1)*hw+s*.0010;p0=np.array([[s*x,.075,z]]);P=project(sc.head,p0,14,.004)[0]
             n=nrm(grad(sc.head,P[None])[0]);lift=.9*(1-t)**2.2+.10;d=nrm(np.array([s*(1-lift*.55),0,lift*.95-.30*t-.35*(z-zc)/.0027*.5]));d=nrm(d-n*(d@n));l=rng.uniform(.0040,.0066)*(1-.25*t);a=np.linspace(0,1,5)[:,None];Q=P+n*(.0000+.0009*np.sin(a*np.pi*.8))+d*l*a+np.array([0,0,-.0010])*a**2*l/.007
             mb.tube(xf(Q,H),.000125*np.array([.8,1,.9,.6,.15])*rng.uniform(.8,1.15),'princess_brow',n=3,caps=False)
