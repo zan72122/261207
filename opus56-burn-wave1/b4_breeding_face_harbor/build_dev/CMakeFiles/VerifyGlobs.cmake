@@ -32,8 +32,11 @@ endif()
 file(GLOB NEW_GLOB LIST_DIRECTORIES true "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/*.cpp")
 set(OLD_GLOB
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/common.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/goods.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/pave.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/people.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/quay.cpp"
+  "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/stall.cpp"
   "/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/zone.cpp"
   )
 if(NOT "${NEW_GLOB}" STREQUAL "${OLD_GLOB}")

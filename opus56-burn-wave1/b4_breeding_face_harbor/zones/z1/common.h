@@ -56,6 +56,7 @@ Bin makeStall(World&W,int kind,int roof,float w,float d,int seed,int lod);
 constexpr int NKIND=13;
 struct Person{int seed=1;float h=1.68f;int pose=0;int outfit=0;int hat=0;bool female=false,apron=false,beard=false;Lch coat{.45f,.10f,20},low{.32f,.03f,260},hatc{.55f,.12f,40},scarf{.65f,.14f,60};float look=0,tilt=0;int hold=0;float vox=.014f;};
 Bin makePerson(World&W,const Person&p);
+Bin lanternBin(World&W,float s,float power);
 Bin makeDog(World&W,int seed,int pose,Lch c,Lch c2); Bin makeCat(World&W,int pose,Lch c,Lch c2); Bin makeBird(World&W,int kind,int seed);
 Bin xmasTree(World&W,float h); Bin chestnutCart(World&W); Bin sledge(World&W,int seed,int load); Bin barrow(World&W,int seed,int load); Bin cart2(World&W,int seed,int load);
 Bin bench(World&W,int seed,float w); Bin snowman(World&W,int stage); Bin waitingHut(World&W); Bin noticeBoard(World&W); Bin crane(World&W); Bin fishRack(World&W,int seed); Bin brazier(World&W,int seed);

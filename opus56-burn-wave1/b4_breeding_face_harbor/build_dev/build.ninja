@@ -382,6 +382,14 @@ build CMakeFiles/z1.dir/zones/z1/common.cpp.o: CXX_COMPILER__z1_unscanned_Releas
   OBJECT_DIR = CMakeFiles/z1.dir
   OBJECT_FILE_DIR = CMakeFiles/z1.dir/zones/z1
 
+build CMakeFiles/z1.dir/zones/z1/goods.cpp.o: CXX_COMPILER__z1_unscanned_Release /home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/goods.cpp || cmake_object_order_depends_target_z1
+  DEFINES = -Dz1_EXPORTS
+  DEP_FILE = CMakeFiles/z1.dir/zones/z1/goods.cpp.o.d
+  FLAGS = -O3 -march=native -ffast-math -fno-finite-math-only -DNDEBUG -std=gnu++20 -fPIC
+  INCLUDES = -I/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/src
+  OBJECT_DIR = CMakeFiles/z1.dir
+  OBJECT_FILE_DIR = CMakeFiles/z1.dir/zones/z1
+
 build CMakeFiles/z1.dir/zones/z1/pave.cpp.o: CXX_COMPILER__z1_unscanned_Release /home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/pave.cpp || cmake_object_order_depends_target_z1
   DEFINES = -Dz1_EXPORTS
   DEP_FILE = CMakeFiles/z1.dir/zones/z1/pave.cpp.o.d
@@ -390,9 +398,25 @@ build CMakeFiles/z1.dir/zones/z1/pave.cpp.o: CXX_COMPILER__z1_unscanned_Release 
   OBJECT_DIR = CMakeFiles/z1.dir
   OBJECT_FILE_DIR = CMakeFiles/z1.dir/zones/z1
 
+build CMakeFiles/z1.dir/zones/z1/people.cpp.o: CXX_COMPILER__z1_unscanned_Release /home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/people.cpp || cmake_object_order_depends_target_z1
+  DEFINES = -Dz1_EXPORTS
+  DEP_FILE = CMakeFiles/z1.dir/zones/z1/people.cpp.o.d
+  FLAGS = -O3 -march=native -ffast-math -fno-finite-math-only -DNDEBUG -std=gnu++20 -fPIC
+  INCLUDES = -I/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/src
+  OBJECT_DIR = CMakeFiles/z1.dir
+  OBJECT_FILE_DIR = CMakeFiles/z1.dir/zones/z1
+
 build CMakeFiles/z1.dir/zones/z1/quay.cpp.o: CXX_COMPILER__z1_unscanned_Release /home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/quay.cpp || cmake_object_order_depends_target_z1
   DEFINES = -Dz1_EXPORTS
   DEP_FILE = CMakeFiles/z1.dir/zones/z1/quay.cpp.o.d
+  FLAGS = -O3 -march=native -ffast-math -fno-finite-math-only -DNDEBUG -std=gnu++20 -fPIC
+  INCLUDES = -I/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/src
+  OBJECT_DIR = CMakeFiles/z1.dir
+  OBJECT_FILE_DIR = CMakeFiles/z1.dir/zones/z1
+
+build CMakeFiles/z1.dir/zones/z1/stall.cpp.o: CXX_COMPILER__z1_unscanned_Release /home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/zones/z1/stall.cpp || cmake_object_order_depends_target_z1
+  DEFINES = -Dz1_EXPORTS
+  DEP_FILE = CMakeFiles/z1.dir/zones/z1/stall.cpp.o.d
   FLAGS = -O3 -march=native -ffast-math -fno-finite-math-only -DNDEBUG -std=gnu++20 -fPIC
   INCLUDES = -I/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/src
   OBJECT_DIR = CMakeFiles/z1.dir
@@ -414,7 +438,7 @@ build CMakeFiles/z1.dir/zones/z1/zone.cpp.o: CXX_COMPILER__z1_unscanned_Release 
 #############################################
 # Link the shared module z1.so
 
-build z1.so: CXX_MODULE_LIBRARY_LINKER__z1_Release CMakeFiles/z1.dir/zones/z1/common.cpp.o CMakeFiles/z1.dir/zones/z1/pave.cpp.o CMakeFiles/z1.dir/zones/z1/quay.cpp.o CMakeFiles/z1.dir/zones/z1/zone.cpp.o | /home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/third_party/oidn/lib/libOpenImageDenoise.so /usr/lib/x86_64-linux-gnu/libembree4.so.4 /usr/lib/x86_64-linux-gnu/libtbb.so.12.11 /usr/lib/x86_64-linux-gnu/libz.so || harbor
+build z1.so: CXX_MODULE_LIBRARY_LINKER__z1_Release CMakeFiles/z1.dir/zones/z1/common.cpp.o CMakeFiles/z1.dir/zones/z1/goods.cpp.o CMakeFiles/z1.dir/zones/z1/pave.cpp.o CMakeFiles/z1.dir/zones/z1/people.cpp.o CMakeFiles/z1.dir/zones/z1/quay.cpp.o CMakeFiles/z1.dir/zones/z1/stall.cpp.o CMakeFiles/z1.dir/zones/z1/zone.cpp.o | /home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/third_party/oidn/lib/libOpenImageDenoise.so /usr/lib/x86_64-linux-gnu/libembree4.so.4 /usr/lib/x86_64-linux-gnu/libtbb.so.12.11 /usr/lib/x86_64-linux-gnu/libz.so || harbor
   LANGUAGE_COMPILE_FLAGS = -O3 -march=native -ffast-math -fno-finite-math-only -DNDEBUG
   LINK_LIBRARIES = -Wl,-rpath,/home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/third_party/oidn/lib  /home/user/261207/opus56-burn-wave1/b4_breeding_face_harbor/third_party/oidn/lib/libOpenImageDenoise.so  /usr/lib/x86_64-linux-gnu/libembree4.so.4  /usr/lib/x86_64-linux-gnu/libtbb.so.12.11  /usr/lib/x86_64-linux-gnu/libz.so  -ldl
   OBJECT_DIR = CMakeFiles/z1.dir

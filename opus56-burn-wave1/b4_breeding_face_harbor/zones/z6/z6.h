@@ -8,6 +8,7 @@ namespace z6 {
 float gy(const World&W,float x,float z);
 vec3 gn(const World&W,float x,float z,float e=4);
 inline float gslope(const World&W,float x,float z,float e=5){return std::acos(clampf(gn(W,x,z,e).y,-1,1))*180/PI;}
+float gtop(const World&W,float x,float z); // gy plus the relief of the high-resolution rock faces
 inline vec3 gp(const World&W,float x,float z,float up=0){return {x,gy(W,x,z)+up,z};}
 // ---- occupancy raster: 0 free .. 1 blocked (roads, houses, fields)
 struct Mask { float x0=-2700,z0=-4400,d=4;int nx=1800,nz=2100;std::vector<uint8_t> v;Mask():v((size_t)nx*nz,0){}

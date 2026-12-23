@@ -1,0 +1,52 @@
+# Z5 layout: castle headland. world metres unless noted
+castle 256 92 -314 -15          # origin x y z, yaw(deg)
+# --- switchback road from the castle gate to the village (roadp = fixed x y z, roadc = contour y z)
+roadp 244.7 92.0 -264.2
+roadp 243.2 89.6 -259.6
+roadp 241.2 86.8 -255.4
+roadc 84.6 -255.6
+roadc 82.6 -262
+roadc 80.8 -270
+roadc 78.6 -280
+roadc 76.4 -289
+roadc 74.6 -294.5
+roadc 72.2 -296
+roadc 70.2 -292
+roadc 68 -283
+roadc 65 -272
+roadc 62 -261
+roadc 59 -250
+roadc 56.5 -242
+roadc 54.6 -237
+roadc 52.2 -236
+roadc 50.2 -240
+roadc 48 -248
+roadc 45 -258
+roadc 42 -268
+roadc 39.5 -277
+roadc 37.6 -282.5
+roadc 35.2 -284
+roadc 33.4 -280
+roadc 31.5 -272
+roadc 29.5 -263
+roadc 27.0 -254
+roadc 24.6 -245
+roadc 22.0 -236
+roadc 19.0 -227
+roadc 16.6 -219
+# --- free-standing crags leaning on the rock: x z radius height
+crag 203 -300 4.2 11
+crag 196 -283 4.6 12
+crag 209 -276 3.2 9
+crag 226 -238 4.0 12
+crag 236 -214 4.5 13
+crag 231 -196 4.0 14
+crag 239 -176 4.6 12
+crag 233 -158 3.6 12
+crag 212 -262 2.8 8
+crag 252 -262 3.4 7
+crag 205 -326 4.0 12
+crag 258 -205 5.0 9
+crag 251 -188 4.0 10
+# --- frozen fall: x z ytop width strands
+fall 215.5 -319 90 8 150

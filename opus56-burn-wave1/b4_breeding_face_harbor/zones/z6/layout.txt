@@ -7,5 +7,7 @@ open -55 -588 70 34 5 1
 open 250 -1215 210 60 5 .95
 open 980 -2270 90 60 0 1
 # icefall x z width length
-icefall 420 -2560 13 190
-icefall 60 -2520 10 170
+
+
+icefall 640 -2420 16 170
+icefall 300 -2380 12 150
