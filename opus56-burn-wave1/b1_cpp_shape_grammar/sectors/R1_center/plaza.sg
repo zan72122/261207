@@ -50,9 +50,10 @@ rule PearlShell {                                                    # two valve
   for q=-1..1 step 2 { [ move(q*1.95,2.75,.75) light(r=.08,power=3,c=.03,h=80,glow=4) ] [ move(q*2.2,.72,2.6) light(r=.06,power=.5,c=.07,h=195,glow=2) ] } }
 rule Fountain { FountainBasin() FountainStem() PearlShell() tag("hero","bubble fountain of the great pearl")
   # the process: the shell breathes, bubbles rise and swell, nacre settles along their paths as strings of pearls
-  for q=-1..1 step 2 { [ move(q*1.15,3.5,.35) plume(n=420,h=15+q*2,r0=.05,r1=.34,spread=.75,swirl=.8) plume(n=8,h=13+q*2,r0=.03,r1=.13,spread=.55,swirl=.8,trails=2) ] } [ move(0,4.7,-.1) plume(n=330,h=21,r0=.05,r1=.40,spread=.6,swirl=.7) plume(n=8,h=17,r0=.03,r1=.14,spread=.35,swirl=.6,trails=2) ]
+  # kept slim and low (world y <= 9) so that the axis to the city gate and the acropolis stays clear; two strings in all
+  for q=-1..1 step 2 { [ move(q*.55,3.5,.35) plume(n=118,h=6.7,r0=.05,r1=.26,spread=.36,swirl=.40) plume(n=3,h=6.2,r0=.025,r1=.10,spread=.26,swirl=.40,trails=1) ] } [ move(0,4.7,-.1) plume(n=94,h=5.6,r0=.05,r1=.28,spread=.30,swirl=.35) ]
   tag("trace","strings of pearls left by the bubbles")
-  ring(n=8,r=3.25) { roty(rnd(-12,12)) move(0,.42,0) clam(w=.72,open=42,var=mod(i,2),mat_flesh="coral_pink") tag("small","breathing clam") move(0,.2,.05) plume(n=26,h=4.5+mod(i,3),r0=.012,r1=.055,spread=.10,swirl=.4,trails=1) } }
+  ring(n=8,r=3.25) { roty(rnd(-12,12)) move(0,.42,0) clam(w=.72,open=42,var=mod(i,2),mat_flesh="coral_pink") tag("small","breathing clam") move(0,.2,.05) plume(n=9,h=2.6+.4*mod(i,3),r0=.012,r1=.055,spread=.08,swirl=.3) } }
 
 # ---- furniture of the ring ----
 rule CurvedBench(R=7.3) { bake("cbench") { move(0,0,-R) path C { for a=-9..9 step 1.5 { p(R*sin(a),0,R*cos(a)) } } sweep C(profile="deck",w=.52,h=.10,yoff=.42,mat="c1_white") sweep C(profile="round",r=.028,rmf=0,yoff=.50,xoff=.24,mat="gold") along C(n=3,start=.25,end=.25) { box(w=.40,h=.42,d=.20,b=.03,mat="limestone") [ move(.2,.20,0) roty(90) scallop(w=.26,mat="shell_pink") ] } } }

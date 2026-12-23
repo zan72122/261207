@@ -2,7 +2,7 @@
 rule SpiralRoad { [ at(LX,0,LZ) path R { for q=0..26 { t=q/26 a=-62+392*t r=9.4-4.9*t p(r*sin(a),8.5+(LY-8.5)*smooth(-.02,1.02,t),r*cos(a)) } } 
     if phase==1 { terrain_road("R",w=.85,blend=1.7) }
     if phase==2 { zone("R1_east/C") tag("mid","spiral road") along R(step=.84) { ground(0,1) Slab(irnd(0,7)) }
-      along R(step=1.45,x=-1.02,start=.5) { ground(-.05) SpiralPost(mod(i,4)==0) if mod(i,4)==0 { tag("small","spiral lamp") } } sweep R(profile="cord",r=.03,xoff=-1.02,yoff=.66,mat="rope",step=.4) sweep R(profile="deck",w=.34,h=1.5,xoff=-1.12,yoff=-1.42,mat="limestone_lilac",step=.5)
+      along R(step=1.45,x=-1.02,start=.5) { ground(-.05) SpiralPost(mod(i,4)==0) if mod(i,4)==0 { tag("small","spiral lamp") } } sweep R(profile="cord",r=.03,xoff=-1.02,yoff=.66,mat="rope",step=.4,rmf=0) sweep R(profile="deck",w=.34,h=1.5,xoff=-1.12,yoff=-1.42,mat="limestone_lilac",step=.5)
       along R(step=.62,x=1.32) { ground(-.18,.3) roty(rnd(0,360)) tintrnd(.05,.012,14) rock(r=.36,var=irnd(0,5),s=rnd(.8,1.5),mat=pick("rock_violet","rock_rose","rock_violet")) } } ] }
 rule SpiralPost(lamp=0) { bake("SpiralPost"+lamp) { cyl(r=.09,h=.74,r2=.07,mat="limestone_aqua") move(0,.74,0) if lamp { lantern(h=.42,style=1,hue=72,power=2.4) } else { ball(r=.10,mat="pearl_white") } } }
 rule Lighthouse {
@@ -12,7 +12,7 @@ rule Lighthouse {
     [ roty(20) move(-3.1,0,1.6) KeeperStore() tag("small","oil jars and rope") ] [ move(2.7,0,2.0) roty(-30) GardenBench() tag("small","keeper's bench") ] [ move(1.2,0,3.1) SignalBell() tag("small","fog bell") ] } 
   if phase==3 { zone("R1_east/C") [ at(LX,LY-.3,LZ) size(4.8,3.6,4.8) encrust(70,bias=2.4) { scale(rnd(.7,1.3)) choose { 3: barnacles(r=.13,n=9,var=irnd(0,1)) 2: Shellbit(.8) 1: CoralE(.35) } } tag("trace","barnacles on the tower foot") ]
     [ at(LX-3.3,LY,LZ+2.6) ground() for q=0..13 { [ move(q*.24,.02,.35*sin(q*52)) ball(r=.045,n=16,mat="pearl_white") ] } tag("trace","pearls left by the keeper")
-    [ at(LX,LY-2,LZ) scatter(n=330,r=11,rin=3.9,min=.55,top=9,where=road(px,pz)<.62) { CoralE(rnd(.6,1.15)) } scatter(n=900,r=11,rin=3.8,min=.22,top=9,where=road(px,pz)<.66) { ground(-.03,.7) scale(rnd(.8,1.5)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_lilac","e1_grass_aqua")) } ] ] } }
+    [ at(LX,LY-2,LZ) scatter(n=420,r=11,rin=3.9,min=.55,top=9,where=(road(px,pz)<.7||slope(px,pz)>22)) { CoralE(rnd(.6,1.15)) } scatter(n=900,r=11,rin=3.8,min=.22,top=9,where=(road(px,pz)<.78||slope(px,pz)>20)) { ground(-.03,.7) scale(rnd(.8,1.5)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_lilac","e1_grass_aqua")) } ] ] } }
 rule NautilusTower { bake("NautilusTower") {
     lathe(n=80,rib=20,amp=.02,scallop=1,mat="limestone") { p(3.0,-.5) p(3.0,.25) p(2.7,.27) p(2.7,.55) p(2.45,.6) p(.01,.6) }
     lathe(n=112,rib=9,amp=.045,twist=.55,smooth=5,mat="limestone_lilac") { p(2.05,.5) p(1.85,1.1) p(1.58,2.6) p(1.50,3.7) p(1.68,4.5) p(1.9,4.7) }

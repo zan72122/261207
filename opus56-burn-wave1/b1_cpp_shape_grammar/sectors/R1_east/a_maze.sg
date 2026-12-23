@@ -4,7 +4,7 @@ rule Pergola {                                                    # follows path
     along R(step=1.75,start=.5,end=.4) { for q=-1..1 step 2 { [ move(q*1.45,0,0) ground(-.12) PergPost() ] }
       ground() [ sweep(r=.055,mat="wood") { p(-1.75,2.28,0) p(-1.45,2.42,0) p(0,2.86,0) p(1.45,2.42,0) p(1.75,2.28,0) } ]
       if mod(i,2)==0 { [ move(0,2.25,0) lantern(h=.42,style=0,hue=70,power=2.2) tag("small","pergola lantern") ] [ move(0,2.62,0) cyl(r=.012,h=.22,mat="gold_old") ] } }
-    for q=-1..1 step 1 { sweep R(profile="round",r=.045,xoff=q*1.25,yoff=2.48+.38*(1-abs(q)),mat="wood") } }
+    for q=-1..1 step 1 { sweep R(profile="round",r=.045,xoff=q*1.25,yoff=2.48+.38*(1-abs(q)),mat="wood",rmf=0) } }
   if phase==3 { zone("R1_east/A")
     along R(step=.42,start=.4,end=.3) { ground() for q=-2..2 { [ xx=q*.62+rnd(-.22,.22) yy=2.86-.2*xx*xx [ move(xx,yy-.02,rnd(-.2,.2)) if chance(.85) { scale(rnd(.7,1.15)) roty(rnd(0,360)) e1_wisteria(var=irnd(0,2),mat=sel(floor(s/3.2),"e1_wist_lilac","e1_wist_blue","e1_wist_pearl")) } ]
           [ move(xx+rnd(-.2,.2),yy-.03,rnd(-.2,.2)) scale(rnd(.55,.95),rnd(.22,.36),rnd(.55,.95)) roty(rnd(0,360)) tintrnd(.04,.01,8) lettuce(r=.5,n=6,var=irnd(0,2),mat=pick("e1_hedge_aqua","e1_hedge_lilac")) ] ] } }
@@ -60,7 +60,7 @@ rule MazeLife { at(MX,MY,MZ)                                       # what is fou
   at(CX,MY,CZ) [ e1_rake(r=3.15,n=9,gap=.15) tag("trace","raked sand") ] }
 rule TurtleTrail { ci=4 cj=11 k=0                                  # walks the maze by its own rule (north if that side is open, else west), so the trail never crosses a hedge
   path T { p(9,.03,25.2) p(9.1,.03,23.2) for q=0..8 { if k==0 { a=hash(ci*7.13+cj*31.7+3.1) nn=(cj>0 && (ci==0 || a<.5)) || hash(ci*3.7+cj*11.9)<.07 if nn && cj>0 { cj=cj-1 } else { ci=ci-1 } if (ci<=4 && ci>=2 && cj<=4) || (ci==0 && cj<4) { k=1 } p(ci*2+1+.25*sin(q*70),.03,cj*2+1+.25*cos(q*50)) } } }
-  along T(step=.17,end=.5) { move(rnd(-.03,.03),0,0) if chance(.93) { ball(r=.034,n=14,mat="pearl_white") } } tag("trace","pearl trail")
+  along T(step=.17,end=.5) { move(rnd(-.03,.03),0,0) if chance(.93) { ball(r=.048,n=14,mat="pearl_white") } } tag("trace","pearl trail")
   [ move(ci*2+1,.06,cj*2+1) roty(150) turtle(l=.62) tag("story","baby turtle asleep at the end of its pearl trail") move(.35,.02,.35) ball(r=.055,mat="pearl_pink") ] }
 rule Clipping { rotx(rnd(-40,40)) lettuce(r=.08,n=3,var=irnd(0,2),mat=pick("e1_hedge_lilac","e1_hedge_blue")) }
 rule GardenBench { bake("GardenBench") { for q=-1..1 step 2 { [ move(q*.55,0,0) turritella(r=.13,h=.42,turns=4,mat="shell_violet") ] } move(0,.36,0) box(w=1.5,h=.09,d=.46,b=.03,mat="marble_white") [ move(0,.06,-.2) scallop(w=1.25,mat="shell_aqua",cup=.12) ] } }

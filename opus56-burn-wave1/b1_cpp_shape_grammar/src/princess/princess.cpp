@@ -11,7 +11,7 @@ static void armIK(Human&H,const std::string&s,vec3 wristT,vec3 pole,vec3 fd,vec3
   H.solve();auto&U=H.B[H.b("upperarm01"+s)];vec3 S=U.G.pt(U.h),E0=H.B[H.b("lowerarm01"+s)].h,W0=H.B[H.b("wrist"+s)].h,S0=U.h;float l1=length(E0-S0),l2=length(W0-E0);vec3 d=wristT-S;float L=std::min(length(d),(l1+l2)*.995f);d=normalize(d);float ca=clampf((l1*l1+L*L-l2*l2)/(2*l1*L),-1,1);vec3 pp=normalize(pole-d*dot(pole,d));vec3 E=S+d*(l1*ca)+pp*(l1*std::sqrt(1-ca*ca));vec3 W=S+d*L;
   vec3 back(0,0,-1);Xf R1=frameMap(E0-S0,back,E-S,pp),R2=frameMap(W0-E0,back,W-E,pp);H.rotG("upperarm01"+s,R1);H.rotG("upperarm02"+s,R1);H.rotG("lowerarm01"+s,R2);
   HandRest h=handRest(H,s);Xf RH=frameMap(h.fd,h.pn,fd,pn);vec3 ax=normalize(W-E);vec3 a=R2.vec(h.pn),b=RH.vec(h.pn);a=normalize(a-ax*dot(a,ax));b=normalize(b-ax*dot(b,ax));float ang=std::atan2(dot(cross(a,b),ax),dot(a,b));H.rotG("lowerarm01"+s,xfR(ax,ang*.25f)*R2);H.rotG("lowerarm02"+s,xfR(ax,ang*.65f)*R2);H.rotG("wrist"+s,RH);}
-const vec3 gCrystalAbovePalm(-.520f,1.775f,.360f); // the small falling crystal she is greeting (world)
+vec3 gCrystalAbovePalm(-.520f,1.775f,.360f); // the newborn pearl she is greeting (character space); moved onto the real palm once the arm is posed
 static const vec3 PALM(-.500f,1.668f,.350f);
 Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Human&H=p->H;H.load();
   auto T=[&](const char*n,float w){H.target(n,w);};auto LR=[&](std::string n,float w){for(const char*s:{"l","r"}){std::string q=n;size_t k=q.find('@');q.replace(k,1,s);H.target(q,w);}};
@@ -31,6 +31,7 @@ Princess& princess(){static Princess*p=nullptr;if(p)return *p;p=new Princess;Hum
   // left hand: extended low and away, a ballet hand leading the turn
   {vec3 S=H.world.pt(H.jpos("upperarm01.L"));vec3 wr=S+vec3(.415f,-.205f,.110f);armIK(H,".L",wi.pt(wr),wd({.20f,.10f,-.95f}),wd({.90f,.10f,.42f}),wd({-.02f,-.93f,.36f}));curl(H,".L",2,-2,8,6,3);curl(H,".L",3,10,14,10,0);curl(H,".L",4,12,18,12,-2);curl(H,".L",5,2,10,8,-7);curl(H,".L",1,14,8,8,0);}
   H.skin();
+  {auto J=[&](const char*n){return H.world.pt(H.jpos(n));};vec3 w=J("wrist.R"),k=(J("finger2-1.R")+J("finger3-1.R")+J("finger4-1.R")+J("finger5-1.R"))*.25f;vec3 palm=mix(w,k,.72f);printf("palm %.3f %.3f %.3f\n",palm.x,palm.y,palm.z);gCrystalAbovePalm=palm+vec3(-.012f,.098f,.012f);}
   // eyes
   for(int e=0;e<2;e++){const char*g=e?"helper-r-eye":"helper-l-eye";vec3 lo(1e9f),hi(-1e9f);for(auto&f:H.F)if(f.grp==H.gid[g])for(auto v:f.v){lo=vmin(lo,H.P[v]);hi=vmax(hi,H.P[v]);}p->eyeC[e]=H.toWorld((lo+hi)*.5f,"head");p->eyeR=(hi.x-lo.x)*.05f;}
   vec3 look=gCrystalAbovePalm+vec3(.0f,-.012f,.0f);for(int e=0;e<2;e++){p->eyeAxis[e]=normalize(look-p->eyeC[e]);}

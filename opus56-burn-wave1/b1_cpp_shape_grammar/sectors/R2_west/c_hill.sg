@@ -50,7 +50,7 @@ rule Stairs(k) {                                                     # flights f
   for e=0..8 { an=e==0 ? GRAND : (e*40-10+(k%2)*13)  wb=1+.045*sin(3*an+40)+.03*sin(5*an+10) fx=(sin(an)<0?.90:.95)
     xa=CX+(RX-STEP*k)*wb*sin(an)*fx za=CZ+(RZ-STEP*k)*wb*cos(an)  xb=CX+(RX-STEP*(k+1))*wb*sin(an)*fx zb=CZ+(RZ-STEP*(k+1))*wb*cos(an)
     if k==2 { xb=CX+22.4*sin(an) zb=CZ+17.4*cos(an) }  D=dist(xa,za,xb,zb) ya=H(xa,za) yb=k==2 ? TOP : H(xb,zb)  run=D-(k==2 ? 1.6 : 3.2) dy=yb-ya
-    if (an>330||an<34||an>50) && dy>.4 { [ at(xa+(xb-xa)*1.5/D,ya,za+(zb-za)*1.5/D) face(xa*2-xb,za*2-zb) scale(1,dy/5,run/6) if e==0 { Flight(4.6) } else { Flight(2.3) } ]
+    if (an>330||an<34||an>50) && dy>.4 { [ at(xa+(xb-xa)*1.5/D,ya,za+(zb-za)*1.5/D) face(xa*2-xb,za*2-zb) scale(1,dy/5,run/6) if e==0 { Flight(4.6) } else { Flight(2.3) } ] [ at(xa+(xb-xa)*1.35/D,ya+.10,za+(zb-za)*1.35/D) face(xa*2-xb,za*2-zb) move((e==0?1.5:.7)*(2*mod(e,2)-1),0,0) scale(1.15,.20,.55) ball(r=1,n=24,mat="sand") tag("trace","sand drifted against the stair foot") ]
       if e==0 { for q=-1..1 step 2 { [ at(xa+(xb-xa)*2.1/D,ya+.1,za+(zb-za)*2.1/D) face(xa*2-xb,za*2-zb) move(q*3.35,0,0) [ box(w=1.1,h=.9,d=1.1,mat="w2_stone") move(0,.9,0) scale(1.35) PotTree(1) ] move(0,0,1.0) Post(3.4,70,7) ] } }
       if e>0 && k<2 { [ at(xa+(xb-xa)*(4.0/D),ya+5.0+.4*hash(e+k*9),za+(zb-za)*(4.0/D)) face(xa*2-xb,za*2-zb) SkyBridge(mod(e,2)) tag("mid","covered bridge over the stair street") ] } } } }
 
