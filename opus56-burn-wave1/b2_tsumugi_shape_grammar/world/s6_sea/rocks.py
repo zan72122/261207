@@ -42,6 +42,7 @@ COVER = [('枝0', .75, .20), ('枝1', .85, .18), ('枝2', .7, .14), ('卓0', .95
 ROCKS = {}
 def rock_parts(b):
     """岩の部品と、その上面に生える覆いの表（局所座標）を作る"""
+    ROCKS.clear()                                                                         # 種が len(ROCKS) に依るので、同じ計算の中で二度呼ばれても同じ覆いになるように
     b.mat('s6_rock', **dict(MATS['rock'], rough=.72, sheen=[.05, .04, .05])); L = [('岩柱0', stack(3)), ('岩柱1', stack(7, 18., 3.4, .50, .10)), ('岩柱2', stack(12, 10., 4.4, .66, .04)), ('天然橋0', arch_rock(5)), ('天然橋1', arch_rock(9, 10., 8.5, 260, 116)), ('段礁0', terrace(4)), ('段礁1', terrace(8, 7., 2.8, 3, 200, 126)), ('段礁2', terrace(15, 5.2, 4.4, 5, 180, 160)), ('転石0', boulder(2)), ('転石1', boulder(6)), ('転石2', boulder(11))]; rg = np.random.default_rng(70); n = {'岩': 150, '天': 210, '段': 300, '転': 9}
     for nm, (P, I, C, top) in L:
         f = 's6_rk_' + {'岩柱': 'st', '天然橋': 'ar', '段礁': 'te', '転石': 'bo'}[nm[:-1]] + nm[-1]; b.part(nm, Geo().add((P, I), 's6_rock', C).save(f, smooth=True)); y0 = P[:, 1].min(); w = top * (P[:, 1] > (.9 if nm[0] != '転' else -.1)) + .10 * (normals(P, I)[:, 1] > .05) * (P[:, 1] > .9); p, N, _ = on_mesh(P, I, n[nm[0]], 5 + len(ROCKS), w + 1e-9); N = N * np.sign((N * normals(P, I)[I[:, 0]][_]).sum(1, keepdims=True)); keep = np.ones(len(p), bool); r0 = .62 if nm[0] != '転' else .45

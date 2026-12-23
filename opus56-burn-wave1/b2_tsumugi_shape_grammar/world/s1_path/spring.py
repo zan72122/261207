@@ -64,7 +64,7 @@ _y = np.linspace(1.5, 11, 400); lean = lambda y: .295 * ss(2.3, 3.0, y) * ss(6.0
 def axis(y, z):
     """筋の芯：上の弱い横流れに傾き（1m 昇るごとに最大 30cm 右へ）、ゆるく蛇行する"""
     side = z > -1.2; w = ss(2.5, 4, y); return np.stack([np.where(side, 4.4, 4.27 + np.interp(y, _y, _x) + .07 * np.sin(y * 1.7) * w), np.where(side, z, -2.45 + .06 * np.sin(y * 1.3 + 1) * w)], 1)
-def ascend(U, T, dt=.04, back=34.0, kd=.0092):
+def ascend(U, T, dt=.04, back=34.0, kd=.0087):
     """(2') 柱がほどける段。U=高さ YU を横切った泡の記録 (時刻, 位置, 半径, 位相)。乱れで広がり、混ざる層で溶けて縮み、大粒は速く抜け、割れ、まれに合体する。乱数は独立（下の段と真珠の連鎖を変えない）"""
     rs = np.random.default_rng(4041); U = U[U[:, 0] > T - back]; U = U[np.argsort(U[:, 0], kind='stable')]; X = np.zeros((0, 3)); r = np.zeros(0); ph = np.zeros(0); W = np.zeros((0, 3)); i = 0; mg = br = gone = 0
     for k in range(int((T - back) / dt), int(T / dt)):
@@ -72,7 +72,7 @@ def ascend(U, T, dt=.04, back=34.0, kd=.0092):
         if j > i: X = np.concatenate([X, U[i:j, 1:4]]); r = np.r_[r, U[i:j, 4]]; ph = np.r_[ph, U[i:j, 5]]; W = np.concatenate([W, np.zeros((j - i, 3))]); i = j
         if not len(X): continue
         y = X[:, 1]; a = ss(2.05, 2.7, y); mix = a * (1 - .90 * ss(2.9, 3.7, y)); vt = .74 * np.sqrt(9.8 * r) + .02; sg = .03 + .085 * ss(2.0, 4.5, y); e = np.exp(-dt / .7)
-        W = W * e + rs.normal(0, 1, X.shape) * (sg * np.sqrt(1 - e * e))[:, None] * [1, .4, 1]; v = flow(X, t) * (1 + .5 * a)[:, None] + W; v[:, 1] += vt; h = 2 * np.pi * 1.5 * t + ph; am = .055 * np.minimum(1, .010 / r)
+        W = W * e + rs.normal(0, 1, X.shape) * (sg * np.sqrt(1 - e * e))[:, None] * [1, 1.6, 1]; v = flow(X, t) * (1 + .5 * a)[:, None] + W; v[:, 1] += vt; h = 2 * np.pi * 1.5 * t + ph; am = .055 * np.minimum(1, .010 / r)
         v[:, 0] += am * np.cos(h) + lean(y) * vt; v[:, 2] += am * np.sin(h); v[:, [0, 2]] += (axis(y, X[:, 2]) - X[:, [0, 2]]) * (.75 - .45 * ss(2.4, 6.0, y))[:, None]; X = X + v * dt
         r = r + (.11 * r / (1 + .11 * y) * vt - kd * mix * (1 + .010 / np.maximum(r, .002))) * dt
         if k % 3 == 0 and len(X) > 2:

@@ -9,6 +9,7 @@ if __name__ == '__main__':
     a = parse(); c = a.cam.strip()
     if c in CAMS: k = CAMS[c]; cm = cam(k['pos'], k['look'], k['fov'], up=k.get('up', (0, 1, 0)))
     else: v = [float(x) for x in c.split(',')]; cm = cam(v[:3], v[3:6], v[6], up=(0, 1, 0) if abs(norm(np.subtract(v[3:6], v[:3]))[1]) < .999 else (0, 0, -1))
-    S = [x for x in a.s.split(',') if x]; pr = not a.no_princess and (c in ('hero', 'face') or a.princess == '1'); sc = scene(S if S != ['all'] else None, princess='full' if pr else ('none' if a.no_princess else 'proxy'), water=a.water); d = np.linalg.norm(np.subtract(cm['look'], cm['pos']))
+    S = [x for x in a.s.split(',') if x]; near = np.linalg.norm(np.subtract(cm['pos'], [0, 1.2, 0])) * np.tan(np.radians(cm['fov'] / 2)) < 1.4      # 姫が大きく写る画角では、粗い写しでなく本番の姫を出す
+    pr = not a.no_princess and (c in ('hero', 'face') or a.princess == '1' or (a.princess == 'auto' and near)); sc = scene(S if S != ['all'] else None, princess='full' if pr else ('none' if a.no_princess else 'proxy'), water=a.water); d = np.linalg.norm(np.subtract(cm['look'], cm['pos']))
     sc.update(cam=cm, clamp=a.clamp, ao=a.ao or max(.6, d * .05)); n = a.out or f"v_{'-'.join(S)}_{c if c in CAMS else 'x'}"; r = render(sc, n, a.w, a.h, a.spp, crop=[float(x) for x in a.crop.split(',')] if a.crop else None, mode='clay' if a.clay else '', threads=a.threads)
     o = srgb(r[..., :3]) if a.clay else develop(bloom(denoise(r)), ev=a.ev); p = os.path.join(OUT, n + '.png'); save(o, p); print(p)
