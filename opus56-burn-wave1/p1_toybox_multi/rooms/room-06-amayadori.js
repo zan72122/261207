@@ -281,7 +281,7 @@
       const mem = api.memo || {}, n0 = Number.isFinite(mem.n) && mem.n > 0 ? Math.min(9999, Math.floor(mem.n)) : 0, res = (Array.isArray(mem.h) ? mem.h : []).filter(q => q in INST).slice(0, 4);
       const save = () => { mem.v = 2; mem.n = rewards; mem.h = res.slice(); mem.f = plants.map(p => p.lv); };
       let spin = 0, t = 0, sun = 0, phase = 'play', sunT = 0, round = n0, rewards = n0, order = 0, beat = 0, beatT = 0, singT = 0, dripT = 1.5, held = false, moved = 0, grabX = 0, grabY = 0, mergeT = 0, doorGlow = spr(0, 60, 7), poke = 0, called = 0, carry = 0, pours = 0, lastPay = n0, lastGrow = n0, pulse = 0, flingT = 0, tick = 0;
-      let eager = 0, miss = 0, tries = 0, coolN = 0, heldT = 0, moveT = 0, ride = 0;   // さわるたびに進む分
+      let eager = 0, miss = 0, tries = 0, same = 0, nx = 0, coolN = 0, heldT = 0, moveT = 0, ride = 0;   // さわるたびに進む分
       const L = { x: 560, y: REST, vx: 0, vy: 0, tx: 560, ty: REST, th: spr(0, 80, 8.5), fl: spr(0, 210, 8), fr: spr(0, 210, 8), pit: spr(1, 150, 10), hop: spr(0, 110, 9), shine: 0 };
       let swL = .9; const poro = { x: 495, y: GY + 8, vx: 0, up: false, sw: spr(0, 24, 2.4), joy: .5, ph: 0, sq: spr(0, 240, 12), land: 0 };
       const beads = [], falls = [], orbs = [], spl = [], ticks = [], puffs = [], motes = pool(110), sparks = pool(80), air = pool(90);
@@ -381,16 +381,16 @@
 
       /* ---- 友だち ---- */
       const inst = (kind, deg, vol, delay = 0) => { const q = INST[kind] || INST.bunny; sfx.note(q[0], deg + q[1], { vol, delay }); };
-      const HOME = 860, ZONES = [[78, 136], [212, 272], [846, 892], [942, 988]];
+      const HOME = 860, WAIT0 = 86, WAIT1 = 1060, leafLo = () => Math.min(306, 150 + Math.max(0, row(-1).length * 80 - 4)), ZONES = [[WAIT0, 136], [212, 272], [846, 892], [942, 988]];
       function invite() { // 新しい、ぬれた友だち
         const set = round < SETS.length ? SETS[round] : k.FRIENDS.filter(q => q in INST); const kinds = [], src = set.slice(); while (kinds.length < 4) kinds.push(round === 0 ? src.shift() : src.splice(Math.floor(rand() * src.length), 1)[0]);
         friends.length = 0; order = 0; entering = 0; eager = 0; tries = 0; const z = ZONES; if (round && !held) { L.tx = 560; called = 0; }
-        kinds.forEach((kind, i) => { const zone = z[i].slice(), home = (zone[0] + zone[1]) / 2; friends.push({ kind, i, x: home, y: GY + [2, 12, 5, 9][i], vx: 0, zone, to: home, st: 'wait', wt: range(.3, 1.6), dryT: 0, shake: 0, hop: 0, run: 0, side: 0, mk: 0, dash: false, ph: rand() * 6, ord: -1, joy: 0, wor: 1, sing: 0, look: 0, arr: round > 0, ar: round ? -.3 - i * .38 : 2, fx: 0, lp: 0 }); });
+        kinds.forEach((kind, i) => { const zone = z[i].slice(), home = (zone[0] + zone[1]) / 2; friends.push({ kind, i, x: home, y: GY + [2, 12, 5, 9][i], vx: 0, zone, to: home, st: 'wait', wt: range(.3, 1.6), dryT: 0, shake: 0, hop: 0, run: 0, side: 0, mk: 0, dash: false, ph: rand() * 6, ord: -1, joy: 0, wor: 1, sing: 0, look: 0, arr: round > 0, ar: round ? -.3 - i * .38 : 2, fx: 0, lp: 0, come: 0 }); });
       }
       invite();
       const row = d => friends.filter(a => a.st === 'follow' && a.side === d).sort((a, b) => (a.x - b.x) * d);   // 葉の下の列（d = -1 左 / 1 右）。ぽろに近い順
       function rescue(a) { a.side = a.x < poro.x ? -1 : 1; const nl = row(-1).length; if (row(a.side).length > 1 || (a.side < 0 && L.tx < 116 + 80 * nl)) a.side = -a.side;   // 左のはしで立つ所がなければ、右へまわる
-        a.mk = 0; a.run = 0; miss = 0; a.st = 'follow'; a.shake = .8; a.ord = order++; a.joy = 1.4; a.dryT = 0; sfx.fx('rub', { deg: 3, vol: .5 }); [0, 1, 2].forEach(i => inst(a.kind, MEL[(a.ord * 2 + i) % 8], .13, .12 + i * .13)); motes.add({ x: a.x, y: a.y - 176, vx: range(-60, 60), vy: -90, g: 90, r: 30, kind: 'leaf', color: '#6cc75a', life: 1.6, spin: 2, sway: 40 }); poro.joy = 1.2; }
+        a.mk = 0; a.run = 0; a.come = 0; miss = 0; a.st = 'follow'; a.shake = .8; a.ord = order++; a.joy = 1.4; a.dryT = 0; sfx.fx('rub', { deg: 3, vol: .5 }); [0, 1, 2].forEach(i => inst(a.kind, MEL[(a.ord * 2 + i) % 8], .13, .12 + i * .13)); motes.add({ x: a.x, y: a.y - 176, vx: range(-60, 60), vy: -90, g: 90, r: 30, kind: 'leaf', color: '#6cc75a', life: 1.6, spin: 2, sway: 40 }); poro.joy = 1.2; }
       function stepFriends(dt) {
         for (const a of friends) {
           if (a.st === 'home') continue; const dx = L.x - a.x, cov = covers(a.x) && L.y < 640; a.joy = Math.max(0, a.joy - dt); a.sing = Math.max(0, a.sing - dt * 2.4); if (a.shake > 0) { const s0 = a.shake; a.shake -= dt; if (Math.floor(s0 * 22) !== Math.floor(a.shake * 22)) { const s = rand() < .5 ? -1 : 1; motes.add({ x: a.x + s * 24, y: a.y - range(50, 130), vx: s * range(160, 330), vy: range(-240, -40), g: 1300, r: range(3, 6), kind: 'drop', color: '#e6fbff', life: .5 }); } }
@@ -401,6 +401,7 @@
             if (a.arr) { const r0 = a.ar; a.ar += dt; if (r0 < 0 && a.ar >= 0) { sfx.fx('rub', { deg: 2, vol: .4 }); for (const b of bushes) if (Math.abs(b.x - a.x) < 170) b.sh.kick(2); for (let i = 0; i < 4; i++) fall(a.x + range(-50, 50), 790, range(-60, 60), -160, 5, false, 'bounce'); } if (r0 < 1 && a.ar >= 1) { a.arr = false; splash(a.x, a.y + 4, 1.3); spray(a.x, a.y, 5, 180, 5); inst(a.kind, 2, .12); } a.to = a.x; }
             want = clamp((a.to - a.x) * 4, -105, 105); a.look = clamp(dx / 300, -1, 1);
             if (a.run > 0) { a.run -= dt; want = Math.sign(dx) * 250; for (const b of friends) if (b !== a && b.st !== 'enter' && (b.x - a.x) * want > 0 && Math.abs(b.x - a.x) < 92) want = 0; a.zone[0] = a.x - 26; a.zone[1] = a.x + 26; a.to = a.x; }
+            if (a.come > 0) { a.come = Math.max(0, a.come - dt); want = Math.sign(dx) * 280; a.to = a.x; a.wt = 1; }
             if (cov && !a.arr) { a.dryT += dt; want *= .3; if (a.dryT > .14) rescue(a); } else a.dryT = 0;
             if (!cov && rand() < dt * 7) { splash(a.x + range(-26, 26), a.y - 152, .55); }
           } else if (a.st === 'follow') {
@@ -416,7 +417,8 @@
         // 列をくずさない: ぽろの左右に、体ひとつ分ずつ間をあける（助けた直後はゆっくり広がる）
         for (const d of [-1, 1]) { let edge = d > 0 ? poro.x : Math.max(poro.x, L.x - 200), need = d > 0 ? 104 : 88, m0 = 1; for (const a of row(d)) { if ((a.x - poro.x) * d < 0) continue; const lim = edge + d * need * Math.min(a.mk, m0); if ((a.x - lim) * d < 0) a.x = lim; edge = a.x; need = 82; m0 = a.mk; } }
         const ws = friends.filter(a => a.st === 'wait'); for (const a of ws) for (const b of ws) if (a !== b && Math.abs(a.x - b.x) < 88) a.x += (a.x < b.x || (a.x === b.x && a.i < b.i) ? -1 : 1) * 70 * dt;
-        for (const a of ws) if (!a.arr) for (const b of friends) if (b.st === 'follow' && Math.abs(a.x - b.x) < 88) a.x = Math.max(34, a.x + (a.x < b.x ? -1 : 1) * (88 - Math.abs(a.x - b.x)) * 9 * dt);   // 待っている子は、列に場所をゆずる
+        for (const a of ws) if (!a.arr && !a.come) for (const b of friends) if (b.st === 'follow' && Math.abs(a.x - b.x) < 88) a.x += (a.x < b.x ? -1 : 1) * (88 - Math.abs(a.x - b.x)) * 9 * dt;   // 待っている子は、列に場所をゆずる
+        for (const a of friends) if (a.st === 'wait') a.x = clamp(a.x, WAIT0, WAIT1);   // 押されても、傘が届く所まで（傘の左の限界 leafLo は最大306、とどく幅は244 なので 62 より左は届かない）
         for (const a of friends) if (a.st !== 'home') { const v = Math.abs(a.x - (a.px === undefined ? a.x : a.px)) / dt; a.px = a.x; a.ph += Math.min(v, 700) * dt / 21; a.fx = Math.abs(Math.sin(a.ph)) * 13 * Math.min(1, v / 130); }
         // ぽろの所を通りぬける時は、後ろにかくれず、前を小さくとびこえる
         for (const a of friends) { const go = (a.st === 'enter' && !a.ent) || (a.st === 'follow' && a.mk < 1), rise = Math.max(0, GY - poro.y), up = go && rise < 100 ? (96 + rise * .7) * k.smooth(clamp(2 - Math.abs(a.x - poro.x) / 76, 0, 1)) : 0; a.lp += clamp(up - a.lp, -600 * dt, 640 * dt); }
@@ -426,9 +428,9 @@
       }
       const goHome = (a, dash) => { a.st = 'enter'; a.dash = !!dash; entering = .5; a.ent = 0; a.ey = a.y; sfx.fx('pop', { vol: .4 }); };
       // どんな触り方でも、さわるたびに少し進む: 待っている子は葉へかけより、そろったら ぽろが家へ歩きだし、つぎは友だちが自分で家へ走る
-      function nudge() {
-        if (phase !== 'play' || coolN > 0) return; coolN = .9; tries++; const w = friends.filter(a => a.st === 'wait' && !a.arr); if (friends.some(a => a.arr)) return;
-        if (w.length) { if (++miss < (tries > 6 ? 1 : 2)) return; let b = w[0]; for (const a of w) if (Math.abs(a.x - L.x) < Math.abs(b.x - L.x)) b = a; if (Math.abs(b.x - L.x) > 200) { b.run = .46; b.hop = 1; inst(b.kind, 3, .1); splash(b.x, b.y + 2, 1); } return; }
+      function nudge(drag) {
+        if (phase !== 'play') return; same = drag && Math.abs(L.x - nx) < 40 ? same + 1 : 0; nx = L.x; if (coolN > 0) return; coolN = .9; tries++; const w = friends.filter(a => a.st === 'wait' && !a.arr); if (friends.some(a => a.arr)) return;
+        if (w.length) { if (++miss < (tries > 6 ? 1 : 2)) return; let b = w[0]; for (const a of w) if (Math.abs(a.x - L.x) < Math.abs(b.x - L.x)) b = a; if (Math.abs(b.x - L.x) > 200) { b.run = .46; b.hop = 1; inst(b.kind, 3, .1); splash(b.x, b.y + 2, 1); if (miss > 2 || same > 0) b.come = 4; } return; }   // 引いても傘が2回つづけて同じ所にいる・3回つづけて進まない時は、傘の下まで自分で来る
         const go = friends.filter(a => a.st === 'follow'); if (!go.length) return; eager++; if (!held && L.x < HOME + 40) { L.tx = Math.min(1010, Math.max(L.tx, L.x) + 90 + 70 * eager); called = 1.7; poro.joy = Math.max(poro.joy, .8); }
         if (eager > (tries > 12 ? 1 : 2)) { let b = go[0]; for (const a of go) if (a.x > b.x) b = a; b.hop = 1; b.joy = 1; goHome(b, true); inst(b.kind, 4, .14); }
       }
@@ -527,7 +529,7 @@
       /* ---- 葉とぽろ ---- */
       const hand = j => { const a = 1.05 - j * 1.9; return [(33 + Math.cos(a) * 22) * PS, (-40 + Math.sin(a) * 22) * PS]; };
       function stepLeaf(dt) {
-        const idle = !held, vx0 = L.vx, vy0 = L.vy; let kx, cx; if (phase === 'play') { const n = row(-1).length; if (n) L.tx = Math.max(L.tx, 146 + n * 80); }   // 左のはしでも、左の列が立てるだけ空ける
+        const idle = !held, vx0 = L.vx, vy0 = L.vy; let kx, cx; if (phase === 'play') { L.tx = Math.max(L.tx, leafLo()); }   // 左のはしでも、左の列が立てるだけ空ける
         carry = Math.max(0, carry - dt); if (held) { kx = 430; cx = 36; } else if (carry > 0) { kx = lerp(30, 190, Math.min(1, carry * 2)); cx = lerp(9, 23, Math.min(1, carry * 2)); } else { kx = 26; cx = 8.2; if (phase !== 'sun') L.ty = Math.min(REST, L.ty + 170 * dt); if (called > 0) { called -= dt; kx = 34; cx = 9; } }
         const bobY = idle ? Math.sin(t * 1.25) * 7 : 0, swayX = idle && L.y < REST - 60 ? Math.sin(t * 2.3) * 60 : 0;
         L.vx += clamp((L.tx + swayX - L.x) * kx, -150000, 150000) * dt; L.vy += clamp((L.ty + bobY - L.y) * kx, -90000, 90000) * dt; const e = Math.exp(-cx * dt); L.vx *= e; L.vy *= e; L.x += L.vx * dt; L.y += L.vy * dt;
@@ -557,7 +559,7 @@
       function hint() {
         if (phase !== 'play') { if (phase === 'sun' && sunT > 3) return { path: [[clamp(L.x, 200, 1080), clamp(L.y + 20, 180, 900)]], ms: 120 }; return null; }
         const sx = L.x, sy = L.y + 118; let best = null, bd = 1e9; for (const a of friends) if (a.st === 'wait' && !a.arr) { const d = Math.abs(a.x - L.x); if (d < bd) { bd = d; best = a; } }
-        if (best) { if (bd < 200) return null; const s = Math.sign(best.x - L.x), ex = clamp(best.x - s * 146, 150, 1060); return { path: [[sx, sy], [lerp(sx, ex, .5), sy - 16], [ex, sy]], ms: clamp(Math.abs(ex - sx) * 3.6, 800, 2200) }; }
+        if (best) { if (bd < 200) return null; const s = Math.sign(best.x - L.x), ex = clamp(best.x - s * 146, leafLo(), 1060); return { path: [[sx, sy], [lerp(sx, ex, .5), sy - 16], [ex, sy]], ms: clamp(Math.abs(ex - sx) * 3.6, 800, 2200) }; }
         if (friends.some(a => a.st === 'wait')) return null; const go = friends.some(a => a.st === 'follow'); if (!go) return null; if (L.x > HOME + 6) return null; const ex = Math.min(1010, L.x + 430); return { path: [[sx, sy], [lerp(sx, ex, .5), sy - 14], [ex, sy]], ms: clamp((ex - sx) * 4.6, 900, 2400) };
       }
 
@@ -739,7 +741,7 @@
           const q = Math.min(1, Math.hypot(p.x - p.px, p.y - p.py) / 170); L.gx = lerp(L.gx, 0, q); L.gy = lerp(L.gy, -118, q); L.tx = clamp(p.x + L.gx, 150, 1090); L.ty = clamp(p.y + L.gy, 200, REST + 14);
         },
         up(p) {
-          if (!held) { nudge(); return; } held = false; if (moved > 20) { carry = .75; L.tx = clamp(L.tx + clamp(p.vx, -2000, 2000) * .045, 150, 1090); L.ty = clamp(L.ty + clamp(p.vy, -2000, 2000) * .03, 200, REST); } else { L.tx = L.x; if (poke === 1) { L.hop.kick(-260); hopBeads(150); } } poke = 0; nudge();
+          if (!held) { nudge(); return; } held = false; let drag = false; if (moved > 20) { carry = .75; drag = true; L.tx = clamp(L.tx + clamp(p.vx, -2000, 2000) * .045, 150, 1090); L.ty = clamp(L.ty + clamp(p.vy, -2000, 2000) * .03, 200, REST); } else { L.tx = L.x; if (poke === 1) { L.hop.kick(-260); hopBeads(150); } } poke = 0; nudge(drag);
         },
         hint,
         state() { let big = 0; for (const q of beads) big = Math.max(big, q.r); return { x: Math.round(L.x), y: Math.round(L.y), tilt: +L.th.v.toFixed(3), beads: beads.length, big: +big.toFixed(1), falls: falls.length, pours, phase, round, rewards, scene: scn(), grown: grown.length, cast: cast.map(c => c.kind + ':' + Math.round(c.x) + ',' + Math.round(c.y)), poro: Math.round(poro.x), sunT: +sunT.toFixed(1), who: friends.map(a => a.kind + ':' + a.st + ':' + Math.round(a.x)), flowers: plants.map(q => q.lv), lamps: lamps.filter(q => q.on).length, up: poro.up, t: +t.toFixed(1) }; },
