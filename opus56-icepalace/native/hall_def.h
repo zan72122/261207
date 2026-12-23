@@ -31,7 +31,7 @@ inline float snowAir(V3 p){float d=std::max(nave(p),std::max(-6.f-p.z,p.z-9.6f))
  d=std::min(d,std::max(arch2(p.x,p.y,2.2f,1.6f,1.f),std::max(-p.z,p.z-11.f)));return d;}
 inline float hallSnow(V3 p,bool detail=true){float f=-snowAir(p); // f<0 が雪の内部
  if(!detail)return f;
- /* 手彫りのゆがみ: 繰形は型で抜いた管にならないよう、ゆるく波打ち、ところどころ痩せる */const V3 p0=p;p=p+V3(vnoise(p0*1.9f+V3(3.1f,0,0))-.5f,vnoise(p0*1.9f+V3(0,7.7f,0))-.5f,vnoise(p0*1.9f+V3(0,0,5.3f))-.5f)*.015f+V3(vnoise(p0*5.2f+V3(1.f))-.5f,vnoise(p0*5.2f+V3(9.f))-.5f,vnoise(p0*5.2f+V3(4.f))-.5f)*.008f;
+ /* 手彫りのゆがみ: 繰形は型で抜いた管にならないよう、ゆるく波打ち、ところどころ痩せる */const V3 p0=p;p=p+V3(vnoise(p0*1.9f+V3(3.1f,0,0))-.5f,vnoise(p0*1.9f+V3(0,7.7f,0))-.5f,vnoise(p0*1.9f+V3(0,0,5.3f))-.5f)*.012f+V3(vnoise(p0*5.2f+V3(1.f))-.5f,vnoise(p0*5.2f+V3(9.f))-.5f,vnoise(p0*5.2f+V3(4.f))-.5f)*.0022f;/* 細かいゆがみは小さく: 大きいとアーチの輪郭が多角形に見える */
  // 横断リブ（ベイの境）
  for(float z:{-6.f+.18f,.05f,6.1f}){float dn=nave(p);float r=sdBox({dn+.10f,p.z-z,0},{.24f,.26f,1},.022f);r=smin(r,sdBox({dn+.30f,p.z-z,0},{.10f,.13f,1},.016f),.02f);if(z<-5)r=std::max(r,-(p.z+6.2f));f=smin(f,r,.035f);}
  // 窓アーチの繰形（室内側）

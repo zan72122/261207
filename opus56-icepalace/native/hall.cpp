@@ -22,7 +22,7 @@ struct Part{std::string name;Mesh m;std::vector<V3> E;std::vector<float> ao;V3 a
 int main(int argc,char**argv){int RAYS=argc>1?atoi(argv[1]):128;const float ARCH=.016f;const size_t DEC=130000;Timer T;
  std::vector<Part> P;
  auto snowNet=[&](V3 lo,V3 hi,float h,size_t tgt=0){SDF f=[](V3 p){return hallSnow(p);};Mesh m=dualContour(f,lo,hi,h,.87f,true);
-  Mesh o;o.p=m.p;o.n=m.n;for(size_t t=0;t<m.i.size();t+=3){V3 c=(m.p[m.i[t]]+m.p[m.i[t+1]]+m.p[m.i[t+2]])/3;if(c.y<-.10f||c.x>7.0f||c.z<-8.2f||c.z>10.4f)continue;for(int k=0;k<3;k++)o.i.push_back(m.i[t+k]);}compact(o);size_t n0=o.i.size()/3;if(tgt)decimate(o,tgt,4e-6f,.30f,true);printf("snow %zu -> %zu  %.1fs\n",n0,o.i.size()/3,T.s());return o;};
+  Mesh o;o.p=m.p;o.n=m.n;for(size_t t=0;t<m.i.size();t+=3){V3 c=(m.p[m.i[t]]+m.p[m.i[t+1]]+m.p[m.i[t+2]])/3;if(c.y<-.10f||c.x>7.0f||c.z<-8.2f||c.z>10.4f)continue;for(int k=0;k<3;k++)o.i.push_back(m.i[t+k]);}compact(o);size_t n0=o.i.size()/3;if(tgt)decimate(o,tgt,4e-6f,.20f,true);printf("snow %zu -> %zu  %.1fs\n",n0,o.i.size()/3,T.s());return o;};
  P.push_back({"hallBack",snowNet({-5.9f,-.25f,-8.3f},{5.9f,7.6f,-5.35f},.020f,230000),{}, {},V3(),true});
  P.push_back({"hallSide",snowNet({-6.0f,-.25f,-5.45f},{7.1f,7.8f,4.4f},.033f,200000),{}, {},V3(),true});
  P.push_back({"hallFront",snowNet({-6.0f,-.25f,4.2f},{7.1f,7.8f,10.5f},.16f),{}, {},V3(),false});
