@@ -62,7 +62,7 @@ def spandrel(k, C, kind, cols, seed):
     else:
         for s in (-1, 1):
             i = np.flatnonzero((np.sign(xs) == s) & (np.abs(xs) > .02)); i = i if s < 0 else i[::-1]; q = i[np.linspace(0, len(i) - 1, 40).astype(int)]; b = np.c_[xs[q], ye[q]]; poly = np.concatenate([b, [[s * .05, TOP]], [[s * SPAN, TOP]]]); g = [(s * SPAN, .10), (s * (SPAN - .22), .28), (s * SPAN, .9), (s * SPAN, 1.8)]; L = fan2d(poly, g, seed + s, 640, .036, .6, .075, .0135, 2.5, .042); L += [(np.array([[s * SPAN, 0], [s * SPAN, TOP]]), .05), (np.array([[s * .05, TOP - .03], [s * SPAN, TOP - .03]]), .04)]; P, I = lace(L, .0205, 1.3, .7); k.add((P, I), 'pearl', paint(P, cols[0], cols[1], ss(.05, 0, np.abs(P[:, 2])) * .5, seed=36))
-SCH = [((.920, .022, 78), (.82, .058, 35)), ((.914, .028, 48), (.81, .064, 14)), ((.912, .020, 185), (.81, .050, 225)), ((.910, .022, 320), (.80, .055, 330))]
+SCH = [((.915, .036, 58), (.82, .058, 35)), ((.908, .040, 32), (.81, .064, 14)), ((.905, .038, 192), (.81, .050, 225)), ((.900, .040, 318), (.80, .055, 330))]
 #        開口   透かし    下縁(縮み,弧数,深さ) 肩  配色
 ARCHES = [('ogee', 'coral', (.60, 7, .16), 0, 0), ('shell', 'shell', (.56, 5, .20), 1, 1), ('point', 'flower', (.62, 9, .13), 0, 0), ('ogee', 'wave', (.58, 7, .16), 1, 0), ('shell', 'coral', (.62, 7, .15), 0, 1), ('point', 'coral', (.55, 5, .20), 1, 2)]
 def arch_part(i, bare=False):
