@@ -1,59 +1,60 @@
-head_oval 0.0673
-head_width -0.0758
-head_height -0.3224
-head_fat 0.1490
-head_age 0.2081
-head_taper 0.1317
-head_round 0.6407
-fore_vert 0.1694
-fore_depth 0.2719
-fore_round 0.1221
-temple 0.0922
-hairline 0.5500
-eye_scale 0.3633
-eye_sep -0.2675
-eye_y -0.3825
-eye_open_in 0.4676
-eye_open_mid 0.6276
-eye_open_out -0.0712
-eye_corner_in 0.1015
-eye_corner_out -0.3321
-eye_depth -0.4324
-eye_bag 0.5519
-eye_fold 0.2018
-eye_lid -0.0074
-iris -0.2477
-brow_y 0.7870
-brow_angle 0.8661
-brow_arch 0.0690
-brow_x 0.3558
-nose_y -0.2095
-nose_len -0.4708
-nose_wide -0.2860
-nose_high 0.1316
-nose_bridge 0.1772
-nose_wing -0.0128
-nose_tip_w -0.1534
-nose_tip_y 0.2284
-nose_base -0.1680
-nose_curve 0.0213
-mouth_y 0.0066
-mouth_wide -0.1306
-mouth_tall -0.2413
-mouth_depth -0.2470
-lip_up 0.4475
-lip_low -0.3843
-cupid -0.0280
-mouth_angle -0.0143
-smile 0.2015
-chin_wide -0.2325
-chin_tall 0.0023
-chin_out 0.0335
-jaw_bone -0.3112
-cheek_vol -0.0005
-cheek_bone -0.0038
-cheek_y 1.0000
-asym_eye_y 1.0000
-asym_eye_open 0.9864
-asym_smile -0.1688
-asym_brow 0.0932
+# g07_20 (gen 7, rank 1)
+head_oval 0.0673 # 卵形
+head_width -0.0758 # 頭の幅
+head_height -0.3224 # 頭の高さ
+head_fat 0.1490 # 肉付き
+head_age 0.2081 # 年齢感
+head_taper 0.1317 # 上広・下すぼまり
+head_round 0.7266 # 丸顔
+fore_vert 0.1694 # 額の高さ
+fore_depth 0.2719 # 額の前後
+fore_round 0.1221 # 額の丸み
+temple 0.0922 # こめかみ
+hairline 0.5869 # 生え際の高さ(+で低い)
+eye_scale 0.2896 # 眼の大きさ
+eye_sep -0.0178 # 眼の間隔
+eye_y -0.2395 # 眼の高さ
+eye_open_in 0.2086 # 開き(内側)
+eye_open_mid 0.1386 # 開き(中央)
+eye_open_out 0.3045 # 開き(外側)
+eye_corner_in 0.0945 # 目頭の上下
+eye_corner_out 0.0704 # 目尻の上下
+eye_depth -0.2170 # 眼の奥行き
+eye_bag 0.3307 # 涙袋
+eye_fold 0.2116 # まぶたの溝
+eye_lid -0.1665 # まぶたの力(細め/見開き)
+iris -0.2442 # 虹彩の大きさ
+brow_y 0.1775 # 眉の高さ
+brow_angle 0.7039 # 眉の傾き
+brow_arch 0.4581 # 眉の弓なり
+brow_x 0.0713 # 眉頭の間隔
+nose_y -0.3393 # 鼻の位置
+nose_len -0.4702 # 鼻の長さ
+nose_wide -0.4219 # 鼻の幅
+nose_high 0.3816 # 鼻の高さ
+nose_bridge -0.0899 # 鼻筋の太さ
+nose_wing -0.2235 # 小鼻の幅
+nose_tip_w -0.0529 # 鼻先の太さ
+nose_tip_y 0.2412 # 鼻先の上下
+nose_base -0.2466 # 鼻の付け根下面
+nose_curve 0.3403 # 鼻筋の反り
+mouth_y -0.0089 # 口の位置
+mouth_wide -0.3650 # 口の幅
+mouth_tall -0.5355 # 唇の高さ
+mouth_depth 0.1437 # 口元の前後
+lip_up 0.0675 # 上唇の厚さ
+lip_low -0.3704 # 下唇の厚さ
+cupid 0.0289 # 上唇の山
+mouth_angle 0.1521 # 口角の形
+smile 0.1945 # 微笑み
+chin_wide -0.5419 # 顎先の幅
+chin_tall 0.0447 # 顎の長さ
+chin_out 0.2225 # 顎先の前後
+jaw_bone -0.9140 # えらの張り
+cheek_vol -0.2423 # 頬の丸み
+cheek_bone 0.0471 # 頬骨
+cheek_y 0.1944 # 頬の高さ
+asym_eye_y 0.7342 # 左右差: 眼の高さ
+asym_eye_open -0.3486 # 左右差: 眼の開き
+asym_smile -0.1683 # 左右差: 口角
+asym_brow 0.0924 # 左右差: 眉の高さ
