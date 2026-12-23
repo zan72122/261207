@@ -62,7 +62,7 @@ rule Main {
   [ path S { p(-190,58,-150) p(-90,74,-210) p(20,92,-250) p(120,78,-215) p(200,60,-140) } Shoal(1500,11,1.25) tag("hero","great silver shoal") ]
   [ path S { p(-150,34,-60) p(-70,42,-95) p(-10,52,-150) p(50,64,-210) } Shoal(700,6,.95) tag("mid","spiral shoal") ]
   [ path S { p(170,30,-50) p(90,38,-100) p(30,46,-140) } Shoal(620,5.5,.9) tag("mid","spiral shoal") ]
-  for k=0..8 { [ at(-150+k*38,46+26*hash(k),-120-70*hash(k,2)) roty(90+rnd(-50,50)) rotz(rnd(-12,12)) manta(w=5.5,flap=.32,s=rnd(.8,1.4)) tag("small","manta") ] }
+  for k=0..8 { if k!=4 { [ at(-150+k*38+sel(k,0,0,0,-14,0,16),46+26*hash(k),-120-70*hash(k,2)) roty(90+rnd(-50,50)) rotz(rnd(-12,12)) manta(w=5.5,flap=.32,s=rnd(.8,1.4)) tag("small","manta") ] } }
   for k=0..16 { [ at(-170+k*21,30+34*hash(k,5),-90-130*hash(k,3)) jellyfish(r=.9,h=3.6,var=irnd(0,2),s=rnd(.8,1.8)) tag("small","jellyfish") ] }
   zone("R3/skirts") HamletSites(1) Lanes(1)
   for k=0..63 { IslandAt(k,0) }  [ at(82,0,19) OldRuin(0) ] [ at(-91,0,-8) OldRuin(1) ]

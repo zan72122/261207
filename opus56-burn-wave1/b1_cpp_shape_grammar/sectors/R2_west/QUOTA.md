@@ -21,7 +21,7 @@
 | R2_west/B | 1種/1 (cathedral of the coral shell×1) | 14種/105 (bell tower×5, cockle-vault house×8, conch fountain of the stair square×1, court house×7, covered bridge over the stair street×20, jettied gable house×9, kelp farmer's house×2, limpet round house×8, loggia house×3, roof-garden house×9, shop house×7, stacked house×10, turret house×11, walled garden×5) | 16種/489 (basket×44, bench×39, cask×45, clam basin×11, crate×38, ferry turtle×5, flower pot×47, golden school×1, hand cart×20, kelp drying rack×11, market stall×3, potted tree×59, square lamp×10, street lamp×79, street stall×30, washing line×47) | 3種/34 (growth on the terrace walls×1, sand drifted against the stair foot×32, wheel ruts worn in the paving×1) | 1種/1 (a young manta wearing the washing×1) |
 | R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 5種/34 (forest house×17, manta flight×7, pearl watch on the ridge×1, tree house×8, tree house of the lamp keeper×1) | 16種/15319 (basket×3, bench×4, cask×3, coral×3200, coral knoll×630, crate×6, fish school×6, flower pot×6, jelly lamp post×48, jelly lantern×56, kelp drying rack×8, potted tree×13, reef at the foot of the city wall×1, rope bridge×8, shell by the path×127, weed tuft×11200) | 3種/8 (bubble column, pearls left in its wake×6, fallen blades swept to the path side×1, flipper prints of the turtle school×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 5.8M / 延べ 178.2M 三角形、38,693 インスタンス（R0_world を含まない自分の分）、灯り 286（上限 600）。
+- 固有 5.8M / 延べ 177.4M 三角形、38,636 インスタンス（R0_world を含まない自分の分）、灯り 286（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
@@ -40,12 +40,23 @@
 - **区画の外にはみ出している物**: 岸壁前の船だまり（y −3.3 への掘り下げ）・桟橋・灯台・舟の一部は z −84..−96 にある。z −72..−96 の水路はどの担当の範囲にも入っていないため使った。x は −150..−36 に収まる。
 
 
-## 確認
-- 最終の規則で描いて見た画: 俯瞰 `wip/R2_west/fin_air2.png`、岸壁の寄り `fin_quay.png`（係留綱と轍が見える）。
-- 小さな修正の前に描いた画: 小広場の寄り `fin_square2.png`（この後、確認用の print 1 行を消した。家の抽選だけが変わる）、主カメラ `fin_full.png`（小広場の擁壁と階段を足す前）、望遠 `fin_req.png`・東の肩 `fin_east.png`（痕跡の追加と擁壁の前）、森の道 `turtles.png`（道端の散布とひれ跡の追加前）。
-- **画で確かめていない物**: 亀のひれ跡、階段下の砂だまり、位置を変えたマンタの子と渡し亀の荷台の寄り、道端の貝と草。どれも --check は通っている。
+## 第 1 回監査の直し（画は `wip/R2_west/r1/`。前 → 後）
+| 指摘 | 直し | 画 |
+|---|---|---|
+| E1-11 | 森を作り直した。高さの波、3 つの姿と色の群れ、空き地 5 か所（床・森の家・灯・道）、脇道 2 本 | forest_a → p2_1、森の中 p2_3 |
+| E3-09 | 海藻の縁を雑音で崩して街の外壁の根元まで寄せ、間を崩れ石・低いサンゴ・海草で埋めた | critique/E3/d1_3 → p4_1（この後、縁を街路から 2 m 離した） |
+| E2-09 | 市場の上に張り出す敷地を禁止し、門からの道の市場側を擁壁と手すりにした。岸壁の造成で埋まっていた坂の舗装も出した | c2_a → p3_1 |
+| E2-25（西） | 階段塔を敷地の内側へ入れ、敷地の間隔に道の曲率を入れた。家の外形の重なりを数値で調べ、20 組 → 1 組（最大 3.0 m → 0.75 m、(-121,·,-174)） | critique/E2/d_4 → p5_3 |
+| E2-27 | 瘤は道の造成幅が広すぎて残った土。幅を削り、環状路の外に低い段を足して擁壁を下まで見せた | d7_a → p5_2 |
+| E2-28 | 帆走する舟 7 → 6。市場の上から沖（x −150..−56、z −83..−90）へ | d7_a → p5_2、p3_3 |
+| E2-29 | `w2_nautilus`: 成長線の溝、炎の縞、欠けた殻口 | c2_a → p3_1 |
+| E2-30 | `w2_kelp`: 葉の根元と先の両方を細く絞った（四角く見えていたのは葉の付け根） | critique/E2/p202_2 → p2_3 |
+| E3-22 | z −92..−108 に金色と緑を混ぜる帯。外側の昆布（R3）と並べた画は未確認 | critique/E3/h1_5 → p3_3 |
+
+画の後に変えた物: p2_1・p2_3・p3_1・p3_3 の後に街の敷地割り（E2-25）と森の東の縁を変えた。主カメラ p5_1・街 p5_2・p5_3 は最終の規則。R3・R1 を含む全体では描いていない。
 
 ## 弱い所
+- 家の重なりが 1 組残る（小塔の家と貝屋根の家、(-121,·,-174)、0.75 m）。調べたのは敷地に建つ家だけで、鐘楼・大聖堂・森の家は入れていない。
 - 主カメラからは手前の丘（R1_west）に隠れて、港の岸壁と桟橋はほとんど見えない。見えるのは灯台・帆・街・大聖堂・大海藻の梢。
 - 森の中に無作為にカメラを置くと、葉が画面をふさぐ位置がある（道と空き地の上は開けている）。
 - 大階段の傾斜は急。段の高さを地形に合わせて縦に伸ばしているため、手すりの飾りも縦長になる。
