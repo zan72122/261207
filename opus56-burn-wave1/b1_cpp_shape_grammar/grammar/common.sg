@@ -98,6 +98,10 @@ rule Shellbit(s0=1) { scale(s0*rnd(.6,1.4)) tintrnd(.05,.02,12) choose { 2: scal
 rule Bommie(k=0) { bake("Bommie"+mod(k,8)) {                         # a reef knoll about 3 m wide, encrusted all over (raycast): the building block of coral forests; k mod 4 = colour family
     m=mod(k,8) rock(r=1.5,var=m,flat=.15,mat=sel(m,"rock_rose","rock_violet","rock")) for q=1..4 { [ rotz(0) move(rnd(-1.4,1.4),-.2,rnd(-1.4,1.4)) rock(r=rnd(.5,.9),var=q+m*5,mat=sel(q+m,"rock_rose","rock_violet","rock")) ] }
     for q=0..27 { a=q*137.5 e=1.5*sqrt((q+.5)/28) [ move(e*sin(a),1.15*sqrt(max(0,1-pow(e/1.75,2)))-.12,e*cos(a)) rotx(cos(a)*e*30) rotz(-sin(a)*e*30) PCoral(mod(m+(hash(q,m)>.86),4),.62*rnd(.6,1.35)) ] } } }
+rule Crag(k=0) { m=mod(k,8) rk=sel(m,"rock_rose","rock_violet","rock") # a large rock in beds and joints, its ledges grown over (r = 2)
+    bake("CragRock"+m) { rock(r=2.0,var=m,flat=.10,crag=1,mat=rk) [ move(1.5,-.5,.7) rock(r=1.15,var=m+3,crag=1,mat=rk) ] [ move(-1.3,-.6,.9) rock(r=.95,var=m+5,crag=1,mat=rk) ] }
+    for q=0..30 { a=q*137.5 e=2.0*sqrt((q+.5)/31) [ move(e*sin(a),1.62*sqrt(max(0,1-pow(e/2.12,2)))-.10,e*cos(a)) rotx(cos(a)*e*34) rotz(-sin(a)*e*34) if mod(q,5)==4 { Weed(.8) } else { PCoral(mod(m+(hash(q,m)>.8),4),.30+.75*pow(hash(q,m+3),2)) } ] }
+    for q=0..13 { a=q*137.5+40 [ move(1.86*sin(a),-.35+1.1*hash(q,m+7),1.72*cos(a)) roty(a) rotx(62) PCoral(mod(m+1,4),.35+.45*hash(q,m+9)) ] } }
 rule KelpGrove(n=10, r=4, h=9) { upright() scatter(n=n,r=r,min=.5,align=0) { rotx(rnd(-4,4)) kelp(h=h,var=irnd(0,5),s=rnd(.65,1.15),mat=pick("kelp","kelp","kelp_gold")) } }
 rule Reef(d=.35, s0=1) { scatter(d=d,min=.35,clump=.65,cf=.10) { choose { 5: Coral(s0) 3: Weed(s0) 1: rock(r=.45*s0,var=irnd(0,7),s=rnd(.4,1.5),mat=pick("rock_rose","rock_violet","rock")) 2: Shellbit(s0*1.4) } } }   # fills the current scope sx * sz
 material kelp_plum like weed_violet { base=oklch(.46,.058,335) base2=oklch(.63,.062,350) }

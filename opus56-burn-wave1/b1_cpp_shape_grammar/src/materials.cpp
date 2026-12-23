@@ -27,7 +27,7 @@ static int buildSpec(Scene&S,const MatSpec&m){Material M;M.name=m.name;MatSpec s
     vec3 c=oklch(clampf(lch.x,.10f,.96f),lch.y,lch.z);float co=std::fabs(dot(h.ns,h.wo));
     if(s.film>0){float ph=s.filmScale*(1-co)+2.4f*fbm(p*3.f+vec3(h.ia.w*9),2)+h.ia.w*6.28f;vec3 lab=lin2oklab(c);float am=s.film*(.018f+.075f*smooth(.05f,.9f,1-co));lab.y+=am*std::cos(ph);lab.z+=am*std::sin(ph);c=vmax(oklab2lin(lab),vec3(.002f));}
     float silt=0;if(s.silt>0){silt=s.silt*smooth(.55f,.95f,h.ns.y)*smooth(-.35f,.35f,wv+.3f*noise(h.p*3.f));c=mix(c,oklch(s.siltCol.x+.03f*wv,s.siltCol.y,s.siltCol.z),sat(silt));}
-    if(s.algae>0){float al=s.algae*smooth(.05f,.45f,fbm(h.p*.8f+vec3(17),4)+.18f*(1-h.ns.y)*.5f);c=mix(c,oklch(s.algaeCol.x+.05f*noise(h.p*6.f),s.algaeCol.y,s.algaeCol.z+18*noise(h.p*1.7f)),sat(al));silt=std::max(silt,al);}
+    if(s.algae>0){float al=s.algae*smooth(.05f,.45f,.62f*fbm(h.p*.9f+vec3(17),4)+.55f*fbm(h.p*4.3f+vec3(7),3)+.18f*(1-h.ns.y)*.5f);c=mix(c,oklch(s.algaeCol.x+.05f*noise(h.p*6.f),s.algaeCol.y,s.algaeCol.z+18*noise(h.p*1.7f)),sat(al));silt=std::max(silt,al);}
     q.base=c;q.metal=s.metal*(1-sat(silt));q.rough=mix(mix(s.rough,s.rough2,v),.85f,sat(silt));q.spec=s.spec;q.ior=s.ior;q.coat=s.coat*(1-sat(silt));q.coatRough=s.coatRough;q.alpha=s.alpha;
     if(s.transAmt>0)q.trans=oklch(clampf(s.trans.x+h.ia.x,.05f,.97f),std::max(0.f,s.trans.y+h.ia.y),s.trans.z+h.ia.z)*s.transAmt;if(s.sheenAmt>0)q.sheen=oklch(s.sheen.x,s.sheen.y,s.sheen.z)*s.sheenAmt;
     if(pane)q.base=q.base*(1-.6f*lead);
