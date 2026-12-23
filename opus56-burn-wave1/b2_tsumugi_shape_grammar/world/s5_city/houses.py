@@ -107,7 +107,7 @@ def t_row(h, w=6.4, d=9., fl=3, shop=True, ped='scallop'):
         h.g('壁', Scope(up.o, (w - .8, up.s[1], 0), up.R), front=True, fh=3.0, lv=1)
     else: h.g('壁', Scope(f[0].o, (w - .7, H - .3, 0), f[0].R), door=True, front=True, fh=3.1)
     h.g('壁', Scope(f[2].o, (w - .8, H - .3, 0), f[2].R), fh=3.1); 
-    for i in (1, 3): h.g('間', Scope(f[i].at(rg.uniform(-2, 2), H - 3.1, 0), (2, 2.8, 0), f[i].R), lv=2, top=True)
+    for i in (1, 3): h.g('壁', Scope(f[i].at(-.4, 0, 0), (d * .74, H - .3, 0), f[i].R), fh=3.0, bay=3.2)
     for x in (-w / 2 + .22, w / 2 - .22): h.raw([it(box(.40, H - .5, .30, .04), 'pearl', st['trim'], TRS([x, 0, d / 2 + .02]))])
     rise = w * rg.uniform(.42, .56); p = lambda s: [(-s * (w / 2 + .10), y), (-s * w * .40, y + rise * .42), (-s * w * .20, y + rise * .86), (0, y + rise)]
     for s in (1, -1): M = np.c_[rot([0, 1, 0], 90), [0, 0, 0]]; h.raw(roof_plane(p(s), -d / 2 + .1, d / 2 - .25, st, rg, .58), M)

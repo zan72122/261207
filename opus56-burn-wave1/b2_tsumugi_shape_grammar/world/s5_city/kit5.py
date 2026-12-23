@@ -5,7 +5,7 @@ from world.palette import *
 from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 # ---- 街区ごとの色 (L,C,h)。a=都心 象牙と金 / b=斜面 桃と薔薇 / c=左の谷 水色と藤 / d=下町 蜜と珊瑚
 ST = dict(
- a=dict(wall=(.915, .034, 62), base=(.86, .042, 48), trim=(.94, .028, 72), roof=(.800, .118, 72), roof2=(.720, .085, 214), leaf=(.62, .075, 210), pave=(.88, .030, 75)),
+ a=dict(wall=(.915, .034, 62), base=(.86, .042, 48), trim=(.94, .028, 72), roof=(.785, .105, 64), roof2=(.720, .085, 214), leaf=(.62, .075, 210), pave=(.88, .030, 75)),
  b=dict(wall=(.895, .046, 40), base=(.84, .052, 28), trim=(.94, .026, 62), roof=(.700, .125, 10), roof2=(.780, .110, 42), leaf=(.62, .085, 345), pave=(.87, .040, 40)),
  c=dict(wall=(.895, .036, 222), base=(.83, .046, 250), trim=(.94, .022, 240), roof=(.675, .108, 296), roof2=(.720, .088, 226), leaf=(.60, .085, 290), pave=(.87, .032, 250)),
  e=dict(wall=(.905, .034, 312), base=(.84, .046, 300), trim=(.94, .022, 330), roof=(.700, .115, 335), roof2=(.755, .090, 192), leaf=(.58, .090, 200), pave=(.87, .032, 300)),      # 藤壁に桃屋根（左の谷の相方）
@@ -57,7 +57,7 @@ def fan(R=1., ribs=9, th=.06, k=4, nv=9, span=168, dome=.26):
 def fanpart(R, st, ribs=9, c='trim', c2='roof', k=4, nv=9, **kw):
     P, I, w, v = fan(R, ribs, k=k, nv=nv, **kw); a, b = lch(*st[c]), lch(*st[c2]); q = ss(.30, 1., v)[:, None] * (.35 + .65 * (1 - w))[:, None]; return (P, I, 'pearl', a * (1 - q) + b * q)
 def frameprof(a, d): return np.array([(-a, 0), (-a, d * .6), (-a * .55, d), (a * .10, d), (a * .22, d * .62), (a * .22, 0)])
-PANE = dict(lit=('window', (.90, .085, 66)), cool=('windowc', (.93, .05, 190)), dark=('s5_pane', (.42, .060, 232)))
+PANE = dict(lit=('window', (.80, .120, 62)), cool=('windowc', (.93, .05, 190)), dark=('s5_pane', (.42, .060, 232)))
 S5MATS = dict(s5_pane=dict(col=[1, 1, 1], rough=.10, f0=.10, nacre=.35, film=.44, film_f=.12, film_v=.35), s5_milk=dict(col=[1, 1, 1], rough=.14, rough2=.05, mix2=.6, f0=.09, nacre=.9, film=.45, film_f=.25, film_v=.30, sheen=[.06, .07, .08]))   # 窓の硝子／真珠色の水路の水
 def window(st, w=1., h=1.9, kind='point', pane='dark', hood=False, n=11, mull=1, bars=2):
     """窓：硝子の面・二段の枠・組子・窓台（持送り付き）・貝の庇"""

@@ -61,7 +61,8 @@ def ctree(i):
     return memo(f'ctree{i}', mk)
 def rock(i):
     """裾の岩（径約2m）：割れた面と、上面に砂と藻"""
-    def mk(): r = np.random.default_rng(370 + i); Q, J = ball(1.0, 120, 60); W = Q + .35 * np.stack([fbm(Q + k * 9 + i, 1.1, 2, k) for k in range(3)], 1); c = cell(W + i * 3.1, 1.15, i, .9); f = c[:, 1] - c[:, 0]; d = 1 + .42 * fbm(Q + i * 5, .8, 3, i) - .10 * np.exp(-(f / .07) ** 2) + .05 * fbm(Q, 5, 3, i + 5); y = Q[:, 1]; P_ = Q * d[:, None] * [r.uniform(.9, 1.4), r.uniform(.55, .85), r.uniform(.8, 1.2)]; N = normals(P_, J); u = np.clip(N[:, 1] * (1 if (N * Q).sum() > 0 else -1), 0, 1); return soft(Geo().add((P_, J), 'rock', lch(np.clip(.66 + .16 * u + .10 * fbm(Q, 3, 3, 7) - .10 * np.exp(-(f / .06) ** 2), .3, .9), .034, 52 - 0 * u)), 60)
+    def mk():
+        r = np.random.default_rng(370 + i); Q, J = ball(1.0, 130, 66); k = norm(r.normal(0, 1, (11, 3)) * [1, .55, 1]); h = r.uniform(.62, .92, 11); D = Q @ k.T; cut = np.min(np.where(D > .05, h / np.maximum(D, .05), 9.), 1); d = np.minimum(1.08, -np.log(np.exp(-9 * cut) + np.exp(-9 * 1.05)) / 9) * (1 + .13 * fbm(Q + i * 5, 1.4, 4, i)); P_ = Q * d[:, None]; st = np.sin(P_[:, 1] * 21 + 2.5 * fbm(P_, 1.2, 2, i)); P_ = P_ * (1 + .014 * st)[:, None] * [r.uniform(.95, 1.4), r.uniform(.6, .9), r.uniform(.85, 1.2)]; N = normals(P_, J); u = np.clip(N[:, 1] * (1 if (N * Q).sum() > 0 else -1), 0, 1); return soft(Geo().add((P_, J), 'rock', lch(np.clip(.745 + .11 * u + .10 * fbm(Q, 2.2, 4, 7) + .018 * st, .3, .92), .036 + .012 * u, 48 + 26 * fbm(Q, .8, 2, 3))), 42)
     return memo(f'rock{i}', mk)
 def shellet(i):
     """落ちている小貝 5種（約30cm）"""

@@ -13,7 +13,7 @@ def _rings(k, ys, R, base=IVORY, n=28):
     """柱身の節：玉入りの帯"""
     for y in ys: P, I = lathe(mold((R - .03, y - .07), arc((R, y - .052), .018, -90, 90, 6), (R - .006, y - .03), (R - .006, y + .03), arc((R, y + .052), .018, -90, 90, 6), (R - .03, y + .07)), 96); k.add((P, I), 'gold'); k.balls(ring(R + .004, y, n), .0235)
 def shaft(kind, res=1.0):
-    k = Kit(); ys = np.linspace(YS, YC, int(330 * res)); n = int(168 * res); u = lambda Y: (Y - YS) / HS; ent = lambda Y: (1.0 - .13 * u(Y) ** 1.7)
+    k = Kit(); ys = np.linspace(YS, YC, int(270 * res)); n = int(150 * res); u = lambda Y: (Y - YS) / HS; ent = lambda Y: (1.0 - .13 * u(Y) ** 1.7)
     if kind == 'bundle':                         # 束ね柱：太4＋細8
         def f(T, Y):
             r = 0 * T + .19
@@ -54,7 +54,7 @@ def capital(var=0):
         q, J, d, v = leaf(w, hh, cu, 7, .272 + (.012 if hh < .5 else 0), .07); c = paint(q, col[0], col[1], d * .8 * (1 - .4 * v), seed=22)
         for a in range(m): k.add((q, J), 'pearl', c, M=TRS([0, y0 + yy, 0], a0 + a * 360 / m))
         k.balls(np.stack([np.sin(np.radians(a0 + np.arange(m) * 360 / m)) * (.272 + .07 + cu + .012), 0 * np.arange(m) + y0 + yy + hh * .725, np.cos(np.radians(a0 + np.arange(m) * 360 / m)) * (.272 + .07 + cu + .012)], 1), .020)
-    q, J, u, v = nautilus(.165, 2.2, 2.9, .62, 100, 18, .01); mo = q[-18:].mean(0); q = np.concatenate([q, [mo]]); J = np.concatenate([J, np.stack([np.arange(18) + 99 * 18, (np.arange(18) + 1) % 18 + 99 * 18, np.full(18, 1800)], 1)]); u = np.r_[u, 1.]
+    q, J, u, v = nautilus(.165, 2.2, 2.9, .62, 72, 14, .01); mo = q[-14:].mean(0); q = np.concatenate([q, [mo]]); J = np.concatenate([J, np.stack([np.arange(14) + 71 * 14, (np.arange(14) + 1) % 14 + 71 * 14, np.full(14, 1008)], 1)]); u = np.r_[u, 1.]
     for a in range(4):
         M = mul(TRS([0, y0 + .665, 0], 45 + 90 * a), TRS([0, 0, .47], R=rot([0, 1, 0], -90) @ rot([0, 0, 1], -30))); k.add((q, J), 'nacre', mixc(lch(.90, .045, 45) + 0 * q, lch(.80, .09, 10) + 0 * q, u ** 2), M=M)
     con = lambda T: quad(T, 22) * (1 - .11 * np.cos(2 * ((T + np.pi / 4) % (np.pi / 2) - np.pi / 4)) ** 3); pr = mold((.40, y0 + .775), arc((.46, y0 + .80), .02, 180, 90, 4), (.475, y0 + .83), arc((.475, y0 + .855), .024, -90, 90, 7), (.462, y0 + .885), (.50, y0 + .90), (.50, y0 + .945), arc((.49, y0 + .95), .01, 0, 90, 3)); P, I = ngon(pr, con, 176); k.add((P, I), 'pearl', paint(P, IVORY, col[1], ss(.02, 0, np.abs(P[:, 1] - y0 - .885)) * .5, seed=23))

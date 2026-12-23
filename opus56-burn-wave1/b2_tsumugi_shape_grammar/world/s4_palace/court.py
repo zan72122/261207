@@ -79,7 +79,7 @@ def _(g, s):
     R, a0, a1, H = s.a['R'], s.a['a0'], s.a['a1'], 5.0; d = 2.6; L = np.radians(abs(a1 - a0)) * R; n = max(2, int(round(L / 2.45))); th = np.radians(np.linspace(a0, a1, int(L / .3) + 2)); key = f"{f1(R)}{f1(a0)}{f1(a1)}"
     def arc(r, y): return np.stack([np.sin(th) * r, 0 * th + y, np.cos(th) * r], 1)
     def body():
-        g_ = Geo(); g_.add(ow(sweep(arc(R + d / 2, 0), np.array([(-d / 2 - .55, -.5), (d / 2 + .55, -.5), (d / 2 + .55, .28), (d / 2 + .50, .33), (-d / 2 - .50, .33), (-d / 2 - .55, .28)]))), 'pearl', WARM); g_.add(ow(sweep(arc(R + d / 2, 0), np.array([(-d / 2 - .95, -.5), (-d / 2 - .4, -.5), (-d / 2 - .4, .14), (-d / 2 - .95, .14)]))), 'pearl', V)
+        g_ = Geo(); g_.add(ow(sweep(arc(R + d / 2, 0), np.array([(-d / 2 - .55, -1.4), (d / 2 + .55, -1.4), (d / 2 + .55, .28), (d / 2 + .50, .33), (-d / 2 - .50, .33), (-d / 2 - .55, .28)]))), 'pearl', WARM); g_.add(ow(sweep(arc(R + d / 2, 0), np.array([(-d / 2 - .95, -.5), (-d / 2 - .4, -.5), (-d / 2 - .4, .14), (-d / 2 - .95, .14)]))), 'pearl', V)
         pr = np.array([(-d / 2 - .38, 0), (d / 2 + .38, 0), (d / 2 + .38, .30), (d / 2 + .44, .33), (d / 2 + .44, .72), (d / 2 + .78, .88), (d / 2 + .80, 1.0), (-d / 2 - .80, 1.0), (-d / 2 - .78, .88), (-d / 2 - .44, .72), (-d / 2 - .44, .33), (-d / 2 - .38, .30)]); g_.add(ow(sweep(arc(R + d / 2, H + .33), pr)), 'pearl', WARM)
         for o in (-d / 2 - .82, d / 2 + .82): g_.add(ow(tube(arc(R + d / 2 + o, H + 1.28), .045, 8, mode='up')), 'gold')
         return g_
@@ -96,7 +96,7 @@ def _(g, s):
 @G.rule('東屋')
 def _(g, s):
     """八本柱の亭：台座・柱・輪の梁・葱花の丸屋根"""
-    R = s.a['R']; H = s.a.get('h', 3.2); P(memo(f'kbase_{f1(R)}', lambda: Geo().add(lathe(pj((R + .75, -.4), (R + .75, .16), (R + .72, .19), (R + .45, .20), (R + .45, .36), (R + .42, .39), (0, .40)), 96), 'pearl', V)), s); n = s.a.get('n', 8); e = s.sub(y=.39); W = 2 * np.pi * R / n
+    R = s.a['R']; H = s.a.get('h', 3.2); P(memo(f'kbase_{f1(R)}', lambda: Geo().add(lathe(pj((R + .75, -1.6), (R + .75, .16), (R + .72, .19), (R + .45, .20), (R + .45, .36), (R + .42, .39), (0, .40)), 96), 'pearl', V)), s); n = s.a.get('n', 8); e = s.sub(y=.39); W = 2 * np.pi * R / n
     for q_ in e.polar(n, r=R, a0=180 / n): P(column(round(H * .66, 2), round(R * .055 + .05, 2), 'twist'), q_)
     PV(bay(W, H, round(W * .80, 2), round(H - .45, 2), 0, R=R, kind='ogee', spring=.60, thick=.26, trac=False, sill=False, hood=False, fw=.12, key='k'), e.polar(n, r=R), t=wt(s)); g('見切り', e.sub(y=H), mk='string', R=R, gold=True); g('頂', e.sub(y=H + .35), R=round(R * 1.02, 2), roof=s.a.get('roof', 'bulb'), rcol=s.a['rcol'], ribs=n, tw=.34, te=.28); P(lantern(), e.sub(y=H - .1), k=1.2)
 def gateblock():
@@ -141,7 +141,7 @@ def scat(names, X, Y, Z, s=1.0, ds=.25, t=None, sc=ORG, yaw=None):
         if (j == k).any(): B.put(nm, M[j == k], None if t is None else np.broadcast_to(t, (n, 3))[j == k])
 def court():
     C = ORG.sub(0, 0, 43)
-    G('円庭', C.sub(y=.0), R=17.4, r0=3.6, keep=lambda x, z: ~((np.abs(x) < 8.6) & (z < -2.2)) & (z > -9.6)); G('敷石', ORG.sub(0, 0, 56.0, w=19, d=5.6), hue=205, keep=lambda x, z: (np.abs(x) > 8.4) | (z < -2.9)); B.put(rustic(1.5), ORG.sub(0, -1.44, 53.3).M(k=(17.4, 1, 1))); [B.put(rustic(1.5), ORG.sub(sg * 9.1, -1.44, 58.7).M(k=(1.6, 1, 1))) for sg in (-1, 1)]
+    G('円庭', C.sub(y=.0), R=17.4, r0=3.6, keep=lambda x, z: ~((np.abs(x) < 8.6) & (z < -2.2)) & (z > -9.6) & ~((np.abs(x) < 9.7) & (z > 9.7))); B.put(rustic(1.5), ORG.sub(0, -1.42, 53.0).M(k=(19.6, 1, 1))); B.put(memo('slab', None), ORG.sub(0, -.24, 52.6).M(k=(19.4, 1, .9)))
     G('噴水', C.sub(z=3.2)); [G('列柱', C, R=17.6, a0=a, a1=b) for a, b in ((44, 118), (-44, -118))]
     for sg in (-1, 1): G('東屋', ORG.sub(sg * 14.2, 0, 57.2), R=2.3, h=3.6, rcol=TEAL_R, roof='bulb')
     G('基壇', ORG.sub(0, 0, 21.4, w=70, h=Y1, d=21.6), gap=9.2, skip=(2,)); G('大階段', ORG.sub(0, 0, 41.8, h=Y1), w0=18.5, w1=16.0); G('正門', ORG.sub(0, Y1, 29.0))

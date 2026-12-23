@@ -45,10 +45,19 @@ def floor(var=0):
         n = 6; L = 2 * hl / n
         for j in range(n): P, I = box(1.06, .16, L - .008, .018); k.add((P + [s * (hw + .57), -.156 + rg.uniform(-.002, .002), -hl + (j + .5) * L], I), 'pearl', bl((.90, .030, 65)))
     return k
-def stylobate():
-    """基壇：玉縁のある段が二つ、外へ下がる。その下は石積みの腰（別部品 course を地面まで重ねる）"""
-    k = Kit()
+def steps(C):
+    """基壇の二段：回廊の曲線に沿う一続きの掃引（柱間ごとに置くと継ぎ目がずれる）。石の目地と金の象嵌を入れる"""
+    k = Kit(); T = norm(np.gradient(C, axis=0) * [1, 0, 1]); N = np.stack([-T[:, 2], 0 * T[:, 0], T[:, 0]], 1); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
     for s in (-1, 1):
+        for w, y, jl in ((3.02, -.01, 1.52), (3.42, -.165, 1.14)):
+            f = mold((w - .62, y - .165), (w - .62, y), (w - .20, y), (w - .19, y + .004), (w - .165, y + .004), (w - .155, y), (w - .03, y), arc((w - .022, y - .025), .025, 90, -80, 7), (w - .045, y - .055), (w - .055, y - .10), (w - .045, y - .165)); jn = np.exp(-((((d + .5) % jl) - jl / 2) / .012) ** 2)
+            P = (C[:, None] + N[:, None] * (s * (f[None, :, 0] - .010 * jn[:, None] * (f[None, :, 0] > w - .1)))[..., None] + np.array([0, 1., 0]) * (f[None, :, 1] - .012 * jn[:, None] * (f[None, :, 1] > y - .03))[..., None]).reshape(-1, 3); I = tri_grid(len(C), len(f)); blk = np.floor((d + .5) / jl); v = (np.sin(blk * 12.9898 + s * 4 + w) * 43758.5) % 1; c = paint(P, (.900, .028, 62), (.80, .055, 30), (jn[:, None] * .9 + 0 * f[None, :, 0]).ravel(), seed=61); c = c * (1 + .07 * (np.repeat(v, len(f)) - .5))[:, None]; g = ((f[:, 1] > y + .002)); c = c.reshape(len(C), len(f), 3); c[:, g] = lch(.80, .10, 82); k.add((P, I if s > 0 else I[:, ::-1]), 'pearl', c.reshape(-1, 3)); 
+            for e, o in ((0, 1), (len(C) - 1, 0)): q = np.arange(len(f)) + e * len(f); i = np.stack([np.full(len(f) - 2, q[0]), q[1:-1], q[2:]], 1); k.add((P, i if (o > 0) == (s > 0) else i[:, ::-1]), 'pearl', (.89, .03, 60))
+    return k
+def stylobate():
+    """床下の躯体（柱間ごと）"""
+    k = Kit()
+    for s in ():
         for w, y in ((3.02, -.01), (3.40, -.165)):
             f = mold((-.6, y), (w - .03, y), arc((w - .022, y - .025), .025, 90, -80, 7), (w - .045, y - .055), (w - .045, y - .165), (-.6, y - .165)); P, I = sweep(np.array([[0, 0, -SPAN], [0, 0, 0], [0, 0, SPAN]]), (f * [1, 1])[::1]); P = P * [-s, 1, 1]; k.add((P, I if s < 0 else I[:, ::-1]), 'pearl', paint(P, (.895, .030, 62), ROSE, ss(-.02, -.10, P[:, 1] % .155 - .155) * .2, seed=61))
     P, I = box(6.3, .5, 2 * SPAN, 0, False); k.add((P + [0, -.42, 0], I), 'pearl', (.86, .035, 60)); return k
@@ -65,8 +74,8 @@ def viaduct_arch(var=0, span=2 * BAY, h=4.6, top=1.0):
     """二柱間ぶんの大アーチ（上端が y=0、脚は y=-(h+top) で橋脚に載る）。脇に円窓、軒に玉"""
     k = Kit(); a = span / 2; w = span - 2.0; t = 2.55; C = curve('round' if var == 0 else 'point', w, h, 61) - [0, h + top]; f = mold((-.55, t), arc((-.48, t + .02), .07, 180, 0, 7), (-.36, t), (-.30, t), arc((-.15, t + .06), .15, 200, 340, 9), (0, t), arc((0, t - .05), .05, 90, -60, 6), (-.02, t - .3)); prof = np.concatenate([f, f[::-1] * [1, -1]]); P3 = np.c_[C, 0 * C[:, 0]]; P, I = sweep(P3, prof, up=(0, 0, 1)); s_ = np.r_[np.tile(prof[:, 0], len(P3)), 0, 0]; k.add((P, I), 'pearl', paint(P, (.895, .034, 55), (.78, .08, 15), ss(.12, 0, np.abs(s_ + .15)) * .7, seed=62)); E = offs(C, .5); xs = np.linspace(-a, a, 161); ye = 0 * xs - h - top
     for (x0, y0), (x1, y1) in zip(E[:-1], E[1:]): i = (xs - x0) * (xs - x1) <= 0; ye[i] = np.maximum(ye[i], np.maximum(y0, y1) if abs(x1 - x0) < 1e-6 else y0 + (y1 - y0) * (xs[i] - x0) / (x1 - x0))
-    X, V = np.meshgrid(xs, np.linspace(0, 1, 90), indexing='ij'); Y = ye[:, None] * (1 - V); row = np.floor(-Y / .5); off = (row % 2) * .5; ed = np.minimum(np.abs(((X / 1.1 + off) % 1) - .5) * 0 + np.minimum((X / 1.1 + off) % 1, 1 - (X / 1.1 + off) % 1) * 1.1, np.minimum((-Y) % .5, .5 - (-Y) % .5)); r = np.hypot(np.abs(X) - a + .15, Y + 1.55); fl = np.abs(np.cos(np.arctan2(np.abs(X) - a + .15, Y + 1.55) * 6)); sh = ss(1.02 + .05 * fl, .98 + .05 * fl, r); z = 2.42 - .035 * (1 - ss(.0, .035, ed)) * (1 - sh) + sh * (.06 + .09 * fl * ss(.1, .5, r))
-    for s in (1, -1): P = np.stack([X, Y, s * z], -1).reshape(-1, 3); I = tri_grid(161, 90); k.add((P, I if s > 0 else I[:, ::-1]), 'pearl', paint(P, (.885, .034, 60), (.79, .07, 25), np.maximum((1 - ss(.0, .035, ed)) * (1 - sh) * .6, sh * (1 - fl) * .8).ravel(), dL=.03, seed=63)); k.balls([[x * (a - .15), -1.55, s * 2.53] for x in (-1, 1)], .16)
+    X, V = np.meshgrid(xs, np.linspace(0, 1, 70), indexing='ij'); Y = ye[:, None] * (1 - V); row = np.floor(-Y / .5); off = (row % 2) * .5; ed = np.minimum(np.abs(((X / 1.1 + off) % 1) - .5) * 0 + np.minimum((X / 1.1 + off) % 1, 1 - (X / 1.1 + off) % 1) * 1.1, np.minimum((-Y) % .5, .5 - (-Y) % .5)); r = np.hypot(np.abs(X) - a + .15, Y + 1.55); fl = np.abs(np.cos(np.arctan2(np.abs(X) - a + .15, Y + 1.55) * 6)); sh = ss(1.02 + .05 * fl, .98 + .05 * fl, r); z = 2.42 - .035 * (1 - ss(.0, .035, ed)) * (1 - sh) + sh * (.06 + .09 * fl * ss(.1, .5, r))
+    for s in (1, -1): P = np.stack([X, Y, s * z], -1).reshape(-1, 3); I = tri_grid(161, 70); k.add((P, I if s > 0 else I[:, ::-1]), 'pearl', paint(P, (.885, .034, 60), (.79, .07, 25), np.maximum((1 - ss(.0, .035, ed)) * (1 - sh) * .6, sh * (1 - fl) * .8).ravel(), dL=.03, seed=63)); k.balls([[x * (a - .15), -1.55, s * 2.53] for x in (-1, 1)], .16)
     f = mold((2.45, -.42), arc((2.52, -.36), .07, -90, 90, 6), (2.50, -.28), (2.75, -.12), arc((2.78, -.06), .06, -90, 90, 6), (2.6, .02)); P, I = sweep(np.array([[-a, 0, 0], [a, 0, 0]]), np.concatenate([f, f[::-1] * [-1, 1]])[::-1], up=(0, 1, 0)); k.add((P, I), 'pearl', paint(P, IVORY, seed=64)); n = 40; x = (np.arange(n) + .5) * span / n - a; k.balls(np.concatenate([np.stack([x, 0 * x - .2, 0 * x + s * 2.66], 1) for s in (1, -1)]), .075)
     q, J, wv, v = scallop(.95, 13, .40, .06, 90, 30, 156, .04)
     for s in (1, -1): k.add((q, J), 'nacre', mixc(lch(.915, .035, 45) + 0 * q, lch(.80, .09, 12) + 0 * q, (1 - wv) * v), M=mul(TRS([0, -top - .42, s * 2.6], 0 if s > 0 else 180), TRS(R=rot([1, 0, 0], 8)))); k.balls([[0, -top - .46, s * 2.82]], .14)

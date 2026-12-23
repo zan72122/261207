@@ -8,7 +8,7 @@ def shell_flat(i):                               # 伏せた帆立・巻き貝�
     if i in (0, 1): q, J, w, v = scallop(.20, 11, .42, .06, 60, 22, 150, .05); k.add((q, J), 'nacre', ribc(q, c, (1 - w) * .5 + .4 * np.sin(v * 9) ** 2), M=TRS([0, .0, -.09], R=rot([1, 0, 0], 78)))
     elif i == 2: P, I, u, v = spire(.42, .11, 7, .9, 5, 0, 16); k.add((P, I), 'nacre', ribc(P, c, np.abs(v - .5) * 1.4), M=TRS([0, .075, -.18], R=rot([1, 0, 0], 84)))
     elif i == 3: q, J, u, v = nautilus(.22, 2.3, 3.0, .7, 110, 20); k.add((q, J), 'nacre', ribc(q, c, u ** 2 * np.abs(np.sin(u * 60)) ** .5), M=TRS([0, .10, 0], R=rot([1, 0, 0], 72)))
-    elif i == 4: P, I, u = star(.17, 5, .26, 100, 16); k.add((P, I), 'coral', ribc(P, ((.80, .12, 45), (.70, .15, 25)), np.sin(u * 14) ** 2 * .6)); k.balls([[np.sin(a) * r, .043 * (1 - r / .2) + .006, np.cos(a) * r] for a in np.arange(5) * 2 * np.pi / 5 for r in (.03, .06, .09, .12)], .006)
+    elif i == 4: P, I, u = star(.17, 5, .30, 100, 16); P = P + [0, .016, 0]; k.add((P, I), 'coral', ribc(P, ((.80, .12, 45), (.70, .15, 25)), np.sin(u * 14) ** 2 * .6)); k.balls([[np.sin(a) * r, .049 * (1 - r / .2) + .022, np.cos(a) * r] for a in np.arange(5) * 2 * np.pi / 5 for r in (.03, .06, .09, .12)], .006)
     elif i == 5:
         for s in (0, 1): q, J, v = clam(.24, 5, .40, 90, 26, .05); k.add((q, J), 'nacre', ribc(q, SH[0], v * .7), M=TRS([0, .06, -.14], R=rot([1, 0, 0], 74) if not s else rot([1, 0, 0], 16) @ np.diag([1, 1, -1.])))
         k.balls([[0, .075, .0]], .055, (.95, .02, 60))
@@ -16,9 +16,10 @@ def shell_flat(i):                               # 伏せた帆立・巻き貝�
     return k
 def pearls(n, r=.05, spread=.22, seed=0):
     rg = np.random.default_rng(seed); X = poisson([-spread, -spread], [spread, spread], r * 2.02, 4000, seed)[:n]; k = Kit(); q = rg.uniform(.55, 1, len(X)) * r; k.balls(np.c_[X[:, 0], q * .92, X[:, 1]], q, (.93, .03, 30), var=.05); return k
+SOFT = [(.76, .125, 28), (.80, .105, 8), (.80, .095, 350), (.83, .095, 55), (.79, .085, 322), (.86, .070, 88), (.81, .070, 300), (.82, .062, 190)]   # 庭に合わせた淡い珊瑚の色
 def coral(i, seed=0):
     """珊瑚：0=枝 1=扇 2=卓 3=指 4=薔薇のひだ 5=脳の丸石"""
-    rg = np.random.default_rng(300 + i + seed); k = Kit(); c = CORALS[(i + seed) % 10]; dc = (min(c[0] + .13, .93), c[1] * .55, c[2] + 20)
+    rg = np.random.default_rng(300 + i + seed); k = Kit(); c = SOFT[(i + seed) % 8]; dc = (min(c[0] + .13, .93), c[1] * .55, c[2] + 20)
     if i in (0, 3):
         br = branch(rg, L=.20 if i == 0 else .16, r=.030 if i == 0 else .040, depth=5 if i == 0 else 3, n=(2, 3), spread=(20, 40), ratio=(.74, .90), wander=8, up=.25, taper=.80); P, I, K = tubes(br, 9, 7); k.add((P, I), 'coral', mixc(lch(*c) + 0 * P, lch(*dc) + 0 * P, ss(.25, .85, P[:, 1] / P[:, 1].max()))); k.balls([q[-1] for q, r, d in br if d == max(b[2] for b in br)], [r[-1] * 1.25 for q, r, d in br if d == max(b[2] for b in br)], dc, 'coral')
     elif i == 1:
@@ -45,7 +46,7 @@ def flower(i):
     return k
 def pot(i):
     """鉢植え：0=帆立の鉢 1=壺 2=水盤形。中に花・珊瑚"""
-    k = Kit(); pr = [mold((.20, 0), (.22, .03), (.16, .06), (.14, .10), (.27, .20), (.36, .36), (.40, .46), (.37, .47), (.32, .40), (0, .38)), mold((.17, 0), (.18, .04), (.12, .08), (.13, .12), (.26, .24), (.30, .40), (.22, .54), (.19, .60), (.25, .66), (.22, .66), (.17, .60), (0, .58)), mold((.30, 0), (.32, .05), (.12, .10), (.11, .24), (.22, .32), (.48, .40), (.52, .46), (.48, .46), (.40, .42), (0, .40))][i]; P, I = lathe(pr, 132, mod=lambda T, K: 1 + (.045 if i != 1 else .02) * np.abs(np.cos([8, 6, 9][i] * T)) * np.sin(np.pi * K) ** .5, sub=70); a = np.arctan2(P[:, 0], P[:, 2]); k.add((P, I), 'pearl', paint(P, [(.905, .040, 25), (.90, .035, 200), (.905, .035, 75)][i], ROSE, (1 - np.abs(np.cos([8, 6, 9][i] * a))) * .6, seed=81)); y = [.39, .59, .41][i]; k.balls(ring([.38, .235, .50][i], [.475, .665, .465][i], [26, 18, 34][i]), .020)
+    k = Kit(); pr = [mold((.20, 0), (.22, .03), (.16, .06), (.14, .10), (.27, .20), (.36, .36), (.40, .46), (.37, .47), (.32, .40), (0, .38)), mold((.17, 0), (.18, .04), (.12, .08), (.13, .12), (.26, .24), (.30, .40), (.22, .54), (.19, .60), (.25, .66), (.22, .66), (.17, .60), (0, .58)), mold((.30, 0), (.32, .05), (.12, .10), (.11, .24), (.22, .32), (.48, .40), (.52, .46), (.48, .46), (.40, .42), (0, .40))][i]; P, I = lathe(pr, 100, mod=lambda T, K: 1 + (.045 if i != 1 else .02) * np.abs(np.cos([8, 6, 9][i] * T)) * np.sin(np.pi * K) ** .5, sub=52); a = np.arctan2(P[:, 0], P[:, 2]); k.add((P, I), 'pearl', paint(P, [(.905, .040, 25), (.90, .035, 200), (.905, .035, 75)][i], ROSE, (1 - np.abs(np.cos([8, 6, 9][i] * a))) * .6, seed=81)); y = [.39, .59, .41][i]; k.balls(ring([.38, .235, .50][i], [.475, .665, .465][i], [26, 18, 34][i]), .020)
     P, I = lathe(mold(([.33, .18, .42][i], y - .02), (0, y + .02)), 24); k.add((P, I), 'sand', (.84, .04, 60)); rg = np.random.default_rng(i)
     if i == 0: [k.join(flower([0, 1, 0, 3, 1][j]), TRS([np.sin(j * 1.256) * .17, y - .02, np.cos(j * 1.256) * .17], 70 * j, 1.15)) for j in range(5)]
     elif i == 1: [k.join(flower([2, 3, 2, 1][j]), TRS([np.sin(j * 1.57) * .08, y - .02, np.cos(j * 1.57) * .08], 80 * j, 1.25)) for j in range(4)]
@@ -124,13 +125,15 @@ def rough_cut(P, I, y, sgn=1, seed=0):
     P = P.copy(); c = y + .16 * fbm(P * [1, 0, 1], 5, 3, seed) + .10 * P[:, 0] / .3; d = (P[:, 1] - c) * sgn; m = d > 0; s = np.exp(-d[m] * 26)[:, None]; P[m] = np.c_[P[m][:, :1] * s, (c[m] + sgn * .05 * fbm(P[m] * 9, 1, 3, seed + 2) * (1 - s[:, 0]))[:, None], P[m][:, 2:] * s]; keep = ~((d[I] > .16).all(1)); return P, I[keep]
 def broken():
     """折れた束ね柱：上半分は柱頭にぶら下がり、珊瑚が両者を継いで支えている（この区画の小さな物語）"""
-    k = Kit(); k.join(pedestal(0)); k.join(capital(0)); s = Kit(); s.join(shaft('bundle')); P, I, C, A, S = s.g.arrays(); J = I[S == s.g.m.index('pearl')]
+    k = Kit(); s = Kit(); s.join(shaft('bundle')); P, I, C, A, S = s.g.arrays(); J = I[S == s.g.m.index('pearl')]
     for y, sg, sd in ((2.35, 1, 3), (3.75, -1, 4)): q, i = rough_cut(P, J, y, sg, sd); u, inv = np.unique(i, return_inverse=True); k.add((q[u], inv.reshape(-1, 3)), 'pearl', mixc(C[u], lch(.86, .05, 40) + 0 * q[u], .15))
     rg = np.random.default_rng(4); br = []
-    for a in range(7): t = np.linspace(0, 1, 26); A0 = a * .897; r = .27 + .17 * np.sin(np.pi * t) * (1 + .3 * np.sin(a * 2)); th = A0 + 1.1 * t * (1 if a % 2 else -1) + .2 * np.sin(5 * t + a); br.append((np.stack([np.sin(th) * r, 1.55 + 3.0 * t, np.cos(th) * r], 1), .055 - .018 * np.abs(2 * t - 1) + .004 * np.sin(t * 40), 0))
+    for a in range(7): t = np.linspace(0, 1, 26); A0 = a * .897; r = .27 + .17 * np.sin(np.pi * t) * (1 + .3 * np.sin(a * 2)); th = A0 + 1.1 * t * (1 if a % 2 else -1) + .2 * np.sin(5 * t + a); br.append((np.stack([np.sin(th) * r, 1.55 + 3.0 * t, np.cos(th) * r], 1), .046 - .014 * np.abs(2 * t - 1) + .004 * np.sin(t * 40), 0))
     tw = []
-    for a in range(26): m = br[a % 7][0]; j = rg.integers(3, 23); o = norm(m[j] * [1, 0, 1]); tw += branch(rg, m[j], o + [0, .7, 0], .13, .022, 2, (1, 3), (22, 45), (.7, .9), .75, 9, .2)
-    P, I = skin([(p, r, 0) for p, r, _ in br], .0155, .9); k.add((P, I), 'coral', mixc(lch(.74, .135, 22) + 0 * P, lch(.86, .08, 40) + 0 * P, ss(-.3, .5, fbm(P, 3, 3, 5)))); P, I, K = tubes(tw, 8, 6); k.add((P, I), 'coral', mixc(lch(.76, .13, 18) + 0 * P, lch(.90, .06, 50) + 0 * P, ss(.30, .62, np.hypot(P[:, 0], P[:, 2])))); return k
+    for a in range(64): m = br[a % 7][0]; j = rg.integers(3, 23); o = norm(m[j] * [1, 0, 1]); tw += branch(rg, m[j], o + [0, .7, 0], .11, .017, 2, (2, 3), (22, 45), (.7, .9), .75, 9, .2)
+    P, I = skin([(p, r, 0) for p, r, _ in br], .0155, .9); k.add((P, I), 'coral', mixc(lch(.86, .070, 30) + 0 * P, lch(.93, .035, 60) + 0 * P, ss(-.3, .5, fbm(P, 3, 3, 5)))); P, I, K = tubes(tw, 8, 6); k.add((P, I), 'coral', mixc(lch(.84, .085, 25) + 0 * P, lch(.94, .035, 60) + 0 * P, ss(.30, .62, np.hypot(P[:, 0], P[:, 2])))); T = np.array([p[-1] for p, r, d in tw if d == 2]); k.balls(T, .021, (.94, .03, 20)); fl = flower(0)
+    for t in T[::11]: o = norm(t * [1, 0, 1]); k.join(fl, mul(TRS(t - [0, .10, 0], np.degrees(np.arctan2(o[0], o[2])), .62), TRS()))
+    return k
 def rubble(i):
     """落ちた破片：0=柱胴の輪切り 1=透かしの折れ枝 2=切石 3=軒の貝"""
     k = Kit(); rg = np.random.default_rng(500 + i)
@@ -151,7 +154,7 @@ def jar():
     k = Kit(); P, I = lathe(mold((0, 0), (.13, 0), (.15, .03), (.24, .16), (.27, .32), (.20, .46), (.13, .52), (.18, .58), (.16, .58), (.11, .52), (.17, .44), (.235, .31), (.21, .16), (0, .04)), 96, sub=70); a = np.arctan2(P[:, 0], P[:, 2]); cut = (np.abs(a - .6) < .55 + .25 * fbm(P, 9, 3, 3)) & (P[:, 1] > .24 + .10 * fbm(P, 7, 3, 1)); J = I[~cut[I].any(1)]; k.add((P, J), 'pearl', paint(P, (.88, .045, 200), (.80, .08, 230), .5 + .5 * np.sin(P[:, 1] * 50), seed=89), M=TRS([0, .20, -.1], R=rot([0, 1, 0], 90) @ rot([1, 0, 0], 82) @ rot([0, 1, 0], -40))); rg = np.random.default_rng(3); X = rg.gamma(2.0, .13, 70); z = rg.normal(0, .05 + .30 * X, 70); q = rg.uniform(.018, .036, 70); k.balls(np.c_[.22 + X, q * .9, z], q, (.93, .03, 30), var=.05); return k
 def weed(i):
     """小さな海藻：帯の葉を束ねる（厚みと捻れのある立体）"""
-    rg = np.random.default_rng(600 + i); k = Kit(); c = WEEDS[i % 5]
+    rg = np.random.default_rng(600 + i); k = Kit(); c = [(.70, .090, 135), (.72, .070, 170), (.74, .085, 112)][i % 3]
     for j in range(11):
-        H = rg.uniform(.5, 1.25); a = rg.uniform(0, 6.28); t = np.linspace(0, 1, 26); r = .03 + .10 * rg.random(); tw = rg.uniform(1, 4); w = (.022 + .014 * rg.random()) * np.sin(np.pi * np.clip(t * .93 + .06, 0, 1)) ** .5; S = np.stack([np.sin(a) * r * (1 + 1.5 * t) - .22 * t ** 2 * H + .05 * np.sin(t * 7 + j), H * (t - .06 * t ** 2), np.cos(a) * r * (1 + 1.5 * t) + .10 * t ** 2 * H], 1); P, I = sweep(S, np.stack([np.cos(np.arange(8) * np.pi / 4), .20 * np.sin(np.arange(8) * np.pi / 4)], 1), scale=np.maximum(w, .002), mode='pt', twist=tw * t); k.add((P, I), 'weed', mixc(lch(c[0] - .06, c[1], c[2]) + 0 * P, lch(c[0] + .16, c[1], c[2] - 18) + 0 * P, P[:, 1] / 1.2))
+        H = rg.uniform(.5, 1.25); a = rg.uniform(0, 6.28); t = np.linspace(0, 1, 26); r = .03 + .10 * rg.random(); tw = rg.uniform(1, 4); w = (.022 + .014 * rg.random()) * np.sin(np.pi * np.clip(t * .93 + .06, 0, 1)) ** .5; S = np.stack([np.sin(a) * r * (1 + 1.5 * t) - .22 * t ** 2 * H + .05 * np.sin(t * 7 + j), H * (t - .06 * t ** 2), np.cos(a) * r * (1 + 1.5 * t) + .10 * t ** 2 * H], 1); P, I = sweep(S, np.stack([np.cos(np.arange(8) * np.pi / 4), .20 * np.sin(np.arange(8) * np.pi / 4)], 1), scale=np.maximum(w, .002), mode='pt', twist=tw * t); k.add((P, I), 'weed', mixc(lch(c[0] - .05, c[1], c[2]) + 0 * P, lch(c[0] + .16, c[1] * .8, c[2] - 18) + 0 * P, P[:, 1] / 1.2))
     return k

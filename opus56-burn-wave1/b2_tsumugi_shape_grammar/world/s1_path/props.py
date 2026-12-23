@@ -51,7 +51,7 @@ def lamp(kind, q=1.0):
     return g
 def amphora():
     """横倒しの割れ壺：口縁が欠け、胴に金の帯"""
-    prof = [(.05, 0), (.10, .01), (.115, .03), (.10, .05), (.15, .14), (.21, .28), (.215, .40), (.16, .54), (.085, .62), (.08, .70), (.13, .75), (.135, .765), (.11, .755), (.068, .70), (.072, .62), (.145, .53), (.195, .40), (.19, .28), (.13, .15), (.0, .08)]; P, I = lathe(prof, 160, sub=300); a = np.arctan2(P[:, 0], P[:, 2]); q = P[I].mean(1); aa = np.arctan2(q[:, 0], q[:, 2]); hole = (np.hypot(aa * .20, q[:, 1] - .40) < .10 + .045 * fbm(q, 9, 2, 4)) | ((q[:, 1] > .60 + .12 * np.abs(aa - 2.0) + .03 * fbm(q, 14, 2, 5)) & (np.abs(aa - 2.0) < .9)); w = ss(.35, .65, .5 + .5 * np.sin(P[:, 1] * 60 + 2 * np.sin(6 * a))) * ss(.24, .27, P[:, 1]) * ss(.45, .42, P[:, 1]); C = tone(P, (.86, .050, 200), .02, .01, 8, 6, 3) * (1 - w[:, None]) + lch(.92, .03, 70) * w[:, None]; g = Geo().add((P, I[~hole]), 'pearl', C)
+    prof = [(.05, 0), (.10, .01), (.115, .03), (.10, .05), (.15, .14), (.21, .28), (.215, .40), (.16, .54), (.085, .62), (.08, .70), (.13, .75), (.135, .765), (.11, .755), (.068, .70), (.072, .62), (.145, .53), (.195, .40), (.19, .28), (.13, .15), (.0, .08)]; P, I = lathe(prof, 120, sub=200); a = np.arctan2(P[:, 0], P[:, 2]); q = P[I].mean(1); aa = np.arctan2(q[:, 0], q[:, 2]); hole = (np.hypot(aa * .20, q[:, 1] - .40) < .10 + .045 * fbm(q, 9, 2, 4)) | ((q[:, 1] > .60 + .12 * np.abs(aa - 2.0) + .03 * fbm(q, 14, 2, 5)) & (np.abs(aa - 2.0) < .9)); w = ss(.35, .65, .5 + .5 * np.sin(P[:, 1] * 60 + 2 * np.sin(6 * a))) * ss(.24, .27, P[:, 1]) * ss(.45, .42, P[:, 1]); C = tone(P, (.86, .050, 200), .02, .01, 8, 6, 3) * (1 - w[:, None]) + lch(.92, .03, 70) * w[:, None]; g = Geo().add((P, I[~hole]), 'pearl', C)
     for y, r in ((.235, .197), (.46, .204)): g.add(lathe([(r, y - .007), (r + .008, y), (r, y + .007)], 80), 's1_gold')
     for s in (-1, 1): g.add(tube(spline(np.array([[0, .665, s * .078], [0, .70, s * .16], [0, .64, s * .215], [0, .54, s * .19], [0, .50, s * .185]]), 40), .014, 12), 's1_gold')
     h = Geo(); return h.join(g, np.c_[rot([1, 0, 0], 90 + 4), [0, .185, 0]])
@@ -85,15 +85,11 @@ def go(b):
         u += rg.uniform(12, 17); i += 1
     for uu, sg, k in ((-10, 1, 1), (-24, 1, 2), (-22, -1, 0), (-40, 1, 0), (-44, -1, 1), (-56, 1, 2)): p = at(uu, sg * (HW + .8)); p[1] = ground(p[0], p[2]) - .06; b.put(f'燈柱{k}B', TRS(p, 20 * sg, 1.)); LP.append(p)
     LP = np.array(LP); np.save(os.path.join(CACHE, 's1_lamps.npy'), LP)
-    # ---- 路肩の小物：群れの場 → 間隔つき散布 → 近・中の彫り分け
-    D = small(); names = list(D); w = np.array([D[n][3] for n in names]); w /= w.sum()
-    for i, n in enumerate(names): b.part(n + 'A', D[n][0](1.).save(f's1_sm{i}A', smooth=True)); b.part(n + 'B', D[n][0](.38).save(f's1_sm{i}B', smooth=True))
-    X = poisson([U0 + 1, -5.35], [US0 - 1, 5.35], lambda u, x: .13 + .55 * np.clip(.35 - fbm(np.stack([u, x * 0 + 3, x], 1), .45, 3, 81), 0, 1) + .22 * ss(14, 40, np.abs(u - 2)), 60000, 7); u, x = X.T; k = (np.abs(x) > HW + .10) & ~((u > UB0 - .5) & (u < UB1 + .5)); u, x = u[k], x[k]; p = at(u, x); p[:, 1] = ground(p[:, 0], p[:, 2]); k = (cKDTree(LP[:, [0, 2]]).query(p[:, [0, 2]])[0] > .78) & ~((p[:, 0] > 2.6) & (p[:, 0] < 5.6) & (p[:, 2] > -3.6) & (p[:, 2] < 3.1)) & ~(np.hypot(p[:, 0], p[:, 2]) < 1.2); p, u, x = p[k], u[k], x[k]
-    t = rg.choice(len(names), len(p), p=w); s0 = np.array([D[n][1] for n in names])[t] * rg.lognormal(0, .30, len(p)) * (1 + .45 * (dist(p) > 25)); sk = np.array([D[n][2] for n in names])[t]; tl = np.array([D[n][4] for n in names])[t]; N = norm(gnormal(p[:, 0], p[:, 2]) + np.stack([rg.normal(0, 1, len(p)) * np.radians(tl), 0 * u, rg.normal(0, 1, len(p)) * np.radians(tl)], 1)); p[:, 1] -= sk * s0; M = TRSn(p, rg.uniform(0, 360, len(p)), s0, N); T = lch(np.clip(rg.normal(.985, .03, len(p)), .88, 1.03), .012, rg.uniform(0, 360, len(p)))
-    for i, n in enumerate(names): q = t == i; b.lod([n + 'A', n + 'B'], M[q], T[q], cuts=(13,)) if q.any() else None
-    b.count('路肩の小物', len(p))
+    D = small(); names = list(D)
+    for i, n in enumerate(names):
+        if '海草' not in n: b.part(n + 'A', D[n][0](.62).save(f's1_sm{i}A', smooth=True)); b.part(n + 'B', D[n][0](.33).save(f's1_sm{i}B', smooth=True))
     # ---- 参道の上、縁石の内隅の小さな吹き寄せ（砂に半分埋もれた小貝と真珠）
-    tiny = [n for n in names if D[n][1] < .13 and '小石' not in n and '硝子' not in n]; X = poisson([-22, -1.98], [30, 1.98], .16, 9000, 9, keep=lambda u, x: ss(1.55, 1.95, np.abs(x)) * ss(-.05, .25, fbm(np.stack([u, 0 * u, x], 1), .7, 3, 83)) * ss(1.2, 2.2, np.abs(u))); u, x = X.T; n = len(u); tt = rg.integers(0, len(tiny), n); s0 = rg.uniform(.018, .042, n); M = Ms(u, x, .004, rg.uniform(0, 360, n), s0); M = tilt(M, rg, 7)
+    tiny = [n for n in names if D[n][1] < .13 and '小石' not in n and '硝子' not in n and '海草' not in n]; X = poisson([-22, -1.98], [30, 1.98], .16, 9000, 9, keep=lambda u, x: ss(1.55, 1.95, np.abs(x)) * ss(-.05, .25, fbm(np.stack([u, 0 * u, x], 1), .7, 3, 83)) * ss(1.2, 2.2, np.abs(u))); u, x = X.T; n = len(u); tt = rg.integers(0, len(tiny), n); s0 = rg.uniform(.018, .042, n); M = Ms(u, x, .004, rg.uniform(0, 360, n), s0); M = tilt(M, rg, 7)
     for i, nm in enumerate(tiny): q = tt == i; b.lod([nm + 'A', nm + 'B'], M[q], None, cuts=(13,)) if q.any() else None
     b.count('縁の吹き寄せ', n)
     story(b, rg, D); return LP

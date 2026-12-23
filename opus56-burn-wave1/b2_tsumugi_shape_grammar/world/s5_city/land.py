@@ -5,15 +5,15 @@ def helix_walk(h, f, y0, T0, T1, wd=1.5, n=90):
     st = h.st; t = np.linspace(T0, T1, n); q = [f(x, 0) for x in t]; p = np.array([[np.sin(2 * np.pi * x) * (r * 1.03 + wd * .5), y0 + y + .05, np.cos(2 * np.pi * x) * (r * 1.03 + wd * .5)] for x, (y, r) in zip(t, q)]); h.raw([it(sweep(p, np.array([(-wd * .75, -.70), (-wd * .2, -.50), (wd * .52, -.22), (wd * .58, 0), (-wd * .75, 0)])), 'pearl', st['trim'])]); o = norm(p * [1, 0, 1]); h.raw(railing(st, p + o * (wd * .46), 1.0, .48))
 def spiral_tower(h, R, H, turns, prof, y0=0., K=13, knob=.07, c0='wall', c='roof', walks=((1.55, 3.4),), nphi=150, ns=22, wmin=2.0, lit=.36, ribs=True):
     """大きな巻き貝の塔身。prof=高さの割合→半径の割合。窓は巻きごとに二段"""
-    st, rg = h.st, h.rg; P, I, S, v, f = shell(H, R, turns, 1., 1.12, 'shoulder', nphi, ns, knob, K, 0, .02, prof); h.b.add((P + [0, y0, 0], I), 'pearl', shellcol(st, S, v, c0, c, .85, .45))
-    for i in range(int(turns)):
-        dh = f(i + 1.5, 0)[0] - f(i + .5, 0)[0]; r = f(i + .5, .4)[1]
+    st, rg = h.st, h.rg; P, I, S, v, f = shell(H, R, turns, 1., 1.12, 'shoulder', nphi, ns, knob, K, 0, .02, prof); h.b.add((P + [0, y0, 0], I), 'pearl', shellcol(st, S, v, c0, c, .95, .12))
+    for i in range(-1, int(turns)):
+        dh = f(max(i, 0) + 1.5, 0)[0] - f(max(i, 0) + .5, 0)[0]; r = f(max(i, 0) + .5, .4)[1]
         for lv, (s_, hh) in enumerate(((.20, .34), (.56, .22))):
             wh = min(dh * hh, 3.4); n = int(2 * np.pi * r / max(wh * 1.15, 1.9))
             if wh < 1.1: continue
             for j in range(n):
                 T = i + (j + .5 * (i % 2)) / n + .5 / n; y, r2 = f(T + s_, s_); r2 = max(f(T + s_ + e * wh / dh, s_ + e * wh / dh)[1] for e in (0, .3, .6, .9)) + knob * r2 * .35 * (lv == 1)
-                if y > H * .985 or y + y0 < 1: continue
+                if y > H * .985 or y < .7: continue
                 u = rg.random(); q = Scope((0, y0 + y, 0), yaw=(T % 1) * 360).sub(z=r2 + .03); h.g.put(h.win(wh * .54, wh, 'lit' if u < lit * .85 else 'cool' if u < lit else 'dark', lv == 0 and j % 2 == 0, 2 if wh > 2.4 else 1), q)
     for a, b_ in walks: helix_walk(h, f, y0, a, b_, max(1.2, R * .16))
     return f
@@ -40,13 +40,13 @@ def pearl_tower():
     drum(h, 18.6, 5.2, 0, 26); drum(h, 15.2, 4.6, 5.2, 20, 'trim'); drum(h, 12., 4.2, 9.8, 16)
     for k in range(4): M = np.c_[rot([0, 1, 0], 45 * 0 + 90 * k), [0, 0, 0]]; stairs(h, 5.2, 5.2, 18.9, .34, .2, M); h.raw([it(sweep(np.array([[0, .35, 20], [0, .9, 23.4], [0, .9, 24.2], [0, .25, 28.4]]), np.array([(-2.6, -.6), (2.6, -.6), (2.6, 0), (-2.6, 0)])), 'pearl', st['trim'])] + [x for s in (-1, 1) for x in railing(st, np.array([[s * 2.4, .35, 20.4], [s * 2.4, .92, 23.4], [s * 2.4, .92, 24.2], [s * 2.4, .30, 28.2]]), 1., .45)], M)
     for k in range(4): h.raw(door(st, 2.6, 4.2, 'ogee', 2), np.c_[rot([0, 1, 0], 90 * k), rot([0, 1, 0], 90 * k) @ [0, 5.25, 15.25]])
-    prof = lambda v: .40 + .60 * (1 - v) ** 1.25 + .05 * np.sin(np.pi * v * 1.2); y0 = 14.0; H = 50.; f = spiral_tower(h, 9.2, H, 7, prof, y0, 14, .075, walks=((1.55, 3.55), (5.2, 6.2)))
+    prof = lambda v: .42 + .58 * (1 - v) ** 1.25 + .05 * np.sin(np.pi * v * 1.2); y0 = 14.0; H = 63.; f = spiral_tower(h, 9.6, H, 8, prof, y0, 14, .075, 'wall', 'roof', walks=((1.55, 3.55), (5.6, 7.2)))
     for k in range(8):                                                       # 衛星の巻き貝と飛び梁
         a = 22.5 + 45 * k; hh = [25, 19][k % 2]; r = [2.0, 1.6][k % 2]; d = [13.0, 16.4][k % 2]; yb = [9.8, 5.2][k % 2]; R_ = rot([0, 1, 0], a); at = R_ @ [0, 0, d] + [0, yb, 0]; P, I, S, v, f2 = shell(hh, r, 8, .75, 1.3, 'shoulder', 56, 12, .08, 8); h.b.add((P, I), 'pearl', shellcol(st, S, v, 'trim', 'roof2' if k % 2 else 'roof'), TRS(at)); h.raw([it(lathe(np.array([(r * 1.5, -.1), (r * 1.5, .5), (r * 1.25, .7), (r, 1.1)]), 32), 'pearl', st['trim'], TRS(at))]); h.raw(finial(st, 2.2, .28, True), TRS(at + [0, hh * .985, 0]))
         for j in range(5): y, rr = f2(.7 + j * .55, .4); h.g.put(h.win(.8, 1.5, 'lit' if j % 2 else 'dark'), Scope(at + [0, y - .7, 0], yaw=a - 70 + 47 * j).sub(z=rr))
         t = np.linspace(0, 1, 18); z1 = f(3.0, 0)[1] * .9; yt = yb + hh * .52; arc = np.stack([0 * t, yt + 7.5 * np.sin(t * np.pi * .5) , d - (d - z1) * t], 1); h.raw([it(sweep(arc, np.array([(-.35, -.9), (.35, -.9), (.45, .1), (.2, .35), (-.2, .35), (-.45, .1)]), scale=np.linspace(.8, 1.15, 18)), 'pearl', st['trim'])] + [it(ball(.22, 10, 7), 'pearl_s', (.95, .02, 30), TRS(arc[i] + [0, .5, 0])) for i in range(2, 17, 3)], np.c_[R_, [0, 0, 0]])
-    yc = y0 + H; rt = 9.2 * prof(1.0); h.raw([it(lathe(np.array([(rt * .8, -2.5), (rt * 1.0, -1.6), (rt * 1.35, -.6), (rt * 1.6, .1), (rt * 1.6, .5), (rt * 1.3, .7), (rt * .9, .9)]), 72), 'gold', (.95, .02, 78), TRS([0, yc, 0]))]); petals(h, 9.0, 6, yc - .2, 46, rt * .60, 11, span=96); petals(h, 8.6, 6, yc + .1, 24, rt * .50, 11, 'trim', 'roof2', span=70, a0=30)
-    a = np.radians(np.arange(0, 360, 6)); h.raw(railing(st, np.stack([np.sin(a) * rt * 1.5, 0 * a + yc + .5, np.cos(a) * rt * 1.5], 1), .9, .4, True)); h.raw([it(ball(6.4, 96, 64), 'nacre', (.955, .022, 35), TRS([0, yc + 8.2, 0])), it(lathe(np.array([(2.6, 13.9), (2.4, 14.3), (1.0, 14.7), (.55, 15.6), (.8, 16.0), (.5, 16.5), (.16, 19), (.03, 23)]), 28), 'gold', (.95, .02, 78), TRS([0, yc, 0])), it(ball(.75, 20, 14), 'pearl_s', (.96, .02, 30), TRS([0, yc + 16.6, 0]))]); h.raw(banner(st, 20.5, 4.2, 1.5, 'roof2'), TRS([0, yc, 0]))
+    yc = y0 + H; rt = 9.6 * prof(1.0); h.raw([it(lathe(np.array([(rt * .8, -2.5), (rt * 1.0, -1.6), (rt * 1.35, -.6), (rt * 1.6, .1), (rt * 1.6, .5), (rt * 1.3, .7), (rt * .9, .9)]), 72), 'gold', (.95, .02, 78), TRS([0, yc, 0]))]); petals(h, 9.0, 6, yc - .2, 46, rt * .60, 11, span=96); petals(h, 8.6, 6, yc + .1, 24, rt * .50, 11, 'trim', 'roof2', span=70, a0=30)
+    a = np.radians(np.arange(0, 360, 6)); h.raw(railing(st, np.stack([np.sin(a) * rt * 1.5, 0 * a + yc + .5, np.cos(a) * rt * 1.5], 1), .9, .4, True)); h.raw([it(ball(7.4, 110, 72), 'nacre', (.955, .030, 25), TRS([0, yc + 8.9, 0])), it(lathe(np.array([(3.0, 15.5), (2.8, 15.9), (1.1, 16.3), (.6, 17.4), (.9, 17.9), (.5, 18.5), (.18, 21.5), (.03, 26)]), 28), 'gold', (.95, .02, 78), TRS([0, yc, 0])), it(ball(.75, 20, 14), 'pearl_s', (.96, .02, 30), TRS([0, yc + 18.6, 0]))]); h.raw(banner(st, 22.8, 4.2, 1.5, 'roof2'), TRS([0, yc, 0]))
     for k in range(16): q = rot([0, 1, 0], 22.5 * k) @ np.array([0, 5.2 if k % 2 else 9.8, 16.6 if k % 2 else 13.4]); h.raw(planter(st, rg, 2.6), TRS(q))
     for k in range(40): a = 2 * np.pi * k / 40; h.raw([it(ball(.24, 10, 7), 'lamp', (.94, .06, 76), TRS([np.sin(a) * 18.75, 6.35, np.cos(a) * 18.75]))])
     return h

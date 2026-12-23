@@ -49,7 +49,7 @@ def ring(R, y, n, a0=0.0): a = a0 + np.arange(n) * 2 * np.pi / n; return np.stac
 def thick(G, th):
     """格子面 G(nu,nv,3) に厚み th を与えて縁を閉じる"""
     nu, nv = G.shape[:2]; N = norm(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))); t = np.asarray(th, float); t = t if t.ndim == 0 else t[..., None]; Q = np.concatenate([(G + N * t / 2).reshape(-1, 3), (G - N * t / 2).reshape(-1, 3)]); n = nu * nv; I = tri_grid(nu, nv); q = np.arange(n).reshape(nu, nv); b = np.concatenate([q[0, :], q[1:, -1], q[-1, ::-1][1:], q[::-1, 0][1:]]); return Q, np.concatenate([I, I[:, ::-1] + n, np.stack([b[:-1], b[1:] + n, b[1:]], 1), np.stack([b[:-1], b[:-1] + n, b[1:] + n], 1)])
-def leaf(w=.13, h=.36, curl=.13, ribs=7, r0=.31, bell=.05, nu=36, nv=26, th=.012):
+def leaf(w=.13, h=.36, curl=.13, ribs=7, r0=.31, bell=.05, nu=29, nv=20, th=.012):
     """柱頭の貝の葉：柱身に沿って立ち、先で外へ巻く帆立の扇。中心は +z"""
     U, V = np.meshgrid(np.linspace(-1, 1, nu), np.linspace(0, 1, nv), indexing='ij'); fl = np.abs(np.cos(U * ribs * np.pi / 2)) ** .8; wid = w * (.55 + .45 * np.sin(np.pi * np.clip(V * .62 + .12, 0, 1))) * np.sqrt(np.clip(1 - np.maximum(V - .72, 0) ** 2 / .30 ** 2 * .82, .03, 1)); y = h * (V - .30 * V ** 5) * (1 - .10 * U ** 2 * V) + .012 * fl * V ** 5; rad = r0 + bell * V ** 1.5 + curl * V ** 4 + .022 * (fl - .4) * V ** .5 + .030 * (1 - U ** 2); a = U * wid / r0
     G = np.stack([np.sin(a) * rad, y, np.cos(a) * rad], -1); P, I = thick(G, th); return P, I, np.tile(1 - fl.ravel(), 2), np.tile(V.ravel(), 2)

@@ -1,0 +1,114 @@
+"""6d 海山と遠い物：鋭い峰、帆船の眠る稜線、巨大な列柱の遺跡、中腹の灯りの村。"""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from world.s6_sea.common import *
+from world.s6_sea.common import _r, _f, _u
+from world.s6_sea.rocks import *
+from world.s6_sea.rocks import carve
+from world.s6_sea.plants import mixc, balls, ribbons, plants
+from world.s6_sea.creatures import outward, sheet
+import numba as nb
+def bluish(C, w): """遠さの色：霧ではなく岩そのものを淡い藤青へ寄せる"""; L = lin2lab(C); L[:, 0] = np.maximum(.70 + .62 * (L[:, 0] - .70), .60); return mixc(np.maximum(lab2lin(L), 1e-4), lch(.86, .042, 268), np.full(len(C), w))
+def peak(sd, H=200., nu=300, nv=270):
+    """海山：稜線の立った尖峰の束。半径方向の尾根（リッジ状の揺らぎ）を層理で刻む"""
+    a = np.arange(nu) * 2 * np.pi / nu; v = np.linspace(0, 1, nv); A, V = np.meshgrid(a, v, indexing='ij'); prof = np.interp(v, [0, .12, .30, .50, .68, .84, .95, 1], [1.0, .74, .50, .34, .215, .115, .040, .0005]); prof = gaussian_filter(prof, nv / 70, mode='nearest'); prof[-1] = .0005; q = np.stack([np.sin(A) * 1.25, V * 1.1, np.cos(A) * 1.25], -1).reshape(-1, 3); r = 1 + .95 * (fbm(q, 1.25, 4, sd, True).reshape(A.shape) - .18) * np.sin(np.pi * np.clip(V * .85 + .12, 0, 1)) + .30 * fbm(q, .8, 3, sd + 9).reshape(A.shape); rr = prof[None] * r * H * .52; y = H * (V ** .94) - H * .07; lean = H * .13 * V ** 2 * np.array([np.sin(sd * 2.1), np.cos(sd * 2.1)])[:, None, None]; P = np.stack([np.sin(A) * rr + lean[0], y, np.cos(A) * rr + lean[1]], -1).reshape(-1, 3); k = 11.; Q, I, C, top = carve(P / k, tri_grid(nu, nv, True)[:, ::-1], sd, .62, 1.25); return Q * k, I, C, top
+def ridge(sd=21, L=330., D=120., H=88., nx=340, nz=150):
+    """帆船と列柱を載せる長い稜線：頂が平らな棚、縁は崖。左へ段々に低くなる"""
+    x = np.linspace(-1, 1, nx); z = np.linspace(-1, 1, nz); X, Z = np.meshgrid(x, z, indexing='ij'); q = np.stack([X * L / 2, 0 * X, Z * D / 2], -1).reshape(-1, 3); n = fbm(q, 1 / 55., 4, sd).reshape(X.shape); m = fbm(q, 1 / 17., 4, sd + 3, True).reshape(X.shape); d = np.maximum(np.abs(X) ** 2.6 + np.abs(Z) ** 2.6, 1e-6) ** (1 / 2.6) + .30 * n + .16 * m; top = H * (np.interp(X, [-1, -.62, -.58, -.28, -.24, .10, .15, .8, 1], [.62, .66, .74, .76, .85, .88, 1.0, 1.0, .9])); h = top * ss(1.0, .70, d) ** .8 + 2.2 * m * ss(.95, .6, d) - 10 * ss(.7, 1.2, d); P = np.stack([q[:, 0], h.ravel(), q[:, 2]], 1); I = tri_grid(nx, nz); I = I if np.cross(P[I[9, 1]] - P[I[9, 0]], P[I[9, 2]] - P[I[9, 0]])[1] > 0 else I[:, ::-1]; k = 7.; Q, I, C, tp = carve(P / k, I, sd, .95, 1.6); return Q * k, I, C, tp
+def ship():
+    """沈んだ帆船：全長 1 = 50m。竜骨・肋骨・まだらに残る外板・甲板・三本の帆柱と裂けた薄衣の帆・船尾楼の金の窓。色は潮に晒された淡い桃木と藤"""
+    g = Geo(); rg = np.random.default_rng(5); WOOD, PALE, DEEP = (.76, .048, 48), (.88, .030, 70), (.60, .055, 330); L = 50.
+    hb = lambda u: 6.4 * np.clip(np.sin(np.pi * np.clip(u * .80 + .16, 0, 1)), 0, 1) ** .62 * (1 - .0 * u); sheer = lambda u: 7.6 + 5.2 * (u - .52) ** 2 * 4 + 2.4 * ss(.86, 1., 1 - u); keel = lambda u: 4.6 * ss(.80, 1.0, u) ** 1.6 + .5 * ss(.12, 0, u)
+    def hull(u, v): """u=船尾0→船首1、v=竜骨0→舷1"""; y0, y1 = keel(u), sheer(u); f = np.clip(v, 0, 1); b = hb(u) * (np.sin(np.pi / 2 * f ** .62) ** (.9 + 1.6 * ss(.6, 1., u) + .5 * ss(.3, 0, u))) * (1 - .12 * ss(.75, 1.0, f)); return np.stack([b, y0 + (y1 - y0) * f, (u - .5) * L * (1 + .05 * f * ss(.7, 1, u))], -1)
+    hole = lambda u, v, s: fbm(np.stack([u * 9, v * 2.2, 0 * u + s * 7.7], -1).reshape(-1, 3), 1.0, 3, 17).reshape(u.shape)
+    for s in (-1, 1):
+        for k in range(17):                                                               # 外板：一枚ずつの帯。朽ちた所は途切れ、奥の肋骨が見える
+            v0, v1 = (k + .06) / 17, (k + .94) / 17; u = np.linspace(.015, .985, 150); al = hole(u, 0 * u + (k + .5) / 17, s) < (.13 + .20 * ((k + .5) / 17 < .35) + .12 * (k > 14)); a = np.flatnonzero(np.diff(np.r_[0, al.astype(int), 0])); 
+            for i0, i1 in zip(a[::2], a[1::2]):
+                if i1 - i0 < 4: continue
+                uu = u[i0:i1]; vv = np.linspace(v0, v1, 4); U, V = np.meshgrid(uu, vv, indexing='ij'); G = hull(U, V); N = norm(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))); N = N * np.sign(N[..., :1] + 1e-9); h = .13; o = G + N * (h + .05 * rg.random()); P = np.concatenate([o, G], 1); m = P.shape[1]; P = np.concatenate([o, G[:, ::-1]], 1).reshape(-1, 3) * [s, 1, 1]; I = tri_grid(len(uu), 8, False, True); c = np.arange(8); I = np.concatenate([I, np.array([[0, j, j + 1] for j in range(1, 7)]), np.array([[0, j + 1, j] for j in range(1, 7)]) + (len(uu) - 1) * 8]); g.add(outward(P, I), 's6_wood', tone(P, WOOD if k % 5 else PALE, .05, .014, 14, .35, k))
+        for k in range(30): u = .03 + .94 * k / 29; v = np.linspace(.0, 1.03 + .07 * rg.random(), 26); X = hull(np.full(26, u), v) * [.965, 1, 1]; X[:, 1] += np.maximum(v - 1, 0) * 7; P, I = sweep(X, np.array([[-.17, -.20], [.17, -.20], [.17, .20], [-.17, .20]]), up=(0, 0, 1)); g.add(outward(P * [s, 1, 1], I), 's6_wood', tone(P, PALE, .03, .01, 8, .5, 60 + k))
+        u = np.linspace(.0, 1.0, 90)
+        for v, w, c, mt in ((1.0, .30, WOOD, 's6_wood'), (.82, .17, (.88, .06, 80), 'gold'), (.60, .15, DEEP, 's6_wood')): X = hull(u, 0 * u + v) * [1.03, 1, 1]; P, I = sweep(X, circle(w, 8), up=(0, 1, 0)); g.add(outward(P * [s, 1, 1], I), mt, None if mt == 'gold' else c)
+        for k in range(44):                                                               # 欄干の挽物
+            u = .06 + .88 * k / 43
+            if rg.random() < .22: continue
+            o = hull(np.array([u]), np.array([1.0]))[0] * [1.0, 1, 1]; P, I = lathe([(.10, 0), (.10, .10), (.05, .2), (.12, .55), (.05, .95), (.09, 1.1)], 8, sub=14); g.add((P + o, I), 's6_wood', PALE, M=np.c_[np.diag([s, 1., 1]), np.zeros(3)] if s > 0 else TRS([0, 0, 0])) if s > 0 else g.add((P + o * [-1, 1, 1], I), 's6_wood', PALE)
+        X = hull(u := np.linspace(.05, .95, 70), 0 * u + 1.0); X[:, 1] += 1.15; P, I = sweep(X, circle(.13, 8)); g.add(outward(P * [s, 1, 1], I), 's6_wood', WOOD)
+    zz = np.linspace(0, 1, 60); X = np.stack([0 * zz, keel(zz) - .25, (zz - .5) * L], 1); X = np.concatenate([X, [[0, sheer(1.) * .55 + 2, L * .535], [0, sheer(1.) + 1.6, L * .565]]]); P, I = sweep(spline(X, 90), np.array([[-.28, -.45], [.28, -.45], [.28, .45], [-.28, .45]])); g.add(outward(P, I), 's6_wood', WOOD)
+    for k in range(9):                                                                    # 甲板の板（中ほどに抜け落ちた口）
+        for j in range(-5, 6):
+            u0, u1 = .08 + .098 * k, .08 + .098 * (k + 1) - .004; x = j * .98
+            if rg.random() < .22 or (abs(j) < 2 and k in (3, 4)): continue
+            uc = np.linspace(u0, u1, 5); 
+            if abs(x) + .5 > hb(uc).min() * .88: continue
+            G = np.stack([np.full(5, x), sheer(uc) - 1.1 + .10 * np.cos(x * .4), (uc - .5) * L], 1); P, I = sweep(G, np.array([[-.47, -.08], [.47, -.08], [.47, .08], [-.47, .08]])); g.add(outward(P, I), 's6_wood', tone(P, (.82, .038, 58), .03, .01, 9, .4, k * 9 + j + 90))
+    # 船尾楼：貝の形の飾り破風、金の窓枠と灯
+    st = sheer(0.) ; st -= 1.9; g.add(box(8.4, 5.0, 5.2, .25), 's6_wood', (.80, .045, 40), M=TRS([0, st - 2.2, -L / 2 + 2.6])); [g.add(box(8.4 + 2 * e, .22, 5.2 + 2 * e, .08), m, c, M=TRS([0, st + y, -L / 2 + 2.6])) for e, y, m, c in ((.35, 2.75, 'gold', None), (.25, 2.95, 's6_wood', PALE), (.18, -.62, 'gold', None))]; P, I = sweep(np.stack([np.linspace(-4.5, 4.5, 40), 1.25 * np.cos(np.linspace(-1.5, 1.5, 40)) + .12 * np.abs(np.sin(np.linspace(0, 9 * np.pi, 40))), 0 * np.linspace(0, 1, 40)], 1), np.array([[-2.75, -.12], [2.75, -.12], [2.75, .12], [-2.75, .12]]), up=(0, 1, 0)); g.add(outward(P, I), 'pearl', (.88, .05, 12), M=TRS([0, st + 3.1, -L / 2 + 2.6]))
+    for f, (zz_, yaw) in enumerate(((-L / 2 - .03, 180), (-L / 2 + 5.23, 0))):
+        for x in (-2.85, -.95, .95, 2.85):
+            A = arch(1.35, 2.5, .55, 'point', 18); P, I = sweep(A, circle(.13, 8), up=(0, 0, 1)); g.add((P, I), 'gold', None, M=TRS([x, st - .4, zz_], yaw)); g.add(extrude(A[1:-1, :2], .10), 'window', None, M=np.c_[(rot([0, 1, 0], yaw) @ np.stack([[1, 0, 0], [0, 0, 1.], [0, 1, 0]], 1)), [x, st - .4, zz_ - .03 * (1 if yaw else -1)]])
+    from amp.shells import scallop
+    P, I, w, v = scallop(3.4, 15, .22, .05, 130, 50, 160); g.add(outward(P + [0, 0, 0], I), 'nacre', mixc(lch(.93, .03, 40), lch(.86, .06, 340), w), M=TRS([0, st + 3.6, -L / 2 - .3], 180)); g.add((outward(P + [0, 0, 0], I)[0] * [1, 1, .96], outward(P, I)[1][:, ::-1]), 'nacre', (.90, .04, 20), M=TRS([0, st + 3.6, -L / 2 - .15], 180))
+    # 帆柱・帆桁・裂けた帆・索
+    for u, h, lean, nm in ((.27, 25., -.06, 0), (.52, 33., .03, 1), (.77, 27., .10, 2)):
+        z0 = (u - .5) * L; y0 = keel(u) + .5; top = np.array([lean * h * .5, y0 + 7 + h, z0 - .06 * h]); base = np.array([0, y0, z0]); t = np.linspace(0, 1, 24)[:, None]; X = base * (1 - t) + top * t; g.add(outward(*tube(X, np.linspace(.62, .20, 24), 14)), 's6_wood', WOOD); g.add(outward(*lathe([(.3, 0), (1.5, .3), (1.6, 1.1), (1.45, 1.1), (1.3, .4), (.2, .3)], 24, sub=30)), 's6_wood', PALE, M=TRS(base * .36 + top * .64)); g.add(outward(*lathe([(.05, 0), (.30, .1), (.38, .4), (.2, .7), (.02, 1.0)], 16, sub=20)), 'gold', None, M=TRS(top))
+        for j, (q, w) in enumerate(((.50, 9.5), (.74, 7.2), (.93, 4.8))):
+            if nm == 0 and j == 2: continue
+            c = base * (1 - q) + top * q; tilt = rg.normal(0, .10); e = np.array([np.cos(tilt), np.sin(tilt), .22]) * w; Y = np.linspace(-1, 1, 20)[:, None]; g.add(outward(*tube(c + Y * e + [0, 0, .45], .26 - .15 * np.abs(Y[:, 0]), 10)), 's6_wood', WOOD)
+            if (nm, j) in ((0, 1), (2, 2), (1, 0)): pass
+            sw, sh = w * .90, h * (.205 if j < 2 else .15); a, b_ = np.meshgrid(np.linspace(-1, 1, 64), np.linspace(0, 1, 40), indexing='ij'); fr = fbm(np.stack([a * 3, b_ * 1.4, 0 * a + nm * 5 + j], -1).reshape(-1, 3), 1., 3, 9).reshape(a.shape); ln = sh * (.70 + .85 * np.clip(fr[:, -1:], -.35, .4) + .12 * np.abs(np.sin(a * 7 + j))); G = np.stack([c[0] + a * e[0] * .9 * (1 - .06 * b_) , c[1] + a * e[1] * .9 - ln * b_ - .25, c[2] + .55 + a * e[2] * .9 + 2.6 * np.sin(np.pi * np.clip(b_ * .72, 0, 1)) * (1 - .55 * a ** 2) * sh / 6 + .34 * np.sin(a * 11 + b_ * 3 + nm) * b_], -1); PI = sheet(G, .07); g.add(PI, 's6_sail', mixc(lch(.94, .022, 60), lch(.86, .055, 320), np.tile(b_.ravel(), 2) * .8 + .2 * np.tile(fr.ravel(), 2)))
+        for s in (-1, 1):
+            for k in range(4): e = hull(np.array([u - .045 + .03 * k]), np.array([1.0]))[0] * [s, 1, 1]; m = base * .36 + top * .64; g.add(tube(np.linspace(e, m, 14) + np.array([0, -1, 0]) * (np.sin(np.linspace(0, np.pi, 14)) * .35)[:, None], .07, 5), 's6_wood', DEEP)
+            for k in range(9): q = (k + 1) / 10.5; e0, e1 = [hull(np.array([u - .045 + .03 * d]), np.array([1.0]))[0] * [s, 1, 1] for d in (0, 3)]; m = base * .36 + top * .64; g.add(tube(np.linspace(e0 * (1 - q) + m * q, e1 * (1 - q) + m * q, 5), .05, 4), 's6_wood', DEEP)
+    b0 = np.array([0, sheer(1.) + .6, L * .53]); g.add(outward(*tube(np.linspace(b0 - [0, 1.2, 4], b0 + [0, 5.5, 12.5], 16), np.linspace(.5, .16, 16), 12)), 's6_wood', WOOD)
+    P, I, u, v = nautilus(1.9, 2.4, 3.0, .5, 200, 30); g.add(outward(P, I), 'nacre', mixc(lch(.93, .03, 60), lch(.82, .08, 10), .6 * (np.sin(u * 60) > .3)), M=np.c_[rot([0, 1, 0], 90) @ rot([0, 0, 1], -30), b0 + [0, 1.4, 1.2]])                                     # 船首の飾り：真珠の巻貝
+    return g
+def column(sd, H=1.0, broken=False):
+    """巨大列柱：高さ1。溝24本、蓮のように開く柱頭、欠けと付着物"""
+    rg = np.random.default_rng(sd); P, I = lathe([(.110, -.04), (.110, .012), (.100, .02), (.106, .035), (.088, .05), (.080, .07), (.082, .30), (.074, .62), (.066, .86), (.072, .875), (.066, .89), (.080, .93), (.118, .975), (.124, .985), (.124, 1.0), (.0, 1.0)], 144, sub=170, mod=lambda a, k: 1 - .050 * np.abs(np.cos(12 * a)) ** .5 * ss(.14, .17, k) * ss(.80, .77, k) + .035 * np.cos(12 * a) * ss(.84, .92, k)); y = P[:, 1].copy()
+    if broken: cut = .52 + .10 * fbm(P * [1, 0, 1], 9, 3, sd).astype(float) + .5 * P[:, 0]; k = y > cut; P[k] = np.stack([P[k, 0] * .9, cut[k] - .02 * (y[k] > .9), P[k, 2] * .9], 1); P[(y > .95)] = P[(y > .95)] * [.3, 1, .3]
+    P, I = outward(P, I); N = normals(P, I).astype(float); n = fbm(P, 14, 4, sd).astype(float); chip = ss(.16, .30, fbm(P, 7, 3, sd + 3).astype(float)); P = P + N * (.004 * n - .010 * chip)[:, None]; C = tone(P, (.86, .034, 60), .03, .010, 12, 9, sd); C = mixc(C, lch(.76, .060, 175), .6 * ss(.05, .3, n + .5 * (1 - 2 * y))); C = mixc(C, lch(.80, .06, 330), .5 * chip); g = Geo().add((P, I), 'chalk', C); g.add(box(.25, .035, .25, .006), 'chalk', (.82, .035, 50), M=TRS([0, -.045, 0]));
+    if not broken: g.add(box(.27, .035, .27, .006), 'chalk', (.88, .03, 60), M=TRS([0, 1.0, 0]))
+    return g
+def hut(sd, c):
+    """灯の村の家：巻き貝の屋根の小さな丸家。高さおよそ 6m"""
+    g = Geo(); P, I = lathe([(2.3, -.8), (2.35, 0), (2.1, .3), (2.2, 1.6), (1.95, 2.8), (2.3, 3.0), (2.3, 3.2)], 40, sub=30); g.add((P, I), 'pearl', tone(P, (.90, .035, 50), .02, .01, 8, .5, sd)); P, I, u, v = spire(5.0, 2.35, 9, .42, 0, 230, 14); g.add(outward(P + [0, 3.0, 0], I), 'pearl', mixc(lch(*c), lch(.92, .04, 60), .6 * (np.sin(v * 6.28) * .5 + .5)))
+    for k in range(5): a = 72 * k + 12; A = arch(.8, 1.35, .5, 'round', 12); g.add(extrude(A[1:-1, :2], .10), 'lamp' if k % 2 == 0 else 'window', None, M=np.c_[(rot([0, 1, 0], a) @ np.stack([[1, 0, 0], [0, 0, 1.], [0, 1, 0]], 1)), rot([0, 1, 0], a) @ np.array([0, .75, 2.10])]); P, I = sweep(A, circle(.09, 6), up=(0, 0, 1)); g.add((P, I), 'gold', None, M=np.c_[rot([0, 1, 0], a), rot([0, 1, 0], a) @ np.array([0, .75, 2.18])])
+    return g
+def build():
+    nb.set_num_threads(2); s = Stage('far'); b = s.b; rg = np.random.default_rng(909); plants(b); coral_parts(b); rock_parts(b); b.mat('s6_wood', col=W, rough=.62, f0=.03, sheen=[.05, .04, .05]); b.mat('s6_sail', col=W, rough=.50, f0=.03, trans=.55, trans_col=lcl(.96, .03, 330), sheen=[.08, .07, .09])
+    # ---- 稜線：全景の右、都市の向こうの空に載る棚
+    c = unscreen(975, 424, 790.); yaw = np.degrees(np.arctan2(*(EYE - c)[[0, 2]])); gy = 14.; P, I, C, tp = ridge(); b.part('稜線', Geo().add((P, I), 's6_rock', bluish(C, .30)).save('s6_ridge', smooth=True)); M0 = TRS([c[0], gy, c[2]], yaw); b.put('稜線', M0); from scipy.spatial import cKDTree; PT = P[tp > .3]; KT = cKDTree(PT[:, [0, 2]]); hat = lambda x, z: PT[KT.query(np.stack([np.atleast_1d(x), np.atleast_1d(z)], 1), 5)[1], 1].mean(1)
+    # ---- 目玉：珊瑚に抱かれた帆船。少し傾いて棚に身を預ける
+    g = ship(); b.part('帆船', g.save('s6_ship', deg=40)); R = rot([0, 1, 0], 62) @ rot([0, 0, 1], 9) @ rot([1, 0, 0], -4); k = 1.22; ox, oz = 34., 8.; MS = mul(M0, np.c_[R * k, [ox, float(hat(ox, oz)[0]) - 2.6, oz]]); b.put('帆船', MS); V, F, *_ = g.arrays(); w = ((V[:, 1] < 9) & (np.abs(V[:, 0]) > 1)) + .25 * (V[:, 1] < 20); p, N, _ = on_mesh(V, F, 230, 3, w + 1e-9); N = N * np.sign(N[:, :1] * p[:, :1] + 1e-9); names = ['枝0', '枝1', '枝2', '卓1', '扇0', '扇1', '管0', 'あおさ1', '羽藻0', '羽藻1']; T = TRSn(p, rg.uniform(0, 360, len(p)), 1.9 * np.exp(rg.normal(0, .35, len(p))), norm(N * .7 + [0, .7, 0])); q = rg.integers(0, len(names), len(p)); [b.put(n, mul(MS[None], T[q == i]), np.exp(rg.normal(0, .08, ((q == i).sum(), 3)))) for i, n in enumerate(names)]
+    # ---- 列柱：稜線を左へ段々に下りる巨大な遺跡。所々折れ、冠木が残る
+    for i in range(3): b.part(f'巨柱{i}', column(40 + i, broken=i == 2).save(f's6_col{i}', deg=45))
+    b.part('冠木', Geo().add(box(1, .16, .30, .012), 'chalk', (.86, .035, 58)).add(box(1.03, .05, .36, .01), 'chalk', (.90, .03, 62), M=TRS([0, .16, 0])).save('s6_lintel')); xs = np.linspace(-150, 4, 14); hh = 27.; st = []
+    for r, z in enumerate((-14., 12.)):
+        for i, x in enumerate(xs):
+            bro = rg.random() < .27; y = float(hat(x, z)[0]) - 1.; st.append((r, i, x, y, z, bro)); b.put('巨柱2' if bro else f'巨柱{rg.integers(2)}', mul(M0, TRS([x, y, z], rg.uniform(0, 360), hh)), np.exp(rg.normal(0, .04, 3)))
+    for (r, i, x, y, z, bro), (r2, i2, x2, y2, z2, bro2) in zip(st[:-1], st[1:]):
+        if r == r2 and not bro and not bro2 and abs(y - y2) < 5: b.put('冠木', mul(M0, np.c_[rot([0, 0, 1], np.degrees(np.arctan2(y2 - y, x2 - x))) * np.array([np.hypot(x2 - x, y2 - y) * 1.0, 22, 22]), [(x + x2) / 2, (y + y2) / 2 + hh * 1.034, z]]))
+    for i in range(26): x, z = rg.uniform(-150, 20), rg.uniform(-26, 26); b.put(f'転石{rg.integers(3)}', mul(M0, TRS([x, float(hat(x, z)[0]) - .4, z], rg.uniform(0, 360), rg.uniform(1.5, 4.5))))   # 崩れた柱の塊
+    # ---- 海山の峰：四方の遠景に尖峰の束。全景では宮殿と帯の間の空に淡く立つ
+    for i in range(2): P, I, C, tp = peak(31 + 7 * i); b.part(f'峰{i}', Geo().add((P, I), 's6_rock', bluish(C, .42)).save(f's6_peak{i}', smooth=True)); globals()[f'_pk{i}'] = (P, I)
+    L = [(700, 1180, .80, 0), (752, 1120, .56, 1), (806, 1240, .66, 0), (862, 1100, .42, 1), (636, 1290, .74, 1), (1092, 1010, .66, 0), (548, 1330, .78, 0)]; pk = [(unscreen(x, 424, d), k, i) for x, d, k, i in L]
+    for a in np.r_[np.linspace(48, 325, 17)]: d = rg.uniform(560, 900); q = np.array([np.sin(np.radians(a)), -np.cos(np.radians(a))]) * d; pk.append((np.array([q[0], 0, q[1] - 40]), rg.uniform(.45, .95), int(rg.integers(2))))
+    sub = []                                                                              # 一つの海山＝主峰＋肩に寄り添う脇の峰（大・中・小）
+    for p, k, i in pk:
+        sub.append((p, k, i)); a0 = rg.uniform(0, 360)
+        for j, r in enumerate((.62, .44, .33, .24)): a = np.radians(a0 + 137 * j + rg.uniform(-20, 20)); sub.append((p + np.array([np.sin(a), 0, np.cos(a)]) * k * 200 * (.24 + .10 * j) * rg.uniform(.9, 1.2), k * r * rg.uniform(.85, 1.15), int(rg.integers(2))))
+    pk = [(p, k, i) for p, k, i in sub if abs(p[0]) < 975 and -1375 < p[2] < 475]; HM = []
+    for p, k, i in pk: M = TRS([p[0], float(ground(p[0], p[2])) - 14 * k - 2, p[2]], rg.uniform(0, 360), np.array([1., rg.uniform(.9, 1.2), 1.]) * k); b.put(f'峰{i}', M, np.exp(rg.normal(0, .03, 3))); HM.append((M, i, k))
+    # ---- 中腹の灯の村：峰の緩い肩に家が身を寄せる
+    for i, c_ in enumerate(((.80, .09, 15), (.80, .08, 200), (.84, .09, 70))): b.part(f'灯家{i}', hut(i, c_).save(f's6_hut{i}', deg=40))
+    nh = 0
+    for M, i, k in sorted(HM[:35], key=lambda q: -q[2])[:9] + HM[35::11]:
+        P, I = globals()[f'_pk{i}']; N = normals(P, I); f = (P[:, 1] > 18) & (P[:, 1] < 120); Wp = xf(P, M); Nw = N @ M[:, :3].T; face = ((EYE - Wp) * Nw).sum(1) > 0; w = f * face * ss(.10, .5, N[:, 1]) * ss(.02, .22, fbm(P, 1 / 26., 2, 5)); p, _, _ = on_mesh(P, I, 34, 11 + nh, w + 1e-12); y = p + [0, -.8, 0]; T = TRSn(xf(y, M), rg.uniform(0, 360, len(y)), rg.uniform(.8, 1.35, len(y))); [b.put(f'灯家{j}', T[j::3]) for j in range(3)]; nh += len(y)
+    # ---- 遠い礁：稜線の裾と遠野に岩群と昆布
+    for i in range(70):
+        a, d = rg.uniform(0, 360), rg.uniform(430, 860); x, z = np.sin(np.radians(a)) * d, -60 - np.cos(np.radians(a)) * d
+        if abs(x) > 950 or not -1350 < z < 450 or min(np.hypot(x - 165, z + 330) / 190, np.hypot(x + 170, z + 400) / 165) < 1.8: continue
+        put_rock(b, rg, f'{rg.choice(["岩柱0", "岩柱1", "岩柱2", "天然橋0", "段礁0", "段礁2"])}', x, z, rg.uniform(1.2, 3.4), rg.uniform(0, 360), .8, cover=.6)
+    print('  村の家', nh, '峰', len(pk)); s.save()
+if __name__ == '__main__': build(); merge(['seabed', 'swim', 'forest', 'far']).write()

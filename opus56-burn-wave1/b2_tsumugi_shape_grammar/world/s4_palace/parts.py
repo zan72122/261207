@@ -35,6 +35,22 @@ def merlon():
     def mk():
         F = petal(1.0, 11, 45, 9, dome=.20, th=.09, rib=.06, span=128); g = Geo().add((F[0] * [.62, 1, 1] + [0, .10, 0], F[1]), 'nacre', shellcol(F, (.84, .075, 12), (.94, .025, 75))); g.add(box(1.06, .22, .40, .03), 'pearl', V).add(ball(.12), 'pearl_s', V, M=TRS([.5, .34, .05])); return g
     return memo('merlon', mk)
+def merlon_brk():
+    """欠けた胸壁の貝：上半分が斜めに割れ落ちている"""
+    def mk(): F = petal(1.0, 11, 61, 16, dome=.20, th=.09, rib=.06, span=128); Q = F[0] * [.62, 1, 1] + [0, .10, 0]; cut = .52 + .22 * Q[:, 0] + .05 * np.sin(Q[:, 0] * 31) + .03 * np.sin(Q[:, 0] * 73); Q[:, 1] = np.where(Q[:, 1] > cut, cut + .06 * (Q[:, 1] - cut), Q[:, 1]); return Geo().add((Q, F[1]), 'nacre', shellcol(F, (.84, .075, 12), (.94, .025, 75))).add(box(1.06, .22, .40, .03), 'pearl', V).add(ball(.12), 'pearl_s', V, M=TRS([.5, .34, .05]))
+    return memo('merlonb', mk)
+def drip(i):
+    """真珠層の滴り：露台の裏から垂れて固まった乳色の雫（上が付け根）"""
+    def mk():
+        r = np.random.default_rng(480 + i); g = Geo()
+        for k in range(6): L = r.uniform(.25, 1.0) * (1 - abs(k - 2.5) * .15); w = r.uniform(.05, .10); g.add(lathe(np.array([(w * .15, -L), (w * .55, -L + w * .5), (w * .5, -L + w * 1.1), (w * .28, -L * .55), (w * .7, -L * .18), (w * 1.5, .04)]), 14), 'nacre', (.92, .03, 40 + 30 * r.random()), M=TRS([(k - 2.5) * .17 + r.normal(0, .03), 0, r.normal(0, .05)])); g.add(ball(w * .8, 12, 8), 'pearl_s', V, M=TRS([(k - 2.5) * .17, -L - w * .3, 0]))
+        return g
+    return memo(f'drip{i}', mk)
+def banner(i, w=1.5, h=6.0):
+    """垂れ幕：金の縁と貝の紋。竿から下がり、裾が潮で少し巻く"""
+    def mk():
+        nu, nv = 21, 70; f = lambda U, W: np.stack([(U - .5) * w * (1 - .06 * np.sin(np.pi * W)) - .25 * W ** 3, -h * W - .45 * (1 - np.abs(2 * U - 1)) * (W > .985), .16 + .10 * np.sin(W * 9 + U * 2.5 + i) * W + .06 * np.sin(U * 9 + i) * W + .35 * W ** 3], -1); P_, I = surf(f, nu, nv); Q, J = thicken(P_, I, nu, nv, .025); U = np.tile(np.repeat(np.linspace(0, 1, nu), nv), 2); W = np.tile(np.tile(np.linspace(0, 1, nv), nu), 2); e = np.minimum(np.minimum(U, 1 - U) * w, np.minimum(W, 1 - W) * h); c = [(.62, .125, 8), (.62, .09, 200), (.60, .10, 315)][i]; C = np.where(((e < .10) | (np.abs(e - .20) < .025))[:, None], lch(.86, .09, 86), lch(c[0] + .05 * np.sin(W * 9 + U * 2.5 + i), c[1], c[2])); g = Geo().add((Q, J), 'soft', C); F = petal(.46, 9, 45, 10, dome=.10, th=.03); g.add((F[0] * [1, 1, .5] + [-.02, -h * .42, .26], F[1]), 'gold'); g.add(tube(np.array([[-w * .62, .05, .16], [w * .62, .05, .16]]), .05, 8), 'gold'); [g.add(ball(.10, 12, 8), 'pearl_s', V, M=TRS([x * w * .62, .05, .16])) for x in (-1, 1)]; [g.add(tube(np.array([[x, .05, -.1], [x, .05, .16]]), .035, 6), 'gold') for x in (-w * .4, w * .4)]; return g
+    return memo(f'banner{i}_{f1(h)}', mk)
 def buttress(H, w=.8, d=1.8, pin=2.6):
     """控え壁：二段の水切りで細る。天に小尖塔。壁は z=0"""
     def mk():
@@ -89,7 +105,7 @@ def roof(M, kind, R, col, k=1.0, w=.44, e=.36, ribs=0, seed=0, col2=None, prof=N
     p = roofprof(kind, R, k) if prof is None else prof; ky = f'{key or kind}_{f1(R)}_{f1(k)}'
     B.put(memo(f'under_{ky}', lambda: Geo().add(lathe(p, seg(R, .25)), 's4_roof', (.80, .03, 40))), M, tint(col))
     if ky not in _roof: _roof[ky] = tiles(p, w, e, seed=seed)
-    T, h = _roof[ky]; rg = np.random.default_rng(seed + int(abs(M[0, 3] * 7 + M[2, 3] * 3))); c1, c2 = np.array(col, float), np.array(col2 or (col[0] + .07, col[1] * .8, col[2] + 22), float); f = h[:, None] + rg.normal(0, .10, (len(h), 1)); C = c1 + (c2 - c1) * np.clip(f, 0, 1); C[:, 0] += rg.normal(0, .018, len(h)); C[:, 2] += rg.normal(0, 5, len(h)); tn = lch(np.clip(C[:, 0], .2, .94), C[:, 1], C[:, 2]) / lch(*V); W = mul(np.asarray(M)[None], T); i = rg.integers(0, 6, len(h))
+    T, h = _roof[ky]; rg = np.random.default_rng(seed + int(abs(M[0, 3] * 7 + M[2, 3] * 3))); c1, c2 = np.array(col, float), np.array(col2 or (col[0] + .07, col[1] * .8, col[2] + 22), float); f = h[:, None] + rg.normal(0, .10, (len(h), 1)); C = c1 + (c2 - c1) * np.clip(f, 0, 1); C[:, 0] += rg.normal(0, .018, len(h)); C[:, 2] += rg.normal(0, 5, len(h)); tn = lch(np.clip(C[:, 0], .2, .94), C[:, 1], C[:, 2]) / lch(*V); W = mul(np.asarray(M)[None], T); i = rg.integers(0, 6, len(h)); i[rg.random(len(h)) < .005] = -1      # ところどころ瓦が抜けている
     for j in range(6): B.put(tile(j), W[i == j], tn[i == j])
     if ribs:
         def rib(): q_ = p[2:-4]; return Geo().add(ow(tube(np.c_[0 * q_[:, 0], q_[:, 1], q_[:, 0] + .10], np.interp(q_[:, 0], [0, R], [.05, .10]) * min(1, R / 3 + .3), 8, mode='up', up=(1, 0, 0))), 'gold')

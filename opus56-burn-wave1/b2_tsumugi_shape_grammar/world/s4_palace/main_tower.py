@@ -19,6 +19,7 @@ def _(g, s):
     # 弐：大窓の段
     g('窓の段', s.sub(y=y, h=11.4), R=12.4, N=20, col=WP); y += 11.4; g('帯', s.sub(y=y - .9), R=12.4, p=.80, k=1.2); g('露台', s.sub(y=y), R=12.4, crest='bal'); P(disc(12.4), s.sub(y=y + 1.66)); y += 1.68
     for q_ in s.sub(y=y).polar(10, r=13.3, a0=18): P(statue(int(rg.integers(0, 2))), q_.sub(y=1.1), k=.9)
+    G.hook(s.sub(y=y)) if hasattr(G, 'hook') else None      # 物語：窓辺の竪琴（props で差し込む）
     # 参：柱廊、その上に貝の傘屋根と小塔
     g('廊の段', s.sub(y=y, h=6.8), R=10.4, N=20, core=.80, col=WC); y += 6.8; g('見切り', s.sub(y=y), mk='cornice', R=10.4); y += 1.5
     r, yy = roof(s.sub(y=y).M(), 'skirt', 11.4, c['r1'], k=1.30, w=.52, e=.44, ribs=0, seed=5)

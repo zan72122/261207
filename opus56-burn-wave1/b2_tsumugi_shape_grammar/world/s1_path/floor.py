@@ -48,7 +48,7 @@ def go(b):
             (H if half else F).append((u, x))
     F, H = np.array(F), np.array(H)
     def lay(A, near, far, s=None):
-        u, x = A[:, 0], A[:, 1]; P = at(u, x); zs = np.linalg.norm(at(u + .05, x) - at(u - .05, x), axis=1) / .1; q = ss(1.5, 3.0, np.hypot(u, x)); y = rg.normal(0, .0016, len(A)) * q - .006 * (rg.random(len(A)) < .05) * q - .0006; M = tilt(Ms(u, x, y, 0, np.stack([1 + 0 * u, 1 + 0 * u, zs], 1)), rg, .28); T = tint(P, rg); k = rg.integers(0, 1 << 20, len(A)); D = dist(P)
+        u, x = A[:, 0], A[:, 1]; P = at(u, x); zs = np.linalg.norm(at(u + .05, x) - at(u - .05, x), axis=1) / .1; q = ss(1.5, 3.0, np.hypot(u, x)); y = rg.normal(0, .0016, len(A)) * q - .006 * (rg.random(len(A)) < .05) * q - .0006 - .0022 * np.exp(-((np.abs(x) - .55) / .35) ** 2) * q; M = tilt(Ms(u, x, y, 0, np.stack([1 + 0 * u, 1 + 0 * u, zs], 1)), rg, .28); T = tint(P, rg); k = rg.integers(0, 1 << 20, len(A)); D = dist(P)
         for L, m in zip((near, *far), (D < 13.5, (D >= 13.5) & (D < 62 if len(far) > 1 else D > 0), D >= 62)):
             for i, n in enumerate(L):
                 w = m & (k % len(L) == i)
@@ -62,8 +62,18 @@ def go(b):
         if (v > 0).sum() < 25 or v.max() < .012: continue
         PI, C, A = stone(f, bx, relief=kinds[n % 6], res=.006, edge_=.003, b=.0065, seed=200 + n, sand=.6); g.add(PI, 'tile', C * tint(at([u], [x]), rg), M=Ms([u], [x], -.0006)[0], aux=A)
     b.obj(g.save('s1_cut', smooth=True))
-    medal(b, rg); border(b, rg); curb(b, rg); gold(b, rg); bed(b, rg)
+    medal(b, rg); sills(b, rg); border(b, rg); curb(b, rg); gold(b, rg); bed(b, rg)
 def wedge(a0, a1): return s_and(s_half((0, 0), (np.cos(a1), -np.sin(a1))), s_half((0, 0), (-np.cos(a0), np.sin(a0))))        # 角は +z から +x へ
+def sills(b, rg):
+    """見切り石：親柱の対ごとに参道を横切る一列。わずかに高く、金の細筋に挟まれ、奥への拍子になる"""
+    N, D_ = 8, .30; w = 2 * FW / N; f = s_box(-w / 2, w / 2, -D_ / 2, D_ / 2); bx = (-w / 2, w / 2, -D_ / 2, D_ / 2); rel = [lambda X: .0050 * (np.abs(np.cos(np.arctan2(X[:, 0], .19 - X[:, 1]) * 11)) ** .8 - .5) * (np.hypot(X[:, 0], X[:, 1] - .19) < .30) * (np.hypot(X[:, 0], X[:, 1] - .19) > .06), None, lambda X: wave(X, (0, 0), .0045, .04) * (np.hypot(X[:, 0], X[:, 1]) < .115)]
+    A = [b.part(f'見切りA{i}', G(stone(f, bx, relief=rel[i % 3], res=.0055, edge_=.003, b=.010, H=.04, seed=440 + i, chip=1.1), name=f's1_siA{i}')) for i in range(3)]; B = [b.part(f'見切りB{i}', G(stone(f, bx, relief=rel[i % 3], res=.022, edge_=.014, b=.012, H=.04, seed=446 + i), name=f's1_siB{i}')) for i in range(3)]; U = POSTS[(np.abs(POSTS) > 3)]; g = Geo()
+    for n, u in enumerate(U):
+        x = (np.arange(N) + .5) * w - FW; P = at(u, x); M = tilt(Ms(np.full(N, u), x, .0085 + rg.normal(0, .001, N), 0, 1.), rg, .15); L = A if dist(P[0]) < 14 else B; c = [(.835, .058, 14), (.86, .034, 72), (.825, .050, 304), (.86, .034, 72)]
+        for i in range(N): t = c[i % 4] if i < 4 else c[(7 - i) % 4]; b.put(L[(i * 5 + n) % 3], M[i], lch(t[0] + rg.normal(0, .015), t[1], t[2] + rg.normal(0, 6)))
+        ww = max(.009, float(dist(at(u))) * PX * .5)
+        for s in (-1, 1): q = np.linspace(-FW, FW, 30); g.add(sweep(at(np.full(30, u + s * (D_ / 2 + ww)), q), np.array([[-ww, -.03], [ww, -.03], [ww, .0045], [.4 * ww, .0085], [-.4 * ww, .0085], [-ww, .0045]])), 's1_inlay')
+    b.obj(g.save('s1_sillg')); b.count('見切り石の列', len(U))
 def medal(b, rg):
     """姫の足元の円花：扇貝16枚の大輪。規則＝輪（内→外）ごとに polar で石を回す"""
     M0 = Ms([0.], [0.], 0)[0]; pol = lambda n, a0=0.: np.stack([mul(M0, TRS([0, 0, 0], a0 + 360 * i / n)) for i in range(n)]); y0 = -.0004
@@ -130,7 +140,7 @@ def gold(b, rg):
     ph = lambda u: np.pi * (np.abs(u) - RM) / Lw; prof = np.array([[-1, -.03], [1, -.03], [1, .0018], [.45, .0048], [-.45, .0048], [-1, .0018]])
     for sg in (-1, 1):
         for a, c in ((U0 + .4, -RM), (RM, US0)):
-            q = u[(u >= a) & (u <= c)]; q = np.unique(np.r_[a, q, c]); ww = np.maximum(.0085, np.maximum(dist(at(q)), 5) * PX * .55); x = sg * amp * np.sin(ph(q)) * (1 + .10 * np.sin(q * 1.9)); g.add(sweep(at(q, x), prof, scale=np.stack([ww, 1 + 0 * ww], 1)), 's1_inlay')
+            q = u[(u >= a) & (u <= c)]; q = np.unique(np.r_[a, q, c]); ww = np.maximum(.0125, np.maximum(dist(at(q)), 5) * PX * .95); x = sg * amp * np.sin(ph(q)) * (1 + .10 * np.sin(q * 1.9)); g.add(sweep(at(q, x), prof, scale=np.stack([ww, 1 + 0 * ww], 1)), 's1_inlay')
         q = np.unique(np.r_[U0 + .4, u, US0]); q = q[q <= US0]; ww = np.maximum(.0095, np.maximum(dist(at(q)), 5) * PX * .5); g.add(sweep(at(q, sg * (FW + .0125)), prof, scale=np.stack([ww, 1 + 0 * ww], 1)), 's1_inlay')
     n = np.arange(0, int((US0 - RM) / Lw)); c = np.r_[RM + (n + .5) * Lw, -(RM + (np.arange(0, int((-U0 - 1 - RM) / Lw)) + .5) * Lw)]
     b.obj(g.save('s1_gold')); f = lambda X: .078 * (1 - np.abs(X[:, 1] / .20) ** 1.6) - np.abs(X[:, 0])                       # 雫の石
@@ -138,10 +148,10 @@ def gold(b, rg):
     q = r(.004); e = sweep(np.c_[q[:, 0], 0 * q[:, 0], q[:, 1]], np.array([[-.005, -.02], [.005, -.02], [.004, .006], [-.004, .006]]), closed=True); b.part('雫の枠', Geo().add(e, 's1_inlay').save('s1_dropg')); M = Ms(c, 0, .0045); b.put('雫', M, lch(.86, .06, np.resize([205., 300, 20, 170], len(c)))); b.put('雫の枠', M)
 def drift(P, u, x):
     """敷石の上に積もった砂の厚み(m)。縁石の内隅・親柱の陰に溜まり、流れの舌が中へ伸びる。姫の足元は薄い"""
-    n1 = fbm(P * [1, 0, 1], .55, 4, 71); n2 = fbm(P * [1, 0, 1], 2.3, 3, 72); e = ss(1.05, 2.05, np.abs(x)); e2 = ss(1.62, 2.06, np.abs(x)); h = .034 * e2 * ss(.02, .40, n1 + .5 * n2 + .10) + .020 * ss(.24, .46, n1 + .25 * n2 + .10 * e) * ss(2.0, 4.0, np.hypot(u, x)); rp = np.sin((x * .7 + u * 1.0) * 2 * np.pi / .085 + 5 * n1 + 2 * n2); return h * (1 + .30 * rp * ss(.004, .02, h)) + .002 * n2
+    n1 = fbm(P * [1, 0, 1], .55, 4, 71); n2 = fbm(P * [1, 0, 1], 2.3, 3, 72); e = ss(1.05, 2.05, np.abs(x)); e2 = ss(1.62, 2.06, np.abs(x)); h = .030 * e2 * ss(.08, .45, n1 + .5 * n2 + .08) + .018 * ss(.30, .50, n1 + .25 * n2 + .10 * e) * ss(2.0, 4.0, np.hypot(u, x)); rp = np.sin((x * .7 + u * 1.0) * 2 * np.pi / .085 + 5 * n1 + 2 * n2); return h * (1 + .22 * rp * ss(.017, .034, h)) + .002 * n2
 def bed(b, rg):
     """目地の床と、その上へ溢れた薄い砂。一枚の網：砂が石より高い所だけが顔を出す"""
-    for nm, us, nx in (('near', np.arange(-9, 9.01, .0165), 250), ('mid1', np.arange(-24, -8.99, .10), 60), ('mid2', np.arange(9, 30.05, .06), 90), ('far0', np.linspace(U0 + .2, -24, 160), 30), ('far', np.arange(30, US0, .16), 44)):
+    for nm, us, nx in (('near', np.arange(-9, 9.01, .021), 190), ('mid1', np.arange(-24, -8.99, .10), 60), ('mid2', np.arange(9, 30.05, .06), 90), ('far0', np.linspace(U0 + .2, -24, 160), 30), ('far', np.arange(30, US0, .16), 44)):
         x = np.linspace(-2.05, 2.05, nx); U, X = np.meshgrid(us, x, indexing='ij'); P = at(U.ravel(), X.ravel()); h = drift(P, U.ravel(), X.ravel()); y = -.013 + h - .010 * (1 - ss(1.4, 2.4, np.hypot(U, X).ravel())); N = frame(U.ravel())[2]; P = P + N * y[:, None]; b.obj(mesh_(f's1_bed_{nm}', P, tri_grid(len(us), nx)[:, ::-1], tone(P, (.83, .038, 54), .03, .006, 6, 1.7, 5, 4)))
     b.count('砂の舌', 1)
 def mesh_(name, P, I, C, mat='sand', A=None):

@@ -31,8 +31,10 @@ def clams():
             g = Geo(); P, I, v = clam(1.0, 5, .42, 170, 56, .05); n = len(P) // 2; uu = np.tile(np.repeat(np.linspace(-1, 1, 170), 56), 2); P = P + np.stack([uu * .46 * (1 - v) ** 1.25, 0 * v, -.04 * (1 - v) ** 3 * (1 - uu ** 2)], 1); C = np.concatenate([blend(cs[1], cs[0], .5 + .5 * np.sin(v[:n] * 34), .02 * fbm(P[:n], 6, 3, 1)), blend(cs[0], cs[1], .55 * v[n:] ** 3)]); io = (I < n).any(1); th = np.radians(50); A = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float); B = np.array([[1, 0, 0], [0, np.sin(th), np.cos(th)], [0, np.cos(th), -np.sin(th)]]) * [1, 1, 1]
             for Rm, fl in ((A, 1), (B * [-1, 1, 1], 1)):
                 for q, m in ((io, 'chalk'), (~io, 'nacre')): J = I[q]; g.add((P, J if np.linalg.det(Rm) > 0 else J[:, ::-1]), m, C, M=np.c_[Rm, [0, .42, 0]])
-            def mant(U, V): e = np.abs(2 * U - 1); k = 1 - ss(.72, 1.0, e); t = (2 * U - 1) * np.radians(66); w = np.cos(U * 10 * np.pi); th = .035 + .055 * k; r = (.88 - .20 * (1 - k)) + .06 * w * k + th * np.cos(V * 6.283); y = .43 + .10 * w * k + .8 * th * np.sin(V * 6.283) - .12 * (1 - k); return np.stack([np.sin(t) * r * 1.02, y - .10 + .04 * np.sin(U * 60), np.cos(t) * r * .95], -1)
-            P2, I2 = surf(mant, 200, 14, cv=True); g.add((P2, I2), 'soft', blend(cm[0], cm[1], .5 + .5 * np.sin(np.tile(np.arange(14) / 14 * 6.283, 200)), .04 * np.sin(np.repeat(np.linspace(0, 1, 200), 14) * 90))); B0, J0 = ico(4); g.add((B0 * .17 + [0, .36, .50], J0), 'pearl_s', (.93, .025, 60)); q_ = lambda v, e: np.sign(v) * np.abs(v) ** e; Bz = np.stack([q_(B0[:, 0], .6) * .47, B0[:, 1] * .085 + .42, B0[:, 2] * .10 - .015], 1); g.add((Bz * (1 + .03 * np.cos(B0[:, :1] * 22)), J0), 'chalk', blend(cs[1], cs[0], .5 + .5 * np.cos(B0[:, 0] * 22))); return g.save(f's3_clam{k}', 60)
+            def mant(U, V):                                                                                # 外套：殻の内側に沿う柔らかな座布団。縁は波打つ襞
+                t = (2 * U - 1) * np.radians(63); w = np.cos(U * 10 * np.pi); a = V * 2 * np.pi; q = .60 + .315 * np.cos(a) * (1 - .25 * np.abs(2 * U - 1) ** 2); k = q ** .8; r = k * (1 - .10 * np.abs(2 * U - 1) ** 2.5) * (1 + .09 * w * q ** 3); z = .42 * np.sin(np.pi * np.clip(q * .72 + .05, 0, 1)) + .085 * w * q ** 1.6; up = .030 + .050 * np.maximum(np.sin(a), -.2) + .022 * np.sin(U * 94) * np.clip(np.cos(a), 0, 1) ** 2 * (np.sin(a) > -.5); return np.stack([np.sin(t) * r * 1.06, .42 - z + up, np.cos(t) * r * .97], -1)
+            P2, I2 = surf(mant, 210, 26, cv=True); P2 = np.concatenate([P2, P2[:26].mean(0)[None], P2[-26:].mean(0)[None]]); m2 = 210 * 26; j_ = np.arange(26); I2 = np.concatenate([I2, np.stack([0 * j_ + m2, j_, (j_ + 1) % 26], 1), np.stack([0 * j_ + m2 + 1, m2 - 26 + (j_ + 1) % 26, m2 - 26 + j_], 1)]); va = np.tile(np.arange(26) / 26 * 2 * np.pi, 210); I2 = I2 if normals(P2, I2)[np.tile(np.arange(26), 210) == 6 if False else slice(6, 5000, 26), 1].mean() > 0 else I2[:, ::-1]; g.add((P2, I2), 'soft', blend(cm[0], cm[1], np.r_[.5 + .5 * np.cos(va), 0, 0] ** 2 * .8 + .1, .05 * np.sin(np.r_[np.repeat(np.linspace(0, 1, 210), 26), 0, 0] * 94)))
+            B0, J0 = ico(4); g.add((B0 * .17 + [0, .36, .50], J0), 'pearl_s', (.93, .025, 60)); q_ = lambda v, e: np.sign(v) * np.abs(v) ** e; Bz = np.stack([q_(B0[:, 0], .6) * .47, B0[:, 1] * .085 + .42, B0[:, 2] * .10 - .015], 1); g.add((Bz * (1 + .03 * np.cos(B0[:, :1] * 22)), J0), 'chalk', blend(cs[1], cs[0], .5 + .5 * np.cos(B0[:, 0] * 22))); return g.save(f's3_clam{k}', 60)
         reg(f'clam{k}', f)
 def seahorse(name, C0, C1, mat, h=.011, eye=True):
     """海馬：背骨の S 字を紐の彫刻で。高さ約 1.0、顔は +z"""
@@ -116,7 +118,7 @@ def pavilion():
         P, I = lathe([(.42, .48), (.40, .52), (.13, .60), (.11, .95), (.16, 1.05), (.62, 1.12), (.64, 1.17), (.62, 1.20), (.001, 1.20)], 48); g.add((P, I), 'pearl', (.90, .035, 60)); return g.save('s3_pavil', 34)
     reg('pavil', f)
 def blendc(i, n): t = i / max(n - 1, 1); return (.80 + .06 * t, .095 - .035 * t, 18 + 40 * t)
-def corarch(k, w=3.0, h=2.75, col=((.72, .13, 12), (.94, .05, 40)), hh=.0165):
+def corarch(k, w=3.0, h=2.75, col=((.72, .13, 12), (.94, .05, 40)), hh=.0185):
     """仕立てた珊瑚のアーチ：三つ編みの幹をアーチに這わせ、背から小枝と花"""
     def f(rg):
         X = spline(arch(w, h, .52, 'round', 30)[:, :3], 60); T, S, U = frames(X, (0, 0, 1)); br = []; s = np.linspace(0, 1, 60)
@@ -157,9 +159,14 @@ def pots():
         g = Geo()
         for sx in (-1, 1):
             P, I = box(.62, .34, .62, .04); g.add((P, I), 'pearl', TRIM, M=TRS([sx * 1.45, -.04, 0])); P, I = lathe([(.25, 0), (.25, .08), (.21, .13), (.19, .22), (.19, 2.0), (.23, 2.06), (.31, 2.18), (.31, 2.24)], 72, sub=80, mod=lambda T, K: 1 - .07 * np.abs(np.cos(6 * T + 9 * K)) * ss(.12, .16, K) * ss(.90, .86, K)); g.add((P, I), 'pearl', tone(P, IVORY, .02, .006, 5, 2), M=TRS([sx * 1.45, .30, 0])); P, I = box(.70, .10, .70, .025); g.add((P, I), 'pearl', TRIM, M=TRS([sx * 1.45, 2.52, 0])); B, J = ico(4); g.add((B * .20 + [sx * 1.45, 2.84, 0], J), 'pearl_s', (.93, .03, 50)); P, I = lathe([(.22, 2.62), (.24, 2.66), (.10, 2.70)], 32); g.add((P, I), 'gold', None, M=TRS([sx * 1.45, 0, 0]))
-        X = arch(2.9, 1.15, .02, 'ogee', 60) + [0, 2.42, 0]; P, I = sweep(X, np.array([(-.13, -.10), (.13, -.10), (.16, 0), (.13, .10), (-.13, .10), (-.16, 0)]), up=(0, 0, 1)); g.add((P, I), 'pearl', tone(P, (.89, .045, 25), .02, .006, 5, 2)); g.join(shell(.52, 11, 90, 36, (ROSE, TRIM), .30, ('nacre', 'pearl'), .03), TRS([0, 3.36, .02])); g.join(shell(.52, 11, 90, 36, (ROSE, TRIM), .30, ('nacre', 'pearl'), .03), np.c_[rot([0, 1, 0], 180), [0, 3.36, -.02]])
-        for k in range(1, 12):
-            i = int(k * 61 / 12); B, J = ico(2); g.add((B * .055 + X[i] + [0, 0, .15], J), 'pearl_s', (.93, .03, 40))
+        X = arch(2.9, 1.42, .06, 'round', 60)[1:-1] + [0, 2.60, 0]; n_ = len(X)
+        for rr, o_, c in ((.085, 0., TRIM), (.045, .15, (.88, .055, 22))): Y = X + norm(X - [0, 2.6, 0]) * o_; P, I = tube(Y, rr, 14); g.add((P, I), 'pearl', tone(P, c, .02, .006, 5, 2))
+        B, J = ico(2)
+        for k in range(1, 16): p = X[int(k * n_ / 16)]; d = norm(p - [0, 2.6, 0]); g.add((B * .042 + p + d * .235, J), 'pearl_s', (.93, .03, 40))
+        for k, a in enumerate((-58, -30, 30, 58)):                                                        # 冠：扇に並ぶ帆立と、中央の大きな帆立（表裏とも作る）
+            p = np.array([np.sin(np.radians(a)) * 1.45, 2.69 + np.cos(np.radians(a)) * 1.33, 0]); q = shell(.30 if abs(a) < 40 else .23, 9, 56, 22, (PEACH, TRIM), .30, ('nacre', 'pearl'), .03); [g.join(q, np.c_[rot([0, 0, 1], -a) @ rot([0, 1, 0], y_), p + norm(p - [0, 2.6, 0]) * .13]) for y_ in (0, 180)]
+        for y_ in (0, 180): g.join(shell(.62, 11, 100, 40, (ROSE, TRIM), .30, ('nacre', 'pearl'), .03), np.c_[rot([0, 1, 0], y_), [0, 4.06, .02 if not y_ else -.02]])
+        B, J = ico(4); g.add((B * .13 + [0, 4.10, .16], J), 'pearl_s', (.93, .03, 50)); t = np.linspace(-1, 1, 41); P, I = tube(np.stack([t * 1.38, 2.62 + .16 * t ** 2 - .10, 0 * t], 1), .022, 8); g.add((P, I), 'gold')
         for sx in (-1, 1):                                                                              # 開いた扉：金の唐草
             M = np.c_[rot([0, 1, 0], -sx * 62), [sx * 1.22, .36, 0]]; W = -sx * 1.12
             for q in np.linspace(0, 1, 6): V, I = tube(np.array([[W * q, 0, 0], [W * q, 1.62 + .28 * (1 - q) ** 1.5, 0]]), .016, 8); g.add((V, I), 'gold', None, M=M)

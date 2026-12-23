@@ -6,7 +6,7 @@ b = Bag('s2', '回廊と左の庭'); g = Grammar(b, seed=20); rg = np.random.def
 b.mat('s2_silk', **dict(MATS['weed'], rough=.32, trans=.62, trans_col=lcl(.96, .03, 160), sheen=[.14, .13, .14]))
 import garden
 # ---- 部品の表：名前 → 彫る関数
-PARTS = {**{f'柱_{n}': (lambda i=i, n=n: Kit().join(pedestal(i)).join(shaft(n)).join(capital(i))) for i, n in enumerate(KINDS)}, '柱_折': broken,
+PARTS = {**{f'柱_{n}': (lambda n=n: shaft(n)) for n in KINDS}, '柱_折': broken, **{f'座{i}': (lambda i=i: pedestal(i)) for i in range(3)}, **{f'頭{i}': (lambda i=i: capital(i)) for i in range(3)},
          **{f'弧{i}': (lambda i=i: arch_part(i)) for i in range(6)}, '弧_素': lambda: arch_part(0, True), '弧_素2': lambda: arch_part(4, True), '軒': cornice, **{f'胸壁{i}': (lambda i=i: parapet(i)) for i in range(3)}, **{f'尖{i}': (lambda i=i: pinnacle(i)) for i in range(4)},
          '天井0': lambda: vault(True, 0), '天井1': lambda: vault(True, 3), '天井2': lambda: vault(True, 1), '骨': skeleton, '肋': lambda: vault(False), **{f'屋根{i}': (lambda i=i: roof(i)) for i in range(3)}, **{f'楼{i}': (lambda i=i: lantern_dome(i)) for i in range(3)},
          **{f'床{i}': (lambda i=i: floor(i)) for i in range(4)}, '基壇': stylobate, '腰0': course, '腰1': lambda: course(1), '橋弧0': viaduct_arch, '橋弧1': lambda: viaduct_arch(1), **{f'脚{i}': (lambda i=i: pier(i)) for i in range(3)},
@@ -32,9 +32,10 @@ def tint(h, c=.018, l=1.0): t = lch(.9, c, h); return t / t.mean() * l
 def sc(j, **a): return Scope((K[j] + K[j + 1]) / 2, s=(2 * HW, 9, np.linalg.norm(K[j + 1] - K[j])), a={'i': j, **a})
 def frame(i): """柱間の床の枠：x=参道側、z=手前（奥が -z）""" ; c = (K[i] + K[i + 1]) / 2; d = K[i + 1] - K[i]; r = norm(Rt[i] + Rt[i + 1]); return np.c_[r, [0, 1., 0], -d / BAY, c]
 def loc(i, x, y, z, yaw=0, s=1.0): """柱間 i の局所座標へ小物を置く変換（傾きは入れない）"""; F = frame(i); p = F[:, :3] @ np.array([x, y, z]) + F[:, 3]; r = np.degrees(np.arctan2(-F[2, 0], F[0, 0])); return TRS(p, r + yaw, s)
-SKEL = lambda i: i in (2, 3, 5, 7, 8) or i % 3 == 0         # 骨組みの天井：姫の近くは多めに透かして、参道脇へ光を落とす
+SKEL = lambda i: 1 < i < 11 or i % 3 == 0         # 骨組みの天井：姫の近くは多めに透かして、参道脇へ光を落とす
 GP = {}                                          # 谷：柱間ごとの地面までの深さ
 for i in range(NB): F = frame(i); q = np.array([F[:, :3] @ np.array([x, 0, z]) + F[:, 3] for x in (-3.3, 0, 3.3) for z in (-2.2, 0, 2.2)]); GP[i] = float((q[:, 1] - ground(q[:, 0], q[:, 2])).max())
+def column(n, M, t=None, v=None): """柱＝座＋身＋頭（三つの部品を同じ変換で積む）"""; v = KINDS.index(n) % 3 if v is None else v; [b.put(q, M, t) for q in (f'座{v}', '柱_' + n, f'頭{v}')]
 # ---- 規則
 @g.rule('回廊')
 def _(g, s):                                     # 棟（3〜5柱間）と楼を交互に
@@ -48,8 +49,8 @@ BIG, TOWER, last = [], [], [None]
 def _(g, s):
     i = s.a['i']; n = KINDS[0] if i % 2 == 0 else g.rg.choice([k for k in KINDS[1:] if k != last[0]], p=None); last[0] = n if i % 2 else last[0]
     for side in (-1, 1):
-        if (i, side) == (7, -1): b.put('柱_折', TRS(node(i, side), 40)); continue
-        b.put('柱_' + n, TRS(node(i, side), np.degrees(np.arctan2(Tn[i, 0], Tn[i, 2])) + 90 * g.rg.integers(4)), tint(g.rg.uniform(0, 360), .010, g.rg.uniform(.97, 1.02))); g('頂', s, i=i, side=side)
+        if (i, side) == (7, -1): M = TRS(node(i, side), 40); b.put('柱_折', M); b.put('座0', M); b.put('頭0', M); continue
+        column(n, TRS(node(i, side), np.degrees(np.arctan2(Tn[i, 0], Tn[i, 2])) + 90 * g.rg.integers(4)), tint(g.rg.uniform(0, 360), .010, g.rg.uniform(.97, 1.02))); g('頂', s, i=i, side=side)
 @g.rule('頂')
 def _(g, s): i, side = s.a['i'], s.a['side']; v = 3 if i in TOWER or i - 1 in TOWER else [0, 1, 0, 2][i % 4]; b.put(f'尖{v}', TRS(node(i, side) + [0, HC + CT, 0], np.degrees(np.arctan2(Tn[i, 0], Tn[i, 2])), g.rg.uniform(.92, 1.12) * (1.28 if v == 3 else 1)), tint(g.rg.uniform(-20, 60), .02))
 @g.rule('床')
@@ -114,6 +115,7 @@ def _(g, s):
     b.put('脚2', TRS([p[0], lo + 1.15, p[2]], yaw, (1.0, 1, 1.0)))
 if BIG:
     a0, a1 = min(BIG), max(BIG) + 1; J = list(range(a0, a1, 2)) + [a1]; [g('橋', Scope(K[a]), a=a, c=c) for a, c in zip(J[:-1], J[1:])]; [g('橋脚', Scope(K[a]), i=a) for a in J]; print('谷の柱間', a0, a1, '深さ', round(max(GP.values()), 1))
+_t = np.linspace(0, L_[-1], 1500); b.obj(steps(np.array([pt(s) for s in np.r_[_t, np.arange(.26, L_[-1], 1.52) - 0 * _t[0]][np.argsort(np.r_[_t, np.arange(.26, L_[-1], 1.52)])]])).save('steps')[0])       # 基壇の段は一筆で
 garden.lay(b, g, rg, globals())
 g.done()
 used = {n for n in b.buf}

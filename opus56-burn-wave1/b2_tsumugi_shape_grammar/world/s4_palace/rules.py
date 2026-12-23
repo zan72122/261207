@@ -52,7 +52,7 @@ def relief(i):
 def _(g, s):
     """持送りに載る環状の露台。縁は立てた貝か欄干"""
     R = s.a['R']; P(ring('gallery', R, gold=True), s, t=wt(s)); n = max(8, int(2 * np.pi * R / 1.25)); PV(corbel(1.1, .34), s.sub(y=.20).polar(n, r=R), t=wt(s)); r = R + 1.18; e = s.sub(y=1.68)
-    if s.a.get('crest', 'shell') == 'shell': m = int(2 * np.pi * r / 1.05); k = 2 * np.pi * r / m; PV(merlon(), e.polar(m, r=r), k=k * .95)
+    if s.a.get('crest', 'shell') == 'shell': m = int(2 * np.pi * r / 1.05); k = 2 * np.pi * r / m; Q = e.polar(m, r=r); bk = rg.random(m) < .035; PV(merlon(), [q for q, b in zip(Q, bk) if not b], k=k * .95); PV(merlon_brk(), [q for q, b in zip(Q, bk) if b], k=k * .95); [P(drip(int(rg.integers(0, 3))), q.sub(y=-.42, z=-.36), k=rg.uniform(.7, 1.3)) for q in Q if rg.random() < .07]
     else: m = max(8, int(round(2 * np.pi * r / 1.6))); k = 2 * r * np.tan(np.pi / m) / 1.6; B.put(rail_module(s.a['crest']), np.stack([q.sub().M(size=None, k=(k, 1, 1)) for q in e.polar(m, r=r)]))
 def corbel(h, w): return memo(f'corbel_{f1(h)}_{f1(w)}', lambda: Geo().add(scroll(h, w), 'pearl', V).add(ball(w * .42), 'pearl_s', V, M=TRS([0, h * .60, h * .92])))
 @G.rule('頂')
@@ -70,11 +70,14 @@ def _(g, s):
     r, h = s.a['r'], s.a['h']; p = pj((.05, -1.9), q((.10, -1.85), (.10, -1.65), 'tor', 5), q((.12, -1.6), (1.0, -.25), 'cyma', 12), (1.10, -.22), (1.10, -.05), (1.0, 0)) * [r, r]; P(memo(f'cone_{f1(r)}', lambda: Geo().add(lathe(p, 48), 'pearl', V)), s, t=wt(s)); P(drum(r, r, h, 0), s, t=wt(s)); w = round(r * .62, 1); hh = round(h * .55, 1)
     for qs in s.sub(y=h * .2).polar(4, r=r, a0=s.a.get('a0', 0)): P(awin(w, hh, sill=False, fw=.12), qs, t=wt(s)); P(pane(w, hh, mat=lit(s, .5)), qs.sub(z=.04))
     g('頂', s.sub(y=h), R=r, roof=s.a.get('roof', 'spire'), RH=r * 5, ck='t', turns=6, tw=.30, te=.26, fin=s.a.get('fin', 2))
+def barn(i): import props; return props.barnacle(i)
 RK = dict(onion=2.55, bulb=3.0, spire=5.2, hat=3.6, bell=2.7, conch=4.6)
 @G.rule('塔')
 def _(g, s):
     """塔＝基壇 + 静かな胴 + 窓の段 + 露台 + 頭（窓か廊） + 屋根。総高 H と半径 R から割り付ける"""
     R, H, kd = s.a['R'], s.a['H'], s.a['roof']; hd = s.a.get('head', 1.0); Rt = round(R * .86 * hd, 2); body = H - RK[kd] * Rt - 1.0 - 2.4 * Rt / 3; P(ring('base', R), s, t=wt(s)); N = max(8, int(2 * np.pi * R / 2.3) // 2 * 2); top = min(6.5, max(3.6, body * .17)); mid = min(8.5, max(3.8, body * .20)); low = body - top - mid - 1.6 - 1.7 - 1.6; R1, R2 = round(R * .95, 2), round(R * .90, 2)
+    for q in s.polar(3, r=R + .02, a0=rg.uniform(-50, 50)): P(barn(int(rg.integers(0, 3))), q.sub(y=rg.uniform(1.9, 3.2)), k=rg.uniform(.7, 1.4))
+    if s.a.get('ban') is not None: P(banner(s.a['ban'], 1.5, 5.5), s.sub(y=round(low, 2) - .4).polar(1, r=R1, a0=s.a.get('bana', 0))[0])
     y = 0.; g('静かな段', s.sub(h=round(low, 2)), R=R, R1=R1); y += round(low, 2); g('見切り', s.sub(y=y), mk='string', R=R1); g('帯', s.sub(y=y + .5), R=R1, k=.9); P(drum(R1, R1, 1.6, 0), s.sub(y=y), t=wt(s)); g('見切り', s.sub(y=y + 1.1), mk='string', R=R1); y += 1.6
     g('窓の段', s.sub(y=y, h=round(mid, 2)), R=R2, N=N); y += round(mid, 2); g('露台', s.sub(y=y), R=R2, crest=s.a.get('crest', 'shell')); P(disc(R2), s.sub(y=y + 1.66)); y += 1.68
     if s.a.get('tur'):
@@ -101,7 +104,7 @@ def _(g, s):
             u = (i + .35) * L[-1] / m; ins, y = np.interp(u, L, pr[:, 0]), np.interp(u, L, pr[:, 1]); du = np.array([np.interp(u + .05, L, pr[:, 0]) - np.interp(u - .05, L, pr[:, 0]), np.interp(u + .05, L, pr[:, 1]) - np.interp(u - .05, L, pr[:, 1])]); du /= np.linalg.norm(du); hl = hw - ins
             if hl < .25: continue
             n = max(1, int(round(2 * hl / .50))); x = (np.arange(n) + .5 + .5 * (i % 2) - .25) / n * 2 * hl - hl; R_ = A @ np.stack([[1, 0, 0], [0, du[1], -du[0]], [0, du[0], du[1]]], 1); M.append(np.concatenate([np.broadcast_to(R_ * [2 * hl / n, L[-1] / m * 1.02, L[-1] / m], (n, 3, 3)), (s.o + np.stack([x, 0 * x + y, 0 * x + hd - ins], 1) @ A.T)[:, :, None]], -1)); C.append(np.full(n, i / m))
-    M, h = np.concatenate(M), np.concatenate(C); n = len(M); C = np.stack([col[0] + .05 * h + rg.normal(0, .018, n), col[1] * (1 - .15 * h), col[2] + 18 * h + rg.normal(0, 5, n)], 1); tn = lch(*C.T) / lch(*V); j = rg.integers(0, 6, n)
+    M, h = np.concatenate(M), np.concatenate(C); n = len(M); C = np.stack([col[0] + .05 * h + rg.normal(0, .018, n), col[1] * (1 - .15 * h), col[2] + 18 * h + rg.normal(0, 5, n)], 1); tn = lch(*C.T) / lch(*V); j = rg.integers(0, 6, n); j[rg.random(n) < .004] = -1
     for k in range(6): B.put(tile(k), M[j == k], tn[j == k])
     for sx, sz in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
         pts = np.stack([sx * (W_ / 2 - pr[:-1, 0]), pr[:-1, 1] + .06, sz * (D_ / 2 - pr[:-1, 0])], 1); B.put(memo(f'hipr_{f1(w)}_{f1(d)}_{f1(H)}_{sx}{sz}', lambda: Geo().add(ow(tube(pts, .13, 10, mode='up')), 'gold')), s.M()); P(finial(0), s.sub(x=sx * (W_ / 2 - .3), y=.15, z=sz * (D_ / 2 - .3)), k=.55)
