@@ -4,8 +4,21 @@ rule HamletStreets { # a paved ring round the tower, three lanes that leave betw
   path Q(closed=1,drape=2) { for q=0..23 { p(6.6*cos(q*15),.10,6.6*sin(q*15)) } } sweep Q(profile="deck",w=3.6,h=.22,mat="limestone",step=.8) sweep Q(profile="square",w=.24,h=.30,xoff=1.85,mat="marble",step=.8) sweep Q(profile="square",w=.24,h=.30,xoff=-1.85,mat="marble",step=.8)
   for k=0..2 { a=k*120+20 path L(drape=2) { for q=0..8 { p((8+q*2.6)*cos(a+7*sin(q*50)),.08,(8+q*2.6)*sin(a+7*sin(q*50))) } } sweep L(profile="deck",w=2.2,h=.18,mat="limestone",step=.8) along L(step=5.2,start=2.6) { for e=-1..1 step 2 { [ move(e*1.5,0,0) if mod(i+e,3)==0 { Post(2.6,70,3) tag("small","hamlet lamp") } else { if mod(i,2)==0 { urn(h=.75) } else { scale(.9) Coral(.8) } tag("small","hamlet jar and coral") } ] } } }
   along Q(step=3.4) { [ move(2.25,0,0) if mod(i,3)==0 { Post(2.8,62,4) tag("small","hamlet lamp") } else { if mod(i,3)==1 { clam(w=1.1) tag("small","hamlet clam") } else { Obelisk(2.2) tag("small","hamlet obelisk") } } ] } }
-rule FarHamlet { # a lamp-lit village: one tower, streets, houses round a court, kelp and a wall of coral
-  [ Tower(irnd(0,17)) ] HamletStreets() ring(n=9,r=12.4) { move(rnd(-1,1),-.6,rnd(-1,2.4)) roty(rnd(-25,25)) House(irnd(0,19)) } ring(n=6,r=21.5) { move(rnd(-2,2),-1.2,rnd(-2,2)) roty(rnd(-40,40)) House(irnd(0,19)) } ring(n=14,r=17.2) { move(0,-.6,0) scale(rnd(.6,1.1)) Bommie(i) } }
+rule Compound(k) { bake("compound"+mod(k,8)) { m=mod(k,8)   # a family house of joined volumes on one plinth: hall, lower wing, stair tower, court wall with an arch
+    ra=sel(m,"roof_teal","roof_coral","roof_lilac","roof_rose","roof_blue","roof_gold","roof_teal","roof_coral") rb=sel(m,"roof_blue","roof_rose","roof_teal","roof_gold","roof_lilac","roof_coral","roof_rose","roof_blue") wa=sel(m,"limestone_block","limestone_aqua","limestone_pink","limestone_lilac","limestone_block","limestone_pink","limestone_lilac","limestone_aqua")
+    box(w=14.4,h=1.6,d=11.6,mat="limestone_block") [ move(0,1.5,0) size(14.4,0,11.6) walls { sweep(profile="cornice",w=.4,h=.3,mat="limestone") { p(-sx/2,0,0) p(sx/2,0,0) } } ] [ move(sel(m,-3,3),0,5.8) for q=0..4 { [ move(0,0,.2+q*.36) box(w=2.6,h=1.6-q*.32,d=.38,mat="marble") ] } ]
+    move(0,1.6,0)
+    [ move(-2.9+.6*mod(m,3),0,-1.6) HouseBody(6.4+.5*mod(m,3),5.4,2+mod(m*5,3),sel(m,0,1,3,2,1,0,2,3),ra,wa) ]
+    [ move(4.0,0,-.6) roty(sel(m,0,90)) HouseBody(4.6,4.2,1+mod(m,2),sel(m,1,2,1,0,3,2,1,2),rb,wa) ]
+    [ move(sel(m,1.1,-6.0,1.0,-6.2),0,sel(m,1.5,1.2,2.0)) RoundTower(1.15+.12*mod(m,3),8.5+1.7*mod(m*3,4),sel(m,1,4,3,0,1,3,4,0),rb,"limestone_block",3) ]
+    [ move(sel(m,3.6,-3.2),0,5.1) archwall(w=5.4,h=2.7,ow=1.5,oh=2.0,d=.4,mat=wa) [ move(0,2.7,0) sweep(profile="cornice",w=.5,h=.22,mat="limestone") { p(-2.7,0,0) p(2.7,0,0) } ] for e=-1..1 step 2 { [ move(e*2.4,2.85,0) ball(r=.26,mat="pearl_white") ] [ move(e*1.9,0,.9) urn(h=.8) ] } ]
+    [ move(sel(m,-4.6,5.4),0,3.9) urn(h=.9) move(1.2,0,.3) clam(w=.8) ] } }
+rule FarHamlet { # a lamp-lit village: one tower, streets, compounds and houses round a court (every village draws its own family of forms), walls, kelp and coral
+  f=irnd(0,19) [ scale(rnd(.85,1.25)) Tower(f) ] HamletStreets()
+  ring(n=4,r=15.2) { move(rnd(-1,1),-1.0,rnd(-1,2)) roty(rnd(-14,14)) scale(rnd(.85,1.1)) Compound(f+i*3) }
+  ring(n=4,r=13.2,a0=45,a1=405) { move(rnd(-.8,.8),-.6,rnd(-1,1.5)) roty(rnd(-25,25)) scale(rnd(.85,1.1),rnd(.75,1.35),rnd(.85,1.1)) House(f+i*7) }
+  ring(n=5,r=22.4,a0=20,a1=380) { move(rnd(-2,2),-1.2,rnd(-2,2)) roty(rnd(-40,40)) scale(rnd(.8,1.15),rnd(.7,1.3),rnd(.8,1.15)) House(f*3+i*11+5) }
+  ring(n=13,r=18.6) { move(0,-.6,0) scale(rnd(.6,1.1)) Bommie(i) } }
 rule Shoal(n,r,l) { swarm S(n=n,r=r,rv=r*.45,jitter=9,clump=.65,taper=.8) { fish(l=1,style=irnd(0,1),var=0,s=l*rnd(.8,1.25),mat=pick("fish_silver","fish_silver","fish_blue","fish_gold")) } }
 rule Skiff(k) { bake("skiff"+mod(k,3)) { [ rotx(-90) roty(180) scale(1,1.7,1) scallop(w=2.0,cup=.34,mat=sel(k,"shell_pink","shell_aqua","shell_cream")) ] [ move(0,.1,.9) cyl(r=.045,h=2.6,mat="wood") move(0,2.5,0) lantern(h=.42,style=0,power=2) ] [ move(-.3,.0,1.9) urn(h=.45) ] [ move(.35,.1,1.3) ball(r=.22,mat="pearl_pink") ] } }
 rule Main {
@@ -24,7 +37,7 @@ rule Main {
 rule Dress {
   [ at(0,0,-290) size(460,1,44) zone("R3/seamounts") scatter(n=420,min=3.2,clump=.4,cf=.04) { BigReef(1.6) } scatter(n=1700,min=1.1,clump=.5,cf=.05) { choose { 4: Coral(2.0) 3: Weed(2.4) 1: rock(r=1.1,var=irnd(0,7),s=rnd(.5,2),mat=pick("rock_rose","rock_violet","rock")) } } scatter(n=60,min=9,clump=.4) { KelpGrove(8,4.5,13) } ]
   zone("R3/channel") for s=-1..1 step 2 { [ at(s*106,0,-84) size(186,1,30) scatter(n=330,min=2.4,clump=.45,where=.35+.65*(H(px,pz)<1.5)) { BigReef(.85) } scatter(n=1700,min=.7,clump=.6) { choose { 3: Coral(1.1) 3: Weed(1.6) 1: Shellbit(2) } } scatter(n=36,min=9,where=H(px,pz)<2) { KelpGrove(8,3,8) } ] }
-  zone("R3/skirts") for s=-1..1 step 2 { [ at(s*147,0,-28) size(136,1,138) scatter(n=620,min=3.2,clump=.55,cf=.05) { BigReef(1.25) } scatter(n=3600,min=.9,clump=.7,cf=.07) { choose { 4: Coral(1.6) 3: Weed(2.2) 1: rock(r=.8,var=irnd(0,7),s=rnd(.5,2),mat=pick("rock_rose","rock_violet","rock")) } } scatter(n=70,min=10,clump=.5) { KelpGrove(9,4.5,13) } scatter(n=9,min=34,smax=22) { ground(-.5) FarHamlet() tag("mid","far hamlet") } ] }
+  zone("R3/skirts") for s=-1..1 step 2 { [ at(s*147,0,-28) size(136,1,138) scatter(n=620,min=3.2,clump=.55,cf=.05) { BigReef(1.25) } scatter(n=3600,min=.9,clump=.7,cf=.07) { choose { 4: Coral(1.6) 3: Weed(2.2) 1: rock(r=.8,var=irnd(0,7),s=rnd(.5,2),mat=pick("rock_rose","rock_violet","rock")) } } scatter(n=70,min=10,clump=.5) { KelpGrove(9,4.5,13) } scatter(n=8,min=38,smax=22,where=(pz>-68)*(abs(px)>104)) { ground(-.5) FarHamlet() tag("mid","far hamlet") } ] }
   [ at(0,0,58) size(190,1,46) scatter(n=420,min=2.6,clump=.5) { BigReef(1.1) } scatter(n=1500,min=.9,clump=.6) { choose { 4: Coral(1.4) 3: Weed(2) } } scatter(n=34,min=8) { KelpGrove(8,4,11) } ]
   for s=-1..1 step 2 { [ at(s*158,0,70) size(150,1,84) scatter(n=520,min=3.0,clump=.5,cf=.05) { BigReef(1.4) } scatter(n=1900,min=.9,clump=.6,cf=.07) { choose { 4: Coral(1.6) 3: Weed(2.2) 1: rock(r=.9,var=irnd(0,7),s=rnd(.5,2),mat=pick("rock_rose","rock_violet","rock")) } } scatter(n=30,min=11,clump=.5) { KelpGrove(8,4.5,12) } ] }
   # the land behind the palace and the far corners of the bowl
@@ -32,5 +45,7 @@ rule Dress {
   # what the tides have done out here: fallen columns of an older reef town, sand tails, strings of pearls left by springs of bubbles
   for s=-1..1 step 2 { for k=0..5 { [ at(s*(92+k*21),0,-14-34*hash(k,4+s)) ground(-.1) choose { 1: { for q=0..4 { [ move(q*1.7-3,.32,rnd(-.8,.8)) roty(rnd(-30,30)) rotz(90) column(h=2.4,r=.30,style=0,cap=0,mat_shaft="ruin") ] } Bommie(k) } 1: { plume(n=80,h=22,r0=.05,r1=.28,spread=.8,swirl=1.4,trails=2) [ scale(1.5) barnacles(r=.8,var=irnd(0,2)) ] } } tag("trace","old columns and bubble springs") ] } }
   zone("R3/seamounts") [ at(0,0,-405) size(940,1,276) scatter(n=2300,min=6,clump=.5,cf=.02) { BigReef(3.4) } scatter(n=4200,min=3.2,clump=.5,cf=.02) { scale(4.0) choose { 4: Coral(1) 2: Weed(1.3) } } scatter(n=30,min=52,smax=24,where=dist(px,pz,0,-300)<330) { ground(-.8) scale(1.35) FarHamlet() tag("mid","seamount hamlet") } scatter(n=130,min=16) { scale(2.0) KelpGrove(8,5,11) } ]
+  # the rim wall: great reefs, tree corals, beacon towers
+  zone("R3/rim") [ at(0,0,0) size(1250,1,1250) scatter(n=4200,min=8,clump=.4,cf=.015,smax=85,where=(dist(px,pz,0,0)>440)*(dist(px,pz,0,0)<628)*(pz<260)) { scale(4.6) choose { 3: BigReef(1) 2: Coral(1.6) 1: Weed(1.8) } } scatter(n=90,min=40,smax=46,where=(dist(px,pz,0,0)>430)*(dist(px,pz,0,0)<600)*(pz<200)) { ground(-2) scale(rnd(1.8,2.9)) choose { 2: Tower(irnd(0,17)) 1: Compound(irnd(0,7)) } tag("mid","beacon tower on the rim") } scatter(n=260,min=20,smax=40,where=(dist(px,pz,0,0)>430)*(dist(px,pz,0,0)<610)*(pz<200)) { scale(3.4) KelpGrove(7,5,11) } ]
   for s=-1..1 step 2 { [ at(s*300,0,-60) size(170,1,420) scatter(n=520,min=7,clump=.5,cf=.03) { BigReef(2.8) } scatter(n=1200,min=4,clump=.6,cf=.03) { scale(3.6) Coral(1) } ] }
 }

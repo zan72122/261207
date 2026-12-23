@@ -13,4 +13,7 @@ rule Terrain {
   # Ring 3: seamounts, islands of rock and a far plateau
   Hill(-250,-392,130,105,1.7) Hill(40,-455,150,132,1.7) Hill(270,-372,140,112,1.7) Hill(-400,-190,140,88,1.6) Hill(404,-150,150,92,1.6) Hill(-130,-330,60,42) Hill(150,-345,64,50)
   Hill(-260,120,150,70) Hill(250,140,150,76) Hill(0,250,170,64)  Hill(-430,-420,150,120) Hill(450,-430,150,128)
+  # the rim of the bowl: a broken mountain wall, so that no straight horizon is seen between the seamounts
+  path RIM(closed=1) { for q=0..23 { a=q*15 r=560+26*sin(q*97) p(r*cos(a),0,r*sin(a)) } } terrain_ridge("RIM",w=96,h=54)
+  for q=0..23 { Hill((548+34*sin(q*131))*cos(q*15+6),(548+34*sin(q*131))*sin(q*15+6),86+50*hash(q,3),16+46*hash(q,1),1.8) }
 }
