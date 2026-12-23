@@ -59,7 +59,8 @@
     const wingAt = d => { const sw = .25 + fast * .75, pt = .16 + (o.flap || 0) * .62, hx = -sin(sw), hy = d * cos(sw), cp = cos(pt), sp = sin(pt); E(V(15 + up * 13 + hx * 21 * cp, d * 26 + hy * 21 * cp, 28 - up * 8 + sp * 21), V(hx * cp * 25, hy * cp * 25, sp * 25), V(hy * 10.5 * d, -hx * 10.5 * d, 0), V(-hx * sp * 5, -hy * sp * 5, cp * 5), wing); };
     const near = c >= 0 ? 1 : -1, H = V(50 + up * 2, 0, lerp(53 + joy * 4 + (o.nod || 0) * 5, 24, up)), r = 30; if (up) { H[0] += fw * c; H[1] += fw * n; H[2] += li; }
     const trunk = () => { E(V(2, 0, 20 * (1 - q)), V(51, 0, 0), V(0, 33 * (1 + q * .4), 0), V(0, 0, 20), '#ffffff'); E(V(-5, 0, 29 * (1 - q)), V(50 * (1 + q * .15), 0, 0), V(0, 34 * (1 + q * .45), 0), V(0, 0, 27 * (1 - q)), navy); const w = clamp((up - .2) / .5, 0, 1); if (w > 0 && n > 0) E(V(-6, 0, 12), V(41 * w, 0, 0), V(0, 24 * w, 0), V(0, 0, 18 * w), '#ffffff'); };
-    const tie = () => { const col = o.col; if (col && o.tail && !o.mirror) { const T = o.tail; g.lineCap = 'round'; g.lineJoin = 'round'; for (const [w, cc] of [[13, k.tone(col, -.2)], [8, col]]) { g.strokeStyle = cc; g.lineWidth = w; g.beginPath(); for (let i = 0; i < T.length; i += 2) g.lineTo(T[i], T[i + 1]); g.stroke(); } } }, scarf = () => { if (o.col) E(V(33, 0, lerp(40, 25, up)), V(-17 * (1 - up), 0, 19), V(0, 26, 0), V(8, 0, 6), o.col); };
+    const tie = () => { const col = o.col; if (col && o.tail && !o.mirror) { const T = o.tail, N = T.length / 2, W = o.tie; // 先へ行くほど広がって、ひらひらする布
+      for (const [w, d, cc] of [[1, 0, k.tone(col, -.2)], [.62, -1.5, col]]) { g.fillStyle = cc; g.beginPath(); for (let q = 0; q < N * 2; q++) { const i = q < N ? q : N * 2 - 1 - q, e = q < N ? 1 : -1, j = min(N - 2, i), dx = T[j * 2 + 2] - T[j * 2], dy = T[j * 2 + 3] - T[j * 2 + 1], l = hyp(dx, dy) || 1, off = (5.5 + i * 1.3) * w * W * e + sin(o.wave - i * 1.25) * i * 1.5 * W; g.lineTo(lerp(T[0], T[i * 2], W) - dy / l * off, lerp(T[1], T[i * 2 + 1], W) + dx / l * off + d); } g.fill(); } } }, scarf = () => { if (o.col) E(V(33, 0, lerp(40, 25, up)), V(-17 * (1 - up), 0, 19), V(0, 26 * (.6 + .4 * o.tie), 0), V(8, 0, 6), o.col); };
     const head = () => {
       const fy = o.face === undefined ? o.psi : o.face, fp = .3 + joy * .12 + (o.up || 0), cf = cos(fp), sf = sin(fp), F = [cf * cos(fy), cf * sin(fy), sf], R = [sin(fy), -cos(fy), 0], U = [-sf * cos(fy), -sf * sin(fy), cf];
       const see = F[1] * KZ + F[2] * KY, mul = (a, t) => [a[0] * t, a[1] * t, a[2] * t], add = (a, b, t) => [a[0] + b[0] * t, a[1] + b[1] * t, a[2] + b[2] * t];
@@ -438,7 +439,7 @@
         obs.push({ kind: 'hole', x: lay.hole[0], y: lay.hole[1], X: lay.hole[0], Y: lay.hole[1] / KY, r: 40, e: .8 }); if (lay.isle) obs.push({ kind: 'isle', x: lay.isle[0], y: lay.isle[1], X: lay.isle[0], Y: lay.isle[1] / KY, r: lay.isle[2] + 6, e: .76 });
         pile.x = lay.pile[0]; pile.y = lay.pile[1]; pile.a = 1; bear.n = 0; delivered = 0; order = [];
         tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, TR.w, TR.h); frosts.length = 0;
-        pens.length = 0; for (let i = 0; i < 4; i++) pens.push({ i, st: 'line', slot: i, x: QL[i][0], y: QL[i][1], X: 0, Y: 0, vx: 0, vy: 0, z: 0, psi: PI / 2, om: 0, face: PI / 2, side: i % 2 ? 1 : -1, sq: api.spring(0, 190, 9), tx: api.spring(0, 120, 6), ty: api.spring(0, 120, 6), wob: api.spring(0, 90, 5), box: -1, scarf: -1, t: 0, joy: 0, snowy: 0, rest: 0, flap: 0, hop: 0, stand: 1, aim: -1, aimT: 0, lvl: 0, tail: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], bank: 0 });
+        pens.length = 0; for (let i = 0; i < 4; i++) pens.push({ i, st: 'line', slot: i, x: QL[i][0], y: QL[i][1], X: 0, Y: 0, vx: 0, vy: 0, z: 0, psi: PI / 2, om: 0, face: PI / 2, side: i % 2 ? 1 : -1, sq: api.spring(0, 190, 9), tx: api.spring(0, 120, 6), ty: api.spring(0, 120, 6), wob: api.spring(0, 90, 5), box: -1, scarf: -1, t: 0, joy: 0, snowy: 0, rest: 0, flap: 0, hop: 0, stand: 1, aim: -1, aimT: 0, lvl: 0, tie: 0, off: false, tail: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], bank: 0 });
         send();
       }
       const active = () => { for (const p of pens) if (p.box >= 0 && (p.st === 'ice')) return p; return null; };
@@ -447,7 +448,7 @@
       function send() {
         if (show || wash && !wash.done) return false; if (pens.some(p => p.box >= 0 && p.st !== 'give')) return true;
         lineUp(); const p = pens.find(q => q.st === 'line' && q.slot === 0); if (!p || homes.every(h => h.lit || h.busy)) return false;
-        const left = homes.filter(h => !h.lit && !h.busy), warm = delivered ? left : left.filter(h => h.col < 2); p.box = p.scarf = pick(warm.length ? warm : left).col; p.st = 'hop'; p.t = 0; p.x0 = p.x; p.y0 = p.y; p.snowy = 0; p.tune = 0; poro.joy = .8;
+        const left = homes.filter(h => !h.lit && !h.busy), warm = delivered ? left : left.filter(h => h.col < 2); p.box = p.scarf = pick(warm.length ? warm : left).col; p.st = 'hop'; p.t = 0; p.tie = 0; p.off = false; p.x0 = p.x; p.y0 = p.y; p.snowy = 0; p.tune = 0; poro.joy = .8;
         for (const q of pens) if (q.st === 'line') q.slot--; sfx.note('marimba', 2, { vol: .1 }); sfx.note('marimba', 4, { vol: .1, delay: .09 }); return true;
       }
       setup(); for (const fn of planPaint()) fn(); sfx.ambience('wind', .45);
@@ -500,7 +501,7 @@
       function startShow() {
         const v = round % 3; show = { t: 0, v, a: -PI / 2, w: .62, ext: 0, sparked: false, order: order.slice(), dance: [], boost: 0, nt: 0, beat: -1, out: 0, ex: round > 2 ? 1 + round % 3 : 0 }; nightTo = 1; held = null; beat = 0;
         const N = 6; homes.forEach((h, i) => { show.dance.push({ kind: h.kind, x0: h.ax, y0: h.ay, a: i / N * TAU, col: COL[h.cc], hop: api.spring(0, 180, 9), s0: h.as, d: .25 + i * .1, h }); }); show.dance.push({ kind: 'poro', x0: poro.x, y0: poro.y, a: 5 / N * TAU, col: '#ff8f6b', hop: api.spring(0, 180, 9), s0: poro.s, d: .7 });
-        pens.forEach((p, i) => { p.st = 'dance'; p.t = 0; p.x0 = p.x; p.y0 = p.y; p.da = i / 4 * TAU; p.scarf = order[i % order.length]; p.box = -1; p.snowy = 0; });
+        pens.slice().sort((a, b) => (a.st === 'line' ? a.slot : 9) - (b.st === 'line' ? b.slot : 9)).forEach((p, i) => { p.da = 2.05 + i * PI / 2; p.go = p.st === 'line' ? .3 + i * .22 : .5; p.st = 'dance'; p.t = 0; p.x0 = p.x; p.y0 = p.y; p.on = p.go === .5 && !p.back; p.back = false; p.ex = null; if (!p.off) p.tie = p.scarf < 0 ? 0 : p.tie; p.off = false; p.next = order[i % order.length]; p.box = -1; p.snowy = 0; });
         const g = ctxOf(tglow, TR.w, TR.h); g.clearRect(0, 0, TR.w, TR.h); g.drawImage(trail, 0, 0, TR.w, TR.h); g.globalCompositeOperation = 'source-atop'; const q = g.createLinearGradient(0, 80, TR.w, TR.h - 80); show.order.forEach((c, i) => q.addColorStop(i / max(1, show.order.length - 1), tone(COL[c], .25))); g.fillStyle = q; g.fillRect(0, 0, TR.w, TR.h); g.globalCompositeOperation = 'source-over';
         if (v) weave(v, show.order); puff(pile.x, pile.y - 20, 20, 220); sl.to = 1; sl.wakeT = 99; sl.joy = 99; [0, 3, 5].forEach((n, i) => sfx.note('pad', n, { vol: .14, delay: i * .1, dur: 3 })); sfx.fx('whoosh', { vol: .5 });
       }
@@ -509,7 +510,7 @@
       function bloom(x, y, big) { frost(x, y, big ? 150 : 105, tone(COL[pick(show ? show.order : [0, 1, 2, 3, 4])], .3)); }
       function runShow(dt) {
         const s = show; s.t += dt; s.boost = max(0, s.boost - dt * .5); s.w = lerp(s.w, .62, dt * .5); s.a += s.w * dt * smooth((s.t - .6) / 1.2);
-        if (!s.sparked && s.t > 1.9) { s.sparked = true; sparks++; if (grown.length < 14) grown += s.order[4] || 0; memo.n = round + 1; memo.c = grown; api.spark(lay.ring[0], lay.ring[1] - 20); sfx.fx('cheer', { vol: .8 }); s.boost = 1; burst(lay.ring[0], lay.ring[1] - 20, 22, 420, ['spark', 'star'], s.order.map(c => tone(COL[c], .35)), 60); }
+        if (!s.sparked && s.t > 1.9) { s.sparked = true; sparks++; if (grown.length < 14) grown += s.order[(round * 3 + 4) % 5] || 0; memo.n = round + 1; memo.c = grown; api.spark(lay.ring[0], lay.ring[1] - 20); sfx.fx('cheer', { vol: .8 }); s.boost = 1; burst(lay.ring[0], lay.ring[1] - 20, 22, 420, ['spark', 'star'], s.order.map(c => tone(COL[c], .35)), 60); }
         const T = TUNES[s.v], bt = Math.floor((s.t - 1.9) / .33); if (s.t > 1.9 && bt !== s.beat && s.t < SHOW + s.ext) { s.beat = bt; const n = T[bt % T.length]; if (n !== null) sfx.note('musicbox', n, { vol: .1 }); if (bt % 3 === 0) { sfx.note('bass', [0, 3, 4, 2][Math.floor(bt / 3) % 4], { vol: .11 }); s.dance.forEach((d, i) => { if ((i + bt / 3) % 2 < 1) d.hop.kick(210); }); s.nt = 1; } else sfx.note('pluck', [3, 5, 5][bt % 3], { vol: .045 }); }
         s.nt = max(0, s.nt - dt * 2);
         for (const d of s.dance) { d.hop.step(dt); const u = smooth((s.t - d.d) / 1.35), wave = s.v === 1 ? 1 + .13 * sin(s.t * 2.2 + d.a * 3) * smooth(s.t - 2) : 1, q = ringAt(s.a + d.a, wave); d.x = lerp(d.x0, q[0], u); d.y = lerp(d.y0, q[1], u); d.z = max(0, d.hop.v) + sin(min(1, u * 1.6) * PI) * 46 * (u < .62 ? 1 : 0); d.u = u; d.s = lerp(d.s0, lerp(1.04, 1.36, (q[1] - 420) / 340), u); }
@@ -538,7 +539,7 @@
         tg.strokeStyle = `rgba(255,255,255,${.1 * a})`; tg.lineWidth = 34 * p.s; tg.beginPath(); tg.moveTo(x0 + X, y0 + Y); tg.lineTo(x1 + X, y1 + Y); tg.stroke(); tg.lineCap = 'round'; tg.strokeStyle = `rgba(255,255,255,${.62 * a})`; tg.lineWidth = 2.6; tg.beginPath(); for (const d of [-1, 1]) { tg.moveTo(x0 + X + ox * d, y0 + Y + oy * d); tg.lineTo(x1 + X + ox * d, y1 + Y + oy * d); } tg.stroke();
       }
       function runPen(p, dt) {
-        p.t += dt; p.sq.step(dt); p.tx.step(dt); p.ty.step(dt); p.wob.step(dt); p.joy = max(0, p.joy - dt); p.hop = max(0, p.hop - dt * 2.4); p.s = size(p.y);
+        p.t += dt; p.sq.step(dt); p.tx.step(dt); p.ty.step(dt); p.wob.step(dt); p.joy = max(0, p.joy - dt); p.hop = max(0, p.hop - dt * 2.4); p.s = size(p.y); p.tie += ((p.scarf >= 0 && !p.off ? 1 : 0) - p.tie) * min(1, dt * 9); if (p.off && p.tie < .05) { p.off = false; p.scarf = -1; }
         if (p.st === 'line') { p.stand += (1 - p.stand) * min(1, dt * 9); p.psi += wrap(PI / 2 - p.psi) * min(1, dt * 8); p.face += wrap(PI / 2 + clamp(wrap(Math.atan2((look.y - p.y) / KY, look.x - p.x) - PI / 2), -.55, .55) - p.face) * min(1, dt * 6); p.z = 0; const q = QL[p.slot] || QL[3]; const dx = q[0] - p.x, dy = q[1] - p.y; p.walk = min(1, hyp(dx, dy) / 20); p.x += dx * min(1, dt * 5); p.y += dy * min(1, dt * 5); return; }
         if (p.st === 'hop') { // 列から氷へ、おなかで着地
           const u = clamp(p.t / .62, 0, 1); p.x = lerp(p.x0, LX, u); p.y = lerp(p.y0, LY, u); p.z = sin(u * PI) * 118; p.stand = 1 - smooth((p.t - .1) / .36); p.psi = PI / 2 - sin(u * PI) * .8; p.face += wrap(PI / 2 - p.face) * min(1, dt * 9); follow(p, p.t < .1);
@@ -550,7 +551,7 @@
           if (!p.given && p.t > .2) { p.given = true; pops.push({ t: 0, x0: p.x, y0: p.y - 52 * p.s, h, col: p.box, psi: p.psi }); p.snowyGift = p.snowy > .5; p.box = -1; sfx.fx('pop', { vol: .7, deg: 1 }); }
           if (!p.opened && p.t > .66) { p.opened = true; light(h, p); p.joy = 1.6; } if (!p.un && p.t > 1.12) { p.un = true; unwrap(h, p); if (p.bank > 1) { unwrap(h, p); sfx.fx('cheer', { vol: .35, delay: .1 }); burst(h.x, h.y - 70, 16, 360, ['star', 'spark'], ['#ffd357', '#ffffff', COL[h.cc]], 140); } }
           if (p.t > .3 && !p.sent) p.sent = send();
-          if (p.t > 1.45) { p.st = 'home'; p.t = 0; p.un = p.sent = p.opened = false; p.scarf = -1; p.vx = p.vy = 0; h.busy = false; h.door.to = .55; if (delivered >= 5 && !show && !wash) p.fin = true; }
+          if (p.t > 1.45) { p.st = 'home'; p.t = 0; p.un = p.sent = p.opened = false; p.off = true; p.vx = p.vy = 0; h.busy = false; h.door.to = .55; if (delivered >= 5 && !show && !wash) p.fin = true; }
           follow(p); return;
         }
         if (p.st === 'home') { // すべって列へ帰る
@@ -566,7 +567,10 @@
         if (p.st === 'dance' && show && show.out > 0) { // 輪をはなれて、右の雪原へ
           if (!p.ex) p.ex = [p.x, p.y, p.face]; const v = clamp((show.out - .06 - p.i * .07) / 1.2, 0, 1), ox = p.x, oy = p.y; p.x = lerp(p.ex[0], 2060, v * v); p.y = lerp(p.ex[1], 900 + p.i * 26, smooth(v * 1.3)); p.z = sin(clamp(v / .5, 0, 1) * PI) * 60; if (p.y > 720) p.on = false; if (hyp(p.x - ox, p.y - oy) > .5) p.psi += wrap(Math.atan2((p.y - oy) / KY, p.x - ox) - p.psi) * min(1, dt * 9); p.joy = 1; faceTo(p, dt); follow(p); return;
         }
-        if (p.st === 'dance') { const s = show; if (!s) return; const u = smooth((s.t - .3 - p.i * .12) / 1.5), a = p.da - s.t * 1.0 - (s.a + PI / 2) * .35, q = rim(lay, a, -66); p.x = lerp(p.x0, q[0], u); p.y = lerp(p.y0, q[1], u); p.z = u > 0 && u < .7 ? sin(u / .7 * PI) * 70 : 0; p.stand = min(p.stand, 1 - smooth((u - .04) / .3)); const q2 = rim(lay, a - .03, -66); p.psi += wrap(Math.atan2((q2[1] - q[1]) / KY, q2[0] - q[0]) - p.psi) * min(1, dt * 8); p.joy = u > .5 ? 1 : 0; p.on = u > .25; faceTo(p, dt); follow(p); return; }
+        if (p.st === 'dance') { // 立つ → ぴょんと跳ぶ → おなかで着地 → 輪に入ってまわる
+          const s = show; if (!s) return; const u = clamp((s.t - p.go) / 1.25, 0, 1), e = lerp(u, smooth(u), .6), a = p.da - s.t * 1.0 - (s.a + PI / 2) * .35, q = rim(lay, a, -66), q2 = rim(lay, a - .03, -66), w = clamp(u / .58, 0, 1); p.x = lerp(p.x0, q[0], e); p.y = lerp(p.y0, q[1], e); p.z = sin(w * PI) * 124; p.stand = min(p.stand, 1 - smooth((w - .12) / .55)); if (u > 0 && p.next >= 0) { p.scarf = p.next; p.next = -1; p.hop = 0; p.sq.kick(3); follow(p, true); sfx.note('marimba', 4 + p.i, { vol: .07 }); }
+          if (w >= 1 && !p.on) { p.on = edge(p.x, p.y / KY)[0] < -46; if (p.on) { p.sq.kick(4); puff(p.x, p.y, 8, 150); } } if (w > .55 || p.on) p.psi += wrap(Math.atan2((q2[1] - q[1]) / KY, q2[0] - q[0]) - p.psi) * min(1, dt * 7); else p.psi += wrap(PI / 2 - .5 * w - p.psi) * min(1, dt * 8); p.joy = u > .1 ? 1 : 0; faceTo(p, dt); follow(p); return;
+        }
         // 氷の上
         const ox = p.x, oy = p.y; me = p; let sp = hyp(p.vx, p.vy);
         if (held === p) {
@@ -710,7 +714,7 @@
         const y0 = p.y, a = held === p ? 1 : 0;
         const up = p.stand, s = p.s * (1 - up * .1), wave = p.st === 'line' ? (p.hop > 0 ? .6 + .4 * sin(t * 26) : max(0, sin(t * .8 + p.i * 1.9) - .72) * 3.4 * (.5 + .5 * sin(t * 22))) : 0, sp = p.speed || 0, fast = up > .5 ? 1.45 - wave * 1.9 : p.st === 'ice' ? clamp(sp / 900, 0, 1) : p.st === 'dance' || p.st === 'home' ? .5 : 0, air = p.z, tail = p.scarf >= 0 ? p.tail.map((v, i) => i % 2 ? (v - p.y) / s - 34 * KZ + 8 + i * 1.6 : (v - p.x) / s) : null;
         const flap = a ? sin(t * 24) * .8 : p.st === 'ice' && p.aim >= 0 && p.speed < 560 ? sin(t * 20) * .9 : p.st === 'ice' && p.rest > 1 ? max(0, sin(t * 2.4)) * sin(t * 17) * .7 : p.st === 'dance' ? sin(t * 9 + p.i) * .4 : air > 4 ? sin(t * 30) * .8 : 0;
-        const o = { x: p.x, y: y0, s, psi: p.psi, face: p.face, z: air + sin(p.hop * PI) * (up > .5 ? 34 : 20), sq: p.sq.v, joy: min(1, p.joy), blink: bl(p.i), sweep: fast, flap, kick: a || p.hop ? sin(t * 26) : sin(t * 3) * .2, nod: sin(t * 2 + p.i) * .3, col: p.scarf >= 0 ? COL[p.scarf] : null, box: p.box >= 0 && (p.st !== 'hop' || p.t > .54) ? COL[p.box] : null, tx: p.tx.v, ty: p.ty.v, wob: p.wob.v, snowy: p.snowy, tail, stand: up, tilt: up > .5 ? sin(t * 1.3 + p.i) * .03 + (p.walk > .3 ? sin(t * 16) * .07 : 0) : 0 }; if (up > .5) { o.flap = wave * .7; o.kick = p.walk > .3 ? sin(t * 16) : 0; o.nod = 0; }
+        const o = { x: p.x, y: y0, s, psi: p.psi, face: p.face, z: air + sin(p.hop * PI) * (up > .5 ? 34 : 20), sq: p.sq.v, joy: min(1, p.joy), blink: bl(p.i), sweep: fast, flap, kick: a || p.hop ? sin(t * 26) : sin(t * 3) * .2, nod: sin(t * 2 + p.i) * .3, col: p.scarf >= 0 ? COL[p.scarf] : null, box: p.box >= 0 && (p.st !== 'hop' || p.t > .54) ? COL[p.box] : null, tx: p.tx.v, ty: p.ty.v, wob: p.wob.v, snowy: p.snowy, tail, tie: p.tie, wave: t * 12 + p.i, stand: up, tilt: up > .5 ? sin(t * 1.3 + p.i) * .03 + (p.walk > .3 ? sin(t * 16) * .07 : 0) : 0 }; if (up > .5) { o.flap = wave * .7; o.kick = p.walk > .3 ? sin(t * 16) : 0; o.nod = 0; }
         if (air < 50 && night < .5 && up < .1 && p.st !== 'hop' && !p.back) { g.save(); g.globalAlpha *= .24 * (1 - air / 50); slider(g, k, { ...o, mirror: true, tail: null }); g.restore(); }
         shadow(g, p.x + 7, y0 + 3, lerp(62, 40, up) * s, lerp(33, 14, up) * s, .42 * (1 - min(.6, air / 160)), night > .5 ? '#10104a' : '#1c4c9e'); slider(g, k, o);
       }

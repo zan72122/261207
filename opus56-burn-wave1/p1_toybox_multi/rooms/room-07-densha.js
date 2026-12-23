@@ -369,7 +369,7 @@ TOYBOX.room({
     const trio = [[604, 694], [692, 662], [784, 696]].map(([x, y], i) => ({ x, y, i, u: 0, hop: spr(230, 8), j: 0 })), works = [], grow = { bal: clamp(MR - 3, 0, BALL.length), hang: Math.min(MR, HANG.length) }; let trioK = 0, workT = 0;
     const lid = spr(120, 9), boxSq = spr(260, 11), curtain = spr(26, 2.6), clockK = { a: 0, k: 0 }, ship = { x: 420, dir: 1, spin: 0, hop: spr(60, 4) }, cushSq = spr(180, 8), tunSq = spr(220, 9);
     const blooms = []; { for (let i = 0; i < 42; i++) { const s = (i + .5) / 42 * LEN, a = at(s), x = a.x, y = a.y, b = at(s + 6), dx = b.x - x, dy = (b.y - y) / K, l = Math.hypot(dx, dy), sd = i % 2 ? 1 : -1, w = persp(y) * (56 + (i * 7 % 3) * 9) * sd, X = x - dy / l * w, Y = y + dx / l * w * K; if (X > 60 && X < 334 && Y < 735) continue; if (Y > 905 && (X > 930 || X < 250)) continue; blooms.push({ s, x: X, y: Y, r: persp(Y) * (12 + i % 3 * 2.5), c: ['#ff8fae', '#ffd14d', '#ffffff', '#b99af0', '#ff9a6a', '#7cc4f5'][(i * 5) % 6], u: 0, on: false, baked: false, g: i % 3 }); } }
-    const mkCar = m => ({ id: nid++, m, fresh: false, tries: 0, old: false, hl: HL, st: 'loose', x: 0, y: 0, z: 0, vz: 0, vx: 0, vy: 0, th: .1, sc: 1, s: 0, v: 0, a: 0, tk: 0, ex: 0, rot: 0, tilt: 0, pit: spr(230, 8), lean: spr(95, 5.5), sq: spr(280, 11), play: 0, spin: 0, joy: 0, mag: 0, f: null });
+    const mkCar = m => ({ id: nid++, m, ox: 0, oy: 0, fresh: false, fr: 0, tries: 0, old: false, hl: HL, st: 'loose', x: 0, y: 0, z: 0, vz: 0, vx: 0, vy: 0, th: .1, sc: 1, s: 0, v: 0, a: 0, tk: 0, ex: 0, rot: 0, tilt: 0, pit: spr(230, 8), lean: spr(95, 5.5), sq: spr(280, 11), play: 0, spin: 0, joy: 0, mag: 0, f: null });
     const nextKind = () => { const used = [...train, ...free].map(c => c.m); let k; const all = [...DECK, ...SPECIAL.slice(0, rounds)]; do { k = all[drawN++ % all.length]; } while (used.includes(k)); return k; };
     const newKind = () => { const k = SPECIAL[(rounds - 1) % SPECIAL.length]; return rounds && ![...train.filter(c => !c.old), ...free.filter(c => !(c.f && c.f.kind === 'box'))].some(c => c.m === k) ? k : null; }; // ごほうびのたびに、とくべつな貨車が1両くる
     for (let i = 0; i < 5; i++) { const c = mkCar(nextKind()); c.x = SPOTS[i][0]; c.y = SPOTS[i][1]; c.th = [.12, -.35, .3, .45, -.2][i]; free.push(c); }
@@ -392,10 +392,10 @@ TOYBOX.room({
 
     // つながった瞬間: カチッ。衝撃は連結器のばねを伝って先頭まで届く
     function couple(c, i, soft) {
-      cool = 0; c.old = false; c.tries = 0; c.st = 'train'; c.f = null; c.mag = 0; c.z = 0; c.vz = 0; c.tilt = 0; const n = train.length; if (i === undefined || i > n) i = n;
+      cool = 0; c.old = false; c.tries = 0; c.st = 'train'; c.f = null; c.mag = 0; c.z = 0; c.vz = 0; c.tilt = 0; const n = train.length, px = c.x, py = c.y; if (i === undefined || i > n) i = n;
       const p = body(i - 1), next = train[i]; train.splice(i, 0, c); c.ex = 0; c.v = p.v + (soft ? 150 : 210); c.s = p.s - (p.hl + c.hl + GAP) - (i === n ? 26 : 4); c.tk = 0;
       if (next) { next.ex = (c.s - next.s) - (c.hl + next.hl + GAP); }
-      pose(c.s, c.hl, c); c.sq.kick(3.6); c.pit.kick(-.9); c.lean.kick(2.2); c.joy = 1.4; loco.joy = Math.max(loco.joy, 1); poro.j = Math.max(poro.j, .8); c.play = Math.max(c.play, .9);
+      pose(c.s, c.hl, c); c.ox = clamp(px - c.x, -170, 170); c.oy = clamp(py - c.y, -170, 170); c.x += c.ox; c.y += c.oy; c.sq.kick(3.6); c.pit.kick(-.9); c.lean.kick(2.2); c.joy = 1.4; loco.joy = Math.max(loco.joy, 1); poro.j = Math.max(poro.j, .8); c.play = Math.max(c.play, .9);
       const h = pose(p.s - p.hl - GAP / 2, 10, o1), y = h.y - 18 * h.sc; fx.add({ x: h.x, y, r: 74 * h.sc, kind: 'ring', color: '#fff6c8', life: .42 }); for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; fx.add({ x: h.x, y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 190, drag: 3, r: 9, kind: 'spark', color: '#ffe27a', life: .5, spin: 3 }); }
       sfx.fx('snap'); sfx.note('wood', Math.min(train.length, 9) - 3, { vol: .2 }); sfx.note('marimba', Math.min(train.length - 1, 11), { vol: .15, delay: .05 }); wave = { t: 0, i: train.indexOf(c) - 1, back: false, n: 0 };
     }
@@ -406,7 +406,7 @@ TOYBOX.room({
       else { const c = train[w.n++]; if (!c || phase === 'gala' || phase === 'arrive') { wave = null; return; } c.play = 1; c.sq.kick(2.4); sing(c, 0, .12); w.t = .17; }
     }
     const drop = c => { const k = free.indexOf(c); if (k >= 0) free.splice(k, 1); };
-    const flyTo = (c, kind, x, y, hgt, dur, wait = 0) => { c.st = 'fly'; c.f = { kind, x0: c.x, y0: c.y, x, y, hgt, dur, wait, u: 0, th0: c.th, th: kind === 'land' ? range(-.4, .45) : 0, z0: c.z }; if (!free.includes(c)) free.push(c); };
+    const flyTo = (c, kind, x, y, hgt, dur, wait = 0) => { if (kind === 'join') { const q = slotOf(); dur = clamp(Math.hypot(q.x - c.x, q.y - c.y) / 900, dur, 1.15); } c.st = 'fly'; c.f = { kind, x0: c.x, y0: c.y, x, y, hgt, dur, wait, u: 0, th0: c.th, th: kind === 'land' ? range(-.4, .45) : 0, z0: c.z }; if (!free.includes(c)) free.push(c); };
     const freeSpot = c => { let best = SPOTS[1], bd = -1; for (const s of phase === 'run' ? SPOTS.slice(1, 5) : SPOTS) { let d = 1e9; for (const o of free) if (o !== c) { const f = o.f && o.f.kind === 'land' ? o.f : o; d = Math.min(d, Math.hypot(f.x - s[0], (f.y - s[1]) * 1.5)); } d = Math.min(d, 400); if (d > bd + 1) { bd = d; best = s; } } return best; };
     const popOut = (wait = 0, m = null) => { const c = mkCar(m || nextKind()); if (m) c.fresh = true; c.x = BOX.x; c.y = BOX.y - 20; c.z = 70; const s = freeSpot(c); flyTo(c, 'land', s[0] + range(-16, 16), s[1] + range(-12, 12), 250, .85, wait); c.f.box = true; return c; };
     const detach = c => { const i = train.indexOf(c); if (i < 0) return; const nx = train[i + 1], pv = body(i - 1); train.splice(i, 1); if (nx) nx.ex = (pv.s - nx.s) - (pv.hl + nx.hl + GAP); c.st = 'loose'; c.vx = c.vy = 0; free.push(c); sfx.fx('pop', { deg: -1 }); c.sq.kick(3); };
@@ -468,13 +468,13 @@ TOYBOX.room({
       if (i < n) { const c = train[i]; play(c, phase === 'gala'); sing(c, [0, 0, 2, -1][r], phase === 'gala' ? .13 : .1); if (phase === 'gala' && i % 2 === 0) sfx.note('musicbox', D.KINDS[c.m].deg + 5, { vol: .05, delay: .1 }); }
     }
 
-    const upd = c => { c.pit.step(1 / 60); c.lean.step(1 / 60); c.sq.step(1 / 60); c.play = Math.max(0, c.play - 1 / 60 * 1.7); c.joy = Math.max(0, c.joy - 1 / 60); };
+    const upd = c => { c.fr += ((c.fresh ? 1 : 0) - c.fr) * .09; c.pit.step(1 / 60); c.lean.step(1 / 60); c.sq.step(1 / 60); c.play = Math.max(0, c.play - 1 / 60 * 1.7); c.joy = Math.max(0, c.joy - 1 / 60); };
     function update(dt) {
       t += dt; pt += dt; cool += dt; if (hold) hold.age += dt; cheer = Math.max(0, cheer - dt); whistleT = Math.max(0, whistleT - dt); loco.puff = Math.max(0, loco.puff - dt * 5); loco.joy = Math.max(0, loco.joy - dt);
       if (tug) { const b = tug.b, a = at(b.s), ax = a.x, ay = a.y, q = at(b.s + 8), tx = q.x - ax, ty = q.y - ay, l = Math.hypot(tx, ty) || 1; tug.f = ((tug.x - tug.x0) * tx + (tug.y - tug.y0) * ty) / l * 34; }
       stepTrain(dt); stepWave(dt); if (phase !== 'wait' && phase !== 'arrive') sequence();
       const ds = loco.v * dt; loco.rot += ds / 15; pose(loco.s, LHL, loco); loco.pit.to = clamp(loco.a * .00016, -.05, .05); upd2(loco, dt);
-      for (const c of train) { const x0 = c.x; pose(c.s, c.hl, c); c.rot += c.v * dt / 13; c.lean.to = clamp((c.x - x0) * .003, -.03, .03); upd(c); }
+      for (const c of train) { const x0 = c.x; pose(c.s, c.hl, c); if (c.ox || c.oy) { const e = Math.exp(-19 * dt); c.ox = Math.abs(c.ox) > .4 ? c.ox * e : 0; c.oy = Math.abs(c.oy) > .4 ? c.oy * e : 0; c.x += c.ox; c.y += c.oy; } c.rot += c.v * dt / 13; c.lean.to = clamp((c.x - x0) * .003, -.03, .03); upd(c); }
       // 進行
       if (phase === 'wait') { if (train.length >= 3 && cool > .55 && !(tug && tug.i < 0) && !free.some(c => c.st === 'fly' && c.f.kind === 'join')) { setPhase('whistle'); toot(true); poro.j = 1.4; allJoy(1); } }
       else if (phase === 'whistle') { if (pt > .62) { setPhase('run'); trioK = rounds % TRIO.length; beatS = loco.s; for (const T of town) T.done = 0; } }
@@ -623,7 +623,7 @@ TOYBOX.room({
       for (let i = -1; i < train.length; i++) { const b = body(i), ds = md(b.s - SM + LEN / 2, LEN) - LEN / 2, st = ds > -b.hl - 12 && ds < b.hl + 14; ent(st ? MOUTH + .5 + ds * .01 : ds < 0 && ds > -400 ? Math.min(b.y, MOUTH - 1) : b.y, st ? 'exit' : 'body', b, i); }
       order.sort((a, b) => a.y - b.y || (b.i || 0) - (a.i || 0));
       for (const e of order) switch (e.k) {
-        case 'car': if (e.o.fresh) { const a = .5 + .3 * Math.sin(t * 4); glow(g, e.o.x, e.o.y - 30, 110, '#ffe88a', a); } drawCar(g, e.o); break;
+        case 'car': if (e.o.fr > .02) glow(g, e.o.x, e.o.y - 30, 110, '#ffe88a', (.5 + .3 * Math.sin(t * 4)) * e.o.fr); drawCar(g, e.o); break;
         case 'trio': { const d = e.o, u = easeBack(d.u), y = d.y - Math.max(0, d.hop.v), f = Math.sin(t * 9 + d.i) > 0 ? 1 : 0; shadow(g, d.x, d.y + 1, 34 * u, 10 * u, .3); g.save(); g.translate(d.x, y); g.rotate(Math.sin(t * 5.9 + d.i) * .07); g.scale(u, u); g.drawImage(trioPic(trioK, d.i, f), -57, -132, 114, 140); g.restore(); break; } case 'body': drawBody(g, e.i); break;
         case 'exit': { const ds = md(e.o.s - SM + LEN / 2, LEN) - LEN / 2, u = clamp((ds + e.o.hl + 12) / (e.o.hl * 2), 0, 1); g.save(); g.beginPath(); g.rect(HOLE.x, HOLE.y, HOLE.w, HOLE.h + 2); g.rect(0, MOUTH, 900, 400); g.clip(); drawBody(g, e.i); if (u < 1) { g.globalAlpha = 1 - u; dark(g); } g.restore(); break; }
         case 'tun': { dark(g); const v = tunSq.v; g.save(); g.translate(196, MOUTH); g.scale(1 - clamp(v, -.1, .1) * .3, 1 + clamp(v, -.1, .1) * .5); shadow(g, 14, 2, 150, 20, .3); g.drawImage(tunnel, TUN.x - 196, TUN.y - MOUTH, TUN.w, TUN.h); g.restore(); if (mood > .02) glow(g, 196, MOUTH - 50, 130, '#ffe08a', mood * .5); break; }

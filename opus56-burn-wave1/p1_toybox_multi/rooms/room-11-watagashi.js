@@ -188,7 +188,7 @@ const RS = 480, rays = api.layer(RS, RS, g => { g.translate(240, 240); for (let 
       const QP = [[1202, 846, 2], [1304, 800, 1.5], [1122, 752, 1.12]], roster = ['bunny', 'bear', 'cat', 'fox', 'panda', 'elephant', 'penguin', 'sheep', 'frog', 'pig', 'duck', 'mouse']; let rosterI = 3;
       const mkCust = (kind, i) => ({ kind, x: QP[i][0] + (i ? 40 : 0), y: QP[i][1], s: QP[i][2], i, hop: api.spring(0, 180, 10), joy: 0, puff: 0, lean: 0, yum: 0, bit: -1, state: 'wait', t: 0, ph: i * 2.1 });
       const queue = [0, 1, 2].map(i => mkCust(roster[i], i)), dancers = ['mouse', 'duck', 'pig'].map((kind, i) => ({ kind, a: i / 3 * TAU, sc: null, in: 1, out: 0, hop: api.spring(0, 180, 10) }));
-      const treats = [], clouds = [], sky = [], SLOT = [[462, 246], [902, 262], [1166, 348], [392, 404], [1020, 412], [548, 398]]; let cloudI = 0, gems = 0, gemV = 0;
+      const treats = [], clouds = [], sky = [], SLOT = [[496, 256], [902, 258], [1190, 340], [384, 410], [1012, 416], [578, 392]]; let cloudI = 0, gems = 0, gemV = 0;
       const poro = { joy: 0, throw: 0, hop: api.spring(0, 200, 10) }; let poke = 0; const log = []; // log: いままでに作った形の名前
       const hum = sfx.hold({ type: 'noise', kind: 'bandpass', f: 520, q: 1.2, vol: 0 }), wh = sfx.hold({ type: 'sine', f: 110, vol: 0 });
       sfx.ambience('fair', .55); sfx.ambience('night', .5);

@@ -260,7 +260,7 @@
       const order = []; { const a = PICS.map((_, i) => i); while (a.length) order.push(a.splice(Math.floor(api.rand() * a.length), 1)[0]); }
       const show = { on: false, t: 0, pic: -1, n: 0, done: false, live: 0, ink: 0, inkTo: 0, base: 0, left: 0, rowS: -1, poke: 9, joy: 0 }, NT = NR * NC;
       const tStart = new Float32Array(NT), tState = new Uint8Array(NT), tHop = new Float32Array(NT), tCol = new Array(NT).fill('#fff'), tTip = new Array(NT).fill('#fff');
-      const later2 = (g, i) => { const r = api.mulberry(i + 31); g.fillStyle = i === 2 ? 'rgba(255,176,130,.45)' : 'rgba(36,30,112,.56)'; g.fillRect(FD.x, FD.y, FD.w, FD.h); if (i === 2) return; for (let k = 0; k < 46; k++) { g.fillStyle = `rgba(255,248,205,${.5 + r() * .5})`; api.starPath(g, 170 + r() * 1030, 396 + r() * 430, 4 + r() * 9, r() * 2, 4, .34); g.fill(); } glow(g, 960, 560, 150, '#fff0b0', .8, false); g.fillStyle = '#ffeeb0'; g.beginPath(); g.arc(960, 560, 44, 0, TAU); g.fill(); };
+      const later2 = (g, i) => { const r = api.mulberry(i + 31); g.fillStyle = i === 2 ? 'rgba(255,176,130,.45)' : 'rgba(40,36,128,.74)'; g.fillRect(FD.x, FD.y, FD.w, FD.h); if (i === 2) return; for (let k = 0; k < 46; k++) { g.fillStyle = `rgba(255,248,205,${.5 + r() * .5})`; api.starPath(g, 170 + r() * 1030, 396 + r() * 430, 4 + r() * 9, r() * 2, 4, .34); g.fill(); } glow(g, 960, 560, 150, '#fff0b0', .8, false); g.fillStyle = '#ffeeb0'; g.beginPath(); g.arc(960, 560, 44, 0, TAU); g.fill(); };
       // 壁の額に小さな写しを入れる
       const hang = n => { const g = mini.getContext('2d'), i = n % 4, k = comp.width / FD.w; g.clearRect(i * FRW, 0, FRW, FRH); g.drawImage(comp, (FD.w - 640) / 2 * k, 0, 640 * k, comp.height, i * FRW, 0, FRW, FRH); };
       // まどべに並ぶ小さな人形（絵を1枚仕上げるごとに1つ）
@@ -333,12 +333,12 @@
         const l = pen.last, f = pen.first; if (l && l.st < 3 && pen.n > 0) {
           const to = o => { pen.gap = clamp(pen.gap, 28, 38); walkPen(o.x, o.y); const e = pen.last; if (e !== o && !e.lk.includes(o)) { link(e, o); face2(e, Math.atan2(gY(o.y - e.y), gX(o.x - e.x, o.y - e.y))); } };
           let q = null, b = 165; for (const z of GAD) { const D = gd(l.x, l.y, z.px, z.py) / z.s; if (D < b && D > PADR * .5) { b = D; q = z; } }
-          if (tap && !pen.from) { const e = nearest(l.x, l.y, 400, d => d.st === 2 && d.pen !== pen.id && d.lk.length < 2); if (e) { pen.last = e; pen.lx = e.x; pen.ly = e.y; pen.gap = 34; to(l); } } // ちょんと置いた1枚まで、近くの列がのびてくる
+          if (tap && !pen.from) { const e = nearest(l.x, l.y, 480, d => d.st === 2 && d.pen !== pen.id && d.lk.length < 2); if (e) { pen.last = e; pen.lx = e.x; pen.ly = e.y; pen.gap = 34; to(l); } } // ちょんと置いた1枚まで、近くの列がのびてくる
           else if (!pen.shut && f && f !== l && pen.n >= 9 && onTab(f) && gd(l.x, l.y, f.x, f.y) < 150 * l.s) { to(f); pen.shut = true; }
           else if (!pen.shut && q && pen.n > 1) { pen.gap = clamp(pen.gap, 28, 40); walkPen(q.px, q.py); }
           else if (l.pad < 0 && pen.n > 1) { const o = nearest(l.x, l.y, 105, d => d !== l && d.st < 3 && (d.pen !== pen.id || l.no - d.no >= 9) && !near3(l, d)); if (o) to(o); }
         }
-        dry = pen.n < 3 && !tap ? dry + 1 : 0; bump(.25, l ? l.x : pen.x0, l ? l.y - 60 : pen.y0); pen = null; full();
+        dry = pen.n < 3 && !tap ? dry + 1 : 0; bump(Math.min(.25 + Math.min(.6, pen.n * .04), 9.4 - prog), l ? l.x : pen.x0, l ? l.y - 60 : pen.y0); pen = null; full();
       }
       // 机がいっぱいなのに誰もつつかない時は、てんとう虫がはしを押しに来る（引くだけの子にも大きな波を見せる）
       function full() { let n = 0; for (const d of ds) if (d.st <= 2 && !d.fell) n++; if (n >= 58 && !lb.push) after(.9, () => { if (pen || runs.length || show.on || ready || lb.push) return; tapEnd(); if (best) { lb.push = best; lb.to = null; lb.fly = 0; lb.on = null; lb.wait = 0; } }); }
@@ -367,7 +367,7 @@
       /* ---- わっか: 波が一周して自分の始まりにとどいたら、先に倒れた札から起き上がり、波がもう一周・二周まわる。最後は輪の中に花が咲く ---- */
       function around(run, d) {
         const L = []; let q = d, n = 0; while (q && n++ < 130) { L.push(q); if (q === run.head) break; q = q.src; } if (q !== run.head || L.length < 9) return; L.reverse();
-        let x = 0, y = 0; for (const e of L) { x += e.x / L.length; y += e.y / L.length; } const R = run.ring || (run.ring = { lap: 0, max: L.length > 34 ? 2 : 3, sg: run.head.sg }); if (R.up) return;
+        let x = 0, y = 0; for (const e of L) { x += e.x / L.length; y += e.y / L.length; } const R = run.ring || (run.ring = { lap: 0, max: L.length > 34 ? 2 : 3, sg: run.head.sg }); if (R.up || R.go || R.lap >= R.max) return;
         R.L = L; R.x = x; R.y = y; R.lap++; R.t = 0; R.k = 0; R.up = R.lap < R.max; R.go = R.up; R.r = 0; for (const e of L) R.r += gd(e.x, e.y, x, y) / L.length; joy = Math.max(joy, 1.2 + R.lap * .4); hub.glow = Math.max(hub.glow, .4);
         m.add({ x: run.head.x, y: run.head.y - 50, r: 110, kind: 'ring', color: '#fff3b0', life: .6 }); for (let i = 0; i < 6 + R.lap * 3; i++) { const a = i / (6 + R.lap * 3) * TAU; m.add({ x, y, vx: Math.cos(a) * R.r * 2, vy: Math.sin(a) * R.r * 1.5 - 60, g: 140, drag: 1.6, r: 10, kind: i % 2 ? 'heart' : 'star', color: COL[(i * 2 + R.lap * 3) % 11], life: 1, spin: 3 }); }
         [0, 2, 4].forEach((v, i) => sfx.note('bell', v + R.lap * 2, { vol: .1, delay: i * .06 })); bump(R.lap === R.max ? 1 : .5, x, y - 30);
@@ -387,24 +387,25 @@
       function fallStep(d, dt) {
         d.om += (4 + 30 * Math.sin(d.th)) * dt; const was = d.th; let th = d.th + d.om * dt; if (d.z > 0) d.z = Math.max(0, d.z - 300 * dt);
         for (const h of d.hits) if (!h.hit && (th >= h.ang || (h.lk && d.on && th > .32))) {
-          const e = h.e; if (stands(e)) { h.hit = true; const vx = gX(e.x - d.x, e.y - d.y), vy = gY(e.y - d.y), dot = (vx * Math.cos(e.a) + vy * Math.sin(e.a)) / Math.max(1, hyp(vx, vy)); e.split = Math.abs(dot) < .4; const sg = e.split ? goodWay(e) : dot > 0 ? 1 : -1; startFall(e, sg, clamp(d.om * .72 + 1, 2.3, 5.2), d.run, d); if (!d.on && h.f > 0) d.on = e; }
+          const e = h.e, ring = d.run.ring; if (ring && e === d.run.head && d !== e && stands(e)) { h.hit = true; continue; } // 次の周は、いちど立ってから自分で始める
+          if (stands(e)) { h.hit = true; const vx = gX(e.x - d.x, e.y - d.y), vy = gY(e.y - d.y), dot = (vx * Math.cos(e.a) + vy * Math.sin(e.a)) / Math.max(1, hyp(vx, vy)); e.split = Math.abs(dot) < .4; const sg = e.split ? goodWay(e) : dot > 0 ? 1 : -1; startFall(e, sg, clamp(d.om * .72 + 1, 2.3, 5.2), d.run, d); if (!d.on && h.f > 0) d.on = e; }
           else if (e.st === 3 || e.st === 4) { h.hit = true; if (e === d.run.head && e.run === d.run && d.seq - e.seq >= 8) around(d.run, d); if (e.on !== d && !d.on) { const c = Math.cos(e.a - d.a) * e.sg * d.sg; if (c > .3) d.on = e; else if (c < -.35 && !e.on && e.st === 3 && h.f > 0) meet(d, e); } }
           else if (e.st !== 5) h.hit = true; // 起き上がりかけの札は、立つのを待って倒す
         }
-        let lim = HALF; if (d.lim) lim = d.lim; else if (d.on && d.on.st !== 6) { const e = d.on, D = gd(d.x, d.y, e.x, e.y) / d.s, c = Math.cos(e.a - d.a) * e.sg * d.sg; lim = c > .45 ? Math.min(HALF, e.th + Math.asin(clamp((D * Math.cos(e.th) - DD) / DH, -.95, .95))) : 1.22; }
+        let lim = HALF; if (d.lim) lim = d.lim; else if (d.on && d.on.st !== 3 && d.on.st !== 4) lim = was; else if (d.on) { const e = d.on, D = gd(d.x, d.y, e.x, e.y) / d.s, c = Math.cos(e.a - d.a) * e.sg * d.sg; lim = c > .45 ? Math.min(HALF, e.th + Math.asin(clamp((D * Math.cos(e.th) - DD) / DH, -.95, .95))) : 1.22; }
         if (th >= lim) { if (lim === HALF && d.om > 2.4) { sfx.note('wood', -4, { vol: .09 }); for (const v of [-1, 0, 1]) dust.add({ x: d.x + Math.cos(d.a) * d.sg * 78 * d.s - Math.sin(d.a) * v * 24, y: d.y + Math.sin(d.a) * d.sg * 56 * d.s + Math.cos(d.a) * v * 18, vx: Math.cos(d.a) * d.sg * 70, vy: Math.sin(d.a) * d.sg * 50, r: 17 * d.s, kind: 'puff', color: 'rgba(255,253,244,.8)', life: .42, drag: 3 }); d.om *= -.2; } else d.om = d.on && !d.lim ? Math.min(d.om, Math.max(.5, d.on.om)) : 0; th = lim; }
         d.th = Math.max(d.th * .2, th);
         if (d.pad >= 0 && d.th > .3) fire(GAD[d.pad], d.run);
         if (th >= lim - .001) for (const h of d.hits) if (!h.hit && h.lk && stands(h.e)) h.ang = 0;
-        for (const h of d.hits) if (!h.hit && h.lk && h.e.st === 5) { d.still = 0; return; }
-        if (Math.abs(d.om) < 1.2 && th >= lim - .001 && (!d.on || d.on.st >= 4 || d.lim)) d.st = 4; else if (d.on && d.on.st === 4 && th >= lim - .002) d.st = 4;
+        for (const h of d.hits) if (!h.hit && h.lk && h.e.st === 5 && h.e !== d.run.head) { d.still = 0; return; }
+        if (Math.abs(d.om) < 1.2 && th >= lim - .001 && (!d.on || d.on.st === 4 || d.lim)) d.st = 4; else if (d.on && d.on.st === 4 && th >= lim - .002) d.st = 4;
         // もたれ合いが輪になると、おたがいの「寝た」を待ちつづけてしまう。動きが止まったら、相手に関係なくその角度で寝たことにする
         d.still = Math.abs(d.th - was) < .002 ? d.still + dt : 0; if (d.st === 3 && (d.still > .28 || T - d.run.last > 2.2)) d.st = 4;
       }
 
       /* ---- 進み具合: うしろの小さな札が1枚ずつ倒れて星になる ---- */
       function bump(v, x, y) { if (show.on || ready || v <= 0) return; const o = Math.floor(prog + 1e-6); prog = Math.min(10, prog + v); const n = Math.floor(prog + 1e-6); for (let k = o; k < n; k++) comets.push({ x0: x, y0: y, k, t: -(k - o) * .07 }); }
-      const HOLD = { bell: .5, rocket: .6, box: .6, books: 2.1, pot: .6, cat: .7 };
+      const HOLD = { bell: .5, rocket: .6, box: .6, books: 1.7, pot: .6, cat: .7 };
       function fire(q, run) {
         if (run && run.gads.has(q.i)) return; if (run) { run.gads.add(q.i); run.hold = Math.max(run.hold, T + HOLD[q.k]); q.run = run; bump(1.5, q.x, q.y - 60); if (run.gads.size === 3) bump(10, q.x, q.y - 90); after(.2, () => { for (const d of ds) if (d.pad === q.i && d.st === 2 && d.run !== run) { startFall(d, goodWay(d), 3, run, null); } }); }
         const busy = (q.k === 'rocket' && q.n && q.t < 3.5) || (q.k === 'cat' && cat.up) || (q.k === 'books' && mb.m > 0); if (!busy) { q.t = 0; q.n++; } else if (q.k === 'cat') cat.t = Math.min(cat.t, .5); q.pulse = 1; q.sq.kick(4); joy = Math.max(joy, 1); const v = run ? 1 : .6, x = q.x, y = q.y;
@@ -466,7 +467,7 @@
         for (let k = 0; k < 34; k++) { const a = ang(Math.floor(api.rand() * NC)), r = api.range(480, 800), x = AX + Math.sin(a) * r, y = AY + Math.cos(a) * r * KY; m.add({ x, y, vx: api.range(-60, 60), vy: api.range(-420, -200), g: 420, r: api.range(9, 15), kind: ['star', 'petal', 'heart', 'spark'][k % 4], color: COL[k % 11], life: api.range(1.2, 2), spin: 4, rot: k, sway: 16 }); }
         GAD.forEach((q, i) => after(.15 + i * .16, () => { if (mb.m === 0 || q.k !== 'books') fire(q, null); })); fuse.forEach((f, i) => { f.up = .9 + (9 - i) * .07; }); prog = 0;
       }
-      const figX = k => 452 + k * 40;
+      const figX = k => 466 + k * 37;
       function settle() { if (!show.on) return; show.on = false; show.ink = 1; show.inkTo = .42; seedT = .5; }
       function showStep(dt) {
         show.t += dt; show.poke += dt; show.joy = Math.max(0, show.joy - dt);
@@ -542,9 +543,10 @@
           ringStep(r, dt); let f = false; for (const d of r.list) if (d.st === 3 && d.run === r) { f = true; break; } if (r.q < 5) r.q = f || T < r.hold ? 0 : r.q + dt;
           if (!r.list.length && !(r.ring && (r.ring.up || r.ring.go))) { runs.splice(i, 1); continue; }
           if (!r.done && !f && r.q > .1 && r.list.length) { r.done = true; const n = r.u; if (n > 2) bump(.5, r.list[r.list.length - 1].x, r.list[r.list.length - 1].y - 50); if (n >= 8) { joy = Math.max(joy, .7 + Math.min(1.6, n * .04)); const e = r.list[r.list.length - 1], c = n > 40 ? 5 : n > 22 ? 4 : 3; for (let k = 0; k < c; k++) sfx.note('bell', [0, 2, 3, 5, 7][k] + 2, { vol: .07, delay: k * .05 }); for (let k = 0; k < Math.min(16, n >> 1); k++) { const a = k * 2.4; m.add({ x: e.x, y: e.y - 20, vx: Math.cos(a) * (90 + k * 9), vy: -150 - (k % 5) * 40, g: 380, r: 8 + k % 4, kind: k % 3 ? 'star' : 'heart', color: COL[(k * 3) % 11], life: 1, spin: 4 }); } if (n > 22) sfx.fx('sparkle', { vol: .6, delay: .2 }); } }
-          if (r.q > .8 && !f && r.list.length) { r.back = true; let n = 0; const st = Math.min(.034, 1 / r.list.length); for (let k = r.list.length - 1; k >= 0; k--) { const d = r.list[k]; if (d.st !== 4 || d.run !== r) continue; d.st = 5; d.th0 = d.th; d.f = -n * st / .36; if (n % 2 === 0) sfx.note('wood', 7 - Math.floor(n / 2) % 12, { vol: .055, delay: n * st + .12 }); n++; } }
+          if (r.q > .6 && !f && r.list.length) { r.back = true; let n = 0; const st = Math.min(.034, 1 / r.list.length); for (let k = r.list.length - 1; k >= 0; k--) { const d = r.list[k]; if (d.st !== 4 || d.run !== r) continue; d.st = 5; d.th0 = d.th; d.f = -n * st / .36; if (n % 2 === 0) sfx.note('wood', 7 - Math.floor(n / 2) % 12, { vol: .055, delay: n * st + .12 }); n++; } }
         }
-        for (let i = comets.length - 1; i >= 0; i--) { const c = comets[i]; c.t += dt / .55; if (c.t > 0 && Math.floor(c.t * 14) !== Math.floor((c.t - dt / .55) * 14)) { cometXY(c); m.add({ x: pA[0], y: pA[1], r: 6, kind: 'star', color: '#ffe27a', life: .45, spin: 3, vy: 20 }); } if (c.t >= 1) { comets.splice(i, 1); const f = fuse[c.k]; f.down = true; f.om = 5; sfx.note('bell', c.k % 10 + 1, { vol: .07 }); if (fuse.every(z => z.down)) { ready = .01; hub.spin = 16; hub.glow = 1; sfx.note('bell', 10, { vol: .13 }); joy = 2; } } }
+        for (let i = comets.length - 1; i >= 0; i--) { const c = comets[i]; c.t += dt / .55; if (c.t > 0 && Math.floor(c.t * 14) !== Math.floor((c.t - dt / .55) * 14)) { cometXY(c); m.add({ x: pA[0], y: pA[1], r: 6, kind: 'star', color: '#ffe27a', life: .45, spin: 3, vy: 20 }); } if (c.t >= 1) { comets.splice(i, 1); const f = fuse[c.k]; f.up = 0; f.down = true; f.om = 5; sfx.note('bell', c.k % 10 + 1, { vol: .07 }); if (fuse.every(z => z.down)) { ready = .01; hub.spin = 16; hub.glow = 1; sfx.note('bell', 10, { vol: .13 }); joy = 2; } } }
+        if (!show.on && !ready && !comets.length && prog >= 1) { const n = Math.floor(prog + 1e-6); for (let k = 0; k < n; k++) if (!fuse[k].down) comets.push({ x0: HUB.x, y0: HUB.y - 60, k, t: -k * .05 }); } // 進んだ分と倒れた札の数は、いつもそろえる
         for (const f of fuse) { if (f.up > 0) { f.up -= dt; if (f.up <= 0) { f.down = false; f.om = 0; } } if (f.down) { f.om += (3 + 26 * Math.sin(f.th)) * dt; f.th += f.om * dt; if (f.th > 1.5) { f.th = 1.5; if (f.om > 1) { sfx.note('wood', 1, { vol: .08 }); f.fl = 1; } f.om *= -.25; } } else f.th += (0 - f.th) * Math.min(1, dt * 9); f.fl = Math.max(0, f.fl - dt * 1.6); f.sv += (-f.sq * 420 - f.sv * 13) * dt; f.sq += f.sv * dt; }
         if (ready > 0) { ready += dt; let busy = false; for (const r of runs) if (!r.back) { for (const d of r.list) if (d.st === 3) { busy = true; break; } if (T < r.hold && (mb.m === 1 || r.ring)) busy = true; } if (ready > .75 && (!busy || ready > 4.5) && !pen && (!press || ready > 6)) startShow(); }
         for (const q of GAD) gadStep(q, dt); bug(dt); if (show.on) showStep(dt);
@@ -685,14 +687,17 @@
       function tapEnd() { let bv = -1, c = 0; best = null; endFresh = 0; for (const lim of [1, 9]) { if (best) break; for (const d of ds) { if (d.st !== 2 || d.lk.length > lim || c++ > 40) continue; let n = 0, f = 0; for (const w of [1, -1]) { const q = reach(d, w); if (q > n) { n = q; f = fresh; } } const v = f * 3 + n + (d.fell ? 6 : 0) - (d.pad >= 0 && !d.fell ? 8 : 0); if (v > bv) { bv = v; best = d; endFresh = f; } } } return best ? { path: [[best.x, best.y - 36 * best.s]], ms: 90 } : null; }
       // 線のお手本: いちばん近い列のはしから、まだ道のない丸いフェルトまで。いまある札をよけて曲がる
       function lineTo(q) {
-        let o = null, bd = 1e9; for (const lim of [1, 9]) { if (o) break; for (const d of ds) { if (d.st !== 2 || d.lk.length > lim) continue; const D = gd(d.x, d.y, q.px, q.py); if (D > 100 && D < bd) { bd = D; o = d; } } }
-        if (!o) { const P = []; for (let i = 0; i <= 16; i++) { spline(CURVE[q.k], i / 16, pA); P.push([pA[0], pA[1]]); } return { path: P, ms: 1500 }; }
-        const x0 = o.x, y0 = o.y - 8, x1 = q.px, y1 = q.py, L = hyp(x1 - x0, y1 - y0), nx = -(y1 - y0) / L, ny = (x1 - x0) / L; let bp = null, bv = 26;
-        for (const b of [0, 50, -50, 110, -110, 190, -190, 270, -270]) {
-          const P = [], cx = (x0 + x1) / 2 + nx * b, cy = (y0 + y1) / 2 + ny * b; let free = 60; for (let i = 0; i <= 16; i++) { const u = i / 16, x = lerp(lerp(x0, cx, u), lerp(cx, x1, u), u), y = lerp(lerp(y0, cy, u), lerp(cy, y1, u), u); P.push([x, y]); const [ax, ay] = clampXY(x, y); if (hyp(ax - x, ay - y) > 12) free = 0; if (i > 2) for (const d of ds) if (d !== o && d.st !== 6 && gd(d.x, d.y, o.x, o.y) > 75) free = Math.min(free, gd(d.x, d.y, x, y)); }
-          const v = free - Math.abs(b) * .03; if (free > 32 && v > bv) { bv = v; bp = P; }
-        }
-        return bp && { path: bp, ms: clamp(L * 3, 800, 1700) };
+        const C = []; for (const d of ds) if (d.st === 2) { const D = gd(d.x, d.y, q.px, q.py); if (D > 100) C.push([D + (d.lk.length > 1 ? 900 : 0), d]); } C.sort((a, b) => a[0] - b[0]);
+        if (!C.length) { const P = []; for (let i = 0; i <= 16; i++) { spline(CURVE[q.k], i / 16, pA); P.push([pA[0], pA[1]]); } return { path: P, ms: 1500 }; }
+        for (const [, o] of C.slice(0, 5)) {
+          const x0 = o.x, y0 = o.y - 8, x1 = q.px, y1 = q.py, L = hyp(x1 - x0, y1 - y0), nx = -(y1 - y0) / L, ny = (x1 - x0) / L; let bp = null, bv = 26;
+          for (const b of [0, 50, -50, 110, -110, 190, -190, 270, -270]) {
+            const P = [], cx = (x0 + x1) / 2 + nx * b, cy = (y0 + y1) / 2 + ny * b, ux = gX(cx - x0, cy - o.y), uy = gY(cy - o.y), U = hyp(ux, uy) || 1; if (o.lk.some(e => { const ex = gX(e.x - o.x, e.y - o.y), ey = gY(e.y - o.y); return (ex * ux + ey * uy) / U / (hyp(ex, ey) || 1) > .6; })) continue; // となりの札のほうへ引くと、のばすのではなく押し倒してしまう
+            let free = 60; for (let i = 0; i <= 16; i++) { const u = i / 16, x = lerp(lerp(x0, cx, u), lerp(cx, x1, u), u), y = lerp(lerp(y0, cy, u), lerp(cy, y1, u), u); P.push([x, y]); const [ax, ay] = clampXY(x, y); if (hyp(ax - x, ay - y) > 12) free = 0; if (i > 2) for (const d of ds) if (d !== o && d.st !== 6 && gd(d.x, d.y, o.x, o.y) > 75) free = Math.min(free, gd(d.x, d.y, x, y)); }
+            const v = free - Math.abs(b) * .03; if (free > 32 && v > bv) { bv = v; bp = P; }
+          }
+          if (bp) return { path: bp, ms: clamp(L * 2.4, 700, 1200) };
+        } return null;
       }
       function hint() {
         if ((show.on && (!show.done || show.live < 3)) || ready || runs.length || press || lb.push || seedT > 0) return null; for (const d of ds) if (d.st === 0 || d.st === 1 || d.st === 3) return null;

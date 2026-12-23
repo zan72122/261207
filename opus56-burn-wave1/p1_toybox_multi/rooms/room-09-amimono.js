@@ -360,7 +360,7 @@
 
       /* ---- ごほうびの出来事（回ごとに変わる） ---- */
       function startEvent(pat) {
-        const k = ['quilt', 'snow', 'ribbon', 'lamp'][(done - 1) % 4], cyc = Math.floor((done - 1) / 4); ev = { k, t: 0, cyc, pat, L: [] };
+        const k = ['quilt', 'snow', 'ribbon', 'lamp'][(done - 1) % 4], cyc = Math.floor((done - 1) / 4); ev = { k, t: 0, end: 3.1, cyc, pat, L: [] };
         if (k === 'snow') { if (men.length < 3) men.push({ t: 0, pat: thin(pat, 5) }); else { const m = men[cyc % 3]; m.pat = thin(pat, 5); m.t = 1.5; } for (let i = 0; i < 13; i++) ev.L.push({ x: -60 + i * 118 + api.range(-30, 30), y: api.range(-620, -60), r: api.range(34, 74), a: api.rand() * 6, va: api.range(-.9, .9), v: api.range(250, 380), p: api.rand() * 6 }); sfx.fx('sparkle', { vol: .7, delay: .3 }); }
         if (k === 'lamp') for (let i = 0; i < 15; i++) ev.L.push({ x: 30 + (i * 397 % 1300), d: api.range(0, .7) + (i % 3) * .25, v: api.range(330, 480), r: api.range(28, 52), i: i % 3 ? BALLS[(i * 5) % 8] : pat[(i * 3) % pat.length], p: api.rand() * 6 });
         if (k === 'ribbon') { // 今まで編んだ全部がつながった、長い長いマフラー
@@ -374,6 +374,7 @@
       function stepEvent(dt) {
         blaze = Math.max(0, blaze - dt / 3.6); if (blaze > .3 && Math.floor(t * 26) !== Math.floor((t - dt) * 26)) ember(2.1); for (const m of men) m.t += dt; if (pend && t > pend.at) { paintFlag(pend.i, gpat[pend.i], t - .3); pend = null; }
         if (!ev) return; ev.t += dt; const e = ev;
+        if (e.k === 'quilt' && e.t > 1.7 && e.t < e.end && rows.length) { e.end = e.t; if (pend) pend.at = t + .45; } // 次を編みはじめたら、じゃまにならないよう巻きあげる
         if (e.k === 'ribbon' && !e.row && e.t > 2.3) { e.row = 1; const A = out.filter(q => q.mode !== 'bye').sort((a, b) => a.x - b.x); A.forEach((q, i) => { q.mode = 'go'; q.tx = A.length > 1 ? 1000 + i * 230 / (A.length - 1) : 1090; }); } // みんなで横にならぶ
         if (e.k === 'snow') for (const q of e.L) { q.y += q.v * dt; q.x += Math.sin(t * 1.3 + q.p) * 40 * dt; q.a += q.va * dt; }
         if (e.t > (e.k === 'ribbon' ? 8 : 5.6)) ev = null;
@@ -483,12 +484,12 @@
             if (Math.floor(u * 1.78) !== Math.floor((u - dt) * 1.78)) { G.sq.kick(-2.4); sfx.fx('thud', { vol: .16, deg: 3 }); }
             if (u > 1.15 && !G.gave) { G.gave = 1; nextYarn(G); }
             if (u > quick && G.hop < 22) { G.mode = 'exit'; G.t = 0; }
-          } else if (G.mode === 'exit') { G.x += (240 + G.t * 620) * dt; G.step = Math.sin(G.t * 18); G.hop = Math.abs(Math.sin(G.t * 8)) * 30; G.tilt = .05; G.bend = -.2; if (G.x > 1560) { goOut(G); guest = null; } }
+          } else if (G.mode === 'exit') { G.x += (240 + G.t * 620) * dt; G.step = Math.sin(G.t * 18); G.hop = Math.abs(Math.sin(G.t * 8)) * 30; G.tilt = .05; G.bend = -.2; if (G.x > 1560) { guest = null; goOut(G); } }
           G.blinkT -= dt; if (G.blinkT < -.13) G.blinkT = api.range(2, 4.5);
           const sd = clamp((tipX - G.x) / 420, -1, 1); G.look[0] = lerp(G.look[0], G.mode === 'wrap' && wrap ? clamp((wrap.frames[wrap.K - 1].x - G.x) / 120, -1, 1) : sd, 6 * dt); G.look[1] = lerp(G.look[1], G.mode === 'wrap' ? .4 : -.35, 6 * dt);
         }
         if (wrap) {
-          wrap.t += dt; const q = Math.min(1, wrap.t / wrap.dur); if (!wrap.tied) { layoutWrap(q); const hd = wrap.frames[wrap.K - 1]; if (Math.floor(wrap.t * 30) !== Math.floor((wrap.t - dt) * 30) && fluff.n < 110) { const k2 = Math.floor(api.rand() * wrap.K), f = wrap.frames[k2]; fluff.add({ x: f.x, y: f.y, vx: api.range(-30, 30), vy: api.range(-40, 20), g: 60, drag: 1.5, r: api.range(6, 11), ci: wrap.pat[k2], color: YARN[wrap.pat[k2]], life: api.range(.8, 1.4), sway: 30, rot: api.rand() * 6 }); }
+          wrap.t += dt; const q = Math.min(1, wrap.t / wrap.dur); if (!wrap.tied) { layoutWrap(q); const hd = wrap.frames[wrap.K - 1]; if (Math.floor(wrap.t * 30) !== Math.floor((wrap.t - dt) * 30) && fluff.n < 110) { const k2 = Math.floor(api.rand() * wrap.K), f = wrap.frames[k2]; fluff.add({ bk: f.m || q > .6 ? 1 : 0, x: f.x, y: f.y, vx: api.range(-30, 30), vy: api.range(-40, 20), g: 60, drag: 1.5, r: api.range(6, 11), ci: wrap.pat[k2], color: YARN[wrap.pat[k2]], life: api.range(.8, 1.4), sway: 30, rot: api.rand() * 6 }); }
             const nn = Math.floor(q * 15); if (nn !== wrap.note) { wrap.note = nn; const c = wrap.pat[clamp(Math.floor((1 - nn / 15) * wrap.K), 0, wrap.K - 1)]; sfx.note('musicbox', 2 + (c + nn) % 8, { vol: .08 }); if (q > .55) guest.sq.kick(.8); } if (hd.z < 0) por.look[0] = .8; if (q >= 1) tie(); }
           if (wrap.tied && wrap.t > wrap.dur + .1) wrap = null;
         }
@@ -549,7 +550,7 @@
         }
         for (let k = 0; k < K; k++) { const p = P[k]; if (p.m !== 1 || (p.z >= -.02) !== !!pass) continue; const bx = bend ? bendX(p.y, bend) : 0, e = 1 - Math.abs(p.z); seg2(g, strip[pat[k]], (p.x + bx) * s, p.y * s, Math.abs(p.tx) < .2 ? .2 * (p.tx < 0 ? -1 : 1) : p.tx, p.ty, len, 0, p.by * s * (.8 + .24 * Math.sqrt(Math.abs(p.z))), pass ? e * e * .34 + (p.x > 0 ? .04 : 0) : .45, lite); }
         if (pass && k1 > .02) { // むすび目
-          const [a, b] = P.r, one = nk.n > 3 || nk.n < 2, x = (b[0] - 1) + (bend ? bendX(b[1], bend) : 0), y = one ? b[1] : (a[1] + b[1]) / 2 + 1, hh = nk.band * (one ? .5 : .56) * k1, id = P.n[0] + 1; g.fillStyle = 'rgba(64,22,70,.28)'; g.beginPath(); g.ellipse((x + 1.4) * s, (y + 2) * s, nk.band * .62 * s * k1, hh * 1.7 * s, 0, 0, 7); g.fill();
+          const [a, b] = P.r, one = nk.n > 3 || nk.n < 2, x = (b[0] - 1) + (bend ? bendX(b[1], bend) : 0), y = one ? b[1] + (nk.n > 3 ? 5 : 0) : (a[1] + b[1]) / 2 + 1, hh = nk.band * (one ? .5 : .56) * k1, id = one ? K - P.n[1] - 1 : P.n[0] + 1; g.fillStyle = 'rgba(64,22,70,.28)'; g.beginPath(); g.ellipse((x + 1.4) * s, (y + 2) * s, nk.band * .62 * s * k1, hh * 1.7 * s, 0, 0, 7); g.fill();
           for (let j = -1; j < 2; j++) seg2(g, strip[pat[id]], x * s, (y + j * hh) * s, 0, 1, hh * s * 1.2, -nk.band * (j ? .8 : 1) * s * k1, 0, j > 0 ? .16 : .02, lite);
         }
       }
@@ -592,9 +593,9 @@
       function drawOut(g, q) { const s = q.s, wd = q.kind === 'trio' ? 90 : 30; shadow(g, q.x, q.y, wd * s, 8 * s, .35, '#26407f'); g.save(); g.translate(q.x, q.y - q.hop); if (q.tilt) g.rotate(q.tilt); g.drawImage(outC[q.cv], -140, -232, 280, 260); g.restore(); }
       const MOTIF = [['..##..##..', '.########.', '.########.', '.########.', '..######..', '...####...', '....##....'], ['....##....', '...####...', '##########', '.########.', '..######..', '.########.', '.###..###.'], ['....##....', '...####...', '..######..', '...####...', '..######..', '.########.', '....##....']];
       function drawQuilt(g) { // 1: かべいっぱいの編み物が、はりからほどけて下がる
-        const e = ev, u = e.t < 3 ? easeOut(clamp(e.t / .7, 0, 1)) : 1 - smooth((e.t - 3) / .55); if (u < .01) return; const cw = 51.2, ch = 52, x0 = 262, y0 = 12, nr = 11, h = nr * ch * u, M = MOTIF[e.cyc % 3], X = r => x0 + Math.sin(t * 2.6 - r * .45) * r * 1.1; g.save(); g.beginPath(); g.rect(200, y0, 640, h); g.clip(); g.fillStyle = 'rgba(40,12,40,.28)'; g.fillRect(x0 + 14, y0, cw * 10 + 4, h);
+        const e = ev, u = e.t < e.end ? easeOut(clamp(e.t / .7, 0, 1)) : 1 - smooth((e.t - e.end) / .5); if (u < .01) return; const cw = 51.2, ch = 52, x0 = 262, y0 = 12, nr = 11, h = nr * ch * u, M = MOTIF[e.cyc % 3], X = r => x0 + Math.sin(t * 2.6 - r * .45) * r * 1.1; g.save(); g.beginPath(); g.rect(200, y0, 640, h); g.clip(); g.fillStyle = 'rgba(40,12,40,.28)'; g.fillRect(x0 + 14, y0, cw * 10 + 4, h);
         for (let r = 0; r < nr; r++) { const y = y0 + (r + .5) * ch; if (y - ch > y0 + h) break; const bg = e.pat[r], fg = bg === 1 || bg === 14 || bg === 2 || bg === 8 ? 0 : 1, m = M[r - 2]; for (let c = 0; c < 10; c++) g.drawImage(stitch[m && m[c] === '#' ? fg : bg], X(r) + (c + .5) * cw - 37.2, y - 44.2, 74.5, 88.4); }
-        const s = g.createLinearGradient(x0, 0, x0 + 512, 0); for (let i = 0; i <= 8; i++) s.addColorStop(i / 8, i % 2 ? 'rgba(60,16,60,.26)' : 'rgba(60,16,60,.06)'); g.fillStyle = s; g.fillRect(x0 - 14, y0, 540, h); g.restore();
+        const s = g.createLinearGradient(x0, 0, x0 + 512, 0); for (let i = 0; i <= 8; i++) s.addColorStop(i / 8, i % 2 ? 'rgba(60,16,60,.32)' : 'rgba(60,16,60,.12)'); g.fillStyle = s; g.fillRect(x0 - 14, y0, 540, h); g.restore();
         const yy = y0 + h, X1 = X(h / ch), R0 = 34 * Math.sqrt(1 - u); if (u > .93) fringe(g, X1 + 256, yy, 0, 506, 40 * smooth((u - .93) / .07), e.pat[10], Math.sin(t * 2.6 - 5) * .3, 26); if (R0 > 2) { const id = e.pat[clamp(Math.floor(h / ch), 0, 10)]; for (let c = 0; c < 10; c++) g.drawImage(stitch[id], X1 + (c + .5) * cw - 37.2, yy - R0 * 1.1, 74.5, R0 * 2.3); const q = g.createLinearGradient(0, yy - R0, 0, yy + R0); q.addColorStop(0, 'rgba(60,16,60,.12)'); q.addColorStop(.3, 'rgba(255,240,214,.3)'); q.addColorStop(1, 'rgba(50,10,56,.5)'); g.fillStyle = q; g.fillRect(X1 - 4, yy - R0, 520, R0 * 2); g.strokeStyle = tone(YARN[id], -.3); g.lineWidth = 4; for (const x of [X1 - 4, X1 + 516]) { g.fillStyle = YARN[id]; g.beginPath(); g.ellipse(x, yy, R0 * .36, R0, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(x, yy, R0 * .2, R0 * .55, 0, 0, 7); g.stroke(); } }
       }
       function drawLace(g) { for (const q of ev.L) if (q.y > -90 && q.y < 1140) { g.save(); g.translate(q.x, q.y); g.rotate(q.a); g.scale(.55 + .45 * Math.abs(Math.cos(t * 1.1 + q.p)), 1); g.globalAlpha = .94; g.drawImage(lace, -q.r, -q.r, q.r * 2, q.r * 2); g.restore(); } } // 2: レースの雪

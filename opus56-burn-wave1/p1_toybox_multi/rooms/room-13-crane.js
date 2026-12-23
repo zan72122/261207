@@ -370,7 +370,7 @@ const startFin = c => {
         },
         fly(f, q, dt) { // 空とぶ家: 屋根に風船がふえて、塔ごとふわっと浮く
           if (f.next < BUN.length && q > f.next * .07) sfx.fx('pop', { vol: .4, deg: f.next++ - 2 });
-          const r0 = f.rise; f.rise = 100 * smooth(clamp((q - .95) / 1.4, 0, 1)) + Math.sin(q * 2.3) * 9 * smooth(clamp((q - 1.6) / .8, 0, 1)); f.c.up = f.rise; if (!r0 && f.rise > 0) { dust(f.c.x, PAD, BW / 2, 16); sfx.fx('whoosh', { vol: .9 }); f.c.sw.kick(.7 * f.dir); [0, 2, 4, 5].forEach((d, i) => sfx.note('flute', d + 3, { vol: .09, delay: i * .14, dur: .3 })); }
+          const r0 = f.rise; f.rise = 84 * smooth(clamp((q - .95) / 1.4, 0, 1)) + Math.sin(q * 2.3) * 9 * smooth(clamp((q - 1.6) / .8, 0, 1)); f.c.up = f.rise; if (!r0 && f.rise > 0) { dust(f.c.x, PAD, BW / 2, 16); sfx.fx('whoosh', { vol: .9 }); f.c.sw.kick(.7 * f.dir); [0, 2, 4, 5].forEach((d, i) => sfx.note('flute', d + 3, { vol: .09, delay: i * .14, dur: .3 })); }
           if (f.lit < 4 && q > .5 + f.lit * .42) { const i = f.lit++, d = i % 2 ? f.dir : -f.dir; air0.push({ k: (i + f.hue) % 4, x: f.x + d * (i < 2 ? 400 : 640), y: PAD - 6, vy: 0, s: i < 2 ? 1.15 : .85, t: 0, ph: i * 1.7, far: i > 1 }); sfx.fx('pop', { vol: .5, deg: i * 2 }); }
         },
         wheel(f, q, dt) { // 観覧車: 塔のうしろに大きな輪がひらいて回る
@@ -527,7 +527,7 @@ const drawBunch = (g, c, q) => { const Q = BUN.map((p, i) => bunAt(c, i, q)), y0
       const drawCab = g => { const y = TY - cam.craneLift + 2, [lx, ly] = load ? loadAt() : [cr.x, y + 200], j = clamp(poro.joy, 0, 1); g.drawImage(cabB, MAST - 75, y, 150, 150); g.save(); g.beginPath(); g.rect(MAST - 47, y - 12, 94, 110); g.clip(); api.buddy(g, { x: MAST, y: y + 101 - poro.hop.v * 4, s: .86, lookX: (lx - MAST) / 260, lookY: (ly - y - 60) / 220, joy: j, blink: t % 3.9 < .12, t }); g.restore(); g.drawImage(cabF, MAST - 75, y, 150, 150); };
       const drawSite = g => {
         for (const [x, y, s, i] of [[-560, 884, 1.2, 0], [-380, 862, .95, 1], [-760, 900, 1.35, 1], [1660, 870, 1.05, 1], [1800, 896, 1.3, 0], [1980, 880, 1.1, 1], [1440, 850, .85, 0], [-210, 850, .8, 0]]) g.drawImage(bigTrees[i], x - 95 * s, y - 196 * s, 190 * s, 210 * s);
-        if (cam.z < .999) { g.fillStyle = '#63b355'; g.fillRect(GX - 300, GY + GH - 8, GW + 600, 460); } g.drawImage(land0, GX, GY, GW, GH); g.drawImage(scaffold, -132, 546, 280, 330);
+        if (cam.z < .999) { g.fillStyle = '#63b355'; g.fillRect(GX - 300, GY + GH - 12, GW + 600, 464); } g.drawImage(land0, GX, GY, GW, GH); g.drawImage(scaffold, -132, 546, 280, 330);
         // 洗たく物
         const y0 = 700; S(g, '#a8683f', 7, 1330, 838, 1330, y0 - 14); S(g, '#a8683f', 7, 1560, 838, 1560, y0 - 14); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(1330, y0 - 8); g.quadraticCurveTo(1445, y0 + 16, 1560, y0 - 8); g.stroke(); ['#ff9db6', '#fffaf0', '#8fd6e8', '#ffd35c'].forEach((c, i) => { const x = 1352 + i * 50, w = Math.sin(t * 2.1 + i * .8) * 7 + laundry.v * 60, yy = y0 + 1 + Math.sin((i + .7) / 4 * 3.1) * 5; g.fillStyle = G(g, x, 0, x + 40, 0, [tone(c, .3), c, tone(c, -.12)]); g.beginPath(); g.moveTo(x, yy); g.lineTo(x + 40, yy); g.quadraticCurveTo(x + 42 + w * .4, yy + 28, x + 38 + w, yy + 56); g.quadraticCurveTo(x + 20 + w, yy + 50, x + 1 + w, yy + 56); g.quadraticCurveTo(x - 1 + w * .4, yy + 28, x, yy); g.fill(); });
       };
@@ -574,7 +574,7 @@ const poke = (x, y) => { // 世界座標
           // 視点
           const inFin = fin && !fin.out, hi = Math.max(0, 596 - highest()); let lg = inFin ? cam.craneLift : hi; if (cr.ph === 'lower' && cr.plan) lg = Math.min(hi, Math.max(0, 850 - cr.plan.y)); const want = inFin || (fin && fin.out) ? cam.craneLift : hi;
           const pull = (v, vel, to, w) => { vel += ((to - v) * w * w - vel * 2 * w) * dt; return [v + vel * dt, vel]; };[cam.craneLift, cam.clv] = pull(cam.craneLift, cam.clv, fin ? (fin.out ? 0 : fin.show === 'fly' && fin.sparked ? fin.up0 : cam.craneLift) : want, fin && !fin.out ? 2.6 : 4.2);[cam.lift, cam.lv] = pull(cam.lift, cam.lv, fin && fin.out ? 0 : lg, 4.4);
-          cam.zu = clamp(cam.zu + (inFin && fin.t > .5 ? dt / 1.55 : -dt / 1.05), 0, 1); const zu = smooth(cam.zu); if (fin) { const q = fin.show; cam.fz = clamp(802 / (fin.n * BH + (q === 'fly' ? 640 : 425)), .58, q === 'fest' ? .6 : q === 'wheel' ? .72 : .84); cam.fx = q === 'fest' ? lerp(W / 2, fin.x, .3) : lerp(W / 2, fin.x, .55) + (q === 'slide' && !fin.both ? fin.dir * 50 : 0); cam.fy = PAD - 350 / cam.fz; }
+          cam.zu = clamp(cam.zu + (inFin && fin.t > .5 ? dt / 1.55 : -dt / 1.05), 0, 1); const zu = smooth(cam.zu); if (fin) { const q = fin.show; cam.fz = clamp(802 / (fin.n * BH + (q === 'fly' ? 640 : 425)), .6, q === 'fest' ? .6 : q === 'wheel' ? .72 : .84); cam.fx = q === 'fest' ? lerp(W / 2, fin.x, .3) : lerp(W / 2, fin.x, .55) + (q === 'slide' && !fin.both ? fin.dir * 50 : 0); cam.fx = clamp(cam.fx, GX + 926 / cam.fz, GX + GW - 926 / cam.fz); cam.fy = PAD - 350 / cam.fz; }
           cam.z = lerp(1, cam.fz || 1, zu); cam.x = lerp(W / 2, cam.fx || W / 2, zu); cam.cy = lerp(H / 2 - cam.lift, cam.fy || H / 2, zu);
           moodA = clamp(moodA + (inFin && fin.t > .8 ? dt / 1.3 : -dt / 1.0), 0, 1); rainbowA = clamp(rainbowA + (inFin && mood === 2 && fin.t > 1.6 ? dt / 1.2 : -dt / .7), 0, 1);
           flock += dt; if (flock > 19) { flock = 0; flockY = api.range(-60, 160); }

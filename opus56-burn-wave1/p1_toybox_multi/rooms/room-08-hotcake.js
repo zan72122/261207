@@ -336,7 +336,7 @@
       const ask = (v, dir) => { if (canToss()) toss(v, dir); else if (cake && cake.mode === 'pan') want = { v, dir, t: 1.3 }; };
       function toss(v, dir) {
         const s = clamp((v - 360) / 1050, 0, 1), ready = cake.flips > 0; flings++; peak = 0; armed = false; slow = 0; again = 0; pokes = 0; want = null; hold.n++; hold.rev = 0; if (v < 560) pan.vy -= 420;
-        if (s > .82) { strongN++; if (bird.fly < 0) bird.fly = 0; } const toPoro = dir < -.62 || (s > .82 && strongN % 3 === 2);
+        if (s > .82) { strongN++; if (bird.fly < 0) bird.fly = 0; } const toPoro = dir < -.62 || (s > .82 && strongN % 4 === 2);
         const to = toPoro ? 'poro' : ready ? 'plate' : 'pan', n = to === 'pan' ? (s < .36 ? 1 : s < .78 ? 3 : 5) : (s < .5 ? 2 : 4);
         fling(to, n, s, dir);
         sfx.fx('whoosh', { vol: .55 + s * .5, deg: s * 5 }); sfx.note('marimba', 2 + Math.round(s * 5), { vol: .13 }); flare = 1; grip.kick(-4);
@@ -369,7 +369,7 @@
           checkTower();
         }
       }
-      const checkTower = () => { if (tw.cakes.length >= GOAL && show.t < 0 && show.t > -2) { if (show.t > -1) return; show.t = -.5; show.n++; ladleWait = show.n % 3 === 2 ? 4 : 3.1; } };
+      const checkTower = () => { if (tw.cakes.length >= GOAL && show.t < 0 && show.t > -2) { if (show.t > -1) return; show.t = -.35; show.n++; ladleWait = show.n % 3 === 2 ? 4 : 3.1; } };
       const cheer = v => { poro.joy = Math.max(poro.joy, v); for (const g of guests) g.joy = Math.max(g.joy, v * .8); };
 
       /* ---------- 塔ができたとき ---------- */
@@ -392,18 +392,18 @@
         for (let i = S.fired; i < L.length; i++) { const last = i === L.length - 1, when = last ? 2.3 : 1.35 + i * gap; if (S.t >= when) { addTop(L[i], last); S.fired = i + 1; } }
         if (at(2.72)) { // いちばんきれいな瞬間
           const q = topPos(); joyNow(q.x, q.y - 60); sweep = 0; rays = night ? 0 : 1.15; shake = night ? 3 : 6; tw.sq.kick(3);
-          burst(q.x, q.y - 50, 22, ['star', 'heart', 'spark'], ['#ffe27a', '#ff9db6', '#fff3c4', S.th.lite], 460, 200); if (night) { S.lit = 1; sfx.fx('sparkle', { vol: .7 }); }
-          for (let i = 0; i < 18; i++) motes.add({ x: api.range(640, 1500), y: api.range(330, 420), vx: api.range(-20, 20), vy: api.range(40, 110), drag: 0, r: api.range(7, 12), kind: api.pick(['petal', 'petal', 'star', 'heart']), color: api.pick(['#ffb3c4', '#ffe27a', '#fff4dc', S.th.lite]), life: api.range(2, 3.4), sway: 50, rot: api.rand() * 6, spin: 1.6 });
+          burst(q.x, q.y - 50, night ? 14 : 22, ['star', 'heart', 'spark'], ['#ffe27a', '#ff9db6', '#fff3c4', S.th.lite], 460, 200); if (night) { S.lit = 1; sfx.fx('sparkle', { vol: .7 }); }
+          for (let i = 0; i < (night ? 11 : 18); i++) motes.add({ x: api.range(640, 1500), y: api.range(330, 420), vx: api.range(-20, 20), vy: api.range(40, 110), drag: 0, r: api.range(7, 12), kind: api.pick(['petal', 'petal', 'star', 'heart']), color: api.pick(['#ffb3c4', '#ffe27a', '#fff4dc', S.th.lite]), life: api.range(2, 3.4), sway: 50, rot: api.rand() * 6, spin: 1.6 });
         }
-        if (night && S.lit) { S.lit = Math.min(3, S.lit + dt); if (Math.floor(S.t * 24) !== Math.floor(w * 24)) for (const o of S.tops) if (o.k === 'candle' && api.rand() < .7) { const [x, y] = wick(o), a = -PI / 2 + api.range(-1.1, 1.1), v = api.range(120, 330); motes.add({ x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 460, r: api.range(4, 8), kind: 'spark', color: api.pick(['#ffe27a', '#fff3c4', '#ffb45e', '#ff9db6']), life: api.range(.35, .7) }); } }
-        if (night && at(4.25)) { S.lit = 0; sfx.fx('whoosh', { vol: .6, deg: 4 }); sfx.fx('cheer', { vol: .5, delay: .15 }); for (const g of guests) { g.sq.kick(-5); g.joy = 1.6; g.puff = .5; } for (const o of S.tops) if (o.k === 'candle') { const [x, y] = wick(o); puff(x, y - 8, 20, .8, 0, -60, 1.3); } }
-        if (at(night ? 4.75 : 3.95)) { eat.on = true; eat.t = 0; eat.i = 0; eat.step = 0; eat.fast = false; S.t = -1; S.done = true; for (let i = S.tops.length - 1; i >= 0; i--) if (S.tops[i].k === 'candle') { const o = S.tops[i], [x, y] = wick(o); S.tops.splice(i, 1); motes.add({ x, y: y + 30, vy: -120, r: 12, kind: 'star', color: '#ffd1e2', life: .7 }); } }
+        if (night && S.lit) { S.lit = Math.min(3, S.lit + dt); if (Math.floor(S.t * 15) !== Math.floor(w * 15)) for (const o of S.tops) if (o.k === 'candle' && api.rand() < .7) { const [x, y] = wick(o), a = -PI / 2 + api.range(-1.1, 1.1), v = api.range(120, 330); motes.add({ x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 460, r: api.range(4, 8), kind: 'spark', color: api.pick(['#ffe27a', '#fff3c4', '#ffb45e', '#ff9db6']), life: api.range(.35, .7) }); } }
+        if (night && at(4.0)) { S.lit = 0; sfx.fx('whoosh', { vol: .6, deg: 4 }); sfx.fx('cheer', { vol: .5, delay: .15 }); for (const g of guests) { g.sq.kick(-5); g.joy = 1.6; g.puff = .5; } for (const o of S.tops) if (o.k === 'candle') { const [x, y] = wick(o); puff(x, y - 8, 20, .8, 0, -60, 1.3); } }
+        if (at(night ? 4.5 : 3.85)) { eat.on = true; eat.t = 0; eat.i = 0; eat.step = 0; eat.fast = false; S.t = -1; S.done = true; for (let i = S.tops.length - 1; i >= 0; i--) if (S.tops[i].k === 'candle') { const o = S.tops[i], [x, y] = wick(o); S.tops.splice(i, 1); motes.add({ x, y: y + 30, vy: -120, r: 12, kind: 'star', color: '#ffd1e2', life: .7 }); } }
       }
       // ごほうびの合図は1回だけ。ここで思い出も書く
       function joyNow(x, y) { api.spark(x, y); if (api.memo) api.memo.n = show.n; sfx.fx('cheer'); sfx.fx('sparkle', { delay: .3 }); for (const g of guests) { hopG(g, 420); g.joy = 2.6; } poro.joy = 2.6; poro.vy = 380; }
       const wick = o => { const q = topPos(), R = TR * (1 + tw.swell.v * .16) * .97; return [q.x + o.u * R * .94, q.y + o.v * R * PSY * .94 - o.h - o.z + 5 - 70 * o.s]; };
       // 空のメリーゴーラウンド
-      function ringPos(i, n) { const S = show, a = i / n * TAU + S.spin, l = smooth(clamp((S.t - .3 - (n - 1 - i) * .13) / .7, 0, 1)), p = layerPos(i), d = Math.sin(a), X = CX + Math.cos(a) * 330, Y = CY + d * 96 + Math.sin(t * 3 + i * 1.7) * 9; return { x: lerp(p.x, X, l), y: lerp(p.y, Y, l) - Math.sin(l * PI) * 60, R: TR * lerp(1, .84 + .2 * d, l), a: lerp(PLATE_A, .62 + .16 * Math.sin(t * 2.2 + i), l), psi: l * Math.sin(S.spin * 1.5 + i) * .5, l, d }; }
+      function ringPos(i, n) { const S = show, a = i / n * TAU + S.spin, l = smooth(clamp((S.t - .3 - (n - 1 - i) * .13) / .7, 0, 1)), p = layerPos(i), d = Math.sin(a), X = CX + Math.cos(a) * 330, Y = CY + d * 96 + Math.sin(t * 3 + i * 1.7) * 9; return { x: lerp(p.x, X, l), y: lerp(p.y, Y, l) - Math.sin(l * PI) * 60, R: TR * lerp(1 + tw.swell.v * .16, .84 + .2 * d, l), a: lerp(PLATE_A, .62 + .16 * Math.sin(t * 2.2 + i), l), psi: l * Math.sin(S.spin * 1.5 + i) * .5, l, d }; }
       function stepRing(dt, at) {
         const S = show, C = tw.cakes, n = C.length; S.sv += (1.9 - S.sv) * dt * 1.4; S.spin += S.sv * dt;
         for (let i = 0; i < n; i++) { if (at(.3 + (n - 1 - i) * .13)) { sfx.fx('whoosh', { vol: .5, deg: i * 2 }); sfx.note('marimba', 3 + (n - i) * 2, { vol: .15 }); } if (at(1.15 + i * .2)) { C[i].hat = .001; const p = ringPos(i, n); sfx.fx('pop', { vol: .6, deg: 2 + i }); burst(p.x, p.y - 30, 6, ['heart', 'dot'], ['#fff3f6', S.th.lite], 150, 90); } if (C[i].hat) C[i].hat = Math.min(1, C[i].hat + dt * 3.6); }
@@ -432,7 +432,7 @@
         if (!tw.cakes.length) mealDone();
       }
       function mealDone() {
-        eat.on = false; camTo = 0; tw.swell.set(0); if (show.syr > 1.3) { smear = 1; smearC = show.th; } show.syr = 0; show.done = false; show.lit = 0; show.tops.length = 0; sfx.fx('giggle'); sfx.note('bell', 5, { vol: .1 }); eat.wait = 1.5; tw.plate.kick(5);
+        eat.on = false; camTo = 0; tw.swell.set(0); if (show.syr > 1.3) { smear = 1; smearC = show.th; } show.syr = 0; show.done = false; show.lit = 0; show.tops.length = 0; sfx.fx('giggle'); sfx.note('bell', 5, { vol: .1 }); eat.wait = 1.15; tw.plate.kick(5);
         for (const g of guests) { g.joy = 2; hopG(g, 380); motes.add({ x: g.x, y: g.y - 150, vy: -70, r: 15, kind: 'heart', color: '#ff8fa6', life: 1.4 }); }
         // 記念の写真が1まい、壁へ飛んでいく。旗も3つふえる
         const i = show.n - 1; snap = { i, c: photo(i), t: 0 }; sfx.fx('tick', { vol: .9, deg: 5 }); sfx.fx('sparkle', { vol: .5 }); flash = 1; flagTo = Math.min(18, show.n * 3);
@@ -486,8 +486,8 @@
         if (cake) {
           const down = 1 - cake.up;
           if (cake.mode === 'pan') {
-            if (cake.grow < 1) { cake.grow = Math.min(1, cake.grow + dt / .88); morph(); }
-            if (cake.grow > .85 && hz < 8) { const c = cake.c[down]; cake.c[down] = Math.min(1, c + dt * (c < .62 ? (cake.flips ? .42 : .34) : .045)); sizTo = .010 + .006 * (1 - c); }
+            if (cake.grow < 1) { cake.grow = Math.min(1, cake.grow + dt / .72); morph(); }
+            if (cake.grow > .85 && hz < 8) { const c = cake.c[down]; cake.c[down] = Math.min(1, c + dt * (c < .62 ? (cake.flips ? .44 : .42) : .045)); sizTo = .010 + .006 * (1 - c); }
             if (!cake.flips) cake.bub = Math.max(cake.bub, clamp(cake.c[0] * 1.6, 0, 1)); 
             if (cake.c[down] > (cake.flips ? .3 : .48) && !held && hz <= 0 && (cueT -= dt) <= 0) { // 返しどき: 生地がぽこっとはね、ふちが光る。待っている間もくり返す
               const [x, y] = panC(), first = !cued; cued = true; cueT = 1.9; hz = .5; hv = first ? 250 : 215; sq.kick(first ? -5 : -3); if (first) { sfx.note('bell', 7, { vol: .08 }); sfx.note('bell', 9, { vol: .06, delay: .1 }); flare = Math.max(flare, .6); poro.joy = Math.max(poro.joy, .9); }
@@ -510,7 +510,7 @@
         if (poro.hat > 0) { poro.hat += dt; if (air) { air.x = 118 + Math.sin(poro.hat * 9) * 5; air.y = 968 - 154 - poro.hop + poro.sq.v * 40; air.a = PAN_A; air.psi = 0; } if (poro.hat > .8) { poro.hat = 0; poro.vy = 430; poro.sq.kick(-4); const r = cake.flips > 0, s = .45; fling(r ? 'plate' : 'pan', r ? 2 : 3, s, 0); sfx.fx('whoosh', { vol: .8, deg: 3 }); sfx.fx('giggle', { vol: .8, deg: 2 }); } }
         // おたまで生地をつぐ
         if (!cake && ladle < 0 && (ladleWait -= dt) <= 0) { ladle = 0; bowl.kick(4); sfx.fx('drop', { vol: .6, deg: -4 }); }
-        if (ladle >= 0) { const w = ladle; ladle += dt; if (w < .5 && ladle >= .5) { setCake(nextShape()); sfx.fx('rub', { vol: .7, deg: 5 }); poro.joy = Math.max(poro.joy, .5); } if (w > .5 && ladle < 1.4 && Math.floor(w * 7) !== Math.floor(ladle * 7)) sfx.tone({ f: 230 + ladle * 160, to: 330 + ladle * 190, dur: .08, vol: .05 }); if (ladle > 1.95) ladle = -1; }
+        if (ladle >= 0) { const w = ladle; ladle += dt * 1.25; if (w < .5 && ladle >= .5) { setCake(nextShape()); sfx.fx('rub', { vol: .7, deg: 5 }); poro.joy = Math.max(poro.joy, .5); } if (w > .5 && ladle < 1.4 && Math.floor(w * 7) !== Math.floor(ladle * 7)) sfx.tone({ f: 230 + ladle * 160, to: 330 + ladle * 190, dur: .08, vol: .05 }); if (ladle > 1.95) ladle = -1; }
         // 湯気
         steamT += dt; if (steamT > .17) { steamT = 0; if (cake && cake.mode === 'pan' && cake.grow > .8) { const [x, y] = panC(), c = cake.c[1 - cake.up]; for (let i = 0; i < (c > .3 ? 2 : 1); i++) puff(x + api.range(-130, 130), y - 25, 28 + c * 36, .16 + c * .62, api.range(-12, 12), -75 - c * 60, 1.8); } if (tw.cakes.length > 1 && api.rand() < .5 && show.t < 0) { const q = topPos(); puff(q.x + api.range(-70, 70), q.y - 10, 26, .26, 0, -55, 1.5); } if (api.rand() < .55) puff(230, 598, 17, .4, 26, -46, 1.5); }
         for (let i = steam.length - 1; i >= 0; i--) { const p = steam[i]; p.t += dt; if (p.t > p.life) { steam.splice(i, 1); continue; } p.x += (p.vx + Math.sin(p.t * 3 + p.ph) * 14) * dt; p.y += p.vy * dt; p.vx *= .97; p.vy = p.vy * .985 - .3; }
@@ -519,9 +519,9 @@
         if (show.t > -1) { if (show.t < 0) { show.t = Math.min(0, show.t + dt); if (show.t === 0) { show.t = -.0001; stepShow(dt); } } else stepShow(dt); }
         for (const o of show.tops) { o.sq.step(dt); if (!o.down) { o.vz += 2400 * dt; o.z -= o.vz * dt; if (o.z <= 0) { o.z = 0; o.down = true; o.sq.kick(6); tw.sq.kick(1.3); sfx.note('marimba', Math.min(12, o.note + 2), { vol: .13 }); const q = topPos(); motes.add({ x: q.x + o.u * TR, y: q.y + o.v * TR * PSY - o.h, r: 30, kind: 'ring', color: '#fff3c4', life: .35 }); } } }
         for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.t += dt; if (b.t > b.T) bits.splice(i, 1); }
-        if (eat.on) { eat.t += dt; if (eat.t > (eat.fast ? .07 : .27)) { eat.t = 0; for (let j = 0; j < 4; j++) { const g = guests[[0, 3, 1, 2][eat.i++ % 4]]; if (g && g.enter >= 1 && startBite(g)) break; } } }
+        if (eat.on) { eat.t += dt; if (eat.t > (eat.fast ? .07 : camTo ? .24 : .17)) { eat.t = 0; for (let j = 0; j < 4; j++) { const g = guests[[0, 3, 1, 2][eat.i++ % 4]]; if (g && g.enter >= 1 && startBite(g)) break; } } }
         if (eat.wait > 0 && (eat.wait -= dt) <= 0) { leaving = guests; for (const g of leaving) g.out = .001 + g.i * .09; callGuests(false); }
-        const night = show.kind === 2 && show.t > .15 && show.t < 4.3; dark = clamp(dark + (night ? dt * 1.5 : -dt * 1.1), 0, 1); sky += clamp(skyTo - sky, 0, dt * .4);
+        const night = show.kind === 2 && show.t > .15 && show.t < 4.05; dark = clamp(dark + (night ? dt * 1.5 : -dt * 1.1), 0, 1); sky += clamp(skyTo - sky, 0, dt * .4);
         flash = Math.max(0, flash - dt * 2.6); if (flagK < flagTo) { const f = Math.floor(flagK); flagK = Math.min(flagTo, flagK + dt * 4); if (Math.floor(flagK) !== f) sfx.note('marimba', 4 + f % 6, { vol: .08 }); }
         for (const p of pics) if (p) p.sp.step(dt); if (snap) { snap.t += dt / 1.15; if (snap.t >= 1) { const p = pics[snap.i % 8] = { i: snap.i, c: snap.c, sp: api.spring(0, 90, 3.2) }, [x, y] = SPOT[snap.i % 8]; p.sp.kick(4); sfx.fx('pop', { vol: .7, deg: 3 }); sfx.note('bell', 4, { vol: .08 }); burst(x, y, 8, ['star', 'heart'], ['#ffe27a', '#ff9db6'], 170, 60); skyTo = snap.i + 1; snap = null; } }
         if (bring) { const g = guests[2]; if (bring.t < 0) { const e = clamp(g.enter, 0, 1); bring.x = e < 1 ? lerp(1660, g.x, easeOut(e)) : g.x; bring.y = g.y - 196 - g.hop - Math.abs(Math.sin(e * PI * 6)) * 30 * (1 - e * .5); if (g.enter < 0) bring.x = 1700; if (g.enter >= 1 && show.t < 0 && !eat.on) { bring.t = 0; bring.x0 = bring.x; bring.y0 = bring.y; g.sq.kick(-4); hopG(g, 260); sfx.fx('whoosh', { vol: .6, deg: 3 }); } } else { bring.t += dt / .62; const u = Math.min(1, bring.t), q = topPos(); bring.x = lerp(bring.x0, PLX, u); bring.y = lerp(bring.y0, q.y - TT * .45, u) - Math.sin(u * PI) * 130; bring.a = PLATE_A + u * TAU; if (u >= 1) { const c = bring.c; bring = null; c.ox = api.range(-5, 5); tw.cakes.push(c); tw.sq.kick(5); tw.plate.kick(3); sfx.fx('thud', { vol: .5 }); sfx.note('marimba', tw.cakes.length * 2 - 1, { vol: .14 }); burst(PLX, q.y - 14, 8, ['star', 'spark'], ['#ffe27a', '#fff3c4'], 230, 120); checkTower(); } } }
@@ -580,7 +580,7 @@
         let bx = bird.x, by = 436 - Math.sin(bird.hop * PI) * 12, fl = 0, dir = -1; if (bird.fly >= 0) { const u = bird.fly, a = u * TAU; bx = 566 - 130 * (1 - Math.cos(a)); by = 436 - 170 * Math.sin(u * PI) - 22 * Math.sin(a * 2); fl = 1; dir = u < .5 ? -1 : 1; }
         g.save(); g.translate(bx, by); g.scale(dir, 1); g.fillStyle = '#3f86c9'; g.beginPath(); g.moveTo(-14, -14); g.lineTo(-34, -20 - fl * 4); g.lineTo(-30, -8); g.fill(); api.ball(g, 0, -17, 17, '#6cb4ee', { shine: 0 }); g.fillStyle = '#fff1d6'; g.beginPath(); g.ellipse(4, -11, 11, 9, 0, 0, TAU); g.fill(); g.fillStyle = '#f7a23c'; g.beginPath(); g.moveTo(15, -21); g.lineTo(26, -17); g.lineTo(15, -14); g.fill(); g.fillStyle = '#33304a'; g.beginPath(); g.arc(8, -21, 2.8, 0, TAU); g.fill(); g.save(); g.translate(-3, -18); g.rotate(fl ? Math.sin(t * 34) * 1.1 - .4 : .25); g.fillStyle = '#4b96dc'; g.beginPath(); g.ellipse(-8, 0, 14, 7, 0, 0, TAU); g.fill(); g.restore(); g.restore(); g.restore();
         g.save(); g.beginPath(); g.rect(WIN.x, WIN.y, WIN.w, WIN.h); g.clip(); { const d = dayNow(), W = d.w; if (W[2] < 250) { g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${W[0] | 0},${W[1] | 0},${W[2] | 0})`; g.fillRect(WIN.x, WIN.y, WIN.w, WIN.h); g.globalCompositeOperation = 'source-over'; }
-          if (d.g > .02) api.glow(g, 455, 330, 220, '#ff9d5c', d.g * .5); if (d.s > .02) { api.glow(g, 330, 150, 90, '#fff0bd', d.s * .6); g.globalAlpha = d.s; api.ball(g, 330, 150, 27, '#fff0bd', { shine: 0 }); g.fillStyle = '#ffd98a'; rr(g, 537, 326, 14, 14, 3); g.fill(); g.fillStyle = '#fff6cf'; for (let i = 0; i < 11; i++) { api.starPath(g, 390 + (i * 71) % 236, 118 + (i * 47) % 150, (3 + i % 3) * (.75 + .25 * Math.sin(t * 2.4 + i * 1.9)), i, 4, .35); g.fill(); } g.globalAlpha = 1; } } g.restore();
+          if (d.g > .02) api.glow(g, 455, 330, 220, '#ff9d5c', d.g * .5); if (d.s > .02) { g.globalAlpha = d.s; g.fillStyle = '#1f3d90'; g.beginPath(); g.arc(330, 150, 34, 0, TAU); g.fill(); g.globalAlpha = 1; api.glow(g, 412, 168, 88, '#fff0bd', d.s * .6); g.globalAlpha = d.s; api.ball(g, 412, 168, 23, '#fff0bd', { shine: 0 }); g.fillStyle = '#ffd98a'; rr(g, 537, 326, 14, 14, 3); g.fill(); g.fillStyle = '#fff6cf'; for (let i = 0; i < 11; i++) { api.starPath(g, i % 3 ? 480 + (i * 71) % 116 : 350 + i * 9, i % 3 ? 122 + (i * 47) % 140 : 215 + i * 5, (3 + i % 3) * (.75 + .25 * Math.sin(t * 2.4 + i * 1.9)), i, 4, .35); g.fill(); } g.globalAlpha = 1; } } g.restore();
         g.drawImage(frameL, 245, 66, 420, 420); g.save(); g.translate(352, 446); g.rotate(wind.v * .05); g.drawImage(vaseL, -48, -110, 96, 115); g.restore();
         const sw = wind.v + Math.sin(t * .9) * .035;
         for (const d of [0, 1]) { g.save(); if (d) { g.translate(686, 82); g.scale(-1, 1); } else g.translate(222, 82); g.transform(1, 0, clamp(d ? -sw : sw, -.3, .3) * .55, 1, 0, 0); g.drawImage(curtain, 0, 0, 120, 400); g.restore(); }
