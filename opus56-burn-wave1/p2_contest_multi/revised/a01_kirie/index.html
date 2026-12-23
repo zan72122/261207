@@ -471,7 +471,7 @@ const V = { W: 1024, H: 768, s: 1, gy: .8, D: 174, por: false };
 let G = null, scene = null, loud = true, paused = false;
 const cam = { x: -330, y: 0, sh: 0, shv: 0 };
 
-function layout() { V.W = Math.max(200, window.innerWidth); V.H = Math.max(200, window.innerHeight); V.por = V.H > V.W * 1.05; V.gy = V.por ? .56 : V.H < 480 ? .83 : .80; V.D = clamp(V.W * .146, 72, 190); V.ps = Math.min(.80 * V.W / 612, V.H * V.gy / 640); V.dk = V.por ? clamp((V.H * (1 - V.gy) - 92) / V.ps / 560, .45, 1.1) : 1; } // 縦：かぼちゃが幅の8割。手前の草地（奥行き V.dk）に綱と仲間を斜めに並べる
+function layout() { V.W = Math.max(200, window.innerWidth); V.H = Math.max(200, window.innerHeight); V.por = V.H > V.W * 1.05; V.gy = V.por ? .56 : V.H < 480 ? .83 : .80; V.D = clamp(V.W * .146, 72, 190); V.ps = Math.min(.80 * V.W / 561, V.H * V.gy / 640); V.dk = V.por ? clamp((V.H * (1 - V.gy) - 92) / V.ps / 560, .45, 1.1) : 1; } // 縦：かぼちゃが幅の8割。手前の草地（奥行き V.dk）に綱と仲間を斜めに並べる
 const CREW = { hari: 64, usagi: 70, buta: 80, hitsuji: 86, kaeru: 62, kuma: 116, kaba: 132, kitsune: 74, pengin: 66, risu: 62, tanuki: 80, zou: 130 };
 
 const newPose = () => ({ hx: 0, hy: 20, lean: 0, head: 0, hdx: 0, hdy: 0, tail: 0, scarf: 0, sx: 1, sy: 1, fx: [8, -8], fy: [0, 0], fa: [0, 0], ax: [18, 10], ay: [-24, -22], elb: 1, st: 1 });
@@ -499,7 +499,7 @@ function setScene(kind, night = false) {
 const gnd = x => scene.g(x);
 function order() { // 列の並び。横：手前と奥の2列に互いちがい。縦：かぼちゃの前から右手前へ、綱にそって斜めに
   const n = G.crew.length;
-  if (V.por) { const K = V.dk, w = i => CREW[G.crew[i].name] || 60, ring = G.kind === 'field' || G.kind === 'hill'; let sum = 0, a = 0; for (let i = 1; i < n; i++) sum += w(i - 1) + w(i); const X = Math.min(216, 80 * (n - 1)), Y = Math.min(ring ? 384 : 452, 112 * (n - 1)); G.crew.forEach((o, i) => { if (i) a += w(i - 1) + w(i); const u = sum ? a / sum : 0; o.off = 84 + X * u - (w(i) < 100 && i + 1 < n && w(i + 1) >= 100 ? 46 : 0); o.dep = (72 + Y * u) * K; o.lane = 1; }); const L = G.crew[n - 1]; G.lineEnd = L ? L.off - 6 : 200; G.ringDep = L ? L.dep + 88 : 160; G.push.forEach((o, i) => { o.off = i * 34; o.dep = 58 * K; }); }
+  if (V.por) { const K = V.dk, w = i => CREW[G.crew[i].name] || 60, ring = G.kind === 'field' || G.kind === 'hill'; let sum = 0, a = 0; for (let i = 1; i < n; i++) sum += w(i - 1) + w(i); const X = Math.min(n < 5 ? 172 : n < 6 ? 150 : n < 7 ? 125 : 100, 80 * (n - 1)), Y = Math.min(ring ? 384 : 452, 112 * (n - 1)); G.crew.forEach((o, i) => { if (i) a += w(i - 1) + w(i); const u = sum ? a / sum : 0; o.off = 84 + X * u - (w(i) < 100 && i + 1 < n && w(i + 1) >= 100 ? 46 : 0); o.dep = (72 + Y * u) * K; o.lane = 1; }); const L = G.crew[n - 1]; G.lineEnd = L ? L.off - 6 : 200; G.ringDep = L ? L.dep + 88 : 160; G.push.forEach((o, i) => { o.off = i * 34; o.dep = 58 * K; }); }
   else { const k = n >= 6 ? .80 : n >= 5 ? .88 : 1; let x = 340; G.crew.forEach((o, i) => { const w = (CREW[o.name] || 60) * k; o.off = x + w / 2; x += w; o.lane = n >= 3 ? (i + 1) % 2 : 1; o.dep = o.lane ? 24 : -4; }); G.lineEnd = x; G.ringDep = 0; G.push.forEach((o, i) => { o.off = -i * 32; o.dep = 16; }); }
   zsort();
 }
@@ -517,11 +517,13 @@ function go(kind, cols, style) { if (G.tr) return; G.tr = { t: 0, kind, done: fa
 /* --- 引っぱる（場面ごとに手応えがちがう）---
    畑：綱を引いてぬく／坂：綱で引き上げ、丸太をのりこえる／川：波を押して運ぶ／夜：ちょうちんに灯りをともすと、みんなが進む */
 function pullStart(id, x, y, near) {
-  G.pull = { id, sx: x, sy: y, x, y, ax: x, ay: y, d: 0, peak: 0, near, tick: 0, yoi: false, cool: 0, slip: false, full: false, hx0: G.hd.x, hy0: G.hd.y, moved: 0 };
+  /* 画面の端でつかんでも引ききれる幅にする（k）。お手本が引いている途中でつかんだら、その力を半分もらって続きから（cr） */
+  const room = V.por ? Math.max(V.W - x, V.H - y) : V.W - x, k = swimming() ? 1 : clamp((room - 12) / V.D, .3, 1), cr = near ? .5 * (G.dm || 0) : 0;
+  G.pull = { id, k, cr, sx: x, sy: y, x, y, ax: x, ay: y, d: 0, peak: 0, near, tick: 0, yoi: false, cool: 0, slip: false, full: false, hx0: G.hd.x, hy0: G.hd.y, moved: 0 };
   G.crew.forEach(o => { o.sqv += 1.6; }); G.hd.g = 1; SND.grab();
 }
 /* どちらへ引いても綱は張る。かぼちゃから離れる向き（横は右、縦は下と右）がいちばんよくきく */
-function pullDist(q) { const dx = q.x - q.ax, dy = q.y - q.ay, wx = dx > 0 || swimming() ? 1 : .5; return hyp(dx * wx, dy * (V.por ? (dy > 0 ? 1 : .6) : .5)) / V.D; }
+function pullDist(q) { const dx = q.x - q.ax, dy = q.y - q.ay, wx = dx > 0 || swimming() ? 1 : .5; return hyp(dx * wx, dy * (V.por ? (dy > 0 ? 1 : .6) : .5)) / (V.D * q.k) + q.cr; }
 function pullMove(x, y) { const q = G.pull; if (!q) return; q.moved += Math.abs(x - q.x); q.x = x; q.y = y; }
 function pullEnd() { const q = G.pull; if (!q) return; if (!q.slip) { if (q.full) { if (G.kind === 'field' && G.phase === 'field' && G.crew.length < 4) slip(); } else if (q.peak > .22 && q.cool <= 0) heave(q.peak, true); } G.pull = null; SND.rel(); }
 /* 連打・本体タップ：1回は小さくても、続けるほど力がたまる */
@@ -545,13 +547,13 @@ function heave(p, rel, hold) {
 }
 const nextLog = () => G.kind === 'hill' && G.logs ? G.logs.find(l => !l.done) : null;
 function advTo(x) { const l = nextLog(); G.pk.xt = l ? Math.min(x, l.x) : x; }
-function stepLen() { const n = G.crew.length; if (G.kind === 'hill') return G.crew.some(o => o.name === G.cast.sleep) ? 380 : 345; if (G.kind === 'river') return G.crew.some(o => o.name === G.cast.big) ? 285 : 250; return 120; }
+function stepLen() { const n = G.crew.length; if (G.kind === 'hill') return G.crew.some(o => o.name === G.cast.sleep) ? 380 : 345; if (G.kind === 'river') return G.crew.some(o => o.name === G.cast.big) ? 262 : 232; return 120; }
 /* 丸太をのりこえる：ぴょん、どすん */
 function overLog(l) { l.done = 1; const p = G.pk; p.xt = p.x; p.air = true; p.hop = 40; p.hv = 470; p.v = 0; p.sqv = -4; G.T = 0; if (G.pull) { G.pull.full = false; G.pull.peak = 0; G.pull.cool = .8; } SND.boing(1); G.crew.forEach((o, i) => { o.sur = .5; o.jump = 1; o.vy = 220 + i * 14; }); }
 /* 川：押した波がかぼちゃの下を通って、もちあげて運ぶ */
 function launchWave(p) { const h = G.hd; (G.wvs = G.wvs || []).push({ x: h.x, y: h.y, t: 0, p, up: 0 }); if (G.wvs.length > 3) G.wvs.shift(); G.hwk = 0; splash(h.x + 40, h.y - 10, 8, 1); SND.splash2(p); const r = G.pk.x + (V.por ? -160 : -360); h.x = r; h.vx = 0; }
 /* 夜：灯りがともると、みんなが元気になって綱を引く */
-function lightLan(l) { if (l.lit) return; l.lit = 1; l.t = 0; G.idle = 0; const k = G.lans.filter(q => q.lit).length; SND.bell(k * 2 - 1); SND.bell(k * 2 + 1); for (let i = 0; i < 10; i++) part('star', l.x, l.y, rr(-240, 240), -rr(20, 260), { g: 260, life: rr(.8, 1.3), s: rr(.7, 1.3) }); part('ring', l.x, l.y, 0, 0, { g: 0, life: .5, s: 1.7 }); G.crew.concat(G.push).forEach(o => { o.joy = Math.max(o.joy, .5); }); G.goL = (G.goL || 0) + 1; }
+function lightLan(l) { if (l.lit) return; l.lit = 1; l.t = 0; G.idle = 0; const k = G.lans.filter(q => q.lit).length; SND.bell(k - 1); SND.bell(k + 1); for (let i = 0; i < 10; i++) part('star', l.x, l.y, rr(-240, 240), -rr(20, 260), { g: 260, life: rr(.8, 1.3), s: rr(.7, 1.3) }); part('ring', l.x, l.y, 0, 0, { g: 0, life: .5, s: 1.7 }); G.crew.concat(G.push).forEach(o => { o.joy = Math.max(o.joy, .5); }); G.goL = (G.goL || 0) + 1; }
 /* ちからが足りない：綱がすべって、みんなでしりもち */
 function slip() { const q = G.pull; if (q) { q.slip = true; q.cool = 1; } G.crew.forEach((o, i) => { o.fall = .05 + i * .09; }); G.T = 0; SND.slip(); cam.shv += 120; }
 
@@ -590,9 +592,9 @@ function tick() {
   const dt = DT, p = G.pk; G.t += dt; G.pt += dt; G.beat += dt * (1.9 + .12 * G.streak); if (!G.pull) G.idle += dt; else G.idle = 0; if (G.t - G.lastHeave > 3.4) G.streak = Math.max(0, G.streak - dt * 2);
   /* 指 → 綱の張り */
   let Tt = 0; const q = G.pull;
-  if (q) { q.cool -= dt; if (q.slip) { if (q.cool <= 0) { q.slip = false; q.ax = q.x; q.ay = q.y; q.peak = 0; q.yoi = false; q.full = false; q.tick = 0; } } else { const d = pullDist(q); Tt = d < 1 ? Math.pow(d, .85) : 1 + .1 * (1 - Math.exp(-(d - 1) * 2)); } }
-  else if (interactive() && G.idle > 2.6) { const c = (G.idle - 2.6) % 3.6; if (c < 1.1) Tt = .26 * Math.sin(c / 1.1 * PI); } // 放っておくと、仲間だけで少し引いてみる
-  if (G.autoT > 0) { G.autoT -= dt; Tt = Math.max(Tt, .92); } G.pw = Math.max(0, (G.pw || 0) - dt * .45); if (G.goL && interactive() && !(G.autoT > 0) && G.t - G.lastHeave > .5) { G.goL--; G.step1 = 195; heave(1); G.step1 = 0; G.autoT = .55; }
+  if (q) { q.cool -= dt; if (q.slip) { if (q.cool <= 0) { q.slip = false; q.cr = 0; q.ax = q.x; q.ay = q.y; q.peak = 0; q.yoi = false; q.full = false; q.tick = 0; } } else { const d = pullDist(q); Tt = d < 1 ? Math.pow(d, .85) : 1 + .1 * (1 - Math.exp(-(d - 1) * 2)); } }
+  else if (interactive()) { const dm = demoPull(), was = G.dm || 0; G.dm = dm; if (dm > 0) { Tt = .62 * dm; if (G.kind === 'field' && G.crew.length < 4 && !G.touches && dm < was && was > .97) slip(); } /* お手本：引く→すべって しりもち */ else if (G.idle > 2.6) { const c = (G.idle - 2.6) % 3.6; if (c < 1.1) Tt = .26 * Math.sin(c / 1.1 * PI); } } // 放っておくと、仲間だけで少し引いてみる
+  if (G.autoT > 0) { G.autoT -= dt; Tt = Math.max(Tt, .92); } G.pw = Math.max(0, (G.pw || 0) - dt * .45); if (G.goL && interactive() && !(G.autoT > 0) && G.t - G.lastHeave > .5) { G.goL--; G.step1 = 140; heave(1); G.step1 = 0; G.autoT = .55; }
   const T0 = G.T; G.T = damp(G.T, Tt, Tt > G.T ? 26 : 12, dt);
   if (q && !q.slip && interactive()) {
     const k = Math.floor(G.T * 7); if (k > q.tick) { q.tick = k; SND.tick(k); } else if (k < q.tick - 1) q.tick = k; if (G.T > .36 && !q.yoi) { q.yoi = true; SND.yoi(G.crew); }
@@ -635,13 +637,14 @@ function tickPhase(dt) {
     if (p.x > GOAL.night && !G.tr) arrive();
   } else tickFinale(dt);
 }
-function camSnap() { const v = camGoal(); cam.x = v.x; cam.y = v.y; V.s = G.z = v.s; cam.sh = cam.shv = 0; const h = G.hd; h.x = h.x0 = G.crew.length ? G.pk.x + tailX() : 0; h.y = gnd(h.x) - 40 + (G.ringDep || 0); if (swimming()) { h.x = G.pk.x + (V.por ? -160 : -360); h.y = V.por ? 400 * V.dk : 14; } }
+function camSnap() { const v = camGoal(); cam.x = v.x; cam.y = v.y; V.s = G.z = v.s; cam.sh = cam.shv = 0; const h = G.hd; h.x = h.x0 = G.crew.length ? G.pk.x + tailX() : 0; h.y = gnd(h.x) - 40 + (G.ringDep || 0); if (swimming()) { h.x = G.pk.x + (V.por ? -160 : -360); h.y = V.por ? 400 * V.dk : -8; } }
 function placeCrew(m = 'line') { order(); G.crew.forEach(o => { o.x = o.px = G.pk.x + o.off; o.y = gnd(o.x) + (m === 'swim' ? depW(o) : o.dep); setMode(o, m); o.toTop = 0; o.jump = 0; o.hop = 0; o.f = o.ft = 1; o.fall = 0; }); G.push.forEach(o => { setMode(o, 'push'); o.x = o.px = V.por ? -250 : -330; o.y = gnd(o.x) + 14; o.f = o.ft = 1; o.toTop = 0; o.jump = 0; o.hop = 0; }); }
 function startHill() { G.logs = [{ x: 330, k: 0 }, { x: 860, k: 0 }]; setScene('hill'); setPhase('hill'); G.pk.y = 0; G.pk.lift = 1; G.wait.forEach(dropFriend); G.wait = []; placeCrew(); const b = mkFriend(G.cast.sleep, 1060, 0, 'sleep', -1); b.dep = V.por ? 60 : -6; b.y = gnd(1060) + b.dep; b.big = 1; D.fr.insertBefore(b.R.root, D.fr.firstChild); G.wait.push(b); camSnap(); }
 function wake(b) { if (b.mode !== 'sleep') return; SND.popb(); part('ring', b.x + 34, b.y - 120, 0, 0, { g: 0, life: .4 }); setMode(b, 'wake'); b.hv = 1; G.idle = 0; }
 function startRiver() { setScene('river'); setPhase('river'); const p = G.pk; p.y = 0; p.hop = 560; p.hv = -200; p.air = true; p.rot = -24; p.rv = 40; G.crew.forEach(o => { o.R.root.style.opacity = 1; }); placeCrew('swim'); G.crew.forEach((o, i) => { o.hop = 330 + i * 46; o.vy = 0; o.jump = 1; }); G.push.forEach(o => { setMode(o, 'top'); }); camSnap(); }
 function emerge() { G.big = 2; const o = mkFriend(G.cast.big, V.por ? G.pk.x + 250 : G.pk.x + G.lineEnd + 70, 0, 'swim', 1); o.hop = -210; o.vy = 760; o.jump = 1; o.big = 1; G.crew.push(o); order(); splash(o.x, 0, 34, 1.7); SND.pop(); cam.shv += 300; G.crew.forEach(q => { q.joy = 1.6; q.sur = .6; }); SND.join(G.crew.length, o); part('ring', o.x, -40, 0, 0, { g: 0, life: .5, s: 2 }); G.pk.sqv += 2; G.idle = 0; }
-function startNight() { G.wvs = []; G.goL = 0; G.lans = [0, 1, 2, 3, 4].map(i => { const x = (V.por ? 205 : 470) + i * 190; return { x, y0: gnd(x) - (V.por ? 660 : 452) - (i % 2) * 56, y: 0, lit: 0, t: 0 }; }); G.lans.forEach(l => { l.y = l.y0; }); setScene('night', true); setPhase('night'); const p = G.pk; p.y = 0; p.lift = 1; p.air = false; p.hop = 0; G.ride.filter(o => o.name === 'ahiru' || o.name === 'hiyoko').forEach(o => setMode(o, 'top')); placeCrew(); camSnap(); }
+const lanX = i => (V.por ? 205 : 470) + i * 140, lanY = i => GROUND.night(lanX(i)) - (V.por ? 660 : 452) - (i % 2) * 56;
+function startNight() { G.wvs = []; G.goL = 0; setScene('night', true); G.lans = [0, 1, 2, 3, 4, 5, 6].map(i => ({ x: lanX(i), y0: lanY(i), y: lanY(i), lit: 0, t: 0 })); setPhase('night'); const p = G.pk; p.y = 0; p.lift = 1; p.air = false; p.hop = 0; G.ride.filter(o => o.name === 'ahiru' || o.name === 'hiyoko').forEach(o => setMode(o, 'top')); placeCrew(); camSnap(); }
 
 /* --- かぼちゃの動き --- */
 const HB = PKH / 2;
@@ -708,17 +711,17 @@ function tickRig(o, dt, wat) {
   } else if (m === 'swim') {
     o.ft = 1; const nx = damp(o.x, G.pk.x + o.off + T * 14 + o.hv * 14, 9, dt), v = (nx - o.x) / dt; o.x = nx; gy = (b + 13) * sz + 5 * Math.sin(tt * 2.2) + depW(o); const hh = (b + S.th * .55); t.lean = lerp(6, 24, T) + strain + clamp(v * .04, 0, 12); t.head = lerp(-3, -14, T); t.ax[0] = 19 + T * 6; t.ax[1] = 7; t.ay[0] = -hh; t.ay[1] = -hh - 1; if (T > .5 && rnd() < dt * 6) splash(o.x - 10, 0, 1, .4); kh = 34;
   } else if (m === 'sit') {
-    const q = o.mt; k = 26; t.hy = 8; t.lean = q < .3 ? -34 : -14; t.hx = -10; t.fx[0] = 21; t.fx[1] = 15; t.fy[0] = q < .35 ? 22 : 3; t.fy[1] = q < .35 ? 15 : 2; t.fa[0] = t.fa[1] = -38; t.ax[0] = q < .35 ? 26 : -4; t.ay[0] = q < .35 ? -50 : -14; t.ax[1] = q < .35 ? 8 : -22; t.ay[1] = q < .35 ? -56 : -4; t.head = q < .4 ? -12 : G.pk.air ? -26 : Math.sin(q * 16) * 7; gy = gnd(o.x) + o.dep; if (q > (G.phase === 'pop' ? 1.5 : 1.0) + o.off * .0004) { setMode(o, G.phase === 'pop' ? 'cheer' : 'line'); o.jump = 1; o.vy = 150; }
+    const q = o.mt; k = 26; t.hy = 8; t.lean = q < .3 ? -34 : -14; t.hx = -10; t.fx[0] = 21; t.fx[1] = 15; t.fy[0] = q < .35 ? 22 : 3; t.fy[1] = q < .35 ? 15 : 2; t.fa[0] = t.fa[1] = -38; t.ax[0] = q < .35 ? 26 : -4; t.ay[0] = q < .35 ? -50 : -14; t.ax[1] = q < .35 ? 8 : -22; t.ay[1] = q < .35 ? -56 : -4; t.head = q < .4 ? -12 : G.pk.air ? -26 : Math.sin(q * 16) * 7; gy = gnd(o.x) + o.dep; if (q > (G.phase === 'pop' ? 1.5 : 1.0) + o.off * .0004 || (G.pull && !G.pull.slip && G.T > .25 && q > .3 && G.phase !== 'pop')) { setMode(o, G.phase === 'pop' ? 'cheer' : 'line'); o.jump = 1; o.vy = 150; }
   } else if (m === 'cheer') {
     const q = (G.beat * 1.0 + o.seed * .0 + (o.off % 2) * .0) % 1, j = Math.max(0, Math.sin(q * TAU)); o.ft = G.phase === 'pop' ? -1 : o.ft; o.hop = Math.max(o.jump ? o.hop : 0, j * 26); banzai(S, t, up, 7 * Math.sin(G.beat * TAU + 1), 7 * Math.sin(G.beat * TAU + 1.6)); t.lean = Math.sin(G.beat * PI) * 9; t.head = Math.sin(G.beat * PI) * 8; t.fx[0] = 9; t.fx[1] = -9; t.sy = 1 - o.sq + j * .06 - (1 - j) * .03; gy = wat ? (b + 13) * sz : gnd(o.x) + o.dep; if (o.bk) { const e = smooth((o.mt - o.bk) / .8), p = G.pk, X = p.x + o.bx, Y = gnd(p.x) - p.hop + BSK.rim + (b + S.th + 40) * sz * .34; if (e < 1) { o.hop = 0; o.x = lerp(o.hx0, X, e); gy = lerp(o.hy0, Y, e) - Math.sin(PI * e) * 190; o.y = gy; } else { o.x = X; gy = Y; o.y = Y; o.hop = j * 9; o.inB = 1; } t.fy[0] = t.fy[1] = 0; o.ft = o.bx > 0 ? -1 : 1; } else if (o.mg !== undefined && G.spinOn) rideHorse(o, dt, t, b, S, sz); else if (o.goX !== undefined) { const nx = damp(o.x, o.goX, 2.6, dt), v = (nx - o.x) / dt; o.x = nx; if (Math.abs(v) > 14) o.ft = v > 0 ? 1 : -1; else o.ft = o.x > G.pk.x ? -1 : 1; gait(v, 0); }
   } else if (m === 'gasp') { gy = gnd(o.x) + o.dep; t.lean = -8; t.ax[0] = 22; t.ay[0] = up + 4; t.ax[1] = -6; t.ay[1] = up + 2; o.ft = -1; t.head = -6; if (o.mt < .1) { o.jump = 1; o.vy = 160; } }
   else if (m === 'walkin') { const X = waitX(o.wx), nx = V.por ? Math.min(X, o.x + 420 * dt) : Math.max(X, o.x - 420 * dt), v = (nx - o.x) / dt; o.x = nx; gy = wat ? (b + 13) * sz + (V.por ? o.dep : 0) : gnd(o.x) + o.dep; o.ft = V.por ? 1 : -1; t.lean = 9; gait(v, 0); t.ax[0] = 16 + 9 * Math.sin(o.gait); t.ax[1] = 4 - 9 * Math.sin(o.gait); if (Math.abs(o.x - X) <= 1) setMode(o, 'wait'); }
   else if (m === 'wait') { gy = wat ? (b + 13) * sz + (V.por ? o.dep : 0) : gnd(o.x) + o.dep; o.x = damp(o.x, waitX(o.wx), 4, dt); o.ft = V.por ? 1 : -1; const w = o.mt % 3; banzai(S, t, up, -4, -4); t.ax[0] += 9 * Math.sin(o.mt * 11); t.ax[1] = 16; t.ay[1] = -b - 6; t.lean = Math.sin(o.mt * 5.5) * 5; t.head = Math.sin(o.mt * 5.5) * 6; if (w < dt * 1.5 && !o.jump) { o.jump = 1; o.vy = 230; SND.hop(o); } if (o.mt > 11 && !o.big && !G.pull) join(o); }
   else if (m === 'hop') {
-    let q = clamp(o.mt / o.dur, 0, 1), X, Y; if (o.toTop) { const s = topSpot(o); X = s[0]; Y = s[1]; } else if (G.push.includes(o)) { X = G.pk.x - (V.por ? 230 : 336) + o.off; Y = gnd(X) + o.dep; } else { X = G.pk.x + o.off; Y = wat ? (b + 13) * sz + depW(o) : gnd(X) + o.dep; }
+    let q = clamp(o.mt / o.dur, 0, 1), X, Y; if (o.toTop) { const s = topSpot(o); X = s[0]; Y = s[1]; } else if (G.push.includes(o)) { X = G.pk.x - (V.por ? 230 : 306) + o.off; Y = gnd(X) + o.dep; } else { X = G.pk.x + o.off; Y = wat ? (b + 13) * sz + depW(o) : gnd(X) + o.dep; }
     o.ft = X < o.hx0 ? -1 : 1; const e = smooth(q); o.x = lerp(o.hx0, X, e); gy = lerp(o.hy0, Y, e) - Math.sin(PI * q) * (o.toTop ? 150 : 105); t.lean = 14; banzai(S, t, up, 0, -6); t.fx[0] = 13; t.fx[1] = -10; t.fy[0] = 9 * Math.sin(PI * q); t.fy[1] = 5 * Math.sin(PI * q); k = 24; o.y = gy;
     if (q >= 1) { o.sqv += 5; if (o.toTop) setMode(o, 'top'); else { setMode(o, G.push.includes(o) ? 'push' : wat ? 'swim' : 'line'); if (wat) splash(o.x, 0, 10, 1); else dustAt(o.x, 0, 4, 60); SND.land(o); G.crew.forEach(c => { if (c !== o) { c.sqv += 2; c.joy = .5; } }); G.pk.sqv += .8; } }
-  } else if (m === 'push') { o.ft = 1; const X = G.pk.x - (V.por ? 214 : 318) + o.off, nx = damp(o.x, X, 11, dt), v = (nx - o.x) / dt; o.x = nx; gy = gnd(o.x) + o.dep; t.lean = lerp(9, 33, T) + strain; t.hx = lerp(0, 6, T); t.hy = b - T * 6; t.ax[0] = 32; t.ax[1] = 29; t.ay[0] = -b - S.th * .75; t.ay[1] = -b - S.th * .45; t.fx[0] = lerp(6, 4, T); t.fx[1] = lerp(-9, -24, T); t.fa[1] = T * 26; t.head = -T * 12; gait(v, clamp(T - .55, 0, 1)); }
+  } else if (m === 'push') { o.ft = 1; const X = G.pk.x - (V.por ? 214 : 290) + o.off, nx = damp(o.x, X, 11, dt), v = (nx - o.x) / dt; o.x = nx; gy = gnd(o.x) + o.dep; t.lean = lerp(9, 33, T) + strain; t.hx = lerp(0, 6, T); t.hy = b - T * 6; t.ax[0] = 32; t.ax[1] = 29; t.ay[0] = -b - S.th * .75; t.ay[1] = -b - S.th * .45; t.fx[0] = lerp(6, 4, T); t.fx[1] = lerp(-9, -24, T); t.fa[1] = T * 26; t.head = -T * 12; gait(v, clamp(T - .55, 0, 1)); }
   else if (m === 'top') { const s = topSpot(o); o.x = damp(o.x, s[0], 22, dt); gy = s[1]; if (G.phase === 'roll') { o.ft = -1; o.gait += dt * 19; for (let i = 0; i < 2; i++) { const c = o.gait + i * PI; t.fx[i] = -13 * Math.cos(c); t.fy[i] = Math.max(0, Math.sin(c)) * 12; } t.lean = 8 + Math.sin(G.pt * 9 + o.seed) * 14; { const u = G.pk.air ? 0 : 13 * Math.sin(G.pt * 17 + o.seed); banzai(S, t, up, u, -u); } k = 30; } else { t.hy = 9; t.fx[0] = 17; t.fx[1] = 11; t.fa[0] = t.fa[1] = -14; t.lean = 4 + Math.sin(tt * 2) * 4; t.ax[0] = 18; t.ay[0] = -b - 8; if (T > .3) banzai(S, t, up, 4 * Math.sin(tt * 14), -4 * Math.sin(tt * 14)); } }
   else if (m === 'sleep') { gy = gnd(o.x) + o.dep; const br = Math.sin(o.mt * 1.7); t.hy = 9; t.hx = 4; t.lean = 14 + br * 1.8; t.head = 20 + br * 4; t.fx[0] = 25; t.fx[1] = 18; t.fa[0] = t.fa[1] = -30; t.ax[0] = 18; t.ay[0] = -12; t.ax[1] = 12; t.ay[1] = -12; t.sy = 1 + br * .025; o.ft = -1; }
   else if (m === 'wake') { gy = gnd(o.x) + o.dep; const q = o.mt; if (q < .06 && !o.jump) { o.jump = 1; o.vy = 330; } banzai(S, t, up, -4, -4); t.sy = q > .5 && q < 1 ? 1.08 : 1; o.ft = -1; if (q > 1.05) join(o); }
@@ -745,17 +748,18 @@ function tickLite(o, dt, wat) {
 }
 
 function tickHandle(dt) {
-  const h = G.hd, q = G.pull, last = G.crew[G.crew.length - 1]; const ex = G.pk.x + tailX(), wat = swimming(), rx = wat ? G.pk.x + (V.por ? -160 : -360) : ex, ry = (wat ? (V.por ? 400 * V.dk : 14) : gnd(ex) - 38 + (G.ringDep || 0)) + Math.sin(G.t * 2.1) * 3; h.x0 = ex;
+  const h = G.hd, q = G.pull, last = G.crew[G.crew.length - 1]; const ex = G.pk.x + tailX(), wat = swimming(), rx = wat ? G.pk.x + (V.por ? -160 : -360) : ex, ry = (wat ? (V.por ? 400 * V.dk : -8) : gnd(ex) - 38 + (G.ringDep || 0)) + Math.sin(G.t * 2.1) * 3; h.x0 = ex; h.rx = rx; h.ry = ry;
+  const dm = q ? 0 : (G.dm || 0) * V.D / V.s, dd = dragDir();
   if (q && !q.slip) { const w = toWorld(q.x, q.y), nx = q.near ? w[0] : q.hx0 + (q.x - q.sx) / V.s + (G.pk.x - (q.px0 === undefined ? (q.px0 = G.pk.x) : q.px0)), ny = q.near ? w[1] : q.hy0 + (q.y - q.sy) / V.s; const k = clamp((G.t - (q.t0 || (q.t0 = G.t))) / .06, .35, 1); h.x = lerp(h.x, nx, k); h.y = lerp(h.y, V.por ? Math.min(ny, wat ? 620 : gnd(nx) + 900) : Math.min(ny, wat ? 30 : gnd(nx) + 60), k); h.vx = h.vy = 0; }
-  else { h.vx += ((rx - h.x) * 90 - h.vx * 11) * dt; h.vy += ((ry - h.y) * 90 - h.vy * 11) * dt; h.x += h.vx * dt; h.y += h.vy * dt; }
+  else { const kk = dm ? 300 : 90, cc = dm ? 26 : 11; h.vx += ((rx + dm * dd[0] - h.x) * kk - h.vx * cc) * dt; h.vy += ((ry + dm * dd[1] - h.y) * kk - h.vy * cc) * dt; h.x += h.vx * dt; h.y += h.vy * dt; }
 }
 function tickParts(dt) { const A = G.parts; for (let i = A.length - 1; i >= 0; i--) { const p = A[i]; p.t += dt; if (p.t > p.life) { A.splice(i, 1); continue; } p.vy += p.g * dt; const d = Math.exp(-p.dr * dt); p.vx *= d; if (p.fl) { p.vy = Math.min(p.vy, 70); p.x += Math.sin(p.t * 3 + p.ph) * 50 * dt; } p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; if ((p.k === 'soil' || p.k === 'clod') && p.vy > 0 && G.kind !== 'river') { const gy = gnd(p.x) + (p.gy || 20); if (p.y > gy) { p.y = gy; if (p.k === 'clod' && p.vy > 260) { dustAt(p.x, 0, 1, 30); cam.shv += 26; } p.vy *= -.3; p.vx *= .4; p.va *= .3; } } } }
 function camGoal() {
   const p = G.pk, fin = ['arrive', 'carve', 'light', 'party'].includes(G.phase); let s, y = 0;
-  if (fin) { const hw = V.por ? 390 : 640, fk = G.finK === 1 ? smooth((p.hop - 50) / 190) : 0; s = Math.min(V.W / (hw * 2), V.H * V.gy / (G.finK === 2 ? 740 : 660)); s = lerp(s, Math.min(V.W / (V.por ? 740 : 1000), V.H / 1020), fk); const y0 = gnd(p.x) - p.hop - 182 + (V.H * V.gy - V.H * .5) / s; return { x: p.x - V.W / s / 2, y: lerp(gnd(p.x), y0, fk), s }; }
+  if (fin) { const hw = V.por ? (G.finK === 2 ? 390 : 352) : 640, fk = G.finK === 1 ? smooth((p.hop - 50) / 190) : 0; s = Math.min(V.W / (hw * 2), V.H * V.gy / (G.finK === 2 ? 740 : 660)); s = lerp(s, Math.min(V.W / (V.por ? 740 : 1000), V.H / 1020), fk); const y0 = gnd(p.x) - p.hop - 182 + (V.H * V.gy - V.H * .5) / s; return { x: p.x - V.W / s / 2, y: lerp(gnd(p.x), y0, fk), s }; }
   let x; const wv = G.kind === 'river', ring = G.kind === 'field' || G.kind === 'hill';
-  if (V.por) { s = V.ps; x = p.x - V.W * .468 / s; } // 縦：かぼちゃを幅の8割でまんなかに
-  else { const cropL = G.kind === 'field' ? 20 : wv ? 150 : 34 + Math.min(3, G.push.length) * 24, A = 306 + cropL + G.lineEnd + (ring ? 74 : 30), R = ring ? V.D + 44 : 24; s = Math.min((V.W - R) / A, V.H * V.gy / (G.kind === 'field' ? 590 : G.kind === 'night' ? 700 : 640)); x = p.x - 306 - cropL; const extra = V.W / s - (A + R / s); x -= extra * .42; }
+  if (V.por) { s = V.ps; x = p.x - V.W * .452 / s; } // 縦：かぼちゃを幅の8割でまんなかに
+  else { const cropL = G.kind === 'field' ? 20 : wv ? 186 : 34 + Math.min(3, G.push.length) * 22, A = 306 + cropL + G.lineEnd + (ring ? 74 : wv ? 96 : 184), R = ring ? V.D + 44 : 24; s = Math.min((V.W - R) / A, V.H * V.gy / (G.kind === 'field' ? 590 : G.kind === 'night' ? 700 : 640)); x = p.x - 306 - cropL; const extra = V.W / s - (A + R / s); x -= extra * .42; }
   if (G.phase === 'roll' || G.phase === 'teeter') { s = Math.min(V.W / (V.por ? 780 : 1120), V.H * V.gy / 860); x = p.x - V.W / s * .40; y = gnd(p.x + 60) * 1 - p.hop * .35; } else if (G.phase === 'pop') { /* すぽん：カメラを引いて、てっぺんのかぼちゃ全体と、見上げるみんなを同時に入れる */ if (G.pt < 1.55) { const top = PKH + 505, bot = V.por ? Math.max(...G.crew.map(o => o.dep)) + 46 : 56, s0 = s; s = Math.min(s, (V.H - 12) / (top + bot)); x -= (V.W / s - V.W / s0) * .5; y = Math.min(0, V.H * V.gy / s - top); } } else if (G.kind !== 'river') { y = gnd(p.x + 240); } else y = -p.hop * .3; return { x, y, s };
 }
 function tickCam(dt) { const g = camGoal(), pop1 = G.phase === 'pop' && G.pt < 1.55, k = G.phase === 'roll' ? 9 : pop1 ? 8 : 4.2; V.s = damp(V.s, g.s, pop1 ? 8 : 2.6, dt); cam.x = damp(cam.x, g.x, k, dt); cam.y = damp(cam.y, g.y, G.phase === 'roll' || pop1 ? 8 : 4, dt); cam.shv += (-cam.sh * 900 - cam.shv * 13) * dt; cam.sh = clamp(cam.sh + cam.shv * dt, -16, 16); }
@@ -776,9 +780,13 @@ const WINS = [ // s：何番目になぞるか（目は左右いっしょに開�
 const NCUT = 4;
 function arrive() {
   setPhase('arrive'); G.pull = null; const p = G.pk; p.xt = p.x; p.v = 0; SND.fanf(1); for (const w of G.pend) spawnWaiter(w.name); G.pend = []; if (G.did3 < 2) { G.did3 = 2; spawnWaiter('obake'); } /* まだ列に入っていない子も、みんな山場にそろう */ for (const o of [...G.wait]) { if (o.mode === 'sleep') { dropFriend(o); continue; } if (o.name === 'obake' || o.name === 'mogura') G.push.push(o); else if (o.name === 'ahiru') G.ride.push(o); else G.crew.push(o); setMode(o, o.name === 'obake' ? 'push' : 'cheer'); } G.wait = [];
-  const all = [...G.crew, ...G.push.filter(o => !o.lite)].sort((a, b) => (CREW[a.name] || 55) - (CREW[b.name] || 55)), a0 = 268, w = 78; all.forEach((o, i) => { const k = i >> 1, sd = i % 2 ? 1 : -1; o.goX = p.x + sd * (a0 + k * w + (k > 1 ? 22 : 0)); setMode(o, 'cheer'); o.lane = k % 2; o.dep = o.lane ? 24 : -2;
-    if (V.por) { const b = i >= 4, j = i % 4, n = b ? all.length - 4 : 4; o.goX = p.x + (b ? [-284, 284, -104, 104][n - 1 - j] || 0 : (j - 1.5) * 138); o.dep = (b ? 150 : 306) * V.dk; } }); zsort(); // 縦：顔をかくさないよう、手前の草地に2列
-  let gi = 0; G.push.filter(o => o.name === 'obake').forEach(o => { o.goX = p.x + (gi ? 1 : -1) * (V.por ? 306 : 420); o.goY = gnd(p.x) - (V.por ? 500 : 330); gi++; }); let ri = 0; G.ride.filter(o => o.name !== 'tori').forEach(o => { o.goX = p.x - (V.por ? 90 : 190) + ri * (V.por ? 58 : 46); ri++; }); if (G.finK === 0) buildWins(); else buildFin(all);
+  const all = [...G.crew, ...G.push.filter(o => !o.lite)].sort((a, b) => (CREW[a.name] || 55) - (CREW[b.name] || 55)); G.finAll = all; formUp(); all.forEach(o => setMode(o, 'cheer')); if (G.finK === 0) buildWins(); else buildFin(all);
+}
+/* 山場のならび（画面の向きが変わった時も、ならび直す） */
+function formUp() {
+  const p = G.pk, all = G.finAll, a0 = 268, w = 78; all.forEach((o, i) => { const k = i >> 1, sd = i % 2 ? 1 : -1; o.goX = p.x + sd * (a0 + k * w + (k > 1 ? 22 : 0)); o.lane = k % 2; o.dep = o.lane ? 24 : -2;
+    if (V.por) { const b = i >= 4, j = i % 4, n = b ? all.length - 4 : 4; o.goX = p.x + (b ? [-246, 246, -88, 88][n - 1 - j] || 0 : (j - 1.5) * 138); o.dep = (b ? 150 : 306) * V.dk; } }); zsort(); // 縦：顔をかくさないよう、手前の草地に2列
+  let gi = 0; G.push.filter(o => o.name === 'obake').forEach(o => { o.goX = p.x + (gi ? 1 : -1) * (V.por ? 306 : 420); o.goY = gnd(p.x) - (V.por ? 500 : 330); gi++; }); let ri = 0; G.ride.filter(o => o.name !== 'tori').forEach(o => { o.goX = p.x - (V.por ? 90 : 190) + ri * (V.por ? 58 : 46); ri++; });
 }
 function buildWins() {
   art = RNG(404); D.wins.innerHTML = ''; G.wz = WINS.map((w, i) => {
@@ -987,7 +995,7 @@ function drawLogs(p) {
 /* 夜のちょうちん：さわると灯り、空へすこし上がって道をてらす */
 function drawLan(t) {
   const v = G.kind === 'night' && G.lans; show(D.lan, !!v); if (!v) return;
-  if (!D.ln) { art = RNG(41); D.ln = G.lans.map((l, i) => { const c = [[.80, .14, 62], [.78, .13, 20], [.86, .13, 92], [.79, .12, 350], [.82, .12, 130]][i], b = (c, on) => fastly(() => `${sp(cut('M-34 -40C-52 -16 -50 20 -28 40L28 40C50 20 52 -16 34 -40Z', 9, .7), c, { z: 1 })}<path d="M-42 -22C-20 -16 20 -16 42 -22M-47 -2C-22 6 22 6 47 -2M-42 18C-20 26 20 26 42 18" fill="none" stroke="${ok(lt(c, on ? -.10 : .07))}" stroke-width="3"/>${sp(cut('M-30 -40L30 -40L26 -52L-26 -52ZM-27 40L27 40L24 51L-24 51Z', 8, .5), on ? C.brownD : [.26, .05, 290], { z: 0 })}`);
+  if (!D.ln) { art = RNG(41); D.ln = G.lans.map((l, i) => { const c = [[.80, .14, 62], [.78, .13, 20], [.86, .13, 92], [.79, .12, 350], [.82, .12, 130], [.80, .11, 210], [.78, .12, 310]][i], b = (c, on) => fastly(() => `${sp(cut('M-34 -40C-52 -16 -50 20 -28 40L28 40C50 20 52 -16 34 -40Z', 9, .7), c, { z: 1 })}<path d="M-42 -22C-20 -16 20 -16 42 -22M-47 -2C-22 6 22 6 47 -2M-42 18C-20 26 20 26 42 18" fill="none" stroke="${ok(lt(c, on ? -.10 : .07))}" stroke-width="3"/>${sp(cut('M-30 -40L30 -40L26 -52L-26 -52ZM-27 40L27 40L24 51L-24 51Z', 8, .5), on ? C.brownD : [.26, .05, 290], { z: 0 })}`);
       return { g: gx(`<path d="M0 -50L0 -1500" stroke="${ok(CREAM, .5)}" stroke-width="2.2"/><g class="sw"><g class="off">${b([.40, .055, 285], 0)}<g class="pu"><circle r="72" fill="none" stroke="${ok([.95, .09, 92])}" stroke-width="5" stroke-dasharray="15 13" stroke-linecap="round"/></g></g><g class="on"><circle class="gw" r="190" fill="url(#gGlow)"/>${b(c, 1)}<path d="${cut(star(0, 0, 21, .5), 6, .4)}" fill="${ok([.98, .06, 98])}"/></g></g>`, D.lan) }; }); D.ln.forEach(q => { for (const k of ['sw', 'off', 'on', 'pu', 'gw']) q[k] = q.g.querySelector('.' + k); }); }
   const nx = G.lans.find(l => !l.lit); G.lans.forEach((l, i) => { const q = D.ln[i], u = l.lit ? smooth(l.t / 1.5) : 0; l.y = l.y0 - u * (V.por ? 120 : 270); tf(q.g, `translate(${N1(l.x)} ${N1(l.y)})`); tf(q.sw, `rotate(${N1(Math.sin(t * 1.4 + i * 1.3) * (l.lit && l.t < 1 ? 13 : 4))}) scale(${F(l.lit ? 1 + .3 * Math.exp(-l.t * 5) * Math.sin(l.t * 22) : l === nx ? 1.06 + .05 * Math.sin(t * 5) : .94)})`); show(q.off, !l.lit); show(q.on, !!l.lit); show(q.pu, l === nx && interactive()); if (l === nx) tf(q.pu, `rotate(${N1(t * 26)}) scale(${F(1 + .08 * Math.sin(t * 5))})`); });
 }
@@ -1019,7 +1027,7 @@ function drawExtras(ph, t, s) {
   const fin = G.fin && !G.tr; show(D.spr, fin); if (fin) { if (G._spr !== G.loop) { G._spr = G.loop; D.spr.innerHTML = `<circle class="gl" cy="-46" r="92" fill="url(#gGlow)"/>` + fastly(() => sproutArt(THEMES[(G.loop + 1) % 3])); } const q = sproutPos(), k = easeBack((G.pt - 4.2) / .7) * (1 + .05 * Math.sin(t * 4.4)); tf(D.spr, `translate(${N1(q[0])} ${N1(q[1])}) scale(${F(q[2] * k * (1 - .04 * Math.sin(t * 4.4)))} ${F(q[2] * k)})`); }
   drawHint(ph, t); drawTr();
 }
-const sproutPos = () => { const u = clamp(Math.min(V.W / 1024, V.H / 700), .62, 1.4); return [V.W * (G.finK === 1 && !V.por ? .87 : .5), V.H - 26 * u, 1.15 * u]; };
+const sproutPos = () => { const u = clamp(Math.min(V.W / 1024, V.H / 700), .62, 1.4); return [V.W * (V.por ? .5 : V.H < 480 ? .93 : G.finK === 1 ? .87 : .5), V.H - 26 * u, 1.15 * u]; };
 
 /* --- お手本の手 --- */
 function hintTarget() {
@@ -1028,14 +1036,17 @@ function hintTarget() {
   if (w && interactive()) { const h = w.lite ? 40 : (w.base + w.S.th + 10) * w.S.sz * (w.mode === 'sleep' ? .75 : 1), q = toScr(w.x, w.y - h * .8); return { k: 'tap', x: clamp(q[0], 36, V.W - 36), y: clamp(q[1], 40, V.H - 40), o: w }; }
   if (interactive()) {
     if (G.kind === 'night') { const l = G.lans.find(l => !l.lit); if (l && !(G.goL > 0)) { const q = toScr(l.x, l.y); if (q[0] < V.W + 60 * V.s) return { k: 'tap', x: clamp(q[0], 24, V.W - 24), y: clamp(q[1], 24, V.H - 40), lan: 1 }; } return null; }
-    const q = toScr(G.hd.x, G.hd.y); return { k: 'drag', x: clamp(q[0], 40, V.W - 60), y: clamp(q[1], 40, V.H - 30) };
+    const q = G.dm > 0 && G.hd.rx !== undefined ? toScr(G.hd.rx, G.hd.ry) : toScr(G.hd.x, G.hd.y); return { k: 'drag', x: clamp(q[0], 40, V.W - 60), y: clamp(q[1], 40, V.H - 30) };
   }
   if (G.phase === 'carve' && !G.cutNow && G.cuts < NCUT) { const c = [[[-104, -300], [0, -226], [222, -232], [0, -106]], [[0, -210], [0, -210], [0, -210], [0, -210]], [[0, -40], [0, -PKH + 40], [0, -230], [0, -120]]][G.finK][G.cuts], m = mp(G.M || pkM(), c[0], c[1]), q = toScr(m[0], m[1]); return { k: 'tap', x: q[0], y: q[1], still: G.finK === 0 }; } return null; // 顔のまどは、手ではなく光の星がなぞって教える（顔の前に手を出さない）
 }
 /* 引く向き：横は右へ、縦は右下（手前）へ、川は波を右へ */
 const dragDir = () => V.por && G.kind !== 'river' ? [.36, 1.06] : [1.06, V.por ? -.3 : 0];
+const hintNeed = () => G.hints < 1 && !G.touches ? 1.3 : G.phase === 'carve' ? 1.6 : 4.2;
+/* お手本の手が引く間は、綱（波）と仲間も本当にいっしょに動く。0〜1 */
+function demoPull() { const n = hintNeed(); if (G.pull || G.idle <= n || !interactive()) return 0; const h = hintTarget(); if (!h || h.k !== 'drag') return 0; const q = ((G.idle - n) % 2.5) / 2.5; return q < .8 ? smooth((q - .24) / .5) : 1 - smooth((q - .8) / .08); }
 function drawHint(ph, t) {
-  const need = G.hints < 1 && !G.touches ? 1.3 : G.phase === 'carve' ? 1.6 : 4.2, h = G.idle > need ? hintTarget() : null, v = !!h && !h.still; show(D.hint, v); if (!v) return; const k = clamp(Math.min(V.W, V.H) / 700, .62, 1.25); let q = ((G.idle - need) % 2.5) / 2.5, x = h.x, y = h.y, sc = 1, o = Math.min(1, q * 9) * Math.min(1, (1 - q) * 7); if (h.k === 'drag') { const e = smooth((q - .24) / .5), d = dragDir(); x = Math.min(x + e * d[0] * V.D, Math.max(h.x, V.W - 26)); y += e * d[1] * V.D; sc = q > .16 && q < .8 ? .9 : 1.04; } else { const e = Math.abs(Math.sin(q * TAU)); y += 26 * e * k; sc = 1 + .08 * e; } opa(D.hint, o); tf(D.hint, `translate(${N1(x)} ${N1(y + 4)}) rotate(-14) scale(${F(k * sc)})`);
+  const need = hintNeed(), h = G.idle > need ? hintTarget() : null, v = !!h && !h.still; show(D.hint, v); if (!v) return; const k = clamp(Math.min(V.W, V.H) / 700, .62, 1.25); let q = ((G.idle - need) % 2.5) / 2.5, x = h.x, y = h.y, sc = 1, o = Math.min(1, q * 9) * Math.min(1, (1 - q) * 7); if (h.k === 'drag') { const e = smooth((q - .24) / .5), d = dragDir(); x = Math.min(x + e * d[0] * V.D, Math.max(h.x, V.W - 26)); y += e * d[1] * V.D; sc = q > .16 && q < .8 ? .9 : 1.04; } else { const e = Math.abs(Math.sin(q * TAU)); y += 26 * e * k; sc = 1 + .08 * e; } opa(D.hint, o); tf(D.hint, `translate(${N1(x)} ${N1(y + 4)}) rotate(-14) scale(${F(k * sc)})`);
 }
 
 /* 顔だけの切り紙（場面転換の行進・穴の中のもぐら） */
@@ -1070,7 +1081,7 @@ function onDown(id, x, y) {
     return;
   }
   if (G.phase === 'carve' || G.phase === 'arrive') { if (onPumpkin(x, y)) { if (G.phase !== 'carve' || !cutNext()) boingPk(x, y); return; } }
-  if (G.phase === 'light' || G.phase === 'party') { const l = onPumpkin(x, y); if (l && l[1] < -40 && G.phase === 'party') { addStar(l[0], l[1]); return; } }
+  if (G.phase === 'light' || G.phase === 'party') { const l = onPumpkin(x, y); if (l && l[1] < -40 && G.phase === 'party') { if (G.finK === 0 && Math.abs(l[0]) < 255 && l[1] < -40 && l[1] > -375) { boingPk(x, y); G.pk.lu = 1.6; SND.giggle({ S: { voice: .7 } }); const c = [mp(G.M, -270, -190), mp(G.M, 270, -190)]; for (let i = 0; i < 6; i++) part('heart', c[i % 2][0], c[i % 2][1], (i % 2 ? 1 : -1) * rr(60, 170), -rr(60, 170), { g: 40, life: 1, s: rr(.7, 1.1) }); return; } addStar(l[0], l[1]); return; } /* 顔にふれると、くすぐったがって笑う */ }
   const c = hitFriend(x, y, [...G.crew, ...G.push, ...G.ride], 38); if (c) { poke(c); return; } if (onPumpkin(x, y)) { boingPk(x, y); return; }
   if (G.phase === 'party' && y < V.H * V.gy) { const p = toWorld(x, y); firework(p[0], p[1], 1); return; } if (y > V.H * V.gy + 10) plant(x, y); else skyTap(x, y);
 }
@@ -1084,7 +1095,7 @@ window.addEventListener('pointerdown', e => { e.preventDefault(); onDown(e.point
 window.addEventListener('pointermove', e => { onMove(e.pointerId, e.clientX, e.clientY); }, { passive: false });
 for (const k of ['pointerup', 'pointercancel']) window.addEventListener(k, e => onUp(e.pointerId));
 for (const k of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart', 'dblclick']) window.addEventListener(k, e => e.preventDefault(), { passive: false });
-window.addEventListener('resize', () => { const por0 = V.por; layout(); if (scene) { if (por0 !== V.por) { scene = buildScene(G.kind, G.th, G.night); mountScene(scene); order(); } else mountSky(scene); camSnap(); if (G.tr) { const r = G.tr; if (r.done && r.t > 1.2) endTr(); else prepTransition(r); } render(); } });
+window.addEventListener('resize', () => { const por0 = V.por; layout(); if (scene) { if (por0 !== V.por) { scene = buildScene(G.kind, G.th, G.night); mountScene(scene); order(); if (G.lans) G.lans.forEach((l, i) => { l.x = lanX(i); l.y0 = lanY(i); }); if (G.finAll) formUp(); } else mountSky(scene); camSnap(); if (G.tr) { const r = G.tr; if (r.done && r.t > 1.2) endTr(); else prepTransition(r); } render(); } });
 document.addEventListener('visibilitychange', () => { if (SND.ctx) document.hidden ? SND.ctx.suspend() : SND.ctx.resume(); });
 
 /* --- 検証窓口 --- */
