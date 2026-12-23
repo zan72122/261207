@@ -57,8 +57,9 @@ def finish(P,NN,az0,amp=.013,wl=.185,phase=0.,byh=0.):
     t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); NN-=t*(NN*t).sum(1,keepdims=True); NN/=np.linalg.norm(NN,axis=1,keepdims=True); return P,NN,t,L,free,az0
 def grow(i,length,lay,ds=.0145,front=False,amp=.013,wl=.185,jit=0.,phase=0.): return finish(*growraw(i,length,lay,ds,front,jit),amp,wl,phase)
 def tube(m,P,NN,t,w,h,sides,a,b,lump=0,rnd=0):
-    if m is K_: KW_.append(np.repeat(np.pi*np.sqrt((w*w+h*h)/2),sides))
-    n=len(P);B=np.cross(t,NN);an=np.arange(sides)*2*np.pi/sides; c,s=np.cos(an),np.sin(an); rr=1+lump*np.sin(an*3+rnd*20)[None]*np.linspace(.3,1,n)[:,None]
+    n=len(P);B=np.cross(t,NN)
+    if m is K_: KW_.append(np.repeat(np.pi*np.sqrt((w*w+h*h)/2),sides)); TUB_.append((m['nv'],n,sides,P,B,NN,t,w,h))
+    an=np.arange(sides)*2*np.pi/sides; c,s=np.cos(an),np.sin(an); rr=1+lump*np.sin(an*3+rnd*20)[None]*np.linspace(.3,1,n)[:,None]
     V=P[:,None]+B[:,None]*(c[None]*w[:,None]*rr)[...,None]+NN[:,None]*(s[None]*h[:,None]*rr)[...,None]; nn=B[:,None]*(c[None]/np.maximum(w,1e-5)[:,None])[...,None]+NN[:,None]*(s[None]/np.maximum(h,1e-5)[:,None])[...,None]; nn/=np.linalg.norm(nn,axis=-1,keepdims=True)
     i=np.arange((n-1)*sides).reshape(n-1,sides); j=np.roll(i,-1,1); q=np.stack([i,j,j+sides,i+sides],-1).reshape(-1,4)
     aa=np.repeat(a[:,None],sides,1).copy(); aa[...,3]=(np.arange(sides)/sides)[None]; put(m,V.reshape(-1,3),nn.reshape(-1,3),np.repeat(t[:,None],sides,1).reshape(-1,3),q,aa.reshape(-1,4),np.repeat(b[:,None],sides,1).reshape(-1,2))
@@ -66,7 +67,7 @@ def strand2(m,P,NN,t,w,a,b): # 束の表面にのる細毛: 平たい2点断面�
     s_,n_=sd(P); P=P+n_*np.maximum(0,.0022*np.minimum(1,np.arange(len(P))/4)-s_)[:,None] # 肌すれすれにもぐった毛が、首に黒い点になって出るのを防ぐ
     n=len(P); NN=NN/(np.linalg.norm(NN,axis=1,keepdims=True)+1e-9); B=np.cross(t,NN); V=np.stack([P-B*w[:,None],P+B*w[:,None]],1); nn=np.stack([NN*.8-B*.6,NN*.8+B*.6],1); i=np.arange(n-1)*2; q=np.stack([i,i+2,i+3,i+1],-1); aa=np.repeat(a[:,None],2,1).copy(); aa[...,3]=[0,1]; put(m,V.reshape(-1,3),nn.reshape(-1,3),np.repeat(t[:,None],2,1).reshape(-1,3),q,aa.reshape(-1,4),np.repeat(b[:,None],2,1).reshape(-1,2))
 swy=lambda P: np.clip((1.455-P[:,1])/.50,0,1)**1.15 # 揺れの大きさは高さだけで決める（同じ高さの毛はどの層も同じだけ動くので、首を回しても層がずれて段にならない）
-W_=[];L_=mesh_acc();F_=mesh_acc();K_=mesh_acc(); guides=[]; O_=np.array([0,1.40,.005])
+W_=[];L_=mesh_acc();F_=mesh_acc();K_=mesh_acc(); guides=[]; TUB_=[]; O_=np.array([0,1.40,.005])
 def hull(P,NN): # 髪全体のふくらみの向き（毛束ごとの法線ではなく、まとまった艶を出す）
     d=P-O_; k=np.clip((P[:,1]-1.36)/.12,0,1)[:,None]; d=d*np.array([1,0,1])*(1-k)+(P-(O_+[0,.07,.012]))*k; d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-9; o=d*.75+NN*.25; return o/np.linalg.norm(o,axis=1,keepdims=True)
 def rs(x,n,s0=0.):
@@ -103,7 +104,7 @@ def clump(m,P,NN,w,h,sides,a,b,lobes=4,lump=.0,ph0=0.): # 縫い目は内側に�
     n=len(P); t=tan_(P); NN=unit(NN-t*(NN*t).sum(1,keepdims=True)); B=np.cross(t,NN); an=-np.pi/2+np.arange(sides+1)*2*np.pi/sides; cs,sn=np.cos(an),np.sin(an); rr=1+lump*np.cos(lobes*an[None]+ph0+np.linspace(0,1.6,n)[:,None])*(.35+.65*np.linspace(0,1,n)[:,None])
     V=P[:,None]+B[:,None]*(cs[None]*w[:,None]*rr)[...,None]+NN[:,None]*(sn[None]*h[:,None]*rr)[...,None]; W3=np.concatenate([V[:,-2:-1],V,V[:,1:2]],1); du=W3[:,2:]-W3[:,:-2]; dv=np.gradient(V,axis=0); nn=np.cross(du,dv); ref=B[:,None]*(cs[None]/np.maximum(w,1e-5)[:,None])[...,None]+NN[:,None]*(sn[None]/np.maximum(h,1e-5)[:,None])[...,None]; ref=unit(ref); ln=np.linalg.norm(nn,axis=-1,keepdims=True); nn=np.where(ln>1e-11,nn/np.maximum(ln,1e-11),ref); nn*=np.where((nn*ref).sum(-1,keepdims=True)<0,-1.,1.)
     i=np.arange(n*(sides+1)).reshape(n,sides+1); q=np.stack([i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]],-1).reshape(-1,4); aa=np.repeat(a[:,None],sides+1,1).copy(); aa[...,3]=(np.arange(sides+1)/sides)[None]
-    put(m,V.reshape(-1,3),nn.reshape(-1,3),np.repeat(t[:,None],sides+1,1).reshape(-1,3),q,aa.reshape(-1,4),np.repeat(b[:,None],sides+1,1).reshape(-1,2)); KW_.append(np.repeat(np.pi*np.sqrt((w*w+h*h)/2),sides+1))
+    TUB_.append((m['nv'],n,sides+1,P,B,NN,t,w,h)); put(m,V.reshape(-1,3),nn.reshape(-1,3),np.repeat(t[:,None],sides+1,1).reshape(-1,3),q,aa.reshape(-1,4),np.repeat(b[:,None],sides+1,1).reshape(-1,2)); KW_.append(np.repeat(np.pi*np.sqrt((w*w+h*h)/2),sides+1))
 WL=lambda y:np.interp(y,[.96,1.04,1.12,1.20,1.28,1.34,1.40,1.47],[.052,.074,.088,.094,.096,.096,.090,.088])
 zz_=np.linspace(-.32,.02,120)
 def zback(x,y,off): # 背中（首・肩）の面から off だけ離れた奥行き
@@ -228,7 +229,34 @@ def tuck(L,K): # 束が隣の束や芯の下へもぐる所は、板のまま切
         if cov[i]: l=i
         g[i]=min(g[i],l-i)
     s=np.clip(g/3.2,0,1)**.8; print('束のもぐり: 節 %.1f%% が下, 細めた節 %.1f%%'%(cov.mean()*100,((s<1)&~cov).mean()*100)); s=np.maximum(s,.015); V=S[:,None]+(V-S[:,None])*s[:,None,None]; L['p']=V.reshape(-1,3); L['w']=L['w']*np.repeat(s,3)[:,None]; r3=L['i']//3; keep=(s[r3]>.02).any(1); print('束の三角形 %d → %d（隠れて見えない所を省く）'%(len(keep),keep.sum())); L['i']=L['i'][keep]; return L
-out['hlock']=tuck(out['hlock'],out['hcore'])
+def tuckc(K): # 芯の房どうしが重なってもぐる所も、丸太を輪切りにしたような切り口に見える: もぐる手前の数節で幅を細め、相手の面へ沈めて、とがって消えるようにする
+    from scipy.spatial import cKDTree as KD
+    T_=[r for r in TUB_ if r[0]<NCORE]; P=np.concatenate([r[3] for r in T_]); B=np.concatenate([r[4] for r in T_]); N=np.concatenate([r[5] for r in T_]); t=np.concatenate([r[6] for r in T_]); w=np.concatenate([r[7] for r in T_]); h=np.concatenate([r[8] for r in T_]); rid=np.repeat(np.arange(len(T_)),[r[1] for r in T_]); m=len(P)
+    N=N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-12); st=np.zeros(m); d_=np.linalg.norm(P[1:]-P[:-1],axis=1); same=rid[1:]==rid[:-1]; st[:-1]=np.maximum(st[:-1],d_*same); st[1:]=np.maximum(st[1:],d_*same)
+    S=P+N*h[:,None]; Q=KD(P); cov=np.zeros(m,bool)
+    for c in range(0,m,3000):
+        ii=np.arange(c,min(m,c+3000)); nb=Q.query_ball_point(S[ii],.022); I=np.repeat(ii,[len(x) for x in nb]); J=np.concatenate([np.asarray(x,int) for x in nb]); k=rid[I]!=rid[J]; I=I[k];J=J[k]; e=S[I]-P[J]; al=(e*t[J]).sum(1); v=(e*N[J]).sum(1); lt=np.linalg.norm(e-t[J]*al[:,None]-N[J]*v[:,None],axis=1); ok=(np.abs(al)<st[J]*.6+.0004)&(lt<w[J]*.8)&(v<h[J]*np.sqrt(np.clip(1-(lt/np.maximum(w[J],1e-6))**2,0,1)))&(v>-.016)&((N[I]*N[J]).sum(1)>.2); cov[I[ok]]=True
+    def near(f): # 節いくつで f の所に着くか（同じ房の中）
+        g=np.full(m,99.)
+        for rng_ in (range(m),range(m-1,-1,-1)):
+            l=None; lr=-1
+            for i in rng_:
+                if rid[i]!=lr: l=None; lr=rid[i]
+                if f[i]: l=i
+                if l is not None: g[i]=min(g[i],abs(i-l))
+        return g
+    o=0
+    for r in T_: # 節ごとの細かい揺れをならす: 短い区間の「下・上」は無視し、長く続くもぐりだけを扱う
+        c_=cov[o:o+r[1]].astype(float); k_=max(3,int(round(.018/max(st[o:o+r[1]].mean(),1e-4)))); k_+=1-k_%2; c_=np.convolve(np.pad(c_,k_//2,mode='edge'),np.ones(k_)/k_,'valid')>.5; cov[o:o+r[1]]=c_
+        ed=np.flatnonzero(np.diff(np.r_[0,(~c_).astype(int),0])); 
+        for a_,b_ in zip(ed[::2],ed[1::2]):
+            if (b_-a_)*st[o:o+r[1]].mean()<.030: cov[o+a_:o+b_]=True # ほんの少しだけ顔を出す所は、出さずに沈める
+        o+=r[1]
+    L_a=near(cov)*st; L_b=near(~cov)*st; s=np.where(cov,np.clip(.04+(L_b-.012)/.040,.04,1),np.clip(L_a/.034,0,1)**.8); s=np.maximum(s,.06); print('芯の房: 節 %.1f%% が下, 細めた節 %.1f%%'%(cov.mean()*100,(s<1).mean()*100)); o=0
+    for r in T_:
+        n,sd_=r[1],r[2]; q=slice(r[0],r[0]+n*sd_); V=K['p'][q].reshape(n,sd_,3); k=s[o:o+n][:,None]; e=V-r[3][:,None]; Bn=r[4]/(np.linalg.norm(r[4],axis=1,keepdims=True)+1e-12); Nn=N[o:o+n]; b_=(e*Bn[:,None]).sum(-1); n_=(e*Nn[:,None]).sum(-1); rest=e-Bn[:,None]*b_[...,None]-Nn[:,None]*n_[...,None]; K['p'][q]=(r[3][:,None]+rest+Bn[:,None]*(b_*k)[...,None]+Nn[:,None]*(n_*(.35+.65*k)-r[8][:,None]*.45*(1-k))[...,None]).reshape(-1,3); K['w'][q]*=np.repeat(np.maximum(s[o:o+n],.2),sd_)[:,None]; o+=n
+    return K
+out['hcore']=tuckc(out['hcore']); out['hlock']=tuck(out['hlock'],out['hcore'])
 for k in ('hlock','hcore','hfine'): # 分け目は定規で引いた線にしない: ゆるく蛇行させる（src/princess.js の pm と同じ式）
     p_=out[k]['p']; q_=p_[:,1]-p_[:,2]-1.395; p_[:,0]+=(.0026*np.sin(q_*48.-.6)+.0009*np.sin(q_*150.+1.))*np.exp(-(p_[:,0]/.032)**2)*sm_(p_[:,1],1.500,1.524)*sm_(p_[:,2],-.03,.02)
 for k,v in out.items(): print(k,'v',len(v['p']),'tri',len(v['i']))
