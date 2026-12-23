@@ -15,7 +15,7 @@ function skeleton() {
     for (let j = at.length - 1; j >= 0; j--) for (let i = Math.max(0, N.length - any); i < N.length; i++) if (at[j].distanceTo(N[i].p) < .115) { at.splice(j, 1); break; } if (!any) break; }
   // 短果枝: 細い枝の横から出る 2〜6cm の短い枝。花の束はここにつく
   for (let i = 13, L = N.length; i < L; i++) { const n = N[i]; if (n.len < 1.0 || n.kids.length > 1 || R() > .74) continue; const back = n.p.clone().sub(N[n.k].p).normalize(), sd_ = V(R() - .5, R() - .35, R() - .5).normalize(); sd_.addScaledVector(back, -sd_.dot(back) * .75).normalize(); const l = .022 + .045 * R() * R(); const a = add(n.p.clone().addScaledVector(sd_, l * .55), i), b = add(N[a].p.clone().addScaledVector(sd_.addScaledVector(back, .25).add(V(0, .22, 0)).normalize(), l * .5), a); N[a].spur = N[b].spur = 1; }
-  for (let i = N.length - 1; i >= 0; i--) { const n = N[i]; let s = 0; for (const k of n.kids) s += Math.pow(N[k].r, 2.25); n.r = n.kids.length ? Math.pow(s, 1 / 2.25) : n.spur ? .0021 : .0026; n.r = Math.min(.060, n.r * 1.0010 + .00006); } for (let i = 0; i <= 12; i++) N[i].r *= 1 + .42 * Math.pow(1 - i / 12, 1.3); // 幹は下ほど太い
+  for (let i = N.length - 1; i >= 0; i--) { const n = N[i]; let s = 0; for (const k of n.kids) s += Math.pow(N[k].r, 2.25); n.r = n.kids.length ? Math.pow(s, 1 / 2.25) : n.spur ? .0021 : .0026; n.r = Math.min(.068, n.r * 1.0010 + .00006); } for (const n of N) n.r *= 1 + .30 * Math.min(1, Math.max(0, (n.r - .006) / .03)); /* 花の重さを支える太さ。小枝は細いまま */ for (let i = 0; i <= 12; i++) N[i].r *= 1 + .42 * Math.pow(1 - i / 12, 1.3); // 幹は下ほど太い
   let mx = 0; for (const n of N) mx = Math.max(mx, n.len); for (const n of N) n.b = n.len / mx; return N;
 }
 export function buildTree(hall, melt, G) {
@@ -30,7 +30,7 @@ export function buildTree(hall, melt, G) {
   const un = { uG: { value: 0 }, uShake: { value: 0 }, uB: { value: B }, uBl: { value: 0 } }; Q.u = un;
   const bvs = `in vec4 aT;out vec3 vP,vN;out vec4 vT;${wind}void main(){float a=smoothstep(0.,1.,(uG*1.22-aT.y)/.22);float r=aT.x*a*mix(.30,1.,smoothstep(.1,1.,uG));float s=sc();vec3 q=sway(position*vec3(s,mix(s,1.,.35),s),0.)+normal*r;vP=uB+q;vN=normal;vT=vec4(aT.x,a,aT.z,aT.w);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`;
   const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute(p, 3)); bg.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); bg.setAttribute('aT', new T.Float32BufferAttribute(a, 4)); bg.setIndex(ix);
-  const bm = mat({ defines: { TREE: 1 }, uniforms: un, vs: bvs, fs: /* glsl */`in vec3 vP,vN;in vec4 vT;void main(){if(vT.y<.004)discard;vec3 v=normalize(cameraPosition-vP),n=normalize(vN);float big=smoothstep(.006,.030,vT.x);
+  const bm = mat({ defines: { TREE: 1 }, uniforms: un, vs: bvs, fs: /* glsl */`in vec3 vP,vN;in vec4 vT;void main(){if(vT.y<.004)discard;vec3 v=normalize(cameraPosition-vP),n=normalize(vN);float big=smoothstep(.0028,.015,vT.x);
  // 桜の樹皮: 絹のようなつやの皮に、横長のコルクの皮目（ひもく）が盛り上がる。古い根元は縦に割れて板になり、苔が這い上がる。色は高さの場から決め、陰影も同じ高さの場の傾きから出す
  float R=max(vT.x,.004),y=vT.z,H0=vP.y-uB_.y;float px=length(fwidth(vP));vec4 m0;float e=max(.0009,px*.75);float h0=bark(vT.w,y,R,H0,big,px,m0);vec4 mm;float hx=bark(vT.w+e/R,y,R,H0,big,px,mm),hy=bark(vT.w,y+e,R,H0,big,px,mm);
  vec3 tu=normalize(cross(vec3(0.,1.,0.),n)+vec3(1e-4,0.,0.)),tv=normalize(cross(n,tu));vec3 gN=n;{vec2 g=vec2(hx-h0,hy-h0)/e;g*=min(1.,1.6/max(length(g),1e-3));n=normalize(n-tu*g.x-tv*g.y);}
