@@ -283,6 +283,7 @@ def swan():
         for k in range(4): w=D.smin(w,D.ellipsoid(q,(.088-.012*k,.055+.040*k,.135+.036*k),(.020,.145-.012*k,.040),None),.010)
         w=w+.0035*np.sin((q[...,1]*1.0+q[...,2]*1.2)*95.);b=D.smin(b,w,.018);return np.maximum(b,.012-P[...,2])
     V,F,N=D.mesh(f,(-.14,-.28,-.01),(.14,.27,.50),.0075);m=MB(1);m.raw(V,F,'x',N=N);b=MB(2);rng=np.random.default_rng(5)
+    Vi,Fi,Ni=D.mesh(lambda P:f(P)+.019,(-.14,-.28,-.01),(.14,.27,.50),.0115);b.raw(Vi,Fi,'street_milk',N=Ni)   # 氷塊の芯の白濁: 透明な皮 2cm の内側に白い芯
     # 気泡: 胴の芯に白く濁った群れ、首に沿う筋、散る大粒。背と翼の縁には霜の粒
     for i in range(230):
         if i<150: p=np.array([rng.normal(0,.030),rng.normal(.01,.075),.085+rng.normal(0,.024)])
@@ -291,7 +292,7 @@ def swan():
         r=.0011+.0034*rng.random()**2.5;b.sphere(p,(r,r,r*1.7),'snow_fine',5,3)
     k=np.flatnonzero((N[:,2]>.55)&(V[:,2]>.10));k=rng.choice(k,min(170,len(k)),replace=False)
     for i in k: r=.0016+.0022*rng.random();b.sphere(V[i]+N[i]*.0008,(r*1.5,r*1.5,r*.8),'snow_fine',5,3)
-    b.lathe([(.16,0),(.165,.008),(.15,.014),(0,.014)],24,'snow_fine',M=scale(.9,1.45,1),caps=False);return b.build(),[],{'street_icemilk':m}
+    b.lathe([(.16,0),(.165,.008),(.15,.014),(0,.014)],24,'snow_fine',M=scale(.9,1.45,1),caps=False);b.add(S.cap(m.build(),depth=.015,res=.010,edge=.022,min_nz=.60,min_area=.0006,min_z=.06,seed=3));return b.build(),[],{'street_icemilk':m}
 def telescope():
     m=MB(1)
     for k in range(3): a=k*2.094+.5;m.cyl((.36*np.cos(a),.36*np.sin(a),0),(.04*np.cos(a),.04*np.sin(a),1.12),.016,'street_timber',r1=.022,n=8);m.cyl((.20*np.cos(a),.20*np.sin(a),.50),(0,0,.62),.006,'brass',n=5)

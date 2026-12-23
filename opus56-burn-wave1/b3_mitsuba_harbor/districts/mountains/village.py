@@ -13,7 +13,7 @@ def win(o,m,M,x,y,z,w,h,n,L,rng,frame_mat='trim_white',spd='window',sill=True):
     n=np.asarray(n,float);u=np.array([-n[1],n[0],0.]);c=np.array([x,y,z]);b=c+n*.05;q=lambda a0,a1,h0,h1,e=0.:[b+u*a0*w+n*e+[0,0,h0*h],b+u*a1*w+n*e+[0,0,h0*h],b+u*a1*w+n*e+[0,0,h1*h],b+u*a0*w+n*e+[0,0,h1*h]]
     if L<=0: m.quad(*xf(np.array(q(-.5,.5,0,1)),M),'pane_dark')
     else:
-        k=rng.uniform(.55,1.15,2)
+        k=rng.uniform(.72,1.28,2)
         for a0,a1,f in((-.5,0,k[0]),(0,.5,k[1])):
             o.light(Q.light_quad(*xf(np.array(q(a0,a1,.32,1)),M),spd=spd,L=L*f));o.light(Q.light_quad(*xf(np.array(q(a0,a1,0,.32)),M),spd=spd,L=L*f*.45))
         for a0,a1 in((-.5,-.34),(.34,.5)): m.quad(*xf(np.array(q(a0,a1,.05,1,.03)),M),'curtain_red' if rng.random()<.4 else 'curtain')
@@ -163,14 +163,14 @@ def village(o,log,keep):
     t=nrm(np.gradient(C[:,:2],axis=0));u=np.stack([-t[:,1],t[:,0]],-1)
     for a,b,s in((8,38,-3.6),(56,76,-3.4),(84,116,-3.4),(96,122,3.6)): fence(m,(C[a:b,:2]+u[a:b]*s)[::4])
     t=nrm(np.gradient(D[:,:2],axis=0));u2=np.stack([-t[:,1],t[:,0]],-1)
-    for a,b,s in((14,44,2.9),(70,104,-2.9),(140,170,2.9)): fence(m,(D[a:b,:2]+u2[a:b]*s)[::4])
+    for a,b,s in((14,44,2.9),(70,104,-2.9),(136,158,2.9)): fence(m,(D[a:b,:2]+u2[a:b]*s)[::4])
     # 干し草小屋の列・橇・薪置き場(見える大きさで)
     for j in range(5): px,py=ST.P_(-20.55+j*.21,1489-3*j);pz=W.H(px,py);m.lathe([(1.2,-.6),(1.5,.9),(1.0,2.3),(.12,3.3)],9,'hay',trans(px,py,pz));m.lathe([(1.18,2.0),(.7,2.95),(.03,3.6)],9,'snow_far',trans(px,py,pz));keep.append((px,py))
     # 道の灯り: 角と戸口に寄せ、間隔をそろえない
     for i,s in((10,1),(33,-1),(47,1),(71,1),(99,-1),(118,1)): p=np.array([*(C[i,:2]+u[i]*2.5*s),0]);p[2]=W.H(p[0],p[1]);post(o,m,p,2.9,150)
-    for i,s in((22,1),(58,-1),(66,-1),(112,1),(150,-1),(161,-1),(214,1)): p=np.array([*(D[i,:2]+u2[i]*2.3*s),0]);p[2]=W.H(p[0],p[1]);post(o,m,p,2.7,130)
+    for i,s in((22,1),(58,-1),(66,-1),(112,1),(148,-1),(158,-1)): p=np.array([*(D[i,:2]+u2[i]*2.3*s),0]);p[2]=W.H(p[0],p[1]);post(o,m,p,2.7,130)
     for i,k,f in((28,'mv_carry0',1),(30,'mv_child0',1),(63,'mv_walk1',-1),(88,'mv_carry2',-1),(90,'mv_walk2',-1),(109,'mv_walk0',1)): d_=t_dir(C,i)*f;o.place(k,trans(*C[i])@rotz(np.degrees(np.arctan2(d_[0],-d_[1]))),seed=i)
-    for i,k in((40,'mv_carry1'),(43,'mv_walk3'),(95,'mv_carry3'),(98,'mv_child1'),(99,'mv_walk0'),(180,'mv_carry0'),(184,'mv_walk2')): d_=-t_dir(D,i);o.place(k,trans(*D[i])@rotz(np.degrees(np.arctan2(d_[0],-d_[1]))),seed=i)
+    for i,k in((40,'mv_carry1'),(43,'mv_walk3'),(95,'mv_carry3'),(98,'mv_child1'),(99,'mv_walk0'),(150,'mv_carry0'),(154,'mv_walk2')): d_=-t_dir(D,i);o.place(k,trans(*D[i])@rotz(np.degrees(np.arctan2(d_[0],-d_[1]))),seed=i)
     for i in range(0,len(C),6): keep.append(tuple(C[i,:2]))
     o.mesh('hamlet',m);log('冬村',len(ST.VILLAGE),'棟')
 def slope_life(o,m,keep):

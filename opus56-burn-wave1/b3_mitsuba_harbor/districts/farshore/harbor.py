@@ -137,8 +137,9 @@ def east(o,QL):
     at=lambda y,d:np.array([np.interp(y,ys,cx),y])+np.array([np.interp(y,ys,n[:,0]),np.interp(y,ys,n[:,1])])*d
     J=[(553,'j'),(534,'j'),(496,'j'),(439,'j'),(420,'j'),(542,'h'),(505,'h'),(434,'h'),(415,'h')];RD=25.6;GA=np.array([438.6, 478.9, 513.6, 534.5, 558.8, 565.1, 598.6, 619.0, 629.9, 637.5, 646.3]);L_=[]   # GA=道沿いの低い塀(town)の切れ目: 踏み跡はそこへ通す
     curve=lambda p,q,b:np.stack([(1-u)**2*np.asarray(p)+2*u*(1-u)*((np.asarray(p)+q)/2+np.array([0,b]))+u*u*np.asarray(q) for u in np.linspace(0,1,30)])
+    TR_=lambda y:11+2.2*np.sin(y*.09)+1.2*np.sin(y*.23);BT=[(y,dy,TR_(y+dy)+2.9) for y,dy in((548,8),(520,-6),(500,5),(470,-7),(452,5),(427,-6),(590,7),(612,-5))]   # 引き上げた舟は岸沿いの道より上手に置く
     foot=[curve(at(y,2.),at(float(GA[np.abs(GA-y+rg.uniform(-5,5)).argmin()]),RD),rg.uniform(-6,6)) for y,k in J]+[np.stack([at(y,11+2.2*np.sin(y*.09)+1.2*np.sin(y*.23)) for y in np.arange(398,652,3.)])]
-    drag=[curve(at(y,1.5),at(y+dy,d),dy*.4) for y,dy,d in((548,8,11),(520,-6,12),(500,5,10),(470,-7,13),(452,5,9),(427,-6,12),(590,7,12),(612,-5,11))]
+    drag=[curve(at(y,1.5),at(y+dy,d),dy*.4) for y,dy,d in BT]
     DD=np.arange(3.2,25.9,.62);SS=np.arange(395,656,.72);Y0,D0=np.meshgrid(SS,DD,indexing='ij');X=np.interp(Y0,ys,cx)+np.interp(Y0,ys,n[:,0])*D0;Y=Y0+np.interp(Y0,ys,n[:,1])*D0;P_=np.stack([X,Y],-1);q=P_.reshape(-1,2)
     d2=lambda c:cKDTree(np.concatenate([resample(np.asarray(k),.4)[0] for k in c])).query(q)[0].reshape(X.shape)
     f_=d2(foot);g_=d2(drag);e=np.clip(np.minimum((D0-3.2)/2.5,(25.8-D0)/2.2),0,1)*np.clip(np.minimum(Y0-395,655-Y0)/6.,0,1);quay=np.clip((Y0-568)/5.,0,1)*np.clip((10.5-D0)/2.,0,1);und=.30+.34*nt.fbm(P_,1/13.,4,seed=52)+.13*nt.fbm(P_,1/3.2,3,seed=53)
@@ -153,15 +154,15 @@ def east(o,QL):
         for y in np.arange(y0,y1,2.2):
             a,b=at(y,d+.6*np.sin(y)),at(y+2.2,d+.6*np.sin(y+2.2));m.box((0,0,.45),(.13,.13,1.5),'wood_mid',M=trans(*a,zz(a)));[m.cyl((*a,zz(a)+h),(*b,zz(b)+h),.045,'wood_mid',n=5) for h in(.55,1.0)];m.cyl((*a,zz(a)+1.07),(*b,zz(b)+1.07),.05,'snow_fine',n=5)
     # 網干し: 支柱に渡した綱へ掛けた漁網
-    for y,d in((412,13.),(458,8.),(488,16.),(510,8.5),(561,16.),(604,13.5),(633,14.)):
+    for y,d in((412,18.),(488,17.5),(561,17.),(604,17.5),(633,17.5)):
         a=at(y,d);b=at(y+7.5,d+rg.uniform(-1,1));u_=nrm(b-a);[m.cyl((*(a+(b-a)*w_),zz(a)-.4),(*(a+(b-a)*w_),zz(a)+2.5),.075,'wood_dark',n=6) for w_ in(0,.5,1)];tt=np.linspace(0,1,15);top=np.stack([a[0]+(b-a)[0]*tt,a[1]+(b-a)[1]*tt,zz(a)+2.35-.35*np.abs(np.sin(tt*2*np.pi))],-1);m.tube(top,.03,'rope',n=5);nr=np.array([-u_[1],u_[0],0.])
         for pn in range(5):   # 綱から束ねて垂らした網: 1枚ずつ間を空け、裾は波形
             w0=np.linspace(pn/5+.012,(pn+1)/5-.012-.05*(pn%2),9);tp=np.stack([np.interp(w0,tt,top[:,q]) for q in range(3)],-1);sc_=np.linspace(0,np.pi,9);dp=(1.05+.35*rg.random())*(.62+.38*np.abs(np.sin(sc_+pn)));G_=np.stack([tp+nr*(.05+.16*h*np.sin(w0*60+pn))[:,None]+u_[0]*0-np.array([0,0,1.])*(h*dp)[:,None] for h in(0.,.35,.7,1.)],1);G_[:,:,:2]+=(np.stack([np.interp(.5,[0,1],[tp[0,q],tp[-1,q]])*np.ones(9) for q in(0,1)],-1)[:,None]-G_[:,:,:2])*np.array([0,.10,.22,.14])[None,:,None];m.grid(G_,'farshore_net');m.grid(G_[:,::-1]-[0,0,.012],'farshore_net')
     o.mesh('east',m)
     # 薪の山・荷・干し棚・引き上げた舟
     for i in range(20): y=rg.uniform(400,648);d=rg.uniform(13,24);p=at(y,d);(o.place(f'stack{rg.integers(10)}',trans(*p,zz(p)-.12)@rotz(rg.uniform(0,360))@scale(rg.uniform(.7,1.)),seed=1) if min(np.hypot(*(np.concatenate(foot)-p).T))>2.6 else None)
-    for y,d,w_ in((424,14.,70),(472,8.5,75),(574,17.,68),(642,12.,80)): p=at(y,d);o.place('rack',trans(*p,zz(p)-.1)@rotz(w_-90))
-    for (y,dy,d),k in zip(((548,8,11),(520,-6,12),(500,5,10),(470,-7,13),(452,5,9),(427,-6,12),(590,7,12),(612,-5,11)),range(8)): p=at(y+dy,d+1.8);o.place(f'row{1+k%2}',trans(*p,zz(p)+.02)@rotz(np.degrees(np.arctan2(*n[int(np.clip(y-392,0,len(n)-1))][::-1]))-90)@roty(11 if k%2 else -10),seed=k)
+    for y,d,w_ in((424,18.5,70),(474,18.,75),(574,17.5,68),(642,17.5,80)): p=at(y,d);o.place('rack',trans(*p,zz(p)-.1)@rotz(w_-90))
+    for (y,dy,d),k in zip(BT,range(8)): p=at(y+dy,d+1.8);o.place(f'row{1+k%2}',trans(*p,zz(p)+.02)@rotz(np.degrees(np.arctan2(*n[int(np.clip(y-392,0,len(n)-1))][::-1]))-90)@roty(11 if k%2 else -10),seed=k)
     # 焚き火を囲む漁師と、桟橋へ通う人
     F_=[]
     for y,d in((465,16.),(583,10.8)):

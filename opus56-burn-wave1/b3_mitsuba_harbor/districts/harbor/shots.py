@@ -4,6 +4,7 @@ import numpy as np,cv2
 a=sys.argv[1:];only='harbor'
 if a[0]=='--only': only=a[1];a=a[2:]
 lk=None;t0=time.time()
+if os.environ.get('SLOT'): lk=open(f"/tmp/harbor_render_{os.environ['SLOT']}.lock",'w');fcntl.flock(lk,fcntl.LOCK_EX)   # 順番待ち(先着順)
 while lk is None:
     for i in(0,1):
         f=open(f'/tmp/harbor_render_{i}.lock','w')

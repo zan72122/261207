@@ -74,9 +74,9 @@ def floes(o,Fo,cd,seed=3,nmax=4700):
     print('欠片',len(q),'蓮葉氷の三角',len(FF));o.mesh('floes',m);return P,rad
 def thin(o,Fo,cd,P,rad,seed=8):
     """薄氷: 岸近くに張った板。ボロノイの割れ目で分かれ、航跡に沿って細かく砕けて押し除けられる"""
-    rng=np.random.default_rng(seed);W=spline(Y.WAKE,160);N=30000;A=np.stack([rng.uniform(-270,225,N),rng.uniform(140,414,N)],-1);d=-smp(cd,*A.T);wd,wi=wake_d(*A.T)
+    rng=np.random.default_rng(seed);W=spline(Y.WAKE,160);N=33000;A=np.stack([rng.uniform(-270,225,N),rng.uniform(140,440,N)],-1);d=-smp(cd,*A.T);wd,wi=wake_d(*A.T)
     def cover(Q,d,wd,wi):
-        nz=nt.fbm(Q,1/24.,4,seed=12);w=np.clip((-70-Q[:,0])/50,0,1)+np.clip((Q[:,0]-90)/30,0,1);cov=1.05*np.exp(-np.clip(d-1,0,None)/(5+24*np.clip(w,0,1)))+1.0*nz-.55;ch=Y.WAKEW(wi);op=np.exp(-(((Q[:,0]+116)/24)**2+((Q[:,1]-402)/24)**2)**2);sheet=.62*np.exp(-(wd/(13-4*wi))**4)+1.3*nz-.12-.35*np.clip((wi-.75)/.25,0,1);return ((cov>0)|(sheet-1.2*op>0))&(d>.8)&(wd>ch)
+        nz=nt.fbm(Q,1/24.,4,seed=12);w=np.clip((-70-Q[:,0])/50,0,1)+np.clip((Q[:,0]-90)/30,0,1);cov=1.05*np.exp(-np.clip(d-1,0,None)/(5+24*np.clip(w,0,1)))+1.0*nz-.55;ch=Y.WAKEW(wi);op=np.exp(-(((Q[:,0]+116)/24)**2+((Q[:,1]-402)/24)**2)**2);sheet=.62*np.exp(-(wd/(13-4*wi))**4)+1.3*nz-.12-.35*np.clip((wi-.75)/.25,0,1);pt=1.9*np.exp(-(((Q[:,0]+164)/9)**2+((Q[:,1]-417)/11)**2)**2)+.9*nz-.6;return ((cov>0)|(sheet-1.2*op>0)|(pt>0))&(d>.8)&(wd>ch)
     k=cover(A,d,wd,wi)|((wd<11)&(d>0));A=A[k]
     # 張り替え: 氷の張る所だけ細かい割れ目、航跡のきわは更に砕く
     B=A[rng.integers(len(A),size=9000)]+rng.normal(0,2.2,(9000,2));T_=rng.random(5200)**.8;S_=W[(T_*159).astype(int)]+rng.normal(0,3.0,(5200,2));Q=np.concatenate([A,B,S_]);t_=cKDTree(Q);keep=np.ones(len(Q),bool);wdq,_=wake_d(*Q.T);mn=np.where(wdq<4.5,.42,np.where(wdq<8,.8,1.25))*np.exp(np.where(wdq<4.5,0.,1.15*np.clip(nt.fbm(Q,1/13.,3,seed=31)*1.8+.25,-.3,1.)));

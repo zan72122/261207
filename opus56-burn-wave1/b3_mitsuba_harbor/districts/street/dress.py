@@ -62,7 +62,7 @@ part('glamp',lambda:P.lantern_small(300.,'oil','brass'));at('glamp',X0+.14,.16,b
 st_.lathe([(.13,0),(.155,.27),(.162,.275),(.162,.285),(.15,.285),(.125,.02),(0,.02)],22,'steel',M=trans(-4.05,1.35,zf(-4.05,1.35)-.055)@rotx(4));st_.tube(np.stack([-4.05+.16*np.cos(np.linspace(0,3.14,12)),1.35+.06*np.sin(np.linspace(0,3.14,12)),zf(-4.05,1.35)+.227+.05*np.sin(np.linspace(0,3.14,12))],-1),.004,'iron',n=5)
 kz=zf(-4.0,.80)-.040;
 for x_,y_,r_,h_ in((-4.05,1.35,.142,.060),(-4.0,.80,.097,.050)):   # 沈んだ底を囲む雪の縁
-    a_=np.linspace(0,2*np.pi,37);R_=np.array([r_-.012,r_+.004,r_+.030,r_+.065,r_+.12,r_+.19]);H_=np.array([-.02,.72,1.,.72,.22,-.45]);n_=nt.fbm(np.stack([np.cos(a_)*2+x_*9,np.sin(a_)*2],-1),1.,3,seed=4)[:,None];X_,Y_=x_+R_*np.cos(a_)[:,None]*(1+.10*n_),y_+R_*np.sin(a_)[:,None]*(1+.10*n_);zf(x_,y_);G_=np.array([[zf(p,q) for p,q in zip(*r_)] for r_ in zip(X_,Y_)]);w_=np.clip((R_-r_)/.10,0,1);V_=np.stack([X_,Y_,np.maximum(G_,zf(x_,y_))*(1-w_)+G_*w_+h_*H_*(1+.55*n_)],-1);V_[-1]=V_[0];st_.grid(V_,'snow_fine')
+    a_=np.linspace(0,2*np.pi,37);R_=np.array([r_-.012,r_+.004,r_+.030,r_+.065,r_+.12,r_+.19]);H_=np.array([-.02,.72,1.,.72,.22,-.45]);n_=nt.fbm(np.stack([np.cos(a_)*2+x_*9,np.sin(a_)*2],-1),1.,3,seed=4)[:,None];X_,Y_=x_+R_*np.cos(a_)[:,None]*(1+.10*n_),y_+R_*np.sin(a_)[:,None]*(1+.10*n_);zf(x_,y_);G_=np.array([[zf(p,q) for p,q in zip(*r_)] for r_ in zip(X_,Y_)]);w_=np.clip((R_-r_)/.10,0,1);V_=np.stack([X_,Y_,np.maximum(G_,zf(x_,y_))*(1-w_)+G_*w_+h_*H_*(1+.55*n_)],-1);V_[-1]=V_[0];st_.grid(V_[:,::-1],'snow_fine')
 st_.lathe([(.085,0),(.10,.02),(.095,.10),(.05,.155),(.05,.165),(.012,.175),(.018,.195),(0,.205)],20,'copper_green',M=trans(-4.0,.80,kz-.035));st_.tube([(-3.91,.80,kz+.06),(-3.86,.80,kz+.10),(-3.83,.80,kz+.165)],[.016,.012,.009],'copper_green',n=8);st_.tube(np.stack([-4.0+.07*np.cos(np.linspace(0,3.14,12)),0*np.linspace(0,1,12)+.80,kz+.15+.10*np.sin(np.linspace(0,3.14,12))],-1),.006,'iron',n=6)
 for s_ in(-1,1): M=trans(X0+.17,1.30+.085*s_,bz[1]+.016)@rotz(70+25*s_);st_.sphere((0,0,.012),(.036,.062,.020),'cloth_red',12,8,M=M);st_.sphere((.036,.012,.012),(.014,.028,.014),'cloth_red',8,6,M=M);st_.cyl(xf(np.array([0,-.052,.012]),M),xf(np.array([0,-.085,.012]),M),.028,'cloth_cream',n=10)
 o.mesh('stands',st_)
@@ -189,9 +189,10 @@ gz=lambda u,y:min(gh(ux(u,y),y),ZS(y)-1.95)
 for y in np.arange(-7,43,1.9): put('bush0' if r.random()<.6 else 'bush1' if r.random()<.6 else 'fir4',-10.2+r.normal(0,.35),y+r.normal(0,.3),yaw=r.uniform(0,360),z=gz(-10.2,y)-.1)
 for y in np.arange(-5,42,5.6): put('bench',-6.1,y,yaw=90,z=gz(-6.1,y)-.02);put('icef',-7.4,y+1.3,z=gz(-7.4,y+1.3)-.02);put('bare0',-8.6,y+2.7,yaw=r.uniform(0,360),z=gz(-8.6,y+2.7)-.1,s=.72);put('bush0',-7.7,y+.2,yaw=r.uniform(0,360),z=gz(-7.7,y+.2)-.08,s=.8);put('snowman' if r.random()<.3 else 'bush0',-9.4,y+1.2,yaw=r.uniform(0,360),z=gz(-9.4,y+1.2)-.06,s=.7)
 hd=MB(81)
-for u in(-11.6,-13.4): 
-    for y in np.arange(-8,43,1.0): LN.near(ux(u,y),y,2.3) or hd.box((0,0,.10+.10*np.sin(y*1.3+u)),(.60,1.02,1.1),'fir',M=trans(ux(u,y),y,gh(ux(u,y),y))@rotz(r.normal(0,2)),bevel=.12)
-hd.add(S.cap(hd.build(),depth=.30,res=.11,edge=.26,seed=4,min_nz=.7,noise=.6));o.mesh('hedge',hd)
+for u in(-11.6,):   # 生垣は1列にし、7mごとに切れ目を入れる(2列だと俯瞰で黒い溝に見えた)
+    for y in np.arange(-8,43,1.0): (LN.near(ux(u,y),y,2.3) or int(y+8)%7>4) or hd.box((0,0,-.02+.10*np.sin(y*1.3+u)),(.60,1.02,1.1),'fir',M=trans(ux(u,y),y,gh(ux(u,y),y))@rotz(r.normal(0,2)),bevel=.12)
+for y in np.arange(-7,43,2.3): put(('bush0','bush1','fir4','bush0','bare0')[int(r.integers(5))],-13.2+r.normal(0,.55),y+r.normal(0,.5),yaw=r.uniform(0,360),z=gh(ux(-13.2,y),y)-.1,s=r.uniform(.7,1.05))
+hd.add(S.cap(hd.build(),depth=.36,res=.11,edge=.26,seed=4,min_nz=.7,noise=.6));o.mesh('hedge',hd)
 # ---------------------------------------------------------------- 東の裏庭 u 14.6..18
 def shed(k):
     c=G.Ctx(np.random.default_rng(k));st=dict(wall=('vplank_red','vplank_grey','vplank_tar')[k%3],roof='shingle',trim='trim_dark',r=.4,ice_len=.3);m=c.m;w,d,h=2.6,2.1,2.0;m.box((0,d/2,-1.),(w+.1,d+.1,2.2),'rubble')

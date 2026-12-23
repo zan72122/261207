@@ -48,12 +48,19 @@ def haul(o):
     # 広げて干す網(雪の上の暗い網目)と浮子: 7 x 12 m
     for j,(sd,a0,mt) in enumerate(((1,4.,'harbor_net'),(1,15.6,'harbor_flag_r'))):
         w,l=5.4,9.6 if j==0 else 7.6
-        for i in range(int(w/.36)+1): u=np.linspace(0,l,14);y_=2.9+(i*.36)*(1+.04*np.sin(u*1.3+j))+.10*np.sin(u*2.1+i*.5);P=np.array([(*at(a0+a_,sd*yy),zg(at(a0+a_,sd*yy))+.045+.02*rng.random()) for a_,yy in zip(u,y_)]);m.tube(P,.026,mt,n=3)
-        for i in range(int(l/.36)+1): u=np.linspace(0,w,9);P=np.array([(*at(a0+i*.36+.08*np.sin(a_*2.2+i*.4),sd*(2.9+a_)),zg(at(a0+i*.36,sd*(2.9+a_)))+.06+.02*rng.random()) for a_ in u]);m.tube(P,.026,mt,n=3)
+        for i in range(int(w/.36)+1): u=np.linspace(0,l,14);y_=2.9+(i*.36)*(1+.04*np.sin(u*1.3+j))+.10*np.sin(u*2.1+i*.5);P=np.array([(*at(a0+a_,sd*yy),zg(at(a0+a_,sd*yy))+.045+.02*rng.random()) for a_,yy in zip(u,y_)]);m.tube(P,.040,mt,n=3)
+        for i in range(int(l/.36)+1): u=np.linspace(0,w,9);P=np.array([(*at(a0+i*.36+.08*np.sin(a_*2.2+i*.4),sd*(2.9+a_)),zg(at(a0+i*.36,sd*(2.9+a_)))+.06+.02*rng.random()) for a_ in u]);m.tube(P,.040,mt,n=3)
         for i in range(int(l/.8)+1): q=at(a0+i*.8,sd*(2.85+rng.normal(0,.05)));m.sphere((*q,zg(q)+.10),.12,'harbor_hull_ochre' if i%2 else 'harbor_flag_w',7,5)
     for i,(a,y_,rt) in enumerate(((7.5,5.2,200),(11.,6.6,40),(18.6,6.2,150))): q=at(a,y_);o.place('folk7' if i%2 else 'folk3',trans(q[0],q[1],zg(q))@rotz(rt)@rotx(22.),seed=840+i);n+=1   # 網の上に屈む人
     for i,(k,a,y_) in enumerate((('crates',5.,-6.6),('barrels',10.6,-7.),('sledge',17.2,-6.2),('nets',22.6,-6.4),('qlamp',13.6,-5.4),('qlamp',14.0,8.6),('qlamp',26.2,0.),('qlamp',2.4,5.6))): q=at(a,y_);o.place(k,trans(q[0],q[1],zg(q)+.02)@rotz(yaw+90*(i%2)+rng.normal(0,8)),seed=850+i,lit=1.)
     q=at(26.2,0);m.cyl((q[0]+t[0]*1.2,q[1]+t[1]*1.2,2.1),(q[0]+t[0]*1.2,q[1]+t[1]*1.2,3.1),.28,'wood_dark',n=10)
+    # 踏みしだかれて土の混じった雪: 人と舟の輪郭が俯瞰で浮く暗い地
+    aa=np.linspace(3.2,27.5,50);bb=np.linspace(-1,1,17);wl=2.7+.9*np.clip((aa-15)/9,0,1)+.8*nt.fbm(np.stack([aa*.45,aa*0+3],-1),1.,3,seed=5);wr=2.6+.9*np.clip((aa-15)/9,0,1)+.8*nt.fbm(np.stack([aa*.45,aa*0+9],-1),1.,3,seed=6);tp=np.clip(np.minimum((aa-3.2)/2.5,(27.5-aa)/2.5),.05,1)**.5
+    G_=np.zeros((50,17,3))
+    for i,a in enumerate(aa):
+        for j,b_ in enumerate(bb): q=at(a,(b_*wr[i] if b_>0 else b_*wl[i])*tp[i]);G_[i,j]=(*q,2.2+.030-.022*abs(b_)**6)
+    m.grid(G_,'harbor_slush')
+    q=at(20.6,0.);m.lathe([(.16,0),(.30,.42),(.34,.80)],10,'iron',M=trans(q[0],q[1],2.25),caps=False);g_=MB(1);g_.sphere((q[0],q[1],3.02),(.30,.30,.20),'x',9,6);o.light(O.Out.light_mesh(g_,spd='hearth',L=38.))   # 鉄籠の炭火
     # 曳いた跡: 土の見える二本の溝と、踏み固めた雪の道
     for y_,w_ in((-.55,.34),(.55,.34)): m.sweep([(*at(a,y_+.08*np.sin(a*.8)),zg(at(a,y_))+.03) for a in np.linspace(.8,16.8,18)],[(-w_/2,0),(w_/2,0),(w_/2*.7,.035),(-w_/2*.7,.035)],'wood_wet')
     for _ in range(260): a=rng.uniform(15.5,26);sd=rng.choice([-1,1]);q=at(a,sd*(1.0+.16*(a-17))+rng.normal(0,.62));m.sphere((*q,zg(q)+.012),(.15,.075,.020),'harbor_floe2',7,3)

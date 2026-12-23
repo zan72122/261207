@@ -27,7 +27,7 @@ def simplify(L):
         q.append(l)
     return q
 def house(name,seed,**k):
-    h=cached(f'{name}|{seed}|{k}',lambda:_b(H.rowhouse(np.random.default_rng(seed),**k)),('houses.py','roof.py','deco.py'));o.proto('h_'+name,h['mesh'],dimshop(h['lights']) if name=='lampshop' else h['lights'],h['special']);HI[name]=h['info'];return h
+    h=cached(f'{name}|{seed}|{k}',lambda:_b(H.rowhouse(np.random.default_rng(seed),**k)),('houses.py','roof.py','deco.py'));o.proto('h_'+name,h['mesh'],dimshop(h['lights']) if name=='lampshop' else h['lights'],h['special']);HI[name]=dict(h['info'],oh=((.24 if k.get('stepped') else .34) if k.get('axis','y')=='x' and not k.get('hip') else k.get('over',.36)+.13));return h
 def _b(h): h['special']={k:(v.build() if hasattr(v,'build') else v) for k,v in h['special'].items()};return h
 HI={}
 def part(name,fn,files=('parts.py',)):
@@ -55,9 +55,12 @@ def fill(sd,y0,y1,pool,seed,gap=(.10,.45),lit=1.):
     while True:
         c=[p for p in pool if p not in last and y+HI[p]['w']<=y1+.05]
         if not c: break
-        mn=min(USE.get(p,0) for p in c);c=[p for p in c if USE.get(p,0)==mn];p=c[int(r.integers(len(c)))];USE[p]=USE.get(p,0)+1;y=put_house(p,sd,y,int(r.integers(9999)),lit)+r.uniform(*gap);last=(last+[p])[-3:]
+        mn=min(USE.get(p,0) for p in c);c=[p for p in c if USE.get(p,0)==mn];p=c[int(r.integers(len(c)))];USE[p]=USE.get(p,0)+1;g_=r.uniform(*gap)
+        if last: y+=max(0.,HI[last[-1]]['oh']+HI[p]['oh']+.05-g0)   # 軒とけらばの出を足した分だけ離し、屋根どうしを突き抜けさせない
+        if y+HI[p]['w']>y1+.40: y-=min(.6,y+HI[p]['w']-y1-.40)
+        g0=g_;y=put_house(p,sd,y,int(r.integers(9999)),lit)+g_;last=(last+[p])[-3:]
     return y
-put_house('end',-1,46.9,77)
+put_house('end',-1,46.45,77)
 LOW=[n for n,_,_ in GENERIC if n[0]=='l'];MID=[n for n,_,_ in GENERIC if n[0]=='m'];TALL=[n for n,_,_ in GENERIC if n[0]=='t'];FL=[n for n,_,_ in FLAT]
 for sd,a,b,pool,seed,*lt in ((1,-25.8,-9.7,MID+TALL,1,.45),(-1,-25.8,-9.3,MID,2,.45),(1,26.2,60.2,LOW,3),(1,63.1,91.3,LOW[2:]+MID,4),(1,94.3,103.6,LOW[2:]+MID,4),(1,106.4,121.,MID+TALL,5,.85),(1,124.,149.8,MID+TALL,5,.85),(1,152.8,174.1,MID+TALL,6),(1,177.1,201.,FL,7),(-1,54.2,60.7,LOW,18),(-1,63.7,90.6,LOW[::2]+MID[:5],9),(-1,106.,121.,MID,10),(-1,124.,130.4,LOW+MID,10),(-1,177.5,200.5,FL,11)): fill(sd,a,b,pool,seed,lit=lt[0] if lt else 1.)
 log('配置',len(placed),[p[0] for p in placed])

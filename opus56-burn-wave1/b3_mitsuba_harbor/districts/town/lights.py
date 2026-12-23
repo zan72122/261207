@@ -19,14 +19,14 @@ class Bag:
         P=s.prep(key,lights);r=np.random.default_rng(seed*7919+13);on={};fac={};hs=key[:4] in('cot_','two_','thr_','fou_','ware','row_','cour','inn','barn','town','mans','wind','chap');M=np.asarray(M,float);c=(int(M[0,3]//cell),int(M[1,3]//cell),cell)
         for V,F,spd,L,p,g in P:
             if g not in on:
-                q=p*lit*(1.3 if hs else 1.)
+                q=p*lit*(1.72 if hs else 1.)
                 if eye>0:
                     a,b,c_=xf(V[F[0]],M);N=np.cross(b-a,c_-a);d=np.array([.35,-5.3,35.95])-a;q*=1+(.35 if hs else 1.)*eye*(N@d>.25*np.linalg.norm(N)*np.linalg.norm(d))
-                if hs and 4<L<40: q=min(q,.80)
+                if hs and 4<L<40: q=min(q,.86)
                 on[g]=r.random()<q
                 if L>4 and key[:4] in('cot_','two_','thr_','fou_','ware','row_','cour','inn'): s.w[0]+=on[g];s.w[1]+=1
-            if hs and 4<L<40 and spd in('window','tungsten','oil','window_dim'):   # 家の窓: 中央値4、1〜8に散らし、点いている窓の14%は薄暗い
-                if g not in fac: fac[g]=(.45 if r.random()<.14 else float(np.clip(4.2*np.exp(r.normal(0,.55)),1.,8.)))/L; s.wl.append(fac[g]*L*on[g])
+            if hs and 4<L<40 and spd in('window','tungsten','oil','window_dim'):   # 家の窓: 中央値4、1〜8に散らし、点いている窓の10%は薄暗い
+                if g not in fac: fac[g]=(.45 if r.random()<.10 else float(np.clip(4.2*np.exp(r.normal(0,.55)),1.,8.)))/L; s.wl.append(fac[g]*L*on[g])
                 L=L*fac[g];fin=1
             elif hs and L<=4 and spd=='window_dim': L=L*fac.get(g,.42);fin=1   # 同じ窓のカーテンは同じ比で
             else: fin=0

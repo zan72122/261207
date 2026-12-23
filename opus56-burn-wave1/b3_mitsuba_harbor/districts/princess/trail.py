@@ -28,7 +28,8 @@ def prints(rng):
     y=17.;s=1
     while y<Y1-1: E.append((float(T.street_x(y)+center(y)-.30+.10*np.sin(y*1.3)+s*.03),y,0.,.045,.04,.012));y+=.115*2*rng.uniform(.9,1.1);s=-s
     return np.array(E)
-def add(o,d,log):
+def add(mb,log):
+    """雪面と同じ部品 snow に足す(姫を消した全景でも残すため)"""
     f=surface();rng=np.random.default_rng(55);E=prints(rng);nt_=0;n_c=0;zs=lambda x,y:SS.base(x,y)-.035
     for y0,y1,dx,dy in((Y0,30.,.038,.050),(30.,50.,.055,.090),(50.,Y1,.080,.16)):
         v=np.linspace(-1.06,1.06,int(2.12/dx)+1);y=np.linspace(y0,y1,int((y1-y0)/dy)+1);W,Y=np.meshgrid(v,y);X=T.street_x(Y)+center(Y)+W;S=f(X,Y) if f else zs(X,Y);S=np.where(np.isfinite(S),S,zs(X,Y))
@@ -37,7 +38,7 @@ def add(o,d,log):
         for px,py,yaw,L,wf,dep in E[(E[:,1]>y0-.3)&(E[:,1]<y1+.3)]:
             j=slice(*np.searchsorted(y,(py-L,py+L)));a=np.radians(yaw);dxx=X[j]-px;dyy=Y[j]-py;u=dxx*np.cos(a)+dyy*np.sin(a);q=dxx*np.sin(a)-dyy*np.cos(a);e=np.sqrt((u/(wf*.5+dx*.3))**2+(q/(L*.5+dy*.3))**2);k=np.clip((1.25-e)/.5,0,1);Z[j]+=-dep*k+.008*np.exp(-((e-1.45)/.28)**2);comp[j]=np.maximum(comp[j],1.05*np.clip((1.75-e)/.5,0,1))
         ed=ST(1.06,.80,np.abs(W)+.12*n1)*ST(Y0,Y0+.16,Y)*ST(Y1,Y1-3.,Y);lo=-.022;Z=lo+(Z-lo)*ed;Z=S+np.where((ed>.98),np.maximum(Z,.0025),Z);comp=np.clip(comp,0,1)
-        gy,gx=np.gradient(Z,y,v);N=nrm(np.stack([-gx,-gy+gx*np.gradient(T.street_x(y)+center(y),y)[:,None],np.ones_like(gx)],-1));m=MB(56);ny,nx=Z.shape;I=np.arange(ny*nx).reshape(ny,nx);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);m.raw(np.stack([X,Y,Z],-1),F,'snow_fine',uv=np.stack([X,Y],-1).reshape(-1,2),N=N.reshape(-1,3),r=.5)
+        gy,gx=np.gradient(Z,y,v);N=nrm(np.stack([-gx,-gy+gx*np.gradient(T.street_x(y)+center(y),y)[:,None],np.ones_like(gx)],-1));m=mb;n0=sum(map(len,m.F));ny,nx=Z.shape;I=np.arange(ny*nx).reshape(ny,nx);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);m.raw(np.stack([X,Y,Z],-1),F,'snow_fine',uv=np.stack([X,Y],-1).reshape(-1,2),N=N.reshape(-1,3),r=.5)
         c=comp.reshape(-1)[F].mean(1);lv=np.floor(c*8+rng.random(len(c))*.8).astype(int).clip(0,8)
         for i in range(8): m.M[-1][lv==i+1]=m._mat(f'princess_firn{i}')
         # 轍の底の丸石: 1個ずつ立体で置く
@@ -47,5 +48,5 @@ def add(o,d,log):
                 t=yy+rng.normal(0,.012,len(yy))+(off>0)*.079;w=sd*TR.CW+off+rng.normal(0,.008,len(yy));x=T.street_x(t)+center(t)+w;h=f(x,t) if f else zs(x,t);h=np.where(np.isfinite(h),h,zs(x,t));b=np.linspace(-1,1,4);A,B=np.meshgrid(b,b);H=(1-np.maximum(np.abs(A),np.abs(B))**2.);hx=.052*rng.uniform(.88,1.05,len(t));hy=.070*rng.uniform(.88,1.05,len(t));hh=.011+.004*rng.random(len(t))
                 Vx=x[:,None]+A.ravel()[None]*hx[:,None]*(1-.10*np.abs(B.ravel())[None]);Vy=t[:,None]+B.ravel()[None]*hy[:,None]*(1-.10*np.abs(A.ravel())[None]);Vz=h[:,None]+T.street_z(Vy)-T.street_z(t)[:,None]-.020+(.020+hh[:,None])*np.minimum(H.ravel()[None]*1.7,1.)
                 J=np.arange(16).reshape(4,4);qq=np.stack([J[:-1,:-1],J[:-1,1:],J[1:,1:],J[1:,:-1]],-1).reshape(-1,4);f0=np.concatenate([qq[:,[0,1,2]],qq[:,[0,2,3]]]);m.raw(np.stack([Vx,Vy,Vz],-1).reshape(-1,3),(f0[None]+np.arange(len(t))[:,None,None]*16).reshape(-1,3),'princess_cob',r=np.repeat(rng.random(len(t)),len(f0)));n_c+=len(t)
-        o.mesh(f'trail{int(y0)}',m);nt_+=sum(map(len,m.F))
+        nt_+=sum(map(len,m.F))-n0
     log('坂下への続き 三角',nt_,'足跡',len(E),'丸石',n_c,'路面の高さ','street.pkl から' if f else '基準面')

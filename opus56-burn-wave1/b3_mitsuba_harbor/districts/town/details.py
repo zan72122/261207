@@ -155,24 +155,25 @@ def stories(o,F,occ,HH,H,FO,B,PP,rng,log):
     log('屋根の物語 猫',n,round(x),round(y),round(r_,1))
     K=[k for k in FO if 'carry' in k];L=[]
     for i in range(16):   # 礼拝堂への列: 道沿い
-        a=np.radians(-60);u=np.array([np.sin(a),-np.cos(a)]);v=np.array([np.cos(a),np.sin(a)]);p=np.array([322.,628.])+u*(3.6 if i else 3.0)-v*(.95*i-.3);zz=float(F.H(*p));o.place(K[i%len(K)],trans(p[0],p[1],zz)@rotz(120 if i==0 else -60+90+180));q=MB();q.sphere((p[0]-.2,p[1]+.2,zz+1.25),(.05,.05,.09),'x',6,4);L.append(LO.light_mesh(q,spd='candle',L=900.))
+        a=np.radians(-60);u=np.array([np.sin(a),-np.cos(a)]);v=np.array([np.cos(a),np.sin(a)]);p=np.array([322.,628.])+u*(3.6 if i else 3.0)-v*(.95*i-.3);zz=float(F.H(*p));o.place(K[i%len(K)],trans(p[0],p[1],zz)@rotz(120 if i==0 else -60+90+180));q=MB();q.sphere((p[0]-.2,p[1]+.2,zz+1.25),(.05,.05,.09),'x',6,4);L.append(LO.light_mesh(q,spd='candle',L=280.))
     B.add('t5line',L,I4(),1,1.,40.)
     C=[k for k in FO if 'child' in k]
     i=0;SL=[]
-    for _ in range(90):
+    for _ in range(900):
         if i>=9: break
         x=rng.uniform(-64,6);y=-60-rng.uniform(0,26)
         if any(occ.pt(x+u,y+v,1|2|4|8|16) for u,v in((0,0),(1.6,0),(-1.6,0),(.8,-.6),(0,3),(0,-3),(2.5,9))): continue
+        if any(occ.pt(x+u,y+v,1|2|4|8|16|32) for u in(-.8,.8) for v in range(-14,17)): continue   # 筋が柵や畝を横切らない所だけ
         z=float(F.H(x,y));SL.append(np.array([(x,y-14),(x+rng.normal(0,.5),y-1),(x+rng.normal(0,1.5),y+16)]));occ.add(LY.fbox(x,y,0,(-2,2,-3,3)),16)
         if i%3==0: o.place('snowman_b',trans(x+2.5,y+9,float(F.H(x+2.5,y+9)))@rotz(180));occ.add(LY.fbox(x+2.5,y+9,0,(-1,1,-1,1)),16)
         o.place(['sled_a','sled_b'][i%2],trans(x,y,z-.1)@rotz(180));o.place(C[i%len(C)],trans(x+.8,y-.6,float(F.H(x+.8,y-.6)))@rotz(170));i+=1
     FL.rutmesh(o,FL.Ground(F),SL);log('橇の子',i)
 def cat():
-    """棟に座って前足をそろえた茶トラ(横顔が輪郭で読める)。正面は +X"""
-    c=MB(4);t='town_cat';w='cloth_cream';c.sphere((-.03,0,.16),(.145,.115,.165),t,12,9);c.sphere((.055,0,.25),(.085,.085,.135),t,10,8);c.sphere((.09,0,.24),(.062,.062,.10),w,8,6);c.sphere((.095,0,.425),(.082,.078,.072),t,12,8);c.sphere((.165,0,.405),(.034,.040,.028),w,7,5);c.sphere((.197,0,.415),(.010,.012,.008),'stucco_pink',5,4)
+    """棟に座って前足をそろえた白茶の猫(赤煉瓦を背にしても沈まない明るい体)(横顔が輪郭で読める)。正面は +X"""
+    c=MB(4);t='cloth_cream';w='cloth_cream';g='town_cat';c.sphere((-.03,0,.16),(.145,.115,.165),t,12,9);c.sphere((.055,0,.25),(.085,.085,.135),t,10,8);c.sphere((.09,0,.24),(.062,.062,.10),w,8,6);c.sphere((.095,0,.425),(.082,.078,.072),t,12,8);c.sphere((.165,0,.405),(.034,.040,.028),w,7,5);c.sphere((.197,0,.415),(.010,.012,.008),'stucco_pink',5,4)
     for s in(-1,1):
-        c.lathe([(.034,0),(.004,.075)],4,t,M=trans(.08,s*.047,.478)@rotx(-s*12));c.cyl((.085,s*.036,.22),(.115,s*.036,.01),.025,t,n=7);c.sphere((.128,s*.036,.015),(.040,.028,.022),w,7,5);c.sphere((-.055,s*.085,.09),(.10,.050,.09),t,9,6);c.sphere((.158,s*.036,.440),(.010,.012,.013),'timber_tar',5,4)
-    c.tube([(-.15,.02,.05),(-.27,.05,.035),(-.38,.03,.05),(-.45,-.02,.12),(-.44,-.03,.20)],.026,t,n=7);return c
+        c.lathe([(.034,0),(.004,.075)],4,g,M=trans(.08,s*.047,.478)@rotx(-s*12));c.cyl((.085,s*.036,.22),(.115,s*.036,.01),.025,t,n=7);c.sphere((.128,s*.036,.015),(.040,.028,.022),w,7,5);c.sphere((-.055,s*.085,.09),(.10,.050,.09),g,9,6);c.sphere((.158,s*.036,.440),(.010,.012,.013),'timber_tar',5,4)
+    c.tube([(-.15,.02,.05),(-.27,.05,.035),(-.38,.03,.05),(-.45,-.02,.12),(-.44,-.03,.20)],.026,g,n=7);c.sphere((.075,0,.462),(.070,.066,.045),g,10,6);return c
 def sweep(tn):
     """煙突掃除: 棟にまたがって煙突へ身を乗り出し、丸ブラシを口へ差し込む横向きの人。原点=棟、X=棟方向、煙突は x=0"""
     m=MB(5);el=lambda a,b:[(a*np.cos(t),b*np.sin(t)) for t in np.linspace(0,2*np.pi,11)[:-1]];ct='town_soot'

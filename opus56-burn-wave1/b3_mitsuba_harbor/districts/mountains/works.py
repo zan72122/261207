@@ -139,6 +139,7 @@ def monastery(o,log,keep):
     # 糸杉ならぬ唐檜の植え込み、中庭の灯
     for (lx,ly) in((-9,14.5),(9,14.8),(26,3),(-28,8),(14,-16),(-14,-16.5),(27,-12)): p=xf(np.array([[lx,ly,1.]]),M)[0];m.cyl(p,p+[0,0,2.8],.08,'iron',n=5);m.box(tuple(p+[0,0,3.5]),(.6,.6,.08),'iron');o.light(lamp_box(p+[0,0,3.14],.19,'oil',140))
     o.mesh('monastery',m);[keep.append((x+a,y+b_)) for a in range(-32,33,12) for b_ in range(-20,21,12)];log('修道院 z',round(z,1));return M
+def fbm_at(x,y): return float(nt.fbm(np.array([[x,y]],float),1/60.,3,seed=33)[0])
 def zigzag(o,log,keep):
     """港町の裏から修道院へのつづら折り: 斜面を切った道(沈んだ路面と雪の縁)。灯りは折り返しに寄せ、提灯の人が三つの群れで登る"""
     import village as VL,sites as ST
@@ -151,6 +152,20 @@ def zigzag(o,log,keep):
     for c,kk in((90,5),(262,7),(418,5),(560,4)):   # 登る人の群れ
         for j in range(kk): i=int(np.clip(c+j*4+rng.integers(-1,2),3,len(C)-4));d=VL.t_dir(C,i);q=C[i,:2]+u[i]*rng.uniform(-.8,.8);o.place(f'mv_carry{int(rng.integers(4))}' if j%3!=2 else ('mv_walk%d'%(j%4) if j%2 else 'mv_child0'),trans(q[0],q[1],C[i,2]-.08)@rotz(np.degrees(np.arctan2(d[0],-d[1]))),seed=i)
     for i in range(0,len(C),4): keep.append(tuple(C[i,:2]))
+    # 折り返しの間の雪面: 雪をかぶった転石・若い樅・道祠・橇を引いた跡
+    from scipy.spatial import cKDTree
+    kd=cKDTree(C[:,:2]);nq=0
+    for _ in range(900):
+        x_,y_=rng.uniform(20,255),rng.uniform(1085,1322)
+        if kd.query((x_,y_))[0]<5.5 or np.hypot((x_-152)/38,(y_-1352)/26)<1 or fbm_at(x_,y_)<.02: continue
+        z_=H(x_,y_);nq+=1
+        if nq%4==0: o.place('grove_single',trans(x_,y_,z_-.25)@rotz(rng.uniform(0,360))@scale(rng.uniform(.22,.58)),seed=nq)
+        else:
+            for _k in range(int(rng.integers(1,4))): dx,dy=rng.normal(0,1.6,2);R_=rng.uniform(.5,1.5);zz=H(x_+dx,y_+dy);M=trans(x_+dx,y_+dy,zz+.12*R_)@rotz(rng.uniform(0,360))@scale(R_*1.25,R_,R_*.75);m.sphere((0,0,0),1.,'rubble',8,5,M);m.sphere((.05,.04,.32),.92,'snow_far',8,5,M)
+        keep.append((x_,y_))
+        if nq>=44: break
+    for i in (tn[1]+16,tn[3]+14):   # 道祠: 柱に小さな切妻と灯り
+        q=C[i,:2]-u[i]*(hw+2.4);z_=H(*q);M=trans(q[0],q[1],z_)@rotz(8);m.box((0,0,.7),(.35,.35,2.2),'wood_dark',M);m.box((0,0,2.1),(.95,.6,1.0),'wood_mid',M);gable(m,M@trans(0,0,2.6),.95,.8,.02,.6,'wood_mid','shingle',.22,.18);o.light(lamp_box(xf(np.array([[0,-.36,2.05]]),M)[0],.11,'candle',150))
     o.mesh('zigzag',m);log('つづら折り 灯',n,'折り返し',len(tn))
 # ------------------------------------------------ 索道
 def ropeway(o,log,keep):

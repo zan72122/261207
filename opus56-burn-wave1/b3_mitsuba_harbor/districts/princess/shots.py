@@ -1,7 +1,7 @@
 """確認描画をまとめて行う(場面の組立は1回)。python shots.py [--only a,b] 名:cam名|az,el,dist,dx,dy,dz:fov:露出:WxH ...  az等は姫の足元中心"""
 import sys,os,time,fcntl,argparse,numpy as np
 D=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(os.path.dirname(D));sys.path.insert(0,R)
-ap=argparse.ArgumentParser();A=ap.add_argument;A('v',nargs='+');A('--only',default='princess,princess_testlight');A('--spp',type=int,default=16);A('--depth',type=int,default=5);A('--day',action='store_true');A('--look',action='store_true');a=ap.parse_args()
+ap=argparse.ArgumentParser();A=ap.add_argument;A('v',nargs='+');A('--only',default='princess,princess_testlight');A('--spp',type=int,default=16);A('--depth',type=int,default=5);A('--day',action='store_true');A('--look',action='store_true');A('--nofig',action='store_true',help='姫と連れを消し、雪面は残す');a=ap.parse_args()
 import threading,queue   # 共有の2枠に従う: 2つの錠を待ち行列で待ち、先に取れた方だけを使う(もう一方は取れ次第すぐ返す)
 _q=queue.Queue();_got=threading.Event();_mx=threading.Lock()
 def _wait(i):
@@ -16,7 +16,7 @@ import mitsuba as mi;mi.set_variant('llvm_ad_spectral')
 from core import assemble as AS, integ, cameras, streetsurf as SS
 from render import post
 import cv2
-t0=time.time();s=AS.Asm(a.only.split(','),fine=False);z=float(SS.base(.62,0))-.035
+t0=time.time();s=AS.Asm(a.only.split(','),fine=False,figure=not a.nofig);z=float(SS.base(.62,0))-.035
 for q in a.v:
     n,c,fov,ex,res=(q.split(':')+['']*4)[:5];w,h=map(int,(res or '640x640').split('x'));ex=float(ex or 1.)
     if ',' in c:

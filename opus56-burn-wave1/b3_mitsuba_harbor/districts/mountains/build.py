@@ -32,7 +32,10 @@ def terrain_mesh(name,az,r,lod=1):
     if lod>1: q=np.concatenate([q,quads(I[c],Zc,ins[c],~vb)])
     # 対角線は曲率の小さい方へ
     z=Z.ravel();alt=np.abs(z[q[:,0]]-z[q[:,2]])>np.abs(z[q[:,1]]-z[q[:,3]]);F=np.concatenate([q[~alt][:,[0,2,1]],q[~alt][:,[0,3,2]],q[alt][:,[0,3,1]],q[alt][:,[1,3,2]]])
-    V=np.stack([X.ravel(),Y.ravel(),z],-1);n=np.nan_to_num(N.reshape(-1,3),nan=0.);n[(n==0).all(1)]=(0,0,1);c=V[F].mean(1);nz=n[F][:,:,2].mean(1);wx,wy=[24*nt.fbm(c,1/34.,5,seed=q) for q in(111,112)];S=RL.aux('S',c[:,0]+wx,c[:,1]+wy);dep=RL.aux('dep',c[:,0],c[:,1]);inn=RL.inF(c[:,0],c[:,1],20)   # 雪の厚さは8m升なので、引く位置を揺らして角ばった境を消す
+    V=np.stack([X.ravel(),Y.ravel(),z],-1);n=np.nan_to_num(N.reshape(-1,3),nan=0.);n[(n==0).all(1)]=(0,0,1);n0=n
+    if name=='front':   # 主峰の山塊だけ、陰影用の法線を西(残照)側へ最大12°傾け、東向きの面は東へ寄せる: 残照側と陰側の差を広げる手合わせ(監査 E1-13。形と材質は変えない)
+        w=T._sstep(3300,3900,np.hypot(V[:,0],V[:,1]))*T._sstep(200,320,np.nan_to_num(V[:,2]));n=n+(w*.24*np.clip((.25-n[:,0])/.5,0,1))[:,None]*np.array([-1.,-.15,0])+(w*.15*np.clip((n[:,0]-.15)/.4,0,1))[:,None]*np.array([1.,0,0]);n/=np.linalg.norm(n,axis=1,keepdims=True)
+    c=V[F].mean(1);nz=n0[F][:,:,2].mean(1);wx,wy=[24*nt.fbm(c,1/34.,5,seed=q) for q in(111,112)];S=RL.aux('S',c[:,0]+wx,c[:,1]+wy);dep=RL.aux('dep',c[:,0],c[:,1]);inn=RL.inF(c[:,0],c[:,1],20)   # 雪の厚さは8m升なので、引く位置を揺らして角ばった境を消す
     near=np.hypot(c[:,0],c[:,1])<2050;S=np.where(near&(nz>.80),np.maximum(S,1.2),S)   # 近い緩斜面に四角い岩の斑を出さない
     pn=nt.fbm(c,1/14.,3,seed=101);rock=np.where(inn,(S<.60+.45*pn)|(nz<.62),nz<.66+.05*pn)&(c[:,2]>.8);cz=np.degrees(np.arctan2(c[:,0]-CAMO[0],c[:,1]-CAMO[1]));rock&=~((cz>-23.5)&(cz<-13)&(np.hypot(c[:,0],c[:,1])<1800)&(nz>.42)&(c[:,2]>8));sea=(c[:,2]<2.2)&(c[:,2]>-2);rock|=sea&(nz<.97)
     deb=(dep>.9)&~rock;w=nt.fbm(c[:,:2],1/900.,3,seed=102);rnd=.5+.35*nt.fbm(c,1/60.,2,seed=103)
@@ -88,7 +91,7 @@ def groves():
             if rng.random()<.20+.42*u: continue
             q=rng.random()
             if q<.30: i=int(rng.integers(6));sc=rng.uniform(.55,1.05);m.add(TN[int(rng.random()<.6)][i],trans(p[0],p[1],-.45)@rotz(rng.uniform(0,360))@scale(sc))
-            elif q<.72: fir(rng,m,np.array([p[0],p[1],-.5]),float(np.clip(rng.lognormal(np.log(9),.4),3,18)),('mountains_fir',('mountains_fir_t2','mountains_fir_t3')[int(rng.random()<.5)]))
+            elif q<.72: m.add(TN[int(rng.random()<.35)][(0,3,4)[int(rng.integers(3))]],trans(p[0],p[1],-.45)@rotz(rng.uniform(0,360))@scale(*(np.array([1,1,rng.uniform(.9,1.2)])*np.clip(rng.lognormal(np.log(.8),.3),.4,1.35))))   # 近い境目には円錐形の簡易な木を使わない
             else:
                 for _ in range(int(rng.integers(1,4))): m.add(TN[1][4],trans(p[0]+rng.normal(0,2),p[1]+rng.normal(0,2),-.3)@rotz(rng.uniform(0,360))@scale(rng.uniform(.30,.55)))
         K[f'mix{g}']=m.build()

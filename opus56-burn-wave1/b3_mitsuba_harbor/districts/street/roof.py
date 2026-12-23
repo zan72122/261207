@@ -12,11 +12,10 @@ def roof(c,w,d,z,pitch,st,axis='x',over=.38,rake=.28,stepped=False,wall=None,hip
     else:
         for s in(-1,1): G.slab(m,P((-s*-X,s*(sp/2+ov),zb),(s*-X,s*(sp/2+ov),zb),(s*-X,0,z+h),(-s*-X,0,z+h)),t,mt,tr)
         for s in(-1,1):
-            m.poly(P((s*ln/2,-s*sp/2,z),(s*ln/2,s*sp/2,z),(s*ln/2,0,z+h-.05)),wall,uv=np.array([(-sp/2,z),(sp/2,z),(0,z+h)]),r=st['r'])
+            F_=lambda zz:R@trans(s*ln/2,0,zz)@rotz(90 if s>0 else -90);WN=([(z+h*.34,.74,min(1.10,h*.36),.70)] if h>1.7 else [])+([(z+h*.70,.42,.5,.4)] if h>3.4 else [])
+            q=P((s*ln/2,-s*sp/2,z),(s*ln/2,s*sp/2,z),(s*ln/2,0,z+h-.05));H_=[xf(np.array([(-w_/2,0,-h_/2),(w_/2,0,-h_/2),(w_/2,0,h_/2),(-w_/2,0,h_/2)]),F_(zz)) for zz,w_,h_,_ in WN];m.poly(q,st.get('gwall') or wall,holes=H_ or None,r=st['r'])   # 破風の窓は壁に穴を開ける(core 版は壁が窓を塞いでいた)
             for e in(-1,1): m.sweep(P((s*(X+.02),e*(sp/2+ov),zb-.02),(s*(X+.02),0,z+h)),[(-.02,-.17),(.03,-.17),(.03,.06),(-.02,.06)],tr,smooth=False)
-            F_=lambda zz:R@trans(s*ln/2,0,zz)@rotz(90 if s>0 else -90)
-            if h>1.7: G.window(c,F_(z+h*.36),.62,min(.95,h*.34),st,lit=.55,mull=(2,2),item=False)
-            if h>3.4: G.window(c,F_(z+h*.70),.42,.5,st,lit=.3,mull=(2,2),item=False)
+            for zz,w_,h_,lt in WN: G.window(c,F_(zz),w_,h_,st,lit=lt,mull=(2,2),item=False)
     m.sweep(P((-ln/2+hx-(0 if hip else rk),0,z+h+.02),(ln/2-hx+(0 if hip else rk),0,z+h+.02)),[(-.10,-.05),(.10,-.05),(.05,.06),(-.05,.06)],mt,smooth=False)
     if stepped:
         n=max(3,int(h/.8))
@@ -56,6 +55,16 @@ def snowguard(cm,w,d,z,h,a,axis,over,vg,sides=(-1,1)):
     for e in sides:
         n=np.array([0,e*np.sin(a),np.cos(a)]);p=np.array([0,e*r,zz])+n*.235;cm.tube(xf(np.array([p+[-ln/2+.1,0,0],p+[ln/2-.1,0,0]]),R),.020,'iron',n=5)
         for x in np.arange(-ln/2+.25,ln/2-.1,1.15): cm.cyl(xf(p+[x,0,0]-n*.26,R),xf(p+[x,0,0]+n*.05,R),.014,'iron',n=4)
+def ladder(cm,w,d,z,h,a,axis,over,x,e):
+    """煙突掃除の梯子: 軒から棟まで雪の上に伏せ、棟に鉤で掛ける"""
+    R,sp,ln=frame_of(axis,w,d);n=np.array([0,e*np.sin(a),np.cos(a)]);p=lambda dx,r:np.array([x+dx,e*r,z+h-r*np.tan(a)])+n*.36;r0,r1=.05,sp/2+over*.4
+    for dx in(-.19,.19): cm.tube(xf(np.array([p(dx,r1),p(dx,r0)]),R),.030,'wood_dark',n=5)
+    L=(r1-r0)/np.cos(a)
+    for r in np.linspace(r1-.12,r0+.12,max(3,int(L/.34))): cm.cyl(xf(p(-.19,r),R),xf(p(.19,r),R),.020,'wood_dark',n=5)
+def vane(cm,w,d,z,h,axis,x):
+    """風見: 矢と魚"""
+    R,sp,ln=frame_of(axis,w,d);A=R@trans(x,0,z+h);cm.cyl(xf(np.array([0,0,-.1]),A),xf(np.array([0,0,1.05]),A),.016,'iron',n=6);B=A@trans(0,0,.95)@rotz(35);cm.box((0,0,0),(.80,.014,.020),'iron',M=B);cm.lathe([(.045,0),(0,.13)],6,'gold_paint',M=B@trans(.38,0,0)@roty(90));cm.sphere((-.02,0,.12),(.20,.012,.075),'gold_paint',12,8,M=B);cm.box((-.24,0,.12),(.10,.012,.13),'gold_paint',M=B@trans(0,0,0));cm.sphere((0,0,.13),.03,'iron',8,6,M=A@trans(0,0,.95))
+    for q in(0,90): cm.box((0,0,.55),(.42,.012,.014),'iron',M=A@rotz(q))
 def skylight(cm,c,w,d,z,h,a,axis,x,y,L=4.,lit=.7):
     """天窓: 勾配に沿う箱枠と桟、灯った硝子"""
     R,sp,ln=frame_of(axis,w,d);yy=y*sp/2;e=1 if yy>0 else -1;A=R@trans(x*ln,yy,z+h-abs(yy)*np.tan(a))@(rotz(0) if e<0 else rotz(180))@rotx(np.degrees(a));W,Hh=.70,.95

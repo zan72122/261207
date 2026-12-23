@@ -171,7 +171,7 @@ class Snow:
         cx=float(path_x(y+.25));w,X,Y=s.win(cx,y+.25,.36);sl=(path_x(Y+.05)-path_x(Y-.05))/.10;u=(X-path_x(Y))/np.sqrt(1+sl*sl);v=Y-(y+.25);st=np.clip(.65+.7*nt.fbm(np.stack(np.broadcast_arrays(X*1.,Y*.10),-1),1/.030,3,seed=71),.15,1.2);k=1/(1+np.exp(np.clip((np.abs(u)-.225)/.012,-40,40)))*np.exp(-(v/.27)**6)
         h=s.h[w];m=s.m[w];rho=m/h;lv=gaussian_filter(h,9*s.sg);top=np.clip(h-(lv-.010*st),0,.014)*np.clip((h-.045)/.02,0,1);dm=top*rho*k*.75;e=np.exp(-((np.abs(u)-.270)/.032)**2)*np.exp(-(v/.27)**6)*np.clip(1+.9*nt.fbm(np.stack(np.broadcast_arrays(X,Y),-1),1/.14,2,seed=73),.5,1.4)*np.clip(1-(s.h[w]-.098)/.02,0,1);M=dm.sum()
         if M<=0 or e.sum()<=0: return
-        q=e/e.sum()*M;m2=m-dm;r2=np.maximum(rho,rho+(215.-rho)*np.clip(k*.8,0,1)*(rho<215));s.h[w]=np.maximum(m2/r2+q/RHOR,.004);s.m[w]=m2+q;s.led['drag']+=M*s.AC;s.relax(w,.70,20)
+        q=e/e.sum()*M;m2=m-dm;r2=np.maximum(rho,rho+(190.-rho)*np.clip(k*.8,0,1)*(rho<190));s.h[w]=np.maximum(m2/r2+q/RHOR,.004);s.m[w]=m2+q;s.led['drag']+=M*s.AC;s.relax(w,.70,20)
     def fine_mark(s,e,rng):
         """橇の滑り板・猫の足・小鳥の足と翼・雪玉の転がり筋。どれも 圧力→圧密→一部を縁へ の同じ式"""
         t,x,y,yaw,side,kind=e;a=np.radians(yaw);mvf=.10;tn=2.1
@@ -340,5 +340,5 @@ def clump_mesh(mb,d,zf,rng):
     for l in(0,1):
         if VV[l]: mb.raw(np.concatenate(VV[l]),np.concatenate(FF[l]),'snow_fine',r=.5)
 def add(o,cached,log):
-    d=cached('tracks',lambda:simulate(log));mb=MB(9);zf,rf=snow_mesh(mb,d,log=log);n0=sum(map(len,mb.F));clump_mesh(mb,d,zf,np.random.default_rng(2));n1=sum(map(len,mb.F));litter(mb,zf,rf,np.random.default_rng(3));o.mesh('snow',mb);import trail;trail.add(o,d,log);log('雪面',n0,'蹴った粒',n1-n0,'最前の粒と小物',sum(map(len,mb.F))-n1);return zf
+    d=cached('tracks',lambda:simulate(log));mb=MB(9);zf,rf=snow_mesh(mb,d,log=log);n0=sum(map(len,mb.F));clump_mesh(mb,d,zf,np.random.default_rng(2));n1=sum(map(len,mb.F));litter(mb,zf,rf,np.random.default_rng(3));import trail;trail.add(mb,log);o.mesh('snow',mb);log('雪面',n0,'蹴った粒',n1-n0,'最前の粒と小物',sum(map(len,mb.F))-n1);return zf
 if __name__=='__main__': simulate()
