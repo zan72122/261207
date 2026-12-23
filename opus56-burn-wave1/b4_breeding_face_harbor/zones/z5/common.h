@@ -5,11 +5,17 @@ namespace z5 {
 struct Win { float x,y,w,h; int type=2; float lit=1; bool lamp=false; float turn=0; };        // x = position along the wall (or arc length on a drum), y = sill height, h = total height
 enum { SLIT=0, RECT=1, ROUND=2, POINT=3, OCULUS=4, STAIN=5, DOOR=6 /*open arch, no glass*/ };
 struct Mats { int stone,dress,dark,brick,slate,green,snow,wood,beam,iron,gold,red,blue,cream,ice,pane,plast,trod,rock; void init(World&W); };
-struct Shared { World*W=nullptr; Mats M; Caster ground; bool groundReady=false; // ground = terrain + modelled cliff (tag 1) ; filled by the cliff builder
+struct Way{Mesh m;int J=0,mat=0;std::vector<vec3> c;float hw=0,ht=0;std::string nm;};           // one road / path mesh: rows of J vertices around the centre points c; hw = trodden half width, ht = half width of the mesh
+struct WayJob{std::vector<vec3> p;float w0,w1;bool tA,tB;int seed;float dirt,bank;std::string nm;};
+struct Shared { World*W=nullptr; std::vector<Way> ways; std::vector<WayJob> jobs; std::vector<std::array<vec3,2>> flights; int rimN=0,rimHi=0; /* self-check counters, printed by finishWays */ Mats M; Caster ground; bool groundReady=false; // ground = terrain + modelled cliff (tag 1) ; filled by the cliff builder
   std::vector<vec3> road; float roadW=2.7f; std::vector<vec3> rail1,rail2; std::vector<LRow> L; std::vector<std::array<float,3>> keep; /* x,z,r: do not scatter here */
   struct Pad{float x,z,a,hw,hd,y,ex;int style;}; std::vector<Pad> pads; std::vector<vec3> lanes; /* x, half width, z : roads the pads must not bury */ Caster padC; bool padReady=false;
   float g0(float x,float z)const{vec3 p,n;int t;if(groundReady&&ground.down(x,z,160,p,n,t))return p.y;return W->T.h(x,z);}      // ground without the house pads
   float gy(float x,float z)const{float g=g0(x,z);vec3 p,n;int t;if(padReady&&padC.down(x,z,160,p,n,t)&&p.y>g&&p.y<g+6)g=p.y;return g;}
+  // the ground as it is drawn (1 m terrain triangles, not the 2 m cells of the placement caster): used where a thin sheet must lie on it or end under it
+  float rt(float x,float z)const{float i=std::floor(x),j=std::floor(z),u=x-i,v=z-j,a=W->T.h(i,j),e=W->T.h(i+1,j+1);if(v>=u){float f=W->T.h(i,j+1);return a+(f-a)*v+(e-f)*u;}float b=W->T.h(i+1,j);return a+(b-a)*u+(e-b)*v;}
+  float g0v(float x,float z)const{float r=rt(x,z);vec3 p,n;int t;if(groundReady&&ground.down(x,z,160,p,n,t)&&t!=-1)return std::max(r,p.y);return r;}
+  float gv(float x,float z)const{float g=g0v(x,z);vec3 p,n;int t;if(padReady&&padC.down(x,z,160,p,n,t)&&p.y>g&&p.y<g+6)g=p.y;return g;}
   std::vector<vec3> piers; /* x, z, clear radius of every viaduct pier */
   // yard around the huts of the cape ("cabin x z a y", "yard x z a halfW halfD"): 0 within 4 m of the walls (6 m before the door), 1 outside; rock and boulders keep out
   float hutClear(float x,float z)const{float v=1;for(auto&q:L){bool c=q.k=="cabin"&&q.v.size()>3,y=q.k=="yard";if(!c&&!y)continue;float dx=x-q.v[0],dz=z-q.v[1];if(dx*dx+dz*dz>400)continue;float a=q.v[2],hw=c?2.9f:q.v[3],hd=c?3.6f:q.v[4],u=std::fabs(dx*std::cos(a)-dz*std::sin(a))-hw,w=dx*std::sin(a)+dz*std::cos(a);w=w>0?w-hd-2:-w-hd;v=std::min(v,smooth(4.2f,6.8f,length(vec2(std::max(u,0.f),std::max(w,0.f)))));}return v;}
@@ -41,7 +47,11 @@ void chimney(World&W,Mats&M,Bin&b,vec3 p,float w,float h,int seed);
 void hangLantern(World&W,Mats&M,Bin&b,vec3 p,float pw);                      // small wrought-iron lantern (origin = centre of the light)
 Bin rockProto(World&W,int mat,int seed,vec3 rr,float snow); Bin dory(World&W,Mats&M,int seed,float L,Lch col,bool oars); Bin barrel(World&W,Mats&M,int seed); Bin tuft(World&W,int seed); Bin crates(World&W,Mats&M,int seed); Bin boathouse(World&W,Mats&M,int seed,Lch c,bool open,Bin*inside,bool piles=false);
 // foot trail / cart track draped on S.gy: width w0->w1, both edges sink under the snow; tapered ends narrow and fade out instead of being cut
-void footTrail(Shared&S,Bin&out,const std::vector<vec3>&pts,float w0,float w1,bool taperA,bool taperB,int seed,float dirt=.5f,float bank=.12f);
+void footTrail(Shared&S,Bin&out,const std::vector<vec3>&pts,float w0,float w1,bool taperA,bool taperB,int seed,float dirt=.5f,float bank=.12f,const char*nm="path");
+void addRoad(Shared&S,const std::vector<vec3>&pts,const RoadOpt&o,const char*nm);   // snowRoad kept back until finishWays
+void finishWays(Shared&S);                                                     // drape, join, taper and count every road and path end
+void diveRim(Shared&S,Mesh&m,const std::function<float(float,float)>&ground);  // open border of a snow sheet goes under the ground
+extern int gLit;void litPane(Mats&M,Bin&b,const Xf&x,float x0,float y0,float w,float h,float z,int glass,int frame,bool bars=true); // lit sheet with frame, bars and sill (x = centre-plane of the wall face at z)
 // drop faces steeper than minNy and connected scraps smaller than minArea (keeps thin snow sheets from showing as shards against rock)
 void pruneSheet(Mesh&m,float minNy,float minArea);
 // level snow terrace under every house registered in S.pads from index i0 on: flat to just past the walls, rounded corners, then an even bank (style 1: low dry-stone
