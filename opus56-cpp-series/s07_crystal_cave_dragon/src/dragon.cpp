@@ -26,7 +26,8 @@ float headSDF(vec3 p){float ax=std::fabs(p.x);vec3 q(ax,p.y,p.z);
   d=smax(d,-sdEll(q,{.0145f,.0005f,.1210f},{.0034f,.0026f,.0060f}),.004f);
   // eyes: socket, then lids as a thin shell opened by an almond-shaped window
   Frame f=eyeF(1);vec3 e=q-eyeC(1);float r=length(e);d=smax(d,-(r-ER-.0004f),.003f);
-  vec3 l=f.toLocal(e);float sx=l.x/ER,sy=(l.y-.0010f+.10f*l.x)/ER;float up=.72f-.24f*sx*sx+.08f*sx,lo=-.60f+.16f*sx*sx;float win=std::max(sy-up,lo-sy)*ER;win=smax(win,(std::fabs(sx)-.93f)*ER,.006f);if(l.z<0)win=.02f;
+  vec3 l=f.toLocal(e);float sx=l.x/ER,sy=(l.y-.0010f+.10f*l.x)/ER;float top=.75f+.05f*sx,bot=.63f,ep=sy>0?2.25f:2.6f; // a round, slightly squashed opening: wide soft arc above, flatter smiling lid below, no corners
+  float win=(std::pow(std::pow(std::fabs(sx)/.985f,ep)+std::pow(std::fabs(sy)/(sy>0?top:bot),ep),1/ep)-1)*.62f*ER;if(l.z<0)win=.02f;
   float shell=std::fabs(r-ER-.0024f)-.0021f;float lid=smax(shell,-win,.0028f);d=smin(d,lid,.0100f);
   d+=-.0011f*gauss(r-ER-.0082f,.0014f)*smooth(.0f,.4f,l.z/ER)*smooth(.10f,.5f,sy); // upper lid fold
   d=smin(d,sdCap(q,{.028f,.066f,.064f},{.074f,.055f,.038f},.0085f,.0065f),.020f);  // brow
