@@ -31,6 +31,7 @@ inline float snowAir(V3 p){float d=std::max(nave(p),std::max(-6.f-p.z,p.z-9.6f))
  d=std::min(d,std::max(arch2(p.x,p.y,2.2f,1.6f,1.f),std::max(-p.z,p.z-11.f)));return d;}
 inline float hallSnow(V3 p,bool detail=true){float f=-snowAir(p); // f<0 が雪の内部
  if(!detail)return f;
+ /* 手彫りのゆがみ: 繰形は型で抜いた管にならないよう、ゆるく波打ち、ところどころ痩せる */const V3 p0=p;p=p+V3(vnoise(p0*1.9f+V3(3.1f,0,0))-.5f,vnoise(p0*1.9f+V3(0,7.7f,0))-.5f,vnoise(p0*1.9f+V3(0,0,5.3f))-.5f)*.015f+V3(vnoise(p0*5.2f+V3(1.f))-.5f,vnoise(p0*5.2f+V3(9.f))-.5f,vnoise(p0*5.2f+V3(4.f))-.5f)*.008f;
  // 横断リブ（ベイの境）
  for(float z:{-6.f+.18f,.05f,6.1f}){float dn=nave(p);float r=sdBox({dn+.10f,p.z-z,0},{.24f,.26f,1},.022f);r=smin(r,sdBox({dn+.30f,p.z-z,0},{.10f,.13f,1},.016f),.02f);if(z<-5)r=std::max(r,-(p.z+6.2f));f=smin(f,r,.035f);}
  // 窓アーチの繰形（室内側）
@@ -44,8 +45,9 @@ inline float hallSnow(V3 p,bool detail=true){float f=-snowAir(p); // f<0 が雪�
   V3 b={std::fabs(q.x)-1.02f,q.y,q.z-.05f};float cap=sdBox(b-V3(0,.08f,0),{.185f,.18f,.17f},.012f);cap=std::min(cap,sdBox(b-V3(0,.295f,0),{.155f,.028f,.145f},.020f));
   f=std::min(f,cap);
   float sill=sdBox({q.x,q.y-.86f,q.z-.02f},{1.0f,.10f,.17f},.012f);f=smin(f,sill,.02f);}
+ p=p0;
  // 手彫りのゆらぎ
- f+=.013f*fbm(p*1.1f,3)+.0028f*fbm(p*5.f,2);
+ f+=.013f*fbm(p*1.1f,3)+.0040f*fbm(p*5.f,2);
  return f;}
 // 細かい網目で作る彫り物: 柱頭と、壁龕の組紐
 inline float capsF(V3 p){float ax=std::fabs(p.x);float d=capital({ax-2.44f,p.y-1.56f,p.z+5.88f},.39f,.315f,.34f);V3 q={std::fabs(ax-3.93f)-1.02f,p.y-1.535f,p.z+5.94f};d=std::min(d,capital(q,.225f,.215f,.27f,.045f));return d+.0022f*fbm(p*6.f,2)+.0010f*fbm(p*23.f,2);}
@@ -57,7 +59,7 @@ inline float chanD(float x,float z){V3 p(x,0,z);float b=1e9;for(auto&c:CH)for(in
 inline float floorH0(float x,float z);
 inline float floorH(float x,float z){float h=floorH0(x,z);if(z<-4.9f&&std::fabs(x)<5.4f){float d=std::max(hallSnow({x,h+.10f,z},false),0.f);float e=1e9;for(float y:{.12f,.30f})e=std::min(e,hallSnow({x,h+y,z}));d=std::max(e,0.f);h+=.095f*expf(-d/.075f)*(.7f+.6f*vnoise({x*4.1f,2,z*4.1f}));}return h;}
 inline float floorH0(float x,float z){float h=.022f*fbm({x*.55f,3.1f,z*.55f},3)+.007f*fbm({x*2.1f,7.f,z*2.1f},2);
- float dw=std::min(5.4f-std::fabs(x),z+6.f);if(x>0){dw=std::max(dw,-1.f);}h+=.30f*expf(-std::max(dw+.05f,0.f)/.20f)*(0.8f+.5f*vnoise({x*1.7f,1,z*1.7f}));
+ float dw=std::min(5.4f-std::fabs(x),z+6.f);if(x>0){dw=std::max(dw,-1.f);}{const float e_=std::max(dw+.05f,0.f);h+=.30f*(.45f*expf(-e_*e_/(.20f*.20f))+.55f*expf(-e_*e_/(.42f*.42f)))*(0.8f+.5f*vnoise({x*1.7f,1,z*1.7f}));}
  float w=.02f*fbm({x*4,1,z*4},2);float d=chanD(x,z)+w,e=hypotf((x-POOL.x)/1.05f,(z-POOL.z)/.52f)+w*2; // 池までの緩い下り・溝・池
  h+=.016f*std::min(hypotf(x-POOL.x,z-POOL.z),4.f)-.02f;h-=.036f*expf(-d*d/(.115f*.115f));h-=.050f*(1-sstep(.45f,1.12f,e));
  {/* 角柱の根元に吹き寄せた雪 */float qx=std::max(std::fabs(std::fabs(x)-2.98f)-.35f,0.f),qz=std::max(std::fabs(z+4.75f)-.35f,0.f),q=hypotf(qx,qz);if(q<.7f)h+=.120f*expf(-q/.100f)*(.60f+.9f*vnoise({x*3.3f,5,z*3.3f}));}
