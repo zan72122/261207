@@ -55,7 +55,7 @@ rule Name(w=4, k=0) { ... }                 # 引数は既定値つき。呼び�
 | `extrude(h=,bevel=,mat=) { p(x,z) ... }` `lathe(n=,rib=,amp=,scallop=1,twist=,smooth=,mat=) { p(r,y) ... }` | 平面形の押し出し / 回転体（リブつき） |
 | `bake("鍵") { ... }` | 中身を 1 個の形にまとめて以後は使い回す（**最重要の増幅器**）。中の乱数は鍵で固定。鍵には変わる引数を全部入れる: `bake("Shop"+k+"_"+w)`。中の light も複製される。中の `tag` は数えない |
 | `light(r=,power=,c=,h=,glow=)` | 光る球の灯り（周囲を照らす）。h は色相（70=暖色, 190=水色, 350=桃） |
-| `plume(n=,h=,r0=,r1=,spread=,swirl=,trails=,dx=,dz=)` | 泡の過程: 発生源→上昇と渦→**跡に残る真珠の列**（trails 本） |
+| `plume(n=,h=,r0=,r1=,spread=,swirl=,trails=,dx=,dz=,gap=,rise=)` | 泡の過程: 発生源→上昇と渦→**跡に残る真珠の列**（trails 本。gap は真珠の間隔（隣どうしの半径の和の倍数）、rise は真上へ昇ってから流れに乗るまでの高さの割合） |
 | `tag("hero","名前")` `zone("R1_west/A")` | ノルマの計上。kind は hero mid small trace story |
 | `terrain_hill(r,h,pow)` `terrain_ridge("P",w,h)` | Terrain 段 |
 | `terrain_flat(r,blend,paint)` `terrain_rect(w,d,blend,paint)` `terrain_road("P",w,blend,paint)` | Terraces 段。現在の y に均す。path の y が道の高さ |

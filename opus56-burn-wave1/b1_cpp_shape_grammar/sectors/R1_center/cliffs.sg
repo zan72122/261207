@@ -31,4 +31,4 @@ rule CliffsDress { for s=-1..1 step 2 { [ IsletsDress(s) ] for b=0..2 { [ Shelf(
 rule Islets(s) { for k=0..6 { x=sel(k,38.0,45.6,52.4,sel(s+1,48.6,0,60.6),sel(s+1,33.6,0,56.8),34.8,41.6) z=(sel(s+1,-83.0-.115*(x-26),0,-83.4-.085*(x-26))+1.1*sin(x*15+s*50))+sel(k,3.6,1.5,-.2,sel(s+1,-2.4,0,-.3),sel(s+1,4.6,0,-2.3),-4.4,-3.0) g=sel(k,.95,1.25,1.55,1.25,.95,.9,1.1)
     [ at(s*x,0,z) ground(-.12) [ roty(8+k*17) scale(g*2.7,.34,g*1.45) ball(r=1,mat="c1_rsand") ] [ move(.7*g,.02,-.3) roty(k*77) scale(g*.92) Knoll(mod(k,4)) ] tag("mid","reef islet of the river") ] } }
 rule IsletsDress(s) { for k=0..6 { x=sel(k,38.0,45.6,52.4,sel(s+1,48.6,0,60.6),sel(s+1,33.6,0,56.8),34.8,41.6) z=(sel(s+1,-83.0-.115*(x-26),0,-83.4-.085*(x-26))+1.1*sin(x*15+s*50))+sel(k,3.6,1.5,-.2,sel(s+1,-2.4,0,-.3),sel(s+1,4.6,0,-2.3),-4.4,-3.0)
-    [ at(s*x,0,z) scatter(n=22,r=3.4,min=.4,clump=.4,align=0) { choose { 4: Weed(1.5) 3: PCoral(mod(k,4),.6) 2: Shellbit(1.6) 1: pebble(r=.2,var=irnd(0,5)) } } ] } }
+    [ at(s*x,0,z) scatter(n=22,r=3.4,min=.4,clump=.4,align=0) { choose { 4: Weed(1.5) 3: Coral(.85) 2: Shellbit(1.6) 1: pebble(r=.2,var=irnd(0,5)) } } ] } }

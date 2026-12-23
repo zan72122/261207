@@ -28,7 +28,8 @@ rule SignalBell { bake("SignalBell") { for q=-1..1 step 2 { sweep(r=.05,mat="woo
 
 # ---------- pearl paddies: terraces found by walking uphill until the wanted level is met ----------
 rule LineE(y=5, z0=-24, z1=10, xs=48) { path Q { for z=z0..z1 step 2.6 { x=xs k=0 for q=0..130 { if k==0 { if H(x,z)<y-.07 { x=x+.25 } else { k=1 } } } p(x+(phase==1?.75:0),y,z) } } PaddyLine(y) }
-rule LineN(y=5, x0=46, x1=72) { path Q { for x=x0..x1 step .65 { z=-27 k=0 for q=0..110 { if k==0 { if H(x,z)<y-.07 { z=z-.25 } else { k=1 } } } if z<-27.05 && (mod(round((x-x0)/.65),4)==0||road(x,z)>.37) { p(x,y-.95*smooth(.36,.48,road(x,z)),z-(phase==1?.75:0)) } } } PaddyLine(y) }
+# (d is the distance to the stair of HillPath: the wall ducks under the ground before it reaches the treads)
+rule LineN(y=5, x0=46, x1=72) { path Q { for x=x0..x1 step .65 { z=-27 k=0 for q=0..110 { if k==0 { if H(x,z)<y-.07 { z=z-.25 } else { k=1 } } } d=.80*abs(x-(z>-30?mix(48.5,53,(-26.6-z)/3.4):(z>-35?mix(53,57,(-30-z)/5):mix(57,58.4,(-35-z)/6)))) if z<-27.05 && (mod(round((x-x0)/.65),4)==0||d<2.7) { p(x,y-.95*smooth(1.95,1.30,d),z-(phase==1?.75:0)) } } } PaddyLine(y) }
 rule PaddyLine(y=5) { kind=mod(round(y*1.7),5)
   if phase==1 { terrain_road("Q",w=.92,blend=.55,paint=.35) }
   if phase==2 { zone("R1_east/C") sweep Q(profile="deck",w=.36,h=.62,yoff=-.42,mat=sel(kind,"limestone_lilac","limestone_aqua","limestone_lilac"),step=.5) along Q(step=.9) { move(rnd(-.05,.05),.12,0) roty(rnd(0,360)) tintrnd(.05,.012,14) choose { 4: pebble(r=.2,var=irnd(0,5),s=rnd(.7,1.2)) 1: scallop(w=.28,mat="shell_aqua") 1: { } } } tag("mid","paddy terrace")
