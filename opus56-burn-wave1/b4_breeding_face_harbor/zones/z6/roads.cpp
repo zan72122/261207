@@ -12,6 +12,7 @@ static float segDist(vec2 a,vec2 b,vec2 q,float&t){vec2 d=b-a;t=sat(dot(q-a,d)/s
 struct Near{float d=1e9f;int road=-1,seg=0;float t=0;};
 static Near nearest(float x,float z,int skip,float reach,int upto=1<<30){Near n;vec2 q(x,z);for(int r=0;r<(int)net.size()&&r<upto;r++){if(r==skip)continue;auto&R=net[r];if(x<R.lo.x-reach||x>R.hi.x+reach||z<R.lo.y-reach||z>R.hi.y+reach)continue;for(size_t i=0;i+1<R.p.size();i++){float t;float d=segDist({R.p[i].x,R.p[i].z},{R.p[i+1].x,R.p[i+1].z},q,t);if(d<n.d){n.d=d;n.road=r;n.seg=i;n.t=t;}}}return n;}
 float roadGap(float x,float z,float*w){Near n=nearest(x,z,-1,40);if(n.road<0||n.d>40)return 1e9f;if(w)*w=net[n.road].w;return n.d-net[n.road].w*.5f;} // metres to the nearest road edge
+bool roadWithin(float x,float z,float d){Near n=nearest(x,z,-1,d);return n.road>=0&&n.d<d;}
 // smallest distance between an oriented rectangle (half sizes hx,hz) and the edge of any road; negative = overlap
 float roadClear(float x,float z,float yaw,float hx,float hz){float best=1e9f;float c=std::cos(yaw),s=std::sin(yaw);float R=std::sqrt(hx*hx+hz*hz)+14;for(auto&r:net){if(x<r.lo.x-R||x>r.hi.x+R||z<r.lo.y-R||z>r.hi.y+R)continue;for(size_t i=0;i+1<r.p.size();i++){int m=3;for(int k=0;k<m;k++){vec3 q=mix(r.p[i],r.p[i+1],k/float(m));float dx=q.x-x,dz=q.z-z;float u=dx*c-dz*s,v=dx*s+dz*c;float a=std::max(std::fabs(u)-hx,0.f),b=std::max(std::fabs(v)-hz,0.f);float d=std::sqrt(a*a+b*b);best=std::min(best,d-r.w*.5f);}}}return best;}
 static int nthrough=0;void roadsSeal(){nthrough=net.size();}

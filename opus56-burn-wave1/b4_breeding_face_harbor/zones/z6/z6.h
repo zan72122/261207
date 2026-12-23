@@ -22,7 +22,7 @@ extern Mask occ,open_; // occ: nothing may grow; open_: clearings (forest densit
 struct Protos; // prototype registry
 struct HouseSet { std::vector<int> chalet,farm,barn,shed,stack,church,rack; std::map<int,vec2> half; /* footprint half sizes */ std::map<int,float> eave; std::vector<float> chaletR; };
 struct Kitset { // object ids shared between files
-  std::vector<int> dense,sparse,steep,mixed,bare,young,single,snag,stump,logs,edge; // vegetation
+  std::vector<int> dense,sparse,steep,mixed,bare,young,single,snag,stump,logs,edge,near; std::vector<float> nearH; // vegetation. near: fully modelled spruces for everything a camera can walk up to
   std::vector<int> crag,cragS,boulder,drift;                                        // rock
   HouseSet H; std::vector<int> folk,torch,kid; int post=-1,lantern=-1,sled=-1,sledWood=-1,cow=-1,bench=-1,cross=-1,woodpile=-1,well=-1,shrine=-1,cart=-1,horse=-1,gondola=-1,skier=-1;
 };
@@ -41,7 +41,7 @@ void road(World&W,const std::vector<vec3>&p,float width,float dirt,int seed,bool
 float throughRoad(vec2 a,vec2&b,float reach); void roadsSeal(); // nearest point on a through road; seal: what is registered so far are the through roads
 std::vector<std::vector<vec3>> throughWithin(float x,float z,float R);
 void roadsReset(); void roadJoin(float x,float z,float w); void roadsTie(World&W); void buildRoads(World&W);
-float roadGap(float x,float z,float*w=nullptr); float roadClear(float x,float z,float yaw,float hx,float hz); // metres to the nearest road edge
+float roadGap(float x,float z,float*w=nullptr); bool roadWithin(float x,float z,float d); float roadClear(float x,float z,float yaw,float hx,float hz); // metres to the nearest road edge
 void hamlets(World&W,const std::vector<LRow>&L); void landmarks(World&W,const std::vector<LRow>&L,int pass); // pass 0 roads and big things, 1 after the hamlets: fields, fences, props
 void onRoadLater(int obj,float x,float z,float yaw,vec4 ia); float roadY(const World&W,float x,float z); // surface of the finished road (or the ground)
 vec2 footprint(const Bin&b); int houseObj(World&W,const Bin&b,bool reg=true); bool plotFree(float x,float z,float hx,float hz); void addPlot(float x,float z,float yaw,float hx,float hz);
