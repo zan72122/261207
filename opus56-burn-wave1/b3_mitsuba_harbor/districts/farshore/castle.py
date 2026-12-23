@@ -100,7 +100,7 @@ def build(o):
         for i0,i1 in zip(idx[::2],idx[1::2]):
             if i1-i0>3: ro.grid(V[i0:i1],WD,smooth=False);[ro.poly(V[q],WD,flip=f) for q,f in((i0,False),(i1-1,True))]
     lm,ll=lamp_post(3.2,L=430,r=.12);b=lm.build()
-    for i,u in enumerate(np.arange(4,S_[-1]-2,8.5)):
+    for i,u in enumerate(np.arange(3,S_[-1]-1.5,6.2)):
         a=np.array([np.interp(u,S_,p[:,j]) for j in range(3)]);nn=np.array([np.interp(u,S_,n[:,j]) for j in range(2)]);e=1 if i%2 else -1;A=trans(a[0]+nn[0]*e*1.7,a[1]+nn[1]*e*1.7,a[2]);m.add(b,A);c.g+=1;c.L+=[dict(l,V=xf(l['V'],A),group=c.g) for l in ll]
     # 城門 + 跳ね橋
     gx0,gy0=-30.,-22.;zg=50.
@@ -136,12 +136,7 @@ def build(o):
     # 城壁の足元と曲輪のかがり火(鉄籠): 石壁を下から照らす
     def brazier(x,y,z,k=1.,h=1.5):
         A=trans(x,y,z);[m.cyl(xf(np.array([.34*np.cos(a),.34*np.sin(a),-.6]),A),xf(np.array([.12*np.cos(a),.12*np.sin(a),h]),A),.03,'iron',n=4) for a in np.arange(3)*2.094];m.lathe([(.12,h-.05),(.34,h+.42),(.38,h+.42),(.16,h-.08)],9,'iron',M=A,caps=False,smooth=False);g=MB();g.lathe([(.0,h+.1),(.30,h+.42),(.22,h+.8),(.10,h+1.15),(0,h+1.4)],8,'x',M=A);c.g+=1;c.L.append(LM(g,spd='hearth',L=330*k,group=c.g))
-    for a,b in zip(Q[:-1],Q[1:]):
-        a,b=np.array(a),np.array(b);L_=np.linalg.norm(b-a);t_=(b-a)/L_;out=np.array([-t_[1],t_[0]]);out=out if out@((a+b)/2)>0 else -out
-        if out[1]>.35: continue
-        for u in np.arange(4.5,L_-3,7.5): p_=a+t_*u+out*3.1;z_=float(gh([p_[0]],[p_[1]])[0]);(brazier(p_[0],p_[1],z_,1.) if abs(p_[0]+30)>9 and np.hypot(PT[:,0]-p_[0],PT[:,1]-p_[1]).min()>2.8 else None)
-    for x,y in((9.,-5.6),(16.,-6.),(28.5,-3.),(9.2,8.),(-6.,-3.),(-13.,-1.)): brazier(x,y,58.5 if x>-10 else 57.,1.5)
-    for x,y in((-24.,-8.),(-34.,-4.),(-29.,-9.)): brazier(x,y,50.,1.1)
+    for x in(-36.2,-23.8): brazier(x,-27.4,float(gh([x],[-27.4])[0])+.1,.36)   # 門の左右の2基だけ
     # 天守の屋上・小塔の見張り火
     # 中庭の樅に灯り
     fir=TR.conifer(np.random.default_rng(5),11.,2,snow=.12,slim=.26);A=trans(-22.5,-15.5,50.);m.add(fir,A);g=MB()

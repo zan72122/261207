@@ -2,7 +2,7 @@
 import argparse,sys,os,time,fcntl,inspect,numpy as np
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));sys.path.insert(0,R)
 ap=argparse.ArgumentParser();A=ap.add_argument
-A('views',nargs='+');A('--only',default='mountains');A('--res',default='960x540');A('--spp',type=int,default=12);A('--exp',type=float,default=.8);A('--fine',action='store_true');a=ap.parse_args()
+A('views',nargs='+');A('--only',default='mountains');A('--res',default='960x540');A('--spp',type=int,default=12);A('--exp',type=float,default=1.);A('--fine',action='store_true');a=ap.parse_args()
 lk=None;tw=time.time()
 while lk is None:
     for i in range(2):
@@ -21,6 +21,6 @@ for v in a.views:
     if g in cameras.CAM: c=cameras.CAM[g];o,t,fov=c['o'],c['t'],c['fov']
     elif '>' in g: o,t,fov=g.split('>');o=[float(x) for x in o.split(',')];t=[float(x) for x in t.split(',')];fov=float(fov)
     else: az,el,fov=[float(x) for x in g.split(',')];p,e=np.radians(az),np.radians(el);o=O;t=[O[0]+1000*np.sin(p),O[1]+1000*np.cos(p),O[2]+1000*np.tan(e)]
-    t1=time.time();r=integ.render(s.scene,s.sensor(o,t,fov,w,h),fov,w,h,spp,max_depth=5,clamp=30.,lanes=5_000_000)
-    x=post.denoise(r);im=post.grade(post.bloom(x*ex,.05),1.);cv2.imwrite(f'{R}/wip/mountains/{n}.png',im[...,::-1]);print(n,f'{time.time()-t1:.0f}s 平均{x.mean():.3f}',flush=True)
+    t1=time.time();r=integ.render(s.scene,s.sensor(o,t,fov,w,h),fov,w,h,spp,max_depth=5,clamp=30.,lanes=5_000_000,groups=s.groups)
+    x=post.mix(r);im=post.grade(post.bloom(x*ex,.05),1.)   # 本番と同じ光源群の倍率(render/gains.json);cv2.imwrite(f'{R}/wip/mountains/{n}.png',im[...,::-1]);print(n,f'{time.time()-t1:.0f}s 平均{x.mean():.3f}',flush=True)
 print('計',round(time.time()-t0),'s',flush=True)

@@ -7,19 +7,20 @@ from core import out as O, terrain as T
 import layout as Y
 PARTS=['ship','boats','quay','water','west','east','life','shoreline']
 def compact(L,rng,cell=11.,omni=False):
-    """複製元の灯りを (分光, 輝度段, 向き or 位置) ごとに1つの発光メッシュへまとめる(見た目は同じで発光体数だけ減らす)"""
+    """複製元の灯りをまとめる。窓は明・暗の2段(分光も別)へ、灯具は同じ分光で近い物どうしを1つの発光メッシュへ(見た目は同じで発光体数だけ減らす)"""
     g={};on={}
     for l in L:
         k=l['group'] or id(l)
         if k not in on: on[k]=rng.random()<l['p']
         if not on[k]: continue
-        V,F=l['V'],l['F'];n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);A=np.linalg.norm(n,axis=1).sum();s=n.sum(0);flat=np.linalg.norm(s)>.5*A or (omni and l['spd'] in('window','window_dim'));c=V.mean(0);cl=cell if not flat else cell*1.6
-        sp_={'window_dim':'window','tungsten':'window'}.get(l['spd'],l['spd']) if omni and flat else l['spd'];key=(sp_,round(np.log(l['L'])/(9. if omni and flat else 1.6)),*(((8,8,8) if omni else np.round(s/A*1.3).astype(int)) if flat else (9,9,9)),*np.floor((c+cl/2)/cl).astype(int));g.setdefault(key,[]).append((V,F,l['L'],A))
+        V,F=l['V'],l['F'];A=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1).sum();c=V.mean(0);w=l['L']<60 and l['spd'] in('window','window_dim','tungsten','oil');Lv=l['L']
+        if w and Lv>8: Lv=float(np.clip(Lv*.17,1.2,6.))
+        key=('w',Lv>3.2) if w else (l['spd'],round(np.log(Lv)/1.6),*((0,0,0) if omni else np.floor(c/cell).astype(int)));sp='window' if w and Lv>3.2 else 'window_dim' if w else l['spd'];g.setdefault(key,[]).append((V,F,Lv,A,sp))
     o=[]
-    for (sp,*_),v in g.items():
+    for v in g.values():
         n=0;VV=[];FF=[]
-        for V,F,_,_ in v: VV.append(V);FF.append(F+n);n+=len(V)
-        o.append(O.Out.light_mesh(dict(V=np.concatenate(VV),F=np.concatenate(FF)),spd=sp,L=sum(a*l for _,_,l,a in v)/sum(a for *_,a in v),p=1.,group=len(o)+1))
+        for V,F,*_ in v: VV.append(V);FF.append(F+n);n+=len(V)
+        o.append(O.Out.light_mesh(dict(V=np.concatenate(VV),F=np.concatenate(FF)),spd=v[0][4],L=sum(a*l for _,_,l,a,_ in v)/sum(q[3] for q in v),p=1.,group=len(o)+1))
     return o
 def merge():
     o=O.Out('harbor');d=o.d
@@ -44,7 +45,7 @@ def merge():
     for i,(n,x,y,a) in enumerate(Y.BOATS):
         if n not in d['protos']: n={'fish3s':'fish3'}.get(n,n)
         s=1. if n in('ship1','ship2','packet') else rng.uniform(.94,1.05);o.place(n,trans(x,y,sh(x,y)+(.03 if n[:3] in('row','lam') else 0))@rotz(a)@rotx(rng.normal(0,.7))@roty(rng.normal(0,.35))@scale(s),seed=i+100)
-    for i,(k,v) in enumerate(d['protos'].items()): v['lights']=compact([l for l in v['lights'] if not(k=='fish4' and l['spd'] in('lantern_red','lantern_green'))],np.random.default_rng(900+i),13. if k in('ship1','ship2','packet') else 30.,omni=k[:3] in('jet','fis','bar','tug','bh0','bh1','bh2','bh3','bh4','sta','tre','war'))
+    for i,(k,v) in enumerate(d['protos'].items()): v['lights']=compact([l for l in v['lights'] if not(k in('fish0','fish1','fish4') and l['spd'] in('lantern_red','lantern_green'))],np.random.default_rng(900+i),16. if k in('ship1','ship2','packet') else 30.,omni=k[:3] in('jet','fis','bar','tug','bh0','bh1','bh2','bh3','bh4','sta','tre','war'))
     d['protos']={k:v for k,v in d['protos'].items() if d['inst'].get(k)};d['inst']={k:v for k,v in d['inst'].items() if v};o.save();return o
 def count(o):
     """描画時の発光体数(まとめた後)の見積り"""

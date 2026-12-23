@@ -114,10 +114,10 @@ def tower(o):
     fish=np.array([(-.95,-.17),(-.68,0),(-.45,-.13),(-.15,-.12),(.08,0),(-.15,.13),(-.45,.12),(-.68,.03),(-.95,.19),(-.86,0)]);m.extrude(fish,.03,'gold_paint',M=B@trans(0,.015,.34)@rotx(90));m.cyl(xf(np.array([0,0,0]),B),xf(np.array([0,0,.36]),B),.015,'gold_paint',n=5)
     for i,(dx,dy) in enumerate(((1,0),(0,1),(-1,0),(0,-1))): m.cyl(xf(np.array([0,0,zv+1.78]),T0),xf(np.array([dx*.42,dy*.42,zv+1.78]),T0),.012,'iron',n=4);m.box((dx*.48,dy*.48,zv+1.78),(.10,.10,.14),'iron',M=T0)
     # レンズ + 光源 + 台座
-    zc=25.05;m.lathe([(1.0,zb-.1),(.95,zb+.15),(.45,zb+.25),(.38,zb+.75),(.86,zb+.85),(.92,zb+.92),(.92,zb+.98)],28,'brass',M=T0);m.lathe([(.12,zb+.98),(.10,zc-.42),(.17,zc-.36),(.17,zc-.24)],12,'brass',M=T0)
-    for i in range(8): a=i*np.pi/4+.2;m.cyl(xf(np.array([1.0*np.cos(a),1.0*np.sin(a),zb+.95]),T0),xf(np.array([1.0*np.cos(a),1.0*np.sin(a),zc+1.08]),T0),.018,'brass',n=5)
-    m.lathe([(1.02,zc+1.06),(1.02,zc+1.12),(.55,zc+1.34),(.2,zc+1.40)],28,'brass',M=T0,caps=False);lens=fresnel(zc,T0)
-    L.append(LS((0,0,TZ+zc),.185,spd='lighthouse',L=5200,group=1))
+    zc=25.05;m.lathe([(1.0,zb-.1),(.95,zb+.10),(.45,zb+.18),(.40,zb+.36),(1.1,zb+.44),(1.18,zb+.50),(1.18,zb+.56)],28,'brass',M=T0);m.lathe([(.16,zb+.5),(.14,zc-1.02),(.30,zc-.98),(.30,zc-.88)],12,'brass',M=T0)
+    for i in range(8): a=i*np.pi/4+.2;m.cyl(xf(np.array([1.24*np.cos(a),1.24*np.sin(a),zb+.5]),T0),xf(np.array([1.24*np.cos(a),1.24*np.sin(a),zc+1.36]),T0),.018,'brass',n=5)
+    m.lathe([(1.26,zc+1.34),(1.26,zc+1.40),(.65,zc+1.56),(.2,zc+1.62)],28,'brass',M=T0,caps=False);lens=fresnel(0.,T0@trans(0,0,zc)@scale(1.26,1.26,1.16));t=np.radians(np.linspace(8,172,25));pn=np.stack([np.stack([1.78*np.cos(t),1.78*np.sin(t),np.full(25,z)],-1) for z in np.linspace(zb+.6,zt+.1,5)],1);m.grid(xf(pn,T0)[::-1],'farshore_lamp_back');m.grid(xf(pn*[1.012,1.012,1],T0),'iron')
+    g=MB();g.lathe([(.0,zc-.86),(.27,zc-.80),(.31,zc-.4),(.31,zc+.4),(.27,zc+.80),(0,zc+.86)],16,'x',M=T0);L.append(LM(g,spd='lighthouse',L=4200,group=1))
     # 雪払いをする灯台守(回廊)
     from core.folk import folk
     k=folk(np.random.default_rng(5),'carry',1.74,coat='cloth_blue');B=T0@rotz(-38)@trans(0,-2.85,20.78);m.add(k,B);m.cyl(xf(np.array([.15,-.45,.55]),B),xf(np.array([.05,-.2,1.5]),B),.018,'wood_light',n=5);m.box((.17,-.5,.35),(.42,.05,.40),'wood_mid',M=B)

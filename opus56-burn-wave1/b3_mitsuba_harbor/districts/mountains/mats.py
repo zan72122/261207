@@ -4,12 +4,13 @@ MATS=dict(
  mountains_debris=dict(a=(.90,.018,245),b=(.80,.022,255),snow=.9,rough=.8,su=.25,sv=.25,ncol=.8,nh=.30,stain=.10),
  mountains_rock=dict(a=(.52,.030,285),b=(.27,.030,272),su=.06,sv=.26,ncol=.95,nh=1.5,rough=.88,stain=.35,dust=.50),
  mountains_rock2=dict(a=(.56,.045,55),b=(.30,.032,320),su=.06,sv=.30,ncol=.95,nh=1.3,rough=.88,stain=.35,dust=.48),
- mountains_fir=dict(a=(.29,.040,162),b=(.20,.034,185),su=1.2,sv=1.2,ncol=.9,nh=.05,rough=.9,dust=.44,stain=.2),
+ mountains_fir=dict(a=(.31,.042,160),b=(.22,.036,178),su=1.2,sv=1.2,ncol=.9,nh=.05,rough=.9,dust=.42,stain=.2),
  mountains_fir_snow=dict(a=(.33,.035,170),b=(.23,.03,190),su=1.2,sv=1.2,ncol=.9,nh=.05,rough=.9,dust=.62,stain=.2),
  mountains_ice=dict(a=(.80,.055,222),b=(.66,.075,232),su=.06,sv=.30,ncol=.8,nh=.4,rough=.35,f0=.03,dust=.50,stain=.1),
  mountains_steam=dict(a=(.88,.018,60),b=(.78,.03,300),su=.8,sv=.8,ncol=.6,rough=.95,sss=.5,stain=.05),
  mountains_track=dict(a=(.66,.03,258),b=(.56,.03,262),snow=.4,su=.5,sv=2.,ncol=.6,nh=.02,rough=.6,stain=.15),
 )
+for _n,_d in(('t1',.58),('t2',.67),('t3',.78),('near',.62)): MATS['mountains_fir_'+_n]=dict(MATS['mountains_fir'],dust=_d,su=2.,sv=2.)
 for _n in('mountains_rock','mountains_rock2'): MATS[_n+'_edge']=dict(MATS[_n],dust=.80)
 def _spd():
     # 月光: 暗所視と青い夜の色順応を含めた見かけの色として 7600K の分光を登録(mitsuba 側の spd 表へ追記)

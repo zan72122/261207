@@ -39,10 +39,14 @@ def mast(c,hl,mk,sp):
             l=hl_*sc;dx={'course':.55,'topsail':.78,'tgallant':.85,'royal':.80}[nm]*sc;o=P(z,dx);tl=np.radians(mk.get('tilt',0.)+rng.normal(0,.5));d=np.array([np.sin(b),np.cos(b)*np.cos(tl),np.sin(tl)]);t=np.linspace(-1,1,15);rr=r*sc*(1-.55*np.abs(t)**1.7)
             Y=MB(3);Y.sweep(o+np.outer(t*l,d),[(np.cos(q),np.sin(q)) for q in np.linspace(0,2*np.pi,9)[:-1]],spar,scl=rr);Y.box(o-np.array([dx*.45,0,0]),(dx*.7,.18*sc,.16*sc),'iron')
             # 畳んだ帆: 中央が太いこぶ状の束と括り索
-            k=int(l*7);t=np.linspace(-.93,.93,k);n=nt.fbm(np.stack([t*l*1.1+z,np.zeros(k)],-1),1.,3,seed=int(z));sr=(r*2.05+.20*np.exp(-(t/.20)**2)+.05)*sc*(1+.42*n)*(1-.42*np.abs(t)**2.5);gk=np.abs(((t*l/1.05)%1)-.5)<.13;sr=np.where(gk,sr*.80,sr);f=np.array([np.cos(b),-np.sin(b),0]);C=o+np.outer(t*l,d)+f*(r*.75*sc)+np.array([0,0,1.])*(r*.95*sc+sr*.55)[:,None]
-            q=np.linspace(0,2*np.pi,11)[:-1];Y.sweep(C,np.stack([np.cos(q),.86*np.sin(q)+.10*np.cos(3*q)],-1),sp.get('sail','harbor_sail'),scl=sr)
-            for i in np.flatnonzero(np.diff(gk.astype(int))==1): j=min(i+1,k-1);rg=max(sr[j],r*sc)+.03;Y.tube(C[j]-np.array([0,0,.4*r*sc])+np.outer(np.cos(q)*rg*1.02,f)+np.outer(np.sin(q)*(rg+.45*r*sc),[0,0,1.]),.016,'harbor_line',n=3,closed=True)
-            c.m.add(S_cap(Y,.13*sc,.055,int(z)));yards.append(dict(nm=nm,o=o,l=l,d=d,f=f,r=r*sc,z=z))
+            # 帆桁の上面に細く巻き締め、縛り綱でくびれる。中央だけわずかに膨らみ、所々で布の端が垂れる
+            k=int(l*9);t=np.linspace(-.93,.93,k);n=nt.fbm(np.stack([t*l*1.6+z,np.zeros(k)],-1),1.,3,seed=int(z));sr=(.125*sc+r*.12+.055*np.exp(-(t/.16)**2)*sc)*(1+.30*n)*(1-.30*np.abs(t)**2.5);ph=(t*l/1.05)%1-.5;gk=np.abs(ph)<.10;sr=sr*(.62+.38*np.clip(np.abs(ph)/.22,0,1)**.7);f=np.array([np.cos(b),-np.sin(b),0]);C=o+np.outer(t*l,d)+f*(r*.35*sc)+np.array([0,0,1.])*(rr.max()*.86*(1-.55*np.abs(t)**1.7)+sr*.62)[:,None]
+            q=np.linspace(0,2*np.pi,11)[:-1];Y.sweep(C,np.stack([np.cos(q),.80*np.sin(q)+.12*np.cos(3*q)],-1),sp.get('sail','harbor_sail'),scl=sr)
+            for i in np.flatnonzero(np.diff(gk.astype(int))==1): j=min(i+1,k-1);ry=r*sc*(1-.55*np.abs(t[j])**1.7);cc=o+d*(t[j]*l);h_=C[j][2]+sr[j]*.8-cc[2]+.02;c.m.tube(cc+np.outer(np.cos(q)*(max(ry,sr[j])+.025),f)+np.outer((h_-ry-.03)/2+np.sin(q)*(h_+ry+.03)/2,[0,0,1.]),.022,'harbor_rig',n=4,closed=True)
+            for i in range(2,k-3,max(3,int(k/(l*1.4)))):   # 垂れた布端
+                if gk[i] or rng.random()<.45: continue
+                w_=.16+.16*rng.random();h_=(.10+.20*rng.random())*sc;e0=C[i]+f*sr[i]*.75-[0,0,sr[i]*.3];Y.poly([e0-d*w_,e0-d*w_*.7-[0,0,h_*.7]+f*.03,e0-[0,0,h_]+f*.05,e0+d*w_*.8-[0,0,h_*.6]+f*.03,e0+d*w_][::-1],sp.get('sail','harbor_sail'))
+            c.m.add(S_cap(Y,.040*sc,.060,int(z)));yards.append(dict(nm=nm,o=o,l=l,d=d,f=f,r=r*sc,z=z))
             e=lambda s,q=1.:o+d*(s*l*q)
             for s in(-1,1):   # 足場綱と吊り
                 fr=catenary(e(s,.12)-[0,0,.15],e(s,.96)-[0,0,.10],.55*sc,9);m.tube(fr-f*.12,.014,'harbor_rig',n=3,caps=False);c.nl+=1
@@ -142,7 +146,7 @@ def tallship(seed,sp):
     zq=float(zpf(up*.5));xq=X(up*.45)   # 天窓(灯り)・舵輪・羅針箱
     dk.box((xq+1.6,0,zq+.35),(1.8,1.2,.7),'wood_dark')
     for s in(-1,1):
-        q=[(xq+.75,s*.62,zq+.70),(xq+2.45,s*.62,zq+.70),(xq+2.45,s*.05,zq+1.08),(xq+.75,s*.05,zq+1.08)];q=q if s<0 else q[::-1];c.m.poly(q,'pane_dark');c.g+=1;c.L.append(O.Out.light_quad(*[np.array(a)+[0,s*.01,.012] for a in q],spd='window',L=22.,p=1.,group=c.g))
+        q=[(xq+.75,s*.62,zq+.70),(xq+2.45,s*.62,zq+.70),(xq+2.45,s*.05,zq+1.08),(xq+.75,s*.05,zq+1.08)];q=q if s<0 else q[::-1];c.m.poly(q,'pane_dark');c.g+=1;c.L.append(O.Out.light_quad(*[np.array(a)+[0,s*.01,.012] for a in q],spd='window',L=4.,p=1.,group=c.g))
     dk.box((xq+1.6,0,zq+1.08),(1.9,.12,.07),'wood_dark');t=np.linspace(0,2*np.pi,17)[:-1];dk.tube(np.stack([np.full(16,xq-1.),.55*np.cos(t),zq+.95+.55*np.sin(t)],-1),.035,'wood_mid',n=5,closed=True);[dk.cyl((xq-1.,0,zq+.95),(xq-1.,.75*np.cos(a),zq+.95+.75*np.sin(a)),.02,'wood_mid',n=4) for a in np.arange(8)*np.pi/4];dk.box((xq-1.15,0,zq+.45),(.3,.35,.9),'wood_dark')
     for u_ in sp.get('capstans',()): z=float(zff(u_)) if u_>uf else float(zm(u_));dk.lathe([(.42,0),(.30,.15),(.26,.5),(.42,.75),(.46,.95),(.1,1.0)],12,'wood_dark',M=trans(X(u_),0,z))
     for k in range(sp.get('barrels',10)): u_=rng.uniform(up+.04,uf-.05);y=float(hl.P(u_,zm(u_))[1])-.65;s=pick(rng,[-1,1]);barrel(dk,(X(u_),s*y,float(zm(u_))),.28,.8) if rng.random()<.55 else crate(dk,(X(u_),s*y,float(zm(u_))),rng.uniform(.5,.8),rng.uniform(0,40))
@@ -154,7 +158,7 @@ def tallship(seed,sp):
     a=np.radians(sp.get('steeve',24));bl=sp.get('bowsprit',11.);p0=hl.P(1.,hl.zs(1.))*[1,0,1]+[-2.4,0,.05];d=np.array([np.cos(a),0,np.sin(a)]);p1=p0+d*(bl*.62+2.4);p2=p0+d*(bl+2.4);m.cyl(p0,p1,.27,sp.get('spar','harbor_spar'),r1=.20,n=12);m.cyl(p1-d*1.6+[0,0,.30],p2+[0,0,.30],.13,sp.get('spar','harbor_spar'),r1=.06,n=9);m.box(p1+[0,0,.14],(.18,.34,.62),'harbor_spar_white',M=I4());dol=p1+[.0,0,-2.0*sp.get('dol',1.)];m.cyl(p1,dol,.07,'harbor_spar_white',r1=.04,n=6);tip=p2+[0,0,.30];stem=hl.P(1.,.6)*[1,0,1]
     line(c,tip,dol,.022,0);line(c,dol,stem,.026,0);line(c,p1,stem,.03,0)
     for s in(-1,1): line(c,p1,hl.P(.955,hl.zs(.955)-.6,s),.024,0);line(c,tip,hl.P(.95,hl.zs(.95)-.4,s),.018,.05);J=MB(4)
-    t=np.linspace(0,1,24);n=nt.fbm(np.stack([t*7,t*0],-1),1.,3,seed=8);J.sweep(p1+(tip-p1)*(t*.92)[:,None]+np.array([0,0,1.])*.20,[(np.cos(q),np.sin(q)) for q in np.linspace(0,2*np.pi,9)[:-1]],sp.get('sail','harbor_sail'),scl=.17*(1+.4*n)*(1-.5*t)+.03);m.add(S_cap(J,.10,.05,5))
+    t=np.linspace(0,1,24);n=nt.fbm(np.stack([t*7,t*0],-1),1.,3,seed=8);J.sweep(p1+(tip-p1)*(t*.92)[:,None]+np.array([0,0,1.])*.20,[(np.cos(q),np.sin(q)) for q in np.linspace(0,2*np.pi,9)[:-1]],sp.get('sail','harbor_sail'),scl=.095*(1+.4*n)*(1-.5*t)+.02);m.add(S_cap(J,.035,.05,5))
     # ステイ・動索
     f=MS[0];tg=lambda a,z,dx=.5:a['P'](z,dx*a['sc'])
     for z,q,r in((f['zt']-.3,p0+d*1.6,.034),(f['z1'],p1,.030),(f['z2']-.4,p1+(tip-p1)*.45,.024),(f['z2']+.5*(f['H']-f['z2']),tip,.018),(f['H']-.5,tip,.016)): line(c,tg(f,z),q,r,.10)
@@ -172,7 +176,7 @@ def tallship(seed,sp):
             line(c,y['o'],a_['P'](a_['zd']+.9,-.45,.5-.25*j),.018,.1)
         if a_ is not None and sp.get('gaff',{}).get(i):   # 縦帆のガフとブーム
             gl,bl_=sp['gaff'][i];g0=a_['P'](a_['zt']-.8*a_['sc'],-.35);b0=a_['P'](a_['zd']+2.1,-.35);g1=g0+np.array([-gl*.80,0,gl*.55]);b1=b0+np.array([-bl_,0,.35]);Y=MB(5);spm=sp.get('spar','harbor_spar');Y.cyl(g0,g1,.12,spm,r1=.06,n=8);Y.cyl(b0,b1,.14,spm,r1=.08,n=8);t=np.linspace(.04,.93,40);n=nt.fbm(np.stack([t*9+i,t*0],-1),1.,3,seed=9);gk=np.abs((t*bl_/1.1)%1-.5)<.14
-            Y.sweep(b0+(b1-b0)*t[:,None]+np.array([0,0,.28]),[(np.cos(q),1.25*np.sin(q)) for q in np.linspace(0,2*np.pi,11)[:-1]],sp.get('sail','harbor_sail'),scl=np.where(gk,.8,1)*(.24*(1+.35*n)*(1-.35*t)));Y.sweep(g0+(g1-g0)*t[:,None]+np.array([.05,0,-.20]),[(np.cos(q),np.sin(q)) for q in np.linspace(0,2*np.pi,9)[:-1]],sp.get('sail','harbor_sail'),scl=.13*(1+.4*n)*(1-.4*t));m.add(S_cap(Y,.12,.055,7));line(c,g1,tg(a_,a_['z1'],0),.02,.05);line(c,b1,tg(a_,a_['z1'],0),.018,.1)
+            Y.sweep(b0+(b1-b0)*t[:,None]+np.array([0,0,.22]),[(np.cos(q),1.25*np.sin(q)) for q in np.linspace(0,2*np.pi,11)[:-1]],sp.get('sail','harbor_sail'),scl=np.where(gk,.66,1)*(.135*(1+.35*n)*(1-.35*t)));Y.sweep(g0+(g1-g0)*t[:,None]+np.array([.05,0,-.20]),[(np.cos(q),np.sin(q)) for q in np.linspace(0,2*np.pi,9)[:-1]],sp.get('sail','harbor_sail'),scl=.085*(1+.4*n)*(1-.4*t));m.add(S_cap(Y,.045,.055,7));line(c,g1,tg(a_,a_['z1'],0),.02,.05);line(c,b1,tg(a_,a_['z1'],0),.018,.1)
             for s in(-1,1): line(c,g1,hl.P(.02,hl.zs(.02),s),.014,.2);line(c,b1,(X(.02),s*1.2,float(zpf(.02))+.2),.016,.05)
             a_['gaff']=g1
     # 船首像・錨・錨鎖
@@ -182,7 +186,7 @@ def tallship(seed,sp):
         for s in(-1,1): e=hl.P(.955,hl.zs(.955)-.55,s);[dk.tube(spline([e-[0,0,k*.5],e+[1.1,-s*.35,-.15-k*.55],(q[0]+.25,s*.10,q[2]-.35-k*.55)],14),.075,'harbor_gilt',n=6) for k in(0,1)]
     for s in(-1,1):
         p=hl.P(.93,hl.zs(.93)-1.3,s)+[0,s*.28,0];dk.cyl(p+[0,0,.7],p+[0,0,-1.1],.07,'iron',n=7);dk.box(p+[0,0,.6],(1.7,.13,.16),'wood_dark');t=np.linspace(-1,1,11);dk.tube(np.stack([p[0]+t*.85,np.full(11,p[1]),p[2]-1.1+.45*t**2],-1),.07*(1-.5*np.abs(t)),'iron',n=6);dk.cyl(hl.P(.93,hl.zs(.93),s)*[1,.6,1]+[0,0,.1],p+[.25,s*.35,1.25],.10,'wood_dark',n=6);line(c,p+[0,0,.7],p+[.25,s*.35,1.2],.03,0)
-    h0=hl.P(.965,hl.zs(.965)-2.1,1)+[0,.03,0];chain(dk,catenary(h0,h0+[7.5,1.6,-h0[2]-.5],.9,24),.045)
+    for s in(1,-1): h0=hl.P(.965,hl.zs(.965)-2.1,s)+[0,s*.03,0];chain(dk,catenary(h0,h0+[7.5,s*1.6,-h0[2]-.5],.9,24),.045)
     # 旗と灯り
     for i,a_ in enumerate(MS): tp=a_['P'](a_['H'],.62*a_['sc']);m.cyl(tp,tp+[0,0,.9],.02,'iron',n=5);flag(m,tp+[0,0,.85],3.2 if i==1 else 2.0,.95 if i==1 else .55,(nordic('harbor_flag_r','harbor_flag_w') if i==1 else (lambda i_,j:'harbor_flag_b' if (i_<9) else 'harbor_flag_y') if i==0 else (lambda i_,j:'harbor_flag_y' if j%4<2 else 'harbor_flag_r')),wind=sp.get('wind',(-.8,-.55)),seed=i*2.1,droop=.18)
     e0=hl.P(0.,hl.zs(0.))*[1,0,1]+[-.3,0,.4];es=e0+[-1.3,0,3.6];m.cyl(e0,es,.055,sp.get('spar','harbor_spar'),r1=.035,n=7);flag(m,es-[0,0,.1],3.4,2.0,nordic('harbor_flag_r','harbor_flag_w'),wind=sp.get('wind',(-.8,-.55)),seed=5.,droop=.42)
@@ -193,7 +197,7 @@ def tallship(seed,sp):
         if i in sp.get('tents',(1,)):
             for s in(-1,1): uu=a_['x0']/L+.5+.13;lit_string(c,a_['P'](a_['zt']-.4,0),hl.P(uu,hl.zs(uu)+.1,s),.8,step=.95,r=.06,L=LL)
     # 舷灯(左赤/右緑)・錨泊灯・甲板の吊り灯
-    for s,spn in((1,'lantern_red'),(-1,'lantern_green')): u_=MS[0]['x0']/L+.5-.05;p=hl.P(u_,hl.zs(u_),s)+[0,s*.38,1.5];lantern(c,p,.13,300.,spn);dk.box(p-[0,s*.24,0],(.8,.04,.5),'harbor_hull_red' if s>0 else 'harbor_hull_green');dk.cyl(p-[0,s*.24,.2],hl.P(u_,hl.zs(u_),s),.04,'wood_dark',n=5)
+    for s,spn in((1,'lantern_red'),(-1,'lantern_green')): u_=MS[0]['x0']/L+.5-.05;p=hl.P(u_,hl.zs(u_),s)+[0,s*.38,1.5];lantern(c,p,.10,30.,spn);dk.box(p+[0,-s*.17,.27],(.62,.50,.03),'iron');dk.box(p-[.27,s*.10,0],(.03,.36,.5),'iron');dk.box(p-[0,s*.24,0],(.8,.04,.5),'harbor_hull_red' if s>0 else 'harbor_hull_green');dk.cyl(p-[0,s*.24,.2],hl.P(u_,hl.zs(u_),s),.04,'wood_dark',n=5)
     lantern(c,f['P'](f['zt']-2.6*f['sc'],1.0),.14,380.,'gas',hang=.5)
     for u_,y in sp.get('deck_lamps',()): z=zdk(u_)+2.3;lantern(c,(X(u_),y,z),.12,260.,'oil',hang=.0);m.cyl((X(u_)-.22,y,zdk(u_)),(X(u_)-.22,y,z+.45),.04,'wood_dark',n=5);m.cyl((X(u_)-.22,y,z+.42),(X(u_)+.05,y,z+.42),.03,'wood_dark',n=4)
     c.m.add(snowcap(dk,.13,.085,seed,exclude=('harbor_gilt','iron',*hl.skin)));S.icicles(rng,hl.P(.86,hl.zs(.86)-.1,1),hl.P(.70,hl.zs(.70)-.1,1),lmax=.5,mb=c.ice,step=.2);S.icicles(rng,p1+[0,0,-.2],p0+d*2.6+[0,0,-.25],lmax=.55,mb=c.ice,step=.16)

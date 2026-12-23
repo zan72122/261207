@@ -26,10 +26,10 @@ def pole(c,x,z0,H,r=.09,mat='harbor_spar',hl=None,shr=2,stay=True,rk=.02,aft=1.3
         if stay: line(c,hl.P(.99,hl.zs(.99))*[1,0,1],P(H*.88+z0*.12),.014,.03)
     return P
 def boomsail(c,a,b,r,mat,seed=1):
-    a=np.asarray(a,float);b=np.asarray(b,float);Y=MB(seed);l=np.linalg.norm(b-a);Y.cyl(a,b,.07,'harbor_spar',r1=.05,n=7);t=np.linspace(.05,.94,max(10,int(l*6)));n=nt.fbm(np.stack([t*l*1.2+seed,t*0],-1),1.,3,seed=seed);gk=np.abs((t*l/.8)%1-.5)<.15;q=np.linspace(0,2*np.pi,9)[:-1]
-    Y.sweep(a+(b-a)*t[:,None]+np.array([0,0,r*1.05]),[(np.cos(k),1.2*np.sin(k)) for k in q],mat,scl=np.where(gk,.78,1)*r*(1+.4*n)*(1-.35*t));c.m.add(S_cap(Y,.10,.05,seed))
+    a=np.asarray(a,float);b=np.asarray(b,float);Y=MB(seed);r=r*.62;l=np.linalg.norm(b-a);Y.cyl(a,b,.07,'harbor_spar',r1=.05,n=7);t=np.linspace(.05,.94,max(10,int(l*6)));n=nt.fbm(np.stack([t*l*1.2+seed,t*0],-1),1.,3,seed=seed);gk=np.abs((t*l/.8)%1-.5)<.15;q=np.linspace(0,2*np.pi,9)[:-1]
+    Y.sweep(a+(b-a)*t[:,None]+np.array([0,0,r*1.05]),[(np.cos(k),1.2*np.sin(k)) for k in q],mat,scl=np.where(gk,.78,1)*r*(1+.4*n)*(1-.35*t));c.m.add(S_cap(Y,.045,.05,seed))
 def sidelights(c,hl,u,dz=.7,r=.10,L=240.):
-    for s,sp in((1,'lantern_red'),(-1,'lantern_green')): p=hl.P(u,hl.zs(u),s)+np.array([0,-s*.10,dz]);lantern(c,p,r,L,sp);c.m.cyl(p-[0,0,r*1.6],hl.P(u,hl.zs(u),s)-[0,s*.10,.05],.025,'wood_dark',n=4)
+    for s,sp in((1,'lantern_red'),(-1,'lantern_green')): p=hl.P(u,hl.zs(u),s)+np.array([0,-s*.10,dz]);lantern(c,p,r*.8,L*.1,sp);c.m.box(p+[0,-s*.03,r*2.2],(r*4.6,r*3.8,.02),'iron');c.m.box(p+[0,-s*r*1.7,0],(r*5,.02,r*4.2),'harbor_hull_red' if s>0 else 'harbor_hull_green');c.m.box(p+[-r*2.2,-s*r*.2,0],(.02,r*3.2,r*4.2),'iron');c.m.cyl(p-[0,0,r*1.6],hl.P(u,hl.zs(u),s)-[0,s*.10,.05],.025,'wood_dark',n=4)
 def netpile(m,c0,rx,ry,h,seed,mat='harbor_net',floats=10):
     """網の山: 凹凸のある塚+畳み筋+浮き"""
     rng=np.random.default_rng(seed);nu,nv=26,9;a=np.linspace(0,2*np.pi,nu+1);v=np.linspace(0,1,nv+1);A,V=np.meshgrid(a,v,indexing='ij');n=nt.fbm(np.stack([np.cos(A)*2+seed,np.sin(A)*2+V*2],-1),1.3,3,seed=seed);R=np.cos(V*np.pi/2)**.7*(1+.22*n)*(1+.05*np.sin(V*40+A*3));Z=h*np.sin(V*np.pi/2)*(1+.25*n);P=np.stack([c0[0]+rx*R*np.cos(A),c0[1]+ry*R*np.sin(A),c0[2]+Z],-1);P[-1]=P[0];m.grid(P,mat,wrapu=True)
@@ -90,7 +90,7 @@ def tug(seed=41):
     for s in(-1,1):   # 防舷の古タイヤ代わり: 綱の防舷物
         for u in(.25,.4,.55,.7): p=h.P(u,h.zs(u)-.55,s)+[0,s*.22,0];d.cyl(p+[0,0,.35],p-[0,0,.35],.16,'rope',n=8);line(c,p+[0,0,.3],h.P(u,h.zs(u),s),.02,0,'harbor_line')
         for p,n in h.ports((.80,.86),1.05,s): porthole(c,p+n*.02,n,.14,20.)
-        d.lathe(np.stack([.38+.09*np.cos(np.linspace(0,2*np.pi,9)),.09*np.sin(np.linspace(0,2*np.pi,9))],-1),14,'harbor_flag_w',M=trans(1.5,s*1.2,3.7)@rotx(90),caps=False)
+        d.lathe(np.stack([.38+.09*np.cos(np.linspace(0,2*np.pi,9)),.09*np.sin(np.linspace(0,2*np.pi,9))],-1),14,'harbor_flag_w',M=trans(-1.6,s*.70,4.35)@rotx(90),caps=False)
     q=h.P(1.,h.zs(1.))*[1,0,1];netpile(d,q+[.05,0,-.75],.30,.55,.8,3,'rope',0);sidelights(c,h,.60,2.5,.11,300.);lit_string(c,q+[0,0,.3],P(9.3),.6);lit_string(c,P(9.3),(-8.6,0,2.2),.5);flag(c.m,(-8.7,0,3.6),1.6,.95,nordic('harbor_flag_r','harbor_flag_w'),wind=(-.8,-.5));c.m.cyl((-8.6,0,1.6),(-8.75,0,3.7),.035,'harbor_spar',n=5);return finish(c,h,seed=seed)
 def packet(seed=43):
     """沿岸客船: 灯りの点いた舷窓2段と遊歩甲板。水面に窓の列が映る"""

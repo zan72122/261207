@@ -85,8 +85,9 @@ def lit_string(c,a,b,sag,step=.9,r=.055,L=150.,spd='tungsten',chunk=9,drop=.10,w
         c.g+=1;c.L.append(O.Out.light_mesh(g,spd=spd,L=L,p=1.,group=c.g))
 def porthole(c,p,n,r=.17,L=18.,spd='window',lit=.8):
     M=wallM(p,n);t=np.linspace(0,2*np.pi,13)[:-1];q=lambda R,y:xf(np.stack([R*np.cos(t),np.full(12,y),R*np.sin(t)],-1),M)
-    c.m.tube(q(r*1.12,-.02),r*.17,'brass',n=5,closed=True);c.m.poly(q(r,-.005),'pane_dark');c.g+=1
-    g=MB(1);g.poly(q(r*.97,-.015),'x');c.L.append(O.Out.light_mesh(g,spd=spd,L=L,p=lit,group=c.g))
+    c.m.tube(q(r*1.12,-.02),r*.17,'brass',n=5,closed=True);c.m.poly(q(r,-.005),'pane_dark');c.g+=1;Lw=wtier(np.random.default_rng(abs(int((p[0]*131+p[1]*71+p[2]*37)*97))%2**31))
+    if Lw<=0 or lit<=.05: return
+    g=MB(1);g.poly(q(r*.97,-.015),'x');c.L.append(O.Out.light_mesh(g,spd='window' if Lw>3.2 else 'window_dim',L=Lw,p=1.,group=c.g))
 def flag(m,p0,w,h,cols,wind=(1.,-.35),seed=0,droop=.35):
     """立体の旗(表裏の布)。cols(i,j)->材質。p0=竿側の上端"""
     nu,nv=18,9;U,V=np.meshgrid(np.linspace(0,1,nu+1),np.linspace(0,1,nv+1),indexing='ij');d=nrm(np.array([wind[0],wind[1],0.]));n=np.array([-d[1],d[0],0]);wv=.10*w*U*np.sin(7*U-1.4*V+seed)+.04*w*U*np.sin(13*U+2*V+seed*2)
@@ -106,3 +107,25 @@ def chain(m,path,r=.05,mat='iron'):
         a=nrm(np.cross(d,[0,0,1.]) if abs(d[2])<.95 else np.array([1.,0,0]));b=np.cross(d,a);e=a if i%2 else b;m.tube(q+np.outer(np.cos(th)*r*3.2,d)+np.outer(np.sin(th)*r*1.9,e),r*.75,mat,n=4,closed=True)
 def snowcap(m,depth=.12,res=.09,seed=1,exclude=(),**k):
     me=m.build() if isinstance(m,MB) else m;c=S.cap(me,depth=depth,res=res,seed=seed,exclude=exclude,edge=k.pop('edge',.12),**k);o=MB();o.add(me);o.add(c);return o
+
+# 窓の作り直し(監査1回目 基準2): 輝度は中央値3・1〜8に散らし約3割は消灯。桟の奥にカーテン・棚・人影の影絵を置く。core は書き換えず、港の生成中だけ差し替える
+_win0=getattr(G,'_win0',None) or G.window;G._win0=_win0
+def wtier(r):
+    """0:消灯 / 1:ほの暗い(1〜3) / 2:明るい(3.4〜7.5)"""
+    u=r.random();return 0. if u<.28 else r.uniform(1.,3.) if u<.68 else r.uniform(3.4,7.5)
+def hwin(c,M,w,h,st,lit=.62,L=None,spd=None,depth=.16,arch=False,shutter=None,sill=True,mull=(2,3),item=True):
+    n0=len(c.L);out=_win0(c,M,w,h,st,lit=lit,L=L,spd=spd,depth=depth,arch=arch,shutter=shutter,sill=sill,mull=mull,item=item);r=np.random.default_rng(abs(int((M[0,3]*131+M[1,3]*71+M[2,3]*37)*97))%2**31);Lw=wtier(r) if lit>.05 else 0.
+    if Lw<=0: del c.L[n0:];return out
+    for l in c.L[n0:]: l['L']=float(Lw);l['spd']='window' if Lw>3.2 else 'window_dim';l['p']=max(l['p'],.8)
+    y=depth-.020;hw,hh=w/2,h/2;m=c.m;Q=lambda x0,x1,z0,z1,mt,yy=y:m.poly([xf(np.array(p),M) for p in((x0,yy,z0),(x1,yy,z0),(x1,yy,z1),(x0,yy,z1))],mt)
+    k=r.random();cm=['harbor_flag_r','sailcloth','harbor_sail_tan','harbor_net','harbor_flag_w'][int(r.integers(5))]
+    if k<.70:   # 左右に寄せたカーテン(裾を絞る)
+        for s in(-1,1):
+            a,b=hw*r.uniform(.28,.5),hw*r.uniform(.16,.34);q=[(s*hw,y,-hh),(s*(hw-b),y,-hh),(s*(hw-b*.8),y,-hh*.2),(s*(hw-a),y,hh),(s*hw,y,hh)];m.poly([xf(np.array(p),M) for p in(q if s<0 else q[::-1])],cm)
+    if k>.45: z=-hh+h*r.uniform(.18,.34);Q(-hw,hw,z-.022*h,z,'wood_dark');x=-hw*.8;[None for _ in ()]
+    if k>.45:
+        while x<hw*.75: b=w*r.uniform(.05,.13);Q(x,x+b,z,z+h*r.uniform(.08,.24),['wood_dark','harbor_flag_r','harbor_weed','iron'][int(r.integers(4))]);x+=b+w*r.uniform(.03,.22)
+    elif k<.16:   # 窓辺の人影
+        x=r.uniform(-.2,.2)*w;t=np.linspace(0,2*np.pi,9)[:-1];zc=-hh+h*.60;m.poly([xf(np.array((x+.085*h*np.cos(a),y-.002,zc+.11*h*np.sin(a))),M) for a in t],'wood_dark');m.poly([xf(np.array(p),M) for p in((x-.19*h,y-.002,-hh),(x+.19*h,y-.002,-hh),(x+.17*h,y-.002,zc-.20*h),(x+.05*h,y-.002,zc-.09*h),(x-.05*h,y-.002,zc-.09*h),(x-.17*h,y-.002,zc-.20*h))],'wood_dark')
+    return out
+G.window=hwin

@@ -42,8 +42,8 @@ def townhall(rng,res=.12):
         m.box((0,-1.3,-1.2),(13.,3.4,2.6),'ashlar');[m.box((0,-3.1-.36*k,.0-.17*k-.4),(5.+.6*k,.4,.8),'ashlar') for k in range(3)]
         c.L.append(LO.light_mesh(HS.beads([(-6.1,-1.9,H+.95),(6.1,-1.9,H+.95)],.04,.4),spd='tungsten',L=90.,p=1.))
         for s in(-1,1): m.tube([(s*2.6,-1.9,H+1),(s*2.8,-2.9,H+2.6)],.035,'iron',n=5);V=np.array([[(s*2.62+s*.2*u,-2.0-.9*u+.08*np.sin(v*7)*1,H+1.2+1.4*u-1.3*v*(1-.2*u)) for v in np.linspace(0,1,6)] for u in np.linspace(0,1,6)]);m.grid(V,'cloth_red' if s<0 else 'cloth_blue');m.grid(V[::-1]+[0,.01,0],'cloth_red' if s<0 else 'cloth_blue')
-        r=i['ridge'];m.box((0,i['d']/2,r+.2),(2.5,2.5,2.4),'brick');m.box((0,i['d']/2,r+1.45),(2.9,2.9,.2),'trim_cream');cupola(c,trans(0,i['d']/2,r+1.5),1.12,h=3.0,spire=3.2)
-    return G.house(rng,w=15.,d=10.5,floors=2,fh=(3.4,3.1),wall='brick',wall0='ashlar',trim='trim_cream',roof='slate',axis='x',stepped=True,pitch=47,dormers=0,chim=2,ground='window',lit=.8,shutters=None,extra=ex,snow_res=res)
+        r=i['ridge'];m.box((0,i['d']/2,r-.95),(2.5,2.5,4.7),'brick');m.box((0,i['d']/2,r+.55),(2.68,2.68,.14),'trim_cream');[m.box((s*1.27,i['d']/2,r-.05),(.05,.9,.75),'pane_dark') for s in(-1,1)];m.box((0,i['d']/2,r+1.45),(2.9,2.9,.2),'trim_cream');cupola(c,trans(0,i['d']/2,r+1.5),1.12,h=3.0,spire=3.2)
+    return G.house(rng,w=15.,d=10.5,floors=2,fh=(3.4,3.1),wall='brick',wall0='ashlar',trim='trim_cream',roof='slate',axis='x',stepped=True,pitch=47,dormers=2,chim=2,ground='window',lit=.8,shutters=None,extra=ex,snow_res=res)
 def CHx(c): return c
 def mansion(rng,res=.12):
     def ex(c,i):
@@ -91,7 +91,7 @@ def load_all():
         if q['k']==k or os.environ.get('TOWN_KEEP'): return q['p']
     P={}
     for n,fn in(('townhall',townhall),('mansion',mansion),('windmill',windmill),('windmill_b',lambda r:windmill(r,58.)),('chapel',chapel)):
-        h=fn(np.random.default_rng(len(n)));h['lights']=HS.lean_lights(h['lights'],3);V=h['mesh']['V'];g=V[V[:,2]>.6];h['bbox']=(g[:,0].min(),g[:,0].max(),g[:,1].min(),g[:,1].max());h['top']=float(V[:,2].max());P[n]=h;print(n,len(h['mesh']['F']),len(h['lights']),[round(float(x),1) for x in h['bbox']],round(h['top'],1),flush=True)
+        h=fn(np.random.default_rng(len(n)));HS.sculpt(h,dict(townhall=5,mansion=9)[n],0. if n=='townhall' else 1.,.95) if n in('townhall','mansion') else None;h=HS.add_pots(h);h['lights']=HS.lean_lights(h['lights'],3);V=h['mesh']['V'];g=V[V[:,2]>.6];h['bbox']=(g[:,0].min(),g[:,0].max(),g[:,1].min(),g[:,1].max());h['top']=float(V[:,2].max());P[n]=h;print(n,len(h['mesh']['F']),len(h['lights']),[round(float(x),1) for x in h['bbox']],round(h['top'],1),flush=True)
     pickle.dump(dict(k=k,p=P),open(f,'wb'),4);return P
 if __name__=='__main__':
     P=load_all();o=O.Out('town_view_heroes');x=0

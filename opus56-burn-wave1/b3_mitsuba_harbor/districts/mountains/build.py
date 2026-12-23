@@ -48,14 +48,16 @@ def island(cx,cy,rad,h,seed,res):
     m=int(rad*2.6/res);x=cx+(np.arange(m)-m/2)*res;y=cy+(np.arange(m)-m/2)*res;X,Y=np.meshgrid(x,y);P=np.stack([X,Y],-1);d=np.hypot((X-cx)/1.45,(Y-cy))/rad+.42*nt.fbm(P,1/(rad*.9),5,seed=seed);Z=h*np.clip(1-d*1.35,-.3,1)**1*(.75+.7*nt.fbm(P,1/(rad*.35),5,seed=seed+1,kind='ridged'))+np.minimum(0,(0.74-d)*30);gy,gx=np.gradient(Z,res);N=np.stack([-gx,-gy,np.ones_like(gx)],-1);N/=np.linalg.norm(N,axis=-1,keepdims=True);I=np.arange(m*m).reshape(m,m);q=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1);q=q[np.maximum.reduce([Z[:-1,:-1],Z[1:,1:]])>-1];F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);V=np.stack([X.ravel(),Y.ravel(),Z.ravel()],-1);n=N.reshape(-1,3);nz=n[F][:,:,2].mean(1);c=V[F].mean(1);rk=(nz<.86)|(c[:,2]<2.5);return comp(V,n,np.stack([V[:,0],V[:,2]+.3*V[:,1]],-1),F,['mountains_snow','mountains_rock'],rk.astype(int),np.full(len(F),.5)),(X,Y,Z)
 for i,(cx,cy,rad,h,res) in enumerate(((-4480,6900,270,125,8.),(-3950,7350,120,52,6.),(-2330,3720,52,44,3.),(-2160,3560,30,27,2.5),(-2240,3480,17,15,2.),(-1560,2700,22,19,2.))): m,_=island(cx,cy,rad,h,300+i*7,res);o.mesh(f'isle{i}',m)
 # ---- 森
-def fir(rng,m,p,h,mat,seg=7,tiers=9):
+def fir(rng,m,p,h,mat,seg=7,tiers=9):   # mat=(幹寄りの暗い葉, 枝先の雪まじり)
     """遠景用の針葉樹: 垂れ枝の星形の傘を重ねる"""
     r0=h*rng.uniform(.15,.21);ph=rng.uniform(0,6.28);lx,ly=rng.normal(0,.012,2)*h;V=[];F=[];b=0;tt=tiers+int(h/6)
     for i in range(tt):
         t=(i+.5+rng.uniform(-.18,.18))/tt;z=h*(.07+.90*t);r=r0*(1-t)**.86*rng.uniform(.86,1.16)+.10;dz=h/tt*1.55;s=seg if t<.75 else 5;a=ph+i*2.4+np.arange(2*s)*np.pi/s+rng.normal(0,.10,2*s);k=np.arange(2*s)%2;q=np.where(k==0,rng.uniform(.88,1.15,2*s),rng.uniform(.42,.62,2*s))*r
         c=np.array([lx*t*t,ly*t*t]);mid=np.stack([np.cos(a)*q*.55+c[0],np.sin(a)*q*.55+c[1],np.full(2*s,z)+dz*.02],-1);out=np.stack([np.cos(a)*q+c[0],np.sin(a)*q+c[1],z-dz*np.where(k==0,.52,.30)-r*.10],-1);V+= [np.array([[c[0],c[1],z+dz*.62]]),mid,out];n=2*s;j=np.arange(n);j2=(j+1)%n;A=b+1;B=b+1+n
         F+=[np.stack([np.full(n,b),A+j,A+j2],-1),np.stack([A+j,B+j,B+j2],-1),np.stack([A+j,B+j2,A+j2],-1)];b+=1+2*n
-    V=np.concatenate(V);V=V+p;m.raw(V,np.concatenate(F),mat,smooth=True);m.cyl(p-[0,0,1.2],p+[lx*.2,ly*.2,h*.3],h*.014+.04,'bark',r1=h*.010,n=5,caps=False)
+    V=np.concatenate(V)+p;Fa=np.concatenate(F);N=smooth_normals(V,Fa);inner=np.concatenate([np.repeat([True,False,False],len(q)) for q in F[::3]])   # 各段: 傘の内側は暗い葉、外周は雪の載る枝先
+    for k,mt in((inner,mat[0]),(~inner,mat[1])): u,iv=np.unique(Fa[k],return_inverse=True);m.raw(V[u],iv.reshape(-1,3),mt,N=N[u])
+    m.cyl(p-[0,0,1.2],p+[lx*.2,ly*.2,h*.3],h*.014+.04,'bark',r1=h*.010,n=5,caps=False)
 def disc_pts(rng,R,d,jit=.42):
     q=[];n=int(R/d)+1
     for i in range(-n,n+1):
@@ -65,18 +67,30 @@ def disc_pts(rng,R,d,jit=.42):
     return np.array(q)
 def groves():
     rng=np.random.default_rng(77);K={}
-    for g in range(10):   # 遠い森: 半径34m
-        m=MB(g);dens=(6.2,7.0,8.4)[g%3];big=g%2
-        P=disc_pts(rng,38,dens)
-        for p in P:
-            e=1-(np.hypot(*p)/38)**3*.45;h=rng.lognormal(np.log(15 if big else 12),.24)*e;fir(rng,m,np.array([p[0],p[1],-.5]),float(np.clip(h,4,25)),'mountains_fir' if rng.random()<.62 else 'mountains_fir_snow')
+    tip=lambda:('mountains_fir',('mountains_fir_t1','mountains_fir_t2','mountains_fir_t3')[int(rng.choice(3,p=(.42,.38,.20)))])
+    for g in range(10):   # 遠い森: 半径34m。高さの差を広げ、群れの中に空きを作る
+        m=MB(g);dens=(6.2,7.0,8.4)[g%3];big=g%2;c0=rng.uniform(-26,26,(2,2));hp=[]
+        for p in disc_pts(rng,38,dens):
+            if np.hypot(*(p-c0[0]))<9 or np.hypot(*(p-c0[1]))<6.5: continue
+            e=1-(np.hypot(*p)/38)**3*.45;h=rng.lognormal(np.log(14.5 if big else 11.5),.36)*e;hp.append(p);fir(rng,m,np.array([p[0],p[1],-.5]),float(np.clip(h,3,26)),tip(),tiers=8 if h<13 else 9)
         K[f'far{g}']=m.build()
-    T_=[TR.conifer(np.random.default_rng(500+i),h,2,snow=.07,slim=s) for i,(h,s) in enumerate(((10,.24),(14,.21),(17,.19),(12.5,.23),(8,.26),(19,.18)))];log('近い木',[len(t['F']) for t in T_])
-    TN=[dict(t,mats=['mountains_fir' if q=='fir' else q for q in t['mats']]) for t in T_]
-    for g in range(5):   # 町の背後: 半径17m、枝のある木
+    T_=[TR.conifer(np.random.default_rng(500+i),h,2,snow=(.10,.13,.11,.15,.12,.13)[i],slim=s) for i,(h,s) in enumerate(((10,.24),(14,.21),(17,.19),(12.5,.23),(7,.27),(19,.18)))];log('近い木',[len(t['F']) for t in T_])
+    TN=[[dict(t,mats=[mt if q=='fir' else q for q in t['mats']]) for t in T_] for mt in('mountains_fir_near','fir')]   # 山側の葉 / 町側と同じ葉
+    for g in range(4):   # 町の背後: 半径17m、枝のある木
         m=MB(g+50)
-        for p in disc_pts(rng,20,6.8): i=int(rng.integers(6));sc=rng.uniform(.75,1.12);m.add(TN[i],trans(p[0],p[1],-.45)@rotz(rng.uniform(0,360))@scale(sc,sc,sc*rng.uniform(.9,1.12)))
+        for p in disc_pts(rng,20,7.2): i=int(rng.integers(6));sc=rng.uniform(.62,1.16);m.add(TN[int(rng.random()<.45)][i],trans(p[0],p[1],-.45)@rotz(rng.uniform(0,360))@scale(sc,sc,sc*rng.uniform(.9,1.12)))
         K[f'near{g}']=m.build()
+    for g in range(4):   # 境目: 町側の雪の樅と山の樅・若木・単木をまばらに混ぜる(半径30m)
+        m=MB(g+80);c1=rng.uniform(-14,14,2)
+        for p in disc_pts(rng,32,9.4,.48):
+            u=np.hypot(*(p-c1))/30
+            if rng.random()<.20+.42*u: continue
+            q=rng.random()
+            if q<.30: i=int(rng.integers(6));sc=rng.uniform(.55,1.05);m.add(TN[int(rng.random()<.6)][i],trans(p[0],p[1],-.45)@rotz(rng.uniform(0,360))@scale(sc))
+            elif q<.72: fir(rng,m,np.array([p[0],p[1],-.5]),float(np.clip(rng.lognormal(np.log(9),.4),3,18)),('mountains_fir',('mountains_fir_t2','mountains_fir_t3')[int(rng.random()<.5)]))
+            else:
+                for _ in range(int(rng.integers(1,4))): fir(rng,m,np.array([p[0]+rng.normal(0,2),p[1]+rng.normal(0,2),-.3]),rng.uniform(1.6,3.6),('mountains_fir','mountains_fir_t3'),tiers=5)
+        K[f'mix{g}']=m.build()
     return K
 def excl_from_others():
     """他区画の家・設備の位置(あれば)を避ける"""
@@ -92,23 +106,28 @@ def shear(x,y,z,gx,gy,yaw,s,sz):
     M=np.eye(4);M[2,0]=gx;M[2,1]=gy;return trans(x,y,z)@M@rotz(yaw)@scale(s,s,sz)
 def forest(keepout):
     K=groves();log('木立の複製元',len(K),f'{sum(len(k["F"]) for k in K.values())/1e6:.2f}M三角');[o.proto('grove_'+k,v) for k,v in K.items()]
-    rng=np.random.default_rng(9);ex=excl_from_others();from scipy.spatial import cKDTree;ko=cKDTree(np.concatenate([ex,np.asarray(keepout,float).reshape(-1,2),[[1e6,1e6]]]));n={'far':0,'near':0};trees=0
+    rng=np.random.default_rng(9);ex=excl_from_others();from scipy.spatial import cKDTree;ko=cKDTree(np.concatenate([ex,np.asarray(keepout,float).reshape(-1,2),[[1e6,1e6]]]));n={'far':0,'near':0,'mix':0};trees=0
     import overlap as OV;B=OV.blocked(OV.solids(data={'mountains':o.d},names=('farshore','town','harbor','street','mountains')));GC={k:np.unique(np.round(np.asarray(v['V'],float)/.8),axis=0)*.8 for k,v in K.items()};drop=[0];log('重なり判定の升',len(B))
+    az=lambda x,y:np.degrees(np.arctan2(x,y))
+    def spire(x,y,u):
+        """町の教会の尖塔(方位-10°)の背に雪の斜面を残す: 方位-12.6〜-7.6°・手前側を間引く"""
+        a=az(x,y)+.5*nt.fbm(np.stack([x,y],-1),1/90.,3,seed=205);return (a>-12.6)&(a<-7.6)&(y>1000)&(np.hypot(x,y)<1900)&(u>.05)
     def go(x0,x1,y0,y1,cell,kind,cond,md,smooth):
         nonlocal trees
         gx,gy=np.meshgrid(np.arange(x0,x1,cell),np.arange(y0,y1,cell*.87));gx=gx+(np.arange(gx.shape[0])%2)[:,None]*cell*.5;x=(gx+rng.uniform(-.28,.28,gx.shape)*cell).ravel();y=(gy+rng.uniform(-.28,.28,gx.shape)*cell).ravel();P=np.stack([x,y],-1);h=RL.height(x,y,False);sx,sy=RL.grad(x,y,smooth);sl=np.hypot(sx,sy)
-        f=nt.fbm(P,1/420.,4,seed=201)+.45*nt.fbm(P,1/120.,3,seed=202);k=cond(x,y,h,sl,f)&(ko.query(P)[0]>md);x,y,h,sx,sy=[v[k] for v in(x,y,h,sx,sy)];hm=np.mean([RL.height(x+a*smooth,y+b*smooth,False) for a,b in((1,0),(-1,0),(0,1),(0,-1))],0)
-        R_=34. if kind=='far' else 17.;res=np.max([np.abs(RL.height(x+a*R_,y+b*R_,False)-h-R_*(a*sx+b*sy)) for a,b in((1,0),(-1,0),(0,1),(0,-1))],0) if len(x) else np.zeros(0);q_=res<(9. if kind=='far' else 5.5);x,y,h,sx,sy,hm=[v[q_] for v in(x,y,h,sx,sy,hm)]   # 尖った頂や縁では木立が宙に張り出すので置かない
+        f=nt.fbm(P,1/420.,4,seed=201)+.45*nt.fbm(P,1/120.,3,seed=202);cd=cond(x,y,h,sl,f)*(ko.query(P)[0]>md);cd=np.where(spire(x,y,rng.random(len(x))),0,cd);k=cd>0;x,y,h,sx,sy,cd=[v[k] for v in(x,y,h,sx,sy,cd)];hm=np.mean([RL.height(x+a*smooth,y+b*smooth,False) for a,b in((1,0),(-1,0),(0,1),(0,-1))],0)
+        R_=34. if kind=='far' else 17.;res=np.max([np.abs(RL.height(x+a*R_,y+b*R_,False)-h-R_*(a*sx+b*sy)) for a,b in((1,0),(-1,0),(0,1),(0,-1))],0) if len(x) else np.zeros(0);q_=res<(9. if kind=='far' else 5.5);x,y,h,sx,sy,hm,cd=[v[q_] for v in(x,y,h,sx,sy,hm,cd)]   # 尖った頂や縁では木立が宙に張り出すので置かない
+        k0=kind
         for i in range(len(x)):
-            s=rng.uniform(.82,1.14)*(1-.38*T._sstep(230,400,h[i]));g=int(rng.integers(10 if kind=='far' else 5));z=min(h[i],hm[i]+.3);M=shear(x[i],y[i],z-.25,sx[i],sy[i],rng.uniform(0,360),s*(1.08 if kind=='far' else 1),s)
+            kind=k0 if cd[i]<1.5 else 'mix';s=rng.uniform(.82,1.14)*(1-.38*T._sstep(230,400,h[i]));g=int(rng.integers(10 if kind=='far' else 4));z=min(h[i],hm[i]+.3);M=shear(x[i],y[i],z-.25,sx[i],sy[i],rng.uniform(0,360),s*(1.08 if kind=='far' else 1),s)
             if OV.hits(B,OV.key(OV.cells(GC[f'{kind}{g}']@M[:3,:3].T+M[:3,3]))): drop[0]+=1;continue   # 枝先まで含めて建物・島・造作に触れる木立は置かない
             o.place(f'grove_{kind}{g}',M,seed=int(i));n[kind]+=1
-    az=lambda x,y:np.degrees(np.arctan2(x,y))
     line=lambda x,y:330+90*nt.fbm(np.stack([x,y],-1),1/500.,3,seed=203)
-    def c1(x,y,h,sl,f): fl=np.where(RL.inF(x,y),RL.aux('flow',x,y),0);return (y>1262)&(h>9)&(h<line(x,y))&(sl<.95)&(fl<.10)&(f+.30*(1-h/330)-.25*np.clip(sl-.6,0,1)>(.02+.16*T._sstep(2200,3600,np.hypot(x,y))))&(az(x,y)>-34)&(az(x,y)<40)&(np.hypot(x,y)<4700)
+    code=lambda ok,mg,mix:np.where(ok&(mg>0),np.where(mix,2,1),np.where(ok&(mg>-.07),2,0))   # 1=森の本体, 2=まばらな縁・町側と混ぜる帯
+    def c1(x,y,h,sl,f): fl=np.where(RL.inF(x,y),RL.aux('flow',x,y),0);R=np.hypot(x,y);mg=f+.30*(1-h/330)-.25*np.clip(sl-.6,0,1)-(.02+.16*T._sstep(2200,3600,R));u=np.random.default_rng(12).random(len(x));return code((y>1262)&(h>9)&(h<line(x,y))&(sl<.95)&(fl<.10)&(az(x,y)>-34)&(az(x,y)<40)&(R<4700),mg-.10*(R>2300),(u<1-T._sstep(1330,1700,R)))
     go(-2200,2700,1262,4700,72,'far',c1,30,20.)
-    def c2(x,y,h,sl,f): d=T.coast_dist(x,y);return (d>215)&(h<330)&(sl<.95)&(f+.25*T._sstep(215,420,d)>-.02)
-    go(-420,1290,850,1250,39,'near',c2,20,8.);ce=lambda x,y,h,sl,f:(T.coast_dist(x,y)>62)&(h<330)&(sl<.95)&(f>-.13);go(300,1290,-420,850,46,'near',ce,24,8.);go(-900,700,-560,-70,80,'near',lambda *a:c2(*a)&(a[4]>.02),24,8.)
+    def c2(x,y,h,sl,f): d=T.coast_dist(x,y);u=np.random.default_rng(13).random(len(x));return code((d>205)&(h<330)&(sl<.95),f+.25*T._sstep(215,420,d)+.02,u<.35)
+    go(-420,1290,850,1250,39,'near',c2,20,8.);ce=lambda x,y,h,sl,f:code((T.coast_dist(x,y)>62)&(h<330)&(sl<.95),f+.13,np.random.default_rng(14).random(len(x))<.22);go(300,1290,-420,850,46,'near',ce,24,8.);go(-900,700,-560,-70,80,'near',lambda *a:c2(*a)*(a[4]>.02),24,8.)
     def c3(x,y,h,sl,f): return (h>12)&(h<line(x,y)+60)&(sl<.9)&(f>.10)&(RL.basin_w(x,y)>0)
     go(1300,3300,-1900,1262,150,'far',c3,30,20.);go(-2600,1300,-2300,-610,180,'far',c3,30,20.)
     log('重なりで外した木立',drop[0]);log('森',n,sum(len(v) for k,v in o.d['inst'].items() if k.startswith('grove')))

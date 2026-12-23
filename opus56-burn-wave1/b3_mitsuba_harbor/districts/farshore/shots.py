@@ -3,7 +3,7 @@
 import argparse,sys,os,time,fcntl,numpy as np
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));sys.path.insert(0,R)
 ap=argparse.ArgumentParser();A=ap.add_argument
-A('views',nargs='+');A('--only',default='farshore');A('--res',default='960x540');A('--spp',type=int,default=12);A('--exp',type=float,default=.8);A('--day',action='store_true');A('--fine',action='store_true');A('--depth',type=int,default=5);a=ap.parse_args()
+A('views',nargs='+');A('--only',default='farshore');A('--res',default='960x540');A('--spp',type=int,default=12);A('--exp',type=float,default=1.);A('--day',action='store_true');A('--fine',action='store_true');A('--depth',type=int,default=5);a=ap.parse_args()
 lk=None
 while lk is None:
     for i in range(2):
@@ -23,5 +23,5 @@ for v in a.views:
     q=v.split(':');n=q[0]
     if q[1] in cameras.CAM: c=cameras.CAM[q[1]];o,t,fov,ex=c['o'],c['t'],c['fov'],float(q[2]) if len(q)>2 else a.exp
     else: o=O if q[1]=='O' else [float(x) for x in q[1].split(',')];t=[float(x) for x in q[2].split(',')];fov=float(q[3]);ex=float(q[4]) if len(q)>4 and q[4] else a.exp
-    w,h=map(int,(q[5] if len(q)>5 else q[3] if q[1] in cameras.CAM and len(q)>3 else a.res).split('x'));t1=time.time();r=integ.render(s.scene,s.sensor(o,t,fov,w,h),fov,w,h,a.spp,max_depth=a.depth,clamp=30.,lanes=5_000_000);x=post.denoise(r);e=post.grade(post.bloom(x*ex,.05),1.);cv2.imwrite(f'{R}/wip/farshore/{n}.png',e[...,::-1]);print(n,f'{time.time()-t1:.0f}s',flush=True)
+    w,h=map(int,(q[5] if len(q)>5 else q[3] if q[1] in cameras.CAM and len(q)>3 else a.res).split('x'));t1=time.time();r=integ.render(s.scene,s.sensor(o,t,fov,w,h),fov,w,h,a.spp,max_depth=a.depth,clamp=30.,lanes=5_000_000,groups=s.groups);e=post.grade(post.bloom(post.mix(r)*ex),1.);cv2.imwrite(f'{R}/wip/farshore/{n}.png',e[...,::-1]);print(n,f'{time.time()-t1:.0f}s',flush=True)
 print('計',round(time.time()-t0),'s',flush=True)
