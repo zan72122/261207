@@ -4,10 +4,11 @@ from world.layout import *
 from world.palette import *
 from scipy.spatial import cKDTree
 KEEP = bool(os.environ.get('S3_KEEP'))                    # 開発時だけ：既にある部品ファイルを使い回す
+S3M = dict(s3_dew=dict(MATS['soft'], rough=.16, rough2=.07, mix2=.5, f0=.06, trans=.30, sheen=[.05, .05, .06]))   # 海ぶどう・水玉珊瑚：露のような艶
 REG, BASE = {}, {}                                         # 部品の札／素地の色
 def blend(a, b, t, dL=0., dh=0.):
     """OKLCH の二色を t で混ぜる（色相は近い方へ回る）"""
-    t = np.clip(np.asarray(t, float), 0, 1); h = a[2] + ((b[2] - a[2] + 180) % 360 - 180) * t; return lch(np.clip(a[0] + (b[0] - a[0]) * t + dL, .12, .95), np.maximum(a[1] + (b[1] - a[1]) * t, .012), h + dh)
+    a, b = [(c[0] + (.90 - c[0]) * .10, c[1] * .84, c[2]) for c in (a, b)]; t = np.clip(np.asarray(t, float), 0, 1); h = a[2] + ((b[2] - a[2] + 180) % 360 - 180) * t; return lch(np.clip(a[0] + (b[0] - a[0]) * t + dL, .12, .95), np.maximum(a[1] + (b[1] - a[1]) * t, .012), h + dh)
 def reg(name, fn, col=None, **k):
     """部品を彫って登録。fn(rg)->(P,I,C) か 札。既にあれば使い回す"""
     f = 's3_' + name; BASE[name] = col; j = path(f) + '.k'
@@ -25,15 +26,18 @@ def ico(n=5):
     for _ in range(n):
         E = np.sort(np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]), 1); u, inv = np.unique(E, axis=0, return_inverse=True); m = inv.ravel().reshape(3, -1).T + len(P); P = np.concatenate([P, norm(P[u].mean(1))]); I = np.concatenate([np.stack([I[:, 0], m[:, 0], m[:, 2]], 1), np.stack([I[:, 1], m[:, 1], m[:, 0]], 1), np.stack([I[:, 2], m[:, 2], m[:, 1]], 1), m])
     return P, I
-def maze(P, I, w, it=900, seed=0):
-    """網の上の反応拡散（Swift–Hohenberg 型）で迷路の縞 -1..1 を育てる。w=縞の周期(辺の数)"""
+def maze(P, I, w, it=26, seed=0):
+    """網の上の反応拡散（近くは助け合い・遠くは抑え合う）で迷路の縞 -1..1 を育てる。w=縞の周期(辺の数)"""
     import scipy.sparse as sp
-    n = len(P); E = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); A = sp.coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); A.data[:] = 1; A = sp.diags(1 / np.asarray(A.sum(1)).ravel()) @ A; A = A.astype(np.float32); q2 = (2 * np.pi / w) ** 2; u = np.random.default_rng(seed).normal(0, .3, n).astype(np.float32); lap = lambda v: 4 * (A @ v - v); dt = .9 / (1 + (8 / q2 - 1) ** 2)
-    dt = min(.35, 60 * dt)
+    n = len(P); E = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); A = sp.coo_matrix((np.ones(len(E) * 2), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); A.data[:] = 1; A = (sp.diags(1 / np.asarray(A.sum(1)).ravel()) @ A).astype(np.float32); m1 = max(1, int(round(2 * (w / 6.4) ** 2))); m2 = int(round(m1 * 2.7)); u = np.random.default_rng(seed).normal(0, .5, n).astype(np.float32)
     for _ in range(it):
-        # 半陰的の代わりに、線形部を2回の緩和で近似する
-        a = u + lap(u) / q2; b = a + lap(a) / q2; u = np.clip(u + dt * (.62 * u - np.clip(b, -3, 3) * .55 - u ** 3), -1.4, 1.4)
-    return u / 1.0
+        a = u
+        for k in range(m2):
+            a = A @ a
+            if k == m1 - 1: b = a
+        u = np.tanh(9 * (b - a)).astype(np.float32)
+    for _ in range(2): u = A @ u
+    return u
 def nubs(P0, N0, L, r, n=5, seg=3, lean=None, tip=1.0):
     """たくさんの丸い小突起を一度に：根 P0、向き N0、長さ L、太さ r。戻り値 (P,I,先への割合, 番号)"""
     m = len(P0); L, r = np.broadcast_to(L, (m,)), np.broadcast_to(r, (m,)); a = np.where(np.abs(N0[:, :1]) < .8, [[1., 0, 0]], [[0, 0, 1.]]); S = norm(np.cross(N0, a)); T = np.cross(N0, S); th = np.arange(n) * 2 * np.pi / n; k = np.linspace(0, 1, seg + 1); prof = np.where(k < .62, 1.0 + (tip - 1) * k / .62, tip * np.sqrt(np.maximum(1 - ((k - .62) / .38) ** 2, 0))); prof[-1] = .0
@@ -71,35 +75,35 @@ def table(name, R=.9, H=.42, nub=1100, nu=150, nv=34, col=((.70, .11, 295), (.93
 # ---------------------------------------------------------------- 5 脳珊瑚
 def brain(name, R=.42, n=6, w=11., amp=.026, sq=.72, col=((.62, .13, 350), (.88, .075, 25)), lump=.10):
     def f(rg):
-        P, I = ico(n); s = int(rg.integers(1000)); P = P + rg.normal(0, .0, 3); k = P[:, 1] > -.55; u = maze(P, I, w, 700, s); L = 1 + lump * fbm(P, 1.3, 3, s); b = np.clip(u * 1.25, -1, 1); b = np.sign(b) * np.abs(b) ** .7; Q = P * L[:, None] * R * [1, sq, 1]; N = normals(Q, I); Q = Q + N * (amp * R / .42 * b * .5)[:, None]; m = k[I].all(1); id_ = np.full(len(P), -1); use = np.unique(I[m]); id_[use] = np.arange(len(use)); C = blend(col[0], col[1], .5 + .5 * b, -.12 * ss(.25, -.5, P[:, 1]) + .02 * fbm(P, 3, 3, 3), 10 * fbm(P, 1.5, 2, 4)); Q[:, 1] += R * sq * .30
+        P, I = ico(n); s = int(rg.integers(1000)); P = P + rg.normal(0, .0, 3); k = P[:, 1] > -.55; u = maze(P, I, w, 26, s); L = 1 + lump * fbm(P, 1.3, 3, s); b = np.clip(u * 1.25, -1, 1); b = np.sign(b) * np.abs(b) ** .7; Q = P * L[:, None] * R * [1, sq, 1]; N = normals(Q, I); Q = Q + N * (amp * R / .42 * b * .5)[:, None]; m = k[I].all(1); id_ = np.full(len(P), -1); use = np.unique(I[m]); id_[use] = np.arange(len(use)); C = blend(col[0], col[1], .5 + .5 * b, -.12 * ss(.25, -.5, P[:, 1]) + .02 * fbm(P, 3, 3, 3), 10 * fbm(P, 1.5, 2, 4)); Q[:, 1] += R * sq * .30
         return out('s3_' + name, Q[use], id_[I[m]], C[use])
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 6 扇珊瑚
-def fan(name, W=1.1, H=1.2, n=2600, step=.020, di=.16, dk=.030, r0=.0030, p=2.25, cup=.18, col=((.62, .17, 18), (.80, .12, 40)), lobes=5):
+def fan(name, W=1.1, H=1.2, n=9000, step=.011, di=.30, dk=.0165, r0=.0026, p=2.4, cup=.18, col=((.62, .17, 18), (.80, .12, 40)), lobes=5):
     def f(rg):
-        x, y = rg.uniform(-1, 1, n * 3), rg.uniform(0, 1.05, n * 3); a = np.arctan2(x, y + .08); q = np.hypot(x, (y + .08) / 1.05); s = rg.uniform(0, 6); lim = .84 + .11 * np.sin(lobes * a + s) + .05 * np.sin(2 * lobes * a + 2 * s); k = (q < lim) & (np.abs(a) < 1.35) & (q > .16); A = np.stack([x[k], y[k], 0 * x[k]], 1)[:n] * [W / 2, H, 1]; X, par = colonize(A, [[0, .0, 0]] + [], max(di, .22), dk, step, 500, int(rg.integers(1e6)), (0, .12, 0))
-        X[:, 2] = 0; R = pipes(X, par, r0, p, .035 * H); T = cKDTree(X); pr = T.query_pairs(dk * 1.55, output_type='ndarray'); deg = np.bincount(par[par >= 0], minlength=len(X)); d = np.abs(pr[:, 0] - pr[:, 1]); kk = (par[pr[:, 0]] != pr[:, 1]) & (par[pr[:, 1]] != pr[:, 0]) & (d > 14) & (np.maximum(R[pr[:, 0]], R[pr[:, 1]]) < r0 * 2.6); pr = pr[kk]; pr = pr[rg.permutation(len(pr))]; c = np.zeros(len(X), int); L = []
+        x, y = rg.uniform(-1, 1, n * 3), rg.uniform(0, 1.05, n * 3); a = np.arctan2(x, y + .08); q = np.hypot(x, (y + .08) / 1.05); s = rg.uniform(0, 6); lim = .84 + .11 * np.sin(lobes * a + s) + .05 * np.sin(2 * lobes * a + 2 * s); k = (q < lim) & (np.abs(a) < 1.35) & (q > .16); A = np.stack([x[k], y[k], 0 * x[k]], 1)[:n] * [W / 2, H, 1]; X, par = colonize(A, [[0, .0, 0]] + [], di, dk, step, 600, int(rg.integers(1e6)), (0, .12, 0))
+        X[:, 2] = 0; R = pipes(X, par, r0, p, .035 * H); pi_ = np.maximum(par, 0); tg = norm(X - X[pi_]); pr = cKDTree(X).query_pairs(.052, output_type='ndarray'); e = X[pr[:, 1]] - X[pr[:, 0]]; l = np.linalg.norm(e, axis=1); e = e / l[:, None]; ok = (l > .012) & (np.abs((e * tg[pr[:, 0]]).sum(1)) < .34) & (np.abs((e * tg[pr[:, 1]]).sum(1)) < .45) & (np.maximum(R[pr[:, 0]], R[pr[:, 1]]) < r0 * 4.5); pr = pr[ok][np.argsort(l[ok])]; free = np.ones(len(X), bool); L = []; T = cKDTree(X)   # 隣り合う枝を横糸でつなぐ＝網
         for i, j in pr:
-            if c[i] < 1 and c[j] < 1 and (deg[i] == 0 or deg[j] == 0 or rg.random() < .22): L.append((i, j)); c[max(i - 3, 0):i + 4] += 1; c[max(j - 3, 0):j + 4] += 1
+            if free[i] and free[j]: L.append((i, j)); free[T.query_ball_point((X[i] + X[j]) / 2, .021)] = False
         z = lambda Q: cup * W * ((Q[:, 0] / (W / 2)) ** 2 * .5 + .35 * (Q[:, 1] / H) ** 2) + .03 * W * np.sin(Q[:, 0] / W * 7 + s) * Q[:, 1] / H; X[:, 2] = z(X); ch = chains(X, par, R); S = [np.c_[P, r] for P, r, _ in ch] + [np.c_[X[[i, j]], [r0 * .85, r0 * .85]] for i, j in L]; q = np.concatenate([np.repeat(i, len(s)) for i, s in enumerate(S)]); CP = np.concatenate(S); t = np.clip(CP[:, 1] / H, 0, 1) * .55 + .45 * np.exp(-(CP[:, 3] - r0) / (.0035)); C = blend(col[0], col[1], t, .03 * fbm(CP[:, :3], 5, 3, 3), 8 * fbm(CP[:, :3], 2, 2, 6)); curves('s3_' + name, S, C=C)
         P, I, _ = tubes([(np.array([[0, -.10, z(np.zeros((1, 2)))[0]], [0, 0, 0], [0, .05 * H, 0]]), np.array([.05, .034, .018]) * H, 0)], 14); g = out('s3_' + name + 'k', P, I, blend(col[0], col[1], 0 * P[:, 0], -.05)); return [dict(file='s3_' + name, mat='coral'), g]
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 7 葉状珊瑚（薔薇）
-def rose(name, R=.5, n=24, nu=44, nv=20, th=.010, open_=1.0, col=((.66, .15, 5), (.93, .06, 45)), wave=.16):
+def rose(name, R=.5, n=22, nu=54, nv=20, th=.013, open_=1.0, col=((.66, .13, 5), (.93, .055, 45)), wave=.085):
     def f(rg):
         g = Geo()
         for i in range(n):
-            u0 = (i + 1.2) / (n + .2); yaw = 137.508 * i + rg.uniform(-10, 10); r = R * (.22 + .78 * u0 ** .85); el = np.radians(84 - 62 * u0 ** 1.15 * open_); wd = np.radians(98 - 26 * u0); s = rg.uniform(0, 6.28); k1, k2 = rg.integers(3, 5), rg.integers(6, 9)
-            def fp(U, V): t = (2 * U - 1); a = t * wd * .62; e = el * (1 - .10 * V); rr = r * V ** .9 * (1 - .20 * np.abs(t) ** 2.6); curl = .26 * r * V ** 3.2 * open_; y = np.sin(e) * rr - curl * .55 + wave * r * V ** 2.4 * (np.sin(k1 * np.pi * t + s) * .55 + .35 * np.sin(k2 * np.pi * t + 2 * s)); h = np.cos(e) * rr + curl + .055 * R * (1 - V) * u0; return np.stack([np.sin(a) * (h + .10 * R * u0), y, np.cos(a) * (h + .10 * R * u0)], -1)
-            P, I = surf(fp, nu, nv); N = normals(P, I); v = np.tile(np.linspace(0, 1, nv), nu); T = th * R / .5 * (1.25 - .55 * v) * np.where(v > .97, .45, 1); m = nu * nv; Q = np.concatenate([P + N * T[:, None] / 2, P - N * T[:, None] / 2]); q = np.arange(m).reshape(nu, nv); b = np.concatenate([q[0, :], q[1:, -1], q[-1, ::-1][1:]]); E = np.concatenate([np.stack([b[:-1], b[1:], b[1:] + m], 1), np.stack([b[:-1], b[1:] + m, b[:-1] + m], 1)]); vv = np.r_[v, v]; g.add((Q, np.concatenate([I, I[:, ::-1] + m, E])), 'coral', blend(col[0], col[1], ss(.55, 1.0, vv) ** 1.2, -.12 * (1 - ss(0, .6, vv)) + .015 * np.sin(vv * 40), 14 * (u0 - .5)), M=TRS([0, -.02 * R, 0], yaw))
+            u0 = (i + 1.2) / (n + .2); yaw = 137.508 * i + rg.uniform(-10, 10); r = R * (.22 + .78 * u0 ** .85); el = np.radians(86 - 54 * u0 ** 1.3 * open_); wd = np.radians(120 - 34 * u0); s = rg.uniform(0, 6.28); k1, k2 = rg.integers(2, 4), rg.integers(4, 6)
+            def fp(U, V): t = (2 * U - 1); a = t * wd * .62; e = el * (1 - .10 * V); rr = r * V ** .9 * (1 - .42 * np.abs(t) ** 3.0); curl = .20 * r * V ** 3.6 * open_; y = np.sin(e) * rr - curl * .55 + wave * r * V ** 2.4 * (np.sin(k1 * np.pi * t + s) * .8 + .45 * np.sin(k2 * np.pi * t + 2 * s) * V ** 2); h = np.cos(e) * rr + curl + .055 * R * (1 - V) * u0; return np.stack([np.sin(a) * (h + .10 * R * u0), y, np.cos(a) * (h + .10 * R * u0)], -1)
+            P, I = surf(fp, nu, nv); N = normals(P, I); v = np.tile(np.linspace(0, 1, nv), nu); T = th * R / .5 * (1.25 - .55 * v) * np.where(v > .97, .45, 1); m = nu * nv; Q = np.concatenate([P + N * T[:, None] / 2, P - N * T[:, None] / 2]); q = np.arange(m).reshape(nu, nv); b = np.concatenate([q[0, :], q[1:, -1], q[-1, ::-1][1:]]); E = np.concatenate([np.stack([b[:-1], b[1:], b[1:] + m], 1), np.stack([b[:-1], b[1:] + m, b[:-1] + m], 1)]); vv = np.r_[v, v]; g.add((Q, np.concatenate([I, I[:, ::-1] + m, E])), 'coral', blend(col[0], col[1], .22 * vv + .78 * ss(.74, 1.02, vv) ** 1.3, -.10 * (1 - ss(0, .6, vv)) + .015 * np.sin(vv * 40), 14 * (u0 - .5)), M=TRS([0, -.02 * R, 0], yaw))
         return g.save('s3_' + name, deg=70)
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 8 筒海綿
-def sponge(name, n=7, H=.62, r=.062, nu=40, nv=26, col=((.74, .11, 300), (.90, .06, 320)), rib=11, mat='coral'):
+def sponge(name, n=7, H=.62, r=.062, nu=66, nv=22, col=((.74, .11, 300), (.90, .06, 320)), rib=11, mat='coral'):
     def f(rg):
         g = Geo(); X = poisson([-1, -1], [1, 1], .56, 4000, int(rg.integers(1e6)), lambda x, z: (np.hypot(x, z) < 1) * 1.); X = X[np.argsort(np.hypot(*X.T))][:n]
         for i, q in enumerate(X):
-            h = H * rg.uniform(.62, 1.05) * (1.1 - .45 * np.hypot(*q)); rr = r * rg.uniform(.85, 1.2) * (h / H) ** .3; v = np.r_[np.linspace(0, 1, nv), np.linspace(1, .45, nv // 2)]; w = np.r_[np.zeros(nv), np.linspace(0, 1, nv // 2)]; prof = rr * (.72 + .36 * v ** 1.2 + .05 * np.sin(v * 9 + i)); prof = np.where(w > 0, prof * (.80 - .16 * w), prof); y = h * v + np.where((w > 0) & (w < .12), .012, 0); th = np.arange(nu) * 2 * np.pi / nu; T, K = np.meshgrid(th, np.arange(len(v)), indexing='ij'); R_ = prof[K] * (1 + .045 * np.sin(rib * T + i) * (1 - w[K]) + .05 * fbm(np.stack([np.cos(T) * 2 + i * 7, v[K] * 6, np.sin(T) * 2], -1).reshape(-1, 3), 1, 3, i).reshape(T.shape)); ln = norm(np.array([q[0], 0, q[1]])) * np.hypot(*q) * .34; P = np.stack([np.sin(T) * R_, y[K] - .06 * (v[K] < .02), np.cos(T) * R_], -1) + ln * (v[K] ** 1.3 * h)[..., None] + np.array([q[0], 0, q[1]]) * r * 2.1; t = np.where(w[K] > 0, .55 - .9 * w[K], ss(.35, 1, v[K]) * .95).ravel(); P = P.reshape(-1, 3); g.add((P, tri_grid(nu, len(v), True)[:, ::-1]), mat, blend(col[0], col[1], t, (-.10 * (1 - ss(0, .4, v[K])) - .22 * w[K]).ravel() + .025 * fbm(P, 9, 3, 3), 8 * fbm(P, 2, 2, 2)))
+            h = H * rg.uniform(.62, 1.05) * (1.1 - .45 * np.hypot(*q)); rr = r * rg.uniform(.85, 1.2) * (h / H) ** .3; v = np.r_[np.linspace(0, 1, nv), np.linspace(1, .45, nv // 2)]; w = np.r_[np.zeros(nv), np.linspace(0, 1, nv // 2)]; prof = rr * (.72 + .36 * v ** 1.2 + .05 * np.sin(v * 9 + i)); lip = np.exp(-((np.arange(len(v)) - nv + .5) / 1.6) ** 2); prof = np.where(w > 0, prof * (.86 - .20 * w), prof) + lip * .05 * rr; y = h * v + lip * .12 * rr; th = np.arange(nu) * 2 * np.pi / nu; T, K = np.meshgrid(th, np.arange(len(v)), indexing='ij'); R_ = prof[K] * (1 + .045 * np.sin(rib * T + i) * (1 - w[K]) + .05 * fbm(np.stack([np.cos(T) * 2 + i * 7, v[K] * 6, np.sin(T) * 2], -1).reshape(-1, 3), 1, 3, i).reshape(T.shape)); ln = norm(np.array([q[0], 0, q[1]])) * np.hypot(*q) * .34; P = np.stack([np.sin(T) * R_, y[K] - .06 * (v[K] < .02), np.cos(T) * R_], -1) + ln * (v[K] ** 1.3 * h)[..., None] + np.array([q[0], 0, q[1]]) * r * 2.1; t = np.where(w[K] > 0, .55 - .9 * w[K], ss(.35, 1, v[K]) * .95).ravel(); P = P.reshape(-1, 3); g.add((P, tri_grid(nu, len(v), True)[:, ::-1]), mat, blend(col[0], col[1], t, (-.10 * (1 - ss(0, .4, v[K])) - .22 * w[K]).ravel() + .025 * fbm(P, 9, 3, 3), 8 * fbm(P, 2, 2, 2)))
         B, J = ico(3); g.add((B * [r * 3.0, r * .9, r * 3.0] * (1 + .2 * fbm(B, 2, 3, 1))[:, None], J), mat, blend(col[0], col[1], 0 * B[:, 0], -.08)); return g.save('s3_' + name, smooth=True)
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 9 傘形の柔らかい珊瑚
@@ -120,7 +124,7 @@ def anemone(name, R=.16, rings=((10, .30, .62), (15, .52, .85), (21, .76, 1.0), 
         g = Geo(); prof = np.array([(R * 1.12, -.03), (R * 1.0, .02), (R * .86, H * .55), (R * 1.0, H * .92), (R * 1.03, H), (R * .85, H * 1.03), (R * .4, H * .98), (.002, H * .96)]); P, I = lathe(prof, 56, sub=40, mod=lambda T, K: 1 + .035 * np.abs(np.sin(11 * T)) * (K < .6)); g.add((P, I), 'soft', blend(col[0], col[1], .25 * ss(H * .8, H, P[:, 1]), -.06 * (1 - ss(0, H, P[:, 1])))); V, F, K, o = [], [], [], 0
         for m, q, l in rings:
             for i in range(m):
-                a = 2 * np.pi * (i + rg.uniform(-.18, .18)) / m; d = np.array([np.sin(a), 0, np.cos(a)]); e = np.radians(82 - 70 * q + rg.uniform(-7, 7)); s = np.linspace(0, 1, seg + 1); ll = L * l * rg.uniform(.88, 1.12); ang = e + .75 * s ** 1.6 * (.5 + q * .5); X = np.cumsum(np.concatenate([[d * R * q * .92 + [0, H * .97, 0]], (d * np.cos(ang[:-1])[:, None] + np.array([0, 1, 0]) * np.sin(ang[:-1])[:, None]) * ll / seg]), 0); rr = r * (1.0 - .18 * s + .30 * np.exp(-((s - .88) / .12) ** 2)); X = np.concatenate([X, X[-1:] + (X[-1] - X[-2]) * .55]); rr = np.r_[rr, rr[-1] * .55]; v, f_ = tube(X, rr, n); V.append(v); F.append(f_ + o); o += len(v); K.append(np.r_[np.repeat(np.r_[s, 1.08], n), 0, 1.1])
+                a = 2 * np.pi * (i + rg.uniform(-.18, .18)) / m; d = np.array([np.sin(a), 0, np.cos(a)]); e = np.radians(82 - 70 * q + rg.uniform(-7, 7)); s = np.linspace(0, 1, seg + 1); ll = L * l * rg.uniform(.88, 1.12); ang = e + .75 * s ** 1.6 * (.5 + q * .5); X = np.cumsum(np.concatenate([[d * R * q * .92 + [0, H * .97, 0]], (d * np.cos(ang[:-1])[:, None] + np.array([0, 1, 0]) * np.sin(ang[:-1])[:, None]) * ll / seg]), 0); rr = r * (1.0 - .18 * s + .30 * np.exp(-((s - .88) / .12) ** 2)); e_ = norm(X[-1] - X[-2]) * rr[-1]; X = np.concatenate([X, X[-1] + e_ * np.array([.45, .78, .96, 1.0])[:, None]]); rr = np.r_[rr, rr[-1] * np.array([.89, .62, .28, .02])]; v, f_ = tube(X, rr, n); V.append(v); F.append(f_ + o); o += len(v); K.append(np.r_[np.repeat(np.r_[s, 1.02, 1.04, 1.06, 1.08], n), 0, 1.1])
         V, F, K = np.concatenate(V), np.concatenate(F), np.concatenate(K); g.add((V, F), 'soft', blend(col[0], col[1], ss(.35, .92, K), -.05 * (1 - ss(0, .3, K)))); return g.save('s3_' + name, smooth=True)
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 11 海の花（ウミユリ）
@@ -205,8 +209,8 @@ def grow(q=1.0):
     fingers('clubA', .30, 22, (.26, .44), (.032, .042), .010, 1.75, ((.78, .12, 85), (.95, .06, 98)), .4); fingers('clubB', .28, 18, (.24, .50), (.036, .046), .010, 1.6, ((.66, .14, 350), (.93, .055, 20)), .4)
     table('tabA', .95, .46, 1300, 150, 30, ((.68, .115, 300), (.94, .045, 270))); table('tabB', .8, .40, 1000, 130, 28, ((.72, .105, 200), (.95, .04, 180)), 2); table('tabC', 1.0, .62, 1100, 140, 28, ((.76, .13, 40), (.95, .05, 70)), 3)
     brain('brainA', .42, 6, 11., .026, .72, ((.60, .145, 350), (.90, .06, 30))); brain('brainB', .36, 6, 13., .024, .82, ((.62, .11, 175), (.90, .075, 110))); brain('brainC', .46, 6, 12., .028, .62, ((.58, .125, 300), (.88, .06, 330)))
-    fan('fanA', 1.15, 1.25, 2600, col=((.60, .175, 14), (.80, .13, 32))); fan('fanB', 1.3, 1.1, 2600, col=((.58, .15, 315), (.82, .10, 330)), lobes=4); fan('fanC', .9, 1.3, 2000, col=((.74, .14, 70), (.92, .09, 92)), lobes=3)
-    rose('roseA', .5, 24); rose('roseB', .46, 20, open_=1.12, col=((.74, .11, 62), (.95, .05, 92)), wave=.2); rose('roseC', .42, 20, open_=.85, col=((.64, .12, 300), (.93, .05, 330)), wave=.12)
+    fan('fanA', 1.75, 1.25, 11000, col=((.60, .175, 14), (.80, .13, 32))); fan('fanB', 2.0, 1.1, 11000, col=((.58, .15, 315), (.82, .10, 330)), lobes=4); fan('fanC', 1.35, 1.3, 9000, col=((.74, .14, 70), (.92, .09, 92)), lobes=3)
+    rose('roseA', .5, 24); rose('roseB', .46, 20, open_=1.12, col=((.74, .10, 62), (.95, .045, 92)), wave=.11); rose('roseC', .42, 20, open_=.8, col=((.66, .105, 300), (.93, .045, 330)), wave=.07)
     sponge('spoA', 7); sponge('spoB', 5, .8, .07, col=((.82, .11, 88), (.95, .06, 95)), rib=9); sponge('spoC', 10, .44, .055, col=((.70, .10, 205), (.92, .05, 190)), rib=13)
     parasol('parA', 3); parasol('parB', 1, .42, .60, col=((.80, .085, 10), (.95, .04, 40)), pol=700); parasol('parC', 4, .24, .32, col=((.74, .09, 160), (.94, .05, 130)))
     anemone('aneA'); anemone('aneB', .13, ((8, .28, .6), (13, .55, .9), (18, .95, 1.)), .13, .0155, col=((.80, .11, 80), (.95, .05, 100))); anemone('aneC', .18, col=((.68, .12, 300), (.94, .05, 340))); anemone('aneD', .15, L=.14, r=.016, col=((.74, .10, 185), (.95, .045, 150)))

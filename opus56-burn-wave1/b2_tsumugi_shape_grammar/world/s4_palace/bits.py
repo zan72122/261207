@@ -5,14 +5,16 @@ from world.palette import *
 B = Bag('s4', '真珠宮殿')
 B.mat('s4_roof', **{**MATS['pearl_s'], 'rough': .30, 'film_f': 1.1, 'nacre': .62})      # 屋根瓦：むらが数枚にまたがる真珠層
 B.mat('s4_shade', col=[1, 1, 1], rough=.55, f0=.04)                                      # 奥の暗い室内・通路（艶なし）
+B.mat('s4_lit', **{**MATS['window'], 'emit': light(.88, .100, 68, 1.55)}); B.mat('s4_litc', **{**MATS['window'], 'emit': light(.88, .070, 195, 1.15)})     # 昼の灯り：格子が読める明るさ
 V = (.93, .012, 70)                                                                      # 瓦や玉の素地（色は tint で掛ける）
 WARM, DEEP = (.885, .034, 62), (.800, .046, 38)                                          # 壁の素地と、窪みの桃色
 def tint(c, base=V, k=1.0): t = lch(*c) / lch(*base); return 1 + (t - 1) * k
 def memo(key, make):
     """部品名 key が無ければ make() で彫って登録する。make は Geo か 札の列 を返す"""
     n = 's4_' + key
+    if n == 's4_slab' and n not in B.parts: make = lambda: Geo().add(box(1, .3, 1, 0), 'tile', (.88, .03, 60))
     if n not in B.parts:
-        g = make(); B.part(n, *([g.save(n)] if isinstance(g, Geo) else g))
+        g = make(); B.part(n, *([g.save(n, getattr(g, 'deg', 38))] if isinstance(g, Geo) else g))
     return n
 f1 = lambda x: ('%.2f' % x).replace('.', 'p').replace('-', 'm')
 # ---------------------------------------------------------------- 輪郭の語彙（古典の繰形）：a から b へ
@@ -33,6 +35,9 @@ MOULD = dict(     # (壁からの出, 高さ)。c=面取り
  eave=pj((0, 0), q((.02, .03), (.02, .20), 'tor'), q((.02, .22), (.42, .52), 'cove'), (.46, .53), (.48, .55), (.48, .68), q((.48, .69), (.48, .83), 'tor'), (.46, .85), (-.4, .98)),
  plinth=pj((.30, 0), (.30, .30), (.28, .33), q((.24, .35), (.24, .50), 'tor'), (.18, .52), (.02, .64), (0, .66)),
 )
+def soft(g, d=100):
+    """生き物・岩：折れ目を立てずに滑らかな法線で保存する"""
+    g.deg = d; return g
 def ow(PI):
     """閉じた網の表裏を外向きへ揃える"""
     P, I = PI; a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; return (P, I[:, ::-1] if np.einsum('ij,ij->', a - P.mean(0), np.cross(b - P.mean(0), c - P.mean(0))) < 0 else I)
@@ -76,6 +81,8 @@ def rail(kind, L=1.0, col=WARM):
     return memo(f'rail_{kind}', mk)
 # ---------------------------------------------------------------- 開口のある壁
 def outline(w, h, kind='ogee', spring=.55, n=30):
+    """開口の輪郭（左の足元から右の足元へ）。葱花は膨らみから反りへ滑らかに移る三次曲線"""
+    if kind == 'ogee': t = np.linspace(0, 1, n // 2 + 1)[:, None]; y0, H, a = h * spring, h * (1 - spring), w / 2; c = np.array([[-a, y0], [-a, y0 + .60 * H], [-.13 * a, y0 + .52 * H], [0, h]]); b = c[0] * (1 - t) ** 3 + 3 * c[1] * t * (1 - t) ** 2 + 3 * c[2] * t ** 2 * (1 - t) + c[3] * t ** 3; return np.concatenate([[[-a, 0]], b, b[::-1][1:] * [-1, 1], [[a, 0]]])
     p = arch(w, h, spring, kind, n)[:, :2]; k = np.r_[True, np.linalg.norm(np.diff(p, axis=0), axis=1) > 1e-4]; return p[k]
 def loops(A, W, H, y0=0, nl=3):
     """開口の輪郭 A（開いた線、床から）と壁の長方形 [−W/2,W/2]×[−y0,H−y0] の間を輪で埋める"""
@@ -106,6 +113,19 @@ def tracery(g, w, h, y0, z, spring, kind, r=.07):
     for x in (-w / 4, w / 4): a = arch(w / 2, w * .62, .05, 'point', 16); g.add(ow(sweep(a + [x, y0 + ys * .98, z], circle(r * .85, 6), up=(0, 0, 1))), 'pearl', V)
     yc = y0 + ys + (h - ys) * .52; rr = w * .15; t = np.linspace(0, 2 * np.pi, 25)[:-1]; g.add(ow(sweep(np.stack([np.cos(t) * rr, yc + np.sin(t) * rr, 0 * t + z], 1), circle(r * .8, 6), closed=True, up=(0, 0, 1))), 'pearl', V)
     return g
+def dress(g, A, w, h, y0, spring, fw, hood=True, sill=True):
+    """窓の庇（縁取りの外を回る繰形と要の貝）と窓台"""
+    if hood:
+        a = A[A[:, 1] > h * spring * .96]; T = norm(np.gradient(a, axis=0)); o = a + np.stack([-T[:, 1], T[:, 0]], 1) * fw * 1.35; g.add(ow(sweep(np.c_[o[:, 0], o[:, 1] + y0, 0 * o[:, 0]], np.array([(-.10, -.1), (-.10, .20), (-.04, .30), (.05, .30), (.10, .18), (.10, -.1)]) * min(1, fw / .26), up=(0, 0, 1))), 'pearl', V)
+        k = w * .30; F = petal(k, 9, 37, 9, dome=.22, th=.10, rib=.07); g.add((F[0] + [0, y0 + h + fw * .9, .10], F[1]), 'nacre', shellcol(F, (.86, .07, 15), (.94, .02, 70))); g.add(ball(k * .18), 'pearl', V, M=TRS([0, y0 + h + fw * .9, .10 + k * .18]))
+    if sill:
+        g.add(box(w + fw * 2.6, .20, .52, .03), 'pearl', V, M=TRS([0, y0 - .20, .12]))
+        for x in (-w * .42, w * .42): g.add(scroll(.42, .20), 'pearl', V, M=TRS([x, y0 - .62, .0]))
+def ball(r=1., n=20, m=11): t = np.linspace(0, np.pi, m); return lathe(np.c_[np.sin(t) * r + 1e-4, -np.cos(t) * r], n)
+def awin(w, h, kind='ogee', spring=.55, fw=.22, sill=True):
+    """曲がった胴へ貼る窓（額縁・中桟・庇・窓台。面 pane は別に置く）"""
+    def mk(): A = outline(w, h, kind, spring); g = Geo().add(frame(A, 0, fw, .26, .4), 'pearl', V); tracery(g, w, h, 0, .10, spring, kind, .05); dress(g, A, w, h, 0, spring, fw, True, sill); return g
+    return memo(f'awin_{kind}_{f1(w)}_{f1(h)}', mk)
 def bay(W, H, w, h, y0, R=0, kind='ogee', spring=.55, dep=.45, fw=.30, col=WARM, thick=0, trac=True, hood=True, sill=True, key=''):
     """窓のある壁の一間（幅W×高さH、開口 w×h を床から y0 に）。R>0 で円筒に巻く。thick>0 なら裏面もある透かしの壁"""
     def mk():
@@ -115,12 +135,7 @@ def bay(W, H, w, h, y0, R=0, kind='ogee', spring=.55, dep=.45, fw=.30, col=WARM,
         g.add(frame(A, y0, fw, min(.18, fw * .6), .1), 'pearl', V)
         if thick: a = frame(A, y0, fw, min(.18, fw * .6), .1); g.add((a[0] * [1, 1, -1] + [0, 0, -thick], a[1][:, ::-1]), 'pearl', V)
         if trac: tracery(g, w, h, y0, -dep + .10, spring, kind)
-        if hood:
-            k = A[:, 1] > h * spring * .96; a = A[k]; T = norm(np.gradient(a, axis=0)); o = a + np.stack([-T[:, 1], T[:, 0]], 1) * fw * 1.35; g.add(ow(sweep(np.c_[o[:, 0], o[:, 1] + y0, 0 * o[:, 0]], np.array([(-.10, 0), (-.10, .20), (-.04, .30), (.05, .30), (.10, .18), (.10, 0)]) * [1, 1], up=(0, 0, 1))), 'gold' if hood == 'gold' else 'pearl', None if hood == 'gold' else V)
-            pt = [0, y0 + h + fw * 1.6, .16]; F = petal(.55, 9, 26, 9, dome=.30, th=.05); g.add((F[0] + np.array(pt) - [0, .05, .05], F[1]), 'nacre', shellcol(F, (.90, .05, 20), (.94, .02, 70)))
-        if sill:
-            g.add(box(w + fw * 2.6, .20, .52, .03), 'pearl', V, M=TRS([0, y0 - .20, .12]))
-            for x in (-w * .42, w * .42): g.add(scroll(.42, .20), 'pearl', V, M=TRS([x, y0 - .62, .0]))
+        dress(g, A, w, h, y0, spring, fw, hood, sill)
         return bgeo(g, R)
     return memo(f'bay_{key}{kind}_{f1(W)}_{f1(H)}_{f1(w)}_{f1(h)}_{f1(R)}{"t" if thick else ""}', mk)
 def scroll(h=.6, w=.25, n=22):
