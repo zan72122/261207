@@ -1,0 +1,103 @@
+{
+  "output": "dist/toybox_multi.html",
+  "sha256": "c0e3c5998ad22623",
+  "bytes": 2258906,
+  "parts": [
+    {
+      "id": "01",
+      "file": "rooms/room-01-ashiato.js",
+      "sha256": "e1ce0c7f947d70b4",
+      "bytes": 138019
+    },
+    {
+      "id": "02",
+      "file": "rooms/room-02-mushimegane.js",
+      "sha256": "0548cc2c6320f9b3",
+      "bytes": 162102
+    },
+    {
+      "id": "03",
+      "file": "rooms/room-03-origami.js",
+      "sha256": "b6b980d6acd83691",
+      "bytes": 131663
+    },
+    {
+      "id": "04",
+      "file": "rooms/room-04-takara.js",
+      "sha256": "18b26ed5bc5b17e4",
+      "bytes": 141799
+    },
+    {
+      "id": "05",
+      "file": "rooms/room-05-penguin.js",
+      "sha256": "2f5df2605f7f8a6d",
+      "bytes": 152485
+    },
+    {
+      "id": "06",
+      "file": "rooms/room-06-amayadori.js",
+      "sha256": "3ac0d063dcac1efc",
+      "bytes": 134177
+    },
+    {
+      "id": "07",
+      "file": "rooms/room-07-densha.js",
+      "sha256": "9df7d00234ce37b1",
+      "bytes": 153545
+    },
+    {
+      "id": "08",
+      "file": "rooms/room-08-hotcake.js",
+      "sha256": "28be619be844ba43",
+      "bytes": 134539
+    },
+    {
+      "id": "09",
+      "file": "rooms/room-09-amimono.js",
+      "sha256": "3f9f5e9387154fc4",
+      "bytes": 133085
+    },
+    {
+      "id": "10",
+      "file": "rooms/room-10-domino.js",
+      "sha256": "e0af67d75268da61",
+      "bytes": 126702
+    },
+    {
+      "id": "11",
+      "file": "rooms/room-11-watagashi.js",
+      "sha256": "3f2457718f9f2383",
+      "bytes": 100987
+    },
+    {
+      "id": "12",
+      "file": "rooms/room-12-kaigara.js",
+      "sha256": "cc859ae327b3fa4f",
+      "bytes": 153630
+    },
+    {
+      "id": "13",
+      "file": "rooms/room-13-crane.js",
+      "sha256": "e17b3f975b05c107",
+      "bytes": 125389
+    },
+    {
+      "id": "14",
+      "file": "rooms/room-14-dorodango.js",
+      "sha256": "5f24da8f98f70d83",
+      "bytes": 112496
+    },
+    {
+      "id": "15",
+      "file": "rooms/room-15-kamihikoki.js",
+      "sha256": "19675debc6c7a231",
+      "bytes": 150042
+    },
+    {
+      "id": "16",
+      "file": "rooms/room-16-hoshi.js",
+      "sha256": "913408c313ee6ec1",
+      "bytes": 115839
+    }
+  ]
+}
