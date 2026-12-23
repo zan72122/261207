@@ -61,7 +61,7 @@ ASSET(c1_dolphin,"h  leaping dolphin on a carved breaking wave: body climbs towa
   const vec3 X(1,0,0);auto skin=[&](float t,float ang,float out){vec3 p,f;S.at(t*L,p,f);vec3 y=normalize(cross(f,X));float s=std::sin(ang);return p+X*((rad(t,0)+out)*std::cos(ang))+y*((rad(t,s>0?1:2)+out)*s);};
   Mesh m=gridMesh(44,150,[&](float u,float v){return skin(v,u*2*PI,0);});
   auto blade=[&](vec3 root,vec3 span,vec3 chord,float len,float W,float back,float thick){span=normalize(span);chord=normalize(chord-span*dot(chord,span));vec3 n=cross(chord,span);m.append(gridMesh(24,26,[&](float u,float v){float t=-.22f+1.22f*v,q=std::max(t,0.f),a=u*2*PI;float w=W*std::pow(std::max(0.f,1-std::pow(q,1.9f)),.62f)*(1-.30f*q);vec3 o=root+span*(len*t)-chord*(back*len*std::pow(q,1.7f));float x=std::cos(a);return (o+chord*(w*.5f*x)+n*(w*thick*std::sin(a)*(.75f+.25f*x)))*h;}));};
-  vec3 e,ed;S.at(.012f*L,e,ed);e=e/h;for(int q=-1;q<=1;q+=2)blade(e+ed*.020f,{(float)q,.03f,0},ed,.205f,.150f,.62f,.075f);            // flukes: one crescent, both halves share the end of the stock
+  vec3 e,ed;S.at(.012f*L,e,ed);e=e/h;for(int q=-1;q<=1;q+=2)blade(e+ed*.020f,{(float)q,.03f,0},ed,.195f,.172f,.60f,.075f);            // flukes: one crescent, both halves share the end of the stock
   {vec3 p,f;S.at(.50f*L,p,f);vec3 y=normalize(cross(f,X));blade(p/h+y*.085f,y-f*.25f,f,.125f,.150f,.75f,.070f);}                                   // dorsal
   for(int q=-1;q<=1;q+=2){vec3 p,f;S.at(.685f*L,p,f);vec3 y=normalize(cross(f,X));blade(p/h+X*(q*.070f)-y*.055f,X*(float)q-y*.75f-f*.25f,f,.185f,.088f,.55f,.085f);}
   m.N.clear();m.UV.clear();crease(m,60);c.add(m,"body","pearl_white");
@@ -69,11 +69,11 @@ ASSET(c1_dolphin,"h  leaping dolphin on a carved breaking wave: body climbs towa
   c.add(ey,"eye","glass_dark");c.add(sm,"smile","shell_pink");
   // the wave: a twisted, ribbed swell that opens into a scalloped crest under the belly; a running scroll of breakers is carved round its foot
   std::vector<vec2> pr={{.300f,0},{.312f,.020f},{.300f,.042f},{.262f,.075f},{.212f,.125f},{.160f,.195f},{.122f,.275f},{.106f,.350f},{.118f,.415f},{.156f,.468f},{.198f,.500f},{.206f,.512f},{.190f,.516f},{.120f,.480f},{.0005f,.468f}};for(auto&q:pr)q=q*h;
-  c.add(latheRib(c1SmoothProf(pr,4),160,10,.075f,.30f,true),"wave","c1_aqua");
+  auto lip=[=](vec3 p){float k=clampf((p.y/h-.34f)/.17f,0,1),b=std::atan2(p.z,p.x);p.y+=k*k*h*.026f*std::sin(3*b+.9f);return p;};Mesh wv=latheRib(c1SmoothProf(pr,4),160,10,.075f,.30f,true);for(auto&p:wv.P)p=lip(p);wv.N.clear();wv.UV.clear();c.add(wv,"wave","c1_aqua");
   auto R=[&](float y){y*=h;for(size_t i=1;i+1<pr.size();i++)if(y<=pr[i].y&&i<11){float u=(y-pr[i-1].y)/std::max(1e-6f,pr[i].y-pr[i-1].y);return mix(pr[i-1].x,pr[i].x,clampf(u,0.f,1.f))/h;}return .2f;};
   Mesh sc,be;const int N=8;static const vec2 V[]={{-.150f,.030f},{-.085f,.034f},{-.030f,.052f},{.014f,.086f},{.030f,.128f},{.012f,.166f},{-.028f,.176f},{-.058f,.152f},{-.056f,.118f},{-.030f,.104f},{-.012f,.120f},{-.020f,.138f}};
-  for(int w=0;w<N;w++){float a0=w*2*PI/N;std::vector<vec3> l;vec3 last;for(auto&q:V){float r=R(q.y)*1.055f+.004f,a=a0+q.x/.245f;l.push_back(vec3(std::cos(a)*r,q.y,-std::sin(a)*r)*h);last=l.back();}sc.append(tubeAlong(l,[=](float t){return h*(.007f+.0125f*std::sin(PI*std::min(1.f,t*.9f+.1f)));},10,5));be.append(sphereMesh(last,.0135f*h,14));}
-  for(int w=0;w<20;w++){float a=w*2*PI/20;be.append(sphereMesh(vec3(std::cos(a)*.207f,.516f,-std::sin(a)*.207f)*h,(w%2?.0125f:.018f)*h,14));}
+  for(int w=0;w<N;w++){float a0=w*2*PI/N;std::vector<vec3> l;vec3 last;for(auto&q:V){float r=R(q.y)*1.055f+.004f,a=a0+q.x/.245f;l.push_back(vec3(std::cos(a)*r,q.y,-std::sin(a)*r)*h);last=l.back();}sc.append(tubeAlong(l,[=](float t){return h*(.0015f+.018f*std::pow(std::sin(PI*std::min(1.f,t*.93f+.02f)),.6f));},10,5));be.append(sphereMesh(last,.0135f*h,14));}
+  for(int w=0;w<20;w++){float a=w*2*PI/20;be.append(sphereMesh(lip(vec3(std::cos(a)*.207f,.516f,-std::sin(a)*.207f)*h),(w%2?.0125f:.018f)*h,14));}
   c.add(sc,"scroll","c1_white");c.add(be,"foam","pearl_white");
 }
 // ---- hanging coral: strands of small cups that fall over the lip of a ledge ----
