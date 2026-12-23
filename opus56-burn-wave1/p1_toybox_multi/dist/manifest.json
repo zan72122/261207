@@ -1,7 +1,7 @@
 {
   "output": "dist/toybox_multi.html",
-  "sha256": "b03485be1a34a1e5",
-  "bytes": 2258173,
+  "sha256": "c0e3c5998ad22623",
+  "bytes": 2258906,
   "parts": [
     {
       "id": "01",
@@ -36,8 +36,8 @@
     {
       "id": "06",
       "file": "rooms/room-06-amayadori.js",
-      "sha256": "e5c91368accdc7d5",
-      "bytes": 133444
+      "sha256": "3ac0d063dcac1efc",
+      "bytes": 134177
     },
     {
       "id": "07",
