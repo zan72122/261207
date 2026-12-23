@@ -11,6 +11,7 @@ vec3 bgAt(vec3 q,vec3 d,float rough){vec3 lo=vec3(-5.4,-.05,-7.3),hi=vec3(6.1,6.
 vec3 inner(vec3 p,vec3 d,float th){float cr=0.,bu=0.,cl=0.;float j=hash1(gl_FragCoord.xy)*.18;for(int i=0;i<5;i++){float s=th*(float(i)+.3+j)/5.3;vec3 q=p+d*s;vec4 a=n3(q*1.15+.3),b=n3(q*vec3(3.1,2.1,3.1));float r=a.x-.5+(b.y-.5)*.05;cr+=smoothstep(.075,.0,r)*smoothstep(-.005,.004,r)*(.25+.75*smoothstep(.35,.75,b.z))*smoothstep(.54,.72,a.y)*exp(-s*1.2)*.42;bu+=smoothstep(.35,.95,n3(q*3.6).w)*smoothstep(.45,.7,a.y);cl+=smoothstep(.50,.80,a.y*.65+b.x*.35);}return vec3(cr*.5,bu*.4,cl/5.);}
 struct IceI{vec3 p,n,v;float th;vec3 nb;float frost,melt,ao;vec3 E;float milk,dens,snowy;};
 float gLit=0.,gRim=0.,gBl=0.; /* gBl: 氷の曇り（透けた像のぼけ）, gLit: 内側で散った光の強さの上乗せ, gRim: 丸まった稜線が光を集める白い線 */
+float gGl=0.; /* 窓の鋭い映り込みの強さ */
 float gRO=1.; /* 映り込みの見通し: 0=すぐ近くの氷にさえぎられる */
 vec3 shadeIce(IceI s){
  vec3 w=(n3(s.p*1.45).xyz-.5)*mix(.16,.10,s.melt)+(n3(s.p*4.6+.4).xyz-.5)*mix(.10,.02,s.melt);vec3 N=normalize(s.n+w);if(dot(N,s.v)<.02)N=normalize(N+s.v*(.03-dot(N,s.v)));
@@ -28,7 +29,7 @@ vec3 shadeIce(IceI s){
  float fr=s.frost*(1.-s.melt);vec3 sN=normalize(N+(n3(s.p*4.3).xyz-.5)*.07*s.snowy+(n3(s.p*23.).xyz-.5)*.08*s.snowy);{float fp=length(fwidth(s.p)),g1=smoothstep(.0052,.0016,fp),g2=smoothstep(.0020,.0007,fp);if(s.snowy*g1>.01){/* 升目に沿うと布目に見えるので、斜めに回した座標で読む */const mat3 RA=mat3(.36,.48,-.80,-.80,.60,0.,.48,.64,.60),RB=mat3(.60,0.,.80,.64,.60,-.48,-.48,.80,.36);vec3 a=n3(RA*s.p*13.).xyz-.5,b=n3(RB*s.p*31.+.3).xyz-.5,e=n3(RA*s.p*71.+.6).xyz-.5;sN=normalize(sN+(a*.11*g1+b*.40*g1+e*.60*g2)*s.snowy);}}vec3 dE=irr(s.p,sN),aE=irrAvg(s.p);/* 大きな窓に囲まれて平らに飛ばないよう、向きによる明暗の比を強める */dE*=pow(clamp(lum(dE)/max(lum(aE),1e-3),.30,1.6),.72);vec3 sE=mix(amb*1.05,dE*.98+aE*.10,s.snowy);vec3 snow=mix(ICEW,SNOWW,s.snowy)*(aoTint(sE,mix(1.,s.ao,s.snowy))+sl*mix(max(dot(sN,uSun),0.)*.78+.16,pow(sat((dot(mix(sN,N,.45),uSun)+.55)/1.55),1.25)*.80+.10,s.snowy));/* 雪は光が中で散るので、日なたから陰へなだらかに回りこむ（胴のうねりが黒い帯に見えないように） */{/* 原画の像: 光の当たる面は温かい乳白色、陰へ回るほど青紫。白い窓の前でも形が浮く */float q=lum(snow)/max(lum(aE),1e-3);vec3 tw=mix(vec3(.80,.90,1.17),vec3(1.045,.995,.93),smoothstep(.62,1.12,q));snow=mix(snow,lum(snow)*tw*mix(.86,.985,smoothstep(.55,1.15,q)),.85*s.snowy);}/* 日なたの胴と日陰の頭が、別の素材に見えないように */c=mix(c,snow,sat(fr*.97));
  c*=mix(vec3(1.),SHADOWC*1.8,(1.-s.ao)*mix(.60,.36,s.melt));
  if(gRim>.001){vec3 rl=(envR(s.p,normalize(reflect(-s.v,N)+vec3(0.,.5,0.)),.30)*.55+amb*.75+sl*.35)*ICEW;c=mix(c,max(c*1.15,rl*1.25),sat(gRim));}
- float dryS=1.-.80*s.snowy*(1.-s.melt);F*=dryS;c=c*(1.-F)+mix(amb*ICEW*1.02,envR(s.p,reflect(-s.v,N),rough),gRO)*F*mix(.62,1.,s.ao);
+ float dryS=1.-.80*s.snowy*(1.-s.melt);F*=dryS;{vec3 rf=mix(amb*ICEW*1.02,envR(s.p,reflect(-s.v,N),rough),gRO);c=c*(1.-F)+rf*F*mix(.62,1.,s.ao);/* 窓を映す鋭い白い光: 手本の氷は、明るい窓を映す細い面だけが白く抜ける */if(gGl>.001){vec3 r2=envR(s.p,reflect(-s.v,normalize(mix(N,s.n,.6))),.03);c+=r2*smoothstep(1.15,2.6,lum(r2)/max(lum(amb),1e-3))*gGl*(1.-F)*s.ao;}}
  c+=sl*dryS*(specB(N,s.v,uSun,max(rough,.09),.018)+specB(normalize(s.n+w*2.5),s.v,uSun,.05,.018)*.8);
  return c;}
 `;
