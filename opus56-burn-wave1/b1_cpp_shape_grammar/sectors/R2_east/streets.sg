@@ -7,6 +7,7 @@ rule StreetKit(mode, w=1.6, lamp=9, hue=70) {                        # works on 
   if mode==0 { terrain_road("R",w=w+.1,blend=2.4,paint=1) }
   if mode==1 { along R(step=1.2) { ground(0,.9) Slab(irnd(0,5),w*2-.5) }
     if lamp>0 { tag("small","街灯") along R(step=lamp,start=3,end=3) { sg=1-2*mod(i,2) move(sg*(w+.25),0,0) ground() roty(-90*sg) StreetLamp(i,hue) } } } }
+rule Ruts { along R(step=.7) { ground(.075,.9) bake("Rut") { for q=-1..1 step 2 { [ move(q*.62,0,0) box(w=.13,h=.02,d=.74,b=.0,mat="limestone_dark") ] } } } tag("trace","荷車の轍") }
 rule GarlandsOn(mode) { if mode==1 { StreetGarlands() } }
 rule StreetLamp(i=0, hue=70) { bake("SLamp"+mod(i,3)+"_"+hue) { m=mod(i,3)
     cyl(r=.26,h=.2,r2=.2,mat="limestone") move(0,.2,0) column(h=2.7,r=.075,style=1,cap=1,mat="pearl_lilac") move(0,2.7,0)
@@ -14,7 +15,7 @@ rule StreetLamp(i=0, hue=70) { bake("SLamp"+mod(i,3)+"_"+hue) { m=mod(i,3)
     else { for q=-1..1 step 2 { [ sweep(profile="round",r=.03,mat="gold") { p(0,-.1,0) p(q*.3,.1,0) p(q*.5,-.02,0) } move(q*.5,-.02,0) lantern(h=.42,style=1,hue=hue,power=2.8) ] } [ move(0,.12,0) ball(r=.13,mat="pearl_white") ] } } }
 # M: the spiral street of the shell town      W: lane from the arts quarter      E: lane down to the coral forest
 rule StM(mode) { path R { p(92,18.0,-127.6) p(86,18.8,-131.5) p(77,20.2,-137.5) p(69,21.6,-146) p(63.6,22.3,-156) p(62.2,23.2,-166) p(66,26,-174.5) p(72.5,28.4,-176) p(78,28.9,-169) p(77.2,28.0,-159) p(76.6,26.8,-150) }
-  StreetKit(mode,1.7,8.5,70) GarlandsOn(mode) HousesM(mode) }
+  StreetKit(mode,1.7,8.5,70) GarlandsOn(mode) if mode==1 { Ruts() } HousesM(mode) }
 rule StM2(mode) { path R { p(83,26.8,-146.5) p(92,28.6,-148.5) p(102,30,-149.5) p(113,30.6,-152) p(122,30.1,-158) p(128,30,-166) p(130.5,29.5,-176) p(130.2,29.6,-186) p(126.5,29,-195) p(119.5,30,-203) p(112.5,33,-206.5) p(106.5,36.4,-202) p(104.5,38.3,-196) }
   StreetKit(mode,1.6,8.5,70) GarlandsOn(mode) HousesM2(mode) }
 rule StW(mode) { path R { p(53,10.6,-122.5) p(51,11.5,-132) p(51.5,13.2,-141) p(56,17.8,-149.5) p(62.5,22.2,-156.5) } StreetKit(mode,1.35,9,190) HousesW(mode) }
@@ -44,6 +45,6 @@ rule HousesE(mode)  { Row(mode,13,K13,5,4,30, 1,12,5) Row(mode,14,K14,5,6,30,-1,
 rule HousesS(mode)  { Row(mode,17,K17,6,8,40, 1,9,5) Row(mode,18,K18,6,10,40,-1,14,7) Row(mode,19,K19,6,10,46,-1,3,5,9) }
 rule HousesG(mode)  { Row(mode,20,K20,5,6,26, 1,5,5) Row(mode,21,K21,5,6,26,-1,7,7) Row(mode,22,K22,6,10,26,-1,16,5,8) Row(mode,23,K23,6,10,26,1,17,7,8) }
 rule HousesH(mode)  { Row(mode,24,K24,6,8,40, 1,3,7) Row(mode,25,K25,6,6,40,-1,11,5) }
-rule StA(mode) { path R { p(33,9.3,-108.4) p(42,9.6,-110) p(48,10.0,-116.5) p(54,10.7,-124) p(64,11.2,-128.2) p(74,12.2,-128.6) p(84,14.6,-128.2) p(92,18.0,-127.6) } StreetKit(mode,1.9,7.5,70) GarlandsOn(mode) }
+rule StA(mode) { path R { p(33,9.3,-108.4) p(42,9.6,-110) p(48,10.0,-116.5) p(54,10.7,-124) p(64,11.2,-128.2) p(74,12.2,-128.6) p(84,14.6,-128.2) p(92,18.0,-127.6) } StreetKit(mode,1.9,7.5,70) GarlandsOn(mode) if mode==1 { Ruts() } }
 rule StQ(mode) { path R { p(33.5,6.5,-98.6) p(45,6.8,-97.9) p(56,6.2,-97.0) p(68,5.2,-96.6) p(80,3.2,-97.6) p(92,2.2,-98.8) p(104,1.4,-100.5) p(116,1.0,-103) p(130,.8,-104) p(146,.6,-102) p(160,.5,-104) } StreetKit(mode,1.2,8,190)
   if mode==1 { along R(step=.55,x=1.35,end=62) { ground() balus(h=.75,r=.07) } along R(step=6.6,x=1.35,end=62) { ground() box(w=.42,h=1.1,d=.42,b=.05,mat="limestone") move(0,1.25,0) ball(r=.2,mat="pearl_aqua") } tag("mid","水路の遊歩道") } }

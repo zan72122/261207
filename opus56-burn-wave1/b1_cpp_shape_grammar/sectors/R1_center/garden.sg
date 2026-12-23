@@ -3,7 +3,9 @@ rule Lobed(rx,rz,y,m,k=9) { extrude(h=y,bevel=.02,mat=m) { p(-rx,0) for a=-90..9
 rule GrandStair {                                                  # podium edge z=-14.8 (y 0) -> forecourt paving (YA+.10)
   g=YA+.10 rs=-g/13
   [ at(0,-6*rs,-14.8-6*.36) roty(180) Stair(7.3,6,.15,.36,1) ]
-  for j=0..6 { [ at(0,g-.25,-17.0) Lobed(4.55+.42*(6-j),2.0+.42*(6-j),.25+rs*(j+1),sel(j,"c1_white","limestone")) ] }
+  for j=0..6 { [ at(0,g-.25,-17.0) Lobed(4.55+.42*(6-j),2.0+.42*(6-j),.25+rs*(j+1),sel(j,"c1_rose","c1_white")) ]
+    [ at(0,g+rs*(j+1),-17.0) path N { for a=-86..86 step 2 { rx=4.55+.42*(6-j) rz=2.0+.42*(6-j) q=.972*(1+.022*(abs(cos((a+90)*9)))) p(rx*q*sin(a),.0,-rz*q*cos(a)) } } sweep N(profile="deck",w=.05,h=.016,mat="c1_gold") if mod(j,2)==0 { along N(step=.62,start=.3) { move(0,.004,0) scale(1,.45,1) ball(r=.05,mat="pearl_white") } } ] }
+  [ at(0,g+rs*7,-17.0) for w=-4..4 { [ roty(180+w*20) Petal(.45,1.80,.05,.24,.018,sel(w+4,"c1_aqua","c1_white","c1_rose")) Petal(.7,1.62,.03,.12,.028,"c1_gold") ] } [ move(0,.0,-.1) cyl(r=.36,h=.03,mat="c1_gold") cyl(r=.29,h=.045,mat="pearl_white") ] ]
   tag("hero","grand shell stair")
   for q=-1..1 step 2 { [ at(q*4.35,-6*rs,-17.15) Pedestal(.7,.46) move(0,.68,0) roty(180) [ rotx(-6) c1_fan(r=.95,ribs=9,open=76) ] move(0,.36,.28) ball(r=.27,mat="pearl_white") tag("mid","shell sculpture") ]
     [ at(q*8.0,g,-18.9) urn(h=.95) tag("small","urn") move(0,.80,0) Tuft(5,.55) ]  [ at(q*7.5,g,-21.2) ShellLamp(2.5) tag("small","shell lamp") ] }
@@ -38,12 +40,12 @@ rule PearlPond { at(0,YA+.09,-28.1) tag("mid","pearl-sand pond")
 
 # ---- broderie: one quarter is written once; mirror() makes the rest ----
 rule SPath(r,tl,T=1.3) { for k=0..6 { t=k/7 p(-r*.35*sin(t*180),0,tl*t) } for k=0..40 { t=k/40 a=T*360*t q=r*(1-.78*pow(t,.8)) p(r-q*cos(a),0,tl+q*sin(a)) } }
-rule Scroll(r,tl,k,s0=.26) { path S { SPath(r,tl) } sweep S(profile="deck",w=.085,h=.10,mat="c1_gold") along S(step=s0*.74,x=.17,start=.1) { Tuft(k,s0*(1-.35*t)) } [ move(r*1.02,.10,tl) ball(r=.10,mat="pearl_white") ] }
-rule Quarter { [ move(.35,0,.95) roty(16) Scroll(.86,1.55,0) ] [ move(.55,0,.55) roty(66) Scroll(.52,.85,2,.22) ] [ move(2.35,0,4.75) roty(196) Scroll(.62,1.10,1,.24) ] [ move(.20,0,5.05) roty(158) mirror() Scroll(.42,.9,3,.2) ] }
+rule Scroll(r,tl,k,s0=.26) { path S { SPath(r,tl) } sweep S(profile="deck",w=.085,h=.10,mat="c1_gold") along S(step=s0*.70,x=.17,start=.1) { Tuft(k,s0*(1-.35*t)) } along S(step=s0*.80,x=-.15,start=.35,end=.5) { Tuft(sel(k,4,1,2,5),s0*(.62-.2*t)) } [ move(r*1.02,.10,tl) ball(r=.10,mat="pearl_white") ] }
+rule Quarter { [ move(.35,0,.95) roty(16) Scroll(.86,1.55,0) ] [ move(.55,0,.55) roty(66) Scroll(.52,.85,2,.22) ] [ move(2.35,0,4.75) roty(196) Scroll(.62,1.10,1,.24) ] [ move(.20,0,5.05) roty(158) mirror() Scroll(.42,.9,3,.2) ] [ move(2.05,0,2.15) roty(-100) Scroll(.30,.55,3,.18) ] [ move(1.95,0,3.55) roty(-70) mirror() Scroll(.27,.5,2,.17) ] }
 rule Parterre(W=5.25,D=11.8) {
   bake("parterre") { path B(closed=1) { for q=0..3 { [ roty(0) for e=0..4 { a=q*90+e*22.5 p(sel(q,1,1,-1,-1)*(W/2-.7)+.7*sin(a),0,sel(q,1,-1,-1,1)*(D/2-.7)+.7*cos(a)) } ] } }
     sweep B(profile="deck",w=.26,h=.24,mat="c1_white") extrude(h=.09,mat="c1_rsand") { for q=0..3 { for e=0..4 { a=q*90+e*22.5 p(sel(q,1,1,-1,-1)*(W/2-.7)+.7*sin(a),sel(q,1,-1,-1,1)*(D/2-.7)+.7*cos(a)) } } }
-    path I(closed=1) { for q=0..3 { for e=0..4 { a=q*90+e*22.5 p(sel(q,1,1,-1,-1)*(W/2-1.05)+.5*sin(a),.08,sel(q,1,-1,-1,1)*(D/2-1.05)+.5*cos(a)) } } } sweep I(profile="deck",w=.07,h=.08,mat="c1_gold")
+    path I(closed=1) { for q=0..3 { for e=0..4 { a=q*90+e*22.5 p(sel(q,1,1,-1,-1)*(W/2-1.05)+.5*sin(a),.08,sel(q,1,-1,-1,1)*(D/2-1.05)+.5*cos(a)) } } } sweep I(profile="deck",w=.07,h=.08,mat="c1_gold") along I(step=.46,x=-.04,y=.004) { roty(90) Lobe(.21,.03,sel(i,"c1_aqua","c1_white")) Lobe(.11,.045,"c1_gold") }
     [ move(0,.07,0) extrude(h=.045,bevel=.01,mat="c1_asand") { for a=0..355 step 5 { r=1.02+.14*abs(cos(a*4)) p(r*sin(a),r*cos(a)) } } ring(n=8,r=0) { roty(22.5) extrude(h=.09,bevel=.015,mat=sel(i,"c1_white","c1_rose")) { p(0,.30) p(.16,.62) p(.19,.82) p(.10,.96) p(0,1.0) p(-.10,.96) p(-.19,.82) p(-.16,.62) } } ]
     for e=-1..1 step 2 { [ move(0,.07,e*3.35) if e<0 { roty(180) } for w=-3..3 { [ roty(w*24) extrude(h=.06,bevel=.012,mat=sel(w+4,"c1_aqua","c1_psand")) { p(-.05,.10) p(.05,.10) p(.17,.78) p(.10,.92) p(0,.97) p(-.10,.92) p(-.17,.78) } ] } move(0,.02,0) ball(r=.14,mat="pearl_white") ] } }
   path H(closed=1) { for q=0..3 { for e=0..2 { a=q*90+e*45 p(sel(q,1,1,-1,-1)*(W/2-.9)+.52*sin(a),.08,sel(q,1,-1,-1,1)*(D/2-.9)+.52*cos(a)) } } } along H(step=.20) { move(rnd(-.05,.05),0,0) scale(rnd(.8,1.1)) seagrass(h=.34,var=irnd(0,4),mat="seagrass") }
@@ -72,6 +74,7 @@ rule GardenA { zone("R1_center/A") GrandStair() Forecourt() PearlPond()
 rule DressA { zone("R1_center/A")
   [ at(0,YA,-25.5) size(23.4,3,19) scatter(d=.55,min=.3,clump=.7,cf=.25,where=(abs(px)>12.1)+(pz>-19.5)*(abs(px)>7.4)+.02) { choose { 3: Coral(.5) 4: Weed(.7) 2: Shellbit(1.2) 1: rock(r=.35,var=irnd(0,5),mat="rock_rose") } }
     scatter(n=160,on="all",top=8,smax=30,min=.1,sink=.01) { Shellbit(.55) } scatter(n=420,on="all",top=8,smax=30) { ball(r=.018,s=rnd(.5,1.5),mat=pick("pearl_white","pearl_pink","pearl_aqua")) } ]
+  for q=-1..1 step 2 { [ at(q*7.0,YA,-20.3) size(4.5,2,3.6) scatter(d=4.2,min=.22,where=(pow(px/7.35,2)+pow((pz+17)/4.85,2)>1)*(pz>-21.9)*(dist(px,pz,q*7.5,-21.2)>.45)) { choose { 6: Tuft(irnd(0,5),.44) 1: fan(h=.8,var=irnd(0,3),mat=pick("coral_magenta","coral_yellow")) 3: Weed(.7) 1: Shellbit(1.4) } } tag("mid","corner garden at the stair foot") ] }
   # silt drifts against the stair and curbs, a chipped tread
   for q=-1..1 step 2 { [ at(q*6.6,YA+.03,-19.8) scale(1.7,.13,.9) ball(r=1,mat="sand") tag("trace","silt drift against the stair") ] [ at(q*7.9,YA+.02,-34.9) scale(1.1,.18,.5) ball(r=1,mat="sand") ] }
   [ at(3.6,YA+.12,-21.9) for k=0..5 { [ move(rnd(-.5,.5),0,rnd(-.4,.4)) roty(rnd(0,360)) rotx(rnd(-12,12)) box(w=.22,h=.07,d=.15,b=.02,s=rnd(.5,1.3),mat="limestone") ] } tag("trace","chips of a broken tread") ]

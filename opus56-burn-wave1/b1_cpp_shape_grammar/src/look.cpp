@@ -5,7 +5,7 @@ static float E(const char*n,float d){const char*v=getenv(n);return v?atof(v):d;}
 std::map<std::string,Shot> shots(){std::map<std::string,Shot> m;
   auto C=[&](const char*n,vec3 p,vec3 a,float fov,int w,int h,float ex,const char*d){Shot s;s.c.pos=p;s.c.at=a;s.c.fov=fov;s.c.w=w;s.c.h=h;s.c.exposure=ex;s.desc=d;s.c.focus=length(a-p);m[n]=s;};
   C("full",{1.9f,1.75f,7.4f},{-.6f,4.2f,-20.f},50,1920,1200,.62f,"全景");
-  C("aerial",{0,95,70},{0,0,-95},52,1920,1200,.62f,"上空俯瞰");
+  C("aerial",{0,112,118},{0,0,-90},56,1920,1200,.62f,"上空俯瞰");
   C("map",{0,420,-131},{0,0,-130},50,1500,1500,.62f,"真上");
   return m;}
 static void aim(Scene&s,vec3 c,vec3 to,float hu,float hv,vec3 L,float spread){vec3 n=normalize(to-c),u=normalize(cross(vec3(0,1,0),n)),v=cross(n,u);s.quad(c,u*hu,v*hv,L,false,spread);if(dot(s.quads.back().n,n)<0){auto&q=s.quads.back();q.n=-q.n;std::swap(q.u,q.v);}}

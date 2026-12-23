@@ -1,0 +1,23 @@
+# courts.sg — courts, cliff gardens and the back gate of the palace (what the bird's eye sees)
+material court_a like marble_rose { base=oklch(.86,.040,30) base2=oklch(.80,.050,8) rough=.35 }
+material court_b like marble_aqua { base=oklch(.80,.045,195) base2=oklch(.74,.050,210) rough=.35 }
+material court_c like marble_white { base=oklch(.90,.020,70) base2=oklch(.85,.028,40) rough=.35 }
+rule CourtTile(k) { bake("courttile"+k) { box(w=3.0,h=.10,d=3.0,b=.01,mat="court_c") move(0,.10,0) if k==0 { lathe(n=48,mat="court_a") { p(1.05,0) p(1.05,.012) p(1.30,.012) p(1.30,0) } [ rotx(-90) move(0,-.62,0) scale(1.25) scallop(w=1.0,cup=.04,mat="court_b") ] }
+    else if k==1 { ring(n=8,r=.78) { rotx(-90) scale(.62) scallop(w=.9,cup=.05,mat=sel(i,"court_a","court_b")) } lathe(n=32,mat="gold_old") { p(.01,0) p(.20,.016) p(.20,0) } }
+    else { grid(5,5,.58,.58) { if mod(i+j,2)==0 { box(w=.50,h=.012,d=.50,mat="court_a") } else { box(w=.30,h=.014,d=.30,mat="court_b") } } } } }
+rule HangingBed(w) { bake("hangbed"+w) { box(w=w,h=2.2,d=2.6,b=.06,mat="limestone_block") size(w,2.2,2.6) [ repeat x (step=1.7) { move(0,.25,1.30) archband(ow=sx*.62,oh=1.35,t=.14,d=.10,style="round") } ] [ move(0,2.2,1.15) sweep(profile="cornice",w=.4,h=.24,mat="pearl_white") { p(-w/2-.1,0,0) p(w/2+.1,0,0) } ] move(0,2.2,-.1) for q=0..round(w*3.2) { [ move((hash(q)-.5)*w*.94,-.05,(hash(q,5)-.5)*2.0) choose { 5: Coral(1.0) 3: Weed(1.3) 1: ball(r=.16,mat="pearl_white") } ] } } }
+rule Caravan { # a turtle of the back gate with its load
+  bake("caravan"+irnd(0,2)) { turtle(l=2.0) [ move(0,.78,-.05) lathe(n=28,rib=14,amp=.04,mat="wood") { p(.01,0) p(.34,0) p(.46,.36) p(.42,.36) p(.01,.28) } for q=0..16 { [ move((hash(q)-.5)*.55,.34+.12*hash(q,2),(hash(q,3)-.5)*.55) ball(r=.075+.04*hash(q,4),mat=sel(q,"pearl_white","pearl_pink","pearl_gold")) ] } ] [ move(0,.62,-.05) torus(r=.42,r2=.05,mat="rope") ] } }
+rule Courts { zone("R0/palace")
+  [ at(0,-2.68,29) grid(25,11,3.02,3.02) { if H(wx,wz)<-2.45 { ground(-.02) CourtTile(sel(mod(i*7+j*3,5),2,1,2,0,2)) } } ] tag("mid","mosaic courts")
+  for s=-1..1 step 2 { for q=0..4 { [ at(s*(40.5+q*.9),-2.75+q*2.1,7+q*2.2) roty(-90*s+rnd(-4,4)) HangingBed(9) tag("small","hanging garden bed") ] [ at(s*(40.5+q*.9),-2.75+q*2.1,18.5+q*1.9) roty(-90*s+rnd(-4,4)) HangingBed(9) tag("small","hanging garden bed") ] } }
+  [ path C { p(-37,-2.55,45.0) p(-24,-2.55,44.2) p(-11,-2.55,45.4) p(-3,-2.55,44.4) } along C(step=4.6) { move(0,.0,0) Caravan() tag("small","caravan turtle") } ] tag("story","turtles bringing the day's pearls to the back gate, one basket spilled")
+  [ at(-14.2,-2.52,42.6) rotz(78) lathe(n=28,rib=14,amp=.04,mat="wood") { p(.01,0) p(.34,0) p(.46,.36) p(.42,.36) p(.01,.28) } ]
+  for q=0..2 { [ at(12+q*9,-2.56,43.6) roty(180) urn(h=1.5) tag("small","court urn") ] }
+  for q=0..9 { [ at(-36+q*8,-2.56,46.2) Post(3.6,70,8) tag("small","court lamp") ] } }
+rule CourtDress { zone("R0/palace")
+  [ at(-13.6,-2.2,41.6) size(5,1,4) scatter(n=60,min=.16,clump=.6,on="all") { ball(r=.09,s=rnd(.7,1.4),mat=pick("pearl_white","pearl_pink","pearl_gold")) } tag("trace","spilled pearls") ]
+  for s=-1..1 step 2 { [ at(s*49,0,26) size(46,1,64) scatter(n=950,min=.9,clump=.30,smin=16,smax=88,align=.5,sink=.15) { choose { 5: [ scale(rnd(.5,1.1)) Bommie(irnd(0,5)) ] 4: Coral(1.8) 2: Weed(2.0) 1: [ scale(2.2) fan(h=1.1,var=irnd(0,4),mat=pick("coral_purple","coral_red","coral_orange")) ] } } tag("trace","reef climbing the cut rock") ]
+    [ at(s*49,0,26) size(50,1,64) scatter(n=900,min=.5,clump=.6,smax=88,sink=.05) { choose { 3: Coral(1.1) 3: Weed(1.4) 1: rock(r=.5,var=irnd(0,7),s=rnd(.4,1.5),mat=pick("rock_rose","rock_violet","rock")) } } ] }
+  [ at(0,0,52) size(90,1,14) scatter(n=300,min=1.2,clump=.4,smax=88,sink=.1) { choose { 4: [ scale(rnd(.5,1.0)) Bommie(irnd(0,5)) ] 4: Coral(1.6) 3: Weed(2.0) } } ]
+  [ at(0,-2.0,29) size(76,1,33) scatter(n=700,min=.3,clump=.75,cf=.25,where=(1-smooth(-2.62,-2.4,py))) { choose { 3: Shellbit(1.6) 2: ball(r=.05,mat=pick("pearl_white","pearl_pink")) 2: Weed(.6) 1: starfish(r=.2,var=irnd(0,2),mat=pick("coral_orange","coral_pink")) } } tag("trace","shell drift in the courts") ] }

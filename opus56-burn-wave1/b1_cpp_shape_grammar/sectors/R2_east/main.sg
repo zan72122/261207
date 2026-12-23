@@ -4,4 +4,4 @@ rule StreetsB(mode) { StM(mode) StM2(mode) StW(mode) StE(mode) }
 rule StreetsC(mode) { StS(mode) StG(mode) StF(mode) StF2(mode) StH(mode) }
 rule Terraces { PlacesA(0) PlacesB(0) PlacesC(0) StreetsC(0) StreetsB(0) StreetsA(0) }
 rule Main { zone("R2_east/A") PlacesA(1) StreetsA(1) zone("R2_east/B") PlacesB(1) StreetsB(1) Fringe() zone("R2_east/C") PlacesC(1) StreetsC(1) ForestC() }
-rule Dress { zone("R2_east/A") Shops(2) StreetsA(2) DressA() zone("R2_east/B") StreetsB(2) DressB() zone("R2_east/C") StreetsC(2) PlacesC(2) DressC() }
+rule Dress { zone("R2_east/A") PlacesA(2) StreetsA(2) DressA() zone("R2_east/B") Palace(2) StreetsB(2) DressB() zone("R2_east/C") StreetsC(2) PlacesC(2) DressC() }

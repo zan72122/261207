@@ -46,7 +46,7 @@ rule PearlShell {                                                    # two valve
   [ move(0,2.18,-1.30) [ roty(180) rotx(-79) c1_fan(r=3.05,open=76,ribs=13,cup=.33) ] [ rotx(-7) c1_fan(r=3.45,open=82,ribs=15,cup=.30) ] ]
   [ move(0,3.60,.18) ball(r=1.06,n=72,mat="pearl_white") ] 
   bake("f_cradle") { [ move(0,2.62,.18) torus(r=.62,r2=.07,mat="gold") ring(n=12,r=.86) { move(0,.10,0) rotx(28) lettuce(r=.26,var=1,mat="coral_pink") } ] ring(n=9,r=1.35,a0=-70,a1=70) { move(0,2.68,.05) ball(r=.10+.05*mod(i,2),mat=sel(i,"pearl_pink","pearl_gold")) } }
-  for q=-1..1 step 2 { [ move(q*1.95,2.75,.75) light(r=.08,power=3,c=.03,h=80,glow=4) ] [ move(q*2.2,.72,2.6) light(r=.09,power=7,c=.08,h=195,glow=5) ] } }
+  for q=-1..1 step 2 { [ move(q*1.95,2.75,.75) light(r=.08,power=3,c=.03,h=80,glow=4) ] [ move(q*2.2,.72,2.6) light(r=.07,power=2.2,c=.08,h=195,glow=3) ] } }
 rule Fountain { FountainBasin() FountainStem() PearlShell() tag("hero","bubble fountain of the great pearl")
   # the process: the shell breathes, bubbles rise and swell, nacre settles along their paths as strings of pearls
   for q=-1..1 step 2 { [ move(q*1.15,3.5,.35) plume(n=420,h=15+q*2,r0=.05,r1=.34,spread=.75,swirl=.8) plume(n=8,h=13+q*2,r0=.03,r1=.13,spread=.55,swirl=.8,trails=2) ] } [ move(0,4.7,-.1) plume(n=330,h=21,r0=.05,r1=.40,spread=.6,swirl=.7) plume(n=8,h=17,r0=.03,r1=.14,spread=.35,swirl=.6,trails=2) ]
@@ -79,8 +79,8 @@ rule SideMouth(q,ytop,xc,n) { g=YB+PT rs=(ytop-g)/n
 rule Walkers { 
   # story: three little turtles queue behind their mother for a pearl; the pearl gatherer's basket has tipped over
   [ move(5.6,0,3.9) roty(-126) turtle(l=1.15) tag("small","mother turtle") ] for k=0..2 { [ move(6.45+k*.72,0,4.55+k*.40) roty(-120+k*9) turtle(l=.42,s=1-.08*k) ] } tag("story","turtle family queueing at the fountain for pearls")
-  [ move(-5.5,.10,4.3) roty(40) rotz(78) Basket(0) ] for k=0..46 { [ a=rnd(-32,32)+40 r=.35+2.6*pow(rnd(0,1),1.5) move(-5.5+r*sin(a),.045,4.3+r*cos(a)) ball(r=.045,s=rnd(.7,1.3),mat=pick("pearl_white","pearl_pink","pearl_aqua")) ] } tag("trace","spilled pearls")
-  [ move(-4.9,.25,5.1) roty(200) fish(l=.34,style=2,mat="fish_gold") move(0,-.02,.24) ball(r=.05,mat="pearl_white") ] tag("story","little fish carrying the spilled pearls back")
+  [ move(-4.7,.10,3.8) roty(40) rotz(78) Basket(0) ] for k=0..46 { [ a=rnd(-32,32)+40 r=.35+2.6*pow(rnd(0,1),1.5) move(-4.7+r*sin(a),.045,3.8+r*cos(a)) ball(r=.045,s=rnd(.7,1.3),mat=pick("pearl_white","pearl_pink","pearl_aqua")) ] } tag("trace","spilled pearls")
+  [ move(-3.9,.25,4.6) roty(200) fish(l=.34,style=2,mat="fish_gold") move(0,-.02,.24) ball(r=.05,mat="pearl_white") ] tag("story","little fish carrying the spilled pearls back")
   [ move(-6.4,0,-2.2) roty(70) turtle(l=.85,mat_shell="shell_violet") tag("small","strolling turtle") ] [ move(2.2,0,8.9) roty(205) turtle(l=.75) tag("small","strolling turtle") ]
   path O(closed=1) { for a=0..330 step 30 { p((4.6+.7*sin(a*2))*sin(a),5.2+1.1*sin(a*1.0+40),(4.2+.7*cos(a*3))*cos(a)) } } swarm O(n=90,r=.55,rv=.45,clump=.8) { fish(l=.26,style=0,var=irnd(0,2),s=rnd(.7,1.2),mat=pick("fish_gold","fish_gold","fish_coral")) } swarm O(n=26,r=1.4,rv=.9) { fish(l=.34,style=3,var=irnd(0,2),s=rnd(.7,1.2),mat=pick("fish_violet","fish_blue")) } tag("small","ring of reef fish")
   for k=0..4 { [ a=sel(k,30,140,205,265,330) move(6.2*sin(a),sel(k,2.2,4.4,5.4,3.2,2.6),6.2*cos(a)) roty(a+95) seahorse(h=.62,mat=sel(k,"pearl_gold","coral_pink","coral_yellow")) tag("small","seahorse") ] } }

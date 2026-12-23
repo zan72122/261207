@@ -19,6 +19,13 @@ rule Bridge { at(0,0,0)
   # pennants slung between the lamps on the outside of each curve
   along BR(step=sp,start=ab+sp/2,end=ab+sp/2,x=0,y=-.9) { for q=-1..1 step 2 { [ move(q*2.68,.15,0) roty(q*90) bake("brban"+mod(i,3)) { banner(w=.70,h=1.5,wave=.05,mat=sel(i,"cloth_aqua","cloth_gold","cloth_rose")) } tag("small","bridge banner") ] } } }
 
+# travellers: turtles carry pearl baskets and lanterns up to the city, one stray little one looks over the parapet
+rule Carrier(k=0) { bake("carrier"+k) { turtle(l=1.05,mat_shell=sel(k,"shell_brown","shell_violet","shell_cream")) move(0,.17,-.05) if k==0 { scale(1.1) Basket(0) } else if k==1 { [ rotz(8) scale(.9) urn(h=.55,mat="pearl_aqua") ] } else { cyl(r=.12,h=.05,mat="gold") move(0,.05,0) lantern(h=.55,style=0,hue=70,power=4) } sweep(profile="round",r=.015,mat="cloth_rose") { p(-.30,-.10,.02) p(-.18,.03,.02) p(0,.06,.02) p(.18,.03,.02) p(.30,-.10,.02) } } }
+rule Travellers { path BR { for k=0..90 { t=k/90 e=t+(t*t*(3-2*t)-t)*.55 p(BA*sin(360*t)*sqrt(max(0,sin(180*t))),BY0+(YG-BY0)*e+BH*sin(180*t),BZ0+(BZ1-BZ0)*t) } }
+  along BR(n=9,start=4,end=3,y=.16) { d=sel(i,1,1,-1,1,1,-1,1,-1,1) move(d*.62+rnd(-.15,.15),0,rnd(-.8,.8)) if d<0 { roty(180) rotx(-11) } else { rotx(-11) } Carrier(sel(i,0,2,1,0,1,2,0,0,2)) } tag("small","turtle carriers on the bridge")
+  along BR(n=1,start=19,end=20,x=-1.75,y=.45) { roty(-78) rotx(-28) turtle(l=.40) }  # the little one
+  along BR(n=7,start=3,end=5,y=.07) { move(sel(i,1.25,-1.3,1.2,-1.2,1.3,1.2,-1.25),0,0) rotx(-11) scale(.42,.10,.62) ball(r=1,mat="sand") } tag("trace","silt trodden into the edges of the steps") }
+
 # ---- gate towers: shell drum, arcaded lantern, turret of a spiral shell ----
 rule GateTower(h=5.6,k=0) { bake("gtower"+h+"_"+k) { r=.95
     lathe(n=64,mat="limestone") { p(r*1.35,-1.5) p(r*1.35,.25) p(r*1.18,.42) p(r*1.18,.55) p(r*1.04,.62) }
@@ -82,7 +89,7 @@ rule Channel {
   [ at(7.6,YC+.02,-85.4) roty(64) rotz(24) rotx(-5) c1_boat(l=4.2,w=1.5,h=.75,hole=1) tag("mid","sunken rowboat") ] [ at(6.0,YC+.14,-84.0) roty(20) rotz(4) sweep(profile="round",r=.028,mat="wood") { p(0,0,-1.2) p(0,.05,1.0) } move(0,.05,1.25) scale(1,.18,2.4) ball(r=.13,mat="wood") ] tag("trace","sunken boat with a lost oar") 
   path S1 { p(-22,-1.6,-80) p(-11,-2.6,-82) p(-3,-2.2,-80) p(5,-2.8,-83.5) p(13,-1.8,-80) p(24,-1.0,-84) } swarm S1(n=260,r=1.5,rv=.9,clump=.8) { fish(l=.30,style=1,var=irnd(0,2),s=rnd(.7,1.2),mat=pick("fish_silver","fish_silver","fish_blue")) } tag("small","silver school")
   path S2 { p(12,3.0,-70) p(7,2.4,-74) p(6,4.4,-79) p(9,6.8,-84) p(4,9.0,-89) } swarm S2(n=110,r=1.1,rv=.8,clump=.7) { fish(l=.36,style=0,var=irnd(0,2),s=rnd(.7,1.2),mat=pick("fish_gold","fish_coral")) } tag("small","golden school") }
-rule BridgeC { zone("R1_center/C") Bridge() NearQuay() FarQuay() Channel() }
+rule BridgeC { zone("R1_center/C") Bridge() Travellers() NearQuay() FarQuay() Channel() }
 rule Knoll(k=0) { bake("knoll"+k) { rock(r=1.3,var=k,flat=.2,mat=sel(k,"rock_rose","rock_violet")) [ move(1.1,-.1,.5) rock(r=.7,var=k+3,mat="rock_rose") ] for q=0..15 { a=q*137.5 e=1.3*sqrt((q+.5)/16) [ move(e*sin(a),1.0*sqrt(max(0,1-pow(e/1.55,2)))-.10,e*cos(a)) rotx(cos(a)*e*30) rotz(-sin(a)*e*30) Coral(.72) ] } } }
 rule DressC { zone("R1_center/C")
   [ at(0,YC,-81) size(62,2,17) scatter(d=1.25,min=.34,clump=.6,cf=.16,under=1,where=clamp((abs(pz+81.2+.004*px*px)-5.0)*.8,.05,1)) { choose { 3: rock(r=.55,var=irnd(0,7),s=rnd(.4,1.5),mat=pick("rock","rock_violet","rock_rose")) 5: Coral(.95) 5: Weed(1.4) 2: Shellbit(1.8) 1: pebble(r=.2,var=irnd(0,5)) } } tag("small","reef of the banks") ]

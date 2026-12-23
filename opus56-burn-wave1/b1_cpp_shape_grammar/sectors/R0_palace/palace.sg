@@ -20,9 +20,10 @@ rule Rotunda { bake("rotunda") { r=7.4 lathe(n=96,mat="pal_wall") { p(r+.9,0) p(
 rule HighTower { bake("hightower") { RoundTower(r=3.4,h=25,kind=5,roof="roof_teal",wall="pal_wall",levels=5) } }
 rule Wing(side) { [ move(side*17,0,4) Block(14,8,2,"pal_wall",1,"roof_lilac") ] [ move(side*29,0,1) roty(90) Block(12,8,2,"pal_wall2",0,"roof_teal") ] [ move(side*20,0,15) Block(16,8,3,"pal_wall",1,"roof_rose") ]
   for a=0..3 { [ move(side*sel(a,9.6,24.3,36.4,13),0,sel(a,-1.5,9,-4,20)) PTower(mod(a*2+(side+1)/2,5)) ] } [ move(side*30,0,14) scale(1.15) House(5+side) ] }
-rule Main { zone("R0/palace") at(0,-2.7,24) Rotunda() tag("hero","rotunda of the pearl") [ move(0,0,15) HighTower() tag("mid","high tower") ] for s=-1..1 step 2 { Wing(s) tag("mid","palace wing") }
+rule Main { Courts() zone("R0/palace") at(0,-2.7,24) Rotunda() tag("hero","rotunda of the pearl") [ move(0,0,15) HighTower() tag("mid","high tower") ] for s=-1..1 step 2 { Wing(s) tag("mid","palace wing") }
   for s=-1..1 step 2 { [ move(s*8.6,0,-10.6) Block(3.2,3.2,3,"pal_wall",0,"roof_gold") tag("mid","hall turret") ] } }
 rule Dress { zone("R0/palace")
-  [ at(0,-2.7,31) size(80,1,34) scatter(n=520,min=1.0,clump=.55,cf=.12) { choose { 4: Coral(1.1) 3: Weed(1.2) 1: rock(r=.5,var=irnd(0,5),s=rnd(.5,1.6),mat=pick("rock_rose","rock_violet")) } } ]
+  CourtDress()
+  [ at(0,-2.7,31) size(80,1,34) scatter(n=150,min=1.2,clump=.75,cf=.12) { choose { 4: Coral(1.1) 3: Weed(1.2) 1: rock(r=.5,var=irnd(0,5),s=rnd(.5,1.6),mat=pick("rock_rose","rock_violet")) } } ]
   [ at(0,-2.7,24) size(78,30,30) encrust(n=900,bias=2.6) { choose { 2: Coral(.55) 1: barnacles(r=.35,var=irnd(0,2)) 2: Weed(.8) } } ]
   for a=0..6 { [ at(-33+a*11,-2.7,42) KelpGrove(7,3,8) tag("small","palace kelp") ] } }

@@ -85,7 +85,8 @@ rule Fountain { bake("fountain") {                                    # three se
 
 # ---------- ripple beds between the gallery and the plaza: what the hall sees ----------
 rule RBed(a0=80, a1=92, r0=24.9, r1=27.6, m=0) { g=.5 L=26.1           # polar bed clipped at the sector border x=-12.9
-  path K(closed=1) { for q=0..8 { a=a0+asin(g/r0)+(a1-a0-2*asin(g/r0))*q/8 r=min(r0,L/sin(a)-1) p(r*sin(a),0,r*cos(a)) } for q=0..8 { a=a1-asin(g/r1)-(a1-a0-2*asin(g/r1))*q/8 r=min(r1,L/sin(a)) p(r*sin(a),0,r*cos(a)) } }
+  path K(closed=1) { for q=0..8 { a=a0+asin(g/r0)+(a1-a0-2*asin(g/r0))*q/8 r=min(r0,L/sin(a)-1) p(r*sin(a),0,r*cos(a)) } a=a1-asin(g/r1) ra=min(r0,L/sin(a)-1) rb=min(r1,L/sin(a)) for q=1..5 { r=mix(ra,rb,q/6) p(r*sin(a),0,r*cos(a)) }
+    for q=0..8 { a=a1-asin(g/r1)-(a1-a0-2*asin(g/r1))*q/8 r=min(r1,L/sin(a)) p(r*sin(a),0,r*cos(a)) } a=a0+asin(g/r1) ra=min(r0,L/sin(a)-1) rb=min(r1,L/sin(a)) for q=1..5 { r=mix(rb,ra,q/6) p(r*sin(a),0,r*cos(a)) } }
   extrude(h=.26,mat="w1_soil",bevel=.01) { for q=0..8 { a=a0+asin(g/r0)+(a1-a0-2*asin(g/r0))*q/8 r=min(r0,L/sin(a)-1) p(r*sin(a),r*cos(a)) } for q=0..8 { a=a1-asin(g/r1)-(a1-a0-2*asin(g/r1))*q/8 r=min(r1,L/sin(a)) p(r*sin(a),r*cos(a)) } }
   sweep K(profile="cornice",w=.32,h=.36,mat="marble_white")
   am=(a0+a1)/2
@@ -106,7 +107,7 @@ rule RippleBeds { [ at(CX,-.30,CZ)
   ] }
 # ---------- the nursery south of the parterre: where the bedding corals are raised ----------
 rule Nursery { [ at(-27,.77,8)
-    for r=0..2 { [ move(0,0,-2.2+2.2*r) box(w=14.6,h=.34,d=1.25,b=.04,mat="limestone_pink") move(0,.30,0) box(w=14.2,h=.08,d=.95,mat="w1_soil") for q=0..20 { [ move(-6.8+.68*q,.07,rnd(-.1,.1)) if chance(.9) { Plant(sel(floor(q/7)+r,1,5,6,2,0),.36+.05*floor(q/3),irnd(0,3)) } ] } if r==1 { for q=0..2 { [ move(-4.8+4.8*q,.08,0) CoolFrame() tag("small","苗の硝子鉢") ] } } ] }
+    for r=0..2 { [ move(0,0,-2.2+2.2*r) box(w=14.6,h=.34,d=1.25,b=.04,mat="limestone_pink") move(0,.30,0) box(w=14.2,h=.08,d=.95,mat="w1_soil") for q=0..59 { [ move(rnd(-6.9,6.9),.08,rnd(-.4,.4)) roty(rnd(0,360)) Tiny() ] } for q=0..20 { [ move(-6.8+.68*q,.07,rnd(-.1,.1)) if chance(.9) { Plant(sel(floor(q/7)+r,1,5,6,2,0),.36+.05*floor(q/3),irnd(0,3)) } ] } if r==1 { for q=0..2 { [ move(-4.8+4.8*q,.08,0) CoolFrame() tag("small","苗の硝子鉢") ] } } ] }
     # shade tunnel: hoops with a thin cloth over half of it
     for q=0..6 { [ move(-6.6+2.2*q,0,0) sweep(r=.055,mat="pearl_gold") { arcpt(3.35,-90,90,.0,2) } path HP { for u=0..12 { p(0,3.1*sin(u*15)+.0,-3.35*cos(u*15)) } } sweep HP(r=.06,mat="pearl_pink") ] } tag("mid","苗床のトンネル")
     for q=-1..1 { sweep(r=.03,mat="rope") { p(-6.6,3.1*sin(90+q*38),-3.35*cos(90+q*38)) p(6.6,3.1*sin(90+q*38),-3.35*cos(90+q*38)) } }
@@ -122,12 +123,12 @@ rule HedgeRow(r=8, a0=214, a1=258, m=0) { path HW { arcpt(r,a0,a1,0,14) } sweep 
   for e=0..1 { a=sel(e,a0,a1) [ move(r*sin(a),.1,r*cos(a)) roty(a) cyl(r=.34,h=.30,mat="marble_white") move(0,.28,0) if mod(e+m,2)==0 { brain(r=.42,var=mod(m,3),mat="coral_bone") move(0,.33,0) ball(r=.12,mat="pearl_pink") } else { urn(h=.7,mat="shell_cream") move(0,.6,0) tubes(h=.7,var=1,s=.8,mat="sponge_orange") } tag("small","生け垣の門柱") ] } }
 rule Labyrinth { [ at(CX,.15,CZ)
     path LP { arcpt(14.9,210,262,0,14) } sweep LP(profile="ribbon",w=1.3,h=.05,mat="w1_path",step=.5) path LQ { arcpt(14.9,278,374,0,20) } sweep LQ(profile="ribbon",w=1.3,h=.05,mat="w1_path",step=.5)
-    for j=0..3 { r=7.6+1.95*j gp=sel(j,232,246,226,240) HedgeRow(r,211,gp-4,mod(j,2)) HedgeRow(r,gp+5,258+j*.8,mod(j+1,2)) gq=sel(j,318,300,335,312) HedgeRow(r,282-j*.8,gq-4,mod(j+1,2)) HedgeRow(r,gq+5,366,mod(j,2)) }
+    for j=0..3 { r=7.6+1.95*j ax=asin(2.5/r) gp=sel(j,232,246,226,240) HedgeRow(r,211,gp-4,mod(j,2)) HedgeRow(r,gp+5,270-ax,mod(j+1,2)) gq=sel(j,318,300,335,312) HedgeRow(r,270+ax,gq-4,mod(j+1,2)) HedgeRow(r,gq+5,366,mod(j,2)) }
     tag("mid","珊瑚の生け垣の迷路") for q=0..1 { [ a=sel(q,236,326) move(5.9*sin(a),0,5.9*cos(a)) roty(a+180) box(w=.9,h=.7,d=.9,b=.04,mat="limestone") move(0,.7,0) if q==0 { nautilus(r=.62,mat="shell_pink") } else { seahorse(h=1.5,mat="pearl_gold") } tag("small","台座の貝像") ] } ] }
 rule WestLawn { # the court round the rotunda: hedged squares, a sundial of shell, stepping stones to the nursery
   path SR { p(-17.6,.0,-2.2) p(-19.5,.34,3) p(-21,.76,5.0) } along SR(step=.72) { [ ground(.0,1) roty(rnd(-16,16)) box(w=1.25+.1*mod(i,3),h=.09,d=.52,b=.03,mat=sel(i,"limestone_pink","w1_path","limestone")) ] }
   for q=0..3 { [ at(sel(q,-23.4,-25.2,-14.8,-15.0),0,sel(q,-2.4,2.2,1.2,6.4)) ground(.02) roty(sel(q,14,4,0,6)) BoxBed(sel(q,3.0,3.4,3.4,3.6),sel(q,2.6,2.4,3.2,3.0),q) tag("small","前庭の角花壇") ] }
   [ at(-20.8,0,.2) ground(0) Sundial() tag("small","貝の日時計") ]
   for q=0..3 { [ at(sel(q,-13.2,-17.2,-24.0,-28.6),0,sel(q,-.6,8.6,5.3,3.0)) ground(0) Post(2.6,60,6) tag("small","貝の灯柱") ] } }
-rule BoxBed(w=3, d=3, m=0) { [ move(0,-.12,0) box(w=w,h=.40,d=d,b=.04,mat="limestone_pink") ] [ move(0,.24,0) box(w=w-.4,h=.08,d=d-.4,mat="w1_soil") ] move(0,.30,0) nx=floor((w-.7)/.55) nz=floor((d-.7)/.55) grid(nx,nz,.55,.55) { e=(i==0)+(i==nx-1)+(j==0)+(j==nz-1) Plant(sel(m+(e>0)*4,1,6,2,8,0,5,3,4),.60-.12*(e>0),irnd(0,3)) } Topiary(mod(m,4)) }
+rule BoxBed(w=3, d=3, m=0) { [ move(0,-.12,0) box(w=w,h=.40,d=d,b=.04,mat="limestone_pink") ] [ move(0,.24,0) box(w=w-.4,h=.08,d=d-.4,mat="w1_soil") ] move(0,.30,0) nx=floor((w-.7)/.55) nz=floor((d-.7)/.55) grid(nx,nz,.55,.55) { e=(i==0)+(i==nx-1)+(j==0)+(j==nz-1) Plant(sel(m+(e>0)*4,1,6,2,8,0,5,3,4),.60-.12*(e>0),irnd(0,3)) } for q=0..floor(w*d*5) { [ move(rnd(-w/2+.3,w/2-.3),.02,rnd(-d/2+.3,d/2-.3)) roty(rnd(0,360)) Tiny() ] } Topiary(mod(m,4)) }
 rule Sundial { bake("sundial") { cyl(r=.55,h=.12,mat="limestone") column(h=1.0,r=.16,style=1,cap=2) move(0,1.0,0) cyl(r=.52,h=.07,mat="marble_white") move(0,.08,0) for q=0..11 { [ move(.42*sin(q*30),0,.42*cos(q*30)) ball(r=.028,mat="pearl_gold") ] } [ rotx(-52) w1_shell(w=.42,ribs=7,mat="shell_pink") ] } }

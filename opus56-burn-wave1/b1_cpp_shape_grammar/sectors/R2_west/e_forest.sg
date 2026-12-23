@@ -1,6 +1,6 @@
 # R2_west/C — the great kelp forest: gold-green stipes 12-28 m high, houses in the trees, rope bridges, jelly lamps, a shining path
 rule PtsF(o=0) { for q=0..11 { x=sel(q,-137,-149,-163,-176,-181,-172,-155,-137,-121,-109,-99,-88) z=sel(q,-137,-141,-149,-164,-183,-200,-210,-220,-232,-245,-257,-268) p(x,H(x,z)+o,z) } }
-rule ForestTerraces() { path F { PtsF() } terrain_road("F",w=6.5,blend=5,paint=.25) at(-159,H(-159,-198)-.5,-198) terrain_flat(r=6,blend=4,paint=.25) terrain_road("F",w=1.7,blend=2.2,paint=1) }
+rule ForestTerraces() { path F { PtsF() } terrain_road("F",w=6.5,blend=5,paint=.25) [ at(-159,H(-159,-198)-.5,-198) terrain_flat(r=6,blend=4,paint=.25) ] terrain_road("F",w=1.7,blend=2.2,paint=1) }
 rule KelpCrown(v=0) { bake("Crown"+v) { for q=0..8 { [ roty(q*40+rnd(-9,9)) move(0,0,.25) rotx(sel(q,38,62,18)+rnd(-8,8)) kelp(h=9,var=mod(q+v,5),s=rnd(.62,.95),mat=sel(q+v,"w2_kelpa","w2_kelpb","w2_kelpc")) ] } } }
 rule TreeHouse(v=0) { bake("TreeHouse"+v) { P=10                      # three braided stipes carry a platform at 10 m, a limpet-roofed hut and a crow's nest
     for q=0..2 { a=q*120 path K { for g=0..9 { yy=-1+g*2.4 p(.62*sin(a+g*38)*(1-g*.05),yy,.62*cos(a+g*38)*(1-g*.05)) } } sweep K(profile="round",r=.55,taper=.45,step=.4,mat="w2_bark") }

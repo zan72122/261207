@@ -20,3 +20,4 @@ material w2_kelpb   like kelp_gold { base=oklch(.54,.110,102) base2=oklch(.79,.1
 material w2_kelpc   like kelp { base=oklch(.40,.085,135) base2=oklch(.62,.120,118) transamt=.5 }
 material w2_bark    like rope { base=oklch(.52,.085,92) base2=oklch(.42,.080,112) }
 material w2_path    like glow_aqua { base=oklch(.88,.09,165) base2=oklch(.86,.09,150) glow=2.2 }
+material w2_pearl   like limestone { base=oklch(.90,.026,62) base2=oklch(.83,.045,24) }
