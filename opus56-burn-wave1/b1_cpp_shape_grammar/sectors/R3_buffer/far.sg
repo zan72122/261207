@@ -40,7 +40,7 @@ rule HamletSites(phase) { for s=-1..1 step 2 { for q=0..5 { [ at(s*(HX+mod(q,3)*
   else { scatter(n=110,r=27,rin=8.6,min=1.0,clump=.55,cf=.09) { choose { 4: FCoral(1.1) 3: Weed(1.3) 1: Shellbit(2) 1: rock(r=.5,var=irnd(0,7),s=rnd(.5,1.4),mat=pick("rock_rose","rock_violet")) } } scatter(n=9,r=24,rin=10,min=4) { [ scale(rnd(.35,.7)) FBommie(1) ] } scatter(n=60,r=9,min=.7) { Shellbit(1.2) } } } ] } } }
 rule Lane(phase) { # dresses the path named L of the caller: first the ground is levelled, then paving, kerbs, lamps, jars and corals follow it
   if phase==0 { terrain_road("L",w=2.8,blend=3.5,paint=.8) }
-  else if phase==2 { along L(step=.30,start=.6) { for e=-1..1 step 2 { o=1.95+4.9*pow(rnd(0,1),1.1) [ move(e*o,0,rnd(-.4,.4)) if noise(wx*.17,2.3,wz*.17)>-.34-.3*(o<3) && slope(wx,wz)<50 && occ(wx,wz,.55,1)<.04 && occ(wx,wz,.8)<.45 { ground(-.05,.5) roty(rnd(0,360)) g=.72+.62*clamp((o-1.9)/3,0,1) choose { 4: FWeed(1.9*g) 5: FCoral(1.5*g) 2: Tussock() 1: [ scale(rnd(.5,1.4)*g) rock(r=.6,var=irnd(0,7),mat=pick("rock_rose","rock_violet","rock")) ] 1: Shellbit(2.0) } } ] } } } # the shoulders of the road are planted, low at the kerb and fuller further out
+  else if phase==2 { along L(step=.19,start=.6) { for e=-1..1 step 2 { o=1.95+5.2*pow(rnd(0,1),1.1) [ move(e*o,0,rnd(-.4,.4)) if noise(wx*.17,2.3,wz*.17)>-.5-.3*(o<3) && slope(wx,wz)<50 && occ(wx,wz,.55,1)<.04 && occ(wx,wz,.8)<.45 { ground(-.05,.5) roty(rnd(0,360)) g=.72+.62*clamp((o-1.9)/3,0,1) choose { 4: FWeed(1.9*g) 5: FCoral(1.5*g) 2: Tussock() 1: [ scale(rnd(.5,1.4)*g) rock(r=.6,var=irnd(0,7),mat=pick("rock_rose","rock_violet","rock")) ] 1: Shellbit(2.0) } } ] } } } # the shoulders of the road are planted, low at the kerb and fuller further out
   else { sweep L(profile="deck",w=2.6,h=.20,mat="lane_aqua",step=.8) for e=-1..1 step 2 { sweep L(profile="square",w=.26,h=.30,xoff=e*1.25,mat="marble_white",step=.8) }
     along L(step=4.6,start=1.5) { for e=-1..1 step 2 { [ move(e*1.95,0,0) k=mod(i*2+(e+1)/2,7) if k==0 || k==4 { Post(2.8,64,4) } else if k==2 { urn(h=.85) } else if k==5 { Obelisk(1.9) } else { scale(rnd(.8,1.6)) staghorn(h=1,var=irnd(0,5),mat=pick("coral_pink","coral_orange","coral_blue","coral_bone")) } tag("small","lane lamps, jars and corals") ] } } } }
 rule LaneEnd(phase) { # a road never just stops: it ends on a round terrace with a gate, lamps and a parapet
@@ -92,7 +92,7 @@ rule Main {
   [ path S { p(-150,34,-60) p(-70,42,-95) p(-10,52,-150) p(50,64,-210) } Shoal(700,6,.95) tag("mid","spiral shoal") ]
   [ path S { p(170,30,-50) p(90,38,-100) p(30,46,-140) } Shoal(620,5.5,.9) tag("mid","spiral shoal") ]
   for k=0..8 { if k!=4 { [ at(-150+k*38+sel(k,0,0,0,-14,0,16),46+26*hash(k),-120-70*hash(k,2)) roty(90+rnd(-50,50)) rotz(rnd(-12,12)) manta(w=5.5,flap=.32,s=rnd(.8,1.4)) tag("small","manta") ] } }
-  for k=0..16 { [ at(-170+k*21,30+34*hash(k,5),-90-130*hash(k,3)) jellyfish(r=.9,h=3.6,var=irnd(0,2),s=rnd(.8,1.8)) tag("small","jellyfish") ] }
+  for k=0..16 { jx=-170+k*21 jy=30+34*hash(k,5) if abs(jx+.705*(jy-20))>46 { [ at(jx,jy,-90-130*hash(k,3)) jellyfish(r=.9,h=3.6,var=irnd(0,2),s=rnd(.8,1.8)) tag("small","jellyfish") ] } } # none where its shadow (sun from the west) would stain the pale roofs of the central city
   zone("R3/skirts") HamletSites(1) Lanes(1)
   for k=0..63 { IslandAt(k,0) }  [ at(82,0,19) OldRuin(0) ] [ at(-91,0,-8) OldRuin(1) ]
   for s=-1..1 step 2 { [ at(s*69,0,34) roty(s*12) Orchard(4,5) ] [ at(s*101,0,-5) roty(8) Orchard(3,3) ] [ at(s*108,0,62) roty(-s*20) Orchard(4,3) ] } Farms() BackFarms()

@@ -18,7 +18,7 @@ material c2_roof_peach like roof_coral { base=oklch(.785,.080,42) base2=oklch(.6
 material c2_roof_plum  like roof_rose { base=oklch(.64,.080,352) base2=oklch(.54,.088,342) }
 material c2_pave  { base=oklch(.80,.032,55) base2=oklch(.72,.046,28) base3=oklch(.87,.026,40) pattern="mosaic" scale=1.5 rough=.5 coat=.3 coatrough=.3 silt=.15 world=1 bump=.004 }
 material c2_pave2 { base=oklch(.70,.050,18) base2=oklch(.62,.055,5) pattern="mosaic" base3=oklch(.76,.050,40) scale=2.2 rough=.5 coat=.3 coatrough=.3 silt=.12 world=1 }
-material c2_rut   { base=oklch(.60,.040,45) base2=oklch(.52,.045,35) pattern="fbm" scale=3 rough=.8 world=1 }
+material c2_rut   { base=oklch(.56,.036,298) base2=oklch(.48,.040,290) pattern="fbm" scale=3 rough=.8 world=1 }
 material c2_petal_out like shell_pink { base=oklch(.90,.035,40) base2=oklch(.76,.095,8) film=.6 glow=.10 emit=oklch(.9,.06,10) }
 material c2_glass like glass_warm { base=oklch(.86,.075,84) base2=oklch(.74,.110,62) base3=oklch(.80,.080,30) pattern="mosaic" scale=2.4 glow=1.9 emit=oklch(.9,.080,76) }   # leaded panes: every cell glows differently
 material c2_warm  like glass_warm { base=oklch(.80,.095,76) base2=oklch(.68,.115,58) base3=oklch(.74,.100,40) pattern="mosaic" scale=2.8 glow=1.35 emit=oklch(.9,.100,68) }

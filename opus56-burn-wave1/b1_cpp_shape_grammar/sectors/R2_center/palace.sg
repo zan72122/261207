@@ -53,13 +53,13 @@ rule MainTower {
   move(0,6.4,0) Crown() }
 
 # ---------- wings, portico, court ----------
-rule Dormer { bake("Dormer") { [ move(0,0,-1) box(w=1.5,h=1.7,d=2.4,b=0,mat="c2_royal") ] [ move(0,.3,.2) c2_win(w=.8,h=1.15,mat_glass="c2_glass") ] [ move(0,1.65,-.9) c2_gable(w=1.5,d=2.4,h=1.3,over=.2,mat="c2_roof_peach",mat_gable="c2_royal") ] } }
+rule Dormer { bake("Dormer") { [ move(0,0,-1) box(w=1.5,h=1.7,d=2.4,b=0,mat="c2_royal") ] [ move(0,.3,.2) c2_win(w=.8,h=1.15,mat_glass="c2_glass") ] [ move(0,1.65,-.9) c2_gable(w=1.5,d=2.4,h=1.3,over=.2,ends=1,mat="c2_roof_peach",mat_gable="c2_royal") ] } }
 rule Pinnacle(h=3) { bake("Pinn"+h) { box(w=.62,h=h*.34,d=.62,mat="c2_rib") move(0,h*.34,0) box(w=.8,h=.12,d=.8,mat="gold") move(0,.1,0) spire(r=.34,h=h*.55,style="twist",mat="c2_rib") move(0,h*.54,0) finial(h=h*.22) } }
 rule Wing(n=5, bw=2.7, d=7.6, fl=3) {                                 # n bays x fl floors, both faces; roof: ribbed shell vault with dormers
   L=n*bw size(L,0,d) [ move(0,-1.2,0) box(w=L+.8,h=1.4,d=d+.9,mat="c2_rib") ] [ move(0,0,0) box(w=L-.1,h=fl*4.3,d=d-.5,b=0,mat="c2_royal") ]
   for f=0..fl-1 { [ move(0,.2+f*4.3,0) for s=0..1 { [ roty(180*s) move(0,0,d/2) repeat x (n=n) { Bay(bw,4.3,sel(f,1,2,0)) if f==1&&mod(i,2)==1 { [ move(0,.55,.1) Balcony(1.8) ] } } ] } ] }
   move(0,.2+fl*4.3,0) box(w=L+.7,h=.3,d=d+.7,mat="c2_rib") [ move(0,.3,0) roty(90) c2_vault(w=d,d=L,h=3.5,rib=bw/2,mat="c2_roof_pearl") ]
-  for s=0..1 { [ roty(180*s) move(0,.3,d/2) repeat x (n=n) { move(0,.1,-.55) Dormer() } ] [ roty(180*s) move(0,.3,d/2+.1) repeat x (n=n) { move(sx/2,0,0) Pinnacle(2.6) } ] } }
+  for s=0..1 { [ roty(180*s) move(0,.3,d/2) repeat x (n=n) { move(0,.1,-.02) Dormer() } ] [ roty(180*s) move(0,.3,d/2+.1) repeat x (n=n) { move(sx/2,0,0) Pinnacle(2.6) } ] } }
 rule Pavilion(w=8, fl=3) {                                            # square end block under a scallop dome
   h=fl*4.6 bw=w/3 size(w,h,w) [ move(0,-1.2,0) box(w=w+1.2,h=1.5,d=w+1.2,mat="c2_rib") ] [ box(w=w-.1,h=h,d=w-.1,b=0,mat="c2_royal") ]
   walls { repeat x (n=3) { q=i for f=0..fl-1 { [ move(0,f*4.6,0) Bay(bw,4.6,q==1?sel(f,1,3,0):sel(f,0,2,4)) ] } } }

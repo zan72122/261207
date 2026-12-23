@@ -54,6 +54,11 @@
 | E2-R3-13 | 橋の下と岸の岩場の散布（`bridge.sg` の `DressC` 2 か所）を `Coral` から `BankCoral` に替えた。一枚板の卓珊瑚をやめ、枝・ひだ・塊の珊瑚を主にした。棚珊瑚は桃色を外し、数を減らし、斜面に寝かせず水平に重ねた（`Plates`）。色は場所ごとの家族、径 0.5〜1.6 倍、傾き ±16 度で振った。散布全体の寝かせ方も align=.8→.5 |
 | 水の帯の端 | 青い水底の帯の両端を、最後の 3 点で幅 1→.84→.5→.08 と絞り、角張った切り口をなくした。橋の下の太い帯は x=±33 で終え、`Tail` の帯の下へ沈めてつないだ |
 
+## 監査 4 回目への対応
+| 番号 | 直した内容 |
+|---|---|
+| E1-R4-09 | いるかの胸びれを外へ開き、前縁を約 33 度起こして、mid から面が見える向きにした |
+
 ## 弱い所
 - 橋の下と船着き場は日陰で暗い。灯りは岸壁アーチの 4 灯と崖の祠だけ。
 - 下段の岩棚より下、水底までの 2 m ほどは、垂れる珊瑚のほかは素の岩が残る。
@@ -74,19 +79,19 @@
 
 固有三角形とインスタンス数（合計には海底の 5.61M を含む）:
 
-- 1.9s sea bed 5610000 triangles
-- 2.7s structures: 6026 instances, 860 shapes
-- 5.9s dressed: 13581 instances, 1123 shapes, 10.5M unique / 133.8M instanced triangles, 110 lamps
+- 2.3s sea bed 5610000 triangles
+- 3.3s structures: 6026 instances, 860 shapes
+- 7.3s dressed: 13569 instances, 1123 shapes, 10.5M unique / 133.7M instanced triangles, 110 lamps
 
 | shape（上位 20） | instances | instanced triangles |
 |---|---|---|
-| lettuce | 1261 | 35590464 |
+| lettuce | 1260 | 35562240 |
 | fan | 370 | 24841500 |
 | brain | 983 | 9515440 |
-| softtree | 391 | 7317072 |
+| softtree | 390 | 7304472 |
 | anemone | 522 | 5867280 |
 | rock | 489 | 4412736 |
-| staghorn | 376 | 4325444 |
+| staghorn | 375 | 4315682 |
 | bake:R1_center:knoll1 | 6 | 3120576 |
 | table | 357 | 2973096 |
 | clam | 56 | 2740704 |
@@ -95,7 +100,7 @@
 | c1_drape | 238 | 1795500 |
 | bake:R1_center:knoll0 | 6 | 1560612 |
 | ball | 2104 | 1538984 |
-| seagrass | 1610 | 1506960 |
+| seagrass | 1608 | 1505088 |
 | fish | 523 | 1447664 |
 | scallop | 161 | 1142456 |
 | bake:R1_center:knoll2 | 5 | 1128810 |

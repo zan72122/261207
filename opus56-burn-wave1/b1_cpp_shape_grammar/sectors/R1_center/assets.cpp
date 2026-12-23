@@ -63,7 +63,7 @@ ASSET(c1_dolphin,"h  leaping dolphin on a carved breaking wave: body climbs towa
   auto blade=[&](vec3 root,vec3 span,vec3 chord,float len,float W,float back,float thick){span=normalize(span);chord=normalize(chord-span*dot(chord,span));vec3 n=cross(chord,span);m.append(gridMesh(24,26,[&](float u,float v){float t=-.22f+1.22f*v,q=std::max(t,0.f),a=u*2*PI;float w=W*std::pow(std::max(0.f,1-std::pow(q,1.9f)),.62f)*(1-.30f*q);vec3 o=root+span*(len*t)-chord*(back*len*std::pow(q,1.7f));float x=std::cos(a);return (o+chord*(w*.5f*x)+n*(w*thick*std::sin(a)*(.75f+.25f*x)))*h;}));};
   vec3 e,ed;S.at(.012f*L,e,ed);e=e/h;for(int q=-1;q<=1;q+=2)blade(e+ed*.020f,{(float)q,.03f,0},ed,.195f,.172f,.60f,.075f);            // flukes: one crescent, both halves share the end of the stock
   {vec3 p,f;S.at(.50f*L,p,f);vec3 y=normalize(cross(f,X));blade(p/h+y*.085f,y-f*.25f,f,.125f,.150f,.75f,.070f);}                                   // dorsal
-  for(int q=-1;q<=1;q+=2){vec3 p,f;S.at(.685f*L,p,f);vec3 y=normalize(cross(f,X));blade(p/h+X*(q*.070f)-y*.055f,X*(float)q-y*.75f-f*.25f,f,.185f,.088f,.55f,.085f);}
+  for(int q=-1;q<=1;q+=2){vec3 p,f;S.at(.685f*L,p,f);vec3 y=normalize(cross(f,X));blade(p/h+X*(q*.068f)-y*.050f,X*(float)q-y*.38f-f*.25f,f*.84f+y*.54f,.185f,.096f,.55f,.085f);}
   m.N.clear();m.UV.clear();crease(m,60);c.add(m,"body","pearl_white");
   Mesh ey,sm;for(int q=0;q<2;q++){float s=q?PI:0,g=q?-1:1;ey.append(sphereMesh(skin(.812f,s+g*.10f,-.0045f*h),.0125f*h,16));std::vector<vec3> l;for(int i=0;i<=16;i++){float t=i/16.f;l.push_back(skin(mix(.982f,.836f,t),s+g*(-.16f-.12f*std::sin(t*PI)+.20f*t*t*t),.0006f*h));}sm.append(tubeAlong(l,[=](float){return .0032f*h;},6,2));}
   c.add(ey,"eye","glass_dark");c.add(sm,"smile","shell_pink");
