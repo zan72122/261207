@@ -6,7 +6,7 @@
 <title>おおきな かぼちゃ よいしょ！</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:rgb(58,92,112);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;opacity:0;transition:opacity .1s}
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;opacity:0}
 #stage>*{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 .ly{will-change:transform;transform-origin:0 0}
 .ly>svg,.ly>div{position:absolute;overflow:visible;transform-origin:0 0}
@@ -639,7 +639,7 @@ const mp = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
 function tickCrew(dt) {
   const wat = swimming(), all = [...G.crew, ...G.push, ...G.ride, ...G.wait]; G.M = pkM();
   for (const o of all) {
-    o.mt += dt; o.px = o.x; if (o.delay > 0) o.delay -= dt; const Tg = o.delay > 0 ? o.T : G.T; o.T = damp(o.T, Tg, 22, dt); o.joy = Math.max(0, o.joy - dt); o.sur = Math.max(0, (o.sur || 0) - dt); o.hv = Math.max(0, o.hv - dt * 3); o.sqv += (-o.sq * 260 - o.sqv * 15) * dt; o.sq = clamp(o.sq + o.sqv * dt, -.28, .3);
+    o.mt += dt; o.px = o.x; if (o.delay > 0) o.delay -= dt; const Tg = o.delay > 0 ? o.T : G.T; o.T = damp(o.T, Tg, 22, dt); o.rk = damp(o.rk || 0, o.mode === 'sit' ? 1 : 0, 16, dt); o.joy = Math.max(0, o.joy - dt); o.sur = Math.max(0, (o.sur || 0) - dt); o.hv = Math.max(0, o.hv - dt * 3); o.sqv += (-o.sq * 260 - o.sqv * 15) * dt; o.sq = clamp(o.sq + o.sqv * dt, -.28, .3);
     if (o.jump) { o.vy -= 1300 * dt; o.hop += o.vy * dt; if (o.hop <= 0 && o.vy < 0) { o.hop = 0; o.jump = 0; if (wat && o.mode === 'swim') splash(o.x, 0, 8, .8); else { o.sqv += 4; } } }
     if (o.fall > 0) { o.fall -= dt; if (o.fall <= 0 && (o.mode === 'line')) { setMode(o, 'sit'); o.jump = 1; o.vy = o.big === 1 && G.phase === 'pop' ? 240 : 90; dustAt(o.x, 0, 3, 60); SND.plop(o); } }
     if (o.lite) tickLite(o, dt, wat); else tickRig(o, dt, wat);
@@ -935,7 +935,7 @@ function render() {
 let zzz = null;
 function drawRope(p, T, t, wat, ph) {
   const v = (ph === 'field' || ph === 'hill' || ph === 'river' || ph === 'night' || ph === 'shore') && G.crew.length > 0, k0 = mp(G.M, 0, -PKH + 12), bd = p.bend * .8 / RD, kl = [14 + Math.sin(bd) * 46, -PKH + 12 - Math.cos(bd) * 46], K = mp(G.M, kl[0], kl[1]); show(D.rp, v); show(D.hd, v); show(D.knot, v || ph === 'pop' || ph === 'teeter'); tf(D.knot, `translate(${N1(K[0] - 8)} ${N1(K[1])}) rotate(${N1(p.rot + p.bend)}) scale(.9)`); if (!v) return;
-  const h = G.hd, A = [[K[0], K[1] + 6]]; for (const o of G.crew) if (o.mode === 'line' || o.mode === 'swim') { const P = o.pose, sz = o.S.sz, y = o.y - (o.hop || 0); A.push([o.x + o.f * (P.ax[0] + P.ax[1]) / 2 * sz, y + (P.ay[0] + P.ay[1]) / 2 * sz + (1 - Math.min(1, T * 1.4)) * 1]); } const q = G.pull; if (q && !q.near && !q.slip && q.rope) { const w = toWorld(q.x, q.y); A.push([w[0], w[1], 1]); A.sort((a, b) => a[0] - b[0]); }
+  const h = G.hd, A = [[K[0], K[1] + 6]]; for (const o of G.crew) if (o.mode === 'line' || o.mode === 'swim' || o.mode === 'sit') { const P = o.pose, sz = o.S.sz, y = o.y - (o.hop || 0), k = o.rk || 0, sit = o.mode === 'sit'; A.push([o.x + (sit ? 0 : o.f * (P.ax[0] + P.ax[1]) / 2 * sz * (1 - k)), lerp(sit ? o.y - 40 * sz : y + (P.ay[0] + P.ay[1]) / 2 * sz, gnd(o.x) + 20, k)]); } /* しりもちの間は綱が足もとに落ちる */ const q = G.pull; if (q && !q.near && !q.slip && q.rope) { const w = toWorld(q.x, q.y); A.push([w[0], w[1], 1]); A.sort((a, b) => a[0] - b[0]); }
   const hk = hkS(); A.push([h.x - 24 * hk, h.y - 4]); let d = `M${N1(A[0][0])} ${N1(A[0][1])}`; const sl = 1 - Math.min(1, T * 1.5), vib = T > .35 ? Math.sin(t * 70) * T * 2.4 : 0; for (let i = 1; i < A.length; i++) { const a = A[i - 1], b = A[i], L = hyp(b[0] - a[0], b[1] - a[1]), sg = Math.min(60, L * .22) * sl + vib * (i === 1 || i === A.length - 1 ? 1 : .3); d += `Q${N1((a[0] + b[0]) / 2)} ${N1((a[1] + b[1]) / 2 + sg)} ${N1(b[0])} ${N1(b[1])}`; }
   if (D._rd !== d) { D._rd = d; D.r0.setAttribute('d', d); D.r1.setAttribute('d', d); D.r2.setAttribute('d', d); D.rs.setAttribute('d', d); D.rs.setAttribute('transform', 'translate(5 9)'); const w = Math.round((7.8 - T * 1.6) * 10) / 10; if (D._rw !== w) { D._rw = w; D.r1.setAttribute('stroke-width', w); D.r2.setAttribute('stroke-width', w); D.r0.setAttribute('stroke-width', w + 3); } }
   const idle = !G.pull, a = clamp(h.vx * .05, -24, 24) + (idle ? Math.sin(t * 2.1) * 5 : -T * 16); tf(D.hd, `translate(${N1(h.x)} ${N1(h.y)}) scale(${F(hk * (1 + h.g * .16 + (idle && G.idle > 1.2 ? .05 * Math.sin(t * 5) : 0)))})`); if (!D._hp) { D._hp = D.hd.querySelector('.pulse'); D._hb = D.hd.querySelector('.bd'); } tf(D._hb, `rotate(${N1(a)})`); opa(D._hp, idle ? .55 + .45 * Math.sin(t * 5) : 0); tf(D._hp, `rotate(${N1(t * 26)}) scale(${F(1 + .08 * Math.sin(t * 5))})`);
