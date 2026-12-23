@@ -2,7 +2,7 @@
 from pack import *
 from melt_tree import build,split,soften,poses,branch_poses,ss
 r=load_raw(); P=Pack(); no=lambda x,y,z:False
-TC=np.array([[0.705,0.470,0.000],[0.771,0.519,0.005],[0.843,0.488,0.023],[0.886,0.393,0.058],[0.890,0.279,0.104],[0.866,0.177,0.159],[0.846,0.100,0.228],[0.849,0.053,0.302],[0.872,0.035,0.362],[0.915,0.032,0.405]]); LG=[((.47,.25,.165),(.225,.185,.225),.135,.082),((.225,.185,.225),(.560,.088,.292),.080,.048),((.560,.086,.292),(.632,.078,.300),.049,.035),((.575,.060,.300),(.262,.036,.345),.041,.031),((.262,.037,.345),(.150,.036,.353),.036,.036)]
+TC=np.array([[0.705,0.470,0.000],[0.771,0.519,0.005],[0.843,0.488,0.023],[0.886,0.393,0.058],[0.889,0.279,0.104],[0.870,0.175,0.157],[0.852,0.094,0.222],[0.848,0.048,0.299],[0.874,0.032,0.373],[0.935,0.024,0.430]]); LG=[((.47,.25,.165),(.225,.185,.225),.135,.082),((.225,.185,.225),(.560,.088,.292),.080,.048),((.560,.086,.292),(.632,.078,.300),.049,.035),((.575,.060,.300),(.262,.036,.345),.041,.031),((.262,.037,.345),(.150,.036,.353),.036,.036)]
 def tailL(P): # 尾の升か（native/unicorn.h の尾の芯と後ろ脚の骨に、どちらが近いか）。付け根の近くは体の続き(-1)
     q=np.asarray(P,float)-[0,.665,0]; s=np.linspace(0,9,181); i=np.minimum(s.astype(int),8); c=TC[i]+(TC[i+1]-TC[i])*(s-i)[:,None]; d=np.linalg.norm(q[:,None]-c[None],axis=2); u=s/9; w=.030+.095*ss(u/.50); e=d-w; k=e.argmin(1); dT=e[np.arange(len(q)),k]; dL=np.full(len(q),9.)
     for a,b,r1,r2 in LG:
@@ -64,7 +64,14 @@ PL={'unicorn':PLu,'swan':PLs,'lily':PLl} # 頭と首（と翼）は氷を厚め�
 def one(n):
     P=Pack()
     p=r[n+'@p']; FP=flat(n); order,i=reorder(p,r[n+'@i']); nd,f_,tb,vx=build(p[order],np.asarray(i).reshape(-1,3),CF[n][0],np.array(CF[n][1]),*CF[n][2:],lab=tailL if n=='unicorn' else None)
-    src,own,X_,T_,nd,f_=split(p[order],i,nd,f_,tb); tb[:,7]=0; o2,i=reorder(X_,T_); O0=order; order=O0[src[o2]]; own=O0[own[o2]]; X_=X_[o2]; nd=nd[o2]; f_=f_[o2]; dp=np.linalg.norm(X_-p[order],axis=1)>1e-6; FQ=np.where(dp[:,None],X_,FP[order]); du=own!=order; P.quant(n+'.p',X_); P.index(n+'.i',i); S_=r[n+'@s'][order].astype('f8'); S_[du]=X_[du]; S_=soften(S_,np.asarray(i).reshape(-1,3),du) if du.any() else S_; S_[nd==0]=np.where(du[nd==0][:,None],X_[nd==0],r[n+'@s'][order][nd==0]); P.quant(n+'.s',S_-X_,16); P.quant(n+'.c',r[n+'@c'][own],16)
+    if n=='unicorn': # 像と台の切れ目は、足や尾の側面でなく平らな雪の上に置く（側面を切ると、台側の三角形だけ上を向いて光り、ギザギザの歯に見える）
+        F0=np.asarray(i).reshape(-1,3); q0=p[order]; m0=(r[n+'@n'][order][:,1]<.975)&(q0[:,1]>CF[n][0]-.030)&(np.abs(q0[:,0]-.02)<1.0)&(np.abs(q0[:,2]-.03)<.50); c0=0
+        for _ in range(12):
+            a=nd[F0]; b=a.max(1); t=np.where((a.min(1)==0)&(b>0))[0]; j=a[t].argmax(1); v=F0[t]; g=np.repeat(v[np.arange(len(t)),j],3); v=v.ravel(); k=(nd[v]==0)&m0[v]
+            if not k.any(): break
+            v,u=np.unique(v[k],return_index=True); g=g[k][u]; nd[v]=nd[g]; f_[v]=f_[g]; c0+=len(v)
+        print('  像の側へ入れた接地の頂点',c0)
+    src,own,X_,T_,nd,f_=split(p[order],i,nd,f_,tb); tb[:,7]=0; o2,i=reorder(X_,T_); O0=order; order=O0[src[o2]]; own=O0[own[o2]]; X_=X_[o2]; nd=nd[o2]; f_=f_[o2]; dp=np.linalg.norm(X_-p[order],axis=1)>1e-6; FQ=np.where(dp[:,None],X_,FP[order]); du=own!=order; X_=X_.copy(); X_[du&(nd==0)]-=.0008*r[n+'@n'][order][du&(nd==0)]; P.quant(n+'.p',X_); P.index(n+'.i',i); S_=r[n+'@s'][order].astype('f8'); S_[du]=X_[du]; S_=soften(S_,np.asarray(i).reshape(-1,3),du) if du.any() else S_; S_[nd==0]=np.where(du[nd==0][:,None],X_[nd==0],r[n+'@s'][order][nd==0]); P.quant(n+'.s',S_-X_,16); P.quant(n+'.c',r[n+'@c'][own],16)
     dd=soft(p,r[n+'@d'],.05 if n=='unicorn' else .03)[order]; kk=np.column_stack([r[n+'@o'][order],np.clip(r[n+'@f'][order],-.12,.12),r[n+'@y'][order]]).astype('f8'); NN=r[n+'@n'][order].astype('f8')
     from scipy.spatial import cKDTree # 足が離れたあとの台の跡: まわりの台の天面と同じ厚み・陰・向きにする（丸い皿の跡を残さない）
     q_=du&(nd==0); g_=(~du)&(nd==0)&(NN[:,1]>.9)&(kk[:,0]>.55)&(X_[:,1]>CF[n][0]-.06)

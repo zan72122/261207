@@ -16,7 +16,7 @@ static float uniBase(V3 p){ // 天面 y=PH。上は布のようなひだの岩�
  float st=sdBox(p-V3(.02f,.055f,.03f),{1.20f,.085f,.68f},.022f)+.004f*fbm(p*5.f,2);
  return std::min(smin(top,bl,.05f),st);}
 static float unicorn(V3 p){float b=uniBase(p);V3 q=p-V3(0,PH+.005f,0);float bb=sdAABB(q,{-1.12f,-.1f,-.45f},{1.12f,1.75f,.60f});if(bb>.3f)return std::min(b,bb+.05f);
- float d=uniFig(q);
+ q.y=std::max(q.y,.027f);/* 台に着く所は、下端をまっすぐ下ろして雪で埋める（網目より薄いすき間があると、面がつぶれて穴があく） */float d=uniFig(q);
  return smin(b,d,.030f);}
 // ---------------- 白鳥
 // 羽根: なめらかな刃と、浮き出た一本の軸だけ（細かい羽枝を彫ると網目の細かさが足りず、しわの寄った葉に見える）。刃は軸を中心に少し傾け、隣の羽根の下へもぐり込ませる
@@ -90,7 +90,7 @@ int main(int argc,char**argv){float q=argc>1?atof(argv[1]):1.f;std::string only=
   {std::vector<V3> a=m.p,b=m.n;for(int it=0;it<4;it++){const float kf=it&1?-.52f:.50f;auto z=a;auto y=b;parallel(N,[&](int i){V3 s,t;for(int q:nb[i]){s+=a[q];t+=b[q];}if(nb[i].size()){z[i]=a[i]+(s/nb[i].size()-a[i])*kf;y[i]=norm(b[i]+t*.5f/nb[i].size());}},2048);a=z;b=y;}m.p=a;m.n=b;} // 格子の細かいざらつきを取る
   // 間引き: 値はすべて細かい網目で求めてから、平らな所の頂点だけ減らす（残した頂点の値はそのまま）
   auto kp=decimate(m,j.tri,1e9f,.045f);auto pk=[&](auto&a){auto o=a;o.resize(kp.size());for(size_t i=0;i<kp.size();i++)o[i]=a[kp[i]];a=o;};pk(ps);pk(C);pk(D);pk(A);pk(fr);pk(Tm);pk(ey);
-  std::string n=j.n;saveMesh(n,m);save(n+"@s","f4",ps,3);save(n+"@c","f4",C,3);save(n+"@d","f4",D,1);save(n+"@o","f4",A,1);save(n+"@f","f4",fr,1);save(n+"@t","f4",Tm,1);save(n+"@y","f4",ey,1);
+  printf("%s 向きの直し %d面\n",j.n,fixNormals(m));std::string n=j.n;saveMesh(n,m);save(n+"@s","f4",ps,3);save(n+"@c","f4",C,3);save(n+"@d","f4",D,1);save(n+"@o","f4",A,1);save(n+"@f","f4",fr,1);save(n+"@t","f4",Tm,1);save(n+"@y","f4",ey,1);
   if(uni){std::vector<V3> e;for(float s:{1.f,-1.f}){auto g=[&](V3 a){V3 w=HA*a.x+HF*a.y+V3(0,0,a.z*s);return rotY(w,HY);};V3 c=fromHead(hp(EYE.x,EYE.y,EYE.z*s))+V3(0,PH+.005f,0);V3 Y=cross(EO,EX);if(Y.y<0)Y=-Y;e.push_back(c);e.push_back(g(EO));e.push_back(g(Y));e.push_back(V3(ER));}save("eyes@e","f4",e,3);}
   if(argc>3){std::vector<Cam> V;if(uni)V={{{0,1.35f,5.4f},{0,1.15f,0},24},{{-1.6f,1.86f,2.0f},{-.58f,1.84f,.05f},15},{{-2.6f,1.7f,3.6f},{-.1f,1.2f,0},26},{{-1.25f,1.91f,1.5f},{-.60f,1.81f,.10f},8}};else V={{{-1.2f,1.2f,3.2f},{0,.85f,0},26},{{-1.2f,1.7f,1.9f},{-.1f,1.0f,0},24}};clay(m,V,900,700,2,"build/clay.ppm");}
   printf("  %.1fs\n",T.s());}

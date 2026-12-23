@@ -31,7 +31,7 @@ export function buildMelt(pk, sim, hall, G) {
  if(uPass<.5){th=D;s.nb=normalize(-s.n+s.v*-.3);}s.th=clamp(th,.012,D*1.7+.05);if(dot(s.nb,s.v)>-.05)s.nb=normalize(s.nb-s.v*(.1+dot(s.nb,s.v)));
  float cv=vK.z*4.*(1.-mf)*(1.-uSnow*vF)*(1.-(1.-vF)*smoothstep(uBaseY-.10,uBaseY-.03,vL.y)*smoothstep(.02,.16,W.y));float edge=smoothstep(.02,.24,-cv),groove=smoothstep(.02,.22,cv);float gr=n3(vL*vec3(3.,9.,3.)).x;
  // 彫りの毛筋（たてがみ・前髪・尾）
- float sk=smoothstep(.15,.22,vK.w)*(1.-W.x);if(sk>.01){{vec3 dx=dFdx(vP),dy=dFdy(vP),r1=cross(dy,s.n),r2=cross(s.n,dx);float dt=dot(dx,r1);sk*=smoothstep(46.,24.,length(dFdx(vK.w)*r1+dFdy(vK.w)*r2)/max(abs(dt),1e-12));}}
+ float sk=smoothstep(.15,.22,vK.w)*(1.-W.x)*smoothstep(uBaseY+.055,uBaseY+.115,vL.y);if(sk>.01){{vec3 dx=dFdx(vP),dy=dFdy(vP),r1=cross(dy,s.n),r2=cross(s.n,dx);float dt=dot(dx,r1);sk*=smoothstep(46.,24.,length(dFdx(vK.w)*r1+dFdy(vK.w)*r2)/max(abs(dt),1e-12));}}
  s.melt=W.x;s.ao=mix(mix(vK.y,.92,max(smoothstep(.05,.45,W.y)*.85,.58*smoothstep(uBaseY-.10,uBaseY-.03,vL.y)*smoothstep(uBaseY+.06,uBaseY+.02,vL.y))),.96,mf)*mix(1.,.86+.14*sin(vK.w*34.+vL.y*5.),sk*.8*smoothstep(1.8,.4,fwidth(vK.w*34.)));s.E=irr(vP,s.n)*.6+irr(vP,s.v)*.4;
  // 描き分け（原画と同じ）: 像は白い雪、台の天面は雪の冠、台の胴は青い透明氷。溶けると像も透き通る
  float figure=vF,dry=1.-smoothstep(.0,.55,W.x)*.82;float cap=smoothstep(uBaseY-.16-.05*gr,uBaseY-.10,vL.y)*(1.-figure);
