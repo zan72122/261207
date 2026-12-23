@@ -17,7 +17,11 @@ so4=[]; occ,keep=so4,occ; O('hl',h['hlock']['p'],h['hlock']['i']); O('hc',h['hco
 import scipy.sparse as sp_; q_=d['quads']; e_=np.vstack([q_[:,[0,1]],q_[:,[1,2]],q_[:,[2,3]],q_[:,[3,0]]]); A_=sp_.coo_matrix((np.ones(len(e_)*2),(np.r_[e_[:,0],e_[:,1]],np.r_[e_[:,1],e_[:,0]])),shape=(len(hs),)*2).tocsr(); A_.data[:]=1; dg_=np.maximum(np.asarray(A_.sum(1)).ravel(),1); wb_=np.clip((1.41-d['Y'][:,1])/.03,0,1) # 肩と背中では、揺れて離れる髪の遮蔽が染みに見えないようぼかして薄める
 for _ in range(40): hs=hs+(A_@hs/dg_-hs)*.8*wb_
 hs=hs+(1-hs)*.45*wb_
-sk[:,0]*=.30+.70*hs; np.save('build/ao_skin.npy',sk) # 髪が肌に落とす、生え際のやわらかい影
+sk[:,0]*=.30+.70*hs; _Y=d['Y']; _sm=lambda x,a_,b_: (lambda q:q*q*(3-2*q))(np.clip((x-a_)/(b_-a_),0,1)); _w=_sm(np.abs(_Y[:,0]),.075,.100)*_sm(np.abs(_Y[:,0]),.215,.185)*_sm(_Y[:,1],1.26,1.29)*_sm(_Y[:,1],1.455,1.425) # 袖ぐりのまわり: 袖の内側のひだを拾ったまだらな陰を、ひと続きのやわらかい陰にならす
+for _c in (0,1):
+    for _ in range(60): sk[:,_c]+=(A_@sk[:,_c]/dg_-sk[:,_c])*.8*_w
+    sk[:,_c]+=(1-sk[:,_c])*.40*_w
+np.save('build/ao_skin.npy',sk) # 髪が肌に落とす、生え際のやわらかい影
 cf_=lambda: np.where((h['hlock']['b'][:,:1]>.94)&(h['hlock']['b'][:,1:2]<.47)&(h['hlock']['p'][:,1:2]>1.47),.74,0) # 額と分け目から生え始める細い束は、肌に近いだけで暗く沈めない
 so3=list(occ); O('hlock',h['hlock']['p'],h['hlock']['i']); O('hcore',h['hcore']['p'],h['hcore']['i'])
 for k in h: h[k]['c']=run('o',h[k]['p'],h[k]['n'],.085,40,occ)[:,None]*h[k].pop('dim',1.) # 束の芯は暗く沈める

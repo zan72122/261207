@@ -42,7 +42,7 @@ def morph(d):
     m=sum(w*target(k) for k,w in d.items()); f=np.ones(len(x))
     for s in 'lr': f+= (EYE-1)*sculpt_w(x0,*eye_frame(x0,g)[s])
     return turned(m*f[:,None])
-MO={'blink':morph({'eyeBlinkLeft':1.0,'eyeBlinkRight':1.0}),'smile':morph({'mouthSmileLeft':.52,'mouthSmileRight':.52,'cheekSquintLeft':1.0,'cheekSquintRight':1.0,'eyeSquintLeft':1.22,'eyeSquintRight':1.22}),
+MO={'blink':morph({'eyeBlinkLeft':1.0,'eyeBlinkRight':1.0}),'smile':morph({'mouthSmileLeft':.52,'mouthSmileRight':.52,'cheekSquintLeft':1.0,'cheekSquintRight':1.0,'eyeSquintLeft':1.48,'eyeSquintRight':1.48}),
     'brow':morph({'browInnerUp':.10,'browOuterUpLeft':.42,'browOuterUpRight':.42,'eyeWideLeft':.06,'eyeWideRight':.06}),'open':morph({'jawOpen':.16,'mouthFunnel':.10})}
 # --- 唇の領域: 輪郭のエッジループを辿る
 adj={}
@@ -219,7 +219,7 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
 for s in 'lr':
     c,r=eyes[s]; my=x[455][1]; P0=np.array([c[0]*1.22,my+.56*(c[1]-my),0.]); q_=np.exp(-(((Y[:,0]-P0[0])/.20)**2+((Y[:,1]-P0[1])/.145)**2))*(Y[:,2]>x[455][2]-.75)*(1-smooth(S@lip/.2)); near=smooth((np.linalg.norm(Y-c,axis=1)/r-1.10)/1.1); morphs['smile']+=(N*.060+np.array([0,.036,0]))*(q_*near)[:,None]
 for s in 'lr': # 笑っても下まぶたは一直線にならず、眼球の丸みに沿った浅い弧を保つ
-    c,r=eyes[s]; Q=(Y-c)/r; X2=Q[:,0]*np.sign(c[0]); w_=np.exp(-((X2-.20)/.66)**4)*smooth((1.75-np.linalg.norm(Q,axis=1))/.6)*(Q[:,2]>0)*smooth((.05-Q[:,1])/.25); morphs['smile'][:,1]*=1-.24*w_
+    c,r=eyes[s]; Q=(Y-c)/r; X2=Q[:,0]*np.sign(c[0]); w_=np.exp(-((X2-.20)/.66)**4)*smooth((1.75-np.linalg.norm(Q,axis=1))/.6)*(Q[:,2]>0)*smooth((.05-Q[:,1])/.25); morphs['smile'][:,1]*=1-.24*w_; Y2=Q[:,1]; morphs['smile']+=N*((.017*np.exp(-((Y2+.70)/.15)**2)-.007*np.exp(-((Y2+1.12)/.17)**2))*np.exp(-((X2-.05)/.80)**4)*(Q[:,2]>0))[:,None] # 目が笑うときの、下まぶたのすぐ下のふっくらした丸み
 # 閉じた目: 上まぶたの縁を下まぶたの縁へぴったり合わせる（元の変形のままだと鼻側にすき間が残り、目尻では縁を通り越して段になる）
 for s in 'lr':
     c,r=eyes[s]; sg=np.sign(c[0]); D=Y-c; R_=np.linalg.norm(D,axis=1); az_=np.arctan2(D[:,0]*sg,D[:,2]); hz=np.hypot(D[:,0],D[:,2]); el_=np.arctan2(D[:,1],hz)
