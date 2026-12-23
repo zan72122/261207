@@ -172,7 +172,7 @@ for dk,r_ in [(7,.0030),(-7,.0030),(13,.0024),(-13,.0024)]: pg_,ng_,_=skin_pt((P
    
 # --- 髪花とティアラ
 br=pickle.load(open('build/braid.pkl','rb')); 
-for a,r_,tn in [(-62,.0165,.0),(-78,.0125,.7),(-49,.0115,.35),(-93,.0105,.2),(66,.0150,.35),(80,.0115,.0),(54,.0105,.8),(100,.0120,.5)]:
+for a,r_,tn in [(-62,.0165,.0),(-78,.0125,.7),(-49,.0115,.35),(66,.0150,.35),(80,.0115,.0),(54,.0105,.8)]:
     k=np.argmin(np.abs(br['A']-a)); c_=br['cen'][k]+br['nn'][k]*.0085; petalflower(F,c_,br['nn'][k]+np.array([0,.15,.1]),r_,5,[0,0,4.,tn],hd,None,.40,rng.random()*2); petalflower(F,c_+br['nn'][k]*r_*.1,br['nn'][k],r_*.55,5,[0,0,4.,tn+.05],hd,None,.8,.6)
     for q_ in (-1,1):
         U,V=np.meshgrid(np.linspace(0,1,7),np.linspace(-1,1,5),indexing='ij'); d=br['t'][k]*q_*.8+br['bb'][k]*.5*(1 if k%2 else -1); d/=np.linalg.norm(d); e_=np.cross(br['nn'][k],d); pp=c_+d*(r_*.72+U*.0125)[...,None]+e_*(V*.0036*np.sin(np.pi*np.clip(U*.95+.03,0,1))**.8)[...,None]+br['nn'][k]*(-.0030+.0052*np.sin(np.pi*U*.62)+.0012*np.abs(V))[...,None]; i=np.arange(35).reshape(7,5); fa=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); pp=pp.reshape(-1,3); put(F,pp,tnorm(pp,tri(fa)),fa,hd,None,np.column_stack([U.ravel(),V.ravel()*.5+.5,np.full(35,5.),np.zeros(35)]))
