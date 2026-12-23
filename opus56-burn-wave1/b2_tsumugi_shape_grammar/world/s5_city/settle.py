@@ -10,11 +10,12 @@ def table(items):
     S = np.full((NX, NZ), -999.)
     for n, lo, hi, M in items:
         if not n.startswith(FLOOR): continue
+        if n[:2] == '舗装': lo, hi = lo * [0, 1, 1] - [2.08, 0, 0], hi * [0, 1, 1] + [2.08, 0, 0]      # 路面の土台（s5_base）は縁石の下まで通っている
         q = np.stack([a.ravel() for a in np.meshgrid(*[np.linspace(lo[k], hi[k], max(2, int((hi[k] - lo[k]) / .21))) for k in (0, 2)])], 1)
         q = q[np.hypot(*q.T) < 8.4] if n[:2] == '張出' else q[:0] if n[:2] == '段庭' else q
         for i in range(0, len(M), 1500): m = M[i:i + 1500]; X = np.einsum('nij,kj->nki', m[:, :, [0, 2]], q) + m[:, None, :, 3]; np.maximum.at(S, cell_(X[..., 0].ravel(), X[..., 2].ravel()), X[..., 1].ravel())
     import glob
-    for f in glob.glob(os.path.join(CACHE, 's5_mosaic*.tsg')): P = load(os.path.basename(f)[:-4])['P'].astype(float); np.maximum.at(S, cell_(P[:, 0], P[:, 2]), P[:, 1])
+    for f in glob.glob(os.path.join(CACHE, 's5_mosaic*.tsg')): P = load(os.path.basename(f)[:-4])['P'].astype(float); E = np.full((NX, NZ), -999.); np.maximum.at(E, cell_(P[:, 0], P[:, 2]), P[:, 1]); S = np.maximum(S, maximum_filter(E, 3))
     for c in 'ac': E = np.full((NX, NZ), -999.); P = load(f's5_canal{c}_e')['P'].astype(float); np.maximum.at(E, cell_(P[:, 0], P[:, 2]), P[:, 1]); S = np.maximum(S, maximum_filter(E, 3))
     return S
 def feet(P): lo, hi = P.min(0), P.max(0); q = P[P[:, 1] < lo[1] + max(.05, .02 * (hi[1] - lo[1]))]; return lo, hi, q[np.linspace(0, len(q) - 1, min(24, len(q))).astype(int)]

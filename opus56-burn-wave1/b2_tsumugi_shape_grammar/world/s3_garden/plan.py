@@ -29,6 +29,7 @@ def base(k, u, z):
     g = ground(u + px(z), z); L = level(k, z); rim = U0 + STEP * k + 8.0; t = ss(rim - 1.0, rim + .6, u); h = g * (1 - t) + np.maximum(g, L) * t
     if k == 4:                                                                                          # 最後の段の外：岩棚三段で下り、裾は砂の寄りが舌のように伸びる
         v = bankv(u, z); x = np.clip(v, 0, 1) * 3; f = x % 1; st = np.where(v >= 1, 1, (np.floor(x) + ss(.22, .80, f)) / 3); h = g + (h - g) * (1 - st) + .16 * fbm(np.stack([u, 0 * u, z], -1).reshape(-1, 3), 1.1, 3, 86).reshape(u.shape) * ss(0, .12, v) * ss(1.5, .9, v) + .42 * np.exp(-1.6 * np.maximum(v - 1, 0)) * ss(.5, 1, v) * np.interp(-np.asarray(z, float), -_zb, ss(-.9, 1.4, _w3))
+        w = fbm(np.stack([u, 0 * u, z], -1).reshape(-1, 3), .35, 3, 87).reshape(u.shape); q = .40; a = h / q + 1.1 * w; h = h + .85 * ss(.0, .10, v) * ss(1.2, .92, v) * ss(-.22, .02, w) * ((np.floor(a) + ss(.50, .92, a % 1)) - a + .3) * q      # 斜面を薄い層の重なりに割る（層の高さ約40cm）
     return g + (h - g) * ss(-52.1, -48.6, z) * ss(19.8, 16.6, z)                                        # 段の両端（手前と谷側）でも盛土を地面へ下ろし、床の網の端を浮かせない
 # ---------------------------------------------------------------- 小径 (段, 点列(u,z), 幅)
 def loop(c, r, n=60): a = np.linspace(0, 2 * np.pi, n); return np.stack([c[0] + r * np.sin(a), c[1] + r * np.cos(a)], 1)
@@ -85,7 +86,7 @@ def _fh(x, z, k=None):
     for q in range(5):
         m = t == q
         if m.any(): h[m] = base(q, u[m], z[m])
-    l = lift(u, z); return h + .06 * l - .10 * (1 - l) + relief(u, z) * l * (z > -56) - 1.8 * ss(72.5, 75.6, u)
+    l = lift(u, z); return h + .06 * l - .10 * (1 - l) + relief(u, z) * l * (z > -56) - 1.8 * ss(72.5, 75.6, u) - 1.2 * ss(-51.2, -52.2, z)
 _SEA = None
 def sea(x, z):
     """他区画（S6）の海底の高さと色。cache/s6_seabed があれば光線で写し取り、無ければ ground() と砂の既定色"""

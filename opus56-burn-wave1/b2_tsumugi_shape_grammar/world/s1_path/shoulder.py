@@ -77,9 +77,9 @@ def go(b):
         """左手前：それまでに置いた物を外し、主（大きな貝）＋小株＋三日月に並ぶ中・小の貝＋片側の草の株立ち、を群れごとに組む。乱数は独立（ほかの場所を変えない）"""
         rs = np.random.default_rng(5151); Q[:] = [q for q in Q if not (q[2] < 0 and WIN[0] < q[1] < WIN[1])]; T_ = []; ok = lambda u, x, r: abs(x) > HW + .10 + r and abs(x) < 5.1 and all(np.hypot(u - a, x - c) > r + q for a, c, q in T_); tn = lambda: lch(np.clip(rs.normal(.99, .025), .9, 1.03), .012, rs.uniform(0, 360))
         def add(nm, u, x, s, sink, tl=4, yaw=None, k=.42): Q.append((nm, float(u), float(x), float(s), sink, rs.normal(0, np.radians(tl)), rs.normal(0, np.radians(tl)), rs.uniform(0, 360) if yaw is None else yaw, tn())); T_.append((u, x, s * k))
-        mains = ['法螺貝', '帆立_rose', '鸚鵡貝', '仰向け帆立と真珠', '帆立_lilac']
+        mains = ['帆立_lilac', '仰向け帆立と真珠', '鸚鵡貝', '法螺貝', '帆立_rose']
         for h, (u0, x0, r0) in enumerate(HERD):
-            Bk = frame(u0)[3][0]; cam_ = np.degrees(np.arctan2(*(EYE - at(u0, x0))[[0, 2]])); a0 = rs.uniform(0, 360); nm = mains[h % len(mains)]; add(nm, u0, x0, big[nm] * rs.uniform(1.25, 1.45), D[nm][2] + .02, 3, cam_ + rs.uniform(-25, 25)); a = np.radians(a0 + 200); add(f'小株{h % 4}', u0 + .62 * r0 * np.cos(a), x0 + .50 * r0 * np.sin(a), rs.uniform(1.05, 1.35), .03, 3); add('灯籠', u0 + .95 * r0, -(HW + .38), 1.0, .03, 0, 0)
+            Bk = frame(u0)[3][0]; cam_ = np.degrees(np.arctan2(*(EYE - at(u0, x0))[[0, 2]])); a0 = rs.uniform(0, 360); nm = mains[h % len(mains)]; add(nm, u0, x0, big[nm] * rs.uniform(1.25, 1.45), D[nm][2] + .02, 3, cam_ + (30 if nm == '法螺貝' else 0) + rs.uniform(-20, 20)); a = np.radians(a0 + 200); add(f'小株{h % 4}', u0 + .62 * r0 * np.cos(a), x0 + .50 * r0 * np.sin(a), rs.uniform(1.05, 1.35), .03, 3); add('灯籠', u0 + .95 * r0, -(HW + .38), 1.0, .03, 0, 0)
             for j, (lo, hi, n) in enumerate(((.22, .34, 5), (.10, .19, 16), (.05, .10, 46))):                         # 大きさの三段：外へ行くほど小さく、三日月の片側に寄る
                 m = 0
                 for _ in range(n * 12):

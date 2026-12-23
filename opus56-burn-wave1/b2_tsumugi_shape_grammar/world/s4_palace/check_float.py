@@ -26,13 +26,15 @@ for o in J['objects']:
         for i in range(0, len(q), 400): e = q[i:i + 400]; W = np.einsum('nij,kj->nki', M[e, :, :3], C) + M[e, None, :, 3]; X.append(W.reshape(-1, 3).astype(np.float32)); own.append(np.repeat(t + e, len(C)))
     names += [n] * len(M); pos.append(M[:, :, 3]); t += len(M)
 X = np.concatenate(X); own = np.concatenate(own); pos = np.concatenate(pos); G = ground(X[:, 0], X[:, 2]); print('点', len(X), '配置', t)
-c = np.floor((X - X.min(0)) / V).astype(np.int64) + 1; d = c.max(0) + 2; key = (c[:, 0] * d[1] + c[:, 1]) * d[2] + c[:, 2]; u, inv = np.unique(key, return_inverse=True); E = []
+lo_ = X.min(0); d = np.floor((X.max(0) - lo_) / V).astype(np.int64) + 3; key = np.zeros(len(X), np.int64)
+for a_ in range(3): key = key * d[a_] + np.floor((X[:, a_] - lo_[a_]) / V).astype(np.int32) + 1      # 軸ごとに足して作業領域を小さく
+u, inv = np.unique(key, return_inverse=True); inv = inv.astype(np.int32); del key; E = []
 for dx in (-1, 0, 1):
     for dy in (-1, 0, 1):
         for dz in (-1, 0, 1):
             f = (dx * d[1] + dy) * d[2] + dz
             if f > 0: j = np.searchsorted(u, u + f); j[j == len(u)] = 0; h = u[j] == u + f; E.append(np.stack([np.nonzero(h)[0], j[h]], 1))
-E = np.concatenate(E); N, L = connected_components(coo_matrix((np.ones(len(E), bool), (E[:, 0], E[:, 1])), shape=(len(u),) * 2), directed=False); lp = L[inv]; root = np.zeros(N, bool); root[lp[X[:, 1] < G + .06]] = True; ok = np.zeros(t, bool); np.logical_or.at(ok, own, root[lp]); bad = np.nonzero(~ok)[0]; print('升', len(u), '塊', N, '地に繋がらない配置', len(bad))
+E = np.concatenate(E).astype(np.int32); N, L = connected_components(coo_matrix((np.ones(len(E), bool), (E[:, 0], E[:, 1])), shape=(len(u),) * 2), directed=False); lp = L[inv]; root = np.zeros(N, bool); root[lp[X[:, 1] < G + .06]] = True; ok = np.zeros(t, bool); np.logical_or.at(ok, own, root[lp]); bad = np.nonzero(~ok)[0]; print('升', len(u), '塊', N, '地に繋がらない配置', len(bad))
 if len(bad):
     from scipy.spatial import cKDTree
     f = root[lp]; near = np.isin(own, bad); f &= np.isin(own, np.nonzero(ok)[0]); bx = X[near]; f &= (X > bx.min(0) - 2).all(1) & (X < bx.max(0) + 2).all(1); T = cKDTree(X[f]); D = np.full(t, 9.); np.minimum.at(D, own[near], np.minimum(T.query(X[near])[0], X[near, 1] - G[near])); bad = bad[D[bad] > .10]; print('うち実際の隙間が 10cm を超える物', len(bad))

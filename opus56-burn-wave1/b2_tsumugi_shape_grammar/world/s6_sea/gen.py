@@ -1,5 +1,5 @@
 """S6 海底・海藻林・泳ぐ者・海山：python3 world/s6_sea/gen.py → cache/s6.json（引数に段の名を並べると、その段だけ彫り直して合わせる：gen.py swim forest）
- 段の順＝海底の網(seabed) → 泳ぐ者(swim) → 岩礁と海藻林(forest) → 海山・帆船・列柱(far) → 小物と物語(small)。後の段は前の段の実体（網の高さ・船の位置）を読む。"""
+ 段の順＝海底の網(seabed) → 泳ぐ者(swim) → 岩礁と海藻林(forest) → 急斜面の岩棚(slope) → 左手前の小径(lane) → 海山・帆船・列柱(far) → 小物と物語(small)。後の段は前の段の実体（網の高さ・船の位置）を読む。"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from world.s6_sea.common import *
 STAGES = ['seabed', 'swim', 'forest', 'slope', 'lane', 'far', 'small']
@@ -34,9 +34,19 @@ def floating(b):
         q = g > .04; n += len(M); bad += int(q.sum())
         if q.any(): print('   浮き:', k, int(q.sum()), '/', len(M), '最大', round(float(g.max()), 2), 'm', M[g.argmax(), :, 3].round(1))
     print(f'  浮き検査：{n} 個中 {bad} 個'); return bad
+def aside(b):
+    """大シャコ貝の口に葉がかからないよう、丈に応じて植物をよける（葉は潮下へ流れるので、潮上側ほど広く）"""
+    from world.s6_sea.small import clams; C = clams()
+    for k, L in b.buf.items():
+        if not k.startswith(('帯昆布', '大昆布', '海草', '羽藻', 'あおさ')): continue
+        h = {'帯': 4.2, '大': 9., '海': .9, '羽': 1.2, 'あ': .5}[k[0]]
+        for i, (M, t) in enumerate(L):
+            s = np.linalg.norm(M[:, :, 0], axis=1); keep = np.ones(len(M), bool)
+            for x, z, r, _ in C: dx, dz = M[:, 0, 3] - x, M[:, 2, 3] - z; up = np.clip(dx * TIDE[0] + dz * TIDE[2], -h * s, 0); keep &= np.hypot(dx - up * TIDE[0], dz - up * TIDE[2]) > 1.35 * r + .30 * h * s
+            L[i] = (M[keep], t[keep] if t is not None and np.ndim(t) == 2 and len(t) == len(M) else t)
 def main(only):
     t = time.time()
     for n in STAGES:
         if not only or n in only: __import__(f'world.s6_sea.{n}', fromlist=['build']).build()
-    b = merge(STAGES); clear(b); b.write(dict(浮き=floating(b))); print(f'S6 通し {time.time() - t:.0f}s')
+    b = merge(STAGES); aside(b); clear(b); b.write(dict(浮き=floating(b))); print(f'S6 通し {time.time() - t:.0f}s')
 if __name__ == '__main__': main(sys.argv[1:])

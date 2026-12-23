@@ -64,6 +64,15 @@ def steep(x, z):
     from scipy.ndimage import map_coordinates, gaussian_filter
     if _SG is None: import world.layout as L; H = gaussian_filter(L._grid().astype(float), .5); a, b = np.gradient(H, CELL); _SG = np.hypot(a, b).astype(np.float32)
     x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); return map_coordinates(_SG, [((x - LO[0]) / CELL).ravel(), ((z - LO[1]) / CELL).ravel()], order=1, mode='nearest').reshape(x.shape)
+LY = (1.9, .62)                                                                           # 地層の厚さ m：大きい層と細い層
+_BAND = np.array([[.865, .050, 42], [.775, .062, 330], [.83, .046, 200], [.90, .035, 70], [.80, .075, 18], [.785, .055, 290], [.855, .055, 165]])
+def layer(x, z, h):
+    """地層の座標（m）。ゆるく波打ち、少し傾く。海底の網も、置く岩棚も同じ層の色と段を使う"""
+    x, z, h = (np.asarray(q, float) for q in (x, z, h)); return h + 1.5 * fbm(np.stack([x, h, z], 1), 1 / 22., 3, 51).astype(float) + .025 * x
+def hash1(i, k=0): return (np.sin(i * 12.9898 + k * 4.1) * 43758.5453) % 1
+def band(ly):
+    """層の色 (L, C, 色相)：大きい層の札を細い層が 3 割だけ揺らす"""
+    a, b = _BAND[(hash1(np.floor(ly / LY[0])) * 7).astype(int)], _BAND[(hash1(np.floor(ly / LY[1]), 3) * 7).astype(int)]; return a[:, 0] * .72 + b[:, 0] * .28, a[:, 1] * .75 + b[:, 1] * .25, a[:, 2]
 _RIM = {}
 def rim(file):
     """部品の裾の輪：方位48等分ごとの、いちばん低い点（下から1割の高さの中で選ぶ）"""
