@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ねんどの おおかぼちゃ</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#5aa9dc,#bfe3e6 46%,#9fcf6a 47%,#8cc45a);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#l{position:fixed;left:50%;top:52%;width:120px;height:104px;margin:-52px 0 0 -60px;border-radius:50% 50% 48% 48%;background:radial-gradient(circle at 36% 30%,#ffb14d,#ef7d1b 60%,#c65a12);animation:b .7s ease-in-out infinite alternate}@keyframes b{from{transform:translateY(-14px) scale(.97,1.05)}to{transform:translateY(10px) scale(1.08,.9)}}
+canvas{position:fixed;inset:0;background:transparent;width:100%;height:100%;display:block;touch-action:none;outline:none}
+</style>
+</head>
+<body>
+<div id="l"></div>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+// ───────── 数学・乱数・色 ─────────
+const TAU = Math.PI * 2, { sin, cos, abs, min, max, floor, sqrt, hypot, exp, PI, atan2, pow } = Math;
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, k) => a + (b - a) * k;
+const ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const easeOutBack = (x, s = 1.9) => { x = clamp(x) - 1; return 1 + x * x * ((s + 1) * x + s); };
+const elastic = x => x <= 0 ? 0 : x >= 1 ? 1 : pow(2, -9 * x) * sin((x * 9 - .75) * TAU / 3) + 1;
+// OKLCH → 線形sRGB
+function ok(L, C, H) {
+  const h = H * PI / 180, a = C * cos(h), b = C * sin(h);
+  const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+  return [clamp(4.0767416621 * l - 3.3077115913 * m + .2309699292 * s), clamp(-1.2684380046 * l + 2.6097574011 * m - .3413193965 * s), clamp(-.0041960863 * l - .7034186147 * m + 1.707614701 * s)];
+}
+const hash2 = (x, y) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+function vnoise(x, y) { const i = floor(x), j = floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return lerp(lerp(hash2(i, j), hash2(i + 1, j), f), lerp(hash2(i, j + 1), hash2(i + 1, j + 1), f), g); }
+const FT = new Float32Array(256 * 256), vper = (x, y, n) => { const i = floor(x), j = floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = i % n, b = (i + 1) % n, c = j % n, d = (j + 1) % n; return lerp(lerp(hash2(a, c), hash2(b, c), f), lerp(hash2(a, d), hash2(b, d), f), g); };
+for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) FT[j * 256 + i] = vper(i / 8, j / 8, 32) * .55 + vper(i / 4 + 9, j / 4 + 5, 64) * .3 + vper(i / 2 + 3, j / 2 + 11, 128) * .15; // ノイズの表（読み込みを速くする）
+const fbm = (x, y) => { x *= 8; y *= 8; const i = floor(x), j = floor(y), f = x - i, g = y - j, a = i & 255, b = (i + 1) & 255, c = (j & 255) << 8, d = ((j + 1) & 255) << 8; return lerp(lerp(FT[c + a], FT[c + b], f), lerp(FT[d + a], FT[d + b], f), g); };
+// 4x4 行列（列優先）
+const M4 = {
+  mul(a, b, o = new Float32Array(16)) { for (let c = 0; c < 4; c++) { const x = b[c * 4], y = b[c * 4 + 1], z = b[c * 4 + 2], w = b[c * 4 + 3]; o[c * 4] = a[0] * x + a[4] * y + a[8] * z + a[12] * w; o[c * 4 + 1] = a[1] * x + a[5] * y + a[9] * z + a[13] * w; o[c * 4 + 2] = a[2] * x + a[6] * y + a[10] * z + a[14] * w; o[c * 4 + 3] = a[3] * x + a[7] * y + a[11] * z + a[15] * w; } return o; },
+  // 平行移動 × 回転(Y→X→Z) × 拡大
+  trs(tx, ty, tz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+    const cx = cos(rx), s_x = sin(rx), cy = cos(ry), s_y = sin(ry), cz = cos(rz), s_z = sin(rz);
+    const m00 = cy * cz + s_y * s_x * s_z, m01 = -cy * s_z + s_y * s_x * cz, m02 = s_y * cx, m10 = cx * s_z, m11 = cx * cz, m12 = -s_x, m20 = -s_y * cz + cy * s_x * s_z, m21 = s_y * s_z + cy * s_x * cz, m22 = cy * cx;
+    return new Float32Array([m00 * sx, m10 * sx, m20 * sx, 0, m01 * sy, m11 * sy, m21 * sy, 0, m02 * sz, m12 * sz, m22 * sz, 0, tx, ty, tz, 1]);
+  },
+  // 支点まわりの変形
+  piv(px, py, pz, rx, ry, rz, sx = 1, sy = 1, sz = 1, ox = 0, oy = 0, oz = 0) { const m = M4.trs(0, 0, 0, rx, ry, rz, sx, sy, sz); m[12] = px + ox - (m[0] * px + m[4] * py + m[8] * pz); m[13] = py + oy - (m[1] * px + m[5] * py + m[9] * pz); m[14] = pz + oz - (m[2] * px + m[6] * py + m[10] * pz); return m; },
+  persp(fy, asp, n, f) { const t = 1 / Math.tan(fy / 2); return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); },
+  ortho(l, r, b, t, n, f) { return new Float32Array([2 / (r - l), 0, 0, 0, 0, 2 / (t - b), 0, 0, 0, 0, -2 / (f - n), 0, -(r + l) / (r - l), -(t + b) / (t - b), -(f + n) / (f - n), 1]); },
+  look(e, c, u) { let zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2], l = 1 / hypot(zx, zy, zz); zx *= l; zy *= l; zz *= l; let xx = u[1] * zz - u[2] * zy, xy = u[2] * zx - u[0] * zz, xz = u[0] * zy - u[1] * zx; l = 1 / hypot(xx, xy, xz); xx *= l; xy *= l; xz *= l; const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx; return new Float32Array([xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0, -(xx * e[0] + xy * e[1] + xz * e[2]), -(yx * e[0] + yy * e[1] + yz * e[2]), -(zx * e[0] + zy * e[1] + zz * e[2]), 1]); },
+  pt(m, x, y, z) { return [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14], m[3] * x + m[7] * y + m[11] * z + m[15]]; }
+};
+const LAYERS = [ok(.79, .125, 350), ok(.885, .145, 95), ok(.80, .115, 185), ok(.72, .13, 300), ok(.80, .15, 60), ok(.93, .05, 90)]; // 粘土の中から出てくる色の層
+// ───────── SDF（距離関数）で粘土を盛り、その場で網目に起こす ─────────
+// 部品 = {f:距離関数, b:骨番号, c:色, k:なめらかに合体する幅}
+const B = { body: 0, head: 1, armL: 2, armR: 3, legL: 4, legR: 5, ear: 6, eye: 7, mouth: 8 };
+function El(cx, cy, cz, rx, ry, rz, b, c, k = .08, rot = 0, rotX = 0) { // 楕円体（Z回転・X回転）
+  const cr = cos(-rot), sr = sin(-rot), cX = cos(-rotX), sX = sin(-rotX);
+  return { b, c, k, f(x, y, z) { x -= cx; y -= cy; z -= cz; if (rot) { const t = x * cr - y * sr; y = x * sr + y * cr; x = t; } if (rotX) { const t = y * cX - z * sX; z = y * sX + z * cX; y = t; } const a = x / rx, d = y / ry, e = z / rz, k0 = sqrt(a * a + d * d + e * e), k1 = sqrt(a * a / (rx * rx) + d * d / (ry * ry) + e * e / (rz * rz)); return k1 < 1e-6 ? -min(rx, ry, rz) : k0 * (k0 - 1) / k1; } };
+}
+function Cap(ax, ay, az, bx, by, bz, ra, rb, b, c, k = .08) { // 太さの変わる棒
+  const dx = bx - ax, dy = by - ay, dz = bz - az, dd = dx * dx + dy * dy + dz * dz || 1e-9;
+  return { b, c, k, f(x, y, z) { const px = x - ax, py = y - ay, pz = z - az, t = clamp((px * dx + py * dy + pz * dz) / dd); return hypot(px - dx * t, py - dy * t, pz - dz * t) - lerp(ra, rb, t); } };
+}
+function Box(cx, cy, cz, hx, hy, hz, r, b, c, k = .05, ry = 0) { const cr = cos(ry), sr = sin(ry); return { b, c, k, f(x, y, z) { x -= cx; y -= cy; z -= cz; if (ry) { const t = x * cr - z * sr; z = x * sr + z * cr; x = t; } const a = abs(x) - hx + r, d = abs(y) - hy + r, e = abs(z) - hz + r; return hypot(max(a, 0), max(d, 0), max(e, 0)) + min(max(a, d, e), 0) - r; } }; }
+const lump = (x, y, z, a) => a * (sin(7.3 * x + 1.3 + 2 * y) * sin(8.1 * y + .4) * sin(6.7 * z + .9) + .5 * sin(15 * x + 3 * z) * sin(14 * y + 2.2) * sin(13 * z + x * 4));
+function sdfOf(pr, la = .012) { return (x, y, z) => { let d = 1e9; for (const q of pr) { const e = q.f(x, y, z), k = q.k, h = max(k - abs(d - e), 0) / k; d = min(d, e) - h * h * k * .25; } return d + lump(x, y, z, la); }; }
+class Mesh {
+  constructor() { this.p = []; this.n = []; this.c = []; this.b = []; this.i = []; this.nv = 0; }
+  v(px, py, pz, nx, ny, nz, c, ao, b0, b1, w, mat) { this.p.push(px, py, pz); this.n.push(nx, ny, nz); this.c.push(c[0], c[1], c[2], ao); this.b.push(b0, b1, w, mat); return this.nv++; }
+  // SDF の零面をサーフェスネットで網目化。色・骨の重み・遮蔽(AO)も距離関数から焼く
+  sdf(pr, cell, o = {}) {
+    if (soft) cell *= 1.28; // CPU描画の環境では網を粗く
+    const la = o.lump ?? .012, D = sdfOf(pr, la), [x0, y0, z0, x1, y1, z1] = o.box, nx = Math.ceil((x1 - x0) / cell) + 1, ny = Math.ceil((y1 - y0) / cell) + 1, nz = Math.ceil((z1 - z0) / cell) + 1, S = new Float32Array(nx * ny * nz), id = new Int32Array(nx * ny * nz).fill(-1), I = (i, j, k) => i + nx * (j + ny * k);
+    const BL = 4, far = BL * cell * 1.9; // 表面から遠い塊は1回の評価で飛ばす
+    for (let k = 0; k < nz; k += BL) for (let j = 0; j < ny; j += BL) for (let i = 0; i < nx; i += BL) { const h = (BL - 1) / 2 * cell, d = D(x0 + i * cell + h, y0 + j * cell + h, z0 + k * cell + h), sk = abs(d) > far, k1 = min(nz, k + BL), j1 = min(ny, j + BL), i1 = min(nx, i + BL); for (let c = k; c < k1; c++) for (let b = j; b < j1; b++) for (let a = i; a < i1; a++) S[I(a, b, c)] = sk ? d : D(x0 + a * cell, y0 + b * cell, z0 + c * cell); }
+    const cols = o.cols, e = .012, wB = new Float32Array(9);
+    for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      let m = 0, sx = 0, sy = 0, sz = 0, n = 0; const g = [S[I(i, j, k)], S[I(i + 1, j, k)], S[I(i, j + 1, k)], S[I(i + 1, j + 1, k)], S[I(i, j, k + 1)], S[I(i + 1, j, k + 1)], S[I(i, j + 1, k + 1)], S[I(i + 1, j + 1, k + 1)]];
+      for (let q = 0; q < 8; q++) if (g[q] < 0) m |= 1 << q; if (m === 0 || m === 255) continue;
+      for (let a = 0; a < 8; a++) for (let ax = 1; ax < 8; ax <<= 1) if (!(a & ax)) { const b = a | ax; if ((g[a] < 0) !== (g[b] < 0)) { const t = g[a] / (g[a] - g[b]); sx += (a & 1) + (ax === 1 ? t : 0); sy += (a >> 1 & 1) + (ax === 2 ? t : 0); sz += (a >> 2 & 1) + (ax === 4 ? t : 0); n++; } }
+      let x = x0 + (i + sx / n) * cell, y = y0 + (j + sy / n) * cell, z = z0 + (k + sz / n) * cell;
+      const qa = D(x + e, y - e, z - e), qb = D(x - e, y - e, z + e), qc = D(x - e, y + e, z - e), qd = D(x + e, y + e, z + e); let gx = qa - qb - qc + qd, gy = -qa - qb + qc + qd, gz = -qa + qb - qc + qd, l = 1 / (hypot(gx, gy, gz) || 1); gx *= l; gy *= l; gz *= l; const dd = (qa + qb + qc + qd) * .25; x -= gx * dd; y -= gy * dd; z -= gz * dd;
+      let ao = 0, s = 1.25; for (let q = 1; q <= 3; q++) { const h = .078 * q * (o.aoS || 1); ao += (h - D(x + gx * h, y + gy * h, z + gz * h)) * s / (o.aoS || 1); s *= .65; } ao = clamp(1 - ao * 2.2, .25, 1); if (o.floor !== undefined) ao *= clamp(.55 + (y - o.floor) * 1.1, .4, 1);
+      wB.fill(0); let c = [0, 0, 0], cw = 0; for (const q of pr) { const dq = q.f(x, y, z), w = exp(-max(dq, 0) / .035); wB[q.b] += w; const w2 = exp(-max(dq, 0) / .012) + 1e-9; c[0] += q.c[0] * w2; c[1] += q.c[1] * w2; c[2] += q.c[2] * w2; cw += w2; }
+      let a = 0, b = -1; for (let q = 1; q < 9; q++) if (wB[q] > wB[a]) a = q; for (let q = 0; q < 9; q++) if (q !== a && wB[q] > 0 && (b < 0 || wB[q] > wB[b])) b = q; if (b < 0) b = a; const w = a === b ? 1 : wB[a] / (wB[a] + wB[b]);
+      c = c.map(v => v / cw); if (cols) c = cols(x, y, z, c, gx, gy, gz); id[I(i, j, k)] = this.v(x, y, z, gx, gy, gz, c, ao, a, b, w, o.mat || 0);
+    }
+    const Q = (a, b, c, d, f) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; f ? this.i.push(a, b, c, a, c, d) : this.i.push(a, c, b, a, d, c); };
+    for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const s = S[I(i, j, k)] < 0;
+      if (s !== S[I(i + 1, j, k)] < 0) Q(id[I(i, j - 1, k - 1)], id[I(i, j, k - 1)], id[I(i, j, k)], id[I(i, j - 1, k)], s);
+      if (s !== S[I(i, j + 1, k)] < 0) Q(id[I(i - 1, j, k - 1)], id[I(i, j, k - 1)], id[I(i, j, k)], id[I(i - 1, j, k)], !s);
+      if (s !== S[I(i, j, k + 1)] < 0) Q(id[I(i - 1, j - 1, k)], id[I(i, j - 1, k)], id[I(i, j, k)], id[I(i - 1, j, k)], s);
+    } return this;
+  }
+  // 貼り付ける小さな粘土粒（目・鼻・ほっぺ等）。mat: 0粘土 1つやつや 2ひかる / +8 は「あとから生える」部品
+  bead(cx, cy, cz, rx, ry, rz, c, b = 0, mat = 0, rX = 0, rY = 0, rZ = 0, U = 12, V = 8, ao = 1) {
+    if (soft && U > 7) { U = Math.ceil(U * .72); V = Math.ceil(V * .75); } const m = M4.trs(cx, cy, cz, rX, rY, rZ), s = this.nv;
+    for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const t = j / V * PI, a = i / U * TAU, x = sin(t) * cos(a), y = cos(t), z = sin(t) * sin(a); const p = M4.pt(m, x * rx, y * ry, z * rz); let nx = x / rx, ny = y / ry, nz = z / rz, l = 1 / hypot(nx, ny, nz); nx *= l; ny *= l; nz *= l; this.v(p[0], p[1], p[2], m[0] * nx + m[4] * ny + m[8] * nz, m[1] * nx + m[5] * ny + m[9] * nz, m[2] * nx + m[6] * ny + m[10] * nz, c, ao, b, b, 1, mat); }
+    for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = s + j * (U + 1) + i, b2 = a + U + 1; this.i.push(a, a + 1, b2, a + 1, b2 + 1, b2); } return this;
+  }
+  // ひも状の粘土
+  tube(pts, r0, r1, c, b = 0, mat = 0, U = 7) {
+    const s = this.nv, n = pts.length; let up = [0.13, .2, .97];
+    for (let i = 0; i < n; i++) {
+      const a = pts[max(0, i - 1)], d = pts[min(n - 1, i + 1)], p = pts[i]; let tx = d[0] - a[0], ty = d[1] - a[1], tz = d[2] - a[2], l = 1 / (hypot(tx, ty, tz) || 1); tx *= l; ty *= l; tz *= l;
+      let ux = up[1] * tz - up[2] * ty, uy = up[2] * tx - up[0] * tz, uz = up[0] * ty - up[1] * tx; l = 1 / (hypot(ux, uy, uz) || 1); ux *= l; uy *= l; uz *= l; const vx = ty * uz - tz * uy, vy = tz * ux - tx * uz, vz = tx * uy - ty * ux; up = [vx, vy, vz].map(v => -v); up = [ty * uz - tz * uy, tz * ux - tx * uz, tx * uy - ty * ux];
+      const end = i === 0 || i === n - 1, r = lerp(r0, r1, i / (n - 1)) * (end ? .45 : 1), e = i === 0 ? -1 : i === n - 1 ? 1 : 0;
+      for (let j = 0; j <= U; j++) { const q = j / U * TAU, C = cos(q), S = sin(q); let nx = ux * C + vx * S + tx * e, ny = uy * C + vy * S + ty * e, nz = uz * C + vz * S + tz * e; const L = 1 / hypot(nx, ny, nz); this.v(p[0] + (ux * C + vx * S) * r, p[1] + (uy * C + vy * S) * r, p[2] + (uz * C + vz * S) * r, nx * L, ny * L, nz * L, c, 1, b, b, 1, mat); }
+    }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < U; j++) { const a = s + i * (U + 1) + j, b2 = a + U + 1; this.i.push(a, a + 1, b2, a + 1, b2 + 1, b2); } return this;
+  }
+  pack() { // 24バイト/頂点
+    const n = this.nv, buf = new ArrayBuffer(n * 24), f = new Float32Array(buf), i8 = new Int8Array(buf), u8 = new Uint8Array(buf);
+    for (let i = 0; i < n; i++) { f[i * 6] = this.p[i * 3]; f[i * 6 + 1] = this.p[i * 3 + 1]; f[i * 6 + 2] = this.p[i * 3 + 2]; for (let k = 0; k < 3; k++) { i8[i * 24 + 12 + k] = Math.round(clamp(this.n[i * 3 + k], -1, 1) * 127); u8[i * 24 + 16 + k] = Math.round(sqrt(clamp(this.c[i * 4 + k])) * 255); } u8[i * 24 + 19] = this.c[i * 4 + 3] * 255; u8[i * 24 + 20] = this.b[i * 4]; u8[i * 24 + 21] = this.b[i * 4 + 1]; u8[i * 24 + 22] = this.b[i * 4 + 2] * 255; u8[i * 24 + 23] = this.b[i * 4 + 3]; }
+    return { v: u8, i: n > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), n: this.i.length };
+  }
+}
+// ───────── 模型：なかま・木・雲・手・かぼちゃ ─────────
+const INK = ok(.27, .035, 40), CREAM = ok(.965, .02, 90), PINK = ok(.78, .13, 12), MOUTH = ok(.45, .12, 25), TONGUE = ok(.72, .14, 18);
+const T = 4, LATE = 8;
+function onFace(D, x, y, z0 = 1.4) { let z = z0; for (let i = 0; i < 40; i++) { const d = D(x, y, z); if (d < .001) break; z -= max(d * .8, .002); if (z < -1) break; } return z; }
+// 面に沿わせて粒を貼る
+function stick(m, D, x, y, rx, ry, rz, c, b, mat, sink = .3, z0 = 1.4) { const z = onFace(D, x, y, z0), e = .02, gx = D(x + e, y, z) - D(x - e, y, z), gy = D(x, y + e, z) - D(x, y - e, z), gz = D(x, y, z + e) - D(x, y, z - e), l = hypot(gx, gy, gz) || 1, ry_ = atan2(gx, gz), rx_ = -Math.asin(clamp(gy / l, -1, 1)); m.bead(x + gx / l * rz * sink, y + gy / l * rz * sink, z + gz / l * rz * sink, rx, ry, rz, c, b, mat, rx_, ry_, 0, 14, 8); return z; }
+const SPECIES = {
+  bear: { c: ok(.62, .095, 58), c2: ok(.86, .06, 78), ear: 'round', snout: 1 },
+  rabbit: { c: ok(.93, .028, 20), c2: ok(.85, .08, 10), ear: 'long' },
+  frog: { c: ok(.80, .17, 128), c2: ok(.94, .07, 112), ear: 'frog' },
+  pig: { c: ok(.81, .10, 5), c2: ok(.72, .14, 8), ear: 'pig' },
+  cat: { c: ok(.74, .085, 292), c2: ok(.93, .03, 300), ear: 'cat' },
+  sheep: { c: ok(.95, .025, 85), c2: ok(.66, .06, 55), ear: 'sheep' },
+  penguin: { c: ok(.50, .10, 258), c2: ok(.95, .03, 90), ear: 'penguin' },
+  mole: { c: ok(.53, .055, 40), c2: ok(.80, .11, 12), ear: 'mole' },
+  mouse: { c: ok(.80, .055, 225), c2: ok(.85, .09, 5), ear: 'mouse' },
+  hippo: { c: ok(.70, .10, 310), c2: ok(.85, .08, 330), ear: 'hippo' },
+  elephant: { c: ok(.71, .085, 245), c2: ok(.84, .09, 5), ear: 'elephant' },
+  dino: { c: ok(.74, .13, 165), c2: ok(.92, .09, 105), ear: 'dino' },
+  ghost: { c: ok(.955, .02, 285), c2: ok(.82, .08, 330), ear: 'ghost' },
+  chick: { c: ok(.89, .155, 95), c2: ok(.74, .16, 55), ear: 'chick' }
+};
+function critter(name) {
+  const s = SPECIES[name], c = s.c, c2 = s.c2, k = .09, pr = [], m = new Mesh(), E = s.ear; let hy = .95, eyeX = .155, eyeY = .95, eyeR = 1, hx = .40, limb = c;
+  if (E === 'chick') { // 太鼓もちのひよこ
+    pr.push(El(0, .42, 0, .40, .38, .37, 0, c), El(0, .78, .02, .27, .25, .26, 1, c, .16), Cap(-.36, .5, 0, -.50, .32, .02, .10, .07, 2, c, .06), Cap(.36, .5, 0, .50, .32, .02, .10, .07, 3, c, .06), Cap(-.14, .1, .02, -.15, .02, .08, .07, .08, 4, c2, .03), Cap(.14, .1, .02, .15, .02, .08, .07, .08, 5, c2, .03), Cap(0, 1.0, 0, .05, 1.16, -.02, .05, .025, 6, c, .04), Cap(0, 1.0, 0, -.08, 1.12, -.02, .045, .025, 6, c, .04), Cap(0, .45, -.3, 0, .58, -.48, .12, .05, 0, c, .08));
+    hy = .78; eyeX = .11; eyeY = .82; eyeR = .85;
+  } else if (E === 'ghost') {
+    pr.push(El(0, .92, 0, .40, .42, .37, 1, c, .1), Cap(0, .8, 0, 0, .3, 0, .37, .36, 0, c, .2)); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; pr.push(El(sin(a) * .29, .14, cos(a) * .27, .13, .16, .13, i < 4 ? 4 : 5, c, .06)); } pr.push(Cap(-.30, .62, .04, -.62, .50, .08, .11, .08, 2, c, .06), Cap(.30, .62, .04, .62, .50, .08, .11, .08, 3, c, .06));
+  } else {
+    if (E === 'elephant' || E === 'hippo') hx = .43; const face = E === 'sheep' ? c2 : c; if (E === 'sheep' || E === 'penguin') limb = E === 'sheep' ? c2 : c;
+    pr.push(El(0, .43, 0, .30, .33, .27, 0, c), El(0, hy, .02, hx, .36, .36, 1, face, .1));
+    pr.push(Cap(-.22, .60, .02, -.63, .47, .03, .10, .105, 2, limb, .05), Cap(.22, .60, .02, .63, .47, .03, .10, .105, 3, limb, .05));
+    const foot = E === 'penguin' ? ok(.78, .15, 65) : limb; pr.push(Cap(-.145, .24, 0, -.155, .10, .05, .12, .125, 4, foot, .05), Cap(.145, .24, 0, .155, .10, .05, .12, .125, 5, foot, .05));
+    if (E === 'round') pr.push(El(-.29, 1.25, -.02, .135, .135, .085, 6, c, .06), El(.29, 1.25, -.02, .135, .135, .085, 6, c, .06), El(0, .84, .33, .17, .125, .12, 1, c2, .05), El(0, .3, -.27, .08, .08, .08, 0, c));
+    if (E === 'mouse') pr.push(El(-.36, 1.24, -.04, .21, .21, .075, 6, c, .05), El(.36, 1.24, -.04, .21, .21, .075, 6, c, .05), Cap(0, .25, -.25, .1, .45, -.55, .045, .025, 0, c2, .04));
+    if (E === 'long') pr.push(Cap(-.14, 1.22, -.02, -.21, 1.72, -.06, .085, .095, 6, c, .07), Cap(.14, 1.22, -.02, .24, 1.70, -.06, .085, .095, 6, c, .07), El(0, .32, -.29, .1, .1, .1, 0, c, .04));
+    if (E === 'cat') pr.push(Cap(-.23, 1.16, -.01, -.31, 1.42, -.03, .15, .035, 6, c, .05), Cap(.23, 1.16, -.01, .31, 1.42, -.03, .15, .035, 6, c, .05), Cap(0, .28, -.24, .24, .62, -.48, .06, .055, 0, c, .05));
+    if (E === 'pig') pr.push(Cap(-.23, 1.2, .02, -.36, 1.33, .13, .12, .04, 6, c, .04), Cap(.23, 1.2, .02, .36, 1.33, .13, .12, .04, 6, c, .04));
+    if (E === 'frog') { pr.push(El(-.21, 1.25, .05, .15, .15, .14, 1, c, .07), El(.21, 1.25, .05, .15, .15, .14, 1, c, .07)); eyeX = .21; eyeY = 1.27; eyeR = 1.12; }
+    if (E === 'sheep') { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; pr.push(El(sin(a) * .28, 1.18 + .05 * cos(a * 3), -.03 + cos(a) * .22 - .04, .16, .15, .16, 1, c, .03)); } pr.push(El(0, 1.3, -.03, .24, .16, .22, 1, c, .03)); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; pr.push(El(sin(a) * .24, .5 + (i & 1) * .1, cos(a) * .2 - .02, .15, .15, .14, 0, c, .03), El(sin(a + .4) * .24, .33, cos(a + .4) * .2, .15, .14, .14, 0, c, .03)); } pr.push(Cap(-.34, 1.0, 0, -.55, .93, .02, .08, .06, 6, c2, .03), Cap(.34, 1.0, 0, .55, .93, .02, .08, .06, 6, c2, .03)); }
+    if (E === 'elephant') pr.push(El(-.55, .98, -.06, .27, .33, .07, 6, c, .05), El(.55, .98, -.06, .27, .33, .07, 6, c, .05), Cap(0, .86, .32, 0, .62, .56, .115, .095, 8, c, .06), Cap(0, .62, .56, 0, .60, .78, .095, .08, 8, c, .05));
+    if (E === 'hippo') pr.push(El(0, .82, .28, .30, .20, .20, 1, c, .1), El(-.28, 1.27, 0, .08, .08, .06, 6, c, .04), El(.28, 1.27, 0, .08, .08, .06, 6, c, .04));
+    if (E === 'dino') { pr.push(El(0, .84, .26, .24, .17, .2, 1, c, .12), Cap(0, .3, -.18, 0, .16, -.62, .19, .05, 0, c, .12)); for (const [y, z, r] of [[1.33, -.02, .1], [1.2, -.25, .11], [.95, -.37, .1], [.62, -.27, .1], [.4, -.36, .09]]) pr.push(El(0, y, z, .05, r, r, y > .8 ? 1 : 0, ok(.80, .14, 60), .02)); }
+    if (E === 'mole') { pr.push(El(-.66, .46, .04, .13, .11, .08, 2, c2, .03), El(.66, .46, .04, .13, .11, .08, 3, c2, .03), El(0, .86, .34, .13, .1, .12, 1, c, .08)); eyeR = .72; eyeY = 1.02; }
+    if (E === 'penguin') eyeX = .15;
+  }
+  const D = sdfOf(pr);
+  m.sdf(pr, .056, { box: [-.95, -.1, -.78, .95, 1.95, .98], floor: 0, aoS: 1 });
+  const L = LATE;
+  // おなか・耳の中・鼻など、貼った粘土
+  if (E === 'penguin') { stick(m, D, 0, .43, .22, .27, .05, c2, 0, L, -.3); stick(m, D, -.14, .92, .17, .2, .05, c2, 1, L, -.45); stick(m, D, .14, .92, .17, .2, .05, c2, 1, L, -.45); stick(m, D, 0, .85, .085, .055, .11, ok(.78, .15, 65), 1, L, .4); }
+  else if (E !== 'ghost' && E !== 'chick' && E !== 'sheep') stick(m, D, 0, .42, .19, .22, .045, c2, 0, L, -.2);
+  if (E === 'round') { for (const x of [-.29, .29]) m.bead(x, 1.245, .055, .08, .08, .03, c2, 6, L); stick(m, D, 0, .895, .062, .045, .045, INK, 1, L + 1); }
+  if (E === 'mouse') { for (const x of [-.36, .36]) m.bead(x, 1.24, .03, .14, .14, .03, c2, 6, L); stick(m, D, 0, .9, .05, .042, .05, PINK, 1, L + 1); }
+  if (E === 'long') { m.bead(-.18, 1.5, .02, .045, .19, .03, c2, 6, L, -.05, 0, .14); m.bead(.195, 1.49, .02, .045, .19, .03, c2, 6, L, -.05, 0, -.18); stick(m, D, 0, .9, .045, .035, .04, PINK, 1, L); }
+  if (E === 'cat') { m.bead(-.275, 1.27, .085, .06, .1, .03, PINK, 6, L, 0, 0, .3); m.bead(.275, 1.27, .085, .06, .1, .03, PINK, 6, L, 0, 0, -.3); stick(m, D, 0, .895, .042, .032, .04, PINK, 1, L); for (const s2 of [-1, 1]) for (const y of [.85, .9]) m.bead(s2 * .36, y, .19, .085, .011, .011, INK, 1, L, 0, s2 * .6, s2 * (y - .875) * 4, 6, 4); }
+  if (E === 'pig') { stick(m, D, 0, .87, .115, .085, .09, c2, 1, L, .5); m.bead(-.04, .875, .47, .02, .032, .02, MOUTH, 1, L); m.bead(.04, .875, .47, .02, .032, .02, MOUTH, 1, L); m.tube([[0, .4, -.26], [.05, .47, -.32], [-.02, .5, -.36], [-.03, .42, -.38], [.05, .42, -.41]], .025, .02, c2, 0, L, 5); }
+  if (E === 'mole') { stick(m, D, 0, .89, .085, .075, .075, c2, 1, L + 1, .5); }
+  if (E === 'hippo') { m.bead(-.12, .93, .47, .03, .022, .02, MOUTH, 1, L); m.bead(.12, .93, .47, .03, .022, .02, MOUTH, 1, L); }
+  if (E === 'dino') { m.bead(-.07, .9, .455, .02, .02, .02, MOUTH, 1, L); m.bead(.07, .9, .455, .02, .02, .02, MOUTH, 1, L); }
+  if (E === 'elephant') for (const x of [-.56, .56]) m.bead(x, .97, .0, .19, .24, .03, c2, 6, L);
+  if (E === 'chick') { stick(m, D, 0, .755, .07, .045, .09, c2, 1, L, .5); }
+  // 目（つやつやのビーズ＋光の粒）
+  for (const q of [-1, 1]) { const x = q * eyeX, z = onFace(D, x, eyeY); m.bead(x, eyeY, z + .008, .056 * eyeR, .074 * eyeR, .04, INK, 7, L + 33, 0, q * .3, 0, 12, 8); m.bead(x + .018, eyeY + .028 * eyeR, z + .046, .019 * eyeR, .023 * eyeR, .010, CREAM, 7, L + 34, 0, 0, 0, 8, 5);
+    const e = eyeR, F = (u, v) => [x + u * e, eyeY + v * e, onFace(D, x + u * e, eyeY + v * e) + .012]; m.tube([F(-.075, -.035), F(-.05, .015), F(0, .042), F(.05, .015), F(.075, -.035)], .021 * e, .021 * e, INK, 1, L + 16, 6); m.tube([F(q * .06, .06), F(q * -.05, 0), F(q * .06, -.06)], .021 * e, .021 * e, INK, 1, L + 64, 6); } // にっこり目・ぎゅっと目
+  const chY = E === 'chick' ? .72 : E === 'frog' ? .98 : .835, chX = E === 'chick' ? .175 : .26; if (E !== 'mole' || 1) for (const q of [-1, 1]) stick(m, D, q * chX, chY, .068, .046, .022, PINK, 1, L, .1);
+  // 口：ふだんは小さな笑み、掛け声で大きく開く
+  if (E !== 'chick' && E !== 'elephant') { const my = E === 'round' ? .80 : E === 'pig' ? .74 : E === 'hippo' ? .74 : E === 'dino' ? .76 : E === 'frog' ? .93 : E === 'penguin' ? .765 : .80, z = onFace(D, 0, my); const w = E === 'frog' || E === 'hippo' ? 1.5 : 1; m.bead(0, my, z - .005, .06 * w, .062, .03, MOUTH, 8, L, -.1); m.bead(0, my - .026, z + .012, .034 * w, .026, .022, TONGUE, 8, L, -.1, 0, 0, 8, 5); m.mouthY = my; }
+  return { mesh: m, eyeY, mouthY: m.mouthY || .8, headY: E === 'chick' ? .62 : .70, earY: E === 'mouse' || E === 'round' ? 1.15 : 1.16, trunk: E === 'elephant' };
+}
+// 景色の部品
+const MODELS = {
+  ball: () => new Mesh().sdf([El(0, 0, 0, 1, 1, 1, 0, [1, 1, 1])], .17, { box: [-1.25, -1.25, -1.25, 1.25, 1.25, 1.25], lump: .035, mat: T }),
+  bit: () => { const m = new Mesh(); m.bead(0, 0, 0, 1, 1, 1, [1, 1, 1], 0, T, 0, 0, 0, 7, 5); return m; },
+  eye: () => { const m = new Mesh(); m.bead(0, 0, 0, 1, 1.3, .7, INK, 0, 1, 0, 0, 0, 12, 8); m.bead(.32, .5, .62, .34, .4, .2, CREAM, 0, 2, 0, 0, 0, 8, 5); return m; },
+  lid: () => new Mesh().tube([[-1, .25, 0], [-.6, -.2, .12], [0, -.38, .18], [.6, -.2, .12], [1, .25, 0]], .16, .16, INK, 0, 1, 7),
+  tree: () => { const g = ok(.66, .13, 140), t = ok(.55, .07, 50); return new Mesh().sdf([Cap(0, 0, 0, .05, 1.3, 0, .2, .13, 0, t, .1), El(0, 1.85, 0, .75, .7, .7, 0, g, .1), El(-.42, 1.55, .15, .45, .42, .42, 0, g, .1), El(.45, 1.6, .05, .42, .42, .42, 0, g, .1), El(.1, 2.35, 0, .45, .42, .42, 0, g, .1)], .115, { box: [-1.15, -.15, -1, 1.15, 3, 1], lump: .03, floor: 0, aoS: 1.8 }); },
+  pinkT: () => { const g = ok(.84, .10, 355), t = ok(.55, .07, 50); return new Mesh().sdf([Cap(0, 0, 0, .05, 1.3, 0, .2, .13, 0, t, .1), El(0, 1.85, 0, .75, .7, .7, 0, g, .1), El(-.42, 1.55, .15, .45, .42, .42, 0, g, .1), El(.45, 1.6, .05, .42, .42, .42, 0, g, .1), El(.1, 2.35, 0, .45, .42, .42, 0, g, .1)], .115, { box: [-1.15, -.15, -1, 1.15, 3, 1], lump: .03, floor: 0, aoS: 1.8 }); },
+  autumn: () => { const g = ok(.73, .15, 60), g2 = ok(.80, .15, 85), t = ok(.52, .07, 45); return new Mesh().sdf([Cap(0, 0, 0, -.05, 1.2, 0, .2, .13, 0, t, .1), El(0, 1.9, 0, .62, .85, .6, 0, g, .1), El(-.4, 1.5, .1, .42, .4, .4, 0, g2, .1), El(.38, 1.75, .1, .4, .45, .4, 0, g2, .1)], .115, { box: [-1.1, -.15, -1, 1.1, 3, 1], lump: .03, floor: 0, aoS: 1.8 }); },
+  cone: () => { const g = ok(.60, .10, 168), t = ok(.50, .07, 45); return new Mesh().sdf([Cap(0, 0, 0, 0, .7, 0, .17, .15, 0, t, .05), Cap(0, .72, 0, 0, 1.45, 0, .78, .18, 0, g, .05), Cap(0, 1.4, 0, 0, 2.1, 0, .6, .12, 0, g, .05), Cap(0, 2.0, 0, 0, 2.75, 0, .42, .05, 0, g, .05)], .115, { box: [-1, -.15, -1, 1, 3, 1], lump: .03, floor: 0, aoS: 1.8 }); },
+  flower: () => { const m = new Mesh(), w = [1, 1, 1]; m.tube([[0, -.1, 0], [.02, .25, 0], [0, .52, .03]], .045, .035, ok(.62, .13, 145)); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; m.bead(cos(a) * .15, .58 + sin(a) * .15, .06, .115, .085, .05, w, 0, T, 0, 0, a, 9, 6); } m.bead(0, .58, .1, .085, .085, .06, ok(.86, .15, 90)); m.bead(.13, .18, .02, .13, .03, .06, ok(.66, .14, 140), 0, 0, 0, 0, .5, 8, 5); return m; },
+  mush: () => { const m = new Mesh(); m.sdf([Cap(0, 0, 0, 0, .3, 0, .13, .1, 0, CREAM, .03)], .06, { box: [-.3, -.18, -.3, .3, .5, .3], lump: .01, floor: 0 }); m.bead(0, .34, 0, .3, .2, .3, [1, 1, 1], 0, T, 0, 0, 0, 16, 8); for (const [x, y, z] of [[.12, .5, .1], [-.15, .47, .12], [.0, .42, .27], [.24, .38, .12], [-.26, .36, .02]]) m.bead(x, y, z, .05, .035, .05, CREAM, 0, 0, 0, 0, 0, 8, 5); return m; },
+  tuft: () => { const m = new Mesh(), g = ok(.68, .15, 135); m.tube([[0, -.05, 0], [-.05, .15, 0], [-.16, .3, .02]], .055, .02, g, 0, 0, 5); m.tube([[.03, -.05, 0], [.04, .2, 0], [.03, .4, .02]], .06, .02, ok(.72, .16, 130), 0, 0, 5); m.tube([[.08, -.05, 0], [.14, .12, 0], [.26, .24, .02]], .055, .02, g, 0, 0, 5); return m; },
+  cloud: () => { const c = ok(.965, .015, 220); return new Mesh().sdf([El(0, 0, 0, 1.3, .62, .5, 0, c, .2), El(-.95, -.12, .05, .75, .45, .42, 0, c, .12), El(1.0, -.1, .05, .8, .48, .42, 0, c, .12), El(-.3, .42, .05, .62, .5, .42, 0, c, .12), El(.55, .34, .1, .55, .45, .4, 0, c, .12)], .17, { box: [-2.1, -.9, -.8, 2.2, 1.3, .9], lump: .05, aoS: 2 }); },
+  bird: () => { const m = new Mesh(), w = [1, 1, 1]; m.bead(0, 0, 0, .3, .22, .22, w, 0, T); m.bead(.27, .13, 0, .17, .16, .16, w, 0, T); m.bead(.45, .12, 0, .09, .045, .06, ok(.78, .15, 65)); m.bead(.33, .18, .13, .03, .035, .02, INK, 0, 1); m.bead(-.36, .04, 0, .16, .05, .1, w, 0, T); return m; },
+  wing: () => { const m = new Mesh(); m.bead(0, 0, .28, .16, .05, .3, [1, 1, 1], 0, T); return m; },
+  leaf: () => { const m = new Mesh(), g = ok(.66, .14, 138); m.bead(0, 0, 0, .1, .02, .16, [1, 1, 1], 0, T, 0, 0, 0, 8, 4); return m; },
+  house: () => { const m = new Mesh(), w = ok(.93, .04, 85), y = ok(.86, .14, 88); m.sdf([Box(0, .75, 0, .85, .85, .7, .14, 0, w)], .19, { box: [-1.1, -.3, -1, 1.1, 1.8, 1], lump: .025, floor: 0, aoS: 1.6 }); const s0 = m.nv; m.sdf([Cap(0, 1.65, 0, 0, 2.5, 0, 1.12, .12, 0, [1, 1, 1], .05)], .17, { box: [-1.4, .4, -1.4, 1.4, 2.9, 1.4], lump: .03, mat: T, aoS: 1.6 }); m.bead(-.36, .92, .7, .2, .23, .06, y, 0, 2); m.bead(.40, .92, .7, .2, .23, .06, y, 0, 2); m.bead(.02, .38, .7, .22, .42, .07, ok(.60, .09, 45)); return m; },
+  trunk: () => new Mesh().tube([[0, .15, -.2], [.02, -.10, .10], [0, -.45, .28], [-.03, -.85, .42], [0, -1.12, .62], [.03, -1.16, .88], [.02, -1.02, 1.08], [0, -.85, 1.14]], .34, .20, [1, 1, 1], 0, T, 12),
+  hand: () => { // お手本を見せる「粘土アニメ作家の手」。指先が原点
+    const c = ok(.93, .035, 75), u = ok(.70, .15, 25), pr = [Cap(0, .16, 0, .10, .95, .05, .155, .17, 0, c, .08), El(.30, 1.25, .1, .42, .42, .27, 0, c, .16), Cap(.34, 1.0, .16, .30, .74, .28, .16, .15, 0, c, .05), Cap(.52, 1.02, .16, .50, .78, .28, .155, .145, 0, c, .05), Cap(.68, 1.1, .12, .68, .9, .24, .14, .13, 0, c, .05), Cap(.0, 1.25, .16, -.22, .98, .3, .16, .13, 0, c, .08), Cap(.40, 1.5, .08, .52, 1.8, .06, .27, .28, 0, c, .1)];
+    const m = new Mesh().sdf(pr, .075, { box: [-.55, -.1, -.4, 1.1, 2.2, .7], lump: .012, aoS: 1.4 }); m.sdf([Cap(.52, 1.86, .06, .60, 2.12, .05, .33, .35, 0, u, .05)], .085, { box: [.0, 1.3, -.5, 1.2, 2.7, .6], lump: .015 }); return m; },
+  stem: () => { const g = ok(.60, .12, 132), g2 = ok(.68, .14, 128), m = new Mesh(); const pr = [Cap(0, -.25, 0, .04, .35, 0, .46, .24, 0, g, .12), Cap(.04, .35, 0, .26, .78, .06, .24, .2, 0, g, .1), Cap(.26, .78, .06, .58, .94, .1, .2, .25, 0, g2, .08)]; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .3; pr.push(Cap(cos(a) * .3, -.12, sin(a) * .3, cos(a) * .95, -.24, sin(a) * .95, .17, .08, 0, g, .1)); } m.sdf(pr, .085, { box: [-1.2, -.7, -1.2, 1.2, 1.35, 1.2], lump: .03 }); const p = []; for (let i = 0; i < 26; i++) { const q = i / 25, a = q * TAU * 2.1; p.push([-.35 - q * 1.15 - cos(a) * .05, .12 + sin(q * PI) * .5 + sin(a) * .17 * q, .4 + cos(a) * .2 * q]); } m.tube(p, .06, .03, g2, 0, 0, 6); m.bead(-.72, .24, .62, .52, .05, .36, ok(.66, .15, 135), 0, 0, .5, .5, .35, 14, 6); m.bead(-1.1, .1, .78, .3, .045, .25, ok(.70, .15, 132), 0, 0, .5, .3, .5, 12, 6); return m; },
+  zz: () => new Mesh().sdf([El(0, 0, 0, 1, 1, 1, 0, ok(.90, .05, 230), .1)], .2, { box: [-1.3, -1.3, -1.3, 1.3, 1.3, 1.3], lump: .02, mat: 1 }),
+  basket: () => { const c = ok(.72, .09, 70), c3 = ok(.60, .09, 55), m = new Mesh(); m.sdf([Box(0, .1, 0, 1.6, .55, .95, .25, 0, c)], .14, { box: [-1.9, -.7, -1.3, 1.9, .9, 1.3], lump: .03, floor: -.6 }); m.tube([[-1.6, .66, .95], [0, .7, 1.05], [1.6, .66, .95], [1.72, .68, 0], [1.6, .66, -.95], [0, .7, -1.05], [-1.6, .66, -.95], [-1.72, .68, 0], [-1.6, .66, .95]], .13, .13, c3, 0, 0, 7); for (const x of [-1.5, 1.5]) for (const z of [-.8, .8]) m.tube([[x, .5, z], [x * .95, 1.5, z * .95], [x * .8, 2.6, z * .8]], .05, .05, CREAM, 0, 0, 5); return m; }
+};
+// ───── 大かぼちゃ：球の格子で、かぼちゃ形 → 結末の形へ「練り変わる」 ─────
+const PR = 2.75, PH = 2.05; let PU = 120, PV = 72;
+function pumpkinShape(style, seed) { // 方向→位置
+  const R = mulberry(seed), n = style.ribs, amp = []; for (let i = 0; i < n; i++) amp.push(.95 + R() * .09);
+  return (th, ph) => { const s = sin(ph), c = cos(ph), u = ((th / TAU * n) % n + n) % n, i = floor(u), f = u - i, w = pow(sin(f * PI), .55), a = lerp(amp[i], amp[(i + (f > .5 ? 1 : n - 1)) % n], abs(f - .5) * .8);
+    const rib = 1 - (1 - w) * style.dep * pow(s, .6), rr = pow(s, .82) * PR * rib * a, y0 = c >= 0 ? pow(c, .92) : -pow(-c, .85) * .97; let y = y0 * PH * style.h * (.94 + .06 * rib * a), x = rr * cos(th) * style.w, z = rr * sin(th) * style.w; y -= c > 0 ? .42 * exp(-pow(rr / .75, 2)) : -.25 * exp(-pow(rr / .8, 2)); const l = lump(x * .32, y * .32, z * .32, .09); return [x * (1 + l * .5), y + l * .3, z * (1 + l * .5), w]; };
+}
+const ENDS = {
+  house: (sk) => { // かぼちゃの丸みと色をそのまま残し、へたの帽子だけを屋根にする
+    const roof = sdfOf([El(0, 1.78, 0, 1.72, .27, 1.72, 0, [0, 0, 0], .1), Cap(0, 1.95, 0, .10, 2.72, 0, 1.22, .34, 0, [0, 0, 0], .25), Cap(.10, 2.72, 0, .52, 3.16, .05, .26, .17, 0, [0, 0, 0], .15)], .05), body = (x, y, z) => { const r = hypot(x, z), s = sqrt(clamp(1 - y * y / 4.4)), w = pow(abs(sin(atan2(z, x) / 2 * sk.ribs)), .55), rb = 1 - (1 - w) * sk.dep * .9 * pow(s, .6); return (hypot(r / (2.82 * rb), y / 2.1) - 1) * 1.75; };
+    return { box: 5.2, D: (x, y, z) => min(body(x, y, z), roof(x, y, z)), col(p, th, base) { const [x, y, z] = p; if (roof(x, y, z) < body(x, y, z)) return sin(th * 7 + y * 2) > 0 ? ok(.60, .115, 134) : ok(.655, .125, 128); return base; } }; },
+  cake: () => ({ box: 5.6, D: (() => { const cy = (y0, y1, r) => ({ b: 0, c: [0, 0, 0], k: .1, f(x, y, z) { const a = hypot(x, z) - r + .28, d = abs(y - (y0 + y1) / 2) - (y1 - y0) / 2 + .28; return hypot(max(a, 0), max(d, 0)) + min(max(a, d), 0) - .28; } }); return sdfOf([cy(-2.05, -.45, 2.85), cy(-.7, 1.0, 2.1), cy(.8, 2.25, 1.35)], .03); })(), col(p, th) { const [x, y, z] = p, r = hypot(x, z), dr = .28 + .24 * sin(th * 9) + .12 * sin(th * 5 + 1); const top = y > 1.6 ? 2.25 : y > .2 && r > 1.45 || y > .85 ? 1.0 : -.45; const t2 = r < 1.45 ? 2.25 : r < 2.2 ? 1.0 : -.45; return mix3(ok(.955, .03, 85), r < 1.45 ? ok(.80, .11, 5) : r < 2.2 ? ok(.78, .15, 60) : ok(.70, .12, 45), ss(-.09, .09, t2 - y - .32 - dr)); } }),
+  balloon: () => ({ box: 5.6, D: sdfOf([El(0, 1.0, 0, 3.0, 3.0, 3.0, 0, [0, 0, 0], .1), Cap(0, .2, 0, 0, -1.9, 0, 1.9, .75, 0, [0, 0, 0], .9)], .03), col(p, th) { const i = floor((th / TAU * 12 % 12 + 12) % 12); return [ok(.72, .17, 50), ok(.93, .06, 90), ok(.76, .14, 15), ok(.93, .06, 90)][i % 4]; } })
+};
+const SKINS = [ // かぼちゃの色と形（周回で変わる）
+  { ribs: 11, dep: .17, h: 1, w: 1, hi: ok(.755, .172, 58), lo: ok(.60, .165, 42), top: ok(.76, .15, 72) },
+  { ribs: 14, dep: .13, h: .94, w: 1.03, hi: ok(.93, .045, 92), lo: ok(.80, .085, 70), top: ok(.86, .09, 110) },
+  { ribs: 9, dep: .20, h: 1.04, w: .98, hi: ok(.70, .16, 18), lo: ok(.53, .15, 15), top: ok(.76, .15, 55) },
+  { ribs: 12, dep: .16, h: .97, w: 1, hi: ok(.72, .10, 180), lo: ok(.55, .09, 190), top: ok(.84, .12, 110) }];
+function buildPumpkin(skin, endName, seed) {
+  if (soft) { PU = 96; PV = 54; }
+  const f = pumpkinShape(skin, seed), E = ENDS[endName](skin), nv = (PU + 1) * (PV + 1), A = new Float32Array(nv * 14), idx = new Uint16Array(PU * PV * 6); const e = .01;
+  for (let j = 0; j <= PV; j++) for (let i = 0; i <= PU; i++) {
+    const th = i / PU * TAU, ph = clamp(j / PV, .004, .996) * PI, p = f(th, ph), a = f(th + e, ph), b = f(th, ph + e), o = (j * (PU + 1) + i) * 14; let ux = a[0] - p[0], uy = a[1] - p[1], uz = a[2] - p[2], vx = b[0] - p[0], vy = b[1] - p[1], vz = b[2] - p[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = 1 / (hypot(nx, ny, nz) || 1); nx *= l; ny *= l; nz *= l; if (nx * p[0] + ny * p[1] + nz * p[2] < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const w = p[3], tp = clamp((p[1] / PH - .62) * 1.6), bl = fbm(th * 5 + (th > PI ? 0 : 0), p[1] * 1.3); let c = mix3(skin.lo, skin.hi, clamp(w * 1.15 - .12)); c = mix3(c, skin.top, tp * .55); c = c.map(v => v * (.9 + .2 * (i % PU === 0 ? fbm(0, p[1] * 1.3) : bl))); const ao = clamp(.45 + .55 * w) * clamp(.62 + (p[1] + PH) * .28, .5, 1);
+    // 結末の形：外から中心へ向けて距離関数をたどる
+    const q = [sin(ph) * cos(th), cos(ph), sin(ph) * sin(th)]; let t = E.box; for (let s = 0; s < 60; s++) { const d = E.D(q[0] * t, q[1] * t, q[2] * t); if (d < .004) break; t -= max(d * .85, .004); if (t < .2) break; } const P2 = q.map(v => v * t), g = [E.D(P2[0] + e, P2[1], P2[2]) - E.D(P2[0] - e, P2[1], P2[2]), E.D(P2[0], P2[1] + e, P2[2]) - E.D(P2[0], P2[1] - e, P2[2]), E.D(P2[0], P2[1], P2[2] + e) - E.D(P2[0], P2[1], P2[2] - e)], gl_ = 1 / (hypot(...g) || 1), c2 = E.col(P2, th, c);
+    A.set([p[0], p[1], p[2], nx, ny, nz, P2[0], P2[1], P2[2], g[0] * gl_, g[1] * gl_, g[2] * gl_, 0, 0], o); const u8 = new Uint8Array(A.buffer, (o + 12) * 4, 8); for (let k = 0; k < 3; k++) { u8[k] = sqrt(clamp(c[k])) * 255; u8[k + 4] = sqrt(clamp(c2[k])) * 255; } u8[3] = ao * 255; u8[7] = clamp(.6 + (P2[1] + 2) * .2, .5, 1) * 255;
+  }
+  let n = 0; for (let j = 0; j < PV; j++) for (let i = 0; i < PU; i++) { const a = j * (PU + 1) + i, b = a + PU + 1; idx[n++] = a; idx[n++] = a + 1; idx[n++] = b; idx[n++] = a + 1; idx[n++] = b + 1; idx[n++] = b; }
+  // あとから生える飾り
+  const m = new Mesh(), D = E.D, gold = ok(.88, .15, 90); m.v(0, 0, 0, 0, 1, 0, gold, 1, 0, 0, 1, 0);
+  if (endName === 'house') { const fr = ok(.56, .10, 42), P = (x, y, rx, ry, rz, c, mt, k) => stick(m, D, x, y, rx, ry, rz, c, 0, mt, k, 5); for (const x of [-1.42, 1.42]) { P(x, -.12, .56, .60, .10, fr, 0, .2); P(x, -.12, .44, .48, .16, gold, 2, .5); const z = onFace(D, x, -.12, 5), t = x * .36; m.bead(x, -.12, z + .26, .06, .47, .06, fr, 0, 0, 0, t); m.bead(x, -.12, z + .26, .43, .06, .06, fr, 0, 0, 0, t); m.bead(x, -.72, z + .10, .62, .12, .2, fr, 0, 0, 0, t); for (let i = 0; i < 4; i++) m.bead(x + (i - 1.5) * .26, -.60 + (i & 1) * .05, z + .22 - abs(i - 1.5) * .02, .13, .12, .12, [LAYERS[0], LAYERS[1], LAYERS[3], LAYERS[2]][i]); }
+    P(0, 2.22, .30, .30, .10, fr, 0, .2); P(0, 2.22, .21, .21, .14, gold, 2, .5); const dz = onFace(D, 0, -.35, 5) + .04; m.bead(0, -1.0, dz - .06, .84, 1.18, .24, ok(.94, .045, 85), 0, 0, 0, 0, 0, 20, 12); m.bead(0, -1.06, dz + .08, .66, 1.0, .20, ok(.60, .12, 32), 0, 0, 0, 0, 0, 20, 12); m.bead(.36, -1.1, dz + .27, .09, .09, .09, gold, 0, 1); m.bead(0, -.50, dz + .24, .21, .21, .07, gold, 0, 2); m.tube([[1.62, 1.1, .1], [1.76, 1.9, .1], [1.78, 2.5, .1]], .27, .27, ok(.70, .10, 40), 0, 0, 10); m.bead(1.78, 2.52, .1, .36, .14, .36, ok(.60, .10, 35)); { const pt = (a) => { const q = [cos(a), 0, sin(a)]; let t = 5; const y = 1.36 + .06 * sin(a * 9); for (let k = 0; k < 40; k++) { const d = D(q[0] * t, y, q[2] * t); if (d < .01) break; t -= d * .8; } return [q[0] * (t + .02), y, q[2] * (t + .02)]; }, ring = []; for (let i = 0; i <= 44; i++) ring.push(pt(i / 44 * TAU)); m.tube(ring, .10, .10, ok(.94, .045, 85), 0, 0, 7); for (let i = 0; i < 16; i++) { const p = pt((i + .5) / 16 * TAU); m.bead(p[0] * 1.05, p[1] - .06, p[2] * 1.05, .16, .16, .16, LAYERS[i % 5], 0, i % 2 ? 0 : 2, 0, 0, 0, 9, 6); } } }
+  if (endName === 'cake') { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .2, y = 1.05, r = 1.72; m.bead(cos(a) * r, y + .16, sin(a) * r, .2, .2, .2, ok(.62, .2, 22), 0, 1); m.bead(cos(a) * r, y + .37, sin(a) * r, .1, .04, .1, ok(.65, .15, 140)); } for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = 2.48; m.bead(cos(a) * r, -.33, sin(a) * r, .24, .2, .24, i & 1 ? ok(.80, .12, 5) : ok(.90, .11, 95)); } for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .3, r = i === 5 ? 0 : .85, x = cos(a) * r, z = sin(a) * r, c = [ok(.75, .13, 230), ok(.80, .13, 5), ok(.85, .14, 95), ok(.78, .13, 150), ok(.72, .12, 300)][i]; m.tube([[x, 2.1, z], [x, 2.6, z], [x, 3.05, z]], .11, .1, c, 0, 0, 8); m.bead(x, 3.28, z, .1, .2, .1, ok(.88, .15, 80), 0, 2); } }
+  return { A, idx, extra: m, f };
+}
+// ───────── 粘土の地面：高さ場（こねた形が残る）＋弾む層＋指あと＋色 ─────────
+const CS = .1, NX = 1100, NZ = 154, GX = -14, GZ = -7.4, CT = .05, CX = NX * 2, CZ = NZ * 2;   // 高さ0.1刻み / 色と指あと0.05刻み
+const ES = .2, EX = NX / 2, EZ = NZ / 2;                                                     // 弾む層 0.2刻み
+const W = { H: new Float32Array(NX * NZ), Bs: new Float32Array(NX * NZ), H0: new Float32Array(NX * NZ), C: new Uint8Array(CX * CZ * 4), Mk: new Float32Array(CX * CZ * 4), E: new Float32Array(EX * EZ), V: new Float32Array(EX * EZ), colDev: new Float32Array(NX), gv: new Float32Array(NX), bp: new Float32Array(NX), dH: null, dC: null, eOn: 0, zones: [], pathB: null, stroke: 0 };
+const grow = (d, x0, z0, x1, z1) => d ? [min(d[0], x0), min(d[1], z0), max(d[2], x1), max(d[3], z1)] : [x0, z0, x1, z1];
+const enc = v => sqrt(clamp(v)) * 255;
+// 道の基準の高さ（平地→段→高台→長い下り→広場）
+function pathY(x) { const L = W.L; let y = 0; y += 2.3 * ss(L.cliff - 1.9, L.cliff + 2.3, x); y -= 4.6 * pow(ss(L.down, L.down + 19.5, x), .9); for (const [q, h] of [[6.6, 1.0], [14.6, 1.2]]) y += h * exp(-pow((x - L.down - q) / (x < L.down + q ? 1.5 : .8), 2)); y += .10 * sin(x * .55 + 1) * (1 - ss(L.down - 3, L.down, x)) * ss(1, 5, x); return y; }
+function baseY(x, z) { const far_ = ss(2.2, 5.5, abs(z + .3)); return pathY(x) * (1 - far_ * .25 * ss(1, 5, z)) + far_ * (fbm(x * .16 + 5, z * .22 + W.sd) - .42) * 1.5 + (z < -5 ? (-z - 5) * .12 : 0) - (z > 4 ? (z - 4) * .10 : 0) + (fbm(x * .8, z * .8) - .5) * .10; }
+function genWorld(seed, L, pal) {
+  W.L = L; W.sd = seed % 97 + .5; const { H, Bs, H0, C, Mk } = W; W.E.fill(0); W.V.fill(0); W.gv.fill(0); W.bp.fill(0); W.zones = [];
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { const o = j * NX + i, b = baseY(GX + i * CS, GZ + j * CS); Bs[o] = b; H[o] = b; }
+  for (const z of L.obs) { // 障害物を盛る・掘る
+    z.x0 = z.x - z.r - .4; z.x1 = z.x + z.r + .4; W.zones.push(z);
+    const i0 = floor((z.x0 - .8 - GX) / CS), i1 = Math.ceil((z.x1 + .8 - GX) / CS);
+    if (z.type === 'cliff') { for (let i = i0; i <= i1; i++) for (let j = 0; j < NZ; j++) { const o = j * NX + i, x = GX + i * CS, zz = GZ + j * CS, e = z.x + .55 + (fbm(zz * .7, 3.3) - .5) * .9, st = ss(e - .50, e + .30, x), full = 2.3 * st, now = 2.3 * ss(L.cliff - 1.9, L.cliff + 2.3, x); H[o] += (full - now) * (1 - .0 * abs(zz)); if (abs(x - e) < .5) H[o] += .12 * exp(-pow((x - e - .3) / .3, 2)); } continue; }
+    for (let i = i0; i <= i1; i++) for (let j = 0; j < NZ; j++) {
+      const o = j * NX + i, x = GX + i * CS, zz = GZ + j * CS, a = atan2(zz - z.z, x - z.x), wob = 1 + .10 * sin(a * 3 + z.x) + .06 * sin(a * 5 + 1), d = hypot((x - z.x) / z.r, (zz - z.z) / (z.rz || z.r)) / wob;
+      if (z.type === 'wall') { const c = z.x + (fbm(zz * .5, 7.7) - .5) * .5, k = (1 - ss(.62, 1.34, abs(x - c))) * (1 - ss(2.75, 3.75, abs(zz - .1))); H[o] += z.h * k * (1 + .07 * sin(zz * 3.1)); }
+      else if (z.type === 'hole') { const k = 1 - ss(.55, 1.02, d); H[o] += -z.h * k * (1 - .12 * d) + .42 * exp(-pow((d - 1.24) / .17, 2)); }
+      else { const k = pow(1 - ss(.16, 1.18, d), .92); H[o] += z.h * k * (1 + (fbm(x * 1.3, zz * 1.3) - .5) * .18); }
+    }
+  }
+  H0.set(H);
+  for (let i = 0; i < NX; i++) W.colDev[i] = colDevAt(i);
+  // 色と、はじめから付いている「手でならした跡」
+  const g1 = pal.grass, g2 = pal.grass2, p1 = pal.path, p2 = pal.path2, spots = []; const R = mulberry(seed * 7 + 3); for (let i = 0; i < 95; i++) spots.push([GX + R() * NX * CS, GZ + R() * NZ * CS, .35 + R() * .8, R()]);
+  for (let i = 0; i < CX; i++) {
+    const x = GX + i * CT, wv = .28 * sin(x * .5) + .2 * sin(x * 1.13 + 2), near = spots.filter(s => abs(s[0] - x) < s[2] * 1.3), plaza = hypot(x - L.goal, 0);
+    for (let j = 0; j < CZ; j++) {
+      const z = GZ + j * CT, o = (j * CX + i) * 4, n = fbm(x * .9, z * .9), e = (n - .5) * .75, ho = min(j >> 1, NZ - 1) * NX + min(i >> 1, NX - 1); let c, u, nx, nz, I;
+      const dp = abs(z - wv) - 1.95 + e, dg = hypot(x - L.goal, (z + .2) * 1.05) - 4.9 + e * .6;
+      const field = x < 3.6 ? hypot((x + 1.6) / 1.35, z * 1.0) - 3.5 + e : 9;
+      if (dg < 0) { const ring = floor((dg + 4.9) / .82); c = ring % 2 ? pal.pz1 : pal.pz2; u = (dg) * 1.0; const a = atan2(z + .2, x - L.goal); nx = cos(a); nz = sin(a); I = .4; }
+      else if (field < 0) { const row = sin(z * 5.2 + e * 1.2); c = mix3(pal.soil, pal.soil2, row * .5 + .5); u = z + e * .1; nx = 0; nz = 1; I = .45; }
+      else if (dp < 0) { c = mix3(p1, p2, n > .56 ? 1 : 0); u = z - wv + e * .35; nx = .1; nz = .99; I = .34; }
+      else { c = n > .54 ? g2 : g1; const q = x * .55 + z * .8 + 1.6 * sin(x * .33 + z * .21); u = q * .8; nx = .57; nz = .82; I = .36; for (const s of near) if (hypot((x - s[0]) * .8, z - s[1]) < s[2] * (.7 + .5 * n)) { c = s[3] > .5 ? pal.grass3 : g2; u = hypot((x - s[0]) * .8, z - s[1]); I = .4; const l = max(u, .05); nx = (x - s[0]) / l; nz = (z - s[1]) / l; } }
+      let k = .93 + .14 * n;
+      for (const q of W.zones) if (x > q.x0 - .7 && x < q.x1 + .7) { const h = H[ho] - Bs[ho]; if (q.type === 'cliff') { const st = 2.3 * ss(L.cliff - 1.9, L.cliff + 2.3, x), hh = H[ho]; if (abs(x - q.x - .4) < .85 && hh > .12 && hh < 2.2) { c = LAYERS[floor(hh / .42 + n * .5) % 5]; u = hh; I = .5; } } else if (q.type === 'wall') { if (h > .16 + e * .10) { const row = floor(h / .46 + n * .12), col = floor(z / .92 + (row & 1) * .5); c = [q.col, q.col2, q.col3][((row * 2 + col) % 3 + 3) % 3]; const fz = abs(((z / .92 + (row & 1) * .5) % 1 + 1) % 1 - .5), fh = abs(((h / .46 + n * .12) % 1 + 1) % 1 - .5); if (h < 2.05 && (fz > .44 || fh > .40)) c = mix3(c, pal.path, .72); u = z + h * .3; nx = 0; nz = 1; I = .42; } } else if (q.type === 'hole') { if (h < -.12) { c = LAYERS[(2 + floor((-h) / .4 + n * .4)) % 5]; u = h; I = .45; } else if (h > .16) { c = q.col; I = .4; } } else if (h > .17 + e * .10) { c = q.col; if (q.col2 && fbm(x * 1.7 + 9, z * 1.7) > .56) c = q.col2; const a = atan2(z - q.z, x - q.x); u = hypot(x - q.x, z - q.z) + .15 * sin(a * 4); nx = cos(a); nz = sin(a); I = .34; } }
+      C[o] = enc(c[0] * k); C[o + 1] = enc(c[1] * k); C[o + 2] = enc(c[2] * k); C[o + 3] = 255; Mk[o] = u; Mk[o + 1] = I; Mk[o + 2] = nx; Mk[o + 3] = nz;
+    }
+  }
+  { const a = new Uint8Array(C.length); for (let j = 0; j < CZ; j++) for (let i = 0; i < CX; i++) { const o = (j * CX + i) * 4, l = o - (i > 0 ? 4 : 0), r = o + (i < CX - 1 ? 4 : 0); for (let k = 0; k < 3; k++) a[o + k] = (C[l + k] + 2 * C[o + k] + C[r + k]) >> 2; } const w = CX * 4; for (let j = 0; j < CZ; j++) for (let i = 0; i < CX; i++) { const o = (j * CX + i) * 4, u = o - (j > 0 ? w : 0), d = o + (j < CZ - 1 ? w : 0); for (let k = 0; k < 3; k++) C[o + k] = (a[u + k] + 2 * a[o + k] + a[d + k]) >> 2; } } // 色の境目のぎざぎざを なじませる
+  W.full = true; W.dH = W.dC = null; W.eOn = 1;
+}
+function colDevAt(i) { let s = 0; const j0 = Math.round((-1.0 - GZ) / CS), j1 = Math.round((1.0 - GZ) / CS); for (let j = j0; j <= j1; j++) s += W.H[j * NX + i] - W.Bs[j * NX + i]; return s / (j1 - j0 + 1); }
+const gi = x => clamp((x - GX) / CS, 1, NX - 2.01), gj = z => clamp((z - GZ) / CS, 1, NZ - 2.01);
+function samp(A, x, z) { const a = gi(x), b = gj(z), i = floor(a), j = floor(b), f = a - i, g = b - j, o = j * NX + i; return lerp(lerp(A[o], A[o + 1], f), lerp(A[o + NX], A[o + NX + 1], f), g); }
+function sampE(x, z) { const a = clamp((x - GX) / ES, 1, EX - 2.01), b = clamp((z - GZ) / ES, 1, EZ - 2.01), i = floor(a), j = floor(b), f = a - i, g = b - j, o = j * EX + i, E = W.E; return lerp(lerp(E[o], E[o + 1], f), lerp(E[o + EX], E[o + EX + 1], f), g); }
+const gy = (x, z) => samp(W.H, x, z) + sampE(x, z);
+const zoneAt = x => W.zones.find(q => !q.done && x > q.x0 - .5 && x < q.x1 + .5);
+function touchH(x, z, r) { W.dH = grow(W.dH, max(0, floor((x - r - GX) / CS) - 2), max(0, floor((z - r - GZ) / CS) - 2), min(NX - 1, Math.ceil((x + r - GX) / CS) + 2), min(NZ - 1, Math.ceil((z + r - GZ) / CS) + 2)); }
+function touchC(x, z, r) { W.dC = grow(W.dC, max(0, floor((x - r - GX) / CT) - 1), max(0, floor((z - r - GZ) / CT) - 1), min(CX - 1, Math.ceil((x + r - GX) / CT) + 1), min(CZ - 1, Math.ceil((z + r - GZ) / CT) + 1)); }
+function eachH(x, z, r, f) { const i0 = max(1, floor((x - r - GX) / CS)), i1 = min(NX - 2, Math.ceil((x + r - GX) / CS)), j0 = max(1, floor((z - r - GZ) / CS)), j1 = min(NZ - 2, Math.ceil((z + r - GZ) / CS)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * NX + i, GX + i * CS - x, GZ + j * CS - z); }
+// 色：削れた深さで中の色の層が出る ＋ 指の向きへ引きずって混ざる
+const tmpC = new Uint8Array(96 * 96 * 4);
+function smear(x, z, dx, dz, r, amt, reveal) {
+  const i0 = max(0, floor((x - r - GX) / CT)), i1 = min(CX - 1, Math.ceil((x + r - GX) / CT)), j0 = max(0, floor((z - r - GZ) / CT)), j1 = min(CZ - 1, Math.ceil((z + r - GZ) / CT)), w = i1 - i0 + 1, h = j1 - j0 + 1; if (w > 96 || h > 96 || w < 1 || h < 1) return; const C = W.C;
+  for (let j = 0; j < h; j++) tmpC.set(C.subarray(((j + j0) * CX + i0) * 4, ((j + j0) * CX + i0 + w) * 4), j * w * 4);
+  const sx = dx * amt / CT, sz = dz * amt / CT;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const X = GX + (i + i0) * CT - x, Z = GZ + (j + j0) * CT - z, q = hypot(X, Z) / r; if (q >= 1) continue; const o = ((j + j0) * CX + i + i0) * 4, wt = 1 - q * q * q; const si = clamp(Math.round(i - sx * wt), 0, w - 1), sj = clamp(Math.round(j - sz * wt), 0, h - 1), s = (sj * w + si) * 4; const k = .82 * wt;
+    C[o] += (tmpC[s] - C[o]) * k; C[o + 1] += (tmpC[s + 1] - C[o + 1]) * k; C[o + 2] += (tmpC[s + 2] - C[o + 2]) * k;
+    if (reveal) { const ho = min(j + j0 >> 1, NZ - 1) * NX + min(i + i0 >> 1, NX - 1), cut = reveal.type === 'hole' ? W.H[ho] - W.H0[ho] : W.H0[ho] - W.H[ho]; if (cut > .10) { const n = fbm((X + x) * 1.6, (Z + z) * 1.6), lv = reveal.type === 'cliff' ? W.H[ho] / .42 : reveal.type === 'hole' ? cut / .42 : (W.H[ho] - W.Bs[ho]) / .42; const L = LAYERS[((floor(lv + n * .8) + (reveal.lay || 0)) % 5 + 5) % 5], kk = .16 * wt * min(1, cut * 3); C[o] += (enc(L[0]) - C[o]) * kk; C[o + 1] += (enc(L[1]) - C[o + 1]) * kk; C[o + 2] += (enc(L[2]) - C[o + 2]) * kk; } }
+  } touchC(x, z, r);
+}
+function marks(x, z, dx, dz, r, off) { // 指の筋：線の向きに沿う細い溝
+  const nx = -dz, nz = dx, M = W.Mk; const i0 = max(0, floor((x - r - GX) / CT)), i1 = min(CX - 1, Math.ceil((x + r - GX) / CT)), j0 = max(0, floor((z - r - GZ) / CT)), j1 = min(CZ - 1, Math.ceil((z + r - GZ) / CT));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const X = GX + i * CT - x, Z = GZ + j * CT - z, q = hypot(X, Z) / r; if (q >= 1) continue; const o = (j * CX + i) * 4, u = X * nx + Z * nz + off, side = abs(X * nx + Z * nz) / r, I = side > .9 ? .5 : 1; if (q < .93) { M[o] = u; M[o + 2] = nx; M[o + 3] = nz; M[o + 1] = max(I * .95, .2); } } touchC(x, z, r);
+}
+function printMark(x, z, r, sq = .78) { // 指紋：うずまき
+  const M = W.Mk; const i0 = max(0, floor((x - r - GX) / CT)), i1 = min(CX - 1, Math.ceil((x + r - GX) / CT)), j0 = max(0, floor((z - r - GZ) / CT)), j1 = min(CZ - 1, Math.ceil((z + r - GZ) / CT));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const X = GX + i * CT - x, Z = (GZ + j * CT - z) * sq, l = hypot(X, Z); if (l >= r * sq) continue; const o = (j * CX + i) * 4; M[o] = l + .05 * sin(atan2(Z, X) * 2); M[o + 1] = 1; M[o + 2] = X / max(l, .03); M[o + 3] = Z / max(l, .03); } touchC(x, z, r);
+}
+// 指で押す（1回分）: 障害物なら ならす／埋める、ふつうの地面なら みぞとふち
+const groove = (x, z, dist) => { if (abs(z) > 3.4) return; const c = Math.round((x - GX) / CS); for (let i = max(0, c - 6); i <= min(NX - 1, c + 6); i++) W.gv[i] = min(1, W.gv[i] + dist * .55); };
+function knead(x, z, dx, dz, dist, power = 1) {
+  const q = zoneAt(x), H = W.H, Bs = W.Bs; let moved = 0;
+  if (q && abs(z) < (q.rz || q.r) + 1.2) {
+    const R = 1.28, kz = 1.45, rate = clamp(dist / R, 0, .5) * .76 * power, zc = z * .66; let vol = 0; // 手前をなでても道の中央へ効く
+    eachH(x, zc, R * kz, (o, X, Z) => { const d2 = (X * X + Z * Z / (kz * kz)) / (R * R); if (d2 >= 1) return; const w = (1 - d2) * (1 - d2), dev = H[o] - Bs[o]; let dh = -dev * w * rate; dh = clamp(dh, -.16, .16); H[o] += dh; moved += abs(dh); if (dh < 0) vol -= dh; });
+    // けずれた粘土は指の前と横へ、むにゅっと寄る
+    const fx = x + dx * R * 1.05, fz = z + dz * R * 1.05, rr = .85; let n = 0; eachH(fx, fz, rr, (o, X, Z) => { const d2 = (X * X + Z * Z) / (rr * rr); if (d2 < 1) n += (1 - d2) ** 2; }); const add = min(vol * .42 / max(n, 1), .10); if (add > .0005) eachH(fx, fz, rr, (o, X, Z) => { const d2 = (X * X + Z * Z) / (rr * rr); if (d2 >= 1) return; const dev = H[o] - Bs[o], cap = q.type === 'hill' || q.type === 'giant' ? .35 : .22; if (dev < cap) H[o] += min(add * (1 - d2) ** 2, cap - dev); });
+    groove(x, zc, dist * .6); touchH(x, zc, R * kz + 1); touchH(fx, fz, 1); q.work = (q.work || 0) + moved; smear(x, z, dx, dz, .95, dist * 1.1, q); marks(x, z, dx, dz, .78, W.stroke * .37); return { q, moved };
+  }
+  const R = .52; const hs = W.hs === undefined ? samp(H, x, z) : lerp(W.hs, samp(H, x, z), .35); W.hs = hs;
+  eachH(x, z, R * 1.7, (o, X, Z) => { const d = hypot(X, Z) / R, dev = H[o] - Bs[o]; if (d < 1) { const c = hs - .02 - .17 * (1 - d * d); if (H[o] > c) { const dh = (c - H[o]) * .6; if (dev + dh > -.34) { H[o] += dh; moved -= dh; } } } else { const w = exp(-pow((d - 1.22) / .22, 2)), fr = .55 + .45 * (X * dx + Z * dz) / (d * R); if (dev < .17) { H[o] += .032 * w * fr * min(1, dist / .15); } } });
+  groove(x, z, dist);
+  touchH(x, z, 1); smear(x, z, dx, dz, .6, dist * 1.15, null); marks(x, z, dx, dz, .47, W.stroke * .37); return { q: null, moved };
+}
+function poke(x, z) { // ちょんと押す：指紋つきのへこみ。山なら ぺちゃっとつぶれる
+  if (abs(z) < 3.4) { const c = Math.round((x - GX) / CS); for (let i = max(0, c - 4); i <= min(NX - 1, c + 4); i++) W.bp[i] = 1; }
+  const q = zoneAt(x), H = W.H, Bs = W.Bs;
+  if (q && abs(z) < (q.rz || q.r) + 1.2) { const n = q.pk = (q.pk || 0) + 1, R = min(1.5 + .5 * n, 4.4), kz = 1.4, zc = z * .6, xc = lerp(x, q.x, min(.8, .16 * (n - 1))), pw = q.type === 'cliff' ? .40 : .33; let m = 0; // 同じ所をたたき続けても、つぶれが両わきへ広がって必ず通れる
+    eachH(xc, zc, R * kz, (o, X, Z) => { const d2 = (X * X + Z * Z / (kz * kz)) / (R * R); if (d2 >= 1) return; const w = (1 - d2) ** 1.2, dh = -(H[o] - Bs[o]) * w * pw; H[o] += dh; m += abs(dh); }); q.work = (q.work || 0) + m; touchH(xc, zc, R * kz); smear(x, z, 0, 0, 1.4, 0, q); if (n > 1) smear(xc, zc, 0, 0, min(2.3, 1.2 + n * .2), 0, q); printMark(x, z, .62); return q; }
+  eachH(x, z, .85, (o, X, Z) => { const d = hypot(X, Z * .85) / .48, dev = H[o] - Bs[o]; if (d < 1) { if (dev > -.3) H[o] -= .19 * (1 - d * d); } else if (dev < .15) H[o] += .055 * exp(-pow((d - 1.2) / .2, 2)); }); touchH(x, z, .9); printMark(x, z, .5); return null;
+}
+function flattenZone(q, k) { // 仲間がぺたぺたと仕上げる
+  const i0 = max(1, floor((q.x0 - .6 - GX) / CS)), i1 = min(NX - 2, Math.ceil((q.x1 + .6 - GX) / CS)); for (let j = 0; j < NZ; j++) { const z = GZ + j * CS, w = k * (z > 0 ? 1 - ss(3.3, 4.6, z) : 1 - ss(1.9, 3.0, -z)) * (q.type === 'giant' ? 0 : 1) + (q.type === 'giant' ? k : 0); if (w > 0) for (let i = i0; i <= i1; i++) { const o = j * NX + i; W.H[o] += (W.Bs[o] - W.H[o]) * w; } } W.dH = grow(W.dH, i0, 0, i1, NZ - 1);
+}
+// かぼちゃの重みで地面がへこみ、ふちが盛り上がる
+function imprint(px, bottomY, load, seedCol) {
+  if (load < .06) return; const H = W.H, Bs = W.Bs, r = 2.1; eachH(px, 0, 2.7, (o, X, Z) => { const d = hypot(X, Z), yb = bottomY + d * d * .115; if (d < r && H[o] > yb) H[o] += (yb - H[o]) * .5; const e = exp(-pow((d - 2.3) / .26, 2)) * (X < 1 ? 1 : 1 - .7 * ss(1, 2, X)); if (e > .1 && H[o] - Bs[o] < .24 * load * e) H[o] += .03 * e * load; }); touchH(px, 0, 2.7);
+  const i = Math.round((px - .9 - GX) / CT); if (W.lastTr !== undefined && abs(i - W.lastTr) < 40) { const a = min(i, W.lastTr), b = max(i, W.lastTr); for (let k = a; k < b; k++) if (k >= 0 && k < CX) for (let j = 0; j < CZ; j++) { const z = GZ + j * CT, w = 1 - ss(1.35, 1.8, abs(z) + .12 * sin(k * .3 + z * 5)); if (w <= 0) continue; const o = (j * CX + k) * 4; if (w > .4) { W.Mk[o] = z + .03 * sin(k * .11); W.Mk[o + 1] = .8 * load + .2; W.Mk[o + 2] = 0; W.Mk[o + 3] = 1; } const c = seedCol, q = .42 * w * load; for (let n = 0; n < 3; n++) W.C[o + n] += (enc(c[n]) - W.C[o + n]) * q; } if (b > a) W.dC = grow(W.dC, max(0, a), floor((-2 - GZ) / CT), min(CX - 1, b), Math.ceil((2 - GZ) / CT)); } W.lastTr = i;
+}
+function footprint(x, z, s = 1) { const H = W.H, Bs = W.Bs; eachH(x, z, .22 * s, (o, X, Z) => { const d2 = (X * X + Z * Z) / (.05 * s * s); if (d2 < 1 && H[o] - Bs[o] > -.2) H[o] -= .065 * (1 - d2); }); touchH(x, z, .3 * s); printMark(x, z, .15 * s, .9); }
+function eKick(x, z, r, v) { const E = W.V; const i0 = max(1, floor((x - r - GX) / ES)), i1 = min(EX - 2, Math.ceil((x + r - GX) / ES)), j0 = max(1, floor((z - r - GZ) / ES)), j1 = min(EZ - 2, Math.ceil((z + r - GZ) / ES)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const X = GX + i * ES - x, Z = GZ + j * ES - z, d2 = (X * X + Z * Z) / (r * r); if (d2 < 1) E[j * EX + i] += v * (1 - d2) ** 2; } W.eOn = 3; }
+// 指の下の弾む層：へこみ＋前のふくらみを目標にばねで追う
+function ePress(x, z, dx, dz, k, amp = 1) { const E = W.E, V = W.V, r = 2.0; const i0 = max(1, floor((x - r - GX) / ES)), i1 = min(EX - 2, Math.ceil((x + r - GX) / ES)), j0 = max(1, floor((z - r - GZ) / ES)), j1 = min(EZ - 2, Math.ceil((z + r - GZ) / ES)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const X = GX + i * ES - x, Z = GZ + j * ES - z, d = hypot(X, Z); if (d > r) continue; const f = (X * dx + Z * dz) / max(d, .1), T_ = amp * (-.26 * exp(-d * d / .22) + .20 * exp(-pow((d - .95) / .38, 2)) * (.55 + .75 * max(0, f))); const o = j * EX + i; E[o] += (T_ - E[o]) * k; V[o] *= 1 - k * .5; } W.eOn = 3; }
+function eStep(cx, dt) { if (W.eOn <= 0) return; const { E, V } = W, i0 = max(1, floor((cx - 12 - GX) / ES)), i1 = min(EX - 2, floor((cx + 13 - GX) / ES)); let m = 0; const T_ = 215 * dt, K = 46 * dt, D = 1 - 3.6 * dt; for (let j = 1; j < EZ - 1; j++) { let o = j * EX + i0; for (let i = i0; i <= i1; i++, o++) V[o] = (V[o] + (E[o - 1] + E[o + 1] + E[o - EX] + E[o + EX] - 4 * E[o]) * T_ - E[o] * K) * D; } for (let j = 1; j < EZ - 1; j++) { let o = j * EX + i0; for (let i = i0; i <= i1; i++, o++) { E[o] += V[o] * dt; const a = abs(E[o]); if (a > m) m = a; } } if (m < .0025) { W.eOn -= dt; if (W.eOn <= 0) { E.fill(0); V.fill(0); } } else W.eOn = 1; }
+// 描画へ渡す高さ＋傾き＋くぼみの影
+const upH = new Float32Array(NX * NZ * 4);
+function bakeH(r) { const [x0, z0, x1, z1] = r, H = W.H; for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const o = j * NX + i, l = i > 0 ? H[o - 1] : H[o], R = i < NX - 1 ? H[o + 1] : H[o], u = j > 0 ? H[o - NX] : H[o], d = j < NZ - 1 ? H[o + NX] : H[o], h = H[o]; const i3 = max(0, i - 4), i4 = min(NX - 1, i + 4), j3 = max(0, j - 4), j4 = min(NZ - 1, j + 4), big = (H[j * NX + i3] + H[j * NX + i4] + H[j3 * NX + i] + H[j4 * NX + i]) * .25 - h, sm = (l + R + u + d) * .25 - h; upH[o * 4] = h; upH[o * 4 + 1] = (R - l) / (2 * CS); upH[o * 4 + 2] = (d - u) / (2 * CS); upH[o * 4 + 3] = clamp(1 - max(big, 0) * 1.35 - max(sm, 0) * 3.2 + max(-big, 0) * .25 + max(-sm, 0) * 1.6, .32, 1.18); } }
+const upE = new Float32Array(EX * EZ * 4);
+function bakeE(i0, i1) { const E = W.E; for (let j = 0; j < EZ; j++) for (let i = i0; i <= i1; i++) { const o = j * EX + i; upE[o * 4] = E[o]; upE[o * 4 + 1] = i > 0 && i < EX - 1 ? (E[o + 1] - E[o - 1]) / (2 * ES) : 0; upE[o * 4 + 2] = j > 0 && j < EZ - 1 ? (E[o + EX] - E[o - EX]) / (2 * ES) : 0; } }
+// ───────── WebGL2：粘土シェーダ（指紋・やわらかい回り込み・影・遠くの空気）─────────
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+let soft = false; { const x = gl && gl.getExtension('WEBGL_debug_renderer_info'), r = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; soft = /swiftshader|llvmpipe|software|basic render/i.test(r); } // GPUが無い環境では軽い経路を使う
+const SHM = soft ? 768 : 1024;
+const HEAD = `#version 300 es
+precision highp float;precision highp int;precision highp sampler2DShadow;
+layout(std140) uniform F{mat4 VP;mat4 SM;vec4 eye;vec4 L;vec4 key;vec4 skyA;vec4 gndA;vec4 fog;vec4 skyT;vec4 skyB;vec4 glowP;vec4 glowC;vec4 misc;vec4 pk;vec4 sun;vec4 cur;vec4 curC;};
+`;
+// misc = 解像度xy, コマ番号, 夜の度合い
+const VS = `
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aC;layout(location=3) in uvec4 aB;
+#ifdef INST
+layout(location=4) in vec4 iA;layout(location=5) in vec4 iB;layout(location=6) in vec4 iC;uniform float uFlap;
+#endif
+#ifdef SKIN
+uniform mat4 uB[9];uniform vec4 uMo;uniform float uEy;uniform vec3 uBallC;
+#endif
+#ifdef PUMP
+layout(location=7) in vec3 aP2;layout(location=8) in vec3 aN2;layout(location=9) in vec4 aC2;uniform float uMix;uniform vec4 uPoke[6];uniform vec4 uWob;
+#endif
+#ifdef PUMP
+uniform mat4 uM;
+#endif
+#ifdef GROUND
+uniform vec4 uGO;uniform highp sampler2D uH;uniform highp sampler2D uE;uniform vec4 uBlob[18];
+#endif
+out vec3 vP;out vec3 vN;out vec4 vC;out vec3 vS;out vec3 vO;out vec3 vM;
+void main(){vec3 P,N;vec4 C=aC;C.rgb*=C.rgb;float em=0.,gls=0.;vO=aP;
+#ifdef GROUND
+ vec2 g=floor(vec2(aP.x*uGO.z,aP.y)+uGO.xy+.5);g=clamp(g,vec2(1.),vec2(${NX - 2}.,${NZ - 2}.));ivec2 ig=ivec2(g);vec4 h=texelFetch(uH,ig,0);vec2 w=vec2(${GX}.,${GZ})+g*${CS};
+ vec4 e=textureLod(uE,(g*${CS / ES}+.5)/vec2(${EX}.,${EZ}.),0.);P=vec3(w.x,h.x+e.x,w.y);N=normalize(vec3(-h.y-e.y,1.,-h.z-e.z));C=vec4(1.,1.,1.,h.w);if(aP.y>${NZ - 1}.5){P.y-=2.5;P.z+=.3;}
+ for(int i=0;i<18;i++){vec2 d=P.xz-uBlob[i].xy;float r=uBlob[i].z;float bb=max(1.-dot(d,d)/(r*r*2.6),0.);C.a*=1.-uBlob[i].w*bb*bb;}
+#endif
+#if !defined(GROUND)
+ int mt=int(aB.w);bool late=(mt&8)!=0;if((mt&3)==1)gls=1.;if((mt&3)==2)em=1.;
+#endif
+#ifdef SKIN
+ float w=float(aB.z)/255.;mat4 m=uB[aB.x]*w+uB[aB.y]*(1.-w);vec3 q=aP;vec3 n0=aN;
+ if(((mt&16)!=0&&uEy!=1.)||((mt&32)!=0&&uEy!=0.)||((mt&64)!=0&&uEy!=2.))q=vec3(0.,.8,0.);
+ if(uMo.x<.999){float k=uMo.x;if(late){vec3 c=vec3(q.x*.6,q.y,q.z*.75);q=mix(c,q,smoothstep(.72,1.,k));}else{vec3 d=normalize(q-vec3(0.,.62,0.));vec3 b=vec3(0.,uMo.y,0.)+d*uMo.y;float kk=clamp(k*1.25+(q.y-.9)*.35*(1.-k),0.,1.);q=mix(b,q,kk);n0=normalize(mix(d,n0,kk));C.rgb=mix(uBallC,C.rgb,smoothstep(0.,.5,k));C.a=mix(1.,C.a,kk);}}
+ P=(m*vec4(q,1.)).xyz;N=normalize(mat3(m)*n0);vO=aP*uMo.w+uMo.z;
+#endif
+#ifdef INST
+ vec3 q=aP*iB.xyz;q.x+=iB.w*max(aP.y,0.)*(1.-uFlap);q.y+=uFlap*iB.w*abs(aP.z);float cy=cos(iA.w),sy=sin(iA.w);P=vec3(q.x*cy+q.z*sy,q.y,-q.x*sy+q.z*cy)+iA.xyz;N=aN/iB.xyz;N=normalize(vec3(N.x*cy+N.z*sy,N.y,-N.x*sy+N.z*cy));if((mt&4)!=0)C.rgb*=iC.rgb;em=max(em,iC.w);if(uFlap>.5&&iB.z<0.)N=-N;N.y=uFlap>.5?abs(N.y):N.y;vO=aP*length(iB.xyz)*.58+iA.w;
+#endif
+#ifdef PUMP
+ float k=uMix;vec4 C2=aC2;C2.rgb*=C2.rgb;vec3 q=mix(aP,aP2,k);vec3 n0=normalize(mix(aN,aN2,k));C=mix(C,C2,smoothstep(.15,.85,k));
+ for(int i=0;i<6;i++){vec3 d=q-uPoke[i].xyz;float d2=dot(d,d);float a=uPoke[i].w;q-=n0*a*(exp(-d2*3.2)-.42*exp(-pow(sqrt(d2)-1.,2.)*9.));C.a*=1.-a*.9*exp(-d2*4.);if(a>.001&&d2<1.4)n0=normalize(n0-normalize(d+n0*.01)*a*1.9*exp(-d2*2.6)*sqrt(d2)*2.);}
+ float an=atan(q.z,q.x);q*=1.+uWob.x*sin(an*2.+uWob.y)*.5+uWob.z*sin(q.y*2.4+uWob.w);
+ P=(uM*vec4(q,1.)).xyz;N=normalize(mat3(uM)*n0);vO=q*.55;gls=.16;
+#endif
+#ifdef SHADOW
+ gl_Position=SM*vec4(P-L.xyz*.02,1.);
+#else
+ {vec3 d=pk.xyz-P;float l=length(d);float oc=max(dot(N,d/l)*.75+.25,0.)*pk.w*pk.w/(l*l+.2)*.85;C.a*=1.-min(oc,.72);}
+ vP=P;vN=N;vC=C;vS=(SM*vec4(P+N*.075,1.)).xyz*.5+.5;vM=vec3(em,gls,0.);gl_Position=VP*vec4(P,1.);
+#endif
+}`;
+const FS = `
+in vec3 vP;in vec3 vN;in vec4 vC;in vec3 vS;in vec3 vO;in vec3 vM;out vec4 oC;uniform sampler2D uClay;uniform sampler2DShadow uSh;
+#ifdef GROUND
+uniform sampler2D uCol;uniform sampler2D uMk;
+#endif
+void main(){vec3 N=normalize(vN),alb=vC.rgb,P=vP;float ao=vC.a,gloss=vM.y,cav=1.,rg=0.;
+#ifdef GROUND
+ vec2 uv=(P.xz-vec2(${GX}.,${GZ}))/vec2(${NX * CS},${(NZ * CS).toFixed(3)});alb=texture(uCol,uv).rgb;alb*=alb;vec4 mk=texture(uMk,uv);vec4 ct=texture(uClay,P.xz*.30);
+ float ph=mk.r*46.,fd=clamp(1.5-length(eye.xyz-P)*.03,.0,1.);float s=mk.g*fd;N=normalize(N+vec3(-mk.z,0.,-mk.a)*cos(ph)*s*.36+vec3(ct.r-.5,0.,ct.g-.5)*1.35);cav=(.90+.10*(1.-s*(.5-.5*sin(ph))*1.6))*(.78+.44*ct.b);rg=ct.a;
+#else
+ vec3 o=vO*.62+misc.z*vec3(.37,.23,.31);float dt=1.-smoothstep(.25,1.,gloss);
+#ifdef LOW
+ vec4 a=texture(uClay,o.xy+o.z*vec2(.62,.41));N=normalize(N+vec3(a.r-.5,a.g-.5,(.5-a.r)*N.x)*1.25*dt);cav=mix(1.,.80+.40*a.b,dt);rg=a.a;
+#else
+ vec3 bw=N*N;bw*=bw;bw/=bw.x+bw.y+bw.z;vec4 a=texture(uClay,o.zy),b=texture(uClay,o.xz),c=texture(uClay,o.xy);
+ vec3 dn=vec3(0.,a.g-.5,a.r-.5)*bw.x+vec3(b.r-.5,0.,b.g-.5)*bw.y+vec3(c.r-.5,c.g-.5,0.)*bw.z;N=normalize(N+dn*1.25*dt);float cb=dot(vec3(a.b,b.b,c.b),bw);cav=mix(1.,.80+.40*cb,dt);rg=dot(vec3(a.a,b.a,c.a),bw);
+#endif
+#endif
+ vec3 V=normalize(eye.xyz-P);float d=dot(N,L.xyz),nv=max(dot(N,V),0.);
+ float sh;{vec3 q=vS;float r=1.7/${SHM}.;q.z-=.0006;float e=max(abs(q.x-.5),abs(q.y-.5));if(e>.495||q.z>1.)sh=1.;else{
+#ifdef LOW
+sh=(texture(uSh,q+vec3(-r*.7,-r*.5,0.))+texture(uSh,q+vec3(r*.7,r*.5,0.)))*.5;
+#else
+sh=(texture(uSh,q+vec3(-r,-r*.4,0.))+texture(uSh,q+vec3(r*.4,-r,0.))+texture(uSh,q+vec3(r,r*.4,0.))+texture(uSh,q+vec3(-r*.4,r,0.)))*.25;
+#endif
+sh=mix(sh,1.,smoothstep(.44,.495,e));}}
+ alb*=cav;
+ vec3 wr=vec3(.46,.30,.24),df=clamp((vec3(d)+wr)/(1.+wr),0.,1.);df=mix(df,df*df,.45);
+ vec3 S=mix(vec3(.17,.10,.13),vec3(1.),sh);
+ vec3 amb=mix(gndA.rgb,skyA.rgb,N.y*.5+.5)*ao*mix(1.,ao,.5);
+ vec3 satA=mix(vec3(dot(alb,vec3(.3,.55,.15))),alb,1.18);satA=max(satA,0.);
+ vec3 col=alb*key.rgb*df*S+satA*amb;
+ vec3 Hh=normalize(V+L.xyz);float nh=max(dot(N,Hh),0.);float n2=nh*nh;n2*=n2;n2*=n2;float sp=n2*n2*(.17+.14*rg);col+=key.rgb*sp*sh*.42*mix(1.,.4,misc.w);
+ if(gloss>.5){float g=n2*n2;g*=g;g*=g;col+=vec3(1.,.97,.9)*g*.9+skyA.rgb*.12*(1.-nv);}
+ float fr=1.-nv;fr*=fr*fr;col+=skyA.rgb*fr*.34*ao*(.4+.6*alb);
+ {vec3 q=glowP.xyz-P;float dd=dot(q,q);col+=alb*glowC.rgb*(max(dot(N,q/sqrt(dd+.01)),0.)*.75+.25)/(1.+dd*.10);}
+ float em=vM.x;if(em>.01)col=mix(col,vC.rgb*mix(1.05,2.1,misc.w)*(.92+.08*cav),min(em,1.));
+ float dist=length(eye.xyz-P);float fg=max(dist-fog.w,0.)*.0185;fg=fg*fg/(fg*.55+fg*fg*.62+.16);col=mix(col,fog.rgb,min(fg,.93)*(1.-.0*em));
+ vec2 vq=gl_FragCoord.xy/misc.xy-.5;col*=1.-dot(vq,vq)*.42;
+ col=col*(1.+col*.10)/(1.+col*.32)*1.12;oC=vec4(sqrt(max(col,vec3(.0015))),1.);oC.rgb=mix(oC.rgb,oC.rgb*oC.rgb*(3.-2.*oC.rgb),.28);}`;
+const VS_SKY = `out vec2 vQ;void main(){vQ=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(vQ,.99999,1.);}`;
+// 空も粘土：指でのばした筋が うねる板
+const FS_SKYB = `in vec2 vQ;out vec4 oC;uniform sampler2D uClay;float h1(float n){return fract(sin(n*91.7)*4375.5);}
+void main(){vec2 p=vec2(vQ.x*.5+.5,vQ.y*.5+.5)*vec2(4.,1.3333)-vec2(1.6,.12);
+ vec2 q=p;for(int i=0;i<3;i++){vec2 c=vec2(float(i)*1.05-1.1+floor((p.x+1.5-float(i)*1.05)/3.15)*3.15+.55*float(i==1),.40+.13*sin(float(i)*2.3));vec2 e=p-c;float r=length(e*vec2(1.,1.25));float k=smoothstep(.36,.05,r)*2.6;float cs=cos(k),sn=sin(k);q+=mat2(cs,sn,-sn,cs)*e-e;}
+ vec4 ct=texture(uClay,p*.55);float w=q.y*72.+4.2*sin(q.x*3.1+1.)+(ct.b-.5)*3.;float id=floor(w/6.2832),ph=w-id*6.2832;float rd=cos(ph*.5);float cr=sin(ph*.5);
+ vec2 g=vec2(-.18*cos(q.x*3.1+1.),1.)*rd*.55+(ct.rg-.5)*1.3;float li=dot(normalize(vec3(g,1.3)),normalize(vec3(-.45,.62,.75)));
+ vec2 c=p*9.,i=floor(c),f=fract(c)-.5;float h=h1(i.x*7.1+i.y*31.7);vec2 o=vec2(h1(h*7.),h1(h*13.))*.5-.25;float r=length(f-o),R=.055+.065*h1(h*5.);float st=h>.45?smoothstep(R+.02,R*.7,r)*(1.-r/R*.3):0.;
+ oC=vec4(mix(.80,1.13,li)*(.88+.12*smoothstep(0.,.35,cr))*.75,h1(id),st,h);}`;
+const FS_SKY = `in vec2 vQ;out vec4 oC;uniform sampler2D uSkyT;uniform mat4 uIV;uniform vec4 uSP[5];
+void main(){vec4 a=uIV*vec4(vQ,1.,1.);vec3 d=normalize(a.xyz/a.w-eye.xyz);vec2 p=vec2(d.x/max(-d.z,.1)+eye.x*.0035,d.y/max(-d.z,.1)+.27)*2.2;
+ vec4 T=texture(uSkyT,(p+vec2(1.6,.12))/vec2(4.,1.3333));vec3 col=mix(skyB.rgb,skyT.rgb,smoothstep(.0,.46,p.y));col=mix(col,col*vec3(.90,.97,1.06)+.02,T.g*.8)*(T.r/.75);
+ vec2 e=p-sun.xy;float r=length(e),R=sun.z;if(r<R*3.6){col+=skyB.rgb*vec3(1.,.8,.45)*.35*exp(-r*r/(R*R*3.))*sun.w;float an=atan(e.y,e.x);float ray=R*(1.55+.18*sin(an*9.+misc.z*.3));vec3 sc=mix(vec3(1.,.72,.22),vec3(1.,.93,.72),misc.w);if(r<R){float z=sqrt(max(1.-r*r/(R*R),0.));vec3 n=normalize(vec3(e/R+(T.g-.5)*.2,z+.35));col=sc*(.62+.55*max(dot(n,normalize(vec3(-.4,.6,.8))),0.))*(T.r/.75);}else if(misc.w<.5&&r<ray&&r>R*1.16)col=mix(col,sc*1.05,.85);}
+ if(misc.w>.02)col=mix(col,vec3(1.,.93,.66),T.b*misc.w*(.72+.28*sin(misc.z*2.1+T.a*40.)));
+ for(int i=0;i<5;i++){float k=uSP[i].z;if(k>.01){vec2 e=p-uSP[i].xy;float r=length(e)/.055;if(r<1.7){float rim=exp(-pow((r-1.15)/.22,2.));float in_=1.-smoothstep(.8,1.05,r);float dl=dot(e/max(length(e),1e-4),normalize(vec2(-.5,.8)));col*=1.+k*(.35*rim*dl-.34*in_*dl-.10*in_+.10*in_*sin(r*17.));}}}
+ vec2 vq=gl_FragCoord.xy/misc.xy-.5;col*=1.-dot(vq,vq)*.42;col=col*(1.+col*.10)/(1.+col*.32)*1.12;oC=vec4(sqrt(max(col,vec3(.0015))),1.);oC.rgb=mix(oC.rgb,oC.rgb*oC.rgb*(3.-2.*oC.rgb),.28);}`;
+// 場面のつなぎ：粘土のかたまりが画面いっぱいに広がる
+const FS_CUR = `in vec2 vQ;out vec4 oC;uniform sampler2D uClay;void main(){vec2 p=gl_FragCoord.xy/misc.y;vec2 c=cur.xy*misc.xy/misc.y;vec2 e=p-c;float an=atan(e.y,e.x);float r=length(e)*(1.+.05*sin(an*5.+cur.w*3.)+.03*sin(an*11.-cur.w*2.));float R=cur.z;if(r>R)discard;vec4 ct=texture(uClay,p*.9+misc.z*.13);float ed=smoothstep(R,R-.12,r);vec2 g=e/max(length(e),.001)*(1.-ed)*1.6+(ct.rg-.5)*1.5+vec2(cos(length(e)*42.),0.)*.12*sign(e.x);float li=dot(normalize(vec3(g,1.2)),normalize(vec3(-.45,.7,.7)));vec3 col=curC.rgb*mix(.45,1.35,li)*(.85+.3*ct.b);col=col*(1.+col*.10)/(1.+col*.32)*1.12;oC=vec4(sqrt(col),1.);}`;
+const FS_CLAY = `in vec2 vQ;out vec4 oC;float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float vn(vec2 p,float n){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec2 a=mod(i,n),b=mod(i+1.,n);return mix(mix(h2(a),h2(vec2(b.x,a.y)),f.x),mix(h2(vec2(a.x,b.y)),h2(b),f.x),f.y);}
+vec2 H(vec2 u){float h=vn(u*5.,5.)*.42+vn(u*11.+3.,11.)*.26+vn(u*27.,27.)*.085+vn(u*70.,70.)*.028;float pm=0.;vec2 g=u*3.;vec2 i0=floor(g);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=i0+vec2(x,y),m=mod(c,3.);float r1=h2(m+11.),r2=h2(m+23.),r3=h2(m+37.);vec2 d=g-c-vec2(r1,r2)*.8-.1;float a=r3*6.28;d=mat2(cos(a),sin(a),-sin(a),cos(a))*d;d.y*=.72;float r=length(d+vec2(.05*sin(d.y*9.),0.));float k=smoothstep(.50,.30,r)*step(.3,h2(m+51.));h+=k*(-.055+.026*sin((r+.10*d.x)*88.));pm=max(pm,k);}return vec2(h,pm);}
+void main(){vec2 u=(vQ*.5+.5);float e=1./400.;vec2 a=H(u);float x=H(u+vec2(e,0.)).x-H(u-vec2(e,0.)).x,y=H(u+vec2(0.,e)).x-H(u-vec2(0.,e)).x;vec2 n=-vec2(x,y)*13.5;n=n/sqrt(1.+dot(n,n));oC=vec4(n*.5+.5,clamp((a.x-.38)*1.6+.5,0.,1.),a.y);}`;
+function prog(vs, fs, def = '') { const d = def.split(' ').filter(Boolean).map(s => '#define ' + s + ' 1\n').join(''), p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, HEAD + d + s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error('shader ' + def + ': ' + gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) console.error('link ' + def + ': ' + gl.getProgramInfoLog(p)); const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace(/\[0\]$/, ''); u[k] = gl.getUniformLocation(p, a.name); } const b = gl.getUniformBlockIndex(p, 'F'); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, b, 0); gl.useProgram(p); for (const [k, v] of [['uClay', 0], ['uSh', 1], ['uCol', 2], ['uMk', 3], ['uH', 4], ['uE', 5], ['uSkyT', 6]]) if (u[k]) gl.uniform1i(u[k], v); return { p, u }; }
+const FSD = `out vec4 oC;void main(){oC=vec4(1.);}`;
+let G_ = {}; // GPU資源
+function tex(unit, w, h, ifmt, fmt, type, data, filt, wrap, mip) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : filt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); return t; }
+function vaoOf(pk, inst) { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, pk.v, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 24, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16); gl.enableVertexAttribArray(3); gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, 24, 20); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, pk.i, gl.STATIC_DRAW); const o = { vao, n: pk.n, t: pk.i.BYTES_PER_ELEMENT === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, vb, ib }; if (inst) { o.ibuf = gl.createBuffer(); o.cap = 0; o.d = []; gl.bindBuffer(gl.ARRAY_BUFFER, o.ibuf); for (let k = 0; k < 3; k++) { gl.enableVertexAttribArray(4 + k); gl.vertexAttribPointer(4 + k, 4, gl.FLOAT, false, 48, k * 16); gl.vertexAttribDivisor(4 + k, 1); } } gl.bindVertexArray(null); return o; }
+const CRIT = {}, INSTN = ['ball', 'bit', 'eye', 'lid', 'tree', 'autumn', 'cone', 'flower', 'mush', 'pinkT', 'tuft', 'cloud', 'bird', 'wing', 'leaf', 'house', 'zz', 'trunk'], NOSH = new Set(['cloud', 'bird', 'wing', 'lid', 'eye', 'zz']);
+const packed = {}; // CPU側に残す（文脈喪失からの復帰用）
+function* buildModels() { for (const n of [...INSTN, 'hand', 'stem', 'basket']) { packed[n] = MODELS[n]().pack(); yield; } for (const n in SPECIES) { const c = critter(n); CRIT[n] = c; packed['c_' + n] = c.mesh.pack(); c.mesh = null; yield; } }
+let far_ = null, front_ = null, pump = null;
+function initGL() {
+  G_ = { P: {}, I: {}, S: {}, C: {} }; const P = G_.P, lo = soft ? ' LOW' : '';
+  G_.ubo = gl.createBuffer(); gl.bindBuffer(gl.UNIFORM_BUFFER, G_.ubo); gl.bufferData(gl.UNIFORM_BUFFER, 4 * (32 + 15 * 4), gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, G_.ubo);
+  for (const d of ['SKIN', 'INST', 'PUMP', 'GROUND']) { P[d] = prog(VS, FS, d + lo); P[d + 's'] = prog(VS, FSD, d + ' SHADOW'); } P.sky = prog(VS_SKY, FS_SKY); P.cur = prog(VS_SKY, FS_CUR); const cl = prog(VS_SKY, FS_CLAY), sb = prog(VS_SKY, FS_SKYB);
+  G_.empty = gl.createVertexArray();
+  // 粘土の肌（指紋・でこぼこ）を1枚だけ焼く
+  const CR = soft ? 256 : 512; G_.clay = tex(0, CR, CR, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, gl.LINEAR, gl.REPEAT, true); const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G_.clay, 0); gl.viewport(0, 0, CR, CR); gl.disable(gl.DEPTH_TEST); gl.useProgram(cl.p); gl.bindVertexArray(G_.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G_.clay); gl.generateMipmap(gl.TEXTURE_2D); if (soft) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST);
+  const SW = soft ? 1536 : 2048, SH = SW / 4; G_.skyT = tex(6, SW, SH, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, gl.LINEAR, gl.CLAMP_TO_EDGE); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G_.skyT, 0); gl.viewport(0, 0, SW, SH); gl.useProgram(sb.p); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  // 影
+  G_.sh = tex(1, SHM, SHM, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null, gl.LINEAR, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); G_.sfb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, G_.sfb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, G_.sh, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  // 地面
+  const C = gl.CLAMP_TO_EDGE; G_.col = tex(2, CX, CZ, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, gl.LINEAR, C); G_.mk = tex(3, CX, CZ, gl.RGBA16F, gl.RGBA, gl.FLOAT, null, gl.LINEAR, C); G_.h = tex(4, NX, NZ, gl.RGBA32F, gl.RGBA, gl.FLOAT, null, gl.NEAREST, C); G_.e = tex(5, EX, EZ, gl.RGBA16F, gl.RGBA, gl.FLOAT, null, gl.LINEAR, C);
+  // 地面の網：手前は細かく、奥は粗く
+  const gmesh = (st) => { const zs = []; for (let z = 0; z < NZ - 1;) { zs.push(z); const w = GZ + z * CS; z += st * (w < -4 ? 3 : w < -2.6 ? 2 : 1); } zs.push(NZ - 1); zs.push(NZ); const xs = floor(236 / st) + 1, gv = new Float32Array(xs * zs.length * 3), gix = new Uint32Array((xs - 1) * (zs.length - 1) * 6); let k = 0; for (const z of zs) for (let x = 0; x < xs; x++) { gv[k++] = x * st; gv[k++] = z; gv[k++] = 0; } k = 0; for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < xs - 1; i++) { const a = j * xs + i, b = a + xs; gix[k++] = a; gix[k++] = b; gix[k++] = a + 1; gix[k++] = a + 1; gix[k++] = b; gix[k++] = b + 1; } const vao = gl.createVertexArray(); gl.bindVertexArray(vao); let b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, gv, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, gix, gl.STATIC_DRAW); gl.bindVertexArray(null); return { vao, n: k }; };
+  G_.gm = [gmesh(soft ? 2 : 1), gmesh(4)];
+  for (const n of INSTN) G_.I[n] = vaoOf(packed[n], true); for (const n of ['hand', 'stem', 'basket']) G_.S[n] = vaoOf(packed[n]); for (const n in SPECIES) G_.C[n] = vaoOf(packed['c_' + n]);
+  gl.enable(gl.CULL_FACE); W.full = true; if (pump) uploadPump(); if (far_) uploadFar();
+}
+function delV(o) { if (!o) return; gl.deleteVertexArray(o.vao); gl.deleteBuffer(o.vb); gl.deleteBuffer(o.ib); }
+function uploadPump() { delV(G_.pump); delV(G_.extra); const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, pump.A, gl.STATIC_DRAW); for (const [l, n, t, nm, o] of [[0, 3, gl.FLOAT, false, 0], [1, 3, gl.FLOAT, false, 12], [7, 3, gl.FLOAT, false, 24], [8, 3, gl.FLOAT, false, 36], [2, 4, gl.UNSIGNED_BYTE, true, 48], [9, 4, gl.UNSIGNED_BYTE, true, 52]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, nm, 56, o); } gl.vertexAttribI4ui(3, 0, 0, 255, 0); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, pump.idx, gl.STATIC_DRAW); G_.pump = { vao, vb, ib, n: pump.idx.length }; G_.extra = vaoOf(pump.extraP); gl.bindVertexArray(null); }
+function uploadFar() { delV(G_.far); delV(G_.front); G_.far = vaoOf(far_); G_.front = vaoOf(front_); }
+// ───────── ゲーム本体（1/60秒の固定刻み）─────────
+const DT = 1 / 60, BEAT = .56;
+const PALS = [
+  { grass: ok(.685, .092, 132), grass2: ok(.64, .092, 138), grass3: ok(.735, .095, 122), path: ok(.87, .055, 82), path2: ok(.83, .075, 72), soil: ok(.60, .075, 48), soil2: ok(.52, .07, 42), tr: ok(.62, .085, 52), pz1: ok(.90, .06, 78), pz2: ok(.80, .10, 45), farA: ok(.70, .075, 128), farB: ok(.775, .08, 98), farC: ok(.665, .07, 155), hill: ok(.70, .115, 330), hill2: ok(.76, .11, 345), pet: [ok(.80, .14, 5), ok(.92, .10, 95), ok(.82, .11, 320), ok(.95, .03, 60)], trees: ['autumn', 'tree', 'autumn', 'cone'], skyT: ok(.70, .078, 232), skyB: ok(.925, .04, 100), fog: ok(.88, .035, 130), roof: ok(.62, .10, 40) },
+  { grass: ok(.72, .085, 152), grass2: ok(.68, .088, 156), grass3: ok(.78, .08, 132), path: ok(.86, .07, 15), path2: ok(.82, .085, 8), soil: ok(.62, .08, 25), soil2: ok(.55, .075, 20), tr: ok(.66, .09, 20), pz1: ok(.93, .045, 90), pz2: ok(.84, .09, 340), farA: ok(.83, .08, 150), farB: ok(.85, .08, 350), farC: ok(.80, .08, 180), hill: ok(.74, .12, 200), hill2: ok(.79, .11, 190), pet: [ok(.86, .10, 350), ok(.95, .05, 95), ok(.80, .12, 300), ok(.86, .11, 60)], trees: ['pinkT', 'tree', 'pinkT', 'cone'], skyT: ok(.74, .10, 275), skyB: ok(.93, .05, 350), fog: ok(.91, .04, 345), roof: ok(.70, .12, 260) },
+  { grass: ok(.90, .035, 232), grass2: ok(.865, .05, 225), grass3: ok(.925, .03, 255), path: ok(.83, .055, 245), path2: ok(.80, .06, 255), soil: ok(.66, .06, 270), soil2: ok(.60, .06, 275), tr: ok(.70, .07, 262), pz1: ok(.92, .05, 60), pz2: ok(.80, .10, 25), farA: ok(.93, .03, 225), farB: ok(.88, .05, 250), farC: ok(.90, .04, 200), hill: ok(.80, .11, 155), hill2: ok(.85, .10, 145), pet: [ok(.75, .16, 20), ok(.88, .12, 90), ok(.72, .12, 250), ok(.80, .12, 340)], trees: ['cone', 'cone', 'autumn', 'cone'], skyT: ok(.70, .09, 225), skyB: ok(.92, .045, 60), fog: ok(.92, .03, 230), roof: ok(.66, .15, 22) },
+  { grass: ok(.72, .092, 102), grass2: ok(.68, .092, 94), grass3: ok(.78, .095, 95), path: ok(.90, .05, 95), path2: ok(.86, .06, 100), soil: ok(.56, .08, 60), soil2: ok(.50, .07, 55), tr: ok(.62, .085, 60), pz1: ok(.90, .06, 180), pz2: ok(.80, .09, 200), farA: ok(.80, .11, 85), farB: ok(.76, .12, 50), farC: ok(.78, .10, 120), hill: ok(.72, .12, 285), hill2: ok(.78, .11, 300), pet: [ok(.74, .16, 30), ok(.90, .12, 92), ok(.93, .03, 80), ok(.76, .13, 330)], trees: ['autumn', 'autumn', 'tree', 'tree'], skyT: ok(.72, .10, 215), skyB: ok(.93, .07, 85), fog: ok(.90, .06, 90), roof: ok(.65, .12, 200) }];
+const CASTS = [
+  { first: 'rabbit', start: ['pig', 'frog', 'penguin'], hill: ['cat', 'bear'], hole: 'mole', giant: 'elephant', road: ['sheep', 'dino', 'mouse'], top: 'ghost' },
+  { first: 'penguin', start: ['sheep', 'cat', 'dino'], hill: ['frog', 'pig'], hole: 'mouse', giant: 'hippo', road: ['ghost', 'rabbit', 'bear'], top: 'mole' },
+  { first: 'bear', start: ['mouse', 'ghost', 'pig'], hill: ['rabbit', 'dino'], hole: 'mole', giant: 'dino', road: ['cat', 'frog', 'penguin'], top: 'sheep' },
+  { first: 'pig', start: ['cat', 'rabbit', 'mouse'], hill: ['penguin', 'sheep'], hole: 'frog', giant: 'bear', road: ['dino', 'mole', 'ghost'], top: 'hippo' }];
+const ENDN = ['house', 'balloon', 'cake'];
+let seed0 = 1, rnd = mulberry(1), S = null, view = { w: 1024, h: 768 }, muted = false;
+const cam = { x: 0, y: 0, z: 0, d: 24, tx: 0, ty: 1.4, zoom: 1, pitch: .42, eye: [0, 0, 0], VP: null, V: null, IV: null, shake: 0 };
+const snd = (n, a, b) => { if (!muted && typeof A !== 'undefined') A.play(n, a, b); };
+function lay(loop) { const o = ['hill', 'hole', 'giant']; if (loop) { const r = mulberry(seed0 * 13 + loop * 7); for (let i = 2; i > 0; i--) { const j = floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } } return o; }
+function newLap(loop) {
+  const keep = S ? { t: S.t, tick: S.tick } : { t: 0, tick: 0 }; rnd = mulberry(seed0 * 101 + loop * 977 + 5); const pal = PALS[loop % 4], cast = CASTS[loop % 4], end = ENDN[loop % 3];
+  const L = { cliff: 47.6, down: 54.8, goal: 81.2, obs: [] }; lay(loop).forEach((type, i) => { const x = [10.1, 20.0, 30.2][i], c = SPECIES[cast.giant]; if (type === 'hill') L.obs.push({ type, x, z: 0, r: 2.35, rz: 2.7, h: 2.35, col: pal.hill, col2: pal.hill2, lay: 0 }); if (type === 'hole') L.obs.push({ type, x, z: 0, r: 2.0, rz: 2.5, h: 1.75, col: pal.path2, lay: 2 }); if (type === 'giant') L.obs.push({ type, x, z: 0, r: 2.45, rz: 2.35, h: 2.7, col: c.c, col2: mix3(c.c, c.c2, .22), lay: 3 }); }); L.obs.push({ type: 'wall', x: 39.7, z: 0, r: 1.5, rz: 3.0, h: 2.3, col: ok(.80, .12, 70), col2: ok(.76, .11, 20), col3: ok(.80, .085, 200), lay: 1 }); L.obs.push({ type: 'cliff', x: L.cliff, z: 0, r: 2.7, rz: 4, h: 2.3, col: pal.path2, lay: 0 });
+  S = { ...keep, lapT: 0, loops: loop, pal, cast, end, L, phase: 'start', prog: 0, px: 0, pv: 0, lift: 0, liftT: 0, by: 0, vy: 0, air: false, sq: -.35, sqv: 0, tilt: 0, tiltV: 0, roll: 0, rollV: 0, wob: 0, wobP: 0, pokes: Array.from({ length: 6 }, () => [0, 0, 0, 0, 9]), pk: 0, friends: [], balls: [], bits: [], deco: [], grown: [], beat: 0, lastB: -1, beatN: 0, blocked: null, blockT: 0, moving: false, movT: 0, cheer: 0, idle: 0, touched: S ? S.touched : 0, shown: 0, hintK: 0, tod: 0, todT: 0, knead: 0, mix: 0, extra: 0, mT: 0, finished: false, fT: 0, sprout: 0, fire: 0, ride: 0, rT: 0, night: 0, clouds: [], birds: [], skyP: Array.from({ length: 5 }, () => [0, 0, 0]), skyI: 0, cur: S && S.cur ? S.cur : null, glow: 0, up: 0, taps: 0, events: { friends: 0, hills: 0, giant: 0, morph: 0 }, slot: 0, popT: 0, sprinkle: 0, sen: 0, slip: 0, hp: 0, hpv: 0, lastBp: 0, lpN: 0, leap: 0, tops: [] };
+  genWorld(seed0 * 31 + loop * 57 + 11, L, pal); W.lastTr = undefined; S.by = groundP(0) - .5; const sk = SKINS[loop % 4], sd = seed0 * 17 + loop * 5 + 3; pump = buildPumpkin(sk, end, sd); pump.extraP = pump.extra.pack(); pump.extra = null; pump.skin = sk; buildFar(pal, L); if (G_.P) { uploadPump(); uploadFar(); }
+  addFriend(cast.first, -3.0, .9, 'at').at = true; const tall = tallK() > .5, bp = tall ? [[-1.95, 5.0], [.1, 6.1], [2.1, 4.9]] : [[3.9, 2.6], [-.5, 4.2], [5.55, .2]]; cast.start.forEach((n, i) => S.balls.push(mkBall(n, bp[i][0], bp[i][1])));
+  const occ = L.obs.map(o => o.x); cast.road.forEach((n, i) => S.balls.push(mkBall(n, [15.0, 25.2, 35.2][i], (tall ? 4.9 : 3.5) + (i & 1) * .3, 'road'))); { const f = mkFriend(cast.top, 39.75, .75, 'top'); f.y = gy(f.x, f.z); S.tops.push(f); }
+  // 飾り
+  const R = mulberry(seed0 * 5 + loop * 3 + 1); for (let x = -13; x < 96; x += .62 + R() * .5) { const back = -3.7 - R() * 3.4, k = R(), pl = abs(x - L.goal) < 5.6; if (k < .30 && !pl) S.deco.push({ k: pal.trees[floor(R() * 4)], x, z: back - .3, s: .85 + R() * .55, r: R() * 6, w: R() * 6, c: [1, 1, 1] }); else if (k < .5) S.deco.push({ k: 'flower', x, z: (R() < .5 && !pl ? 3.6 + R() * 1.6 : pl ? -5.2 - R() : back + 1), s: .7 + R() * .5, r: R() - .5, w: R() * 6, c: pal.pet[floor(R() * 4)] }); else if (k < .62) S.deco.push({ k: 'mush', x, z: R() < .35 ? 4.4 + R() * .7 : back + .7, s: .8 + R() * .7, r: R() * 6, w: R() * 6, c: [ok(.66, .17, 25), ok(.80, .13, 60), ok(.72, .13, 320)][floor(R() * 3)] }); else if (k < .92) S.deco.push({ k: 'tuft', x, z: R() < .5 ? 3.2 + R() * 2.2 : -2.8 - R() * 3, s: .7 + R() * .6, r: R() * 3, w: R() * 6, c: [1, 1, 1] }); }
+  S.deco = S.deco.filter(d => !(abs(d.x - L.goal) < 5.6 && d.z > -4.6)); [[-6.2, -5.4, 1.35, .35], [-3.1, -6.6, 1.15, .1], [6.4, -5.2, 1.45, -.4], [3.3, -6.7, 1.2, -.1], [9.4, -6.2, 1.2, -.5]].forEach(([x, z, s, r], i) => S.deco.push({ k: 'house', x: L.goal + x, z, s, r, w: 0, c: [pal.roof, ok(.72, .12, 230), ok(.78, .13, 80), ok(.70, .12, 150), ok(.72, .12, 330)][(i + loop) % 5] }));
+  for (const o of L.obs) if (o.type !== 'cliff') S.deco = S.deco.filter(d => !(abs(d.x - o.x) < o.r + .9 && abs(d.z) < o.rz + 1)); S.deco = S.deco.filter(d => d.z > 0 || abs(d.x - L.cliff - .4) > .9 && !(abs(d.x - 39.7) < 2 && abs(d.z) < 5));
+  for (let i = 0; i < 9; i++) S.clouds.push({ x: -16 + i * 12.5 + R() * 5, y: 3.2 + R() * 5.5, z: -27 - R() * 9, s: 1.25 + R() * .8, sq: 0, sv: 0, v: .12 + R() * .16 }); for (let i = 0; i < 4; i++) S.birds.push({ x: R() * 40 - 10, y: 4.6 + R() * 1.6, z: -4 - R() * 4, p: R() * 6, v: .9 + R() * .5, c: [ok(.80, .12, 230), ok(.88, .13, 92), ok(.82, .12, 10), ok(.94, .03, 90)][i], hop: 0 });
+  for (let i = 0; i < 112; i++) { const x = -8 + i * .93 + R(), z = 7.2 + R() * 5, k = R(); S.deco.push({ k: k < .4 ? 'flower' : k < .6 ? 'mush' : 'tuft', x, z, s: .9 + R() * .5, r: R() - .5, w: R() * 6, c: k < .4 ? pal.pet[i % 4] : [ok(.66, .17, 25), ok(.80, .13, 60), ok(.72, .13, 320)][i % 3], front: true }); }
+  S.fard = []; for (let i = 0; i < 29; i++) { const x = -20 + i * 4.4 + R() * 3, z = -13 - R() * 17; S.fard.push({ x, z, s: .8 + R() * .7, k: pal.trees[floor(R() * 4)], w: R() * 6 }); }
+  camera(1, true);
+}
+let farY = null;
+function buildFar(pal, L) { // 遠くの丘：手でちぎって重ねたような起伏
+  const m = new Mesh(), xs = 74, zs = 17, id = []; const hz = z => -7.3 - pow(z / (zs - 1), 1.7) * 44; const hf = (x, z) => baseY(x, max(z, -7.3)) * (1 - ss(-7.3, -11, z) * 1) + ss(-7.3, -12, z) * (fbm(x * .13 + 40, z * .12) * 4.6 - 5.0) + ss(-15, -34, z) * (fbm(x * .07 + 9, z * .06 + 3) * 6.4 - 1.6) - .02; farY = hf;
+  for (let j = 0; j < zs; j++) for (let i = 0; i < xs; i++) { const x = -34 + i * 1.95 + (j & 1) * .5, z = hz(j), y = hf(x, z), e = .4, nx = hf(x - e, z) - hf(x + e, z), nz = hf(x, z - e) - hf(x, z + e), l = 1 / hypot(nx, 2 * e, nz), n = fbm(x * .16 + 3, z * .13), c = mix3(n > .56 ? pal.farB : n > .42 ? pal.farA : pal.farC, pal.farA, .25); m.v(x, y, z, nx * l, 2 * e * l, nz * l, c, clamp(.75 + (y - 1) * .06, .6, 1), 0, 0, 1, 0); }
+  for (let j = 0; j < zs - 1; j++) for (let i = 0; i < xs - 1; i++) { const a = j * xs + i, b = a + xs; m.i.push(a, a + 1, b, a + 1, b + 1, b); }
+  far_ = m.pack(); const f = new Mesh(); // 手前のすそ（縦長の画面で見える）
+  for (let j = 0; j < 9; j++) for (let i = 0; i < 82; i++) { const x = -20 + i * 1.42, z = 7.62 + j * 1.5, y = frontY(x, z), n = fbm(x * .5, z * .5); f.v(x, y, z, .05 * (n - .5), .98, .18, mix3(n > .5 ? pal.grass2 : pal.grass, pal.grass2, .5).map(v => v * .86), clamp(.95 - j * .03), 0, 0, 1, 0); } for (let j = 0; j < 8; j++) for (let i = 0; i < 81; i++) { const a = j * 82 + i, b = a + 82; f.i.push(a, b, a + 1, a + 1, b, b + 1); } front_ = f.pack();
+}
+const frontY = (x, z) => min(baseY(x, 7.6), baseY(x + .7, 7.6), baseY(x - .7, 7.6)) - .10 - max(0, z - 7.62) * .20 + (fbm(x * .4, z * .4) - .5) * .5 * ss(7.7, 9.5, z);
+const mkBall = (n, x, z, road) => ({ n, x, z, r: .54, rot: 0, seed: rnd() * 9, road: !!road, hop: 0, vy: 0, sq: 0, sv: 0, born: S.t, wait: 0 });
+const tallK = () => clamp((1.15 - view.w / view.h) / .7);
+function addFriend(n, x, z, st, big) { const f = mkFriend(n, x, z, st, big); S.friends.push(f); return f; }
+function mkFriend(n, x, z, st, big) { return { n, x, z, y: 0, ry: big ? .6 : .9, st, tS: 0, morph: st === 'morph' ? 0 : 1, sc: big ? 1.75 : n === 'mole' || n === 'mouse' ? .95 : 1.04, big: !!big, slot: big ? -1 : S.slot++, seed: rnd() * 99, hop: 0, vy: 0, sq: 0, sv: 0, at: false, run: 0, joy: 0, emo: 0, blink: 1 + rnd() * 3, bl: 0, sweat: rnd(), rx: 0, ryy: 0, rz: 0 }; }
+const strength = () => { let s = 0; for (const f of S.friends) if (f.at) s += f.big ? 3 : 1; return s; };
+const groundP = x => { let s = 0; for (let k = -2; k <= 2; k++) { const X = x + k * .75; s += pathY(X) + clamp(W.colDev[clamp(Math.round((X - GX) / CS), 0, NX - 1)], -.4, .4); } return s / 5; };
+const slopeP = x => atan2(groundP(x + 1.2) - groundP(x - 1.2), 2.4);
+// 立ち位置：押すとき／担ぐとき／広場
+// かぼちゃの底から高さhの所の半径（これより内側に体や頭を入れない）
+const rAt = h => { if (h <= 0) return 0; const c = pow(clamp((PH - h) / (.97 * PH)), 1.176); return PR * pump.skin.w * pow(sqrt(1 - c * c), .82); };
+const bodyR = (sc, rel, k = .40) => max(rAt(.45 * sc - rel) + .30 * sc, rAt(.98 * sc - rel) + k * sc, rAt(1.33 * sc - rel) + .08);
+const TALL_SPOT = [[-2.55, 3.0], [-1.25, 3.45], [.05, 3.55], [1.3, 3.4], [2.6, 2.95], [-2.05, 4.75], [-.75, 5.0], [.5, 5.05], [-2.6, 6.3], [-1.3, 6.55], [0, 6.6], [3.0, 5.9]];
+function slotOf(f) {
+  const i = f.slot, ph = S.phase, rel = S.by - groundP(S.px); if (ph === 'plaza' || ph === 'morph' || ph === 'party') { if (tallK() > .5) { if (f.big) return [2.05, 4.75, -.25]; const p = TALL_SPOT[i % 12]; return [p[0], p[1], -p[0] * .10]; } if (f.big) return [-5.0, -1.3, .5]; const sd = i & 1 ? 1 : -1, j = i >> 1, a = sd * (.52 + j * .33), r = 4.3 + (j & 1) * .5; return [sin(a) * r * 1.06, cos(a) * r * .80 + .3, -a * .35]; }
+  if (S.liftT) { const a = f.big ? -1.50 : [.05, -.62, .68, -1.12, 1.25, 1.85, -2.3, 2.45, -2.8, 3.0, .36, -.32][i % 12], r = max(i > 9 ? 2.9 : 2.22, bodyR(f.sc, rel) + (f.big ? .15 : .02)); return [sin(a) * r, cos(a) * r, f.big ? 1.15 : .75 - .3 * sin(a)]; }
+  const a = f.big ? .06 : [.42, .84, 1.24, -.12, 1.62, -.62, 2.02, -1.1, .62, 1.06, .2, 1.45][i % 12], ry = f.big ? 1.25 : a > .2 ? lerp(.95, 1.2, clamp(a / 2)) : 1.25, lx = sin(ry) * .42 * f.sc, lz = cos(ry) * .42 * f.sc; let r = i < 8 || f.big ? 3.1 : 3.9; const need = bodyR(f.sc, rel); for (let k = 0; k < 4; k++) r += max(0, need - hypot(-cos(a) * r + lx, sin(a) * r + lz)); return [-cos(a) * r, sin(a) * r, ry];
+}
+const ridePos = (i, n) => { const inner = min(4, n), r = i < inner ? .95 : 1.85, k = i < inner ? inner : max(1, n - inner), j = i < inner ? i : i - inner, a = j / k * TAU + (i < inner ? .6 : .2); return [sin(a) * r, i < inner ? 1.72 : 1.42, cos(a) * r]; };
+function bit(x, y, z, vx, vy, vz, s, c, life = 1.4, glow = 0, g = 13) { if (S.bits.length > 230) S.bits.shift(); S.bits.push({ x, y, z, vx, vy, vz, s, c, life, L: life, glow, g }); }
+function burst(x, y, z, n, c, sp = 3, up = 3.4, s = .09) { for (let i = 0; i < n; i++) { const a = rnd() * TAU, r = sp * (.35 + rnd() * .65); bit(x, y, z, cos(a) * r, up * (.45 + rnd() * .7), sin(a) * r * .8, s * (.6 + rnd() * .8), Array.isArray(c[0]) ? c[floor(rnd() * c.length)] : c, 1 + rnd() * .8); } }
+function grow1(x, z, k, c) { if (S.grown.length > 80) S.grown.shift(); S.grown.push({ k: k || 'flower', x, z, s: .75 + rnd() * .5, r: rnd() * .8 - .4, w: rnd() * 6, c: c || S.pal.pet[floor(rnd() * 4)], t: S.t }); }
+function wakeBall(b) { if (b.used) return; b.used = true; S.balls = S.balls.filter(q => q !== b); const f = addFriend(b.n, b.x, b.z, 'morph'); f.sq = -.35; eKick(b.x, b.z, 1.4, -3); snd('sprout', S.friends.length); burst(b.x, gy(b.x, b.z) + .4, b.z, 7, SPECIES[b.n].c, 2, 2.6, .07); S.events.friends++; }
+function pumpBounce(k, x = 0, z = 0) { S.sqv -= 2.6 * k; S.tiltV += -x * .5 * k; S.rollV += z * .4 * k; S.wob = min(1, S.wob + .5 * k); }
+const wakeZone = (q) => { if (q.done) return; q.done = true; q.dT = 0; S.events.hills++;
+  if (q.type === 'giant') { const f = addFriend(S.cast.giant, q.x, 0, 'wake', true); S.giantF = f; eKick(q.x, 0, 3.4, 9); burst(q.x, 2, 0, 26, [q.col, q.col2, ...LAYERS], 4.4, 5.2, .15); snd('giant'); cam.shake = .25; S.events.giant = 1; }
+  if (q.type === 'hill') { S.cast.hill.forEach((n, i) => { const b = mkBall(n, q.x + (i ? 1.2 : -.6), i ? 2.0 : 2.5); b.vy = 5.5; b.hop = .4; S.balls.push(b); }); burst(q.x, 1, .5, 16, LAYERS, 3.2, 4.2, .12); snd('pop'); }
+  if (q.type === 'hole') { const f = addFriend(S.cast.hole, q.x + .3, 1.3, 'pop'); f.sq = .4; f.vy = 7.2; f.hop = -.6; eKick(q.x, .8, 1.6, 7); burst(q.x + .3, .4, 1.3, 14, [q.col, S.pal.soil, ...LAYERS], 2.6, 4.2, .1); snd('pop'); for (let i = 0; i < 5; i++) grow1(q.x - 1.8 + i * .9, 1.9 + (i & 1) * .7); }
+  if (q.type === 'cliff') { burst(q.x, 2, .8, 14, LAYERS, 3, 4, .1); }
+  if (q.type === 'wall') { burst(q.x, 1.2, .9, 26, [q.col, q.col2, q.col3], 4.2, 4.8, .19); eKick(q.x, 0, 3, -8); cam.shake = .2; for (const f of S.tops) { f.st = 'joy'; f.tS = -.35; f.vy = 6; f.joy = 1.4; f.slot = S.slot++; S.friends.push(f); snd('hello', f.seed); } S.tops = []; }
+  snd('clear'); for (const f of S.friends) f.joy = 1.1; };
+function zoneBad(q) { let b = 0, m = 0; const i0 = floor((q.x0 - GX) / CS), i1 = Math.ceil((q.x1 - GX) / CS); for (let i = i0; i <= i1; i++) { const d = abs(W.colDev[i]); b += max(0, d - .34); if (d > m) m = d; } return [b, m]; }
+function onBeat(n) {
+  const mv = S.moving, heavy = S.lift < .5, half = n & 1; S.beatN = n; if (muted === false) A.beat(n);
+  if (S.phase === 'walk' || S.phase === 'start') { if (mv) { if (heavy) { if (half) { eKick(S.px + .4, 0, 2.7, -2.4); S.sqv += .55; S.tiltV += .5; snd('heave', S.friends.length); if (rnd() < .8) bit(S.px + 2.2, groundP(S.px + 2.2) + .15, 1.4 * (rnd() - .2), 1.4, 1.8, .6, .1, S.pal.tr, .9); } else snd('ready', S.friends.length); } else { S.sqv -= .75; eKick(S.px, 0, 2.6, -1.3); snd(half ? 'step' : 'step2', S.friends.length); if (!half) snd('washoi', S.friends.length); } } else if (S.phase === 'start' && half && !S.sen) { const k = strength(); S.tiltV += .10 + .22 * k; S.sqv -= .25 * k; if (k > 1) { eKick(S.px + 1, 0, 2.4, -1.1 * k); for (let i = 0; i < k; i++) bit(S.px - 1.8 + rnd() * 3.4, .15, 2.3, rnd() - .5, 1.2 + k * .3, .8, .08, S.pal.tr, .7); } snd('strain'); } }
+  for (const f of S.friends) { if ((f.at && mv) || f.run) if (abs(f.x - cam.tx) < 11) footprint(f.x + (half ? .14 : -.14) * f.sc, f.z + .05, f.sc); if (f.at && S.phase === 'party' && !f.basket) { f.sv += half ? 2 : 1; if ((n + f.slot) % 4 === 0) f.vy = 3.6; } }
+}
+function tick() {
+  const s = S, dt = DT; s.t += dt; s.tick++; s.lapT += dt; s.idle += dt; if (s.cheer > 0) s.cheer -= dt;
+  if (s.cur) { curtain(dt); }
+  s.beat += dt / BEAT; const bn = floor(s.beat); if (bn !== s.lastB) { s.lastB = bn; onBeat(bn); }
+  // 登場：小さなかぼちゃが ぼんっ と大きくなる
+  s.popT += dt; 
+  if (s.popT > POP && !s.popped) { s.popped = true; eKick(0, 0, 3.2, -9); snd('big'); burst(0, .5, 2.2, 22, [s.pal.soil, s.pal.soil2, ...LAYERS], 4, 4.4, .12); cam.shake = .2; for (const f of s.friends) { f.vy = 5.2; f.emo = 1; } for (const b of s.balls) { b.vy = 3.6; b.sv += 3; } }
+  if (s.tick % 3 === 0) { const a = max(0, Math.round((s.px + 2.2 - GX) / CS)), b = min(NX - 1, a + 118); for (let i = a; i <= b; i++) W.colDev[i] = colDevAt(i); for (const q of W.zones) { if (q.x > s.px + 13) continue; const [bad, m] = zoneBad(q); if (q.bad0 === undefined || bad > q.bad0) q.bad0 = max(bad, .01); if (!q.done) { q.clear = clamp(1 - bad / q.bad0); if (q.clear > .75 || m < .43) wakeZone(q); } } }
+  for (const q of W.zones) if (q.done && q.dT < 1.2) { q.dT += dt; if (q.dT > .06) flattenZone(q, q.type === 'giant' ? .16 : .075); if (q.type !== 'giant' && s.tick % 9 === 0) { const x = lerp(q.x0, q.x1, rnd()), z = rnd() * 2.6 - .6; eKick(x, z, 1.3, -4.5); footprint(x, z, 1.2); bit(x, gy(x, z) + .1, z + .3, rnd() - .5, 2, .6, .09, q.col, .7); if (s.tick % 18 === 0) snd('step'); } } // 残りは仲間が ぺたぺた踏みならす
+  if (s.blocked && s.idle > 5 && s.blocked.clear < .25 && s.blocked.type !== 'giant') flattenZone(s.blocked, .0009);
+  const gz = W.zones.find(q => q.type === 'giant' && !q.done); if (gz && abs(gz.x - s.px) < 14 && s.tick % 2 === 0) { eKick(gz.x, 0, 2.6, sin(s.t * 1.7) * .11 + (gz.tick > 0 ? sin(s.t * 26) * .5 : 0)); if (gz.tick > 0) gz.tick -= dt * 2; if (s.tick % 170 === 0 && abs(gz.x - s.px) < 10) { s.zz = { t: 0 }; snd('snore'); } } if (s.zz) { s.zz.t += dt; if (s.zz.t > 1.9 || (gz && gz.tick > 0) || !gz) s.zz = null; }
+  if (s.tick & 1) eStep(cam.tx, dt * 2);
+  move(dt); for (const f of s.friends) friend(f, dt); for (const f of s.tops) friend(f, dt); for (const b of s.balls) ball(b, dt);
+  // 弾むかぼちゃ
+  s.sqv += (-s.sq * 95 - s.sqv * 5.2) * dt; s.sq = clamp(s.sq + s.sqv * dt, -.45, .4); const tg = s.phase === 'ride' && s.air ? clamp(s.vy * .07, -.30, .36) : -slopeP(s.px) * -1; s.tiltV += ((tg - s.tilt) * 60 - s.tiltV * 6) * dt; s.tilt += s.tiltV * dt; s.rollV += (-s.roll * 60 - s.rollV * 5) * dt; s.roll += s.rollV * dt; s.wob *= 1 - 2.2 * dt; s.wobP += dt * 15; for (const p of s.pokes) p[3] *= 1 - (p[4] = (p[4] || 0) + dt, p[4] < .5 ? .5 : 1.7) * dt;
+  for (const c of s.clouds) { c.x += c.v * dt; if (c.x > s.px + 46) c.x -= 100; c.sv += (-c.sq * 60 - c.sv * 4) * dt; c.sq += c.sv * dt; } for (const b of s.birds) { b.x += b.v * dt; if (b.x > s.px + 17) { b.x = s.px - 15; b.y = 4.6 + rnd() * 1.6; } b.hop *= 1 - 2 * dt; }
+  for (const b of s.bits) { b.life -= dt; if (b.stuck) continue; b.vy -= b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.g > 5) { const g = gy(b.x, b.z) + b.s * .5; if (b.y < g) { b.y = g; if (b.vy < -2.5) { b.vy *= -.35; b.vx *= .6; b.vz *= .6; } else b.stuck = true; } } else { b.vx *= 1 - 1.5 * dt; b.vz *= 1 - 1.5 * dt; b.vy *= 1 - 1.2 * dt; } } if (s.tick % 6 === 0) s.bits = s.bits.filter(b => b.life > 0); for (const p of s.skyP) p[2] *= 1 - .22 * dt;
+  s.todT = s.phase === 'plaza' || s.phase === 'morph' ? 1.45 : s.phase === 'party' ? 2 : s.px > s.L.cliff ? 1 : s.px > s.L.obs[2].x ? .55 : s.px / s.L.obs[2].x * .4; s.tod += clamp(s.todT - s.tod, -dt * .45, dt * .45);
+  for (const id in ptrs) hold(ptrs[id]); camera(dt); progress();
+}
+function move(dt) {
+  const s = S, L = s.L, str = strength(), n = s.friends.filter(f => f.at).length; let v = 0; s.blockNow = null;
+  if (s.phase === 'start' || s.phase === 'walk') {
+    if (s.px > L.down - 1.7) { s.phase = 'ride'; s.rT = 0; s.moving = false; s.pv = 0; s.friends.forEach((f, i) => { f.st = 'jump'; f.tS = -i * .07; f.at = false; f.from = [f.x, gy(f.x, f.z), f.z]; }); s.balls = s.balls.filter(b => { if (abs(b.x - s.px) < 12) { const f = addFriend(b.n, b.x, b.z, 'morph'); return false; } return false; }); s.rideN = s.friends.filter(f => !f.big).length; snd('yay'); return; }
+    if (!s.liftT && S.giantF && S.giantF.at && str >= 9) { s.liftT = 1; s.sen = 0; s.lw = 0; snd('clear'); for (const f of s.friends) f.emo = .5; }
+    if (s.liftT && s.lift < 1) { const all = s.friends.every(f => f.at || f.st === 'morph'); s.lw += dt; if (s.sen <= 0 ? all || s.lw > 4.5 : true) { if (s.sen <= 0) { snd('ready', 9); s.sqv -= 1.6; } const was = s.sen; s.sen += dt; if (s.sen > .95 && was <= .95) { snd('lift'); snd('heave', 9); s.sqv += 3.4; cam.shake = .12; for (const f of s.friends) f.sv += 2.5; } } // まわりに並ぶ→しゃがんで「せー」→「の」で持ち上げる
+      s.lift = min(1, s.lift + (s.sen > .95 ? dt * (.55 + .7 * s.lift) : 0)); if (s.lift >= 1) { s.sqv -= 3; snd('yay'); burst(s.px, s.by + 4, 1, 18, [...LAYERS, ...s.pal.pet], 4, 3.6, .11); for (const f of s.friends) f.vy = 1.6; } }
+    const i0 = Math.round((s.px + 1.7 - GX) / CS); let bl = null; for (let i = i0; i < i0 + 19; i++) { const d = W.colDev[i]; if (d > .43 || d < -.46) { const x = GX + i * CS, q = zoneAt(x); if (q) { bl = q; break; } } }
+    if (bl !== s.blocked) { s.blocked = bl; s.blockT = 0; if (bl) { snd('stop'); s.tiltV -= 1; for (const f of s.friends) f.emo = 1.2; } } if (bl) s.blockT += dt;
+    const wait = s.friends.some(f => (f.st === 'wake' || f.st === 'pop') && f.tS < 2.2) || (s.liftT && s.lift < .95); if (s.phase === 'start') { if (str >= 4) { if (!s.sen) { snd('ready', 6); s.sqv -= 1.2; s.tiltV -= 1.2; } s.sen += dt; if (s.sen > 1.1) { s.phase = 'walk'; s.pv = 2.6; s.sqv += 3; s.tiltV += 2.4; cam.shake = .16; snd('heave', 8); snd('yay'); burst(s.px - 1.6, .3, 2.2, 14, [s.pal.soil, s.pal.soil2, s.pal.path], 3.4, 3, .11); } } else s.sen = 0; } // 4匹そろうと「せーの！」で はじめて動く
+    s.moving = s.phase === 'walk' && str >= 4 && !bl && !wait;
+    { const c0 = clamp(Math.round((s.px - .6 - GX) / CS), 0, NX - 22); let g = 0; for (let i = 0; i < 20; i += 2) g += W.gv[c0 + i]; s.slip += (clamp(g / 10 * 2.2 - .45) * (s.moving ? 1 : 0) - s.slip) * min(1, dt * 5); if (s.slip > .5 && !s.slipOn) { s.slipOn = true; snd('whee'); } if (s.slip < .2) s.slipOn = false; if (s.slipOn && s.tick % 5 === 0) bit(s.px - 1.8, groundP(s.px) + .2, 1.6 + rnd(), -1.6, 1.8, .6, .09, LAYERS[s.tick % 6], .8, .15); // なでた みぞは すべる
+      const c1 = c0 + 11; if (s.moving && s.hp <= 0 && W.bp[c1] > 0 && s.px - s.lastBp > .9) { s.lastBp = s.px; s.hpv = 3.1; s.hp = .01; s.sqv += 2.4; snd('boing', 3); for (const f of s.friends) f.joy = max(f.joy, .45); } if (s.hp > 0) { s.hpv -= 15 * dt; s.hp += s.hpv * dt; if (s.hp <= 0) { s.hp = 0; s.sqv -= 2.8; eKick(s.px, 0, 2.6, -4); } } } // つついた くぼみは ぽよんと はずむ
+    if (s.moving) { const k = clamp((str - 3) / 8), vm = lerp(.95, 1.85, k) * (s.liftT ? 1.18 : 1) * (1 + .8 * s.slip) * (s.cheer > 0 ? 1.25 : 1) * (1 - .35 * clamp(slopeP(s.px) * 2)), c = s.beat % 2, hv = c >= 1 ? sin((c - 1) * PI) : 0; const kk = max(s.slip, s.liftT ? .92 : k * .55); v = vm * (kk + (1 - kk) * hv * 3.0); s.movT += dt; } s.pv += (v - s.pv) * min(1, dt * 11); s.px += s.pv * dt;
+    const G = groundP(s.px), sink = .56 * (1 - s.lift) * (1 - .3 * clamp((n - 3) / 8)), bob = s.lift * (abs(sin(s.beat * PI)) * .16 * (s.moving ? 1 : .15)); const ty = G - sink + s.lift * .92 + bob + s.hp; s.by += (ty - s.by) * min(1, dt * 14); imprint(s.px, s.by, clamp(1 - s.lift * 1.6), s.pal.tr);
+  } else if (s.phase === 'ride') {
+    s.rT += dt; const G = groundP(s.px); s.lift = max(0, s.lift - dt * 1.6); if (s.rT < 1.7) { s.by += (G - .25 + s.lift * 1.0 - s.by) * min(1, dt * 10); s.gPrev = G; return; }
+    const d = L.goal - s.px, va = s.px < L.down + 18.8 ? lerp(2.3, 6.8, ss(0, 7, s.px - L.down + 2)) : sqrt(max(0, d) * 2 * 3.6) + .05; s.pv += (min(va, 7.0) - s.pv) * min(1, dt * (va < s.pv ? 9 : 2.2)); s.px += s.pv * dt; const G2 = groundP(s.px) - .18, vg = clamp((G2 - s.gPrev) / dt, -9, 5); s.gPrev = G2;
+    if (s.px > L.down + [5.9, 13.9, 1e9][s.lpN]) { s.lpN++; s.leap = 1; s.air = true; s.vy = 5.6 + s.lpN * .55; s.sqv += 5; s.by = max(s.by, G2) + .02; snd('whee'); snd('yay'); burst(s.px, G2 + .3, 1.6, 16, [s.pal.path, s.pal.grass, ...LAYERS], 3.4, 4.2, .12); for (const f of s.friends) f.joy = 1.6; }
+    if (s.air) { s.vy -= (s.leap === 1 ? 10.5 : 15) * dt; s.by += s.vy * dt; if (s.by <= G2) { const im = min(1.6, -s.vy * .22 + .25); s.by = G2; s.air = false; s.leap = 0; s.sqv -= 4.2 * im; eKick(s.px, 0, 3, -9 * im); burst(s.px, G2 + .2, 1.6, floor(12 * im), [s.pal.path, s.pal.grass, ...LAYERS], 3.6, 3.6, .11); snd('land', im); cam.shake = .22 * im; } } else { s.by = G2; if (s.vyG > 1.2 && vg < s.vyG - .5 || vg < -4.6 && s.vyG > -2) { s.air = true; s.vy = max(s.vyG, 0) * 1.0 + 1.2; s.by += .02; snd('whee'); } } s.vyG = lerp(s.vyG || 0, vg, .3);
+    if (s.tick % 5 === 0 && !s.air) { bit(s.px - 2, G2 + .3, (rnd() - .5) * 3, -1.5, 2.2, rnd(), .1, rnd() < .5 ? s.pal.grass3 : s.pal.path, .8); } imprint(s.px, s.by, .5, s.pal.tr); if (s.tick % 26 === 0) snd('slide', s.pv);
+    if (d < .12 || s.pv < .12 && d < 1) { s.phase = 'plaza'; s.idle = 0; s.pv = 0; s.sqv -= 5; eKick(s.px, 0, 4.2, -14); cam.shake = .4; snd('land', 1.6); snd('arrive'); burst(s.px, .5, 2, 26, [...LAYERS, ...s.pal.pet], 5, 5, .13); s.friends.forEach((f, i) => { f.st = 'hopoff'; f.tS = -.35 - i * .08; f.from = null; }); }
+  } else { s.by += (groundP(s.px) - .16 - s.by) * min(1, dt * 6);
+    if (s.phase === 'plaza') { if (s.idle > 3 && s.knead < .62 && s.tick % 90 === 0 && s.friends.every(f => f.at)) { s.knead += .07; pumpBounce(.5); snd('squish', .3); } s.mix += (s.knead * .10 * (1 + .5 * sin(s.t * 9) * s.wob) - s.mix) * min(1, dt * 8); if (s.knead >= 1) { s.phase = 'morph'; s.mT = 0; s.events.morph = 1; snd('morph'); } }
+    if (s.phase === 'morph') { s.mT += dt; const m = s.mT; if (m < .9) { s.sq += (-.38 * ss(0, .8, m) - s.sq) * min(1, dt * 12); s.sqv = 0; s.mix = lerp(s.mix, .15, dt * 4); if (s.tick % 4 === 0) { const a = s.t * 7; bit(s.px + cos(a) * 3, 1 + m * 2, sin(a) * 3, -sin(a) * 4, 1.5, cos(a) * 4, .11, LAYERS[s.tick % 6], .8, .3, 2); } } else { if (!s.boom) { s.boom = true; s.sqv = 7.5; eKick(s.px, 0, 4.5, 12); cam.shake = .3; snd('tada'); burst(s.px, 3, 0, 60, [...LAYERS, ...s.pal.pet], 6, 7.5, .14); for (const f of s.friends) { f.joy = 2; f.vy = 5; } } s.mix = clamp((m - .9) / .55); s.mix = s.mix * s.mix * (3 - 2 * s.mix); s.extra = easeOutBack((m - 1.25) / .7, 2.4) * (m > 1.25 ? 1 : 0); s.glow = ss(1.2, 2.4, m); } if (m > 3.0) { s.phase = 'party'; s.fT = 0; if (s.end === 'balloon') { s.friends.filter(f => !f.big).slice(0, 5).forEach((f, i) => { f.basket = i + 1; }); } } }
+    if (s.phase === 'party') { s.fT += dt; if (s.fT > 3) s.finished = true; s.mix = 1; s.extra = 1; s.glow = 1; if (s.end === 'balloon') s.up += (min(2.1, max(0, s.fT - 1.4) * .5) + .25 * sin(s.t * 1.1) * min(1, s.fT * .3) - s.up) * dt * 1.5; if (s.tick % 66 === 0) firework(s.px + (rnd() - .5) * 12, 6.6 + rnd() * 2.4, -3 - rnd() * 3); if (s.fT > 3.4) { if (!s.sprout) snd('pop'); s.sprout = min(1, s.sprout + dt * 1.6); } }
+  }
+}
+function firework(x, y, z) { const c = [LAYERS[floor(rnd() * 5)], LAYERS[floor(rnd() * 5)], LAYERS[1]], R = [5.6, 3.8, 1.9], N = [16, 12, 7]; for (let k = 0; k < 3; k++) for (let i = 0; i < N[k]; i++) { const a = (i + k * .5) / N[k] * TAU; bit(x, y, z, cos(a) * R[k], sin(a) * R[k] + .7, (rnd() - .5) * .8, [.20, .17, .14][k], c[k], 1.7 + rnd() * .3, 1, 1.5); } snd('fire', rnd()); }
+function curtain(dt) { const c = S.cur; c.t += dt; if (c.t >= .75 && !c.done) { c.done = true; newLap(S.loops + 1); S.cur = c; for (const k in ptrs) delete ptrs[k]; } if (c.t > 1.75) S.cur = null; }
+function friend(f, dt) {
+  const s = S; f.tS += dt; f.joy = max(0, f.joy - dt); f.emo = max(0, f.emo - dt); f.sv += (-f.sq * 130 - f.sv * 9) * dt; f.sq = clamp(f.sq + f.sv * dt, -.45, .5); f.blink -= dt; if (f.blink < 0) { f.blink = 1.5 + rnd() * 3; f.bl = .14; } f.bl = max(0, f.bl - dt);
+  if (f.hop > 0 || f.vy > 0 || f.hop < -.01) { f.vy -= 17 * dt; f.hop += f.vy * dt; if (f.hop <= 0 && f.vy < 0) { f.hop = 0; f.sv -= min(4, -f.vy * .6); f.vy = 0; } }
+  const T_ = (d) => { f.st = d; f.tS = 0; };
+  if (f.st === 'morph') { f.morph = clamp(f.tS / .85); if (f.tS > .85) { T_('joy'); f.vy = 4.6; f.sv = 3; snd('hello', f.seed); f.morph = 1; if (s.phase === 'ride' || s.phase === 'plaza') { T_('go'); } } f.y = gy(f.x, f.z); return; }
+  if (f.st === 'wake') { const k = f.tS; f.y = pathY(f.x) - 1.1 + 1.1 * easeOutBack(k / .55); f.ry = lerp(0, .35, ss(0, 1, k)); if (k > .5 && !f.w1) { f.w1 = 1; f.sv = 4; } if (k > 1.0 && !f.w2) { f.w2 = 1; f.vy = 3.4; snd('trumpet'); } if (k > 1.9) T_('go'); return; }
+  if (f.st === 'top') { const g = gy(f.x, f.z); if (f.y - g > .06 && !(f.tp > 0)) { f.tp = .3; f.sv -= 1.5; } f.tp = max(0, (f.tp || 0) - dt); f.y += (g - f.y) * min(1, dt * 9); f.ry = .15 + .2 * sin(s.t * .9); return; } // 壁の上で手をふる子
+  if (f.st === 'pop') { f.y = gy(f.x, f.z); if (f.tS > 1.3) T_('go'); return; }
+  if (f.st === 'joy') { f.y = gy(f.x, f.z); if (f.tS > .5) T_('go'); return; }
+  if (f.st === 'jump' || f.st === 'ride' || (f.st === 'go' && s.phase === 'ride')) {
+    if (f.big) { if (f.st !== 'ride' && f.tS > .1) f.st = 'ride'; const X = s.px - 3.7; f.x += (X - f.x) * min(1, dt * 5); f.z += (.3 - f.z) * dt * 4; f.y = gy(f.x, f.z) - .1; f.ry += angDiff(f.ry, 1.1) * dt * 6; return; } if (f.st === 'go') { f.st = 'jump'; f.tS = 0; f.from = [f.x, f.y, f.z]; }
+    const p = ridePos(f.slot % 12, s.rideN || 8), P = pumpPt(p[0], p[1], p[2]); if (f.st === 'jump') { const k = clamp(f.tS / .62); if (f.tS < 0) { f.y = gy(f.x, f.z); return; } const F = f.from || (f.from = [f.x, f.y, f.z]); f.x = lerp(F[0], P[0], k); f.z = lerp(F[2], P[2], k); f.y = lerp(F[1], P[1], k) + sin(k * PI) * 2.1; if (k >= 1) { f.st = 'ride'; f.sv = -3; s.sqv -= .5; snd('boing', f.slot); } } else { f.x = P[0]; f.y = P[1] + (f.fl = (f.fl || 0) + ((s.air ? .22 + .42 * ((f.slot * 37 % 10) / 10) * ss(3, -3, s.vy) : 0) - (f.fl || 0)) * min(1, dt * 9)); f.z = P[2]; } f.ry += angDiff(f.ry, .75) * dt * 6; return; }
+  if (f.st === 'hopoff') { const q = slotOf(f), X = s.px + q[0], Z = q[1]; if (f.tS < 0) { if (!f.big) { const p = ridePos(f.slot % 12, s.rideN || 8), P = pumpPt(p[0], p[1], p[2]); f.x = P[0]; f.y = P[1]; f.z = P[2]; } return; } const F = f.from || (f.from = [f.x, f.y, f.z]), k = clamp(f.tS / .7); f.x = lerp(F[0], X, k); f.z = lerp(F[2], Z, k); f.y = lerp(F[1], gy(X, Z), k) + sin(k * PI) * (f.big ? .6 : 1.5); f.ry += angDiff(f.ry, q[2]) * dt * 7; if (k >= 1) { f.st = 'at'; f.at = true; f.sv = -4; f.joy = 1; eKick(f.x, f.z, 1.1, -2.5); snd('step', 3); } return; }
+  if (f.basket) { const p = [[0, .45], [-.75, .4], [.75, .4], [-.4, -.35], [.45, -.35]][f.basket - 1], ty = balloonY() + .15; const k = clamp((s.fT - .15 * f.basket) / .8); if (!f.bf) f.bf = [f.x, f.y, f.z]; const X = s.px + p[0] * 1.2, Z = p[1]; f.x = lerp(f.bf[0], X, k); f.z = lerp(f.bf[2], Z, k); f.y = lerp(f.bf[1], ty, k) + sin(k * PI) * 1.8; f.ry += angDiff(f.ry, p[0] * .3) * dt * 5; return; }
+  // 持ち場へ走る／ついて行く
+  const q = slotOf(f), X = s.px + q[0], Z = q[1], dx = X - f.x, dz = Z - f.z, d = hypot(dx, dz); if (f.st !== 'at' && d > .14) { f.at = false; let tx = X, tz = Z; const sp = (f.big ? 3.2 : 4.3) + max(0, s.pv); f.run = 1;
+    if (s.phase === 'walk' || s.phase === 'start') { const ex = f.x - s.px, ez = f.z, e = hypot(ex, ez), lim = bodyR(f.sc, s.by - groundP(s.px)) + .05, a0 = atan2(ez, ex), da = angDiff(a0, atan2(q[1], q[0])); if (abs(da) > .35 && e < lim + 1.6) { const a1 = a0 + clamp(da, -.5, .5), r = max(lim + .15, lerp(e, hypot(q[0], q[1]), .3)); tx = s.px + cos(a1) * r; tz = sin(a1) * r; } } // かぼちゃのまわりを ぐるっと回る
+    const ax = tx - f.x, az = tz - f.z, ad = max(.001, hypot(ax, az)), k = min(1, sp * dt / ad); f.x += ax * k; f.z += az * k; f.ry += angDiff(f.ry, atan2(ax, az)) * min(1, dt * 9); if (s.phase === 'walk' || s.phase === 'start') { const ex = f.x - s.px, ez = f.z, e = max(.01, hypot(ex, ez)), lim = bodyR(f.sc, s.by - groundP(s.px)); if (e < lim) { f.x = s.px + ex / e * lim; f.z = ez / e * lim; } } }
+  else { if (f.st !== 'at') { f.st = 'at'; f.sv -= 2; if (s.phase !== 'plaza' && s.phase !== 'party') { s.tiltV += .35; snd('hold', f.seed); } } f.at = true; f.run = 0; if (d > .9) { f.st = 'go'; } const k = min(1, dt * 16); f.x += dx * k; f.z += dz * k; f.ry += angDiff(f.ry, q[2]) * min(1, dt * 7); }
+  f.y += (gy(f.x, f.z) - f.y) * min(1, dt * 22); f.sweat += dt; if (f.at && (s.phase === 'start' || (s.phase === 'walk' && s.lift < .5 && s.moving)) && f.sweat > (s.phase === 'start' ? 1.15 : 2.4)) { f.sweat = rnd() * .7; for (let i = 0; i < 2; i++) bit(f.x + (i ? .25 : -.25), f.y + 1.35 * f.sc, f.z + .2, (i ? 1 : -1.3) * .9, 2.3, .8, .06, ok(.86, .075, 220), .8); }
+}
+const balloonY = () => S.by + 1.05 + S.up;
+function ball(b, dt) { b.sv += (-b.sq * 120 - b.sv * 7) * dt; b.sq += b.sv * dt; b.vy -= 17 * dt; b.hop += b.vy * dt; if (b.hop <= 0) { b.hop = 0; if (b.vy < -1.5) { b.sv -= 2.2; b.vy *= -.35; } else b.vy = 0; b.wait -= dt; if (b.wait < 0 && abs(b.x - S.px) < 11) { b.wait = 1.3 + rnd() * 1.4; b.vy = 3.1; b.sv += 2.5; if (S.idle > 2) snd('peep', b.seed); } }
+  const i = S.balls.indexOf(b), po = tallK(), wk = S.phase === 'walk'; if (b.x < S.px - 2.6 && wk) b.fol = true; if (b.fol && (wk || S.phase === 'start')) { const X = S.px + lerp(-3.2, -2.2, po) + i * 1.25, d = X - b.x, v = clamp(d * 3, -3.4, 3.8); b.x += v * dt; b.rot += v * dt / b.r; }
+  if (wk) { const near = abs(b.x - S.px) < 5.4, zt = b.fol || near ? lerp(4.5, 5.2, po) : b.z; const v = clamp((zt - b.z) * 3, -2, 2.6); b.z += v * dt; b.rot += v * dt; for (const q of S.balls) if (q !== b && abs(q.x - b.x) < 1.1 && abs(q.z - b.z) < 1) b.x += (b.x > q.x || (b.x === q.x && i & 1) ? 1 : -1) * dt * 1.4; } } // かぼちゃが来たら 手前へころがって よける
+const POP = .16, pumpY = () => S.by + PH * pump.skin.h * .97; // 中心の高さ
+function pumpM() { const s = S, pop = s.popT < POP ? .34 + .03 * sin(s.popT * 34) : .34 + .66 * elastic((s.popT - POP) / .62), y = 1 + s.sq, w = 1 - s.sq * .48; const base = s.by + (s.end === 'balloon' ? s.up + s.mix * 3.2 * (s.phase === 'party' ? 1 : s.extra) : 0); return M4.piv(0, -PH, 0, s.roll, s.sway || 0, s.tilt, w * pop, y * pop, w * pop, s.px, base + PH, 0); }
+function pumpPt(x, y, z) { const m = pumpM(); return M4.pt(m, x, y, z); }
+function progress() { const s = S, L = s.L; let p = .05 * clamp((s.friends.length - 1) / 3) + .70 * clamp(s.px / L.goal); for (const q of W.zones) p += .028 * (q.done ? 1 : (q.clear || 0) * .8 * (q.x < s.px + 8 ? 1 : 0)); p += .05 * clamp(s.knead) + .06 * clamp(s.mT / 3); s.prog = max(s.prog, s.finished ? 1 : min(p, .995)); }
+// ───── カメラ（ゆっくり追う）─────
+function camera(dt, snap) {
+  const s = S, asp = view.w / view.h, po = tallK(), bal = s.end === 'balloon'; let fx, half, ty, pitch = lerp(.30, .335, po); // 縦画面は、かぼちゃが幅の8割になる専用の寄り
+  if (s.phase === 'start') { fx = lerp(1.15, .12, po); half = lerp(5.8, 3.52, po); ty = lerp(1.85, 2.75, po); }
+  else if (s.phase === 'walk') { if (s.blocked || s.cz > 0) { fx = lerp(3.0, 1.95, po); half = lerp(6.9, 4.75, po); ty = lerp(1.8, 2.7, po); } else { fx = lerp(1.7, .25, po); half = lerp(6.1, 3.62, po); ty = lerp(1.95, 2.85, po); } }
+  else if (s.phase === 'ride') { fx = lerp(1.0, .35, po); half = lerp(8.0, 4.3, po); ty = lerp(2.75, 3.2, po); }
+  else if (s.phase === 'party') { fx = 0; half = lerp(8.0, 3.85, po) * (bal ? lerp(1.22, 1.12, po) : 1); ty = lerp(2.75, 2.9, po) + (bal ? lerp(2.75, 1.9, po) : .2); pitch = lerp(.215, .29, po); }
+  else { fx = 0; half = lerp(6.8, 3.62, po); ty = lerp(1.95, 2.45, po); }
+  s.cz = s.blocked ? .5 : max(0, (s.cz || 0) - dt); fx += s.px; const by = groundP(s.px), fov = 26 * PI / 180, vh = max(half / asp, 4.55 * (half / 6.3)), d = vh / Math.tan(fov / 2); ty += by * .92 + (s.phase === 'ride' && s.air ? max(0, s.by - by) * .8 : 0); const k = snap ? 1 : 1 - exp(-dt * (s.phase === 'ride' ? 6 : 2.1)); cam.tx += (fx - cam.tx) * k; cam.ty += (ty - cam.ty) * k; cam.d += (d - cam.d) * k * (snap ? 1 : .8); cam.pitch += (pitch - cam.pitch) * k; cam.fov = fov; cam.shake *= 1 - 5 * dt; cam.dirty = true;
+}
+function camMat() { const asp = view.w / view.h, sh = cam.shake * sin(S.t * 47), yaw = -.10 + .015 * sin(S.t * .3), p = cam.pitch, d = cam.d, c = [cam.tx + sh * .3, cam.ty + sh, 0]; cam.eye = [c[0] + sin(yaw) * cos(p) * d, c[1] + sin(p) * d, cos(yaw) * cos(p) * d]; const V = M4.look(cam.eye, c, [0, 1, 0]), Pm = M4.persp(cam.fov, asp, 4, 130); cam.VP = M4.mul(Pm, V); cam.V = V; cam.c = c; const f = [c[0] - cam.eye[0], c[1] - cam.eye[1], c[2] - cam.eye[2]], l = hypot(...f); cam.f = f.map(v => v / l); cam.r = [V[0], V[4], V[8]]; cam.u = [V[1], V[5], V[9]]; cam.th = Math.tan(cam.fov / 2); cam.asp = asp; cam.dirty = false; }
+const scr = (x, y, z) => { if (cam.dirty) camMat(); const p = M4.pt(cam.VP, x, y, z); return [(p[0] / p[3] * .5 + .5) * view.w, (.5 - p[1] / p[3] * .5) * view.h, view.h / (2 * cam.th * p[3])]; };
+const rayOf = (sx, sy) => { if (cam.dirty) camMat(); const a = (sx / view.w * 2 - 1) * cam.th * cam.asp, b = (1 - sy / view.h * 2) * cam.th, d = [0, 1, 2].map(i => cam.f[i] + cam.r[i] * a + cam.u[i] * b), l = hypot(...d); return d.map(v => v / l); };
+function hitGround(sx, sy) { const d = rayOf(sx, sy), e = cam.eye; let t = max(0, (e[2] - 19) / -d[2]), pt = t; for (let i = 0; i < 160; i++) { const x = e[0] + d[0] * t, y = e[1] + d[1] * t, z = e[2] + d[2] * t; if (z < -7.2) return null; if (z > 7.8) { if (y < pathY(x) - .7) return { x, y: samp(W.H, x, 7.4), z: 7.4, t }; t += .3; pt = t; continue; } const h = samp(W.H, x, z); if (y < h) { let a = pt, b = t; for (let k = 0; k < 7; k++) { const m = (a + b) / 2, X = e[0] + d[0] * m, Z = e[2] + d[2] * m; if (e[1] + d[1] * m < samp(W.H, X, Z)) b = m; else a = m; } return { x: e[0] + d[0] * b, y: e[1] + d[1] * b, z: e[2] + d[2] * b, t: b }; } pt = t; t += clamp((y - h) * .55, .10, 1.2); if (d[1] >= 0) return null; } return null; }
+function hitPump(sx, sy) { const s = S, d = rayOf(sx, sy), e = cam.eye, c = [s.px, pumpY() + (s.end === 'balloon' ? s.up + s.mix * 3.2 : 0) + s.mix * .5, 0], R = [2.7, 2.05 + s.mix * 1, 2.7], o = [0, 1, 2].map(i => (e[i] - c[i]) / R[i]), q = d.map((v, i) => v / R[i]), A_ = q[0] ** 2 + q[1] ** 2 + q[2] ** 2, B_ = o[0] * q[0] + o[1] * q[1] + o[2] * q[2], C_ = o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - 1, D = B_ * B_ - A_ * C_; if (D < 0) return null; const t = (-B_ - sqrt(D)) / A_; return { t, p: [e[0] + d[0] * t - c[0], e[1] + d[1] * t - c[1], e[2] + d[2] * t - c[2]] }; }
+// ───── さわる ─────
+const ptrs = {};
+function pick(x, y) { const s = S; if (s.sprout > .3 && !s.cur) { const p = scr(...sproutP(.4)); if (hypot(p[0] - x, p[1] - y) < max(52, p[2] * .95)) return { k: 'sprout' }; }
+  let best = null, bd = 1e9; for (const b of s.balls) { const p = scr(b.x, gy(b.x, b.z) + .42 + b.hop, b.z), d = hypot(p[0] - x, p[1] - y); if (d < max(46, p[2] * .72) && d < bd) { bd = d; best = { k: 'ball', b }; } } if (best) return best;
+  for (const f of s.tops.length ? s.friends.concat(s.tops) : s.friends) { if (f.st === 'morph') continue; const p = scr(f.x, f.y + .68 * f.sc + f.hop, f.z), d = hypot(p[0] - x, p[1] - y); if (d < max(38, p[2] * .58 * f.sc) && d < bd && !(f.z < -1.2 && f.at && s.phase !== 'ride')) { bd = d; best = { k: 'friend', f }; } }
+  const g = hitGround(x, y), h = hitPump(x, y); if (best && !(h && best.f.z < -.4 && best.f.at)) return best; if (h && (!g || h.t < g.t)) return { k: 'pump', h }; if (g) return { k: 'ground', g };
+  for (const c of s.clouds) { const p = scr(c.x, c.y, c.z); if (abs(p[0] - x) < max(50, p[2] * 2.0 * c.s) && abs(p[1] - y) < max(40, p[2] * .9 * c.s)) return { k: 'cloud', c }; } for (const b of s.birds) { const p = scr(b.x, b.y, b.z); if (hypot(p[0] - x, p[1] - y) < 48) return { k: 'bird', b }; } return { k: 'sky' }; }
+const sproutP = (h = 0) => { const po = tallK(), x = S.px + lerp(3.5, 1.75, po), z = lerp(5.0, 6.9, po); return [x, gy(x, z) + h, z]; };
+function down(id, x, y) {
+  const s = S, p = { x, y, sx: x, sy: y, k: null, w: null, dx: 1, dz: 0, t: 0, mv: 0, lastS: -1 }; ptrs[id] = p; s.idle = 0; s.touched++; s.taps++; if (s.cur) return; if (s.phase === 'ride' && s.rT > 1.75 && !s.air) { s.air = true; s.vy = 3.7; s.by += .02; s.sqv += 3.4; snd('boing', 5); for (const f of s.friends) f.joy = .5; } /* すべっている間は どこを触っても ぴょん */ W.stroke = (W.stroke + 1) % 9; W.hs = undefined; const h = pick(x, y); p.k = h.k; act(p, h, true); S.dirty = true;
+}
+function act(p, h, first) {
+  const s = S;
+  if (h.k === 'ball') { h.b.sv -= 5; wakeBall(h.b); p.k = 'done'; }
+  else if (h.k === 'sprout') { const q = scr(...sproutP(.4)); s.cur = { t: 0, x: q[0] / view.w, y: 1 - q[1] / view.h, c: SKINS[(s.loops + 1) % 4].hi }; snd('again'); s.sprout = 0; p.k = 'done'; }
+  else if (h.k === 'friend') { const f = h.f; if (f.st === 'top') { const z = poke(f.x, f.z); eKick(f.x, f.z, 1.2, -5.5); if (z) burst(f.x, f.y, f.z + .5, 6, [z.col, z.col2, z.col3 || z.col], 2, 2.8, .1); } f.sv -= 5.5; f.vy = max(f.vy, 4.4); f.joy = 1.2; f.bl = 0; s.cheer = 2.2; burst(f.x, f.y + 1.2 * f.sc, f.z, 5, SPECIES[f.n].c2, 1.6, 2.6, .07); snd('giggle', f.seed, f.big); }
+  else if (h.k === 'pump') { const q = h.h.p; if (first || p.mv > 34) { p.mv = 0; const big = first ? 1 : .55; pumpBounce(big, q[0] / 2.7, q[2] / 2.7); { let i = s.pokes.findIndex(p => p[3] > .02 && hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < .8); if (i < 0) i = s.pk = (s.pk + 1) % 6; s.pokes[i] = [q[0], q[1], q[2], first ? .20 : .14, 0]; } s.cheer = 1.6; snd('bong', q[1]); if (first) { const P = [q[0] + s.px, q[1] + pumpY(), q[2]]; for (let i = 0; i < 4; i++) bit(P[0], P[1], P[2] + .1, q[0] * .8 + rnd() - .5, 2 + rnd(), 1.8, .07, pump.skin.hi, 1); } if (s.phase === 'plaza') { s.knead = min(1, s.knead + (first ? .24 : .07)); snd('squish', s.knead); s.wob = 1; for (const f of s.friends) if (rnd() < .5) f.joy = .7; } if (s.phase === 'party') { firework(s.px + (rnd() - .5) * 8, 7.5, -2); } } }
+  else if (h.k === 'cloud') { const c = h.c; c.sv -= 6; snd('puff'); const n = 5; for (let i = 0; i < n; i++) { const x = cam.tx + (rnd() - .5) * 9, z = 1.6 + rnd() * 3; bit(x, 7.5 + rnd() * 2, z, 0, -1, 0, .12, s.pal.pet[i % 4], 3.2); grow1(x, z); S.grown[S.grown.length - 1].t = s.t + .8 + rnd() * .5; } }
+  else if (h.k === 'bird') { h.b.hop = 1; snd('peep', 3); burst(h.b.x, h.b.y, h.b.z, 5, h.b.c, 1.2, 1.5, .08); }
+  else if (h.k === 'sky') { const d = rayOf(p.x, p.y); s.skyI = (s.skyI + 1) % 5; s.skyP[s.skyI] = [(d[0] / max(-d[2], .1) + cam.eye[0] * .0035) * 2.2, (d[1] / max(-d[2], .1) + .27) * 2.2, 1]; if (first) snd('plip', p.y / view.h); else p.k = 'skydrag'; }
+  else if (h.k === 'ground') { const g = h.g; if (first) { const z = poke(g.x, g.z); eKick(g.x, g.z, 1.2, -5.5); ePress(g.x, g.z, 0, 0, .75, 1.15); snd('press', z ? 1 : .4); p.w = [g.x, g.z]; if (z) { p.zn = 1; ticklish(z, 1); burst(g.x, g.y + .2, g.z, 5, [z.col, ...LAYERS.slice(0, 3)], 1.7, 2.6, .08); } else { if (s.taps % 2 === 0 && abs(g.z) > 1.2) grow1(g.x + .1, g.z - .1); if (g.x > s.px + 8) 0; } } else p.w = [g.x, g.z]; }
+}
+function ticklish(q, k) { if (q.type === 'giant') { q.tick = min(1, (q.tick || 0) + k); if (!(q.gT > S.t)) { q.gT = S.t + .7; snd('tickle'); } } q.lastWork = S.t; }
+function moveP(id, x, y) {
+  const p = ptrs[id]; if (!p) return; const s = S; s.idle = 0; const L = hypot(x - p.x, y - p.y); if (L < 1.5) return; p.mv += L; const px = p.x, py = p.y; p.x = x; p.y = y; if (s.cur) return; S.dirty = true;
+  if (p.k === 'ground' || p.w) { const n = Math.ceil(L / 90); for (let i = 1; i <= n; i++) { let g = hitGround(lerp(px, x, i / n), lerp(py, y, i / n)); if (p.zn && p.w && (!g || g.z < p.w[1] - .3)) { const d = rayOf(lerp(px, x, i / n), lerp(py, y, i / n)), z = p.w[1] - .06, t = (z - cam.eye[2]) / d[2], X = cam.eye[0] + d[0] * t; g = { x: X, z, y: gy(X, z) }; } /* つぶれた山の向こうへ指が飛ばない */ if (!g || !p.w) { p.w = g ? [g.x, g.z] : null; continue; } let dx = g.x - p.w[0], dz = g.z - p.w[1], d = hypot(dx, dz); if (d < .02) continue; if (d > 5) { p.w = [g.x, g.z]; continue; } dx /= d; dz /= d; const m = Math.ceil(d / .3); let tot = 0, q = null; for (let k = 1; k <= m; k++) { const r = knead(p.w[0] + dx * d * k / m, p.w[1] + dz * d * k / m, dx, dz, d / m); tot += r.moved; q = q || r.q; } p.w = [g.x, g.z]; p.dx = lerp(p.dx, dx, .6); p.dz = lerp(p.dz, dz, .6); ePress(g.x, g.z, p.dx, p.dz, .55, q ? 1.35 : .9); if (q) { p.zn = 1; ticklish(q, .5); if (rnd() < min(.8, d)) { const c = rnd() < .5 ? q.col : LAYERS[floor(rnd() * 5)]; bit(g.x + dx * .7, g.y + .25, g.z, dx * 2 + rnd() - .5, 2.2 + rnd() * 1.6, dz * 2 + .8, .07 + rnd() * .05, c, 1.1); } } if (S.t - p.lastS > .10) { p.lastS = S.t; snd('knead', min(1, L / 60), q ? 1 : 0); } } const b = pick(x, y); if (b.k === 'ball') { act({ ...p }, b); } return; }
+  if (p.mv < 14) return; const h = pick(x, y); if (h.k === 'ground') { p.k = 'ground'; p.w = [h.g.x, h.g.z]; } else if (h.k === 'ball' || h.k === 'sprout') act(p, h, false); else if (h.k === 'friend' && p.k !== 'friend') { p.k = 'friend'; act(p, h, false); } else if (h.k === 'pump') act(p, h, p.k !== 'pump' ? (p.k = 'pump', false) : false); else if (h.k === 'sky' && p.mv > 40) { p.mv = 0; act(p, h, false); }
+}
+function hold(p) { p.t += DT; if (p.w && p.t < 30) { ePress(p.w[0], p.w[1], p.dx * .4, p.dz * .4, .10, .8); S.idle = 0; } }
+function up(id) { const p = ptrs[id]; if (!p) return; if (p.w) eKick(p.w[0], p.w[1], 1.1, 2.2); delete ptrs[id]; }
+// ───── いま有効な操作（検証窓口と、お手本の手が使う）─────
+function strokeFor(q) { const n = floor((q.work || 0) / 9) % 3, z = [.35, 1.05, -.35][n]; let bx = q.x, bm = 0; for (let x = q.x0; x <= q.x1; x += .2) { const d = abs(W.colDev[clamp(Math.round((x - GX) / CS), 0, NX - 1)]); if (d > bm) { bm = d; bx = x; } } const w = q.type === 'cliff' ? 1.7 : 1.5, a = q.type === 'cliff' ? [bx + 1.3, bx + .3, bx - .8, bx - 1.9] : [bx - w, bx - w * .3, bx + w * .4, bx + w]; return a.map(x => { const y = gy(x, z), p = scr(x, y, z); return [clamp(p[0], 8, view.w - 8), clamp(p[1], 8, view.h - 8)]; }); }
+function options() {
+  const s = S, o = [], tap = (x, y, n, w) => { if (x > 4 && y > 4 && x < view.w - 4 && y < view.h - 4) o.push({ kind: 'tap', x, y, note: n, w }); }; if (s.cur) { return [{ kind: 'tap', x: view.w / 2, y: view.h * .6, note: '場面転換中' }]; }
+  if (s.sprout > .3) { const p = scr(...sproutP(.45)); tap(p[0], p[1], 'もう一度の芽'); }
+  if (s.phase === 'plaza') { const p = scr(s.px + .3, pumpY() + .1, 2.2); tap(p[0], p[1], 'かぼちゃを こねる'); }
+  const vis = s.balls.map(b => ({ b, p: scr(b.x, gy(b.x, b.z) + .42, b.z) })).filter(q => q.p[0] > 25 && q.p[0] < view.w - 25 && q.p[1] < view.h - 12).sort((a, b) => abs(a.p[0] - view.w * .5) - abs(b.p[0] - view.w * .5)); if (s.phase === 'start' || s.phase === 'walk') for (const q of vis) tap(q.p[0], q.p[1], '粘土の玉 ' + q.b.n);
+  if (s.phase === 'walk' && s.blocked && !s.blocked.done) { const P = strokeFor(s.blocked); o.push({ kind: 'drag', x: P[0][0], y: P[0][1], path: P.slice(1), ms: 520, note: s.blocked.type + ' をこねる' }); }
+  if (s.phase === 'party' && s.fT < 40) { const p = scr(s.px, pumpY() + 1, 2.4); tap(p[0], p[1], '花火'); }
+  { const p = scr(s.px + .5, pumpY() + .2, 2.3); if (s.phase !== 'plaza' && s.phase !== 'party') tap(p[0], p[1], 'かぼちゃを応援'); const a = scr(s.px + 3.2, gy(s.px + 3.2, 2.4), 2.4), b = scr(s.px + 5.2, gy(s.px + 5.2, 2.7), 2.7); if (a[0] < view.w - 20 && a[1] < view.h - 10) o.push({ kind: 'drag', x: a[0], y: a[1], path: [[min(b[0], view.w - 10), min(b[1], view.h - 8)]], ms: 350, note: '地面をこねる' }); }
+  for (const f of s.friends.slice(0, 3)) if (f.at) { const p = scr(f.x, f.y + .7, f.z); tap(p[0], p[1], 'なかま ' + f.n); } if (!o.length) tap(view.w / 2, view.h * .8, '地面'); return o;
+}
+const targets = () => options().map(o => { const r = { kind: o.kind, x: +o.x.toFixed(1), y: +o.y.toFixed(1), note: o.note }; if (o.path) { r.path = o.path.map(p => p.map(v => +v.toFixed(1))); r.ms = o.ms; } return r; });
+function state() { const s = S, r = v => +(+v || 0).toFixed(3); return { t: r(s.t), phase: s.phase === 'walk' && s.blocked ? 'blocked_' + s.blocked.type : s.phase, progress: r(s.prog), friends: s.friends.filter(f => f.st !== 'morph').length, finished: s.finished, loops: s.loops, x: r(s.px), speed: r(s.pv), lift: r(s.lift), balls: s.balls.length, clear: s.blocked ? r(s.blocked.clear) : 1, knead: r(s.knead), ending: s.end, touches: s.touched, flowers: s.grown.length, clayMoved: r(W.zones.reduce((a, q) => a + (q.work || 0), 0)) }; }
+// ───────── 描画：コマ撮りの姿勢（1秒12コマ）と なめらかな移動 ─────────
+const FPSP = 12;
+// かぼちゃの表面の点（向きthと、高さ or 半径から）。手のひらを ぴったり付けるため
+const surfPt = (th, y) => { let a = .02, b = 3.12, p; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; p = pump.f(th, m); if (p[1] > y) a = m; else b = m; } return p; };
+const underPt = (th, r) => { let a = PI * .5, b = 3.12, p; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; p = pump.f(th, m); if (hypot(p[0], p[2]) > r) a = m; else b = m; } return p; };
+// 粘土の腕：肩を支点に、手が目標へ届くまで のびる
+function armTo(f, B, sd, T) {
+  const a = B[0], b = B[4], c = B[8], d = B[1], e = B[2], g = B[5], h = B[6], i = B[9], j = B[10], k0 = B[4], m00 = B[0], m01 = B[4], m02 = B[8], m10 = B[1], m11 = B[5], m12 = B[9], m20 = B[2], m21 = B[6], m22 = B[10]; const X = T[0] - f.x - B[12], Y = T[1] - f.y - f.hop - B[13], Z = T[2] - f.z - B[14], c0 = m11 * m22 - m12 * m21, c1 = m12 * m20 - m10 * m22, c2 = m10 * m21 - m11 * m20, D = 1 / (m00 * c0 + m01 * c1 + m02 * c2);
+  const px = sd * .25, vx = (c0 * X + (m02 * m21 - m01 * m22) * Y + (m01 * m12 - m02 * m11) * Z) * D - px, vy = (c1 * X + (m00 * m22 - m02 * m20) * Y + (m02 * m10 - m00 * m12) * Z) * D - .60, vz = (c2 * X + (m01 * m20 - m00 * m21) * Y + (m00 * m11 - m01 * m10) * Z) * D - .01;
+  const l = max(.05, hypot(vx, vy, vz)), A0 = [sd * .945, -.323, .05], q = [vx / l, vy / l, vz / l], k = clamp((l - .05) / .405, .8, 2.5) - 1, w = [A0[1] * q[2] - A0[2] * q[1], A0[2] * q[0] - A0[0] * q[2], A0[0] * q[1] - A0[1] * q[0]], co = A0[0] * q[0] + A0[1] * q[1] + A0[2] * q[2], u = 1 / max(.02, 1 + co);
+  const R = [co + w[0] * w[0] * u, w[2] + w[0] * w[1] * u, -w[1] + w[0] * w[2] * u, -w[2] + w[0] * w[1] * u, co + w[1] * w[1] * u, w[0] + w[1] * w[2] * u, w[1] + w[0] * w[2] * u, -w[0] + w[1] * w[2] * u, co + w[2] * w[2] * u], M = new Float32Array(16); M[15] = 1;
+  for (let C = 0; C < 3; C++) for (let r = 0; r < 3; r++) M[C * 4 + r] = R[C * 3 + r] + k * q[r] * A0[C]; for (let r = 0; r < 3; r++) M[12 + r] = [px, .60, .01][r] - (M[r] * px + M[4 + r] * .60 + M[8 + r] * .01); return M4.mul(B, M);
+}
+function hands(f, B, under, h) { const s = S, pm = pumpM(), cy = s.by + PH; for (const sd of [-1, 1]) { const q = M4.pt(B, sd * .25, .60, .01), X = q[0] + f.x - s.px, Z = q[2] + f.z, r = hypot(X, Z), th = atan2(Z, X), p = under ? underPt(th, clamp(r * .93, .6, 2.62)) : surfPt(th, f.y + h - cy), T = M4.pt(pm, p[0], p[1] - (under ? .02 : 0), p[2]); B_set(f, sd, armTo(f, B, sd, T)); } }
+const B_set = (f, sd, m) => { f.B[sd < 0 ? 2 : 3] = m; };
+function pose(f, force) {
+  const s = S, fr = floor(s.t * FPSP); if (f.pf === fr && !force && f.st !== 'morph') return; f.pf = fr; const t = fr / FPSP, b = floor(s.beat * BEAT * FPSP) / (BEAT * FPSP), c = b % 2, hv = c >= 1 ? sin((c - 1) * PI) : 0, sd = f.seed, C = CRIT[f.n];
+  let lean = 0, side = 0, up_ = 0, hx = 0, hy = 0, hz = 0, aL = [0, -.12], aR = [0, .12], lL = 0, lR = 0, sq = f.sq, mo = .22, ey = 1, er = 0, tr = 0, off = 0; const g = sin(t * 2.3 + sd), walk = s.phase === 'walk' || s.phase === 'start', carry = s.liftT && s.sen > .95 && s.phase === 'walk'; let ik = 0, ikh = .8;
+  const wave = () => { aR = [-.4, 2.5 + .35 * sin(t * 11 + sd)]; aL = [.1, -.35]; mo = .8; hz = .12 * sin(t * 5.5); };
+  if (f.st === 'top') { wave(); aL = [-.2, -1.9 + .4 * sin(t * 7)]; side = .10 * sin(t * 3.1); lL = .3 * sin(t * 6); lR = -lL; if (f.tp > 0) { ey = .2; aL = [0, -2.6]; aR = [0, 2.6]; mo = 1; } }
+  else if (f.st === 'morph') { hy = sin(f.tS * 20) * .1; aL = [0, -.5 - f.morph]; aR = [0, .5 + f.morph]; mo = .8; }
+  else if (f.st === 'wake') { const k = f.tS; aL = [0, -.4 - 2.2 * ss(.3, .8, k)]; aR = [0, .4 + 2.2 * ss(.3, .8, k)]; hy = k < .8 ? sin(k * 22) * .25 : 0; hx = -.15; mo = 1; tr = -1.5 * ss(.8, 1.1, k) * (1 - ss(1.6, 1.9, k)); ey = k < .35 ? .15 : 1; }
+  else if (f.st === 'jump') { aL = [0, -2.6]; aR = [0, 2.6]; lL = -.7; lR = .5; mo = 1; }
+  else if (f.st === 'ride' || f.st === 'hopoff') { const w = sin(t * 13 + sd); aL = [-.2, -2.45 + w * .3]; aR = [-.2, 2.45 + w * .3]; lL = lR = f.big ? -1.2 : -1.0; lean = f.big ? -.25 : -.1 - .12 * clamp(s.pv / 6); mo = 1; ey = s.air ? 1.25 : g > .2 ? .2 : 1; hx = -.12; er = -.35 * clamp(s.pv / 5); up_ = f.big ? -.15 : -.05; }
+  else if (f.joy > .05 && !f.basket) { aL = [-.2, -2.5 - .25 * sin(t * 14)]; aR = [-.2, 2.5 + .25 * sin(t * 14)]; mo = 1; ey = .2; hz = .1 * sin(t * 9 + sd); tr = -1; er = .2 * sin(t * 14); if (f.at && s.liftT && walk) ik = 1; }
+  else if (f.run) { const q = t * 15 + sd; lL = sin(q) * 1.0; lR = -lL; aL = [-sin(q) * .9 - .3, -.3]; aR = [sin(q) * .9 - .3, .3]; lean = .22; up_ = abs(cos(q)) * .10; mo = .6; er = -.2 + .15 * cos(q); }
+  else if (s.phase === 'party' || f.basket) { const q = b * PI + (f.slot & 1) * PI * .5, w = sin(q); side = w * .16; hz = -w * .14; const u = (floor(b / 4) + f.slot) % 3; if (u === 0) { aL = [0, -1.7 - w]; aR = [0, 1.7 - w]; } else if (u === 1) { aL = [-.4, -2.6]; aR = [-.4, 2.6]; hy = w * .3; } else { aL = [-1.4 + w * .5, -.2]; aR = [-1.4 - w * .5, .2]; } lL = w * .3; lR = -lL; mo = .5 + .5 * abs(w); ey = (floor(b) + f.slot) % 7 < 2 ? .22 : 1; er = w * .15; tr = -.8 - .5 * w; }
+  else if (s.phase === 'plaza' || s.phase === 'morph') { const w = sin(t * 7 + sd); hx = -.22; mo = s.phase === 'morph' ? .9 : .4; if (s.phase === 'morph') { aL = [-.3, -2 - w * .2]; aR = [-.3, 2 - w * .2]; } else { aL = [-1.1 + .3 * w, -.2]; aR = [-1.1 - .3 * w, .2]; } side = w * .05; }
+  else if (carry) { const q = b * PI + (f.slot & 1) * PI, w = s.moving ? 1 : .12; ik = 1; lL = sin(q) * .62 * w; lR = -lL; if (s.slipOn && s.moving) { lL = -.5; lR = .45; hz = .1 * sin(t * 9); ey = .2; } if (s.lift < 1) { sq += .10 * sin(s.lift * PI) - .10 * (1 - s.lift); ey = .3; mo = 1; } up_ = abs(sin(b * PI)) * .07 * w; sq += -.075 + .07 * abs(sin(b * PI)) * w; mo = s.moving && c >= 1 ? 1 : .3; hx = .02; hz = sin(q) * .06; if (f.n === 'rabbit') er = -1.25; if (f.big) { tr = -.9 + .3 * sin(b * PI); } }
+  else if (s.liftT && s.phase === 'walk') { ik = f.at ? 1 : 0; const u = clamp(s.sen / .8); sq += -.24 * ss(0, 1, u); hx = .1; ey = u > .5 ? .3 : 1; mo = .35; lL = -.25; lR = .25; } // しゃがんで「せー」
+  else if (s.blocked) { const u = (t * .45 + f.slot * .37 + sd * .1) % 1; if (f.emo > 0) { aL = [-.3, -1.4]; aR = [-.3, 1.4]; mo = .9; ey = 1.25; lean = -.12; } else if (u < .55) { off = lerp(0, .55, 1); const w = sin(t * 8); aL = [-1.5 + w * .5, -.1]; aR = [-1.5 + w * .5, .1]; lean = .16; mo = .45; hy = .1; } else { wave(); off = -.7; } }
+  else if (f.at) {
+    if (s.sen > 0 && s.phase === 'start') { const u = ss(0, .9, s.sen); lean = .30 - .42 * u; ik = 2; ikh = .85; sq += -.20 * u; hx = .12; mo = .3; ey = u > .6 ? .3 : 1; lL = -.35; lR = .4; } // 「せー」と いっしょに溜める
+    else if (s.phase === 'start') { const u = (t + (f.slot ? sd : 0)) % 4.4; if (u < 2.9) { const q = t * 11 + sd; lean = .44 + .05 * sin(q * 1.7); ik = 2; ikh = .80 + .05 * sin(q * .8); lL = sin(q) * .75; lR = -lL; hx = -.30; hz = .05 * sin(q * 2.3); sq += -.04 + .03 * sin(q * 2); mo = .85; ey = .3; } else { wave(); off = -.95; sq += .03 * sin(t * 9); } }
+    else { const k = s.moving ? 1 : .2; lean = .36 + .14 * hv * k; ik = 2; ikh = .85; const q = b * PI + (f.slot & 1) * .6; lL = sin(q) * .62 * k; lR = -lL; hx = -.30 - .1 * hv; sq += (-.10 * (c < 1 ? sin(c * PI) : 0) + .11 * hv) * k; mo = .25 + .75 * hv; ey = hv > .35 ? .28 : 1; er = -.2 * hv; tr = -.3 - .4 * hv; }
+  }
+  let face = 0; if (ey < .25) { face = 1; ey = 1; } else if (ey < .35) { face = 2; ey = 1; } if (f.bl > 0) ey = .1; f.face = face; sq += .012 * sin(t * 2.6 + sd); const h = 1 + sq, w = 1 - sq * .55, sc = f.sc, B_ = f.B || (f.B = Array.from({ length: 9 }, () => null)); f.offR = off;
+  // 体の部位の行列（根の平行移動は毎フレームなめらかに足す）
+  const R = M4.trs(0, 0, 0, 0, f.ry + off, 0, sc * w, sc * h, sc * w), body = M4.mul(R, M4.piv(0, .22, 0, lean, 0, side, 1, 1, 1, 0, up_, 0)), head = M4.mul(body, M4.piv(0, C.headY, 0, hx, hy, hz));
+  B_[0] = body; B_[1] = head; const sh = f.n === 'chick' ? 0 : 1.24; B_[2] = M4.mul(body, M4.mul(M4.piv(-.25, .60, .01, aL[0], 0, aL[1]), M4.piv(-.25, .60, .01, 0, 0, sh))); B_[3] = M4.mul(body, M4.mul(M4.piv(.25, .60, .01, aR[0], 0, aR[1]), M4.piv(.25, .60, .01, 0, 0, -sh))); if (ik && s.popT > 1.2) hands(f, body, ik === 1, ikh * sc); B_[4] = M4.mul(R, M4.piv(-.145, .27, 0, lL, 0, 0, 1, 1, 1, 0, up_ * .5 + max(0, sin(lL)) * .06, lean * -.12)); B_[5] = M4.mul(R, M4.piv(.145, .27, 0, lR, 0, 0, 1, 1, 1, 0, up_ * .5 + max(0, sin(lR)) * .06, lean * -.12)); B_[6] = M4.mul(head, M4.piv(0, C.earY, 0, er, 0, .03 * g)); B_[7] = M4.mul(head, M4.piv(0, C.eyeY, .3, 0, 0, 0, 1, ey, 1)); B_[8] = M4.mul(head, C.trunk ? M4.piv(0, .84, .30, tr + .08 * g, .1 * g, 0) : M4.piv(0, C.mouthY, .36, 0, 0, 0, lerp(1.05, .92, mo), lerp(.18, 1.12, mo), 1));
+}
+// 時間帯（昼→夕→夜）
+const ENV = { sunT: ok(.60, .13, 305), sunB: ok(.85, .125, 58), nT: ok(.29, .085, 278), nB: ok(.47, .115, 305) };
+function env() { const s = S, p = s.pal, a = clamp(s.tod), n = clamp(s.tod - 1), m = (d, u, k) => mix3(mix3(d, u, a), k, n), sn = [.97, .88, .74, .95][s.loops % 4]; return { night: n, L: (() => { const l = m([-.52, .76, .46], [-.74, .52, .44], [-.38, .80, .50]), q = 1 / hypot(...l); return l.map(v => v * q); })(), key: m([2.12 * sn, 1.93 * sn, 1.62 * sn], [2.15 * sn, 1.42 * sn, .92 * sn], [.56, .66, 1.12]), skyA: m([.52 * sn, .62 * sn, .84 * sn], [.62 * sn, .50 * sn, .66 * sn], [.30, .33, .62]), gndA: m([.40, .33, .25], [.42, .27, .24], [.16, .13, .26]), T: m(p.skyT, ENV.sunT, ENV.nT), B: m(p.skyB, ENV.sunB, ENV.nB), fog: m(p.fog, mix3(ENV.sunB, ENV.sunT, .25), mix3(ENV.nB, ENV.nT, .3)) }; }
+const U = new Float32Array(32 + 15 * 4); let qual = 1, uM = null;
+const push = (n, x, y, z, ry, sx, sy, sz, lean, c, em = 0) => { const d = G_.I[n].d; d.push(x, y, z, ry, sx, sy, sz, lean, c[0], c[1], c[2], em); };
+function hintInfo() { // お手本の手：迷ったときだけ そっと出る
+  const s = S, th = s.touched === 0 ? 1.7 : 3.6; if (s.idle < th || s.cur || s.phase === 'ride' || s.phase === 'morph') return null; const u = s.t - (s.hT || 0);
+  const ball_ = s.balls.filter(b => abs(b.x - cam.tx) < 6.2 && !b.fol).sort((a, b) => abs(a.x - s.px - 3) - abs(b.x - s.px - 3))[0]; if (s.phase === 'start' && ball_) return { tap: [ball_.x + .34, gy(ball_.x, ball_.z) + ball_.r * .55, ball_.z + ball_.r * .9], b: ball_ };
+  if (s.blocked && s.blockT > 1.6) { const q = s.blocked; let bx = q.x, bm = 0; for (let x = q.x0; x <= q.x1; x += .25) { const d = abs(W.colDev[clamp(Math.round((x - GX) / CS), 0, NX - 1)]); if (d > bm) { bm = d; bx = x; } } return { drag: q.type === 'cliff' ? [bx + 1.5, bx - 2.0] : [bx - 1.6, bx + 1.7], z: .9 }; }
+  if (s.phase === 'plaza') return { tap: [s.px + 1.5, pumpY() + 1.32, 1.35], rz: -1.32 }; if (s.sprout > .8) { const p = sproutP(.30); return { tap: [p[0] + .42, p[1], p[2] + .5] }; } return null;
+}
+function render() {
+  if (!G_.P || gl.isContextLost()) return; const s = S; if (cam.dirty) camMat(); const E = env(), fr = floor(s.t * FPSP), pm = pumpM(), end = s.end; pm.t = 0;
+  // ── テクスチャ更新（こねた所だけ）
+  if (W.full) { bakeH([0, 0, NX - 1, NZ - 1]); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, G_.h); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NX, NZ, gl.RGBA, gl.FLOAT, upH); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, G_.col); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, CX, CZ, gl.RGBA, gl.UNSIGNED_BYTE, W.C); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, G_.mk); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, CX, CZ, gl.RGBA, gl.FLOAT, W.Mk); W.full = false; W.dH = W.dC = null; }
+  const part = (u, t, r, w, ty, d) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, w); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, r[0]); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, r[1]); gl.texSubImage2D(gl.TEXTURE_2D, 0, r[0], r[1], r[2] - r[0] + 1, r[3] - r[1] + 1, gl.RGBA, ty, d); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); };
+  if (W.dH) { const r = [max(0, W.dH[0] - 4), max(0, W.dH[1] - 4), min(NX - 1, W.dH[2] + 4), min(NZ - 1, W.dH[3] + 4)]; bakeH(r); part(4, G_.h, r, NX, gl.FLOAT, upH); W.dH = null; } if (W.dC) { part(2, G_.col, W.dC, CX, gl.UNSIGNED_BYTE, W.C); part(3, G_.mk, W.dC, CX, gl.FLOAT, W.Mk); W.dC = null; }
+  if (W.eOn > 0 || !W.eClean) { const a = max(0, floor((cam.tx - 12 - GX) / ES)), b = min(EX - 1, a + 126); bakeE(a, b); part(5, G_.e, [a, 0, b, EZ - 1], EX, gl.FLOAT, upE); W.eClean = W.eOn <= 0; }
+  // ── 共通の値
+  const cw = cv.width, ch = cv.height, L = E.L, sc = cam.d / 22, hw = 9.2 * max(1, sc * .8) * clamp(view.w / view.h, .62, 1.6) * .82 + 1, hh = 8.2 * max(1, sc * .62), lc = [cam.tx, groundP(s.px) + .8, -.4], SV = M4.look([lc[0] + L[0] * 40, lc[1] + L[1] * 40, lc[2] + L[2] * 40], lc, [0, 1, 0]), SM = M4.mul(M4.ortho(-hw, hw, -hh, hh, 10, 75), SV); SM[12] = Math.round(SM[12] * 512) / 512; SM[13] = Math.round(SM[13] * 512) / 512;
+  U.set(cam.VP, 0); U.set(SM, 16); let o = 32; const v4 = (a, w = 0) => { U[o++] = a[0]; U[o++] = a[1]; U[o++] = a[2]; U[o++] = w; }; const po = view.w / view.h; v4(cam.eye); v4(L); v4(E.key); v4(E.skyA); v4(E.gndA); v4(E.fog, cam.d + 5); v4(E.T); v4(E.B); const bt = .85 + .15 * sin(fr * 1.7) * .5; v4([s.px, pumpY() + s.up * .5 + .3, 2.6]); v4([2.6 * s.glow * bt * E.night, 1.65 * s.glow * bt * E.night, .75 * s.glow * bt * E.night]); U[o++] = cw; U[o++] = ch; U[o++] = fr % 3; U[o++] = E.night; v4([s.px, pumpY() + (end === 'balloon' ? s.up + s.mix * 3.2 : 0), 0], s.popped ? 2.45 : .6); const sx = min(.44, po * .32), top = (Math.tan(cam.fov / 2 - cam.pitch) + .27) * 2.2, sr = (.062 - .008 * E.night) * (po < .8 ? .85 : 1); v4([sx + cam.eye[0] * .0035 * 2.2, min(lerp(.375, s.phase === 'party' ? .55 : .40, E.night), top - sr * 1.75), sr], 1 - E.night * .5); const c = s.cur; const cr = c ? (c.t < .75 ? ss(0, .7, c.t) : 1 - ss(.85, 1.75, c.t)) * (max(po, 1) * 1.5 + .6) : 0; U[o++] = c ? c.x : 0; U[o++] = c ? c.y : 0; U[o++] = cr; U[o++] = s.t; v4(c ? c.c : [1, 1, 1]);
+  gl.bindBuffer(gl.UNIFORM_BUFFER, G_.ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U);
+  // ── 並べる物
+  for (const n of INSTN) G_.I[n].d.length = 0; const vis = cam.th * po * (cam.d + 8), x0 = cam.tx - vis - 1.8, x1 = cam.tx + vis + 1.8, wind = q => sin(floor(s.t * 8) / 8 * 1.6 + q) * .05; const pic = E.night;
+  for (const d of s.deco) if (d.x > x0 - 2 && d.x < x1 + 2) { if (d.front && po > 1.2) continue; const y = (d.front ? frontY(d.x, d.z) : gy(d.x, d.z)) - (d.k === 'house' ? .12 : .05); let k = 1; if (abs(d.z) < 3.2 && abs(d.x - s.px) < 3 && s.lift < .5) k = .5; push(d.k, d.x, y, d.z, d.r, d.s, d.s * k * (1 + wind(d.w * 2) * .3), d.s, wind(d.w) * (d.k === 'house' ? 0 : 1.4), d.c, 0); }
+  for (const n of INSTN) G_.I[n].nsh = G_.I[n].d.length / 12; for (const d of s.fard) if (abs(d.x - cam.tx) < cam.th * po * (cam.eye[2] - d.z) + 2) { if (d.y === undefined) d.y = farY(d.x, d.z) - .15; push(d.k, d.x, d.y, d.z, d.w, d.s, d.s, d.s, wind(d.w), [1, 1, 1]); }
+  for (const g of s.grown) if (g.t < s.t && g.x > x0 && g.x < x1) { const k = elastic((s.t - g.t) / .9) * g.s; push(g.k, g.x, gy(g.x, g.z) - .04, g.z, g.r, k, k, k, wind(g.w) * 2.2, g.c); }
+  for (const b of s.balls) if (b.x > x0 && b.x < x1) { const c = SPECIES[b.n].c, near = 1 + .035 * sin(fr * .9 + b.seed), y = gy(b.x, b.z) + b.hop, pr = S.hint && S.hint.b === b ? S.hint.d * .24 : 0, h = (1 + b.sq - pr) * near, w = 1 - b.sq * .5 + pr * .5, r = b.r, g = r / .43; push('ball', b.x, y + r * h * .92, b.z, b.seed + b.rot, r * w, r * h, r * w, 0, c); const bl = (s.t + b.seed) % 3 < .15 ? .15 : 1, lx = clamp((s.px - b.x) * .02, -.05, .05); for (const q of [-1, 1]) push('eye', b.x + q * .145 * g + lx, y + r * h * 1.08, b.z + r * w * .92, q * .25, .062 * g, .062 * g * bl, .05 * g, 0, c); push('bit', b.x - .25 * g + lx, y + r * h * .82, b.z + r * w * .84, -.4, .06 * g, .04 * g, .03 * g, 0, PINK); push('bit', b.x + .25 * g + lx, y + r * h * .82, b.z + r * w * .84, .4, .06 * g, .04 * g, .03 * g, 0, PINK); }
+  for (const f of s.friends) if (f.st === 'morph' && f.tS < .5) for (const q of [-1, 1]) push('eye', f.x + q * .145, f.y + .5 + f.tS * .5, f.z + .42, q * .25, .062, .062, .05, 0, PINK);
+  for (const b of s.bits) { const k = min(1, b.life / b.L * 3) * b.s; push('bit', b.x, b.y, b.z, b.x * 3, k * 1.1, k * .85, k, 0, b.c, b.glow); }
+  for (const c of s.clouds) if (abs(c.x - cam.tx) < 40) push('cloud', c.x, c.y, c.z, 0, c.s * (1 - c.sq * .5), c.s * (1 + c.sq), c.s, 0, [1, 1, 1]);
+  for (const b of s.birds) { const y = b.y + .15 * sin(s.t * 2 + b.p) + b.hop * 1.2, fl = sin(floor(s.t * 12) * 1.3 + b.p) * 1.5; push('bird', b.x, y, b.z, 0, 1, 1, 1, 0, b.c); push('wing', b.x - .02, y + .08, b.z + .1, 0, 1, 1, 1, fl, b.c); push('wing', b.x - .02, y + .08, b.z - .1, 0, 1, 1, -1, fl, b.c); }
+  const gz = W.zones.find(q => q.type === 'giant' && !q.done); if (gz && gz.x < x1 + 3) { // 頭・目・鼻・耳は1つのかたまり。つぶすと 顔ごと しずむ
+    const gc = gz.col, sp = SPECIES[s.cast.giant], tk = clamp(gz.tick || 0), hs = gz.hs = lerp(gz.hs === undefined ? 1 : gz.hs, 1 - .62 * clamp((gz.clear || 0) / .75), .25), br = 1 + .025 * sin(s.t * 1.7), X = gz.x + tk * sin(fr * 2.1) * .07, Z = 1.2, rx = 1.42, ry = 1.12 * hs * br, rz = 1.12, Y = pathY(gz.x) + .30 + .78 * hs * br, el = gz.cast = s.cast.giant === 'elephant', pt = (u, v) => [X + u * rx, Y + v * ry, Z + rz * sqrt(max(.02, 1 - u * u - v * v))], open = tk > .35;
+    push('ball', X, Y, Z, 0, rx, ry, rz, 0, gc); for (const q of [-1, 1]) { push('ball', X + q * (el ? 1.72 : 1.05), Y + (el ? .10 : .95) * ry, Z - .35, q * -.25, el ? .72 : .42, (el ? .92 : .42) * lerp(.5, 1, hs), .24, 0, gc); push('ball', X + q * (el ? 1.70 : 1.05), Y + (el ? .08 : .93) * ry, Z - .13, q * -.25, el ? .48 : .24, (el ? .62 : .24) * lerp(.5, 1, hs), .12, 0, mix3(sp.c2, gc, .25)); const e = pt(q * .40, .22), c = pt(q * .62, -.14); if (open) push('eye', e[0], e[1], e[2], q * .3, .16, .19 * lerp(.6, 1, hs), .1, 0, gc); else push('lid', e[0], e[1], e[2] + .02, q * .3, .26, .26, .26, 0, gc); push('bit', c[0], c[1], c[2] - .02, q * .6, .20, .13, .08, 0, PINK); }
+    if (el) { const n = pt(0, -.12); push('trunk', n[0], n[1], n[2] - .12, .06 * sin(s.t * 1.7), .92, lerp(.45, .92, hs), .9, 0, mix3(gc, [1, 1, 1], .06)); gz.nose = [n[0], n[1] - .74 * lerp(.45, .92, hs), n[2] + .98]; } else { const n = pt(0, -.28); push('ball', n[0], n[1], n[2] - .06, 0, .62, .36 * lerp(.6, 1, hs), .34, 0, mix3(gc, sp.c2, .4)); for (const q of [-1, 1]) push('bit', n[0] + q * .22, n[1] + .13, n[2] + .24, 0, .08, .06, .05, 0, MOUTH); gz.nose = [n[0] + .22, n[1] + .13, n[2] + .30]; }
+    if (s.zz) { const k = s.zz.t / 1.9, r = (.10 + .40 * sin(min(k * 1.15, 1) * PI * .5)) * (k > .93 ? 1.15 : 1); push('zz', gz.nose[0] + r * .25, gz.nose[1] + r * .55, gz.nose[2] + r * .75, 0, r, r * (1 + .06 * sin(s.t * 6)), r, 0, [1, 1, 1], 0); } } // 鼻ちょうちんは鼻の先から
+  if (s.sprout > 0) { const p = sproutP(0), k = elastic(s.sprout) , pu = 1 + .08 * sin(fr * .8), cc = SKINS[(s.loops + 1) % 4].hi; push('ball', p[0], p[1] + .36 * k, p[2], 0, .62 * k * pu, .46 * k * pu, .6 * k * pu, 0, cc); push('tuft', p[0], p[1] + .72 * k, p[2], 0, k * 1.1, k * 1.2, k * 1.1, wind(1) * 2, [1, 1, 1]); for (const q of [-1, 1]) push('eye', p[0] + q * .18, p[1] + .42 * k, p[2] + .57 * k, 0, .07 * k, .075 * k * ((fr % 31) < 2 ? .15 : 1), .05, 0, cc); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + s.t * 1.1; push('bit', p[0] + cos(a) * .98 * pu, p[1] + .42 + sin(a) * .62 * pu, p[2] + .2, 0, .07, .07, .05, 0, LAYERS[i % 6], .8); } }
+  // ひよこの音頭とり・旗
+  if (!s.chick) s.chick = { n: 'chick', x: 0, y: 0, z: 0, ry: .5, st: 'at', tS: 9, morph: 1, sc: .82, slot: 0, seed: 3.3, hop: 0, vy: 0, sq: 0, sv: 0, at: true, run: 0, joy: 0, emo: 0, bl: 0 }; const ck = s.chick; { const bb = floor(s.beat * BEAT * 12) / (BEAT * 12), P = M4.pt(pm, .55, end === 'cake' ? lerp(1.62, 2.3, s.mix) : end === 'house' ? lerp(1.62, 3.2, s.mix) : lerp(1.62, 3.9, s.mix), .9 * (1 - s.mix)); ck.x = P[0]; ck.y = P[1] + abs(sin(bb * PI)) * .16 * (s.moving || s.phase === 'party' ? 1 : .35) + (s.air ? .4 : 0); ck.z = P[2]; ck.bl = (s.t % 3.7) < .12 ? 1 : 0; if (ck.pf !== fr) { pose(ck, true); const h = ck.B, w = sin(bb * PI), S0 = M4.trs(0, 0, 0, 0, .35, w * .12, .82, .82 + .06 * w, .82); h[0] = S0; h[1] = M4.mul(S0, M4.piv(0, .62, 0, 0, 0, -w * .15)); h[2] = M4.mul(S0, M4.piv(-.36, .5, 0, 0, 0, -1.2 - w * .8)); h[3] = M4.mul(S0, M4.piv(.36, .5, 0, 0, 0, 1.2 - w * .8)); h[4] = h[5] = S0; h[6] = h[1]; h[7] = M4.mul(h[1], M4.piv(0, .82, .2, 0, 0, 0, 1, ck.bl ? .1 : 1, 1)); h[8] = h[1]; ck.pf = fr; } }
+  // ── 描く部品
+  const draw = (g) => { gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, g.t || gl.UNSIGNED_SHORT, 0); };
+  const all = s.friends.concat(s.tops).filter(f => f.x > x0 - 1 && f.x < x1 + 1).concat(s.popT > .9 ? [ck] : []); const gs = max(.72, (vis + 1.2) / 11.8), go = floor((cam.tx - 11.8 * gs - GX) / CS / 4) * 4;
+  const blobs = new Float32Array(18 * 4); { let i = 0; const lf = s.phase === 'party' && end === 'balloon' ? clamp(1 - s.up / 3) : 1; blobs.set([s.px, 0, 2.3, .42 * lf], 0); i = 1; for (const f of all) if (i < 14 && f !== ck && !f.basket && f.st !== 'ride') { blobs.set([f.x, f.z, .48 * f.sc, .5 * clamp(1 - (f.y + f.hop - gy(f.x, f.z)) * .7)], i++ * 4); } for (const b of s.balls) if (i < 18 && b.x > x0 && b.x < x1) blobs.set([b.x, b.z, .5, .5], i++ * 4); for (; i < 18; i++) blobs.set([0, 0, 1, 0], i * 4); }
+  for (const n of INSTN) { const g = G_.I[n], d = g.d; g.cnt = d.length / 12; if (!g.cnt) continue; gl.bindBuffer(gl.ARRAY_BUFFER, g.ibuf); const a = new Float32Array(d); if (a.byteLength > g.cap) { g.cap = a.byteLength * 2; gl.bufferData(gl.ARRAY_BUFFER, g.cap, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, a); }
+  const scene = (sh) => {
+    const x = sh ? 's' : '', P = G_.P; let p = P['SKIN' + x]; gl.useProgram(p.p); for (const f of all) { pose(f); const m = f.M || (f.M = new Float32Array(144)); for (let i = 0; i < 9; i++) { m.set(f.B[i], i * 16); m[i * 16 + 12] += f.x; m[i * 16 + 13] += f.y + f.hop; m[i * 16 + 14] += f.z; } gl.uniformMatrix4fv(p.u.uB, false, m); gl.uniform4f(p.u.uMo, f.morph, .43, f.seed % 1 * 3, 1.5); gl.uniform1f(p.u.uEy, f.morph < 1 ? 0 : f.face || 0); if (p.u.uBallC) gl.uniform3fv(p.u.uBallC, SPECIES[f.n].c); draw(G_.C[f.n]); }
+    p = P['PUMP' + x]; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uM, false, pm); gl.uniform1f(p.u.uMix, s.mix); const pk = new Float32Array(24); for (let i = 0; i < 6; i++) { const q = s.pokes[i]; if (q) pk.set(q.slice(0, 4), i * 4); } gl.uniform4fv(p.u.uPoke, pk); const wq = s.wob * .06; gl.uniform4f(p.u.uWob, wq, s.wobP, wq * .5 * sin(s.wobP), s.wobP * .7); draw(G_.pump);
+    p = P['SKIN' + x]; gl.useProgram(p.p); const st = (n, m, q = .8) => { gl.uniformMatrix4fv(p.u.uB, false, m); gl.uniform4f(p.u.uMo, 1, 0, 0, q); gl.uniform1f(p.u.uEy, 0); draw(n); };
+    const stk = end === 'balloon' ? 1 - .75 * s.mix : 1 - s.mix, sy = PH * pump.skin.h - .52; if (stk > .02) st(G_.S.stem, M4.mul(pm, M4.trs(0, lerp(sy, end === 'balloon' ? 4.0 : 2, s.mix), 0, 0, .4, 0, stk, stk, stk))); if (s.extra > .01) { if (end === 'balloon') st(G_.S.basket, M4.trs(s.px, balloonY(), 0, 0, .03 * sin(s.t), 0, s.extra, s.extra, s.extra)); st(G_.extra, M4.mul(pm, M4.piv(0, 0, 0, 0, 0, 0, lerp(.75, 1, s.extra), lerp(.75, 1, s.extra), lerp(.75, 1, s.extra)))); }
+    if (S.hint) { if (!sh) gl.depthRange(0, .02); st(G_.S.hand, S.hint.m); if (!sh) gl.depthRange(0, 1); }
+    p = P['INST' + x]; gl.useProgram(p.p); for (const n of INSTN) { const g = G_.I[n], far = n === 'tree' || n === 'autumn' || n === 'cone' || n === 'pinkT', cnt = sh && far ? g.nsh : g.cnt; if (!cnt || (sh && NOSH.has(n))) continue; if (p.u.uFlap) gl.uniform1f(p.u.uFlap, n === 'wing' ? 1 : 0); if (n === 'wing') gl.disable(gl.CULL_FACE); gl.bindVertexArray(g.vao); gl.drawElementsInstanced(gl.TRIANGLES, g.n, g.t, 0, cnt); if (n === 'wing') gl.enable(gl.CULL_FACE); }
+    p = P['GROUND' + x]; gl.useProgram(p.p); gl.uniform4f(p.u.uGO, go, 0, gs, 0); if (p.u.uBlob) gl.uniform4fv(p.u.uBlob, blobs); { const m = G_.gm[sh ? 1 : 0]; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); }
+  };
+  hintStep(); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, G_.sfb); gl.viewport(0, 0, SHM, SHM); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); scene(true); gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G_.sh); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G_.clay); gl.viewport(0, 0, cw, ch); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); scene(false);
+  let p = G_.P.SKIN; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uB, false, M4.trs(0, 0, 0)); gl.uniform4f(p.u.uMo, 1, 0, 0, .17); draw(G_.far); gl.uniform4f(p.u.uMo, 1, 0, 0, .6); draw(G_.front);
+  p = G_.P.sky; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uIV, false, invVP()); const sk = new Float32Array(20); s.skyP.forEach((q, i) => sk.set([q[0], q[1], q[2], 0], i * 4)); gl.uniform4fv(p.u.uSP, sk); gl.bindVertexArray(G_.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (cr > 0) { p = G_.P.cur; gl.useProgram(p.p); gl.disable(gl.DEPTH_TEST); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); } gl.bindVertexArray(null); S.dirty = false;
+}
+function hintStep() { const s = S, h = hintInfo(); if (h) s.lastH = h; const ph = (s.t * .62) % 1; let hk = s.hk || 0; const now = s.t; const dt = clamp(now - (s.hkT || now), 0, .5); s.hkT = now; hk = clamp(hk + (h ? dt * 3 : -dt * 7) - (h ? 0 : (s.idle === 0 ? .3 : 0))); s.hk = hk; if (hk < .03 || !s.lastH) { s.hint = null; return; } const H = s.lastH, k = hk * .98, po = clamp((1.15 - view.w / view.h) / .7), z = k * lerp(1.3, 1.45, po); let x, y, zz; if (H.tap) { const u = (s.t * .95) % 1, d = ss(.05, .3, u) * (1 - ss(.5, .72, u)), sy = scr(...H.tap)[1] / view.h, rz = H.rz || -lerp(2.5, 1.32, clamp((sy - lerp(.62, .87, tallK())) / lerp(.2, .1, tallK()))), a = (1 - d) * .55; x = H.tap[0] - sin(rz) * a; y = H.tap[1] + cos(rz) * a; zz = H.tap[2]; /* 手は下か横から。玉や顔の上にかぶせない */ s.hint = { b: H.b, d: d * k, m: M4.trs(x, y, zz, .1, 0, rz, z * .72, z * .72, z * .72) }; } else { const u = ph < .15 ? 0 : ph > .8 ? 1 : (ph - .15) / .65, lf = ph < .15 ? 1 - ph / .15 : ph > .8 ? (ph - .8) / .2 : 0; x = lerp(H.drag[0], H.drag[1], ss(0, 1, u)); if (ph > .9) x = lerp(H.drag[1], H.drag[0], ss(.9, 1, ph)); zz = H.z; y = max(gy(x, zz), samp(W.Bs, x, zz) - .3) + .06 + lf * .8; s.hint = { m: M4.trs(x, y, zz, .2, -.1, -.38, z, z, z) }; } }
+function invVP() { // 視線方向の逆変換（空用）
+  const m = cam.VP, o = new Float32Array(16), b = []; const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33] = m; b[0] = a00 * a11 - a01 * a10; b[1] = a00 * a12 - a02 * a10; b[2] = a00 * a13 - a03 * a10; b[3] = a01 * a12 - a02 * a11; b[4] = a01 * a13 - a03 * a11; b[5] = a02 * a13 - a03 * a12; b[6] = a20 * a31 - a21 * a30; b[7] = a20 * a32 - a22 * a30; b[8] = a20 * a33 - a23 * a30; b[9] = a21 * a32 - a22 * a31; b[10] = a21 * a33 - a23 * a31; b[11] = a22 * a33 - a23 * a32; const d = 1 / (b[0] * b[11] - b[1] * b[10] + b[2] * b[9] + b[3] * b[8] - b[4] * b[7] + b[5] * b[6]);
+  o[0] = (a11 * b[11] - a12 * b[10] + a13 * b[9]) * d; o[1] = (a02 * b[10] - a01 * b[11] - a03 * b[9]) * d; o[2] = (a31 * b[5] - a32 * b[4] + a33 * b[3]) * d; o[3] = (a22 * b[4] - a21 * b[5] - a23 * b[3]) * d; o[4] = (a12 * b[8] - a10 * b[11] - a13 * b[7]) * d; o[5] = (a00 * b[11] - a02 * b[8] + a03 * b[7]) * d; o[6] = (a32 * b[2] - a30 * b[5] - a33 * b[1]) * d; o[7] = (a20 * b[5] - a22 * b[2] + a23 * b[1]) * d; o[8] = (a10 * b[10] - a11 * b[8] + a13 * b[6]) * d; o[9] = (a01 * b[8] - a00 * b[10] - a03 * b[6]) * d; o[10] = (a30 * b[4] - a31 * b[2] + a33 * b[0]) * d; o[11] = (a21 * b[2] - a20 * b[4] - a23 * b[0]) * d; o[12] = (a11 * b[7] - a10 * b[9] - a12 * b[6]) * d; o[13] = (a00 * b[9] - a01 * b[7] + a02 * b[6]) * d; o[14] = (a31 * b[1] - a30 * b[3] - a32 * b[0]) * d; o[15] = (a20 * b[3] - a21 * b[1] + a22 * b[0]) * d; return o;
+}
+// ───────── 音：木琴・粘土のむにゅ音・小さな掛け声（すべて合成）─────────
+const A = {
+  c: null, on: false, last: {},
+  start() { if (this.c) { if (this.c.state === 'suspended') this.c.resume().catch(() => { }); return; } const K = window.AudioContext || window.webkitAudioContext; if (!K) return; try { const c = this.c = new K(), m = this.m = c.createGain(), k = c.createDynamicsCompressor(), lp = c.createBiquadFilter(); m.gain.setValueAtTime(0, c.currentTime); m.gain.linearRampToValueAtTime(.42, c.currentTime + .5); lp.type = 'lowpass'; lp.frequency.value = 5200; k.threshold.value = -22; k.ratio.value = 6; k.attack.value = .006; k.release.value = .22; m.connect(lp); lp.connect(k); k.connect(c.destination); const n = this.nb = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * .72 + (Math.random() * 2 - 1) * .28; d[i] = b * 1.8; } const ir = c.createBuffer(2, c.sampleRate * 1.1, c.sampleRate); for (let q = 0; q < 2; q++) { const e = ir.getChannelData(q); let l = 0; for (let i = 0; i < e.length; i++) { l = l * .6 + (Math.random() * 2 - 1) * .4; e[i] = l * pow(1 - i / e.length, 3.2); } } const cv_ = c.createConvolver(); cv_.buffer = ir; this.rv = c.createGain(); this.rv.gain.value = .20; this.rv.connect(cv_); cv_.connect(m); this.on = true; if (c.state === 'suspended') c.resume().catch(() => { }); } catch (e) { this.on = false; } },
+  env(g, t, a, v, d) { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); },
+  tone(f, v, d, o = {}) { const c = this.c, t = c.currentTime + (o.w || 0), s = c.createOscillator(), g = c.createGain(); s.type = o.ty || 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + (o.gl || d)); this.env(g, t, o.a || .006, v, d); s.connect(g); g.connect(this.m); if (o.rv) g.connect(this.rv); s.start(t); s.stop(t + d + (o.a || .006) + .03); },
+  noise(v, d, f0, f1, q = 1.2, w = 0, ty = 'bandpass') { const c = this.c, t = c.currentTime + w, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nb; b.type = ty; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + d); this.env(g, t, .012, v, d); s.connect(b); b.connect(g); g.connect(this.m); s.start(t, Math.random() * .6, d + .1); },
+  mar(f, v, w = 0, d = .42) { this.tone(f, v, d, { w, rv: 1 }); this.tone(f * 3.93, v * .16, d * .22, { w }); }, // 木琴
+  kal(f, v, w = 0) { this.tone(f, v, .8, { w, rv: 1 }); this.tone(f * 2.01, v * .22, .35, { w, ty: 'triangle' }); },
+  voice(f, v, d, vow, w = 0) { const c = this.c, t = c.currentTime + w, s = c.createOscillator(), g = c.createGain(); s.type = 'sawtooth'; s.frequency.setValueAtTime(f * .94, t); s.frequency.linearRampToValueAtTime(f, t + d * .25); s.frequency.linearRampToValueAtTime(f * .9, t + d); const F = { o: [430, 820], e: [460, 1700], u: [320, 760], a: [720, 1180] }[vow]; for (const [i, q] of F.entries()) { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = q * (f > 300 ? 1.15 : 1); b.Q.value = 6; s.connect(b); b.connect(g); } g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .03); g.gain.setValueAtTime(v, t + d * .55); g.gain.exponentialRampToValueAtTime(.0001, t + d); g.connect(this.m); g.connect(this.rv); s.start(t); s.stop(t + d + .02); },
+  choir(vow, n, d, base = 1, w = 0) { const m = min(5, n); for (let i = 0; i < m; i++) this.voice([196, 262, 330, 233, 392][i] * base * (1 + (i % 3 - 1) * .006), .085 / sqrt(m) * 1.5, d, vow, w + i * .009); },
+  play(n, a = 0, b = 0) {
+    if (!this.on) return; const t = this.c.currentTime, L = this.last, gap = { knead: .09, tickle: .4, boing: .04, slide: .2, bong: .06, hold: .05, step: .1 }[n] || .03; if (L[n] && t - L[n] < gap) return; L[n] = t; const P = [523, 587, 659, 784, 880, 1047];
+    switch (n) {
+      case 'press': this.noise(.20, .13, 900, 260, 2.2); this.tone(190, .20, .16, { to: 95 }); break;
+      case 'knead': this.noise(.10 + a * .14, .16, 260 + a * 300 + Math.random() * 160, 700 + a * 500, 3.2); this.tone(150 + a * 60 + Math.random() * 30, .07 + .05 * b, .14, { to: 100 }); if (b) this.tone(320 + Math.random() * 180, .035, .1, { to: 520 }); break;
+      case 'squish': this.noise(.22, .22, 320, 1100, 3); this.tone(130 + a * 120, .18, .22, { to: 210 + a * 200 }); break;
+      case 'sprout': for (let i = 0; i < 5; i++) this.kal(P[i] * (a % 2 ? 1 : .75), .11, i * .11); this.noise(.12, .5, 300, 1300, 4); break;
+      case 'hello': { const f = 380 + (a * 37 % 160); this.voice(f, .07, .16, 'a'); this.voice(f * 1.26, .08, .24, 'a', .17); break; }
+      case 'giggle': { const f = b ? 210 : 420 + (a * 53 % 190); for (let i = 0; i < 3; i++) this.voice(f * (1 + i * .1), .06, .10, 'e', i * .11); break; }
+      case 'bong': this.tone(98 + a * 14, .34, .42, { to: 78, rv: 1 }); this.tone(196 + a * 28, .12, .2, { to: 150 }); this.noise(.08, .1, 500, 220, 1.5); break;
+      case 'ready': this.choir('o', a, .26, .84); break;
+      case 'heave': this.choir('o', a, .34, 1.12); this.tone(84, .30, .3, { to: 52 }); this.noise(.14, .34, 260, 150, 1.2); break;
+      case 'washoi': this.choir('a', a, .2, 1.12); this.choir('o', a, .2, 1.33, .26); break;
+      case 'strain': this.voice(300, .045, .3, 'u'); this.noise(.05, .2, 240, 170, 2); break;
+      case 'step': this.tone(110, .16, .13, { to: 62 }); this.noise(.06, .07, 700, 300, 1); break; case 'step2': this.tone(130, .13, .11, { to: 74 }); break;
+      case 'hold': this.mar(262 + a * 41 % 130, .09); break;
+      case 'stop': this.tone(247, .10, .22, { to: 185, rv: 1 }); this.voice(330, .06, .3, 'o', .12); break;
+      case 'clear': [523, 659, 784, 1047].forEach((f, i) => this.kal(f, .13, i * .09)); break;
+      case 'pop': this.tone(260, .2, .13, { to: 620 }); this.noise(.08, .07, 900, 500, 1); break; case 'peep': this.tone(880 + a * 31 % 200, .04, .09, { to: 1180 }); break; case 'plip': this.kal(P[floor(clamp(1 - a) * 5.9)] * .75, .10); this.noise(.07, .1, 600, 300, 2); break;
+      case 'puff': this.noise(.14, .4, 420, 900, .8); for (let i = 0; i < 4; i++) this.kal(P[(i * 2 + 1) % 6], .05, .3 + i * .13); break;
+      case 'tickle': for (let i = 0; i < 4; i++) this.voice(165 + i * 14, .08, .11, 'u', i * .12); break; case 'snore': this.noise(.045, .9, 160, 300, 2.5); this.voice(98, .035, .8, 'u'); break;
+      case 'giant': this.tone(90, .32, .6, { to: 150 }); this.noise(.16, .5, 200, 800, 1); break; case 'trumpet': this.voice(262, .15, .24, 'a'); this.voice(392, .16, .6, 'a', .24); break;
+      case 'lift': [262, 330, 392, 523, 659].forEach((f, i) => this.mar(f, .14, i * .07)); this.choir('a', 5, .5, 1.12, .3); break; case 'yay': this.choir('a', 5, .55, 1.33); [523, 659, 784].forEach((f, i) => this.kal(f, .1, i * .08)); break;
+      case 'boing': this.tone(230 + a * 22, .12, .2, { to: 420 + a * 26 }); break; case 'slide': this.noise(.05 + min(.08, a * .014), .5, 300, 420 + a * 40, .9); break; case 'whee': this.choir('a', 4, .6, 1.5); this.tone(392, .08, .6, { to: 784 }); break;
+      case 'land': this.tone(92, .42 * min(a, 1.2), .5, { to: 42 }); this.noise(.22 * min(a, 1.2), .3, 420, 130, .9); break; case 'big': this.tone(120, .3, .5, { to: 60 }); this.tone(196, .13, .5, { to: 392 }); break;
+      case 'arrive': [392, 523, 659, 784, 1047].forEach((f, i) => this.mar(f, .13, .25 + i * .1)); break;
+      case 'morph': this.noise(.14, .9, 260, 1500, 3); this.tone(131, .15, .9, { to: 523 }); break; case 'tada': this.choir('a', 5, .9, 1.33); [[523, 659, 784], [587, 784, 988], [659, 784, 1047, 1319]].forEach((c, i) => c.forEach(f => this.kal(f, .10, i * .2))); this.tone(98, .3, .6, { to: 65 }); break;
+      case 'fire': this.tone(300, .05, .3, { to: 700 }); this.noise(.07, .5, 900, 300, .8, .1); for (let i = 0; i < 3; i++) this.kal(P[floor(a * 6 + i * 2) % 6], .05, .1 + i * .08); break; case 'again': [784, 659, 784, 1047].forEach((f, i) => this.kal(f, .13, i * .1)); this.noise(.12, .7, 240, 900, 2); break;
+    }
+  },
+  beat(n) { // 仲間が増えるほど楽器が重なる
+    if (!this.on || !S || muted) return; const k = S.friends.length, tr = [1, 1.122, .891, 1.059][S.loops % 4], bar = floor(n / 4) % 4, R = [131, 110, 87.3, 98][bar] * tr, ch = [[1, 1.26, 1.5], [1.2, 1.5, 2], [1, 1.26, 1.5], [1, 1.26, 1.5]][bar], q = n % 4, night = S.tod > 1.3, blk = !!S.blocked, h = BEAT / 2; if (q === 0) this.tone(R, .16, .5, { rv: 1 }); if (q === 2 && !blk) this.tone(R * 1.5, .10, .35); const M = [[4, 2, 4, 5], [4, 2, 1, 0], [2, 3, 4, 2], [3, 1, 3, 4], [4, 5, 4, 2], [2, 1, 0, 2], [3, 4, 5, 4], [3, 2, 1, 3]][floor(n / 4) % 8], sc = [523, 587, 659, 784, 880, 1047]; if (!blk || q === 0) { this.kal(sc[M[q]] * tr * (night ? 1 : .5), .06); if (q % 2 === 0 && k > 3 && !blk) this.kal(sc[M[(q + 1) % 4]] * tr * .5, .035, h); } if (k > 2 && !blk) { this.mar(R * 2 * ch[q % 3], .040, h); if (k > 5) this.mar(R * 4 * ch[(q + 1) % 3], .028, 0); } if (k > 4 && !blk && (S.moving || S.phase === 'party')) this.noise(.028, .04, 2600, 1800, 1, h); if (S.phase === 'ride') for (let i = 1; i < 4; i++) this.kal(sc[(n + i * 2) % 6] * tr, .035, i * BEAT / 4);
+  }
+};
+// ───────── 入力・画質の自動調整・ループ・検証窓口 ─────────
+const qs = new URLSearchParams(location.search); seed0 = qs.has('seed') ? (parseInt(qs.get('seed')) || 1) : (Date.now() % 99991) + 1;
+let paused = false, acc = 0, advAcc = 0, lastT = 0, lastDraw = 0, ema = 16, slow = 0, fast = 0, frames = 0, qMin = .5, qMax = 1.5, raises = 0, needSize = false;
+function resize() { view.w = max(1, innerWidth); view.h = max(1, innerHeight); const d = min(devicePixelRatio || 1, 2); let k = min(d, qual * (d > 1 ? 1 : 1)); k = min(k, sqrt(2.9e6 / (view.w * view.h))); const w = max(2, Math.round(view.w * k)), h = max(2, Math.round(view.h * k)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } if (S) { cam.dirty = true; S.dirty = true; } }
+function setQ(q) { q = clamp(q, qMin, qMax); if (abs(q - qual) > .01) { qual = q; needSize = true; } } // 大きさの変更は描く直前に行う（白い瞬きを防ぐ）
+function adapt(ms) { if (document.hidden || ms > 900) return; ema += (ms - ema) * .12; frames++; if (frames < 24) return; if (ema > 25) { slow++; fast = 0; } else if (ema < 14.5) { fast++; slow = 0; } else { slow = max(0, slow - 1); fast = 0; } if (slow > 14 && qual > qMin) { setQ(qual * (ema > 45 ? .72 : .86)); slow = 0; frames = 0; } else if (fast > 240 && raises < 3 && qual < min(qMax, devicePixelRatio || 1)) { setQ(qual * 1.15); raises++; fast = 0; frames = 0; } }
+// 描画の終わりを柵(fence)で確かめ、重い時は次の描画を待つ＝入力と進行を詰まらせない
+let fence = null, lastAdv = 0, lat = 60, latN = 0, simD = 0, calls = 0, row = 0, movie = 0;
+function busy() { if (!fence) return false; const now = performance.now(); if (gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(fence); fence = null; lat += (min(now - lastDraw, 900) - lat) * .25; latN++; if (soft && latN > 5) { if (lat > 230 && qual > qMin) { setQ(qual * .85); latN = 0; } else if (lat < 85 && qual < .84) { setQ(qual * 1.12); latN = 0; } } return false; } return now - lastDraw < 1500; }
+function draw() { simD = 0; if (needSize) { needSize = false; resize(); } lastDraw = performance.now(); render(); if (soft || paused) { if (fence) gl.deleteSync(fence); fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); } }
+function loop(now) {
+  requestAnimationFrame(loop); const ms = now - lastT; lastT = now; if (paused) { if (S.dirty && now - lastAdv > 68 && !busy()) draw(); return; } if (!soft) adapt(ms); acc += min(ms / 1000, soft ? .2 : .1); let n = 0; while (acc >= DT && n < 13) { tick(); acc -= DT; n++; }
+  if (n) { if (soft && (busy() || performance.now() - lastDraw < max(100, lat * 2))) return; draw(); } // CPU描画の環境だけ毎秒10コマ以下に抑える
+}
+const pos = e => [e.clientX, e.clientY];
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (!booted) return; calls++; A.start(); try { cv.setPointerCapture(e.pointerId); } catch (_) { } down(e.pointerId, ...pos(e)); });
+cv.addEventListener('pointermove', e => { if (!ptrs[e.pointerId]) return; calls++; e.preventDefault(); const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (ev.length > 1) for (const q of ev) moveP(e.pointerId, ...pos(q)); else moveP(e.pointerId, ...pos(e)); });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, e => { calls++; up(e.pointerId); });
+for (const n of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick']) addEventListener(n, e => e.preventDefault(), { passive: false });
+const onSize = () => { resize(); if (booted) { camera(1, true); draw(); } }; addEventListener('resize', onSize); addEventListener('orientationchange', onSize); document.addEventListener('visibilitychange', () => { if (A.c) document.hidden ? A.c.suspend().catch(() => { }) : A.c.resume().catch(() => { }); lastT = performance.now(); });
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G_.P = null; }); cv.addEventListener('webglcontextrestored', () => { fence = null; initGL(); W.eClean = false; S.dirty = true; });
+// 起動は小分けにして画面を固めない。途中で窓口が呼ばれたら残りを一気に済ませる
+const bootG = (function* () { resize(); yield* buildModels(); newLap(0); yield; initGL(); yield; resize(); camera(1, true); draw(); const l = document.getElementById('l'); if (l) l.remove(); })(); let booted = false; const bootStep = () => { if (!booted && bootG.next().done) booted = true; return booted; }, boot = () => { while (!bootStep()); };
+window.__game = {
+  state() { boot(); calls++; return state(); }, targets() { boot(); calls++; return targets(); },
+  // 早送り用。操作をはさんで細かく刻まれる間は描画を間引き、刻みだけが続く時（コマ撮り撮影）は毎コマ描く
+  advance(sec) {
+    boot(); row = calls ? 0 : row + 1; calls = 0; if (row >= 2) movie = 40; else if (movie) movie--; muted = true; sec = max(0, +sec || 0); advAcc += sec; simD += sec; while (advAcc >= DT - 1e-7) { tick(); advAcc -= DT; } muted = false; S.dirty = true; lastAdv = performance.now();
+    if (sec > 1.6 || (movie && simD > .11) || (!busy() && lastAdv - lastDraw > 1300)) draw();
+  },
+  pause(b) { boot(); paused = !!b; acc = 0; lastT = performance.now(); S.dirty = true; },
+  reset() { boot(); S = null; for (const k in ptrs) delete ptrs[k]; newLap(0); draw(); }
+};
+if (gl) { qual = soft ? .78 : min(devicePixelRatio || 1, 1.5); requestAnimationFrame(() => setTimeout(function f() { const t = performance.now(); while (!bootStep()) if (performance.now() - t > 24) return setTimeout(f, 0); lastT = performance.now(); requestAnimationFrame(loop); }, 0)); } // 先に背景を出してから粘土をこねはじめる
+</script>
+</body>
+</html>
