@@ -1070,7 +1070,7 @@ const snd=(()=>{let ac=null,out,rv,nb,rain,rainG,snowG,windG,gripG,gripO,gripP,p
     gv:0,gd:0,
     grip(v,d){this.gv=max(this.gv,v);this.gd=d}, // しぼっている間ずっと鳴る「ぎゅー」。強いほど大きく、へるほど高い
     fall(w,e){const s=w[0]+w[1]+w[2]+w[3]||1,q=w.map(v=>v/s*e);this.r=max(this.r,q[0]*1.5);this.s=max(this.s,q[1]*1.3);if(q[0]>.2&&ok('plink',.1))tone(mf(72+sc[floor(rnd(5))]+(Math.random()<.4?12:0)),ac.currentTime,.22,.018+rnd(.012),'sine',{wet:.8});if(q[1]>.2&&ok('sn',.17))bell(84+sc[floor(rnd(5))],ac.currentTime,.013);if(q[2]>.2&&ok('pt',.14))tone(mf(76+sc[floor(rnd(5))]),ac.currentTime,.6,.02,'triangle',{wet:.9});if(q[3]>.2&&ok('sr',.12))bell(79+sc[floor(rnd(5))],ac.currentTime,.013)},
-    squish(p=1,d=0){if(!ok('sq',.06))return;const t=ac.currentTime,i=min(6,floor(d*7.4)),f=mf(key()-3+sc[i%5]+12*(i/5|0));this.gv=max(this.gv,.7);this.gd=d;tone(f*.82,t,.26,.16+.06*p,'triangle',{to:f*1.5,gt:.12,wet:.25});tone(f*2,t+.03,.2,.07,'sine',{to:f*2.9,gt:.12,wet:.3})},
+    squish(p=1,d=0){if(!ok('sq',.06))return;const t=ac.currentTime,i=min(6,floor(d*7.4)),f=mf(key()-3+sc[i%5]+12*(i/5|0));this.gv=max(this.gv,.7);this.gd=d;tone(f*.82,t,.32,.10+.04*p,'triangle',{to:f*1.5,gt:.12,wet:.25});tone(f*2,t+.03,.26,.05,'sine',{to:f*2.9,gt:.12,wet:.3})},
     puff(d=.5){if(!ok('pf',.12))return;const t=ac.currentTime,f=260+d*160;tone(f,t,.24,.16,'sine',{to:f*2.1,gt:.11,wet:.4});tone(f*2,t+.05,.16,.035,'triangle',{to:f*3,gt:.1})},
     note(i){if(ok('nt',.07))bell(key()+12+sc[abs(i)%5]+12*(floor(i/5)%2),ac.currentTime,.026)},
     last(){if(!ok('la',.3))return;const t=ac.currentTime,f=mf(key()+9);tone(f,t,.3,.12,'triangle',{to:f*1.6,gt:.24,wet:.3})},
