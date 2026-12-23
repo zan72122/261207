@@ -108,7 +108,7 @@ def greenhouse(seed=0,w=3.4,d=6.,big=False):
     g=.028;q=MB()
     for s in(-1,1):
         a=[(s*(w/2-g),0,.57),(s*(w/2-g),d,.57),(s*(w/2-g),d,h),(s*(w/2-g),0,h)];q.poly(a if s>0 else a[::-1],'x');b=[(s*(w/2-g),0,h),(s*(w/2-g),d,h),(0,d,h+hr-g),(0,0,h+hr-g)];q.poly(b if s>0 else b[::-1],'x')
-    f=[(-w/2+g,g,.57),(w/2-g,g,.57),(w/2-g,g,h),(0,g,h+hr-g),(-w/2+g,g,h)];q.poly(f,'x');q.poly([(x,d-g,z) for x,_,z in f][::-1],'x');L.append(LO.light_mesh(q,spd='tungsten',L=2.6))
+    f=[(-w/2+g,g,.57),(w/2-g,g,.57),(w/2-g,g,h),(0,g,h+hr-g),(-w/2+g,g,h)];q.poly(f,'x');q.poly([(x,d-g,z) for x,_,z in f][::-1],'x');L.append(LO.light_mesh(q,spd='tungsten',L=1.7))
     for s in(-1,1):   # 葉影: ガラスのすぐ外へ透ける鉢植えの影絵(外側の桟に絡む蔓)
         for i in range(int(d*4)):
             y=r.uniform(.2,d-.2);z=r.uniform(.7,1.7);m.sphere((s*(w/2-.005),y,z),(.03,r.uniform(.10,.32),r.uniform(.14,.5)),'canvas_green',7,5)

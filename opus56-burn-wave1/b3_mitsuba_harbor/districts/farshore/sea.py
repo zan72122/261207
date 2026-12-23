@@ -6,7 +6,7 @@ def isle(seed,R=(120,46),h=48,n=150):
     m=MB(seed);V=np.stack([X,Y,Z],-1);I=np.arange(n*n).reshape(n,n);qd=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1);k=np.maximum.reduce([Z[:-1,:-1],Z[1:,1:],Z[1:,:-1],Z[:-1,1:]])>-1.4;qd=qd[k];F=np.concatenate([qd[:,[0,1,2]],qd[:,[0,2,3]]]);u,inv=np.unique(F,return_inverse=True);m.raw(V.reshape(-1,3)[u],inv.reshape(-1,3),'farshore_isle',r=.5);b=m.build();c=S.cap(b,depth=1.4,res=R[1]/38,seed=seed,min_nz=.80,tan_rep=.8,edge=2.5,noise=.6,min_z=3.);f=MB();f.add(b);f.add(c)
     gh=lambda x_,y_:float(Z[np.clip(int((y_/R[1]/1.25+1)/2*n),0,n-1),np.clip(int((x_/R[0]/1.25+1)/2*n),0,n-1)]);return f,gh
 def buoy(spd):
-    m=MB(1);m.lathe([(.0,-1.2),(1.1,-.6),(1.25,.3),(1.1,.6),(.35,.75)],14,'hull_red' if spd=='lantern_red' else 'hull_green');[m.cyl((.8*np.cos(a),.8*np.sin(a),.6),(.22*np.cos(a),.22*np.sin(a),3.4),.05,'iron',n=5) for a in np.arange(4)*np.pi/2+.4];m.lathe([(.34,3.3),(.34,3.42)],10,'iron');m.lathe([(.28,3.95),(.05,4.25)],10,'iron');g=MB();g.lathe([(.2,3.45),(.22,3.9)],10,'x');return snowed(m,.10,.07),[LM(g,spd=spd,L=420,group=1)]
+    m=MB(1);m.lathe([(.0,-1.2),(1.1,-.6),(1.25,.3),(1.1,.6),(.35,.75)],14,'hull_red' if spd=='lantern_red' else 'hull_green');[m.cyl((.8*np.cos(a),.8*np.sin(a),.6),(.22*np.cos(a),.22*np.sin(a),3.4),.05,'iron',n=5) for a in np.arange(4)*np.pi/2+.4];m.lathe([(.34,3.3),(.34,3.42)],10,'iron');m.lathe([(.28,3.95),(.05,4.25)],10,'iron');g=MB();g.lathe([(.2,3.45),(.22,3.9)],10,'x');return snowed(m,.10,.07),[LM(g,spd=spd,L=230,group=1)]
 def build(o):
     rng=np.random.default_rng(88);t0=time.time();sh=HB.ships()
     for n in('schooner','bark','steamer','cutter','tug'): m,L,d=sh[n];o.proto(n,snowed(m,d,.22,seed=3,exclude=('rope','iron','gold_paint')),L)

@@ -102,7 +102,7 @@ def cape(o):
     """岬の先の小さな灯標"""
     c=C();m=c.m;m.lathe([(2.3,-4),(2.2,.9),(1.75,1.2),(1.25,7.6),(1.8,8.0),(1.8,8.35),(.9,8.4)],28,'farshore_lh_red');m.lathe([(1.62,3.2),(1.45,5.4)],28,'farshore_lh_white',M=scale(1.02,1.02,1),caps=False);m.lathe([(1.05,10.),(1.12,10.2),(.55,11.0),(.05,11.4),(.03,12.4),(0,12.5)],18,'copper_green');k=np.arange(16)*np.pi/8
     for a in k: m.cyl((1.72*np.cos(a),1.72*np.sin(a),8.35),(1.72*np.cos(a),1.72*np.sin(a),9.25),.025,'iron',n=4)
-    m.tube(np.stack([1.72*np.cos(k),1.72*np.sin(k),np.full(16,9.25)],-1),.035,'iron',n=5,closed=True);[m.cyl((.95*np.cos(a),.95*np.sin(a),8.4),(.95*np.cos(a),.95*np.sin(a),10.),.03,'iron',n=4) for a in k[::2]];g=MB();g.lathe([(.28,8.7),(.38,9.2),(.28,9.75)],12,'x');c.L.append(LM(g,spd='lantern_red',L=65,group=1))
+    m.tube(np.stack([1.72*np.cos(k),1.72*np.sin(k),np.full(16,9.25)],-1),.035,'iron',n=5,closed=True);[m.cyl((.95*np.cos(a),.95*np.sin(a),8.4),(.95*np.cos(a),.95*np.sin(a),10.),.03,'iron',n=4) for a in k[::2]];g=MB();g.lathe([(.28,8.7),(.38,9.2),(.28,9.75)],12,'x');c.L.append(LM(g,spd='lantern_red',L=26,group=1))
     for z,a in((2.6,-10),(5.4,40)): lit_arch(c,rotz(a)@trans(0,-(2.05-.06*z)*1.0+.12,z),.5,1.1,p=1.,mull=1)
     o.proto('capelight',snowed(m,.18,.10,exclude=('iron',)),c.L);y=np.arange(700,1000,.5);x=-338.;yy=float(y[np.argmax(T.coast_dist(np.full(len(y),x),y)>7)]);o.place('capelight',trans(x,yy,h1(x,yy)),seed=1)
 def trails(o):
