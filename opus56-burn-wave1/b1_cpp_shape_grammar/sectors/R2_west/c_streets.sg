@@ -16,7 +16,7 @@ rule Rack(v=0) { bake("Rack"+v) { for q=-1..1 step 2 { [ move(q*1.6,-.5,0) box(w
 rule Square() { # the square stands on its own retaining wall; the gate road climbs to it by a flight of steps on the side of the gate
   YS=H(SQX,SQZ) SA=41 xf=SQX+10.2*sin(SA) zf=SQZ+10.2*cos(SA) yf=H(xf,zf)
   for q=0..8 { a=-84+q*25 if abs(a-SA)>13 { [ at(SQX+4.95*sin(a),YS+.05,SQZ+4.95*cos(a)) roty(a) tintrnd(.04,.008,8) RetPanel(sel(q,1,2,0)) move(0,.10,-.12) Parapet() ] } }
-  if YS-yf>.3 { [ at(xf,yf-.02,zf) roty(SA) scale(1,(YS-yf+.04)/5,5.1/6) Flight(2.3) ] } print("square",YS,"road",yf)
+  if YS-yf>.3 { [ at(xf,yf-.02,zf) roty(SA) scale(1,(YS-yf+.04)/5,5.1/6) Flight(2.3) ] }
   [ at(SQX,H(SQX,SQZ),SQZ) lathe(n=48,mat="w2_plaza") { p(5.1,-.1) p(5.1,.06) p(.01,.07) } move(0,.06,0) scale(.72) ConchFountain() tag("mid","conch fountain of the stair square") ]
   [ at(SQX,H(SQX,SQZ)+.06,SQZ) ring(n=8,r=4.2,a0=10,a1=370) { if mod(i,4)==0 { Post(3.2,70,6) } else if mod(i,4)==2 { scale(1.5) PotTree(mod(i,3)) } else if i<6 { roty(180) Bench() } else { roty(180) Fishwife() } } ]
   for q=0..10 { x=-138.5+mod(q,4)*3.9 z=-115.6-floor(q/4)*3.3 [ at(x,H(x,z),z) roty(rnd(-7,7)) tintrnd(.04,.01,10) Rack(mod(q,4)) tag("small","kelp drying rack") ] }

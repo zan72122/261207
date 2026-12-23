@@ -14,11 +14,11 @@
 ## --stats（自分の区画だけの実行）
 | zone | hero | mid | small | trace | story |
 |---|---|---|---|---|---|
-| R2_west/A | 1種/1 (scallop lighthouse×1) | 8種/26 (conch fountain×1, customs tower×1, harbour inn×3, market shop×4, pier×6, sailors' court×1, tread-wheel crane×4, warehouse×6) | 11種/90 (basket×9, cask×6, clam×4, crate×13, drying net×1, hand cart×3, market stall×16, moored shell boat×12, quay lamp×13, sailing shell boat×7, shell garland×6) | 4種/17 (bubble column with pearls×3, cart ruts along the quay×1, mooring ropes×12, tide line of barnacles and weed on the quay×1) | 1種/1 (runaway pearls, carried back by fish×1) |
-| R2_west/B | 1種/1 (cathedral of the coral shell×1) | 15種/128 (bell tower×5, cockle-vault house×8, conch fountain of the stair square×1, court house×4, covered bridge over the stair street×20, jettied gable house×13, kelp farmer's house×2, limpet round house×11, loggia house×3, nautilus house×3, roof-garden house×12, shop house×8, stacked house×6, turret house×19, walled garden×13) | 16種/484 (basket×47, bench×27, cask×34, clam basin×9, crate×36, ferry turtle×5, flower pot×51, golden school×1, hand cart×25, kelp drying rack×11, market stall×3, potted tree×78, square lamp×10, street lamp×79, street stall×17, washing line×51) | 3種/34 (growth on the terrace walls×1, sand drifted against the stair foot×32, wheel ruts worn in the paving×1) | 1種/1 (a young manta wearing the washing×1) |
-| R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 3種/16 (manta flight×7, tree house×8, tree house of the lamp keeper×1) | 8種/15228 (coral×3200, coral knoll×630, fish school×6, jelly lamp post×25, jelly lantern×41, rope bridge×8, shell by the path×118, weed tuft×11200) | 3種/8 (bubble column, pearls left in its wake×6, fallen blades swept to the path side×1, flipper prints of the turtle school×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
+| R2_west/A | 1種/1 (scallop lighthouse×1) | 8種/26 (conch fountain×1, customs tower×1, harbour inn×3, market shop×4, pier×6, sailors' court×1, tread-wheel crane×4, warehouse×6) | 11種/87 (basket×8, cask×11, clam×1, crate×10, drying net×3, hand cart×2, market stall×14, moored shell boat×12, quay lamp×13, sailing shell boat×7, shell garland×6) | 4種/17 (bubble column with pearls×3, cart ruts along the quay×1, mooring ropes×12, tide line of barnacles and weed on the quay×1) | 1種/1 (runaway pearls, carried back by fish×1) |
+| R2_west/B | 1種/1 (cathedral of the coral shell×1) | 15種/128 (bell tower×5, cockle-vault house×8, conch fountain of the stair square×1, court house×4, covered bridge over the stair street×20, jettied gable house×13, kelp farmer's house×2, limpet round house×11, loggia house×3, nautilus house×3, roof-garden house×12, shop house×8, stacked house×6, turret house×19, walled garden×13) | 16種/469 (basket×42, bench×32, cask×41, clam basin×9, crate×35, ferry turtle×5, flower pot×51, golden school×1, hand cart×22, kelp drying rack×11, market stall×3, potted tree×60, square lamp×10, street lamp×79, street stall×21, washing line×47) | 3種/34 (growth on the terrace walls×1, sand drifted against the stair foot×32, wheel ruts worn in the paving×1) | 1種/1 (a young manta wearing the washing×1) |
+| R2_west/C | 1種/1 (the braided grand kelp, 32 m, with the lamp keeper's house×1) | 3種/16 (manta flight×7, tree house×8, tree house of the lamp keeper×1) | 8種/15233 (coral×3200, coral knoll×630, fish school×6, jelly lamp post×25, jelly lantern×41, rope bridge×8, shell by the path×123, weed tuft×11200) | 3種/8 (bubble column, pearls left in its wake×6, fallen blades swept to the path side×1, flipper prints of the turtle school×1) | 1種/1 (turtle school walking home behind a jelly lantern×1) |
 
-- 固有 5.6M / 延べ 175.6M 三角形、37,329 インスタンス（R0_world を含まない自分の分）、灯り 246（上限 600）。
+- 固有 5.6M / 延べ 177.9M 三角形、37,361 インスタンス（R0_world を含まない自分の分）、灯り 246（上限 600）。
 - 重い固有形状:
 
 | 形 | 三角形 |
@@ -33,7 +33,7 @@
 | bake:R2_west:HCourt1 | 121140 |
 
 ## 境界と注意
-- 門からの道は (-34.5,-105.8)→(-41,-108.6)→(-51,-113)→階段下の小広場 (-65.5,-124.5)。そこから環状路 −1 と大階段へつながる。
+- 門からの道は (-34.5,-105.8)→(-41,-108.6)→(-51,-113)→階段 (-59,-117)→擁壁の上の小広場 (-65.5,-124.5)。そこから環状路 −1 と大階段へつながる。
 - **区画の外にはみ出している物**: 岸壁前の船だまり（y −3.3 への掘り下げ）・桟橋・灯台・舟の一部は z −84..−96 にある。z −72..−96 の水路はどの担当の範囲にも入っていないため使った。x は −150..−36 に収まる。
 
 ## 弱い所

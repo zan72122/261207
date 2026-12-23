@@ -1,0 +1,80 @@
+# R1_center — QUOTA（大階段・真珠の広場・大橋）
+
+ファイル: `main.sg`（高さの定数・材質・造成・共通語彙）、`garden.sg`（A）、`plaza.sg`（B）、`bridge.sg`（C）、`assets.cpp`（c1_bridge / c1_fan / c1_boat / c1_dolphin）。
+
+## 視線と高さ
+主カメラ (1.9,1.75,7.4) から階段の頭 (y=0, z=−14.8) をかすめる視線は 1m につき 7.9cm 下がる。これに合わせて庭 −1.95（隠れてよい）、広場 −1.70（z<−38 から床が見える）、広場の奥半分は貝形の段床で −.26 まで上げ、橋は S 字で −.22 → +9.0 へ登る（路面と側面のアーチが噴水の左右に見える）。都市側の門前は R2_center の大通り（y=9, z=−96）に合わせた。西の小径は y=0、東の小径は y=.8 で受ける。
+
+## A 大階段と前庭（z −14.8..−36.5）
+| 種類 | 何を・どの規則で・どこに |
+|---|---|
+| 目玉 | 貝形に広がる大階段 `GrandStair`+`Lobed` (0,−1,−18) |
+| 中物 | 貝の彫刻 (±4.35,−.9,−17.2)、植え込み槽 `Baseworks` (±7.3,·,−15.6)、参道の舗装 `Forecourt`、真珠砂の池 `PearlPond` (0,·,−28)、珊瑚と海藻の刺繍花壇 `Parterre`/`Quarter`/`Scroll` (±6.5,·,−28)、珊瑚のトピアリー、アーケードの遊歩テラス `SideTerrace` (±10.7,−.2,−26)、階段脇の庭 |
+| 小物 | 貝の灯り、彫像、壺、植木鉢、壁の貝、象嵌タイル、珊瑚玉、籠、熊手、亀、魚群 |
+| 痕跡 | 砂を横切る溝とひれの跡、階段に寄った砂、欠けた踏み石のかけら、縁に置かれた熊手 |
+| 物語 | 子亀が二枚貝から出た真珠を、掃き清めた砂の上で転がしていく (−.4,·,−27.2) |
+
+## B 真珠の広場（中心 (0,−1.7,−48)、半径 12.4）
+| 種類 | 何を・どの規則で・どこに |
+|---|---|
+| 目玉 | 巨大な真珠を抱く貝の泡噴水 `Fountain`（頂部 y≈4.2。`plume` の泡は細く、上端 y<=9。跡に残る真珠の列は 2 本） |
+| 中物 | 貝の波の舗装 `Paving`、貝形の段床 `Theatre`、曲がった花壇 `Bed`、東西の貝形階段 `SideMouth` (±11,·,−48)、階段脇の植え込み、北角の庭 |
+| 小物 | 貝のベンチ、灯り、彫像、旗、壺、欄干の柱、座布団、息をする二枚貝、タツノオトシゴ、散歩中の亀、魚の輪 |
+| 痕跡 | 泡が残した真珠の列、目地にたまった真珠、こぼれた真珠、段床に寄った砂 |
+| 物語 | 母亀のうしろに並ぶ子亀 3 匹 (.6,·,−42..−40)／倒れた籠の真珠を拾って戻す小魚 (−4,·,−44) |
+
+## C 大橋（z −61..−97）
+| 種類 | 何を・どの規則で・どこに |
+|---|---|
+| 目玉 | S 字に登る 6 連アーチの石橋 `Bridge`（c1_bridge + 掃引） |
+| 中物 | 手前の門塔 (±7.5,·,−63.9)、都市側の塔 (±6.35,·,−93.4)、円形の稜堡 `Bastion` (0,9,−96)、舟小屋 `BoatHouse` 4 棟 (±9.9/±15,2.3,−92)、桟橋、貝のゴンドラ、沈んだ小舟、珊瑚の岩、船着き場のくぼみ壁 |
+| 小物 | 橋の灯り、欄干の貝、要石の貝、橋の旗、係留杭、岸壁アーチと灯り、係留舟、木箱、籠、壺、旗、海藻、魚群 2 種、荷運びの亀 |
+| 痕跡 | 橋脚の潮位線のフジツボ、櫂を失って埋もれた舟、岸に打ち上がった貝、段の隅に踏み固められた砂、繕いかけの網 |
+| 物語 | 2 頭のタツノオトシゴが引く貝のゴンドラが橋をくぐる (−7,−4,−79)／真珠の網の繕いを魚がのぞく (−5.6,−.4,−65.2) |
+
+## 弱い所
+- 橋の下と船着き場は日陰で暗い。灯りは岸壁アーチの 4 灯だけなので、寄りの画では明るさを補うとよい。
+- x ±(12..28)、z −72..−96 はどの区画の担当でもない。水路・岸・崖の珊瑚を x≈±33 まで延ばしたが、その外は砂地のまま。
+- 噴水の泡は都市の正面を隠さないよう細く低くした（柱の泡は約 790 個→約 225 個）。そのぶん遠景では泡の勢いが弱い。
+- 門塔の窓は間近（1m 以内）で見ると平らな面が目立つ。橋脚の石目は柱ごとに連続していない。
+- 橋の壁面に張り付く珊瑚は小さく、近くで見るとまばら。
+
+## 隣との継ぎ目（高さ）
+西の小径 (−12,0,−48)、東の小径 (12,.75〜.8,−48)、橋の北端 (0,9,−91..−97) で R2_center の大通り (0,9,−96) につながる。
+
+## 集計（--check --stats、最終状態）
+| zone | hero | mid | small | trace | story |
+|---|---|---|---|---|---|
+| R1_center/A | 1種/1 (grand shell stair×1) | 8種/14 (arcaded promenade×2, broderie parterre×2, coral topiary×2, corner garden at the stair foot×2, forecourt paving×1, pearl-sand pond×1, planted trough×2, shell sculpture×2) | 11種/108 (basket×1, coral ball×8, inlaid tile×56, planted vase×10, rake×1, reef fish×1, shell lamp×10, statue×4, strolling turtle×1, urn×2, wall shell×14) | 4種/5 (chips of a broken tread×1, groove and flipper prints in the sand×1, rake left on the curb×1, silt drift against the stair×2) | 1種/1 (baby turtle rolling a pearl across the raked sand×1) |
+| R1_center/B | 1種/1 (bubble fountain of the great pearl×1) | 6種/14 (curved flower bed×4, planted cheek of the shell stair×4, shell corner garden×2, shell stair of the garden walk×2, shell theatre×1, shell-wave paving×1) | 13種/71 (breathing clam×8, flag×4, mother turtle×1, planted urn×6, rail post×8, ring of reef fish×1, seahorse×5, shell bench×6, shell cushion×8, shell lamp×8, statue×10, strolling turtle×2, urn×4) | 4種/5 (pearls settled in the joints×1, silt drift under the theatre×2, spilled pearls×1, strings of pearls left by the bubbles×1) | 2種/2 (little fish carrying the spilled pearls back×1, turtle family queueing at the fountain for pearls×1) |
+| R1_center/C | 1種/1 (serpentine bridge×1) | 9種/18 (boat house×4, boat landing×1, city-side tower×2, coral knoll×4, gate tower×2, niche wall of the quay×2, round bastion of the city gate×1, shell gondola×1, sunken rowboat×1) | 26種/117 (basket×2, bastion niche×9, beached shell boat×1, boat hauled out×2, boat moored under the quay arch×4, bridge banner×12, bridge lamp×14, crate of shells×6, flag×4, golden school×1, hanging reef of the cliff×2, kelp×1, keystone shell×12, moored shell boat×1, mooring post×6, niche clam×4, parapet shell×12, planted vase×2, quay arch×8, quay lantern×4, reef of the banks×1, ribbons of the blue current×1, shell lamp×4, silver school×1, turtle carriers on the bridge×1, urn×2) | 5種/5 (barnacles and corals on the tide line of the piers×1, half-mended net×1, shells washed onto the quay×1, silt trodden into the edges of the steps×1, sunken boat with a lost oar×1) | 2種/2 (pearl net spread out for mending, two fish inspect the knots×1, shell gondola drawn by two seahorses passes under the bridge×1) |
+
+
+固有三角形・インスタンス数の合計:
+
+- 3.2s sea bed 5610000 triangles
+- 3.9s structures: 5887 instances, 707 shapes
+- 10.1s dressed: 11305 instances, 1005 shapes, 10.9M unique / 90.7M instanced triangles, 56 lamps
+
+| shape（上位 20） | instances | instanced triangles |
+|---|---|---|
+| lettuce | 981 | 27687744 |
+| fan | 222 | 14933250 |
+| brain | 789 | 7637520 |
+| softtree | 290 | 5337990 |
+| anemone | 432 | 4855680 |
+| rock | 471 | 4250304 |
+| clam | 69 | 3208360 |
+| staghorn | 229 | 2697692 |
+| fish | 523 | 1447664 |
+| ball | 1953 | 1426096 |
+| tubes | 248 | 1256864 |
+| seagrass | 1268 | 1186848 |
+| conch | 129 | 825600 |
+| scallop | 115 | 816040 |
+| barnacles | 214 | 616320 |
+| table | 167 | 573144 |
+| whip | 226 | 569520 |
+| starfish | 144 | 489600 |
+| unitsphere | 641 | 466648 |
+| bake:R1_center:gtower8.9_1 | 2 | 464664 |

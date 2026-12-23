@@ -7,6 +7,8 @@ rule Main { zone("R0/hall")
   # the nursery: along the ring inlay the pearls grow from a grain to the size of an apple, toward the mother clam
   for q=0..8 { a=148-q*13.5 [ at(3.72*sin(a+30),.012,-3.2+3.72*cos(a+30)) roty(a+30+180) Nursery(q,q/8) tag("small","pearl nursery") if q>3 { [ move(0,.42,0) plume(n=40,h=1.5+q*.18,r0=.006,r1=.026,spread=.12,swirl=2.2,trails=0) ] } ] }
   tag("story","pearls growing cradle by cradle toward the mother clam")
+  # she walked here from the clam with the pearl in her hand: drops of nacre and little pearls mark her steps
+  [ path W { p(1.75,.012,-1.45) p(1.15,.012,-1.0) p(.72,.012,-.38) p(.45,.012,.02) } along W(step=.16) { q=.45+.75*hash(i,4) move((hash(i)-.5)*.26,.013*q,(hash(i,2)-.5)*.16) if mod(i,4)==3 { ball(r=.030,s=.8,mat="bubble") } else { ball(r=.014,s=q,mat=sel(i,"pearl_white","pearl_pink","pearl_gold")) } } tag("trace","pearls dropped along her steps from the clam") ]
   # small fish crossing the arcade, drawn by the light
   [ path F { p(-12,3.2,2) p(-7,3.6,-1.5) p(-3.6,4.6,-5) p(1.5,5.4,-9) p(7,6.5,-15) } swarm F(n=130,r=.55,rv=.32,jitter=9,clump=.55,taper=.8) { fish(l=1,style=irnd(0,1),var=0,s=rnd(.13,.22),mat=pick("fish_gold","fish_silver","fish_gold","fish_blue")) } tag("mid","golden shoal in the vault") ]
   [ path F { p(11,2.0,-3) p(7.5,2.6,-4.4) p(4.8,3.4,-7) p(3.4,4.4,-12) } swarm F(n=60,r=.35,rv=.25,jitter=10,clump=.5,taper=.8) { fish(l=1,style=1,var=1,s=rnd(.12,.20),mat=pick("fish_blue","fish_silver")) } tag("small","blue shoal") ]
