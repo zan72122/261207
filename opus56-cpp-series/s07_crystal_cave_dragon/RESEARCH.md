@@ -2,21 +2,24 @@
 
 ## 調べ方についての正直な注記
 
-この作業環境のネットワークでは、資料ページの本文と写真を直接開けなかった（Wikipedia、PubMed、Flickr、Unsplash などは接続が拒否された）。
-そのため、以下は **Web 検索が返した要約文に書かれていた事実** だけを使っている。ページ本文や写真を目で見て確認したものではない。
-数値は「検索要約に出てきた値」であり、一次文献の表を自分で照合したものではない。
+初めの版は、ネットワークの制限のため **Web 検索が返した要約文** だけを頼りに作った。その後に接続が許可されたので、次の 2 つを行った。
 
-画像・写真・テクスチャは一切取り込んでいない。人体のモーフ基礎データだけは MakeHuman の CC0 データ（`data/makehuman_cc0/LICENSE.md`）を使っている。
+1. **本文との照合**：Wikipedia の 7 記事（Cave of the Crystals、Quartz、Amethyst、Eyelash、Palpebral fissure、Leopard gecko、Patagium）を直接開き、数値と記述を確かめた。表の中で「✔ 本文で確認」と書いた行がこれに当たる。洞窟の大きさは要約の値が違っていたので直した。
+2. **実物写真との見比べ**：7 節の写真を完成画と並べ、違うところを直した。
+
+「✔」の無い行は、今も検索の要約だけが根拠で、ページ本文を自分の目で確かめていない。
+
+写真は見比べるためだけに使い、画像・写真・テクスチャは作品に一切取り込んでいない。人体のモーフ基礎データだけは MakeHuman の CC0 データ（`data/makehuman_cc0/LICENSE.md`）を使っている。
 
 ## 1. 水晶の洞窟
 
 | 分かったこと | 使った場所 | 出典 |
 |---|---|---|
-| ナイカ鉱山「結晶の洞窟」は約 10×30 m の馬蹄形。床・壁・天井から、白く半透明のセレナイト（石膏）の巨大な柱が斜めに伸びる。長さは最大 11〜12 m ほど | 奥を斜めに横切る青白い柱（`cave.cpp` の `bs`、`seleniteMesh`）。まっすぐ並べず、床と壁と天井から斜めに交差させた | [Wikipedia: Cave of the Crystals / Naica Mine](https://en.wikipedia.com/wiki/Cave_of_the_Crystals)、[National Geographic](https://www.nationalgeographic.com/science/article/giant-crystal-cave-mexico-mystery-solved) |
-| 水晶は六角柱と菱面体の先端を持つ。先端の 6 面は大きさが揃わず、1 面が大きくなりやすい | `quartzMesh`：六角柱の面ごとに距離をばらつかせ、先端面も不揃いにした | [galleries.com: Quartz](https://galleries.com/minerals/silicate/quartz/quartz.htm) |
-| 柱面には、結晶の軸に直角な横筋（条線）が出る | `materials.cpp` の `crystal`：柱面だけに横筋の微細な凹凸 | 同上 |
-| 晶洞の水晶は片端で岩に付き、根元が白く濁り、先が澄むことが多い | 媒質の濁り `veil` と根元側の散乱を強めた | 同上 |
-| 紫水晶の色は先端の菱面体面に平行な帯や、内部の「ファントム」として偏る | `crystalMedium` の `zone` と成長帯 | [Mineralogy (NOVA)](https://blogs.nvcc.edu/mineralogy/?p=137)、[FossilEra: Amethyst](https://www.fossilera.com/pages/amethyst-purple-quartz-that-became-a-legend) |
+| ナイカ鉱山「結晶の洞窟」は馬蹄形の空洞で、長さ約 109 m。床の結晶の塊から、セレナイト（石膏）の巨大な柱が突き出す。最大の柱は 11.4 m（✔ 本文で確認） | 奥を斜めに横切る青白い柱（`cave.cpp` の `bs`、`seleniteMesh`）。まっすぐ並べず、床と壁と天井から斜めに交差させた | [Wikipedia: Cave of the Crystals](https://en.wikipedia.org/wiki/Cave_of_the_Crystals) |
+| 水晶は六角柱と、六角錐に見える菱面体の先端を持つ（✔ 本文で確認）。先端の 6 面は大きさが揃わず、1 面が大きくなりやすい | `quartzMesh`：六角柱の面ごとに距離をばらつかせ、先端面も不揃いにした | [galleries.com: Quartz](https://galleries.com/minerals/silicate/quartz/quartz.htm) |
+| 柱面には、結晶の軸に直角な横筋（条線）が出る | `materials.cpp` の `crystal`：柱面だけに横筋の微細な凹凸。写真では目立たなかったので、ごく弱くした | 同上 |
+| 晶洞の水晶は片端で岩に付き、先端は片側だけにできる（✔ 本文で確認）。根元が白く濁り、先が澄むことが多い（写真で確認） | 根元だけを濁らせ、先端は澄ませた | [Wikipedia: Quartz](https://en.wikipedia.org/wiki/Quartz) |
+| 紫水晶の色は先端側で最も濃い（✔ 本文で確認）。先端の面に平行な帯や、内部の「ファントム」としても偏る | `crystalMedium` の `zone` と成長帯 | [Wikipedia: Amethyst](https://en.wikipedia.org/wiki/Amethyst)、[Mineralogy (NOVA)](https://blogs.nvcc.edu/mineralogy/?p=137)、[FossilEra: Amethyst](https://www.fossilera.com/pages/amethyst-purple-quartz-that-became-a-legend) |
 
 ## 2. 光の分散（虹）
 
@@ -32,8 +35,8 @@
 | 分かったこと | 使った場所 | 出典 |
 |---|---|---|
 | 「ベビースキーマ」：大きな頭、丸い顔、高く張り出した額、大きな目、小さな鼻と口が、可愛さと世話をしたい気持ちを高める | 頭を体に対して 1.2 倍、首をほぼ無くし、目を顔の下寄りに離して配置（`dragon.cpp`） | [Glocker et al., PMC3260535](https://pmc.ncbi.nlm.nih.gov/articles/PMC3260535)、[PMC4019884](https://pmc.ncbi.nlm.nih.gov/articles/PMC4019884) |
-| コウモリの翼は、肩と手首の間、指の間、第 5 指と体の間に膜が張る。薄い膜は逆光で血管が見える | 翼の骨格（ひじ・手首・指）と膜の張り方、透過光で見える枝分かれした脈 | [Animal Diversity Web: Bat Wings](https://animaldiversity.org/collections/mammal_anatomy/bat_wings/)、[Wikipedia: Patagium](https://en.wikipedia.org/wiki/Patagium) |
-| ヒョウモントカゲモドキは動くまぶたを持ち、皮膚に粒状のうろこがある | まぶたのある目、細かい粒状の肌（とがったうろこにしない） | [Wikipedia: Leopard gecko](https://www.wikipedia.com/wiki/Leopard_gecko)、[Exo Terra](https://exo-terra.com/explore/care-guides/eublepharis-macularius/) |
+| コウモリの翼は、首と第 1 指の間、指の間、最後の指と後ろ足の間に膜が張る（✔ 本文で確認） | 翼の骨格（ひじ・手首・指）と膜の張り方、枝分かれした脈、細い繊維、淡い縁 | [Animal Diversity Web: Bat Wings](https://animaldiversity.org/collections/mammal_anatomy/bat_wings/)、[Wikipedia: Patagium](https://en.wikipedia.org/wiki/Patagium) |
+| ヒョウモントカゲモドキは動くまぶたを持つ（✔ 本文で確認）。皮膚は細かい粒状で、まぶたの縁は淡いクリーム色に盛り上がる（写真で確認） | 淡い縁のあるまぶた、細かい粒状の肌（とがったうろこにしない） | [Wikipedia: Leopard gecko](https://en.wikipedia.org/wiki/Leopard_gecko)、[Exo Terra](https://exo-terra.com/explore/care-guides/eublepharis-macularius/) |
 
 ## 4. 宝石キャンディ（琥珀糖）
 
@@ -48,8 +51,8 @@
 
 | 分かったこと | 使った場所 | 出典 |
 |---|---|---|
-| まぶたの開きは縦 10 mm × 横 30 mm 前後。ある研究の女性平均は 11.58 × 29.90 mm、瞳孔間距離 62.59 mm | 目を実寸からやや大きい程度に留めた。人形のような巨大な目にしない | [Int. Ophthalmology 2023](https://link.springer.com/article/10.1007/s10792-023-02669-3)、[Wikipedia: Palpebral fissure](https://www.wikipedia.org/wiki/Palpebral_fissure) |
-| 上まつ毛は 90〜160 本で長さ 7〜8 mm（12 mm 以下）、下は 75〜80 本 | 上は目尻側を長く最大約 10.8 mm、下は短く細く。本数は化粧をした密度として実数より多い | [Wikipedia: Eyelash](https://www.wikipedia.com/wiki/Eyelash)、[NCBI NBK537278](https://www.ncbi.nlm.nih.gov/books/NBK537278/) |
+| まぶたの開きは縦 10 mm × 横 30 mm 前後（✔ 本文で確認）。ある研究の女性平均は 11.58 × 29.90 mm、瞳孔間距離 62.59 mm | 目を実寸からやや大きい程度に留めた。人形のような巨大な目にしない | [Int. Ophthalmology 2023](https://link.springer.com/article/10.1007/s10792-023-02669-3)、[Wikipedia: Palpebral fissure](https://en.wikipedia.org/wiki/Palpebral_fissure) |
+| 上まつ毛は 90〜160 本、長さはふつう 7〜8 mm で 10 mm を超えることは少ない。下は 75〜80 本（✔ 本文で確認） | 上は目尻側を長く、一番長い毛で約 13 mm。マスカラをした姿として、長さも本数も実物より多い。数本ずつ毛先を寄せ、長さをふぞろいにした | [Wikipedia: Eyelash](https://en.wikipedia.org/wiki/Eyelash)、[NCBI NBK537278](https://www.ncbi.nlm.nih.gov/books/NBK537278/) |
 | 二重の線の高さは、白人女性の例で約 7.3 mm | まぶたの折れ線を実際の凹凸として彫った（`lidRelief`） | [PMC5665901](https://pmc.ncbi.nlm.nih.gov/articles/PMC5665901/table/Tab2) |
 | 顔の「三分割・五分割」などの規範は、実際の顔では厳密には成り立たないことが多い | 比率は目安に留め、左右の笑みの強さもわずかに変えた | [Head & Face Medicine 2015](https://head-face-med.biomedcentral.com/articles/10.1186/s13005-015-0064-y) |
 | 毛髪の反射は、表面反射（R）・透過（TT）・内部で一度反射した光（TRT）の 3 成分に分かれる | 髪・眉・まつ毛の散乱モデル（`bsdf.h`） | [Marschner et al. 2003](http://www.graphics.cornell.edu/pubs/2003/MJC+03.pdf) |
@@ -63,3 +66,15 @@
 | 人体の基礎形状・モーフ・骨格・マスク | MakeHuman CC0 データ（`data/makehuman_cc0/`） |
 | 光線と形状の交差判定 | Intel Embree 4 |
 | 仕上げのノイズ除去 | Intel Open Image Denoise 2.5.1 |
+
+## 7. 見比べた実物写真
+
+作品には取り込んでいない。並べて見て、違いを直すためだけに使った。
+
+| 写真 | 見て分かったこと | 直したところ |
+|---|---|---|
+| [水晶の群晶](https://commons.wikimedia.org/wiki/File:Quartz_Br%C3%A9sil.jpg)（Didier Descouens、CC BY-SA 4.0） | 先端は澄んで明暗が鋭い。白い濁りは根元だけ。中に銀色に光る割れ目がある。株元は小さな結晶で埋まる | 全体の濁りをやめて根元だけに。薄い空気の層を結晶の中に入れ、全反射で銀色に光らせた。気泡の並ぶ面と、株元の小さな結晶も追加 |
+| [ナイカの結晶の洞窟](https://commons.wikimedia.org/wiki/File:Cristales_cueva_de_Naica.JPG)（Alexander Van Driessche、CC BY 3.0） | 柱は数本の結晶が平行に束になり、先端は段違い。表面に縦の段と雲のような曇り。根元に板状の結晶が群がる | 1 本の角柱だった柱を束に作り直し、段と曇りを加え、根元に短い板状の結晶を置いた |
+| [ヒョウモントカゲモドキ](https://commons.wikimedia.org/wiki/File:Leopard_gecko_wink.jpg)（ProtoBit、CC0） | まぶたの縁が紐のように盛り上がり、皮膚より淡いクリーム色 | ドラゴンのまぶたに同じ縁を彫った。上は太め、下は細め |
+| [コウモリの翼](https://commons.wikimedia.org/wiki/File:Lasiurus_blossevillii_wing.jpg)（USFWS、パブリックドメイン） | 膜に細い繊維が平行に走り、縁は淡い紐状。骨のきわは厚い | 等高線のようだった脈を枝分かれに作り替え、繊維・縁・骨ぎわの厚みを加えた |
+| [人のまつ毛](https://commons.wikimedia.org/wiki/File:Human_eyelashes.jpg)（Rapidreflex、CC BY-SA 4.0） | 数本ずつ毛先が寄り、長さはふぞろい。反りは緩やか。下まぶたの縁が涙で光る。肌は細かく光を散らす | ブラシのようにそろっていたまつ毛を植え直し、涙の細い線を加え、肌のつやを強めた |
