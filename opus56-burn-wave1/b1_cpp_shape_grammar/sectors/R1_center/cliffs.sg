@@ -23,7 +23,12 @@ rule ClNiche(k=0) { bake("clniche"+k) { w=2.0 h=2.55 m=sel(k,"limestone_pink","l
     for q=-1..1 step 2 { [ move(q*.86,1.35,.80) lantern(h=.40,style=0,hue=70,power=3.2) ] } } }
 # the current thins out beyond the quays; every ribbon lies on the bed by itself
 rule Cliffs { for s=-1..1 step 2 { for b=0..2 { [ Shelf(s,b,.30,0) ] [ Shelf(s,b,.64,0) ] } [ Tail(s) ] } }
-rule Tail(s) { at(0,0,0) for k=-4..4 { path T(drape=1) { for u=0..16 { x=20.8+u*2.6 q=max(0,u-2)/14 sp=sel(min(u,3),.95,1.02,1.12,mix(1.25,.34,pow(q,.8))) zc=sel(s+1,-83.0-.115*(x-26),0,-83.4-.085*(x-26)) p(s*x,sel(min(u,3),-.25,-.12,.02,.10)+.03*mod(k+4,3),zc+k*sp+.35*sin(x*17+k*80)*(1-.5*q),mix(1,.42,q)) } }
-    sweep T(profile="deck",w=1.5,h=.16,yoff=-.08,step=.5,mat=sel(mod(k+4,3),"c1_river","c1_river2","c1_river")) } tag("small","thinning ribbons of the current") }
-rule CliffsDress { for s=-1..1 step 2 { for b=0..2 { [ Shelf(s,b,.30,1) ] [ Shelf(s,b,.64,1) ] }
+rule Tail(s) { at(0,0,0) for k=-4..4 { path T(drape=1) { for u=0..sel(k+4,8,11,15,12,16,13,16,10,7) { x=20.8+u*2.6 q=max(0,u-2)/14 sp=sel(min(u,3),.95,1.02,1.12,mix(1.25,.34,pow(q,.8))) zc=sel(s+1,-83.0-.115*(x-26),0,-83.4-.085*(x-26)) p(s*x,sel(min(u,3),-.25,-.12,.02,.10)+.03*mod(k+4,3),zc+k*sp+.35*sin(x*17+k*80)*(1-.5*q),mix(1,.42,q)) } }
+    sweep T(profile="deck",w=1.5,h=.16,yoff=-.08,step=.5,mat=sel(mod(k+4,3),"c1_river","c1_river2","c1_river")) } tag("small","thinning ribbons of the current") Islets(s) }
+rule CliffsDress { for s=-1..1 step 2 { [ IsletsDress(s) ] for b=0..2 { [ Shelf(s,b,.30,1) ] [ Shelf(s,b,.64,1) ] }
     [ at(s*35,0,-74.5) size(38,6,9) scatter(d=1.15,min=.42,smax=89,smin=30,clump=.35,cf=.2,align=.85) { choose { 5: Coral(.95) 3: Weed(1.3) 3: whip(h=1.4,var=irnd(0,2),mat=pick("coral_orange","coral_yellow","coral_red")) 2: tubes(h=.7,var=irnd(0,3),mat=pick("sponge_yellow","sponge_violet","sponge_orange")) 2: rock(r=.6,var=irnd(0,7),s=rnd(.5,1.4),mat=pick("rock_rose","rock_violet")) } } tag("small","reef on the south cliff") ] } }
+# round 2 (E3-32): sand bars with reef knolls break the outline of the river, so that from above it does not end in a pennant
+rule Islets(s) { for k=0..6 { x=sel(k,38.5,46.5,53.8,sel(s+1,64.0,0,62.4),57.5,34.8,43.0) z=sel(s+1,sel(k,-79.4,-81.8,-82.6,-84.8,-82.2,-89.6,-80.2),0,sel(k,-79.6,-81.6,-85.0,-86.6,-88.6,-89.4,-89.2)) g=sel(k,.95,1.25,1.35,1.5,1.05,.9,1.1)
+    [ at(s*x,0,z) ground(-.12) [ roty(8+k*17) scale(g*2.7,.34,g*1.45) ball(r=1,mat="c1_rsand") ] [ move(.7*g,.02,-.3) roty(k*77) scale(g*.92) Knoll(mod(k,4)) ] tag("mid","reef islet of the river") ] } }
+rule IsletsDress(s) { for k=0..6 { x=sel(k,38.5,46.5,53.8,sel(s+1,64.0,0,62.4),57.5,34.8,43.0) z=sel(s+1,sel(k,-79.4,-81.8,-82.6,-84.8,-82.2,-89.6,-80.2),0,sel(k,-79.6,-81.6,-85.0,-86.6,-88.6,-89.4,-89.2))
+    [ at(s*x,0,z) scatter(n=22,r=3.4,min=.4,clump=.4,align=0) { choose { 4: Weed(1.5) 3: PCoral(mod(k,4),.6) 2: Shellbit(1.6) 1: pebble(r=.2,var=irnd(0,5)) } } ] } }
