@@ -57,10 +57,10 @@ static const V3 POOL(-.25f,0,.95f);
 static const std::vector<V3> CH[4]={{{.10f,0,-2.75f},{.45f,0,-2.0f},{.05f,0,-1.2f},{.18f,0,-.35f},{-.10f,0,.55f}},{{-2.25f,0,-.85f},{-1.95f,0,-.15f},{-1.35f,0,.10f},{-1.0f,0,.70f},{-.55f,0,.90f}},{{2.20f,0,-.75f},{2.05f,0,.0f},{1.35f,0,.25f},{.95f,0,.80f},{.25f,0,.95f}},{{-.25f,0,1.2f},{.05f,0,1.9f},{-.25f,0,2.6f},{.10f,0,3.5f}}};
 inline float chanD(float x,float z){V3 p(x,0,z);float b=1e9;for(auto&c:CH)for(int i=0;i<20;i++){V3 a=catmull(c,i/20.f),d=catmull(c,(i+1)/20.f)-a;float t=clamp(dot(p-a,d)/dot(d,d));b=std::min(b,len(p-a-d*t));}return b;}
 inline float floorH0(float x,float z);
-inline float floorH(float x,float z){float h=floorH0(x,z);if(z<-4.9f&&std::fabs(x)<5.4f){float d=std::max(hallSnow({x,h+.10f,z},false),0.f);float e=1e9;for(float y:{.12f,.30f})e=std::min(e,hallSnow({x,h+y,z}));d=std::max(e,0.f);h+=.062f*expf(-sqrtf(d*d+.0016f)/.125f)*(.65f+.7f*vnoise({x*2.3f,2,z*2.3f}));}return h;}
+inline float floorH(float x,float z){float h=floorH0(x,z);if(z<-4.9f&&std::fabs(x)<5.4f){float d=std::max(hallSnow({x,h+.10f,z},false),0.f);float e=1e9;for(float y:{.12f,.30f})e=std::min(e,hallSnow({x,h+y,z}));d=std::max(e,0.f);h+=.044f*expf(-sqrtf(d*d+.0016f)/.155f)*(.80f+.35f*vnoise({x*2.3f,2,z*2.3f}));}return h;}
 inline float floorH0(float x,float z){float h=.022f*fbm({x*.55f,3.1f,z*.55f},3)+.007f*fbm({x*2.1f,7.f,z*2.1f},2);
  float dw=std::min(5.4f-std::fabs(x),z+6.f);if(x>0){dw=std::max(dw,-1.f);}{const float e_=std::max(dw+.05f,0.f);h+=.30f*(.45f*expf(-e_*e_/(.20f*.20f))+.55f*expf(-e_*e_/(.42f*.42f)))*(0.8f+.5f*vnoise({x*1.7f,1,z*1.7f}));}
  float w=.02f*fbm({x*4,1,z*4},2);float d=chanD(x,z)+w,e=hypotf((x-POOL.x)/1.05f,(z-POOL.z)/.52f)+w*2; // 池までの緩い下り・溝・池
  h+=.016f*std::min(hypotf(x-POOL.x,z-POOL.z),4.f)-.02f;h-=.036f*expf(-d*d/(.115f*.115f));h-=.050f*(1-sstep(.45f,1.12f,e));
- {/* 角柱の根元に吹き寄せた雪 */float qx=std::max(std::fabs(std::fabs(x)-2.98f)-.35f,0.f),qz=std::max(std::fabs(z+4.75f)-.35f,0.f),q=hypotf(qx,qz);if(q<.9f)h+=.088f*expf(-(sqrtf(q*q+.0025f)-.05f)/.135f)*(.62f+.62f*vnoise({x*1.9f,5,z*1.9f}));}
+ {/* 角柱の根元に吹き寄せた雪 */float qx=std::max(std::fabs(std::fabs(x)-2.98f)-.35f,0.f),qz=std::max(std::fabs(z+4.75f)-.35f,0.f),q=hypotf(qx,qz);if(q<.9f)h+=.050f*expf(-(sqrtf(q*q+.0025f)-.05f)/.17f)*(.80f+.30f*vnoise({x*1.9f,5,z*1.9f}));}
  return h;}

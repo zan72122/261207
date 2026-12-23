@@ -63,9 +63,14 @@ def tube(m,P,NN,t,w,h,sides,a,b,lump=0,rnd=0):
     V=P[:,None]+B[:,None]*(c[None]*w[:,None]*rr)[...,None]+NN[:,None]*(s[None]*h[:,None]*rr)[...,None]; nn=B[:,None]*(c[None]/np.maximum(w,1e-5)[:,None])[...,None]+NN[:,None]*(s[None]/np.maximum(h,1e-5)[:,None])[...,None]; nn/=np.linalg.norm(nn,axis=-1,keepdims=True)
     i=np.arange((n-1)*sides).reshape(n-1,sides); j=np.roll(i,-1,1); q=np.stack([i,j,j+sides,i+sides],-1).reshape(-1,4)
     aa=np.repeat(a[:,None],sides,1).copy(); aa[...,3]=(np.arange(sides)/sides)[None]; put(m,V.reshape(-1,3),nn.reshape(-1,3),np.repeat(t[:,None],sides,1).reshape(-1,3),q,aa.reshape(-1,4),np.repeat(b[:,None],sides,1).reshape(-1,2))
+def wide(t,N,k=9): # 束の幅の向き。毛の向きと面の向きがほぼ重なる節では外積が裏返り、ねじれたテープ（はしご状の切れ端）になるので、信頼できる節の向きを前後へ広げてなめらかにつなぐ
+    B=np.cross(t,N); n=len(B); r=np.linalg.norm(B,axis=1); s=np.ones(n); u=B/(r[:,None]+1e-9)
+    for i in range(1,n): s[i]=s[i-1]*(1 if (u[i]*u[i-1]).sum()>=-.15 else -1)
+    if (s*r).sum()<0: s=-s
+    W=np.hanning(k+2)[1:-1]; q=r**2; X=np.stack([np.convolve(np.pad(u[:,j]*s*q,k//2,mode='edge'),W,'valid') for j in range(3)],1); X-=t*(X*t).sum(1,keepdims=True); return X/(np.linalg.norm(X,axis=1,keepdims=True)+1e-12)
 def strand2(m,P,NN,t,w,a,b): # 束の表面にのる細毛: 平たい2点断面（両面描画）
     s_,n_=sd(P); P=P+n_*np.maximum(0,.0022*np.minimum(1,np.arange(len(P))/4)-s_)[:,None] # 肌すれすれにもぐった毛が、首に黒い点になって出るのを防ぐ
-    n=len(P); NN=NN/(np.linalg.norm(NN,axis=1,keepdims=True)+1e-9); B=np.cross(t,NN); V=np.stack([P-B*w[:,None],P+B*w[:,None]],1); nn=np.stack([NN*.8-B*.6,NN*.8+B*.6],1); i=np.arange(n-1)*2; q=np.stack([i,i+2,i+3,i+1],-1); aa=np.repeat(a[:,None],2,1).copy(); aa[...,3]=[0,1]; put(m,V.reshape(-1,3),nn.reshape(-1,3),np.repeat(t[:,None],2,1).reshape(-1,3),q,aa.reshape(-1,4),np.repeat(b[:,None],2,1).reshape(-1,2))
+    n=len(P); NN=NN/(np.linalg.norm(NN,axis=1,keepdims=True)+1e-9); B=wide(t,NN); V=np.stack([P-B*w[:,None],P+B*w[:,None]],1); nn=np.stack([NN*.8-B*.6,NN*.8+B*.6],1); i=np.arange(n-1)*2; q=np.stack([i,i+2,i+3,i+1],-1); aa=np.repeat(a[:,None],2,1).copy(); aa[...,3]=[0,1]; put(m,V.reshape(-1,3),nn.reshape(-1,3),np.repeat(t[:,None],2,1).reshape(-1,3),q,aa.reshape(-1,4),np.repeat(b[:,None],2,1).reshape(-1,2))
 swy=lambda P: np.clip((1.455-P[:,1])/.50,0,1)**1.15 # 揺れの大きさは高さだけで決める（同じ高さの毛はどの層も同じだけ動くので、首を回しても層がずれて段にならない）
 W_=[];L_=mesh_acc();F_=mesh_acc();K_=mesh_acc(); guides=[]; TUB_=[]; O_=np.array([0,1.40,.005])
 def hull(P,NN): # 髪全体のふくらみの向き（毛束ごとの法線ではなく、まとまった艶を出す）
@@ -73,7 +78,7 @@ def hull(P,NN): # 髪全体のふくらみの向き（毛束ごとの法線で�
 def rs(x,n,s0=0.):
     from scipy.interpolate import CubicSpline as CS; u0=np.linspace(0,1,len(x)); return CS(u0,x)(np.linspace(s0,1,n)) if len(x)>4 else np.column_stack([np.interp(np.linspace(s0,1,n),u0,x[:,j]) for j in range(x.shape[1])])
 def ribbon(m,S,Nh,t,w,a,b,flat=.20): # 断面三角の細い毛束。法線は山形＋全体のふくらみ
-    n=len(S); Bv=np.cross(t,Nh); Bv/=np.linalg.norm(Bv,axis=1,keepdims=True)+1e-9; N2=np.cross(Bv,t); V=np.stack([S-Bv*w[:,None],S+N2*(w*flat)[:,None],S+Bv*w[:,None]],1); nn=np.stack([Nh-Bv*.24,Nh,Nh+Bv*.24],1); nn/=np.linalg.norm(nn,axis=-1,keepdims=True); W_.append(np.repeat(w,3))
+    n=len(S); Bv=wide(t,Nh); N2=np.cross(Bv,t); N2*=np.where((N2*Nh).sum(1,keepdims=True)<0,-1,1); V=np.stack([S-Bv*w[:,None],S+N2*(w*flat)[:,None],S+Bv*w[:,None]],1); nn=np.stack([Nh-Bv*.24,Nh,Nh+Bv*.24],1); nn/=np.linalg.norm(nn,axis=-1,keepdims=True); W_.append(np.repeat(w,3))
     i=np.arange((n-1)*3).reshape(n-1,3); q=np.concatenate([np.stack([i[:,k],i[:,k]+3,i[:,k+1]+3,i[:,k+1]],-1) for k in (0,1)]); aa=np.repeat(a[:,None],3,1).copy(); aa[...,3]=np.array([0,.5,1.])[None]; put(m,V.reshape(-1,3),nn.reshape(-1,3),np.repeat(t[:,None],3,1).reshape(-1,3),q,aa.reshape(-1,4),np.repeat(b[:,None],3,1).reshape(-1,2))
 CB_=[.55,.18,.86,.34,.97,.12,.70,.42]
 def big(o,s): # 前髪を片側6つほどの大きな束に分ける。返り値 = 束の明るさの種(0..1), 盛り上がり(m)。引きでも束の流れが読めるよう、近い毛どうしは同じ値を持つ
