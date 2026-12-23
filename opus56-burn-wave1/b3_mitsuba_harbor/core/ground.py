@@ -27,5 +27,8 @@ def build(cuts=(),deltas=(),fine=True,quality=1.):
             e=(X>a[0]+m*.3)&(X<a[1]-m*.3)&(Y>a[2]+m*.3)&(Y<a[3]-m*.3);Z=np.where(e,Z-.12*r,Z)
         q=q[keep];F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]);u,inv=np.unique(F,return_inverse=True);V=np.stack([X.ravel()[u],Y.ravel()[u],Z.ravel()[u]],-1)
         gy,gx=np.gradient(Z,r);N=np.stack([-gx,-gy,np.ones_like(gx)],-1).reshape(-1,3)[u];N/=np.linalg.norm(N,axis=1,keepdims=True)
+        if i<len(zs)-1:   # 外周に垂れ幕を付け、粗い外側の帯との段差から裏側が見えるのを防ぐ
+            rim=np.concatenate([I[0,:],I[1:,-1],I[-1,-2::-1],I[-2:0:-1,0]]);pos={int(g):j for j,g in enumerate(u)};ri=np.array([pos.get(int(g),-1) for g in rim]);n0=len(V);ok=ri>=0;m=np.cumsum(ok)-1+n0;V=np.concatenate([V,V[ri[ok]]-[0,0,.55*zs[i+1][4]+.15]]);N=np.concatenate([N,N[ri[ok]]])
+            a0=np.arange(len(rim));b0=np.roll(a0,-1);k=ok&ok[b0];S=np.concatenate([np.stack([ri[a0[k]],m[a0[k]],m[b0[k]]],-1),np.stack([ri[a0[k]],m[b0[k]],ri[b0[k]]],-1)]);F=np.concatenate([F,np.zeros((0,3),F.dtype)]);inv=np.concatenate([inv.reshape(-1,3),S]);F=inv
         out.append(dict(V=V.astype(np.float32),N=N.astype(np.float32),UV=V[:,:2].astype(np.float32),F=inv.reshape(-1,3).astype(np.uint32),M=np.zeros(len(F),np.int32),R=np.full(len(F),.5,np.float32),mats=['snow' if r<3 else 'snow_far']))
     return out
