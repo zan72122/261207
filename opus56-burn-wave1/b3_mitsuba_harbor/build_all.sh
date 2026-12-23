@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# 再現手順: ./build_all.sh  → build/*.pkl を生成。描画は render/shoot.py と render/develop.py
+set -e; cd "$(dirname "$0")"
+PY=${PY:-/opt/mi3/bin/python}
+if [ ! -x "$PY" ]; then python3 -m venv /opt/mi3; /opt/mi3/bin/pip install mitsuba==3.10.0 pyoidn==2.5.1.0 numpy scipy opencv-python-headless scikit-image mapbox_earcut matplotlib numba; fi
+for d in mountains princess street town harbor farshore; do echo "== $d"; "$PY" districts/$d/build.py; done
+"$PY" -m core.snowfall

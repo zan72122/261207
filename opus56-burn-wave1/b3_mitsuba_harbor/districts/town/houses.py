@@ -1,0 +1,215 @@
+"""家の複製元(様式30余り)。core.grammar.house に、増築・差し掛け・露台・外階段・看板・電飾などの付属を extra で足して差をつける。"""
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+import numpy as np, pickle, hashlib, time
+from core.mb import *
+from core import out as O, grammar as G, snow as S
+from core.grammar import Ctx, pick, slab, window, door, lamp, finish
+LO=O.Out
+def tl(l,M):
+    """灯りを変換"""
+    l=dict(l)
+    if l['kind']=='sphere': l['c']=xf(l['c'][None],M)[0].astype(np.float32)
+    else: l['V']=xf(l['V'],M).astype(np.float32)
+    return l
+def absorb(c,h,M):
+    """別の家(雪なし)を部品として取り込む"""
+    c.m.add(h['mesh'],M);g0=c.g+1000*len(c.L)+1
+    for l in h['lights']: q=tl(l,M);q['group']=l['group']+g0 if l['group'] else 0;c.L.append(q)
+    c.g=g0+1000
+    for k,v in h['special'].items(): c.ice.add(v,M)
+def sub(c,M,**k): absorb(c,G.house(np.random.default_rng(int(c.rng.integers(1<<30))),snow=0,**k),M)
+# ---- 付属
+def wing(side=1,w=4.2,d=5.,y=1.5,floors=1,**k):
+    def f(c,i):
+        kk=dict(wall=i['st']['wall'],roof=i['st']['roof'],trim=i['st']['trim'],pitch=i['pitch'],axis='y',ground='window',dormers=0,chim=int(c.rng.random()<.4));kk.update(k);sub(c,trans(side*(i['w']/2-.1),y+w/2,0)@rotz(90*side),w=w,d=d,floors=floors,**kk)
+    return f
+def lean(side=1,L=3.2,d=1.9,y=1.,h0=2.5,h1=1.8,mat=None,open_=False):
+    def f(c,i):
+        m=c.m;w=mat or 'vplank_grey';x0=side*i['w']/2;x1=x0+side*d;P=lambda *q:[(a,b,z) for a,b,z in q];b=.1
+        if not open_:
+            for yy,fl in((y,1),(y+L,0)):
+                q=[(x0,yy,-1.5),(x1,yy,-1.5),(x1,yy,b+h1),(x0,yy,b+h0)];m.poly(q if (side>0)==(fl==1) else q[::-1],w)
+            q=[(x1,y,-1.5),(x1,y+L,-1.5),(x1,y+L,b+h1),(x1,y,b+h1)];m.poly(q if side>0 else q[::-1],w)
+            m.box((x1+side*.03,y+L*.5,b+.95),(.06,.9,1.7),'wood_dark');m.box((x1+side*.06,y+L*.5,b+.95),(.05,.1,1.7),'iron')
+        else:
+            for yy in(y+.1,y+L-.1): m.box((x1-side*.1,yy,b+h1/2-.8),(.12,.12,h1+1.6),'wood_dark')
+            woodstack(m,trans(x0+side*d*.45,y+L/2,b)@rotz(90),L*.8,1.2,c.rng)
+        q=[(x0,y-.25,b+h0+.06),(x1+side*.25,y-.25,b+h1-.08),(x1+side*.25,y+L+.25,b+h1-.08),(x0,y+L+.25,b+h0+.06)];slab(m,np.array(q if side>0 else q[::-1],float),.1,i['st']['roof'],'wood_dark')
+    return f
+def woodstack(m,M,L,h,rng,ends=True):
+    r=.07;nx=int(L/.15);nz=int(h/.14)
+    for j in range(nz):
+        for k in range(nx):
+            if rng.random()<.06: continue
+            x=-L/2+(k+.5+.5*(j%2))*L/nx;z=r+j*.135;rr=r*rng.uniform(.75,1.05);a=xf(np.array([(x,-.22+rng.normal(0,.02),z),(x,.22,z)]),M);m.cyl(a[0],a[1],rr,'bark',n=5,smooth=False);n=nrm(a[0]-a[1])
+            m.cyl(a[0],a[0]+n*.006,rr*.86,'wood_light',n=5,smooth=False)
+def balcony(z=3.3,w=2.6,d=1.,x=0.,side='front'):
+    def f(c,i):
+        m=c.m;t=i['st']['trim'];M=trans(x,0,z+.35);m.box((0,-d/2,0),(w,d,.10),t,M=M)
+        for s in(-1,0,1): m.box((s*w*.42,-d*.45,-.22),(.09,d*.8,.10),t,M=M@trans(0,0,0));m.box((s*(w/2-.04),-d+.04,.5),(.08,.08,1.),t,M=M)
+        for zz in(.12,.95): m.box((0,-d+.04,zz),(w,.06,.06),t,M=M);[m.box((s*(w/2-.04),-d/2,zz),(.06,d,.06),t,M=M) for s in(-1,1)]
+        for k in range(int(w/.16)): m.box((-w/2+.08+k*.16,-d+.04,.53),(.035,.035,.8),t,M=M)
+        for s in(-1,1):
+            for k in range(int(d/.16)): m.box((s*(w/2-.04),-.1-k*.16,.53),(.035,.035,.8),t,M=M)
+    return f
+def porch(w=2.6,d=1.5,x=0.,h=2.5):
+    def f(c,i):
+        m=c.m;t=i['st']['trim'];b=.35;m.box((x,-d/2,b-.75),(w,d,1.4),'ashlar')
+        for s in(-1,1): m.box((x+s*(w/2-.1),-d+.12,b+h/2),(.13,.13,h),t);[m.box((x+s*(w/2-.1-.0),-d+.12-0,b+h-.25),(.4,.08,.1),t)]
+        a=.55;z=b+h
+        for s in(-1,1): q=[(x+s*(w/2+.25),-d-.2,z),(x+s*(w/2+.25),.05,z),(x,.05,z+a*(w/2+.25)),(x,-d-.2,z+a*(w/2+.25))];slab(m,np.array(q if s>0 else q[::-1],float),.09,i['st']['roof'],t)
+        m.poly([(x-w/2,-d,z-.02),(x+w/2,-d,z-.02),(x,-d,z+a*w/2)],i['st']['wall']);lamp(c,trans(x,-d+.05,z-.1)@rotx(0),L=380.)
+    return f
+def stairs(side=1,h=2.9,w=1.,y=.8):
+    """外階段(側面)"""
+    def f(c,i):
+        m=c.m;n=int(h/.19);x=side*(i['w']/2+w/2);run=n*.26
+        for k in range(n): m.box((x,y+run-(k+.5)*.26,.35+(k+.5)*h/n-.05),(w,.28,.06),'wood_mid')
+        for s in(-1,1): m.sweep([(x+s*w/2,y+run,.25),(x+s*w/2,y,.25+h)],[(-.03,-.12),(.03,-.12),(.03,.12),(-.03,.12)],'wood_dark',smooth=False)
+        xs=x+side*w/2;m.sweep([(xs,y+run,1.2),(xs,y,1.2+h),(xs,y-1.,1.2+h)],[(-.03,-.03),(.03,-.03),(.03,.03),(-.03,.03)],'wood_dark',smooth=False);[m.box((xs,y+run*t,.35+h*(1-t)+.42),(.05,.05,.95),'wood_dark') for t in(0,.25,.5,.75,1)]
+        m.box((x,y-.55,.35+h-.04),(w,1.1,.08),'wood_mid');m.box((xs,y-1.05,.35+h/2-1.),(.1,.1,h+2),'wood_dark')
+    return f
+def sign(x=1.6,z=3.1,kind=0):
+    def f(c,i):
+        m=c.m;M=trans(x*np.sign(c.rng.normal()),0,z);m.tube(xf(np.array([(0,0,.25),(0,-.5,.33),(0,-1.,.25)]),M),.018,'iron',n=5);m.tube(xf(np.array([(0,0,-.1),(0,-.35,.02),(0,-.7,.26)]),M),.012,'iron',n=4)
+        mat=pick(c.rng,['trim_red','trim_blue','trim_green','trim_dark']);k=int(c.rng.integers(4))
+        if k==0: m.box((0,-.72,-.15),(.05,.6,.42),mat,M=M);m.box((0,-.72,-.15),(.07,.48,.30),'gold_paint',M=M)
+        elif k==1: m.cyl(xf(np.array([-.03,-.72,-.15]),M),xf(np.array([.03,-.72,-.15]),M),.30,mat,n=18);m.cyl(xf(np.array([-.045,-.72,-.15]),M),xf(np.array([.045,-.72,-.15]),M),.2,'gold_paint',n=6)
+        elif k==2: m.lathe([(.0,-.4),(.14,-.36),(.10,-.1),(.16,.1),(.13,.1),(.05,-.1)],10,'gold_paint',M=M@trans(0,-.72,0))
+        else: a=np.linspace(0,2*np.pi,15);m.tube(xf(np.stack([np.zeros(15),-.72+.28*np.cos(a),-.15+.18*np.sin(2*a)],-1),M),.05,'brass',n=5)
+        for y in(-.52,-.92): m.cyl(xf(np.array([0,y,.05]),M),xf(np.array([0,y,.28]),M),.006,'iron',n=3)
+    return f
+def beads(P,r=.035,step=.32,sag=0.):
+    """豆電球の列(1枚の発光メッシュ)。8面体"""
+    P=np.asarray(P,float);L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]);t=np.arange(step/2,L[-1],step);C=np.stack([np.interp(t,L,P[:,k]) for k in range(3)],-1);b=np.array([(1,0,0),(0,1,0),(-1,0,0),(0,-1,0),(0,0,1.2),(0,0,-1.2)])*r;f=np.array([(0,1,4),(1,2,4),(2,3,4),(3,0,4),(1,0,5),(2,1,5),(3,2,5),(0,3,5)]);V=(C[:,None]+b).reshape(-1,3);F=(f[None]+6*np.arange(len(C))[:,None,None]).reshape(-1,3);return dict(V=V.astype(np.float32),F=F.astype(np.uint32))
+def eave_lights(spd='tungsten',L=70.,gable=True):
+    def f(c,i):
+        w,d,a=i['w'],i['d'],np.radians(i['pitch']);H=i['H']
+        if i['axis']=='y': o=.42;zb=H-o*np.tan(a);P=[(-w/2-o,-.36,zb-.05),(0,-.36,i['ridge']-.12),(w/2+o,-.36,zb-.05)]
+        else: P=[(-w/2,-.52,H-.38*np.tan(a)-.1),(w/2,-.52,H-.38*np.tan(a)-.1)]
+        c.L.append(LO.light_mesh(beads(P),spd=spd,L=L,p=.9,group=0))
+    return f
+def hoist():
+    def f(c,i):
+        m=c.m;z=i['H']+1.9;m.box((0,-.75,z),(.18,1.7,.2),'wood_dark');m.box((0,-1.35,z-.18),(.1,.22,.3),'iron');m.cyl((0,-1.35,z-.3),(0,-1.35,1.6),.012,'rope',n=4);m.cyl((0,-1.35,1.6),(0,-1.35,1.3),.05,'iron',n=5);m.box((0,-1.35,.95),(.7,.6,.6),'wood_mid',bevel=.03)
+        for k in range(1,max(2,int((i['H']-.4)//2.7))):
+            zz=.35+k*2.75;m.box((0,-.03,zz+1.05),(1.5,.08,2.0),'wood_mid');m.box((0,-.08,zz+1.05),(.05,.06,2.),'iron');[m.box((s*.36,-.08,zz+q),(.68,.05,.10),'iron') for s in(-1,1) for q in(.4,1.7)]
+    return f
+def turret(x=None,r=1.25,z0=2.6,h=3.4):
+    """隅の張り出し小塔(とんがり屋根)"""
+    def f(c,i):
+        m=c.m;X=i['w']/2 if x is None else x;H=i['H'];M=trans(X,0,0);top=H+.9;m.lathe([(.12,z0-1.2),(r*.7,z0-.35),(r,z0),(r,top)],10,i['st']['wall'],M=M,smooth=False,caps=False);m.lathe([(r+.12,top-.1),(r+.12,top+.1)],10,i['st']['trim'],M=M);m.lathe([(r+.32,top-.02),(r*.55,top+1.6),(.03,top+3.6)],10,i['st']['roof'],M=M,smooth=False);m.cyl((X,0,top+3.5),(X,0,top+4.3),.02,'iron',n=4);m.sphere((X,0,top+3.75),.09,'gold_paint',6,4)
+        s=1 if X>0 else -1
+        for z in np.arange(z0+1.2,top-.6,2.7):
+            for a in(-90,-90+s*72): A=trans(X,0,z)@rotz(a+90)@trans(0,-r*np.cos(np.pi/10)-.0,0);window(c,A,.55,1.25,i['st'],lit=.75,mull=(2,3),item=False,depth=.05,sill=False)
+    return f
+def base_props(k=3):
+    """壁際の生活の跡: 樽・木箱・ベンチ・除雪スコップ・雪山"""
+    def f(c,i):
+        m,rng=c.m,c.rng;w=i['w']
+        for q in range(k):
+            x=rng.uniform(-.45,.45)*w;y=-rng.uniform(.4,.6);t=int(rng.integers(5))
+            if t==0: barrel(m,trans(x,y,-.25),rng)
+            elif t==1: m.box((x,y,.05),(.6,.45,.55),'wood_mid',M=I4(),bevel=.02);m.box((x+.1,y,.5),(.42,.38,.36),'wood_light',bevel=.02)
+            elif t==2: m.box((x,y,.22),(1.3,.36,.06),'wood_mid');[m.box((x+s*.55,y,-.1),(.08,.32,.62),'wood_dark') for s in(-1,1)];m.box((x,y+.17,.55),(1.3,.04,.3),'wood_mid')
+            elif t==3: a=np.array([x,-.12,1.3]);b=np.array([x+.1,-.42,-.1]);m.cyl(a,b,.017,'wood_light',n=5);m.box((x+.1,-.42,.05),(.34,.05,.38),'steel',M=I4())
+            else: m.sphere((x,-.55,-.2),(.9,.55,.55),'snow_fine',12,7)
+    return f
+def barrel(m,M,rng,s=1.):
+    m.lathe(np.array([(.26,0),(.31,.22),(.33,.42),(.31,.62),(.26,.84)])*s,10,'wood_mid',M=M);[m.lathe(np.array([(r+.008,z),(r+.008,z+.05)])*s,10,'iron',M=M,caps=False) for r,z in((.285,.10),(.325,.30),(.325,.50),(.285,.70))]
+def cat_sweep(c,i):
+    """小さな物語: 棟の上の煙突掃除人と、煙突に寄る黒猫"""
+    m=c.m;z=i['ridge']+.1
+    x=1.2
+    m.sweep([(x-.12,0,z+0),(x-.12,.02,z+.75)],[(np.cos(a)*.085,np.sin(a)*.085) for a in np.linspace(0,6.28,7)[:-1]],'trim_dark');m.sweep([(x+.12,0,z),(x+.12,.02,z+.75)],[(np.cos(a)*.085,np.sin(a)*.085) for a in np.linspace(0,6.28,7)[:-1]],'trim_dark')
+def multi(*fs):
+    def f(c,i):
+        for q in fs: q(c,i)
+    return f
+def rowhouse(rng,n=3,walls=('plank_red','plank_ochre','plank_white'),w=5.2,d=8.,floors=2,snow_res=.12,axis='y',**k):
+    """長屋: 壁材と高さの違う間口を連ねる"""
+    c=Ctx(rng);W=n*w
+    for i in range(n): sub(c,trans(-W/2+(i+.5)*w,0,0),w=w-.02,d=d+rng.uniform(-.3,.3),floors=floors,wall=walls[i%len(walls)],axis=axis,fh=(2.8+rng.uniform(-.15,.2),2.55+rng.uniform(-.1,.2)),dormers=1 if axis=='x' else 0,chim=1,**k)
+    a=np.radians(k.get('pitch',46));info=dict(w=W,d=d,H=floors*2.7+.35,axis=axis,pitch=k.get('pitch',46),ridge=floors*2.75+.5+(w if axis=='y' else d)/2*np.tan(a),st={});return finish(c,info,.24,snow_res)
+def court(rng,snow_res=.12,wall='stucco_ochre',**k):
+    """中庭を囲むコの字の長屋(中庭は正面に開く)"""
+    c=Ctx(rng);kk=dict(wall=wall,roof=k.get('roof','rooftile'),trim='trim_cream',pitch=42,floors=2)
+    sub(c,trans(0,8.6,0),w=17,d=6.2,axis='x',dormers=3,chim=2,**kk);sub(c,trans(-6,0,0),w=5.4,d=9.,axis='y',ground='shop',dormers=0,chim=1,**kk);sub(c,trans(6,0,0),w=5.4,d=9.,axis='y',ground='window',dormers=0,chim=1,**kk)
+    m=c.m;M=trans(0,4.4,.0);m.lathe([(.75,-.6),(.75,.75),(.6,.75),(.6,.2)],14,'rubble',M=M);[m.box((s*.68,4.4,1.3),(.1,.1,1.5),'wood_dark') for s in(-1,1)];slab(m,np.array([(-1,3.75,2.0),(1,3.75,2.0),(1,4.4,2.5),(-1,4.4,2.5)],float),.06,'shingle','wood_dark');slab(m,np.array([(1,5.05,2.0),(-1,5.05,2.0),(-1,4.4,2.5),(1,4.4,2.5)],float),.06,'shingle','wood_dark')
+    for y in(1.6,4.,6.4): P=catenary((-3.4,y,5.),(3.4,y,5.),.7,14);m.tube(P,.012,'iron',n=3);c.L.append(LO.light_mesh(beads(P-[0,0,.06],.04,.45),spd='tungsten',L=80.,p=.95))
+    return finish(c,dict(w=17.4,d=14.8,H=6.,ridge=8.6+.0,axis='x',pitch=42,st={}),.24,snow_res)
+def barn(rng,w=9.,d=13.,wall='vplank_red',snow_res=.13,**k):
+    def ex(c,i):
+        m=c.m;m.box((0,-.05,1.75),(3.2,.12,2.9),'vplank_grey');[m.box((s*1.55,-.11,1.75),(.18,.08,2.9),'trim_white') for s in(-1,1)];m.box((0,-.11,3.2),(3.3,.08,.18),'trim_white');m.box((0,-.11,1.7),(.12,.08,2.9),'trim_white')
+        for s in(-1,1): m.sweep([(s*1.5,-.12,.35),(s*.08,-.12,3.1)],[(-.06,-.03),(.06,-.03),(.06,.03),(-.06,.03)],'trim_white',smooth=False)
+        m.box((0,-.05,i['H']+1.5),(1.3,.1,1.5),'vplank_grey');lamp(c,trans(2.1,0,3.1));lean(1,6.,2.6,4.,3.,2.1,open_=True)(c,i)
+    return G.house(rng,w=w,d=d,floors=1,fh=(3.6,),wall=wall,axis='y',ground='blank',back=False,lit=.35,chim=0,quoins=True,extra=ex,snow_res=snow_res,base='rubble',**k)
+W2=['plank_red','plank_ochre','plank_white','plank_blue','plank_green','stucco_cream','stucco_ochre','stucco_pink','stucco_blue','brick','stone']
+def styles():
+    H=lambda seed,**k:(seed,'house',k);g='trim_green';b='trim_blue';w='trim_white';r='trim_red'
+    d=dict(
+     # 低い平屋・一階半(手前の段。眺望を塞がない)
+     cot_a=H(1,w=6.4,d=6.,floors=1,wall='plank_red',axis='x',pitch=44,dormers=1,extra=multi(porch(2.2,1.2),base_props(2))),
+     cot_b=H(2,w=5.6,d=7.,floors=1,wall='plank_ochre',axis='y',pitch=46,shutters=g,extra=lean(1,3.,1.7,2.)),
+     cot_c=H(3,w=8.,d=6.,floors=1,wall='plank_white',axis='x',pitch=42,dormers=2,roof='rooftile',extra=eave_lights()),
+     cot_d=H(4,w=6.,d=6.2,floors=1,wall='stone',axis='x',pitch=45,dormers=0,trim='trim_dark',roof='shingle',base='rubble',extra=wing(1,3.4,3.,1.4)),
+     cot_e=H(5,w=5.2,d=6.,floors=1,wall='plank_blue',axis='y',pitch=48,extra=wing(-1,3.6,3.2,1.5)),
+     cot_f=H(6,w=7.2,d=5.8,floors=1,wall='vplank_tar',axis='x',pitch=43,roof='shingle',trim=r,dormers=1,extra=lean(-1,3.,1.8,1.,open_=True)),
+     # 二階建て
+     two_a=H(11,w=7.,d=8.,floors=2,wall='plank_red',axis='x',dormers=2,extra=base_props(3)),
+     two_b=H(12,w=6.4,d=8.5,floors=2,wall='plank_ochre',axis='y',shutters=g,extra=multi(balcony(3.2,2.4),base_props(2))),
+     two_c=H(13,w=7.6,d=8.,floors=2,wall='plank_white',axis='x',dormers=1,shutters=b,roof='rooftile',extra=wing(1,4.2,4.,2.)),
+     two_d=H(14,w=6.,d=8.6,floors=2,wall='plank_blue',axis='y',extra=multi(lean(1,3.4,1.9,3.),eave_lights('tungsten',60))),
+     two_e=H(15,w=8.6,d=7.6,floors=2,wall='stucco_cream',axis='x',dormers=3,shutters=r,roof='rooftile',ground='shop',extra=sign()),
+     two_f=H(16,w=6.6,d=8.,floors=2,wall='plank_green',axis='y',extra=stairs(1)),
+     two_g=H(17,w=9.,d=8.6,floors=2,wall='stucco_ochre',hip=1.,pitch=38,shutters=g,axis='x',dormers=0,extra=porch(2.8,1.6)),
+     two_h=H(18,w=7.2,d=7.4,floors=2,wall='stone',axis='x',trim='trim_dark',roof='shingle',base='rubble',dormers=2,extra=wing(-1,3.8,4.4,1.2)),
+     two_i=H(19,w=6.2,d=8.,floors=2,wall='plank_white',wall0='stone',axis='y',shutters=r,extra=multi(balcony(3.25,3.6,.9),sign(1.8))),
+     two_j=H(20,w=7.8,d=8.2,floors=2,wall='stucco_pink',axis='x',dormers=2,shutters=w,roof='slate',extra=turret()),
+     two_k=H(21,w=6.8,d=7.6,floors=2,wall='plank_red',axis='y',hip=.45,roof='shingle',extra=multi(wing(1,3.6,3.6,2.4),base_props(2))),
+     two_l=H(22,w=8.,d=8.,floors=2,wall='stucco_blue',axis='x',dormers=2,ground='shop',extra=multi(sign(),eave_lights())),
+     # 三階・四階(低い段と港際)
+     thr_a=H(31,w=6.2,d=9.,floors=3,wall='brick',wall0='ashlar',axis='y',stepped=True,trim='trim_cream',ground='shop',extra=sign(2.)),
+     thr_b=H(32,w=7.,d=8.6,floors=3,wall='stucco_cream',axis='x',dormers=2,shutters=b,ground='shop',roof='rooftile',extra=balcony(6.,2.4)),
+     thr_c=H(33,w=5.8,d=9.,floors=3,wall='stucco_pink',axis='y',stepped=True,trim='trim_cream',extra=eave_lights()),
+     thr_d=H(34,w=6.6,d=9.,floors=3,wall='plank_ochre',wall0='brick',axis='y',ground='shop',extra=balcony(6.1,2.8)),
+     thr_e=H(35,w=8.4,d=9.,floors=3,wall='brick',axis='x',dormers=3,trim='trim_cream',ground='shop',extra=turret()),
+     thr_f=H(36,w=6.4,d=8.4,floors=3,wall='stucco_blue',axis='y',shutters=w,extra=sign(1.9)),
+     fou_a=H(41,w=6.6,d=10.,floors=4,wall='brick',wall0='ashlar',axis='y',stepped=True,trim='trim_cream',ground='shop',pitch=50,extra=sign(2.)),
+     fou_b=H(42,w=7.4,d=9.6,floors=4,wall='stucco_ochre',axis='y',pitch=50,shutters=g,ground='shop',extra=balcony(3.2,3.)),
+     ware_a=H(51,w=8.,d=12.,floors=3,wall='vplank_red',axis='y',pitch=48,ground='door',lit=.35,blank=.35,extra=hoist()),
+     ware_b=H(52,w=7.4,d=12.,floors=3,wall='brick',axis='y',pitch=50,lit=.35,blank=.3,trim='trim_dark',extra=hoist()),
+     ware_c=H(53,w=9.,d=11.,floors=2,wall='vplank_ochre',axis='y',pitch=46,lit=.4,blank=.3,extra=multi(hoist(),lean(-1,5.,2.4,3.))),
+     inn=H(61,w=11.,d=9.4,floors=2,wall='stucco_cream',wall0='stone',axis='x',pitch=48,dormers=4,shutters=r,ground='shop',lit=.85,extra=multi(sign(3.),wing(1,5.2,5.,2.,2),eave_lights('tungsten',80),base_props(4))),
+     # 特別な並び
+     row_a=(71,'row',dict(n=3,walls=('plank_red','plank_white','plank_ochre'),w=5.)),
+     row_b=(72,'row',dict(n=4,walls=('stucco_ochre','stucco_pink','stucco_cream','stucco_blue'),w=4.8,d=7.6,axis='x',roof='rooftile')),
+     row_c=(73,'row',dict(n=3,walls=('brick','stucco_cream','brick'),w=5.6,d=9.,floors=3,stepped=True,trim='trim_cream',ground='shop')),
+     court=(74,'court',{}),
+     court_b=(75,'court',dict(wall='plank_white',roof='slate')),
+     barn_a=(81,'barn',{}),barn_b=(82,'barn',dict(w=8.,d=10.5,wall='vplank_grey',roof='shingle')))
+    return d
+def lean_lights(L,seed):
+    """灯りのスペクトルと明るさの段を家ごとに絞り、発光形状の数を減らす"""
+    r=np.random.default_rng(seed+5);A=pick(r,['window','window','tungsten','oil'])
+    o=[]
+    for l in L:
+        l=dict(l)
+        if l['spd'] in('window','tungsten','oil','window_dim') and l['L']<40: l['spd']=A if l['L']>8.5 else 'window_dim';l['L']=float(np.exp(np.round(np.log(l['L'])/.7)*.7))
+        o.append(l)
+    return o
+def make(name,st,res):
+    seed,kind,k=st;rng=np.random.default_rng(seed)
+    h=dict(house=G.house,row=rowhouse,court=court,barn=barn)[kind](rng,snow_res=k.pop('snow_res',res),**k);h['lights']=lean_lights(h['lights'],seed)
+    V=h['mesh']['V'];g=V[V[:,2]>.6];h['bbox']=(g[:,0].min(),g[:,0].max(),g[:,1].min(),g[:,1].max());h['top']=float(V[:,2].max());h['size']={q:h['size'][q] for q in('w','d','H','ridge','axis')};return h
+def load_all(res=.11,only=None,log=True):
+    f=O.BUILD+'/town_houses.pkl';src=open(os.path.abspath(__file__),'rb').read();sg=open(G.__file__,'rb').read();sv=hashlib.md5(src+sg+str(res).encode()).hexdigest()
+    if os.path.exists(f):
+        q=pickle.load(open(f,'rb'))
+        if q['key']==sv or os.environ.get('TOWN_KEEP'): return q['h']
+    t=time.time();P={}
+    for n,st in styles().items():
+        P[n]=make(n,st,res)
+        if log: print(n,len(P[n]['mesh']['F']),len(P[n]['lights']),[round(float(x),1) for x in P[n]['bbox']],round(P[n]['top'],1),round(time.time()-t,1),flush=True)
+    pickle.dump(dict(key=sv,h=P),open(f,'wb'),4);return P
+if __name__=='__main__': load_all()

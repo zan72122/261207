@@ -7,7 +7,7 @@ D_=os.path.dirname(os.path.abspath(__file__));SO=R_+'/build/mountains_sky.so'
 if not os.path.exists(SO) or os.path.getmtime(SO)<os.path.getmtime(D_+'/sky.cpp'): subprocess.check_call(['g++','-O3','-march=native','-ffast-math','-fopenmp','-shared','-fPIC','-std=c++17','-o',SO,D_+'/sky.cpp'])
 L=C.CDLL(SO);NL=28;LAM=np.linspace(380,720,NL)
 f64=lambda a:a.ctypes.data_as(C.POINTER(C.c_double));f32=lambda a:a.ctypes.data_as(C.POINTER(C.c_float));d=C.c_double;f=C.c_float
-P=dict(sun_el=-5.3,sun_az=303.,aod=.055,saod=.010,du=360.,alb=.75)
+P=dict(sun_el=-5.8,sun_az=307.,aod=.055,saod=.010,du=360.,alb=.75)
 def cmf(l):
     g=lambda x,m,a,b:np.exp(-.5*((x-m)*np.where(x<m,a,b))**2)   # Wyman 2013
     return np.stack([1.056*g(l,599.8,.0264,.0323)+.362*g(l,442.,.0624,.0374)-.065*g(l,501.1,.0490,.0382),.821*g(l,568.8,.0213,.0247)+.286*g(l,530.9,.0613,.0322),1.217*g(l,437.,.0845,.0278)+.681*g(l,459.,.0385,.0725)],-1)
@@ -28,7 +28,7 @@ def main(W=4096,only_clear=False,t0=time.time()):
     H=W//2;p=P;el,az,sp,tr=clear(p);G=rgb(sp)
     hor=G[4,0]@[.2126,.7152,.0722];mxY=(G@[.2126,.7152,.0722]).max();zen=G[-1].mean(0)@[.2126,.7152,.0722]
     print(f'[空] 単位系の比: 残照最大/天頂={mxY/zen:.1f}  {time.time()-t0:.1f}s')
-    SCL=4.0/mxY;G=G*SCL;G=gamut(G)
+    SCL=4.6/mxY;G=G*SCL;G=gamut(G)
     E=np.pi/2-(np.arange(H)+.5)/H*np.pi;A=(np.arange(W)+.5)/W*2*np.pi;saz=np.radians(p['sun_az']);dA=np.angle(np.exp(1j*(A-saz)))
     # 晴天: 方位・仰角の双3次補間
     EE,AA=np.meshgrid(E,dA,indexing='ij');sky=np.zeros((H,W,3),np.float32);up=E>-.02
@@ -78,9 +78,9 @@ def main(W=4096,only_clear=False,t0=time.time()):
 CLOUD_GAIN=1.6;AURORA=1.
 def preview(sky):
     import cv2;from render import post;H,W=sky.shape[:2];o=R_+'/wip/mountains/'
-    x=cv2.resize(np.roll(sky,W//2,1),(2048,1024),interpolation=cv2.INTER_AREA);cv2.imwrite(o+'sky_all.png',post.grade(x)[...,::-1])
+    x=cv2.resize(np.roll(sky,W//2,1),(2048,1024),interpolation=cv2.INTER_AREA);cv2.imwrite(o+'sky_all.png',post.grade(x*.7)[...,::-1])
     # 主カメラ相当の透視窓
     from core import cameras
-    c=cameras.CAM['full'];o_=np.array(c['o']);fw=np.array(c['t'])-o_;fw/=np.linalg.norm(fw);r=np.cross(fw,[0,0,1]);r/=np.linalg.norm(r);u=np.cross(r,fw);w,h=1920,1080;k=np.tan(np.radians(33));X,Y=np.meshgrid((np.arange(w)+.5)/w*2-1,(1-(np.arange(h)+.5)/h*2)*h/w);v=fw+k*(X[...,None]*r+Y[...,None]*u);v/=np.linalg.norm(v,axis=-1,keepdims=True);az=np.arctan2(v[...,0],v[...,1])%(2*np.pi);e=np.arcsin(v[...,2]);im=cv2.remap(np.concatenate([sky,sky[:,:2]],1),(az/2/np.pi*W-.5).astype(np.float32),((np.pi/2-e)/np.pi*H-.5).astype(np.float32),cv2.INTER_LINEAR);cv2.imwrite(o+'sky_cam.png',post.grade(im)[:560,:,::-1])
+    c=cameras.CAM['full'];o_=np.array(c['o']);fw=np.array(c['t'])-o_;fw/=np.linalg.norm(fw);r=np.cross(fw,[0,0,1]);r/=np.linalg.norm(r);u=np.cross(r,fw);w,h=1920,1080;k=np.tan(np.radians(33));X,Y=np.meshgrid((np.arange(w)+.5)/w*2-1,(1-(np.arange(h)+.5)/h*2)*h/w);v=fw+k*(X[...,None]*r+Y[...,None]*u);v/=np.linalg.norm(v,axis=-1,keepdims=True);az=np.arctan2(v[...,0],v[...,1])%(2*np.pi);e=np.arcsin(v[...,2]);im=cv2.remap(sky,(az/2/np.pi*W-.5).astype(np.float32),((np.pi/2-e)/np.pi*H-.5).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP);cv2.imwrite(o+'sky_cam.png',post.grade(im*.7)[:560,:,::-1])
 if __name__=='__main__':
     a=[x for x in sys.argv[1:] if not x.startswith('-')];s=main(int(a[0]) if a else 4096,'--clear-only' in sys.argv);preview(s)
