@@ -42,7 +42,7 @@ def morph(d):
     m=sum(w*target(k) for k,w in d.items()); f=np.ones(len(x))
     for s in 'lr': f+= (EYE-1)*sculpt_w(x0,*eye_frame(x0,g)[s])
     return turned(m*f[:,None])
-MO={'blink':morph({'eyeBlinkLeft':1.0,'eyeBlinkRight':1.0}),'smile':morph({'mouthSmileLeft':.52,'mouthSmileRight':.52,'cheekSquintLeft':1.,'cheekSquintRight':1.,'eyeSquintLeft':.70,'eyeSquintRight':.70}),
+MO={'blink':morph({'eyeBlinkLeft':1.0,'eyeBlinkRight':1.0}),'smile':morph({'mouthSmileLeft':.52,'mouthSmileRight':.52,'cheekSquintLeft':.75,'cheekSquintRight':.75,'eyeSquintLeft':1.10,'eyeSquintRight':1.10}),
     'brow':morph({'browInnerUp':.10,'browOuterUpLeft':.42,'browOuterUpRight':.42,'eyeWideLeft':.06,'eyeWideRight':.06}),'open':morph({'jawOpen':.16,'mouthFunnel':.10})}
 # --- 唇の領域: 輪郭のエッジループを辿る
 adj={}
@@ -198,10 +198,11 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
     N=normals(Y,quads)
     we=np.zeros(len(Y)) # 目尻の外の小じわも同じ方法でならす
     for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0]); we=np.maximum(we,smooth((X2/r-.78)/.18)*smooth((2.3-X2/r)/.5)*smooth((1.1-np.abs(Y[:,1]-c[1])/r)/.4)*smooth((np.linalg.norm(Y-c,axis=1)/r-1.04)/.14))
+    for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0])/r; Y2=(Y[:,1]-c[1])/r; we=np.maximum(we,.9*smooth((X2+1.6)/.4)*smooth((1.7-X2)/.4)*smooth((-.62-Y2)/.22)*smooth((Y2+2.3)/.5)*(Y[:,2]>c[2]-.6*r)) # 笑ったときの下まぶたの下: 袋のような段にせず、頬へなだらかにつなぐ
     for _ in range(90): morphs['smile']+=(Aq@morphs['smile']/dq[:,None]-morphs['smile'])*(.7*np.maximum(ws,we))[:,None]
 # 笑うと頬の肉が持ち上がって丸くなる（目が笑って見える決め手）: 頬骨の下の前面を、外と上へふくらませる
 for s in 'lr':
-    c,r=eyes[s]; my=x[455][1]; P0=np.array([c[0]*1.22,my+.56*(c[1]-my),0.]); q_=np.exp(-(((Y[:,0]-P0[0])/.20)**2+((Y[:,1]-P0[1])/.145)**2))*(Y[:,2]>x[455][2]-.75)*(1-smooth(S@lip/.2)); near=np.clip((np.linalg.norm(Y-c,axis=1)/r-1.15)/.5,0,1); morphs['smile']+=(N*.054+np.array([0,.034,0]))*(q_*near)[:,None]
+    c,r=eyes[s]; my=x[455][1]; P0=np.array([c[0]*1.22,my+.56*(c[1]-my),0.]); q_=np.exp(-(((Y[:,0]-P0[0])/.20)**2+((Y[:,1]-P0[1])/.145)**2))*(Y[:,2]>x[455][2]-.75)*(1-smooth(S@lip/.2)); near=smooth((np.linalg.norm(Y-c,axis=1)/r-1.10)/1.1); morphs['smile']+=(N*.060+np.array([0,.036,0]))*(q_*near)[:,None]
 # 閉じた目: 上まぶたの縁を下まぶたの縁へぴったり合わせる（元の変形のままだと鼻側にすき間が残り、目尻では縁を通り越して段になる）
 for s in 'lr':
     c,r=eyes[s]; sg=np.sign(c[0]); D=Y-c; R_=np.linalg.norm(D,axis=1); az_=np.arctan2(D[:,0]*sg,D[:,2]); hz=np.hypot(D[:,0],D[:,2]); el_=np.arctan2(D[:,1],hz)
@@ -290,7 +291,7 @@ def lashes(s,upper):
     # 縁のきわの細い影の線（アイライン）
     rI=np.array([i for _,i in rim]); m_=44; tt=np.linspace(0,1,m_); src=np.linspace(0,1,len(R)); C_=np.column_stack([np.interp(tt,src,R[:,k]) for k in range(3)])
     for _ in range(2): C_[1:-1]=(C_[:-2]+C_[1:-1]*2+C_[2:])/4
-    o_=(C_-c)/np.linalg.norm(C_-c,axis=1,keepdims=True); addv(C_+o_*.0015*r,r*np.interp(tt,[0,.12,.5,.88,1],[.002,.012,.024,.020,.001] if upper else [.0005,.001,.0016,.0035,.001]),rI[np.round(tt*(len(rI)-1)).astype(int)],0 if upper else .3)
+    o_=(C_-c)/np.linalg.norm(C_-c,axis=1,keepdims=True); addv(C_+o_*.0015*r,r*np.interp(tt,[0,.12,.5,.88,1],[.002,.013,.027,.036,.008] if upper else [.0005,.001,.0016,.0035,.001]),rI[np.round(tt*(len(rI)-1)).astype(int)],0 if upper else .3)
     # まばたき: まつげは根元をまぶたの縁につけたまま、眼球の中心のまわりに縁と一緒に回す（高さだけ縮めると目尻で団子になる）
     MB=np.array([morphs['blink'][i] for i in rI])
     for _ in range(6): MB[1:-1]=(MB[:-2]+MB[1:-1]*2+MB[2:])/4
