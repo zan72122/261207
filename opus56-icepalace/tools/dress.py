@@ -101,7 +101,7 @@ def petalflower(m,c,nr,r,npet,attr,ji,jw,cup=.35,rot=0,core=True):
     if core: s,sf=sphere(c+nr*r*.10,r*.20,8,6); put(G,s,(s-c-nr*r*.10)/(r*.2),sf,ji,jw,[0,.8,0,0])
 for s in (1,-1):
     for k,(x0,y0,amp,L_,cur) in enumerate([(.004,WY+.02,.020,.235,1.),(.010,WY+.10,.016,.150,1.25),(.018,WY+.03,.014,.150,1.6)]):
-        u=np.linspace(0,1,70); y=y0+L_*u; x=s*(x0+.075*cur*u**1.2+amp*np.sin(u*9+k)); ok=y<neck(x,np.full(70,.1))-.008; x,y=x[ok],y[ok]; pt,nn=onb(x,y); pt=smoothp(pt,4,False)+nn*.0012; jj=wt(pt); sweep(G,pt,.00115*(1-.5*np.linspace(0,1,len(pt))),*jj,[0,.5,0,0],5)
+        u=np.linspace(0,1,70); y=y0+L_*u; x=s*(x0+.075*cur*u**1.2+amp*np.sin(u*9+k)); ok=y<neck(x,np.full(70,.1))-.008; x,y=x[ok],y[ok]; pt,nn=onb(x,y); pt=smoothp(pt,4,False)+nn*.0012; jj=wt(pt); sweep(G,pt,.00115*(1-.5*np.linspace(0,1,len(pt))),*jj,[0,.5,0,0],5); petalflower(G,pt[-1]+nn[-1]*.0006,nn[-1],.0060,5,[0,.6,0,0],jj[0][-1:],jj[1][-1:],.2) # 蔓の先は小花で終える（糸の切れ端に見せない）
         for c_ in range(5,len(pt)-3,9): # 渦と葉
             d=(pt[c_+2]-pt[c_-2]); d/=np.linalg.norm(d); e=np.cross(nn[c_],d)*(1 if (c_//9)%2 else -1); h=np.linspace(0,1,16); sp_=pt[c_]+d*(.012*np.sin(h*4.2))[:,None]+e*(.013*(1-np.cos(h*4.2))*.62*(1-.25*h))[:,None]; sp_,_=surf(sp_,.0014); sweep(G,sp_,.0008*(1-.6*h),*wt(sp_),[0,.5,0,0],5)
             for z in (.35,): petalflower(G,sp_[-1],nn[c_],.0052,5,[0,.6,0,0],wt(sp_[-1:])[0],wt(sp_[-1:])[1],.2)
@@ -148,9 +148,9 @@ RB=RV[-1]+np.array([0,-.0006,0]); sweep(F,RB,.0032,*rw(RB,1.),[0,.5,2.,0],10,Tru
 for dy in (.0290,): g_=ring(WY+dip+dy,.0040); sweep(G,g_,.0013,*rw(g_,0.),[0,.5,0,0],6,True)
 waist=ring(WY+dip-.022,.0028); e=ring(WY+dip,.0080); k0_=int(np.argmin(np.abs(an_-.98))); f0=e[k0_]; ft=e[(k0_+3)%240]-e[(k0_-3)%240]; ft[1]=0; ft/=np.linalg.norm(ft); fn_=np.cross(ft,[0,1.,0]); FW=lambda v: ft*v[0]+np.array([0,1.,0])*v[1]+fn_*v[2] # 花束は左の腰骨の上（前で重ねた手に隠れない所）。接線・上・外向きの枠で置く
 jo=(jb[0][:1],jb[1][:1])
-for dx,dy,r_,np_,tn in [(0,.004,.026,6,.0),(.034,-.004,.019,5,.35),(-.031,-.006,.020,5,.7),(.012,-.027,.016,5,.5),(-.014,.029,.014,5,.9),(-.050,.006,.013,5,.2)]:
+for dx,dy,r_,np_,tn in [(0,.004,.026,6,.0),(.034,-.004,.019,5,.35),(-.031,-.002,.020,5,.7),(.019,-.007,.0135,5,.5),(-.014,.029,.014,5,.9),(-.050,.006,.013,5,.2)]:
     c_=f0+FW([dx,dy,.012-abs(dx)*.42]); petalflower(F,c_,FW([dx*9,dy*6+.15,1.]),r_,np_,[0,0,4.,tn],*jo,.42,rng.random()*2); petalflower(F,c_+FW([0,0,r_*.10]),FW([dx*9,dy*6+.15,1.]),r_*.62,np_,[0,0,4.,tn+.05],*jo,.75,.5+rng.random())
-for dx,dy,an in [(.055,.006,.2),(-.068,.0,2.9),(.030,-.036,-.9),(-.030,-.035,-2.2),(.022,.026,.9)]: # 葉
+for dx,dy,an in [(.055,.006,.2),(-.068,.0,2.9),(.034,-.014,-.35),(.022,.026,.9)]: # 葉（帯の下端より下には出さない: 広がるスカートに埋もれて、切れ端に見える）
     U,V=np.meshgrid(np.linspace(0,1,9),np.linspace(-1,1,5),indexing='ij'); d=FW([np.cos(an),np.sin(an),0]); e_=FW([-np.sin(an),np.cos(an),0]); w_=.0085*np.sin(np.pi*np.clip(U*.95+.03,0,1))**.8; pp=f0+FW([dx*.72,dy*.7,.012-abs(dx)*.42])+d*(U*.034)[...,None]+e_*(V*w_)[...,None]+fn_*(.006*U-.018*U**2+.004*np.abs(V))[...,None]; i=np.arange(45).reshape(9,5); fa=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); pp=pp.reshape(-1,3); put(F,pp,tnorm(pp,tri(fa)),fa,*jo,np.column_stack([U.ravel(),V.ravel()*.5+.5,np.full(45,5.),np.zeros(45)]))
 s1,f1=sphere(np.zeros(3),1.,28,20); z=s1[:,2]; w_=np.interp(z,[-1,-.6,0,.5,.85,1],[.62,.72,.80,1.,.80,.55]); SH_=acc(); pp=np.column_stack([s1[:,0]*.037*w_,.036+np.where(s1[:,1]>0,s1[:,1]*np.interp(z,[-1,-.2,.4,1],[.050,.040,.026,.016]),s1[:,1]*.034),z*.115]); put(SH_,pp,tnorm(pp,tri(f1) if f1.shape[1]==4 else f1),f1,0,None,[0,.5,2.,0]); out['shoe']=fin(SH_) # サテンの靴（片足・裾から爪先が覗く）
 # --- 首飾り（細い金鎖＋しずく形の宝石）
@@ -167,7 +167,7 @@ def gem(m,c,n_,r,el,ji,jw,tone):
     n_=n_/np.linalg.norm(n_); a=np.cross([0,1.,.01],n_); a/=np.linalg.norm(a); b=np.cross(n_,a); an=np.arange(8)*np.pi/4; ring=lambda R,z:c+(a[None]*np.cos(an)[:,None]*R+b[None]*np.sin(an)[:,None]*R*el)+n_*z; P_=np.vstack([ring(r*.55,r*.55),ring(r,r*.18),ring(r*.9,-r*.1),[c+n_*r*.58],[c-n_*r*.70]]); f=[] # 裏側もとがった底まで作る（後ろ姿で、縁の輪だけに見えないように）
     for k in range(8): j=(k+1)%8; f+=[[24,k,j,j],[k,8+k,8+j,j],[8+k,16+k,16+j,8+j],[16+k,25,16+j,16+j]]
     f=tri(np.array(f)); V_=P_[f].reshape(-1,3); fn=np.repeat(np.cross(V_[1::3]-V_[0::3],V_[2::3]-V_[0::3]),3,0); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12; fl=(fn*(V_-c)).sum(1).mean()<0; put(m,V_,-fn if fl else fn,np.arange(len(V_)).reshape(-1,3)[:,::-1] if fl else np.arange(len(V_)).reshape(-1,3),ji,jw,np.stack([.5+.42*((V_-c)@a)/r,.5+.42*((V_-c)@b)/(r*el),np.ones(len(V_)),np.full(len(V_),tone)],1)) # xy: 石の中での位置（カットの面を描くため）
-k0=int(np.argmin(np.abs(an))); pc=Pn[k0]; jn=(jj[0][k0:k0+1],jj[1][k0:k0+1]); gem(G,pc+np.array([0,-.0142,.0050]),np.array([0,.12,1.]),.0062,1.45,*jn,.0); a_=np.linspace(0,2*np.pi,17)[:-1]; sweep(G,pc+np.stack([.0006*np.sin(a_),-.0030+.0030*np.cos(a_),.0018+.0020*np.sin(a_)],1),.00055,np.repeat(jn[0],16,0),np.repeat(jn[1],16,0),[0,.5,0,0],5,True) # 丸カン: 鎖と宝石をつなぐ
+k0=int(np.argmin(np.abs(an))); pc=Pn[k0]; jn=(jj[0][k0:k0+1],jj[1][k0:k0+1]); pg_,ng_,_=skin_pt((pc+np.array([0,-.0146,0]))[None],.0058); gem(G,pg_[0],ng_[0]*.5+np.array([0,.06,.5]),.0060,1.42,*jn,.0); a_=np.linspace(0,2*np.pi,17)[:-1]; sweep(G,pc+np.stack([.0006*np.sin(a_),-.0030+.0030*np.cos(a_),.0018+.0020*np.sin(a_)],1),.00055,np.repeat(jn[0],16,0),np.repeat(jn[1],16,0),[0,.5,0,0],5,True) # 丸カン: 鎖と宝石をつなぐ
 for dk,r_ in [(7,.0030),(-7,.0030),(13,.0024),(-13,.0024)]: pg_,ng_,_=skin_pt((Pn[k0+dk]+np.array([0,-.0050-.35*r_,0]))[None],r_*.75); gem(G,pg_[0],ng_[0],r_,1.1,*jn,.35); sweep(G,Pn[k0+dk]+nn[k0+dk]*.0012+np.stack([.0004*np.sin(a_),-.0017+.0021*np.cos(a_),.0012*np.sin(a_)],1),.00045,np.repeat(jn[0],16,0),np.repeat(jn[1],16,0),[0,.5,0,0],5,True) # 小さな丸カンで鎖に下げる
    
 # --- 髪花とティアラ

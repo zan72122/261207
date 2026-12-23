@@ -204,6 +204,8 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
     for _ in range(14): Y=Y+(Aq@Y/dq[:,None]-Y)*(.55*wu)[:,None]
     for s in 'lr': # 目尻の皮膚の厚み: 斜めから見たとき、遠い側の白目が背景に直接触れず、目尻の皮膚が外側に細く回り込んで見えるようにする
         c,r=eyes[s]; D=Y-c; R_=np.linalg.norm(D,axis=1); a_=np.arctan2(D[:,0]*np.sign(c[0]),D[:,2]); w_=smooth((a_-.62)/.45)*smooth((2.3-a_)/.7)*smooth((R_/r-.99)/.03)*smooth((2.5-R_/r)/1.25)*np.exp(-(D[:,1]/(r*1.05))**2); Y=Y+D/R_[:,None]*(r*.115*w_)[:,None]
+    for s in 'lr': # 下まぶたの縁の厚み: 縁の面を前へ少し倒し、正面からも濡れた細い棚が見えるようにする（虹彩がまぶたの線でいきなり切れて見えない）
+        c,r=eyes[s]; Q=(Y-c)/r; X2=Q[:,0]*np.sign(c[0]); d_=np.linalg.norm(Q,axis=1); e0=-.505+.36*(X2-.3)**2; w_=smooth((d_-1.015)/.075)*(1-smooth((d_-1.17)/.55))*np.exp(-((Q[:,1]-e0)/.24)**2)*(Q[:,1]<-.02)*smooth((X2+.72)/.30)*smooth((.98-X2)/.30)*(Q[:,2]>0); Y[:,1]-=r*.062*w_
     N=normals(Y,quads)
     wn=np.zeros(len(Y)) # 目の下から頬: 面の向きだけを、まわりから張った膜のように広くならす（目頭から斜めに落ちる溝と、その下のふくらみの照りを消し、頬まで一つの丸い面に見せる）
     for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0])/r; Y2=(Y[:,1]-c[1])/r; wn=np.maximum(wn,smooth((X2+1.35)/.45)*smooth((1.75-X2)/.5)*smooth((-.72-Y2)/.22)*smooth((Y2+2.6)/.6)*smooth((np.abs(Y[:,0])/r-.88-.35*smooth((-1.1-Y2)/.4))/.30)*(Y[:,2]>c[2]-.6*r))
@@ -216,6 +218,8 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
 # 笑うと頬の肉が持ち上がって丸くなる（目が笑って見える決め手）: 頬骨の下の前面を、外と上へふくらませる
 for s in 'lr':
     c,r=eyes[s]; my=x[455][1]; P0=np.array([c[0]*1.22,my+.56*(c[1]-my),0.]); q_=np.exp(-(((Y[:,0]-P0[0])/.20)**2+((Y[:,1]-P0[1])/.145)**2))*(Y[:,2]>x[455][2]-.75)*(1-smooth(S@lip/.2)); near=smooth((np.linalg.norm(Y-c,axis=1)/r-1.10)/1.1); morphs['smile']+=(N*.060+np.array([0,.036,0]))*(q_*near)[:,None]
+for s in 'lr': # 笑っても下まぶたは一直線にならず、眼球の丸みに沿った浅い弧を保つ
+    c,r=eyes[s]; Q=(Y-c)/r; X2=Q[:,0]*np.sign(c[0]); w_=np.exp(-((X2-.20)/.66)**4)*smooth((1.75-np.linalg.norm(Q,axis=1))/.6)*(Q[:,2]>0)*smooth((.05-Q[:,1])/.25); morphs['smile'][:,1]*=1-.24*w_
 # 閉じた目: 上まぶたの縁を下まぶたの縁へぴったり合わせる（元の変形のままだと鼻側にすき間が残り、目尻では縁を通り越して段になる）
 for s in 'lr':
     c,r=eyes[s]; sg=np.sign(c[0]); D=Y-c; R_=np.linalg.norm(D,axis=1); az_=np.arctan2(D[:,0]*sg,D[:,2]); hz=np.hypot(D[:,0],D[:,2]); el_=np.arctan2(D[:,1],hz)
