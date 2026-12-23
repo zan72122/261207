@@ -10,24 +10,24 @@ keep 64 -292 7.5 7 0
 # ---- C1 landmarks: x z yaw
 townhall 18 -184.2 0
 market 78 -184.6 0
-# merchants' row: x z w d floors roof(0 gable 1 eaves 2 stepped 3 gambrel 4 hip) wall(0 plaster 1 clapboard 2 timber 3 brick 4 stone 5 plank) L C H shop hoist yaw
-merchant -23.5 -183.4 7.4 9.6 3 1 0 .84 .04 78 1 0 0
-merchant -16.2 -183.2 6.8 9.6 3 0 1 .62 .05 235 0 0 0
-merchant -9.6 -183.4 6.2 9.8 3 0 0 .74 .10 82 1 0 0
-merchant -3.4 -183.2 6.0 9.6 4 0 1 .46 .12 30 0 1 0
-merchant 32.9 -183.4 6.0 10 3 2 3 .47 .10 34 1 0 0
-merchant 38.6 -183.6 5.2 9.8 4 0 1 .80 .05 165 0 0 0
-merchant 50.4 -183.4 6.0 10 4 0 5 .46 .12 30 0 1 0
-merchant 56.5 -183.6 6.0 10 4 0 1 .76 .10 82 0 1 0
-merchant 62.4 -183.4 5.6 9.6 3 0 1 .90 .02 88 1 0 0
-merchant 96.6 -183.4 6.4 10 4 0 1 .50 .13 28 0 1 0
-merchant 103.1 -183.6 6.4 10 4 0 1 .62 .06 150 0 1 0
-merchant 109.6 -183.3 6.4 10 4 0 5 .44 .07 48 0 1 0
-merchant 116.0 -183.6 6.2 10 3 2 0 .86 .06 85 1 0 0
-merchant 122.3 -183.4 6.2 10 4 0 1 .60 .06 240 0 1 0
-merchant 128.6 -183.5 6.2 10 4 0 1 .74 .11 75 0 1 0
-merchant 139.4 -183.6 7.4 9.6 2 1 2 .86 .03 85 1 0 0
-merchant 146.6 -182.6 6.6 9.0 2 3 5 .46 .11 32 0 0 0
+# merchants' row: x z w d floors roof(0 gable 1 eaves 2 stepped 3 gambrel 4 hip) wall(0 plaster 1 clapboard 2 timber 3 brick 4 stone 5 plank) L C H shop hoist yaw side-windows
+merchant -23.5 -183.4 7.4 9.6 3 1 0 .84 .04 78 1 0 0 1
+merchant -16.2 -183.2 6.8 9.6 3 0 1 .62 .05 235 0 0 0 0
+merchant -9.6 -183.4 6.2 9.8 3 0 0 .74 .10 82 1 0 0 0
+merchant -3.4 -183.2 6.0 9.6 4 0 1 .46 .12 30 0 1 0 1
+merchant 32.9 -183.4 6.0 10 3 2 3 .47 .10 34 1 0 0 1
+merchant 38.6 -183.6 5.2 9.8 4 0 1 .80 .05 165 0 0 0 1
+merchant 50.4 -183.4 6.0 10 4 0 5 .46 .12 30 0 1 0 1
+merchant 56.5 -183.6 6.0 10 4 0 1 .76 .10 82 0 1 0 0
+merchant 62.4 -183.4 5.6 9.6 3 0 1 .90 .02 88 1 0 0 1
+merchant 96.6 -183.4 6.4 10 4 0 1 .50 .13 28 0 1 0 0
+merchant 103.1 -183.6 6.4 10 4 0 1 .62 .06 150 0 1 0 0
+merchant 109.6 -183.3 6.4 10 4 0 5 .44 .07 48 0 1 0 0
+merchant 116.0 -183.6 6.2 10 3 2 0 .86 .06 85 1 0 0 0
+merchant 122.3 -183.4 6.2 10 4 0 1 .60 .06 240 0 1 0 0
+merchant 128.6 -183.5 6.2 10 4 0 1 .74 .11 75 0 1 0 1
+merchant 139.4 -183.6 7.4 9.6 2 1 2 .86 .03 85 1 0 0 1
+merchant 146.6 -182.6 6.6 9.0 2 3 5 .46 .11 32 0 0 0 1
 # alleys through the row: x width
 alley 44.6 4.8
 alley 28.2 2.2

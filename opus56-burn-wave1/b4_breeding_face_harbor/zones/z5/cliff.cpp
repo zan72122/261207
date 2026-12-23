@@ -1,7 +1,7 @@
 // cliff.cpp — E2/E1: the castle rock. Amplifier: terrain height field -> 3D displacement SDF (strata benches, joint columns, blocks, gullies, crags) -> snow deposition
 // -> switchback road carved along solved contour lines, retaining walls, lamps -> ray-traced frozen fall -> clinging trees, boulders.
 #include "common.h"
-#define CLIFF_V 4 // bump when the rock SDF changes
+#define CLIFF_V 5 // bump when the rock SDF changes
 namespace z5 {
 struct Fld{float x0,z0,d;int nx,nz;std::vector<float> v;Fld(float a,float b,float c,float e,float dd):x0(a),z0(b),d(dd),nx((c-a)/dd+1),nz((e-b)/dd+1),v((size_t)nx*nz,0){}
   float operator()(float x,float z)const{float u=clampf((x-x0)/d,0,nx-1.001f),w=clampf((z-z0)/d,0,nz-1.001f);int i=u,j=w;float a=u-i,b=w-j;const float*q=&v[(size_t)j*nx+i];return (q[0]*(1-a)+q[1]*a)*(1-b)+(q[nx]*(1-a)+q[nx+1]*a)*b;}
@@ -25,10 +25,10 @@ void buildCliff(Shared&S){World&W=*S.W;Mats&M=S.M;const float X0=174,Z0=-392,X1=
       float gl=noise(vec3(p.x*.052f+3,5,p.z*.052f)),g2=noise(vec3(p.x*.13f,9.3f,p.z*.13f));float Y=p.y+4.2f*noise(vec3(p.x*.030f,1,p.z*.030f))+1.3f*noise(p*.10f);
       auto saw=[](float t,float lip){return t<1-lip?t/(1-lip):(1-t)/lip;};float u1=Y/8.6f,i1=std::floor(u1),s1=saw(u1-i1,.10f)*(.30f+1.0f*sat(.5f+1.3f*noise(vec3(p.x*.055f,i1*7.7f,p.z*.055f))));float u2=Y/2.55f+.3f*g2,i2=std::floor(u2),s2=saw(u2-i2,.14f)*(.25f+1.1f*sat(.5f+1.4f*noise(vec3(p.x*.12f,i2*5.1f,p.z*.12f))));
       vec3 w(.9f*noise(vec3(p.x*.2f,p.y*.10f,p.z*.2f)),0,.9f*noise(vec3(p.x*.2f,p.y*.10f+40,p.z*.2f)));Vor v=worley(vec3((p.x+w.x)*.30f,i1*3.1f+u1*.12f,(p.z+w.z)*.30f),.95f);float col=(v.id.x-.45f)*2.1f-1.0f*(1-smooth(.02f,.17f,v.f2-v.f1));Vor b=worley(vec3(p.x*.85f,p.y*.62f,p.z*.85f)+w*.5f,1);float blk=(b.id.y-.5f)*.62f-.30f*(1-smooth(.02f,.16f,b.f2-b.f1));
-      float d=1.0f+3.9f*s1+1.15f*s2+col+blk+3.0f*gl+1.1f*g2+.30f*noise(p*1.1f)+.14f*noise(p*2.9f);d*=rk;d=smax(d,.18f,.5f);d=mix(-1.4f,d,smooth(0.f,.55f,k));f=D-d;if(h>70)f=smax(f,(p.y-90.9f-.9f*g2)*.8f,.5f);}
+      float d=(1.0f+3.9f*s1+1.15f*s2+3.0f*gl+1.1f*g2)*rk+(col*std::max(rk,.62f)+blk+.9f*(1-rk))+.30f*noise(p*1.1f)+.14f*noise(p*2.9f);d=smax(d,.18f,.5f);d=mix(-1.4f,d,smooth(0.f,.55f,k));f=D-d;if(h>70)f=smax(f,(p.y-90.9f-.9f*g2)*.8f,.5f);}
     for(auto&c:cr){vec3 q=p-c.p;float r2=length(vec2(q.x,q.z));if(r2>c.r+5||q.y>c.h+4||q.y<-14)continue;float t=clampf((q.y+4)/(c.h+4),0,1.2f);float a=std::atan2(q.z,q.x);float rad=c.r*(1.12f-.80f*std::pow(sat(t),1.5f))*(1+.22f*noise(vec3(std::cos(a)*1.6f+c.ex,q.y*.12f,std::sin(a)*1.6f)));Vor v=worley(vec3(p.x*.42f+c.ex,p.y*.10f,p.z*.42f),.95f);float g=std::max(r2-rad-(v.id.x-.5f)*1.6f+.6f*(1-smooth(.02f,.16f,v.f2-v.f1)),q.y-c.h*(.72f+.45f*v.id.y));g-=.35f*noise(p*.8f)+.15f*noise(p*2.3f);f=smin(f,g*.8f,.6f);}
     if(ud<hw+5){float n1=noise(vec3(p.x*.09f,uy*.07f,p.z*.09f)+vec3(9)),e=hw+.7f+2.2f*sat(.35f+1.2f*n1);Vor v=worley(vec3(p.x*.45f,p.y*.22f,p.z*.45f),1),b=worley(p*.95f,1);float g=std::max(ud-e,p.y-(uy-1.5f-2.6f*sat(.3f+1.5f*noise(vec3(p.x*.11f+4,uy*.1f,p.z*.11f)))))-(v.id.x-.5f)*1.5f+.6f*(1-smooth(.02f,.16f,v.f2-v.f1))-(b.id.y-.5f)*.5f+.2f*(1-smooth(.02f,.15f,b.f2-b.f1))-.2f*noise(p*1.3f);f=smin(f,g*.85f,.5f);} // rock shoulder that carries the road
-    if(rd<hw+3){float g=std::max(rd-(hw+.45f),std::max(ry-.15f-p.y,p.y-(ry+4.4f)));f=smax(f,-g,.35f);}
+    if(rd<hw+3){float g=std::max(rd-(hw+.45f+.55f*std::fabs(noise(p*.55f))+.25f*noise(p*1.7f)),std::max(ry-.15f-p.y,p.y-(ry+4.4f)));f=smax(f,-g,.35f);}
     return f*.85f;};
   auto cull=[&](const Mesh&cl){std::vector<uint8_t> up(cl.P.size());pfor(cl.P.size(),[&](size_t i){up[i]=cl.P[i].y>H(cl.P[i].x,cl.P[i].z)-.35f;},4096);Mesh q;std::vector<int> id(cl.P.size(),-1);for(auto&f:cl.F)if(up[f[0]]||up[f[1]]||up[f[2]]){std::array<uint32_t,3> g;for(int k=0;k<3;k++){int&i=id[f[k]];if(i<0){i=q.P.size();q.P.push_back(cl.P[f[k]]);q.N.push_back(cl.N[f[k]]);}g[k]=i;}q.F.push_back(g);}return q;};
   uint32_t hk=7;for(auto&r:S.L)if(r.k=="roadp"||r.k=="roadc"||r.k=="crag")for(float v:r.v)hk=hashc(hk,(uint32_t)(int)(v*100));for(int i=0;i<200;i++)hk=hashc(hk,(uint32_t)(int)(W.T.h(180+i*.6f,-330+i)*50));char kb[64];snprintf(kb,64,"z5_cliff_v%d_%08x",CLIFF_V,hk);std::string key=kb;

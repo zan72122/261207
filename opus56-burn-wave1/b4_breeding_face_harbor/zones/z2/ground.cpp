@@ -2,7 +2,8 @@
 #include "z2.h"
 namespace z2 {
 static float segD(vec2 p,vec2 a,vec2 b){vec2 d=b-a,q=p-a;float t=sat(dot(q,d)/std::max(1e-6f,dot(d,d)));return length(q-d*t);}
-float Ground::base(float x,float z)const{float e=smooth(-166,-157,z)*smooth(61,53,z);float t=smooth(-14.8f,-22.5f,x);float y=(1.15f+.12f*noise(vec3(0,3,z*.05f)))*t*e;float tt=smooth(-29.5f,-35.f,x);if(tt>0)y=mix(y,W->T.h(x,z)+.10f,tt);else if(x<-27)y=std::max(y,W->T.h(x,z)+.10f);return y;}
+float Ground::base(float x,float z)const{ // terrain has a 1.9 m bank at x=-27.5: the yards sit below it, the back lane is levelled on top of it
+  float e=smooth(-166,-157,z)*smooth(61,53,z);float y=(1.15f+.12f*noise(vec3(0,3,z*.05f)))*smooth(-14.8f,-22.5f,x);y=mix(y,1.88f,smooth(-25.7f,-27.25f,x))*e;if(x<-26.5f){float T=W->T.h(x,z);if(x<-29.8f)y=mix(1.88f*e,T+.10f,smooth(-29.8f,-31.2f,x));y=std::max(y,T+.09f);}return y;}
 float Ground::trail(float x,float z)const{float k=0;for(auto&t:trails)for(size_t i=0;i+1<t.p.size();i++){vec2 a=t.p[i],b=t.p[i+1];float m=t.w+.6f;if(x<std::min(a.x,b.x)-m||x>std::max(a.x,b.x)+m||z<std::min(a.y,b.y)-m||z>std::max(a.y,b.y)+m)continue;float d=segD({x,z},a,b);k=std::max(k,1-smooth(t.w*.5f-.15f,t.w*.5f+.22f,d+.12f*noise(vec3(x*2.3f,1,z*2.3f))));}return k;}
 float Ground::h(float x,float z)const{ // snow surface
   float b=base(x,z);float tr=0,bank=0,rut=0;for(auto&t:trails)for(size_t i=0;i+1<t.p.size();i++){vec2 a=t.p[i],c=t.p[i+1];float m=t.w+.9f;if(x<std::min(a.x,c.x)-m||x>std::max(a.x,c.x)+m||z<std::min(a.y,c.y)-m||z>std::max(a.y,c.y)+m)continue;float d=segD({x,z},a,c)+.10f*noise(vec3(x*2.1f,1,z*2.1f));float k=1-smooth(t.w*.5f-.15f,t.w*.5f+.22f,d);tr=std::max(tr,k);bank=std::max(bank,std::exp(-sqr((d-t.w*.5f-.33f)/.22f)));if(t.w>2.4f)rut=std::max(rut,std::max(std::exp(-sqr((d-.70f)/.13f)),0.f)*k);}

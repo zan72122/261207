@@ -80,15 +80,14 @@ lane 2.4 199 -199  202 -184  201 -168  196 -152  190 -140  184 -128
 lane 2.6 171 -181  175 -168  176 -155  174 -141  176 -127  181 -113  188 -101
 lane 2.0 176 -155  188 -160  201 -168
 lane 2.0 184 -128  196 -121  208 -116  219 -108
-wharf 164 -146  142 -141  4.4          # shore x z -> sea end x z, width
-wharf 172 -112  157 -106  3.2
-boathouse 165 -160.5  -1.75
-boathouse 165.8 -154  -1.65
-boathouse 167 -136  -1.55
-boathouse 168.6 -128.6  -1.45
-boathouse 170.5 -121  -1.5
-boathouse 178 -98  -1.2
-boatyard 167.5 -170.5  2.6             # half-built boat on stocks, two shipwrights and a lantern (story)
+wharf 164 -143.6  140 -142.6  4.4          # shore x z -> sea end x z, width
+wharf 172 -107.8  152 -106  3.2
+boathouse 0 -160.0  .05               # z on the quay (x follows the shore), small turn
+boathouse 0 -151.8 -.06
+boathouse 0 -122.0  .04
+boathouse 0 -114.2 -.05
+boathouse 0 -101.5  .08
+boatyard 160.5 -173.5  2.9             # half-built boat on stocks, two shipwrights and a lantern (story)
 rack 184 -145 .5
 rack 187 -137 .6
 rack 180 -119 1.2
@@ -98,11 +97,11 @@ nets 178.5 -148 1.5
 nets 169.5 -143.5 .2
 smokehouse 196 -135 -1.2
 well 186 -190.5
-boat 150 -149 .5
-boat 147 -136.5 -.4
+boat 150 -146.6 .1
+boat 147 -139.2 -.1
 boat 154 -101 .9
-boat 158 -114 2.3
-boat 143 -148 1.1
+boat 155 -110.6 .2
+boat 141 -152 1.1
 # --- E4 back of the headland, east channel, hill behind the castle
 farm 186 -392 .3 3                    # x z yaw size
 farm 206 -432 -.2 2

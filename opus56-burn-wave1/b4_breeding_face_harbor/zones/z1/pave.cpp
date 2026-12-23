@@ -50,7 +50,7 @@ static void band(World&W,Bin&out,const std::vector<float>&X,const std::vector<fl
     out.add(mats[L],m);}}
 void buildPaving(World&W){Bin b;int st=W.K.cobble({.47f,.022f,268},.15f,.20f);
   auto Xn=graded({{-9.3f,.050f},{-3.2f,.040f},{-.80f,.0148f},{.80f,.0148f},{3.0f,.038f},{5.56f,.038f}}),Xm=graded({{-9.3f,.084f},{5.3f,.084f},{5.56f,.045f}}),Xf_=graded({{-9.3f,.125f},{5.2f,.125f},{5.56f,.05f}}),Xs=graded({{-9.3f,.11f},{5.2f,.11f},{5.56f,.045f}});
-  band(W,b,Xn,graded({{-13,.046f},{-3.4f,.0162f},{1.4f,.0150f},{5.5f,.030f},{13,.052f}}),&Xm,&Xs,st);printf("near %zu ",b.tris());
+  band(W,b,Xn,graded({{-13,.046f},{-3.4f,.0162f},{1.4f,.0150f},{5.2f,.033f},{8.0f,.052f},{13,.066f}}),&Xm,&Xs,st);printf("near %zu ",b.tris());
   band(W,b,Xm,graded({{-46,.115f},{-13,.080f}}),&Xf_,nullptr,st);printf("mid %zu ",b.tris());band(W,b,Xf_,graded({{-165.4f,.21f},{-90,.16f},{-46,.125f}}),nullptr,nullptr,st);band(W,b,Xs,graded({{13,.095f},{60.6f,.16f}}),nullptr,nullptr,st);
   printf("z1 paving: %zu tris, %zu stamps\n",b.tris(),G->st.size());W.addStatic(std::move(b));}
 }
