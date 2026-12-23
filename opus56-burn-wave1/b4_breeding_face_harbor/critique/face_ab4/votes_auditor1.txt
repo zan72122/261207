@@ -1,0 +1,8 @@
+Q01 B B
+Q02 A B
+Q03 B B
+Q04 B B
+Q05 A A
+Q06 B B
+Q07 B B
+Q08 A A

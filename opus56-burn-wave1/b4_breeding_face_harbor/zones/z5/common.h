@@ -7,7 +7,9 @@ enum { SLIT=0, RECT=1, ROUND=2, POINT=3, OCULUS=4, STAIN=5, DOOR=6 /*open arch, 
 struct Mats { int stone,dress,dark,brick,slate,green,snow,wood,beam,iron,gold,red,blue,cream,ice,pane,plast,trod,rock; void init(World&W); };
 struct Shared { World*W=nullptr; Mats M; Caster ground; bool groundReady=false; // ground = terrain + modelled cliff (tag 1) ; filled by the cliff builder
   std::vector<vec3> road; float roadW=2.7f; std::vector<vec3> rail1,rail2; std::vector<LRow> L; std::vector<std::array<float,3>> keep; /* x,z,r: do not scatter here */
-  float gy(float x,float z)const{vec3 p,n;int t;if(groundReady&&ground.down(x,z,160,p,n,t))return p.y;return W->T.h(x,z);}
+  struct Pad{float x,z,a,hw,hd,y,ex;int style;}; std::vector<Pad> pads; std::vector<vec3> lanes; /* x, half width, z : roads the pads must not bury */ Caster padC; bool padReady=false;
+  float g0(float x,float z)const{vec3 p,n;int t;if(groundReady&&ground.down(x,z,160,p,n,t))return p.y;return W->T.h(x,z);}      // ground without the house pads
+  float gy(float x,float z)const{float g=g0(x,z);vec3 p,n;int t;if(padReady&&padC.down(x,z,160,p,n,t)&&p.y>g&&p.y<g+6)g=p.y;return g;}
   bool blocked(float x,float z,float pad=0)const{for(auto&k:keep)if(sqr(x-k[0])+sqr(z-k[1])<sqr(k[2]+pad))return true;return false;} };
 inline Xf yaw(float a){return xfR({0,1,0},a);}
 inline Xf at(vec3 p,float a=0){return xfT(p)*yaw(a);}
@@ -39,8 +41,9 @@ Bin rockProto(World&W,int mat,int seed,vec3 rr,float snow); Bin dory(World&W,Mat
 void footTrail(Shared&S,Bin&out,const std::vector<vec3>&pts,float w0,float w1,bool taperA,bool taperB,int seed,float dirt=.5f,float bank=.12f);
 // drop faces steeper than minNy and connected scraps smaller than minArea (keeps thin snow sheets from showing as shards against rock)
 void pruneSheet(Mesh&m,float minNy,float minArea);
-// snow embankment around a rectangular plinth (half size hw x hd, wall top of the snow = y0) down to the ground; front door gap on +z
-void snowSkirt(Shared&S,Bin&out,const Xf&x,float hw,float hd,float y0,float gapX,float gapW,int seed);
+// level snow terrace under every house registered in S.pads from index i0 on: flat to just past the walls, rounded corners, then an even bank (style 1: low dry-stone
+// wall along the edge first); never rises above a road or a lower neighbour. Added to S.padC, so gy() sees it.
+void buildPads(Shared&S,Bin&out,size_t i0,int seed);
 // builders
 void buildCliff(Shared&S); void buildCastle(Shared&S); void buildRail(Shared&S); void buildVillage(Shared&S); void buildWild(Shared&S);
 }

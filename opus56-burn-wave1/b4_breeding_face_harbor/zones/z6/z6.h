@@ -11,7 +11,7 @@ inline float gslope(const World&W,float x,float z,float e=5){return std::acos(cl
 float gtop(const World&W,float x,float z); // gy plus the relief of the high-resolution rock faces
 inline vec3 gp(const World&W,float x,float z,float up=0){return {x,gy(W,x,z)+up,z};}
 // ---- occupancy raster: 0 free .. 1 blocked (roads, houses, fields)
-struct Mask { float x0=-2700,z0=-4400,d=4;int nx=1800,nz=2100;std::vector<uint8_t> v;Mask():v((size_t)nx*nz,0){}
+struct Mask { float x0=-2700,z0=-4400,d=4;int nx=2090,nz=2100;std::vector<uint8_t> v;Mask():v((size_t)nx*nz,0){}
   float at(float x,float z)const{int i=(x-x0)/d,j=(z-z0)/d;return i<0||j<0||i>=nx||j>=nz?0.f:v[(size_t)j*nx+i]/255.f;}
   void put(float x,float z,float k){int i=(x-x0)/d,j=(z-z0)/d;if(i<0||j<0||i>=nx||j>=nz)return;uint8_t q=sat(k)*255;auto&o=v[(size_t)j*nx+i];if(q>o)o=q;}
   void disk(float x,float z,float r,float soft=6,float k=1){for(float b=z-r-soft;b<=z+r+soft;b+=d)for(float a=x-r-soft;a<=x+r+soft;a+=d){float l=length(vec2(a-x,b-z));put(a,b,k*(1-smooth(r,r+soft,l)));}}
@@ -20,7 +20,7 @@ struct Mask { float x0=-2700,z0=-4400,d=4;int nx=1800,nz=2100;std::vector<uint8_
 };
 extern Mask occ,open_; // occ: nothing may grow; open_: clearings (forest density falls, meadows/fields)
 struct Protos; // prototype registry
-struct HouseSet { std::vector<int> chalet,farm,barn,shed,stack,church,rack; std::map<int,vec2> half; /* footprint half sizes */ std::vector<float> chaletR; };
+struct HouseSet { std::vector<int> chalet,farm,barn,shed,stack,church,rack; std::map<int,vec2> half; /* footprint half sizes */ std::map<int,float> eave; std::vector<float> chaletR; };
 struct Kitset { // object ids shared between files
   std::vector<int> dense,sparse,steep,mixed,bare,young,single,snag,stump,logs,edge; // vegetation
   std::vector<int> crag,cragS,boulder,drift;                                        // rock
@@ -39,13 +39,16 @@ void lakeIce(World&W,float level,float x0,float z0,float x1,float z1,int seed,bo
 std::vector<vec3> route(const World&W,const std::vector<vec2>&way,float maxGrade=.16f); // least-cost road between way points (switchbacks appear by themselves)
 void road(World&W,const std::vector<vec3>&p,float width,float dirt,int seed,bool walls=true,bool banks=true);
 float throughRoad(vec2 a,vec2&b,float reach); void roadsSeal(); // nearest point on a through road; seal: what is registered so far are the through roads
-std::vector<vec3> throughWithin(float x,float z,float R);
+std::vector<std::vector<vec3>> throughWithin(float x,float z,float R);
 void roadsReset(); void roadJoin(float x,float z,float w); void roadsTie(World&W); void buildRoads(World&W);
 float roadGap(float x,float z,float*w=nullptr); float roadClear(float x,float z,float yaw,float hx,float hz); // metres to the nearest road edge
 void hamlets(World&W,const std::vector<LRow>&L); void landmarks(World&W,const std::vector<LRow>&L,int pass); // pass 0 roads and big things, 1 after the hamlets: fields, fences, props
 void onRoadLater(int obj,float x,float z,float yaw,vec4 ia); float roadY(const World&W,float x,float z); // surface of the finished road (or the ground)
 vec2 footprint(const Bin&b); int houseObj(World&W,const Bin&b,bool reg=true); bool plotFree(float x,float z,float hx,float hz); void addPlot(float x,float z,float yaw,float hx,float hz);
 bool findPlot(World&W,int obj,float&x,float&z,float yaw,float reach); // nearest spot whose outline is clear of every road and every other house
+int dryMat(World&W); // dry-stone masonry
+float plotGap(float x,float z); // metres to the outline of the nearest house (99 = none near)
+bool seat(World&W,int obj,float x,float z,float yaw,float&y); // height of a house dug into the slope; false if the slope would bury it
 void plotReport(); void shipyard(World&W,const std::vector<LRow>&L); void sea(World&W,const std::vector<LRow>&L);
 Bin gableRoof(World&W,float w,float d,float eave,float pitch,int mat,float oe,float og,float snow,int seed,bool front=true); // roof slabs + snow, ridge along z
 int rockMat(World&W); // zone-local cliff rock
