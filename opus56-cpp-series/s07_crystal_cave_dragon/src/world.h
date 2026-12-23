@@ -3,7 +3,7 @@
 #include "geom.h"
 struct World { Scene s;
   // solids
-  int mRock,mGravel,mWater,mGold,mSilver,mPearl,mGem,mCrystal,mShell,mBubble;
+  int mRock,mGravel,mWater,mGold,mSilver,mPearl,mGem,mCrystal,mShell,mBubble,mCrack;
   // crystals: transparent (true refraction) and druse (translucent surface shading for the thousands of small ones)
   int mQuartz,mAmethyst,mRose,mAqua,mCitrine,mSelenite,mHero,mDruse;
   int dQuartz,dAmethyst,dRose,dAqua,dCitrine,dSelenite,dHero,dWater,dGem,dCrystal,dAir;
@@ -23,5 +23,6 @@ constexpr float WATER_Y=-.055f;
 // ---- crystal polyhedra
 struct Plane{vec3 n;float d;};
 Mesh convexMesh(const std::vector<Plane>&pl,float bevel);                 // half-space intersection with rounded edges
+Mesh fractureMesh(float L,float r,uint32_t seed,int cracks,int specks);     // what lives inside that crystal: thin air-filled cracks and trails of tiny bubbles
 Mesh quartzMesh(float L,float r,uint32_t seed,float bevel);               // hexagonal prism, rhombohedral tip, axis +y, base slightly below 0
 Mesh seleniteMesh(float L,float r,uint32_t seed,float bevel);             // gypsum blade

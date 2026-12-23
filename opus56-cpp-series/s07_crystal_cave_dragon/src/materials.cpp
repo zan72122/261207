@@ -11,7 +11,8 @@ void buildMaterials(World&w){Scene&s=w.s;
   auto crystalMedium=[&](vec3 T,vec3 T2,float ior,float disp,float sigS,float zone){Medium m;m.ior=ior;m.disp=disp;m.sigS=sigS;vec3 a=absorb(T,1.f),b=absorb(T2,1.f);
     m.loc=[=](vec3 p,vec4 ia,vec3&sa,float&dn){float y=p.y/std::max(.01f,ia.x);float band=.5f+.5f*std::sin(y*26+2.5f*noise(p*vec3(9,3,9)/std::max(.02f,ia.x)+vec3(ia.w*50))); // growth bands parallel to the tip
       float z=mix(1.f,smooth(.10f,.95f,y),zone);sa=mix(b,a,smooth(.2f,.9f,y))*(ia.y*z*(.82f+.36f*band*zone));
-      float v=veil(p*(3.2f/std::max(.05f,ia.x*.45f)),ia.w);dn=sat(ia.z*(.85f*smooth(.52f,.0f,y)+.75f*v+.05f));};return s.medium(m);};
+      float k=3.2f/std::max(.05f,ia.x*.45f);float v=veil(p*k,ia.w);float edge=y+.16f*fbm(p*(k*1.6f)+vec3(ia.w*17),3); // milky foot with a ragged cloud line, glass-clear point
+      dn=sat(ia.z*(1.75f*smooth(.40f,.02f,edge)+.45f*v*smooth(.75f,.35f,y)));};return s.medium(m);};
   // colour = transmittance after one "crystal width"; ia.y rescales it to each crystal's size
   w.dQuartz =crystalMedium(oklch(.93f,.020f,230),oklch(.94f,.015f,260),1.544f,.012f,16.f,0.f);
   w.dHero   =crystalMedium(oklch(.96f,.010f,220),oklch(.96f,.010f,250),1.544f,.070f,6.f,0.f); // stylised: dispersion about 5x real quartz (0.0135) so that the fan opens within the cave
@@ -32,14 +33,14 @@ void buildMaterials(World&w){Scene&s=w.s;
         float e=std::max(.0006f,h.pix*.7f);float k=striate*L;auto H=[&](vec3 q){float r=0;if(prism>.05f){float a=noise(vec3(q.y*(95/L),h.no.x*3+h.ia.w*9,h.no.z*3)),b=noise(vec3(q.y*(260/L),h.no.x*5,h.no.z*5+h.ia.w*7));r+=prism*k*(.0016f*smooth(-.1f,.5f,a)+.0006f*b);}r+=k*.0011f*fbm(q*(7.f/L)+vec3(h.ia.w*5),2);return r;};
         if(h.inst!=~0u){Frame fr(h.no);float h0=H(p),hu=H(p+fr.t*e),hv=H(p+fr.b*e);vec3 no=normalize(h.no-fr.t*((hu-h0)/e)-fr.b*((hv-h0)/e));Frame w(h.ns);vec3 d=no-h.no; // apply the object-space tilt to the world normal through matching frames
           s.n=normalize(h.ns+w.t*dot(d,fr.t)+w.b*dot(d,fr.b));}}
-      s.rough=.012f+.16f*smooth(.25f,.8f,patch)*frostK;s.frost=frostK*sat(.85f*smooth(.24f,-.02f,y)+.30f*smooth(.30f,.75f,patch));
+      s.rough=.006f+.16f*smooth(.30f,.8f,patch)*frostK*smooth(.8f,.4f,y);s.frost=frostK*sat(.95f*smooth(.24f,-.02f,y)+.22f*smooth(.35f,.75f,patch)*smooth(.8f,.4f,y));
       if(s.sh)return;s.base=frostCol;s.spec=.6f;s.trans=frostCol*.35f;};return s.mat(m);};
-  w.mQuartz=crystal("quartz",w.dQuartz,oklch(.92f,.018f,280),.20f,.25f,true);
+  w.mQuartz=crystal("quartz",w.dQuartz,oklch(.92f,.018f,280),.07f,.25f,true);
   w.mHero=crystal("heroQuartz",w.dHero,oklch(.93f,.015f,260),.03f,.02f,true);
-  w.mAmethyst=crystal("amethyst",w.dAmethyst,oklch(.80f,.075f,308),.20f,.22f,false);
-  w.mRose=crystal("rose",w.dRose,oklch(.88f,.055f,5),.20f,.22f,false);
-  w.mAqua=crystal("aqua",w.dAqua,oklch(.90f,.045f,200),.20f,.20f,false);
-  w.mCitrine=crystal("citrine",w.dCitrine,oklch(.92f,.065f,85),.20f,.20f,false);
+  w.mAmethyst=crystal("amethyst",w.dAmethyst,oklch(.80f,.075f,308),.07f,.22f,false);
+  w.mRose=crystal("rose",w.dRose,oklch(.88f,.055f,5),.07f,.22f,false);
+  w.mAqua=crystal("aqua",w.dAqua,oklch(.90f,.045f,200),.07f,.20f,false);
+  w.mCitrine=crystal("citrine",w.dCitrine,oklch(.92f,.065f,85),.07f,.20f,false);
   {Material m;m.name="selenite";m.kind=MK::DIELECTRIC;m.medium=w.dSelenite;m.eval=[](const Hit&h,Surf&s){vec3 p=h.po;float n=fbm(vec3(p.x*14,p.y*1.2f,p.z*14)+vec3(h.ia.w*31),3);if(!s.sh){Frame fr(h.no),w(h.ns);float e=std::max(.0012f,h.pix*.7f);auto H=[&](vec3 q){return .0010f*noise(vec3(q.x*60,q.y*2.f,q.z*60))+.0022f*fbm(vec3(q.x*9,q.y*2.4f,q.z*9),2);};float h0=H(p),hu=H(p+fr.t*e),hv=H(p+fr.b*e);s.n=normalize(h.ns-w.t*((hu-h0)/e)-w.b*((hv-h0)/e));}
       s.rough=.03f+.12f*smooth(-.1f,.6f,n);s.frost=.03f+.16f*smooth(.05f,.7f,n);if(s.sh)return;s.base=oklch(.90f,.022f,245);s.trans=oklch(.88f,.035f,240)*.55f;s.spec=.7f;};w.mSelenite=s.mat(m);}
   // ---------------- druse: small crystals that cover the rock, shaded as translucent surfaces. UV.y = height 0..1, A = (hue, tone, seed, size)
@@ -65,6 +66,7 @@ void buildMaterials(World&w){Scene&s=w.s;
   {Material m;m.name="crystal";m.kind=MK::DIELECTRIC;m.medium=w.dCrystal;m.eval=[](const Hit&,Surf&s){s.rough=.0f;};w.mCrystal=s.mat(m);}
   {Material m;m.name="gem";m.kind=MK::DIELECTRIC;m.medium=w.dGem;m.eval=[](const Hit&,Surf&s){s.rough=.0f;};w.mGem=s.mat(m);}
   {Material m;m.name="bubble";m.kind=MK::DIELECTRIC;m.medium=w.dAir;m.eval=[](const Hit&,Surf&s){s.rough=0;};w.mBubble=s.mat(m);}
+  {Material m;m.name="crack";m.kind=MK::DIELECTRIC;m.medium=w.dAir;m.eval=[](const Hit&,Surf&s){s.rough=.015f;};w.mCrack=s.mat(m);}
   {Material m;m.name="gold";m.eval=[](const Hit&h,Surf&s){s.base=oklch(.84f,.105f,78);s.metal=1;s.rough=.17f+.08f*fbm(h.po*90.f,2);};w.mGold=s.mat(m);}
   {Material m;m.name="silver";m.eval=[](const Hit&,Surf&s){s.base=oklch(.88f,.050f,60);s.metal=1;s.rough=.16f;};w.mSilver=s.mat(m);} // rose-gold white
   {Material m;m.name="pearl";m.eval=[](const Hit&h,Surf&s){float f=1-std::fabs(dot(h.ns,h.wo));s.base=mix(oklch(.93f,.025f,40),mix(oklch(.90f,.05f,330),oklch(.92f,.05f,170),sat(.5f+.5f*std::sin(f*9))),.35f*f+.1f);s.rough=.22f;s.coat=1;s.coatRough=.06f;s.trans=oklch(.9f,.03f,20)*.15f;};w.mPearl=s.mat(m);}
