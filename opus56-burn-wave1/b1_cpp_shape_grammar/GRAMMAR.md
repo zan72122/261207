@@ -47,7 +47,7 @@ rule Name(w=4, k=0) { ... }                 # 引数は既定値つき。呼び�
 | `grid(nx,nz,dx,dz) {}` `walls {}` | 格子 / 箱スコープの 4 面（各面の正面が +z、`sx` が面の幅） |
 | `scatter(n= か d=(個/m²), r=, rin=, min=(間隔), clump=(0..1), cf=(むらの周波数), on="ground"か"all"か"scope", align=, smin=,smax=(斜度), ymin=,ymax=, sink=, top=, spin=0, where=式, under=1) {}` | レイキャスト散布。`r` が無ければ `sx*sz` の矩形。`on="ground"` は頭上に構造物がある所を自動で避ける（`under=1` で許可）。`where` は採用確率で `px pz py ny` が使える。例 `where=(1-road(px,pz))*(dist(px,pz,0,-40)>6)` |
 | `encrust(n, bias=, jitter=, align=, sink=, depth=, top=) {}` | 箱スコープの外側から内へレイを撃ち、**構造物の表面**に付着させる（Dress 段のみ）。`bias>1` で下側に多く |
-| `path P { p(x,y,z,w) sag(x,y,z,s,n) arcpt(r,a0,a1,y,n,y1) }` | 曲線（Catmull-Rom）。`path P(closed=1,drape=1)` は閉曲線 / 海底に沿わせ y は高さ。`sag` は垂れるロープ |
+| `path P { p(x,y,z,w) sag(x,y,z,s,n) arcpt(r,a0,a1,y,n,y1) }` | 曲線（Catmull-Rom）。`path P(closed=1,drape=1)` は閉曲線 / 海底に沿わせ y は高さ（入れ子の座標系で y が 0 でないときは `drape=2`）。`sag` は垂れるロープ |
 | `sweep P(profile="round",r=.05)` / `(profile="deck",w=2,h=.3,taper=,twist=,yoff=,xoff=,step=)` | 断面掃引。断面: round cord rail cornice base ribbon gutter deck square。`sweep(...) { p() p() }` と直接書いてもよい |
 | `along P(step=1.5 か n=, x=(横ずれ), y=, start=, end=, pitch=1) {}` | 曲線に沿って並べる（+z が進行方向、`s` は距離、`t` は 0..1） |
 | `swarm P(n, r, rv, jitter, clump, taper) {}` | 魚群など。+z が進行方向。`fish()` は鼻先が +z |
