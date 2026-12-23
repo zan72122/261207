@@ -52,7 +52,7 @@ vec2 qRot(float k){vec2 f=floor(gl_FragCoord.xy),h=floor(f*.5),q=f-h*2.;float i=
 #endif
 
 /* 桜の影: 氷の窓でやわらいだ朝日なので、幹から離れるほど大きくぼける。枝と花の覆いを地図に焼き、縮小した段から読む（浅い角度で見ても縞や粒にならない） */
-float treeSh(vec3 p,vec2 u){if(uTreC.w<.5)return 1.;float d=dot(uTreC.xz-p.xz,vec2(.9662,.2577));if(d<-.05)return 1.;float l=mix(.7,2.9,sat(d/3.2)),e=exp2(l)*.8/1024.;float c=textureLod(uShTc,u,l).r*.28+(textureLod(uShTc,u+vec2(e,e*.4),l).r+textureLod(uShTc,u+vec2(-e*.4,e),l).r+textureLod(uShTc,u+vec2(-e,-e*.4),l).r+textureLod(uShTc,u+vec2(e*.4,-e),l).r)*.18;return 1.-.88*c*smoothstep(-.05,.03,d);}
+float treeSh(vec3 p,vec2 u){if(uTreC.w<.5)return 1.;float d=dot(uTreC.xz-p.xz,vec2(.9662,.2577));if(d<-.05)return 1.;float l=mix(.6,2.0,sat(d/3.6)),e=exp2(l)*.8/1024.;float c=textureLod(uShTc,u,l).r*.28+(textureLod(uShTc,u+vec2(e,e*.4),l).r+textureLod(uShTc,u+vec2(-e*.4,e),l).r+textureLod(uShTc,u+vec2(-e,-e*.4),l).r+textureLod(uShTc,u+vec2(e*.4,-e),l).r)*.18;return 1.-.88*c*smoothstep(-.05,.03,d);}
 float shOpaque(vec3 p,float r){vec4 c=uShM*vec4(p,1.);vec3 q=c.xyz/c.w*.5+.5;bool in_=q.x>.002&&q.y>.002&&q.x<.998&&q.y<.998;/* 地図の外でも途中で抜けない: 隣の画素と値を貸し借りするので、抜けると境に線が出る */vec2 qr=qRot(0.);float a=qr.x;float s=0.,iw=1./(.00010*r+.00004);
  if(in_)for(int i=0;i<12;i++){float f=sqrt((float(i)+qr.y)/12.),g=a+float(i)*2.39996;vec2 o=vec2(cos(g),sin(g))*f*r*uShTexel;s+=sat((textureLod(SHMAP,q.xy+o,0.).r-(q.z-.0009-.0004*f*r*.3))*iw+1.);}else s=12.;return qAvg(s/12.)*TRSH;}
 // 氷の影: 光を通すので真っ暗にせず、青みを帯びて薄まり、縁に集光のすじ

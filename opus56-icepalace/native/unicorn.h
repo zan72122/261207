@@ -24,17 +24,17 @@ static float uniTorso(V3 p){static const std::vector<Sec> B={{-.435f,.42f,.61f,.
  {V3 q(p.x,p.y,z);d=smin(d,sdEll(rotZ(q-V3(.515f,.285f,.150f),.42f),{.255f,.185f,.112f}),.055f);d=smin(d,sdEll(rotZ(q-V3(-.215f,.420f,.120f),-.62f),{.110f,.225f,.080f}),.060f);d=smin(d,sdEll(rotZ(q-V3(-.385f,.470f,.075f),.1f),{.075f,.075f,.060f}),.050f);d=smin(d,sdEll(q-V3(.415f,.500f,.130f),{.060f,.045f,.045f}),.070f);}
  // 面の境を彫る（横から見た線に沿う、なだらかな谷）
  float g=.013f*bell(arc2(p.x,p.y,{.03f,.63f,0},{-.055f,.44f,0},{-.135f,.24f,0}),.044f)+.006f*bell(arc2(p.x,p.y,{-.385f,.97f,0},{-.345f,.76f,0},{-.375f,.57f,0}),.034f)+.007f*bell(arc2(p.x,p.y,{-.01f,.70f,0},{-.21f,.64f,0},{-.355f,.52f,0}),.042f)
-  +.014f*bell(arc2(p.x,p.y,{.335f,.555f,0},{.275f,.42f,0},{.235f,.25f,0}),.050f)+.007f*bell(arc2(p.x,p.y,{.735f,.42f,0},{.685f,.27f,0},{.640f,.13f,0}),.034f)+.014f*bell(hypotf((p.x-.285f)*.8f,p.y-.41f),.055f);
+  +.0105f*bell(arc2(p.x,p.y,{.335f,.555f,0},{.275f,.42f,0},{.235f,.25f,0}),.056f)+.007f*bell(arc2(p.x,p.y,{.735f,.42f,0},{.685f,.27f,0},{.640f,.13f,0}),.034f)+.005f*bell(hypotf((p.x-.285f)*.8f,p.y-.41f),.065f);
  return d+g*sstep(.035f,.085f,z)*.9f+.0060f*bell(z,.034f)*sstep(-.30f,-.46f,p.x)*sstep(.64f,.50f,p.y);}
 static float uniLegs(V3 p);
 static float eyeLid(V3 q); // 頭の座標（z>0 側）
 static const V3 EYE(.158f,.0530f,.0540f);static const float ER=.0270f;static const V3 EO=norm(V3(-.02f,.72f,1.f)),EX=norm(V3(1,.30f,0)-EO*dot(V3(1,.30f,0),EO)); // 目の中心と玉の半径
 static float uniSkull(V3 p){V3 r=toHead(p)-HO;float u=dot(r,HA),v=dot(r,HF),z=std::fabs(r.z);V3 q(u,v,z);
- static const std::vector<Sec> S={{-.030f,-.060f,.028f,.030f},{.010f,-.090f,.058f,.056f},{.060f,-.118f,.079f,.067f},{.110f,-.134f,.084f,.071f},{.160f,-.134f,.077f,.069f},{.210f,-.112f,.064f,.057f},{.260f,-.086f,.055f,.0465f},{.310f,-.069f,.050f,.0395f},{.360f,-.060f,.048f,.0365f},{.405f,-.057f,.047f,.0375f},{.440f,-.056f,.041f,.0370f},{.468f,-.047f,.026f,.0290f},{.484f,-.026f,.006f,.012f}};
+ static const std::vector<Sec> S={{-.030f,-.060f,.028f,.030f},{.010f,-.090f,.058f,.056f},{.060f,-.118f,.079f,.067f},{.110f,-.134f,.084f,.071f},{.160f,-.134f,.077f,.069f},{.210f,-.112f,.064f,.057f},{.260f,-.086f,.055f,.0505f},{.310f,-.069f,.050f,.0455f},{.360f,-.060f,.048f,.0425f},{.405f,-.057f,.047f,.0410f},{.440f,-.056f,.041f,.0370f},{.468f,-.047f,.026f,.0290f},{.484f,-.026f,.006f,.012f}};
  float d=loft(S,u,v,r.z,2.25f)*.86f;
  d=smin(d,sdEll(rotZ(q-V3(.118f,-.052f,.036f),.12f),{.088f,.076f,.034f}),.020f); // 頬の板
  d=smin(d,sdCone(q,{.190f,-.004f,.0560f},{.320f,-.004f,.0300f},.0085f,.0020f),.030f); // 頬骨の稜線
- d=smin(d,sdEll(q-V3(.152f,.034f,.035f),{.078f,.0355f,.0290f}),.060f); // 眼窩の高まり
+ d=smin(d,sdEll(q-V3(.150f,.0285f,.035f),{.082f,.0330f,.0290f}),.058f); // 眼窩の高まり
  d+=.0090f*bell(hypotf(u-.085f,(v-.036f)*.9f),.026f)*sstep(.02f,.05f,z); // こめかみのくぼみ
  d+=.0075f*bell(seg2(u,v,.225f,-.034f,.330f,-.030f),.020f)*sstep(.015f,.035f,z); // 頬の前のくぼみ
  d+=.0060f*bell(seg2(u,v,.215f,.026f,.355f,.020f),.014f)*sstep(.012f,.030f,z); // 鼻骨のわき
@@ -43,7 +43,7 @@ static float uniSkull(V3 p){V3 r=toHead(p)-HO;float u=dot(r,HA),v=dot(r,HF),z=st
  d=smin(d,sdEll(q-V3(.452f,-.010f,0),{.034f,.034f,.034f}),.022f);d=smin(d,sdEll(q-V3(.428f,-.050f,0),{.036f,.0175f,.0255f}),.016f);
  d=smin(d,sdEll(rotZ(q-V3(.424f,.020f,.0305f),-.55f),{.027f,.0195f,.0130f}),.014f); // 小鼻
  {V3 a(.4090f,.0275f,.0470f),b(.4350f,.0125f,.0440f),c(.4395f,-.0005f,.0415f);float h=smin(sdCone(q,a,b,.0050f,.0092f),sdCone(q,b,c,.0092f,.0040f),.006f);d-=.0034f*bell(h-.0050f,.0050f)*sstep(.020f,.034f,z);d=smax(d,-h,.0060f);} // 鼻孔とふち
- {float m=v+.0245f+.10f*(.47f-u)-.30f*powf(std::max(0.f,.405f-u),1.0f)*sstep(.42f,.385f,u);float cut=std::max(std::fabs(m)-.0013f,std::max(.378f-u,-z+.0f));d=smax(d,-cut,.0048f);d-=.0022f*bell(m-.0085f,.007f)*sstep(.385f,.42f,u);} // 口: 奥がわずかに上がる
+ {float m=v+.0245f+.10f*(.47f-u)-.30f*powf(std::max(0.f,.405f-u),1.0f)*sstep(.42f,.385f,u);float cut=std::max(std::fabs(m)-.0021f,std::max(.378f-u,-z+.0f));d=smax(d,-cut,.0072f);d-=.0022f*bell(m-.0085f,.007f)*sstep(.385f,.42f,u);} // 口: 奥がわずかに上がる
  // 目: 玉のまわりを薄いまぶたが包み、アーモンド形に開く
  {V3 e=q-EYE,Y=cross(EO,EX);if(Y.y<0)Y=-Y;float x=dot(e,EX),y=dot(e,Y),w=dot(e,EO);const float A=.0236f;float t=clamp(x/A,-1,1),up=.0143f*powf(1-t*t,.50f)*(1-.08f*t),lo=.0142f*powf(1-t*t,.50f);
   d=smin(d,len(e)-(ER+.0012f),.024f);float al=std::max(std::max((y-up),(-y-lo))*.8f,std::fabs(x)-A);d-=.0018f*bell(al-.0035f,.0046f)*sstep(0,.010f,w); // まぶたのふちを厚く
@@ -56,7 +56,7 @@ static float uniEar(V3 q){V3 b(.022f,.036f,.040f),a=earAx();V3 r=q-b;const float
 static float uniHorn(V3 r){V3 b=HA*.082f+HF*.070f,a=norm(V3(-.66f,.75f,0));V3 q=r-b;const float L=.400f;float t=dot(q,a)/L,tc=clamp(t);V3 w=q-a*(tc*L);float R=mix(.0262f,.0056f,powf(tc,.95f));V3 u(0,0,1),v=cross(a,u);float an=tc*PI*10.5f+1.8f*tc*tc;float x=dot(w,u),y=dot(w,v),c=cosf(an),s=sinf(an);float X=c*x+s*y,Y=-s*x+c*y,Z=dot(w,a);float o=.33f*R,rr=.76f*R;float d1=sqrtf((X-o)*(X-o)+Y*Y+Z*Z)-rr,d2=sqrtf((X+o)*(X+o)+Y*Y+Z*Z)-rr;return smin(d1,d2,R*.10f)*.72f;}
 static float uniHead(V3 p){V3 r=toHead(p)-HO;V3 q(dot(r,HA),dot(r,HF),std::fabs(r.z));float d=uniSkull(p);d=smin(d,uniEar(q),.012f);d=smin(d,uniHorn(r),.0085f);return d;}
 // ---- 彫った房: 面に沿う道すじの上に、平たい盛り上がり＋縦の溝。先は細くとがる
-struct Tress{std::vector<V3> c,n;float W,H,ph;int rid;float k=.0075f,te=2.4f;V3 lo,hi;std::vector<V3> P,N,T;};
+struct Tress{std::vector<V3> c,n;float W,H,ph;int rid;float k=.0105f,te=2.4f;V3 lo,hi;std::vector<V3> P,N,T;};
 static const int TN=22;
 static float sdAABB(V3 p,V3 lo,V3 hi){V3 c=(lo+hi)*.5f,h=(hi-lo)*.5f;V3 q=vabs(p-c)-h;return len(vmax(q,0));}
 static void bake(Tress&l){l.P.resize(TN+1);l.N.resize(TN+1);l.T.resize(TN+1);l.lo=V3(1e9);l.hi=V3(-1e9);for(int i=0;i<=TN;i++){l.P[i]=catmull(l.c,i/(float)TN);l.N[i]=norm(catmull(l.n,i/(float)TN));for(int k=0;k<3;k++){l.lo[k]=std::min(l.lo[k],l.P[i][k]-l.W);l.hi[k]=std::max(l.hi[k],l.P[i][k]+l.W);}}for(int i=0;i<=TN;i++)l.T[i]=norm(l.P[std::min(TN,i+1)]-l.P[std::max(0,i-1)]);for(int it=0;it<3;it++){auto z=l.N;for(int i=0;i<=TN;i++)z[i]=norm(l.N[std::max(0,i-1)]+l.N[i]+l.N[std::min(TN,i+1)]);l.N=z;}}
@@ -86,8 +86,8 @@ static float uniLegs(V3 p){float d=1e9;auto seg=[&](V3 a,V3 b,float r1,float r2,
  seg({-.235f,.335f,.140f},{-.420f,.345f,.166f},.112f,.080f,.04f);seg({-.420f,.345f,.166f},{-.680f,.390f,.170f},.078f,.0425f,.03f);seg({-.690f,.390f,.170f},{-.716f,.366f,.170f},.0450f,.0430f,.018f);seg({-.722f,.352f,.170f},{-.622f,.140f,.172f},.0320f,.0225f,.026f);/* ひざの前の角ばった骨と、後ろへ出る小さな骨 */seg({-.728f,.385f,.158f},{-.728f,.385f,.182f},.0285f,.0285f,.012f);seg({-.672f,.352f,.170f},{-.660f,.366f,.170f},.0175f,.0150f,.010f);seg({-.684f,.340f,.170f},{-.592f,.150f,.172f},.0115f,.0130f,.005f);/* すねの後ろの腱: 骨とのあいだに浅い溝が残る */seg({-.622f,.140f,.162f},{-.622f,.140f,.182f},.0258f,.0258f,.024f);seg({-.600f,.128f,.172f},{-.598f,.124f,.172f},.0180f,.0160f,.018f);seg({-.620f,.120f,.172f},{-.649f,.060f,.172f},.0240f,.0262f,.020f);foot({-.655f,.044f,.172f},norm(V3(-.42f,-.90f,0)),V3(-1,.3f,0),.0305f);
  // 奥の前脚: 前へ伸ばす
  seg({-.260f,.295f,-.125f},{-.415f,.222f,-.148f},.104f,.074f,.04f);seg({-.415f,.222f,-.148f},{-.655f,.135f,-.135f},.072f,.0420f,.03f);seg({-.660f,.135f,-.135f},{-.690f,.125f,-.133f},.0430f,.0400f,.018f);seg({-.695f,.122f,-.133f},{-.880f,.054f,-.120f},.0305f,.0230f,.012f);seg({-.682f,.150f,-.145f},{-.682f,.150f,-.121f},.0230f,.0230f,.012f);seg({-.700f,.088f,-.133f},{-.872f,.024f,-.120f},.0115f,.0130f,.005f);seg({-.888f,.052f,-.132f},{-.888f,.052f,-.108f},.0262f,.0262f,.016f);seg({-.900f,.049f,-.119f},{-.950f,.036f,-.116f},.0240f,.0255f,.012f);foot({-.965f,.034f,-.115f},norm(V3(-1,-.05f,.05f)),V3(0,1,0),.0285f);
- for(float s:{-1.f,1.f}){V3 q={p.x,p.y,p.z*s};/* 奥の足は手前の足の陰へたたむ（腹の下から、ひづめだけがのぞくと切れた脚に見える） */auto X=[&](float x){return s>0||x>.56f?x:.56f-(.56f-x)*.50f;};float e=sdCone(q,{.47f,.25f,.165f},{.225f,.185f,.225f},.135f,.082f);e=smin(e,sdCone(q,{.225f,.185f,.225f},{.560f,.088f,.292f},.080f,.0480f),.035f);e=smin(e,sdCone(q,{.560f,.086f,.292f},{.632f,.078f,.300f},.0490f,.0350f),.018f);e=smin(e,sdCone(q,{.575f,.060f,.300f},{X(.262f),.036f,.345f},.0410f,.0310f),.020f);e=smin(e,sdCone(q,{.560f,.090f,.295f},{X(.290f),.056f,.340f},.0200f,.0170f),.016f);e=smin(e,sdCone(q,{X(.262f),.037f,.345f},{X(.244f),.037f,.347f},.0395f,.0385f),.014f);e=smin(e,sdCone(q,{X(.240f),.036f,.348f},{X(.182f),.035f,.352f},.0310f,.0310f),.014f);
+ for(float s:{-1.f,1.f}){V3 q={p.x,p.y,p.z*s};/* 奥の足は手前の足の陰へたたむ（腹の下から、ひづめだけがのぞくと切れた脚に見える） */auto X=[&](float x){return s>0||x>.56f?x:.56f-(.56f-x)*.50f;};float e=sdCone(q,{.47f,.25f,.165f},{.225f,.185f,.225f},.135f,.082f);e=smin(e,sdCone(q,{.225f,.185f,.225f},{.560f,.088f,.292f},.080f,.0480f),.050f);e=smin(e,sdEll(q-V3(.200f,.285f,.150f),{.105f,.085f,.075f}),.080f);/* ひざの前と脇腹のあいだの皮のひだ: 穴に見えないように埋める */e=smin(e,sdCone(q,{.560f,.086f,.292f},{.632f,.078f,.300f},.0490f,.0350f),.018f);e=smin(e,sdCone(q,{.575f,.060f,.300f},{X(.262f),.036f,.345f},.0410f,.0310f),.034f);e=smin(e,sdCone(q,{.560f,.090f,.295f},{X(.290f),.056f,.340f},.0200f,.0170f),.016f);e=smin(e,sdCone(q,{X(.262f),.037f,.345f},{X(.244f),.037f,.347f},.0395f,.0385f),.014f);e=smin(e,sdCone(q,{X(.240f),.036f,.348f},{X(.182f),.035f,.352f},.0310f,.0310f),.014f);
   e=smin(e,hoof(q,V3(X(.167f),.036f,.353f),norm(V3(-1,-.02f,.06f)),V3(0,.98f,.20f),.0320f),.0045f);d=std::min(d,e);}
  return d;}
 static float uniHair(V3 p,float cur){float d=1e9;for(auto&l:TR)d=smin(d,sdTress(p,l,std::min(d,cur)),l.k);return d;}
-static float uniFig(V3 p){float d=smin(uniTorso(p),uniLegs(p),.045f+.030f*sstep(.05f,.25f,p.x));d=smin(d,uniHead(p),.040f*sstep(1.36f,1.26f,p.y)+.004f);float h=uniHair(p,d);return smin(d,h,.0080f);}
+static float uniFig(V3 p){float d=smin(uniTorso(p),uniLegs(p),.045f+.045f*sstep(.05f,.30f,p.x));d=smin(d,uniHead(p),.040f*sstep(1.36f,1.26f,p.y)+.004f);float h=uniHair(p,d);return smin(d,h,.0110f);}
