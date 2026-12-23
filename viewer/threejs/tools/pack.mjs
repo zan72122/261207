@@ -44,6 +44,26 @@ function grade(r, g, b, out) { // HDR linear → 表示 sRGB (0..1)
 }
 const vcol = (col) => { const n = col.length / 4, o = new Float32Array(n * 4), t = [0, 0, 0]; for (let i = 0; i < n; i++) { grade(col[i * 4], col[i * 4 + 1], col[i * 4 + 2], t); for (let c = 0; c < 3; c++) o[i * 4 + c] = toLin(t[c]); o[i * 4 + 3] = clamp(col[i * 4 + 3]); } return o; };
 
+// 焼きむらを取る: 色の近い隣どうしだけを平均する(唇や眉の境目は残る)
+function smooth(A, iters) {
+  const n = A.col.length / 4, I = A.idx; const ch = (c, i, k) => Math.cbrt(Math.max(0, c[i * 4 + k]));
+  for (let it = 0; it < iters; it++) {
+    const src = A.col.slice(), sum = src.slice(), w = new Float32Array(n).fill(1);
+    const add = (a, b) => { let d2 = 0; for (let c = 0; c < 3; c++) d2 += (ch(src, a, c) - ch(src, b, c)) ** 2; const k = Math.exp(-d2 / .006); w[a] += k; for (let c = 0; c < 4; c++) sum[a * 4 + c] += src[b * 4 + c] * k; };
+    for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = I[t + e], b = I[t + (e + 1) % 3]; add(a, b); add(b, a); }
+    for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) A.col[i * 4 + c] = sum[i * 4 + c] / w[i];
+  }
+}
+
+// 表示色が target(sRGB 0-255) になる HDR を逆算する
+function invGrade(target) { const x = [.4, .25, .12], t = [0, 0, 0]; for (let it = 0; it < 200; it++) { grade(...x, t); for (let c = 0; c < 3; c++) x[c] *= Math.pow((target[c] / 255 + .02) / (t[c] + .02), .7); } return x; }
+// 髪: 帯にすると内側の毛が赤黒く、外側が白っぽく出る。明暗の幅を圧縮し、色味は元の静止画の金色へ寄せる
+function goldHair(col) {
+  const T = invGrade([182, 130, 76]); const lum = (r, g, b) => .3 * r + .59 * g + .11 * b; const lt = lum(...T);
+  let sum = 0; for (let i = 0; i < col.length; i += 4) sum += Math.log(lum(col[i], col[i + 1], col[i + 2]) + 1e-3); const mean = Math.exp(sum / (col.length / 4));
+  for (let i = 0; i < col.length; i += 4) { const l = lum(col[i], col[i + 1], col[i + 2]) + 1e-4; const k = Math.pow(l / mean, .75); for (let c = 0; c < 3; c++) col[i + c] = k * (.75 * T[c] + .25 * col[i + c] / l * lt); }
+}
+
 // ---------- 簡略化(頂点色・UV・法線を保つ) ----------
 function compact(idx, attrs) { // 使う頂点だけ残す
   const n = attrs.position[0].length / attrs.position[1]; const map = new Int32Array(n).fill(-1); let m = 0; const I = new Uint32Array(idx.length);
@@ -110,12 +130,18 @@ for (const f of files) {
     addMesh(d.name, m, material(d.name, { double: true, tex }), { cls: 'hall' });
     continue;
   }
-  if (cls === 'water' || cls === 'drops' || cls === 'crystal' || cls === 'flame') { push(cls, { idx: A.idx, attrs: { position: [A.pos, 3], normal: [A.nor, 3] } }); continue; }
+  if (cls === 'water' || cls === 'drops' || cls === 'crystal' || cls === 'flame') { const gem = cls === 'crystal' && d.layer === 1; push(gem ? (d.sig[1] > 20 ? 'gem_ruby' : 'gem_rose') : cls, { idx: A.idx, attrs: { position: [A.pos, 3], normal: [A.nor, 3] } }); continue; }
   if (cls === 'hair') { // 帯を組み立てる(頂点色は中心線で焼いたもの)
+    // 帯は元の管より内側の毛も同じ太さで見えるため暗く出る。元の静止画の金色に合わせて持ち上げる
+    if (d.name === 'hair') goldHair(A.col);
+    const wk = d.name === 'hair' ? 1.25 : 1;
     const col = vcol(A.col); const n = A.pos.length / 3; const pos = new Float32Array(n * 6), c = new Float32Array(n * 6); const idx = []; let o = 0;
-    for (const L of A.lens) { for (let k = 0; k < L; k++) { const i = o + k; for (let s = 0; s < 2; s++) for (let q = 0; q < 3; q++) { pos[(i * 2 + s) * 3 + q] = A.pos[i * 3 + q] + A.side[i * 3 + q] * (s ? 1 : -1); c[(i * 2 + s) * 3 + q] = col[i * 4 + q]; } if (k < L - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } o += L; }
+    for (const L of A.lens) { for (let k = 0; k < L; k++) { const i = o + k; for (let s = 0; s < 2; s++) for (let q = 0; q < 3; q++) { pos[(i * 2 + s) * 3 + q] = A.pos[i * 3 + q] + A.side[i * 3 + q] * wk * (s ? 1 : -1); c[(i * 2 + s) * 3 + q] = col[i * 4 + q]; } if (k < L - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } o += L; }
     push('hair', { idx: Uint32Array.from(idx), attrs: { position: [pos, 3], color: [c, 3] } }); continue;
   }
+  if (cls === 'skin') for (let i = 0; i < A.col.length; i += 4) { A.col[i] *= 1.12; A.col[i + 2] *= .88; } // 元の静止画の肌の暖かさに合わせる
+  if (cls === 'skin') for (let i = 0; i < A.col.length; i += 4) { const lip = sm(1.55, 2.1, A.col[i] / (A.col[i + 1] + 1e-4)); A.col[i + 1] *= 1 - .20 * lip; A.col[i + 2] *= 1 - .12 * lip; } // 唇の彩度
+  if (cls === 'skin' || cls === 'cloth') smooth(A, cls === 'skin' ? 3 : 2);
   const col = vcol(A.col); const n = A.pos.length / 3;
   const base = { idx: A.idx, attrs: { position: [A.pos, 3], color: [rgb(col, n), 3] } };
   if (cls === 'skin') push('skin', base);
@@ -131,8 +157,8 @@ for (const f of files) {
   else if (cls === 'metal') push('metal', { idx: A.idx, attrs: { ...base.attrs, normal: [A.nor, 3] } });
   else if (cls === 'ice') {
     const kind = d.name.slice(4);
-    const target = { arch: 80000, col: 30000, swan: 130000, chand: 70000, unicorn: 220000 }[kind] || 80000;
-    const m = simplify(A.idx, { position: [A.pos, 3], normal: [A.nor, 3], color: [rgb(col, n), 3] }, target, .006, [['normal', .012], ['color', .02]]);
+    const target = { arch: 140000, col: 116424, swan: 130000, chand: 70000, unicorn: 220000 }[kind] || 80000;
+    const m = simplify(A.idx, { position: [A.pos, 3], normal: [A.nor, 3], color: [rgb(col, n), 3] }, target, .003, [['normal', .012], ['color', .02]]);
     // 厚み: 表面から内向きに反対側の面まで
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.attrs.position[0], 3)); g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1)); const bvh = new MeshBVH(g); const ray = new THREE.Ray();
     const nv = m.attrs.position[0].length / 3; const th = new Float32Array(nv), P = m.attrs.position[0], N = m.attrs.normal[0];
@@ -145,7 +171,7 @@ const G = {
   skin: ['skin', {}], eye: ['eye', {}], cloth: ['cloth', { double: true }], sheer: ['sheer', { double: true, blend: true }], hair: ['hair', { double: true }],
   flora: ['flora', { double: true }], petal: ['petal', { double: true }], pearl: ['pearl', {}], metal: ['metal', {}],
   water: ['water', { blend: true, color: [.05, .12, .16, .45] }], drops: ['drops', { blend: true, color: [.75, .88, .93, .4] }],
-  crystal: ['crystal', { blend: true, color: [.72, .84, .9, .45] }], flame: ['flame', { color: [1, .86, .55, 1] }],
+  crystal: ['crystal', { blend: true, color: [.72, .84, .9, .45] }], gem_ruby: ['gem_ruby', { color: [.33, .012, .09, 1] }], gem_rose: ['gem_rose', { blend: true, color: [.85, .42, .52, .8] }], flame: ['flame', { color: [1, .86, .55, 1] }],
 };
 for (const [k, list] of Object.entries(groups)) { const [name, o] = G[k]; addMesh(name, merge(list), material(name, o), { cls: name }); }
 console.log('total tri', totalTri, 'vert', totalVert);

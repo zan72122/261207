@@ -54,7 +54,7 @@ const PRESETS = {
 };
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.6 : 2));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color().setRGB(.55, .72, .78);
 const camera = new THREE.PerspectiveCamera(35, 1, .02, 60);
@@ -135,6 +135,9 @@ const waterMat = () => mk(/* glsl */`
 float wh(vec2 p){ vec3 D[4]; D[0]=vec3(.215,.305,.9); D[1]=vec3(.262,.285,.45); D[2]=vec3(.60,.50,.30); D[3]=vec3(1.15,.72,.22);
   float h=0.; for(int i=0;i<4;i++){ float r=length(p-D[i].xy); h+=D[i].z*.0026*sin(r*165.-1.2)*exp(-r*9.)*smoothstep(.0,.02,r)/(1.+r*8.); }
   return h + (vn(vec3(p*3.6,1.))-.5)*.00075 + (vn(vec3(p*13.,3.))-.5)*.00012; }
+// 水底の光の網目(元の water.js と同じ考え方の手続き模様)
+float web(vec2 q){ vec2 i=floor(q), f=q-i; float d1=9., d2=9.; for(int a=-1;a<2;a++) for(int b=-1;b<2;b++){ vec2 o=vec2(a,b); vec2 r=o+vec2(h3(vec3(i+o,1.)), h3(vec3(i+o,7.)))-f; float d=dot(r,r); if(d<d1){d2=d1;d1=d;} else if(d<d2) d2=d; } return sqrt(d2)-sqrt(d1); }
+float caus(vec2 p){ vec2 q=p+.05*(vec2(vn(vec3(p*9.,1.)), vn(vec3(p*9.,5.)))-.5)*2.; return pow(1.-smoothstep(0.,.45,web(q*vec2(9.,13.))),4.5)*1.25 + pow(1.-smoothstep(0.,.4,web(q*vec2(17.,23.)+4.)),4.5)*.7; }
 void main(){
   vec3 V = normalize(cameraPosition - vW); vec2 p = vW.xz; float e = .0015, h = wh(p);
   vec3 N = normalize(vec3(h - wh(p + vec2(e, 0.)), e, h - wh(p + vec2(0., e))));
@@ -144,6 +147,7 @@ void main(){
   vec3 body = vec3(.020, .070, .095);
   float a = clamp(F * 2.2 + .22, 0., .9);
   vec3 col = mix(body, refl, clamp(F * 2.2 / a, 0., 1.));
+  col += vec3(.16, .36, .42) * caus(p + N.xz * .08) * (1. - F) * .35;
   col += vec3(1., .93, .82) * pow(max(dot(reflect(-V, N), uKey), 0.), 300.);
   gl_FragColor = vec4(col, a);
   #include <colorspace_fragment>
@@ -177,16 +181,19 @@ void main(){
 }`, { defines: { VCOL: 1 }, side: THREE.DoubleSide });
 
 // ---------- 読み込み ----------
-const ice = [], special = []; let water = null, ready = false, dirty = 4;
+const ice = [], special = [], fineMeshes = []; let water = null, ready = false, dirty = 4;
 function setup(obj) {
   const cls = obj.userData.cls; const old = obj.material;
   obj.matrixAutoUpdate = false; obj.updateMatrix();
+  if (cls === 'hair' || cls === 'pearl') fineMeshes.push(obj);
   if (cls === 'hall') { old.toneMapped = false; old.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); old.side = THREE.DoubleSide; }
   else if (cls === 'ice') { obj.material = iceMat(obj.userData.kind); ice.push(obj); }
   else if (cls === 'water') { obj.material = waterMat(); water = obj; obj.renderOrder = 3; }
   else if (cls === 'drops') { obj.material = glassMat({ ior: 1.333, tint: [.95, .99, 1], base: .18, sparkle: .7 }); obj.renderOrder = 4; special.push(obj); }
   else if (cls === 'crystal') { obj.material = glassMat({ ior: 1.31, tint: [.93, .98, 1], base: .42, sparkle: .9 }); obj.renderOrder = 2; }
   else if (cls === 'metal') obj.material = metalMat();
+  else if (cls === 'gem_ruby') obj.material = glassMat({ ior: 1.6, tint: [.95, .12, .34], base: .9, sparkle: .7 });
+  else if (cls === 'gem_rose') { obj.material = glassMat({ ior: 1.5, tint: [1, .50, .62], base: .7, sparkle: .8 }); obj.renderOrder = 2; }
   else if (cls === 'flame') obj.material = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(1.15, .92, .62), toneMapped: false });
   else {
     const m = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: ['cloth', 'sheer', 'hair', 'flora', 'petal'].includes(cls) ? THREE.DoubleSide : THREE.FrontSide });
@@ -210,7 +217,9 @@ const mirror = new THREE.PerspectiveCamera();
 function renderPasses() {
   // 1) 氷の奥に透ける像(半分の解像度)。ユニコーンは後ろのアーチまで透かせるように除く
   const uni = ice.filter(o => o.userData.kind === 'unicorn'); const rest = [water, ...special].filter(Boolean);
-  uni.forEach(o => o.visible = false); rest.forEach(o => o.visible = false); shared.uUseBack.value = 0; shared.uBack.value = dummy; shared.uRefl.value = dummy;
+  // 髪と細かい珠は氷越しにはほぼ見えないので、この下描きでは省いて負荷を下げる
+  const fine = fineMeshes;
+  uni.forEach(o => o.visible = false); rest.forEach(o => o.visible = false); fine.forEach(o => o.visible = false); shared.uUseBack.value = 0; shared.uBack.value = dummy; shared.uRefl.value = dummy;
   renderer.setRenderTarget(backRT); renderer.render(scene, camera);
   // 2) 水たまりの反射
   if (water) {
@@ -226,7 +235,7 @@ function renderPasses() {
     renderer.setRenderTarget(reflRT); renderer.render(scene, mirror);
     if (hide) hide.visible = true;
   }
-  uni.forEach(o => o.visible = true); rest.forEach(o => o.visible = true); shared.uUseBack.value = 1; shared.uBack.value = backRT.texture; shared.uRefl.value = reflRT.texture;
+  uni.forEach(o => o.visible = true); rest.forEach(o => o.visible = true); fine.forEach(o => o.visible = true); shared.uUseBack.value = 1; shared.uBack.value = backRT.texture; shared.uRefl.value = reflRT.texture;
   renderer.setRenderTarget(null); renderer.render(scene, camera);
 }
 
@@ -260,7 +269,7 @@ loader.load(GLB, (g) => {
   for (const m of meshes) { if (m.userData.cls === 'hall' && !m.name) m.name = 'hall'; setup(m); }
   resize(); preset(Q.get('p') || 'full'); makeEnv(); ready = true; $('#msg').style.display = 'none';
 }, (e) => {
-  const total = e.total || 31e6; $('#prog i').style.width = Math.min(100, e.loaded / total * 100) + '%';
+  const total = e.total || 34e6; $('#prog i').style.width = Math.min(100, e.loaded / total * 100) + '%';
   $('#text').textContent = `読み込み中… ${(e.loaded / 1e6).toFixed(1)} MB`;
 }, (e) => { console.error(e); fail(location.protocol === 'file:' ? 'file:// では読み込めません。Web サーバー(GitHub Pages など)から開いてください。' : '読み込みに失敗しました: ' + (e.message || e)); });
 

@@ -1,6 +1,7 @@
 // ブラウザ内で元の作品を組み立て、元の材質シェーダーを「頂点」または「UVアトラス」に向けて描いて色を焼く。
 // 元のソースは読むだけ (opus56-methodtest/threejs/src)。
 import * as THREE from 'three';
+import { MeshBVH } from 'three-mesh-bvh';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Engine } from '../../../opus56-methodtest/threejs/src/engine.js';
 import * as World from '../../../opus56-methodtest/threejs/src/world.js';
@@ -95,6 +96,7 @@ function bakeMaterial(src, attrs, mode, E) {
   fs = fs.replaceAll('gl_FrontFacing', 'true').replace('if(limb>.98)oSss=vec4(0.);', '');
   fs = fs.replaceAll('uCam-vW', 'bVv');
   fs = fs.replaceAll('vec3 V=normalize(bVv)', 'vec3 V=normalize(bVv)');
+  if (fs.includes('hairBSDF')) fs = fs.replace('keyOcc(vW+uKeyDir*.0009)', 'keyOcc(vW+vCn*.006+uKeyDir*.0009)').replace('envOcc(i,vW+uEnvDir[i]*.0012)', 'envOcc(i,vW+vCn*.006+uEnvDir[i]*.0012)');
   // 頂点シェーダーは断片側の in 宣言から組み立てる
   const map = { vW: 'aW', vN: 'aN', vR: 'aR', vM: 'aM', vUv: 'aUv', vT: 'aT', vI: 'aI', vD: 'aD', vS: 'aS', vIC: 'aIC', vCn: 'aN', vId: 'aId', bVv: 'aV' };
   const seen = new Map([['bVv', 'vec3'], ['vW', 'vec3']]);
@@ -157,6 +159,8 @@ function viewDirs(A, n, orient) {
   const meshes = [];
   for (const s of [E.scene, ...E.iceLayers, E.water]) s.traverse(o => { if (o.isMesh) meshes.push(o); });
   const vjobs = [], tjobs = [], stat = [];
+  let bodyBVH = null;
+  { const b = meshes.find(o => o.material.uniforms?.cBase); const g = b.geometry.clone(); b.updateWorldMatrix(true, false); g.applyMatrix4(b.matrixWorld); bodyBVH = new MeshBVH(g); }
   const layer = (o) => { let q = o; while (q.parent) q = q.parent; return q === E.iceLayers[1] ? 1 : 0; };
   const DRnames = ctx.DR ? Object.keys(ctx.DR) : [];
   const clothName = (o) => DRnames.find(k => ctx.DR[k].attrs.pos.a.length === o.geometry.attributes.position.array.length && ctx.DR[k].attrs.pos.a[0] === o.geometry.attributes.position.array[0]) || 'trim';
@@ -172,7 +176,7 @@ function viewDirs(A, n, orient) {
       const g2 = new THREE.IcosahedronGeometry(1, cls === 'drops' ? 2 : 1); g2.deleteAttribute('uv'); geom = mergeVertices(g2);
     }
     const f = flatten(o, geom);
-    const head = { name, cls, layer: layer(o), side: o.material.side };
+    const head = { name, cls, layer: layer(o), side: o.material.side, sig: o.material.uniforms.uSigA?.value.toArray() };
     stat.push(name + ':' + f.n + '/' + f.I.length / 3);
     if (cls === 'water' || cls === 'drops' || cls === 'crystal' || cls === 'flame') {
       await post(id, head, [['pos', f.A.aW], ['nor', f.A.aN], ['idx', f.I]]); continue;
@@ -180,7 +184,12 @@ function viewDirs(A, n, orient) {
     if (cls === 'hall') { tjobs.push({ id, head, f, mat: o.material }); continue; }
     let orient = null;
     if (cls === 'flora' || cls === 'petal') orient = (pp, nn) => nn.y < -.15;
-    if (/cloth_(skirt|tulle)/.test(name)) { const c = V3(); orient = (pp, nn) => (pp.x - (-.33)) * nn.x + (pp.z - 0) * nn.z < 0 && Math.abs(nn.y) < .9; }
+    if (cls === 'cloth') { // 布の法線は体の外向きにそろえる(元は画面の表裏判定で反転していた)
+      const hit = {}, d = V3();
+      orient = /cloth_(skirt|tulle|bodice|piping)/.test(name)
+        ? (pp, nn) => (pp.x - (-.33)) * nn.x + pp.z * nn.z < 0 && Math.abs(nn.y) < .9 // 胴とスカートは体軸から外向き
+        : (pp, nn) => { bodyBVH.closestPointToPoint(pp, hit); d.copy(pp).sub(hit.point); return d.dot(nn) < 0; }; // 袖は腕から外向き
+    }
     const aV = viewDirs(f.A, f.n, orient);
     if (cls === 'eye') { const d = V3().set(0, 0, 1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion())); for (let i = 0; i < f.n; i++) d.toArray(aV, i * 3); }
     vjobs.push({ id, head, f, mat: o.material, aV });
@@ -212,7 +221,7 @@ function viewDirs(A, n, orient) {
           P.toArray(A.aW, j * 3); T.toArray(A.aT, j * 3); R.toArray(A.aN, j * 3);
           const s = i / (q.L - 1); A.aS[j * 2] = s; A.aId[j] = (q.s * 37) % 255;
           W.crossVectors(T, R).normalize().multiplyScalar(w * (1 - .7 * Math.max(0, (s - .55) / .45))); W.toArray(side, j * 3);
-          C.copy(CAM).sub(P).normalize().multiplyScalar(.8).add(R).normalize(); C.toArray(A.aV, j * 3);
+          C.copy(CAM).sub(P).normalize(); C.toArray(A.aV, j * 3);
         }
       });
       // vS は float
