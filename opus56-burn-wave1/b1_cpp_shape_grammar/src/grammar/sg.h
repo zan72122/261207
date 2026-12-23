@@ -37,6 +37,9 @@ struct Grammar {
   float rnd(State&st);
   // occupancy of the plan: which 1 m cells already carry something that stands on the ground (lets rules find the gaps, and keep off what is there)
   std::vector<uint8_t> occGrid,occMain; size_t occN=0; const Instance*occBase=nullptr; std::unordered_map<int,std::vector<vec4>> occPts; void occMark(const Instance&I); double occ(float x,float z,float r,bool mainOnly=false);
+  // half-metre raster of every road given to terrain_road: planting keeps off the paving itself, not off the whole levelled strip
+  static constexpr int PVN=1800; std::vector<uint8_t> paveGrid; void paveMark(const Path&P,float w); double paved(float x,float z)const;
+  size_t markAt=0; // first instance of the body that settle() lands on
 };
 int intern(const std::string&s); const std::string& str(int id);
 bool parseFile(const std::string&file,Module&m,std::string&err);

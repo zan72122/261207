@@ -79,7 +79,9 @@ rule Stable {
     for q=0..4 { [ at(24.4+q*2.6,.55,-2.2+rnd(-.4,.4)) roty(rnd(-25,25)) choose { 2: Bale(irnd(0,1)) 1: Trough() 1: NodePost(1) } tag("small","yard things") ] } }
   if phase==3 { zone("R1_east/A") [ at(30,.55,-1.2) size(12,1,3) scatter(n=60,min=.25) { ground(.02,1) choose { 3: Wisp() 1: pebble(r=.06,var=irnd(0,5)) } } tag("trace","spilled grass") ]
     for q=0..7 { [ at(42.5+4.6*sin(q*47),0,-1.5+5.0*cos(q*47)) ground() roty(rnd(0,360)) seahorse(h=1.3,s=rnd(.8,1.25),mat=pick("pearl_gold","fish_gold","pearl_lilac","coral_bone")) if chance(.5) { scale(1.3) e1_saddle(h=1) } tag("small","grazing seahorse") ] }
-    [ at(44.3,0,-1.4) size(12,1,13.5) scatter(n=2600,min=.12,clump=.75,cf=.35,where=1-road(px,pz)) { scale(rnd(.5,.9)) seagrass(h=.5,var=irnd(0,2),mat=pick("e1_grass_aqua","seagrass","e1_grass_lilac")) } ]
+    [ at(44.3,0,-1.5) size(12.4,1,14.2) # the pasture is sown in two greens, band by band, inside a rose border that follows the fence
+      scatter(n=6200,min=.12,clump=.25,cf=.35,where=(1-road(px,pz))*(dist((px-44.3)/6.2,(pz+1.5)/7.1,0,0)<.9)) { scale(rnd(.55,.95)) seagrass(h=.5,var=irnd(0,2),mat=sel(mod(floor((wx+.5*sin(wz*25)+90)/2.1),2),"e1_grass_aqua","seagrass")) }
+      scatter(n=150,min=.42,where=(1-road(px,pz))*(dist((px-44.3)/6.2,(pz+1.5)/7.1,0,0)>.80)*(dist((px-44.3)/6.2,(pz+1.5)/7.1,0,0)<.97)) { scale(.45+.85*pow(rnd(0,1),2)) tintrnd(.05,.02,10) PlantE(1,sel(irnd(0,3),5,5,2,0)) } tag("trace","rose border of the paddock") ]
     # hoof-less tails draw loops in the sand
     for q=0..5 { [ at(44+rnd(-3.5,3.5),0,-1.5+rnd(-4,4)) ground(.0,1) e1_rake(r=.8,n=2,gap=.16,a0=0,a1=250) tag("trace","tail loops in the sand") ] } } }
 rule Wisp { rotz(80) seagrass(h=.3,n=12,var=irnd(0,2),mat=pick("e1_grass_lilac","seagrass")) }

@@ -56,7 +56,7 @@ rule GateDistrict {
   # story: a pearl cart lost its wheel below the fountain; its load rolls down the avenue and a queue of little fish carries the pearls home
   [ at(1.9,H(1.9,-109.4)+.24,-109.4) roty(168) Cart(1) ] for q=0..33 { t=sqrt((q+.5)/34) x=1.6+3.0*sin(q*47)*t*.8-.8*t z=-108.6+10.5*t [ at(clamp(x,-3.2,3.3),0,z) y=mix(9.72,9.05,smooth(0,1,(z+108)/6)) at(wx,max(y,H(wx,wz))+.38,wz) ball(r=.16,mat=sel(q,"pearl_white","pearl_pink","pearl_gold")) ] }
   path Q { p(1.0,10.3,-106) p(-1.2,10.6,-107.5) p(-2.4,11.2,-110) p(-3.0,12.4,-113) p(-7,13.2,-116.5) } along Q(n=11) { [ fish(l=.55,style=mod(i,3),mat=sel(i,"fish_gold","fish_coral","fish_blue")) move(0,-.02,.42) ball(r=.12,mat="pearl_white") ] } tag("story","a pearl cart lost its wheel; little fish queue up to carry the spilled pearls to the guild") tag("trace","spilled pearls rolling down the avenue")
-  [ at(-3.4,H(-3.4,-104.5)+.2,-104.6) roty(20) Cart(0) ] }
+  [ at(-3.4,H(-3.4,-104.5)+.2,-104.6) roty(20) Cart(0) ] Terminus() }
 rule CrossStreet(sd, z, x0, x1, w=2.5, m="c2_pave") { at(0,0,0) n=ceil(abs(x1-x0)/1.25) e=w*.47 path C { for i=0..n { x=sd*mix(x0,x1,i/n) p(x,max(max(H(x,z-e),H(x,z+e)),H(x,z))+.03,z) } }
   sweep C(profile="deck",w=w,h=.60,yoff=-.50,mat=m,step=.8) for q=-1..1 step 2 { sweep C(profile="square",w=.18,h=.15,xoff=q*(w/2+.05),mat="c2_rib",step=.8) sweep C(profile="square",w=.12,h=.107,xoff=q*.45,mat="c2_rut",step=.8) }
   along C(step=6.5,start=3) { [ move(sd*-1*(w/2+.35),0,0) if mod(i,2)==0 { Post(3.0,sel(i/2,70,350),4) tag("small","lamp post") } else { Planter(i) tag("small","planter") } ] } }
@@ -75,7 +75,7 @@ rule BorderSquare { [ at(0,9.02,0) extrude(h=.32,bevel=0,mat="c2_pave") { p(28.4
   yb=H(27.4,-101.6)+.12 [ at(27.85,yb,-101.6) roty(-90) steps(w=2.6,n=5,rise=(9.35-yb)/5,run=.31,mat="c2_rib") ] tag("trace","worn steps from the quay to the square") }
 rule BorderGate {                                                     # where the paving of the centre meets the slabs of the eastern quarter: a threshold of white stone between two shell pillars
   X=33.85 Z=-108.5 y=max(max(H(X,Z),H(X-.45,Z-1.6)),H(X+.45,Z+1.6))+.17 at(X,y,Z) roty(-74.9) tag("mid","threshold stone and pillars between the two quarters")
-  for q=-2..2 { [ move(q*.74,-.5,0) box(w=.725,h=.53,d=.92,b=.025,mat="c2_rib") ] } for s=-1..1 step 2 { [ move(0,-.02,s*.30) box(w=3.66,h=.058,d=.055,b=0,mat="gold_old") ] }
+  for q=-2..2 { [ move(q*.74,-.5,0) box(w=.725,h=.53,d=.92,b=.025,mat="c2_rib") ] } for s=-1..1 step 2 { [ move(0,-.02,s*.30) box(w=3.66,h=.058,d=.055,b=0,mat="gold_old") ] [ move(s*.56,-.02,0) roty(-7.5*s) box(w=.125,h=.066,d=1.0,b=0,mat="c2_rut") ] }
   for s=-1..1 step 2 { [ move(s*2.18,-.9,0) box(w=.66,h=1.25,d=.72,b=.03,mat="c2_ramp") move(0,1.25,0) box(w=.48,h=1.9,d=.52,b=.03,mat="c2_wall") move(0,1.9,0) box(w=.68,h=.15,d=.72,b=.03,mat="c2_rib") move(0,.15,0) for f=0..1 { [ roty(180*f) move(0,-.75,.27) c2_boss(r=.17) ] } ball(r=.24,n=24,mat="pearl_gold") ] }
   sweep(profile="round",r=.05,mat="gold",step=.25) { for i=0..12 { a=180*i/12 p(-2.18*cos(a),2.55+.95*sin(a),0) } } for f=0..1 { [ roty(180*f) move(0,3.30,.02) c2_shell(w=.72,mat="shell_pink") ] } }
 rule LinkLane { at(0,0,0) path L { for i=0..12 { z=mix(-111.0,-125.2,i/12) p(38.8,max(max(H(37.9,z),H(39.7,z)),H(38.8,z))+.04,z) } }
@@ -116,3 +116,22 @@ rule WallBeds {                                                       # beds bel
   for i=0..11 { BedCell(-24.7+i*.53,4.25,i+2) } for j=0..5 { for i=0..2 { BedCell(-26.2+i*.55,-.9-j*1.02,i+j) } } }
 rule BedCell(a, r, k) { if occ((R0+r)*sin(a),CZ+(R0+r)*cos(a),.36,1)<.30 { BedAt(a,r,k,1.06) } }
 rule BedAt(a, r, k, sz) { x=(R0+r)*sin(a) z=CZ+(R0+r)*cos(a) u=max(max(H(x-.4,z-.4),H(x+.4,z-.4)),max(H(x-.4,z+.4),H(x+.4,z+.4))) [ at(x,u-.26,z) roty(a) scale(.96,1,sz) StairBed(k) tag("small","raised bed at the ring wall") ] }
+# ---------- the eastern end of the lowest ring street: a round terminus with buffer stops, a stair down the wall, a waiting court on the border ----------
+rule Buffer { bake("Buffer") { for q=-1..1 step 2 { [ move(q*.55,0,0) box(w=.24,h=.95,d=.24,b=.02,mat="wood") [ move(0,.12,-.30) rotx(38) box(w=.16,h=.85,d=.14,b=.02,mat="wood") ] [ move(0,.70,.17) c2_boss(r=.17) ] ] } [ move(0,.60,.05) box(w=1.9,h=.24,d=.20,b=.03,mat="cloth_rose") ] [ move(0,-.05,-.12) box(w=2.1,h=.16,d=1.0,b=.03,mat="c2_rib") ] for q=-1..1 step 2 { [ move(q*.55,.95,0) ball(r=.13,n=16,mat="pearl_gold") ] } } }
+rule Shelter { bake("Shelter") { ring(n=6,r=1.12) { c2_col(h=2.25,r=.08) } cyl(r=1.36,h=.10,n=48,mat="c2_rib") move(0,.10,0) [ move(0,0,-.55) scale(.95) Bench() ] move(0,2.14,0) cyl(r=1.34,h=.13,n=48,mat="gold") move(0,.10,0) dome(r=1.42,h=1.15,style="scallop",n=12,mat="c2_roof_shell") move(0,1.12,0) finial(h=.7,style="shell") } }
+rule Terminus { at(0,0,0) tag("mid","terminus of the ring street with buffer stops")
+  ax=23.75 px0=(R0-2.45)*sin(ax) pz0=CZ+(R0-2.45)*cos(ax) yu=max(H(px0,pz0),max(H(px0+1.6,pz0),H(px0,pz0-1.6)))+.10
+  [ at(px0,yu,pz0) RoundPad(2.4) ] path T { for i=0..6 { a=mix(23.3,24.2,i/6) p((R0-1.75)*sin(a),yu+.02,CZ+(R0-1.75)*cos(a)) } } for q=-1..1 step 2 { sweep T(profile="square",w=.13,h=.128,xoff=q*.55,mat="c2_rut",step=.4) }
+  [ at((R0-1.75)*sin(24.35),yu+.05,CZ+(R0-1.75)*cos(24.35)) roty(24.35-90) Buffer() tag("small","buffer stop") ]
+  [ at(px0+.55,yu+.05,pz0-1.55) roty(15) Bench() tag("small","nautilus bench") ] [ at(px0-1.0,yu+.05,pz0-1.85) Post(3.0,70,4) tag("small","lamp post") ] [ at(px0+1.85,yu+.05,pz0-.75) roty(100) scale(.8) Planter(1) tag("small","planter") ]
+  # stair down the face of the wall; its landing takes the place of the last length of rail
+  yc=12.20 as=23.55 ln=13*.28 af=as-ln/(R0+2.05)*57.3 am=(as+af)/2 [ at((R0+2.05)*sin(af),yc,CZ+(R0+2.05)*cos(af)) roty(am-90) LaneFlight(1.3,yc,yu+.05,13,.28) ]
+  [ at((R0+.75)*sin(24.03),yu-3.4,CZ+(R0+.75)*cos(24.03)) roty(24.03) box(w=1.72,h=3.29,d=4.05,b=.02,mat="c2_wall") move(0,3.29,0) box(w=1.80,h=.16,d=4.12,b=.02,mat="c2_pave") move(0,.16,2.0) c2_rail(w=1.7,h=.85) [ move(.86,0,-1.0) roty(90) c2_rail(w=1.9,h=.85) ] ]
+  [ at((R0+.67)*sin(23.2),yu+.05,CZ+(R0+.67)*cos(23.2)) roty(23.2) c2_rail(w=1.2,h=.9) ]
+  # waiting court
+  tag("mid","waiting court on the border of the eastern quarter")
+  [ at(37.6,yc-.05,-135.9) RoundPad(3.1) lathe(n=72,mat="gold_old") { p(2.35,.04) p(2.35,.066) p(2.27,.066) p(2.27,.04) } [ move(-1.15,.05,1.15) roty(140) Shelter() tag("small","waiting pavilion with a bench") ] [ move(1.7,.05,1.95) Post(3.2,70,5) tag("small","lamp post") ] [ move(-2.0,.05,-1.75) Post(3.2,350,4) tag("small","lamp post") ] [ move(.75,.05,2.45) roty(195) Planter(2) tag("small","planter") ] [ move(-.6,.05,-2.5) roty(-14) Planter(3) tag("small","planter") ] ]
+  path X { p(40.35,yc-.11,-136.35) p(41.4,yc-.10,-136.7) p(42.4,yc-.10,-137.0) } sweep X(profile="deck",w=2.0,h=.60,yoff=-.50,mat="c2_pave",step=.5) for q=-1..1 step 2 { sweep X(profile="square",w=.18,h=.15,xoff=q*1.05,mat="c2_rib",step=.5) }
+  # alley behind the third row
+  path Y { for i=0..10 { t=i/10 x=mix(34.7,26.5,t) z=-133.5-1.8*pow(1-t,2.2) p(x,max(max(H(x,z-.6),H(x,z+.6)),H(x,z))+.03,z) } } sweep Y(profile="deck",w=1.3,h=.60,yoff=-.50,mat="c2_pave2",step=.7) for q=-1..1 step 2 { sweep Y(profile="square",w=.16,h=.15,xoff=q*.70,mat="c2_rib",step=.7) }
+  for i=0..7 { BedAt(16.5+i*.52,1.85,i+1,1.05) } for i=0..3 { BedAt(22.35+i*.52,3.75,i,1.1) } [ at(41.55,H(41.55,-134.2)-.02,-134.3) roty(-12) Bed(1) tag("small","low bed") ] }
