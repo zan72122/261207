@@ -72,7 +72,7 @@ rail2 490 28 -405
 rail2 494 27 -455
 rail2 497 26 -500
 rail2 498 26 -510
-train 2.4    # snow plough of the engine: metres before the mouth of the ridge gallery
+train 22.8   # nose of the engine: metres before the mouth of the ridge gallery (engine and tender stand clear of the harbour lighthouse as seen from the main camera)
 # --- E1 hamlet: lane width  x z  x z ...   (houses are grown along both sides), wharf, slips, yards
 lane 3.0 212.5 -216  207 -207  199 -199  190 -193  180 -187  171 -181  165 -172
 lane 2.4 190 -193  191 -210  187 -226  180 -240  174 -249
@@ -90,7 +90,7 @@ boathouse 0 -93.6 -.05
 boatyard 169.4 -161.5  2.9             # half-built boat on stocks, two shipwrights and a lantern (story)
 rack 186 -148 1.5                    # racks and nets stand clear of every lane (>= 5 m from the feet)
 rack 204 -98 .15
-rack 214.5 -90 .1
+rack 216 -86.5 .1
 rack 179.5 -94 1.2
 nets 180.3 -146 1.5
 nets 171 -148 1.5
