@@ -29,5 +29,5 @@ void sea(World&W,const std::vector<LRow>&L){std::vector<int> sb,fb;int bu[2]={-1
     else if(l.k=="net")netLine(W,{l[0],l[1]},{l[2],l[3]},(int)l[4]);
     else if(l.k=="stake")W.place(smallObj(W,"withy",(int)l[2]),xfT({l[0],SEA,l[1]})*xfR({0,0,1},.06f*(l[2]-1)));/* birch twigs marking the channel */
     else if(l.k=="raft")sealRaft(W,l[0],l[1],l[2],(int)l[3],(int)l[4]);
-    else if(l.k=="floes"){Rng r((int)l[4]);Mesh f,s;int n=l[3];for(int i=0;i<n;i++){float a=r.f(0,6.28f),q=l[2]*std::pow(r.f(),.7f);vec3 c(l[0]+q*std::cos(a),SEA,l[1]+q*std::sin(a)*.6f);if(Terrain::shore(c.x,c.z)>-3)continue;float R=1.45f*r.f(.8f,5.5f)*r.f(.4f,1);iceCake(f,s,r,c,R,l[0]>850?14:(int)clampf(12+6*R,16,40));}Bin b;b.add(W.K.ice(),f);b.add(W.K.snow(),s);W.addStatic(b);}}}
+    else if(l.k=="floes"){Rng r((int)l[4]);Mesh f,s;int n=l[3];for(int i=0;i<n;i++){float a=r.f(0,6.28f),q=l[2]*std::pow(r.f(),.7f);vec3 c(l[0]+q*std::cos(a),SEA,l[1]+q*std::sin(a)*.6f);if(Terrain::shore(c.x,c.z)>-3)continue;float R=1.45f*r.f(.8f,5.5f)*r.f(.4f,1);iceCake(f,s,r,c,R,l[0]>850?(int)clampf(12+3*R,16,26):(int)clampf(12+6*R,16,40));}Bin b;b.add(W.K.ice(),f);b.add(W.K.snow(),s);W.addStatic(b);}}}
 }

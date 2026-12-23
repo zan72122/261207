@@ -10,6 +10,7 @@ struct Shared { World*W=nullptr; Mats M; Caster ground; bool groundReady=false; 
   struct Pad{float x,z,a,hw,hd,y,ex;int style;}; std::vector<Pad> pads; std::vector<vec3> lanes; /* x, half width, z : roads the pads must not bury */ Caster padC; bool padReady=false;
   float g0(float x,float z)const{vec3 p,n;int t;if(groundReady&&ground.down(x,z,160,p,n,t))return p.y;return W->T.h(x,z);}      // ground without the house pads
   float gy(float x,float z)const{float g=g0(x,z);vec3 p,n;int t;if(padReady&&padC.down(x,z,160,p,n,t)&&p.y>g&&p.y<g+6)g=p.y;return g;}
+  std::vector<vec3> piers; /* x, z, clear radius of every viaduct pier */
   bool blocked(float x,float z,float pad=0)const{for(auto&k:keep)if(sqr(x-k[0])+sqr(z-k[1])<sqr(k[2]+pad))return true;return false;} };
 inline Xf yaw(float a){return xfR({0,1,0},a);}
 inline Xf at(vec3 p,float a=0){return xfT(p)*yaw(a);}
@@ -45,5 +46,5 @@ void pruneSheet(Mesh&m,float minNy,float minArea);
 // wall along the edge first); never rises above a road or a lower neighbour. Added to S.padC, so gy() sees it.
 void buildPads(Shared&S,Bin&out,size_t i0,int seed);
 // builders
-void buildCliff(Shared&S); void buildCastle(Shared&S); void buildRail(Shared&S); void buildVillage(Shared&S); void buildWild(Shared&S); int stoneObj(Shared&S,int i),conifNear(Shared&S,int i),conifFar(Shared&S,int i); /* zone-wide tree prototypes: 3 detailed, 5 light */ void buildExtras(Shared&S); // called by buildWild once farms, cabins and islets stand, before shore rocks and forest
+void buildCliff(Shared&S); void buildCastle(Shared&S); void buildRail(Shared&S); void buildVillage(Shared&S); void buildWild(Shared&S); struct Jnt{Vor a,b;float bed,bf;};Jnt joints(vec3 p); /* columns about 2.8 m, blocks about 1.2 m, beds 1.45 m */ bool seatOK(Shared&S,vec3 p,float s,int walls); /* false on a brink, or with more than `walls` of 8 neighbours rising */ Bin floeBin(Mats&M,int seed,float R,int cracks); int stoneObj(Shared&S,int i),conifNear(Shared&S,int i),conifFar(Shared&S,int i); /* zone-wide tree prototypes: 3 detailed, 5 light */ void buildExtras(Shared&S); // called by buildWild once farms, cabins and islets stand, before shore rocks and forest
 }
