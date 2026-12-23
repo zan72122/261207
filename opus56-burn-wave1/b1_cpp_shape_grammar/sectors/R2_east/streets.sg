@@ -4,22 +4,31 @@ rule Slab(k=0, w=3) { bake("Slab"+mod(k,6)+"_"+w) { m=mod(k,6) n=round(w/.95)   
     for q=-1..1 step 2 { [ move(q*(w/2+.13),-.5,0) box(w=.26,h=.68,d=1.2,b=.05,mat="limestone") ] }
     if m==2 { [ move(.4,.03,.1) rotx(-90) scallop(w=.5,mat="shell_aqua") ] } if m==4 { [ move(-.5,.05,-.2) starfish(r=.16,mat="star_blue") ] } } }
 rule StreetKit(mode, w=1.6, lamp=9, hue=70) {                        # works on the path named R of the caller
-  if mode==0 { terrain_road("R",w=w+.1,blend=2.4,paint=1) }
-  if mode==1 { along R(step=1.2) { move(0,0,.9) ha=H(wx,wz) move(0,0,-1.8) hb=H(wx,wz) move(0,0,.9) ground(0) pt=atan2(hb-ha,1.8) rotx(pt) scale(1,1,1/cos(pt)) Slab(irnd(0,5),w*2-.5) }
-    if lamp>0 { along R(step=lamp,start=3,end=3) { tag("small","街灯") sg=1-2*mod(i,2) move(sg*(w+.25),0,0) ground() roty(-90*sg) StreetLamp(i,hue) } } } }
+  if mode==0 { terrain_road("R",w=w+.1,blend=2.4,paint=1) } if mode==3 { terrain_road("R",w=w+.6,blend=1.2,paint=1) }      # second pass, after every terrace: the road bed wins
+  if mode==1 { along R(step=1.2) { nd=min(min(dist(wx,wz,146,-102.2),dist(wx,wz,105.4,-101.2),dist(wx,wz,93.5,-127.9),dist(wx,wz,67,-128.3),dist(wx,wz,63.2,-156.2)),min(dist(wx,wz,66,-174.8),dist(wx,wz,88.4,-147.6),dist(wx,wz,119,-203.4),dist(wx,wz,130.4,-186),dist(wx,wz,170,-128)),dist(wx,wz,95,-242),dist(wx,wz,78.5,-144)-4.7) if nd>2.7 { move(0,0,.9) ha=H(wx,wz) move(0,0,-1.8) hb=H(wx,wz) move(0,0,.9) ground(0) pt=atan2(hb-ha,1.8) rotx(pt) scale(1,1,1/cos(pt)) Slab(irnd(0,5),w*2-.5) } }
+    if lamp>0 { along R(step=lamp,start=3,end=3) { nd=min(min(dist(wx,wz,146,-102.2),dist(wx,wz,105.4,-101.2),dist(wx,wz,93.5,-127.9),dist(wx,wz,67,-128.3),dist(wx,wz,63.2,-156.2)),min(dist(wx,wz,66,-174.8),dist(wx,wz,88.4,-147.6),dist(wx,wz,119,-203.4),dist(wx,wz,130.4,-186),dist(wx,wz,170,-128)),dist(wx,wz,95,-242),dist(wx,wz,78.5,-144)-4.7) if nd>3.6 { tag("small","街灯") sg=1-2*mod(i,2) move(sg*(w+.25),0,0) ground() roty(-90*sg) StreetLamp(i,hue) } } } } }
 rule Ruts { along R(step=.7) { move(0,0,.9) ha=H(wx,wz) move(0,0,-1.8) hb=H(wx,wz) move(0,0,.9) ground(.075) pt=atan2(hb-ha,1.8) rotx(pt) scale(1,1,1/cos(pt)) bake("Rut") { for q=-1..1 step 2 { [ move(q*.62,0,0) box(w=.13,h=.02,d=.74,b=.0,mat="e2_rut") ] } } } tag("trace","荷車の轍") }
 rule GarlandsOn(mode) { if mode==1 { StreetGarlands() } }
 rule StreetLamp(i=0, hue=70) { bake("SLamp"+mod(i,3)+"_"+hue) { m=mod(i,3)
-    cyl(r=.26,h=.2,r2=.2,mat="limestone") move(0,.2,0) column(h=2.7,r=.075,style=1,cap=1,mat="pearl_lilac") move(0,2.7,0)
+    [ move(0,-.6,0) cyl(r=.28,h=.8,r2=.2,mat="limestone") ] move(0,.2,0) column(h=2.7,r=.075,style=1,cap=1,mat="pearl_lilac") move(0,2.7,0)
     if m==0 { lantern(h=.62,style=1,hue=hue,power=5.5) } else if m==1 { [ rotz(90) move(0,-.5,0) ] nautilus(r=.24) [ move(0,.42,0) torus(r=.12,r2=.02) ] sweep(profile="round",r=.025,mat="gold") { p(0,.2,0) p(0,.55,.25) p(0,.42,.6) } [ move(0,-.1,.6) lantern(h=.52,style=0,hue=hue,power=5.5) ] }
     else { for q=-1..1 step 2 { [ sweep(profile="round",r=.03,mat="gold") { p(0,-.1,0) p(q*.3,.1,0) p(q*.5,-.02,0) } move(q*.5,-.02,0) lantern(h=.42,style=1,hue=hue,power=2.8) ] } [ move(0,.12,0) ball(r=.13,mat="pearl_white") ] } } }
+# where two streets meet: a round of paving takes the place of kerbs and lamps
+rule Node(mode, x, y, z, k=0) { if mode==3 { at(x,y,z) terrain_flat(r=2.7,blend=1.0,paint=1) } if mode==1 { at(x,0,z) ground() roty(k*37) NodeDisc(k) tag("small","辻の円い石畳") } }
+rule NodeDisc(k=0) { bake("NodeDisc"+mod(k,3)) { m=mod(k,3) lathe(n=60,mat="limestone") { p(2.86,-1.6) p(2.86,.06) p(2.80,.11) p(2.56,.11) p(2.52,.04) p(.01,.04) }
+    for r=0..2 { ring(n=sel(r,8,14,20),r=.72+.66*r) { move(0,-.4,0) box(w=(.72+.66*r)*2*3.1416/sel(r,8,14,20)*.95,h=.47,d=.62,b=.035,mat=sel(i+r+m,"e2_pave","e2_pavea","e2_stage")) } }
+    move(0,.02,0) cyl(r=.40,h=.07,n=30,mat="pearl_gold") move(0,.07,0) if m==0 { rotx(-90) scallop(w=.62,mat="shell_aqua") } if m==1 { rotx(-90) rosette(r=.34) } if m==2 { starfish(r=.34,mat="star_blue") } } }
+rule Nodes(mode) { Node(mode,146,.75,-102.2,0) Node(mode,105.4,1.35,-101.2,1) Node(mode,93.5,17.9,-127.9,2) Node(mode,67,11.6,-128.3,0) Node(mode,63.2,22.3,-156.2,1) Node(mode,66,26.1,-174.8,2) Node(mode,88.4,27.8,-147.6,0)
+  Node(mode,119,29.8,-203.4,1) Node(mode,130.4,29.6,-186,2) Node(mode,170,.7,-128,0) Node(mode,95,14.9,-242,1) }
 # M: the spiral street of the shell town      W: lane from the arts quarter      E: lane down to the coral forest
-rule StM(mode) { path R { p(92,18.0,-127.6) p(86,18.8,-131.5) p(77,20.2,-137.5) p(69,21.6,-146) p(63.6,22.3,-156) p(62.2,23.2,-166) p(66,26,-174.5) p(72.5,28.4,-176) p(78,28.9,-169) p(77.2,28.0,-159) p(76.6,26.8,-150) }
+rule StM(mode) { path R { p(67,11.6,-128.3) p(68.9,13.2,-131) p(68.6,14.3,-134) p(67.7,16.7,-139.5) p(66,19.6,-147) p(63.6,22.3,-156) p(62.2,23.2,-166) p(66,26,-174.5) p(72.5,28.4,-176) p(78,28.9,-169) p(77.2,28.0,-159) p(76.6,26.8,-150) }
   StreetKit(mode,1.7,8.5,70) GarlandsOn(mode) if mode==1 { Ruts() } HousesM(mode) }
 rule StM2(mode) { path R { p(83,26.8,-146.5) p(92,28.6,-148.5) p(102,30,-149.5) p(113,30.6,-152) p(122,30.1,-158) p(128,30,-166) p(130.5,29.5,-176) p(130.2,29.6,-186) p(126.5,29,-195) p(119.5,30,-203) p(112.5,33,-206.5) p(106.5,36.4,-202) p(104.5,38.3,-196) }
   StreetKit(mode,1.6,8.5,70) GarlandsOn(mode) HousesM2(mode) }
+# P: from the arts quarter up the terraces to the square of the snail and the great stair
+rule StP(mode) { path R { p(93.5,17.9,-128) p(96.6,19.6,-132.5) p(96,21.6,-137) p(91.8,23.6,-139.7) p(88.8,25.4,-143) p(88.4,27.8,-147.6) } StreetKit(mode,1.35,6,70) HousesP(mode) }
 rule StW(mode) { path R { p(53,10.6,-122.5) p(51,11.5,-132) p(51.5,13.2,-141) p(56,17.8,-149.5) p(62.5,22.2,-156.5) } StreetKit(mode,1.35,9,190) HousesW(mode) }
-rule StE(mode) { path R { p(95,17.8,-128) p(105,17.6,-129.5) p(114,16.4,-129) p(122,14.0,-130.5) p(131,11,-134) p(141,8,-136.5) p(151,4.6,-137) p(161,1.7,-133.5) p(170,.7,-128) } StreetKit(mode,1.45,9,70) HousesE(mode) }
+rule StE(mode) { path R { p(93.5,17.9,-127.9) p(105,17.6,-129.5) p(114,16.4,-129) p(122,14.2,-128) p(129,12,-127.4) p(132.6,10.9,-129.6) p(133.9,10.4,-132.4) p(136.6,9.4,-136) p(143,7.4,-138.6) p(151,4.6,-137) p(161,1.7,-133.5) p(170,.7,-128) } StreetKit(mode,1.45,9,70) HousesE(mode) }
 rule StS(mode) { path R { p(118,29.6,-204) p(119,28,-211) p(114,25.6,-218) p(106,21,-225) p(99,17.8,-232.5) p(95,14.8,-242) p(97,12,-253) p(104,9,-265) p(108,7.8,-274) } StreetKit(mode,1.3,10,190) HousesS(mode) }
 rule StG(mode) { path R { p(66,26,-175) p(62,30,-184) p(63.5,34,-193.5) p(69.5,34,-203) p(72,33.4,-214) p(77,28,-226) p(86,20.8,-234) p(95,15,-242) } StreetKit(mode,1.3,10,70) HousesG(mode) }
 rule StF(mode) { path R { p(170,.7,-128) p(178,.8,-141) p(182,1.6,-155) p(178,4.6,-169) p(184,6.6,-182) p(194,7,-194) p(203,9.5,-205) } StreetKit(mode,1.15,12,190) }
@@ -27,19 +36,20 @@ rule StF2(mode) { path R { p(170,.7,-128) p(164,.5,-117) p(170,.4,-106) p(184,.3
 rule StH(mode) { path R { p(130.4,29.6,-186) p(138,28,-194) p(143,26.8,-203) p(150,27,-212) p(155,29,-221) p(152,31,-231) p(143,29,-240) p(140,25.6,-252) p(142,24,-264) } StreetKit(mode,1.25,11,350) HousesH(mode) }
 
 # --- lots: houses stand along a street, face it, and get their own terrace. bits = which positions are kept (checked against the other streets)
-rule Pad(k) { m=mod(k,18) [ ground() terrain_flat(r=sel(m,3.6,3.9,5.3,4.9,4.2,4.4,5.7,5.2,5.3,4.6,4.9,4.4,4.4,4.7,4.0,4.0,3.3,3.3)+.4,blend=3,paint=.5) ] }
+rule Pad(k, gap=0) { m=mod(k,18) py=clamp(H(wx,wz),wy-.15-gap*.45,wy+.45+gap*.45) [ move(0,py-wy,0) terrain_flat(r=sel(m,3.6,3.9,5.3,4.9,4.2,4.4,5.7,5.2,5.3,4.6,4.9,4.4,4.4,4.7,4.0,4.0,3.3,3.3)+.4,blend=3,paint=.5) ] }
 rule Lot(mode, k, sgn, gap=0) { m=mod(k,18) off=sel(m,6.0,6.3,7.4,7.0,6.5,6.7,7.7,7.3,7.4,6.8,7.0,6.7,6.7,6.9,6.6,6.6,6.0,6.0)+gap
-  move(sgn*off,0,0) if mode==0 { Pad(k) } else { ground() roty(-90*sgn)
-    if mode==1 { HouseTag(k) tintrnd(.03,.012,9) ShellHouse(k) }
+  move(sgn*off,0,0) if mode==0 { Pad(k,gap) } else { ground() roty(-90*sgn)
+    if mode==1 { HouseTag(k) tintrnd(.03,.012,9) ShellHouse(k) Stoops(k) }
     if mode==2 { LotDress(k) } } }
 rule LotDress(k) { m=mod(k,18) h=sel(m,22,27,13,15,16,20,9,11,6,6,8,7,7,8,7,7,9,12)
   [ size(11,h*.55,11) encrust(n=26,bias=2.2,align=.8,sink=.03,top=.1) { choose { 5: Coral(.42) 2: Weed(.5) 1: { barnacles(r=.22,var=irnd(0,3),s=rnd(.7,1.4)) } 1: { starfish(r=.2,var=irnd(0,3),mat=pick("star_red","star_blue")) } } } ]
   [ roty(rnd(35,65)*pick(1,-1)) move(0,0,sel(m,4.4,4.7,6.1,5.6,4.9,5.1,6.4,6.0,6.1,5.4,5.7,5.1,5.1,5.4,4.9,4.9,4.2,4.2)) ground() q=irnd(0,9) YardTag(q) roty(rnd(-40,40)) Yard(q) ] }
 rule Row(mode, id, bits, step, st, en, sgn, k0, dk, gap=0) { along R(step=step,start=st,end=en) {   # bits: which plots are built (sectors/R2_east/keep.sg)
-    if mode==1 { m=mod(k0+i*dk,18) [ move(sgn*(sel(m,6.0,6.3,7.4,7.0,6.5,6.7,7.7,7.3,7.4,6.8,7.0,6.7,6.7,6.9,6.6,6.6,6.0,6.0)+gap),0,0) print("PLOT",id,i,wx,wz,m) ] }
-    if mod(floor(bits/pow(2,i)),2)==1 { Lot(mode,k0+i*dk,sgn,gap) } } }
+    if mode==1 { m=mod(k0+i*dk,18) [ move(sgn*(sel(m,6.0,6.3,7.4,7.0,6.5,6.7,7.7,7.3,7.4,6.8,7.0,6.7,6.7,6.9,6.6,6.6,6.0,6.0)+gap),0,0) print("PLOT",id,i,wx,wz,m,wy,gap) ] }
+    if mode<3 && mod(floor(bits/pow(2,i)),2)==1 { Lot(mode,k0+i*dk,sgn,gap) } } }
 rule HousesM(mode)  { Row(mode,1,K1,5,6,3, 1,2,5) Row(mode,2,K2,5,4,3,-1,4,7) Row(mode,3,K3,6,8,4,1,9,5,8) }
 rule HousesM2(mode) { Row(mode,4,K4,5,6,6, 1,1,5) Row(mode,5,K5,5,6,8,-1,10,7) Row(mode,6,K6,6,6,8,1,15,7,8.5) Row(mode,7,K7,6,6,8,-1,8,5,8) Row(mode,8,K8,7,6,8,1,16,9,17) Row(mode,9,K9,7,6,8,-1,17,5,17) }
+rule HousesP(mode)  { Row(mode,26,K26,5,4,3, 1,12,5) Row(mode,27,K27,5,4,3,-1,6,7) Row(mode,28,K28,3,3,3,1,9,7,7) Row(mode,29,K29,3,3,3,-1,14,5,7) }
 rule HousesW(mode)  { Row(mode,10,K10,5,6,5, 1,8,5) Row(mode,11,K11,5,5,4,-1,16,7) Row(mode,12,K12,6,5,4,1,9,7,8) }
 rule HousesE(mode)  { Row(mode,13,K13,5,4,30, 1,12,5) Row(mode,14,K14,5,6,30,-1,0,7) Row(mode,15,K15,6,6,34,1,17,5,8) Row(mode,16,K16,6,8,40,-1,14,7,8) }
 rule HousesS(mode)  { Row(mode,17,K17,6,8,40, 1,9,5) Row(mode,18,K18,6,10,40,-1,14,7) Row(mode,19,K19,6,10,46,-1,3,5,9) }
@@ -52,5 +62,9 @@ rule StQ(mode) { path R { p(33.5,6.5,-98.6) p(45,6.8,-97.9) p(56,6.2,-97.0) p(68
 rule StK(mode) { path R { p(105.5,1.0,-101.6) p(107.6,2.6,-105.6) p(113,3.3,-106.4) p(119.5,2.8,-107.2) p(126,2.7,-108.0) p(133,1.7,-107.0) p(140,1.2,-105.0) p(146,.8,-102.6) } StreetKit(mode,1.05,7,70) if mode==2 { for sg=-1..1 step 2 { along R(step=2.7,start=5,end=5,x=sg*2.35) { ground() Bed(i+sg+1,1.0,2) } } } }
 # dry-stone walls that follow the contour lines of a slope (every 1.9 m of height), wherever there is no street or terrace
 rule DryStone(k=0) { bake("DryStone"+mod(k,5)) { for c=0..3 { for q=0..1 { [ move((q-.5)*.62+.16*mod(c,2)-.08+rnd(-.04,.04),.28-.36*(c+1),.03*c+rnd(-.04,.04)) roty(rnd(-6,6)) box(w=rnd(.56,.70),h=.35,d=rnd(.46,.60),b=.06,mat=pick("e2_ashlar","limestone_lilac","ruin","e2_ashaqua")) ] } } if mod(k,5)==2 { [ move(.1,.28,.1) barnacles(r=.2,var=1) ] } } }
-rule Contours(x0, x1, z0, z1, dh=1.9) { for x=x0..x1 step .8 { for z=z0..z1 step -.8 { e=H(x,z) gx=(H(x+1.2,z)-H(x-1.2,z))/2.4 gz=(H(x,z+1.2)-H(x,z-1.2))/2.4 g=sqrt(gx*gx+gz*gz) c=round(e/dh)*dh t=(c-e)/max(g,.01)
-    if g>.36 && abs(t)<.44 && road(x,z)<.62 { [ at(x+gx/max(g,.01)*t,c,z+gz/max(g,.01)*t) roty(atan2(-gx,-gz)) DryStone(irnd(0,4)) ] } } } }
+rule Cellar(k=0) { bake("Cellar"+mod(k,3)) { m=mod(k,3) move(0,-1.95,.12) archwall(w=1.9,h=2.3,ow=1.05,oh=1.7,d=.8,style=sel(m,"round","ogee","pointed"),mat=sel(m,"e2_ashlar","e2_ashaqua","limestone_lilac")) archband(ow=1.05,oh=1.7,t=.18,d=1.0,style=sel(m,"round","ogee","pointed"))
+    [ move(0,2.3,0) box(w=2.1,h=.16,d=1.05,b=.04,mat="marble_white") ] if m==1 { door(w=1.0,h=1.65,style="ogee") } else { [ move(0,0,.12) window(w=1.0,h=1.62,style=sel(m,"round","round","pointed"),n=2,sill=0,mat_glass=sel(m,"glass_warm","glass_warm","glass_aqua")) ] } } }
+rule Contours(x0, x1, z0, z1, dh=1.9, mode=1) { for x=x0..x1 step .8 { for z=z0..z1 step -.8 { if road(x,z)<.62 && x>.25*abs(z)+9 { e=H(x,z) gx=(H(x+1.2,z)-H(x-1.2,z))/2.4 gz=(H(x,z+1.2)-H(x,z-1.2))/2.4 g=sqrt(gx*gx+gz*gz) c=round(e/dh)*dh t=(c-e)/max(g,.01)
+    if g>.36 && abs(t)<.44 { [ at(x+gx/max(g,.01)*t,c,z+gz/max(g,.01)*t) roty(atan2(-gx,-gz))
+      if mode==1 { if g>.62 && chance(.045) { Cellar(irnd(0,2)) } else { DryStone(irnd(0,4)) } }
+      if mode==2 { if noise(x*.17,3,z*.17)>.02 && chance(.62) { move(rnd(-.3,.3),.05,-.5) ground() choose { 5: Coral(rnd(.8,1.7)) 3: Weed(rnd(1.2,2.4)) 2: { scale(rnd(.7,1.3)) lettuce(r=.5,var=irnd(0,3),mat=pick("coral_magenta","coral_yellow","coral_green")) } 1: Shellbit(1.6) } } } ] } } } } }

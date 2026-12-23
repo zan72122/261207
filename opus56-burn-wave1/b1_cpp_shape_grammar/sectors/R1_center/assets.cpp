@@ -60,3 +60,11 @@ ASSET(c1_dolphin,"h  leaping dolphin balanced on a curl of foam, nose up and tow
   m.N.clear();m.UV.clear();c.add(m,"body","pearl_white");Mesh ey;for(int q=-1;q<=1;q+=2)ey.append(sphereMesh({q*.062f*h,.905f*h,.235f*h},.012f*h,14));c.add(ey,"eye","glass_dark");
   Mesh f;for(int k=0;k<7;k++){float a=k*2*PI/7;vec3 o(std::cos(a),0,std::sin(a));std::vector<vec3> e;for(int i=0;i<=10;i++){float t=i/10.f,b=t*4.3f;e.push_back((o*(.05f+.15f*t+.045f*std::cos(b)*(1-t*.5f))+vec3(0,.02f+.17f*std::sin(t*2.4f)+.03f*std::sin(b),0))*h);}f.append(tubeAlong(e,[=](float t){return h*.030f*(1.1f-t*.7f);},9,2));}c.add(f,"foam","pearl_aqua");
 }
+// ---- hanging coral: strands of small cups that fall over the lip of a ledge ----
+ASSET(c1_drape,"l w n(strands) var  curtain of hanging coral strands; origin on the lip, falls to -y, front +z"){
+  float l=c.f("l",1.6),w=c.f("w",1.1);int n=c.i("n",7);Mesh st,cup;
+  for(int s=0;s<n;s++){float x0=w*((s+.5f)/n-.5f)+c.rng.f(-.05f,.05f),L=l*(.45f+.55f*c.rng.f()),ph=c.rng.f(0,6.28f),out=.16f+.16f*c.rng.f();std::vector<vec3> p{{x0*.7f,.02f,-.22f},{x0*.85f,.10f,-.02f}};
+    int m=std::max(4,(int)(L/.16f));for(int i=0;i<=m;i++){float t=i/float(m);p.push_back({x0+.05f*std::sin(ph+t*5)*t,.04f-L*t,out*(1-.35f*t)+.03f*std::cos(ph+t*4)});}
+    st.append(tubeAlong(p,[=](float t){return .018f*(1.15f-t*.8f);},6,2));
+    int q=(int)(L/.085f);for(int i=0;i<q;i++){float t=(i+.5f)/q;float u=1+t*m;int k=std::min((int)p.size()-2,1+(int)u);vec3 a=mix(p[k],p[k+1],u-std::floor(u));float r=.052f*(1.2f-.7f*t)*(.8f+.4f*c.rng.f()),g=ph+i*2.4f;cup.append(ellipsoid(a+vec3(std::cos(g)*r*.9f,0,std::sin(g)*r*.9f),{r,r*.62f,r},9));}}
+  c.add(st,"stem","coral_pink");c.add(cup,"cup","coral_pink");}

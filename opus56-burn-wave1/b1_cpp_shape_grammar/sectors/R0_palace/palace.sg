@@ -22,7 +22,7 @@ rule Rotunda { bake("rotunda") { r=7.4 lathe(n=96,mat="pal_wall") { p(r+.9,0) p(
     move(0,2.2,0) dome(r=r*.93,h=7.2,style="shell",n=18,mat="roof_rose") ring(n=18,r=r*.93) { finial(h=1.1,style=sel(i,"shell","ball")) } move(0,7.1,0) lathe(n=48,rib=8,amp=.08,scallop=1,mat="pearl_gold",smooth=4) { p(1.2,0) p(1.0,.4) p(1.3,.9) p(1.0,1.5) } move(0,1.4,0) ring(n=7,r=.62) { rotx(24) scallop(w=1.9,mat="shell_cream") } move(0,1.0,0) ball(r=.95,mat="pearl_white",n=48) } }
 rule HighTower { bake("hightower") { RoundTower(r=3.4,h=25,kind=5,roof="roof_teal",wall="pal_wall",levels=5) } }
 rule Wing(side) { [ move(side*17,0,4) Block(14,8,2,"pal_wall",1,"roof_lilac") ] [ move(side*29,0,1) roty(90) Block(12,8,2,"pal_wall2",0,"roof_teal") ] [ move(side*20,0,15) Block(16,8,3,"pal_wall",1,"roof_rose") ]
-  for a=0..3 { [ move(side*sel(a,9.6,24.3,36.4,13),0,sel(a,-1.5,9,-4,20)) PTower(mod(a*2+(side+1)/2,5)) ] } [ move(side*30,0,14) scale(1.15) House(5+side) ] }
+  for a=0..3 { [ move(side*sel(a,9.6,24.3,36.4,13),0,sel(a,-1.5,9,-4,20)) PTower(mod(a*2+(side+1)/2,5)) ] } if side<0 { [ move(side*30,0,14) scale(1.15) House(5+side) ] } }
 rule Main { Courts() zone("R0/palace") at(0,-2.7,24) Rotunda() tag("hero","rotunda of the pearl") [ move(0,0,15) HighTower() tag("mid","high tower") ] for s=-1..1 step 2 { Wing(s) tag("mid","palace wing") }
   for s=-1..1 step 2 { [ move(s*8.6,0,-10.6) Block(3.2,3.2,3,"pal_wall",0,"roof_gold") tag("mid","hall turret") ] } }
 rule Dress { zone("R0/palace")

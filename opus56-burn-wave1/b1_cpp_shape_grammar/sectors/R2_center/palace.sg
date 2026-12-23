@@ -85,7 +85,7 @@ rule GreatPalace {
 # ---------- acropolis: ring walls, bastions, great stair, terrace gardens ----------
 rule Rampart(k=0) { bake("Rampart"+k) {                               # 4 m x 5.4 m bay of an acropolis wall, top at y=0, face at z=.9
   [ move(0,-5.6,.1) box(w=4.02,h=5.6,d=1.4,b=0,mat="c2_wall") ] [ move(-2,-5.6,.75) box(w=.95,h=4.7,d=.8,b=.03,mat="c2_rib") move(0,4.7,0) c2_shell(w=.95,mat="shell_pink") ]
-  [ move(0,-.75,.8) c2_frieze(w=4.02,h=.6,d=.16) move(0,.6,.05) box(w=4.05,h=.16,d=.5,b=0,mat="c2_rib") ] [ move(0,0,.72) c2_rail(w=4,h=.95) ]
+  [ move(0,-.75,.8) c2_frieze(w=4.02,h=.6,d=.16) move(0,.6,.05) box(w=4.05,h=.16,d=.5,b=0,mat="c2_rib") ] [ move(0,0,.72) c2_rail(w=4,h=.95,bs=26) ]
   move(0,-5.6,.8) if k==0 { archband(ow=2.3,oh=4.3,t=.22,d=.4,style="round",mat="gold") c2_win(w=2.2,h=4.2,mat_glass="c2_peach") [ move(0,.0,.3) cyl(r=.55,h=.9,n=20,mat="marble_rose") move(0,.9,0) c2_maiden(h=2.6,pose=0) ] }
   else if k==1 { for q=-1..1 step 2 { [ move(q*.78,1.0,0) c2_win(w=.85,h=2.3,style="pointed",mat_glass="c2_glass") ] } [ move(0,3.95,0) c2_boss(r=.42) ] [ move(0,.25,0) c2_frieze(w=2.6,h=.5) ] }
   else if k==2 { archband(ow=2.3,oh=4.3,t=.22,d=.4,style="ogee",mat="c2_rib") [ move(0,2.9,.05) c2_shell(w=1.5,mat="shell_cream") ] [ move(0,1.5,.1) rotx(35) c2_shell(w=1.6,mat="pearl_aqua") ] [ move(0,.0,.4) lathe(n=40,rib=10,amp=.05,scallop=1,mat="pearl_white") { p(.4,0) p(.5,.3) p(1.1,.8) p(1.0,.8) p(.01,.55) } ] }
@@ -94,17 +94,29 @@ rule RampartCourse { bake("RampartCourse") { [ move(0,-2.7,.25) box(w=4.02,h=2.7
 rule AcroWall(R, y, te=180, gap=6.2) { n=round(R*2*te*PI/180/4) at(0,y,CZ) for i=0..n-1 { a=-te+(i+.5)*2*te/n if abs(R*sin(a))>gap || cos(a)<0 { [ roty(a) move(0,0,R) scale(R*2*te*PI/180/n/4,1,1) Rampart(sel(i,0,1,2,1,3,1))
     yo=H((R+2.4)*sin(a),CZ+(R+2.4)*cos(a)) m=ceil((y-5.2-yo)/2.7) for j=0..m-1 { [ move(0,-5.6-2.7*j,.08*j) RampartCourse() ] } ] } } }
 rule Bastion(k=0) { bake("Bastion"+k) { r=3.1                        # round corner bastion; platform at y=0
-  lathe(n=72,mat="c2_ramp") { p(r*1.35,-14) p(r*1.18,-6) p(r*1.05,-1.6) p(.01,-1.6) } move(0,-1.6,0) lathe(n=80,rib=20,amp=.05,scallop=1,mat="shell_cream",smooth=4) { p(r*1.05,-.6) p(r*1.08,0) p(r*1.28,.9) p(r*1.34,1.4) } move(0,1.4,0) cyl(r=r*1.36,h=.2,n=48,mat="c2_rib") move(0,.2,0) ring(n=10,r=r*1.28) { c2_rail(w=sx,h=.95) }
+  lathe(n=72,mat="c2_ramp") { p(r*1.35,-14) p(r*1.18,-6) p(r*1.05,-1.6) p(.01,-1.6) } move(0,-1.6,0) lathe(n=80,rib=20,amp=.05,scallop=1,mat="shell_cream",smooth=4) { p(r*1.05,-.6) p(r*1.08,0) p(r*1.28,.9) p(r*1.34,1.4) } move(0,1.4,0) cyl(r=r*1.36,h=.2,n=48,mat="c2_rib") move(0,.2,0) ring(n=10,r=r*1.28) { c2_rail(w=sx,h=.95,bs=26) }
   [ move(0,-6.4,0) ring(n=6,r=r*1.12) { c2_win(w=.8,h=2.2,style="pointed",mat_glass="c2_glass") } ]
   if k==0 { ring(n=8,r=r*.72) { c2_col(h=3.4,r=.17) } [ move(0,.3,0) c2_maiden(h=2.4,pose=1) ] move(0,3.4,0) cyl(r=r*.86,h=.35,n=48,mat="c2_rib") move(0,.35,0) dome(r=r*.86,h=r*1.0,style="scallop",n=14,mat="c2_roof_peach") move(0,r*.98,0) finial(h=1.5,style="shell") }
   else { Drum(r*.75,4.4,8,0) move(0,4.4,0) TurretRoof(r*.76,sel(k,0,1,0,3)) } } }
-rule Flight(w=7, dy=4.5, run=7.9, nn=26, mid=0) { bake("Flight"+w+"_"+round(dy*100)+"_"+round(run*100)+"_"+mid) {  # one straight solid flight, climbs toward -z
-  steps(w=w,n=nn,rise=dy/nn,run=run/nn,mat="c2_wall") if mid { [ steps(w=1.6,n=nn,rise=dy/nn+.0015,run=run/nn,mat="marble_rose",mat_tread="c2_roof_pearl") ] }
-  for q=-1..1 step 2 { [ move(q*(w/2+.3),0,0) c2_cheek(rise=dy,run=run,w=.6) ] } } }
-rule FlightAt(Rt, y0, y1, w, run, mid=0) { at(0,y0,CZ+Rt+.95+run) Flight(w,y1-y0,run,round((y1-y0)/.19),mid) }   # lands on the wall line of radius Rt
+# great stair = [parapet | planter | cascade | parapet | steps with carpet | parapet | cascade | planter | parapet], total half width TH(w)
+rule Flight(w=7, dy=4.5, run=7.9, nn=26) { bake("Flight"+w+"_"+round(dy*100)+"_"+round(run*100)) {   # one straight solid flight, climbs toward -z
+  sw=w*.5 pw=w*.045 aw=w*.115 m=round(dy/.82) [ move(0,-2.4,-run/2) box(w=w*1.16,h=2.4,d=run,b=0,mat="c2_ramp") ] c2_stair(w=sw,n=nn,rise=dy/nn,run=run/nn,cw=sw*.52)
+  for q=-1..1 step 2 { [ move(q*(sw/2+pw*.6),0,0) c2_cheek(rise=dy,run=run,w=pw) ] [ move(q*(sw/2+pw*1.2+aw/2),0,0) c2_cascade(w=aw,n=m,rise=dy/m,run=run/m) ] [ move(q*(sw/2+pw*1.2+aw*2+pw*.8),0,0) c2_cheek(rise=dy,run=run,w=pw*1.3) ] } } }
+rule StairBed(k=0) { bake("StairBed"+mod(k,4)) { m=mod(k,4) [ move(0,-1.6,0) box(w=1,h=2.1,d=1,b=.02,mat="c2_rib") ] move(0,.48,0) box(w=.86,h=.05,d=.86,b=0,mat="weed_violet") for q=0..4 { [ move(.27*sin(q*72+20),0,.27*cos(q*72+20)) c2_bloom(r=.34,seg=9,var=mod(q,3),mat=sel(m,"coral_pink","coral_magenta","coral_yellow","coral_pink")) ] } if m==1 { softtree(h=1.5,var=1,mat="coral_magenta") } if m==3 { staghorn(h=1.3,var=2,mat="coral_bone") } } }
+rule StairLamp { bake("StairLamp") { cyl(r=.10,r2=.07,h=.55,n=14,mat="gold") move(0,.55,0) lathe(n=32,rib=8,amp=.06,scallop=1,mat="shell_cream") { p(.05,0) p(.26,.14) p(.30,.24) p(.01,.16) } move(0,.38,0) ball(r=.25,n=28,mat="c2_moon") } }
+rule Spring(k=0) { bake("Spring"+k) { if k==0 { lathe(n=48,rib=12,amp=.05,scallop=1,mat="shell_cream",smooth=4) { p(.35,0) p(.30,.18) p(.78,.42) p(.86,.56) p(.74,.56) p(.01,.40) } move(0,.44,0) cyl(r=.74,h=.05,n=32,mat="c2_pool") for q=0..3 { [ roty(q*90+30) move(0,.06,.36) ball(r=.10,mat="c2_foam") ] } }
+  else { box(w=1.0,h=.7,d=.9,mat="marble_rose") move(0,.7,0) [ move(0,.0,-.30) c2_shell(w=1.7,mat="shell_pink") ] seahorse(h=2.3,mat="gold") } } }   # 0 = bowl below a cascade, 1 = golden sea horse above it
+rule FlightAt(Rt, y0, y1, w, run, k=0) { z0=CZ+Rt+.95+run dy=y1-y0 sw=w*.5 pw=w*.045 aw=w*.115 xc=sw/2+pw*1.2+aw/2 xb=xc+aw at(0,y0,z0) Flight(w,dy,run,round(dy/.19))   # lands on the wall line of radius Rt
+  m=round(dy/1.0) for q=-1..1 step 2 { for j=0..m-1 { [ at(q*xb,y0+dy*(j+.35)/m,z0-run*(j+.5)/m) scale(aw*1.02,1,run/m*1.0) StairBed(j+k+(q>0)) tag("small","planted step beside the cascade") ] }
+    for j=0..4 { [ at(q*(sw/2+pw*.6),y0+dy*(j+.5)/5+1.45,z0-run*(j+.5)/5) StairLamp() tag("small","pearl lamp on the stair parapet") ] }
+    [ at(q*xc,y0+.02,z0+.62) scale(aw*.85) Spring(0) ] [ at(q*xc,y1+.2,z0-run-.55) scale(aw*.95) Spring(1) tag("small","golden sea horse feeding a cascade") ] } }
+rule Landing(y, z0, z1, w) { at(0,y-3.2,(z0+z1)/2) d=z0-z1 cw=w*.26 [ box(w=w*1.17,h=3.43,d=d,b=.02,mat="c2_pave2") ] [ move(0,3.43,0) box(w=w*1.17,h=.02,d=d*.98,b=0,mat="c2_pave") move(0,.02,0) box(w=cw,h=.02,d=d,b=0,mat="c2_carpet") for q=-1..1 step 2 { [ move(q*cw*.53,0,0) box(w=cw*.055,h=.03,d=d,b=0,mat="gold") ] } ] tag("small","carpeted landing") }
+rule StairGate(ow, oh) { bake("StairGate"+ow) { archband(ow=ow,oh=oh,t=.34,d=.8,style="ogee",mat="gold") archband(ow=ow+.7,oh=oh+.38,t=.42,d=.62,style="ogee",mat="c2_rib") for q=-1..1 step 2 { [ move(q*(ow/2+.45),-.2,.32) c2_col(h=oh*.66,r=.2) ] [ move(q*(ow/2+.45),oh*.70,0) ball(r=.34,n=28,mat="c2_moon") ] } move(0,oh+.75,0) [ c2_shell(w=1.9,mat="shell_pink") ] move(0,.62,.42) ball(r=.36,n=32,mat="c2_moon") } }
 rule Acropolis {
   AcroWall(51.7,39.3) AcroWall(41.3,44.7) AcroWall(30.8,50.2)
-  FlightAt(51.7,34,39.3,10,8.0,1) FlightAt(41.3,39.3,44.7,10,8.0,1) FlightAt(30.8,44.7,50.2,10,8.0,1)
+  FlightAt(51.7,34.23,39.3,10,7.4,0) FlightAt(41.3,39.53,44.7,10,7.4,1) FlightAt(30.8,44.93,50.2,10,7.4,2)
+  Landing(34,CZ+63.95,CZ+59.9,10) Landing(39.3,CZ+52.65,CZ+49.5,10) Landing(44.7,CZ+42.25,CZ+39.0,10) Landing(50.2,CZ+31.75,CZ+29.6,10)
+  [ at(0,39.5,CZ+51.9) StairGate(5.6,6.6) tag("mid","golden gate on the great stair") ] [ at(0,50.3,CZ+27.0) box(w=2.6,h=.17,d=5.6,b=0,mat="c2_carpet") for q=-1..1 step 2 { [ move(q*1.38,0,0) box(w=.14,h=.18,d=5.6,b=0,mat="gold") ] } ]
   for q=-1..1 step 2 { for j=0..2 { R=sel(j,51.7,41.3,30.8) y=sel(j,39.3,44.7,50.2) [ at(0,y,CZ) roty(q*sel(j,40,62,58)) move(0,0,R+.4) scale(sel(j,1,.9,.8)) Bastion(sel(j+(q>0),0,1,2,3)) tag("mid","round bastion") ] [ at(0,y,CZ) roty(q*sel(j,84,118,122)) move(0,0,R+.4) scale(sel(j,1,.9,.8)) Bastion(sel(j+(q>0)+2,0,1,2,3)) ] [ at(0,y,CZ) roty(q*sel(j,9.6,11.5,15)) move(0,0,R+.3) scale(.62) Bastion(sel(j,2,1,2)) ] } }
-  for j=0..2 { R=sel(j,51.7,41.3,30.8) y=sel(j,34,39.3,44.7) for q=-1..1 step 2 { [ at(q*6.9,y,CZ+R+9.4) cyl(r=.7,h=1.3,n=8,mat="marble_rose") move(0,1.3,0) c2_maiden(h=3.4,pose=sel(j,2,0,1)) tag("small","maiden of the great stair") ] [ at(q*6.6,y,CZ+R+5.6) Flagpole(j+q+1) tag("small","procession flag") ] [ at(q*6.5,y,CZ+R+7.4) Post(3.4,70,7) tag("small","stair lamp") ] [ at(q*6.6,y,CZ+R+3.6) Bed(j+q+1) ] } }
+  for j=0..2 { R=sel(j,51.7,41.3,30.8) y=sel(j,34,39.3,44.7) for q=-1..1 step 2 { [ at(q*7.3,y,CZ+R+9.0) cyl(r=.7,h=1.3,n=8,mat="marble_rose") move(0,1.3,0) c2_maiden(h=3.4,pose=sel(j,2,0,1)) tag("small","maiden of the great stair") ] [ at(q*6.9,y,CZ+R+5.4) Flagpole(j+q+1) tag("small","procession flag") ] [ at(q*6.9,y,CZ+R+7.4) Post(3.4,70,7) tag("small","stair lamp") ] [ at(q*7.7,y,CZ+R+3.4) Bed(j+q+1) ] } }
   at(0,50.2,CZ) tag("hero","great palace with the pearl crown") GreatPalace() AcroLife() }

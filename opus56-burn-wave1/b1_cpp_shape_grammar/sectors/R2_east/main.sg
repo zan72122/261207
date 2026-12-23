@@ -1,7 +1,7 @@
 # R2_east — entry points. Zones: A arts quarter, B shell town, C giant coral forest. mode 0 terraces, 1 structures, 2 dressing
-rule StreetsA(mode) { StA(mode) StQ(mode) StK(mode) if mode==1 { tag("mid","職人の坂の段々の石垣") Contours(98,138,-103,-127) } }
-rule StreetsB(mode) { StM(mode) StM2(mode) StW(mode) StE(mode) }
+rule StreetsA(mode) { StA(mode) StQ(mode) StK(mode) if mode==1 { tag("mid","職人の坂の段々の石垣") Contours(98,138,-103,-127) } if mode==2 { Contours(98,138,-103,-127,1.9,2) } }
+rule StreetsB(mode) { StM(mode) StM2(mode) StP(mode) StW(mode) StE(mode) if mode==1 { tag("mid","貝の街の段々畑の石垣") Contours(46,134,-128,-226) Nodes(1) } if mode==2 { Contours(46,134,-128,-226,1.9,2) } }
 rule StreetsC(mode) { StS(mode) StG(mode) StF(mode) StF2(mode) StH(mode) }
-rule Terraces { PlacesA(0) PlacesB(0) PlacesC(0) StreetsC(0) StreetsB(0) StreetsA(0) }
+rule Terraces { PlacesA(0) PlacesB(0) PlacesC(0) StreetsC(0) StreetsB(0) StreetsA(0) StreetsC(3) StreetsB(3) StreetsA(3) Nodes(3) }
 rule Main { zone("R2_east/A") PlacesA(1) StreetsA(1) zone("R2_east/B") PlacesB(1) StreetsB(1) Fringe() zone("R2_east/C") PlacesC(1) StreetsC(1) ForestC() }
 rule Dress { zone("R2_east/A") PlacesA(2) StreetsA(2) DressA() zone("R2_east/B") Palace(2) StreetsB(2) DressB() zone("R2_east/C") StreetsC(2) PlacesC(2) DressC() }

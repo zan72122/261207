@@ -41,7 +41,7 @@ rule PortMain() { zone("R2_west/A")
   for q=0..3 { x=sel(q,-137,-114,-94,-49) [ at(x,H(x,-100.4),-100.4) roty(sel(q,-12,10,24,-20)) Crane() tag("mid","tread-wheel crane") ] }
   for q=0..5 { x=sel(q,-143,-128,-107,-91,-62,-46) L=sel(q,9,11,11,9,11,8) [ at(x,H(x,-100)-.05,-97.6-(q>3)*.8) Pier(L,mod(q,2)) tag("mid","pier")
       for e=-1..1 step 2 { bx=e*rnd(3.0,3.5) bz=rnd(4,L-1) sweep(profile="cord",r=.035,mat="rope",step=.15) { p(e*1.22,.45,bz-1.6) sag(bx-e*.55,-.25,bz-.6,.28,8) } sweep(profile="cord",r=.035,mat="rope",step=.15) { p(e*1.22,.45,bz+1.4) sag(bx-e*.55,-.25,bz+.6,.28,8) } tag("trace","mooring ropes") [ move(bx,-1.35,bz) rotz(rnd(-5,5)) roty(rnd(-12,12)+90*(1-e)) Boat(irnd(0,2)) tag("small","moored shell boat") ] } ] }
-  for q=0..6 { [ at(sel(q,-58,-72,-88,-100,-66,-118,-82),sel(q,17,9,14,21,24,11,27),sel(q,-101,-96.5,-99,-108,-111,-97,-114)) roty(sel(q,60,-70,100,75,-110,85,-60)) rotx(sel(q,-4,2,-6,3,-5,4,0)) Boat(sel(q,2,1,2,2,1,1,2)) tag("small","sailing shell boat") ] }
+  for q=0..5 { [ at(sel(q,-56,-98,-112,-126,-141,-150),sel(q,6.5,8,14,9,17,8),sel(q,-86,-84,-88,-83,-87,-90)) roty(sel(q,75,-80,100,-95,85,110)) rotx(sel(q,-4,2,-6,3,-5,4)) Boat(sel(q,1,1,2,1,2,1)) tag("small","sailing shell boat") ] }      # sails ride off the quay, west of the market axis
   [ at(-78,2.7,-90.5) Lighthouse() tag("hero","scallop lighthouse") ] [ at(-78,2.75,-98) size(3.6,1,3) box(w=3.6,h=.2,d=5,mat="w2_pave") ]
   # market square: grid of canopies jittered, conch fountain in the middle
   [ at(-69,3.1,-107.5) [ move(0,.02,0) box(w=22.6,h=.10,d=11.6,mat="w2_plaza") ] move(0,.1,0) [ move(0,0,.4) ConchFountain() tag("mid","conch fountain") ]

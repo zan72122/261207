@@ -12,7 +12,7 @@ rule GrandStair {                                                  # podium edge
   Baseworks() }
 rule Baseworks {                                                   # foot of the podium: planted trough with a little wall fountain on each side
   for q=-1..1 step 2 { [ at(q*7.3,YA,-15.6) [ bake("trough") { box(w=3.7,h=.55,d=1.15,b=.03,mat="limestone") move(0,.55,0) box(w=3.85,h=.09,d=1.3,b=.03,mat="c1_white") move(0,.09,0) box(w=3.4,h=.03,d=.9,mat="c1_asand") } ]
-      [ size(3.2,1,.7) move(0,.66,0) repeat x (step=.42) { move(0,0,rnd(-.18,.18)) if mod(i,3)==0 { fan(h=.85,var=irnd(0,3),mat=pick("coral_magenta","coral_yellow")) } else { Tuft(irnd(0,5),.45) } } ] tag("mid","planted trough") ] } }
+      [ size(3.2,1,.7) move(0,.66,0) repeat x (step=.42) { move(0,0,rnd(-.18,.18)) if mod(i,3)==0 { fan(h=1.1,s=.77,var=irnd(0,3),mat=pick("coral_magenta","coral_yellow")) } else { Tuft(irnd(0,5),.45) } } ] tag("mid","planted trough") ] } }
 
 # ---- forecourt paving: tiles with shell inlay, border of waves ----
 rule InlayTile(k) { bake("itile"+k) { box(w=1.07,h=.05,d=1.07,b=.012,mat=sel(k,"c1_white","c1_rose","c1_mosaic")) move(0,.048,0)
@@ -25,14 +25,18 @@ rule Forecourt { [ at(0,YA-.1,-28.1) box(w=7.1,h=.17,d=13.4,b=.03,mat="limestone
   tag("mid","forecourt paving") }
 
 # ---- pond of pearl sand: quatrefoil curb, raked ripples round pearl boulders ----
-rule Quat(k=1) { for a=0..352 step 8 { r=k*(1.86+.40*cos(4*a)) p(r*sin(a),0,r*cos(a)) } }
+rule Quat(k=1) { for a=0..357 step 3 { r=k*(1.86+.40*cos(4*a)) p(r*sin(a),0,r*cos(a)) } }
 rule PearlPond { at(0,YA+.09,-28.1) tag("mid","pearl-sand pond")
-  bake("pond") { path Q(closed=1) { Quat(1) } sweep Q(profile="deck",w=.40,h=.40,mat="c1_white") [ move(0,.40,0) sweep(profile="round",r=.035,mat="gold") { Quat(1) p(0,0,2.26) } ] along Q(step=.40,x=.0,y=.42) { ball(r=.06,mat="pearl_white") }
-    extrude(h=.25,mat="c1_psand") { for a=0..352 step 8 { r=.97*(1.86+.40*cos(4*a)) p(r*sin(a),r*cos(a)) } }
+  bake("pond") { path Q(closed=1) { Quat(1) }
+    sweep Q(profile="deck",w=.34,h=.40,step=.05,mat="c1_white") sweep Q(profile="base",w=.52,h=.10,step=.05,mat="limestone") sweep Q(profile="round",r=.062,rmf=0,yoff=.375,xoff=.17,step=.05,mat="c1_white") sweep Q(profile="round",r=.062,rmf=0,yoff=.375,xoff=-.17,step=.05,mat="c1_white")
+    for e=-1..1 step 2 { sweep Q(profile="deck",w=.016,h=.17,yoff=.125,xoff=e*.172,step=.05,mat="c1_aqua") for y=0..1 { sweep Q(profile="round",r=.014,rmf=0,xoff=e*.180,yoff=.120+y*.180,step=.05,mat="gold") } }
+    [ move(0,.40,0) sweep Q(profile="round",r=.035,step=.05,mat="gold") ] along Q(step=.40,x=.0,y=.42) { ball(r=.06,mat="pearl_white") }
+    extrude(h=.25,mat="c1_psand") { for a=0..358 step 2 { r=.97*(1.86+.40*cos(4*a)) p(r*sin(a),r*cos(a)) } }
     for k=0..6 { [ move(0,.245,0) path R(closed=1) { Quat(.86-k*.075) } sweep R(profile="round",w=.085,h=.05,mat="c1_psand") ] }
     [ move(-.55,.25,-.25) for k=1..4 { torus(r=.32+k*.10,r2=.026,mat="c1_psand") } move(0,.22,0) ball(r=.34,mat="pearl_white") ] [ move(.62,.25,-.72) for k=1..3 { torus(r=.20+k*.09,r2=.024,mat="c1_psand") } move(0,.15,0) ball(r=.22,mat="pearl_pink") ] }
+  [ path Q(closed=1) { Quat(1) } for e=-1..1 step 2 { along Q(step=.27,x=e*.182,y=.128) { roty(90*e) c1_fan(r=.150,ribs=7,open=80,cup=.22,beads=0) } along Q(step=.27,start=.135,x=e*.188,y=.262) { ball(r=.024,mat="pearl_pink") } } ]   # the shell frieze
   # story: a baby turtle has rolled a pearl from the clam right across the raked sand
-  [ move(.95,.27,.10) roty(-60) clam(w=.80,open=44,pearl=0,mat_flesh="coral_pink") move(0,.25,0) plume(n=60,h=3.2,r0=.008,r1=.035,spread=.10,swirl=.35,trails=2) ]
+  [ move(.95,.27,.10) roty(-60) clam(w=.80,open=44,pearl=0,mat_flesh="coral_pink") move(0,.25,0) plume(n=26,h=2.2,r0=.008,r1=.035,spread=.08,swirl=.3,trails=1) ]
   [ move(0,.262,0) path G { p(.70,0,.32) p(.46,0,.62) p(.12,0,.70) p(-.22,0,.78) p(-.52,.0,.96) } for q=-1..1 step 2 { sweep G(profile="round",w=.06,h=.045,rmf=0,xoff=q*.13,mat="c1_psand") } along G(step=.13,end=.35) { [ move(sel(i,-.17,.17),.0,0) scale(1,.35,1.5) ball(r=.030,mat="c1_rsand") ] }
     [ move(-.62,.13,1.03) ball(r=.14,mat="pearl_white") ] [ move(-.36,.075,.87) roty(-60) rotx(-7) turtle(l=.44,mat_shell="shell_violet") ] tag("story","baby turtle rolling a pearl across the raked sand") tag("trace","groove and flipper prints in the sand") ]
   # the gardener's rake and basket
@@ -50,15 +54,17 @@ rule Parterre(W=5.25,D=11.8) {
     for e=-1..1 step 2 { [ move(0,.07,e*3.35) if e<0 { roty(180) } for w=-3..3 { [ roty(w*24) extrude(h=.06,bevel=.012,mat=sel(w+4,"c1_aqua","c1_psand")) { p(-.05,.10) p(.05,.10) p(.17,.78) p(.10,.92) p(0,.97) p(-.10,.92) p(-.17,.78) } ] } move(0,.02,0) ball(r=.14,mat="pearl_white") ] } }
   path H(closed=1) { for q=0..3 { for e=0..2 { a=q*90+e*45 p(sel(q,1,1,-1,-1)*(W/2-.9)+.52*sin(a),.08,sel(q,1,-1,-1,1)*(D/2-.9)+.52*cos(a)) } } } along H(step=.20) { move(rnd(-.05,.05),0,0) scale(rnd(.8,1.1)) seagrass(h=.34,var=irnd(0,4),mat="seagrass") }
   move(0,.08,0) for a=0..1 { for b=0..1 { [ if a { mirror() } if b { scale(1,1,-1) } Quarter() ] } }
-  [ move(0,.05,0) urn(h=.80) move(0,.66,0) softtree(h=.95,var=1,mat="coral_magenta") tag("mid","coral topiary") ]
+  [ move(0,.05,0) urn(h=.80) move(0,.66,0) softtree(h=1.0,s=.95,var=1,mat="coral_magenta") tag("mid","coral topiary") ]
   for e=-1..1 step 2 { for q=-1..1 step 2 { [ move(q*(W/2-.62),.05,e*(D/2-.62)) cyl(r=.17,h=.18,mat="c1_white") move(0,.18,0) brain(r=.30,var=1,mat="coral_yellow") tag("small","coral ball") ] } }
   tag("mid","broderie parterre") }
 # ---- promenades: the garden is sunk between two arcaded retaining walls; the neighbours' ground meets their upper level ----
-rule WallBay(k) { bake("wallbay"+k) { w=2.9 h=YT-YA-.1 archband(ow=1.75,oh=1.42,t=.13,d=.24,style="round") [ move(0,0,-.02) archwall(w=w,h=h,ow=1.75,oh=1.42,d=.16,style="round",mat="limestone_block") ] [ move(0,.34,.02) c1_fan(r=.66,ribs=9,open=80,cup=.28) move(0,.20,.24) if k==0 { ball(r=.17,mat="pearl_white") } else if k==1 { ball(r=.17,mat="pearl_pink") } else { ball(r=.17,mat="pearl_aqua") } ] [ move(0,.0,.26) box(w=1.5,h=.30,d=.44,b=.03,mat="c1_white") ]
+rule WallBay(k) { bake("wallbay"+k) { w=2.92 h=YT-YA-.1 archband(ow=1.75,oh=1.42,t=.13,d=.24,style="round") [ move(0,0,-.17) archwall(w=w,h=h,ow=1.75,oh=1.42,d=.46,style="round",mat="limestone_block") ]
+    [ move(0,0,-.375) box(w=1.95,h=1.55,d=.05,mat="c1_deep") for e=-3..3 { [ move(0,.32,.03) rotz(e*25) move(0,.72,0) box(w=.030,h=.36,d=.02,b=.004,mat="c1_gold") ] } ]      # 40 cm deep, dark nacre at the back, gilt rays
+    [ move(0,0,-.10) box(w=1.74,h=.30,d=.52,b=.03,mat="c1_white") ] [ move(0,.32,-.24) c1_fan(r=.62,ribs=9,open=80,cup=.26) move(0,.19,.20) ball(r=.16,mat=sel(k,"pearl_white","pearl_pink","pearl_aqua")) ]
     [ move(w/2,0,.10) pilaster(w=.32,h=h,d=.12) ] } }
 rule SideTerrace(q) { D=20.4 h=YT-YA
-  [ at(q*10.72,YA-.6,-26.1) box(w=2.62,h=h+.52,d=D,b=.02,mat="limestone_block") move(0,h+.50,0) box(w=2.8,h=.09,d=D+.1,b=.02,mat="c1_white") move(0,.088,0) size(2.3,1,D-.4) grid(2,18,1.12,1.11) { bake("prom"+mod(i+j,2)) { box(w=1.06,h=.025,d=1.05,b=.008,mat=sel(mod(i+j,2),"c1_rose","c1_mosaic")) [ move(0,.024,0) roty(45) box(w=.40,h=.010,d=.40,b=.003,mat="c1_white") ] } } ]
-  [ at(q*9.36,YA+.08,-26.1) roty(-90*q) size(D,1,1) repeat x (n=7) { WallBay(mod(i,3)) tag("small","wall shell") [ move(0,.32,.28) Tuft(sel(i,0,2,3,1),.42) ] } ]
+  [ at(q*10.875,YA-.6,-26.1) box(w=2.31,h=h+.52,d=D,b=.02,mat="limestone_block") move(-q*.155,h+.50,0) box(w=2.8,h=.09,d=D+.1,b=.02,mat="c1_white") move(0,.088,0) size(2.3,1,D-.4) grid(2,18,1.12,1.11) { bake("prom"+mod(i+j,2)) { box(w=1.06,h=.025,d=1.05,b=.008,mat=sel(mod(i+j,2),"c1_rose","c1_mosaic")) [ move(0,.024,0) roty(45) box(w=.40,h=.010,d=.40,b=.003,mat="c1_white") ] } } ]
+  [ at(q*9.36,YA+.08,-26.1) roty(-90*q) size(D,1,1) repeat x (n=7) { WallBay(mod(i,3)) tag("small","wall shell") for e=-1..1 step 2 { [ move(e*.60,.30,-.02) Tuft(sel(i+(e>0),0,2,3,1),.30) ] } } ]
   [ at(q*9.52,YT+.02,-26.1) roty(90) size(D,1,1) repeat x (n=5) { Rail(4.08,.72,1) } ]
   for e=-2..2 { [ at(q*11.6,YT+.03,-26.1+e*4.4) bake("vase") { cyl(r=.30,h=.10,mat="limestone") move(0,.10,0) urn(h=.62) } move(0,.60,0) Tuft(mod(e+2,3)+2,.5) tag("small","planted vase") ] }
   for e=0..1 { [ at(q*11.55,YT+.03,-23.9-e*4.4) ShellLamp(2.3) tag("small","shell lamp") ] }
@@ -74,7 +80,7 @@ rule GardenA { zone("R1_center/A") GrandStair() Forecourt() PearlPond()
 rule DressA { zone("R1_center/A")
   [ at(0,YA,-25.5) size(23.4,3,19) scatter(d=.55,min=.3,clump=.7,cf=.25,where=(abs(px)>12.1)+(pz>-19.5)*(abs(px)>7.4)+.02) { choose { 3: Coral(.5) 4: Weed(.7) 2: Shellbit(1.2) 1: rock(r=.35,var=irnd(0,5),mat="rock_rose") } }
     scatter(n=160,on="all",top=8,smax=30,min=.1,sink=.01) { Shellbit(.55) } scatter(n=420,on="all",top=8,smax=30) { ball(r=.018,s=rnd(.5,1.5),mat=pick("pearl_white","pearl_pink","pearl_aqua")) } ]
-  for q=-1..1 step 2 { [ at(q*7.0,YA,-20.3) size(4.5,2,3.6) scatter(d=4.2,min=.22,where=(pow(px/7.35,2)+pow((pz+17)/4.85,2)>1)*(pz>-21.9)*(dist(px,pz,q*7.5,-21.2)>.45)) { choose { 6: Tuft(irnd(0,5),.44) 1: fan(h=.8,var=irnd(0,3),mat=pick("coral_magenta","coral_yellow")) 3: Weed(.7) 1: Shellbit(1.4) } } tag("mid","corner garden at the stair foot") ] }
+  for q=-1..1 step 2 { [ at(q*7.0,YA,-20.3) size(4.5,2,3.6) scatter(d=4.2,min=.22,where=(pow(px/7.35,2)+pow((pz+17)/4.85,2)>1)*(pz>-21.9)*(dist(px,pz,q*7.5,-21.2)>.45)) { choose { 6: Tuft(irnd(0,5),.44) 1: fan(h=1.1,s=.73,var=irnd(0,3),mat=pick("coral_magenta","coral_yellow")) 3: Weed(.7) 1: Shellbit(1.4) } } tag("mid","corner garden at the stair foot") ] }
   # silt drifts against the stair and curbs, a chipped tread
   for q=-1..1 step 2 { [ at(q*6.6,YA+.03,-19.8) scale(1.7,.13,.9) ball(r=1,mat="sand") tag("trace","silt drift against the stair") ] [ at(q*7.9,YA+.02,-34.9) scale(1.1,.18,.5) ball(r=1,mat="sand") ] }
   [ at(3.6,YA+.12,-21.9) for k=0..5 { [ move(rnd(-.5,.5),0,rnd(-.4,.4)) roty(rnd(0,360)) rotx(rnd(-12,12)) box(w=.22,h=.07,d=.15,b=.02,s=rnd(.5,1.3),mat="limestone") ] } tag("trace","chips of a broken tread") ]

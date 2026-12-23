@@ -1,0 +1,30 @@
+# R1_center/C — banks of the blue channel: two shelves of rock on each cliff, shell shrines with lamps, hanging coral, and the river thinning out to |x| = 62
+material c1_deep like nacre { base=oklch(.40,.060,290) base2=oklch(.34,.060,235) film=.85 }      # dark mother-of-pearl: backs of niches
+# bank b=0: south cliff (faces -z), b=1: north cliff (faces +z). s: side. f: height of the shelf as a share of the cliff. phase 0 = Main, 1 = Dress
+rule Shelf(s,b,f,phase) { x0=sel(b,17.5,18.0) x1=sel(b,sel(s+1,55,0,51),sel(s+1,31.5,0,50)) n=sel(b,16,12) o=sel(b,1,-1)*s
+  at(0,0,0) path L { for k=0..n { x=s*mix(x0,x1,k/n)
+      top=sel(b,H(x,-69),H(x,-97.5)) bot=sel(b,H(x,-81),H(x,-88.5)) y=bot+max(2,top-bot)*(f+.05*sin(k*70+f*200)) z=sel(b,-68,-99)
+      for j=0..70 { if H(x,z)>y { z=z+sel(b,-.22,.22) } } p(x,y,z) } }
+  LL=pathlen("L")
+  if phase==0 {
+    along L(step=1.15) { bake("shelf"+mod(i*5+f*10,7)) { v=mod(i*5+f*10,7) [ scale(1.45,.42,1.05+.18*sin(v*77)) move(0,-.55,0) rock(r=1,var=v,flat=.45,mat=sel(v,"rock_rose","rock_violet","rock_rose","rock")) ] [ move(.5*o,-.75,.3) scale(.8,.55,.7) rock(r=.8,var=mod(v+3,8),mat="rock_rose") ] } }
+    sweep L(profile="base",w=1.35,h=.18,yoff=-.02,step=.3,mat="c1_rsand") tag("mid","rock shelf of the cliff")
+    # shrines stand on the lower shelf, backs in the cliff
+    if f<.5 { along L(step=sel(b,6.6,6.2),start=3.0,end=2.0) { roty(90*o) move(0,.05,-.62) ClNiche(mod(i+b+(s>0),3)) tag("small","shell shrine of the cliff") } } }
+  else {
+    for r=-1..1 { along L(step=.62,x=r*.42*o) { move(rnd(-.12,.12),.12,rnd(-.2,.2)) if chance(.8) { choose { 5: Coral(.62) 4: Tuft(irnd(0,5),.55) 2: Weed(1.2) 1: Shellbit(1.6) } } } }
+    along L(step=1.0,x=.74*o,start=.4) { move(0,-.02,rnd(-.15,.15)) roty(90*o) scale(rnd(.8,1.35)) ClDrape(irnd(0,3)) tag("small","hanging coral") }
+    along L(step=3.1,x=.55*o,start=1.6) { roty(90*o+rnd(-25,25)) rotx(rnd(105,135)) fan(h=1.1,var=irnd(0,4),s=rnd(.95,1.6),mat=pick("coral_magenta","coral_yellow","coral_purple","coral_orange")) } } }
+rule ClDrape(v=0) { c1_drape(l=1.9,w=1.25,var=v,mat_stem="coral_orange",mat_cup=sel(floor(mod(wx*.21+40,4)),"coral_pink","coral_yellow","coral_magenta","coral_teal")) }
+rule ClNiche(k=0) { bake("clniche"+k) { w=2.0 h=2.55 m=sel(k,"limestone_pink","limestone","limestone_aqua")
+    box(w=w+.25,h=.22,d=1.55,b=.03,mat="c1_white") move(0,.2,0) [ move(0,0,.42) archwall(w=w,h=h,ow=1.2,oh=2.0,d=.5,style=sel(k,"ogee","round","trefoil"),mat=m) move(0,0,.16) archband(ow=1.2,oh=2.0,t=.15,d=.34,style=sel(k,"ogee","round","trefoil")) ]
+    [ move(0,0,-.30) box(w=w,h=h,d=.95,mat=m) ] [ move(0,.0,.19) box(w=1.5,h=2.3,d=.05,mat="c1_deep") ]
+    [ move(0,h,.02) box(w=w+.3,h=.16,d=1.6,b=.03,mat="c1_white") move(0,.14,.25) c1_fan(r=.78,ribs=9,open=82,cup=.16) move(0,.16,.16) ball(r=.15,mat="pearl_white") ]
+    [ move(0,0,.45) if k==0 { seahorse(h=1.05,mat="c1_gold") } else if k==1 { box(w=.6,h=.3,d=.34,b=.03,mat="c1_white") move(0,.3,-.02) c1_fan(r=.46,ribs=9,open=78) move(0,.14,.13) ball(r=.13,mat="pearl_pink") } else { urn(h=.75) move(0,.66,0) scale(.42) softtree(h=1.0,var=1,mat="coral_magenta") } ]
+    for q=-1..1 step 2 { [ move(q*.86,1.35,.80) lantern(h=.40,style=0,hue=70,power=3.2) ] } } }
+# the current thins out beyond the quays; every ribbon lies on the bed by itself
+rule Cliffs { for s=-1..1 step 2 { for b=0..1 { [ Shelf(s,b,.30,0) ] [ Shelf(s,b,.64,0) ] } [ Tail(s) ] } }
+rule Tail(s) { at(0,0,0) for k=-4..4 { path T(drape=1) { for u=0..14 { x=26+u*2.6 q=u/14 sp=mix(1.25,.34,pow(q,.8)) zc=sel(s+1,-83.0-.115*(x-26),0,-83.4-.085*(x-26)) p(s*x,.10+.03*mod(k+4,3),zc+k*sp+.35*sin(x*17+k*80)*(1-.5*q),mix(1,.42,q)) } }
+    sweep T(profile="deck",w=1.5,h=.16,yoff=-.08,step=.5,mat=sel(mod(k+4,3),"c1_river","c1_river2","c1_river")) } tag("small","thinning ribbons of the current") }
+rule CliffsDress { for s=-1..1 step 2 { for b=0..1 { [ Shelf(s,b,.30,1) ] [ Shelf(s,b,.64,1) ] }
+    [ at(s*35,0,-74.5) size(38,6,9) scatter(d=1.15,min=.42,smax=89,smin=30,clump=.35,cf=.2,align=.85) { choose { 5: Coral(.95) 3: Weed(1.3) 3: whip(h=1.4,var=irnd(0,2),mat=pick("coral_orange","coral_yellow","coral_red")) 2: tubes(h=.7,var=irnd(0,3),mat=pick("sponge_yellow","sponge_violet","sponge_orange")) 2: rock(r=.6,var=irnd(0,7),s=rnd(.5,1.4),mat=pick("rock_rose","rock_violet")) } } tag("small","reef on the south cliff") ] } }

@@ -21,3 +21,7 @@ material w2_kelpc   like kelp { base=oklch(.41,.090,142) base2=oklch(.62,.125,12
 material w2_bark    like rope { base=oklch(.52,.085,92) base2=oklch(.42,.080,112) }
 material w2_path    like glow_aqua { base=oklch(.88,.09,165) base2=oklch(.86,.09,150) glow=2.2 }
 material w2_pearl   like limestone { base=oklch(.90,.026,62) base2=oklch(.83,.045,24) }
+# forest colour groups: emerald crown kelp, copper-rose plume kelp
+material w2_kelpg   like kelp { base=oklch(.42,.085,172) base2=oklch(.68,.110,166) trans=oklch(.70,.120,165) transamt=.5 bump=.012 bumpscale=5 bumpkind="ripple" }
+material w2_kelpr   like kelp_gold { base=oklch(.50,.125,38) base2=oklch(.72,.140,52) trans=oklch(.74,.150,50) transamt=.5 bump=.012 bumpscale=5 bumpkind="ripple" }
+material w2_kelpo   like kelp_gold { base=oklch(.58,.125,70) base2=oklch(.80,.140,80) trans=oklch(.82,.145,80) transamt=.5 bump=.012 bumpscale=5 bumpkind="ripple" }
