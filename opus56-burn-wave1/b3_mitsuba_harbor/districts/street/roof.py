@@ -28,7 +28,7 @@ def roof(c,w,d,z,pitch,st,axis='x',over=.38,rake=.28,stepped=False,wall=None,hip
     # 軒裏の持送り(屋根板の下面に沿わせる)、上の開いた半円の樋と受け金具、縦樋
     n=max(2,int(ln/.75));th=np.linspace(PI,2*PI,9);sec=np.concatenate([np.stack([.066*np.cos(th),.066*np.sin(th)],-1),np.stack([.054*np.cos(th[::-1]),.054*np.sin(th[::-1])],-1)]);yg=sp/2+ov+.030;zg=zb-.085
     for e in(-1,1):
-        for i in range(n+1): x=-ln/2+.1+(ln-.2)*i/n;m.box((0,0,0),(.055,ov*.62/np.cos(a),.065),tr,M=R@trans(x,e*(sp/2+ov*.34),z-ov*.34*np.tan(a)-(t+.036)/np.cos(a))@rotx(-e*pitch))
+        for i in((0,n) if st.get('near') else range(n+1)): x=-ln/2+.1+(ln-.2)*i/n;m.box((0,0,0),(.055,ov*.62/np.cos(a),.065),tr,M=R@trans(x,e*(sp/2+ov*.34),z-ov*.34*np.tan(a)-(t+.036)/np.cos(a))@rotx(-e*pitch))
         q=np.array([(-X+.03,e*yg,zg),(X-.03,e*yg,zg)]);m.sweep(xf(q,R),sec,'iron')
         for x in np.arange(-X+.35,X-.2,.85): m.tube(P(*[(x,e*yg+.070*np.cos(b),zg+.070*np.sin(b)) for b in np.linspace(PI,2*PI,6)]),.006,'iron',n=4)
         if axis=='y' or e<0:
@@ -82,8 +82,8 @@ def skylight(cm,c,w,d,z,h,a,axis,x,y,L=4.,lit=.85):
     for s in(-1,1): cm.box((s*W/2,0,.13),(.07,Hh+.07,.44),'street_lead',M=A);cm.box((0,s*Hh/2,.13),(W+.07,.07,.44),'street_lead',M=A)
     cm.box((0,0,.335),(.03,Hh,.03),'street_lead',M=A);cm.box((0,0,.335),(W,.03,.03),'street_lead',M=A)
     # 監査3回目: 硝子を一色に光らせない。奥(深さ .36)の灯りは下の半分だけ、上は暗い小屋裏の板、垂木2本と筋交いが手前を横切る
-    for s in(-1,1): cm.box((s*(W/2-.045),0,.13),(.02,Hh-.07,.36),'plank_grey',M=A);cm.box((0,s*(Hh/2-.045),.13),(W-.07,.02,.36),'plank_grey',M=A)
-    q=xf(np.array([(-W/2,-Hh/2,-.05),(W/2,-Hh/2,-.05),(W/2,Hh/2,-.05),(-W/2,Hh/2,-.05)]),A);cm.poly(q,'plank_grey');[cm.box((dx,0,.17),(.055,Hh-.09,.10),'wood_mid',M=A) for dx in(-.17,.17)];cm.box((0,.13,.21),(W-.09,.07,.05),'wood_mid',M=A);cm.box((.02,-.02,.12),(.045,Hh*.95,.05),'wood_mid',M=A@rotz(33))
+    for s in(-1,1): cm.box((s*(W/2-.045),0,.13),(.02,Hh-.07,.36),'vplank_grey',M=A);cm.box((0,s*(Hh/2-.045),.13),(W-.07,.02,.36),'vplank_grey',M=A)
+    q=xf(np.array([(-W/2,-Hh/2,-.05),(W/2,-Hh/2,-.05),(W/2,Hh/2,-.05),(-W/2,Hh/2,-.05)]),A);cm.poly(q,'vplank_grey');[cm.box((dx,0,.17),(.055,Hh-.09,.10),'wood_mid',M=A) for dx in(-.17,.17)];cm.box((0,.13,.21),(W-.09,.07,.05),'wood_mid',M=A);cm.box((.02,-.02,.12),(.045,Hh*.95,.05),'wood_mid',M=A@rotz(33))
     k=xf(np.array([(-W/2+.07,-Hh/2+.07,-.02),(W/2-.07,-Hh/2+.07,-.02),(W/2-.07,-Hh/2+.40,-.02),(-W/2+.07,-Hh/2+.40,-.02)]),A);c.g+=1;c.L.append(LQ_(*k,spd='window',L=L*1.6,p=lit,group=c.g));return (x*ln,yy,W/2+.05,Hh/2*np.cos(a)+.05)
 from core.out import Out
 LQ_=Out.light_quad
@@ -114,12 +114,13 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),g
     x0,y0=V[:,0].min()-4*res,V[:,1].min()-4*res;nx=int((V[:,0].max()-x0)/res)+5;ny=int((V[:,1].max()-y0)/res)+5
     Z,NZ,ID=nt.raster_top(V,F,x0,y0,res,nx,ny);hit=ID>=0;ok=hit&(NZ>=.45)&(Z>min_z);bad=np.isin(np.array(m['mats'],object)[m['M']],list(exclude));ok&=~(hit&bad[np.maximum(ID,0)])
     yy,xx=np.mgrid[0:ny,0:nx];px=(xx+.5)*res+x0;py=(yy+.5)*res+y0;t,q=(px,py-d/2) if axis=='x' else (py-d/2,-px);v=sp/2+over-np.abs(q);on=ok&(np.abs(Z-(z+h-np.abs(q)*ta))<.30);P=np.stack([px,py],-1);n1=nt.fbm(P,.9,3,seed=seed+3);n2=nt.fbm(P,3.2,3,seed=seed+9)
+    rg_=hit&(np.abs(q)<.17)&(np.abs(Z-(z+h))<.30)&(np.abs(t)<ln/2+.4);Z=np.where(rg_,np.maximum(z+h+.055-np.abs(q)*ta*.92,-1e3),Z);ok|=rg_;on|=rg_   # 棟瓦の上にも雪を続ける(棟の両側に同じ幅のすき間が並び、腸詰めのように見えていた)
     cn=np.zeros(Z.shape,int)
     for dj in(-2,-1,0,1,2):
         for di in(-2,-1,0,1,2): cn+=(np.abs(np.roll(Z,(dj,di),(0,1))-Z)<.05+.10*np.hypot(dj,di)*res/.06*.5)&np.roll(ok,(dj,di),(0,1))
     ok&=on|(cn>=12)
     hz=np.where(hit,Z,Z[ok].min());sky=np.clip(1-.8*np.clip(gaussian_filter(np.maximum(hz,Z[ok].min()),6)-hz,0,1.5)/1.5,.25,1);sky=np.where(on,1.,sky)
-    U=depth*sky*(1+.25*n1);wv=np.sin(2*PI*(v/1.05+.55*n1+t*.10));U=np.where(on,depth*(1+.34*n1+.20*wv+.10*n2)*(1+.22*ST(.9,.15,v)),U);rem=np.zeros_like(ok)
+    U=depth*sky*(1+.25*n1);wv=np.sin(2*PI*(v/1.05+.55*n1+t*.10));U=np.where(on,depth*(1+.34*n1+.07*wv+.10*n2)*(1+.22*ST(.9,.15,v)),U);rem=np.zeros_like(ok)
     # 滑り落ちの浅い筋(監査3回目: 雪の真ん中の穴はすべてやめた)。棟か煙突の根元から軒まで続き、縁は丸く、瓦は出さない。両脇に押し寄せた低い畝、軒側は厚く張り出す
     U=np.where(on,U*(1+.30*np.exp(-(v/.42)**2)),U)
     for e,tc,wd,dp in scars:
@@ -133,7 +134,7 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),g
     for hx,e,hw,qf in holes: hol|=on&(np.sign(q)==e)&(np.abs(t-hx)<hw)&(np.abs(q)<qf);rem&=~((np.sign(q)==e)&(np.abs(t-hx)<hw+.35)&(np.abs(q)<qf+.5))
     ok&=~rem;ful=ok.copy();ok&=~hol;U=np.where(ok,U,0);B=np.where(ok,Z,np.where(hit,Z,-1e3)).astype(np.float32);U,_=nt.snow_relax(B,ok,U,res,1.9,20)
     # 均した後に刻む細部: 風の段(棟と平行に曲がる低い波。切れ切れ)、転がり落ちた雪玉の筋と止まった玉
-    vm=sp/2+over;ph=(v+.30*n2+.12*n1+.10*np.sin(t*1.3+seed%7))/.62;fr=ph-np.floor(ph);U=np.where(on,U+.050*(ST(0,.72,fr)*ST(1.,.80,fr)-.45)*ST(-.35,.25,n1+.4*n2)*ST(.15,.6,v),U)
+    vm=sp/2+over;ph=(v+.30*n2+.12*n1+.10*np.sin(t*1.3+seed%7))/.62;fr=ph-np.floor(ph);U=np.where(on,U+.030*(ST(0,.72,fr)*ST(1.,.80,fr)-.45)*ST(-.35,.25,n1+.4*n2)*ST(.15,.6,v),U)
     rg=np.random.default_rng(seed+17)
     for e in(-1,1):
         for _ in range(int(ln/1.7)):

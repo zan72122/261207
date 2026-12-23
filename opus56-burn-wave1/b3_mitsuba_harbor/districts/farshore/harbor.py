@@ -113,7 +113,7 @@ def boathouse(i):
         pass
     w=6.4+i*.5;m.box((0,-1.4,1.62),(w,3.0,.16),'wood_mid')
     for x in np.linspace(-w/2+.2,w/2-.2,4): m.cyl((x,-2.6,-4),(x,-2.6,2.5),.13,'wood_wet',n=7);m.cyl((x,-.3,-4),(x,-.3,1.6),.13,'wood_wet',n=7)
-    m.box((0,-2.62,2.4),(w,.07,.09),'wood_mid');L=[dict(l,V=l['V']+np.array([0,0,1.5],np.float32)) for l in lights_filter(h['lights'])];b=m.build();cap=S.cap(b,depth=.22,res=.13,seed=i,min_z=.8);cap,ca,cb=split_cap(cap,'y',5.4+i*.5,8.,.22,60+i);f=MB();f.add(b);f.add(cap);return (f.build(),ca,cb),L
+    m.box((0,-2.62,2.4),(w,.07,.09),'wood_mid');L=[dict(l,V=l['V']+np.array([0,0,1.5],np.float32)) for l in lights_filter(h['lights'])];b=m.build();cap=S.cap(b,depth=.22,res=.13,seed=i,min_z=.8);cap,ca,cb=split_cap(cap,'y',5.4+i*.5,8.,.22,60+i);f=MB();f.add(b);f.add(cap);return (plain_roof(f.build()),ca,cb),L
 def pier(o,x,y0,L,yaw,wide,k,rng):
     """桟橋: 杭列+桁+板+灯り+荷+雪の踏み跡。原点=岸、-Y へ伸びる。"""
     m=MB(k);z=2.05;m.box((0,-L/2,z-.10),(wide,L,.20),'wood_mid');[m.box((s*(wide/2-.15),-L/2,z-.40),(.3,L,.4),'wood_wet') for s in(-1,1)];LL=[]

@@ -107,7 +107,7 @@ def tiara(mb,o):
             ct=top+(top-b)*.10+A(0,0,.0034);Mt=M@trans(*ct);p=[(0,-.0052),(.0022,-.0022),(.0030,.0),(.0022,.0026),(0,.0066)];tmp=MB();tmp.lathe(p,6,'snow',Mt,smooth=False,caps=False);lead.add(tmp)
         else: mb.sphere(xf(top+A(0,0,.0012),M),.0017,'princess_silver',8,6)
     o.special('tiara_gem','gem_ice',gm);o.special('tiara_drop','lead_crystal',lead)
-LANT=1.0   # 手灯りの強さの倍率
+LANT=2.0   # 手灯りの強さの倍率(監査3回目で 1→2: 顔とあごへ暖かい光を届ける)
 def lantern(mb,o):
     """手灯り: 六角の真鍮枠、薄い手吹き硝子(屋根も硝子で、光が上の顔へ届く)、蜜蝋の蝋燭と炎"""
     ax=FRR[:3,0];g=GRIP_P;q=np.linspace(-1,1,12)[:,None];mb.tube(g-ax*.004+ax*q*.026,np.interp(q[:,0],[-1,-.8,0,.8,1],[.0050,.0078,.0086,.0078,.0050]),'princess_wood',n=14)   # 木の握りは拳の幅に収め、両端から針金だけが出る

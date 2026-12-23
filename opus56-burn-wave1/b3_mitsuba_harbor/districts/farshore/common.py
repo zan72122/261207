@@ -239,6 +239,9 @@ def split_cap(cap,axis,w,d,depth,seed):
     def tidy(q): u_,iv=np.unique(q['F'],return_inverse=True);q['F']=iv.reshape(-1,3).astype(q['F'].dtype);q['V'],q['N'],q['UV']=q['V'][u_],q['N'][u_],q['UV'][u_];return q
     def pk(k): q=MB(seed);q.add(sub(k));return tidy(q.build())
     return tidy(m.build()),pk(ka),pk(kb)
+def plain_roof(b):
+    """遠岸の屋根瓦: 雪まぶしの斑が黒い走り書きに見えるので、斑の少ない瓦に替える(監査E3-204)"""
+    b['mats']=[dict(slate='farshore_slate',shingle='farshore_shingle',rooftile='farshore_tile').get(q,q) for q in b['mats']];return b
 def caps(o,n,M,rs,p=.24):
     """屋根雪の切り分けを置く。p の家だけ a か b の一方を欠く。乱数は配置と別の列(家の並びを変えない)"""
     r=rs.random();[o.place(f'{n}_s{q}',M,seed=1) for q,cut in(('a',r<p/2),('b',p/2<=r<p)) if not cut]

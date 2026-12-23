@@ -37,7 +37,7 @@ def lamp(L=600.,r=.13,arm=1.05,hz=3.15,seed=1,wreath=True):
     m.cyl((arm,0,hz-.20),(arm,0,hz-.10),.018,'brass',n=8)
     import deco as DC
     if wreath:
-        for sd in(-1,1): DC.wreath2(m,trans(0,sd*.080,2.40)@rotz(0 if sd<0 else 180),.185,620,seed+sd)   # 冬の輪飾り: 坂上・坂下の両面
+        for sd in(-1,1): DC.wreath2(m,trans(0,sd*.080,2.40)@rotz(0 if sd<0 else 180),.185,620,seed+sd)   # 冬の輪飾り: 坂上・坂下の両面(葉の作りは deco.wreath2。監査3回目で左右とも同じ密度に)
     m.lathe([(.0,.262),(.070,.256),(.140,.210),(.196,.172)],6,'cloth_cream',M=B,smooth=False,caps=False);m.lathe([(.034,-.105),(.036,-.095),(.020,-.082),(.012,-.074)],14,'brass',M=B,caps=False)
     g=DC.flame(B@trans(0,0,-.010),L*3.4,1.15)+[DC.halo(B,.166,.050,.190,L*1.15)]
     ice=MB(seed);S.icicles(np.random.default_rng(seed+3),(arm-.19,-.11,hz+.172),(arm+.19,-.11,hz+.172),step=.04,lmax=.14,rmax=.008,mb=ice)
@@ -196,7 +196,7 @@ def bench():
     return snowed(m,.12,.03,2)
 def milkcan(seed=1): m=MB(seed);m.lathe([(.14,0),(.15,.02),(.15,.32),(.13,.38),(.075,.45),(.075,.50),(.09,.51),(.09,.55),(.03,.57),(0,.575)],18,'steel');[m.tube([(s*.15,0,.26),(s*.21,0,.30),(s*.15,0,.36)],.008,'iron',n=5) for s in(-1,1)];return snowed(m,.05,.02,seed,edge=.04)
 def sack(seed=1):
-    m=MB(seed);rng=np.random.default_rng(seed);a=np.linspace(0,2*np.pi,21);z=np.array([0,.05,.2,.4,.55,.60,.66]);r=np.array([.17,.22,.235,.21,.12,.06,.10]);V=np.stack([np.outer(np.cos(a),r),np.outer(np.sin(a),r)*.8,np.broadcast_to(z,(21,7))],-1);n=nt.fbm(V,5.,3,seed=seed);V[...,:2]*=(1+.12*n)[...,None];V[-1]=V[0];m.grid(V,'hay',wrapu=True);m.tube(np.stack([.066*np.cos(a[:-1]),.055*np.sin(a[:-1]),.6+0*a[:-1]],-1),.010,'rope',n=5,closed=True);return snowed(m,.06,.03,seed,edge=.06)
+    m=MB(seed);rng=np.random.default_rng(seed);a=np.linspace(0,2*np.pi,21);z=np.array([0,.05,.16,.33,.46,.505,.56]);r=np.array([.20,.262,.268,.215,.115,.045,.092]);V=np.stack([np.outer(np.cos(a),r),np.outer(np.sin(a),r)*.8,np.broadcast_to(z,(21,7))],-1);n=nt.fbm(V,5.,3,seed=seed);V[...,:2]*=(1+.12*n)[...,None];V[:,-1,:2]*=(1+.22*np.cos(a*5))[:,None];V[-1]=V[0];m.grid(V,'street_burlap',wrapu=True);m.tube(np.stack([.056*np.cos(a[:-1]),.047*np.sin(a[:-1]),.505+0*a[:-1]],-1),.013,'rope',n=5,closed=True);return snowed(m,.06,.03,seed,edge=.06)
 def handcart(seed=1):
     m=MB(seed)
     for s in(-1,1):

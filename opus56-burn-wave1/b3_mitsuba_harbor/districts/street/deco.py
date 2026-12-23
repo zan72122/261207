@@ -120,7 +120,7 @@ def basket(m,A,r,h,rng,kind=None):
     n=20;z=np.linspace(0,h,6);a=np.linspace(0,2*PI,n+1);R=r*(.78+.24*z/h);V=np.stack([np.stack([R*(1+.035*np.where((np.arange(n+1)[i]+np.arange(6))%2,1,-1))*np.cos(a[i]),R*(1+.035*np.where((i+np.arange(6))%2,1,-1))*np.sin(a[i]),z],-1) for i in range(n+1)]);V[-1]=V[0];m.grid(V,'hay',M=A,smooth=False);m.tube(xf(np.stack([r*1.03*np.cos(a[:-1]),r*1.03*np.sin(a[:-1]),0*a[:-1]+h],-1),A),.012,'rope',n=6,closed=True);m.lathe([(0,h*.72),(r*.98,h*.70)],14,'cloth_cream',M=A,caps=False);m.lathe([(r*.98,h*.70),(0,h*.72)],14,'cloth_cream',M=A,caps=False)
     k=int(rng.integers(3)) if kind is None else kind
     if k==0:
-        for i in range(7): b=rng.uniform(0,2*PI);B=A@trans(r*.35*np.cos(b),r*.35*np.sin(b),h*.45)@rotz(rng.uniform(0,360))@roty(-rng.uniform(58,80));m.tube(xf(np.array([(r*(-.2+.52*u),0,r*.05*np.sin(u)) for u in range(6)]),B),r*np.array([.13,.195,.205,.205,.19,.12]),'street_bread' if i%2 else 'street_crust',n=8);[m.sphere((r*(.75+.42*u),-r*.02,r*.150),(r*.15,r*.045,r*.060),'street_crumb',7,4,M=B@rotx(20)@rotz(24)) for u in range(4)]
+        for i in range(7): b=rng.uniform(0,2*PI);B=A@trans(r*.35*np.cos(b),r*.35*np.sin(b),h*.45)@rotz(rng.uniform(0,360))@roty(-rng.uniform(58,80));u_=np.linspace(0,5,11);m.tube(xf(np.stack([r*(-.2+.56*u_),0*u_,r*.05*np.sin(u_)],-1),B),r*(.205*(1-.94*np.abs(u_/2.5-1)**3.4)**.8+.002),'street_bread' if i%2 else 'street_crust',n=8);[m.sphere((r*(.75+.42*u),-r*.02,r*.150),(r*.15,r*.045,r*.060),'street_crumb',7,4,M=B@rotx(20)@rotz(24)) for u in range(4)]
     else:
         for i in range(12): b=i*2.4;q=r*.68*np.sqrt((i%7)/7);m.sphere((q*np.cos(b),q*np.sin(b),h*.86+(.0 if i<7 else r*.42)),(r*.33,r*.31,r*.25),'street_bread' if i%3 else 'street_crust',11,7,M=A)
 def seller(m,A,h=1.62):
