@@ -31,7 +31,7 @@ def lay(P): """+z へ膨らむ貝を伏せて、ふくらみを上(+y)へ、要�
 def ears(R): """帆立の要の耳"""; return extrude(np.array([[-.30, -.03], [.30, -.03], [.20, .14], [-.20, .14]]) * R, .05 * R, .012 * R)
 def valve(q=1, base=(.90, .035, 60), alt=(.80, .085, 25), ribs=15, seed=0, inner=(.93, .03, 340), dome=.30, R=1.0):
     """帆立の片殻（厚みあり・外は縞、内は真珠）。要が原点、+y へ扇、+z へふくらむ"""
-    nu, nv = int(26 * ribs * .42 * max(q, .45)) + 30, int(60 * q) + 10; P, I, w, v = fanshell(R, ribs, dome, .055, nu, nv); d = .008 * R * np.sin(v * 70) * w * ss(.15, .4, v); P[:, 2] += d; Q, J = thick(P, nu, nv, .035 * R * (1.05 - .6 * v)); n = nu * nv; C = np.concatenate([bands(P * 1.0, v, base, alt, 4.5, seed) * (1 - .10 * (1 - w[:, None])), tone(P, inner, .015, .008, 14, 2.5 / R, seed + 3)]); A = np.zeros((2 * n, 4)); A[:n, 2] = .75; A[:n, 0] = .22
+    nu, nv = int(ribs * max(9 * q, 3.2)) + 9, int(46 * q) + 8; P, I, w, v = fanshell(R, ribs, dome, .055, nu, nv); d = .008 * R * np.sin(v * 70) * w * ss(.15, .4, v); P[:, 2] += d; Q, J = thick(P, nu, nv, .035 * R * (1.05 - .6 * v)); n = nu * nv; C = np.concatenate([bands(P * 1.0, v, base, alt, 4.5, seed) * (1 - .10 * (1 - w[:, None])), tone(P, inner, .015, .008, 14, 2.5 / R, seed + 3)]); A = np.zeros((2 * n, 4)); A[:n, 2] = .75; A[:n, 0] = .22
     if (np.cross(Q[J[:, 1]] - Q[J[:, 0]], Q[J[:, 2]] - Q[J[:, 0]])[:, 2][:len(I)]).sum() < 0: A = A[::-1]; C = np.concatenate([C[n:], C[:n]])
     g = Geo().add((Q, J), 'nacre', C, aux=A); e = ears(R); E = e[0][:, [0, 2, 1]] * [1, 1, 1]; g.add((E + [0, -.02 * R, .02 * R], e[1]), 'nacre', bands(E, E[:, 0] * 0 + .3, base, alt, 1, seed), aux=(.2, 0, .7, 0)); return g
 def g_scallop(q, c): g = Geo(); v = valve(q, *c); return g.join(v, np.c_[np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0.]]) * 1.0, [0, -.01, .5]])         # 伏せた殻
@@ -111,5 +111,5 @@ def small():
     for i in range(3): add(f'珊瑚の欠片{i}', lambda q, i=i: g_twig(q, (CORALS[[1, 3, 8][i]], (.93, .04, [10, 60, 340][i])), i + 3), .19, .01, .8, 9)
     for i in range(3): add(f'小石{i}', lambda q, i=i: g_pebble(q, (((.76, .035, [50, 300, 210][i])), (.86, .03, 70)), i), .10, .10, 1.8, 12)
     add('海の硝子', lambda q: g_glasspeb(q, None), .055, .08, .6, 8); add('管貝', lambda q: g_tube(q, CC['cream']), .13, .02, .25, 4)
-    for i in range(3): add(f'海草の株{i}', lambda q, i=i: g_sprig(q, ([(.66, .065, 168), (.72, .070, 140), (.62, .060, 200)][i],), i, 15 + 3 * i), .24, .0, 1.1, 4)
+    for i in range(3): add(f'海草の株{i}', lambda q, i=i: g_sprig(q, ([(.76, .060, 168), (.80, .065, 135), (.74, .055, 200)][i],), i, 15 + 3 * i), .24, .0, 1.1, 4)
     return D

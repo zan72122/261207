@@ -56,8 +56,8 @@ def tent(st, R=1.7, H=3.0):
     q.append(it(ball(.13, 10, 7), 'pearl_s', (.95, .02, 30), TRS([0, H + .1, 0]))); return q
 def boat(st, L=3.6, sail=True):
     """貝の小舟：二枚貝の片殻に帆立の帆"""
-    s = ST[st]; P, I, v = clam(1.0, 5, .36, 90, 26, .05); P = (P - [0, .5, 0]) * L; V = np.stack([P[:, 0] * .62, -P[:, 2] + .36 * L * .82, P[:, 1]], 1); q = [(V, I[:, ::-1], 'pearl', lch(*s['trim']) * (1 - .5 * v[:, None]) + lch(*s['roof']) * .5 * v[:, None])]
-    q += [it(box(L * .50, .07, .30, .02), 'pearl', s['base'], TRS([0, .30 * L * .82, z * L])) for z in (-.12, .14)]
+    s = ST[st]; P, I, v = clam(1.0, 5, .36, 90, 26, .05); P = (P - [0, .5, 0]) * L; V = np.stack([P[:, 0] * .62, .36 * L * .95 - P[:, 2], P[:, 1]], 1); V[:, 1] = V[:, 1] - V[:, 1].min(); q = [(V, I, 'pearl', lch(*s['trim']) * (1 - .5 * v[:, None]) + lch(*s['roof']) * .5 * v[:, None])]
+    q += [it(box(L * .50, .07, .30, .02), 'pearl', s['base'], TRS([0, .16 * L, z * L])) for z in (-.12, .14)]
     if sail: q.append(it(tube(np.array([[0, .1, .02 * L], [0, L * .98, .02 * L]]), .045, 6), 'gold', (.95, .02, 80))); f = fanpart(L * .60, s, 9, 'trim', 'roof', 4, 10); q.append((f[0] + [0, L * .34, .02 * L + .05], *f[1:]))
     return q
 def drying(seed, L=4.):
@@ -90,7 +90,7 @@ def statue(st, k=0):
         for r, a in ((1.05, 0), (1.05, 180)): f = fanpart(r, s, 11, k=4, nv=9); q.append((xf(f[0], np.c_[rot([1, 0, 0], -22 if a == 0 else 62) , [0, 1.95, -.35 if a == 0 else -.2]]), *f[1:]))
         q.append(it(ball(.44, 18, 12), 'pearl_s', (.96, .025, 20), TRS([0, 2.5, .22])))
     else:
-        t = np.linspace(0, 1, 40); c = np.stack([.35 * np.sin(t * 5.2) * (1 - .3 * t), 2.0 + 2.2 * t, .10 * np.cos(t * 9)], 1); r = .06 + .24 * np.sin(np.pi * np.clip(t * .95 + .03, 0, 1)) ** 1.5; q.append((*tube(c, r * (1 + .10 * np.abs(np.sin(t * 60))), 12), 'pearl', None)); q[-1] = (q[-1][0], q[-1][1], 'pearl', col_(s['roof'], q[-1][0])); q.append(it(ball(.2, 12, 8), 'pearl_s', (.95, .02, 30), TRS(c[-1] + [0, .12, 0])))
+        P, I, S, v, _ = shell(2.6, .52, 5, .62, 1.1, 'shoulder', 60, 12, .10, 7); q.append((P + [0, 1.95, 0], I, 'pearl', shellcol(s, S, v, 'trim', 'roof'))); q.append(it(ball(.26, 14, 10), 'pearl_s', (.95, .02, 30), TRS([0, 4.72, 0]))); q.append(it(lathe(np.array([(.30, 4.42), (.34, 4.55), (.2, 4.62)]), 12), 'gold', (.95, .02, 80)))
     return q
 def drift(seed):
     """吹きだまりの砂：片側が切り立つ三日月の小丘（縁は地に沈む）"""

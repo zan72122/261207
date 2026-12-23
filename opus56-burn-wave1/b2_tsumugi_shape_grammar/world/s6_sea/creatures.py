@@ -67,7 +67,7 @@ def species(name, res, ph):
         for x in (-1, 1): f.g.add(tube(spline(np.array([[x * .03, float(f.bot(.36)) + .018, f.z(.36)], [x * .054, float(f.bot(.36)) - .15, f.z(.50)], [x * .066, float(f.bot(.36)) - .25, f.z(.78)]]), 20), np.linspace(.009, .002, 20), 6), 's6_fin', (.92, .05, 60))
     elif name == 'anthias':                                # 花鯛：珊瑚の薔薇色、琴の形の尾。最大の群れ
         f = Fish([.03, .115, .148, .128, .080, .038], [.028, .100, .140, .118, .070, .038], [.026, .058, .068, .055, .032, .013], .17, res=res)
-        f.body(countershade((.80, .110, 18), (.87, .085, 38), (.94, .035, 60)), 30).eye(.125, .25, .044, (.84, .13, 300)).strip(.24, .86, [.05, .13, .095, .085, .10, .03], 1, .55, 13, nn(44), 8, col=(.84, .11, 12), tipc=(.92, .06, 330)).strip(.60, .88, [.03, .10, .05], -1, .75, 7, nn(22), 7, col=(.80, .13, 20), tipc=(.88, .08, 330)).tail(.30, 42, .42, 2.0, 13, nn(50), 10, col=(.83, .12, 16), tipc=(.92, .06, 330), fil=.45).side_fins(col=(.88, .07, 30), n=nn(22), nv=8).strip(.33, .42, [.06, .11, .03], -1, 1.1, 4, nn(14), 7, col=(.84, .11, 340))
+        f.body(countershade((.88, .040, 20), (.935, .024, 40), (.96, .012, 70)), 30).eye(.125, .25, .044, (.84, .13, 300)).strip(.24, .86, [.05, .13, .095, .085, .10, .03], 1, .55, 13, nn(44), 8, col=(.90, .055, 10), tipc=(.95, .025, 330)).strip(.60, .88, [.03, .10, .05], -1, .75, 7, nn(22), 7, col=(.89, .055, 16), tipc=(.94, .03, 330)).tail(.30, 42, .42, 2.0, 13, nn(50), 10, col=(.88, .060, 12), tipc=(.95, .025, 330), fil=.45).side_fins(col=(.88, .07, 30), n=nn(22), nv=8).strip(.33, .42, [.06, .11, .03], -1, 1.1, 4, nn(14), 7, col=(.90, .05, 340))
     elif name == 'silver':                                 # 銀の鰯：細身、背は青緑、脇に光る一筋
         f = Fish([.022, .072, .088, .078, .050, .022], [.022, .080, .100, .086, .052, .022], [.022, .046, .054, .046, .028, .010], .21, res=res)
         def pt(T, q, P): C = countershade((.66, .090, 215), (.90, .030, 230), (.95, .014, 80))(T, q, P); return mixc(C, lc((.84, .075, 180), len(T)), .7 * band(q, .36, .10, .06) * ss(.2, .3, T))
@@ -93,7 +93,7 @@ def species(name, res, ph):
 SPECIES = ['angel', 'anthias', 'silver', 'butter', 'tang', 'veil', 'puff']; NEAR = dict(angel=2, anthias=2, silver=2, butter=2, tang=2, veil=2, puff=1); POSE = [(.045, .6), (.055, 2.7), (.035, 4.6)]
 def fishes(b):
     for n in SPECIES:
-        for i in range(NEAR[n]): be, ph = POSE[i]; b.part(f'{n}{i}', species(n, (168, 84), ph).save(f's6_f_{n}{i}', be * (.5 if n == 'puff' else 1), ph))
+        for i in range(NEAR[n]): be, ph = POSE[i]; b.part(f'{n}{i}', species(n, (126, 64), ph).save(f's6_f_{n}{i}', be * (.5 if n == 'puff' else 1), ph))
         for i in range(3): be, ph = POSE[i]; b.part(f'{n}{i}f', species(n, (46, 22), ph).save(f's6_f_{n}{i}f', be * (.5 if n == 'puff' else 1), ph))
 def jelly(name, ph, col=((.93, .035, 330), (.80, .085, 325), (.90, .07, 60)), lobes=16, arms=4, tent=20):
     """海月：直径1の鐘。ph=脈動の位相（0=開く、1=すぼむ）。ひだのある帯が四枚、細い飾り紐"""
@@ -164,6 +164,9 @@ def giants(b):
     b.part('鯨母', whale('s6_whale0', .42)); b.part('鯨子', whale('s6_whale1', .75, True))
     b.part('海馬金', seahorse('s6_horse0', (.86, .085, 72), (.95, .03, 80), (.86, .10, 20))); b.part('海馬藤', seahorse('s6_horse1', (.80, .075, 318), (.95, .025, 330), (.88, .08, 200)))
 def mats(b): b.mat('s6_fin', **FIN); b.mat('s6_skin', **SKIN); b.mat('s6_bell', **BELL); b.mat('s6_lace', **dict(BELL, trans=.45, trans_col=lcl(.96, .02, 60))); b.mat('s6_shell', **dict(MATS['pearl_s'], rough=.38, nacre=.30))
+def greeters(b):
+    """姫の指先へ寄る蝶魚：体長 5cm を 0.3mm 前後の辺で彫る（A帯）"""
+    for i, (be, ph) in enumerate(((.040, .9), (.050, 3.4))): b.part(f'蝶魚{i}', species('butter', (300, 132), ph).save(f's6_greet{i}', be, ph))
 if __name__ == '__main__':
     s = Stage('testfish'); mats(s.b); fishes(s.b); giants(s.b)
     for k, n in enumerate(s.b.parts): s.b.put(n, TRS([k, 0, 0]))

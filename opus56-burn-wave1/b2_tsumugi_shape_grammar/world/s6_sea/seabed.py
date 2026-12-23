@@ -24,9 +24,9 @@ def zones(x, z):
     b = np.maximum.reduce([ss(6.5, 4.5, d), ss(8.5, 6.0, cd) * (z > -141) * (z < 18), ss(PALACE['r'] * 1.45, PALACE['r'] * 1.25, q), gd] + [.85 * ss(1.35, 1.15, np.hypot(x - c['o'][0], z - c['o'][2]) / c['r']) for c in (CITY_R, CITY_L)]); return b, ss(3.4, 2.7, d) * (z < 60.5), d
 HOT = []                                          # 近寄って見られる場所 (x,z,半径,辺の長さ)。物語の足元などで細かくする
 def want(P):
-    x, z = P[:, 0].astype(float), P[:, 2].astype(float); dx, dz = x - EYE[0], z - EYE[2]; r = np.hypot(dx, dz) + 1e-3; az = np.degrees(np.arctan2(dx, -dz)) - np.degrees(np.arctan2(_look[0], -_look[1])); az = np.abs((az + 180) % 360 - 180); k = np.where(r < 60, .0034, .0034 + .0016 * ss(60, 400, r)); o = ss(30.5, 38, az); k = np.exp(np.log(k) * (1 - o) + np.log(.024) * o); e = np.clip(k * np.maximum(r, 1.), .0135, 7.0)
-    g = np.maximum.reduce([np.abs(x - 30) - 33, np.abs(z + 24) - 46, 0 * x]); e = np.minimum(e, .26 + .07 * g)                       # 庭と回廊のまわりは、どの向きから寄られても砂紋が残る細かさ
-    g = np.maximum.reduce([np.abs(x + 40) - 34, np.abs(z + 30) - 46, 0 * x]); e = np.minimum(e, .30 + .07 * g)
+    x, z = P[:, 0].astype(float), P[:, 2].astype(float); dx, dz = x - EYE[0], z - EYE[2]; r = np.hypot(dx, dz) + 1e-3; az = np.degrees(np.arctan2(dx, -dz)) - np.degrees(np.arctan2(_look[0], -_look[1])); az = np.abs((az + 180) % 360 - 180); k = np.where(r < 60, .0036, .0036 + .0018 * ss(60, 400, r)); o = ss(30.5, 38, az); k = np.exp(np.log(k) * (1 - o) + np.log(.027) * o); e = np.clip(k * np.maximum(r, 1.), .0135, 7.0)
+    g = np.maximum.reduce([np.abs(x - 30) - 33, np.abs(z + 24) - 46, 0 * x]); e = np.minimum(e, .28 + .08 * g)                       # 庭と回廊のまわりは、どの向きから寄られても砂紋が残る細かさ
+    g = np.maximum.reduce([np.abs(x + 40) - 34, np.abs(z + 30) - 46, 0 * x]); e = np.minimum(e, .33 + .08 * g)
     for hx, hz, hr, he in HOT: e = np.minimum(e, he + .05 * np.maximum(np.hypot(x - hx, z - hz) - hr, 0))
     d, _ = pathinfo(x, z); return np.where((d < 2.0) & (z < 60), np.maximum(e, .25), e)                                              # 参道の下は見えない
 _look = np.array(CAMS['wide']['look'], float)[[0, 2]] - EYE[[0, 2]]
@@ -52,13 +52,17 @@ def relief(x, z):
     # ---- 岩：層理（硬い層が張り出す）・割れ目・風化
     wy = h1 + 1.5 * f(1 / 22., 3, 51) + .25 * x * .10; L1 = lambda T, sd: (lambda u: (ss(0, .22, u % 1) * ss(1.0, .80, u % 1)) * (.5 + .5 * np.sin(np.floor(u) * 12.9898 + sd)))(wy / T); st = .62 * L1(2.3, 1.) + .28 * L1(.71, 2.) + .10 * L1(.23, 3.); big = L1(9.5, 4.); ck = cell(Q * [1, .35, 1], 1 / 2.6, 52); crack = ss(.10, .0, ck[:, 1] - ck[:, 0]); ck2 = cell(Q * [1, .4, 1], 1 / 11., 53); crack2 = ss(.09, .0, ck2[:, 1] - ck2[:, 0])
     rk = (st - .45) * .95 + (big - .4) * 1.9 * far + .30 * f(1 / 3.1, 5, 54) - .55 * crack * (.4 + st) - 1.2 * crack2 * free + .05 * f(1 / .35, 3, 55)
-    D = (h1 - h0) * 0; soft = lambda q, l: l * np.tanh(q / np.maximum(l, 1e-6)); hs = h0 + soft(h1 - h0, np.maximum(lim * .30, .006)); ds = soft(sand * (1 - rock) * ss(1.1, .55, sl), lim * .55 + 1e-4) * (1 - R); dr = soft(rk * rock, np.where(free > .05, lim, lim * .25)) * (1 - R); flat = norm(np.stack([N[:, 0], .35 * N[:, 1], N[:, 2]], 1)); dirn = norm(N * (1 - free[:, None]) + flat * free[:, None])
+    D = (h1 - h0) * 0; soft = lambda q, l: l * np.tanh(q / np.maximum(l, 1e-6)); hs = h0 + soft(h1 - h0, np.maximum(lim * .30, .006)); ds = soft(sand * (1 - rock) * ss(1.1, .55, sl), lim * .75 + 1e-4) * (1 - R); dr = soft(rk * rock, np.where(free > .05, lim, lim * .25)) * (1 - R); flat = norm(np.stack([N[:, 0], .35 * N[:, 1], N[:, 2]], 1)); dirn = norm(N * (1 - free[:, None]) + flat * free[:, None])
     P = np.stack([x, hs + ds, z], 1) + dirn * dr[:, None]; return P, dict(rock=rock, sl=sl, S=S, F=F, st=st, crack=np.maximum(crack, crack2 * free), s1=s1 * w1 + .5 * (1 - w1), s2=s2 * w2 + .5 * (1 - w2), s3=s3 * w3 + .5 * (1 - w3), pat=pat, eyed=eyed, B=B, R=R, y=h1, far=far, mo=mo, hs=hs)
 def mix(a, b, w): return a * (1 - w[:, None]) + b * w[:, None]
 def paint(P, v):
     """色：砂＝桃を帯びた象牙、窪み＝貝砂の白、堆積の厚い所＝薔薇色、岩＝藤色〜青緑の層"""
     f = lambda k, o, s: fbm(P, k, o, s).astype(float); a, b, c = f(1 / 14., 4, 61), f(1 / 46., 4, 62), f(1 / 2.2, 3, 63); n = len(P); v3 = lambda L, C, h: lch(np.clip(L, .2, .95), np.maximum(C, .014), h)
-    sand = v3(.885 + .030 * a + .012 * c, .060 + .016 * b, 44 + 24 * b); rose = v3(.855 + .02 * a, .072 + .01 * c, 24 + 18 * b); shell = v3(.94 + .01 * c, .030, 70); wet = v3(.80 + .03 * c, .050, 40 + 0 * a); s = mix(sand, rose, .75 * ss(.10, 1.1, v['S'] + .9 * b)); trough = (1 - v['s1']) ** 2.2 * .55 * (.35 + .65 * v['pat']) + (1 - v['s2']) ** 2.0 * .40 + (1 - v['s3']) ** 3.0 * .55; s = mix(s, shell, np.clip(trough * ss(-.30, .25, a + .6 * b), 0, .9)); s = mix(s, wet, np.clip(ss(.80, 1.0, v['s1']) * .30 + .55 * v['mo'], 0, 1)); fl = ss(3.6, 5.6, v['F'] + .8 * c); s = mix(s, v3(.86 + .03 * c, .034, 330 + 40 * a), .45 * fl)     # 流れの筋：洗われた薄紫の砂
+    # 大きな濃淡の帯：堆積(S)の多い所は杏、流量(F)の筋は洗われた桃紫、地の起伏と波紋でゆるく蛇行する
+    S2, F2 = v['S'] + .9 * b + .3 * a, v['F'] + .8 * c + .9 * a; dune = f(1 / 30., 4, 66) + .8 * f(1 / 95., 3, 67)
+    sand = v3(.815 + .034 * a + .012 * c + .040 * dune, .078 + .016 * b, 38 + 20 * b); apr = v3(.805 + .02 * a, .092 + .01 * c, 50 + 14 * b); rose = v3(.780 + .02 * a, .090 + .01 * c, 16 + 16 * b); shell = v3(.885 + .012 * c, .050, 50); wet = v3(.750 + .03 * c, .080, 32 + 0 * a)
+    s = mix(sand, apr, .75 * ss(.05, 1.0, S2)); s = mix(s, rose, .70 * ss(.10, .55, dune - .25 * v['S'])); s = mix(s, v3(.775 + .03 * c, .052, 340 + 40 * a), .60 * ss(3.4, 5.2, F2))
+    trough = (1 - v['s1']) ** 2.2 * .55 * (.35 + .65 * v['pat']) + (1 - v['s2']) ** 2.0 * .40 + (1 - v['s3']) ** 3.0 * .50; s = mix(s, shell, np.clip(trough * ss(-.30, .25, a + .6 * b), 0, .9)); s = mix(s, wet, np.clip(ss(.80, 1.0, v['s1']) * .38 + .55 * v['mo'], 0, 1))
     hue = 312 + 70 * b + 22 * np.sin(v['y'] / 2.3 * 6.28 * .31 + 3 * a); r = v3(.690 + .10 * (v['st'] - .5) + .05 * c + .035 * a, .040 + .012 * a, hue); r = mix(r, v3(.83 + .02 * c, .046, 36 + 30 * a), .65 * ss(.55, .90, v['st'])); r = mix(r, v3(.50, .050, 300 + 0 * a), .50 * v['crack']); top = ss(.9, .5, v['sl']); r = mix(r, v3(.70 + .05 * c, .055 + .02 * a, 178 + 40 * a), .42 * ss(.06, .34, f(1 / 6., 4, 64) + .20 * top)); r = mix(r, s, .75 * top * ss(-.05, .25, c + .4 * v['S']))              # 青緑の藻の肌、棚に積もった砂
     return mix(s, r, v['rock'])
 def build():
@@ -67,4 +71,4 @@ def build():
     P, v = relief(P0[:, 0], P0[:, 2]); C = paint(P, v); N = normals(P, I); S = (v['rock'][I].mean(1) > .5).astype(np.uint8); A = np.zeros((len(P), 4), np.float32); mesh('s6_seabed', P, I, N=N, C=C, A=None, S=S); s.b.obj(dict(file='s6_seabed', mats=['sand', 'rock'])); d = P[:, 1] - ground(P[:, 0], P[:, 2])
     for k, m in (('参道の下', v['R'] > .9), ('敷地', v['B'] > .9), ('野', (v['B'] < .1) & (v['sl'] < .4) & (v['far'] < .1))): print('  ずれ', k, np.round(np.percentile(d[m], [0, 1, 50, 99, 100]), 3))
     s.save()
-if __name__ == '__main__': build(); merge(['seabed']).write()
+if __name__ == '__main__': build(); merge(['seabed', 'swim']).write()

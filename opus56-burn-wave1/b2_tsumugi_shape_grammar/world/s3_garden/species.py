@@ -79,13 +79,13 @@ def brain(name, R=.42, n=6, w=11., amp=.026, sq=.72, col=((.62, .13, 350), (.88,
         return out('s3_' + name, Q[use], id_[I[m]], C[use])
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 6 扇珊瑚
-def fan(name, W=1.1, H=1.2, n=9000, step=.011, di=.30, dk=.0165, r0=.0026, p=2.4, cup=.18, col=((.62, .17, 18), (.80, .12, 40)), lobes=5):
+def fan(name, W=1.1, H=1.2, n=9000, step=.011, di=.30, dk=.0165, r0=.0040, p=2.45, cup=.18, col=((.62, .17, 18), (.80, .12, 40)), lobes=5):
     def f(rg):
         x, y = rg.uniform(-1, 1, n * 3), rg.uniform(0, 1.05, n * 3); a = np.arctan2(x, y + .08); q = np.hypot(x, (y + .08) / 1.05); s = rg.uniform(0, 6); lim = .84 + .11 * np.sin(lobes * a + s) + .05 * np.sin(2 * lobes * a + 2 * s); k = (q < lim) & (np.abs(a) < 1.35) & (q > .16); A = np.stack([x[k], y[k], 0 * x[k]], 1)[:n] * [W / 2, H, 1]; X, par = colonize(A, [[0, .0, 0]] + [], di, dk, step, 600, int(rg.integers(1e6)), (0, .12, 0))
         X[:, 2] = 0; R = pipes(X, par, r0, p, .035 * H); pi_ = np.maximum(par, 0); tg = norm(X - X[pi_]); pr = cKDTree(X).query_pairs(.052, output_type='ndarray'); e = X[pr[:, 1]] - X[pr[:, 0]]; l = np.linalg.norm(e, axis=1); e = e / l[:, None]; ok = (l > .012) & (np.abs((e * tg[pr[:, 0]]).sum(1)) < .34) & (np.abs((e * tg[pr[:, 1]]).sum(1)) < .45) & (np.maximum(R[pr[:, 0]], R[pr[:, 1]]) < r0 * 4.5); pr = pr[ok][np.argsort(l[ok])]; free = np.ones(len(X), bool); L = []; T = cKDTree(X)   # 隣り合う枝を横糸でつなぐ＝網
         for i, j in pr:
             if free[i] and free[j]: L.append((i, j)); free[T.query_ball_point((X[i] + X[j]) / 2, .021)] = False
-        z = lambda Q: cup * W * ((Q[:, 0] / (W / 2)) ** 2 * .5 + .35 * (Q[:, 1] / H) ** 2) + .03 * W * np.sin(Q[:, 0] / W * 7 + s) * Q[:, 1] / H; X[:, 2] = z(X); ch = chains(X, par, R); S = [np.c_[P, r] for P, r, _ in ch] + [np.c_[X[[i, j]], [r0 * .85, r0 * .85]] for i, j in L]; q = np.concatenate([np.repeat(i, len(s)) for i, s in enumerate(S)]); CP = np.concatenate(S); t = np.clip(CP[:, 1] / H, 0, 1) * .55 + .45 * np.exp(-(CP[:, 3] - r0) / (.0035)); C = blend(col[0], col[1], t, .03 * fbm(CP[:, :3], 5, 3, 3), 8 * fbm(CP[:, :3], 2, 2, 6)); curves('s3_' + name, S, C=C)
+        z = lambda Q: cup * W * ((Q[:, 0] / (W / 2)) ** 2 * .5 + .35 * (Q[:, 1] / H) ** 2) + .03 * W * np.sin(Q[:, 0] / W * 7 + s) * Q[:, 1] / H; X[:, 2] = z(X); ch = chains(X, par, R); S = [np.c_[P, r] for P, r, _ in ch] + [np.c_[X[[i, j]], [r0 * .9, r0 * .9]] for i, j in L]; q = np.concatenate([np.repeat(i, len(s)) for i, s in enumerate(S)]); CP = np.concatenate(S); t = np.clip(CP[:, 1] / H, 0, 1) * .55 + .45 * np.exp(-(CP[:, 3] - r0) / (.0035)); C = blend(col[0], col[1], t, .03 * fbm(CP[:, :3], 5, 3, 3), 8 * fbm(CP[:, :3], 2, 2, 6)); curves('s3_' + name, S, C=C)
         P, I, _ = tubes([(np.array([[0, -.10, z(np.zeros((1, 2)))[0]], [0, 0, 0], [0, .05 * H, 0]]), np.array([.05, .034, .018]) * H, 0)], 14); g = out('s3_' + name + 'k', P, I, blend(col[0], col[1], 0 * P[:, 0], -.05)); return [dict(file='s3_' + name, mat='coral'), g]
     return reg(name, f, col[0])
 # ---------------------------------------------------------------- 7 葉状珊瑚（薔薇）
@@ -223,5 +223,6 @@ def grow(q=1.0):
     topiary('topA'); topiary('topB', ((1.55, .26), (1.05, .34)), .040, 900, ((.72, .115, 60), (.95, .05, 90))); topiary('topC', ((1.6, .46),), .055, 1900, ((.66, .125, 310), (.94, .045, 340)))
     hedge('hedA'); hedge('hedB', .60, .28, .30, 900, ((.66, .13, 355), (.92, .055, 20)))
     ribbon('ribA'); ribbon('ribB', 12, .36, .036, ((.56, .10, 175), (.82, .10, 150)))
+    staghorn('stagN', 1.0, .0062, 6, 3, .033, ((.72, .15, 16), (.95, .045, 50)), bump=.0019); brain('brainN', .42, 7, 21., .024, .74, ((.62, .135, 355), (.91, .06, 35))); fingers('puff', .26, 34, (.12, .20), (.030, .040), .0125, 1.15, ((.80, .115, 5), (.95, .04, 30)), 1.0)
     rock('rocA', .60, .70, 6); rock('rocB', .75, .55, 6, ((.68, .05, 300), (.86, .04, 50))); rock('rocC', .45, .95, 6, ((.70, .05, 350), (.87, .045, 60))); rock('pebA', .12, .6, 4); rock('pebB', .09, .7, 4, ((.76, .04, 40), (.90, .03, 70)))
 if __name__ == '__main__': t = time.time(); grow(); print('種', len(REG), sum(prims(q['file'])[0] for s in REG.values() for q in s) / 1e6, 'M', time.time() - t)

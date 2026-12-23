@@ -1,0 +1,48 @@
+"""S5 海底都市：python3 world/s5_city/gen.py → cache/s5.json"""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from town import *
+def landmarks(b):
+    """目玉と水道橋・水面の部品"""
+    for n, f in (('真珠塔', pearl_tower), ('大聖堂', nautilus_cathedral), ('双塔', twin_cathedral), ('大舞台', shell_stage), ('水道橋', lambda: aqua_bay('a'))): b.part(n, f().end('s5_lm_' + n_(n)))
+    m = moat(); b.part('堀', dict(file=mesh('s5_moat', m[0], m[1], C=m[3]), mat='s5_milk')); b.part('水縁の玉', pack([it(ball(1., 14, 10), 'pearl_s', (.95, .025, 30))], 's5_wball'))
+def place_landmarks(t):
+    """目玉を据える：床の高さは敷地の地面の最大（基壇が谷側を受ける）、正面は全景の目へ"""
+    for k, n, deep in (('a', '真珠塔', 6), ('b', '大聖堂', 23), ('c', '双塔', 15), ('d', '大舞台', 25)):
+        x, z = t.disc(LM[k], LR[k]); t.mark(x, z, 5); G = ground(x, z); y = min(G.max() + .10, G.min() + deep); yaw = np.degrees(np.arctan2(HERO[0] - LM[k][0], HERO[2] - LM[k][1])) + {'a': 12, 'b': 0, 'c': 10, 'd': 6}[k]; M = TRS([LM[k][0], y, LM[k][1]], yaw); t.put(n, M, key='目玉'); t.marks.append((n, [round(float(v), 1) for v in (LM[k][0], y, LM[k][1])], round(float(G.min()), 1), round(float(G.max()), 1)))
+        if k == 'a': t.put('堀', M, key='目玉')
+def aqueduct(t, A, B, top):
+    """水道橋：谷を一直線に渡る。地面が水路の高さに届く所は間引く"""
+    d = B - A; L = np.linalg.norm(d); n = int(L / 12); u = d / L; yaw = np.degrees(np.arctan2(-u[1], u[0]))
+    for i in range(n):
+        c = A + u * (i + .5) * 12; g = ground(c[0] + np.array([-6, 0, 6]) * u[0], c[1] + np.array([-6, 0, 6]) * u[1])
+        if g.max() > top - 1.5 or t.zat(*c) == 0: continue
+        t.put('水道橋', TRS([c[0], top, c[1]], yaw), t.tint(1)); x, z = t.rect((c[0], 0, c[1]), rot([0, 1, 0], yaw), 12.4, 6.4); t.mark(x, z, 7)
+def main():
+    t0 = time.time(); b = Bag('s5', '海底都市'); b.mats.update(S5MATS); import hashlib, pickle; key = hashlib.md5(b''.join(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f), 'rb').read() for f in ('kit5.py', 'houses.py', 'small.py', 'land.py'))).hexdigest(); f = os.path.join(CACHE, 's5_parts.pkl'); C = pickle.load(open(f, 'rb')) if os.path.exists(f) else {}
+    if C.get('key') == key: H = C['H']; b.parts.update(C['parts'])               # 部品の台本が前回と同じなら彫り直さない
+    else:
+        H = build(); [b.part(h['name'], *h['spec']) for h in H]; parts(b); landmarks(b); pickle.dump(dict(key=key, H=H, parts=b.parts), open(f, 'wb'))
+    print('部品 %.0fs' % (time.time() - t0)); t = Town(b, H); t.catalog(); rg = t.rg
+    place_landmarks(t); aqueduct(t, np.array([84., -512.]), np.array([378., -338.]), 15.)
+    for k, e, w in (('a', (300., -600.), 6.5), ('c', (-214., -640.), 5.5)): u = norm(np.array(e) - LM[k]); q = np.arange(0, 1, .01)[::-1, None]; P = LM[k] + u * (LR[k] - .8) + (np.array(e) - LM[k] - u * LR[k]) * q + np.array([-u[1], u[0]]) * 7 * np.sin(q * 9) * q; canal(t, P, w, 's5_canal' + k)
+    # 街道 → 環状 → 放射
+    t.road(np.array([74., -140.]), LM['a'] + [-24, 14], 6., 'd'); t.road(np.array([-88., -178.]), LM['c'] + [16, 22], 6., 'd')
+    for i, y in enumerate((1.5, -8.5, -18., -27.)):                      # 麓：丘を巻く等高線の小路
+        a = np.radians(np.arange(0, 361, 1.5)); r = np.arange(86, 150, .5); A, Rr = np.meshgrid(a, r, indexing='ij'); G = ground(PC[0] + np.sin(A) * Rr, PC[1] + np.cos(A) * Rr); k = (G < y).argmax(1); hit = (G < y).any(1) & (k > 0); rr = gaussian_filter1d(np.where(hit, r[k], 150.), 1.4, mode='wrap'); j = 0
+        while j < len(a):
+            if not hit[j]: j += 1; continue
+            m = j
+            while m < len(a) and hit[m] and (m == j or abs(rr[m] - rr[m - 1]) < 3): m += 1
+            if m - j > 6: t.street(np.stack([PC[0] + np.sin(a[j:m]) * rr[j:m], PC[1] + np.cos(a[j:m]) * rr[j:m]], 1), 2.8, 'ring', 'd')
+            j = max(m, j + 1)
+    for i in range(20): t.radial(PC, 18 * i + 7 + rg.uniform(-4, 4), 88, 148, 2.4, 'd', i)
+    for c, sty, R0, rk in ((CR, 'ab', 190., 9), (CL, 'cc', 165., 9)):
+        f = R0 * 1.25 / 9
+        for r in (28., 54.): t.ring(c, r * R0 / 190, 5., sty[0], 6, seed=r)
+        for k in range(9): t.ring(c, .42 * R0 + f * k + 4.0, 4.6 if k % 2 == 0 else 3.8, sty[0 if k == 0 else 1], 7.5, seed=k + R0)
+        for k in range(26): t.radial(c, 360 * k / 26 + rg.uniform(-3, 3), 30 if k % 2 == 0 else R0 * .60, R0 * 1.62, 4.0 if k % 2 == 0 else 3.0, sty[1], k + R0)
+    t.radial(LM['a'], 28, 29, 90, 5, 'a', 3); t.radial(LM['a'], 118, 29, 80, 5, 'a', 4); t.pave(); print('通り %.0fs' % (time.time() - t0))
+    for q in sorted(t.st, key=lambda q: dict(road=0, ring=1, stair=2)[q['kind']]): [t.frontage(q, e) for e in (1, -1)]
+    print('沿道', len(t.placed), '%.0fs' % (time.time() - t0)); t.infill(7.5, 60000, 11, ('寄棟', '巻貝塔', '玉葱館', '巻貝家', '潮車', '温室', '重ね塔')); t.infill(5.5, 90000, 12, ('寄棟', '巻貝家', '巻貝塔')); print('建物', len(t.placed), '%.0fs' % (time.time() - t0)); t.garnish(); t.g.done(); print(t.marks)
+    st = b.write(dict(counts=t.n)); print({k: v for k, v in sorted(t.n.items(), key=lambda x: -x[1])}); print('計 %.0fs' % (time.time() - t0)); return t
+if __name__ == '__main__': main()

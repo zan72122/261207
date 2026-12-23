@@ -44,7 +44,10 @@ def raster():
     edge = np.min([np.abs(U - uw(k, Z)) for k in range(4)], 0); D = np.minimum(D, edge - .42); D = np.minimum(D, U - 5.75); D = np.minimum(D, np.hypot(X - 4.4, Z - 1.5) - 2.6); D = np.minimum(D, np.minimum(18.5 - Z, Z + 51.0)); D = np.minimum(D, 63.5 - U)
     D = gaussian_filter(D, 1.6); bed = D > .10; bed &= gaussian_filter(bed.astype(float), 4) > .30; B, n = label(bed); a = np.bincount(B.ravel(), minlength=n + 1) * CELLR ** 2; B[a[B] < .5] = 0; E = edt(B > 0) * CELLR; return dict(U=U, Z=Z, X=X, T=T, D=D, E=E, B=B, n=n, area=a)
 G = raster()
-def samp(k, u, z, order=1): return map_coordinates(G[k].astype(float), [(np.asarray(u, float) - UL) / CELLR, (np.asarray(z, float) - ZL) / CELLR], order=order, mode='nearest')
+_F2 = {}
+def samp(k, u, z, order=1):
+    if k not in _F2: _F2[k] = G[k].astype(np.float32)
+    u, z = np.broadcast_arrays(np.asarray(u, float), np.asarray(z, float)); return map_coordinates(_F2[k], [((u - UL) / CELLR).ravel(), ((z - ZL) / CELLR).ravel()], order=order, mode='nearest').reshape(u.shape).astype(float)
 def relief(u, z):
     """花壇の盛り上がりと、小径の砂の風紋"""
     e = samp('E', u, z); P = np.stack([u, 0 * np.asarray(u, float), z], -1).reshape(-1, 3); b = ss(.02, .35, e) * .10 + ss(.3, 2.2, e) * .20; n = fbm(P, .9, 3, 5).reshape(np.shape(u)); r = np.sin((np.asarray(z) * .8 + np.asarray(u) * .6 + 1.2 * n) * 17) * .006 * (1 - ss(.0, .2, e)); return b * (1 + .5 * n) + r + .012 * n
@@ -73,7 +76,7 @@ def iso(F, lv):
         elif len(e) == 4: pr = [(e[0], e[1]), (e[2], e[3])]
         else: continue
         for a, b in pr: s, t = (a, b) if a[1] else (b, a); nxt[s[0]] = t[0]
-    out = []; used = set(); starts = [k for k in nxt if k not in set(nxt.values())] + list(nxt)
+    out = []; used = set(); tails = set(nxt.values()); starts = [k for k in nxt if k not in tails] + list(nxt)
     for k in starts:
         if k in used: continue
         L = [k]; used.add(k)

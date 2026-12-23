@@ -38,7 +38,7 @@ def _(g, s):
         A = np.array([sg * (w0 / 2 + .35), 0, 0]); E = np.array([sg * (w1 / 2 + .35), H, z]); m = 11
         def cheek():
             y = np.array([(0, .3), (0, -D / 2 + .75), (0, -D / 2 - .75), (0, -D)]); ya = np.array([.50, H / 2 + .5, H / 2 + .5, H + .30]); zz = np.interp(np.linspace(0, 1, 40), np.linspace(0, 1, 4), y[:, 1]); yy = np.interp(-zz, -y[:, 1], ya); xx = sg * (w1 + (w0 - w1) * (1 + zz / D)) / 2 + sg * .35; S = [np.stack([xx + o, h * np.ones(40), zz], 1) for o, h in ((.42, -.3), (.42, yy), (-.42, yy), (-.42, -.3))]; X = np.stack(S, 1).reshape(-1, 3); I = tri_grid(40, 4, False, True); g_ = Geo().add(ow((X, I)), 'pearl', tone(X, WARM, .012, .006, 5, .5, 3)); c = np.stack([xx, yy + .04, zz], 1); return g_.add(ow(sweep(c, np.array([(-.52, -.08), (.52, -.08), (.55, 0), (.52, .08), (-.52, .08), (-.55, 0)]))), 'pearl', V)
-        P(memo(f'cheek{sg}', cheek), s); yy = lambda z_: np.interp(-z_, [-.3, D / 2 - .75, D / 2 + .75, D], [.5, H / 2 + .5, H / 2 + .5, H + .3]) + .1; xx = lambda z_: sg * ((w1 + (w0 - w1) * (1 + z_ / D)) / 2 + .35); zs = np.linspace(.1, -D + .1, m + 1)
+        P(memo(f'cheek{sg}_{f1(w0)}_{f1(w1)}_{f1(H)}', cheek), s); yy = lambda z_: np.interp(-z_, [-.3, D / 2 - .75, D / 2 + .75, D], [.5, H / 2 + .5, H / 2 + .5, H + .3]) + .1; xx = lambda z_: sg * ((w1 + (w0 - w1) * (1 + z_ / D)) / 2 + .35); zs = np.linspace(.1, -D + .1, m + 1)
         for a, b in zip(zs[:-1], zs[1:]):
             pa, pb = s.at(xx(a), yy(a), a), s.at(xx(b), yy(b), b); v = pa - pb; l = np.linalg.norm(v); X = v / l; Yv = np.array([0, 1., 0]); Z = norm(np.cross(X, Yv)); B.put(rail_module('bal'), np.c_[np.stack([X * l / 1.6, Yv, Z], 1), (pa + pb) / 2])
         P(lamp_post(), s.sub(x=xx(.2), y=.55, z=.55), k=1.25); P(memo('pier', lambda: Geo().add(box(1.3, 1.5, 1.3, .05), 'pearl', V).add(box(1.0, .12, 1.0, .03), 'gold', M=TRS([0, 1.5, 0]))), s.sub(x=xx(.2), y=-.95, z=.55))
@@ -52,7 +52,7 @@ def _(g, s):
     for i in range(n):
         r = r0 + (i + .5) * (R - r0) / n; m = max(6, int(round(2 * np.pi * r / 1.05))); a = (np.arange(m) + .5 * (i % 2)) * 2 * np.pi / m; x, z = np.sin(a) * r, np.cos(a) * r; k = keep(x, z); x, z, a = x[k], z[k], a[k]
         if not len(x): continue
-        ph = (a / (2 * np.pi) * 5 - 1.9 * np.log(r + 1.0) * 2) % 1; c = np.where((ph < .30)[:, None], np.array([[.83, .062, 14]]), np.where((ph < .42)[:, None], np.array([[.87, .06, 84]]), np.where((ph < .70)[:, None], np.array([[.86, .042, 205]]), np.array([[.91, .028, 65]])))); c = c + rg.normal(0, 1, c.shape) * [.012, .004, 4]; M = mul(s.M()[None], TRSn(np.stack([x, 0 * x + rg.normal(0, .006, len(x)), z], 1), np.degrees(a), np.stack([np.full(len(x), 2 * np.pi * r / m), 0 * x + 1, np.full(len(x), (R - r0) / n)], 1))); B.put(pave(i % 3), M, lch(*c.T) / lch(.93, .014, 70))
+        ph = (a / (2 * np.pi) * 5 - 1.9 * np.log(r + 1.0) * 2) % 1; c = np.where((ph < .30)[:, None], np.array([[.84, .046, 18]]), np.where((ph < .42)[:, None], np.array([[.88, .045, 82]]), np.where((ph < .70)[:, None], np.array([[.87, .030, 210]]), np.array([[.91, .028, 65]])))); c = c + rg.normal(0, 1, c.shape) * [.012, .004, 4]; M = mul(s.M()[None], TRSn(np.stack([x, 0 * x + rg.normal(0, .006, len(x)), z], 1), np.degrees(a), np.stack([np.full(len(x), 2 * np.pi * r / m), 0 * x + 1, np.full(len(x), (R - r0) / n)], 1))); B.put(pave(i % 3), M, lch(*c.T) / lch(.93, .014, 70))
 @G.rule('敷石')
 def _(g, s):
     """長方形の敷石（市松に薄く色を振る）"""
@@ -126,7 +126,7 @@ def _(g, s):
     top = s.sub(y=H); f = top.sub(z=0); PVX('cornice', f, W + .4); B.put(memo('slab', None), top.sub(y=1.28, z=-d / 2).M(k=(W + 1.6, 1, d + 1.6)))
     for x in np.arange(-8, 8.1, .9): P(corbel(.62, .26), f.sub(x=x, y=.30))
     for q_ in f.sub(y=-1.25, z=.04, w=W).repeat('x', 1.05): P(relief(2), q_, k=.78)
-    for sg in (-1, 1): r_ = s.sub(x=sg * 6.4, y=0, z=.06); P(lesene(16.0, 1.1, .5), r_); P(relief(2), s.sub(x=sg * 6.05, y=10.6, z=.05), k=1.5)
+    for sg in (-1, 1): r_ = s.sub(x=sg * 6.4, y=0, z=.06); P(lesene(16.0, 1.1, .5), r_); P(relief(2), s.sub(x=sg * 4.55, y=11.7, z=.05), k=2.0); P(statue(0), s.sub(x=sg * 6.4, y=0, z=1.3), k=1.5)
     t = top.sub(y=1.55, z=-1.4)                             # 開いた帆立貝の破風と真珠
     def shell():
         F = petal(9.4, 17, 340, 90, dome=.26, th=.022, rib=.032, span=146, wavy=.035, flare=-.06); g_ = Geo().add((F[0] * [1, 1, -1], F[1][:, ::-1]), 'nacre', shellcol(F, (.79, .10, 6), (.94, .034, 72), 1.0)); e = F[0][:340 * 90].reshape(340, 90, 3)[:, -1] * [1, 1, -1]; g_.add(ow(tube(e, .17, 10)), 'gold')
@@ -141,7 +141,7 @@ def scat(names, X, Y, Z, s=1.0, ds=.25, t=None, sc=ORG, yaw=None):
         if (j == k).any(): B.put(nm, M[j == k], None if t is None else np.broadcast_to(t, (n, 3))[j == k])
 def court():
     C = ORG.sub(0, 0, 43)
-    G('円庭', C.sub(y=.0), R=17.4, r0=3.6, keep=lambda x, z: ~((np.abs(x) < 8.6) & (z < -2.2)) & (z > -9.6)); G('敷石', ORG.sub(0, 0, 57.5, w=17, d=6.5), hue=205)
+    G('円庭', C.sub(y=.0), R=17.4, r0=3.6, keep=lambda x, z: ~((np.abs(x) < 8.6) & (z < -2.2)) & (z > -9.6)); G('敷石', ORG.sub(0, 0, 56.0, w=19, d=5.6), hue=205, keep=lambda x, z: (np.abs(x) > 8.4) | (z < -2.9)); B.put(rustic(1.5), ORG.sub(0, -1.44, 53.3).M(k=(17.4, 1, 1))); [B.put(rustic(1.5), ORG.sub(sg * 9.1, -1.44, 58.7).M(k=(1.6, 1, 1))) for sg in (-1, 1)]
     G('噴水', C.sub(z=3.2)); [G('列柱', C, R=17.6, a0=a, a1=b) for a, b in ((44, 118), (-44, -118))]
     for sg in (-1, 1): G('東屋', ORG.sub(sg * 14.2, 0, 57.2), R=2.3, h=3.6, rcol=TEAL_R, roof='bulb')
     G('基壇', ORG.sub(0, 0, 21.4, w=70, h=Y1, d=21.6), gap=9.2, skip=(2,)); G('大階段', ORG.sub(0, 0, 41.8, h=Y1), w0=18.5, w1=16.0); G('正門', ORG.sub(0, Y1, 29.0))

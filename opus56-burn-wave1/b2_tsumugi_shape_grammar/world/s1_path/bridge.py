@@ -1,7 +1,7 @@
 """谷を渡る貝殻アーチの橋（六つの径間・中央に見晴らし台）と、帆立の成長線のように広がる大階段。"""
 from parts import *
 from props import post, lamp, lathe_g, IV, RO, LI, AQ
-from floor import UB0, UB1, US0, RS, tint, stone, scale_sd, G, wave, fan
+from floor import gmat, UB0, UB1, US0, RS, tint, stone, scale_sd, G, wave, fan
 HWB = 2.62                                                   # 橋の側壁の半幅
 def vat(u, x, y): """鉛直の高さで写す（橋は床が傾いても柱と壁は鉛直）""" ; u, x, y = np.broadcast_arrays(np.asarray(u, float), np.asarray(x, float), np.asarray(y, float)); P, R, _, _ = frame(u.ravel()); q = P + R * x.ravel()[:, None]; q[:, 1] = y.ravel(); return q.reshape(u.shape + (3,))
 def deck(u): return frame(np.atleast_1d(u))[0][:, 1]
@@ -26,7 +26,7 @@ def pier(g, u, yt, half, seed, wide=False):
     H = yt - yb
     for sg in (-1, 1):
         R = half * .82; n = 64; k = lambda th, v: 1 - .07 * np.abs(np.cos(6 * th)) ** .6 * ss(.0, .02, v) * ss(1, .985, v); L = [(R + .022 * H + .42, 0), (R + .022 * H + .36, min(1.7, H * .3)), (R + .02 * H + .12, min(1.95, H * .34))]; yy = np.arange(min(2.2, H * .4), H - 1.0, .5); L += [(R + .02 * (H - y), y) for y in yy] + [(R, H - .75), (R + .10, H - .70), (R + .12, H - .60), (R + .02, H - .54), (R + .06, H - .30), (R + .30, H - .06), (R + .34, H + .02), (R + .30, H + .06), (0, H + .06)]; X, J = lathe(np.array(L), n, mod=k); c = vat(u, sg * (HWB - .02), yb); g.add((X + c, J), 'pearl', tone(X + c, (.895, .034, 40), .025, .010, 9, .6, seed + 3))
-        for y in (H - .65,): g.add(lathe([(R + .08, y - .05), (R + .17, y), (R + .08, y + .05)], n), 's1_gold', M=TRS(c + [0, y, 0]))
+        for y in (H - .65,): g.add(lathe([(R + .08, y - .05), (R + .17, y), (R + .08, y + .05)], n), 's1_gold', M=TRS(c))
     return yb
 def bridge(b, rg):
     L = UB1 - UB0; sp = np.array([5.6, 7.3, 8.3, 8.3, 7.3, 5.6]); hp = np.array([.62, .72, 1.45, .72, .62]); k = (L - 2 * hp.sum() - .8) / sp.sum(); sp = sp * k; e = UB0 + .4; g = Geo(); PU, AR = [], []
@@ -86,7 +86,7 @@ def lookout(b, g, u, half):
         f0 = lambda th, k: 1; fl = Geo(); y = .012
         for ri, ro, m, col in ((.0, .55, 1, IV), (.58, 1.45, 12, RO), (1.48, 2.18, 24, AQ)):
             for i in range(m):
-                t = np.linspace(i, i + 1, 10) * 2 * np.pi / m; gap = .015 / max(ri, .3); t = np.linspace(t[0] + gap, t[-1] - gap, 10) if m > 1 else np.linspace(0, 2 * np.pi, 49)[:-1]; o = np.stack([np.sin(t) * ro, np.cos(t) * ro], 1); poly = np.concatenate([o, np.stack([np.sin(t[::-1]) * ri, np.cos(t[::-1]) * ri], 1)]) if m > 1 else o; cc = (np.clip(col[0] + .02 * np.sin(i * 7.1), .5, .93), col[1], col[2] + 30 * np.sin(i * 3.3)); fl.add(extrude(poly, y + .02, .010), 'tile', cc, M=TRS(c + [0, -.02 + .012, 0]))
+                t = np.linspace(i, i + 1, 10) * 2 * np.pi / m; gap = .015 / max(ri, .3); t = np.linspace(t[0] + gap, t[-1] - gap, 10) if m > 1 else np.linspace(0, 2 * np.pi, 49)[:-1]; o = np.stack([np.sin(t) * ro, np.cos(t) * ro], 1); poly = np.concatenate([o, np.stack([np.sin(t[::-1]) * ri, np.cos(t[::-1]) * ri], 1)]) if m > 1 else o; cc = (np.clip(col[0] + .02 * np.sin(i * 7.1), .5, .93), col[1], col[2] + 30 * np.sin(i * 3.3)); fl.add(extrude(poly, y + .02, .010), 'tile', cc, M=TRS(c + [0, -.022, 0]))
         b.obj(fl.save(f's1_lookfl{(sg + 1) // 2}', deg=35)); a0 = np.degrees(np.arctan2(*(frame(u)[1][0] * sg)[[0, 2]])); th = np.radians(a0 + np.linspace(-83, 83, 60)); arc = c + np.stack([np.sin(th) * 2.32, 0 * th, np.cos(th) * 2.32], 1); g.add(sweep(arc, np.array([[-.13, -.02], [.13, -.02], [.13, .09], [.10, .12], [-.10, .12], [-.13, .09]])), 'pearl', IV); g.add(sweep(arc + [0, .80, 0], np.array([[-.12, -.03], [-.07, -.04], [.07, -.04], [.12, -.03], [.145, .02], [.12, .075], [.05, .10], [-.05, .10], [-.12, .075], [-.145, .02]])), 'pearl', (.90, .035, 40)); BA = np.radians(a0 + np.linspace(-79, 79, 23)); b.put('手すり子', TRSn(c + np.stack([np.sin(BA) * 2.32, 0 * BA + .11, np.cos(BA) * 2.32], 1))) if b.has('手すり子') else b.log.setdefault('_late', []).append(c + np.stack([np.sin(BA) * 2.32, 0 * BA + .11, np.cos(BA) * 2.32], 1))
         if sg > 0:                                                                      # 天蓋：五本の細い柱と大きな帆立の屋根
             for aa in (-62, -31, 0, 31, 62): t = np.radians(a0 + aa); p = c + [np.sin(t) * 2.32, .84, np.cos(t) * 2.32]; g.add(lathe(np.array([(.13, 0), (.13, .06), (.09, .12), (.075, .2), (.062, 1.75), (.085, 1.80), (.09, 1.86), (.07, 1.9), (.13, 2.02), (.14, 2.08), (0, 2.08)]), 32), 'pearl', IV, M=TRS(p)); g.add(ellip((0, 2.16, 0), .10, 28, 18), 'pearl_s', (.93, .04, 20), M=TRS(p))
@@ -98,27 +98,31 @@ def lookout(b, g, u, half):
             for t in th[::7]: g.add(lathe([(.13, 0), (.10, .05), (.06, .16), (.10, .30), (.15, .37), (0, .37)], 20), 'pearl', IV, M=TRS(c + [np.sin(t) * 1.75, .012, np.cos(t) * 1.75]))
 def scope(b, p, D):
     """物語 1d：巻き貝の望遠鏡と、脇の小さな踏み台・置き忘れの真珠の首飾り"""
-    g = Geo(); P, I, u, w = raup(9, 1.28, .34, 2.1, .50, 1.1, 420, 30); P = (P - [0, P[:, 1].min(), 0]); s = 1.15 / P[:, 1].max(); T = norm(np.array([145., -20, -330]) - p); R = np.stack([norm(np.cross(T, [0, 1, 0])), T, np.cross(norm(np.cross(T, [0, 1, 0])), T)], 1); o = p + [0, 1.25, 0] + T * .75; g.add((P * s @ (np.stack([R[:, 0], -T, -R[:, 2]], 1)).T + o, I), 'nacre', bands(P, w * 2 + u * .4, CC['cream'][0], CC['gold'][1], 1, 3, .7), aux=(.05, 0, .3, 0)); e = o - T * 1.15; g.add(tube(np.stack([e + T * .06, e - T * .10, e - T * .11, e - T * .16]), [.035, .035, .055, .05], 24), 's1_gold'); g.add(tube(np.stack([o + T * .02, o - T * .05]), [.135, .125], 36), 's1_gold')
+    g = Geo(); P, I, u, w = raup(9, 1.28, .34, 2.1, .50, 1.1, 420, 30); s = 1.15 / P[:, 1].max(); T = norm(np.array([145., -20, -330]) - p); R = np.stack([norm(np.cross(T, [0, 1, 0])), T, np.cross(norm(np.cross(T, [0, 1, 0])), T)], 1); o = p + [0, 1.25, 0] + T * .75; g.add((P * s @ (np.stack([R[:, 0], -T, -R[:, 2]], 1)).T + o, I), 'nacre', bands(P, w * 2 + u * .4, CC['cream'][0], CC['gold'][1], 1, 3, .7), aux=(.05, 0, .3, 0)); e = o - T * 1.15; g.add(tube(np.stack([e + T * .06, e - T * .10, e - T * .11, e - T * .16]), [.035, .035, .055, .05], 24), 's1_gold'); g.add(tube(np.stack([o + T * .02, o - T * .05]), [.135, .125], 36), 's1_gold')
     for a in (0, 120, 240): q = p + np.array([np.sin(np.radians(a)) * .42, 0, np.cos(np.radians(a)) * .42]); g.add(tube(np.stack([p + [0, 1.17, 0], (p + q) / 2 + [0, .62, 0], q]), [.022, .028, .020], 12), 's1_gold')
     g.add(ellip(p + [0, 1.19, 0], .06, 24, 16), 'pearl_s', (.93, .03, 20)); W = np.cross([0, 1., 0], D); st = p - T * [1, 0, 1] * .85; g.add(lathe([(.17, 0), (.12, .04), (.09, .14), (.16, .24), (.19, .27), (.18, .30), (0, .31)], 36), 'nacre', CC['rose'][0], M=TRS(st)); b.obj(g.save('s1_scope', deg=40)); a = np.linspace(0, 6.28, 34)[:-1]; b.obj(dict(file=spheres('s1_neck', st + np.stack([.12 * np.sin(a) + .02 * np.sin(3 * a), .318 + 0 * a, .10 * np.cos(a)], 1), .011 + .004 * (np.arange(33) == 16), C=lch(.94, .03, 20 + 0 * a)), mat='pearl_s')); b.count('物語1d 望遠鏡', 1)
 def foot(b, rg, PU, LO_):
-    """谷底：橋脚の足元に寄せた砂の吹きだまりと、落ちた石、大きな帆立と海草"""
+    """谷底：橋脚の根元に寄せた砂の吹きだまり、角の取れた落石、海草と貝。密度は橋脚からの近さで決める"""
     n = 0; g = Geo()
-    for i in range(5): b.part(f'落石{i}', G(blockrough(i), mat='pearl', name=f's1_fall{i}'))
+    for i in range(6): b.part(f'落石{i}', boulder(i).save(f's1_fall{i}', smooth=True))
     for i, (u, h) in enumerate(PU):
-        X = poisson([-5.2, -6.0], [5.2, 6.0], .55, 260, 40 + i); X = X[(np.abs(X[:, 0]) > h + .75) | (np.abs(X[:, 1]) > HWB + 1.3)]; k = rg.random(len(X)) < .55; X = X[k]; p = vat(u + X[:, 0], X[:, 1], 0.); y = ground(p[:, 0], p[:, 2]); t = rg.integers(0, 5, len(X)); s = np.clip(rg.lognormal(-.55, .5, len(X)), .22, 1.35); p[:, 1] = y - .16 * s; N = gnormal(p[:, 0], p[:, 2]); M = TRSn(p, rg.uniform(0, 360, len(X)), s, norm(N + rg.normal(0, .18, N.shape)))
-        for j in range(5):
-            if (t == j).any(): b.put(f'落石{j}', M[t == j], lch(np.clip(rg.normal(.93, .03, (t == j).sum()), .8, 1), .02, 50))
-        n += len(X)
-        q = poisson([-6, -7.0], [6, 7.0], .5, 300, 60 + i); q = q[(np.abs(q[:, 0]) > h + .8) | (np.abs(q[:, 1]) > HWB + 1.3)]; p = vat(u + q[:, 0], q[:, 1], 0.); p[:, 1] = ground(p[:, 0], p[:, 2]); nm = rg.choice([x for x in ('海草の株0B', '海草の株1B', '海草の株2B', '帆立_roseB', '海星_coralB', '珊瑚の欠片0B', '珊瑚の欠片2B') if b.has(x)] or ['落石0'], len(p))
-        for x in np.unique(nm): w = nm == x; s = rg.uniform(.5, 1.0, w.sum()) * (1.5 if '海草' in x else .7); b.put(x, TRSn(p[w] - [0, .03, 0], rg.uniform(0, 360, w.sum()), s, gnormal(p[w, 0], p[w, 2])))
-    b.count('谷底の落石', n)
-def blockrough(i):
-    from floor import block
-    return block(1.0, .62 + .08 * i, .52, 700 + i, .045, .05)
+        near = lambda a, x: np.exp(-(np.maximum(np.abs(a) - h, 0) / 1.1) ** 2 - (np.maximum(np.abs(x) - HWB - .6, 0) / 1.2) ** 2)
+        X = poisson([-4.6, -6.2], [4.6, 6.2], lambda a, x: .34 + .3 * (1 - near(a, x)), 900, 40 + i, keep=lambda a, x: .75 * near(a, x) * ss(-.15, .2, fbm(np.stack([a, 0 * a + i * 5, x], 1), .5, 2, 9))); X = X[(np.abs(X[:, 0]) > h + .35) | (np.abs(X[:, 1]) > HWB + .7)]; p = vat(u + X[:, 0], X[:, 1], 0.); m = len(X); s = np.clip(rg.lognormal(-.95, .55, m), .16, 1.2); p[:, 1] = ground(p[:, 0], p[:, 2]) - .10 * s; t = rg.integers(0, 6, m); M = TRSn(p, rg.uniform(0, 360, m), s, norm(gnormal(p[:, 0], p[:, 2]) + rg.normal(0, .15, (m, 3))))
+        for j in range(6):
+            if (t == j).any(): b.put(f'落石{j}', M[t == j], lch(np.clip(rg.normal(.95, .03, (t == j).sum()), .85, 1.02), .015, 50))
+        n += m; q = poisson([-6, -7.0], [6, 7.0], .5, 500, 60 + i, keep=lambda a, x: .15 + .6 * near(a / 1.4, x / 1.2)); q = q[(np.abs(q[:, 0]) > h + .5) | (np.abs(q[:, 1]) > HWB + .9)]; p = vat(u + q[:, 0], q[:, 1], 0.); p[:, 1] = ground(p[:, 0], p[:, 2]); nm = rg.choice([x for x in ('海草の株0B', '海草の株1B', '海草の株2B', '帆立_roseB', '海星_coralB', '珊瑚の欠片0B', '珊瑚の欠片2B') if b.has(x)] or ['落石0'], len(p))
+        for x in np.unique(nm): w = nm == x; s = rg.uniform(.5, 1.0, w.sum()) * (1.7 if '海草' in x else .6); b.put(x, TRSn(p[w] - [0, .03, 0], rg.uniform(0, 360, w.sum()), s, gnormal(p[w, 0], p[w, 2])))
+        for sg in (-1, 1):                                                                 # 橋脚の根の砂の裾
+            a = np.linspace(0, 2 * np.pi, 49)[:-1]; v = np.linspace(0, 1, 10); A, V = np.meshgrid(a, v, indexing='ij'); c = vat(u, sg * HWB, 0.); r = (h * .9 + .7) * (1 - V) + (h + 2.0 + .7 * np.sin(A * 2 + i) + .4 * np.sin(5 * A)) * V; x, z = c[0] + r * np.sin(A), c[2] + r * np.cos(A); y = ground(x, z) + (.55 + .2 * np.sin(A * 3 + i)) * (1 - V) ** 1.8 - .03 * V; P = np.stack([x, y, z], -1).reshape(-1, 3); g.add((P, tri_grid(48, 10, True)), 'sand', tone(P, (.84, .036, 48), .02, .006, 5, .9, 3))
+    b.obj(g.save('s1_piersand', smooth=True)); b.count('谷底の落石', n)
+def boulder(i):
+    """角の取れた石灰の転石。上に貝の付着"""
+    rg = np.random.default_rng(800 + i); P, I = ellip((0, 0, 0), .5, 72, 44); r = rg.uniform(.7, 1.0, 3) * [1, .68, .9]; f = np.abs(P @ rot(rg.normal(0, 1, 3), 50)); k = 1 / np.maximum(f.max(1) * 2, 1e-3); P = P * (1 + .55 * (np.minimum(k, 1.45) - 1.2))[:, None] * r; P = P * (1 + .16 * fbm(P + i * 7, 2.2, 4, i) + .03 * fbm(P + i, 11, 3, i + 4))[:, None]; P[:, 1] -= P[:, 1].min() + .08; N = normals(P, I); C = tone(P, (.80, .034, 55), .03, .012, 12, 2.5, i) * (1 - .18 * ss(.2, -.6, N[:, 1:2])); g = Geo().add((P, I), 'rock', C)
+    for q in on_mesh(P, I, 7, i, w=np.maximum(N[:, 1], 0) + .02)[0]: d = norm(q - [0, .2, 0]); a = norm(np.cross(d, [0, 0, 1.])); g.join(g_limpet(.3, CC[['gold', 'rose', 'cream'][i % 3]]), np.c_[np.stack([a, d, np.cross(a, d)], 1) * rg.uniform(.05, .09), q - d * .004])
+    return g
 def go(b):
     rg = np.random.default_rng(303)
-    if 's1_gold' not in b.mats: b.mat('s1_gold', kind='metal', col=lcl(.83, .112, 66), rough=.26)
+    if 's1_gold' not in b.mats: gmat(b)
     bridge(b, rg)
     for q in b.log.pop('_late', []): b.put('手すり子', TRSn(q))
     from stairs import stairs

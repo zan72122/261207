@@ -13,8 +13,13 @@ PARTS = {**{f'柱_{n}': (lambda i=i, n=n: Kit().join(pedestal(i)).join(shaft(n))
          **{f'貝{i}': (lambda i=i: shell_flat(i)) for i in range(7)}, **{f'珊{i}': (lambda i=i: coral(i)) for i in range(6)}, **{f'珊{6 + i}': (lambda i=i: coral([0, 1, 0, 4][i], [3, 4, 7, 5][i])) for i in range(4)}, **{f'花{i}': (lambda i=i: flower(i)) for i in range(4)}, **{f'鉢{i}': (lambda i=i: pot(i)) for i in range(3)}, **{f'藻{i}': (lambda i=i: weed(i)) for i in range(3)},
          '長椅子': bench, '水盤': fountain, '燈籠': lantern, '燈柱': lamppost, '連0': lambda: swag(.75, 58), '連1': lambda: swag(1.25, 68, True, 2), '連2': lambda: swag(.42, 52, False, 3), **{f'幕{i}': (lambda i=i: drape(i)) for i in range(3)}, '像0': seahorse, '像1': dolphin, '像2': shellstatue, '扉': door, **{f'片{i}': (lambda i=i: rubble(i)) for i in range(4)}, '竪琴': harp, '壺': jar, '珠0': lambda: pearls(14), '珠1': lambda: pearls(6, .07, .2, 3), '珠2': lambda: pearls(30, .035, .24, 5), **garden.PARTS}
 b.parts.update({n: [] for n in PARTS})            # 名前だけ先に登録（実体は最後にまとめて彫る）
-def _carve(n): return n, PARTS[n]().save(FILES[n])
+def _carve(a):
+    n, shear = a; k = PARTS[n](); B = []
+    if shear: B = [(m, np.concatenate([x for x, _, _ in L]), np.concatenate([x for _, x, _ in L]), np.concatenate([x for _, _, x in L])) for m, L in k.b.items()]; k.b = {}
+    return n, k.save(FILES[n]), B
+def shear(M): R = np.asarray(M)[:, :, :3]; G = np.einsum('nki,nkj->nij', R, R); d = G[:, 0, 0][:, None, None]; return bool((np.abs(G / d - np.eye(3)) > 1e-3).any())
 FILES = {n: 'p%03d' % i for i, n in enumerate(PARTS)}
+POOL = Pool(3)                                   # 数値計算の並列が動き出す前に子を分ける（後だと fork が壊れる）
 # ---- 骨格：回廊の中心線を 33 の柱間に割る
 L_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(CORR, axis=0), axis=1))]; NB = 33
 pt = lambda s: np.array([np.interp(s, L_, CORR[:, k]) for k in range(3)])
@@ -27,17 +32,18 @@ def tint(h, c=.018, l=1.0): t = lch(.9, c, h); return t / t.mean() * l
 def sc(j, **a): return Scope((K[j] + K[j + 1]) / 2, s=(2 * HW, 9, np.linalg.norm(K[j + 1] - K[j])), a={'i': j, **a})
 def frame(i): """柱間の床の枠：x=参道側、z=手前（奥が -z）""" ; c = (K[i] + K[i + 1]) / 2; d = K[i + 1] - K[i]; r = norm(Rt[i] + Rt[i + 1]); return np.c_[r, [0, 1., 0], -d / BAY, c]
 def loc(i, x, y, z, yaw=0, s=1.0): """柱間 i の局所座標へ小物を置く変換（傾きは入れない）"""; F = frame(i); p = F[:, :3] @ np.array([x, y, z]) + F[:, 3]; r = np.degrees(np.arctan2(-F[2, 0], F[0, 0])); return TRS(p, r + yaw, s)
+SKEL = lambda i: i in (2, 3, 5, 7, 8) or i % 3 == 0         # 骨組みの天井：姫の近くは多めに透かして、参道脇へ光を落とす
 GP = {}                                          # 谷：柱間ごとの地面までの深さ
 for i in range(NB): F = frame(i); q = np.array([F[:, :3] @ np.array([x, 0, z]) + F[:, 3] for x in (-3.3, 0, 3.3) for z in (-2.2, 0, 2.2)]); GP[i] = float((q[:, 1] - ground(q[:, 0], q[:, 2])).max())
 # ---- 規則
 @g.rule('回廊')
 def _(g, s):                                     # 棟（3〜5柱間）と楼を交互に
-    i = 0; run = 4
-    while i < NB: n = min(run, NB - i); [g('柱間', sc(j, role='棟', k=j - i)) for j in range(i, i + n)]; i += n; run = int(g.rg.integers(3, 6)); i < NB and (g('柱間', sc(i, role='楼', k=0)), None); i += 1
+    i = 0; run = 4; TOWER.clear()
+    while i < NB: n = min(run, NB - i); [g('柱間', sc(j, role='棟', k=j - i)) for j in range(i, i + n)]; i += n; run = int(g.rg.integers(3, 6)); i < NB and (TOWER.append(i), g('柱間', sc(i, role='楼', k=0))); i += 1
     for i in range(NB + 1): g('柱対', sc(min(i, NB - 1), i=i))
 @g.rule('柱間')
 def _(g, s): i = s.a['i']; g('足元', s); g('床', s); g('天井', s); g('側', s, side=1); g('側', s, side=-1); g('調度', s)
-BIG, last = [], [None]
+BIG, TOWER, last = [], [], [None]
 @g.rule('柱対')
 def _(g, s):
     i = s.a['i']; n = KINDS[0] if i % 2 == 0 else g.rg.choice([k for k in KINDS[1:] if k != last[0]], p=None); last[0] = n if i % 2 else last[0]
@@ -45,7 +51,7 @@ def _(g, s):
         if (i, side) == (7, -1): b.put('柱_折', TRS(node(i, side), 40)); continue
         b.put('柱_' + n, TRS(node(i, side), np.degrees(np.arctan2(Tn[i, 0], Tn[i, 2])) + 90 * g.rg.integers(4)), tint(g.rg.uniform(0, 360), .010, g.rg.uniform(.97, 1.02))); g('頂', s, i=i, side=side)
 @g.rule('頂')
-def _(g, s): i, side = s.a['i'], s.a['side']; v = [3, 0, 1, 0, 2, 0, 1][i % 7]; b.put(f'尖{v}', TRS(node(i, side) + [0, HC + CT, 0], np.degrees(np.arctan2(Tn[i, 0], Tn[i, 2])), (1, g.rg.uniform(.92, 1.10), 1)), tint(g.rg.uniform(-20, 60), .02))
+def _(g, s): i, side = s.a['i'], s.a['side']; v = 3 if i in TOWER or i - 1 in TOWER else [0, 1, 0, 2][i % 4]; b.put(f'尖{v}', TRS(node(i, side) + [0, HC + CT, 0], np.degrees(np.arctan2(Tn[i, 0], Tn[i, 2])), g.rg.uniform(.92, 1.12) * (1.28 if v == 3 else 1)), tint(g.rg.uniform(-20, 60), .02))
 @g.rule('床')
 def _(g, s): i = s.a['i']; b.put(f"床{2 if s.a['role'] == '楼' else [0, 1, 0, 3][i % 4]}", frame(i), tint(g.rg.uniform(0, 360), .012))
 @g.rule('足元', when=lambda s: GP[s.a['i']] < 3.4)
@@ -56,9 +62,9 @@ def _(g, s):                                     # 地面まで石積みを重�
 def _(g, s): b.put('基壇', frame(s.a['i'])); BIG.append(s.a['i'])
 @g.rule('天井', when=lambda s: s.a['role'] == '楼')
 def _(g, s): i = s.a['i']; M = mul(frame(i), TRS([0, HC, 0])); b.put('肋', M); r = np.degrees(np.arctan2(-M[2, 0], M[0, 0])); b.put(f'楼{i % 3}', TRS(M[:, 3] - [0, .12, 0], r))
-@g.rule('天井', when=lambda s: s.a['role'] != '楼' and s.a['i'] % 3 != 1)
+@g.rule('天井', when=lambda s: s.a['role'] != '楼' and not SKEL(s.a['i']))
 def _(g, s): i = s.a['i']; M = mul(frame(i), TRS([0, HC, 0])); b.put(f'天井{int(g.rg.integers(3))}', M); b.put(f'屋根{int(g.rg.integers(3))}', M, tint(g.rg.uniform(0, 60), .02))
-@g.rule('天井', when=lambda s: s.a['role'] != '楼' and s.a['i'] % 3 == 1)
+@g.rule('天井', when=lambda s: s.a['role'] != '楼' and SKEL(s.a['i']))
 def _(g, s): b.put('骨', mul(frame(s.a['i']), TRS([0, HC, 0])))
 ARCHSEQ = [0, 4, 0, 2, 5, 0, 1, 3]
 @g.rule('側')
@@ -113,6 +119,14 @@ g.done()
 used = {n for n in b.buf}
 if __name__ == '__main__':
     names = [n for n in PARTS if n in used]
-    with Pool(3) as P:
-        for n, sp in P.imap_unordered(_carve, names): b.parts[n] = sp
+    with POOL as P:
+        W_ = {}                                  # 描画核は球の配置を相似変換と仮定する → 剪断される部品の玉は世界座標へ焼き込む
+        for n, sp, B in P.imap_unordered(_carve, [(n, shear(np.concatenate([m for m, _ in b.buf[n]]))) for n in names]):
+            b.parts[n] = sp
+            for m, X, r, c in B:
+                for M, T in b.buf[n]:
+                    for A, t in zip(M, T): W_.setdefault(m, []).append((n, xf(X, A), r * np.cbrt(np.linalg.det(A[:, :3])), c * t))
+    for m, L in W_.items(): L.sort(key=lambda q: (q[0], *q[1][0])); spheres(f's2_w_{m}', np.concatenate([q[1] for q in L]), np.concatenate([q[2] for q in L]), np.concatenate([q[3] for q in L])); b.obj(dict(file=f's2_w_{m}', mat=m))
+    for n in names:
+        if not b.parts[n]: del b.buf[n]
     b.write()

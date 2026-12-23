@@ -1,6 +1,6 @@
 """親柱・真珠の鎖・燈柱・路肩の小物・小さな物語。"""
 from parts import *
-from floor import POSTS, UB0, UB1, US0, FW
+from floor import gmat, POSTS, UB0, UB1, US0, FW
 IV, RO, LI, AQ = (.915, .022, 72), (.875, .050, 20), (.850, .050, 305), (.870, .038, 205)
 def lathe_g(prof, n, sub, mat='pearl', base=IV, flute=None, seed=0):
     P, I = lathe(prof, n, sub=sub, mod=flute); return (P, I), mat, tone(P, base, .02, .006, 6, 2.5, seed)
@@ -57,7 +57,7 @@ def amphora():
     h = Geo(); return h.join(g, np.c_[rot([1, 0, 0], 90 + 4), [0, .185, 0]])
 def go(b):
     from kit import insts
-    if 's1_gold' not in b.mats: b.mat('s1_gold', kind='metal', col=lcl(.83, .112, 66), rough=.26)
+    if 's1_gold' not in b.mats: gmat(b)
     rg = np.random.default_rng(202)
     # ---- 親柱と真珠の鎖（規則：道のりの両側に対で。種類は流れで替え、姫の前後は低い置き貝）
     K = 4

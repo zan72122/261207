@@ -15,12 +15,15 @@ TINTS = np.array([(.865, .030, 72), (.835, .046, 16), (.850, .030, 208), (.825, 
 def tint(P, rg, w=(.36, .18, .13, .14, .10, .09), dL=0.0, k=1.0):
     """真珠の色：流れに沿ったゆるい寄せ＋一枚ごとの違い"""
     n = len(P); q = np.stack([fbm(P * [1, 0, .45], .42, 3, 60 + i) for i in range(6)], 1) * 3.2 + np.log(np.asarray(w)) + rg.gumbel(0, .55, (n, 6)); c = TINTS[q.argmax(1)]; return lch(np.clip(c[:, 0] + dL + rg.normal(0, .022, n), .5, .93), c[:, 1] * k * rg.uniform(.7, 1.25, n), c[:, 2] + rg.normal(0, 9, n))
+def gmat(b):
+    """金：立体の飾りは金属、床の象嵌は青い空を映して緑に転ばないよう、金色の顔料＋暖かい艶"""
+    b.mat('s1_gold', kind='metal', col=lcl(.84, .108, 64), rough=.26); b.mat('s1_inlay', col=lcl(.80, .120, 72), rough=.34, rough2=.14, mix2=.4, f0=.16, spec=[1.0, .78, .46])
 def G(*L, mat='tile', name=None):
     g = Geo()
     for PI, C, A in L: g.add(PI, mat, C, aux=A)
     return g.save(name, smooth=True)
 def go(b):
-    b.mat('s1_gold', kind='metal', col=lcl(.83, .112, 66), rough=.26); rg = np.random.default_rng(101); bx = (-RS, RS, -RS, RS); kinds = [fan, wave, None, leaf, fan, wave]; nA, nB = [], []
+    gmat(b); rg = np.random.default_rng(101); bx = (-RS, RS, -RS, RS); kinds = [fan, wave, None, leaf, fan, wave]; nA, nB = [], []
     # ---- うろこの種違い：A帯14種・B帯8種・C帯3種
     for i in range(14):
         f = scale_sd; 
@@ -77,9 +80,9 @@ def medal(b, rg):
     rb = 1.752; ring('e', n, s_and(wedge(0, 2 * h), s_circ((0, ro * np.cos(h)), rr, True), s_circ((np.sin(2 * h) * ro * np.cos(h), np.cos(2 * h) * ro * np.cos(h)), rr, True), s_circ((0, 0), rb), s_circ((0, 0), 1.3, True)), (0, .72, 1.1, 1.76), lambda X: wave(X, (np.sin(h) * 1.95, np.cos(h) * 1.95), .0036, .04), [L_, A_], 3)
     # 金の輪と、輪の上の真珠
     g = Geo()
-    for r, w in ((.3125, .010), (.8425, .016), (.8685, .006), (RM - .012, .012)): a = np.linspace(0, 2 * np.pi, 361)[:-1]; g.add(sweep(np.stack([np.sin(a) * r, 0 * a - .004, np.cos(a) * r], 1), np.array([[-w, -.01], [w, -.01], [w, .002], [w * .5, .0046], [-w * .5, .0046], [-w, .002]]), closed=True), 's1_gold', M=M0)
+    for r, w in ((.3125, .010), (.8425, .016), (.8685, .006), (RM - .012, .012)): a = np.linspace(0, 2 * np.pi, 361)[:-1]; g.add(sweep(np.stack([np.sin(a) * r, 0 * a - .004, np.cos(a) * r], 1), np.array([[-w, -.01], [w, -.01], [w, .002], [w * .5, .0046], [-w * .5, .0046], [-w, .002]]), closed=True), 's1_inlay', M=M0)
     for i in range(16):                                                                    # 扇の間を走る金の脈
-        a = (2 * i + 1) * h; q = np.linspace(.885, ro * np.cos(h), 12); g.add(sweep(np.stack([np.sin(a) * q, 0 * q - .004, np.cos(a) * q], 1), np.array([[-.004, -.01], [.004, -.01], [.0035, .002], [0, .0034], [-.0035, .002]])), 's1_gold', M=M0)
+        a = (2 * i + 1) * h; q = np.linspace(.885, ro * np.cos(h), 12); g.add(sweep(np.stack([np.sin(a) * q, 0 * q - .004, np.cos(a) * q], 1), np.array([[-.004, -.01], [.004, -.01], [.0035, .002], [0, .0034], [-.0035, .002]])), 's1_inlay', M=M0)
     b.obj(g.save('s1_mdgold')); a = np.arange(48) * 2 * np.pi / 48; b.obj(dict(file=spheres('s1_mdpearl', xf(np.stack([np.sin(a) * .8425, 0 * a - .003, np.cos(a) * .8425], 1), M0), .0115, C=lch(.90, .03, np.where(np.arange(48) % 2, 20, 205))), mat='pearl_s'))
 def block(L, W, H, seed, res=.02, b_=.018, flute=0, top=0, moss=1.0, base=(.93, .012, 70)):
     """縁の丸い切り石（L 長さ z、W 幅 x、H 高さ y）。6面を一続きの網で包み、欠け・摩耗・砂を彫る"""
@@ -127,12 +130,12 @@ def gold(b, rg):
     ph = lambda u: np.pi * (np.abs(u) - RM) / Lw; prof = np.array([[-1, -.03], [1, -.03], [1, .0018], [.45, .0048], [-.45, .0048], [-1, .0018]])
     for sg in (-1, 1):
         for a, c in ((U0 + .4, -RM), (RM, US0)):
-            q = u[(u >= a) & (u <= c)]; q = np.unique(np.r_[a, q, c]); ww = np.maximum(.0085, np.maximum(dist(at(q)), 5) * PX * .55); x = sg * amp * np.sin(ph(q)) * (1 + .10 * np.sin(q * 1.9)); g.add(sweep(at(q, x), prof, scale=np.stack([ww, 1 + 0 * ww], 1)), 's1_gold')
-        q = np.unique(np.r_[U0 + .4, u, US0]); q = q[q <= US0]; ww = np.maximum(.0095, np.maximum(dist(at(q)), 5) * PX * .5); g.add(sweep(at(q, sg * (FW + .0125)), prof, scale=np.stack([ww, 1 + 0 * ww], 1)), 's1_gold')
+            q = u[(u >= a) & (u <= c)]; q = np.unique(np.r_[a, q, c]); ww = np.maximum(.0085, np.maximum(dist(at(q)), 5) * PX * .55); x = sg * amp * np.sin(ph(q)) * (1 + .10 * np.sin(q * 1.9)); g.add(sweep(at(q, x), prof, scale=np.stack([ww, 1 + 0 * ww], 1)), 's1_inlay')
+        q = np.unique(np.r_[U0 + .4, u, US0]); q = q[q <= US0]; ww = np.maximum(.0095, np.maximum(dist(at(q)), 5) * PX * .5); g.add(sweep(at(q, sg * (FW + .0125)), prof, scale=np.stack([ww, 1 + 0 * ww], 1)), 's1_inlay')
     n = np.arange(0, int((US0 - RM) / Lw)); c = np.r_[RM + (n + .5) * Lw, -(RM + (np.arange(0, int((-U0 - 1 - RM) / Lw)) + .5) * Lw)]
     b.obj(g.save('s1_gold')); f = lambda X: .078 * (1 - np.abs(X[:, 1] / .20) ** 1.6) - np.abs(X[:, 0])                       # 雫の石
     b.part('雫', G(stone(f, (-.09, .09, -.2, .2), relief=lambda X: fan(X, (0, .2), 24, .004), res=.006, edge_=.003, b=.012, H=.02, seed=601, sand=.2), mat='nacre', name='s1_drop')); a = np.linspace(-.985, .985, 40); r = lambda k: np.r_[np.c_[(.078 * (1 - np.abs(a) ** 1.6) + k), a * (.20 + k)], np.c_[-(.078 * (1 - np.abs(a) ** 1.6) + k), a * (.20 + k)][::-1]]
-    q = r(.004); e = sweep(np.c_[q[:, 0], 0 * q[:, 0], q[:, 1]], np.array([[-.005, -.02], [.005, -.02], [.004, .006], [-.004, .006]]), closed=True); b.part('雫の枠', Geo().add(e, 's1_gold').save('s1_dropg')); M = Ms(c, 0, .0045); b.put('雫', M, lch(.86, .06, np.resize([205., 300, 20, 170], len(c)))); b.put('雫の枠', M)
+    q = r(.004); e = sweep(np.c_[q[:, 0], 0 * q[:, 0], q[:, 1]], np.array([[-.005, -.02], [.005, -.02], [.004, .006], [-.004, .006]]), closed=True); b.part('雫の枠', Geo().add(e, 's1_inlay').save('s1_dropg')); M = Ms(c, 0, .0045); b.put('雫', M, lch(.86, .06, np.resize([205., 300, 20, 170], len(c)))); b.put('雫の枠', M)
 def drift(P, u, x):
     """敷石の上に積もった砂の厚み(m)。縁石の内隅・親柱の陰に溜まり、流れの舌が中へ伸びる。姫の足元は薄い"""
     n1 = fbm(P * [1, 0, 1], .55, 4, 71); n2 = fbm(P * [1, 0, 1], 2.3, 3, 72); e = ss(1.05, 2.05, np.abs(x)); e2 = ss(1.62, 2.06, np.abs(x)); h = .034 * e2 * ss(.02, .40, n1 + .5 * n2 + .10) + .020 * ss(.24, .46, n1 + .25 * n2 + .10 * e) * ss(2.0, 4.0, np.hypot(u, x)); rp = np.sin((x * .7 + u * 1.0) * 2 * np.pi / .085 + 5 * n1 + 2 * n2); return h * (1 + .30 * rp * ss(.004, .02, h)) + .002 * n2

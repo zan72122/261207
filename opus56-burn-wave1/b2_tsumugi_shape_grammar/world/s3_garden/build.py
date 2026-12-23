@@ -28,11 +28,11 @@ def clams():
     """口を開けたシャコ貝：下の殻・上の殻・柔らかな外套の縁取り・大粒の真珠。前(+z)へ開く"""
     for k, (cs, cm) in enumerate(((((.90, .035, 60), (.84, .06, 20)), ((.70, .11, 200), (.92, .07, 180))), (((.89, .035, 340), (.80, .08, 330)), ((.68, .13, 310), (.92, .06, 350))), (((.91, .035, 85), (.86, .07, 55)), ((.72, .13, 20), (.94, .06, 60))))):
         def f(rg, k=k, cs=cs, cm=cm):
-            g = Geo(); P, I, v = clam(1.0, 5, .42, 170, 56, .05); n = len(P) // 2; C = np.concatenate([blend(cs[1], cs[0], .5 + .5 * np.sin(v[:n] * 34), .02 * fbm(P[:n], 6, 3, 1)), blend(cs[0], cs[1], .55 * v[n:] ** 3)]); io = (I < n).any(1); th = np.radians(58); A = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float); B = np.array([[1, 0, 0], [0, np.sin(th), np.cos(th)], [0, np.cos(th), -np.sin(th)]]) * [1, 1, 1]
+            g = Geo(); P, I, v = clam(1.0, 5, .42, 170, 56, .05); n = len(P) // 2; uu = np.tile(np.repeat(np.linspace(-1, 1, 170), 56), 2); P = P + np.stack([uu * .46 * (1 - v) ** 1.25, 0 * v, -.04 * (1 - v) ** 3 * (1 - uu ** 2)], 1); C = np.concatenate([blend(cs[1], cs[0], .5 + .5 * np.sin(v[:n] * 34), .02 * fbm(P[:n], 6, 3, 1)), blend(cs[0], cs[1], .55 * v[n:] ** 3)]); io = (I < n).any(1); th = np.radians(50); A = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float); B = np.array([[1, 0, 0], [0, np.sin(th), np.cos(th)], [0, np.cos(th), -np.sin(th)]]) * [1, 1, 1]
             for Rm, fl in ((A, 1), (B * [-1, 1, 1], 1)):
                 for q, m in ((io, 'chalk'), (~io, 'nacre')): J = I[q]; g.add((P, J if np.linalg.det(Rm) > 0 else J[:, ::-1]), m, C, M=np.c_[Rm, [0, .42, 0]])
-            def mant(U, V): t = (2 * U - 1) * np.radians(70); w = np.cos(U * 10 * np.pi); r = .90 + .06 * w + .085 * np.cos(V * 6.283); y = .47 + .10 * w + .055 * np.sin(V * 6.283) - .10 * (1 - np.abs(2 * U - 1)); return np.stack([np.sin(t) * r * 1.02, y - .10 + .04 * np.sin(U * 60), np.cos(t) * r * .95], -1)
-            P2, I2 = surf(mant, 200, 14, cv=True); g.add((P2, I2), 'soft', blend(cm[0], cm[1], .5 + .5 * np.sin(np.tile(np.arange(14) / 14 * 6.283, 200)), .04 * np.sin(np.repeat(np.linspace(0, 1, 200), 14) * 90))); B0, J0 = ico(4); g.add((B0 * .17 + [0, .36, .50], J0), 'pearl_s', (.93, .025, 60)); return g.save(f's3_clam{k}', 60)
+            def mant(U, V): e = np.abs(2 * U - 1); k = 1 - ss(.72, 1.0, e); t = (2 * U - 1) * np.radians(66); w = np.cos(U * 10 * np.pi); th = .035 + .055 * k; r = (.88 - .20 * (1 - k)) + .06 * w * k + th * np.cos(V * 6.283); y = .43 + .10 * w * k + .8 * th * np.sin(V * 6.283) - .12 * (1 - k); return np.stack([np.sin(t) * r * 1.02, y - .10 + .04 * np.sin(U * 60), np.cos(t) * r * .95], -1)
+            P2, I2 = surf(mant, 200, 14, cv=True); g.add((P2, I2), 'soft', blend(cm[0], cm[1], .5 + .5 * np.sin(np.tile(np.arange(14) / 14 * 6.283, 200)), .04 * np.sin(np.repeat(np.linspace(0, 1, 200), 14) * 90))); B0, J0 = ico(4); g.add((B0 * .17 + [0, .36, .50], J0), 'pearl_s', (.93, .025, 60)); q_ = lambda v, e: np.sign(v) * np.abs(v) ** e; Bz = np.stack([q_(B0[:, 0], .6) * .47, B0[:, 1] * .085 + .42, B0[:, 2] * .10 - .015], 1); g.add((Bz * (1 + .03 * np.cos(B0[:, :1] * 22)), J0), 'chalk', blend(cs[1], cs[0], .5 + .5 * np.cos(B0[:, 0] * 22))); return g.save(f's3_clam{k}', 60)
         reg(f'clam{k}', f)
 def seahorse(name, C0, C1, mat, h=.011, eye=True):
     """海馬：背骨の S 字を紐の彫刻で。高さ約 1.0、顔は +z"""
@@ -121,11 +121,11 @@ def corarch(k, w=3.0, h=2.75, col=((.72, .13, 12), (.94, .05, 40)), hh=.0165):
     def f(rg):
         X = spline(arch(w, h, .52, 'round', 30)[:, :3], 60); T, S, U = frames(X, (0, 0, 1)); br = []; s = np.linspace(0, 1, 60)
         for j in range(3): a = s * 15 + j * 2.094; rr = .105 * (1.15 - .45 * np.sin(np.pi * s)); br.append((X + (S * np.cos(a)[:, None] + U * np.sin(a)[:, None]) * rr[:, None], rr * .72, 0))
-        for i in rg.permutation(np.arange(5, 55))[:34]:
-            d = norm(np.array([X[i, 0] * .9, X[i, 1] - h * .45, 0]) + rg.normal(0, .45, 3) * [1, 1, 1.6]); br += branch(rg, X[i], d, .17 * rg.uniform(.8, 1.3), .030, 2, (2, 3), (22, 42), (.68, .9), .80, 9, .10)
+        for i in rg.permutation(np.arange(4, 56))[:46]:
+            d = norm(np.array([X[i, 0] * .9, X[i, 1] - h * .45, 0]) + rg.normal(0, .45, 3) * [1, 1, 1.6]); br += branch(rg, X[i], d, .19 * rg.uniform(.8, 1.4), .034, 2, (2, 3), (22, 42), (.68, .9), .80, 9, .10)
         for sx in (-1, 1): br.append((np.array([[sx * w / 2, -.25, 0], [sx * w / 2, .10, 0], [sx * w / 2, .30, 0]]), np.array([.24, .20, .13]), 0))
-        P, I = skin(br, hh, .8); tp = tips(br); d, _ = cKDTree(tp).query(P); t = np.exp(-(d / .075) ** 1.5); g = Geo().add((P, I), 'coral', blend(col[0], col[1], .15 + .85 * t, .03 * fbm(P, 5, 3, 2) - .08 * (1 - ss(0, .8, P[:, 1])), 8 * fbm(P, 2, 2, 3)))
-        tp = tp[(tp[:, 1] > .8)]; m = min(26, len(tp)); q = tp[rg.permutation(len(tp))[:m]]; u = norm(q - np.array([0, h * .45, 0]) * [1, 1, 1] - np.c_[0 * q[:, 0], 0 * q[:, 0], 0 * q[:, 0]]); B, J = ico(2)
+        P, I = skin(br, hh, .8); tp = tips(br); d, _ = cKDTree(tp).query(P); t = np.exp(-(d / .075) ** 1.5); N_ = normals(P, I); P = P + N_ * (.010 * fbm(P, 9, 3, 5) + .004 * np.cos(cell(P, 26, 3)[:, 0] * 5))[:, None]; g = Geo().add((P, I), 'coral', blend(col[0], col[1], .12 + .85 * t, .07 * fbm(P, 6, 4, 2) - .06 * (1 - ss(0, .8, P[:, 1])), 14 * fbm(P, 2, 2, 3))); V0, Nv, _ = on_mesh(P, I, 1500, 7); w_ = fbm(V0, 2.2, 3, 8) > -.02; V0, Nv = V0[w_], Nv[w_]; V_, F_, t_, _ = nubs(V0 - Nv * .004, norm(Nv + rg.normal(0, .2, Nv.shape) + [0, .2, 0]), rg.uniform(.022, .055, len(V0)), rg.uniform(.009, .015, len(V0)), 5, 3, tip=1.25); g.add((V_, F_), 'coral', blend(col[0], col[1], .2 + .8 * t_))
+        tp = tp[(tp[:, 1] > .8)]; m = min(44, len(tp)); q = tp[rg.permutation(len(tp))[:m]]; u = norm(q - np.array([0, h * .45, 0]) * [1, 1, 1] - np.c_[0 * q[:, 0], 0 * q[:, 0], 0 * q[:, 0]]); B, J = ico(2)
         for p, n in zip(q, u): g.add((B * .036 * rg.uniform(.7, 1.2) + p + n * .02, J), 'pearl_s', (.93, .035, 40 + rg.uniform(-60, 40)))
         return g.save(f's3_arch{k}', 60)
     reg(f'arch{k}', f, col[0])
@@ -186,11 +186,21 @@ def pots():
         for k in range(16): t = 2.4 * k; r = .034 * np.sqrt(k); g.add((B * .036 + [.42 + np.sin(t) * r, .165 + .04 * (1 - r / .14), np.cos(t) * r], J), 'pearl_s', (.92, .04, 40 + 30 * (k % 5) - 60 * (k % 2)))
         return g.save('s3_tools', 40)
     reg('tools', tools)
+TIPS = {}
+def bigtree(name, H, depth, col=((.80, .06, 25), (.92, .045, 40))):
+    """珊瑚の大樹：ねじれた幹と根張り、傘のように広がる枝。花の付く先端は TIPS に残し、花房は配置で付ける"""
+    def f(rg):
+        br = branch(rg, (0, -.35, 0), (.06, 1, .02), .27 * H, .050 * H, depth, (2, 3), (24, 44), (.64, .82), .72, 9, .16, seg=6)
+        for i in range(7): a = 2 * np.pi * i / 7 + rg.uniform(-.2, .2); d = np.array([np.sin(a), 0, np.cos(a)]); X = np.array([[0, .10 * H, 0], *[d * r * H + [0, y * H, 0] for r, y in ((.035, .055), (.075, .018), (.13, -.004), (.20, -.03))]]); br.append((spline(X, 9), np.linspace(.030, .009, 9) * H, 0))
+        t = np.concatenate([tips(br)] + [x[0][[-1]] for x in br if x[2] >= depth - 1]); t = t[t[:, 1] > .35 * H]; np.save(path('s3_' + name)[:-4] + '_tips.npy', t); V, I, K = tubes(br, 16, 11); V = V + normals(V, I) * (.0035 * H * fbm(V, 7 / H, 3, 2) * (V[:, 1] < .5 * H))[:, None]; g = Geo().add((V, I), 'coral', blend(col[0], col[1], ss(0, .9 * H, V[:, 1]), .05 * fbm(V, 2.5, 4, 1) - .05 * (1 - ss(0, .15 * H, V[:, 1])), 14 * fbm(V, .8, 2, 3))); return g.save('s3_' + name, smooth=True)
+    reg(name, f, col[0]); TIPS[name] = np.load(path('s3_' + name)[:-4] + '_tips.npy')
 def build():
     kit(); clams(); seahorse('horseS', (.88, .045, 60), (.93, .025, 80), 'pearl', eye=False); seahorse('horseA', (.78, .12, 70), (.94, .06, 90), 'coral'); seahorse('horseB', (.72, .12, 350), (.93, .05, 30), 'coral')
     fish('fishA', ((.86, .12, 92), (.50, .09, 290), (.90, .10, 95))); fish('fishB', ((.80, .09, 340), (.62, .13, 300), (.92, .07, 20))); fish('fishC', ((.84, .07, 210), (.80, .13, 80), (.88, .08, 200)))
     crab('crabA', (.70, .15, 25), (.93, .06, 60)); crab('hermA', (.74, .13, 35), (.94, .05, 60), 0); crab('hermB', (.72, .10, 340), (.94, .05, 20), 1); crab('hermC', (.74, .09, 210), (.94, .04, 160), 2)
-    plaza('plazF', 4.3, 9); plaza('plazS', 2.3, 5, [(.89, .035, 60), (.86, .055, 45), (.90, .030, 80), (.86, .050, 300)]); plaza('step', .36, 1, [(.90, .03, 60), (.87, .05, 20)], .14)
+    plaza('plazF', 4.3, 9); plaza('plazS', 2.3, 5, [(.89, .035, 60), (.86, .055, 45), (.90, .030, 80), (.86, .050, 300)]); 
+    def stp(rg): a = np.linspace(0, 2 * np.pi, 49)[:-1]; r = np.array([0, .35, .75, .95, 1.0, .985, .9]); h = np.array([.012, .012, .008, .0, -.022, -.10, -.14]); A, R_ = np.meshgrid(a, np.arange(7), indexing='ij'); lob = 1 + .045 * np.abs(np.cos(3.5 * A)) - .02 * np.sin(2 * A); rr = .37 * r[R_] * lob; P = np.stack([np.sin(A) * rr, .075 + h[R_] + .004 * np.cos(A * 7) * r[R_] ** 2 * (R_ < 4), np.cos(A) * rr * .88], -1).reshape(-1, 3); return out('s3_step', P, tri_grid(48, 7, True), blend((.86, .050, 20), (.90, .032, 70), .5 + .5 * np.cos(7 * A.ravel()) * (R_.ravel() > 0), .03 * fbm(P, 6, 3, 2)), 'tile', False, 40)
+    reg('step', stp)
     fountain(); pavilion(); pots()
     corarch(0); corarch(1, col=((.72, .115, 330), (.94, .05, 350))); corarch(2, col=((.80, .11, 78), (.95, .05, 95))); corarch(3, col=((.70, .11, 300), (.93, .06, 280)))
 if __name__ == '__main__': t = time.time(); build(); print('造作', len(REG), sum(prims(q['file'])[0] for s in REG.values() for q in s) / 1e6, 'M', time.time() - t)

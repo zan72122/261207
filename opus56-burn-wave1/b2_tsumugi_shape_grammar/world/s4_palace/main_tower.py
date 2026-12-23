@@ -22,26 +22,29 @@ def _(g, s):
     # 参：柱廊、その上に貝の傘屋根と小塔
     g('廊の段', s.sub(y=y, h=6.8), R=10.4, N=20, core=.80, col=WC); y += 6.8; g('見切り', s.sub(y=y), mk='cornice', R=10.4); y += 1.5
     r, yy = roof(s.sub(y=y).M(), 'skirt', 11.4, c['r1'], k=1.30, w=.52, e=.44, ribs=0, seed=5)
-    for q_ in s.sub(y=y + .75).polar(10, r=10.3, a0=0): g('屋根窓', q_)
+    for q_ in s.sub(y=y + .75).polar(10, r=11.05, a0=0): g('屋根窓', q_.sub(y=-.35))
     for q_ in s.sub(y=y + .2).polar(6, r=10.6, a0=30): g('小塔', q_, r=1.05, h=4.6, rcol=c['r2'], roof='spire', col=WL)
     y += yy - .4
     # 肆：胴の細る段、オウムガイの控え
     R3 = 7.2; P(ring('plinth', R3), s.sub(y=y)); g('窓の段', s.sub(y=y, h=10.4), R=R3, N=12, col=WP)
-    for q_ in s.sub(y=y).polar(6, r=R3, a0=0): P(volute(), q_.sub(y=1.85, z=1.45), k=1.95, t=tint(WR, WARM))
+    P(disc(9.1), s.sub(y=y + .33))
+    for q_ in s.sub(y=y).polar(6, r=R3, a0=0): e = q_.sub(y=3.1, z=1.75); B.put(volute(), np.c_[e.R @ rot([1, 0, 0], 90) * 2.9, e.o], tint(WR, WARM))
     y += 10.4; g('帯', s.sub(y=y - .8), R=R3, p=.72, k=1.05); g('露台', s.sub(y=y), R=R3, crest='shell'); P(disc(R3), s.sub(y=y + 1.66)); y += 1.68
     for q_ in s.sub(y=y).polar(8, r=R3 - .2, a0=22.5): g('小塔', q_, r=.62, h=2.7, rcol=c['r1'], roof='spire', col=WC, fin=0)
     # 伍：灯りの間（透かし）
     g('廊の段', s.sub(y=y, h=6.0), R=5.0, N=12, core=.62, col=WC); y += 6.0; g('見切り', s.sub(y=y), mk='cornice', R=5.0); y += 1.5
     # 陸：反りのある高い屋根
     P(ring('eave', 5.2, gold=True), s.sub(y=y)); y += .7; H6 = CROWN - y; p = spline(np.array([(6.2, 0, 0), (5.25, H6 * .05, 0), (4.35, H6 * .17, 0), (3.15, H6 * .38, 0), (2.25, H6 * .62, 0), (1.72, H6 * .84, 0), (1.62, H6, 0)]), 90)[:, :2]; roof(s.sub(y=y).M(), 'main', 5.2, c['r2'], w=.46, e=.40, ribs=12, prof=p, seed=9, col2=c['r1'])
-    for q_ in s.sub(y=y + H6 * .13).polar(6, r=4.35, a0=0): P(dormer(), q_, k=.85); P(pane(.95, 1.6, 'round', .7, lit(s, .8)), q_.sub(y=.21, z=-.18), k=.85)
-    for q_ in s.sub(y=y + H6 * .47).polar(6, r=2.62, a0=30): P(dormer(), q_, k=.48)
+    for q_ in s.sub(y=y + H6 * .10).polar(6, r=5.05, a0=0): P(dormer(), q_, k=.85); P(pane(.95, 1.6, 'round', .7, lit(s, .8)), q_.sub(y=.21, z=-.18), k=.85)
+    for q_ in s.sub(y=y + H6 * .44).polar(6, r=2.98, a0=30): P(dormer(), q_, k=.48)
     # 漆：貝の冠と大真珠
-    t = s.sub(y=CROWN); P(ring('cornice', 1.6, gold=True), t.sub(y=-.6), t=wt(s)); r = 2.75
-    for q_ in t.sub(y=.55).polar(8, r=1.05): B.put(crownshell(0), np.c_[q_.R @ rot([1, 0, 0], 34) * 4.0, q_.o])
-    for q_ in t.sub(y=.35).polar(8, r=1.55, a0=22.5): B.put(crownshell(1), np.c_[q_.R @ rot([1, 0, 0], 58) * 2.9, q_.o])
-    B.put(PEARL, t.sub(y=1.15 + r).M(k=r), lch(.95, .03, 55) / lch(*V)); f = t.sub(y=1.15 + 2 * r - .06); P(memo('topfin', lambda: Geo().add(lathe(pj((1.05, -.30), (1.0, -.10), q((.95, -.05), (.95, .12), 'tor', 5), q((.80, .16), (.18, .62), 'cove', 8), (.10, 1.0), q((.12, 1.02), (.12, 1.3), 'tor', 6), (.07, 1.35), (.05, 2.2), (.008, 4.0)), 40), 'gold').add(ball(.24), 'pearl_s', V, M=TRS([0, 1.55, 0]))), f, k=.9)
-CROWN = 70.0
+    t = s.sub(y=CROWN); P(ring('cornice', 1.6, gold=True), t.sub(y=-.6), t=wt(s)); r = 2.35
+    # 正面へ開いた貝：後ろに大扇、脇・前へ行くほど低く寝る。真珠は正面から丸見え
+    for az, k, lean, w in ((180, 8.7, 2, 0), (112, 6.6, 13, 0), (-112, 6.6, 13, 0), (62, 3.6, 40, 1), (-62, 3.6, 40, 1), (22, 2.6, 60, 1), (-22, 2.6, 60, 1), (148, 5.0, 36, 1), (-148, 5.0, 36, 1), (88, 4.0, 48, 1), (-88, 4.0, 48, 1)):
+        q_ = t.sub(y=.45, yaw=az).sub(z=.95 if w == 0 else 1.25); B.put(crownshell(w), np.c_[q_.R @ rot([1, 0, 0], lean) * k, q_.o])
+    F = petal(1.0, 15, 31, 20, dome=.30, rib=.042, th=.035, flare=.42, wavy=.05, span=118)[0]; e = F[np.argmax(F[:, 1])] * 8.7; P(finial(4), t.sub(y=.45 + e[1] - .1, z=-.95 - e[2]), k=.62)
+    B.put(PEARL, t.sub(y=1.05 + r, z=.25).M(k=r), lch(.95, .03, 55) / lch(*V))
+CROWN = 68.6
 def statue(i):
     """欄干の像：0=竜の落とし子 1=貝の壺から溢れる真珠。台座つき、高さ約2.6m"""
     def mk():
