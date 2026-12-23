@@ -6,7 +6,7 @@ export const U = { // 共有 uniform
   uTime: { value: 0 }, uSun: { value: SUN }, uSunCol: { value: oklch(.90, .085, 72, 5.2 / Math.PI, 'キー(朝日)') },
   uShOp: { value: null }, uShTr: { value: null }, uShTc: { value: null }, uTreC: { value: new T.Vector4(0, 0, 0, 0) }, uShIce: { value: null }, uShM: { value: new T.Matrix4() }, uShTexel: { value: 1 / 2048 },
   uPrR: { value: null }, uPrG: { value: null }, uPrB: { value: null }, uEnv: { value: null }, uEnvLod: { value: 8 }, uN3: { value: null },
-  uRefr: { value: null }, uRefD: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uEnc: { value: 0 }, uVP: { value: new T.Matrix4() },
+  uRefr: { value: null }, uRefD: { value: null }, uBack: { value: null }, uRes: { value: new T.Vector2(1, 1) }, uPass: { value: 1 }, uEnc: { value: 0 }, uMirP: { value: new T.Vector3() }, uVP: { value: new T.Matrix4() },
   uOcc: { value: Array.from({ length: 10 }, () => new T.Vector4(0, -50, 0, .01)) }, uOccK: { value: new Float32Array(10) },
   uWaterT: { value: null }, uPlA: { value: null }, uMir: { value: null }, uMirM: { value: new T.Matrix4() }, uHem: { value: new T.Vector4(0, 0, .6, 0) }, uTrT: { value: null }, uFlT: { value: null }, uFH: { value: null }, uHnd: { value: Array.from({ length: 8 }, () => new T.Vector4(0, -50, 0, .03)) }, uPad: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 0, .1, 0)) }, uPadR: { value: Array.from({ length: 5 }, () => new T.Vector4(1, 0, 1, 0)) }, uRip: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, -99, 0)) },
 };
@@ -20,7 +20,7 @@ precision highp float; precision highp sampler3D; precision highp samplerCube;
 #define SHMAP uShOp
 #define TRSH (in_?treeSh(p,q.xy):1.)
 #endif
-uniform float uEnc; uniform float uTime; uniform vec3 uSun,uSunCol; uniform sampler2D uShOp,uShIce,uShTr,uShTc;uniform vec4 uTreC; uniform mat4 uShM; uniform float uShTexel;
+uniform float uEnc; uniform vec3 uMirP; uniform vec2 uRes; uniform float uTime; uniform vec3 uSun,uSunCol; uniform sampler2D uShOp,uShIce,uShTr,uShTc;uniform vec4 uTreC; uniform mat4 uShM; uniform float uShTexel;
 uniform sampler3D uPrR,uPrG,uPrB,uN3; uniform samplerCube uEnv; uniform float uEnvLod; uniform vec4 uOcc[10]; uniform float uOccK[10];
 float sat(float x){return clamp(x,0.,1.);} float sq(float x){return x*x;} float lum(vec3 c){return dot(c,vec3(.25,.65,.10));}
 vec4 n3(vec3 p){return texture(uN3,p);}
@@ -75,7 +75,7 @@ float F_S(float f0,float c){return f0+(1.-f0)*pow(1.-c,5.);}
 float specB(vec3 n,vec3 v,vec3 l,float rough,float f0){vec3 h=normalize(v+l);float a=rough*rough;return D_GGX(sat(dot(n,h)),a)*V_S(abs(dot(n,v))+1e-4,sat(dot(n,l)),a)*F_S(f0,sat(dot(v,h)))*sat(dot(n,l))*PI;}
 `;
 // 本描画だけ c/(1+max) に可逆圧縮して書き、MSAA の平均後に post で戻す（明るい窓を背にした輪郭がギザつかない）
-const ENC = f => f.replace(/void main\(\)/, 'void shade_()') + '\nvoid main(){shade_();if(uEnc>.5){vec3 c=max(oC.rgb,vec3(0.));oC.rgb=c/(1.+max(c.r,max(c.g,c.b)));}}';
+const ENC = f => f.replace(/void main\(\)/, 'void shade_()') + '\nvoid main(){shade_();if(uEnc>.5){vec3 c=max(oC.rgb,vec3(0.));oC.rgb=c/(1.+max(c.r,max(c.g,c.b)));}else if(uEnc<-.5){/* 水鏡の絵: アルファに「水面からの近さ」を入れる（視線が水面を通る奥行きは画面上で逆数が一次式） */vec2 q=gl_FragCoord.xy/(uRes*.5)*2.-1.;float iz=max(uMirP.x*q.x+uMirP.y*q.y+uMirP.z,1e-3);oC.a=1.+exp(-max(iz/gl_FragCoord.w-1.,0.)/iz*7.);}}';
 // 受け渡す値はすべて centroid 補間にする: 縁の画素で三角形の外へはみ出した値（ひだの縁の白黒の点線）を防ぐ。床だけは微分の滑らかさを優先して普通の補間
 const CEN = (s, q, on) => on ? s.replace(new RegExp('(^|[;}\\n])(\\s*)' + q + ' (vec[234]|float) ', 'g'), '$1$2centroid ' + q + ' $3 ') : s;
 export function mat(o) {
