@@ -193,6 +193,8 @@ if 1: # 笑うと口の脇に出る深い折れ目を、動きの差分のほう
     M_=x[455]; X_=np.abs(Y[:,0]); wl=S@lip; ws=smooth((X_-.13)/.09)*smooth((.62-X_)/.16)*smooth((Y[:,1]-M_[1]+.36)/.12)*smooth((M_[1]+.30-Y[:,1])/.12)*(Y[:,2]>M_[2]-.95)*(1-smooth(wl/.35))
     wu=smooth((.17-X_)/.05)*smooth((Y[:,1]-M_[1]-.02)/.03)*smooth((M_[1]+.175-Y[:,1])/.05)*(Y[:,2]>M_[2]-.3)*(1-smooth(wl/.10)) # 上唇のすぐ上の細い段をならす
     for _ in range(14): Y=Y+(Aq@Y/dq[:,None]-Y)*(.55*wu)[:,None]
+    for s in 'lr': # 目尻の皮膚の厚み: 斜めから見たとき、遠い側の白目が背景に直接触れず、目尻の皮膚が外側に細く回り込んで見えるようにする
+        c,r=eyes[s]; D=Y-c; R_=np.linalg.norm(D,axis=1); a_=np.arctan2(D[:,0]*np.sign(c[0]),D[:,2]); w_=smooth((a_-.62)/.45)*smooth((2.3-a_)/.7)*smooth((R_/r-.99)/.03)*smooth((2.5-R_/r)/1.25)*np.exp(-(D[:,1]/(r*1.05))**2); Y=Y+D/R_[:,None]*(r*.062*w_)[:,None]
     N=normals(Y,quads)
     we=np.zeros(len(Y)) # 目尻の外の小じわも同じ方法でならす
     for s in 'lr': c,r=eyes[s]; X2=(Y[:,0]-c[0])*np.sign(c[0]); we=np.maximum(we,smooth((X2/r-.78)/.18)*smooth((2.3-X2/r)/.5)*smooth((1.1-np.abs(Y[:,1]-c[1])/r)/.4)*smooth((np.linalg.norm(Y-c,axis=1)/r-1.04)/.14))
@@ -299,7 +301,7 @@ def lashes(s,upper):
     for j in range(n):
         t=(j+.5)/n; a=A[0]+(A[-1]-A[0])*t+rng.normal(0,.014 if upper else .02); p=np.array([interp(a,A,R[:,k]) for k in range(3)]); i=rim[int(np.argmin(np.abs(A-a)))][1]
         out=(p-c)/np.linalg.norm(p-c); side=np.array([np.sign(c[0]),0,0]); fan=(t-.40)*1.65+rng.normal(0,.17)
-        ln=r*((.20+.20*np.sin(np.pi*min(1,t*.62+.22))*(.45+.70*t)) if upper else .070+.045*t)*rng.uniform(.62,1.10)*(smooth(t/.22)*.62+.38)*(1-.45*smooth((t-.90)/.10))*(1 if upper else smooth((t-.18)/.25)); uy=1 if upper else -1
+        ln=r*((.20+.20*np.sin(np.pi*min(1,t*.62+.22))*(.52+.46*t)) if upper else .070+.045*t)*rng.uniform(.62,1.10)*(smooth(t/.22)*.62+.38)*(1-.45*smooth((t-.90)/.10))*(1 if upper else smooth((t-.18)/.25)); uy=1 if upper else -1
         if ln<r*.02: continue
         clump=.5*np.sin(j*2.1)*(.35 if upper else .2); s_=np.linspace(0,1,7)[:,None]; up2=np.array([0,uy,0]); fwd=np.array([0,0,1.])
         d0=fwd*(.98 if upper else .62)+out*.55+side*fan*.50+up2*(-.10 if upper else .18); d0/=np.linalg.norm(d0)
