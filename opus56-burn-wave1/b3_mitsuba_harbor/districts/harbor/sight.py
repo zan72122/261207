@@ -14,7 +14,10 @@ def pose(P,x,y,h): a=np.radians(h);c,q=np.cos(a),np.sin(a);return np.stack([x+P[
 def refl(P): t=o[2]/(o[2]+P[:,2]);Q=o+(P*[1,1,-1]-o)*t[:,None];Q[:,2]=.05;return Q
 def score(x,y,h):
     a=pose(hull,x,y,h);b=pose(mast,x,y,h);return np.concatenate([a,refl(a),refl(b),b])
-if __name__=='__main__':
+if __name__=='__main__' and '--now' in sys.argv:   # 決めた位置の検算(他区画の最新の pkl に対して)
+    for nm,K in(('三本マスト船',Y.SHIP1),):
+        v=cast(score(*K)).reshape(4,160).mean(1);b=pose(np.array([[27.,0,6],[-21,0,5]]),*K);az=[round(float(np.degrees(np.arctan2(q[0]-o[0],q[1]-o[1]))),1) for q in b];print(nm,K,'方位(船首,船尾)',az,'船体%.2f 映り%.2f 帆柱映り%.2f 帆柱%.2f'%tuple(v))
+elif __name__=='__main__':
     occ=[];D=O.load('farshore')
     for k,I in D['inst'].items():
         if k.startswith('lighthouse') or k.startswith('harbor'):

@@ -231,8 +231,8 @@ def sculpt(h,seed,hip,n_bald=None):
     for sg in(-1,1):
         on=(Bv*sg>0);b=abs(Bv);n=0;k=2 if ln>9.5 else 1
         for _ in range(k):
-            if r.random()>(.62 if n_bald is None else n_bald): continue
-            wd=r.uniform(1.5,min(4.6,ln*.5));c0=r.uniform(-ln/2+wd*.5-.3,ln/2-wd*.5+.3);tp=sp/2*r.uniform(.16,.52);z=on&(A>c0-wd/2+.75*N1)&(A<c0+wd/2+.75*N1)&(b>tp+.9*N1)
+            if r.random()>(.40 if n_bald is None else n_bald): continue
+            wd=r.uniform(1.1,min(3.0,ln*.36));c0=r.uniform(-ln/2+wd*.5-.3,ln/2-wd*.5+.3);tp=sp/2*r.uniform(.38,.72);tf=np.clip((b-tp)/(sp/2-tp),0,1);hw=wd/2*(.45+.55*tf**.7);z=on&(A>c0-hw+.55*N1+.18*N2)&(A<c0+hw+.55*N1-.18*N2)&(b>tp+.7*N1+.25*N2)
             Z0.append((sg,c0-wd/2,c0+wd/2,tp));dz[z]-=.46;lip=on&~z&(A>c0-wd/2-.7)&(A<c0+wd/2+.7)&(b>tp-.9);dz[lip]+=.05;n+=1
             if sg<0 and ax=='x':
                 for q in range(8):
@@ -242,7 +242,7 @@ def sculpt(h,seed,hip,n_bald=None):
             y0=sp/2*r.uniform(.22,.55);a0,a1=sorted(r.uniform(-ln/2,ln/2,2));a0-=1.2;a1+=1.2;t=b-y0-.45*N3-.25*N1;z=on&(A>a0)&(A<a1);dz[z]+=(-.20*np.exp(-(t/.13)**2)+.07*np.exp(-((t-.42)/.28)**2))[z]
         for _ in range(int(r.integers(1,4))):   # 雪玉の転がり筋
             a0=r.uniform(-.44,.44)*ln;s0,s1=sp/2*r.uniform(.05,.35),sp/2*r.uniform(.55,.9);w_=r.normal(0,.10);t=A-a0-w_*(b-s0)-.10*np.sin(b*2.2+a0);z=on&(b>s0)&(b<s1);dz[z]-=(.12*np.exp(-(t/.12)**2))[z];q=(a0+w_*(s1-s0),sg*s1);R=.10+.09*r.random();hv=any(g==sg and x0-.6<q[0]<x1+.6 and s1>t0-.6 for g,x0,x1,t0 in Z0);p=(q[0],q[1]+d/2) if ax=='x' else (-q[1],q[0]+d/2);None if hv else mb.sphere((*p,H+(sp/2-s1)*tn+.28),R,'snow_fine',9,6)
-    V[u,2]+=np.maximum(dz[u],-.50);f=MB(seed);f.add(dict(m,V=V.astype(np.float32)));f.add(mb);h['mesh']=f.build();return bald
+    h['bare']=Z0;V[u,2]+=np.maximum(dz[u],-.50);f=MB(seed);f.add(dict(m,V=V.astype(np.float32)));f.add(mb);h['mesh']=f.build();return bald
 def roof_bits(h,seed,hip,bald={}):
     """屋根の上の暮らしの道具(積雪後に足す): 煙突掃除の梯子・雪止め(上手に雪だまり)・風見・天窓"""
     i=h['size'];r=np.random.default_rng(seed+900);w,d,H,rg,ax=i['w'],i['d'],i['H'],i['ridge'],i['axis'];sp,ln=(d,w) if ax=='x' else (w,d);tn=(rg-H)/(sp/2);m=MB(seed);R=(trans(0,d/2,0) if ax=='x' else trans(0,d/2,0)@rotz(90))
@@ -259,7 +259,7 @@ def roof_bits(h,seed,hip,bald={}):
     if not hip and r.random()<.75:   # 風見(魚・鶏・船・矢)
         a=r.choice([-1,1])*(ln/2-.1);p=P(a,0,.0);m.cyl(p,p+[0,0,1.55],.022,'iron',n=5);m.sphere(p+[0,0,.75],.07,'gold_paint',7,5);k=int(r.integers(4));sh=[[(-.42,0),(-.2,.13),(.15,.12),(.32,.02),(.5,.16),(.5,-.14),(.32,-.02),(.15,-.10),(-.2,-.12)],[(-.4,.05),(-.1,-.12),(.2,-.08),(.45,.32),(.2,.2),(0,.16),(-.18,.36),(-.3,.3)],[(-.45,.1),(-.3,-.1),(.3,-.1),(.45,.1),(.05,.1),(.3,.2),(.02,.55),(.0,.1)],[(-.5,0),(-.3,.12),(-.3,.03),(.25,.03),(.45,.14),(.45,-.14),(.25,-.03),(-.3,-.03),(-.3,-.12)]][k];m.extrude(sh[::-1] if k!=1 else sh,.025,pick(r,['iron','gold_paint','iron']),M=trans(*(p+[0,0,1.35]))@rotz(r.uniform(-60,60))@rotx(90))
     if r.random()<.55 and not hip:   # 天窓: 桟入り。室内の弱い灯り
-        a=r.uniform(-.3,.3)*ln;b=-sg*sp*.22 if ax=='x' else sg*sp*.24;t_=np.sign(b);U,W=(.36,.48);Q=lambda x,y,e:P(a+x,b+y*t_,e);q=[Q(x,y,.36) for x,y in((-U,W),(U,W),(U,-W),(-U,-W))]
+        a=r.uniform(-.3,.3)*ln;b=-sg*sp*.22 if ax=='x' else sg*sp*.24;t_=np.sign(b);U,W=(.36,.48);clash=[z for z in h.get('bare',[]) if z[0]==t_ and z[1]-.7<a<z[2]+.7];a=(clash[0][1]-1.1 if clash[0][1]-1.1>-ln/2+.8 else clash[0][2]+1.1) if clash else a;Q=lambda x,y,e:P(a+x,b+y*t_,e);q=[Q(x,y,.36) for x,y in((-U,W),(U,W),(U,-W),(-U,-W))]
         nn=np.cross(q[1]-q[0],q[2]-q[0]);q=q if nn[2]>0 else q[::-1];up=np.array([0,0,1.]);[m.cyl(q[k],q[(k+1)%4],.055,'trim_dark',n=5) for k in range(4)];[m.quad(q[k]-up*.42,q[(k+1)%4]-up*.42,q[(k+1)%4],q[k],'trim_dark') for k in range(4)];h['lights'].append(LO.light_quad(*[v-up*.02 for v in q],spd='skylight',L=9.,p=.42));m.poly([v-up*.035 for v in q],'pane_dark')
         m.cyl(Q(0,-W,.37),Q(0,W,.37),.022,'trim_dark',n=4);[m.cyl(Q(-U,y,.37),Q(U,y,.37),.018,'trim_dark',n=4) for y in(-.16,.16)]
         m.sweep(np.array([Q(x,-W-.16,.34) for x in np.linspace(-U-.12,U+.12,6)]),[(-.14,-.1),(.14,-.1),(.10,.09),(-.10,.09)],'snow_fine')

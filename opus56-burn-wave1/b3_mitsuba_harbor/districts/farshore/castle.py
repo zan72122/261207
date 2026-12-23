@@ -11,13 +11,14 @@ PATH=np.array([(-60,-34,0),(-50,-43,0),(-34,-49,0),(-14,-51,0),(8,-50,0),(26,-46
 def path():
     p=spline(PATH[:,:2],150);s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]);z0=h1(CASTLE[0]+p[0,0],CASTLE[1]+p[0,1])+.2;t=s/s[-1];z=z0+(49.6-z0)*np.clip(t/.985,0,1)**1.0;return np.concatenate([p,z[:,None]],1),s
 def crag(PT):
-    r=.74;x=np.arange(-66,66,r);y=np.arange(-62,60,r);X,Y=np.meshgrid(x,y);P=np.stack([X,Y],-1);T0=H(X+CASTLE[0],Y+CASTLE[1]);w=np.stack([nt.fbm(P,1/22.,4,seed=31),nt.fbm(P,1/22.,4,seed=32)],-1)*4.;q=P+w
+    r=.60;x=np.arange(-66,66,r);y=np.arange(-62,60,r);X,Y=np.meshgrid(x,y);P=np.stack([X,Y],-1);T0=H(X+CASTLE[0],Y+CASTLE[1]);w=np.stack([nt.fbm(P,1/22.,4,seed=31),nt.fbm(P,1/22.,4,seed=32)],-1)*4.;q=P+w
     e=(np.abs(q[...,0]/47)**2.6+np.abs((q[...,1]+1)/29)**2.6)**(1/2.6);d=(e-1)*34;f=1-ss(-1.,24.,d+3.5*nt.fbm(P,1/11.,4,seed=33));top=zp(X)-.4;Hh=T0+(top-T0)*np.clip(f,0,1)**.8
     amp=ss(.5,3,d)*(1-ss(22,32,d));Hh=Hh+amp*(3.4*nt.fbm(P,1/11.,5,seed=34)+3.4*(nt.fbm(P*[1.,.55],1/6.,4,seed=35,kind='ridged')-.35));k=(Hh+.10*X)/3.4+.8*nt.fbm(P,1/25.,2,seed=36);fr=k-np.floor(k);Hh=Hh+(np.floor(k)+ss(.62,.98,fr)-k)*3.4*.95*amp
     t=1-ss(-3.,.5,d);Hh=Hh*(1-t)+top*t;Hh=np.maximum(Hh,T0-.6-4*(d>26))
     from scipy.spatial import cKDTree
     dd,i=cKDTree(PT[:,:2]).query(P.reshape(-1,2));dd=dd.reshape(X.shape);zq=PT[i,2].reshape(X.shape);t=1-ss(2.3,4.6+2.2*nt.fbm(P,1/8.,3,seed=39),dd);Hh=Hh*(1-t)+(zq-.12)*t
-    det=ss(2.45,3.5,dd)*ss(.5,2.5,d)*(1-ss(24,31,d));Hh=Hh+det*(1.2*nt.fbm(P,1/3.6,4,seed=40)+1.5*(nt.fbm(P*[1,.6],1/4.6,4,seed=41,kind='ridged')-.35));k=(Hh+.16*X-.05*Y)/4.4+.9*nt.fbm(P,1/13.,3,seed=42);fr=k-np.floor(k);Hh=Hh+(np.floor(k)+ss(.5,.99,fr)-k)*4.4*.95*det   # 路肩の外は岩棚の段へ
+    from scipy.ndimage import gaussian_filter
+    sm=gaussian_filter(Hh,2.0/r);g_=np.hypot(*np.gradient(sm,r));mk=ss(.30,.60,g_)*ss(2.5,3.6,dd)*ss(.3,1.6,d)*(1-ss(25,31,d));mk=gaussian_filter(mk,.6/r)*(dd>2.6);Hh=bands(P,Hh,mk,61)   # 一続きの崖: 縦の割れ目で区切られた岩柱と雪の棚
     m_=(np.abs(X+30)<8.5)&(Y>-31.8)&(Y<-23.4);Hh=np.where(m_,Hh-8.5*np.clip(1.25-np.abs(X+30)/8.5,0,1)*ss(-31.9,-30.6,Y)*(1-ss(-24.6,-23.3,Y)),Hh)
     dx=nt.fbm(np.stack([X,Y,Hh],-1),1/5.,3,seed=37)*1.1*amp;dy=nt.fbm(np.stack([X,Y,Hh],-1),1/5.,3,seed=38)*1.1*amp;t=ss(2.8,4.6,dd);V=np.stack([X+dx*t,Y+dy*t,Hh],-1);keep=(Hh>T0-1.2)&(d<30);I=np.arange(X.size).reshape(X.shape);k=keep[:-1,:-1]&keep[1:,1:]&keep[1:,:-1]&keep[:-1,1:];qd=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1)[k];F=np.concatenate([qd[:,[0,1,2]],qd[:,[0,2,3]]]);u,inv=np.unique(F,return_inverse=True);V=V.reshape(-1,3);m=MB(3);F=inv.reshape(-1,3);m.raw(V[u],F,'farshore_crag',uv=np.stack([V[u][:,0],V[u][:,1]*.5+V[u][:,2]],-1),r=.5);return m,(x,y,Hh)
 class C:
@@ -91,14 +92,19 @@ def keep(c,x,y,z,w=13.,h=33.):
 def build(o):
     t0=time.time();c=C();m=c.m;PT,S_=path();cr,(gx,gy,gz)=crag(PT)
     # 参道: 路面・石垣・灯り
-    p=PT;t,n=tangents(p);zz=p[:,2];up=np.where(np.arange(len(p))>=0,1,1);ro=MB(5);off=np.array([-2.1,-1.0,-.75,-.5,.5,.75,1.0,2.1]);dz=np.array([.10,.02,-.06,.03,.03,-.06,.02,.10]);V=np.concatenate([p[:,None,:2]+n[:,None]*off[None,:,None],(zz[:,None]+dz)[...,None]],-1);ro.grid(V,'farshore_road')
+    p=PT;t,n=tangents(p);zz=p[:,2];up=np.where(np.arange(len(p))>=0,1,1);ro=MB(5);off=np.array([-2.1,-1.0,-.75,-.5,.5,.75,1.0,2.1]);dz=np.array([.30,.03,-.07,.03,.03,-.07,.03,.30]);V=np.concatenate([p[:,None,:2]+n[:,None]*off[None,:,None],(zz[:,None]+dz)[...,None]],-1);[ro.grid(V[:,i:j],mt) for i,j,mt in((0,2,'snow_fine'),(1,4,'farshore_rut'),(3,5,'snow_packed'),(4,7,'farshore_rut'),(6,8,'snow_fine'))]
     from scipy.ndimage import map_coordinates
     gh=lambda x,y:map_coordinates(gz,[(np.asarray(y)-gy[0])/(gy[1]-gy[0]),(np.asarray(x)-gx[0])/(gx[1]-gx[0])],order=1,mode='nearest')
     for e in(-1,1):
         a=p[:,:2]+n*e*2.25;lo=np.maximum(np.minimum(gh(*(a+n*e*1.2).T),zz)-1.0,zz-2.6);V=np.stack([np.concatenate([a-n*.22,lo[:,None]],1),np.concatenate([a-n*.22,(zz+.85)[:,None]],1),np.concatenate([a+n*.22,(zz+.85)[:,None]],1),np.concatenate([a+n*.22,lo[:,None]],1)],1);k=gh(*(a+n*e*3.2).T)<zz+.7
         idx=np.flatnonzero(np.diff(np.concatenate([[0],k.astype(int),[0]])))
         for i0,i1 in zip(idx[::2],idx[1::2]):
-            if i1-i0>3: ro.grid(V[i0:i1],WD,smooth=False);[ro.poly(V[q],WD,flip=f) for q,f in((i0,False),(i1-1,True))]
+            if i1-i0<=3: continue
+            ro.grid(V[i0:i1],'farshore_rampart',smooth=False);[ro.poly(V[q],'farshore_rampart',flip=f) for q,f in((i0,False),(i1-1,True))]
+            top=np.concatenate([a[i0:i1],(zz[i0:i1]+.85)[:,None]],1);nn_=n[i0:i1]   # 笠石と、その上に積もった雪、控え柱
+            sec=[(-.34,0),(-.34,.16),(.34,.16),(.34,0),(-.34,0)];ro.grid(np.stack([np.concatenate([top[:,:2]+nn_*q,top[:,2:]+h],1) for q,h in sec],1),'ashlar',smooth=False)
+            sw=.17*np.clip(1+1.1*nt.fbm(top[:,:2],1/2.5,3,seed=71),.35,2.);ro.grid(np.stack([np.concatenate([top[:,:2]+nn_*q,top[:,2:]+.15+(sw*h)[:,None]],1) for q,h in((-.36,0),(-.27,.8),(-.05,1.15),(.2,.95),(.36,0))],1),'snow_fine')
+            for q in range(i0+2,i1-1,4): ro.box((0,.30*e,-1.25),(.75,.5,3.6),'farshore_rampart',M=trans(*a[q],zz[q]+.3)@rotz(np.degrees(np.arctan2(t[q,1],t[q,0]))));ro.box((0,.32*e,.60),(.9,.66,.16),'ashlar',M=trans(*a[q],zz[q]+.3)@rotz(np.degrees(np.arctan2(t[q,1],t[q,0]))));ro.sphere(np.array([*(a[q]+n[q]*.32*e),zz[q]+1.0]),(.42,.32,.16),'snow_fine',8,4)
     lm,ll=lamp_post(3.2,L=430,r=.12);b=lm.build()
     for i,u in enumerate(np.arange(3,S_[-1]-1.5,6.2)):
         a=np.array([np.interp(u,S_,p[:,j]) for j in range(3)]);nn=np.array([np.interp(u,S_,n[:,j]) for j in range(2)]);e=1 if i%2 else -1;A=trans(a[0]+nn[0]*e*1.7,a[1]+nn[1]*e*1.7,a[2]);m.add(b,A);c.g+=1;c.L+=[dict(l,V=xf(l['V'],A),group=c.g) for l in ll]
@@ -136,7 +142,7 @@ def build(o):
     # 城壁の足元と曲輪のかがり火(鉄籠): 石壁を下から照らす
     def brazier(x,y,z,k=1.,h=1.5):
         A=trans(x,y,z);[m.cyl(xf(np.array([.34*np.cos(a),.34*np.sin(a),-.6]),A),xf(np.array([.12*np.cos(a),.12*np.sin(a),h]),A),.03,'iron',n=4) for a in np.arange(3)*2.094];m.lathe([(.12,h-.05),(.34,h+.42),(.38,h+.42),(.16,h-.08)],9,'iron',M=A,caps=False,smooth=False);g=MB();g.lathe([(.0,h+.1),(.30,h+.42),(.22,h+.8),(.10,h+1.15),(0,h+1.4)],8,'x',M=A);c.g+=1;c.L.append(LM(g,spd='hearth',L=330*k,group=c.g))
-    for x in(-36.2,-23.8): brazier(x,-27.4,float(gh([x],[-27.4])[0])+.1,.36)   # 門の左右の2基だけ
+    # かがり火は遠目に火事に見えるため廃止(監査E1)。門前の灯りは鉄の吊り灯籠2基だけ
     # 天守の屋上・小塔の見張り火
     # 中庭の樅に灯り
     fir=TR.conifer(np.random.default_rng(5),11.,2,snow=.12,slim=.26);A=trans(-22.5,-15.5,50.);m.add(fir,A);g=MB()
@@ -149,31 +155,15 @@ def build(o):
     rng=np.random.default_rng(8);k=0
     trees=[TR.conifer(np.random.default_rng(140+i),(6,9,12)[i],2,snow=.16) for i in range(3)];[o.proto(f'cfir{i}',q) for i,q in enumerate(trees)]
     sl=np.hypot(*np.gradient(gz,gy[1]-gy[0]))
-    for x,y in SC.poisson(rng,-64,64,-60,58,2.7,mask=lambda q:np.where(map_coordinates(sl,[(q[:,1]-gy[0])/.74,(q[:,0]-gx[0])/.74],order=1)<1.15,.85,.55)):
+    for x,y in SC.poisson(rng,-64,64,-60,58,2.7,mask=lambda q:np.where(map_coordinates(sl,[(q[:,1]-gy[0])/.60,(q[:,0]-gx[0])/.60],order=1)<1.15,.85,.55)):
         e=(abs(x/45)**2.6+abs((y+1)/27.5)**2.6)
-        if e<1.04 or np.hypot(PT[:,0]-x,PT[:,1]-y).min()<3.3 or (abs(x+30)<6 and -33<y<-22) or np.hypot(x,y)>62: continue
+        if e<1.04 or map_coordinates(sl,[[(y-gy[0])/.60],[(x-gx[0])/.60]],order=1)[0]>1.0 or np.hypot(PT[:,0]-x,PT[:,1]-y).min()<3.0 or (abs(x+30)<6 and -33<y<-22) or np.hypot(x,y)>62: continue
         o.place(f'cfir{rng.integers(3)}',ML@trans(x,y,float(gh([x],[y])[0])-.25)@rotz(rng.uniform(0,360))@scale(rng.uniform(.45,1.05)));k+=1
     import lighthouse as LH
     for i,(a_,b_) in enumerate(LH.rocks()): o.proto(f'boulder{i}',b_)
     kb=0
     for x,y in SC.poisson(rng,-62,62,-60,56,2.6,mask=lambda q:np.clip(nt.fbm(q,1/14.,3,seed=52)*1.6+.45,0,.9)):
         e=(abs(x/45)**2.6+abs((y+1)/27.5)**2.6)
-        if e<1.05 or np.hypot(PT[:,0]-x,PT[:,1]-y).min()<3.4 or (abs(x+30)<5 and -33<y<-22) or np.hypot(x,y)>62: continue
+        if e<2.6 or np.hypot(PT[:,0]-x,PT[:,1]-y).min()<4.2 or (abs(x+30)<5 and -33<y<-22) or np.hypot(x,y)>66 or map_coordinates(sl,[[(y-gy[0])/.60],[(x-gx[0])/.60]],order=1)[0]>1.6: continue
         sc_=rng.uniform(.8,2.3);o.place(f'boulder{rng.integers(6)}',ML@trans(x,y,float(gh([x],[y])[0])+.1*sc_)@rotz(rng.uniform(0,360))@rotx(rng.uniform(-16,16))@scale(sc_,sc_,sc_*rng.uniform(.8,1.5)));kb+=1
-    # 急斜面(高さ場では頂点が足りず平らになる面)は、冠雪した岩塊を面へ半ば埋めて岩棚の段にする
-    gyy,gxx=np.gradient(gz,gy[1]-gy[0],gx[1]-gx[0]);iy,ix=np.nonzero(sl>1.15);A_=np.sqrt(1+sl[iy,ix]**2);pr=A_/A_.sum();cand=rng.choice(len(iy),9000,p=pr);PP=[];SZ=[];kf=0;cs=gx[1]-gx[0]
-    for q_,j in enumerate(cand):   # 大→中→小の順に置き、重なりを許して岩の塊に見せる(同じ大きさの点在を避ける)
-        u,v=rng.uniform(-.5,.5,2);i_,j_=iy[j],ix[j];x=gx[j_]+u*cs;y=gy[i_]+v*cs;g2=np.array([gxx[i_,j_],gyy[i_,j_]]);sn=np.linalg.norm(g2);z=float(gz[i_,j_]+g2@[u*cs,v*cs]);e=(abs(x/45)**2.6+abs((y+1)/27.5)**2.6)
-        if e<1.0 or np.hypot(x,y)>63 or (abs(x+30)<5.5 and -34<y<-22): continue
-        tier=0 if q_<1800 else 1 if q_<5200 else 2;sc_=(rng.uniform(1.7,2.9),rng.uniform(.95,1.6),rng.uniform(.45,.85))[tier];nh=-g2/sn
-        if tier and nt.fbm(np.array([[x+z*.4,z*1.3-y*.5]]),1/8.,3,seed=57)[0]<(-.08,.02)[tier-1]: continue
-        dh=np.hypot(PT[:,0]-x,PT[:,1]-y);near=np.abs(PT[:,2]-z)<1.6+1.5*sc_
-        if near.any() and dh[near].min()<2.4+1.05*sc_: continue
-        if len(PP):
-            dd=np.linalg.norm(np.array(PP)-[x,y,z],axis=1);S0=np.array(SZ)
-            if (dd<(1.25,.80,.75)[tier]*np.maximum(S0,sc_)).any(): continue
-        if kf>1500: break
-        PP.append((x,y,z));SZ.append(sc_);yaw=np.degrees(np.arctan2(nh[1],nh[0]))+90+rng.normal(0,22);em=(.62,.45,.30)[tier]*sc_
-        o.place(f'boulder{rng.integers(6)}',ML@trans(x-nh[0]*em,y-nh[1]*em,z-.3*sc_)@rotz(yaw)@rotx(rng.uniform(-12,12))@scale(sc_*rng.uniform(.8,1.4),sc_,sc_*rng.uniform(1.0,2.0)));kf+=1
-    print('崖面の岩塊',kf)
     print('転石',kb);print('岩山の木',k,'灯り',len(c.L),round(time.time()-t0,1),flush=True)

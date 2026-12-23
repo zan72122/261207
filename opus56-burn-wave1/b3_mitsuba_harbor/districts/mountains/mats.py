@@ -6,12 +6,15 @@ MATS=dict(
  mountains_rock2=dict(a=(.56,.045,55),b=(.30,.032,320),su=.06,sv=.30,ncol=.95,nh=1.3,rough=.88,stain=.35,dust=.48),
  mountains_fir=dict(a=(.31,.042,160),b=(.22,.036,178),su=1.2,sv=1.2,ncol=.9,nh=.05,rough=.9,dust=.42,stain=.2),
  mountains_fir_snow=dict(a=(.33,.035,170),b=(.23,.03,190),su=1.2,sv=1.2,ncol=.9,nh=.05,rough=.9,dust=.62,stain=.2),
- mountains_ice=dict(a=(.80,.055,222),b=(.66,.075,232),su=.06,sv=.30,ncol=.8,nh=.4,rough=.35,f0=.03,dust=.50,stain=.1),
- mountains_steam=dict(a=(.88,.018,60),b=(.78,.03,300),su=.8,sv=.8,ncol=.6,rough=.95,sss=.5,stain=.05),
+ mountains_ice=dict(a=(.80,.055,222),b=(.50,.105,238),su=.10,sv=.02,ncol=.8,nh=.4,rough=.35,f0=.03,dust=.50,stain=.1),
+ mountains_steam=dict(a=(.97,.008,245),b=(.93,.012,252),su=.8,sv=.8,ncol=.5,snow=1,rough=.95,sss=.5),
+ mountains_path=dict(a=(.60,.034,262),b=(.44,.036,266),snow=.12,su=.9,sv=.9,ncol=.9,nh=.03,rough=.7,stain=.2),
  mountains_track=dict(a=(.66,.03,258),b=(.56,.03,262),snow=.4,su=.5,sv=2.,ncol=.6,nh=.02,rough=.6,stain=.15),
 )
 for _n,_d in(('t1',.58),('t2',.67),('t3',.78),('near',.62)): MATS['mountains_fir_'+_n]=dict(MATS['mountains_fir'],dust=_d,su=2.,sv=2.)
 for _n in('mountains_rock','mountains_rock2'): MATS[_n+'_edge']=dict(MATS[_n],dust=.80)
+from core.mats import MATS as _B
+MATS['mountains_block']=dict(_B['ashlar'],cw=2.1,ch=.95,mortar=.10)   # 遠目に読める大きな切石
 def _spd():
     # 月光: 暗所視と青い夜の色順応を含めた見かけの色として 7600K の分光を登録(mitsuba 側の spd 表へ追記)
     try:

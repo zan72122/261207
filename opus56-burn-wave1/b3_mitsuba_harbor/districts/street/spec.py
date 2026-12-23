@@ -1,15 +1,15 @@
 """家と足跡の仕様データ"""
 HERO=[('inn',11,dict(w=6.,d=8.6,fl=((3.0,'ashlar'),(2.7,'stucco_ochre'),(2.5,'stucco_ochre')),ops=('ssd','www','www'),near=False,timber=True,shop='tavern',pitch=52,sign=('horse',1.1),garl=True,res=.085,chim=2)),
- ('lampshop',12,dict(w=6.,d=8.6,fl=((3.0,'plank_green'),(2.7,'plank_green'),(2.4,'plank_green')),ops=('sd','ww','ww'),near=True,shop='lamps',shopmat='trim_dark',aw=None,axis='x',dormers=2,pitch=50,sign=('lantern',.6),garl='lit',res=.075,trim='trim_cream')),
- ('bakery',3,dict(w=7.,d=8.6,fl=((3.2,'ashlar'),(2.8,'brick'),(2.6,'brick')),ops=('ssd','wow','www'),near=True,stepped=True,trim='trim_cream',shop='bakery',shopmat='door_green',aw='canvas_red',sign=('pretzel',1.0),garl='lit',res=.05,ice=.6,shutters='trim_green',Lw=.9)),
- ('tailor',21,dict(w=6.2,d=8.6,fl=((3.0,'stone'),(2.7,'stucco_cream'),(2.5,'stucco_cream')),ops=('ssd','woW','www'),near=True,timber=True,shop='tailor',shopmat='door_red',aw=None,sign=('scissors',.95),garl='lit',res=.055,pitch=54,roof='rooftile',orielwall='vplank_red',ice=.55,Lw=.9)),
- ('books',31,dict(w=6.5,d=8.6,fl=((3.1,'stucco_blue'),(2.7,'stucco_blue'),(2.4,'stucco_blue')),ops=('ssd','www','www'),near=True,axis='x',dormers=2,shop='books',shopmat='trim_dark',aw='canvas_green',sign=('book',1.0),garl=True,res=.06,pitch=50,shutters='trim_cream',fancy=True,ice=.55,Lw=.9))]
+ ('lampshop',12,dict(w=6.,d=8.6,fl=((3.0,'plank_green'),(2.7,'plank_green'),(2.4,'plank_green')),ops=('sd','ww','ww'),near=True,shop='lamps',shopmat='trim_dark',aw=None,title='LAMPS',axis='x',dormers=2,pitch=50,sign=('lantern',.6),garl='lit',res=.075,trim='trim_cream')),
+ ('bakery',3,dict(w=7.,d=8.6,fl=((3.2,'ashlar'),(2.8,'brick'),(2.6,'brick')),ops=('ssd','wow','www'),near=True,stepped=True,trim='trim_cream',shop='bakery',shopmat='door_green',aw='canvas_red',sign=('pretzel',2.33,1.15),title='BAKERY',garl='lit',res=.055,ice=.6,shutters='trim_green',Lw=.9)),
+ ('tailor',21,dict(w=6.2,d=8.6,fl=((3.0,'stone'),(2.7,'stucco_cream'),(2.5,'stucco_cream')),ops=('ssd','woW','www'),near=True,timber=True,shop='tailor',shopmat='door_red',aw=None,sign=('scissors',1.22,1.15),title='TAILOR',garl='lit',res=.06,pitch=54,roof='rooftile',orielwall='vplank_red',ice=.55,Lw=.9)),
+ ('books',31,dict(w=6.5,d=8.6,fl=((3.1,'stucco_blue'),(2.7,'stucco_blue'),(2.4,'stucco_blue')),ops=('ssd','www','www'),near=True,axis='x',dormers=2,shop='books',shopmat='trim_dark',aw='canvas_green',sign=('book',2.72,1.0),title='BOOKS',garl=True,lit=.8,res=.065,pitch=50,shutters='trim_cream',fancy=True,ice=.55,Lw=.9))]
 HERO_AT=[('inn',-9.6),('lampshop',-3.25),('bakery',3.05),('tailor',10.3),('books',16.75)]
 def g(w,d,fl,ops,**k): return dict(dict(w=w,d=d,fl=fl,ops=ops,side=.19,res=.10,snow=.26),**k)
 GENERIC=[('end',150,g(6.8,6.8,((2.7,'stucco_cream'),),('ssd',),axis='x',pitch=44,dormers=2,roof='rooftile',shutters='trim_blue',trim='trim_white',shop='toys',shopmat='door_blue',near=True,sign=('cup',1.0),garl='lit',res=.075,upside=('w.w',),fancy=True,gstar=True)),
   # l=低い(眺望を塞がない) m=中 t=高い。side>0 は坂上が +X
  ('l0',101,g(6.6,6.6,((2.6,'plank_red'),),('wwd',),axis='x',pitch=42,dormers=2,garl=True)),
- ('l1',102,g(5.6,7.4,((2.6,'plank_ochre'),),('wd',),axis='y',pitch=50,shutters='trim_green')),
+ ('l1',102,g(5.6,7.4,((2.6,'street_plankdeep'),),('wd',),axis='y',pitch=50,shutters='trim_cream',trim='street_trimdeep')),
  ('l2',103,g(7.2,6.4,((2.7,'stucco_cream'),),('ssd',),cover=0.62,axis='x',pitch=43,dormers=2,roof='rooftile',shop='toys',shopmat='door_red',near=True,sign=('horse',1.0),garl='lit',res=.085)),
  ('l3',104,g(5.4,7.6,((2.5,'vplank_tar'),),('wwd',),axis='y',pitch=52,trim='trim_cream',win_w=.8)),
  ('l4',105,g(6.4,6.6,((2.6,'plank_blue'),),('wwd',),axis='x',pitch=42,dormers=1,shutters='trim_white')),

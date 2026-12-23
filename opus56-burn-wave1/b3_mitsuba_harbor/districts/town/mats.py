@@ -1,5 +1,7 @@
 """town 区画の独自材質。"""
 MATS=dict(
+ town_cat=dict(a=(.60,.125,58),b=(.48,.11,52),su=14,sv=40,ncol=.8,nh=.004,rough=.9,sheen=.3),
+ town_soot=dict(a=(.30,.022,285),b=(.22,.02,285),su=20,sv=20,ncol=.6,rough=.9,sheen=.2),
  town_limestone=dict(a=(.74,.028,82),b=(.62,.026,76),m=(.50,.02,285),cw=.72,ch=.36,off=.5,mortar=.014,jit=.8,celld=.010,su=7,sv=7,ncol=.35,nh=.002,rough=.80,stain=.28,dust=.3),
  town_carved=dict(a=(.78,.025,85),b=(.68,.026,80),su=9,sv=9,ncol=.5,nh=.002,rough=.78,stain=.25,dust=.45),
  town_verdigris=dict(a=(.62,.075,176),b=(.48,.062,182),m=(.36,.05,190),cw=.62,ch=1.5,off=.5,mortar=.022,jit=.8,celld=.02,su=3,sv=9,ncol=.8,stain=.35,rough=.55,f0=.06,dust=.35),

@@ -7,7 +7,7 @@ import parts as P, houses as H, road as RD, keylamp as KL
 from spec import *
 t0=time.time();log=lambda *a:print(f'[{time.time()-t0:5.1f}s]',*a,flush=True)
 o=O.Out('street');rng=np.random.default_rng(20261223);SX=lambda y:float(T.street_x(y));ZS=lambda y:float(T.street_z(y))
-def cached(key,fn,files=('houses.py','parts.py')):
+def cached(key,fn,files=('houses.py','parts.py','roof.py','deco.py')):
     h=hashlib.md5((key+''.join(open(f'{_d}/{f}').read() for f in files)).encode()).hexdigest()[:12];f=f'{O.BUILD}/street_c_{h}.pkl'
     if os.path.exists(f): os.utime(f);return pickle.load(open(f,'rb'))
     v=fn();pickle.dump(v,open(f+'.tmp','wb'),4);os.replace(f+'.tmp',f);return v
@@ -27,7 +27,7 @@ def simplify(L):
         q.append(l)
     return q
 def house(name,seed,**k):
-    h=cached(f'{name}|{seed}|{k}',lambda:_b(H.rowhouse(np.random.default_rng(seed),**k)),('houses.py',));o.proto('h_'+name,h['mesh'],tone(dimshop(h['lights']) if name=='lampshop' else h['lights'],.42) if name in NEAR else tone(simplify(h['lights']),.42 if name[0]=='l' or name in('end','inn') else .22),h['special']);HI[name]=h['info'];return h
+    h=cached(f'{name}|{seed}|{k}',lambda:_b(H.rowhouse(np.random.default_rng(seed),**k)),('houses.py','roof.py','deco.py'));o.proto('h_'+name,h['mesh'],dimshop(h['lights']) if name=='lampshop' else h['lights'],h['special']);HI[name]=h['info'];return h
 def _b(h): h['special']={k:(v.build() if hasattr(v,'build') else v) for k,v in h['special'].items()};return h
 HI={}
 def part(name,fn,files=('parts.py',)):
@@ -59,11 +59,11 @@ def fill(sd,y0,y1,pool,seed,gap=(.10,.45),lit=1.):
     return y
 put_house('end',-1,46.9,77)
 LOW=[n for n,_,_ in GENERIC if n[0]=='l'];MID=[n for n,_,_ in GENERIC if n[0]=='m'];TALL=[n for n,_,_ in GENERIC if n[0]=='t'];FL=[n for n,_,_ in FLAT]
-for sd,a,b,pool,seed,*lt in ((1,-25.8,-9.7,MID+TALL,1,.45),(-1,-25.8,-9.3,MID,2,.45),(1,26.2,60.2,LOW,3),(1,63.,103.6,LOW[2:]+MID,4),(1,106.4,150.,MID+TALL,5,.85),(1,152.6,178.,MID+TALL,6),(1,179.,201.,FL,7),(-1,54.2,60.9,LOW,18),(-1,63.4,90.6,LOW[::2]+MID[:5],9),(-1,106.,130.,MID,10),(-1,177.5,200.5,FL,11)): fill(sd,a,b,pool,seed,lit=lt[0] if lt else 1.)
+for sd,a,b,pool,seed,*lt in ((1,-25.8,-9.7,MID+TALL,1,.45),(-1,-25.8,-9.3,MID,2,.45),(1,26.2,60.2,LOW,3),(1,63.1,91.3,LOW[2:]+MID,4),(1,94.3,103.6,LOW[2:]+MID,4),(1,106.4,121.,MID+TALL,5,.85),(1,124.,149.8,MID+TALL,5,.85),(1,152.8,174.1,MID+TALL,6),(1,177.1,201.,FL,7),(-1,54.2,60.7,LOW,18),(-1,63.7,90.6,LOW[::2]+MID[:5],9),(-1,106.,121.,MID,10),(-1,124.,130.4,LOW+MID,10),(-1,177.5,200.5,FL,11)): fill(sd,a,b,pool,seed,lit=lt[0] if lt else 1.)
 log('配置',len(placed),[p[0] for p in placed])
 # ================================================================ 街灯
 KX,KY,KH=C.KEY_LAMP;KP=(KX-.80,KY+.10)   # 主光の街灯: 火屋の中心は core/cameras.py の KEY_LAMP、柱はその左後ろ
-LAMPS=[(-1,KP[1]),(1,13.6),(-1,29.6),(1,45.),(-1,61.6),(1,77.),(-1,92.),(1,108.),(-1,124.),(1,140.),(-1,156.),(1,172.),(-1,188.),(1,-18.5)]
+LAMPS=[(-1,KP[1]),(1,13.6),(-1,29.6),(1,45.),(-1,64.4),(1,77.),(-1,92.),(1,108.),(-1,125.2),(1,140.),(-1,156.),(1,172.),(-1,188.),(1,-18.5)]
 part('lamp',lambda:P.lamp(600.,.13,1.05,3.15,1));part('lampb',lambda:P.lamp(560.,.13,1.05,3.15,2));lamps=[]
 KA=float(np.hypot(KX-KP[0],KY-KP[1]))
 part('keylamp',lambda:KL.keylamp(1900.,.80623,3.20),files=('keylamp.py',));assert abs(KA-.80623)<1e-4 and KH==3.20,'KEY_LAMP が変わったら keylamp(arm,hz) も直す'
@@ -71,10 +71,11 @@ for i,(sd,y) in enumerate(LAMPS):
     if i==0: o.place('keylamp',trans(KP[0],KP[1],ZS(KY))@rotz(np.degrees(np.arctan2(KY-KP[1],KX-KP[0]))),seed=26);lamps.append(KP);continue
     a=yawof(y,sd)-90*sd+(180 if sd>0 else 0);a=np.degrees(np.arctan2(0,-sd))-np.degrees(np.arctan(SX(y+.5)-SX(y-.5)));M=trans(SX(y)+sd*4.60,y,ZS(y))@rotz(a);o.place('lampb' if i%3==1 else 'lamp',M,seed=i);lamps.append((SX(y)+sd*4.60,y))
 # ================================================================ 路面
+import lanes as LN
 PR=[]
 for pth,st in TRAILS: PR+=RD.trail([(SX(y)+u,y) for u,y in pth],rng,**st)
 F=RD.Field(doors=doors,lamps=lamps,prints=PR,key=KP);p=SS.PATCH;hole=(p[0]+.03,p[1]-.03,p[2]+.03,p[3]-.03);W0=-5.1
-rg=[('a0',W0,6.35,-8.6,-3.6,.05,.05,None),('a1',W0,-1.87,-3.6,8.,.018,.022,None),('a2',2.57,6.35,-3.6,8.,(.034,.017,3.30,4.78),.0195,None),('a3',W0,-1.87,8.,17.,.030,.032,None),('a4',2.57,6.35,8.,17.,.030,.034,None),('a5',W0,6.35,17.,24.6,.042,.050,None),('a6',W0,6.35,24.6,34.,.05,.06,None),('a7',W0,6.35,34.,44.,.06,.08,None),('b0',-6.35,6.35,44.,60.,.07,.085,None),*[(f'b{i}{q}',a_,b_,y0,y1,rx,ry,None) for i,(y0,y1) in enumerate(((60.,100.),(100.,140.)),1) for q,a_,b_,rx,ry in(('w',-6.35,-2.5,(.15,.075,2.4,5.0),.10),('c',-2.62,2.62,.050,.115),('e',2.5,6.35,(.15,.075,2.4,5.0),.10))],*[(f'b3{q}',a_,b_,140.,204.4,rx,ry,None) for q,a_,b_,rx,ry in(('w',-6.35,-2.5,(.18,.12,2.4,5.0),.18),('c',-2.62,2.62,.060,.26),('e',2.5,6.35,(.18,.12,2.4,5.0),.18))],('s6',-6.35,6.35,-27.,-8.6,.09,.10,None)]
+rg=[('a0',W0,6.35,-8.6,-3.6,.05,.05,None),('a1',W0,-1.87,-3.6,8.,.020,.025,None),('a2',2.57,6.35,-3.6,8.,(.036,.020,3.30,4.78),.0225,None),('a3',W0,-1.87,8.,17.,.030,.032,None),('a4',2.57,6.35,8.,17.,.030,.034,None),('a5',W0,6.35,17.,24.6,.047,.056,None),('a6',W0,6.35,24.6,34.,.058,.068,None),('a7',W0,6.35,34.,44.,.06,.08,None),('b0',-6.35,6.35,44.,60.,.08,.10,None),*[(f'b{i}{q}',a_,b_,y0,y1,rx,ry,None) for i,(y0,y1) in enumerate(((60.,100.),(100.,140.)),1) for q,a_,b_,rx,ry in(('w',-6.35,-2.5,(.15,.075,2.4,5.0),.10),('c',-2.62,2.62,.065,.14),('e',2.5,6.35,(.15,.075,2.4,5.0),.10))],*[(f'b3{q}',a_,b_,140.,204.4,rx,ry,None) for q,a_,b_,rx,ry in(('w',-6.35,-2.5,(.18,.12,2.4,5.0),.18),('c',-2.62,2.62,.08,.30),('e',2.5,6.35,(.18,.12,2.4,5.0),.18))],('s6',-6.35,6.35,-27.,-8.6,.09,.10,None)]
 KEY=repr((doors,lamps,PR))
 for n,u0,u1,y0,y1,rx,ry,h in rg: o.mesh('road_'+n,cached('road'+repr((n,u0,u1,y0,y1,rx,ry,h))+KEY,lambda:RD.grid(F,u0,u1,y0,y1,rx,ry,h,rim=.35 if max(abs(u0),abs(u1))>6 else 0,coarse_tex=y0>=34 or y0<-20),('road.py',)))
 # パッチの上下(y<-3.6 は a0、y=17 は a5 が受ける)。x -1.87..2.57 の帯は princess 担当で空ける
@@ -86,17 +87,18 @@ log('路面 丸石',nc,'三角',sum(len(m['F']) for m in o.d['meshes'].values())
 # 地面: 自前の路面の下を下げ、欄干の外は一段低い庭のテラスにする
 def delta(x0,x1,y0,y1,r):
     X,Y=np.meshgrid(np.arange(x0,x1+r/2,r),np.arange(y0,y1+r/2,r));u=X-T.street_x(Y);Zh=T.height(X,Y);z0=T.street_z(Y);d=np.zeros_like(X);ter=(Y>-8.6)&(Y<44.1);lo=np.where(ter,-5.0,-5.95);k=(u>lo)&(u<5.95);d[k]=-.6
-    g=ter&(u<=-5.0)&(u>-11.);tz=z0-2.55+.10*nt.fbm(np.stack([X,Y],-1),.4,3,seed=8);d[g]=np.minimum(0,tz-Zh)[g]
+    g=ter&(u<=-5.0)&(u>-11.);tz=z0-1.95+.16*nt.fbm(np.stack([X,Y],-1),.4,3,seed=8);d[g]=np.minimum(0,tz-Zh)[g]
     n=Y>202.;d[n]=0
     pz=(u<-6.2)&(u>-14.8)&(Y>91.2)&(Y<104.6);d[pz]-=.35
     # 家の前後の吹きだまり
-    e=(np.abs(u)>14.8)&(np.abs(u)<18.);d[e]+=.12*np.abs(nt.fbm(np.stack([X,Y],-1),.35,3,seed=9))[e];return d
+    e=(np.abs(u)>14.8)&(np.abs(u)<18.);d[e]+=.12*np.abs(nt.fbm(np.stack([X,Y],-1),.35,3,seed=9))[e];return LN.carve(X,Y,Zh,d)
 o.ground_delta(-22.,-27.2,.16,delta(-22.,20.,-27.2,60.,.16));o.ground_delta(-34.,60.16,.4,delta(-34.,26.,60.16,204.,.4))
 F0={}
 def zf(x,y):
     k=int(y//4)
     if k not in F0: F0[k]=RD.Field(doors=[d for d in doors if abs(d[1]-k*4-2)<6],lamps=[l for l in lamps if abs(l[1]-k*4-2)<6],key=KP)
     return float(F0[k].z(np.array([x]),np.array([y]))[0][0])
+for j in range(len(LN.PATHS)): yj=LN.PATHS[j][0][1];o.mesh(f'lane{j}',cached(f'lane{j}{yj}{LN.DEF[j]}',lambda:LN.surf(j,j+3,.085 if yj<65 else .115),('lanes.py',)))
 log('地面');exec(open(_d+'/dress.py').read());log('小道具')
 if EXB.n: o.mesh('exbase',EXB)
 # 組立側は姫から7.5m以内の灯りを全部「主光」群に入れる。近い家(灯り屋・宿・パン屋)の室内灯が街灯の影を埋めるので、ここで .55 倍にし、その分を街灯へ回す

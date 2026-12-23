@@ -59,7 +59,7 @@ def hall(o):
     for i in range(8): m.box((-13.,-.6-.36*i,zt-.16-.17*i),(4.6,.44,.7),'granite');m.box((13.,-.6-.36*i,zt-.16-.17*i),(4.6,.44,.7),'granite')
     fir=TR.conifer(np.random.default_rng(5),13.,2,snow=.12,slim=.27);A=trans(-7.5,7.2,zt);m.add(fir,A);g=MB()
     for i in range(230): u=(i+.5)/230;a=i*2.39996;r=13*.27*(1-u)**.8+.06;g.sphere(xf(np.array([r*np.cos(a),r*np.sin(a),1.1+u*11.6]),A),.05,'x',5,3)
-    c.L.append(LM(g,spd='candle',L=1500,group=1));a=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;r=np.where(np.arange(10)%2==0,.62,.26);st=MB();q=np.stack([r*np.cos(a),np.zeros(10),r*np.sin(a)+13.3],-1);st.poly(xf(q-[0,.05,0],A),'x');st.poly(xf(q[::-1]+[0,.05,0],A),'x');c.L.append(LM(st,spd='gas',L=420,group=1))
+    c.L.append(LM(g,spd='candle',L=2100,group=1));a=np.linspace(0,2*np.pi,11)[:-1]+np.pi/2;r=np.where(np.arange(10)%2==0,.62,.26);st=MB();q=np.stack([r*np.cos(a),np.zeros(10),r*np.sin(a)+13.3],-1);st.poly(xf(q-[0,.05,0],A),'x');st.poly(xf(q[::-1]+[0,.05,0],A),'x');c.L.append(LM(st,spd='gas',L=420,group=1))
     for i,(x,y) in enumerate([(-19,9.8),(-15,10.4),(-1.,10.6),(3.2,10.4),(7.4,10.6),(11.6,10.4),(15.8,10.),(19.4,8.4),(-20,3.2),(19.6,3.4),(1.5,3.),(6.,2.6)]):   # 市の屋台
         A=trans(x,y,zt)@rotz([0,0,0,0,0,0,0,-60,70,-80,180,175][i]);w_=3.;[m.box((sx*1.4,sy*.9,1.2),(.09,.09,2.4+.4*(sy>0)),'wood_mid',M=A) for sx in(-1,1) for sy in(-1,1)];m.box((0,-.75,.5),(2.9,.6,1.),'wood_light',M=A)
         nn=10;xx=np.linspace(-1.65,1.65,nn+1);mt=['canvas_red','canvas_green','cloth_blue'][i%3]

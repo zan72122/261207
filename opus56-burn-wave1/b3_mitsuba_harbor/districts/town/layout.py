@@ -60,26 +60,61 @@ def smooth(p,s=5.):
     q=np.stack([gaussian_filter1d(p[:,k],s/4.,mode='nearest') for k in(0,1)],-1);q[0],q[-1]=p[0],p[-1];return q
 def split(p,ok):
     i=np.flatnonzero(np.diff(np.concatenate([[0],ok.astype(int),[0]])));return [p[a:b] for a,b in zip(i[::2],i[1::2]) if b-a>4]
+def exits():
+    """主街路(W2)が開けた抜け道の裏口。[(側, x, y, z)]"""
+    import json
+    p=O.ROOT+'/districts/street/lanes.json'
+    return [(-1 if l['side']=='W' else 1,float(l['x']),float(l['y']),float(l['z'])) for l in json.load(open(p))] if os.path.exists(p) else []
+def shift(d,l):
+    """横道を海岸の等距離線からずらす量(m, 陸側が正)。主街路の近くでは0。遠くでは隣の道へ合流させて本数を減らす"""
+    x,y=l[:,0],l[:,1];w=ss(26,70,np.abs(x-T.street_x(y)));w=np.where(y>206,1.,w);o=7.5*nt.fbm(l,1/85.,2,seed=int(d)*3)*w;E=x>140;W=x<-120
+    if d==143: o=np.where(E,o*(1-ss(180,300,y))-29*ss(215,320,y),o);o=np.where(W,o*(1-ss(130,210,-x))-29*ss(215,290,-x),o)
+    if d==175: o=np.where(E,o*(1-ss(140,185,x))-31*ss(40,140,y),o);o=np.where(W,o*(1-ss(120,150,-x))-31*ss(122,187,-x),o)
+    if d==113: o=np.where(E,o*(1-ss(400,520,y))-28*ss(470,580,y),o)
+    if d==84: o=np.where(W,o*(1-ss(180,250,-x))-27*ss(225,300,-x),o)
+    return o
+def diag(P,n=60):
+    """斜めの坂道: 端点を(沿岸方向の座標, 海岸距離)で与える。axis x: y を解く / y: x を解く"""
+    ax,(a0,d0),(a1,d1),(lo,hi)=P;out=[]
+    for t in np.linspace(0,1,n):
+        a=a0+(a1-a0)*t;d=d0+(d1-d0)*(t+.06*np.sin(6.28*t));s=np.linspace(lo,hi,400);c=T.coast_dist(np.full(400,a),s) if ax=='x' else T.coast_dist(s,np.full(400,a));k=int(np.argmin(abs(c-d)));out.append((a,s[k]) if ax=='x' else (s[k],a))
+    return smooth(np.array(out),9.)
+DIAG=[('x',(-46.,145.),(-128.,58.),(10,190)),('x',(-176.,111.),(-262.,56.),(20,200)),('x',(40.,112.),(128.,176.),(0,190)),('x',(118.,57.),(64.,112.),(30,190)),('y',(236.,58.),(338.,113.),(170,420)),('y',(470.,86.),(396.,32.),(200,420))]
 def roads(F,occ):
-    out=[]
+    out=[];EX=exits();cut=Path(np.array([(-13.6,123.6),(-13.6,181.5),(-37.6,181.5),(-37.6,146.),(-52,146.),(-53,123.6)]))
+    def ok_(l): return allowed(l[:,0],l[:,1],.05)&~cut.contains_points(l)
     for d in ROADS:
         for l in T.iso_road(d,step=2.,xr=(-480,420),yr=(-300,656)):
-            l=smooth(l,10.);w=np.stack([np.cumsum(nrm(np.gradient(l,axis=0)),0)*0],0)[0];n=nrm(np.gradient(l,axis=0));n=np.stack([-n[:,1],n[:,0]],-1);l=l+n*(1.6*nt.fbm(l,1/55.,2,seed=d))[:,None]
-            ok=allowed(l[:,0],l[:,1],.3)&~Path(np.array([(-14.,123.),(-14.,181.5),(-37.6,181.5),(-37.6,146.),(-52,146.),(-53,123.)])).contains_points(l)
-            x,y=l[:,0],l[:,1]
-            if d in(56,84,143): ok&=~((x<-300))
-            if d in(113,): ok&=(x>-420)
-            if d in(143,175): ok&=~((y>430))
-            if d>=208: ok&=(y<140)&(x>-330)
+            l=smooth(l,10.);g=nrm(np.stack([T.coast_dist(l[:,0]+3,l[:,1])-T.coast_dist(l[:,0]-3,l[:,1]),T.coast_dist(l[:,0],l[:,1]+3)-T.coast_dist(l[:,0],l[:,1]-3)],-1));l=smooth(l+g*(1.2*nt.fbm(l,1/40.,2,seed=d)+shift(d,l))[:,None],6.)
+            ok=ok_(l);x,y=l[:,0],l[:,1]
+            if d==30: ok&=x>-440
+            if d==56: ok&=x>-390
+            if d==84: ok&=x>-303
+            if d==113: ok&=(x>-420)&(y<582)
+            if d==143: ok&=(y<322)&(x>-292)
+            if d==175: ok&=(x>-187)&~((x>140)&(y>163))
+            if d>=208: ok&=(y<140)&(x>-230)&(x<235)
             if d>=250: ok&=(x>-270)&(x<270)&(y<0)
-            for q in split(l,ok): out.append((d,F.road(q,HALF+.5,2.4)))
-    for d,q in out:
+            for q in split(l,ok):
+                for e in(0,-1):   # 主街路の抜け道の裏口へ端を合わせる
+                    if not EX: break
+                    D=[np.hypot(q[e][0]-ex[1],q[e][1]-ex[2]) for ex in EX];k=int(np.argmin(D))
+                    if D[k]<7: p=np.array([[EX[k][1]-EX[k][0]*.35,EX[k][2]]]);q=np.concatenate([p,q[2:]] if e==0 else [q[:-2],p]);USED.add(k)
+                out.append((d,smooth(q,3.)))
+    for P in DIAG:
+        l=diag(P);ok=ok_(l);[out.append((70+.5*len(out)/100,q)) for q in split(l,ok)]
+    Q=[(d,F.road(q,HALF+.5,2.4)) for d,q in out]
+    Q=[(d,F.road(q[:,:2],HALF+.5,1.6,smooth=4.)) for d,q in Q]   # 交差点どうしの高さをそろえる2巡目
+    for d,q in Q: z=gaussian_filter1d(F.H(q[:,0],q[:,1]),5.,mode='nearest');q[:,2]=z
+    for d,q in Q:
         for a in range(0,len(q)-1,10): b=min(a+11,len(q)-1);occ.add(quad_along(q[a],q[b],HALF+.15),1)
-    return out
+    return Q
+USED=set()
 def lanes(F,occ,rds,rng):
     """横道と横道を結ぶ縦の石段。海岸距離の勾配に沿って登る"""
     out=[];by={}
-    for d,q in rds: by.setdefault(d,[]).append(q)
+    for d,q in rds:
+        if d in ROADS: by.setdefault(d,[]).append(q)
     # 主街路の家並みの裏を通る路地(横道の端どうしをつなぐ)
     for sg,y0,y1 in((-1,27.,118.),(1,20.,178.)):
         y=np.arange(y1,y0,-.8);x=T.street_x(y)+sg*20.3;P=np.stack([x,y],-1);ok=np.array([not occ.pt(a,b,1|8) for a,b in P])
@@ -95,12 +130,12 @@ def lanes(F,occ,rds,rng):
             while s<L-3:
                 p=q[int(s/.4)][:2].copy();far=np.hypot(p[0],p[1]-60);s+=rng.uniform(30,46)*(1. if far<170 else 1.8)
                 P=[p.copy()];ok=True
-                for i in range(200):
+                for i in range(90):
                     g=np.array([T.coast_dist(p[0]+4,p[1])-T.coast_dist(p[0]-4,p[1]),T.coast_dist(p[0],p[1]+4)-T.coast_dist(p[0],p[1]-4)],float);p=p+nrm(g)*.8;P.append(p.copy())
                     if not allowed(p[0],p[1],1.6): ok=False;break
                     if occ.pt(p[0],p[1],8): ok=False;break
                     if i>14 and occ.pt(p[0],p[1],1): break
-                    if T.coast_dist(*p)>d1+3: ok=False;break
+                    if T.coast_dist(*p)>d1+13: ok=False;break
                 if not ok or len(P)<14: continue
                 P=np.array(P);P=P[np.linalg.norm(P-P[0],axis=1)>HALF+.35]
                 if len(P)<10: continue
@@ -117,14 +152,14 @@ def pool(sec,d,rng):
     if sec=='T2':
         if d<60: return TALL*2+['fou_a','fou_b','ware_b','row_c']+TWO
         return TALL+TWO*3+COT+['row_a','row_b','court','court_b','inn']
-    if sec=='T5': return (TALL*2+TWO+['row_b','row_c','ware_a','ware_c','fou_a','inn'] if d<60 else TWO*2+COT+['row_a','court'])
+    if sec=='T5': return (TALL*2+TWO+['row_b','row_c','ware_a','ware_c','fou_a','inn'] if d<60 else TWO*2+COT*2+['row_a','court','barn_a','barn_b'])
     if sec=='T4': return (TWO*2+COT+['row_a','ware_c'] if d<60 else COT*2+TWO+['barn_a','barn_b'])
     return TWO+COT*2+['barn_a','barn_b','court_b']
 def dens(x,y,sec,d):
     if sec=='T4': return float(np.clip(1-(-150-x)/300.,.22,.95))*(1. if d<120 else .55)
-    if sec=='T5': return float(np.clip(1.-(d-45)/95.,.10,1))*(.8 if in_view(x,y) or d<40 else .6)
+    if sec=='T5': return max(float(np.clip(1.-(d-45)/95.,.12,1))*(.8 if in_view(x,y) or d<40 else .62),float((1-ss(172,285,x))*(1-ss(195,250,y)))*(.86 if d<120 else .62))
     if sec=='T6': return .22 if d<240 else .17
-    if sec=='T2' and d>150: return .8
+    if sec=='T2': return (.8 if d>150 else 1.)*(1-.22*float(ss(105,172,x)))
     return 1.
 def houses(F,occ,rds,H,rng):
     out=[];rec=[]
@@ -144,7 +179,7 @@ def houses(F,occ,rds,H,rng):
                     j=min(int((s+w)/.4),len(q)-1);m=min(int((s-b[0])/.4),len(q)-1);t=nrm(xy[j]-xy[i]);nn=np.array([-t[1],t[0]])*side
                     # 局所 -Y が道を向く。side=+1 では局所+X は道の進行と逆向きになるので間口の偏りも裏返す
                     yaw=np.degrees(np.arctan2(nn[1],nn[0]))-90;ex=np.array([np.cos(np.radians(yaw)),np.sin(np.radians(yaw))]);c0=xy[i]+t*(s-i*.4)+t*w/2;c=c0-ex*(b[0]+b[1])/2
-                    sb=HALF+max(.35,-b[2]-.35)+(rng.uniform(0,.8) if rng.random()<.7 else rng.uniform(1,2.4));dyaw=rng.normal(0,1.5);p=c+nn*sb;yaw+=dyaw
+                    sb=HALF+max(.35,-b[2]-.35)+(rng.uniform(0,.8) if rng.random()<.7 else rng.uniform(1,2.4));dyaw=rng.normal(0,1.5) if rng.random()<.55 else rng.uniform(-9,9);p=c+nn*sb;yaw+=dyaw
                     f=fbox(p[0],p[1],yaw,b,.12)
                     if not allowed(f[:,0],f[:,1],.5).all() or not occ.free(f): continue
                     z=float(q[m][2])-.06

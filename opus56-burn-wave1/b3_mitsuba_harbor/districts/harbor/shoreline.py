@@ -24,16 +24,77 @@ def workers(o,occ,rng,part,xr,yr,n):
     ob=np.array([(M[0,3],M[1,3],RR.get(k,11. if k[:4]=='ware' else 6.5 if k[:2]=='bh' else 3.)) for k,I in d['inst'].items() for M,_,_ in I if k[:3]!='fis']);sl=np.array([(150.,250.),(178.,222.)]);u=nrm(sl[1]-sl[0]);nf=0
     for _ in range(9000):
         q=np.array([rng.uniform(*xr),rng.uniform(*yr)]);cd=float(T.coast_dist(*q))
-        if cd<3.5 or cd>24 or nf>=n: continue
+        if cd<3.5 or cd>24 or nf>=n or Y.in_haul(*q,1.): continue
         r=np.hypot(ob[:,0]-q[0],ob[:,1]-q[1])-ob[:,2];v=q-sl[0];ds=abs(v@np.array([-u[1],u[0]])) if -4<v@u<44 else 99
         if r.min()<.25 or r.min()>1.6 or ds<8.6 or not occ.free(q+np.array([(-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5)]),.1): continue
         j=int(r.argmin());occ.add(q+np.array([(-1,-1),(1,-1),(1,1),(-1,1)])*.8);o.place(f'folk{int(rng.integers(10))}',trans(q[0],q[1],float(T.height(*q)))@rotz(np.degrees(np.arctan2(ob[j,1]-q[1],ob[j,0]-q[0]))+rng.normal(0,20)-90.),seed=700+nf);nf+=1
     return nf
+def haul(o):
+    """舟曳き: 丸太ころの上の漁舟を、二列の人が綱で引き上げる。巻き胴を押す人、雪の上に広げた網、曳いた跡(溝)と踏み跡。俯瞰 c_aerial で 30px 以上の一組として読ませる"""
+    from core import folk as FK
+    p0,g=Y.HAUL;t=np.array([-g[1],g[0]]);yaw=np.degrees(np.arctan2(g[1],g[0]));at=lambda a,b:p0+g*a+t*b;m=MB(77);ax=np.linspace(-8,32,81);bx=np.linspace(-12,12,49);GA,GB=np.meshgrid(ax,bx,indexing='ij');Zg=np.asarray(T.height((p0[0]+g[0]*GA+t[0]*GB).ravel(),(p0[1]+g[1]*GA+t[1]*GB).ravel())).reshape(GA.shape)
+    def zg(q): d=np.asarray(q[:2])-p0;i=int(np.clip(round((d@g+8)*2),0,80));j=int(np.clip(round((d@t+12)*2),0,48));return float(Zg[i,j])
+    rng=np.random.default_rng(77);n=0
+    b=at(8.2,0);zk=2.2;o.place('fish1',trans(b[0],b[1],zk+1.58)@rotz(yaw)@rotx(4.),seed=771)   # 竜骨は丸太の上
+    for a in np.arange(1.6,16.,1.35): q0,q1=at(a,-1.9-.4*rng.random()),at(a+rng.normal(0,.1),1.9+.4*rng.random());m.tube([(*q0,zk+.13),(*q1,zk+.13)],.15,'wood_light',n=8)
+    for s_ in(-1,1):   # 船べりの支え材
+        for a in(5.2,8.4,11.4): m.sweep([(*at(a,s_*3.3),zk-.05),(*at(a,s_*1.75),zk+2.1)],[(-.07,-.07),(.07,-.07),(.07,.07),(-.07,.07)],'harbor_newwood')
+        # 引き綱: 船首から二手に開き、列の人の手を通って巻き胴へ
+        P=[(*at(14.9,0),zk+2.6),(*at(16.6,s_*.75),zk+1.12)]+[(*at(a,s_*(1.0+.16*(a-17))),zk+1.0) for a in np.arange(17.4,25.6,1.)]+[(*at(26.2,s_*2.3),zk+.25)];m.tube(np.array(P),.045,'rope',n=5)
+        for i,a in enumerate(np.arange(17.5,25.4,1.18)):   # 綱を引く人: 体重を後ろへ預けて、舟を向く
+            q=at(a,s_*(1.0+.16*(a-17))+(.30 if i%2 else -.30));o.place(f'haul{int(rng.integers(4))}',trans(q[0],q[1],zg(q))@rotz(yaw-90+180-90*0+rng.normal(0,5))@rotx(-float(rng.uniform(17,25))),seed=780+i+20*(s_>0));n+=1
+    for s_ in(-1,1): q=at(3.0,s_*2.35);o.place('haul1',trans(q[0],q[1],zg(q))@rotz(yaw+90-s_*18)@rotx(16),seed=830+s_);n+=1   # 艫を押す人
+    q=at(12.6,-4.2);o.place('folk2',trans(q[0],q[1],zg(q))@rotz(yaw+20),seed=835);n+=1
+    # 広げて干す網(雪の上の暗い網目)と浮子: 7 x 12 m
+    for j,(sd,a0,mt) in enumerate(((1,4.,'harbor_net'),(1,15.6,'harbor_flag_r'))):
+        w,l=5.4,9.6 if j==0 else 7.6
+        for i in range(int(w/.36)+1): u=np.linspace(0,l,14);y_=2.9+(i*.36)*(1+.04*np.sin(u*1.3+j))+.10*np.sin(u*2.1+i*.5);P=np.array([(*at(a0+a_,sd*yy),zg(at(a0+a_,sd*yy))+.045+.02*rng.random()) for a_,yy in zip(u,y_)]);m.tube(P,.026,mt,n=3)
+        for i in range(int(l/.36)+1): u=np.linspace(0,w,9);P=np.array([(*at(a0+i*.36+.08*np.sin(a_*2.2+i*.4),sd*(2.9+a_)),zg(at(a0+i*.36,sd*(2.9+a_)))+.06+.02*rng.random()) for a_ in u]);m.tube(P,.026,mt,n=3)
+        for i in range(int(l/.8)+1): q=at(a0+i*.8,sd*(2.85+rng.normal(0,.05)));m.sphere((*q,zg(q)+.10),.12,'harbor_hull_ochre' if i%2 else 'harbor_flag_w',7,5)
+    for i,(a,y_,rt) in enumerate(((7.5,5.2,200),(11.,6.6,40),(18.6,6.2,150))): q=at(a,y_);o.place('folk7' if i%2 else 'folk3',trans(q[0],q[1],zg(q))@rotz(rt)@rotx(22.),seed=840+i);n+=1   # 網の上に屈む人
+    for i,(k,a,y_) in enumerate((('crates',5.,-6.6),('barrels',10.6,-7.),('sledge',17.2,-6.2),('nets',22.6,-6.4),('qlamp',13.6,-5.4),('qlamp',14.0,8.6),('qlamp',26.2,0.),('qlamp',2.4,5.6))): q=at(a,y_);o.place(k,trans(q[0],q[1],zg(q)+.02)@rotz(yaw+90*(i%2)+rng.normal(0,8)),seed=850+i,lit=1.)
+    q=at(26.2,0);m.cyl((q[0]+t[0]*1.2,q[1]+t[1]*1.2,2.1),(q[0]+t[0]*1.2,q[1]+t[1]*1.2,3.1),.28,'wood_dark',n=10)
+    # 曳いた跡: 土の見える二本の溝と、踏み固めた雪の道
+    for y_,w_ in((-.55,.34),(.55,.34)): m.sweep([(*at(a,y_+.08*np.sin(a*.8)),zg(at(a,y_))+.03) for a in np.linspace(.8,16.8,18)],[(-w_/2,0),(w_/2,0),(w_/2*.7,.035),(-w_/2*.7,.035)],'wood_wet')
+    for _ in range(260): a=rng.uniform(15.5,26);sd=rng.choice([-1,1]);q=at(a,sd*(1.0+.16*(a-17))+rng.normal(0,.62));m.sphere((*q,zg(q)+.012),(.15,.075,.020),'harbor_floe2',7,3)
+    o.mesh('haul',m);return n
+def trails(o):
+    """浜の白い面を埋める踏み跡と橇の溝: 物から物へ人が歩いた道(少し撓む)に、左右交互の足形と2本の溝を置く。場(行き先)→歩み→痕跡"""
+    rng=np.random.default_rng(55);Q=[];K=[]
+    for part in('west','east'):
+        for k,I in O.load('harbor_'+part)['inst'].items():
+            if k[:3] in('fis','row') or k[:4]=='slip': continue
+            Q+=[(M[0,3],M[1,3]) for M,_,_ in I];K+=[k]*len(I)
+    Q=np.array(Q);cd=np.asarray(T.coast_dist(Q[:,0],Q[:,1]));Q=Q[(cd>3)&(cd<30)];W=[]
+    from scipy.spatial import cKDTree
+    D,I=cKDTree(Q).query(Q,k=7);ed=set()
+    for i in range(len(Q)):
+        for j,d in zip(I[i,1:],D[i,1:]):
+            if 6<d<34 and rng.random()<.75: ed.add((min(i,int(j)),max(i,int(j))))
+    V=[];F=[];n=0;st=0;VR=[];FR=[];nr=0
+    for i,j in sorted(ed):
+        a,b=Q[i],Q[j];L=np.hypot(*(b-a));u=(b-a)/L;v=np.array([-u[1],u[0]]);bow=rng.normal(0,.09)*L;t=np.arange(1.5,L-1.5,.62);
+        if len(t)<4: continue
+        C=a+np.outer(t,u)+np.outer(bow*np.sin(np.pi*t/L)+.25*np.sin(t*.9+i),v);W.append((C,u,v,rng.random()<.22))
+    P=np.concatenate([w[0] for w in W]);Z=np.asarray(T.height(P[:,0],P[:,1]));cd=np.asarray(T.coast_dist(P[:,0],P[:,1]));o0=0;q=np.linspace(0,2*np.pi,8)[:-1];E=np.stack([.17*np.cos(q),.065*np.sin(q)*(1+.25*np.cos(q))],-1)
+    for C,u,v,sl in W:
+        m_=len(C);z=Z[o0:o0+m_];c_=cd[o0:o0+m_];o0+=m_
+        for k in range(m_):
+            if c_[k]<3 or rng.random()<.06: continue
+            for lane in((0,) if rng.random()<.55 else (0,1)):
+                th=rng.normal(0,.12);uu=u*np.cos(th)+v*np.sin(th);vv=v*np.cos(th)-u*np.sin(th);p=C[k]+v*((.13 if k%2 else -.13)+lane*.62+rng.normal(0,.03));X=p+np.outer(E[:,0],uu)+np.outer(E[:,1],vv);V.append(np.column_stack([X,np.full(7,z[k]+.022)]));V.append([[*p,z[k]+.026]]);F.append(np.stack([np.full(7,n+7),n+np.arange(7),n+(np.arange(7)+1)%7],-1));n+=8;st+=1
+        if sl and c_.min()>3:
+            for s_ in(-.42,.42):
+                R=C+v*(s_-1.1);k=np.arange(m_-1)*2;VR.append(np.stack([np.column_stack([R-v*.055,z+.024]),np.column_stack([R+v*.055,z+.024])],1).reshape(-1,3));FR+=[np.stack([k,k+2,k+1],-1)+nr,np.stack([k+1,k+2,k+3],-1)+nr];nr+=2*m_
+    m=MB(56);m.raw(np.concatenate(V),np.concatenate(F),'harbor_step');VR and m.raw(np.concatenate(VR),np.concatenate(FR),'harbor_step');o.mesh('trails',m);return st
 def build(o):
+    from core import folk as FK
+    for i in range(4): o.proto(f'haul{i}',FK.folk(np.random.default_rng(410+i),'row',h=1.62+.05*(i%3),coat=['cloth_red','cloth_blue','harbor_hull_ochre','cloth_red'][i]))
+    nh=haul(o);print('舟曳き',nh)
     rng=np.random.default_rng(123)
     for k in range(6): c=rock(40+k,1.5-.12*k,1.1+.05*k,.75+.07*(k%3));o.proto(f'srock{k}',c.m)
     for k in range(2): c=jetty(50+k,12.+5*k);o.proto(f'jetty{k}',c.m,c.L)
-    line=[q for q in T.iso_road(.6,step=2.2,xr=(-620,300),yr=(-20,556)) if len(q)>20];P=np.concatenate(line);occ=SC.Occupancy()
+    line=[q for q in T.iso_road(.6,step=2.2,xr=(-620,300),yr=(-20,556)) if len(q)>20];P=np.concatenate(line);occ=SC.Occupancy();h0,hg=Y.HAUL;occ.add(Y.strip(h0-hg*5,h0+hg*27,17.))
     for a,b,w in Y.west_piers(): occ.add(Y.strip(a-(b-a)/np.linalg.norm(b-a)*2,b,w+1.4))
     [occ.add(q) for q in Y.mole_strips(17.)]
     for part in('west','east'):   # 既設の舟小屋・船台を避ける
@@ -68,4 +129,4 @@ def build(o):
         occ.add(f);c=f.mean(0);o.place(kd,trans(c[0],c[1],float(T.height(*c))+.02)@rotz(yaw+rng.normal(0,10)),seed=k,lit=1.);n2+=1
         if n2>70: break
     nf=workers(o,occ,rng,'east',(112,206),(190,322),22)+workers(o,occ,rng,'west',(-250,-96),(130,210),24)
-    print('働き手',nf,'小桟橋',nj,'舟小屋',nb,'岩',nr,'物',n2)
+    nt_=trails(o);print('踏み跡',nt_,'働き手',nf,'小桟橋',nj,'舟小屋',nb,'岩',nr,'物',n2)

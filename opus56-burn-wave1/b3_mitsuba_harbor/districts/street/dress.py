@@ -2,6 +2,7 @@
 LQ,LM,LS=P.LQ,P.LM,P.LS
 ux=lambda u,y:SX(y)+u
 def put(name,u,y,yaw=0.,dz=0.,s=1.,seed=0,z=None,M2=None,lit=1.):
+    if abs(u)>4.1 and name[:4]!='folk' and LN.near(ux(u,y),y,1.25 if name in('fence','lgate') else 1.75): return 0.   # 横道は空ける
     if 4.6<abs(u)<6.4 and name[:4] not in('folk','lamp','fenc','shov','broo'):   # 戸口の踏み段を避けて横へずらす
         g=1.65 if name=='bench' else 1.12
         for sd_,dy in doors:
@@ -10,10 +11,12 @@ def put(name,u,y,yaw=0.,dz=0.,s=1.,seed=0,z=None,M2=None,lit=1.):
 def shear(sl): m=np.eye(4);m[2,1]=sl;return m
 # ---------------------------------------------------------------- 欄干 y -8.6..43.65
 UB=-4.90;part('pier',lambda:P.balus_pier(1.18));part('pierball',lambda:P.balus_pier(1.18,True))
-part('bay',lambda:(P.balus_bay()[0],[],P.balus_bay()[1]));piers=[-8.6+P.BAY*k for k in range(20)]
+part('bay',lambda:(P.balus_bay()[0],[],P.balus_bay()[1]));GATE=31.2;piers=[-8.6+P.BAY*k for k in range(20)]
 for k,y in enumerate(piers):
+    if k<19 and y<GATE+1.2 and piers[k+1]>GATE-1.2:   # 西の土手道の口: この間の欄干を抜き、門柱を立てる
+        GB_=(y,piers[k+1])
     o.place('pierball' if k in(0,19) else 'pier',trans(ux(UB,y),y,ZS(y)),seed=k)
-    if k<19:
+    if k<19 and not(y<GATE+1.2 and piers[k+1]>GATE-1.2):
         y1=piers[k+1];ya=(y+y1)/2;a=np.arctan((SX(y1)-SX(y))/(y1-y));o.place('bay',trans((ux(UB,y)+ux(UB,y1))/2,ya,(ZS(y)+ZS(y1))/2)@shear((ZS(y1)-ZS(y))/(y1-y))@rotz(-np.degrees(a)),seed=k)
 # 石垣(テラスの擁壁): 控え柱と笠石つき
 ys=np.linspace(-8.9,44.0,220);rw=MB(21);zt=np.array([0.12,-.4,-1.,-1.6,-2.2,-3.6]);off=np.array([.0,-.02,-.05,-.08,-.12,-.18]);V=np.stack([np.stack([T.street_x(ys)-5.17+f+.03*nt.fbm(np.stack([ys,0*ys+z],-1),.9,3,seed=6),ys,T.street_z(ys)+z],-1) for z,f in zip(zt,off)],1);rw.grid(V[:, ::-1][::-1],'rubble')
@@ -56,9 +59,12 @@ for i,y in enumerate(np.arange(-1.55,2.3,.19)):
 o.special('drops','lead_crystal',dr_)
 part('glamp',lambda:P.lantern_small(300.,'oil','brass'));at('glamp',X0+.14,.16,bz[1],30,1.);put('glamp',4.9,9.9,yaw=30);put('glamp',-3.75,3.35,yaw=10)
 # 作りかけの灯籠: 桶とやかん(物語)
-st_.lathe([(.13,0),(.155,.27),(.162,.275),(.162,.285),(.15,.285),(.125,.02),(0,.02)],22,'steel',M=trans(-4.05,1.35,zf(-4.05,1.35)-.02)@rotx(4));st_.tube(np.stack([-4.05+.16*np.cos(np.linspace(0,3.14,12)),1.35+.06*np.sin(np.linspace(0,3.14,12)),zf(-4.05,1.35)+.262+.05*np.sin(np.linspace(0,3.14,12))],-1),.004,'iron',n=5)
-kz=zf(-4.0,.80);st_.lathe([(.085,0),(.10,.02),(.095,.10),(.05,.155),(.05,.165),(.012,.175),(.018,.195),(0,.205)],20,'copper_green',M=trans(-4.0,.80,kz));st_.tube([(-3.91,.80,kz+.06),(-3.86,.80,kz+.10),(-3.83,.80,kz+.165)],[.016,.012,.009],'copper_green',n=8);st_.tube(np.stack([-4.0+.07*np.cos(np.linspace(0,3.14,12)),0*np.linspace(0,1,12)+.80,kz+.15+.10*np.sin(np.linspace(0,3.14,12))],-1),.006,'iron',n=6)
-for s_ in(-1,1): M=trans(X0+.19,-1.42+.10*s_,bz[0]+.012)@rotz(70+25*s_);st_.sphere((0,0,.012),(.036,.062,.020),'cloth_red',12,8,M=M);st_.sphere((.036,.012,.012),(.014,.028,.014),'cloth_red',8,6,M=M);st_.cyl(xf(np.array([0,-.052,.012]),M),xf(np.array([0,-.085,.012]),M),.028,'cloth_cream',n=10)
+st_.lathe([(.13,0),(.155,.27),(.162,.275),(.162,.285),(.15,.285),(.125,.02),(0,.02)],22,'steel',M=trans(-4.05,1.35,zf(-4.05,1.35)-.055)@rotx(4));st_.tube(np.stack([-4.05+.16*np.cos(np.linspace(0,3.14,12)),1.35+.06*np.sin(np.linspace(0,3.14,12)),zf(-4.05,1.35)+.227+.05*np.sin(np.linspace(0,3.14,12))],-1),.004,'iron',n=5)
+kz=zf(-4.0,.80)-.040;
+for x_,y_,r_,h_ in((-4.05,1.35,.142,.060),(-4.0,.80,.097,.050)):   # 沈んだ底を囲む雪の縁
+    z_=zf(x_,y_);a_=np.linspace(0,2*np.pi,37);R_=np.array([r_-.012,r_+.004,r_+.030,r_+.065,r_+.12,r_+.19]);H_=np.array([-.02,.72,1.,.72,.22,-.45]);n_=nt.fbm(np.stack([np.cos(a_)*2+x_*9,np.sin(a_)*2],-1),1.,3,seed=4)[:,None];V_=np.stack([x_+R_*np.cos(a_)[:,None]*(1+.10*n_),y_+R_*np.sin(a_)[:,None]*(1+.10*n_),z_+h_*H_*(1+.55*n_)],-1);V_[-1]=V_[0];st_.grid(V_,'snow_fine')
+st_.lathe([(.085,0),(.10,.02),(.095,.10),(.05,.155),(.05,.165),(.012,.175),(.018,.195),(0,.205)],20,'copper_green',M=trans(-4.0,.80,kz-.035));st_.tube([(-3.91,.80,kz+.06),(-3.86,.80,kz+.10),(-3.83,.80,kz+.165)],[.016,.012,.009],'copper_green',n=8);st_.tube(np.stack([-4.0+.07*np.cos(np.linspace(0,3.14,12)),0*np.linspace(0,1,12)+.80,kz+.15+.10*np.sin(np.linspace(0,3.14,12))],-1),.006,'iron',n=6)
+for s_ in(-1,1): M=trans(X0+.17,1.30+.085*s_,bz[1]+.016)@rotz(70+25*s_);st_.sphere((0,0,.012),(.036,.062,.020),'cloth_red',12,8,M=M);st_.sphere((.036,.012,.012),(.014,.028,.014),'cloth_red',8,6,M=M);st_.cyl(xf(np.array([0,-.052,.012]),M),xf(np.array([0,-.085,.012]),M),.028,'cloth_cream',n=10)
 o.mesh('stands',st_)
 # ---------------------------------------------------------------- 雑貨
 for n,f in dict(barrel=lambda:P.barrel(),barrel2=lambda:P.barrel(.7,.24,seed=4),applebarrel=lambda:P.barrel(.7,.27,fill='street_apple',seed=3),crate=lambda:P.crate(),crateo=lambda:P.crate(fill='street_orange',seed=2),cratea=lambda:P.crate(fill='street_apple',seed=5,w=.5),crateb=lambda:P.crate(fill='street_bread',seed=6,w=.55,h=.2),sled=lambda:P.sled(),sledload=lambda:P.sled(1.2,.46,2,True),shovel=lambda:P.shovel(),broom=lambda:P.broom(),wood=lambda:P.woodstack(),wood2=lambda:P.woodstack(2.4,1.3,.45,2),snowman=lambda:P.snowman(1),snowman2=lambda:P.snowman(5,.85,False),bench=lambda:P.bench(),milk=lambda:P.milkcan(),sack=lambda:P.sack(),cart=lambda:P.handcart(),well=lambda:P.well(),easel=lambda:P.easel(),cat=lambda:P.cat(),pfir=lambda:P.pottedfir(1.0,1),pfir2=lambda:P.pottedfir(1.35,2)).items(): part(n,f)
@@ -89,7 +95,9 @@ for j,(n,sd,y0,y1,M,i,dw) in enumerate(placed):
     if r.random()<.7: put('shovel' if r.random()<.6 else 'broom',sd*5.66,door+r.choice([-1,1])*.86,M2=rotx(0)@rotz(-90*sd)@rotx(-9))
     if r.random()<.75: put(f'chunk{j%3}',sd*r.uniform(4.9,5.3),r.uniform(y0+1,y1-1),yaw=90+r.uniform(-20,20))
 # 手前右の店先(画面右端)の決め打ち
-for n,u,y,yaw in(('crateb',5.45,5.6,90),('crateo',5.45,7.2,90),('cratea',5.42,7.85,84),('sledload',4.35,11.9,8),('easel',4.95,8.7,-6),('barrel',5.45,15.7,0),('applebarrel',5.40,15.0,0),('cat',5.05,6.55,-60),('milk',5.55,4.75,0),('milk',5.50,4.40,40),('bench',5.42,18.0,-90),('sack',5.5,19.3,0),('barrel2',5.5,19.9,0)): put(n,u,y,yaw=yaw)
+for n,u,y,yaw in(('crateb',5.45,5.6,90),('crateo',5.45,7.2,90),('cratea',5.42,7.85,84),('sledload',4.35,11.9,8),('easel',4.95,8.7,-6),('barrel',5.45,15.7,0),('applebarrel',5.40,15.0,0),('milk',5.55,4.75,0),('milk',5.50,4.40,40),('bench',5.42,18.0,-90),('sack',5.5,19.3,0),('barrel2',5.5,19.9,0)): put(n,u,y,yaw=yaw)
+wq=[np.asarray(i['M'] if isinstance(i,dict) else i[0]) for i in o.d['inst']['wood']];wq=[q for q in wq if q[0,3]>0 and 3<q[1,3]<10]   # 猫: パン屋の窓下の薪棚の雪に座り、窓を見上げる
+if wq: q=wq[0];o.place('cat',trans(q[0,3]-.02,q[1,3]-.12,q[2,3]+1.225)@rotz(72)@scale(1.25),seed=3)
 put('snowman',-4.05,15.2,yaw=70);put('snowman2',-4.2,16.4,yaw=95);put('sled',-3.75,14.0,yaw=25);put('cart',-3.9,20.6,yaw=8);put('bench',-4.30,10.7,yaw=90,dz=-.02)
 put('scope',-4.25,12.2,yaw=62,dz=-.03);put('snowman',4.0,33.6,yaw=-60);put('cart',3.95,51.5,yaw=184);put('sledload',-3.7,46.,yaw=-10);put('cart',-3.8,69.,yaw=5)
 # ---------------------------------------------------------------- 道をまたぐ電飾と旗
@@ -117,16 +125,23 @@ w2=lambda u,y:(SX(y)+u,y)
 o.mesh('plaza',cached('plaza2',lambda:RD.plaza(px_,PZ,[[w2(-5.6,96.),w2(-7.2,97.),(px_+2.6,PZ-.6)],[w2(-5.6,95.),w2(-7.5,94.6),(wx+1.1,wy)],[w2(-5.6,101.5),w2(-7.,101.8),w2(-7.8,102.2)],[(wx,wy+1.1),(px_-1.5,PZ-2.6)],[w2(-7.4,93.9),w2(-6.4,95.2)]],np.random.default_rng(6),-15.2,-5.75,90.8,105.0),('road.py',)))
 # ---------------------------------------------------------------- 町の人
 from core import folk as FK
-FP=[('walk',1.66),('stand',1.70),('carry',1.6),('walk',1.58),('stand',1.6),('child',1.1),('child',1.0),('walk',1.72),('carry',1.68),('stand',1.55)]
-for k,(ps,hh) in enumerate(FP): part(f'folk{k}',eval(f"lambda:FK.folk(np.random.default_rng({k+40}),pose='{ps}',h={hh})"),files=())
+FP=[('walk',1.66),('stand',1.70),('carry',1.6),('walk',1.58),('stand',1.6),('child',1.1),('child',1.0),('walk',1.72),('carry',1.68),('stand',1.55),('carry',1.64),('walk',1.6)]
+FC={0:('cloth_red','cloth_cream'),2:('stucco_ochre','cloth_red'),3:('street_teal','cloth_cream'),6:('cloth_red','cloth_cream'),7:('stucco_ochre','cloth_blue'),10:('cloth_red','fur'),11:('cloth_cream','cloth_red')}
+def folk_(k,ps,hh):
+    """町の人。奇数番は手に灯籠を提げる(遠くからも人の輪郭と分かるよう、鮮やかな外套を混ぜる)"""
+    kw=dict(coat=FC[k][0],hat=FC[k][1]) if k in FC else {};q=FK.folk(np.random.default_rng(k+40),pose=ps,h=hh,**kw);q=q if isinstance(q,tuple) else (q,)
+    if k not in(1,3,7,9,11): return q
+    m=MB(3);m.add(q[0]);x,y,z=.30*hh/1.6,-.16,.50*hh;m.cyl((x,y,z+.24),(x,y,z+.12),.006,'iron',n=5);m.lathe([(.075,.10),(.03,.15),(.01,.17)],8,'iron',M=trans(x,y,z),caps=False);m.lathe([(0,-.09),(.07,-.09),(.07,-.07)],8,'iron',M=trans(x,y,z),caps=False);[m.cyl((x+.062*np.cos(a),y+.062*np.sin(a),z-.08),(x+.062*np.cos(a),y+.062*np.sin(a),z+.11),.006,'iron',n=4) for a in np.arange(4)*np.pi/2+.4];return m.build(),list(q[1] if len(q)>1 and q[1] else [])+[LS((x,y,z+.01),.038,spd='oil',L=330)]
+for k,(ps,hh) in enumerate(FP): part(f'folk{k}',eval(f"lambda:folk_({k},'{ps}',{hh})"),files=('dress.py',))
 def man(k,u,y,yaw,**q): put(f'folk{k}',u,y,yaw=yaw,**q)
-for k,u,y,yaw in((0,2.9,27.5,190),(3,-2.6,31.,10),(5,-2.0,31.4,15),(2,5.0,30.2,80),(1,3.6,44.1,200),(7,.6,49.,175),(4,1.2,49.3,185),(8,-4.9,38.,-80),(0,-1.4,57.,5),(2,2.7,63.,170),(9,-4.8,55.,-60),(6,-1.,62.,40),(5,-.3,62.8,220),(7,-2.2,72.,0),(3,2.0,81.,180),(1,-6.6,95.5,120),(4,-7.0,96.4,60),(9,-6.4,99.6,250),(0,-5.8,103.,0),(8,1.6,92.,180),(2,-1.4,110.,10),(7,.7,120.,178),(3,-.8,121.,170),(1,3.4,139.,220),(4,-2.6,133.,20),(0,1.2,151.,180),(9,-1.8,160.,0),(8,2.6,168.,150),(2,-3.4,176.,30),(7,0.,184.,185),(1,2.8,190.,90),(4,3.4,190.5,240),(3,-2.8,194.,10)): man(k,u,y,yaw)
+for k,u,y,yaw in((0,2.9,27.5,190),(3,-2.6,31.,-80),(5,-3.3,31.7,-60),(2,4.9,30.2,80),(1,3.6,44.1,215),(7,.9,46.5,172),(6,1.6,47.0,150),(10,-2.9,41.5,12),(8,-4.9,38.,-80),(0,-1.6,56.,8),(2,2.9,60.6,-95),(9,-4.8,55.,-60),(5,-.7,64.8,220),(6,.2,65.6,60),(11,-2.7,74.,15),(4,-2.0,74.6,-20),(3,2.0,81.,180),(1,-6.6,95.5,120),(4,-7.0,96.4,60),(9,-6.4,99.6,250),(0,-5.8,103.,0),(8,3.1,92.6,95),(2,-1.4,110.,10),(7,.7,120.,178),(10,-3.6,117.,30),(1,3.4,139.,220),(11,-2.6,133.,20),(0,1.2,151.,180),(9,-3.4,153.,-85),(8,2.6,168.,150),(2,-3.4,176.,30),(7,0.,184.,185),(1,2.8,190.,90),(4,3.4,190.5,240),(3,-2.8,194.,10)): man(k,u,y,yaw)
+for k,j,t_,yaw in((10,0,.75,-80),(11,2,.6,90),(8,6,.55,95),(7,8,.7,-90),(3,10,.5,90),(0,4,.7,-85)): c=LN.PATHS[j][1][int(t_*89)];o.place(f'folk{k}',trans(c[0],c[1]-.3,c[2]+.02)@rotz(yaw),seed=j+50)
 # 祭りの樹を囲む子供の輪
 for k in range(7): a=k*2*np.pi/7+.3;x,y=px_+2.75*np.cos(a),PZ+2.75*np.sin(a);o.place(f'folk{5+k%2}',trans(x,y,float(T.height(x,y))-.01)@rotz(np.degrees(a)-90),seed=k)
 # 点灯夫: 梯子をかけて街灯(東 y45)へ
 ld=MB(61);lx,ly=lamps[3];lz=ZS(ly);a=np.array([lx-.55,ly+1.0,lz-.0]);b=np.array([lx-.04,ly+.10,lz+3.0]);d=nrm(b-a);sd_=nrm(np.cross(d,[0,0,1]))*.2
-for s_ in(-1,1): ld.cyl(a+sd_*s_,b+sd_*s_*.8,.025,'wood_light',n=6)
-for t in np.linspace(.06,.95,11): ld.cyl(a+(b-a)*t+sd_,a+(b-a)*t-sd_,.016,'wood_light',n=5)
+for s_ in(-1,1): ld.cyl(a+sd_*s_,b+sd_*s_*.8,.034,'wood_light',n=6)
+for t in np.linspace(.06,.95,11): ld.cyl(a+(b-a)*t+sd_,a+(b-a)*t-sd_,.023,'wood_light',n=5)
 o.mesh('ladder',ld);pz_=a+(b-a)*.42;o.place('folk8',trans(*(pz_+[-.02,.17,.02]))@rotz(np.degrees(np.arctan2(d[1],d[0]))+90),seed=3)
 # ---------------------------------------------------------------- 横道の門と石段
 def arch(w=2.3,h=3.1):
@@ -139,21 +154,44 @@ def arch(w=2.3,h=3.1):
     m.cyl((0,0,h),(0,0,h-.35),.008,'iron',n=5);l=MB(2);l.lathe([(.06,-.13),(.10,.06)],6,'x',M=trans(0,0,h-.45),caps=False,smooth=False);m.lathe([(.12,.06),(.05,.14),(.01,.18)],6,'iron',M=trans(0,0,h-.45),smooth=False,caps=False);m.lathe([(.02,-.16),(.065,-.13)],6,'iron',M=trans(0,0,h-.45))
     return P.snowed(m,.16,.05,3),[LM(l,spd='oil',L=230)]
 part('arch',arch)
-for sd,y in((1,24.65),(1,61.6),(1,105.),(1,151.3),(-1,62.),(-1,105.2)): o.place('arch',trans(ux(sd*6.2,y),y,ZS(y)+.10)@rotz(yawof(y,sd)),seed=int(y))
+for sd,y in((1,24.65),(1,61.6),(1,105.),(1,151.3),(-1,62.2),(-1,105.2),(1,92.8),(1,122.5),(1,175.6),(-1,122.5)): o.place('arch',trans(ux(sd*6.2,y),y,ZS(y)+.10)@rotz(yawof(y,sd)),seed=int(y))
+# 横道の仕立て: 裏の端の門柱と灯、脇の荷、土手道の石垣と手すり
+def lgate():
+    m=MB(1);L=[];g=MB(2)
+    for e in(-1,1):
+        m.box((e*1.62,0,.45),(.40,.40,2.1),'ashlar',bevel=.02);m.box((e*1.62,0,1.55),(.54,.54,.12),'granite',bevel=.02)
+        if e>0:
+            for a in range(4): b=np.pi/2*a+np.pi/4;m.cyl((e*1.62+.13*np.cos(b),.13*np.sin(b),1.60),(e*1.62+.10*np.cos(b),.10*np.sin(b),2.00),.012,'iron',n=5)
+            m.lathe([(.20,2.0),(.05,2.16),(.02,2.24),(0,2.25)],8,'iron',M=trans(e*1.62,0,0),smooth=False);g.sphere((e*1.62,0,1.80),(.055,.055,.09),'x',10,7)
+        else: m.lathe([(.10,1.60),(.17,1.72),(.18,1.80),(.12,1.94),(0,1.98)],14,'granite',M=trans(e*1.62,0,0))
+    return P.snowed(m,.13,.045,3),[LM(g,spd='oil',L=300)]
+part('lgate',lgate);lw=MB(77);lw.box((ux(-5.10,31.27),31.27,ZS(31.27)+.02),(.62,2.74,.30),'granite',M=None,bevel=.02);rl=np.random.default_rng(31)
+for j,(d,Pc) in enumerate(LN.PATHS):
+    sd=1 if d[0]=='E' else -1;p,q=Pc[-4],Pc[-1];a=np.degrees(np.arctan2(q[1]-p[1],q[0]-p[0]))-90;c=Pc[-6];o.place('lgate',trans(c[0],c[1],c[2]-.03)@rotz(a),seed=j)
+    for k_,(t_,e,n_) in enumerate(((.30,-1,'barrel'),(.38,-1,'crate'),(.52,1,'wood2'),(.70,-1,'sack'),(.62,-1,'sled'))):
+        if (j+k_)%5 in(0,3) or (d[0]=='W' and d[1] in(31.2,92.9,152.4)): continue
+        i=int(t_*(len(Pc)-1));c=Pc[i];o.place(n_,trans(c[0],c[1]+e*1.18,c[2]+.08)@rotz(rl.uniform(-12,12)+(0 if n_=='wood2' else 90)),seed=j*7+k_)
+    if d[0]=='W' and d[1]==31.2:   # 庭を渡る土手道
+        for e in(-1,1):
+            for i in range(0,len(Pc)-3,3):
+                a_,b_=Pc[i],Pc[min(i+3,len(Pc)-1)];mc=(a_+b_)/2;l=np.hypot(*(b_-a_)[:2]);lw.box((mc[0],mc[1]+e*1.62,mc[2]-1.55),(l+.02,.36,4.2),'rubble',bevel=.02);lw.box((mc[0],mc[1]+e*1.62,mc[2]+.60),(l+.02,.46,.12),'granite',bevel=.015)
+    if d[0]=='W' and d[1]==152.4:
+        for e in(-1,1): lw.box((Pc[0][0]-.1,Pc[0][1]+e*1.75,Pc[0][2]+.55),(.60,.60,2.6),'ashlar',bevel=.03);lw.box((Pc[0][0]-.1,Pc[0][1]+e*1.75,Pc[0][2]+1.9),(.74,.74,.14),'granite',bevel=.03);lw.sphere((Pc[0][0]-.1,Pc[0][1]+e*1.75,Pc[0][2]+2.16),.23,'granite',14,10)
+lw.add(S.cap(lw.build(),depth=.13,res=.07,edge=.12,seed=2,min_nz=.7));o.mesh('lanewall',lw)
 # 西の石段(テラスへ下りる)
 sw=MB(71)
 for i in range(15): u=-5.3-.31*i;y=45.2;sw.box((ux(u,y),y,ZS(y)-.17*(i+1)-.6),(.34,2.0,1.2),'ashlar',bevel=.015)
 sw.add(S.cap(sw.build(),depth=.07,res=.06,edge=.06));o.mesh('wsteps',sw)
 # ---------------------------------------------------------------- 欄干の下の庭のテラス(俯瞰と望遠で効く。頂部は手すりより低く)
 r=np.random.default_rng(91);gh=lambda x,y:float(T.height(x,y))
-part('bush0',lambda:TR.conifer(np.random.default_rng(1),1.3,1,snow=.09,slim=.52));part('bush1',lambda:TR.conifer(np.random.default_rng(2),2.4,1,snow=.10,slim=.36));part('bare0',lambda:TR.bare(np.random.default_rng(3),3.0,5));part('bare1',lambda:TR.bare(np.random.default_rng(4),4.6,6));part('fir4',lambda:TR.conifer(np.random.default_rng(6),4.4,1,snow=.12,slim=.27))
-gz=lambda u,y:min(gh(ux(u,y),y),ZS(y)-2.55)
-for y in np.arange(-7,43,1.9): put('bush0' if r.random()<.6 else 'bush1',-10.2+r.normal(0,.25),y+r.normal(0,.3),yaw=r.uniform(0,360),z=gz(-10.2,y)-.1)
-for y in np.arange(-5,42,5.6): put('bench',-6.1,y,yaw=90,z=gz(-6.1,y)-.02);put('icef',-7.4,y+1.3,z=gz(-7.4,y+1.3)-.02);put('bare0',-8.6,y+2.7,yaw=r.uniform(0,360),z=gz(-8.6,y+2.7)-.1,s=.75)
+part('bush0',lambda:TR.conifer(np.random.default_rng(1),1.3,1,snow=.09,slim=.52));part('bush1',lambda:TR.conifer(np.random.default_rng(2),2.4,1,snow=.10,slim=.36));part('bare0',lambda:TR.bare(np.random.default_rng(3),3.4,6));part('bare1',lambda:TR.bare(np.random.default_rng(4),4.6,6));part('fir4',lambda:TR.conifer(np.random.default_rng(6),4.4,1,snow=.12,slim=.27))
+gz=lambda u,y:min(gh(ux(u,y),y),ZS(y)-1.95)
+for y in np.arange(-7,43,1.9): put('bush0' if r.random()<.6 else 'bush1' if r.random()<.6 else 'fir4',-10.2+r.normal(0,.35),y+r.normal(0,.3),yaw=r.uniform(0,360),z=gz(-10.2,y)-.1)
+for y in np.arange(-5,42,5.6): put('bench',-6.1,y,yaw=90,z=gz(-6.1,y)-.02);put('icef',-7.4,y+1.3,z=gz(-7.4,y+1.3)-.02);put('bare0',-8.6,y+2.7,yaw=r.uniform(0,360),z=gz(-8.6,y+2.7)-.1,s=.72);put('bush0',-7.7,y+.2,yaw=r.uniform(0,360),z=gz(-7.7,y+.2)-.08,s=.8);put('snowman' if r.random()<.3 else 'bush0',-9.4,y+1.2,yaw=r.uniform(0,360),z=gz(-9.4,y+1.2)-.06,s=.7)
 hd=MB(81)
 for u in(-11.6,-13.4): 
-    for y in np.arange(-8,43,1.0): hd.box((0,0,.35),(.55,1.02,1.1),'fir',M=trans(ux(u,y),y,gh(ux(u,y),y))@rotz(r.normal(0,2)),bevel=.12)
-hd.add(S.cap(hd.build(),depth=.20,res=.10,edge=.15,seed=4,min_nz=.7));o.mesh('hedge',hd)
+    for y in np.arange(-8,43,1.0): LN.near(ux(u,y),y,2.3) or hd.box((0,0,.10+.10*np.sin(y*1.3+u)),(.60,1.02,1.1),'fir',M=trans(ux(u,y),y,gh(ux(u,y),y))@rotz(r.normal(0,2)),bevel=.12)
+hd.add(S.cap(hd.build(),depth=.30,res=.11,edge=.26,seed=4,min_nz=.7,noise=.6));o.mesh('hedge',hd)
 # ---------------------------------------------------------------- 東の裏庭 u 14.6..18
 def shed(k):
     c=G.Ctx(np.random.default_rng(k));st=dict(wall=('vplank_red','vplank_grey','vplank_tar')[k%3],roof='shingle',trim='trim_dark',r=.4,ice_len=.3);m=c.m;w,d,h=2.6,2.1,2.0;m.box((0,d/2,-1.),(w+.1,d+.1,2.2),'rubble')
@@ -179,7 +217,8 @@ part('laundry',laundry)
 for y in(8.,33.,71.,96.,131.): put('laundry',15.9,y,yaw=yawof(y,1),z=float(T.height(ux(15.9,y),y))-.05)
 for y in np.arange(-25,177,2.52):
     yaw=yawof(y,1)
-    for e in(1,): put('fence',17.4+r.normal(0,.05),y,yaw=yaw,z=gh(ux(17.4,y),y)-.03,M2=None)
+    for e in(1,):
+        if not any(d[0]=='E' and abs(d[2]-y)<2.0 for d in LN.DEF): put('fence',17.4+r.normal(0,.05),y,yaw=yaw,z=gh(ux(17.4,y),y)-.05,M2=None)
     if r.random()<.30: put(f'shed{r.integers(3)}',15.6,y,yaw=yaw+180*(r.random()<.5),z=gh(ux(15.6,y),y)-.12)
     elif r.random()<.45: put(('bare0','bare1','fir4','bush1')[r.integers(4)],15.9+r.uniform(-.6,.8),y,yaw=r.uniform(0,360),z=gh(ux(15.9,y),y)-.1)
     elif r.random()<.5: put('wood2',15.2,y,yaw=90+yaw,z=gh(ux(15.2,y),y)-.04)

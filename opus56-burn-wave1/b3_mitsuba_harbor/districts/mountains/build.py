@@ -32,7 +32,8 @@ def terrain_mesh(name,az,r,lod=1):
     if lod>1: q=np.concatenate([q,quads(I[c],Zc,ins[c],~vb)])
     # 対角線は曲率の小さい方へ
     z=Z.ravel();alt=np.abs(z[q[:,0]]-z[q[:,2]])>np.abs(z[q[:,1]]-z[q[:,3]]);F=np.concatenate([q[~alt][:,[0,2,1]],q[~alt][:,[0,3,2]],q[alt][:,[0,3,1]],q[alt][:,[1,3,2]]])
-    V=np.stack([X.ravel(),Y.ravel(),z],-1);n=np.nan_to_num(N.reshape(-1,3),nan=0.);n[(n==0).all(1)]=(0,0,1);c=V[F].mean(1);nz=n[F][:,:,2].mean(1);S=RL.aux('S',c[:,0],c[:,1]);dep=RL.aux('dep',c[:,0],c[:,1]);inn=RL.inF(c[:,0],c[:,1],20)
+    V=np.stack([X.ravel(),Y.ravel(),z],-1);n=np.nan_to_num(N.reshape(-1,3),nan=0.);n[(n==0).all(1)]=(0,0,1);c=V[F].mean(1);nz=n[F][:,:,2].mean(1);wx,wy=[7*nt.fbm(c,1/22.,3,seed=q) for q in(111,112)];S=RL.aux('S',c[:,0]+wx,c[:,1]+wy);dep=RL.aux('dep',c[:,0],c[:,1]);inn=RL.inF(c[:,0],c[:,1],20)   # 雪の厚さは8m升なので、引く位置を揺らして角ばった境を消す
+    near=np.hypot(c[:,0],c[:,1])<2050;S=np.where(near&(nz>.80),np.maximum(S,1.2),S)   # 近い緩斜面に四角い岩の斑を出さない
     pn=nt.fbm(c,1/14.,3,seed=101);rock=np.where(inn,(S<.60+.45*pn)|(nz<.62),nz<.66+.05*pn)&(c[:,2]>.8);sea=(c[:,2]<2.2)&(c[:,2]>-2);rock|=sea&(nz<.97)
     deb=(dep>.9)&~rock;w=nt.fbm(c[:,:2],1/900.,3,seed=102);rnd=.5+.35*nt.fbm(c,1/60.,2,seed=103)
     uvs=V[:,:2];th=.62;uvr=np.stack([V[:,0]*np.cos(th)+V[:,1]*np.sin(th)*.6,V[:,2]+.21*V[:,0]-.09*V[:,1]],-1)
@@ -89,25 +90,29 @@ def groves():
             if q<.30: i=int(rng.integers(6));sc=rng.uniform(.55,1.05);m.add(TN[int(rng.random()<.6)][i],trans(p[0],p[1],-.45)@rotz(rng.uniform(0,360))@scale(sc))
             elif q<.72: fir(rng,m,np.array([p[0],p[1],-.5]),float(np.clip(rng.lognormal(np.log(9),.4),3,18)),('mountains_fir',('mountains_fir_t2','mountains_fir_t3')[int(rng.random()<.5)]))
             else:
-                for _ in range(int(rng.integers(1,4))): fir(rng,m,np.array([p[0]+rng.normal(0,2),p[1]+rng.normal(0,2),-.3]),rng.uniform(1.6,3.6),('mountains_fir','mountains_fir_t3'),tiers=5)
+                for _ in range(int(rng.integers(1,4))): m.add(TN[1][4],trans(p[0]+rng.normal(0,2),p[1]+rng.normal(0,2),-.3)@rotz(rng.uniform(0,360))@scale(rng.uniform(.30,.55)))
         K[f'mix{g}']=m.build()
     return K
 def excl_from_others():
     """他区画の家・設備の位置(あれば)を避ける"""
     P=[]
     for n in('farshore','town','harbor','street'):
-        try: d=O.load(n)
-        except Exception: continue
+        f=f'{O.BUILD}/{n}.pkl'
+        if not os.path.exists(f): continue
+        c=f'{O.BUILD}/mountains_ex_{n}_{int(os.path.getmtime(f))}.npy'
+        if os.path.exists(c): P+=list(np.load(c));continue
+        P0=P;P=[];d=O.load(n)
         for pn,I in d['inst'].items():
             for M,_,_ in I: P.append(M[:2,3])
         for m in d['meshes'].values(): P+=list(np.unique(np.round(np.asarray(m['V'])[:,:2]/9.),axis=0)*9.)
+        np.save(c,np.array(P,float).reshape(-1,2));P=P0+P
     return np.array(P,float).reshape(-1,2)
 def shear(x,y,z,gx,gy,yaw,s,sz):
     M=np.eye(4);M[2,0]=gx;M[2,1]=gy;return trans(x,y,z)@M@rotz(yaw)@scale(s,s,sz)
 def forest(keepout):
     K=groves();log('木立の複製元',len(K),f'{sum(len(k["F"]) for k in K.values())/1e6:.2f}M三角');[o.proto('grove_'+k,v) for k,v in K.items()]
     rng=np.random.default_rng(9);ex=excl_from_others();from scipy.spatial import cKDTree;ko=cKDTree(np.concatenate([ex,np.asarray(keepout,float).reshape(-1,2),[[1e6,1e6]]]));n={'far':0,'near':0,'mix':0};trees=0
-    import overlap as OV;B=OV.blocked(OV.solids(data={'mountains':o.d},names=('farshore','town','harbor','street','mountains')));GC={k:np.unique(np.round(np.asarray(v['V'],float)/.8),axis=0)*.8 for k,v in K.items()};drop=[0];log('重なり判定の升',len(B))
+    import overlap as OV;B=OV.blocked_cached(o.d);GC={k:np.unique(np.round(np.asarray(v['V'],float)/.8),axis=0)*.8 for k,v in K.items()};drop=[0];log('重なり判定の升',len(B))
     az=lambda x,y:np.degrees(np.arctan2(x,y))
     def spire(x,y,u):
         """町の教会の尖塔(方位-10°)の背に雪の斜面を残す: 方位-12.6〜-7.6°・手前側を間引く"""

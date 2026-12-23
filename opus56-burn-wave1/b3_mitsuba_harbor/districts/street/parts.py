@@ -224,7 +224,7 @@ def well():
     return snowed(m,.22,.05,1)
 def pottedfir(h=1.0,seed=1,lights=True):
     from core import trees as TR
-    m=MB(seed);m.lathe([(.13,0),(.17,.05),(.20,.28),(.22,.30),(.22,.35),(.19,.35),(.18,.31),(0,.31)],16,'rooftile');t=TR.conifer(np.random.default_rng(seed),h,1,snow=.05,slim=.34);m.add(t,trans(0,0,.28));L=[]
+    m=MB(seed);m.lathe([(.13,0),(.17,.05),(.20,.28),(.22,.30),(.22,.35),(.19,.35),(.18,.31),(0,.31)],16,'rooftile');t=TR.conifer(np.random.default_rng(seed),h,1,snow=0,slim=.34);sn=S.cap(t,depth=.030,res=.020,edge=.028,min_nz=.30,min_area=.0010,seed=seed).build();V=sn['V'];c=V[sn['F']];k=(c[...,2].max(1)-c[...,2].min(1))<.045;m.add(t,trans(0,0,.28));m.raw(V[:]+[0,0,.28],sn['F'][k],'snow_fine',N=sn['N']) if k.any() else None;L=[]
     if lights:
         a=np.linspace(.1,.92,18);R=h*.34*(1-a)**.8*.92;P=np.stack([R*np.cos(a*24),R*np.sin(a*24),.28+a*h-.04],-1);L=[LM(bulbs(P,.012),spd='tungsten',L=120)]
     return m.build(),L
@@ -268,7 +268,9 @@ def cat(seed=1,col='street_cat'):
     from core import sdf as D
     f=lambda P:D.smin(D.smin(D.smin(D.ellipsoid(P,(0,.05,.12),(.075,.10,.115)),D.ellipsoid(P,(0,-.02,.17),(.055,.06,.115)),.05),D.ellipsoid(P,(0,-.055,.305),(.052,.055,.048)),.025),D.smin(D.polycapsule(P,[(.035,-.06,.16),(.032,-.085,.06),(.032,-.10,.015)],[.022,.018,.02]),D.polycapsule(P,[(-.035,-.06,.16),(-.032,-.085,.06),(-.032,-.10,.015)],[.022,.018,.02]),.01),.02)
     g=lambda P:np.minimum(D.smin(f(P),np.minimum(D.capsule(P,(.032,-.045,.335),(.040,-.04,.375),.018,.004),D.capsule(P,(-.032,-.045,.335),(-.040,-.04,.375),.018,.004)),.01),D.smin(f(P),D.polycapsule(P,[(0,.13,.05),(.08,.17,.03),(.13,.10,.025),(.12,.0,.025)],[.022,.02,.018,.014]),.02))
-    V,F,N=D.mesh(g,(-.2,-.2,-.02),(.2,.25,.42),.012);m=MB(seed);m.raw(V,F,col,N=N)
+    V,F,N=D.mesh(g,(-.2,-.2,-.02),(.2,.25,.42),.012);m=MB(seed);c=V[F].mean(1);x,y,z=c[:,0],c[:,1],c[:,2]   # 白黒: 胸・口元・足先・尾の先が白い
+    w=((y<-.045)&(z<.262)&(np.abs(x)<.052+.02*np.sin(z*40)))|((y<-.088)&(np.abs(x)<.020+.25*np.clip(.315-z,0,.05))&(z<.345))|(z<.036)&(y<0)|((x>.09)&(y<.05)&(y>-.02))|((np.hypot(y-.11,z-.17)<.050)&(x>0))
+    for q,ma in((w,'street_catw'),(~w,'street_catb')): m.raw(V,F[q],ma,N=N)
     for s in(-1,1): m.sphere((s*.022,-.103,.312),.007,'gold_paint',6,4)
     return m.build()
 def swan():
@@ -281,8 +283,15 @@ def swan():
         for k in range(4): w=D.smin(w,D.ellipsoid(q,(.088-.012*k,.055+.040*k,.135+.036*k),(.020,.145-.012*k,.040),None),.010)
         w=w+.0035*np.sin((q[...,1]*1.0+q[...,2]*1.2)*95.);b=D.smin(b,w,.018);return np.maximum(b,.012-P[...,2])
     V,F,N=D.mesh(f,(-.14,-.28,-.01),(.14,.27,.50),.0075);m=MB(1);m.raw(V,F,'x',N=N);b=MB(2);rng=np.random.default_rng(5)
-    for i in range(90): p=(rng.normal(0,.035),rng.normal(0,.07),.07+abs(rng.normal(0,.025)));r=.0012+.002*rng.random()**2;b.sphere(p,(r,r,r*1.6),'snow_fine',5,4)
-    b.lathe([(.16,0),(.165,.008),(.15,.014),(0,.014)],24,'snow_fine',M=scale(.9,1.45,1),caps=False);return b.build(),[],{'street_ice':m}
+    # 気泡: 胴の芯に白く濁った群れ、首に沿う筋、散る大粒。背と翼の縁には霜の粒
+    for i in range(230):
+        if i<150: p=np.array([rng.normal(0,.030),rng.normal(.01,.075),.085+rng.normal(0,.024)])
+        elif i<200: t=rng.random();p=np.array([np.interp(t,np.linspace(0,1,14),nk[:,j]) for j in range(3)])+rng.normal(0,.007,3)
+        else: p=np.array([rng.choice([-1,1])*rng.normal(.075,.008),rng.normal(.09,.06),.15+rng.normal(0,.025)])
+        r=.0011+.0034*rng.random()**2.5;b.sphere(p,(r,r,r*1.7),'snow_fine',5,3)
+    k=np.flatnonzero((N[:,2]>.55)&(V[:,2]>.10));k=rng.choice(k,min(170,len(k)),replace=False)
+    for i in k: r=.0016+.0022*rng.random();b.sphere(V[i]+N[i]*.0008,(r*1.5,r*1.5,r*.8),'snow_fine',5,3)
+    b.lathe([(.16,0),(.165,.008),(.15,.014),(0,.014)],24,'snow_fine',M=scale(.9,1.45,1),caps=False);return b.build(),[],{'street_icemilk':m}
 def telescope():
     m=MB(1)
     for k in range(3): a=k*2.094+.5;m.cyl((.36*np.cos(a),.36*np.sin(a),0),(.04*np.cos(a),.04*np.sin(a),1.12),.016,'street_timber',r1=.022,n=8);m.cyl((.20*np.cos(a),.20*np.sin(a),.50),(0,0,.62),.006,'brass',n=5)

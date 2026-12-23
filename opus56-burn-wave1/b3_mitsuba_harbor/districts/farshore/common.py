@@ -108,3 +108,47 @@ class Clash:
             Q=s.X[i];e=np.roll(Q,-1,0)-Q;o=p-Q;c=(e[:,0]*o[:,1]-e[:,1]*o[:,0])/np.linalg.norm(e,axis=1)
             if (c>-m).all() or (c<m).all(): return True
         return False
+
+def cliffs(P,Z,mask,seed,cells=((9.,1.),(3.6,.6)),crack=(2.2,.8),tilt=.10,warp=.9,jump=.42):
+    """高さ場の急な所を、縦の割れ目で区切られた岩柱の集まり(2段のボロノイ)へ置き換える。
+    柱ごとに頂が平らなので、壁は垂直の大きな面、頂は雪の棚になる。mask=0 の所は元のまま"""
+    from scipy.spatial import cKDTree
+    from scipy.ndimage import map_coordinates
+    rg=np.random.default_rng(seed);x0,y0=P[0,0];dx=P[0,1,0]-P[0,0,0];dy=P[1,0,1]-P[0,0,1];at=lambda G,q:map_coordinates(G,[(q[:,1]-y0)/dy,(q[:,0]-x0)/dx],order=1,mode='nearest')
+    W=np.stack([nt.fbm(P,1/7.,3,seed=seed+1),nt.fbm(P,1/7.,3,seed=seed+2)],-1)*warp+P;q=W.reshape(-1,2);base=Z
+    for lv,((c,k),cr) in enumerate(zip(cells,crack)):
+        x1,y1=P[-1,-1];gx,gy=np.meshgrid(np.arange(x0-c,x1+c,c),np.arange(y0-c,y1+c,c*.86));gx=gx+(np.arange(gx.shape[0])%2)[:,None]*c/2;S_=np.stack([gx.ravel(),gy.ravel()],-1)+rg.uniform(-.40,.40,(gx.size,2))*c
+        hs=at(base,S_)*k+at(Z,S_)*(1-k)+rg.uniform(-.5,.5,len(S_))*jump*c;t=rg.normal(0,tilt,(len(S_),2));d,i=cKDTree(S_).query(q,k=2);h=hs[i[:,0]]+((q-S_[i[:,0]])*t[i[:,0]]).sum(1)-cr*np.exp(-((d[:,1]-d[:,0])/(.055*c+.12))**2);base=h.reshape(Z.shape)
+    return Z*(1-mask)+base*mask
+
+def firm(rng,h=9.,snow=.16):
+    """遠景用の樅: 枝先がぎざぎざの円錐を重ねて枝の間を葉で埋め、上面に雪"""
+    m=MB(int(rng.integers(1<<30)));R=h*.25;m.cyl((0,0,-.4),(0,0,h*.3),h*.018,'bark',n=5);k=max(6,int(h*.95))
+    for i in range(k):
+        t=i/k;z0=h*(.07+.90*t);r=R*(1-t)**.85+.10;hh=h*1.9/k*(1-.35*t);n=22;a=np.linspace(0,2*np.pi,n,endpoint=False)+rng.uniform(0,6);j=np.where(np.arange(n)%2==0,1.,.62)*rng.uniform(.82,1.14,n);V=[np.stack([r*j*np.cos(a),r*j*np.sin(a),z0-.10*r*j*1.6+rng.normal(0,.03,n)*r],-1),np.stack([r*.5*np.cos(a),r*.5*np.sin(a),np.full(n,z0+hh*.42)],-1),np.stack([.03*np.cos(a),.03*np.sin(a),np.full(n,z0+hh)],-1)]
+        V=np.stack(V,1);V=np.concatenate([V,V[:1]]);m.grid(V,'fir',smooth=False);u=V.copy();u[:,0]=u[:,0]*.93+u[:,1]*.07;u=u+np.array([0,0,snow*.55]);w=(np.arange(n+1)%4<2)
+        for q in range(n):
+            if w[q]: m.grid(u[q:q+2,:2],'snow_fine')
+    return m.build()
+def ss(a,b,x): t=np.clip((np.asarray(x,float)-a)/(b-a),0,1);return t*t*(3-2*t)
+
+def bands(P,Z,mask,seed,S=8.5,cells=((5.2,.30),(2.1,.11)),wave=.55,ledge=.17,r0=.74,r1=.90,crack=.9):
+    """高さ場を、等高線に沿って続く大きな崖の帯(高さSの立ち面)と雪の棚へ置き換える。
+    ボロノイの柱ごとに立ち面の位置をずらすので、崖面に縦の割れ目と控え壁の凹凸が出る"""
+    from scipy.spatial import cKDTree
+    rg=np.random.default_rng(seed);W=(P+np.stack([nt.fbm(P,1/6.,3,seed=seed+1),nt.fbm(P,1/6.,3,seed=seed+2)],-1)*.8);q=W.reshape(-1,2);lo,hi=q.min(0),q.max(0);cl=np.zeros(Z.shape);cr=np.zeros(Z.shape)
+    for c,a in cells:
+        gx,gy=np.meshgrid(np.arange(lo[0]-c,hi[0]+c,c),np.arange(lo[1]-c,hi[1]+c,c*.86));gx=gx+(np.arange(gx.shape[0])%2)[:,None]*c/2;X=np.stack([gx.ravel(),gy.ravel()],-1)+rg.uniform(-.4,.4,(gx.size,2))*c;d,i=cKDTree(X).query(q,k=2)
+        cl+=(rg.uniform(-.5,.5,len(X))[i[:,0]]*a*2).reshape(Z.shape);cr=np.maximum(cr,np.exp(-((d[:,1]-d[:,0])/(.05*c+.14))**2).reshape(Z.shape))
+    w=wave*nt.fbm(P,1/30.,3,seed=seed+5)*S;k=(Z+w+cl*S)/S;fl=np.floor(k);fr=k-fl;t=np.clip((fr-r0)/(r1-r0),0,1);face=((fr>r0)&(fr<=1.)).astype(float)
+    B=S*(fl+ledge*np.minimum(fr/r0,1.)+(1-ledge)*t*t*(3-2*t))-w-cl*S*.30-S*.42-crack*cr*face
+    return Z*(1-mask)+B*mask
+
+def trail(m,path,zf,w=.55,mat='farshore_rut',seed=0,berm=.13,lift=.05,fade=2.5,ruts=False):
+    """踏み跡の帯: 幅が揺らぐ踏み固めた中央と、両脇へ押しのけた雪の縁。zf(P)=雪面の高さ。端は雪面へ潜る"""
+    p,s=resample(np.asarray(path,float),.65);t,n=tangents(p);N=nt.fbm(np.stack([s,np.full(len(s),seed*7.3)],-1),1/2.2,3,seed=seed+3);W=w*(1+.55*N);p=p+n*(.25*w*nt.fbm(np.stack([s,np.full(len(s),seed*3.1+50)],-1),1/5.,2,seed=seed+4))[:,None];e=np.clip(np.minimum(s,s[-1]-s)/fade,0,1);z=zf(p)
+    prof=[(-1,-.62,-.12),(-1,-.30,berm),(-1,-.04,.03),(0,0,-.01),(1,.04,.03),(1,.30,berm*.85),(1,.62,-.12)]
+    if ruts: prof=[(-1,-.62,-.12),(-1,-.30,berm),(-1,0,.03),(-.62,0,-.03),(-.36,0,.05),(.36,0,.05),(.62,0,-.03),(1,0,.03),(1,.30,berm*.85),(1,.62,-.12)]
+    V=np.stack([np.concatenate([p+n*(a*W+b)[:,None],(z+lift*e-.22*(1-e)+c*e*(1+.5*N))[:,None]],1) for a,b,c in prof],1)[:,::-1]
+    if ruts: m.grid(V[:,:4],'snow_fine');m.grid(V[:,2:5],mat);m.grid(V[:,4:6],'farshore_road');m.grid(V[:,5:8],mat);m.grid(V[:,6+1:],'snow_fine')
+    else: m.grid(V[:,:3],'snow_fine');m.grid(V[:,2:5],mat);m.grid(V[:,4:],'snow_fine')

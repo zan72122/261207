@@ -22,5 +22,5 @@ for v in a.views:
     elif '>' in g: o,t,fov=g.split('>');o=[float(x) for x in o.split(',')];t=[float(x) for x in t.split(',')];fov=float(fov)
     else: az,el,fov=[float(x) for x in g.split(',')];p,e=np.radians(az),np.radians(el);o=O;t=[O[0]+1000*np.sin(p),O[1]+1000*np.cos(p),O[2]+1000*np.tan(e)]
     t1=time.time();r=integ.render(s.scene,s.sensor(o,t,fov,w,h),fov,w,h,spp,max_depth=5,clamp=30.,lanes=5_000_000,groups=s.groups)
-    x=post.mix(r);im=post.grade(post.bloom(x*ex,.05),1.)   # 本番と同じ光源群の倍率(render/gains.json);cv2.imwrite(f'{R}/wip/mountains/{n}.png',im[...,::-1]);print(n,f'{time.time()-t1:.0f}s 平均{x.mean():.3f}',flush=True)
+    x=post.mix(r);im=post.grade(post.bloom(x*ex,.05),1.);cv2.imwrite(f'{R}/wip/mountains/{n}.png',im[...,::-1]);print(n,f'{time.time()-t1:.0f}s 平均{x.mean():.3f}',flush=True)
 print('計',round(time.time()-t0),'s',flush=True)

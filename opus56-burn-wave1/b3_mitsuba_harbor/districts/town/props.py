@@ -104,16 +104,25 @@ def greenhouse(seed=0,w=3.4,d=6.,big=False):
     for x in xs:
         zz=h+hr*(1-abs(x)/(w/2));[m.box((x,y,(zz+.55)/2),(.045,.045,zz-.55),t) for y in(0,d)]
     m.box((0,d/2,h+hr),(.1,d+.1,.08),t)
-    # 発光: 温かい霞んだガラス(弱い発光面)と電球
-    g=.028;q=MB()
-    for s in(-1,1):
-        a=[(s*(w/2-g),0,.57),(s*(w/2-g),d,.57),(s*(w/2-g),d,h),(s*(w/2-g),0,h)];q.poly(a if s>0 else a[::-1],'x');b=[(s*(w/2-g),0,h),(s*(w/2-g),d,h),(0,d,h+hr-g),(0,0,h+hr-g)];q.poly(b if s>0 else b[::-1],'x')
-    f=[(-w/2+g,g,.57),(w/2-g,g,.57),(w/2-g,g,h),(0,g,h+hr-g),(-w/2+g,g,h)];q.poly(f,'x');q.poly([(x,d-g,z) for x,_,z in f][::-1],'x');L.append(LO.light_mesh(q,spd='tungsten',L=1.7))
-    for s in(-1,1):   # 葉影: ガラスのすぐ外へ透ける鉢植えの影絵(外側の桟に絡む蔓)
-        for i in range(int(d*4)):
-            y=r.uniform(.2,d-.2);z=r.uniform(.7,1.7);m.sphere((s*(w/2-.005),y,z),(.03,r.uniform(.10,.32),r.uniform(.14,.5)),'canvas_green',7,5)
-    [m.sphere((r.uniform(-w*.4,w*.4),.0,r.uniform(.7,1.7)),(r.uniform(.08,.2),.03,r.uniform(.1,.32)),'canvas_green',7,5) for _ in range(9)]
-    return fin(m,L,.10,.06,cover=.55)
+    # ガラス: 桟で区切った一枚ごとに明るさを変えた弱い発光面。下の段は苗の緑、上は灯りの色。屋根は雪の残る面と融けた面が混じる
+    g=.030;Q={};up=lambda z:(z-.57)/(h-.57)
+    def pane(P,k): P=np.asarray(P,float);m.poly(P-nrm(np.cross(P[1]-P[0],P[2]-P[0]))*.02,'pane_dark');sp,l=k;Q.setdefault((sp,round(float(np.log(l))/.5)*.5),MB()).poly(P,'x')
+    lamp_=[(r.uniform(.2,.8)*d,r.uniform(-.2,.2)*w) for _ in range(max(1,int(d/3)))];gl=lambda y,z,x=0.:.22+1.5*max(np.exp(-((y-a)**2+(x-b)**2)/3.)*np.exp(-(z-h)**2/1.2) for a,b in lamp_)
+    for j in range(len(ys)-1):
+        y0,y1=ys[j]+.03,ys[j+1]-.03;ym=(y0+y1)/2
+        for s in(-1,1):
+            X=s*(w/2-g);gz=r.uniform(.9,1.45)
+            for z0,z1,kind in((.57,gz,'lantern_green'),(gz,h,'oil')): p=[(X,y0,z0),(X,y1,z0),(X,y1,z1),(X,y0,z1)];pane(p if s>0 else p[::-1],(kind,(.55 if kind!='oil' else 1.)*gl(ym,(z0+z1)/2)*r.uniform(.6,1.2)+.06))
+            for u0,u1 in((0.,.5),(.5,1.)):
+                p=[(s*(w/2-g)*(1-u),y,h+(hr-g)*u) for y,u in((y0,u0),(y1,u0),(y1,u1),(y0,u1))];pane(p if s>0 else p[::-1],('oil' if r.random()<.7 else 'lantern_green',.62*gl(ym,h,s*w*.25)*r.uniform(.45,1.15)+.05))
+            m.sweep([(s*w/4,y0,h+hr/2+.01),(s*w/4,y1,h+hr/2+.01)],[(-.022,-.02),(.022,-.02),(.022,.02),(-.022,.02)],t,smooth=False)
+    for y,f_ in((g,1),(d-g,0)):
+        for a in range(4):
+            xa,xb=xs[a]+.03,xs[a+1]-.03;za,zb=[h+hr*(1-abs(x)/(w/2))-g for x in(xa,xb)];p=[(xa,y,.57),(xb,y,.57),(xb,y,1.25),(xa,y,1.25)];q_=[(xa,y,1.25),(xb,y,1.25),(xb,y,zb),(xa,y,za)];pane(p if f_ else p[::-1],('lantern_green',.5*gl(y,1.)));pane(q_ if f_ else q_[::-1],('oil',gl(y,1.7,(xa+xb)/2)))
+    for (sp,l),q in Q.items(): L.append(LO.light_mesh(q,spd=sp,L=float(np.exp(l))))
+    for s in(-1,1):   # 棚の苗: ガラス越しの葉影
+        for i in range(int(d*3.2)): y=r.uniform(.2,d-.2);z=r.uniform(.72,1.5);m.sphere((s*(w/2+.004),y,z),(.014,r.uniform(.08,.22),r.uniform(.14,.42)),'fir',7,5)
+    return fin(m,L,.13,.06,cover=.42)
 def gate(seed=0):
     m=MB(seed);L=[];[m.box((s*1.0,0,1.0),(.42,.42,2.6),'stone') for s in(-1,1)];[m.box((s*1.0,0,2.33),(.54,.54,.1),'ashlar') for s in(-1,1)];[lantern(m,L,trans(s*1.0,0,2.43),.9,300.) for s in(-1,1)];t=np.linspace(0,np.pi,13);m.tube(np.stack([1.0*np.cos(t),0*t,2.2+.9*np.sin(t)],-1),.03,'iron',n=5);m.tube(np.stack([1.0*np.cos(t),0*t,2.0+.9*np.sin(t)],-1),.02,'iron',n=5)
     for i in range(9): x=-.72+i*.18;m.cyl((x,.3+.0*x,.1),(x,.3,1.5+.2*np.cos(x*1.5)),.013,'iron',n=4)
@@ -152,11 +161,11 @@ def stall(seed=0,w=2.6,d=1.7):
             else: m.cyl((x+s,y,z),(x+s,y,z+s*3),s*.35,mt,n=6)
             x+=2*s+.03
     for x in np.linspace(-w/2+.3,w/2-.3,5): m.tube([(x,-.40,2.08),(x,-.40,1.75)],.02,pick(r,['hay','berry','fir']),n=5);m.sphere((x,-.40,1.7),(.07,.07,.09),pick(r,['berry','gold_paint','fir','wood_mid']),7,5)
-    lantern(m,L,trans(0,.35,2.0),.8,330.,'oil');P=[(-w/2-.2,-.60,2.24),(w/2+.2,-.60,2.24)];L.append(LO.light_mesh(HS.beads(P,.032,.3),spd=['tungsten','window','gas'][seed%3],L=80.));q=MB();q.poly([(-w/2+.05,d-.03,1.),(w/2-.05,d-.03,1.),(w/2-.05,d-.03,2.2),(-w/2+.05,d-.03,2.2)],'x');L.append(LO.light_mesh(q,spd='oil',L=5.));return fin(m,L,.16,.07)
+    lantern(m,L,trans(0,.35,2.0),.8,190.,'oil');P=[(-w/2-.2,-.60,2.24),(w/2+.2,-.60,2.24)];L.append(LO.light_mesh(HS.beads(P,.032,.3),spd=['tungsten','window','gas'][seed%3],L=50.));q=MB();q.poly([(-w/2+.05,d-.03,1.),(w/2-.05,d-.03,1.),(w/2-.05,d-.03,2.2),(-w/2+.05,d-.03,2.2)],'x');L.append(LO.light_mesh(q,spd='oil',L=4.));return fin(m,L,.17,.07,cover=.60)
 def tent_lights(P,spd,L,r=.045,step=.5): return LO.light_mesh(HS.beads(P,r,step),spd=spd,L=L)
 def garden_tree(seed=0,h=4.):
     """豆電球を巻いた庭の樅"""
-    r=np.random.default_rng(seed);t=TR.conifer(r,h,1);a=np.linspace(0,2*np.pi*5.5,140);u=np.linspace(.12,.97,140);R=h*.26*(1-u)**.8*.88+.04;P=np.stack([R*np.cos(a),R*np.sin(a),u*h-.10*h*(1-u)],-1);L=[LO.light_mesh(HS.beads(P,.035,.42),spd=['tungsten','window','oil'][seed%3],L=95.)];V=t['V'];return dict(mesh=t,lights=L,box=(V[:,0].min(),V[:,0].max(),V[:,1].min(),V[:,1].max()))
+    r=np.random.default_rng(seed);t=TR.conifer(r,h,1);a=np.linspace(0,2*np.pi*5.5,140);u=np.linspace(.12,.97,140);R=h*.26*(1-u)**.8*.88+.04;P=np.stack([R*np.cos(a),R*np.sin(a),u*h-.10*h*(1-u)],-1);L=[LO.light_mesh(HS.beads(P,.035,.42),spd=['tungsten','window','oil'][seed%3],L=62.)];V=t['V'];return dict(mesh=t,lights=L,box=(V[:,0].min(),V[:,0].max(),V[:,1].min(),V[:,1].max()))
 def tree(f,seed,*a,**k): t=f(np.random.default_rng(seed),*a,**k);V=t['V'];q=np.percentile(np.abs(V[:,:2]).max(1),60);return dict(mesh=t,lights=[],box=(-q,q,-q,q))
 def make_all():
     P={}

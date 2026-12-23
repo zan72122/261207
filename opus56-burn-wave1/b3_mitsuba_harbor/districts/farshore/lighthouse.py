@@ -21,7 +21,7 @@ def rock_h(X,Y):
     r=np.hypot(X,Y);t=1-ss(5.2,7.2,r);H_=H_*(1-t)+(TZ+.05*n)*t
     H_=pad(H_,-13.2,3.6,6.8,5.0,HZ);H_=pad(H_,9.2,4.6,3.0,2.6,5.0,1.4);H_=pad(H_,19.3,-3.6,3.0,3.6,1.75,1.2);return H_
 def island():
-    r=.225;x=np.arange(-45,46,r);y=np.arange(-20,20,r);X,Y=np.meshgrid(x,y);Z=rock_h(X,Y);P=np.stack([X,Y],-1)
+    r=.25;x=np.arange(-45,46,r);y=np.arange(-20,20,r);X,Y=np.meshgrid(x,y);Z=rock_h(X,Y);P=np.stack([X,Y],-1)
     d=nt.edt(Z<.15)*r;ice=(.62+.42*nt.fbm(P,1/3.,4,seed=81)-.42*d)+.05*nt.fbm(P,1/.6,3,seed=82);ice=np.where(d>0,ice,.50+.42*nt.fbm(P,1/3.,4,seed=81)-.0)
     isice=(ice>Z)&(ice>.02);Zt=np.where(isice,np.maximum(ice,Z),Z);Zt=np.where((Zt<.02),np.minimum(Zt,-.25),Zt)
     ny,nx=Z.shape;V=np.stack([X,Y,Zt],-1);dx=nt.fbm(np.stack([X,Y,Zt*2],-1),1/1.6,3,seed=83);dy=nt.fbm(np.stack([X,Y,Zt*2],-1),1/1.6,3,seed=84);a=ss(.6,1.6,Zt)*.22;V[...,0]+=dx*a;V[...,1]+=dy*a
@@ -117,7 +117,7 @@ def tower(o):
     zc=25.05;m.lathe([(1.0,zb-.1),(.95,zb+.10),(.45,zb+.18),(.40,zb+.36),(1.1,zb+.44),(1.18,zb+.50),(1.18,zb+.56)],28,'brass',M=T0);m.lathe([(.16,zb+.5),(.14,zc-1.02),(.30,zc-.98),(.30,zc-.88)],12,'brass',M=T0)
     for i in range(8): a=i*np.pi/4+.2;m.cyl(xf(np.array([1.24*np.cos(a),1.24*np.sin(a),zb+.5]),T0),xf(np.array([1.24*np.cos(a),1.24*np.sin(a),zc+1.36]),T0),.018,'brass',n=5)
     m.lathe([(1.26,zc+1.34),(1.26,zc+1.40),(.65,zc+1.56),(.2,zc+1.62)],28,'brass',M=T0,caps=False);lens=fresnel(0.,T0@trans(0,0,zc)@scale(1.26,1.26,1.16));t=np.radians(np.linspace(8,172,25));pn=np.stack([np.stack([1.78*np.cos(t),1.78*np.sin(t),np.full(25,z)],-1) for z in np.linspace(zb+.6,zt+.1,5)],1);m.grid(xf(pn,T0)[::-1],'farshore_lamp_back');m.grid(xf(pn*[1.012,1.012,1],T0),'iron')
-    g=MB();g.lathe([(.0,zc-.86),(.27,zc-.80),(.31,zc-.4),(.31,zc+.4),(.27,zc+.80),(0,zc+.86)],16,'x',M=T0);L.append(LM(g,spd='lighthouse',L=4200,group=1))
+    g=MB();g.lathe([(.0,zc-.86),(.27,zc-.80),(.31,zc-.4),(.31,zc+.4),(.27,zc+.80),(0,zc+.86)],16,'x',M=T0);L.append(LM(g,spd='lighthouse',L=6400,group=1))
     # 雪払いをする灯台守(回廊)
     from core.folk import folk
     k=folk(np.random.default_rng(5),'carry',1.74,coat='cloth_blue');B=T0@rotz(-38)@trans(0,-2.85,20.78);m.add(k,B);m.cyl(xf(np.array([.15,-.45,.55]),B),xf(np.array([.05,-.2,1.5]),B),.018,'wood_light',n=5);m.box((.17,-.5,.35),(.42,.05,.40),'wood_mid',M=B)
@@ -191,7 +191,7 @@ def rocks(n=6,res=.10):
         def f(P): q=P/np.array([1.25,1.,.78]);v=np.max(q@ax.T-d,axis=-1);return (v+.10*nt.fbm(P,1.6,4,seed=i))*.8
         V,F,N=D.mesh(f,(-1.9,-1.7,-1.4),(1.9,1.7,1.4),res,project=1);m=MB(i);zc=V[F].mean(1)[:,2];m.raw(V,F,['rock_dark','rock'][i%2],N=N,r=rng.random());o.append((m.build(),snowed(m,.18,.08 if res<.12 else .13,seed=i,min_nz=.5)))
     return o
-BW=np.array([(-184,470.5),(-196,461),(-212,441),(-228,412),(-241,375),(-250,330),(-255,280),(-257,230),(-254,185),(-250,156)],float);MOLE=np.array([(28.,-5.),(33,-9),(38,-14.5),(42.5,-21.5),(45.,-29.)])
+BW=np.array([(-184,470.5),(-196,461),(-212,441),(-228,412),(-241,375),(-250,330),(-255,280),(-257,230),(-254,185),(-251.5,160),(-251.,150),(-251.6,144.5)],float);MOLE=np.array([(28.,-5.),(33,-9),(38,-14.5),(42.5,-21.5),(45.,-29.)])
 def causeway(o,path,name,wide=4.8,zt=3.0,sea=1,rail=True,prints=60.,seed=0,red=None,tip=None):
     """捨石 + ケーソン(12m ごとに目地と微小なずれ) + 胸壁 + 手すり + 雪(足跡)"""
     from core.folk import folk
@@ -268,10 +268,29 @@ def floes(o):
         if min(np.hypot(*(bw-[x,y]).T).min(),9)<7 or (6<x<24 and -20<y<-9): continue
         s=rng.uniform(.5,1.9);o.place(f'floe{rng.integers(8)}',ML@trans(x,y,rng.uniform(-.06,.04))@rotz(rng.uniform(0,360))@scale(s,s,rng.uniform(.7,1.3))@rotx(rng.normal(0,1.5)));n+=1
     print('流氷',n)
+def root(o):
+    """防波堤の根元: 岸へ取り付く斜路・袖の石積み・踏み跡・街灯。堤の天端 z=3.0 から岸の雪面へ下る"""
+    m=MB(91);L=[];p0=np.array([-251.6,144.7]);p1=np.array([-251.,133.]);u=np.linspace(0,1,15);P_=p0+(p1-p0)*u[:,None];t=nrm(p1-p0);n=np.array([-t[1],t[0]]);g=H(P_[:,0],P_[:,1]);z=np.maximum(3.12+(g[-1]+.02-3.12)*np.clip(u/.86,0,1),g+.05-.30*np.clip((u-.86)/.14,0,1));w=2.5;eh=np.clip((1-u)/.3,0,1)
+    V=np.stack([np.concatenate([P_+n*c,(z+h*eh+.03*nt.fbm(P_*3+c,.7,2,seed=5))[:,None]],1) for c,h in((-w,.22),(-w+.5,.05),(-.75,.0),(.75,.0),(w-.5,.05),(w,.22))],1);V=V[:,::-1];m.grid(V[:,:2],'snow_fine');m.grid(V[:,1:3],'snow_fine');m.grid(V[:,2:4],'snow_packed');m.grid(V[:,3:],'snow_fine')
+    for e in(-1,1):   # 袖の石積みと笠石の雪
+        a=P_+n*e*(w+.05);hb=np.clip(1-u*1.1,0,1);k=11;S_=[(-.28,None),(-.24,.72),(.24,.72),(.28,None)];V=np.stack([np.concatenate([(a+n*c)[:k],(np.full(k,-1.2) if h is None else z[:k]+h*np.maximum(hb[:k],.12))[:,None]],1) for c,h in S_],1);m.grid(V,'ashlar',smooth=False);m.poly(V[-1],'ashlar');m.poly(V[-1][::-1],'ashlar');m.poly(V[0],'ashlar');m.poly(V[0][::-1],'ashlar')
+        m.grid(np.stack([np.concatenate([(a+n*c)[:k],(z[:k]+.72*np.maximum(hb[:k],.12)+h)[:,None]],1) for c,h in((-.27,-.01),(-.15,.13),(.12,.14),(.27,-.01))],1),'snow_fine')
+    zr=lambda q:np.where(q[:,1]>133.6,np.interp(-q[:,1],-P_[:,1],z)+.0,H(q[:,0],q[:,1]))   # 斜路から岸の道(town)まで轍つきの踏み跡、浜(harbor)への枝道
+    m.box((0,0,3.02),(5.2,1.0,.24),'snow_packed',M=trans(p0[0]-t[0]*.1,p0[1]-t[1]*.1,0)@rotz(np.degrees(np.arctan2(n[1],n[0]))),bevel=.05)
+    trail(m,spline(np.array([(-251.55,144.),(-251.2,137.),(-251.4,130.),(-251.9,124.),(-250.5,118.4)]),40),zr,w=1.15,seed=2,ruts=True,fade=1.2);trail(m,spline(np.array([(-251.2,134.),(-249.6,132.4),(-247.4,133.),(-245.6,135.2)]),20),zr,w=.5,seed=3)
+    rk=rocks(6,res=.21);rg=np.random.default_rng(92)
+    for e in(-1,1):   # 袖から自然の岸へ移る捨石
+        for i in range(17): q=p0+n*e*rg.uniform(2.9,8.5)+t*rg.uniform(-5.,1.5);d=float(T.coast_dist(*q));q=q+(0 if d<3 else -t*(d-1.));m.add(rk[i%6][1] if i%2 else dict(rk[i%6][0],mats=['farshore_wetrock']),trans(q[0],q[1],max(h1(*q),-.6)+.05)@rotz(rg.uniform(0,360))@rotx(rg.uniform(-14,14))@scale(rg.uniform(.6,1.25)))
+    lm,ll=lamp_post(3.4,L=430);b=lm.build()
+    for q in(p0+n*2.1+t*1.,p1-n*2.6-t*1.5): A=trans(q[0],q[1],max(h1(*q),0)+(.7 if q[1]>140 else 0));m.add(b,A);L+=[dict(l,V=xf(l['V'],A),group=int(q[1])) for l in ll]
+    from core.folk import folk
+    for i,(q,ps) in enumerate(((p0+t*6.,'walk'),(p0+t*6.6+n*.6,'child'))): m.add(folk(np.random.default_rng(96+i),ps),trans(q[0],q[1],float(np.interp((q-p0)@t,u*np.linalg.norm(p1-p0),z)))@rotz(170))
+    o.proto('root',m,L);o.place('root',I4(),seed=1)
 def build(o):
     t=time.time();isl=island();f=snowed(isl,.34,.20,seed=3,min_nz=.60,tan_rep=1.15,min_z=1.15,exclude=('farshore_ice',),noise=.45,edge=.35);o.proto('island',f);o.place('island',ML);print('岩礁',len(f['F']),round(time.time()-t,1),flush=True)
     tower(o);print('塔',round(time.time()-t,1),flush=True);keeper(o);grounds(o);print('庭',round(time.time()-t,1),flush=True)
     mound_protos(o)
     bp=w2l(BW);p,s,n,Ln=causeway(o,bp,'breakwater',sea=-1,seed=1,red=150.);o.place('breakwater',ML,seed=1);scatter_mound(o,p,s,n,Ln,4.8,1,ML,5)
+    root(o)
     p,s,n,Ln=causeway(o,MOLE,'mole',wide=3.8,zt=2.5,sea=1,seed=2,tip=True);o.place('mole',ML,seed=2);scatter_mound(o,p,s,n,Ln,3.8,1,ML,6)
     floes(o);print('防波堤',round(time.time()-t,1),flush=True)

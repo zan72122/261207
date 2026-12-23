@@ -21,13 +21,13 @@ INI=.10
 from scipy.interpolate import PchipInterpolator as _PC
 def _curve(ys,xs): f=_PC(ys,xs);a,b=ys[0],ys[-1];return lambda y:f(np.clip(y,a,b))
 # 姫の歩いた線: 坂下では荷車の轍の間を歩き、y=8 で荷車をよけて窓の側へ寄り、また轍の間へ戻って、最後に今の場所へ出てくる(主カメラでは姫の左に見える)
-path_x=_curve([0,.6,1.2,2.05,3.,4.3,5.5,6.6,7.5,8.1,8.8,9.9,11.2,12.4,14.,17.2],[.62,.60,.54,.42,.12,-.40,-.72,-.66,-.24,-.04,-.20,-.66,-.86,-.80,-.78,-.95])
+path_x=_curve([0,.30,.55,.80,1.05,1.40,1.95,2.8,4.3,5.5,6.6,7.5,8.1,8.8,9.9,11.2,12.4,14.,17.2],[.62,.59,.47,.22,-.10,-.45,-.70,-.78,-.72,-.78,-.62,-.24,-.04,-.20,-.66,-.86,-.80,-.78,-.95])
 CW=.62                            # 荷車の轍の半幅(街路の轍と同じ)
 cart_x=_curve([-3.6,-2.,0.,2.,5.,9.,13.,17.2],[-.42,-.54,-.74,-.86,-.89,-.81,-.90,-1.06])   # 荷車の中心線。坂下で街路の左の轍へつながる
 def gait():
     """(時刻, x, y, 向き, 左右, 種類) の列。時刻0=坂下で歩き始め、WALK_T=今"""
     E=[];y=-.165;s=1;Y=[(y,1)];y=.215;Y.append((y,-1));s=1;rng=np.random.default_rng(21)
-    while y<16.6: y+=.42*rng.uniform(.92,1.08);Y.append((y,s));s=-s
+    while y<16.6: g_=float(path_x(y+.2)-path_x(y))/.2;y+=.42*rng.uniform(.92,1.08)/np.hypot(1,g_);Y.append((y,s));s=-s   # 曲がる所でも歩幅は道のりで一定
     Y=Y[::-1];stops={12.4:(7.0,-1),8.1:(6.5,1),4.3:(5.5,-1)};pause=sum(v[0] for v in stops.values())*60;walk=len(Y)*.72;lead=WALK_T-pause-walk;t=0.;done=set();rest=lead/len(Y)
     for i,(y,s) in enumerate(Y):
         for ys,(d,sd) in stops.items():
@@ -35,13 +35,14 @@ def gait():
                 done.add(ys);cx=path_x(ys)
                 for k,(dx,dy,sg) in enumerate(((.07*sd,.06,1),(.09*sd,-.07,-1),(.13*sd,.05,1),(.12*sd,-.09,-1))): E.append((t+20+k*d*12,cx+dx,ys+dy,-90.*sd+rng.uniform(-10,10),sg,'boot'))
                 t+=d*60
-        yaw=np.degrees(np.arctan2(-(path_x(y-.2)-path_x(y+.2)),.4))*.85;x=path_x(y)+s*.055*(1 if y>.3 else 1);x=PXF(s) if y<.3 else x;E.append((t if y>.3 else WALK_T-(.7 if y>0 else .05),x,y,-yaw+s*4+rng.uniform(-3,3)*(y>.3),s,'boot'));t+=.72+rest
+        yaw=np.degrees(np.arctan2(-(path_x(y-.2)-path_x(y+.2)),.4))*.85;x=float(path_x(y))+s*.055*np.cos(np.radians(yaw));x=PXF(s) if y<.3 else x;E.append((t if y>.3 else WALK_T-(.7 if y>0 else .05),x,y,-yaw+s*4+rng.uniform(-3,3)*(y>.3),s,'boot'));t+=.72+rest
     return E
 def PXF(s): return .62+(.052 if s>0 else -.050)
+fox_x=_curve([1.9,2.05,2.6,3.6,5.,6.2,7.4,9.,10.5,12.5,17.2],[.02,.02,.04,.10,.12,.02,-.70,-.85,-1.10,-1.18,-1.32])
 def fox_steps():
     """子ぎつね: 姫の少し左後ろをジグザグに。前後の足がほぼ重なる歩き"""
     E=[];rng=np.random.default_rng(5);y=16.5;k=0
-    while y>FOX[1]-.12: x=path_x(y)-.40+(.10*np.sin(y*1.9)+.06*np.sin(y*4.3))*np.clip((y-2.2)/1.5,0,1);s=1 if k%2 else -1;E.append((WALK_T*(1-(y-FOX[1])/16.5)*.97+8,x+s*.028,y,0.,s,'paw'));y-=.115*rng.uniform(.9,1.1);k+=1
+    while y>FOX[1]-.12: x=float(fox_x(y))+(.08*np.sin(y*1.9)+.05*np.sin(y*4.3))*np.clip((y-2.3)/1.5,0,1);s=1 if k%2 else -1;E.append((WALK_T*(1-(y-FOX[1])/16.5)*.97+8,x+s*.028,y,0.,s,'paw'));y-=.115*rng.uniform(.9,1.1);k+=1
     return E
 FOX=(.02,2.05)
 def adults():
@@ -57,10 +58,11 @@ def old_traffic():
     E=[(SLED_T,0,0,0,1,'sled')];rng=np.random.default_rng(77);y=16.7;s=1;k=0
     while y>-3.6: E.append((SLED_T-30+k*.8,float(sled_x(y))+s*.085,y,rng.uniform(-6,6),s,'adult'));y-=.50*rng.uniform(.93,1.07);s=-s;k+=1
     return E
+def cart_w(X,Y): return .064+.066*np.clip(nt.fbm(np.stack(np.broadcast_arrays(X*.2+np.sign(X-cart_x(Y))*7.,Y),-1),1/1.5,2,seed=85)*1.6+.15,0,1)   # 轍の半幅: 何度か通ってずれた所は広い
 def cart():
-    """9分前(風がやんだ直後): 灯油の樽を積んだ荷車が港へ下る。鉄輪が雪を石畳まで押し退ける。押さえて歩いた人の靴跡は左寄り"""
+    """9分前(風がやんだ直後): 灯油の樽を積んだ荷車が港へ下る。鉄輪が雪を石畳まで押し退ける。押さえて歩いた人は左の轍の中を歩く"""
     E=[(CART_T,0,0,0,1,'cart')];rng=np.random.default_rng(78);y=-3.45;s=1;k=0
-    while y<16.8: E.append((CART_T-12+k*.25,float(cart_x(y))-.24+s*.085,y,180+rng.uniform(-6,6),s,'adult'));y+=.56*rng.uniform(.93,1.07);s=-s;k+=1
+    while y<16.8: E.append((CART_T-12+k*.25,float(cart_x(y))-CW+s*.05,y,180+rng.uniform(-6,6),s,'adult'));y+=.56*rng.uniform(.93,1.07);s=-s;k+=1
     return E
 def cat_y(x): return -.80-.37*x+.22*np.sin(1.5*x+.6)
 def cat_steps():
@@ -141,7 +143,10 @@ class Snow:
         if kind=='boot' and y<0: lo=SS.SNOW_D-.056+(SS.SNOW_D-snow_acc(T0,WALK_T))*INI*nt.fbm(np.stack(np.broadcast_arrays(X,Y),-1),1/.7,3,seed=61);r2=np.where(k>.3,np.clip(.87*m/lo,rho,r2),r2)   # 今乗っている前足: 靴底の高さ(基準-54mm)で圧密が止まる
         h1=m/r2;V=(h-h1).sum()*s.AC;s.led['press']+=(m*(r2>rho*1.02)).sum()*s.AC
         # 押し退け: 靴の体積の一部が縁へ
-        mv=m*k*(.13 if kind!='paw' else .06);rim=np.exp(-((d-.012)/.013)**2)*(d>-.002)*(1+.55*np.tanh(-v/(.35*L)))*(1+.5*nt.fbm(np.stack(np.broadcast_arrays(X,Y),-1),1/.03,2,seed=int(abs(x*991+y*77))%9999));rim=np.maximum(rim,0);M=mv.sum();q=rim/max(rim.sum(),1e-9)*M
+        mv=m*k*(.13 if kind!='paw' else .06)
+        if kind=='boot' and y>.3:   # 深い雪では踵が後ろの縁を、爪先が前の縁を引きずり、足跡の前後に細い溝が伸びる
+            q=np.clip(v,-L*.5-.035,L*.5+.10);dd=np.hypot(u,v-q)-.024*(1-.35*np.clip((np.abs(v)-L*.4)/.12,0,1));k2=(1-k)/(1+np.exp(np.clip(dd/.006,-40,40)));mv=mv+m*k2*.42;d=np.minimum(d,dd);r2=np.maximum(r2,rho+(np.maximum(rt*0+185.,rho)-rho)*k2)
+        rim=np.exp(-((d-.012)/.013)**2)*(d>-.002)*(1+.55*np.tanh(-v/(.35*L)))*(1+.5*nt.fbm(np.stack(np.broadcast_arrays(X,Y),-1),1/.03,2,seed=int(abs(x*991+y*77))%9999));rim=np.maximum(rim,0);M=mv.sum();q=rim/max(rim.sum(),1e-9)*M
         s.led['rim']+=M*s.AC;m2=m-mv;h1=m2/r2+q/RHOR;s.h[w]=np.maximum(h1,.004);s.m[w]=m2+q;s.steps+=1
         if kind=='boot': s.sinks.append(float((h-h1)[k>.8].mean()) if (k>.8).any() else 0)
         s.relax(w,2.1,24)
@@ -161,14 +166,18 @@ class Snow:
             pd=int(.03/s.RX)+2;wj=slice(max(jj.min()-pd,0),jj.max()+pd+1);wi=slice(max(ii.min()-pd,0),ii.max()+pd+1);a0=A_[wj,wi];a1=gaussian_filter(a0,.0085/s.RX,mode='constant') if s.sg>1.5 else a0;a1=a1*(a0.sum()/max(a1.sum(),1e-30));s.m[wj,wi]+=a1;s.h[wj,wi]+=a1/RHOR
         s.clumps.append((t,np.stack([lx,ly],-1),r))
     def drag(s,x,y,a):
-        """ドレスの裾が擦る浅い筋(後ろ側の裾 0.26m)"""
-        cx,cy=x*0+path_x(max(y,0)),y+.30;w,X,Y=s.win(cx,cy,.30);u=X-cx;v=Y-cy;st=np.clip(.35+.9*nt.fbm(np.stack(np.broadcast_arrays(X*1.,Y*.10),-1),1/.022,3,seed=71),0,1);k=np.exp(-(u/.20)**4)*np.exp(-(v/.21)**4)*st;top=s.h[w]-gaussian_filter(s.h[w],8*s.sg);k=k*np.clip((top+.006)/.006,0,1);dm=s.m[w]*0+k*.0030*RHO0;dm=np.minimum(dm,s.m[w]*.2);e=np.exp(-((np.abs(u)-.23)/.025)**2)*np.exp(-(v/.21)**4);M=dm.sum();s.h[w]=np.maximum(s.h[w]-dm/RHO0+e/e.sum()*M/RHOR,.004);s.m[w]=s.m[w]-dm+e/e.sum()*M;s.led['drag']+=M*s.AC
+        """ドレスの裾(後ろ側、幅 約0.5m)が雪の上面を掃く: 風紋の高い所を削って低い所と両脇へ寄せ、薄く押し固めた帯を残す"""
+        if y<.3: return
+        cx=float(path_x(y+.25));w,X,Y=s.win(cx,y+.25,.36);sl=(path_x(Y+.05)-path_x(Y-.05))/.10;u=(X-path_x(Y))/np.sqrt(1+sl*sl);v=Y-(y+.25);st=np.clip(.65+.7*nt.fbm(np.stack(np.broadcast_arrays(X*1.,Y*.10),-1),1/.030,3,seed=71),.15,1.2);k=1/(1+np.exp(np.clip((np.abs(u)-.225)/.012,-40,40)))*np.exp(-(v/.27)**6)
+        h=s.h[w];m=s.m[w];rho=m/h;lv=gaussian_filter(h,9*s.sg);top=np.clip(h-(lv-.010*st),0,.014)*np.clip((h-.045)/.02,0,1);dm=top*rho*k*.75;e=np.exp(-((np.abs(u)-.270)/.032)**2)*np.exp(-(v/.27)**6)*np.clip(1+.9*nt.fbm(np.stack(np.broadcast_arrays(X,Y),-1),1/.14,2,seed=73),.5,1.4)*np.clip(1-(s.h[w]-.098)/.02,0,1);M=dm.sum()
+        if M<=0 or e.sum()<=0: return
+        q=e/e.sum()*M;m2=m-dm;r2=np.maximum(rho,rho+(165.-rho)*np.clip(k*.8,0,1)*(rho<165));s.h[w]=np.maximum(m2/r2+q/RHOR,.004);s.m[w]=m2+q;s.led['drag']+=M*s.AC;s.relax(w,.70,20)
     def fine_mark(s,e,rng):
         """橇の滑り板・猫の足・小鳥の足と翼・雪玉の転がり筋。どれも 圧力→圧密→一部を縁へ の同じ式"""
         t,x,y,yaw,side,kind=e;a=np.radians(yaw);mvf=.10;tn=2.1
         if kind=='sled': w=(slice(None),slice(None));X,Y=s.gx[None],s.gy[:,None];d=np.abs(np.abs(X-sled_x(Y))-.31)-.028+.004*nt.fbm(s.P,1/.12,2,seed=88);p=13000*(1+.5*nt.fbm(s.P*[1,.35],1/.5,2,seed=89))/(1+np.exp(np.clip(d/.005,-40,40)));mvf=.24;rw=.024
         elif kind=='cart':   # 鉄輪: 荷重が大きく、雪の大半を縁へ押し退ける。深さは荷の揺れでむらになり、深い所で石畳が帯状に出る
-            w=(slice(None),slice(None));X,Y=s.gx[None],s.gy[:,None];d=np.abs(np.abs(X-cart_x(Y))-CW)-.062+.010*nt.fbm(s.P,1/.25,2,seed=87);p=9.0e4/(1+np.exp(np.clip(d/.006,-40,40)));mvf=np.clip(.80+.42*nt.fbm(s.P*[1,.45],1/.55,2,seed=90),.25,.93);rw=.040
+            w=(slice(None),slice(None));X,Y=s.gx[None],s.gy[:,None];d=np.abs(np.abs(X-cart_x(Y)-.035*nt.fbm(s.P*[.3,1],1/.9,2,seed=84))-CW)-cart_w(X,Y)+.030*nt.fbm(s.P,1/.16,3,seed=87);p=9.0e4/(1+np.exp(np.clip(d/.006,-40,40)));mvf=np.clip(.88+.40*nt.fbm(s.P*[1,.45],1/.55,2,seed=90),.35,.95);rw=.058;tn=.95
         elif kind=='roll':
             ln,rb=yaw,side;w,X,Y=s.win(x,y-ln/2,ln/2+.08);q=np.clip((Y-(y-ln))/ln,0,1);xc=x+.05*np.sin((Y-y)*5.);r_=rb*(.35+.65*q);d=np.maximum(np.abs(X-xc)-r_*.75,np.maximum(Y-y,y-ln-Y));p=300*(.4+.6*q)/(1+np.exp(np.clip(d/.002,-40,40)));mvf=0.;rw=.006
         else:
@@ -192,7 +201,7 @@ class Snow:
         mv=m*k*mvf;rim=np.exp(-((d-rw*.8)/rw)**2)*(d>0)*(1+.5*nt.fbm(np.stack(np.broadcast_arrays(X,Y),-1),1/.03,2,seed=5));rim=np.maximum(rim,0);M=mv.sum();q=rim/max(rim.sum(),1e-9)*M;s.led['rim']+=M*s.AC;m2=m-mv
         if kind=='roll': tk=4/3*np.pi*side**3*220./s.AC;f=min(tk/max(float((m2*k).sum()),1e-9),.5);dm=m2*k*f;m2=m2-dm;s.led['ball']=s.led.get('ball',0)+dm.sum()*s.AC   # 転がりながら拾った雪
         s.h[w]=np.maximum(m2/r2+q/RHOR,.004);s.m[w]=m2+q;s.steps+=1
-        if kind in('cat','sled','cart'): s.relax(w,tn,20 if kind=='cat' else 12)
+        if kind in('cat','sled','cart'): s.relax(w,tn,dict(cat=20,sled=12,cart=60)[kind])
 def shade(h,f):
     import cv2;z=h+0;dy,dx=np.gradient(z,RY,RX);n=np.stack([-dx,-dy,np.ones_like(z)],-1);n/=np.linalg.norm(n,axis=-1,keepdims=True);l=nrm(A3(-.62,.42,.50));s=np.clip(n@l,0,1)/l[2];s=np.clip(s*.62,0,1.0);c=np.array([52,72,118])*(1-s[...,None])+np.array([252,238,214])*s[...,None];im=c.transpose(1,0,2)[:,::-1];im=cv2.resize(np.clip(im,0,255).astype(np.float32),(1120,int(1120*NX/NY)),interpolation=cv2.INTER_AREA).astype(np.uint8)
     from PIL import Image
@@ -245,15 +254,15 @@ def surface(d):
     ex=np.minimum(x-X0,X1-x)[None];ey=np.minimum(y-Y0,Y1-y)[:,None];f=np.clip(np.minimum(ex,ey)/.16,0,1);f=f*f*(3-2*f);D*=f
     # 古さ t(0=新雪 1=締まった古い雪): 踏み固め + 風食で出た所 + 風紋の谷。外周では 0(street の新雪と色もつなぐ)
     comp=.90*np.clip((rho-135)/150,0,1)**.8;sc_=np.clip(-up(cv2.GaussianBlur(d['net'],(0,0),1.2),1)/.013-.10,0,1);tr=np.clip(-(D-cv2.GaussianBlur(D.astype(np.float32),(0,0),21))/.006,0,1);t=(1-(1-comp)*(1-.62*sc_)*(1-.30*tr))*f
-    X,Y=np.meshgrid(x,y);Zs=up(b0,3)+D;nr=np.abs(np.abs(X-cart_x(Y))-CW)<.17;st,sr=np.full(X.shape,-9.),np.zeros(X.shape);a,b=stones(X[nr],Y[nr]);st[nr]=a;sr[nr]=b;fl=up(b0,3)-d['bg']-up(ini,1);st=np.where((f>.97)&nr,fl+st,-9.);cob=st>Zs+.0004;return x,y,np.where(cob,st,Zs),D,rho,np.where(cob,2.+.98*sr,t),nr&(f>.97)
+    X,Y=np.meshgrid(x,y);Zs=up(b0,3)+D;nr=np.abs(np.abs(X-cart_x(Y))-CW)<.30;st,sr=np.full(X.shape,-9.),np.zeros(X.shape);a,b=stones(X[nr],Y[nr]);st[nr]=a;sr[nr]=b;fl=up(b0,3)-d['bg']-up(ini,1);st=np.where((f>.97)&nr,fl+st,-9.);cob=st>Zs+.0004;return x,y,np.where(cob,st,Zs),D,rho,np.where(cob,2.+.98*sr,t),cob
 def stones(X,Y):
     """丸石の頂の形: 街路区画と同じ大きさ(11.8×15.8cm)の千鳥の列。戻り値 = 床からの高さ, 石ごとの乱数"""
     h=lambda a,b:(lambda v:v-np.floor(v))(np.sin(a*127.1+b*311.7)*43758.5453);pu,py=.118,.158;Y1_=Y-.05*np.sin(X*1.1);j=np.floor(Y1_/py);u=X/pu-.5*(j%2);i=np.floor(u);r1,r2,r3,r4=[h(i+17*k,j+5*k) for k in range(4)]
     a=(u-i-.5-.05*(r1-.5))*2/(.90+.08*r2);b=(Y1_/py-j-.5-.05*(r3-.5))*2/(.90+.08*r4);t=(r1-.5)*.14;a,b=a*np.cos(t)-b*np.sin(t),a*np.sin(t)+b*np.cos(t);q=(np.abs(a)**3.2+np.abs(b)**3.2)**(1/3.2);dome=np.clip(1-q**4.2,0,1)**.5
-    return .0125+.010*(r2-.5)-.034*(1-dome)+.004*(r3-.5)*a+.004*(r4-.5)*b,r4
+    return .0165+.010*(r2-.5)-.034*(1-dome)+.004*(r3-.5)*a+.004*(r4-.5)*b,r4
 def _lin(A,s):
     w=np.arange(s)/s;q=(A[:-1,None]*(1-w)[None,:,None]+A[1:,None]*w[None,:,None]).reshape(-1,A.shape[1]);A=np.concatenate([q,A[-1:]]);q=(A[:,:-1,None]*(1-w)+A[:,1:,None]*w).reshape(len(A),-1);return np.concatenate([q,A[:,-1:]],1)
-def snow_mesh(mb,d,tol=.00014,log=print):
+def snow_mesh(mb,d,tol=.000155,log=print):
     """48mm 区画ごとに 4/8/16/48mm の刻みを選ぶ適応網目。補間誤差が 許容=tol×カメラ距離 を超えない最も粗い刻み。隣と刻みが違う辺は粗い側の直線に合わせ、隙間を作らない"""
     x,y,Z,D,rho,tt,nr=surface(d);ny,nx=Z.shape;by,bx=(ny-1)//B,(nx-1)//B;st=np.ones((by,bx),int);yc=y[B//2::B][:by][:,None];xc=x[B//2::B][:bx][None];T_=tol*np.maximum(np.hypot(xc-.35,yc+5.3),3.)*(1+2.*(yc<-2.75))
     for s in(2,4,12):
@@ -291,7 +300,7 @@ def snow_mesh(mb,d,tol=.00014,log=print):
 def litter(mb,zf,rf,rng):
     """最前の粒立ち: 風で転がってきた氷の粒(風紋の谷と風下側に溜まる)、小さな雪塊と雪玉、松葉、赤い実"""
     import trimesh;ic=trimesh.creation.icosphere(subdivisions=2);oc=np.array([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1.]]);of=np.array([[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]])
-    n=60000;x=rng.uniform(X0+.08,X1-.08,n);y=-2.75+4.6*rng.random(n)**1.7;r=rf(x,y);dn=np.exp(-np.maximum(r+.0015,0)/.0016)*(.25+.9*np.clip(.5+nt.fbm(np.stack([x,y],-1),1/.45,3,seed=91),0,1));k=np.flatnonzero(rng.random(n)<dn)[:7000];a=.0005+.0010*rng.random(len(k))**1.8
+    n=60000;x=rng.uniform(X0+.08,X1-.08,n);y=-2.75+4.6*rng.random(n)**1.7;r=rf(x,y);dn=np.exp(-np.maximum(r+.0015,0)/.0016)*(.25+.9*np.clip(.5+nt.fbm(np.stack([x,y],-1),1/.45,3,seed=91),0,1));k=np.flatnonzero(rng.random(n)<dn)[:5000];a=.0005+.0010*rng.random(len(k))**1.8
     def quat(m): q=rng.normal(size=(m,4));q/=np.linalg.norm(q,axis=1,keepdims=True);a_,b,c,d=q.T;return np.stack([1-2*(c*c+d*d),2*(b*c-a_*d),2*(b*d+a_*c),2*(b*c+a_*d),1-2*(b*b+d*d),2*(c*d-a_*b),2*(b*d-a_*c),2*(c*d+a_*b),1-2*(b*b+c*c)],-1).reshape(-1,3,3)
     v=np.einsum('nij,nvj->nvi',quat(len(k)),oc[None]*(a[:,None,None]*rng.uniform(.65,1.25,(len(k),1,3))))+np.stack([x[k],y[k],zf(x[k],y[k])+a*.45],-1)[:,None];mb.raw(v.reshape(-1,3),(of[None]+np.arange(len(k))[:,None,None]*6).reshape(-1,3),'princess_grain',smooth=False,r=.5)
     def lump(px,py,rr,sink,amp,seed): w=np.asarray(ic.vertices);w=w*(1+amp*nt.fbm(w,1.1,3,seed=seed))[:,None]*rr*rng.uniform(.9,1.1,3);mb.raw(w+[px,py,float(zf(px,py))+rr*sink],np.asarray(ic.faces),'snow_fine',r=.5)
@@ -321,7 +330,7 @@ def clump_mesh(mb,d,zf,rng):
         for p,q in zip(P,r):
             if not(X0+.05<p[0]<X1-.05 and Y0+.05<p[1]<Y1-.05): continue
             top=2*q*.95-bury
-            if top<.0015: continue
+            if top<.0015 or (p[1]>3 and q<.0024): continue   # 遠い所の小粒は画素より小さい
             put(A3(p[0],p[1],float(zf(p[0],p[1]))+q*.55-bury*.6),q,0 if p[1]<3 else 1)
     # いま宙にある粒: 後ろ足の爪先が蹴った 0.12〜0.2 秒後
     for i in range(150):
@@ -330,5 +339,5 @@ def clump_mesh(mb,d,zf,rng):
     for l in(0,1):
         if VV[l]: mb.raw(np.concatenate(VV[l]),np.concatenate(FF[l]),'snow_fine',r=.5)
 def add(o,cached,log):
-    d=cached('tracks',lambda:simulate(log));mb=MB(9);zf,rf=snow_mesh(mb,d,log=log);n0=sum(map(len,mb.F));clump_mesh(mb,d,zf,np.random.default_rng(2));n1=sum(map(len,mb.F));litter(mb,zf,rf,np.random.default_rng(3));o.mesh('snow',mb);log('雪面',n0,'蹴った粒',n1-n0,'最前の粒と小物',sum(map(len,mb.F))-n1);return zf
+    d=cached('tracks',lambda:simulate(log));mb=MB(9);zf,rf=snow_mesh(mb,d,log=log);n0=sum(map(len,mb.F));clump_mesh(mb,d,zf,np.random.default_rng(2));n1=sum(map(len,mb.F));litter(mb,zf,rf,np.random.default_rng(3));o.mesh('snow',mb);import trail;trail.add(o,d,log);log('雪面',n0,'蹴った粒',n1-n0,'最前の粒と小物',sum(map(len,mb.F))-n1);return zf
 if __name__=='__main__': simulate()

@@ -27,6 +27,16 @@ def solids(names=('farshore','town','harbor','street'),data=None):
 def blocked(R):
     """全区画の升を 1m 太らせた整列済みの鍵"""
     K=np.unique(np.concatenate([v[0] for v in R.values()]));return np.unique(np.concatenate([K+a*100000+b for a in(-1,0,1) for b in(-1,0,1)]))
+def blocked_cached(own):
+    """他区画の升は pkl の更新時刻ごとに控える(同じ版なら読み直さない)"""
+    L=[blocked(solids(('mountains',),{'mountains':own}))]
+    for n in('farshore','town','harbor','street'):
+        f=f'{O.BUILD}/{n}.pkl'
+        if not os.path.exists(f): continue
+        c=f'{O.BUILD}/mountains_ov_{n}_{int(os.path.getmtime(f))}.npy'
+        if not os.path.exists(c): np.save(c,blocked(solids((n,))))
+        L.append(np.load(c))
+    return np.unique(np.concatenate(L))
 def hits(B,c): i=np.minimum(np.searchsorted(B,c),len(B)-1);return bool((B[i]==c).any())
 def grove_cells(d):
     out=[]

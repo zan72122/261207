@@ -29,6 +29,10 @@ def horizon(sky):
     """仰角0.36°未満は雲の光線追跡が打ち切られて段差が出るので、0.36°の色を水面の端(-0.23°)まで赤みへ緩く落としながら延ばし、以下は暗い青へ"""
     H=len(sky);E=np.degrees(np.pi/2-(np.arange(H)+.5)/H*np.pi);hi=int(np.argmax(E<.36));h0=sky[hi-2:hi].mean(0);h0=(np.roll(h0,1,0)+h0+np.roll(h0,-1,0))/3;e=E[hi:];g=np.clip((.36-e)/.66,0,1)[:,None,None];h=h0[None]*(1-g*np.array([.16,.30,.26]))
     b=-e;t=np.clip((b-.25)/3.,0,1);t=(t*t*(3-2*t))[:,None,None];deep=np.array([.030,.044,.095]);k=np.clip((b-3)/40,0,1)[:,None,None];hd=h0[None]*np.array([.045,.045,.055]);sky[hi:]=(h*(1-t)+t*(hd+deep)*(1-.45*k)).astype(np.float32);return sky
+def west(sky):
+    """残照を画面の外(方位 316°より西)へ広げる手合わせの係数: 主峰の南西斜面へ届く暖かい照度を増やし、遠近の段を付ける。
+    WEST=(中心方位, 幅σ°, 仰角の減衰°, 倍率)。計算値(太陽方位307°)では西の残照は 1/4 の明るさで、これは絵のための誇張"""
+    H,W=sky.shape[:2];E=90-(np.arange(H)+.5)/H*180;A=(np.arange(W)+.5)/W*360;c,w,e1,g=WEST;k=np.exp(-.5*(((A-c+180)%360-180)/w)**2)*np.clip((316-A)/14,0,1)*(A>150);v=np.exp(-np.maximum(E,0)/e1)*(E>-.4);return sky*(1+(g-1)*(v[:,None]*k[None])[...,None]*np.array([1.,.85,.55],np.float32)).astype(np.float32)
 def planck_rgb(T): l=LAM*1e-9;s=1/(l**5*(np.exp(1.4387769e-2/(l*T))-1));c=gamut(rgb(s[None]))[0];return c/(c@[.2126,.7152,.0722])
 def main(W=4096,only_clear=False,t0=time.time()):
     H=W//2;p=P;el,az,sp,tr=clear(p);G=rgb(sp)
@@ -60,7 +64,10 @@ def main(W=4096,only_clear=False,t0=time.time()):
             return o
         def fcl(q,sh,ch):
             n=len(q);cl=np.zeros((n,3),np.float32);ct=np.ones(n,np.float32);L.clouds(f32(q),C.c_int64(n),f32(qd),f32(ql),len(qd),f(saz),f32(sr),nsh,nss,f(ds),f(CLOUD_GAIN),f(GLOW_GAIN),f(grow),f32(cl),f32(ct));return np.concatenate([cl,ct[:,None]],1).reshape(sh+(4,))
-        o=win(fcl,4);cl=np.maximum(o[...,:3],0);ct=np.clip(o[...,3],0,1);print(f'[空] 雲 {time.time()-t0:.1f}s grow/100km={np.exp(grow*100):.2f} T平均={ct.mean():.3f}')
+        import hashlib;ck=R_+'/build/mountains_cloud_'+hashlib.md5((repr((W,p,CLOUD_GAIN,GLOW_GAIN))+open(os.path.dirname(os.path.abspath(__file__))+'/sky.cpp').read()).encode()).hexdigest()[:10]+'.npy'
+        if os.path.exists(ck): o=np.load(ck).astype(np.float32)
+        else: o=win(fcl,4);np.save(ck,o.astype(np.float16))
+        cl=np.maximum(o[...,:3],0);ct=np.clip(o[...,3],0,1);print(f'[空] 雲 {time.time()-t0:.1f}s grow/100km={np.exp(grow*100):.2f} T平均={ct.mean():.3f}')
         # 遠い雲は手前の大気で空の色へ馴染む(消散は550nmの透過で代表)
         dist=np.minimum(6./np.maximum(np.sin(E[:nu]),.012),300);aer=np.exp(-dist/190.)[:,None,None]
         S=sky[:nu];T=1-(1-ct)[...,None]*aer
@@ -70,9 +77,12 @@ def main(W=4096,only_clear=False,t0=time.time()):
         k=0;pe=np.arcsin(z);z[0]=np.sin(np.radians(10.6));pe[0]=np.radians(10.6);a[0]=np.radians(338.);Tc[0]=5600   # 0番は宵の明星
         for i in range(N):
             r=(np.pi/2-pe[i])/np.pi*H-.5;cc=a[i]/(2*np.pi)*W-.5;bg=float(S[min(nu-1,int(r)),int(cc)%W].mean());amp=.040*fl[i]**.78*np.clip(.30/(bg+.05),0,1.6)*np.clip((np.degrees(pe[i])-3.5)/7,0,1)
-            if i==0: amp=7.
+            if i==0: amp=3.6
             if amp<.012: continue
-            k+=1;sg=.50*(W/4096)**.5;sx=sg/np.cos(pe[i]);r0,r1=int(np.floor(r-2)),int(np.floor(r+3));w=int(np.ceil(3*sx))+1;c0=int(np.floor(cc))-w;rr=np.arange(max(r0,0),min(r1+1,nu));ccc=np.arange(c0,c0+2*w+2);kn=np.exp(-.5*((rr[:,None]-r)/sg)**2-.5*((ccc[None]-cc)/sx)**2);st[rr[:,None],ccc[None]%W]+=(kn*min(amp,2.6 if i else 7.))[...,None]*(planck_rgb(Tc[i])**.8).astype(np.float32)
+            k+=1;sg=(.50 if i else .85)*(W/4096)**.5;sx=sg/np.cos(pe[i]);r0,r1=int(np.floor(r-2)),int(np.floor(r+3));w=int(np.ceil(3*sx))+1;c0=int(np.floor(cc))-w;rr=np.arange(max(r0,0),min(r1+1,nu));ccc=np.arange(c0,c0+2*w+2);kn=np.exp(-.5*((rr[:,None]-r)/sg)**2-.5*((ccc[None]-cc)/sx)**2);st[rr[:,None],ccc[None]%W]+=(kn*min(amp,2.6 if i else 7.))[...,None]*(planck_rgb(Tc[i])**.8).astype(np.float32)
+        # 宵の明星のにじみ(大気の小角散乱)と、まわりの淡い星: 残照の空でも数点だけ読める明るさ(手合わせ)
+        for (sa,se,am,sg,tc) in((338.,10.6,.42,2.6,5600),(338.,10.6,.10,7.,5200),(341.9,13.0,.85,.55,8200),(334.3,13.7,.62,.55,6500),(345.6,11.2,.50,.5,7400),(331.2,12.3,.36,.5,5000),(349.4,13.9,.62,.5,9000),(354.6,12.1,.42,.5,6000)):
+            r=(90-se)/180*H-.5;cc=sa/360*W-.5;w=int(4*sg)+3;rr=np.arange(int(r)-w,int(r)+w+1);ccc=np.arange(int(cc)-w,int(cc)+w+1);kn=np.exp(-.5*((rr[:,None]-r)/sg)**2-.5*((ccc[None]-cc)*np.cos(np.radians(se))/sg)**2);st[rr[:,None],ccc[None]%W]+=(kn*am)[...,None]*(planck_rgb(tc)**.8).astype(np.float32)
         print(f'[空] 星 {k} 個 {time.time()-t0:.1f}s')
         # オーロラ(3Dの幕3枚)
         au=np.zeros((nu,W,3),np.float32);res=2.;x0,y0,gx,gy=-1300.,100.,1300,900;from scipy.spatial import cKDTree
@@ -84,13 +94,14 @@ def main(W=4096,only_clear=False,t0=time.time()):
             au+=amp*(o[...,:1]*CG*.0150+o[...,1:2]*CR*.0070+o[...,2:]*CV*.0120).astype(np.float32)
         au*=AURORA*np.clip((np.degrees(E[:nu])-4)/7,0,1)[:,None,None];print(f'[空] オーロラ最大 {au.max():.3f} {time.time()-t0:.1f}s')
         au*=np.clip(.75/(S@np.array([.2126,.7152,.0722],np.float32)+.12),0,1)[...,None]   # 明るい残照の前では見えにくい
+        azd=(np.degrees(A)[None]+180)%360-180+.32*(np.degrees(E[:nu])[:,None]-10);au*=(1+AUR_ONE*sum(k*np.exp(-.5*((azd-c)/w)**2) for c,w,k in((-3.4,.8,.45),(-.6,1.0,1.),(1.9,.7,.6),(4.3,.6,.35)))*np.clip((np.degrees(E[:nu])[:,None]-5.5)/5,0,1)**1.5).astype(np.float32)[...,None]   # 主峰の左上に1筋だけ読める明るさ(手合わせ)
         sky[:nu]=(S+st+au)*T+cl*aer
-    sky=horizon(sky)
+    sky=west(horizon(sky))
     sky=np.maximum(sky,1e-4);w=np.cos(E)[:,None]*np.maximum(np.sin(E),0)[:,None]*(np.pi/H)*(2*np.pi/W);Eh=(sky*w[...,None]).sum((0,1));Yl=lambda c:float(np.dot(c,[.2126,.7152,.0722]))
     print(f'[空] 雪面照度 E={Eh.round(3)} Y={Yl(Eh):.3f} 雪輝度≒{Yl(Eh)*.93/np.pi:.3f} 天頂={sky[:8].mean((0,1)).round(3)} Ymax={(sky@[.2126,.7152,.0722]).max():.2f}')
     for a in(-38,-20,-5,12,28): print('az',a,[tuple(sky[int((90-e)/180*H),int((a%360)/360*W)].round(3).tolist()) for e in(.5,3,7,12,20,45)])
     out=R_+'/build/sky.npy';np.save(out+'.tmp.npy',sky.astype(np.float32));os.replace(out+'.tmp.npy',out);print(out,sky.shape,f'{time.time()-t0:.1f}s');return sky
-CLOUD_GAIN=1.3;GLOW_GAIN=4.6;AURORA=2.4
+CLOUD_GAIN=1.3;GLOW_GAIN=4.6;AURORA=2.4;AUR_ONE=3.;WEST=(272.,26.,11.,4.)
 def preview(sky):
     import cv2;from render import post;H,W=sky.shape[:2];o=R_+'/wip/mountains/'
     x=cv2.resize(np.roll(sky,W//2,1),(2048,1024),interpolation=cv2.INTER_AREA);cv2.imwrite(o+'sky_all.png',post.grade(x*.7)[...,::-1])

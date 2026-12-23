@@ -7,9 +7,9 @@ W0=['plank_red','plank_ochre','plank_white','plank_blue','plank_green','plank_te
 def specs():
     S=[];a=lambda n,k,ex=(),**kw:S.append((n,k,kw,ex))
     a('han1','h',('sign','garland'),wall='brick',wall0='ashlar',axis='y',stepped=True,trim='trim_cream',floors=3,w=6.4,d=10,ground='shop',pitch=54)
-    a('han2','h',('sign','barrels'),wall='stucco_ochre',axis='y',stepped=True,trim='trim_white',floors=4,w=6.8,d=10.5,ground='shop',pitch=56,roof='rooftile')
+    a('han2','h',('sign','barrels'),wall='stucco_ochre',axis='y',stepped=True,trim='trim_white',floors=4,w=6.8,d=10.5,ground='shop',pitch=56,roof='rooftile',shutters='trim_blue')
     a('han3','h',('garland','heap'),wall='stucco_pink',axis='y',stepped=True,trim='trim_white',floors=3,w=5.6,d=10,ground='door',pitch=58,shutters='trim_green')
-    a('han4','h',('crates',),wall='stucco_blue',axis='y',stepped=True,trim='trim_cream',floors=4,w=7.4,d=11,ground='shop',pitch=52)
+    a('han4','h',('crates',),wall='stucco_cream',axis='y',stepped=True,trim='trim_red',floors=4,w=7.4,d=11,ground='shop',pitch=52,shutters='trim_red')
     a('gab1','h',('balcony','wood'),wall='plank_ochre',axis='y',floors=3,w=6.2,d=9.5,pitch=56,shutters='trim_green')
     a('gab2','h',('ladder','sled'),wall='plank_red',axis='y',floors=2,w=6.6,d=9,pitch=58)
     a('gab3','h',('balcony','bench'),wall='plank_white',axis='y',floors=3,w=6.0,d=9,pitch=60,shutters='trim_blue',trim='trim_blue')
@@ -21,7 +21,7 @@ def specs():
     a('flat3','h',('porch',),wall='plank_green',axis='x',floors=2,w=8.4,d=8,pitch=50,dormers=1)
     a('flat4','h',('stair','crates'),wall='plank_ochre',axis='x',floors=2,w=8.0,d=7.4,pitch=52,dormers=2,roof='rooftile')
     a('flat5','h',('sign','sled'),wall='stucco_cream',axis='x',floors=3,w=9.4,d=8.4,pitch=45,dormers=3,ground='shop',roof='rooftile',shutters='trim_blue')
-    a('flat6','h',('leanto','heap'),wall='plank_violet',axis='x',floors=2,w=7.8,d=7.8,pitch=54,dormers=1)
+    a('flat6','h',('leanto','heap'),wall='plank_rose',axis='x',floors=2,w=7.8,d=7.8,pitch=54,dormers=1,shutters='trim_white')
     a('hip1','g',('garland','bench'),wall='plank_cream',hip=1.,axis='x',floors=2,w=11,d=9.5,pitch=42,dormers=3,trim='trim_white',chim=2)
     a('hip2','g',('porch',),wall='stucco_ochre',hip=.5,axis='x',floors=3,w=12,d=10,pitch=48,dormers=4,chim=3,roof='rooftile',trim='trim_cream')
     a('mans','g',('balcony','garland'),wall='brick',wall0='ashlar',axis='x',floors=3,w=13,d=10,pitch=50,dormers=5,chim=3,trim='trim_cream')
@@ -76,12 +76,18 @@ def dens(x,y,d):
 def glow(x,y,rng):
     """灯りの粗密: 岸と広場・教会・石段口は明るく、上の段と町外れは疎ら。大きな斑で暗い一角も作る"""
     d=float(T.coast_dist(x,y));g=lambda c,r:np.exp(-((x-c[0])**2+(y-c[1])**2)/r**2);n=float(nt.fbm(np.array([[x,y]]),1/55.,3,seed=91)[0]);return float(np.clip((.46+.42*np.exp(-(d/42)**2)+.55*g(PLAZA,42)+.30*g((-138,842),30)+.30*g((186,780),28)+.75*n)*rng.normal(1,.16),.10,1.4))
+from scipy.ndimage import map_coordinates
 def build(o):
     rng=np.random.default_rng(20261);t0=time.time();lib=protos(O.BUILD+'/farshore_cache_town.pkl');print('複製元',round(time.time()-t0,1),flush=True)
     for n,(k,m,l,sp,sz) in lib['h'].items(): o.proto(n,m,l,sp)
     for n,m in lib['t'].items(): o.proto(n,m)
     for i,m in enumerate(lib['c']): o.proto(f'clutter{i}',m)
     m,l=lamp_post(3.7);o.proto('lamp',m,l);m,l=lamp_post(4.6,True,L=420.);o.proto('lamp2',m,l)
+    import castle as CS;_,(cgx,cgy,cgz)=CS.crag(CS.path()[0])
+    def oncrag(f):
+        """敷地が城の岩山(地面より高い岩)に掛かるか"""
+        q=np.concatenate([f,(f+np.roll(f,-1,0))/2,f.mean(0)[None]]);u=(q[:,0]-CASTLE[0]-cgx[0])/(cgx[1]-cgx[0]);v=(q[:,1]-CASTLE[1]-cgy[0])/(cgy[1]-cgy[0]);k=(u>1)&(v>1)&(u<len(cgx)-2)&(v<len(cgy)-2)
+        return bool(k.any()) and bool((map_coordinates(cgz,[v[k],u[k]],order=1)-H(q[k,0],q[k,1])).max()>.45)
     occ=Raster();circ=lambda c,r,n=12:np.stack([c[0]+r*np.cos(np.arange(n)*2*np.pi/n),c[1]+r*np.sin(np.arange(n)*2*np.pi/n)],-1)
     occ.add(circ(CASTLE,57));[occ.add(q) for q in res_quads()];px,py=PLAZA;plz=np.array([(px-23,py-13),(px+23,py-13),(px+23,py+30),(px-23,py+30)]);occ.add(plz)
     roads=[]
@@ -102,10 +108,14 @@ def build(o):
         RZ.append((d,p,z));N=nt.fbm(np.stack([s,np.full(len(s),d)],-1),1/7.,3,seed=4)
         off=np.array([-wd,-wd+.45,-1.25,-1.0,-.62,-.42,.42,.62,1.0,1.25,wd-.55,wd,wd+1.5]);dz=np.array([.30,.10,.03,-.07,-.07,.02,.02,-.07,-.07,.03,.10,.34,.0]);Q=p[:,None]+n[:,None]*(off+0*.1)[None,:,None];Q[:,2:-3]+=n[:,None]*(N*.35)[:,None,None];Z=z[:,None]+dz[None];Z[:,[0,1,-3,-2]]+=.08*nt.fbm(Q[:,[0,1,-3,-2]],1/2.3,3,seed=9)
         if di: Z[:,-1]=np.maximum(H(Q[:,-1,0],Q[:,-1,1])+.05,Z[:,-2]-.8);Z[:,-2]=np.maximum(Z[:,-2],Z[:,-1]*.55+Z[:,-3]*.45)
+        tp=np.clip(np.minimum(s,s[-1]-s)/11.,0,1);tp=tp*tp*(3-2*tp) if di else np.ones(len(s));Z=Z-(1-tp)[:,None]*.75   # 端は雪の斜面へ潜らせる
         V=np.concatenate([Q,Z[...,None]],-1);rm.grid(V[:,:4],'farshore_road');rm.grid(V[:,3:5],'farshore_rut');rm.grid(V[:,4:8],'farshore_road');rm.grid(V[:,7:9],'farshore_rut');rm.grid(V[:,8:],'farshore_road')
         if di:   # 谷側の石垣 + 笠石の雪
-            a=p-n*wd;lo=np.minimum(H(a[:,0],a[:,1]),z)-1.2;V=np.stack([np.concatenate([a-n*.22,lo[:,None]],1),np.concatenate([a-n*.10,(z+.42)[:,None]],1),np.concatenate([a+n*.28,(z+.42)[:,None]],1),np.concatenate([a+n*.28,(z-.2)[:,None]],1)],1);rm.grid(V,'rubble',smooth=False)
-            V=np.stack([np.concatenate([a-n*.16,(z+.41)[:,None]],1),np.concatenate([a-n*.10,(z+.54+.04*N)[:,None]],1),np.concatenate([a+n*.1,(z+.60+.05*N)[:,None]],1),np.concatenate([a+n*.27,(z+.53)[:,None]],1),np.concatenate([a+n*.33,(z+.41)[:,None]],1)],1);rm.grid(V,'snow_fine')
+            a=p-n*wd;ha=H(a[:,0],a[:,1]);lo=np.minimum(ha,z)-1.2;z0_=z;z=z*tp+(np.minimum(ha,z)-1.0)*(1-tp)
+            for i in range(3,len(p)-3,3):   # 石垣の裾の木と茂み: 長い直線を割る
+                if di>=3 and rng.random()<.42: q=a[i]-n[i]*rng.uniform(1.3,2.6);occ.add(circ(q,1.6));o.place(f'fir{rng.integers(5)}' if rng.random()<.7 else f'bare{rng.integers(4)}',trans(*q,float(H(q[:1],q[1:])[0])-.25)@rotz(rng.uniform(0,360))@scale(rng.uniform(.38,.75)))
+            V=np.stack([np.concatenate([a-n*.22,lo[:,None]],1),np.concatenate([a-n*.10,(z+.42)[:,None]],1),np.concatenate([a+n*.28,(z+.42)[:,None]],1),np.concatenate([a+n*.28,(z-.2)[:,None]],1)],1);rm.grid(V,'rubble',smooth=False)
+            V=np.stack([np.concatenate([a-n*.16,(z+.41)[:,None]],1),np.concatenate([a-n*.10,(z+.54+.04*N)[:,None]],1),np.concatenate([a+n*.1,(z+.60+.05*N)[:,None]],1),np.concatenate([a+n*.27,(z+.53)[:,None]],1),np.concatenate([a+n*.33,(z+.41)[:,None]],1)],1);rm.grid(V,'snow_fine');z=z0_
             k=(p[:,1]<950);ii=np.flatnonzero(k)
             if len(ii)>4: L=np.concatenate([(p+n*(wd+1.2))[ii],(p-n*(wd-.2))[ii][::-1]]);o.cut(L,-.9)
         # 街灯
@@ -147,7 +157,7 @@ def build(o):
                 q=np.array([np.interp(u,s,p[:,k]) for k in(0,1)]);ta=np.array([np.interp(max(u-w/2,0),s,p[:,k]) for k in(0,1)]);tb=np.array([np.interp(u+w/2,s,p[:,k]) for k in(0,1)]);tg=nrm(tb-ta);nr=np.array([-tg[1],tg[0]])
                 yaw=np.degrees(np.arctan2(nr[1],nr[0]))-90+rng.normal(0,1.8)+(rng.choice([-1,1])*rng.uniform(3,12) if di>5 or x0<-130 else 0)
                 x,y=q+nr*(wd+.75+(1.5 if di else 1.)+rng.uniform(0,1.2 if di else .5));f=SC.foot(x,y,yaw,(w+.7)*sc,(dp+.6)*sc)
-                if not occ.free(f) or (T.coast_dist(f[:,0],f[:,1])<2).any() or cl.hit(n,x,y,yaw,w,dp,sc): continue
+                if not occ.free(f) or (T.coast_dist(f[:,0],f[:,1])<2).any() or oncrag(f) or cl.hit(n,x,y,yaw,w,dp,sc): continue
                 hz=H(f[:,0],f[:,1]);rz=float(np.interp(u,s,rz_));zb=max(rz+.12,hz.max()-1.4)
                 occ.add(f);cl.add(n,x,y,yaw,w,dp,sc);cnt[n]+=1;houses.append((x,y,zb,yaw,w,dp));o.place(n,trans(x,y,zb)@rotz(yaw)@scale(sc,sc,sc*rng.uniform(.96,1.06)),seed=int(rng.integers(1e6)),lit=glow(x,y,rng));c+=w*sc+rng.uniform(.15,1.5 if di<5 else 5.);done=True;break
             if not done: c+=1.5
@@ -155,7 +165,7 @@ def build(o):
     P=SC.poisson(rng,-330,330,700,1010,15.,mask=lambda q:(lambda d:np.where((d>14)&(d<232),.9,0.))(T.coast_dist(q[:,0],q[:,1])))
     for x,y in P:
         n=str(rng.choice(['cot1','cot2','cot3','cot4','cot5','cot6','barn2','gab2','flat6','gab6']));w,dp,_=size[n];d=float(T.coast_dist(x,y));g=np.array([float(T.coast_dist(x+3,y)-T.coast_dist(x-3,y)),float(T.coast_dist(x,y+3)-T.coast_dist(x,y-3))]);yaw=np.degrees(np.arctan2(g[1],g[0]))-90+rng.choice([0,0,90,-90,0])+rng.normal(0,7);f=SC.foot(x,y,yaw,w+.8,dp+.8)
-        if rng.random()>dens(x,y,d) or not occ.free(f,.25) or cl.hit(n,x,y,yaw,w,dp,1.06): continue
+        if rng.random()>dens(x,y,d) or not occ.free(f,.25) or oncrag(f) or cl.hit(n,x,y,yaw,w,dp,1.06): continue
         hz=H(f[:,0],f[:,1]);occ.add(f);cl.add(n,x,y,yaw,w,dp,1.06);cnt[n]+=1;houses.append((x,y,0,yaw,w,dp));o.place(n,trans(x,y,max(hz.min()+.35,hz.max()-1.5))@rotz(yaw)@scale(rng.uniform(.92,1.06)),seed=int(rng.integers(1e6)),lit=glow(x,y,rng))
     print('家',len(houses),cnt,round(time.time()-t0,1),flush=True)
     # 庭の小物と木

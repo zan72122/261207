@@ -79,6 +79,9 @@ def clock(c,M,r=1.35):
     m.cyl(xf(np.array([0,-.18,0]),M),xf(np.array([0,-.28,0]),M),.12,'gold_paint',n=10)
 def pinnacle(m,M,h=2.6,w=.55):
     m.box((0,0,h*.2),(w,w,h*.4),W,M=M);m.lathe([(w*.78,h*.38),(w*.70,h*.44),(.03,h)],4,K,M=M@rotz(45),smooth=False);m.sphere(xf(np.array([0,0,h]),M),.09,K,6,4)
+    for k in range(4):   # 角の拳花と、肩・頂に載る雪
+        t=.12+.2*k;rr=w*.70*(1-t)+.03*t;[m.sphere(xf(np.array([rr*np.cos(a),rr*np.sin(a),h*(.44+.56*t)]),M@rotz(45)),.055*(1.25-t*.6),K,5,4) for a in np.arange(4)*np.pi/2]
+    m.lathe([(w*.80,h*.385),(w*.83,h*.41),(w*.66,h*.47),(w*.52,h*.50)],4,'snow_fine',M=M@rotz(45),caps=False);m.sphere(xf(np.array([0,0,h+.06]),M),(.10,.10,.07),'snow_fine',7,5)
     for a in range(4): m.poly(xf(np.array([(-w/2,-w/2-.02,h*.36),(w/2,-w/2-.02,h*.36),(0,-w/2-.02,h*.6)]),M@rotz(a*90)),K)
 def roof(c,x0,x1,y0,y1,z,h,ov=.45,mat='slate'):
     """棟が Y 方向の急な切妻"""
@@ -93,7 +96,7 @@ def spire_snow(r0,z0,r1,z1,M,n=8,seed=3):
     m=MB(seed)
     for k in range(n):
         a0,a1=np.radians([k*360/n,(k+1)*360/n]);A=np.array([np.cos(a0),np.sin(a0)]);B=np.array([np.cos(a1),np.sin(a1)]);u=np.linspace(0,1,15);v=np.linspace(0,1,110);U,W_=np.meshgrid(u,v,indexing='ij');R=r0+(r1-r0)*W_;Z=z0+(z1-z0)*W_
-        X=(A[0]*(1-U)+B[0]*U)*R;Y=(A[1]*(1-U)+B[1]*U)*R;c=nrm(A+B);sl=(r0-r1)/(z1-z0);nn=nrm(np.array([c[0],c[1],sl]));wd=M[:3,:3]@np.array([c[0],c[1],0]);bias=.50*(wd@nrm(np.array([-.8,.35,0])))+.10*(wd@np.array([0,-1,0.]))
+        X=(A[0]*(1-U)+B[0]*U)*R;Y=(A[1]*(1-U)+B[1]*U)*R;c=nrm(A+B);sl=(r0-r1)/(z1-z0);nn=nrm(np.array([c[0],c[1],sl]));wd=M[:3,:3]@np.array([c[0],c[1],0]);bias=.72*(wd@nrm(np.array([-.9,-.42,0])))+.06
         P=np.stack([U*R*.76+k*7.,Z],-1);t=.55*nt.fbm(P*[1.,.45],1.1,4,seed=seed+k)+bias+.30*np.exp(-W_*(z1-z0)/1.2)-.02;edge=np.minimum(U,1-U)*R*.76;t=t-.35*np.exp(-edge/.10);t=np.clip(t,0,.8)*.17
         V=np.stack([X,Y,Z],-1)+nn*(t-.02)[...,None];m.grid(V,'snow_fine',M=M,smooth=True,r=.5)
     return m
@@ -112,7 +115,8 @@ def build_church():
         b=[arch(1.35,3.6,x=tw/2+s*1.25,z=15.) for s in(-1,1)];wall(c,A,tw,14.2,hT,b)
         for s in(-1,1):
             B=A@trans(tw/2+s*1.25,0,15.);a=arch(1.35,3.6);m.grid(np.stack([xf(P3(a,0),B),xf(P3(a,.8),B)],1),K,smooth=False);m.sweep(xf(P3(a,-.04),B),[(-.08,-.08),(.08,-.08),(.08,.08),(-.08,.08)],K,smooth=False,up=B[:3,1])
-            for z in np.arange(.25,3.9,.42): m.box((0,.42,z),(1.35,.42,.05),'wood_dark',M=B@trans(0,0,0))
+            for k in range(3): m.box((0,.40,.22+.34*k),(1.35,.50,.055),'wood_mid',M=B@trans(0,.40,.22+.34*k)@rotx(-32)@trans(0,-.40,-.22-.34*k))   # 下半分だけのよろい板(幅広・斜め)
+            m.box((0,.40,.05),(1.35,.5,.12),K,M=B)
         for z,e in((1.0,.22),(6.6,.16),(14.2,.24),(19.6 if False else 14.6,.14),(hT,.36),(hT+.3,.5)): m.box((tw/2,-e/2+.02,z),(tw+2*e,e+.1,.24),K,M=A)
         for k in range(12): m.box((tw*(k+.5)/12,-.16,hT-.4),(.22,.34,.5),K,M=A)     # 軒下の持送り
         for k in range(9): a=arch(.5,.35,5,x=tw*(k+.5)/9,z=13.1);m.sweep(xf(P3(a,-.05),A),[(-.05,-.05),(.05,-.05),(.05,.05),(-.05,.05)],K,smooth=False,up=A[:3,1])
@@ -125,8 +129,14 @@ def build_church():
     for x in(-1,1):
         for y in(0,1): pinnacle(m,trans(x*(tw/2+.02),y*tw,hT+.3),3.6,.8)
     # 内部の鐘と灯り
-    m.lathe([(.95,0),(.80,.12),(.62,.55),(.52,1.05),(.30,1.35),(.06,1.42)],20,'brass',M=trans(0,tw/2,16.6));m.box((0,tw/2,18.2),(3.4,.24,.26),'wood_dark');m.box((0,tw/2,14.7),(tw-.2,tw-.2,.1),'wood_dark')
-    c.L.append(LO.light_sphere((1.6,1.6,17.2),.16,spd='gas',L=700.));c.L.append(LO.light_sphere((-1.6,tw-1.6,17.2),.16,spd='gas',L=700.))
+    for x0_ in(-1.25,1.25):   # 開口ごとに一つずつ吊った鐘(中心を開口に合わせ、逆光の輪郭で見せる)
+        for y in(tw/2-1.25,tw/2+1.25):
+            x=x0_-(.34 if y<tw/2 else -.1)   # 主カメラの視線(東へ10度)に合わせ、正面の鐘を開口の中央に見せる
+            m.lathe([(.60,0),(.62,.05),(.50,.16),(.41,.42),(.36,.78),(.27,.98),(.10,1.07),(.02,1.09)],22,'brass',M=trans(x,y,16.55));m.lathe([(.575,-.01),(.45,.2),(.01,.75)],16,'timber_tar',M=trans(x,y,16.55),caps=False);m.sphere((x,y,16.50),.11,'iron',10,7);m.cyl((x,y,16.5),(x,y,17.5),.025,'iron',n=5);m.box((x,y,17.78),(.16,.62,.24),'wood_dark');[m.box((x,y+e*.2,17.66),(.06,.05,.18),'iron') for e in(-1,1)]
+    for y in(tw/2-1.25,tw/2+1.25): m.box((0,y,17.98),(tw-1.4,.22,.20),'wood_dark')
+    for x in(-1.25,1.25): m.box((x,tw/2,18.18),(.20,tw-1.4,.20),'wood_dark')
+    m.box((0,tw/2,14.7),(tw-.2,tw-.2,.1),'wood_mid');m.box((0,tw/2,21.0),(tw-.4,tw-.4,.1),'wood_mid')
+    q=MB();q.poly([(1.1,tw/2-1.1,20.6),(-1.1,tw/2-1.1,20.6),(-1.1,tw/2+1.1,20.6),(1.1,tw/2+1.1,20.6)],'x');c.L.append(LO.light_mesh(q,spd='oil',L=26.))   # 開口の頂より上に隠した灯り(下向き)
     # 正面: 入口の段アーチ、扉、薔薇窓、上の三連窓
     D=trans(0,0,1.0)
     for k in range(4): a=arch(2.3+.42*k,2.5);m.sweep(xf(P3(a,.35-.22*k-.1),D),[(-.11,-.11),(.11,-.11),(.11,.11),(-.11,.11)],K,smooth=True,up=(0,1,0))
@@ -164,20 +174,28 @@ def build_church():
         for i in range(nb+1):
             y=np.clip(i*bl,.36,L_-.36);buttress(c,A@trans(y,0,0),ha+1.6,.62,1.1,3);B=A@trans(y,-.35,ha+1.6);pinnacle(m,B,2.6,.55)
             # 飛び梁: 側廊の控え壁の頂から身廊壁へ
-            t=np.linspace(0,1,9);yy=-.35+t*(aw+.35);zz=ha+1.9+t*2.7;up=np.stack([yy,zz+.32],-1);lo=np.stack([yy,zz-.16-.75*np.sin(t*np.pi/2)*(1-t)*0-.55*(t*(1-t))*0-.55*(1-np.sqrt(np.clip(1-(1-t)**2,0,1)))*1.2],-1);poly=np.concatenate([lo,up[::-1]])
-            m.extrude(poly,.42,W,M=A@trans(y+.21,0,0)@np.array([[0,0,-1,0],[1,0,0,0],[0,1,0,0],[0,0,0,1.]]))
+            Y=A@trans(y,0,0);ph=np.linspace(0,np.pi/2,12);bx=lambda w_,h_:[(-w_/2,-h_/2),(w_/2,-h_/2),(w_/2,h_/2),(-w_/2,h_/2)]
+            m.sweep(xf(np.array([(0,-.3,ha+2.7),(0,aw+.05,ha+5.3)]),Y),bx(.40,.26),W,smooth=False);ar=np.stack([0*ph,aw-(aw+.2)*np.cos(ph),ha+1.4+2.6*np.sin(ph)],-1);m.sweep(xf(ar,Y),bx(.36,.24),K,smooth=False)   # 弧の梁と上の斜めの桁(間は抜ける)
+            for v in(.55,1.35,2.15,2.75): z1=ha+2.7+2.6*(v+.3)/(aw+.35);z0=ha+1.4+2.6*np.sqrt(max(1-((aw-v)/(aw+.2))**2,0));m.box((0,v,(z0+z1)/2),(.16,.13,z1-z0),K,M=Y)
+            m.sweep(xf(np.array([(0,-.15,ha+2.95),(0,aw-.1,ha+5.42)]),Y),[(-.24,-.10),(.24,-.10),(.17,.10),(0,.16),(-.17,.10)],'snow_fine',scl=[.9,1.1],smooth=True)
             S.icicles(c.rng,xf(np.array([y-.2,.3,ha+1.5]),A),xf(np.array([y-.2,aw*.8,ha+3.2]),A),lmax=.5,mb=c.ice,skip=.3,step=.22)
         S.icicles(c.rng,(s*(nw/2+aw+.45),y0,ha-.3),(s*(nw/2+aw+.45),y1,ha-.3),lmax=.8,mb=c.ice,skip=.3,step=.2);S.icicles(c.rng,(s*(nw/2+.45),y0,hn-.6),(s*(nw/2+.45),y1,hn-.6),lmax=.9,mb=c.ice,skip=.3,step=.2)
     # 身廊の屋根と妻壁
     roof(c,-nw/2,nw/2,y0,y1+.1,hn,hr)
     m.poly([(nw/2,y1,ha),(-nw/2,y1,ha),(-nw/2,y1,hn),(0,y1,hn+hr-.1),(nw/2,y1,hn)],W);m.poly([(-nw/2-aw,y0,.6),(nw/2+aw,y0,.6),(nw/2+aw,y0,ha),(nw/2,y0,ha+2),(nw/2,y0,hn),(0,y0,hn+hr-.1),(-nw/2,y0,hn),(-nw/2,y0,ha+2),(-nw/2-aw,y0,ha)],W);m.poly([(nw/2+aw,y1,.6),(-nw/2-aw,y1,.6),(-nw/2-aw,y1,ha),(-nw/2,y1,ha+2),(nw/2,y1,ha+2),(nw/2+aw,y1,ha)],W)
+    for s in(-1,1):   # 大屋根の小さな換気窓(ルカルヌ)
+        for y in(y0+4.2,y0+10.4,y0+16.6):
+            A=trans(0,y,0)@rotz(90*s);m.box((0,-2.05,14.0),(.86,1.4,1.1),'town_verdigris',M=A);m.box((0,-2.77,14.0),(.56,.04,.80),'wood_dark',M=A);[m.box((0,-2.80,13.72+.18*k),(.56,.05,.05),K,M=A) for k in range(4)];[slab(m,xf(np.array([(e*.66,-3.0,14.4),(e*.66,-1.5,14.4),(0,-1.5,15.3),(0,-3.0,15.3)][::e]),A),.08,'town_verdigris',K) for e in(-1,1)]
+        for y in np.arange(y0+1.2,y1-.4,1.5): m.box((s*(nw/2-.55),y,hn+1.05),(.05,.05,.6),'iron')
+        [m.tube([(s*(nw/2-.55),y0+.6,hn+z),(s*(nw/2-.55),y1-.3,hn+z)],.03,'iron',n=5) for z in(1.12,1.30)]
     # 後陣(半八角)
     R=nw/2-.1;an=np.radians(np.linspace(0,180,6));pt=np.stack([R*np.cos(an),y1+R*np.sin(an)*.92],-1);ze=8.4
     for i in range(5):
         a,b=pt[i],pt[i+1];w=np.linalg.norm(b-a);u=nrm(b-a);A=np.eye(4);A[:3,0]=(u[0],u[1],0);A[:3,1]=(-u[1],u[0],0);A[:3,3]=(a[0],a[1],0);wall(c,A,w,-6.,ze,[arch(.95,3.0,x=w/2,z=2.4)]);lancet(c,A@trans(w/2,0,2.4),.95,3.,L=3.2);buttress(c,A,7.6,.5,.9,3);m.box((w/2,-.1,ze),(w+.1,.35,.25),K,M=A)
         e=lambda p:np.array([p[0]*1.12,y1+(p[1]-y1)*1.12,ze-.1]);slab(m,np.array([e(a),e(b),(0,y1+.1,ze+5.6)]),.16,'slate',K)
     mesh=m.build()
-    cap=S.cap(mesh,depth=.30,res=.13,seed=4,min_z=-1.,min_nz=.42,max_z=hT+3.);f=MB();f.add(mesh);f.add(cap);f.add(spire_snow(r*.93,z0+1.6,.10,z0+16.2,trans(0,tw/2,0)@rotz(22.5)));return dict(mesh=f.build(),lights=c.L,special={'icicle':c.ice.build()})
+    cap=S.cap(mesh,depth=.30,res=.13,seed=4,min_z=-1.,min_nz=.42,max_z=hT+3.);f=MB();f.add(mesh);f.add(cap);f.add(spire_snow(r*.93,z0+1.6,.10,z0+16.2,trans(0,tw/2,0)@rotz(22.5)));import houses as HS
+    g=MB();g.add(f,trans(0,-y0,0));h=dict(mesh=g.build(),size=dict(w=nw,d=y1-y0,H=hn,ridge=hn+hr,axis='y'),pots=[]);HS.sculpt(h,6,0.,1.);f=MB();f.add(h['mesh'],trans(0,y0,0));return dict(mesh=f.build(),lights=c.L,special={'icicle':c.ice.build()})
 def _ctx(c):
     k=G.Ctx(np.random.default_rng(1));k.m=c.m;k.L=c.L;return k
 if __name__=='__main__':

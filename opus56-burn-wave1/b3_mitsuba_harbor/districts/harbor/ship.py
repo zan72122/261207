@@ -40,13 +40,13 @@ def mast(c,hl,mk,sp):
             Y=MB(3);Y.sweep(o+np.outer(t*l,d),[(np.cos(q),np.sin(q)) for q in np.linspace(0,2*np.pi,9)[:-1]],spar,scl=rr);Y.box(o-np.array([dx*.45,0,0]),(dx*.7,.18*sc,.16*sc),'iron')
             # 畳んだ帆: 中央が太いこぶ状の束と括り索
             # 帆桁の上面に細く巻き締め、縛り綱でくびれる。中央だけわずかに膨らみ、所々で布の端が垂れる
-            k=int(l*9);t=np.linspace(-.93,.93,k);n=nt.fbm(np.stack([t*l*1.6+z,np.zeros(k)],-1),1.,3,seed=int(z));sr=(.125*sc+r*.12+.055*np.exp(-(t/.16)**2)*sc)*(1+.30*n)*(1-.30*np.abs(t)**2.5);ph=(t*l/1.05)%1-.5;gk=np.abs(ph)<.10;sr=sr*(.62+.38*np.clip(np.abs(ph)/.22,0,1)**.7);f=np.array([np.cos(b),-np.sin(b),0]);C=o+np.outer(t*l,d)+f*(r*.35*sc)+np.array([0,0,1.])*(rr.max()*.86*(1-.55*np.abs(t)**1.7)+sr*.62)[:,None]
+            k=int(l*9);t=np.linspace(-.93,.93,k);n=nt.fbm(np.stack([t*l*1.6+z,np.zeros(k)],-1),1.,3,seed=int(z));sr=(.165*sc+r*.12+.065*np.exp(-(t/.16)**2)*sc)*(1+.30*n)*(1-.30*np.abs(t)**2.5);ph=(t*l/1.05)%1-.5;gk=np.abs(ph)<.10;sr=sr*(.62+.38*np.clip(np.abs(ph)/.22,0,1)**.7);f=np.array([np.cos(b),-np.sin(b),0]);C=o+np.outer(t*l,d)+f*(r*.35*sc)+np.array([0,0,1.])*(rr.max()*.86*(1-.55*np.abs(t)**1.7)+sr*.62)[:,None]
             q=np.linspace(0,2*np.pi,11)[:-1];Y.sweep(C,np.stack([np.cos(q),.80*np.sin(q)+.12*np.cos(3*q)],-1),sp.get('sail','harbor_sail'),scl=sr)
             for i in np.flatnonzero(np.diff(gk.astype(int))==1): j=min(i+1,k-1);ry=r*sc*(1-.55*np.abs(t[j])**1.7);cc=o+d*(t[j]*l);h_=C[j][2]+sr[j]*.8-cc[2]+.02;c.m.tube(cc+np.outer(np.cos(q)*(max(ry,sr[j])+.025),f)+np.outer((h_-ry-.03)/2+np.sin(q)*(h_+ry+.03)/2,[0,0,1.]),.022,'harbor_rig',n=4,closed=True)
             for i in range(2,k-3,max(3,int(k/(l*1.4)))):   # 垂れた布端
                 if gk[i] or rng.random()<.45: continue
                 w_=.16+.16*rng.random();h_=(.10+.20*rng.random())*sc;e0=C[i]+f*sr[i]*.75-[0,0,sr[i]*.3];Y.poly([e0-d*w_,e0-d*w_*.7-[0,0,h_*.7]+f*.03,e0-[0,0,h_]+f*.05,e0+d*w_*.8-[0,0,h_*.6]+f*.03,e0+d*w_][::-1],sp.get('sail','harbor_sail'))
-            c.m.add(S_cap(Y,.040*sc,.060,int(z)));yards.append(dict(nm=nm,o=o,l=l,d=d,f=f,r=r*sc,z=z))
+            c.m.add(S_cap(Y,.060*sc,.060,int(z)));yards.append(dict(nm=nm,o=o,l=l,d=d,f=f,r=r*sc,z=z))
             e=lambda s,q=1.:o+d*(s*l*q)
             for s in(-1,1):   # 足場綱と吊り
                 fr=catenary(e(s,.12)-[0,0,.15],e(s,.96)-[0,0,.10],.55*sc,9);m.tube(fr-f*.12,.014,'harbor_rig',n=3,caps=False);c.nl+=1
@@ -193,17 +193,17 @@ def tallship(seed,sp):
     LL=sp.get('Lbulb',150.);tr=[a_['P'](a_['H']-.1,.62*a_['sc']) for a_ in MS];pts=[tip]+tr+[es]
     for a_,b_ in zip(pts[:-1],pts[1:]): lit_string(c,a_,b_,.06*np.linalg.norm(b_-a_),step=sp.get('bstep',.95),r=.062,L=LL)
     for i,a_ in enumerate(MS):
-        if a_['yards']: y=a_['yards'][0];lit_string(c,y['o']-y['d']*y['l']*.98+[0,0,-.2],y['o']+y['d']*y['l']*.98+[0,0,-.2],.75,step=.95,r=.06,L=LL)
+        if a_['yards'] and sp.get('ylit',True): y=a_['yards'][0];lit_string(c,y['o']-y['d']*y['l']*.98+[0,0,-.2],y['o']+y['d']*y['l']*.98+[0,0,-.2],.75,step=.95,r=.06,L=LL)
         if i in sp.get('tents',(1,)):
             for s in(-1,1): uu=a_['x0']/L+.5+.13;lit_string(c,a_['P'](a_['zt']-.4,0),hl.P(uu,hl.zs(uu)+.1,s),.8,step=.95,r=.06,L=LL)
     # 舷灯(左赤/右緑)・錨泊灯・甲板の吊り灯
-    for s,spn in((1,'lantern_red'),(-1,'lantern_green')): u_=MS[0]['x0']/L+.5-.05;p=hl.P(u_,hl.zs(u_),s)+[0,s*.38,1.5];lantern(c,p,.10,30.,spn);dk.box(p+[0,-s*.17,.27],(.62,.50,.03),'iron');dk.box(p-[.27,s*.10,0],(.03,.36,.5),'iron');dk.box(p-[0,s*.24,0],(.8,.04,.5),'harbor_hull_red' if s>0 else 'harbor_hull_green');dk.cyl(p-[0,s*.24,.2],hl.P(u_,hl.zs(u_),s),.04,'wood_dark',n=5)
+    for s,spn in((1,'lantern_red'),(-1,'lantern_green')): u_=MS[0]['x0']/L+.5-.05;p=hl.P(u_,hl.zs(u_),s)+[0,s*.38,1.5];lantern(c,p,.10,30.,spn);dk.box(p+[0,-s*.17,.27],(.62,.50,.03),'iron');dk.box(p-[.27,s*.10,0],(.03,.36,.5),'iron');dk.box(p-[0,s*.24,0],(.8,.04,.5),'harbor_hull_tar');dk.cyl(p-[0,s*.24,.2],hl.P(u_,hl.zs(u_),s),.04,'wood_dark',n=5)
     lantern(c,f['P'](f['zt']-2.6*f['sc'],1.0),.14,380.,'gas',hang=.5)
     for u_,y in sp.get('deck_lamps',()): z=zdk(u_)+2.3;lantern(c,(X(u_),y,z),.12,260.,'oil',hang=.0);m.cyl((X(u_)-.22,y,zdk(u_)),(X(u_)-.22,y,z+.45),.04,'wood_dark',n=5);m.cyl((X(u_)-.22,y,z+.42),(X(u_)+.05,y,z+.42),.03,'wood_dark',n=4)
     c.m.add(snowcap(dk,.13,.085,seed,exclude=('harbor_gilt','iron',*hl.skin)));S.icicles(rng,hl.P(.86,hl.zs(.86)-.1,1),hl.P(.70,hl.zs(.70)-.1,1),lmax=.5,mb=c.ice,step=.2);S.icicles(rng,p1+[0,0,-.2],p0+d*2.6+[0,0,-.25],lmax=.55,mb=c.ice,step=.16)
     c.hl=hl;c.MS=MS;c.zm=zm;return c
 from core.grammar import pick
 SHIP1=dict(hull=dict(L=40.,B=9.8,T=2.6,D=4.3,sf=1.5,sa=2.5,um=.52,pb=2.9,ps=2.4,tw=.66,Rb=3.2,Rs=2.4,eb=1.35,es=2.3,tumble=.13,mb=1.9),cols=[(.55,'harbor_hull_tar'),(.78,'harbor_hull_cream'),(1.,'harbor_hull_tar')],bul=1.25,poop=.24,fcsl=.83,masts=[dict(u=.80,H=32.,sc=.95,brace=9),dict(u=.525,H=35.5,sc=1.04,brace=9,nsh=7),dict(u=.225,H=27.5,sc=.76,brace=9,nsh=5,rake=.05)],gaff={2:(6.5,8.5)},houses=((.665,3.6,4.6,2.0),),hatches=((.42,2.6,2.4),(.33,1.8,1.8)),capstans=(.88,.36),deck_lamps=((.30,2.2),(.30,-2.2),(.48,-2.8),(.59,2.8),(.86,1.2),(.10,-1.4)),bowsprit=11.5)
-SHIP2=dict(hull=dict(L=27.,B=6.9,T=2.2,D=2.7,sf=1.35,sa=.8,um=.50,pb=2.3,ps=2.2,tw=.50,Rb=3.0,Rs=1.9,eb=1.5,es=2.0,tumble=.05,mb=1.5),cols=[(.72,'harbor_hull_green'),(.84,'harbor_hull_cream'),(1.,'harbor_hull_green')],bul=.85,poop=.20,fcsl=.86,masts=[dict(u=.70,H=25.5,sc=.76,brace=-14,nsh=5),dict(u=.36,H=26.5,sc=.72,square=False,nsh=5,rake=.055)],gaff={1:(7.,10.)},houses=((.53,2.6,3.0,1.8),),hatches=((.44,1.8,1.6),),capstans=(.90,),ports=(.2,.8,0),nport=9,stern_windows=False,deck_lamps=((.25,1.5),(.62,-2.),),bowsprit=10.,sail='harbor_sail_tan',trim2='harbor_hull_ochre',tents=(1,),steeve=17,figure=False,barrels=6,wind=(.75,-.6))
+SHIP2=dict(hull=dict(L=27.,B=6.9,T=2.2,D=2.7,sf=1.35,sa=.8,um=.50,pb=2.3,ps=2.2,tw=.50,Rb=3.0,Rs=1.9,eb=1.5,es=2.0,tumble=.05,mb=1.5),cols=[(.72,'harbor_hull_green'),(.84,'harbor_hull_cream'),(1.,'harbor_hull_green')],bul=.85,poop=.20,fcsl=.86,masts=[dict(u=.70,H=25.5,sc=.76,brace=-14,nsh=5),dict(u=.36,H=26.5,sc=.72,square=False,nsh=5,rake=.055)],gaff={1:(7.,10.)},houses=((.53,2.6,3.0,1.8),),hatches=((.44,1.8,1.6),),capstans=(.90,),ports=(.2,.8,0),nport=9,stern_windows=False,deck_lamps=((.25,1.5),(.62,-2.),),bowsprit=10.,sail='harbor_sail_tan',trim2='harbor_hull_ochre',tents=(),ylit=False,bstep=2.3,Lbulb=60.,steeve=17,figure=False,barrels=6,wind=(.75,-.6))
 if __name__=='__main__':
     pass

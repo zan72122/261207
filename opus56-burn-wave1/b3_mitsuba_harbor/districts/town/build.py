@@ -17,7 +17,8 @@ HH=LY.houses(F,occ,R,H,rng);log('家',len(HH),Counter(h[6] for h in HH),Counter(
 B=LT.Bag()
 for n,h in H.items(): o.proto(n,h['mesh'],[],h['special']) if 'base' not in h else None
 for i,(n,x,y,yaw,z,lit,sec,d,side) in enumerate(HH):
-    M=trans(x,y,z)@rotz(yaw)@scale(H[n].get('sc',1.));o.place(H[n].get('base',n),M);v=LY.in_view(x,y);r=np.hypot(x,y);B.add(n,H[n]['lights'],M,i+1,lit,(20. if r<150 else 26. if r<260 else 40.) if v else 64.,fine=v,eye=.7 if v and r<260 else 0.)
+    M=trans(x,y,z)@rotz(yaw)@scale(H[n].get('sc',1.));o.place(H[n].get('base',n),M);v=LY.in_view(x,y);r=np.hypot(x,y);az=np.degrees(np.arctan2(x-.35,y+5.3));ns=-30<az<-24.5 and r<115   # 氷の白鳥の背後の天窓は消しておく
+    B.add(n+'_ns' if ns else n,[l for l in H[n]['lights'] if not l.get('sky')] if ns else H[n]['lights'],M,i+1,lit,(20. if r<150 else 26. if r<260 else 40.) if v else 64.,fine=v,eye=.7 if v and r<260 else 0.)
 for k,f in (('details','details'),):
     if os.path.exists(f'{D}/{f}.py'): __import__(f).build(o,F,occ,R,LN,HH,H,rng,log,B)
 np.savez(O.BUILD+'/town_occ.npz',g=occ.g)
@@ -25,4 +26,4 @@ import json;ST={}
 for n,I in o.d['inst'].items():
     for M,_,_ in I: k='T3' if (-53<M[0,3]<-14 and 123<M[1,3]<181) else LY.sector(float(M[0,3]),float(M[1,3]));k='T1' if k=='T3' and M[0,3]<-53 else k;c=ST.setdefault(k,Counter());c[n]+=1
 json.dump({k:dict(c.most_common()) for k,c in sorted(ST.items())},open(O.BUILD+'/town_stats.json','w'),ensure_ascii=False,indent=0)
-log('灯り',*B.flush(o),'窓の点灯率',round(B.w[0]/max(B.w[1],1),3),B.w);o.ground_delta(F.x0,F.y0,F.res,F.delta().astype(np.float32));log('保存');o.save();log('完了')
+log('灯り',*B.flush(o),'窓の点灯率',round(B.w[0]/max(B.w[1],1),3),B.w);q=np.array(B.wl);print('窓の輝度: 中央値(点灯)',round(float(np.median(q[q>0])),2),'0.5以下か消灯',round(float((q<=.5).mean()),3),'四分位',np.percentile(q[q>0],[10,25,75,90]).round(1));o.ground_delta(F.x0,F.y0,F.res,F.delta().astype(np.float32));log('保存');o.save();log('完了')

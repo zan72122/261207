@@ -145,7 +145,7 @@ def inF(x,y,m=24.): g=FG;return (x>g['x0']+m)&(x<g['x0']+(g['nx']-1)*g['dx']-m)&
 def fw(x,y):
     """細格子の重み(縁で0)"""
     g=FG;x1=g['x0']+(g['nx']-1)*g['dx'];y1=g['y0']+(g['ny']-1)*g['dx'];return ss(0,160,np.minimum(np.minimum(x-g['x0'],x1-x),np.minimum(y-g['y0']+160*0,y1-y)))
-def height(x,y,detail=True):
+def height(x,y,detail=True,sites=2):
     x,y=np.broadcast_arrays(np.asarray(x,float),np.asarray(y,float));sh=x.shape;x=x.ravel();y=y.ravel();Z=data();w=basin_w(x,y);k=fw(x,y);h=np.zeros(len(x));o=w>0
     if o.any():
         q=samp3(Z['HCs'],CG,x[o],y[o]);a=k[o]
@@ -159,6 +159,7 @@ def height(x,y,detail=True):
         h[o]=q
     h=carve(x,y,h) if (w>=0).any() else h
     if (w<1).any(): b=w<1;h[b]=h[b]*w[b]+T.height(x[b],y[b])*(1-w[b])
+    if sites: import sites as ST;h=ST.apply(x,y,h,sites)   # 平場と道(0=自然の斜面, 1=平場まで, 2=道の切り込みまで)
     return h.reshape(sh)
 RAIL=np.array([(-398,1760,114),(-405,1655,115.6),(-392,1550,117),(-342,1462,118.6),(-252,1404,120.4),(-160,1368,122),(-72,1334,123.8),(12,1303,125.5),(112,1276,127),(230,1266,128.8),(400,1266,131.4),(560,1268,133.8),(672,1290,135.6)],float)
 _R=None

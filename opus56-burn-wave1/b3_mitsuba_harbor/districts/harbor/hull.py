@@ -114,9 +114,15 @@ def wtier(r):
     """0:消灯 / 1:ほの暗い(1〜3) / 2:明るい(3.4〜7.5)"""
     u=r.random();return 0. if u<.28 else r.uniform(1.,3.) if u<.68 else r.uniform(3.4,7.5)
 def hwin(c,M,w,h,st,lit=.62,L=None,spd=None,depth=.16,arch=False,shutter=None,sill=True,mull=(2,3),item=True):
+    thin=depth<.06
+    if thin: M=np.asarray(M)@trans(0,-.045,0)   # 薄い壁の船室: 硝子が壁の中へ隠れないよう外へ出す
     n0=len(c.L);out=_win0(c,M,w,h,st,lit=lit,L=L,spd=spd,depth=depth,arch=arch,shutter=shutter,sill=sill,mull=mull,item=item);r=np.random.default_rng(abs(int((M[0,3]*131+M[1,3]*71+M[2,3]*37)*97))%2**31);Lw=wtier(r) if lit>.05 else 0.
+    if thin:
+        tr_=st['trim']
+        for i in range(1,mull[0]): c.m.box((-w/2+w*i/mull[0],depth-.030,0),(.034,.03,h),tr_,M=M)
+        for i in range(1,mull[1]): c.m.box((0,depth-.030,-h/2+h*i/mull[1]),(w,.03,.030),tr_,M=M)
     if Lw<=0: del c.L[n0:];return out
-    for l in c.L[n0:]: l['L']=float(Lw);l['spd']='window' if Lw>3.2 else 'window_dim';l['p']=max(l['p'],.8)
+    for n_,l in enumerate(c.L[n0:]): l['L']=float(Lw if n_==0 else Lw*r.uniform(.25,.5));l['spd']='window' if Lw>3.2 else 'window_dim';l['p']=max(l['p'],.8)
     y=depth-.020;hw,hh=w/2,h/2;m=c.m;Q=lambda x0,x1,z0,z1,mt,yy=y:m.poly([xf(np.array(p),M) for p in((x0,yy,z0),(x1,yy,z0),(x1,yy,z1),(x0,yy,z1))],mt)
     k=r.random();cm=['harbor_flag_r','sailcloth','harbor_sail_tan','harbor_net','harbor_flag_w'][int(r.integers(5))]
     if k<.70:   # 左右に寄せたカーテン(裾を絞る)

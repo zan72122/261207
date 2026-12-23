@@ -31,7 +31,7 @@ def merge():
         for k in('meshes','protos','special','raw'):
             for n,v in q[k].items(): assert n not in d[k] or k=='protos',(p,k,n);d[k][n]=v
         if p not in('ship','boats'):
-            for n,v in q['inst'].items(): d['inst'].setdefault(n,[]).extend(v)
+            for n,v in q['inst'].items(): d['inst'].setdefault(n,[]).extend([e for e in v if not(p=='west' and Y.in_haul(e[0][0,3],e[0][1,3],1.5 if n[:3] in('rac','fis','log') else .3))])
         else:
             for n in q['inst']: d['inst'].setdefault(n,[])
         d['lights']+=q['lights'];d['cuts']+=q['cuts'];d['delta']+=q['delta']
@@ -39,7 +39,7 @@ def merge():
     for n in d['inst']:   # 隣の区画の家・露店と重なる小物と人を外す
         if n not in Y.LB: k0=len(d['inst'][n]);d['inst'][n]=[q for q in d['inst'][n] if not ins(q[0][0,3],q[0][1,3],.4 if n[:3] in('fol','gul','qla') else 1.3)];k0-len(d['inst'][n]) and print('重なりで除外',n,k0-len(d['inst'][n]))
     rng=np.random.default_rng(12);import water as WA;Fo,cd=WA.field();sh=lambda x,y:float(WA.height(np.array([float(x)]),np.array([float(y)]),Fo,cd)[0])   # 船・浮標・水鳥をうねりの面に載せる
-    for n in('duck','candle','row0','row1','row2','fish4','fish0','fish1'):
+    for n in('duck','row0','row1','row2','fish4','fish0','fish1'):
         for q in d['inst'].get(n,[]):
             if q[0][2,3]<.3: q[0][2,3]+=sh(q[0][0,3],q[0][1,3])
     for i,(n,x,y,a) in enumerate(Y.BOATS):

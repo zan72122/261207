@@ -3,8 +3,8 @@ import sys,os;H0=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,H0
 import importlib,time
 from core import out as O
 PARTS=['town','lighthouse','castle','harbor','sea','landmarks']
-BAKE=dict(lighthouse=(34.,.60),town=(60.,.70),castle=(40.,.62),harbor=(80.,.70),sea=(420.,.25),landmarks=(40.,.45))   # 部品ごとの (束ねる升目 m, 灯具(L>=60)の輝度倍率)
-SW=dict(sea=.28,castle=1.15)   # 窓の倍率(島は控えめ、城は窓を主にする)
+BAKE=dict(lighthouse=(34.,.60),town=(86.,.70),castle=(40.,.62),harbor=(80.,.70),sea=(420.,.25),landmarks=(40.,.33))   # 部品ごとの (束ねる升目 m, 灯具(L>=60)の輝度倍率)
+SW=dict(sea=.28,castle=1.15,landmarks=.75)   # 窓の倍率(島は控えめ、城は窓を主にする)
 AZ0=-18.83;EYE=(.35,-5.3)   # 主灯台の方位: 背後の灯りを沈めて灯台を浮かせる
 def panes(V,F,r):
     """四角い窓を室内の濃淡へ割る: 左右のカーテン/窓辺の棚/上の飾り布/人影。戻り [(V,F,倍率)]"""
@@ -55,6 +55,7 @@ def bake(o,cell,kl=1.,kw=1.,part=''):
         for V,F,L in v: VV.append(V);FF.append(F+q);q+=len(V);a=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1).sum();A+=a*L;B+=a
         o.light(dict(kind='mesh',V=np.concatenate(VV).astype(np.float32),F=np.concatenate(FF).astype(np.uint32),spd=key[0],L=float(A/max(B,1e-9)),p=1.,group=0))
     print('灯り',n0,'→',len(o.d['lights']),'束',('窓の中央値 %.2f 暗い窓 %.0f%%'%(np.median(LW),100*np.mean(np.array(LW)<=.5)) if LW else ''))
+ALIAS={**{f'sea_{n}':f'harbor_{n}' for n in('schooner','bark','steamer','cutter','tug')},**{f'harbor_rock{i}':f'castle_boulder{i}' for i in range(6)},**{f'sea_rk{i}':f'castle_boulder{i}' for i in range(6)},**{f'harbor_folk{i}':f'landmarks_folk{i}' for i in range(10)}}   # 同じ形は1つの複製元で共有
 def merge():
     o=O.Out('farshore')
     for p in PARTS:
@@ -64,6 +65,8 @@ def merge():
         for k in('meshes','special','raw'): o.d[k].update({f'{p}_{n}':v for n,v in d[k].items()})
         for n,v in d['protos'].items(): o.d['protos'][f'{p}_{n}']=v;o.d['inst'][f'{p}_{n}']=d['inst'][n]
         o.d['lights']+=d['lights'];o.d['cuts']+=d['cuts'];o.d['delta']+=d['delta']
+    for a,b in ALIAS.items():
+        if a in o.d['protos'] and b in o.d['protos']: o.d['inst'][b]=list(o.d['inst'].get(b,[]))+list(o.d['inst'].pop(a));o.d['protos'].pop(a)
     o.save();n=sum(len(o.d['protos'][k]['lights'])*len(v) for k,v in o.d['inst'].items())+len(o.d['lights']);print('灯りの素子数(束ねる前)',n)
 if __name__=='__main__':
     t=time.time();A=sys.argv[1:] or PARTS

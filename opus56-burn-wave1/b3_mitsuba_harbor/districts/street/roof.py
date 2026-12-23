@@ -1,0 +1,108 @@
+"""屋根・軒・雪冠(street 専用)。core/grammar の屋根は持送りが水平な箱で、急勾配だと屋根板を突き抜けて雪を裂くため作り直した。
+雪は煙突と屋根窓を除いた形に積もらせてから差し込む(根元に穴が開かない)。滑落跡・棟の吹きさらし・畝を厚みの場で作る"""
+import numpy as np
+from scipy.ndimage import gaussian_filter, label
+from core.mb import *
+from core import snow as S, grammar as G, native as nt
+PI=np.pi;ST=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
+def frame_of(axis,w,d): return (trans(0,d/2,0),d,w) if axis=='x' else (trans(0,d/2,0)@rotz(90),w,d)
+def roof(c,w,d,z,pitch,st,axis='x',over=.38,rake=.28,stepped=False,wall=None,hip=0.):
+    m,rng=c.m,c.rng;R,sp,ln=frame_of(axis,w,d);a=np.radians(pitch);h=sp/2*np.tan(a);mt=st['roof'];tr=st['trim'];t=.16;wall=wall or st['wall'];P=lambda *q:xf(np.array(q,float),R);ov=over;zb=z-ov*np.tan(a);rk=.02 if stepped else rake;X=ln/2+rk;hh=min(hip*h,h*.9);hx=hh/np.tan(a) if hip else 0
+    if hip>=.99: hx=min(sp/2,ln/2-.3);G.slab(m,P((-X,-sp/2-ov,zb),(X,-sp/2-ov,zb),(ln/2-hx,0,z+h),(-ln/2+hx,0,z+h)),t,mt,tr);G.slab(m,P((X,sp/2+ov,zb),(-X,sp/2+ov,zb),(-ln/2+hx,0,z+h),(ln/2-hx,0,z+h)),t,mt,tr);[G.slab(m,P((s*X,-s*(sp/2+ov),zb),(s*X,s*(sp/2+ov),zb),(s*(ln/2-hx),0,z+h)),t,mt,tr) for s in(1,-1)]
+    else:
+        for s in(-1,1): G.slab(m,P((-s*-X,s*(sp/2+ov),zb),(s*-X,s*(sp/2+ov),zb),(s*-X,0,z+h),(-s*-X,0,z+h)),t,mt,tr)
+        for s in(-1,1):
+            m.poly(P((s*ln/2,-s*sp/2,z),(s*ln/2,s*sp/2,z),(s*ln/2,0,z+h-.05)),wall,uv=np.array([(-sp/2,z),(sp/2,z),(0,z+h)]),r=st['r'])
+            for e in(-1,1): m.sweep(P((s*(X+.02),e*(sp/2+ov),zb-.02),(s*(X+.02),0,z+h)),[(-.02,-.17),(.03,-.17),(.03,.06),(-.02,.06)],tr,smooth=False)
+            F_=lambda zz:R@trans(s*ln/2,0,zz)@rotz(90 if s>0 else -90)
+            if h>1.7: G.window(c,F_(z+h*.36),.62,min(.95,h*.34),st,lit=.55,mull=(2,2),item=False)
+            if h>3.4: G.window(c,F_(z+h*.70),.42,.5,st,lit=.3,mull=(2,2),item=False)
+    m.sweep(P((-ln/2+hx-(0 if hip else rk),0,z+h+.02),(ln/2-hx+(0 if hip else rk),0,z+h+.02)),[(-.10,-.05),(.10,-.05),(.05,.06),(-.05,.06)],mt,smooth=False)
+    if stepped:
+        n=max(3,int(h/.8))
+        for s in(-1,1):
+            for i in range(n): ww=sp*(1-i/n)+.25;m.box((s*ln/2,0,z+h*(i+.5)/n+.18),(.34,ww,h/n+.02),wall,M=R,r=st['r']);[m.box((s*ln/2,e*(ww/2-.18),z+h*(i+1)/n+.24),(.44,.44,.10),tr,M=R) for e in(-1,1)]
+            m.box((s*ln/2,0,z+h+.45),(.40,.55,.75),wall,M=R,r=st['r']);m.box((s*ln/2,0,z+h+.87),(.5,.7,.1),tr,M=R)
+    # 軒裏の持送り(屋根板の下面に沿わせる)、上の開いた半円の樋と受け金具、縦樋
+    n=max(2,int(ln/.75));th=np.linspace(PI,2*PI,9);sec=np.concatenate([np.stack([.066*np.cos(th),.066*np.sin(th)],-1),np.stack([.054*np.cos(th[::-1]),.054*np.sin(th[::-1])],-1)]);yg=sp/2+ov+.030;zg=zb-.085
+    for e in(-1,1):
+        for i in range(n+1): x=-ln/2+.1+(ln-.2)*i/n;m.box((0,0,0),(.08,ov*.86/np.cos(a),.10),tr,M=R@trans(x,e*(sp/2+ov*.46),z-ov*.46*np.tan(a)-(t+.055)/np.cos(a))@rotx(-e*pitch))
+        q=np.array([(-X+.03,e*yg,zg),(X-.03,e*yg,zg)]);m.sweep(xf(q,R),sec,'iron')
+        for x in np.arange(-X+.35,X-.2,.85): m.tube(P(*[(x,e*yg+.070*np.cos(b),zg+.070*np.sin(b)) for b in np.linspace(PI,2*PI,6)]),.006,'iron',n=4)
+        if axis=='y' or e<0:
+            x=-ln/2+.14;ys=e*(sp/2+.075);m.tube(P((x,e*yg,zg-.05),(x,e*yg,zg-.13),(x,ys+e*.02,zg-.13-max(.1,(yg-sp/2)*.8)),(x,ys,zg-.22-max(.1,(yg-sp/2)*.8)),(x,ys,.25)),.036,'iron',n=7)
+        if st.get('icicles',True):
+            A,B=P((-X,e*(yg+.05),zg-.045),(X,e*(yg+.05),zg-.045));ici(rng,A,B,st.get('ice_len',.45),c.ice,st.get('near',False))
+    c.eave=(z,h,a)
+def ici(rng,a,b,lmax,mb,near):
+    """長短の混じる氷柱。樋の継ぎ目や雪解けの筋に群れ、間に抜けと短い列がある。遠い家は5角3段"""
+    a,b=np.asarray(a,float),np.asarray(b,float);L=np.linalg.norm(b-a);x=0.;ph=rng.uniform(0,99);k,ns=(7,6) if near else (5,3);sec=[(np.cos(q),np.sin(q)) for q in np.linspace(0,2*PI,ns+(1 if near else 2),endpoint=False)]
+    while x<L:
+        g=.5+.75*nt.fbm(np.array([[x*.9+ph,0]]),1.,3,seed=5)[0];l=lmax*np.clip(g,.06,1.)*rng.beta(1.3,2.0)*1.7;x+=rng.uniform(.05,.13)*(1.7 if not near else 1.)+(rng.uniform(.25,.7) if rng.random()<.10 else 0)
+        if l<.025 or x>L: continue
+        p=a+(b-a)*x/L;r=np.clip(.0065+.026*l,.007,.024)*rng.uniform(.8,1.2)*(1.15 if not near else 1.);z=np.linspace(0,1,k if near else 3);rr=r*np.clip((1-z)**.8,.05,1)*(1+(.14*np.sin(z*l*70+ph) if near else 0));dx,dy=rng.normal(0,.014,2)*l;mb.sweep(np.stack([p[0]+dx*z**2,p[1]+dy*z**2,p[2]-z*l],-1),sec,'snow',up=(1,0,0),scl=rr)
+def chimney(cm,c,w,d,z,h,a,axis,x,y,H,seed,mat='brick',near=False):
+    """煙突(鉛の水切り・頭の雪つき)。cm に入れ、屋根の雪は下を通す。返り値=根元(屋根枠の x,y,半幅)"""
+    R,sp,ln=frame_of(axis,w,d);yy=y*sp/2;zc=z+h-abs(yy)*np.tan(a);top=z+h+H;sx=.54;e=1 if yy>0 else -1;dz=.23*np.tan(a);k=MB(3);X=x*ln
+    k.box((X,yy,(zc-.8+top)/2),(sx,.46,top-zc+.8),mat,M=R,bevel=.006 if near else 0);k.box((X,yy,top-.12),(sx+.08,.54,.07),mat,M=R);k.box((X,yy,top),(sx+.13,.59,.09),'street_kerb',M=R)
+    q=[(sx/2+.022,.252),(sx/2+.022,-.252),(-sx/2-.022,-.252),(-sx/2-.022,.252)]   # 水切り: 勾配に沿う帯
+    for i in range(4):
+        (x0,y0),(x1,y1)=q[i],q[(i+1)%4];f=lambda u,v,o:(X+u,yy+v,zc-e*v*np.tan(a)+o);V=np.array([f(x0,y0,-.05),f(x1,y1,-.05),f(x1,y1,.40),f(x0,y0,.40)]);n=np.cross(V[1]-V[0],V[2]-V[0]);out=np.array([(x0+x1)/2,(y0+y1)/2,0]);k.poly(xf(V if n@out>0 else V[::-1],R),'street_lead')
+    for o in(-.13,.13): k.lathe([(.10,0),(.085,.05),(.075,.26),(.095,.30),(.095,.33),(.07,.33),(.065,.05)],10,'rooftile',M=R@trans(X+o,yy,top+.05),caps=False)
+    b=k.build();cm.add(b);cm.add(S.cap(b,depth=.11,res=.055,edge=.08,seed=seed,min_z=top-.02,max_z=top+.15));p=xf(np.array([[X,yy,top]]),R)[0];c.soot.append(p);return (X,yy,sx/2,.23)
+def skylight(cm,c,w,d,z,h,a,axis,x,y,L=4.,lit=.7):
+    """天窓: 勾配に沿う箱枠と桟、灯った硝子"""
+    R,sp,ln=frame_of(axis,w,d);yy=y*sp/2;e=1 if yy>0 else -1;A=R@trans(x*ln,yy,z+h-abs(yy)*np.tan(a))@(rotz(0) if e<0 else rotz(180))@rotx(np.degrees(a));W,Hh=.70,.95
+    for s in(-1,1): cm.box((s*W/2,0,.13),(.07,Hh+.07,.44),'street_lead',M=A);cm.box((0,s*Hh/2,.13),(W+.07,.07,.44),'street_lead',M=A)
+    cm.box((0,0,.335),(.03,Hh,.03),'street_lead',M=A);cm.box((0,0,.335),(W,.03,.03),'street_lead',M=A);q=xf(np.array([(-W/2,-Hh/2,.30),(W/2,-Hh/2,.30),(W/2,Hh/2,.30),(-W/2,Hh/2,.30)]),A);cm.poly(q-A[:3,2]*.012,'pane_dark');c.g+=1;c.L.append(LQ_(*q,spd='window',L=L,p=lit,group=c.g));return (x*ln,yy,W/2+.05,Hh/2*np.cos(a)+.05)
+from core.out import Out
+LQ_=Out.light_quad
+from core.mb import smooth_normals_fast
+def surf2(out,GX,GY,x0,y0,res,ok,B,T,lev,mat,J):
+    ny,nx=B.shape;I=np.full((ny,nx),-1,np.int64);k=ok&(T>lev);
+    # セル対角線で三角化し、隣接高さの段差をまたぐ面は張らない。縁の頂点は下地へ落として厚みの側面を作る
+    q=k[:-1,:-1]&k[:-1,1:]&k[1:,1:]&k[1:,:-1];z=np.where(k,B,np.nan);h=np.fmax.reduce([z[:-1,:-1],z[:-1,1:],z[1:,1:],z[1:,:-1]])-np.fmin.reduce([z[:-1,:-1],z[:-1,1:],z[1:,1:],z[1:,:-1]]);q&=np.nan_to_num(h,nan=9)<res*3.6
+    if not q.any(): return out
+    u=np.zeros_like(k);u[:-1,:-1]|=q;u[:-1,1:]|=q;u[1:,1:]|=q;u[1:,:-1]|=q;I[u]=np.arange(u.sum());ys,xs=np.nonzero(u);V=np.stack([x0+(xs+.5)*res,y0+(ys+.5)*res,B[u]+T[u]],-1)
+    # 外周の頂点: 面が4枚未満
+    c=np.zeros((ny,nx),int);c[:-1,:-1]+=q;c[:-1,1:]+=q;c[1:,1:]+=q;c[1:,:-1]+=q;bd=u&(c<4)
+    # 外周を平均化して階段を消す
+    W=V.copy();bi=I[bd];pos=np.full((ny+2,nx+2,2),0.);w=np.zeros((ny+2,nx+2));pos[1:-1,1:-1][bd]=V[bi][:,:2];w[1:-1,1:-1][bd]=1;ys,xs=np.nonzero(bd);acc=np.zeros((len(ys),2));ww=np.zeros(len(ys))
+    for dy in range(-2,3):
+        for dx in range(-2,3):
+            Y,X=np.clip(ys+1+dy,0,ny+1),np.clip(xs+1+dx,0,nx+1);g=np.exp(-(dx*dx+dy*dy)/3.)*w[Y,X];acc+=pos[Y,X]*g[:,None];ww+=g
+    W[bi,:2]=acc/ww[:,None];dz=np.zeros(len(V));dz[bi]=(W[bi,0]-V[bi,0])*GX[bd]+(W[bi,1]-V[bi,1])*GY[bd];W[:,2]+=dz;V=W   # 斜面では横へずらした分だけ高さも合わせる(鋸歯を消す)
+    a,b,c_,d=[I[:-1,:-1][q],I[:-1,1:][q],I[1:,1:][q],I[1:,:-1][q]];F=np.concatenate([np.stack([a,b,c_],-1),np.stack([a,c_,d],-1)])
+    # 側面スカート: 外周辺を下地の少し下へ
+    ed={};
+    E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]);key=E.min(1)*(len(V)+1)+E.max(1);u2,ix,ct=np.unique(key,return_index=True,return_counts=True);be=E[ix[ct==1]]
+    m=np.zeros(len(V),bool);m[be.ravel()]=True;bv=np.flatnonzero(m);mp=np.full(len(V),-1);mp[bv]=np.arange(len(bv))+len(V);iy,ix_=np.nonzero(u);base=B[iy[bv],ix_[bv]]+dz[bv]-.015;cen=V[bv].copy();cen[:,2]=np.minimum(base,V[bv,2]-.01);V2=np.concatenate([V,cen]);F2=np.concatenate([F,np.stack([be[:,1],be[:,0],mp[be[:,0]]],-1),np.stack([be[:,1],mp[be[:,0]],mp[be[:,1]]],-1)])
+    N=smooth_normals_fast(V2,F2);out.raw(V2,F2,mat,uv=V2[:,:2],N=N,r=.5);return out
+def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),mat='snow_fine',edge=.17,min_z=-1.,min_area=.05):
+    """geo=(axis,w,d,z,h,a,over)。scars=[(面±1, 棟方向の中心, 幅, 軒からの高さ)] 雪が滑り落ちた跡。feet=煙突など(屋根枠 x,y,半幅2つ)の根元には雪を寄せる"""
+    m=mesh.build() if hasattr(mesh,'build') else mesh;out=MB(seed);V,F=m['V'],m['F'];axis,w,d,z,h,a,over=geo;R,sp,ln=frame_of(axis,w,d);ta=np.tan(a)
+    x0,y0=V[:,0].min()-4*res,V[:,1].min()-4*res;nx=int((V[:,0].max()-x0)/res)+5;ny=int((V[:,1].max()-y0)/res)+5
+    Z,NZ,ID=nt.raster_top(V,F,x0,y0,res,nx,ny);hit=ID>=0;ok=hit&(NZ>=.45)&(Z>min_z);bad=np.isin(np.array(m['mats'],object)[m['M']],list(exclude));ok&=~(hit&bad[np.maximum(ID,0)])
+    yy,xx=np.mgrid[0:ny,0:nx];px=(xx+.5)*res+x0;py=(yy+.5)*res+y0;t,q=(px,py-d/2) if axis=='x' else (py-d/2,-px);v=sp/2+over-np.abs(q);on=ok&(np.abs(Z-(z+h-np.abs(q)*ta))<.30);P=np.stack([px,py],-1);n1=nt.fbm(P,.9,3,seed=seed+3);n2=nt.fbm(P,3.2,3,seed=seed+9)
+    cn=np.zeros(Z.shape,int)
+    for dj in(-2,-1,0,1,2):
+        for di in(-2,-1,0,1,2): cn+=(np.abs(np.roll(Z,(dj,di),(0,1))-Z)<.05+.10*np.hypot(dj,di)*res/.06*.5)&np.roll(ok,(dj,di),(0,1))
+    ok&=on|(cn>=12)
+    hz=np.where(hit,Z,Z[ok].min());sky=np.clip(1-.8*np.clip(gaussian_filter(np.maximum(hz,Z[ok].min()),6)-hz,0,1.5)/1.5,.25,1);sky=np.where(on,1.,sky)
+    U=depth*sky*(1+.25*n1);wv=np.sin(2*PI*(v/1.05+.55*n1+t*.10));U=np.where(on,depth*(1+.22*n1+.15*wv+.06*n2)*(1+.22*ST(.9,.15,v)),U);rem=np.zeros_like(ok)
+    for e,tc,wd,vt in scars:
+        k=np.clip(1-np.abs((t-tc)/(wd/2))**3,0,1)**.5*vt*(1+.22*n1+.10*n2);rem|=on&(np.sign(q)==e)&(v<k)&~((n2>.55)&(v<k*.45))
+    if cover<.8: lim=(.8-cover)*1.9*np.clip(.55+1.1*n1,0,2);rem|=on&(np.abs(q)<lim);U=np.where(on,U*ST(0.,.55,np.abs(q)-lim+.05),U)   # 棟は風で払われ、薄く瓦が出る
+    for fx,fy,hx,hy in feet:
+        dd=np.hypot(np.clip(np.abs(t-fx)-hx,0,9),np.clip(np.abs(q-fy)-hy,0,9));up=np.clip((np.abs(fy)-np.abs(q))/.3,-1,1);U=np.where(on,U*(1-.25*np.exp(-(dd/.30)**2))+.10*np.exp(-(dd/.16)**2)*(1.1+.7*up),U);rem&=~(dd<.28)
+    hol=np.zeros_like(ok)
+    for hx,e,hw,qf in holes: hol|=on&(np.sign(q)==e)&(np.abs(t-hx)<hw)&(np.abs(q)<qf);rem&=~((np.sign(q)==e)&(np.abs(t-hx)<hw+.35)&(np.abs(q)<qf+.5))
+    ok&=~rem;ful=ok.copy();ok&=~hol;U=np.where(ok,U,0);B=np.where(ok,Z,np.where(hit,Z,-1e3)).astype(np.float32);U,_=nt.snow_relax(B,ok,U,res,1.9,20)
+    J=np.zeros_like(ok);th=max(ta*res*1.5+.06,.12)
+    for ax in(0,1): dd=np.abs(np.diff(B,axis=ax))>th;s0=[slice(None)]*2;s1=[slice(None)]*2;s0[ax]=slice(0,-1);s1[ax]=slice(1,None);J[tuple(s0)]|=dd;J[tuple(s1)]|=dd
+    lower=np.zeros_like(ok)
+    for ax in(0,1):
+        for sg in(1,-1): lower|=ok&(B<np.roll(B,sg,ax)-th)
+    ex=np.where(on,edge,min(edge,.14));e=nt.edt(ful&~(ful&J&~lower&~hol))*res;f=np.sqrt(np.clip(1-(1-np.clip(e/ex,0,1))**2,0,1));T=np.where(ok,U*f,0);T=np.where(ok,gaussian_filter(T,1.)*.6+T*.4,0);lev=.012
+    lb,nn=label(ok&(T>lev));sz=np.bincount(lb.ravel())*res*res;small=sz<min_area;small[0]=False;T[small[lb]]=0   # 小さな切れ端(柱状の雪)は置かない
+    Tn=gaussian_filter(T,.6);Tn=np.where(ok&(T>0),Tn,0);gr=np.where(on,-np.sign(q)*ta,0.);return surf2(out,*((0*gr,gr) if axis=='x' else (-gr,0*gr)),x0,y0,res,ok,B,Tn,lev,mat,J)
