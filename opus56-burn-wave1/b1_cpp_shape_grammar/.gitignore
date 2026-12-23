@@ -1,0 +1,8 @@
+build*/
+cache/
+third_party/
+wip/*.raw
+wip/tmp*
+*.o
+*.a
+__pycache__/
