@@ -62,13 +62,16 @@ def build(p,tris,cut,root,rad,thin=.07,keep=lambda x,y,z:False,no=lambda x,y,z:F
 
 def ss(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 import os; NS=int(os.environ.get('NS','3')); GX=float(os.environ.get('GX','.015'))
-def poses(p,node,tb,vox,cut,sched,K=5,f0=.42,sub=10,gx=GX,fat=None,tris=None,hard=None,nrm=None):
+def poses(p,node,tb,vox,cut,sched,K=5,f0=.42,sub=10,gx=GX,fat=None,tris=None,hard=None,nrm=None,aa=False):
     """太い所（胴・首・頭）の溶け姿 K 枚: 中身の升目を台へ座り込ませながら密度場をだんだん大きくぼかし、残る体積を決めて等値面を取り、頂点を面に沿わせて動かす。返り値 [K,n,3] の位置と法線"""
     from scipy.ndimage import gaussian_filter, map_coordinates, spline_filter
     P,vn,G=vox; keepn=tb[:,8]>.5; m=keepn[vn]; P0=P[m]; v0=vn[m]; idx=np.where(keepn[node]&(node>0))[0]; X=p[idx].copy(); ctr=tb[1,:3]
     lo=np.array([P0[:,0].min()-.40,cut-.36,P0[:,2].min()-.40]); hi=np.array([P0[:,0].max()+.40,P0[:,1].max()+.35,P0[:,2].max()+.40]); dim=np.ceil((hi-lo)/gx).astype(int)
     out=[];nor=[]; dr=tb[:,9];
     from scipy.spatial import cKDTree
+    if aa: # 面にかかる升目は、面の内側に入っている割合だけ数える（満たすか空かの二択だと、升目の段が首や頭の輪郭に角として残る）
+        dd_,ii_=cKDTree(p).query(P0,k=6); wi_=1/(dd_+.004)**2; sd_=(((P0[:,None]-p[ii_])*nrm[ii_]).sum(2)*wi_).sum(1)/wi_.sum(1); cov=np.clip(.5-sd_/.02,.02,1.)
+    else: cov=np.ones(len(P0))
     # 面の上での隣どうしの平均（動きと向きのギザをならす）。升目の補間は3次スプライン: 1次だと向きが升ごとに折れ、氷に透けた景色が歯のようなギザになる
     nx=len(idx); mp=np.full(len(p),-1); mp[idx]=np.arange(nx); tr=mp[tris]; e=np.vstack([tr[:,[0,1]],tr[:,[1,2]],tr[:,[2,0]]]); e=e[(e>=0).all(1)]; e=np.vstack([e,e[:,::-1]]); W=sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(nx,nx)).tocsr(); W.data[:]=1; W=W+sp.identity(nx)*.5; W=sp.diags(1/np.asarray(W.sum(1)).ravel())@W; P1=p[idx]; mc=lambda F,c:map_coordinates(F,c,order=3,mode='nearest',prefilter=False)
     def warp(A,t): # 氷の中身の升目と表面の点を、同じ動きで運ぶ（表面だけ取り残されると針や膜になる）
@@ -85,10 +88,10 @@ def poses(p,node,tb,vox,cut,sched,K=5,f0=.42,sub=10,gx=GX,fat=None,tris=None,har
         for a in (0,1):
             for b in (0,1):
                 for c in (0,1):
-                    j=np.clip(i0+[a,b,c],0,dim-1); w=np.abs(1-a-f[:,0])*np.abs(1-b-f[:,1])*np.abs(1-c-f[:,2])*wt; np.add.at(H,(j[:,0],j[:,1],j[:,2]),w)
+                    j=np.clip(i0+[a,b,c],0,dim-1); w=np.abs(1-a-f[:,0])*np.abs(1-b-f[:,1])*np.abs(1-c-f[:,2])*wt*cov; np.add.at(H,(j[:,0],j[:,1],j[:,2]),w)
         nb=max(int(round((cut-lo[1])/gx)),1); H[:,:nb]=np.maximum(H[:,:nb],H[:,nb:nb+3].max(1)[:,None,:]*.9) # 台の中へも続いている扱い（裾が台になじむ）
         E=gaussian_filter(H,q['sig']/gx); tt=None; fw=ss((t-f0)/.40)
-        n_=int(q['vol']*len(P0)*(.02/gx)**3); tt=q['thr']*(gx/.02)**3 if 'thr' in q else np.partition(E[:,nb:].ravel(),-n_)[-n_]
+        n_=int(q['vol']*(cov.sum()*1.06 if aa else len(P0))*(.02/gx)**3); tt=q['thr']*(gx/.02)**3 if 'thr' in q else np.partition(E[:,nb:].ravel(),-n_)[-n_]
         if fw>0: F_=np.maximum.accumulate(H[:,::-1],1)[:,::-1]; E=gaussian_filter(H+(F_-H)*fw,q['sig']/gx) # 終わりの山は下まで詰まった形にする（首の下のすき間や、台から浮いた端を残さない）
         far=gaussian_filter(H,.16/gx)*.03; L=np.log(E+far+1e-7); lt=np.log(tt+far.mean()*0+1e-7); Gd=np.stack([spline_filter(a,3,mode='nearest') for a in np.gradient(L,gx)],0); L=spline_filter(L,3,mode='nearest'); D=X-P1
         for _ in range(NS): D=W@D

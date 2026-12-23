@@ -30,15 +30,15 @@ def HDu(P): # 角と、左右の耳: (付け根, 重み, 細り, 縮み, 軸)
     d=HN[1]-HN[0]; L=np.linalg.norm(d); d=d/L; u=(P-HN[0])@d; rh=np.linalg.norm(P-(HN[0]+u[:,None]*d),axis=1); hn=ss((.052-rh)/.010)*ss((u-.010)/.030); o=[(HN[0],hn,.92,.92,d)]
     for b,s in (([-.478,1.990,.082],(P[:,2]>.044)),([-.532,1.990,-.052],(P[:,2]<-.018))): o.append((np.array(b),ss((P[:,1]-1.994)/.018)*ss((-.440-P[:,0])/.012)*s*(1-hn),.55,.97,np.array([0,1.,0])))
     return o
-def bs(K,n=61): # 首の芯（native/sculpt.cpp の initSwan と同じ3次Bスプライン）
+def bs(K,n=361): # 首の芯（native/sculpt.cpp の initSwan と同じ3次Bスプライン）
     K=np.asarray(K,float); m=len(K)-3; f=np.linspace(0,1,n)*m; i=np.minimum(f.astype(int),m-1); f=(f-i)[:,None]; return K[i]*((1-f)**3/6)+K[i+1]*((4-6*f**2+3*f**3)/6)+K[i+2]*((1+3*f+3*f**2-3*f**3)/6)+K[i+3]*(f**3/6)
 SO=np.array([.03,.58]); SK0=bs([(-.10,.13),(-.24,.17),(-.385,.265),(-.450,.42),(-.395,.575),(-.290,.705),(-.228,.835),(-.262,.965),(-.355,.985),(-.425,.925),(-.48,.90)])+SO
 SK1=bs([(-.10,.13),(-.23,.16),(-.345,.205),(-.420,.275),(-.385,.355),(-.265,.395),(-.150,.435),(-.170,.535),(-.275,.560),(-.350,.505),(-.405,.480)])+SO # 眠る白鳥: 首をたたみ、くちばしを胸の上に休める
-SR=np.interp(np.linspace(0,1,61),np.linspace(0,1,8),[.14,.12,.09,.068,.057,.052,.050,.052])
+SR=np.interp(np.linspace(0,1,361),np.linspace(0,1,8),[.14,.12,.09,.068,.057,.052,.050,.052])
 def fold(P,t): # 首の太さと頭の形はそのまま、芯だけを低くたたむ。返り値=ずらす量, 首の割合, 首の重み
-    k=float(ss((t-.03)/.52)); q=P[:,:2]; C=SK0+(SK1-SK0)*k; T0=np.gradient(SK0,axis=0); T1=np.gradient(C,axis=0); l0=np.linalg.norm(T0,axis=1); l1=np.linalg.norm(T1,axis=1); a=np.unwrap(np.arctan2(T1[:,1],T1[:,0]))-np.unwrap(np.arctan2(T0[:,1],T0[:,0])); a[-14:]=a[-14:]*np.linspace(1,0,14)+np.linspace(0,1,14)*np.radians(6)*k
+    k=float(ss((t-.03)/.52)); q=P[:,:2]; C=SK0+(SK1-SK0)*k; T0=np.gradient(SK0,axis=0); T1=np.gradient(C,axis=0); l0=np.linalg.norm(T0,axis=1); l1=np.linalg.norm(T1,axis=1); a=np.unwrap(np.arctan2(T1[:,1],T1[:,0]))-np.unwrap(np.arctan2(T0[:,1],T0[:,0])); e_=ss(np.linspace(0,1,84)); a[-84:]=a[-84:]*(1-e_)+e_*np.radians(6)*k # 芯は細かく刻む（粗いと、曲がりの外側で首の輪郭が折れ線になる）
     from scipy.spatial import cKDTree
-    d,i=cKDTree(SK0).query(q); g=SK0[1:]-SK0[:-1]; i=np.clip(i,1,59); f=((q-SK0[i-1])*(SK0[i+1]-SK0[i-1])).sum(1)/((SK0[i+1]-SK0[i-1])**2).sum(1)*2-1+i; f=np.clip(f,0,60); I=np.arange(61.); ip=lambda A:np.interp(f,I,A)
+    d,i=cKDTree(SK0).query(q); g=SK0[1:]-SK0[:-1]; i=np.clip(i,1,359); f=((q-SK0[i-1])*(SK0[i+1]-SK0[i-1])).sum(1)/((SK0[i+1]-SK0[i-1])**2).sum(1)*2-1+i; f=np.clip(f,0,360)/6; I=np.arange(361.)/6; ip=lambda A:np.interp(f,I,A)
     c0=np.stack([ip(SK0[:,0]),ip(SK0[:,1])],1); c1=np.stack([ip(C[:,0]),ip(C[:,1])],1); r=q-c0; g=ip(a); r1=np.stack([r[:,0]*np.cos(g)-r[:,1]*np.sin(g),r[:,0]*np.sin(g)+r[:,1]*np.cos(g)],1); d=np.hypot(np.linalg.norm(r,axis=1),P[:,2]*np.where(f<18,.6,1.))
     dh,_=sgd(q,np.array([-.425,.930])+SO,np.array([-.575,.885])+SO); m=ss(f/60/.22)*np.maximum(1-ss((d/ip(SR)-1.15)/.45),(f>50)*(1-ss((np.hypot(dh,P[:,2])-.075)/.03))); D=np.zeros_like(P); D[:,:2]=(c1+r1-q)*m[:,None]; return D,m,1-(1-ip(l1/l0))*m*(f<52)*.8
 def PLs(P,t):
@@ -78,7 +78,7 @@ def one(n):
     from scipy.spatial import cKDTree # 足が離れたあとの台の跡: まわりの台の天面と同じ厚み・陰・向きにする（丸い皿の跡を残さない）
     q_=du&(nd==0); g_=(~du)&(nd==0)&(NN[:,1]>.9)&(kk[:,0]>.55)&(X_[:,1]>CF[n][0]-.06)
     if q_.any() and g_.sum()>50: _,j_=cKDTree(X_[g_]).query(X_[q_],k=24); dd[q_]=dd[g_][j_].mean(1); kk[q_]=kk[g_][j_].mean(1); NN[q_]=[0,1,0]; dq,_=cKDTree(X_[q_]).query(X_); w_=(ss((.075-dq)/.045)*(nd==0)*(X_[:,1]>CF[n][0]-.05))[:,None]; NN=NN*(1-w_)+np.array([0,1.,0])*w_; NN/=np.linalg.norm(NN,axis=1,keepdims=True); kk[:,1:]*=1-w_; print('  台の跡',int(q_.sum()))
-    P.quant(n+'.d',dd[:,None],16); P.quant(n+'.t',r[n+'@t'][own][:,None],8); P.quant(n+'.k',kk,8); P.snorm(n+'.n',NN); P.raw(n+'.g',nd); P.quant(n+'.f',f_[:,None],8); P.raw(n+'.tb',tb); Q,N_,kx=poses(FQ,nd,tb,vx,CF[n][0],SC[n],K=6,f0=1.2 if n=='lily' else .42,fat=PL[n],hard=HDu if n=='unicorn' else None,nrm=r[n+'@n'][order].astype('f8'),tris=np.asarray(i).reshape(-1,3)); P.raw(n+'.bp',branch_poses(X_,nd,tb,Q,kx,CF[n][0]).reshape(-1,6)); [P.quant(n+'.q%d'%k,np.round(Q[k][kx]*4096)/4096,16) for k in range(6)]; [P.raw(n+'.m%d'%k,(np.round(np.clip(N_[k][kx],-1,1)*[62,62,124,496,992,992][k])*[256,256,128,32,16,16][k]).astype('i2'),q=32767) for k in range(6)]; print(n,len(order),len(i)//3)
+    P.quant(n+'.d',dd[:,None],16); P.quant(n+'.t',r[n+'@t'][own][:,None],8); P.quant(n+'.k',kk,8); P.snorm(n+'.n',NN); P.raw(n+'.g',nd); P.quant(n+'.f',f_[:,None],8); P.raw(n+'.tb',tb); Q,N_,kx=poses(FQ,nd,tb,vx,CF[n][0],SC[n],K=6,f0=1.2 if n=='lily' else .42,fat=PL[n],hard=HDu if n=='unicorn' else None,nrm=r[n+'@n'][order].astype('f8'),aa=n!='lily',tris=np.asarray(i).reshape(-1,3)); P.raw(n+'.bp',branch_poses(X_,nd,tb,Q,kx,CF[n][0]).reshape(-1,6)); [P.quant(n+'.q%d'%k,np.round(Q[k][kx]*4096)/4096,16) for k in range(6)]; [P.raw(n+'.m%d'%k,(np.round(np.clip(N_[k][kx],-1,1)*[62,62,124,496,992,992][k])*[256,256,128,32,16,16][k]).astype('i2'),q=32767) for k in range(6)]; print(n,len(order),len(i)//3)
     return P.h,b''.join(P.b)
 from multiprocessing import Pool
 with Pool(3) as po:
