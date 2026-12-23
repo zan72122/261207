@@ -1,0 +1,190 @@
+{
+ "file": "entries/a05_dot/index.html",
+ "checks": {
+  "静的_htmlで終わる": {
+   "pass": true,
+   "detail": "pt>\n</body>\n</html>\n"
+  },
+  "静的_外部参照なし": {
+   "pass": true,
+   "detail": []
+  },
+  "静的_省略なし": {
+   "pass": true,
+   "detail": []
+  },
+  "画面390x844": {
+   "pass": true,
+   "detail": "最初の操作点 72,410"
+  },
+  "画面844x390": {
+   "pass": true,
+   "detail": "最初の操作点 248,124"
+  },
+  "画面1366x1024": {
+   "pass": true,
+   "detail": "最初の操作点 356,404"
+  },
+  "操作_状態が変わる": {
+   "pass": true,
+   "detail": {
+    "変化した状態": [
+     "phase",
+     "progress",
+     "x",
+     "y",
+     "sub",
+     "dug",
+     "taps",
+     "dams.0"
+    ],
+    "操作なしとの画素差": 53.947,
+    "操作": [
+     "drag@264,303 dig-bank",
+     "tap@594,497 pumpkin",
+     "tap@591,497 pumpkin",
+     "tap@592,497 pumpkin"
+    ]
+   }
+  },
+  "放置_画面が動く": {
+   "pass": true,
+   "detail": "画素差% 23.108 / 11.775 / 11.637"
+  },
+  "文字に頼らない": {
+   "pass": true,
+   "detail": {
+    "dom": "",
+    "canvas": [],
+    "svg": 0
+   }
+  },
+  "放置_45秒後も健全": {
+   "pass": true,
+   "detail": "null/NaN: "
+  },
+  "でたらめ操作_壊れない": {
+   "pass": true,
+   "detail": {
+    "回数": 49,
+    "壊れた値": [],
+    "残りの操作候補": 1
+   }
+  },
+  "通し_最後まで行ける": {
+   "pass": true,
+   "detail": {
+    "finished": true,
+    "progress": 1,
+    "simSec": 52,
+    "actions": 97,
+    "wallSec": 26,
+    "進まない連続手数の最大": 6,
+    "timeline": [
+     [
+      0.08,
+      2
+     ],
+     [
+      0.25,
+      6
+     ],
+     [
+      0.34,
+      10
+     ],
+     [
+      0.43,
+      14
+     ],
+     [
+      0.52,
+      19
+     ],
+     [
+      0.62,
+      24
+     ],
+     [
+      0.72,
+      27
+     ],
+     [
+      0.83,
+      35
+     ],
+     [
+      0.92,
+      44
+     ]
+    ]
+   }
+  },
+  "通し_もう一度遊べる": {
+   "pass": true,
+   "detail": "loops 0 → 1"
+  },
+  "エラー0": {
+   "pass": true,
+   "detail": []
+  },
+  "外部通信0": {
+   "pass": true,
+   "detail": []
+  }
+ },
+ "info": {
+  "KB": 129,
+  "lines": 982,
+  "fps_softwareGL": 59.8,
+  "audioContexts": 1,
+  "play": {
+   "finished": true,
+   "progress": 1,
+   "simSec": 52,
+   "actions": 97,
+   "wallSec": 26,
+   "進まない連続手数の最大": 6,
+   "timeline": [
+    [
+     0.08,
+     2
+    ],
+    [
+     0.25,
+     6
+    ],
+    [
+     0.34,
+     10
+    ],
+    [
+     0.43,
+     14
+    ],
+    [
+     0.52,
+     19
+    ],
+    [
+     0.62,
+     24
+    ],
+    [
+     0.72,
+     27
+    ],
+    [
+     0.83,
+     35
+    ],
+    [
+     0.92,
+     44
+    ]
+   ]
+  },
+  "wallSec": 36
+ },
+ "pass": true
+}

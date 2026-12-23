@@ -1,0 +1,194 @@
+{
+ "file": "entries/a04_nendo/index.html",
+ "checks": {
+  "静的_htmlで終わる": {
+   "pass": true,
+   "detail": "pt>\n</body>\n</html>\n"
+  },
+  "静的_外部参照なし": {
+   "pass": true,
+   "detail": []
+  },
+  "静的_省略なし": {
+   "pass": true,
+   "detail": []
+  },
+  "画面390x844": {
+   "pass": true,
+   "detail": "最初の操作点 157,603"
+  },
+  "操作_状態が変わる": {
+   "pass": true,
+   "detail": {
+    "変化した状態": [
+     "progress",
+     "friends",
+     "balls",
+     "touches"
+    ],
+    "操作なしとの画素差": 29.765,
+    "操作": [
+     "tap@366,644 粘土の玉 frog",
+     "tap@795,576 粘土の玉 pig",
+     "tap@938,524 粘土の玉 penguin",
+     "tap@468,473 かぼちゃを応援"
+    ]
+   }
+  },
+  "画面844x390": {
+   "pass": true,
+   "detail": "最初の操作点 343,332"
+  },
+  "放置_画面が動く": {
+   "pass": true,
+   "detail": "画素差% 100 / 40.915 / 27.237"
+  },
+  "文字に頼らない": {
+   "pass": true,
+   "detail": {
+    "dom": "",
+    "canvas": [],
+    "svg": 0
+   }
+  },
+  "画面1366x1024": {
+   "pass": true,
+   "detail": "最初の操作点 485,856"
+  },
+  "放置_45秒後も健全": {
+   "pass": true,
+   "detail": "null/NaN: "
+  },
+  "でたらめ操作_壊れない": {
+   "pass": true,
+   "detail": {
+    "回数": 49,
+    "壊れた値": [],
+    "残りの操作候補": 6
+   }
+  },
+  "通し_最後まで行ける": {
+   "pass": true,
+   "detail": {
+    "finished": true,
+    "progress": 1,
+    "simSec": 55,
+    "actions": 94,
+    "wallSec": 32,
+    "進まない連続手数の最大": 6,
+    "timeline": [
+     [
+      0.09,
+      6
+     ],
+     [
+      0.18,
+      13
+     ],
+     [
+      0.29,
+      21
+     ],
+     [
+      0.39,
+      28
+     ],
+     [
+      0.48,
+      32
+     ],
+     [
+      0.6,
+      40
+     ],
+     [
+      0.7,
+      46
+     ],
+     [
+      0.81,
+      48
+     ],
+     [
+      0.9,
+      50
+     ],
+     [
+      0.99,
+      54
+     ]
+    ]
+   }
+  },
+  "通し_もう一度遊べる": {
+   "pass": true,
+   "detail": "loops 0 → 1"
+  },
+  "エラー0": {
+   "pass": true,
+   "detail": []
+  },
+  "外部通信0": {
+   "pass": true,
+   "detail": []
+  }
+ },
+ "info": {
+  "KB": 157,
+  "lines": 883,
+  "fps_softwareGL": 2.5,
+  "audioContexts": 1,
+  "play": {
+   "finished": true,
+   "progress": 1,
+   "simSec": 55,
+   "actions": 94,
+   "wallSec": 32,
+   "進まない連続手数の最大": 6,
+   "timeline": [
+    [
+     0.09,
+     6
+    ],
+    [
+     0.18,
+     13
+    ],
+    [
+     0.29,
+     21
+    ],
+    [
+     0.39,
+     28
+    ],
+    [
+     0.48,
+     32
+    ],
+    [
+     0.6,
+     40
+    ],
+    [
+     0.7,
+     46
+    ],
+    [
+     0.81,
+     48
+    ],
+    [
+     0.9,
+     50
+    ],
+    [
+     0.99,
+     54
+    ]
+   ]
+  },
+  "wallSec": 48
+ },
+ "pass": true
+}

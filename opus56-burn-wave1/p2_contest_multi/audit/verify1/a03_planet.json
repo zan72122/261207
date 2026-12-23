@@ -1,0 +1,177 @@
+{
+ "file": "entries/a03_planet/index.html",
+ "checks": {
+  "静的_htmlで終わる": {
+   "pass": true,
+   "detail": "pt>\n</body>\n</html>\n"
+  },
+  "静的_外部参照なし": {
+   "pass": true,
+   "detail": []
+  },
+  "静的_省略なし": {
+   "pass": true,
+   "detail": []
+  },
+  "画面390x844": {
+   "pass": true,
+   "detail": "最初の操作点 68,253"
+  },
+  "放置_画面が動く": {
+   "pass": true,
+   "detail": "画素差% 54.819 / 34.288 / 10.13"
+  },
+  "文字に頼らない": {
+   "pass": true,
+   "detail": {
+    "dom": "",
+    "canvas": [],
+    "svg": 0
+   }
+  },
+  "放置_45秒後も健全": {
+   "pass": true,
+   "detail": "null/NaN: "
+  },
+  "画面844x390": {
+   "pass": true,
+   "detail": "最初の操作点 309,152"
+  },
+  "操作_状態が変わる": {
+   "pass": true,
+   "detail": {
+    "変化した状態": [
+     "progress",
+     "friends",
+     "waiting"
+    ],
+    "操作なしとの画素差": 16.167,
+    "操作": [
+     "tap@288,301 なかまを よぶ rabbit",
+     "tap@631,280 なかまを よぶ cat",
+     "tap@469,728 なかまを よぶ duck",
+     "tap@512,208 おうえん"
+    ]
+   }
+  },
+  "でたらめ操作_壊れない": {
+   "pass": true,
+   "detail": {
+    "回数": 30,
+    "壊れた値": [],
+    "残りの操作候補": 2
+   }
+  },
+  "画面1366x1024": {
+   "pass": true,
+   "detail": "最初の操作点 385,400"
+  },
+  "通し_最後まで行ける": {
+   "pass": true,
+   "detail": {
+    "finished": true,
+    "progress": 1,
+    "simSec": 46,
+    "actions": 60,
+    "wallSec": 31,
+    "進まない連続手数の最大": 10,
+    "timeline": [
+     [
+      0.15,
+      3
+     ],
+     [
+      0.24,
+      4
+     ],
+     [
+      0.39,
+      11
+     ],
+     [
+      0.5,
+      14
+     ],
+     [
+      0.64,
+      25
+     ],
+     [
+      0.74,
+      32
+     ],
+     [
+      0.86,
+      39
+     ],
+     [
+      0.95,
+      43
+     ]
+    ]
+   }
+  },
+  "通し_もう一度遊べる": {
+   "pass": true,
+   "detail": "loops 0 → 1"
+  },
+  "エラー0": {
+   "pass": true,
+   "detail": []
+  },
+  "外部通信0": {
+   "pass": true,
+   "detail": []
+  }
+ },
+ "info": {
+  "KB": 741,
+  "lines": 5388,
+  "fps_softwareGL": 44.8,
+  "audioContexts": 1,
+  "play": {
+   "finished": true,
+   "progress": 1,
+   "simSec": 46,
+   "actions": 60,
+   "wallSec": 31,
+   "進まない連続手数の最大": 10,
+   "timeline": [
+    [
+     0.15,
+     3
+    ],
+    [
+     0.24,
+     4
+    ],
+    [
+     0.39,
+     11
+    ],
+    [
+     0.5,
+     14
+    ],
+    [
+     0.64,
+     25
+    ],
+    [
+     0.74,
+     32
+    ],
+    [
+     0.86,
+     39
+    ],
+    [
+     0.95,
+     43
+    ]
+   ]
+  },
+  "wallSec": 50
+ },
+ "pass": true
+}
