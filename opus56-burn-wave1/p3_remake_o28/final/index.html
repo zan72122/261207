@@ -1101,7 +1101,7 @@ function landD(d){const{x,z,r,k}=d,q=cell(x,z);if(!onIsle[q])return;const y=max(
   else if(k===1){for(let i=0;i<n;i++){const a=rnd(TAU),v=rnd(.6,2.4)*(big?1.6:1);puff(x+cos(a)*r*.6,y+.15,z+sin(a)*r*.5,cos(a)*v,rnd(.4,1.8),sin(a)*v*.7,rnd(.2,.42)*(big?1.5:1),[.96,.98,1.04],.75,rnd(.7,1.3))}splat(S,x,z,.95,1+r*1.6)}
   else if(k===2){for(let i=0;i<n*1.6;i++){const a=rnd(TAU),v=rnd(.6,2.8)*(big?1.5:1);part(2,x+cos(a)*r*.5,y+.3,z+sin(a)*r*.4,cos(a)*v,rnd(2,5)*(big?1.35:1),sin(a)*v*.7,rnd(.15,.26)*VS_,pick(PC),1,30,0,.01);const p=pt[pt.length-1];p.g=6.5}splat(B,x,z,.95,1+r*1.7)}
   else{for(let i=0;i<n;i++){const a=rnd(TAU),v=rnd(.8,3)*(big?1.5:1);part(3,x+cos(a)*r*.4,y+.3,z+sin(a)*r*.4,cos(a)*v,rnd(1.6,4.6),sin(a)*v*.7,rnd(.14,.3)*VS_,pick(SC),1,rnd(.8,1.6),1)}part(6,x,y+.4,z,0,0,0,r*3.4,[1,.85,.5],1,.8);splat(T,x,z,.95,1+r*1.7)}
-  if(!GUARD)plant(x,z,big);gain(KIND[k===0?0:k===1?1:k===2?2:3],d.u,x,z);snd.plip(r/s,k,big,d.au);if(!d.au)growHouse(x,z,big);if(big&&!d.au){startRep(x,z,d.c);if(k===0)bowS.arm=1}}
+  if(!GUARD)plant(x,z,big);gain(KIND[k===0?0:k===1?1:k===2?2:3],d.u,x,z);snd.plip(r/s,k,big,d.au);if(!d.au)growHouse(x,z,big);if(big&&!d.au){startRep(x,z,d.c);if(k===0)bowS.arm=bowS.wait<3?1:0}}
 /* 街のお返事：しぼりきりの着地のたびに、順番に1つ（傘でジャンプ → 魚 → 気球 → 鳥の輪 → 水車のにじ） */
 const rep={k:-1,n:0,t:9,x:0,z:0,cx:0,cy:10,e:0,b:0};
 const FISH=[[4.7,3.0,7.0,3.5,2.7,[1.05,.36,.07]],[7.6,4.2,5.2,4.4,3.0,[1.0,.24,.46]],[5.2,4.5,7.5,3.3,2.8,[1.05,.72,.06]],[7.8,3.2,5.0,3.3,3.2,[.12,.5,1.1]],[4.6,3.9,7.7,4.0,4.3,[1.1,.30,.10]]],FT=i=>.24*i+(i===4?.15:0),FD=i=>i===4?1.05:.8;
@@ -1244,8 +1244,8 @@ function simOrb(dt){
   if(orb.heat>.5&&Math.random()<dt*16){const x=orb.x+rnd(-3,3),z=rnd(-5,7);if(smp(W,x,z)>.2)puff(x,max(gH[cell(x,z)],0)+.1,z,rnd(-.1,.1),rnd(.35,.8),0,rnd(.2,.4),[1,1,1],.26,rnd(1.2,2.2))}
   // 虹：濡れた街 × ひかり
   // 虹：雨の山場（または、ぬれた街へ太陽を運ぶ）のごほうび。1回およそ14秒で消え、夜は出ない
-  bowS.wait-=dt;const day=night<.4&&!orb.kind&&!orb.swap,can=bowS.arm||orb.grab&&!(au&&au.o)&&bowS.wait<=0;if(bowS.t>0||bowS.a>.06)bowS.charge=0;else if(day&&can&&wetAvg>.02)bowS.charge+=dt*(orb.grab?.75:.36);else bowS.charge=max(0,bowS.charge-dt*.02);if(!day&&bowS.t>.1)bowS.t=.1;
-  if(bowS.charge>1){bowS.charge=0;bowS.arm=0;bowS.wait=20;bowS.g=time;bowS.t=11.5;bowS.sweep=0;bowS.dir=(time-handRain<20?handX:orb.x)>0?1:-1;snd.bow();gain('bow');if(orb.grab&&!(au&&au.o))done.sun=1;for(const f of folks)if(f.st==='walk'&&Math.random()<.8){f.st='look';f.t=rnd(4,9)}}
+  bowS.wait-=dt;const day=night<.4&&!orb.kind&&!orb.swap,can=bowS.arm||orb.grab&&!(au&&au.o)&&bowS.wait<=15;if(bowS.t>0||bowS.a>.06)bowS.charge=0;else if(day&&can&&wetAvg>.02)bowS.charge+=dt*(orb.grab?.75:.36);else bowS.charge=max(0,bowS.charge-dt*.02);if(!day&&bowS.t>.1)bowS.t=.1;
+  if(bowS.charge>1){bowS.charge=0;bowS.arm=0;bowS.wait=36;bowS.g=time;bowS.t=11.5;bowS.sweep=0;bowS.dir=(time-handRain<20?handX:orb.x)>0?1:-1;snd.bow();gain('bow');if(orb.grab&&!(au&&au.o))done.sun=1;for(const f of folks)if(f.st==='walk'&&Math.random()<.8){f.st='look';f.t=rnd(4,9)}}
   if(bowS.t>0){bowS.t-=dt;bowS.sweep=min(1.22,bowS.sweep+dt*.6)}
   bowS.a+=((bowS.t>0?1:0)-bowS.a)*min(1,dt*(bowS.t>0?2:.6));
   // 光の向き
