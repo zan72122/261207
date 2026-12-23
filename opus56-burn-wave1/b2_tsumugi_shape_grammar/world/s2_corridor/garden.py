@@ -46,9 +46,7 @@ def cascade():
     nx, nz = 350, 340; X, Z = np.meshgrid(np.linspace(-53, -23, nx), np.linspace(-124, -93, nz), indexing='ij'); Y, d, j, fl = terrace(X, Z); P = np.stack([X, Y, Z], -1).reshape(-1, 3); I = tri_grid(nx, nz)[:, ::-1]; keep = (Y > ground(X, Z) - .30).ravel(); I = I[keep[I].any(1)]; u, inv = np.unique(I, return_inverse=True); d, j, fl = d.ravel(), j.ravel(), fl.ravel(); hu = pools()[3][np.maximum(j, 0)]; c = paint(P, (.920, .024, 62), seed=120); c = mixc(c, lch(np.full(len(P), .81), .075, hu), (1 - ss(.78, .88, d)) * .9); c = mixc(c, lch(np.full(len(P), .79), .075, np.where(hu > 100, hu, 15)), ss(.97, 1.12, d) * (.20 + .75 * (1 - fl))); return Kit().add((P[u], inv.reshape(-1, 3)), 'pearl', c[u])
 def clampearl():
     """口を開けたシャコ貝と大粒の真珠（半径1）"""
-    k = Kit(); c = ((.92, .035, 40), (.78, .10, 350))
-    for s in (0, 1): q, J, v = clam(1.0, 5, .42, 180, 54, .05); w = np.abs(np.sin(np.arctan2(q[:, 0], q[:, 1]) * 9)); k.add((q, J), 'nacre', ribc(q, c, ss(.75, 1.0, v) * .9 + .15 * w), M=TRS([0, .30, -.55], R=rot([1, 0, 0], 72) if not s else rot([1, 0, 0], 6) @ np.diag([1, 1, -1.])))
-    P, I = lathe(mold((0, .02), (.55, .06), (.62, .12), (.5, .20), (.3, .22), (0, .20)), 120, mod=lambda T, K: 1 + .10 * np.sin(8 * T) * K * (1 - K) * 4, sub=40); k.add((P + [0, .02, .0], I), 'soft', (.86, .07, 5)); k.balls([[0, .46, .05]], .27, (.95, .022, 60)); k.balls([[.34, .28, .22], [-.36, .27, .12], [.20, .27, .40]], [.07, .055, .05], (.93, .035, 330)); return k
+    return bivalve(1.0, 5, .40, 180, 48, .045, .05, ((.92, .035, 40), (.78, .10, 350)), (.86, .07, 5), .27, (78, -12))
 def shelltower(i):
     """巻き貝の塔：螺旋に沿う一枚の帯。隣り合う巻きが縫い目の線を共有するので、段の間に隙間が出来ない。窓と扉は面に穴を開け、奥行きのある額と敷居を付ける"""
     H, R, tn = [(15.0, 2.5, 9), (11.5, 2.3, 7), (19.0, 2.7, 12)][i]; k = Kit(); c = [((.915, .034, 45), (.80, .085, 15)), ((.91, .030, 200), (.78, .070, 230)), ((.91, .034, 320), (.79, .080, 335))][i]; q = .90; E = q ** tn

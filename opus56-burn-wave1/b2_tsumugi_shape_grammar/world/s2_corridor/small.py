@@ -3,15 +3,45 @@ from base import *
 from cols import *
 SH = [((.92, .035, 45), (.78, .10, 15)), ((.91, .040, 320), (.76, .09, 320)), ((.92, .035, 90), (.80, .095, 60)), ((.90, .035, 200), (.76, .075, 225))]
 def ribc(q, c, t): return mixc(lch(*c[0]) + 0 * q, lch(*c[1]) + 0 * q, t)
+def valve(R, folds, depth, nu, nv, th, V0=0., V1=1., lift=0., ruff=0):
+    """二枚貝の片殻：幅 .92R の蝶番の線から扇に開く。原点=蝶番の中央、+y へ開き、+z が外の膨らみ。蝶番では z=0 なので二枚が線で噛み合う"""
+    U, V = np.meshgrid(np.linspace(0, 1, nu), np.linspace(V0, V1, nv), indexing='ij'); a = np.radians(150) * (2 * U - 1); w = np.cos(U * folds * 2 * np.pi); q = 1 + .075 * w * V ** 2.5; hx = (2 * U - 1) * .46 * R; ex = .95 * R * np.sin(a) * q; ey = (.52 + .60 * np.cos(a)) * R * np.where(np.cos(a) > 0, q, 1); k = V ** .9
+    z = depth * R * np.sin(np.pi * .93 * V) ** .72 + .35 * depth * R * np.exp(-((V - .12) / .09) ** 2 - ((U - .5) / .15) ** 2) + .07 * R * w * V ** 2; G = np.stack([hx + (ex - hx) * k, ey * k, z], -1); N = norm(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))); N = N * np.sign(N[..., 2].sum()); G = G - N * (lift + ruff * (.5 + .5 * np.cos(U[..., None] * 26 * np.pi)) * ((V[..., None] - V0) / (V1 - V0)))
+    P, I = thick(G, th * R * (.45 + .55 * np.sin(np.pi * np.clip(V * .9 + .1, 0, 1)) ** .5)); return P, I, np.tile(V.ravel(), 2), np.tile(w.ravel(), 2)
+def bivalve(R=.24, folds=5, depth=.38, nu=92, nv=22, th=.05, sink=.10, c=SH[0], soft=(.88, .065, 5), pearl=.23, open_=(80, -14)):
+    """口を開けた二枚貝：下の椀が砂の上に見え、幅のある蝶番で上の殻と繋がり、膜の襞の中に真珠が載る"""
+    k = Kit(); y = (depth - sink) * R; z0 = -.60 * R; A = TRS([0, y, z0], R=rot([1, 0, 0], open_[0])); B = TRS([0, y, z0], R=rot([1, 0, 0], open_[1]) @ np.diag([1, 1, -1.]))
+    for M in (A, B): P, I, v, w = valve(R, folds, depth, nu, nv, th); k.add((P, I), 'nacre', ribc(P, c, np.clip(ss(.70, 1.0, v) * .85 + .18 * (1 - w) * .5 + .12 * np.sin(v * 22) ** 2, 0, 1)), M=M)
+    P, I, v, w = valve(R, folds, depth, int(nu * 1.7), 9, .035, .58, .985, .035 * R, .055 * R); k.add((P, I), 'soft', mixc(lch(*soft) + 0 * P, lch(min(soft[0] + .06, .95), soft[1] * .5, soft[2] + 40) + 0 * P, ss(.75, .98, v)), M=A)
+    x = np.linspace(-.47, .47, 41) * R; r = R * (.050 + .012 * np.cos(np.arange(41) * np.pi / 2)) * np.sqrt(np.clip(1 - (x / (.50 * R)) ** 4, .05, 1)); P, I = tube(np.stack([x, 0 * x, -.012 * R + 0 * x], 1), r, 12); k.add((P, I), 'nacre', c[1], M=TRS([0, y, z0]))
+    a = np.radians(open_[0]); q = lambda l, d: np.array([0, y + l * R * np.cos(a) - d * R * np.sin(a), z0 + l * R * np.sin(a) + d * R * np.cos(a)]); o = q(.56, depth) + [0, pearl * R + th * R * .5, 0]; k.balls([o], pearl * R, (.95, .022, 50)); k.balls([o + [.36 * R, -.10 * R, .16 * R], o + [-.35 * R, -.09 * R, .05 * R], o + [.12 * R, -.13 * R, .36 * R]], [.075 * R, .06 * R, .055 * R], (.94, .035, 330)); return k
+def whelk(H=.42, c=SH[0], spin=200, nu=300, nv=26):
+    """砂に寝た巻き貝：膨らむ管が軸の周りを巻き、最後に厚い縁のある口を開く。口の中は奥へ巻き込み、暗くなる"""
+    k = Kit(); T = 6.2; a, b, e = .30, 1.22, .37; S = H / (b + e); sc = lambda u: np.exp(np.log(15.) * (u / T - 1)); fl = lambda u: 1 + .34 * ss(T - .30, T, u) ** 1.6
+    def f(u, v, m=1.): s = sc(u) * S; th = 2 * np.pi * u; r = e * s * fl(u) * m; q = 2 * np.pi * v; R_ = a * s * (1 + .30 * ss(T - .30, T, u)) + np.cos(q) * r * .92; y = -b * s + np.sin(q) * r * 1.10; return np.stack([np.sin(th) * R_, y, np.cos(th) * R_], -1)
+    u = T * np.linspace(0, 1, nu) ** .72; U, V = np.meshgrid(u, np.arange(nv) / nv, indexing='ij'); rb = 1 + .035 * np.cos(U * 2 * np.pi * 9) * ss(.4, 2, U) + .020 * np.cos(V * 2 * np.pi * 7); P = f(U, V, rb).reshape(-1, 3); I = tri_grid(nu, nv, False, True) if False else np.concatenate([(lambda q: np.concatenate([np.stack([q[:-1], q[1:], np.roll(q, -1, 1)[1:]], -1).reshape(-1, 3), np.stack([q[:-1], np.roll(q, -1, 1)[1:], np.roll(q, -1, 1)[:-1]], -1).reshape(-1, 3)]))(np.arange(nu * nv).reshape(nu, nv))]); d = P[I[len(I) // 4, 0]]
+    sg = lambda P, I, u: I if np.einsum('ij,ij->i', np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]), P[I[:, 0]] - np.stack([np.sin(2 * np.pi * u) * a * sc(u) * S, -b * sc(u) * S, np.cos(2 * np.pi * u) * a * sc(u) * S], -1)[I[:, 0]]).sum() > 0 else I[:, ::-1]
+    k.add((P, sg(P, I, U.ravel())), 'nacre', mixc(lch(*c[0]) + 0 * P, lch(*c[1]) + 0 * P, np.clip(.75 * ss(.35, .75, .5 + .5 * np.sin(V.ravel() * 2 * np.pi - 1.2)) * (.55 + .45 * np.cos(U.ravel() * 2 * np.pi * 4.5)) + .25 * ss(1.4, 0, U.ravel()), 0, 1)))
+    n2 = 60; U, V = np.meshgrid(np.linspace(T, T - .75, n2), np.arange(nv) / nv, indexing='ij'); q = np.arange(n2 * nv).reshape(n2, nv); r1 = np.roll(q, -1, 1); I = np.concatenate([np.stack([q[:-1], q[1:], r1[1:]], -1).reshape(-1, 3), np.stack([q[:-1], r1[1:], r1[:-1]], -1).reshape(-1, 3)]); P = f(U, V, .90).reshape(-1, 3); I = sg(P, I, U.ravel())[:, ::-1]; t = (T - U.ravel()) / .75; k.add((P, I), 'nacre', mixc(mixc(lch(.90, .055, 15) + 0 * P, lch(.66, .115, 8) + 0 * P, ss(0, .30, t)), lch(.30, .075, 340) + 0 * P, ss(.22, .62, t)))
+    v = np.linspace(0, 1, 61); X = f(np.full(61, T + .004), v, .965); p, i = tube(X, e * S * .125 * (1 + .25 * np.cos(v * 2 * np.pi * 9)), 12); k.add((p, i), 'nacre', (.94, .030, 50))
+    al = np.degrees(np.arctan2(a + e, b)); R = rot([1, 0, 0], 90 + al) @ rot([0, 1, 0], spin); Q = P @ R.T; L = k.g.arrays()[0] @ R.T; o = np.array([-(L[:, 0].min() + L[:, 0].max()) / 2, -L[:, 1].min() - .10 * e * S, -(L[:, 2].min() + L[:, 2].max()) / 2]); z = Kit(); z.join(k, np.c_[R, o]); return z
+def rock(i):
+    """礁の小岩：角の残る塊に割れ目と層、付着した貝と小さな花"""
+    rg = np.random.default_rng(820 + i); k = Kit(); P, I = box(*[(.62, .44, .48), (.50, .62, .42), (.78, .30, .54)][i % 3], .07); P, I = adapt(P, I, .030)[:2]; N = normals(P, I); n1 = fbm(P + i * 5, 1.9, 3, 40 + i); n2 = fbm(P + i * 5 + 9, 3.1, 2, 50 + i); P = P * (1 + .42 * n1)[:, None] + N * (-.050 * ss(.055, 0, np.abs(n2)) + .016 * np.sign(np.sin(P[:, 1] * 38 + n1 * 5)) * ss(.2, .6, np.abs(np.sin(P[:, 1] * 38 + n1 * 5))))[:, None]; P[:, 1] -= P[:, 1].min() + .10; c = [(.80, .050, 320), (.82, .050, 35), (.80, .050, 260)][i % 3]
+    k.add((P, I), 'chalk', mixc(paint(P, c, (.66, .075, c[2] - 25), ss(.07, 0, np.abs(n2)), f=2.2, dL=.03, seed=60 + i), lch(.86, .055, 165) + 0 * P, ss(.05, .35, fbm(P, 2.4, 3, 71 + i)) * ss(.12, .3, P[:, 1]) * .8)); X, N, _ = on_mesh(P, I, 260, i); m = np.flatnonzero((N[:, 1] > .1) & (X[:, 1] > .10))
+    for j in m[:9]: r = rg.uniform(.022, .042); b = np.linalg.svd(N[j][None])[2][1:]; q, J = lathe(mold((r, -.01), (r, .004), (r * .6, r * .5), (0, r * .8)), 20, mod=lambda T, K: 1 + .10 * np.abs(np.cos(5 * T)), sub=6); k.add((q, J), 'nacre', SH[rg.integers(4)][0], M=TRS(X[j], R=np.stack([b[0], N[j], np.cross(b[0], N[j])], 1)))
+    return k
+def foot(k, rg, R=.17, c=(.82, .050, 30)):
+    """株の根元：砂から出た礁のかけらと小石。幹だけが砂に刺さらないように"""
+    P, I = lathe(mold((R * 1.25, -.09), (R * 1.10, .0), (R * .80, .045), (R * .42, .085), (0, .10)), 44, sub=14); n = fbm(P, 9., 3, int(rg.integers(99))); a = np.arctan2(P[:, 0], P[:, 2]); P = P * np.c_[1 + .30 * n + .10 * np.sin(3 * a + 1), 1 + .5 * n, 1 + .30 * n + .10 * np.sin(3 * a + 1)]; k.add((P, I), 'chalk', paint(P, c, (.70, .075, c[2] - 20), ss(.05, -.25, n), f=5, seed=int(rg.integers(99))))
+    for j in range(5): b = rg.uniform(0, 6.28); r = rg.uniform(.022, .048); P, I = box(r * 2.2, r * 1.3, r * 1.7, r * .5); P, I = adapt(P, I, .016)[:2]; P = P * (1 + .3 * fbm(P + j, 14., 2, j))[:, None]; k.add((P, I), 'chalk', (.86, .045, float(rg.choice([20, 60, 310, 190]))), M=TRS([np.sin(b) * R * rg.uniform(1.1, 1.55), .004, np.cos(b) * R * rg.uniform(1.1, 1.55)], rg.uniform(0, 360)))
 def shell_flat(i):                               # 伏せた帆立・巻き貝・法螺・オウムガイ・海星・蛤（真珠入り）・タコノマクラ
     k = Kit(); c = SH[i % 4]
     if i in (0, 1): q, J, w, v = scallop(.20, 11, .42, .06, 60, 22, 150, .05); k.add((q, J), 'nacre', ribc(q, c, (1 - w) * .5 + .4 * np.sin(v * 9) ** 2), M=TRS([0, .014, .09], R=rot([1, 0, 0], -80)))
-    elif i == 2: P, I, u, v = spire(.42, .11, 7, .9, 5, 0, 16); k.add((P, I), 'nacre', ribc(P, c, np.abs(v - .5) * 1.4), M=TRS([0, .075, -.18], R=rot([1, 0, 0], 84)))
+    elif i == 2: return whelk()
     elif i == 3: q, J, u, v = nautilus(.22, 2.3, 3.0, .7, 110, 20); k.add((q, J), 'nacre', ribc(q, c, u ** 2 * np.abs(np.sin(u * 60)) ** .5), M=TRS([0, .10, 0], R=rot([1, 0, 0], 72)))
     elif i == 4: P, I, u = star(.17, 5, .30, 100, 16); P = P + [0, .016, 0]; k.add((P, I), 'coral', ribc(P, ((.80, .12, 45), (.70, .15, 25)), np.sin(u * 14) ** 2 * .6)); k.balls([[np.sin(a) * r, .049 * (1 - r / .2) + .022, np.cos(a) * r] for a in np.arange(5) * 2 * np.pi / 5 for r in (.03, .06, .09, .12)], .006)
-    elif i == 5:
-        for s in (0, 1): q, J, v = clam(.24, 5, .40, 90, 26, .05); k.add((q, J), 'nacre', ribc(q, SH[0], v * .7), M=TRS([0, .06, -.14], R=rot([1, 0, 0], 74) if not s else rot([1, 0, 0], 16) @ np.diag([1, 1, -1.])))
-        k.balls([[0, .075, .0]], .055, (.95, .02, 60))
+    elif i == 5: return bivalve()
     else: P, I = lathe(mold((0, .055), (.05, .052), (.11, .034), (.145, .012), (.14, 0), (0, 0)), 70, mod=lambda T, K: 1 + .03 * np.cos(5 * T), sub=24); k.add((P + [0, .014, 0], I[:, ::-1]), 'chalk', ribc(P, ((.90, .035, 70), (.76, .07, 40)), ss(.35, .9, np.abs(np.cos(2.5 * np.arctan2(P[:, 0], P[:, 2])))) * ss(.02, .06, np.hypot(P[:, 0], P[:, 2])) * .8 * (np.hypot(P[:, 0], P[:, 2]) < .10)))
     return k
 def pearls(n, r=.05, spread=.22, seed=0):
@@ -21,9 +51,9 @@ def coral(i, seed=0):
     """珊瑚：0=枝 1=扇 2=卓 3=指 4=薔薇のひだ 5=脳の丸石"""
     rg = np.random.default_rng(300 + i + seed); k = Kit(); c = SOFT[(i + seed) % 8]; dc = (min(c[0] + .13, .93), c[1] * .55, c[2] + 20)
     if i in (0, 3):
-        br = branch(rg, L=.20 if i == 0 else .16, r=.030 if i == 0 else .040, depth=5 if i == 0 else 3, n=(2, 3), spread=(20, 40), ratio=(.74, .90), wander=8, up=.25, taper=.80); P, I, K = tubes(br, 9, 7); k.add((P, I), 'coral', mixc(lch(*c) + 0 * P, lch(*dc) + 0 * P, ss(.25, .85, P[:, 1] / P[:, 1].max()))); k.balls([q[-1] for q, r, d in br if d == max(b[2] for b in br)], [r[-1] * 1.25 for q, r, d in br if d == max(b[2] for b in br)], dc, 'coral')
+        br = branch(rg, L=.20 if i == 0 else .16, r=.030 if i == 0 else .040, depth=5 if i == 0 else 3, n=(2, 3), spread=(20, 40), ratio=(.74, .90), wander=8, up=.25, taper=.80); P, I, K = tubes(br, 9, 7); k.add((P, I), 'coral', mixc(lch(*c) + 0 * P, lch(*dc) + 0 * P, ss(.25, .85, P[:, 1] / P[:, 1].max()))); k.balls([q[-1] for q, r, d in br if d == max(b[2] for b in br)], [r[-1] * 1.25 for q, r, d in br if d == max(b[2] for b in br)], dc, 'coral'); foot(k, rg)
     elif i == 1:
-        a = np.linspace(-1.25, 1.25, 40); poly = np.concatenate([[[0, .02]], np.stack([np.sin(a) * .62, .10 + np.cos(a) * .80 * (1 + .06 * np.cos(7 * a))], 1)]); L = fan2d(poly, [(0, 0)], 7 + seed, 900, .024, .45, .040, .0042, 2.35, .034); P, I = lace(L, .0078, 1.0, .5); P[:, 2] += .10 * (P[:, 0] ** 2) + .05 * np.sin(P[:, 1] * 4); k.add((P, I), 'coral', mixc(lch(*c) + 0 * P, lch(*dc) + 0 * P, ss(.2, .9, np.hypot(P[:, 0], P[:, 1]))))
+        a = np.linspace(-1.25, 1.25, 40); poly = np.concatenate([[[0, .02]], np.stack([np.sin(a) * .62, .10 + np.cos(a) * .80 * (1 + .06 * np.cos(7 * a))], 1)]); L = fan2d(poly, [(0, 0)], 7 + seed, 900, .024, .45, .040, .0042, 2.35, .034); P, I = lace(L, .0078, 1.0, .5); P[:, 2] += .10 * (P[:, 0] ** 2) + .05 * np.sin(P[:, 1] * 4); k.add((P, I), 'coral', mixc(lch(*c) + 0 * P, lch(*dc) + 0 * P, ss(.2, .9, np.hypot(P[:, 0], P[:, 1])))); foot(k, rg, .13)
     elif i == 2:
         for j in range(3): r = [.42, .32, .22][j]; y = [.22, .38, .52][j]; o = rg.uniform(-.12, .12, 2); P, I = lathe(mold((.05, -y), (.06, -.12), (.14, -.05), (r * .8, -.012), (r, .008), (r * .97, .026), (r * .5, .006), (0, -.015)), 80, mod=lambda T, K: 1 + .07 * np.sin(5 * T + j) * K, sub=36); k.add((P + [o[0], y, o[1]], I), 'coral', mixc(lch(*c) + 0 * P, lch(*dc) + 0 * P, ss(.4 * r, r, np.hypot(P[:, 0], P[:, 2]))))
     elif i == 4:

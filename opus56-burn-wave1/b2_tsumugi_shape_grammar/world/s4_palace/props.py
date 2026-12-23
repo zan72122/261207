@@ -85,8 +85,21 @@ def ctree(i):
 def rock(i):
     """裾の岩（径約2m）：割れた面と、上面に砂と藻"""
     def mk():
-        r = np.random.default_rng(370 + i); Q, J = ball(1.0, 130, 66); k = norm(r.normal(0, 1, (11, 3)) * [1, .55, 1]); h = r.uniform(.62, .92, 11); D = Q @ k.T; cut = np.min(np.where(D > .05, h / np.maximum(D, .05), 9.), 1); d = np.minimum(1.08, -np.log(np.exp(-9 * cut) + np.exp(-9 * 1.05)) / 9) * (1 + .13 * fbm(Q + i * 5, 1.4, 4, i)); P_ = Q * d[:, None]; st = np.sin(P_[:, 1] * 21 + 2.5 * fbm(P_, 1.2, 2, i)); P_ = P_ * (1 + .014 * st)[:, None] * [r.uniform(.95, 1.4), r.uniform(.6, .9), r.uniform(.85, 1.2)]; N = normals(P_, J); u = np.clip(N[:, 1] * (1 if (N * Q).sum() > 0 else -1), 0, 1); return soft(Geo().add((P_, J), 'rock', lch(np.clip(.745 + .11 * u + .10 * fbm(Q, 2.2, 4, 7) + .018 * st, .3, .92), .036 + .012 * u, 48 + 26 * fbm(Q, .8, 2, 3))), 42)
+        r = np.random.default_rng(370 + i); Q, J = ball(1.0, 130, 66); k = norm(r.normal(0, 1, (11, 3)) * [1, .55, 1]); h = r.uniform(.62, .92, 11); D = Q @ k.T; cut = np.min(np.where(D > .05, h / np.maximum(D, .05), 9.), 1); d = np.minimum(1.08, -np.log(np.exp(-9 * cut) + np.exp(-9 * 1.05)) / 9) * (1 + .13 * fbm(Q + i * 5, 1.4, 4, i)); P_ = Q * d[:, None]; st = np.sin(P_[:, 1] * 21 + 2.5 * fbm(P_, 1.2, 2, i)); P_ = P_ * (1 + .014 * st)[:, None] * [r.uniform(.95, 1.4), r.uniform(.6, .9), r.uniform(.85, 1.2)]; N = normals(P_, J); u = np.clip(N[:, 1] * (1 if (N * Q).sum() > 0 else -1), 0, 1); return soft(Geo().add((P_, J), 'rock', lch(np.clip(.745 + .11 * u + .10 * fbm(Q, 2.2, 4, 7) + .018 * st, .3, .92), .052 + .012 * u, 46 + 26 * fbm(Q, .8, 2, 3))), 42)
     return memo(f'rock{i}', mk)
+def ledge(i):
+    """棚岩（幅3.4・奥行2.3・厚み約0.9、上面 y=0）：不揃いな地層が五枚重なり、奥（-z）は斜面へ刺さる。+z が谷側"""
+    def mk():
+        r = np.random.default_rng(610 + i); T = np.linspace(0, 2 * np.pi, 181)[:-1]; e = lambda s, a, k: fbm(np.stack([np.sin(T) * a + k * 7.3, np.cos(T) * a, 0 * T + s], 1), 1., 4, 61 + i).astype(float); base = 1 + .42 * e(1, 1.5, i); th = r.uniform(.11, .25, 5); y = -np.r_[0, np.cumsum(th)]; sc_ = np.array([.90, 1.0, .93, .97, .78]) * r.uniform(.95, 1.05, 5); P_ = [np.stack([0 * T, 0 * T + .02, 0 * T], 1)]
+        for f in (.35, .7): R = base * sc_[0] * f; P_.append(np.stack([np.sin(T) * R * 1.7, .02 + .05 * e(9, 3, i) * f, np.cos(T) * R * 1.15], 1))
+        for l in range(5):
+            R = base * sc_[l] * (1 + .16 * e(20 + l, 3.2, i)); tilt = .05 * np.sin(T + l)
+            for dr, yy in ((-.035, y[l]), (0., y[l] - .035), (.012, (y[l] + y[l + 1]) / 2), (-.01, y[l + 1] + .02)): P_.append(np.stack([np.sin(T) * (R + dr) * 1.7, yy + tilt, np.cos(T) * (R + dr) * 1.15], 1))
+        P_.append(np.stack([np.sin(T) * .5, 0 * T + y[-1] - .28, np.cos(T) * .3], 1)); P_.append(np.stack([0 * T, 0 * T + y[-1] - .3, 0 * T], 1)); m = len(P_); X = np.stack(P_, 1).reshape(-1, 3); I = tri_grid(180, m, cu=True); lay = np.tile(np.r_[0, 0, 0, np.repeat(np.arange(5), 4), 4, 4], 180); top = np.tile(np.arange(m) < 4, 180); f = fbm(X, 1.1, 4, 5); L = np.where(top, .845, np.array([.80, .70, .765, .68, .72])[lay]) + .05 * f; C = np.where(top, .050, np.array([.052, .062, .050, .066, .058])[lay]); h = np.where(top, 52, np.array([40, 22, 58, 12, 34])[lay]) + 24 * f; return Geo().add((X, I if (normals(X, I) * (X - X.mean(0))).sum() > 0 else I[:, ::-1]), 'rock', lch(np.clip(L, .3, .92), C, h))
+    return memo(f'ledge{i}', mk)
+def footing():
+    """根石（幅1・高さ1・奥行1 の切り石、上面が斜めに面取り）。岸壁の足もとへ段々に据える"""
+    return memo('footing', lambda: (lambda b_: Geo().add(b_, 'rock', lch(.79 + .04 * fbm(b_[0], 2, 3, 4), .050, 44 + 20 * fbm(b_[0], 1.2, 2, 6))))(box(.97, 1.0, 1.0, .07)))
 def shellet(i):
     """落ちている小貝 5種（約30cm）"""
     def mk():

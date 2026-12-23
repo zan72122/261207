@@ -24,12 +24,17 @@ def UO(z): """最後の段の縁（出入りのある線）"""; return np.interp
 def bankv(u, z):
     """土手の横断方向の位置：0=段の縁、1=裾。幅は 3〜8m で変わる"""
     u, z = np.broadcast_arrays(np.asarray(u, float), np.asarray(z, float)); n = fbm(np.stack([u, 0 * u, z], -1).reshape(-1, 3), .42, 3, 84).reshape(u.shape); return (u - UO(z)) / np.interp(-z, -_zb, np.clip(5.2 + 1.5 * _w2, 3, 8)) + .55 * n * ss(-.3, .3, (u - UO(z)) / 4)
+def led(u, z):
+    """段の下に続く自然の斜面（谷側 z<-27、土手の裾 v>1 の先）の岩棚。返り値 (持ち上げる高さ 0〜0.6m, 岩肌の強さ, 棚の相 0..1：.35〜.85 が立った面)"""
+    u, z = np.broadcast_arrays(np.asarray(u, float), np.asarray(z, float)); x = u + px(z); e = 1.6; g = ground(x, z); sl = np.hypot(ground(x + e, z) - ground(x - e, z), ground(x, z + e) - ground(x, z - e)) / (2 * e); n = fbm(np.stack([u, 0 * u, z], -1).reshape(-1, 3), .20, 3, 101).reshape(u.shape); m = ss(.16, .32, sl) * ss(.85, 1.1, bankv(u, z)) * ss(-23, -28, z + 4 * n) * ss(81, 76, u + 4 * n); T = 1.15; q = (g + 1.1 * n) / T + 60; f = q % 1
+    return m * ((np.floor(q) + ss(.35, .85, f) - 60) * T - 1.1 * n + .37 * T - g), m, f
 def base(k, u, z):
     """花壇と小径を除いた段の床：擁壁まで土を盛る"""
     g = ground(u + px(z), z); L = level(k, z); rim = U0 + STEP * k + 8.0; t = ss(rim - 1.0, rim + .6, u); h = g * (1 - t) + np.maximum(g, L) * t
     if k == 4:                                                                                          # 最後の段の外：岩棚三段で下り、裾は砂の寄りが舌のように伸びる
         v = bankv(u, z); x = np.clip(v, 0, 1) * 3; f = x % 1; st = np.where(v >= 1, 1, (np.floor(x) + ss(.22, .80, f)) / 3); h = g + (h - g) * (1 - st) + .16 * fbm(np.stack([u, 0 * u, z], -1).reshape(-1, 3), 1.1, 3, 86).reshape(u.shape) * ss(0, .12, v) * ss(1.5, .9, v) + .42 * np.exp(-1.6 * np.maximum(v - 1, 0)) * ss(.5, 1, v) * np.interp(-np.asarray(z, float), -_zb, ss(-.9, 1.4, _w3))
         w = fbm(np.stack([u, 0 * u, z], -1).reshape(-1, 3), .35, 3, 87).reshape(u.shape); q = .40; a = h / q + 1.1 * w; h = h + .85 * ss(.0, .10, v) * ss(1.2, .92, v) * ss(-.22, .02, w) * ((np.floor(a) + ss(.50, .92, a % 1)) - a + .3) * q      # 斜面を薄い層の重なりに割る（層の高さ約40cm）
+        if np.any(z < -22): h = h + led(u, z)[0]
     return g + (h - g) * ss(-52.1, -48.6, z) * ss(19.8, 16.6, z)                                        # 段の両端（手前と谷側）でも盛土を地面へ下ろし、床の網の端を浮かせない
 # ---------------------------------------------------------------- 小径 (段, 点列(u,z), 幅)
 def loop(c, r, n=60): a = np.linspace(0, 2 * np.pi, n); return np.stack([c[0] + r * np.sin(a), c[1] + r * np.cos(a)], 1)
@@ -87,13 +92,13 @@ def _fh(x, z, k=None):
     for q in range(5):
         m = t == q
         if m.any(): h[m] = base(q, u[m], z[m])
-    l = lift(u, z); return h + .06 * l - .10 * (1 - l) + relief(u, z) * l * (z > -56) - 1.8 * ss(72.5, 75.6, u) - 1.2 * ss(-51.2, -52.2, z)
+    l = lift(u, z); return h + .06 * l - .10 * (1 - l) + relief(u, z) * l * (z > -56) - 1.8 * (ss(72.5, 75.6, u) if np.all(z > -20) else ss(78.5, 81.6, u) * ss(-20, -26, z) + ss(72.5, 75.6, u) * ss(-26, -20, z)) - 1.2 * ss(-51.2, -52.2, z)
 _SEA = None
 def sea(x, z):
     """他区画（S6）の海底の高さと色。cache/s6_seabed があれば光線で写し取り、無ければ ground() と砂の既定色"""
     global _SEA
     if _SEA is None:
-        gu, gz = np.arange(4, 92, .5), np.arange(24, -100, -.5); f = path('s6_seabed'); q = os.path.join(CACHE, 's3_sea.npz'); key = os.path.getmtime(f) + .25 if os.path.exists(f) else 0
+        gu, gz = np.arange(4, 92, .5), np.arange(44, -100, -.5); f = path('s6_seabed'); q = os.path.join(CACHE, 's3_sea.npz'); key = os.path.getmtime(f) + .5 if os.path.exists(f) else 0
         if key and os.path.exists(q) and float(np.load(q)['key']) == key: H = np.load(q)['H']
         else:
             Z, U = np.meshgrid(gz, gu, indexing='ij'); X = U + px(Z); g = ground(X, Z); H = np.concatenate([g[..., None], np.broadcast_to([.79, .455, .455], g.shape + (3,))], -1)
@@ -101,7 +106,7 @@ def sea(x, z):
             np.savez(q, key=key, H=H)
         _SEA = (gu, gz, H)
     gu, gz, H = _SEA; x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); c = [((gz[0] - z) / .5).ravel(), ((x - px(z) - gu[0]) / .5).ravel()]; V = [map_coordinates(H[..., i], c, order=1, mode='nearest').reshape(x.shape) for i in range(4)]; return V[0], np.stack(V[1:], -1)
-def fhs(x, z): """自分の床と隣の海底の、見えている方"""; x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); f = fh(x, z); return np.where(x - px(z) > 58, np.maximum(f, sea(x, z)[0]), f)
+def fhs(x, z): """自分の床と隣の海底の、見えている方"""; x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); f = fh(x, z); return np.where((x - px(z) > 58) | (z > 16.5), np.maximum(f, sea(x, z)[0]), f)
 def W(u, z): return np.stack([np.asarray(u) + px(z), np.asarray(z, float)], -1)
 def iso(F, lv):
     """升目の等高線を鎖にして返す（(i,j) 座標の点列の列）"""

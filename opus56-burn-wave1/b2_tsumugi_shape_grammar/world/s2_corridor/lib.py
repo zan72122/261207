@@ -3,6 +3,12 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirna
 from world.layout import *
 from world.palette import *
 BAY, HW, HC, RISE = 4.5, 2.4, 5.6, 2.36        # 柱間・柱心の半幅・柱の高さ・アーチの立ち上がり
+IVORY = (.905, .034, 50)                       # 区画の白。色相を黄から桃へ寄せ、青い陰の中でも灰にならないようにする
+LIFT = ('pearl', 'tile', 'nacre', 'chalk')
+def lively(c):
+    """白い石の彩度の底上げ：C の低い所ほど +.016 まで持ち上げ、濃い所はそのまま（明るさと色相は変えない）"""
+    if isinstance(c, tuple): return (c[0], c[1] + .016 * np.exp(-(c[1] / .05) ** 2), c[2])
+    q = lin2lab(np.asarray(c, float)); C = np.hypot(q[..., 1], q[..., 2]); k = 1 + .016 * np.exp(-(C / .05) ** 2) / np.maximum(C, .004); q = np.stack([q[..., 0], q[..., 1] * k, q[..., 2] * k], -1); return np.maximum(lab2lin(q), 1e-4)
 def mixc(a, b, t): t = np.asarray(t, float).reshape(-1, 1); return np.asarray(a) * (1 - t) + np.asarray(b) * t
 def paint(P, base, deep=None, t=None, dL=.018, dC=.008, dh=7, f=.9, seed=0):
     """基準色＋場所のゆらぎ。t(0..1) の所（溝・陰の谷）を deep の色へ寄せる"""
@@ -11,7 +17,7 @@ def paint(P, base, deep=None, t=None, dL=.018, dC=.008, dh=7, f=.9, seed=0):
 class Kit:
     """部品：網(Geo)・玉(球)・糸(曲線)を物質ごとに溜め、save で Bag.part に渡す札の列を返す"""
     def __init__(s): s.g, s.b, s.t = Geo(), {}, {}
-    def add(s, PI, mat='pearl', col=None, M=None, aux=None): s.g.add(PI, mat, col, M, aux); return s
+    def add(s, PI, mat='pearl', col=None, M=None, aux=None): s.g.add(PI, mat, lively(col) if mat in LIFT and col is not None else col, M, aux); return s
     def balls(s, P, r, col=(.93, .022, 60), mat='pearl_s', M=None, var=.03, seed=1):
         P = np.asarray(P, float).reshape(-1, 3); P = P if M is None else xf(P, M); rg = np.random.default_rng(seed + len(P)); c = lch(col[0] + rg.uniform(-var, var, len(P)) * .7, col[1] + rg.uniform(0, var, len(P)) * .6, col[2] + rg.uniform(-25, 25, len(P))) if np.ndim(col) == 1 else np.asarray(col)
         s.b.setdefault(mat, []).append((P, np.broadcast_to(np.asarray(r, float), (len(P),)), c)); return s

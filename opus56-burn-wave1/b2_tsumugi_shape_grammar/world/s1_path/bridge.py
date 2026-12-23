@@ -146,3 +146,5 @@ def go(b):
     for q in b.log.pop('_late', []): b.put('手すり子', TRSn(q))
     from stairs import stairs
     stairs(b, rg)
+    from gate import go as gate
+    gate(b)

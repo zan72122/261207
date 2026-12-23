@@ -88,7 +88,7 @@ def pool(i):
 def fall(i):
     """真珠母の薄い滝（幅1・落差1・出1の単位形）：縦の襞が流れ、裾が房に分かれる"""
     def mk():
-        nu, nv = 91, 40; g_ = lambda U, W: fbm(np.stack([U * 9 + i * 3.3 + .5 * np.sin(W * 2 + U * 4), .55 * W, 0 * U + i], -1).reshape(-1, 3), 1., 3, 11 + i).reshape(U.shape).astype(float); f = lambda U, W: np.stack([(U - .5) * (1 + .16 * W + .05 * np.sin(W * 5 + i)), .02 - W ** 1.75 * (1 - .10 * np.abs(g_(U, 0 * W)) * 2), W ** .8 + .30 * g_(U, W) * (.25 + W)], -1); P_, I = surf(f, nu, nv); Q, J = thicken(P_, I, nu, nv, .012); U, W = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing='ij'); w = np.tile(g_(U, W).ravel(), 2); h = np.tile(fbm(np.stack([U * 3, W * .8, 0 * U + i], -1).reshape(-1, 3), 1., 2, 5), 2); return soft(Geo().add((Q, J), 'nacre', lch(np.clip(.905 + .16 * w, .3, .945), .026 + .02 * np.abs(h), 205 + 260 * h)), 60)
+        nu, nv = 91, 40; g_ = lambda U, W: fbm(np.stack([U * 9 + i * 3.3 + .5 * np.sin(W * 2 + U * 4), .55 * W, 0 * U + i], -1).reshape(-1, 3), 1., 3, 11 + i).reshape(U.shape).astype(float); f = lambda U, W: np.stack([(U - .5) * (1 + .16 * W + .05 * np.sin(W * 5 + i)), .02 - W ** 1.75 * (1 - .10 * np.abs(g_(U, 0 * W)) * 2), W ** .8 + .30 * g_(U, W) * (.25 + W)], -1); P_, I = surf(f, nu, nv); Q, J = thicken(P_, I, nu, nv, .012); U, W = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing='ij'); w = np.tile(g_(U, W).ravel(), 2); h = np.tile(fbm(np.stack([U * 3, W * .8, 0 * U + i], -1).reshape(-1, 3), 1., 2, 5), 2); return soft(Geo().add((Q, J), 'nacre', lch(np.clip(.890 + .15 * w, .3, .935), .050 + .030 * np.abs(h) - .06 * np.clip(w, 0, .3), 207 + 46 * np.clip(h, -.5, .5))), 60)
     return memo(f'fall{i}', mk)
 def cascade():
     """水源の大貝 → 水盤 → 下の水盤 … と斜面を降りる。縁からは真珠の筋と海藻が次の盤へ落ちる"""
@@ -100,7 +100,7 @@ def cascade():
         for j in lo:                                           # 真珠の筋：縁を越え、放物線で次の盤へ
             D = X[j] - X[i]; L = np.linalg.norm(D); e = D / L; az = np.degrees(np.arctan2(e[0], e[1]))
             l = max(L - R[i] * .98 - R[j] * .55, .35); q_ = ORG.sub(X[i, 0], y[i] + .07, X[i, 1], yaw=az).sub(z=R[i] * .985); B.put(fall(int(rg.integers(0, 3))), q_.M(k=(R[i] * rg.uniform(.80, 1.05), y[i] - y[j] + .12, l)))
-            for w in np.linspace(-.42, .42, 7): f = rot([0, 1, 0], w * 62) @ np.array([e[0], 0, e[1]]); g0 = np.array([X[i, 0], y[i], X[i, 1]]) + f * R[i] * 1.03 + [0, .10, 0]; dy = y[i] - y[j] + .1; l = max(L - R[i] * 1.03 - R[j] * .55, .35); tt = np.linspace(0, 1, 90); sl = np.r_[0, np.cumsum(np.hypot(np.diff(l * tt ** .8), np.diff(dy * tt ** 1.75)))]; t = np.interp(np.linspace(0, 1, max(6, int(sl[-1] / .165))) * sl[-1], sl, tt); pt = g0 + f * (l * t ** .8)[:, None] - np.array([0, 1, 0]) * (dy * t ** 1.75)[:, None] + rg.normal(0, .02, (len(t), 3)); B.put(PEARL, mul(ORG.M()[None], TRSn(pt, 0, .092 - .03 * t + rg.normal(0, .008, len(t)))), lch(.94, .028, 205 if abs(w) > .2 else 40) / lch(*V))
+            for w in np.linspace(-.42, .42, 7): f = rot([0, 1, 0], w * 62) @ np.array([e[0], 0, e[1]]); g0 = np.array([X[i, 0], y[i], X[i, 1]]) + f * R[i] * 1.03 + [0, .10, 0]; dy = y[i] - y[j] + .1; l = max(L - R[i] * 1.03 - R[j] * .55, .35); tt = np.linspace(0, 1, 90); sl = np.r_[0, np.cumsum(np.hypot(np.diff(l * tt ** .8), np.diff(dy * tt ** 1.75)))]; t = np.interp(np.linspace(0, 1, max(6, int(sl[-1] / .165))) * sl[-1], sl, tt); pt = g0 + f * (l * t ** .8)[:, None] - np.array([0, 1, 0]) * (dy * t ** 1.75)[:, None] + rg.normal(0, .02, (len(t), 3)); B.put(PEARL, mul(ORG.M()[None], TRSn(pt, 0, .092 - .03 * t + rg.normal(0, .008, len(t)))), lch(.915, .055, 208 if abs(w) > .2 else 12) / lch(*V))
             P(kelp(int(rg.integers(0, 6))), ORG.sub(X[i, 0], y[i] + .02, X[i, 1], yaw=az + rg.choice([-62, 62]) + rg.uniform(-10, 10)).sub(z=R[i] * 1.04), k=rg.uniform(.45, .8))
     s = at(12.2, rw(12.2) + .1, -.2); B.put('s4_bigshell', np.c_[s.R * .40, s.at(0, -.4, .5)]); P(lathe_seat(), s.sub(y=-1.2, z=.3)); B.put(PEARL, s.sub(y=.55, z=1.0).M(k=.62)); print('水盤', n)
     # 岩になじむ基礎：盤の間と両脇に大岩・珊瑚・海草
@@ -169,4 +169,4 @@ def windowside(s):
     e = s.polar(1, r=12.75, a0=38)[0]; P(urn(0), e.sub(y=.02)); P(coral(0), e.sub(y=1.0), k=.7); X = rg.uniform(-3, 3, 9); [P(shard(int(rg.integers(0, 5))), s.polar(1, r=12.9, a0=x * 28)[0].sub(y=.02), k=1.1) for x in X]
 G.hook = windowside
 def site():
-    curtain(); G('円堂', ORG.sub(54, 0, 20), R=6.8, rcol=TEAL_R, rc2=ROSE_R, col=WC); G('円堂', ORG.sub(-53, 0, 20), R=5.6, rcol=ROSE_R, rc2=TEAL_R, col=WP, roof='bulb'); plots(); small_plots(); cascade(); flags_(); verge()
+    curtain(); G('円堂', ORG.sub(54, 0, 20), R=6.8, rcol=TEAL_R, rc2=ROSE_R, col=WC); G('円堂', ORG.sub(-53, 0, 20), R=5.6, rcol=ROSE_R, rc2=TEAL_R, col=WP, roof='bulb'); plots(); small_plots(); cascade(); flags_(); verge(); ledges()

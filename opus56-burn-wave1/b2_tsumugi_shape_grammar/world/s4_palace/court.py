@@ -153,11 +153,16 @@ def off_city(name, M):
     """部品の外周（足元の広がり）まで含めて、街の升に掛からない配置だけ True"""
     from kit import load
     D = load(name); P_ = (D['P'] if 'P' in D else D['CP'])[:, :3]; r = np.percentile(np.hypot(P_[:, 0], P_[:, 2]), 90) * np.linalg.norm(M[:, :3, 0], axis=1); a = np.arange(8) * np.pi / 4; x, z = M[:, 0, 3], M[:, 2, 3]; return ~(in_city(x, z) | in_city(x[:, None] + r[:, None] * np.cos(a), z[:, None] + r[:, None] * np.sin(a)).any(1))
+STEEP = []                                                                     # 急な面に落ちた岩（後で棚岩に載せ替える）
+def slope(x, z, e=.9): return np.hypot(gy(x + e, z) - gy(x - e, z), gy(x, z + e) - gy(x, z - e)) / (2 * e)
 def scat(names, X, Y, Z, s=1.0, ds=.25, t=None, sc=ORG, yaw=None):
     """点の列へ部品を乱択して置く"""
     n = len(X); j = rg.integers(0, len(names), n); M = mul(sc.M()[None], TRSn(np.c_[X, np.broadcast_to(Y, (n,)), Z], rg.uniform(0, 360, n) if yaw is None else yaw, s * rg.uniform(1 - ds, 1 + ds, n)))
     for k, nm in enumerate(names):
-        if (j == k).any(): i = np.nonzero(j == k)[0]; f = off_city(nm, M[i]); DROP[0] += int((~f).sum()); i = i[f]; len(i) and B.put(nm, M[i], None if t is None else np.broadcast_to(t, (n, 3))[i])      # 乱数を引き終えてから外すので、ほかの配置は動かない
+        if (j == k).any(): i = np.nonzero(j == k)[0]; f = off_city(nm, M[i]); DROP[0] += int((~f).sum()); i = i[f]
+        if (j == k).any() and 'rock' in nm and len(i):      # 岩は載る所にだけ置く：傾き 45 度を超える面では外して控えに回す
+            x, z = M[i, 0, 3] - O[0], M[i, 2, 3] - O[2]; v = (slope(x, z) > 1.0) & (np.hypot(x, z) > rw(np.degrees(np.arctan2(x, z)))); STEEP.extend((a_, b_, np.linalg.norm(M[q_, :, 0])) for a_, b_, q_ in zip(x[v], z[v], i[v])); i = i[~v]
+        if (j == k).any(): len(i) and B.put(nm, M[i], None if t is None else np.broadcast_to(t, (n, 3))[i])      # 乱数を引き終えてから外すので、ほかの配置は動かない
 def court():
     C = ORG.sub(0, 0, 43)
     G('円庭', C.sub(y=.0), R=17.4, r0=3.6, keep=lambda x, z: ~((np.abs(x) < 8.6) & (z < -2.2)) & (z > -9.6) & ~((np.abs(x) < 9.7) & (z > 9.7))); B.put(rustic(1.5), ORG.sub(0, -1.42, 53.0).M(k=(19.6, 1, 1))); B.put(memo('slab', None), ORG.sub(0, -.24, 52.6).M(k=(19.4, 1, .9)))

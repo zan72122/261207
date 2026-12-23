@@ -13,6 +13,11 @@ def curb(st, L=1.25):
 def step(st, W=4.): return [it(box(W, .5, .46, .035), 'pearl', ST[st]['pave'], TRS([0, -.5, 0])), it(box(W - .8, .012, .10), 'pearl', ST[st]['roof'], TRS([0, 0, .12]))]
 def rail(st, L=2.5):
     s = ST[st]; p = np.array([[0, .10, -L / 2 + .16], [0, .10, L / 2 - .16]]); q = [it(box(.30, 1.16, .30, .035), 'pearl', s['trim'], TRS([0, 0, -L / 2])), it(ball(.17, 10, 7), 'pearl_s', (.95, .025, 30), TRS([0, 1.28, -L / 2])), it(box(.24, .13, L, .03), 'pearl', s['base'])]; return q + railing(s, p, .84, .30)
+def newel(st):
+    """親柱：手すりの両端を納める太い柱。帆立の飾り板と真珠の頭"""
+    s = ST[st]; q = [it(box(.46, .40, .46, .04), 'pearl', s['base'], TRS([0, -.30, 0])), it(box(.36, 1.30, .36, .035), 'pearl', s['trim'], TRS([0, 0, 0])), it(box(.48, .12, .48, .035), 'pearl', s['trim'], TRS([0, 1.26, 0])), it(ball(.23, 16, 11), 'pearl_s', (.95, .025, 30), TRS([0, 1.58, 0]))]; f = fanpart(.17, s, 7, 'trim', 'roof', 3, 6)
+    for a in (0, 90, 180, 270): q.append((xf(f[0] + [0, .72, .185], np.c_[rot([0, 1, 0], a), [0, 0, 0]]), *f[1:]))
+    return q
 def wall(st, H, L=3., seed=0):
     """擁壁：外は +x。根石・横目地の積み・控え壁・貝の盲アーチ。上面が y=0、下へ H"""
     s = ST[st]; rg = np.random.default_rng(seed); q = []; ch = .52; n = int(H / ch)
@@ -220,6 +225,7 @@ def parts(b):
     for k in range(3): d(f'街燈{k}', lamp('abc'[k], k))
     for k in range(7): d(f'木{k}', tree(k, [4.5, 5.2, 3.8, 4.8, 6.0, 4.2, 5.0][k], k % 2))
     d('乗上舟', boat('d', 3.7, True, .36), 'd')
+    for st in 'abcd': s = ST[st]; d(f'欄短{st}', [it(box(.24, .13, 1.26, .03), 'pearl', s['base'])] + railing(s, np.array([[0, .10, -.63], [0, .10, .63]]), .84, .315), st); d(f'小柱{st}', [it(box(.28, 1.12, .28, .035), 'pearl', s['trim']), it(ball(.17, 12, 8), 'pearl_s', (.95, .025, 30), TRS([0, 1.24, 0]))], st); d(f'親柱{st}', newel(st), st)
     for st in 'cd': d(f'囲い{st}', city_wall(st), st); d(f'門前{st}', gate_steps(st), st)
     for st in 'bc': h = terrace_plaza(st); b.part(f'張出{st}', h.b.save(f's5_tp{st}'))
     for k in range(3): d(f'並木{k}', greentree(k, [5.4, 6.2, 4.8][k])); d(f'植込{k}', bed(k)); d(f'踏石{k}', stones(k))
