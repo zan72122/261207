@@ -41,7 +41,7 @@ rule Paddies { for q=0..7 { LineE(4.4+1.15*q,-24+.6*q,9.5-.5*q,50+q) } for q=0..
 # ---------- buildings and groves ----------
 rule Pad(x=0, z=0, r=3) { at(x,H(x,z),z) terrain_flat(r=r,blend=1.8,paint=.6) }
 rule Plots {
-  if phase==1 { Pad(60.5,-55,4.2) Pad(52.5,-37.6,2.6) Pad(66,-37,2.6) Pad(70.5,-14,2.4) Pad(58.6,2.5,2.4) Pad(51.5,-68,2.6) Pad(15.8,-65.5,2.7) Pad(69,-62,2.6) Pad(56.2,-15.8,2.2) }
+  if phase==1 { Pad(60.5,-55,4.2) Pad(52.5,-37.6,2.6) Pad(66,-37,2.6) Pad(70.5,-14,2.4) Pad(58.6,2.5,2.4) Pad(51.5,-68,2.6) Pad(15.8,-65.5,2.7) Pad(69,-62,2.6) Pad(56.2,-15.8,2.2) at(56.8,H(56.8,0),0) terrain_flat(r=3.0,blend=1.4,paint=1) }
   if phase==2 { zone("R1_east/C")
     [ at(60.5,0,-55) ground() roty(-20) StarHouse() tag("mid","star house with its telescope") ] [ at(52.5,0,-37.6) ground() roty(-14) Mill() tag("mid","current mill") ]
     [ at(66,0,-37) ground() roty(-35) Hut(0) tag("mid","urchin hut") ] [ at(70.5,0,-14) ground() roty(-80) Hut(1) tag("mid","whelk hut") ] [ at(58.6,0,2.5) ground() roty(-60) Hut(2) tag("mid","paddy hut") ] [ at(51.5,0,-68) ground() roty(-10) Hut(3) tag("mid","hut under the ridge") ] [ at(69,0,-62) ground() roty(40) Hut(0) ] [ at(56.2,0,-15.8) ground() roty(-70) Hut(3) ]
