@@ -49,7 +49,10 @@ void buildGrit(World&w){Scene&S=w.s;
   Mesh gr=cached(CK("grit")+poseKey(),[&]{Rng r(23);std::vector<Mesh> lib;for(int k=0;k<8;k++){std::vector<Plane> pl;for(int i=0;i<13;i++)pl.push_back({uniSphere({r.f(),r.f()}),r.f(.62f,1.f)});lib.push_back(convexMesh(pl,.10f));}Mesh o;int N=gDetail<.8f?9000:16000;for(int k=0;k<N;k++){float x=r.f(-2.6f,3.0f),z=r.f(-2.6f,2.9f);float cl=fbm(vec3(x*1.9f,5,z*1.9f),3);if(r.f()>smooth(-.25f,.45f,cl)*.9f+.05f)continue;float s=r.f();s=mix(.0016f,.0105f,s*s*s*s);float y=floorHeight(x,z);if(seatRock({x,y+.01f,z})<.0f||cov(x,z))continue;vec4 at(r.f()<.55f?r.f(285,330):r.f()<.6f?r.f(0,40):r.f(190,230),r.f(),r.f(),s);uint32_t v0=o.P.size();o.append(lib[r.i(8)],xfT({x,y+s*.45f,z})*xfR(uniSphere({r.f(),r.f()}),r.f(0,6.28f))*xfS(vec3(s,s*r.f(.55f,.9f),s*r.f(.7f,1.f))));o.A.resize(o.P.size());for(size_t v=v0;v<o.P.size();v++)o.A[v]=at;}return o;});
   S.add(gr,w.mGravel);
 }
-static int crystalObj(World&w,float LperR,uint32_t seed,int mat,bool sel=false){Mesh m=sel?seleniteMesh(1,1/LperR,seed,.020f/LperR):quartzMesh(1,1/LperR,seed,.045f/LperR);return w.s.object({Scene::G(m,mat)});}
+static int crystalObj(World&w,float LperR,uint32_t seed,int mat,bool sel=false){Mesh m;
+  if(!sel)m=quartzMesh(1,1/LperR,seed,.045f/LperR);
+  else{ // Naica beams are bundles: several blades grown in parallel, each ending at its own height
+    Rng q(seed*13+1);float R=1/LperR;m=seleniteMesh(.965f,R*.86f,seed,.020f*R);int n=4+q.i(3);for(int i=0;i<n;i++){float a=(i+q.f(-.3f,.3f))*6.2832f/n,k=q.f(.34f,.60f);m.append(seleniteMesh(q.f(.84f,1.02f),R*k,seed*31+i,.020f*R*k),xfT({std::cos(a)*R*q.f(.42f,.66f),0,std::sin(a)*R*.62f*q.f(.42f,.66f)}));}}return w.s.object({Scene::G(m,mat)});}
 void buildCrystals(World&w){Scene&S=w.s;Rng r(3);
   struct Lib{std::vector<int> o,in;std::vector<float> k;};auto lib=[&](int mat,uint32_t sd){Lib l;for(int i=0;i<7;i++){float k=3.0f+i*.75f;l.o.push_back(crystalObj(w,k,sd+i,mat));l.in.push_back(S.object({Scene::G(quartzMesh(1,1/k,sd+i,.045f/k),mat),Scene::G(fractureMesh(1,1/k,sd+i,5+i%3,90),w.mCrack)}));l.k.push_back(k);}return l;};
   Lib Am=lib(w.mAmethyst,900),Qz=lib(w.mQuartz,910),Ro=lib(w.mRose,920),Aq=lib(w.mAqua,930),Ci=lib(w.mCitrine,940);
@@ -66,7 +69,11 @@ void buildCrystals(World&w){Scene&S=w.s;Rng r(3);
   // ---- giant selenite beams crossing the chamber (Naica)
   {std::vector<std::pair<int,float>> so;for(int i=0;i<5;i++){float k=17+i*3.f;so.push_back({crystalObj(w,k,70+i,w.mSelenite,true),k});}
    struct B{vec3 a,b;int k;float tint;};std::vector<B> bs={{{-3.9f,-.2f,-5.2f},{1.4f,4.9f,-6.2f},2,.25f},{{3.6f,.0f,-5.0f},{-.9f,4.3f,-6.8f},0,.1f},{{4.4f,.3f,-5.6f},{.6f,4.9f,-6.4f},2,.45f},{{2.2f,-.2f,-5.4f},{-2.3f,3.2f,-6.9f},3,.3f},{{-1.2f,-.2f,-6.0f},{1.9f,4.6f,-7.6f},1,.55f},{{.9f,-.2f,-4.7f},{1.7f,2.1f,-5.5f},4,.2f},{{-2.9f,-.2f,-3.9f},{-1.5f,3.9f,-5.2f},3,.7f},{{4.6f,1.2f,-3.4f},{1.7f,5.0f,-3.7f},0,.5f},{{-4.3f,.7f,-2.8f},{-1.9f,4.8f,-4.6f},0,.6f},{{.4f,-.3f,-7.2f},{3.0f,4.6f,-8.4f},3,.0f},{{-2.4f,-.3f,-6.8f},{-3.0f,4.4f,-7.8f},1,.3f},{{3.3f,-.2f,-7.0f},{.6f,2.7f,-8.2f},4,.2f},{{-4.2f,2.7f,.2f},{-2.1f,4.7f,-1.6f},1,.8f},{{4.0f,2.0f,-.4f},{2.6f,4.7f,-2.2f},2,.7f}};
-   for(auto&b:bs){vec3 d=b.b-b.a;float L=length(d);S.inst(so[b.k].first,xfAlign(b.a-d*.06f,d,L,r.f(0,6.28f)),vec4(1,b.tint,.8f,r.f()));}}
+   for(auto&b:bs){vec3 d=b.b-b.a;float L=length(d);S.inst(so[b.k].first,xfAlign(b.a-d*.06f,d,L,r.f(0,6.28f)),vec4(1,b.tint,.8f,r.f()));}
+   // swords: short blades crowding round the feet of the beams and hanging from the roof
+   Rng g(61);std::vector<int> sw;for(int i=0;i<5;i++){float k=4.5f+i*1.4f;Mesh m=seleniteMesh(1,1/k,170+i,.02f/k);sw.push_back(S.object({Scene::G(m,w.mSelenite)}));}
+   auto blade=[&](vec3 p,vec3 ax,float len,float tint){S.inst(sw[g.i(5)],xfAlign(p-ax*(len*.10f),ax,len,g.f(0,6.28f)),vec4(1,tint,.7f,g.f()));};
+   for(auto&b:bs){if(b.a.y>.5f)continue;vec3 ax=normalize(b.b-b.a);float t=(floorHeight(b.a.x,b.a.z)-b.a.y)/ax.y;vec3 c=b.a+ax*t;for(int i=0;i<11;i++){float a=i*2.39996f,q=mix(.16f,.62f,g.f());vec3 o(std::cos(a),0,std::sin(a));vec3 p=c+o*q;p.y=floorHeight(p.x,p.z);blade(p,normalize(vec3(0,1,0)+o*g.f(.2f,1.1f)+vec3(g.n(),0,g.n())*.2f),mix(.18f,.75f,sqr(g.f()))*(1.2f-q),b.tint);}}}
   // ---- clusters framing the pair
   cluster(Am,{-2.35f,gy(-2.35f,.15f),.15f},{.10f,1,.30f},1.05f,.50f,17,1.05f,.35f);
   cluster(Am,{2.45f,gy(2.45f,-1.0f),-1.0f},{-.25f,1,.20f},1.35f,.55f,19,1.1f,.35f);
