@@ -478,9 +478,9 @@ function step() {
   if (g.phase === 'lift') { const b = g.bn - g.lb; if (newBeat && b >= 0) { if (b === 0) { P.tl = 16; P.vsq += 1.4; say('yo', 4, 0); } if (b === 1) { P.tl = 4; P.vsq += 2; say('yo', 4, 1); dust(P.x, 8); } if (b === 2) { P.tl = 34; P.vsq += 1.6; say('yo', 5, 0); } if (b === 3) { P.tl = LIFT; P.vsq -= 2.4; say('yo', 6, 1); say('lift'); dust(P.x, 16); spark(P.x, pcy() + RY, 34, { v: 300, r: 60, c: 1, s: 10 }); g.ring.push({ x: P.x, y: pcy(), t: 0, r: 330, c: 1 }); for (const f of g.fr) if (f.in) { f.emo = 'h'; f.emT = 1.4; } } if (b === 5) { g.phase = 'walk'; g.stT = 0; } } P.lift += (P.tl - P.lift) * .13; }
   if (g.phase === 'walk') {
     P.tl = LIFT + 2.5 * max(0, n - 4); const lim = limitX(); const S = g.S; const to = S.st === 'go' ? lim : min(lim, L.x + 10); const go = to > P.x + 14 && L.pow > .3; g.going = go;
-    if (go) { const V = 84 + 5.5 * (n - 4); P.vx = V * (.5 + 1.0 * pow2(sin(PI * clamp((bp - .12) / .88)))) * ss(0, 60, to - P.x + 6) * (S.st === 'go' ? 1.45 : 1); P.x += P.vx * DT; if (newBeat) { P.vsq += odd ? -1.3 : 1.55; say('yo', n, odd); if (!odd) dust(P.x - 60, 2); g.ph++; } } else if (newBeat && g.bn % 4 === 0) P.vsq += .3;
+    if (go) { const V = 84 + 5.5 * (n - 4); P.vx = V * (.5 + 1.0 * pow2(sin(PI * clamp((bp - .12) / .88)))) * ss(0, 60, to - P.x + 6) * (S.st === 'go' ? 1.45 : 1); P.x += P.vx * DT; if (newBeat) { P.vsq += odd ? -1.3 : 1.55; say('yo', n, odd); if (!odd) dust(P.x - 60, 2); g.ph++; } } else if (S.st === 'none' || S.st === 'done') { g.wt = 1; if (newBeat) { P.vs += odd ? -74 : 74; P.vsq += odd ? .8 : -.55; if (g.bn % 4 === 3) { P.vsq += .9; g.hop = 1; } else g.hop = 0; } } if (go) g.wt = 0; // まっている間は ゆさゆさ
     slope(go, newBeat, odd, bp, n);
-    P.lift += (P.tl - (go ? 5 * cos(bp * TAU) : 0) - P.lift) * .15;
+    P.lift += (P.tl - (go ? 7 * cos(bp * TAU) : 5 * cos(g.beat * PI)) - P.lift) * .15;
     if (P.x > GOAL - 18) { g.phase = 'stage'; g.stT = 0; P.tl = 0; g.stageSeq = g.seq; say('don', 2); }
   }
   if (g.phase === 'stage') { const u = clamp(g.stT / .9); P.lift = mix(LIFT + 10, 0, u * u); P.x += (GOAL - P.x) * .06; if (g.stT >= .9 && !g.put) { g.put = 1; P.vsq += 3.4; say('don', 3); dust(P.x, 26); g.ring.push({ x: P.x, y: H(P.x), t: 0, r: 300, c: 1 }); for (const f of g.fr) { f.vz = 160 + 60 * rnd(); f.emo = 'h'; f.emT = 1.6; } } if (g.put && g.seq > g.stageSeq && hypot((L.x - P.x) / (RX + 50), (L.y - pcy()) / (RY + 60)) < 1) { g.phase = 'finale'; g.stT = 0; g.fin = 0; L.held = false; say('into'); } if (!g.put || g.stT < 1.5) { if (g.put && g.seq > g.stageSeq) g.early = 1; g.stageSeq = g.seq; } if (g.early && g.stT >= 1.5) g.stageSeq = -1; }
@@ -491,7 +491,7 @@ function step() {
   others(newBeat, bp); bridge(); camera(); fx();
   { const m = g.fr[0]; if (m.st === 'ride' && !L.held && g.fin < 0 && hypot(L.tx - m.x, L.y - fy(m) + 34) < 84) { L.tx += (L.tx < m.x ? -1 : 1) * 60 * DT; L.ty -= 40 * DT; } }
   // 進み具合（戻らない）
-  let p = 0; const joinN = min(4, 1 + g.wake); if (g.phase === 'gather') p = .035 * (joinN - 1); else if (g.phase === 'lift') p = .12 + .02 * clamp(g.stT / 2.5); else if (g.phase === 'walk') p = .14 + .68 * clamp(P.x / GOAL); else if (g.phase === 'stage') p = .83; else p = .84 + .16 * clamp(g.fin / 8); g.prog = max(g.prog, p);
+  let p = 0; const joinN = min(4, 1 + g.wake); if (g.phase === 'gather') p = .035 * (joinN - 1); else if (g.phase === 'lift') p = .12 + .02 * clamp(g.stT / 2.5); else if (g.phase === 'walk') p = .14 + .68 * clamp(P.x / GOAL); else if (g.phase === 'stage') p = .83; else p = .84 + .16 * clamp(g.fin / 6.8); g.prog = max(g.prog, p);
 }
 const pow2 = x => x * x;
 function dust(x, n) { for (let i = 0; i < n; i++) { const a = x + rr(-130, 130); FX.push({ x: a, y: Wk(a) - 2, vx: rr(-60, 60), vy: -rr(10, 55), t: 0, l: rr(.7, 1.2), s: rr(12, 26), c: 5, g: 0, d: 2.4 }); } }
@@ -517,8 +517,8 @@ function friend(f, n, bp, odd, nb) {
     case 'push': if (!f.in) join(f); if (P.grow < 1) break; if (g.phase !== 'gather') { f.st = 'run2'; f.ts = 0; break; } f.dir = f.x < P.x ? 1 : -1; { const h = bp; const pushy = odd ? 0 : sin(PI * clamp(h * 1.15)); const bx = P.x + (f.x < P.x ? -1 : 1) * (f.hx || 0); f.lean += (f.dir * .6 * pushy - f.lean) * .35; f.vx = f.dir * 24 * pushy; if (!odd && nb) { f.vsq += 2; f.emo = 'q'; f.emT = .5; if (rnd() < .7) FX.push({ x: f.x - f.dir * 10, y: fy(f) - 62, vx: -f.dir * rr(20, 60), vy: -rr(40, 80), t: 0, l: .7, s: 5, c: 4, g: 260, d: .5 }); } } break;
     case 'run2': { if (g.stT < 1.8 && g.phase === 'lift') { f.dir = f.x < P.x ? 1 : -1; const pushy = sin(PI * clamp(bp * 1.15)); f.lean += (f.dir * .5 * pushy - f.lean) * .35; if (nb) { f.vsq += 2.4; f.emo = 'q'; f.emT = .5; } break; } if (f.type === 'mouse') { f.st = 'climb'; f.ts = 0; f.jx = f.x; f.jy = Wk(f.x); break; } tx = P.x + f.ox; sp = 380; if (abs(tx - f.x) < 10) { f.st = 'carry'; f.vx = 0; } break; }
     case 'climb': { const u = clamp(f.ts / .8); f.x = mix(f.jx, P.x + f.ox, u); f.yy = mix(f.jy, pcy() - RY * .97, ss(0, 1, u)) - sin(PI * u) * 120; if (u >= 1) { f.st = 'ride'; f.yy = undefined; f.vsq += 3; } break; }
-    case 'ride': { f.x = P.x + f.ox + (-P.tilt) * -RY; f.dir = 1; f.arm += DT; if (nb && (g.going || g.phase === 'lift')) { f.vsq += odd ? -1.6 : 2; if (odd) f.vz = 70; f.emo = odd ? 'h' : 'n'; f.emT = .4; } break; }
-    case 'carry': { f.dir = 1; const to = P.x + f.ox; f.vx = P.vx; f.x += (to - f.x) * .3; if (nb && g.going) { f.vsq += odd ? -1.2 : 2.2; if (!odd) { f.emo = 'q'; f.emT = .3; if (rnd() < .3) FX.push({ x: f.x + rr(-8, 8), y: fy(f) - 60, vx: rr(-50, 10), vy: -rr(30, 70), t: 0, l: .7, s: 5, c: 4, g: 260, d: .5 }); } else { f.emo = 'n'; f.emT = .3; } } if (g.put) { f.st = 'side'; f.ts = 0; f.sx = f.x; } break; }
+    case 'ride': { f.x = P.x + f.ox + (-P.tilt) * -RY; f.dir = 1; f.arm += DT; if (nb && (g.going || g.phase === 'lift' || g.wt)) { f.vsq += odd ? -1.6 : 2; if (odd) f.vz = g.wt && g.hop ? 170 : 70; f.emo = odd ? 'h' : 'n'; f.emT = .4; } break; }
+    case 'carry': { f.dir = 1; const wt = g.wt && !g.going; const to = P.x + f.ox + (wt ? 7 * sin(g.beat * PI + .3) : 0); f.vx = P.vx; if (wt && nb) { if (g.hop) { f.vz = 95 + 30 * hash(f.ox); f.emo = 'h'; f.emT = .55; } else f.vsq += (odd ? 1 : -1) * ((f.ox & 1) ? 1.5 : -1.3); } f.x += (to - f.x) * .3; if (nb && g.going) { f.vsq += odd ? -1.2 : 2.2; if (!odd) { f.emo = 'q'; f.emT = .3; if (rnd() < .3) FX.push({ x: f.x + rr(-8, 8), y: fy(f) - 60, vx: rr(-50, 10), vy: -rr(30, 70), t: 0, l: .7, s: 5, c: 4, g: 260, d: .5 }); } else { f.emo = 'n'; f.emT = .3; } } if (g.put) { f.st = 'side'; f.ts = 0; f.sx = f.x; } break; }
     case 'fly': { let tx2, ty2; if (f.type === 'owl') { tx2 = P.x + (g.put ? -300 : f.ox - 34); ty2 = g.put ? H(P.x) - 250 : pcy() - RY - 84; } else { tx2 = P.x + (g.put ? 330 : f.ox); ty2 = g.put ? H(P.x) - 40 : Wk(f.x) - 62 - P.lift * .8; } const d = hypot(tx2 - f.x, ty2 - f.y), s = f.in ? .16 : min(1, 330 * DT / max(d, 1)); f.x += (tx2 - f.x) * s; f.y += (ty2 - f.y) * s; f.vx = P.vx; f.dir = f.in ? 1 : (tx2 > f.x ? 1 : -1); if (!f.in && d < 16) join(f); if (nb && f.in && (g.going || g.fin > 2)) { f.vsq += odd ? -1 : 1.6; } break; }
     case 'side': { const i = ['fox', 'rabbit', 'hog'].includes(f.type) ? 1 : -1; const k = { fox: 2.1, rabbit: 1, hog: 0, bear: 1.9, cat: .6, frog: -.3 }[f.type]; tx = P.x + i * (214 + k * 52); sp = 230; if (abs(tx - f.x) < 9) { f.vx = 0; f.st = 'show'; } break; }
     case 'show': { f.dir = f.x < P.x ? 1 : -1; if (g.fin > 1.9) { if (nb) { f.vz = 150 + 50 * hash(g.bn + f.ph); f.emo = 'h'; f.emT = .7; } f.lean = .14 * sin(g.beat * PI + f.ph); } break; }
@@ -536,7 +536,7 @@ function finale() {
   if (b > 1.9 && b < 40) { if (rnd() < DT * (b < 4 ? 12 : b < 9 ? 3 : 1.1)) g.sky.push({ x: P.x + rr(-560, 560), y: H(P.x) + rr(-120, 20), t: 0, s: rr(.55, 1.25), v: b < 4 ? rr(60, 125) : rr(40, 78), ph: rnd() * 9 }); if (g.sky.length > 38) g.sky.shift(); if ((b < 12 ? rnd() < DT * 1.7 : rnd() < DT * .3)) { g.fire.push(mkFire(P.x + rr(-420, 420), H(P.x) - rr(330, 500))); say('fire', rnd()); } }
   for (const s of g.sky) { s.t += DT; s.y -= s.v * DT * min(1, s.t); s.x += sin(s.t * .8 + s.ph) * 9 * DT; }
   if (P.lift < 1 && g.beat !== undefined && b > 2 && Math.floor(g.beat - DT / BEAT) !== g.bn) { P.vsq += 1.2; say('dance', g.bn & 7); }
-  if (at(8)) { g.finished = true; g.loops = 1; } g.sprout = clamp((b - 8.8) / .8);
+  if (at(6.8)) { g.finished = true; g.loops = 1; } g.sprout = clamp((b - 7.6) / .8);
   if (g.var === 1) P.lift = 225 * ss(3.4, 11, b) + 8 * sin(g.t) * ss(4, 8, b); // 2周目：かぼちゃが気球になって浮かぶ
 }
 function others(nb, bp) {
@@ -678,8 +678,8 @@ function drawPumpkinTop(q) { const P = G.P, t = P.tilt, r = 123 * q.sy; const sw
 function giants(lx, base, k, a, eyes) { XF = { x: lx, y: 0, k, a, e: eyes, c: [.045, .022, .12, 1], h: [90, 160, 16, 1] }; for (const f of G.fr) if (f.in && TY[f.type].leg && f.st !== 'ride' && f.st !== 'climb') { XF.y = (Wk(f.x) * k - base) / (k - 1); drawFriend(f); } XF = null; }
 // 坂：うしろから てらされて のびた影が、坂の上に ならんで立ち、大きな仲間になる
 function giantsUp(u, a, eyes) {
-  const P = G.P, v = view(), x0 = P.x + 212, gap = clamp((v.x1 - x0 - 30) / 4, 118, 168), w = ss(0, 1, u); let i = 0;
-  for (const t of ['rabbit', 'bear', 'cat', 'fox', 'hog']) { const f = G.fr.find(f => f.type === t); if (!f || !f.in) continue; const n = i++, K = { rabbit: 2.35, bear: 1.95, cat: 2.35, fox: 2.2, hog: 2.3 }[t], k = mix(1.1, K, w) * (1 + .02 * sin(G.t * 15 + n) * (1 - w) + .025 * sin(G.beat * PI + n)), gx = mix(f.x + 30, x0 + n * gap, w) + 5 * sin(G.t * 1.7 + n * 2); if (gx > v.x1 + 90) continue;
+  const P = G.P, v = view(), room = v.x1 - P.x, nk = clamp(room / 540, .7, 1), x0 = P.x + 212 * mix(.62, 1, (nk - .7) / .3), gap = clamp((v.x1 - x0 - 30) / 4, 124 * nk, 168), w = ss(0, 1, u); let i = 0;
+  for (const t of ['rabbit', 'bear', 'cat', 'fox', 'hog']) { const f = G.fr.find(f => f.type === t); if (!f || !f.in) continue; const n = i++, K = { rabbit: 2.35, bear: 1.95, cat: 2.35, fox: 2.2, hog: 2.3 }[t] * nk, k = mix(1.1, K, w) * (1 + .02 * sin(G.t * 15 + n) * (1 - w) + .025 * sin(G.beat * PI + n)), gx = mix(f.x + 30, x0 + n * gap, w) + 5 * sin(G.t * 1.7 + n * 2); if (gx > v.x1 + 90) continue;
     XF = { x: (f.x * k - gx) / (k - 1), y: (Wk(f.x) * k - (Wk(gx) + 16 + 6 * abs(sin(G.beat * PI + n)))) / (k - 1), k, a, e: eyes, c: [.045, .022, .12, 1], h: [90, 160, 16, 1] }; drawFriend(f); } XF = null;
 }
 const ORD = { bear: 0, ghost: 1, fox: 2, cat: 3, rabbit: 4, frog: 5, hog: 6, mouse: 7, owl: 8 };
@@ -871,18 +871,18 @@ addEventListener('blur', () => { G.L.held = false; pid = null; }); document.addE
 let lastR = 0, paused = false, acc = 0, lastT = 0, dirty = true, slow = 0, fast = 0, avg = 16, QI = 0; const DPR = min(devicePixelRatio || 1, 2); const QS = [min(1.5, DPR), min(1.2, DPR), 1, .86, .74, .66].filter((q, i, a) => a.indexOf(q) === i); let cool = 0;
 const setQ = i => { QI = clamp(i, 0, QS.length - 1); SCALE = QS[QI]; LDIV = SCALE >= 1.4 ? 5 : 4; dirty = true; cool = 30; };
 // 前の絵を描き終えるまで次を出さない（遅い機械で指が遅れないように）
-let FEN = null, DRAWN = 0;
+let FEN = null, DRAWN = 0, lastA = 0;
 const busy = () => { if (!FEN) return false; if (gl.getSyncParameter(FEN, gl.SYNC_STATUS) === gl.SIGNALED || performance.now() - lastR > 1500) { gl.deleteSync(FEN); FEN = null; return false; } return true; };
 const draw = () => { dirty = false; lastR = performance.now(); render(); if (FEN) gl.deleteSync(FEN); FEN = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); DRAWN++; };
 function frame(t) {
-  requestAnimationFrame(frame); const d = min(100, t - lastT); lastT = t; if (document.hidden) return; if (paused) { if (dirty && !busy() && performance.now() - lastR > 60) draw(); return; }
+  requestAnimationFrame(frame); const d = min(100, t - lastT); lastT = t; if (document.hidden) return; if (paused) { const n = performance.now(); if (dirty && !busy() && (n - lastA > 26 || n - lastR > 300)) draw(); return; } // 止めて送るときは 続けて来た指示をまとめて1回だけ描く
   acc = min(acc + d / 1000, .1); while (acc >= DT) { step(); acc -= DT; } playEvents(); if (busy()) return; const rd = min(200, performance.now() - lastR); draw();
   avg += (rd - avg) * .08; if (cool > 0) cool--; else { if (avg > 27) { if (++slow > 10) { slow = 0; if (QI < QS.length - 1) setQ(QI + 1); } } else slow = 0; if (avg < 17.6) { if (++fast > 420) { fast = 0; if (QI > 0 && !frame.cap) { frame.cap = (frame.ups = (frame.ups || 0) + 1) > 2; setQ(QI - 1); } } } else fast = 0; }
 }
 window.__game = {
   state() { const g = G, r = x => Math.round(x * 100) / 100; return { t: r(g.t), phase: g.phase, progress: r(g.prog * 100) / 100, friends: carriers(), finished: g.finished, loops: g.loop, x: r(g.P.x), lift: r(g.P.lift), light: [r(g.L.x), r(g.L.y), r(g.L.pow)], touched: g.touched, flowers: g.fl.filter(f => f.on).length, windows: WINS.filter(w => w.on > 0).length, chicks: g.chick.filter(c => c.st !== 'hide').length, bridge: g.B.st, shadow: r(g.B.c), quality: SCALE }; },
   targets: () => targets(),
-  advance(s) { mute = s > .4; let n = Math.max(1, Math.round(s * 60)); while (n--) step(); playEvents(); mute = false; EV.length = 0; const n0 = performance.now(); if (paused && (s < .1 || n0 - lastR < 110 || busy())) dirty = true; else draw(); },
+  advance(s) { mute = s > .4; let n = Math.max(1, Math.round(s * 60)); while (n--) step(); playEvents(); mute = false; EV.length = 0; const n0 = performance.now(), quick = n0 - lastA < 45; lastA = n0; if (paused && (busy() || (quick && n0 - lastR < 150))) dirty = true; else draw(); lastA = performance.now(); },
   pause(b) { paused = !!b; lastT = performance.now(); acc = 0; dirty = true; },
   perf: () => ({ drawn: DRAWN, scale: SCALE, ms: Math.round(avg) }),
   reset() { pid = null; FX.length = 0; newGame(0); dirty = true; },

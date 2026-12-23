@@ -492,7 +492,7 @@ function setScene(kind, night = false) {
 }
 const gnd = x => scene.g(x);
 function order() { // 列の並び：手前と奥の2列に互いちがい
-  const n = G.crew.length, k = n >= 6 ? .72 : n >= 5 ? .80 : n >= 3 ? .94 : 1; let x = 340; G.crew.forEach((o, i) => { const w = (CREW[o.name] || 60) * k * (V.por ? .86 : 1); o.off = x + w / 2; x += w; o.lane = n >= 3 ? (i + 1) % 2 : 1; }); G.lineEnd = x;
+  const n = G.crew.length, k = n >= 6 ? .72 : n >= 5 ? .80 : n >= 3 ? .94 : 1; let x = 340; G.crew.forEach((o, i) => { const w = (CREW[o.name] || 60) * k * (V.por ? .72 : 1); o.off = x + w / 2; x += w; o.lane = n >= 3 ? (i + 1) % 2 : 1; }); G.lineEnd = x;
   G.push.forEach((o, i) => { o.off = -i * 46; }); [...G.push, ...G.crew.filter(o => !o.lane), ...G.crew.filter(o => o.lane)].forEach(o => D.fr.appendChild(o.R.root)); G.wait.forEach(o => D.fr.insertBefore(o.R.root, D.fr.firstChild));
 }
 const hkS = () => Math.max(1, 28 / (31 * V.s)), tailX = () => G.lineEnd + 34 + 40 * hkS();
@@ -711,7 +711,7 @@ function tickParts(dt) { const A = G.parts; for (let i = A.length - 1; i >= 0; i
 function camGoal() {
   const p = G.pk, fin = ['arrive', 'carve', 'light', 'party'].includes(G.phase); let l, r, s, y = 0;
   if (fin) { const hw = V.por ? 390 : 640, fk = G.finK === 1 ? smooth((p.hop - 50) / 190) : 0; s = Math.min(V.W / (hw * 2), V.H * V.gy / (G.finK === 2 ? 740 : 660)); s = lerp(s, Math.min(V.W / (V.por ? 740 : 1000), V.H / 1020), fk); const y0 = gnd(p.x) - p.hop - 182 + (V.H * V.gy - V.H * .5) / s; return { x: p.x - V.W / s / 2, y: lerp(gnd(p.x), y0, fk), s }; }
-  const cropL = V.por ? -92 : G.kind === 'field' ? 20 : 34, A = 306 + cropL + G.lineEnd + (V.por ? 128 : 74); s = Math.min((V.W - V.D - 44) / A, V.H * V.gy / (G.kind === 'field' ? 590 : 640)); let x = p.x - 306 - cropL; const extra = V.W / s - (A + (V.D + 44) / s); x -= extra * .42;
+  const cropL = V.por ? -124 : G.kind === 'field' ? 20 : 34, A = 306 + cropL + G.lineEnd + (V.por ? 116 : 74); s = Math.min((V.W - V.D - (V.por ? 32 : 44)) / A, V.H * V.gy / (G.kind === 'field' ? 590 : 640)); let x = p.x - 306 - cropL; const extra = V.W / s - (A + (V.D + (V.por ? 32 : 44)) / s); x -= extra * .42;
   if (G.phase === 'roll' || G.phase === 'teeter') { s = Math.min(V.W / (V.por ? 780 : 1120), V.H * V.gy / 860); x = p.x - V.W / s * .40; y = gnd(p.x + 60) * 1 - p.hop * .35; } else if (G.phase === 'pop') { y = -p.hop * .45; } else if (G.kind !== 'river') { y = gnd(p.x + 240); } else y = -p.hop * .3; return { x, y, s };
 }
 function tickCam(dt) { const g = camGoal(), k = G.phase === 'roll' ? 9 : 4.2; V.s = damp(V.s, g.s, 2.6, dt); cam.x = damp(cam.x, g.x, k, dt); cam.y = damp(cam.y, g.y, G.phase === 'roll' ? 8 : 4, dt); cam.shv += (-cam.sh * 900 - cam.shv * 13) * dt; cam.sh = clamp(cam.sh + cam.shv * dt, -16, 16); }
@@ -755,7 +755,7 @@ function tickFinale(dt) {
   else if (ph === 'party') {
     const lk = G.lk && G.t - G.lk[2] < 2.5 ? G.lk : [Math.sin(G.t * .7) * .9, Math.sin(G.t * .43) * .35 + .2]; G.look = G.look || [0, 0]; G.look[0] = damp(G.look[0], lk[0], 7, dt); G.look[1] = damp(G.look[1], lk[1], 7, dt);
     G.glow = damp(G.glow, 1, 3, dt); if (G.pt > 4.2 && !G.fin) { G.fin = true; bump(1); G.idle = 0; } const beat = Math.floor(G.pt / 1.35); if (beat !== G.fwk) { G.fwk = beat; if (beat % 2 === 0 || !G.fin) { const w = toWorld(rr(V.W * .08, V.W * .92), rr(V.H * .07, V.H * .30)); firework(w[0], w[1], rr(.7, 1.1)); } if (beat % 3 === 0) confetti(8); }
-    if (rnd() < dt * 1.7) { const w = toWorld(rr(0, V.W), V.H * (V.gy - .02)); part(G.finK === 1 ? 'bal' : 'lan', w[0], w[1], rr(-8, 8), -rr(38, 64), { g: -3, life: 9, dr: .02, s: rr(.7, 1.3) }); } p.sq += Math.sin(G.beat * TAU) * .0016;
+    if (rnd() < dt * 1.7) { const u = rnd() * .27, w = toWorld(V.W * (rnd() < .5 ? u : 1 - u), V.H * (V.gy - .02)); part(G.finK === 1 ? 'bal' : 'lan', w[0], w[1], rr(-8, 8), -rr(38, 64), { g: -3, life: 9, dr: .02, s: rr(.7, 1.3) }); } p.sq += Math.sin(G.beat * TAU) * .0016;
   }
   if (G.finK) finTick(dt);
   for (const q of G.pieces) { q.t += dt; q.vy = Math.min(q.vy + 700 * dt, 230); q.x += (q.vx + Math.sin(q.t * 5) * 90) * dt; q.y += q.vy * dt; q.a += (q.va + Math.cos(q.t * 5) * 120) * dt; const g0 = gnd(q.x) + 24; if (q.y > g0) { q.y = g0; q.vy = 0; q.vx = 0; q.va = 0; } }
@@ -839,13 +839,17 @@ const css = (e, v) => { if (e._c !== v) { e._c = v; e.style.transform = v; } };
 const D = {}; const stage = document.getElementById('stage');
 /* 動かない紙の層は、組み立てた SVG を丸ごと1枚の SVG 画像にして貼る（ぼかし影の計算が毎フレーム走らないように） */
 let DEFS = ''; const LAYSTYLE = '<style>.s{fill:rgba(52,18,48,.27)}.t{fill:url(#paper)}</style>';
+function tight(l) { // 何も描いていない所まで重ねないよう、上下を中身の大きさに合わせる
+  D.ms.innerHTML = l.html; const b = D.ms.getBBox(), y0 = Math.max(l.y0, Math.floor(b.y) - 10), y1 = Math.min(l.y0 + l.h, Math.ceil(b.y + b.height) + 30); D.ms.innerHTML = ''; return b.height > 0 && y1 > y0 ? { ...l, y0, h: y1 - y0 } : l;
+}
 function bake(box, l) {
+  l = tight(l);
   const url = URL.createObjectURL(new Blob([`<svg xmlns="${NS}" width="${F(l.w)}" height="${F(l.h)}" viewBox="${F(l.x0)} ${F(l.y0)} ${F(l.w)} ${F(l.h)}">${DEFS}${LAYSTYLE}${l.html}</svg>`], { type: 'image/svg+xml' })), im = new Image(), old = [...box.querySelectorAll('img')];
-  im.style.cssText = `position:absolute;left:${F(l.x0)}px;top:${F(l.y0)}px;width:${F(l.w)}px;height:${F(l.h)}px`; im.alt = ''; im.onload = () => { old.forEach(o => o.remove()); URL.revokeObjectURL(url); }; im.src = url; box.insertBefore(im, box.firstChild); return im;
+  im.style.cssText = `position:absolute;left:${F(l.x0)}px;top:${F(l.y0)}px;width:${F(l.w)}px;height:${F(l.h)}px`; im.alt = ''; im.onload = () => { old.forEach(o => o.remove()); URL.revokeObjectURL(url); }; im.onerror = () => { im.remove(); old.forEach(o => o.remove()); box.insertAdjacentHTML('afterbegin', `<svg xmlns="${NS}" width="${F(l.w)}" height="${F(l.h)}" viewBox="${F(l.x0)} ${F(l.y0)} ${F(l.w)} ${F(l.h)}" style="position:absolute;left:${F(l.x0)}px;top:${F(l.y0)}px">${l.html}</svg>`); }; im.src = url; box.insertBefore(im, box.firstChild); return im;
 }
 function mountStage() {
   const div = (id, cls = 'ly') => { const d = document.createElement('div'); d.className = cls; d.id = id; stage.appendChild(d); return d; }, svg = id => { const s = el('svg', { class: 'full', id }); stage.appendChild(s); return s; };
-  const df = el('svg', { width: 0, height: 0, style: 'position:absolute' }, stage); df.innerHTML = DEFS = defs();
+  const df = el('svg', { width: 0, height: 0, style: 'position:absolute' }, stage); df.innerHTML = DEFS = defs(); D.ms = el('g', {}, df);
   D.sky = div('sky'); D.sun = div('sun'); D.cl = [0, 1, 2].map(i => div('cl' + i)); D.bird = [0, 1, 2].map(i => div('bd' + i)); D.far = div('far'); D.mid = div('mid'); D.near = div('near'); D.gback = div('gback');
   D.gl = div('gl'); D.ry = div('ry'); D.a0 = svg('a0'); D.c0 = el('g', {}, D.a0); D.glow = { };  D.hole = gx('', D.c0); D.trk = el('path', { fill: 'none', 'stroke-linecap': 'round' }, D.c0); D.psh = el('ellipse', { rx: 300, ry: 17, fill: shd(.34) }, D.c0);
   D.finB = el('g', {}, D.c0); D.fb = el('g', {}, D.c0); D.hb = el('g', {}, D.c0); D.pk = div('pk'); D.a1 = svg('a1'); D.c1 = el('g', {}, D.a1); D.pkT = el('g', {}, D.c1); D.wins = el('g', {}, D.pkT); D.stem = el('g', {}, D.pkT); D.mound = el('g', {}, D.c1); D.deco = el('g', {}, D.c1); D.fin0 = el('g', {}, D.c1); D.fr = el('g', {}, D.c1); D.zz = el('g', {}, D.c1); D.fin1 = el('g', {}, D.c1);
@@ -859,7 +863,7 @@ function scissorsArt() { art = RNG(9); const b = s => `<g class="bl${s > 0 ? 0 :
 function sproutArt(th) { art = RNG(12); return `<ellipse cx="0" cy="4" rx="62" ry="13" fill="${ok([.40, .06, 45])}"/><ellipse cx="0" cy="1" rx="54" ry="9" fill="${ok([.50, .07, 50])}"/><g class="sb">${ln('M0 0C-6 -20 6 -34 0 -52', 7, th.stem)}<g transform="translate(-1 -18) rotate(-64)">${P1(leafD(42, 16), C.green)}</g><g transform="translate(1 -22) rotate(62)">${P1(leafD(46, 17), lt(C.green, .05))}</g><g transform="translate(0 -46)">${miniPk(0, 0, 1.05, th).replace(/<ellipse[^>]*>/, '')}</g></g>`; }
 
 function mountScene(sc) {
-  for (const k of ['far', 'mid', 'near', 'gback', 'gfront', 'fore']) { [...D[k].children].forEach(e => { if (e.tagName !== 'IMG') e.remove(); }); if (sc.L[k]) bake(D[k], sc.L[k]); } D.wv.forEach((d, i) => { if (sc.L.waves) bake(d, sc.L.waves[i]); else d.innerHTML = ''; d.style.display = sc.L.waves ? '' : 'none'; });
+  for (const k of ['far', 'mid', 'near', 'gback', 'gfront', 'fore']) { [...D[k].children].forEach(e => { if (e.tagName !== 'IMG') e.remove(); }); if (sc.L[k]) bake(D[k], sc.L[k]); else D[k].innerHTML = ''; } D.wv.forEach((d, i) => { if (sc.L.waves) bake(d, sc.L.waves[i]); else d.innerHTML = ''; d.style.display = sc.L.waves ? '' : 'none'; });
   mountSky(sc); if (D._pkth !== G.th) { D._pkth = G.th; bake(D.pk, layerSVG(-380, -560, 760, 620, pumpkinArt(G.th))); D.stem.innerHTML = `<g class="td" transform="translate(6 ${-PKH + 10})">${tendril(G.th.stem)}</g><g class="lf2">${bigLeaf(lt(C.green, -.05))}</g><g class="st">${stemArt(G.th)}</g><g class="lf">${bigLeaf(C.green)}</g>`; D.sTd = [D.stem.querySelector('.td0'), D.stem.querySelector('.td1')]; D.sSt = D.stem.querySelector('.st'); D.sLf = D.stem.querySelector('.lf'); D.sLf2 = D.stem.querySelector('.lf2'); }
   D.trk.setAttribute('stroke', ok(lt(sc.th.road, -.13), .8)); D.hole.innerHTML = ''; D.mound.innerHTML = ''; D.chunks = []; D.zz.innerHTML = '';
   if (sc.kind === 'field') { sp.fast = true; art = RNG(21); const S = sc.th.soil; for (let i = 0; i < 13; i++) { const bk = i < 6, x = bk ? -262 + i * 106 + ar(-20, 20) : -312 + (i - 6) * 104 + ar(-26, 26), w = bk ? ar(56, 84) : ar(34, 62), h = bk ? ar(38, 62) : ar(16, 34), g = gx(sp(cut(`M${-w} 24L${-w * .86} ${-h * .3}L${-w * ar(.4, .6)} ${-h * ar(.72, .95)}C${-w * .2} ${-h * 1.08} ${w * .1} ${-h * 1.06} ${w * ar(.2, .4)} ${-h * .92}L${w * ar(.62, .8)} ${-h * ar(.4, .6)}L${w} 24Z`, 12, 1.8), lt(S[0], (i % 3) * .035 - .02), { z: 2, pat: 'soilp' }), D.mound); D.chunks.push({ g, x, sd: x < 0 ? -1 : 1, k: Math.abs(x) / 300 }); } D.hole.innerHTML = `<path d="${cut(ell(0, 14, 268, 30), 14, 1.4)}" fill="${ok(lt(S[3], -.05))}"/>`; sp.fast = false; }
@@ -938,7 +942,7 @@ function drawExtras(ph, t, s) {
   const fin = G.fin && !G.tr; show(D.spr, fin); if (fin) { if (G._spr !== G.loop) { G._spr = G.loop; D.spr.innerHTML = `<circle class="gl" cy="-46" r="92" fill="url(#gGlow)"/>` + fastly(() => sproutArt(THEMES[(G.loop + 1) % 3])); } const q = sproutPos(), k = easeBack((G.pt - 4.2) / .7) * (1 + .05 * Math.sin(t * 4.4)); tf(D.spr, `translate(${N1(q[0])} ${N1(q[1])}) scale(${F(q[2] * k * (1 - .04 * Math.sin(t * 4.4)))} ${F(q[2] * k)})`); }
   drawHint(ph, t); drawTr();
 }
-const sproutPos = () => { const u = clamp(Math.min(V.W / 1024, V.H / 700), .62, 1.4); return [V.W * .5, V.H - 26 * u, 1.15 * u]; };
+const sproutPos = () => { const u = clamp(Math.min(V.W / 1024, V.H / 700), .62, 1.4); return [V.W * (G.finK === 1 && !V.por ? .87 : .5), V.H - 26 * u, 1.15 * u]; };
 
 /* --- お手本の手 --- */
 function hintTarget() { if (G.tr) return null; if (G.fin) { const q = sproutPos(); return { k: 'tap', x: q[0], y: q[1] - 52 * q[2] }; } const w = G.wait.find(o => o.mode === 'wait') || G.wait.find(o => o.mode === 'sleep' && toScr(o.x, 0)[0] < V.W - 40); if (w && interactive()) { const h = w.lite ? 40 : (w.base + w.S.th + 10) * w.S.sz * (w.mode === 'sleep' ? .75 : 1), q = toScr(w.x, w.y - h * .8); return { k: 'tap', x: clamp(q[0], 36, V.W - 36), y: clamp(q[1], 40, V.H - 40), o: w }; } if (interactive()) { const q = toScr(G.hd.x, G.hd.y); return { k: 'drag', x: clamp(q[0], 40, V.W - 60), y: clamp(q[1], 40, V.H - 30) }; } if (G.phase === 'carve' && !G.cutNow && G.cuts < WINS.length) { const c = [WINS.map(w => w.c), [[0, -210], [0, -210], [0, -210], [0, -210]], [[0, -40], [0, -PKH + 40], [0, -230], [0, -120]]][G.finK][G.cuts], m = mp(G.M || pkM(), c[0], c[1]), q = toScr(m[0], m[1]); return { k: 'tap', x: q[0], y: q[1] }; } return null; }
@@ -1007,11 +1011,11 @@ window.__game = {
   targets, advance, pause(b) { paused = !!b; last = 0; }, reset() { rnd = RNG(SEED); newGame(0); render(); }
 };
 
-/* --- 実時間ループ。重い端末では紙の質感・小さな影から順にやめる --- */
-let last = 0, acc = 0, slow = 0, fast = 0, q = 0, warm = 0;
+/* --- 実時間ループ。重い端末では、動く物の紙の質感 → 小さな影 → 毎秒30枚に固定、の順に軽くする --- */
+let last = 0, acc = 0, slow = 0, fast = 0, q = 0, warm = 0, odd = 0;
 function frame(now) {
-  requestAnimationFrame(frame); if (paused) { last = 0; return; } if (!last) last = now; let d = (now - last) / 1000; last = now; d = Math.min(d, .25); acc += d; let n = 0; while (acc >= DT && n < 14) { tick(); acc -= DT; n++; } if (acc > DT * 4) acc = 0; render(); SND.music();
-  if (++warm > 90 && !G.tr) { if (d > .027) slow++; else slow = Math.max(0, slow - .5); if (slow > 70 && q < 2) { q++; slow = 0; warm = 0; stage.classList.add(q === 1 ? 'lq' : 'lq2'); } }
+  requestAnimationFrame(frame); if (paused) { last = 0; return; } if (q > 2 && (odd ^= 1)) return; if (!last) last = now; let d = (now - last) / 1000; last = now; d = Math.min(d, .25); acc += d; let n = 0; while (acc >= DT && n < 14) { tick(); acc -= DT; n++; } if (acc > DT * 4) acc = 0; render(); SND.music();
+  if (++warm > 70 && q < 3 && !G.tr) { if (d > .027) slow++; else slow = Math.max(0, slow - .5); if (slow > 50) { q++; slow = 0; warm = 0; stage.classList.add('lq' + (q > 1 ? q : '')); } }
 }
 layout(); mountStage(); newGame(0); render(); requestAnimationFrame(frame);
 </script>
