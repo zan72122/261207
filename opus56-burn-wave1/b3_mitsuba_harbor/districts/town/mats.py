@@ -9,6 +9,7 @@ MATS=dict(
  town_icecut=dict(a=(.86,.015,240),b=(.80,.018,240),rough=.5,su=9,sv=9,ncol=.4),
  town_road=dict(a=(.80,.018,255),b=(.66,.022,262),snow=.55,rough=.5,su=3.2,sv=3.2,ncol=.7,nh=.010,glint=.4,stain=.22),
  town_rut=dict(a=(.56,.022,265),b=(.44,.022,268),snow=.25,rough=.38,su=5,sv=5,ncol=.8,nh=.006,stain=.2),
+ town_fir=dict(a=(.35,.075,150),b=(.24,.055,157),su=30,sv=30,ncol=.9,nh=.006,rough=.8,dust=.25,stain=.2),
  town_hedge=dict(a=(.31,.05,150),b=(.23,.04,160),su=18,sv=18,ncol=.9,nh=.03,rough=.85,dust=.8,stain=.2),
  town_dial=dict(a=(.88,.03,90),b=(.84,.03,88),rough=.4,su=3,sv=3,ncol=.2),
  town_canvas_blue=dict(a=(.46,.09,250),b=(.38,.08,252),su=4,sv=30,ncol=.4,nh=.001,rough=.85,stain=.2,dust=.4),

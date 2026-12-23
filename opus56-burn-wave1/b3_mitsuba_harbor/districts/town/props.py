@@ -145,7 +145,7 @@ def stall(seed=0,w=2.6,d=1.7):
         for y in(0,d): m.box((x,y,1.1),(.07,.07,2.6),'wood_mid')
     n=12;X=np.linspace(-w/2-.2,w/2+.2,n+1);hr=3.05
     for i in range(n):
-        mt=c if i%2 else 'sailcloth'
+        mt=c if i%4 else 'sailcloth'   # 屋根は色布が主。俯瞰で赤・緑・青・金の屋根の列として読ませる
         for y0,y1,z0 in((-.55,d*.45,2.25),(d+.3,d*.45,2.35)): q=np.array([(X[i],y0,z0),(X[i+1],y0,z0),(X[i+1],y1,hr),(X[i],y1,hr)]);q=q if y0<0 else q[::-1];m.poly(q,mt,r=.5);m.poly(q-[0,0,.015],mt,r=.5,flip=True)
         xm=(X[i]+X[i+1])/2;q=np.array([(X[i],-.55,2.25),(X[i],-.55,2.05),(xm,-.55,1.98),(X[i+1],-.55,2.05),(X[i+1],-.55,2.25)]);m.poly(q,mt,r=.5);m.poly(q+[0,.012,0],mt,r=.5,flip=True)
     for s in(-1,1): q=np.array([(s*(w/2+.2),-.55,2.25),(s*(w/2+.2),d+.3,2.35),(s*(w/2+.2),d*.45,hr)]);m.poly(q if s>0 else q[::-1],c);m.poly((q if s>0 else q[::-1])-[s*.012,0,0],c,flip=True);m.poly(np.array([(s*w/2,.1,0),(s*w/2,d,0),(s*w/2,d,2.3),(s*w/2,.1,2.2)])[::s],'sailcloth');m.poly((np.array([(s*w/2,.1,0),(s*w/2,d,0),(s*w/2,d,2.3),(s*w/2,.1,2.2)])-[s*.012,0,0])[::s],'sailcloth',flip=True)
@@ -161,7 +161,9 @@ def stall(seed=0,w=2.6,d=1.7):
             else: m.cyl((x+s,y,z),(x+s,y,z+s*3),s*.35,mt,n=6)
             x+=2*s+.03
     for x in np.linspace(-w/2+.3,w/2-.3,5): m.tube([(x,-.40,2.08),(x,-.40,1.75)],.02,pick(r,['hay','berry','fir']),n=5);m.sphere((x,-.40,1.7),(.07,.07,.09),pick(r,['berry','gold_paint','fir','wood_mid']),7,5)
-    lantern(m,L,trans(0,.35,2.0),.8,190.,'oil');P=[(-w/2-.2,-.60,2.24),(w/2+.2,-.60,2.24)];L.append(LO.light_mesh(HS.beads(P,.032,.3),spd=['tungsten','window','gas'][seed%3],L=50.));q=MB();q.poly([(-w/2+.05,d-.03,1.),(w/2-.05,d-.03,1.),(w/2-.05,d-.03,2.2),(-w/2+.05,d-.03,2.2)],'x');L.append(LO.light_mesh(q,spd='oil',L=4.));return fin(m,L,.17,.07,cover=.60)
+    lantern(m,L,trans(0,.35,2.0),.8,190.,'oil');P=[(-w/2-.2,-.60,2.24),(w/2+.2,-.60,2.24)];L.append(LO.light_mesh(HS.beads(P,.032,.3),spd=['tungsten','window','gas'][seed%3],L=50.));q=MB();q.poly([(-w/2+.05,d-.03,1.),(w/2-.05,d-.03,1.),(w/2-.05,d-.03,2.2),(-w/2+.05,d-.03,2.2)],'x');L.append(LO.light_mesh(q,spd='oil',L=4.));t=np.linspace(-w/2-.18,w/2+.18,15);j=.8+.35*r.random(15);j[[0,-1]]=.4
+    m.sweep(np.stack([t,np.full(15,d*.45),np.full(15,hr+.02)],-1),[(.24*np.cos(a),.11*np.sin(a)-.02) for a in np.linspace(0,2*np.pi,9)[:-1]],'snow_fine',scl=j);m.sweep(np.stack([t,np.full(15,d+.10),np.full(15,2.50)],-1),[(.26*np.cos(a),.10*np.sin(a)) for a in np.linspace(0,2*np.pi,9)[:-1]],'snow_fine',scl=j[::-1])   # 雪は棟と奥の軒だけ(灯りの熱と手入れで布が見える)
+    return fin(m,L,.17,.07,cover=.60,exclude=(c,'sailcloth'))
 def tent_lights(P,spd,L,r=.045,step=.5): return LO.light_mesh(HS.beads(P,r,step),spd=spd,L=L)
 def garden_tree(seed=0,h=4.):
     """豆電球を巻いた庭の樅"""

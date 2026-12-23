@@ -231,6 +231,9 @@ def oriel(c,M,w,h,z,st,wall,deep=True):
         l2=l-.03;m.poly(xq([(-l2/2,.045,-h/2),(-l2/2,.045,h/2),(l2/2,.045,h/2),(l2/2,.045,-h/2)],A),'stucco_cream',holes=[xq([(x,.045,z_) for x,_,z_ in H],A)]);frame(c,A@trans(0,0,zc),ww,hh,tr,(2 if i!=1 else 3,3),t=.045);drape(c,A@trans(0,0,zc),ww,hh,cl,.30 if i==1 else .36,.10)
         for e in(-1,1): m.box((e*(l/2-.02),-.01,0),(.09,.07,h),tr,M=A)
         m.box((0,-.012,-h/2+.13),(l*.70,.02,.15),tr,M=A,bevel=.006)
+        pw=l*.70;zp=-h/2+.13;m.box((0,-.024,zp),(pw-.055,.012,.095),wall,M=A,bevel=.003);m.tube(xq([(x,-.032,zz) for x,zz in((-pw/2+.04,zp-.036),(pw/2-.04,zp-.036),(pw/2-.04,zp+.036),(-pw/2+.04,zp+.036))],A),.0045,tr,n=5,closed=True)   # 腰板: 縁取りと菱形の浮き彫り
+        nd=max(1,int(pw/.24))
+        for x in (np.arange(nd)-(nd-1)/2)*.20: m.lathe([(.036,0),(.030,.008),(.012,.013),(0,.018)],4,tr,M=A@trans(x,-.028,zp)@rotx(90),smooth=False);[m.sphere((x+e*.062,-.030,zp),(.022,.007,.011),tr,8,4,M=A) for e in(-1,1)]
     for z_,k in((-h/2,1.),(h/2,1.10)): Q=np.concatenate([P*k,[[w/2*k,.05],[-w/2*k,.05]]]);m.extrude(Q,.10,tr,M=M@trans(0,0,z_-.05))
     F=np.concatenate([P*.97,[[w/2*.97,.04],[-w/2*.97,.04]]]);m.poly(xq([(x,y,-h/2+.055) for x,y in F],M),'wood_mid');m.poly(xq([(x,y,h/2-.055) for x,y in F[::-1]],M),'stucco_cream')
     for i in range(3): p,q=P[i],P[i+1];m.poly(xq([(p[0]*1.10,p[1]*1.12,h/2+.05),(q[0]*1.10,q[1]*1.12,h/2+.05),(q[0]*.15,0,h/2+.40),(p[0]*.15,0,h/2+.40)],M),st['roof'])
@@ -250,6 +253,9 @@ def frame4(p,t): X=np.array([t[0],t[1],0.]);Y=np.array([-t[1],t[0],0.]);M=np.eye
 def door2(c,A,w,h,st,near):
     """core の戸に、密な輪飾りと縁の明るい枠を付ける(管だけの輪飾りは取り除く)"""
     m0,c.m=c.m,MB(4);q=st['trim'];st=dict(st,trim='trim_cream' if near and q in('trim_dark','street_timber') else q);G.door(c,A,w,h,st,lit=.95);t=c.m;c.m=m0;b=t.build();k=[i for i,n in enumerate(b['mats']) if n in('fir','berry')];had=np.isin(b['M'],k).any();s=~np.isin(b['M'],k);b=dict(b,F=b['F'][s],M=b['M'][s],R=b['R'][s]);c.m.add(b)
+    for e in(-1,1): c.m.box((e*(w/2+.020),.085,h/2),(.05,.17,h),st['trim'],M=A)   # 戸当たり: 枠と戸の隙間から暗い室内が黒い帯に見えないよう塞ぐ
+    c.m.box((0,.085,h+.020),(w+.09,.17,.05),st['trim'],M=A)
+    c.m.box((0,.098,h*.793),(w,.056,.075),st['trim'],M=A)
     if had or near: DC.wreath2(c.m,A@trans(0,.022,h*.60),.17,560 if near else 130,int(abs(A[0,3])*100)%97,1. if near else 1.25)
 def facade(c,M,W,floors,st,ops,near=False,lit=.62,shutters=None,zbase=0.,slope=0.,g0=0.,shop=None,shopmat='door_green',aw=None,timber=False,Lw=1.,doorH=2.12,name=None):
     """ops: 階ごとの柱間記号列。'd'戸口 's'店窓 'w'窓 'W'大窓 'o'張出し '.'壁 'v'地下明かり取り。g0+slope*x が正面の地面(M局所)"""
@@ -314,9 +320,9 @@ def dormer(c,R,x,e,sp,z,h,a,st,near,wall,dw=1.25,dh=1.30,lit=.7):
     m=c.m;y=sp/2*.70;zr=z+h-y*np.tan(a);A=R@trans(x,e*y,zr)@(rotz(0) if e<0 else rotz(180));L=dh/np.tan(a)+.1;mt=st['roof'];tr=st['trim']
     hq=[(-.34,.28),(.34,.28),(.34,1.14),(-.34,1.14)];m.poly(xf(np.array([(-dw/2,0,-.3),(dw/2,0,-.3),(dw/2,0,dh),(0,0,dh+.62),(-dw/2,0,dh)]),A),wall,holes=[xf(np.array([(p,0,q) for p,q in hq]),A)],r=st['r']);B=A@trans(0,0,.71);m.sphere((0,0,0),(dw/2+.55,.46,.165),'snow_fine',22,9,M=A@rotx(np.degrees(a))@trans(0,-.10,.05));m.box((0,-.012,-.02),(dw+.08,.03,.50),'cloth_cream' if near else 'snow',M=A)   # 足元に寄った雪と水切り板
     (deepwin(c,B,.68,.86,st,lit=lit,mull=(2,2)) if near else G.window(c,B,.68,.86,st,lit=lit,L=c.rng.uniform(7,16),mull=(2,2),item=False))
-    for s in(-1,1): m.poly(xf(np.array([(s*dw/2,0,-.3),(s*dw/2,L,dh),(s*dw/2,0,dh)][::s]),A),wall,r=st['r']);L2=(dh+.62)/np.tan(a)+.15;G.slab(m,xf(np.array([(s*(dw/2+.18),-.22,dh-.17),(s*(dw/2+.18),L,dh-.17),(0,L2,dh+.62),(0,-.22,dh+.62)][::s]),A),.10,mt,tr);m.box((s*(dw/2+.0),-.02,dh*.5-.1),(.10,.08,dh+.2),tr,M=A);p0,p1=np.array([s*(dw/2+.20),-.235,dh-.215]),np.array([0,-.235,dh+.575]);v=p1-p0;l_=np.linalg.norm(v);m.box((0,0,0),(l_+.02,.045,.17),tr,M=A@trans(*((p0+p1)/2))@roty(-np.degrees(np.arctan2(v[2],v[0]))))      # 破風板
+    for s in(-1,1): m.poly(xf(np.array([(s*dw/2,0,-.3),(s*dw/2,L,dh),(s*dw/2,0,dh)][::s]),A),wall,r=st['r']);L2=(dh+.62)/np.tan(a)+.15;G.slab(m,xf(np.array([(s*(dw/2+.18),-.22,dh-.17),(s*(dw/2+.18),L,dh-.17),(0,L2,dh+.62),(0,-.22,dh+.62)][::s]),A),.10,mt,tr);m.box((s*(dw/2+.0),-.02,dh*.5-.1),(.10,.08,dh+.2),tr,M=A);p0,p1=np.array([s*(dw/2+.20),-.185,dh-.150]),np.array([0,-.185,dh+.640]);v=p1-p0;l_=np.linalg.norm(v);m.box((0,0,0),(l_+.02,.145,.17),tr,M=A@trans(*((p0+p1)/2))@roty(-np.degrees(np.arctan2(v[2],v[0]))))      # 破風板
 def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),side=.2,roof='slate',trim='trim_white',pitch=48,axis='y',base='stone',stepped=False,hip=0.,near=False,lit=.62,shutters=None,dormers=0,chim=1,snow=.24,res=.085,shop=None,shopmat='door_green',aw=None,timber=False,sign=None,Lw=1.,over=.36,extra=None,fancy=False,door=None,sides=(1,1),mull=(2,3),orielwall=None,chm='brick',win_w=1.02,garl=False,ice=.45,ice_step=.14,sidelit=.42,upside=None,gstar=False,cover=1.,title=None,sky=1,backlit=.70,gwall=None,hoist=False):
-    roof={'rooftile':'street_rooftile','slate':'street_slate'}.get(roof,roof);fl=[(q[0],{'ashlar':'street_ashlar','stone':'street_wallstone','stucco_blue':'street_blueboard'}.get(q[1],q[1])) for q in fl]
+    roof={'rooftile':'street_rooftile','slate':'street_slate','shingle':'street_shingle'}.get(roof,roof);fl=[(q[0],{'ashlar':'street_ashlar','stone':'street_wallstone','stucco_blue':'street_blueboard'}.get(q[1],q[1])) for q in fl]
     c=G.Ctx(rng);c.soot=[];m=c.m;st=dict(wall=fl[-1][1],roof=roof,trim=trim,r=float(rng.random()),icicles=True,ice_len=ice,ice_step=ice_step,mull=mull,fancy=fancy,win_w=win_w);st.update(dict(door=door) if door else {});st.update(dict(orielwall=orielwall) if orielwall else {})
     b=.35;H=sum(f[0] for f in fl);a=np.radians(pitch);s=side;g=lambda x:.05-abs(s)*w/2+s*x
     m.box((0,d/2,-1.85),(w+.14,d+.14,4.4),base,skip='-z')
@@ -343,7 +349,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
     c.m=m
     gab=stepped and axis=='y' and w<6.3;upe=-1 if s>=0 else 1   # 小さな段破風の家: 坂上から見える斜面の通り寄りに煙突と天窓を必ず置く
     kc=0 if gab else (int(w*10)+int(d*10)+int(pitch))%3
-    for k in range(chim): x_=(-.30,.28,.02)[(k+kc)%3]+rng.uniform(-.05,.05);sg=rng.choice([-1,1]);sg=upe if gab and k==0 else sg;yc,hc=(sg*rng.uniform(.12,.4) if not(gab and k==0) else sg*(.13+0*rng.uniform(.12,.4))),rng.uniform(.30,.70);x_,yc,hc=(.0,-.44,.30) if hoist else (x_,yc,hc);feet.append(RF.chimney(cm,c,w,d,z,h,a,axis,x_,yc,hc,k,chm,near))   # hoist=手前左の端の家: 全景の帆船の船体を隠さないよう、街路側の屋根窓の間に立てる
+    for k in range(chim): x_=(-.30,.28,.02)[(k+kc)%3]+rng.uniform(-.05,.05);sg=rng.choice([-1,1]);sg=upe if gab and k==0 else sg;yc,hc=(sg*rng.uniform(.12,.4) if not(gab and k==0) else sg*(.13+0*rng.uniform(.12,.4))),rng.uniform(.30,.70);x_,yc,hc=(.0,-.80,-.30) if hoist else (x_,yc,hc);feet.append(RF.chimney(cm,c,w,d,z,h,a,axis,x_,yc,hc,k,chm,near))   # hoist=手前左の端の家: 全景の帆船の船体を隠さないよう、街路側の屋根窓の間に立てる
     r2=np.random.default_rng(int(w*1000+d*77+pitch*13+len(ops)*5));scars=[]
     if gab and sky: feet.append(RF.skylight(cm,c,w,d,z,h,a,axis,-.27,upe*.52))
     if hip<.5:
@@ -384,6 +390,7 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
         for e in(-1,1):
             q_=[p for p in(-.33,.33,-.12,.14,.0) if not any(q[1]==e and abs(q[0]-p*ln)<1.35 for q in holes) and not any(q[1]*e>0 and abs(q[0]-p*ln)<1.05 for q in feet)]
             if q_ and (hs+e)%5<2 and not hoist: RF.bough(cm,w,d,z,h,a,axis,q_[hs%len(q_)]*ln,e*(.36+.10*(hs%4)),hs+e,1.15+.1*(hs%4))
+            if axis=='y' and not gab and (e<0 or hs%2) and not any(q[1]==e and q[0]<-ln/2+1.9 for q in holes) and not any(q[1]*e>0 and q[0]<-ln/2+1.7 for q in feet): RF.bough(cm,w,d,z,h,a,axis,-ln/2+.80,e*.56,hs+7+e,.95)
         if hs%4<2: [RF.crow(cm,w,d,z,h,axis,(-.20+.17*i+.02*(hs%5))*ln,hs+i) for i in range(1 if axis=='x' else 1+hs%3)]
     if hoist and axis=='x':   # 坂上側の破風の軒灯(荷揚げの梁と麻袋は、遠目に折れた棒と円盤に見えたので外した)
         B=trans(w/2,d/2,b+H)@rotz(90)
@@ -392,7 +399,9 @@ def rowhouse(rng,w=6.5,d=8.,fl=((3.0,'ashlar'),(2.7,'brick')),ops=('dss','www'),
     if hip<.5:
         if gs_ and (int(w*10)+int(d*10)+int(pitch))%5<3: vg=float(np.clip(sp*.16,.85,1.3));RF.snowguard(cm,w,d,z,h,a,axis,over,vg,gs_);scars=[(e,t_,wd,min(vt,vg*.8)) for e,t_,wd,vt in scars]
         for e in(-1,1):
-            for _ in range(int(r2.choice([0,1,1,2]))): cracks.append((e,r2.uniform(-.36,.36)*ln,r2.uniform(.16,.55)*ln,sp/2*r2.uniform(.42,.80)+over))
+            for _ in range(0 if hoist and e>0 else int(r2.choice([1,1,1,2]))): cracks.append((e,r2.uniform(-.36,.36)*ln,r2.uniform(.16,.55)*ln,sp/2*r2.uniform(.42,.80)+over))
+    if axis=='y' and hip<.5 and not gab:   # 妻を街路へ向けた家: 主カメラには街路側の端の細い帯しか見えないので、そこにも割れ目を置く
+        for e in(-1,1): cracks.append((e,-ln/2+r2.uniform(.75,1.15),r2.uniform(1.1,1.7),sp/2*r2.uniform(.66,.78)+over))
     raw=m.build();EX=('fir','berry','sailcloth','canvas_red','canvas_green','street_kerb','snow_fine','wood_wet','cloth_red','iron','gold_paint','trim_dark','curtain')
     cap=RF.cap2(raw,snow,res,int(rng.integers(9999)),(axis,w,d,z,h,a,over),EX,cover,scars,feet,holes=holes,guard=vg,sides=gs_,cracks=cracks);full=MB();full.add(raw);full.add(cap)
     if dm.n: q=dm.build();full.add(q);full.add(S.cap(q,depth=snow*.72,res=min(res,.075),seed=int(w*31+d*7),min_z=b+H,exclude=EX,noise=.45,edge=.10))

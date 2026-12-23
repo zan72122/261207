@@ -228,8 +228,9 @@ def slide(cap,rng,axis,w,d,depth):
     c['V']=V.astype(c['V'].dtype);n=len(c['F']);g=~(kk[c['F']]>.55).all(1);return {q:(v[g] if q in('F','M','R') and len(v)==n else v) for q,v in c.items()}   # 沈めた面は取り除き、瓦をはっきり見せる
 def drift(A,B,ZF,T0,Mw,c,seed,lo=.30,lip=.42,valid=None):
     """棚の吹きだまり: 滑らかな場 φ の等値線で三角形を切り、縁は丸い断面と下へ巻き込む裏面で閉じる(監査E3-28: 縁の鋸歯をなくす)。戻り (MB, 三角形数)"""
-    from scipy.ndimage import gaussian_filter
-    gy,gx=np.gradient(gaussian_filter(ZF,.55/c),c);ph=np.minimum(Mw-lo,.32*(1.75-np.hypot(gx,gy)));ph=np.where(valid,ph,-1.) if valid is not None else ph;ph=gaussian_filter(ph,.8);ph=np.where(np.abs(ph)<1e-4,1e-4,ph);T=T0*np.sqrt(np.clip(ph/.42,0,1));Z=ZF+T
+    from scipy.ndimage import gaussian_filter,label
+    gy,gx=np.gradient(gaussian_filter(ZF,.55/c),c);ph=np.minimum(Mw-lo,.32*(1.75-np.hypot(gx,gy)));ph=np.where(valid,ph,-1.) if valid is not None else ph;ph=gaussian_filter(ph,.8);ph=np.minimum(ph,.7*(gaussian_filter((ph>0).astype(float),.62/c)-.40));lb,nl=label(ph>0);sz=np.bincount(lb.ravel());ph=np.where((lb>0)&(sz[lb]*c*c<7.),-.05,ph);ph=np.where(np.abs(ph)<1e-4,1e-4,ph);T=T0   # 細い筋と小さな切れ端は積もらせない
+    T=T0*np.sqrt(np.clip(ph/.42,0,1));Z=ZF+T
     fy,fx=np.gradient(ph,c);q=np.maximum(np.hypot(fx,fy),1e-5);ind=np.stack([fx/q,fy/q],-1).reshape(-1,2);hy,hx=np.gradient(Z,c);N=np.stack([-hx,-hy,np.ones_like(hx)],-1).reshape(-1,3);N/=np.linalg.norm(N,axis=1,keepdims=True);P=np.stack([A,B,Z],-1).reshape(-1,3);PF=np.stack([A,B,ZF],-1).reshape(-1,3);f=ph.ravel()
     I=np.arange(A.size).reshape(A.shape);qd=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4);F=np.concatenate([qd[:,[0,1,2]],qd[:,[0,2,3]]]);ins=f[F]>0;n=ins.sum(1);full=F[n==3];m=MB(seed)
     if not len(full): return m,0
