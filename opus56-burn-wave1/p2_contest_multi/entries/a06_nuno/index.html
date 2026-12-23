@@ -333,7 +333,7 @@ function clothStep(dX) {
     }
   }
   // 暴走止め：遠くへ飛んだ点・数でない点は持ち場へ戻す
-  for (let k = 0; k < NN; k++) { const i = k % NX, j = (k / NX) | 0; if (!(Math.abs(x[k] - X) < 520 && Math.abs(y[k] - L.Gb) < 460 && Math.abs(z[k]) < 300)) { x[k] = ox[k] = X + (i / (NX - 1) - 0.5) * CW; z[k] = oz[k] = (j / (NZ - 1) - 0.5) * CD; y[k] = oy[k] = L.Gb + 30; L.fixes++; } }
+  for (let k = 0; k < NN; k++) { const i = k % NX, j = (k / NX) | 0; if (Math.abs(x[k] - X) < 700 && Math.abs(y[k] - L.Gb) < 640 && Math.abs(z[k]) < 480) { x[k] = clamp(x[k], X - 515, X + 515); y[k] = clamp(y[k], L.Gb - 455, L.Gb + 455); z[k] = clamp(z[k], -295, 295); } else { x[k] = ox[k] = X + (i / (NX - 1) - 0.5) * CW; z[k] = oz[k] = (j / (NZ - 1) - 0.5) * CD; y[k] = oy[k] = L.Gb + 30; L.fixes++; } }
 }
 function clothAt(wx, wz) { const i = clamp(Math.round(((wx - L.X) / CW + 0.5) * (NX - 1)), 0, NX - 1), j = clamp(Math.round((wz / CD + 0.5) * (NZ - 1)), 0, NZ - 1); return idx(i, j); }
 function clothPush(wx, wz, v, r = 80) { for (let k = 0; k < NN; k++) { if (cl.pin[k]) continue; const q = hyp(cl.x[k] - wx, cl.z[k] - wz); if (q < r) cl.oy[k] += v * (1 - q / r); } }
