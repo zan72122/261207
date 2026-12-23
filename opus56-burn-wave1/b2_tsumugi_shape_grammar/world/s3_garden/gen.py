@@ -22,11 +22,24 @@ def put(name, x, z, s=1.0, yaw=None, y=None, c=None, sink=.03, up=None, j=1.0):
 # ================================================================ 床
 SOIL = [(.810, .062, 28), (.800, .050, 72), (.800, .052, 318), (.760, .062, 172), (.770, .070, 128), (.700, .085, 146), (.800, .066, 12)]
 SEA = np.array([.79, .455, .455])                                                                    # 他区画（S6）の海底の砂の色。敷地の縁はこの色へ溶かす
+def grade(P):
+    """段の庭の奥ほど暗く冷たく（全景で、明るい参道・白い街との間に一段沈んだ層を作る）。3a と外縁・礁はそのまま"""
+    P = np.asarray(P, float).reshape(-1, 3); u = P[:, 0] - px(P[:, 2]); k = ss(21, 46, np.hypot(P[:, 0] + 2.6, P[:, 2] - 9.2)) * ss(66, 58, u) * ss(-60, -50, P[:, 2]); return 1 - k[:, None] * (1 - np.array([.60, .67, .78]))
+def gsv(g, name, *a, **k):
+    for i, P in enumerate(g.V): g.K[i] = g.K[i] * grade(P)
+    return g.save(name, *a, **k)
+def mix(a, b, w): return a * (1 - w[:, None]) + b * w[:, None]
 def floors():
     for k in range(5):
-        z = np.concatenate([np.arange(20, 8, -.13), np.arange(8, -10, -.055), np.arange(-10, -52.3, -.13)]) if k == 0 else np.arange(20, -52.3, -.15); m = 200 if k == 0 else 84 if k < 4 else 100; s = np.linspace(0, 1, m); a = np.full(len(z), 4.6) if k == 0 else uw(k - 1, z) + .06; e = uw(k, z) - .06 if k < 4 else np.full(len(z), 66.); u = a[:, None] + (e - a)[:, None] * s[None]; Z = np.repeat(z[:, None], m, 1); X = u + px(Z); Y = fh(X, Z, k); P = np.stack([X, Y, Z], -1).reshape(-1, 3); I = tri_grid(len(z), m)
-        E = samp('E', u, Z).ravel(); B = samp('B', u, Z, 0).ravel().astype(int); c = np.array([SOIL[RECIPE.get(int(q), (1,))[0]] for q in range(G['n'] + 1)])[B]; t = ss(.02, .22, E); L0, C0, h0 = .862, .040, 64; n = fbm(P, 1.6, 4, 9); lf = np.clip(lift(u, Z).ravel() * 1.15 - .1 + .35 * n, 0, 1); q0 = lch(.84 + (L0 - .84) * lf + .03 * n, C0, 48 + (h0 - 48) * lf); se = np.clip(np.maximum(ss(59.5, 64.5, u.ravel() + 3 * n), ss(17, 19.5, Z.ravel())) * ss(6, 9, u.ravel()), 0, 1)[:, None]; q0 = q0 * (1 - se) + SEA * (1 + .25 * n[:, None]) * se; Q = q0 * (1 - t[:, None]) + lch(np.clip(c[:, 0] + .09 * n, .3, .93), c[:, 1] * (1 + .5 * fbm(P, 2.6, 3, 14)), c[:, 2] + 22 * fbm(P, .7, 2, 4)) * t[:, None]; I = I if normals(P, I)[:, 1].mean() > 0 else I[:, ::-1]; b.obj(Geo().add((P, I), 'sand', Q).save(f's3_floor{k}', smooth=True))
-    x = np.arange(9.5, 73, .20); z = np.concatenate([np.arange(-49.95, -78, -.17), np.arange(-78, -95.1, -.30)]); Z, U = np.meshgrid(z, x - 4.5, indexing='ij'); X = U + px(Z); Y = reef_y(X, Z); P = np.stack([X, Y, Z], -1).reshape(-1, 3); I = tri_grid(len(z), len(x)); I = I if normals(P, I)[:, 1].mean() > 0 else I[:, ::-1]; N = normals(P, I); n = fbm(P, .55, 4, 9); q = ss(.86, .66, N[:, 1] + .18 * n) ; ed = ss(6.0, 11.0, U.ravel() + 5 * fbm(P, .35, 3, 13)); q = q * ed; a = ss(-.05, .35, fbm(P, .62, 4, 12)) * ss(-.1, .1, fbm(P, .16, 2, 15)) * .75 * ed; L = .84 + .05 * n; C = lch(L, .036, 48) * (1 - q[:, None]) + blend((.74, .055, 330), (.86, .045, 30), .5 + 1.2 * n) * q[:, None]; C = C * (1 - .55 * a[:, None]) + blend((.72, .10, 350), (.70, .085, 160), ss(-.1, .1, fbm(P, .13, 2, 44))) * (.55 * a[:, None]); se = np.maximum(ss(59, 66, U.ravel() + 4 * n), ss(-84, -92, Z.ravel() + 5 * n))[:, None]; C = C * (1 - se) + SEA * (1 + .3 * n[:, None]) * se; b.obj(Geo().add((P, I), 'sand', C).save('s3_reef', smooth=True))
+        z = np.concatenate([np.arange(20, 8, -.13), np.arange(8, -10, -.055), np.arange(-10, -52.3, -.13)]) if k == 0 else np.arange(20, -52.3, -(.10 if k < 3 else .14)); m = 200 if k == 0 else 136 if k < 3 else 96 if k == 3 else 190; s = np.linspace(0, 1, m); a = np.full(len(z), 4.6) if k == 0 else uw(k - 1, z) + .06; e = uw(k, z) - .06 if k < 4 else np.full(len(z), 76.); u = a[:, None] + (e - a)[:, None] * s[None]; Z = np.repeat(z[:, None], m, 1); X = u + px(Z); Y = fh(X, Z, k); P = np.stack([X, Y, Z], -1).reshape(-1, 3); I = tri_grid(len(z), m)
+        E = samp('E', u, Z).ravel(); B = samp('B', u, Z, 0).ravel().astype(int); c = np.array([SOIL[RECIPE.get(int(q), (1,))[0]] for q in range(G['n'] + 1)])[B]; t = ss(.02, .22, E); L0, C0, h0 = .862, .040, 64; n = fbm(P, 1.6, 4, 9); lf = np.clip(lift(u, Z).ravel() * 1.15 - .1 + .35 * n, 0, 1); I = I if normals(P, I)[:, 1].mean() > 0 else I[:, ::-1]; Ny = normals(P, I)[:, 1]; D = samp('D', u, Z).ravel(); V = samp('V', u, Z).ravel(); _, ra, rf = [q.ravel() for q in rip(u, Z)]; ur = u.ravel()
+        q0 = lch(.84 + (L0 - .84) * lf + .03 * n, C0, 48 + (h0 - 48) * lf); q0 = mix(q0, lch(np.clip(.79 + .05 * n, .6, .9), .058, 345), ss(.0, .20, fbm(P, .24, 3, 95)) * .55); q0 = q0 * (1 - ss(.1, -1.0, ra)[:, None] * [.17, .23, .20])                    # 湿った藤色の砂の斑、砂紋の谷の濃い色
+        q0 = mix(q0, lch(np.clip(.75 + .10 * fbm(P, 5, 2, 96), .5, .9), .075, 26), ss(-.42, -.02, D) * (E <= .02) * (.25 + .75 * ss(-.12, .12, fbm(P, .6, 2, 97))) * .75); q0 = mix(q0, lch(np.full(len(P), .72), .055, 38), ss(.03, -.03, V) * .8)            # 縁に寄った貝の砂、敷石の目地
+        if k == 4: sc = sea(X, Z)[1].reshape(-1, 3); v_ = bankv(u, Z).ravel(); q0 = mix(q0, blend((.68, .065, 335), (.84, .050, 35), .5 + 1.3 * fbm(P * [.4, 3.2, .4], 1., 3, 98)), ss(.93, .74, Ny) * ss(-.05, .1, v_) * ss(1.5, 1.0, v_)); se = np.maximum(ss(.55, 1.35, v_ + 1.1 * fbm(P, .4, 3, 99)), ss(17, 19.5, Z.ravel()))
+        else: sc = SEA * (1 + .25 * n[:, None]); se = ss(17, 19.5, Z.ravel()) * ss(6, 9, ur)
+        so = lch(np.clip(c[:, 0] + .09 * n, .3, .93), c[:, 1] * (1 + .5 * fbm(P, 2.6, 3, 14)), c[:, 2] + 22 * fbm(P, .7, 2, 4)); so = mix(so, lch(np.clip(c[:, 0] - .10 + .06 * n, .3, .9), c[:, 1] * 1.15, c[:, 2] + 34), ss(-.02, .14, fbm(P, 1.0, 3, 94)) * .8); so = so * (1 - ss(.1, -1.0, rf)[:, None] * [.20, .24, .20])        # 花壇の土：二色の斑と鋤き目
+        g_ = grade(P); Q = mix(mix(q0, so, t) * g_, sc, se); b.obj(Geo().add((P, I), 'sand', Q).save(f's3_floor{k}', smooth=True))
+    x = np.arange(9.5, 81, .20); z = np.concatenate([np.arange(-49.95, -78, -.17), np.arange(-78, -95.1, -.30)]); Z, U = np.meshgrid(z, x - 4.5, indexing='ij'); X = U + px(Z); Y = reef_y(X, Z); P = np.stack([X, Y, Z], -1).reshape(-1, 3); I = tri_grid(len(z), len(x)); I = I if normals(P, I)[:, 1].mean() > 0 else I[:, ::-1]; N = normals(P, I); n = fbm(P, .55, 4, 9); q = ss(.86, .66, N[:, 1] + .18 * n) ; ed = ss(6.0, 11.0, U.ravel() + 5 * fbm(P, .35, 3, 13)); q = q * ed; a = ss(-.05, .35, fbm(P, .62, 4, 12)) * ss(-.1, .1, fbm(P, .16, 2, 15)) * .75 * ed; L = .84 + .05 * n; C = lch(L, .036, 48) * (1 - q[:, None]) + blend((.74, .055, 330), (.86, .045, 30), .5 + 1.2 * n) * q[:, None]; C = C * (1 - .55 * a[:, None]) + blend((.72, .10, 350), (.70, .085, 160), ss(-.1, .1, fbm(P, .13, 2, 44))) * (.55 * a[:, None]); se = np.maximum(ss(59, 69, U.ravel() + 13 * fbm(P, .17, 3, 97) + 3 * n), ss(-84, -92, Z.ravel() + 5 * n)); C = mix(C, np.where((U.ravel() > 50)[:, None], sea(X, Z)[1].reshape(-1, 3), SEA * (1 + .3 * n[:, None])), se); b.obj(Geo().add((P, I), 'sand', C).save('s3_reef', smooth=True))
 # ================================================================ 擁壁・欄干・階段
 def curve(k, z0=20.4, z1=-52.4):
     z = np.arange(z0, z1, -.02); u = uw(k, z); P = np.stack([u + px(z), 0 * z, z], 1); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); s = np.arange(0, L[-1], .10); Q = np.stack([np.interp(s, L, P[:, i]) for i in range(3)], 1); Q[:, 0] = gaussian_filter(Q[:, 0], 1.0, mode='nearest'); return Q, s
@@ -59,7 +72,7 @@ def walls():
             if not go[i] or top[i] - low[i] < 2.2: continue
             yaw = np.degrees(np.arctan2(N[i, 0], N[i, 2])); P, I = box(.40, top[i] - low[i] - .02, .36, .03); trim.add((P, I), 'pearl', tone(P, (.895, .032, 55), .02, .006, 6, 1.5), M=TRS([Q[i, 0], low[i], Q[i, 2]], yaw)); b.put('scal', np.c_[rot([0, 1, 0], yaw) * .34, Q[i] + N[i] * .17 + [0, top[i] - .62, 0]]); j = i + 21
             if j < n and go[j] and top[j] - low[j] > 2.2: yj = np.degrees(np.arctan2(N[j, 0], N[j, 2])); b.put(['scal', 'scalB', 'scalC'][(i // 42) % 3], np.c_[rot([0, 1, 0], yj) * .74, Q[j] + N[j] * .10 + [0, top[j] - 1.70, 0]])
-    b.obj(core.save('s3_walls', 30)); b.obj(trim.save('s3_trim', 34))
+    b.obj(gsv(core, 's3_walls', 30)); b.obj(gsv(trim, 's3_trim', 34))
 STEPS = {}
 def stairs():
     """曲がり階段：四分の一の弧。踏み面は中央が擦り減り、両脇に欄干"""
@@ -84,7 +97,7 @@ def stairs():
                     if e_ and k == 0: b.put('horseS', TRS([c[0], c[1] + 1.06, c[2]], 0 if s > 0 else 180 * 0 + 20, 1.05))
                     elif e_: b.put('pearl', TRS([c[0], c[1] + 1.26, c[2]], 0, .21))
                     else: b.put('urn', TRS([c[0], c[1] + 1.06, c[2]], 0, .5)); POTS.append((c[0], c[1] + 1.45, c[2], .5))
-    b.obj(g.save('s3_stairs', 32))
+    b.obj(gsv(g, 's3_stairs', 32))
 FALL, POTS = [], []
 # ================================================================ 花壇の縁石
 def curbs():
@@ -96,7 +109,21 @@ def curbs():
         for i in (0, 2): X[:, i] = gaussian_filter(X[:, i], 1.6, mode='wrap' if closed else 'nearest')
         X[:, 1] = fh(X[:, 0], X[:, 2]); a = np.arange(9) / 9 * 2 * np.pi; P, I = sweep(X + [0, .035, 0], np.stack([.085 * np.cos(a), .085 * np.sin(a)], 1) * [1, 1.0], closed=closed); k = int(B_at(X)); c = [(.90, .034, 40), (.90, .030, 70), (.89, .034, 330), (.89, .034, 100)][k % 4]; g.add((P, I), 'pearl', tone(P, c, .03, .008, 8, 1.2)); near = X[:, 2] > -99; S = along(np.concatenate([X, X[:1]]) if closed else X, .50); sg = np.array([(q.o, q.R[:, 2], q.R[:, 0]) for q in S]); o, t, r = sg[:, 0], sg[:, 1], sg[:, 2]; y = np.degrees(np.arctan2(r[:, 0], r[:, 2])); e = samp('E', o[:, 0] + r[:, 0] * .3 - px(o[:, 2] + r[:, 2] * .3), o[:, 2] + r[:, 2] * .3) > samp('E', o[:, 0] - r[:, 0] * .3 - px(o[:, 2] - r[:, 2] * .3), o[:, 2] - r[:, 2] * .3); y = np.where(e, y + 180, y); nm = ['scalB', 'scalC', 'scalD', 'scalB'][k % 4]   # 貝は小径の側を向く
         M = np.array([np.c_[rot([0, 1, 0], yy) @ rot([1, 0, 0], -14) * .175, oo + [0, .02, 0]] for yy, oo in zip(y, o)]); w = rg.random(len(M)) > .05; b.put(nm, M[w]); m = (o + np.roll(o, -1, 0)) / 2; m = m[np.linalg.norm(o - np.roll(o, -1, 0), axis=1) < 1]; b.put('pearl', TRSn(m + [0, .125, 0], 0, .052), lch(.92, .035, 40 + 70 * (k % 4)))
-    b.obj(g.save('s3_curbs', smooth=True))
+    b.obj(gsv(g, 's3_curbs', smooth=True))
+def pave():
+    """不ぞろいの敷石：場 V の内側へ点を撒き、ボロノイの升を縮めて角を丸め、面取りした石にする。擦り減った所は石が抜けて砂がのぞく"""
+    from scipy.spatial import Voronoi
+    g = Geo(); r = np.random.default_rng(63); X = poisson([4, -52], [52, 19.5], lambda x, z: .27 + .15 * ss(-.2, .3, fbm(np.stack([x, 0 * x, z], 1), .8, 2, 64)), 120000, 63, lambda x, z: (samp('V', x - px(z), z) < .25) * (x - px(z) > 5.6)); vo = Voronoi(X); v0 = samp('V', X[:, 0] - px(X[:, 1]), X[:, 1]); wear = fbm(np.c_[X[:, 0], 0 * v0, X[:, 1]], .55, 3, 65); n = 0; PAL = [(.86, .055, 22), (.89, .038, 72), (.82, .055, 330), (.82, .045, 205), (.86, .050, 48), (.85, .042, 160)]
+    pi = fbm(np.c_[X[:, 0], 0 * v0, X[:, 1]], .5, 2, 66)
+    for i in np.nonzero(v0 < .02)[0]:
+        q = vo.regions[vo.point_region[i]]
+        if -1 in q or len(q) < 4 or wear[i] + r.normal(0, .05) > .30: continue
+        A = vo.vertices[q]; c = A.mean(0); d = A - c; L = np.linalg.norm(d, axis=1)
+        if L.max() > .62 or L.max() < .08 or (samp('E', A[:, 0] - px(A[:, 1]), A[:, 1]) > .0).any(): continue
+        A = c + d * np.maximum(1 - .020 / L, .2)[:, None]
+        for _ in range(2 if dist([c[0], 0, c[1]]) < 34 else 1): A = np.stack([A * .78 + np.roll(A, -1, 0) * .22, A * .22 + np.roll(A, -1, 0) * .78], 1).reshape(-1, 2)
+        m = len(A); d = A - c; L = np.linalg.norm(d, axis=1)[:, None]; y = float(fh(c[0], c[1])); tl = r.normal(0, .012, 2); h = .020 + r.uniform(-.006, .010); T = np.array([(1, -.06, 0), (1, h - .014, 0), (1, h, .016)]); P = np.concatenate([np.c_[c[0] + (d * (1 - o / L))[:, 0], y + dy + (d @ tl), c[1] + (d * (1 - o / L))[:, 1]] for _, dy, o in T] + [[[c[0], y + h + .006, c[1]]]]); j = np.arange(m); k = (j + 1) % m; I = np.concatenate([np.stack([j + a * m, k + a * m, k + (a + 1) * m, j + a * m, k + (a + 1) * m, j + (a + 1) * m], 1).reshape(-1, 3) for a in (0, 1)] + [np.stack([j + 2 * m, k + 2 * m, 0 * j + 3 * m], 1)]); I = I if normals(P, I)[-1, 1] > 0 else I[:, ::-1]; a = PAL[int(np.clip((pi[i] + .5) * 6 + r.normal(0, 1.1), 0, 5))]; g.add((P, I), 'tile', tone(P, (a[0] + r.normal(0, .022), a[1], a[2] + r.normal(0, 8)), .02, .006, 6, 5)); n += 1
+    b.count('敷石', n); b.obj(gsv(g, 's3_pave', smooth=True))
 def B_at(X): u = X[:, 0] - px(X[:, 2]); v = [int(samp('B', u[i:i + 1] + d, X[i:i + 1, 2] + e, 0)[0]) for i in range(0, len(X), max(1, len(X) // 6)) for d, e in ((.4, 0), (-.4, 0), (0, .4), (0, -.4))]; v = [q for q in v if q]; return max(set(v), key=v.count) if v else 0
 # ================================================================ 花壇の配合（素地の色, 高い種, 中の種, 低い種, 色の家系, 混み具合）
 ROS, APR, LEM, LIL, AQ, MIN, CRI, CRM, SKY, FUC = (.74, .14, 8), (.78, .125, 48), (.86, .115, 88), (.70, .115, 305), (.76, .095, 200), (.76, .095, 160), (.66, .165, 20), (.89, .05, 70), (.74, .095, 240), (.70, .145, 345)
@@ -235,7 +262,7 @@ def features():
     A = spline(np.array(ways()[1][1]), 400); X = np.c_[W(A[:, 0], A[:, 1]), 0 * A[:, 0]][:, [0, 2, 1]]; n = 0
     for i, s in enumerate(along(X, 3.45)):
         z = s.o[2]
-        if z < -51 or z > -15.8 or min(abs(z + 23.6), abs(z + 38.4)) < .95: continue
+        if z < -51 or z > -26.0 or min(abs(z + 23.6), abs(z + 38.4)) < .95: continue
         y = float(fh(s.o[0], z)); yaw = np.degrees(np.arctan2(s.R[0, 2], s.R[2, 2])) + rg.normal(0, 2.5); k = [0, 1, 2, 0, 1, 2, 1][n % 7]; b.put(f'arch{k}', TRS([s.o[0], y - .04, z], yaw + 180 * (n % 2), (1.02, rg.uniform(.94, 1.04), 1.1))); n += 1; d = rot([0, 1, 0], yaw) @ np.array([1.53, 0, 0])
         for q in (-1, 1): p = s.o + q * d; KEEPOUT.append(((p[0] - float(px(p[2])), p[2]), .50)); put(['aneA', 'aneC', 'aneB', 'aneD'][(n + q) % 4], p[0] + .34 * q, p[2] + .25, .75); put(['daiA', 'daiB'][n % 2], p[0] + .1, p[2] - .42, .8)
         if n in (1, 5): mark('3b' if n == 1 else '3d', '中物', '珊瑚を仕立てたアーチの並木道', (s.o[0], y + 1.6, z))
@@ -245,7 +272,7 @@ def features():
             u = s.o[0] - px(s.o[2])
             if s.o[2] < -50.4 or (k == 1 and min(np.hypot(u - c[0], s.o[2] - c[1]) - r_ for c, r_ in ((FTN, 4.6), (SUND, 2.6), (PAV, 3.7))) < 0): continue
             o = s.o + s.R[:, 0] * (.26 * (-1) ** i + rg.normal(0, .04)); b.put('step', TRSn([[o[0], fh(o[0], o[2]) - .055 + rg.uniform(-.012, .008), o[2]]], rg.uniform(0, 360), rg.uniform(.85, 1.1), norm([[rg.normal(0, .02), 1, rg.normal(0, .02)]])), np.clip(lch(.86 + rg.normal(0, .02), .05, rg.choice([20, 330, 200, 60])) / lch(.86, .02, 40), .75, 1.2))
-    x, z = xz(6.0, -15.0); y = float(fh(x, z)); b.put('gate', TRS([x, y - .03, z], -74)); KEEPOUT.append(((6.0, -15.0), 1.7)); mark('3b', '中物', '庭の門（貝の冠と金の唐草の扉）', (x, y + 1.7, z))
+    x, z = xz(6.9, -15.0); y = float(fh(x, z)); b.put('gate', TRS([x, y - .03, z], -70, .80)); KEEPOUT.append(((6.9, -15.0), 1.7)); mark('3b', '中物', '庭の門（貝の冠と金の唐草の扉）', (x, y + 1.4, z)); grove()
     # シャコ貝の列：参道側の縁／噴水のまわり／果樹園の道
     for z in np.arange(-19.5, -48, -4.1): lay(f'clam{int(abs(z) * 7) % 3}', 6.35, z, .50, -62, .02); KEEPOUT.append(((6.35, z), .55))
     mark('3b', '中物', 'シャコ貝の列（参道側の縁）', (6.35 + px(-23.6), fh(6.35 + px(-23.6), -23.6) + .3, -23.6))
@@ -299,9 +326,9 @@ def stories():
 # ================================================================ 3d 庭の奥と谷の縁：野生の礁
 FAMS = [(ROS, APR, CRM, FUC), (LIL, SKY, AQ, FUC), (LEM, APR, CRM, ROS)]; ROCKS = []
 def reef():
-    r = np.random.default_rng(31); g0 = fh; R = lambda x, z: 1.45 + 1.0 * ss(-54, -70, z) + .8 * (fbm(np.stack([x, 0 * x, z], 1), .12, 2, 3) > .05); X = poisson([8, -93], [68, -51.5], R, 16000, 5, lambda x, z: (x - px(z) > np.where(z < -57, 7.4, 6.4)) * (.35 + .65 * (np.hypot(x - 18.5, z + 58) > 4)) * ((np.abs(x - 15.2 + .12 * (z + 52)) > 1.7) | (z < -70))); X = X[~((np.hypot(X[:, 0] - 19.3, X[:, 1] + 49.5) < 3))]; Xb = poisson([55, -51], [72, 19], 1.75, 6000, 6, lambda x, z: np.exp(-((x - px(z) - 62.3) / .9) ** 2)); X = np.concatenate([X, Xb]); b.count('土手の岩', len(Xb)); tot = 0
+    r = np.random.default_rng(31); g0 = fhs; R = lambda x, z: 1.45 + 1.0 * ss(-54, -70, z) + .8 * (fbm(np.stack([x, 0 * x, z], 1), .12, 2, 3) > .05); X = poisson([8, -93], [80, -51.5], R, 19000, 5, lambda x, z: (1 - .86 * ss(60, 73, x - px(z) + 14 * fbm(np.stack([x, 0 * x, z], 1), .17, 3, 97))) * (x - px(z) > np.where(z < -57, 7.4, 6.4)) * (.35 + .65 * (np.hypot(x - 18.5, z + 58) > 4)) * ((np.abs(x - 15.2 + .12 * (z + 52)) > 1.7) | (z < -70))); X = X[~((np.hypot(X[:, 0] - 19.3, X[:, 1] + 49.5) < 3))]; tot = 0
     for i, (x, z) in enumerate(X):
-        d = dist([x, 0, z]); s = float(np.clip(r.lognormal(.52, .42), .8, 3.6)) * (1.0 if z < -58 else .75); n = ['rocA', 'rocB', 'rocC'][r.integers(3)]; up = norm(gnormal(np.array([x]), np.array([z]))[0] * .6 + [0, .5, 0]); M = TRSn([[x, float(g0(x, z)) - .20 * s, z]], r.uniform(0, 360), s, up[None])[0]; b.put(n, M, lch(.94 + r.normal(0, .02), .035, r.choice([20, 330, 60, 290])) / .86); f = fbm(np.array([[x, 0, z]]), .06, 2, 8)[0]; fk = 0 if f < -.06 else 1 if f < .08 else 2; fam = FAMS[fk]; ROCKS.append((x, z, s * .62, fk))
+        d = dist([x, 0, z]); s = float(np.clip(r.lognormal(.52, .42), .8, 3.6)) * (1.0 if z < -58 else .75) * (1 - .5 * float(ss(60, 74, x - px(z)))); n = ['rocA', 'rocB', 'rocC'][r.integers(3)]; up = norm(gnormal(np.array([x]), np.array([z]))[0] * .6 + [0, .5, 0]); M = TRSn([[x, float(g0(x, z)) - .20 * s, z]], r.uniform(0, 360), s, up[None])[0]; b.put(n, M, lch(.94 + r.normal(0, .02), .035, r.choice([20, 330, 60, 290])) / .86); f = fbm(np.array([[x, 0, z]]), .06, 2, 8)[0]; fk = 0 if f < -.06 else 1 if f < .08 else 2; fam = FAMS[fk]; ROCKS.append((x, z, s * .62, fk))
         kinds = [BIG, [('fanA', .5), ('fanB', .5), ('stagB', 1.1), ('spoB', 1.), ('roseB', .9), ('clubB', 1.), ('fingA', .9)], [('tabA', .8), ('fanC', .5), ('stagC', .9), ('roseA', .9), ('brainA', .8), ('brainC', .8), ('stagA', .8), ('fingC', .8)]][i % 3]; tot += encrust(n, M, 11, kinds, 200 + i, .6, 1.5 + .35 * min(s, 2.4), fam, .60, floor=g0, top=.05); tot += encrust(n, M, 26, SML, 700 + i, .5, 1.25, fam[::-1], .72, floor=g0)
     b.count('3d 礁の株', tot); b.count('3d 岩', len(X))
     # 岩の裾：子岩→小株が、離れるほど小さくまばらに散る（岩ごとに同じ色の家系）
@@ -328,7 +355,45 @@ def reef():
         for j in range(4 if not t else 5): o = np.array([x, float(g0(x, z)) + (.42 * j - .1 if not t else .16), z]) + (0 if not t else rot([0, 1, 0], a) @ np.array([0, 0, .46 * j])); o[1] = o[1] if not t else float(g0(o[0], o[2])) + .14; b.put('stone%d' % (1 + 2 * (j % 2)), np.c_[rot([0, 1, 0], a) @ (rot([1, 0, 0], t) if t else np.eye(3)) * [.62, .44, .62], o], lch(.95, .03, 60) / .87)
         encrust('stone1', np.c_[np.eye(3) * [.62, .44, .62], [x, float(g0(x, z)) + 1.15, z]], 5, SML, 1200 + i, .4, .8, (ROS, LEM, LIL, AQ), .6, floor=g0) if not t else None
     mark('3d', '痕跡', '倒れて砂に埋もれた柱の胴', (27.5, float(g0(27.5, -57.5)) + .2, -57.5)); mark('3d', '中物', '折れた柱の並び', (22.5, float(g0(22.5, -55)) + .8, -55)); q = X[np.argsort(np.hypot(X[:, 0] - 14, X[:, 1] + 66))[:3]]; [mark('3d', '中物', '崖を飾る礁の岩（扇・卓・鹿角）', (a, float(g0(a, c)) + 1.2, c)) for a, c in q]
+def bank():
+    """外縁の岩組みの土手と、砂側へほどける礁：岩棚の縁に岩を据え、裾へ崩れ石、岩の上だけに株、外へ行くほど小さくまばらに"""
+    r = np.random.default_rng(88); gu = np.arange(59.5, 80, .1); BK = [('stagB', 1.), ('fingA', 1.), ('clubB', .9), ('brainA', .9), ('roseB', .9), ('spoB', .8), ('fingC', .7), ('clubA', .7)]; NM = ['rocA', 'rocB', 'rocC']; n = c = 0; rock = lambda m: np.clip(lch(np.clip(.90 + r.normal(0, .03, m), .7, .95), .04, r.choice([20, 330, 60, 300], m)) / .86, .5, 1.25)
+    inv = lambda v, z: np.array([gu[np.argmax(bankv(gu, np.full(len(gu), b_)) >= a_)] for a_, b_ in zip(np.atleast_1d(v), np.atleast_1d(z))])
+    for j, v0 in enumerate((.15, .49, .82)):
+        z = 18.5 - r.uniform(0, 1.5)
+        while z > -53:
+            sx = r.uniform(1.15, 2.3); z -= sx * r.uniform(.50, .85); w = float(fbm(np.array([[7. * j, 0, z]]), .35, 2, 89)[0])
+            if w > -.17:
+                u = inv(v0 + r.normal(0, .05), z)[0]; du = (inv(v0, z + .8)[0] - inv(v0, z - .8)[0]) / 1.6; x = u + float(px(z)); yaw = np.degrees(np.arctan2(du, 1)) + 90 + r.normal(0, 14); sy = r.uniform(.75, 1.25) * (1.1 if j else .85); M = TRS([x, float(fhs(x, z)) - .24 * sy - .08, z], yaw, (sx, sy, r.uniform(.95, 1.5))); q = NM[r.integers(3)]; b.put(q, M, rock(1)); f = float(fbm(np.array([[x, 0, z]]), .10, 2, 8)[0]); fam = FAMS[0 if f < -.05 else 1 if f < .07 else 2]; n += 1; c += encrust(q, M, int(r.integers(3, 8)), BK, 2000 + n, .45, 1.0, fam, .66, floor=fhs, top=.52); c += encrust(q, M, 15, SML, 2600 + n, .4, .95, fam[::-1], .70, floor=fhs, top=.30)
+            z -= sx * r.uniform(.25, .75) + (r.uniform(.6, 1.6) if w < -.17 else 0)
+    b.count('土手の岩', n); b.count('土手の株', c)
+    # 崩れ石：裾へ大きいものほど遠く転がる。砂に三分の一埋まる
+    m = 1500; z = r.uniform(-52, 18, m); v = .35 + r.gamma(2.2, .33, m); k = (r.random(m) < np.exp(-np.maximum(v - .9, 0) * 1.3) * (.25 + ss(-.12, .15, fbm(np.stack([0 * z, 0 * z, z], 1), .3, 2, 90)))) & (v < 3.2); z, v = z[k], v[k]; u = inv(v, z); k = u > 60; z, v, u = z[k], v[k], u[k]; x = u + px(z); s = np.clip(.10 + .11 * r.pareto(1.7, len(z)), .1, .80); nm = r.integers(3, size=len(z)); up = norm(r.normal(0, .3, (len(z), 3)) + [0, 1, 0])
+    # 砂側へほどける礁：z<-50 の東の縁の外、数m〜十数m
+    m2 = 420; z2 = r.uniform(-80, -50, m2); u2 = 62 + r.gamma(1.6, 5.0, m2); k = (r.random(m2) < np.exp(-np.maximum(u2 - 66, 0) / 7) * ss(-.12, .10, fbm(np.stack([u2, 0 * z2, z2], 1), .22, 2, 87))) & (u2 < 88); z2, u2 = z2[k], u2[k]; x = np.r_[x, u2 + px(z2)]; z = np.r_[z, z2]; s = np.r_[s, np.clip(.14 + .16 * r.pareto(1.8, len(z2)), .14, 1.05) * np.exp(-np.maximum(u2 - 68, 0) / 22)]; nm = np.r_[nm, r.integers(3, size=len(z2))]; up = np.concatenate([up, norm(r.normal(0, .25, (len(z2), 3)) + [0, 1, 0])]); y = fhs(x, z); T = TRSn(np.stack([x, y - .20 * s, z], 1), r.uniform(0, 360, len(x)), s, up); C = rock(len(x))
+    for i in range(3): b.put(NM[i], T[nm == i], C[nm == i])
+    b.count('崩れ石', len(x)); c = 0
+    for i in np.nonzero(s > .34)[0]: f = float(fbm(np.array([[x[i], 0, z[i]]]), .10, 2, 8)[0]); fam = FAMS[0 if f < -.05 else 1 if f < .07 else 2]; c += encrust(NM[nm[i]], T[i], int(4 + 9 * s[i]), SML + BK[:3], 3200 + i, .32, .45 + .55 * min(s[i], 1), fam, .72, floor=fhs, top=.25)
+    b.count('土手の株', c)
+    # 小株：岩のそばから砂へ。離れるほど小さい
+    H = np.stack([x, z], 1); tr = cKDTree(H); m = 9000; zz = r.uniform(-80, 18, m); uu = np.where(zz > -51, UO(zz) + r.uniform(-.6, 13, m), r.uniform(61, 86, m)); xx = uu + px(zz); d, i_ = tr.query(np.stack([xx, zz], 1)); far = np.maximum(uu - np.where(zz > -51, UO(zz) + 5, 67), 0); N = gnormal(xx, zz); k = (d > s[i_] * .55) & (r.random(m) < .75 * np.exp(-d / .55 - far / 6) + .018 * np.exp(-far / 6)) ; xx, zz, far, d, uu = xx[k], zz[k], far[k], d[k], uu[k]; e_ = .15; hy = fhs(xx, zz); nn = norm(np.stack([fhs(xx - e_, zz) - fhs(xx + e_, zz), 0 * xx + 2 * e_, fhs(xx, zz - e_) - fhs(xx, zz + e_)], 1)); nm = np.array(['mosC', 'mosA', 'daiA', 'aneB', 'stagS', 'fingB', 'rhoA', 'rhoC', 'daiC', 'spoC', 'graA', 'pebA', 'aneA', 'clubB'])[r.integers(14, size=len(xx))]; sc = r.uniform(.45, 1.0, len(xx)) * np.exp(-far / 16)
+    for q in sorted(set(nm)):
+        w = (nm == q) & (nn[:, 1] > (.80 if q in ('fingB', 'clubB', 'stagS') else .62)); t_ = sc[w] * (1.5 if q[:3] in ('rho', 'peb') else .62 if q in ('fingB', 'clubB') else 1); f = np.digitize(fbm(np.stack([xx[w], 0 * xx[w], zz[w]], 1), .10, 2, 8), [-.05, .07]); j = r.integers(0, 3, w.sum()); sl = np.sqrt(np.clip(1 - nn[w, 1] ** 2, 0, 1)); put(q, xx[w], zz[w], t_, r.uniform(0, 360, w.sum()), y=hy[w] - .5 * foot(q) * t_ * sl, sink=.05, up=norm(nn[w] + [0, .35, 0]), c=None if q[:3] in ('mos', 'gra', 'peb') else np.array([tint(q, FAMS[a][int(b_)])[0] for a, b_ in zip(f, j)]).reshape(-1, 3))
+    b.count('土手と砂側の小株', len(xx)); mark('3c', '中物', '外縁の岩組みの土手（岩棚・崩れ石・砂の寄り）', (float(UO(0.) + 2), float(fhs(UO(0.) + 2, 0.)) + .5, 0.)); mark('3d', '痕跡', '砂丘へほどける礁の小株', (float(68 + px(-60)), float(fhs(68 + px(-60), -60.)) + .1, -60.))
 # ================================================================ 生き物と小物
+def grove():
+    """円錐の仕立て木立：全景の目から見て、門の輪の奥と大扇の奥に、静かな濃い青緑の面を作る（奥の街の細かさを受け止める）。画面の横位置と距離から置き場所を逆算し、花壇の中だけに植える"""
+    c = CAMS['wide']; P = np.array(c['pos'], float); F = norm(np.array(c['look'], float) - P); Rt = norm(np.cross(F, [0, 1, 0])); t = np.tan(np.radians(c['fov']) / 2); r = np.random.default_rng(52); got = []; hz = P[1]
+    for (x0, x1), (d0, d1), n, (h0, h1) in (((925, 1045), (30, 46), 7, (3.0, 4.4)), ((1105, 1210), (27, 50), 8, (2.6, 4.6)), ((1045, 1110), (40, 60), 3, (2.6, 3.6)), ((800, 925), (44, 62), 5, (2.8, 4.0))):
+        k = 0
+        for _ in range(4000):
+            a = (r.uniform(x0, x1) - 600) / 600 * t * 1.6; d = r.uniform(d0, d1); q = P + d * (F + a * Rt); x, z = q[0], q[2]; u = x - float(px(z))
+            if z < -49.5 or u < 6 or u > 58 or samp('E', u, z) < .34 or any(np.hypot(x - g[0], z - g[1]) < 1.15 for g in got) or any(np.hypot(u - c_[0], z - c_[1]) < r_ + .35 for c_, r_ in KEEPOUT): continue
+            y = float(fh(x, z)); top = hz + d * (463 - r.uniform(402, 432)) / 1089; h = top - y
+            if h < 2.2 or h > 7.2: continue
+            got.append((x, z)); s = h / 3.0; w = min(s, 1.35) * r.uniform(.9, 1.1); b.put(['cypA', 'cypB'][k % 2], TRS([x, y - .05, z], r.uniform(0, 360), (w, s, w)), np.clip(1 + r.normal(0, .05, 3), .85, 1.15)); KEEPOUT.append(((u, z), .55 * w)); k += 1
+            if k == n: break
+    b.count('円錐の木立', len(got)); mark('3b', '中物', '円錐の仕立て木立（門の奥の静かな面）', (got[0][0], fh(*got[0]) + 1.5, got[0][1]))
 def critters():
     r = np.random.default_rng(77); S = [((8.0, 1.75, -7.5), 9, .75, 'fishA', 250, 1.25), ((23.8, 1.2, -31.0), 26, 2.6, 'fishB', 120, 1.35), ((36.3, -1.0, -17.5), 24, 2.4, 'fishC', 60, 1.4), ((14.0, 1.9, -30.0), 14, 1.6, 'fishC', 200, 1.3), ((17.5, 1.6, -56.0), 22, 2.2, 'fishA', 290, 1.5), ((34, -9.0, -70), 40, 5.0, 'fishB', 330, 2.0), ((22.0, -4.0, -64), 30, 3.2, 'fishA', 20, 1.8), ((47, -4.6, -6), 18, 2.0, 'fishA', 90, 1.4)]
     for c, n, w, f, yaw, s in S:
@@ -339,7 +404,7 @@ def critters():
         X = np.array(keep); y = yaw + 90 + 28 * fbm(X, .5, 2, 3) + r.normal(0, 7, len(X)); b.put(f, TRSn(X, y, s * r.uniform(.8, 1.2, len(X)), norm(np.c_[r.normal(0, .06, len(X)), np.ones(len(X)), r.normal(0, .06, len(X))])))
     mark('3a', '小物', '蝶々魚の小群', S[0][0]); mark('3b', '小物', '噴水のまわりの魚', S[1][0]); mark('3c', '小物', '大樹をめぐる魚', S[2][0]); mark('3d', '小物', '礁の魚の群れ', S[5][0])
     # 小径の縁：小貝・小石・海星・真珠（水の流れで縁に寄る）
-    X = poisson([4, -52], [64, 19], .20, 160000, 21, lambda x, z: (lambda D, E: (E <= .0) * (D < .40) * (.02 + .30 * np.exp(-(D / .16) ** 2) + .55 * ss(.12, .38, D)))(samp('D', x - px(z), z), samp('E', x - px(z), z)) * (x - px(z) > 5.7) * (.25 + .9 * (fbm(np.stack([x, 0 * x, z], 1), .5, 2, 5) > 0))); u = X[:, 0] - px(X[:, 1]); ok = np.ones(len(X), bool)
+    X = poisson([4, -52], [64, 19], .15, 260000, 21, lambda x, z: (lambda D, E: (E <= .0) * (D < .40) * (.02 + .75 * np.exp(-((D + .10) / .20) ** 2) + .55 * ss(.12, .38, D)))(samp('D', x - px(z), z), samp('E', x - px(z), z)) * (x - px(z) > 5.7) * (.12 + 1.0 * ss(-.05, .12, fbm(np.stack([x, 0 * x, z], 1), .5, 2, 5)))); u = X[:, 0] - px(X[:, 1]); ok = np.ones(len(X), bool)
     for c, q in KEEPOUT: ok &= np.hypot(X[:, 0] - c[0] - px(c[1]), X[:, 1] - c[1]) > q * .9
     X = X[ok]; k = r.choice(9, len(X), p=[.26, .16, .10, .10, .10, .06, .10, .06, .06])
     for i, (n, s0, s1, c) in enumerate((('pebA', .25, .62, None), ('pebB', .3, .7, None), ('scalB', .05, .10, None), ('scalC', .04, .09, None), ('spire0', .07, .15, None), ('naut', .05, .09, None), ('rhoB', .4, .8, FUC), ('pearl', .02, .04, None), ('spire2', .06, .13, None))):
@@ -347,6 +412,8 @@ def critters():
         if lie: R_ = [rot([0, 1, 0], a) @ rot([1, 0, 0], -80 if n[0] == 's' and n[1] == 'c' else 82 if n[:2] == 'sp' else 90) for a in r.uniform(0, 360, len(q))]; h = dict(sca=.06, spi=.20, nau=.30)[n[:3]]; b.put(n, np.array([np.c_[a * t, [p[0], yy + h * t, p[1]]] for a, t, p, yy in zip(R_, s, q, y)]))
         elif n == 'pearl': b.put(n, TRSn(np.stack([q[:, 0], y + s * .85, q[:, 1]], 1), 0, s), lch(np.full(len(q), .92), .04, r.choice([20, 60, 330], len(q))))
         else: put(n, q[:, 0], q[:, 1], s, sink=.02, c=c)
+    # 落ち花：薔薇と仕立て木のそばから流れ、縁と敷石の目に溜まる。色はその場の花壇の色
+    n = 150000; u_ = r.uniform(5.6, 60, n); z_ = r.uniform(-50, 18, n); D = samp('D', u_, z_); E = samp('E', u_, z_); q = np.stack([u_, 0 * u_, z_], 1); w = (D < .5) * (E < .5) * (.02 + np.exp(-((D + .16) / .20) ** 2)) * ss(.02, .24, fbm(q, .34, 3, 23)); m = r.random(n) < w * .42; u_, z_, q = u_[m], z_[m], q[m]; f = np.clip(np.digitize(fbm(q, .22, 2, 24), [-.12, .03, .16]), 0, 3); fam = [(.80, .10, 5), (.86, .075, 45), (.80, .085, 330), (.90, .05, 80)]; up = norm(np.stack([r.normal(0, .35, len(q)), np.ones(len(q)), r.normal(0, .35, len(q))], 1)); s_ = r.uniform(.7, 1.35, len(q)); b.put('petal', TRSn(np.stack([u_ + px(z_), fh(u_ + px(z_), z_) + .016 + .01 * s_, z_], 1), r.uniform(0, 360, len(q)), s_, up), np.stack([lch(np.clip(fam[a][0] + r.normal(0, .03), .5, .94), fam[a][1], fam[a][2]) for a in f]) / lch(.90, .03, 40)); b.count('落ち花', len(q)); mark('3b', '痕跡', '縁に溜まった落ち花', (u_[0] + px(z_[0]), fh(u_[0] + px(z_[0]), z_[0]), z_[0]))
     b.count('小径の小貝と小石', len(X)); st = X[r.choice(len(X), 60, replace=False)]; [put(f'star{i % 3}', q[0], q[1], r.uniform(.09, .17), sink=.0) for i, q in enumerate(st)]
     for sec, f in (('3a', lambda x, z: z > -10), ('3b', lambda x, z: (z < -12) & (z > -40) & (x < 30)), ('3c', lambda x, z: x > 32), ('3d', lambda x, z: z < -41)):
         m = np.nonzero(f(X[:, 0], X[:, 1]))[0]; nm = ['丸石', '丸石', '帆立の小貝', '帆立の小貝', '巻き貝', 'オウムガイ', '石灰藻の玉', '真珠', '巻き貝']
@@ -361,6 +428,6 @@ def quota():
 def main():
     global NURS; import numba; numba.set_num_threads(1)                                                  # 小さな雑音計算を何千回も呼ぶので、並列の待ち合わせを避ける
     recipes(); c = [(np.hypot(v[3][0] - 41.8, v[3][1] + 18), q) for q, v in RECIPE.items() if v[2] == 3]; NURS = min(c)[1]; v = RECIPE[NURS]; RECIPE[NURS] = (1, '苗床') + v[2:]; MIX['苗床'] = (1, ['stagS'], ['stagS'], ['mosC', 'rhoC'], [ROS] * 4, (0, 0, .03))
-    floors(); lap('床'); walls(); lap('擁壁'); stairs(); curbs(); lap('階段・縁石'); features(); frame3a(); lap('造作・3a'); planting(); lap('植え込み'); stories(); reef(); lap('物語・礁'); critters()
-    g = Geo(); [g.add(q, 'sand', (.905, .024, 72)) for q in DRIFT]; b.obj(g.save('s3_drift', smooth=True)); curves('s3_strings', STRING, C=lch(.86, .06, 80)); b.obj(dict(file='s3_strings', mat='pearl')); b.log['花壇'] = len(RECIPE); b.log['根が浮くので外した株'] = LOST[0]; quota(); return b.write()
+    floors(); lap('床'); walls(); lap('擁壁'); stairs(); curbs(); pave(); lap('階段・縁石'); features(); frame3a(); lap('造作・3a'); planting(); lap('植え込み'); stories(); reef(); bank(); lap('物語・礁'); critters()
+    g = Geo(); [g.add(q, 'sand', (.905, .024, 72)) for q in DRIFT]; b.obj(g.save('s3_drift', smooth=True)); curves('s3_strings', STRING, C=lch(.86, .06, 80)); b.obj(dict(file='s3_strings', mat='pearl')); b.buf = {n: [(M, t * grade(M[:, :, 3]).astype(np.float32)) for M, t in L] for n, L in b.buf.items()}; b.log['花壇'] = len(RECIPE); b.log['根が浮くので外した株'] = LOST[0]; quota(); return b.write()
 if __name__ == '__main__': main(); lap('完')

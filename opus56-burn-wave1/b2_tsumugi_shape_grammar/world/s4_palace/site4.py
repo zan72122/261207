@@ -134,16 +134,30 @@ def small_plots():
     print('小区', n)
 def flags_():
     """敷地全体の床：主塔を中心にした輪の敷石。海草の芝の島（場の高い所）と、建物・区・花壇は避ける"""
-    used = [b_[:, :, 3] for n, L in B.buf.items() if ('pave' in n or 'bed' in n or 'pond' in n) for b_, _ in L]; from scipy.spatial import cKDTree
+    used = [b_[:, :, 3] for n, L in B.buf.items() if ('bed' in n or 'pond' in n) for b_, _ in L]; from scipy.spatial import cKDTree
     T = cKDTree(np.concatenate(used)[:, [0, 2]] - O[[0, 2]]); A = []
-    for i, r in enumerate(np.arange(18, 75.4, 1.45)):
+    for i, r in enumerate(np.arange(18, 78.4, 1.45)):
         m = int(2 * np.pi * r / (1.9 if i % 3 else 2.7)); a = (np.arange(m) + .5 * (i % 2)) * 2 * np.pi / m; x, z = np.sin(a) * r, np.cos(a) * r; k = (np.hypot(x, z - 43) > 22.5) & ~((np.abs(x) < 9.6) & (z > 53)); A.append(np.stack([x, z, a, np.full(m, 2 * np.pi * r / m), np.full(m, i)], 1)[k])
     A = np.concatenate(A); x, z = A[:, 0], A[:, 1]; k = T.query(A[:, :2])[0] > 1.45
     for cx, cz, w, d in RECT[:1] + RECT[2:11]: k &= ~((np.abs(x - cx) < w / 2 - .4) & (np.abs(z - cz) < d / 2 - .4))
     g_ = fbm(np.c_[x, 0 * x, z], .075, 3, 12) > .13; k &= ~(g_ & free(x, z, -1)); A = A[k]
     ca, sa = np.cos(A[:, 2]), np.sin(A[:, 2]); G4 = np.stack([gy(A[:, 0] + u * A[:, 3] * ca + v * 1.45 * sa, A[:, 1] - u * A[:, 3] * sa + v * 1.45 * ca) for u in (-.5, .5) for v in (-.5, .5)], 1); hi = G4.max(1); k = hi - G4.min(1) < .15; A, hi = A[k], hi[k]      # 四隅の地面が石の厚み（22cm）に収まる所だけに敷き、地面なりに沈める
-    n = len(A); ring_ = (A[:, 4] % 6 == 0)[:, None]; c = np.where(ring_, [[.835, .058, 14]], [[.895, .030, 62]]) + rg.normal(0, 1, (n, 3)) * [.014, .004, 6]; print('敷石', n)
-    for j in range(3): i = np.arange(n) % 3 == j; B.put(pave(j), mul(ORG.M()[None], TRSn(np.stack([A[i, 0], hi[i] + .05 - .22, A[i, 1]], 1), np.degrees(A[i, 2]), np.stack([A[i, 3], 0 * A[i, 3] + 2.2, 0 * A[i, 3] + 1.45], 1))), lch(*c[i].T) / lch(.93, .014, 70))
+    # 切り合わせ：ほかの床に重なる石は外し、またぐ石は約35cmの小割りにして縁石の際まで詰める
+    def inside(x, z):
+        m = np.zeros(np.shape(x), bool)
+        for t in PAVED:
+            p = np.stack([x - t[1][0], 0 * x, z - (t[1][2] - O[2])], -1)
+            if t[0] == 'c': m |= np.hypot(p[..., 0], p[..., 2]) < t[2]
+            else: q_ = p @ t[2]; m |= (np.abs(q_[..., 0]) < t[3] / 2) & (np.abs(q_[..., 2]) < t[4] / 2)
+        return m
+    def pts(A, w, d, m): u = np.linspace(-.5, .5, m); U, W = (v.ravel()[None] for v in np.meshgrid(u, u)); ca, sa = np.cos(A[:, 2:3]), np.sin(A[:, 2:3]); return A[:, :1] + U * w[:, None] * ca + W * d * sa, A[:, 1:2] - U * w[:, None] * sa + W * d * ca
+    f = inside(*pts(A, A[:, 3] * .99, 1.44, 9)).mean(1); cut = A[(f > 0) & (f < 1)]; A = A[f == 0]; S_ = []
+    for x, z, a, w, ri in cut:
+        nx, nz = max(2, int(round(w / .36))), 4; u, v = np.meshgrid((np.arange(nx) + .5) / nx - .5, (np.arange(nz) + .5) / nz - .5, indexing='ij'); u, v = u.ravel() * w, v.ravel() * 1.45; S_.append(np.stack([x + u * np.cos(a) + v * np.sin(a), z - u * np.sin(a) + v * np.cos(a), 0 * u + a, 0 * u + w / nx, 0 * u + ri], 1))
+    S_ = np.concatenate(S_) if S_ else np.zeros((0, 5)); S_ = S_[inside(*pts(S_, S_[:, 3], .3625, 3)).mean(1) < .23] if len(S_) else S_; print('敷石', len(A), '小割り', len(S_))
+    for A, dz, k0 in ((A, 1.45, .0), (S_, .3625, 1.)):
+        hi = np.minimum(gy(A[:, 0], A[:, 1]), .01); n = len(A); ring_ = (A[:, 4] % 6 == 0)[:, None]; c = np.where(ring_, [[.835, .058, 14]], [[.895 - .035 * k0, .030 + .018 * k0, 62]]) + rg.normal(0, 1, (n, 3)) * [.014, .004, 6]
+        for j in range(3): i = np.arange(n) % 3 == j; B.put(pave(j), mul(ORG.M()[None], TRSn(np.stack([A[i, 0], hi[i] + .05 - .22 - .006 * k0, A[i, 1]], 1), np.degrees(A[i, 2]), np.stack([A[i, 3], 0 * A[i, 3] + 2.2, 0 * A[i, 3] + dz], 1))), lch(*c[i].T) / lch(.93, .014, 70))
 def windowside(s):
     """4b の物語：最初の露台に、椅子と竪琴と、弾きかけて置かれた真珠の首飾り"""
     e = s.polar(1, r=12.75, a0=-24)[0]; P(harp(), e.sub(x=-.9, y=.02, yaw=25), k=1.45); P(bench(), e.sub(x=.9, y=.02, yaw=-18), k=.95); P(urn(1), e.sub(x=2.5, y=.02), k=.9); P(grass(3), e.sub(x=2.5, y=1.05), k=.7); a = np.linspace(0, 2 * np.pi, 27)[:-1]; B.put(PEARL, mul(e.sub(x=1.1, y=.62, z=.02).M()[None], TRSn(np.stack([np.cos(a) * .30, 0 * a, np.sin(a) * .13], 1), 0, .038)))

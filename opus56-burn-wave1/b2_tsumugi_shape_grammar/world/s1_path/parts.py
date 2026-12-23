@@ -16,17 +16,21 @@ def fanshell(R=1.0, ribs=15, dome=.30, rib=.05, nu=200, nv=60, span=122):
     a = np.radians(span) / 2
     def f(U, V): q = 2 * U - 1; t = q * a; e = R * np.cos(t * .97) ** .62 * V ** .85; w = np.abs(np.sin(U * ribs * np.pi)); z = dome * R * np.sin(np.pi * np.clip(V * .84 + .05, 0, 1)) ** .8 * (1 - .82 * np.abs(q) ** 2.6) + rib * R * (w ** .8 - .5) * V ** .9 * (1 - .6 * np.abs(q) ** 4); e = e + .022 * R * w * V ** 4; return np.stack([np.sin(t) * e, np.cos(t) * e, z], -1)
     P, I = surf(f, nu, nv); U, V = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing='ij'); return P, I, np.abs(np.sin(U * ribs * np.pi)).ravel(), V.ravel()
-def raup(turns=5, W=1.7, D=.52, T=.9, a=.52, asp=1.12, nu=0, nv=36, spikes=0, flare=0.0, rib=0.0):
+def raup(turns=5, W=1.7, D=.52, T=.9, a=.52, asp=1.12, nu=0, nv=36, spikes=0, flare=0.0, rib=0.0, canal=0.0):
     """巻き貝の一般式（ラウプの模型）：一巻きで W 倍に太る管を巻く。頂が +y、底が y=0、最大半径およそ 1。戻り値 (P,I,巻き数,断面の位相)"""
     nu = nu or int(turns * 46)
     def f(U, V):
-        th = U * turns; w = W ** (th - turns); b = 2 * np.pi * V; fl = 1 + flare * ss(.93, 1.0, U); c, s_ = np.cos(b), np.sin(b); k = 1 + rib * np.sin(th * 2 * np.pi * 9) + (spikes * np.maximum(np.sin(th * 2 * np.pi * 4.5), 0) ** 4 * ss(.2, .9, s_ * .75 + c * .55) if spikes else 0); rr = w * (D + a * c * k * fl); yy = -T * w * 2 + a * asp * w * s_ * k * fl; return np.stack([np.sin(th * 2 * np.pi) * rr, yy, np.cos(th * 2 * np.pi) * rr], -1)
+        th = U * turns; w = W ** (th - turns); b = 2 * np.pi * V; fl = 1 + flare * ss(.93, 1.0, U); c, s_ = np.cos(b), np.sin(b); k = 1 + rib * np.sin(th * 2 * np.pi * 9) + (spikes * np.maximum(np.sin(th * 2 * np.pi * 4.5), 0) ** 4 * ss(.2, .9, s_ * .75 + c * .55) if spikes else 0); rr = w * (D + a * c * k * fl); yy = -T * w * 2 + a * asp * w * s_ * k * fl * (1 + canal * ss(.90, 1.0, U) * (s_ < 0)); return np.stack([np.sin(th * 2 * np.pi) * rr, yy, np.cos(th * 2 * np.pi) * rr], -1)
     P, I = surf(f, nu, nv, cv=True); U, V = np.meshgrid(np.linspace(0, 1, nu), np.arange(nv) / nv, indexing='ij'); P[:, 1] -= P[:, 1].min(); return P / (D + a), I, U.ravel() * turns, V.ravel()
 def mouth(turns, W, D, T, a, asp, flare=0.0, sink=.10, n=40):
     """巻き貝の口をふさぐ真珠色の面（少し奥まった皿）"""
     b = 2 * np.pi * np.arange(n) / n; k = 1 + flare; L = []
     for q, d in ((.985, 0.), (.90, .02), (.6, sink), (.02, sink * 1.3)): rr = D + a * np.cos(b) * k * q; yy = -2 * T + a * asp * np.sin(b) * k * q; L.append(np.stack([0 * b - d, yy, rr], 1))
     P = np.concatenate(L); I = tri_grid(4, n, False, True); return P, I
+def throat(turns, W, D, T, a, asp, flare=0.0, canal=0.0, back=.50, n=44, m=30):
+    """巻き貝の口：外殻と同じ螺旋を内側に一回り小さく奥へ逆に辿る空洞と、丸く厚い縁。戻り値 (空洞P,I,奥行き0..1), (縁の線)"""
+    def sec(s, k): th = turns - back * s; w = W ** (-back * s); fl = (1 + flare * ss(.93, 1.0, th / turns)) * k; c, q = np.cos(b), np.sin(b); rr = w * (D + a * c * fl); yy = -T * w * 2 + a * asp * w * q * fl * (1 + canal * ss(.90, 1.0, th / turns) * (q < 0)); return np.stack([np.sin(th * 2 * np.pi) * rr, yy, np.cos(th * 2 * np.pi) * rr], -1)
+    b = 2 * np.pi * np.arange(n) / n; S = np.linspace(0, 1, m); P = np.concatenate([sec(s, (.93 - .16 * s) * (1 - s ** 5) ** .5 + .002) for s in S]); return P, tri_grid(m, n, False, True)[:, ::-1], np.repeat(S, n), sec(0., .97)
 def lay(P): """+z へ膨らむ貝を伏せて、ふくらみを上(+y)へ、要を手前へ"""; Q = P[:, [0, 2, 1]] * [1, 1, -1]; return Q
 def ears(R): """帆立の要の耳"""; return extrude(np.array([[-.30, -.03], [.30, -.03], [.20, .14], [-.20, .14]]) * R, .05 * R, .012 * R)
 def valve(q=1, base=(.90, .035, 60), alt=(.80, .085, 25), ribs=15, seed=0, inner=(.93, .03, 340), dome=.30, R=1.0):
@@ -41,9 +45,12 @@ def g_turret(q, c, turns=9, R=.13, lying=True, rib=0):
     P, I, u, v = spire(1.0, R, turns, .5, rib, int(turns * 34 * max(q, .4)), int(26 * max(q, .5))); C = bands(P, u * turns + v * .5, c[0], c[1], .5, 3, .8); g = Geo().add((P, I), 'nacre', C, aux=(.18, 0, .55, 0)); 
     if not lying: return g
     h = Geo(); return h.join(g, np.c_[rot([1, 0, 0], 90 - 7), [0, R * .92, -.5]])
-def g_turban(q, c, W=1.95, T=.62, turns=5, spikes=0., flare=.12, D=.50, a=.55, mat='nacre', rib=0.):
-    """まるい巻き貝（サザエ・玉貝・法螺貝）：口は真珠色"""
-    P, I, u, v = raup(turns, W, D, T, a, 1.12, int(turns * 60 * max(q, .4)), int(44 * max(q, .5)), spikes, flare, rib); C = bands(P, v * 3 + .15 * u, c[0], c[1], 1, 4, .75, .4) ; sc = .5; M, J = mouth(turns, W, D, T, a, 1.12, flare); y0 = (-2 * T - a * 1.12 * (1 + flare)); M[:, 1] -= y0; M /= (D + a); g = Geo().add((P * sc, I), mat, C, aux=(.12, 0, .5, 0)); g.add((M * sc, J), 'nacre', tone(M, (.90, .06, 24), .02, .01, 10, 3, 2)); h = Geo(); return h.join(g, np.c_[rot([1, 0, 0], 24) @ rot([0, 1, 0], -40), [0, -.02, 0]])
+def g_turban(q, c, W=1.95, T=.62, turns=5, spikes=0., flare=.12, D=.50, a=.55, mat='nacre', rib=0., asp=1.12, canal=0., fine=1.):
+    """まるい巻き貝（サザエ・玉貝・法螺貝）：段が縫い目で噛み合う一続きの螺旋、厚い縁、奥へ巻き込む真珠色の口"""
+    P, I, u, v = raup(turns, W, D, T, a, asp, int(turns * 60 * max(q * fine, .4)), int(44 * max(q * fine, .5)), spikes, flare, rib, canal); C = bands(P, v * 3 + .15 * u, c[0], c[1], 1, 4, .75, .4); sc = .5; M, J, dp, e = throat(turns, W, D, T, a, asp, flare, canal, n=int(44 * max(q * fine, .5))); th = u / turns; b = 2 * np.pi * v
+    raw = lambda X: X / (D + a) * sc; y0 = min((-T * 2 * W ** (t - turns) - a * asp * W ** (t - turns) * (1 + flare * ss(.93, 1.0, t / turns)) * (1 + canal * ss(.90, 1.0, t / turns))) for t in np.linspace(turns - 1, turns, 60)); M[:, 1] -= y0; e[:, 1] -= y0
+    seam = ss(.55, .95, np.sin(b)) * ss(.9, .2, np.abs(np.cos(b) + .25)) * ss(.0, .12, th); C = C * (1 - .30 * seam[:, None] * [.6, 1, .8]); g = Geo().add((P * sc, I), mat, C, aux=(.12, 0, .5, 0))
+    d = dp[:, None]; g.add((raw(M), J), 'nacre', lch(.93, .045, 30) * (1 - d) ** 1.5 + lch(.60, .115, 14) * (1 - (1 - d) ** 1.5)); m = max(8, int(12 * q)); g.add(sweep(raw(e), circle(.030 * sc * (1 + 1.6 * flare), m), closed=True, up=(1, 0, 0)), 'nacre', (.94, .035, 38), aux=(-.04, 0, .2, 0)); h = Geo(); return h.join(g, np.c_[rot([1, 0, 0], 24) @ rot([0, 1, 0], -40), [0, -.02, 0]])
 def g_nautilus(q, c):
     P, I, u, v = nautilus(.62, 2.3, 3.0, .60, int(220 * max(q, .4)), int(34 * max(q, .5))); s = ss(.35, .8, np.sin(u * 95 + 2.0 * np.sin(2 * np.pi * v)) * .5 + .5) * ss(.98, .80, u) * ss(-.7, .2, -np.cos(2 * np.pi * v) + .9); a = tone(P, c[0], .015, .006, 6, 4, 2); b_ = tone(P, c[1], .02, .01, 6, 4, 5); C = a * (1 - s[:, None] * .85) + b_ * s[:, None] * .85; P = P - [0, P[:, 1].min() + .015, 0]; return Geo().add((P, I), 'nacre', C, aux=(.05, 0, .3, 0))
 def g_cowrie(q, c):
@@ -101,7 +108,7 @@ def small():
     add('仰向け帆立と真珠', lambda q: g_cup(q, CC['peach']), .15, .06, .45, 6); add('口開き貝', lambda q: g_pair(q, CC['rose']), .14, .05, .4, 6)
     for k, t, r in (('gold', 10, .12), ('lilac', 7, .17), ('cream', 13, .09)): add('錐貝_' + k, lambda q, k=k, t=t, r=r: g_turret(q, CC[k], t, r), .16, .035, 1.0, 5)
     for k in ('peach', 'aqua', 'coral'): add('さざえ_' + k, lambda q, k=k: g_turban(q, CC[k]), .095, .05, .8, 14)
-    add('法螺貝', lambda q: g_turban(q, CC['peach'], 1.55, 1.45, 7, 0., .30, .44, .52), .20, .05, .35, 6); add('刺さざえ', lambda q: g_turban(q, CC['lilac'], 1.9, .75, 5, .55, .15), .12, .04, .45, 10)
+    add('法螺貝', lambda q: g_turban(q, CC['peach'], 1.62, 1.12, 7, 0., .34, .46, .55, rib=.012, asp=1.22, canal=.55, fine=1.8), .20, .05, .35, 6); add('刺さざえ', lambda q: g_turban(q, CC['lilac'], 1.9, .75, 5, .55, .15), .12, .04, .45, 10)
     add('鸚鵡貝', lambda q: g_nautilus(q, CC['coral']), .19, .03, .30, 4)
     for k in ('gold', 'rose'): add('宝貝_' + k, lambda q, k=k: g_cowrie(q, (CC[k][0], (.62, .10, 45 if k == 'gold' else 350))), .075, .04, .9, 10)
     add('花の殻', lambda q: g_dollar(q, CC['cream']), .11, .015, .9, 8)

@@ -5,9 +5,11 @@ def pack(L, name, st='a', rough=True):
     b = Bake(st, np.random.default_rng(1)); [b.raw.append((P, I, np.zeros(len(I), np.uint8), [m], c)) for P, I, m, c in L]; return b.save(name)
 def paving(st, seed, W=4., L=2.5):
     """螺鈿の敷石：うろこ張り。両脇に縁石。原点=中央上面、x=幅 z=長さ"""
-    rg = np.random.default_rng(seed); s = ST[st]; w = .42; nx, nz = int((W - .5) / w), int(L / (w * .5)); X, Z = np.meshgrid((np.arange(nx) + .5) / nx - .5, (np.arange(nz) + .5) / nz - .5, indexing='ij'); X = X * (W - .5) + (np.arange(nz)[None] % 2 - .5) * w * .5; Z = Z * L; n = X.size; P = np.stack([X.ravel(), 0 * X.ravel() - .015 + rg.normal(0, .006, n), Z.ravel() - w * .4], 1); e = np.eye(3); c = np.array([s['pave'], s['trim'], s['roof']])[rg.choice(3, n, p=[.62, .33, .05])]; q = tiles(P, np.tile(e[0], (n, 1)), np.tile(e[2], (n, 1)), np.tile(e[1], (n, 1)), np.full(n, w * .96), np.full(n, w * .86), s['pave'], rg, th=.055, jit=.022, c2=c); L_ = [(q[0], q[1], 'pearl', q[2]), it(box(W - .3, .02, L * 1.03), 'pearl', s['base'], TRS([0, -.045, 0]))]
-    for x in (-1, 1): L_ += [it(box(.30, .30, L / 2 * .97, .04), 'pearl', s['trim'], TRS([x * (W / 2 - .1), -.12 + rg.normal(0, .008), z])) for z in (-L / 4, L / 4)]
+    rg = np.random.default_rng(seed); s = ST[st]; w = .42; nx, nz = int((W - .5) / w), int(L / (w * .5)); X, Z = np.meshgrid((np.arange(nx) + .5) / nx - .5, (np.arange(nz) + .5) / nz - .5, indexing='ij'); X = X * (W - .5) + (np.arange(nz)[None] % 2 - .5) * w * .5; Z = Z * L; n = X.size; P = np.stack([X.ravel(), 0 * X.ravel() - .015 + rg.normal(0, .006, n), Z.ravel() - w * .4], 1); e = np.eye(3); ix, iz = (a.ravel() for a in np.meshgrid(np.arange(nx), np.arange(nz), indexing='ij')); band = (iz % 6 == 0); dia = (np.abs(ix - (nx - 1) / 2) + np.abs((iz + 3) % 6 - 3) * .5 < 1.1) & ~band; c = np.array([s['pave'], s['trim'], (s['roof'][0] + .14, s['roof'][1] * .62, s['roof'][2])])[np.where(dia, 2, np.where(band, 1, 0))]; q = tiles(P, np.tile(e[0], (n, 1)), np.tile(e[2], (n, 1)), np.tile(e[1], (n, 1)), np.full(n, w * .96), np.full(n, w * .86), s['pave'], rg, th=.055, jit=.012, c2=c); L_ = [(q[0], q[1], 'pearl', q[2]), it(box(W - .3, .02, L * 1.03), 'pearl', s['base'], TRS([0, -.045, 0]))]
     return L_
+def curb(st, L=1.25):
+    """縁石：路面の縁 1.25m ごと。交差点と階段の口では置かない（原点＝路面の縁、+x が外）"""
+    s = ST[st]; return [it(box(.34, .62, L * .985, .05), 'pearl', s['trim'], TRS([0, -.50, 0])), it(box(.20, .50, L, .02), 'pearl', s['base'], TRS([.12, -.86, 0]))]
 def step(st, W=4.): return [it(box(W, .5, .46, .035), 'pearl', ST[st]['pave'], TRS([0, -.5, 0])), it(box(W - .8, .012, .10), 'pearl', ST[st]['roof'], TRS([0, 0, .12]))]
 def rail(st, L=2.5):
     s = ST[st]; p = np.array([[0, .10, -L / 2 + .16], [0, .10, L / 2 - .16]]); q = [it(box(.30, 1.16, .30, .035), 'pearl', s['trim'], TRS([0, 0, -L / 2])), it(ball(.17, 10, 7), 'pearl_s', (.95, .025, 30), TRS([0, 1.28, -L / 2])), it(box(.24, .13, L, .03), 'pearl', s['base'])]; return q + railing(s, p, .84, .30)
@@ -18,8 +20,11 @@ def wall(st, H, L=3., seed=0):
         y = -(i + 1) * ch; o = .035 * i * .9; k = 3; xs = np.r_[0, np.sort((np.arange(1, k) + .5 * (i % 2) - .25 + rg.uniform(-.12, .12, k - 1)) / k), 1] * L - L / 2
         for a, b in zip(xs[:-1], xs[1:]): c = s['base'] if rg.random() < .6 else s['wall']; q.append(it(box(.8, ch - .025, b - a - .025, .03), 'pearl', (c[0] - rg.uniform(0, .045), c[1] + .004, c[2] + rg.uniform(-10, 10)), TRS([-.36 + o + rg.uniform(0, .025), y, (a + b) / 2])))
     q.append(it(box(1.0, .24, L * 1.01, .04), 'pearl', s['trim'], TRS([-.34, -.18, 0]))); q.append(it(box(.6, H, .7, .05), 'pearl', s['trim'], TRS([.12 + .035 * n * .5, -H, -L / 2])))
-    if H > 4.5: a = arch(L * .56, min(H * .55, 3.6), .5, 'round', 13); M = np.c_[rot([0, 1, 0], 90), [.10 + .035 * 6, -min(H * .55, 3.6) - 1.0, .15]]; pg = a[1:-1, :2]; P = np.c_[pg, np.full(len(pg), .02)]; q += [(xf(P, M), earcut(pg), 'pearl', col_((s['base'][0] - .13, s['base'][1] + .022, s['base'][2] - 14), P)), (lambda f: (xf(f[0], M @ np.r_[np.c_[np.eye(3) * [1, 1, .6], [0, min(H * .55, 3.6) * .52, .03]], [[0, 0, 0, 1]]]), *f[1:]))(fanpart(L * .24, s, 7, k=3, nv=6)), it(ball(.13, 10, 7), 'lamp', (.94, .06, 76), M @ np.r_[np.c_[np.eye(3), [0, min(H * .55, 3.6) * .50, .28]], [[0, 0, 0, 1]]]), it(sweep(a, frameprof(.18, .22), up=(0, 0, 1)), 'pearl', s['trim'], M)]
+    if H > 4.5: a = arch(L * .56, min(H * .55, 3.6), .5, 'round', 37); M = np.c_[rot([0, 1, 0], 90), [.10 + .035 * 6, -min(H * .55, 3.6) - 1.0, .15]]; pg = a[1:-1, :2]; P = np.c_[pg, np.full(len(pg), .02)]; q += [(xf(P, M), earcut(pg), 'pearl', col_((s['base'][0] - .13, s['base'][1] + .022, s['base'][2] - 14), P)), (lambda f: (xf(f[0], M @ np.r_[np.c_[np.eye(3) * [1, 1, .6], [0, min(H * .55, 3.6) * .52, .03]], [[0, 0, 0, 1]]]), *f[1:]))(fanpart(L * .24, s, 7, k=3, nv=6)), *[(xf(P_, M @ np.r_[np.c_[np.eye(3), [0, min(H * .55, 3.6) * .50, .28]], [[0, 0, 0, 1]]]), *o_) for P_, *o_ in sconce()], it(sweep(a, frameprof(.18, .22), up=(0, 0, 1)), 'pearl', s['trim'], M)]
     return q
+def sconce():
+    """壁の小燈：壁付きの円座 → 撓んだ腕 → 貝の受け皿 → 玉 → 小さな笠"""
+    g = (.95, .02, 80); return [it(ball(.13, 14, 10), 'lamp', (.94, .06, 76)), it(lathe(np.array([(.02, -.26), (.06, -.20), (.10, -.15), (.19, -.07), (.20, -.03), (.12, -.06)]), 14), 'gold', g), it(lathe(np.array([(.13, .09), (.09, .17), (.02, .24), (.01, .32)]), 12), 'gold', g), it(tube(spline(np.array([[0, -.52, -.27], [0, -.50, -.10], [0, -.38, 0], [0, -.22, 0]]), 9), .026, 7), 'gold', g), it(ball(.09, 10, 6), 'gold', g, TRS([0, -.52, -.27], 0, (1, 1.3, .35)))]
 def found(st, H, seed=0, W=8.):
     """建物の基礎（上面 y=0、8m角の雛形を敷地の寸法へ伸ばす）：袴の広がり・段石・控え壁・盲アーチ"""
     s = ST[st]; h = House(st, 50 + seed, .22); n = max(1, int(H / 3.6)); p = [(.50 + .04 * H, -H), (.42, -H * .45), (.32, -.65), (.46, -.6), (.46, -.35), (.36, -.3), (.36, 0), (.2, .02)]; h.b.add(stack(rrect(W, W, .35, 2), p), 'pearl', 'base')
@@ -28,7 +33,7 @@ def found(st, H, seed=0, W=8.):
         for i in range(4): x = (i / 3 - .5) * (W - .3); V, I = box(.62, H - .9, .8, .05); V = V + [0, -H, 0]; V[:, 2] += ss(-1, -H, V[:, 1]) * .35; h.raw([it((V, I), 'pearl', s['trim'])], np.c_[R, R @ [x, 0, W / 2 + .22]])
         if H > 3.5:
             for j in range(min(n, 4)):
-                for i in range(3): x = (i - 1) * (W - .3) / 3; M = np.c_[R, R @ [x, -(j + 1) * 3.5 + .35, W / 2 + .34 + .03 * j]]; pn = 'lit' if h.rg.random() < .2 else 'dark'; h.raw(window(s, 1.35, 2.3, 'round', pn, False, 11, 1, 1), M)
+                for i in range(3): x = (i - 1) * (W - .3) / 3; M = np.c_[R, R @ [x, -(j + 1) * 3.5 + .35, W / 2 + .34 + .03 * j]]; pn = 'lit' if h.rg.random() < .2 else 'dark'; h.raw(window(s, 1.35, 2.3, 'round', pn, False, 17, 1, 1), M)
     return h
 def bastion(st, R=2.9, H=14.):
     """見晴らしの堡：通りの端の円い張り出し。+z が外、-z から入る"""
@@ -48,6 +53,70 @@ def tree(seed, H=4.5, kind=0):
     """珊瑚の街路樹：枝は再帰の規則、枝先に丸いポリプの房"""
     rg = np.random.default_rng(seed); c = CORALS[[0, 2, 3, 5, 8, 4, 7][seed % 7]]; br = branch(rg, (0, -.2, 0), (0, 1, 0), H * .34, H * .032, 4 if kind == 0 else 5, (2, 3), (22, 44) if kind == 0 else (18, 34), (.70, .86), .72, 8, .22, seg=3); v, i, k = tubes(br, 9); cc = lch(np.clip(c[0] + .06 * k, 0, .92), c[1] * .85, c[2]); q = [(v, i, 'coral', cc)]; tip = np.array([P[-1] for P, R, d in br if d >= 3]); b = ball(1., 13, 9)
     n = len(tip); m = 2 if n < 160 else 1; X = np.repeat(tip, m, 0) + rg.normal(0, H * .025, (n * m, 3)); r = rg.uniform(.028, .055, n * m) * H; V = (b[0][None] * r[:, None, None] + X[:, None]).reshape(-1, 3); I = (b[1][None] + np.arange(n * m)[:, None, None] * len(b[0])).reshape(-1, 3); c2 = lch(np.clip(c[0] + .13 + rg.normal(0, .03, n * m), 0, .93), c[1] * .72, c[2] + rg.normal(0, 9, n * m)); q.append((V, I, 'coral', np.repeat(c2, len(b[0]), 0))); s = ST['a']; q.append(it(lathe(np.array([(.66, -1.3), (.62, -.1), (.62, .22), (.56, .30), (.46, .30), (.40, .16), (.05, .14)]) * H / 4.5, 16), 'pearl', s['trim'])); return q
+def greentree(seed, H=5.):
+    """並木の海松（みる）：深い青緑の丸い房を重ねた、まとまりのある樹冠"""
+    rg = np.random.default_rng(70 + seed); h0 = [172, 188, 158][seed % 3]; br = branch(rg, (0, -.2, 0), (0, 1, 0), H * .36, H * .036, 3, (3, 4), (24, 40), (.66, .80), .72, 8, .18, seg=3); v, i, k = tubes(br, 9); q = [(v, i, 'coral', lch(.62 + .04 * k, .06, h0 - 60))]; tip = np.array([P[-1] for P, R, d in br if d >= 2]); ctr = np.array([0, H * .74, 0])
+    for t in tip:
+        for _ in range(2): r = H * rg.uniform(.085, .135); P, I = ball(1., 22, 15); P = P * r * (1 + .10 * fbm(P, 2.2, 2, seed)[:, None]) * [1, .82, 1] + t + rg.normal(0, H * .035, 3); q.append((P, I, 'coral', lch(np.clip(.50 + .13 * (P[:, 1] - ctr[1]) / (H * .3) + rg.normal(0, .015), .32, .72), .085, h0 + rg.normal(0, 6))))
+    s = ST['a']; q.append(it(lathe(np.array([(.66, -1.3), (.62, -.1), (.62, .22), (.56, .30), (.46, .30), (.40, .16), (.05, .14)]) * H / 4.5, 20), 'pearl', s['trim'])); return q
+def tuft(n, R, H, seed, c, rad):
+    """低い海草の株：曲がった葉を扇状に"""
+    rg = np.random.default_rng(seed); q = []; a = rg.uniform(0, 6.28, n); r = R * rg.random(n) ** .6; V, F = [], []
+    for j in range(n): h = H * rg.uniform(.55, 1.1); d = a[j] + rg.normal(0, .5); t = np.linspace(0, 1, 6); o = np.array([np.sin(a[j]) * r[j], 0, np.cos(a[j]) * r[j]]); C = o + np.stack([np.sin(d) * h * .55 * t ** 1.8, h * (t - .18 * t ** 3), np.cos(d) * h * .55 * t ** 1.8], 1); w = rad * (1 - t ** 2.2) + .004; s_ = np.array([np.cos(d), 0, -np.sin(d)]); up = np.array([np.sin(d), 0, np.cos(d)]); V.append(np.concatenate([C + s_ * w[:, None], C + up * w[:, None] * .5, C - s_ * w[:, None], C - up * w[:, None] * .3])); g = np.arange(24).reshape(4, 6); g = np.concatenate([g, g[:1]]); k = np.stack([g[:-1, :-1], g[1:, :-1], g[:-1, 1:], g[1:, 1:]], -1).reshape(-1, 4); F.append(np.concatenate([k[:, [0, 1, 2]], k[:, [1, 3, 2]]]) + 24 * j)
+    P = np.concatenate(V); j = np.repeat(np.arange(n), 24); L_ = c[0] + .16 * np.clip(P[:, 1] / H, 0, 1) + rg.normal(0, .025, n)[j]; return P, np.concatenate(F), lch(np.clip(L_, .2, .9), c[1], c[2] + rg.normal(0, 8, n)[j])
+def bed(seed, L=3.):
+    """足元の植え込み：低い縁石の内に、海草・丸珊瑚・小さな扇珊瑚。長さ 3m、奥行 1.2m。下へ 1m の根で斜面を受ける"""
+    rg = np.random.default_rng(300 + seed); s = ST['a']; c = [(.44, .085, 172), (.50, .080, 150), (.42, .075, 200)][seed % 3]; p = rrect(L, 1.2, .25, 4); q = [it(stack(p, [(.06, -1.0), (.05, .16), (0, .22), (-.12, .22), (-.14, .10)]), 'pearl', s['trim']), it(stack(p * .93, [(0, .0), (0, .12), (-.25, .17)]), 'sand', SAND)]
+    for k in range(5): P, I, C = tuft(34, .42, rg.uniform(.55, .95), seed * 9 + k, c, .035); q.append((P * [1.1, 1, .8] + [(k - 2) * L * .19, .12, rg.uniform(-.15, .15)], I, 'weed', C))
+    for k in range(7): r_ = rg.uniform(.12, .26); P, I = ball(1., 18, 12); P = P * r_ * (1 + .12 * fbm(P, 3, 2, k)[:, None]); cc = CORALS[[0, 5, 3, 8][(seed + k // 3) % 4]]; q.append((P + [rg.uniform(-.42, .42) * L, .14 + r_ * .5, rg.uniform(-.38, .38)], I, 'coral', lch(np.clip(cc[0] + .12 * P[:, 1] / r_, .2, .92), cc[1] * .85, cc[2])))
+    f = fanpart(.42, s, 7, 'trim', 'roof', 3, 7); q.append((f[0] + [rg.uniform(-.8, .8), .14, -.2], *f[1:])); return q
+def cover(seed, R=1.7):
+    """斜面を覆う草むら：地面の傾きに合わせて置く。株は中心ほど高く、端は砂へ散る"""
+    rg = np.random.default_rng(400 + seed); c = [(.42, .085, 176), (.52, .085, 145), (.46, .080, 200), (.62, .095, 350)][seed % 4]; q = []
+    for k in range(9): a, d = rg.uniform(0, 6.28), R * rg.random() ** .55; h = .75 * (1.15 - d / R); P, I, C = tuft(int(30 * (1.2 - d / R)) + 6, .38, h, seed * 11 + k, c, .034); q.append((P + [np.sin(a) * d, -.04, np.cos(a) * d], I, 'weed', C))
+    for k in range(6): r_ = rg.uniform(.09, .24); a, d = rg.uniform(0, 6.28), R * rg.random() ** .5; P, I = ball(1., 16, 10); P = P * r_ * (1 + .15 * fbm(P, 3, 2, k)[:, None]); cc = CORALS[[0, 3, 5, 8][(seed + k // 3) % 4]]; q.append((P + [np.sin(a) * d, r_ * .35, np.cos(a) * d], I, 'coral', lch(np.clip(cc[0] + .10 * P[:, 1] / r_, .2, .92), cc[1] * .8, cc[2])))
+    return q
+def stones(seed, L=3.):
+    """庭の踏石：長さ 3m に平たい石 5枚（地面の傾きに合わせて置く）"""
+    rg = np.random.default_rng(500 + seed); q = []
+    for k in range(5): P, I = lathe(np.array([(.36, -.20), (.40, .02), (.36, .07), (.02, .085)]), 13, mod=lambda th, u: 1 + .08 * np.cos(2 * th + k) + .05 * np.cos(3 * th + seed)); q.append(it((P * rg.uniform(.85, 1.15, 3) * [1.1, 1, .85], I), 'pearl', (.83 + rg.uniform(-.03, .03), .035, 50), TRS([rg.uniform(-.14, .14), 0, (k - 2) * L / 5], rg.uniform(-20, 20))))
+    return q
+def garden_terrace(seed, L=3.0, H=1.9):
+    """段庭：斜面を切る低い石積みと、その上の植え込み。+x が谷側、上面 y=0"""
+    rg = np.random.default_rng(600 + seed); s = ST['d']; q = []
+    for i in range(6):
+        y = -(i + 1) * .34; xs = np.r_[0, np.sort((np.arange(1, 4) + .5 * (i % 2) - .25 + rg.uniform(-.15, .15, 3)) / 4), 1] * L - L / 2
+        for a, b in zip(xs[:-1], xs[1:]): q.append(it(box(.62, .32, b - a - .03, .045), 'pearl', (.80 + rg.uniform(-.05, .03), .045, rg.uniform(30, 62)), TRS([-.30 + .03 * i + rg.uniform(-.02, .05), y, (a + b) / 2])))
+    q.append(it(box(.66, .14, L * 1.01, .04), 'pearl', s['trim'], TRS([-.28, -.02, 0]))); q.append(it(box(2.2, 1.2, L * .99, .02), 'sand', SAND, TRS([-1.65, -1.24, 0])))
+    for k in range(6): P, I, C = tuft(26, .40, rg.uniform(.5, .9), 50 + seed * 7 + k, [(.44, .085, 172), (.50, .08, 150)][seed % 2], .034); q.append((P + [rg.uniform(-1.9, -.8), -.05, (k - 2.5) * L / 6], I, 'weed', C))
+    for k in range(9): r_ = rg.uniform(.14, .34); P, I = ball(1., 18, 12); P = P * r_ * (1 + .12 * fbm(P, 3, 2, k)[:, None]); cc = CORALS[[0, 5, 3, 8, 2][(seed + k // 3) % 5]]; q.append((P + [rg.uniform(-1.7, -.35), r_ * .4, rg.uniform(-.46, .46) * L], I, 'coral', lch(np.clip(cc[0] + .12 * P[:, 1] / r_, .2, .92), cc[1] * .85, cc[2])))
+    for k in range(3): z0 = rg.uniform(-.4, .4) * L; l = rg.uniform(.6, 1.3); P, I, C = tuft(9, .16, .3, 90 + k + seed, (.46, .08, 165), .03); y = np.linspace(0, 1, 9); q.append(it(tube(np.stack([.06 + .10 * np.sin(y * 3), .12 - l * y, z0 + .10 * np.sin(y * 7 + k)], 1), .035 * (1.1 - y), 6), 'weed', (.50, .085, 160)))
+    return q
+def city_wall(st, L=4., H=3.4):
+    """街の囲い：外へ袴の広がる石の壁。盲アーチ・胸壁の帆立・笠木。+x が外、y=0 が内側の地面"""
+    s = ST[st]; q = [it(box(1.0, H + 5., L, .04), 'pearl', s['wall'], TRS([0, -5., 0])), it(box(1.35, 5.8, L * 1.0, .05), 'pearl', s['base'], TRS([.02, -5., 0])), it(box(1.3, .28, L * 1.01, .05), 'pearl', s['trim'], TRS([0, H - .5, 0])), it(box(1.25, .8, 1.0, .06), 'pearl', s['trim'], TRS([0, H - .3, -L / 2])), it(box(.72, H + 4.6, .8, .05), 'pearl', s['trim'], TRS([.50, -5., -L / 2])), it(ball(.42, 18, 12), 'pearl_s', (.95, .025, 30), TRS([0, H + .82, -L / 2]))]
+    M = np.c_[rot([0, 1, 0], 90), [.51, .9, 0]]; a = arch(1.9, 1.75, .5, 'round', 33); pg = a[1:-1, :2]; P = np.c_[pg, np.full(len(pg), .02)]; q += [(xf(P, M), earcut(pg), 'pearl', col_((s['base'][0] - .16, s['base'][1] + .02, s['base'][2]), P)), it(sweep(a, frameprof(.16, .20), up=(0, 0, 1)), 'pearl', s['trim'], M)]; f = fanpart(.72, s, 9, k=4, nv=8); q.append((xf(f[0] * [1, 1, .6] + [0, .55, .03], M), *f[1:]))
+    for z_ in (-.9, .9, .0): f = fanpart(.62, s, 9, k=4, nv=8); q.append((xf(f[0], np.c_[rot([0, 1, 0], 90), [.1, H - .24, z_ * 1.15]]), *f[1:]))
+    return q
+def gate_steps(st, R=4.6):
+    """門前の石段：砂へ下りる扇形の五段（+z が外、最上段 y=0）"""
+    s = ST[st]; q = []
+    for k in range(6): q.append(it(lathe(np.array([(R * (.45 + .11 * k) + .06, -.34 * (k + 1) - .5), (R * (.45 + .11 * k), -.34 * k - .04), (R * (.45 + .11 * k) - .04, -.34 * k), (.05, -.34 * k)]), 64), 'pearl', s['pave' if k % 2 else 'trim']))
+    for x in (-1, 1): q += [it(stack(rrect(.9, .9, .08, 2) + [x * R * .92, R * .62], [(.12, -3.), (.12, .1), (0, .15), (0, 1.0), (.12, 1.1), (.12, 1.25)]), 'pearl', s['trim'])]; q += [(P + [x * R * .92, 1.24, R * .62], *o) for P, *o in [it(ball(.42, 20, 14), 'pearl_s', (.95, .025, 30), TRS([0, .40, 0]))]]
+    return q
+def terrace_plaza(st, R=10.4, H=20.):
+    """張り出し広場：斜面から半月に張り出す基壇。高い列アーチ・胸壁・貝の渦の大きな敷き模様。原点＝床の中心、+z が谷"""
+    s = ST[st]; h = House(st, 77, .3); n = 20; h.raw([it(lathe(np.array([(R + .8, -H), (R + .7, -8.2), (R + .7, -7.8), (R + 1.0, -7.7), (R + 1.0, -7.2), (R + .4, -7.1), (R + .3, -.9), (R + .8, -.7), (R + .9, -.15), (R + .7, 0), (.05, 0)]), 96), 'pearl', s['wall'])])
+    for i, q in enumerate(Scope((0, 0, 0), (1, 1, 1)).polar(n, r=R)):
+        h.raw([it(box(.9, H - 1.0, 1.2, .08), 'pearl', s['trim'], TRS([0, -H, .6])), it(ball(.34, 16, 10), 'pearl_s', (.95, .02, 30), TRS([0, 1.62, .45])), it(box(.6, 1.35, .6, .05), 'pearl', s['trim'], TRS([0, 0, .45]))], np.c_[q.R, q.o])
+    w = 2 * np.pi * R / n - 1.4
+    for q in Scope((0, 0, 0), (1, 1, 1)).polar(n, r=R, a0=180 / n): h.raw(window(s, w, 4.8, 'round', 'lit' if h.rg.random() < .4 else 'dark', False, 21, 1, 2), np.c_[q.R, q.at(0, -6.4, .45)])
+    a = np.radians(np.arange(0, 360, 5)); h.raw(railing(s, np.stack([np.sin(a) * (R + .45), 0 * a + .05, np.cos(a) * (R + .45)], 1), 1.0, .5, True)); h.raw(rosette(s, R - .3, .75, 14)); return h
+def rosette(s, R, w=.75, petals=14, r0=0.):
+    """広場の敷き模様：円周に葺いた貝の石を、花弁の波の帯で三色に塗り分ける（60m から花と読める大きさ）"""
+    rg = np.random.default_rng(8); Q = []; r = R
+    while r > max(r0, w): m = max(6, int(2 * np.pi * r / w)); th = (np.arange(m) + .5 * (len(Q) % 2)) * 2 * np.pi / m; Q.append(np.stack([th, np.full(m, r), np.full(m, 2 * np.pi * r / m * 1.02)], 1)); r -= w * .80
+    Q = np.concatenate(Q); th, r, ww = Q.T; o = np.stack([np.sin(th), 0 * th, np.cos(th)], 1); X = np.stack([np.cos(th), 0 * th, -np.sin(th)], 1); n = len(Q); d = (r - r0) / (R - r0) + .16 * np.abs(np.sin(th * petals / 2)) - .08; b = np.floor(np.clip(d, 0, .999) * 6).astype(int) % 3; edge = r > R - w * 1.5; c = np.array([s['trim'], (s['roof'][0] + .10, s['roof'][1] * .75, s['roof'][2]), s['pave']])[np.where(edge, 0, b)]; P = o * (r - w * .5)[:, None] + [0, .035, 0]; q = tiles(P, X, o, np.tile([0., 1, 0], (n, 1)), ww, np.full(n, w * .98), s['pave'], rg, th=.045, jit=.012, c2=c); return [(q[0], q[1], 'pearl', q[2])]
 def topiary(st, seed):
     """玉仕立ての珊瑚の鉢"""
     rg = np.random.default_rng(seed); s = ST[st]; c = CORALS[[7, 0, 5, 4, 8][seed % 5]]; q = [it(lathe(np.array([(.30, 0), (.38, .08), (.34, .14), (.50, .62), (.56, .70), (.48, .70), (.05, .60)]), 14), 'pearl', s['roof2']), it(tube(np.array([[0, .5, 0], [.03, 1.3, 0], [0, 2.4, 0]]), .07, 6), 'coral', c)]
@@ -60,11 +129,19 @@ def tent(st, R=1.7, H=3.0):
     q.append(it(stack(ngon(6, R * .72, 30), [(.05, 0), (.05, .1), (0, .12), (0, .80), (.08, .84), (.08, .92)]), 'pearl', s['trim'])); rg = np.random.default_rng(3)
     for i in range(16): a, x = rg.uniform(0, 6.28), R * .6 * rg.random() ** .5; cc = CORALS[rg.integers(10)]; q.append(it(ball(rg.uniform(.09, .17), 8, 6), 'pearl_s', cc, TRS([np.sin(a) * x, 1.0, np.cos(a) * x])))
     q.append(it(ball(.13, 10, 7), 'pearl_s', (.95, .02, 30), TRS([0, H + .1, 0]))); return q
-def boat(st, L=3.6, sail=True):
-    """貝の小舟：二枚貝の片殻に帆立の帆"""
-    s = ST[st]; P, I, v = clam(1.0, 5, .36, 90, 26, .05); P = (P - [0, .5, 0]) * L; V = np.stack([P[:, 0] * .62, .36 * L * .95 - P[:, 2], P[:, 1]], 1); V[:, 1] = V[:, 1] - V[:, 1].min(); q = [(V, I, 'pearl', lch(*s['trim']) * (1 - .5 * v[:, None]) + lch(*s['roof']) * .5 * v[:, None])]
-    q += [it(box(L * .50, .07, .30, .02), 'pearl', s['base'], TRS([0, .16 * L, z * L])) for z in (-.12, .14)]
-    if sail: q.append(it(tube(np.array([[0, .1, .02 * L], [0, L * .98, .02 * L]]), .045, 6), 'gold', (.95, .02, 80))); f = fanpart(L * .60, s, 9, 'trim', 'roof', 4, 10); q.append((f[0] + [0, L * .34, .02 * L + .05], *f[1:]))
+def boat(st, L=3.6, sail=True, k=.42):
+    """貝の小舟：竜骨の通った細身の船体。畝のある外板・反り上がる舳先（巻き貝の飾り）・角ばった艫・厚い舷縁・腰掛け・櫂・帆立の帆。
+    船底の中央が y=0、舳先が +z、幅は長さの .42"""
+    s = ST[st]; nu, nv = 49, 33; u = np.linspace(0, 1, nu); v = np.linspace(-1, 1, nv); B = L * k / 2 * np.sin(np.pi * np.clip(.20 + .80 * u, 0, 1)) ** .62 * (1 - .10 * u); B = np.where(u > .985, B * 0 + .012, B); sheer = L * (.150 + .055 * (1 - 2 * u) ** 2 + .115 * ss(.62, 1, u) ** 1.5); keel = L * (.012 * (2 * u - .85) ** 2 + .120 * ss(.78, 1., u) ** 2.2); z = L * (u - .46)
+    def hull(off):
+        U, V = np.meshgrid(np.arange(nu), v, indexing='ij'); a = np.abs(V); b = np.maximum(B - off, .004)[U]; h = (sheer - keel)[U]; x = np.sign(V) * b * (a ** .72 * (1 - .10 * a ** 3)); y = keel[U] + off + (h - off) * (a ** 2.3 * .72 + a ** 8 * .28); rb = .010 * L * np.abs(np.sin(V * np.pi * 4.5)) * (1 - a ** 6) * (off == 0); return np.stack([x + np.sign(V) * rb * .4, y - rb * .5, z[U] * (1 - .02 * (off > 0))], -1), a
+    O, a = hull(0); N_, _ = hull(.030 * L); I = tri_grid(nu, nv); w = (np.abs(np.sin(a * np.pi * 4.5)) ** .8).ravel()[:, None]; q = [(O.reshape(-1, 3), I[:, ::-1], 'pearl', lch(*s['roof']) * (1 - w) + lch(*s['trim']) * w), it((N_.reshape(-1, 3), I), 'nacre', (.93, .03, 40))]
+    for e in (0, -1): P = np.concatenate([O[:, e], N_[::-1, e]]); rim = (O[:, e] + N_[:, e]) / 2; q.append(it(tube(rim, .024 * L, 8), 'pearl', s['trim']))
+    T = O[0]; T2 = N_[0]; m = nv; P = np.concatenate([T, T - [0, 0, .02 * L]]); c0 = len(P); q.append(it((np.concatenate([P, [[0, sheer[0] * .98, z[0]]], [[0, sheer[0] * .98, z[0] - .02 * L]]]), np.concatenate([np.stack([np.arange(m - 1), np.arange(1, m), np.full(m - 1, c0)], 1), np.stack([np.arange(1, m) + m, np.arange(m - 1) + m, np.full(m - 1, c0 + 1)], 1), np.stack([np.arange(m - 1), np.arange(m - 1) + m, np.arange(1, m)], 1), np.stack([np.arange(1, m), np.arange(m - 1) + m, np.arange(1, m) + m], 1)])), 'pearl', s['base'])); q.append(it(tube(np.array([T[0], [0, sheer[0] * 1.02, z[0]], T[-1]]), .026 * L, 8), 'pearl', s['trim']))
+    kl = np.stack([0 * u, keel - .012 * L, z], 1); q.append(it(tube(kl, .018 * L, 8), 'pearl', s['trim'])); P, J, S_, v_, _ = shell(.19 * L, .055 * L, 3, .8, 1.2, 'round', 24, 8); q.append((xf(P, np.c_[rot([1, 0, 0], 38), [0, sheer[-1] - .01 * L, z[-1] - .012 * L]]), J, 'pearl', shellcol(s, S_, v_, 'trim', 'roof')))      # 竜骨と舳先の飾り
+    for t in (.22, .46, .68): i = int(t * (nu - 1)); q.append(it(box(2 * B[i] * .90, .022 * L, .085 * L, .008), 'pearl', s['trim'], TRS([0, sheer[i] * .74, z[i]])))
+    for x in (-1, 1): q.append(it(tube(np.array([[x * B[20] * .55, sheer[20] * .98, z[8]], [x * B[20] * .70, sheer[20] * 1.06, z[34]]]), .011 * L, 7), 'gold', (.95, .02, 80))); q.append(it(ball(.05 * L, 12, 8), 'pearl', s['roof2'], TRS([x * B[20] * .53, sheer[20] * .97, z[5]], 0, (.55, .22, 1.5))))
+    if sail: i = 27; q.append(it(tube(np.array([[0, .02 * L, z[i]], [0, L * .92, z[i]]]), .014 * L, 7), 'gold', (.95, .02, 80))); f = fanpart(L * .46, s, 11, 'trim', 'roof', 5, 14); q.append((f[0] + [0, L * .40, z[i] + .03 * L], *f[1:])); q.append(it(ball(.028 * L, 12, 8), 'pearl_s', (.95, .02, 30), TRS([0, L * .945, z[i]])))
     return q
 def drying(seed, L=4.):
     """海藻の干し場：竿に掛けた帯がゆれる"""
@@ -129,10 +206,14 @@ def parts(b):
     d = lambda n, L, st='a': b.part(n, pack(L, 's5_' + n_(n), st))
     for i, st in enumerate('abcd'):
         for k in range(2): d(f'舗装{st}{k}', paving(st, 10 * i + k), st)
-        d(f'段{st}', step(st), st); d(f'欄干{st}', rail(st), st); d(f'前石{st}', [it(box(1.9, .42, 1.23, .04), 'pearl', ST[st]['pave'], TRS([.62, -.40, z])) for z in (-.625, .625)] + [it(box(.24, .14, 2.5, .03), 'pearl', ST[st]['trim'], TRS([-.1, 0, 0]))], st); d(f'擁壁{st}3', wall(st, 3.1, 3., i), st); d(f'擁壁{st}8', wall(st, 8.3, 3., i + 5), st); d(f'天幕{st}', tent(st), st); d(f'旗飾{st}', bunting(st), st); d(f'長椅子{st}', bench(st), st); d(f'玉仕立{st}', topiary(st, i), st); d(f'像{st}', statue(st, i % 2), st); d(f'瓦礫{st}', rubble(st, i), st); d(f'舟{st}', boat(st, 3.4 + .3 * i, i != 2), st); d(f'壺{st}', jars(i, st), st); d(f'堡{st}', bastion(st), st)
+        d(f'縁石{st}', curb(st), st); d(f'段{st}', step(st), st); d(f'欄干{st}', rail(st), st); d(f'前石{st}', [it(box(1.9, .42, 1.23, .04), 'pearl', ST[st]['pave'], TRS([.62, -.40, z])) for z in (-.625, .625)] + [it(box(.24, .14, 2.5, .03), 'pearl', ST[st]['trim'], TRS([-.1, 0, 0]))], st); d(f'擁壁{st}3', wall(st, 3.1, 3., i), st); d(f'擁壁{st}8', wall(st, 8.3, 3., i + 5), st); d(f'天幕{st}', tent(st), st); d(f'旗飾{st}', bunting(st), st); d(f'長椅子{st}', bench(st), st); d(f'玉仕立{st}', topiary(st, i), st); d(f'像{st}', statue(st, i % 2), st); d(f'瓦礫{st}', rubble(st, i), st); d(f'舟{st}', boat(st, 3.4 + .3 * i, i != 2), st); d(f'段庭{i}', garden_terrace(i), 'd'); d(f'草むら{i}', cover(i), 'd'); d(f'壺{st}', jars(i, st), st); d(f'堡{st}', bastion(st), st)
         for H in (4, 10, 20): h = found(st, H, i); b.part(f'基礎{st}{H}', h.b.save(f's5_fd{st}{H}'))
     for k in range(3): d(f'街燈{k}', lamp('abc'[k], k))
     for k in range(7): d(f'木{k}', tree(k, [4.5, 5.2, 3.8, 4.8, 6.0, 4.2, 5.0][k], k % 2))
+    d('乗上舟', boat('d', 3.7, True, .36), 'd')
+    for st in 'ac': d(f'囲い{st}', city_wall(st), st); d(f'門前{st}', gate_steps(st), st)
+    for st in 'bc': h = terrace_plaza(st); b.part(f'張出{st}', h.b.save(f's5_tp{st}'))
+    for k in range(3): d(f'並木{k}', greentree(k, [5.4, 6.2, 4.8][k])); d(f'植込{k}', bed(k)); d(f'踏石{k}', stones(k))
     for k in range(3): d(f'干場{k}', drying(k)); d(f'砂丘{k}', drift(k), 'a'); d(f'付着{k}', barnacles(k))
     d('噴水a', fountain('a', 3.4)); d('噴水b', fountain('b', 2.6), 'b'); d('やどかり', hermit('b', 1), 'b'); d('竪琴', harp('c'), 'c'); d('割れ壺', broken_jar('a'))
 def n_(s):

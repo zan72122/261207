@@ -47,25 +47,37 @@ def lay(b, g, rg, G):
     g('円堂', Scope(seat(-41, -129.5, 5.6), yaw=20)); arb = [(-27.5, -33, 0), (-62, -4, 1), (-60, -31, 2), (-37, -70, 0), (-23.5, -118, 1)]
     for x, z, v in arb: g('東屋', Scope(seat(x, z, 2.75), yaw=float(np.degrees(np.arctan2(-2 - x, 9 - z)))), v=v)
     # ---- 巻き貝の塔：谷底と斜面に。候補をポアソンで撒き、骨格の三つは全景の柱の間に立つ所
-    tw = [(-25.5, -76, 2), (-31, -90, 0), (-46, -68, 1), (-54, -119, 0), (-23, -8, 1), (-68, -52, 0), (-57, -88, 2)]
+    tw = [(-25.5, -76, 2), (-21.5, -89, 0), (-46, -68, 1), (-54, -119, 0), (-23, -8, 1), (-68, -52, 0), (-57, -88, 2)]
     for j, (x, z, v) in enumerate(tw): p = np.array([x, gy(x, z) + .3, z]); b.put(f'塔{v}', TRS(p, float(np.degrees(np.arctan2(-2.6 - x, 9.2 - z))) + g.rg.uniform(-25, 25), g.rg.uniform(.92, 1.12) * (1.35 if j == 2 else 1)), tint(g.rg.uniform(0, 360), .014)); OBST.append((x, z, 4.6))
-    # ---- 珊瑚垣の迷路：格子の全域木（穴掘り法）で壁を決める
-    cx, cz, cs, nx, nz = -46.5, -15, 1.62, 11, 10; seen = {(0, 0)}; opened = set(); stk = [(0, 0)]
+    # ---- 珊瑚垣の迷路：貝の渦に見立てた同心円。輪ごとの部屋を全域木（穴掘り法）で一筆につなぎ、残った境に垣を植える
+    mx, mz = -46.5, -15.; r0, dr = 2.35, 1.74; nc = [1, 8, 16, 16, 32]; rad = lambda j: r0 + dr * j; TAU = 2 * np.pi; seen = {(0, 0)}; opened = set(); stk = [(0, 0)]
+    def nb_(j, i):
+        o = [] if j == 0 else [(j, (i + 1) % nc[j]), (j, (i - 1) % nc[j]), (j - 1, i * nc[j - 1] // nc[j])]; return o + ([(j + 1, a) for a in range(nc[j + 1]) if a * nc[j] // nc[j + 1] == i] if j + 1 < len(nc) else [])
     while stk:
-        p = stk[-1]; N = [(p[0] + a, p[1] + d) for a, d in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= p[0] + a < nx and 0 <= p[1] + d < nz and (p[0] + a, p[1] + d) not in seen]
+        N = [q for q in nb_(*stk[-1]) if q not in seen and not (stk[-1] == (0, 0) and len(opened))]
         if not N: stk.pop(); continue
-        q = N[g.rg.integers(len(N))]; opened.add(frozenset((p, q))); seen.add(q); stk.append(q)
-    mid = {(a, d) for a in (4, 5, 6) for d in (4, 5)}; Mz = []
-    for a in range(nx + 1):
-        for d in range(nz + 1):
-            for ax in (0, 1):
-                if (ax == 0 and a == nx) or (ax == 1 and d == nz): continue
-                p, q = ((a, d - 1), (a, d)) if ax == 0 else ((a - 1, d), (a, d)); 
-                if frozenset((p, q)) in opened or (p in mid and q in mid) or (p, q) in (((nx - 1, 4), (nx, 4)), ((-1, 6), (0, 6))): continue
-                x = cx + (a + (.5 if ax == 0 else 0) - nx / 2) * cs; z = cz + (d + (.5 if ax == 1 else 0) - nz / 2) * cs; Mz.append((x, z, 0 if ax == 0 else 90))
-    Mz = np.array(Mz); v = g.rg.integers(2, size=len(Mz)); h = g.rg.uniform(.88, 1.08, len(Mz))
-    for j in range(2): q = Mz[v == j]; T = np.stack([mul(np.c_[np.stack([np.array([np.cos(np.radians(a)), (gy(x + .5 * np.cos(np.radians(a)), z - .5 * np.sin(np.radians(a))) - gy(x - .5 * np.cos(np.radians(a)), z + .5 * np.sin(np.radians(a)))), -np.sin(np.radians(a))]), [0, 1., 0], [np.sin(np.radians(a)), 0, np.cos(np.radians(a))]], 1), [x, gy(x, z) - .12, z]], TRS(s=(1, k, 1))) for (x, z, a), k in zip(q, h[v == j])]); b.put(f'垣{j}', T, tint(20, .015))
-    OBST.extend([(cx + (a + .5 - nx / 2) * cs, cz + (d + .5 - nz / 2) * cs, .9) for a in range(nx) for d in range(nz)]); p = np.array([cx, gy(cx, cz), cz]); b.put('大貝', TRS(p + [0, .0, 0], 60, .9)); [b.put('燈柱', TRS([cx + s * 1.9, gy(cx + s * 1.9, cz) - .03, cz + .9])) for s in (-1, 1)]
+        q = N[g.rg.integers(len(N))]; opened.add(frozenset((stk[-1], q))); seen.add(q); stk.append(q)
+    J_ = len(nc) - 1; ent = [int((np.arctan2(x - mx, z - mz) % TAU) / TAU * nc[J_]) for x, z in ((-37.5, -16.8), (-55.6, -13))]; Mz = []      # Mz：(x, z, 向き, 長さ, 輪)
+    def bar(p, q, j): Mz.append((*(p + q) / 2, np.degrees(np.arctan2(-(q - p)[1], (q - p)[0])), np.linalg.norm(q - p), j))
+    pol = lambda r, a: np.array([mx + r * np.sin(a), mz + r * np.cos(a)])
+    for j in range(J_ + 1):
+        n = nc[min(j + 1, J_)]
+        for i in range(n):                       # 輪の壁
+            if (i in ent) if j == J_ else frozenset(((j, i * nc[j] // n), (j + 1, i))) in opened: continue
+            m = max(1, round(rad(j) * TAU / n / 1.55)); a = (i + np.arange(m + 1) / m) * TAU / n; [bar(pol(rad(j), u), pol(rad(j), v), j) for u, v in zip(a[:-1], a[1:])]
+        if j:
+            for i in range(nc[j]):               # 輪を仕切る壁
+                if frozenset(((j, i), (j, (i + 1) % nc[j]))) not in opened: a = (i + 1) * TAU / nc[j]; bar(pol(rad(j - 1) + .25, a), pol(rad(j) - .25, a), j)
+    Mz = np.array(Mz); hue = fbm(np.stack([Mz[:, 0], 0 * Mz[:, 0], Mz[:, 1]], -1), .13, 2, 17) * 5.5 + g.rg.normal(0, .45, len(Mz)) + 1.5; v = np.clip(np.round(hue), 0, 3).astype(int); h = g.rg.uniform(.84, 1.06, len(Mz)) * (1 + .10 * (Mz[:, 4] == J_)) - .10 * (Mz[:, 4] == 0)
+    for j in range(4):
+        T = []
+        for (x, z, a, L_, _), k in zip(Mz[v == j], h[v == j]): c, s = np.cos(np.radians(a)), np.sin(np.radians(a)); e = L_ / 2; dy = (gy(x + e * c, z - e * s) - gy(x - e * c, z + e * s)) / L_; T.append(mul(np.c_[np.stack([np.array([c, dy, -s]), [0, 1., 0], [s, 0, c]], 1), [x, gy(x, z) - .14, z]], TRS(R=np.diag([(L_ + .12) / 1.6, k, 1.]))))
+        if T: b.put(f'垣{j}', np.stack(T), tint(20, .010))
+    for i in ent: a = (i + .5) * TAU / nc[J_]; p = pol(rad(J_), a); b.put('垣門', TRS([p[0], min(gy(*pol(rad(J_), a + d)) for d in (-.1, 0, .1)) - .04, p[1]], np.degrees(a), 1.12)); [b.put('鉢0', TRS([q[0], gy(*q) - .04, q[1]], 40, .95)) for q in (pol(rad(J_) + .75, a + d) for d in (-.155, .155))]
+    OBST.extend([(*pol(r, a), 1.0) for r in (0, 1.6, 3.2, 4.9, 6.6, 8.3, 9.2) for a in np.linspace(0, TAU, 1 + int(r * 6.3 / 1.2))]); OBST.extend([(*pol(r, (i + .5) * TAU / nc[J_]), 1.1) for i in ent for r in (10.2, 11.4)]); b.put('大貝', TRS([mx, gy(mx, mz), mz], 60, .9)); [b.put('燈柱', TRS([mx + s * 1.5, gy(mx + s * 1.5, mz + .7) - .03, mz + .7])) for s in (-1, 1)]
+    for j in range(1, J_ + 1):                   # 垣の裾に寄る花と貝（通り道の真ん中は空ける）
+        for a in np.arange(0, TAU, 1.5 / rad(j)):
+            if g.rg.random() < .55: q = pol(rad(j) - .50 + g.rg.uniform(-.06, .06), a + g.rg.uniform(-.1, .1)); b.put(['花0', '花1', '花3', '貝0', '貝2', '珠2', '貝4'][g.rg.integers(7)], on_ground(q[None], g.rg.uniform(0, 360, 1), g.rg.uniform(.65, 1.0), .02, .6), tint(g.rg.uniform(0, 360), .02))
     # ---- 養い床：斜面を下る貝皿の棚。等高線に沿う列 → 皿 → 蛤と真珠
     b.obj(cascade().save('casc', 60)[0]); PC, PR = pools()[:2]; C0 = poisson([-51, -121], [-25, -98], .85, 60000, 11); Y0, d0, i0_, _ = terrace(C0[:, 0], C0[:, 1]); q = np.stack([terrace(C0[:, 0] + a, C0[:, 1] + c)[0] for a, c in ((.3, 0), (-.3, 0), (0, .3), (0, -.3))]); k = (i0_ >= 0) & (d0 < .82) & (np.abs(q - Y0).max(0) < .06); C0, Y0 = C0[k], Y0[k]; j0 = len(C0) - 1; C0[j0] = PC[-1] + [0, .75]; Y0[j0] = terrace(*C0[j0])[0]; v = g.rg.random(len(C0))
     for j, ((x, z), y) in enumerate(zip(C0, Y0)):
@@ -76,7 +88,7 @@ def lay(b, g, rg, G):
         else: b.put(['花0', '珊4', '貝3', '花1'][j % 4], TRS([x, y - .01, z], 70 * j, g.rg.uniform(1.0, 1.7)))
     OBST.extend([(x, z, r * 1.12) for (x, z), r in zip(PC, PR)]); print('養い床の貝と珠', len(C0), '大貝', C0[j0].round(1), round(Y0[j0], 2))
     # ---- 散歩道：骨格の折れ点を滑らかにつなぎ、三列の敷石・縁の貝・燈柱を along で
-    f = foot; roads = [[(f[0], f[2]), (-31, -27.5), (-33.5, -36), (-36, -47), (-32, -60), (-41, -78), (-37, -95), (-25.5, -106), (-28, -121), (-34, -133), (-20, -138)], [(f[0], f[2]), (-32, -20), (-37.5, -16.8)], [(-33.5, -36), (-45, -34), (-57, -33.5)], [(-55.6, -13), (-60, -9), (-62, -6.4)]]; line = []; cr = None; road = Kit()
+    f = foot; roads = [[(f[0], f[2]), (-31, -27.5), (-33.5, -36), (-36, -47), (-32, -60), (-41, -78), (-37, -95), (-25.5, -106), (-28, -121), (-34, -133), (-20, -138)], [(f[0], f[2]), (-32, -20), (-37.2, -17)], [(-33.5, -36), (-45, -34), (-57, -33.5)], [(-55.6, -13), (-60, -9), (-62, -6.4)]]; line = []; cr = None; road = Kit()
     for jr, q in enumerate(roads):
         q = np.array(q, float); C = spline(np.c_[q[:, 0], 0 * q[:, 0], q[:, 1]], 400); line.append(C[::4, [0, 2]])
         T_ = norm(np.gradient(C, axis=0)); w_ = np.array([-1.62, -1.56, -1.45, -.9, -.3, .3, .9, 1.45, 1.56, 1.62]); X_ = C[:, None, 0] - T_[:, None, 2] * w_; Z_ = C[:, None, 2] + T_[:, None, 0] * w_; g_ = np.maximum(ground(X_, Z_), ground(X_, Z_ + .2)); Y_ = g_ + np.array([-.25, .01, .045, .018, .012, .012, .018, .045, .01, -.25]); P_ = np.stack([X_, Y_, Z_], -1).reshape(-1, 3); road.add((P_, tri_grid(len(C), 10)[:, ::-1]), 'pearl', paint(P_, (.800, .062, 350), (.77, .085, 20), np.tile(np.abs(w_) > 1.4, len(C)).astype(float), f=1.4, seed=130))     # 砕いた貝殻の路床
@@ -139,6 +151,7 @@ def lay(b, g, rg, G):
         go = t < T_; vel[:, 1] += (.55 - .42 * vel[:, 1]) * .05 * go; vel[:, 0] += (-.25 * vel[:, 0] + r.normal(0, .5, m)) * .05 * go; p = p + vel * .05 * go[:, None]; hit = np.abs(p[:, 0]) > 1.72; vel[hit, 0] *= -.4; p[:, 0] = np.clip(p[:, 0], -1.72, 1.72)
     for (x, z), q in zip(p, rad): j = i0 - int((z + 2.25) // BAY); j = max(j, 0); PP.append(loc(j, x, q * .95, (z + 2.25) % BAY - 2.25)[:, 3])
     spheres('s2_roll', PP, rad, lch(r.uniform(.90, .95, m), .03, r.uniform(0, 360, m))); b.obj(dict(file='s2_roll', mat='pearl_s'))
-    # 痕跡(2c)：橋脚の足元に崩れた切石と砂、付着の珊瑚
+    # 痕跡(2c)：橋脚の足元に崩れた切石と砂、付着の珊瑚。砂は斜面なりの一枚で、薄く消える
+    b.obj(aprons([(K[i][0], K[i][2], np.degrees(np.arctan2(-Tn[i, 2], Tn[i, 0]))) for i in G['PIER']]).save('apron', 60)[0])
     for i in range(16, 28, 2):
-        for _ in range(9): a = r.uniform(0, 6.28); q = K[i][[0, 2]] + np.array([np.sin(a), np.cos(a)]) * r.uniform(2.9, 4.6); b.put(r.choice(['片2', '片2', '片0', '珊2', '珊7', '珊0', '砂0', '藻1']), on_ground(q[None], r.uniform(0, 360, 1), r.uniform(1.0, 2.3), .05, .6))
+        for _ in range(9): a = r.uniform(0, 6.28); q = K[i][[0, 2]] + np.array([np.sin(a), np.cos(a)]) * r.uniform(2.9, 4.6); b.put(r.choice(['片2', '片2', '片0', '珊2', '珊7', '珊0', '貝1', '藻1']), on_ground(q[None], r.uniform(0, 360, 1), r.uniform(1.0, 2.3), .05, .6))

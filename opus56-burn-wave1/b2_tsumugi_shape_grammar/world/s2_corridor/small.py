@@ -131,7 +131,7 @@ def broken():
     for a in range(7): t = np.linspace(0, 1, 26); A0 = a * .897; r = .27 + .17 * np.sin(np.pi * t) * (1 + .3 * np.sin(a * 2)); th = A0 + 1.1 * t * (1 if a % 2 else -1) + .2 * np.sin(5 * t + a); br.append((np.stack([np.sin(th) * r, 1.55 + 3.0 * t, np.cos(th) * r], 1), .040 - .012 * np.abs(2 * t - 1) + .004 * np.sin(t * 40), 0))
     tw = []
     for a in range(64): m = br[a % 7][0]; j = rg.integers(3, 23); o = norm(m[j] * [1, 0, 1]); tw += branch(rg, m[j], o + [0, .7, 0], .11, .017, 2, (2, 3), (22, 45), (.7, .9), .75, 9, .2)
-    P, I = skin([(p, r * (1 + .12 * np.sin(np.arange(len(r)) * 1.9)), 0) for p, r, _ in br], .0205, .9); k.add((P, I), 'coral', mixc(lch(.90, .045, 40) + 0 * P, lch(.945, .022, 75) + 0 * P, ss(-.3, .5, fbm(P, 3, 3, 5)))); P, I, K = tubes(tw, 8, 6); k.add((P, I), 'coral', mixc(lch(.84, .085, 25) + 0 * P, lch(.94, .035, 60) + 0 * P, ss(.30, .62, np.hypot(P[:, 0], P[:, 2])))); T = np.array([p[-1] for p, r, d in tw if d == 2]); k.balls(T, .021, (.94, .03, 20)); fl = flower(0)
+    P, I = skin([(p, r * (1 + .12 * np.sin(np.arange(len(r)) * 1.9)), 0) for p, r, _ in br], .0205, .9); k.add((P, I), 'coral', mixc(lch(.76, .085, 195) + 0 * P, lch(.86, .060, 180) + 0 * P, ss(-.3, .5, fbm(P, 3, 3, 5)))); P, I, K = tubes(tw, 8, 6); k.add((P, I), 'coral', mixc(lch(.77, .085, 200) + 0 * P, lch(.93, .035, 160) + 0 * P, ss(.30, .62, np.hypot(P[:, 0], P[:, 2])))); T = np.array([p[-1] for p, r, d in tw if d == 2]); k.balls(T, .021, (.94, .03, 90)); fl = flower(0)
     for t in T[::34]: o = norm(t * [1, 0, 1]); k.join(fl, mul(TRS(t - [0, .10, 0], np.degrees(np.arctan2(o[0], o[2])), .62), TRS()))
     return k
 def rubble(i):

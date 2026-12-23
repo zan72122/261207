@@ -8,16 +8,20 @@ def zone(x, z):
     """街区：0=範囲外 1=a 都心 2=b 斜面 3=c 左の谷 4=d 麓の下町"""
     x, z = np.asarray(x, float), np.asarray(z, float); qr, ql, qp = np.hypot(x - CR[0], z - CR[1]) / 190, np.hypot(x - CL[0], z - CL[1]) / 165, np.hypot(x - PC[0], z - PC[1]); o = np.where(qr < ql, np.where(qr < .50, 1, 2), 3); o = np.where((qp < 146) & (ground(x, z) > -29), 4, o); bad = (np.minimum(qr, ql) > 1.70) | (qp < 86) | forbid(x, z); return np.where(bad, 0, o)
 _T = None
-def forbid(x, z):
+def dock(x, z):
+    """S4 の裏の船着き場と、その海側（中心から右手 -26〜22m、海へ -16〜34m）"""
+    u, v = np.asarray(x, float) - 46.4, np.asarray(z, float) + 292.3; r, s = -.883 * u - .469 * v, .469 * u - .883 * v; return (r > -26) & (r < 22) & (s > -16) & (s < 34)
+def forbid(x, z, line=True):
     """他の区画の敷地と、参道・回廊・橋の谷"""
     global _T
     if _T is None:
         from scipy.spatial import cKDTree
         _T = cKDTree(np.concatenate([PATH[PATH[:, 2] > -165][:, [0, 2]], CORR[:, [0, 2]]]))
-    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); d, _ = _T.query(np.stack([x.ravel(), z.ravel()], 1), workers=-1); d = d.reshape(x.shape); return (d < 20) | ((x > -100) & (x < 78) & (z > -110)) | ((np.abs(x) < 30) & (z > -170)) | (z > -72 - .10 * np.abs(x)) | (np.abs(z + 84 + .10 * x) < 14) & (np.abs(x) < 90)
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); d, _ = _T.query(np.stack([x.ravel(), z.ravel()], 1), workers=-1); d = d.reshape(x.shape); return (d < 20) | ((x > -100) & (x < 78) & (z > -110)) | ((np.abs(x) < 30) & (z > -170)) | (line & (z > -72 - .10 * np.abs(x))) | dock(x, z) | (np.abs(z + 84 + .10 * x) < 14) & (np.abs(x) < 90)
+wob_ = lambda r, seed: (5 * np.sin(r / 31 + seed * 1.7) + 2.5 * np.sin(r / 13 + seed)) / np.maximum(r, 40)      # 放射路の蛇行（街区の境にも同じ式を使う）
 class Town:
     def __init__(s, b, H):
-        s.b, s.H, s.rg, s.st = b, H, np.random.default_rng(55), []; nx, nz = int((X1 - X0) / CS), int((Z1 - Z0) / CS); s.occ = np.zeros((nx, nz), np.uint8); X, Z = np.meshgrid(X0 + (np.arange(nx) + .5) * CS, Z0 + (np.arange(nz) + .5) * CS, indexing='ij'); s.zn = zone(X[::4, ::4], Z[::4, ::4]).repeat(4, 0).repeat(4, 1)[:nx, :nz].astype(np.uint8); s.occ[s.zn == 0] = 255; s.wy, s.sy = (np.full((nx, nz), -999., np.float32) for _ in range(2)); s.why = {}; s.n = {}; s.placed = []; s.jobs = []; s.lots = []; s.marks = []
+        s.b, s.H, s.rg, s.st = b, H, np.random.default_rng(55), []; nx, nz = int((X1 - X0) / CS), int((Z1 - Z0) / CS); s.occ = np.zeros((nx, nz), np.uint8); X, Z = np.meshgrid(X0 + (np.arange(nx) + .5) * CS, Z0 + (np.arange(nz) + .5) * CS, indexing='ij'); s.zn = zone(X[::4, ::4], Z[::4, ::4]).repeat(4, 0).repeat(4, 1)[:nx, :nz].astype(np.uint8); s.occ[s.zn == 0] = 255; s.wy, s.sy, s.rk = (np.full((nx, nz), -999., np.float32) for _ in range(3)); s.houses = []; s.greens = []; s.why = {}; s.n = {}; s.placed = []; s.jobs = []; s.lots = []; s.marks = []
         gx, gz = np.meshgrid(np.arange(X0, X1, 4.), np.arange(Z0, Z1, 4.), indexing='ij'); P = np.stack([gx, 0 * gx, gz], -1).reshape(-1, 3); s.nf, s.nc = fbm(P, 1 / 55., 2, 21).reshape(gx.shape), cell(P, 1 / 64., 5)[:, 2].reshape(gx.shape)     # 高さのむら・街区の好み（4m 格子の表）
         s.g = Grammar(b, 7); s.rules()
     # ---- 台帳
@@ -29,12 +33,15 @@ class Town:
     def mark(s, x, z, v=1): i, j = s.ij(x, z); s.occ[i, j] = np.maximum(s.occ[i, j], v)
     def disc(s, c, r, v=1): u = np.arange(-r, r + .3, .4); U, V = np.meshgrid(u, u, indexing='ij'); k = np.hypot(U, V) <= r; return c[0] + U[k], c[1] + V[k]
     def put(s, n, M, tint=None, key=None): s.n[key or n] = s.n.get(key or n, 0) + len(np.asarray(M).reshape(-1, 3, 4)); s.b.put(n, M, tint)
-    def tint(s, z, amt=1.): L, c, h = s.rg.normal(.975, .022 * amt), abs(s.rg.normal(.014, .012)), {1: 60, 2: 30, 3: 290, 4: 55}.get(int(z), 60) + s.rg.normal(0, 60); t = lch(min(L, 1.0), c, h); return np.clip(t, .80, 1.06)
+    def tint(s, z, amt=1., o=None): L, c, h = s.rg.normal(.975, .022 * amt) * (1. if o is None else s.block(o)), abs(s.rg.normal(.014, .012)), {1: 60, 2: 30, 3: 290, 4: 55}.get(int(z), 60) + s.rg.normal(0, 60); t = lch(min(L, 1.0), c, h); return np.clip(t, .74, 1.06)
+    def block(s, o):
+        """辻から辻までの一区画ごとの明るさ：同じ配色の中にも中くらいのまとまりを作る"""
+        x, z = o[0] - CR[0], o[2] - CR[1]; k = (int(np.degrees(np.arctan2(x, z)) % 360 / 12) * 7 + int(np.hypot(x, z) / 26.4) * 13) % 5; return (.90, .96, 1., 1.03, .93)[k]
     def sup(s, o, r=.35):
         """足元の高さ：沿道なら路面（と玄関前の石）、それ以外は半径 r の中で一番低い地面"""
         y = float(s.sy[s.ij(o[0], o[2])]); a = np.arange(0, 6.28, 1.05); g = float(ground(o[0] + r * np.sin(a), o[2] + r * np.cos(a)).min()); return y if y > g - .3 else g
     # ---- 通り
-    def street(s, P, w, kind, st, zs=(1, 2, 3, 4)):
+    def street(s, P, w, kind, st, zs=(1, 2, 3, 4), green=0.):
         """中心線 P(n,2) → 1m 刻みに直し、路面の高さ（幅の中の地面の最大を均す）を決めて台帳へ。範囲外で切れる"""
         P = np.asarray(P, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = max(4, int(L[-1])); u = np.linspace(0, L[-1], n); Q = np.stack([np.interp(u, L, P[:, k]) for k in (0, 1)], 1); ok = maximum_filter1d(np.isin(s.zat(Q[:, 0], Q[:, 1]), zs).astype(int), 5).astype(bool) & (s.zat(Q[:, 0], Q[:, 1]) > 0);      # 街区の境を2mだけ越えて止まる
         T = norm(np.gradient(Q, axis=0)); N = np.stack([-T[:, 1], T[:, 0]], 1); off = np.linspace(-w / 2 - .2, w / 2 + .2, 7); G = ground(Q[:, :1] + N[:, :1] * off, Q[:, 1:] + N[:, 1:] * off); m = G.max(1); y = gaussian_filter1d(maximum_filter1d(m, 3 if kind == 'stair' else 5), 1.2 if kind == 'stair' else 3.0); y = np.maximum(y, m + .03) + .14; wy = s.wy[s.ij(Q[:, 0], Q[:, 1])]; c = np.maximum(gaussian_filter1d(maximum_filter1d(np.where(wy > -900, wy + 1.5, -999.), 5), .1), -999.); k = c > -900; y = np.where(k, np.maximum(y, c), y); y = np.maximum(y, gaussian_filter1d(maximum_filter1d(y, 5 if k.any() else 1), 2.0)) if k.any() else y
@@ -46,14 +53,16 @@ class Town:
             while j < n and ok[j]: j += 1
             yy = y[i:j].copy(); sk = np.zeros(j - i, bool); lo = G.min(1)[i:j] - .45; c = np.arange(j - i)      # 他の区画との境では、路面を砂の下へ沈めて消す（切り口も壁も残さない）
             for at, nx, dd in ((i, i - 1, c), (j - 1, j, c[::-1])):
-                if 0 <= nx < n and forbid(*Q[nx]).any(): f_ = ss(1, 13, dd); yy = yy * f_ + np.minimum(yy, lo) * (1 - f_); sk |= dd < 13
+                if 0 <= nx < n and forbid(*Q[nx], line=False).any(): f_ = ss(1, 13, dd); yy = yy * f_ + np.minimum(yy, lo) * (1 - f_); sk |= dd < 13
             Lh = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q[i:j], axis=0), axis=1))]; kn = np.r_[np.arange(0, Lh[-1], 2.5), Lh[-1]]; yy = np.interp(Lh, kn, np.interp(kn, Lh, yy))      # 舗装の 2.5m 割りの弦に合わせる（燈や鉢が踏み面から浮かない）
-            if j - i > 14: q = dict(sk=sk, P=np.c_[Q[i:j, 0], yy, Q[i:j, 1]], T=T[i:j], N=N[i:j], w=w, kind=kind, st=st, id=len(s.st)); s.st.append(q); out.append(q)
+            if j - i > 14: q = dict(sk=sk, P=np.c_[Q[i:j, 0], yy, Q[i:j, 1]], T=T[i:j], N=N[i:j], w=w, kind=kind, st=st, id=len(s.st), green=green); s.st.append(q); out.append(q)
             i = j
         for q in out:
+            if kind != 'stair': o = np.arange(-w / 2 + .1, w / 2, .25); m = len(q['P']); k = np.arange(0, m - 1, .25); R, Nn = (np.stack([np.interp(k, np.arange(m), X[:, j]) for j in (0, 1)], 1) for X in (q['P'][:, [0, 2]], q['N'])); s.rk[s.ij(R[:, :1] + Nn[:, :1] * o, R[:, 1:] + Nn[:, 1:] * o)] = np.interp(k, np.arange(m), q['P'][:, 1])[:, None]
+            if green: o = np.arange(-w / 2 - green, w / 2 + green + .1, .4); m = len(q['P']); k = np.arange(0, m - 1, .4); R, Nn = (np.stack([np.interp(k, np.arange(m), X[:, j]) for j in (0, 1)], 1) for X in (q['P'][:, [0, 2]], q['N'])); s.mark(R[:, :1] + Nn[:, :1] * o, R[:, 1:] + Nn[:, 1:] * o, 1); s.greens.append(q)
             o = np.arange(-w / 2 - .15, w / 2 + .3, .3); m = len(q['P']); k = np.arange(0, m - 1, 1 / (2 if w < 7 else 4)); R, Nn = (np.stack([np.interp(k, np.arange(m), X[:, j]) for j in (0, 1)], 1) for X in (q['P'][:, [0, 2]], q['N'])); s.mark(R[:, :1] + Nn[:, :1] * o, R[:, 1:] + Nn[:, 1:] * o, 2); o = np.arange(-w / 2 - 1.8, w / 2 + 1.81, .3); ii = s.ij(R[:, :1] + Nn[:, :1] * o, R[:, 1:] + Nn[:, 1:] * o); s.sy[ii] = np.maximum(s.sy[ii], np.interp(k, np.arange(m), q['P'][:, 1])[:, None])
         return out
-    def ring(s, c, r, w, st, win=7., a0=0., a1=360., wob=2.5, seed=0, zs=(1, 2, 3, 4)):
+    def ring(s, c, r, w, st, win=7., a0=0., a1=360., wob=2.5, seed=0, zs=(1, 2, 3, 4), green=0.):
         """環状の通り：極座標の格子で『幅の中の高低差』が最も少ない道筋を動的計画で選ぶ＝等高線に沿う"""
         n = max(60, int(2 * np.pi * r / 2.2)); a = np.radians(np.linspace(a0, a1, n)); k = np.arange(-win, win + .1, .7); wb = wob * np.sin(3 * a + seed) + wob * .6 * np.sin(7 * a + 2 * seed); A, K = np.meshgrid(a, k, indexing='ij'); R = r + K + wb[:, None]; g = np.stack([ground(c[0] + np.sin(A) * (R + e), c[1] + np.cos(A) * (R + e)) for e in (-w / 2, 0, w / 2)]); cost = g.max(0) - g.min(0) + .012 * K ** 2; D = cost[0].copy(); B = np.zeros(cost.shape, int); J = .9 * np.abs(k[:, None] - k[None]) + .25 * (k[:, None] - k[None]) ** 2
         for i in range(1, n): q = D[None] + J + .30 * np.abs(g[1][i][:, None] - g[1][i - 1][None]); B[i] = q.argmin(1); D = q.min(1) + cost[i]
@@ -61,10 +70,10 @@ class Town:
         for i in range(n - 1, -1, -1): idx[i] = j; j = B[i][j]
         rr = gaussian_filter1d(R[np.arange(n), idx], 2.5, mode='wrap' if a1 - a0 >= 360 else 'nearest'); 
         if a1 - a0 >= 360: rr[-1] = rr[0]
-        return s.street(np.stack([c[0] + np.sin(a) * rr, c[1] + np.cos(a) * rr], 1), w, 'ring', st, zs)
-    def radial(s, c, deg, r0, r1, w, st, seed=0, zs=(1, 2, 3, 4)):
+        return s.street(np.stack([c[0] + np.sin(a) * rr, c[1] + np.cos(a) * rr], 1), w, 'ring', st, zs, green)
+    def radial(s, c, deg, r0, r1, w, st, seed=0, zs=(1, 2, 3, 4), green=0.):
         """放射の階段坂：中心から外へ。ゆるく蛇行"""
-        r = np.arange(r0, r1, 1.); a = np.radians(deg) + (5 * np.sin(r / 31 + seed * 1.7) + 2.5 * np.sin(r / 13 + seed)) / np.maximum(r, 40); return s.street(np.stack([c[0] + np.sin(a) * r, c[1] + np.cos(a) * r], 1), w, 'stair', st, zs)
+        r = np.arange(r0, r1, 1.); a = np.radians(deg) + wob_(r, seed); return s.street(np.stack([c[0] + np.sin(a) * r, c[1] + np.cos(a) * r], 1), w, 'stair', st, zs, green)
     def road(s, p0, p1, w, st, grade=.10):
         """街道：勾配に罰金を課した最小費用の道（ダイクストラ）。急な丘は自然につづら折れになる"""
         from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra
@@ -84,11 +93,15 @@ class Town:
             sm = np.interp(np.arange(0, tot, 2.5) + 1.25, Lc, gaussian_filter1d(np.abs(np.gradient(P[:, 1], Lc)), 1.2))
             for i, sl in enumerate(sm):                                        # 2.5m ごとに、緩い所は敷石、急な所は踏み段
                 a, b_ = i * 2.5, min((i + 1) * 2.5, tot); A, B = (np.array([f(c, P[:, j]) for j in range(3)]) for c in (a, b_)); d = B - A; L = np.hypot(d[0], d[2])
-                if L < .3: continue
+                if L < .3 or q.get('mosaic'): continue
+                inn = q['kind'] == 'stair' and all(s.rk[s.ij(*(A + (B - A) * u)[[0, 2]])] > -900 for u in (0, .5, 1))
+                if inn: continue
                 t = np.array([d[0] / L, 0, d[2] / L]); x = np.array([t[2], 0, -t[0]])
                 if sl < .22: ta, tb = ([f(c, T[:, j]) for j in (0, 1)] for c in (a, b_)); g_('舗道', Scope((A + B) / 2, (w, 1, L), np.stack([x, [0, 1, 0], t], 1), dict(dy=d[1] / L, st=st, k=((tb[1] - ta[1]) * t[0] - (tb[0] - ta[0]) * t[2]) / L)))      # k=曲がり
                 else:
-                    ns = max(2, int(np.ceil(max(L / .42, abs(d[1]) / .20)))); up = np.sign(d[1]) or 1; Rm = np.stack([x * up, [0, 1, 0], -t * up], 1) if up > 0 else np.stack([-x, [0, 1, 0], t], 1); c = (np.arange(ns) + .5) / ns; Q = A + d * c[:, None]; Q[:, 1] = A[1] + d[1] * (c + (.5 / ns if up > 0 else .5 / ns)); M = np.concatenate([np.broadcast_to(Rm * [w / 4., 1.0, 1.0], (ns, 3, 3)), Q[:, :, None]], -1); s.put(f'段{st}', M, key='段')
+                    ns = max(2, int(np.ceil(max(L / .42, abs(d[1]) / .20)))); up = np.sign(d[1]) or 1; Rm = np.stack([x * up, [0, 1, 0], -t * up], 1) if up > 0 else np.stack([-x, [0, 1, 0], t], 1); c = (np.arange(ns) + .5) / ns; Q = A + d * c[:, None]; Q[:, 1] = A[1] + d[1] * (c + .5 / ns); rk = s.rk[s.ij(Q[:, 0], Q[:, 2])]; keep = ~((rk > -900) & (np.abs(rk - Q[:, 1]) < .8)); Q = Q[keep]; ns = len(Q)
+                    if not ns: continue
+                    M = np.concatenate([np.broadcast_to(Rm * [w / 4., 1.0, 1.0], (ns, 3, 3)), Q[:, :, None]], -1); s.put(f'段{st}', M, key='段')
         for q in s.st:                                                     # 通りの両端は円い見晴らしの堡で納める
             for e in (0, -1):
                 if q['sk'][e]: continue
@@ -107,9 +120,16 @@ class Town:
                     c = (i + .5) * 2.5; dr = f(c, drop); 
                     if dr < .30: continue
                     a, b_ = i * 2.5, (i + 1) * 2.5; A, B = (np.array([f(c2, P[:, j]) for j in range(3)]) for c2 in (a, b_)); nn = np.array([f(c, N[:, 0]), 0, f(c, N[:, 1])]) * e; d = B - A; L = np.hypot(d[0], d[2]); t = d / max(L, .1); C = (A + B) / 2 + nn * (w / 2); xi, zi = s.ij(C[0] + nn[0] * 1.0, C[2] + nn[2] * 1.0)
-                    if s.occ[xi, zi] == 2: continue                          # 通りの交差点は開けておく
+                    if s.occ[xi, zi] in (2, 5) or any(s.occ[s.ij(C[0] + nn[0] * .9 + t[0] * u, C[2] + nn[2] * .9 + t[2] * u)] == 2 for u in (-.8, .8)): continue      # 交差点・階段の口・展望広場は開けておく
                     M = np.c_[np.stack([nn, [0, 1, 0], t * L / 2.5], 1), C + [0, -.02, 0]]; h3 = [s.occ[s.ij(C[0] + nn[0] * 1.7 + t[0] * u, C[2] + nn[2] * 1.7 + t[2] * u)] == 3 for u in (-.8, .8)]; RL.setdefault(f'前石{st}' if all(h3) else f'欄干{st}', []).append(M)      # 家の前は手すりの代わりに石の橋板
                     if dr > 1.0: X = np.c_[np.stack([nn, [0, 1, 0], t * L / 3.0 * 1.02], 1), C + [0, -.05, 0]]; WL.setdefault(f'擁壁{st}3' if dr < 2.8 else f'擁壁{st}8', []).append(X); (dr > 7.8) and WL[f'擁壁{st}8'].append(X + np.c_[np.zeros((3, 3)), [0, -7.9, 0]])
+            if not q.get('mosaic'):                                            # 縁石：1.25m ごと。ほかの通りと接する所は置かない＝階段の幅だけ口が開く
+                c = np.arange(.625, tot - .3, 1.25); X = np.stack([f(c, P[:, j]) for j in range(3)], 1); X0_, X1_ = (np.stack([f(c + u, P[:, j]) for j in range(3)], 1) for u in (-.625, .625)); t = X1_ - X0_; Lt = np.maximum(np.hypot(t[:, 0], t[:, 2]), .1)[:, None]; t = t / Lt; Nn = np.stack([f(c, N[:, 0]), 0 * c, f(c, N[:, 1])], 1)
+                for e in (-1, 1):
+                    C = X + Nn * e * (w / 2 - .05); k = np.ones(len(c), bool)
+                    for u, v in ((0, .75), (-.5, .75), (.5, .75), (0, .35)): p = C + Nn * e * v + t * [1, 0, 1] * u; oc = s.occ[s.ij(p[:, 0], p[:, 2])]; k &= ~((oc == 2) | (oc == 5)) if v > .5 else True
+                    if q['kind'] == 'stair': k &= s.rk[s.ij(C[:, 0], C[:, 2])] < -900
+                    if k.any(): K = Lt / 1.25; s.put(f'縁石{st}', np.concatenate([np.stack([Nn * e, np.tile([0., 1, 0], (len(c), 1)), t * K * np.maximum(1, 1 + 0 * K)], -1), C[:, :, None]], -1)[k], key='縁石')
         for D in (WL, RL):
             for k, v in D.items(): s.put(k, np.array(v), key=k[:2])
     # ---- 規則（街区→敷地→建物→添え物）
@@ -121,7 +141,7 @@ class Town:
         @g.rule('敷石')
         def _(g, c): t = c.R[:, 2] + [0, c.a['dy'], 0]; s.put(f"舗装{c.a['st']}{g.rg.integers(2)}", np.c_[np.stack([c.R[:, 0] * c.s[0] / 4., [0, 1, 0], t * c.s[2] / 2.5 * 1.01 * c.a.get('伸', 1.)], 1), c.o], key='舗装')
         @g.rule('敷地')                                                      # 敷地 → 基礎 ＋ 一軒 ＋ 玄関まわりの添え物
-        def _(g, c): h = c.a['h']; g('基礎', c); s.put(h['name'], c.M(), s.tint(c.a['z']), key='建物:' + h['kind']); g('玄関先', c.sub(z=c.s[2] / 2 + .55, y=0, d=1.1))
+        def _(g, c): h = c.a['h']; g('基礎', c); s.put(h['name'], c.M() * np.array([1, g.rg.uniform(.93, 1.10) if h['h'] < 24 else 1., 1, 1]), s.tint(c.a['z'], 1.4, c.o if c.a['z'] == 2 else None), key='建物:' + h['kind']); g('玄関先', c.sub(z=c.s[2] / 2 + .55, y=0, d=1.1))
         @g.rule('基礎')
         def _(g, c):
             dr = max(c.a['drop'], c.a.get('最低', 0))
@@ -152,8 +172,8 @@ class Town:
             P = dict(鉢=[f'玉仕立{st}', f'玉仕立{g.rg.choice(list("abcd"))}'], 椅子=[f'長椅子{st}'], 壺=[f'壺{st}', '付着1'], 砂=['砂丘0', '砂丘1', '砂丘2'], 庭=[f'木{k}' for k in range(7)] + [f'玉仕立{st}'] * 2, 裏=['干場0', '干場1', '干場2', f'壺{st}', f'舟{st}', '砂丘1'], 広場=[f'天幕{st}', f'天幕{st}', f'天幕{g.rg.choice(list("abcd"))}', f'長椅子{st}', f'壺{st}', f'玉仕立{st}', f'像{st}'], 痕=[f'瓦礫{st}', '砂丘0', '砂丘2', '付着0', '付着2'])[c.a['pool']]; n = P[g.rg.integers(len(P))]; k = g.rg.uniform(.85, 1.15) * c.a.get('k', 1.); s.put(n, np.c_[c.R * k, c.o - [0, .04 - (c.a.get('坂', 0) if n[0] == '木' else 0), 0]], None if n[:2] in ('砂丘', '付着') else s.tint(1, .8), key='小物:' + ''.join(q for q in n if ord(q) > 255))
     def catalog(s):
         """街区×場所ごとの好み"""
-        base = dict(巻貝塔=1.5, 玉葱館=1.7, 長屋=1.15, 劇場=.16, 鐘楼=.30, 神殿=.16, 段々住宅=1.3, 市場=.20, 燈台=.16, 潮車=.30, 崖の家=.02, 門塔=.0, 温室=.12, 巻貝家=.45, 寄棟=1.5, 重ね塔=.8); zs = {1: dict(重ね塔=2.2, 長屋=1.4, 巻貝家=.0, 寄棟=.25, 神殿=2., 巻貝塔=1.5, 市場=2, 段々住宅=1.5), 2: dict(巻貝塔=1.2, 段々住宅=1.3, 潮車=1.5, 燈台=1.6, 温室=1.5), 3: dict(燈台=2, 鐘楼=1.5, 巻貝塔=1.4, 温室=2.), 4: dict(崖の家=170., 巻貝家=3.0, 寄棟=2.2, 重ね塔=.35, 段々住宅=.35, 神殿=.4, 劇場=.8, 市場=.8, 潮車=2.2, 玉葱館=.8)}; stw = {1: dict(a=1, d=.12, b=.10, c=.10, e=.05, f=.20), 2: dict(b=1, d=.30, a=.22, c=.02, e=.10, f=1.1), 3: dict(c=1, b=.08, a=.14, d=.03, e=1.1, f=.12), 4: dict(d=1, b=.22, a=.10, c=.05, e=.04, f=.9)}
-        s.W = {z: np.array([base[h['kind']] * zs[z].get(h['kind'], 1.) * stw[z][h['st']] for h in s.H]) for z in zs}; s.HT = np.array([h['h'] for h in s.H]); s.ROW = {z: [i for i, h in enumerate(s.H) if h['kind'] == ('長屋' if z < 4 else '崖の家') and h['st'] in {1: 'a', 2: 'bf', 3: 'ce', 4: 'df'}[z]] for z in zs}; s.HS = np.array([h['st'] for h in s.H])
+        base = dict(巻貝塔=1.5, 玉葱館=1.7, 長屋=1.15, 劇場=.16, 鐘楼=.30, 神殿=.16, 段々住宅=1.3, 市場=.20, 燈台=.16, 潮車=.30, 崖の家=.02, 門塔=.0, 温室=.12, 巻貝家=.45, 寄棟=1.5, 重ね塔=.8, 大会堂=0.); zs = {1: dict(重ね塔=2.2, 長屋=1.4, 巻貝家=.0, 寄棟=.25, 神殿=2., 巻貝塔=1.5, 市場=2, 段々住宅=1.5), 2: dict(巻貝塔=1.2, 段々住宅=1.3, 潮車=1.5, 燈台=1.6, 温室=1.5), 3: dict(燈台=2, 鐘楼=1.5, 巻貝塔=1.4, 温室=2.), 4: dict(崖の家=170., 巻貝家=3.0, 寄棟=2.2, 重ね塔=.35, 段々住宅=.35, 神殿=.4, 劇場=.8, 市場=.8, 潮車=2.2, 玉葱館=.8)}; stw = {1: dict(a=1, d=.12, b=.10, c=.10, e=.05, f=.20), 2: dict(r=1, g=1, h=1, f=1, a=1, b=.02, c=.02, d=.02, e=.02), 3: dict(c=1, b=.08, a=.14, d=.03, e=1.1, f=.12), 4: dict(d=1, b=.22, a=.10, c=.05, e=.04, f=.9)}
+        s.W = {z: np.array([base[h['kind']] * zs[z].get(h['kind'], 1.) * stw[z].get(h['st'], .02) for h in s.H]) for z in zs}; s.HT = np.array([h['h'] for h in s.H]); s.ROW = {z: [i for i, h in enumerate(s.H) if h['kind'] == ('長屋' if z < 4 else '崖の家') and h['st'] in {1: 'a', 2: 'rfgha', 3: 'ce', 4: 'df'}[z]] for z in zs}; s.SIG = np.array([h['sig'] for h in s.H]); s.HS = np.array([h['st'] for h in s.H])
     def target(s, x, z, zn):
         """その場所に似合う高さ：都心は目玉へ向かって高く、斜面は粗いむらで塊と谷間を作る"""
         n = float(s.nf[int((x - X0) / 4), int((z - Z0) / 4)])
@@ -163,9 +183,11 @@ class Town:
         q = np.hypot(x - CR[0], z - CR[1]) / 190; c = s.nc[int((x - X0) / 4), int((z - Z0) / 4)]; return 12.5 + 20 * n + 13 * float((c * 331) % 1 < .30) * float(ss(1.0, 1.45, q)) + 7 * float((c * 731) % 1 < .16)     # 稜線の近くには塔の塊を置き、空を切る影絵を不揃いに
     def quarter(s, x, z, zn):
         """街区の色：64m の細胞ごとに壁と屋根の一揃いを一つ選ぶ（遠目に大きな色の面で読ませる）"""
+        if zn == 2:                                                          # 右の谷の斜面：扇の区（36度）×環の帯。明るい街と暗い街を市松に
+            x, z = x - CR[0], z - CR[1]; r = np.hypot(x, z); sec = int((np.degrees(np.arctan2(x, z) - wob_(r, 3)) % 360) / 36); band = int(np.searchsorted((183., 262.), r)); k = sec + band; return 'ffaf'[(sec // 2 + band) % 4] if k % 2 == 0 else 'rgrh'[(sec + 3 * band) // 2 % 4]
         return ' ' if zn == 0 else {1: 'aaad', 2: 'bbffbe', 3: 'ccecee', 4: 'ddf'}[int(zn)][int((s.nc[int((x - X0) / 4), int((z - Z0) / 4)] * 977.) % 1 * {1: 4, 2: 6, 3: 6, 4: 3}[int(zn)])]
-    def choose(s, x, z, zn, wmax=99.):
-        q = s.nc[int((x - X0) / 4), int((z - Z0) / 4)]; fav = int(q * 15); kinds = list(dict.fromkeys(h['kind'] for h in s.H)); t = s.target(x, z, zn); w = s.W[zn] * np.exp(-.5 * ((s.HT - t) / 5.0) ** 2) + s.W[zn] * .012; w = w * np.where(s.HS == s.quarter(x, z, zn), 16., .05); w = w * np.array([(2.6 if h['kind'] == kinds[fav % len(kinds)] else 1.) * (h['w'] < wmax) for h in s.H]); return int(s.rg.choice(len(w), p=w / w.sum()))
+    def choose(s, x, z, zn, wmax=99., avoid=()):
+        q = s.nc[int((x - X0) / 4), int((z - Z0) / 4)]; fav = int(q * 15); kinds = list(dict.fromkeys(h['kind'] for h in s.H)); t = s.target(x, z, zn); w = s.W[zn] * np.exp(-.5 * ((s.HT - t) / 5.0) ** 2) + s.W[zn] * .012; w = w * np.where(s.HS == s.quarter(x, z, zn), 16., .01) * np.where(np.isin(s.SIG, avoid), 1e-6, 1.); w = w * np.array([(2.6 if h['kind'] == kinds[fav % len(kinds)] else 1.) * (h['w'] < wmax) for h in s.H]); return int(s.rg.choice(len(w), p=w / w.sum()))
     def lot(s, h, o, R, st, z, emb=5., deep=17., slack=.0, row=False):
         """敷地に建てられるか：台帳が空き、地面との高低差が限度内なら建てる"""
         w, d = h['w'], h['d']; x, zz = s.rect(o, R, w - slack, d - slack); v = o - HERO; dv = np.hypot(v[0], v[2]); vs = LM['d'] - HERO[[0, 2]]; ds = np.hypot(*vs)
@@ -174,27 +196,28 @@ class Town:
         if not s.free(x, zz): W['塞'] += 1; return False
         G = ground(x, zz); fr = G[:, -2:].max(); W['前'] += fr > o[1] + (1.15 if z == 4 else .5); W['埋'] += G.max() > o[1] + emb or (G > o[1] + h['h'] * (.72 if z == 4 else .5)).any(); W['崖'] += G.min() < o[1] - deep
         if fr > o[1] + (1.15 if z == 4 else .5) or G.max() > o[1] + emb or G.min() < o[1] - deep or (G > o[1] + h['h'] * (.72 if z == 4 else .5)).any(): return False
-        W['ok'] += 1; s.mark(x, zz, 3); s.placed.append((h['kind'], h['st'], o.round(1).tolist(), z, round(h['h'], 1))); s.g('敷地', Scope(o, (w, h['h'], d), R, dict(h=h, st=st, z=z, drop=o[1] - G.min()))); return True
+        W['ok'] += 1; s.mark(x, zz, 3); s.houses.append((o, R, w, d)); s.placed.append((h['kind'], h['st'], o.round(1).tolist(), z, round(h['h'], 1))); s.g('敷地', Scope(o, (w, h['h'], d), R, dict(h=h, st=st, z=z, drop=o[1] - G.min()))); return True
     def frontage(s, q, e):
         """通りの片側を歩きながら敷地を割る。長屋は続けて並べ、ときどき路地と街路樹の空きを残す"""
-        P, N, w = q['P'], q['N'], q['w']; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, [0, 2]], axis=0), axis=1))]; pos = s.rg.uniform(1, 4); run, rs = 0, 0; f = lambda c: np.array([np.interp(c, L, P[:, j]) for j in range(3)]); fn = lambda c: norm(np.array([np.interp(c, L, N[:, 0]), 0, np.interp(c, L, N[:, 1])])) * e; stair = q['kind'] == 'stair'
+        P, N, w = q['P'], q['N'], q['w']; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, [0, 2]], axis=0), axis=1))]; pos = s.rg.uniform(1, 4); run, rs, seq = 0, 0, []; f = lambda c: np.array([np.interp(c, L, P[:, j]) for j in range(3)]); fn = lambda c: norm(np.array([np.interp(c, L, N[:, 0]), 0, np.interp(c, L, N[:, 1])])) * e; stair = q['kind'] == 'stair'
         while pos < L[-1] - 3:
             c = f(pos); nn = fn(pos); zn = int(s.zat(c[0] + nn[0] * 4, c[2] + nn[2] * 4))
             if zn == 0: pos += 3; run = 0; continue
             st = 'abcd'[zn - 1]; ok = False
             if run <= 0 and not stair and s.rg.random() < .055 and s.park(q, pos, e, f, fn, st, zn): pos += 10.; continue
-            if run <= 0 and s.rg.random() < {1: .055, 2: .045, 3: .045, 4: .04}[zn] and not stair: run = int(s.rg.integers(3, 9)); ro = [i for i in s.ROW[zn] if s.HS[i] == s.quarter(c[0], c[2], zn)] or s.ROW[zn]; rs = int(s.rg.choice(ro))
+            if run <= 0 and s.rg.random() < {1: .055, 2: .045, 3: .045, 4: .04}[zn] and not stair: run = int(s.rg.integers(3, 9)); ro = [i for i in s.ROW[zn] if s.HS[i] == s.quarter(c[0], c[2], zn)] or s.ROW[zn]
             for t in range(3):
-                if run > 0: i = int(s.rg.choice(ro)) if s.rg.random() < .6 else rs
-                else: i = s.choose(c[0], c[2], zn, 99. if t == 0 else 12. if t == 1 else 9.)
+                if run > 0: q_ = [k for k in ro if s.SIG[k] not in seq[-1:]] or ro; i = int(s.rg.choice(q_))      # 隣と同じ破風は続けない
+                else: i = s.choose(c[0], c[2], zn, 99. if t == 0 else 12. if t == 1 else 9., seq[-1:])
                 h = s.H[i]; cw = pos + h['w'] / 2
                 if cw + h['w'] / 2 > L[-1]: continue
                 c0, c1 = f(pos), f(pos + h['w']); m = f(cw); tn = norm((c1 - c0) * [1, 0, 1]); nv = np.array([-tn[2], 0, tn[0]]); nv = nv * np.sign((nv * fn(cw)).sum()); y = max(c0[1], m[1], c1[1]) if not stair else m[1]; set_ = (.95 if zn == 4 else 1.15) + (0 if run > 0 else s.rg.uniform(0, .25 if zn == 4 else .7)); o = m + nv * (w / 2 + set_ + h['d'] / 2); 
                 if abs(c0[1] - c1[1]) > (2.8 if stair else 1.6): o[1] = min(c0[1], c1[1]) + .9
                 else: o[1] = y + (.50 if zn == 4 else .05)
                 R = np.stack([np.cross([0, 1, 0], -nv), [0, 1, 0], -nv], 1)
-                if s.lot(h, o, R, st, zn, emb=9. if zn == 4 else 6.5, deep=9.5 if zn == 4 else 19., slack=1.1 if run > 0 else .2): ok = True; break
+                if s.lot(h, o, R, st, zn, emb=9. if zn == 4 else 6.5, deep=9.5 if zn == 4 else 19., slack=1.1 if run > 0 else .2): ok = True; seq.append(s.SIG[i]); break
             run -= 1
+            if not ok: seq = seq if run > 0 else seq[-1:]
             if ok: pos += h['w'] + (0. if run > 0 else s.rg.choice([.5, 1.2, 2.6], p=[.5, .35, .15]))
             else: pos += 1.4; run = 0 if run <= 0 else run
     def park(s, q, pos, e, f, fn, st, zn, W=9.):
@@ -205,6 +228,7 @@ class Town:
     def plaza(s, c, r, st, w=9.):
         """目玉を囲む環状の広場：敷石の輪に、天幕・像・玉仕立・長椅子を polar の規則で"""
         for q in s.ring(c, r, w, st, .7, wob=0.):
+            q['mosaic'] = 1
             P = q['P']; n = len(P)
             for k, u in enumerate(np.arange(3, n - 3, 4.2)):
                 i = int(u); e = [-1, 1][k % 2]; o = P[i] + np.array([q['N'][i, 0], 0, q['N'][i, 1]]) * e * (w / 2 - 2.1); g = np.array([q['N'][i, 0], 0, q['N'][i, 1]]) * e; s.g('小物', Scope(o, R=np.stack([np.cross([0, 1, 0], -g), [0, 1, 0], -g], 1), a=dict(st=st)), pool='広場')
@@ -241,7 +265,7 @@ class Town:
             if a > smax or s.rg.random() > prob: continue
             zn = int(s.zat(*p)); den = 1 - .75 * ss(-190, -110, p[1]) * (zn != 4); 
             if s.rg.random() > den: continue
-            w = s.W[zn][ids] * np.where(s.HS[ids] == s.quarter(p[0], p[1], zn), 16., .05) + 1e-9; h = s.H[ids[s.rg.choice(len(ids), p=w / w.sum())]]; dn = norm(nn * [1, 0, 1]) if a > 6 else norm(np.array([-(p[0] + 2.6), 0, 9.2 - p[1]]) + s.rg.normal(0, 90, 3) * [1, 0, 1]); R = np.stack([np.cross([0, 1, 0], dn), [0, 1, 0], dn], 1); x, z_ = s.rect((p[0], 0, p[1]), R, h['w'], 1.); fr = np.array([p[0], 0, p[1]]) + dn * (h['d'] / 2 + .3); xx, zz = s.rect(fr, R, h['w'], .6); y = float(ground(xx, zz).max()) + .12; m += s.lot(h, np.array([p[0], y, p[1]]), R, 'abcd'[zn - 1], zn, emb=6.5, deep=12.)
+            w = s.W[zn][ids] * np.where(s.HS[ids] == s.quarter(p[0], p[1], zn), 16., .01) + 1e-9; h = s.H[ids[s.rg.choice(len(ids), p=w / w.sum())]]; dn = norm(nn * [1, 0, 1]) if a > 6 else norm(np.array([-(p[0] + 2.6), 0, 9.2 - p[1]]) + s.rg.normal(0, 90, 3) * [1, 0, 1]); R = np.stack([np.cross([0, 1, 0], dn), [0, 1, 0], dn], 1); x, z_ = s.rect((p[0], 0, p[1]), R, h['w'], 1.); fr = np.array([p[0], 0, p[1]]) + dn * (h['d'] / 2 + .3); xx, zz = s.rect(fr, R, h['w'], .6); y = float(ground(xx, zz).max()) + .12; m += s.lot(h, np.array([p[0], y, p[1]]), R, 'abcd'[zn - 1], zn, emb=6.5, deep=12.)
         return m
     def garnish(s):
         """街燈・街路樹・旗飾り・長椅子を通り沿いに along で、庭木と干し場と痕跡を裏手に poisson で"""

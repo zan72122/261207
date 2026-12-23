@@ -105,9 +105,10 @@ def _(g, s):
     for t in range(2):
         if top + y - 1.6 < gy: break
         b.put(f"橋弧{t}", mul(M, TRS([0, y, 0])), tint(g.rg.uniform(20, 80), .012)); y -= 6.4
+PIER = []
 @g.rule('橋脚')
 def _(g, s):
-    i = s.a['i']; p = K[i]; yaw = np.degrees(np.arctan2(-(Tn[i, 2]), Tn[i, 0])); q = [ground(p[0] + x, p[2] + z) for x in (-2.6, 0, 2.6) for z in (-1.2, 0, 1.2)]; lo = float(np.min(q)); y = p[1] - .7; n = 0
+    i = s.a['i']; PIER.append(i); p = K[i]; yaw = np.degrees(np.arctan2(-(Tn[i, 2]), Tn[i, 0])); q = [ground(p[0] + x, p[2] + z) for x in (-2.6, 0, 2.6) for z in (-1.2, 0, 1.2)]; lo = float(np.min(q)); y = p[1] - .7; n = 0
     while y > lo - .4:
         for t in range(1):
             if n % 2 == 0: b.put('脚0', TRS([p[0], y - 0, p[2]], yaw, (.96, 3.5, .93))); y -= 5.6

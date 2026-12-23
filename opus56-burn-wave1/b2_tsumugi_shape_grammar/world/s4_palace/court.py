@@ -46,9 +46,17 @@ def _(g, s):
 def pave(i):
     """敷石（幅1×奥行1、厚み8cm、面取り）"""
     return memo(f'pave{i}', lambda: (lambda b_: Geo().add(b_, 'tile', tone(b_[0] + i * 7, (.93, .014, 70), .03, .008, 20, .8, 2)))(box(.985, .10, .985, .014)))
+PAVED = []                                                                     # 敷いた床の足跡（輪の敷石が切り合わせるため）：('r', 原点, R, 幅, 奥行) / ('c', 原点, 半径)
+def ground_level(s): return abs(s.o[1] - O[1]) < .3
+def kerb(L): return P(memo('kerb', lambda: Geo().add(box(1, .20, .20, .035), 'pearl', WARM)), L[0], k=(L[1], 1, 1))
+def edging(s, w, d):
+    """四角い敷石の縁石：四辺を回し、角は小さな玉石で留める"""
+    for sg in (-1, 1): kerb((s.sub(y=-.055, z=sg * (d / 2 + .10)), w + .02)); kerb((s.sub(y=-.055, x=sg * (w / 2 + .10), yaw=90), d + .02)); [P(memo('kerbc', lambda: Geo().add(box(.30, .24, .30, .05), 'pearl', V).add(ball(.09, 14, 9), 'gold', M=TRS([0, .27, 0]))), s.sub(y=-.055, x=sg * (w / 2 + .10), z=sz * (d / 2 + .10))) for sz in (-1, 1)]
+def edging_ring(s, R): P(memo(f'kring_{f1(R)}', lambda: Geo().add(lathe(pj((R + .24, -.06), (R + .24, .115), (R + .21, .145), (R + .05, .145), (R + .02, .115), (R + .02, -.06)), seg(R, .3)), 'pearl', WARM)), s)
 @G.rule('円庭')
 def _(g, s):
     """輪に割った敷石。色はオウムガイの対数螺旋の腕に沿って変わる"""
+    if ground_level(s) and 'keep' not in s.a: PAVED.append(('c', s.o, s.a['R'] + .24)); edging_ring(s, round(s.a['R'], 2))
     R = s.a['R']; r0 = s.a.get('r0', 0); keep = s.a.get('keep', lambda x, z: 0 * x == 0); n = int((R - r0) / .85)
     for i in range(n):
         r = r0 + (i + .5) * (R - r0) / n; m = max(6, int(round(2 * np.pi * r / 1.05))); a = (np.arange(m) + .5 * (i % 2)) * 2 * np.pi / m; x, z = np.sin(a) * r, np.cos(a) * r; k = keep(x, z); x, z, a = x[k], z[k], a[k]
@@ -57,6 +65,7 @@ def _(g, s):
 @G.rule('敷石')
 def _(g, s):
     """長方形の敷石（市松に薄く色を振る）"""
+    if ground_level(s) and s.a.get('edge', 1): PAVED.append(('r', s.o, s.R, s.s[0] + .40, s.s[2] + .40)); edging(s, s.s[0], s.s[2])
     w, _, d = s.s; nx, nz = max(1, int(round(w / 1.2))), max(1, int(round(d / 1.2))); X, Z = np.meshgrid((np.arange(nx) + .5) / nx * w - w / 2, (np.arange(nz) + .5) / nz * d - d / 2, indexing='ij'); x, z = X.ravel(), Z.ravel(); k = s.a['keep'](*(np.array([x, z]))) if 'keep' in s.a else x == x; x, z = x[k], z[k]; e = ((np.round(x / w * nx + nx / 2 - .5) + np.round(z / d * nz + nz / 2 - .5)) % 2)[:, None]; c = np.array([[.905, .026, 62]]) * (1 - e) + np.array([[.865, .040, s.a.get('hue', 20)]]) * e + rg.normal(0, 1, (len(x), 3)) * [.012, .003, 3]; B.put(pave(0), mul(s.M()[None], TRSn(np.stack([x, 0 * x, z], 1), 0, np.array([[w / nx, 1, d / nz]]) * np.ones((len(x), 1)))), lch(*c.T) / lch(.93, .014, 70))
 def fountain():
     """真珠の噴水：八つの花弁の水盤 → 渦の脚 → 大貝の鉢 → 真珠。噴くのは水でなく真珠の弧"""
@@ -153,9 +162,12 @@ def court():
         P(urn(2), ORG.sub(sg * 9.8, Y1, 31.2), k=1.5); P(coral(0), ORG.sub(sg * 9.8, Y1 + .22, 31.2), k=1.6); P(armill(), ORG.sub(sg * 5.6, .05, 49.5), k=1.15); P(ctree(0 if sg < 0 else 1), C.sub(sg * 20.6 * .60, .05, -8.6 + .0), k=1.0)
         for x in (13.5, 19, 26, 31.5): P(ctree(int(rg.integers(0, 4))), ORG.sub(sg * x + rg.normal(0, .3), Y1, 28.7), k=.62); P(urn(2), ORG.sub(sg * (x + 2.4), Y1, 29.6), k=.9); P(anem(int(rg.integers(0, 3))), ORG.sub(sg * (x + 2.4), Y1 + .45, 29.6), k=1.1)
     # --- 物語：割れた壺から転がった真珠が、大階段の段々を下っている
-    P(broken_urn(), ORG.sub(5.2, Y1 + .02, 31.9, yaw=35), k=1.25); n = 95; u = np.sort(rg.beta(1.0, 1.7, n)); z = 32.4 + 10.6 * u; k = np.clip(np.ceil((41.8 - z) / .30), 0, 27); z2 = 41.8 - z; i = np.where(z2 < 13 * .30 + .3, np.floor(z2 / .30), np.where(z2 < 13 * .3 + 1.8, 13, np.floor((z2 - 1.5) / .30))); y = np.clip(i, 0, 26) * .1667; y = np.where(z > 41.8, .06, y + .1667 * (z <= 41.8)); r = rg.uniform(.07, .12, n); x = 5.2 + 1.2 * u + rg.normal(0, .25 + 1.3 * u, n); B.put(PEARL, mul(ORG.M()[None], TRSn(np.stack([x, y + r * .85, z], 1), 0, r)), lch(.93, .035, rg.choice([20., 70, 200, 320], n)) / lch(*V))
+    # 踊り場：薔薇と水色の細かな嵌め石。白い壁と段の間で、壺と真珠を受け止める中くらいの明るさ
+    X_, Z_ = np.meshgrid((np.arange(32) - 15.5) * .575, 29.55 + (np.arange(6) + .5) * .56, indexing='ij'); m_ = X_.size; e_ = (np.arange(32)[:, None] + np.arange(6)[None]).ravel() % 2; b_ = np.isin(np.tile(np.arange(6), 32), (0, 5)); c_ = np.where(b_[:, None], [[.70, .085, 200]], np.where(e_[:, None] == 1, [[.735, .090, 12]], [[.845, .050, 40]])) + rg.normal(0, 1, (m_, 3)) * [.012, .004, 4]; B.put(pave(1), mul(ORG.M()[None], TRSn(np.stack([X_.ravel(), 0 * X_.ravel() + Y1 - .012, Z_.ravel()], 1), 0, np.array([[.575, .45, .56]]) * np.ones((m_, 1)))), lch(*c_.T) / lch(.93, .014, 70))
+    P(broken_urn(), ORG.sub(4.7, Y1 + .03, 31.35, yaw=28), k=1.45); [P(urnshard(i_), ORG.sub(4.7 + dx, Y1 + .035, 31.35 + dz, yaw=w_), k=1.45) for i_, (dx, dz, w_) in enumerate(((-1.25, .75, 40), (-.55, -1.15, 200), (1.35, -.15, 120), (-1.75, -.35, 300)))]
+    n = 95; u = np.sort(rg.beta(1.0, 1.7, n)); z = 32.4 + 10.6 * u; k = np.clip(np.ceil((41.8 - z) / .30), 0, 27); z2 = 41.8 - z; i = np.where(z2 < 13 * .30 + .3, np.floor(z2 / .30), np.where(z2 < 13 * .3 + 1.8, 13, np.floor((z2 - 1.5) / .30))); y = np.clip(i, 0, 26) * .1667; y = np.where(z > 41.8, .06, y + .1667 * (z <= 41.8)); r = rg.uniform(.08, .145, n); x = 5.3 + 1.0 * u + rg.normal(0, .25 + 1.3 * u, n); h_ = rg.choice([8., 30, 200, 320, 86], n); B.put(PEARL, mul(ORG.M()[None], TRSn(np.stack([x, y + r * .85, z], 1), 0, r)), lch(np.where(h_ == 86, .84, .82) + rg.normal(0, .03, n), np.where(h_ == 86, .09, .075), h_) / lch(*V))
     # --- 痕跡：砂の吹きだまり、割れた瓦、小貝
     for a in np.linspace(-112, 112, 23):
-        if abs(a) > 46: P(drift(int(rg.integers(0, 3))), Scope(C.at(np.sin(np.radians(a)) * 16.6, .10, np.cos(np.radians(a)) * 16.6), R=rot([0, 1, 0], a + 180)), k=rg.uniform(.6, 1.2))
+        if abs(a) > 46: P(drift(int(rg.integers(0, 3))), Scope(C.at(np.sin(np.radians(a)) * 16.6, .06, np.cos(np.radians(a)) * 16.6), R=rot([0, 1, 0], a + 180)), k=rg.uniform(.6, 1.2))
     for x in np.r_[np.arange(-34, -10, 2.7), np.arange(11, 35, 2.7)]: P(drift(int(rg.integers(0, 3))), ORG.sub(x, .0, 32.5), k=rg.uniform(.8, 1.5))
     X = poisson([-16, 30], [16, 60], 1.5, 3000, 8, keep=lambda x, z: (np.hypot(x, z - 43) < 16.5) * (np.hypot(x, z - 46.2) > 4.2) * ((np.abs(x) > 10.5) | (z > 43)) * ((np.abs(x) > 9.4) | (z < 52.2)) * .5); scat([shellet(i) for i in range(5)], X[:, 0], .06, X[:, 1], .8); X = poisson([-34, 27.5], [34, 31.6], .9, 900, 9, keep=lambda x, z: (np.abs(x) > 9.5) * .5); scat([shard(i) for i in range(5)] + [shellet(0), shellet(4)], X[:, 0], Y1 + .01, X[:, 1], .9)

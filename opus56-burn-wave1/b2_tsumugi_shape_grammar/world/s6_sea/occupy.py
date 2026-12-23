@@ -15,7 +15,7 @@ def main():
             i, j = ((P[:, 0] + 1000) / 2).astype(int), ((P[:, 2] + 1400) / 2).astype(int); k = (i >= 0) & (i < 1000) & (j >= 0) & (j < 950); H[i[k], j[k]] = True
         n[s] = int(H.sum())
     H = binary_dilation(H, iterations=1); np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'occ.npz'), H=np.packbits(H)); print('床の表', n, H.mean())
-BOX, CV = np.array([[-150, -45, -170], [150, 70, 100]]), .5                                # 立体の表を持つ範囲と升の大きさ（姫と宮殿のまわり）
+BOX, CV = np.array([[-170, -50, -300], [190, 70, 100]]), .5                                # 立体の表を持つ範囲と升の大きさ（姫と宮殿のまわり）
 def solid():
     """他区画の実形状が占める升（0.5m 立方）。泳ぐ者・植物・岩が建物へ刺さらないよう gen.py が読む"""
     n = ((BOX[1] - BOX[0]) / CV).astype(int); A = np.zeros(n.prod(), bool)
@@ -25,7 +25,26 @@ def solid():
         for o in json.load(open(f))['objects']:
             if 'bub' in o['file']: continue
             d = load(o['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); M = np.eye(3, 4)[None]
-            if 'insts' in o: M = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float); M = M[(np.abs(M[:, 0, 3]) < 190) & (M[:, 2, 3] > -210)]; V = V[np.random.default_rng(1).choice(len(V), int(min(len(V), max(40, min(3000, 4e6 // max(len(M), 1))))), replace=False)]
+            if 'insts' in o: M = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float); M = M[(np.abs(M[:, 0, 3]) < 230) & (M[:, 2, 3] > -340)]; V = V[np.random.default_rng(1).choice(len(V), int(min(len(V), max(40, min(3000, 4e6 // max(len(M), 1))))), replace=False)]
             for i in range(0, len(M), 20000): P = (np.einsum('nij,mj->nmi', M[i:i + 20000, :, :3], V) + M[i:i + 20000, None, :, 3]).reshape(-1, 3); q = np.floor((P - BOX[0]) / CV).astype(int); q = q[((q >= 0) & (q < n)).all(1)]; A[np.ravel_multi_index(q.T, n)] = True
     np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solid.npz'), A=np.packbits(A)); print('立体の表', int(A.sum()), '升')
-if __name__ == '__main__': main(); solid()
+def touch():
+    """足元の表：他区画の面が地面のそば（-2.5〜+0.6m）にある 1m 升。bbox でなく実際の面を撃つので、橋の下や建物の隣の急斜面は空いたまま残る。S1・S3 だけの表も別に持つ"""
+    T = {k: np.zeros((2000, 1900), bool) for k in ('all', 's1', 's3')}; rg = np.random.default_rng(7)
+    for s in ('s1', 's2', 's3', 's4', 's5'):
+        f = os.path.join(CACHE, s + '.json')
+        if not os.path.exists(f): continue
+        for o in json.load(open(f))['objects']:
+            if 'bub' in o['file']: continue
+            d = load(o['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); M = np.eye(3, 4)[None]
+            if 'insts' in o: M = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float)
+            n = int(np.clip(3e7 / len(M), 60, 1500)) if 'insts' in o else 0
+            if 'I' in d and len(d['I']):
+                I = d['I'].astype(np.int64); ar = np.linalg.norm(np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]), axis=1) / 2; y = V[I, 1].min(1); k = ar * (y < V[:, 1].min() + max(3.5 / max(np.linalg.norm(M[0, :, 1]), 1e-6), .15 * np.ptp(V[:, 1]))) if n else ar; m = n or int(np.clip(ar.sum() * 5, 200, 400000)); t = rg.choice(len(I), m, p=k / k.sum()) if k.sum() > 0 else np.zeros(m, int); u = rg.random((m, 2)); u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u); S = V[I[t, 0]] * (1 - u.sum(1))[:, None] + V[I[t, 1]] * u[:, :1] + V[I[t, 2]] * u[:, 1:]; V = np.concatenate([S, V[rg.choice(len(V), min(len(V), max(n // 3, 20)), replace=False)] if n else V[::2]])
+            elif n: V = V[rg.choice(len(V), min(len(V), n), replace=False)]
+            c = max(1, int(4e6 // len(V)))
+            for i in range(0, len(M), c):
+                P = (np.einsum('nij,mj->nmi', M[i:i + c, :, :3], V) + M[i:i + c, None, :, 3]).reshape(-1, 3); g = P[:, 1] - ground(P[:, 0], P[:, 2]); P = P[(g > -2.5) & (g < .6)]; a, b = np.floor(P[:, 0] + 1000).astype(int), np.floor(P[:, 2] + 1400).astype(int); k = (a >= 0) & (a < 2000) & (b >= 0) & (b < 1900); T['all'][a[k], b[k]] = True
+                if s in T: T[s][a[k], b[k]] = True
+    np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'touch.npz'), **{k: np.packbits(v) for k, v in T.items()}); print('足元の表', {k: int(v.sum()) for k, v in T.items()})
+if __name__ == '__main__': main(); solid(); touch()

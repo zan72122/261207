@@ -1,9 +1,6 @@
 """4d 丘の縁：石垣・控え壁・稜堡・垂れる海藻と珊瑚・裾の岩・船着き場。前後の庭。"""
 from wings import *
-rw = lambda a: 80 + 4.4 * ss(20, 48, np.abs(a))                                  # 石垣の半径（正面は控えめ、横と背は大きく）
 def at(a, r, y=0.0, yaw=0): t = np.radians(a); return Scope(ORG.at(np.sin(t) * r, y, np.cos(t) * r), R=rot([0, 1, 0], a + yaw))
-G0, G1 = -20.0, 9.5                                                            # 参道が登ってくる口（角度）
-QA = 152.0                                                                     # 船着き場の向き
 def wall():
     a = np.arange(G1, 360 + G0 + .01, .36); t = np.radians(a); s_ = np.where(a > 180, a - 360, a); r = rw(s_); H = 13.0; m = 13; p = []
     for i in range(m): y = -H * i / m; b = .055 * -y; p += [(b, y - .06), (b - .10, y - .10), (b - .10, y - .16), (b + .0, y - .20)]
@@ -23,7 +20,7 @@ def cliff():
         d = f((i + .5) * tot / m); w = d - 360 if d > 180 else d
         if not inq(d): B.put(rail_module('bal'), at(d, rw(w) - .25, .02).M(k=(tot / m / 1.6, 1, 1)))
     n = int(tot / 3.2); [B.put(rail('string'), at(f((i + .5) * tot / n), rw((lambda d: d - 360 if d > 180 else d)(f((i + .5) * tot / n))), -.60).M(k=(tot / n * 1.02, 1, 1))) for i in range(n)]
-    n = int(tot / 6.4); bas = {30: (3.4, 2, TEAL_R), 47: (3.6, 0, ROSE_R), 104: (3.6, 0, TEAL_R), 128: (3.8, 2, ROSE_R), 146: (2.8, 1, PEACH_R), 158: (2.8, 1, PEACH_R), 174: (3.4, 0, ROSE_R), 190: (4.4, 1, TEAL_R), 220: (3.6, 2, ROSE_R), 246: (4.0, 0, MAUVE_R), 312: (3.6, 0, PEACH_R), 328: (3.4, 2, TEAL_R)}
+    n = int(tot / 6.4); bas = BAS
     for d, (R, k, c) in bas.items(): w = d - 360 if d > 180 else d; G('稜堡', at(d, rw(w) + .6), R=R, top=k, rcol=c, col=[W0, WP, WC][d % 3], roof=['hat', 'spire', 'bulb'][d % 3])
     for i in range(n):          # 控え壁と、間の水落ち（貝の口・浮き彫り）
         u = (i + .5) * tot / n; d = f(u); w = d - 360 if d > 180 else d
@@ -38,17 +35,51 @@ def cliff():
     foot(26000, 1.0, 12, 2.0, 21, [rock(i) for i in range(5)], 1.75, .30); foot(26000, 1.5, 16, 1.1, 22, [rock(i) for i in range(5)], .62, .25); foot(26000, .8, 15, 1.5, 23, [coral(i) for i in range(7)], 1.35, .06); foot(26000, 1, 18, .8, 24, [grass(i) for i in range(4)], 1.15, .04); foot(20000, 1, 15, 1.6, 25, [anem(i) for i in range(3)], 1.5, .03); foot(20000, 1, 15, 1.5, 26, [shellet(i) for i in range(5)], 1.5, .05)
     # 付着と欠け：富士壺、落ちた石片
     r = np.random.default_rng(31); u = r.uniform(0, tot, 150); [P(barnacle(int(r.integers(0, 3))), at(q_ := f(v), rw(q_ - 360 if q_ > 180 else q_) + .055 * h + .02, -h), k=r.uniform(.8, 1.8)) for v, h in zip(u, r.uniform(2, 6.5, 150))]; foot(9000, .8, 6, 1.4, 32, [shard(3), shard(4), shard(0)], 1.7, .1)
-    # 庭の縁の砂の吹きだまり
-    for v in r.uniform(0, tot, 70): q_ = f(v); w = q_ - 360 if q_ > 180 else q_; P(drift(int(r.integers(0, 3))), at(q_, rw(w) - .45, 0, 180), k=r.uniform(.8, 1.8))
+    fill()
+def fill():
+    """縁の裏込め：石垣の内がわ 14m を hill() の一枚の砂で張る。地面より低い所は地中へ沈め、端はすべて土か石垣の笠の下に入る"""
+    a = np.radians(np.linspace(G1 - 1, 360 + G0 + 1, 1300)); d = np.r_[.02, .10, .2, .3, .4, .5, .62, .75, .9, 1.05, 1.25, 1.5, 1.8, 2.15, 2.55, 3.0, np.arange(3.5, 13.6, .5)]; A, D = np.meshgrid(a, d, indexing='ij'); w = np.degrees(A); R = rw(np.where(w > 180, w - 360, w)) - D; x, z = np.sin(A) * R, np.cos(A) * R; h = hill(x, z); g0 = ground(x, z + O[2]) - O[1]; y = np.where(h > g0 - .03, h, g0 - .12); X = np.stack([x, y, z], -1).reshape(-1, 3); I = tri_grid(*x.shape); I = I[(h > g0 - .06).ravel()[I].any(1)]; I = I if normals(X, I)[:, 1].sum() > 0 else I[:, ::-1]; u, I = np.unique(I, return_inverse=True); X = X[u]
+    C = sandcol(X[:, 0], X[:, 2]) * (1 + .045 * fbm(X, .8, 3, 9) - .05 * np.clip(-X[:, 1] * 3, 0, 1))[:, None]; g = soft(Geo().add((X + O, I.reshape(-1, 3)), 'sand', np.clip(C, .02, .95)), 120); B.obj(g.save('s4_fill', deg=120))
+@G.rule('荷の山')
+def _(g, s):
+    """荷の置き場の一枡：同じ荷を下段に並べ、上段は半分ずらして数を減らす。枡ごとに荷の種類を変え、列を通路にそろえる"""
+    k = s.a['k']; w = s.s[0]
+    if k < 3:
+        for lv in range(3):
+            n = [2, 2, 1][lv] if s.a.get('top', 3) > lv else 0
+            for i in range(n): P(crate(k if lv == 0 or k else (1 if i == 0 else 2)) if lv < 2 else crate([1, 2, 1][k]), s.sub(x=(i - (n - 1) / 2) * 1.18 + rg.normal(0, .03), y=lv * .835 + (0 if k == 0 or lv == 0 else 0), z=rg.normal(0, .03), yaw=rg.normal(0, 3))) if lv == 0 or k == 0 else None
+    elif k == 3: [P(barrel(), s.sub(x=x, z=z, yaw=rg.uniform(0, 360))) for x, z in ((-.78, .0), (0, .02), (.78, -.02))]; [P(barrel(), s.sub(x=x, y=1.0, z=.0, yaw=rg.uniform(0, 360))) for x in (-.39, .39)]
+    elif k == 4: [P(basket(), s.sub(x=x, z=rg.normal(0, .04), yaw=rg.uniform(0, 360)), k=1.05) for x in (-.55, .55)]
+    else: P(cloth(), s.sub(yaw=90)); 
 def harbour():
-    """船着き場：石垣の口 → 大階段 → 石の桟橋。オウムガイの舟が三艘"""
+    """荷下ろしの船着き場：石垣の口 → 大階段 → 岸壁 → 海へ伸びる突堤。舟は両脇の吊り腕に四艘、起重機が真珠の網を揚げ、荷は種類ごとの列で階段まで続く"""
     r = rw(QA); H = 17 * .1667; D = 17 * .30 + 1.5; G('基壇', Scope(at(QA, r + 1.3, -5.0).o, s=(7.6, 5.02, 3.4), R=rot([0, 1, 0], QA)), skip=(2,), norail=(0,), col=W0); s = at(QA, r + 3.0 + D - .1, -H); G('大階段', s.sub(h=H), w0=6.4, w1=5.6)
-    q_ = s.sub(z=5.0); G('基壇', Scope(q_.at(0, -8.0, 0), s=(19, 8.0, 9.4), R=q_.R), norail=(0, 2), col=W0); G('敷石', q_.sub(w=18.6, d=9.0), hue=205)
-    for x, z, yw in ((-6.0, 1.2, 62), (5.6, .9, 118)): P(boat(), q_.sub(x=x, y=.10, z=z, yaw=yw)); [P(memo('chock', lambda: Geo().add(box(1.1, .34, .26, .03), 'pearl', V)), q_.sub(x=x, y=.03, z=z, yaw=yw).sub(z=o)) for o in (-1.1, 1.1)]
+    q_ = s.sub(z=5.0); G('基壇', Scope(q_.at(0, -8.0, 0), s=(19, 8.0, 9.4), R=q_.R), norail=(0, 2), col=W0); e = q_.sub(z=4.7 + 6.6); G('基壇', Scope(e.at(0, -13.4, 0), s=(3.6, 13.4, 13.4), R=q_.R), skip=(2,), norail=(0, 1, 2, 3), col=WP)
+    # 床：岸壁は明るい貝色に水色の通り道、突堤まで一本で繋げて人と荷の流れを見せる
+    for sg in (-1, 1): G('敷石', q_.sub(x=sg * 6.0, w=7.0, d=9.0), hue=62, edge=0)
+    G('敷石', q_.sub(z=6.65, w=2.4, d=22.3), hue=205, edge=0); [kerb((q_.sub(x=sg * x, y=.0, z=z_, yaw=90), L)) for sg in (-1, 1) for x, z_, L in ((1.72, 11.4, 13.2),)]
+    kerb((q_.sub(y=.0, z=17.85), 3.6)); [kerb((q_.sub(x=sg * 5.7, y=.0, z=4.55), 7.4)) for sg in (-1, 1)]
+    # 舟：突堤の両脇に二艘ずつ、甲板と縁の高さをそろえて吊る
+    for sg in (-1, 1):
+        for z in (8.3, 14.1):
+            P(boat(), q_.sub(x=sg * 3.62, y=-.95, z=z)); [P(davit(), q_.sub(x=sg * 1.68, y=.10, z=z + o, yaw=sg * 90)) for o in (-1.15, 1.15)]
+            P(memo('plank', lambda: Geo().add(box(1.5, .07, .62, .015), 'chalk', (.74, .09, 45)).add(box(.06, .10, .62, .01), 'gold', M=TRS([-.5, .005, 0])).add(box(.06, .10, .62, .01), 'gold', M=TRS([.3, .005, 0]))), q_.sub(x=sg * 2.35, y=.19, z=z, yaw=0 if sg > 0 else 180))
+            P(crate(1 if sg > 0 else 0), q_.sub(x=sg * 3.62, y=-.19, z=z - .95, yaw=90), k=.72)
     x, z = q_.at(-14.5, 0, -1.0)[[0, 2]] - O[[0, 2]]; nr = gnormal(np.array([x + O[0]]), np.array([z + O[2]])); B.put(boat(), TRSn([[x + O[0], float(gy(x, z)) + O[1] - .10, z + O[2]]], QA + 70, 1.1, up=nr))
-    for x in np.linspace(-8.6, 8.6, 6): P(memo('bollard', lambda: Geo().add(lathe(pj((.24, 0), (.22, .08), (.15, .14), (.13, .62), q((.20, .68), (.20, .82), 'tor', 5), (0, .84)), 24), 'gold').add(ball(.17), 'pearl_s', V, M=TRS([0, .98, 0]))), q_.sub(x=x, y=.03, z=4.2)); abs(x) > 5 and P(lamp_post(), q_.sub(x=x, y=.03, z=-3.6), k=1.1)
-    P(urn(0), q_.sub(x=2.2, y=.05, z=-2.6)); P(urn(1), q_.sub(x=3.4, y=.05, z=-2.9)); P(broken_urn(), q_.sub(x=.6, y=.04, z=-2.4, yaw=70)); 
-    p = spline(np.array([q_.at(-8.6, .75, 4.2), q_.at(-7.6, .22, 3.4), q_.at(-6.6, .10, 2.8), q_.at(-5.6, .45, 1.9), q_.at(-4.6, 1.0, 1.9)]), 60); B.obj(Geo().add(tube(p, .035, 8), 'chalk', (.82, .06, 75)).save('s4_rope')); t = np.linspace(0, 1, 34); X = np.stack([.9 + 3.6 * t + rg.normal(0, .3, 34), 0 * t + .16, -1.6 + 3.2 * t + rg.normal(0, .35, 34)], 1); B.put(PEARL, mul(q_.M()[None], TRSn(X, 0, rg.uniform(.07, .12, 34))), lch(.93, .03, 50) / lch(*V))
+    # 起重機：岸壁の右前。腕が右手前の舟の上から網を揚げる
+    P(crane(), q_.sub(x=6.6, y=.10, z=1.5, yaw=-28)); P(crane(), q_.sub(x=-7.6, y=.10, z=2.2, yaw=-128), k=.82)
+    # 荷の列：左の区は箱と反物、右の区は樽と籠。通り道の両脇にそろえる
+    for sg, rows in ((-1, ((-2.9, (0, 1, 0)), (-.6, (2, 5, 1)))), (1, ((-2.9, (3, 3, 4)), (-.7, (4, 0))))):
+        for z, ks in rows: [G('荷の山', q_.sub(x=sg * (2.9 + i * 2.55), y=.10, z=z, w=2.4), k=k, top=3 - (i == 0) - (z > -2)) for i, k in enumerate(ks)]
+    P(cart(), q_.sub(x=-.35, y=.10, z=-1.9, yaw=168)); P(crate(1), q_.sub(x=-.35, y=.80, z=-1.75, yaw=78)); P(crate(2), q_.sub(x=-.33, y=.80, z=-2.6, yaw=84), k=.8)
+    [P(basket(), q_.sub(x=x, y=.10, z=z, yaw=a)) for x, z, a in ((1.05, 5.6, 20), (-1.05, 10.9, 70), (1.0, 11.6, 130), (.2, 16.9, 10))]
+    for x in (-8.9, -5.6, 5.6, 8.9): P(memo('bollard', lambda: Geo().add(lathe(pj((.24, 0), (.22, .08), (.15, .14), (.13, .62), q((.20, .68), (.20, .82), 'tor', 5), (0, .84)), 24), 'gold').add(ball(.17), 'pearl_s', V, M=TRS([0, .98, 0]))), q_.sub(x=x, y=.10, z=4.1))
+    for x, z in ((-9.0, -4.2), (9.0, -4.2), (-2.05, 4.0), (2.05, 4.0), (-1.4, 17.4), (1.4, 17.4)): P(lamp_post(), q_.sub(x=x, y=.10, z=z), k=1.1)
+    [P(flag(i), q_.sub(x=x, y=.10, z=z), k=.95) for i, x, z in ((0, -9.0, 3.4), (1, 9.0, 3.4), (2, 0, 17.6))]
+    P(broken_urn(), q_.sub(x=1.75, y=.115, z=1.6, yaw=-60), k=1.25); [P(urnshard(i), q_.sub(x=1.75 + dx, y=.115, z=1.6 + dz, yaw=i * 77), k=1.25) for i, (dx, dz) in enumerate(((-.9, .7), (.3, 1.2), (.9, -.5), (-.5, -1.1)))]
+    t = np.linspace(0, 1, 60); X = np.stack([1.2 - 2.0 * t + rg.normal(0, .28 + .3 * t, 60), 0 * t + .17, 2.0 + 1.9 * t + rg.normal(0, .3, 60)], 1); h = rg.choice([20., 70, 200, 320], 60); B.put(PEARL, mul(q_.M()[None], TRSn(X, 0, rg.uniform(.07, .13, 60))), lch(.88, .055, h) / lch(*V))
+    # もやい綱：舟の舳先から岸壁の係船柱へ、たるみをつけて張る（一点物は世界座標）
+    g = Geo(); [g.add(tube(spline(np.array([q_.at(sg * 3.62, .65, 6.1), q_.at(sg * (3.62 + (b_ - 3.62) * .5), .18 + .05 * (b_ > 6), 5.1), q_.at(sg * b_, .62, 4.1)]), 40), .035, 8), 'chalk', (.80, .06, 75)) for sg in (-1, 1) for b_ in (5.6,)]; B.obj(g.save('s4_rope'))
 def gardens():
     """前庭の外の庭（左右の斜めの園路に花壇と亭）と、裏庭"""
     for sg in (-1, 1):

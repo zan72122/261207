@@ -50,7 +50,7 @@ def stairs(b, rg):
         # 足元：海馬の対
         p = vat(US0 - .6, sg * 3.95, 0.); p[1] = min(ground(p[0] + a, p[2]) for a in (-.5, .5)) - .08; B = frame(US0)[3][0]
         if not b.has('燈柱0A'): b.part('燈柱0A', lamp(0, 1.).save('s1_la0A'))
-        b.put('燈柱0A', TRS(p, np.degrees(np.arctan2(B[0], B[2])) - sg * 14, 1.35), lch(1, .012, 60)); b.count('海馬の像')
+        b.put('燈柱0A', TRS(p, np.degrees(np.arctan2(B[0], B[2])) - sg * 72, 1.35), lch(1, .012, 60)); b.count('海馬の像')
     X = np.concatenate(PX_); b.obj(dict(file=spheres('s1_baspearl', X, np.concatenate(PR), C=np.concatenate(PC)), mat='pearl_s')); b.count('水盤の真珠', len(X)); b.obj(g.save('s1_stairs', deg=40)); sandfoot(b, Y)
 def rosette(b, p, s, rg):
     """円花の部品を縮めて踊り場に置く（同じ規則の再利用）"""
