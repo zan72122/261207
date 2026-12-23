@@ -71,7 +71,7 @@ rule Parterre { [ at(CX,.15,CZ)
     cyl(r=6.4,h=.05,n=72,mat="w1_path") ring(n=11,r=10.8,a0=16,a1=206) { move(0,.012,0) box(w=.95,h=.05,d=12.6,mat="w1_path") }
     [ move(-6.7,0,0) box(w=8.4,h=.06,d=3.2,mat="w1_path") for q=-1..1 step 2 { [ move(0,0,q*1.7) box(w=8.4,h=.16,d=.22,mat="limestone") ] } ]
     for i=0..9 { FanBed(16+19*i,35+19*i,6.6,14.8,mod(i,2)) tag("small","扇貝の花壇") }
-    path RM { arcpt(17.35,30,200,.0,40) } sweep RM(profile="ribbon",w=1.5,h=.05,mat="w1_path",step=.5)
+    path RM { arcpt(17.35,30,200,.0,40) } sweep RM(profile="ribbon",w=1.5,h=.05,mat="w1_path",step=.5) sweep RM(profile="square",w=1.56,h=.95,yoff=-.955,mat="limestone_pink",step=.5)
     Fountain() tag("mid","大真珠の泉")
     ring(n=10,r=17.4,a0=25.5,a1=196.5) { if i>4 && i<10 { [ move(0,.0,-.1) urn(h=.62,mat="shell_cream") move(0,.55,0) anemone(r=.3,h=.4,var=mod(i,3),s=.8,mat="anemone_pink") tag("small","貝の壺") ] } }
     ring(n=10,r=4.75,a0=25.5,a1=196.5) { [ if mod(i,3)==0 { Post(2.3,60,5) tag("small","貝の灯柱") } else { cyl(r=.19,h=.3,mat="limestone") move(0,.42,0) ball(r=.2,mat=sel(i,"pearl_white","pearl_pink")) tag("small","真珠の球飾り") } ] }

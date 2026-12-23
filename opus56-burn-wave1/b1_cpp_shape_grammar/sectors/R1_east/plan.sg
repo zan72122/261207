@@ -3,11 +3,12 @@
 const TX=25.5 const TZ=-59.5 const TY=4.3 const TYAW=-12        # music shell: stage centre, level, heading of the audience
 const LX=42 const LZ=-64.5 const LY=12.2                        # nautilus lighthouse
 const MX=13.5 const MZ=-39 const MY=.1                          # clipped maze: NW corner and level (10 x 12 cells of 2 m)
+const TUX=16.5 const TUZ=-28.0                                  # where the baby turtle sleeps
 const CX=20.5 const CZ=-32                                      # court of the armillary
 
-rule Terraces { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() Plots() Pavilion() }
-rule Main     { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() Plots() Pavilion() Schools() }
-rule Dress    { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() Plots() Pavilion() Meadow() Cover() }
+rule Terraces { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() HillPath() Plots() Pavilion() }
+rule Main     { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() HillPath() Plots() Pavilion() Schools() }
+rule Dress    { Walks() Theatre() Maze() Stable() Lighthouse() Paddies() HillPath() Plots() Pavilion() Meadow() Cover() }
 
 # ---------- walks ----------
 rule Slab(k=0) { bake("Slab"+k) { size(1.7,.1,.86) repeat x (n=2+mod(k,2)) { w=sx*.47 d=sz*.46  move(0,-.05,0) roty(rnd(-3,3)) tintrnd(.035,.008,8)
@@ -25,16 +26,20 @@ rule Walks {
   { path R { p(18.6,-.3,-5.4) p(21.8,-.1,-2.6) p(25,.3,.6) } Paved(.9) Lamps(7,1.5) }                                                                         # to the stables
   { path R { p(22.5,.1,-39) p(22.6,.6,-40.4) p(22.5,1.1,-41.3) } Paved(.9) }
   { path R { p(12,-.4,-26) p(13.8,.1,-26) } Paved(.9) }
-  { path R { p(33.4,.1,-22) p(36,.35,-22) p(39.4,1.7,-22.6) p(44,2.9,-24) p(48.5,3.4,-26.6) p(53,4.1,-30) p(57,6.0,-35) p(58.4,7.7,-41) p(57,9.2,-46.5) p(58.6,10,-51) } Paved(.85) Lamps(7,1.6) }                 # maze -> stream -> paddies -> hill top
-  { path R { p(48.5,3.4,-26.6) p(51.5,2.9,-20) p(53,2.6,-13.5) p(53.4,2.6,-9.4) } Paved(.8) Lamps(8,1.5) }                                                       # round by the paddock
-  { path R(drape=1) { p(53.4,0,-3.0) p(53.0,0,-.4) p(53.5,0,2.2) p(55.4,0,4.0) } Causeway(.7) }                       # pavilion -> the pearl counters and the paddy hut
+  { path R { p(33.4,.1,-22) p(36,.35,-22) p(39.4,1.7,-22.6) p(44,2.9,-24) p(48.5,3.4,-26.6) } Paved(.85) Lamps(7,1.6) }                 # maze -> stream -> foot of the paddies (HillPath goes on from here)
+  { path R { p(48.5,3.4,-26.6) p(51.5,2.9,-20) p(52.9,2.65,-15) p(53.4,2.6,-11.5) } Paved(.8) Lamps(8,1.5) }                                                       # round by the paddock
+  { path R(drape=1) { p(53.4,0,-5.1) p(53.0,0,-1.4) p(53.5,0,2.2) p(55.4,0,4.0) } Causeway(.7) }                       # pavilion -> the pearl counters and the paddy hut
   { path R { p(25.2,.33,.8) p(28.4,.62,2.5) p(32.6,.85,3.0) p(36.4,1.3,4.3) p(39.2,1.65,5.2) } Causeway(.8) Lamps(6,1.7) }   # stables -> gate of the paddock
   Stream() }
+rule HillPath { path R { p(48.5,3.4,-26.6) p(53,4.1,-30) p(57,6.0,-35) p(58.4,7.7,-41) p(57,9.2,-46.5) p(58.6,10,-51) } # stamped after the paddies, so that it climbs through their walls as one flight of treads
+  if phase==1 { terrain_road("R",w=1.05,blend=.8) }
+  if phase==2 { zone("R1_east/C") tag("mid","stair through the paddies") along R(step=.50,start=.3) { ground(-.40) Tread(irnd(0,3)) } for q=-1..1 step 2 { along R(step=1.5,start=.8,x=q*1.16) { ground(-.08) if mod(i,2)==0 { cyl(r=.10,h=.52,r2=.075,mat="limestone_aqua") move(0,.52,0) ball(r=.09,n=20,mat="pearl_lilac") } else { roty(90*q) scale(1.5) EdgeShell(irnd(0,3)) } } } Lamps(7,1.6) } }
+rule Tread(k=0) { bake("Tread"+k) { roty(rnd(-1.5,1.5)) move(rnd(-.04,.04),0,0) box(w=1.86,h=.60,d=.56,b=.02,mat="limestone_lilac") move(0,.60,0) tintrnd(.03,.008,8) box(w=1.94,h=.055,d=.58,b=.02,mat=sel(mod(k,2),"e1_flag","e1_flag2")) } }
 rule Causeway(w=.85) { # a walk on a low kerbed bank, clear of the weed on the slope below the palace; uses path R of the caller
   if phase==1 { terrain_road("R",w=w+.2,blend=1.3) }
   if phase==2 { zone("R1_east/A") sweep R(profile="deck",w=2*w+.34,h=.80,yoff=-.60,mat="limestone_lilac",step=.5) tag("mid","kerbed causeway") along R(step=.90,start=.3,end=.2) { move(rnd(-.04,.04),.19,0) if chance(.9) { Slab(irnd(0,7)) } else { rotx(rnd(-3,3)) rotz(rnd(-3,3)) Slab(irnd(0,7)) tag("trace","heaved flagstone") } }
     for q=-1..1 step 2 { along R(step=.52,x=q*(w+.30)) { ground(-.06,.6) if chance(.8) { roty(90*q+rnd(-14,14)) scale(rnd(.8,1.3)) EdgeShell(irnd(0,3)) } } } } }
-const PX=53.4 const PY=2.6 const PZ=-6.3                        # the shell-flower pavilion: where the paddock walk ends and the causeway begins
+const PX=53.4 const PY=2.6 const PZ=-8.4                        # the shell-flower pavilion: where the paddock walk ends and the causeway begins
 rule Pavilion {
   if phase==1 { at(PX,PY,PZ) terrain_flat(r=3.3,blend=1.8,paint=.9) }
   if phase==2 { zone("R1_east/A") at(PX,PY,PZ) PavilionHouse() tag("mid","shell-flower pavilion")

@@ -32,7 +32,7 @@ rule Theatre {
 rule FountainBasin { bake("f_basin") {
     lathe(n=192,rib=24,amp=.018,scallop=1,mat="c1_white") { p(4.42,0) p(4.42,.10) p(4.20,.16) p(4.10,.34) p(4.22,.52) p(4.42,.60) p(4.42,.72) p(3.98,.72) p(3.92,.60) p(3.92,.30) }
     [ move(0,.73,0) torus(r=4.20,r2=.045,n=160,mat="gold") ring(n=48,r=4.20) { move(0,.03,0) ball(r=.085,mat=sel(i,"pearl_white","pearl_pink")) } ]
-    ring(n=24,r=4.13) { roty(0) if mod(i,2)==0 { move(0,.35,0) rosette(r=.155) } else { move(0,.24,-.02) rotx(-6) scallop(w=.36,cup=.35,mat="c1_shell") move(0,.10,.07) ball(r=.05,mat="pearl_aqua") } } [ move(0,.05,0) torus(r=4.44,r2=.035,n=160,mat="c1_aqua") ]
+    ring(n=24,r=4.19) { roty(0) if mod(i,2)==0 { move(0,.35,.01) rosette(r=.155) } else { move(0,.24,.04) rotx(-6) scallop(w=.36,cup=.35,mat="c1_shell") move(0,.10,.07) ball(r=.05,mat="pearl_aqua") } } [ move(0,.05,0) torus(r=4.44,r2=.035,n=160,mat="c1_aqua") ]
     lathe(n=120,mat="c1_psand") { p(4.0,.40) p(2.6,.50) p(1.2,.66) p(.01,.70) }
     ring(n=24,r=4.13) { move(0,.34,0) scale(1.2,1,1) rotx(-12) scallop(w=.42,cup=.35,mat=sel(i,"shell_pink","shell_aqua")) }
     for q=0..300 { a=q*137.5 e=1.5+2.35*sqrt((q+.5)/301) [ move(e*sin(a),.50+.05*sin(q*77),e*cos(a)) ball(r=.055+.030*mod(q*7,5)/2.2,n=16,mat=sel(q*3,"pearl_white","pearl_pink","pearl_aqua","pearl_gold","pearl_white")) ] } } }

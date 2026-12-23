@@ -30,7 +30,7 @@ rule PearlPond { at(0,YA+.09,-28.1) tag("mid","pearl-sand pond")
   bake("pond") { path Q(closed=1) { Quat(1) }
     sweep Q(profile="deck",w=.34,h=.40,step=.05,mat="c1_white") sweep Q(profile="base",w=.52,h=.10,step=.05,mat="limestone") sweep Q(profile="round",r=.062,rmf=0,yoff=.375,xoff=.17,step=.05,mat="c1_white") sweep Q(profile="round",r=.062,rmf=0,yoff=.375,xoff=-.17,step=.05,mat="c1_white")
     for e=-1..1 step 2 { sweep Q(profile="deck",w=.016,h=.17,yoff=.125,xoff=e*.172,step=.05,mat="c1_aqua") for y=0..1 { sweep Q(profile="round",r=.014,rmf=0,xoff=e*.180,yoff=.120+y*.180,step=.05,mat="gold") } }
-    [ move(0,.40,0) sweep Q(profile="round",r=.035,step=.05,mat="gold") ] along Q(step=.40,x=.0,y=.42) { ball(r=.06,mat="pearl_white") }
+    sweep Q(profile="round",r=.040,rmf=0,yoff=.415,step=.05,mat="gold") along Q(step=.40,x=.0,y=.42) { ball(r=.06,mat="pearl_white") }
     extrude(h=.25,mat="c1_psand") { for a=0..358 step 2 { r=.97*(1.86+.40*cos(4*a)) p(r*sin(a),r*cos(a)) } }
     for k=0..6 { [ move(0,.245,0) path R(closed=1) { Quat(.86-k*.075) } sweep R(profile="round",w=.085,h=.05,mat="c1_psand") ] }
     [ move(-.55,.25,-.25) for k=1..4 { torus(r=.32+k*.10,r2=.026,mat="c1_psand") } move(0,.22,0) ball(r=.34,mat="pearl_white") ] [ move(.62,.25,-.72) for k=1..3 { torus(r=.20+k*.09,r2=.024,mat="c1_psand") } move(0,.15,0) ball(r=.22,mat="pearl_pink") ] }

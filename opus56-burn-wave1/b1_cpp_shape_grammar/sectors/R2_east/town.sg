@@ -57,5 +57,5 @@ rule RopeBridge(x0,z0,g0,x1,z1,g1) { L=dist(x0,z0,x1,z1) ux=(x1-x0)/L uz=(z1-z0)
     along B(step=3.2,start=2,end=2,x=.62,y=.35) { move(0,.1,0) rotx(180) lantern(h=.4,style=0,hue=sel(i,70,190),power=0) }
     along B(step=2.4,start=1,end=1,x=-.66,y=.93) { banner(w=.34,h=.5,mat=sel(i,"cloth_lilac","cloth_aqua","cloth_gold")) }
     tag("small","吊り橋") } }
-rule SkyNet(mode) { SkyT(mode,70,-157.5,11,0) SkyT(mode,95.5,-157.5,9,1) SkyT(mode,110,-159,11,2) SkyT(mode,120,-168.5,13,0) SkyT(mode,118.5,-184,13,1) SkyT(mode,74.5,-185,13,2) SkyT(mode,57,-160.5,13,1)
+rule SkyNet(mode) { SkyT(mode,70,-157.5,11,0) SkyT(mode,95.5,-157.5,9,1) SkyT(mode,110,-159,11,0) SkyT(mode,120,-168.5,13,2) SkyT(mode,118.5,-184,13,1) SkyT(mode,74.5,-185,13,2) SkyT(mode,57,-160.5,13,1)
   if mode==1 { RopeBridge(70,-157.5,11,95.5,-157.5,9) RopeBridge(95.5,-157.5,9,110,-159,11) RopeBridge(110,-159,11,120,-168.5,13) RopeBridge(120,-168.5,13,118.5,-184,13) RopeBridge(70,-157.5,11,74.5,-185,13) RopeBridge(57,-160.5,13,70,-157.5,11) } }

@@ -10,7 +10,7 @@ rule Caravan { # a turtle of the back gate with its load
   bake("caravan"+irnd(0,2)) { turtle(l=2.0) [ move(0,.78,-.05) lathe(n=28,rib=14,amp=.04,mat="wood") { p(.01,0) p(.34,0) p(.46,.36) p(.42,.36) p(.01,.28) } for q=0..16 { [ move((hash(q)-.5)*.55,.34+.12*hash(q,2),(hash(q,3)-.5)*.55) ball(r=.075+.04*hash(q,4),mat=sel(q,"pearl_white","pearl_pink","pearl_gold")) ] } ] [ move(0,.62,-.05) torus(r=.42,r2=.05,mat="rope") ] } }
 rule Courts { zone("R0/palace")
   [ at(0,-2.68,29) grid(25,11,3.02,3.02) { if H(wx,wz)<-2.45 { ground(-.02) CourtTile(sel(mod(i*7+j*3,5),2,1,2,0,2)) } } ] tag("mid","mosaic courts")
-  for s=-1..1 step 2 { for q=0..4 { [ at(s*(40.5+q*.9),-2.75+q*2.1,7+q*2.2) roty(-90*s+rnd(-4,4)) HangingBed(9) tag("small","hanging garden bed") ] [ at(s*(40.5+q*.9),-2.75+q*2.1,18.5+q*1.9) roty(-90*s+rnd(-4,4)) HangingBed(9) tag("small","hanging garden bed") ] } }
+  for s=-1..1 step 2 { for q=0..4 { if min(H(s*(42.2+q*.9),2.6+q*2.2),H(s*(42.2+q*.9),11.4+q*2.2))>-1.0+q*2.1 { [ at(s*(40.5+q*.9),-2.75+q*2.1,7+q*2.2) roty(-90*s+rnd(-4,4)) HangingBed(9) tag("small","hanging garden bed") ] } if min(H(s*(42.2+q*.9),14+q*1.9),H(s*(42.2+q*.9),23+q*1.9))>-1.0+q*2.1 { [ at(s*(40.5+q*.9),-2.75+q*2.1,18.5+q*1.9) roty(-90*s+rnd(-4,4)) HangingBed(9) tag("small","hanging garden bed") ] } } }
   [ path C { p(-37,-2.55,45.0) p(-24,-2.55,44.2) p(-11,-2.55,45.4) p(-3,-2.55,44.4) } along C(step=4.6) { move(0,.0,0) Caravan() tag("small","caravan turtle") } ] tag("story","turtles bringing the day's pearls to the back gate, one basket spilled")
   [ at(-14.2,-2.52,42.6) rotz(78) lathe(n=28,rib=14,amp=.04,mat="wood") { p(.01,0) p(.34,0) p(.46,.36) p(.42,.36) p(.01,.28) } ]
   for q=0..2 { [ at(12+q*9,-2.56,43.6) roty(180) urn(h=1.5) tag("small","court urn") ] }

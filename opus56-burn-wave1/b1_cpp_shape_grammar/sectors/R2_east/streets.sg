@@ -10,7 +10,7 @@ rule StreetKit(mode, w=1.6, lamp=9, hue=70) {                        # works on 
 rule Ruts { along R(step=.7) { move(0,0,.9) ha=H(wx,wz) move(0,0,-1.8) hb=H(wx,wz) move(0,0,.9) ground(.075) pt=atan2(hb-ha,1.8) rotx(pt) scale(1,1,1/cos(pt)) bake("Rut") { for q=-1..1 step 2 { [ move(q*.62,0,0) box(w=.13,h=.02,d=.74,b=.0,mat="e2_rut") ] } } } tag("trace","荷車の轍") }
 rule GarlandsOn(mode) { if mode==1 { StreetGarlands() } }
 rule StreetLamp(i=0, hue=70) { bake("SLamp"+mod(i,3)+"_"+hue) { m=mod(i,3)
-    [ move(0,-.6,0) cyl(r=.28,h=.8,r2=.2,mat="limestone") ] move(0,.2,0) column(h=2.7,r=.075,style=1,cap=1,mat="pearl_lilac") move(0,2.7,0)
+    [ move(0,-.6,0) cyl(r=.28,h=.8,r2=.2,mat="limestone") ] move(0,.2,0) Post(2.7,.075) move(0,2.7,0)
     if m==0 { lantern(h=.62,style=1,hue=hue,power=5.5) } else if m==1 { [ rotz(90) move(0,-.5,0) ] nautilus(r=.24) [ move(0,.42,0) torus(r=.12,r2=.02) ] sweep(profile="round",r=.025,mat="gold") { p(0,.2,0) p(0,.55,.25) p(0,.42,.6) } [ move(0,-.1,.6) lantern(h=.52,style=0,hue=hue,power=5.5) ] }
     else { for q=-1..1 step 2 { [ sweep(profile="round",r=.03,mat="gold") { p(0,-.1,0) p(q*.3,.1,0) p(q*.5,-.02,0) } move(q*.5,-.02,0) lantern(h=.42,style=1,hue=hue,power=2.8) ] } [ move(0,.12,0) ball(r=.13,mat="pearl_white") ] } } }
 # where two streets meet: a round of paving takes the place of kerbs and lamps
@@ -63,7 +63,7 @@ rule StK(mode) { path R { p(105.5,1.0,-101.6) p(107.6,2.6,-105.6) p(113,3.3,-106
 # dry-stone walls that follow the contour lines of a slope (every 1.9 m of height), wherever there is no street or terrace
 rule DryStone(k=0) { bake("DryStone"+mod(k,5)) { for c=0..3 { for q=0..1 { [ move((q-.5)*.62+.16*mod(c,2)-.08+rnd(-.04,.04),.28-.36*(c+1),.03*c+rnd(-.04,.04)) roty(rnd(-6,6)) box(w=rnd(.56,.70),h=.35,d=rnd(.46,.60),b=.06,mat=pick("e2_ashlar","limestone_lilac","ruin","e2_ashaqua")) ] } } if mod(k,5)==2 { [ move(.1,.28,.1) barnacles(r=.2,var=1) ] } } }
 rule Cellar(k=0) { bake("Cellar"+mod(k,3)) { m=mod(k,3) move(0,-1.95,.12) archwall(w=1.9,h=2.3,ow=1.05,oh=1.7,d=.8,style=sel(m,"round","ogee","pointed"),mat=sel(m,"e2_ashlar","e2_ashaqua","limestone_lilac")) archband(ow=1.05,oh=1.7,t=.18,d=1.0,style=sel(m,"round","ogee","pointed"))
-    [ move(0,2.3,0) box(w=2.1,h=.16,d=1.05,b=.04,mat="marble_white") ] if m==1 { door(w=1.0,h=1.65,style="ogee") } else { [ move(0,0,.12) window(w=1.0,h=1.62,style=sel(m,"round","round","pointed"),n=2,sill=0,mat_glass=sel(m,"glass_warm","glass_warm","glass_aqua")) ] } } }
+    [ move(0,0,-1.75) box(w=1.86,h=2.28,d=2.8,b=.05,mat=sel(m,"e2_ashlar","e2_ashaqua","limestone_lilac")) ] [ move(0,2.3,-1.25) box(w=2.1,h=.16,d=3.6,b=.04,mat="marble_white") ] if m==1 { door(w=1.0,h=1.65,style="ogee") } else { [ move(0,0,.12) window(w=1.0,h=1.62,style=sel(m,"round","round","pointed"),n=2,sill=0,mat_glass=sel(m,"glass_warm","glass_warm","glass_aqua")) ] } } }
 rule Contours(x0, x1, z0, z1, dh=1.9, mode=1) { for x=x0..x1 step .8 { for z=z0..z1 step -.8 { if road(x,z)<.62 && x>.25*abs(z)+9 { e=H(x,z) gx=(H(x+1.2,z)-H(x-1.2,z))/2.4 gz=(H(x,z+1.2)-H(x,z-1.2))/2.4 g=sqrt(gx*gx+gz*gz) c=round(e/dh)*dh t=(c-e)/max(g,.01)
     if g>.36 && abs(t)<.44 { [ at(x+gx/max(g,.01)*t,c,z+gz/max(g,.01)*t) roty(atan2(-gx,-gz))
       if mode==1 { if g>.62 && chance(.045) { Cellar(irnd(0,2)) } else { DryStone(irnd(0,4)) } }
