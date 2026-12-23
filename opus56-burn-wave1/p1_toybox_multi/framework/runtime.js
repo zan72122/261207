@@ -166,7 +166,13 @@ const TOYBOX = (() => {
       },
       spark(x, y) { r.sparks++; if (r.sparks < 200) r.sparkAt.push(r.steps); if (r.onSpark) r.onSpark(Number.isFinite(x) ? x : W / 2, Number.isFinite(y) ? y : H / 2); },
     });
-    const guard = (name, fn) => { if (r.dead) return undefined; try { return fn(); } catch (e) { r.dead = true; fail(label + '.' + name, e); return undefined; } };
+    // 本番では、1コマの例外で遊びを消さない: そのコマだけ飛ばして続け、同じ所で40コマ続くか合計300回をこえた時だけおうちへもどす。検査（test）では1回で止めて見つける
+    const row = {}; let slips = 0;
+    const guard = (name, fn) => {
+      if (r.dead) return undefined;
+      try { const v = fn(); row[name] = 0; return v; }
+      catch (e) { row[name] = (row[name] || 0) + 1; slips++; if (row[name] === 1) fail(label + '.' + name, e); if (mode !== 'live' || !inst || row[name] >= 40 || slips > 300) r.dead = true; else r.slip = name; return undefined; }
+    };
     let inst = null;
     guard('create', () => { inst = def.create(api); for (const k of ['update', 'draw', 'down', 'move', 'up', 'hint', 'state']) if (typeof inst[k] !== 'function') throw new Error(k + '() がない'); });
     r.feed = (k, x, y, cancelled) => {
@@ -181,7 +187,11 @@ const TOYBOX = (() => {
     // 速度はコマ単位で推定: 事前に最新位置を渡す
     r.velocity = (x, y, dt) => { const p = r.ptr; if (!p) return; dt = Math.max(dt, 1 / 240); p.vx = lerp(p.vx, (x - p._x) / dt, 0.6); p.vy = lerp(p.vy, (y - p._y) / dt, 0.6); p._x = x; p._y = y; };
     r.step = () => { r.steps++; guard('update', () => inst.update(DT)); if (mode === 'live') sfx.tick(DT); };
-    r.draw = (g, view) => { r.drawing = true; g.save(); guard('draw', () => inst.draw(g, view)); g.restore(); r.drawing = false; };
+    r.draw = (g, view) => {
+      const m = g.miterLimit; r.drawing = true; g.miterLimit = 91.37; g.save(); g.miterLimit = m; r.slip = ''; guard('draw', () => inst.draw(g, view));
+      if (r.slip) for (let i = 0; i < 300 && Math.abs(g.miterLimit - 91.37) > .01; i++) g.restore(); else g.restore(); // 途中で止まった時は、積み残した save を印の所まで全部もどす
+      g.miterLimit = m; r.slip = ''; r.drawing = false;
+    };
     r.hint = () => guard('hint', () => inst.hint());
     r.state = () => guard('state', () => inst.state());
     r.kill = () => { r.dead = true; try { if (inst && inst.dispose) inst.dispose(); } catch (e) { fail(label + '.dispose', e); } sfx.kill(); for (const c of layers) c.width = c.height = 0; layers.length = 0; };
@@ -383,7 +393,7 @@ const TOYBOX = (() => {
     // おまつり: 12ひきが庭に出ておどる。屋根の上に花火
     if (pa > 0) for (let i = 0; i < 12; i++) {
       const e = easeOut(clamp((hub.pt - .5 - Math.abs(5.5 - i) * .16) / 1.1, 0, 1)) * clamp(hub.party / 1.2, 0, 1), side = i < 6 ? -1 : 1, x = lerp(W / 2 + side * (view.w / 2 + 90), 72 + i * 111, e), hp = Math.abs(Math.sin(hub.party * Math.PI * 2 + (i % 2) * Math.PI / 2)), turn = Math.sin(hub.pt * 1.57 + i * .5);
-      K.shadow(g, x, 984, 30 - hp * 8, 8, .35, '#1c2a50'); K.friend(g, K.FRIENDS[i % K.FRIENDS.length], { x, y: 984 - hp * 26 * e, s: .74, t: clock + i, joy: 1, lookX: turn, lookY: -.4, tilt: Math.sin(hub.party * Math.PI + i) * .12, flip: Math.floor(hub.pt / 2 + i * .5) % 2 === 0 });
+      K.shadow(g, x, 946, 30 - hp * 8, 8, .35, '#1c2a50'); K.friend(g, K.FRIENDS[i % K.FRIENDS.length], { x, y: 946 - hp * 26 * e, s: .74, t: clock + i, joy: 1, lookX: turn, lookY: -.4, tilt: Math.sin(hub.party * Math.PI + i) * .12, flip: Math.floor(hub.pt / 2 + i * .5) % 2 === 0 });
     }
     for (const f of hub.fw) { const u = f.t / 1.7, e = easeOut(Math.min(1, u * 1.5)), al = 1 - smooth((u - .35) / .65); glow(g, f.x, f.y, f.r * (1.1 + e * .5), f.c, .5 * al); for (let q = 0; q < 2; q++) { const m = q ? 9 : 16, R = f.r * e * (q ? .5 : 1); g.fillStyle = mix(q ? f.c2 : f.c, '#ffffff', .35 + .4 * (1 - u)); g.globalAlpha = al; g.beginPath(); for (let j = 0; j < m; j++) { const a = f.a + j * TAU / m, hx = f.heart ? .062 * 16 * Math.pow(Math.sin(a), 3) : Math.cos(a), hy = f.heart ? -.062 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) : Math.sin(a), x = f.x + hx * R, y = f.y + hy * R + u * u * 34, k0 = q ? .8 : .58 + u * .3; g.moveTo(f.x + hx * R * k0, f.y + hy * R * k0 + u * u * 26); g.lineTo(x, y); } g.strokeStyle = g.fillStyle; g.lineCap = 'round'; g.lineWidth = (q ? 6 : 9) * (1.1 - u * .6); g.stroke(); } g.globalAlpha = 1; }
     // おみやげの庭

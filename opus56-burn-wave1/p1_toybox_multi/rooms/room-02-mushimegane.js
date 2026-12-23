@@ -6,8 +6,8 @@
  const dice = a => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
  const stops = (q, c) => { c.forEach((v, i) => q.addColorStop(c.length < 2 ? 0 : i / (c.length - 1), v)); return q; };
  const lin = (g, x0, y0, x1, y1, ...c) => stops(g.createLinearGradient(x0, y0, x1, y1), c);
- const rad = (g, x, y, r, ...c) => stops(g.createRadialGradient(x, y, r * .04, x, y, r), c);
- const el = (g, x, y, rx, ry, f, rot = 0) => { if (f) g.fillStyle = f; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fill(); };
+ const rad = (g, x, y, r, ...c) => { r = r > .01 ? r : .01; return stops(g.createRadialGradient(x, y, r * .04, x, y, r), c); };
+ const el = (g, x, y, rx, ry, f, rot = 0) => { if (f) g.fillStyle = f; if (!(rx > 0 && ry > 0)) return; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, TAU); g.fill(); };
  const line = (g, c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
  const bow = (g, c, w, x0, y0, cx, cy, x1, y1) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke(); };
  // 点をなめらかにつなぐ道
@@ -481,7 +481,7 @@
     if (o > .03) { if (o < .98) K.glow(g, 0, -8, 90 * o, tone(c, .3), .3); K.flower(g, 0, -8, 45 * o, c, { open: Math.min(1.1, o), n: 7, rot: Math.sin(T * .8 + s.i) * .12 + (1 - o) * 2 }); el(g, 0, -8, 8 * o, 8 * o, '#ffb53d'); } g.restore();
    }
    function budMark(g, s) { // 肉眼で見える目じるし: ぷくぷくはねる大きなつぼみと、光の輪。咲いたら大きな花
-    const x = s.x + s.bud[0] * U, y = s.y + s.bud[1] * U, o = Math.max(0, s.op.v), h = s.heat; if (covered(x, y - 14, 34)) return; const p = T * 3 + s.i * 1.7, hop = Math.pow(Math.abs(Math.sin(p)), 1.6), call = show < 0 ? 1 : .25, sq = 1 + .09 * Math.sin(p * 2 + 1.2) + s.pk.v * .16;
+    const x = s.x + s.bud[0] * U, y = s.y + s.bud[1] * U, o = Math.max(0, s.op.v), h = s.heat; if (covered(x, y - 14, 34)) return; const p = T * 3 + s.i * 1.7, hop = Math.pow(Math.abs(Math.sin(p)), 1.6), call = show < 0 ? 1 : .25, sq = Math.max(.6, 1 + .09 * Math.sin(p * 2 + 1.2) + s.pk.v * .16);
     if (o < .6) { const v = 1 - o * 1.6, k = (.5 + h * .18) * v; if (call > .5) { const u = (T * .5 + s.i * .23) % 1; g.strokeStyle = `rgba(255,244,176,${.95 * (1 - u) * v})`; g.lineWidth = 2.6; g.beginPath(); g.ellipse(x, y, 10 + u * 42, 4 + u * 16, 0, 0, TAU); g.stroke(); }
      K.shadow(g, x + 1, y + 1, 17, 5, .42 * v, '#24401f'); K.glow(g, x, y - 28, (54 + h * 26 + hop * 7) * v, '#ffe07a', (.5 + h * .4) * call); if (k > .02) g.drawImage(BUD[s.col], x - 80 * k / sq, y + 4 * k - hop * 7 * call - 130 * k * sq, 160 * k / sq, 140 * k * sq);
      if (call > .5) { const Y = y - 74 - h * 18 - hop * 7; g.strokeStyle = `rgba(255,214,92,${v})`; g.lineWidth = 3.4; g.beginPath(); g.ellipse(x, Y, 16 + h * 4, 5.4 + h, 0, 0, TAU); g.stroke(); g.strokeStyle = `rgba(255,253,226,${v})`; g.lineWidth = 1.3; g.stroke(); const a = T * 2.2 + s.i; stamp(g, cellOf('spark', ''), 0, x + Math.cos(a) * 18, Y + Math.sin(a) * 6, 8 + 2 * Math.sin(T * 7), 1); } }
@@ -545,7 +545,7 @@
    const fanPetals = (g, q, wob) => { const P = (a, l, w, n, sq) => petal(g, a, l, w, n, sq); // 花の内がわ（q: 開きぐあい 0..1）
     for (let i = 0; i < 9; i++) { const u = easeBack(clamp(q * 1.5 - Math.abs(i - 4) * .09, 0, 1)); if (u > .02) P((i - 4) * .36 * Math.min(1, q + .1), (150 - Math.abs(i - 4) * 5) * u, 46 * u, 0); } for (let i = 0; i < 8; i++) { const u = easeBack(clamp(q * 1.5 - .12 - Math.abs(i - 3.5) * .08, 0, 1)); if (u > .02) P((i - 3.5) * .4 * Math.min(1, q + .1), 118 * u, 40 * u, 1); }
     for (let i = 0; i < 7; i++) { const u = easeBack(clamp(q * 1.5 - .25, 0, 1)); if (u > .02) P((i - 3) * .42, 84 * u, 33 * u, 2); } for (let i = 0; i < 9; i++) { const u = clamp(q * 1.4 - .05, 0, 1); if (u > .02) P(Math.PI + (i - 4) * .37, 128 * u, 48 * u, i % 2, .42); } };
-   const disc = (g, q, rx = 110, ry = 31) => { el(g, 0, 1, rx * q + 2, (ry + 1) * q, '#c9802e'); el(g, 0, -3, rx * q, ry * q - 1, rad(g, -20, -10, 110, '#fff6b8', '#ffdf6b', '#f7b53f')); if (q > .9) for (let i = 0; i < 64; i++) { const a = i * 2.4, d = Math.sqrt(i / 64) * .95; el(g, Math.cos(a) * rx * .96 * d, -3 + Math.sin(a) * ry * .9 * d, 1.8, 1.3, i % 2 ? '#ffb83f' : '#fff3a8'); } };
+   const disc = (g, q, rx = 110, ry = 31) => { if (!(q > .01)) return; el(g, 0, 1, rx * q + 2, (ry + 1) * q, '#c9802e'); el(g, 0, -3, rx * q, Math.max(0, ry * q - 1),  rad(g, -20, -10, 110, '#fff6b8', '#ffdf6b', '#f7b53f')); if (q > .9) for (let i = 0; i < 64; i++) { const a = i * 2.4, d = Math.sqrt(i / 64) * .95; el(g, Math.cos(a) * rx * .96 * d, -3 + Math.sin(a) * ry * .9 * d, 1.8, 1.3, i % 2 ? '#ffb83f' : '#fff3a8'); } };
    function fanPaint() { // その回の舞台の絵を1枚に焼く
     const c1 = colA(), c2 = colB(), g = fG; petalPaint(PS[0], c1, .7); petalPaint(PS[1], c1, .1); petalPaint(PS[2], c2, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 860, 680); g.setTransform(3.4, 0, 0, 3.4, 430, 554);
     if (sc === 0) { fanPetals(g, 1); disc(g, 1); } else if (sc === 1) { for (let i = 0; i < 11; i++) petal(g, (i - 5) * .3, 74 - Math.abs(i - 5) * 2, 34, i % 2, .8); for (let i = 0; i < 9; i++) petal(g, Math.PI + (i - 4) * .37, 128, 48, i % 2, .42); disc(g, 1); }

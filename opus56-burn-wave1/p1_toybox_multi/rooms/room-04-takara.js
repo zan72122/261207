@@ -672,6 +672,8 @@ function create(api) {
     }
     for (let i = Math.max(0, y0 - 9) * GW, e = Math.min(GH, y1 + 1) * GW; i < e; i++) { const d = dens[i]; if (!d) continue; const t4 = dty[i] * 4, n = noise[(i * 7) & 4095]; if (buf[i]) { if (d > 110) buf[i] = VEIL[t4 + 3] | 0xff000000; continue; } const a = d > 200 ? 236 : 24 + d * 1.06; buf[i] = (VEIL[t4 + (n > 0 ? 2 : d > 150 ? 1 : 0) + (n > 1 ? 1 : 0)] | (a << 24)) >>> 0; }
     for (let k = 0; k < ng; k += 3) { const x = (px[k] - GX) / GS | 0, y = (py[k] - GY) / GS | 0; if (x > 1 && x < GW - 1 && y > 0 && y < GH) buf[y * GW + x] = VEIL[(pc[k] / 10 | 0) * 4 + 3] | 0xff000000; }
+    // 山の影: 描いた山と同じ高さ・幅から決める（つぶが少し残っただけの時は、影も出ない）
+    if (e0 >= 0) { const k = smooth(clamp((mh - 1.2) / 9, 0, 1)), w = e1 - e0; K.shadow(g, GX + e0 + e1 + 14 * k, BASE + 6, w * 1.18 + 26 * k, Math.min(24, 5 + w * .12), .38 * k); }
     cg.putImageData(img, 0, 0); g.drawImage(cv, GX, GY, GW * GS, GH * GS);
   }
   const sandShape = (g, off, k) => { g.beginPath(); g.moveTo(-R, fl[0]); for (let i = 0; i < NC; i += 2) { const s = sand[i] * k, x = colX(i); g.lineTo(x, fl[i] - s + off * Math.sqrt(Math.max(0, 1 - x * x / R / R)) * Math.min(1, s / 24)); } g.lineTo(R, fl[NC - 1]); for (let i = NC - 1; i >= 0; i -= 2) g.lineTo(colX(i), fl[i] + 2); g.closePath(); };
@@ -770,7 +772,7 @@ function create(api) {
     if (mold) drawRise(g, mold.im, mold.x, BASE + 8, mold.up);
     if (castleA) { const c = castlePose(castleA); K.shadow(g, c.x + 20 * c.s, BASE + 10 - (BASE + 8 - castleA.slot[1]) * clamp((castleA.t - 3.1) / .9, 0, 1), 200 * c.s, 26 * c.s, .36 * clamp(c.up, 0, 1)); if (castleA.t < 1) drawRise(g, castleA.im, c.x, c.y, c.up); else g.drawImage(castleA.im, c.x - 184 * c.s, c.y - 320 * c.s * c.sy, 368 * c.s, 352 * c.s * c.sy); }
     // 山と落ちる砂
-    { let a = -1, b = -1; for (let c = 0; c < GW; c += 4) if (hgt[c] > 1) { if (a < 0) a = c; b = c; } if (a >= 0) K.shadow(g, GX + (a + b) + 14, BASE + 6, (b - a) * 1.18 + 26, 24, .38); } drawGrains(g);
+    drawGrains(g);
     // もぐら
     { const m = pose('mole', MOLE.x, MOLE.y), dig = pour && pour.t < .6 ? Math.sin(pour.t / .6 * Math.PI * 2) * .5 + .5 : 0, nap = idleT > 9 ? Math.max(0, Math.sin(t * .7)) : 0; g.save(); g.beginPath(); g.rect(60, 740, 240, 194); g.clip(); mole(g, K, { ...m, x: MOLE.x, y: MOLE.y + 14 + nap * 34 - Math.min(26, m.hop), s: MOLE.s, shovel: 1, dig }); g.restore(); g.drawImage(lip, 18, 906, 320, 70); if (D > .01) { g.globalAlpha = D; g.drawImage(lipN, 18, 906, 320, 70); g.globalAlpha = 1; } }
     // くま
@@ -814,7 +816,8 @@ function thumb(g, t, K) {
   g.fillStyle = lin(g, -80, 0, 80, 0, '#f2bd7c', '#d18c4b', '#99593a'); g.beginPath(); g.ellipse(0, 0, 84, 13, 0, 0, Math.PI); g.lineTo(-84, 13); g.ellipse(0, 13, 84, 13, 0, Math.PI, 0, true); g.closePath(); g.fill(); for (const d of [-1, 1]) K.ball(g, d * 86, 7, 9, '#ee6a58'); g.restore();
   for (let i = 0; i < 3; i++) { const u = (t * .8 + i / 3) % 1; g.fillStyle = '#fffdf0'; K.starPath(g, x - 44 + i * 44, 34 - up * 12 + (i % 2) * 16, 9 * Math.sin(u * Math.PI), 0, 4, .26); g.fill(); }
 }
-function gift(g, t, K) { K.shadow(g, 0, -4, 44, 8, .3); K.glow(g, 0, -46, 48, '#ffe58a', .35 + .15 * Math.sin(t * 2), false); g.save(); g.translate(0, -47 + Math.sin(t * 1.6) * 1.5); g.rotate(Math.sin(t * 1.3) * .04); g.scale(.98, 1.02); TREASURE.crown(g, K); g.restore(); const u = (t * .6) % 1; g.fillStyle = '#ffffff'; K.starPath(g, -26, -70, 9 * Math.sin(u * Math.PI), 0, 4, .25); g.fill(); }
+// おみやげ: 開いた宝ばこ（はじめに出る宝の王冠と、同じ形にならないように）
+function gift(g, t, K) { K.shadow(g, 0, -3, 50, 8, .3); g.save(); g.translate(0, -3); g.scale(.64, .72); g.rotate(Math.sin(t * 1.3) * .012); chest(g, K, 1, t); g.restore(); const u = (t * .6) % 1; g.fillStyle = '#ffffff'; K.starPath(g, -22, -56, 9 * Math.sin(u * Math.PI), 0, 4, .25); g.fill(); }
 
 TOYBOX.room({ id: '04', slug: 'takara', accent: '#e2b04a', create, thumb, gift });
 })();

@@ -393,7 +393,7 @@
       const AUTO = [2, 6, 3, 5, 0, 7, 4, 1];
       function nextYarn(G) { // 踊りのとちゅうで、次の毛糸がひとりでに来る（子どもが自分でえらんだ時は、そのまま）
         const own = choseT > wrapT;
-        if (owned < 8) { const i = owned++; sfx.fx('pop', { deg: 5 }); if (own) flyBall(i, G.x, GY - 150, SLOTS[i][0], SLOTS[i][1], .95, 'gift', 1); else swapTo(i, G.x, GY - 170, .95, 1); }
+        if (owned < 8) { const i = owned++, hx = G.x - (G.kind === 'trio' ? 98 : G.kind === 'elephant' ? 64 : 50) * GUEST[G.kind].s; sfx.fx('pop', { deg: 5 }); if (own) flyBall(i, hx, GY - 160, SLOTS[i][0], SLOTS[i][1], .95, 'gift', 2); else swapTo(i, hx, GY - 170, .95, 2); } // 顔の前を通らないよう、左手の先から
         else if (!own && !FLY.length) { const old = ballOf(color); let i = AUTO[done % 8]; if (i === old) i = AUTO[(done + 3) % 8]; swapTo(i, SLOTS[i][0], SLOTS[i][1], .7, 1); sfx.fx('pop', { deg: i }); }
       }
       function choose(i) {
@@ -705,7 +705,7 @@
         // かご
         g.drawImage(basketB, BK.x - 170, 806, 340, 90); const inB = i => i < owned && i !== cb && !FLY.some(f => f.i === i); for (const i of [6, 7, 5, 3, 4, 0, 1, 2]) if (inB(i)) { const s = clamp(slotSp[i].v, -.3, .3); drawBall(g, i, SLOTS[i][0], SLOTS[i][1] - Math.max(0, s) * 46, 49, i * 1.3 + s * .6, s * .2); }
         g.drawImage(basketF, BK.x - 170, BK.y - 40 - 124 + 20, 340, 180);
-        for (const f of FLY) { const u = f.t / f.dur, x = lerp(f.x0, f.x1, u), y = lerp(f.y0, f.y1, u) - Math.sin(u * Math.PI) * (f.glowing ? 330 : 190), sw = FLY.some(q => q.land === 'floor'); if (f.land === 'floor' && u > .12) drawYarn(g, colHex(BALLS[f.i]), x, y - 34, clamp((u - .12) / .7, 0, 1)); if (f.land === 'slot' && sw && u < .5) drawYarn(g, colHex(BALLS[f.i]), x, y - 34, 1 - u * 2 - .001); if (f.glowing) glow(g, x, y, 90, '#ffd27a', .7); drawBall(g, f.i, x, y, 48, u * 7 * (f.x1 > f.x0 ? 1 : -1)); }
+        for (const f of FLY) { const u = f.t / f.dur, x = lerp(f.x0, f.x1, u), y = lerp(f.y0, f.y1, u) - Math.sin(u * Math.PI) * (f.glowing ? 330 : 190), sw = FLY.some(q => q.land === 'floor'); if (f.land === 'floor' && u > .12) drawYarn(g, colHex(BALLS[f.i]), x, y - 34, clamp((u - .12) / .7, 0, 1)); if (f.land === 'slot' && sw && u < .5) drawYarn(g, colHex(BALLS[f.i]), x, y - 34, 1 - u * 2 - .001); const z = f.glowing === 2 ? easeOut(clamp(u * 6, .05, 1)) : 1; if (f.glowing) glow(g, x, y, 90 * z, '#ffd27a', .7); drawBall(g, f.i, x, y, 48 * z, u * 7 * (f.x1 > f.x0 ? 1 : -1)); }
         drawNeedle(g); if (wrap) drawFlight(g, 1);
         // だんろのあかり
         const fk = .30 + Math.sin(t * 7.3) * .025 + Math.sin(t * 4.1) * .02 + clamp(fire.v, 0, 1.4) * .12 + smooth(blaze * 1.6) * .2; glow(g, 70, 700, 560 + smooth(blaze * 1.6) * 260, '#ff8a35', fk);

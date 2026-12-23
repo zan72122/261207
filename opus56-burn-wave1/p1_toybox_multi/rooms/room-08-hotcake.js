@@ -290,7 +290,7 @@
       const show = { t: -1, n: past, kind: 0, spin: 0, sv: 0, lit: 0, th: THEMES[0], syr: 0, tops: [], drips: [], fired: 0, done: false, tap: 0 }, eat = { on: false, t: 0, i: 0, step: 0, fast: false, wait: 0 };
       const GOAL = 4; let cam = 0, camTo = 0, rays = 0, sweep = 9, smear = 0, smearC = THEMES[0];
       // 立つ所: ふだん（4人目は画面の右の外で待つ）／塔を囲むとき／みんなで見上げるとき
-      const HOME = [[800, 714], [910, 692], [1288, 700], [1446, 714]], PARTY = [[752, 726], [884, 702], [1262, 702], [1394, 726]], RING = [[790, 716], [932, 696], [1180, 696], [1318, 716]], CX = 770, CY = 318, TROUPE = [['bunny', 'bear', 'cat', 'pig'], ['frog', 'panda', 'mouse', 'elephant'], ['fox', 'sheep', 'penguin', 'duck']], BIB = ['#f58a7a', '#74bfe6', '#ffd05a', '#8fd19a'];
+      const HOME = [[815, 714], [917, 692], [1288, 700], [1446, 714]], PARTY = [[752, 726], [884, 702], [1262, 702], [1394, 726]], RING = [[790, 716], [932, 696], [1130, 696], [1278, 716]], CX = 770, CY = 318, TROUPE = [['bunny', 'bear', 'cat', 'pig'], ['frog', 'panda', 'mouse', 'elephant'], ['fox', 'sheep', 'penguin', 'duck']], BIB = ['#f58a7a', '#74bfe6', '#ffd05a', '#8fd19a'];
       let helpT = 0, helpF = 0, guests = [], leaving = [], troupe = past, bring = null, dark = 0;
       const poro = { hop: 0, vy: 0, joy: 0, sq: api.spring(0, 240, 10), hat: 0 };
       const berry = api.spring(0, 240, 9); const kettle = { lid: 0, v: 0, wait: 2, puff: 0, sp: api.spring(0, 260, 9) }, bowl = api.spring(0, 240, 9), bird = { x: 566, y: 440, fly: -1, hop: 0, wait: 3, peck: 0 }, wind = api.spring(0, 20, 1.6);
@@ -337,7 +337,7 @@
       const ask = (v, dir) => { if (canToss()) toss(v, dir); else if (cake && cake.mode === 'pan') want = { v, dir, t: 1.3 }; };
       function toss(v, dir) {
         const s = clamp((v - 360) / 1050, 0, 1), ready = cake.flips > 0; flings++; peak = 0; armed = false; slow = 0; again = 0; pokes = 0; want = null; hold.n++; hold.rev = 0; if (v < 560) pan.vy -= 420;
-        if (s > .82) { strongN++; if (bird.fly < 0) bird.fly = 0; } const toPoro = dir < -.62 || (s > .82 && strongN % 4 === 2);
+        if (s > .82) { strongN++; if (bird.fly < 0) bird.fly = 0; } const toPoro = dir < -.75 || (s > .82 && strongN % 4 === 2);
         const to = toPoro ? 'poro' : ready ? 'plate' : 'pan', n = to === 'pan' ? (s < .36 ? 1 : s < .78 ? 3 : 5) : (s < .5 ? 2 : 4);
         fling(to, n, s, dir);
         sfx.fx('whoosh', { vol: .55 + s * .5, deg: s * 5 }); sfx.note('marimba', 2 + Math.round(s * 5), { vol: .13 }); flare = 1; grip.kick(-4);
@@ -367,7 +367,7 @@
           tw.sq.kick(4.4 + a.s * 3); tw.lean.kick(api.range(-1, 1) * 12 + a.s * 12); tw.plate.kick(3); const n = tw.cakes.length; sfx.fx('thud', { vol: .6 }); sfx.note('marimba', n * 2 - 1, { vol: .17 }); sfx.note('bell', n * 2 - 1, { vol: .08, delay: .06 });
           for (let i = 0; i < 8; i++) { const w = i / 8 * TAU; puff(q.x + Math.cos(w) * 130, q.y + Math.sin(w) * 40, 34, .55, Math.cos(w) * 110, Math.sin(w) * 30 - 30, .7); } burst(q.x, q.y - 20, 10, ['star', 'spark'], ['#ffe27a', '#ffb45e', '#fff3c4'], 280, 150);
           for (const g of guests) { hopG(g, 260 + n * 30); g.joy = 1.2; } cheer(1); shake = 3; ladleWait = .05;
-          checkTower();
+          checkTower();                                                         // 塔が完成するのは、子どものケーキが乗ったときだけ
         }
       }
       const checkTower = () => { if (tw.cakes.length >= GOAL && show.t < 0 && show.t > -2) { if (show.t > -1) return; show.t = -.35; show.n++; ladleWait = show.n % 3 === 2 ? 4 : 3.1; } };
@@ -526,8 +526,8 @@
         flash = Math.max(0, flash - dt * 2.6); if (flagK < flagTo) { const f = Math.floor(flagK); flagK = Math.min(flagTo, flagK + dt * 4); if (Math.floor(flagK) !== f) sfx.note('marimba', 4 + f % 6, { vol: .08 }); }
         for (const p of pics) if (p) p.sp.step(dt); if (snap) { snap.t += dt / 1.15; if (snap.t >= 1) { const p = pics[snap.i % 8] = { i: snap.i, c: snap.c, sp: api.spring(0, 90, 3.2) }, [x, y] = SPOT[snap.i % 8]; p.sp.kick(4); sfx.fx('pop', { vol: .7, deg: 3 }); sfx.note('bell', 4, { vol: .08 }); burst(x, y, 8, ['star', 'heart'], ['#ffe27a', '#ff9db6'], 170, 60); skyTo = snap.i + 1; snap = null; } }
         // ゆっくり遊ぶ子には、友だちがもう1まい手つだう（遊んでいない間は出さない。最後の1まいは必ず子どもが返す）
-        if (!bring && show.t < 0 && !eat.on && eat.wait <= 0 && helpT >= 0 && (helpT += dt) > 9.5 && flings - helpF >= 2) { if (tw.cakes.length < GOAL - 1 && guests[2] && guests[2].enter >= 1) { hand(api.pick(['heart', 'star', 'flower']), .6); helpT = -1; sfx.fx('pop', { vol: .7, deg: 3 }); guests[2].joy = 1.6; } else if (tw.cakes.length >= GOAL - 1) helpT = -1; }
-        if (bring) { const g = guests[2]; bring.hold = Math.max(0, bring.hold - dt); if (bring.t < 0) { const e = clamp(g.enter, 0, 1); bring.x = e < 1 ? lerp(1660, g.x, easeOut(e)) : g.x; bring.y = g.y - 196 - g.hop - Math.abs(Math.sin(e * PI * 6)) * 30 * (1 - e * .5); if (g.enter < 0) bring.x = 1700; if (g.enter >= 1 && bring.hold <= 0 && show.t < 0 && !eat.on) { bring.t = 0; bring.x0 = bring.x; bring.y0 = bring.y; g.sq.kick(-4); hopG(g, 260); sfx.fx('whoosh', { vol: .6, deg: 3 }); } } else { bring.t += dt / .62; const u = Math.min(1, bring.t), q = topPos(); bring.x = lerp(bring.x0, PLX, u); bring.y = lerp(bring.y0, q.y - TT * .45, u) - Math.sin(u * PI) * 130; bring.a = PLATE_A + u * TAU; if (u >= 1) { const c = bring.c; bring = null; c.ox = api.range(-5, 5); tw.cakes.push(c); tw.sq.kick(5); tw.plate.kick(3); sfx.fx('thud', { vol: .5 }); sfx.note('marimba', tw.cakes.length * 2 - 1, { vol: .14 }); burst(PLX, q.y - 14, 8, ['star', 'spark'], ['#ffe27a', '#fff3c4'], 230, 120); checkTower(); } } }
+        if (!bring && show.t < 0 && !eat.on && eat.wait <= 0 && helpT >= 0 && (helpT += dt) > 9.5 && flings - helpF >= 2) { const near = cake && (cake.flips > 0 || cake.mode !== 'pan') ? 1 : 0; if (tw.cakes.length + near < GOAL - 1 && guests[2] && guests[2].enter >= 1) { hand(api.pick(['heart', 'star', 'flower']), .6); helpT = -1; sfx.fx('pop', { vol: .7, deg: 3 }); guests[2].joy = 1.6; } else if (tw.cakes.length >= GOAL - 1) helpT = -1; }
+        if (bring) { const g = guests[2]; bring.hold = Math.max(0, bring.hold - dt); if (bring.t < 0) { const e = clamp(g.enter, 0, 1); bring.x = e < 1 ? lerp(1660, g.x, easeOut(e)) : g.x; bring.y = g.y - 196 - g.hop - Math.abs(Math.sin(e * PI * 6)) * 30 * (1 - e * .5); if (g.enter < 0) bring.x = 1700; if (g.enter >= 1 && bring.hold <= 0 && show.t < 0 && !eat.on) { bring.t = 0; bring.x0 = bring.x; bring.y0 = bring.y; g.sq.kick(-4); hopG(g, 260); sfx.fx('whoosh', { vol: .6, deg: 3 }); } } else { bring.t += dt / .62; const u = Math.min(1, bring.t), q = topPos(); bring.x = lerp(bring.x0, PLX, u); bring.y = lerp(bring.y0, q.y - TT * .45, u) - Math.sin(u * PI) * 130; bring.a = PLATE_A + u * TAU; if (u >= 1) { const c = bring.c; bring = null; c.ox = api.range(-5, 5); tw.cakes.push(c); tw.sq.kick(5); tw.plate.kick(3); sfx.fx('thud', { vol: .5 }); sfx.note('marimba', tw.cakes.length * 2 - 1, { vol: .14 }); burst(PLX, q.y - 14, 8, ['star', 'spark'], ['#ffe27a', '#fff3c4'], 230, 120); } } }
         cam = cam < camTo ? Math.min(camTo, cam + dt / .7) : Math.max(camTo, cam - dt / .75); rays = Math.max(0, rays - dt * .7); rayL += ((show.t > .5 && show.kind !== 2 ? 1 : 0) - rayL) * .06;
         // みんな
         for (const g of guests) { lift(g, dt); g.joy = Math.max(0, g.joy - dt); g.chew = Math.max(0, g.chew - dt); g.open = Math.max(0, (g.open || 0) - dt); g.puff = Math.max(0, (g.puff || 0) - dt);
@@ -563,7 +563,7 @@
           if (cake && cake.mode === 'pan') { const c = cake.c, d = 1 - cake.up; c[d] = Math.min(.62, Math.max(c[d], c[d] + .1)); if (++pokes >= 2 || cued) ask(365, 0); else if (hz <= 0) { hv = 300; hz = .5; sfx.note('marimba', 1 + pokes, { vol: .12 }); } }
         }
       }
-      function hint() { if (cam > .02 || show.t > -1 || held || !cake || cake.mode !== 'pan' || cake.grow < 1 || hz > 4 || cake.c[1 - cake.up] < (cake.flips ? .16 : .26)) return null; const x = PX + pan.x + GRIP.x + 8, y = PY + pan.y + GRIP.y + 4; return { path: [[x, y], [x - 4, y + 10], [x - 72, y - 228]], ms: 370 }; }
+      function hint() { if (cam > .02 || show.t > -1 || held || !cake || cake.mode !== 'pan' || cake.grow < 1 || hz > 4 || cake.c[1 - cake.up] < (cake.flips ? .16 : .26)) return null; const x = PX + pan.x + GRIP.x + 8, y = PY + pan.y + GRIP.y + 4; return { path: [[x, y], [x - 4, y + 10], [x - 115, y - 226]], ms: 370 }; }
       function state() { return { mode: cake ? cake.mode : 'none', shape: cake ? cake.shape : '', cook: cake ? cake.c.map(v => +v.toFixed(2)) : [], flips: cake ? cake.flips : 0, grow: cake ? +cake.grow.toFixed(2) : 0, tower: tw.cakes.length, shows: show.n, kind: show.kind, show: +show.t.toFixed(2), cam: +cam.toFixed(2), sky: +sky.toFixed(2), eating: eat.on, last: lastKind, flings, made, panY: Math.round(pan.y), held, guests: guests.map(g => g.kind).join(' '), t: +t.toFixed(1) }; }
       /* ---------- 描く ---------- */
       const DAY = [{ w: [255, 255, 255], r: [255, 255, 255], g: 0, s: 0, l: 0 }, { w: [255, 218, 158], r: [255, 240, 214], g: .7, s: 0, l: 0 }, { w: [240, 150, 150], r: [255, 218, 204], g: 1, s: .25, l: .5 }, { w: [66, 78, 150], r: [204, 194, 232], g: 0, s: 1, l: 1 }];

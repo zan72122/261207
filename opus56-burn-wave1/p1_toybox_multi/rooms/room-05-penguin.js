@@ -508,16 +508,17 @@
         if (v) weave(v, show.order); puff(pile.x, pile.y - 20, 20, 220); sl.to = 1; sl.wakeT = 99; sl.joy = 99; [0, 3, 5].forEach((n, i) => sfx.note('pad', n, { vol: .14, delay: i * .1, dur: 3 })); sfx.fx('whoosh', { vol: .5 });
       }
       const TUNES = [[7, 5, 5, 8, 7, 7, 5, 3, 4, 5, null, 5, 9, 8, 7, 8, 7, 5, 7, 5, 3, 5, null, null], [5, 7, 9, 10, 9, 7, 8, 7, 5, 7, null, null, 5, 7, 9, 10, 12, 10, 9, 7, 8, 5, null, null], [3, 5, 5, 7, 8, 8, 7, 5, 5, 3, null, 3, 5, 7, 7, 10, 9, 9, 8, 7, 7, 5, null, null]];
-      const SHOW = 8.6;
+      const SHOW = 8.6, HALT = .1;
       function bloom(x, y, big) { frost(x, y, big ? 150 : 105, tone(COL[pick(show ? show.order : [0, 1, 2, 3, 4])], .3)); }
       function runShow(dt) {
-        const s = show; s.t += dt; s.boost = max(0, s.boost - dt * .5); s.w = lerp(s.w, .62, dt * .5); s.a += s.w * dt * smooth((s.t - .6) / 1.2);
+        const s = show; s.t += dt; s.boost = max(0, s.boost - dt * .5); s.w = lerp(s.w, .62, dt * .5); if (s.stop) { const u = min(1, s.out / 1.5), [a0, v, d] = s.stop; s.a = a0 + v * u * (1 - u) * (1 - u) + d * u * u * (3 - 2 * u); } else s.a += s.w * dt * smooth((s.t - .6) / 1.2);
         if (!s.sparked && s.t > 1.9) { s.sparked = true; sparks++; if (grown.length < 14) grown += s.order[(round * 3 + 4) % 5] || 0; memo.n = round + 1; memo.c = grown; api.spark(lay.ring[0], lay.ring[1] - 20); sfx.fx('cheer', { vol: .8 }); s.boost = 1; burst(lay.ring[0], lay.ring[1] - 20, 22, 420, ['spark', 'star'], s.order.map(c => tone(COL[c], .35)), 60); }
         const T = TUNES[s.v], bt = Math.floor((s.t - 1.9) / .33); if (s.t > 1.9 && bt !== s.beat && s.t < SHOW + s.ext) { s.beat = bt; const n = T[bt % T.length]; if (n !== null) sfx.note('musicbox', n, { vol: .1 }); if (bt % 3 === 0) { sfx.note('bass', [0, 3, 4, 2][Math.floor(bt / 3) % 4], { vol: .11 }); s.dance.forEach((d, i) => { if ((i + bt / 3) % 2 < 1) d.hop.kick(210); }); s.nt = 1; } else sfx.note('pluck', [3, 5, 5][bt % 3], { vol: .045 }); }
         s.nt = max(0, s.nt - dt * 2);
         for (const d of s.dance) { d.hop.step(dt); const u = smooth((s.t - d.d) / 1.35), wave = s.v === 1 ? 1 + .13 * sin(s.t * 2.2 + d.a * 3) * smooth(s.t - 2) : 1, q = ringAt(s.a + d.a, wave); d.x = lerp(d.x0, q[0], u); d.y = lerp(d.y0, q[1], u); d.z = max(0, d.hop.v) + sin(min(1, u * 1.6) * PI) * 46 * (u < .62 ? 1 : 0); d.u = u; d.s = lerp(d.s0, lerp(1.04, 1.36, (q[1] - 420) / 340), u); }
         if (s.sparked && rand() < .3) { const a = range(0, TAU), q = range(.2, 1); deco.add({ x: CX + cos(a) * RX * .85 * q, y: CY + sin(a) * RY * .85 * q, vx: range(-8, 8), vy: range(-70, -30), drag: .1, r: range(4, 9), life: range(1.4, 2.6), kind: rand() < .6 ? 'glow' : 'spark', color: tone(COL[pick(s.order)], .3), sway: 12, rot: range(0, 6) }); }
-        if (s.t > SHOW + s.ext && !s.out) { s.out = .001; nightTo = 0; sfx.fx('sparkle', { vol: .7 }); [0, 2, 3, 5, 7].forEach((n, i) => sfx.note('flute', n, { vol: .06, delay: .1 + i * .12, dur: .7 })); }
+        if (s.t > SHOW + s.ext && !s.out) { s.out = .001; nightTo = 0; if (lay.isle) { const v = s.w * 1.5, g = v < 0 ? -1 : 1, q = PI / 3; s.stop = [s.a, v, g * (abs(v) * .3 + ((((HALT - s.a) * g - abs(v) * .3) % q) + q) % q)]; } // 3つめの並び: 柱にも家にも仲間の顔がかくれない角度で、ふわっと止まる
+          sfx.fx('sparkle', { vol: .7 }); [0, 2, 3, 5, 7].forEach((n, i) => sfx.note('flute', n, { vol: .06, delay: .1 + i * .12, dur: .7 })); }
         if (s.out) { s.out += dt; if (s.out > 1.5) dawn(); }
       }
       let still = false;
