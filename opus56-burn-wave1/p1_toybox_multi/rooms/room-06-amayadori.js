@@ -226,7 +226,7 @@
     { lit: 0, rays: 0, op: 'multiply', tint: NIGHT, a: .97, night: true, cols: ['#ffe27a', '#a8f0ff', '#ffffff', '#c6ff9a'], kinds: ['star'] },
     { lit: .35, rays: .9, op: 'overlay', tint: ['#3fb4ff', '#8fdcff', '#d8f2a0'], a: .55, cols: ['#ffffff', '#c9f4ff', '#fff3b0', '#d8ffc0'], kinds: ['orb'] },
     { lit: .2, rays: .5, op: 'overlay', tint: ['#8a5cff', '#e07cf0', '#ffb8c8'], a: .72, cols: ['#d9c2ff', '#ffb8e6', '#a8e4ff', '#ffffff'], kinds: ['orb'] },
-  ], OTHER = [{ op: 'overlay', lit: .8, tint: ['#8a7cff', '#ff8fd0', '#ffd0a0'], a: .62 }, { lit: 0, rays: 0, op: 'multiply', tint: NIGHT, a: .97, night: true }, {}, { op: 'overlay', lit: 1, tint: ['#ff8a5c', '#ffb070', '#ffd890'], a: .6 }, { lit: 0, op: 'overlay', tint: ['#0f9fd0', '#4fe0d0', '#c8f08a'], a: .7 }];
+  ], OTHER = [{ op: 'overlay', lit: .8, tint: ['#8a7cff', '#ff8fd0', '#ffd0a0'], a: .62 }, { lit: 0, rays: 0, op: 'multiply', tint: NIGHT, a: .97, night: true }, { tint: ['#5a4fb8', '#e07ab4', '#ffb27a'], a: .9 }, { op: 'overlay', lit: 1, tint: ['#ff8a5c', '#ffb070', '#ffd890'], a: .6 }, { lit: 0, op: 'overlay', tint: ['#0f9fd0', '#4fe0d0', '#c8f08a'], a: .7 }];
 
   TOYBOX.room({
     id: '06', slug: 'amayadori', accent: '#58b368',
@@ -281,7 +281,7 @@
       const mem = api.memo || {}, n0 = Number.isFinite(mem.n) && mem.n > 0 ? Math.min(9999, Math.floor(mem.n)) : 0, res = (Array.isArray(mem.h) ? mem.h : []).filter(q => q in INST).slice(0, 4);
       const save = () => { mem.v = 2; mem.n = rewards; mem.h = res.slice(); mem.f = plants.map(p => p.lv); };
       let spin = 0, t = 0, sun = 0, phase = 'play', sunT = 0, round = n0, rewards = n0, order = 0, beat = 0, beatT = 0, singT = 0, dripT = 1.5, held = false, moved = 0, grabX = 0, grabY = 0, mergeT = 0, doorGlow = spr(0, 60, 7), poke = 0, called = 0, carry = 0, pours = 0, lastPay = n0, lastGrow = n0, pulse = 0, flingT = 0, tick = 0;
-      let eager = 0, miss = 0, coolN = 0, heldT = 0, moveT = 0, ride = 0;   // さわるたびに進む分
+      let eager = 0, miss = 0, tries = 0, coolN = 0, heldT = 0, moveT = 0, ride = 0;   // さわるたびに進む分
       const L = { x: 560, y: REST, vx: 0, vy: 0, tx: 560, ty: REST, th: spr(0, 80, 8.5), fl: spr(0, 210, 8), fr: spr(0, 210, 8), pit: spr(1, 150, 10), hop: spr(0, 110, 9), shine: 0 };
       let swL = .9; const poro = { x: 495, y: GY + 8, vx: 0, up: false, sw: spr(0, 24, 2.4), joy: .5, ph: 0, sq: spr(0, 240, 12), land: 0 };
       const beads = [], falls = [], orbs = [], spl = [], ticks = [], puffs = [], motes = pool(110), sparks = pool(80), air = pool(90);
@@ -312,7 +312,7 @@
       const cosT = () => Math.cos(L.th.v), sinT = () => Math.sin(L.th.v);
       const bend = a => 15 * (a / R) * (a / R) + (a < 0 ? L.fl.v : L.fr.v) * (a / R) * (a / R);
       const surfY = (a, s) => L.y + L.hop.v + a * sinT() + (s * L.pit.v + bend(a)) * cosT();   // 葉の面の画面 y（a 横, s 奥行きの画素）
-      const covers = x => Math.abs(x - L.x) < 232;
+      const covers = x => Math.abs(x - L.x) < 244;
       const splash = (x, y, s) => { if (spl.length > 46) spl.shift(); spl.push({ x, y, s, t: 0 }); };
       const spray = (x, y, n, v, r, up = 1) => { for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + range(-1.15, 1.15) * up; motes.add({ x, y, vx: Math.cos(a) * v * range(.4, 1), vy: Math.sin(a) * v * range(.5, 1.1), g: 1500, r: r * range(.5, 1), kind: 'drop', color: '#dff7fb', life: range(.35, .6), drag: .2 }); } };
 
@@ -384,7 +384,7 @@
       const HOME = 860, ZONES = [[78, 136], [212, 272], [846, 892], [942, 988]];
       function invite() { // 新しい、ぬれた友だち
         const set = round < SETS.length ? SETS[round] : k.FRIENDS.filter(q => q in INST); const kinds = [], src = set.slice(); while (kinds.length < 4) kinds.push(round === 0 ? src.shift() : src.splice(Math.floor(rand() * src.length), 1)[0]);
-        friends.length = 0; order = 0; entering = 0; eager = 0; const z = ZONES; if (round && !held) { L.tx = 560; called = 0; }
+        friends.length = 0; order = 0; entering = 0; eager = 0; tries = 0; const z = ZONES; if (round && !held) { L.tx = 560; called = 0; }
         kinds.forEach((kind, i) => { const zone = z[i].slice(), home = (zone[0] + zone[1]) / 2; friends.push({ kind, i, x: home, y: GY + [2, 12, 5, 9][i], vx: 0, zone, to: home, st: 'wait', wt: range(.3, 1.6), dryT: 0, shake: 0, hop: 0, run: 0, side: 0, mk: 0, dash: false, ph: rand() * 6, ord: -1, joy: 0, wor: 1, sing: 0, look: 0, arr: round > 0, ar: round ? -.3 - i * .38 : 2, fx: 0 }); });
       }
       invite();
@@ -416,6 +416,7 @@
         // 列をくずさない: ぽろの左右に、体ひとつ分ずつ間をあける（助けた直後はゆっくり広がる）
         for (const d of [-1, 1]) { let edge = d > 0 ? poro.x : Math.max(poro.x, L.x - 200), need = d > 0 ? 104 : 88, m0 = 1; for (const a of row(d)) { if ((a.x - poro.x) * d < 0) continue; const lim = edge + d * need * Math.min(a.mk, m0); if ((a.x - lim) * d < 0) a.x = lim; edge = a.x; need = 82; m0 = a.mk; } }
         const ws = friends.filter(a => a.st === 'wait'); for (const a of ws) for (const b of ws) if (a !== b && Math.abs(a.x - b.x) < 88) a.x += (a.x < b.x || (a.x === b.x && a.i < b.i) ? -1 : 1) * 70 * dt;
+        for (const a of ws) if (!a.arr) for (const b of friends) if (b.st === 'follow' && Math.abs(a.x - b.x) < 88) a.x = Math.max(34, a.x + (a.x < b.x ? -1 : 1) * (88 - Math.abs(a.x - b.x)) * 9 * dt);   // 待っている子は、列に場所をゆずる
         for (const a of friends) if (a.st !== 'home') { const v = Math.abs(a.x - (a.px === undefined ? a.x : a.px)) / dt; a.px = a.x; a.ph += Math.min(v, 700) * dt / 21; a.fx = Math.abs(Math.sin(a.ph)) * 13 * Math.min(1, v / 130); }
         // 行列の歌: 助けた順に、自分の楽器で歌う
         const go = friends.filter(a => a.st === 'follow'), moving = Math.abs(L.vx) > 45; singT = moving ? 1.1 : singT - dt; beatT -= dt;
@@ -424,10 +425,10 @@
       const goHome = (a, dash) => { a.st = 'enter'; a.dash = !!dash; entering = .5; a.ent = 0; a.ey = a.y; sfx.fx('pop', { vol: .4 }); };
       // どんな触り方でも、さわるたびに少し進む: 待っている子は葉へかけより、そろったら ぽろが家へ歩きだし、つぎは友だちが自分で家へ走る
       function nudge() {
-        if (phase !== 'play' || coolN > 0) return; coolN = .9; const w = friends.filter(a => a.st === 'wait' && !a.arr); if (friends.some(a => a.arr)) return;
-        if (w.length) { if (++miss < 2) return; let b = w[0]; for (const a of w) if (Math.abs(a.x - L.x) < Math.abs(b.x - L.x)) b = a; if (Math.abs(b.x - L.x) > 200) { b.run = .46; b.hop = 1; inst(b.kind, 3, .1); splash(b.x, b.y + 2, 1); } return; }
+        if (phase !== 'play' || coolN > 0) return; coolN = .9; tries++; const w = friends.filter(a => a.st === 'wait' && !a.arr); if (friends.some(a => a.arr)) return;
+        if (w.length) { if (++miss < (tries > 6 ? 1 : 2)) return; let b = w[0]; for (const a of w) if (Math.abs(a.x - L.x) < Math.abs(b.x - L.x)) b = a; if (Math.abs(b.x - L.x) > 200) { b.run = .46; b.hop = 1; inst(b.kind, 3, .1); splash(b.x, b.y + 2, 1); } return; }
         const go = friends.filter(a => a.st === 'follow'); if (!go.length) return; eager++; if (!held && L.x < HOME + 40) { L.tx = Math.min(1010, Math.max(L.tx, L.x) + 90 + 70 * eager); called = 1.7; poro.joy = Math.max(poro.joy, .8); }
-        if (eager > 2) { let b = go[0]; for (const a of go) if (a.x > b.x) b = a; b.hop = 1; b.joy = 1; goHome(b, true); inst(b.kind, 4, .14); }
+        if (eager > (tries > 12 ? 1 : 2)) { let b = go[0]; for (const a of go) if (a.x > b.x) b = a; b.hop = 1; b.joy = 1; goHome(b, true); inst(b.kind, 4, .14); }
       }
       function arrive(a) {
         a.st = 'home'; const w = wins[friends.filter(q => q.st === 'home').length - 1]; w.kind = a.kind; w.out = false; w.pop.set(0); w.pop.to = 1; w.pop.kick(7); w.wave = 2.4; doorGlow.kick(9); inst(a.kind, 5 + a.ord, .16); sfx.note('bell', a.ord + 2, { vol: .1, delay: .1 }); for (let i = 0; i < 6; i++) sparks.add({ x: DOOR + range(-40, 40), y: 800 + range(-50, 40), vx: range(-50, 50), vy: range(-120, -40), r: range(6, 11), kind: i % 3 ? 'spark' : 'heart', color: i % 3 ? '#fff0a8' : '#ff9db6', life: range(.7, 1.2) });
@@ -667,7 +668,7 @@
           else { const z = r * 2.6, i = Math.floor(o.rot * 5) & 3; g.globalAlpha = a; g.drawImage(im, i * 67.2, 0, 67.2, 67.2, o.x - z, o.y - z, z * 2, z * 2); }
         } g.globalAlpha = 1;
       }
-      const star4 = (g, x, y, r, a) => { g.globalAlpha = a; g.drawImage(twinkS, x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; }, MOON = { x: 322, y: 236, r: 122 };
+      const star4 = (g, x, y, r, a) => { g.globalAlpha = a; g.drawImage(twinkS, x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; }, MOON = { x: 376, y: 236, r: 122 };
 
       return {
         update(dt) {

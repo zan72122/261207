@@ -338,10 +338,10 @@
           else if (!pen.shut && q && pen.n > 1) { pen.gap = clamp(pen.gap, 28, 40); walkPen(q.px, q.py); }
           else if (l.pad < 0 && pen.n > 1) { const o = nearest(l.x, l.y, 105, d => d !== l && d.st < 3 && (d.pen !== pen.id || l.no - d.no >= 9) && !near3(l, d)); if (o) to(o); }
         }
-        dry = pen.n < 3 && !tap ? dry + 1 : 0; bump(Math.min(.25 + Math.min(.6, pen.n * .04), 9.4 - prog), l ? l.x : pen.x0, l ? l.y - 60 : pen.y0); pen = null; full();
+        dry = pen.n < 3 && !tap ? dry + 1 : 0; bump(Math.min(.25 + Math.min(1.1, pen.n * .04), 9.4 - prog), l ? l.x : pen.x0, l ? l.y - 60 : pen.y0); pen = null; full();
       }
       // 机がいっぱいなのに誰もつつかない時は、てんとう虫がはしを押しに来る（引くだけの子にも大きな波を見せる）
-      function full() { let n = 0; for (const d of ds) if (d.st <= 2 && !d.fell) n++; if (n >= 58 && !lb.push) after(.9, () => { if (pen || runs.length || show.on || ready || lb.push) return; tapEnd(); if (best) { lb.push = best; lb.to = null; lb.fly = 0; lb.on = null; lb.wait = 0; } }); }
+      function full() { let n = 0; for (const d of ds) if (d.st <= 2 && !d.fell) n++; if ((n >= 58 || prog >= 9.3 || dry > 3) && ds.length && !lb.push) after(dry > 3 ? .3 : .9, () => { dry = Math.min(dry, 1); if (pen || runs.length || show.on || ready || lb.push) return; tapEnd(); if (best) { lb.push = best; lb.to = null; lb.fly = 0; lb.on = null; lb.wait = 0; } }); }
 
       /* ---- たおれる ---- */
       const aim = [];
@@ -523,7 +523,7 @@
         if (wreath) { wreath.t += dt; if (wreath.t > 2.6) { const w = wreath; wreath = null; for (const p of pat) if (hyp(p.x - w.x, p.y - w.y) < 70) p.out = true; pat.push({ x: w.x, y: w.y, c: w.c, a: 1, out: false }); let n = 0; for (let i = pat.length - 1; i >= 0; i--) if (!pat[i].out && ++n > 8) pat[i].out = true; keep(); } }
         for (let i = pat.length - 1; i >= 0; i--) if (pat[i].out) { pat[i].a -= dt * 2; if (pat[i].a <= 0) pat.splice(i, 1); }
         show.ink += (show.inkTo - show.ink) * Math.min(1, dt * 2.6);
-        if (press && press.d) { press.t += dt; if (!press.moved && press.t > .42) { const d = press.d; press.moved = true; press.d = null; poke(d); } }
+        if (press && press.d) { press.t += dt; if (!press.moved && press.t > ((press.far || 0) < 7 ? .5 : 1.6)) { const d = press.d; press.moved = press.held = true; press.d = null; poke(d); } }
         if (press && !press.d) press.t += dt;
         for (let i = ds.length - 1; i >= 0; i--) {
           const d = ds[i]; if (d.a_ !== undefined && d.st < 3) { let q = (d.a_ - d.a + HALF) % Math.PI; if (q < 0) q += Math.PI; q -= HALF; d.a += q * Math.min(1, dt * 16); }
@@ -545,7 +545,8 @@
           if (!r.done && !f && r.q > .1 && r.list.length) { r.done = true; const n = r.u; if (n > 2) bump(.5, r.list[r.list.length - 1].x, r.list[r.list.length - 1].y - 50); if (n >= 8) { joy = Math.max(joy, .7 + Math.min(1.6, n * .04)); const e = r.list[r.list.length - 1], c = n > 40 ? 5 : n > 22 ? 4 : 3; for (let k = 0; k < c; k++) sfx.note('bell', [0, 2, 3, 5, 7][k] + 2, { vol: .07, delay: k * .05 }); for (let k = 0; k < Math.min(16, n >> 1); k++) { const a = k * 2.4; m.add({ x: e.x, y: e.y - 20, vx: Math.cos(a) * (90 + k * 9), vy: -150 - (k % 5) * 40, g: 380, r: 8 + k % 4, kind: k % 3 ? 'star' : 'heart', color: COL[(k * 3) % 11], life: 1, spin: 4 }); } if (n > 22) sfx.fx('sparkle', { vol: .6, delay: .2 }); } }
           if (r.q > .6 && !f && r.list.length) { r.back = true; let n = 0; const st = Math.min(.034, 1 / r.list.length); for (let k = r.list.length - 1; k >= 0; k--) { const d = r.list[k]; if (d.st !== 4 || d.run !== r) continue; d.st = 5; d.th0 = d.th; d.f = -n * st / .36; if (n % 2 === 0) sfx.note('wood', 7 - Math.floor(n / 2) % 12, { vol: .055, delay: n * st + .12 }); n++; } }
         }
-        for (let i = comets.length - 1; i >= 0; i--) { const c = comets[i]; c.t += dt / .55; if (c.t > 0 && Math.floor(c.t * 14) !== Math.floor((c.t - dt / .55) * 14)) { cometXY(c); m.add({ x: pA[0], y: pA[1], r: 6, kind: 'star', color: '#ffe27a', life: .45, spin: 3, vy: 20 }); } if (c.t >= 1) { comets.splice(i, 1); const f = fuse[c.k]; f.up = 0; f.down = true; f.om = 5; sfx.note('bell', c.k % 10 + 1, { vol: .07 }); if (fuse.every(z => z.down)) { ready = .01; hub.spin = 16; hub.glow = 1; sfx.note('bell', 10, { vol: .13 }); joy = 2; } } }
+        for (let i = comets.length - 1; i >= 0; i--) { const c = comets[i]; c.t += dt / .55; if (c.t > 0 && Math.floor(c.t * 14) !== Math.floor((c.t - dt / .55) * 14)) { cometXY(c); m.add({ x: pA[0], y: pA[1], r: 6, kind: 'star', color: '#ffe27a', life: .45, spin: 3, vy: 20 }); } if (c.t >= 1) { comets.splice(i, 1); const f = fuse[c.k]; f.up = 0; f.down = true; f.om = 5; sfx.note('bell', c.k % 10 + 1, { vol: .07 }); if (prog > 9.99 && !show.on && !ready && fuse.every(z => z.down && !(z.up > 0))) { ready = .01; // 戻る途中の札は数えない
+          hub.spin = 16; hub.glow = 1; sfx.note('bell', 10, { vol: .13 }); joy = 2; } } }
         if (!show.on && !ready && !comets.length && prog >= 1) { const n = Math.floor(prog + 1e-6); for (let k = 0; k < n; k++) if (!fuse[k].down) comets.push({ x0: HUB.x, y0: HUB.y - 60, k, t: -k * .05 }); } // 進んだ分と倒れた札の数は、いつもそろえる
         for (const f of fuse) { if (f.up > 0) { f.up -= dt; if (f.up <= 0) { f.down = false; f.om = 0; } } if (f.down) { f.om += (3 + 26 * Math.sin(f.th)) * dt; f.th += f.om * dt; if (f.th > 1.5) { f.th = 1.5; if (f.om > 1) { sfx.note('wood', 1, { vol: .08 }); f.fl = 1; } f.om *= -.25; } } else f.th += (0 - f.th) * Math.min(1, dt * 9); f.fl = Math.max(0, f.fl - dt * 1.6); f.sv += (-f.sq * 420 - f.sv * 13) * dt; f.sq += f.sv * dt; }
         if (ready > 0) { ready += dt; let busy = false; for (const r of runs) if (!r.back) { for (const d of r.list) if (d.st === 3) { busy = true; break; } if (T < r.hold && (mb.m === 1 || r.ring)) busy = true; } if (ready > .75 && (!busy || ready > 4.5) && !pen && (!press || ready > 6)) startShow(); }
@@ -624,7 +625,7 @@
         // 机にしみこんだ前の絵
         if (!show.on && show.ink > .02 && show.pic >= 0) { g.globalAlpha = show.ink; put(g, print, FD.x, FD.y, FD.w, FD.h); g.globalAlpha = 1; }
         const petal = (x, y, r, c, a, al) => { g.globalAlpha = al; const q = Math.cos(a) * r / 120, w = Math.sin(a) * r / 120; tf(g, q, w * .8, -w, q * .8, x, y); g.drawImage(wreS[c], -120, -120, 240, 240); base(g); g.globalAlpha = 1; };
-        for (const p of pat) petal(p.x, p.y, 34, p.c, .15, p.a * (show.on ? .5 : .92)); if (wreath) { const w = wreath, k = w.t < .5 ? easeBack(w.t / .5) : 1 - smooth((w.t - 1.9) / .7) * (1 - 34 / w.r); glow(g, w.x, w.y, w.r * 1.7, '#fff2b0', .6 * (1 - smooth((w.t - 1.6) / 1)), false); petal(w.x, w.y, w.r * k, w.c, .15 + Math.max(0, 1.9 - w.t) * 1.1, w.t < 1.9 ? 1 : 1 - .08 * smooth((w.t - 1.9) / .7)); }
+        for (const p of pat) petal(p.x, p.y, 34, p.c, .15, p.a * (show.on ? .5 : .92)); if (wreath) { const w = wreath, k = w.t < .5 ? easeBack(w.t / .5) : 1 - smooth((w.t - 1.9) / .7) * (1 - 34 / w.r); glow(g, w.x, w.y, w.r * 1.7, '#fff2b0', .6 * (1 - smooth((w.t - 1.6) / 1)), false); petal(w.x, w.y, w.r * k, w.c, .15 + 2.4 * (1 - smooth(w.t / .8)), w.t < 1.9 ? 1 : 1 - .08 * smooth((w.t - 1.9) / .7)); }
         for (const q of GAD) if (q.pulse > .02) { const e = 1 - q.pulse; glow(g, q.px, q.py, (90 + e * 50) * q.s, '#fff2b0', q.pulse * .8, false); g.strokeStyle = `rgba(255,255,255,${q.pulse * .9})`; g.lineWidth = 5; g.beginPath(); g.ellipse(q.px, q.py, PADR * q.s * (.9 + e * .4), PADR * q.s * KY * (.9 + e * .4), 0, 0, TAU); g.stroke(); }
         // うしろの列: 札・星の柱・箱・ぽろ
         const bk = boxK * .1; put(g, boxS, BOX.x - 75 - 75 * bk, BOX.y - 118 + 118 * bk, 150 * (1 + bk), 130 * (1 - bk));
@@ -667,13 +668,13 @@
       }
       function touchGad(q) { switch (q.k) { case 'bell': q.sw.kick(3.6); sfx.note('bell', 7, { vol: .09 }); break; case 'rocket': sfx.fx('pop', { vol: .7 }); break; case 'box': dollA.v = 3.4; [0, 2, 4].forEach((n, i) => sfx.note('musicbox', n + 3, { vol: .08, delay: i * .12 })); break; case 'books': if (mb.m === 0) sfx.fx('tick'); sfx.fx('thud', { vol: .4 }); break; case 'pot': sfx.note('flute', 5, { vol: .08, dur: .3 }); break; default: sfx.fx('giggle', { deg: -5, vol: .5 }); } }
       function move(p) {
-        look.x = p.x; look.y = p.y; if (!press) return; const far = hyp(p.x - p.sx, p.y - p.sy);
+        look.x = p.x; look.y = p.y; if (!press) return; const far = hyp(p.x - p.sx, p.y - p.sy); press.far = far; // ゆっくり動く指は、長押しではなく線の始まり
         if (pen) { const v = hyp(p.vx, p.vy); pen.spd += (v - pen.spd) * .3; pen.gap = lerp(29, 52, clamp((pen.spd - 280) / 1300, 0, 1)); walkPen(p.x, p.y); return; }
         if (press.show) { if (show.done && far > 34) { settle(); press.show = false; startPen(p.sx, Math.max(446, p.sy)); walkPen(p.x, p.y); } else if (!show.done && far > 60 && show.poke > .16) showTouch(p.x, p.y); return; }
         if (press.d) { if (far > 34) { const d = press.d; press.d = null; press.moved = true; d.lt = 0; const vx = gX(p.x - p.sx, p.y - p.sy), vy = gY(p.y - p.sy), L = hyp(vx, vy) || 1; let e = null; if (d.st === 2) for (const o of d.lk) { const ox = gX(o.x - d.x, o.y - d.y), oy = gY(o.y - d.y); if (o.st === 2 && (ox * vx + oy * vy) / (hyp(ox, oy) || 1) / L > .75) e = o; }
           if (e) { const vx2 = gX(e.x - d.x, e.y - d.y), vy2 = gY(e.y - d.y); poke(d, Math.cos(d.a) * vx2 + Math.sin(d.a) * vy2 >= 0 ? 1 : -1); press.g = 1; } else startPen(p.x, p.y, d); } return; }
         if (press.g === 1) { const o = nearest(p.x, p.y + 26, 46, d => d.st === 2); if (o) rattle(o); return; } // 押し倒したあとも、なぞった札は鳴る
-        if (far > 40 && inTable(p.y) && !press.moved) { const [cx, cy] = clampXY(p.x, p.y); if (hyp(cx - p.x, cy - p.y) < 60) startPen(p.x, p.y); }
+        if (far > 40 && inTable(p.y) && (!press.moved || press.held)) { press.held = false; const [cx, cy] = clampXY(p.x, p.y); if (hyp(cx - p.x, cy - p.y) < 60) startPen(p.x, p.y); }
       }
       function up(p) {
         if (!press) return; if (pen) endPen(hyp(p.x - p.sx, p.y - p.sy) < 26 && press.t < .6); const d = press.d; if (d) { d.lt = 0; poke(d); } press = null;
@@ -684,7 +685,7 @@
       const PLAN = ['bell', 'rocket', 'cat', 'pot', 'box', 'books'];
       // つつくと、まだ倒れていない札がいちばん多くとどくはし
       let endFresh = 0, best = null, hk = '', hv = null;
-      function tapEnd() { let bv = -1, c = 0; best = null; endFresh = 0; for (const lim of [1, 9]) { if (best) break; for (const d of ds) { if (d.st !== 2 || d.lk.length > lim || c++ > 40) continue; let n = 0, f = 0; for (const w of [1, -1]) { const q = reach(d, w); if (q > n) { n = q; f = fresh; } } const v = f * 3 + n + (d.fell ? 6 : 0) - (d.pad >= 0 && !d.fell ? 8 : 0); if (v > bv) { bv = v; best = d; endFresh = f; } } } return best ? { path: [[best.x, best.y - 36 * best.s]], ms: 90 } : null; }
+      function tapEnd() { let bv = -1, bn = 0; best = null; endFresh = 0; for (const mid of [false, true]) { let c = 0; if (bn > 4) break; for (const d of ds) { if (d.st !== 2 || d.lk.length > 1 !== mid || c++ > 40) continue; let n = 0, f = 0; for (const w of [1, -1]) { const q = reach(d, w); if (q > n) { n = q; f = fresh; } } const v = f * 3 + n + (d.fell ? 6 : 0) - (d.pad >= 0 && !d.fell ? 8 : 0); if (v > bv) { bv = v; bn = n; best = d; endFresh = f; } } } return best ? { path: [[best.x, best.y - 36 * best.s]], ms: 90 } : null; }
       // 線のお手本: いちばん近い列のはしから、まだ道のない丸いフェルトまで。いまある札をよけて曲がる
       function lineTo(q) {
         const C = []; for (const d of ds) if (d.st === 2) { const D = gd(d.x, d.y, q.px, q.py); if (D > 100) C.push([D + (d.lk.length > 1 ? 900 : 0), d]); } C.sort((a, b) => a[0] - b[0]);

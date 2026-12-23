@@ -341,7 +341,7 @@
       // なでる: 直前の点から今の点まで、線で埋める
       function stroke(x0, y0, x1, y1, vx, vy) {
         const d = Math.hypot(x1 - x0, y1 - y0), k = Math.max(1, Math.ceil(d / 26)); let hit = false;
-        for (let i = 1; i <= k; i++) { const x = lerp(x0, x1, i / k), y = lerp(y0, y1, i / k); if (!held && !onBall(x, y, 1.24)) continue; hit = true; const v = normal(x, y); F0.g = shineAt(...v); if (ph === 'play' || ph === 'enter') { const e = help(); rub(v[0], v[1], v[2], (d / k / R0) * (.42 + .66 * B.mean) * (1 + 1.6 * e), .50 + .16 * B.mean + .2 * e); } [F0.nx, F0.ny, F0.nz] = v; }
+        for (let i = 1; i <= k; i++) { const x = lerp(x0, x1, i / k), y = lerp(y0, y1, i / k); if (!held && !onBall(x, y, 1.24)) continue; hit = true; const v = normal(x, y); F0.g = shineAt(...v); if (ph === 'play' || ph === 'enter') { const e = help(); rub(v[0], v[1], v[2], (d / k / R0) * (.50 + .68 * B.mean) * (1 + 1.6 * e), .50 + .16 * B.mean + .2 * e); } [F0.nx, F0.ny, F0.nz] = v; }
         if (!hit) return; if (!held) { held = true; F0.dx = F0.dy = 0; }
         F0.dx += x1 - x0; F0.dy += y1 - y0; F0.x = x1; F0.y = y1; F0.path += d; F0.crumb += d; F0.kyu += d; say(x1, y1); untouched = 0; B.began = true;
         if (ph === 'play' || ph === 'enter') {
@@ -385,7 +385,8 @@
           const fr = Math.exp(-dt * (ph === 'party' ? .55 : held ? 0 : 1.5)); B.wx *= fr; B.wy *= fr; B.wz *= fr;
           let ax = 0, ay = 0, az = 0;
           if (ph === 'play' || ph === 'enter') { // まだざらざらの所を、そっと手前へ向けてくれる
-            const k = held ? (.85 + .6 * B.mean) * st(.55, .92, F0.g) * Math.min(1, .3 + F0.sp / 200) : B.mean > .07 ? lerp(.34, 1.15, st(.25, .6, B.mean)) * st(.35, 1.3, untouched) : 0, [x, y, a] = rough(), q = k * clamp((a - .22) * 1.5, 0, 1); ax = y * q; ay = -x * q; if (!B.began) ay += .13 * Math.cos(t * .55); else ay += .08 * (1 - Math.min(1, F0.sp / 100)) * st(1.6, 3, untouched); }
+            const k = held ? lerp(.40, 1.4, st(.1, .7, B.mean)) * st(.55, .92, F0.g) * Math.min(1, .3 + F0.sp / 200) : B.mean > .07 ? lerp(.30, 1.15, st(.25, .65, B.mean)) * st(.6, 1.5, untouched) : 0, [x, y, a] = rough(), q = k * clamp((a - lerp(.56, .22, st(.30, .66, B.mean))) * 1.5, 0, 1); // 光った所も見えるよう、はじめのうちは残りをまん中まで持ってこない
+            ax = y * q; ay = -x * q; if (!B.began) ay += .13 * Math.cos(t * .55); else ay += .08 * (1 - Math.min(1, F0.sp / 100)) * st(1.6, 3, untouched); }
           if (ph === 'party') { const sp = Math.hypot(B.wx, B.wy, B.wz); if (sp < 1.1) B.wy += 1.4 * dt * (B.wy < 0 ? -1 : 1); }
           if (ph !== 'build') spin(B.wx + ax, B.wy + ay, B.wz + az, dt);
           // 勢いよく回すと、布ですれて下も少しなめらかになる

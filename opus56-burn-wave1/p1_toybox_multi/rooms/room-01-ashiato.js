@@ -86,6 +86,15 @@
     g.fillStyle = k.mix(col, '#ffffff', .55); g.beginPath(); for (const t of tips) { const X = t[0] * (1 + u * .14), Y = t[1] - r * (.06 + u * .34), z = Math.max(1.5, r * .085 * (1 - u * .3)); g.moveTo(X + z, Y); g.arc(X, Y, z, 0, TAU); } g.fill(); g.restore();
   }
 
+  // 大しぶきの水柱（先がまるくひらく）。u 0..1
+  function fountain(k, g, x, y, r, h, u, col) {
+    const up = u < .3 ? k.easeOut(u / .3) : 1 - .62 * k.smooth((u - .3) / .7), a = Math.min(1, (1 - u) * 2.1), H = h * up, w = r * (.62 + .3 * u), n = r * (.3 + .12 * u), t = r * (.56 + .55 * u); if (H < 4 || a <= 0) return;
+    g.save(); g.translate(x, y); g.globalAlpha *= a; const c = g.createLinearGradient(0, -H * 1.1, 0, r * .3); c.addColorStop(0, 'rgba(255,255,255,.96)'); c.addColorStop(.45, k.alpha(k.mix(col, '#ffffff', .5), .86)); c.addColorStop(1, k.alpha(col, .4)); g.fillStyle = c;
+    g.beginPath(); g.moveTo(-w, 0); g.bezierCurveTo(-n, -H * .16, -n, -H * .5, -n * .9, -H * .74); g.bezierCurveTo(-t * 1.5, -H * .66, -t * 1.55, -H * .98, -t * .62, -H * .96); g.bezierCurveTo(-t * .5, -H * 1.2, t * .5, -H * 1.2, t * .62, -H * .96); g.bezierCurveTo(t * 1.55, -H * .98, t * 1.5, -H * .66, n * .9, -H * .74); g.bezierCurveTo(n, -H * .5, n, -H * .16, w, 0); g.ellipse(0, 0, w, w * .34, 0, 0, Math.PI); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineCap = 'round'; g.lineWidth = r * .07; g.beginPath(); g.moveTo(-n * .45, -H * .2); g.quadraticCurveTo(-n * .55, -H * .5, -n * .4, -H * .8); g.moveTo(n * .4, -H * .34); g.quadraticCurveTo(n * .5, -H * .5, n * .35, -H * .68); g.stroke();
+    g.fillStyle = k.mix(col, '#ffffff', .6); g.beginPath(); for (let i = 0; i < 7; i++) { const q = (i - 3) / 3, X = q * t * (1.5 + u * 1.2), Y = -H * (1.12 - Math.abs(q) * .3) + 60 * u * u, z = r * (.09 - .03 * u) * (1 - Math.abs(q) * .3); g.moveTo(X + z, Y); g.arc(X, Y, z, 0, TAU); } g.fill(); g.restore();
+  }
+
   TOYBOX.room({
     id: '01', slug: 'ashiato', accent: '#5fb7e5',
     create(api) {
@@ -303,7 +312,7 @@
       const offstage = n => { const q = seeded(900 + n), L = []; for (let i = 0; i < 8; i++) { const w = i < 5, l = i % 2; L.push({ x: i < 6 ? l ? q(W + 12, W + 226) : q(-226, -12) : q(210, 1160), y: w ? q(404, 440) : q(1052, 1078), s: w ? .55 : .7, where: w ? 0 : 1, v: Math.floor(q(0, 125)) }); } return L; };
       const stampFlower = (g, x, y, type, ca, cb, sc) => { g.save(); g.translate(x, y); g.scale(sc, sc); g.drawImage(FL[type][ca], -55, -102, FW, FH); if (cb !== ca) g.drawImage(CORE[cb], -13, -71, 26, 26); g.restore(); };
       const plantAt = (o, v) => stampFlower(o.where ? fg : gg, o.x, o.y, Math.floor(v / 25), Math.floor(v / 5) % 5, v % 5, o.s);
-      function tuft(i) { const [x, y, k] = gaps[i], q = seeded(300 + i), g = gg; g.save(); g.lineCap = 'round'; for (let j = 0; j < 5; j++) { const a = q(-1, 1), l = q(13, 25) * k; g.strokeStyle = mix('#4f9d4a', '#a4d864', q(0, 1)); g.lineWidth = q(2.2, 3.6) * k; g.beginPath(); g.moveTo(x + a * 6 * k, y + 5 * k); g.quadraticCurveTo(x + a * 8 * k, y - l * .4, x + a * 17 * k, y - l); g.stroke(); }
+      function tuft(g, i) { const [x, y, k] = gaps[i], q = seeded(300 + i); g.save(); g.lineCap = 'round'; for (let j = 0; j < 5; j++) { const a = q(-1, 1), l = q(13, 25) * k; g.strokeStyle = mix('#4f9d4a', '#a4d864', q(0, 1)); g.lineWidth = q(2.2, 3.6) * k; g.beginPath(); g.moveTo(x + a * 6 * k, y + 5 * k); g.quadraticCurveTo(x + a * 8 * k, y - l * .4, x + a * 17 * k, y - l); g.stroke(); }
         const m = i % 3 ? 1 : 2; for (let j = 0; j < m; j++) { const X = x + (j ? -13 : 5) * k, Y = y - (j ? 4 : 10) * k, r = 7 * k, c = INKS[(i * 3 + j) % 5]; g.fillStyle = i % 4 ? tone(c.fl, .45) : '#ffffff'; g.beginPath(); for (let p = 0; p < 5; p++) { const a = p * TAU / 5 + i; g.moveTo(X + Math.cos(a) * r * .9 + r * .7, Y + Math.sin(a) * r * .75); g.ellipse(X + Math.cos(a) * r * .9, Y + Math.sin(a) * r * .75, r * .7, r * .6, 0, 0, TAU); } g.fill(); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(X, Y, r * .55, 0, TAU); g.fill(); } g.restore(); }
       /* かざり。1回のごほうびに1つずつふえる */
       const AR = { x: 683, y: 426, rx: 250, ry: 246 }, LAMP = [[352, 268], [1014, 268]], archAt = (a, e = 0) => [AR.x - Math.cos(a) * (AR.rx + e), AR.y - Math.sin(a) * (AR.ry + e)];
@@ -311,7 +320,9 @@
         const q = seeded(41); g.lineCap = 'round'; for (const [w, c] of [[9, '#c9a782'], [6, '#fff6e6']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (const e of [-11, 11]) { g.moveTo(AR.x - AR.rx - e, AR.y); g.ellipse(AR.x, AR.y, AR.rx + e, AR.ry + e, 0, Math.PI, TAU); } for (let i = 1; i < 18; i++) { const a = i / 18 * Math.PI, p = archAt(a, -11), r = archAt(a + .05, 11); g.moveTo(p[0], p[1]); g.lineTo(r[0], r[1]); } g.stroke(); }
         for (let i = 0; i < 46; i++) { const a = (i + q(0, 1)) / 46 * Math.PI, p = archAt(a, q(-14, 14)); api.leaf(g, p[0], p[1], q(24, 36), q(0, TAU), mix('#4fae52', '#a3dc6c', q(0, 1)), .42); }
       }
-      function archFlowers(g, n) { for (let j = n ? 9 + (n - 1) * 3 : 0; j < 9 + n * 3; j++) { const a = ((j * .618 + .5) % 1) * (Math.PI - .16) + .08, p = archAt(a, (j % 3 - 1) * 12), c = INKS[(j * 2) % 5].fl; api.flower(g, p[0], p[1], 17 + (j * 5 % 4) * 2, c, { rot: j, n: 5 + j % 2, core: j % 2 ? '#ffd357' : '#fff3c4' }); } }
+      const archSpot = j => archAt(((j * .618 + .5) % 1) * (Math.PI - .16) + .08, (j % 3 - 1) * 12);
+      function archFlowers(n, fn) { for (let j = n > 1 ? 9 + n * 3 : 0; j < 12 + n * 3; j++) fn(j); }   // n 回目に咲く花の番号
+      function archFlower(g, j) { { const p = archSpot(j), c = INKS[(j * 2) % 5].fl; api.flower(g, p[0], p[1], 17 + (j * 5 % 4) * 2, c, { rot: j, n: 5 + j % 2, core: j % 2 ? '#ffd357' : '#fff3c4' }); } }
       function lamp(g, x, y, d) { g.lineCap = 'round'; for (const [w, c] of [[10, '#7a5a48'], [5, '#a98468']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x - d * 26, 436); g.lineTo(x - d * 26, y - 42); g.quadraticCurveTo(x - d * 24, y - 62, x - d * 4, y - 58); g.quadraticCurveTo(x, y - 56, x, y - 40); g.stroke(); } g.fillStyle = '#7a5a48'; rr(g, x - 15, y - 36, 30, 9, 4); g.fill(); rr(g, x - 13, y + 24, 26, 8, 4); g.fill(); const c = g.createRadialGradient(x - 5, y - 8, 3, x, y, 34); c.addColorStop(0, '#fffbe0'); c.addColorStop(.6, '#ffdc7a'); c.addColorStop(1, '#ffb04a'); g.fillStyle = c; g.beginPath(); g.ellipse(x, y - 2, 23, 28, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(200,120,40,.45)'; g.lineWidth = 2; g.beginPath(); for (const e of [6, 15]) g.ellipse(x, y - 2, e, 28, 0, 0, TAU); g.stroke(); for (const [a, l] of [[-2.6, 34], [-.5, 34], [-1.2, 26]]) api.leaf(g, x - d * 26, 436, l, a, '#6cc255', .42); }
       function bunting(g) { for (const d of [-1, 1]) { const [x0, y0] = d < 0 ? [LAMP[0][0] + 26, 214] : [LAMP[1][0] - 26, 214], [x1, y1] = archAt(d < 0 ? .62 : Math.PI - .62), cx = (x0 + x1) / 2, cy = Math.max(y0, y1) + 34, P = t => [(1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * cx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * cy + t * t * y1]; g.strokeStyle = '#fff6e6'; g.lineWidth = 4; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx, cy, x1, y1); g.stroke(); for (let i = 0; i < 5; i++) { const a = P(i / 5 + .03), b = P((i + 1) / 5 - .03), c = INKS[(i * 2 + (d > 0 ? 1 : 0)) % 5].fl; g.fillStyle = c; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 30); g.fill(); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo((a[0] * 2 + b[0]) / 3, (a[1] * 2 + b[1]) / 3); g.lineTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 30); g.fill(); } } }
       function mushroom(g, x, y, s, col) { g.save(); g.translate(x, y); g.scale(s, s); api.shadow(g, 4, 0, 62, 13, .4); { const c = g.createLinearGradient(-30, 0, 32, 0); c.addColorStop(0, '#fffaf0'); c.addColorStop(1, '#e6cfb6'); g.fillStyle = c; } g.beginPath(); g.moveTo(-26, -56); g.quadraticCurveTo(-36, -8, -32, 0); g.quadraticCurveTo(0, 9, 32, 0); g.quadraticCurveTo(36, -8, 26, -56); g.fill(); g.fillStyle = '#a8683e'; g.beginPath(); g.moveTo(-12, 3); g.lineTo(-12, -20); g.arc(0, -20, 12, Math.PI, 0); g.lineTo(12, 3); g.fill(); g.fillStyle = '#ffd357'; g.beginPath(); g.arc(7, -13, 2.4, 0, TAU); g.fill(); const c = g.createRadialGradient(-22, -98, 8, 0, -66, 74); c.addColorStop(0, tone(col, .45)); c.addColorStop(.5, col); c.addColorStop(1, tone(col, -.28)); g.fillStyle = c; g.beginPath(); g.moveTo(-60, -52); g.bezierCurveTo(-62, -128, 62, -128, 60, -52); g.quadraticCurveTo(0, -36, -60, -52); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); for (const [a, b, r] of [[-30, -76, 10], [2, -92, 12], [33, -72, 9], [-6, -62, 7], [-46, -58, 5]]) { g.moveTo(a + r, b); g.ellipse(a, b, r, r * .8, 0, 0, TAU); } g.fill(); g.restore(); }
@@ -340,7 +351,7 @@
       const trail = [], path = [];
       const prints = [], damps = [], flowers = [], crowns = [], spray = [], butter = [], flock = [];
       const motes = api.motes(190), finger = [], Z = [], halos = [], halo = (x, y, r, k = .62) => { if (halos.length > 40) halos.shift(); halos.push({ x, y, r, k, t: 0 }); };
-      let phase = 'play', pt = 0, score = 0, pays = past, mk = past % 5, ma = 0, cast = false, hopI = 0, soaked = false, lotus = 0, plan = [], fwT = 0, tuneI = 0, rainV = -1, lastTick = -1, tufts = 0, tuftTo = 0, wind = 0;
+      let phase = 'play', pt = 0, score = 0, pays = past, mk = past % 5, ma = 0, cast = false, hopI = 0, soaked = false, lotus = 0, plan = [], fwT = 0, tuneI = 0, rainV = -1, lastTick = -1, tufts = 0, tuftTo = 0, wind = 0, lampA = past > 2 ? 1 : 0;
       const fws = [], guests = [], sprouts = [], faces = [];
       let preA = 0, bowA = 0, bowSweep = 0, ops = 0, lastNote = -1, run = 0, sparked = false, parade = false, glowUp = 0;
       let dripT = 1.2, drip = null, birdT = 7, bird = null, twT = 0, quiet = 0;
@@ -371,7 +382,7 @@
       function wetten(a, p) { if (a.ca !== p.i || a.wet < .05) { a.cb = a.wet > .2 ? a.ca : p.i; a.ca = p.i; a.same = 0; } else if (++a.same > 5) a.cb = a.ca; a.wet = 1; }
       // 足が1歩ついた
       function foot(a, side, big) {
-        const s = S(a.y) * a.size, lead = a === crew[0], lat = side * (big ? 25 : 17.5) * s, fx = a.x - a.dy * lat, fy = a.y + a.dx * lat * .74, p = pudAt(a.x, a.y, .97);
+        const s = S(a.y) * a.size, lead = a === crew[0], lat = side * (big ? 25 : 17.5) * s, fx = a.x - a.dy * lat, fy = a.y + a.dx * lat * .74, p = pudAt(a.x, a.y, .97) || pudAt(fx, fy, 1.03);
         for (const f of flowers) if (f.t > .3 && !f.hop && Math.abs(f.x - fx) < 34 && Math.abs(f.y - fy) < 24) { if (f.bump < .3) { petal(f.ca, f.x, f.y - 40 * f.s, api.range(-60, 60), -90, 90, 1.3); say('musicbox', 5 + (f.ca * 2) % 7, .06); } f.bump = 1; }
         if (p) { wetten(a, p); if (!big && T - a.sp0 > .085) { a.sp0 = T; const v = clamp(.16 + a.sp / 1900, .16, .5); splash(p, fx, fy, v, a, true); if (lead) say(VOICE[a.kind], [0, 2, 3, 4, 1][p.i] + (side > 0 ? 5 : 3), .09); } return; }
         if (phase === 'bloom') { if (pt > .9 && flowers.length < 150 && !flowers.some(f => Math.abs(f.x - fx) < 40 && Math.abs(f.y - fy) < 28)) { const c = run++ % 5; grow(fx, fy, (FTYPE[a.kind] + pays) % 5, c, (c + 2) % 5, .7 * s, 0); if (lead) say('musicbox', 3 + run % 8, .08); } return; }
@@ -436,7 +447,7 @@
       function placeOf(i) { const off = i ? (i % 2 ? -1 : 1) * Math.ceil(i / 2) : 0; if (mk === 1) { const p = PUD[HOPS[clamp(hopI - 1, 0, 4)]]; return [p.x + off * 74, p.y + (i ? -10 + 16 * (i % 2) : 8)]; } if (mk === 2) return [683 + off * 142, 886 - Math.abs(off) * 9]; if (mk === 3) return [683 + off * 150, 838 - Math.abs(off) * 24]; return [PUD[0].x + off * 92, PUD[0].y + (i ? 2 - 14 * (i > 2) : 16)]; }
       const HOPS = [0, 1, 3, 4, 2];
       function geyser(p) { // どっぱーん。水たまりの色の大きな水柱
-        const s = S(p.y), x = p.x, y = p.y; soaked = true; p.e = 1.6; for (let i = 0; i < 4; i++) ripple(p, x, y, 1.2 - i * .15, i * .14); crowns.push({ x, y, r: p.rx * .62, h: 250 * s, t: 0, life: 1.05, i: p.i }, { x, y, r: p.rx * .44, h: 340 * s, t: -.1, life: 1.15, i: p.i });
+        const s = S(p.y), x = p.x, y = p.y; soaked = true; p.e = 1.6; for (let i = 0; i < 4; i++) ripple(p, x, y, 1.2 - i * .15, i * .14); crowns.push({ x, y, r: p.rx * .66, h: 165 * s, t: 0, life: 1.05, i: p.i }, { x, y: y + 6, r: p.rx * .62, h: 300 * s, t: -.06, life: 1.15, i: p.i, f: 1 });
         for (let i = 0; i < 40; i++) { const q = i / 40 * TAU, v = api.range(.2, 1); addDrop(x + Math.cos(q) * 40, y + Math.sin(q) * 14, 10, Math.cos(q) * v * 330, Math.sin(q) * v * 130, api.range(520, 980) * (1.25 - v * .45), api.range(6, 12), i % 4 ? p.i : (p.i + i) % 5, false); }
         sfx.fx('splash', { vol: 1.2, deg: -4 }); sfx.fx('whoosh', { vol: .4, deg: 2 }); for (let i = 0; i < 4; i++) sfx.note('marimba', [0, 2, 3, 5][i] + p.i, { vol: .09, delay: .08 + i * .07 }); for (const L of [crew, waits]) for (const a of L) if (a) { a.joy = 2; if (!a.j && a !== crew[0]) a.sq.kick(3); } poro.hop.kick(4); poro.joy = 2; for (const b of bushes) if (Math.hypot(b.x - x, b.y - y) < 620) b.sw.kick(b.x > x ? .5 : -.5);
       }
@@ -494,7 +505,7 @@
           if (mk === 4) { if (pt > 1 && pt < 8.6) { if (api.rand() < .55) petal(6, api.range(-60, W + 260), -30, api.range(-190, -60), api.range(90, 170), 14, api.range(3.4, 5)); } }
           if (sparked && pt < 8 && mk > 1 && Math.floor(pt / .36) !== Math.floor((pt - dt) / .36)) { const m = TUNE[mk - 2], d = m[tuneI++ % m.length]; if (d > -9) sfx.note(mk === 2 ? 'flute' : 'musicbox', d, { vol: mk === 2 ? .05 : .08 }); }
           if (pt > 6 && pt - dt <= 6 && pays <= ORN.length) { const o = ORN[pays - 1]; if (o.toys) { const n0 = toys.length; o.toys(); for (let i = n0; i < toys.length; i++) { ripple(toys[i].p, toys[i].x, toys[i].y, .7); sfx.fx('pop', { vol: .4, deg: i, delay: (i - n0) * .1 }); } } else { sprouts.push({ x: o.x, y: o.y, t: 0, paint: o.paint }); sfx.fx('sparkle', { vol: .6 }); } }
-          if (pt > 8.3 && pt - dt <= 8.3) { homeward(); tuftTo = Math.min(gaps.length, Math.min(pays, MAXN) * TUFT); if (pays <= MAXN) archFlowers(gg, pays); sfx.fx('whoosh', { vol: .3, deg: 4 }); }
+          if (pt > 8.3 && pt - dt <= 8.3) { homeward(); tuftTo = Math.min(gaps.length, Math.min(pays, MAXN) * TUFT); if (pays <= MAXN) { let i = 0; archFlowers(pays, j => { const p = archSpot(j); sprouts.push({ x: p[0], y: p[1], t: -(i++) * .12, d: .5, paint: g => archFlower(g, j) }); }); } sfx.fx('whoosh', { vol: .3, deg: 4 }); }
           if (poro.joy > .5 && Math.abs(poro.hop.v) < .05 && api.rand() < .06) poro.hop.kick(3.2);
           if (pt > 10.4) endBloom();
         }
@@ -505,8 +516,9 @@
         if (phase === 'bloom' && mk === 0) { bowSweep = Math.min(1, bowSweep + (pt > .7 ? dt / 1.6 : 0)); bowA = lerp(bowA, 1, 1 - Math.exp(-dt * 3)); } else { bowA *= Math.exp(-dt * .3); if (bowA < .03) bowA = 0; }
         for (let i = fws.length - 1; i >= 0; i--) { const f = fws[i], t0 = f.t; f.t += dt; if (f.t >= .5 && t0 < .5) { sfx.fx('pop', { vol: .5, deg: -5 }); sfx.fx('crumble', { vol: .16, delay: .08 }); sfx.note('bell', [0, 2, 4, 5, 7][f.c], { vol: .07 }); for (const M of [crew, waits]) for (const a of M) if (a && !a.j && a.walk < .1 && a.y - a.lift > 0) { a.joy = 1.6; if (api.rand() < .7) jump(a, a.x, a.y, .7); } poro.hop.kick(3); } if (f.t > 2.2) fws.splice(i, 1); }
         for (let i = guests.length - 1; i >= 0; i--) { const q = guests[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.k === 'balloon') q.vy = lerp(q.vy, -9 + (q.y - q.ty) * -.12, .02); if (q.x > W + 420 || q.t > 30) guests.splice(i, 1); }
-        for (let i = sprouts.length - 1; i >= 0; i--) { const q = sprouts[i]; q.t += dt / .8; if (q.t >= 1) { q.paint(gg); sprouts.splice(i, 1); } }
-        if (tufts < tuftTo && Math.floor(T * 24) !== Math.floor((T - dt) * 24)) { const q = gaps[tufts]; tuft(tufts++); if (q[0] > 0 && q[0] < W) twinkle(q[0], q[1] - 8, 0, -30, 0, .5); }
+        for (let i = sprouts.length - 1; i >= 0; i--) { const q = sprouts[i]; q.t += dt / (q.d || .8); if (q.t >= 1) { q.paint(gg); sprouts.splice(i, 1); } }
+        lampA = lerp(lampA, pays > 3 || pays === 3 && (phase === 'play' || pt > 7) ? 1 : 0, 1 - Math.exp(-dt * 2));
+        if (tufts < tuftTo && Math.floor(T * 24) !== Math.floor((T - dt) * 24)) { const n = tufts++, q = gaps[n]; sprouts.push({ x: q[0], y: q[1], t: 0, d: .34, paint: g => tuft(g, n) }); if (q[0] > 0 && q[0] < W) twinkle(q[0], q[1] - 8, 0, -30, 0, .5); }
         glowUp = lerp(glowUp, phase === 'bloom' && pt > .8 && (mk === 0 || mk === 4) ? 1 : 0, 1 - Math.exp(-dt * 1.6));
         for (let i = flowers.length - 1; i >= 0; i--) {
           const f = flowers[i]; f.t += dt; f.bump = Math.max(0, f.bump - dt * 1.4);
@@ -574,8 +586,8 @@
       }
       for (let k = 0; k < codes.length; k++) { const o = spotOf(k), v = codes[k]; if (o.where < 2) plantAt(o, v); else { grow(o.x, o.y, Math.floor(v / 25), Math.floor(v / 5) % 5, v % 5, o.s, -9); const f = flowers[flowers.length - 1]; f.keep = f.rang = true; f.where = 2; } }
       for (let n = 0; n < Math.min(past, MAXN); n++) for (const o of offstage(n)) plantAt(o, o.v);
-      tuftTo = Math.min(gaps.length, Math.min(past, MAXN) * TUFT); while (tufts < tuftTo) tuft(tufts++);
-      for (let n = 0; n < Math.min(past, ORN.length); n++) { if (ORN[n].toys) ORN[n].toys(); else ORN[n].paint(gg); } for (let n = 1; n <= Math.min(past, MAXN); n++) archFlowers(gg, n);
+      tuftTo = Math.min(gaps.length, Math.min(past, MAXN) * TUFT); while (tufts < tuftTo) tuft(gg, tufts++);
+      for (let n = 0; n < Math.min(past, ORN.length); n++) { if (ORN[n].toys) ORN[n].toys(); else ORN[n].paint(gg); } for (let n = 1; n <= Math.min(past, MAXN); n++) archFlowers(n, j => archFlower(gg, j));
       return {
         update,
         down(p) {
@@ -618,9 +630,9 @@
           g.drawImage(scene, BLEED.x, BLEED.y, BLEED.w, BLEED.h);
           for (const b of flock) birdArt(g, b.x, b.y, .92, INKS[b.c].fl, Math.sin(T * 13 + b.p), 1);
           for (const b of bushes) if (!b.fg) drawBush(g, b);
-          g.drawImage(gard, GA.x, GA.y, GA.w, GA.h); for (const q of sprouts) { const u = clamp(q.t / .8, 0, 1), k = Math.max(.02, easeBack(u)); g.save(); g.translate(q.x, q.y); g.scale(k, k); g.translate(-q.x, -q.y); q.paint(g); g.restore(); }
+          g.drawImage(gard, GA.x, GA.y, GA.w, GA.h); for (const q of sprouts) { if (q.t < 0) continue; const u = clamp(q.t / .8, 0, 1), k = Math.max(.02, easeBack(u)); g.save(); g.translate(q.x, q.y); g.scale(k, k); g.translate(-q.x, -q.y); q.paint(g); g.restore(); }
           const M = MOOD[mk]; if (M && ma > .012) { g.save(); g.globalCompositeOperation = 'multiply'; const c = g.createLinearGradient(0, 178, 0, 222); c.addColorStop(0, alpha(M.ground, 0)); c.addColorStop(1, alpha(M.ground, ma)); g.fillStyle = c; g.fillRect(BLEED.x, 178, BLEED.w, BLEED.y + BLEED.h - 178); g.restore(); }
-          if (pays > 3 || pays === 3 && !sprouts.length && phase === 'play') for (const [x, y] of LAMP) { const k = mk === 2 || mk === 3 ? ma : 0; api.glow(g, x, y, 56 + k * 74, '#ffcf6a', .3 + k * .34 + Math.sin(T * 2 + x) * .04); }
+          if (lampA > .02) for (const [x, y] of LAMP) { const k = mk === 2 || mk === 3 ? ma : 0; api.glow(g, x, y, 56 + k * 74, '#ffcf6a', lampA * (.3 + k * .34 + Math.sin(T * 2 + x) * .04)); }
           for (const f of fws) drawFirework(g, f);
           /* 水たまり */
           for (const p of PUD) drawPuddle(g, p);
@@ -633,11 +645,11 @@
           for (const f of finger) { const u = f.t / .7; g.fillStyle = `rgba(255,255,255,${.55 * (1 - u)})`; g.beginPath(); g.ellipse(f.x, f.y, 9 * (1 - u * .5), 6 * (1 - u * .5), 0, 0, TAU); g.fill(); }
           /* 立っているもの（奥から順に） */
           Z.length = 0; for (const f of flowers) if (f.t > 0) Z.push(f); for (const a of crew) Z.push(a); for (const a of waits) if (a) Z.push(a); for (const a of others) Z.push(a); for (const o of toys) Z.push(o); Z.push(poro); if (bird) Z.push(bird); if (lotus > .01) Z.push(LOTUS[0], LOTUS[1]); Z.sort((a, b) => a.y - b.y);
-          for (const c of crowns) if (c.t >= 0 && !c.step) crown(api, g, c.x, c.y, c.r, c.h, c.t, INKS[c.i].water, -1);
+          for (const c of crowns) if (c.t >= 0 && !c.step && !c.f) crown(api, g, c.x, c.y, c.r, c.h, c.t, INKS[c.i].water, -1);
           const put = chain(); let run1 = false;
           for (const o of Z) { if (o.tag === 'f') { if (!run1) { g.save(); put.reset(); run1 = true; } drawFlower(g, o, put); continue; } if (run1) { g.restore(); run1 = false; } if (o.tag === 'a') drawAnimal(g, o, false); else if (o.tag === 'p') drawPoro(g); else if (o.tag === 't') drawToy(g, o); else if (o.tag === 'l') drawLotus(g, o.front); else drawBird(g, o); } if (run1) g.restore();
           g.drawImage(front, FR.x, FR.y, FR.w, FR.h);
-          for (const c of crowns) if (c.t >= 0) crown(api, g, c.x, c.y, c.r, c.h, c.t, INKS[c.i].water, 1);
+          for (const c of crowns) if (c.t >= 0) { if (c.f) fountain(api, g, c.x, c.y, c.r, c.h, c.t, INKS[c.i].water); else crown(api, g, c.x, c.y, c.r, c.h, c.t, INKS[c.i].water, 1); }
           g.save(); put.reset(); for (const d of spray) { const q = Math.atan2(d.vy - d.vz, d.vx) + Math.PI / 2, c = Math.cos(q) * d.r / 11.5, n = Math.sin(q) * d.r / 11.5; put.to(g, c, n, -n, c, d.x, d.y - d.z); g.drawImage(DROP[d.c], -12, -20, 24, 34); } g.restore();
           g.save(); put.reset(); { const ga = g.globalAlpha; for (const q of pets) { const w = q.c === 5 ? 1.2 * Math.sin(Math.PI * clamp(q.t / q.life, 0, 1)) + .05 : q.r * (q.c === 6 ? 1.35 : 1), c = Math.cos(q.a) * w, n = Math.sin(q.a) * w, f = q.c === 5 ? 1.33 : .5 + .5 * Math.abs(Math.cos(q.t * 4 + q.a)); g.globalAlpha = ga * clamp((q.life - q.t) / .5, 0, 1); put.to(g, c, n, -n * f, c * f, q.x, q.y); g.drawImage(PETAL[q.c], -12, -9, 24, 18); } } g.restore();
           for (const b of butter) if (b.t > 0) { const f = b.rest ? .45 + .4 * Math.abs(Math.sin(b.t * 2.4 + b.p)) : .35 + .65 * Math.abs(Math.sin(b.t * 11 + b.p)), z = b.s * Math.min(1, b.t * 3); g.save(); g.globalAlpha *= clamp((b.life - b.t) / .8, 0, 1); g.translate(b.x, b.y); g.scale(z, z); g.rotate(clamp(b.vx / 500, -.4, .4)); for (const d of [-1, 1]) { g.fillStyle = INKS[b.c].fl; g.beginPath(); g.ellipse(d * 11 * f, -5, 12 * f, 11, d * .5, 0, TAU); g.ellipse(d * 8 * f, 8, 8 * f, 8, -d * .4, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(d * 12 * f, -6, 5 * f, 5, 0, 0, TAU); g.fill(); } g.fillStyle = '#7a5a4c'; g.beginPath(); g.ellipse(0, 0, 2.6, 9, 0, 0, TAU); g.fill(); g.restore(); }
@@ -682,7 +694,7 @@
       function drawLotus(g, fr) { // まんなかの水たまりから咲く大きなはす。動物が中に乗る
         const x = PUD[0].x, y = PUD[0].y + 26, u = lotus, o = .25 + .75 * smooth(clamp((u - .15) / .85, 0, 1)), art = LOT[Math.floor((pays - 1) / 5) % 3], pet = (a, l, w) => { const c = Math.cos(a), n = Math.sin(a); g.save(); g.transform(c * w * u, n * w * u, -n * l * u, c * l * u, x, y); g.drawImage(art, -75, -258, 150, 262); g.restore(); }, sw = Math.sin(T * 1.6) * .02;
         if (!fr) { g.fillStyle = `rgba(70,160,90,${.9 * u})`; g.beginPath(); g.ellipse(x, y + 6, 300 * u, 60 * u, 0, 0, TAU); g.fill(); api.glow(g, x, y - 130, 420 * u, '#fff3c0', .8 * u, false); for (const a of [1.5, 1.12, .74, .37, 0]) for (const d of a ? [-1, 1] : [1]) pet(d * a * o + sw, a > 1.4 ? 1.24 : 1.42 - a * .14, 1.3); for (const a of [.92, .55, .19]) for (const d of [-1, 1]) pet(d * a * o - sw, 1.1, 1.16); }
-        else { for (const a of [1.46, 1.06, .64, .21]) for (const d of [-1, 1]) pet(d * a * o + sw, a > 1.2 ? .92 : a > 1 ? .6 : .44, a > 1.2 ? .95 : 1.16); }
+        else { for (const [a, l, w] of [[1.46, .95, .98], [1.02, .66, 1.1], [.52, .5, 1.16], [0, .43, 1.2]]) for (const d of a ? [-1, 1] : [1]) pet(d * a * o + sw, l, w); }
       }
       function drawToy(g, o) { const s = S(o.y) * (o.k ? .72 : .74), z = Math.sin(T * 2.2 + o.ph) * 2.4 + Math.abs(Math.sin(T * 9)) * (o.hop || 0) * 9, u = o.t < .6 ? Math.max(.02, easeBack(clamp(o.t / .6, 0, 1))) : 1, w = s * u; g.fillStyle = alpha(tone(o.p.C.deep, -.35), .32); g.beginPath(); g.ellipse(o.x, o.y + 3, 32 * w, 9 * w, 0, 0, TAU); g.fill(); g.save(); g.translate(o.x, o.y - z); g.rotate(Math.sin(T * 1.7 + o.ph) * .06 + clamp(o.vx / 900, -.2, .2)); if (o.k) { g.scale(w, w); g.drawImage(TOY[1], -50, -62, 100, 84); } else { g.scale(w * o.dir, w); g.drawImage(TOY[0], -42, -70, 84, 84); } g.restore(); }
       function drawBush(g, b) { g.save(); g.translate(b.x, b.y); g.rotate(Math.sin(T * .8 + b.ph) * .012 + b.sw.v * .5); g.drawImage(b.c, -b.w / 2 - M, -b.h - M, b.w + M * 2, b.h + M); g.restore(); }
@@ -738,10 +750,10 @@
       for (const [q, pts] of [['#dfe5ee', [[-10, 101, 66, 25], [128, 101, 62, 25], [262, 101, 60, 25], [214, 164, 62, 46], [-20, 130, 60, 32]]], ['#f3eadc', [[60, 101, 64, 25], [194, 101, 64, 25], [44, 130, 70, 32], [268, 130, 50, 32], [-8, 166, 66, 48], [280, 166, 40, 48]]], ['#e9dfe8', [[62, 166, 74, 48], [140, 166, 70, 48]]]]) { g.fillStyle = k.tone(q, -.22); g.beginPath(); for (const [x, y, w, h] of pts) g.roundRect ? g.roundRect(x, y + 3, w, h, 11) : g.rect(x, y + 3, w, h); g.fill(); g.fillStyle = q; g.beginPath(); for (const [x, y, w, h] of pts) g.roundRect ? g.roundRect(x, y, w, h, 11) : g.rect(x, y, w, h); g.fill(); }
       const T0 = 1.8, q = t % T0, z = q < 1 ? Math.sin(q * Math.PI) * 52 : 0, u = (q - 1) / .62, sq = q > 1 ? Math.exp(-(q - 1) * 7) * .16 : 0;
       g.fillStyle = 'rgba(66,84,140,.28)'; g.beginPath(); g.ellipse(176, 151, 107, 40, 0, 0, TAU); g.fill(); const wg = g.createLinearGradient(0, 118, 0, 186); wg.addColorStop(0, '#3f9ce0'); wg.addColorStop(1, '#a4e0fc'); g.fillStyle = wg; g.beginPath(); g.ellipse(176, 151, 99, 34, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); const cx = Math.sin(t * .4) * 6; for (const [x, y, r] of [[118, 146, 13], [134, 149, 17], [150, 146, 12], [214, 166, 14], [232, 164, 17], [248, 161, 10]]) { g.moveTo(x + cx + r, y); g.ellipse(x + cx, y, r, r * .42, 0, 0, TAU); } g.fill();
-      if (u > 0 && u < 1.2) { g.strokeStyle = `rgba(255,255,255,${Math.max(0, 1 - u / 1.2)})`; g.lineWidth = 4; g.beginPath(); g.ellipse(176, 152, 34 + u * 48, 12 + u * 16, 0, 0, TAU); g.stroke(); crown(k, g, 176, 152, 62, 66, Math.min(1, u / 1.0), '#7fd0f8', -1); }
+      if (u > 0 && u < 1.2) { g.strokeStyle = `rgba(255,255,255,${Math.max(0, 1 - u / 1.2)})`; g.lineWidth = 4; g.beginPath(); g.ellipse(176, 152, 34 + u * 48, 12 + u * 16, 0, 0, TAU); g.stroke(); }
       g.save(); g.translate(172, 156 - z); g.scale(1 + sq, 1 - sq); bootSide(k, g, 20, -5, .92, '#ffbe1f', 0); bootSide(k, g, -18, 4, .98, '#ffd02e', 0); g.restore();
-      if (u > 0 && u < 1) { crown(k, g, 176, 154, 66, 60, u, '#7fd0f8', 1); for (let i = 0; i < 6; i++) { const a = i / 5 * Math.PI, d = 30 + u * 86; dropShape(k, g, 176 + Math.cos(a) * d, 138 - Math.sin(a) * d * .7 - 40 * u + 96 * u * u, 6, '#c9efff', 0); } }
-      ['#ff5f9e', '#ffac0c', '#4fb82f', '#8a62e8'].forEach((q2, i) => { const e = Math.max(0, Math.sin(t * 2.2 - i * .8)) * .16; g.save(); g.translate(30 + i * 40, 186 + (i % 2) * 11 - i * 2); g.scale(.62 + e, .5 + e); g.rotate(1.35); print(k, g, 'cat', i % 2 ? 1 : -1, q2, q2, false); g.restore(); });
+      if (u > 0 && u < 1) { crown(k, g, 176, 154, 66, 60, u, '#7fd0f8', 1); for (let i = 0; i < 5; i++) { const a = i / 4 * Math.PI, d = 30 + u * 86; dropShape(k, g, 176 + Math.cos(a) * d, 138 - Math.sin(a) * d * .7 - 40 * u + 96 * u * u, 6, '#c9efff', 0); } }
+      ['#ff5f9e', '#ffac0c', '#4fb82f', '#8a62e8'].forEach((q2, i) => { const e = Math.max(0, Math.sin(t * 2.2 - i * .8)) * .16; g.save(); g.translate(30 + i * 40, 186 + (i % 2) * 11 - i * 2); g.scale(.62 + e, .5 + e); g.rotate(1.35); g.fillStyle = q2; solePath(g); g.fill(); g.fillStyle = k.tone(q2, .8); g.beginPath(); for (const [x, y, a, b] of [[0, -8, 8, 6.4], [-8.4, -18, 3, 4], [-2.9, -23, 3, 4.2], [3.3, -23, 3, 4.2], [8.6, -18, 3, 4]]) { g.moveTo(x + a, y); g.ellipse(x, y, a, b, 0, 0, TAU); } g.rect(-5, 19, 10, 3); g.rect(-5, 25.5, 10, 3); g.fill(); g.restore(); });
     },
     /* ---- おみやげ ---- */
     gift(g, t, k) {
