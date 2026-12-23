@@ -28,11 +28,11 @@ struct OutMesh { std::string name; int mat=0; Cls cls=OPAQUE_; std::vector<V> v;
 
 // ---------------------------------------------------------------- 焼き込み
 struct Baker { Renderer&R; Scene&S;
-  vec3 radiance(vec3 p,vec3 n,float off,int spp,uint32_t id,bool thin){
+  vec3 radiance(vec3 p,vec3 n,float off,int spp,uint32_t id,bool thin,float jit=.9f){
     vec3 s(0);int got=0;tForceThin=thin;if(!std::isfinite(p.x+p.y+p.z+n.x+n.y+n.z)||length2(n)<.5f){static int w=0;if(w++<20)printf("bad bake point %g %g %g / %g %g %g\n",p.x,p.y,p.z,n.x,n.y,n.z);return vec3(0);}
     for(int k=0;k<spp;k++){Sampler sm(id,id>>16,k,3);Renderer::Aov av;vec3 d=-n;
       // わずかに傾けた視線(法線方向の鏡面ハイライトだけが焼き付くのを避ける)
-      vec2 u=sm.d2();Frame f(n);vec3 o=normalize(n+(f.t*(u.x-.5f)+f.b*(u.y-.5f))*.9f);d=-o;
+      vec2 u=sm.d2();Frame f(n);vec3 o=normalize(n+(f.t*(u.x-.5f)+f.b*(u.y-.5f))*jit);d=-o;
       vec3 c=R.trace({p+o*off,d,0},sm,av);if(std::isfinite(c.x+c.y+c.z)){s+=vec3(std::min(c.x,60.f),std::min(c.y,60.f),std::min(c.z,60.f));got++;}}
     tForceThin=false;return got?s/float(got):vec3(0);}
   // 三角形頂点の材質を評価
@@ -129,8 +129,8 @@ static Mesh icosphere(int lv){Mesh m;const float t=1.618034f;for(auto v:{vec3(-1
 #include "glb.h"
 
 int main(int argc,char**argv){
-  std::string outGlb="scene.glb",cache="cache",bakeFile,fromBake;float sppK=1,hairTol=0;gData="data";
-  for(int i=1;i<argc;i++){std::string a=argv[i];if(a=="--out")outGlb=argv[++i];else if(a=="--cache")cache=argv[++i];else if(a=="--data")gData=argv[++i];else if(a=="--spp-scale")sppK=atof(argv[++i]);else if(a=="--save-bake")bakeFile=argv[++i];else if(a=="--from-bake")fromBake=argv[++i];else if(a=="--hair-tol")hairTol=atof(argv[++i]);}
+  std::string outGlb="scene.glb",cache="cache",bakeFile,fromBake;bool rebake=false;float sppK=1,hairTol=0;gData="data";
+  for(int i=1;i<argc;i++){std::string a=argv[i];if(a=="--out")outGlb=argv[++i];else if(a=="--cache")cache=argv[++i];else if(a=="--data")gData=argv[++i];else if(a=="--spp-scale")sppK=atof(argv[++i]);else if(a=="--save-bake")bakeFile=argv[++i];else if(a=="--from-bake")fromBake=argv[++i];else if(a=="--rebake-small")rebake=true;else if(a=="--hair-tol")hairTol=atof(argv[++i]);}
   gCache=cache;mkdir(gCache.c_str(),0755);gDetail=1;double T0=now();
   auto SPP=[&](int n){return std::max(2,int(n*sppK+.5f));};
   World w;buildMaterials(w);buildHall(w);buildChandelier(w);buildUnicorn(w,false);buildSwan(w);buildPrincess(w,0);buildWaterFlowers(w);lights(w);Scene&S=w.s;
@@ -144,7 +144,7 @@ int main(int argc,char**argv){
   std::vector<OutMesh> out;
   auto finishAll=[&]{if(hairTol>0)for(auto&o:out)if(o.name.rfind("strand_hair",0)==0){size_t a=o.v.size();resimplify(o,hairTol);printf("%s %zu -> %zu\n",o.name.c_str(),a,o.v.size());}};
   Renderer R(S);R.clampV=12;R.maxDepth=24;R.pixAng=8; // t≈0.5mm の一次ヒットで pix≈4mm
-  if(fromBake.empty())R.buildPhotons(12000000,.01f);printf("built %.0fs\n",now()-T0);
+  if(fromBake.empty()||rebake)R.buildPhotons(12000000,.01f);printf("built %.0fs\n",now()-T0);
   Baker B{R,S};
   std::vector<unsigned> geomIdOf(S.geos.size(),~0u);for(size_t id=0;id<R.topGeo.size();id++)if(R.topGeo[id])for(size_t k=0;k<nStatic;k++)if(S.geos[k].get()==R.topGeo[id])geomIdOf[k]=id;
   std::vector<unsigned> instTopId(S.insts.size(),~0u);for(size_t id=0;id<R.instOf.size();id++)if(R.instOf[id]>=0)instTopId[R.instOf[id]]=id;
@@ -199,10 +199,10 @@ int main(int argc,char**argv){
     std::vector<vec3> L(np),A(np);vec3 head=gDress.axis+vec3(0,.55f,0);{Human&H=princess().H;head=H.world.pt(H.jpos("head"))+vec3(0,.06f,0);}
     uint32_t base=idBase;idBase+=np;int spp=SPP(hair?10:14);
     pfor(st.size(),[&](size_t s){for(size_t k=0;k<st[s].size();k++){auto&q=st[s][k];vec3 T=normalize(st[s][std::min(k+1,st[s].size()-1)].p-st[s][k?k-1:0].p);
-          vec3 d;if(hair){d=q.p-vec3(head.x,std::min(head.y,std::max(q.p.y,head.y-.25f)),head.z);d=normalize(d+vec3(0,0,.04f));}else d=vec3(0,.6f,.8f);
+          vec3 d;if(hair){d=q.p-vec3(head.x,std::min(head.y,std::max(q.p.y,head.y-.25f)),head.z);d=normalize(normalize(d)+vec3(-.35f,.1f,.9f));}else d=normalize(vec3(-.2f,.35f,.9f)); // 頭の外向きと撮影側の中間から見た色
           d=d-T*dot(d,T);d=normalize(d);size_t j=off[s]+k;
           Hit h;Surf su=B.surfAt(g,geomID,RTC_INVALID_GEOMETRY_ID,q.seg,std::min(q.u,.999f),0,d,&h);A[j]=su.base;
-          L[j]=B.radiance(q.p,d,q.r*1.6f+1e-5f,spp,base+j,false);}},8);
+          L[j]=B.radiance(q.p,d,q.r*1.15f+2e-6f,spp,base+j,false,0);}},8); // 細い毛を外さないよう正面から撃つ
     { // 近傍セル平均でノイズを抑える(毛束の濃淡は残す)
       float cs=hair?.006f:.012f;std::unordered_map<uint64_t,std::pair<vec3,vec3>> cell;auto key=[&](vec3 p){auto q=[&](float x){return (uint64_t)((int)std::floor(x/cs)+4096)&0x1fff;};return q(p.x)|(q(p.y)<<13)|(q(p.z)<<26);};
       size_t j=0;for(auto&s:st)for(auto&q:s){auto&c=cell[key(q.p)];c.first+=L[j];c.second+=A[j];j++;}
@@ -239,10 +239,13 @@ int main(int argc,char**argv){
       else{Hit h;h.p=xf[inst].pt(proto.P[i]);h.po=proto.P[i];h.ns=h.ng=wn;h.wo=wn;h.pix=.004f;h.mat=matId;Surf s;s.n=wn;mt.eval(h,s);albedoOf(mt,c,s,v);} };
     for(size_t i=0;i<proto.P.size();i++){V t=o.v[i];evalP(0,i,t,normalize(xf[0].nrm(proto.N[i])));o.v[i].alb=t.alb;o.v[i].a=t.a;}
     bool glass=(c==CLEAR||c==WATER||c==ICE);
-    uint32_t base=idBase;idBase+=xf.size()*64;int K=std::min<int>(20,proto.P.size());int spp=SPP(glass?24:16);
+    uint32_t base=idBase;idBase+=xf.size()*64;int K=std::min<int>(20,proto.P.size());
+    // 光を測る頂点。花や刺繍は重なりの下に隠れない外側寄りを選ぶ
+    std::vector<size_t> pick(proto.P.size());for(size_t i=0;i<pick.size();i++)pick[i]=i;
+    if(mt.name=="petal"||mt.name=="thread"){std::stable_sort(pick.begin(),pick.end(),[&](size_t a,size_t b){return sqr(proto.P[a].x)+sqr(proto.P[a].z)>sqr(proto.P[b].x)+sqr(proto.P[b].z);});pick.resize(std::max<size_t>(K,pick.size()*2/5));}int spp=SPP(glass?24:16);
     pfor(xf.size(),[&](size_t j){Rng r(base+j);
       double M[4][4]={{0}},b[3][4]={{0}};
-      for(int k=0;k<K;k++){size_t i=(size_t)((k+.5f)*proto.P.size()/K);vec3 wn=normalize(xf[j].nrm(proto.N[i]));
+      for(int k=0;k<K;k++){size_t i=pick[(size_t)((k+.5f)*pick.size()/K)];vec3 wn=normalize(xf[j].nrm(proto.N[i]));
         V t;evalP(j,i,t,wn);vec3 L=B.radiance(xf[j].pt(proto.P[i]),wn,.0004f,spp,base+j*64+k,mt.thin);
         float phi[4]={1,wn.x,wn.y,wn.z};
         for(int ch=0;ch<3;ch++){float al=glass?1.f:std::max(.02f,o.v[i].alb[ch]);for(int x=0;x<4;x++){b[ch][x]+=al*phi[x]*L[ch];}}
@@ -253,21 +256,23 @@ int main(int argc,char**argv){
         for(int p=0;p<4;p++){for(int q=p+1;q<4;q++){double f=A[q][p]/A[p][p];for(int y=p;y<5;y++)A[q][y]-=f*A[p][y];}}
         double s[4];for(int p=3;p>=0;p--){double v=A[p][4];for(int y=p+1;y<4;y++)v-=A[p][y]*s[y];s[p]=v/A[p][p];}
         // 地色のチャンネル差を補正
-        double num=0,den=0;for(int k=0;k<K;k++){size_t i=(size_t)((k+.5f)*proto.P.size()/K);double al=glass?1:o.v[i].alb[ch],ag=glass?1:o.v[i].alb.y;num+=ag*ag;den+=al*ag;}
+        double num=0,den=0;for(int k=0;k<K;k++){size_t i=pick[(size_t)((k+.5f)*pick.size()/K)];double al=glass?1:o.v[i].alb[ch],ag=glass?1:o.v[i].alb.y;num+=ag*ag;den+=al*ag;}
         double corr=den>1e-6?num/den:1;corr=std::min(4.0,std::max(.25,corr));
         for(int x=0;x<4;x++)o.il[j][x][ch]=(float)(s[x]*(M[0][0]>0?corr:1));}
       // 平均値の整合(予測と実測の比で定数項を合わせる)
     },4);
     // 実測と予測の比でチャンネルごとに校正
-    pfor(xf.size(),[&](size_t j){double m[3]={0,0,0},p[3]={0,0,0};for(int k=0;k<K;k+=4){size_t i=(size_t)((k+.5f)*proto.P.size()/K);vec3 wn=normalize(xf[j].nrm(proto.N[i]));
+    pfor(xf.size(),[&](size_t j){double m[3]={0,0,0},p[3]={0,0,0};for(int k=0;k<K;k+=4){size_t i=pick[(size_t)((k+.5f)*pick.size()/K)];vec3 wn=normalize(xf[j].nrm(proto.N[i]));
         vec3 L=B.radiance(xf[j].pt(proto.P[i]),wn,.0004f,spp,base+j*64+k,mt.thin);for(int ch=0;ch<3;ch++){float al=glass?1.f:o.v[i].alb[ch];m[ch]+=L[ch];p[ch]+=al*std::max(0.f,o.il[j][0][ch]+o.il[j][1][ch]*wn.x+o.il[j][2][ch]*wn.y+o.il[j][3][ch]*wn.z);}}
       for(int ch=0;ch<3;ch++){float f=p[ch]>1e-6?float(m[ch]/p[ch]):1;f=clampf(f,.5f,2.f);for(int x=0;x<4;x++)o.il[j][x][ch]*=f;}},4);
     printf("%-22s %6zu v x %5zu inst %.0fs\n",o.name.c_str(),o.v.size(),xf.size(),now()-T0);fflush(stdout);
     out.push_back(std::move(o));};
 
-  if(!fromBake.empty())out=loadBake(fromBake);else{
+  if(!fromBake.empty()){out=loadBake(fromBake);if(rebake){std::vector<OutMesh> keep;for(auto&o:out)if(o.inst.empty()&&o.name.rfind("strand_",0)!=0)keep.push_back(std::move(o));out.swap(keep);}}
+  if(fromBake.empty()||rebake){
   // 静的ジオメトリ
   for(size_t k=0;k<nStatic;k++){Geo*g=S.geos[k].get();if(geomIdOf[k]==~0u)continue;
+    if(g->type==0&&rebake)continue;
     if(g->type==0)doMesh(g,geomIdOf[k],-1);
     else if(g->type==1)doCurves(g,geomIdOf[k]);
     else{Mesh ico=icosphere(1);std::vector<Xf> xf;std::vector<vec4> ia;for(auto&p:g->sph.P){xf.push_back(xfT(p.xyz())*xfS(p.w));ia.push_back(vec4());}
@@ -277,7 +282,7 @@ int main(int argc,char**argv){
     for(size_t gi=0;gi<S.objs[ob].g.size();gi++){Geo*g=S.objs[ob].g[gi].get();
       if(g->type==0){vec3 lo,hi;g->mesh.bounds(lo,hi);float sc=0;for(int i:ids){auto&x=S.insts[i].x;sc=std::max(sc,std::max(length(x.c0),std::max(length(x.c1),length(x.c2))));}
         bool big=length(hi-lo)*sc>.3f||classify(S.mats[g->mat])==CORNEA||S.mats[g->mat].name=="sclera"||S.mats[g->mat].name=="hornIce"||S.mats[g->mat].name=="uniEye";
-        if(big){for(int i:ids)doMesh(g,gi,i);}
+        if(big){if(!rebake)for(int i:ids)doMesh(g,gi,i);}
         else{std::vector<Xf> xf;std::vector<vec4> ia;for(int i:ids){xf.push_back(S.insts[i].x);ia.push_back(S.insts[i].a);}
           if(g->mesh.N.size()!=g->mesh.P.size())g->mesh.normals();doInstanced(g->mesh,g->mat,xf,ia,g,gi,ids,"obj"+std::to_string(ob));}}
       else if(g->type==2){Mesh ico=icosphere(1);std::vector<Xf> xf;std::vector<vec4> ia;for(int i:ids)for(auto&p:g->sph.P){xf.push_back(S.insts[i].x*xfT(p.xyz())*xfS(p.w));ia.push_back(S.insts[i].a);}
