@@ -1,0 +1,15 @@
+{"auditor":"親の測定","findings":[
+{"room":"02","severity":"must","title":"雑な触りが少しでも混ざると、ごほうびに届かない","repro":"timeout 280 node tools/noise.mjs 02 0,.15,.4 60","seen":"60操作・約80秒で、雑な触りを15%混ぜるとごほうび0回（あいた家も0軒）。40%でも0回。混ぜなくても操作の間が0.75秒だと、60操作でごほうび0回（3軒まで）。110操作・151秒の長い検査でもごほうび0回。ほかの15部屋は50%混ぜても2〜7回届く","want":"レンズをあちこち動かすだけの子でも、30〜60秒で必ずごほうびに届く","hint":"家をのぞいた分の熱が、離すとすぐ冷めて0に戻る。冷めない（ためた分は残る）、とどまる時間を短く、近くを通っただけでも少しずつたまる、など。お手本が出ない時間（60操作のうち27〜30回は hint がない）も短くする","evidence":""},
+{"room":"02","severity":"should","title":"描画命令と塗りが多い","repro":"tools/check-room.mjs と tools/longplay.mjs 02","seen":"ふつうの遊びで最大5588命令・塗り平均5.9枚（16部屋で最も多い）。部屋ファイルも139.9KBで上限ぎりぎり","want":"4000命令以下・塗り4.5枚以下。見た目は落とさない（絵は監査役の点が16部屋で最も高い）","hint":"レンズの中の町を焼きためる、レンズの外のぼけた景色を1枚にする","evidence":""},
+{"room":"04","severity":"must","title":"長く遊ぶと描画命令が上限をこえる","repro":"timeout 300 node tools/longplay.mjs 04","seen":"288秒ぶん遊んで最大6032命令（219秒め）。上限6000","want":"長く遊んでも4000以下","hint":"たまった宝や砂山など、動かない物を焼きためる","evidence":""},
+{"room":"06","severity":"must","title":"長く遊ぶと描画命令が上限をこえる","repro":"timeout 300 node tools/longplay.mjs 06","seen":"159秒ぶんで最大6602命令（62秒め。ごほうびの前後）。上限6000","want":"長く遊んでも4000以下","hint":"雨つぶ・玉のつや・虹・友だちの数の上限と焼きため","evidence":""},
+{"room":"10","severity":"must","title":"ドミノをたくさん並べると描画命令が上限をこえる","repro":"timeout 300 node tools/longplay.mjs 10","seen":"132秒ぶんで最大6289命令（58秒め）。上限6000","want":"多く並べても4000以下","hint":"立っているドミノと倒れきったドミノは絵を使い回す（向きごとに焼きためる）","evidence":""},
+{"room":"07","severity":"should","title":"描画命令が上限に近い","repro":"timeout 300 node tools/longplay.mjs 07","seen":"最大5995命令（122秒め）","want":"4000以下","hint":"","evidence":""},
+{"room":"05","severity":"should","title":"描画命令が多い・舞台の端に塗り残し","repro":"timeout 300 node tools/longplay.mjs 05 と timeout 280 node tools/wide.mjs 05","seen":"最大5405命令。4:3でない画面で見える舞台の外に、最大0.04%の塗り残し","want":"4000以下・塗り残し0","hint":"","evidence":""},
+{"room":"13","severity":"should","title":"描画命令が多い","repro":"timeout 300 node tools/longplay.mjs 13","seen":"最大5023命令","want":"4000以下","hint":"建てた塔を焼きためる","evidence":""},
+{"room":"12","severity":"should","title":"描画命令が多い（連打すると5749）","repro":"timeout 300 node tools/longplay.mjs 12","seen":"最大4944命令。担当者の測定では連打で5749","want":"4000以下","hint":"","evidence":""},
+{"room":"01","severity":"nice","title":"描画命令がやや多い","repro":"timeout 300 node tools/longplay.mjs 01","seen":"最大4580命令","want":"4000以下","hint":"","evidence":""},
+{"room":"11","severity":"nice","title":"描画命令がやや多い","repro":"timeout 300 node tools/longplay.mjs 11","seen":"最大4292命令","want":"4000以下","hint":"","evidence":""},
+{"room":"03","severity":"nice","title":"おうち画面の窓で、折り始めの間は白い四角だけに見える","repro":"おうち画面の03の窓を数秒見る","seen":"紙だけの時間があり、何の部屋か分からない（A2 の指摘。証拠 audit/img/A2-hub-4.jpg）","want":"いつ見ても主役の形が見える","hint":"thumb の中で、折りかけの時間を短く、キツネの顔の時間を長く","evidence":"audit/img/A2-hub-4.jpg"},
+{"room":"08","severity":"nice","title":"おうち画面の窓で、ケーキが横を向く間は板に見える","repro":"おうち画面の08の窓を数秒見る","seen":"ギザギザの板とフライパンだけの時間がある（A2 の指摘。証拠 audit/img/A2-hub-4.jpg）","want":"いつ見ても主役の形が見える","hint":"thumb の中で、横を向く時間を短く","evidence":"audit/img/A2-hub-4.jpg"}
+],"rooms":{},"hub":[]}
