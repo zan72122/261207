@@ -28,7 +28,7 @@ open -260 -1010 120 70 20 .8
 abbey 215 -640 0 0
 lookout 78 -668 20 1
 cable 18 -626 593 -2610
-# road name width dirt grade(1 = 15 %, 0 = 22 %, 2 = drawn exactly through the points) seed  x z x z ...
+# road name width dirt grade(1 = 15 %, 0 = 22 %, 2 = drawn exactly through the points, 3 = the same without retaining walls) seed  x z x z ...
 # join x z width : ends of lanes that belong to other zones (Z2 west gate, Z2 west lane, Z3 upper lane, town gate)
 join -118 -133 2.8
 join -121 36 3.0
@@ -65,8 +65,8 @@ skirun 5 640 -2290 610 -2220 660 -2140 620 -2060
 prop 162 -570 40 2
 prop 232 -600 0 1
 prop 196 -596 20 3
-prop 205 -561 10 5
-prop 240 -569 0 5
+put rack 205 -561 80 1
+put stack 240 -569 0 1
 prop 226 -585 80 6 3
 prop 222 -584 200 6 8
 prop 90 -1190 0 2
@@ -154,9 +154,9 @@ put kid -162.6 -120.2 150 2
 put cairn -236 -66 0 0
 put cairn -224 -196 40 1
 put cairn -262 -58 70 0
-put deer -252 -146 120 0
-put deer -249 -142.5 60 1
-put deer -255.5 -141 170 1
+put deer -221 -20 120 0
+put deer -218 -16 60 1
+put deer -224.5 -14 170 1
 put feeder -158.5 -133 60
 put handsled -178.2 -6 175
 walker -178.6 -4.2 175 103
@@ -167,7 +167,7 @@ put lantern -182 24 90
 # ---------------------------------------------------------------- F3 south (shipyard in shipyard.cpp)
 hamlet -74 128 42 11 -1 31 90 .15
 hamlet -262 436 46 11 2 32 30 .3
-road southgate 3.4 .6 2 31  -17.5 199 -17.5 206.5 -18.5 214 -24 224 -33 235 -43 247 -56 258 -70 270 -85 279 -98 284 -110 300 -121 321 -135 345 -152 369 -180 390 -240 424
+road southgate 3.4 .6 3 31  -17.5 199 -17.5 206.5 -18.5 214 -24 224 -33 235 -43 247 -56 258 -70 270 -85 279 -98 284 -110 300 -121 321 -135 345 -152 369 -180 390 -240 424
 road southcoast 3.8 .6 1 32  -240 424 -330 520 -520 690
 roadlamps southcoast 40
 roadlamps southgate 21
@@ -236,8 +236,12 @@ lead 418 12 -62 96 15 2
 fisher 456 -8 118 1
 net 400 52 438 60 3
 net 470 34 508 22 4
-net 300 96 338 110 5
+net 380 -3 410 -18 5
 raft 392 34 4.6 4 1
 raft 330 62 3.8 3 2
 raft 470 8 5 5 3
-raft 262 128 3.6 3 4
+raft 428 -19 4.2 4 4
+stake 382 44 0
+stake 402 53 1
+stake 426 60 2
+stake 452 65 0

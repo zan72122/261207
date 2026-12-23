@@ -45,5 +45,5 @@ void pruneSheet(Mesh&m,float minNy,float minArea);
 // wall along the edge first); never rises above a road or a lower neighbour. Added to S.padC, so gy() sees it.
 void buildPads(Shared&S,Bin&out,size_t i0,int seed);
 // builders
-void buildCliff(Shared&S); void buildCastle(Shared&S); void buildRail(Shared&S); void buildVillage(Shared&S); void buildWild(Shared&S); void buildExtras(Shared&S); // called by buildWild once farms, cabins and islets stand, before shore rocks and forest
+void buildCliff(Shared&S); void buildCastle(Shared&S); void buildRail(Shared&S); void buildVillage(Shared&S); void buildWild(Shared&S); int stoneObj(Shared&S,int i),conifNear(Shared&S,int i),conifFar(Shared&S,int i); /* zone-wide tree prototypes: 3 detailed, 5 light */ void buildExtras(Shared&S); // called by buildWild once farms, cabins and islets stand, before shore rocks and forest
 }

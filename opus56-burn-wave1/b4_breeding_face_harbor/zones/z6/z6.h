@@ -54,6 +54,7 @@ Bin gableRoof(World&W,float w,float d,float eave,float pitch,int mat,float oe,fl
 int rockMat(World&W); // zone-local cliff rock
 int smallObj(World&W,const std::string&name,int variant); // props6.cpp: small things by name (-1 = unknown)
 void iceCamp(World&W,float x,float z,float R,int seed); void iceLead(World&W,float x,float z,float yaw,float L,float wd,int seed); void netLine(World&W,vec2 A,vec2 B,int seed); void sealRaft(World&W,float x,float z,float R,int n,int seed);
+void iceCake(Mesh&ice,Mesh&snow,Rng&r,vec3 c,float R,int n); // one drifting plate of old ice: worn corners, chipped edge, raised rim, drifts; large ones have cracked in two
 int hayMat(World&W); // straw with visible strands
 bool inCouloir(float x,float z); // snow gully of the high-resolution faces
 }
