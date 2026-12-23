@@ -316,12 +316,12 @@
       function finishRow(col) {
         const cnt = {}; let best = cur.c[0]; for (const c of cur.c) { cnt[c] = (cnt[c] || 0) + 1; if (cnt[c] > cnt[best]) best = c; }
         const h = lerp(51, 29, tight), top = rows[rows.length - 1];
-        rows.push({ c: cur.c, b: cur.b, h, w: lerp(1.07, .9, tight), ox: top ? top.ox * .5 : 0, vx: (top ? top.vx * .5 : 0) + speed * dir * .05, y: 0, col: color === RAINBOW ? RAINBOW : best });
-        cur = newCur(); slot.v = 2; slot.vel = 0; blockCol = col; rod.kick(130); stretch.kick(.9); sfx.fx('thud', { vol: .32, deg: 3 }); sfx.note('wood', rows.length % 5, { vol: .1 }); por.v = Math.max(por.v, 120);
+        rows.push({ c: cur.c, b: cur.b, h, w: 1, w1: lerp(1.07, .9, tight), at: t, ox: top ? top.ox * .3 : 0, vx: (top ? top.vx * .5 : 0) + speed * dir * .05, y: 0, col: color === RAINBOW ? RAINBOW : best });
+        cur = newCur(); slot.v = Math.max(-16, slot.v - h * (1 + clamp(stretch.v * .7, -.06, .07))); slot.vel = 0; /* 下の段の位置をつなげたまま */ blockCol = col; rod.kick(130); stretch.kick(.9); sfx.fx('thud', { vol: .32, deg: 3 }); sfx.note('wood', rows.length % 5, { vol: .1 }); por.v = Math.max(por.v, 120);
         checkGoal();
       }
       function checkGoal() {
-        if (wrap || fin || !guest || guest.mode !== 'ready') return; if (lenOf() < needOf(guest.kind)) return; fin = 1e-4; guest.sq.kick(3); sfx.note('bell', 4, { vol: .07 }); sfx.note('bell', 7, { vol: .07, delay: .12 }); for (let i = 0; i < N; i++) stars.add({ x: L + (i + .5) * SW, y: NY - 6, vy: -40, r: 10, kind: 'spark', color: '#fff3cf', life: .6, spin: 2 });
+        if (wrap || fin || !guest || guest.mode !== 'ready') return; if (lenOf() < needOf(guest.kind)) return; fin = 1e-4; slot.to = 5; stretch.vel *= .35; guest.sq.kick(3); sfx.note('bell', 4, { vol: .07 }); sfx.note('bell', 7, { vol: .07, delay: .12 }); for (let i = 0; i < N; i++) stars.add({ x: L + (i + .5) * SW, y: NY - 6, vy: -40, r: 10, kind: 'spark', color: '#fff3cf', life: .6, spin: 2 });
       }
       const full = () => lenOf() >= need();
 
@@ -347,7 +347,7 @@
         let acc = 0; for (let i = 0; i < w.rows.length; i++) { const h = w.rows[i].h, m = (acc + h / 2) / w.total, o = trackAt(S - (1 - m) * w.K * gap, w.rf[i]); o.w = smooth((q * 3.1 - (1 - m) * .8) / .62); o.wd = Math.abs(Math.cos(o.w * Math.PI)); o.len = h * gap / w.gap0; o.x += w.rows[i].ox * (1 - smooth(q * 6)); acc += h; }
       }
       function tie() {
-        const w = wrap; w.tied = true; lastPat = w.pat; const g0 = guest; g0.W = w.P; g0.pat = w.pat; g0.mode = 'dance'; g0.t = 0; g0.sq.kick(4.5); done++;
+        const w = wrap; w.tied = true; lastPat = w.pat; const g0 = guest; g0.W = w.P; g0.pat = w.pat; g0.mode = 'dance'; g0.t = g0.worn = 0; g0.sq.to = 0; g0.sq.kick(-1.6); done++;
         const y = GY + GUEST[g0.kind].neck.cy * w.s; api.spark(GX, y); sfx.fx('cheer'); sfx.fx('pop', { deg: 3, vol: .8 }); rays = 1; partyS.kick(6); lights.kick(9); fire.kick(5); por.joy = 3; lampK = Math.min(8, done);
         for (let i = 0; i < 46; i++) { const c = YARN[w.pat[Math.floor(i / 46 * w.K)]], a = api.rand() * TAU, v = api.range(160, 560); fluff.add({ x: GX + Math.cos(a) * 170, y: y + Math.sin(a) * 120, vx: Math.cos(a) * v * 1.25, vy: Math.sin(a) * v - 130 * Math.abs(Math.cos(a)), g: 130, drag: 1.7, r: api.range(9, 19), bk: 1, ci: YARN.indexOf(c), color: c, life: api.range(1.6, 3.2), sway: 46, rot: a, fade: .4 }); }
         for (let i = 0; i < 9; i++) stars.add({ x: GX + (i % 2 ? 1 : -1) * (api.range(130, 230) + (g0.kind === 'trio' || g0.kind === 'elephant' ? 90 : 0)), y: y - api.range(-40, 130), vx: api.range(-30, 30), vy: -api.range(60, 150), r: api.range(13, 22), kind: 'heart', color: api.pick(['#ff7d95', '#ffb0bd', '#ff9a6a']), life: api.range(1.3, 2.4), rot: api.rand() * 6, spin: 2, sway: 30, drag: .6 });
@@ -452,8 +452,8 @@
       /* ================= 毎コマの計算 ================= */
       function stepCloth(dt) {
         const n = rows.length; let y = Y0 + slot.v; const st = 1 + clamp(stretch.v * .7, -.06, .07);
-        for (let i = n - 1; i >= 0; i--) { const q = rows[i]; q.y = y + q.h * st / 2; y += q.h * st; }
-        for (let s = 0; s < 2; s++) for (let i = n - 1; i >= 0; i--) { const q = rows[i], u = i === n - 1 ? 0 : rows[i + 1].ox, lo = i ? rows[i - 1].ox : q.ox, dep = n - 1 - i, wind = fin ? 0 : Math.sin(t * 1.15 + dep * .34) * 11 + Math.sin(t * .53 + dep * .2) * 7; q.vx += ((u - q.ox) * 210 + (lo - q.ox) * 120 - q.ox * 5 + wind - q.vx * 2.6) * dt / 2; if (fin) { q.ox *= Math.exp(-13 * dt / 2); q.vx *= Math.exp(-18 * dt / 2); } const lim = q.h * .42, ox = q.ox + q.vx * dt / 2; q.ox = clamp(ox, u - lim, u + lim); if (ox !== q.ox) q.vx *= .5; }
+        for (let i = n - 1; i >= 0; i--) { const q = rows[i]; q.y = y + q.h * st / 2; y += q.h * st; if (q.w1) q.w += (q.w1 - q.w) * Math.min(1, dt * 14); }
+        for (let s = 0; s < 2; s++) for (let i = n - 1; i >= 0; i--) { const q = rows[i], u = i === n - 1 ? 0 : rows[i + 1].ox, lo = i ? rows[i - 1].ox : q.ox, dep = n - 1 - i, wind = fin ? 0 : Math.sin(t * 1.15 + dep * .34) * 11 + Math.sin(t * .53 + dep * .2) * 7; q.vx += ((u - q.ox) * 210 + (lo - q.ox) * 120 - q.ox * 5 + wind - q.vx * 2.6) * dt / 2; if (fin) { const z = Math.min(1, fin / .1) * dt / 2; q.ox *= Math.exp(-17 * z); q.vx *= Math.exp(-22 * z); } const lim = q.h * .42, ox = q.ox + q.vx * dt / 2; q.ox = clamp(ox, u - lim, u + lim); if (ox !== q.ox) q.vx *= .5; }
       }
       function stepBall(dt) {
         pulled.vel *= Math.exp(-5 * dt); pulled.v += pulled.vel * dt * 1.6; bl.vx *= Math.exp(-1.9 * dt); bl.home = lerp(bl.home, guest ? 762 : 800, 2 * dt); bl.vx += (bl.home - bl.x) * 2.2 * dt; bl.x = clamp(bl.x + bl.vx * dt, 722, 872); bl.rot += (bl.vx * dt) / 48 + pulled.vel * dt * .02;
@@ -480,7 +480,7 @@
           else if (G.mode === 'wrap') { G.worry = Math.max(0, G.worry - dt * 2); G.cold = Math.max(.1, G.cold - dt * .3); G.step = 0; G.hop = lerp(G.hop, 0, 12 * dt); }
           else if (G.mode === 'dance') {
             G.cold = Math.max(0, G.cold - dt * 1.6); G.joy = 1; G.worn = Math.min(1, (G.worn || 0) + dt * 3.4); const quick = lenOf() > need() * .8 ? 1.4 : 2.7; const u = G.t;
-            if (G.kind === 'trio') { G.tilt = Math.sin(u * 5.2) * .07; G.hop = Math.abs(Math.sin(u * 5.2)) * 26; } else if (G.kind === 'giraffe') { G.bend = Math.sin(u * 4.2) * .8; G.hop = Math.abs(Math.sin(u * 4.2)) * 16; } else if (G.kind === 'elephant') { G.tilt = Math.sin(u * 4) * .045; G.hop = Math.max(0, Math.sin(u * 8)) * 14; if (u > .4 && u < 1.7 && Math.floor(u * 16) !== Math.floor((u - dt) * 16)) stars.add({ x: G.x + 60, y: GY - 215, vx: api.range(30, 260), vy: -api.range(260, 460), g: 520, r: api.range(9, 16), kind: api.pick(['heart', 'star']), color: api.pick(['#ff9db0', '#ffd35e', '#9fd4ff']), life: 1.5, spin: 3, drag: .2 }); } else { const j = Math.abs(Math.sin(u * 5.6)); G.hop = j * j * 90; G.tilt = Math.sin(u * 5.6) * .08; }
+            G.puff = .05 * Math.sin(clamp(u / .26, 0, 1) * Math.PI); if (G.kind === 'trio') { G.tilt = Math.sin(u * 5.2) * .07; G.hop = Math.abs(Math.sin(u * 5.2)) * 26; } else if (G.kind === 'giraffe') { G.bend = Math.sin(u * 4.2) * .8; G.hop = Math.abs(Math.sin(u * 4.2)) * 16; } else if (G.kind === 'elephant') { G.tilt = Math.sin(u * 4) * .045; G.hop = Math.max(0, Math.sin(u * 8)) * 14; if (u > .4 && u < 1.7 && Math.floor(u * 16) !== Math.floor((u - dt) * 16)) stars.add({ x: G.x + 60, y: GY - 215, vx: api.range(30, 260), vy: -api.range(260, 460), g: 520, r: api.range(9, 16), kind: api.pick(['heart', 'star']), color: api.pick(['#ff9db0', '#ffd35e', '#9fd4ff']), life: 1.5, spin: 3, drag: .2 }); } else { const j = Math.abs(Math.sin(u * 5.6)); G.hop = j * j * 90; G.tilt = Math.sin(u * 5.6) * .08; }
             if (Math.floor(u * 1.78) !== Math.floor((u - dt) * 1.78)) { G.sq.kick(-2.4); sfx.fx('thud', { vol: .16, deg: 3 }); }
             if (u > 1.15 && !G.gave) { G.gave = 1; nextYarn(G); }
             if (u > quick && G.hop < 22) { G.mode = 'exit'; G.t = 0; }
@@ -490,7 +490,7 @@
         }
         if (wrap) {
           wrap.t += dt; const q = Math.min(1, wrap.t / wrap.dur); if (!wrap.tied) { layoutWrap(q); const hd = wrap.frames[wrap.K - 1]; if (Math.floor(wrap.t * 30) !== Math.floor((wrap.t - dt) * 30) && fluff.n < 110) { const k2 = Math.floor(api.rand() * wrap.K), f = wrap.frames[k2]; fluff.add({ bk: f.m || q > .6 ? 1 : 0, x: f.x, y: f.y, vx: api.range(-30, 30), vy: api.range(-40, 20), g: 60, drag: 1.5, r: api.range(6, 11), ci: wrap.pat[k2], color: YARN[wrap.pat[k2]], life: api.range(.8, 1.4), sway: 30, rot: api.rand() * 6 }); }
-            const nn = Math.floor(q * 15); if (nn !== wrap.note) { wrap.note = nn; const c = wrap.pat[clamp(Math.floor((1 - nn / 15) * wrap.K), 0, wrap.K - 1)]; sfx.note('musicbox', 2 + (c + nn) % 8, { vol: .08 }); if (q > .55) guest.sq.kick(.8); } if (hd.z < 0) por.look[0] = .8; if (q >= 1) tie(); }
+            const nn = Math.floor(q * 15); if (nn !== wrap.note) { wrap.note = nn; const c = wrap.pat[clamp(Math.floor((1 - nn / 15) * wrap.K), 0, wrap.K - 1)]; sfx.note('musicbox', 2 + (c + nn) % 8, { vol: .08 }); if (q > .55) guest.sq.kick(.8); } guest.sq.to = .1 * smooth((q - .9) / .1); if (hd.z < 0) por.look[0] = .8; if (q >= 1) tie(); }
           if (wrap.tied && wrap.t > wrap.dur + .1) wrap = null;
         }
       }
@@ -556,13 +556,13 @@
       }
       const kitOpt = { x: 0, y: 0 };
       function drawAnimal(g, q, s, o) { // 足もと原点。o: joy worry cold step lookX lookY t blink
-        const wob = o.cold > .5 && !q.W ? Math.sin(t * 46 + q.ph) * 1.1 * s * .5 : 0; g.save(); g.translate(q.x + wob, q.y - (q.hop || 0) * 1); if (q.tilt) g.rotate(q.tilt); const sq = q.sq && q.sq.v !== undefined ? clamp(q.sq.v, -.25, .25) : 0; g.scale(1 + sq * .8, 1 - sq);
+        const wob = o.cold > .5 && !q.W ? Math.sin(t * 46 + q.ph) * 1.1 * s * .5 : 0; g.save(); g.translate(q.x + wob, q.y - (q.hop || 0) * 1); if (q.tilt) g.rotate(q.tilt); const sq = q.sq && q.sq.v !== undefined ? clamp(q.sq.v, -.25, .25) : 0; const pf = 1 + (q.puff || 0); g.scale((1 + sq * .8) * pf, (1 - sq) * pf);
         const sw = Math.sin(t * 2.3 + q.ph) * .12 + (q.tw || q.tilt || 0) * 1.6 + (q.mode === 'exit' || q.mode === 'go' || q.mode === 'slide' ? (q.face || 1) * .42 : 0);
         const k1 = q.worn === undefined ? 1 : easeBack(clamp(q.worn, 0, 1)); if (q.W) drawWorn(g, q.W, q.pat, s, 0, sw, q.bend, k1, q.ph);
         else if (q.mode === 'wrap' && wrap) { g.save(); g.translate(-q.x, -q.y); drawFlight(g, 0); g.restore(); }
         const f = (kind, x, y, ph) => api.friend(g, kind, { ...kitOpt, x, y, s, joy: o.joy, worry: o.worry, step: o.step * (ph % 2 ? -1 : 1), lookX: o.lookX, lookY: o.lookY, blink: o.blink, t: t + ph, arm: o.arm, color: mix(BASE[kind], '#a9c2ec', o.cold * .5) });
         if (q.kind === 'giraffe') giraffe(g, api, { s, joy: o.joy, worry: o.worry, step: o.step, lookX: o.lookX, lookY: o.lookY, blink: o.blink, t, cold: o.cold, bend: q.bend || 0 });
-        else if (q.kind === 'trio') { const h = o.joy > .6 ? Math.sin(t * 9) * 3 * s : 0; f('penguin', -57 * s, -3 * s - Math.max(0, h), 1); f('penguin', 57 * s, -3 * s - Math.max(0, -h), 3); f('penguin', 0, 2 * s, 0); }
+        else if (q.kind === 'trio') { const h = clamp(o.joy * 10 - 6, 0, 1) * Math.sin(t * 9) * 3 * s; f('penguin', -57 * s, -3 * s - Math.max(0, h), 1); f('penguin', 57 * s, -3 * s - Math.max(0, -h), 3); f('penguin', 0, 2 * s, 0); }
         else f(q.kind, 0, 0, 0);
         if (q.W && o.warm) { const y = q.kind === 'giraffe' ? -90 : -46; glow(g, 0, y * s, 82 * s, '#ff8a5a', o.warm); }
         if (q.W) drawWorn(g, q.W, q.pat, s, 1, sw, q.bend, k1, q.ph);
@@ -651,13 +651,13 @@
         yarnStroke(g, () => { g.beginPath(); g.moveTo(A[0], A[1]); if (frac >= 1) { g.bezierCurveTo(...A.slice(2)); g.bezierCurveTo(...B.slice(2)); return; } const n = Math.floor(frac * 40); for (let i = 1; i <= n; i++) { const q = i <= 22 ? A : B, u = i <= 22 ? i / 22 : (i - 22) / 18, w = 1 - u, h = k => w * w * w * q[k] + 3 * w * w * u * q[k + 2] + 3 * w * u * u * q[k + 4] + u * u * u * q[k + 6]; g.lineTo(h(0), h(1)); } }, c, pulled.v);
       }
       const born = age => { if (age >= .36) return [1, 1]; if (age < 0) return [.5, .3]; const u = age / .36, e = easeBack(Math.min(1, u * 1.25)); return [.5 + .5 * e + .16 * Math.sin(u * Math.PI), .34 + .66 * e]; };
-      function clothPath(g, dx, dy) { const n = rows.length; if (!n) return false; g.beginPath(); const hi = rows[n - 1]; g.moveTo(CX + hi.ox - N * SW / 2 * hi.w + dx, hi.y - hi.h * .5 + dy); for (let i = n - 1; i >= 0; i--) { const q = rows[i]; g.lineTo(CX + q.ox - N * SW / 2 * q.w - 1 + dx, q.y + dy); } const lo = rows[0]; g.lineTo(CX + lo.ox - N * SW / 2 * lo.w + dx, lo.y + lo.h / 2 + 3 + dy); g.lineTo(CX + lo.ox + N * SW / 2 * lo.w + dx, lo.y + lo.h / 2 + 3 + dy); for (let i = 0; i < n; i++) { const q = rows[i]; g.lineTo(CX + q.ox + N * SW / 2 * q.w + 1 + dx, q.y + dy); } g.lineTo(CX + hi.ox + N * SW / 2 * hi.w + dx, hi.y - hi.h * .5 + dy); g.closePath(); return true; }
+      function clothPath(g, dx, dy) { const n = rows.length; if (!n) return false; g.beginPath(); const hi = rows[n - 1], z = smooth((t - (hi.at || -9)) / .14), hy = hi.y + hi.h * (.5 - z) + dy, my = i => rows[i].y + dy + (i === n - 1 ? hi.h * Math.max(0, .5 - z) : 0); g.moveTo(CX + hi.ox - N * SW / 2 * hi.w + dx, hy); for (let i = n - 1; i >= 0; i--) { const q = rows[i]; g.lineTo(CX + q.ox - N * SW / 2 * q.w - 1 + dx, my(i)); } const lo = rows[0]; g.lineTo(CX + lo.ox - N * SW / 2 * lo.w + dx, lo.y + lo.h / 2 + 3 + dy); g.lineTo(CX + lo.ox + N * SW / 2 * lo.w + dx, lo.y + lo.h / 2 + 3 + dy); for (let i = 0; i < n; i++) { const q = rows[i]; g.lineTo(CX + q.ox + N * SW / 2 * q.w + 1 + dx, my(i)); } g.lineTo(CX + hi.ox + N * SW / 2 * hi.w + dx, hy); g.closePath(); return true; }
       function drawCloth(g) {
         const n = rows.length, sl = slot.v, ry = NY + clamp(rod.v, -14, 14), lk = fin ? 1 - smooth(fin / .27) : 1, shK = fin ? 1 - smooth(fin / .36) : 1; // lk: 輪が編み棒からはずれる
         // かべに落ちる影
         g.fillStyle = `rgba(50,14,44,${.1 * shK})`; for (const [a, b] of [[16, 20], [24, 30], [32, 38]]) if (clothPath(g, a, b)) g.fill();
         if (n) { const lo = rows[0], a = clamp(n > 1 ? (lo.ox - rows[1].ox) / lo.h : 0, -.4, .4); fringe(g, CX + lo.ox, lo.y + lo.h / 2 + 2, -a * .4, N * SW * lo.w * .97, 42, lo.c[3], clamp(a + lo.vx * .0012, -.7, .7)); }
-        for (let i = 0; i < n; i++) { const q = rows[i], a = i ? (rows[i - 1].ox - q.ox) / q.h : 0, h = q.h / 40 * (1 + clamp(stretch.v * .7, -.06, .07)); g.save(); g.translate(CX + q.ox, q.y); if (Math.abs(a) > .002) g.transform(1, 0, a, 1, 0, 0); for (let c = 0; c < N; c++) { let sx = q.w, sy = h; if (q.b) { const age = t - q.b[c]; if (age < .34) { const [a1, a2] = born(age); sx *= a1; sy *= a2; } } g.drawImage(stitch[q.c[c]], (c - 3.5) * SW * q.w - 32 * sx, -26 * h - 8 * sy, 64 * sx, 68 * sy); } g.restore(); }
+        for (let i = 0; i < n; i++) { const q = rows[i], a = i ? (rows[i - 1].ox - q.ox) / q.h * smooth((t - (q.at || -9)) / .16) : 0, h = q.h / 40 * (1 + clamp(stretch.v * .7, -.06, .07)); g.save(); g.translate(CX + q.ox, q.y); if (Math.abs(a) > .002) g.transform(1, 0, a, 1, 0, 0); for (let c = 0; c < N; c++) { let sx = q.w, sy = h; if (q.b) { const age = t - q.b[c]; if (age < .12 && i) g.drawImage(loose[rows[i - 1].c[c]], (c - 3.5) * SW * q.w - 20, -28 * h, 40, 56 * h); if (age < -.01) continue; if (age < .34) { const [a1, a2] = born(age); sx *= a1; sy *= a2; } } g.drawImage(stitch[q.c[c]], (c - 3.5) * SW * q.w - 32 * sx, -26 * h - 8 * sy, 64 * sx, 68 * sy); } g.restore(); }
         // 布のまるみとひだ
         if (clothPath(g, 0, 0)) { g.globalAlpha = shK; const w = N * SW / 2, k = Math.sin(t * .9) * .05 + (n > 3 ? clamp(rows[Math.floor(n / 2)].ox / 300, -.12, .12) : 0), s = g.createLinearGradient(CX - w, 0, CX + w, 0); s.addColorStop(0, 'rgba(255,236,200,.16)'); s.addColorStop(.1, 'rgba(255,236,200,0)'); s.addColorStop(.32 + k, 'rgba(70,20,70,.16)'); s.addColorStop(.46 + k, 'rgba(255,240,214,.12)'); s.addColorStop(.7 + k, 'rgba(70,20,70,.13)'); s.addColorStop(.84, 'rgba(70,20,70,.05)'); s.addColorStop(1, 'rgba(70,20,70,.36)'); g.fillStyle = s; g.fill(); g.globalAlpha = 1; }
         // 編んでいる段
@@ -669,7 +669,7 @@
         g.restore();
         // 横の編み棒と、かかった輪
         shadow(g, CX + 14, ry + 26, 270, 12, .3); g.save(); g.translate(R + 78, ry); g.rotate(Math.PI + clamp(rod.v, -14, 14) * .0012); g.drawImage(rodImg, -20, -30, 540, 60); g.restore();
-        for (let c = 0; c < N; c++) { const x = CX + (c - 3.5) * SW, on = cur.f[c], id = on ? cur.c[c] : top ? top.c[c] : cast[c], age = on ? t - cur.b[c] : top ? 9 : t - castB[c], co = castOn >= 1 ? 1 : easeBack(clamp(castOn * 2.4 - (N - 1 - c) * .18, 0, 1)); if (co <= 0) continue; const pop = age < 0 ? .8 : age < .3 ? 1 + .18 * Math.sin(age / .3 * Math.PI) : 1, y = ry - (age > 0 && age < .3 ? Math.sin(age / .3 * Math.PI) * 11 : 0), z = pop * co * lk; if (z > .02) g.drawImage(loop[id], x - 22 * z, y - 23 * z + (1 - lk) * 22, 44 * z, 50 * z); }
+        for (let c = 0; c < N; c++) { const x = CX + (c - 3.5) * SW, on = cur.f[c], id = on ? cur.c[c] : top ? top.c[c] : cast[c], age = on ? t - cur.b[c] : top ? (top.b ? t - top.b[c] : 9) : t - castB[c], co = castOn >= 1 ? 1 : easeBack(clamp(castOn * 2.4 - (N - 1 - c) * .18, 0, 1)); if (co <= 0) continue; const pop = age < 0 ? .8 : age < .3 ? 1 + .18 * Math.sin(age / .3 * Math.PI) : 1, y = ry - (age > 0 && age < .3 ? Math.sin(age / .3 * Math.PI) * 11 : 0), z = pop * co * lk; if (z > .02) g.drawImage(loop[id], x - 22 * z, y - 23 * z + (1 - lk) * 22, 44 * z, 50 * z); }
       }
       function drawNeedle(g) { // 指についてくる編み棒
         const a = -.98 + lean.v * 1.1 + clamp(poke.v, -.6, .6) * .22 + Math.sin(t * 1.3) * .012, dy = clamp(poke.v, -1, 1) * 12; g.save(); g.translate(tipX, tipY + dy); g.save(); g.translate(16, 22); g.rotate(a); g.globalAlpha = .16; g.fillStyle = '#3a1030'; rr(g, 6, -10, 290, 20, 10); g.fill(); g.restore(); g.rotate(a); g.drawImage(needle, -18, -30, 340, 60); g.restore();
@@ -696,7 +696,7 @@
         if (ev && ev.k === 'ribbon') drawRibbon(g, false); if (ev && ev.k === 'snow') drawLace(g);
         drawPoms(g, 1);
         // 中に入ってきた動物
-        if (guest) { const G = guest, s = GUEST[G.kind].s, wd = G.kind === 'trio' ? 98 : 34; shadow(g, G.x, G.y + 2, wd * s * (1 - G.hop * .002), 9 * s, .42); drawAnimal(g, G, s, { joy: G.mode === 'dance' || G.mode === 'exit' ? 1 : G.mode === 'wrap' ? .4 : 0, worry: G.worry, cold: G.cold, step: G.step, lookX: G.mode === 'exit' ? .5 : G.look[0], lookY: G.look[1], blink: G.blinkT < 0, arm: G.mode === 'ready' || G.mode === 'enter' ? .3 : G.mode === 'wrap' ? .55 : undefined, warm: G.mode === 'dance' ? .3 + .12 * Math.sin(G.t * 6) : .16 }); }
+        if (guest) { const G = guest, u = G.mode === 'dance' ? G.t : 9, s = GUEST[G.kind].s, wd = G.kind === 'trio' ? 98 : 34; shadow(g, G.x, G.y + 2, wd * s * (1 - G.hop * .002), 9 * s, .42); drawAnimal(g, G, s, { joy: G.mode === 'dance' || G.mode === 'exit' ? lerp(.4, 1, smooth((u - .08) / .11)) : G.mode === 'wrap' ? .4 : 0, worry: G.worry, cold: G.cold, step: G.step, lookX: G.mode === 'exit' ? .5 : G.look[0], lookY: G.look[1], blink: G.blinkT < 0 || u > .065 && u < .15, arm: G.mode === 'ready' || G.mode === 'enter' ? .3 : G.mode === 'wrap' ? .55 : u < .2 ? lerp(.55, 1, smooth((u + .004) / .1)) : undefined, warm: G.mode === 'dance' ? (.3 + .12 * Math.sin(G.t * 6)) * smooth(u / .16) : .16 }); /* 結んだ時: 腕が6コマで上がる → ふくらむ → 目を細めて笑顔 */ }
         // 毛糸玉・ぽろ
         const cb = ballOf(color), fl = FLY.some(f => f.land === 'floor');
         drawCloth(g); if (!fl) drawYarn(g);

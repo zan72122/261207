@@ -475,16 +475,16 @@ const TOYBOX = (() => {
     hubRand = mulberry(Date.now() >>> 0); hubSfx = makeSfx(true, 'hub'); airDay = hubSfx.ambience('birds', .8); airNight = hubSfx.ambience('night', 0); hub.bud.i = hub.bud.from = Math.floor(hubRand() * defs.length);
     resize(); window.addEventListener('resize', resize);
     const push = (k, e, c) => { const [x, y] = toStage(e.clientX, e.clientY); queue.push({ k, x, y, c: !!c }); };
-    const fingers = new Map(), take = e => {
+    let homeId = null; const fingers = new Map(), take = e => {
       if (pid !== null && pid !== e.pointerId) { const l = queue.length ? queue[queue.length - 1] : (cur && cur.ptr) || hub.ptr; queue.push({ k: 'up', x: l ? l.x : 0, y: l ? l.y : 0, c: true }); }
       pid = e.pointerId; push('down', e);
     }, still = ms => { const o = fingers.get(pid); return !o || performance.now() - o.t > ms; };
     cv.addEventListener('pointerdown', e => {
-      e.preventDefault(); audioUnlock(); const free = pid === null || pid === e.pointerId || still(500); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() }); if (free) take(e);
+      e.preventDefault(); audioUnlock(); const [sx, sy] = toStage(e.clientX, e.clientY), [hx, hy] = homeXY(), onHome = scene === 'room' && Math.hypot(sx - hx, sy - hy) < HOME.r * 1.35, free = pid === null || pid === e.pointerId || onHome || still(500); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() }); if (free) { homeId = onHome ? e.pointerId : null; take(e); } // もどるボタンは、もう一方の指が遊んでいる最中でも受けつける
     });
     window.addEventListener('pointermove', e => {
       const f = fingers.get(e.pointerId); if (!f) return; const far = Math.hypot(e.clientX - f.x, e.clientY - f.y) > 14; if (far) { f.x = e.clientX; f.y = e.clientY; f.t = performance.now(); }
-      if (e.pointerId === pid) push('move', e); else if (far && (pid === null || still(350))) take(e);
+      if (e.pointerId === pid) push('move', e); else if (far && (pid === null || still(pid === homeId ? 2500 : 350))) { homeId = null; take(e); }
     });
     const end = c => e => { audioUnlock(); fingers.delete(e.pointerId); if (e.pointerId === pid) { pid = null; push('up', e, c); } };
     window.addEventListener('pointerup', end(false)); window.addEventListener('pointercancel', end(true));
