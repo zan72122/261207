@@ -24,6 +24,9 @@ Mesh polySlab(const std::vector<vec3>&p,float th);          // thick coplanar po
 Mesh beam(vec3 a,vec3 b,float w,float t,float bev=.008f);    // flat board from a to b lying in the xy plane facing +z (w = width in plane, t = thickness)
 void chimney(World&W,Bin&R,Bin&b,vec3 p,float yb,float yt,int type,int seed,float sx=.34f,float sz=.28f);
 void signArm(World&W,Bin&b,vec3 p,int kind,float len,Lch bracket={.3f,.02f,260});
+// boarded door built from separate boards, hinge at x=0, x 0..w, y 0..h, z=0 mid-thickness; front (+z) strap hinges + ring handle,
+// back (-z) board joints, ledges with Z braces, straps, pull and bolt: both faces hold up when the door stands open
+Bin plankDoor(World&W,float w,float h,Lch c,Lch batten,bool back=true,Lch iron={.28f,.02f,260});
 void lantern(World&W,Bin&b,vec3 p,float s,float pw,int lod=0); // hanging square lantern, p = centre of the glass
 void wallLantern(World&W,Bin&b,vec3 wall,float out,float s,float pw,int lod=0); // on a scrolled bracket, facing +z
 void timberPanel(World&W,Bin&b,float x0,float x1,float y0,float y1,float z,int pat,int mat,float bw=.13f);
