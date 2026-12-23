@@ -29,7 +29,7 @@ struct OutMesh { std::string name; int mat=0; Cls cls=OPAQUE_; std::vector<V> v;
 // ---------------------------------------------------------------- 焼き込み
 struct Baker { Renderer&R; Scene&S;
   vec3 radiance(vec3 p,vec3 n,float off,int spp,uint32_t id,bool thin){
-    vec3 s(0);int got=0;tForceThin=thin;
+    vec3 s(0);int got=0;tForceThin=thin;if(!std::isfinite(p.x+p.y+p.z+n.x+n.y+n.z)||length2(n)<.5f){static int w=0;if(w++<20)printf("bad bake point %g %g %g / %g %g %g\n",p.x,p.y,p.z,n.x,n.y,n.z);return vec3(0);}
     for(int k=0;k<spp;k++){Sampler sm(id,id>>16,k,3);Renderer::Aov av;vec3 d=-n;
       // わずかに傾けた視線(法線方向の鏡面ハイライトだけが焼き付くのを避ける)
       vec2 u=sm.d2();Frame f(n);vec3 o=normalize(n+(f.t*(u.x-.5f)+f.b*(u.y-.5f))*.9f);d=-o;
@@ -102,6 +102,23 @@ static std::vector<std::vector<StrandPt>> strandsOf(const Curves&c,float tol){
   return out;}
 
 // ---------------------------------------------------------------- icosphere
+// 焼き込み結果の保存(書き出し方法だけを直すときに、焼き直さないで済むように)
+template<class T> static void wr(FILE*f,const std::vector<T>&v){uint64_t n=v.size();fwrite(&n,8,1,f);if(n)fwrite(v.data(),sizeof(T),n,f);}
+template<class T> static void rd(FILE*f,std::vector<T>&v){uint64_t n=0;if(fread(&n,8,1,f)!=1)exit(2);v.resize(n);if(n&&fread((void*)v.data(),sizeof(T),n,f)!=n)exit(2);}
+static void saveBake(const std::string&fn,const std::vector<OutMesh>&ms){FILE*f=fopen(fn.c_str(),"wb");uint64_t n=ms.size();fwrite(&n,8,1,f);for(auto&o:ms){std::vector<char> nm(o.name.begin(),o.name.end());wr(f,nm);int h[5]={o.mat,o.cls,o.normals,o.uv,o.doubleSided};fwrite(h,4,5,f);wr(f,o.v);wr(f,o.idx);wr(f,o.inst);wr(f,o.il);}fclose(f);}
+static std::vector<OutMesh> loadBake(const std::string&fn){FILE*f=fopen(fn.c_str(),"rb");if(!f){printf("no bake file\n");exit(2);}uint64_t n=0;if(fread(&n,8,1,f)!=1)exit(2);std::vector<OutMesh> ms(n);for(auto&o:ms){std::vector<char> nm;rd(f,nm);o.name.assign(nm.begin(),nm.end());int h[5];if(fread(h,4,5,f)!=5)exit(2);o.mat=h[0];o.cls=(Cls)h[1];o.normals=h[2];o.uv=h[3];o.doubleSided=h[4];rd(f,o.v);rd(f,o.idx);rd(f,o.inst);rd(f,o.il);}fclose(f);return ms;}
+
+// 焼き済みの円柱ストランドを、許容誤差 tol で点を減らして作り直す(本数は変えない)
+static void resimplify(OutMesh&o,float tol){std::vector<V> nv;std::vector<uint32_t> ni;size_t i=0,ii=0;
+  while(i<o.v.size()){ // 1 本 = 連続するリング。添字の範囲から長さを求める
+    size_t b=i,rings=2;size_t t=ii;uint32_t mx=0;while(t<o.idx.size()){uint32_t lo=std::min({o.idx[t],o.idx[t+1],o.idx[t+2]});if(t>ii&&lo>mx)break;mx=std::max({mx,o.idx[t],o.idx[t+1],o.idx[t+2]});t+=3;}
+    rings=(mx+1-b)/3;ii=t;i=mx+1;
+    std::vector<vec4> P(rings);for(size_t k=0;k<rings;k++){vec3 c=(o.v[b+k*3].p+o.v[b+k*3+1].p+o.v[b+k*3+2].p)/3.f;P[k]=vec4(c,length(o.v[b+k*3].p-c));}
+    std::vector<char> keep(rings,0);keep[0]=keep.back()=1;dp(P,0,(int)rings-1,tol,keep);
+    uint32_t b0=nv.size(),m=0;for(size_t k=0;k<rings;k++)if(keep[k]){for(int c=0;c<3;c++)nv.push_back(o.v[b+k*3+c]);m++;}
+    for(uint32_t k=0;k+1<m;k++)for(int c=0;c<3;c++){uint32_t a=b0+k*3+c,q=b0+k*3+(c+1)%3,d=a+3,e=q+3;for(uint32_t x:{a,q,e,a,e,d})ni.push_back(x);}}
+  o.v.swap(nv);o.idx.swap(ni);}
+
 static Mesh icosphere(int lv){Mesh m;const float t=1.618034f;for(auto v:{vec3(-1,t,0),vec3(1,t,0),vec3(-1,-t,0),vec3(1,-t,0),vec3(0,-1,t),vec3(0,1,t),vec3(0,-1,-t),vec3(0,1,-t),vec3(t,0,-1),vec3(t,0,1),vec3(-t,0,-1),vec3(-t,0,1)})m.P.push_back(normalize(v));
   int F[20][3]={{0,11,5},{0,5,1},{0,1,7},{0,7,10},{0,10,11},{1,5,9},{5,11,4},{11,10,2},{10,7,6},{7,1,8},{3,9,4},{3,4,2},{3,2,6},{3,6,8},{3,8,9},{4,9,5},{2,4,11},{6,2,10},{8,6,7},{9,8,1}};
   for(auto&f:F)m.F.push_back({(uint32_t)f[0],(uint32_t)f[1],(uint32_t)f[2]});
@@ -112,20 +129,27 @@ static Mesh icosphere(int lv){Mesh m;const float t=1.618034f;for(auto v:{vec3(-1
 #include "glb.h"
 
 int main(int argc,char**argv){
-  std::string outGlb="scene.glb",cache="cache";float sppK=1;gData="data";
-  for(int i=1;i<argc;i++){std::string a=argv[i];if(a=="--out")outGlb=argv[++i];else if(a=="--cache")cache=argv[++i];else if(a=="--data")gData=argv[++i];else if(a=="--spp-scale")sppK=atof(argv[++i]);}
+  std::string outGlb="scene.glb",cache="cache",bakeFile,fromBake;float sppK=1,hairTol=0;gData="data";
+  for(int i=1;i<argc;i++){std::string a=argv[i];if(a=="--out")outGlb=argv[++i];else if(a=="--cache")cache=argv[++i];else if(a=="--data")gData=argv[++i];else if(a=="--spp-scale")sppK=atof(argv[++i]);else if(a=="--save-bake")bakeFile=argv[++i];else if(a=="--from-bake")fromBake=argv[++i];else if(a=="--hair-tol")hairTol=atof(argv[++i]);}
   gCache=cache;mkdir(gCache.c_str(),0755);gDetail=1;double T0=now();
   auto SPP=[&](int n){return std::max(2,int(n*sppK+.5f));};
   World w;buildMaterials(w);buildHall(w);buildChandelier(w);buildUnicorn(w,false);buildSwan(w);buildPrincess(w,0);buildWaterFlowers(w);lights(w);Scene&S=w.s;
   for(auto&m:S.mats){if(!m.thin)continue;auto e=m.eval;m.eval=[e](const Hit&h,Surf&s){e(h,s);if(tForceThin&&h.t<.0016f)s.alpha=1;};}
+  // 元の葉の先端などは pow(負の微小値) で NaN 頂点になる(レイトレーサーでは無視されるだけ)。同じ面の有効な頂点へ寄せる
+  {size_t fixed=0;auto fix=[&](Geo*g){if(g->type!=0)return;Mesh&m=g->mesh;auto ok=[](vec3 p){return std::isfinite(p.x+p.y+p.z);};bool bad=false;for(auto&p:m.P)if(!ok(p))bad=true;if(!bad)return;
+      for(int it=0;it<4;it++)for(auto&f:m.F)for(int k=0;k<3;k++)if(!ok(m.P[f[k]])){for(int j=1;j<3;j++)if(ok(m.P[f[(k+j)%3]])){m.P[f[k]]=m.P[f[(k+j)%3]];fixed++;break;}}
+      for(auto&p:m.P)if(!ok(p))p=vec3(0);m.normals();};
+    for(auto&g:S.geos)fix(g.get());for(auto&o:S.objs)for(auto&g:o.g)fix(g.get());printf("fixed NaN vertices: %zu\n",fixed);}
   size_t nStatic=S.geos.size();
+  std::vector<OutMesh> out;
+  auto finishAll=[&]{if(hairTol>0)for(auto&o:out)if(o.name.rfind("strand_hair",0)==0){size_t a=o.v.size();resimplify(o,hairTol);printf("%s %zu -> %zu\n",o.name.c_str(),a,o.v.size());}};
   Renderer R(S);R.clampV=12;R.maxDepth=24;R.pixAng=8; // t≈0.5mm の一次ヒットで pix≈4mm
-  R.buildPhotons(12000000,.01f);printf("built %.0fs\n",now()-T0);
+  if(fromBake.empty())R.buildPhotons(12000000,.01f);printf("built %.0fs\n",now()-T0);
   Baker B{R,S};
   std::vector<unsigned> geomIdOf(S.geos.size(),~0u);for(size_t id=0;id<R.topGeo.size();id++)if(R.topGeo[id])for(size_t k=0;k<nStatic;k++)if(S.geos[k].get()==R.topGeo[id])geomIdOf[k]=id;
   std::vector<unsigned> instTopId(S.insts.size(),~0u);for(size_t id=0;id<R.instOf.size();id++)if(R.instOf[id]>=0)instTopId[R.instOf[id]]=id;
 
-  std::vector<OutMesh> out;std::map<std::string,int> nameCount;
+  std::map<std::string,int> nameCount;
   auto newName=[&](const std::string&n){return n+"_"+std::to_string(nameCount[n]++);};
   uint32_t idBase=1;
 
@@ -171,7 +195,7 @@ int main(int argc,char**argv){
     // 放射輝度を各点で焼く(少サンプル + 近傍平均)
     std::vector<size_t> off(st.size()+1,0);for(size_t i=0;i<st.size();i++)off[i+1]=off[i]+st[i].size();
     std::vector<vec3> L(np),A(np);vec3 head=gDress.axis+vec3(0,.55f,0);{Human&H=princess().H;head=H.world.pt(H.jpos("head"))+vec3(0,.06f,0);}
-    uint32_t base=idBase;idBase+=np;int spp=SPP(hair?16:14);
+    uint32_t base=idBase;idBase+=np;int spp=SPP(hair?10:14);
     pfor(st.size(),[&](size_t s){for(size_t k=0;k<st[s].size();k++){auto&q=st[s][k];vec3 T=normalize(st[s][std::min(k+1,st[s].size()-1)].p-st[s][k?k-1:0].p);
           vec3 d;if(hair){d=q.p-vec3(head.x,std::min(head.y,std::max(q.p.y,head.y-.25f)),head.z);d=normalize(d+vec3(0,0,.04f));}else d=vec3(0,.6f,.8f);
           d=d-T*dot(d,T);d=normalize(d);size_t j=off[s]+k;
@@ -231,12 +255,13 @@ int main(int argc,char**argv){
       // 平均値の整合(予測と実測の比で定数項を合わせる)
     },4);
     // 実測と予測の比でチャンネルごとに校正
-    for(size_t j=0;j<xf.size();j++){double m[3]={0,0,0},p[3]={0,0,0};for(int k=0;k<K;k+=4){size_t i=(size_t)((k+.5f)*proto.P.size()/K);vec3 wn=normalize(xf[j].nrm(proto.N[i]));if(mt.name=="petal"||mt.name=="leaf"){if(wn.y<0)wn=-wn;}
+    pfor(xf.size(),[&](size_t j){double m[3]={0,0,0},p[3]={0,0,0};for(int k=0;k<K;k+=4){size_t i=(size_t)((k+.5f)*proto.P.size()/K);vec3 wn=normalize(xf[j].nrm(proto.N[i]));if(mt.name=="petal"||mt.name=="leaf"){if(wn.y<0)wn=-wn;}
         vec3 L=B.radiance(xf[j].pt(proto.P[i]),wn,.0004f,spp,base+j*64+k,mt.thin);for(int ch=0;ch<3;ch++){float al=glass?1.f:o.v[i].alb[ch];m[ch]+=L[ch];p[ch]+=al*std::max(0.f,o.il[j][0][ch]+o.il[j][1][ch]*wn.x+o.il[j][2][ch]*wn.y+o.il[j][3][ch]*wn.z);}}
-      for(int ch=0;ch<3;ch++){float f=p[ch]>1e-6?float(m[ch]/p[ch]):1;f=clampf(f,.5f,2.f);for(int x=0;x<4;x++)o.il[j][x][ch]*=f;}}
+      for(int ch=0;ch<3;ch++){float f=p[ch]>1e-6?float(m[ch]/p[ch]):1;f=clampf(f,.5f,2.f);for(int x=0;x<4;x++)o.il[j][x][ch]*=f;}},4);
     printf("%-22s %6zu v x %5zu inst %.0fs\n",o.name.c_str(),o.v.size(),xf.size(),now()-T0);fflush(stdout);
     out.push_back(std::move(o));};
 
+  if(!fromBake.empty())out=loadBake(fromBake);else{
   // 静的ジオメトリ
   for(size_t k=0;k<nStatic;k++){Geo*g=S.geos[k].get();if(geomIdOf[k]==~0u)continue;
     if(g->type==0)doMesh(g,geomIdOf[k],-1);
@@ -257,6 +282,10 @@ int main(int argc,char**argv){
   // 氷壁の裏の空(カメラに写る面光源)
   for(auto&q:S.quads){if(!q.camVisible)continue;OutMesh o;o.name=newName("sky");o.cls=SKY;o.mat=-1;vec3 c[4]={q.c-q.u-q.v,q.c+q.u-q.v,q.c+q.u+q.v,q.c-q.u+q.v};
     for(int i=0;i<4;i++){V v;v.p=c[i];v.n=q.n;v.L=q.L;v.alb=vec3(.7f,.82f,.92f);o.v.push_back(v);}o.idx={0,1,2,0,2,3};if(dot(cross(c[1]-c[0],c[2]-c[0]),q.n)<0)o.idx={0,2,1,0,3,2};o.doubleSided=false;out.push_back(std::move(o));}
+
+  if(!bakeFile.empty())saveBake(bakeFile,out);
+  }
+  finishAll();
 
   // レース模様のテクスチャ(材質関数を uv 平面で評価)
   Texture lace;{int mi=-1;for(size_t i=0;i<S.mats.size();i++)if(S.mats[i].name=="lace")mi=i;if(mi>=0){lace.w=1024;lace.h=256;lace.rgba.resize(lace.w*lace.h*4);const float period=6.2f/1000.f*4; // 模様 4 周期
