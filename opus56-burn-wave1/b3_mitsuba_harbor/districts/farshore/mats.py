@@ -8,6 +8,7 @@ MATS=dict(
  farshore_spire=dict(a=(.40,.055,250),b=(.30,.045,256),m=(.20,.03,285),cw=.34,ch=.26,off=.5,mortar=.012,jit=.9,celld=.012,lap=.8,su=6,sv=6,ncol=.3,nh=.001,rough=.5,stain=.2,dust=.55),
  farshore_crag=dict(a=(.56,.016,255),b=(.35,.022,268),su=.42,sv=.62,ncol=.9,nh=.09,rough=.88,stain=.40,dust=.45),
  farshore_terrace=dict(a=(.74,.022,75),b=(.54,.022,262),m=(.30,.02,280),cw=1.35,ch=.52,off=.41,mortar=.07,jit=1.3,celld=.05,su=3,sv=3,ncol=.4,nh=.01,rough=.85,warp=.08,stain=.3,dust=.55),
+ farshore_shed=dict(a=(.50,.060,55),b=(.40,.052,50),m=(.24,.02,290),cw=4.2,ch=.26,off=.41,mortar=.022,jit=.7,celld=.015,swap=1,su=1.1,sv=20,ncol=.32,nh=.001,rough=.65,stain=.22,dust=.25),
  farshore_rampart=dict(a=(.72,.016,240),b=(.52,.022,262),m=(.30,.02,280),cw=1.9,ch=.72,off=.46,mortar=.085,jit=1.2,celld=.04,su=3,sv=3,ncol=.4,nh=.01,rough=.85,warp=.05,stain=.4,dust=.20),
  farshore_isle=dict(a=(.44,.02,268),b=(.26,.022,265),su=.18,sv=.5,ncol=.9,nh=.3,rough=.85,stain=.4,dust=.62),
  farshore_lamp_back=dict(a=(.64,.105,76),b=(.56,.10,70),su=2,sv=2,ncol=.3,nh=.002,rough=.5,stain=.15),

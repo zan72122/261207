@@ -10,8 +10,9 @@ def fb(x,y,f,o,seed): return nt.fbm(np.stack(np.broadcast_arrays(x,y),-1),f,o,se
 W_TER=(-8.4,43.9)      # 欄干テラスの区間
 def ruts(y):
     """轍の中心線(u)。姫の足跡パッチ(x-1.9..2.6, y<17)を避けて左を通り、坂下では中央へ"""
-    y=np.asarray(y,float);k=ST(17,30,y);a=-3.05*(1-k)+(-1.35+.25*np.sin(y/9.))*k+.10*np.sin(y/5.3)*(1-k)*.5;b=1.9+.35*np.sin(y/13.+1.)
-    return [(a-.62,1.,-30,210),(a+.62,1.,-30,210),(b-.62,.8,18.5,210),(b+.62,.8,18.5,210)]
+    # 監査3回目: 左の組は足跡パッチの荷車(坂の肩 y=17 で x=-1.06)から同じ幅のまま続き、50m かけてゆるく寄る。旧い左端の組(u=-3.05)が坂の肩で急に折れていたのをやめた
+    y=np.asarray(y,float);k=ST(17,48,y);a=-1.0-.035*(np.clip(y,0,24)-17)*(1-k)+(-.10+.25*np.sin(y/9.))*ST(26,60,y);b=1.95+.30*np.sin(y/13.+1.)*ST(18,50,y)
+    return [(a-.62,1.,15.4,210),(a+.62,1.,15.4,210),(b-.62,.8,17.5,210),(b+.62,.8,17.5,210)]
 class Field:
     def __init__(s,doors=(),lamps=(),steps=(),prints=(),key=None): s.key=key;s.res=0.;s.doors=doors;s.lamps=lamps;s.steps=steps;s.prints=prints
     def z(s,x,y):
@@ -24,7 +25,7 @@ class Field:
         pack=ST(17,23,y)*ST(3.2,2.4,np.abs(u))+ST(-3.7,-6,y)*ST(3.,2.2,np.abs(u));Z-=pack*(.035+.02*n1)
         # --- 轍
         for c,a,y0,y1 in ruts(y):
-            d=(u-c)/.085;on=ST(y0,y0+1.5,y)*ST(y1,y1-1,y)*(.55+.45*ST(-.25,.25,n1+.25));q=np.exp(-d**4);Z-=a*on*q*(.075+.02*n2);Z+=a*on*.022*np.exp(-((np.abs(u-c)-.17)/.06)**2)*(1+n2);ex=np.maximum(ex,a*on*q*(.75+.5*n1))
+            cr=1-.50*ST(16,20,y)*ST(40,27,y);d=(u-c)/.092;on=ST(y0,y0+(1.5 if y0<17 else 12.),y)*ST(y1,y1-1,y)*(.55+.45*ST(-.25,.25,n1+.25))*cr;q=np.exp(-d**4);Z-=a*on*q*(.075+.02*n2);Z+=a*on*.022*np.exp(-((np.abs(u-c)-.17)/.06)**2)*(1+n2);ex=np.maximum(ex,a*on*cr*q*(.75+.5*n1))
         # --- 轍の間から手前の広い露出(左手前) と 右の店先沿いの除雪帯
         e1=ST(.05,.45,.62*np.exp(-((u+3.05)/.95)**2)*(ST(-7,-3,y)*ST(24,12,y)+.45*ST(20,30,y))+.62*n1+.28*n2-.10)*ST(1.7,1.1,np.abs(u+3.05))
         e2=ST(.10,.42,.75*np.exp(-((u-3.2)/.55)**4)*ST(-26,-20,y)*(ST(60,20,y)*.7+.42)+.45*n1+.25*n2-.05)*ST(1.0,.55,np.abs(u-3.15))

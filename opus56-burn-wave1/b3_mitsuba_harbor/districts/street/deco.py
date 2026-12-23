@@ -62,16 +62,17 @@ def bracket2(m,M,emblem,L,old):
             for x in(-.05,.0,.05): m.tube(xf(np.array([(x+.012*np.sin(t*4),-.006,.09+.11*t) for t in np.linspace(0,1,7)]),C),.006,'cloth_cream',n=5)
 def wreath2(m,A,R=.17,n=640,seed=1,k=1.):
     """密な針葉の輪飾り(手前左の街灯と同じ作り)。A の原点が輪の中心、-Y が表。赤い実・蝶結び・上の雪つき"""
-    rng=np.random.default_rng(seed);F0=lambda q:xf(np.asarray(q,float).reshape(-1,3),A).reshape(np.shape(q));t=np.linspace(0,2*PI,25)[:-1];m.tube(F0(np.stack([R*np.cos(t),0*t,R*np.sin(t)],-1)),.030*k,'fir',n=7,closed=True)
-    a=rng.uniform(0,2*PI,n);b=rng.uniform(0,2*PI,n);c0=np.stack([R*np.cos(a),0*a,R*np.sin(a)],-1);nn=np.stack([np.cos(b)*np.cos(a),np.sin(b),np.cos(b)*np.sin(a)],-1);tg=np.stack([-np.sin(a),0*a,np.cos(a)],-1);d=nrm(nn*.75+tg*.8+rng.normal(0,.18,(n,3)))*rng.uniform(.040,.062,(n,1))*k;q=c0+nn*.022*k;e=nrm(np.cross(d,nn+rng.normal(0,.3,(n,3))))*.0030*k
+    rng=np.random.default_rng(seed);F0=lambda q:xf(np.asarray(q,float).reshape(-1,3),A).reshape(np.shape(q));t=np.linspace(0,2*PI,25)[:-1];m.tube(F0(np.stack([R*np.cos(t),0*t,R*np.sin(t)],-1)),.021*k,'fir',n=7,closed=True);n=int(n*1.25)
+    a=rng.uniform(0,2*PI,n);b=rng.uniform(0,2*PI,n);c0=np.stack([R*np.cos(a),0*a,R*np.sin(a)],-1);nn=np.stack([np.cos(b)*np.cos(a),np.sin(b),np.cos(b)*np.sin(a)],-1);tg=np.stack([-np.sin(a),0*a,np.cos(a)],-1);tg=tg*rng.choice([-1,1],(n,1),p=[.35,.65]);d=nrm(nn*1.05+tg*.75+rng.normal(0,.22,(n,3)))*rng.uniform(.040,.062,(n,1))*k;q=c0+nn*.022*k;e=nrm(np.cross(d,nn+rng.normal(0,.3,(n,3))))*.0030*k
     m.raw(F0(np.stack([q-e,q+e,q+d],1).reshape(-1,3)),np.concatenate([np.arange(3*n).reshape(-1,3),np.arange(3*n).reshape(-1,3)[:,[0,2,1]]]),'fir',smooth=False)
     for a in np.linspace(.2,6.48,9)[:-1]: [m.sphere((R*np.cos(a)+dx,-.042*k,R*np.sin(a)+dz),.0125*k,'berry',8,6,M=A) for dx,dz in((0,0),(.022,.010),(.004,.024))]
     for s in(-1,1): m.sphere((s*.050*k,-.048*k,-R+.004),(.046*k,.017*k,.028*k),'cloth_red',10,6,M=A);m.box((0,0,-.080*k),(.030*k,.006,.16*k),'cloth_red',M=A@trans(s*.025*k,-.046*k,-R)@roty(-s*12))
     m.sphere((0,-.054*k,-R+.003),.019*k,'cloth_red',9,6,M=A)
-    for a in np.linspace(.18*PI,.82*PI,9): m.sphere(((R+.024*k)*np.cos(a),0,(R+.024*k)*np.sin(a)),(.030*k,.030*k,.017*k),'snow_fine',9,5,M=A)
+    for a in np.linspace(.12*PI,.88*PI,10): m.sphere(((R+.024*k)*np.cos(a),0,(R+.024*k)*np.sin(a)),(.030*k,.030*k,.017*k),'snow_fine',9,5,M=A)
+    for a in(-.16,-.05,.05,.95,1.05,1.17): m.sphere(((R+.010*k)*np.cos(a*PI),-.030*k,(R+.010*k)*np.sin(a*PI)+.008),(.020*k,.017*k,.012*k),'snow_fine',7,4,M=A)
 def flame(B,L,s=1.,spd='gas',g=0):
     """灯りの芯: 縦長の炎。中ほどだけ明るく、根元と先は暗い暖色"""
-    f=lambda q,P:q.lathe([(r*s,z*s) for r,z in P],12,'x',M=B,caps=False);a,b=MB(1),MB(1);f(a,[(.004,-.075),(.022,-.062),(.033,-.038)]);f(a,[(.026,.036),(.014,.066),(.003,.100)]);f(b,[(.033,-.038),(.038,-.012),(.034,.016),(.026,.036)]);return [LM(a,spd='oil',L=L*.13,group=g),LM(b,spd=spd,L=L,group=g)]
+    f=lambda q,P:q.lathe([(r*s,z*s) for r,z in P],12,'x',M=B,caps=False);a,b=MB(1),MB(1);f(a,[(.004,-.075),(.022,-.062),(.033,-.038),(.036,-.026)]);f(a,[(.031,.022),(.026,.036),(.014,.066),(.003,.100)]);f(b,[(.036,-.026),(.038,-.012),(.034,.012),(.031,.022)]);return [LM(a,spd='oil',L=L*.09,group=g),LM(b,spd=spd,L=L*1.45,group=g)]
 def halo(B,z,r0,r1,L,spd='gas',g=0):
     """傘の裏の反射板が下へ返す光(下向きの輪。目の高さの画角からは直接見えない)"""
     a=np.linspace(0,2*PI,13);q=MB(1);V=np.stack([np.stack([r*np.cos(a),r*np.sin(a),0*a+z],-1) for r in(r0,r1)],1);q.grid(V,'x',M=B);b=q.build();n=np.cross(b['V'][b['F'][0,1]]-b['V'][b['F'][0,0]],b['V'][b['F'][0,2]]-b['V'][b['F'][0,0]])
@@ -79,14 +80,14 @@ def halo(B,z,r0,r1,L,spd='gas',g=0):
     return LM(b,spd=spd,L=L,group=g)
 def walllamp(c,M,L=300.,arm=.32):
     """壁付け灯。硝子板を光らせず、籠の中の炎と傘裏の反射板で照らす"""
-    m=c.m;m.tube(xf(np.array([(0,0,-.12),(0,-arm*.6,-.02),(0,-arm,.10)]),M),.014,'iron',n=6);b=M@trans(0,-arm,-.14);m.lathe([(0,-.055),(.010,-.045),(.012,-.03),(.035,0),(.05,.02),(.05,.04),(.0,.04)],6,'iron',M=b);m.lathe([(.112,.245),(.112,.258),(.05,.31),(.030,.325),(.030,.345),(.010,.36),(0,.385)],6,'iron',M=b);m.lathe([(0,.290),(.045,.285),(.100,.252)],6,'cloth_cream',M=b,caps=False)
+    m=c.m;m.tube(xf(np.array([(0,.01,-.02),(0,-.045,.10),(0,-.07,.22),(0,-arm*.55,.325),(0,-arm*.88,.315),(0,-arm,.232)]),M),.012,'iron',n=6);m.box((0,-.005,.02),(.07,.03,.20),'iron',M=M);b=M@trans(0,-arm,-.14);m.lathe([(0,-.055),(.010,-.045),(.012,-.03),(.035,0),(.05,.02),(.05,.04),(.0,.04)],6,'iron',M=b);m.lathe([(.112,.245),(.112,.258),(.05,.31),(.030,.325),(.030,.345),(.010,.36),(0,.385)],6,'iron',M=b);m.lathe([(0,.290),(.045,.285),(.100,.252)],6,'cloth_cream',M=b,caps=False)
     for k in range(6): a=k*PI/3;b2=a+PI/3;m.cyl(xf(np.array([.05*np.cos(a),.05*np.sin(a),.03]),b),xf(np.array([.090*np.cos(a),.090*np.sin(a),.25]),b),.0055,'iron',n=5);m.cyl(xf(np.array([.068*np.cos(a),.068*np.sin(a),.13]),b),xf(np.array([.068*np.cos(b2),.068*np.sin(b2),.13]),b),.0035,'iron',n=4)
     m.lathe([(.020,.04),(.022,.055),(.010,.065),(.010,.085)],10,'brass',M=b,caps=False);c.g+=1;c.L+=flame(b@trans(0,0,.140),L*3.0,.78,g=c.g)+[halo(b,.249,.030,.085,L*1.35,g=c.g)]
 def star3(B,q0,q1,th,L,LMg=0):
     """面に折れのある立体の星: 稜線の片側ずつ明るさを変え、縁に金の枠"""
     A_=np.linspace(0,2*PI,11)[:-1]+PI/2;q=np.where(np.arange(10)%2==0,q0,q1);R_=np.stack([q*np.cos(A_),0*q,q*np.sin(A_)],-1);out=[];ms=[MB(1),MB(1)]
     for i in range(10): ms[i%2].raw(xf(np.array([[0,-th,0],R_[i],R_[(i+1)%10]]),B),[[0,1,2]],'x',smooth=False)
-    for k,mm in enumerate(ms): b=mm.build();out.append(LM(b,spd=('gas','oil')[k],L=L*(1.,.34)[k],group=LMg))
+    for k,mm in enumerate(ms): b=mm.build();out.append(LM(b,spd='gas',L=L*(1.,.78)[k],group=LMg))
     return out,R_
 # ------------------------------------------------ パンと売り子
 LOD=1.
@@ -104,10 +105,10 @@ def bread(m,A,k,s,rng):
         for a in(35,125): m.sphere((0,0,s*.62),(s*.70,s*.085,s*.62),cr,12,8,M=A@rotz(a))
         m.sphere((s*.1,s*.05,s*.66),(s*.42,s*.4,s*.57),fl,12,7,M=A)
     elif k==2:
-        m.sphere((0,0,s*.30),(s*2.3,s*.42,s*.36),b,20,9,M=A);[m.sphere((dx*s,0,s*.36),(s*.30,s*.10,s*.33),cr,9,6,M=A@trans(0,0,0)@trans(dx*s*.0,0,0)@rotz(0)) for dx in(-1.35,-.68,0,.68,1.35)]
+        t=np.linspace(-1,1,15);m.tube(xf(np.stack([t*s*2.35,0*t,s*.34-s*.10*t*t],-1),A),s*.42*(1-.93*np.abs(t)**3.2)**.75+.001,'street_crust',n=9);[m.sphere((0,0,0),(s*.36,s*.085,s*.07),cr,8,5,M=A@trans(dx*s,0,s*.70)@rotz(38)) for dx in(-1.25,-.62,0,.62,1.25)]   # 両端の細い棒パンに斜めの切れ目
     elif k==3:
         t=np.linspace(-1.25,1.25,15);P=np.stack([s*.95*np.sin(t),s*.75*(1-np.cos(t)),0*t+s*.36],-1);m.sweep(xf(P,A),circ_(10),'street_crust',scl=s*.40*np.cos(t*.98)**.8*(1+.16*np.abs(np.sin(t*5.2)))+.002)
-    elif k==4: [m.sphere((dx*s,dy*s,s*.32+dz*s),s*rng.uniform(.33,.40),b if j%3 else 'street_crust',11,7,M=A) for j,(dx,dy,dz) in enumerate(((-.62,-.4,0),(0,-.45,0),(.62,-.4,0),(-.35,.25,0),(.35,.25,0),(-.3,-.15,.5),(.3,-.18,.5),(0,.05,.92)))]
+    elif k==4: [(m.sphere((dx*s,dy*s,s*.32+dz*s),(s*.40,s*.38,s*.31),b if j%3 else 'street_crust',10,6,M=A),[m.box((0,0,0),(s*.44,s*.05,s*.03),cr,M=A@trans(dx*s,dy*s-s*.10,s*.60+dz*s)@rotx(20)@rotz(q)) for q in(40+j*13,130+j*13)]) for j,(dx,dy,dz) in enumerate(((-.62,-.4,0),(0,-.45,0),(.62,-.4,0),(-.35,.25,0),(.35,.25,0),(-.3,-.15,.5),(.3,-.18,.5),(0,.05,.92)))]
     elif k==5:
         t=np.linspace(0,1,26)
         for ph in(0,2.09,4.19): m.tube(xf(np.stack([(t-.5)*s*3.4,s*.30*np.sin(t*15+ph),s*.34+s*.17*np.cos(t*15+ph)],-1),A),s*.27*np.sin(PI*np.clip(t,.06,.94))**.5,'street_crust' if ph else b,n=8)

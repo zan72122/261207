@@ -102,13 +102,16 @@ if wq: q=wq[0];o.place('cat',trans(q[0,3]-.02,q[1,3]-.12,q[2,3]+1.225)@rotz(4)@s
 put('snowman',-4.05,15.2,yaw=70);put('snowman2',-4.2,16.4,yaw=95);put('sled',-3.75,14.0,yaw=25);put('cart',-3.9,20.6,yaw=8);put('bench',-4.30,10.7,yaw=90,dz=-.02)
 put('scope',-4.25,12.2,yaw=62,dz=-.03);put('snowman',4.0,33.6,yaw=-60);put('cart',3.95,51.5,yaw=184);put('sledload',-3.7,46.,yaw=-10);put('cart',-3.8,69.,yaw=5)
 # ---------------------------------------------------------------- 道をまたぐ電飾と旗
+def off_head(Q):
+    """主カメラの全景(1280幅)で姫の頭(769,404)の両脇20画素分に来る電球を外す: 頭に光が刺さって見えないように"""
+    o_=np.array([.35,-5.3,35.95]);f=np.array([-6.6,80.,28.4])-o_;f/=np.linalg.norm(f);r_=nrm(np.cross(f,[0,0,1.]));u_=np.cross(r_,f);K=640/np.tan(np.radians(33.));q=np.asarray(Q,float)-o_;d=q@f;x=640+q@r_/d*K;y=360-q@u_/d*K;return np.asarray(Q)[~((np.abs(x-769)<37)&(np.abs(y-406)<34))]
 sm=MB(51);cols=['tungsten','window','gas'];FLAG=['cloth_red','cloth_cream','cloth_blue','stucco_ochre','door_green']
 for i,(y,h_,flag) in enumerate(((46.4,3.7,1),(58.5,3.8,0),(70.,3.9,1),(86.,4.1,0),(103.,4.2,1),(121.,4.3,0),(141.,4.4,1),(163.,4.4,0))):
     a=np.array([ux(-5.62,y),y,ZS(y)+h_]);b=np.array([ux(5.62,y+1.2),y+1.2,ZS(y+1.2)+h_])
     for q in(a,b): sm.cyl(q-[0,0,h_+.5],q+[0,0,.12],.05,'street_timber',r1=.035,n=8);sm.sphere(q+[0,0,.18],.06,'gold_paint',8,6)
     W=catenary(a,b,.75,40);sm.tube(W,.007,'timber_tar',n=4)
     if not flag or i%2==0 or True:
-        n=16 if y<62 else 12;t=np.linspace(.04,.96,n);Q=np.stack([np.interp(t,np.linspace(0,1,40),W[:,k]) for k in range(3)],-1)-[0,0,.06];o.light(LM(P.bulbs(Q,.030 if y<62 else .045),spd=cols[i%3],L=75));[sm.cyl(q+[0,0,.02],q+[0,0,.06],.014,'brass',n=5) for q in Q]
+        n=16 if y<62 else 12;t=np.linspace(.04,.96,n);Q=np.stack([np.interp(t,np.linspace(0,1,40),W[:,k]) for k in range(3)],-1)-[0,0,.06];Q=off_head(Q);o.light(LM(P.bulbs(Q,.030 if y<62 else .045),spd=cols[i%3],L=75));[sm.cyl(q+[0,0,.02],q+[0,0,.06],.014,'brass',n=5) for q in Q]
     if flag:
         W2=catenary(a-[0,0,.35],b-[0,0,.35],.80,60);sm.tube(W2,.005,'rope',n=3)
         for k,t in enumerate(np.linspace(.03,.95,21)):
@@ -117,7 +120,7 @@ o.mesh('strings',sm)
 # 東の家並み: 軒先の豆電球の列(俯瞰でも屋根の線が読める)
 for (n_,sd_,y0_,y1_,M_,i_,dw_) in placed:
     if sd_<0 or y0_<24 or n_[0]=='f': continue
-    q_=np.arange(-i_['w']/2+.15,i_['w']/2-.1,.48);Q_=xf(np.stack([q_,0*q_-.40,0*q_+i_['H']+.02+.05*np.sin(q_*2.9)],-1),M_);o.light(LM(P.bulbs(Q_,.042),spd='tungsten',L=95))
+    q_=np.arange(-i_['w']/2+.15,i_['w']/2-.1,.48);Q_=xf(np.stack([q_,0*q_-.40,0*q_+i_['H']+.02+.05*np.sin(q_*2.9)],-1),M_);Q_=off_head(Q_);o.light(LM(P.bulbs(Q_,.042),spd='tungsten',L=95))
 
 # ---------------------------------------------------------------- 祭りの樹と井戸の小広場(西 y91-105)
 def ftree():
@@ -131,7 +134,7 @@ w2=lambda u,y:(SX(y)+u,y)
 o.mesh('plaza',cached('plaza2',lambda:RD.plaza(px_,PZ,[[w2(-5.6,96.),w2(-7.2,97.),(px_+2.6,PZ-.6)],[w2(-5.6,95.),w2(-7.5,94.6),(wx+1.1,wy)],[w2(-5.6,101.5),w2(-7.,101.8),w2(-7.8,102.2)],[(wx,wy+1.1),(px_-1.5,PZ-2.6)],[w2(-7.4,93.9),w2(-6.4,95.2)]],np.random.default_rng(6),-15.2,-5.75,90.8,105.0),('road.py',)))
 # ---------------------------------------------------------------- 町の人
 from core import folk as FK
-FP=[('walk',1.66),('row',1.70),('carry',1.6),('walk',1.58),('row',1.6),('child',1.1),('child',1.0),('walk',1.72),('carry',1.68),('stand',1.55),('carry',1.64),('walk',1.6)]
+FP=[('walk',1.66),('row',1.70),('carry',1.6),('carry',1.58),('row',1.6),('skate',1.1),('row',1.0),('walk',1.72),('carry',1.68),('stand',1.55),('carry',1.64),('walk',1.6)]
 FC={0:('cloth_blue','brim'),1:('street_purple','fur'),2:('stucco_ochre','bobble'),3:('street_teal','bobble'),4:('cloth_cream','fur'),5:('cloth_blue','bobble'),6:('stucco_ochre','bobble'),7:('door_green','brim'),8:('cloth_red','brim'),9:('stucco_pink','hood'),10:('wood_mid','fur'),11:('curtain_red','bobble')}
 def folk_(k,ps,hh):
     """町の人。奇数番は手に灯籠を提げる(遠くからも人の輪郭と分かるよう、鮮やかな外套を混ぜる)"""
@@ -313,8 +316,8 @@ for n,u,y,yaw in(('snowman',-8.0,40.6,150),('snowman2',-9.0,39.3,170),('sled',-6
 
 # ---------------------------------------------------------------- 手前右の雪堤の細部: 切り出した塊・刺したままのスコップ・炉の灰・松葉
 import bank as BK
-SN=[(ux(3.80,4.62),4.62)];part('snowlamp',lambda:BK.snowlamp(LS),files=('bank.py',))
-for x_,y_ in SN: o.place('snowlamp',trans(x_,y_,zf(x_,y_)-.015),seed=4)
+SN=[(ux(3.10,4.40),4.40)];part('snowlamp',lambda:BK.snowlamp(LS),files=('bank.py',))
+for x_,y_ in SN: o.place('snowlamp',trans(x_,y_,zf(x_,y_)-.012)@rotz(-15),seed=4)   # 雪堤から離し、除雪した石畳の上に単独で立てる
 put('shovel',4.02,2.25,yaw=-70,dz=-.25,M2=rotx(-11));put('shovel',4.25,7.05,yaw=35,dz=-.25,M2=rotx(9))
 KP_=[]
 for n_,I_ in o.d['inst'].items():   # 雪堤の上や脇に置いた物: 塊を寄せず、足元の高さを合わせる

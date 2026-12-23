@@ -176,7 +176,7 @@ def flygull(seed,ph):
     from core import sdf as D
     c=ctx(seed);f=lambda P:D.smin(D.smin(D.ellipsoid(P,(0,0,0),(.25,.085,.085)),D.ellipsoid(P,(.25,0,.045),(.085,.062,.062)),.05),D.ellipsoid(P,(-.24,0,0),(.12,.05,.035)),.05);V,F,N=D.mesh(f,(-.42,-.14,-.13),(.38,.14,.15),.026);c.m.raw(V,F,'harbor_gull',N=N)
     c.m.cyl((.32,0,.035),(.43,0,.015),.020,'harbor_bill',r1=.006,n=6);T_=np.array([(-.26,.03),(-.50,.15),(-.54,.0),(-.50,-.15),(-.26,-.03)]);c.m.extrude(T_,.014,'harbor_gull',M=trans(0,0,-.004))
-    t=np.linspace(0,1,13);y=.04+t*.74;wr=.42;z=.04+np.where(t<wr,t/wr*(.10+.20*ph),(.10+.20*ph)+(t-wr)/(1-wr)*(-.10+.22*ph));x=.06+np.where(t<wr,.13*t/wr,.13-.34*((t-wr)/(1-wr))**1.3);w=np.where(t<wr,.24-.03*t/wr,.21*(1-((t-wr)/(1-wr))**1.7*.92))
+    t=np.linspace(0,1,13);y=.04+t*.74;wr=.42;z=.04+np.where(t<wr,t/wr*(.10+.20*ph),(.10+.20*ph)+(t-wr)/(1-wr)*(-.10+.22*ph));x=.06+np.where(t<wr,.13*t/wr,.13-.40*np.clip((t-wr)/(1-wr),0,1)**1.3);tc=np.clip((t-wr)/(1-wr),0,1);w=np.where(t<wr,.33-.05*t/wr,.28*(1-tc**1.7*.90))
     for s in(-1,1):
         for sd in(1,-1):
             P=np.stack([np.stack([x+w*.45-w*q,s*y,z+sd*.012*np.sin(max(q,.02)*np.pi)**.5],-1) for q in(0,.35,.7,1)],1)

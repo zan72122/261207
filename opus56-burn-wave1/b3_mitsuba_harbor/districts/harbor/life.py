@@ -63,10 +63,10 @@ def build(o):
     for i in range(10): t=np.linspace(0,1,2);u=.14+.08*i;p=hl.P(u,1.4,1);m2=c.m   # 防舷材
     # 灯り祭りの電飾: 長桟橋の灯柱どうし, 市の広場の上
     c=ctx(9);a,b,wa=Y.PIER_ARM;nn=np.array([-da[1],da[0]]);tp=[np.array([*(a+(b-a)*(i/10.)+nn*(wa/2-.22)*(1 if i%2 else -1)),1.95+3.45*.86]) for i in range(1,10)]
-    for p_,q_ in zip(tp[:-1],tp[1:]): lit_string(c,p_,q_,.75,step=1.05,r=.062,L=110.,chunk=14)
+    for p_,q_ in zip(tp[:-1],tp[1:]): lit_string(c,p_,q_,.75,step=1.9,r=.075,L=110.,chunk=14)
     M2=np.eye(4);d2=(h1-h0)/L;M2[:3,0]=(*d2,0);M2[:3,1]=(-d2[1],d2[0],0);M2[:3,3]=(*h0,0);hp=[]
     for i in range(9): x=1.2+i*(L-2.4)/8;q1=xf(np.array([x,w/2-.25,1.95+3.45*.86]),M2);q2=xf(np.array([x,-(w/2-.25),1.95+3.45*.86]),M2);hp.append(q1 if q1[1]<q2[1] else q2)
-    for p_,q_ in zip(hp[:-1],hp[1:]): lit_string(c,p_,q_,.45,step=.95,r=.06,L=110.,chunk=14)
+    for p_,q_ in zip(hp[:-1],hp[1:]): lit_string(c,p_,q_,.45,step=1.7,r=.07,L=110.,chunk=14)
     G_=[(-41,202.9),(-35,193.6),(-28,202.9),(-16.6,193.6),(-17,202.9),(-28,202.9),(-16.6,193.6),(-6.8,202.9),(7.2,202.9),(18,193.6),(20,202.9),(33,202.9)]
     for (x0,y0),(x1,y1) in ((G_[0],G_[1]),(G_[1],G_[2]),(G_[2],G_[3]),(G_[3],G_[4]),(G_[4],G_[7]),(G_[8],G_[10]),(G_[9],G_[10]),(G_[10],G_[11]),(G_[1],G_[3])): lit_string(c,(x0,y0,2.2+3.5),(x1,y1,2.2+3.5),.9,step=1.05,r=.06,L=100.,chunk=14)
     o.mesh('festoon',c.m);[o.light(l) for l in c.L]

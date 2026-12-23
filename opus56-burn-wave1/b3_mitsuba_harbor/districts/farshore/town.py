@@ -45,11 +45,11 @@ def specs():
     a('tall2','h',('bellcote','sign'),wall='stucco_pink',axis='x',floors=3,w=7.2,d=9,pitch=56,dormers=2,roof='rooftile')
     return S
 def make_house(i,sp):
-    n,k,kw,ex=sp;rng=np.random.default_rng(500+i*17);kw=dict(kw);w=kw['w'];snow=float(rng.choice([.10,.18,.26,.34]));slid=i%3==1
+    n,k,kw,ex=sp;rng=np.random.default_rng(500+i*17);kw=dict(kw);w=kw['w'];snow=float(rng.choice([.10,.18,.26,.34]))
     h=G.house(np.random.default_rng(900+i),snow=0,ice_step=.56,ice_len=float(rng.uniform(.35,.8)),lit=.66 if k in 'hgl' else .58 if k=='s' else .38,extra=extras(ex,rng),**kw)
-    cap=S.cap(h['mesh'],depth=snow,res=.135,seed=i,min_z=-1.,exclude=('fir','berry','iron','rope'),wind=(.5,-.3));cap=slide(cap,rng,kw.get('axis','x'),w,kw['d'],snow) if slid else cap;f=MB();f.add(h['mesh']);f.add(cap);return f.build(),lights_filter(h['lights']),h['special'],(w,kw['d'],h['size']['ridge'])
+    cap=S.cap(h['mesh'],depth=snow,res=.15,seed=i,min_z=-1.,exclude=('fir','berry','iron','rope'),wind=(.5,-.3));cap,ca,cb=split_cap(cap,h['size']['axis'],w,kw['d'],snow,i);f=MB();f.add(h['mesh']);f.add(cap);return (f.build(),ca,cb),lights_filter(h['lights']),h['special'],(w,kw['d'],h['size']['ridge'])
 def protos(cache):
-    src=open(os.path.dirname(os.path.abspath(__file__))+'/props.py').read()+repr(specs())+'slide5';key=hashlib.md5(src.encode()).hexdigest()
+    src=open(os.path.dirname(os.path.abspath(__file__))+'/props.py').read()+repr(specs())+'split2';key=hashlib.md5(src.encode()).hexdigest()
     if os.path.exists(cache):
         d=pickle.load(open(cache,'rb'))
         if d['key']==key: return d
@@ -79,11 +79,13 @@ def glow(x,y,rng):
 from scipy.ndimage import map_coordinates
 def build(o):
     rng=np.random.default_rng(20261);t0=time.time();lib=protos(O.BUILD+'/farshore_cache_town.pkl');print('複製元',round(time.time()-t0,1),flush=True)
-    for n,(k,m,l,sp,sz) in lib['h'].items(): o.proto(n,m,l,sp)
+    for n,(k,m,l,sp,sz) in lib['h'].items(): o.proto(n,m[0],l,sp);o.proto(n+'_sa',m[1]);o.proto(n+'_sb',m[2])
+    rs=np.random.default_rng(777)
+    def put(n,M,**k): o.place(n,M,**k);caps(o,n,M,rs)
     for n,m in lib['t'].items(): o.proto(n,m)
     for i,m in enumerate(lib['c']): o.proto(f'clutter{i}',m)
     m,l=lamp_post(3.7);o.proto('lamp',m,l);m,l=lamp_post(4.6,True,L=420.);o.proto('lamp2',m,l)
-    import castle as CS;_,(cgx,cgy,cgz)=CS.crag(CS.path()[0])
+    import castle as CS;_,(cgx,cgy,cgz)=CS.crag(CS.path()[0],taper=False)
     def oncrag(f):
         """敷地が城の岩山(地面より高い岩)に掛かるか"""
         q=np.concatenate([f,(f+np.roll(f,-1,0))/2,f.mean(0)[None]]);u=(q[:,0]-CASTLE[0]-cgx[0])/(cgx[1]-cgx[0]);v=(q[:,1]-CASTLE[1]-cgy[0])/(cgy[1]-cgy[0]);k=(u>1)&(v>1)&(u<len(cgx)-2)&(v<len(cgy)-2)
@@ -161,14 +163,14 @@ def build(o):
                 x,y=q+nr*(wd+.75+(1.5 if di else 1.)+rng.uniform(0,1.2 if di else .5));f=SC.foot(x,y,yaw,(w+.7)*sc,(dp+.6)*sc)
                 if not occ.free(f) or (T.coast_dist(f[:,0],f[:,1])<2).any() or oncrag(f) or cl.hit(n,x,y,yaw,w,dp,sc): continue
                 hz=H(f[:,0],f[:,1]);rz=float(np.interp(u,s,rz_));zb=max(rz+.12,hz.max()-1.4)
-                occ.add(f);cl.add(n,x,y,yaw,w,dp,sc);cnt[n]+=1;houses.append((x,y,zb,yaw,w,dp));o.place(n,trans(x,y,zb)@rotz(yaw)@scale(sc,sc,sc*rng.uniform(.96,1.06)),seed=int(rng.integers(1e6)),lit=glow(x,y,rng));c+=w*sc+rng.uniform(.15,1.5 if di<5 else 5.);done=True;break
+                occ.add(f);cl.add(n,x,y,yaw,w,dp,sc);cnt[n]+=1;houses.append((x,y,zb,yaw,w,dp));put(n,trans(x,y,zb)@rotz(yaw)@scale(sc,sc,sc*rng.uniform(.96,1.06)),seed=int(rng.integers(1e6)),lit=glow(x,y,rng));c+=w*sc+rng.uniform(.15,1.5 if di<5 else 5.);done=True;break
             if not done: c+=1.5
     # 二列目: 道の谷側の空き地に背中合わせの離れ
     P=SC.poisson(rng,-330,330,700,1010,15.,mask=lambda q:(lambda d:np.where((d>14)&(d<232),.9,0.))(T.coast_dist(q[:,0],q[:,1])))
     for x,y in P:
         n=str(rng.choice(['cot1','cot2','cot3','cot4','cot5','cot6','barn2','gab2','flat6','gab6']));w,dp,_=size[n];d=float(T.coast_dist(x,y));g=np.array([float(T.coast_dist(x+3,y)-T.coast_dist(x-3,y)),float(T.coast_dist(x,y+3)-T.coast_dist(x,y-3))]);yaw=np.degrees(np.arctan2(g[1],g[0]))-90+rng.choice([0,0,90,-90,0])+rng.normal(0,7);f=SC.foot(x,y,yaw,w+.8,dp+.8)
         if rng.random()>dens(x,y,d) or not occ.free(f,.25) or oncrag(f) or cl.hit(n,x,y,yaw,w,dp,1.06): continue
-        hz=H(f[:,0],f[:,1]);occ.add(f);cl.add(n,x,y,yaw,w,dp,1.06);cnt[n]+=1;houses.append((x,y,0,yaw,w,dp));o.place(n,trans(x,y,max(hz.min()+.35,hz.max()-1.5))@rotz(yaw)@scale(rng.uniform(.92,1.06)),seed=int(rng.integers(1e6)),lit=glow(x,y,rng))
+        hz=H(f[:,0],f[:,1]);occ.add(f);cl.add(n,x,y,yaw,w,dp,1.06);cnt[n]+=1;houses.append((x,y,0,yaw,w,dp));put(n,trans(x,y,max(hz.min()+.35,hz.max()-1.5))@rotz(yaw)@scale(rng.uniform(.92,1.06)),seed=int(rng.integers(1e6)),lit=glow(x,y,rng))
     print('家',len(houses),cnt,round(time.time()-t0,1),flush=True)
     # 庭の小物と木
     nc=0
@@ -189,7 +191,7 @@ def build(o):
         if hz.max()-hz.min()>4.5 or cl.hit(n,x,y,yaw,w,dp,1.06,slack=0.): continue
         cl.add(n,x,y,yaw,w,dp,1.06)
         if x>-455: occ.add(f)
-        o.place(n,trans(x,y,max(hz.min()+.3,hz.max()-1.6))@rotz(yaw)@scale(rng.uniform(.92,1.06)),seed=int(rng.integers(1e6)),lit=float(rng.uniform(.6,1.4)));nh2+=1;c_=f.mean(0);houses.append((x,y,0,yaw,w,dp))
+        put(n,trans(x,y,max(hz.min()+.3,hz.max()-1.6))@rotz(yaw)@scale(rng.uniform(.92,1.06)),seed=int(rng.integers(1e6)),lit=float(rng.uniform(.6,1.4)));nh2+=1;c_=f.mean(0);houses.append((x,y,0,yaw,w,dp))
         q=np.array([[x+rng.uniform(-9,9),y-rng.uniform(5,8)]]);o.place('lamp',trans(*q[0],float(Hn(q)[0])),seed=1)
         for k in range(rng.integers(1,3)): q=c_+rng.normal(0,9,2);(o.place(f'clutter{rng.integers(len(lib["c"]))}',trans(*q,float(Hn(q[None])[0])-.1)@rotz(rng.uniform(0,360)),seed=1) if np.hypot(*(q-c_))>8.5 else None)
     hq=np.array([v[:2] for v in houses[-nh2:]]);P=SC.poisson(rng,-690,-340,985,1258,5.6,mask=lambda q:(lambda d:np.where(d>7,np.clip(nt.fbm(q,1/46.,3,seed=77)*1.7+np.interp(d,[7,60,200],[.10,.30,.62]),0,.92),0.))(T.coast_dist(q[:,0],q[:,1])));zz=Hn(P)

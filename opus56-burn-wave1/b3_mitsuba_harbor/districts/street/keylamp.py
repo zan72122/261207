@@ -2,7 +2,7 @@
 import numpy as np
 from core.mb import *
 from core import out as O, snow as S, native as nt, sdf as D
-LS=O.Out.light_sphere;PI=np.pi
+LS=O.Out.light_sphere;LM=O.Out.light_mesh;PI=np.pi
 def rev(m,z,r,mat,n=72,flute=None,nf=12,p=1.):
     """回転体に縦溝: r(z)*(1-flute(z)*|cos|^p)"""
     z=np.asarray(z,float);r=np.asarray(r,float);f=np.zeros_like(z) if flute is None else np.asarray(flute,float);a=np.linspace(0,2*PI,n+1);c=np.abs(np.cos(a*nf/2))**p;R=r[None]*(1-f[None]*c[:,None]);m.grid(np.stack([R*np.cos(a)[:,None],R*np.sin(a)[:,None],np.broadcast_to(z,R.shape)],-1),mat)
@@ -63,7 +63,8 @@ def keylamp(L=600.,arm=.826,hz=3.20):
     for k in range(3):
         a=PI/2+k*2*PI/3;c,s=np.cos(a),np.sin(a);m.tube(xf(spline([(0,0,-.100),(.030*c,.030*s,-.108),(.062*c,.062*s,-.098),(rb*c,rb*s,-.070)],14),B),.0065,'brass',n=10);A=B@trans(rb*c,rb*s,zc)
         m.lathe([(.010,-.092),(.020,-.082),(.034,-.070),(.040,-.056),(.041,-.050),(.036,-.050),(.030,-.062)],24,'brass',M=A,caps=False);[m.tube(xf(np.array([(.039*np.cos(b),.039*np.sin(b),-.054),(.058*np.cos(b),.058*np.sin(b),-.030),(.0655*np.cos(b),.0655*np.sin(b),.002)]),A),.0020,'brass',n=5) for b in np.linspace(0,2*PI,6)[:-1]]
-        m.lathe([(.024,.0605),(.020,.070),(.012,.074)],16,'brass',M=A,caps=False);g.append(LS(xf(np.zeros((1,3)),A)[0],rm,spd='gas',L=L))
+        P_=np.array([(.010,-.078),(.027,-.066),(.040,-.046),(.0445,-.022),(.0415,.004),(.033,.032),(.021,.062),(.009,.092),(.002,.112)]);q=MB(1);q.lathe(P_[2:6],16,'x',M=A,caps=False);w=MB(1);w.lathe(P_[:3],16,'x',M=A,caps=False);w.lathe(P_[5:],16,'x',M=A,caps=False)   # 炎の形のマントル(監査3回目: 丸い玉をやめた)。腹は明るいガス色、根元と先は弱い暖色。明るさの合計は元の玉(半径 rm)と同じ
+        ar=lambda P:float((PI*(P[1:,0]+P[:-1,0])*np.hypot(P[1:,0]-P[:-1,0],P[1:,1]-P[:-1,1])).sum());a1,a2=ar(P_[2:6]),ar(P_[:3])+ar(P_[5:]);Lg=L*4*PI*rm*rm/(a1+.12*a2);g+=[LM(q,spd='gas',L=Lg),LM(w,spd='oil',L=Lg*.12)]
     # ---- 雪: 傘の帽子(片側がずり落ちて縁から垂れる)、煙出しの帽子、腕・梯子受け・台座の縁
     def hat(p):
         q=p-np.array([0,0,0.]);r=np.sqrt(q[...,0]**2+q[...,1]**2);a=np.arctan2(q[...,1],q[...,0]);hexr=np.cos((a+PI/6)%(PI/3)-PI/6);rr=r*hexr/np.cos(PI/6)*1.02;n=nt.fbm((q*[1,1,1.4]).reshape(-1,3),7.,3,seed=11).reshape(r.shape);sl=.5+.5*np.cos(a-2.2)   # 風下へずれる

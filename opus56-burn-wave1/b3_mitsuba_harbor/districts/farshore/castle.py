@@ -10,13 +10,18 @@ def zp(x): return 50.+8.5*ss(-16,-6,np.asarray(x,float))
 PATH=np.array([(-60,-35,0),(-50,-45,0),(-34,-52.5,0),(-14,-54.5,0),(8,-53,0),(26,-48,0),(37,-41,0),(39.5,-36.5,0),(34,-34.2,0),(22,-35.6,0),(4,-37.8,0),(-14,-38.8,0),(-26,-37.8,0),(-30.,-35.5,0),(-30.3,-31.5,0)],float)
 def path():
     p=spline(PATH[:,:2],150);s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]);z0=h1(CASTLE[0]+p[0,0],CASTLE[1]+p[0,1])+.2;t=s/s[-1];z=z0+(49.6-z0)*np.clip(t/.985,0,1)**1.0;return np.concatenate([p,z[:,None]],1),s
-def crag(PT):
+def crag(PT,taper=True):
+    """岩山。taper=False は町の敷地判定用(端を崩す前の広い輪郭を返し、家の配置を変えない)"""
     r=.61;x=np.arange(-66,66,r);y=np.arange(-66,59,r);X,Y=np.meshgrid(x,y);P=np.stack([X,Y],-1);T0=H(X+CASTLE[0],Y+CASTLE[1]);w=np.stack([nt.fbm(P,1/22.,4,seed=31),nt.fbm(P,1/22.,4,seed=32)],-1)*4.;q=P+w
     e=(np.abs(q[...,0]/47)**2.6+np.abs((q[...,1]+1)/29)**2.6)**(1/2.6);d=(e-1)*34;f=1-ss(-1.,24.,d+3.5*nt.fbm(P,1/11.,4,seed=33));top=zp(X)-.4;Hh=T0+(top-T0)*np.clip(f,0,1)**.8
     amp=ss(.5,3,d)*(1-ss(22,32,d));Hh=Hh+amp*(3.4*nt.fbm(P,1/11.,5,seed=34)+3.4*(nt.fbm(P*[1.,.55],1/6.,4,seed=35,kind='ridged')-.35));k=(Hh+.10*X)/3.4+.8*nt.fbm(P,1/25.,2,seed=36);fr=k-np.floor(k);Hh=Hh+(np.floor(k)+ss(.62,.98,fr)-k)*3.4*.95*amp
     t=1-ss(-3.,.5,d);Hh=Hh*(1-t)+top*t;Hh=np.maximum(Hh,T0-.6-4*(d>26))
+    if taper:   # 左右の端: 網の縁で断ち切らず、岩段を1つ挟んで斜面の下へ潜らせる(監査E2-203 E1-205)
+        v=np.abs(X)+2.6*np.clip(nt.fbm(P,1/10.,3,seed=641)*1.6,-1,1)+.9*np.clip(nt.fbm(P,1/3.,3,seed=642)*1.6,-1,.6);g=np.interp((v-47.6)/10.6,[0,.10,.30,.52,.68,1.],[1.,.96,.56,.46,.09,0.]);Hh=np.where(g<1,T0+(Hh-T0)*g-1.6*(1-g)**2,Hh)
+        for u_,v_,r_ in((-56.6,-54.6,10.),(-54.3,45.4,7.)): k=ss(r_,r_+4.,np.hypot(X-u_,Y-v_));Hh=np.where(k<1,(T0-1.6)*(1-k)+np.minimum(Hh,T0+6*k)*k,Hh)   # 麓の家2軒の敷地は岩を削って空ける
     from scipy.spatial import cKDTree
     dd,i=cKDTree(PT[:,:2]).query(P.reshape(-1,2));dd=dd.reshape(X.shape);zq=PT[i,2].reshape(X.shape);t=1-ss(2.3,4.6+2.2*nt.fbm(P,1/8.,3,seed=39),dd);Hh=Hh*(1-t)+(zq-.12)*t
+    if taper: k=(1-ss(2.4,4.6,np.hypot(X+50.4,Y+49.7)))*ss(1.9,2.7,dd);Hh=Hh*(1-k)+(T0-1.6)*k   # 参道の肩が麓の家の角に触れないように
     from scipy.ndimage import gaussian_filter
     sm=gaussian_filter(Hh,2.0/r);g_=np.hypot(*np.gradient(sm,r));mk=ss(.30,.60,g_)*ss(2.5,3.6,dd)*ss(.3,1.6,d)*(1-ss(25,31,d));mk=gaussian_filter(mk,.6/r)*(dd>2.6);Hh=bands(P,Hh,mk,61)   # 一続きの崖: 縦の割れ目で区切られた岩柱と雪の棚
     # 参道の上段と下段の間: 転石の裾→岩壁→雪の棚(樅が立つ)→岩壁。棚は外へ傾け、主画角(目の高さ36m)から雪が見えるようにする
@@ -24,6 +29,7 @@ def crag(PT):
     cl,cr=cols(P,71);v=(Y-yl-2.6)/np.maximum(yu-yl-5.2,1.);vv=v+.085*cl*ss(.05,.2,v)*(1-ss(.85,1.,v))+.05*nt.fbm(P,1/9.,3,seed=72);g=np.interp(vv,[0,.16,.30,.60,.76,1.],[.02,.10,.47,.62,.96,1.]);w_=ss(-34,-27,X)*(1-ss(21,30,X))*((v>0)&(v<1));face=np.exp(-((vv-.23)/.09)**2)+np.exp(-((vv-.68)/.09)**2);Hh=Hh*(1-w_)+(zl+(zu-zl)*g-.8*cr*face)*w_
     v2=(yl-2.6-Y)/7.5;vv=v2+.10*cl*ss(.05,.2,v2)+.05*nt.fbm(P,1/9.,3,seed=73);g=np.interp(vv,[0,.10,.32,.55,.74,1.],[.0,.05,.52,.64,.93,1.04]);w_=ss(-46,-38,X)*(1-ss(30,37,X))*((v2>0)&(v2<1.05));face=np.exp(-((vv-.21)/.09)**2)+np.exp(-((vv-.65)/.09)**2);Hh=Hh*(1-w_)+(zl+(T0-.5-zl)*g-.7*cr*face)*w_   # 下段の外側: 地面まで続く岩壁
     m_=(np.abs(X+30)<8.5)&(Y>-31.8)&(Y<-23.4);Hh=np.where(m_,Hh-8.5*np.clip(1.25-np.abs(X+30)/8.5,0,1)*ss(-31.9,-30.6,Y)*(1-ss(-24.6,-23.3,Y)),Hh)
+    if not taper: return None,(x,y,Hh)
     return solid(x,y,X,Y,Hh,T0,dd,d,yl,r),(x,y,Hh)
 def solid(x,y,X,Y,Hh,T0,dd,d,yl,r,res=.62):
     """岩山の見える側を立体として網目化: 傾いた地層ごとに岩塊(層ごとのボロノイ)を出し入れし、横の割れ目・張り出し・大小の塊を作る。
@@ -43,14 +49,14 @@ def solid(x,y,X,Y,Hh,T0,dd,d,yl,r,res=.62):
             for l in np.unique(L): j=L==l;D_,I_=KD[l][0].query(W2[j],k=2);v[j]=KD[l][1][I_[:,0]]-.55*np.exp(-((D_[:,1]-D_[:,0])/.42)**2)
             o[k]=m[k]*(v-.85*ga_*np.exp(-(dz/.34)**2)+.55*nt.fbm(Q,1/2.2,4,seed=625))
         return z_-S(Hh,x_-S(nx,x_,y_)*o,y_-S(ny,x_,y_)*o)
-    lo=np.array([-62.,-65.5,float(T0.min())-2.]);hi=np.array([56.,15.,59.5]);n=np.ceil((hi-lo)/res).astype(int)+1;ax=[lo[i]+res*np.arange(n[i]) for i in range(3)];gx_,gy_=np.meshgrid(ax[0],ax[1],indexing='ij');sz=int(2*round(2.0/r)+1);mn=S(minimum_filter(Hh,sz),gx_.ravel(),gy_.ravel()).reshape(gx_.shape);mx=S(maximum_filter(Hh,sz),gx_.ravel(),gy_.ravel()).reshape(gx_.shape);h0=S(Hh,gx_.ravel(),gy_.ravel()).reshape(gx_.shape)
+    lo=np.array([-62.,-65.5,float(T0.min())-2.]);hi=np.array([63.,15.,59.5]);n=np.ceil((hi-lo)/res).astype(int)+1;ax=[lo[i]+res*np.arange(n[i]) for i in range(3)];gx_,gy_=np.meshgrid(ax[0],ax[1],indexing='ij');sz=int(2*round(2.0/r)+1);mn=S(minimum_filter(Hh,sz),gx_.ravel(),gy_.ravel()).reshape(gx_.shape);mx=S(maximum_filter(Hh,sz),gx_.ravel(),gy_.ravel()).reshape(gx_.shape);h0=S(Hh,gx_.ravel(),gy_.ravel()).reshape(gx_.shape)
     Z3=np.broadcast_to(ax[2],(*gx_.shape,n[2]));G=(Z3-h0[...,None]).astype(np.float32);w=(Z3>mn[...,None]-1.)&(Z3<mx[...,None]+1.);i,j,k=np.nonzero(w);G[w]=f(np.stack([ax[0][i],ax[1][j],ax[2][k]],-1));G=np.clip(G,-1.6,1.6)
     V,F,_,_=marching_cubes(G,0.,spacing=(res,)*3);V=V+lo;F=F[:,::-1];fc=V[F].mean(1);fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])
     if fn[:,2].sum()<0: F=F[:,::-1]
     dc=S(d,fc[:,0],fc[:,1]);kp=(dc>-3.2)&(fc[:,2]>S(T0,fc[:,0],fc[:,1])-1.2)&((dc<30)|((S(dd,fc[:,0],fc[:,1])<10.6)&(fc[:,1]<S(yl,fc[:,0],fc[:,1]))&(fc[:,0]>-46)&(fc[:,0]<37)));F=F[kp];u,iv=np.unique(F,return_inverse=True);V=V[u];m=MB(3);m.raw(V,iv.reshape(-1,3),'farshore_crag',uv=np.stack([V[:,0]+.35*V[:,1],V[:,2]+.45*V[:,1]],-1),r=.5)
     st=2;xb,yb=X[::st,::st],Y[::st,::st];zb_=Hh[::st,::st];keep=(yb>13.4)&(d[::st,::st]<30)&(d[::st,::st]>-3.5)&(zb_>T0[::st,::st]-1.2);I=np.arange(xb.size).reshape(xb.shape);kq=keep[:-1,:-1]&keep[1:,1:]&keep[1:,:-1]&keep[:-1,1:];qd=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1)[kq];Fb=np.concatenate([qd[:,[0,1,2]],qd[:,[0,2,3]]]);u,iv=np.unique(Fb,return_inverse=True);Vb=np.stack([xb,yb,zb_],-1).reshape(-1,3)[u];m.raw(Vb,iv.reshape(-1,3),'farshore_crag',uv=np.stack([Vb[:,0],Vb[:,1]*.5+Vb[:,2]],-1),r=.5)   # 裏側(どの画角にも出ない)は粗い高さ場のまま
     # 棚の雪: 立体の上面を写し取り、平らな所だけをならして盛る。厚みは縁で負まで滑らかに下がるので、縁は岩との交線＝丸い曲線になる
-    c=.58;ax_,ay_=np.arange(-61,55,c),np.arange(-64.5,14.5,c);XA,YA=np.meshgrid(ax_,ay_);up=G<0;ix=np.clip(np.round((XA-lo[0])/res).astype(int),0,n[0]-1);iy=np.clip(np.round((YA-lo[1])/res).astype(int),0,n[1]-1);col=G[ix,iy];kt=np.where((col<0).any(-1),n[2]-1-np.argmax((col<0)[...,::-1],-1),0);k1=np.minimum(kt+1,n[2]-1);ga=np.take_along_axis(col,kt[...,None],-1)[...,0];gb=np.take_along_axis(col,k1[...,None],-1)[...,0];ZT=ax[2][kt]+res*np.clip(-ga/np.maximum(gb-ga,1e-3),0,1)
+    c=.58;ax_,ay_=np.arange(-61,62,c),np.arange(-64.5,14.5,c);XA,YA=np.meshgrid(ax_,ay_);up=G<0;ix=np.clip(np.round((XA-lo[0])/res).astype(int),0,n[0]-1);iy=np.clip(np.round((YA-lo[1])/res).astype(int),0,n[1]-1);col=G[ix,iy];kt=np.where((col<0).any(-1),n[2]-1-np.argmax((col<0)[...,::-1],-1),0);k1=np.minimum(kt+1,n[2]-1);ga=np.take_along_axis(col,kt[...,None],-1)[...,0];gb=np.take_along_axis(col,k1[...,None],-1)[...,0];ZT=ax[2][kt]+res*np.clip(-ga/np.maximum(gb-ga,1e-3),0,1)
     dA=S(dd,XA,YA);dB=S(d,XA,YA);sl=np.hypot(*np.gradient(ZT,c));sl=np.minimum(sl,1.15*np.hypot(*np.gradient(gaussian_filter(ZT,.8/c),c)));fl=((sl<1.12)&(dB>-2.6)&(ZT>S(T0,XA,YA)+.6)).astype(float)*(dA>2.25);sg=.62/c;Mw=gaussian_filter(fl,sg);ZF=gaussian_filter(ZT*fl,sg*1.15)/np.maximum(gaussian_filter(fl,sg*1.15),1e-4);T_=1.10*(1+.35*nt.fbm(np.stack([XA,YA],-1),1/6.,3,seed=631))*np.clip((Mw-.36)/.60,-.56,1.);ZS=ZF+T_
     sw,ns=drift(XA,YA,ZF,1.10*(1+.35*nt.fbm(np.stack([XA,YA],-1),1/6.,3,seed=631)),Mw,c,4,lip=.5)   # 縁は等値線で切った丸い吹きだまり(監査E3-28)
     print('崖 岩',len(F)+len(Fb),'雪',ns,flush=True);return m,sw

@@ -73,7 +73,7 @@ def cat_steps():
     while x<X1-.12: d=(cat_y(x+.05)-cat_y(x-.05))/.10;n=np.hypot(1,d);a=np.degrees(np.arctan2(1,-d));E.append((WALK_T-8*60+k*.42,x-d/n*s*.020,cat_y(x)+s*.020/n,a+rng.uniform(-7,7)+s*5,s,'cat'));x+=.165*rng.uniform(.88,1.12)/n;s=-s;k+=1
     return E
 def bird_steps():
-    """5〜3分前: 落ちた実をつつきに来たツグミ。両足を揃えて跳ね、最後は翼の跡を残して飛び立つ"""
+    """5〜3分前: 雪の上の松葉と種をついばみに来たツグミ。両足を揃えて跳ね、最後は翼の跡を残して飛び立つ"""
     E=[];rng=np.random.default_rng(29)
     for b,(x,y,a,n) in enumerate(((-.80,-1.62,60.,26),(-.40,-.62,-60.,22),(1.55,-1.05,-115.,18))):
         t=WALK_T-(5.2-b*.7)*60
@@ -241,7 +241,7 @@ def simulate(log=print):
     bal=lambda s_:(s_.M0+s_.fall-s_.led.get('out',0)-s_.led.get('ball',0),s_.m.sum()*s_.AC);rel=None
     bg=float(np.median(S.h));e0,M=bal(S);e1,Mf=bal(Fn);err=M-e0;from scipy.ndimage import gaussian_filter as gf;q=S.P;kk=(q[...,1]>5)&(q[...,1]<16)&(q[...,0]>.9)&(q[...,0]<1.35);rl=(S.h-gf(S.h,7))[kk];rb=(gf(S.h,7)-gf(S.h,50))[kk];xs_=gx;js=[int((v-Y0)/RY) for v in np.arange(-2.,12,.25)];gd=[float(np.median(S.h[j,(np.abs(np.abs(gx-sled_x(gy[j]))-.31)>.08)&(np.abs(np.abs(gx-sled_x(gy[j]))-.31)<.14)])-S.h[j,np.abs(np.abs(gx-sled_x(gy[j]))-.31)<.02].mean()) for j in js]
     P=['# 足跡と雪面の過程・質量収支(自己計測)','',f'格子 {NX}x{NY}、間隔 {RX*1e3:.1f}x{RY*1e3:.1f} mm、範囲 x {X0}..{X1} m, y {Y0}..{Y1} m。最前 y<{FY1} は最後の {(WALK_T-TF)/60:.1f} 分を {Fn.RX*1e3:.1f} mm 格子({Fn.NX}x{Fn.NY})で計算し直した。初期の雪(今から3時間34分前) 厚さ {(SS.SNOW_D-snow_acc(T0,WALK_T))*100:.2f}cm → 今 {SS.SNOW_D*100:.0f}cm・密度 {RHO0:.0f} kg/m3。','降雪は 今から66分前まで 0.6 cm/h、それ以後 2.5 cm/h。','',
-     '## 出来事(古い順)','(時刻は「今」から数えた分。姫が坂下に着いたのが12分前)','1. 64・49・33分前: 大人3人が右側を通る。37分前: 薪の橇を引いた人が右側を上る(2本筋とその間の靴跡)。',f'2. 58分前〜9分半前: 北西の風。雪粒が跳ねて動き({int((W1T-W0T)/CYC)+1} 巡)、風紋が育つ。同時に古い足跡と橇の筋を半ば埋める。','3. 12分前〜今: 姫が坂下から、灯りの前で3回立ち止まりながら登る。子ぎつねが後を追い、y=3〜7 では轍の間の新雪で跳ね回る。','4. 9分半前: 風がやんだ直後、灯油の樽を積んだ荷車が港へ下る。鉄輪が雪を押し退け、深い所で石畳が帯状に出る。姫は y=8 の窓の前で右の轍の外へよけ、そのまま轍の脇を歩いて来た。','5. 9分前〜: 雪玉が転がり、8分前に猫が手前を斜めに横切り、5〜3分前にツグミ3羽が赤い実をつついて飛び立つ。','',
+     '## 出来事(古い順)','(時刻は「今」から数えた分。姫が坂下に着いたのが12分前)','1. 64・49・33分前: 大人3人が右側を通る。37分前: 薪の橇を引いた人が右側を上る(2本筋とその間の靴跡)。',f'2. 58分前〜9分半前: 北西の風。雪粒が跳ねて動き({int((W1T-W0T)/CYC)+1} 巡)、風紋が育つ。同時に古い足跡と橇の筋を半ば埋める。','3. 12分前〜今: 姫が坂下から、灯りの前で3回立ち止まりながら登る。子ぎつねが後を追い、y=3〜7 では轍の間の新雪で跳ね回る。','4. 9分半前: 風がやんだ直後、灯油の樽を積んだ荷車が港へ下る。鉄輪が雪を押し退け、深い所で石畳が帯状に出る。姫は y=8 の窓の前で右の轍の外へよけ、そのまま轍の脇を歩いて来た。','5. 9分前〜: 雪玉が転がり、8分前に猫が手前を斜めに横切り、5〜3分前にツグミ3羽が雪をついばんで飛び立つ。','',
      '## 式','- 発生源の場: 歩容(歩幅 約0.42m、踵→爪先の転がり8段)・橇の滑り板・猫の掌球と指球・鳥の指 から、雪面の最大圧力場を作る。','- 荷車: 雪の質量の35〜95%(荷の揺れでむら)を縁へ押し退ける。残った雪の厚さが丸石の頂より薄い所だけ石畳が出る(石は1個ずつ高さ・幅・向きの違う起伏として計算)。','- 圧密: 密度 ρ=ρ0+1.42√p。靴の下の質量の20%(大人の靴は13%、橇は24%)を縁へ押し退け、安息角を超えた分を崩す。爪先の蹴り上げは放物線で飛ばし、着地点へ積む。',f'- 飛砂(西森・大内の漂砂模型): 1巡で厚さ {QW*1e3:.2f}mm の粒が、風下へ L={HOP*100:.1f}cm+{HOPB:.0f}×(まわりとの高低差) だけ跳ぶ。高い所ほど遠くへ跳ぶので凹凸が育ち、匍匐(係数 {CREEP}) がならす。踏み固めた雪は削れにくく、窪みは溜まる一方。北西の手すりの風下にあたる左端(x<-1.4 付近)は風が弱い。',f'- 丸まり: 流束形の拡散 κ={KAPPA:.1e} m2/s(降雪量に比例)。窪みには降雪が多めに積もる。','',
      '## 時刻ごとの記録(12mm 格子)','| 進行 | 時刻 min | 累計歩数(全員) | 雪の総質量 kg | 累積降雪 kg | 圧密された質量 kg | 縁へ押し退け kg | 蹴り上げ kg | 崩れ kg | 裾の擦れ kg | 風で動いた延べ kg | 厚さ中央値 mm | 最小 mm | 最大 mm |','|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
     for q,t,n,m,f,l,md,mn,mx,_ in R: P.append(f'| {q*100:.0f}% | {t/60:.1f} | {n} | {m:.3f} | {f:.3f} | {l["press"]:.3f} | {l["rim"]:.4f} | {l["kick"]:.4f} | {l["slide"]:.4f} | {l["drag"]:.4f} | {l["wind"]:.1f} | {md*1e3:.1f} | {mn*1e3:.1f} | {mx*1e3:.1f} |')
@@ -303,7 +303,7 @@ def snow_mesh(mb,d,tol=.000168,log=print):
     for (px,py,ox,oy) in((xs,0*xs+Y0,0,-W),(xs,0*xs+Y1,0,W),(0*ys+X0,ys,-W,0),(0*ys+X1,ys,W,0)): G=np.stack([np.stack([px+ox*k,py+oy*k,SS.base(px+ox*k,py+oy*k)-.0010*k],-1) for k in(0,1.)],0);n_=np.cross(G[1,0]-G[0,0],G[0,1]-G[0,0]);mb.grid(G if n_[2]>0 else G[::-1],'snow_fine',UV=(G if n_[2]>0 else G[::-1])[...,:2],r=.5)
     rl=D-cv2.GaussianBlur(D.astype(np.float32),(0,0),36);f=lambda A:(lambda x_,y_:map_coordinates(A,[np.atleast_1d((np.asarray(y_)-Y0)/(RY/FX)),np.atleast_1d((np.asarray(x_)-X0)/(RX/FX))],order=1,mode='nearest').squeeze());return f(Z),f(rl)
 def litter(mb,zf,rf,rng):
-    """最前の粒立ち: 風で転がってきた氷の粒(風紋の谷と風下側に溜まる)、小さな雪塊と雪玉、松葉、赤い実"""
+    """最前の粒立ち: 風で転がってきた氷の粒(風紋の谷と風下側に溜まる)、小さな雪塊と雪玉、松葉、小枝"""
     import trimesh;ic=trimesh.creation.icosphere(subdivisions=2);oc=np.array([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1.]]);of=np.array([[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]])
     n=60000;x=rng.uniform(X0+.08,X1-.08,n);y=-2.75+4.6*rng.random(n)**1.7;r=rf(x,y);dn=np.exp(-np.maximum(r+.0015,0)/.0016)*(.25+.9*np.clip(.5+nt.fbm(np.stack([x,y],-1),1/.45,3,seed=91),0,1));k=np.flatnonzero(rng.random(n)<dn)[:5000];a=.0005+.0010*rng.random(len(k))**1.8
     def quat(m): q=rng.normal(size=(m,4));q/=np.linalg.norm(q,axis=1,keepdims=True);a_,b,c,d=q.T;return np.stack([1-2*(c*c+d*d),2*(b*c-a_*d),2*(b*d+a_*c),2*(b*c+a_*d),1-2*(b*b+d*d),2*(c*d-a_*b),2*(b*d-a_*c),2*(c*d+a_*b),1-2*(b*b+c*c)],-1).reshape(-1,3,3)
@@ -317,13 +317,10 @@ def litter(mb,zf,rf,rng):
         if not(X0+.1<px<X1-.1 and Y0+.3<py<.8): continue
         h=rng.uniform(0,2*np.pi);L=rng.uniform(.038,.060)
         for q in(-1,1): t=np.linspace(0,1,6);an=h+q*(.05+.16*t);X_=px+L*t*np.cos(an);Y_=py+L*t*np.sin(an);Z_=zf(X_,Y_)+.0007+.0030*np.sin(np.pi*t)*rng.random();mb.tube(np.stack([X_,Y_,Z_],-1),.00062*np.array([1,1,1,.95,.8,.35]),'fir',n=4)
-    # 赤い実: ツグミの足元に散り、小枝に数個
-    def berry(p,r_): mb.sphere(p,(r_,r_,r_*.93),'berry',12,8);mb.sphere(A3(*p)+A3(0,0,r_*.90),r_*.20,'fir',5,3)
-    for cx,cy,m_,sp in((-.62,-1.42,9,.13),(-.02,-.78,5,.09),(1.50,-1.22,5,.10),(-1.35,-.95,2,.12)):
-        for _ in range(m_): px,py=cx+rng.normal(0,sp),cy+rng.normal(0,sp);r_=rng.uniform(.0042,.0056);berry((px,py,float(zf(px,py))+r_*.62),r_)
+    # 落ちた小枝2本(赤い実は監査3回目で全部外した: 雪の上の赤い点が血の滴に見えるおそれがあるため)
     for px,py,h in((-.74,-1.30,.5),(1.36,-1.12,2.4)):
         z0=float(zf(px,py))+.006;d=A3(np.cos(h),np.sin(h),.04);t=np.linspace(0,1,7)[:,None];S_=A3(px,py,z0)+d*.085*t+A3(0,0,.010)*np.sin(np.pi*t);mb.tube(S_,.0013*np.linspace(1,.6,7),'wood_dark',n=5)
-        for q in range(6): b=S_[2+q%5];e=b+A3(np.cos(h+(-1)**q*1.1),np.sin(h+(-1)**q*1.1),0)*rng.uniform(.012,.022);e[2]=float(zf(e[0],e[1]))+.0045;mb.tube(np.stack([b,(b+e)/2+A3(0,0,.004),e]),.0005,'wood_dark',n=4);berry(tuple(e),.0050)
+        for q in range(6): b=S_[2+q%5];e=b+A3(np.cos(h+(-1)**q*1.1),np.sin(h+(-1)**q*1.1),0)*rng.uniform(.012,.022);e[2]=float(zf(e[0],e[1]))+.0045;mb.tube(np.stack([b,(b+e)/2+A3(0,0,.004),e]),.0005,'wood_dark',n=4)
 def map_z(Z): return lambda x,y:map_coordinates(Z,[np.atleast_1d((np.asarray(y)-Y0)/RY),np.atleast_1d((np.asarray(x)-X0)/RX)],order=1,mode='nearest').squeeze()
 def clump_mesh(mb,d,zf,rng):
     import trimesh;base=[trimesh.creation.icosphere(subdivisions=1),trimesh.creation.icosphere(subdivisions=0)];VV=[[],[]];n=[0,0];FF=[[],[]]

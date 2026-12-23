@@ -18,7 +18,10 @@ def cupola(c,M,r=1.15,z=0.,h=3.2,spire=3.4,mat='town_verdigris',L=260.,onion=Tru
         B=M@trans(0,0,z)@rotz(k*45)@trans(0,-r*np.cos(np.pi/8),0);a=arch(r*.62,h*.45,6,.62,z=1.1);m.sweep(xf(P3(a,0),B),[(-.05,-.06),(.05,-.06),(.05,.06),(-.05,.06)],'trim_cream',smooth=False,up=B[:3,1])
     zt=1.1+h*.75;ring(m,r,r*1.35,zt,'trim_cream',8,A);p=[(r*1.30,zt+.3),(r*1.05,zt+.6),(r*.80,zt+.95),(r*.95,zt+1.35),(r*1.0,zt+1.7),(r*.78,zt+2.15),(r*.40,zt+2.6),(r*.16,zt+3.1),(.05,zt+spire+.6)] if onion else [(r*1.35,zt+.3),(r*.7,zt+1.1),(r*.3,zt+2.2),(.05,zt+spire)]
     m.lathe(p,8 if not onion else 16,mat,M=A,smooth=onion);tip=p[-1][1];m.cyl(xf(np.array([0,0,tip-.2]),A),xf(np.array([0,0,tip+1.4]),A),.03,'iron',n=5);m.sphere(xf(np.array([0,0,tip+.12]),A),.14,'gold',8,6);m.extrude([(0,0),(.7,.12),(.55,.28),(.7,.46),(0,.5)],.03,'gold',M=A@trans(0,0,tip+.8)@rotx(90))
-    m.lathe([(.38,0),(.30,.1),(.22,.4),(.05,.5)],10,'brass',M=A@trans(0,0,1.5+h*.25));fl=MB(2);[fl.sphere((x,0,1.38),(.075,.075,.14),'x',8,6) for x in(-.35,.35)];fq=fl.build();c.L.append(LO.light_mesh(dict(fq,V=xf(fq['V'].astype(float),A).astype(np.float32)),spd='oil',L=L*1.3));return z+tip+1.4
+    m.lathe([(.38,0),(.30,.1),(.22,.4),(.05,.5)],10,'brass',M=A@trans(0,0,1.5+h*.25));fl=MB(2);fl.poly([(.62*r*np.cos(x),-.62*r*np.sin(x),zt-.06) for x in np.linspace(0,2*np.pi,13)[:-1]],'x');fg=MB(3)   # 明かりの主役は天井の下向きの灯り(外から直接は見えない)。見えるのは鉄枠の小さな角灯だけ
+    for x in(-.36,.36):
+        fg.lathe([(.001,1.20),(.060,1.21),(.075,1.30),(.045,1.42),(.001,1.47)],8,'x',M=trans(x,0,0));m.lathe([(.11,1.06),(.11,1.12),(.085,1.16)],8,'iron',M=A@trans(x,0,0));m.lathe([(.12,1.50),(.05,1.60),(.012,1.68)],8,'iron',M=A@trans(x,0,0));[m.cyl(xf(np.array([x+.095*np.cos(e),.095*np.sin(e),1.12]),A),xf(np.array([x+.105*np.cos(e),.105*np.sin(e),1.52]),A),.010,'iron',n=4) for e in np.arange(6)*np.pi/3]
+    [c.L.append(LO.light_mesh(dict(q_,V=xf(q_['V'].astype(float),A).astype(np.float32)),spd=sp_,L=l_)) for q_,sp_,l_ in((fl.build(),'oil',L*.22),(fg.build(),'oil',9.))];return z+tip+1.4
 def townhall(rng,res=.12):
     """市庁舎: 煉瓦の段状破風、正面の尖頭アーケード、棟の灯り塔と大時計、二階の露台、電飾"""
     def ex(c,i):

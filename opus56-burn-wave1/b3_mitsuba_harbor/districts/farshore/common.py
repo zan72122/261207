@@ -1,5 +1,6 @@
 """遠岸区画の共有部品: 道の割り付け、低面数の灯り、小物の複製元。"""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+import json
 import numpy as np
 from core.mb import *
 from core import out as O, terrain as T, grammar as G, snow as S, scatter as SC, trees as TR, sdf as D, native as nt
@@ -81,8 +82,10 @@ class Clash:
     """建物どうしの厳密な重なり検査(分離軸)。壁の矩形は重なり0、付属物まで含む外接箱は相手の壁へ slack まで許す"""
     def __init__(s,lib):
         s.B={};s.W=[];s.X=[];s.C=[]
+        fix=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/clash_boxes.json'))   # 当たり判定の箱は固定値: 屋根雪や小屋の小さな変更で町並みの配置が変わらないように
+        if set(lib)<=set(fix): s.B={n:np.array(fix[n]) for n in lib};return
         for n,v in lib.items():
-            V=v[1]['V'];k=(V[:,2]>1.)&(V[:,2]<2.5);s.B[n]=np.percentile(V[k][:,:2],[2,98],axis=0) if k.sum()>8 else np.array([[-1,-1],[1,1.]])
+            V=(v[1][0] if isinstance(v[1],tuple) else v[1])['V'];k=(V[:,2]>1.)&(V[:,2]<2.5);s.B[n]=np.percentile(V[k][:,:2],[2,98],axis=0) if k.sum()>8 else np.array([[-1,-1],[1,1.]])
     @staticmethod
     def pen(A,B):
         m=1e9
@@ -218,14 +221,27 @@ def rocksolid(x,y,Hh,keepz,sc,res,seed,flat=.95,depth=1.3,site=()):
     sw,ns=drift(A,B,ZF,T1,Mw,c,seed+1,lip=.5*sc+.2);ZS=ZF+T1*np.sqrt(np.clip((Mw-.3)/.42,0,1))
     zg=np.where(kp,np.maximum(ZT,ZS),ZT);nb=lambda a,b:zg[np.clip(int((b-B[0,0])/c),0,zg.shape[0]-2):,np.clip(int((a-A[0,0])/c),0,zg.shape[1]-2):][:2,:2]
     return m,sw,(len(F),ns),lambda a,b:float(nb(a,b).min())
-def slide(cap,rng,axis,w,d,depth):
-    """屋根雪の滑り跡: 棟の下から軒まで雪を屋根の中へ沈め、瓦を見せる。縁は雪の厚みの斜面になる(監査E2-128)"""
-    c=cap.build();V=np.array(c['V'],float);t,u,ln,hf=(V[:,1],V[:,0],d,w/2) if axis=='y' else (V[:,0],V[:,1],w,d/2)
-    kk=np.zeros(len(V))
-    for e in(-1,1):
-        for _ in range(2 if ln>9 else 1):
-            c0=rng.uniform(-.30,.30)*ln;hw=rng.uniform(.17,.32)*ln;top=rng.uniform(.10,.30)*hf;nz=.35*nt.fbm(np.stack([t,u],-1),1/.9,3,seed=int(rng.integers(1000)));k=np.clip((hw-np.abs(t-c0)+nz)/.22,0,1)*np.clip((e*u-top-.5*np.abs(t-c0)/hw+nz)/.22,0,1);V[:,2]-=k*(depth*1.25+.16);kk=np.maximum(kk,k)
-    c['V']=V.astype(c['V'].dtype);n=len(c['F']);g=~(kk[c['F']]>.55).all(1);return {q:(v[g] if q in('F','M','R') and len(v)==n else v) for q,v in c.items()}   # 沈めた面は取り除き、瓦をはっきり見せる
+def split_cap(cap,axis,w,d,depth,seed):
+    """屋根雪を 本体・軒側の1枚(a)・棟側の1枚(b) に切り分ける。普段は3枚とも置き、家ごとに a か b を置かなければ、そこだけ瓦の面が1つ見える。
+    同じ型の家でも有無と場所が変わり、三角形はほとんど増えない(監査E1-203 E2-204 E3-204)。切り口には雪の厚みの壁を付ける。戻り (本体, a, b)"""
+    c=cap.build() if hasattr(cap,'build') else cap;rg=np.random.default_rng(seed+7100);V=np.asarray(c['V'],float);F=np.asarray(c['F']);yc=V[:,1]-d/2;t,u,ln,hf=(yc,V[:,0],d,w/2) if axis=='y' else (V[:,0],yc,w,d/2);au=np.abs(u)
+    bn=np.clip((au/hf*14).astype(int),0,17);pl=np.array([np.percentile(V[bn==q,2],45) if (bn==q).sum()>5 else 1e3 for q in range(18)]);on=np.abs(V[:,2]-np.interp(au/hf*14,np.arange(18)+.5,pl))<.42   # 屋根窓・煙突の上の雪は動かさない
+    e=-1 if axis=='x' else rg.choice([-1,1]);w1=rg.uniform(.26,.46)*ln;w2=rg.uniform(.22,.40)*ln;q=rg.choice([-1,1]);n1,n2=[.30*nt.fbm(np.stack([t,u],-1),1/2.6,2,seed=seed+k) for k in(41,42)]
+    fa=np.minimum(w1/1.-np.abs(t-q*(ln/2-w1*rg.uniform(.75,1.15)))+n1,e*u-rg.uniform(.42,.58)*hf+n1+.10*hf*np.cos((t-q*ln*.2)*2.2/ln*2));e2=e if axis=='x' else -e
+    fb=np.minimum(np.minimum(w2-np.abs(t+q*(ln/2-w2*rg.uniform(.85,1.2)))+n2,e2*u-.05*hf),rg.uniform(.50,.66)*hf-e2*u+n2)
+    A=(fa>0)&on;B=(fb>0)&on&~A;ka=A[F].all(1);kb=B[F].all(1)&~ka;ks=~(ka|kb);sub=lambda k:{g:(v[k] if g in('F','M','R') and len(v)==len(F) else v) for g,v in c.items()}
+    m=MB(seed);m.add(sub(ks))
+    for k in(ka,kb):   # 切り口の壁
+        if not k.any(): continue
+        ed=lambda G:np.concatenate([G[:,[0,1]],G[:,[1,2]],G[:,[2,0]]]);E=ed(F[k]);ky=lambda E:np.minimum(E[:,0],E[:,1])*len(V)+np.maximum(E[:,0],E[:,1]);E=E[np.isin(ky(E),ky(ed(F[ks])))]
+        if not len(E): continue
+        lo=np.array([0,0,-(depth*1.05+.10)]);P=np.stack([V[E[:,1]],V[E[:,0]],V[E[:,0]]+lo,V[E[:,1]]+lo],1).reshape(-1,3);I=np.arange(len(E))*4;m.raw(P,np.concatenate([np.stack([I,I+1,I+2],-1),np.stack([I,I+2,I+3],-1)])[:,::-1],'snow_fine',uv=P[:,:2]+P[:,2:]*.4,r=.5)
+    def tidy(q): u_,iv=np.unique(q['F'],return_inverse=True);q['F']=iv.reshape(-1,3).astype(q['F'].dtype);q['V'],q['N'],q['UV']=q['V'][u_],q['N'][u_],q['UV'][u_];return q
+    def pk(k): q=MB(seed);q.add(sub(k));return tidy(q.build())
+    return tidy(m.build()),pk(ka),pk(kb)
+def caps(o,n,M,rs,p=.24):
+    """屋根雪の切り分けを置く。p の家だけ a か b の一方を欠く。乱数は配置と別の列(家の並びを変えない)"""
+    r=rs.random();[o.place(f'{n}_s{q}',M,seed=1) for q,cut in(('a',r<p/2),('b',p/2<=r<p)) if not cut]
 def drift(A,B,ZF,T0,Mw,c,seed,lo=.30,lip=.42,valid=None):
     """棚の吹きだまり: 滑らかな場 φ の等値線で三角形を切り、縁は丸い断面と下へ巻き込む裏面で閉じる(監査E3-28: 縁の鋸歯をなくす)。戻り (MB, 三角形数)"""
     from scipy.ndimage import gaussian_filter,label

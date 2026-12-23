@@ -135,11 +135,20 @@ def finish(t0=time.time()):
 HORNS=[(-60,720,4500,5500,125,(205,318,82),(1.05,1.75,1.55)),(-1400,-620,4700,5700,85,(190,300,60),(1.2,1.7,1.4)),(1000,1850,4500,5300,60,(215,330,95),(.95,1.6,1.5))]
 AVAL=[(*[float(v) for v in turn(px,py)],q,n) for px,py,q,n in ((-120,4560,60,2600),(1210,4300,85,4200),(2230,4150,70,3200),(700,3500,45,1500))]
 def shape_works(H,x,y): return H   # 鉄道・道の切土盛土は works.py が後から加算する
+# 監査3回目の手直し(x,y,半径m): 四角く見えた岩を雪に埋める所 / 隣り合う牙形の岩を1つの岩稜につなぐ所
+BURY=((-606,4903,88),(-640,4930,60),(-805,4976,66),(-678,7340,80));BARE=((-806,7392,48),(-778,7372,42))
+def touch(Z):
+    from scipy.ndimage import gaussian_filter as gf
+    for sp,s in((BURY,1),(BARE,-1)):
+        for x,y,R in sp:
+            i,j=int((y-FG['y0'])/FG['dx']),int((x-FG['x0'])/FG['dx']);n=int(R*1.6/FG['dx'])+12;a=(slice(i-n,i+n+1),slice(j-n,j+n+1));X=FG['x0']+np.arange(j-n,j+n+1)*FG['dx'];Y=FG['y0']+np.arange(i-n,i+n+1)*FG['dx'];w=1-ss(.65*R,1.35*R,np.hypot(X[None]-x,Y[:,None]-y))
+            if s>0: h=Z['H'][a];Z['H'][a]=h+w*(gf(h,3.2)-h);Z['S'][a]=np.maximum(Z['S'][a],2.4*w);Z['sl'][a]*=1-.45*w
+            else: Z['S'][a]*=1-w
 _Z=None
 def data():
     global _Z
     if _Z is None:
-        z=np.load(C_);_Z={k:z[k] for k in z.files};from scipy.ndimage import spline_filter;_Z['Hs']=spline_filter(_Z['H'],3,output=np.float32);_Z['HCs']=spline_filter(_Z['HC'],3,output=np.float32);from scipy.ndimage import gaussian_filter as gf;_Z['Sb']=gf(_Z['S'],1.0);_Z['Sc']=gf(_Z['S'],1.5);g2=gf(_Z['H'],2.5);_Z['gy'],_Z['gx']=np.gradient(g2,FG['dx'])   # Sb/Sc: 8m升の角が岩の縁に出ないようぼかした雪厚
+        z=np.load(C_);_Z={k:z[k] for k in z.files};from scipy.ndimage import spline_filter;touch(_Z);_Z['Hs']=spline_filter(_Z['H'],3,output=np.float32);_Z['HCs']=spline_filter(_Z['HC'],3,output=np.float32);from scipy.ndimage import gaussian_filter as gf;_Z['Sb']=gf(_Z['S'],1.0);_Z['Sc']=gf(_Z['S'],1.5);g2=gf(_Z['H'],2.5);_Z['gy'],_Z['gx']=np.gradient(g2,FG['dx'])   # Sb/Sc: 8m升の角が岩の縁に出ないようぼかした雪厚
     return _Z
 def inF(x,y,m=24.): g=FG;return (x>g['x0']+m)&(x<g['x0']+(g['nx']-1)*g['dx']-m)&(y>g['y0']+m)&(y<g['y0']+(g['ny']-1)*g['dx']-m)
 def fw(x,y):
@@ -179,7 +188,19 @@ def carve(x,y,h):
     P=rail()
     try: _KT
     except NameError: _KT=cKDTree(P[:,:2])
-    d,i=_KT.query(np.stack([x[b],y[b]],-1));z=P[i,2]-.75;q=h[b];cut=z+np.maximum(d-4.6,0)*1.45;q=np.minimum(q,cut);f=z-np.maximum(d-3.2,0)*.75;q=np.where(z-h[b]<2.4,np.maximum(q,f),q);h[b]=q;return h
+    d,i=_KT.query(np.stack([x[b],y[b]],-1));z=P[i,2]-.75;q=h[b];cut=z+np.maximum(d-4.6,0)*1.45;q=np.minimum(q,cut);f=z-np.maximum(d-3.2,0)*.75;q=np.where(z-h[b]<2.4,np.maximum(q,f),q)
+    B=bench()
+    if B is not None:   # 高架橋の下: 線路を横切る向きの傾きを均した帯。基礎石の下端が牙形にとがらず、扇形の盛り雪も要らない(監査 E2-113)
+        Tn=B[2][i];fi=np.clip(i+((x[b]-P[i,0])*Tn[:,0]+(y[b]-P[i,1])*Tn[:,1])/B[3],0,len(P)-1);ix=np.arange(len(P));w=(1-ss(6.5,22.,d))*np.interp(fi,ix,B[1]);q=q*(1-w)+w*(np.interp(fi,ix,B[0])+.5*nt.fbm(np.stack([x[b],y[b]],-1),1/11.,3,seed=99))
+    h[b]=q;return h
+_B=None
+def bench():
+    """線路に沿う帯の高さ(中心線の地面を約14m幅でならしたもの)と、その効き(地面から離れた区間だけ1)"""
+    global _B
+    if _B is None:
+        from scipy.ndimage import gaussian_filter1d
+        _B='busy';P=rail();h=height(P[:,0],P[:,1],False,0);g=gaussian_filter1d(h,7.);Tn=np.gradient(P[:,:2],axis=0);l=np.linalg.norm(Tn,axis=1);_B=(g,ss(2.5,6.,gaussian_filter1d(P[:,2]-h,3.)),Tn/l[:,None],l.mean())
+    return None if isinstance(_B,str) else _B
 def aux(name,x,y):
     q=samp(data()[name],FG,x,y)*inF(np.asarray(x),np.asarray(y),0)
     return q

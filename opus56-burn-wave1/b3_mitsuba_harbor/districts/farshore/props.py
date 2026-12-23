@@ -49,8 +49,8 @@ def outside_stair(c,info,side=1):
     for i in range(n): m.box((x,1.+i*.27,.35+.20*(i+1)-.03),(1.0,.30,.06),'wood_dark')
     for s in(-.48,.48): m.sweep([(x+s,.9,.2),(x+s,1.+n*.27,.35+n*.20)],[(-.03,-.1),(.03,-.1),(.03,.1),(-.03,.1)],'wood_dark',smooth=False)
     zt=.35+n*.2;y=1.+n*.27;m.box((x,y+.6,zt-.03),(1.0,1.3,.08),'wood_dark');[m.cyl((x+side*.45,yy,-1.),(x+side*.45,yy,zt+1.),.05,'wood_dark',n=5) for yy in(y+.05,y+1.2)];m.box((x+side*.45,y+.62,zt+.95),(.06,1.3,.07),'wood_dark');m.sweep([(x+side*.45,1.,1.25),(x+side*.45,y,zt+.95)],[(-.03,-.03),(.03,-.03),(.03,.03),(-.03,.03)],'wood_dark',smooth=False)
-def leanto(c,info,side=1,mat='vplank_tar'):
-    m=c.m;w=info['w'];d=info['d'];x0=side*w/2;W=2.4;D=min(4.5,d*.6);y0=d-D-.4;q=[(x0,y0),(x0+side*W,y0),(x0+side*W,y0+D),(x0,y0+D)];m.box((x0+side*W/2,y0+D/2,.2),(W,D,4.),mat);G.slab(m,np.array([(x0,y0-.25,3.4),(x0+side*(W+.35),y0-.25,2.25),(x0+side*(W+.35),y0+D+.25,2.25),(x0,y0+D+.25,3.4)][::side]),.10,'shingle','wood_dark');m.box((x0+side*W/2,y0-.03,1.15),(1.1,.06,1.9),'wood_mid')
+def leanto(c,info,side=1,mat='farshore_shed'):
+    m=c.m;w=info['w'];d=info['d'];x0=side*w/2;W=2.4;D=min(4.5,d*.6);y0=d-D-.4;q=[(x0,y0),(x0+side*W,y0),(x0+side*W,y0+D),(x0,y0+D)];m.box((x0+side*W/2,y0+D/2,.2),(W,D,4.),mat);G.slab(m,np.array([(x0,y0-.25,3.4),(x0+side*(W+.35),y0-.25,2.25),(x0+side*(W+.35),y0+D+.25,2.25),(x0,y0+D+.25,3.4)][::side]),.10,'shingle','wood_dark');xd=x0+side*W/2;m.box((xd,y0-.03,1.12),(1.30,.06,2.04),'wood_light');m.box((xd,y0-.07,1.08),(1.06,.05,1.86),'plank_brown');[m.box((xd,y0-.11,z),(1.02,.04,.12),'wood_light') for z in(.42,1.74)];m.box((0,0,0),(1.62,.04,.11),'wood_light',M=trans(xd,y0-.11,1.08)@roty(52));woodpile(m,trans(xd-side*.90,y0-.30,0),w=.62,h=1.05,rng=np.random.default_rng(5))   # 焦げ茶の板目・筋交いの戸・薪(監査E2-209: 黒い穴に見えた)
 def sign(c,x,z,rng):
     m=c.m;m.cyl((x,0,z),(x,-1.0,z),.025,'iron',n=5);m.cyl((x,0,z+.4),(x,-.8,z),.015,'iron',n=4);k=rng.integers(3);mt=P(rng,['gold_paint','door_red','door_blue','door_green']);
     if k==0: m.box((x,-.62,z-.36),(.05,.62,.5),mt,bevel=.02)

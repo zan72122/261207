@@ -110,9 +110,9 @@ def treadcrane(o):
     for t in np.linspace(.2,.95,7): q=p0+(p1-p0)*t;m.box(q,(.95-.35*t,.14,.14),'wood_dark')
     up_=np.array([0,-np.sin(a),np.cos(a)]);lit_string(c,p0+(p1-p0)*.12+up_*1.55,p1+up_*1.25,.12,step=1.6,r=.07,L=70.,chunk=20);[m.cyl(p0+(p1-p0)*t_+up_*.3,p0+(p1-p0)*t_+up_*(1.55-.3*t_),.03,'iron',n=4) for t_ in(.13,.55,.985)]
     P=[p0+(p1-p0)*t+np.array([0,-np.sin(a),np.cos(a)])*.45 for t in(0,1)];m.sweep(P,[(-.62,-.05),(.62,-.05),(.0,.40)],'copper_green',smooth=False)
-    m.cyl(p1+[-.3,0,-.15],p1+[.3,0,-.15],.34,'iron',n=16);hk=np.array([0,p1[1]+.32,3.1])
+    m.cyl(p1+[-.3,0,-.15],p1+[.3,0,-.15],.34,'iron',n=16);hk=np.array([0,p1[1]+.32,8.0])
     for e in(-.06,.06): m.cyl((e,p1[1]+.32,p1[2]-.15),hk+[e,0,.6],.022,'harbor_line',n=4)
-    m.box(hk+[0,0,.45],(.3,.2,.5),'wood_dark');rowboat(m,4.6,1.7,'harbor_hull_white','wood_mid',M=trans(*(hk+[0,0,-1.75]))@rotz(28),oars=False,rng=np.random.default_rng(4),hi='harbor_hull_red');cs,sn=np.cos(np.radians(28)),np.sin(np.radians(28));[m.cyl(hk+[0,0,.2],hk+[x*cs-y*sn,x*sn+y*cs,-1.25],.022,'harbor_line',n=4) for x in(-1.6,1.6) for y in(-.62,.62)]
+    m.box(hk+[0,0,.45],(.3,.2,.5),'wood_dark');rowboat(c.m,7.0,2.6,'harbor_haulred','harbor_hangwhite',M=trans(*(hk+[0,0,-2.35]))@rotz(84),oars=False,rng=np.random.default_rng(4),hi='harbor_haulred');cs,sn=np.cos(np.radians(84)),np.sin(np.radians(84));[m.cyl(hk+[0,0,.2],hk+[x*cs-y*sn,x*sn+y*cs,-1.75],.03,'harbor_line',n=4) for x in(-2.4,2.4) for y in(-.95,.95)]
     for s in(-1,1):   # 踏車
         R=2.6;t=np.linspace(0,2*np.pi,29)[:-1];cx=s*2.95
         for dx in(-.42,.42): m.sweep(np.stack([np.full(28,cx+dx),R*np.cos(t),8.0+R*np.sin(t)],-1),[(-.09,-.16),(.09,-.16),(.09,.16),(-.09,.16)],'harbor_newwood',up=(1,0,0),closed=True,smooth=False);[m.box((cx+dx,0,8.0),(.09,2*R,.12),'wood_mid',M=trans(0,0,8.)@trans(cx+dx,0,0)@rotx(q)@trans(-cx-dx,0,-8.)) for q in(0,45,90,135)]

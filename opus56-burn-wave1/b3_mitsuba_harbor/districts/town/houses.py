@@ -237,10 +237,10 @@ def vent(m,Q,w,ht,e0,trim,tn):
     bk=(e0+ht)/tn+.10
     for s in(-1,1):
         q=[Q(s*(w+.12),-.16,.04),Q(s*(w+.12),.12,.04),Q(0,bk,e0+ht+.04),Q(0,-.16,e0+ht+.04)];n=np.cross(q[1]-q[0],q[2]-q[0]);q=q if n[2]>0 else q[::-1];slab(m,np.array(q),.05,'timber_tar',trim)
-    t=np.linspace(-1,1,9);G_=[]   # 雪: 丸い背の一枚。軒側ほど厚い
-    for v in(-.21,-.19,-.10,.3*bk,.7*bk,bk+.12):
-        th=.02 if v<-.20 else .10 if v<-.15 else .15;G_.append([Q(u*(w+.15)*(1-max(v,0)/(bk+.15)),v,max(.0,(e0+ht)*(1-abs(u)))+.05+th*np.sqrt(max(1-u**4,0))) for u in t])
-    G_=np.array(G_);n=np.cross(G_[3,4]-G_[2,4],G_[2,6]-G_[2,4]);m.grid(G_ if n[2]>0 else G_[:,::-1],'snow_fine')
+    t=np.linspace(-1,1,13);G_=[];ro=lambda s_:1-(np.sqrt(s_*s_+.05)-.2236)/(np.sqrt(1.05)-.2236)   # 雪: 小屋根をまたぐ低い丸い盛り。裾は屋根の雪へ続く
+    for v,X,f in((-.22,w+.10,.0),(-.20,w+.13,.55),(-.12,w+.17,.9),(.10,w+.34,1.),(.35*bk,w+.40,1.),(.65*bk,w+.40,.94),(bk,w+.34,.80),(bk+.30,w+.20,.45),(bk+.55,w*.6,.0)):
+        base=v*tn if v>0 else 0.;top=e0+ht+.13;zz=np.array([max(base-.03+e0*(v>.05)+(top-base-e0)*ro(abs(u))*f*(v>.05),(0 if v>.05 else .03+(e0+ht)*max(0,1-abs(u)*X/(w+.12))+.11*f*np.sqrt(max(1-u**4,0)))) for u in t]);G_.append([Q(u*X,v,z) for u,z in zip(t,zz)])
+    G_=np.array(G_);n=np.cross(G_[4,6]-G_[3,6],G_[3,8]-G_[3,6]);m.grid(G_ if n[2]>0 else G_[:,::-1],'snow_fine')
 def roof_dress(h,seed,sides=(-1,1),nv=None,trim='trim_cream',guard=True):
     """空いている屋根面へ: 三角の換気窓を0〜3個、軒の雪止め(上手に雪だまり)。場所は屋根の地図で確かめてから置く"""
     M_=RoofMap(h);r=np.random.default_rng(seed+4100);m=MB(seed);sp,ln,tn=M_.sp,M_.ln,M_.tn;out=[]
@@ -260,15 +260,18 @@ def roof_dress(h,seed,sides=(-1,1),nv=None,trim='trim_cream',guard=True):
                 for a in np.linspace(a0,a1,max(2,int(round((a1-a0)/1.25))+1)): m.cyl(M_.P(a,b,.0),M_.P(a,b,h0+.30),.026,'iron',n=5)
                 t=np.linspace(a0-.05,a1+.05,max(8,int((a1-a0)/.3)));jt=np.interp(np.arange(len(t)),[0,1.5,len(t)-2.5,len(t)-1],[.45,1,1,.45])*r.uniform(.85,1.12,len(t));q=[(.40*np.cos(x),.17*np.sin(x)) for x in np.linspace(0,2*np.pi,11)[:-1]];m.sweep(M_.P(t,np.full(len(t),b-sg*.30),h0-.02),q,'snow_fine',scl=jt)   # 上手の雪だまり
     f=MB(seed);f.add(h['mesh']);f.add(m);h['mesh']=f.build();h['vents']=out;return h
-def sculpt(h,seed,hip,n_bald=None):
-    """屋根雪の表情: 滑落跡(下地が出る)・滑り割れの段・煙突まわりの融け・雪玉の転がり筋・風のうねり。両斜面に入れる。
+def sculpt(h,seed,hip,n_bald=None,inner=(),force=()):
+    """屋根雪の表情: 棟の下から軒まで続く浅い滑り落ちの帯(下地は出さない)・滑り割れの段・煙突まわりの融け・風の段。両斜面に入れる。inner: 隣の棟と谷を作る側の斜面。force: 帯を必ず付ける斜面。
     積雪メッシュの頂点を動かすだけなので三角は増えない。戻り: 斜面(±1)→滑落の有無"""
     from core import native as nt
     m=h['mesh'];V=m['V'].copy().astype(float);i=h['size'];w,d,H,rg,ax=i['w'],i['d'],i['H'],i['ridge'],i['axis'];sp,ln=(d,w) if ax=='x' else (w,d);tn=(rg-H)/(sp/2);r=np.random.default_rng(seed*31+7)
     sn=m['mats'].index('snow_fine');u=np.zeros(len(V),bool);u[m['F'][m['M']==sn].ravel()]=True
     A,Bv=(V[:,0],V[:,1]-d/2) if ax=='x' else (V[:,1]-d/2,-V[:,0]);run=sp/2-abs(Bv);run=np.minimum(run,ln/2-abs(A)) if hip>=.99 else run;zr=H+run*tn;th=V[:,2]-zr
-    u&=(abs(A)<ln/2+.45)&(abs(Bv)<sp/2+.6)&(th>-.25)&(th<.85);P=np.stack([A,Bv],-1);dz=np.zeros(len(V));N1=nt.fbm(P,.42,2,seed=seed);N2=nt.fbm(P*[.45,1.],1.15,3,seed=seed+1);N3=nt.fbm(P*[1.,.2],.5,2,seed=seed+2)
+    u&=(abs(A)<ln/2+.45)&(abs(Bv)<sp/2+np.where(Bv>0,-.05 if 1 in inner else .6,-.05 if -1 in inner else .6))&(th>-.25)&(th<.85)
+    for M in h.get('pots',[]): q=np.asarray(M)[:3,3];u&=~((np.hypot(V[:,0]-q[0],V[:,1]-q[1])<.85)&(V[:,2]>q[2]-.35))   # 煙突の笠石の雪は動かさない
+    P=np.stack([A,Bv],-1);dz=np.zeros(len(V));N1=nt.fbm(P,.42,2,seed=seed);N2=nt.fbm(P*[.45,1.],1.15,3,seed=seed+1);N3=nt.fbm(P*[1.,.2],.5,2,seed=seed+2)
     dz+=.05*N2-.009*np.cos(2*np.pi*abs(Bv)/.95)*(run>.25)
+    q=(A*(.30 if seed%2 else -.30)+abs(Bv)*.80)/1.7+1.25*N2+.35*N1;q=q-np.floor(q);K=nt.fbm(np.stack([A*.32+17*(Bv>0),abs(Bv)*.40],-1),1.,2,seed=seed+8);dz+=.085*(q**1.4-ss(.86,1.,q)-.33)*ss(-.12,.18,K)*(run>.2)   # 風の段: 斜めに走る吹きだまりの段。まとまった所だけに出る
     # 重みで軒へずり下がった雪: 棟は薄く軒は厚い。流れに沿う滑り筋、けらばの角は不ぞろいに痩せる
     fl=1-np.clip(run/(sp/2),0,1);N4=nt.fbm(np.stack([A*1.7+.25*N1,abs(Bv)*.16+9*(Bv>0)],-1),1.,3,seed=seed+4);N5=nt.fbm(np.stack([A*.55+31*(Bv>0),abs(Bv)*.9],-1),1.,2,seed=seed+6);ek=np.clip(ln/2+.35-abs(A),0,9) if hip<.99 else np.full(len(V),9.)
     dz+=-.075+.17*fl**1.5+(.060 if hip<.99 else .018)*N4*ss(.10,.45,fl)-(.05+.16*np.clip(N5+.15,0,1))*np.exp(-ek/.30)+.07*N5*ss(.80,1.,fl);bald={};Z0=[];mb=MB(seed);bald_z=np.zeros(len(V),bool)
@@ -280,13 +283,10 @@ def sculpt(h,seed,hip,n_bald=None):
         rr=np.hypot(A-pa,(Bv-pb)*1.15);dz-=.17*(1-np.clip((rr-.45)/.45,0,1)**2)*(rr<.9);sg=1 if pb>0 else -1;dn=(Bv-pb)*sg;dz-=.09*np.exp(-((A-pa-.12*N1)/.24)**2)*(dn>.3)*np.clip(1.6-dn/1.6,0,1)
     for sg in(-1,1):
         on=(Bv*sg>0);b=abs(Bv);n=0;k=2 if ln>9.5 else 1
-        for _ in range(k):
-            if r.random()>(.20 if n_bald is None else n_bald): continue
-            wd=r.uniform(1.1,min(3.0,ln*.36));c0=r.uniform(-ln/2+wd*.5-.3,ln/2-wd*.5+.3);tp=sp/2*r.uniform(.38,.72);tf=np.clip((b-tp)/(sp/2-tp),0,1);hw=wd/2*(.45+.55*tf**.7);z=on&(A>c0-hw+.55*N1+.18*N2)&(A<c0+hw+.55*N1-.18*N2)&(b>tp+.7*N1+.25*N2)
-            Z0.append((sg,c0-wd/2,c0+wd/2,tp));dz[z]-=.46;bald_z|=z;lip=on&~z&(A>c0-wd/2-.7)&(A<c0+wd/2+.7)&(b>tp-.9);dz[lip]+=.05;n+=1
-            if sg<0 and ax=='x':
-                for q in range(8):
-                    x=r.uniform(c0-wd/2,c0+wd/2);s_=r.uniform(.2,.55);e=sg*(sp/2+.8+abs(r.normal(0,.25)));p=(x,d/2+e,-.05) if ax=='x' else (-e,d/2+x,-.05);mb.sphere(p,(s_*1.2,s_*1.0,s_*.7),'snow_fine',10,6)
+        if sg in force or r.random()<(.55 if n_bald is None else n_bald):   # 滑り落ちの帯: 棟の少し下の弓なりの割れ目から軒まで。底に雪を残し、縁は丸い
+            wd=r.uniform(1.2,max(1.5,min(2.8,ln*.34)));c0=r.uniform(-1,1)*max(0,ln/2-wd*.5-.5);tp=sp/2*r.uniform(.14,.30);ns=[a for a,b_ in PT if b_*sg>0 and abs(b_)<sp/2*.7]
+            if ns: c0=ns[0]+r.choice([-1,1])*wd*.25;tp=max(tp,.35)
+            tf=np.clip((b-tp)/(sp/2-tp),0,1);hw=wd/2*(.72+.28*tf**.8);e_=hw+.26*N1+.10*N2-abs(A-c0-.18*np.sin(b*1.1+seed));tq=b-tp-.42*((A-c0)/(wd/2))**2-.18*N1;q=np.minimum(e_,tq);w_=ss(0.,.24,q)*on*((hip<.99)|(run>.5));dz-=w_*(.150+.020*np.cos(2*np.pi*A/.55+3*N1));dz+=on*.040*np.exp(-((q+.13)/.13)**2)*(b>tp-.3);n+=1
         bald[sg]=n
         if r.random()<.72:   # 滑り割れ: 棟と平行な裂け目。下側の雪がわずかに盛り上がる
             y0=sp/2*r.uniform(.22,.55);a0,a1=sorted(r.uniform(-ln/2,ln/2,2));a0-=1.2;a1+=1.2;t=b-y0-.45*N3-.25*N1;z=on&(A>a0)&(A<a1);dz[z]+=(-.20*np.exp(-(t/.13)**2)+.07*np.exp(-((t-.42)/.28)**2))[z]
@@ -294,7 +294,7 @@ def sculpt(h,seed,hip,n_bald=None):
             c0=(ln*.24 if hip>=.99 else r.uniform(-.40,.40)*ln if n_bald!=0. else ln*.40);hw=r.uniform(.45,.70);e_=abs(A-c0-.05*np.sin(b*3.1+seed)-.10*N1)-hw;z=on&(b>sp/2*.10+.12*N1)&((hip<.99)|(ln/2-abs(A)>sp/2-b));dz[z]+=(-.135*(e_<0)*(1+.16*np.cos(2*np.pi*b/.52))+.075*np.exp(-((e_-.20)/.15)**2)*(e_>0))[z];h['trench']=(sg,c0,hw)
         for _ in range(int(r.integers(1,4))):   # 雪玉の転がり筋
             a0=r.uniform(-.44,.44)*ln;s0,s1=sp/2*r.uniform(.05,.35),sp/2*r.uniform(.55,.9);w_=r.normal(0,.10);t=A-a0-w_*(b-s0)-.10*np.sin(b*2.2+a0);z=on&(b>s0)&(b<s1);dz[z]-=(.12*np.exp(-(t/.12)**2))[z];q=(a0+w_*(s1-s0),sg*s1);R=.10+.09*r.random();hv=any(g==sg and x0-.6<q[0]<x1+.6 and s1>t0-.6 for g,x0,x1,t0 in Z0) or (hip>=.99 and sp/2-s1>ln/2-abs(q[0])-.3) or abs(q[0])>ln/2-.3;p=(q[0],q[1]+d/2) if ax=='x' else (-q[1],q[0]+d/2);None if hv else None
-    h['bare']=Z0;nz_=V[:,2]+np.maximum(dz,-.50);keep=u&~bald_z&(th>.03);nz_=np.where(keep,np.maximum(nz_,np.minimum(zr+.075,V[:,2])),nz_);V[u,2]=nz_[u];f=MB(seed);f.add(dict(m,V=V.astype(np.float32)));f.add(mb);h['mesh']=f.build();return bald
+    h['bare']=Z0;nz_=V[:,2]+np.maximum(dz,-.165);keep=u&~bald_z&(th>.03);nz_=np.where(keep,np.maximum(nz_,np.minimum(zr+.075,V[:,2])),nz_);V[u,2]=nz_[u];f=MB(seed);f.add(dict(m,V=V.astype(np.float32)));f.add(mb);h['mesh']=f.build();return bald
 def roof_bits(h,seed,hip,bald={}):
     """屋根の上の暮らしの道具(積雪後に足す): 煙突掃除の梯子・雪止め(上手に雪だまり)・風見・天窓"""
     i=h['size'];r=np.random.default_rng(seed+900);w,d,H,rg,ax=i['w'],i['d'],i['H'],i['ridge'],i['axis'];sp,ln=(d,w) if ax=='x' else (w,d);tn=(rg-H)/(sp/2);m=MB(seed);R=(trans(0,d/2,0) if ax=='x' else trans(0,d/2,0)@rotz(90))
@@ -311,6 +311,17 @@ def roof_bits(h,seed,hip,bald={}):
         m.cyl(Q(0,-W,.37),Q(0,W,.37),.022,'trim_dark',n=4);[m.cyl(Q(-U,y,.37),Q(U,y,.37),.018,'trim_dark',n=4) for y in(-.16,.16)]
         m.sweep(np.array([Q(x,-W-.16,.34) for x in np.linspace(-U-.12,U+.12,6)]),[(-.14,-.1),(.14,-.1),(.10,.09),(-.10,.09)],'snow_fine')
     f=MB(seed);f.add(h['mesh']);f.add(m);h['mesh']=f.build();return h
+def row_roof(h,seed,n,w):
+    """切妻を並べた長屋(妻が正面)の屋根。間口ごとに、屋根面の実測から軒と棟の高さを決めて雪の表情・換気窓・雪止めを付ける"""
+    from core import native as nt
+    d=h['size']['d'];ps=[np.asarray(M,float) for M in h.get('pots',[])]
+    for i in range(n):
+        x=(i+.5-n/2)*w;S_=trans(-x,0,0);m=h['mesh'];V=m['V'].astype(float).copy();V[:,0]-=x;Z,_,_=nt.raster_top(V.astype(np.float32),m['F'],-w/2,1.,.1,int(w*10),int(d*10)-20);f=lambda u:float(np.median(np.concatenate([Z[:,int((w/2+s_*u)*10)] for s_ in(-1,1)])))
+        u1,u2=w*.14,w*.36;tn=(f(u1)-f(u2))/(u2-u1);tn=float(np.clip(tn,.8,1.25));H=f(u2)-tn*(w/2-u2)-.27;inner=[sg for sg,e in((1,i==0),(-1,i==n-1)) if not e]
+        q=dict(mesh=dict(m,V=V),size=dict(w=w,d=d,H=H,ridge=H+tn*w/2,axis='y'),pots=[S_@M for M in ps]);sculpt(q,seed+13*i,0.,inner=inner,force=(1,-1) if i%2 else ((1,) if i==0 else (-1,)));q=roof_dress(q,seed+13*i,sides=(1,-1),nv=int((seed+i)%2)+(i==0),guard=False);out=[sg for sg in(1,-1) if sg not in inner]
+        if out: q=roof_dress(q,seed+13*i+5,sides=out,nv=0)
+        V=q['mesh']['V'].astype(float).copy();V[:,0]+=x;h['mesh']=dict(q['mesh'],V=V.astype(np.float32))
+    return h
 def court_roof(h,seed):
     """コの字の長屋の奥棟(17×6.2m)の屋根にも、重みのついた雪・雪下ろしの帯・換気窓・雪止めを付ける。軒と棟の高さは屋根面の実測から決める"""
     from core import native as nt
@@ -319,10 +330,13 @@ def court_roof(h,seed):
 def make(name,st,res):
     seed,kind,k=st;rng=np.random.default_rng(seed)
     h=dict(house=G.house,row=rowhouse,court=court,barn=barn)[kind](rng,snow_res=k.pop('snow_res',res),**k)
-    bald=sculpt(h,seed,k.get('hip',0.)) if h['size'].get('axis') and name not in('court','court_b') else {}
+    ry=kind=='row' and k.get('axis','y')=='y'
+    bald=sculpt(h,seed,k.get('hip',0.),force=(1,) if name=='cot_a' else ()) if h['size'].get('axis') and name not in('court','court_b') and not ry else {}
+    if ry: h=row_roof(h,seed,k['n'],k.get('w',5.2))
     if kind=='house': h=roof_bits(h,seed,k.get('hip',0.),bald)
     if name in('court','court_b'): h=court_roof(h,seed)
-    if h['size'].get('axis') and name not in('court','court_b') and k.get('hip',0.)<.99: h=roof_dress(h,seed,trim=['trim_cream','trim_white','trim_dark'][seed%3])
+    if ry: pass
+    elif h['size'].get('axis') and name not in('court','court_b') and k.get('hip',0.)<.99: h=roof_dress(h,seed,trim=['trim_cream','trim_white','trim_dark'][seed%3])
     elif k.get('hip',0.)>=.99: h=roof_dress(h,seed,nv=2)
     h=add_pots(h)
     h['lights']=lean_lights(h['lights'],seed)

@@ -160,7 +160,7 @@ def stories(o,F,occ,HH,H,FO,B,PP,rng,log):
     log('屋根の物語 猫',n,round(x),round(y),round(r_,1))
     K=[k for k in FO if 'carry' in k];L=[]
     for i in range(16):   # 礼拝堂への列: 道沿い
-        a=np.radians(-60);u=np.array([np.sin(a),-np.cos(a)]);v=np.array([np.cos(a),np.sin(a)]);p=np.array([322.,628.])+u*(3.6 if i else 3.0)-v*(.95*i-.3);zz=float(F.H(*p));o.place(K[i%len(K)],trans(p[0],p[1],zz)@rotz(120 if i==0 else -60+90+180));q=MB();q.sphere((p[0]-.2,p[1]+.2,zz+1.25),(.05,.05,.09),'x',6,4);L.append(LO.light_mesh(q,spd='candle',L=280.))
+        a=np.radians(-60);u=np.array([np.sin(a),-np.cos(a)]);v=np.array([np.cos(a),np.sin(a)]);p=np.array([322.,628.])+u*(3.6 if i else 3.0)-v*(2.3*i-.3);zz=float(F.H(*p));o.place(K[i%len(K)],trans(p[0],p[1],zz)@rotz(120 if i==0 else -60+90+180));q=MB();q.sphere((p[0]-.2,p[1]+.2,zz+1.25),(.08,.08,.14),'x',7,5);L.append(LO.light_mesh(q,spd='candle',L=520.));occ.pt(p[0],p[1],1) and log('行列が建物に重なる',i,p.round(1))
     B.add('t5line',L,I4(),1,1.,40.)
     C=[k for k in FO if 'child' in k]
     i=0;SL=[]

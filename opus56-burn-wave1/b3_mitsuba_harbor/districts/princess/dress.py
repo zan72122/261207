@@ -107,12 +107,17 @@ def tiara(mb,o):
             ct=top+(top-b)*.10+A(0,0,.0034);Mt=M@trans(*ct);p=[(0,-.0052),(.0022,-.0022),(.0030,.0),(.0022,.0026),(0,.0066)];tmp=MB();tmp.lathe(p,6,'snow',Mt,smooth=False,caps=False);lead.add(tmp)
         else: mb.sphere(xf(top+A(0,0,.0012),M),.0017,'princess_silver',8,6)
     o.special('tiara_gem','gem_ice',gm);o.special('tiara_drop','lead_crystal',lead)
+LANT=1.0   # 手灯りの強さの倍率
 def lantern(mb,o):
-    """手灯り: 六角の真鍮枠、薄い手吹き硝子、蜜蝋の蝋燭と炎"""
-    ax=FRR[:3,0];g=GRIP_P;q=np.linspace(-1,1,12)[:,None];mb.tube(g+ax*q*.036,np.interp(q[:,0],[-1,-.8,0,.8,1],[.0060,.0080,.0086,.0080,.0060]),'princess_wood',n=14)
+    """手灯り: 六角の真鍮枠、薄い手吹き硝子(屋根も硝子で、光が上の顔へ届く)、蜜蝋の蝋燭と炎"""
+    ax=FRR[:3,0];g=GRIP_P;q=np.linspace(-1,1,12)[:,None];mb.tube(g-ax*.004+ax*q*.026,np.interp(q[:,0],[-1,-.8,0,.8,1],[.0050,.0078,.0086,.0078,.0050]),'princess_wood',n=14)   # 木の握りは拳の幅に収め、両端から針金だけが出る
     c=g+A(0,.0,-.088);T=trans(*c)@rotz(18)   # c=傘の頂点
-    for s in(1,-1): e=g+ax*s*.037;p=np.array([e,e+A(0,0,-.012)+ax*s*.004,c+ax*s*.034+A(0,0,.020),c+ax*s*.040+A(0,0,-.024)]);mb.tube(spline(p,20),.0014,'princess_brass',n=6);mb.sphere(e,.0032,'princess_brass',10,8)
-    mb.lathe([(.0445,-.030),(.0460,-.0285),(.0455,-.026),(.0330,-.014),(.0150,-.006),(.0105,-.003),(.0105,.006),(.0125,.008),(.0060,.0125),(0,.0135)],6,'princess_brass',T,smooth=False)
+    for s in(1,-1): e=g+ax*s*.037;p=np.array([g+ax*s*.020,g+ax*s*.031,e+A(0,0,-.004),e+A(0,0,-.016)+ax*s*.003,c+ax*s*.034+A(0,0,.020),c+ax*s*.040+A(0,0,-.024)]);mb.tube(spline(p,26),.0014,'princess_brass',n=6)
+    mb.lathe([(.0385,-.031),(.0445,-.030),(.0460,-.0285),(.0455,-.026),(.0425,-.0235),(.0400,-.0245)],6,'princess_brass',T,smooth=False,caps=False)   # 軒の枠
+    mb.lathe([(.0125,-.0105),(.0165,-.0085),(.0150,-.006),(.0105,-.003),(.0105,.006),(.0125,.008),(.0060,.0125),(0,.0135)],6,'princess_brass',T,smooth=False);RF=[]   # 頂の冠
+    for i in range(6):
+        c0,c1=[A(np.cos(b),np.sin(b),0) for b in(i*np.pi/3,(i+1)*np.pi/3)];prof=((.0430,-.0245),(.0325,-.0140),(.0150,-.0070));mb.tube(xf(np.array([c0*r+A(0,0,z) for r,z in prof]),T),.0017,'princess_brass',n=6)
+        for (r0,z0),(r1,z1) in zip(prof[:-1],prof[1:]): RF.append([c0*r0+A(0,0,z0),c1*r0+A(0,0,z0),c1*r1+A(0,0,z1),c0*r1+A(0,0,z1)])
     zt,zb=-.032,-.124
     for z,r,h in((zt,.0400,.005),(zb+.004,.0420,.006),(zb-.004,.0460,.005)): mb.lathe([(r*.80,z),(r,z),(r,z+h),(r*.80,z+h)],6,'princess_brass',T,smooth=False,caps=False)
     mb.lathe([(.0,zb-.010),(.036,zb-.010),(.046,zb-.004),(.046,zb),(0,zb+.001)],6,'princess_brass',T,smooth=False);P=MB();a=np.arange(6)*np.pi/3
@@ -121,8 +126,12 @@ def lantern(mb,o):
         p2=A(.0385*np.cos(a[(i+1)%6]),.0385*np.sin(a[(i+1)%6]),0);m=(p+p2)/2
         for f in(.33,): zz=zt+(zb-zt)*f;mb.tube(xf(np.array([p+A(0,0,zz),p2+A(0,0,zz)]),T),.0010,'princess_brass',n=5)
         d=nrm(m);t=nrm(p2-p);w=np.linalg.norm(p2-p)/2-.0008;hh=(zt-zb)/2-.003;zc=(zt+zb)/2+.002;P.box((0,0,0),(2*w,2*hh,.0012),'snow',M=T@frame(m+A(0,0,zc),t,A(0,0,1),np.cross(t,A(0,0,1))))
+    for Q in RF:   # 屋根の硝子(厚さ 1.2mm の台形板)
+        Q=np.array(Q);n_=nrm(np.cross(Q[1]-Q[0],Q[3]-Q[0]));n_=n_*np.sign(n_[2]);mid=Q.mean(0);Q=mid+(Q-mid)*.965;V8=np.concatenate([Q-n_*.0006,Q+n_*.0006]);f4=[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)];F_=np.array([t for a_,b_,c_,d_ in f4 for t in((a_,b_,c_),(a_,c_,d_))])
+        if np.dot(np.cross(V8[F_[2,1]]-V8[F_[2,0]],V8[F_[2,2]]-V8[F_[2,0]]),n_)<0: F_=F_[:,::-1]
+        P.raw(xf(V8,T),F_,'snow',smooth=False)
     o.special('lantern_pane','princess_pane',P)
     mb.lathe([(.0125,zb),(.0125,zb+.040),(.0118,zb+.0425),(.0085,zb+.041),(0,zb+.040)],20,'princess_wax',T);mb.lathe([(.0165,zb),(.0175,zb+.004),(.0130,zb+.005)],20,'princess_brass',T,caps=False)
     for i,(a0,l) in enumerate(((.4,.018),(2.1,.011),(4.0,.024),(5.2,.009))): p=A(.0126*np.cos(a0),.0126*np.sin(a0),zb+.0415);mb.tube(xf(np.array([p,p-A(0,0,l*.6),p-A(0,0,l)]),T),A(.0014,.0016,.0022)*1.,'princess_wax',n=6)
     w0=xf(A(0,0,zb+.041),T);mb.tube(np.array([w0,w0+A(.0004,0,.004),w0+A(.0016,.0004,.0075)]),.0006,'princess_lash',n=5)
-    fl=MB();fl.lathe([(0,0),(.0032,.0022),(.0048,.0060),(.0046,.0100),(.0030,.0160),(.0014,.0215),(0,.0265)],14,'snow',trans(*(w0+A(.0010,0,.0050)))@rotx(-4),caps=False);o.light(o.light_mesh(fl,spd='candle',L=900.));return w0
+    fl=MB();fl.lathe([(0,0),(.0032,.0022),(.0048,.0060),(.0046,.0100),(.0030,.0160),(.0014,.0215),(0,.0265)],14,'snow',trans(*(w0+A(.0010,0,.0050)))@rotx(-4),caps=False);o.light(o.light_mesh(fl,spd='candle',L=900.*LANT));return w0

@@ -80,7 +80,11 @@ def skylight(cm,c,w,d,z,h,a,axis,x,y,L=4.,lit=.85):
     """天窓: 勾配に沿う箱枠と桟、灯った硝子"""
     R,sp,ln=frame_of(axis,w,d);yy=y*sp/2;e=1 if yy>0 else -1;A=R@trans(x*ln,yy,z+h-abs(yy)*np.tan(a))@(rotz(0) if e<0 else rotz(180))@rotx(np.degrees(a));W,Hh=.70,.95
     for s in(-1,1): cm.box((s*W/2,0,.13),(.07,Hh+.07,.44),'street_lead',M=A);cm.box((0,s*Hh/2,.13),(W+.07,.07,.44),'street_lead',M=A)
-    cm.box((0,0,.335),(.03,Hh,.03),'street_lead',M=A);cm.box((0,0,.335),(W,.03,.03),'street_lead',M=A);q=xf(np.array([(-W/2,-Hh/2,.30),(W/2,-Hh/2,.30),(W/2,Hh/2,.30),(-W/2,Hh/2,.30)]),A);cm.poly(q-A[:3,2]*.012,'pane_dark');c.g+=1;c.L.append(LQ_(*q,spd='window',L=L,p=lit,group=c.g));return (x*ln,yy,W/2+.05,Hh/2*np.cos(a)+.05)
+    cm.box((0,0,.335),(.03,Hh,.03),'street_lead',M=A);cm.box((0,0,.335),(W,.03,.03),'street_lead',M=A)
+    # 監査3回目: 硝子を一色に光らせない。奥(深さ .36)の灯りは下の半分だけ、上は暗い小屋裏の板、垂木2本と筋交いが手前を横切る
+    for s in(-1,1): cm.box((s*(W/2-.045),0,.13),(.02,Hh-.07,.36),'plank_grey',M=A);cm.box((0,s*(Hh/2-.045),.13),(W-.07,.02,.36),'plank_grey',M=A)
+    q=xf(np.array([(-W/2,-Hh/2,-.05),(W/2,-Hh/2,-.05),(W/2,Hh/2,-.05),(-W/2,Hh/2,-.05)]),A);cm.poly(q,'plank_grey');[cm.box((dx,0,.17),(.055,Hh-.09,.10),'wood_mid',M=A) for dx in(-.17,.17)];cm.box((0,.13,.21),(W-.09,.07,.05),'wood_mid',M=A);cm.box((.02,-.02,.12),(.045,Hh*.95,.05),'wood_mid',M=A@rotz(33))
+    k=xf(np.array([(-W/2+.07,-Hh/2+.07,-.02),(W/2-.07,-Hh/2+.07,-.02),(W/2-.07,-Hh/2+.40,-.02),(-W/2+.07,-Hh/2+.40,-.02)]),A);c.g+=1;c.L.append(LQ_(*k,spd='window',L=L*1.6,p=lit,group=c.g));return (x*ln,yy,W/2+.05,Hh/2*np.cos(a)+.05)
 from core.out import Out
 LQ_=Out.light_quad
 from core.mb import smooth_normals_fast
@@ -104,7 +108,7 @@ def surf2(out,GX,GY,x0,y0,res,ok,B,T,lev,mat,J):
     E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]);key=E.min(1)*(len(V)+1)+E.max(1);u2,ix,ct=np.unique(key,return_index=True,return_counts=True);be=E[ix[ct==1]]
     m=np.zeros(len(V),bool);m[be.ravel()]=True;bv=np.flatnonzero(m);mp=np.full(len(V),-1);mp[bv]=np.arange(len(bv))+len(V);iy,ix_=np.nonzero(u);base=B[iy[bv],ix_[bv]]+dz[bv]-.015;cen=V[bv].copy();cen[:,2]=np.minimum(base,V[bv,2]-.01);V2=np.concatenate([V,cen]);F2=np.concatenate([F,np.stack([be[:,1],be[:,0],mp[be[:,0]]],-1),np.stack([be[:,1],mp[be[:,0]],mp[be[:,1]]],-1)])
     N=smooth_normals_fast(V2,F2);out.raw(V2,F2,mat,uv=V2[:,:2],N=N,r=.5);return out
-def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),guard=0.,sides=(-1,1),cracks=(),mat='snow_fine',edge=.17,min_z=-1.,min_area=.05):
+def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),guard=0.,sides=(-1,1),mat='snow_fine',edge=.17,min_z=-1.,min_area=.05):
     """geo=(axis,w,d,z,h,a,over)。scars=[(面±1, 棟方向の中心, 幅, 軒からの高さ)] 雪が滑り落ちた跡。feet=煙突など(屋根枠 x,y,半幅2つ)の根元には雪を寄せる"""
     m=mesh.build() if hasattr(mesh,'build') else mesh;out=MB(seed);V,F=m['V'],m['F'];axis,w,d,z,h,a,over=geo;R,sp,ln=frame_of(axis,w,d);ta=np.tan(a)
     x0,y0=V[:,0].min()-4*res,V[:,1].min()-4*res;nx=int((V[:,0].max()-x0)/res)+5;ny=int((V[:,1].max()-y0)/res)+5
@@ -116,21 +120,20 @@ def cap2(mesh,depth,res,seed,geo,exclude=(),cover=1.,scars=(),feet=(),holes=(),g
     ok&=on|(cn>=12)
     hz=np.where(hit,Z,Z[ok].min());sky=np.clip(1-.8*np.clip(gaussian_filter(np.maximum(hz,Z[ok].min()),6)-hz,0,1.5)/1.5,.25,1);sky=np.where(on,1.,sky)
     U=depth*sky*(1+.25*n1);wv=np.sin(2*PI*(v/1.05+.55*n1+t*.10));U=np.where(on,depth*(1+.34*n1+.20*wv+.10*n2)*(1+.22*ST(.9,.15,v)),U);rem=np.zeros_like(ok)
-    for e,tc,wd,vt in scars:
-        ci=np.floor((t+.10*n2+tc)/.46);hc=np.modf(np.abs(np.sin(ci*12.9898+seed%97)*4375.85))[0];k=np.clip(1-np.abs((t-tc)/(wd/2))**5,0,1)**.5*vt*(.50+.72*hc)*(1+.18*n1+.10*n2);rem|=on&(np.sign(q)==e)&(v<k)&~((n2>.55)&(v<k*.45))
-    for e,tc,wd,vc in cracks:   # 口の開いた割れ目: 上の雪が引かれて裂け、瓦の帯が弓なりに出る。両側に雪の厚みの断面が立つ
-        s_=(t-tc)/(wd/2);l=v-vc+(.05+.34*((abs(tc)*7.3+wd*3.1)%1))*s_**2+.30*((abs(vc)*5.7+wd)%1-.5)*s_+.13*n2+.06*n1;rem|=on&(np.sign(q)==e)&(np.abs(l)<(.085+.05*n2)*np.sqrt(np.clip(1-s_**2,0,1))*max(1.,res/.075))
+    # 滑り落ちの浅い筋(監査3回目: 雪の真ん中の穴はすべてやめた)。棟か煙突の根元から軒まで続き、縁は丸く、瓦は出さない。両脇に押し寄せた低い畝、軒側は厚く張り出す
+    U=np.where(on,U*(1+.30*np.exp(-(v/.42)**2)),U)
+    for e,tc,wd,dp in scars:
+        top=[abs(fy) for fx,fy,hx,hy in feet if fy*e>0 and abs(fx-tc)<hx+.25];vt=(sp/2+over-max(top)) if top else 99.;s_=(t-tc-.16*n2-.10*np.sin(v*1.1+tc*5))/(wd/2*(1+.18*ST(1.5,0,v)));w=on&(np.sign(q)==e);g=ST(vt+.05,vt-.35,v)
+        U=np.where(w,U*(1-dp*np.exp(-s_**4)*g*(1+.22*n1))+.055*np.exp(-((np.abs(s_)-1.22)/.20)**2)*g*(1+n1),U)
     if guard: U=np.where(on&np.isin(np.sign(q),sides),U*(.66+.70*ST(guard-.07,guard+.05,v)-.22*ST(guard+.05,guard+1.3,v)),U)   # 雪止め: 上に溜まり、下は薄い
-    if cover<.8: lim=(.8-cover)*1.9*np.clip(.55+1.1*n1,0,2);rem|=on&(np.abs(q)<lim);U=np.where(on,U*ST(0.,.55,np.abs(q)-lim+.05),U)   # 棟は風で払われ、薄く瓦が出る
+    if cover<.8: lim=(.8-cover)*1.6*np.clip(.22+1.25*n2+.25*n1,0,1.);rem|=on&(np.abs(q)<lim);U=np.where(on,U*ST(0.,.55,np.abs(q)-lim+.05),U)   # 棟は風で払われ、薄く瓦が出る
     for fx,fy,hx,hy in feet:
         dd=np.hypot(np.clip(np.abs(t-fx)-hx,0,9),np.clip(np.abs(q-fy)-hy,0,9));up=np.clip((np.abs(fy)-np.abs(q))/.3,-1,1);U=np.where(on,U*(1-.25*np.exp(-(dd/.30)**2))+.10*np.exp(-(dd/.16)**2)*(1.1+.7*up),U);rem&=~(dd<.28)
     hol=np.zeros_like(ok)
     for hx,e,hw,qf in holes: hol|=on&(np.sign(q)==e)&(np.abs(t-hx)<hw)&(np.abs(q)<qf);rem&=~((np.sign(q)==e)&(np.abs(t-hx)<hw+.35)&(np.abs(q)<qf+.5))
     ok&=~rem;ful=ok.copy();ok&=~hol;U=np.where(ok,U,0);B=np.where(ok,Z,np.where(hit,Z,-1e3)).astype(np.float32);U,_=nt.snow_relax(B,ok,U,res,1.9,20)
-    # 均した後に刻む細部: 弓なりの亀裂と段(下の板がずれて厚い)、転がり落ちた雪玉の筋と止まった玉
-    vm=sp/2+over
-    for e,tc,wd,vc in cracks:
-        s_=(t-tc)/(wd/2);l=v-vc+(.05+.34*((abs(tc)*7.3+wd*3.1)%1))*s_**2+.30*((abs(vc)*5.7+wd)%1-.5)*s_+.13*n2+.06*n1;w=on&(np.sign(q)==e);k=ST(1.,.70,np.abs(s_));U=np.where(w,U*(1+k*(.30*ST(-.9,-.10,l)*ST(.02,-.04,l)-.28*ST(.0,.10,l)*ST(1.6,.3,l))),U)
+    # 均した後に刻む細部: 風の段(棟と平行に曲がる低い波。切れ切れ)、転がり落ちた雪玉の筋と止まった玉
+    vm=sp/2+over;ph=(v+.30*n2+.12*n1+.10*np.sin(t*1.3+seed%7))/.62;fr=ph-np.floor(ph);U=np.where(on,U+.050*(ST(0,.72,fr)*ST(1.,.80,fr)-.45)*ST(-.35,.25,n1+.4*n2)*ST(.15,.6,v),U)
     rg=np.random.default_rng(seed+17)
     for e in(-1,1):
         for _ in range(int(ln/1.7)):

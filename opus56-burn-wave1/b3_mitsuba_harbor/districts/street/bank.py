@@ -61,12 +61,27 @@ def _mesh(L,B,C,ax,y0,y1,res,seed):
 def crumbs(seed):
     """裾に転がって止まった小さな雪玉と欠片"""
     m=MB(seed);r=np.random.default_rng(seed);a=np.linspace(-np.pi/2,np.pi/2,6);t=np.linspace(0,2*np.pi,9);S=np.stack([np.outer(np.cos(t),np.cos(a)),np.outer(np.sin(t),np.cos(a)),np.broadcast_to(np.sin(a),(9,6))],-1)
-    for i in range(16): s=.010+.036*r.random()**2.6;c=np.array([r.normal(0,.17),r.normal(0,.20),s*.45]);n=nt.fbm((S+i*7.).reshape(-1,3),1.1,2,seed=seed).reshape(9,6);n[-1]=n[0];m.grid(c+(S*(1+.35*n)[...,None])@rot(nrm(r.normal(0,1,3)),r.uniform(0,180))[:3,:3].T*np.array([s*1.15,s,s*.8]),'snow_fine')
+    for i in range(15): s=.007+.050*r.random()**3.2;c=np.array([r.normal(0,.17),r.normal(0,.20),s*(-.18 if i%2 else .30)]);n=nt.fbm((S+i*7.).reshape(-1,3),1.1,2,seed=seed).reshape(9,6);n[-1]=n[0];m.grid(c+(S*(1+.42*n)[...,None])@rot(nrm(r.normal(0,1,3)),r.uniform(0,180))[:3,:3].T*np.array([s*r.uniform(1.1,1.6),s,s*r.uniform(.42,.66)]),'snow_fine')
     return m
 def snowlamp(LS):
-    """雪玉を輪に積んだ灯籠。玉の隙間から中の蝋燭の光が漏れる"""
-    m=MB(3);r=np.random.default_rng(3);b=.060;a=np.linspace(-np.pi/2,np.pi/2,9);t=np.linspace(0,2*np.pi,14);S=np.stack([np.outer(np.cos(t),np.cos(a)),np.outer(np.sin(t),np.cos(a)),np.broadcast_to(np.sin(a),(14,9))],-1);z=b*.72
-    for k,(R,n) in enumerate(((.225,11),(.190,9),(.148,7),(.098,5))):
-        for i in range(n): q=2*np.pi*(i+.5*(k%2))/n+r.normal(0,.03);f=nt.fbm((S+i*5.+k*31).reshape(-1,3),1.,3,seed=2).reshape(14,9);f[-1]=f[0];m.grid(np.array([R*np.cos(q),R*np.sin(q),z+r.normal(0,.004)])+S*b*r.uniform(.94,1.06)*(1+.16*f)[...,None],'snow_fine')
-        z+=b*1.52
-    m.lathe([(.034,0),(.034,.085),(.028,.092),(0,.088)],14,'street_wax',M=trans(0,0,.01));m.cyl((0,0,.095),(0,0,.108),.0025,'iron',n=5);return m,[LS((0,0,.128),.014,spd='candle' if False else 'oil',L=1150.)]
+    """雪玉を円すいに積んだ灯籠。下ほど大きい。すき間は雪で詰まり、灯りは正面中ほどの小さな焚き口1つからだけ見える(正面 = -Y)"""
+    m=MB(3);r=np.random.default_rng(3);a=np.linspace(-np.pi/2,np.pi/2,9);t=np.linspace(0,2*np.pi,14);S=np.stack([np.outer(np.cos(t),np.cos(a)),np.outer(np.sin(t),np.cos(a)),np.broadcast_to(np.sin(a),(14,9))],-1);H=.60;Rz=lambda z:.262*(1-z/H)**.86+.018;z=.0
+    def ball(c,b,i): f=nt.fbm((S*1.1+i*5.3).reshape(-1,3),1.3,3,seed=2).reshape(14,9);f[-1]=f[0];y=r.uniform(0,6.28);q=S*(1+.24*f)[...,None]*[b*1.08,b,b*.80];q=np.stack([q[...,0]*np.cos(y)-q[...,1]*np.sin(y),q[...,0]*np.sin(y)+q[...,1]*np.cos(y),q[...,2]],-1);m.grid(np.asarray(c)+q,'snow_fine')
+    for k,b in enumerate((.100,.086,.074,.062,.050)):
+        z+=b*(.62 if k==0 else .74);R=Rz(z);n=max(4,int(round(2*np.pi*R/(b*1.62))));ph=[.5,.0,.5,.3,.1][k]
+        for i in range(n):
+            q=2*np.pi*(i+ph)/n-np.pi/2;dq=abs((q+np.pi/2+np.pi)%(2*np.pi)-np.pi)
+            if k==1 and dq<.24: continue   # 焚き口
+            ball((R*np.cos(q),R*np.sin(q),z+r.normal(0,.007)),b*r.uniform(.84,1.13),i+k*31)
+        z+=b*.74
+    ball((.004,.0,z+.012),.062,99)
+    # 玉の裏の詰め雪: 焚き口のまわりだけ開ける
+    zz=np.linspace(-.02,H*.93,13);tt=np.linspace(0,2*np.pi,41)-np.pi/2-np.pi;V=np.stack([np.stack([(Rz(max(q,0))-.022)*np.cos(tt),(Rz(max(q,0))-.022)*np.sin(tt),0*tt+q],-1) for q in zz],1)
+    zo=(.115,.235);A0=.27;lo=zz<=zo[0];hi=zz>=zo[1];d=np.abs((tt+np.pi/2+np.pi)%(2*np.pi)-np.pi);md=~lo&~hi
+    i0,i1=np.flatnonzero(d>A0)[[0,-1]];w=np.flatnonzero(d<=A0)
+    kl=np.flatnonzero(lo)[-1]+1;kh=np.flatnonzero(hi)[0]-1;m.grid(V[:,:kl+1],'snow_fine');m.grid(V[:,kh:],'snow_fine')
+    L_=w[0]-1;R_=w[-1]+1
+    if kh>kl: m.grid(V[:L_+1,kl:kh+1],'snow_fine');m.grid(V[R_:,kl:kh+1],'snow_fine')
+    # 裾は新雪に埋まる
+    th=np.linspace(0,2*np.pi,31);m.grid(np.stack([np.stack([rr*(1+.07*np.sin(th*3+1)+.04*np.sin(th*7))*np.cos(th),rr*(1+.07*np.sin(th*3+1)+.04*np.sin(th*7))*np.sin(th),0*th+h_],-1) for rr,h_ in((.46,-.045),(.42,.0),(.36,.022),(.29,.040),(.20,.050))],1),'snow_fine')
+    m.lathe([(.034,0),(.034,.085),(.028,.092),(0,.088)],14,'street_wax',M=trans(0,0,.05));m.cyl((0,0,.140),(0,0,.153),.0025,'iron',n=5);return m,[LS((0,0,.176),.014,spd='oil',L=420.)]
