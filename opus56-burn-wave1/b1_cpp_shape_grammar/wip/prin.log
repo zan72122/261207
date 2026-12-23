@@ -1,0 +1,21 @@
+   0.5s terrain ready
+   1.1s sea bed 5610000 triangles
+   1.3s structures: 562 instances, 258 shapes
+   2.4s dressed: 562 instances, 258 shapes, 1.7M unique / 4.7M instanced triangles, 7 lamps
+skin 1288192 tris
+landmarks lip -0.005 6.081 1.328 nose 0.000 6.374 1.524 eye 0.280 6.659 1.110
+bodice mould: up to 9.4 mm
+build skirtP2h... 308525 verts 614400 tris
+build tulleP2h... 308525 verts 614400 tris
+build tulleQ2h... 308525 verts 614400 tris
+build flutterP1.L... 89509 verts 177408 tris
+build flutterP1.R... 89509 verts 177408 tris
+applique bodice 210 skirt 568
+build hairP1_hi... 6502938 cps 6098010 segs
+build braidD_hi... 2906400 cps 2856000 segs
+hair 8985894 segs
+light grid: 8 lamps, 490 cells
+spp 1  27.5s  active 945/945
+spp 4  38.4s  active 945/945
+done 630x840 4 spp 46.2s
+ 104.4s done wip/prin.png

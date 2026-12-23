@@ -1,0 +1,22 @@
+# R1_east — palette of the eastern coral garden: lilac, aqua and pearl, with warm lamps as the accent
+material e1_hedge_aqua  like coral_teal   { base=oklch(.50,.070,195) base2=oklch(.79,.060,182) }
+material e1_hedge_blue  like coral_teal   { base=oklch(.50,.085,240) base2=oklch(.78,.065,222) }
+material e1_hedge_lilac like coral_purple { base=oklch(.50,.105,300) base2=oklch(.80,.075,312) }
+material e1_hedge_rose  like coral_pink   { base=oklch(.58,.110,345) base2=oklch(.84,.065,338) }
+material e1_wist_lilac  like coral_purple { base=oklch(.56,.130,300) base2=oklch(.84,.060,315) transamt=.35 }
+material e1_wist_blue   like coral_blue   { base=oklch(.58,.110,262) base2=oklch(.85,.055,240) transamt=.35 }
+material e1_wist_pearl  like coral_bone   { base=oklch(.76,.060,335) base2=oklch(.91,.028,320) transamt=.35 }
+material e1_anem_lilac  like anemone_pink { base=oklch(.52,.115,300) base2=oklch(.86,.070,318) }
+material e1_anem_aqua   like anemone_pink { base=oklch(.52,.085,205) base2=oklch(.88,.060,185) }
+material e1_anem_cream  like anemone_pink { base=oklch(.66,.085,60)  base2=oklch(.91,.050,85) }
+material e1_anem_rose   like anemone_pink { base=oklch(.56,.140,358) base2=oklch(.87,.075,345) }
+material e1_nautilus    like shell_cream  { base=oklch(.88,.026,320) base2=oklch(.60,.115,302) pattern="stripes" scale=9 film=.5 rough=.30 coat=.7 }
+material e1_shell_in    like pearl_pink   { base=oklch(.70,.085,305) base2=oklch(.90,.030,20) pattern="uvv" film=.9 }
+material e1_shell_out   like shell_violet { base=oklch(.66,.085,300) base2=oklch(.82,.050,325) }
+material e1_grass_lilac like seagrass     { base=oklch(.46,.085,300) base2=oklch(.72,.085,312) }
+material e1_grass_aqua  like seagrass     { base=oklch(.46,.075,190) base2=oklch(.74,.075,178) }
+material e1_kelp_teal   like kelp         { base=oklch(.40,.070,185) base2=oklch(.60,.085,165) }
+material e1_kelp_plum   like kelp         { base=oklch(.40,.085,315) base2=oklch(.60,.095,325) }
+material e1_flag        like marble_white { base=oklch(.84,.022,300) base2=oklch(.72,.040,285) silt=.35 rough=.5 coat=.2 }
+material e1_flag2       like marble_white { base=oklch(.80,.034,210) base2=oklch(.70,.045,225) silt=.35 rough=.5 coat=.2 }
+material e1_paper       like cloth_aqua   { base=oklch(.88,.035,85) base2=oklch(.80,.05,75) pattern="fbm" }

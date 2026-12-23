@@ -1,0 +1,4 @@
+rule Main { at(0,0,40) at(0,60,60)
+ [ move(-12,0,0) c2_win(w=2,h=4) move(3,0,0) c2_win(w=2,h=4,style="ogee") move(3,0,0) c2_win(w=2,h=4,style="keel",mat_glass="glass_dark") move(3,0,0) c2_clock(r=1.2) move(4,0,0) c2_frieze(w=4,h=.8) move(5,0,0) c2_awning(w=3,d=1.6) move(4,1,0) roty(30) c2_wheel(r=.9) ]
+ [ move(-12,6,0) roty(25) c2_gable(w=4,d=5,h=3) ] [ move(-5,6,0) roty(25) c2_hip(w=5,d=5,h=4) ] [ move(2,6,0) roty(25) c2_vault(w=5,d=6,h=2.6) ] [ move(9,5,0) c2_petal(w=3,h=5) ] [ move(14,5,0) c2_buttress(span=4,h=5) ]
+ [ move(-10,-7,0) c2_maiden(h=5) move(4,0,0) c2_maiden(h=5,pose=1) move(4,0,0) c2_maiden(h=5,pose=2) move(6,0,0) ring(n=8,r=1.4) { rotx(0) c2_petal(w=2.2,h=4) } move(0,3,0) ball(r=1.9) ] }
