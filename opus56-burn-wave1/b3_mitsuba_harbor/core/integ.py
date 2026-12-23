@@ -69,16 +69,17 @@ def trace(scene,ray,rng,max_depth,rr,pix,clamp,air=None,grp=None,ng=0):
         q=dr.minimum(bm,.95);r=rng.next_1d();rrd=depth>=rr;act&=~rrd|(r<q);beta[act&rrd]=beta*dr.rcp(q)
         active=act
     return L,LE,alb,nrm,dist,LG
-def render(scene,sensor,fov,w,h,spp,max_depth=6,rr=4,clamp=40.,seed=0,lanes=6_000_000,progress=None,crop=None,min_passes=1,air=None,groups=None):
-    """戻り値 dict(rgb,env,alb,nrm,depth,var[,g1..gn]) 線形sRGB float32。crop=(x0,y0,x1,y1)画素。groups=(表 UInt32, 群数)"""
+def render(scene,sensor,fov,w,h,spp,max_depth=6,rr=4,clamp=40.,seed=0,lanes=6_000_000,progress=None,crop=None,min_passes=1,air=None,groups=None,first=0,ld=True):
+    """戻り値 dict(rgb,env,alb,nrm,depth,var[,g1..gn]) 線形sRGB float32。crop=(x0,y0,x1,y1)画素。groups=(表 UInt32, 群数)。first: これまでに描いた標本数(続きから描く時)
+    ld: 画素内の位置と先頭波長を、画素ごとに回転した準乱数列(R3)で均等に散らす。分散する氷の色むらと縁のざらつきが減る"""
     x0,y0,x1,y1=crop or (0,0,w,h);cw,ch=x1-x0,y1-y0;n=cw*ch;per=max(1,min(spp,lanes//n));passes=max(min_passes,int(np.ceil(spp/per)))
     pix=2*np.tan(np.radians(fov/2))/w
     acc=np.zeros((n,3),np.float64);ace=np.zeros((n,3));acc2=np.zeros(n);aa=np.zeros((n,3));an=np.zeros((n,3));ad=np.zeros(n)
-    idx=dr.arange(mi.UInt32,n*per);px=idx//per;gt,ng=groups or (None,0);ag=np.zeros((ng,n,3))
+    idx=dr.arange(mi.UInt32,n*per);px=idx//per;j0=idx%per;h1,h2=mi.sample_tea_32(px,mi.UInt32(77));h3,_=mi.sample_tea_32(px,mi.UInt32(78));fx=lambda v:dr.minimum(mi.Float(v)*2.3283064e-10,.99999994);gt,ng=groups or (None,0);ag=np.zeros((ng,n,3))
     for k in range(passes):
         s=mi.load_dict({'type':'independent'});s.seed(seed*9176+k*7+1,n*per)
-        x=mi.Float(px%cw+x0);y=mi.Float(px//cw+y0);u=(mi.Vector2f(x,y)+s.next_2d())/mi.Vector2f(w,h)
-        ray,rw=sensor.sample_ray(0.,s.next_1d(),mi.Point2f(u),s.next_2d())
+        x=mi.Float(px%cw+x0);y=mi.Float(px//cw+y0);j=j0+(first+k*per);jit=mi.Vector2f(fx(h1+j*mi.UInt32(3518319155)),fx(h2+j*mi.UInt32(2882110345))) if ld else s.next_2d();u=(mi.Vector2f(x,y)+jit)/mi.Vector2f(w,h)
+        ray,rw=sensor.sample_ray(0.,fx(h3+j*mi.UInt32(2360945575)) if ld else s.next_1d(),mi.Point2f(u),s.next_2d())
         L,Le,a,nn,d,LG=trace(scene,ray,s,max_depth,rr,pix,clamp,air,gt,ng)
         rgb=mi.spectrum_to_srgb(L*rw,ray.wavelengths);ok=dr.all(dr.isfinite(rgb));rgb=dr.select(ok,rgb,0);re=dr.select(ok,mi.spectrum_to_srgb(Le*rw,ray.wavelengths),0);rg=[dr.select(ok,mi.spectrum_to_srgb(q*rw,ray.wavelengths),0) for q in LG]
         def red(v): o=dr.zeros(mi.Float,n);dr.scatter_add(o,v,px);return o

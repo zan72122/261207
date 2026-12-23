@@ -21,7 +21,7 @@ s=AS.Asm(n,quality=a.quality,figure='princess' not in hide,disp=bool(a.disp));c=
 o=[float(x) for x in a.o.split(',')] if a.o else c['o'];t=[float(x) for x in a.t.split(',')] if a.t else c['t'];fov=a.fov or c['fov'];sen=s.sensor(o,t,fov,w,h);air=s.air(a.air) if a.air>0 else None
 t1=time.time();print(f'{name} 準備 {t1-t0:.1f}s 開始spp {done}',flush=True);last=0
 while done<a.spp:
-    tc=time.time();k=min(a.chunk,a.spp-done);r=integ.render(s.scene,sen,fov,w,h,k,max_depth=a.depth,clamp=a.clamp,seed=1000+done,lanes=a.lanes,air=air,groups=s.groups);k=r['spp']
+    tc=time.time();k=min(a.chunk,a.spp-done);r=integ.render(s.scene,sen,fov,w,h,k,max_depth=a.depth,clamp=a.clamp,seed=1000+done,first=done,lanes=a.lanes,air=air,groups=s.groups);k=r['spp']
     new={q:r[q].astype(np.float32) for q in('env','g1','g2','g3','g4','alb','nrm','depth')};lum=r['rgb'].mean(-1).astype(np.float32)
     if st is None: st=dict(new,m2=lum**2*k,spp=k)
     else:
