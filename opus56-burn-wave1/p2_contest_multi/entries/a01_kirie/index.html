@@ -6,7 +6,7 @@
 <title>おおきな かぼちゃ よいしょ！</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:rgb(58,92,112);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-#stage{position:fixed;inset:0;overflow:hidden;touch-action:none}
+#stage{position:fixed;inset:0;overflow:hidden;touch-action:none;opacity:0;transition:opacity .3s}
 #stage>*{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 .ly{will-change:transform;transform-origin:0 0}
 .ly>svg,.ly>div{position:absolute;overflow:visible;transform-origin:0 0}
@@ -493,7 +493,7 @@ function setScene(kind, night = false) {
 const gnd = x => scene.g(x);
 function order() { // 列の並び：手前と奥の2列に互いちがい
   const n = G.crew.length, k = n >= 6 ? .72 : n >= 5 ? .80 : n >= 3 ? .94 : 1; let x = 340; G.crew.forEach((o, i) => { const w = (CREW[o.name] || 60) * k * (V.por ? .72 : 1); o.off = x + w / 2; x += w; o.lane = n >= 3 ? (i + 1) % 2 : 1; }); G.lineEnd = x;
-  G.push.forEach((o, i) => { o.off = -i * 46; }); [...G.push, ...G.crew.filter(o => !o.lane), ...G.crew.filter(o => o.lane)].forEach(o => D.fr.appendChild(o.R.root)); G.wait.forEach(o => D.fr.insertBefore(o.R.root, D.fr.firstChild));
+  G.push.forEach((o, i) => { o.off = -i * 32; }); [...G.push, ...G.crew.filter(o => !o.lane), ...G.crew.filter(o => o.lane)].forEach(o => D.fr.appendChild(o.R.root)); G.wait.forEach(o => D.fr.insertBefore(o.R.root, D.fr.firstChild));
 }
 const hkS = () => Math.max(1, 28 / (31 * V.s)), tailX = () => G.lineEnd + 34 + 40 * hkS();
 const friendsN = () => G.crew.length + G.push.length + G.ride.length;
@@ -697,7 +697,7 @@ function tickLite(o, dt, wat) {
   if (o.name === 'tori') { let q = mp(M, -86, TOPY(-86) + 5); if (G.finK === 2 && G.f1t >= 0) q = [G.pk.x + 2, gnd(G.pk.x) - G.pk.hop - PKH - 160]; else if (G.phase === 'roll' || (G.pk.air) || G.phase === 'teeter') { q = [G.pk.x - 40 + Math.sin(tt * 3) * 50, gnd(G.pk.x) - 640 - G.pk.hop * .7]; o.fly = 1; } else o.fly = damp(o.fly || 0, 0, 4, dt); if (o.fly > .5) { o.x = damp(o.x, q[0], 5, dt); o.y = damp(o.y, q[1], 5, dt); } else { o.x = damp(o.x, q[0], 24, dt); o.y = damp(o.y, q[1], 24, dt); } const b = Math.max(0, Math.sin(G.beat * PI)); o.wing = o.fly > .3 ? Math.sin(tt * 30) * 50 : (G.hvF > 0 ? Math.sin(tt * 34) * 34 : 0); o.flag = -18 + 34 * b * (T > .1 ? 1.5 : .8) + (T > .4 ? 24 : 0); o.rot = o.fly > .3 ? Math.sin(tt * 5) * 8 : -4 + 6 * b; o.sq2 = b * .06; return; }
   if (o.name === 'obake') {
     if (o.mode === 'walkin') { const X = G.hd.x + 120; o.x = damp(o.x, X, 2.4, dt); o.y = gnd(o.x) - 96 + 12 * Math.sin(tt * 2.2); o.ft = -1; if (o.x - X < 14) setMode(o, 'wait'); } else if (o.mode === 'wait') { o.x = damp(o.x, G.hd.x0 + 120, 4, dt); o.y = gnd(o.x) - 96 + 14 * Math.sin(tt * 2.2); o.ft = -1; if (o.mt > 11 && !G.pull) join(o); } else if (o.mode === 'dangle') { o.x = damp(o.x, o.fing.x, 30, dt); o.y = damp(o.y, o.fing.y + 80, 30, dt); }
-    else { const i = G.push.filter(q => q.name === 'obake').indexOf(o); let X = G.pk.x - 322 + i * 34, Y = gnd(G.pk.x - 300) - 78 - i * 118 + 9 * Math.sin(tt * 2.4); if (o.goX !== undefined) { X = o.goX; Y = o.goY - G.pk.hop * (G.finK === 1 ? 1 : 0) + 16 * Math.sin(tt * 2.2); } if (o.mode === 'hop') { const e = smooth(o.mt / 1.1); o.x = lerp(o.hx0, X, e); o.y = lerp(o.hy0, Y, e) - Math.sin(PI * clamp(o.mt / 1.1, 0, 1)) * 330; if (o.mt > 1.1) { setMode(o, 'push'); SND.land(o); } o.ft = -1; } else { o.x = damp(o.x, X + T * 10, 8, dt); o.y = damp(o.y, Y, 8, dt); o.ft = o.goX !== undefined ? (o.x > G.pk.x ? -1 : 1) : 1; } } o.rot = o.mode === 'push' ? T * 16 * 1 : Math.sin(tt * 1.7) * 7; o.wing = Math.sin(tt * 4) * 16 - T * 20; return;
+    else { const i = G.push.filter(q => q.name === 'obake').indexOf(o); let X = G.pk.x - 322 + i * 34, Y = gnd(G.pk.x - 300) - 108 - i * 116 + 9 * Math.sin(tt * 2.4); if (o.goX !== undefined) { X = o.goX; Y = o.goY - G.pk.hop * (G.finK === 1 ? 1 : 0) + 16 * Math.sin(tt * 2.2); } if (o.mode === 'hop') { const e = smooth(o.mt / 1.1); o.x = lerp(o.hx0, X, e); o.y = lerp(o.hy0, Y, e) - Math.sin(PI * clamp(o.mt / 1.1, 0, 1)) * 330; if (o.mt > 1.1) { setMode(o, 'push'); SND.land(o); } o.ft = -1; } else { o.x = damp(o.x, X + T * 10, 8, dt); o.y = damp(o.y, Y, 8, dt); o.ft = o.goX !== undefined ? (o.x > G.pk.x ? -1 : 1) : 1; } } o.rot = o.mode === 'push' ? T * 16 * 1 : Math.sin(tt * 1.7) * 7; o.wing = Math.sin(tt * 4) * 16 - T * 20; return;
   }
   /* あひる・ひよこ */
   const duck = o.name === 'ahiru', i = G.ride.indexOf(o), fl = wat ? 5 * Math.sin(tt * 2.3) : 0; o.hd = [0, Math.sin(tt * 3) * 2, Math.sin(tt * 2.1) * 6]; o.wing = o.mode === 'hop' ? Math.sin(tt * 34) * 40 : (T > .4 ? Math.sin(tt * 20) * 16 : 0);
@@ -715,7 +715,7 @@ function tickParts(dt) { const A = G.parts; for (let i = A.length - 1; i >= 0; i
 function camGoal() {
   const p = G.pk, fin = ['arrive', 'carve', 'light', 'party'].includes(G.phase); let l, r, s, y = 0;
   if (fin) { const hw = V.por ? 390 : 640, fk = G.finK === 1 ? smooth((p.hop - 50) / 190) : 0; s = Math.min(V.W / (hw * 2), V.H * V.gy / (G.finK === 2 ? 740 : 660)); s = lerp(s, Math.min(V.W / (V.por ? 740 : 1000), V.H / 1020), fk); const y0 = gnd(p.x) - p.hop - 182 + (V.H * V.gy - V.H * .5) / s; return { x: p.x - V.W / s / 2, y: lerp(gnd(p.x), y0, fk), s }; }
-  const cropL = V.por ? -124 : G.kind === 'field' ? 20 : 34, A = 306 + cropL + G.lineEnd + (V.por ? 116 : 74); s = Math.min((V.W - V.D - (V.por ? 32 : 44)) / A, V.H * V.gy / (G.kind === 'field' ? 590 : 640)); let x = p.x - 306 - cropL; const extra = V.W / s - (A + (V.D + (V.por ? 32 : 44)) / s); x -= extra * .42;
+  const cropL = V.por ? -124 : G.kind === 'field' ? 20 : 34 + (G.kind === 'river' ? 0 : Math.min(3, G.push.length) * 24), A = 306 + cropL + G.lineEnd + (V.por ? 116 : 74); s = Math.min((V.W - V.D - (V.por ? 32 : 44)) / A, V.H * V.gy / (G.kind === 'field' ? 590 : 640)); let x = p.x - 306 - cropL; const extra = V.W / s - (A + (V.D + (V.por ? 32 : 44)) / s); x -= extra * .42;
   if (G.phase === 'roll' || G.phase === 'teeter') { s = Math.min(V.W / (V.por ? 780 : 1120), V.H * V.gy / 860); x = p.x - V.W / s * .40; y = gnd(p.x + 60) * 1 - p.hop * .35; } else if (G.phase === 'pop') { y = -p.hop * .45; } else if (G.kind !== 'river') { y = gnd(p.x + 240); } else y = -p.hop * .3; return { x, y, s };
 }
 function tickCam(dt) { const g = camGoal(), k = G.phase === 'roll' ? 9 : 4.2; V.s = damp(V.s, g.s, 2.6, dt); cam.x = damp(cam.x, g.x, k, dt); cam.y = damp(cam.y, g.y, G.phase === 'roll' ? 8 : 4, dt); cam.shv += (-cam.sh * 900 - cam.shv * 13) * dt; cam.sh = clamp(cam.sh + cam.shv * dt, -16, 16); }
@@ -842,14 +842,14 @@ const SND = (() => {
 const css = (e, v) => { if (e._c !== v) { e._c = v; e.style.transform = v; } };
 const D = {}; const stage = document.getElementById('stage');
 /* 動かない紙の層は、組み立てた SVG を丸ごと1枚の SVG 画像にして貼る（ぼかし影の計算が毎フレーム走らないように） */
-let DEFS = ''; const LAYSTYLE = '<style>.s{fill:rgba(52,18,48,.27)}.t{fill:url(#paper)}</style>';
+let DEFS = '', loading = 0; const LAYSTYLE = '<style>.s{fill:rgba(52,18,48,.27)}.t{fill:url(#paper)}</style>';
 function tight(l) { // 何も描いていない所まで重ねないよう、上下を中身の大きさに合わせる
   D.ms.innerHTML = l.html; const b = D.ms.getBBox(), y0 = Math.max(l.y0, Math.floor(b.y) - 10), y1 = Math.min(l.y0 + l.h, Math.ceil(b.y + b.height) + 30); D.ms.innerHTML = ''; return b.height > 0 && y1 > y0 ? { ...l, y0, h: y1 - y0 } : l;
 }
 function bake(box, l) {
   l = tight(l);
   const url = URL.createObjectURL(new Blob([`<svg xmlns="${NS}" width="${F(l.w)}" height="${F(l.h)}" viewBox="${F(l.x0)} ${F(l.y0)} ${F(l.w)} ${F(l.h)}">${DEFS}${LAYSTYLE}${l.html}</svg>`], { type: 'image/svg+xml' })), im = new Image(), old = [...box.querySelectorAll('img')];
-  im.style.cssText = `position:absolute;left:${F(l.x0)}px;top:${F(l.y0)}px;width:${F(l.w)}px;height:${F(l.h)}px`; im.alt = ''; im.onload = () => { old.forEach(o => o.remove()); URL.revokeObjectURL(url); }; im.onerror = () => { im.remove(); old.forEach(o => o.remove()); box.insertAdjacentHTML('afterbegin', `<svg xmlns="${NS}" width="${F(l.w)}" height="${F(l.h)}" viewBox="${F(l.x0)} ${F(l.y0)} ${F(l.w)} ${F(l.h)}" style="position:absolute;left:${F(l.x0)}px;top:${F(l.y0)}px">${l.html}</svg>`); }; im.src = url; box.insertBefore(im, box.firstChild); return im;
+  im.style.cssText = `position:absolute;left:${F(l.x0)}px;top:${F(l.y0)}px;width:${F(l.w)}px;height:${F(l.h)}px`; im.alt = ''; loading++; im.onload = () => { loading--; old.forEach(o => o.remove()); URL.revokeObjectURL(url); }; im.onerror = () => { loading--; im.remove(); old.forEach(o => o.remove()); box.insertAdjacentHTML('afterbegin', `<svg xmlns="${NS}" width="${F(l.w)}" height="${F(l.h)}" viewBox="${F(l.x0)} ${F(l.y0)} ${F(l.w)} ${F(l.h)}" style="position:absolute;left:${F(l.x0)}px;top:${F(l.y0)}px">${l.html}</svg>`); }; im.src = url; box.insertBefore(im, box.firstChild); return im;
 }
 function mountStage() {
   const div = (id, cls = 'ly') => { const d = document.createElement('div'); d.className = cls; d.id = id; stage.appendChild(d); return d; }, svg = id => { const s = el('svg', { class: 'full', id }); stage.appendChild(s); return s; };
@@ -1021,9 +1021,9 @@ window.__game = {
 };
 
 /* --- 実時間ループ。重い端末では、動く物の紙の質感 → 小さな影 → 毎秒30枚に固定、の順に軽くする --- */
-let last = 0, acc = 0, slow = 0, fast = 0, q = 0, warm = 0, odd = 0;
+let last = 0, acc = 0, slow = 0, fast = 0, q = 0, warm = 0, odd = 0, shown = false;
 function frame(now) {
-  requestAnimationFrame(frame); if (paused) { last = 0; return; } if (q > 2 && (odd ^= 1)) return; if (!last) last = now; let d = (now - last) / 1000; last = now; d = Math.min(d, .25); acc += d; let n = 0; while (acc >= DT && n < 14) { tick(); acc -= DT; n++; } if (acc > DT * 4) acc = 0; render(); SND.music();
+  requestAnimationFrame(frame); if (!shown && (loading <= 0 || now > 2500)) { shown = true; stage.style.opacity = 1; } if (paused) { last = 0; return; } if (q > 2 && (odd ^= 1)) return; if (!last) last = now; let d = (now - last) / 1000; last = now; d = Math.min(d, .25); if (G.tr && G.tr.done && loading > 0 && (G.tr.hold = (G.tr.hold || 0) + d) < 1.2) { SND.music(); return; } acc += d; let n = 0; while (acc >= DT && n < 14) { tick(); acc -= DT; n++; } if (acc > DT * 4) acc = 0; render(); SND.music();
   if (++warm > 70 && q < 3 && !G.tr) { if (d > .027) slow++; else slow = Math.max(0, slow - .5); if (slow > 50) { q++; slow = 0; warm = 0; stage.classList.add('lq' + (q > 1 ? q : '')); } }
 }
 layout(); mountStage(); newGame(0); render(); requestAnimationFrame(frame);
