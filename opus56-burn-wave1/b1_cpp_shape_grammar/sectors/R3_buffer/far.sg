@@ -38,8 +38,8 @@ rule Lane(phase) { # dresses the path named L of the caller: first the ground is
 rule Lanes(phase) { for s=-1..1 step 2 { # one road network: garden gate -> high road between the villages -> pavilion -> round the back of the palace, and home on the other side
     [ path L(drape=2) { p(s*77,0,-25) p(s*88,0,-27) p(s*100,0,-25) p(s*116,0,-26) p(s*132,0,-24) p(s*152,0,-26) p(s*172,0,-25) p(s*192,0,-27) p(s*210,0,-24) } Lane(phase) ]
     for q=0..2 { x=HX+q*HS if slope(s*x,HZ)<24 { [ path L(drape=2) { p(s*x,0,-43.5) p(s*(x+2),0,-34) p(s*x,0,-25.5) } Lane(phase) ] } if slope(s*x,HZ+HT)<24 { [ path L(drape=2) { p(s*x,0,-25.5) p(s*(x-2),0,-16) p(s*x,0,-6.5) } Lane(phase) ] } }
-    [ path L(drape=2) { p(s*98,0,-24.5) p(s*92,0,-14) p(s*91,0,0) p(s*84,0,11.5) } Lane(phase) ]
-    [ path L(drape=2) { p(s*84,0,26) p(s*92,0,34) p(s*98,0,46) p(s*96,0,60) p(s*82,0,74) p(s*60,0,84) p(s*30,0,90) p(0,0,91) } Lane(phase) ]
+    [ path L(drape=2) { p(s*98,0,-24.5) p(s*92,0,-14) p(s*91,0,0) p(s*84,0,10.5) p(s*82.4,0,14.6) } Lane(phase) ] if s<0 { [ path L(drape=2) { p(-82.4,0,14.6) p(-82,0,19) p(-82.4,0,23.4) } Lane(phase) ] }
+    [ path L(drape=2) { p(s*82.4,0,23.4) p(s*85,0,28) p(s*92,0,35) p(s*98,0,46) p(s*96,0,60) p(s*82,0,74) p(s*60,0,84) p(s*30,0,90) p(0,0,91) } Lane(phase) ]
     if slope(s*(HX+HS),HZ+HT)<24 { [ path L(drape=2) { p(s*(HX+HS-7),0,10) p(s*132,0,24) p(s*114,0,36) p(s*98,0,46) } Lane(phase) ] } } }
 material farm_soil like rock_violet { base=oklch(.40,.050,60) base2=oklch(.50,.060,35) rough=.85 }
 rule Plot(k) { m=mod(k,6) bake("farmbed2") { # a walled bed of the sea farmers: rows of one crop, a path in the middle, a jar at the corner
