@@ -47,7 +47,7 @@ def PLs(P,t):
     return D,w*w2*(1+1.3*ss(t/.45)*.8*ss((P[:,1]-.98)/.2)*(1-m))
 def PLl(P,t): # 睡蓮は、葉→茎→花の順に溶ける: 葉が先に細り、茎が台へ沈んで花が降りてきて、花の形のまま台の上の水へ座る（茎だけが残る終わり方にしない）。縮めた分だけ中身も減らす（減らさないと詰まって太り、風船や座布団に見える）
     q=P[:,[0,2]]; rr=np.linalg.norm(q,axis=1)+1e-9; cut_=.24; yb=.665; low=1-ss((P[:,1]-(yb-.03))/.06); up=ss((P[:,1]-.36)/.08); c=.36*low*ss(t/.60); k=c*ss((rr-.07)/.16); r1=rr*(1-k)+.09*k
-    an=np.arctan2(q[:,1],q[:,0]); R=(.84-.42*ss(t/.90))*(1-low)+(.84-.72*ss(t/.44))*low; R=np.maximum(R*(1+.10*np.sin(an*3+1.7)*ss(t/.2)*(1-ss(t/.6))),.115); sc=1-.20*ss((t-.20)/.60)*(1-low); s=.045; o=r1-(R-s); r2=np.where(o>0,R-s*np.exp(-np.maximum(o,0)/s),r1); m=up*ss((rr-.10)/.05); D=np.zeros_like(P); D[:,[0,2]]=((1+(r2/rr-1)*m)*sc-1)[:,None]*q
+    an=np.arctan2(q[:,1],q[:,0]); R=(.84-(.50+.14*(1-ss((P[:,1]-.72)/.16)))*ss(t/.86))*(1-low)+(.84-.72*ss(t/.44))*low; R=np.maximum(R*(1+.10*np.sin(an*3+1.7)*ss(t/.2)*(1-ss(t/.6))),.115); sc=1-.20*ss((t-.20)/.60)*(1-low); s=.045; o=r1-(R-s); r2=np.where(o>0,R-s*np.exp(-np.maximum(o,0)/s),r1); m=up*ss((rr-.10)/.05); D=np.zeros_like(P); D[:,[0,2]]=((1+(r2/rr-1)*m)*sc-1)[:,None]*q
     a=.95*ss((t-.10)/.52); sy=1-.34*ss((t-.10)/.70); y=P[:,1]; e=np.maximum(y-cut_,0); y1=np.where(y<yb,np.minimum(y,cut_)+e*(1-a),cut_+(yb-cut_)*(1-a)+(y-yb)*sy); D[:,1]=y1-y; vy=(1-a)*low+sy*(1-low)
     return D,(1-m*(1-(1-k)**2*(1-ss((r1-(R-.045))/.07))*(1-.10*ss(t/.55))))*sc**2*vy*(1-.0*low)
 def soft(p,d,R): # 厚みは半径Rでならす: 目のくぼみやあごの段で急に変わると、透けた氷が切り紙のような継ぎはぎに見える
