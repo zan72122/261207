@@ -165,6 +165,10 @@ def face_forms(P,k=1.):
     jaw=smooth((-dy+.10)/.40)*smooth((X-.12)/.25)*smooth((P[:,1]-J['neck_01'][1]-.20)/.65); D_[:,0]-=sg*X*.050*jaw*smooth((P[:,2]-ex_[2]+1.05)/.5)*k
     return P+D_
 Y=face_forms(Y); N=normals(Y,quads)
+# 首: 一本の筒に見えないよう、細くくびれさせ、耳の後ろから鎖骨のあいだへ下りる筋と、のどもとのくぼみを付ける（実寸 m で考える）
+ym_,zm_,xm_=(Y+OFF)[:,1]*SC,Y[:,2]*SC,Y[:,0]*SC; wn_=smooth((ym_-1.300)/.036)*smooth((1.408-ym_)/.030)*smooth((.092-zm_)/.022)*(np.abs(xm_)<.075); Y[:,0]*=1-.125*wn_
+P_=np.column_stack([np.abs(Y[:,0])*SC,ym_,zm_]); a_=np.array([.0085,1.293,.060]); b_=np.array([.0385,1.398,.010]); d_,t_=seg(P_,a_,b_); lm_=np.where(P_[:,0]<a_[0]+(b_[0]-a_[0])*t_,1.,0.); fd_=smooth(t_/.05)*smooth((1.-t_)/.30)*(zm_>-.01)
+h_=.0021*np.exp(-(d_/.0080)**2)-.0011*np.exp(-((d_-.0165)/.0075)**2)*lm_*smooth((.45-t_)/.35); pit_=-.0034*np.exp(-(((P_[:,0])/.0085)**2+((ym_-1.2905)/.0085)**2))*(zm_>.03); Y+=N*((h_*fd_+pit_)/SC)[:,None]; N=normals(Y,quads)
 # 唇: ほほえみの形で上下の唇のすき間を正面から測り（奥行き図）、寄せて閉じる（口角に暗いすき間を残さない）
 from scipy.ndimage import maximum_filter1d,gaussian_filter1d,label
 ML=x[lips].mean(0) if 'lips' in dir() else np.array([0,cy-.48,0])
