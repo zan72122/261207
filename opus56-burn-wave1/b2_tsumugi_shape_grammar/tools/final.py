@@ -17,7 +17,7 @@ def add(v, spp=16, passes=1):
         np.save(f + '.tmp.npy', A); os.replace(f + '.tmp.npy', f); n['n'] = k; n['sec'] = round(n['sec'] + time.time() - t); json.dump(n, open(g, 'w')); print(v, k, 'spp', n['sec'], '秒', flush=True); del A, r
 def dev(v, grain=.12, out=None):
     f, g = acc(v); A = np.load(f); n = json.load(open(g))['n']; dn = denoise(A, prefilter=n < 48); q = A[..., :3]
-    c = dn * (1 - grain) + np.clip(q, dn * .5 - .02, dn * 1.6 + .03) * grain; o = develop(bloom(c), ev=CAMS[S[v][0]].get('ev', 0.0)); p = out or os.path.join(ROOT, 'shots', v + '.png'); save(o, p); print(p, n, 'spp', o.shape)
+    c = dn * (1 - grain) + np.clip(q, dn * .5 - .02, dn * 1.6 + .03) * grain; k = CAMS[S[v][0]]; o = develop(bloom(c), ev=k.get('ev', GRADE['ev']), contrast=k.get('contrast', GRADE['contrast'])); p = out or os.path.join(ROOT, 'shots', v + '.png'); save(o, p); print(p, n, 'spp', o.shape)
 def px():
     print('| 画角 | 画素 | 縦画角 | 被写体までの距離 | 1画素の実寸 |\n|---|---|---|---|---|')
     for v, (c, w, h, _) in S.items():
