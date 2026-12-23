@@ -5,13 +5,13 @@ import { SPOTS } from './melt.js';
 import { SINK } from './hall.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), cl = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, sm = x => { x = cl(x, 0, 1); return x * x * (3 - 2 * x); };
 // 歩く道（池を避けるつなぎ目）
-const NODE = { a: [1.30, .78], b: [-1.95, 1.50], c: [.95, -.55], d: [-.95, -.75], u: [.42, -2.05], s: [-1.92, -.62], l: [1.88, -.52] };
+const NODE = { a: [1.30, .78], b: [-1.62, 1.50], c: [.95, -.55], d: [-.95, -.75], u: [.42, -2.05], s: [-1.92, -.62], l: [1.88, -.52] };
 // 道さがし: 床を12cm格子に分け、台座・木・柱には入らず、池と小川はできるだけ避ける（裾が水に浸からない）。水は刻々と広がるので、歩き出すたびに調べ直す
 const GX = -3.3, GZ = -2.5, GW = 50, GH = 44, GC = .12, HEM = .58, DISC = []; for (let r = 0; r < 4; r++) for (let k = 0; k < [1, 6, 10, 16][r]; k++) { const a = k / [1, 6, 10, 16][r] * 6.2832 + r, q = [0, .26, .50, .68][r]; DISC.push([Math.cos(a) * q, Math.sin(a) * q]); }
 const nav = (melt, tree) => {
   const N = GW * GH, C = new Float32Array(N), D = new Float32Array(N), F = new Int32Array(N), px = i => GX + (i % GW) * GC, pz = i => GZ + (i / GW | 0) * GC, pond = (x, z) => melt.deep(x, z) > .0024 ? 1 : 0;
   const M = { wetAt: (x, z) => { let s = 0; for (const [a, b] of DISC) s += pond(x + a, z + b); return s / DISC.length; } };
-  M.build = () => { for (let i = 0; i < N; i++) { const x = px(i), z = pz(i); let o = 0; for (const s of melt.S) { if (s.done) continue; const d = s.n == 'unicorn' ? Math.hypot(Math.max(Math.abs(x - .10) - 1.18, 0), Math.max(Math.abs(z + 3.55) - .67, 0)) : Math.hypot(x - s.x, z - s.z) - (s.n == 'swan' ? .61 : .49); if (d < HEM - .08) o = 1; } if (tree && tree.on && Math.hypot(x - tree.x, z - tree.z) < .75) o = 1; if (Math.hypot(x, z) > 3.4) o = 1; C[i] = o ? -1 : 1 + 16 * M.wetAt(x, z); } };
+  M.build = () => { for (let i = 0; i < N; i++) { const x = px(i), z = pz(i); let o = 0; for (const s of melt.S) { if (s.done) continue; const d = s.n == 'unicorn' ? Math.hypot(Math.max(Math.abs(x - .10) - 1.18, 0), Math.max(Math.abs(z + 3.55) - .67, 0)) : Math.hypot(x - s.x, z - s.z) - (s.n == 'swan' ? .61 : .49); if (d < HEM - .08) o = 1; } if (tree && tree.on && Math.hypot(x - tree.x, z - tree.z) < .75) o = 1; if (Math.hypot(x, z) > 3.4) o = 1; C[i] = o ? -1 : 1 + 16 * M.wetAt(x, z) + 40 * Math.max(0, Math.abs(x) - (.408 * (7.35 - z) - .66)); /* 画面の端で姿が切れる所へは行かない */ } };
   const cell = (x, z) => Math.max(0, Math.min(GH - 1, Math.round((z - GZ) / GC))) * GW + Math.max(0, Math.min(GW - 1, Math.round((x - GX) / GC)));
   const free = (x, z, R, w = 1) => { let b = -1, m = 1e9; for (let i = 0; i < N; i++) if (C[i] > 0) { const d = Math.hypot(px(i) - x, pz(i) - z); if (d > R) continue; const c = d + (C[i] - 1) * w; if (c < m) { m = c; b = i; } } return b; };
   const line = (x0, z0, x1, z1, lim) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .08); for (let k = 0; k <= n; k++) { const c = C[cell(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n)]; if (c < 0 || c > lim) return false; } return true; };
