@@ -9,7 +9,7 @@ def planck(T): l=W*1e-9;return 1/(l**5*(np.exp(1.4387769e-2/(l*T))-1))
 def norm(s): return s/((s*Y).sum()/Y.sum())   # 視感効率で重み付けした平均=1 → L がそのまま輝度の相対値
 def _g(m,s): return np.exp(-.5*((W-m)/s)**2)
 LIGHT=dict(
- candle=norm(planck(1880)), oil=norm(planck(2050)), gas=norm(planck(2940)/planck(2940)[39]+.275*_g(548,42)),   # ガスマントル灯: 2940K の白熱+マントルの緑の発光帯(幅は手合わせ)
+ candle=norm(planck(1880)), oil=norm(planck(2050)), gas=norm(planck(2850)/planck(2850)[39]+.17*_g(548,42)),   # ガスマントル灯: 2850K の白熱+マントルの緑の発光帯(幅は手合わせ)
   window=norm(planck(2450)), window_dim=norm(planck(2150)), tungsten=norm(planck(2750)), hearth=norm(planck(1650)),
  lantern_red=norm(planck(2100)*(1/(1+np.exp(-(W-600)/9.)))+1e-3*planck(2100)), lantern_green=norm(planck(2600)*_g(520,28)+1e-3*planck(2600)), lantern_blue=norm(planck(2900)*_g(462,30)+2e-2*planck(2900)),
  sodium=norm(_g(589.3,3.)+.012), arc=norm(planck(5200)), moon=norm(planck(4150)), lighthouse=norm(planck(3300)), paper_pink=norm(planck(2400)*(1/(1+np.exp(-(W-575)/16.))+.10)),
