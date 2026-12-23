@@ -19,19 +19,23 @@ BOX, CV = np.array([[-240, -50, -500], [270, 80, 100]]), .5                     
 def solid():
     """他区画の実形状が占める升（0.5m 立方）。泳ぐ者・植物・岩が建物へ刺さらないよう gen.py が読む"""
     n = ((BOX[1] - BOX[0]) / CV).astype(int); A = np.zeros(n.prod(), bool); B = np.zeros(n.prod(), bool)      # B＝S2・S4 の珊瑚・草・岩だけの物を除いた表（建物・人・滝）。岩はこちらだけをよける
+    HM, HL = [], []                                                                        # 窓のある家の全部（範囲の限り無し）：姿勢と、中身の箱
     for s in ('s1', 's2', 's3', 's4', 's5'):
         f = os.path.join(CACHE, s + '.json')
         if not os.path.exists(f): continue
         for o in json.load(open(f))['objects']:
             if 'bub' in o['file']: continue
             d = load(o['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); M = np.eye(3, 4)[None]
+            if s == 's5' and 'insts' in o and {'window', 's5_pane'} & set(o.get('mats') or []):
+                Mh = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float); lo, hi = V.min(0), V.max(0); e = (hi - lo) * np.linalg.norm(Mh[0, :, :3], axis=0)
+                if e[1] > 2.5 and min(e[0], e[2]) > 2: HM.append(Mh); HL.append(np.tile(np.r_[lo + (hi - lo) * [.12, .03, .12], lo + (hi - lo) * [.88, .62, .88]], (len(Mh), 1)))
             if 'insts' in o: M = np.fromfile(os.path.join(ROOT, o['insts']), np.float32).reshape(-1, 15)[:, :12].reshape(-1, 3, 4).astype(float); M = M[(np.abs(M[:, 0, 3]) < 310) & (M[:, 2, 3] > -540)]; V = V[np.random.default_rng(1).integers(0, len(V), int(min(len(V), max(40, min(3000, 4e6 // max(len(M), 1))))))]
             hard = not (s in ('s2', 's4') and set(o.get('mats') or [o.get('mat')]) <= {'coral', 'weed', 'rock', 'soft'})
             if len(M) and s == 's5' and {'window', 's5_pane'} & set(o.get('mats') or []):                          # 家は中身まで詰める：壁に触れずに中へ入った珊瑚や岩も見つける
-                lo, hi = V.min(0), V.max(0); e = hi - lo; sc = np.linalg.norm(M[0, :, :3], axis=0); g = [np.linspace(lo[i] + a * e[i], lo[i] + b * e[i], max(2, int((b - a) * e[i] * sc[i] / .45) + 1)) for i, (a, b) in enumerate(((.12, .88), (.03, .62), (.12, .88)))]
-                if (e * sc)[1] > 2.5 and min((e * sc)[[0, 2]]) > 2 and len(g[0]) * len(g[1]) * len(g[2]) < 60000: V = np.concatenate([V, np.stack(np.meshgrid(*g, indexing='ij'), -1).reshape(-1, 3)])
-            for i in range(0, len(M), 20000 if len(V) < 4000 else 200): P = (V.astype(np.float32) @ M[i:i + 20000, :, :3].astype(np.float32).transpose(0, 2, 1) + (M[i:i + 20000, None, :, 3] - BOX[0]).astype(np.float32)).reshape(-1, 3) * np.float32(1 / CV); k = (P[:, 0] >= 0) & (P[:, 1] >= 0) & (P[:, 2] >= 0) & (P[:, 0] < n[0]) & (P[:, 1] < n[1]) & (P[:, 2] < n[2]); q = P[k].astype(np.int32).astype(np.int64); q = (q[:, 0] * n[1] + q[:, 1]) * n[2] + q[:, 2]; A[q] = True; B[q[:len(q) if hard else 0]] = True
-    np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solid.npz'), A=np.packbits(A), B=np.packbits(B)); print('立体の表', int(A.sum()), '升 うち建物・滝', int(B.sum()))
+                V0 = d['P'] if 'P' in d else d['CP'][:, :3]; lo, hi = V0.min(0).astype(float), V0.max(0).astype(float); e = hi - lo; sc = np.linalg.norm(M[:, :, :3], axis=1).max(0); g = [np.linspace(lo[i] + a * e[i], lo[i] + b * e[i], max(2, int((b - a) * e[i] * sc[i] / .28) + 1)) for i, (a, b) in enumerate(((.12, .88), (.03, .62), (.12, .88)))]
+                if (e * sc)[1] > 2.5 and min((e * sc)[[0, 2]]) > 2 and len(g[0]) * len(g[1]) * len(g[2]) < 250000: V = np.concatenate([V, np.stack(np.meshgrid(*g, indexing='ij'), -1).reshape(-1, 3)])
+            for i in range(0, len(M), max(1, min(20000, int(8e6 // len(V))))): P = (V.astype(np.float32) @ M[i:i + 20000, :, :3].astype(np.float32).transpose(0, 2, 1) + (M[i:i + 20000, None, :, 3] - BOX[0]).astype(np.float32)).reshape(-1, 3) * np.float32(1 / CV); k = (P[:, 0] >= 0) & (P[:, 1] >= 0) & (P[:, 2] >= 0) & (P[:, 0] < n[0]) & (P[:, 1] < n[1]) & (P[:, 2] < n[2]); q = P[k].astype(np.int32).astype(np.int64); q = (q[:, 0] * n[1] + q[:, 1]) * n[2] + q[:, 2]; A[q] = True; B[q[:len(q) if hard else 0]] = True
+    np.savez_compressed(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solid.npz'), A=np.packbits(A), B=np.packbits(B), HM=np.concatenate(HM) if HM else np.zeros((0, 3, 4)), HL=np.concatenate(HL) if HL else np.zeros((0, 6))); print('立体の表', int(A.sum()), '升 うち建物・滝', int(B.sum()))
 def touch():
     """足元の表：他区画の面が地面のそば（-2.5〜+0.6m）にある 1m 升。bbox でなく実際の面を撃つので、橋の下や建物の隣の急斜面は空いたまま残る。S1・S3 だけの表も別に持つ"""
     T = {k: np.zeros((2000, 1900), bool) for k in ('all', 's1', 's3', 'hard')}; SOFT = {'coral', 'weed', 'rock', 'bubble', 'nacre', 'pearl_s', 'soft'}; PE = []; rg = np.random.default_rng(7); a, b = np.meshgrid(np.arange(2000) - 999.5, np.arange(1900) - 1399.5, indexing='ij'); GG = ground(a.ravel(), b.ravel()).reshape(2000, 1900).astype(np.float32)      # 1m 格子の地面（点ごとに ground を呼ばず表を引く）

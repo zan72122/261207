@@ -7,19 +7,29 @@ SWIM = ('鯨', 'anthias', 'silver', 'tang', 'butter', 'angel', 'veil', 'puff', '
 def clear(b):
     """他区画の実形状（solid.npz）に触れた物：泳ぐ者は 0.7m ずつ上へ逃がし（8回まで）、だめなら・植物や岩なら置かない"""
     from world.s6_sea.occupy import BOX, CV; n = ((BOX[1] - BOX[0]) / CV).astype(int); Zs = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'solid.npz')); TB = {q: np.unpackbits(Zs[q])[:n.prod()].astype(bool) for q in 'AB'}; up = gone = 0; ROCK = ('棚', '角', '控', '露頭', '転石', '段礁')      # 岩は珊瑚や草と触れてよいので、建物と滝だけをよける
-    def hit(M, V, A): q = np.floor((np.einsum('nij,mj->nmi', M[:, :, :3], V) + M[:, None, :, 3] - BOX[0]) / CV).astype(int); k = ((q >= 0) & (q < n)).all(-1); q = np.clip(q, 0, n - 1); return (A[q[..., 0] * n[1] * n[2] + q[..., 1] * n[2] + q[..., 2]] & k).sum(1) >= 2
+    def hit(M, V, A, c=2): q = np.floor((np.einsum('nij,mj->nmi', M[:, :, :3], V) + M[:, None, :, 3] - BOX[0]) / CV).astype(int); k = ((q >= 0) & (q < n)).all(-1); q = np.clip(q, 0, n - 1); return (A[q[..., 0] * n[1] * n[2] + q[..., 1] * n[2] + q[..., 2]] & k).sum(1) >= c
+    from scipy.spatial import cKDTree
+    HM, HL = Zs['HM'], Zs['HL']; HC = HM[:, :, 3] + np.einsum('nij,nj->ni', HM[:, :, :3], (HL[:, :3] + HL[:, 3:]) / 2); HR = np.linalg.norm((HL[:, 3:] - HL[:, :3])[:, [0, 2]], axis=1) / 2 * np.linalg.norm(HM[:, :, 0], axis=1) + 2.5; HT = cKDTree(HC[:, [0, 2]]) if len(HC) else None; HI = np.linalg.inv(HM[:, :, :3]) if len(HC) else None; inn = 0
+    def indoor(M, V):
+        """家の中に点の1割以上が入っている物（家ごとに逆行列で中へ入れて見る。立体の表の外の丘の家も、大きな目印の建物も調べる）"""
+        h = np.zeros(len(M), bool)
+        if HT is None or not len(M): return h
+        for i, g in enumerate(cKDTree(M[:, [0, 2], 3]).query_ball_point(HC[:, [0, 2]], HR)):
+            if g: L = np.einsum('ij,nmj->nmi', HI[i], np.einsum('nij,mj->nmi', M[g][:, :, :3], V) + M[g][:, None, :, 3] - HM[i, :, 3]); h[g] |= ((L > HL[i, :3]) & (L < HL[i, 3:])).all(-1).mean(1) > .08
+        return h
     for k in list(b.buf):
-        if k in ('泡', '珠', '真珠') or k.startswith(('峰', '稜', '帆船', '巨柱', '冠木', '灯家', '受')) or k.startswith(('蝶魚', '海馬')): continue
+        if k in ('泡', '珠', '真珠') or k.startswith(('峰', '稜', '帆船', '巨柱', '冠木', '灯家')) or k.startswith(('蝶魚', '海馬')): continue
         d = load(b.parts[k][0]['file']); V = (d['P'] if 'P' in d else d['CP'][:, :3]).astype(float); m = sum(len(q[0]) for q in b.buf[k]); V = V[np.random.default_rng(2).choice(len(V), min(len(V), 500 if m < 900 else 60), replace=False)]; L = []
         for M, t in b.buf[k]:
-            M = np.array(M, copy=True); A = TB['B' if k.startswith(ROCK) else 'A']; h = hit(M.astype(float), V, A)
+            M = np.array(M, copy=True); A = TB['B' if k.startswith(ROCK + ('受',)) else 'A']; h = hit(M.astype(float), V, A, .2 * len(V) if k[0] == '受' else 2)      # 受け岩は他区画の岩に接するのが役目なので、建物へ2割以上入った物だけ外す
             if k.startswith(SWIM):
                 for _ in range(8):
                     if not h.any(): break
                     up += int(h.sum()); M[h, 1, 3] += .7; h[h] = hit(M[h].astype(float), V, A)
+            else: w = indoor(M.astype(float), V[:60]); inn += int((w & ~h).sum()); h = h | w
             gone += int(h.sum()); L.append((M[~h], t[~h] if t is not None and np.ndim(t) == 2 and len(t) == len(M) else t))
         b.buf[k] = L
-    print(f'  他区画との接触：上へ逃がした延べ {up} 回、置かなかった物 {gone} 個')
+    print(f'  他区画との接触：上へ逃がした延べ {up} 回、置かなかった物 {gone} 個（うち家の中だけで見つけた物 {inn}）')
 RIM = ('岩柱', '天然橋', '段礁', '峰', '稜線')                                          # 裾の全周が埋まっているべき物
 LOW = ('大昆布', '帯昆布', '海草', '転石', '帆立', '巻貝', '海星', '雲丹', '円貝', '蟹', 'ヤドカリ', '砂の宮殿', '大巻貝', '大シャコ', '壺', '錨')   # いちばん低い所が触れていればよい物
 def floating(b):
