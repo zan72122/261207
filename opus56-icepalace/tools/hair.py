@@ -10,7 +10,7 @@ hd=Y[:,1]>1.36; PT=np.vstack([Y[hd],bc[bc[:,1]<1.38]]); PN=np.vstack([N[hd],bn[b
 def sd(p,k=5):
     d,i=T.query(p,k=k); w=1/(d+2e-3)**2; w/=w.sum(-1,keepdims=True); n=(PN[i]*w[...,None]).sum(-2); n/=np.linalg.norm(n,axis=-1,keepdims=True); return (((p[...,None,:]-PT[i])*PN[i]).sum(-1)*w).sum(-1),n
 def ang(p): d=p-C; return np.degrees(np.arctan2(d[...,0],d[...,2])),np.degrees(np.arcsin(np.clip(d[...,1]/np.linalg.norm(d,axis=-1),-1,1)))
-HX=[0,18,38,56,70,82,96,112,135,180]; HY=[26.4,26.1,23.6,16.2,4.0,-9.5,-10,-24,-40,-44]
+HX=[0,18,38,56,70,82,96,112,135,180]; HY=[23.4,23.2,21.2,15.0,3.8,-9.5,-10,-24,-40,-44]
 def hairline(az): return np.interp(np.abs(az),HX,HY)
 def scalp(p): a,e=ang(p); return e-hairline(a)
 hq=Q[(Y[Q].mean(1)[:,1]>1.36)]; sv=scalp(Y); out={}
@@ -190,9 +190,9 @@ out['hcore']=fin(K_); out['hcore']['w']=np.concatenate(KW_)[:,None]; assert len(
 # --- 生え際: 肌から髪へなめらかに移る短い毛
 def side(p): # 額の生え際に沿って、分け目から耳へ下りる向き（前髪の流れと同じ。後ろ向きのままだと前髪を横切る針のような毛になる）
     a,e=ang(p); s=1. if p[0]>PART else -1.; ar,er=np.radians(a),np.radians(e); ea=np.array([np.cos(ar),0,-np.sin(ar)]); ee=np.array([-np.sin(ar)*np.sin(er),np.cos(er),-np.cos(ar)*np.sin(er)]); dh=(hairline(abs(a)+4)-hairline(abs(a)-4))/8; d=ea*s*np.cos(er)+ee*(dh+.10); return d/np.linalg.norm(d)
-edge=np.where((sv>-4.6)&(sv<4.5)&(Y[:,1]>1.40)&(np.abs(ang(Y)[0])<82))[0]
+edge=np.where((sv>-2.9)&(sv<4.5)&(Y[:,1]>1.40)&(np.abs(ang(Y)[0])<82))[0]
 for i in rng.choice(edge,2600,replace=True): # 端ほどまばら・細く・短く。うぶ毛のように向きもばらける
-    ef_=np.clip((sv[i]+4.6)/5.6,0,1)
+    ef_=np.clip((sv[i]+3.4)/4.4,0,1)
     if rng.random()>.10+.90*ef_**1.5: continue
     az=ang(Y[i])[0]; fro=float(np.clip((84-abs(az))/14,0,1)); fro=max(fro,.55*float(np.clip((128-abs(az))/24,0,1))); ln=rng.uniform(.010,.072-.040*fro)*(.45+.55*ef_)*rng.uniform(.7,1.15); n=8; p=Y[i]+N[i]*.0002+rng.normal(0,.0016,3); s0_,n0_=sd(p); p=p+n0_*(.0003-s0_); d=flow(Y[i][None],N[i][None])[0]*(1-fro)+side(Y[i])*fro+N[i]*rng.uniform(.03,.20-.15*fro)+rng.normal(0,.13-.09*ef_,3); d/=np.linalg.norm(d); Pq=[p]; cv_=rng.normal(0,.16-.10*ef_,3)
     for k in range(n-1):
