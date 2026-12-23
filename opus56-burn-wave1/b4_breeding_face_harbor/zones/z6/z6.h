@@ -33,7 +33,7 @@ Xf shearOn(const World&W,float x,float z,float yaw,float s,float r);            
 inline float hash1(int a,int b=0){return u2f(hashc(a*7919+17,b*104729+3));}
 // ---- modules
 void buildVegetationProtos(World&W); void buildRockProtos(World&W); void buildVillageProtos(World&W);
-void seams(World&W); void naturalShores(World&W); void cliffs(World&W); void rockFaces(World&W); void iceFalls(World&W,const std::vector<LRow>&L);
+void seams(World&W); void naturalShores(World&W); void coastRibbons(World&W); void cliffs(World&W); void rockFaces(World&W); void iceFalls(World&W,const std::vector<LRow>&L);
 void forests(World&W);
 void lakeIce(World&W,float level,float x0,float z0,float x1,float z1,int seed,bool rink);
 std::vector<vec3> route(const World&W,const std::vector<vec2>&way,float maxGrade=.16f); // least-cost road between way points (switchbacks appear by themselves)

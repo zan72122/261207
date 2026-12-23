@@ -15,7 +15,7 @@ static std::string ky(const char*n,std::initializer_list<float> v){std::string s
 int Kit::snow(){MAT("snow",{
   s.base=SNOW;s.rough=.6f;s.spec=.6f;if(h.pix<.12f){vec3 p=h.p;float a=1-smooth(.02f,.12f,h.pix);s.n=bump(h.ns,p,std::max(.004f,h.pix),[&](vec3 q){return a*(.012f*noise(q*2.3f)+.004f*noise(q*9.f)+(h.pix<.01f?.0011f*noise(q*45.f)+.0006f*noise(q*130.f):0));});}
   s.base=mix(s.base,SNOW_SH,sat(.5f+.5f*noise(h.p*.7f))*.5f);
-  if(h.pix<.006f){vec3 c=h.p/.0045f;int x=std::floor(c.x),y=std::floor(c.y),z=std::floor(c.z);vec3 r=hash3(x,y,z);if(r.x<.05f){s.n=normalize(s.n+(hash3(x+7,y+3,z+1)-vec3(.5f))*1.5f);s.rough=.16f;s.spec=2.2f;}}});}
+  if(h.pix<.006f){vec3 c=h.p/.0045f;int x=std::floor(c.x),y=std::floor(c.y),z=std::floor(c.z);vec3 r=hash3(x,y,z);if(r.x<.05f){vec3 t=(hash3(x+7,y+3,z+1)-vec3(.5f))*1.5f,sd=W->S.sun.dir;float d=dot(t,sd);if(d<0)t=t-sd*(2*d);/* crystals only ever catch the light: a facet turned from the low sun reads as grit */s.n=normalize(s.n+t);s.rough=.16f;s.spec=2.2f;}}});}
 int Kit::snowTrod(){MAT("snowTrod",{
   float n=noise(h.p*1.7f)*.5f+noise(h.p*6.f)*.25f;float dirt=sat(h.A.x+n*.35f*sat(h.A.x*3));s.base=mix(oklch(.90f,.018f,252),oklch(.66f,.022f,255),dirt);s.rough=mix(.6f,.42f,dirt);s.spec=.8f;if(h.pix<.05f){float a=1-smooth(.01f,.05f,h.pix);s.n=bump(h.ns,h.p,std::max(.003f,h.pix),[&](vec3 q){return a*(.007f*noise(q*7.f)+.0035f*noise(q*19.f)+(h.pix<.008f?.0014f*noise(q*60.f):0));});}});}
 int Kit::ice(){MAT("ice",{s.base=oklch(.88f,.030f,232);s.trans=oklch(.84f,.045f,228)*.8f;s.rough=.18f;s.spec=1;s.ior=1.31f;s.coat=.7f;s.coatRough=.06f;if(h.pix<.02f)s.n=bump(h.ns,h.p,.003f,[&](vec3 q){return .0016f*noise(q*vec3(38,9,38));});dust(h,s,.35f);});}
