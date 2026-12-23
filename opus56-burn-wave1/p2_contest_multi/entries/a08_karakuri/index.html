@@ -163,7 +163,7 @@ function newGame(loop) {
   g.whale = { t: -1, x: VX0 + 330 }; g.fin = { t: -1, key: 0, turn: 0, turnV: 0, rot: 0, roof: 0, seed: 0, seedT: 0, seedX: XG + 350, bur: 0, lamps: 0, wt: 0, tw: 0 };
   g.dyn = [g.P, g.cart, g.plank, g.lift, g.push, g.spr, ...g.bars];
   const L = LINE[loop % 3]; L.forEach((k, i) => g.friends.push(mkFriend(k, i)));
-  place(0, 110, 0); place(1, 330, -390); place(2, 712, 0); place(3, 2368, YC); place(4, 2450, YC); place(5, 3470, YD2); place(6, 3846 + 68 * 3, LEDGE); place(7, 4440 + 68 * 4, YF0);
+  place(0, 110, 0); place(1, 330, -390); place(2, 712, 0); place(3, 2368, YC); place(4, 2450, YC); place(5, 3470, YD2); place(6, 3846 + 68 * 3, LEDGE); place(7, 4440 + 68 * 4 + 24, YF0);
   const m = g.friends[0]; post(m, 'push', () => pushPos(0), true); const fr = g.friends[1]; fr.mode = 'post'; fr.pose = 'sit'; fr.at = () => ({ x: g.P.x + 6 + sin(g.cart.a) * 80, y: g.P.y - R * .985 * (2 - g.P.sq) + 2, rot: g.cart.a * .5 }); fr.onTop = true; g.friends[2].face = -1;
   g.parts.push(mkPart('wheel', 596, -WR, WR, 0, () => cartPt(112, 22)));
   g.parts.push(mkPart('pulley', 2960, YD - 66, 66, 2, () => [XPUL, YPUL]));
@@ -202,7 +202,8 @@ function updFriend(f, dt) {
     const h = f.hop; h.t += dt; const u = clamp(h.t / h.d, 0, 1); let x1 = h.x1, y1 = h.y1, r = 0; if (h.at) { const p = h.at(f); x1 = p.x; y1 = p.y; r = p.rot || 0; }
     f.x = lerp(h.x0, x1, u); f.y = lerp(h.y0, y1, u) - 4 * h.h * u * (1 - u); if (abs(x1 - h.x0) > 8) f.face = x1 > h.x0 ? 1 : -1; f.rot = lerp(0, r, u) + (h.small ? sin(u * PI) * .1 * f.face : sin(u * PI) * .16 * f.face); f.air = u < 1;
     if (u >= 1) { f.air = false; f.rot = r; f.sqv -= h.small ? 1.6 : 5.5; if (h.at) { f.mode = 'post'; f.at = h.at; f.pose = h.pose; f.posted = true; f.hop = null; const th = f.then; f.then = null; if (th) th(f); } else { if (!h.small) { puff(f.x, f.y, 3, 'dust'); snd('step', f.i, f.x); } else if (f.i < 3) snd('patter', f.i, f.x); f.hop = null; } }
-  } else if (f.mode === 'post') { const p = f.at(f); f.x = p.x; f.y = p.y; f.rot = p.rot || 0; if (p.face) f.face = p.face; if (p.sc) f.sc = p.sc; if (p.z !== undefined) f.z = p.z; }
+    f.sc = lerp(f.sc, 1, .1);
+  } else if (f.mode === 'post') { const p = f.at(f); f.x = p.x; f.y = p.y; f.rot = p.rot || 0; if (p.face) f.face = p.face; f.sc = lerp(f.sc, p.sc || 1, .14); if (p.z !== undefined) f.z = p.z; }
   else { /* 待っている間の小さな芝居 */ const c = (f.ph * .55 + f.i * .37) % 1; if (c < dt * .55 && vr() < .5) { f.sqv -= 2.2; if (vr() < .45) f.wave = 1.3; } }
 }
 const PUSHF = (n) => n;
@@ -428,7 +429,7 @@ function call(f) { /* 仲間を呼んで持ち場へ */
   if (s === 0) { const i = nOn('push'); post(f, 'push', () => pushPos(i), false, f.i === 1 ? 60 : 330, f.i === 1 ? .6 : .85); }
   if (s === 1) { const u = g.friends.filter(q => q.seat).map(q => q.seat), st = SEATS.find(q => u.indexOf(q) < 0); f.seat = st; post(f, 'sit', seatAt(st), false, 150, .55, q => { const L = g.plank; L.w += .1; g.P.sqv += 1.2; g.shake = max(g.shake, 5); snd('thud', .45, q.x); snd('creak', .5, XPIV); puff(q.x, q.y, 6, 'dust'); }); }
   if (s === 2) { const i = nOn('pull'); post(f, 'pull', () => { const x = 3052 + i * 62 + 6 * g.hv; return { x, y: laneY(x), rot: .1 + .26 * g.hv * (g.lift.pul ? 1 : .3), face: -1 }; }, false, 70, .4, q => snd('tok', .6, q.x)); }
-  if (s === 3) { const i = nOn('run'); post(f, 'run', () => { const a = PI / 2 + [.18, .62, -.26, -.7][i]; return { x: TG[0] + cos(a) * 124, y: TG[1] + sin(a) * 124, rot: a - PI / 2, face: 1 }; }, false, 110, .6, q => { g.push.om += .5; snd('tok', .7, q.x); }); }
+  if (s === 3) { const i = nOn('run'); post(f, 'run', () => { const a = PI / 2 + [.4, 1.12, -.36, -1.06][i]; return { x: TG[0] + cos(a) * 124, y: TG[1] + sin(a) * 124, rot: (a - PI / 2) * .9, face: 1, sc: .9 }; }, false, 110, .6, q => { g.push.om += .5; snd('tok', .7, q.x); }); }
   if (s === 4) { const x = f.x; g.hangT = g.t; post(f, 'hang', q => ({ x: x, y: min(YF0, g.spr.y + 14 + 116 * q.s), rot: sin(g.t * 4 + q.i) * .05, face: -1 }), false, 26, .26, q => { g.spr.v += 160; g.P.sqv -= 1.2; g.hangT = g.t; snd('ratchet', 1, q.x); snd('creak', .4, q.x); g.shake = max(g.shake, 4); }); }
 }
 const levPt = q => { const a = lerp(-2.75, -.4, q); return [XK + cos(a) * 118, -556 + g.spr.q * .0 + sin(a) * 118]; };
@@ -626,23 +627,23 @@ function propSpr() { return spr('prop', 96, 44, 48, 34, c => { wood(c, RR(-2.5, 
 function drawFriend(c, f, t) {
   if (f.i >= g.crew && f.i > g.crew) { } const s = f.s * (f.sc || 1), F = FUR[f.k], S = SUIT[(f.i + g.loop * 3) % 8]; const hv = g.hv, wd = g.wind, br = sin(f.ph * 2.3 + f.i) * .012, sq = f.sq * (1 + br); c.save(); c.translate(f.x, f.y); c.rotate(f.rot); c.scale(f.face * s * (1 + (1 - sq) * .7), s * sq);
   const a = col(F, 1, -.05), b = col(F, 1, .1), sh = f.k === 'penguin' ? [.74, .15, 60] : [S[0] - .12, S[1], S[2]]; let shx = 0, lh = [-24, -29], rh = [24, -29], lean = 0, hy = 0, hr = sin(f.ph * 1.3 + f.i) * .03, legs = null, bob = 0; const working = f.mode === 'post', ps = f.mode === 'post' ? f.pose : f.air ? 'air' : 'idle'; const sw = sin(f.ph * 1.6) * 2;
-  if (ps === 'idle') { lh = [-25, -29 + sw]; rh = [25, -29 - sw]; if (f.wave > 0) rh = [33 + sin(t * 13) * 8, -96]; const kp = g.st === 6 && g.parts[g.parts.length - 1]; if (kp && kp.state === 'free' && abs(f.x - kp.x) < 95 && kp.y < YG - 120) { lh = [-20, -108]; rh = [20, -108]; } }
+  if (ps === 'idle') { lh = [-25, -29 + sw]; rh = [25, -29 - sw]; if (f.wave > 0) rh = [47 + sin(t * 13) * 8, -88]; const kp = g.st === 6 && g.parts[g.parts.length - 1]; if (kp && kp.state === 'free' && abs(f.x - kp.x) < 95 && kp.y < YG - 120) { lh = [-37, -104]; rh = [37, -104]; } }
   if (ps === 'air') { lh = [-34, -82]; rh = [34, -86]; legs = [[-13, -4, .4], [13, -9, -.4]]; }
   if (ps === 'push') { const on = g.st === 0 && !g.cart.free ? 1 : .8; lean = .14 + .36 * hv * on - .24 * wd * on; shx = (13 * hv - 9 * wd) * on; rh = [45, -66]; lh = [45, -44]; const mv = g.st === 0 ? g.cart.free : g.sub === 'up'; const w = mv ? sin(t * 15 + f.i) : 0; legs = mv ? [[-14 + w * 12, max(0, w) * -9, 0], [8 - w * 12, max(0, -w) * -9, 0]] : [[-30 - 4 * hv, 0, -.25], [6, 0, 0]]; }
   if (ps === 'pull') { const on = g.lift.pul ? 1 : .25; lean = -.12 - .42 * hv * on + .2 * wd * on; shx = (-12 * hv + 9 * wd) * on; rh = [40, -56]; lh = [24, -52]; legs = [[-9 - 5 * hv, 0, 0], [25, 0, .22]]; bob = 4 * hv * on; }
-  if (ps === 'sit') { lh = [-25, -26]; rh = [25, -26]; legs = [[-9, 4, 0], [16, 4, 0]]; bob = 9; if (f.onTop) { rh = f.wave > 0 ? [32 + sin(t * 13) * 7, -94] : [30, -74 + sin(t * 9) * 4]; lh = [-28, -70 + cos(t * 9) * 4]; if (g.st === 0) { lh = [-20, -20]; rh = [22, -20]; } } }
+  if (ps === 'sit') { lh = [-25, -26]; rh = [25, -26]; legs = [[-9, 4, 0], [16, 4, 0]]; bob = 9; if (f.onTop) { rh = f.wave > 0 ? [46 + sin(t * 13) * 7, -88] : [43, -74 + sin(t * 9) * 5]; lh = [-43, -72 + cos(t * 9) * 5]; if (g.st === 0) { lh = [-20, -20]; rh = [22, -20]; } } }
   if (ps === 'run') { const w = t * (4 + 7 * g.push.om) + f.i * 1.7, m = clamp(g.push.om, .15, 1); lean = .2 * m; legs = [[-4 + cos(w) * 17 * m, min(0, sin(w) * 13 * m), sin(w) * .4], [4 - cos(w) * 17 * m, min(0, -sin(w) * 13 * m), -sin(w) * .4]]; lh = [-20 - cos(w) * 15 * m, -36]; rh = [20 + cos(w) * 15 * m, -40]; bob = abs(sin(w)) * -4 * m; }
-  if (ps === 'hang') { lh = [-12, -121]; rh = [12, -121]; const gnd = f.y > YF0 - 6, kk = gnd ? 0 : 1; legs = [[-10 + sin(t * 9 + f.i) * 9 * kk, 0, sin(t * 9 + f.i) * .3 * kk], [10 - sin(t * 9 + f.i) * 9 * kk, 0, -sin(t * 9 + f.i) * .3 * kk]]; }
-  if (ps === 'hold') { const h = g.bars[f.i].set, w = h ? 0 : sin(t * 7 + f.i) * 6; lh = [-22 + w, h ? -112 : -104]; rh = [22 + w, h ? -112 : -108]; }
+  if (ps === 'hang') { const by = clamp((g.spr.y + 9 - f.y) / s, -121, -34), hx = by < -96 ? 27 : by < -48 ? 41 : 27; lh = [-hx, by]; rh = [hx, by]; const gnd = f.y > YF0 - 6, kk = gnd ? 0 : 1; legs = [[-10 + sin(t * 9 + f.i) * 9 * kk, 0, sin(t * 9 + f.i) * .3 * kk], [10 - sin(t * 9 + f.i) * 9 * kk, 0, -sin(t * 9 + f.i) * .3 * kk]]; }
+  if (ps === 'hold') { const h = g.bars[f.i].set, w = h ? 0 : sin(t * 7 + f.i) * 6; lh = [-36 + w, h ? -112 : -100]; rh = [36 + w, h ? -112 : -104]; }
   if (ps === 'fly') { lh = [-40, -58 + sin(t * 6 + f.i) * 8]; rh = [40, -62 - sin(t * 6 + f.i) * 8]; legs = [[-12 + sin(t * 5) * 4, 2, .3], [12 + sin(t * 5 + 1) * 4, -2, -.2]]; }
-  if (ps === 'ride') { rh = [15, -74]; lh = [-34, -80 + sin(t * 8 + f.i) * 12]; legs = [[-11, 3, 0], [14, 3, 0]]; bob = 6; }
+  if (ps === 'ride') { rh = [42, -78 - sin(t * 8 + f.i) * 9]; lh = [-42, -80 + sin(t * 8 + f.i) * 12]; legs = [[-11, 3, 0], [14, 3, 0]]; bob = 6; }
   if (!legs) legs = [[-11, 0, 0], [12, 0, 0]];
   const hipL = [-10 + shx * .7, -17 + bob], hipR = [10 + shx * .7, -17 + bob]; limb(c, ...hipL, legs[0][0], legs[0][1] - 5, 10, a, b); limb(c, ...hipR, legs[1][0], legs[1][1] - 5, 10, a, b); shoe(c, legs[0][0], legs[0][1], sh, legs[0][2]); shoe(c, legs[1][0], legs[1][1], sh, legs[1][2]);
   c.translate(shx, bob); c.rotate(lean); const sL = [-18, -47], sR = [18, -47]; const back = ps === 'push' || ps === 'pull'; const inv = (p) => { const x = p[0] - shx, y = p[1] - bob, cc = cos(-lean), ss = sin(-lean); return ps === 'run' ? p : [x * cc - y * ss, x * ss + y * cc]; }; const L = inv(lh), Rr = inv(rh);
-  const up = Rr[1] < -84 || L[1] < -84; limb(c, ...sL, ...L, 9, a, b, 14); hand(c, L[0], L[1], F); if (!up && !back) { } put(c, bodySpr(f.k, (f.i + g.loop * 3) % 8), 0, 0);
+  const upR = !back && Rr[1] < -56, upL = !back && L[1] < -56; limb(c, ...sL, ...L, 11, a, b, upL ? 34 : 14); if (!upL) hand(c, L[0], L[1], F); if (upR) limb(c, ...sR, ...Rr, 11, a, b, -34); put(c, bodySpr(f.k, (f.i + g.loop * 3) % 8), 0, 0);
   const strain = f.expr === 2 && f.exT > 0; const ex = f.exT > 0 ? f.expr : f.blink < 0 ? 1 : 0; hr += ps === 'push' ? .1 : ps === 'pull' ? .12 * hv : 0; c.save(); c.translate(0, -50 + (strain ? 3 : 0)); c.rotate(hr - lean * .5); put(c, headSpr(f.k, ex), 0, 0);
   if (f.prop > .02) { const p = f.prop; c.save(); c.translate(0, -58 * min(1, p * 1.2)); if (f.k === 'rabbit') c.translate(0, -8); put(c, propSpr(), 0, 0); const w = cos(t * 38) * 40 * p; c.fillStyle = col(K.must); c.beginPath(); c.ellipse(w * .5, -20, abs(w * .5) + 2, 4.5, 0, 0, TAU); c.fill(); c.fillStyle = col(K.coral); c.beginPath(); c.ellipse(-w * .5, -20, abs(w * .5) + 2, 4.5, 0, 0, TAU); c.fill(); c.fillStyle = lch(.95, .03, 90, .25); c.beginPath(); c.ellipse(0, -20, 44 * p, 7, 0, 0, TAU); c.fill(); c.restore(); } c.restore();
-  limb(c, ...sR, ...Rr, 9, a, b, -14); hand(c, Rr[0], Rr[1], F); if (back) hand(c, L[0], L[1], F); c.restore();
+  if (!upR) limb(c, ...sR, ...Rr, 11, a, b, -14); hand(c, Rr[0], Rr[1], F); if (upL) hand(c, L[0], L[1], F); if (back) hand(c, L[0], L[1], F); c.restore();
 }
 /* ===== 13 舞台：空・山・床・町・塔・海・広場 ===== */
 const THEME = [
